@@ -15,14 +15,29 @@ import TauCeti.LinearAlgebra.TensorProduct.Kernel
 # Closed subgroups as stabilizers of subspaces
 
 A closed subgroup of an affine group of finite type over a field is the stabilizer of a
-subspace of a finite-dimensional representation. The representation can be taken inside the
-regular representation: choose a finite-dimensional subcomodule containing generators of the
-defining ideal, and intersect it with that ideal. The stabilizer identity holds over every
-commutative value algebra, so it detects nonreduced subgroup schemes as well as reduced ones.
+subspace of a finite-dimensional representation. More generally, let `Φ : M → H` be a comodule
+morphism to the regular representation whose range contains generators of the defining ideal
+`I`. Then the closed subgroup cut out by `I` is the stabilizer of `HopfIdeal.comapSubspace I Φ`,
+the vectors that `Φ` sends into `I`. The representation can be taken inside the regular
+representation: choose a finite-dimensional subcomodule `V` containing generators of the
+defining ideal, take `Φ` to be its inclusion, and the subspace is `HopfIdeal.definingSubspace`,
+the intersection of `V` with that ideal. The stabilizer identity holds over every commutative
+value algebra, so it detects nonreduced subgroup schemes as well as reduced ones.
 
 This is the subspace form of Chevalley's stabilizer construction. Passing to a suitable
 exterior power gives a line stabilizer, the input for constructing homogeneous spaces as
 orbits in projective space.
+
+## Main results
+
+* `TauCeti.HopfIdeal.endOfPoint_mapsTo_comapSubspace`: points of the closed subgroup preserve
+  `comapSubspace I Φ` after scalar extension to a flat value algebra.
+* `TauCeti.HopfIdeal.mem_quotientPointsSubgroup_iff_mapsTo_comapSubspace`: conversely, a point
+  preserving it lies in the closed subgroup, when the range of `Φ` contains generators of `I`.
+* `TauCeti.HopfIdeal.mem_quotientPointsSubgroup_iff_mapsTo_definingSubspace`: the case of a
+  regular subcomodule `V` with `Φ` its inclusion, Chevalley's construction.
+* `TauCeti.HopfIdeal.exists_finite_subcomodule_stabilizer`: a closed subgroup with finitely
+  generated defining ideal is the stabilizer of a subspace of a finite regular subcomodule.
 
 ## References
 

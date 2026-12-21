@@ -36,6 +36,7 @@ noncomputable def tprodDual {n : ℕ} (φ : Fin n → Module.Dual R M) :
   PiTensorProduct.dualDistrib (PiTensorProduct.tprod R φ) ∘ₗ tensorPowerProjection n
 
 /-- On a product of `n` generators, `tprodDual φ` is the product of the values of the `φ i`. -/
+@[simp↓]
 theorem tprodDual_tprod {n : ℕ} (φ : Fin n → Module.Dual R M) (x : Fin n → M) :
     tprodDual φ (tprod R M n x) = ∏ i, φ i (x i) := by
   rw [tprodDual, LinearMap.comp_apply, tensorPowerProjection_tprod_self,

@@ -78,6 +78,7 @@ theorem matrixCoefficient_tprodDual_cons_ι_mul {n : ℕ} (φ₀ : Module.Dual R
 /-- **Products of matrix coefficients are matrix coefficients of the tensor algebra.** Pairing
 `TensorAlgebra.tprodDual φ` with the product of generators `ι (x 0) * ⋯ * ι (x (n - 1))` gives
 the ordered product of the matrix coefficients `matrixCoefficient (φ i) (x i)`. -/
+@[simp↓]
 theorem matrixCoefficient_tprodDual_tprod {n : ℕ} (φ : Fin n → Module.Dual R M)
     (x : Fin n → M) :
     matrixCoefficient (C := H) (TensorAlgebra.tprodDual φ) (TensorAlgebra.tprod R M n x) =
@@ -98,28 +99,16 @@ coefficients of its tensor algebra. -/
 theorem matrixCoefficientSubalgebra_le_matrixCoefficientSubmodule_tensorAlgebra :
     Subalgebra.toSubmodule (matrixCoefficientSubalgebra (R := R) (C := H) (M := M)) ≤
       matrixCoefficientSubmodule (R := R) (C := H) (M := TensorAlgebra R M) := by
-  -- Finite ordered products of coefficients of `M` form a submonoid containing every coefficient.
-  let P : Submonoid H :=
-    { carrier := {c | ∃ (n : ℕ) (φ : Fin n → Module.Dual R M) (x : Fin n → M),
-        (List.ofFn fun i ↦ matrixCoefficient (C := H) (φ i) (x i)).prod = c}
-      one_mem' := ⟨0, Fin.elim0, Fin.elim0, by simp⟩
-      mul_mem' := by
-        rintro _ _ ⟨n, φ, x, rfl⟩ ⟨n', φ', x', rfl⟩
-        refine ⟨n + n', Fin.append φ φ', Fin.append x x', ?_⟩
-        have happ : (fun i ↦ matrixCoefficient (C := H) (Fin.append φ φ' i) (Fin.append x x' i)) =
-            Fin.append (fun i ↦ matrixCoefficient (C := H) (φ i) (x i))
-              (fun i ↦ matrixCoefficient (C := H) (φ' i) (x' i)) := by
-          ext i
-          refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) i <;> simp
-        rw [happ, List.ofFn_fin_append, List.prod_append] }
-  have hP : Submonoid.closure (matrixCoefficientSet (R := R) (C := H) (M := M)) ≤ P := by
-    rw [Submonoid.closure_le]
-    rintro _ ⟨⟨φ, x⟩, rfl⟩
-    exact ⟨1, fun _ ↦ φ, fun _ ↦ x, by simp⟩
   rw [matrixCoefficientSubalgebra_def, Algebra.adjoin_eq_span, matrixCoefficientSubmodule_def]
   refine Submodule.span_mono fun c hc ↦ ?_
-  obtain ⟨n, φ, x, rfl⟩ := hP hc
-  rw [← matrixCoefficient_tprodDual_tprod]
+  -- An element of the generated monoid is a finite ordered product of coefficients of `M`.
+  obtain ⟨l, hl, rfl⟩ := Submonoid.exists_list_of_mem_closure hc
+  choose φ x hφx using fun i : Fin l.length ↦
+    (mem_matrixCoefficientSet_iff (R := R) (C := H) (M := M) _).mp (hl _ (l.get_mem i))
+  have hprod : l.prod = (List.ofFn fun i ↦ matrixCoefficient (C := H) (φ i) (x i)).prod := by
+    conv_lhs => rw [← List.ofFn_get l]
+    simp only [hφx]
+  rw [hprod, ← matrixCoefficient_tprodDual_tprod]
   exact matrixCoefficient_mem_set _ _
 
 end TauCeti.Comodule
