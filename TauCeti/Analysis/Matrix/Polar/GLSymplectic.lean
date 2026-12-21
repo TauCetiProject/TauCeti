@@ -136,7 +136,7 @@ theorem coe_polarHomotopy_apply (p : I × GLSymplectic n ℝ) :
 
 /-- The symplectic polar homotopy fixes the identity at every time. -/
 @[simp]
-theorem polarHomotopy_apply_one (s : I) : polarHomotopy (s, (1 : GLSymplectic n ℝ)) = 1 :=
+theorem polarHomotopy_mk_one (s : I) : polarHomotopy (s, (1 : GLSymplectic n ℝ)) = 1 :=
   Subtype.ext (by
     rw [coe_polarHomotopy_apply]
     simpa using polarDeformation_toUnits (s : ℝ) (1 : unitaryGroup (n ⊕ n) ℝ))

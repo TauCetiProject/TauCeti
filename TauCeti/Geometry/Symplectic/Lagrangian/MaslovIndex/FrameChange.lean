@@ -33,7 +33,7 @@ path of linear symplectic maps. This file computes how the Robbin–Salamon inde
   `μ(Φ Λ, Λ') = μ(Λ, Λ') - 2 μ(Φ)`
   (`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath_left`). For a loop based at
   `A`, the second path is moved by `A`: `μ(Φ Λ, A Λ') = μ(Λ, Λ') - 2 μ(Φ)`
-  (`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath_mapPath_refl`). This is the
+  (`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath_map`). This is the
   change of the boundary Maslov index of a bundle pair under a change of trivialization along a
   closed boundary component.
 
@@ -49,7 +49,7 @@ loops based at the identity, to the loop of its orthogonal factors, which are co
 unitary maps `W t`. Along this homotopy neither side of the law changes. For a loop of unitary
 matrices `μ(W Λ, Λ') - μ(Λ, Λ')` is twice the winding number of `det W`
 (`Matrix.UnitaryGroup.pairMaslovIndex_mul_left`), and the Maslov index of the loop is minus that
-winding number.
+winding number (`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_eq_neg_degree`).
 
 ## Main declarations
 
@@ -58,7 +58,7 @@ winding number.
 * `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath`: naturality under paths of
   linear symplectic maps.
 * `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath_left`,
-  `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath_mapPath_refl`: the loop law.
+  `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath_map`: the loop law.
 
 ## References
 
@@ -92,8 +92,7 @@ def mapPath (Λ : ω.LagrangianPath) {A B : V →L[ℝ] V} (Φ : Path A B)
     obtain ⟨L, hL, Ψ, hc, hΨ, h⟩ := Λ.exists_frame
     refine ⟨L, hL, fun t ↦ (Φ t).comp (Ψ t), Φ.continuous.clm_comp hc,
       fun t u v ↦ by simp [hΦ, hΨ], fun t ↦ ?_⟩
-    rw [h t, ← Submodule.map_comp]
-    rfl
+    rw [h t, ← Submodule.map_comp, ContinuousLinearMap.toLinearMap_comp]
 
 @[simp]
 theorem mapPath_apply (Λ : ω.LagrangianPath) {A B : V →L[ℝ] V} (Φ : Path A B)
@@ -113,10 +112,16 @@ private def mapHomotopy (Λ : ω.LagrangianPath) (Ψ : C(I × I, V →L[ℝ] V))
     obtain ⟨L, hL, Φ, hc, hΦ, h⟩ := Λ.exists_frame
     refine ⟨L, hL, fun p ↦ (Ψ p).comp (Φ p.2), Ψ.continuous.clm_comp (hc.comp continuous_snd),
       fun p u v ↦ by simp [hΨ, hΦ], fun p ↦ ?_⟩
-    rw [h p.2, ← Submodule.map_comp]
-    rfl
+    rw [h p.2, ← Submodule.map_comp, ContinuousLinearMap.toLinearMap_comp]
   apply_zero' := h₀
   apply_one' := h₁
+
+private theorem mapHomotopy_apply (Λ : ω.LagrangianPath) (Ψ : C(I × I, V →L[ℝ] V))
+    (hΨ : ∀ p u v, ω (Ψ p u) (Ψ p v) = ω u v) {Λ₀ Λ₁ : ω.LagrangianPath}
+    (h₀ : ∀ t, (Λ t).map (Ψ (0, t) : V →ₗ[ℝ] V) = Λ₀ t)
+    (h₁ : ∀ t, (Λ t).map (Ψ (1, t) : V →ₗ[ℝ] V) = Λ₁ t) (p : I × I) :
+    Λ.mapHomotopy Ψ hΨ h₀ h₁ p = (Λ p.2).map (Ψ p : V →ₗ[ℝ] V) :=
+  (rfl)
 
 end MapPath
 
@@ -254,35 +259,6 @@ private theorem exists_homotopy_unitary
     simp only [ContinuousMap.coe_mk, hD, realCoordCLM_apply, GLSymplectic.coe_ofUnitary,
       realCoordLin_realify, Path.coe_mk_mk]
 
-/-- The Maslov index of a loop of unitary matrices acting on `ℂⁿ`, based at the identity, is minus
-the winding number of its determinant. -/
-private theorem maslovIndex_eq_neg_degree
-    {g : Path (1 : EuclideanSpace ℂ n →L[ℝ] EuclideanSpace ℂ n) 1}
-    (hg : ∀ t u v, imInnerSymplecticForm _ (g t u) (g t v) = imInnerSymplecticForm _ u v)
-    {W : Path (1 : unitaryGroup n ℂ) 1}
-    (hgW : ∀ t v, g t v = WithLp.toLp 2 ((W t : Matrix n n ℂ) *ᵥ WithLp.ofLp v)) :
-    (imInnerSymplecticForm _).maslovIndex g hg =
-      -Circle.degree (W.map UnitaryGroup.continuous_detCircle) := by
-  -- The normalized determinant of `W t`, acting on `ℂⁿ`, is `det (W t)`.
-  obtain ⟨θ, hθ⟩ := Circle.exists_lift (W.map UnitaryGroup.continuous_detCircle)
-  have h := maslovIndex_imInnerSymplecticForm_mul_two_pi_eq g hg
-    (k := fun t ↦ (UnitaryGroup.toLinearIsometryEquiv (W t)).toContinuousLinearEquiv)
-    (fun t v ↦ by rw [hgW]; simp) θ.continuous fun t ↦ ?_
-  · have hd := Circle.sub_eq_degree_mul _ θ.continuous hθ
-    have h2π : (2 * Real.pi : ℝ) ≠ 0 := by positivity
-    have : ((imInnerSymplecticForm (EuclideanSpace ℂ n)).maslovIndex g hg : ℝ) =
-        -(Circle.degree (W.map UnitaryGroup.continuous_detCircle) : ℝ) :=
-      mul_right_cancel₀ h2π (by linarith)
-    exact_mod_cast this
-  · refine Circle.ext ?_
-    rw [hθ, ContinuousLinearEquiv.coe_normalizedDet]
-    have hdet : LinearMap.det
-        ((UnitaryGroup.toLinearIsometryEquiv (W t)).toContinuousLinearEquiv.toLinearEquiv :
-          EuclideanSpace ℂ n →ₗ[ℂ] EuclideanSpace ℂ n) = (W t : Matrix n n ℂ).det :=
-      UnitaryGroup.det_toLinearIsometryEquiv (W t)
-    rw [hdet, ← UnitaryGroup.coe_detCircle, Circle.norm_coe, Complex.ofReal_one, div_one]
-    rfl
-
 /-- Moving the first path of Lagrangian subspaces of `ℂⁿ` by a loop of unitary matrices based at
 the identity adds twice the winding number of its determinant to the Robbin–Salamon index. -/
 private theorem pairMaslovIndex_mapPath_left_of_unitary
@@ -322,6 +298,7 @@ private theorem pairMaslovIndex_mapPath_left_euclideanSpace
   obtain ⟨W, F, hF, hF₀, hF0, hF1, hFW⟩ := exists_homotopy_unitary Φ hΦ
   let g : Path (1 : EuclideanSpace ℂ n →L[ℝ] EuclideanSpace ℂ n) 1 :=
     ⟨⟨fun t ↦ F (1, t), by fun_prop⟩, hF0 1, hF1 1⟩
+  have hgF (t : I) : g t = F (1, t) := rfl
   have hg (t : I) : ∀ u v, imInnerSymplecticForm _ (g t u) (g t v) =
       imInnerSymplecticForm _ u v :=
     hF (1, t)
@@ -332,12 +309,13 @@ private theorem pairMaslovIndex_mapPath_left_euclideanSpace
   -- The deformation is a homotopy of the first path relative to its endpoints.
   have hpair : (Λ.mapPath Φ hΦ).pairMaslovIndex Λ' = (Λ.mapPath g hg).pairMaslovIndex Λ' :=
     pairMaslovIndex_eq_of_homotopy_rel
-      (Λ.mapHomotopy F hF (fun t ↦ by rw [hF₀]; rfl) fun t ↦ rfl) (Homotopy.refl Λ')
-      (fun s ↦ by simp [mapHomotopy, hF0]) (fun s ↦ by simp [mapHomotopy, hF1])
+      (Λ.mapHomotopy F hF (fun t ↦ by rw [hF₀, mapPath_apply])
+        fun t ↦ by rw [mapPath_apply, hgF]) (Homotopy.refl Λ')
+      (fun s ↦ by simp [mapHomotopy_apply, hF0]) (fun s ↦ by simp [mapHomotopy_apply, hF1])
       (fun s ↦ Homotopy.refl_apply (Λ₀ := Λ') (s, 0))
       fun s ↦ Homotopy.refl_apply (Λ₀ := Λ') (s, 1)
   rw [hpair, pairMaslovIndex_mapPath_left_of_unitary Λ Λ' hg (W := W) hFW, hμ,
-    maslovIndex_eq_neg_degree hg (W := W) hFW]
+    maslovIndex_imInnerSymplecticForm_eq_neg_degree g hg (W := W) hFW]
   push_cast
   ring
 
@@ -375,16 +353,17 @@ theorem pairMaslovIndex_mapPath_left (Λ Λ' : ω.LagrangianPath) (Φ : Path (1 
     (Λ'.map e.toLinearEquiv he) Φ₁ hΦ₁
 
 /-- **The loop law, at any base point.** Moving the first of two paths of Lagrangian subspaces by a
-loop `Φ` of linear maps preserving `ω` based at `A`, and the second by the constant map `A`,
-changes the Robbin–Salamon index by twice the Maslov index of the loop:
+loop `Φ` of linear maps preserving `ω` based at `A`, and the second by the linear
+symplectomorphism `A`, changes the Robbin–Salamon index by twice the Maslov index of the loop:
 `μ(Φ Λ, A Λ') = μ(Λ, Λ') - 2 μ(Φ)`. -/
-theorem pairMaslovIndex_mapPath_mapPath_refl (Λ Λ' : ω.LagrangianPath) {A : V →L[ℝ] V}
-    (Φ : Path A A) (hΦ : ∀ t u v, ω (Φ t u) (Φ t v) = ω u v)
-    (hA : ∀ t u v, ω (Path.refl A t u) (Path.refl A t v) = ω u v) :
-    (Λ.mapPath Φ hΦ).pairMaslovIndex (Λ'.mapPath (Path.refl A) hA) =
+theorem pairMaslovIndex_mapPath_map (Λ Λ' : ω.LagrangianPath) {A : V →L[ℝ] V}
+    (Φ : Path A A) (hΦ : ∀ t u v, ω (Φ t u) (Φ t v) = ω u v) :
+    (Λ.mapPath Φ hΦ).pairMaslovIndex
+        (Λ'.map (ω.equivOfMapEq A (by simpa using hΦ 0))
+          (ω.isSymplectomorphism_equivOfMapEq _ (by simpa using hΦ 0))) =
       Λ.pairMaslovIndex Λ' - 2 * ω.maslovIndex Φ hΦ := by
   -- Write `Φ = A ∘ (A⁻¹ ∘ Φ)`, where `A⁻¹ ∘ Φ` is a loop based at the identity.
-  have hA₀ : ∀ u v, ω (A u) (A v) = ω u v := by simpa using hA 0
+  have hA₀ : ∀ u v, ω (A u) (A v) = ω u v := by simpa using hΦ 0
   let a := ω.equivOfMapEq A hA₀
   have ha := ω.isSymplectomorphism_equivOfMapEq _ hA₀
   let B : V →L[ℝ] V := a.symm.toContinuousLinearEquiv
@@ -405,7 +384,7 @@ theorem pairMaslovIndex_mapPath_mapPath_refl (Λ Λ' : ω.LagrangianPath) {A : V
   have hμ : ω.maslovIndex Ψ hΨ = ω.maslovIndex Φ hΦ := by
     rw [ω.maslovIndex_congr Ψ ((Path.refl B).mul Φ) hΨ fun _ ↦ rfl,
       ω.maslovIndex_mul (Path.refl B) Φ hB hΦ, ω.maslovIndex_refl B hB, zero_add]
-  rw [hΛ, mapPath_refl, pairMaslovIndex_map, pairMaslovIndex_mapPath_left, hμ]
+  rw [hΛ, pairMaslovIndex_map, pairMaslovIndex_mapPath_left, hμ]
 
 end LagrangianPath
 
