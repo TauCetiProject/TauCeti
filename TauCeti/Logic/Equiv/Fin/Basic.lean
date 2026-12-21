@@ -75,6 +75,12 @@ namespace Fin
   simp only [Fin.val_cast, finProdFinEquiv_apply_val]
   ring
 
+/-- The associativity cast groups the last two coordinates together. -/
+@[simp] theorem cast_mul_assoc_finProdFinEquiv {m n l : ℕ} (a : Fin m) (b : Fin n) (c : Fin l) :
+    Fin.cast (Nat.mul_assoc m n l) (finProdFinEquiv (finProdFinEquiv (a, b), c)) =
+      finProdFinEquiv (a, finProdFinEquiv (b, c)) := by
+  rw [← cast_mul_assoc_symm_finProdFinEquiv, Fin.cast_cast, Fin.cast_refl, id_eq]
+
 /-- The inverse left unit cast inserts the unique coordinate of `Fin 1` on the left. -/
 @[simp] theorem cast_one_mul_symm {n : ℕ} (a : Fin n) :
     Fin.cast (Nat.one_mul n).symm a = finProdFinEquiv ((0 : Fin 1), a) := by
