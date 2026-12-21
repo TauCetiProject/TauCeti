@@ -20,8 +20,13 @@ A closed invariant subset of dimension at least `d` of a projective representati
 split torus over an algebraically closed field contains at least `d + 1` distinct closed
 fixed points.
 
-The dual basis of a weight basis gives a cover by invariant standard opens. Apply the Borel
-fixed-point theorem to choose a fixed point and take a coordinate hyperplane avoiding it.
+The dual basis of a weight basis gives a cover by standard opens invariant under every rational
+translation. If the weights are distinct, the closed points fixed by every rational translation
+of the split torus are exactly the coordinate lines, so their cardinality is that of the basis
+index type.
+
+For the lower bound, apply the Borel fixed-point theorem to choose a fixed point and take a
+coordinate hyperplane avoiding it.
 A positive-dimensional closed subset meets this hyperplane in dimension at least one less.
 Induction on the requested lower bound for the dimension therefore applies even to reducible
 subsets.
@@ -86,7 +91,8 @@ variable {k X M : Type u} [Field k] [CommGroup X] [AddCommGroup M] [Module k M]
 /-- Every projective point of a finite-dimensional representation of a diagonalizable group
 belongs to an affine chart defined by a linear form, invariant under every rational translation. -/
 theorem _root_.ProjectiveSpectrum.exists_mem_basicOpen_ι_and_projectivePointTranslation_preimage_eq
-    (x : ProjectiveSpectrum (SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M))) :
+    (x : ProjectiveSpectrum (SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M)))
+    (X : Type u) [CommGroup X] [Comodule k (MonoidAlgebra k X) M] :
     ∃ φ : Module.Dual k M,
       x ∈ Proj.basicOpen _ (_root_.SymmetricAlgebra.ι k (Module.Dual k M) φ) ∧
       ∀ g : WithConv (MonoidAlgebra k X →ₐ[k] k),
@@ -135,8 +141,7 @@ theorem _root_.IsClosed.add_one_le_encard_fixed_of_le_topologicalKrullDim
     obtain ⟨x, hx, hxc, hfix⟩ :=
       exists_fixed_mem_of_isClosed_of_isSolvable (H := MonoidAlgebra k X) hZ hne hinvariant
     obtain ⟨φ, hxφ, hφ⟩ :=
-      ProjectiveSpectrum.exists_mem_basicOpen_ι_and_projectivePointTranslation_preimage_eq
-        (X := X) x
+      x.exists_mem_basicOpen_ι_and_projectivePointTranslation_preimage_eq X
     let f := _root_.SymmetricAlgebra.ι k (Module.Dual k M) φ
     let U := Proj.basicOpen (SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M)) f
     let Y := Z ∩ (U : Set _)ᶜ
