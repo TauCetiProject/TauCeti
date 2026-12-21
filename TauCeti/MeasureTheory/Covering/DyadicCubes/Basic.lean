@@ -30,6 +30,8 @@ parameters `κ > 0` and `Cbd ≥ 0`, and for every level `k : ℤ` a countable s
   partition and the unique centre whose cube contains a given point.
 * `TauCeti.DyadicSystem.mem_cube_iff_eq_centerOf`: uniqueness of the level-`k` cube containing a
   given point.
+* `TauCeti.DyadicSystem.parent_eq_centerOf`, `TauCeti.DyadicSystem.parent_centerOf`:
+  characterization of `parent` in terms of `centerOf`.
 
 ## References
 
@@ -107,16 +109,16 @@ variable (𝒟 : DyadicSystem X μ)
 theorem C₀_pos : 0 < 𝒟.C₀ := 𝒟.c₀_pos.trans_le 𝒟.c₀_le_C₀
 
 /-- `0 < δ ^ k` for every `k : ℤ`. -/
-theorem zpow_δ_pos (k : ℤ) : 0 < 𝒟.δ ^ k := zpow_pos 𝒟.δ_pos k
+theorem δ_zpow_pos (k : ℤ) : 0 < 𝒟.δ ^ k := zpow_pos 𝒟.δ_pos k
 
 /-- Every cube contains its centre. -/
 theorem center_mem_cube (k : ℤ) (z : 𝒟.centers k) : z.val ∈ 𝒟.cube k z :=
-  𝒟.ball_subset_cube k z (mem_ball_self (mul_pos 𝒟.c₀_pos (𝒟.zpow_δ_pos k)))
+  𝒟.ball_subset_cube k z (mem_ball_self (mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos k)))
 
 /-- The cubes at level `k` form an indexed partition of `X`, indexed by the level-`k` centres. -/
 noncomputable def partition (k : ℤ) : IndexedPartition (𝒟.cube k) :=
   .mk' _ (𝒟.pairwiseDisjoint_cube k) (fun z ↦ ⟨_, 𝒟.center_mem_cube k z⟩)
-    (fun _ ↦ mem_iUnion.1 ((𝒟.iUnion_cube k).symm ▸ trivial))
+    (iUnion_eq_univ_iff.1 (𝒟.iUnion_cube k))
 
 /-- The unique centre at level `k` whose cube contains `x`: the index of `x` in
 `TauCeti.DyadicSystem.partition`. -/
@@ -140,6 +142,17 @@ theorem mem_cube_iff_eq_centerOf {k : ℤ} {x : X} {z : 𝒟.centers k} :
 @[simp]
 theorem centerOf_center (k : ℤ) (z : 𝒟.centers k) : 𝒟.centerOf k z.val = z :=
   (𝒟.mem_cube_iff_eq_centerOf.1 (𝒟.center_mem_cube k z)).symm
+
+/-- The parent of `w` is the level-`k` centre whose cube contains `w.val`. -/
+theorem parent_eq_centerOf (k : ℤ) (w : 𝒟.centers (k + 1)) :
+    𝒟.parent k w = 𝒟.centerOf k w.val :=
+  𝒟.mem_cube_iff_eq_centerOf.1 (𝒟.cube_subset_parent k w (𝒟.center_mem_cube (k + 1) w))
+
+/-- The parent of the level-`(k + 1)` centre of `x` is the level-`k` centre of `x`. -/
+@[simp]
+theorem parent_centerOf (k : ℤ) (x : X) :
+    𝒟.parent k (𝒟.centerOf (k + 1) x) = 𝒟.centerOf k x :=
+  𝒟.mem_cube_iff_eq_centerOf.1 (𝒟.cube_subset_parent k _ (𝒟.mem_cube_centerOf (k + 1) x))
 
 end DyadicSystem
 
