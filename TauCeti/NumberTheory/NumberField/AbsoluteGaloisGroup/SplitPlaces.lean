@@ -18,12 +18,12 @@ Let `Ω` be a field, `G` a group acting on `Ω` by ring automorphisms, for insta
 Galois group of a number field `K` acting on a fixed algebraic closure `Ω`, and `N` a natural
 number. A finite place of `Ω` is read as a valuation subring `A` of `Ω`.
 
-* The *`N`-units* of `Ω` (`TauCeti.GaloisRep.sUnits Ω N`) are the `x ∈ Ωˣ` that are units at
+* The *`N`-units* of `Ω` (`TauCeti.GaloisRep.nUnits Ω N`) are the `x ∈ Ωˣ` that are units at
   every place `A` at which `N` is a unit. For a subgroup `U` of `G`, the `N`-units fixed by `U`
-  (`TauCeti.GaloisRep.fixedSUnits Ω N U`) are the `N`-units of the fixed field of `U`.
+  (`TauCeti.GaloisRep.fixedNUnits Ω N U`) are the `N`-units of the fixed field of `U`.
 * For `K` a number field inside `Ω` (any field extension of `K`), an element of `Kˣ` is an `N`-unit
   of `Ω` exactly when it is an `S`-unit of `K` (Mathlib's `Set.unit`) for `S` the set of primes of
-  `K` dividing `N` (`TauCeti.GaloisRep.units_map_algebraMap_mem_sUnits_iff`).
+  `K` dividing `N` (`TauCeti.GaloisRep.units_map_algebraMap_mem_nUnits_iff`).
 * *Split places* (`TauCeti.GaloisRep.SplitPlaces K Ω m N I U ι`) for a subgroup `U` of `G`: `U`
   fixes the `m`-th roots of unity and `m ∣ N`; distinct primes `v i` of `K` (`i : ι`) not dividing
   `N`, places `A i` of `Ω` above them and arithmetic Frobenius elements `φ i ∈ U` at `A i`; the set
@@ -38,24 +38,26 @@ number. A finite place of `Ω` is read as a valuation subring `A` of `Ω`.
   fixed by `U` that is fixed by all `φ i` is fixed by `U`.
 
 The basic results are: an element whose `m`-th power is an `N`-unit, `m ≠ 0`, is an `N`-unit
-(`TauCeti.GaloisRep.mem_sUnits_of_pow_mem`); and the set `I` of split places lies in `U` and is
-stable under conjugation (`TauCeti.GaloisRep.SplitPlaces.mem_and_conj_mem`).
+(`TauCeti.GaloisRep.mem_nUnits_of_pow_mem`); and the inertia set `I` lies in `U`
+(`TauCeti.GaloisRep.SplitPlaces.subset`) and, when `G` acts by `K`-algebra automorphisms, is stable
+under conjugation (`TauCeti.GaloisRep.SplitPlaces.conj_mem`).
 
 ## Main definitions
 
-* `TauCeti.GaloisRep.sUnits Ω N`: the `N`-units of `Ω`.
-* `TauCeti.GaloisRep.fixedSUnits Ω N U`: the `N`-units of `Ω` fixed by `U`.
+* `TauCeti.GaloisRep.nUnits Ω N`: the `N`-units of `Ω`.
+* `TauCeti.GaloisRep.fixedNUnits Ω N U`: the `N`-units of `Ω` fixed by `U`.
 * `TauCeti.GaloisRep.SplitPlaces K Ω m N I U ι`: split places for `(m, N, I, U, ι)`.
 * `TauCeti.GaloisRep.SplitPlaces.FrobeniiDetectRoots`: the Frobenius elements detect `m`-th roots.
 
 ## Main results
 
-* `TauCeti.GaloisRep.mem_sUnits_iff`: membership in the `N`-units.
-* `TauCeti.GaloisRep.units_map_algebraMap_mem_sUnits_iff`: the `N`-units of `Ω` in `Kˣ` are the
+* `TauCeti.GaloisRep.mem_nUnits_iff`: membership in the `N`-units.
+* `TauCeti.GaloisRep.units_map_algebraMap_mem_nUnits_iff`: the `N`-units of `Ω` in `Kˣ` are the
   `S`-units of `K` for `S` the primes dividing `N`.
-* `TauCeti.GaloisRep.mem_sUnits_of_pow_mem`: `m`-th roots of `N`-units are `N`-units.
-* `TauCeti.GaloisRep.SplitPlaces.mem_and_conj_mem`: `I ⊆ U`, and `I` is stable under
-  conjugation.
+* `TauCeti.GaloisRep.mem_nUnits_of_pow_mem`: `m`-th roots of `N`-units are `N`-units.
+* `TauCeti.GaloisRep.fixedNUnits_anti`: the fixed `N`-units are antitone in the subgroup.
+* `TauCeti.GaloisRep.SplitPlaces.subset`, `TauCeti.GaloisRep.SplitPlaces.conj_mem`: `I ⊆ U`, and
+  `I` is stable under conjugation.
 * `TauCeti.GaloisRep.SplitPlaces.FrobeniiDetectRoots.le_stabilizer`: root detection descends to
   divisors `ℓ ∣ m` and to subgroups `O ≥ U`.
 * `TauCeti.GaloisRep.SplitPlaces.frobeniiDetectRoots_of_closure_range_eq`: Frobenius elements that
@@ -68,7 +70,9 @@ fixes the `m`-th roots of unity is stated directly, `g • ζ = ζ` for `g ∈ U
 than through the cyclotomic character modulo `m`; and that `F` lies in the fixed field of `U` is
 stated as `g • x = x` for `g ∈ U` and `x ∈ F`. The places at which `N` is a unit are those with
 `A.valuation N = 1`; since every valuation subring contains `ℤ`, these are the places with
-`N ∉ 𝔪_A`.
+`N ∉ 𝔪_A`. The source's `sUnits` is called `nUnits` here, since in Tau Ceti `sUnits` names
+refer to Mathlib's `S`-units `Set.unit`; and its `mem_and_conj_mem` is split into
+`SplitPlaces.subset` and `SplitPlaces.conj_mem`.
 
 ## Provenance
 
@@ -100,22 +104,22 @@ variable (Ω : Type*) [Field Ω] (N : ℕ)
 
 /-- **The `N`-units of `Ω`.** The elements of `Ωˣ` that are units, that is have valuation `1`, at
 every place `A` of `Ω` at which `N` is a unit. -/
-noncomputable def sUnits : Subgroup Ωˣ :=
+noncomputable def nUnits : Subgroup Ωˣ :=
   ⨅ (A : ValuationSubring Ω) (_ : A.valuation (N : Ω) = 1), A.unitGroup
 
 variable {Ω N}
 
 @[simp]
-theorem mem_sUnits_iff {x : Ωˣ} :
-    x ∈ sUnits Ω N ↔
+theorem mem_nUnits_iff {x : Ωˣ} :
+    x ∈ nUnits Ω N ↔
       ∀ A : ValuationSubring Ω, A.valuation (N : Ω) = 1 → A.valuation (x : Ω) = 1 := by
-  simp only [sUnits, Subgroup.mem_iInf, ValuationSubring.mem_unitGroup_iff]
+  simp only [nUnits, Subgroup.mem_iInf, ValuationSubring.mem_unitGroup_iff]
 
 /-- **Roots of `N`-units are `N`-units.** For `m ≠ 0`, an element of `Ωˣ` whose `m`-th power is
 an `N`-unit is an `N`-unit. -/
-theorem mem_sUnits_of_pow_mem {m : ℕ} (hm : m ≠ 0) {y : Ωˣ} (hy : y ^ m ∈ sUnits Ω N) :
-    y ∈ sUnits Ω N := by
-  simp only [sUnits, Subgroup.mem_iInf] at hy ⊢
+theorem mem_nUnits_of_pow_mem {m : ℕ} (hm : m ≠ 0) {y : Ωˣ} (hy : y ^ m ∈ nUnits Ω N) :
+    y ∈ nUnits Ω N := by
+  simp only [nUnits, Subgroup.mem_iInf] at hy ⊢
   exact fun A hA ↦ (A.pow_mem_unitGroup_iff hm).1 (hy A hA)
 
 variable (Ω N) {G : Type*} [Group G] [MulSemiringAction G Ω]
@@ -123,20 +127,30 @@ variable (Ω N) {G : Type*} [Group G] [MulSemiringAction G Ω]
 /-- **The `N`-units fixed by `U`.** The `N`-units of `Ω` fixed by every element of the subgroup
 `U` of `G`; for `G` the Galois group of `Ω` over a number field, these are the `N`-units of the
 fixed field of `U`. -/
-noncomputable def fixedSUnits (U : Subgroup G) : Subgroup Ωˣ :=
+noncomputable def fixedNUnits (U : Subgroup G) : Subgroup Ωˣ :=
   letI := Units.mulDistribMulActionRight (M := U) (N := Ω)
-  sUnits Ω N ⊓ FixedPoints.subgroup U Ωˣ
+  nUnits Ω N ⊓ FixedPoints.subgroup U Ωˣ
 
 variable {Ω N}
 
 @[simp]
-theorem mem_fixedSUnits_iff {U : Subgroup G} {x : Ωˣ} :
-    x ∈ fixedSUnits Ω N U ↔ x ∈ sUnits Ω N ∧ ∀ g ∈ U, g • (x : Ω) = x :=
+theorem mem_fixedNUnits_iff {U : Subgroup G} {x : Ωˣ} :
+    x ∈ fixedNUnits Ω N U ↔ x ∈ nUnits Ω N ∧ ∀ g ∈ U, g • (x : Ω) = x :=
+  -- membership in the infimum is the conjunction (`Subgroup.mem_inf`), membership in
+  -- `FixedPoints.subgroup U Ωˣ` is `∀ g : U, g • x = x` (`FixedPoints.mem_subgroup`), and under
+  -- `Units.mulDistribMulActionRight` the value of `g • x` is `g • (x : Ω)` (`Units.coe_smul`)
   and_congr_right'
     ⟨fun h g hg ↦ congrArg Units.val (h ⟨g, hg⟩), fun h g ↦ Units.ext (h g g.property)⟩
 
-theorem fixedSUnits_le_sUnits (U : Subgroup G) : fixedSUnits Ω N U ≤ sUnits Ω N :=
+theorem fixedNUnits_le_nUnits (U : Subgroup G) : fixedNUnits Ω N U ≤ nUnits Ω N :=
   inf_le_left
+
+/-- **Fixed `N`-units are antitone in the subgroup.** The `N`-units fixed by `O` are fixed by every
+subgroup `U ≤ O`. -/
+theorem fixedNUnits_anti {U O : Subgroup G} (h : U ≤ O) : fixedNUnits Ω N O ≤ fixedNUnits Ω N U :=
+  fun _ hx ↦ by
+    rw [mem_fixedNUnits_iff] at hx ⊢
+    exact ⟨hx.1, fun g hg ↦ hx.2 g (h hg)⟩
 
 end NUnits
 
@@ -148,22 +162,22 @@ variable (Ω) in
 /-- **`N`-units of `K`.** For any field extension `Ω` of the number field `K`, an element of `Kˣ`
 is an `N`-unit of `Ω` exactly when it is an `S`-unit of `K` for `S` the set of primes of `K`
 dividing `N`: a unit at the places of `Ω` not above `N` exactly when it is one at the primes of
-`K` not dividing `N`. A place of `Ω` at which an element of `K` is not a unit lies over a prime
-of `K`, so no algebraicity of `Ω` over `K` is needed. -/
-theorem units_map_algebraMap_mem_sUnits_iff {x : Kˣ} :
-    Units.map (algebraMap K Ω : K →* Ω) x ∈ sUnits Ω N ↔
+`K` not dividing `N`. Here `Ω` is an arbitrary field extension of `K`, not necessarily
+algebraic. -/
+theorem units_map_algebraMap_mem_nUnits_iff {x : Kˣ} :
+    Units.map (algebraMap K Ω : K →* Ω) x ∈ nUnits Ω N ↔
       x ∈ ({w | (N : 𝓞 K) ∈ w.asIdeal} : Set (HeightOneSpectrum (𝓞 K))).unit K := by
-  rw [mem_sUnits_iff]
+  simp only [mem_nUnits_iff, Units.coe_map, MonoidHom.coe_ofClass]
   refine ⟨fun h w hw ↦ ?_, fun h A hA ↦ by_contra fun hx ↦ ?_⟩
   · -- a place of `Ω` over `w` sees `N` as a unit, so it sees `x` as a unit
     obtain ⟨A, hA⟩ := HeightOneSpectrum.exists_liesOver Ω w
     exact (ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff A hA (x : K)).1
       (h A ((ValuationSubring.IsCenteredAt.valuation_natCast_eq_one_iff hA N).2 hw))
-  · -- if `x` is not a unit at `A`, then `A` is nontrivial on `K` and lies over a prime `w`
-    have hx' : A.valuation (algebraMap K Ω x) ≠ 1 := hx
+  · -- if `x` is not a unit at `A`, then `A` is nontrivial on `K` and lies over a prime `w`; this
+    -- is why no algebraicity of `Ω` over `K` is needed
     obtain ⟨w, hw⟩ : ∃ w : HeightOneSpectrum (𝓞 K), A.LiesOver w := by
       refine A.exists_liesOver ?_
-      rcases hx'.lt_or_gt with hlt | hgt
+      rcases (Ne.lt_or_gt hx) with hlt | hgt
       · exact ⟨x, x.ne_zero, hlt⟩
       · refine ⟨(x : K)⁻¹, inv_ne_zero x.ne_zero, ?_⟩
         rw [map_inv₀, map_inv₀]
@@ -218,7 +232,7 @@ structure SplitPlaces where
   /-- For every number field `F` between `K` and the fixed field of `U`, the principal finite
   ideles and the finite ideles that are units away from the primes dividing `N` generate all
   finite ideles. -/
-  range_unitEmbedding_sup_sIntegralUnits (F : IntermediateField K Ω) [NumberField F] :
+  range_unitEmbedding_sup_sIntegralUnits_eq_top (F : IntermediateField K Ω) [NumberField F] :
     (∀ g ∈ U, ∀ x : F, g • (x : Ω) = x) →
       (FiniteAdeleRing.unitEmbedding (𝓞 F) F).range ⊔
           FiniteAdeleRing.sIntegralUnits (𝓞 F) F {w | (N : 𝓞 F) ∈ w.asIdeal} = ⊤
@@ -230,7 +244,7 @@ variable {K Ω m N I U ι}
 structure SplitPlaces.FrobeniiDetectRoots (s : SplitPlaces K Ω m N I U ι) : Prop where
   /-- An element whose `m`-th power is an `N`-unit fixed by `U`, and which every `s.φ i` fixes,
   is fixed by every element of `U`. -/
-  smul_eq_self (y : Ωˣ) (hy : y ^ m ∈ fixedSUnits Ω N U) (hφ : ∀ i, s.φ i • (y : Ω) = y)
+  smul_eq_self (y : Ωˣ) (hy : y ^ m ∈ fixedNUnits Ω N U) (hφ : ∀ i, s.φ i • (y : Ω) = y)
     (g : G) (hg : g ∈ U) : g • (y : Ω) = y
 
 /-- **Descent of root detection.** If the Frobenius elements of split places `s` detect `m`-th
@@ -238,12 +252,11 @@ roots, `ℓ ∣ m` and `U ≤ O`, then `U` fixes every `y ∈ Ωˣ` whose `ℓ`-
 by `O` and which every `s.φ i` fixes. -/
 theorem SplitPlaces.FrobeniiDetectRoots.le_stabilizer {s : SplitPlaces K Ω m N I U ι}
     (h : s.FrobeniiDetectRoots) {ℓ : ℕ} (hℓ : ℓ ∣ m) {O : Subgroup G} (hUO : U ≤ O) {y : Ωˣ}
-    (hy : y ^ ℓ ∈ fixedSUnits Ω N O) (hφ : ∀ i, s.φ i • (y : Ω) = y) :
+    (hy : y ^ ℓ ∈ fixedNUnits Ω N O) (hφ : ∀ i, s.φ i • (y : Ω) = y) :
     U ≤ MulAction.stabilizer G (y : Ω) := by
   obtain ⟨k, rfl⟩ := hℓ
-  rw [mem_fixedSUnits_iff] at hy
-  have hyU : y ^ ℓ ∈ fixedSUnits Ω N U := mem_fixedSUnits_iff.2 ⟨hy.1, fun g hg ↦ hy.2 g (hUO hg)⟩
-  have hym : y ^ (ℓ * k) ∈ fixedSUnits Ω N U := by
+  have hyU : y ^ ℓ ∈ fixedNUnits Ω N U := fixedNUnits_anti hUO hy
+  have hym : y ^ (ℓ * k) ∈ fixedNUnits Ω N U := by
     rw [pow_mul]
     exact pow_mem hyU k
   exact fun g hg ↦ h.smul_eq_self y hym hφ g hg
@@ -257,18 +270,19 @@ theorem SplitPlaces.frobeniiDetectRoots_of_closure_range_eq (s : SplitPlaces K �
       (Subgroup.closure_le _).2 (Set.range_subset_iff.2 hφ)
     exact hle (by rwa [h])
 
-/-- For split places `s`, the set `I` lies in `U`. -/
+/-- **The inertia set of split places lies in `U`.** For split places `s`, the set `I` (the union
+of the inertia groups above the primes that are not chosen and do not divide `N`) lies in `U`. -/
 theorem SplitPlaces.subset (s : SplitPlaces K Ω m N I U ι) : I ⊆ U := fun g hg ↦ by
   obtain ⟨w, hN, -, A, hA, hgA⟩ := (s.mem_iff g).1 hg
   exact s.inertiaGroup_le hN hA hgA
 
-/-- **The inertia set of split places.** For split places `s`, the set `I` (the union of the
-inertia groups above the primes that are not chosen and do not divide `N`) lies in `U` and is
-stable under conjugation. -/
-theorem SplitPlaces.mem_and_conj_mem [SMulCommClass G K Ω] (s : SplitPlaces K Ω m N I U ι)
-    {g : G} (hg : g ∈ I) : g ∈ U ∧ ∀ t : G, t⁻¹ * g * t ∈ I := by
+/-- **The inertia set of split places is stable under conjugation.** For split places `s` and an
+action of `G` by `K`-algebra automorphisms, the set `I` (the union of the inertia groups above the
+primes that are not chosen and do not divide `N`) is stable under conjugation. -/
+theorem SplitPlaces.conj_mem [SMulCommClass G K Ω] (s : SplitPlaces K Ω m N I U ι)
+    {g : G} (hg : g ∈ I) (t : G) : t⁻¹ * g * t ∈ I := by
   obtain ⟨w, hN, hw, A, hA, hgA⟩ := (s.mem_iff g).1 hg
-  refine ⟨s.subset hg, fun t ↦ (s.mem_iff _).2 ⟨w, hN, hw, t⁻¹ • A, ?_, ?_⟩⟩
+  refine (s.mem_iff _).2 ⟨w, hN, hw, t⁻¹ • A, ?_, ?_⟩
   · -- `G` fixes the integers of `K`, so the translate of `A` lies over the same prime
     refine hA.smul_of_forall_smul_algebraMap fun b ↦ ?_
     rw [IsScalarTower.algebraMap_apply (𝓞 K) K Ω, smul_algebraMap]
