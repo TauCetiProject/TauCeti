@@ -47,6 +47,9 @@ normed spaces:
   norm by `a`.
 * `TauCeti.sum_norm_inv_sqrt_smul_sq_le`: replacing each vector of a finite family by `n` copies
   scaled by `(√n)⁻¹` does not increase the sum of the squared norms.
+* `TauCeti.norm_inv_norm_smul_smul`, `TauCeti.norm_sqrt_inv_norm_smul_smul`: rescaling `r • x` by
+  `‖x‖⁻¹` gives norm `‖r‖` when `‖x‖ ≠ 0`, and rescaling it by `‖x‖^{-1/2}` gives norm
+  `‖r‖ ‖x‖^{1/2}`.
 * `TauCeti.norm_inv_smul_le_of_le_mul_norm_smul`: for `t ≠ 0`, a bound
   `‖v‖ ≤ C * ‖t • e‖` implies `‖t⁻¹ • v‖ ≤ C * ‖e‖`.
 * `TauCeti.norm_sum_choose_smul_le`: a binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of
@@ -283,6 +286,17 @@ theorem sum_norm_inv_sqrt_smul_sq_le {ι E : Type*} [Fintype ι] [SeminormedAddC
   rcases n.eq_zero_or_pos with rfl | hn
   · simp
   · rw [mul_div_cancel₀ _ (by positivity)]
+
+/-- Rescaling `r • x` by `‖x‖⁻¹` gives a vector of norm `‖r‖`, when `‖x‖ ≠ 0`. -/
+theorem norm_inv_norm_smul_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x : E}
+    (hx : ‖x‖ ≠ 0) (r : ℝ) : ‖‖x‖⁻¹ • (r • x)‖ = ‖r‖ := by
+  rw [norm_smul, norm_smul, norm_inv, norm_norm, mul_left_comm, inv_mul_cancel₀ hx, mul_one]
+
+/-- Rescaling `r • x` by `‖x‖^{-1/2}` gives a vector of norm `‖r‖ ‖x‖^{1/2}`. -/
+theorem norm_sqrt_inv_norm_smul_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (x : E) (r : ℝ) : ‖√‖x‖⁻¹ • (r • x)‖ = ‖r‖ * √‖x‖ := by
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_left_comm,
+    Real.sqrt_inv, inv_mul_eq_div, Real.div_sqrt]
 
 /-- A binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of vectors of norm at most `c` has norm
 at most `2 ^ r * c`. -/

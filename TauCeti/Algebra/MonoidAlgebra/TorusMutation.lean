@@ -176,7 +176,7 @@ private theorem torusMutationHom_comp (w w' : L →+ ℤ) (hv : w v = 0) (hv' : 
       torusMutationHom (R := R) (v := v) (w' + w) (by simp [hv, hv']) := by
   apply AddMonoidAlgebra.localization_algHom_ext (Submonoid.powers (torusExchangeFactor R v))
   intro a
-  simp only [AlgHom.comp_apply, torusMutationHom_single, map_mul, AddMonoidHom.add_apply,
+  simp only [AlgHom.comp_apply, torusMutationHom_single, map_mul, add_apply,
     zpow_add, Units.val_mul]
   rw [torusMutationHom_exchangeUnit_zpow, mul_assoc]
 
@@ -281,6 +281,6 @@ theorem torusMutationPullback_symm_single (v : L) (w : L →+ ℤ) (hv : w v = 0
           (-w a)) : Localization.Away (torusExchangeFactor R (-v))) := by
   let := isLocalizationAway_torusExchangeFactor_localizationAway_neg R v
   unfold torusMutationPullback
-  rw [torusMutationEquiv_symm, torusMutationEquiv_single, AddMonoidHom.neg_apply]
+  rw [torusMutationEquiv_symm, torusMutationEquiv_single, neg_apply]
 
 end TauCeti

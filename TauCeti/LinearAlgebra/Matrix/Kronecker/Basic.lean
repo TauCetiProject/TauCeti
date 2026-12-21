@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
@@ -71,6 +72,17 @@ public section
 open scoped Kronecker
 
 namespace Matrix
+
+/-- The matrix of a product equivalence is the Kronecker product of its two matrices. -/
+theorem _root_.PEquiv.toMatrix_toPEquiv_kronecker_toMatrix_toPEquiv
+    {K m n p q : Type*} [MulZeroOneClass K]
+    [DecidableEq n] [DecidableEq q]
+    (e : m ≃ n) (f : p ≃ q) :
+    (e.toPEquiv.toMatrix ⊗ₖ f.toPEquiv.toMatrix : Matrix _ _ K) =
+      (e.prodCongr f).toPEquiv.toMatrix := by
+  rw [PEquiv.toMatrix_toPEquiv_eq, PEquiv.toMatrix_toPEquiv_eq, PEquiv.toMatrix_toPEquiv_eq,
+    Matrix.kroneckerMap_submatrix_submatrix,
+    Matrix.one_kronecker_one, Equiv.prodCongr_apply, Prod.map_id]
 
 /-- Orthogonality in the first factor implies orthogonality for the tensor product form. -/
 theorem kronecker_gram_eq_zero {R n i j m : Type*} [CommSemiring R] [StarMul R]
@@ -331,6 +343,11 @@ theorem pairSigns_neg_swap (ε : R → ℤˣ) (ε' : C → ℤˣ) (p : R × C) :
   rw [pairSigns_swap]
   obtain ⟨i, j⟩ := p
   simp
+
+/-- Negating the column signs negates the pair signs. -/
+@[simp]
+theorem pairSigns_neg_right (ε : R → ℤˣ) (ε' : C → ℤˣ) : pairSigns ε (-ε') = -pairSigns ε ε' :=
+  funext fun p ↦ (pairSigns_swap ε (-ε') p).symm.trans (pairSigns_neg_swap ε ε' p)
 
 /-- The diagonal matrix of the signs `pairSigns ε ε'` is the Kronecker product of the diagonal
 matrices of `ε` and of `ε'`. -/

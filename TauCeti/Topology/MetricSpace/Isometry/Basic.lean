@@ -80,7 +80,7 @@ theorem initLastIsometry_zero [Zero α] (n : ℕ) : initLastIsometry α n 0 = 0 
 
 /-- Splitting `Fin n → α` into `(Fin m → α) × (Fin l → α)` sends the origin to the origin. -/
 theorem appendIsometryOfEq_symm_zero [Zero α] {m l n : ℕ} (h : m + l = n) :
-    (appendIsometryOfEq (α := α) h).symm 0 = 0 := by
+    (appendIsometryOfEq (X := α) h).symm 0 = 0 := by
   ext <;> simp
 
 end PseudoEMetricSpace
@@ -120,13 +120,13 @@ variable {m l n : ℕ} (h : m + l = n) (r : ℝ)
 /-- Splitting `Fin n → α` into `(Fin m → α) × (Fin l → α)` carries the ball of radius `r` around the
 origin onto the product of the balls of radius `r` around the origin. -/
 theorem image_ball_appendIsometryOfEq_symm :
-    (appendIsometryOfEq (α := α) h).symm '' ball 0 r = ball 0 r ×ˢ ball 0 r := by
+    (appendIsometryOfEq (X := α) h).symm '' ball 0 r = ball 0 r ×ˢ ball 0 r := by
   rw [IsometryEquiv.image_ball, appendIsometryOfEq_symm_zero, ball_prod_same, Prod.zero_eq_mk]
 
 /-- Splitting `Fin n → α` into `(Fin m → α) × (Fin l → α)` carries the closed ball of radius `r`
 around the origin onto the product of the closed balls of radius `r` around the origin. -/
 theorem image_closedBall_appendIsometryOfEq_symm :
-    (appendIsometryOfEq (α := α) h).symm '' closedBall 0 r = closedBall 0 r ×ˢ closedBall 0 r := by
+    (appendIsometryOfEq (X := α) h).symm '' closedBall 0 r = closedBall 0 r ×ˢ closedBall 0 r := by
   rw [IsometryEquiv.image_closedBall, appendIsometryOfEq_symm_zero, closedBall_prod_same,
     Prod.zero_eq_mk]
 
@@ -134,7 +134,7 @@ theorem image_closedBall_appendIsometryOfEq_symm :
 the origin onto the union of `sphere ×ˢ closedBall` and `closedBall ×ˢ sphere` of radius `r` around
 the origin. -/
 theorem image_sphere_appendIsometryOfEq_symm :
-    (appendIsometryOfEq (α := α) h).symm '' sphere 0 r =
+    (appendIsometryOfEq (X := α) h).symm '' sphere 0 r =
       sphere 0 r ×ˢ closedBall 0 r ∪ closedBall 0 r ×ˢ sphere 0 r := by
   rw [IsometryEquiv.image_sphere, appendIsometryOfEq_symm_zero, sphere_prod, Prod.fst_zero,
     Prod.snd_zero]

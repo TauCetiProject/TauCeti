@@ -209,10 +209,7 @@ theorem familyBound_le_familyBound_of_symmetricLaw (hg : SymmetricLaw 𝕜 id g)
   rw [lawNorm_eq_eLpNorm_lawNorm_smul hg hu, lawNorm_eq_eLpNorm_lawNorm_smul hg hu]
   -- For fixed `g`-coefficients `z`, test the rescaled tuple `(zᵢ • xᵢ)ᵢ` with unit coefficients.
   refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p ?_ (.of_forall fun z ↦ ?_)
-  · have hf : AEStronglyMeasurable
-        (fun ω : (Fin k → 𝕜) × (Fin k → 𝕜) ↦ ∑ i, ω.2 i • ω.1 i • T i (x i))
-        ((Measure.pi fun _ ↦ g).prod (Measure.pi fun _ ↦ u)) := by fun_prop
-    simpa only [lawNorm_def] using hf.eLpNorm_prod_right (p := p)
+  · exact (measurable_lawNorm_smul _).aestronglyMeasurable
   · simp_rw [eNorm_eq_self, ← map_smul]
     exact lawNorm_le_familyBound_mul hR hT (hmem.lawNorm_ne_top _)
 

@@ -60,10 +60,9 @@ theorem exists_subset_levelOpenSubgroup_of_isCompact
 point of that subset. -/
 theorem eventually_forall_mem_of_isCompact
     (hB : ∀ i, IsOpen (B i : Set (G i))) {C : Set (Πʳ i, [G i, B i])} (hC : IsCompact C) :
-    ∀ᶠ i in cofinite, ∀ x ∈ C, x i ∈ B i := by
-  obtain ⟨S, hS⟩ := exists_subset_levelOpenSubgroup_of_isCompact hB hC
-  filter_upwards [S.finite_toSet.compl_mem_cofinite] with i hi x hx
-  exact (mem_levelOpenSubgroup B S _ x).mp (hS hx) i hi
+    ∀ᶠ i in cofinite, ∀ x ∈ C, x i ∈ B i :=
+  (RestrictedProduct.eventually_forall_mem_open_of_isCompact hC).mono
+    fun i h x hx ↦ h x hx _ (hB i) subset_rfl
 
 end TauCeti
 

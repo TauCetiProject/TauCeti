@@ -139,6 +139,22 @@ theorem negativeHalf_mem_negativeBorel
   exact Algebra.adjoin_mono Set.subset_union_left
     (range_negativeHalf D q ▸ AlgHom.mem_range_self _ x)
 
+/-- The torus lies in the positive Borel subalgebra. -/
+@[simp]
+theorem torusAlgHom_mem_positiveBorel (a : AddMonoidAlgebra K Y) :
+    torusAlgHom D q a ∈ positiveBorel D q := by
+  rw [positiveBorel_def]
+  exact Algebra.adjoin_mono Set.subset_union_right
+    (range_torusAlgHom D q ▸ AlgHom.mem_range_self _ a)
+
+/-- The torus lies in the negative Borel subalgebra. -/
+@[simp]
+theorem torusAlgHom_mem_negativeBorel (a : AddMonoidAlgebra K Y) :
+    torusAlgHom D q a ∈ negativeBorel D q := by
+  rw [negativeBorel_def]
+  exact Algebra.adjoin_mono Set.subset_union_right
+    (range_torusAlgHom D q ▸ AlgHom.mem_range_self _ a)
+
 /-- **The positive Borel subalgebra is a Hopf subalgebra.** -/
 theorem isHopfSubalgebra_positiveBorel : (positiveBorel D q).IsHopfSubalgebra := by
   have hk (y : Y) := k_mem_positiveBorel D q y

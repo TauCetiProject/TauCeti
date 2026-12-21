@@ -640,7 +640,7 @@ theorem characterDivisor_injective (u : RayCycle ω n ι) [Module.Free ℤ N]
   have h0 : ℓ (u i₀) = 0 := by simpa using congrFun hℓ i₀
   have h1 : ℓ (u ((1 : ZMod n) +ᵥ i₀)) = 0 := by simpa using congrFun hℓ ((1 : ZMod n) +ᵥ i₀)
   ext z
-  rw [AddMonoidHom.zero_apply]
+  rw [zero_apply]
   conv_lhs => rw [u.eq_det_smul_add_det_smul hN i₀ z]
   simp [h0, h1]
 

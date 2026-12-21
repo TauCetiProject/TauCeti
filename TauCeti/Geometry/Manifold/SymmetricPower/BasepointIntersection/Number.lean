@@ -37,8 +37,8 @@ count that do not involve the homotopy class of `u`:
 * **Additivity.** The intersection number is additive over finitely many disjoint parameter sets,
   each meeting `V_z` at finitely many parameters, and it may be computed on any subset containing
   all the intersections.
-* **Locality.** On an open parameter set, the intersection number only depends on the values of
-  the curve there.
+* **Locality.** On a set of parameters inside an open set `W`, the intersection number only
+  depends on the values of the curve on `W`.
 
 Identifying this count with the topological intersection number of the homotopy class of `u` with
 `V_z` is not formalized here. Its stability under deformations of `u` is
@@ -204,12 +204,12 @@ theorem basepointIntersectionNumber_eq_of_subset (hWU : W ⊆ U)
   finsum_mem_inter_support_eq' _ _ _ fun w hw =>
     ⟨fun hwU => h w hwU (support_basepointIntersectionOrder_subset hw), fun hwW => hWU hwW⟩
 
-/-- **Locality.** Two curves that agree on an open parameter set `U` have the same basepoint
-intersection number on `U`. -/
-theorem basepointIntersectionNumber_congr {g : ℂ → Sym α n} (hU : IsOpen U) (h : EqOn f g U) :
-    basepointIntersectionNumber z f U = basepointIntersectionNumber z g U :=
+/-- **Locality.** Two curves that agree on an open set `W` of parameters have the same basepoint
+intersection number on every `U ⊆ W`. -/
+theorem basepointIntersectionNumber_congr {g : ℂ → Sym α n} (hW : IsOpen W) (hUW : U ⊆ W)
+    (h : EqOn f g W) : basepointIntersectionNumber z f U = basepointIntersectionNumber z g U :=
   finsum_mem_congr rfl fun _ hw =>
-    basepointIntersectionOrder_congr (h.eventuallyEq_of_mem (hU.mem_nhds hw))
+    basepointIntersectionOrder_congr (h.eventuallyEq_of_mem (hW.mem_nhds (hUW hw)))
 
 /-- **Invariance under holomorphic reparametrization.** If `g` is injective on `W`, analytic with
 nonzero derivative at every parameter of `W`, then `f ∘ g` has the same basepoint intersection
