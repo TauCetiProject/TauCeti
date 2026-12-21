@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 public import Mathlib.RingTheory.Localization.BaseChange
+public import Mathlib.LinearAlgebra.ExteriorPower.WedgePairing
+import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!
 # Exterior powers of localized modules
@@ -15,7 +17,8 @@ public import Mathlib.RingTheory.Localization.BaseChange
 If `f : M →ₗ[R] N` exhibits `N` as an extension of scalars to an `R`-algebra `A`, the
 exterior power of `N` is the scalar extension of the exterior power of `M`. The comparison
 sends `a ⊗ (m₁ ∧ ⋯ ∧ mₙ)` to `a • (f m₁ ∧ ⋯ ∧ f mₙ)` and is natural in maps commuting
-with `f`.
+with `f`, and it commutes with the wedge product of exterior powers
+(`IsBaseChange.wedge_exteriorPowerEquiv_one_tmul`).
 
 In particular, a map on exterior powers sending each wedge to the wedge of the images is a
 localization when `f` is a localization. This allows the sectionwise exterior power of a
@@ -70,6 +73,18 @@ theorem exteriorPower (h : IsBaseChange A f) (n : ℕ) :
     IsBaseChange A ((h.exteriorPowerEquiv n).toLinearMap.restrictScalars R ∘ₗ
       TensorProduct.mk R A (⋀[R]^n M) 1) :=
   .of_equiv (h.exteriorPowerEquiv n) fun _ ↦ rfl
+
+/-- The scalar-extension comparison of exterior powers commutes with the wedge product:
+`1 ⊗ x ∧ 1 ⊗ y = 1 ⊗ (x ∧ y)`. -/
+theorem wedge_exteriorPowerEquiv_one_tmul (h : IsBaseChange A f) {k l : ℕ} (x : ⋀[R]^k M)
+    (y : ⋀[R]^l M) :
+    exteriorPower.wedge A N k l (h.exteriorPowerEquiv k (1 ⊗ₜ x))
+        (h.exteriorPowerEquiv l (1 ⊗ₜ y)) =
+      h.exteriorPowerEquiv (k + l) (1 ⊗ₜ exteriorPower.wedge R M k l x y) := by
+  apply Subtype.ext
+  simp only [exteriorPowerEquiv, LinearEquiv.trans_apply, exteriorPower.coe_wedge,
+    LinearEquiv.coe_exteriorPower_apply, TauCeti.exteriorPower.coe_baseChangeEquiv_tmul,
+    ← map_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
 
 variable {M' N' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N']
   [Module R N'] [Module A N'] [IsScalarTower R A N'] {f' : M' →ₗ[R] N'}
