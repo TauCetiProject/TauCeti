@@ -34,6 +34,8 @@ first-moment bound `|∫ g dμ| ≤ √(∫ g² dμ)` for `g`
 with `g²` integrable (`MeasureTheory.Integrable.abs_integral_le_sqrt_integral_sq`). Its
 consequence for absolute moments is `∫ ‖f‖ᵏ dμ ≤ √(∫ ‖f‖²ᵏ dμ)` for `f` with `‖f‖²ᵏ` integrable
 (`MeasureTheory.Integrable.integral_norm_pow_le_sqrt_integral_norm_pow_two_mul`).
+For arbitrary measures, `MeasureTheory.sq_integral_norm_pow_succ_le` gives log-convexity of
+consecutive absolute moments.
 -/
 
 public section
@@ -152,3 +154,25 @@ theorem integral_norm_pow_le_sqrt_integral_norm_pow_two_mul {Ω E : Type*} [Meas
   exact le_of_abs_le (hf.abs_integral_le_sqrt_integral_sq hμ)
 
 end MeasureTheory.Integrable
+
+namespace MeasureTheory
+
+/-- **Log-convexity of absolute moments.** If the moments of `‖f‖` of orders `n` and `n + 2` are
+finite, then `(∫ ‖f‖ ^ (n + 1)) ^ 2 ≤ (∫ ‖f‖ ^ n) * ∫ ‖f‖ ^ (n + 2)`. -/
+theorem sq_integral_norm_pow_succ_le {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    {μ : Measure α} {f : α → E} {n : ℕ} (hn : Integrable (fun x ↦ ‖f x‖ ^ n) μ)
+    (hn2 : Integrable (fun x ↦ ‖f x‖ ^ (n + 2)) μ) :
+    (∫ x, ‖f x‖ ^ (n + 1) ∂μ) ^ 2 ≤ (∫ x, ‖f x‖ ^ n ∂μ) * ∫ x, ‖f x‖ ^ (n + 2) ∂μ := by
+  have hsq (k : ℕ) (x : α) : √(‖f x‖ ^ k) ^ 2 = ‖f x‖ ^ k := Real.sq_sqrt (by positivity)
+  have hmem {k : ℕ} (hk : Integrable (fun x ↦ ‖f x‖ ^ k) μ) :
+      MemLp (fun x ↦ √(‖f x‖ ^ k)) 2 μ :=
+    (memLp_two_iff_integrable_sq
+      (Real.continuous_sqrt.comp_aestronglyMeasurable hk.aestronglyMeasurable)).2 (by simpa [hsq])
+  have hmul (x : α) : √(‖f x‖ ^ n) * √(‖f x‖ ^ (n + 2)) = ‖f x‖ ^ (n + 1) := by
+    have hexp : n + (n + 2) = (n + 1) * 2 := by ring
+    rw [← Real.sqrt_mul (by positivity), ← pow_add, hexp,
+      pow_mul, Real.sqrt_sq (by positivity)]
+  simpa only [hmul, hsq] using TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq
+    (hmem hn) (hmem hn2)
+
+end MeasureTheory

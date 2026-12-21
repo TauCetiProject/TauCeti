@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Inequalities.Carleman
 import TauCeti.Topology.Order.IntermediateValue
 
@@ -31,9 +32,9 @@ compares the two series.
 
 ## Main results
 
-* `TauCeti.eqOn_zero_of_not_summable_div_of_hasDerivWithinAt`: uniqueness when
+* `Convex.eqOn_zero_of_not_summable_div_of_hasDerivWithinAt`: uniqueness when
   `∑ M n / M (n + 1)` diverges.
-* `TauCeti.eqOn_zero_of_tsum_rpow_eq_top_of_hasDerivWithinAt`: uniqueness when
+* `Convex.eqOn_zero_of_tsum_rpow_eq_top_of_hasDerivWithinAt`: uniqueness when
   `∑ M (n + 1) ^ (-1 / (n + 1)) = ∞`, in `ℝ≥0∞`.
 
 ## References
@@ -124,23 +125,16 @@ private theorem summable_inv_of_ne_zero {G : ℕ → ℝ → E} {c K : ℕ → �
   rw [← mul_sum, sum_range_sub']
   linarith [(ht 0).2, (ht m).1]
 
+end TauCeti
+
+namespace Convex
+
 /-! ### Uniqueness -/
 
-/-- If one of the functions in a chain of derivatives on an interval vanishes identically and all
-of them vanish at one point, then the first one vanishes identically. -/
-private theorem eqOn_zero_of_exists_eqOn_zero {F : ℕ → ℝ → E} {s : Set ℝ} (hs : Convex ℝ s)
-    (hF : ∀ n, ∀ t ∈ s, HasDerivWithinAt (F n) (F (n + 1) t) s t) {a : ℝ} (ha : a ∈ s)
-    (h0 : ∀ n, F n a = 0) {n : ℕ} (hn : EqOn (F n) 0 s) : EqOn (F 0) 0 s := by
-  induction n with
-  | zero => exact hn
-  | succ n ih =>
-    refine ih fun t ht ↦ ?_
-    have h := hs.norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) (hF n)
-      (fun u hu ↦ by simp [hn hu]) ha ht
-    simpa [h0] using h
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The case of positive bounds in
-`TauCeti.eqOn_zero_of_not_summable_div_of_hasDerivWithinAt`. -/
+`Convex.eqOn_zero_of_not_summable_div_of_hasDerivWithinAt`. -/
 private theorem summable_div_of_ne_zero {F : ℕ → ℝ → E} {M : ℕ → ℝ} {s : Set ℝ}
     (hs : Convex ℝ s) (hF : ∀ n, ∀ t ∈ s, HasDerivWithinAt (F n) (F (n + 1) t) s t)
     (hM : ∀ n, ∀ t ∈ s, ‖F n t‖ ≤ M n) (hlog : ∀ n, M (n + 1) ^ 2 ≤ M n * M (n + 2))
@@ -152,7 +146,7 @@ private theorem summable_div_of_ne_zero {F : ℕ → ℝ → E} {M : ℕ → ℝ
   have hmono : Monotone fun n ↦ M (n + 1) / M n := monotone_nat_of_le_succ fun n ↦ by
     rw [div_le_div_iff₀ (hpos n) (hpos (n + 1))]
     linarith [hlog n]
-  have hsum := summable_inv_of_ne_zero
+  have hsum := TauCeti.summable_inv_of_ne_zero
     (G := fun j t ↦ (2 ^ j * M j)⁻¹ • F j (a + t * (x - a)))
     (c := fun j ↦ 2 * (x - a) * (M (j + 1) / M j))
     (K := fun j ↦ 2 * |x - a| * (M (j + 1) / M j)) (fun j t ht ↦ ?_) (fun j ↦ by simp [h0])
@@ -204,7 +198,7 @@ theorem eqOn_zero_of_not_summable_div_of_hasDerivWithinAt {F : ℕ → ℝ → E
       mul_div_mul_left _ _ hC.ne'
     linarith [mul_le_mul_of_nonneg_left (hlog n) (sq_nonneg (C : ℝ))]
   · obtain ⟨n, hn⟩ := not_forall.1 hpos
-    exact eqOn_zero_of_exists_eqOn_zero hs hF ha h0 fun t ht ↦
+    exact hs.eqOn_zero_of_hasDerivWithinAt_of_eqOn_zero hF ha h0 fun t ht ↦
       norm_le_zero_iff.1 ((hM n t ht).trans (not_lt.1 hn))
 
 /-- **The uniqueness half of the Denjoy–Carleman theorem.** Let `F 0, F 1, …` be functions on an
@@ -243,7 +237,7 @@ theorem eqOn_zero_of_tsum_rpow_eq_top_of_hasDerivWithinAt {F : ℕ → ℝ → E
       _ ≤ _ := ENNReal.rpow_le_rpow (min_le_right _ _) hn
   have htop := tsum_le_tsum hterm
   rw [ENNReal.tsum_mul_left, hsum, ENNReal.mul_top hc, top_le_iff] at htop
-  refine (carleman_lt hS.tsum_ofReal_ne_top fun h ↦ ?_).ne_top htop
+  refine (TauCeti.carleman_lt hS.tsum_ofReal_ne_top fun h ↦ ?_).ne_top htop
   simpa using (ENNReal.ofReal_pos.2 (div_pos (hpos 0) (hpos 1))).ne' (congrFun h 0)
 
-end TauCeti
+end Convex

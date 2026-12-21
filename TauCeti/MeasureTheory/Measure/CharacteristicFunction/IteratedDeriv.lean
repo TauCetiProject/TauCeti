@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.Analysis.Bochner.CharFun.Basic
 
 /-!
 # The derivatives of a characteristic function are bounded by the absolute moments
@@ -36,10 +37,7 @@ theorem norm_iteratedFDeriv_charFun_le {E : Type*} [NormedAddCommGroup E] [Inner
     ‖iteratedFDeriv ℝ n (charFun μ) t‖ ≤ ∫ y, ‖y‖ ^ n ∂μ := by
   by_cases hfin : IsFiniteMeasure μ
   swap
-  · have hzero : charFun μ = fun _ ↦ 0 := funext fun s ↦ integral_undef fun h ↦ hfin <|
-      (integrable_const_iff_isFiniteMeasure (one_ne_zero (α := ℝ))).1 <|
-        h.norm.congr (.of_forall fun y ↦ Complex.norm_exp_ofReal_mul_I _)
-    rw [hzero, iteratedFDeriv_fun_zero, norm_zero]
+  · rw [TauCeti.charFun_of_not_isFiniteMeasure hfin, iteratedFDeriv_zero, Pi.zero_apply, norm_zero]
     positivity
   refine ContinuousMultilinearMap.opNorm_le_bound (by positivity) fun x ↦ ?_
   rw [iteratedFDeriv_charFun hμ]

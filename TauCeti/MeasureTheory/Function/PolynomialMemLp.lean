@@ -39,6 +39,8 @@ integrable:
   for every `p ≠ ∞` when every power of `g` is integrable. Unlike the support-indexed results,
   this assumes every moment, not only those occurring in `q`: for `p > 1` and `k ≥ 1`, the `Lᵖ`
   membership of `gᵏ` concerns the moment of `‖g‖` of order `kp > k`.
+* `integrable_sqrt_pow_of_forall_integrable_pow` gives finite moments for the square root when
+  every power of the real variable is integrable.
 * `integrable_pow_of_integrable_pow_two_mul` — on `ℝ`, against a finite measure, a finite moment
   of order `2k` makes every moment of order at most `2k` finite, so finiteness of the even moments
   gives the all-moments hypothesis.
@@ -173,6 +175,21 @@ theorem memLp_eval_of_forall_integrable_pow (hA : IsPowMul (‖·‖ : A → ℝ
   memLp_eval_of_forall_mem_support fun k _ => memLp_pow_of_forall_integrable_pow hA hp hmom k
 
 end NormedRing
+
+/-- The powers of `√x` are integrable when those of `x` are. -/
+theorem integrable_sqrt_pow_of_forall_integrable_pow {μ : Measure ℝ}
+    (hμ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ)
+    (n : ℕ) : Integrable (fun x ↦ √x ^ n) μ := by
+  refine ((hμ 0).norm.add (hμ n).norm).mono' (by fun_prop) (.of_forall fun x ↦ ?_)
+  have h0 : 0 ≤ √x := Real.sqrt_nonneg x
+  simp only [norm_pow, Real.norm_eq_abs, abs_of_nonneg h0, pow_zero,
+    Pi.add_apply]
+  rcases le_total √x 1 with h1 | h1
+  · rw [abs_one]
+    exact (pow_le_one₀ h0 h1).trans (le_add_of_nonneg_right (by positivity))
+  · have hx : √x ≤ |x| := by
+      nlinarith [Real.sq_sqrt (Real.sqrt_pos.1 (one_pos.trans_le h1)).le, le_abs_self x]
+    exact (pow_le_pow_left₀ h0 hx n).trans (le_add_of_nonneg_left (abs_nonneg 1))
 
 /-- On a finite measure, a finite moment of order `2k` makes every moment of order `n ≤ 2k`
 finite: the real-monomial case of Mathlib's `integrable_norm_pow_of_le`. Finiteness of the even
