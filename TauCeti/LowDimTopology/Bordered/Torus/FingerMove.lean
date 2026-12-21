@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.FingerMove.Left
+public import TauCeti.LowDimTopology.Bordered.Grading.Glue
 public import TauCeti.LowDimTopology.Bordered.Torus.Glue
 
 /-!
@@ -67,6 +68,12 @@ exactly when both or neither of `B` and `T` have Euler characteristic one
 Both are discs: `T` is a bigon, and `B` is made of three discs joined along two boundary intervals.
 So for the actual Euler characteristics the two bigons cancel modulo two, and the hat homology has
 rank two (`TauCeti.BorderedHeegaardRegionSystem.finrank_hatHomology_glueFingerMirrorSolidTorus`).
+For the Euler characteristics `TauCeti.BorderedHeegaardRegionSystem.glueEulerChar` of the glued
+regions when every region of both pieces is a disc, `B` and `T` indeed have Euler characteristic
+one (`TauCeti.BorderedHeegaardRegionSystem.glueEulerChar_fingerMirrorSolidTorus_inl_one` and
+`TauCeti.BorderedHeegaardRegionSystem.glueEulerChar_fingerMirrorSolidTorus_inr_one`), so then the
+hat differential vanishes and the rank is two unconditionally
+(`finrank_hatHomology_glueFingerMirrorSolidTorus_glueEulerChar` in the same namespace).
 This is the pattern of the genus-one diagram `TauCeti.HeegaardRegionSystem.circleTimesSphere`. For
 every choice of Euler characteristics, the hat differential squares to zero
 (`hatDifferential_glueFingerMirrorSolidTorus_comp_self_eq_zero` in the same namespace).
@@ -96,6 +103,9 @@ That the incidence data come from actual surfaces of genus two, and that the dia
 * `TauCeti.BorderedHeegaardRegionSystem.hatDifferential_glueFingerMirrorSolidTorus_eq_zero_iff`,
   `TauCeti.BorderedHeegaardRegionSystem.finrank_hatHomology_glueFingerMirrorSolidTorus`: when its
   hat differential vanishes, and then its hat homology has rank two.
+* `TauCeti.BorderedHeegaardRegionSystem.glueEulerChar_fingerMirrorSolidTorus_inl_one`,
+  `finrank_hatHomology_glueFingerMirrorSolidTorus_glueEulerChar` in the same namespace: for the
+  Euler characteristics of the glued discs its hat homology has rank two.
 
 ## References
 
@@ -949,6 +959,67 @@ theorem finrank_hatHomology_glueFingerMirrorSolidTorus
   rw [HeegaardRegionSystem.finrank_hatHomology_of_hatDifferential_eq_zero
       (hatDifferential_glueFingerMirrorSolidTorus_eq_zero_iff.2 hχ),
     card_generator_glueFingerMirrorSolidTorus]
+
+/-- The Euler characteristic of a glued region, for the Euler characteristics `1` of the regions of
+both pieces, read off a domain with multiplicity one on it. -/
+private theorem glueEulerChar_fingerMirrorSolidTorus_eq
+    (ρ : GlueRegion fingerMirrorSolidTorus solidTorus) :
+    glueEulerChar fingerMirrorSolidTorus solidTorus 1 1 ρ =
+      ∑ r, (Pi.single ρ 1 : GlueRegion fingerMirrorSolidTorus solidTorus → ℤ)
+          (glueRegionLeft _ _ r) +
+        ∑ r, (Pi.single ρ 1 : GlueRegion fingerMirrorSolidTorus solidTorus → ℤ)
+          (glueRegionRight _ _ r) -
+        ∑ i : Fin 4, (Pi.single ρ 1 : GlueRegion fingerMirrorSolidTorus solidTorus → ℤ)
+          (glueRegionLeft _ _ (fingerMirrorSolidTorus.borderRegion i.castSucc)) := by
+  have h := sum_glueEulerChar_mul fingerMirrorSolidTorus solidTorus 1 1
+    (Pi.single ρ (1 : ℤ))
+  simp only [Pi.one_apply, Int.cast_one, one_mul] at h
+  rw [Finset.sum_eq_single ρ (fun b _ hb ↦ by simp [hb])
+    (fun h ↦ absurd (Finset.mem_univ ρ) h), Pi.single_eq_same, Int.cast_one, mul_one] at h
+  exact_mod_cast h
+
+/-- **The region `B` glued from the old region `1` is a disc**: it is glued from the three discs
+`Sum.inl 1`, `Sum.inr 0` and the region `1` of `solidTorus` along the two boundary intervals `1`
+and `2`. -/
+theorem glueEulerChar_fingerMirrorSolidTorus_inl_one :
+    glueEulerChar fingerMirrorSolidTorus solidTorus 1 1 (glueRegionLeft _ _ (.inl 1)) = 1 := by
+  have hAB := glueRegionLeft_fingerMirrorSolidTorus_inl_zero_ne_inl_one
+  have hBT := glueRegionLeft_fingerMirrorSolidTorus_inl_one_ne_inr_one
+  rw [glueEulerChar_fingerMirrorSolidTorus_eq, fingerMirrorSolidTorus_borderRegion]
+  simp only [Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_four]
+  simp [Pi.single_apply, hAB, hBT.symm]
+
+/-- **The tip `T` of the finger is a disc**: it is a region of the finger-moved piece meeting no
+boundary interval. -/
+theorem glueEulerChar_fingerMirrorSolidTorus_inr_one :
+    glueEulerChar fingerMirrorSolidTorus solidTorus 1 1 (glueRegionLeft _ _ (.inr 1)) = 1 := by
+  have hAT := glueRegionLeft_fingerMirrorSolidTorus_inl_zero_ne_inr_one
+  have hBT := glueRegionLeft_fingerMirrorSolidTorus_inl_one_ne_inr_one
+  rw [glueEulerChar_fingerMirrorSolidTorus_eq, fingerMirrorSolidTorus_borderRegion]
+  simp only [Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_four]
+  simp [hAT, hBT]
+
+/-- **The hat differential of the glued diagram vanishes** for the Euler characteristics of the
+glued regions when every region of both pieces is a disc: the two domains `B` and `T` from the
+generator at `Sum.inr 1` to the generator at `Sum.inr 0` are both discs, and cancel modulo two. -/
+@[simp]
+theorem hatDifferential_glueFingerMirrorSolidTorus_glueEulerChar :
+    glueFingerMirrorSolidTorus.hatDifferential
+      (glueEulerChar fingerMirrorSolidTorus solidTorus 1 1) = 0 :=
+  hatDifferential_glueFingerMirrorSolidTorus_eq_zero_iff.2 <| by
+    rw [glueEulerChar_fingerMirrorSolidTorus_inl_one, glueEulerChar_fingerMirrorSolidTorus_inr_one]
+
+/-- **The hat homology of the admissible glued diagram of `S¹ × S²` has rank two**, the rank of
+`\widehat{HF}(S¹ × S²)`, for the Euler characteristics of the glued regions when every region of
+both pieces is a disc. Before the finger move the glued diagram had no generator
+(`TauCeti.BorderedHeegaardRegionSystem.finrank_hatHomology_glueMirrorSolidTorus`). -/
+theorem finrank_hatHomology_glueFingerMirrorSolidTorus_glueEulerChar :
+    Module.finrank (ZMod 2)
+      (glueFingerMirrorSolidTorus.hatHomology
+        (glueEulerChar fingerMirrorSolidTorus solidTorus 1 1)
+        (hatDifferential_glueFingerMirrorSolidTorus_comp_self_eq_zero _)) = 2 :=
+  finrank_hatHomology_glueFingerMirrorSolidTorus <| by
+    rw [glueEulerChar_fingerMirrorSolidTorus_inl_one, glueEulerChar_fingerMirrorSolidTorus_inr_one]
 
 end BorderedHeegaardRegionSystem
 
