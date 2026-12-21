@@ -33,18 +33,7 @@ def differentialOperatorsSubring : Subring (M →ₗ[R] M) where
   add_mem' := fun ⟨m, hm⟩ ⟨n, hn⟩ ↦ ⟨max m n,
     add_mem (differentialOperators_mono (le_max_left m n) hm)
       (differentialOperators_mono (le_max_right m n) hn)⟩
-  neg_mem' := by
-    rintro D ⟨m, hm⟩
-    refine ⟨m, ?_⟩
-    induction m generalizing D with
-    | zero =>
-      rw [mem_differentialOperators_zero_iff] at hm ⊢
-      simp [hm]
-    | succ m ih =>
-      rw [mem_differentialOperators_succ_iff] at hm ⊢
-      intro a
-      rw [map_neg]
-      exact ih (hm a)
+  neg_mem' := fun ⟨m, hm⟩ ↦ ⟨m, neg_mem_differentialOperators hm⟩
   mul_mem' := fun ⟨m, hm⟩ ⟨n, hn⟩ ↦ ⟨m + n, comp_mem_differentialOperators hm hn⟩
 
 @[simp]

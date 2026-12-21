@@ -19,10 +19,13 @@ the structure sheaf, a locally constant fraction `r / t`, gives the section loca
 `(t δ r - r δ t) / t ^ 2`. This defines a derivation `Derivation.specSections δ V` of the
 sections over every open `V` of `Spec R`, compatible with restriction, hence a global section
 `Derivation.toStructureEnd δ` of the sheaf of differential operators of `Spec R`, of order at
-most one, which acts on global sections as `δ`.
+most one, which acts on global sections as `δ`. The affine comparison
+`IsAffineOpen.differentialOperatorsEquiv` recovers `δ` under the canonical identification of
+`R` with the global sections.
 
 For `R = k[X]` and `δ` the derivative this gives the checks of the sheaf of differential
-operators of `Spec k[X]`: the derivative has order at most one, and not zero unless `k` is the
+operators of `Spec k[X]`: the affine comparison recovers `Polynomial.derivative` from
+`TauCeti.derivativeEnd k`. The derivative has order at most one, and not zero unless `k` is the
 zero ring; its square has order at most two, and not one when `2 ≠ 0` in `k`.
 -/
 
@@ -140,6 +143,19 @@ theorem _root_.Derivation.endApp_toStructureEnd_algebraMap (r : R) :
   rw [Derivation.endApp_toStructureEnd]
   exact δ.specSections_algebraMap ⊤ r
 
+/-- Under the canonical map from `R` to global sections, the affine comparison sends the
+sheaf differential operator induced by `δ` to the derivation `δ`. -/
+theorem _root_.Derivation.coe_differentialOperatorsEquiv_toStructureEnd_apply (r : R) :
+    (IsAffineOpen.differentialOperatorsEquiv (isAffineOpen_top (Spec R)) 1
+      ⟨δ.toStructureEnd, Scheme.mem_differentialOperatorsSubmodule.mpr
+        δ.toStructureEnd_mem_differentialOperators_one⟩).val ((Scheme.ΓSpecIso R).inv r) =
+    (Scheme.ΓSpecIso R).inv (δ r) := by
+  rw [IsAffineOpen.coe_differentialOperatorsEquiv_apply]
+  have hd := δ.endApp_toStructureEnd_algebraMap r
+  simp only [IsAffineOpen.algebraMap_Spec_obj (R := R) (U := ⊤), homOfLE_refl, op_id] at hd
+  rw [(Spec R).presheaf.map_id (op (⊤ : (Spec R).Opens)), Category.comp_id] at hd
+  exact hd
+
 /-- An endomorphism of the structure sheaf of `Spec R` of order at most `m`, acting on global
 sections as `P`, makes `P` an operator of order at most `m` on `R`. -/
 private theorem mem_differentialOperators_of_endApp_algebraMap {m : ℕ}
@@ -207,26 +223,5 @@ theorem derivativeEnd_mul_self_notMem_differentialOperators_one (k : Type u) [Co
       rw [Scheme.endApp_mul, LinearMap.comp_apply, Derivation.endApp_toStructureEnd_algebraMap,
         Derivation.endApp_toStructureEnd_algebraMap]
       rfl)
-
-end TauCeti
-
-namespace TauCeti
-
-/-- The affine comparison sends the differential operator on the affine line to the polynomial
-derivative, under the canonical map from polynomials to global sections. -/
-theorem differentialOperatorsEquiv_derivativeEnd (k : Type u) [CommRing k] (s : k[X]) :
-    (IsAffineOpen.differentialOperatorsEquiv (isAffineOpen_top (Spec (CommRingCat.of k[X]))) 1
-      ⟨derivativeEnd k, Scheme.mem_differentialOperatorsSubmodule.mpr
-        (derivativeEnd_mem_differentialOperators_one k)⟩).val
-      ((Scheme.ΓSpecIso (CommRingCat.of k[X])).inv s) =
-    (Scheme.ΓSpecIso (CommRingCat.of k[X])).inv (Polynomial.derivative s) := by
-  rw [IsAffineOpen.coe_differentialOperatorsEquiv_apply]
-  have hd := Derivation.endApp_toStructureEnd_algebraMap (R := CommRingCat.of k[X])
-    (derivative' : Derivation k k[X] k[X]) s
-  simp only [IsAffineOpen.algebraMap_Spec_obj (R := CommRingCat.of k[X]) (U := ⊤),
-    homOfLE_refl, op_id] at hd
-  rw [(Spec (CommRingCat.of k[X])).presheaf.map_id (op (⊤ : (Spec (CommRingCat.of k[X])).Opens)),
-    Category.comp_id] at hd
-  exact hd
 
 end TauCeti

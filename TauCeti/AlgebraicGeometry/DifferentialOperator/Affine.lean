@@ -10,14 +10,14 @@ public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.AffineScheme.Cover
 public import TauCeti.RingTheory.Derivation.DifferentialOperator.Localization
-public import TauCeti.RingTheory.Derivation.DifferentialOperator.FiniteOrder
 
 /-!
 # Differential operators on affine opens
 
-On an affine open, a differential operator of bounded order on the ring of sections extends
-uniquely to the restricted structure sheaf. The extensions on basic opens are obtained by
-localizing the operator, and their values on smaller opens glue by the sheaf condition.
+On an affine open, a differential operator of order at most `m` on the ring of sections extends
+uniquely to an endomorphism of the restricted structure sheaf of order at most `m`. The extensions
+on basic opens are obtained by localizing the operator, and their values on smaller opens glue
+by the sheaf condition.
 
 * `IsAffineOpen.differentialOperatorsEquiv` identifies each stage of the order filtration with
   algebraic differential operators on the coordinate ring.
@@ -50,15 +50,16 @@ private noncomputable abbrev resLinear (i : V ⟶ U) : Γ(X, U) →ₗ[k] Γ(X, 
 @[simp] private theorem resLinear_apply (i : V ⟶ U) (x : Γ(X, U)) :
     resLinear (k := k) i x = X.presheaf.map i.op x := (rfl)
 
+local instance (g : Γ(X, U)) : IsScalarTower k Γ(X, U) Γ(X, X.basicOpen g) :=
+  .of_algebraMap_eq fun c ↦ (presheaf_map_algebraMap _ c).symm
+
 /-- The extension to a basic open of a differential operator on an affine open. -/
 noncomputable def _root_.AlgebraicGeometry.IsAffineOpen.extendDifferentialOperatorToBasicOpen
     (hU : IsAffineOpen U) (g : Γ(X, U))
     (D : TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m) :
     TauCeti.differentialOperators k Γ(X, X.basicOpen g) Γ(X, X.basicOpen g)
       Γ(X, X.basicOpen g) m := by
-  let := hU.isLocalization_basicOpen g
-  let : IsScalarTower k Γ(X, U) Γ(X, X.basicOpen g) :=
-    .of_algebraMap_eq fun c ↦ (presheaf_map_algebraMap _ c).symm
+  have := hU.isLocalization_basicOpen g
   exact TauCeti.differentialOperators.extendOfIsLocalization (.powers g) _
     (Algebra.linearMap Γ(X, U) Γ(X, X.basicOpen g))
     ⟨resLinear (homOfLE (X.basicOpen_le g)) ∘ₗ D.val, by
@@ -75,9 +76,7 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.extendDifferentialOperatorToBasicO
     (hU.extendDifferentialOperatorToBasicOpen g D).val
       (X.presheaf.map (homOfLE (X.basicOpen_le g)).op s) =
       X.presheaf.map (homOfLE (X.basicOpen_le g)).op (D.val s) := by
-  let := hU.isLocalization_basicOpen g
-  let : IsScalarTower k Γ(X, U) Γ(X, X.basicOpen g) :=
-    .of_algebraMap_eq fun c ↦ (presheaf_map_algebraMap _ c).symm
+  have := hU.isLocalization_basicOpen g
   unfold IsAffineOpen.extendDifferentialOperatorToBasicOpen
   exact TauCeti.differentialOperators.extendOfIsLocalization_apply _ _ _
 
@@ -90,17 +89,14 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.extendDifferentialOperatorToBasicO
     (s : Γ(X, X.basicOpen g)) :
     X.presheaf.map j.op ((hU.extendDifferentialOperatorToBasicOpen g D).val s) =
       (hU.extendDifferentialOperatorToBasicOpen h D).val (X.presheaf.map j.op s) := by
-  let := hU.isLocalization_basicOpen g
-  let : IsScalarTower k Γ(X, U) Γ(X, X.basicOpen g) :=
-    .of_algebraMap_eq fun c ↦ (presheaf_map_algebraMap _ c).symm
+  have := hU.isLocalization_basicOpen g
   let := Scheme.restrictionAlgebra j.le
   have : IsScalarTower k Γ(X, X.basicOpen g) Γ(X, X.basicOpen h) :=
     .of_algebraMap_eq fun c ↦ (presheaf_map_algebraMap j c).symm
-  let r := resLinear (k := k) j
-  have hr : ∀ (a b : Γ(X, X.basicOpen g)), r (a * b) = a • r b := by
-    intro a b
-    have ej : j = homOfLE j.le := Subsingleton.elim _ _
-    simp [r, Algebra.smul_def, algebraMap_restrictionAlgebra, ← ej]
+  let r := (Algebra.linearMap Γ(X, X.basicOpen g) Γ(X, X.basicOpen h)).restrictScalars k
+  have hr (a b : Γ(X, X.basicOpen g)) : r (a * b) = a • r b :=
+    (Algebra.linearMap Γ(X, X.basicOpen g) Γ(X, X.basicOpen h)).map_smul a b
+  have ej : j = homOfLE j.le := Subsingleton.elim _ _
   have h₁ : r ∘ₗ (hU.extendDifferentialOperatorToBasicOpen g D).val ∈
       TauCeti.differentialOperators k Γ(X, X.basicOpen g) Γ(X, X.basicOpen g)
         Γ(X, X.basicOpen h) m :=
@@ -110,22 +106,22 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.extendDifferentialOperatorToBasicO
   have h₂ : (hU.extendDifferentialOperatorToBasicOpen h D).val ∘ₗ r ∈
       TauCeti.differentialOperators k Γ(X, X.basicOpen g) Γ(X, X.basicOpen g)
         Γ(X, X.basicOpen h) m :=
-    by simpa only [LinearMap.id_comp] using
-      TauCeti.comp_comp_mem_differentialOperators (ρ := r) (σ := LinearMap.id)
-        (fun a ↦ ⟨algebraMap Γ(X, X.basicOpen g) Γ(X, X.basicOpen h) a, fun b ↦ hr a b,
-          fun y ↦ algebraMap_smul Γ(X, X.basicOpen h) a y⟩)
-        (hU.extendDifferentialOperatorToBasicOpen h D).property
+    TauCeti.comp_restrictScalars_mem_differentialOperators
+      (hU.extendDifferentialOperatorToBasicOpen h D).property
+      (Algebra.linearMap Γ(X, X.basicOpen g) Γ(X, X.basicOpen h))
   have e := TauCeti.differentialOperators.eq_of_isLocalizedModule (.powers g)
     (Algebra.linearMap Γ(X, U) Γ(X, X.basicOpen g)) h₁ h₂ (fun x ↦ by
-      simp only [LinearMap.comp_apply, Algebra.linearMap_apply, algebraMap_section_basicOpen,
-        IsAffineOpen.extendDifferentialOperatorToBasicOpen_apply_restrict, r, resLinear_apply]
+      simp only [LinearMap.comp_apply, Algebra.linearMap_apply,
+        IsAffineOpen.extendDifferentialOperatorToBasicOpen_apply_restrict, r,
+        LinearMap.restrictScalars_apply, algebraMap_restrictionAlgebra, ← ej]
       have e (x : Γ(X, U)) : X.presheaf.map j.op
           (X.presheaf.map (homOfLE (X.basicOpen_le g)).op x) =
           X.presheaf.map (homOfLE (X.basicOpen_le h)).op x := by
         rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
         rfl
       rw [e, e, IsAffineOpen.extendDifferentialOperatorToBasicOpen_apply_restrict])
-  exact LinearMap.congr_fun e s
+  simpa only [LinearMap.comp_apply, r, LinearMap.restrictScalars_apply, Algebra.linearMap_apply,
+    algebraMap_restrictionAlgebra, ← ej] using LinearMap.congr_fun e s
 
 /-- The local values of the extensions on basic opens contained in `V` determine a unique
 section of the structure sheaf over `V`. -/
@@ -256,9 +252,7 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.structureEnd_ext
   have hb (g : Γ(X, U)) :
       endApp D (Over.mk (homOfLE (X.basicOpen_le g))) =
         endApp E (Over.mk (homOfLE (X.basicOpen_le g))) := by
-    let := hU.isLocalization_basicOpen g
-    let : IsScalarTower k Γ(X, U) Γ(X, X.basicOpen g) :=
-      .of_algebraMap_eq fun c ↦ (presheaf_map_algebraMap _ c).symm
+    have := hU.isLocalization_basicOpen g
     refine TauCeti.differentialOperators.eq_of_isLocalizedModule (.powers g)
       (Algebra.linearMap Γ(X, U) Γ(X, X.basicOpen g))
       (B := Γ(X, X.basicOpen g)) (N := Γ(X, X.basicOpen g))
@@ -308,29 +302,6 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.coe_differentialOperatorsEquiv_sym
     (D : TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m) :
     ((hU.differentialOperatorsEquiv m).symm D).val = hU.extendDifferentialOperator D := (rfl)
 
-/-- Compactness gives a uniform order bound for a locally finite-order operator. -/
-theorem mem_differentialOperatorsSubring_iff_exists_of_isCompact (hU : IsCompact (U : Set X))
-    (D : X.StructureEnd k U) : D ∈ X.differentialOperatorsSubring k U ↔
-      ∃ m, D ∈ (X.differentialOperators k m).obj (op U) := by
-  refine ⟨fun hD ↦ ?_, fun ⟨m, hm⟩ ↦ mem_differentialOperatorsSubring_of_mem hm⟩
-  classical
-  choose W hW n hx hn using fun x : U ↦ (mem_differentialOperatorsSubring_iff.mp hD) x x.property
-  obtain ⟨s, hs⟩ := hU.elim_finite_subcover (fun x ↦ (W x : Set X)) (fun x ↦ (W x).isOpen)
-    (fun x hx' ↦ Set.mem_iUnion.mpr ⟨⟨x, hx'⟩, hx ⟨x, hx'⟩⟩)
-  refine ⟨s.sup n, ?_⟩
-  apply mem_differentialOperators_iff.mpr
-  intro V
-  refine endApp_mem_differentialOperators_of_le_iSup D V
-    (fun i : s ↦ (Over.map (homOfLE (hW i.val))).obj
-      (Over.mk (homOfLE (inf_le_right : V.left ⊓ W i.val ≤ W i.val))))
-    (fun i ↦ Over.homMk (homOfLE inf_le_left)) (fun x hxV ↦ ?_) fun i ↦ ?_
-  · obtain ⟨j, hj, hxj⟩ := Set.mem_iUnion₂.mp (hs (V.hom.le hxV))
-    exact Opens.mem_iSup.mpr ⟨⟨j, hj⟩, hxV, hxj⟩
-  · have hi := differentialOperators_mono (Finset.le_sup (f := n) i.property) _ (hn i.val)
-    rw [← endApp_restrictEnd]
-    exact mem_differentialOperators_iff.mp hi
-      (Over.mk (homOfLE (inf_le_right : V.left ⊓ W i.val ≤ W i.val)))
-
 /-- The affine comparison commutes with the inclusions in the order filtration. -/
 theorem _root_.AlgebraicGeometry.IsAffineOpen.differentialOperatorsEquiv_inclusion
     (hU : IsAffineOpen U) {n : ℕ} (h : m ≤ n)
@@ -351,16 +322,6 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.coe_differentialOperatorsEquiv_mul
         (mem_differentialOperatorsSubmodule.mp E.property))⟩).val =
       (hU.differentialOperatorsEquiv m D).val ∘ₗ (hU.differentialOperatorsEquiv n E).val :=
   endApp_mul _ _ _
-
-/-- On a compact open, the component of a section of the sheaf of differential operators on that
-open is an algebraic differential operator of finite order. -/
-theorem endApp_mem_differentialOperatorsSubring (hU : IsCompact (U : Set X))
-    (D : X.differentialOperatorsSubring k U) :
-    endApp D.val (Over.mk (𝟙 U)) ∈ TauCeti.differentialOperatorsSubring k Γ(X, U) Γ(X, U) := by
-  obtain ⟨m, hm⟩ :=
-    (mem_differentialOperatorsSubring_iff_exists_of_isCompact hU D.val).mp D.property
-  exact (TauCeti.mem_differentialOperatorsSubring _ _ _ _).mpr
-    ⟨m, mem_differentialOperators_iff.mp hm (Over.mk (𝟙 U))⟩
 
 /-- The finite-order algebraic differential operators are the sections of the sheaf of rings
 of differential operators over an affine open. -/
@@ -396,19 +357,36 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.coe_differentialOperatorsSubringEq
     (D : X.differentialOperatorsSubring k U) :
     (hU.differentialOperatorsSubringEquiv D).val = endApp D.val (Over.mk (𝟙 U)) := (rfl)
 
+/-- The inverse affine comparison extends the operator on the coordinate ring using any
+finite order bound. -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.coe_differentialOperatorsSubringEquiv_symm_apply
+    (hU : IsAffineOpen U) (D : TauCeti.differentialOperatorsSubring k Γ(X, U) Γ(X, U))
+    (hm : D.val ∈ TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m) :
+    (hU.differentialOperatorsSubringEquiv.symm D).val =
+      hU.extendDifferentialOperator ⟨D.val, hm⟩ := by
+  let E : X.differentialOperatorsSubring k U := ⟨hU.extendDifferentialOperator ⟨D.val, hm⟩,
+    mem_differentialOperatorsSubring_of_mem
+      (hU.extendDifferentialOperator_mem_differentialOperators _)⟩
+  have e : hU.differentialOperatorsSubringEquiv.symm D = E :=
+    hU.differentialOperatorsSubringEquiv.symm_apply_eq.mpr
+      (Subtype.ext (hU.endApp_extendDifferentialOperator ⟨D.val, hm⟩).symm)
+  exact congrArg Subtype.val e
+
 /-! ### The base scheme -/
 
+-- The following proof is adapted from Tau Ceti PR #45819.
 /-- Every endomorphism of the structure sheaf of `Spec k`, over the base ring `k`, has order
-zero. In particular this holds for every section of the sheaf of differential operators.
-Adapted from the proof of Tau Ceti PR #45819 (closed unmerged). -/
+zero. In particular this holds for every section of the sheaf of differential operators. -/
 theorem mem_differentialOperators_zero_Spec (V : (Spec (.of k)).Opens)
     (D : (Spec (.of k)).StructureEnd k V) :
     D ∈ ((Spec (.of k)).differentialOperators k 0).obj (op V) := by
-  let : IsLocalization (⊥ : Submonoid k) k := IsLocalization.self bot_le
+  have : IsLocalization (⊥ : Submonoid k) k := IsLocalization.self bot_le
   have hb : Function.Bijective (algebraMap k Γ(Spec (.of k), ⊤)) := by
     rw [algebraMap_spec_eq (R := CommRingCat.of k)]
-    exact (bijective_algebraMap_Spec_top (R := CommRingCat.of k)).comp Function.bijective_id
-  let : IsLocalization (⊥ : Submonoid k) Γ(Spec (.of k), ⊤) :=
+    have hi : algebraMap k (CommRingCat.of k) = RingHom.id k := Algebra.algebraMap_self
+    rw [hi, RingHom.comp_id]
+    exact bijective_algebraMap_Spec_top
+  have : IsLocalization (⊥ : Submonoid k) Γ(Spec (.of k), ⊤) :=
     IsLocalization.isLocalization_of_algEquiv _
       (AlgEquiv.ofBijective (Algebra.ofId k Γ(Spec (.of k), ⊤)) hb)
   apply mem_differentialOperators_iff.mpr
@@ -419,8 +397,6 @@ theorem mem_differentialOperators_zero_Spec (V : (Spec (.of k)).Opens)
       Over.mk (homOfLE (g.property.trans W.hom.le)))
     (fun g ↦ Over.homMk (homOfLE g.property))
     ((isAffineOpen_top T).le_iSup_basicOpen le_top) fun g ↦ ?_
-  have : IsScalarTower k Γ(T, ⊤) Γ(T, T.basicOpen g.val) :=
-    .of_algebraMap_eq fun c ↦ (presheaf_map_algebraMap _ c).symm
   have := IsLocalization.linearMap_compatibleSMul (⊥ : Submonoid k) Γ(T, ⊤)
     Γ(T, T.basicOpen g.val) Γ(T, T.basicOpen g.val)
   have := IsLocalization.linearMap_compatibleSMul (.powers g.val) Γ(T, T.basicOpen g.val)
