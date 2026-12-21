@@ -45,6 +45,8 @@ fractions.
 * `TauCeti.den_convergent_goldenRatio_mul_abs`,
   `TauCeti.tendsto_den_convergent_goldenRatio_mul_abs`: at the `n`-th convergent `p / q`,
   `q * |q * φ - p| = (1 - (-ψ ^ 2) ^ (n + 1)) / √5`, which tends to `1 / √5`.
+* `Odd.convDen_mul_abs_convErr_goldenRatio_lt_inv_sqrt_five`: at every odd index the scaled
+  error is strictly below its limit `1 / √5`.
 
 ## References
 
@@ -209,6 +211,13 @@ theorem den_convergent_goldenRatio_mul_abs (n : ℕ) :
       = ((φ * -ψ) ^ (n + 1) - (ψ * -ψ) ^ (n + 1)) / √5 := by
         simp only [mul_pow]; ring
     _ = (1 - (-ψ ^ 2) ^ (n + 1)) / √5 := by rw [h1, h2, one_pow]
+
+/-- At every odd index the scaled error for the golden ratio is strictly below `1 / √5`. -/
+theorem _root_.Odd.convDen_mul_abs_convErr_goldenRatio_lt_inv_sqrt_five {k : ℕ} (hk : Odd k) :
+    (convDen φ k : ℝ) * |convErr φ k| < 1 / √5 := by
+  rw [convErr_def, convDen_def, convNum_def, den_convergent_goldenRatio_mul_abs]
+  refine div_lt_div_of_pos_right (sub_lt_self _ (hk.add_one.pow_pos ?_)) (by positivity)
+  exact neg_ne_zero.mpr (pow_ne_zero _ goldenConj_ne_zero)
 
 /-- Along the convergents `p / q` of the golden ratio, `q * |q * φ - p|` tends to `1 / √5`: the
 constant `√5` in Hurwitz's theorem is attained in the limit by the convergents of `φ`. -/

@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.Rotation.Orbit
 public import TauCeti.Dynamics.Rotation.ThreeGap.ContFract
 public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.BestApproximation
 public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.SqrtTwo
+import TauCeti.Analysis.Real.Sqrt.DecimalBounds
 
 /-!
 # Worked example: the rotation of the circle by `√2`
@@ -23,7 +24,8 @@ circle rotations at it:
   `2√2 - 3 < 0` at the first two;
 * by Lagrange's characterization the best approximations of `√2` are `1, 2, 5, 12, 29, …`, and
   `3` is not one, since `‖3√2‖ > ‖2√2‖`;
-* the second convergent `7/5` (`p₂/q₂`) satisfies Hurwitz's bound `5 |5√2 - 7| < 1/√5`;
+* at the convergent `7/5` (`p₂/q₂`), the error rounds to `0.0711` and the scaled error rounds
+  to `0.3553`, satisfying Hurwitz's bound `5 |5√2 - 7| < 1/√5`;
 * the first three points `0, √2 - 1, 2√2 - 2` cut the circle into two gaps `√2 - 1` and one gap
   `3 - 2√2`, which the continued fraction predicts from `q₁ = 2 < 3 ≤ q₂ = 5`.
 
@@ -91,10 +93,6 @@ example : (√2).convErr 0 = √2 - 1 ∧ (√2).convErr 1 = 2 * √2 - 3 ∧ 0 
 
 /-! ### Best approximations -/
 
-/-- Two-sided decimal bounds `1.41 < √2 < 1.415`, used for the numerical checks below. -/
-private theorem sqrt_two_bounds : (1.41 : ℝ) < √2 ∧ √2 < 1.415 :=
-  ⟨by rw [lt_sqrt (by norm_num)]; norm_num, by rw [sqrt_lt' (by norm_num)]; norm_num⟩
-
 /-- **Example.** Lagrange's characterization on `√2`: up to `29`, the best approximations of `√2`
 are exactly `1, 2, 5, 12, 29`, the denominators `q₀, …, q₄`. A positive `q ≤ 29` puts `q √2`
 strictly closer to an integer than every smaller positive denominator does if and only if `q` is
@@ -135,7 +133,7 @@ example : ¬∀ q : ℕ, 0 < q → q < 3 →
 
 /-- **Check.** Explicitly, `‖2√2‖ = 3 - 2√2 = 0.17…` is smaller than `‖3√2‖ = 3√2 - 4 = 0.24…`. -/
 example : ‖((2 * √2 : ℝ) : UnitAddCircle)‖ < ‖((3 * √2 : ℝ) : UnitAddCircle)‖ := by
-  obtain ⟨hlo, hhi⟩ := sqrt_two_bounds
+  obtain ⟨hlo, hhi⟩ := TauCeti.sqrt_two_bounds
   have r2 : round (2 * √2) = 3 := by
     rw [round_eq, Int.floor_eq_iff]
     constructor <;> push_cast <;> linarith
@@ -157,10 +155,18 @@ example : 5 * |5 * √2 - 7| < 1 / √5 ∧ 5 * √2 - 7 < 1 / 12 := by
   have hlt := abs_convErr_lt_inv_convDen_succ (irrational_sqrt_two.not_of_terminatedAt 3)
   rw [herr, h3] at hlt
   refine ⟨?_, (le_abs_self _).trans_lt (by exact_mod_cast hlt)⟩
-  obtain ⟨hlo, hhi⟩ := sqrt_two_bounds
-  have h5 : √5 < 2.5 := by rw [sqrt_lt' (by norm_num)]; norm_num
+  obtain ⟨hlo, hhi⟩ := TauCeti.sqrt_two_bounds
+  have h5 := TauCeti.sqrt_five_bounds.2
   rw [lt_div_iff₀ (sqrt_pos.2 (by norm_num)), abs_of_pos (by linarith)]
   nlinarith
+
+/-- **Check.** At `7/5`, the error `5√2 - 7` rounds to `0.0711` and the scaled error
+`5 |5√2 - 7|` rounds to `0.3553`. -/
+example : 0.07106 < 5 * √2 - 7 ∧ 5 * √2 - 7 < 0.07107 ∧
+    0.3553 < 5 * |5 * √2 - 7| ∧ 5 * |5 * √2 - 7| < 0.35535 := by
+  obtain ⟨hl, hu⟩ := TauCeti.sqrt_two_bounds
+  rw [abs_of_pos (by linarith)]
+  and_intros <;> linarith
 
 /-! ### Three gaps -/
 
