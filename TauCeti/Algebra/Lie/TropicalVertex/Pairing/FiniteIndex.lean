@@ -54,7 +54,7 @@ def ofFiniteIndex (T : PositiveDegreeMap d e) (t : Λ →+ Λ')
     (hρ : ∀ n ∈ d.monoid, ρ' (T n) = t (ρ n)) (U : Submodule R (Λ →+ R)) :
     TropicalPairing d e ρ ρ' U where
   degreeMap := T
-  characterMap := (t.rationalDualEquiv (S := R) ht).toLinearMap.comp U.subtype
+  characterMap := (t.rationalDualEquiv R ht).toLinearMap.comp U.subtype
   eval_eq m n hn := by simp [hρ n hn]
 
 /-- The finite-index pairing retains the chosen positive degree map and cutoff modulus. -/
@@ -69,14 +69,14 @@ theorem ofFiniteIndex_degreeMap (T : PositiveDegreeMap d e) (t : Λ →+ Λ')
 theorem ofFiniteIndex_characterMap (T : PositiveDegreeMap d e) (t : Λ →+ Λ')
     (ht : Function.Injective t) [t.range.FiniteIndex]
     (hρ : ∀ n ∈ d.monoid, ρ' (T n) = t (ρ n)) (U : Submodule R (Λ →+ R)) (m : U) :
-    (ofFiniteIndex T t ht hρ U).characterMap m = t.rationalDualEquiv (S := R) ht m.val := (rfl)
+    (ofFiniteIndex T t ht hρ U).characterMap m = t.rationalDualEquiv R ht m.val := (rfl)
 
 /-- The inverse dual is injective on the selected character submodule. -/
 theorem ofFiniteIndex_characterMap_injective (T : PositiveDegreeMap d e) (t : Λ →+ Λ')
     (ht : Function.Injective t) [t.range.FiniteIndex]
     (hρ : ∀ n ∈ d.monoid, ρ' (T n) = t (ρ n)) (U : Submodule R (Λ →+ R)) :
     Function.Injective (ofFiniteIndex T t ht hρ U).characterMap :=
-  (t.rationalDualEquiv (R := R) (S := R) ht).injective.comp U.subtype_injective
+  (t.rationalDualEquiv (R := R) R ht).injective.comp U.subtype_injective
 
 end Pairing
 

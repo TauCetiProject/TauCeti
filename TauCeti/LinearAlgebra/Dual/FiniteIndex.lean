@@ -66,12 +66,12 @@ namespace AddMonoidHom
 
 section RationalDual
 
-variable {M N R S : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommMonoid R]
-  [Module ℚ R] [Semiring S] [Module S R]
+variable {M N R : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommMonoid R] [Module ℚ R]
 
 /-- Extend rational-module-valued characters through an injective additive map with finite-index
 image. Its inverse is precomposition with the embedding. -/
-def rationalDualEquiv (f : M →+ N) (hf : Function.Injective f) [f.range.FiniteIndex] :
+def rationalDualEquiv (S : Type*) [Semiring S] [Module S R]
+    (f : M →+ N) (hf : Function.Injective f) [f.range.FiniteIndex] :
     (M →+ R) ≃ₗ[S] (N →+ R) := by
   have hc : (f.range.index : ℚ) ≠ 0 := by exact_mod_cast f.range.index_ne_zero
   exact LinearEquiv.symm
@@ -88,36 +88,38 @@ def rationalDualEquiv (f : M →+ N) (hf : Function.Injective f) [f.range.Finite
         rw [comp_apply, smul_apply, comp_apply, indexInverse_apply_apply, map_nsmul,
           ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ hc] }
 
+variable {S : Type*} [Semiring S] [Module S R]
+
 /-- The extension is evaluation on the index inverse divided by the index. -/
 theorem rationalDualEquiv_apply (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) :
-    f.rationalDualEquiv (S := S) hf m = (f.range.index : ℚ)⁻¹ • m.comp (f.indexInverse hf) := (rfl)
+    f.rationalDualEquiv S hf m = (f.range.index : ℚ)⁻¹ • m.comp (f.indexInverse hf) := (rfl)
 
 /-- Evaluate an extended character on a vector via the index inverse. -/
 theorem rationalDualEquiv_apply_apply (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) (y : N) :
-    f.rationalDualEquiv (S := S) hf m y = (f.range.index : ℚ)⁻¹ • m (f.indexInverse hf y) :=
+    f.rationalDualEquiv S hf m y = (f.range.index : ℚ)⁻¹ • m (f.indexInverse hf y) :=
   (rfl)
 
 /-- The inverse of rational character extension is restriction. -/
 @[simp]
 theorem rationalDualEquiv_symm_apply (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : N →+ R) :
-    (f.rationalDualEquiv (S := S) hf).symm m = m.comp f := (rfl)
+    (f.rationalDualEquiv S hf).symm m = m.comp f := (rfl)
 
 /-- Restricting the extended character recovers the original character. -/
 @[simp]
 theorem rationalDualEquiv_apply_apply_self (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) (x : M) :
-    f.rationalDualEquiv (S := S) hf m (f x) = m x := by
-  have h := (f.rationalDualEquiv (S := S) hf).symm_apply_apply m
+    f.rationalDualEquiv S hf m (f x) = m x := by
+  have h := (f.rationalDualEquiv S hf).symm_apply_apply m
   rw [rationalDualEquiv_symm_apply] at h
   exact congrArg (fun a : M →+ R ↦ a x) h
 
 /-- An extension is characterized by its restriction to the source. -/
 theorem rationalDualEquiv_eq_iff (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) (a : N →+ R) :
-    f.rationalDualEquiv (S := S) hf m = a ↔ a.comp f = m := by
+    f.rationalDualEquiv S hf m = a ↔ a.comp f = m := by
   rw [← rationalDualEquiv_symm_apply (R := R) (S := S) f hf]
   exact (LinearEquiv.eq_symm_apply _).symm.trans eq_comm
 
@@ -126,9 +128,9 @@ image of the embedding. -/
 theorem rationalDualEquiv_apply_apply_of_map_eq_nsmul (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) {x : M} {y : N} {k : ℕ}
     (hk : k ≠ 0) (h : f x = k • y) :
-    f.rationalDualEquiv (S := S) hf m y = (k : ℚ)⁻¹ • m x := by
+    f.rationalDualEquiv S hf m y = (k : ℚ)⁻¹ • m x := by
   have hk' : (k : ℚ) ≠ 0 := by exact_mod_cast hk
-  have he : (k : ℚ) • f.rationalDualEquiv (S := S) hf m y = m x := by
+  have he : (k : ℚ) • f.rationalDualEquiv S hf m y = m x := by
     rw [Nat.cast_smul_eq_nsmul, ← map_nsmul, ← h, rationalDualEquiv_apply_apply_self]
   simpa only [inv_smul_smul₀ hk'] using congrArg (fun r : R ↦ (k : ℚ)⁻¹ • r) he
 
@@ -144,7 +146,7 @@ target with `m' ∘ f = q • m`. -/
 theorem rationalDualEquiv_intCast_comp (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] {m : M →+ ℤ} {m' : N →+ ℤ} {q : ℚ} (hq : q ≠ 0)
     (h : ∀ x, (m' (f x) : ℚ) = q * m x) :
-    f.rationalDualEquiv (S := S) hf ((Int.castAddHom R).comp m) =
+    f.rationalDualEquiv S hf ((Int.castAddHom R).comp m) =
       q⁻¹ • (Int.castAddHom R).comp m' := by
   rw [rationalDualEquiv_eq_iff]
   ext x

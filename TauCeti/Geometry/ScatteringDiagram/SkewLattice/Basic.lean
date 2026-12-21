@@ -185,7 +185,7 @@ def pair : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice →ₗ[ℤ] ℚ :=
   let f := d.dualSublattice.subtype.toAddMonoidHom
   have hf : Function.Injective f := Subtype.val_injective
   LinearMap.mk₂ ℤ (fun n φ ↦
-    f.rationalDualEquiv (S := ℚ) hf
+    f.rationalDualEquiv ℚ hf
       ((Int.castAddHom ℚ).comp φ.toAddMonoidHom) n)
     -- The subtype map here is the underlying additive homomorphism of the inclusion.
     (fun _ _ _ ↦ map_add _ _ _) (fun _ _ _ ↦ map_zsmul _ _ _)
@@ -196,7 +196,7 @@ def pair : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice →ₗ[ℤ] ℚ :=
 /-- Evaluate the rational pairing by extension along the dual sublattice inclusion. -/
 theorem pair_apply (n : N) (φ : Module.Dual ℤ d.dualSublattice) :
     d.pair n φ =
-      d.dualSublattice.subtype.toAddMonoidHom.rationalDualEquiv (S := ℚ) Subtype.val_injective
+      d.dualSublattice.subtype.toAddMonoidHom.rationalDualEquiv ℚ Subtype.val_injective
         ((Int.castAddHom ℚ).comp φ.toAddMonoidHom) n :=
   -- The underlying function of the bilinear map is character extension.
   (rfl)
