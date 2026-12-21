@@ -723,21 +723,6 @@ section Assembly
 variable {Jin : Fin 3 → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-/-- One extraction for the input ends and the output end. Let `P i` be properties of extractions,
-for `i` in a finite type, each preserved by passing to a further extraction, and `Q` one more
-property. If every extraction has a further extraction with each `P i`, and one with `Q`, then a
-single extraction has every `P i` and `Q`: the ends `i` are served first
-(`TauCeti.extraction_forall_of_finite`), and `Q` last. -/
-private theorem exists_strictMono_forall_and_of_comp {ι : Type*} [Finite ι]
-    {P : ι → (ℕ → ℕ) → Prop} {Q : (ℕ → ℕ) → Prop}
-    (hP : ∀ i (θ : ℕ → ℕ), StrictMono θ → ∃ φ : ℕ → ℕ, StrictMono φ ∧ P i (θ ∘ φ))
-    (hP' : ∀ i (θ φ : ℕ → ℕ), StrictMono φ → P i θ → P i (θ ∘ φ))
-    (hQ : ∀ θ : ℕ → ℕ, StrictMono θ → ∃ φ : ℕ → ℕ, StrictMono φ ∧ Q (θ ∘ φ)) :
-    ∃ φ : ℕ → ℕ, StrictMono φ ∧ (∀ i, P i φ) ∧ Q φ := by
-  obtain ⟨θ, hθ, hPθ⟩ := extraction_forall_of_finite hP hP'
-  obtain ⟨φ, hφ, hQφ⟩ := hQ θ hθ
-  exact ⟨θ ∘ φ, hθ.comp hφ, fun i ↦ hP' i θ φ hφ (hPθ i), hQφ⟩
-
 /-- **Solutions of the associativity family converge to chains of levels along all four ends at
 once.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let the Hamiltonians `H_i`
 of the input ends and `Hout` of the output end be `C⁴` and of period one, with every one-periodic
@@ -913,16 +898,19 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_associativityPerturbat
       (H := H) (G := G) (G' := G') hHout hHouts hJout hJoutt hJoutp he he_inj hde hndout
   refine ⟨δ, ℓ, κ, fun i ↦ ⟨hδ i, hℓ i, hκ i⟩, δ', hδ', ℓ', hℓ', κ', hκ',
     fun T₀ L τ u J E₀ hL hJe hJe' hu hfl hE0 hE x x' hx hx' hux hux' ↦ ?_⟩
-  -- One extraction serves the four ends: along every subsequence `θ`, each end has its chain
-  -- along a further subsequence, and the chain persists along every subsequence of that one.
-  refine exists_strictMono_forall_and_of_comp (fun i θ _ ↦ ?_)
-    (fun i θ φ hφ h ψ hψ ↦ h (hφ.comp hψ)) fun θ _ ↦ ?_
-  · exact hin i (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k)) (u := fun k ↦ u (θ k))
-      (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe i (θ k)) (fun k ↦ hu (θ k))
-      (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx i) fun k ↦ hux i (θ k)
-  · exact hout (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k)) (u := fun k ↦ u (θ k))
-      (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe' (θ k)) (fun k ↦ hu (θ k))
-      (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) hx' fun k ↦ hux' (θ k)
+  -- One extraction serves the four ends, indexed by `Fin 3 ⊕ Unit`: along every subsequence `θ`,
+  -- each end has its chain along a further subsequence, persisting along every subsequence of it.
+  refine (extraction_forall_of_finite (ι := Fin 3 ⊕ Unit)
+    (P := Sum.elim (fun i φ ↦ _) (Function.const Unit fun φ ↦ _)) ?_ ?_).imp
+    fun _ h ↦ ⟨h.1, fun i ↦ h.2 (.inl i), h.2 (.inr ())⟩
+  · rintro (i | -) θ -
+    · exact hin i (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k)) (u := fun k ↦ u (θ k))
+        (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe i (θ k)) (fun k ↦ hu (θ k))
+        (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx i) fun k ↦ hux i (θ k)
+    · exact hout (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k)) (u := fun k ↦ u (θ k))
+        (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe' (θ k)) (fun k ↦ hu (θ k))
+        (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) hx' fun k ↦ hux' (θ k)
+  · rintro (i | _) θ φ hφ h ψ hψ <;> exact h (hφ.comp hψ)
 
 /-- **Solutions of the associativity family converge to chains of levels along all four ends at
 once, with a bubble tree at every bubbling point of every level.** Under the hypotheses of
@@ -1123,16 +1111,20 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_assoc
       (H := H) (G := G) (G' := G') hHout hHouts hJout hJoutt hJoutp hJout₀ he he_inj hde hndout
   refine ⟨δ, ℓ, κ, fun i ↦ ⟨hδ i, hℓ i, hκ i⟩, δ', hδ', ℓ', hℓ', κ', hκ',
     fun T₀ L τ u J E₀ hL hJe hJe' hu hfl hE0 hE x x' hx hx' hux hux' ↦ ?_⟩
-  -- One extraction serves the four ends: along every subsequence `θ`, each end has its chain with
-  -- its trees along a further subsequence, persisting along every subsequence of that one.
-  refine exists_strictMono_forall_and_of_comp (fun i θ _ ↦ ?_)
-    (fun i θ φ hφ h ψ hψ ↦ h (hφ.comp hψ)) fun θ _ ↦ ?_
-  · exact hin i (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k)) (u := fun k ↦ u (θ k))
-      (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe i (θ k)) (fun k ↦ hu (θ k))
-      (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx i) fun k ↦ hux i (θ k)
-  · exact hout (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k)) (u := fun k ↦ u (θ k))
-      (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe' (θ k)) (fun k ↦ hu (θ k))
-      (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) hx' fun k ↦ hux' (θ k)
+  -- One extraction serves the four ends, indexed by `Fin 3 ⊕ Unit`: along every subsequence `θ`,
+  -- each end has its chain with its trees along a further subsequence, persisting along every
+  -- subsequence of it.
+  refine (extraction_forall_of_finite (ι := Fin 3 ⊕ Unit)
+    (P := Sum.elim (fun i φ ↦ _) (Function.const Unit fun φ ↦ _)) ?_ ?_).imp
+    fun _ h ↦ ⟨h.1, fun i ↦ h.2 (.inl i), h.2 (.inr ())⟩
+  · rintro (i | -) θ -
+    · exact hin i (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k)) (u := fun k ↦ u (θ k))
+        (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe i (θ k)) (fun k ↦ hu (θ k))
+        (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx i) fun k ↦ hux i (θ k)
+    · exact hout (L := fun k ↦ L (θ k)) (τ := fun k ↦ τ (θ k)) (u := fun k ↦ u (θ k))
+        (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe' (θ k)) (fun k ↦ hu (θ k))
+        (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) hx' fun k ↦ hux' (θ k)
+  · rintro (i | _) θ φ hφ h ψ hψ <;> exact h (hφ.comp hψ)
 
 end Assembly
 
