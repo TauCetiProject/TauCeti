@@ -91,6 +91,7 @@ theorem exists_mixedTensor_isIdempotentElem_stabilizerHopfIdeal_eq
   have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
   -- Finitely many generators of `I` are coefficients of one finite piece of the mixed tensors.
   obtain ⟨s, hs⟩ := IsNoetherian.noetherian I.toIdeal
+  rw [Ideal.submodule_span_eq] at hs
   have hsT : (s : Set H) ⊆ Comodule.matrixCoefficientSubmodule (R := k) (C := H)
       (M := TensorAlgebra k (V × Module.Dual k V)) := fun c _ ↦
     Comodule.matrixCoefficientSubalgebra_le_matrixCoefficientSubmodule_tensorAlgebra
@@ -100,7 +101,9 @@ theorem exists_mixedTensor_isIdempotentElem_stabilizerHopfIdeal_eq
   let : Module.Finite k N := hN
   refine ⟨N, hN, I.exists_isIdempotentElem_stabilizerHopfIdeal_eq_pi ?_ hred⟩
   rw [← hs]
-  exact Ideal.span_mono fun c hc ↦ ⟨hsN hc, HopfIdeal.mem_toIdeal.mp (hs ▸ Ideal.subset_span hc)⟩
+  refine Ideal.span_mono fun c hc ↦ ⟨hsN hc, ?_⟩
+  have hcI : c ∈ I.toIdeal := hs ▸ Ideal.subset_span hc
+  exact HopfIdeal.mem_toIdeal.mp hcI
 
 end MixedTensor
 
