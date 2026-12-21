@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.Defs
 public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
@@ -45,6 +47,8 @@ decreasing sequence of continuous majorants that converges pointwise to the func
 * `MeasureTheory.erealIntegral_mono_ae`: the integral is monotone.
 * `MeasureTheory.erealIntegral_neg`: the integral of `-f` is minus that of `f` unless the latter
   is `⊥`.
+* `MeasureTheory.erealIntegral_neg_eq_self`: the integral over a negation-invariant measure is
+  invariant under `x ↦ -x`.
 * `MeasureTheory.erealIntegral_iInf`: the monotone convergence theorem for a decreasing sequence
   whose first term has a positive part of finite lower integral.
 * `UpperSemicontinuous.erealIntegral_eq_iInf_integral`: on a compact space, the integral of an
@@ -128,6 +132,13 @@ theorem erealIntegral_neg (h : erealIntegral μ f ≠ ⊥) :
   rw [erealIntegral_def, erealIntegral_def,
     EReal.neg_sub (Or.inl (EReal.coe_ennreal_ne_bot _)) (Or.inr hfin)]
   simp [sub_eq_add_neg, add_comm]
+
+/-- The integral of an extended-real function with respect to a negation-invariant measure is
+invariant under the change of variables `x ↦ -x`. -/
+theorem erealIntegral_neg_eq_self [InvolutiveNeg α] [MeasurableNeg α] [μ.IsNegInvariant]
+    (f : α → EReal) : erealIntegral μ (fun x ↦ f (-x)) = erealIntegral μ f := by
+  rw [erealIntegral_def, erealIntegral_def, lintegral_neg_eq_self fun x ↦ (f x).toENNReal,
+    lintegral_neg_eq_self fun x ↦ (-f x).toENNReal]
 
 /-- For an integrable real function, the integral of its coercion to `EReal` is the Bochner
 integral. -/
