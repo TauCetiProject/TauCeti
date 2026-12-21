@@ -142,6 +142,9 @@ private theorem exists_mono_and_lt_of_strictFDeriv_bound {u' : E →L[ℝ] ℝ} 
         u (w + t₁ • v) ≤ u (w + t₂ • v)) ∧
       (∀ {w}, w ∈ ball x δ → u (w + (-ε / 2) • v) < u x) := by
   have hv_norm : 0 < ‖v‖ := norm_pos_iff.mpr fun h0 ↦ by simp [h0] at hv
+  -- Budget: `ε = r / (2‖v‖)` and `δ ≤ r / 2` keep the cylinder in `ball x r`; on the slice
+  -- `t = -ε / 2`, the `ε / 2` decrease dominates the `ε / 4` remainder and `L ‖x - w‖ < ε / 8`
+  -- Lipschitz drift.
   set ε := r / (2 * ‖v‖); set L := ‖u'‖ + 1 / (2 * ‖v‖); set δ := min (r / 2) (ε / (8 * L))
   have hε : 0 < ε := by positivity
   have hL : 0 < L := by positivity
@@ -156,7 +159,7 @@ private theorem exists_mono_and_lt_of_strictFDeriv_bound {u' : E →L[ℝ] ℝ} 
   refine ⟨ε, hε, δ, hδ, hmem, fun {w t₁ t₂} hw h₁ h₂ hle ↦ ?_, fun {w} hw ↦ ?_⟩
   · have hdiff : (w + t₂ • v) - (w + t₁ • v) = (t₂ - t₁) • v := by rw [sub_smul]; abel
     have hb := hbound (hmem hw h₁) (hmem hw h₂)
-    rw [hdiff, map_smul, hv, smul_eq_mul, mul_one, norm_smul (t₂ - t₁) v,
+    simp only [hdiff, map_smul, hv, smul_eq_mul, mul_one, norm_smul (t₂ - t₁) v,
       Real.norm_of_nonneg (sub_nonneg.2 hle)] at hb
     have hmul : 1 / (2 * ‖v‖) * ((t₂ - t₁) * ‖v‖) = (t₂ - t₁) / 2 := by field_simp
     linarith [(abs_le.mp hb).1]
@@ -174,7 +177,7 @@ private theorem exists_mono_and_lt_of_strictFDeriv_bound {u' : E →L[ℝ] ℝ} 
         rw [norm_sub_rev, ← dist_eq_norm]; exact (mem_ball.mp hw).trans_le (min_le_right _ _)
       calc L * ‖x - w‖ < L * (ε / (8 * L)) := mul_lt_mul_of_pos_left hwx hL
         _ = ε / 8 := by field_simp
-    rw [hdiff, map_add, map_smul, hv, smul_eq_mul, mul_one] at hb
+    simp only [hdiff, map_add, map_smul, hv, smul_eq_mul, mul_one] at hb
     have := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ 1 / (2 * ‖v‖))
     have : L * ‖x - w‖ = ‖u'‖ * ‖x - w‖ + 1 / (2 * ‖v‖) * ‖x - w‖ := by simp only [L, add_mul]
     linarith [(abs_le.mp hb).1]

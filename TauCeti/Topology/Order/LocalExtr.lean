@@ -118,10 +118,8 @@ theorem frontier_setOfPred_lt_eq_iff :
 theorem interior_setOfPred_le_eq_iff :
     interior {x | t ≤ u x} = {x | t < u x} ↔
       IsOpen {x | t < u x} ∧ ∀ x, u x = t → ¬ IsLocalMin u x := by
-  have hle : ({x | t ≤ u x} : Set X)ᶜ = {x | u x < t} := by ext; simp
-  have hlt : ({x | t < u x} : Set X)ᶜ = {x | u x ≤ t} := by ext; simp
-  rw [← compl_inj_iff, ← closure_compl, hle, hlt, ← isClosed_compl_iff, hlt,
-    closure_setOfPred_gt_eq_iff]
+  rw [← compl_inj_iff, ← closure_compl, ← isClosed_compl_iff]
+  simp only [compl_ofPred, not_le, not_lt, closure_setOfPred_gt_eq_iff]
 
 /-- The frontier of the superlevel set `{x | t ≤ u x}` is `{x | u x = t}` if and only if
 `{x | t ≤ u x}` is closed, `{x | t < u x}` is open, and no point of the level `{x | u x = t}` is a
@@ -133,10 +131,9 @@ local maximum of `u`. -/]
 theorem frontier_setOfPred_le_eq_iff :
     frontier {x | t ≤ u x} = {x | u x = t} ↔
       IsClosed {x | t ≤ u x} ∧ IsOpen {x | t < u x} ∧ ∀ x, u x = t → ¬ IsLocalMin u x := by
-  have hle : ({x | t ≤ u x} : Set X)ᶜ = {x | u x < t} := by ext; simp
-  have hlt : ({x | t < u x} : Set X)ᶜ = {x | u x ≤ t} := by ext; simp
-  rw [← frontier_compl, hle, frontier_setOfPred_gt_eq_iff, ← hle, isOpen_compl_iff, ← hlt,
-    isClosed_compl_iff]
+  rw [← frontier_compl, ← isOpen_compl_iff (s := {x | t ≤ u x}),
+    ← isClosed_compl_iff (s := {x | t < u x})]
+  simp only [compl_ofPred, not_le, not_lt, frontier_setOfPred_gt_eq_iff]
 
 end LevelSets
 
