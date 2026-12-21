@@ -53,7 +53,7 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
   with applying `LaurentSeries.expand K N` to `r`.
 * `TauCeti.LaurentSeries.rescale_algebraMap_ratFunc`: Laurent expansion commutes with rescaling.
 * `RatFunc.rescale_eq_self_iff_mem_range_C`: an infinite-order shift fixes exactly the constants.
-* `Units.exists_rescale_mul_eq_mul_iff_mem_zpowers` characterizes rational gauge equivalence of
+* `RatFunc.exists_rescale_mul_eq_mul_iff_mem_zpowers` characterizes rational gauge equivalence of
   constant rank-one systems `c` and `c'` by `c' c⁻¹ ∈ q^ℤ`.
 * `TauCeti.LaurentSeries.isAlgebraic_powerSeriesPart`: `g.powerSeriesPart` is algebraic over `K(X)`
   whenever `g` is.
@@ -254,13 +254,9 @@ theorem rescale_eq_self_iff_mem_range_C {q : Kˣ} (hq : ¬ IsOfFinOrder q) (f : 
   · rintro ⟨c, rfl⟩
     simp
 
-end RatFunc
-
-namespace Units
-
 /-- Two rank-one constant rational `q`-difference systems `c, c' ∈ Kˣ` are rationally gauge
 equivalent if and only if `c' c⁻¹ ∈ q^ℤ`. -/
-theorem exists_rescale_mul_eq_mul_iff_mem_zpowers {K : Type*} [Field K] (q c c' : Kˣ) :
+theorem exists_rescale_mul_eq_mul_iff_mem_zpowers (q c c' : Kˣ) :
     (∃ g : (RatFunc K)ˣ, TauCeti.RatFunc.rescale q g.val * algebraMap K (RatFunc K) (c : K) =
         algebraMap K (RatFunc K) (c' : K) * g.val) ↔
       c' * c⁻¹ ∈ Subgroup.zpowers q := by
@@ -289,4 +285,4 @@ theorem exists_rescale_mul_eq_mul_iff_mem_zpowers {K : Type*} [Field K] (q c c' 
       ← _root_.RatFunc.algebraMap_eq_C, ← map_zpow₀, hm', map_mul, map_inv₀]
     field_simp [(map_ne_zero (algebraMap K (RatFunc K))).mpr c.ne_zero]
 
-end Units
+end RatFunc
