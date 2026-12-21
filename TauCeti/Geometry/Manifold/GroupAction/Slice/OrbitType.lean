@@ -179,8 +179,16 @@ theorem _root_.ProperSMul.exists_isOpen_forall_exists_smul_mem_stabilizer_smul_l
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : IsClosed (stabilizer G x : Set G) := (ProperSMul.isCompact_stabilizer x).isClosed
-  obtain ⟨_, _, _, V, _, _, -, -, ι, W, Φ, hι, hι0, -, hW, h0W, -, hΦ, hsource, -⟩ :=
+  -- The stabilizer is a compact Lie group, with the structure of the closed-subgroup theorem.
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) (K := stabilizer G x) this
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule)
+      I ∞ (stabilizer G x) G :=
+    d.contMDiffSMul
+  obtain ⟨V, _, _, -, -, ι, W, Φ, hι, hι0, -, hW, h0W, -, hΦ, hsource, -⟩ :=
     ProperSMul.exists_partialDiffeomorph_liftRightTranslation I I' (G := G) x
+      (F := (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule)
   -- The charts of `G ×_K V` for which `Φ` is a partial diffeomorphism.
   let _ := BalancedProduct.rightTranslationChartedSpace (stabilizer G x) V I 𝓘(ℝ, V)
     (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule

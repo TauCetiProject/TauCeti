@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.Finite
 
-import TauCeti.Geometry.Lie.Subgroup.Stabilizer
-import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Compactness.LocallyCompact
 
@@ -97,10 +95,17 @@ theorem _root_.ProperSMul.exists_isOpen_finite_forall_exists_stabilizer_smul_mem
   have : T2Space G := I.t2Space_of_lieGroup ∞
   set K := stabilizer G x
   have : CompactSpace K := isCompact_iff_compactSpace.mp (ProperSMul.isCompact_stabilizer x)
-  -- The slice theorem with a linear slice `V`, on which `K` acts linearly.
-  obtain ⟨_, _, _, V, _, _, -, -, ι, W, Φ, -, hι0, -, -, h0W, hWK, hΦ, hsource, htarget, -⟩ :=
-    ProperSMul.exists_partialDiffeomorph_liftRightTranslation I I' (G := G) x
   have : IsClosed (K : Set G) := (ProperSMul.isCompact_stabilizer x).isClosed
+  -- The stabilizer is a compact Lie group, with the structure of the closed-subgroup theorem.
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) (K := K) this
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I ∞ K G :=
+    d.contMDiffSMul
+  -- The slice theorem with a linear slice `V`, on which `K` acts linearly.
+  obtain ⟨V, _, _, -, -, ι, W, Φ, -, hι0, -, -, h0W, hWK, hΦ, hsource, htarget, -⟩ :=
+    ProperSMul.exists_partialDiffeomorph_liftRightTranslation I I' (G := G) x
+      (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule)
   -- The charts of `G ×_K V` for which `Φ` is a partial diffeomorphism.
   let _ := BalancedProduct.rightTranslationChartedSpace K V I 𝓘(ℝ, V)
     (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule
