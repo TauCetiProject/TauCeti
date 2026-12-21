@@ -198,19 +198,57 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
     simp only [δ₀, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, D.levi_mul_k]
     rw [← Matrix.mul_assoc, D.unipotent_mul_k]
 
-/-- **Uniform Iwasawa determinant bound along the dyadic torus.** Let `D` be a complete splitting
-of `V` along `p` (empty core `n₀`), let `D′` be a second isotropic splitting of `V` along `r`, let
-`Z` be an adelic `r × n` left inverse of the frame `k′` of `D′`, and let `K ⊆ G(s)` be compact.
+/-- Componentwise Schur-complement determinant identity for `exists_ideleNorm_iwasawa_det_le`:
+for any two isotropic splittings `S` (along `p`) and `S′` (along `r`) of a hermitian matrix `A`,
+if `g₀ · m_S(δx, 1) · κ₀ · k′ = k′ · m₀` and `Z₀ g₀ k δx = Z₀ g₀ k δu` with `Z₀ k′ = 1`, then the
+2×2 block matrix built from the complementary blocks and `δu⁻¹` has determinant
+`(det δu)⁻¹ · det m₀`. -/
+private theorem det_fromBlocks_levi_eq {R : Type*} [CommRing R] [StarRing R]
+    {n n₀ n₀' p r : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀]
+    [Fintype n₀'] [DecidableEq n₀'] [Fintype p] [DecidableEq p] [Fintype r] [DecidableEq r]
+    {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} {A₀' : Matrix n₀' n₀' R}
+    (S : IsotropicSplitting A A₀ p) (S' : IsotropicSplitting A A₀' r)
+    {Z₀ : Matrix r n R} (hZ₀ : Z₀ * S'.k = 1) (g₀ κ₀ : Matrix n n R)
+    {δx δu : GL p R} {m₀ : GL r R}
+    (hm₀ : g₀ * ((S.levi (δx, 1) : GL n R) : Matrix n n R) * κ₀ * S'.k =
+      S'.k * (m₀ : Matrix r r R))
+    (hu₀ : Z₀ * g₀ * S.k * (δx : Matrix p p R) = Z₀ * g₀ * S.k * (δu : Matrix p p R)) :
+    (Matrix.fromBlocks
+      (Z₀ * g₀ * (S.l * ((δx⁻¹ : GL p R) : Matrix p p R)ᴴ * S.lCoord + S.ι * S.ιCoord) * κ₀ *
+        S'.k)
+      (Z₀ * g₀ * S.k) (-S.kCoord * κ₀ * S'.k) ((δu⁻¹ : GL p R) : Matrix p p R)).det =
+      ((GeneralLinearGroup.det δu)⁻¹ : Rˣ) * (GeneralLinearGroup.det m₀ : Rˣ) := by
+  have hm_eq : (m₀ : Matrix r r R) =
+      Z₀ * g₀ * (S.l * ((δx⁻¹ : GL p R) : Matrix p p R)ᴴ * S.lCoord + S.ι * S.ιCoord) * κ₀ * S'.k +
+      Z₀ * g₀ * S.k * (δu : Matrix p p R) * S.kCoord * κ₀ * S'.k := by
+    rw [← Matrix.one_mul (m₀ : Matrix r r R), ← hZ₀, Matrix.mul_assoc, ← hm₀]
+    simp only [S.val_levi, OneMemClass.coe_one, Units.val_one, Matrix.mul_one, Matrix.mul_add,
+      Matrix.add_mul, ← Matrix.mul_assoc, hu₀, Matrix.coe_units_inv]
+    abel
+  let _ : Invertible ((δu⁻¹ : GL p R) : Matrix p p R) := ⟨(δu : Matrix p p R), by simp, by simp⟩
+  have hinv : ⅟((δu⁻¹ : GL p R) : Matrix p p R) = (δu : Matrix p p R) :=
+    invOf_eq_right_inv (by simp)
+  rw [Matrix.det_fromBlocks₂₂, mul_comm]
+  have hschur : Z₀ * g₀ * (S.l * ((δx⁻¹ : GL p R) : Matrix p p R)ᴴ * S.lCoord + S.ι * S.ιCoord) *
+      κ₀ * S'.k - Z₀ * g₀ * S.k * ⅟((δu⁻¹ : GL p R) : Matrix p p R) * (-S.kCoord * κ₀ * S'.k) =
+      (m₀ : Matrix r r R) := by
+    rw [hm_eq, hinv]
+    simp only [Matrix.neg_mul, Matrix.mul_neg, sub_neg_eq_add, Matrix.mul_assoc]
+  rw [hschur, ← GeneralLinearGroup.val_det_apply, ← GeneralLinearGroup.val_det_apply, map_inv,
+    mul_comm]
+
+/-- **Uniform Iwasawa determinant bound along the dyadic torus.** Let `D` be an isotropic splitting
+of `V` along `p`, let `D′` be a second isotropic splitting of `V` along `r`, let `Z` be an
+archimedean `r × n` left inverse of the frame `k′_∞` of `D′`, and let `K ⊆ G(s)` be compact.
 There is `R₁ : ℝ` such that whenever `g ∈ K`, `κ ∈ K_max`, `x, u : p → ℕ`, and `m ∈ GL_r(𝔸)`
 satisfy `g · m(δ(x), 1) · κ · k′ = k′ · m` componentwise and
-`Z_∞ g_∞ k_∞ δ(x)_∞ = Z_∞ g_∞ k_∞ δ(u)_∞`, then `√|det m|_𝔸 ≤ (2^f)^{∑ u_i} · √R₁`, where `f` is
-the number of infinite places of `E` and `δ(x) = diag(2_∞ ^ x i)`. -/
+`Z g_∞ k_∞ δ(x)_∞ = Z g_∞ k_∞ δ(u)_∞`, then `√|det m|_𝔸 ≤ (2^{d_∞})^{∑ u_i} · √R₁`, where
+`d_∞ = #InfinitePlace(E)` and `δ(x) = diag(2_∞ ^ x i)`. -/
 theorem exists_ideleNorm_iwasawa_det_le
     {n₀' r : Type*} [Fintype n₀'] [DecidableEq n₀'] [Fintype r] [DecidableEq r]
-    [IsEmpty n₀] {s₀' : n₀' → ℤˣ} {V₀' : FramedHermitianSpace E s₀'}
+    {s₀' : n₀' → ℤˣ} {V₀' : FramedHermitianSpace E s₀'}
     (D' : IsotropicSplitting V.gram V₀'.gram r)
-    (Z : Matrix r n (InfiniteAdeleRing E) × Matrix r n 𝔸ᶠ[E])
-    (hZ₁ : Z.1 * D'.infiniteSplitting.k = 1) (hZ₂ : Z.2 * D'.finiteSplitting.k = 1)
+    (Z : Matrix r n (InfiniteAdeleRing E)) (hZ : Z * D'.infiniteSplitting.k = 1)
     {K : Set (adelicUnitaryGroup E s)} (hK : IsCompact K) :
     ∃ R₁ : ℝ, ∀ g ∈ K, ∀ κ ∈ adelicUnitaryGroup.maxCompact E s, ∀ x u : p → ℕ,
       ∀ m : GL r (InfiniteAdeleRing E) × GL r 𝔸ᶠ[E],
@@ -224,12 +262,12 @@ theorem exists_ideleNorm_iwasawa_det_le
           adelicUnitaryGroup E s) : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 :
           Matrix n n 𝔸ᶠ[E]) * D'.finiteSplitting.k =
         D'.finiteSplitting.k * (m.2 : Matrix r r 𝔸ᶠ[E]) →
-      Z.1 * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)) *
+      Z * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)) *
           D.infiniteSplitting.k *
           ((GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
             (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ (x i : ℤ))).1 :
               Matrix p p (InfiniteAdeleRing E)) =
-        Z.1 * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)) *
+        Z * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)) *
           D.infiniteSplitting.k *
           ((GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
             (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ (u i : ℤ))).1 :
@@ -250,15 +288,17 @@ theorem exists_ideleNorm_iwasawa_det_le
   let blockDet : adelicUnitaryGroup E s × adelicUnitaryGroup E s ×
       Matrix p p 𝔸[E] × Matrix p p 𝔸[E] → 𝔸[E] := fun p4 ↦
     ((Matrix.fromBlocks
-        (Z.1 * g₁ p4.1 * (D.infiniteSplitting.l * (p4.2.2.2.map (RingHom.fst _ _))ᴴ *
-          D.infiniteSplitting.lCoord) * g₁ p4.2.1 * D'.infiniteSplitting.k)
-        (Z.1 * g₁ p4.1 * D.infiniteSplitting.k)
+        (Z * g₁ p4.1 * (D.infiniteSplitting.l * (p4.2.2.2.map (RingHom.fst _ _))ᴴ *
+          D.infiniteSplitting.lCoord + D.infiniteSplitting.ι * D.infiniteSplitting.ιCoord) *
+          g₁ p4.2.1 * D'.infiniteSplitting.k)
+        (Z * g₁ p4.1 * D.infiniteSplitting.k)
         (-D.infiniteSplitting.kCoord * g₁ p4.2.1 * D'.infiniteSplitting.k)
         (p4.2.2.1.map (RingHom.fst _ _))).det,
       (Matrix.fromBlocks
-        (Z.2 * g₂ p4.1 * (D.finiteSplitting.l * (p4.2.2.2.map (RingHom.snd _ _))ᴴ *
-          D.finiteSplitting.lCoord) * g₂ p4.2.1 * D'.finiteSplitting.k)
-        (Z.2 * g₂ p4.1 * D.finiteSplitting.k)
+        (D'.finiteSplitting.kCoord * g₂ p4.1 *
+          (D.finiteSplitting.l * (p4.2.2.2.map (RingHom.snd _ _))ᴴ * D.finiteSplitting.lCoord +
+            D.finiteSplitting.ι * D.finiteSplitting.ιCoord) * g₂ p4.2.1 * D'.finiteSplitting.k)
+        (D'.finiteSplitting.kCoord * g₂ p4.1 * D.finiteSplitting.k)
         (-D.finiteSplitting.kCoord * g₂ p4.2.1 * D'.finiteSplitting.k)
         (p4.2.2.1.map (RingHom.snd _ _))).det)
   have hcont_blockDet : Continuous blockDet := by
@@ -267,72 +307,35 @@ theorem exists_ideleNorm_iwasawa_det_le
     have hg₂ : Continuous g₂ :=
       Units.continuous_val.comp (continuous_snd.comp continuous_subtypeVal)
     have hm₁ : Continuous fun M : Matrix p p 𝔸[E] ↦ M.map (RingHom.fst _ _) :=
-      continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_fst.comp ((continuous_apply j).comp
-        (continuous_apply i))
+      continuous_id.matrix_map continuous_fst
     have hm₂ : Continuous fun M : Matrix p p 𝔸[E] ↦ M.map (RingHom.snd _ _) :=
-      continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_snd.comp ((continuous_apply j).comp
-        (continuous_apply i))
+      continuous_id.matrix_map continuous_snd
     exact Continuous.prodMk (by fun_prop) (by fun_prop)
-  -- Compactness bounds `|a|_𝔸 ≤ R₁` on the image of `K × K_max × box × box` under `blockDet`.
   let box : Set (Matrix p p 𝔸[E]) := (GlobalNumberFields.closedAdeleBox E 1).matrix
   obtain ⟨R₁, hR₁⟩ := GlobalNumberFields.exists_ideleNorm_le_of_isCompact
     ((hK.prod ((adelicUnitaryGroup.isCompact_maxCompact s).prod
       ((GlobalNumberFields.isCompact_closedAdeleBox E 1).matrix.prod
-        (GlobalNumberFields.isCompact_closedAdeleBox E 1).matrix))).image
-      hcont_blockDet)
+        (GlobalNumberFields.isCompact_closedAdeleBox E 1).matrix))).image hcont_blockDet)
   refine ⟨R₁, fun g hg κ hκ x u m hm₁ hm₂ hu ↦ ?_⟩
-  -- Non-negative dyadic inverses `δ(y)⁻¹` lie in the closed unit adele box.
-  have hδinv : ∀ y : p → ℕ, (((δ y)⁻¹ : GL p 𝔸[E]) : Matrix p p 𝔸[E]) ∈ box := fun y i j ↦ by
-    rw [show (((δ y)⁻¹ : GL p 𝔸[E]) : Matrix p p 𝔸[E]) =
-      diagonal fun k ↦ ((GlobalNumberFields.twoInf E ^ (-(y k : ℤ)) : 𝔸[E]ˣ) : 𝔸[E]) by
-        rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply]
-        simp only [Pi.inv_apply, _root_.zpow_neg]]
-    by_cases hij : i = j
-    · subst hij
-      refine GlobalNumberFields.mem_closedAdeleBox.2 ⟨fun w ↦ ?_, ?_⟩
-      · have h := GlobalNumberFields.norm_fst_twoInf_zpow_mul_apply (K := E) (-(y i : ℤ)) 1 w
-        simp only [mul_one] at h
-        rw [diagonal_apply_eq, h, Prod.fst_one, Pi.one_apply, norm_one, mul_one, NNReal.coe_one,
-          _root_.zpow_neg, zpow_natCast]
-        exact inv_le_one_of_one_le₀ (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2))
-      · have h := GlobalNumberFields.snd_twoInf_zpow_mul (K := E) (-(y i : ℤ)) 1
-        simp only [mul_one] at h
-        rw [diagonal_apply_eq, h]
-        exact one_mem _
-    · rw [diagonal_apply_ne _ hij]
-      exact GlobalNumberFields.mem_closedAdeleBox.2 ⟨fun w ↦ by simp, zero_mem _⟩
-  -- Componentwise Schur-complement determinant identity for a splitting with empty core.
-  have hschur_comp : ∀ {R : Type _} [CommRing R] [StarRing R]
-      {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} {A₀' : Matrix n₀' n₀' R}
-      (S : IsotropicSplitting A A₀ p) (S' : IsotropicSplitting A A₀' r)
-      {Z₀ : Matrix r n R} (_ : Z₀ * S'.k = 1) (g₀ κ₀ : Matrix n n R)
-      {δx δu : GL p R} {m₀ : GL r R},
-      g₀ * ((S.levi (δx, 1) : GL n R) : Matrix n n R) * κ₀ * S'.k = S'.k * (m₀ : Matrix r r R) →
-      Z₀ * g₀ * S.k * (δx : Matrix p p R) = Z₀ * g₀ * S.k * (δu : Matrix p p R) →
-      (Matrix.fromBlocks (Z₀ * g₀ * (S.l * ((δx⁻¹ : GL p R) : Matrix p p R)ᴴ * S.lCoord) * κ₀ *
-          S'.k)
-        (Z₀ * g₀ * S.k) (-S.kCoord * κ₀ * S'.k) ((δu⁻¹ : GL p R) : Matrix p p R)).det =
-        ((GeneralLinearGroup.det δu)⁻¹ : Rˣ) * (GeneralLinearGroup.det m₀ : Rˣ) := by
-    intro R _ _ A A₀ A₀' S S' Z₀ hZ₀ g₀ κ₀ δx δu m₀ hm₀ hu₀
-    have hm_eq : (m₀ : Matrix r r R) =
-        Z₀ * g₀ * (S.l * ((δx⁻¹ : GL p R) : Matrix p p R)ᴴ * S.lCoord) * κ₀ * S'.k +
-        Z₀ * g₀ * S.k * (δu : Matrix p p R) * S.kCoord * κ₀ * S'.k := by
-      rw [← Matrix.one_mul (m₀ : Matrix r r R), ← hZ₀, Matrix.mul_assoc, ← hm₀]
-      simp only [S.val_levi, Matrix.mul_add, Matrix.add_mul, ← Matrix.mul_assoc]
-      have hι : S.ι = 0 := Subsingleton.elim _ _
-      simp only [hι, Matrix.zero_mul, Matrix.mul_zero, add_zero, hu₀, Matrix.coe_units_inv]
-      rw [add_comm]
-    let _ : Invertible ((δu⁻¹ : GL p R) : Matrix p p R) := ⟨(δu : Matrix p p R), by simp, by simp⟩
-    rw [Matrix.det_fromBlocks₂₂, mul_comm]
-    have hschur : Z₀ * g₀ * (S.l * ((δx⁻¹ : GL p R) : Matrix p p R)ᴴ * S.lCoord) * κ₀ * S'.k -
-        Z₀ * g₀ * S.k * ⅟((δu⁻¹ : GL p R) : Matrix p p R) * (-S.kCoord * κ₀ * S'.k) =
-        (m₀ : Matrix r r R) := by
-      rw [hm_eq]
-      simp only [invOf_eq_right_inv (show ((δu⁻¹ : GL p R) : Matrix p p R) * (δu : Matrix p p R) = 1
-        by simp), Matrix.neg_mul, Matrix.mul_neg, sub_neg_eq_add, Matrix.mul_assoc]
-    rw [hschur, ← GeneralLinearGroup.val_det_apply, ← GeneralLinearGroup.val_det_apply, map_inv,
-      mul_comm]
-  -- Show `det(δ(u))⁻¹ * det(m)` lies in the compact image `blockDet '' (K × K_max × box × box)`.
+  have hδinv (y : p → ℕ) : (((δ y)⁻¹ : GL p 𝔸[E]) : Matrix p p 𝔸[E]) ∈ box := by
+    have hdiag : (((δ y)⁻¹ : GL p 𝔸[E]) : Matrix p p 𝔸[E]) =
+        diagonal fun k ↦ ((GlobalNumberFields.twoInf E ^ (-(y k : ℤ)) : 𝔸[E]ˣ) : 𝔸[E]) := by
+      rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply]
+      simp only [Pi.inv_apply, _root_.zpow_neg]
+    rw [hdiag]
+    refine (Matrix.diagonal_mem_matrix_iff
+      (GlobalNumberFields.mem_closedAdeleBox.2 ⟨fun _ ↦ by simp, zero_mem _⟩)).2 fun i ↦
+      GlobalNumberFields.mem_closedAdeleBox.2 ⟨fun w ↦ ?_, ?_⟩
+    · have h := GlobalNumberFields.norm_fst_twoInf_zpow_mul_apply (K := E) (-(y i : ℤ)) 1 w
+      simp only [mul_one] at h
+      rw [h, Prod.fst_one, Pi.one_apply, norm_one, mul_one, NNReal.coe_one, _root_.zpow_neg,
+        zpow_natCast]
+      exact inv_le_one_of_one_le₀ (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2))
+    · have h := GlobalNumberFields.snd_twoInf_zpow_mul (K := E) (-(y i : ℤ)) 1
+      simp only [mul_one] at h
+      rw [h]
+      exact one_mem _
+  -- Evaluate `blockDet` at `(g, κ, δ(u)⁻¹, δ(x)⁻¹)` to obtain `det(δ(u))⁻¹ * det(m)`.
   set d_m : IdeleGroup (𝓞 E) E :=
     IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.1) *
       IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.2)
@@ -341,58 +344,49 @@ theorem exists_ideleNorm_iwasawa_det_le
         (box ×ˢ box))) := by
     refine ⟨(g, κ, (((δ u)⁻¹ : GL p 𝔸[E]) : Matrix p p 𝔸[E]),
       (((δ x)⁻¹ : GL p 𝔸[E]) : Matrix p p 𝔸[E])), ⟨hg, hκ, hδinv u, hδinv x⟩, ?_⟩
-    have hδ₂ : ∀ y : p → ℕ, ((e (δ y)).2 : Matrix p p 𝔸ᶠ[E]) = 1 := fun y ↦ by
-      refine Matrix.ext fun i j ↦ ?_
-      simp only [e, δ, GeneralLinearGroup.prodEquiv_apply, GeneralLinearGroup.map_apply,
-        GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_apply, Matrix.one_apply]
-      split_ifs with hij
-      · simpa using GlobalNumberFields.snd_twoInf_zpow_mul (K := E) (y i : ℤ) 1
-      · rfl
-    have hmap_fst : ∀ y : p → ℕ,
-        ((((δ y)⁻¹ : GL p 𝔸[E]) : Matrix p p 𝔸[E]).map (RingHom.fst _ _)) =
-          (((e (δ y)).1⁻¹ : GL p (InfiniteAdeleRing E)) : Matrix p p _) := fun y ↦ by
-      rw [← Prod.fst_inv, ← map_inv]
-      exact Matrix.ext fun i j ↦ rfl
-    have hmap_snd : ∀ y : p → ℕ,
-        ((((δ y)⁻¹ : GL p 𝔸[E]) : Matrix p p 𝔸[E]).map (RingHom.snd _ _)) =
-          (((e (δ y)).2⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p _) := fun y ↦ by
-      rw [← Prod.snd_inv, ← map_inv]
-      exact Matrix.ext fun i j ↦ rfl
-    have hdet_fst : (((GeneralLinearGroup.det (δ u))⁻¹ : 𝔸[E]ˣ) : 𝔸[E]).1 =
-        ((GeneralLinearGroup.det (e (δ u)).1)⁻¹ : (InfiniteAdeleRing E)ˣ) := by
-      have h1 : (GeneralLinearGroup.det (δ u))⁻¹ = GeneralLinearGroup.det (δ u)⁻¹ :=
-        (map_inv GeneralLinearGroup.det (δ u)).symm
-      have h2 : (GeneralLinearGroup.det (e (δ u)).1)⁻¹ = GeneralLinearGroup.det (e (δ u)).1⁻¹ :=
-        (map_inv GeneralLinearGroup.det (e (δ u)).1).symm
-      rw [h1, h2, GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply, ← hmap_fst u]
-      exact RingHom.map_det (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) _
-    have hdet_snd : (((GeneralLinearGroup.det (δ u))⁻¹ : 𝔸[E]ˣ) : 𝔸[E]).2 =
-        ((GeneralLinearGroup.det (e (δ u)).2)⁻¹ : (𝔸ᶠ[E])ˣ) := by
-      have h1 : (GeneralLinearGroup.det (δ u))⁻¹ = GeneralLinearGroup.det (δ u)⁻¹ :=
-        (map_inv GeneralLinearGroup.det (δ u)).symm
-      have h2 : (GeneralLinearGroup.det (e (δ u)).2)⁻¹ = GeneralLinearGroup.det (e (δ u)).2⁻¹ :=
-        (map_inv GeneralLinearGroup.det (e (δ u)).2).symm
-      rw [h1, h2, GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply, ← hmap_snd u]
-      exact RingHom.map_det (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) _
-    have hdm₁ : (d_m : 𝔸[E]).1 = (GeneralLinearGroup.det m.1 : (InfiniteAdeleRing E)ˣ) := by
-      simp [d_m]
-    have hdm₂ : (d_m : 𝔸[E]).2 = (GeneralLinearGroup.det m.2 : (𝔸ᶠ[E])ˣ) := by
-      simp [d_m]
+    have hδ₂ (y : p → ℕ) : ((e (δ y)).2 : Matrix p p 𝔸ᶠ[E]) = 1 := by
+      have h : ((e (δ y)).2 : Matrix p p 𝔸ᶠ[E]) =
+          ((δ y : Matrix p p 𝔸[E]).map (RingHom.snd _ _)) := by
+        ext i j
+        rw [GeneralLinearGroup.prodEquiv_apply]
+        dsimp only
+        rw [GeneralLinearGroup.map_apply, Matrix.map_apply]
+      rw [h, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_map (map_zero _)]
+      simp_rw [GlobalNumberFields.coe_twoInf_zpow]
+      exact Matrix.diagonal_one
+    have hmap_fst (y : p → ℕ) : ((((δ y)⁻¹ : GL p 𝔸[E]) : Matrix p p 𝔸[E]).map (RingHom.fst _ _)) =
+        (((e (δ y)).1⁻¹ : GL p (InfiniteAdeleRing E)) : Matrix p p _) := by
+      ext i j
+      rw [Matrix.map_apply, GeneralLinearGroup.prodEquiv_apply]
+      dsimp only
+      rw [← GeneralLinearGroup.map_inv, GeneralLinearGroup.map_apply]
+    have hmap_snd (y : p → ℕ) : ((((δ y)⁻¹ : GL p 𝔸[E]) : Matrix p p 𝔸[E]).map (RingHom.snd _ _)) =
+        (((e (δ y)).2⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p _) := by
+      ext i j
+      rw [Matrix.map_apply, GeneralLinearGroup.prodEquiv_apply]
+      dsimp only
+      rw [← GeneralLinearGroup.map_inv, GeneralLinearGroup.map_apply]
     refine Prod.ext ?_ ?_
     · dsimp only [blockDet, g₁]
       rw [hmap_fst u, hmap_fst x,
-        hschur_comp D.infiniteSplitting D'.infiniteSplitting hZ₁ _ _ (m₀ := m.1)
+        det_fromBlocks_levi_eq D.infiniteSplitting D'.infiniteSplitting hZ _ _ (m₀ := m.1)
           (by simpa only [Subgroup.coe_mul, Prod.fst_mul, Units.val_mul, D.adelicLevi_fst,
             map_one] using hm₁) hu,
-        Units.val_mul, Prod.fst_mul, hdet_fst, hdm₁]
+        GeneralLinearGroup.prodEquiv_apply, GeneralLinearGroup.map_det, Units.coe_map_inv,
+        Units.val_mul, Prod.fst_mul]
+      congr 1
+      simp [d_m]
     · dsimp only [blockDet, g₂]
       rw [hmap_snd u, hmap_snd x,
-        hschur_comp D.finiteSplitting D'.finiteSplitting hZ₂ _ _ (m₀ := m.2)
+        det_fromBlocks_levi_eq D.finiteSplitting D'.finiteSplitting
+          D'.finiteSplitting.kCoord_mul_k _ _ (m₀ := m.2)
           (by simpa only [Subgroup.coe_mul, Prod.snd_mul, Units.val_mul, D.adelicLevi_snd,
-            map_one] using hm₂)
-          (by simp [hδ₂]),
-        Units.val_mul, Prod.snd_mul, hdet_snd, hdm₂]
-  -- Deduce `√|det m|_𝔸 ≤ (2^f)^(∑ u_i) * √R₁` from `|det(δ(u))|_𝔸 = ((2^f)^(∑ u_i))^2`.
+            map_one] using hm₂) (by simp [hδ₂]),
+        GeneralLinearGroup.prodEquiv_apply, GeneralLinearGroup.map_det, Units.coe_map_inv,
+        Units.val_mul, Prod.snd_mul]
+      congr 1
+      simp [d_m]
+  -- Deduce `√|det m|_𝔸 ≤ (2^{d_∞})^(∑ u_i) * √R₁` from `|det(δ(u))|_𝔸 = ((2^{d_∞})^(∑ u_i))^2`.
   have hd : Module.finrank ℚ E = 2 * Fintype.card (InfinitePlace E) := by
     rw [IsTotallyComplex.finrank, InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
       IsTotallyComplex.nrRealPlaces_eq_zero, zero_add]

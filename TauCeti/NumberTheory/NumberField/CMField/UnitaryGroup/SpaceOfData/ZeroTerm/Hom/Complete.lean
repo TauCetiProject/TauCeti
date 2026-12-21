@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicIwasawa
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.NormalForm
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
@@ -23,16 +22,18 @@ trivially on `(1, h)`. Consequently:
   `X ↦ h⁻¹ X m` (`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_adelicLevi_of_isEmpty`), so
   `ω_{υ₁^|p|, b}(1, h)` acts on matrix slices by `X ↦ h⁻¹ X`
   (`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_of_isEmpty`);
-* the theta expansion of `ω_{υ₁^|p|, b}(1, h) f` expresses `θ(ω_{υ₁^|p|, b}(1, h) f)` as the
-  convergent sum of `θ₀(f[h⁻¹ x_T⁻¹ ξ])` over rational `n′ × p` matrices `ξ`
+* when both quotient measures `μ` and `ν₀` are right-invariant probability measures, the theta
+  expansion of `ω_{υ₁^|p|, b}(1, h) f` expresses `θ(ω_{υ₁^|p|, b}(1, h) f)` as the convergent sum
+  of `θ₀(f[h⁻¹ x_T⁻¹ ξ])` over rational `n′ × p` matrices `ξ`
   (`TauCeti.IsotropicSplitting.hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty`);
 * an element `g ∈ G(s)` carrying the adelic frame `k` of `D` to `k m` scales the norm of the zero
   term of `ω_{a, b}(g g′, 1) f` by `√|det m|^{|n′|}`
   (`TauCeti.IsotropicSplitting.norm_zeroTerm_homSource_pairWeilRep_mul_of_isEmpty`);
-* for a second complete splitting `D′` of `V` along `r`, an adelic left inverse `Z` of the frame
-  `k′` of `D′`, and a compact set `K ⊆ G(s)`, the zero term along `D′` of
-  `ω_{a, b}(g · m(δ_x, 1), 1) f` is bounded by `R · ‖f‖ · (2^f)^{|n′| ∑ u_i}` uniformly for
-  `g ∈ K` and `x, u : p → ℕ` with `Z g k δ_x = Z g k δ_u` at the infinite places
+* for any isotropic splitting `D` of `V` along `p`, a complete splitting `D′` of `V` along `r`, an
+  archimedean left inverse `Z` of the frame `k′_∞` of `D′`, and a compact set `K ⊆ G(s)`, the zero
+  term along `D′` of `ω_{a, b}(g · m(δ_x, 1), 1) f` is bounded by
+  `R · ‖f‖ · (2^{d_∞})^{|n′| ∑ u_i}` (where `d_∞ = #InfinitePlace(E)`) uniformly for `g ∈ K` and
+  `x, u : p → ℕ` with `Z g_∞ k_∞ δ(x)_∞ = Z g_∞ k_∞ δ(u)_∞`
   (`TauCeti.IsotropicSplitting.exists_norm_zeroTerm_homSource_pairWeilRep_dyadic_le`).
 
 ## Main results
@@ -46,7 +47,7 @@ trivially on `(1, h)`. Consequently:
 * `TauCeti.IsotropicSplitting.norm_zeroTerm_homSource_pairWeilRep_mul_of_isEmpty`: parabolic
   scaling of the norm of the zero term of a complete splitting.
 * `TauCeti.IsotropicSplitting.exists_norm_zeroTerm_homSource_pairWeilRep_dyadic_le`: uniform
-  torus bound for the zero term along a second complete splitting.
+  torus bound for the zero term along a complete splitting `D′`.
 
 ## Provenance
 
@@ -57,8 +58,9 @@ and `New.SiegelWeil.exists_zeroTerm_normalisedTorus_le` in
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). There the theorems are stated for `mixedValue` and
 `Lagrangian.zeroTerm` with the normalised torus factor factored out; here they are stated directly
-on `TauCeti.IsotropicSplitting.homSlice` and `(D.homSource T).zeroTerm` for arbitrary empty-core
-splittings and arbitrary characters `a`, `b`.
+on `TauCeti.IsotropicSplitting.homSlice` and `(D.homSource T).zeroTerm`, with the three slice
+results fixing `a = υ₁^|p|` (generalizing `b` to an arbitrary norm-one automorphic character) and
+the two zero-term norm results holding for arbitrary norm-one automorphic characters `a`, `b`.
 -/
 
 public section
@@ -84,9 +86,17 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*
   (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
   {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
     (V₀.hom T).rationalVectors.range)}
-  [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
+
+private theorem isFiniteMeasure_of_isEmpty [IsEmpty n₀]
+    (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀) : IsFiniteMeasure ν₀ := by
+  refine ⟨lt_top_iff_ne_top.mpr fun htop ↦ ?_⟩
+  have h := hθ₀.integral_norm_sq_eq_one
+  simp only [Subsingleton.elim (Quotient.out _)
+    (0 : (n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])), integral_const, Measure.real_def,
+    htop, ENNReal.toReal_top, zero_smul] at h
+  norm_num at h
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Levi law for the matrix slices of a complete splitting.** When the core `V₀` is empty,
@@ -110,6 +120,11 @@ theorem homSlice_pairWeilRep_adelicLevi_of_isEmpty [IsEmpty n₀]
               X.1 * (m.1 : Matrix p p _),
             (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2⁻¹ : GL n' _) : Matrix n' n' _) *
               X.2 * (m.2 : Matrix p p _)) f := by
+  have : IsFiniteMeasure ν₀ := isFiniteMeasure_of_isEmpty T W hθ₀
+  have : ν₀.IsAddRightInvariant :=
+    ⟨fun g ↦ by
+      have hg : g = 0 := Quotient.inductionOn g fun x ↦ by rw [Subsingleton.elim x 0]; rfl
+      rw [hg]; simp⟩
   have htriv : ∀ φ : W.spaceOfData (pairSigns s' s₀),
       W.pairWeilRep s₀ s' 1 b h₄ h₇ (1, h) φ = φ := fun φ ↦ by
     rw [pairWeilRep_apply, pairCharacter_apply]
@@ -137,8 +152,9 @@ theorem homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Theta expansion of `ω_{υ₁^|p|, b}(1, h) f` for a complete splitting.** When the core `V₀` is
-empty, `θ(ω_{υ₁^|p|, b}(1, h) f)` is the convergent sum of `θ₀(f[h⁻¹ x_T⁻¹ ξ])` over all rational
-`n′ × p` matrices `ξ`. -/
+empty and both quotient measures `μ` and `ν₀` are right-invariant probability measures (with right
+invariance of `ν₀` automatic on the empty core), `θ(ω_{υ₁^|p|, b}(1, h) f)` is the convergent sum
+of `θ₀(f[h⁻¹ x_T⁻¹ ξ])` over all rational `n′ × p` matrices `ξ`. -/
 theorem hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν₀]
     (b : normOneAutomorphicCharacters E) (h : adelicUnitaryGroup E s')
@@ -151,6 +167,10 @@ theorem hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
             (((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _))) f))
       (θ (W.pairWeilRep s s' (normOneAutomorphicRestriction W.υ ^ Fintype.card p) b h₄ h₇
         (1, h) f)) := by
+  have : ν₀.IsAddRightInvariant :=
+    ⟨fun g ↦ by
+      have hg : g = 0 := Quotient.inductionOn g fun x ↦ by rw [Subsingleton.elim x 0]; rfl
+      rw [hg]; simp⟩
   have h1 := D.hasSum_apply_homSlice T W μ hθ h₄ h₇ hθ₀
     (W.pairWeilRep s s' (normOneAutomorphicRestriction W.υ ^ Fintype.card p) b h₄ h₇ (1, h) f)
   simpa only [D.homSlice_pairWeilRep_one_of_isEmpty T W μ hθ h₄ h₇ hθ₀ b h _ f] using h1
@@ -171,6 +191,11 @@ theorem norm_zeroTerm_homSource_pairWeilRep_mul_of_isEmpty [IsEmpty n₀]
         IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.2)) : NNReal) : ℝ) ^
           Fintype.card n' *
         ‖(D.homSource T).zeroTerm W μ θ θ₀ (W.pairWeilRep s s' a b h₄ h₇ (g', 1) f)‖ := by
+  have : IsFiniteMeasure ν₀ := isFiniteMeasure_of_isEmpty T W hθ₀
+  have : ν₀.IsAddRightInvariant :=
+    ⟨fun g ↦ by
+      have hg : g = 0 := Quotient.inductionOn g fun x ↦ by rw [Subsingleton.elim x 0]; rfl
+      rw [hg]; simp⟩
   set a' : normOneAutomorphicCharacters E :=
     a * (normOneAutomorphicRestriction W.υ ^ Fintype.card p)⁻¹
   have ha : a = a' * normOneAutomorphicRestriction W.υ ^ Fintype.card p := by
@@ -179,7 +204,8 @@ theorem norm_zeroTerm_homSource_pairWeilRep_mul_of_isEmpty [IsEmpty n₀]
       D.kVec c := fun w ↦ ⟨0, by simp [Subsingleton.elim w 0]⟩
   have hmul : W.pairWeilRep s s' a b h₄ h₇ (g * g', 1) f =
       W.pairWeilRep s s' a b h₄ h₇ (g, 1) (W.pairWeilRep s s' a b h₄ h₇ (g', 1) f) := by
-    rw [show (g * g', (1 : adelicUnitaryGroup E s')) = (g, 1) * (g', 1) by simp, map_mul]
+    have hprod : (g * g', (1 : adelicUnitaryGroup E s')) = (g, 1) * (g', 1) := by simp
+    rw [hprod, map_mul]
     rfl
   have htriv : ∀ φ : W.spaceOfData (pairSigns s' s₀),
       W.pairWeilRep s₀ s' a' b h₄ h₇ (1, 1) φ = φ := fun φ ↦ by
@@ -195,16 +221,16 @@ theorem norm_zeroTerm_homSource_pairWeilRep_mul_of_isEmpty [IsEmpty n₀]
   rw [hunit, inv_one, one_mul, ← ha]
 
 include hθ h₄ h₇ in
-/-- **Uniform torus bound for the zero term along a second complete splitting.** Let `D` and `D′`
-be complete splittings of `V` into `p` and `r` hyperbolic planes, let `Z` be an adelic `r × n`
-matrix with `Z k′ = 1` componentwise, and let `K ⊆ G(s)` be compact. For `x : p → ℕ`, let
+/-- **Uniform torus bound for the zero term along a complete splitting.** Let `D` be an isotropic
+splitting of `V` along `p`, let `D′` be a complete splitting of `V` along `r`, let `Z` be an
+archimedean `r × n` matrix with `Z k′_∞ = 1`, and let `K ⊆ G(s)` be compact. For `x : p → ℕ`, let
 `δ(x) = diag(2_∞ ^ x i) ∈ GL_p(𝔸)`. There is `R : ℝ≥0` such that for all `g ∈ K`, all
-`x, u : p → ℕ` with `Z_∞ g_∞ k_∞ δ(x)_∞ = Z_∞ g_∞ k_∞ δ(u)_∞`, and all `f`,
-`‖ev_{D′}(ω_{a, b}(g · m(δ(x), 1), 1) f)‖ ≤ R · ‖f‖ · (2^f)^{|n′| ∑ u_i}`, where `f` is the number
-of infinite places of `E`. -/
+`x, u : p → ℕ` with `Z g_∞ k_∞ δ(x)_∞ = Z g_∞ k_∞ δ(u)_∞`, and all `f`,
+`‖ev_{D′}(ω_{a, b}(g · m(δ(x), 1), 1) f)‖ ≤ R · ‖f‖ · (2^{d_∞})^{|n′| ∑ u_i}`, where
+`d_∞ = #InfinitePlace(E)`. -/
 theorem exists_norm_zeroTerm_homSource_pairWeilRep_dyadic_le
     {n₀' r : Type*} [Fintype n₀'] [DecidableEq n₀'] [Fintype r] [DecidableEq r]
-    [IsEmpty n₀] [IsEmpty n₀'] {s₀' : n₀' → ℤˣ} {V₀' : FramedHermitianSpace E s₀'}
+    [IsEmpty n₀'] {s₀' : n₀' → ℤˣ} {V₀' : FramedHermitianSpace E s₀'}
     (D' : IsotropicSplitting V.gram V₀'.gram r)
     (μ' : Measure (((n' × r → InfiniteAdeleRing E) × (n' × r → 𝔸ᶠ[E])) ⧸
       (FramedHermitianSpace.standard E (n' × r)).rationalVectors.range))
@@ -212,18 +238,16 @@ theorem exists_norm_zeroTerm_homSource_pairWeilRep_dyadic_le
     {θ₀' : W.spaceOfData (pairSigns s' s₀') →L[ℂ] ℂ}
     {ν₀' : Measure (((n' × n₀' → InfiniteAdeleRing E) × (n' × n₀' → 𝔸ᶠ[E])) ⧸
       (V₀'.hom T).rationalVectors.range)}
-    [IsFiniteMeasure ν₀'] [ν₀'.IsAddRightInvariant]
     (hθ₀' : IsThetaFunctional (V₀'.hom T).rationalVectors ν₀' θ₀')
     (a b : normOneAutomorphicCharacters E)
-    (Z : Matrix r n (InfiniteAdeleRing E) × Matrix r n 𝔸ᶠ[E])
-    (hZ₁ : Z.1 * D'.infiniteSplitting.k = 1) (hZ₂ : Z.2 * D'.finiteSplitting.k = 1)
+    (Z : Matrix r n (InfiniteAdeleRing E)) (hZ : Z * D'.infiniteSplitting.k = 1)
     {K : Set (adelicUnitaryGroup E s)} (hK : IsCompact K) :
     ∃ R : ℝ≥0, ∀ g ∈ K, ∀ x u : p → ℕ,
-      Z.1 * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) *
+      Z * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) *
           D.infiniteSplitting.k *
           ((GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
             (GeneralLinearGroup.diagonal fun i ↦ twoInf E ^ (x i : ℤ))).1 : Matrix p p _) =
-        Z.1 * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) *
+        Z * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) *
           D.infiniteSplitting.k *
           ((GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
             (GeneralLinearGroup.diagonal fun i ↦ twoInf E ^ (u i : ℤ))).1 : Matrix p p _) →
@@ -234,17 +258,16 @@ theorem exists_norm_zeroTerm_homSource_pairWeilRep_dyadic_le
           R * ‖f‖ * (((2 : ℝ) ^ Fintype.card (InfinitePlace E)) ^ ∑ i, u i) ^ Fintype.card n' := by
   let e := GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
   let δ : (p → ℕ) → GL p 𝔸[E] := fun x ↦ GeneralLinearGroup.diagonal fun i ↦ twoInf E ^ (x i : ℤ)
-  obtain ⟨R₁, hR₁⟩ := D.exists_ideleNorm_iwasawa_det_le D' Z hZ₁ hZ₂ hK
-  obtain ⟨R₂, hR₂⟩ := ContRepresentation.exists_norm_le_of_isCompact
+  obtain ⟨R₁, hR₁⟩ := D.exists_ideleNorm_iwasawa_det_le D' Z hZ hK
+  obtain ⟨R₂, -, hR₂⟩ := ContRepresentation.exists_norm_apply_le_of_isCompact
     (π := (W.pairWeilRep s s' a b h₄ h₇).toContRepresentation)
-    (fun v ↦ ((W.pairWeilRep s s' a b h₄ h₇).continuous_action.comp
-      (continuous_id.prodMk (continuous_const (y := v)))).congr
-      fun g ↦ (ContinuousRep.toContRepresentation_apply _ g v).symm)
+    (fun v ↦ by
+      simpa only [ContinuousRep.toContRepresentation_apply] using
+        (W.pairWeilRep s s' a b h₄ h₇).continuous_orbit v)
     ((adelicUnitaryGroup.isCompact_maxCompact s).prod
       (isCompact_singleton (x := (1 : adelicUnitaryGroup E s'))))
   refine ⟨(√R₁ ^ Fintype.card n' * (‖(D'.homSource T).zeroTerm W μ' θ θ₀'‖ * R₂)).toNNReal,
     fun g hg x u hu f ↦ ?_⟩
-  -- Iwasawa decomposition of `g · m(δ(x), 1)` for `D′`: `g · m(δ(x), 1) · κ · k′ = k′ · m`.
   obtain ⟨κ, hκ, m, -, -, hm₁, hm₂⟩ :=
     D'.exists_mem_maxCompact_mul_mul_k_eq_k_mul h₄ h₇ (0 : r → ℕ)
       (g * D.adelicLevi (e (δ x), 1))
@@ -269,17 +292,10 @@ theorem exists_norm_zeroTerm_homSource_pairWeilRep_dyadic_le
           (‖(D'.homSource T).zeroTerm W μ' θ θ₀'‖ * (R₂ * ‖f‖)) := by
         refine mul_le_mul (pow_le_pow_left₀ (Real.sqrt_nonneg _) hsqrt_m _) ?_ (norm_nonneg _)
           (by positivity)
-        calc ‖(D'.homSource T).zeroTerm W μ' θ θ₀' (W.pairWeilRep s s' a b h₄ h₇ (κ⁻¹, 1) f)‖
-          _ ≤ ‖(D'.homSource T).zeroTerm W μ' θ θ₀'‖ *
-                ‖W.pairWeilRep s s' a b h₄ h₇ (κ⁻¹, 1) f‖ := ContinuousLinearMap.le_opNorm _ _
-          _ ≤ ‖(D'.homSource T).zeroTerm W μ' θ θ₀'‖ *
-                (‖(W.pairWeilRep s s' a b h₄ h₇).toContRepresentation (κ⁻¹, 1)‖ * ‖f‖) := by
-              rw [← ContinuousRep.toContRepresentation_apply]
-              exact mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
-          _ ≤ ‖(D'.homSource T).zeroTerm W μ' θ θ₀'‖ * (R₂ * ‖f‖) :=
-              mul_le_mul_of_nonneg_left
-                (mul_le_mul_of_nonneg_right (hR₂ (κ⁻¹, 1) ⟨inv_mem hκ, rfl⟩) (norm_nonneg _))
-                (norm_nonneg _)
+        have hrep := hR₂ (κ⁻¹, 1) ⟨inv_mem hκ, rfl⟩ f
+        rw [ContinuousRep.toContRepresentation_apply] at hrep
+        exact (ContinuousLinearMap.le_opNorm _ _).trans
+          (mul_le_mul_of_nonneg_left hrep (norm_nonneg _))
     _ = (√R₁ ^ Fintype.card n' * (‖(D'.homSource T).zeroTerm W μ' θ θ₀'‖ * R₂)) * ‖f‖ *
           (((2 : ℝ) ^ Fintype.card (InfinitePlace E)) ^ ∑ i, u i) ^ Fintype.card n' := by
         rw [mul_pow]; ring
