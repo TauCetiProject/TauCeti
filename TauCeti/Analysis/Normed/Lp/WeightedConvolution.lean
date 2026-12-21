@@ -188,7 +188,7 @@ theorem norm_weightedVecMulCLM_le {ρ' : ℝ} (hρ' : 1 ≤ ρ')
       ((ρ' ^ |m| : ℝ) : ℂ) • ∑' k : ℤ, unweight ρ' x k ᵥ* A (m - k) := (rfl)
 
 /-- Unweighting an output coefficient cancels its Laurent weight. -/
-theorem unweight_weightedVecMulCLM {ρ' : ℝ} (hρ' : 1 ≤ ρ')
+@[simp] theorem unweight_weightedVecMulCLM {ρ' : ℝ} (hρ' : 1 ≤ ρ')
     {A : ℤ → Matrix ι ι ℂ} (hA : Summable fun r : ℤ ↦ ‖A r‖ * ρ' ^ |r|)
     (x : SeqSpace ι) (m : ℤ) :
     unweight ρ' (weightedVecMulCLM ρ' hρ' A hA x) m =
