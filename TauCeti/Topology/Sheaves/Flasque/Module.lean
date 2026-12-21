@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Topology.Sheaves.SupportedCohomology.Module
 public import TauCeti.Topology.Sheaves.Flasque.Locality
+import TauCeti.CategoryTheory.Sites.FreeYoneda
 
 /-!
 # Flasque sheaves of modules are acyclic, also with supports
@@ -158,24 +159,36 @@ end CategoryTheory.ShortComplex.Exact
 
 namespace CategoryTheory.Sheaf
 
-variable {X : TopCat.{u}} {R : Type u} [CommRing R]
+variable {X : TopCat.{u}} {R : Type u}
 
-/-- An injective sheaf of `R`-modules is flasque. -/
+section Ring
+
+variable [Ring R]
+
+/-- An injective sheaf of modules over any ring is flasque. -/
 instance isFlasque_of_injective_moduleCat
     (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) [Injective F] :
     TopCat.Presheaf.IsFlasque F.obj where
-  -- Given `s : I(V)` and `V ≤ U`, represent `s` by `R_V ⟶ I`, extend it along the monomorphism
-  -- `R_V ⟶ R_U` using injectivity, and translate the extension back to a section.
   epi {U V} i := by
     rw [ModuleCat.epi_iff_surjective]
     intro s
-    refine ⟨freeModuleYonedaSheafSectionsEquiv _ R U.unop F
-      (Injective.factorThru ((freeModuleYonedaSheafSectionsEquiv _ R V.unop F).symm s)
-        ((freeModuleYonedaSheafFunctor _ R).map i.unop)), ?_⟩
-    have h := freeModuleYonedaSheafSectionsEquiv_naturality_left _ R i.unop F
-      (Injective.factorThru ((freeModuleYonedaSheafSectionsEquiv _ R V.unop F).symm s)
-        ((freeModuleYonedaSheafFunctor _ R).map i.unop))
-    rw [Injective.comp_factorThru, LinearEquiv.apply_symm_apply] at h
+    let J := Opens.grothendieckTopology X
+    let P : Opens X ⥤ (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R :=
+      yoneda ⋙ (Functor.whiskeringRight _ _ _).obj (ModuleCat.free R)
+    let L := P ⋙ presheafToSheaf J (ModuleCat.{u} R)
+    have : Mono (P.map i.unop) := by
+      have (W : (Opens X)ᵒᵖ) : Mono ((P.map i.unop).app W) :=
+        (ModuleCat.mono_iff_injective _).2 <|
+          Finsupp.mapDomain_injective fun _ _ h ↦ (cancel_mono i.unop).1 h
+      exact NatTrans.mono_of_mono_app _
+    have : Mono (L.map i.unop) := Functor.map_mono _ (P.map i.unop)
+    let e := (ModuleCat.adj R).freeYonedaSectionsEquiv J
+    refine ⟨e U.unop F
+      (Injective.factorThru ((e V.unop F).symm s) (L.map i.unop)), ?_⟩
+    have h := (ModuleCat.adj R).freeYonedaSectionsEquiv_naturality_left J i.unop F
+      (Injective.factorThru ((e V.unop F).symm s) (L.map i.unop))
+    change e V.unop F (L.map i.unop ≫ _) = _ at h
+    rw [Injective.comp_factorThru, Equiv.apply_symm_apply] at h
     exact h.symm
 
 /-- Injective sheaves of `R`-modules belong to the class `isFlasque X (ModuleCat R)`.
@@ -196,6 +209,10 @@ theorem isFlasque_X₃_of_shortExact
   have : TopCat.Presheaf.IsFlasque S.X₁.obj := isFlasque_iff.mp h₁
   have : TopCat.Presheaf.IsFlasque S.X₂.obj := isFlasque_iff.mp h₂
   isFlasque_iff.mpr hS.isFlasque_X₃_of_isFlasque
+
+end Ring
+
+variable [CommRing R]
 
 /-- A flasque sheaf of `R`-modules has no cohomology in positive degrees over any open subset:
 `Extⁿ⁺¹(R_U, F) = 0`. -/
