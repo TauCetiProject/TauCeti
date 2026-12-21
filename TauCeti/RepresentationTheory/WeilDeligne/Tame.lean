@@ -77,7 +77,7 @@ noncomputable def tamePairEquiv (q : ℕ) :
     isNilpotent_monodromy _, commute_finOrderPart_monodromy _,
     conj_monodromy_of_conj_eq_pow z.property.1⟩
   invFun z := ⟨(z.val.1.1 * nilpotentExpUnit z.property.2.1, z.val.1.2),
-    conj_mul_nilpotentExpUnit_of_conj_eq_pow
+    z.val.1.2.conj_mul_nilpotentExpUnit_of_conj_eq_pow
       z.property.2.1 z.property.2.2.1 z.property.1.1 z.property.2.2.2,
     isQuasiUnipotent_mul_nilpotentExpUnit z.property.1.2 z.property.2.1 z.property.2.2.1⟩
   left_inv z := Subtype.ext (Prod.ext (finOrderPart_mul_nilpotentExpUnit_monodromy _) rfl)

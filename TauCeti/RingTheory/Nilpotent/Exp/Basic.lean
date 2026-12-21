@@ -63,6 +63,8 @@ the exponentials above preserve an integral lattice. The application to the Kost
   preserved by the divided powers of `x`.
 * `Commute.nilpotentExp_right`: commutation is preserved by taking the finite exponential on the
   right.
+* `Units.conj_mul_nilpotentExpUnit_of_conj_eq_pow`: conjugation acts by a power on a product
+  of a unit and a commuting exponential under the corresponding hypotheses on the factors.
 
 ## References
 
@@ -484,5 +486,15 @@ theorem _root_.Commute.nilpotentExpUnit_right {u : Aˣ} {x : A} (h : Commute (u 
     (hx : IsNilpotent x) :
     Commute u (nilpotentExpUnit hx) :=
   Commute.units_of_val (by simpa only [coe_nilpotentExpUnit] using h.nilpotentExp_right)
+
+/-- If conjugation raises `v` to its `q`-th power and scales a commuting nilpotent `x` by
+`q`, then it raises `v * exp x` to its `q`-th power as well. -/
+theorem _root_.Units.conj_mul_nilpotentExpUnit_of_conj_eq_pow (F : Aˣ) {v : Aˣ} {x : A}
+    (hx : IsNilpotent x)
+    (hc : Commute (v : A) x) {q : ℕ} (h : F * v * F⁻¹ = v ^ q)
+    (hF : F * x * (F⁻¹ : Aˣ) = q • x) :
+    F * (v * nilpotentExpUnit hx) * F⁻¹ = (v * nilpotentExpUnit hx) ^ q := by
+  rw [(hc.nilpotentExpUnit_right hx).mul_pow, ← F.conj_nilpotentExpUnit_eq_pow hx hF, ← h]
+  exact _root_.conj_mul.symm
 
 end TauCeti

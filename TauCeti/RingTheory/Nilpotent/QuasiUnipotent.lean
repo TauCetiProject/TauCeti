@@ -49,8 +49,6 @@ semisimple.
 * `Units.IsQuasiUnipotent.map`, `Units.monodromy_map` and `Units.finOrderPart_map`: the image of a
   quasi-unipotent unit under a ring homomorphism.
 * `Units.conj_monodromy_of_conj_eq_pow`: the scaling of the monodromy operator.
-* `TauCeti.conj_mul_nilpotentExpUnit_of_conj_eq_pow`: conjugation acts by a power on a product
-  of a unit and a commuting exponential under the corresponding hypotheses on the factors.
 * `Units.conj_finOrderPart_of_conj_eq_pow`: the tame relation for the part of finite order.
 
 ## References
@@ -446,19 +444,3 @@ theorem conj_finOrderPart_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻
   rw [← finOrderPart_conj, h, finOrderPart_pow]
 
 end Units
-
-namespace TauCeti
-
-variable {A : Type*} [Ring A] [Module ℚ A]
-
-/-- If conjugation raises `v` to its `q`-th power and scales a commuting nilpotent `x` by
-`q`, then it raises `v * exp x` to its `q`-th power as well. -/
-theorem conj_mul_nilpotentExpUnit_of_conj_eq_pow {v F : Aˣ} {x : A}
-    (hx : IsNilpotent x)
-    (hc : Commute (v : A) x) {q : ℕ} (h : F * v * F⁻¹ = v ^ q)
-    (hF : F * x * (F⁻¹ : Aˣ) = q • x) :
-    F * (v * nilpotentExpUnit hx) * F⁻¹ = (v * nilpotentExpUnit hx) ^ q := by
-  rw [(hc.nilpotentExpUnit_right hx).mul_pow, ← F.conj_nilpotentExpUnit_eq_pow hx hF, ← h]
-  exact _root_.conj_mul.symm
-
-end TauCeti
