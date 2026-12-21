@@ -235,36 +235,15 @@ theorem eventually_exists_diffeotopy_final_eq_and_compactFlux_eq_neg [FiniteDime
           ∃ (hG : G.final ∈ SmoothForm.diffeomorphStabilizer σ)
             (hc : G.fluxForm σ ∈ compactlySupportedForms I M 1),
             G.compactFlux ⟨σ, hσ⟩ hG hc = -compactlySupportedDeRhamCohomology.mk I 1 θ := by
-  obtain ⟨W, hp₀, θ, hθ, hθ₀, hθK, hV, f, -, hgraph⟩ :=
-    φ.exists_contMDiff_symm_section_eq_graph_of_isCompact hφ₀ hk hk₀ hK hkK
-  -- For `p` near `p₀`, the images of the graphs of `t θ_p` are the graphs of a path `h_t`, and
-  -- both this path and its parametrization are the identity outside `K`.
-  have hpath : ∀ᶠ p in 𝓝 p₀, ∃ hp : p ∈ W, ∃ (hV' : ∀ (t : unitInterval) x,
-      TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv ((t : ℝ) • θ ⟨p, hp⟩) x) ∈ V)
-      (F G : TauCeti.Diffeotopy I ∞ M),
-      (∀ t x, (φ.symm ⟨_, hV' t x⟩ : M × M) = (F (t, x), G (t, F (t, x)))) ∧
-      (∀ t, EqOn (fun x ↦ F (t, x)) id Kᶜ) ∧ ∀ t, EqOn (fun x ↦ G (t, x)) id Kᶜ := by
-    rw [← map_nhds_subtypeVal_eq_nhds hp₀ (W.isOpen.mem_nhds hp₀)]
-    exact Filter.eventually_map.2
-      ((φ.eventually_exists_diffeotopy_symm_section_smul_eq_graph_of_isCompact hφ₀ hφσ hθ hθ₀ hK
-        (.of_forall hθK)).mono fun q hq ↦ ⟨q.property, hq⟩)
-  filter_upwards [hpath] with p ⟨hp, hV', F, G, hgr, hFK, hGK⟩ hkσ
-  set q : W := ⟨p, hp⟩
-  have hfin : ⇑G.final = k p := φ.final_eq_of_symm_section_smul_eq_graph (hV q) (hgraph q) hV' hgr
-  -- Since `h_1 = k_p` preserves `σ`, the one-form `θ_p` is closed; it vanishes outside `K`.
-  have hθc : (θ q).IsClosed := by
-    refine (φ.mpullback_eq_iff_isClosed_of_symm_section_eq_graph hφσ (hV q) (f := f q)
-      (h := G.final) fun x ↦ by rw [hgraph q x, hfin]).1 ?_
-    exact (SmoothForm.mpullback_congr _ _ hfin σ).trans hkσ
+  filter_upwards [φ.eventually_exists_diffeotopy_final_eq_of_isCompact hφ₀ hφσ hk hk₀ hK hkK]
+    with p hp hkσ
+  obtain ⟨θ, hV, f, hθc, hθK, hgraph, hV', F, G, hgr, hFK, hGK, hslice, hfin⟩ := hp hkσ
   let θc : compactlySupportedClosedForms I M 1 :=
-    ⟨θ q, (mem_compactlySupportedClosedForms I).mpr
-      ⟨(mem_compactlySupportedForms I).mpr (HasCompactSupport.intro hK (hθK q)),
+    ⟨θ, (mem_compactlySupportedClosedForms I).mpr
+      ⟨(mem_compactlySupportedForms I).mpr (HasCompactSupport.intro hK hθK),
         hθc.mem_closedForms⟩⟩
-  have hslice (t : unitInterval) : G.timeSlice t ∈ SmoothForm.diffeomorphStabilizer σ :=
-    SmoothForm.mem_diffeomorphStabilizer.2
-      (φ.mpullback_timeSlice_eq_of_symm_section_smul_eq_graph hφσ hθc hV' hgr t)
   have hG := SmoothForm.final_mem_diffeomorphStabilizer hslice
-  exact ⟨θc, hV q, f q, hθK q, hgraph q, G, hGK, hslice, hfin, hG,
+  exact ⟨θc, hV, f, hθK, hgraph, G, hGK, hslice, hfin, hG,
     G.fluxForm_mem_compactlySupportedForms σ hK hGK,
     φ.compactFlux_eq_neg_of_symm_section_smul_eq_graph hφσ hσ (θ := θc) hV' hgr hK hFK hG _⟩
 
