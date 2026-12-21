@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Adjunction.Restrict
 public import TauCeti.CategoryTheory.Monoidal.Braided.Balanced.Basic
 public import TauCeti.CategoryTheory.Monoidal.Braided.Centralizer
-public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Right
 
 /-!
@@ -26,11 +24,10 @@ left action `(β_ A M).hom ≫ r`.
 
 * `TauCeti.isLocalRightMod A`: local right `A`-modules, as a property of objects of
   `Mod Cᴹᵒᵖ (mop A)`.
-* `TauCeti.freeLocalRightMod`: the free right module functor, from the centralizer of `A` to local
-  modules.
-* `TauCeti.localRightModForget`: the forgetful functor from local modules to the centralizer of `A`,
-  when every local module centralizes `A`.
-* `TauCeti.freeLocalRightModAdjunction`: these two functors are adjoint.
+* `TauCeti.freeLocalRightMod`: if `A` is local as a module over itself, the free right module
+  functor from the centralizer of `A` to local modules.
+* `TauCeti.freeLocalRightModHomEquiv`: morphisms from a free local module to a local module `M` are
+  morphisms in `C` from the generators to the object underlying `M`.
 
 ## Main results
 
@@ -39,7 +36,7 @@ left action `(β_ A M).hom ≫ r`.
 * `TauCeti.isLocalRightMod_free_iff`: if `A` is local as a module over itself, then the free right
   module on `X` is local if and only if `X` centralizes `A`. The hypothesis holds if `A` is
   commutative (`TauCeti.isLocalRightMod_regular`), or if the twist of `A` is trivial
-  (`TauCeti.isLocalRightMod_regular_of_twist`).
+  (`TauCeti.isLocalRightMod_regular_of_twist_hom_app_eq_id`).
 
 ## References
 
@@ -81,8 +78,7 @@ instance : (isLocalRightMod A).IsClosedUnderIsomorphisms where
   of_iso {M N} e h := by
     have he : M.mod.smul.unmop ≫ e.hom.hom.unmop = e.hom.hom.unmop ▷ A ≫ N.mod.smul.unmop :=
       congrArg Quiver.Hom.unmop e.hom.isModHom.smul_hom
-    have : IsIso e.hom.hom.unmop :=
-      inferInstanceAs (IsIso ((Mod.forget (mop A) ⋙ unmopFunctor C).map e.hom))
+    have : IsIso e.hom.hom := (Mod.forget (mop A)).map_isIso e.hom
     rw [isLocalRightMod_iff] at h ⊢
     rw [← cancel_epi (e.hom.hom.unmop ▷ A), braiding_comp_braiding_naturality_left_assoc, ← he,
       reassoc_of% h]
@@ -98,12 +94,18 @@ variable (A) in
 theorem isLocalRightMod_regular [IsCommMonObj A] : isLocalRightMod A (Mod.regular (mop A)) := by
   simp [isLocalRightMod_regular_iff]
 
+/-- Locality of a free right module, in terms of the multiplication of `A`. -/
+theorem isLocalRightMod_free_iff_comp_mul {X : C} :
+    isLocalRightMod A ((mopFunctor C ⋙ freeMod (mop A)).obj X) ↔
+      (β_ (X ⊗ A) A).hom ≫ (β_ A (X ⊗ A)).hom ≫ (α_ X A A).hom ≫ X ◁ μ[A] =
+        (α_ X A A).hom ≫ X ◁ μ[A] := by
+  rw [← freeMod_mop_smul_unmop]
+  exact isLocalRightMod_iff
+
 /-- A free right module can only be local if its generators centralize `A`. -/
 theorem braidedCentralizer_of_isLocalRightMod_free {X : C}
     (h : isLocalRightMod A ((mopFunctor C ⋙ freeMod (mop A)).obj X)) : braidedCentralizer A X := by
-  have h' : (β_ (X ⊗ A) A).hom ≫ (β_ A (X ⊗ A)).hom ≫ (α_ X A A).hom ≫ X ◁ μ[A] =
-      (α_ X A A).hom ≫ X ◁ μ[A] := by
-    simpa only [isLocalRightMod_iff, ← freeMod_mop_smul_unmop] using! h
+  rw [isLocalRightMod_free_iff_comp_mul] at h
   -- Restrict the action along the generators `X ⟶ X ⊗ A`.
   have hu : ((ρ_ X).inv ≫ X ◁ η[A]) ▷ A ≫ (α_ X A A).hom ≫ X ◁ μ[A] = 𝟙 (X ⊗ A) := by
     simp [← whiskerLeft_comp]
@@ -112,7 +114,7 @@ theorem braidedCentralizer_of_isLocalRightMod_free {X : C}
     _ = ((ρ_ X).inv ≫ X ◁ η[A]) ▷ A ≫ (β_ (X ⊗ A) A).hom ≫ (β_ A (X ⊗ A)).hom ≫
         (α_ X A A).hom ≫ X ◁ μ[A] := by
       rw [braiding_comp_braiding_naturality_left_assoc, hu, Category.comp_id]
-    _ = 𝟙 _ := by rw [h', hu]
+    _ = 𝟙 _ := by rw [h, hu]
 
 /-- If `A` is local as a module over itself, the free right module on `X` is local if and only if
 `X` centralizes `A`. -/
@@ -121,11 +123,9 @@ theorem isLocalRightMod_free_iff (hA : isLocalRightMod A (Mod.regular (mop A))) 
   refine ⟨braidedCentralizer_of_isLocalRightMod_free, fun h ↦ ?_⟩
   rw [braidedCentralizer_iff] at h
   rw [isLocalRightMod_regular_iff] at hA
-  have h' : (β_ (X ⊗ A) A).hom ≫ (β_ A (X ⊗ A)).hom ≫ (α_ X A A).hom ≫ X ◁ μ[A] =
-      (α_ X A A).hom ≫ X ◁ μ[A] := by
-    simp [braiding_tensor_left_hom, braiding_tensor_right_hom, ← comp_whiskerRight_assoc, h,
-      ← whiskerLeft_comp, hA]
-  simpa only [isLocalRightMod_iff, ← freeMod_mop_smul_unmop] using! h'
+  rw [isLocalRightMod_free_iff_comp_mul]
+  simp [braiding_tensor_left_hom, braiding_tensor_right_hom, ← comp_whiskerRight_assoc, h,
+    ← whiskerLeft_comp, hA]
 
 section Balanced
 
@@ -133,90 +133,82 @@ open BalancedCategory
 
 variable [BalancedCategory C]
 
+/-- If the twist of `A` is trivial, acting and then twisting is twisting the module, applying the
+double braiding, and then acting. -/
+theorem smul_unmop_comp_twist (hA : twist.hom.app A = 𝟙 A) (M : Mod Cᴹᵒᵖ (mop A)) :
+    M.mod.smul.unmop ≫ twist.hom.app (unmop M.X) = twist.hom.app (unmop M.X) ▷ A ≫
+      (β_ (unmop M.X) A).hom ≫ (β_ A (unmop M.X)).hom ≫ M.mod.smul.unmop := by
+  have h := (twist (C := C)).hom.naturality M.mod.smul.unmop
+  simpa [twist_tensor, hA] using! h
+
 /-- A monoid object with trivial twist is local as a module over itself. -/
-theorem isLocalRightMod_regular_of_twist (hA : twist.hom.app A = 𝟙 A) :
+theorem isLocalRightMod_regular_of_twist_hom_app_eq_id (hA : twist.hom.app A = 𝟙 A) :
     isLocalRightMod A (Mod.regular (mop A)) := by
-  have h := (twist (C := C)).hom.naturality μ[A]
+  have h : μ[A] ≫ twist.hom.app A =
+      twist.hom.app A ▷ A ≫ (β_ A A).hom ≫ (β_ A A).hom ≫ μ[A] :=
+    smul_unmop_comp_twist hA (Mod.regular (mop A))
   rw [isLocalRightMod_regular_iff]
-  simpa [twist_tensor, hA] using h.symm
+  simpa [hA] using h.symm
 
 /-- If the twist of `A` is trivial, a right `A`-module is local if and only if its twist is a
 morphism of modules. -/
 theorem isLocalRightMod_iff_isModHom_twist (hA : twist.hom.app A = 𝟙 A) {M : Mod Cᴹᵒᵖ (mop A)} :
     isLocalRightMod A M ↔
       IsModHom (mop A) (M := M.X) (N := M.X) (twist.hom.app (unmop M.X)).mop := by
-  have h : M.mod.smul.unmop ≫ twist.hom.app (unmop M.X) = twist.hom.app (unmop M.X) ▷ A ≫
-      (β_ (unmop M.X) A).hom ≫ (β_ A (unmop M.X)).hom ≫ M.mod.smul.unmop := by
-    have h := (twist (C := C)).hom.naturality M.mod.smul.unmop
-    simpa [twist_tensor, hA] using! h
   have ht : IsModHom (mop A) (M := M.X) (N := M.X) (twist.hom.app (unmop M.X)).mop ↔
       M.mod.smul.unmop ≫ twist.hom.app (unmop M.X) =
         twist.hom.app (unmop M.X) ▷ A ≫ M.mod.smul.unmop :=
     ⟨fun h ↦ congrArg Quiver.Hom.unmop h.smul_hom, fun h ↦ ⟨Quiver.Hom.unmop_inj h⟩⟩
-  rw [ht, isLocalRightMod_iff, h, cancel_epi]
+  rw [ht, isLocalRightMod_iff, smul_unmop_comp_twist hA, cancel_epi]
 
 end Balanced
 
-section Adjunction
+section Free
 
 variable (hA : isLocalRightMod A (Mod.regular (mop A)))
 
-/-- The free right module functor, from the centralizer of `A` to local right `A`-modules. -/
+/-- The free right module functor from the centralizer of `A` to local right `A`-modules, when `A`
+is local as a module over itself, for example if `A` is commutative or has trivial twist. -/
 abbrev freeLocalRightMod :
     (braidedCentralizer A).FullSubcategory ⥤ (isLocalRightMod A).FullSubcategory :=
   (isLocalRightMod A).lift ((braidedCentralizer A).ι ⋙ mopFunctor C ⋙ freeMod (mop A))
     fun X ↦ (isLocalRightMod_free_iff hA).mpr X.property
 
-variable (h : isLocalRightMod A ≤
-  (braidedCentralizer A).inverseImage (Mod.forget (mop A) ⋙ unmopFunctor C))
-
-/-- The forgetful functor from local right `A`-modules to the centralizer of `A`, when the object
-underlying every local module centralizes `A`. This is a genuine restriction on `A`: if `A` is
-commutative it is local as a module over itself, so the hypothesis forces `A` to centralize
-itself. -/
-abbrev localRightModForget :
-    (isLocalRightMod A).FullSubcategory ⥤ (braidedCentralizer A).FullSubcategory :=
-  (braidedCentralizer A).lift ((isLocalRightMod A).ι ⋙ Mod.forget (mop A) ⋙ unmopFunctor C)
-    fun M ↦ h _ M.property
-
-instance : (localRightModForget h).Faithful :=
-  have : (unmopFunctor C).Faithful := (MonoidalOpposite.mopEquiv C).fullyFaithfulInverse.faithful
-  have : ((isLocalRightMod A).ι ⋙ Mod.forget (mop A) ⋙ unmopFunctor C).Faithful := inferInstance
-  CategoryTheory.Functor.Faithful.of_comp_iso ((braidedCentralizer A).liftCompιIso _ _)
-
-/-- The free right module functor on the centralizer of `A` is left adjoint to the forgetful functor
-from local modules. -/
-noncomputable def freeLocalRightModAdjunction : freeLocalRightMod hA ⊣ localRightModForget h :=
-  (freeRightModAdjunction A).restrictFullyFaithful (braidedCentralizer A).fullyFaithfulι
-    (isLocalRightMod A).fullyFaithfulι (Iso.refl _) (Iso.refl _)
-
-/-- The unit of the restricted adjunction inserts the unit of `A`. -/
-@[simp]
-theorem freeLocalRightModAdjunction_unit_app_hom (X : (braidedCentralizer A).FullSubcategory) :
-    ((freeLocalRightModAdjunction hA h).unit.app X).hom = (ρ_ X.obj).inv ≫ X.obj ◁ η[A] := by
-  have := (freeRightModAdjunction A).map_restrictFullyFaithful_unit_app
-    (braidedCentralizer A).fullyFaithfulι (isLocalRightMod A).fullyFaithfulι
-    (L := freeLocalRightMod hA) (R := localRightModForget h) (Iso.refl _) (Iso.refl _) X
-  -- The comparison isomorphisms are identities, so the last two factors are too.
-  have hid := (Category.comp_id _).trans
-    ((Mod.forget (mop A) ⋙ unmopFunctor C).map_id ((freeMod (mop A)).obj (mop X.obj)))
-  exact (this.trans ((congrArg (_ ≫ ·) hid).trans (Category.comp_id _))).trans
-    (freeRightModAdjunction_unit_app A X.obj)
-
-/-- The counit of the restricted adjunction is the action. -/
-@[simp]
-theorem freeLocalRightModAdjunction_counit_app_hom_hom_unmop
+/-- The universal property of free local modules: a morphism from the free module on `X` to a local
+module `M` is a morphism in `C` from `X` to the object underlying `M`. That object need not
+centralize `A`, so this is not an adjunction between `freeLocalRightMod` and a forgetful functor to
+the centralizer. -/
+def freeLocalRightModHomEquiv (X : (braidedCentralizer A).FullSubcategory)
     (M : (isLocalRightMod A).FullSubcategory) :
-    ((freeLocalRightModAdjunction hA h).counit.app M).hom.hom.unmop = M.obj.mod.smul.unmop := by
-  have := (freeRightModAdjunction A).map_restrictFullyFaithful_counit_app
-    (braidedCentralizer A).fullyFaithfulι (isLocalRightMod A).fullyFaithfulι
-    (L := freeLocalRightMod hA) (R := localRightModForget h) (Iso.refl _) (Iso.refl _) M
-  -- The comparison isomorphisms are identities, so the first two factors are too.
-  have hid := (mopFunctor C ⋙ freeMod (mop A)).map_id (unmop M.obj.X)
-  have hM := this.trans ((Category.id_comp _).trans
-    ((congrArg (· ≫ _) hid).trans (Category.id_comp _)))
-  exact congr(($hM).hom.unmop).trans (freeRightModAdjunction_counit_app_hom A M.obj)
+    ((freeLocalRightMod hA).obj X ⟶ M) ≃ (X.obj ⟶ unmop M.obj.X) :=
+  (isLocalRightMod A).fullyFaithfulι.homEquiv.trans
+    ((freeRightModAdjunction A).homEquiv X.obj M.obj)
 
-end Adjunction
+/-- The universal bijection restricts a module morphism to the generators. -/
+@[simp]
+theorem freeLocalRightModHomEquiv_apply {X : (braidedCentralizer A).FullSubcategory}
+    {M : (isLocalRightMod A).FullSubcategory} (f : (freeLocalRightMod hA).obj X ⟶ M) :
+    freeLocalRightModHomEquiv hA X M f =
+      (ρ_ X.obj).inv ≫ X.obj ◁ η[A] ≫ f.hom.hom.unmop := by
+  -- The bijection is that of the free right module adjunction, on underlying module morphisms.
+  change (freeRightModAdjunction A).homEquiv X.obj M.obj f.hom = _
+  rw [Adjunction.homEquiv_unit, freeRightModAdjunction_unit_app]
+  exact Category.assoc ..
+
+/-- The inverse of the universal bijection extends a morphism by the action. -/
+@[simp]
+theorem freeLocalRightModHomEquiv_symm_apply_hom_hom_unmop
+    {X : (braidedCentralizer A).FullSubcategory} {M : (isLocalRightMod A).FullSubcategory}
+    (f : X.obj ⟶ unmop M.obj.X) :
+    ((freeLocalRightModHomEquiv hA X M).symm f).hom.hom.unmop = f ▷ A ≫ M.obj.mod.smul.unmop := by
+  -- The bijection is that of the free right module adjunction, on underlying module morphisms.
+  have h : ((freeLocalRightModHomEquiv hA X M).symm f).hom =
+      (mopFunctor C ⋙ freeMod (mop A)).map f ≫ (freeRightModAdjunction A).counit.app M.obj :=
+    (freeRightModAdjunction A).homEquiv_counit X.obj M.obj f
+  rw [h, ← freeRightModAdjunction_counit_app_hom]
+  -- The free functor sends `f` to `f ▷ A`.
+  rfl
+
+end Free
 
 end TauCeti

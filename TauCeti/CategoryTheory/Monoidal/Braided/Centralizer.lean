@@ -13,8 +13,9 @@ public import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 
 An object `X` of a braided monoidal category *centralizes* `A` if the double braiding
 `(β_ X A).hom ≫ (β_ A X).hom` is the identity of `X ⊗ A`. We define the property
-`TauCeti.braidedCentralizer A` of objects centralizing `A`. It contains the tensor unit, is closed
-under isomorphisms, and the relation it expresses is symmetric.
+`TauCeti.braidedCentralizer A` of objects centralizing `A`. It is closed under tensor products,
+contains the tensor unit and is closed under isomorphisms, so it defines a full braided monoidal
+subcategory. The relation it expresses is symmetric.
 
 ## References
 
@@ -43,8 +44,12 @@ theorem braidedCentralizer_iff {A X : C} :
 theorem braidedCentralizer_comm {A X : C} : braidedCentralizer A X ↔ braidedCentralizer X A := by
   rw [braidedCentralizer_iff, braidedCentralizer_iff, Iso.hom_comp_eq_id, Iso.comp_hom_eq_id]
 
-instance (A : C) : (braidedCentralizer A).ContainsUnit where
+instance (A : C) : (braidedCentralizer A).IsMonoidal where
   prop_unit := by simp [braidedCentralizer_iff, braiding_tensorUnit_left, braiding_tensorUnit_right]
+  prop_tensor X Y hX hY := by
+    rw [braidedCentralizer_iff] at hX hY ⊢
+    simp [braiding_tensor_left_hom, braiding_tensor_right_hom, ← comp_whiskerRight_assoc, hX,
+      ← whiskerLeft_comp_assoc, hY]
 
 instance (A : C) : (braidedCentralizer A).IsClosedUnderIsomorphisms where
   of_iso {X Y} e h := by
