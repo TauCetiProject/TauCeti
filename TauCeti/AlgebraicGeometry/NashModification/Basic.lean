@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Classified
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Properties
-public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
+
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # The Nash modification of a sheaf
@@ -28,12 +30,13 @@ Over `U` the Grassmannian of the finite locally free sheaf `F|_U` of rank `r` is
 `σ_U` is the only morphism `U ⟶ G(r, F)` over the inclusion of `U`
 (`AlgebraicGeometry.Scheme.Modules.eq_nashModificationSection`). Consequently `π_N` is an
 isomorphism over `U` (`AlgebraicGeometry.Scheme.Modules.nashModificationRestrictIso`), with no
-hypothesis on `X`. When `U` is reduced, the Nash modification is reduced, its support is the
-closure of `σ_U(U)`, the part over `U` is dense in it, and it does not change when `U` is replaced
-by a smaller open that is still dense in `U`
+hypothesis on `X`. When `U` is reduced, the Nash modification is reduced and its support is the
+closure of `σ_U(U)`, by the general `AlgebraicGeometry.Scheme.Hom.isReduced_image` and
+`AlgebraicGeometry.Scheme.Hom.range_imageι_of_isReduced`; moreover the part over `U` is dense in
+it, and it does not change when `U` is replaced by a smaller open that is still dense in `U`
 (`AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_of_le`). When `F` is of finite type,
 `π_N` is proper. If `F` is finite locally free of rank `r` on all of `X`, then `π_N` is an
-isomorphism.
+isomorphism for `U = X`, and for every dense `U` when `X` is reduced.
 
 ## Main definitions
 
@@ -52,12 +55,13 @@ isomorphism.
 * `AlgebraicGeometry.Scheme.Modules.eq_nashModificationSection`: uniqueness of `σ_U`.
 * `AlgebraicGeometry.Scheme.Modules.isProper_nashModificationToBase`: `π_N` is proper when `F` is
   of finite type.
-* `AlgebraicGeometry.Scheme.Modules.range_nashModificationι` and
-  `AlgebraicGeometry.Scheme.Modules.dense_preimage_nashModificationToBase`: for reduced `U`, the
-  support of `N(X, F, r, U)` is the closure of `σ_U(U)`, and the part over `U` is dense.
+* `AlgebraicGeometry.Scheme.Modules.dense_preimage_nashModificationToBase`: for reduced `U`, the
+  part of `N(X, F, r, U)` over `U` is dense.
 * `AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_of_le`: independence of the open.
 * `AlgebraicGeometry.Scheme.Modules.isIso_nashModificationToBase_of_eq_top`: if `F` is finite
-  locally free of rank `r` on `X`, the Nash modification is `X`.
+  locally free of rank `r` on `X`, the Nash modification along `U = X` is `X`.
+* `AlgebraicGeometry.Scheme.Modules.isIso_nashModificationToBase_of_dense`: if moreover `X` is
+  reduced, the Nash modification along every dense open `U` is `X`.
 
 ## References
 
@@ -221,36 +225,6 @@ section Reduced
 
 variable [IsReduced U]
 
-/-- The kernel of `σ_U`, which cuts out the Nash modification in `G(r, F)`, is the vanishing ideal
-of the closure of `σ_U(U)` when `U` is reduced. -/
-theorem ker_nashModificationSection :
-    (nashModificationSection F r U hF hr).ker =
-      Scheme.IdealSheafData.vanishingIdeal
-        (.closure (Set.range (nashModificationSection F r U hF hr))) :=
-  (nashModificationSection F r U hF hr).ker_eq_vanishingIdeal_closure_range
-
-/-- The Nash modification along a reduced open is reduced. -/
-instance isReduced_nashModification : IsReduced (nashModification F r U hF hr) := by
-  rw [nashModification, Scheme.Hom.image, ker_nashModificationSection]
-  infer_instance
-
-/-- The support of the Nash modification along a reduced open is the closure of `σ_U(U)`. -/
-theorem range_nashModificationι :
-    Set.range (nashModificationι F r U hF hr) =
-      closure (Set.range (nashModificationSection F r U hF hr)) := by
-  rw [nashModificationι, Scheme.IdealSheafData.range_subschemeι, ker_nashModificationSection,
-    Scheme.IdealSheafData.coe_support_vanishingIdeal, TopologicalSpace.Closeds.coe_closure]
-
-/-- The morphism from a reduced open `U` to the Nash modification along it is dominant. -/
-instance isDominant_toNashModification : IsDominant (toNashModification F r U hF hr) where
-  denseRange := by
-    let σ := nashModificationSection F r U hF hr
-    rw [denseRange_iff_closure_range,
-      σ.imageι.isEmbedding.closure_eq_preimage_closure_image, ← Set.univ_subset_iff,
-      ← Set.image_subset_iff, Set.image_univ, ← Set.range_comp, ← TopCat.coe_comp,
-      ← Scheme.Hom.comp_base, σ.toImage_imageι]
-    exact (range_nashModificationι F r U hF hr).le
-
 /-- The part of the Nash modification over a reduced open `U` is dense in it. -/
 theorem dense_preimage_nashModificationToBase :
     Dense (nashModificationToBase F r U hF hr ⁻¹ᵁ U : Set (nashModification F r U hF hr)) := by
@@ -268,22 +242,29 @@ theorem ker_nashModificationSection_of_le {U' : X.Opens} (hle : U' ≤ U)
     (hF' : Scheme.Modules.isFiniteLocallyFree U' ((Scheme.Modules.pullback U'.ι).obj F))
     (hr' : ∀ x, FiniteLocallyFreeSheaf.rank ⟨(Scheme.Modules.pullback U'.ι).obj F, hF'⟩ x = r) :
     (nashModificationSection F r U' hF' hr').ker = (nashModificationSection F r U hF hr).ker := by
-  have : IsReduced U' := isReduced_of_isOpenImmersion (X.homOfLE hle)
-  rw [ker_nashModificationSection, ker_nashModificationSection,
-    ← homOfLE_nashModificationSection F r U hF hr hle hF' hr']
-  congr 1
-  refine TopologicalSpace.Closeds.ext (subset_antisymm ?_ ?_)
-  · exact closure_mono (Set.range_subset_iff.mpr fun x ↦ ⟨_, (Scheme.Hom.comp_apply _ _ x).symm⟩)
-  · refine closure_minimal ?_ isClosed_closure
-    -- The points of `U` lying in `U'` are dense in `U`.
-    have hd : Dense (Set.range (X.homOfLE hle)) := by
-      refine Subtype.dense_iff.mpr (hdense.trans (closure_mono fun y hy ↦ ?_))
-      exact ⟨⟨y, hle hy⟩, ⟨⟨y, hy⟩, X.homOfLE_apply' hle y hy⟩, rfl⟩
-    refine ((nashModificationSection F r U hF hr).continuous.range_subset_closure_image_dense
-      hd).trans (closure_mono ?_)
-    rw [← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base]
+  have := Opens.isSchemeTheoreticallyDominant_homOfLE hdense hle
+  rw [← homOfLE_nashModificationSection F r U hF hr hle hF' hr',
+    Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant]
 
 end Reduced
+
+/-- **Trivial case.** If `X` is reduced and `F` is finite locally free of constant rank `r` on all
+of `X`, the projection of the Nash modification along any dense open `U` is an isomorphism. -/
+theorem isIso_nashModificationToBase_of_dense [IsReduced X]
+    (hFX : Scheme.Modules.isFiniteLocallyFree (⊤ : X.Opens)
+      ((Scheme.Modules.pullback (⊤ : X.Opens).ι).obj F))
+    (hrX : ∀ x, FiniteLocallyFreeSheaf.rank
+      ⟨(Scheme.Modules.pullback (⊤ : X.Opens).ι).obj F, hFX⟩ x = r)
+    (hU : Dense (U : Set X)) :
+    IsIso (nashModificationToBase F r U hF hr) := by
+  have hker : (nashModificationι F r ⊤ hFX hrX).ker = (nashModificationι F r U hF hr).ker := by
+    rw [Scheme.IdealSheafData.ker_subschemeι, Scheme.IdealSheafData.ker_subschemeι,
+      ker_nashModificationSection_of_le F r ⊤ hFX hrX le_top (by simp [hU.closure_eq]) hF hr]
+  have := isIso_nashModificationToBase_of_eq_top F r ⊤ hFX hrX rfl
+  have := IsClosedImmersion.isIso_lift _ _ hker
+  rw [nashModificationToBase_def, ← IsClosedImmersion.lift_fac _ _ hker.le, Category.assoc,
+    ← nashModificationToBase_def]
+  infer_instance
 
 end
 
