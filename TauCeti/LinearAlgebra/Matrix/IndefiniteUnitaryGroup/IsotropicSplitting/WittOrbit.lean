@@ -7,7 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiReflection
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.RowCol
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # The orbit of the isotropic frame of a splitting
@@ -17,8 +19,10 @@ Let `K` be a field whose involution is not the identity, `A` a hermitian matrix 
 theorem, the unitary group `U(A)` acts transitively on the totally isotropic frames of rank `|p|`:
 the `n × p` matrices `X` with linearly independent columns and `Xᴴ A X = 0` are exactly the
 `g k`, `g ∈ U(A)`. For a splitting along one line (`p = Unit`) this says that the lines of `K^n`
-spanned by a nonzero isotropic vector form one `U(A)`-orbit, that of the line of `k`, and the
-stabiliser of that line is the parabolic subgroup of `D`.
+spanned by a nonzero isotropic vector form one `U(A)`-orbit, that of the line of `k`. For any `p`
+the stabiliser of the span of `k` is the parabolic subgroup `P` of `D`. Together these identify the
+set of isotropic lines with `U(A)/P`, so that a sum over isotropic lines, such as the one met in
+unfolding the constant term of a theta integral, becomes a sum over `P \ U(A)`.
 
 ## Main results
 
@@ -28,8 +32,10 @@ stabiliser of that line is the parabolic subgroup of `D`.
   frames of rank `|p|`.
 * `TauCeti.IsotropicSplitting.orbit_kLine`: for `p = Unit`, the `U(A)`-orbit of the line of `k`
   (`TauCeti.IsotropicSplitting.kLine`) is the set of lines spanned by a nonzero isotropic vector.
-* `TauCeti.IsotropicSplitting.stabilizer_kLine`: its stabiliser is the parabolic subgroup
-  `TauCeti.IsotropicSplitting.parabolic`.
+* `TauCeti.IsotropicSplitting.stabilizer_range_mulVecLin_k`: the stabiliser of the span of `k` is
+  the parabolic subgroup `TauCeti.IsotropicSplitting.parabolic`.
+* `TauCeti.IsotropicSplitting.stabilizer_kLine`: for `p = Unit`, the stabiliser of the line of `k`
+  is the parabolic subgroup.
 
 ## Attribution
 
@@ -51,31 +57,19 @@ public section
 
 open Matrix MulAction Pointwise
 
-namespace Matrix.unitaryGroupOf
-
-variable {K : Type*} [Field K] [StarRing K] {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- An element `g` of the unitary group maps the line spanned by `v` to the line spanned by
-`g v`. -/
-theorem smul_span_singleton {A : Matrix n n K} (g : unitaryGroupOf A) (v : n → K) :
-    g • (K ∙ v) = K ∙ (((g : GL n K) : Matrix n n K) *ᵥ v) := by
-  rw [Subgroup.smul_def, Units.smul_def, Submodule.smul_span, Set.smul_set_singleton]
-  -- The matrix of `g` acts on vectors by `mulVec`, by definition of that action.
-  rfl
-
-end Matrix.unitaryGroupOf
-
 namespace TauCeti.IsotropicSplitting
 
 variable {K : Type*} [Field K] [StarRing K] {n n₀ p : Type*} [Fintype n] [DecidableEq n]
   [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] {A : Matrix n n K}
   {A₀ : Matrix n₀ n₀ K} (D : IsotropicSplitting A A₀ p)
 
-omit [DecidableEq n] in
-/-- The columns of the frame `k` of a splitting are linearly independent: `kCoord` is a left
-inverse of `k`. -/
-theorem mulVec_k_injective : Function.Injective D.k.mulVec := fun v w h ↦ by
-  simpa only [mulVec_mulVec, kCoord_mul_k, one_mulVec] using congrArg (D.kCoord *ᵥ ·) h
+/-- An invertible matrix carries the frame `k` to a frame with linearly independent columns:
+`kCoord g⁻¹` is a left inverse of `g k`. -/
+private theorem mulVec_mul_k_injective (g : GL n K) :
+    Function.Injective ((g : Matrix n n K) * D.k).mulVec :=
+  mulVec_injective_of_mul_eq_one (L := D.kCoord * ((g⁻¹ : GL n K) : Matrix n n K)) <| by
+    rw [Matrix.mul_assoc, ← Matrix.mul_assoc _ (g : Matrix n n K), Units.inv_mul, Matrix.one_mul,
+      kCoord_mul_k]
 
 /-- **Witt's theorem for isotropic frames.** Over a field whose involution is not the identity, an
 `n × p` matrix `X` with linearly independent columns and `Xᴴ A X = 0` is carried to the frame `k`
@@ -86,7 +80,8 @@ theorem exists_mul_eq_k (hσ : ∃ z : K, star z ≠ z) {X : Matrix n p K}
   have hdet : A.det ≠ 0 := ((isUnit_iff_isUnit_det A).1 D.isUnit).ne_zero
   obtain ⟨g, -, hg⟩ := unitaryGroupOf.exists_mem_mul_eq_of_conjTranspose_mul_mul_eq hσ
     D.isHermitian (Nondegenerate.of_det_ne_zero hdet).separatingLeft (G := ⊤)
-    (fun _ _ _ ↦ Subgroup.mem_top _) hX D.mulVec_k_injective (by rw [hXX, D.gram_kk])
+    (fun _ _ _ ↦ Subgroup.mem_top _) hX (mulVec_injective_of_mul_eq_one D.kCoord_mul_k)
+    (by rw [hXX, D.gram_kk])
   exact ⟨g, hg⟩
 
 /-- **The totally isotropic frames form one orbit.** Over a field whose involution is not the
@@ -102,15 +97,34 @@ theorem orbit_k (hσ : ∃ z : K, star z ≠ z) :
       mem_unitaryGroupOf_iff.1 g.property
     -- The action is left multiplication by the matrix of `g`, which is invertible and isometric.
     simp only [Subgroup.smul_def, GeneralLinearGroup.smul_def]
-    refine ⟨fun v w h ↦ D.mulVec_k_injective ?_, ?_⟩
-    · simpa only [mulVec_mulVec, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul] using
-        congrArg ((((g : GL n K)⁻¹ : GL n K) : Matrix n n K) *ᵥ ·) h
-    · rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hg, D.gram_kk]
+    exact ⟨D.mulVec_mul_k_injective g, by
+      rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hg, D.gram_kk]⟩
   · rintro ⟨hX, hXX⟩
     obtain ⟨g, hg⟩ := D.exists_mul_eq_k hσ hX hXX
     refine ⟨g⁻¹, ?_⟩
     simp only [Subgroup.smul_def, GeneralLinearGroup.smul_def, ← hg, InvMemClass.coe_inv,
       ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+
+/-- **The stabiliser of the span of `k` is the parabolic subgroup.** An element `g` of the unitary
+group maps the span of the columns of `k` to itself exactly when `g k = k a` for some
+`a ∈ GL_p(K)`. -/
+theorem stabilizer_range_mulVecLin_k :
+    stabilizer (unitaryGroupOf A) (LinearMap.range D.k.mulVecLin) = D.parabolic := by
+  ext g
+  -- `g` maps the span of the columns of `k` to the span of the columns of `g k`.
+  have hrange : g • LinearMap.range D.k.mulVecLin =
+      LinearMap.range (((g : GL n K) : Matrix n n K) * D.k).mulVecLin := by
+    ext x
+    simp [Submodule.mem_smul_pointwise_iff_exists, Subgroup.smul_def, Units.smul_def,
+      mulVec_mulVec]
+  rw [mem_stabilizer_iff, hrange, mem_parabolic_iff]
+  constructor
+  · intro h
+    obtain ⟨a, ha⟩ := exists_mul_GL_eq_of_range_le (D.mulVec_mul_k_injective g) h.le
+    exact ⟨a, ha.symm⟩
+  · rintro ⟨a, ha⟩
+    rw [ha, mulVecLin_mul, LinearMap.range_comp_of_range_eq_top]
+    exact LinearMap.range_eq_top.2 <| mulVec_surjective_iff_isUnit.2 a.isUnit
 
 section Line
 
@@ -123,11 +137,10 @@ theorem exists_mulVec_eq_k_col (hσ : ∃ z : K, star z ≠ z) {v : n → K} (hv
     (hvv : star v ⬝ᵥ A *ᵥ v = 0) :
     ∃ g : unitaryGroupOf A, ((g : GL n K) : Matrix n n K) *ᵥ v = D.k.col () := by
   obtain ⟨g, hg⟩ := D.exists_mul_eq_k hσ (X := replicateCol Unit v)
-    (mulVec_injective_iff.2 <| linearIndependent_unique_iff.2 fun h ↦ hv <| funext fun i ↦ by
-      simpa using congrFun h i)
+    (mulVec_injective_iff.2 <| linearIndependent_unique_iff.2 hv)
     (by rw [conjTranspose_replicateCol_mul_mul_replicateCol, hvv, zero_smul])
-  refine ⟨g, funext fun i ↦ ?_⟩
-  simpa [Matrix.mul_apply, mulVec, dotProduct] using congrFun (congrFun hg i) ()
+  rw [← replicateCol_mulVec] at hg
+  exact ⟨g, congrArg (·.col ()) hg⟩
 
 /-- The **line of the splitting** `D` along one line: the line of `K^n` spanned by the isotropic
 vector `k`. -/
@@ -136,6 +149,17 @@ def kLine : Submodule K (n → K) := K ∙ D.k.col ()
 omit [DecidableEq n] in
 /-- The definition of `kLine`. -/
 theorem kLine_def : D.kLine = K ∙ D.k.col () := (rfl)
+
+omit [DecidableEq n] in
+/-- The vectors of the line of `k` are the multiples of `k`. -/
+@[simp]
+theorem mem_kLine_iff {v : n → K} : v ∈ D.kLine ↔ ∃ a : K, a • D.k.col () = v :=
+  Submodule.mem_span_singleton
+
+omit [DecidableEq n] in
+/-- The vector `k` lies on its line. -/
+theorem k_col_mem_kLine : D.k.col () ∈ D.kLine :=
+  Submodule.mem_span_singleton_self _
 
 /-- **The isotropic lines form one orbit.** Over a field whose involution is not the identity, the
 orbit of the line of `k` under the unitary group `U(A)` is the set of lines spanned by a nonzero
@@ -150,38 +174,28 @@ theorem orbit_kLine (hσ : ∃ z : K, star z ≠ z) :
     have h_mem : g • D.k ∈ orbit (unitaryGroupOf A) D.k := mem_orbit _ _
     rw [D.orbit_k hσ] at h_mem
     have h_col : replicateCol Unit (((g : GL n K) : Matrix n n K) *ᵥ D.k.col ()) = g • D.k := by
-      ext i ⟨⟩
-      simp [Subgroup.smul_def, GeneralLinearGroup.smul_def, Matrix.mul_apply, mulVec, dotProduct]
+      -- `replicateCol Unit (k.col ())` is `k`, as `Unit` has one element.
+      rw [replicateCol_mulVec, Subgroup.smul_def, GeneralLinearGroup.smul_def]
+      rfl
     obtain ⟨hinj, hiso⟩ := h_mem
     rw [← h_col, conjTranspose_replicateCol_mul_mul_replicateCol, smul_eq_zero] at hiso
     rw [← h_col, mulVec_injective_iff, linearIndependent_unique_iff] at hinj
-    refine ⟨_, fun h ↦ hinj (funext fun i ↦ by simpa using congrFun h i),
-      hiso.resolve_right one_ne_zero, unitaryGroupOf.smul_span_singleton g _⟩
+    refine ⟨((g : GL n K) : Matrix n n K) *ᵥ D.k.col (), hinj, hiso.resolve_right one_ne_zero, ?_⟩
+    dsimp only
+    rw [kLine_def, Subgroup.smul_def, Units.smul_def, Submodule.smul_span_singleton,
+      smul_eq_mulVec]
   · rintro ⟨v, hv, hvv, rfl⟩
     obtain ⟨g, hg⟩ := D.exists_mulVec_eq_k_col hσ hv hvv
     refine ⟨g⁻¹, ?_⟩
     dsimp only
-    rw [kLine_def, ← hg, unitaryGroupOf.smul_span_singleton, mulVec_mulVec]
+    rw [kLine_def, ← hg, Subgroup.smul_def, Units.smul_def, Submodule.smul_span_singleton,
+      smul_eq_mulVec, mulVec_mulVec]
     simp [InvMemClass.coe_inv]
 
 /-- **The stabiliser of the line of `k` is the parabolic subgroup.** An element `g` of the unitary
 group maps the line of `k` to itself exactly when `g k = k a` for a unit `a`. -/
 theorem stabilizer_kLine : stabilizer (unitaryGroupOf A) D.kLine = D.parabolic := by
-  ext g
-  rw [mem_stabilizer_iff, kLine_def, unitaryGroupOf.smul_span_singleton, mem_parabolic_iff, eq_comm,
-    Submodule.span_singleton_eq_span_singleton]
-  -- A `1 × 1` invertible matrix is a unit of `K`, its determinant.
-  constructor
-  · rintro ⟨z, hz⟩
-    refine ⟨GeneralLinearGroup.scalar Unit z, ?_⟩
-    ext i ⟨⟩
-    simpa [Matrix.mul_apply, mulVec, dotProduct, mul_comm, Units.smul_def] using
-      (congrFun hz i).symm
-  · rintro ⟨a, ha⟩
-    refine ⟨GeneralLinearGroup.det a, funext fun i ↦ ?_⟩
-    simpa [Matrix.mul_apply, mulVec, dotProduct, mul_comm, Units.smul_def,
-      GeneralLinearGroup.val_det_apply, det_unique] using
-      (congrFun (congrFun ha i) ()).symm
+  rw [← D.stabilizer_range_mulVecLin_k, range_mulVecLin, Set.range_unique, kLine_def]
 
 end Line
 
