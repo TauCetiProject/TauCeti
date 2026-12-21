@@ -25,7 +25,8 @@ of a curried family `(p, x, y) ↦ H p x y` that is `Cⁿ` on `P × E × G`
 (`TauCeti.contDiff_uncurry_apply`). A map that the slices `f p` of a jointly `Cⁿ` family equal
 eventually along a nontrivial filter is `Cⁿ`
 (`TauCeti.contDiff_of_contDiff_uncurry_of_eventually_eq`), and in particular every slice `f p` of a
-jointly `Cⁿ` family is `Cⁿ` (`ContDiff.uncurry_left`). A family `g t` that the slices
+jointly `Cⁿ` family is `Cⁿ` (`ContDiff.uncurry_left`), as is every time slice `t ↦ f t x`
+(`ContDiff.uncurry_right`). A family `g t` that the slices
 `f (p, t)` of a jointly `Cⁿ` family equal eventually in `p` is jointly `Cⁿ` in `(t, x)`
 (`TauCeti.contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq`). A `Cⁿ` family
 `(t, x) ↦ f t x` pulled back along the second projection, `((s, t), x) ↦ f t x`, is `Cⁿ`
@@ -48,11 +49,13 @@ of the derivative of a `C¹` map is continuous along a continuous graph
 values of a family `C¹` there differ near `p` by at most a multiple of the distance between the
 graphs (`ContDiffAt.exists_eventually_norm_sub_le`).
 The partial derivative in the second variable, applied to a fixed vector, is then `C^m` jointly
-whenever `m + 1 ≤ n` (`ContDiffAt.fderiv_snd_apply`).
+whenever `m + 1 ≤ n` (`ContDiffAt.fderiv_snd_apply`). Globally, `ContDiff.fderiv_slice` gives
+joint `C^m` regularity of the spatial differential of a `C^n` family.
 
 For a scalar factor, `ContDiffAt.contDiffAt_deriv_snd` and
 `ContDiffAt.contDiffAt_deriv_fst` give joint `C^m` regularity of the corresponding partial
-derivative of a `C^n` map, for `m + 1 ≤ n`, and `ContDiffAt.contDiffAt_iterate_deriv_fst` gives
+derivative of a `C^n` map, for `m + 1 ≤ n` (with global form `ContDiff.deriv_fst`), and
+`ContDiffAt.contDiffAt_iterate_deriv_fst` gives
 joint `C^m` regularity of the `k`-th partial derivative in the first variable, for `m + k ≤ n`.
 
 If a separated sum `φ ∘ Prod.fst + ψ ∘ Prod.snd` is `Cⁿ` at `(a, b)`, then each summand is `Cⁿ` at
@@ -207,6 +210,11 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 theorem uncurry_left {f : T → E → F} (hf : ContDiff 𝕜 n (Function.uncurry f)) (t : T) :
     ContDiff 𝕜 n (f t) :=
   hf.comp (contDiff_prodMk_right t)
+
+/-- A slice `t ↦ f t x` of a family `(t, x) ↦ f t x` that is jointly `Cⁿ` is `Cⁿ`. -/
+theorem uncurry_right {f : T → E → F} (hf : ContDiff 𝕜 n (Function.uncurry f)) (x : E) :
+    ContDiff 𝕜 n (fun t ↦ f t x) :=
+  hf.comp (contDiff_prodMk_left x)
 
 /-- **Pulling a family back along the second projection**: if `(t, x) ↦ f t x` is `Cⁿ`, then so is
 `((s, t), x) ↦ f t x`. For instance, cylindrical data `f_t` that are `Cⁿ` jointly in `t` are `Cⁿ`
@@ -363,6 +371,27 @@ theorem sub_uncurry_prod {n : WithTop ℕ∞} {T : Type*} [NormedAddCommGroup T]
     (hg.comp ((t, p), x) (contDiffAt_fst.snd.prodMk contDiffAt_snd))
 
 end ContDiffAt
+
+namespace ContDiff
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {T : Type*} [NormedAddCommGroup T] [NormedSpace 𝕜 T]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : WithTop ℕ∞}
+
+/-- The spatial differential of a `C^n` family is `C^m` jointly in the parameter and the spatial
+variable, for `m + 1 ≤ n`. -/
+theorem fderiv_slice {m : WithTop ℕ∞} {f : T × E → F} (hf : ContDiff 𝕜 n f) (hmn : m + 1 ≤ n) :
+    ContDiff 𝕜 m (fun q : T × E ↦ fderiv 𝕜 (fun y ↦ f (q.1, y)) q.2) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ hf.contDiffAt.fderiv_slice hmn
+
+/-- For a `C^n` map on a product with a scalar first factor, the partial derivative in the
+first variable is jointly `C^m` for `m + 1 ≤ n`. -/
+theorem deriv_fst {m : WithTop ℕ∞} {g : 𝕜 × E → F} (hg : ContDiff 𝕜 n g) (hmn : m + 1 ≤ n) :
+    ContDiff 𝕜 m (fun w : 𝕜 × E ↦ deriv (fun r ↦ g (r, w.2)) w.1) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ hg.contDiffAt.contDiffAt_deriv_fst hmn
+
+end ContDiff
 
 namespace ContDiffAt
 

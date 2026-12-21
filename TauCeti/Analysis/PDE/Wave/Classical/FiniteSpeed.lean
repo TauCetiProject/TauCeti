@@ -7,17 +7,18 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Topology.EMetricSpace.Lipschitz
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.FDeriv.Const
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Calculus.ParametricFDeriv
+import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.ODE.Gronwall.Power
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.ConeWeight
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
@@ -25,21 +26,21 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 # Finite speed of propagation for classical wave equations
 
 On a finite-dimensional real inner product space `E`, a classical solution of a semilinear wave
-equation at a point `(t, x)` with `t ≥ 0` only depends on its Cauchy data on the ball
-`B(x, t)`. This file proves the statement for jointly `C²` functions `u : ℝ → E → ℝ`, by the
-local energy method.
+equation `∂ₜ²u - Δu = F(u, ∂ₜu, Du)` with locally Lipschitz nonlinearity `F` at a point `(t, x)`
+with `t ≥ 0` only depends on its Cauchy data on the closed ball `closedBall x t`. This file proves
+the statement for jointly `C²` functions `u : ℝ → E → ℝ`, by the local energy method.
 
 ## Main statements
 
-* `TauCeti.eq_zero_of_abs_wave_le`: if `|∂ₜ²w - Δw| ≤ C (|w| + |∂ₜw| + ‖Dw‖)` on the backward
+* `ContDiff.eq_zero_of_abs_wave_le`: if `|∂ₜ²w - Δw| ≤ C (|w| + |∂ₜw| + ‖Dw‖)` on the backward
   cone `{(t, x) : t ≥ 0, ‖x - x₀‖ < R - t}` and `w`, `∂ₜw` vanish at time `0` on `B(x₀, R)`, then
   `w` vanishes on the cone.
-* `TauCeti.eq_zero_of_abs_wave_le_of_mem_closedBall`: the same with data on the closed ball and
-  the conclusion on the closed cone `{‖x - x₀‖ ≤ R - t}`.
-* `TauCeti.eq_of_wave_eq`, `TauCeti.eq_of_wave_eq_of_mem_closedBall`: two `C²` solutions of
+* `ContDiff.eq_zero_of_abs_wave_le_of_mem_closedBall`: the same with data on the closed ball and
+  the conclusion on the closed cone `{(t, x) : t ≥ 0, ‖x - x₀‖ ≤ R - t}`.
+* `ContDiff.eq_of_wave_eq`, `ContDiff.eq_of_wave_eq_of_mem_closedBall`: two `C²` solutions of
   `∂ₜ²u - Δu = F(u, ∂ₜu, Du)` on the cone, with `F` locally Lipschitz, whose Cauchy data agree on
   the (closed) ball agree on the (closed) cone.
-* `TauCeti.eq_of_nlw_of_mem_closedBall`: the case of the semilinear wave and Klein–Gordon equation
+* `ContDiff.eq_of_nlw_of_mem_closedBall`: the case of the semilinear wave and Klein–Gordon equation
   `∂ₜ²u - Δu + m²u + μ|u|^{p-1}u = 0` with `p ≥ 1`, for either sign of `μ`.
 
 ## The argument
@@ -54,8 +55,8 @@ term: `∂ₜφ = -θ'` and `∇φ = -θ' ∇ρ_ε` with `θ' ≥ 0` and `‖∇
 is nonpositive. The second is at most `(4|C| + 1) φ e`. Hence `I' ≤ (4|C| + 1) I`, and since
 `I(0) = 0`, Grönwall's inequality gives `I = 0` for `t ≥ 0`. At a point of the cone, a small `ε`
 makes `φ` positive, so `w` vanishes there. No surface integral over the mantle of the cone is
-needed. The closed form follows by continuity along the segment from the vertex, and the
-semilinear forms apply the first statement to the difference of two solutions, for which
+needed. The closed form follows by continuity along the segment from the base center `(0, x₀)`,
+and the semilinear forms apply the first statement to the difference of two solutions, for which
 `|F(u, ∂ₜu, Du) - F(v, ∂ₜv, Dv)| ≤ L (|u - v| + |∂ₜ(u - v)| + ‖D(u - v)‖)` on the compact cone.
 
 ## Provenance
@@ -89,45 +90,8 @@ namespace TauCeti
 open MeasureTheory Metric Set Filter Function SymmetricHyperbolic InnerProductSpace
 open scoped Laplacian Gradient InnerProductSpace Topology ContDiff
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {w : ℝ → E → ℝ}
-
-/-! ### Derivatives of a jointly `C²` function of time and space -/
-
-/-- The time curves of a jointly `Cⁿ` function of time and space are `Cⁿ`. -/
-private theorem contDiff_curve {n : WithTop ℕ∞} (hw : ContDiff ℝ n (uncurry w)) (x : E) :
-    ContDiff ℝ n (fun s ↦ w s x) :=
-  hw.comp (contDiff_id.prodMk contDiff_const)
-
-/-- The time derivative of a `C^(n+1)` function of time and space is `C^n`. -/
-private theorem contDiff_uncurry_deriv {n : ℕ} (hw : ContDiff ℝ (n + 1) (uncurry w)) :
-    ContDiff ℝ n (fun p : ℝ × E ↦ deriv (fun s ↦ w s p.2) p.1) :=
-  contDiff_iff_contDiffAt.2 fun _ ↦ hw.contDiffAt.contDiffAt_deriv_fst le_rfl
-
-/-- The spatial derivative of a `C^(n+1)` function of time and space is `C^n`. -/
-private theorem contDiff_uncurry_fderiv {n : ℕ} (hw : ContDiff ℝ (n + 1) (uncurry w)) :
-    ContDiff ℝ n (fun p : ℝ × E ↦ fderiv ℝ (w p.1) p.2) :=
-  contDiff_iff_contDiffAt.2 fun _ ↦ hw.contDiffAt.fderiv_slice le_rfl
-
-variable [FiniteDimensional ℝ E]
-
-/-- The spatial gradient of a `C^(n+1)` function of time and space is `C^n`. -/
-private theorem contDiff_uncurry_gradient {n : ℕ} (hw : ContDiff ℝ (n + 1) (uncurry w)) :
-    ContDiff ℝ n (fun p : ℝ × E ↦ ∇ (w p.1) p.2) := by
-  simp_rw [gradient]
-  exact (toDual ℝ E).symm.contDiff.comp (contDiff_uncurry_fderiv hw)
-
-
-/-- For a jointly `C²` function, the time derivative of the spatial gradient at `x` is the
-gradient of the time derivative. -/
-private theorem hasDerivAt_gradient (hw : ContDiff ℝ 2 (uncurry w)) (t : ℝ) (x : E) :
-    HasDerivAt (fun s ↦ ∇ (w s) x) (∇ (fun y ↦ deriv (fun s ↦ w s y) t) x) t := by
-  have hG := ContDiffAt.hasDerivAt_fderiv_slice_of_eventually_hasDerivAt (G := uncurry w)
-    (W := fun y ↦ deriv (fun s ↦ w s y) t) (t := t) (x := x)
-    (by rw [minSmoothness_of_isRCLikeNormedField]; exact hw.contDiffAt)
-    (Eventually.of_forall fun z ↦
-      ((contDiff_curve hw z).differentiable two_ne_zero t).hasDerivAt)
-  exact (toDual ℝ E).symm.toContinuousLinearEquiv.hasFDerivAt.comp_hasDerivAt t hG
 
 /-! ### The local energy -/
 
@@ -138,8 +102,8 @@ private def energyDensity (w : ℝ → E → ℝ) (t : ℝ) (x : E) : ℝ :=
 /-- The energy density of a jointly `C²` function is jointly `C¹`. -/
 private theorem contDiff_energyDensity (hw : ContDiff ℝ 2 (uncurry w)) :
     ContDiff ℝ 1 (uncurry (energyDensity w)) :=
-  ((((contDiff_uncurry_deriv (n := 1) hw).pow 2).add
-    ((contDiff_uncurry_gradient (n := 1) hw).norm_sq ℝ)).add
+  ((((hw.deriv_fst (m := 1) (by norm_num)).pow 2).add
+    ((hw.gradient_slice_right (m := 1) (by norm_num)).norm_sq ℝ)).add
     ((hw.of_le (by norm_num)).pow 2)).div_const 2
 
 /-- The energy density is nonnegative. -/
@@ -154,14 +118,16 @@ private theorem hasDerivAt_energyDensity (hw : ContDiff ℝ 2 (uncurry w)) (t : 
       (deriv (fun s ↦ w s x) t * deriv (deriv fun s ↦ w s x) t +
         ⟪∇ (w t) x, ∇ (fun y ↦ deriv (fun s ↦ w s y) t) x⟫_ℝ +
         w t x * deriv (fun s ↦ w s x) t) t := by
-  have hc := contDiff_curve hw x
+  have hc := hw.uncurry_right x
   have hd : HasDerivAt (fun s ↦ deriv (fun r ↦ w r x) s) (deriv (deriv fun s ↦ w s x) t) t :=
     ((contDiff_succ_iff_deriv.1 hc).2.2.differentiable one_ne_zero t).hasDerivAt
   have hb : HasDerivAt (fun s ↦ w s x) (deriv (fun s ↦ w s x) t) t :=
     (hc.differentiable two_ne_zero t).hasDerivAt
+  have hg : HasDerivAt (fun s ↦ ∇ (w s) x) (∇ (fun y ↦ deriv (fun s ↦ w s y) t) x) t := by
+    simpa only [uncurry_apply_pair] using
+      hw.contDiffAt.hasDerivAt_gradient_slice_right (t := t) (x := x)
   unfold energyDensity
-  convert (((hd.fun_pow 2).add (hasDerivAt_gradient hw t x).norm_sq).add
-    (hb.fun_pow 2)).div_const 2 using 1
+  convert (((hd.fun_pow 2).add hg.norm_sq).add (hb.fun_pow 2)).div_const 2 using 1
   norm_num
   ring
 
@@ -177,14 +143,6 @@ private theorem contDiff_coneEnergyDensity (hw : ContDiff ℝ 2 (uncurry w)) (h�
     ContDiff ℝ 1 (coneEnergyDensity ε R x₀ w) :=
   (contDiff_coneWeight hε).mul (contDiff_energyDensity hw)
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- Near time `t`, the weight vanishes outside the closed ball of radius `R - t + 1`. -/
-private theorem coneWeight_eq_zero_of_notMem_closedBall {s t : ℝ} (hs : s ∈ ball t 1) {x : E}
-    (hx : x ∉ closedBall x₀ (R - t + 1)) : coneWeight ε 1 R x₀ s x = 0 := by
-  rw [mem_ball, Real.dist_eq, abs_lt] at hs
-  rw [mem_closedBall, dist_eq_norm, not_le] at hx
-  exact coneWeight_eq_zero_of_le (by linarith)
-
 /-- The time derivative of the weighted energy density. -/
 private theorem fderiv_coneEnergyDensity_apply (hw : ContDiff ℝ 2 (uncurry w)) (hε : ε ≠ 0)
     (t : ℝ) (x : E) :
@@ -194,7 +152,7 @@ private theorem fderiv_coneEnergyDensity_apply (hw : ContDiff ℝ 2 (uncurry w))
           (deriv (fun s ↦ w s x) t * deriv (deriv fun s ↦ w s x) t +
             ⟪∇ (w t) x, ∇ (fun y ↦ deriv (fun s ↦ w s y) t) x⟫_ℝ +
             w t x * deriv (fun s ↦ w s x) t) :=
-  (timeFDeriv_apply _ _ _).symm.trans <| (hasDerivAt_parameterCurve
+  (hasDerivAt_slice_left
     ((contDiff_coneEnergyDensity hw hε).differentiable one_ne_zero (t, x))).unique
     ((hasDerivAt_coneWeight_time t x).differentiableAt.hasDerivAt.mul
       (hasDerivAt_energyDensity hw t x))
@@ -212,10 +170,12 @@ private theorem hasDerivAt_integral_coneEnergyDensity [MeasurableSpace E] [Borel
     (ball_mem_nhds t one_pos) (isCompact_closedBall x₀ (R - t + 1))
     (fun s _ ↦ hΦ.continuous.comp (continuous_const.prodMk continuous_id))
     ((hΦ.continuous_fderiv one_ne_zero).clm_apply continuous_const).continuousOn
-    (fun s _ x ↦ timeFDeriv_apply (coneEnergyDensity ε R x₀ w) s x ▸
-      hasDerivAt_parameterCurve (hΦ.differentiable one_ne_zero (s, x)))
+    (fun s _ x ↦ hasDerivAt_slice_left (hΦ.differentiable one_ne_zero (s, x)))
     fun s hs x hx ↦ by
-      simp only [coneEnergyDensity, coneWeight_eq_zero_of_notMem_closedBall hs hx, zero_mul]
+      simp only [coneEnergyDensity,
+        coneWeight_eq_zero_of_notMem_closedBall (c := 1) (R := R) (x₀ := x₀) hs
+          (by simpa using hx),
+        zero_mul]
 
 /-- **The sign of the flux.** On the cone of speed one, the boundary terms of the derivative of the
 local energy, `∂ₜφ e - ∂ₜw ⟪∇w, ∇φ⟫`, are nonpositive, because `‖∇ρ_ε‖ < 1` and
@@ -269,12 +229,13 @@ private theorem integrable_fderiv_coneEnergyDensity [MeasurableSpace E] [BorelSp
   exact integrable_of_hasDerivAt_of_compact_support (μ := volume)
     (D := fun s x ↦ coneEnergyDensity ε R x₀ w (s, x))
     (ball_mem_nhds t one_pos) (isCompact_closedBall x₀ (R - t + 1))
-    (((hΦ.continuous_fderiv one_ne_zero).clm_apply continuous_const).comp
-      (continuous_const.prodMk continuous_id))
-    (fun x ↦ timeFDeriv_apply (coneEnergyDensity ε R x₀ w) t x ▸
-      hasDerivAt_parameterCurve (hΦ.differentiable one_ne_zero (t, x)))
+    (continuous_fderiv_apply_slice_right hΦ t (1, 0))
+    (fun x ↦ hasDerivAt_slice_left (hΦ.differentiable one_ne_zero (t, x)))
     fun s hs x hx ↦ by
-      simp only [coneEnergyDensity, coneWeight_eq_zero_of_notMem_closedBall hs hx, zero_mul]
+      simp only [coneEnergyDensity,
+        coneWeight_eq_zero_of_notMem_closedBall (c := 1) (R := R) (x₀ := x₀) hs
+          (by simpa using hx),
+        zero_mul]
 
 /-- **The bound on the source term.** If `|∂ₜ²w - Δw| ≤ C (|w| + |∂ₜw| + ‖Dw‖)` on the slice of
 the cone at time `t`, then `φ ∂ₜw (∂ₜ²w - Δw + w) ≤ (4|C| + 1) φ e` at time `t`. -/
@@ -305,7 +266,7 @@ private theorem integral_fderiv_coneEnergyDensity_le [MeasurableSpace E] [BorelS
   set a : E → ℝ := fun y ↦ deriv (fun s ↦ w s y) t
   have hφ : ContDiff ℝ 1 φ := (contDiff_coneWeight hε).comp (contDiff_const.prodMk contDiff_id)
   have ha : ContDiff ℝ 1 a :=
-    (contDiff_uncurry_deriv (n := 1) hw).comp (contDiff_const.prodMk contDiff_id)
+    (hw.deriv_fst (m := 1) (by norm_num)).comp (contDiff_const.prodMk contDiff_id)
   have hwt := hw.uncurry_left t
   have hv : ContDiff ℝ 1 (fun y ↦ φ y * a y) := hφ.mul ha
   have hvc : HasCompactSupport (fun y ↦ φ y * a y) := (hasCompactSupport_coneWeight t).mul_right
@@ -349,9 +310,8 @@ private theorem coneEnergyDensity_time_zero (h₀ : ∀ x ∈ ball x₀ R, w 0 x
   · simp [coneEnergyDensity, ← h]
   have hx : x ∈ ball x₀ R := by
     simpa using support_coneWeight_subset 0 (Function.mem_support.mpr h.ne')
-  have hg : ∇ (w 0) x = 0 := by
-    have h0 : w 0 =ᶠ[𝓝 x] fun _ ↦ 0 := eventually_of_mem (isOpen_ball.mem_nhds hx) h₀
-    rw [gradient_eq_zero_iff, h0.fderiv_eq, fderiv_const_apply]
+  have hg : ∇ (w 0) x = 0 :=
+    gradient_eq_zero_iff.2 (fderiv_eq_zero_of_eqOn_const ℝ isOpen_ball (c := 0) h₀ hx)
   simp [coneEnergyDensity, energyDensity, h₀ x hx, h₁ x hx, hg]
 
 /-- **Vanishing of the local energy**, by Grönwall's inequality: if the data vanish on the ball
@@ -364,16 +324,14 @@ private theorem integral_coneEnergyDensity_eq_zero [MeasurableSpace E] [BorelSpa
     (h₀ : ∀ x ∈ ball x₀ R, w 0 x = 0) (h₁ : ∀ x ∈ ball x₀ R, deriv (fun s ↦ w s x) 0 = 0)
     {t : ℝ} (ht : 0 ≤ t) : ∫ x, coneEnergyDensity ε R x₀ w (t, x) = 0 := by
   have hI (s : ℝ) := hasDerivAt_integral_coneEnergyDensity (R := R) (x₀ := x₀) hw hε s
-  have hle := le_gronwallBound_of_liminf_deriv_right_le (δ := 0) (ε := 0) (b := t)
+  exact eq_zero_of_deriv_le_mul_rpow (p := 1) (a := 0) (b := t) (c := 0) (C := 4 * |C| + 1) le_rfl
     (fun s _ ↦ (hI s).continuousAt.continuousWithinAt)
-    (fun s _ r hr ↦ by simpa [slope_def_field, div_eq_inv_mul] using
-      (hI s).hasDerivWithinAt.liminf_right_slope_le hr)
-    (by simp [coneEnergyDensity_time_zero h₀ h₁])
-    (fun s hs ↦ by simpa using integral_fderiv_coneEnergyDensity_le hw hε (hP s hs.1)) t
-    ⟨ht, le_rfl⟩
-  rw [gronwallBound_ε0_δ0] at hle
-  exact le_antisymm hle (integral_nonneg fun x ↦
-    mul_nonneg (coneWeight_nonneg _ _) (energyDensity_nonneg _ _ _))
+    (fun _ _ ↦ integral_nonneg fun _ ↦
+      mul_nonneg (coneWeight_nonneg _ _) (energyDensity_nonneg _ _ _))
+    (fun s _ ↦ (hI s).hasDerivWithinAt)
+    (fun s hs ↦ by
+      simpa only [Real.rpow_one] using integral_fderiv_coneEnergyDensity_le hw hε (hP s hs.1.le))
+    (left_mem_Icc.2 ht) (by simp [coneEnergyDensity_time_zero h₀ h₁]) t (right_mem_Icc.2 ht)
 
 /-! ### Finite speed of propagation -/
 
@@ -381,7 +339,7 @@ private theorem integral_coneEnergyDensity_eq_zero [MeasurableSpace E] [BorelSpa
 time and space with `|∂ₜ²w - Δw| ≤ C (|w| + |∂ₜw| + ‖Dw‖)` on the backward cone
 `{(t, x) : t ≥ 0, ‖x - x₀‖ < R - t}`. If `w` and `∂ₜw` vanish at time `0` on the ball
 `B(x₀, R)`, then `w` vanishes on the whole cone. -/
-theorem eq_zero_of_abs_wave_le (hw : ContDiff ℝ 2 (uncurry w)) {x₀ : E} {R C : ℝ}
+theorem _root_.ContDiff.eq_zero_of_abs_wave_le (hw : ContDiff ℝ 2 (uncurry w)) {x₀ : E} {R C : ℝ}
     (hP : ∀ t, 0 ≤ t → ∀ x ∈ ball x₀ (R - t), |deriv (deriv fun s ↦ w s x) t - Δ (w t) x| ≤
       C * (|w t x| + |deriv (fun s ↦ w s x) t| + ‖fderiv ℝ (w t) x‖))
     (h₀ : ∀ x ∈ ball x₀ R, w 0 x = 0) (h₁ : ∀ x ∈ ball x₀ R, deriv (fun s ↦ w s x) 0 = 0)
@@ -407,8 +365,8 @@ theorem eq_zero_of_abs_wave_le (hw : ContDiff ℝ 2 (uncurry w)) {x₀ : E} {R C
 at time `0` on the closed ball of radius `R` about `x₀`, and
 `|∂ₜ²w - Δw| ≤ C (|w| + |∂ₜw| + ‖Dw‖)` on the open backward cone, then `w` vanishes on the
 closed cone `{(t, x) : t ≥ 0, ‖x - x₀‖ ≤ R - t}`. -/
-theorem eq_zero_of_abs_wave_le_of_mem_closedBall (hw : ContDiff ℝ 2 (uncurry w)) {x₀ : E}
-    {R C : ℝ}
+theorem _root_.ContDiff.eq_zero_of_abs_wave_le_of_mem_closedBall (hw : ContDiff ℝ 2 (uncurry w))
+    {x₀ : E} {R C : ℝ}
     (hP : ∀ t, 0 ≤ t → ∀ x ∈ ball x₀ (R - t), |deriv (deriv fun s ↦ w s x) t - Δ (w t) x| ≤
       C * (|w t x| + |deriv (fun s ↦ w s x) t| + ‖fderiv ℝ (w t) x‖))
     (h₀ : ∀ x ∈ closedBall x₀ R, w 0 x = 0)
@@ -424,7 +382,7 @@ theorem eq_zero_of_abs_wave_le_of_mem_closedBall (hw : ContDiff ℝ 2 (uncurry w
     ((continuous_id.mul continuous_const).prodMk (continuous_const.add
       (continuous_id.smul continuous_const)))
   have hzero : Ioo 0 1 ⊆ {l | g l = 0} := fun l hl ↦ by
-    refine eq_zero_of_abs_wave_le hw hP (fun y hy ↦ h₀ y (ball_subset_closedBall hy))
+    refine hw.eq_zero_of_abs_wave_le hP (fun y hy ↦ h₀ y (ball_subset_closedBall hy))
       (fun y hy ↦ h₁ y (ball_subset_closedBall hy)) (by nlinarith [hl.1]) ?_
     rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
       abs_of_pos hl.1]
@@ -445,8 +403,8 @@ derivatives. -/
 private theorem deriv_sub_eq (hu : ContDiff ℝ 1 (uncurry u)) (hv : ContDiff ℝ 1 (uncurry v))
     (t : ℝ) (x : E) :
     deriv (fun s ↦ u s x - v s x) t = deriv (fun s ↦ u s x) t - deriv (fun s ↦ v s x) t :=
-  deriv_fun_sub ((contDiff_curve hu x).differentiable one_ne_zero t)
-    ((contDiff_curve hv x).differentiable one_ne_zero t)
+  deriv_fun_sub ((hu.uncurry_right x).differentiable one_ne_zero t)
+    ((hv.uncurry_right x).differentiable one_ne_zero t)
 
 /-- The wave operator of a difference of `C²` functions is the difference of the wave
 operators. -/
@@ -457,19 +415,12 @@ private theorem wave_sub_eq (hu : ContDiff ℝ 2 (uncurry u)) (hv : ContDiff ℝ
         (deriv (deriv fun s ↦ v s x) t - Δ (v t) x) := by
   have hΔ : Δ (fun y ↦ u t y - v t y) x = Δ (u t) x - Δ (v t) x :=
     (hu.uncurry_left t).contDiffAt.laplacian_sub (hv.uncurry_left t).contDiffAt
-  rw [deriv_deriv_fun_sub (contDiff_curve hu x).contDiffAt (contDiff_curve hv x).contDiffAt, hΔ]
+  rw [deriv_deriv_fun_sub (hu.uncurry_right x).contDiffAt (hv.uncurry_right x).contDiffAt, hΔ]
   ring
-
-omit [FiniteDimensional ℝ E] in
-/-- The jet `(w, ∂ₜw, Dw)` of a `C¹` function of time and space is continuous. -/
-private theorem continuous_jet {w : ℝ → E → ℝ} (hw : ContDiff ℝ 1 (uncurry w)) :
-    Continuous fun p : ℝ × E ↦ (w p.1 p.2, deriv (fun s ↦ w s p.2) p.1, fderiv ℝ (w p.1) p.2) :=
-  hw.continuous.prodMk ((contDiff_uncurry_deriv (n := 0) hw).continuous.prodMk
-    (contDiff_uncurry_fderiv (n := 0) hw).continuous)
 
 /-- For two `C²` solutions of `∂ₜ²u - Δu = F(u, ∂ₜu, Du)` on the backward cone with a locally
 Lipschitz `F`, the difference satisfies the wave inequality of
-`TauCeti.eq_zero_of_abs_wave_le` for some constant. -/
+`ContDiff.eq_zero_of_abs_wave_le` for some constant. -/
 private theorem exists_abs_wave_sub_le (hu : ContDiff ℝ 2 (uncurry u))
     (hv : ContDiff ℝ 2 (uncurry v))
     (hF : LocallyLipschitz fun q : ℝ × ℝ × (E →L[ℝ] ℝ) ↦ F q.1 q.2.1 q.2.2)
@@ -481,13 +432,16 @@ private theorem exists_abs_wave_sub_le (hu : ContDiff ℝ 2 (uncurry u))
       |deriv (deriv fun s ↦ u s x - v s x) t - Δ (fun y ↦ u t y - v t y) x| ≤
         C * (|u t x - v t x| + |deriv (fun s ↦ u s x - v s x) t| +
           ‖fderiv ℝ (fun y ↦ u t y - v t y) x‖) := by
+  have hjet {w : ℝ → E → ℝ} (hw : ContDiff ℝ 2 (uncurry w)) : Continuous fun p : ℝ × E ↦
+      (w p.1 p.2, deriv (fun s ↦ w s p.2) p.1, fderiv ℝ (w p.1) p.2) :=
+    hw.continuous.prodMk ((hw.deriv_fst (m := 0) (by norm_num)).continuous.prodMk
+      (hw.fderiv_slice (m := 0) (by norm_num)).continuous)
   set S := Icc 0 R ×ˢ closedBall x₀ R
   set ju := fun p : ℝ × E ↦ (u p.1 p.2, deriv (fun s ↦ u s p.2) p.1, fderiv ℝ (u p.1) p.2)
   set jv := fun p : ℝ × E ↦ (v p.1 p.2, deriv (fun s ↦ v s p.2) p.1, fderiv ℝ (v p.1) p.2)
   have hS : IsCompact S := isCompact_Icc.prod (isCompact_closedBall x₀ R)
   obtain ⟨L, hL⟩ := LocallyLipschitzOn.exists_lipschitzOnWith_of_compact
-    ((hS.image (continuous_jet (hu.of_le one_le_two))).union
-      (hS.image (continuous_jet (hv.of_le one_le_two)))) hF.locallyLipschitzOn
+    ((hS.image (hjet hu)).union (hS.image (hjet hv))) hF.locallyLipschitzOn
   refine ⟨L, fun t ht x hx ↦ ?_⟩
   have hp : (t, x) ∈ S := by
     rw [mem_ball] at hx
@@ -510,7 +464,8 @@ private theorem exists_abs_wave_sub_le (hu : ContDiff ℝ 2 (uncurry u))
 `C²` solutions of `∂ₜ²u - Δu = F(u, ∂ₜu, Du)` on the backward cone
 `{(t, x) : t ≥ 0, ‖x - x₀‖ < R - t}`, for a locally Lipschitz `F`. If their Cauchy data agree on
 the ball `B(x₀, R)`, then `u` and `v` agree on the whole cone. -/
-theorem eq_of_wave_eq (hu : ContDiff ℝ 2 (uncurry u)) (hv : ContDiff ℝ 2 (uncurry v))
+theorem _root_.ContDiff.eq_of_wave_eq (hu : ContDiff ℝ 2 (uncurry u))
+    (hv : ContDiff ℝ 2 (uncurry v))
     (hF : LocallyLipschitz fun q : ℝ × ℝ × (E →L[ℝ] ℝ) ↦ F q.1 q.2.1 q.2.2)
     (hue : ∀ t, 0 ≤ t → ∀ x ∈ ball x₀ (R - t), deriv (deriv fun s ↦ u s x) t - Δ (u t) x =
       F (u t x) (deriv (fun s ↦ u s x) t) (fderiv ℝ (u t) x))
@@ -520,7 +475,7 @@ theorem eq_of_wave_eq (hu : ContDiff ℝ 2 (uncurry u)) (hv : ContDiff ℝ 2 (un
     (h₁ : ∀ x ∈ ball x₀ R, deriv (fun s ↦ u s x) 0 = deriv (fun s ↦ v s x) 0)
     {t : ℝ} (ht : 0 ≤ t) {x : E} (hx : x ∈ ball x₀ (R - t)) : u t x = v t x := by
   obtain ⟨C, hC⟩ := exists_abs_wave_sub_le hu hv hF hue hve
-  exact sub_eq_zero.1 (eq_zero_of_abs_wave_le (w := fun t x ↦ u t x - v t x) (hu.sub hv) hC
+  exact sub_eq_zero.1 ((hu.sub hv).eq_zero_of_abs_wave_le (w := fun t x ↦ u t x - v t x) hC
     (fun y hy ↦ sub_eq_zero.2 (h₀ y hy)) (fun y hy ↦ by
       rw [deriv_sub_eq (hu.of_le one_le_two) (hv.of_le one_le_two), h₁ y hy, sub_self]) ht hx)
 
@@ -528,7 +483,7 @@ theorem eq_of_wave_eq (hu : ContDiff ℝ 2 (uncurry u)) (hv : ContDiff ℝ 2 (un
 jointly `C²` solutions of `∂ₜ²u - Δu = F(u, ∂ₜu, Du)` on the open backward cone, for a locally
 Lipschitz `F`. If their Cauchy data agree on the closed ball of radius `R` about `x₀`, then `u`
 and `v` agree on the closed cone `{(t, x) : t ≥ 0, ‖x - x₀‖ ≤ R - t}`. -/
-theorem eq_of_wave_eq_of_mem_closedBall (hu : ContDiff ℝ 2 (uncurry u))
+theorem _root_.ContDiff.eq_of_wave_eq_of_mem_closedBall (hu : ContDiff ℝ 2 (uncurry u))
     (hv : ContDiff ℝ 2 (uncurry v))
     (hF : LocallyLipschitz fun q : ℝ × ℝ × (E →L[ℝ] ℝ) ↦ F q.1 q.2.1 q.2.2)
     (hue : ∀ t, 0 ≤ t → ∀ x ∈ ball x₀ (R - t), deriv (deriv fun s ↦ u s x) t - Δ (u t) x =
@@ -539,8 +494,8 @@ theorem eq_of_wave_eq_of_mem_closedBall (hu : ContDiff ℝ 2 (uncurry u))
     (h₁ : ∀ x ∈ closedBall x₀ R, deriv (fun s ↦ u s x) 0 = deriv (fun s ↦ v s x) 0)
     {t : ℝ} (ht : 0 ≤ t) {x : E} (hx : x ∈ closedBall x₀ (R - t)) : u t x = v t x := by
   obtain ⟨C, hC⟩ := exists_abs_wave_sub_le hu hv hF hue hve
-  exact sub_eq_zero.1 (eq_zero_of_abs_wave_le_of_mem_closedBall (w := fun t x ↦ u t x - v t x)
-    (hu.sub hv) hC (fun y hy ↦ sub_eq_zero.2 (h₀ y hy)) (fun y hy ↦ by
+  exact sub_eq_zero.1 ((hu.sub hv).eq_zero_of_abs_wave_le_of_mem_closedBall
+    (w := fun t x ↦ u t x - v t x) hC (fun y hy ↦ sub_eq_zero.2 (h₀ y hy)) (fun y hy ↦ by
       rw [deriv_sub_eq (hu.of_le one_le_two) (hv.of_le one_le_two), h₁ y hy, sub_self]) ht hx)
 
 /-- **Finite speed of propagation for the semilinear wave and Klein–Gordon equations.** Let `u`
@@ -548,7 +503,7 @@ and `v` be jointly `C²` solutions of `∂ₜ²u - Δu + m²u + μ|u|^{p-1}u = 0
 cone, with `p ≥ 1` and a coupling `μ` of either sign. If their Cauchy data agree on the closed ball
 of radius `R` about `x₀`, then `u` and `v` agree on the closed cone
 `{(t, x) : t ≥ 0, ‖x - x₀‖ ≤ R - t}`. -/
-theorem eq_of_nlw_of_mem_closedBall (hu : ContDiff ℝ 2 (uncurry u))
+theorem _root_.ContDiff.eq_of_nlw_of_mem_closedBall (hu : ContDiff ℝ 2 (uncurry u))
     (hv : ContDiff ℝ 2 (uncurry v)) {m μ p : ℝ} (hp : 1 ≤ p)
     (hue : ∀ t, 0 ≤ t → ∀ x ∈ ball x₀ (R - t), deriv (deriv fun s ↦ u s x) t - Δ (u t) x +
       m ^ 2 * u t x + μ * |u t x| ^ (p - 1) * u t x = 0)
@@ -559,8 +514,9 @@ theorem eq_of_nlw_of_mem_closedBall (hu : ContDiff ℝ 2 (uncurry u))
     {t : ℝ} (ht : 0 ≤ t) {x : E} (hx : x ∈ closedBall x₀ (R - t)) : u t x = v t x := by
   have hpow : ContDiff ℝ 1 fun z : ℝ ↦ |z| ^ (p - 1) * z := by
     simpa [Real.norm_eq_abs] using contDiff_norm_rpow_smul_self (E := ℝ) (sub_nonneg.2 hp)
-  refine eq_of_wave_eq_of_mem_closedBall (F := fun z _ _ ↦ -(m ^ 2 * z) - μ * (|z| ^ (p - 1) * z))
-    hu hv ?_ (fun t ht x hx ↦ by linear_combination hue t ht x hx)
+  refine hu.eq_of_wave_eq_of_mem_closedBall
+    (F := fun z _ _ ↦ -(m ^ 2 * z) - μ * (|z| ^ (p - 1) * z))
+    hv ?_ (fun t ht x hx ↦ by linear_combination hue t ht x hx)
     (fun t ht x hx ↦ by linear_combination hve t ht x hx) h₀ h₁ ht hx
   exact ((contDiff_const.mul contDiff_fst).neg.sub
     (contDiff_const.mul (hpow.comp contDiff_fst))).locallyLipschitz

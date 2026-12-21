@@ -9,12 +9,15 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Operator.Bilinear
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
@@ -43,6 +46,11 @@ derivative of `f` is differentiable, with derivative read off the second derivat
 * `TauCeti.hasFDerivAt_norm_gradient_slice_right`: where the slice gradient `g` at `p` is
   nonzero, the derivative of `q ↦ ‖∇ (fun y ↦ f (q.1, y)) q.2‖` at `p` is
   `X ↦ ‖g‖⁻¹ f'' X (0, g)`.
+* `ContDiff.gradient_slice_right`: the slice gradients of a `C^n` function of two variables are
+  jointly `C^m` for `m + 1 ≤ n`.
+* `ContDiffAt.hasDerivAt_gradient_slice_right`: for a function jointly `C²` at `(t, x)`, the
+  parameter derivative of the spatial gradient at `t` is the spatial gradient of the parameter
+  derivative at `x`.
 -/
 
 public section
@@ -156,5 +164,29 @@ theorem hasFDerivAt_norm_gradient_slice_right {D E : Type*} [NormedAddCommGroup 
       f'' X (0, g) := by
     rw [real_inner_comm, inner_toDual_symm_comp_inr]
   simp [hX, mul_assoc]
+
+/-- Over `ℝ`, the slice gradient `(p, y) ↦ ∇ (fun z ↦ f (p, z)) y` of a `C^n` function of
+two variables is jointly `C^m` for `m + 1 ≤ n`. -/
+theorem _root_.ContDiff.gradient_slice_right {D E : Type*} [NormedAddCommGroup D]
+    [NormedSpace ℝ D] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {m n : WithTop ℕ∞} {f : D × E → ℝ} (hf : ContDiff ℝ n f) (hmn : m + 1 ≤ n) :
+    ContDiff ℝ m fun p : D × E ↦ ∇ (fun y ↦ f (p.1, y)) p.2 := by
+  simp_rw [gradient]
+  exact (toDual ℝ E).symm.contDiff.comp (hf.fderiv_slice hmn)
+
+/-- Over `ℝ`, for a function of `(t, x)` that is jointly `C²` at `(t, x)`, the parameter
+derivative of the spatial gradient `s ↦ ∇ (fun y ↦ f (s, y)) x` at `t` is the spatial
+gradient of the parameter derivative `y ↦ deriv (fun s ↦ f (s, y)) t` at `x`. -/
+theorem _root_.ContDiffAt.hasDerivAt_gradient_slice_right {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {f : ℝ × E → ℝ} {t : ℝ} {x : E} (hf : ContDiffAt ℝ 2 f (t, x)) :
+    HasDerivAt (fun s ↦ ∇ (fun y ↦ f (s, y)) x)
+      (∇ (fun y ↦ deriv (fun s ↦ f (s, y)) t) x) t := by
+  have hG := TauCeti.hasDerivAt_fderivWithin_slice (F := f) (s := Set.univ) (t := t) (x := x)
+    (by rw [Set.univ_prod_univ, contDiffWithinAt_univ, minSmoothness_of_isRCLikeNormedField]
+        exact hf)
+    uniqueDiffOn_univ (by simp) (Set.mem_univ x)
+  simp only [fderivWithin_univ] at hG
+  exact (toDual ℝ E).symm.toContinuousLinearEquiv.hasFDerivAt.comp_hasDerivAt t hG
 
 end TauCeti

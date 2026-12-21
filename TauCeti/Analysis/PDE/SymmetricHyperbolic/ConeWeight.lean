@@ -27,8 +27,10 @@ where `ρ_ε(x) = √(ε² + ‖x − x₀‖²)` is `TauCeti.smoothRadius ε x�
 * `contDiff_coneWeight`: `φ` is smooth jointly in `(t, x)`;
 * `coneWeight_nonneg`, `coneWeight_le_one`, `coneWeight_pos_iff` (`φ > 0` exactly where
   `ρ_ε(x) + c t < R`) and `coneWeight_eq_zero_of_le` (`φ = 0` where `R ≤ ‖x − x₀‖ + c t`);
-* `support_coneWeight_subset` and `hasCompactSupport_coneWeight`: at each time `t` the weight is
-  supported in the ball `B(x₀, R − c t)`, hence has compact support on a proper space;
+* `support_coneWeight_subset`, `hasCompactSupport_coneWeight`, and
+  `coneWeight_eq_zero_of_notMem_closedBall`: at each time `t` the weight is supported in the ball
+  `B(x₀, R − c t)` (hence has compact support on a proper space), and for times within `δ` of `t`
+  it vanishes outside the closed ball of radius `R − c t + |c| δ`;
 * `hasDerivAt_coneWeight_time` and `hasFDerivAt_coneWeight_space`: `∂ₜφ = ψ'(ρ_ε + c t) c` and
   `∇φ = ψ'(ρ_ε + c t) ∇ρ_ε`, with `ψ' ≤ 0`;
 * `LinearSystem.IsPropagationSpeed.coneWeight_flux_nonpos`, the **sign of the flux term**: if `c`
@@ -104,6 +106,19 @@ theorem hasCompactSupport_coneWeight [ProperSpace E] (t : ℝ) :
   HasCompactSupport.intro (isCompact_closedBall x₀ (R - c * t)) fun _ hx ↦
     Function.notMem_support.1 fun h ↦ hx (Metric.ball_subset_closedBall
       (support_coneWeight_subset t h))
+
+/-- For times `s` within `δ` of `t`, the weight vanishes outside the closed ball of radius
+`R - c * t + |c| * δ`. -/
+theorem coneWeight_eq_zero_of_notMem_closedBall {s t δ : ℝ} (hs : s ∈ Metric.ball t δ) {x : E}
+    (hx : x ∉ Metric.closedBall x₀ (R - c * t + |c| * δ)) : coneWeight ε c R x₀ s x = 0 := by
+  rw [Metric.mem_ball, Real.dist_eq] at hs
+  rw [Metric.mem_closedBall, dist_eq_norm, not_le] at hx
+  have hcs : -(|c| * δ) ≤ c * (s - t) := by
+    have h1 : |c * (s - t)| ≤ |c| * δ := by
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left hs.le (abs_nonneg c)
+    linarith [neg_abs_le (c * (s - t))]
+  exact coneWeight_eq_zero_of_le (by linarith)
 
 /-- **The time derivative of the weight**, `∂ₜφ = −c θ'(R − ρ_ε − c t)` with
 `θ = smoothTransition`, that is `ψ'(ρ_ε + c t) c` for `ψ(s) = θ(R − s)`. -/
