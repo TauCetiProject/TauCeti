@@ -13,7 +13,9 @@ public import TauCeti.Algebra.Ring.Action.Int
 # Scalar extension of cyclic vectors
 
 The iterated Frobenius basis extends by tensoring with the target coefficient ring.
-The associated monic operator has the images of the original coefficients.
+The associated monic operator has the images of the original coefficients. Over a field with
+an infinite-order shift, every finite-dimensional module admits a cyclic presentation after
+equivariant scalar extension to a nontrivial commutative ring.
 -/
 
 public section
@@ -24,6 +26,8 @@ open scoped ChangeOfRings
 universe u
 
 namespace TauCeti.FrobeniusModuleCat
+
+section CyclicVector
 
 variable {K L : Type u} [CommRing K] [CommRing L]
   [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
@@ -88,5 +92,27 @@ theorem toLaurent_cyclicOperator_extendScalars (f : K →+* L)
       split_ifs <;> simp
   · rw [SkewPolynomial.coeff_toLaurent_eq_zero_of_neg _ (not_le.mp ha),
       SkewPolynomial.coeff_toLaurent_eq_zero_of_neg _ (not_le.mp ha), map_zero]
+
+end CyclicVector
+
+section CyclicPresentation
+
+variable {K : Type u} [Field K] [MulSemiringAction (Multiplicative ℤ) K]
+
+local notation "σK" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
+
+/-- A finite-dimensional module over a field with infinite-order shift admits a cyclic
+presentation after equivariant scalar extension to a nontrivial commutative ring. -/
+theorem hasCyclicPresentation_extendScalars_of_not_isOfFinOrder
+    {R : Type u} [CommRing R] [Nontrivial R] [MulSemiringAction (Multiplicative ℤ) R]
+    (f : K →+* R)
+    (hf : f.comp (σK : K →+* K) =
+      (MulSemiringAction.toRingEquiv (Multiplicative ℤ) R (ofAdd (1 : ℤ)) : R →+* R).comp f)
+    (M : FrobeniusModuleCat (σK : K →+* K)) [FiniteDimensional K M.carrier]
+    (hσK : ¬ IsOfFinOrder σK) : ((extendScalars f hf).obj M).HasCyclicPresentation := by
+  obtain ⟨e, he⟩ := exists_cyclicVector M hσK
+  exact hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)
+
+end CyclicPresentation
 
 end TauCeti.FrobeniusModuleCat

@@ -17,7 +17,7 @@ public import TauCeti.RingTheory.Valuation.AddValuation
 # Newton slopes and degree of difference modules
 
 For a difference module `M` over a commutative ring `K` with a `Multiplicative ℤ`-action and
-a bundled shift-invariant additive valuation `v : ShiftInvariantValuation K`, the
+a bundled shift-invariant additive valuation `v : AddValuation.ShiftInvariantValuation K`, the
 *slope multiplicity* `M.slopeMultiplicity v hM μ` reads off the horizontal length of the lower
 Newton face of a cyclic presentation `D ⧸ D P` at geometric slope `-μ`. The Newton degree
 `M.newtonDegree v hM` is the slope-weighted sum
@@ -53,6 +53,7 @@ and degree by `r`.
 public noncomputable section
 
 open CategoryTheory Limits Module Multiplicative SkewMonoidAlgebra
+open AddValuation (ShiftInvariantValuation shiftInvariant_of_equivariant_map)
 open scoped ChangeOfRings ZeroObject
 
 universe u
@@ -71,10 +72,6 @@ variable {K : Type u} [CommRing K] [MulSemiringAction (Multiplicative ℤ) K]
 local notation "σ" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
 local notation "Diff" => FrobeniusModuleCat (σ : K →+* K)
 local notation "D" => SkewMonoidAlgebra K (Multiplicative ℤ)
-
-/-- An additive valuation preserved by every integer power of the coefficient shift. -/
-abbrev ShiftInvariantValuation (K : Type u) [CommRing K] [MulSemiringAction (Multiplicative ℤ) K] :=
-  {v : AddValuation K (WithTop ℝ) // ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x}
 
 /-- Multiplicity at geometric slope `-μ` in a nonzero cyclic presentation. Over fields the
 shift-invariance hypothesis ensures independence of the presentation. -/
@@ -132,16 +129,6 @@ private theorem valuation_toMulSemiringActionHomOfComp (f : K →+* L)
     vL (f.toMulSemiringActionHomOfComp hf x) = (vK x).map (r * ·) := by
   rw [RingHom.toMulSemiringActionHomOfComp_apply]
   exact hval x
-
-/-- Shift invariance descends along an equivariant ring homomorphism that scales valuation
-values by a positive factor. -/
-theorem shiftInvariant_of_equivariant_map (f : K →+* L)
-    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
-    {vK : AddValuation K (WithTop ℝ)} (vL : ShiftInvariantValuation L)
-    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL.val (f x) = (vK x).map (r * ·)) :
-    ∀ (a : Multiplicative ℤ) (x : K), vK (a • x) = vK x :=
-  AddValuation.smul_eq_of_equivariant_map (f.toMulSemiringActionHomOfComp hf) vL.prop hr.ne'
-    (valuation_toMulSemiringActionHomOfComp f hf hval)
 
 end EquivariantValuation
 
@@ -497,18 +484,6 @@ variable {K L : Type u} [Field K] [Field L]
 
 local notation "σK" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
 local notation "σL" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) L (ofAdd (1 : ℤ))
-
-/-- A finite-dimensional module over a field with infinite-order shift admits a cyclic
-presentation after equivariant scalar extension to a nontrivial commutative ring. -/
-theorem hasCyclicPresentation_extendScalars_of_not_isOfFinOrder
-    {R : Type u} [CommRing R] [Nontrivial R] [MulSemiringAction (Multiplicative ℤ) R]
-    (f : K →+* R)
-    (hf : f.comp (σK : K →+* K) =
-      (MulSemiringAction.toRingEquiv (Multiplicative ℤ) R (ofAdd (1 : ℤ)) : R →+* R).comp f)
-    (M : FrobeniusModuleCat (σK : K →+* K)) [FiniteDimensional K M.carrier]
-    (hσK : ¬ IsOfFinOrder σK) : ((extendScalars f hf).obj M).HasCyclicPresentation := by
-  obtain ⟨e, he⟩ := exists_cyclicVector M hσK
-  exact hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)
 
 /-- Given a cyclic vector, equivariant scalar extension scaling valuations by `r > 0`
 preserves the multiplicity at each slope after scaling the slope by `r`. -/

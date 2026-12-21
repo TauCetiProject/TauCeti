@@ -13,6 +13,7 @@ public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Algebra.Order.AddGroupWithTop
 
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.Ring.Action.Int
 import TauCeti.RingTheory.Valuation.PowSubPow
 
 /-!
@@ -55,6 +56,11 @@ ring.
   reverses the order of its values.
 * `AddValuation.isEquiv_iff_val_le_val`: equivalence of additive valuations unfolded as the
   agreement of their orders, in the orientation of the value monoids.
+
+* `AddValuation.ShiftInvariantValuation`: a bundled real-valued additive valuation invariant
+  under the integer action on the ring.
+* `AddValuation.shiftInvariant_of_equivariant_map`: a positive scaling of valuation values along
+  an equivariant ring map transfers shift invariance to the source.
 
 ## Provenance
 
@@ -245,5 +251,24 @@ theorem smul_eq_of_equivariant_map {G K L : Type*} [Monoid G] [Ring K] [Ring L]
     (a : G) (x : K) : vK (a • x) = vK x := by
   apply WithTop.map_injective (mul_right_injective₀ hr)
   rw [← hval, ← hval, map_smul, hvL]
+
+/-- An additive valuation preserved by every integer power of the coefficient shift. -/
+abbrev ShiftInvariantValuation (K : Type*) [CommRing K] [MulSemiringAction (Multiplicative ℤ) K] :=
+  {v : AddValuation K (WithTop ℝ) // ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x}
+
+/-- Shift invariance descends along an equivariant ring homomorphism that scales valuation
+values by a positive factor. -/
+theorem shiftInvariant_of_equivariant_map {K L : Type*} [CommRing K] [CommRing L]
+    [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
+    (f : K →+* L)
+    (hf : f.comp (MulSemiringAction.toRingEquiv (Multiplicative ℤ) K
+      (Multiplicative.ofAdd (1 : ℤ)) : K →+* K) =
+        (MulSemiringAction.toRingEquiv (Multiplicative ℤ) L
+          (Multiplicative.ofAdd (1 : ℤ)) : L →+* L).comp f)
+    {vK : AddValuation K (WithTop ℝ)} (vL : ShiftInvariantValuation L)
+    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL.val (f x) = (vK x).map (r * ·)) :
+    ∀ (a : Multiplicative ℤ) (x : K), vK (a • x) = vK x :=
+  smul_eq_of_equivariant_map (f.toMulSemiringActionHomOfComp hf) vL.prop hr.ne'
+    (by simpa only [RingHom.toMulSemiringActionHomOfComp_apply] using hval)
 
 end AddValuation
