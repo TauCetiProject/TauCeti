@@ -17,7 +17,7 @@ The factor two is exactly the quadratic coefficient in the expansion of the entr
 (`MeasureTheory.Measure.tendsto_entropy_sq_affine_div_sq`). No sign restriction on `C` is needed.
 
 * `MeasureTheory.Measure.variance_le_of_forall_entropy_sq_le_of_bounded` works with bounded
-  tests with bounded derivative, in particular with `C¹` tests. On a real Hilbert space the
+  `Cⁿ` tests with bounded derivative, including the case `n = 1`. On a real Hilbert space the
   operator norm of the derivative equals the norm of the gradient.
 * `MeasureTheory.Measure.LogSobolevInequality.poincareInequality` gives the implication for
   the smooth, integrable test classes in finite dimension. Compactly supported smooth tests
