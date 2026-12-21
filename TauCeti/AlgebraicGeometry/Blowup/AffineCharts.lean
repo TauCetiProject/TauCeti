@@ -178,6 +178,8 @@ theorem comap_affineBlowupι_toSpecCoeff {a : R} (S : Type u) [CommRing S] [Alge
   rw [← comap_comp, affineBlowupι_toSpecCoeff,
     comap_ofIdealSpec, CommRingCat.hom_ofHom]
 
+/-- On a restricted affine blowup chart, `b/a` pulls back the ratio of the two degree-one
+sections on Proj. -/
 theorem appLE_awayToSection_divBy
     {A : Type u} [CommRing A] {I : Ideal A} {a b : A}
     (Sa : Type u) [CommRing Sa] [Algebra A Sa] [IsLocalization.Away a Sa]
@@ -203,7 +205,8 @@ theorem appLE_awayToSection_divBy
     p ≫ Spec.map (CommRingCat.ofHom (S := I.affineBlowup a Sa) eIso.toRingHom)
   have hdef : p ≫ affineBlowupι Sa ha =
       q ≫ Proj.awayι (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) ha' one_pos := by
-    rw [affineBlowupι_def, ← Category.assoc]; rfl
+    rw [affineBlowupι_def, ← Category.assoc, RingEquiv.toCommRingCatIso_hom]
+    rfl
   have hWq : ⊤ ≤ (q ≫ Proj.awayι (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha)
       ha' one_pos) ⁻¹ᵁ Proj.basicOpen (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) :=
     fun x _ ↦ Proj.top_le_awayι_preimage_basicOpen ha' one_pos (Set.mem_univ (q x))
@@ -211,11 +214,14 @@ theorem appLE_awayToSection_divBy
   simp only [hdef]
   rw [Proj.comp_awayι_appLE_awayToSection ha' one_pos q hWq s_ab]
   -- Pullback to global sections unfolds to ΓSpecIso.inv followed by q.appTop.
-  change _ = specHomRingHom q s_ab
+  change _ = ((Scheme.ΓSpecIso _).inv ≫ q.appTop).hom s_ab
+  rw [← specHomRingHom_def]
   rw [specHomRingHom_comp_SpecMap]
   exact congrArg (specHomRingHom p)
     (reesAlgebra.awayEquivAffineBlowup_apply_mk_monomialDegreeOne Sa ha hb).symm
 
+/-- On the overlap of two affine blowup charts, the pulled-back ratios b/a and a/b
+are reciprocal. -/
 theorem mul_divBy_eq_one_of_comp_affineBlowupι_eq
     {A : Type u} [CommRing A] {I : Ideal A} {a b : A}
     (Sa Sb : Type u) [CommRing Sa] [CommRing Sb] [Algebra A Sa] [Algebra A Sb]

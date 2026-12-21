@@ -692,6 +692,81 @@ theorem elemTransCover_f_two (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
     (elemTransCover R hi hv m hmv c e he).f (2 : Fin 3) = chartNeg R hi hv m hmv c :=
   (rfl)
 
+variable (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) (e : N →+ ℤ) (he : e v = 1)
+
+/-- The affine coordinate ring of the `h`-chart of `Bl_Z P`, inside `A_+[1/h_+]`. -/
+noncomputable abbrev chartHRing :
+    Subalgebra (affineChartRing R hi (rayCone i v))
+      (Localization.Away (binomial R hi hv m hmv c
+        ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)) :=
+  (centerChartIdeal R hi hv m hmv c e he).affineBlowup
+    (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
+    (Localization.Away (binomial R hi hv m hmv c
+      ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩))
+
+/-- The blowup coordinate `u = x / h_+` on the `h`-chart of `Bl_Z P`. -/
+noncomputable def chartU : chartHRing R hi hv m hmv c e he :=
+  ⟨TauCeti.Localization.divBy (rayMonomial R hi e he)
+      (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩),
+    Ideal.divBy_mem_affineBlowup (Ideal.subset_span (Set.mem_insert _ _))⟩
+
+/-- The blowup coordinate `s = h_+ / x` on the `x`-chart of `Bl_Z P`. -/
+noncomputable def chartS : chartXRing R hi hv m hmv c e he :=
+  ⟨TauCeti.Localization.divBy
+      (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
+      (rayMonomial R hi e he),
+    Ideal.divBy_mem_affineBlowup (Ideal.subset_span (Set.mem_insert_of_mem _ rfl))⟩
+
+theorem chartU_def :
+    chartU R hi hv m hmv c e he =
+      ⟨TauCeti.Localization.divBy (rayMonomial R hi e he)
+          (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩),
+        Ideal.divBy_mem_affineBlowup (Ideal.subset_span (Set.mem_insert _ _))⟩ := (rfl)
+
+@[simp] theorem coe_chartU :
+    (chartU R hi hv m hmv c e he).val = TauCeti.Localization.divBy (rayMonomial R hi e he)
+      (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩) := (rfl)
+
+theorem chartS_def :
+    chartS R hi hv m hmv c e he =
+      ⟨TauCeti.Localization.divBy
+          (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
+          (rayMonomial R hi e he),
+        Ideal.divBy_mem_affineBlowup (Ideal.subset_span (Set.mem_insert_of_mem _ rfl))⟩ := (rfl)
+
+@[simp] theorem coe_chartS :
+    (chartS R hi hv m hmv c e he).val = TauCeti.Localization.divBy
+      (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
+      (rayMonomial R hi e he) := (rfl)
+
+/-- Defining relation `h_+ · u = x` on the `h`-chart. -/
+theorem binomial_mul_chartU :
+    algebraMap (affineChartRing R hi (rayCone i v)) (chartHRing R hi hv m hmv c e he)
+        (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩) *
+      chartU R hi hv m hmv c e he =
+    algebraMap (affineChartRing R hi (rayCone i v)) (chartHRing R hi hv m hmv c e he)
+      (rayMonomial R hi e he) :=
+  Subtype.ext (TauCeti.Localization.algebraMap_mul_divBy _ _)
+
+/-- Defining relation `x · s = h_+` on the `x`-chart. -/
+theorem rayMonomial_mul_chartS :
+    algebraMap (affineChartRing R hi (rayCone i v)) (chartXRing R hi hv m hmv c e he)
+        (rayMonomial R hi e he) *
+      chartS R hi hv m hmv c e he =
+    algebraMap (affineChartRing R hi (rayCone i v)) (chartXRing R hi hv m hmv c e he)
+      (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩) :=
+  Subtype.ext (TauCeti.Localization.algebraMap_mul_divBy _ _)
+
+theorem isSMulRegular_chartS (hm : m ≠ 0) :
+    IsSMulRegular (chartXRing R hi hv m hmv c e he) (chartS R hi hv m hmv c e he) := by
+  let := rayToBotAlgebra R hi v
+  have h := Ideal.isSMulRegular_algebraMap_affineBlowup
+    (I := centerChartIdeal R hi hv m hmv c e he) (a := rayMonomial R hi e he)
+    (S := affineChartRing R hi (⊥ : PointedCone ℝ V))
+    (isSMulRegular_binomial R hi hv m hmv hm c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
+  rw [← rayMonomial_mul_chartS] at h
+  exact h.of_mul
+
 end Atlas
 
 end TauCeti.ElementaryTransformation

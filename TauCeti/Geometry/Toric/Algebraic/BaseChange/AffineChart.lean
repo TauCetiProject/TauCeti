@@ -235,6 +235,47 @@ scoped instance instIsLocalizationAwayRayMonomial {v : N} (e : N →+ ℤ) (he :
       (affineChartRing R hi (⊥ : PointedCone ℝ V)) :=
   isLocalization_away_faceAffineChartRingMap_rayCone R hi he
 
+variable {v : N}
+
+theorem bot_monomial_mul_neg {B : Type*} [CommSemiring B] (β : affineChartRing R hi ⊥ →+* B)
+    (e : N →+ ℤ) :
+    β (single ⟨e, by simp⟩ (1 : R)) * β (single ⟨-e, by simp⟩ (1 : R)) = 1 := by
+  rw [← map_mul, single_mul_single, one_mul,
+    show (⟨e, by simp⟩ : dualSemigroup hi ⊥) + ⟨-e, by simp⟩ = 0 by ext x; simp,
+    ← AddMonoidAlgebra.one_def, map_one]
+
+theorem bot_hom_eq_of_common_and_inv
+    {B : Type*} [CommSemiring B] {e : N →+ ℤ} (he : e v = 1)
+    {β₀ β₁ : affineChartRing R hi ⊥ →+* B}
+    (hR : ∀ r : R, β₀ (algebraMap R _ r) = β₁ (algebraMap R _ r))
+    (hcommon : ∀ (a₀ : N →+ ℤ), a₀ v = 0 →
+      β₀ (single ⟨a₀, by simp⟩ 1) = β₁ (single ⟨a₀, by simp⟩ 1))
+    (hinv : β₀ (single ⟨e, by simp⟩ 1) * β₁ (single ⟨-e, by simp⟩ 1) = 1) :
+    β₀ = β₁ := by
+  have heq_e : β₁ (single ⟨e, by simp⟩ (1 : R)) = β₀ (single ⟨e, by simp⟩ (1 : R)) :=
+    (IsUnit.of_mul_eq_one_right _ hinv).mul_right_cancel <|
+      (bot_monomial_mul_neg R hi β₁ e).trans hinv.symm
+  have heq_nege : β₀ (single ⟨-e, by simp⟩ (1 : R)) = β₁ (single ⟨-e, by simp⟩ (1 : R)) :=
+    (IsUnit.of_mul_eq_one _ hinv).mul_left_cancel <|
+      (bot_monomial_mul_neg R hi β₀ e).trans hinv.symm
+  refine AddMonoidAlgebra.ringHom_ext (fun r ↦ hR r) (fun a ↦ ?_)
+  rcases le_total 0 (a.val v) with h | h
+  · let k := (a.val v).toNat
+    have hsp : single a (1 : R) =
+        single ⟨a.val - k • e, by simp⟩ 1 * (single ⟨e, by simp⟩ 1) ^ k := by
+      rw [single_pow, one_pow, single_mul_single, one_mul]; congr 1; ext x; simp
+    rw [hsp, map_mul, map_mul, map_pow, map_pow,
+      hcommon _ (by rw [← characterProjection_of_nonneg e a.val h, characterProjection_apply he]),
+      heq_e]
+  · let k := (-a.val v).toNat
+    have hsp : single a (1 : R) =
+        single ⟨a.val + k • e, by simp⟩ 1 * (single ⟨-e, by simp⟩ 1) ^ k := by
+      rw [single_pow, one_pow, single_mul_single, one_mul]
+      congr 1; ext x; simp
+    rw [hsp, map_mul, map_mul, map_pow, map_pow,
+      hcommon _ (by rw [← characterProjection_of_nonpos e a.val h, characterProjection_apply he]),
+      heq_nege]
+
 end Ring
 
 /-! ### Affine charts -/
@@ -382,6 +423,14 @@ theorem specHomRingHom_comp_faceAffineChartMap {σ τ : PointedCone ℝ V}
     specHomRingHom (f ≫ faceAffineChartMap R hi h) =
       (specHomRingHom f).comp (faceAffineChartRingMap R hi h).toRingHom := by
   rw [faceAffineChartMap_def, specHomRingHom_comp_SpecMap]
+
+theorem specHomRingHom_botChartLift {P : Scheme.{u}}
+    (β : affineChartRing R hi ⊥ →+* Γ(P, ⊤)) (w : N) :
+      specHomRingHom (P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β) ≫
+        faceAffineChartMap R hi (bot_isFaceOf_rayCone i w)) =
+        β.comp (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i w)).toRingHom := by
+    rw [← Category.assoc, specHomRingHom_comp_faceAffineChartMap]
+    rw [specHomRingHom_toSpecΓ_comp_SpecMap]
 
 end Scheme
 

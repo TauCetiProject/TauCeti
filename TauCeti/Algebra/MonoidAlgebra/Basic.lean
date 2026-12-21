@@ -638,6 +638,7 @@ theorem mrange_of_le_nonZeroDivisors {R M : Type*} [Semiring R] [Monoid M] [IsCa
       (one_mem (nonZeroDivisors R))
 
 /-- An element supported at a single point is a scalar multiple of the basis element there. -/
+@[to_additive (dont_translate := k) _root_.AddMonoidAlgebra.smul_single_one]
 theorem smul_single_one {k G : Type*} [Semiring k] (g : G) (r : k) :
     r • single g (1 : k) = single g r := by
   rw [smul_single', mul_one]
@@ -801,3 +802,28 @@ theorem AddMonoidAlgebra.mrange_of_le_nonZeroDivisors {R M : Type*} [Semiring R]
   simpa only [AddMonoidAlgebra.of_apply] using
     (TauCeti.AddMonoidAlgebra.single_mem_nonZeroDivisors_iff (m := m.toAdd)).mpr
       (one_mem (nonZeroDivisors R))
+
+
+namespace AddMonoidAlgebra
+
+/-- Multiply the monomial indexed by an additive map by a power with additive exponent. -/
+noncomputable def shiftedMonomial (R : Type*) [CommSemiring R]
+    {A B C : Type*} [AddCommMonoid A] [AddCommMonoid B]
+    [CommSemiring C] (φ : AddMonoidAlgebra R B →+* C) (k : A → B) (d : A → ℕ) (u : C)
+    (hk : k 0 = 0) (hk' : ∀ a b, k (a + b) = k a + k b)
+    (hd : d 0 = 0) (hd' : ∀ a b, d (a + b) = d a + d b) :
+    Multiplicative A →* C where
+  toFun a := φ (single (k a.toAdd) 1) * u ^ d a.toAdd
+  map_one' := by simp [toAdd_one, hk, hd, ← AddMonoidAlgebra.one_def]
+  map_mul' a b := by
+    rw [toAdd_mul, hk', hd', pow_add, mul_mul_mul_comm, ← map_mul, single_mul_single, one_mul]
+
+@[simp] theorem shiftedMonomial_apply (R : Type*) [CommSemiring R]
+    {A B C : Type*} [AddCommMonoid A] [AddCommMonoid B]
+    [CommSemiring C] (φ : AddMonoidAlgebra R B →+* C) (k : A → B) (d : A → ℕ) (u : C)
+    (hk : k 0 = 0) (hk' : ∀ a b, k (a + b) = k a + k b)
+    (hd : d 0 = 0) (hd' : ∀ a b, d (a + b) = d a + d b) (a : Multiplicative A) :
+    shiftedMonomial R φ k d u hk hk' hd hd' a =
+      φ (single (k a.toAdd) 1) * u ^ d a.toAdd := (rfl)
+
+end AddMonoidAlgebra

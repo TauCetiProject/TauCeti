@@ -281,4 +281,92 @@ theorem dualSemigroupEquiv_symm_apply (hi : IsIntegralLattice i) (hi' : IsIntegr
     ((dualSemigroupEquiv hi hi' f e hfe hστ).symm m : N' →+ ℤ) n =
       (m : N →+ ℤ) (f.symm n) := (rfl)
 
+section Shifts
+
+variable (hi : IsIntegralLattice i) {v : N} {e : N →+ ℤ}
+
+/-- Project characters onto the annihilator of `v` along the character `e`. -/
+def characterProjection (v : N) (e : N →+ ℤ) : (N →+ ℤ) →+ (N →+ ℤ) where
+  toFun a := a - a v • e
+  map_zero' := by simp
+  map_add' a b := by simp only [AddMonoidHom.add_apply, add_smul]; abel
+
+@[simp] theorem characterProjection_apply (he : e v = 1) (a : N →+ ℤ) :
+    characterProjection v e a v = 0 := by
+  simp [characterProjection, he]
+
+theorem characterProjection_eq_self (e : N →+ ℤ) {a : N →+ ℤ} (ha : a v = 0) :
+    characterProjection v e a = a := by simp [characterProjection, ha]
+
+theorem characterProjection_of_nonneg (e : N →+ ℤ) (a : N →+ ℤ) (ha : 0 ≤ a v) :
+    characterProjection v e a = a - (a v).toNat • e := by
+  rw [← natCast_zsmul, Int.toNat_of_nonneg ha]
+  rfl
+
+theorem characterProjection_of_nonpos (e : N →+ ℤ) (a : N →+ ℤ) (ha : a v ≤ 0) :
+    characterProjection v e a = a + (-a v).toNat • e := by
+  rw [← natCast_zsmul, Int.toNat_of_nonneg (neg_nonneg.mpr ha), neg_smul, ← sub_eq_add_neg]
+  rfl
+
+/-- Restrict character projection to the nonnegative half-space. -/
+def posShift (he : e v = 1) (a : dualSemigroup hi (rayCone i v)) : dualSemigroup hi (rayCone i v) :=
+  ⟨characterProjection v e a.val,
+    (mem_dualSemigroup_rayCone_iff hi v _).mpr (characterProjection_apply he a.val).ge⟩
+
+@[simp↓] theorem posShift_apply (he : e v = 1) (a : dualSemigroup hi (rayCone i v)) :
+    (posShift hi he a).val v = 0 :=
+  characterProjection_apply he a.val
+
+theorem posShift_add (he : e v = 1) (a b : dualSemigroup hi (rayCone i v)) :
+    posShift hi he (a + b) = posShift hi he a + posShift hi he b :=
+  Subtype.ext (map_add (characterProjection v e) a.val b.val)
+
+/-- Restrict character projection to the nonpositive half-space. -/
+def negShift (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
+    dualSemigroup hi (rayCone i v) :=
+  ⟨characterProjection v e a.val,
+    (mem_dualSemigroup_rayCone_iff hi v _).mpr (characterProjection_apply he a.val).ge⟩
+
+@[simp↓] theorem negShift_apply (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
+    (negShift hi he a).val v = 0 :=
+  characterProjection_apply he a.val
+
+theorem negShift_add (he : e v = 1) (a b : dualSemigroup hi (rayCone i (-v))) :
+    negShift hi he (a + b) = negShift hi he a + negShift hi he b :=
+  Subtype.ext (map_add (characterProjection v e) a.val b.val)
+
+@[simp] theorem posShift_val (he : e v = 1) (a : dualSemigroup hi (rayCone i v)) :
+    (posShift hi he a).val = a.val - (a.val v).toNat • e :=
+  characterProjection_of_nonneg e a.val ((mem_dualSemigroup_rayCone_iff hi v _).mp a.property)
+
+@[simp] theorem negShift_val (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
+    (negShift hi he a).val = a.val + (-a.val v).toNat • e :=
+  characterProjection_of_nonpos e a.val ((mem_dualSemigroup_rayCone_neg_iff hi v _).mp a.property)
+
+theorem negShift_val_add_nsmul_neg (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
+    (negShift hi he a).val + (-a.val v).toNat • (-e) = a.val := by
+  simp [negShift_val]
+
+theorem posShift_eq_of_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i v)}
+    (ha : a.val v = 0) : posShift hi he a = a :=
+  Subtype.ext (characterProjection_eq_self e ha)
+
+theorem negShift_eq_of_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i (-v))}
+    (ha : a.val v = 0) : (negShift hi he a).val = a.val :=
+  characterProjection_eq_self e ha
+
+@[simp] theorem posShift_zero (he : e v = 1) : posShift hi he 0 = 0 :=
+  posShift_eq_of_zero hi he rfl
+
+@[simp] theorem negShift_zero (he : e v = 1) : negShift hi he 0 = 0 := by
+  ext x; simp
+
+theorem negDegree_add (a b : dualSemigroup hi (rayCone i (-v))) :
+    (-((a + b).val v)).toNat = (-a.val v).toNat + (-b.val v).toNat := by
+  have ha := (mem_dualSemigroup_rayCone_neg_iff hi v _).mp a.property
+  have hb := (mem_dualSemigroup_rayCone_neg_iff hi v _).mp b.property
+  rw [AddSubmonoid.coe_add, AddMonoidHom.add_apply, neg_add, Int.toNat_add (by omega) (by omega)]
+
+end Shifts
+
 end TauCeti.Toric

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Scheme
+public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 
 /-!
 # The spectrum of ring and algebra homomorphisms
@@ -138,13 +138,25 @@ namespace AlgebraicGeometry
 universe u
 
 /-- Pull a function on an affine target back to a global section. -/
-@[expose] noncomputable def specHomRingHom {A : Type u} [CommRing A] {P : Scheme.{u}}
+noncomputable def specHomRingHom {A : Type u} [CommRing A] {P : Scheme.{u}}
     (f : P ⟶ Spec (.of A)) : A →+* Γ(P, ⊤) :=
   ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop).hom
 
 theorem specHomRingHom_def {A : Type u} [CommRing A] {P : Scheme.{u}}
     (f : P ⟶ Spec (.of A)) :
     specHomRingHom f = ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop).hom := (rfl)
+
+@[simp] theorem specHomRingHom_toSpecΓ_comp_SpecMap {A : Type u} [CommRing A] {P : Scheme.{u}}
+    (β : A →+* Γ(P, ⊤)) :
+    specHomRingHom (P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β)) = β := by
+  rw [specHomRingHom_def]
+  exact congrArg CommRingCat.Hom.hom (ΓSpecIso_inv_ΓSpec_adjunction_homEquiv
+    (X := P) (CommRingCat.ofHom β))
+
+theorem ext_of_specHomRingHom_eq {A : Type u} [CommRing A] {P : Scheme.{u}}
+    {f g : P ⟶ Spec (.of A)} (h : specHomRingHom f = specHomRingHom g) : f = g := by
+  rw [specHomRingHom_def, specHomRingHom_def] at h
+  exact ext_to_Spec (CommRingCat.hom_ext h)
 
 theorem specHomRingHom_comp_SpecMap {A B : Type u} [CommRing A] [CommRing B]
     {P : Scheme.{u}} (f : P ⟶ Spec (.of B)) (φ : A →+* B) :
