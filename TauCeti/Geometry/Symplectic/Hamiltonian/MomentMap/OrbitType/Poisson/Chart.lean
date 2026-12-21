@@ -174,12 +174,12 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- **Restriction to the slice along a symplectic normal form is Poisson** (Bates–Lerman). Let `Φ`
 be a `G`-equivariant partial diffeomorphism from a `G`-invariant open subset of `M` into the local
-model `Y = G ×_K (𝔪* × V)` which pulls the induced form `τ` of `Y` back to `σ`, as the local normal
-form of a Hamiltonian action provides, and let `j` be a section of `P` with image in `𝔤_ν`. Let `v`
-lie on the zero level of the moment map `μ_V` of the slice, with `[1, 0, v]` in the target of `Φ`,
-and put `s u = Φ⁻¹ [1, 0, u]`. If `σ` is nondegenerate at `s v` and the `G`-invariant functions `H₁`
-and `H₂` are differentiable there, then the Poisson bracket of `H₁` and `H₂` for `σ` at `s v` is
-the Poisson bracket for `ω_V` at `v` of `H₁ ∘ s` and `H₂ ∘ s`. -/
+model `Y = G ×_K (𝔪* × V)`, and let `j` be a section of `P` with image in `𝔤_ν`. Let `v` lie on the
+zero level of the moment map `μ_V` of the slice, with `[1, 0, v]` in the target of `Φ`, and put
+`s u = Φ⁻¹ [1, 0, u]`. If `Φ` pulls the induced form `τ` of `Y` back to `σ` at `s v`, as the local
+normal form of a Hamiltonian action provides, `σ` is nondegenerate at `s v` and the `G`-invariant
+functions `H₁` and `H₂` are differentiable there, then the Poisson bracket of `H₁` and `H₂` for `σ`
+at `s v` is the Poisson bracket for `ω_V` at `v` of `H₁ ∘ s` and `H₂ ∘ s`. -/
 theorem poissonBracket_symm_mk_one_zero :
     letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
       𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
@@ -188,16 +188,20 @@ theorem poissonBracket_symm_mk_one_zero :
     ∀ (Φ : PartialDiffeomorph IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
         M (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) ∞),
       (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) →
-      (∀ x ∈ Φ.source, ∀ a b : TangentSpace IM x,
-        (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).eval₂ (Φ x)
-          (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) Φ x a)
-          (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) Φ x b) =
-          σ.eval₂ x a b) →
       ∀ {j : 𝔪 →ₗ[ℝ] GroupLieAlgebra I G}, (∀ m, P (j m) = m) →
       (∀ (m : 𝔪) (ζ : GroupLieAlgebra I G), ν (⁅j m, ζ⁆ : GroupLieAlgebra I G) = 0) →
       ∀ {H₁ H₂ : M → ℝ}, (∀ (g : G) x, H₁ (g • x) = H₁ x) → (∀ (g : G) x, H₂ (g • x) = H₂ x) →
       ∀ {v : V}, SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 →
       BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈ Φ.target →
+      (∀ a b : TangentSpace IM
+          (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v))),
+        (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).eval₂
+          (Φ (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v))))
+          (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) Φ
+            (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v))) a)
+          (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) Φ
+            (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v))) b) =
+          σ.eval₂ _ a b) →
       (σ.bilinFormAt (Φ.symm
         (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)))).Nondegenerate →
       MDifferentiableAt IM 𝓘(ℝ) H₁
@@ -215,7 +219,7 @@ theorem poissonBracket_symm_mk_one_zero :
     𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
   have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
-  intro Φ hΦG hΦσ j hj hjν H₁ H₂ hH₁ hH₂ v hv hvT hnd hd₁ hd₂
+  intro Φ hΦG j hj hjν H₁ H₂ hH₁ hH₂ v hv hvT hΦσ hnd hd₁ hd₂
   set y := BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)
   set x := Φ.symm y
   have hx : x ∈ Φ.source := Φ.map_target hvT
@@ -233,7 +237,7 @@ theorem poissonBracket_symm_mk_one_zero :
       y).Nondegenerate :=
     have hΦ := Φ.isInvertible_mfderiv (by simp) hx
     hxy ▸ (SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq
-      ⟨hΦ.injective, hΦ.surjective⟩ (hΦσ x hx)).1 hnd
+      ⟨hΦ.injective, hΦ.surjective⟩ hΦσ).1 hnd
   have h₂ := poissonBracket_balancedProductInducedForm_mk_one_zero (hf := hf) hj hjν
     (targetExtension_smul hΦG' hH₁) (targetExtension_smul hΦG' hH₂) hv (hd hd₁) (hd hd₂) hnd'
   -- Near `v`, the restrictions of the extensions to the slice are `H ∘ s`.
@@ -247,13 +251,9 @@ theorem poissonBracket_symm_mk_one_zero :
       fun u ↦ H (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1)
         ((0 : StrongDual ℝ 𝔪), u))) :=
     (targetExtension_eventuallyEq hvT H).comp_tendsto hι.continuousAt
-  rw [SmoothTwoForm.poissonBracket_eq_poissonBracket_comp_symm (by simp) hx (hΦσ x hx) hnd hd₁ hd₂,
-    hxy, SmoothTwoForm.poissonBracket_def,
-    ← (targetExtension_eventuallyEq hvT H₁).hamiltonianVectorField_eq,
-    ← (targetExtension_eventuallyEq hvT H₂).hamiltonianVectorField_eq,
-    ← SmoothTwoForm.poissonBracket_def, h₂, SmoothTwoForm.poissonBracket_def,
-    SmoothTwoForm.poissonBracket_def, (hι' H₁).hamiltonianVectorField_eq,
-    (hι' H₂).hamiltonianVectorField_eq]
+  rw [SmoothTwoForm.poissonBracket_eq_poissonBracket_comp_symm (by simp) hx hΦσ hnd hd₁ hd₂, hxy,
+    ← (targetExtension_eventuallyEq hvT H₁).poissonBracket_eq (targetExtension_eventuallyEq hvT H₂),
+    h₂, (hι' H₁).poissonBracket_eq (hι' H₂)]
 
 /-! ### Vanishing ideals -/
 
