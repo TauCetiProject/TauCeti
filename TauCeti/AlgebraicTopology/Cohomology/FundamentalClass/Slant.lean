@@ -106,15 +106,18 @@ theorem singularKronecker_singularSlant_map_intFundamentalClass (f : C(K, X)) (g
           (((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj (𝟙_ (ModuleCat.{0} ℤ))).map
             (TopCat.ofHom g)).hom (oN.intFundamentalClass hq))) =
       (prod hp oK oN).mapFundamentalClass (by rw [finrank_prod, hp, hq]) (f.prodMap g) := by
-    have h₁ := map_prodMap_intFundamentalClass_prod hp hq oK oN (X := TopCat.of X)
-      (Y := TopCat.of Y) f g
+    have h₁ := (map_prodMap_intFundamentalClass_prod hp hq oK oN (X := TopCat.of X)
+      (Y := TopCat.of Y) f g).trans
+      (TopCat.singularHomologyCrossBilinear_apply ℤ _ _ p q (p + q) rfl _ _)
     have h₂ := (prod hp oK oN).map_uliftIntIso_mapFundamentalClass
       (by rw [finrank_prod, hp, hq]) (f.prodMap g)
-    erw [TopCat.singularHomologyCrossBilinear_apply] at h₁
-    rw [Functor.map_comp, NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply]
-    erw [← h₁, ← h₂]
-    exact (((singularHomologyFunctor (ModuleCat.{0} ℤ) (p + q)).mapIso uliftIntIso).app
-      (TopCat.of (X × Y))).hom_inv_id_apply _
+    rw [Functor.map_comp, NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply, ← h₁]
+    -- `h₂` is stated for `ModuleCat.of ℤ ℤ` and `TopCat.of (X × Y)`, which are the unit
+    -- `𝟙_ (ModuleCat ℤ)` and the product `TopCat.of X ⊗ TopCat.of Y` by definition.
+    exact (congrArg (((singularHomologyFunctor (ModuleCat.{0} ℤ) (p + q)).map
+      uliftIntIso.inv).app (TopCat.of (X × Y))).hom h₂.symm).trans
+      ((((singularHomologyFunctor (ModuleCat.{0} ℤ) (p + q)).mapIso uliftIntIso).app
+        (TopCat.of (X × Y))).hom_inv_id_apply _)
   rw [TopCat.singularKronecker_singularSlant, hcls, evalFundamentalClass_apply]
   exact congrArg (fun F ↦ F.hom ((prod hp oK oN).mapFundamentalClass
     (by rw [finrank_prod, hp, hq]) (f.prodMap g))) (TopCat.singularKronecker_eqToHom
