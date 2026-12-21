@@ -179,21 +179,3 @@ theorem finite_span_range_iterate_of_map_apply_eq_smul {V W : Type*} [AddCommMon
   exact himage ⟨T^[n] v, hmem, rfl⟩
 
 end LinearMap
-
-namespace Module.End
-
-/-- Multiplying an endomorphism by a unit scalar preserves finite generation of its orbit span. -/
-theorem finite_span_range_iterate_unit_smul_iff {R V : Type*} [CommSemiring R]
-    [AddCommMonoid V] [Module R V] (T : Module.End R V) (c : Rˣ) (v : V) :
-    Module.Finite R (Submodule.span R (Set.range fun n : ℕ ↦ ((c : R) • T)^[n] v)) ↔
-      Module.Finite R (Submodule.span R (Set.range fun n : ℕ ↦ T^[n] v)) := by
-  constructor
-  · intro hv
-    exact LinearMap.finite_span_range_iterate_of_map_apply_eq_smul
-      (T := (c : R) • T) (U := T) (c := (↑c⁻¹ : R)) LinearMap.id
-      (fun x ↦ by simp [smul_smul, ← Units.val_mul]) hv
-  · intro hv
-    exact LinearMap.finite_span_range_iterate_of_map_apply_eq_smul
-      (T := T) (U := (c : R) • T) (c := (c : R)) LinearMap.id (fun _ ↦ rfl) hv
-
-end Module.End
