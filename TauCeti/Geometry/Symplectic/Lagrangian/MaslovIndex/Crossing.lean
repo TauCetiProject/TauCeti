@@ -73,6 +73,12 @@ variable {m : ℕ} (e : V ≃ₗ[ℝ] EuclideanSpace ℂ (Fin m)) (φ : (Fin m �
 private noncomputable def coordFrame (T : E →L[ℝ] V) : (Fin m → ℝ) →ₗ[ℝ] EuclideanSpace ℂ (Fin m) :=
   (e : V →ₗ[ℝ] EuclideanSpace ℂ (Fin m)) ∘ₗ (T : E →ₗ[ℝ] V) ∘ₗ φ.toLinearMap
 
+omit [FiniteDimensional ℝ V] in
+/-- The frame in coordinates sends `x` to `e (T (φ x))`. -/
+private theorem coordFrame_apply (T : E →L[ℝ] V) (x : Fin m → ℝ) :
+    coordFrame e φ T x = e (T (φ x)) :=
+  rfl
+
 /-- The entry `(e (T (φ eⱼ)))ᵢ` of the frame in coordinates, a continuous linear functional of
 `T`. -/
 private noncomputable def coordEntry (i j : Fin m) : (E →L[ℝ] V) →L[ℝ] ℂ :=
@@ -143,11 +149,12 @@ private theorem range_inf_ne_bot_of_det_coordIm_eq_zero {L : Submodule ℝ V}
     LinearMap.range (T : E →ₗ[ℝ] V) ⊓ L ≠ ⊥ := by
   obtain ⟨v, hv, hYv⟩ := exists_mulVec_eq_zero_iff.2 h0
   -- `e (T (φ v)) = X v + i Y v` is real, so `T (φ v)` is a nonzero vector of `L`.
-  have hmem : coordFrame e φ T v ∈ realSubspace (Fin m) := by
-    rw [← complexFrame_coordRe_coordIm, ← Submodule.mem_comap, comap_complexFrame_realSubspace]
+  have hmem : T (φ v) ∈ L := by
+    rw [← hL, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, ← coordFrame_apply,
+      ← complexFrame_coordRe_coordIm, ← Submodule.mem_comap, comap_complexFrame_realSubspace]
     exact hYv
   refine (Submodule.ne_bot_iff _).2
-    ⟨T (φ v), ⟨LinearMap.mem_range_self _ _, hL ▸ hmem⟩, fun h ↦ hv (φ.injective ?_)⟩
+    ⟨T (φ v), ⟨LinearMap.mem_range_self _ _, hmem⟩, fun h ↦ hv (φ.injective ?_)⟩
   rw [map_zero]
   exact hT (h.trans (map_zero T).symm)
 
@@ -219,11 +226,12 @@ theorem pairMaslovIndex_const_eq_lagrangianCrossingForm_add_finsum (Λ : ω.Lagr
   · -- The crossing forms in coordinates are those of `Z`.
     simp only [(equivalent_lagrangianCrossingForm_complexFrame he hcomap _ _).sigPos_eq,
       (equivalent_lagrangianCrossingForm_complexFrame he hcomap _ _).sigNeg_eq]
-  · rw [complexFrame_coordRe_coordIm]
-    exact (e.injective.comp (hinj t)).comp φ.injective
+  · intro x y hxy
+    rw [complexFrame_coordRe_coordIm, coordFrame_apply, coordFrame_apply] at hxy
+    exact φ.injective (hinj t (e.injective hxy))
   · rintro _ ⟨x, rfl⟩
-    rw [complexFrame_coordRe_coordIm, hγ t]
-    exact ⟨Z t (φ x), hZ t ▸ LinearMap.mem_range_self _ _, rfl⟩
+    rw [complexFrame_coordRe_coordIm, coordFrame_apply, hγ t]
+    exact Submodule.mem_map_of_mem (hZ t ▸ LinearMap.mem_range_self _ _)
 
 end LagrangianPath
 
