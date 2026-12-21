@@ -88,18 +88,18 @@ theorem pullback_fiberToTotalSpace_negativeSectionClass
   rw [pullback_negativeSectionClass, pullback_fiberToTotalSpace_twistingSheaf,
     pullback_fiberToTotalSpace_fiberClass, inv_one, one_pow, mul_one]
 
-/-- For a `k`-rational point `p`, the fibre map `ℙ¹_k ⟶ F_n` is a morphism over `Spec k`. -/
+/-- The composite to the base is the structure map followed by the map underlying `p`. -/
 @[reassoc]
-theorem fiberToTotalSpace_comp_over {p : Spec (.of k) ⟶ projectiveLine k}
-    (hp : p ≫ (projectiveLine k ↘ Spec (.of k)) = 𝟙 (Spec (.of k))) :
-    fiberToTotalSpace k k n p ≫ (hirzebruchSurface k n ↘ Spec (.of k)) =
-      projectiveLine k ↘ Spec (.of k) := by
-  rw [over_eq, fiberToTotalSpace_projection_assoc, hp, Category.comp_id]
+theorem fiberToTotalSpace_comp_over {p : Spec (.of k) ⟶ projectiveLine R}
+    {q : Spec (.of k) ⟶ Spec (.of R)} (hp : p ≫ (projectiveLine R ↘ Spec (.of R)) = q) :
+    fiberToTotalSpace R k n p ≫ (hirzebruchSurface R n ↘ Spec (.of R)) =
+      (projectiveLine k ↘ Spec (.of k)) ≫ q := by
+  rw [over_eq, fiberToTotalSpace_projection_assoc, hp]
 
 /-- The parametrized fibre over a rational point maps to the surface over the base ring. -/
 instance isOver_fiberToTotalSpace (p : Spec (.of k) ⟶ projectiveLine k) [p.IsOver (Spec (.of k))] :
     (fiberToTotalSpace k k n p).IsOver (Spec (.of k)) := by
-  refine ⟨fiberToTotalSpace_comp_over k n ?_⟩
+  refine ⟨(fiberToTotalSpace_comp_over k k n (p := p) (q := 𝟙 _) ?_).trans (Category.comp_id _)⟩
   simpa only [specOverSpec_over, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id] using
     (Scheme.Hom.isOver_iff (Spec (.of k)) (f := p)).mp inferInstance
 

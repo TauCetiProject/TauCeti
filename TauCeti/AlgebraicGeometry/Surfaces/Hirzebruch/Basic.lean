@@ -51,7 +51,6 @@ namespace TauCeti.AlgebraicGeometry.hirzebruchSurface
 
 variable (R : Type u) [CommRing R] (n : ℕ)
 
-local notation "𝒜" => SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)
 /-- The rank-two vector bundle `𝒪(0) ⊕ 𝒪(n)` on `ℙ¹_R` whose projective bundle is the
 Hirzebruch surface `F_n`. -/
 abbrev bundle : FiniteLocallyFreeSheaf.FixedRank (projectiveLine R) 2 :=

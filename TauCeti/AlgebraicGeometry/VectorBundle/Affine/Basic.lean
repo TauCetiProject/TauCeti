@@ -376,7 +376,7 @@ noncomputable def pullbackSectionsBasisEquiv (p : Spec (.of k) ⟶ X)
       map_smul' := fun a y ↦ by
         have h := F.obj.moduleSpecΓAddEquiv_symm_smul ((Scheme.ΓSpecIso (.of k)).hom a) y
         rw [← ConcreteCategory.comp_apply, Iso.hom_inv_id, ConcreteCategory.id_apply] at h
-        rw [← ofHom_ΓSpecRingEquiv] at h
+        rw [← ΓSpecRingEquiv_apply] at h
         exact h }
   exact (Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).mapIso
     (eqToIso hF.symm) |>.toLinearEquiv.trans (e.trans b.equivFun)

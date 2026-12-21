@@ -93,9 +93,9 @@ theorem fiberIso_hom_projection :
     (fiberIso k E p hr).hom ≫ projection (Spec (.of k))
       ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj =
       Proj 𝒜 ↘ Spec (.of k) := by
+  rw [fiberIso_hom_eq]
   -- Rewriting projection_def fails to match the bundled pullback sheaf at implicit transparency.
-  change ((Φ).hom ≫ (Ψ).hom ≫
-    (fiberAlg k E p).relativeProjIsoProj.inv) ≫ (fiberAlg k E p).relativeProjToBase = _
+  change _ ≫ (fiberAlg k E p).relativeProjToBase = _
   rw [
     Category.assoc, Category.assoc, CommMon.relativeProjIsoProj_inv_relativeProjToBase,
     ← Category.assoc (Ψ).hom, sectionsProjIso_hom_toSpecCoeff,
