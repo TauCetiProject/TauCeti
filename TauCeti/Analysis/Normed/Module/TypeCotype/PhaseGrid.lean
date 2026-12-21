@@ -15,10 +15,12 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 /-!
 # Phase-grid lower bounds for type of finite supremum spaces
 
-If `J ≥ 3` and `J ^ n ≤ card κ`, the phase grid gives a lower bound
-`cos (π / J) * (n + 1) ^ (1 - 1 / p)` for the phase type constant at length `n + 1`
-of the complex supremum space `κ → ℂ`. Taking `J = 3` gives the logarithmic lower bound
-`(1 + floor (log₃ (card κ))) ^ (1 - 1 / p) / 2` for its uniform type constant.
+The coordinate vectors of complex `ℓ¹` in dimension `N ≥ 1` show that its phase type constant
+at length `N` is at least `N ^ (1 - 1 / p)`. If `J ≥ 3` and `J ^ n ≤ card κ`, the phase grid
+transports this to a lower bound `cos (π / J) * (n + 1) ^ (1 - 1 / p)` for the phase type
+constant at length `n + 1` of the complex supremum space `κ → ℂ`. Taking `J = 3` gives the
+logarithmic lower bound `(1 + floor (log₃ (card κ))) ^ (1 - 1 / p) / 2` for its uniform type
+constant.
 The sequence exponent is at least one, and the random moment may be any positive finite number.
 These bounds quantify the obstruction to nontrivial type furnished by supremum blocks.
 
@@ -35,6 +37,20 @@ open TauCeti.Probability
 open scoped ENNReal Real
 
 namespace TauCeti.TypeCotype
+
+/-- Complex `ℓ¹` of nonzero dimension `N` has phase type constant at length `N` at least
+`N ^ (1 - 1 / p)`, witnessed by its coordinate vectors. -/
+theorem ofReal_rpow_le_typeAt_piLp_one_phaseLaw {N : ℕ} (hN : 0 < N)
+    {p s : ℝ} (hp : 0 < p) (hs : 0 < s) :
+    ENNReal.ofReal ((N : ℝ) ^ (1 - 1 / p)) ≤
+      typeAt (PiLp 1 (fun _ : Fin N ↦ ℂ)) phaseLaw (.ofReal p) (.ofReal s) N := by
+  have hlower := div_le_typeAt (ν := phaseLaw) (p := .ofReal p) (s := .ofReal s)
+    (fun i : Fin N ↦ PiLp.single 1 i (1 : ℂ))
+  rw [lawNorm_phaseLaw, steinhausMoment_piLp_one_single hs,
+    norm_toLp_piLp_single_one hp, Fintype.card_fin] at hlower
+  have hN' : (0 : ℝ) < N := Nat.cast_pos.mpr hN
+  rwa [Real.rpow_sub hN', Real.rpow_one,
+    ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos hN' _)]
 
 /-- A complex supremum space with at least `J ^ n` coordinates has phase type constant at
 length `n + 1` at least `cos (π / J) * (n + 1) ^ (1 - 1 / p)`. -/
@@ -55,22 +71,13 @@ theorem ofReal_cos_mul_rpow_le_typeAt_pi_phaseLaw {κ : Type*} [Fintype κ]
   have htransport := T.toLinearMap.typeAt_le (M := 1)
     (fun x ↦ hanti.le_mul_norm (map_zero T) x) (T.le_of_opNorm_le hT)
       (ν := phaseLaw) (p := .ofReal p) (s := .ofReal s) (n := n + 1)
-  have hlower := div_le_typeAt (ν := phaseLaw) (p := .ofReal p) (s := .ofReal s)
-    (fun i : Fin (n + 1) ↦ PiLp.single 1 i (1 : ℂ))
-  rw [lawNorm_phaseLaw, steinhausMoment_piLp_one_single hs,
-    norm_toLp_piLp_single_one hp₀, Fintype.card_fin] at hlower
-  have hn : (0 : ℝ) < n + 1 := by positivity
-  have hlower' : ENNReal.ofReal ((n + 1 : ℝ) ^ (1 - 1 / p)) ≤
-      typeAt (PiLp 1 (fun _ : Fin (n + 1) ↦ ℂ)) phaseLaw
-        (.ofReal p) (.ofReal s) (n + 1) := by
-    rw [Real.rpow_sub hn, Real.rpow_one,
-      ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos hn _)]
-    simpa only [Nat.cast_add, Nat.cast_one] using hlower
+  have hlower := ofReal_rpow_le_typeAt_piLp_one_phaseLaw n.succ_pos hp₀ hs
+  rw [Nat.cast_succ] at hlower
   apply le_trans ?_ S.typeAt_le
   rw [ENNReal.ofReal_mul hc.le,
     ENNReal.mul_le_iff_le_inv (ENNReal.ofReal_pos.mpr hc).ne' ENNReal.ofReal_ne_top,
     ← ENNReal.ofReal_inv_of_pos hc]
-  simpa only [ENNReal.coe_one, mul_one, ENNReal.ofNNReal_toNNReal] using hlower'.trans htransport
+  simpa only [ENNReal.coe_one, mul_one, ENNReal.ofNNReal_toNNReal] using hlower.trans htransport
 
 /-- The uniform phase type constant of a nonzero finite complex supremum space has the
 base-three logarithmic lower bound, at every positive finite random moment. -/
