@@ -149,7 +149,7 @@ private theorem tensorCombination_apply {𝕜 ι E E' : Type*} [RCLike 𝕜] [No
       Completion (E ⊗[𝕜] E')) := by
   simp only [tensorCombination, Finsupp.linearCombination_apply, Finsupp.sum,
     TensorProduct.tmulCLM_apply, ← Completion.coe_smul, ← TensorProduct.smul_tmul']
-  exact (map_sum (Completion.toComplₗᵢ (𝕜 := 𝕜) (E := E ⊗[𝕜] E')) _ _).symm
+  rw [← Completion.coe_toComplₗᵢ (𝕜 := 𝕜), map_sum]
 
 private theorem rTensorCompletion_tensorCombination {𝕜 ι E E' E₂ : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedAddCommGroup E']
