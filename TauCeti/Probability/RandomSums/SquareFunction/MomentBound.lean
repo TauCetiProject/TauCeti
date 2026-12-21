@@ -11,7 +11,6 @@ public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.SquareFunction
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.RandomSums.Norm.Index
