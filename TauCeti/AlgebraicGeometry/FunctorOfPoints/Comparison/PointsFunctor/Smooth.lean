@@ -123,18 +123,23 @@ theorem hasAtlas_algPointsFunctor_obj {Y : Over (Spec (CommRingCat.of R))} (d : 
     ‹QuasiCompact (Limits.pullback.snd _ _)›
   (hasAtlas_pointsFunctor_obj d).of_iso ((algPointsFunctorIso R k).app Y).symm
 
+end BaseChange
+
+end TauCeti.CommAlgCat
+
+namespace TauCeti.FunctorOfPoints
+
+variable {R k : Type u} [CommRing R] [CommRing k] [Algebra R k]
+
 /-- **Smooth schemes are charted.** If the base change of `Y` to `k` is separated, quasi-compact
 and smooth of relative dimension `d` over `Spec k`, then `Y` is charted over `k`: its points on
 `k`-algebras have an atlas, hence a charting subfunctor. No hypothesis on `k` is needed. -/
-theorem _root_.TauCeti.FunctorOfPoints.isCharted_of_smooth {Y : Over (Spec (CommRingCat.of R))}
-    (d : ℕ)
+theorem isCharted_of_smooth {Y : Over (Spec (CommRingCat.of R))} (d : ℕ)
     [IsSeparated (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))]
     [QuasiCompact (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))]
     [SmoothOfRelativeDimension d
       (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))] :
     IsCharted Y k :=
-  ⟨(hasAtlas_algPointsFunctor_obj d).exists_isChartingSubfunctor⟩
+  ⟨(CommAlgCat.hasAtlas_algPointsFunctor_obj d).exists_isChartingSubfunctor⟩
 
-end BaseChange
-
-end TauCeti.CommAlgCat
+end TauCeti.FunctorOfPoints
