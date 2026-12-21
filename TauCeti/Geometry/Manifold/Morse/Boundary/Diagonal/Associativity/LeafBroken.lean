@@ -102,12 +102,36 @@ variable {φ₀ φ₁ φ₂ φ₃ : M → ℝ} {Z₀ Z₁ Z₂ Z₃ : (x : M) �
 
 /-! ### Leaves of the root vertex and of the inner vertex -/
 
-/-- Points on a common orbit of the reversed flow are points on a common orbit of the flow. -/
-private theorem exists_neg_flow_eq_iff (hZ : IsAdaptedPseudoGradient φ₁ Z₁)
-    (hφ : IsMorse 𝓘(ℝ, E) φ₁) (u v : M) :
-    (∃ t, (hZ.neg hφ).flow t u = v) ↔ ∃ t, hZ.flow t u = v := by
-  simp only [hZ.neg_flow hφ, Flow.reverse_apply]
-  exact ⟨fun ⟨t, h⟩ ↦ ⟨-t, h⟩, fun ⟨t, h⟩ ↦ ⟨-t, by rwa [neg_neg]⟩⟩
+/-- **Reversing the index count of a broken leaf.** Let `p` be a critical point of `φ₀` with a
+point of its unstable set, and `b'` and `b` critical points of `φ₁` with points of their stable
+sets, where `ind b' = ind b + 1` and `ind b' + k = ind p + 1`. Then the Morse indices for `-φ₀` and
+`-φ₁` satisfy `ind b = ind b' + 1` and `ind p + k = ind b' + 1`. -/
+private theorem manifoldMorseIndex_neg_of_add_eq_add_one (hZ₀ : IsAdaptedPseudoGradient φ₀ Z₀)
+    (hZ₁ : IsAdaptedPseudoGradient φ₁ Z₁) (hφ₀ : IsMorse 𝓘(ℝ, E) φ₀) (hφ₁ : IsMorse 𝓘(ℝ, E) φ₁)
+    {p b b' u v w : M} {k : ℕ} (hu : u ∈ hZ₀.flow.unstableSet p)
+    (hv : v ∈ hZ₁.flow.stableSet b') (hw : w ∈ hZ₁.flow.stableSet b)
+    (hbb' : manifoldMorseIndex 𝓘(ℝ, E) φ₁ b' = manifoldMorseIndex 𝓘(ℝ, E) φ₁ b + 1)
+    (hrig : manifoldMorseIndex 𝓘(ℝ, E) φ₁ b' + k = manifoldMorseIndex 𝓘(ℝ, E) φ₀ p + 1) :
+    manifoldMorseIndex 𝓘(ℝ, E) (-φ₁) b = manifoldMorseIndex 𝓘(ℝ, E) (-φ₁) b' + 1 ∧
+      manifoldMorseIndex 𝓘(ℝ, E) (-φ₀) p + k = manifoldMorseIndex 𝓘(ℝ, E) (-φ₁) b' + 1 := by
+  -- The Morse indices for `-φ₀` and `-φ₁` are `n - ind`, at the nondegenerate critical points.
+  have hp := hφ₀.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+    (hZ₀.mfderiv_eq_zero_of_mem_unstableSet hu)
+  have hb' := hφ₁.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+    (hZ₁.mfderiv_eq_zero_of_mem_stableSet hv)
+  have hb := hφ₁.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+    (hZ₁.mfderiv_eq_zero_of_mem_stableSet hw)
+  refine ⟨hb'.manifoldMorseIndex_neg_eq_add_one_of_eq_add_one hb hbb', ?_⟩
+  have := hp.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  have := hb'.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  omega
+
+/-- A record `(w, v)` lies on the level of `a` and on an orbit of the reversed flow through `w`
+exactly when it does so for the flow. -/
+private theorem neg_apply_eq_and_exists_neg_flow_eq_iff (hZ : IsAdaptedPseudoGradient φ₁ Z₁)
+    (hφ : IsMorse 𝓘(ℝ, E) φ₁) (a w v : M) :
+    ((-φ₁) w = (-φ₁) a ∧ ∃ t, (hZ.neg hφ).flow t w = v) ↔ (φ₁ w = φ₁ a ∧ ∃ t, hZ.flow t w = v) := by
+  rw [hZ.exists_neg_flow_eq_iff hφ, Pi.neg_apply, Pi.neg_apply, neg_inj]
 
 /-- **Half-open gluing charts at a tree broken at a leaf of the root vertex.** Let `Z₁` be a
 Morse–Smale pseudo-gradient adapted to a Morse function `φ₁`, `Z₀` a pseudo-gradient adapted to a
@@ -153,13 +177,8 @@ theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_of_rootLeaf
     (hZ₁.unstableSet_eq_stableSet_neg hφ₁ a).symm
   have hs₀ (a : M) : (hZ₀.neg hφ₀).flow.stableSet a = hZ₀.flow.unstableSet a :=
     (hZ₀.unstableSet_eq_stableSet_neg hφ₀ a).symm
-  -- The Morse indices for `-φ₀` and `-φ₁` are `n - ind`, at the nondegenerate critical points.
-  have hp := hφ₀.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-    (hZ₀.mfderiv_eq_zero_of_mem_unstableSet hx.1)
-  have hb' := hφ₁.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-    (hZ₁.mfderiv_eq_zero_of_mem_stableSet hx.2.1)
-  have hb := hφ₁.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-    (hZ₁.mfderiv_eq_zero_of_mem_stableSet ha₁.2)
+  obtain ⟨hind, hrig'⟩ := manifoldMorseIndex_neg_of_add_eq_add_one hZ₀ hZ₁ hφ₀ hφ₁ hx.1 hx.2.1
+    ha₁.2 hbb' ((add_assoc _ _ _).symm.trans hrig)
   -- For the reversed fields the configuration is broken at the root.
   obtain ⟨N, δ, hδ, e, he, hN, hNw⟩ :=
     (h₁.neg hφ₁).exists_homeomorph_Ico_of_tree (hZ₀.neg hφ₀) hZ₂ hZ₃ hφ₁.neg hG
@@ -168,10 +187,7 @@ theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_of_rootLeaf
         rw [hu₁] at hu ⊢
         rw [hs₀] at hb ⊢
         exact (htr hy hb hu hc hd).swap_root)
-      hS (hb'.manifoldMorseIndex_neg_eq_add_one_of_eq_add_one hb hbb')
-      (by have := hp.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-          have := hb'.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-          omega)
+      hS hind ((add_assoc _ _ _).trans hrig')
       (by rw [hu₁, hs₁]; exact ⟨ha₁.2, ha₁.1⟩) (by rw [hu₁, hs₀]; exact ⟨hx.2.1, hx.1, hx.2.2⟩)
   -- The records of the reversed trees are the records of the trees.
   have hrec (w : M × (ℝ × M)) :
@@ -181,7 +197,7 @@ theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_of_rootLeaf
       ((w.2.2 ∈ hZ₀.flow.unstableSet p ∧ w.2.2 ∈ hZ₁.flow.stableSet b ∧
         G w.2 ∈ hZ₂.flow.stableSet c ∧ G w.2 ∈ hZ₃.flow.stableSet d) ∧
         φ₁ w.1 = φ₁ a₁ ∧ ∃ t, hZ₁.flow t w.1 = w.2.2) := by
-    rw [hu₁, hs₀, exists_neg_flow_eq_iff hZ₁ hφ₁, Pi.neg_apply, Pi.neg_apply, neg_inj]
+    rw [hu₁, hs₀, neg_apply_eq_and_exists_neg_flow_eq_iff hZ₁ hφ₁]
     tauto
   exact ⟨N, δ, hδ, e, he, hN.trans (insert_subset_insert fun w hw ↦ ⟨hw.1, (hrec w).1 hw.2⟩),
     nhdsWithin_mono _ (insert_subset_insert fun w hw ↦ (hrec w).2 hw) hNw⟩
@@ -226,13 +242,9 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_of_innerLeaf_readInne
     (hZ₂.unstableSet_eq_stableSet_neg hφ₂ a).symm
   have hs₀ (a : M) : (hZ₀.neg hφ₀).flow.stableSet a = hZ₀.flow.unstableSet a :=
     (hZ₀.unstableSet_eq_stableSet_neg hφ₀ a).symm
-  -- The Morse indices for `-φ₀` and `-φ₂` are `n - ind`, at the nondegenerate critical points.
-  have hp := hφ₀.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-    (hZ₀.mfderiv_eq_zero_of_mem_unstableSet hx.1)
-  have hc' := hφ₂.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-    (hZ₂.mfderiv_eq_zero_of_mem_stableSet hx.2.2.1)
-  have hc := hφ₂.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-    (hZ₂.mfderiv_eq_zero_of_mem_stableSet ha₁.2)
+  obtain ⟨hind, hrig'⟩ := manifoldMorseIndex_neg_of_add_eq_add_one hZ₀ hZ₂ hφ₀ hφ₂ hx.1 hx.2.2.1
+    ha₁.2 hcc' (k := manifoldMorseIndex 𝓘(ℝ, E) φ₃ d + manifoldMorseIndex 𝓘(ℝ, E) φ₁ b)
+    (by omega)
   -- Read from its inner vertex, as a tree for `G'` and the fields `-Z₂`, `Z₃`, `-Z₀` and `Z₁`,
   -- the configuration is broken at the root.
   exact (h₂.neg hφ₂).exists_homeomorph_Ico_of_tree hZ₃ (hZ₀.neg hφ₀) hZ₁ hφ₂.neg hG'
@@ -247,10 +259,7 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_of_innerLeaf_readInne
         (by rw [hGG']; exact hb)
       exact hy' ▸ htr'.of_leftInverse (hG.mdifferentiableAt (by simp))
         (hG'.mdifferentiableAt (by simp)) hG'G)
-    (x := (x.1, G x)) hS (hc'.manifoldMorseIndex_neg_eq_add_one_of_eq_add_one hc hcc')
-    (by have := hp.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-        have := hc'.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-        omega)
+    (x := (x.1, G x)) hS hind (by omega)
     (by rw [hu₂, hs₂]; exact ⟨ha₁.2, ha₁.1⟩)
     (by rw [hu₂, hs₀, hG'G]; exact ⟨hx.2.2.1, hx.2.2.2, hx.1, hx.2.1⟩)
 
@@ -308,7 +317,9 @@ theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_of_innerLeaf
     fun v ↦ hG'G (t, v)⟩
   set κ := (Homeomorph.refl M).prodCongr
     (Homeomorph.prodShear (Homeomorph.refl ℝ) σ hG'.continuous hG.continuous)
-  have hκ (u : M × (ℝ × M)) : κ u = (u.1, (u.2.1, G' u.2)) := rfl
+  have hκ (u : M × (ℝ × M)) : κ u = (u.1, (u.2.1, G' u.2)) := by
+    rw [Homeomorph.coe_prodCongr, Prod.map_apply, Homeomorph.prodShear_apply]
+    simp [σ]
   have hκ₀ : κ (a₁, (x.1, G x)) = (a₁, x) := by rw [hκ, hG'G]
   -- The records of the trees read from the inner vertex are the records of the trees.
   have hrec (u : M × (ℝ × M)) :
@@ -320,7 +331,7 @@ theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_of_innerLeaf
         φ₂ (κ u).1 = φ₂ a₁ ∧ ∃ t, hZ₂.flow t (κ u).1 = G (κ u).2 := by
     rw [hκ]
     dsimp only
-    rw [hGG', hu₂, hs₀, exists_neg_flow_eq_iff hZ₂ hφ₂, Pi.neg_apply, Pi.neg_apply, neg_inj]
+    rw [hGG', hu₂, hs₀, neg_apply_eq_and_exists_neg_flow_eq_iff hZ₂ hφ₂]
     tauto
   have hset : insert (a₁, (x.1, G x)) {u : M × (ℝ × M) |
       (u.2.2 ∈ (hZ₂.neg hφ₂).flow.unstableSet c ∧ u.2.2 ∈ hZ₃.flow.stableSet d ∧
@@ -351,20 +362,6 @@ variable {f₀ f₁ f₂ f₃ g g' : M → ℝ} {X₀ X₁ X₂ X₃ Y Y' : (x :
   {hX₂ : IsAdaptedPseudoGradient f₂ X₂} {hX₃ : IsAdaptedPseudoGradient f₃ X₃}
   {hY : IsAdaptedPseudoGradient g Y} {hY' : IsAdaptedPseudoGradient g' Y'}
   {p q q' r r' s s' a₁ : M} {x : ℝ × M}
-
-omit [CompactSpace M] [T2Space M] in
-/-- A configuration with half-open charts of records of trees of `T` is a limit of trees of `T`. -/
-private theorem mem_closure_of_exists_homeomorph_Ico {T : Set (ℝ × M)} {Q : M × (ℝ × M) → Prop}
-    (h : ∃ (N : Set (M × (ℝ × M))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
-      (e ⟨0, left_mem_Ico.2 hδ⟩ : M × (ℝ × M)) = (a₁, x) ∧
-      N ⊆ insert (a₁, x) {w | w.2 ∈ T ∧ Q w} ∧
-      N ∈ 𝓝[insert (a₁, x) {w | w.2 ∈ T ∧ Q w}] (a₁, x)) :
-    x ∈ closure T := by
-  obtain ⟨N, δ, hδ, e, he, hN, -⟩ := h
-  -- Away from `0`, the arc records trees of `T`, and it starts at `(a₁, x)`.
-  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
-    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
-    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
 
 /-! #### The first leaf -/
 
@@ -450,10 +447,12 @@ theorem mem_closure_morseTreeSlice_of_firstLeaf (h : IsMorseSmaleTree hX₀ hX�
     (hx : x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q' r s) :
     x ∈ closure (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) := by
   rcases (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hrig.le hx).lt_or_gt with hneg | hpos
-  exacts [mem_closure_of_exists_homeomorph_Ico
-      (h.exists_homeomorph_Ico_of_firstLeaf_of_neg h₁ hf₀ hf₁ hrig hq ha₁ hx hneg),
-    mem_closure_of_exists_homeomorph_Ico
-      (h.exists_homeomorph_Ico_of_firstLeaf_of_pos h₁ hf₀ hf₁ hrig hq ha₁ hx hpos)]
+  · obtain ⟨N, δ, hδ, e, he, hN, -⟩ :=
+      h.exists_homeomorph_Ico_of_firstLeaf_of_neg h₁ hf₀ hf₁ hrig hq ha₁ hx hneg
+    exact map_mem_closure_of_homeomorph_Ico continuous_snd hδ e he hN fun _ hw ↦ hw.1
+  · obtain ⟨N, δ, hδ, e, he, hN, -⟩ :=
+      h.exists_homeomorph_Ico_of_firstLeaf_of_pos h₁ hf₀ hf₁ hrig hq ha₁ hx hpos
+    exact map_mem_closure_of_homeomorph_Ico continuous_snd hδ e he hN fun _ hw ↦ hw.1
 
 /-! #### The second leaf -/
 
@@ -547,10 +546,12 @@ theorem mem_closure_morseTreeSlice_of_secondLeaf (h : IsMorseSmaleTree hX₀ hX�
     (hx : x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r' s) :
     x ∈ closure (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) := by
   rcases (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hrig.le hx).lt_or_gt with hneg | hpos
-  exacts [mem_closure_of_exists_homeomorph_Ico
-      (h.exists_homeomorph_Ico_of_secondLeaf_of_neg h₂ hf₀ hf₂ hrig hr ha₁ hx hneg),
-    mem_closure_of_exists_homeomorph_Ico
-      (h.exists_homeomorph_Ico_of_secondLeaf_of_pos h₂ hf₀ hf₂ hrig hr ha₁ hx hpos)]
+  · obtain ⟨N, δ, hδ, e, he, hN, -⟩ :=
+      h.exists_homeomorph_Ico_of_secondLeaf_of_neg h₂ hf₀ hf₂ hrig hr ha₁ hx hneg
+    exact map_mem_closure_of_homeomorph_Ico continuous_snd hδ e he hN fun _ hw ↦ hw.1
+  · obtain ⟨N, δ, hδ, e, he, hN, -⟩ :=
+      h.exists_homeomorph_Ico_of_secondLeaf_of_pos h₂ hf₀ hf₂ hrig hr ha₁ hx hpos
+    exact map_mem_closure_of_homeomorph_Ico continuous_snd hδ e he hN fun _ hw ↦ hw.1
 
 /-! #### The third leaf -/
 
@@ -642,10 +643,12 @@ theorem mem_closure_morseTreeSlice_of_thirdLeaf (h : IsMorseSmaleTree hX₀ hX�
     (hx : x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s') :
     x ∈ closure (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) := by
   rcases (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hrig.le hx).lt_or_gt with hneg | hpos
-  exacts [mem_closure_of_exists_homeomorph_Ico
-      (h.exists_homeomorph_Ico_of_thirdLeaf_of_neg h₃ hf₀ hf₃ hrig hs ha₁ hx hneg),
-    mem_closure_of_exists_homeomorph_Ico
-      (h.exists_homeomorph_Ico_of_thirdLeaf_of_pos h₃ hf₀ hf₃ hrig hs ha₁ hx hpos)]
+  · obtain ⟨N, δ, hδ, e, he, hN, -⟩ :=
+      h.exists_homeomorph_Ico_of_thirdLeaf_of_neg h₃ hf₀ hf₃ hrig hs ha₁ hx hneg
+    exact map_mem_closure_of_homeomorph_Ico continuous_snd hδ e he hN fun _ hw ↦ hw.1
+  · obtain ⟨N, δ, hδ, e, he, hN, -⟩ :=
+      h.exists_homeomorph_Ico_of_thirdLeaf_of_pos h₃ hf₀ hf₃ hrig hs ha₁ hx hpos
+    exact map_mem_closure_of_homeomorph_Ico continuous_snd hδ e he hN fun _ hw ↦ hw.1
 
 end IsAdaptedPseudoGradient.IsMorseSmaleTree
 

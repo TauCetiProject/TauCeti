@@ -391,31 +391,6 @@ variable {f₀ f₁ f₂ f₃ g g' : M → ℝ} {X₀ X₁ X₂ X₃ Y Y' : (x :
   {hY : IsAdaptedPseudoGradient g Y} {hY' : IsAdaptedPseudoGradient g' Y'}
   {p a q r s a₁ : M} {x : ℝ × M}
 
-omit [CompactSpace M] [T2Space M] in
-/-- Half-open charts of records transfer between two sets of trees which agree over a
-neighbourhood `S` of the length of `x`: the trees `y` of `T` with `y.1 ∈ S` are those satisfying
-`P`. -/
-theorem exists_homeomorph_Ico_of_forall_fst_mem {S : Set ℝ} {P : ℝ × M → Prop}
-    {T : Set (ℝ × M)} {Q : M × (ℝ × M) → Prop} {a₁ : M} {x : ℝ × M} (hS : S ∈ 𝓝 x.1)
-    (hT : ∀ y : ℝ × M, y.1 ∈ S → (y ∈ T ↔ P y))
-    (h : ∃ (N : Set (M × (ℝ × M))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
-      (e ⟨0, left_mem_Ico.2 hδ⟩ : M × (ℝ × M)) = (a₁, x) ∧
-      N ⊆ insert (a₁, x) {w | w.2.1 ∈ S ∧ P w.2 ∧ Q w} ∧
-      N ∈ 𝓝[insert (a₁, x) {w | P w.2 ∧ Q w}] (a₁, x)) :
-    ∃ (N : Set (M × (ℝ × M))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
-      (e ⟨0, left_mem_Ico.2 hδ⟩ : M × (ℝ × M)) = (a₁, x) ∧
-      N ⊆ insert (a₁, x) {w | w.2 ∈ T ∧ Q w} ∧
-      N ∈ 𝓝[insert (a₁, x) {w | w.2 ∈ T ∧ Q w}] (a₁, x) := by
-  obtain ⟨N, δ, hδ, e, he, hN, hNw⟩ := h
-  refine ⟨N, δ, hδ, e, he, hN.trans (insert_subset_insert fun w hw ↦
-    ⟨(hT w.2 hw.1).2 hw.2.1, hw.2.2⟩), ?_⟩
-  -- Near `(a₁, x)` the lengths lie in `S`.
-  rw [nhdsWithin_restrict' _
-    ((continuous_fst.comp continuous_snd).continuousAt.preimage_mem_nhds hS)]
-  refine nhdsWithin_mono _ ?_ hNw
-  rintro w ⟨rfl | ⟨hw, hw'⟩, hwS⟩
-  exacts [Or.inl rfl, Or.inr ⟨(hT w.2 hwS).1 hw, hw'⟩]
-
 /-- **Trees broken at the root are endpoints.** For Morse–Smale trees, with `X₀` Morse–Smale and
 `f₀` Morse, let `a₁` be a point of a trajectory of `X₀` from `p` to a critical point `a` with
 `ind p = ind a + 1`, and `x` a tree from `a` to `q`, `r` and `s`, where
@@ -477,9 +452,7 @@ theorem mem_closure_morseTreeSlice_of_root (h : IsMorseSmaleTree hX₀ hX₁ hX�
     x ∈ closure (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) := by
   obtain ⟨N, δ, hδ, e, he, hN, -⟩ := h.exists_homeomorph_Ico_of_root h₀ hf₀ hpa haqrs ha₁ hx
   -- Away from `0`, the arc records trees from `p`, and it starts at `(a₁, x)`.
-  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
-    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
-    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
+  exact map_mem_closure_of_homeomorph_Ico continuous_snd hδ e he hN fun _ hw ↦ hw.1
 
 end IsAdaptedPseudoGradient.IsMorseSmaleTree
 

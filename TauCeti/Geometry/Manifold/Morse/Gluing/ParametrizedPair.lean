@@ -181,9 +181,7 @@ theorem mem_closure_parametrizedPairSlice_of_source (h : IsParametrizedMorseSmal
     z ∈ closure (hX₀.parametrizedPairSlice hX₁ Φ p b) := by
   obtain ⟨N, δ, hδ, e, he, hN, -⟩ := h.exists_homeomorph_Ico_of_source h₀ hf₀ hΦ hpa hab ha₁ hz hz₁
   -- Away from `0`, the arc records pairs of the parametrized intersection, and it starts at `z`.
-  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
-    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
-    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
+  exact map_mem_closure_of_homeomorph_Ico continuous_snd hδ e he hN fun _ hw ↦ hw.1
 
 end Source
 
@@ -258,10 +256,8 @@ theorem exists_homeomorph_Ico_of_target (h : IsParametrizedMorseSmalePair hX₀ 
     rw [mem_preimage, mem_insert_iff, mem_insert_iff, ← hκ₀, κ.injective.eq_iff]
     refine or_congr_right ?_
     simp only [mem_ofPred_eq, hκ, hΦΨ,
-      mem_parametrizedPairSlice_neg_iff hX₀ hX₁ hf₀ hf₁ hΦΨ, hX₁.neg_flow hf₁, Pi.neg_apply,
-      neg_inj, Flow.reverse_apply]
-    refine and_congr_right fun _ ↦ and_congr_right fun _ ↦
-      ⟨fun ⟨t, ht⟩ ↦ ⟨-t, ht⟩, fun ⟨t, ht⟩ ↦ ⟨-t, by rwa [neg_neg]⟩⟩
+      mem_parametrizedPairSlice_neg_iff hX₀ hX₁ hf₀ hf₁ hΦΨ, hX₁.exists_neg_flow_eq_iff hf₁,
+      Pi.neg_apply, neg_inj]
   rw [hset] at hN hNw
   refine ⟨κ '' N, δ, hδ, e.trans (κ.image N), ?_, ?_, ?_⟩
   · simp [he, hκ₀]
@@ -286,9 +282,7 @@ theorem mem_closure_parametrizedPairSlice_of_target (h : IsParametrizedMorseSmal
   obtain ⟨N, δ, hδ, e, he, hN, -⟩ :=
     h.exists_homeomorph_Ico_of_target h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hbr hpb ha₂ hz hz₁
   -- Away from `0`, the arc records pairs of the parametrized intersection, and it starts at `z`.
-  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
-    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
-    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
+  exact map_mem_closure_of_homeomorph_Ico continuous_snd hδ e he hN fun _ hw ↦ hw.1
 
 end Target
 
