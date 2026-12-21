@@ -435,17 +435,36 @@ theorem mem_range_floorPairIncl (a : Fin ϱ) (i : SplitIndex ϱ μ) :
 
 /-- Extension by zero along `a.floorPairIncl`: the coordinate at `e*_a`, the extension of the
 coordinates of `V_{a+1}`, and the coordinate at `e_a`. -/
-theorem extend_floorPairIncl {A : Type*} [Semiring A] [Finite μ] [DecidableEq μ] (a : Fin ϱ)
+theorem extend_floorPairIncl {A : Type*} [Semiring A] [DecidableEq μ] (a : Fin ϱ)
     (x : SplitIndex 1 {i : SplitIndex ϱ μ // (a : ℕ) + 1 ≤ splitFloor i} → A) :
     Function.extend a.floorPairIncl x 0 = x (.inr (.inr 0)) • Pi.single (.inr (.inr a)) 1 +
       Function.extend Subtype.val (fun i ↦ x (.inr (.inl i))) 0 +
         x (.inl 0) • Pi.single (.inl a) 1 := by
-  cases nonempty_fintype μ
-  rw [← one_mulVec (Function.extend a.floorPairIncl x 0),
-    mulVec_extend_zero a.floorPairIncl_injective,
-    ← one_mulVec (Function.extend Subtype.val _ 0), mulVec_extend_zero Subtype.val_injective]
   ext i
-  simp [mulVec_apply_eq_sum, Pi.single_apply, Matrix.one_apply, add_comm]
+  have h_val {j : SplitIndex ϱ μ} (hj : ¬ (a : ℕ) + 1 ≤ splitFloor j) :
+      Function.extend Subtype.val (fun i ↦ x (.inr (.inl i))) 0 j = 0 := by
+    refine Function.extend_apply' _ _ _ ?_
+    rintro ⟨⟨k, hk⟩, rfl⟩
+    exact hj hk
+  by_cases hi : i ∈ Set.range a.floorPairIncl
+  · obtain ⟨k, rfl⟩ := hi
+    rw [a.floorPairIncl_injective.extend_apply]
+    rcases k with c | ⟨j, hj⟩ | c
+    · rw [Subsingleton.elim c 0]
+      simp
+    · rw [floorPairIncl_inr_inl, Pi.add_apply, Pi.add_apply,
+        Subtype.val_injective.extend_apply _ _ ⟨j, hj⟩]
+      have h1 : (Pi.single (.inr (.inr a)) 1 : SplitIndex ϱ μ → A) j = 0 :=
+        Pi.single_eq_of_ne (by rintro rfl; simp at hj) _
+      have h2 : (Pi.single (.inl a) 1 : SplitIndex ϱ μ → A) j = 0 :=
+        Pi.single_eq_of_ne (by rintro rfl; simp at hj) _
+      simp [h1, h2]
+    · rw [Subsingleton.elim c 0]
+      simp
+  · rw [Function.extend_apply' _ _ _ hi]
+    rw [mem_range_floorPairIncl] at hi
+    rw [Pi.add_apply, Pi.add_apply, h_val (by omega)]
+    rcases i with c | j | c <;> simp_all [Pi.single_apply, Fin.ext_iff] <;> omega
 
 end Fin
 
@@ -474,16 +493,11 @@ namespace Matrix
 open TauCeti
 
 /-- The form of `T.upperGram ϱ l` is the split form of the extensions by zero to all indices. -/
-theorem star_dotProduct_upperGram_mulVec {A : Type*} [CommRing A] [StarRing A] {μ : Type*}
+theorem star_dotProduct_upperGram_mulVec {A : Type*} [Semiring A] [StarRing A] {μ : Type*}
     [Fintype μ] {ϱ : ℕ} (T : Matrix μ μ A) {l : ℕ}
     (v : {i : SplitIndex ϱ μ // l ≤ splitFloor i} → A) :
     star v ⬝ᵥ T.upperGram ϱ l *ᵥ v = star (Function.extend Subtype.val v 0) ⬝ᵥ
-      splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 := by
-  classical
-  have h := conjTranspose_submatrix_id_mul_mul_submatrix_id (1 : Matrix _ _ A) (splitGram ϱ T)
-    (Subtype.val : {i : SplitIndex ϱ μ // l ≤ splitFloor i} → _)
-  rw [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] at h
-  rw [← one_mulVec (Function.extend _ v 0), mulVec_extend_zero Subtype.val_injective,
-    ← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, h]
+      splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 :=
+  star_dotProduct_submatrix_mulVec Subtype.val_injective _ v
 
 end Matrix
