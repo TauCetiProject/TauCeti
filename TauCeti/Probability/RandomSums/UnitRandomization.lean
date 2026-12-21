@@ -26,6 +26,9 @@ Typical choices are a standard real or complex Gaussian law for `g` and the law 
 sign or a uniform phase for `u`. The identity lets estimates for unit coefficients, applied for
 each fixed value of the `zᵢ`, be integrated into estimates for Gaussian coefficients.
 
+For fixed scalars of norm one, multiplying the vectors of a tuple coordinatewise does not change
+its random norm with a field-symmetric law (`MeasureTheory.Measure.lawNorm_unit_smul`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -41,7 +44,23 @@ namespace MeasureTheory.Measure
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
-  {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] {p : ℝ≥0∞}
+
+/-- Multiplying the vectors of a tuple by fixed scalars of norm one does not change its random
+norm for a field-symmetric law, at every exponent. -/
+@[simp]
+theorem lawNorm_unit_smul {ν : Measure 𝕜} [SigmaFinite ν] (hν : TauCeti.SymmetricLaw 𝕜 id ν)
+    {p : ℝ≥0∞} (a : ι → 𝕜) (ha : ∀ i, ‖a i‖ = 1) (x : ι → E) :
+    lawNorm ν p (fun i ↦ a i • x i) = lawNorm ν p x := by
+  have hmp : MeasurePreserving (fun (z : ι → 𝕜) i ↦ a i * z i) (Measure.pi fun _ ↦ ν)
+      (Measure.pi fun _ ↦ ν) :=
+    measurePreserving_pi _ _ fun i ↦ ⟨(continuous_const.mul continuous_id).measurable, by
+      simpa [smul_eq_mul, Measure.map_id] using (TauCeti.symmetricLaw_iff.1 hν (a i) (ha i)).map_eq⟩
+  have hcomp := eLpNorm_comp_measurePreserving (p := p)
+    (by fun_prop : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • x i).aestronglyMeasurable hmp
+  rw [lawNorm_def, lawNorm_def, ← hcomp]
+  simp only [Function.comp_def, mul_comm (a _), mul_smul]
+
+variable {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] {p : ℝ≥0∞}
 
 /-- Conditioning on field-symmetric coefficients: the random norm with a field-symmetric law
 `g` is the `Lᵖ(g)` norm of the random norms, with an almost surely unimodular law `u`, of the

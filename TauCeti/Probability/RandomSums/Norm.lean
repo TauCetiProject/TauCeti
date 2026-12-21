@@ -18,7 +18,9 @@ independent coefficients of law `ν`. The product model makes sense for arbitrar
 including laws without finite moments. It provides the random norm used in type and
 cotype tests. A finite scalar moment makes every finite-vector test finite
 (`MeasureTheory.MemLp.lawNorm_ne_top`), and a tuple supported at one coordinate has the scalar
-moment times the norm of its vector (`MeasureTheory.Measure.lawNorm_single`).
+moment times the norm of its vector (`MeasureTheory.Measure.lawNorm_single`). With a finite
+scalar moment of order at least one, the random norm is continuous on tuples
+(`MeasureTheory.MemLp.continuous_lawNorm`).
 
 The definition and its basic API adapt an earlier formalization by Emiel Lorist in Tau Ceti pull
 request 61691.
@@ -145,5 +147,26 @@ theorem lawNorm_of_subsingleton [Subsingleton ι] (i : ι) (x : ι → E) :
     convert measurePreserving_funUnique ν ι
   rw [lawNorm_def, hsum, eLpNorm_comp_measurePreserving hm hmp]
   exact measurable_id.aestronglyMeasurable.eLpNorm_smul_const (x i) s
+
+/-- With a finite scalar moment of order `s ≥ 1`, the random norm is continuous on tuples:
+it moves by at most `card ι` times the scalar moment times the distance of the tuples. -/
+theorem _root_.MeasureTheory.MemLp.continuous_lawNorm [IsProbabilityMeasure ν]
+    (hν : MemLp id s ν) (hs : 1 ≤ s) : Continuous (lawNorm ν s : (ι → E) → ℝ≥0∞) := by
+  classical
+  refine continuous_of_le_add_edist (Fintype.card ι * eLpNorm id s ν)
+    (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hν.eLpNorm_ne_top) fun x y ↦ ?_
+  have hsum : lawNorm ν s (x - y) ≤ ∑ i, lawNorm ν s (Pi.single i ((x - y) i)) := by
+    conv_lhs => rw [← Finset.univ_sum_single (x - y)]
+    exact Finset.le_sum_of_subadditive _ lawNorm_zero.le (lawNorm_add_le hs) _ _
+  calc lawNorm ν s x = lawNorm ν s (y + (x - y)) := by rw [add_sub_cancel]
+    _ ≤ lawNorm ν s y + lawNorm ν s (x - y) := lawNorm_add_le hs _ _
+    _ ≤ lawNorm ν s y + ∑ _i : ι, eLpNorm id s ν * edist x y := by
+        gcongr
+        refine hsum.trans (Finset.sum_le_sum fun i _ ↦ ?_)
+        rw [lawNorm_single, Pi.sub_apply, ← eDist_eq_eNorm_sub]
+        gcongr
+        exact edist_le_pi_edist x y i
+    _ = lawNorm ν s y + Fintype.card ι * eLpNorm id s ν * edist x y := by
+        simp [Finset.sum_const, nsmul_eq_mul, mul_assoc]
 
 end MeasureTheory.Measure
