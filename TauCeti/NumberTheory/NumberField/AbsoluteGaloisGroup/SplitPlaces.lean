@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+public import TauCeti.RingTheory.Valuation.UnitGroup
 
 /-!
 # `N`-units and split places
@@ -114,34 +115,28 @@ theorem mem_sUnits_iff {x : Ωˣ} :
 an `N`-unit is an `N`-unit. -/
 theorem mem_sUnits_of_pow_mem {m : ℕ} (hm : m ≠ 0) {y : Ωˣ} (hy : y ^ m ∈ sUnits Ω N) :
     y ∈ sUnits Ω N := by
-  rw [mem_sUnits_iff] at hy ⊢
-  intro A hA
-  have h := hy A hA
-  rw [Units.val_pow_eq_pow_val, map_pow] at h
-  exact (pow_eq_one_iff_of_nonneg zero_le hm).1 h
+  simp only [sUnits, Subgroup.mem_iInf] at hy ⊢
+  exact fun A hA ↦ (A.pow_mem_unitGroup_iff hm).1 (hy A hA)
 
 variable (Ω N) {G : Type*} [Group G] [MulSemiringAction G Ω]
 
 /-- **The `N`-units fixed by `U`.** The `N`-units of `Ω` fixed by every element of the subgroup
 `U` of `G`; for `G` the Galois group of `Ω` over a number field, these are the `N`-units of the
 fixed field of `U`. -/
-noncomputable def fixedSUnits (U : Subgroup G) : Subgroup Ωˣ where
-  carrier := {x | x ∈ sUnits Ω N ∧ ∀ g ∈ U, g • (x : Ω) = x}
-  mul_mem' {x y} hx hy :=
-    ⟨mul_mem hx.1 hy.1, fun g hg ↦ by rw [Units.val_mul, smul_mul', hx.2 g hg, hy.2 g hg]⟩
-  one_mem' := ⟨one_mem _, fun g _ ↦ by rw [Units.val_one, smul_one]⟩
-  inv_mem' {x} hx :=
-    ⟨inv_mem hx.1, fun g hg ↦ by rw [Units.val_inv_eq_inv_val, smul_inv'', hx.2 g hg]⟩
+noncomputable def fixedSUnits (U : Subgroup G) : Subgroup Ωˣ :=
+  letI := Units.mulDistribMulActionRight (M := U) (N := Ω)
+  sUnits Ω N ⊓ FixedPoints.subgroup U Ωˣ
 
 variable {Ω N}
 
 @[simp]
 theorem mem_fixedSUnits_iff {U : Subgroup G} {x : Ωˣ} :
     x ∈ fixedSUnits Ω N U ↔ x ∈ sUnits Ω N ∧ ∀ g ∈ U, g • (x : Ω) = x :=
-  Iff.rfl
+  and_congr_right'
+    ⟨fun h g hg ↦ congrArg Units.val (h ⟨g, hg⟩), fun h g ↦ Units.ext (h g g.property)⟩
 
 theorem fixedSUnits_le_sUnits (U : Subgroup G) : fixedSUnits Ω N U ≤ sUnits Ω N :=
-  fun _ hx ↦ hx.1
+  inf_le_left
 
 end NUnits
 
@@ -163,7 +158,7 @@ theorem units_map_algebraMap_mem_sUnits_iff {x : Kˣ} :
   · -- a place of `Ω` over `w` sees `N` as a unit, so it sees `x` as a unit
     obtain ⟨A, hA⟩ := HeightOneSpectrum.exists_liesOver Ω w
     exact (ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff A hA (x : K)).1
-      (h A ((ValuationSubring.LiesOver.valuation_natCast_eq_one_iff A hA N).2 hw))
+      (h A ((ValuationSubring.IsCenteredAt.valuation_natCast_eq_one_iff hA N).2 hw))
   · -- if `x` is not a unit at `A`, then `A` is nontrivial on `K` and lies over a prime `w`
     have hx' : A.valuation (algebraMap K Ω x) ≠ 1 := hx
     obtain ⟨w, hw⟩ : ∃ w : HeightOneSpectrum (𝓞 K), A.LiesOver w := by
@@ -174,7 +169,7 @@ theorem units_map_algebraMap_mem_sUnits_iff {x : Kˣ} :
         rw [map_inv₀, map_inv₀]
         exact inv_lt_one_of_one_lt₀ hgt
     exact hx ((ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff A hw (x : K)).2
-      (h w ((ValuationSubring.LiesOver.valuation_natCast_eq_one_iff A hw N).1 hA)))
+      (h w ((ValuationSubring.IsCenteredAt.valuation_natCast_eq_one_iff hw N).1 hA)))
 
 end NumberField
 
@@ -246,7 +241,8 @@ theorem SplitPlaces.FrobeniiDetectRoots.le_stabilizer {s : SplitPlaces K Ω m N 
     (hy : y ^ ℓ ∈ fixedSUnits Ω N O) (hφ : ∀ i, s.φ i • (y : Ω) = y) :
     U ≤ MulAction.stabilizer G (y : Ω) := by
   obtain ⟨k, rfl⟩ := hℓ
-  have hyU : y ^ ℓ ∈ fixedSUnits Ω N U := ⟨hy.1, fun g hg ↦ hy.2 g (hUO hg)⟩
+  rw [mem_fixedSUnits_iff] at hy
+  have hyU : y ^ ℓ ∈ fixedSUnits Ω N U := mem_fixedSUnits_iff.2 ⟨hy.1, fun g hg ↦ hy.2 g (hUO hg)⟩
   have hym : y ^ (ℓ * k) ∈ fixedSUnits Ω N U := by
     rw [pow_mul]
     exact pow_mem hyU k

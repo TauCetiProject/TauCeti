@@ -132,14 +132,6 @@ theorem LiesOver.valuation_algebraMap_eq_one_iff [NumberField K] (h : A.LiesOver
     A.valuation (algebraMap K Ω x) = 1 ↔ v.valuation K x = 1 :=
   h.isEquiv.eq_one_iff_eq_one
 
-/-- **Natural numbers at a place over `v`.** If `A` lies over `v`, a natural number `N` is a unit
-of `A`, that is has valuation `1`, exactly when `N ∉ v`. -/
-theorem LiesOver.valuation_natCast_eq_one_iff (h : A.LiesOver v) (N : ℕ) :
-    A.valuation (N : Ω) = 1 ↔ (N : 𝓞 K) ∉ v.asIdeal := by
-  have hle : A.valuation (N : Ω) ≤ 1 := (A.valuation_le_one_iff _).2 (natCast_mem A N)
-  rw [← (A.liesOver_iff.1 h) N, map_natCast (algebraMap (𝓞 K) Ω) N, A.mem_nonunits_iff, not_lt]
-  exact ⟨fun h1 ↦ h1.ge, fun h1 ↦ le_antisymm hle h1⟩
-
 /-- **The maximal ideal at a place over `v`.** If `A` lies over `v`, an element of `K` is a
 nonunit of `A`, that is lies in the maximal ideal of `A`, exactly when `v x < 1`. -/
 theorem LiesOver.algebraMap_mem_nonunits_iff [NumberField K] (h : A.LiesOver v) (x : K) :
