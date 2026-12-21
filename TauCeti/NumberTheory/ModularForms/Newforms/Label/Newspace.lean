@@ -200,7 +200,8 @@ theorem bijective_mk_iff_sum_finrank_eq {p : NewformLabelPrefix} {ι : Type*}
   have hsum : ∑ ω ∈ Finset.univ.image q, Nat.card ω.orbit =
       ∑ i, finrank ℚ (CoefficientField (f i : Newform N k)) := by
     rw [Finset.sum_image hf.injOn]
-    exact Finset.sum_congr rfl fun i _ ↦ natCard_orbit_newforms (f i)
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simpa only [q, MulAction.orbitRel.Quotient.orbit_mk] using natCard_orbit_newforms (f i)
   rw [← hsum]
   constructor
   · intro h
