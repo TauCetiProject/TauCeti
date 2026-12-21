@@ -60,12 +60,25 @@ canonical orientations of real elliptic operators are built.
   (`TauCeti.sectionChartRealSobolevComplexStructure_sectionChartRealSobolevInclusion`): these are
   the commuting squares through which canonical orientations at two Sobolev orders are compared
   (`TauCeti.IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientation`).
+* **Changing the chart data.** The real Sobolev spaces `H^s(M; E)` of two choices of chart, frame
+  and cutoff data are isomorphic (`TauCeti.sectionChartRealSobolevSpaceCongr`): the isomorphism of
+  the Sobolev spaces of `ℂ ⊗ E` (`TauCeti.sectionChartSobolevSpaceCongr`) commutes with
+  conjugation. It is the identity on smooth real sections, and it intertwines the real
+  realizations of operators
+  (`TauCeti.sectionChartRealSobolevExtension_sectionChartRealSobolevSpaceCongr`) and the almost
+  complex structures of bundle maps
+  (`TauCeti.sectionChartRealSobolevComplexStructure_sectionChartRealSobolevSpaceCongr`), so that
+  canonical orientations read through two choices of chart data can be compared
+  (`TauCeti.IsComplexLinearMap.`
+  `canonicalDetLineOrientationOfRegularity_eq_of_continuousLinearEquiv`).
 
 ## Main definitions
 
 * `TauCeti.sectionChartSobolevComplexStructure`, `TauCeti.sectionChartRealSobolevComplexStructure`:
   the almost complex structures of `H^s(M; ℂ ⊗ E)` and `H^s(M; E)` given by a bundle map `K` with
   `K ∘ K = -1`.
+* `TauCeti.sectionChartRealSobolevSpaceCongr`: the isomorphism of the real Sobolev spaces of two
+  choices of chart data.
 
 ## Main results
 
@@ -75,6 +88,8 @@ canonical orientations of real elliptic operators are built.
   intertwining bundle maps are complex linear.
 * `TauCeti.isCompactOperator_sectionChartRealSobolevExtension_sub`: real realizations of operators
   with the same principal part differ by a compact operator.
+* `TauCeti.sectionChartRealSobolevExtension_sectionChartRealSobolevSpaceCongr`: real realizations
+  commute with changes of the chart data.
 
 ## References
 
@@ -518,5 +533,181 @@ theorem sectionChartRealSobolevExtension_smul
   simp [coe_sectionChartRealSobolevExtension_apply]
 
 end Realization
+
+/-! ### Changing the chart and frame data -/
+
+section ChartChange
+
+variable {ι₂ κ₂ : Type*} [Fintype ι₂] [Fintype κ₂]
+  {e₂ : ι₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he₂ : ∀ i, e₂ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (ψ₂ : ∀ i, 𝓓(⟨(e₂ i).target, (e₂ i).open_target⟩, ℝ))
+  (t₂ : ι₂ → Trivialization F (π F E)) [∀ i, MemTrivializationAtlas (t₂ i)]
+  (ρ₂ : ι₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+  (hρ₂ : ∀ i, tsupport (ρ₂ i) ⊆ (t₂ i).complexification.baseSet)
+  (b₂ : Module.Basis κ₂ ℂ (Complexification F))
+  (hb₂ : ∀ k, Complexification.conj F (b₂ k) = b₂ k)
+  (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+  (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+  (hψ₂ : ∀ x, ∑ i, (e₂ i).cutoffPullback (he₂ i) (ψ₂ i) 1 x = 1)
+  (hρψ₂ : ∀ i, ∀ y ∈ tsupport (ψ₂ i), ρ₂ i ((e₂ i).symm y) = 1)
+
+/-- **Changing the chart data commutes with conjugation.** The isomorphism
+`H^s(M; ℂ ⊗ E) ≃ H^s(M; ℂ ⊗ E)` between the Sobolev spaces of two choices of chart and frame data
+(`TauCeti.sectionChartSobolevSpaceCongr`) commutes with conjugation, since both composites are
+continuous and agree on the dense smooth sections. -/
+theorem sectionChartSobolevSpaceCongr_comp_sectionChartSobolevConj (s : ℝ) :
+    ((sectionChartSobolevSpaceCongr he ψ (fun i ↦ (t i).complexification) ρ hρ b
+        he₂ ψ₂ (fun i ↦ (t₂ i).complexification) ρ₂ hρ₂ b₂ hψ hρψ hψ₂ hρψ₂ s :
+          _ →L[ℂ] _).restrictScalars ℝ).comp (sectionChartSobolevConj he ψ t ρ hρ b hb s) =
+      (sectionChartSobolevConj he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ s).comp
+        ((sectionChartSobolevSpaceCongr he ψ (fun i ↦ (t i).complexification) ρ hρ b
+          he₂ ψ₂ (fun i ↦ (t₂ i).complexification) ρ₂ hρ₂ b₂ hψ hρψ hψ₂ hρψ₂ s :
+            _ →L[ℂ] _).restrictScalars ℝ) := by
+  ext1 x
+  refine (LinearMap.denseRange_toRangeClosure _).induction_on x
+    (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
+  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe]
+  rw [← toSectionChartSobolevSpace, sectionChartSobolevConj_toSectionChartSobolevSpace]
+  simp
+
+/-- **The real Sobolev spaces of two choices of chart data are isomorphic.** The isomorphism
+`H^s(M; ℂ ⊗ E) ≃ H^s(M; ℂ ⊗ E)` between the Sobolev spaces of two choices of chart, frame and
+cutoff data (`TauCeti.sectionChartSobolevSpaceCongr`), which is the identity on smooth sections,
+commutes with conjugation, so it restricts (`ContinuousLinearEquiv.restrictEigenspace`) to an
+isomorphism of the real Sobolev spaces `H^s(M; E)`, again the identity on smooth real sections
+(`TauCeti.sectionChartRealSobolevSpaceCongr_toSectionChartRealSobolevSpace`). -/
+def sectionChartRealSobolevSpaceCongr (s : ℝ) :
+    sectionChartRealSobolevSpace he ψ t ρ hρ b hb s ≃L[ℝ]
+      sectionChartRealSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ s :=
+  (ContinuousLinearEquiv.ofContinuousLinearMap
+    ((sectionChartSobolevSpaceCongr he ψ (fun i ↦ (t i).complexification) ρ hρ b
+      he₂ ψ₂ (fun i ↦ (t₂ i).complexification) ρ₂ hρ₂ b₂ hψ hρψ hψ₂ hρψ₂
+        s).toContinuousLinearMap.restrictScalars ℝ)
+    ((sectionChartSobolevSpaceCongr he ψ (fun i ↦ (t i).complexification) ρ hρ b
+      he₂ ψ₂ (fun i ↦ (t₂ i).complexification) ρ₂ hρ₂ b₂ hψ hρψ hψ₂ hρψ₂
+        s).symm.toContinuousLinearMap.restrictScalars ℝ)
+    (ContinuousLinearMap.ext fun _ ↦ by simp)
+    (ContinuousLinearMap.ext fun _ ↦ by simp)).restrictEigenspace
+    (sectionChartSobolevSpaceCongr_comp_sectionChartSobolevConj he ψ t ρ hρ b hb he₂ ψ₂ t₂ ρ₂ hρ₂
+      b₂ hb₂ hψ hρψ hψ₂ hρψ₂ s) 1
+
+/-- The isomorphism of the real Sobolev spaces of two choices of chart data acts as the
+isomorphism of the Sobolev spaces of the complexified bundle. -/
+@[simp]
+theorem coe_sectionChartRealSobolevSpaceCongr_apply (s : ℝ)
+    (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s) :
+    (sectionChartRealSobolevSpaceCongr he ψ t ρ hρ b hb he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂ s
+        x : sectionChartSobolevSpace he₂ ψ₂ (fun i ↦ (t₂ i).complexification) ρ₂ hρ₂ b₂ s) =
+      sectionChartSobolevSpaceCongr he ψ (fun i ↦ (t i).complexification) ρ hρ b
+        he₂ ψ₂ (fun i ↦ (t₂ i).complexification) ρ₂ hρ₂ b₂ hψ hρψ hψ₂ hρψ₂ s x :=
+  ContinuousLinearEquiv.coe_restrictEigenspace_apply _ _ _ x
+
+/-- The inverse of the isomorphism of the real Sobolev spaces of two choices of chart data is the
+isomorphism in the other direction. -/
+theorem sectionChartRealSobolevSpaceCongr_symm (s : ℝ) :
+    (sectionChartRealSobolevSpaceCongr he ψ t ρ hρ b hb he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂
+      s).symm =
+      sectionChartRealSobolevSpaceCongr he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ he ψ t ρ hρ b hb hψ₂ hρψ₂ hψ hρψ
+        s :=
+  ContinuousLinearEquiv.ext <| funext fun x ↦ Subtype.ext <|
+    (ContinuousLinearEquiv.coe_restrictEigenspace_symm_apply _ _ _ x).trans <| by
+      simp only [ContinuousLinearEquiv.symm_ofContinuousLinearMap,
+        ContinuousLinearEquiv.coe_ofContinuousLinearMap, ContinuousLinearMap.coe_restrictScalars',
+        ContinuousLinearEquiv.coe_coe, coe_sectionChartRealSobolevSpaceCongr_apply]
+      exact DFunLike.congr_fun (LinearMap.rangeClosureCongr_symm _ _) _
+
+/-- **Changing the chart data fixes the smooth real sections.** -/
+@[simp]
+theorem sectionChartRealSobolevSpaceCongr_toSectionChartRealSobolevSpace (s : ℝ)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯) :
+    sectionChartRealSobolevSpaceCongr he ψ t ρ hρ b hb he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂ s
+        (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u) =
+      toSectionChartRealSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ s u :=
+  Subtype.ext <| by simp
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {E' : M → Type*} [∀ x, AddCommGroup (E' x)] [∀ x, Module ℝ (E' x)]
+  [TopologicalSpace (TotalSpace G E')] [∀ x, TopologicalSpace (E' x)] [FiberBundle G E']
+  [VectorBundle ℝ G E'] [ContMDiffVectorBundle ∞ G E' 𝓘(ℝ, CoordinateSpace n)]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] E' x)] [∀ x, IsComplexificationTopology (E' x)]
+  {ι' κ' ι₂' κ₂' : Type*} [Fintype ι'] [Fintype κ'] [Fintype ι₂'] [Fintype κ₂']
+  {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ))
+  (t' : ι' → Trivialization G (π G E')) [∀ j, MemTrivializationAtlas (t' j)]
+  (χ : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+  (hχ : ∀ j, tsupport (χ j) ⊆ (t' j).complexification.baseSet)
+  (b' : Module.Basis κ' ℂ (Complexification G))
+  (hb' : ∀ k, Complexification.conj G (b' k) = b' k)
+  {e₂' : ι₂' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he₂' : ∀ j, e₂' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (φ₂ : ∀ j, 𝓓(⟨(e₂' j).target, (e₂' j).open_target⟩, ℝ))
+  (t₂' : ι₂' → Trivialization G (π G E')) [∀ j, MemTrivializationAtlas (t₂' j)]
+  (χ₂ : ι₂' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+  (hχ₂ : ∀ j, tsupport (χ₂ j) ⊆ (t₂' j).complexification.baseSet)
+  (b₂' : Module.Basis κ₂' ℂ (Complexification G))
+  (hb₂' : ∀ k, Complexification.conj G (b₂' k) = b₂' k)
+  (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+  (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
+  (hφ₂ : ∀ x, ∑ j, (e₂' j).cutoffPullback (he₂' j) (φ₂ j) 1 x = 1)
+  (hχφ₂ : ∀ j, ∀ y ∈ tsupport (φ₂ j), χ₂ j ((e₂' j).symm y) = 1)
+  {D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯}
+  {m q : ℝ}
+
+/-- **Real realizations commute with changes of the chart data.** Let `D : Γ(E) → Γ(E')` be a real
+operator whose complexification has order `m`, and `q ≤ s - m`. The isomorphisms between the real
+Sobolev spaces of two choices of chart data for `E` and for `E'`
+(`TauCeti.sectionChartRealSobolevSpaceCongr`) intertwine the real realizations
+`H^s(M; E) → H^q(M; E')` of `D` for the two choices. -/
+theorem sectionChartRealSobolevExtension_sectionChartRealSobolevSpaceCongr
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m) (hq : q ≤ s - m)
+    (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s) :
+    sectionChartRealSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' hb₂ hb₂'
+        (complexifyLinearMap_conjEquiv D)
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ₂ hρψ₂ hq)
+        (sectionChartRealSobolevSpaceCongr he ψ t ρ hρ b hb he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂
+          s x) =
+      sectionChartRealSobolevSpaceCongr he' φ t' χ hχ b' hb' he₂' φ₂ t₂' χ₂ hχ₂ b₂' hb₂' hφ hχφ hφ₂
+        hχφ₂ q (sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
+          (complexifyLinearMap_conjEquiv D)
+          (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ hq) x) := by
+  apply Subtype.ext
+  rw [coe_sectionChartRealSobolevExtension_apply, coe_sectionChartRealSobolevSpaceCongr_apply,
+    coe_sectionChartRealSobolevSpaceCongr_apply, coe_sectionChartRealSobolevExtension_apply,
+    sectionChartSobolevExtension_eq_sectionChartSobolevSpaceCongr_comp
+      (t := fun i ↦ (t i).complexification) (t' := fun j ↦ (t' j).complexification)
+      (t₂ := fun i ↦ (t₂ i).complexification) (t₂' := fun j ↦ (t₂' j).complexification) (b := b)
+      (b' := b') (b₂ := b₂) (b₂' := b₂') (hρ := hρ) (hχ := hχ) hψ hρψ hψ₂
+      hρψ₂ hφ hχφ hφ₂ hχφ₂ (exists_norm_sectionChartReading_apply_le hD hψ hρψ hq)]
+  simp
+
+/-- **The almost complex structure of a bundle map commutes with changes of the chart data.** For a
+real operator `K` of `E` whose complexification has order `0`, with `K ∘ K = -1`, the isomorphism
+between the real Sobolev spaces of two choices of chart data
+(`TauCeti.sectionChartRealSobolevSpaceCongr`) intertwines the almost complex structures of `K` on
+them (`TauCeti.sectionChartRealSobolevComplexStructure`). -/
+theorem sectionChartRealSobolevComplexStructure_sectionChartRealSobolevSpaceCongr
+    {K : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯}
+    (hK : complexifyLinearMap K ∈ sectionClassicalPseudodifferentialOperators 0)
+    (hKK : K ∘ₗ K = -LinearMap.id) (s : ℝ) (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s) :
+    sectionChartRealSobolevComplexStructure he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ hK hKK hψ₂ hρψ₂ s
+        (sectionChartRealSobolevSpaceCongr he ψ t ρ hρ b hb he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂
+          s x) =
+      sectionChartRealSobolevSpaceCongr he ψ t ρ hρ b hb he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂ s
+        (sectionChartRealSobolevComplexStructure he ψ t ρ hρ b hb hK hKK hψ hρψ s x) := by
+  apply Subtype.ext
+  rw [coe_sectionChartRealSobolevComplexStructure_apply,
+    coe_sectionChartRealSobolevSpaceCongr_apply,
+    coe_sectionChartRealSobolevSpaceCongr_apply, coe_sectionChartRealSobolevComplexStructure_apply,
+    sectionChartSobolevExtension_eq_sectionChartSobolevSpaceCongr_comp
+      (t := fun i ↦ (t i).complexification) (t' := fun i ↦ (t i).complexification)
+      (t₂ := fun i ↦ (t₂ i).complexification) (t₂' := fun i ↦ (t₂ i).complexification) (b := b)
+      (b' := b) (b₂ := b₂) (b₂' := b₂) (hρ := hρ) (hχ := hρ) hψ hρψ hψ₂
+      hρψ₂ hψ hρψ hψ₂ hρψ₂ (exists_norm_sectionChartReading_apply_le hK hψ hρψ (sub_zero s).ge)]
+  simp
+
+end ChartChange
 
 end TauCeti
