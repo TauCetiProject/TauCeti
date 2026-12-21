@@ -27,10 +27,8 @@ the case `φ = p.subtype`. For arbitrary submodules `p` and `q`, the subquotient
 `q ⧸ p.comap q.subtype` is linearly equivalent to `q.map p.mkQ`
 (`Submodule.quotientComapSubtypeEquivMapMkQ`).
 
-Two surjective linear maps with the same kernel identify their codomains, over any semiring
-(`LinearMap.equivOfSurjectiveOfKerEq`). Descending a linear map along a surjection preserves
-its range (`LinearMap.range_liftOfSurjective`) and therefore surjectivity
-(`LinearMap.liftOfSurjective_surjective_iff`).
+Descending a linear map along a surjection preserves its range (`LinearMap.range_liftOfSurjective`)
+and therefore surjectivity (`LinearMap.liftOfSurjective_surjective_iff`).
 
 For linear maps `f : M₁ → M₂` and `g : M₂ → M₃` with `g ∘ f = 0`, the homology of
 `M₁ → M₂ → M₃` can be described either as `ker g` modulo the image of `f`, or as the image of
@@ -60,7 +58,9 @@ of an `S`-submodule `Q`, composing `Submodule.quotEquivOfEq` with
 
 For a two-sided ideal `J` of a ring `R`, the image in `M ⧸ J • M` of the `R`-span of a set is
 the `R ⧸ J`-span of its classes, viewed as an `R`-submodule
-(`Submodule.map_mkQ_span_eq_restrictScalars_span`).
+(`Submodule.map_mkQ_span_eq_restrictScalars_span`); in particular, the reduction modulo `J • M`
+of `Finsupp.linearCombination R v` is surjective if and only if the reduced family spans
+`M ⧸ J • M` over `R ⧸ J` (`Submodule.surjective_mkQ_comp_linearCombination_iff`).
 
 `LinearMap.ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict` compares the kernels of
 `f` modulo `f(P)` and `g` modulo `g(ker f)` when `P ≤ ker g ≤ ker f ⊔ P`.
@@ -224,17 +224,31 @@ theorem quotEquivOfEqRestrictScalars_symm_mk (P : Submodule R M) (Q : Submodule 
 end RestrictScalars
 
 /-- For a two-sided ideal `J` of a ring `R` and a set `s` in `M`, the image in `M ⧸ J • M` of
-the `R`-span of `s` is the `R ⧸ J`-span of its classes, viewed as an `R`-submodule. -/
+the `R`-span of `s` is the `R ⧸ J`-span of its classes, viewed as an `R`-submodule.
+
+Adapts Mathlib's `Submodule.restrictScalars_span` (which requires a commutative base ring and an
+`Algebra` instance) to the quotient of an arbitrary ring by a two-sided ideal via
+`Module.IsTorsionBySet.semilinearMap` and `Submodule.map_span`. -/
 theorem map_mkQ_span_eq_restrictScalars_span {J : Ideal R} [J.IsTwoSided] {s : Set M} :
     (span R s).map (J • (⊤ : Submodule R M)).mkQ =
       (span (R ⧸ J) ((J • (⊤ : Submodule R M)).mkQ '' s)).restrictScalars R := by
-  rw [map_span]
-  refine le_antisymm (span_le_restrictScalars R (R ⧸ J) _) fun x hx ↦ ?_
-  refine span_induction subset_span (zero_mem _) (fun _ _ _ _ ↦ add_mem) (fun c y _ hy ↦ ?_) hx
-  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective c
-  obtain ⟨m, rfl⟩ := Quotient.mk_surjective _ y
-  rw [Module.Quotient.mk_smul_mk, Quotient.mk_smul]
-  exact smul_mem _ r hy
+  let φ : M →ₛₗ[Ideal.Quotient.mk J] M ⧸ J • (⊤ : Submodule R M) :=
+    (Module.isTorsionBySet_quotient_ideal_smul M J).semilinearMap.comp
+      (J • (⊤ : Submodule R M)).mkQ
+  -- `semilinearMap` has underlying function `id`, so `φ` has the same carrier map as `mkQ`.
+  exact congrArg (restrictScalars R) (map_span φ s)
+
+/-- For a two-sided ideal `J` of a ring `R`, the reduction modulo `J • M` of
+`Finsupp.linearCombination R v` is surjective if and only if the reduced family spans `M ⧸ J • M`
+over `R ⧸ J`. -/
+theorem surjective_mkQ_comp_linearCombination_iff {ι : Type*} {J : Ideal R} [J.IsTwoSided]
+    {v : ι → M} :
+    Function.Surjective
+        ((J • (⊤ : Submodule R M)).mkQ ∘ₗ Finsupp.linearCombination R v) ↔
+      span (R ⧸ J) (Set.range fun i ↦ (Quotient.mk (v i) : M ⧸ J • (⊤ : Submodule R M))) = ⊤ := by
+  rw [← LinearMap.range_eq_top, LinearMap.range_comp, Finsupp.range_linearCombination,
+    map_mkQ_span_eq_restrictScalars_span, restrictScalars_eq_top_iff, ← Set.range_comp]
+  simp_rw [Function.comp_def, mkQ_apply]
 
 /-- If every `R`-linear map `M →ₗ[R] S` vanishes on `p`, then precomposition with `p.mkQ`
 identifies `M ⧸ p →ₗ[R] S` with `M →ₗ[R] S` as `T`-modules, for any scalar ring `T` acting on
@@ -242,25 +256,16 @@ identifies `M ⧸ p →ₗ[R] S` with `M →ₗ[R] S` as `T`-modules, for any sc
 def linearMapQuotientEquiv (p : Submodule R M) (T : Type*) [Semiring T]
     {S : Type*} [AddCommMonoid S] [Module R S] [Module T S] [SMulCommClass R T S]
     (hp : ∀ f : M →ₗ[R] S, p ≤ LinearMap.ker f) :
-    (M ⧸ p →ₗ[R] S) ≃ₗ[T] (M →ₗ[R] S) where
-  toFun g := g ∘ₗ p.mkQ
-  invFun f :=
-    { toFun := fun q ↦ _root_.Quotient.liftOn q f fun x y hxy ↦ by
-        have hsub : f (y - x) = 0 := by
-          have hmem : y - x ∈ p := by
-            rw [← neg_mem_iff, neg_sub]
-            exact p.quotientRel_def.mp hxy
-          exact LinearMap.mem_ker.mp (hp f hmem)
-        calc
-          f x = f (y - x) + f x := by rw [hsub, zero_add]
-          _ = f (y - x + x) := (map_add f _ _).symm
-          _ = f y := by rw [sub_add_cancel]
-      map_add' := fun x y ↦ _root_.Quotient.inductionOn₂ x y fun a b ↦ map_add f a b
-      map_smul' := fun r x ↦ _root_.Quotient.inductionOn x fun a ↦ map_smul f r a }
-  left_inv g := LinearMap.ext fun q ↦ _root_.Quotient.inductionOn q fun _ ↦ rfl
-  right_inv f := LinearMap.ext fun _ ↦ rfl
-  map_add' g h := LinearMap.add_comp _ h g
-  map_smul' c g := by ext x; simp
+    (M ⧸ p →ₗ[R] S) ≃ₗ[T] (M →ₗ[R] S) :=
+  -- `Module R S` over a ring `R` supplies an `AddCommGroup S` instance definitionally agreeing
+  -- with the given `AddCommMonoid S`, allowing reuse of `Submodule.liftQ` and `linearMap_qext`.
+  letI : AddCommGroup S := Module.addCommMonoidToAddCommGroup R
+  { toFun := fun g ↦ g ∘ₗ p.mkQ
+    invFun := fun f ↦ p.liftQ f (hp f)
+    left_inv := fun g ↦ linearMap_qext _ (liftQ_mkQ _ _ _)
+    right_inv := fun f ↦ liftQ_mkQ _ _ _
+    map_add' := fun g h ↦ LinearMap.add_comp _ h g
+    map_smul' := fun c g ↦ by ext x; simp }
 
 /-- `Submodule.linearMapQuotientEquiv` evaluates `g` on the quotient class of `x`. -/
 @[simp]
@@ -275,8 +280,9 @@ theorem linearMapQuotientEquiv_apply (p : Submodule R M) (T : Type*) [Semiring T
 theorem linearMapQuotientEquiv_symm_apply_mk (p : Submodule R M) (T : Type*) [Semiring T]
     {S : Type*} [AddCommMonoid S] [Module R S] [Module T S] [SMulCommClass R T S]
     (hp : ∀ f : M →ₗ[R] S, p ≤ LinearMap.ker f) (f : M →ₗ[R] S) (x : M) :
-    (p.linearMapQuotientEquiv T hp).symm f (Quotient.mk x) = f x :=
-  (rfl)
+    (p.linearMapQuotientEquiv T hp).symm f (Quotient.mk x) = f x := by
+  let _ : AddCommGroup S := Module.addCommMonoidToAddCommGroup R
+  exact p.liftQ_apply f x
 
 end Submodule
 
@@ -292,13 +298,7 @@ variable {R M N N' : Type*} [Ring R] [AddCommGroup M] [AddCommGroup N] [AddCommG
 theorem range_liftOfSurjective (f : M →ₗ[R] N) (hf : Function.Surjective f)
     (g : M →ₗ[R] N') (hfg : ker f ≤ ker g) :
     range (f.liftOfSurjective hf ⟨g, hfg⟩) = range g := by
-  ext y
-  constructor
-  · rintro ⟨z, rfl⟩
-    obtain ⟨x, rfl⟩ := hf z
-    exact ⟨x, (equivOfSurjective_apply hf hfg).symm⟩
-  · rintro ⟨x, rfl⟩
-    exact ⟨f x, equivOfSurjective_apply hf hfg⟩
+  simp only [liftOfSurjective, Equiv.coe_fn_mk, LinearEquiv.range_comp, Submodule.range_liftQ]
 
 /-- Descending a linear map along a surjection preserves surjectivity, and conversely. -/
 @[simp]
@@ -308,84 +308,6 @@ theorem liftOfSurjective_surjective_iff (f : M →ₗ[R] N) (hf : Function.Surje
   rw [← range_eq_top, range_liftOfSurjective, range_eq_top]
 
 end LiftOfSurjective
-
-section EquivOfSurjectiveOfKerEq
-
-variable {R M N N' : Type*} [Semiring R] [AddCommMonoid M] [AddCommGroup N] [AddCommMonoid N']
-  [Module R M] [Module R N] [Module R N']
-
-private theorem apply_eq_iff_of_ker_eq {g : M →ₗ[R] N} {h : M →ₗ[R] N'}
-    (hg : Function.Surjective g) (hk : ker g = ker h) (x y : M) : g x = g y ↔ h x = h y := by
-  obtain ⟨z, hz⟩ := hg (-g y)
-  have hyz_g : g (y + z) = 0 := by rw [map_add, hz, add_neg_cancel]
-  have hyz_h : h y + h z = 0 := by
-    rw [← map_add]
-    exact mem_ker.mp (hk ▸ mem_ker.mpr hyz_g)
-  constructor
-  · intro hxy
-    have hxz_h : h x + h z = 0 := by
-      rw [← map_add]
-      exact mem_ker.mp (hk ▸ mem_ker.mpr (by rw [map_add, hxy, hz, add_neg_cancel]))
-    calc
-      h x = h x + 0 := (add_zero _).symm
-      _ = h x + (h z + h y) := by rw [add_comm (h z), hyz_h]
-      _ = (h x + h z) + h y := (add_assoc _ _ _).symm
-      _ = h y := by rw [hxz_h, zero_add]
-  · intro hxy
-    have hxz_g : g x + g z = 0 := by
-      rw [← map_add]
-      exact mem_ker.mp (hk.symm ▸ mem_ker.mpr (by rw [map_add, hxy, hyz_h]))
-    calc
-      g x = g x + 0 := (add_zero _).symm
-      _ = g x + (g z + g y) := by rw [hz, neg_add_cancel]
-      _ = (g x + g z) + g y := (add_assoc _ _ _).symm
-      _ = g y := by rw [hxz_g, zero_add]
-
-private theorem apply_choose_eq {g : M →ₗ[R] N} {h : M →ₗ[R] N'}
-    (hg : Function.Surjective g) (hk : ker g = ker h) (x : M) :
-    h (hg (g x)).choose = h x :=
-  (apply_eq_iff_of_ker_eq hg hk _ _).mp (hg (g x)).choose_spec
-
-/-- Two surjective linear maps with the same kernel identify their codomains. -/
-noncomputable def equivOfSurjectiveOfKerEq (g : M →ₗ[R] N) (h : M →ₗ[R] N')
-    (hg : Function.Surjective g) (hh : Function.Surjective h) (hk : ker g = ker h) :
-    N ≃ₗ[R] N' where
-  toFun y := h (hg y).choose
-  invFun y' := g (hh y').choose
-  left_inv y := by
-    obtain ⟨x, rfl⟩ := hg y
-    exact (apply_eq_iff_of_ker_eq hg hk _ _).mpr
-      ((hh _).choose_spec.trans (apply_choose_eq hg hk x))
-  right_inv y' := by
-    obtain ⟨x, rfl⟩ := hh y'
-    have h1 : g (hh (h x)).choose = g x :=
-      (apply_eq_iff_of_ker_eq hg hk _ _).mpr (hh (h x)).choose_spec
-    exact (apply_eq_iff_of_ker_eq hg hk _ _).mp ((hg _).choose_spec.trans h1)
-  map_add' y₁ y₂ := by
-    obtain ⟨x₁, rfl⟩ := hg y₁
-    obtain ⟨x₂, rfl⟩ := hg y₂
-    rw [← map_add, apply_choose_eq hg hk, map_add, apply_choose_eq hg hk, apply_choose_eq hg hk]
-  map_smul' r y := by
-    obtain ⟨x, rfl⟩ := hg y
-    rw [RingHom.id_apply, ← map_smul, apply_choose_eq hg hk, map_smul, apply_choose_eq hg hk]
-
-/-- The equivalence sends the image of an element under the first map to its image under
-the second map. -/
-@[simp]
-theorem equivOfSurjectiveOfKerEq_apply (g : M →ₗ[R] N) (h : M →ₗ[R] N')
-    (hg : Function.Surjective g) (hh : Function.Surjective h) (hk : ker g = ker h) (x : M) :
-    g.equivOfSurjectiveOfKerEq h hg hh hk (g x) = h x :=
-  apply_choose_eq hg hk x
-
-/-- The inverse equivalence sends the image of an element under the second map to its image
-under the first map. -/
-@[simp]
-theorem equivOfSurjectiveOfKerEq_symm_apply (g : M →ₗ[R] N) (h : M →ₗ[R] N')
-    (hg : Function.Surjective g) (hh : Function.Surjective h) (hk : ker g = ker h) (x : M) :
-    (g.equivOfSurjectiveOfKerEq h hg hh hk).symm (h x) = g x :=
-  (LinearEquiv.symm_apply_eq _).mpr (equivOfSurjectiveOfKerEq_apply g h hg hh hk x).symm
-
-end EquivOfSurjectiveOfKerEq
 
 section MapMkQKer
 
@@ -435,7 +357,8 @@ theorem exists_surjective_coprod_fintypeLinearCombination {R P N : Type*} [Ring 
 
 /-- If `ker f = Q` and `P ≤ ker g ≤ Q ⊔ P`, then the kernel of `f` modulo `f(P)`
 equals the kernel of the range restriction of `g` modulo `g(Q)`. -/
-theorem ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
+theorem ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict {R M N N' : Type*} [Ring R]
+    [AddCommGroup M] [AddCommGroup N] [AddCommGroup N'] [Module R M] [Module R N] [Module R N']
     (f : M →ₗ[R] N) (P Q : Submodule R M) (g : M →ₗ[R] N')
     (hf : ker f = Q) (hP : P ≤ ker g) (hg : ker g ≤ Q ⊔ P) :
     ker ((range (f.comp P.subtype)).mkQ.comp f) =
