@@ -282,6 +282,17 @@ theorem wordDegree_cons (r : Fin (n - 1)) (ω : List (Fin (n - 1))) (i : Fin n �
       A.crossingDegree (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
         (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) + A.wordDegree ω i := (rfl)
 
+/-- Prepending a crossing shifts a source degree by minus the corresponding
+symmetrized Cartan entry, after transporting colours through the suffix. -/
+theorem add_wordDegree_cons_eq_sub_symmetrizer_mul_cartan (d : ℤ)
+    (r : Fin (n - 1)) (ω : List (Fin (n - 1))) (c : Fin n → I) :
+    d + A.wordDegree (r :: ω) c = d + A.wordDegree ω c -
+      (A.symmetrizer (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r))) : ℤ) *
+        A.cartan (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
+          (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) := by
+  rw [wordDegree_cons, crossingDegree_eq_neg_symmetrizer_mul_cartan]
+  ring
+
 /-- Concatenating diagrams adds their degrees, using the target colours of the right
 diagram as the source colours of the left diagram. This holds for all words. -/
 theorem wordDegree_append (ω τ : List (Fin (n - 1))) (i : Fin n → I) :

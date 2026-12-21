@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Polynomial.CrossingWord.Basic
-public import TauCeti.RepresentationTheory.KLR.CrossingDegree
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Symbols
 
 /-!
@@ -53,23 +52,9 @@ theorem IsFiltered.polynomialCrossingWord_mem_polynomialFiltration (hP : P.IsFil
     polynomialCrossingWord P.crossingFactor ω c f ∈
       polynomialFiltration A (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹)
         (d + A.wordDegree ω c) := by
-  induction ω with
-  | nil => simpa using hf
-  | cons r ω ih =>
-    have h := hP.polynomialCrossing_mem_polynomialFiltration
-      (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹)
-      (Fin.covBy_of_val_add_one_eq (by simp) : strand r ⋖ strandSucc r) ih
-    have hcolours : c ∘ ⇑((permCoxeterSystem n).wordProd (r :: ω))⁻¹ =
-        (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹) ∘
-          Equiv.swap (strand r) (strandSucc r) := by
-      simp only [CoxeterSystem.wordProd_cons, mul_inv_rev, permCoxeterSystem_simple,
-        Equiv.Perm.coe_mul, transposition_eq_swap, Equiv.swap_inv, Function.comp_assoc]
-    rw [polynomialCrossingWord_cons, mul_apply_eq_comp, hcolours]
-    simp only [Function.comp_apply] at h
-    convert h using 2
-    rw [SymmetrizableDatum.wordDegree_cons,
-      SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan]
-    ring
+  exact polynomialCrossingWord_mem A P.crossingFactor (polynomialFiltration A)
+    (fun c r ↦ hP.polynomialCrossing_mem_polynomialFiltration c
+      (Fin.covBy_of_val_add_one_eq (by simp) : strand r ⋖ strandSucc r)) ω c hf
 
 /-- The top component of a filtered crossing word is its homogeneous-parameter
 operator on the top input component. Lower terms of both the parameters and the
@@ -91,22 +76,10 @@ theorem IsFiltered.coe_decompose_polynomialGrade_polynomialCrossingWord
       (Fin.covBy_of_val_add_one_eq (by simp) : strand r ⋖ strandSucc r)
       (hP.polynomialCrossingWord_mem_polynomialFiltration ω c hf)
     rw [ih] at h
-    have hcolours : c ∘ ⇑((permCoxeterSystem n).wordProd (r :: ω))⁻¹ =
-        (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹) ∘
-          Equiv.swap (strand r) (strandSucc r) := by
-      simp only [CoxeterSystem.wordProd_cons, mul_inv_rev, permCoxeterSystem_simple,
-        Equiv.Perm.coe_mul, transposition_eq_swap, Equiv.swap_inv, Function.comp_assoc]
     rw [polynomialCrossingWord_cons, polynomialCrossingWord_cons,
-      mul_apply_eq_comp, mul_apply_eq_comp, hcolours]
+      mul_apply_eq_comp, mul_apply_eq_comp, comp_inv_wordProd_cons,
+      A.add_wordDegree_cons_eq_sub_symmetrizer_mul_cartan]
     simp only [Function.comp_apply] at h
-    have hd : d + A.wordDegree (r :: ω) c = d + A.wordDegree ω c -
-        (A.symmetrizer (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r))) : ℤ) *
-          A.cartan (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
-            (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) := by
-      rw [SymmetrizableDatum.wordDegree_cons,
-        SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan]
-      ring
-    rw [hd]
     exact h
 
 end TauCeti.KLR.Parameters

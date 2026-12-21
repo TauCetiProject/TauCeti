@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Braid
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Factors
-public import TauCeti.GroupTheory.Perm.Coxeter
+public import TauCeti.RepresentationTheory.KLR.CrossingDegree
 public import TauCeti.RingTheory.MvPolynomial.IndependentRenaming
 
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -75,6 +75,39 @@ theorem polynomialCrossingWord_cons [DecidableEq I]
         (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
         (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r)))
         (strand_ne_strandSucc r) * polynomialCrossingWord F ω c := (rfl)
+
+/-- The target colours of a word with a prepended crossing are obtained by
+swapping the two adjacent target colours of its suffix. -/
+theorem comp_inv_wordProd_cons (r : Fin (n - 1)) (ω : List (Fin (n - 1)))
+    (c : Fin n → I) :
+    c ∘ ⇑((permCoxeterSystem n).wordProd (r :: ω))⁻¹ =
+      (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹) ∘
+        Equiv.swap (strand r) (strandSucc r) := by
+  simp only [CoxeterSystem.wordProd_cons, mul_inv_rev, permCoxeterSystem_simple,
+    Equiv.Perm.coe_mul, transposition_eq_swap, Equiv.swap_inv, Function.comp_assoc]
+
+/-- A degree-indexed family of polynomial submodules preserved by each adjacent
+crossing is preserved by every crossing word, with its colour-tracking degree shift. -/
+theorem polynomialCrossingWord_mem [DecidableEq I] (A : SymmetrizableDatum I)
+    (F : I → I → MvPolynomial (Fin 2) k)
+    (S : (Fin n → I) → ℤ → Submodule k (MvPolynomial (Fin n) k))
+    (hS : ∀ (c : Fin n → I) (r : Fin (n - 1)) {d : ℤ} {f : MvPolynomial (Fin n) k},
+      f ∈ S c d →
+        polynomialCrossing F (c (strand r)) (c (strandSucc r))
+          (strand_ne_strandSucc r) f ∈
+        S (c ∘ Equiv.swap (strand r) (strandSucc r))
+          (d - (A.symmetrizer (c (strand r)) : ℤ) *
+            A.cartan (c (strand r)) (c (strandSucc r))))
+    (ω : List (Fin (n - 1))) (c : Fin n → I) {d : ℤ} {f : MvPolynomial (Fin n) k}
+    (hf : f ∈ S c d) :
+    polynomialCrossingWord F ω c f ∈
+      S (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹) (d + A.wordDegree ω c) := by
+  induction ω with
+  | nil => simpa using hf
+  | cons r ω ih =>
+    rw [polynomialCrossingWord_cons, mul_apply_eq_comp, comp_inv_wordProd_cons,
+      A.add_wordDegree_cons_eq_sub_symmetrizer_mul_cartan]
+    exact hS (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹) r ih
 
 /-- Concatenating crossing words composes their operators, transporting the source colours
 of the first word through the inverse permutation of the second. -/
