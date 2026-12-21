@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Mono
+public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
-public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
+public import Mathlib.CategoryTheory.Abelian.Exact
 
 /-!
-# Exactness and injectives for induction
+# Exactness of induction
 
-Corestriction preserves monomorphisms. The adjunction transfers injectivity to induction,
-which also preserves homology when it preserves epimorphisms.
+Induction is a right adjoint, so it preserves kernels. It preserves homology when it also
+preserves epimorphisms.
 -/
 
 public section
@@ -29,12 +29,6 @@ namespace CoalgHom
 variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C]
   [Coalgebra R C] [Module.Flat R C]
 variable {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D] (f : C →ₗc[R] D)
-
-/-- Induction preserves injective comodules, because corestriction preserves monomorphisms. -/
-instance preservesInjectiveObjects_inducedFunctor :
-    (TauCeti.ComoduleCat.inducedFunctor.{u, v, w, max v y} f).PreservesInjectiveObjects :=
-  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
-    (TauCeti.ComoduleCat.inducedAdjunction f)
 
 variable [Module.Flat R D]
 

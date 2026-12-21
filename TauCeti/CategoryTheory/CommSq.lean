@@ -16,8 +16,8 @@ The boundary of two vertically stacked squares also commutes when their composit
 are given by equal morphisms. Conversely, the top square commutes when the boundary does and the
 vertical sides of the bottom square are isomorphisms.
 
-`CategoryTheory.CommSq.comp_eq_comp_of_epi` compares retractions across a commuting
-square whose top arrow is an epimorphism.
+`CategoryTheory.CommSq.of_comp_eq_id_of_epi`: retractions of the top and bottom arrows of a
+commutative square form a commutative square when the top arrow is an epimorphism.
 -/
 
 public section
@@ -47,6 +47,13 @@ theorem w_of_vert_comp_w_of_iso {W W' Y Y' Z Z' : C}
   rw [← cancel_mono d.hom, Category.assoc, ha, w, ← ha', ← wd, Category.assoc,
     Iso.hom_inv_id_assoc, Category.assoc]
 
+/-- Retractions `s` of `t` and `s'` of `t'` commute with the sides of a commutative square whose
+top arrow `t` is an epimorphism. -/
+theorem of_comp_eq_id_of_epi {X X' Y Y' : C} {t : X ⟶ Y} [Epi t] {a : X ⟶ X'} {b : Y ⟶ Y'}
+    {t' : X' ⟶ Y'} (h : CommSq t a b t') {s : Y ⟶ X} {s' : Y' ⟶ X'} (hs : t ≫ s = 𝟙 X)
+    (hs' : t' ≫ s' = 𝟙 X') : CommSq s b a s' :=
+  ⟨by rw [← cancel_epi t, reassoc_of% hs, h.w_assoc, hs', Category.comp_id]⟩
+
 variable {P X Y Z S : C} {p₁ : P ⟶ X} {p₂ : P ⟶ Y} {g₁ : X ⟶ Z}
   {g₂ : Y ⟶ Z} {fX : X ⟶ S} {fY : Y ⟶ S} {fZ : Z ⟶ S} {fP : P ⟶ S}
 
@@ -55,15 +62,5 @@ morphism over `S` whenever the first one is. -/
 theorem snd_comp_eq_of_fst_comp_eq (h : CommSq p₁ p₂ g₁ g₂) (hg₁ : g₁ ≫ fZ = fX)
     (hg₂ : g₂ ≫ fZ = fY) (hp₁ : p₁ ≫ fX = fP) : p₂ ≫ fY = fP := by
   rw [← hp₁, ← hg₁, ← hg₂, h.w_assoc]
-
-/-- If `t` is epi, the square commutes, and `z` and `z'` retract `t ≫ r.hom` and
-`t' ≫ r'.hom` respectively, then `r'.inv ≫ p.inv ≫ r.hom ≫ z = z' ≫ e.hom`. -/
-theorem comp_eq_comp_of_epi {A : Type*} [Category* A]
-    {X X' Y Y' Z Z' : A} {t : X ⟶ Y} [Epi t] {t' : X' ⟶ Y'} {p : Y ≅ Y'} {e : X' ≅ X}
-    (hp : CommSq t e.inv p.hom t') (r : Y ≅ Z) (r' : Y' ≅ Z') (z : Z ⟶ X) (z' : Z' ⟶ X')
-    (h : t ≫ r.hom ≫ z = 𝟙 X) (h' : t' ≫ r'.hom ≫ z' = 𝟙 X') :
-    r'.inv ≫ p.inv ≫ r.hom ≫ z = z' ≫ e.hom := by
-  rw [Iso.inv_comp_eq, Iso.inv_comp_eq, ← cancel_epi t, h, reassoc_of% hp.w, reassoc_of% h',
-    Iso.inv_hom_id]
 
 end CategoryTheory.CommSq
