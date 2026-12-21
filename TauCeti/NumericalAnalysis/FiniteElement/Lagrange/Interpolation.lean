@@ -47,10 +47,11 @@ local inverse estimate `TauCeti.exists_inverse_estimate` from `L^∞`.
   cells, for every order up to the top one.
 * `TauCeti.exists_abs_le_sum_seminorm_of_mem_closedInterior`: a uniform bound for continuous
   representatives on the closed shape-regular cell.
-* `TauCeti.exists_eLpNorm_iteratedFDeriv_le_of_forall_abs_node_le` and
-  `TauCeti.exists_seminorm_le_of_forall_abs_node_le`: the `Lᵖ` norms of the classical
-  derivatives, and the Sobolev seminorms, of a polynomial on a shape-regular cell are bounded by
-  its values at the Lagrange nodes.
+* `TauCeti.exists_seminorm_le_of_forall_abs_node_le`: the Sobolev seminorms of a polynomial on a
+  shape-regular cell are bounded by its values at the Lagrange nodes.
+* `TauCeti.exists_norm_value_add_mul_norm_gradient_le_of_forall_abs_node_le`: the scaled
+  `W^{1,p}` norm `‖w‖_{Lᵖ} + h_K ‖∇w‖_{Lᵖ}` of such a polynomial, from the seminorms of orders
+  `0` and `1`.
 * `TauCeti.exists_lagrangeInterpolation_error_le`: the local interpolation error estimate.
 * `TauCeti.exists_globalInterpolation_error_le`: the interpolation error on a shape-regular mesh,
   cell by cell.
@@ -72,21 +73,22 @@ namespace TauCeti
 
 variable {d : ℕ} [NeZero d] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Polynomials with bounded nodal values** on shape-regular cells, with classical
-derivatives. Let `1 ≤ p ≤ ∞`. For every real `σ` there is `C ≥ 0` such that for every
-`d`-simplex `K` of `ℝᵈ` with `h_K ≤ σ ρ_K`, every polynomial `q` of degree at most `k` whose
-values at the Lagrange nodes of degree `k` are at most `B` in absolute value satisfies
-`‖Dᵐ q‖_{Lᵖ(K)} ≤ C h_K ^ (d/p - m) B`. -/
-theorem exists_eLpNorm_iteratedFDeriv_le_of_forall_abs_node_le (σ : ℝ) (k m : ℕ) :
+/-- **Stability of polynomials with bounded nodal values** on shape-regular cells. Let `m ≤ r`
+and `1 ≤ p ≤ ∞`. For every real `σ` there is `C ≥ 0` such that for every `d`-simplex `K`
+of `ℝᵈ` with `h_K ≤ σ ρ_K`, every `v ∈ W^{r,p}(int K)` represented by a polynomial `q` of degree
+at most `k` whose values at the Lagrange nodes of degree `k` are at most `B` in absolute value
+satisfies `|v|_{m,p} ≤ C h_K ^ (d/p - m) B`. -/
+theorem exists_seminorm_le_of_forall_abs_node_le (σ : ℝ) (k m : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
-      K.cellDiam ≤ σ * K.cellInball → ∀ {q : EuclideanSpace ℝ (Fin d) → ℝ},
-        q ∈ polynomialsDegLE (Fin d) k → ∀ {B : ℝ}, (∀ α, |q (K.node k α)| ≤ B) →
-          eLpNorm (iteratedFDeriv ℝ m q) p (volume.restrict K.closedInterior) ≤
-            ENNReal.ofReal (C * K.cellDiam ^ ((d : ℝ) / p.toReal - m) * B) := by
+      K.cellDiam ≤ σ * K.cellInball → ∀ {r : ℕ} (hm : m ≤ r) (v : Wkp volume K.cellOpen p r)
+        {q : EuclideanSpace ℝ (Fin d) → ℝ}, q ∈ polynomialsDegLE (Fin d) k →
+        ⇑(Wkp.value r v) =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))] q →
+        ∀ {B : ℝ}, (∀ α, |q (K.node k α)| ≤ B) →
+          Wkp.seminorm r m hm v ≤ C * K.cellDiam ^ ((d : ℝ) / p.toReal - m) * B := by
   obtain ⟨C₀, hC₀, hC₀K⟩ := exists_inverse_estimate (d := d) k (Nat.zero_le m) (p := ⊤) (q := p)
     le_top Fact.out σ
   set N : ℝ := Fintype.card (LatticeIndex d k) * (k : ℝ) ^ k
-  refine ⟨C₀ * N, by positivity, fun K hK q hq B hB ↦ ?_⟩
+  refine ⟨C₀ * N, by positivity, fun K hK r hm v q hq hv B hB ↦ ?_⟩
   have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB (Classical.arbitrary _))
   -- On the closed cell, `q = ∑_α q(a_α) θ_α` is bounded by `N B`.
@@ -111,9 +113,14 @@ theorem exists_eLpNorm_iteratedFDeriv_le_of_forall_abs_node_le (σ : ℝ) (k m :
       (d : ℝ) / p.toReal - m := by
     simp only [ENNReal.toReal_inv, ENNReal.inv_top, ENNReal.toReal_zero, Nat.cast_zero]
     ring
+  rw [Wkp.seminorm_eq_lpNorm_of_contDiffOn hm v (contDiff_of_mem_polynomialsDegLE hq).contDiffOn
+    hv, ← toReal_eLpNorm]
   have hh : 0 ≤ K.cellDiam ^ ((d : ℝ) / p.toReal - m) := Real.rpow_nonneg K.cellDiam_nonneg _
-  calc eLpNorm (iteratedFDeriv ℝ m q) p (volume.restrict K.closedInterior)
-      ≤ _ := hC₀K K hK q hq
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
+  calc eLpNorm (iteratedFDeriv ℝ m q) p (volume.restrict (K.cellOpen : Set _))
+      ≤ eLpNorm (iteratedFDeriv ℝ m q) p (volume.restrict K.closedInterior) :=
+        eLpNorm_mono_measure _ (Measure.restrict_mono K.cellOpen_subset_closedInterior le_rfl)
+    _ ≤ _ := hC₀K K hK q hq
     _ ≤ ENNReal.ofReal (C₀ * K.cellDiam ^ ((d : ℝ) / p.toReal - m)) * ENNReal.ofReal (N * B) := by
         rw [hexp]
         gcongr
@@ -121,27 +128,46 @@ theorem exists_eLpNorm_iteratedFDeriv_le_of_forall_abs_node_le (σ : ℝ) (k m :
         rw [← ENNReal.ofReal_mul (by positivity)]
         ring_nf
 
-/-- **Stability of polynomials with bounded nodal values** on shape-regular cells. Let `m ≤ r`
-and `1 ≤ p ≤ ∞`. For every real `σ` there is `C ≥ 0` such that for every `d`-simplex `K`
-of `ℝᵈ` with `h_K ≤ σ ρ_K`, every `v ∈ W^{r,p}(int K)` represented by a polynomial `q` of degree
-at most `k` whose values at the Lagrange nodes of degree `k` are at most `B` in absolute value
-satisfies `|v|_{m,p} ≤ C h_K ^ (d/p - m) B`. -/
-theorem exists_seminorm_le_of_forall_abs_node_le (σ : ℝ) (k m : ℕ) :
+/-- **First-order stability of polynomials with bounded nodal values** on shape-regular cells.
+Let `1 ≤ p ≤ ∞`. For every real `σ` there is `C ≥ 0` such that for every `d`-simplex `K` of `ℝᵈ`
+with `h_K ≤ σ ρ_K`, every `w ∈ W^{1,p}(int K)` represented by a polynomial `q` of degree at most
+`k` whose values at the Lagrange nodes of degree `k` are at most `B` in absolute value satisfies
+`‖w‖_{Lᵖ} + h_K ‖∇w‖_{Lᵖ} ≤ C h_K ^ (d/p) B`. This is
+`TauCeti.exists_seminorm_le_of_forall_abs_node_le` at orders `0` and `1`. -/
+theorem exists_norm_value_add_mul_norm_gradient_le_of_forall_abs_node_le (σ : ℝ) (k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
-      K.cellDiam ≤ σ * K.cellInball → ∀ {r : ℕ} (hm : m ≤ r) (v : Wkp volume K.cellOpen p r)
+      K.cellDiam ≤ σ * K.cellInball → ∀ (w : W1p volume K.cellOpen p)
         {q : EuclideanSpace ℝ (Fin d) → ℝ}, q ∈ polynomialsDegLE (Fin d) k →
-        ⇑(Wkp.value r v) =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))] q →
+        ⇑(W1p.value w) =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))] q →
         ∀ {B : ℝ}, (∀ α, |q (K.node k α)| ≤ B) →
-          Wkp.seminorm r m hm v ≤ C * K.cellDiam ^ ((d : ℝ) / p.toReal - m) * B := by
-  obtain ⟨C, hC, hCK⟩ :=
-    exists_eLpNorm_iteratedFDeriv_le_of_forall_abs_node_le (d := d) (p := p) σ k m
-  refine ⟨C, hC, fun K hK r hm v q hq hv B hB ↦ ?_⟩
-  rw [Wkp.seminorm_eq_lpNorm_of_contDiffOn hm v (contDiff_of_mem_polynomialsDegLE hq).contDiffOn
-    hv, ← toReal_eLpNorm]
-  refine ENNReal.toReal_le_of_le_ofReal ?_ ((eLpNorm_mono_measure _
-    (Measure.restrict_mono K.cellOpen_subset_closedInterior le_rfl)).trans (hCK K hK hq hB))
-  exact mul_nonneg (mul_nonneg hC (Real.rpow_nonneg K.cellDiam_nonneg _))
-    ((abs_nonneg _).trans (hB (Classical.arbitrary _)))
+          ‖W1p.value w‖ + K.cellDiam * ‖W1p.gradient w‖ ≤
+            C * K.cellDiam ^ ((d : ℝ) / p.toReal) * B := by
+  obtain ⟨C₀, hC₀, hC₀K⟩ := exists_seminorm_le_of_forall_abs_node_le (d := d) (p := p) σ k 0
+  obtain ⟨C₁, hC₁, hC₁K⟩ := exists_seminorm_le_of_forall_abs_node_le (d := d) (p := p) σ k 1
+  refine ⟨C₀ + C₁, by positivity, fun K hK w q hq hw B hB ↦ ?_⟩
+  have hh : 0 < K.cellDiam := K.cellDiam_pos
+  -- `w` as an element of `W^{1,p}` in the arbitrary-order construction.
+  let v : Wkp volume K.cellOpen p 1 := w
+  have hv : ⇑(Wkp.value 1 v) =ᵐ[volume.restrict
+      (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))] q := by rw [Wkp.value_one]; exact hw
+  -- The `Lᵖ` norm of the value is the order-zero seminorm.
+  have hvalue : ‖W1p.value w‖ ≤ C₀ * K.cellDiam ^ ((d : ℝ) / p.toReal) * B := by
+    have h := hC₀K K hK (Nat.zero_le 1) v hq hv hB
+    rwa [Wkp.seminorm_zero_apply, Wkp.value_one, Nat.cast_zero, sub_zero] at h
+  -- The `Lᵖ` norm of the weak gradient is the order-one seminorm.
+  have hgrad : K.cellDiam * ‖W1p.gradient w‖ ≤ C₁ * K.cellDiam ^ ((d : ℝ) / p.toReal) * B := by
+    have h := hC₁K K hK le_rfl v hq hv hB
+    rw [Wkp.seminorm_one_apply 0, Wkp.firstOrder_zero, Nat.cast_one] at h
+    calc K.cellDiam * ‖W1p.gradient w‖
+        ≤ K.cellDiam * (C₁ * K.cellDiam ^ ((d : ℝ) / p.toReal - 1) * B) :=
+          mul_le_mul_of_nonneg_left h hh.le
+      _ = C₁ * K.cellDiam ^ ((d : ℝ) / p.toReal) * B := by
+          rw [Real.rpow_sub_one hh.ne']
+          field_simp
+  calc ‖W1p.value w‖ + K.cellDiam * ‖W1p.gradient w‖
+      ≤ C₀ * K.cellDiam ^ ((d : ℝ) / p.toReal) * B +
+          C₁ * K.cellDiam ^ ((d : ℝ) / p.toReal) * B := add_le_add hvalue hgrad
+    _ = _ := by ring
 
 /-- **Uniform pointwise bound on the closed cell** for continuous representatives. Let
 `1 ≤ p ≤ ∞` and `d < r p`, or `p = 1` and `d ≤ r`. For every real `σ` there is `C ≥ 0` such that
