@@ -25,8 +25,6 @@ element, so that `σ⁻¹ * τ * σ = τ ^ q`, and `φ` is a Weil–Deligne para
 
 ## Main declarations
 
-* `Units.conj_monodromy_of_conj_eq_pow`: the scaling of the monodromy operator.
-* `Units.conj_finOrderPart_of_conj_eq_pow`: the tame relation for the part of finite order.
 * `TauCeti.tamePairEquiv`: pairs with the tame relation and Weil–Deligne data.
 
 The equivalence and its inverse commute with ring homomorphisms and simultaneous conjugation
@@ -41,22 +39,6 @@ by a unit.
 -/
 
 public section
-
-namespace Units
-
-variable {A : Type*} [Ring A] [Algebra ℚ A]
-
-/-- **The tame relation scales the monodromy operator.** -/
-theorem conj_monodromy_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
-    F * monodromy u * (F⁻¹ : Aˣ) = q • monodromy u := by
-  rw [← monodromy_conj, h, monodromy_pow]
-
-/-- The part of finite order satisfies the tame relation. -/
-theorem conj_finOrderPart_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
-    F * finOrderPart u * F⁻¹ = finOrderPart u ^ q := by
-  rw [← finOrderPart_conj, h, finOrderPart_pow]
-
-end Units
 
 open Units
 

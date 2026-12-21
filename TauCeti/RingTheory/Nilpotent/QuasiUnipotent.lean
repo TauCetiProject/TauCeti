@@ -47,6 +47,8 @@ semisimple.
 * `Units.monodromy_inv` and `Units.finOrderPart_inv`: the inverse of a unit.
 * `Units.IsQuasiUnipotent.map`, `Units.monodromy_map` and `Units.finOrderPart_map`: the image of a
   quasi-unipotent unit under a ring homomorphism.
+* `Units.conj_monodromy_of_conj_eq_pow` and `Units.conj_finOrderPart_of_conj_eq_pow`: the relation
+  `F * u * F⁻¹ = u ^ q` scales the monodromy operator by `q` and holds for the part of finite order.
 
 ## References
 
@@ -455,5 +457,15 @@ theorem finOrderPart_map_of_injective {B : Type*} [Ring B] [Algebra ℚ B] {f : 
 theorem finOrderPart_conj (u v : Aˣ) : finOrderPart (v * u * v⁻¹) = v * finOrderPart u * v⁻¹ := by
   rw [← map_conjRingEquiv, finOrderPart_map_of_injective (conjRingEquiv v).injective,
     map_conjRingEquiv]
+
+/-- **The tame relation scales the monodromy operator.** -/
+theorem conj_monodromy_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
+    F * monodromy u * (F⁻¹ : Aˣ) = q • monodromy u := by
+  rw [← monodromy_conj, h, monodromy_pow]
+
+/-- The part of finite order satisfies the tame relation. -/
+theorem conj_finOrderPart_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
+    F * finOrderPart u * F⁻¹ = finOrderPart u ^ q := by
+  rw [← finOrderPart_conj, h, finOrderPart_pow]
 
 end Units
