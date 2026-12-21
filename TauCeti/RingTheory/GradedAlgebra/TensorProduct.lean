@@ -59,7 +59,7 @@ bihomogeneous projections `π i ⊗ π j` act on the total-degree pieces.
 * `TauCeti.gradedTensorHomOfMemZero_comm`: maps induced by degree-zero homomorphisms
   intertwine the ordinary tensor flip with Mathlib's Koszul symmetry.
 * `TauCeti.gradedTensor_of_mem_gradedTensorGrading_iff` and
-  `TauCeti.gradedTensor_of_symm_mem_gradedTensorGrading_iff` identify
+  `TauCeti.gradedTensor_of_symm_mem_tensorProduct_piece_iff` identify
   the graded pieces with those of the ordinary tensor product.
 * `TauCeti.tmul_mem_gradedTensorGrading`: degrees add on pure tensors.
 * `TauCeti.instGradedAlgebraGradedTensorGrading`: the graded tensor product of two internally
@@ -316,7 +316,7 @@ noncomputable def gradedTensorGrading (n : ι) : Submodule R (𝒜 ᵍ⊗[R] ℬ
 
 /-- Passing to the underlying tensor preserves and reflects total degree. -/
 @[simp]
-theorem gradedTensor_of_symm_mem_gradedTensorGrading_iff (x : 𝒜 ᵍ⊗[R] ℬ) (n : ι) :
+theorem gradedTensor_of_symm_mem_tensorProduct_piece_iff (x : 𝒜 ᵍ⊗[R] ℬ) (n : ι) :
     (GradedTensorProduct.of R 𝒜 ℬ).symm x ∈ ((InternalGrading.ofDecomposition 𝒜).tensorProduct
       (InternalGrading.ofDecomposition ℬ)).piece n ↔ x ∈ gradedTensorGrading 𝒜 ℬ n := by
   rw [gradedTensorGrading, InternalGrading.mem_map_piece_iff]
