@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.RingTheory.Localization.Integer
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
@@ -297,7 +298,7 @@ private theorem posDef_blockDiagonal'_of_finite {R o : Type*} {m : o → Type*} 
     (blockDiagonal' M).PosDef := by
   have := Fintype.ofFinite o
   have (k : o) : Fintype (m k) := Fintype.ofFinite (m k)
-  let : IsOrderedAddMonoid R := { add_le_add_left _ _ h c := add_le_add_left h c }
+  have := IsOrderedAddMonoid.of_addLeftMono (α := R)
   rw [posDef_iff_dotProduct_mulVec]
   refine ⟨isHermitian_blockDiagonal'_iff.2 fun k ↦ (hM k).isHermitian, fun x hx ↦ ?_⟩
   obtain ⟨⟨k, i⟩, hik⟩ := Function.ne_iff.1 hx
@@ -369,7 +370,7 @@ the sign of the leading coefficient, is an example. -/
 theorem PosDef.one_of_star_mul_self_pos {n R : Type*} [Ring R] [PartialOrder R]
     [StarRing R] [AddLeftMono R] [DecidableEq n]
     (h : ∀ x : R, x ≠ 0 → 0 < star x * x) : (1 : Matrix n n R).PosDef := by
-  let : IsOrderedAddMonoid R := { add_le_add_left _ _ h c := add_le_add_left h c }
+  have := IsOrderedAddMonoid.of_addLeftMono (α := R)
   refine posDef_iff_submatrix_finset.mpr fun s ↦ ?_
   rw [submatrix_one _ Subtype.coe_injective]
   refine PosDef.of_dotProduct_mulVec_pos isHermitian_one fun v hv ↦ ?_
@@ -616,9 +617,7 @@ theorem eq_of_eq_smul_of_trace_eq_trace_inv {n R : Type*} [Fintype n] [Decidable
     {F G : Matrix n n R} {c : R} (hF : F.PosDef) (hG : G.PosDef) (hFG : F = c • G)
     (htrF : F.trace = F⁻¹.trace) (htrG : G.trace = G⁻¹.trace) :
     F = G := by
-  let : IsOrderedCancelAddMonoid R := {
-    add_le_add_left _ _ h a := add_le_add_left h a
-    le_of_add_le_add_left a _ _ h := by simpa using add_le_add_left h (-a) }
+  have := IsOrderedAddMonoid.of_addLeftMono (α := R)
   rcases isEmpty_or_nonempty n with _ | hne
   · exact Subsingleton.elim F G
   have ⟨i₀⟩ := hne
@@ -634,13 +633,14 @@ theorem eq_of_eq_smul_of_trace_eq_trace_inv {n R : Type*} [Fintype n] [Decidable
   obtain ⟨u, rfl⟩ : IsUnit c :=
     (isUnit_pow_iff (Fintype.card_ne_zero (α := n))).mp <| isUnit_of_mul_isUnit_left <|
       by rw [← Matrix.det_smul, ← hFG]; exact hdet_unit hF htrF
+  have hFinv : F⁻¹ = u⁻¹ • G⁻¹ := by
+    rw [hFG, ← Units.smul_def, G.inv_smul' u (hdet_unit hG htrG)]
   have hu_tr : ((u : R) ^ 2 - 1) * G.trace = 0 := by
     have h1 : (u : R) * G.trace = (u⁻¹ : Rˣ) * G.trace := by
-      rw [← smul_eq_mul, ← Matrix.trace_smul, ← hFG, htrF, hFG, ← Units.smul_def,
-        G.inv_smul' u (hdet_unit hG htrG), Matrix.trace_smul, Units.smul_def, smul_eq_mul, htrG]
-    have h2 := congrArg ((u : R) * ·) h1
-    rw [← mul_assoc, ← sq, ← mul_assoc, Units.mul_inv, one_mul] at h2
-    rwa [sub_mul, one_mul, sub_eq_zero]
+      calc (u : R) * G.trace = F.trace := by simp [hFG, Matrix.trace_smul]
+        _ = (u⁻¹ : Rˣ) * G.trace := by
+          simp [htrF, hFinv, Matrix.trace_smul, Units.smul_def, htrG]
+    linear_combination (u : R) * h1 + G.trace * Units.mul_inv u
   -- Stage 2: `u ^ 2 = 1` via the trace normalization.
   have husq : (u : R) ^ 2 = 1 := by
     by_contra hne
