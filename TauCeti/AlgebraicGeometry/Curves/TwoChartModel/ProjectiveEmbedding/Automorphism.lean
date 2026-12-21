@@ -90,7 +90,7 @@ noncomputable def sectionRingTwistProjIso :
     Proj (sectionRingGrade D') ≅ Proj (sectionRingGrade D) :=
   Proj.mapIso (sectionRingTwistGraded hF σ u hD)
     (sectionRingTwistGraded hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
-      (eq_inv_smul_sub_principal hF σ u hD))
+      (eq_inv_smul_sub_principal σ hF u hD))
     (fun p ↦ by rw [sectionRingTwistGraded_apply, sectionRingTwistGraded_apply,
       sectionRingTwist_sectionRingTwist_inv])
     (fun p ↦ by rw [sectionRingTwistGraded_apply, sectionRingTwistGraded_apply,
@@ -104,7 +104,7 @@ theorem sectionRingTwistProjIso_hom :
       Proj.map (sectionRingTwistGraded hF σ u hD)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _ fun p ↦
           ⟨sectionRingTwist hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
-            (eq_inv_smul_sub_principal hF σ u hD) p, by
+            (eq_inv_smul_sub_principal σ hF u hD) p, by
           rw [sectionRingTwistGraded_apply, sectionRingTwist_sectionRingTwist_inv]⟩) :=
   Proj.mapIso_hom _ _ _ _
 
@@ -114,7 +114,7 @@ by `σ⁻¹` and `(σ⁻¹ u)⁻¹`. -/
 theorem sectionRingTwistProjIso_inv :
     (sectionRingTwistProjIso hF σ u hD).inv =
       Proj.map (sectionRingTwistGraded hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
-          (eq_inv_smul_sub_principal hF σ u hD))
+          (eq_inv_smul_sub_principal σ hF u hD))
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _ fun p ↦
           ⟨sectionRingTwist hF σ u hD p, by
             rw [sectionRingTwistGraded_apply, sectionRingTwist_inv_sectionRingTwist]⟩) :=
@@ -139,9 +139,7 @@ theorem homOfAlgHom_eq_sectionRingProjIso_inv_comp :
   have hX0 : X ≠ 0 := polesSectionOne_ne_zero hF z
   set Φ := sectionRingTwistGraded hF σ u hD
   have hΦX : Φ X ∈ sectionRingGrade (poles hF z) 1 := Φ.map_mem hX
-  have hΦX0 : Φ X ≠ 0 := fun h ↦ hX0 <| by
-    have h' : sectionRingTwist hF σ u hD X = 0 := by rw [← sectionRingTwistGraded_apply]; exact h
-    rw [← sectionRingTwist_inv_sectionRingTwist hF σ u hD X, h', map_zero]
+  have hΦX0 : Φ X ≠ 0 := sectionRingTwistGraded_ne_zero hF σ u hD hX0
   have := nonempty_image_awayι_comp_sectionRingProjIso_hom hF z hX one_pos hX0
   have := nonempty_image_awayι_comp_sectionRingProjIso_hom hF z hΦX one_pos hΦX0
   set τ := (sectionRingProjIso hF z).inv ≫ (sectionRingTwistProjIso hF σ u hD).hom ≫
@@ -168,7 +166,7 @@ theorem homOfAlgHom_eq_sectionRingProjIso_inv_comp :
   rw [coe_sectionRingAwayOneEquiv, ← hb, AlgEquiv.symm_apply_apply,
     Scheme.Hom.functionFieldMap_germToFunctionField_of_comp_eq τ _ _ _ hτ b,
     functionFieldEquiv_germToFunctionField_awayι hF hzt hΦX one_pos hΦX0, hb]
-  exact coe_sectionRingAwayEquiv_awayMap_sectionRingTwistGraded hX hX0 hΦX hΦX0 b
+  exact coe_sectionRingAwayEquiv_awayMap_sectionRingTwistGraded hX hX0 b
 
 /-- **Automorphisms act on the pole-divisor embedding by projective transformations.** Suppose
 the section ring of the pole divisor `D = (z)_∞` is generated in degree one, so that the two-chart
@@ -180,10 +178,10 @@ theorem homOfAlgHom_comp_toProjSymmetricAlgebra
     (hgen : ∀ n ≠ 0, riemannRochSpace (n • poles hF z) ≤ riemannRochSpace (poles hF z) ^ n) :
     homOfAlgHom hF hF z.ne_zero z.ne_zero hzt hzt σ.toAlgHom ≫ toProjSymmetricAlgebra hF z hgen =
       toProjSymmetricAlgebra hF z hgen ≫
-        (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv hF σ u hD)).hom := by
+        (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom := by
   rw [homOfAlgHom_eq_sectionRingProjIso_inv_comp hF hzt σ u hD, toProjSymmetricAlgebra_def,
     Proj.symmetricAlgebraMapIso_hom, sectionRingTwistProjIso_hom]
-  simp only [Category.assoc, Iso.hom_inv_id_assoc, riemannRochSpaceTwistEquiv_toLinearMap]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc]
   rw [← Proj.map_comp, ← Proj.map_comp]
   exact congrArg ((sectionRingProjIso hF z).inv ≫ ·)
     (Proj.map_congr (sectionRingTwistGraded_comp_gradedLift hF σ u hD) _ _)

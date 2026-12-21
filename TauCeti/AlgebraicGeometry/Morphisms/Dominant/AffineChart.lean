@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
-import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Scheme.AffineChart
 
 /-!
 # Pullback of rational functions computed on affine charts
@@ -40,28 +40,6 @@ universe u
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) {A B : CommRingCat.{u}}
   (ιX : Spec A ⟶ X) [IsOpenImmersion ιX] (ιY : Spec B ⟶ Y) [IsOpenImmersion ιY] (φ : B ⟶ A)
-
-/-- **Pulling back a function along a morphism compatible with affine charts.** If
-`ιX ≫ f = Spec φ ≫ ιY` for open immersions `ιX : Spec A ⟶ X` and `ιY : Spec B ⟶ Y`, then a function
-on the image of `ιY`, read as an element `b` of `B`, pulls back along `f` to the function on the
-image of `ιX` read as `φ b`. -/
-theorem ΓSpecIso_appIso_hom_appLE_of_comp_eq (h : ιX ≫ f = Spec.map φ ≫ ιY)
-    (e : ιX ''ᵁ ⊤ ≤ f ⁻¹ᵁ (ιY ''ᵁ ⊤)) (b : Γ(Y, ιY ''ᵁ ⊤)) :
-    (Scheme.ΓSpecIso A).hom ((ιX.appIso ⊤).hom (f.appLE (ιY ''ᵁ ⊤) (ιX ''ᵁ ⊤) e b)) =
-      φ ((Scheme.ΓSpecIso B).hom ((ιY.appIso ⊤).hom b)) := by
-  suffices h' : f.appLE (ιY ''ᵁ ⊤) (ιX ''ᵁ ⊤) e ≫ (ιX.appIso ⊤).hom ≫ (Scheme.ΓSpecIso A).hom =
-      (ιY.appIso ⊤).hom ≫ (Scheme.ΓSpecIso B).hom ≫ φ from congr($h' b)
-  rw [Scheme.Hom.appIso_hom', reassoc_of% Scheme.Hom.appLE_comp_appLE ιX f _ _ ⊤ e
-    (Scheme.Hom.preimage_image_eq _ _).ge, Scheme.Hom.appIso_hom']
-  have e' : ⊤ ≤ (Spec.map φ ≫ ιY) ⁻¹ᵁ (ιY ''ᵁ ⊤) := by
-    rw [Scheme.Hom.comp_preimage, Scheme.Hom.preimage_image_eq]
-    exact le_top
-  rw [Scheme.Hom.congr_appLE _ h (ιY ''ᵁ ⊤) ⊤ _ e', ← Scheme.Hom.appLE_comp_appLE (Spec.map φ) ιY
-    (ιY ''ᵁ ⊤) ⊤ ⊤ (Scheme.Hom.preimage_image_eq ιY ⊤).ge le_top, Category.assoc]
-  congr 1
-  -- `Spec.map φ ⁻¹ᵁ ⊤ = ⊤` holds by `rfl`, so this `appLE` is `appTop`.
-  rw [show Scheme.Hom.appLE (Spec.map φ) ⊤ ⊤ le_top = (Spec.map φ).appTop from
-    Scheme.Hom.appLE_eq_app _, Scheme.ΓSpecIso_naturality]
 
 variable [IrreducibleSpace X] [IrreducibleSpace Y] [IsDominant f] [Nonempty (ιX ''ᵁ ⊤)]
   [Nonempty (ιY ''ᵁ ⊤)]

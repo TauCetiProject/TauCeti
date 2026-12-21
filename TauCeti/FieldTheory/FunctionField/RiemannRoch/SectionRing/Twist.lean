@@ -6,21 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Automorphism
-public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Principal
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
+
+import TauCeti.Algebra.Polynomial.Eval.Degree
 
 /-!
 # Section rings twisted by an automorphism and a multiplier
 
 Let `F / k` be an algebraic function field, `σ` a `k`-automorphism of `F` and `u ∈ Fˣ`. For
 divisors `D` and `D'` with `D' = σ • D - div u`, the map `f ↦ uⁿ σ(f)` carries `L(nD)` into
-`L(nD')` for every `n`, and these maps are multiplicative: `uᵐ σ(f) · uⁿ σ(g) = uᵐ⁺ⁿ σ(fg)`. So
-they assemble into a graded `k`-algebra map of section rings `⨁ₙ L(nD) → ⨁ₙ L(nD')`, which on
-`F[X]` is `∑ fₙ Xⁿ ↦ ∑ uⁿ σ(fₙ) Xⁿ`. In degree one it is the linear map `f ↦ u σ(f)` from `L(D)`
-to `L(D')`, and it is compatible with the graded lifts `Sym_k L(D) → ⨁ₙ L(nD)` and
-`Sym_k L(D') → ⨁ₙ L(nD')`. When the section rings are generated in degree one these lifts are
-surjective, presenting the section rings as quotients of the symmetric algebras.
+`L(nD')` for every `n` (`TauCeti.Divisor.mul_pow_apply_mem_riemannRochSpace_nsmul`), and these
+maps are multiplicative: `uᵐ σ(f) · uⁿ σ(g) = uᵐ⁺ⁿ σ(fg)`. So they assemble into a graded
+`k`-algebra map of section rings `⨁ₙ L(nD) → ⨁ₙ L(nD')`, which on `F[X]` is
+`∑ fₙ Xⁿ ↦ ∑ uⁿ σ(fₙ) Xⁿ`. In degree one it is the linear map `f ↦ u σ(f)` from `L(D)` to `L(D')`
+(`TauCeti.Divisor.riemannRochSpaceTwistEquiv`), and it is compatible with the graded lifts
+`Sym_k L(D) → ⨁ₙ L(nD)` and `Sym_k L(D') → ⨁ₙ L(nD')`. When the section rings are generated in
+degree one these lifts are surjective, presenting the section rings as quotients of the symmetric
+algebras.
 
 Two cases motivate the construction. For `σ = 1`, it is the isomorphism of section rings of the
 linearly equivalent divisors `D` and `D - div u`. For `D' = D`, that is `σ • D - D = div u`, it is
@@ -42,26 +45,21 @@ homogeneous localization at a nonzero homogeneous element with a ring of functio
   `⨁ₙ L(nD) → ⨁ₙ L(nD')`, `∑ fₙ Xⁿ ↦ ∑ uⁿ σ(fₙ) Xⁿ`.
 * `TauCeti.Divisor.sectionRingTwistGraded hF σ u hD`: the same map as a graded ring
   homomorphism.
-* `TauCeti.Divisor.riemannRochSpaceTwist hF σ u hD`: the linear map `f ↦ u σ(f)` from `L(D)` to
-  `L(D')`.
-* `TauCeti.Divisor.riemannRochSpaceTwistEquiv hF σ u hD`: the same map as a linear equivalence,
-  with inverse `f ↦ σ⁻¹(u⁻¹ f)`.
 
 ## Main results
 
-* `TauCeti.Divisor.mul_pow_apply_mem_riemannRochSpace_nsmul`: `uⁿ σ(f) ∈ L(nD')` for
-  `f ∈ L(nD)`.
 * `TauCeti.Divisor.coeff_sectionRingTwist`: the twist acts on the `n`-th coefficient by
   `f ↦ uⁿ σ(f)`.
 * `TauCeti.Divisor.coe_sectionRingTwist_of_coe_eq_monomial`: the twist sends the monomial `f Xⁿ`
   to `uⁿ σ(f) Xⁿ`.
 * `TauCeti.Divisor.sectionRingTwistGraded_comp_gradedLift`: in degree one the twist is
-  `TauCeti.Divisor.riemannRochSpaceTwist`, compatibly with the graded lifts
+  `TauCeti.Divisor.riemannRochSpaceTwistEquiv`, compatibly with the graded lifts
   `Sym_k L(D) → ⨁ₙ L(nD)` and `Sym_k L(D') → ⨁ₙ L(nD')`.
 * `TauCeti.Divisor.sectionRingTwist_inv_sectionRingTwist` and
   `TauCeti.Divisor.sectionRingTwist_sectionRingTwist_inv`: the twist by `σ⁻¹` and `(σ⁻¹ u)⁻¹`
   is inverse to the twist by `σ` and `u`, for `D = σ⁻¹ • D' - div ((σ⁻¹ u)⁻¹)`
-  (`TauCeti.Divisor.eq_inv_smul_sub_principal`).
+  (`TauCeti.Divisor.eq_inv_smul_sub_principal`); so the twist is injective
+  (`TauCeti.Divisor.sectionRingTwist_injective`).
 * `TauCeti.Divisor.coe_sectionRingAwayEquiv_awayMap_sectionRingTwistGraded`: on homogeneous
   localizations the twist is `σ`.
 
@@ -86,15 +84,14 @@ namespace Divisor
 variable (hF : IsFunctionField k F) (σ : F ≃ₐ[k] F) (u : Fˣ) {D D' : Divisor k F}
   (hD : D' = σ • D - principal hF u)
 
-include hD in
-/-- **The twist preserves Riemann–Roch spaces**: if `D' = σ • D - div u`, then `uⁿ σ(f) ∈ L(nD')`
-for every `f ∈ L(nD)`. -/
-theorem mul_pow_apply_mem_riemannRochSpace_nsmul (n : ℕ) {f : F}
-    (hf : f ∈ riemannRochSpace (n • D)) : (u : F) ^ n * σ f ∈ riemannRochSpace (n • D') := by
-  have h := mul_mem_riemannRochSpace_sub_principal hF (u ^ n)
-    ((mem_riemannRochSpace_smul_iff σ (n • D)).mpr hf)
-  rwa [← zpow_natCast, principal_zpow, natCast_zsmul, smul_comm σ n D, ← smul_sub, ← hD,
-    zpow_natCast, Units.val_pow_eq_pow_val] at h
+/-- The twist on `F[X]`, the coefficientwise action of `σ` followed by the substitution
+`X ↦ u X`, acts on the `n`-th coefficient by `f ↦ uⁿ σ(f)`. -/
+private theorem coeff_aeval_C_mul_X_mapAlgHom (p : F[X]) (n : ℕ) :
+    ((((aeval (C (u : F) * X)).restrictScalars k).comp (mapAlgHom σ.toAlgHom)) p).coeff n =
+      (u : F) ^ n * σ (p.coeff n) := by
+  rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, ← comp_eq_aeval, comp_C_mul_X_coeff,
+    coe_mapAlgHom, coeff_map, mul_comm]
+  rfl
 
 /-- **The section ring twisted by `σ` and `u`**: for `D' = σ • D - div u`, the `k`-algebra map
 `⨁ₙ L(nD) → ⨁ₙ L(nD')`, `∑ fₙ Xⁿ ↦ ∑ uⁿ σ(fₙ) Xⁿ` (`TauCeti.Divisor.coeff_sectionRingTwist`). On
@@ -103,29 +100,25 @@ noncomputable def sectionRingTwist : sectionRing D →ₐ[k] sectionRing D' :=
   ((((aeval (C (u : F) * X)).restrictScalars k).comp (mapAlgHom σ.toAlgHom)).comp
     (sectionRing D).val).codRestrict (sectionRing D') fun p ↦
     mem_coeffSubalgebra_iff.mpr fun n ↦ by
-      rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply, ← comp_eq_aeval,
-        comp_C_mul_X_coeff, coe_mapAlgHom, coeff_map, mul_comm]
-      exact mul_pow_apply_mem_riemannRochSpace_nsmul hF σ u hD n
+      rw [AlgHom.comp_apply, coeff_aeval_C_mul_X_mapAlgHom]
+      exact mul_pow_apply_mem_riemannRochSpace_nsmul σ hF u hD n
         (mem_coeffSubalgebra_iff.mp p.property n)
 
 /-- The twisted section ring map acts on the `n`-th coefficient by `f ↦ uⁿ σ(f)`. -/
 @[simp]
 theorem coeff_sectionRingTwist (p : sectionRing D) (n : ℕ) :
     ((sectionRingTwist hF σ u hD p : sectionRing D') : F[X]).coeff n =
-      (u : F) ^ n * σ ((p : F[X]).coeff n) := by
-  rw [sectionRingTwist, AlgHom.coe_codRestrict, AlgHom.comp_apply, AlgHom.comp_apply,
-    AlgHom.restrictScalars_apply, ← comp_eq_aeval, comp_C_mul_X_coeff, coe_mapAlgHom, coeff_map,
-    mul_comm, Subalgebra.coe_val, AlgEquiv.toAlgHom_toRingHom, RingHom.coe_coe]
+      (u : F) ^ n * σ ((p : F[X]).coeff n) :=
+  coeff_aeval_C_mul_X_mapAlgHom σ u (p : F[X]) n
 
 /-- The twisted section ring map sends the monomial `f Xⁿ` to `uⁿ σ(f) Xⁿ`. -/
 theorem coe_sectionRingTwist_of_coe_eq_monomial {p : sectionRing D} {n : ℕ} {f : F}
     (hp : (p : F[X]) = monomial n f) :
     ((sectionRingTwist hF σ u hD p : sectionRing D') : F[X]) = monomial n ((u : F) ^ n * σ f) := by
-  refine AddMonoidAlgebra.coeff_injective (Finsupp.ext fun m ↦ ?_)
-  rw [coeff_sectionRingTwist, hp, coeff_monomial_apply, coeff_monomial_apply]
-  split_ifs with hnm
-  · rw [hnm]
-  · rw [map_zero, mul_zero]
+  rw [sectionRingTwist, AlgHom.coe_codRestrict, AlgHom.comp_apply, Subalgebra.coe_val, hp,
+    AlgHom.comp_apply, coe_mapAlgHom, map_monomial, AlgHom.restrictScalars_apply,
+    ← comp_eq_aeval, monomial_comp_C_mul_X, mul_comm]
+  rfl
 
 /-- The twisted section ring map preserves degrees. -/
 theorem sectionRingTwist_mem_sectionRingGrade {n : ℕ} {p : sectionRing D}
@@ -145,50 +138,14 @@ noncomputable def sectionRingTwistGraded : sectionRingGrade D →+*ᵍ sectionRi
 theorem sectionRingTwistGraded_apply (p : sectionRing D) :
     sectionRingTwistGraded hF σ u hD p = sectionRingTwist hF σ u hD p := (rfl)
 
-/-- **The twist in degree one as a linear equivalence** `L(D) ≃ L(D')`, `f ↦ u σ(f)`: the
-isomorphism `L(D) ≃ L(σ • D)` induced by `σ`, followed by multiplication by `u`, which identifies
-`L(σ • D)` with `L(σ • D - div u) = L(D')`. Its inverse is `f ↦ σ⁻¹(u⁻¹ f)`. -/
-noncomputable def riemannRochSpaceTwistEquiv : riemannRochSpace D ≃ₗ[k] riemannRochSpace D' :=
-  (riemannRochSpaceEquivSmul σ D).trans ((riemannRochSpaceEquivSubPrincipal hF u (σ • D)).trans
-    (LinearEquiv.ofEq _ _ (congrArg riemannRochSpace hD.symm)))
-
-/-- The degree-one twist sends `f` to `u σ(f)`. -/
-@[simp]
-theorem coe_riemannRochSpaceTwistEquiv_apply (f : riemannRochSpace D) :
-    (riemannRochSpaceTwistEquiv hF σ u hD f : F) = u * σ f := by
-  simp [riemannRochSpaceTwistEquiv]
-
-/-- The inverse of the degree-one twist sends `f` to `σ⁻¹(u⁻¹ f)`. -/
-@[simp]
-theorem coe_riemannRochSpaceTwistEquiv_symm_apply (f : riemannRochSpace D') :
-    ((riemannRochSpaceTwistEquiv hF σ u hD).symm f : F) = σ.symm ((u : F)⁻¹ * f) := by
-  obtain ⟨g, rfl⟩ := (riemannRochSpaceTwistEquiv hF σ u hD).surjective f
-  rw [LinearEquiv.symm_apply_apply, coe_riemannRochSpaceTwistEquiv_apply,
-    inv_mul_cancel_left₀ u.ne_zero, AlgEquiv.symm_apply_apply]
-
-/-- **The twist in degree one**: for `D' = σ • D - div u`, the `k`-linear map
-`f ↦ u σ(f)` from `L(D)` to `L(D')`. -/
-noncomputable def riemannRochSpaceTwist : riemannRochSpace D →ₗ[k] riemannRochSpace D' :=
-  (riemannRochSpaceTwistEquiv hF σ u hD).toLinearMap
-
-@[simp]
-theorem riemannRochSpaceTwistEquiv_toLinearMap :
-    (riemannRochSpaceTwistEquiv hF σ u hD).toLinearMap = riemannRochSpaceTwist hF σ u hD :=
-  (rfl)
-
-@[simp]
-theorem coe_riemannRochSpaceTwist_apply (f : riemannRochSpace D) :
-    (riemannRochSpaceTwist hF σ u hD f : F) = u * σ f :=
-  coe_riemannRochSpaceTwistEquiv_apply hF σ u hD f
-
 /-- The twisted section ring map sends the element `s X` of degree one to `u σ(s) X`. -/
 @[simp]
 theorem sectionRingTwist_monomialDegreeOne {s : F} (hs : s ∈ riemannRochSpace D) :
     sectionRingTwist hF σ u hD (monomialDegreeOne hs) =
-      monomialDegreeOne (riemannRochSpaceTwist hF σ u hD ⟨s, hs⟩).property :=
+      monomialDegreeOne (riemannRochSpaceTwistEquiv σ hF u hD ⟨s, hs⟩).property :=
   Subtype.ext <| by
     rw [coe_sectionRingTwist_of_coe_eq_monomial hF σ u hD (coe_monomialDegreeOne hs),
-      coe_monomialDegreeOne, coe_riemannRochSpaceTwist_apply, pow_one]
+      coe_monomialDegreeOne, coe_riemannRochSpaceTwistEquiv_apply, pow_one]
 
 /-- **The twist is compatible with generation in degree one**: the graded lift
 `Sym_k L(D) → ⨁ₙ L(nD)` followed by the twisted section ring map is the map of symmetric algebras
@@ -199,27 +156,20 @@ theorem sectionRingTwistGraded_comp_gradedLift :
           (sectionRingGradeOneEquiv D).toLinearMap) =
       (SymmetricAlgebra.gradedLift k (sectionRingGrade D')
           (sectionRingGradeOneEquiv D').toLinearMap).comp
-        (SymmetricAlgebra.gradedMap k (riemannRochSpaceTwist hF σ u hD)) := by
+        (SymmetricAlgebra.gradedMap k (riemannRochSpaceTwistEquiv σ hF u hD).toLinearMap) := by
   -- Both sides are `k`-algebra maps out of `Sym_k L(D)`, determined on the generators.
   have h : (sectionRingTwist hF σ u hD).comp
       (SymmetricAlgebra.lift ((sectionRingGrade D 1).subtype ∘ₗ
         (sectionRingGradeOneEquiv D).toLinearMap)) =
       (SymmetricAlgebra.lift ((sectionRingGrade D' 1).subtype ∘ₗ
         (sectionRingGradeOneEquiv D').toLinearMap)).comp
-        (SymmetricAlgebra.map k (riemannRochSpaceTwist hF σ u hD)) :=
+        (SymmetricAlgebra.map k (riemannRochSpaceTwistEquiv σ hF u hD).toLinearMap) :=
     SymmetricAlgebra.algHom_ext (LinearMap.ext fun f ↦ by
       simp)
   refine GradedRingHom.ext fun a ↦ ?_
   simpa only [GradedRingHom.comp_apply, sectionRingTwistGraded_apply, AlgHom.comp_apply,
     SymmetricAlgebra.gradedLift_apply, SymmetricAlgebra.gradedMap_apply] using
     congr($h a)
-
-include hD in
-/-- **The inverse twist**: if `D' = σ • D - div u`, then `D = σ⁻¹ • D' - div ((σ⁻¹ u)⁻¹)`, so the
-twist by `σ⁻¹` and `(σ⁻¹ u)⁻¹` goes back from `D'` to `D`. -/
-theorem eq_inv_smul_sub_principal :
-    D = σ⁻¹ • D' - principal hF (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹ := by
-  rw [hD, principal_inv, principal_smul, smul_sub, inv_smul_smul, sub_neg_eq_add, sub_add_cancel]
 
 /-- Elements of a section ring with the same coefficients are equal. -/
 private theorem sectionRing_ext {E : Divisor k F} {p q : sectionRing E}
@@ -230,7 +180,7 @@ private theorem sectionRing_ext {E : Divisor k F} {p q : sectionRing E}
 @[simp]
 theorem sectionRingTwist_inv_sectionRingTwist (p : sectionRing D) :
     sectionRingTwist hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
-      (eq_inv_smul_sub_principal hF σ u hD)
+      (eq_inv_smul_sub_principal σ hF u hD)
       (sectionRingTwist hF σ u hD p) = p := by
   refine sectionRing_ext fun n ↦ ?_
   simp only [coeff_sectionRingTwist, Units.coe_map, Units.val_inv_eq_inv_val, MonoidHom.coe_ofClass,
@@ -242,11 +192,22 @@ theorem sectionRingTwist_inv_sectionRingTwist (p : sectionRing D) :
 @[simp]
 theorem sectionRingTwist_sectionRingTwist_inv (p : sectionRing D') :
     sectionRingTwist hF σ u hD (sectionRingTwist hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
-      (eq_inv_smul_sub_principal hF σ u hD) p) = p := by
+      (eq_inv_smul_sub_principal σ hF u hD) p) = p := by
   refine sectionRing_ext fun n ↦ ?_
   simp only [coeff_sectionRingTwist, Units.coe_map, Units.val_inv_eq_inv_val, MonoidHom.coe_ofClass,
     AlgEquiv.aut_inv, map_mul, map_pow, map_inv₀, AlgEquiv.apply_symm_apply, ← mul_assoc,
     ← mul_pow, mul_inv_cancel₀ u.ne_zero, one_pow, one_mul]
+
+/-- The twisted section ring map is injective, with left inverse the twist by `σ⁻¹` and
+`(σ⁻¹ u)⁻¹`. -/
+theorem sectionRingTwist_injective : Function.Injective (sectionRingTwist hF σ u hD) :=
+  Function.LeftInverse.injective (sectionRingTwist_inv_sectionRingTwist hF σ u hD)
+
+/-- The twisted section ring map sends nonzero elements to nonzero elements. -/
+theorem sectionRingTwistGraded_ne_zero {p : sectionRing D} (hp : p ≠ 0) :
+    sectionRingTwistGraded hF σ u hD p ≠ 0 := by
+  rw [sectionRingTwistGraded_apply]
+  exact (map_ne_zero_iff _ (sectionRingTwist_injective hF σ u hD)).mpr hp
 
 variable {hF σ u hD}
 
@@ -254,18 +215,20 @@ variable {hF σ u hD}
 of the section ring of `D`, the map of homogeneous localizations induced by the twist sends the
 function `g / fʳ` of `TauCeti.Divisor.sectionRingAwayEquiv` to `σ (g / fʳ)`. -/
 theorem coe_sectionRingAwayEquiv_awayMap_sectionRingTwistGraded {n : ℕ} {f : sectionRing D}
-    (hf : f ∈ sectionRingGrade D n) (hf0 : f ≠ 0)
-    (hf' : sectionRingTwistGraded hF σ u hD f ∈ sectionRingGrade D' n)
-    (hf0' : sectionRingTwistGraded hF σ u hD f ≠ 0) (w : Away (sectionRingGrade D) f) :
-    (sectionRingAwayEquiv hF hf' hf0' (Away.map (sectionRingTwistGraded hF σ u hD) f w) : F) =
+    (hf : f ∈ sectionRingGrade D n) (hf0 : f ≠ 0) (w : Away (sectionRingGrade D) f) :
+    (sectionRingAwayEquiv hF ((sectionRingTwistGraded hF σ u hD).map_mem hf)
+        (sectionRingTwistGraded_ne_zero hF σ u hD hf0)
+        (Away.map (sectionRingTwistGraded hF σ u hD) f w) : F) =
       σ (sectionRingAwayEquiv hF hf hf0 w) := by
-  obtain ⟨r, g, hg, rfl⟩ := Away.mk_surjective _ hf w
-  rw [Away.map_mk, sectionRingAwayEquiv_mk]
-  simp only [sectionRingTwistGraded_apply, coeff_sectionRingTwist, sectionRingAwayEquiv_mk,
-    map_mul, map_inv₀, map_pow, mul_pow, smul_eq_mul, pow_mul]
-  have hu : ((u : F) ^ n) ^ r ≠ 0 := pow_ne_zero _ (pow_ne_zero _ u.ne_zero)
-  field_simp
-  ring
+  -- Both sides are lifts of evaluation at `X = 1`; the multipliers `uᵐ` cancel in degree zero.
+  rw [coe_sectionRingAwayEquiv_apply, coe_sectionRingAwayEquiv_apply, ← RingHom.comp_apply,
+    Away.lift_comp_map, ← RingHom.coe_coe σ, ← RingHom.comp_apply,
+    RingHom.comp_homogeneousLocalizationAwayLift]
+  refine congr($(Away.lift_eq_of_forall_mem _ _ u (fun m a ha ↦ ?_) hf _ _) w)
+  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    GradedRingHom.coe_toRingHom]
+  rw [evalOne_of_mem ha, sectionRingTwistGraded_apply,
+    evalOne_of_mem (sectionRingTwist_mem_sectionRingGrade hF σ u hD ha), coeff_sectionRingTwist]
 
 end Divisor
 

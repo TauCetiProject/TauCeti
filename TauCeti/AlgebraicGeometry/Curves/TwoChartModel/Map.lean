@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Extension
-import TauCeti.AlgebraicGeometry.Morphisms.Dominant.AffineChart
+import TauCeti.AlgebraicGeometry.Scheme.AffineChart
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!

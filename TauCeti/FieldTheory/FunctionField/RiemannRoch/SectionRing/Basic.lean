@@ -77,8 +77,10 @@ ring is a closed subscheme of the projective space of `L(D)`, by
 * `TauCeti.Divisor.sectionRingAwayEquiv_mk`: the isomorphism sends `g Xⁿʳ / (f Xⁿ)ʳ` to `g / fʳ`.
 * `TauCeti.Divisor.coe_sectionRingAwayEquiv_awayMap`: these isomorphisms are compatible with the
   canonical maps `A₍f₎ → A₍f g₎` of homogeneous localizations.
-* `TauCeti.Divisor.coe_sectionRingAwayOneEquiv`: `TauCeti.Divisor.sectionRingAwayOneEquiv` is the
-  general identification `TauCeti.Divisor.sectionRingAwayEquiv` at `X`.
+* `TauCeti.Divisor.coe_sectionRingAwayOneEquiv` and
+  `TauCeti.Divisor.coe_sectionRingAwayGeneratorEquiv`: `TauCeti.Divisor.sectionRingAwayOneEquiv`
+  and `TauCeti.Divisor.sectionRingAwayGeneratorEquiv` are the general identification
+  `TauCeti.Divisor.sectionRingAwayEquiv` at `X` and at `z X`.
 * `TauCeti.Divisor.irrelevant_le_radical_span_monomialDegreeOne`: sections of `L(D)` without a
   common base point generate the irrelevant ideal up to radical.
 * `TauCeti.Divisor.irrelevant_le_radical_span_monomialDegreeOne_poles`: for `D = (x)_∞`, the
@@ -151,6 +153,11 @@ theorem coe_monomialDegreeOne {D : Divisor k F} {s : F} (hs : s ∈ riemannRochS
 theorem monomialDegreeOne_mem_sectionRingGrade {D : Divisor k F} {s : F}
     (hs : s ∈ riemannRochSpace D) : monomialDegreeOne hs ∈ sectionRingGrade D 1 :=
   coeffSubalgebra.monomial_mem_grade _ _ _
+
+/-- The element `s X` of degree one is nonzero for a nonzero section `s ∈ L(D)`. -/
+theorem monomialDegreeOne_ne_zero {D : Divisor k F} {s : F} (hs : s ∈ riemannRochSpace D)
+    (hs0 : s ≠ 0) : monomialDegreeOne hs ≠ 0 := fun h ↦ hs0 <| by
+  simpa using congrArg (fun p : sectionRing D ↦ (p : F[X]).coeff 1) h
 
 /-- The `k`-linear isomorphism `s ↦ s X` from `L(D)` onto the degree-one piece of the section
 ring of `D`. -/
@@ -357,7 +364,8 @@ variable (hF : IsFunctionField k F) {D : Divisor k F} {n : ℕ} {f : sectionRing
   (hf : f ∈ sectionRingGrade D n) (hf0 : f ≠ 0)
 
 include hf hf0 in
-private theorem isUnit_evalOne : IsUnit (evalOne D f) := by
+/-- Evaluation at `X = 1` sends a nonzero homogeneous element `f Xⁿ` to the unit `f` of `F`. -/
+theorem isUnit_evalOne : IsUnit (evalOne D f) := by
   rw [evalOne_of_mem hf]
   exact isUnit_iff_ne_zero.mpr ((coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0)
 
@@ -438,7 +446,7 @@ noncomputable def sectionRingAwayEquiv :
     (Subalgebra.equivOfEq _ _ (range_awayLift hF hf hf0))
 
 /-- The isomorphism `TauCeti.Divisor.sectionRingAwayEquiv` is the lift of evaluation at `X = 1`. -/
-private theorem coe_sectionRingAwayEquiv_apply (w : Away (sectionRingGrade D) f) :
+theorem coe_sectionRingAwayEquiv_apply (w : Away (sectionRingGrade D) f) :
     (sectionRingAwayEquiv hF hf hf0 w : F) =
       Away.lift (sectionRingGrade D) (evalOne D).toRingHom (isUnit_evalOne hf hf0) w := by
   rw [sectionRingAwayEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
@@ -643,14 +651,18 @@ noncomputable abbrev polesSectionOne (hF : IsFunctionField k F) (z : Fˣ) :
 
 /-- The degree-one section `X` of the section ring of `(z)_∞` is nonzero. -/
 theorem polesSectionOne_ne_zero (hF : IsFunctionField k F) (z : Fˣ) :
-    polesSectionOne hF z ≠ 0 := fun h ↦ (one_ne_zero : (1 : F) ≠ 0) <| by
-  simpa [coe_monomialDegreeOne] using
-    congrArg (fun p : sectionRing (poles hF z) ↦ (p : F[X]).coeff 1) h
+    polesSectionOne hF z ≠ 0 :=
+  monomialDegreeOne_ne_zero _ one_ne_zero
 
 /-- The degree-one section `z X` in the section ring of the pole divisor of `z`. -/
 noncomputable abbrev polesSectionGenerator (hF : IsFunctionField k F) (z : Fˣ) :
     sectionRing (poles hF z) :=
   monomialDegreeOne (mem_riemannRochSpace_poles hF z)
+
+/-- The degree-one section `z X` of the section ring of `(z)_∞` is nonzero. -/
+theorem polesSectionGenerator_ne_zero (hF : IsFunctionField k F) (z : Fˣ) :
+    polesSectionGenerator hF z ≠ 0 :=
+  monomialDegreeOne_ne_zero _ z.ne_zero
 
 /-- Localizing the section ring of `(z)_∞` at `X` gives the holomorphy ring of the places at
 which `z` is regular. -/
@@ -660,10 +672,7 @@ noncomputable def sectionRingAwayOneEquiv (hF : IsFunctionField k F) (z : Fˣ) :
   let hOne : (1 : F) ∈ riemannRochSpace (poles hF z) :=
     one_mem_riemannRochSpace_iff.mpr (poles_nonneg hF z)
   let e := sectionRingAwayEquiv hF (monomialDegreeOne_mem_sectionRingGrade hOne)
-    (by
-      intro h
-      apply_fun fun s : sectionRing (poles hF z) ↦ (s : F[X]) at h
-      simp [coe_monomialDegreeOne] at h)
+    (polesSectionOne_ne_zero hF z)
   refine e.trans (Subalgebra.equivOfEq _ _ ?_)
   congr 1
   ext P
@@ -709,10 +718,7 @@ noncomputable def sectionRingAwayGeneratorEquiv (hF : IsFunctionField k F) (z : 
       holomorphyRing {P : Place k F | (z : F)⁻¹ ∈ P.integers} := by
   let hz : (z : F) ∈ riemannRochSpace (poles hF z) := mem_riemannRochSpace_poles hF z
   let e := sectionRingAwayEquiv hF (monomialDegreeOne_mem_sectionRingGrade hz)
-    (by
-      intro h
-      apply_fun fun s : sectionRing (poles hF z) ↦ (s : F[X]) at h
-      simp [coe_monomialDegreeOne] at h)
+    (polesSectionGenerator_ne_zero hF z)
   refine e.trans (Subalgebra.equivOfEq _ _ ?_)
   congr 1
   ext P
@@ -730,6 +736,15 @@ theorem sectionRingAwayGeneratorEquiv_mk (hF : IsFunctionField k F) (z : Fˣ) (r
         (mem_riemannRochSpace_poles hF z)) r g (by simpa using hg)) : F) =
       (g : F[X]).coeff r * ((z : F) ^ r)⁻¹ := by
   simp [sectionRingAwayGeneratorEquiv, sectionRingAwayEquiv_mk]
+
+/-- `TauCeti.Divisor.sectionRingAwayGeneratorEquiv` is the general identification
+`TauCeti.Divisor.sectionRingAwayEquiv` at `z X`. -/
+theorem coe_sectionRingAwayGeneratorEquiv (hF : IsFunctionField k F) (z : Fˣ)
+    (w : Away (sectionRingGrade (poles hF z)) (polesSectionGenerator hF z)) :
+    (sectionRingAwayGeneratorEquiv hF z w : F) =
+      sectionRingAwayEquiv hF (monomialDegreeOne_mem_sectionRingGrade _)
+        (polesSectionGenerator_ne_zero hF z) w := by
+  simp [sectionRingAwayGeneratorEquiv]
 
 /-- The isomorphism `TauCeti.Divisor.sectionRingAwayGeneratorEquiv` is the identity on
 constants. -/
