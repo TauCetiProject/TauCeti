@@ -360,7 +360,7 @@ theorem tendstoUniformlyOn_sliceDefect_of_fderiv (hX : Continuous (uncurry X))
   exact h.congr (.of_forall fun s t _ ↦ by simp [sliceDefect_def])
 
 /-- If, eventually along `l`, the loops of `u` are within `b s` of a solution `x` of
-`x' = X(t, x)` and the derivatives of `u` within `b s` of the derivative `(a, b) ↦ b X(t, x(t))` of
+`x' = X(t, x)` and the derivatives of `u` within `b s` of the derivative `(σ, τ) ↦ τ X(t, x(t))` of
 the map `(s, t) ↦ x(t)` constant in `s`, on `t ∈ [0, 1]`, for a bound `b` tending to zero along
 `l`, such as an exponential bound `C e^{-κ s}` along an end, then the loops converge uniformly to
 `x` and the slice defects `∂t u - X_t(u)` tend uniformly to zero. -/
