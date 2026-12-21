@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.AEMeasurable
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.MeasureTheory.Constructions.PiNat
 import TauCeti.MeasureTheory.MeasurableSpace.Analytic
+import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.Topology.MetricSpace.PiNat
 
 /-!
@@ -48,6 +49,8 @@ sets.
 * `MeasureTheory.AnalyticSet.exists_measurable_ae_uniformization`: relative to an s-finite
   measure `μ` on a metrizable space `X`, an analytic relation has a uniformization at `μ`-almost
   every point of its projection that is measurable for the given σ-algebra on `X`.
+* `MeasurableSet.exists_measurable_ae_uniformization`: for a measurable relation with standard
+  Borel target, the base can be an arbitrary measurable space.
 
 ## References
 
@@ -73,14 +76,14 @@ cylinder of `w` of length `n`. Then `β n = w n` exactly when `x` is the image o
 cylinder whose `n`-th coordinate is `w n`, and of no point of it with a smaller `n`-th
 coordinate. -/
 private theorem apply_eq_iff_mem_image_cylinder {x : X} {β w : ℕ → ℕ} {n : ℕ} (hβx : p β = x)
-    (hβ : IsLeast (toLex '' (p ⁻¹' {x})) (toLex β)) (hw : β ∈ cylinder w n) :
-    β n = w n ↔ x ∈ p '' (cylinder w n ∩ (· n) ⁻¹' {w n}) ∧
-      ∀ m < w n, x ∉ p '' (cylinder w n ∩ (· n) ⁻¹' {m}) := by
+    (hβ : IsLeast (toLex '' (p ⁻¹' {x})) (toLex β)) (hw : β ∈ PiNat.cylinder w n) :
+    β n = w n ↔ x ∈ p '' (PiNat.cylinder w n ∩ (· n) ⁻¹' {w n}) ∧
+      ∀ m < w n, x ∉ p '' (PiNat.cylinder w n ∩ (· n) ⁻¹' {m}) := by
   have hleast := (TauCeti.isLeast_image_toLex_iff (F := p ⁻¹' {x}) hβx).1 hβ n
   rw [mem_cylinder_iff_eq.1 hw] at hleast
   -- the `n`-th coordinates of the points of the fibre in the cylinder of `w`
-  have hmem : ∀ m, m ∈ (· n) '' (p ⁻¹' {x} ∩ cylinder w n) ↔
-      x ∈ p '' (cylinder w n ∩ (· n) ⁻¹' {m}) := fun m =>
+  have hmem : ∀ m, m ∈ (· n) '' (p ⁻¹' {x} ∩ PiNat.cylinder w n) ↔
+      x ∈ p '' (PiNat.cylinder w n ∩ (· n) ⁻¹' {m}) := fun m =>
     ⟨fun ⟨γ, ⟨hγx, hγw⟩, hγm⟩ => ⟨γ, ⟨hγw, hγm⟩, hγx⟩,
       fun ⟨γ, ⟨hγw, hγm⟩, hγx⟩ => ⟨γ, ⟨hγx, hγw⟩, hγm⟩⟩
   simp only [← hmem]
@@ -96,22 +99,23 @@ private theorem measurableSet_range_inter_preimage_cylinder (hp : Continuous p)
     (hs : ∀ x ∈ range p, p (s x) = x ∧ IsLeast (toLex '' (p ⁻¹' {x})) (toLex (s x)))
     (w : ℕ → ℕ) (n : ℕ) :
     MeasurableSet[MeasurableSpace.generateFrom {T : Set X | AnalyticSet T}]
-      (range p ∩ s ⁻¹' cylinder w n) := by
+      (range p ∩ s ⁻¹' PiNat.cylinder w n) := by
   induction n with
   | zero =>
     simpa only [cylinder_zero, preimage_univ, inter_univ] using
       MeasurableSpace.measurableSet_generateFrom (analyticSet_range_of_polishSpace hp)
   | succ n ih =>
     have han (m : ℕ) : MeasurableSet[MeasurableSpace.generateFrom {T : Set X | AnalyticSet T}]
-        (p '' (cylinder w n ∩ (· n) ⁻¹' {m})) :=
+        (p '' (PiNat.cylinder w n ∩ (· n) ⁻¹' {m})) :=
       MeasurableSpace.measurableSet_generateFrom <|
         ((isOpen_cylinder (E := fun _ => ℕ) w n).inter
           ((isOpen_discrete {m}).preimage (continuous_apply n))).analyticSet_image hp
-    have hsucc (β : ℕ → ℕ) : β ∈ cylinder w (n + 1) ↔ β ∈ cylinder w n ∧ β n = w n := by
-      simp only [mem_cylinder_iff, Nat.forall_lt_succ_right]
-    have heq : range p ∩ s ⁻¹' cylinder w (n + 1) = (range p ∩ s ⁻¹' cylinder w n) ∩
-        (p '' (cylinder w n ∩ (· n) ⁻¹' {w n}) ∩
-          ⋂ m, ⋂ (_ : m < w n), (p '' (cylinder w n ∩ (· n) ⁻¹' {m}))ᶜ) := by
+    have hsucc (β : ℕ → ℕ) :
+        β ∈ PiNat.cylinder w (n + 1) ↔ β ∈ PiNat.cylinder w n ∧ β n = w n := by
+      simp only [PiNat.mem_cylinder_iff, Nat.forall_lt_succ_right]
+    have heq : range p ∩ s ⁻¹' PiNat.cylinder w (n + 1) = (range p ∩ s ⁻¹' PiNat.cylinder w n) ∩
+        (p '' (PiNat.cylinder w n ∩ (· n) ⁻¹' {w n}) ∩
+          ⋂ m, ⋂ (_ : m < w n), (p '' (PiNat.cylinder w n ∩ (· n) ⁻¹' {m}))ᶜ) := by
       ext x
       simp only [mem_inter_iff, mem_preimage, mem_iInter, mem_compl_iff, hsucc]
       refine ⟨fun ⟨hx, hsx, hsxn⟩ => ⟨⟨hx, hsx⟩, ?_⟩, fun ⟨⟨hx, hsx⟩, h⟩ => ⟨hx, hsx, ?_⟩⟩
@@ -194,3 +198,30 @@ theorem AnalyticSet.exists_measurable_ae_uniformization [TopologicalSpace.Metriz
 end Uniformization
 
 end MeasureTheory
+
+open MeasureTheory
+
+/-- A measurable relation with nonempty standard Borel target admits a measurable selector
+at almost every point of its projection for any s-finite measure on the base. -/
+theorem MeasurableSet.exists_measurable_ae_uniformization {X Y : Type*} [MeasurableSpace X]
+    [MeasurableSpace Y] [StandardBorelSpace Y] [Nonempty Y] {R : Set (X × Y)}
+    (hR : MeasurableSet R) (μ : Measure X) [SFinite μ] :
+    ∃ f : X → Y, Measurable f ∧ ∀ᵐ x ∂μ, x ∈ Prod.fst '' R → (x, f x) ∈ R := by
+  classical
+  -- As in `MeasurableSet.nullMeasurableSet_image_snd`, code just the arbitrary factor.
+  have hm : Measurable (R.indicator fun _ ↦ (1 : ℝ)) := measurable_const.indicator hR
+  obtain ⟨q, r, g, hq, hr, hg, he⟩ := hm.exists_eq_measurable_comp_prodMap
+  let S : Set ((ℕ → Bool) × Y) := {p | g (p.1, r p.2) = 1}
+  have hS : MeasurableSet S :=
+    measurableSet_eq_fun (hg.comp (measurable_id.prodMap hr)) measurable_const
+  have hiff (x : X) (y : Y) : (q x, y) ∈ S ↔ (x, y) ∈ R := by
+    have h := congr_fun he (x, y)
+    simp only [Function.comp_apply, Prod.map_apply] at h
+    simp [S, ← h]
+  let := upgradeStandardBorel Y
+  have : PolishSpace (ℕ → Bool) := ⟨⟩
+  obtain ⟨f, hf, hs⟩ := hS.analyticSet.exists_measurable_ae_uniformization (μ.map q)
+  refine ⟨f ∘ q, hf.comp hq, ?_⟩
+  filter_upwards [(hq.quasiMeasurePreserving μ).ae hs] with x hx
+  rintro ⟨⟨a, y⟩, ha, rfl⟩
+  exact (hiff a _).mp (hx ⟨(q a, y), (hiff a y).mpr ha, rfl⟩)
