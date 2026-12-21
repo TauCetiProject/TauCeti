@@ -309,8 +309,8 @@ private theorem gradedTensorULiftEquiv_natural (f : DGAlgHom hM hP) (g : DGAlgHo
   apply ULift.ext
   simp only [LinearEquiv.coe_toLinearMap, AlgHom.toLinearMap_apply, GradedAlgHom.coe_toAlgHom,
     DGAlgHom.coe_toGradedAlgHom]
-  rw [dgTensorMap_tmul, gradedTensorULiftEquiv_tmul, ulift_down, ulift_down,
-    ulift_down, gradedTensorULiftEquiv_tmul, dgTensorMap_tmul]
+  rw [dgTensorMap_tmul, gradedTensorULiftEquiv_tmul, down_ulift_apply, down_ulift_apply,
+    down_ulift_apply, gradedTensorULiftEquiv_tmul, dgTensorMap_tmul]
 
 /-- The graded tensor lift cochain comparison is natural for DG maps. -/
 private theorem gradedTensorULiftCochainIso_natural (f : DGAlgHom hM hP) (g : DGAlgHom hN hQ) :

@@ -245,7 +245,7 @@ noncomputable def ulift (f : DGAlgHom hM hN) :
 
 /-- The transported DG map evaluates to the original map after lowering. -/
 @[simp]
-theorem ulift_down (f : DGAlgHom hM hN) (x : ULift.{uLift} M) :
+theorem down_ulift_apply (f : DGAlgHom hM hN) (x : ULift.{uLift} M) :
     (ulift.{uR, uA, uB, uLift} f x).down = f x.down := (rfl)
 
 /-- Transporting the identity DG map gives the identity of the lifted DG algebra. -/
@@ -253,7 +253,7 @@ theorem ulift_down (f : DGAlgHom hM hN) (x : ULift.{uLift} M) :
 theorem ulift_id (hM : IsDGAlgebra 𝓜 dM) :
     ulift.{uR, uA, uA, uLift} (DGAlgHom.id hM) =
       DGAlgHom.id (isDGAlgebra_uliftGrading.{uR, uA, uLift} 𝓜 hM) :=
-  DGAlgHom.ext fun x ↦ ULift.ext (by rw [ulift_down, DGAlgHom.id_apply, DGAlgHom.id_apply])
+  DGAlgHom.ext fun x ↦ ULift.ext (by rw [down_ulift_apply, DGAlgHom.id_apply, DGAlgHom.id_apply])
 
 /-- Transporting DG maps respects composition. -/
 theorem ulift_comp {P : Type uC} [Ring P] [Algebra S P] {𝓟 : ℤ → Submodule S P}
@@ -262,7 +262,8 @@ theorem ulift_comp {P : Type uC} [Ring P] [Algebra S P] {𝓟 : ℤ → Submodul
     ulift.{uR, uA, uC, uLift} (g.comp f) =
       (ulift.{uR, uB, uC, uLift} g).comp (ulift.{uR, uA, uB, uLift} f) :=
   DGAlgHom.ext fun x ↦ ULift.ext (by
-    rw [ulift_down, DGAlgHom.comp_apply, DGAlgHom.comp_apply, ulift_down, ulift_down])
+    rw [down_ulift_apply, DGAlgHom.comp_apply, DGAlgHom.comp_apply, down_ulift_apply,
+      down_ulift_apply])
 
 /-- The original DG map formula remains valid after restricting scalars. -/
 private theorem restrictScalars_toCochainMap_f_down (f : DGAlgHom hM hN) (p : ℤ)
@@ -301,7 +302,7 @@ private theorem uliftDegreeIso_natural (f : DGAlgHom hM hN) (p : ℤ) :
   apply Subtype.ext
   apply ULift.ext
   repeat rw [ModuleCat.comp_apply]
-  rw [uliftDegreeIso_down, nativeCochainMap_f_apply, ulift_down, uliftDegreeIso_down]
+  rw [uliftDegreeIso_down, nativeCochainMap_f_apply, down_ulift_apply, uliftDegreeIso_down]
   exact restrictScalars_toCochainMap_f_down f p x
 
 /-- The carrier lift comparison of complexes is natural for DG maps. -/
