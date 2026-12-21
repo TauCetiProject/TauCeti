@@ -21,9 +21,8 @@ total degree at most `k`, its degree-`k` component alone contributes to the degr
 component of the phase, and the prescribed leading vector drops out. This identifies the
 part relevant to Weyl differencing even when the ground field is finite.
 
-The degree calculation uses `MvPolynomial.coeff_aeval_C_mul_X` and
-`MvPolynomial.coeff_eval₂_C_add_C_mul_X_of_totalDegree_le` to track a formal scaling
-parameter. The Laurent formula uses the same `frequencyRatFunc` as Hankel approximation.
+Over a field, the phase is the coefficient of `T⁻¹` in the Laurent expansion at infinity
+of the product of `frequencyRatFunc b` and `f(g)`.
 
 ## References
 
