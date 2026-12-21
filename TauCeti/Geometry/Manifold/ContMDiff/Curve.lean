@@ -23,7 +23,8 @@ component, are joined by a `C^n` curve `γ : ℝ → M` which is constant on `(-
 (`TauCeti.exists_contMDiff_curve`). This holds over every model with corners, so manifolds with
 boundary or corners are included. Points close to `x` are joined to `x` by such curves staying in
 any prescribed neighbourhood of `x` (`TauCeti.eventually_exists_contMDiff_curve`): in the chart
-at `x`, follow the segment to the chart point of `y`, reparametrized by `Real.smoothTransition`.
+at `x`, follow the segment to the chart point of `y`, reparametrized by `Real.smoothTransition`
+(`TauCeti.chartSegment`).
 Mathlib's `range I` is convex, so the segment stays in the model range.
 
 Curves which are constant near their endpoints can be concatenated smoothly
@@ -51,6 +52,9 @@ smooth loop vanishes is exact, with primitive the integral along smooth curves f
   meet is `C^n`.
 * `ContinuousOn.curveConcatIcc`: concatenating two continuous families of curves gives a
   continuous family.
+* `TauCeti.chartSegment`: the segment in the chart at `x` from `x` to `y`, read back in `M`.
+* `TauCeti.eventually_contMDiff_chartSegment`: for `y` near `x`, the chart segment is a short
+  `C^n` curve from `x` to `y`, constant near its ends.
 * `TauCeti.eventually_exists_contMDiff_curve`: nearby points are joined by short `C^n` curves.
 * `IsPreconnected.exists_contMDiff_curve`: points of a preconnected subset, for instance of one
   connected component, are joined by `C^n` curves.
@@ -91,6 +95,16 @@ theorem curveConcat_of_le (ht : t ≤ 2⁻¹) : curveConcat γ₁ γ₂ t = γ�
 @[simp]
 theorem curveConcat_of_lt (ht : 2⁻¹ < t) : curveConcat γ₁ γ₂ t = γ₂ (3 * t - 2) := by
   simp only [curveConcat, one_div, ht.not_ge, ↓reduceIte]
+
+/-- The concatenation starts where the first curve starts. -/
+theorem curveConcat_zero : curveConcat γ₁ γ₂ 0 = γ₁ 0 := by
+  rw [curveConcat_of_le (by norm_num), mul_zero]
+
+/-- The concatenation ends where the second curve ends. -/
+@[simp]
+theorem curveConcat_one : curveConcat γ₁ γ₂ 1 = γ₂ 1 := by
+  rw [curveConcat_of_lt (by norm_num)]
+  norm_num
 
 variable {y : X}
 
@@ -260,13 +274,31 @@ theorem _root_.ContMDiffOn.curveConcatIcc {n : ℕ∞} {γ₁ γ₂ : ℝ → M}
 
 /-! ### Smooth path connectivity -/
 
+variable (I) in
+/-- The **chart segment** from `x` to `y`: in the extended chart at `x`, the segment from the
+chart point of `x` to that of `y`, run at the speed of `Real.smoothTransition` and read back in
+`M`. For `y` near `x` it is a smooth curve from `x` to `y`, constant on `(-∞, 0]` and on
+`[1, ∞)`, which stays in any prescribed neighbourhood of `x`
+(`TauCeti.eventually_contMDiff_chartSegment`). It is defined from the chart alone, so the same
+curves can serve several constructions over `M` at once. -/
+def chartSegment (x y : M) (t : ℝ) : M :=
+  (extChartAt I x).symm
+    (extChartAt I x x + Real.smoothTransition t • (extChartAt I x y - extChartAt I x x))
+
+theorem chartSegment_apply (x y : M) (t : ℝ) :
+    chartSegment I x y t = (extChartAt I x).symm
+      (extChartAt I x x + Real.smoothTransition t • (extChartAt I x y - extChartAt I x x)) :=
+  (rfl)
+
 variable {n : ℕ∞}
 
-/-- Points close to `x` are joined to `x` by `C^n` curves staying in a prescribed neighbourhood
-`U` of `x`, which are constant on `(-∞, 0]` and on `[1, ∞)`. -/
-theorem eventually_exists_contMDiff_curve [IsManifold I n M] {x : M} {U : Set M} (hU : U ∈ 𝓝 x) :
-    ∀ᶠ y in 𝓝 x, ∃ γ : ℝ → M, ContMDiff 𝓘(ℝ, ℝ) I n γ ∧ (∀ t ≤ 0, γ t = x) ∧
-      (∀ t, 1 ≤ t → γ t = y) ∧ ∀ t, γ t ∈ U := by
+/-- Points `y` close to `x` are joined to `x` by the chart segment from `x` to `y`, a `C^n`
+curve which is constant on `(-∞, 0]` and on `[1, ∞)` and stays in a prescribed neighbourhood `U`
+of `x`. -/
+theorem eventually_contMDiff_chartSegment [IsManifold I n M] {x : M} {U : Set M} (hU : U ∈ 𝓝 x) :
+    ∀ᶠ y in 𝓝 x, ContMDiff 𝓘(ℝ, ℝ) I n (chartSegment I x y) ∧
+      (∀ t ≤ 0, chartSegment I x y t = x) ∧ (∀ t, 1 ≤ t → chartSegment I x y t = y) ∧
+      ∀ t, chartSegment I x y t ∈ U := by
   obtain ⟨ε, hε, hsub⟩ := exists_ball_inter_range_subset_extChartAt (I := I) hU
   obtain ⟨hconv, -, hx⟩ := convex_uniqueDiffOn_ball_inter_range_extChartAt (I := I) x hε
   filter_upwards [extChartAt_source_mem_nhds (I := I) x,
@@ -274,19 +306,25 @@ theorem eventually_exists_contMDiff_curve [IsManifold I n M] {x : M} {U : Set M}
     with y hys hyb
   -- In the chart at `x`, follow the segment from the chart point of `x` to that of `y`.
   set c : ℝ → E := fun t ↦ extChartAt I x x +
-    Real.smoothTransition t • (extChartAt I x y - extChartAt I x x) with hc_def
+    Real.smoothTransition t • (extChartAt I x y - extChartAt I x x)
   have hmem (t : ℝ) : c t ∈ ball (extChartAt I x x) ε ∩ range I :=
     hconv.add_smul_sub_mem hx
       ⟨hyb, extChartAt_target_subset_range x ((extChartAt I x).map_source hys)⟩
       ⟨Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩
   have hc : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, E) n c :=
     (contDiff_const.add (Real.smoothTransition.contDiff.smul contDiff_const)).contMDiff
-  refine ⟨(extChartAt I x).symm ∘ c,
-    (contMDiffOn_extChartAt_symm x).comp_contMDiff hc fun t ↦ (hsub (hmem t)).1,
+  refine ⟨(contMDiffOn_extChartAt_symm x).comp_contMDiff hc fun t ↦ (hsub (hmem t)).1,
     fun t ht ↦ ?_, fun t ht ↦ ?_, fun t ↦ (hsub (hmem t)).2⟩
-  · simp [hc_def, Real.smoothTransition.zero_of_nonpos ht]
+  · simp [chartSegment, Real.smoothTransition.zero_of_nonpos ht]
   · have hys' : y ∈ (chartAt H x).source := by rwa [← extChartAt_source (I := I)]
-    simp [hc_def, Real.smoothTransition.one_of_one_le ht, (chartAt H x).left_inv hys']
+    simp [chartSegment, Real.smoothTransition.one_of_one_le ht, (chartAt H x).left_inv hys']
+
+/-- Points close to `x` are joined to `x` by `C^n` curves staying in a prescribed neighbourhood
+`U` of `x`, which are constant on `(-∞, 0]` and on `[1, ∞)`. -/
+theorem eventually_exists_contMDiff_curve [IsManifold I n M] {x : M} {U : Set M} (hU : U ∈ 𝓝 x) :
+    ∀ᶠ y in 𝓝 x, ∃ γ : ℝ → M, ContMDiff 𝓘(ℝ, ℝ) I n γ ∧ (∀ t ≤ 0, γ t = x) ∧
+      (∀ t, 1 ≤ t → γ t = y) ∧ ∀ t, γ t ∈ U :=
+  (eventually_contMDiff_chartSegment hU).mono fun _ hy ↦ ⟨_, hy⟩
 
 /-- **Smooth path connectivity of preconnected sets.** Any two points of a preconnected subset `s`
 of a `C^n` manifold are joined by a `C^n` curve `γ : ℝ → M` which is constant on `(-∞, 0]` and on
