@@ -184,8 +184,13 @@ theorem norm_sectionChartReading_one_sq_add_norm_zero_sq_of_forall_apply_eq_tmul
   simp only [PiLp.inner_apply, sectionChartReading_apply]
   -- Factor each product of a sum over `ι × κ` and a sum over `ι' × κ'` as one sum over the
   -- product charts and product basis vectors, and bring that sum outside.
-  simp only [← sum_prod_type_prod_type_mul_eq_sum_mul_sum (ι := ι) (κ := κ) (ι' := ι') (κ' := κ'),
-    ← Finset.sum_add_distrib]
+  have hprod (f : ι × κ → ℂ) (g : ι' × κ' → ℂ) :
+      (∑ p, f p) * ∑ q, g q = ∑ c : (ι × ι') × (κ × κ'), f (c.1.1, c.2.1) * g (c.1.2, c.2.2) := by
+    simpa only [Finset.univ_product_univ] using
+      (Finset.sum_product_product_mul_eq_sum_mul_sum
+        (Finset.univ : Finset ι) (Finset.univ : Finset ι')
+        (Finset.univ : Finset κ) (Finset.univ : Finset κ') f g).symm
+  simp only [hprod, ← Finset.sum_add_distrib]
   refine Eq.trans ?_ (Finset.sum_comm.trans (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm))
   -- In each product chart, the Euclidean identity for finite sums of tensor products.
   refine Finset.sum_congr rfl fun c _ ↦ ?_
