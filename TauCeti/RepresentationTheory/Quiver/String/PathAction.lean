@@ -25,7 +25,7 @@ public section
 namespace TauCeti.PathAlgebra.Position
 
 open _root_.Quiver
-open _root_.Quiver.Path (Position)
+open _root_.Quiver.Path (Position HasUniqueSteps)
 
 universe u v t
 
@@ -41,25 +41,28 @@ theorem Walk.action_eq (k : Type t) [CommSemiring k] (h : Walk p x y) (hw : HasU
   | cons _ he ih =>
     rw [← ofArrow_mul_ofPath, map_mul, mul_apply_eq_comp, ih, action_ofArrow k hw he]
 
+private theorem apply_action_eq_zero_of_walk (f : Module.End k (Position w →₀ k))
+    (h : ∀ y, Walk p x y → f (Finsupp.single y 1) = 0) :
+    f (action k w (ofPath ⟨i, j, p⟩) (Finsupp.single x 1)) = 0 := by
+  induction p generalizing f with
+  | nil =>
+    rw [← vertexIdempotent_eq_ofPath, action_vertexIdempotent]
+    split
+    · exact h x (.nil ‹_›)
+    · exact map_zero _
+  | cons p e ih =>
+    rw [← ofArrow_mul_ofPath, map_mul, mul_apply_eq_comp]
+    refine ih (f.comp (action k w (ofArrow e))) fun y hy => ?_
+    rw [LinearMap.comp_apply, action_ofArrow_single, map_sum]
+    exact Finset.sum_eq_zero fun z hz => h z (hy.cons (mem_destinations.mp hz))
+
 /-- Every nonzero image is witnessed by a walk starting at the given position. -/
 theorem exists_walk_of_action_ne_zero
     (h : action k w (ofPath ⟨i, j, p⟩) (Finsupp.single x 1) ≠ 0) :
-    ∃ y, Walk p x y ∧
-      action k w (ofPath ⟨i, j, p⟩) (Finsupp.single x 1) = Finsupp.single y 1 := by
-  induction p with
-  | nil =>
-    rw [← vertexIdempotent_eq_ofPath, action_vertexIdempotent] at h ⊢
-    split at h
-    · exact ⟨x, .nil ‹_›, ite_eq_left ‹_›⟩
-    · exact (h rfl).elim
-  | cons p e ih =>
-    rw [← ofArrow_mul_ofPath, map_mul, mul_apply_eq_comp] at h ⊢
-    obtain ⟨y, hy, heq⟩ := ih (fun hz => h (by rw [hz, map_zero]))
-    rw [heq] at h ⊢
-    by_cases g : ∃ z, Step e y z
-    · obtain ⟨z, hz, eq⟩ := exists_step_action_ofArrow k g
-      exact ⟨z, hy.cons hz, eq⟩
-    · exact (h (by rw [action_ofArrow_eq_zero k g])).elim
+    ∃ y, Walk p x y := by
+  by_contra hn
+  exact h (apply_action_eq_zero_of_walk (p := p) (x := x) (k := k) LinearMap.id
+    fun y hy => (hn ⟨y, hy⟩).elim)
 
 /-- A nonempty path lying in `I` acts as zero on the string `w`. -/
 theorem action_ofPath_eq_zero (hw : IsString I w) (hn : p.length ≠ 0)
@@ -68,7 +71,7 @@ theorem action_ofPath_eq_zero (hw : IsString I w) (hn : p.length ≠ 0)
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring ?_
   simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.zero_apply]
   by_contra h
-  obtain ⟨_, g, -⟩ := exists_walk_of_action_ne_zero h
+  obtain ⟨_, g⟩ := exists_walk_of_action_ne_zero h
   exact g.notMem hw hn hp
 
 /-- The path algebra action annihilates a monomial ideal contained in the arrow ideal. -/

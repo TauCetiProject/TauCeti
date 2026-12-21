@@ -46,7 +46,7 @@ namespace Position
 variable {w : Path a b}
 
 /-- Prefix and suffix lengths add to the length of the word. -/
-theorem length_add (x : Position w) : x.left.length + x.right.length = w.length :=
+theorem left_length_add_right_length (x : Position w) : x.left.length + x.right.length = w.length :=
   (Path.length_comp x.left x.right).symm.trans (congrArg Path.length x.eq_comp)
 
 private theorem vertex_eq_get (x : Position w) (h : x.left.length < w.vertices.length) :
@@ -58,7 +58,7 @@ private theorem vertex_eq_get (x : Position w) (h : x.left.length < w.vertices.l
 @[ext]
 theorem ext_length {x y : Position w} (h : x.left.length = y.left.length) : x = y := by
   have hx : x.left.length < w.vertices.length := by
-    rw [Path.vertices_length, ← x.length_add]
+    rw [Path.vertices_length, ← x.left_length_add_right_length]
     omega
   have hv : x.vertex = y.vertex := by
     rw [x.vertex_eq_get hx, y.vertex_eq_get (h ▸ hx)]
@@ -74,7 +74,7 @@ theorem ext_length {x y : Position w} (h : x.left.length = y.left.length) : x = 
 /-- Number the cuts of the word in traversal order. -/
 noncomputable def indexEquiv (w : Path a b) : Position w ≃ Fin (w.length + 1) :=
   Equiv.ofBijective
-    (fun x : Position w => ⟨x.left.length, by have := x.length_add; omega⟩) <| by
+    (fun x : Position w => ⟨x.left.length, by have := x.left_length_add_right_length; omega⟩) <| by
     constructor
     · exact fun _ _ h => ext_length (congrArg Fin.val h)
     · intro i
@@ -96,26 +96,27 @@ section
 variable [HasReverse V]
 
 /-- Reverse traversal exchanges the two parts of a cut and reverses each part. -/
-def rev (x : Position w) : Position w.reverse where
+def reverse (x : Position w) : Position w.reverse where
   vertex := x.vertex
   left := x.right.reverse
   right := x.left.reverse
   eq_comp := by rw [← Path.reverse_comp, x.eq_comp]
 
 @[simp]
-theorem rev_vertex (x : Position w) : x.rev.vertex = x.vertex := (rfl)
+theorem reverse_vertex (x : Position w) : x.reverse.vertex = x.vertex := (rfl)
 
 @[simp]
-theorem rev_left_length (x : Position w) : x.rev.left.length = x.right.length :=
+theorem reverse_left_length (x : Position w) : x.reverse.left.length = x.right.length :=
   Path.length_reverse x.right
 
 @[simp]
-theorem rev_right_length (x : Position w) : x.rev.right.length = x.left.length :=
+theorem reverse_right_length (x : Position w) : x.reverse.right.length = x.left.length :=
   Path.length_reverse x.left
 
 /-- Reversal on a cut, with its vertex and both paths specified. -/
-theorem rev_eq (x : Position w) :
-    x.rev = ⟨x.vertex, x.right.reverse, x.left.reverse, by rw [← Path.reverse_comp, x.eq_comp]⟩ :=
+theorem reverse_eq (x : Position w) :
+    x.reverse = ⟨x.vertex, x.right.reverse, x.left.reverse, by
+      rw [← Path.reverse_comp, x.eq_comp]⟩ :=
   (rfl)
 
 end
@@ -123,8 +124,8 @@ end
 variable [HasInvolutiveReverse V]
 
 /-- Reversal bijects the positions of a word with those of its formal inverse. -/
-def revEquiv (w : Path a b) : Position w ≃ Position w.reverse where
-  toFun := rev
+def reverseEquiv (w : Path a b) : Position w ≃ Position w.reverse where
+  toFun := reverse
   invFun x := ⟨x.vertex, x.right.reverse, x.left.reverse, by
     rw [← Path.reverse_comp, x.eq_comp, Path.reverse_reverse]⟩
   left_inv x := by
@@ -139,25 +140,25 @@ def revEquiv (w : Path a b) : Position w ≃ Position w.reverse where
     rw [Path.reverse_reverse]
 
 @[simp]
-theorem revEquiv_apply (x : Position w) : revEquiv w x = x.rev := (rfl)
+theorem reverseEquiv_apply (x : Position w) : reverseEquiv w x = x.reverse := (rfl)
 
 /-- The inverse equivalence reverses and interchanges the two paths at the cut. -/
-theorem revEquiv_symm_apply (x : Position w.reverse) :
-    (revEquiv w).symm x = ⟨x.vertex, x.right.reverse, x.left.reverse, by
+theorem reverseEquiv_symm_apply (x : Position w.reverse) :
+    (reverseEquiv w).symm x = ⟨x.vertex, x.right.reverse, x.left.reverse, by
       rw [← Path.reverse_comp, x.eq_comp, Path.reverse_reverse]⟩ := (rfl)
 
 @[simp]
-theorem revEquiv_symm_vertex (x : Position w.reverse) :
-    ((revEquiv w).symm x).vertex = x.vertex := (rfl)
+theorem reverseEquiv_symm_vertex (x : Position w.reverse) :
+    ((reverseEquiv w).symm x).vertex = x.vertex := (rfl)
 
 @[simp]
-theorem revEquiv_symm_left_length (x : Position w.reverse) :
-    ((revEquiv w).symm x).left.length = x.right.length :=
+theorem reverseEquiv_symm_left_length (x : Position w.reverse) :
+    ((reverseEquiv w).symm x).left.length = x.right.length :=
   Path.length_reverse x.right
 
 @[simp]
-theorem revEquiv_symm_right_length (x : Position w.reverse) :
-    ((revEquiv w).symm x).right.length = x.left.length :=
+theorem reverseEquiv_symm_right_length (x : Position w.reverse) :
+    ((reverseEquiv w).symm x).right.length = x.left.length :=
   Path.length_reverse x.left
 
 end Position
@@ -212,16 +213,17 @@ theorem comp (h : Segment p x y) (g : Segment q y z) : Segment (p.comp q) x z :=
   · apply ext_length
     simp only [Path.comp_assoc]
 
-theorem rev [HasReverse V] (h : Segment p x y) : Segment p.reverse y.rev x.rev := by
+theorem reverse [HasReverse V] (h : Segment p x y) : Segment p.reverse y.reverse x.reverse := by
   obtain ⟨l, r, he, rfl, rfl⟩ := h
   refine ⟨r.reverse, l.reverse, ?_, ?_, ?_⟩
   · rw [Path.comp_assoc, ← Path.reverse_comp, ← Path.reverse_comp, he]
   · apply ext_length
-    simp only [rev_left_length, Path.length_reverse]
+    simp only [reverse_left_length, Path.length_reverse]
   · apply ext_length
-    simp only [rev_left_length, Path.length_reverse, Path.length_comp, Nat.add_comm]
+    simp only [reverse_left_length, Path.length_reverse, Path.length_comp, Nat.add_comm]
 
-theorem of_rev [HasInvolutiveReverse V] (h : Segment p.reverse y.rev x.rev) : Segment p x y := by
+theorem of_reverse [HasInvolutiveReverse V] (h : Segment p.reverse y.reverse x.reverse) :
+    Segment p x y := by
   obtain ⟨l, r, he, hy, hx⟩ := h
   refine ⟨r.reverse, l.reverse, ?_, ?_, ?_⟩
   · have h' := congrArg Path.reverse he
@@ -229,10 +231,11 @@ theorem of_rev [HasInvolutiveReverse V] (h : Segment p.reverse y.rev x.rev) : Se
     rw [Path.comp_assoc, h']
   · apply ext_length
     have := congrArg (fun t => t.right.length) hx
-    simpa only [rev_right_length, Path.length_reverse] using this
+    simpa only [reverse_right_length, Path.length_reverse] using this
   · apply ext_length
     have := congrArg (fun t => t.right.length) hy
-    simpa only [rev_right_length, Path.length_reverse, Path.length_comp, Nat.add_comm] using this
+    simpa only [reverse_right_length, Path.length_reverse, Path.length_comp, Nat.add_comm]
+      using this
 
 end Segment
 

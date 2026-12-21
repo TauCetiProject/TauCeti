@@ -128,7 +128,7 @@ theorem ofPath_smul_basis_eq_zero {p : Path i j} (h : ¬ ∃ y, Position.Walk p 
   apply (basis hm hle hw).repr.injective
   rw [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self, map_zero]
   by_contra hn
-  obtain ⟨y, hy, -⟩ := Position.exists_walk_of_action_ne_zero hn
+  obtain ⟨y, hy⟩ := Position.exists_walk_of_action_ne_zero hn
   exact h ⟨y, hy⟩
 
 /-- An arrow carries a basis vector across its incident letter. -/
@@ -176,43 +176,49 @@ theorem vertexIdempotent_smul_nil (i : Q) (v : StringModule hm hle (IsString.nil
   intro x
   have hx : x = (⟨a, .nil, .nil, rfl⟩ : Position (Path.nil : Path a a)) := by
     apply Position.ext_length
-    exact Nat.eq_zero_of_add_eq_zero_right x.length_add
+    exact Nat.eq_zero_of_add_eq_zero_right x.left_length_add_right_length
   subst x
   rw [vertexIdempotent_smul_basis]
   split <;> simp_all
 
-private noncomputable def reverseLinearEquiv :
-    StringModule hm hle hw ≃ₗ[k] StringModule hm hle hw.reverse :=
-  Position.reversal k w
-
 /-- Reversing the word gives an isomorphic left module over the same quotient. -/
 noncomputable def reverseEquiv :
     StringModule hm hle hw ≃ₗ[pathAlgebra k Q ⧸ I] StringModule hm hle hw.reverse where
-  toFun := reverseLinearEquiv hm hle hw
-  invFun := (reverseLinearEquiv hm hle hw).symm
-  left_inv := (reverseLinearEquiv hm hle hw).left_inv
-  right_inv := (reverseLinearEquiv hm hle hw).right_inv
-  map_add' := (reverseLinearEquiv hm hle hw).map_add
+  toFun := Position.reverseLinearEquiv k w
+  invFun := (Position.reverseLinearEquiv k w).symm
+  left_inv := (Position.reverseLinearEquiv k w).left_inv
+  right_inv := (Position.reverseLinearEquiv k w).right_inv
+  map_add' := (Position.reverseLinearEquiv k w).map_add
   map_smul' r v := by
     obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective r
     rw [RingHom.id_apply]
-    rw [smul_def hm hle hw, smul_def hm hle hw.reverse,
-      IsString.quotientAction_mk hm hle hw, IsString.quotientAction_mk hm hle hw.reverse]
-    exact Position.reversal_action hw.hasUniqueSteps s v
+    refine Eq.trans (congrArg (Position.reverseLinearEquiv k w)
+      (smul_def hm hle hw (Ideal.Quotient.mk I s) v)) ?_
+    refine Eq.trans ?_ (smul_def hm hle hw.reverse (Ideal.Quotient.mk I s)
+      (Position.reverseLinearEquiv k w v)).symm
+    rw [IsString.quotientAction_mk, IsString.quotientAction_mk]
+    exact Position.reverseLinearEquiv_action s v
+
+private theorem reverseEquiv_apply (v : StringModule hm hle hw) :
+    reverseEquiv hm hle hw v = Position.reverseLinearEquiv k w v := (rfl)
+
+omit [I.IsTwoSided] in
+private theorem basis_apply (x : Position w) :
+    basis hm hle hw x = Finsupp.single x 1 :=
+  congrFun Finsupp.coe_basisSingleOne x
 
 @[simp]
 theorem reverseEquiv_basis (x : Position w) :
-    reverseEquiv hm hle hw (basis hm hle hw x) = basis hm hle hw.reverse x.rev := by
-  -- The underlying map of the quotient-linear equivalence permutes the free basis.
-  change Position.reversal k w (Finsupp.basisSingleOne x) = Finsupp.basisSingleOne x.rev
-  rw [Finsupp.coe_basisSingleOne, Finsupp.coe_basisSingleOne, Position.reversal_single]
+    reverseEquiv hm hle hw (basis hm hle hw x) = basis hm hle hw.reverse x.reverse := by
+  rw [reverseEquiv_apply, basis_apply, basis_apply, Position.reverseLinearEquiv_single]
 
 end StringModule
 
 /-- The string module of `w` over a string presentation, using monomiality of the
 relation ideal and its containment in the arrow ideal. -/
-abbrev IsStringPresentation.stringModule (h : IsStringPresentation I) (hw : IsString I w) :=
-  StringModule h.isMonomialIdeal h.isSpecialBiserialPresentation.isAdmissibleIdeal.le_arrowIdeal hw
+abbrev IsStringPresentation.StringModule (h : IsStringPresentation I) (hw : IsString I w) :=
+  PathAlgebra.StringModule h.isMonomialIdeal
+    h.isSpecialBiserialPresentation.isAdmissibleIdeal.le_arrowIdeal hw
 
 end Ring
 

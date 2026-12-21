@@ -13,7 +13,7 @@ import TauCeti.RepresentationTheory.Quiver.PathAlgebra.OfArrows
 
 Each visit to a vertex contributes one basis vector, including repeated visits.
 A vertex idempotent projects onto all its visits. An arrow takes a basis vector
-to the one at the end of its step, or to zero if there is no such step.
+to the sum of its possible destinations. On strings there is at most one.
 
 ## References
 
@@ -26,7 +26,7 @@ public section
 namespace TauCeti.PathAlgebra.Position
 
 open _root_.Quiver
-open _root_.Quiver.Path (Position)
+open _root_.Quiver.Path (Position HasUniqueSteps)
 
 universe u v t
 
@@ -70,23 +70,30 @@ private theorem projections [Fintype Q] :
 
 variable {i j : Q}
 
-open Classical in
+/-- All positions reachable by a single step labelled by the given arrow. -/
+noncomputable def destinations {w : Path a b} (e : i ⟶ j) (x : Position w) :
+    Finset (Position w) :=
+  (Set.toFinite {y | Step e x y}).toFinset
+
+@[simp]
+theorem mem_destinations {w : Path a b} {e : i ⟶ j} {x y : Position w} :
+    y ∈ destinations e x ↔ Step e x y := by
+  simp [destinations]
+
 private noncomputable def move (e : i ⟶ j) : Module.End k (Position w →₀ k) :=
   Finsupp.linearCombination k fun x =>
-    if h : ∃ y, Step e x y then Finsupp.single h.choose 1 else 0
+    ∑ y ∈ destinations e x, Finsupp.single y 1
 
-open Classical in
 private theorem move_single (e : i ⟶ j) (x : Position w) :
     move k w e (Finsupp.single x 1) =
-      if h : ∃ y, Step e x y then Finsupp.single h.choose 1 else 0 := by
+      ∑ y ∈ destinations e x, Finsupp.single y 1 := by
   simp only [move, Finsupp.linearCombination_single, one_smul]
 
 private theorem project_move (e : i ⟶ j) : project k w j * move k w e = move k w e := by
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring ?_
-  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_apply_eq_comp, move_single]
-  split
-  · next h => rw [project_single, ite_eq_left h.choose_spec.target]
-  · exact map_zero _
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_apply_eq_comp, move_single, map_sum]
+  exact Finset.sum_congr rfl fun y hy => by
+    rw [project_single, ite_eq_left (mem_destinations.mp hy).target]
 
 private theorem move_project (e : i ⟶ j) : move k w e * project k w i = move k w e := by
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring ?_
@@ -94,14 +101,13 @@ private theorem move_project (e : i ⟶ j) : move k w e * project k w i = move k
   split
   · rfl
   · next h =>
-      rw [map_zero, move_single, dite_eq_right]
-      exact fun ⟨_, g⟩ => h g.source
+      rw [map_zero, move_single]
+      exact (Finset.sum_eq_zero fun y hy => (h (mem_destinations.mp hy).source).elim).symm
 
 variable [Finite Q]
 
 /-- Path algebra action on the free module on the positions of a word.
-The definition chooses a destination if a step is possible. For strings the
-destination is unique, as expressed by `action_ofArrow`. -/
+Each arrow acts by summing over all possible destinations of its step. -/
 noncomputable def action : pathAlgebra k Q →ₐ[k] Module.End k (Position w →₀ k) :=
   letI := Fintype.ofFinite Q
   liftAlgHomOfArrows k (project k w) (projections k w) (move k w)
@@ -117,23 +123,22 @@ theorem action_vertexIdempotent (i : Q) (x : Position w) :
       if x.vertex = i then Finsupp.single x 1 else 0 := by
   simp only [action, liftAlgHomOfArrows_vertexIdempotent, project_single]
 
+/-- The arrow action sums over every possible destination, even on unreduced words. -/
+theorem action_ofArrow_single (e : i ⟶ j) (x : Position w) :
+    action k w (ofArrow e) (Finsupp.single x 1) =
+      ∑ y ∈ destinations e x, Finsupp.single y 1 := by
+  simp only [action, ofArrow_eq_ofPath, liftAlgHomOfArrows_ofPath_toPath, move_single]
+
 /-- An arrow with no outgoing step at this position kills its basis vector. -/
 theorem action_ofArrow_eq_zero (h : ¬ ∃ y, Step e x y) :
     action k w (ofArrow e) (Finsupp.single x 1) = 0 := by
-  simp only [action, ofArrow_eq_ofPath, liftAlgHomOfArrows_ofPath_toPath,
-    move_single, dite_eq_right h]
-
-/-- Where a step is possible the action follows one such step. -/
-theorem exists_step_action_ofArrow (h : ∃ y, Step e x y) :
-    ∃ y, Step e x y ∧ action k w (ofArrow e) (Finsupp.single x 1) = Finsupp.single y 1 := by
-  refine ⟨h.choose, h.choose_spec, ?_⟩
-  simp only [action, ofArrow_eq_ofPath, liftAlgHomOfArrows_ofPath_toPath, move_single,
-    dite_eq_left h]
+  rw [action_ofArrow_single]
+  exact Finset.sum_eq_zero fun y hy => (h ⟨y, mem_destinations.mp hy⟩).elim
 
 /-- On a string an arrow sends the basis vector to the one at its unique destination. -/
 theorem action_ofArrow (hw : HasUniqueSteps w) (h : Step e x y) :
     action k w (ofArrow e) (Finsupp.single x 1) = Finsupp.single y 1 := by
-  obtain ⟨z, g, hz⟩ := exists_step_action_ofArrow k (show ∃ z, Step e x z from ⟨y, h⟩)
-  rw [hz, hw.eq g h]
+  rw [action_ofArrow_single, Finset.sum_eq_single_of_mem y (mem_destinations.mpr h)]
+  exact fun z hz hne => (hne (hw.eq (mem_destinations.mp hz) h)).elim
 
 end TauCeti.PathAlgebra.Position

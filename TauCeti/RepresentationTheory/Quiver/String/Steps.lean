@@ -23,6 +23,7 @@ namespace TauCeti.PathAlgebra.Position
 
 open _root_.Quiver
 open _root_.Quiver.Path (Position)
+open _root_.Quiver.Path
 open _root_.Quiver.Path.Position
 
 universe u v t
@@ -71,36 +72,38 @@ theorem Step.source (h : Step e x y) : x.vertex = i :=
 theorem Step.target (h : Step e x y) : y.vertex = j :=
   h.elim Segment.target Segment.source
 
-theorem Step.rev (h : Step e x y) : Step e x.rev y.rev :=
-  h.elim (fun h => Or.inr h.rev) (fun h => Or.inl h.rev)
+theorem Step.reverse (h : Step e x y) : Step e x.reverse y.reverse :=
+  h.elim (fun h => Or.inr h.reverse) (fun h => Or.inl h.reverse)
 
 @[simp]
-theorem step_rev_iff : Step e x.rev y.rev ↔ Step e x y :=
+theorem step_reverse_iff : Step e x.reverse y.reverse ↔ Step e x y :=
   ⟨fun h => h.elim
-    (fun h => Or.inr (Segment.of_rev (p := e.toNeg.toPath) h))
-    (fun h => Or.inl (Segment.of_rev (p := e.toPos.toPath) h)), Step.rev⟩
+    (fun h => Or.inr (Segment.of_reverse (p := e.toNeg.toPath) h))
+    (fun h => Or.inl (Segment.of_reverse (p := e.toPos.toPath) h)), Step.reverse⟩
 
 /-- At each position an arrow has at most one destination. This condition
 does not involve a choice of coefficients or relations. -/
-def HasUniqueSteps (w : Path a b) : Prop :=
+def _root_.Quiver.Path.HasUniqueSteps (w : Path a b) : Prop :=
   ∀ ⦃i j : Q⦄ ⦃e : i ⟶ j⦄ ⦃x y z : Position w⦄, Step e x y → Step e x z → y = z
 
 /-- Unfold uniqueness of destinations for steps with a common source and label. -/
-theorem hasUniqueSteps_iff : HasUniqueSteps w ↔
+theorem _root_.Quiver.Path.hasUniqueSteps_iff : HasUniqueSteps w ↔
     ∀ ⦃i j : Q⦄ ⦃e : i ⟶ j⦄ ⦃x y z : Position w⦄, Step e x y → Step e x z → y = z :=
   Iff.rfl
 
-theorem HasUniqueSteps.eq (hw : HasUniqueSteps w) (h : Step e x y) (g : Step e x z) :
+theorem _root_.Quiver.Path.HasUniqueSteps.eq (hw : HasUniqueSteps w)
+    (h : Step e x y) (g : Step e x z) :
     y = z := hw h g
 
 /-- Reversal preserves uniqueness of destinations. -/
-theorem HasUniqueSteps.reverse (hw : HasUniqueSteps w) : HasUniqueSteps w.reverse := by
+theorem _root_.Quiver.Path.HasUniqueSteps.reverse (hw : HasUniqueSteps w) :
+    HasUniqueSteps w.reverse := by
   intro i j e x y z
-  obtain ⟨x, rfl⟩ := (revEquiv w).surjective x
-  obtain ⟨y, rfl⟩ := (revEquiv w).surjective y
-  obtain ⟨z, rfl⟩ := (revEquiv w).surjective z
-  simp only [revEquiv_apply, step_rev_iff]
-  exact fun h g => congrArg rev (hw h g)
+  obtain ⟨x, rfl⟩ := (reverseEquiv w).surjective x
+  obtain ⟨y, rfl⟩ := (reverseEquiv w).surjective y
+  obtain ⟨z, rfl⟩ := (reverseEquiv w).surjective z
+  simp only [reverseEquiv_apply, step_reverse_iff]
+  exact fun h g => congrArg Quiver.Path.Position.reverse (hw h g)
 
 variable {k : Type t} [Semiring k] [Finite Q] {I : Ideal (pathAlgebra k Q)}
 
@@ -148,9 +151,9 @@ private theorem extend {p : Path i j} {e : j ⟶ m}
   · exact (cannot_turn h g hn).elim
 
 /-- A walk traverses the interval either directly or in the reversed word. -/
-theorem Walk.segment_or_segment_rev {p : Path i j} (h : Walk p x y) :
+theorem Walk.segment_or_segment_reverse {p : Path i j} (h : Walk p x y) :
     Segment (Symmetrify.of.mapPath p) x y ∨
-      Segment (Symmetrify.of.mapPath p) x.rev y.rev := by
+      Segment (Symmetrify.of.mapPath p) x.reverse y.reverse := by
   induction h with
   | @nil x hx =>
     subst i
@@ -161,16 +164,16 @@ theorem Walk.segment_or_segment_rev {p : Path i j} (h : Walk p x y) :
       | nil =>
         rcases he with he | he
         · exact Or.inl he
-        · exact Or.inr he.rev
+        · exact Or.inr he.reverse
       | cons => simp at h
-    · exact ih.imp (fun g => extend g he h) (fun g => extend g he.rev h)
+    · exact ih.imp (fun g => extend g he h) (fun g => extend g he.reverse h)
 
 end
 
 /-- The path spelled by a nonempty walk on a string survives its relations. -/
 theorem Walk.notMem {p : Path i j} (h : Walk p x y) (hw : IsString I w) (hn : p.length ≠ 0) :
     (ofPath ⟨i, j, p⟩ : pathAlgebra k Q) ∉ I := by
-  rcases h.segment_or_segment_rev with g | g
+  rcases h.segment_or_segment_reverse with g | g
   · exact hw.direct p hn g.isInfix
   · exact hw.reverse.direct p hn g.isInfix
 
