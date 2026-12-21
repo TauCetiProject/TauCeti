@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.Homology.SquareZero.SurgeryCone
+public import TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery
 public import TauCeti.LowDimTopology.Heegaard.Knot.Surgery
 public import TauCeti.LowDimTopology.Heegaard.Unknot
 
@@ -34,11 +35,13 @@ cone is the horizontal map itself.
 `v_s` multiplication by `U ^ max(0, -s)` and `h_s : A_s → B_{s + n}` multiplication by
 `U ^ max(0, s)`. The map `𝔻 = ∏ v_s + ∏ h_s` of the completed `n`-surgery mapping cone
 (`TauCeti.surgeryConeMap`) built from these multiplications is `TauCeti.unknotSurgeryConeMap R n`.
-It is defined directly by these multiplications: that they are the completions of
-`knotSurgeryVerticalMap` and `knotSurgeryHorizontalMap` is justified informally by
-`TauCeti.HeegaardRegionSystem.range_knotSurgeryMaps_genusZero`, and the completion of `A_s` itself
-is not formalized. The cone is identified with the completed lattice complex of the one-vertex
-plumbing in `TauCeti.LowDimTopology.Plumbing.Covector.UnknotSurgery`.
+It is defined directly by these multiplications. For `R = 𝔽₂`, that they are the completed maps of
+the knot complexes of the genus-zero diagram, the completions `𝔄_s` of `A_s` being the completed
+generalized Floer complexes, is
+`TauCeti.HeegaardRegionSystem.completedKnotSurgeryConeMap_genusZero_apply` in
+`TauCeti.LowDimTopology.Heegaard.Knot.Surgery.Completed`. The cone is identified with the completed
+lattice complex of the one-vertex plumbing in
+`TauCeti.LowDimTopology.Plumbing.Covector.UnknotSurgery`.
 
 ## Main definitions
 
@@ -50,6 +53,8 @@ plumbing in `TauCeti.LowDimTopology.Plumbing.Covector.UnknotSurgery`.
 * `TauCeti.HeegaardRegionSystem.exists_knotSurgeryMaps_genusZero_eq`: for every chain `c` of `A_s`
   there is `φ ∈ 𝔽₂[U]` with `v_s c = U ^ max(0, -s) φ x` and `h_s c = U ^ max(0, s) φ x`.
 * `TauCeti.HeegaardRegionSystem.range_knotSurgeryMaps_genusZero`: every `φ` arises.
+* `TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_genusZero`: the differentials of the
+  generalized Floer complexes `A⁻(H, s)` of the genus-zero diagram vanish.
 * `TauCeti.unknotSurgeryConeMap_apply`: the component of `𝔻 a` at `t` is
   `U ^ max(0, -t) a_t + U ^ max(0, t - n) a_{t - n}`.
 
@@ -80,7 +85,8 @@ the unknot over `R[[U]]`: every `A_s` and `B_s` is `R[[U]]`, the vertical map `v
 multiplication by `U ^ max(0, -s)` and the horizontal map `h_s : A_s → B_{s + n}` is multiplication
 by `U ^ max(0, s)`. These multiplications are given directly; on the knot complex of the unknot
 they are the maps of `TauCeti.HeegaardRegionSystem.range_knotSurgeryMaps_genusZero`, before
-completion. -/
+completion, and for `R = 𝔽₂` the completed maps of the genus-zero diagram after it
+(`TauCeti.HeegaardRegionSystem.completedKnotSurgeryConeMap_genusZero_apply`). -/
 noncomputable def unknotSurgeryConeMap :
     (ℤ → PowerSeries R) →ₗ[PowerSeries R] ℤ → PowerSeries R :=
   surgeryConeMap (S := PowerSeries R) (A := fun _ : ℤ => PowerSeries R)
@@ -184,6 +190,17 @@ theorem range_knotSurgeryMaps_genusZero :
     refine ⟨c, ?_⟩
     rw [← hφ]
     simp only [hc, hh, hφφ']
+
+/-- **The differentials of the generalized Floer complexes of the genus-zero diagram vanish**, for
+any components and Alexander multigrading: with region Euler characteristic `2`, no domain is
+counted. -/
+@[simp]
+theorem linkSurgeryDifferential_genusZero {K : Type*} [Fintype K] (ws : K → Finset B)
+    (A : K → (genusZero B).Generator → ℤ) (s : K → ℤ) :
+    (genusZero B).linkSurgeryDifferential (fun _ => 2) ws A s = 0 :=
+  Finsupp.lhom_ext fun x a => Finsupp.ext fun y => by
+    rw [linkSurgeryDifferential_single_apply, linkSurgeryCoefficient_def, minusDomains_genusZero,
+      finsum_mem_empty, mul_zero, LinearMap.zero_apply, _root_.zero_apply]
 
 end HeegaardRegionSystem
 
