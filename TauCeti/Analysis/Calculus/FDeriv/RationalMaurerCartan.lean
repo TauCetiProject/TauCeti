@@ -175,7 +175,7 @@ theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E 
   have hdet : ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map ιR).det =
       ιR (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det := by
     rw [← RingHom.mapMatrix_apply, RingHom.map_det]
-  rw [← Matrix.inv_smul_sub_smul_adjugate _ _ _ _ hpR (by rwa [hdet])]
+  rw [← Matrix.inv_smul_smul_mul_adjugate_sub_smul_one _ _ _ _ hpR (by rwa [hdet])]
   ext i j
   have hm := congrFun (congrFun (ιR.map_rationalRightMaurerCartanUnreducedNum p_c P_c s v) i) j
   rw [Matrix.map_apply] at hm
@@ -242,7 +242,7 @@ theorem differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq
   rw [Matrix.map_apply] at hm
   rw [Matrix.map_apply, rationalRightMaurerCartan_apply, hrat, Polynomial.eval₂_id,
     Polynomial.eval₂_id, hm, hden_ev]
-  have h := (Matrix.inv_smul_sub_smul_adjugate (p s) dp (P s) dP hp_ne' hP_det').trans
+  have h := (Matrix.inv_smul_smul_mul_adjugate_sub_smul_one (p s) dp (P s) dP hp_ne' hP_det').trans
     (Matrix.inv_smul_add_smul_mul_smul_inv (p s) dp (P s) dP hp_ne' hP_det').symm
   -- The analytic coefficient sums are the definitions of p, P, dp and dP.
   simpa only [div_eq_inv_mul, Matrix.smul_apply, smul_eq_mul] using! congrFun₂ h i j

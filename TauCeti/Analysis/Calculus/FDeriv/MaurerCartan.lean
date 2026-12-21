@@ -29,6 +29,13 @@ pullback formula is `DifferentiableAt.fderiv_comp_eq_rightMaurerCartan_mul_sub_m
 
 For maps of class `minSmoothness 𝕜 2` with unit values near the point, the form satisfies
 `∂ᵥ(O;w) - ∂_w(O;v) = [O;v, O;w]` (`ContDiffAt.fderiv_rightMaurerCartan_sub_swap`).
+
+## References
+
+* The `O;x` convention and the product and inverse rules follow Lemma 3.4 of S.-J. Oh and D. Tataru,
+  *The hyperbolic Yang–Mills equation for connections in an arbitrary topological class*,
+  Comm. Math. Phys. 365 (2019), no. 2, 683–739.
+  [arXiv:1709.08604](https://arxiv.org/abs/1709.08604).
 -/
 
 public section

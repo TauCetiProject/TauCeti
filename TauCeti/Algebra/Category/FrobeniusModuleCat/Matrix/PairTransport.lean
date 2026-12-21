@@ -73,8 +73,9 @@ theorem IsPairTrivialized.gauge_eq {σ : R →+* R} {A B : S → GL (Fin n) R} {
   exact Units.ext (h.horizontal s).symm
 
 /-- The functor from the pair groupoid `Codiscrete S` to `MatrixDifferenceSystem σ` defined by a
-trivialized family. -/
-def IsPairTrivialized.toFunctor {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
+trivialized family. Its objects have size `n` by definition, which identifies the indices in the
+morphism and gauge component formulas. -/
+@[expose] def IsPairTrivialized.toFunctor {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) : Codiscrete S ⥤ MatrixDifferenceSystem σ where
   obj a := ⟨n, A a.as⟩
   map {a b} _ := homMk (B b.as / B a.as).val (h.horizontal_div _ _)
@@ -93,13 +94,14 @@ theorem IsPairTrivialized.toFunctor_obj {σ : R →+* R} {A B : S → GL (Fin n)
 
 /-- The matrix of a morphism under `IsPairTrivialized.toFunctor` is `B b.as / B a.as`. -/
 @[simp]
-private theorem IsPairTrivialized.toFunctor_map_val {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
+theorem IsPairTrivialized.toFunctor_map_val {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) {a b : Codiscrete S} (f : a ⟶ b) :
     (h.toFunctor.map f).val = (B b.as / B a.as).val := by
   simp only [toFunctor, homMk_val]
 
 /-- The arrow matrix in the coordinates of the original family. -/
-@[simp↓] theorem IsPairTrivialized.toFunctor_map_matrix {σ : R →+* R}
+@[simp↓] theorem IsPairTrivialized.eqToHom_comp_toFunctor_map_comp_eqToHom_val
+    {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
     {a b : Codiscrete S} (f : a ⟶ b) :
     (eqToHom (h.toFunctor_obj a).symm ≫ h.toFunctor.map f ≫ eqToHom (h.toFunctor_obj b)).val =
@@ -171,23 +173,39 @@ def IsPairTrivialized.gaugeNatIso {σ : R →+* R} {A B : S → GL (Fin n) R} {s
       -- Both functor objects have size n definitionally.
       simpa only [Units.val_mul] using! congrArg Units.val hunit
 
+/-- The forward component of `IsPairTrivialized.gaugeNatIso` at `a` is `G a.as`. -/
+@[simp] theorem IsPairTrivialized.gaugeNatIso_hom_app_val {σ : R →+* R}
+    {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
+    (G : S → GL (Fin n) R) (a : Codiscrete S) :
+    ((h.gaugeNatIso G).hom.app a).val = (G a.as).val :=
+  σ.gaugeFamilyIso_hom_val G A a.as
+
+/-- The inverse component of `IsPairTrivialized.gaugeNatIso` at `a` is `(G a.as)⁻¹`. -/
+@[simp] theorem IsPairTrivialized.gaugeNatIso_inv_app_val {σ : R →+* R}
+    {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
+    (G : S → GL (Fin n) R) (a : Codiscrete S) :
+    ((h.gaugeNatIso G).inv.app a).val = ((G a.as)⁻¹).val :=
+  σ.gaugeFamilyIso_inv_val G A a.as
+
 /-- The hom component after identifying the endpoints with the given system families. -/
-@[simp↓] theorem IsPairTrivialized.gaugeNatIso_hom_app_matrix {σ : R →+* R}
+@[simp↓] theorem IsPairTrivialized.eqToHom_comp_gaugeNatIso_hom_app_comp_eqToHom_val
+    {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     (eqToHom (h.toFunctor_obj a).symm ≫ (h.gaugeNatIso G).hom.app a ≫
       eqToHom ((h.gauge G).toFunctor_obj a)).val = (G a.as).val := by
   exact (eqToHom_comp_comp_eqToHom_val (h.toFunctor_obj a).symm ((h.gaugeNatIso G).hom.app a)
-    ((h.gauge G).toFunctor_obj a)).trans (σ.gaugeFamilyIso_hom_val G A a.as)
+    ((h.gauge G).toFunctor_obj a)).trans (h.gaugeNatIso_hom_app_val G a)
 
 /-- The inv component after identifying the endpoints with the given system families. -/
-@[simp↓] theorem IsPairTrivialized.gaugeNatIso_inv_app_matrix {σ : R →+* R}
+@[simp↓] theorem IsPairTrivialized.eqToHom_comp_gaugeNatIso_inv_app_comp_eqToHom_val
+    {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     (eqToHom ((h.gauge G).toFunctor_obj a).symm ≫ (h.gaugeNatIso G).inv.app a ≫
       eqToHom (h.toFunctor_obj a)).val = ((G a.as)⁻¹).val := by
   exact (eqToHom_comp_comp_eqToHom_val ((h.gauge G).toFunctor_obj a).symm
-    ((h.gaugeNatIso G).inv.app a) (h.toFunctor_obj a)).trans (σ.gaugeFamilyIso_inv_val G A a.as)
+    ((h.gaugeNatIso G).inv.app a) (h.toFunctor_obj a)).trans (h.gaugeNatIso_inv_app_val G a)
 
 /-- Spatial reversal preserves `IsPairTrivialized` with the exact same trivialization `B`. -/
 @[simp] theorem _root_.RingEquiv.isPairTrivialized_reverseFamily_iff (σ : R ≃+* R)

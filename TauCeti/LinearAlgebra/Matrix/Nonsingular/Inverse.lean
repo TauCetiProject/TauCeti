@@ -310,7 +310,8 @@ theorem smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul {P Q N : Matrix n 
 
 /-- A common denominator for the difference between a matrix quotient and a scalar
 multiple of the identity over a field. -/
-theorem inv_smul_sub_smul_adjugate {K : Type*} [Field K] (p dp : K) (P dP : Matrix n n K)
+theorem inv_smul_smul_mul_adjugate_sub_smul_one {K : Type*} [Field K]
+    (p dp : K) (P dP : Matrix n n K)
     (hp : p ≠ 0) (hP : P.det ≠ 0) :
     (p * P.det)⁻¹ • (p • (dP * P.adjugate) - (dp * P.det) • 1) =
       dP * P⁻¹ - (dp / p) • 1 := by
