@@ -32,33 +32,35 @@ open Filtration.AssociatedGraded
 
 variable {R : Type*} [CommRing R] (I : Ideal R)
 
+section
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 /-- The Rees module quotient of the regular module is the regular module over the
 Rees quotient ring. -/
 noncomputable def regularEquiv :
     I.ReesModuleQuotient (⊤ : Ideal R) ≃ₗ[I.ReesQuotient] I.ReesQuotient :=
-  AddEquiv.toLinearEquiv
-    (((equivAssociatedGraded I ⊤).toAddEquiv.trans
-      (stableFiltrationTopEquiv I).toAddEquiv).trans
-      (ReesQuotient.equivAssociatedGraded I).symm.toAddEquiv) fun q x ↦ by
-    -- The composite additive equivalence applies the three underlying functions in order.
-    change (ReesQuotient.equivAssociatedGraded I).symm
-      (stableFiltrationTopEquiv I (equivAssociatedGraded I ⊤ (q • x))) =
-      q • (ReesQuotient.equivAssociatedGraded I).symm
-        (stableFiltrationTopEquiv I (equivAssociatedGraded I ⊤ x))
-    simp only [equivAssociatedGraded_smul, map_smul, smul_eq_mul, map_mul,
-      AlgEquiv.symm_apply_apply]
+  (equivAssociatedGradedₛₗ I ⊤).trans ((stableFiltrationTopEquiv I).trans
+    (ReesQuotient.equivAssociatedGraded I).toRingEquiv.toSemilinearEquiv.symm)
 
 variable {I}
 
 /-- The two comparisons with the associated graded direct sums commute. -/
 theorem regularEquiv_apply (x : I.ReesModuleQuotient (⊤ : Ideal R)) :
     regularEquiv I x = (ReesQuotient.equivAssociatedGraded I).symm
-      (stableFiltrationTopEquiv I (equivAssociatedGraded I ⊤ x)) := (rfl)
+      (stableFiltrationTopEquiv I (equivAssociatedGraded I ⊤ x)) := by
+  rw [← equivAssociatedGradedₛₗ_apply]
+  rfl
 
 /-- The inverse comparison passes through the inverse regular module comparison on direct sums. -/
 theorem regularEquiv_symm_apply (q : I.ReesQuotient) :
     (regularEquiv I).symm q = (equivAssociatedGraded I ⊤).symm
-      ((stableFiltrationTopEquiv I).symm (ReesQuotient.equivAssociatedGraded I q)) := (rfl)
+      ((stableFiltrationTopEquiv I).symm (ReesQuotient.equivAssociatedGraded I q)) := by
+  rw [← equivAssociatedGradedₛₗ_symm_apply]
+  rfl
+
+end
+
+variable {I}
 
 /-- A homogeneous module class goes to the ring class with the same representative. -/
 @[simp]
