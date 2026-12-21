@@ -19,6 +19,7 @@ import TauCeti.Algebra.Group.PowerClassGroup.QuotSMulTop
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -54,14 +55,28 @@ noncomputable def Submodule.mulHomCokernelAddEquiv (S : Submodule ℤ N) (G : Ty
     AddMonoidHom.toMultiplicativeLeftAddEquiv.symm.trans (addMonoidHomLequivInt ℤ).toAddEquiv
   let res : (Multiplicative N →* G) →* Multiplicative S →* G :=
     MonoidHom.compHom' S.subtype.toAddMonoidHom.toMultiplicative
+  have hres (φ : Multiplicative N →* G) :
+      e S (Additive.ofMul (res φ)) = S.subtype.lcomp ℤ (Additive G) (e N (Additive.ofMul φ)) := by
+    apply LinearMap.ext
+    intro x
+    rw [LinearMap.lcomp_apply, Submodule.subtype_apply]
+    change Additive.ofMul (res φ (Multiplicative.ofAdd x)) =
+      Additive.ofMul (φ (Multiplicative.ofAdd x.val))
+    simp only [res, MonoidHom.compHom'_apply_apply, AddMonoidHom.coe_toMultiplicative,
+      Function.comp_apply, LinearMap.toAddMonoidHom_coe, Submodule.subtype_apply,
+      toAdd_ofAdd]
   let L := LinearMap.range (S.subtype.lcomp ℤ (Additive G))
   let C := QuotientAddGroup.congr res.range.toAddSubgroup L.toAddSubgroup (e S) (by
     ext h
     constructor
     · rintro ⟨_, ⟨φ, rfl⟩, rfl⟩
-      exact ⟨e N (Additive.ofMul φ), rfl⟩
+      exact ⟨e N (Additive.ofMul φ), (hres φ).symm⟩
     · rintro ⟨φ, rfl⟩
-      exact ⟨_, ⟨Additive.toMul ((e N).symm φ), rfl⟩, rfl⟩)
+      let ψ := Additive.toMul ((e N).symm φ)
+      refine ⟨Additive.ofMul (res ψ), ⟨ψ, rfl⟩, ?_⟩
+      exact (hres ψ).trans <| congrArg (S.subtype.lcomp ℤ (Additive G))
+        ((congrArg (e N) (ofMul_toMul ((e N).symm φ))).trans
+          ((e N).apply_symm_apply φ)))
   ((QuotientGroup.additiveQuotientEquiv res.range).trans C).trans L.quotientAddSubgroupEquiv
 
 /-- The comparison takes the class of a character to the class of its integer-linear map. -/
@@ -84,7 +99,9 @@ section Linear
 variable {R N M ι : Type*} [CommRing R] [AddCommGroup N] [Module R N]
   [AddCommGroup M] [Module R M] {S : Submodule R N} {r : ℕ}
 
-private theorem smith_range (snf : Basis.SmithNormalForm S ι r) :
+/-- In Smith coordinates, restrictions of maps from the ambient module are the tuples
+whose entries are multiples of the corresponding Smith coefficients. -/
+theorem map_range_subtype_lcomp_constr_symm (snf : Basis.SmithNormalForm S ι r) :
     (LinearMap.range (S.subtype.lcomp R M)).map (snf.bN.constr R).symm.toLinearMap =
       LinearMap.range (LinearMap.piMap fun i ↦ LinearMap.lsmul R M (snf.a i)) := by
   classical
@@ -109,11 +126,7 @@ private noncomputable def smithCokernelRestrictPi (snf : Basis.SmithNormalForm S
   let Q (i : Fin r) := M ⧸ (snf.a i • (⊤ : Submodule R M))
   (LinearEquiv.piCongrLeft R Q (Equiv.Set.univ (Fin r))).symm ≪≫ₗ
     LinearEquiv.piRestrictOfSubsingleton R Q (Set.subset_univ {i | ¬ IsUnit (snf.a i)})
-      (fun i _ hi ↦ by
-        have hu : IsUnit (snf.a i) := not_not.mp hi
-        apply Submodule.Quotient.subsingleton_iff.mpr
-        rw [← TauCeti.range_lsmul_eq_smul_top (M := M)]
-        exact LinearMap.range_eq_top.mpr hu.smul_bijective.surjective)
+      (fun _ _ hi ↦ QuotSMulTop.subsingleton_of_isUnit (M := M) (not_not.mp hi))
 
 private theorem smithCokernelRestrictPi_apply (snf : Basis.SmithNormalForm S ι r)
     (M : Type*) [AddCommGroup M] [Module R M]
@@ -133,7 +146,7 @@ noncomputable def homCokernelEquiv (snf : Basis.SmithNormalForm S ι r)
     (M : Type*) [AddCommGroup M] [Module R M] :
     ((S →ₗ[R] M) ⧸ LinearMap.range (S.subtype.lcomp R M)) ≃ₗ[R]
       ∀ i : {i : Fin r // ¬ IsUnit (snf.a i)}, M ⧸ (snf.a i.val • (⊤ : Submodule R M)) :=
-  Submodule.Quotient.equiv _ _ (snf.bN.constr R).symm snf.smith_range ≪≫ₗ
+  Submodule.Quotient.equiv _ _ (snf.bN.constr R).symm snf.map_range_subtype_lcomp_constr_symm ≪≫ₗ
     LinearMap.cokerPiMapEquiv (fun i ↦ LinearMap.lsmul R M (snf.a i)) ≪≫ₗ
     LinearEquiv.piCongrRight
       (fun i ↦ Submodule.quotEquivOfEq _ _ (TauCeti.range_lsmul_eq_smul_top (M := M) (snf.a i))) ≪≫ₗ

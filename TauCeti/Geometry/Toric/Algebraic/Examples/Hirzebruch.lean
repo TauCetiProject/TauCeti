@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Toric.Algebraic.Surface.PeriodMap
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.LinearAlgebra.Transvection.Basic
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.FieldTheory.SquareClassGroup.Real
@@ -143,25 +144,24 @@ private theorem hirzebruchNegTwo_smith :
   intro u j
   let V := Fintype.linearCombination ℤ (u ∘ j)
   have hk : Subsingleton (LinearMap.ker V) := hirzebruchNegTwo_ker
-  have hinj : Function.Injective V := LinearMap.ker_eq_bot.mp <|
-    eq_bot_iff.mpr fun x hx ↦ congrArg Subtype.val (hk.elim ⟨x, hx⟩ 0)
+  have hinj : Function.Injective V :=
+    LinearMap.ker_eq_bot.mp (Submodule.subsingleton_iff_eq_bot.mp hk)
   let e : (Fin 2 → ℤ) ≃ₗ[ℤ] (Fin 2 → ℤ) :=
-    { toFun := fun x ↦ ![x 0 + x 1, x 1]
-      invFun := fun x ↦ ![x 0 - x 1, x 1]
-      left_inv := fun x ↦ by ext i; fin_cases i <;> simp
-      right_inv := fun x ↦ by ext i; fin_cases i <;> simp
-      map_add' := fun x y ↦ by ext i; fin_cases i <;> simp [add_add_add_comm]
-      map_smul' := fun a x ↦ by ext i; fin_cases i <;> simp [mul_add] }
+    LinearEquiv.transvection (f := LinearMap.proj 1) (v := Pi.single 0 1) (by simp)
+  have he (x : Fin 2 → ℤ) : e x = x + x 1 • Pi.single 0 1 :=
+    LinearEquiv.transvection.apply _ x
   let b := (Pi.basisFun ℤ (Fin 2)).map (e.trans (LinearEquiv.ofInjective V hinj))
   have hb (i : Fin 2) : (b i).val = V (e (Pi.single i 1)) := by
     simp [b, Pi.basisFun_apply]
   have hdiag (i : Fin 2) : (b i).val = (![1, 2] : Fin 2 → ℤ) i • Pi.basisFun ℤ (Fin 2) i := by
-    rw [hb]
+    rw [hb, he]
     ext k
     fin_cases i <;> fin_cases k <;>
-      simp [V, e, Fintype.linearCombination_apply, Fin.sum_univ_two, u, j]
+      simp [V, Fintype.linearCombination_apply, Fin.sum_univ_two, u, j]
   refine ⟨⟨Pi.basisFun ℤ _, b, Function.Embedding.refl _, ![1, 2], hdiag⟩, rfl, ?_⟩
-  exact (hb 1).trans (by simp [V, e, Fintype.linearCombination_apply, Fin.sum_univ_two])
+  exact (hb 1).trans (by
+    rw [he]
+    simp [V, Fintype.linearCombination_apply, Fin.sum_univ_two])
 
 private theorem hirzebruchNegTwo_noRealOrbit :
     let u := hirzebruch (-2); let j : Fin 2 → ZMod 4 := ![0, 2]

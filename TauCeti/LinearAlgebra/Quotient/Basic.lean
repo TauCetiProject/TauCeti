@@ -94,6 +94,7 @@ def multiplicativeSubgroupEquiv {R M : Type*} [Ring R] [AddCommGroup M] [Module 
   MulEquiv.refl _
 
 /-- The multiplicative subgroup comparison is the identity on the underlying subtype. -/
+@[simp]
 theorem multiplicativeSubgroupEquiv_apply {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
     (P : Submodule R M) (x : Multiplicative P) : P.multiplicativeSubgroupEquiv x = x :=
   MulEquiv.refl_apply _

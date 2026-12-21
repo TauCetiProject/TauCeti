@@ -95,10 +95,9 @@ theorem periodMap_eq_iff_existsUnique_imagePointsMap {t₁ t₂ : κ → Aˣ} :
     rw [periodMap_eq_signChar_mul_inv, periodMap_eq_signChar_mul_inv, mul_right_inj,
       MonoidHom.div_mem_ker_iff]
     exact ⟨fun h ↦ (inv_injective h).symm, fun h ↦ congrArg Inv.inv h.symm⟩
-  rw [h1, ker_periodHom_eq_range_imagePointsMap, MonoidHom.mem_range, div_eq_mul_inv]
-  exact ⟨fun ⟨s, hs⟩ ↦ ⟨s, by dsimp only; rw [hs, inv_mul_cancel_right], fun _ hs' ↦
-      imagePointsMap_injective v (by dsimp only at hs'; rw [hs, ← hs', mul_inv_cancel_right])⟩,
-    fun ⟨s, hs, _⟩ ↦ ⟨s, by dsimp only at hs; rw [← hs, mul_inv_cancel_right]⟩⟩
+  rw [h1, ker_periodHom_eq_range_imagePointsMap, MonoidHom.mem_range',
+    (imagePointsMap_injective v).mem_range_iff_existsUnique]
+  exact existsUnique_congr fun _ ↦ eq_div_iff_mul_eq'
 /-- When the image of the combination map is torsion-free, every character of its kernel is
 a period. -/
 theorem periodMap_surjective
@@ -287,7 +286,13 @@ private noncomputable def rationalOrbitCokernelEquivSubtype [Module.Free ℤ N]
           (Multiplicative N →* Aˣ) →* _).range) :=
   QuotientGroup.quotientMulEquivOfEq <| by
     let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
-    rw [u.torusToImagePoints_eq_comp hN, MonoidHom.range_comp_of_surjective _ _
+    have hcomp : MonoidHom.compHom' d.toMonoidHom =
+        (d.symm.monoidHomCongrLeft (N := Aˣ)).toMonoidHom := by
+      refine MonoidHom.ext fun χ ↦ MonoidHom.ext fun x ↦ ?_
+      simp only [MonoidHom.compHom'_apply_apply, MulEquiv.coe_toMonoidHom,
+        MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm, MonoidHom.comp_apply]
+      exact congrArg χ (congrFun (MulEquiv.coe_toMonoidHom d) x).symm
+    rw [u.torusToImagePoints_eq_comp hN, hcomp, MonoidHom.range_comp_of_surjective _ _
       (d.symm.monoidHomCongrLeft (N := Aˣ)).surjective]
 /-- The unique obstruction class in `rationalOrbitCokernel` separating two same-period tuples. -/
 noncomputable def orbitObstruction {A : Type*} [CommRing A] {t₁ t₂ : κ → Aˣ}
@@ -305,9 +310,8 @@ theorem orbitObstruction_eq_mk_of_mul_eq {A : Type*} [CommRing A] {t₁ t₂ : �
     {s : Multiplicative (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ}
     (hs : imagePointsMap (u ∘ j) s * t₁ = t₂) :
     u.orbitObstruction j h = QuotientGroup.mk s := by
-  obtain ⟨hmul, hmk⟩ := u.orbitObstruction_spec j h
-  have heq := imagePointsMap_injective (u ∘ j) (mul_right_cancel (hmul.trans hs.symm))
-  rw [hmk, heq]
+  exact congrArg QuotientGroup.mk
+    (((periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mp h).choose_eq_iff.mpr hs)
 
 /-- Two same-period tuples lie in the same `T(A)`-orbit iff their obstruction class is trivial. -/
 theorem orbitObstruction_eq_one_iff {A : Type*} [CommRing A] {t₁ t₂ : κ → Aˣ}

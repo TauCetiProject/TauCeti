@@ -37,6 +37,21 @@ private noncomputable def imageCharEquiv :
   let e := (Fintype.linearCombination ℤ v).quotKerEquivRange.toAddEquiv.toMultiplicative
   e.symm.monoidHomCongrLeft.trans AddChar.toMonoidHomMulEquiv.symm
 
+private theorem imageCharEquiv_apply_mk
+    (s : Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ) (x : κ → ℤ) :
+    imageCharEquiv v s (Submodule.Quotient.mk x) =
+      s (Multiplicative.ofAdd ⟨Fintype.linearCombination ℤ v x, LinearMap.mem_range_self _ x⟩) := by
+  let e := (Fintype.linearCombination ℤ v).quotKerEquivRange.toAddEquiv.toMultiplicative
+  rw [imageCharEquiv, MulEquiv.trans_apply]
+  change (e.symm.monoidHomCongrLeft s) (Multiplicative.ofAdd (Submodule.Quotient.mk x)) = _
+  rw [MulEquiv.monoidHomCongrLeft_apply, MonoidHom.comp_apply, MulEquiv.symm_symm]
+  exact congrArg s <|
+    (AddEquiv.toMultiplicative_apply_apply
+      (Fintype.linearCombination ℤ v).quotKerEquivRange.toAddEquiv
+      (Multiplicative.ofAdd (Submodule.Quotient.mk x))).trans
+    (congrArg Multiplicative.ofAdd
+      (Subtype.ext ((Fintype.linearCombination ℤ v).quotKerEquivRange_apply_mk x)))
+
 /-- The inclusion `T_V(A) ↪ (κ → Aˣ)` sending `s` to `i ↦ s (v_i)`. -/
 noncomputable def imagePointsMap :
     (Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ) →* (κ → Aˣ) :=
@@ -51,12 +66,19 @@ noncomputable def imagePointsMap :
     imagePointsMap v s i =
       s (Multiplicative.ofAdd ⟨v i, Fintype.mem_range_linearCombination ℤ v i⟩) := by
   classical
-  rw [imagePointsMap, MonoidHom.comp_apply, quotientCharTorusPoint_apply]
-  apply congrArg s
-  apply congrArg Multiplicative.ofAdd
-  apply Subtype.ext
-  exact ((Fintype.linearCombination ℤ v).quotKerEquivRange_apply_mk (Pi.single i 1)).trans
-    (by simp)
+  rw [imagePointsMap, MonoidHom.comp_apply, quotientCharTorusPoint_apply, Submodule.mkQ_apply,
+    MulEquiv.coe_toMonoidHom, imageCharEquiv_apply_mk]
+  exact congrArg (s ∘ Multiplicative.ofAdd) (Subtype.ext (by simp))
+
+/-- Evaluating a character at an image point evaluates the image-group character on the
+corresponding linear combination of the chosen vectors. -/
+@[simp] theorem torusCharacter_imagePointsMap
+    (s : Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ) (x : κ → ℤ) :
+    torusCharacter (imagePointsMap v s) x =
+      s (Multiplicative.ofAdd ⟨Fintype.linearCombination ℤ v x, LinearMap.mem_range_self _ x⟩) := by
+  classical
+  rw [imagePointsMap, MonoidHom.comp_apply, torusCharacter_quotientCharTorusPoint,
+    Submodule.mkQ_apply, MulEquiv.coe_toMonoidHom, imageCharEquiv_apply_mk]
 
 /-- Characters of the image group are determined by the chosen generators. -/
 theorem imagePointsMap_injective : Function.Injective (imagePointsMap v (A := A)) := by
