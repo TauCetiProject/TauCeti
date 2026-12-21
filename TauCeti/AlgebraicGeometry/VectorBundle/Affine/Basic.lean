@@ -218,6 +218,15 @@ def finiteProjectiveEquiv :
   functor_unitIso_comp M :=
     ObjectProperty.hom_ext _ (tilde.adjunction.left_triangle_components M.obj)
 
+/-- The inverse unit of `finiteProjectiveEquiv` evaluates global sections of the associated
+sheaf in the original finite projective module. -/
+@[simp]
+theorem finiteProjectiveEquiv_unitIso_inv_app_hom
+    (M : (finiteProjectiveModules R).FullSubcategory) :
+    ((finiteProjectiveEquiv R).unitIso.inv.app M).hom =
+      (tilde.toTildeΓNatIso (R := R)).inv.app M.obj :=
+  rfl
+
 section
 
 variable (R)
@@ -245,6 +254,13 @@ with the global sections of a finite locally free sheaf to the sheaf itself. -/
 theorem finiteProjectiveEquiv_counitIso_hom_app_hom (E : FiniteLocallyFreeSheaf (Spec R)) :
     ((finiteProjectiveEquiv R).counitIso.hom.app E).hom = Scheme.Modules.fromTildeΓ E.obj :=
   rfl
+
+/-- The inverse counit of `finiteProjectiveEquiv` is the inverse of `Scheme.Modules.fromTildeΓ`. -/
+@[simp]
+theorem finiteProjectiveEquiv_counitIso_inv_app_hom (E : FiniteLocallyFreeSheaf (Spec R)) :
+    ((finiteProjectiveEquiv R).counitIso.inv.app E).hom =
+      @inv _ _ _ _ E.obj.fromTildeΓ (Scheme.Modules.isIso_fromTildeΓ_of_isQuasicoherent E.obj) :=
+  (rfl)
 
 /-- The rank of the sheaf `M~` associated with a finitely generated projective `R`-module `M` at
 a prime `p` is the rank of the free `R_p`-module `M_p`. -/
