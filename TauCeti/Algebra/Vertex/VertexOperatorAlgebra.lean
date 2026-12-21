@@ -146,9 +146,7 @@ theorem L_neg_one_eq_translation : A.L (-1) = A.translation := by
 theorem translation_apply_mem_grading {d : ℤ} {v : V} (hv : v ∈ A.grading d) :
     A.translation v ∈ A.grading (d + 1) := by
   have h := (A.hasWeight_field hv).map_mem (-2) A.vacuum_mem_grading_zero
-  rw [A.translation_apply]
-  convert h using 2
-  ring
+  rwa [← A.translation_apply, show (0 : ℤ) + d - -2 - 1 = d + 1 by ring] at h
 
 
 end VertexOperatorAlgebraAxioms

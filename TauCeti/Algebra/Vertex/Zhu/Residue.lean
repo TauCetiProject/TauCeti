@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Vertex.Hom
 public import Mathlib.RingTheory.Binomial
+import TauCeti.RingTheory.Binomial
 
 /-!
 # Zhu's binomial residues of fields
@@ -31,11 +32,11 @@ and `k = 2` of `Y(a,z) b` are Zhu's products `a * b` and `a ∘ b`, which define
 
 ## Main results
 
-* `VertexOperator.zhuResidue_derivative`: integration by parts against `(1 + z)^w / z`,
+* `VertexOperator.zhuResidue_derivative`: integration by parts against `(1 + z)^{w+1} / z`,
   `Res((1+z)^{w+1} ∂Y(z) v / z) + w Res((1+z)^w Y(z) v / z) = Res((1+z)^w Y(z) v / z²)`.
 * `VertexOperator.zhuResidue_idField_succ`: the residues of the identity field.
-* `TauCeti.FormalVertexAxioms.zhuResidue_field_apply_vacuum_one` and
-  `TauCeti.FormalVertexAxioms.zhuResidue_field_apply_vacuum_two`: on the vacuum, creation gives
+* `TauCeti.FormalVertexAxioms.zhuResidue_one_field_apply_vacuum` and
+  `TauCeti.FormalVertexAxioms.zhuResidue_two_field_apply_vacuum`: on the vacuum, creation gives
   `Res((1+z)^w Y(a,z)|0⟩ / z) = a` and `Res((1+z)^w Y(a,z)|0⟩ / z²) = T a + w a`.
 * `TauCeti.FormalVertexAxioms.Hom.map_zhuResidue_field`: morphisms of formal vertex algebras
   preserve the residues.
@@ -70,48 +71,32 @@ private theorem finsum_choose_smul_eq_sum_range (w : ℤ) (k : ℕ) {Y : VertexO
   by_contra h
   exact hi (by simp only [hN _ (by omega : (N : ℤ) ≤ (i : ℤ) - k), smul_zero])
 
-/-- Two fields applied to two vectors have a common cutoff. -/
-private theorem exists_cutoff₂ (Y₁ Y₂ : VertexOperator R V) (v₁ v₂ : V) :
-    ∃ N : ℕ, ∀ n : ℤ, (N : ℤ) ≤ n → (Y₁[[n]]) v₁ = 0 ∧ (Y₂[[n]]) v₂ = 0 := by
-  obtain ⟨N₁, h₁⟩ := Y₁.exists_forall_ncoeff_apply_eq_zero v₁
-  obtain ⟨N₂, h₂⟩ := Y₂.exists_forall_ncoeff_apply_eq_zero v₂
-  exact ⟨N₁ + N₂, fun n hn ↦ ⟨h₁ n (by omega), h₂ n (by omega)⟩⟩
+/-- The terms of the binomial residue sum have finite support, by lower truncation. -/
+private theorem hasFiniteSupport_choose_smul (w : ℤ) (k : ℕ) (Y : VertexOperator R V) (v : V) :
+    (fun i : ℕ ↦ Ring.choose w i • (Y[[(i : ℤ) - k]]) v).HasFiniteSupport := by
+  obtain ⟨N, hN⟩ := Y.exists_forall_ncoeff_apply_eq_zero v
+  refine (Finset.range (N + k)).finite_toSet.subset fun i hi ↦ ?_
+  rw [Finset.coe_range, Set.mem_Iio]
+  by_contra h
+  exact hi (by simp only [hN _ (by omega : (N : ℤ) ≤ (i : ℤ) - k), smul_zero])
 
 /-- Zhu's residue `Res_z ((1 + z)^w Y(z) v / z^k) = ∑_{i ∈ ℕ} (w choose i) Y₍ᵢ₋ₖ₎ v`, bilinear in
 the field `Y` and the vector `v`. The sum is finite by lower truncation of `Y(z) v`. -/
 def zhuResidue (w : ℤ) (k : ℕ) : VertexOperator R V →ₗ[R] V →ₗ[R] V :=
   LinearMap.mk₂ R (fun Y v ↦ ∑ᶠ i : ℕ, Ring.choose w i • (Y[[(i : ℤ) - k]]) v)
     (fun Y₁ Y₂ v ↦ by
-      obtain ⟨N, hN⟩ := exists_cutoff₂ Y₁ Y₂ v v
-      have hsum : ∀ n : ℤ, (N : ℤ) ≤ n → ((Y₁ + Y₂)[[n]]) v = 0 := fun n hn ↦ by
-        simp [(hN n hn).1, (hN n hn).2]
-      rw [finsum_choose_smul_eq_sum_range w k hsum le_rfl,
-        finsum_choose_smul_eq_sum_range w k (fun n hn ↦ (hN n hn).1) le_rfl,
-        finsum_choose_smul_eq_sum_range w k (fun n hn ↦ (hN n hn).2) le_rfl,
-        ← Finset.sum_add_distrib]
+      rw [← finsum_add_distrib (hasFiniteSupport_choose_smul w k Y₁ v)
+        (hasFiniteSupport_choose_smul w k Y₂ v)]
       simp [smul_add])
     (fun c Y v ↦ by
-      obtain ⟨N, hN⟩ := Y.exists_forall_ncoeff_apply_eq_zero v
-      have hsmul : ∀ n : ℤ, (N : ℤ) ≤ n → ((c • Y)[[n]]) v = 0 := fun n hn ↦ by
-        simp [hN n hn]
-      rw [finsum_choose_smul_eq_sum_range w k hsmul le_rfl,
-        finsum_choose_smul_eq_sum_range w k hN le_rfl, Finset.smul_sum]
+      rw [smul_finsum' c (hasFiniteSupport_choose_smul w k Y v)]
       simp [smul_comm c])
     (fun Y v₁ v₂ ↦ by
-      obtain ⟨N, hN⟩ := exists_cutoff₂ Y Y v₁ v₂
-      have hsum : ∀ n : ℤ, (N : ℤ) ≤ n → (Y[[n]]) (v₁ + v₂) = 0 := fun n hn ↦ by
-        simp [(hN n hn).1, (hN n hn).2]
-      rw [finsum_choose_smul_eq_sum_range w k hsum le_rfl,
-        finsum_choose_smul_eq_sum_range w k (fun n hn ↦ (hN n hn).1) le_rfl,
-        finsum_choose_smul_eq_sum_range w k (fun n hn ↦ (hN n hn).2) le_rfl,
-        ← Finset.sum_add_distrib]
+      rw [← finsum_add_distrib (hasFiniteSupport_choose_smul w k Y v₁)
+        (hasFiniteSupport_choose_smul w k Y v₂)]
       simp [smul_add])
     (fun c Y v ↦ by
-      obtain ⟨N, hN⟩ := Y.exists_forall_ncoeff_apply_eq_zero v
-      have hsmul : ∀ n : ℤ, (N : ℤ) ≤ n → (Y[[n]]) (c • v) = 0 := fun n hn ↦ by
-        simp [hN n hn]
-      rw [finsum_choose_smul_eq_sum_range w k hsmul le_rfl,
-        finsum_choose_smul_eq_sum_range w k hN le_rfl, Finset.smul_sum]
+      rw [smul_finsum' c (hasFiniteSupport_choose_smul w k Y v)]
       simp [smul_comm c])
 
 /-- Zhu's residue is the sum `∑_{i ∈ ℕ} (w choose i) Y₍ᵢ₋ₖ₎ v`. -/
@@ -149,17 +134,6 @@ theorem zhuResidue_idField_succ (w : ℤ) (k : ℕ) (v : V) :
     have : (i : ℤ) - (k + 1) ≠ -1 := by omega
     simp [ncoeff_idField, this]
 
-/-- Generalized binomial coefficients satisfy
-`(w + 1 choose i + 1) (-i) + w (w choose i) = (w choose i + 1)`: the coefficient form of
-integration by parts against `(1 + z)^w / z`. -/
-private theorem choose_succ_mul_neg_add_mul_choose (w : ℤ) (i : ℕ) :
-    Ring.choose (w + 1) (i + 1) * -(i : ℤ) + w * Ring.choose w i = Ring.choose w (i + 1) := by
-  have hP := Ring.choose_succ_succ w i
-  have hA := Ring.choose_add_smul_choose w i 1
-  rw [Nat.choose_one_right, Nat.cast_one, Ring.choose_one_right, nsmul_eq_mul] at hA
-  push_cast at hA
-  linear_combination -hA + hP
-
 /-- Integration by parts for Zhu's residues:
 `Res((1+z)^{w+1} ∂Y(z) v / z) + w Res((1+z)^w Y(z) v / z) = Res((1+z)^w Y(z) v / z²)`. -/
 theorem zhuResidue_derivative (w : ℤ) (Y : VertexOperator R V) (v : V) :
@@ -167,20 +141,26 @@ theorem zhuResidue_derivative (w : ℤ) (Y : VertexOperator R V) (v : V) :
   obtain ⟨N, hN⟩ := Y.exists_forall_ncoeff_apply_eq_zero v
   have hd : ∀ n : ℤ, ((N + 1 : ℕ) : ℤ) ≤ n → ((derivative Y)[[n]]) v = 0 := fun n hn ↦ by
     rw [ncoeff_derivative, LinearMap.smul_apply, hN _ (by omega), smul_zero]
-  rw [zhuResidue_eq_sum_range hd (M := N + 2) (by omega),
-    zhuResidue_eq_sum_range hN (M := N + 1) (by omega),
-    zhuResidue_eq_sum_range hN (M := N + 2) (by omega), Finset.sum_range_succ',
-    Finset.sum_range_succ' _ (N + 1), Finset.smul_sum, add_right_comm,
-    ← Finset.sum_add_distrib]
-  -- Both sides are now `∑_{i ≤ N} cᵢ • Y₍ᵢ₋₁₎ v` plus the `i = 0` term `Y₍₋₂₎ v` of the
-  -- `z^{-1}` and `z^{-2}` residues; compare coefficients.
-  congr 1
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have h₁ : ((i + 1 : ℕ) : ℤ) - (1 : ℕ) = i := by push_cast; ring
-    have h₂ : ((i + 1 : ℕ) : ℤ) - (2 : ℕ) = (i : ℤ) - 1 := by push_cast; ring
-    rw [h₁, h₂, Nat.cast_one, ncoeff_derivative, LinearMap.smul_apply, smul_smul, smul_smul,
-      ← add_smul, choose_succ_mul_neg_add_mul_choose]
-  · simp [ncoeff_derivative]
+  -- Split off the `i = 0` terms; the remaining terms are indexed by `i + 1` for `i ≤ N`.
+  have h₁ : zhuResidue (w + 1) 1 (derivative Y) v =
+      ∑ i ∈ Finset.range (N + 1),
+        (Ring.choose (w + 1) (i + 1) * -(i : ℤ)) • (Y[[(i : ℤ) - 1]]) v + (Y[[-2]]) v := by
+    rw [zhuResidue_eq_sum_range hd (M := N + 2) (by omega), Finset.sum_range_succ']
+    simp [ncoeff_derivative, mul_smul]
+  have h₂ : zhuResidue w 1 Y v =
+      ∑ i ∈ Finset.range (N + 1), Ring.choose w i • (Y[[(i : ℤ) - 1]]) v :=
+    zhuResidue_eq_sum_range hN (by omega)
+  have h₃ : zhuResidue w 2 Y v =
+      ∑ i ∈ Finset.range (N + 1), Ring.choose w (i + 1) • (Y[[(i : ℤ) - 1]]) v + (Y[[-2]]) v := by
+    rw [zhuResidue_eq_sum_range hN (M := N + 2) (by omega), Finset.sum_range_succ']
+    congr 1
+    · refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [show ((i + 1 : ℕ) : ℤ) - (2 : ℕ) = (i : ℤ) - 1 by omega]
+    · simp
+  rw [h₁, h₂, h₃, add_right_comm, Finset.smul_sum, ← Finset.sum_add_distrib]
+  -- Compare coefficients using `(w + 1 choose i + 1) (-i) + w (w choose i) = (w choose i + 1)`.
+  refine congrArg (· + _) (Finset.sum_congr rfl fun i _ ↦ ?_)
+  rw [smul_smul, ← add_smul, TauCeti.Ring.choose_succ_mul_neg_add_mul_choose]
 
 /-- Zhu's residues are natural in linear maps intertwining every mode on the given vector. -/
 theorem map_zhuResidue (f : V →ₗ[R] W) {Y : VertexOperator R V} {Y' : VertexOperator R W}
@@ -208,14 +188,14 @@ private theorem ncoeff_field_apply_vacuum_cutoff (a : V) :
 
 /-- Creation: `Res_z ((1 + z)^w Y(a,z)|0⟩ / z) = a`. -/
 @[simp]
-theorem zhuResidue_field_apply_vacuum_one (w : ℤ) (a : V) :
+theorem zhuResidue_one_field_apply_vacuum (w : ℤ) (a : V) :
     zhuResidue w 1 (A.field a) A.vacuum = a := by
   rw [zhuResidue_eq_sum_range (A.ncoeff_field_apply_vacuum_cutoff a) (M := 1) le_rfl]
   simp
 
 /-- Creation: `Res_z ((1 + z)^w Y(a,z)|0⟩ / z²) = T a + w a`. -/
 @[simp]
-theorem zhuResidue_field_apply_vacuum_two (w : ℤ) (a : V) :
+theorem zhuResidue_two_field_apply_vacuum (w : ℤ) (a : V) :
     zhuResidue w 2 (A.field a) A.vacuum = A.translation a + w • a := by
   rw [zhuResidue_eq_sum_range (A.ncoeff_field_apply_vacuum_cutoff a) (M := 2) le_rfl]
   simp [Finset.sum_range_succ, A.translation_apply]

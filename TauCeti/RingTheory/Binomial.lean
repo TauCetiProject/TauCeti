@@ -571,6 +571,24 @@ theorem choose_mul_add_one_eq (r : R) (k : ℕ) :
 
 end WeightedPascal
 
+/-- Generalized binomial coefficients satisfy
+`(r + 1 choose i + 1) (-i) + r (r choose i) = (r choose i + 1)`: the coefficient form of
+integration by parts against `(1 + z)^{r+1} / z`. -/
+theorem choose_succ_mul_neg_add_mul_choose {R : Type*} [CommRing R] [BinomialRing R]
+    (r : R) (i : ℕ) :
+    _root_.Ring.choose (r + 1) (i + 1) * -(i : R) + r * _root_.Ring.choose r i =
+      _root_.Ring.choose r (i + 1) := by
+  have hP := _root_.Ring.choose_succ_succ r i
+  have hA := _root_.Ring.choose_add_smul_choose r i 1
+  rw [Nat.choose_one_right, Nat.cast_one, _root_.Ring.choose_one_right, nsmul_eq_mul] at hA
+  push_cast at hA
+  have hr : r * _root_.Ring.choose r i =
+      ((i : R) + 1) * _root_.Ring.choose (r + 1) (i + 1) - _root_.Ring.choose r i := by
+    rw [hA]
+    ring
+  rw [hr, hP]
+  ring
+
 /-! ## The product recursion for multiset coefficients -/
 
 /-- The product recursion for multiset coefficients:
