@@ -421,7 +421,7 @@ variable {R S : CommRingCat.{u}} (f : R ⟶ S) (σ : R ⟶ R) (τ : S ⟶ S) (h 
 private lemma pullbackTop_globalIso_inv_comm
     (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
     (Scheme.Modules.pullbackCompIsoOfCommSq
-      (CommSq.mk (SpecMap_comp_eq_SpecMap_comp_of_comp_eq h))).inv.app E.sheaf.obj ≫
+      (Scheme.Spec.map_commSq (CommSq.mk h).op.flip)).inv.app E.sheaf.obj ≫
         (Scheme.Modules.pullback (Spec.map f)).map
           (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) E.sheaf).symm ≫
             E.globalIso.inv.hom) ≫
@@ -430,7 +430,7 @@ private lemma pullbackTop_globalIso_inv_comm
           (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map f) E.sheaf).symm) ≫
         eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map τ)
           ((FiniteLocallyFreeSheaf.pullback (Spec.map f)).obj E.sheaf)).symm ≫
-        ((pullbackTop (Spec.map f) (SpecMap_comp_eq_SpecMap_comp_of_comp_eq h)).obj
+        ((pullbackTop (Spec.map f) ((Scheme.Spec.map_commSq (CommSq.mk h).op.flip).w)).obj
           E).globalIso.inv.hom := by
   have htransport : (Scheme.Modules.pullback (Spec.map τ)).map
       (eqToHom (pullback_obj_obj (Spec.map f) E.sheaf).symm) ≫
@@ -452,7 +452,7 @@ private lemma pullbackSections_commSq_step
     (u : (Scheme.Modules.pullback (Spec.map σ)).obj E.obj ⟶ E.obj) :
     let p := FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map f) E
     let hsq : CommSq (Spec.map f) (Spec.map τ) (Spec.map σ) (Spec.map f) :=
-      CommSq.mk (SpecMap_comp_eq_SpecMap_comp_of_comp_eq h)
+      Scheme.Spec.map_commSq (CommSq.mk h).op.flip
     let s₀ := (Spec.map τ).pullbackSections
       ((Scheme.Modules.pullback (Spec.map f)).obj E.obj) ⊤
       ((Spec.map f).pullbackSections E.obj ⊤ m)
@@ -487,7 +487,7 @@ private lemma affineToFrobeniusModulePullbackIso_frobenius
         (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map f) E.sheaf).symm)).hom
       ((1 : S) ⊗ₜ[R, f.hom] ((affineToFrobeniusModule σ).obj E).obj.frobenius m) =
     ((affineToFrobeniusModule τ).obj
-      ((pullbackTop (Spec.map f) (SpecMap_comp_eq_SpecMap_comp_of_comp_eq h)).obj
+      ((pullbackTop (Spec.map f) ((Scheme.Spec.map_commSq (CommSq.mk h).op.flip).w)).obj
         E)).obj.frobenius
       ((f.moduleSpecΓPullbackIso E.sheaf.obj ≪≫
         moduleSpecΓFunctor.mapIso (eqToIso
@@ -499,7 +499,7 @@ private lemma affineToFrobeniusModulePullbackIso_frobenius
     E.globalIso.inv.hom
   let y : moduleSpecΓFunctor.obj E.sheaf.obj := ((affineToFrobeniusModule σ).obj E).obj.frobenius m
   let m' : Γ(E.sheaf.obj, ⊤) := m
-  let E' := (pullbackTop (Spec.map f) (SpecMap_comp_eq_SpecMap_comp_of_comp_eq h)).obj E
+  let E' := (pullbackTop (Spec.map f) ((Scheme.Spec.map_commSq (CommSq.mk h).op.flip).w)).obj E
   let v := eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map τ) E'.sheaf).symm ≫
     E'.globalIso.inv.hom
   let s₀ := (Spec.map τ).pullbackSections
@@ -546,9 +546,9 @@ private lemma affineToFrobeniusModulePullbackIso_frobenius
 `f : R ⟶ S` with `σ ≫ f = f ≫ τ`. -/
 def affineToFrobeniusModulePullbackIso :
     affineToFrobeniusModule σ ⋙
-        FrobeniusModuleCat.extendScalarsFiniteProjective f.hom
-          (ringHom_comp_eq_of_comp_eq h) ≅
-      pullbackTop (Spec.map f) (SpecMap_comp_eq_SpecMap_comp_of_comp_eq h) ⋙
+        FrobeniusModuleCat.extendScalarsFiniteProjective (σ := σ.hom) (τ := τ.hom) f.hom
+          (congrArg CommRingCat.Hom.hom h) ≅
+      pullbackTop (Spec.map f) ((Scheme.Spec.map_commSq (CommSq.mk h).op.flip).w) ⋙
         affineToFrobeniusModule τ :=
   NatIso.ofComponents
     (fun E ↦ ObjectProperty.isoMk _ <| FrobeniusModuleCat.isoMkOfFrobenius
