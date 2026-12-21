@@ -12,7 +12,8 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.S
 /-!
 # Maps between proper costandards
 
-Restriction along the distinguished source map detects morphisms to a weakly higher label.
+When the target ambient module is injective, restriction along the distinguished source
+map detects morphisms to a weakly higher label.
 Its image is the socle when the map is an essential embedding of a simple.
 For `i ≤ j`, every map between the marked objects extends to the proper costandards
 when the source inclusion is monic and the target ambient object is injective.

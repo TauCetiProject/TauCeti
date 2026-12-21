@@ -50,7 +50,7 @@ section
 variable {ι i}
 
 /-- Maps into a proper costandard are detected on the marked image if the target
-label is not strictly lower. -/
+ambient module is injective and its label is not strictly lower. -/
 theorem properCostandardSocle_comp_eq_zero_iff {j : I} [Injective (E j)] (hj : ¬j < i)
     (f : properCostandard ι i ⟶ properCostandard ι j) :
     properCostandardSocle ι i ≫ f = 0 ↔ f = 0 := by

@@ -54,9 +54,11 @@ theorem costandardLift_simpleSocleEndHom_surjective [Simple S] [Injective (E i)]
   have := hi.mono
   let g := Injective.factorThru (a.asHom ≫ u) u
   have hg : u ≫ g = a.asHom ≫ u := Injective.comp_factorThru _ _
-  refine ⟨End.of (costandardLift E i (costandardι E i ≫ g)
-    (fun _ hk f ↦ by rw [Category.assoc]; exact costandardι_comp_eq_zero E i hk (g ≫ f))), ?_⟩
-  exact (cancel_mono (costandardι E i)).mp (by simp [hg])
+  refine ⟨End.of (Module.cotraceSubmoduleMap (fun j : {j // ¬j ≤ i} ↦ E j) g), ?_⟩
+  apply (cancel_mono (costandardι E i)).mp
+  have hc := Module.cotraceSubmoduleMap_ι (fun j : {j // ¬j ≤ i} ↦ E j) g
+  rw [cotraceι_eq_costandardι] at hc
+  simp [hc, hg]
 
 /-- For the diagonal test, detecting endomorphisms on the socle is equivalent
 to the division condition on the endomorphism ring. -/
@@ -75,13 +77,6 @@ theorem forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso_of_ne_zer
     exact End.ext_iff.mp (ht (End.of f) ((hu.simpleSocleEndHom_eq_zero_iff_comp_eq_zero _).mpr hf))
 
 variable [Simple S] (ej : IsEssentialMono v)
-
-include ej h in
-/-- A map of costandards carries the distinguished simple into the essential target subobject. -/
-theorem exists_costandard_socle_map (f : costandard E i ⟶ costandard E j) :
-    ∃ a : S ⟶ T, costandardLift E i u h ≫ f ≫ costandardι E j = a ≫ v := by
-  let g := f ≫ costandardι E j
-  exact ⟨ej.simpleSocleHom (costandardLift E i u h) g, (ej.simpleSocleHom_comp _ g).symm⟩
 
 variable [Injective (E j)] (f : costandard E i ⟶ costandard E j)
 
