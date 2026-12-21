@@ -52,8 +52,10 @@ The following axioms carry over:
 * it vanishes when the intersections `Λ t ∩ Λ' t` keep the same dimension, the zero axiom
   (`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_eq_zero_of_finrank_eq`).
 
-The homotopy, catenation, product and localization axioms of Robbin–Salamon's Theorem 3.2 are
-not yet proved for this index.
+The localization axiom of Robbin–Salamon's Theorem 3.2, for paths of graphs over a Lagrangian
+splitting, is `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_graph` in
+`TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Localization`. The homotopy, catenation and
+product axioms are not yet proved for this index.
 
 ## Main declarations
 
