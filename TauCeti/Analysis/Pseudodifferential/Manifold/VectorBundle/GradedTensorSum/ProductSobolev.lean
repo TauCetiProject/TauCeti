@@ -42,8 +42,8 @@ bounded on the core for the graph norm of `D`.
 
 The partial Sobolev vectors lying over `u` are obtained from the chart readings of order `1` of the
 `f`s and the `g`s by the orthogonal projections onto `H¹(M; E) ⊕ H¹(M; F)` and
-`H¹(N; E₂) ⊕ H¹(N; F₂)`. These projections and the inclusions of the Sobolev spaces in the chart
-readings have norm at most `1`, so the partial Sobolev vectors have the norms of the corresponding
+`H¹(N; E₂) ⊕ H¹(N; F₂)`. The inclusions of the Sobolev spaces in the chart readings are isometric
+and undo these projections, so the partial Sobolev vectors have the norms of the corresponding
 tensors of chart readings and `L²` classes. The squared norm of a sum of tensor products of pairs is
 the sum of the squared norms of its four blocks (`TensorProduct.norm_sum_toLp_tmul_toLp_sq`), and on
 each block
@@ -177,13 +177,7 @@ private theorem rTensorCompletion_orthogonalProjectionOnto_sum_tmul
             sectionChartReading he' φ t' χ hχ b' 1 (f₁ a)) ⊗ₜ[ℂ] y a))) =
       Completion.coe' (∑ a ∈ s, WithLp.toLp 2 (ContMDiffSection.toLp 2 μ (f₀ a),
         ContMDiffSection.toLp 2 μ (f₁ a)) ⊗ₜ[ℂ] y a) := by
-  rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.rTensorCompletion_comp,
-    ContinuousLinearMap.rTensorCompletion_coe, map_sum]
-  refine congrArg _ (Finset.sum_congr rfl fun a _ ↦ ?_)
-  rw [ContinuousLinearMap.rTensor_tmul, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.withLpProdMap_apply, ContinuousLinearMap.withLpProdMap_apply]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd, orthogonalProjectionOnto_sectionChartReading,
-    sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
+  simp [ContinuousLinearMap.rTensorCompletion_coe]
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
@@ -214,19 +208,13 @@ private theorem rTensorCompletion_subtypeL_orthogonalProjectionOnto_sum_tmul
             sectionChartReading he' φ t' χ hχ b' 1 (f₁ a)) ⊗ₜ[ℂ] y a))) =
       Completion.coe' (∑ a ∈ s, WithLp.toLp 2 (sectionChartReading he ψ t ρ hρ b 1 (f₀ a),
         sectionChartReading he' φ t' χ hχ b' 1 (f₁ a)) ⊗ₜ[ℂ] y a) := by
-  rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.rTensorCompletion_comp,
-    ContinuousLinearMap.rTensorCompletion_coe, map_sum]
-  refine congrArg _ (Finset.sum_congr rfl fun a _ ↦ ?_)
-  rw [ContinuousLinearMap.rTensor_tmul, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.withLpProdMap_apply, ContinuousLinearMap.withLpProdMap_apply]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd, orthogonalProjectionOnto_sectionChartReading,
-    Submodule.subtypeL_apply, LinearMap.coe_toRangeClosure]
+  simp [ContinuousLinearMap.rTensorCompletion_coe]
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
   [ContinuousFiberNorm W F] in
-/-- On `M`: the projected vector has the norm of the chart readings, since the projections and
-the inclusions have norm at most `1`. -/
+/-- On `M`: the projected vector has the norm of the chart readings, since the inclusion of
+`H¹(M; E) ⊕ H¹(M; F)` in the chart readings is isometric and undoes the projections. -/
 private theorem norm_rTensorCompletion_orthogonalProjectionOnto_sum_tmul
     {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℂ Y] {α : Type*}
     (s : Finset α) (f₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
@@ -243,17 +231,10 @@ private theorem norm_rTensorCompletion_orthogonalProjectionOnto_sum_tmul
             sectionChartReading he' φ t' χ hχ b' 1 (f₁ a)) ⊗ₜ[ℂ] y a))‖ =
       ‖Completion.coe' (∑ a ∈ s, WithLp.toLp 2 (sectionChartReading he ψ t ρ hρ b 1 (f₀ a),
         sectionChartReading he' φ t' χ hχ b' 1 (f₁ a)) ⊗ₜ[ℂ] y a)‖ := by
-  refine le_antisymm ?_ ?_
-  · refine (ContinuousLinearMap.norm_rTensorCompletion_apply_le _ _).trans
-      (mul_le_of_le_one_left (norm_nonneg _) ?_)
-    rw [ContinuousLinearMap.norm_withLpProdMap]
-    exact max_le (Submodule.orthogonalProjectionOnto_norm_le _)
-      (Submodule.orthogonalProjectionOnto_norm_le _)
-  · conv_lhs => rw [← rTensorCompletion_subtypeL_orthogonalProjectionOnto_sum_tmul s f₀ f₁ y]
-    refine (ContinuousLinearMap.norm_rTensorCompletion_apply_le _ _).trans
-      (mul_le_of_le_one_left (norm_nonneg _) ?_)
-    rw [ContinuousLinearMap.norm_withLpProdMap]
-    exact max_le (Submodule.norm_subtypeL_le _) (Submodule.norm_subtypeL_le _)
+  conv_rhs => rw [← rTensorCompletion_subtypeL_orthogonalProjectionOnto_sum_tmul s f₀ f₁ y]
+  exact (ContinuousLinearMap.norm_rTensorCompletion_apply_of_adjoint_comp_self
+    ((ContinuousLinearMap.norm_map_iff_adjoint_comp_self _).1 fun _ ↦ by
+      simp [WithLp.prod_norm_eq_of_L2]) _).symm
 
 /-- On `N`: the orthogonal projections of the chart readings of order `1` onto
 `H¹(N; E₂) ⊕ H¹(N; F₂)` give a vector of `X ⊗̂ (H¹(N; E₂) ⊕ H¹(N; F₂))` which the inclusion in
@@ -283,13 +264,7 @@ private theorem lTensorCompletion_orthogonalProjectionOnto_sum_tmul
       Completion.coe' (∑ a ∈ s, x a ⊗ₜ[ℂ]
         WithLp.toLp 2 (ContMDiffSection.toLp 2 ν (g₀ a),
           ContMDiffSection.toLp 2 ν (g₁ a))) := by
-  rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.lTensorCompletion_comp,
-    ContinuousLinearMap.lTensorCompletion_coe, map_sum]
-  refine congrArg _ (Finset.sum_congr rfl fun a _ ↦ ?_)
-  rw [ContinuousLinearMap.lTensor_tmul, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.withLpProdMap_apply, ContinuousLinearMap.withLpProdMap_apply]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd, orthogonalProjectionOnto_sectionChartReading,
-    sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
+  simp [ContinuousLinearMap.lTensorCompletion_coe]
 
 omit [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ N] [CompactSpace N]
   [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N] [ContinuousFiberNorm V₂ E₂]
@@ -322,19 +297,13 @@ private theorem lTensorCompletion_subtypeL_orthogonalProjectionOnto_sum_tmul
       Completion.coe' (∑ a ∈ s, x a ⊗ₜ[ℂ]
         WithLp.toLp 2 (sectionChartReading he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ 1 (g₀ a),
           sectionChartReading he₂' φ₂ t₂' χ₂ hχ₂ b₂' 1 (g₁ a))) := by
-  rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.lTensorCompletion_comp,
-    ContinuousLinearMap.lTensorCompletion_coe, map_sum]
-  refine congrArg _ (Finset.sum_congr rfl fun a _ ↦ ?_)
-  rw [ContinuousLinearMap.lTensor_tmul, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.withLpProdMap_apply, ContinuousLinearMap.withLpProdMap_apply]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd, orthogonalProjectionOnto_sectionChartReading,
-    Submodule.subtypeL_apply, LinearMap.coe_toRangeClosure]
+  simp [ContinuousLinearMap.lTensorCompletion_coe]
 
 omit [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ N] [CompactSpace N]
   [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N] [ContinuousFiberNorm V₂ E₂]
   [ContinuousFiberNorm W₂ F₂] in
-/-- On `N`: the projected vector has the norm of the chart readings, since the projections and
-the inclusions have norm at most `1`. -/
+/-- On `N`: the projected vector has the norm of the chart readings, since the inclusion of
+`H¹(N; E₂) ⊕ H¹(N; F₂)` in the chart readings is isometric and undoes the projections. -/
 private theorem norm_lTensorCompletion_orthogonalProjectionOnto_sum_tmul
     {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℂ X] {α : Type*}
     (s : Finset α) (x : α → X) (g₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯)
@@ -353,17 +322,10 @@ private theorem norm_lTensorCompletion_orthogonalProjectionOnto_sum_tmul
       ‖Completion.coe' (∑ a ∈ s, x a ⊗ₜ[ℂ]
         WithLp.toLp 2 (sectionChartReading he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ 1 (g₀ a),
           sectionChartReading he₂' φ₂ t₂' χ₂ hχ₂ b₂' 1 (g₁ a)))‖ := by
-  refine le_antisymm ?_ ?_
-  · refine (ContinuousLinearMap.norm_lTensorCompletion_apply_le _ _).trans
-      (mul_le_of_le_one_left (norm_nonneg _) ?_)
-    rw [ContinuousLinearMap.norm_withLpProdMap]
-    exact max_le (Submodule.orthogonalProjectionOnto_norm_le _)
-      (Submodule.orthogonalProjectionOnto_norm_le _)
-  · conv_lhs => rw [← lTensorCompletion_subtypeL_orthogonalProjectionOnto_sum_tmul s x g₀ g₁]
-    refine (ContinuousLinearMap.norm_lTensorCompletion_apply_le _ _).trans
-      (mul_le_of_le_one_left (norm_nonneg _) ?_)
-    rw [ContinuousLinearMap.norm_withLpProdMap]
-    exact max_le (Submodule.norm_subtypeL_le _) (Submodule.norm_subtypeL_le _)
+  conv_rhs => rw [← lTensorCompletion_subtypeL_orthogonalProjectionOnto_sum_tmul s x g₀ g₁]
+  exact (ContinuousLinearMap.norm_lTensorCompletion_apply_of_adjoint_comp_self
+    ((ContinuousLinearMap.norm_map_iff_adjoint_comp_self _).1 fun _ ↦ by
+      simp [WithLp.prod_norm_eq_of_L2]) _).symm
 
 /-- The arithmetic of the four blocks: if for each block the squared norms `aᵢⱼ² + bᵢⱼ²` of its two
 partial Sobolev vectors and the squared `H¹` norm `rᵢⱼ²` bound each other, so do their sums. -/

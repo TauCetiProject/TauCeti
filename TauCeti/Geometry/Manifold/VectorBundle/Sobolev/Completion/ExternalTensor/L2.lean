@@ -109,7 +109,7 @@ private theorem exists_apply_sectionChartReading_zero_eq_toLp [Finite κ]
   refine ⟨(sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ :
       sectionChartSobolevSpace he ψ t ρ hρ b 0 →L[ℂ] LpSection ℂ F V 2 μ) ∘L
     (sectionChartSobolevSpace he ψ t ρ hρ b 0).orthogonalProjectionOnto, fun u ↦ ?_⟩
-  rw [ContinuousLinearMap.comp_apply, orthogonalProjectionOnto_sectionChartReading,
+  rw [ContinuousLinearMap.comp_apply, LinearMap.orthogonalProjectionOnto_rangeClosure_apply,
     ContinuousLinearEquiv.coe_coe,
     sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace]
 
