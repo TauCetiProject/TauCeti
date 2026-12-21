@@ -171,10 +171,8 @@ theorem isReduced_toSerrePath_map_iff {W : Type*} {H : SimpleGraph W} {f : G →
     Path.IsReduced H.toSerreGraph (p.map f).toSerrePath ↔
       Path.IsReduced G.toSerreGraph p.toSerrePath := by
   rw [isReduced_toSerrePath_iff, isReduced_toSerrePath_iff, Walk.darts_map, List.isChain_map]
-  have hinj : Function.Injective f.mapDart := fun d₁ d₂ h =>
-    Dart.ext _ _ (hf.prodMap hf (by simpa only [Hom.mapDart_apply] using congrArg Dart.toProd h))
   refine ⟨fun h => h.imp fun d d' hne heq => hne (by rw [heq, Hom.mapDart_symm]),
-    fun h => h.imp fun d d' hne heq => hne (hinj (by rwa [Hom.mapDart_symm]))⟩
+    fun h => h.imp fun d d' hne heq => hne (f.mapDart_injective hf (by rwa [Hom.mapDart_symm]))⟩
 
 /-- Restricting a walk to an induced subgraph preserves and reflects reducedness of its Serre
 path. -/

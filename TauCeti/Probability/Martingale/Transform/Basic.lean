@@ -55,6 +55,20 @@ theorem scalarTransform_apply (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (
       v 0 ω • f 0 ω + ∑ j ∈ Finset.range n, v (j + 1) ω • (f (j + 1) ω - f j ω) :=
   (rfl)
 
+/-- Changing a path almost everywhere through the terminal time preserves its scalar
+transform almost everywhere. No condition on the multipliers is needed. -/
+theorem scalarTransform_congr_ae {m : MeasurableSpace Ω} {μ : Measure Ω}
+    (v : ℕ → Ω → 𝕜) {f g : ℕ → Ω → E} {n : ℕ}
+    (hfg : ∀ j ≤ n, f j =ᵐ[μ] g j) :
+    scalarTransform v f n =ᵐ[μ] scalarTransform v g n := by
+  filter_upwards [ae_all_iff.2 fun j : Fin (n + 1) ↦ hfg j (by omega)] with ω hω
+  simp only [scalarTransform_apply]
+  rw [hω ⟨0, by omega⟩]
+  congr 1
+  exact Finset.sum_congr rfl fun j hj ↦ by
+    rw [hω ⟨j + 1, by simpa using Finset.mem_range.mp hj⟩,
+      hω ⟨j, by have := Finset.mem_range.mp hj; omega⟩]
+
 @[simp]
 theorem scalarTransform_zero (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (ω : Ω) :
     scalarTransform v f 0 ω = v 0 ω • f 0 ω := by
@@ -85,7 +99,34 @@ theorem scalarTransform_comp_apply {Ω' : Type*} (v : ℕ → Ω → 𝕜) (f : 
     scalarTransform (fun j ↦ v j ∘ e) (fun j ↦ f j ∘ e) n x = scalarTransform v f n (e x) := by
   simp only [scalarTransform_apply, Function.comp_apply]
 
+/-- The scalar transform depends only on the coefficients through the terminal time. -/
+theorem scalarTransform_congr_coeff {v w : ℕ → Ω → 𝕜} (f : ℕ → Ω → E) {n : ℕ}
+    (h : ∀ i ≤ n, v i = w i) : scalarTransform v f n = scalarTransform w f n := by
+  ext ω
+  simp only [scalarTransform_apply, h 0 (Nat.zero_le n)]
+  congr 1
+  exact Finset.sum_congr rfl fun i hi ↦ by
+    rw [h (i + 1) (Nat.succ_le_iff.mpr (Finset.mem_range.mp hi))]
+
+/-- Changing coefficients almost everywhere through the horizon preserves a scalar transform
+almost everywhere. Neither predictability nor measurability of the path is needed. -/
+theorem scalarTransform_congr_coeff_ae {m : MeasurableSpace Ω} {μ : Measure Ω}
+    (f : ℕ → Ω → E) {v w : ℕ → Ω → 𝕜} {n : ℕ}
+    (h : ∀ j ≤ n, v j =ᵐ[μ] w j) : scalarTransform v f n =ᵐ[μ] scalarTransform w f n := by
+  filter_upwards [ae_all_iff.2 fun j : Fin (n + 1) ↦ h j (by omega)] with ω hω
+  simp only [scalarTransform_eq_sum_jumpDiff]
+  exact Finset.sum_congr rfl fun j hj ↦ by
+    rw [hω ⟨j, Finset.mem_range.mp hj⟩]
+
 end ScalarTransform
+
+/-- The scalar transform with all coefficients equal to one recovers the original process. -/
+@[simp]
+theorem scalarTransform_one [AddCommGroup E] [Monoid 𝕜] [MulAction 𝕜 E]
+    (f : ℕ → Ω → E) (n : ℕ) : scalarTransform (fun _ _ ↦ (1 : 𝕜)) f n = f n := by
+  ext ω
+  simp only [scalarTransform_apply, one_smul]
+  exact (Finset.eq_sum_range_sub (fun k ↦ f k ω) n).symm
 
 section Refinement
 
@@ -193,6 +234,35 @@ theorem scalarTransform_apply_eq_zero [AddCommGroup E] [SMulZeroClass 𝕜 E] (v
     {f : ℕ → Ω → E} {ω : Ω} (hf : ∀ k, f k ω = 0) (n : ℕ) : scalarTransform v f n ω = 0 := by
   simp [scalarTransform_apply, hf]
 
+/-- A scalar transform is a.e. strongly measurable if the coefficients and the process are a.e.
+strongly measurable through the terminal time. -/
+theorem aestronglyMeasurable_scalarTransform_of_coeff [TopologicalSpace E] [AddCommGroup E]
+    [IsTopologicalAddGroup E] [TopologicalSpace 𝕜] [SMul 𝕜 E] [ContinuousSMul 𝕜 E]
+    {m : MeasurableSpace Ω} {μ : Measure Ω} {v : ℕ → Ω → 𝕜} {f : ℕ → Ω → E} {n : ℕ}
+    (hv : ∀ j ≤ n, AEStronglyMeasurable (v j) μ) (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ) :
+    AEStronglyMeasurable (scalarTransform v f n) μ := by
+  have hm : AEStronglyMeasurable (fun ω ↦ v 0 ω • f 0 ω +
+      ∑ j ∈ Finset.range n, v (j + 1) ω • (f (j + 1) ω - f j ω)) μ :=
+    ((hv 0 (Nat.zero_le n)).smul (hf 0 (Nat.zero_le n))).add <|
+      Finset.aestronglyMeasurable_fun_sum _ fun j hj ↦ by
+        have hjn := Finset.mem_range.mp hj
+        exact (hv (j + 1) (by omega)).smul ((hf (j + 1) (by omega)).sub (hf j (by omega)))
+  exact hm.congr (.of_forall fun ω ↦ (scalarTransform_apply v f n ω).symm)
+
+/-- A deterministic scalar transform is a.e. strongly measurable if the process is a.e.
+strongly measurable through the terminal time. -/
+theorem aestronglyMeasurable_scalarTransform [TopologicalSpace E] [AddCommGroup E]
+    [IsTopologicalAddGroup E] [SMul 𝕜 E] [ContinuousConstSMul 𝕜 E]
+    {m : MeasurableSpace Ω} {μ : Measure Ω} (c : ℕ → 𝕜) {f : ℕ → Ω → E} {n : ℕ}
+    (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ) :
+    AEStronglyMeasurable (scalarTransform (fun j _ ↦ c j) f n) μ := by
+  -- For the discrete topology on the scalars, continuity of each `c • ·` is joint continuity.
+  let _ : TopologicalSpace 𝕜 := ⊥
+  have : DiscreteTopology 𝕜 := ⟨rfl⟩
+  have : ContinuousSMul 𝕜 E :=
+    ⟨continuous_prod_of_discrete_left.2 fun c ↦ continuous_const_smul c⟩
+  exact aestronglyMeasurable_scalarTransform_of_coeff (fun _ _ ↦ aestronglyMeasurable_const) hf
+
 section Lp
 
 open scoped ENNReal
@@ -223,6 +293,44 @@ theorem eLpNorm_scalarTransform_sub_le (hp : 1 ≤ p) (v w : ℕ → Ω → 𝕜
     exact (eLpNorm_add_le hp).trans (add_le_add_left ih _)
 
 end Lp
+
+section BoundedCoefficients
+
+variable [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {m : MeasurableSpace Ω} {μ : Measure Ω} {p : ℝ≥0∞}
+
+/-- A uniform error `δ` in the levels through time `n` gives error at most
+`B * (1 + 2 * n) * δ` in a deterministic transform whose coefficients have norm at most `B`.
+No measurability assumptions are required for this seminorm estimate. -/
+theorem eLpNorm_scalarTransform_sub_le_of_uniform_bound (hp : 1 ≤ p)
+    (c : ℕ → 𝕜) (f g : ℕ → Ω → E) (n : ℕ) {B : ℝ≥0} {δ : ℝ≥0∞}
+    (hc : ∀ j ≤ n, ‖c j‖ ≤ B) (hfg : ∀ j ≤ n, eLpNorm (f j - g j) p μ ≤ δ) :
+    eLpNorm (scalarTransform (fun j _ ↦ c j) f n -
+      scalarTransform (fun j _ ↦ c j) g n) p μ ≤ B * (1 + 2 * n) * δ := by
+  have hsmul (j : ℕ) (u v : Ω → E) (hj : j ≤ n) :
+      eLpNorm ((fun _ : Ω ↦ c j) • u - (fun _ : Ω ↦ c j) • v) p μ ≤
+        B * eLpNorm (u - v) p μ := by
+    have he : (fun _ : Ω ↦ c j) • u - (fun _ : Ω ↦ c j) • v = c j • (u - v) := by
+      ext ω
+      simp [smul_sub]
+    rw [he, eLpNorm_const_smul]
+    exact mul_le_mul' (by rw [← ofReal_norm]; exact ENNReal.ofReal_le_coe.mpr (hc j hj)) le_rfl
+  have hincr (j : ℕ) (hj : j ∈ Finset.range n) :
+      eLpNorm ((fun _ : Ω ↦ c (j + 1)) • (f (j + 1) - f j) -
+        (fun _ : Ω ↦ c (j + 1)) • (g (j + 1) - g j)) p μ ≤ B * (2 * δ) := by
+    have hjn := Finset.mem_range.mp hj
+    refine (hsmul (j + 1) _ _ (by omega)).trans (mul_le_mul' le_rfl ?_)
+    have he : (f (j + 1) - f j) - (g (j + 1) - g j) =
+        (f (j + 1) - g (j + 1)) - (f j - g j) := by abel
+    rw [he, two_mul]
+    exact (eLpNorm_sub_le hp).trans (add_le_add (hfg _ (by omega)) (hfg _ (by omega)))
+  refine (eLpNorm_scalarTransform_sub_le hp _ _ f g n).trans
+    ((add_le_add ((hsmul 0 _ _ (Nat.zero_le n)).trans
+      (mul_le_mul' le_rfl (hfg 0 (Nat.zero_le n)))) (Finset.sum_le_sum hincr)).trans_eq ?_)
+  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  ring
+
+end BoundedCoefficients
 
 /-- A martingale's scalar transform agrees almost everywhere with the transform reconstructed
 from a terminal value at any later time. Coefficients need not be predictable. -/

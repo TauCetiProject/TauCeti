@@ -26,7 +26,7 @@ public section
 
 namespace TauCeti.Propositional.Tableau
 
-open Std.Sat Turing Function
+open Turing Function
 
 attribute [local instance] FinTM2.kFin FinTM2.ΛFin FinTM2.σFin
 

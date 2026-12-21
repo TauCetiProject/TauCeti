@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Harmonic.Poisson
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 public import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.Normed.Group.Bounded
+import TauCeti.MeasureTheory.Integral.Circle.Average
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
@@ -17,9 +18,17 @@ import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 The Poisson average of integrable real boundary data is harmonic in the disk. For continuous
 boundary data, it converges to the prescribed value as the interior point approaches the boundary.
-Together these facts solve the planar Dirichlet problem on a disk.
+Together these facts solve the planar Dirichlet problem on a disk: extended by the data on the
+circle, the Poisson integral is continuous on the closed disk
+(`TauCeti.continuousOn_piecewise_planarPoissonIntegral`), so the boundary values are recovered
+uniformly (`TauCeti.exists_dist_planarPoissonIntegral_lt`), in particular along a uniform radial
+dilation of the circle (`TauCeti.exists_dist_planarPoissonIntegral_add_smul_sub_lt`). At the
+center the Poisson integral is the circle average of the data
+(`TauCeti.planarPoissonIntegral_self`).
 
-The Poisson integral is the real part of Mathlib's analytic Herglotz–Riesz integral. Parametrizing
+The Poisson integral is the real part of Mathlib's analytic Herglotz–Riesz integral, on a circle
+of any center
+(`TauCeti.planarPoissonIntegral_eq_re_circleAverage_herglotzRieszKernel_smul`). Parametrizing
 the unit circle by `AddCircle.toCircle`, the Poisson kernel of a pole inside the unit disk is a
 continuous function on the additive circle with normalized Haar integral one.
 See L. C. Evans, *Partial Differential Equations*, Section 2.2.4.
@@ -31,7 +40,8 @@ noncomputable section
 
 namespace TauCeti
 
-open Complex Filter InnerProductSpace Metric MeasureTheory Real
+open Complex Filter InnerProductSpace Metric MeasureTheory Real Set
+open scoped Topology
 
 /-- The Poisson average of real boundary data on the circle of radius `R` centered at `c`.
 For integrable data it is harmonic at points off the circle. -/
@@ -80,47 +90,38 @@ theorem planarPoissonIntegral_congr_sphere {g₁ g₂ : ℂ → ℝ} {c : ℂ} {
   rw [planarPoissonIntegral_def, planarPoissonIntegral_def]
   exact circleAverage_congr_sphere (fun z hz ↦ by simp [h hz])
 
+/-- The Poisson integral is the real part of the Herglotz–Riesz integral of the boundary data,
+at every point off the circle. -/
+theorem planarPoissonIntegral_eq_re_circleAverage_herglotzRieszKernel_smul {g : ℂ → ℝ} {c w : ℂ}
+    {R : ℝ} (hg : CircleIntegrable g c R) (hw : w ∉ sphere c |R|) :
+    planarPoissonIntegral g c R w =
+      (circleAverage (fun ζ ↦ herglotzRieszKernel c w ζ • (g ζ : ℂ)) c R).re := by
+  have hgc : CircleIntegrable (fun ζ ↦ (g ζ : ℂ)) c R := hg.ofReal
+  have hK : CircleIntegrable (fun ζ ↦ herglotzRieszKernel c w ζ • (g ζ : ℂ)) c R :=
+    hgc.continuousOn_smul (continuousOn_herglotzRieszKernel_sphere hw)
+  rw [← Complex.reCLM_apply, ← Complex.reCLM.circleAverage_comp_comm hK, planarPoissonIntegral_def]
+  congr 1
+  ext ζ
+  simp [poissonKernel_eq_re_herglotzRieszKernel, Complex.mul_re]
+
 /-- The planar Poisson integral of circle-integrable data is harmonic away from the circle,
 in particular throughout the open disk. -/
 theorem harmonicOnNhd_planarPoissonIntegral {g : ℂ → ℝ} {c : ℂ} {R : ℝ}
     (hg : CircleIntegrable g c R) :
     HarmonicOnNhd (planarPoissonIntegral g c R) (sphere c |R|)ᶜ := by
-  let g₀ : ℂ → ℝ := fun z ↦ g (z + c)
-  have hg₀ : CircleIntegrable g₀ 0 R := by
-    have hmap : (fun θ : ℝ ↦ g₀ (circleMap 0 R θ)) =
-        (fun θ : ℝ ↦ g (circleMap c R θ)) := by
-      funext θ
-      simp only [g₀, circleMap, zero_add]
-      congr 1
-      ring
-    simpa only [CircleIntegrable, hmap] using hg
-  have hgc : CircleIntegrable (fun ζ ↦ (g₀ ζ : ℂ)) 0 R := by
-    simp only [CircleIntegrable, intervalIntegrable_iff] at hg₀ ⊢
-    exact Complex.ofRealCLM.integrable_comp hg₀
-  let F : ℂ → ℂ := fun w ↦ circleAverage
-    (fun ζ ↦ herglotzRieszKernel 0 w ζ • (g₀ ζ : ℂ)) 0 R
-  have hF : AnalyticOnNhd ℂ F (sphere (0 : ℂ) |R|)ᶜ :=
-    analyticOnNhd_circleAverage_herglotzRieszKernel_smul hgc
-  have htrans (z : ℂ) :
-      planarPoissonIntegral g c R z = planarPoissonIntegral g₀ 0 R (z - c) := by
-    rw [planarPoissonIntegral_def, ← circleAverage_map_add_const]
-    simp only [planarPoissonIntegral_def, g₀]
-    congr 1
-    funext ζ
-    simp [poissonKernel_def]
+  have hgc : CircleIntegrable (fun ζ ↦ (g ζ : ℂ)) c R := hg.ofReal
+  have hU : IsOpen (sphere c |R|)ᶜ := isClosed_sphere.isOpen_compl
+  have hF : DifferentiableOn ℂ
+      (fun w ↦ circleAverage (fun ζ ↦ herglotzRieszKernel c w ζ • (g ζ : ℂ)) c R)
+      (sphere c |R|)ᶜ := fun w hw ↦
+    (hgc.hasDerivAt_circleAverage_herglotzRieszKernel_smul hw).differentiableAt
+      |>.differentiableWithinAt
   intro w hw
-  have hw₀ : w - c ∉ sphere (0 : ℂ) |R| := by
-    simpa [Metric.mem_sphere, dist_eq_norm] using hw
-  have heq : (planarPoissonIntegral g c R) =ᶠ[nhds w]
-      fun z ↦ (F (z - c)).re := by
-    filter_upwards [IsOpen.mem_nhds isClosed_sphere.isOpen_compl hw] with z hz
-    have hz₀ : z - c ∉ sphere (0 : ℂ) |R| := by
-      simpa [Metric.mem_sphere, dist_eq_norm] using hz
-    rw [htrans, planarPoissonIntegral_def, poissonKernel_eq_re_herglotzRieszKernel]
-    exact (re_circleAverage_herglotzRieszKernel_smul hg₀ hz₀).symm
-  have hFa : AnalyticAt ℂ (fun z ↦ F (z - c)) w := by
-    convert (hF (w - c) hw₀).comp_sub c using 1; simp
-  exact (harmonicAt_congr_nhds heq).2 hFa.harmonicAt_re
+  have heq : planarPoissonIntegral g c R =ᶠ[𝓝 w]
+      fun z ↦ (circleAverage (fun ζ ↦ herglotzRieszKernel c z ζ • (g ζ : ℂ)) c R).re := by
+    filter_upwards [hU.mem_nhds hw] with z hz
+    exact planarPoissonIntegral_eq_re_circleAverage_herglotzRieszKernel_smul hg hz
+  exact (harmonicAt_congr_nhds heq).2 (hF.analyticAt (hU.mem_nhds hw)).harmonicAt_re
 
 /-- The Poisson integral preserves constant boundary data at every point inside the disk. In
 particular, the Poisson kernel has circle average one there. -/
@@ -139,6 +140,23 @@ particular, the Poisson kernel has circle average one there. -/
     ext y
     simp
   simpa only [planarPoissonIntegral_def, hK] using planarPoissonIntegral_const hw 1
+
+/-- At the center of a circle of nonzero radius, the Poisson integral is the circle average of the
+boundary data. -/
+@[simp] theorem planarPoissonIntegral_self (g : ℂ → ℝ) (c : ℂ) {R : ℝ} (hR : R ≠ 0) :
+    planarPoissonIntegral g c R c = circleAverage g c R := by
+  rw [planarPoissonIntegral_def]
+  refine circleAverage_congr_sphere fun z hz ↦ ?_
+  have hz : ‖z - c‖ ≠ 0 := by
+    rw [← dist_eq_norm, mem_sphere.1 hz]
+    exact abs_ne_zero.2 hR
+  simp [poissonKernel_def, div_self (pow_ne_zero 2 hz)]
+
+/-- For a pole in the closed unit disk, the circle Poisson kernel equals its norm. -/
+theorem norm_poissonKernel_toCircle {T : ℝ} {w : ℂ} (hw : ‖w‖ ≤ 1)
+    (t : AddCircle T) :
+    ‖poissonKernel 0 w (AddCircle.toCircle t)‖ = poissonKernel 0 w (AddCircle.toCircle t) :=
+  Real.norm_of_nonneg (poissonKernel_nonneg (by simpa using hw))
 
 /-- For a pole inside the unit disk, the Poisson kernel parametrized by `AddCircle.toCircle` is
 continuous on the additive circle. -/
@@ -269,6 +287,68 @@ theorem tendsto_planarPoissonIntegral {g : ℂ → ℝ} {c z : ℂ} {R : ℝ}
       simp only [smul_eq_mul, circleAverage_poissonKernel hw, mul_one] at hmass
       rw [circleAverage_fun_add (by fun_prop) (by fun_prop), circleAverage_const, hmass]
     _ < eps := by linarith
+
+/-- The Poisson integral of continuous boundary data, extended by the data on the circle, is
+continuous on the closed disk. This is the solution of the Dirichlet problem on the disk. -/
+theorem continuousOn_piecewise_planarPoissonIntegral {g : ℂ → ℝ} {c : ℂ} {R : ℝ}
+    [∀ w, Decidable (w ∈ ball c |R|)] (hg : ContinuousOn g (sphere c |R|)) :
+    ContinuousOn ((ball c |R|).piecewise (planarPoissonIntegral g c R) g) (closedBall c |R|) := by
+  have hcompl : closedBall c |R| ∩ (ball c |R|)ᶜ = sphere c |R| := by
+    rw [← sdiff_eq, closedBall_sdiff_ball]
+  have hfront (w : ℂ) (hw : w ∈ closedBall c |R| ∩ frontier (ball c |R|)) :
+      w ∈ sphere c |R| ∧ (ball c |R|).piecewise (planarPoissonIntegral g c R) g w = g w := by
+    have hws : w ∈ sphere c |R| := frontier_ball_subset_sphere hw.2
+    exact ⟨hws, Set.piecewise_eq_of_notMem _ _ _ (Set.disjoint_left.mp sphere_disjoint_ball hws)⟩
+  refine ContinuousOn.piecewise' (fun w hw ↦ ?_) (fun w hw ↦ ?_) ?_ ?_
+  · rw [(hfront w hw).2, inter_eq_right.2 ball_subset_closedBall]
+    exact tendsto_planarPoissonIntegral hg (hfront w hw).1
+  · rw [(hfront w hw).2, hcompl]
+    exact hg w (hfront w hw).1
+  · rw [inter_eq_right.2 ball_subset_closedBall]
+    exact fun w hw ↦ (harmonicOnNhd_planarPoissonIntegral hg.circleIntegrable' w
+      (Set.disjoint_right.mp sphere_disjoint_ball hw)).1.continuousAt.continuousWithinAt
+  · rwa [hcompl]
+
+/-- **Uniform boundary recovery.** For continuous boundary data `g`, the Poisson integral at a
+point `w` of the open disk is uniformly close to `g ζ` for every point `ζ` of the circle near
+`w`. -/
+theorem exists_dist_planarPoissonIntegral_lt {g : ℂ → ℝ} {c : ℂ} {R : ℝ}
+    (hg : ContinuousOn g (sphere c |R|)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ w ∈ ball c |R|, ∀ ζ ∈ sphere c |R|, dist w ζ < δ →
+      dist (planarPoissonIntegral g c R w) (g ζ) < ε := by
+  classical
+  obtain ⟨δ, hδ, hδε⟩ := Metric.uniformContinuousOn_iff.1
+    ((isCompact_closedBall c |R|).uniformContinuousOn_of_continuous
+      (continuousOn_piecewise_planarPoissonIntegral hg)) ε hε
+  refine ⟨δ, hδ, fun w hw ζ hζ hwζ ↦ ?_⟩
+  have h := hδε w (ball_subset_closedBall hw) ζ (sphere_subset_closedBall hζ) hwζ
+  rwa [Set.piecewise_eq_of_mem _ _ _ hw,
+    Set.piecewise_eq_of_notMem _ _ _ (Set.disjoint_left.mp sphere_disjoint_ball hζ)] at h
+
+/-- **Uniform radial boundary recovery.** For continuous boundary data `g` on a circle of nonzero
+radius, some dilation factor `r < 1` makes the Poisson integral at `c + r • (ζ - c)` uniformly
+close to `g ζ` for every point `ζ` of the circle. -/
+theorem exists_dist_planarPoissonIntegral_add_smul_sub_lt {g : ℂ → ℝ} {c : ℂ} {R : ℝ}
+    (hR : R ≠ 0) (hg : ContinuousOn g (sphere c |R|)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r ∈ Ioo (0 : ℝ) 1, ∀ ζ ∈ sphere c |R|,
+      dist (planarPoissonIntegral g c R (c + r • (ζ - c))) (g ζ) < ε := by
+  obtain ⟨δ, hδ, hδε⟩ := exists_dist_planarPoissonIntegral_lt hg hε
+  have hR' : 0 < |R| := abs_pos.2 hR
+  set r := max (1 / 2) (1 - δ / (2 * |R|))
+  have hr0 : 0 < r := lt_max_of_lt_left one_half_pos
+  have hr1 : r < 1 := max_lt (by norm_num) (by have := div_pos hδ (mul_pos two_pos hR'); linarith)
+  refine ⟨r, ⟨hr0, hr1⟩, fun ζ hζ ↦ ?_⟩
+  have hζc : ‖ζ - c‖ = |R| := mem_sphere_iff_norm.1 hζ
+  refine hδε _ ?_ ζ hζ ?_
+  · rw [mem_ball_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hr0.le, hζc]
+    exact mul_lt_of_lt_one_left hR' hr1
+  · have hsub : c + r • (ζ - c) - ζ = -((1 - r) • (ζ - c)) := by
+      rw [sub_smul, one_smul]
+      abel
+    rw [dist_eq_norm, hsub, norm_neg, norm_smul, Real.norm_of_nonneg (by linarith), hζc]
+    have hle : 1 - δ / (2 * |R|) ≤ r := le_max_right _ _
+    have hδR : δ / (2 * |R|) * |R| = δ / 2 := by field_simp
+    nlinarith
 
 end TauCeti
 

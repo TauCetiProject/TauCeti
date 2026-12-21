@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
 import TauCeti.Analysis.Fredholm.Adjoint
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 
 /-!
 # Kernels of amplified operators on completed tensor products

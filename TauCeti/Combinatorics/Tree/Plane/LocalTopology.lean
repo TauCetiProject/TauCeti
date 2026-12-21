@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
 import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import Mathlib.Topology.LocallyConstant.Basic
+public import Mathlib.MeasureTheory.PiSystem
 
 /-!
 # Truncation and the local topology
@@ -27,6 +28,8 @@ instance is installed on finite plane trees.
   including the discrete one.
 * `TauCeti.LocallyFiniteTree.isClopen_setOf_truncate_eq`: every truncation cylinder
   `{T | T.truncate h = t}` is clopen.
+* `TauCeti.LocallyFiniteTree.isPiSystem_range_setOf_truncate_eq`: the full range of the
+  truncation cylinders forms a π-system.
 * `TauCeti.LocallyFiniteTree.hasBasis_nhds_truncate`: the cylinders of trees whose truncations at
   a finite height agree with those of `S` form a neighborhood basis at `S`.
 * `TauCeti.LocallyFiniteTree.countable_and_isTopologicalBasis_range_setOf_truncate_eq`: the range
@@ -84,6 +87,26 @@ theorem isLocallyConstant_truncate (h : ℕ) : IsLocallyConstant (truncate h) :=
 theorem isClopen_setOf_truncate_eq (h : ℕ) (t : PlaneTree Unit) :
     IsClopen {T : LocallyFiniteTree | T.truncate h = t} :=
   (isLocallyConstant_truncate h).isClopen_fiber t
+
+/-- Nonempty intersections of truncation cylinders are truncation cylinders at the larger cutoff.
+A tree in the intersection supplies the label at that cutoff. -/
+theorem isPiSystem_range_setOf_truncate_eq :
+    IsPiSystem (Set.range fun p : ℕ × PlaneTree Unit ↦
+      {T : LocallyFiniteTree | T.truncate p.1 = p.2}) := by
+  rintro _ ⟨⟨h, t⟩, rfl⟩ _ ⟨⟨k, s⟩, rfl⟩ ⟨T, hTt, hTs⟩
+  refine ⟨⟨max h k, T.truncate (max h k)⟩, ?_⟩
+  apply Set.ext
+  intro U
+  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq]
+  symm
+  constructor
+  · rintro ⟨hUt, hUs⟩
+    rcases le_total h k with hk | hk
+    · simpa [max_eq_right hk] using hUs.trans hTs.symm
+    · simpa [max_eq_left hk] using hUt.trans hTt.symm
+  · intro hU
+    exact ⟨(truncate_eq_truncate_of_le (le_max_left h k) hU).trans hTt,
+      (truncate_eq_truncate_of_le (le_max_right h k) hU).trans hTs⟩
 
 /-- The centered truncation cylinders `{T | T.truncate h = S.truncate h}`, indexed by the finite
 cutoff `h : ℕ`, form a basis of the neighborhood filter at `S`. -/

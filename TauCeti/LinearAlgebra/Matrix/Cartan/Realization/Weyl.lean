@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Coxeter.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.RootLattice
 public import TauCeti.LinearAlgebra.Reflection
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
+import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
 import TauCeti.GroupTheory.Coxeter.Basic
 
 /-!
@@ -207,6 +208,11 @@ noncomputable def weylGroup : Subgroup (Dual K H ≃ₗ[K] Dual K H) :=
 theorem weylGroup_def :
     R.weylGroup hA = Subgroup.closure (Set.range (R.simpleReflection hA)) := (rfl)
 
+/-- An element of the Weyl group acts on `Dual K H` through its underlying linear equivalence. -/
+theorem weylGroup_smul_def (w : R.weylGroup hA) (lam : Dual K H) :
+    w • lam = (w : Dual K H ≃ₗ[K] Dual K H) lam := by
+  rw [Subgroup.smul_def, LinearEquiv.smul_def]
+
 @[simp]
 theorem simpleReflection_mem_weylGroup (i : I) : R.simpleReflection hA i ∈ R.weylGroup hA :=
   Subgroup.subset_closure (Set.mem_range_self i)
@@ -297,15 +303,15 @@ private theorem dual_eval_mul_dual_eval (i j : I) :
       ((A i j * A j i : ℤ) : K) := by
   rw [dual_eval_coroot_root, dual_eval_coroot_root, Int.cast_mul]
 
-/-- A Cartan product in `[0, 4)` of entries vanishing together is one of `0`, `1`, `2`, `3`, the
-first only when both entries vanish. -/
-private theorem cartan_product_cases {i j : I} (hzero : A i j = 0 ↔ A j i = 0)
-    (h0 : 0 ≤ A i j * A j i) (h4 : A i j * A j i < 4) :
-    (A i j = 0 ∧ A j i = 0) ∨ A i j * A j i = 1 ∨ A i j * A j i = 2 ∨ A i j * A j i = 3 := by
-  rcases eq_or_ne (A i j * A j i) 0 with h | h
-  · have hij0 : A i j = 0 := (mul_eq_zero.mp h).elim id hzero.mpr
-    exact .inl ⟨hij0, hzero.mp hij0⟩
-  · omega
+/-- For an integral matrix, an integral combination `Σⱼ cⱼ αⱼ` of simple roots takes the value
+`Σⱼ cⱼ aᵢⱼ` on the simple coroot `hᵢ`. -/
+theorem linearCombination_root_apply_coroot (c : I →₀ ℤ) (i : I) :
+    Finsupp.linearCombination ℤ R.root c (R.coroot i) =
+      (Finsupp.linearCombination ℤ (fun j ↦ A i j) c : K) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c c' hc hc' => simp only [map_add, LinearMap.add_apply, hc, hc', Int.cast_add]
+  | single j n => simp
 
 variable [DecidableEq I]
 
@@ -318,28 +324,9 @@ theorem pow_simpleReflection_mul_simpleReflection_eq_one {i j : I}
       coxeterMatrixOfGeneralizedCartanMatrix A i j = 1 := by
   rcases eq_or_ne i j with rfl | hij
   · simp
-  rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_ne A hij]
-  split_ifs with h4
-  swap
-  · exact pow_zero _
-  have hc := R.dual_eval_mul_dual_eval i j
   rw [simpleReflection, simpleReflection]
-  -- The Cartan product `c = A i j * A j i < 4` is negative, giving the infinite entry, or one of
-  -- `0, 1, 2, 3`.
-  rcases lt_or_ge (A i j * A j i) 0 with hneg | hnonneg
-  · rw [coxeterOrder_eq_zero_iff.mpr
-      (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; omega), pow_zero]
-  obtain ⟨hij0, hji0⟩ | h | h | h := cartan_product_cases hzero hnonneg h4
-  · rw [hij0, zero_mul, coxeterOrder_zero]
-    exact Module.reflection_mul_reflection_pow_two_eq_one _ _
-      (by rw [dual_eval_coroot_root, hij0, Int.cast_zero])
-      (by rw [dual_eval_coroot_root, hji0, Int.cast_zero])
-  · rw [h, coxeterOrder_one]
-    exact Module.reflection_mul_reflection_pow_three_eq_one _ _ (by rw [hc, h, Int.cast_one])
-  · rw [h, coxeterOrder_two]
-    exact Module.reflection_mul_reflection_pow_four_eq_one _ _ (by rw [hc, h]; norm_num)
-  · rw [h, coxeterOrder_three]
-    exact Module.reflection_mul_reflection_pow_six_eq_one _ _ (by rw [hc, h]; norm_num)
+  exact reflection_mul_reflection_pow_coxeterMatrixOfGeneralizedCartanMatrix A hij hzero _ _
+    (R.dual_eval_coroot_root i j) (R.dual_eval_coroot_root j i)
 
 /-- **The order of a product of two simple reflections is the Coxeter matrix entry.** Over a field
 of characteristic zero, for an integral matrix whose vanishing entries come in transposed pairs
@@ -360,7 +347,7 @@ theorem orderOf_simpleReflection_mul_simpleReflection [CharZero K] {i j : I}
   · rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_four_le A hij h4]
     exact Module.orderOf_reflection_mul_reflection_eq_zero hli hc h4
   rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_lt_four A hij h4]
-  obtain ⟨hij0, hji0⟩ | h | h | h := cartan_product_cases hzero hprod h4
+  obtain ⟨hij0, hji0⟩ | h | h | h := cartan_product_cases A hzero hprod h4
   · rw [hij0, zero_mul, coxeterOrder_zero]
     exact Module.orderOf_reflection_mul_reflection_eq_two
       (smul_ne_zero two_ne_zero (R.root_linearIndependent.ne_zero i))

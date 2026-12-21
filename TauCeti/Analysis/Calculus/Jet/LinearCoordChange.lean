@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.ContinuousLinearMap
 public import TauCeti.Analysis.Calculus.ContDiff.ContinuousMultilinearMap
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Parametric
-public import TauCeti.Analysis.Calculus.IteratedFDeriv.SymmetricFinite
+public import TauCeti.Analysis.Calculus.IteratedFDeriv.Symmetric
 public import TauCeti.Analysis.Calculus.Jet.Equivalence
 public import TauCeti.Analysis.Calculus.Jet.HigherOrder
 public import TauCeti.Analysis.Calculus.Jet.Realization
@@ -173,7 +173,7 @@ theorem linearJetCoordChange_apply_comp_perm {r : ℕ} {h : E' → E} {g : E' �
   have hi : (i.val : ℕ∞ω) ≤ n := le_minSmoothness.trans hn
   rw [linearJetCoordChange_apply i (hh.of_le hi) (hg.of_le hi)]
   exact (hg.clm_apply ((contDiff_finiteJetPolynomial r A (h x)).contDiffAt.comp x hh))
-    |>.iteratedFDeriv_comp_perm_of_le hn v σ
+    |>.iteratedFDeriv_comp_perm_of_minSmoothness_le hn v σ
 
 /-- Coordinate changes of jets depend only on the germs of the coordinate maps. -/
 theorem linearJetCoordChange_congr {r : ℕ} {h h' : E' → E} {g g' : E' → F →L[𝕜] G} {x : E'}

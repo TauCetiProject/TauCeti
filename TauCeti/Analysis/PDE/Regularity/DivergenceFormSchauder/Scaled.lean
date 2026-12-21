@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 import TauCeti.Analysis.PDE.Caccioppoli.Divergence
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.MeasureTheory.Function.EssSup.Basic
@@ -480,7 +481,7 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_ball
     (memLp_sub_of_holderOnWith (μ := volume) (p := 2) B'.isOpen.measurableSet hsub hα hGK)
     (hfB'.mono_exponent hq)
   have hM' : (Ka : ℝ) * (r / 2) ^ (α : ℝ) ≤ M := (mul_le_mul_of_nonneg_left
-    (Real.rpow_le_rpow (by positivity) (half_le_self hr.le) α.property) Ka.property).trans hM
+    (Real.rpow_le_rpow (by positivity) (half_le_self hr.le) α.val_nonneg) Ka.val_nonneg).trans hM
   have hH := hS (Omega := B') (u := W1p.restrictL hB' u) (S := ball x₀ r) (R := r / 2)
     (h.mono_set (ball_subset_ball (by linarith))) (by rw [hth]; exact haK.mono hsub)
     (by rw [hth]; exact hGK.mono hsub) hM' (by rw [hth]; exact hfB') hu' (half_pos hr) hth.le
@@ -853,31 +854,10 @@ private theorem normalized_hypotheses {α : ℝ≥0} {q : ℝ≥0∞} {ratio M :
         (A * (eLpNorm f q (volume.restrict s)).toReal + B * KG) / lam := by
   have hlam := h.pos
   have hnorm : ‖lam⁻¹‖ = lam⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hlam.le)
-  refine ⟨?_, ?_, hGK.smul lam⁻¹, ?_, hf.const_smul lam⁻¹, fun φ => ?_, fun A B => ?_⟩
-  · have hell := h.const_smul (inv_pos.2 hlam)
-    rw [inv_mul_cancel₀ hlam.ne'] at hell
-    exact hell.mono_constants one_pos le_rfl ((inv_mul_le_iff₀ hlam).2 (by linarith))
-  -- The bilinear forms of `λ⁻¹ a` are those of `a` scaled by `λ⁻¹`, bounded through the operator
-  -- norm, since the generic scalar-multiplication classes on bilinear maps are slow to infer.
-  · refine HolderOnWith.of_dist_le fun x hx y hy => ?_
-    have hxy := haK.dist_le hx hy
-    rw [dist_eq_norm, ← matrixBilinearForm_sub] at hxy
-    calc _ = ‖lam⁻¹ • matrixBilinearForm (a x - a y)‖ := by
-          rw [dist_eq_norm, Pi.smul_apply, Pi.smul_apply, ← matrixBilinearForm_sub, ← smul_sub,
-            matrixBilinearForm_smul]
-      _ ≤ ‖lam⁻¹‖ * ‖matrixBilinearForm (a x - a y)‖ := ContinuousLinearMap.opNorm_smul_le _ _
-      _ ≤ ‖lam⁻¹‖ * (Ka * dist x y ^ (α : ℝ)) := by gcongr
-      _ = ((Ka * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by
-          rw [NNReal.coe_mul, coe_nnNorm]
-          ring
-  · rw [NNReal.coe_mul, coe_nnNorm, hnorm, mul_right_comm, ← div_eq_mul_inv, div_le_iff₀ hlam]
-    exact hM
-  · have hscale :=
-      energyFormH1_smul_coefficients a 0 0 lam⁻¹ u (W1p.ofTestFunctionₗ volume Omega 2 φ)
-    rw [smul_zero, smul_zero] at hscale
-    rw [hscale, hu φ]
-    simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
-      mul_add]
+  refine ⟨h.inv_smul_of_le_mul hratio, haK.matrixBilinearForm_const_smul lam⁻¹, hGK.smul lam⁻¹, ?_,
+    hf.const_smul lam⁻¹, fun φ => ?_, fun A B => ?_⟩
+  · exact coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hM
+  · simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_of_eq lam⁻¹ (hu φ)
   · rw [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, NNReal.coe_mul, coe_nnNorm, hnorm]
     field_simp
 

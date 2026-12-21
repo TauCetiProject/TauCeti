@@ -193,7 +193,7 @@ theorem dvd_coeff_of_aeval_of_sub_one_eq_smul (hσ : ∀ x, x ∈ Subgroup.zpowe
     (h : aeval (MonoidAlgebra.of R C σ - 1) f = r • y) (i : ℕ) : r ∣ f.coeff i := by
   by_cases hi : i < Nat.card C
   · have := Nat.finite_of_card_ne_zero (Nat.zero_lt_of_lt hi).ne'
-    rw [← basisSubOnePow_repr_aeval hσ hf ⟨i, hi⟩, h, map_smul, Finsupp.smul_apply, smul_eq_mul]
+    rw [← basisSubOnePow_repr_aeval hσ hf ⟨i, hi⟩, h, map_smul, smul_apply, smul_eq_mul]
     exact dvd_mul_right _ _
   · rw [coeff_eq_zero_of_degree_lt (hf.trans_le (by exact_mod_cast not_lt.mp hi))]
     exact dvd_zero _

@@ -37,6 +37,9 @@ endpoint values.
 * `TauCeti.PDE.coe_intervalDomain_eq_ball`: the interval domain is a ball of the line, and
   `TauCeti.PDE.coe_intervalDomain_sub_add_eq_ball` writes every ball of the line as an interval
   domain.
+* `TauCeti.PDE.forall_starConvex_intervalDomain`, `TauCeti.PDE.closure_intervalDomain`: the
+  interval domain is star-shaped with respect to every point of that ball, and its closure is the
+  closed ball.
 * `TauCeti.PDE.gradient_comp_apply_zero`: the gradient of `x ↦ g (x 0)` is `g' (x 0)` along the
   unit vector.
 * `TauCeti.PDE.holderOnWith_lineEquiv_comp_ofLp_zero`: a Hölder function of the reals, read at
@@ -48,6 +51,9 @@ endpoint values.
 * `TauCeti.PDE.exists_testFunction_eq_comp_apply_zero`: a test function on the real interval,
   composed with the coordinate, is a test function on every open set containing the interval
   domain.
+* `TauCeti.PDE.setIntegral_mul_gradient_mul_deriv_eq_sub`: a weak solution of
+  `-(a u')' = f - G'` on an open set of the line, restricted and transferred to an interval domain
+  inside it, solves the same equation on the real interval in the sense of distributions.
 * `TauCeti.PDE.measurePreserving_lineEquiv_restrict`: `TauCeti.PDE.lineEquiv` carries Lebesgue
   measure on `(a, b)` to Lebesgue measure on the interval domain.
 * `TauCeti.PDE.setIntegral_mul_eq_neg_setIntegral_inner_primitive`: integration by parts
@@ -241,6 +247,21 @@ theorem coe_intervalDomain_sub_add_eq_ball (x₀ : EuclideanSpace ℝ (Fin 1)) (
       Metric.ball x₀ r := by
   rw [coe_intervalDomain_eq_ball, show (x₀ 0 - r + (x₀ 0 + r)) / 2 = x₀ 0 by ring,
     show (x₀ 0 + r - (x₀ 0 - r)) / 2 = r by ring, lineEquiv_ofLp_zero]
+
+/-- The interval domain `(a, b)` is star-shaped with respect to every point of the ball of radius
+`(b - a) / 2` about the midpoint, since it is that ball. -/
+theorem forall_starConvex_intervalDomain :
+    ∀ y ∈ Metric.ball (lineEquiv ((a + b) / 2)) ((b - a) / 2),
+      StarConvex ℝ y (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))) := by
+  rw [coe_intervalDomain_eq_ball]
+  exact fun y hy => (convex_ball _ _).starConvex hy
+
+/-- For `a < b`, the closure of the interval domain `(a, b)` is the closed ball of radius
+`(b - a) / 2` about the midpoint. -/
+theorem closure_intervalDomain (hab : a < b) :
+    closure (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))) =
+      Metric.closedBall (lineEquiv ((a + b) / 2)) ((b - a) / 2) := by
+  rw [coe_intervalDomain_eq_ball, closure_ball _ (half_pos (sub_pos.2 hab)).ne']
 
 /-- `TauCeti.PDE.lineEquiv` maps `[x₀ 0 - r, x₀ 0 + r]` into `B(x₀, ρ)` when `r < ρ`. -/
 theorem mapsTo_lineEquiv_Icc_ball (x₀ : EuclideanSpace ℝ (Fin 1)) {r ρ : ℝ} (hrρ : r < ρ) :
@@ -611,6 +632,68 @@ theorem inner_value_eq_setIntegral_intervalDomainEquivL
   refine integral_congr_ae ?_
   filter_upwards [value_intervalDomainEquivL_ae u, value_intervalDomainEquivL_ae v] with t hu hv
   rw [hu, hv]
+
+open scoped Distributions Gradient in
+/-- **The weak equation on the line, restricted to an interval.** Let `u ∈ H¹(Ω)` solve
+`-(a u')' = f - G'` weakly on an open set `Ω` of the Euclidean line, tested against test functions
+on `Ω`, and let the interval domain `(c₀, c₁)` lie in `Ω`. Then the transfer `v` of `u` to the real
+interval `(c₀, c₁)` solves `-(a₀₀ v')' = f + F'` there in the sense of distributions, with the
+coefficient, the field and the datum read along `TauCeti.PDE.lineEquiv` and `F = -G₀`. -/
+theorem setIntegral_mul_gradient_mul_deriv_eq_sub
+    {Omega : Opens (EuclideanSpace ℝ (Fin 1))} {c₀ c₁ : ℝ} (hB : intervalDomain c₀ c₁ ≤ Omega)
+    {u : W1p volume Omega 2}
+    {a : EuclideanSpace ℝ (Fin 1) → Matrix (Fin 1) (Fin 1) ℝ}
+    {G : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)} {f : EuclideanSpace ℝ (Fin 1) → ℝ}
+    (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
+      (∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ) +
+        ∫ x in Omega, f x * φ x)
+    (φ : 𝓓(⟨Ioo c₀ c₁, isOpen_Ioo⟩, ℝ)) :
+    ∫ t in Ioo c₀ c₁, a (lineEquiv t) 0 0 *
+        W1p.gradient (intervalDomainEquivL c₀ c₁ 2 (W1p.restrictL hB u)) t * deriv φ t =
+      (∫ t in Ioo c₀ c₁, f (lineEquiv t) * φ t) -
+        ∫ t in Ioo c₀ c₁, -G (lineEquiv t) 0 * deriv φ t := by
+  -- The test function `x ↦ φ (x 0)` on `Ω`, supported in the interval domain.
+  obtain ⟨ψ, hψ⟩ := exists_testFunction_eq_comp_apply_zero hB φ
+  have hgψ : ∀ x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x 0 = deriv φ (x 0) := fun x => by
+    rw [hψ, gradient_comp_apply_zero, lineEquiv_apply_zero]
+  have hφ0 : ∀ t ∉ Ioo c₀ c₁, φ t = 0 ∧ deriv φ t = 0 := fun t ht => by
+    have ht' : t ∉ tsupport (φ : ℝ → ℝ) := fun h => ht (φ.tsupport_subset h)
+    exact ⟨image_eq_zero_of_notMem_tsupport ht',
+      Function.notMem_support.1 fun h => ht' (support_deriv_subset h)⟩
+  have h := hu ψ
+  rw [energyFormH1_zero_zero_eq_setIntegral] at h
+  have hL : ∫ x in Omega, matrixBilinearForm (a x)
+        (W1p.gradient (W1p.ofTestFunctionₗ volume Omega 2 ψ) x) (W1p.gradient u x) =
+      ∫ t in Ioo c₀ c₁, a (lineEquiv t) 0 0 *
+        W1p.gradient (intervalDomainEquivL c₀ c₁ 2 (W1p.restrictL hB u)) t * deriv φ t := by
+    calc _ = ∫ x in Omega, deriv φ (x 0) * (a x 0 0 * W1p.gradient u x 0) := by
+          refine integral_congr_ae ?_
+          filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) 2 ψ] with x hx
+          rw [W1p.gradient_ofTestFunctionₗ, hx, matrixBilinearForm_fin_one_apply, hgψ]
+          ring
+      _ = ∫ t in Ioo c₀ c₁, deriv φ t * (a (lineEquiv t) 0 0 * W1p.gradient u (lineEquiv t) 0) := by
+          rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem
+            Omega.isOpen.measurableSet hB fun x hx => by simp [(hφ0 _ hx).2]]
+          simp
+      _ = _ := by
+          refine integral_congr_ae ?_
+          filter_upwards [gradient_intervalDomainEquivL_restrictL_ae hB u] with t h
+          rw [h]
+          ring
+  have hG : ∫ x in Omega, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ =
+      ∫ t in Ioo c₀ c₁, G (lineEquiv t) 0 * deriv φ t := by
+    have hin : ∀ x, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ = G x 0 * deriv φ (x 0) :=
+      fun x => by simp only [PiLp.inner_apply, Fin.sum_univ_one, hgψ, Real.inner_apply]
+    simp_rw [hin]
+    rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem
+      Omega.isOpen.measurableSet hB fun x hx => by simp [(hφ0 _ hx).2]]
+    simp
+  have hf : ∫ x in Omega, f x * ψ x = ∫ t in Ioo c₀ c₁, f (lineEquiv t) * φ t := by
+    rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem
+      Omega.isOpen.measurableSet hB fun x hx => by simp [hψ, (hφ0 _ hx).1]]
+    simp [hψ]
+  rw [hL, hG, hf] at h
+  simp only [neg_mul, integral_neg, sub_neg_eq_add, h, add_comm]
 
 end Sobolev
 

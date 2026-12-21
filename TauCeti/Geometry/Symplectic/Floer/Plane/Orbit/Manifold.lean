@@ -820,3 +820,26 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
 end IsNondegenerate
 
 end TauCeti.SmoothTwoForm
+
+namespace TauCeti.Floer.PSSPlane
+
+variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace HM]
+  {I : ModelWithCorners ℝ E HM} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold I (⊤ : ℕ∞) M]
+  {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
+
+/-- **The orbits of `H`, read with the time of the end, are orbits of `ε H(ε t)`.** If `x` is a
+one-periodic orbit of the Hamiltonian vector field of `H`, then `t ↦ x(ε t)` is a one-periodic
+orbit of the end Hamiltonian `ε H(ε t)` of `p`: for the negative plane this is time reversal. This
+is the PSS-plane counterpart of the pair-of-pants lemma
+`TauCeti.SmoothTwoForm.mem_periodicSolutions_comp_endSign_mul`. -/
+theorem mem_periodicSolutions_comp_endSign_mul (p : PSSPlane) {x : ℝ → M}
+    (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
+    (fun t ↦ x (p.endSign * t)) ∈ periodicSolutions
+      (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1 := by
+  cases p
+  · simpa only [endSign_positive, one_mul] using hx
+  · have h := (SmoothTwoForm.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H
+      (γ := fun t ↦ x (-t))).1 (by simpa only [neg_neg] using hx)
+    simpa only [endSign_negative, neg_one_mul] using h
+
+end TauCeti.Floer.PSSPlane

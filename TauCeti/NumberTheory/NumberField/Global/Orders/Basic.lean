@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.FractionalIdeal.Basic
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Orders in number fields
@@ -80,9 +81,7 @@ variable [Module.Finite ℤ R] [Algebra R K] [IsFractionRing R K]
 /-- A domain finite over `ℤ` is an order in its fraction field when that field is a number field. -/
 def ofIsFractionRing : NumberFieldOrder K where
   toSubalgebra := (IsScalarTower.toAlgHom ℤ R K).range
-  finite := Module.Finite.of_surjective
-    (IsScalarTower.toAlgHom ℤ R K).rangeRestrict.toLinearMap
-    (AlgHom.rangeRestrict_surjective _)
+  finite := inferInstance
   spans := by
     have : CharZero R := (algebraMap R K).charZero
     have hspan := span_eq_top_localization_localization ℚ ℤ⁰ K
@@ -258,6 +257,20 @@ theorem _root_.Ideal.restrictScalars_coeIdeal_map_toRingOfIntegersEquiv_mul_one
     exact ⟨x, hx, _, ⟨r, rfl⟩, by rw [Algebra.smul_def, mul_comm]⟩
 
 end
+
+/-- The image of the unit fractional ideal of an order `O` under a ring homomorphism `σ` is the
+image `σ(O)` of the order. -/
+theorem image_one_fractionalIdeal_eq_map (O : NumberFieldOrder K) {A : Type*} [Ring A]
+    (σ : K →+* A) :
+    σ '' ((1 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K) : Set K) =
+      O.toSubalgebra.map σ.toIntAlgHom := by
+  ext z
+  simp only [SetLike.mem_coe, Subalgebra.mem_map, Set.mem_image, FractionalIdeal.mem_one_iff]
+  constructor
+  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+    exact ⟨x, x.property, rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨x, ⟨⟨x, hx⟩, rfl⟩, rfl⟩
 
 end NumberFieldOrder
 

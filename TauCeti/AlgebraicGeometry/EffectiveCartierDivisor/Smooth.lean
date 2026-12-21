@@ -8,23 +8,42 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Multiplicities
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
+import Mathlib.AlgebraicGeometry.Morphisms.SmoothFiber
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Regular
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+import TauCeti.RingTheory.Flat.LocalCriterion
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
-# Smoothness along an effective Cartier divisor over a field
+# Smoothness along an effective Cartier divisor
 
-A smooth effective Cartier divisor of relative dimension `n` and a smooth complement of
-relative dimension `n + 1` give a smooth ambient scheme of relative dimension `n + 1`.
-Over an algebraic closure, regularity lifts from the divisor, and the dimension increases
-by one at each closed point of the divisor. Faithfully flat descent then gives smoothness
-of the same relative dimension over the original field.
+A smooth effective Cartier divisor of relative dimension `n` and a smooth complement of relative
+dimension `n + 1` give a smooth ambient scheme of relative dimension `n + 1`, first over a field
+and more generally over a locally Noetherian base for a relative effective Cartier divisor. Over an
+algebraically closed field, regularity lifts from the divisor and the dimension increases by one at
+each closed point of the divisor; faithfully flat descent then gives the general field case. Over a
+locally Noetherian base, the local criterion for flatness along the divisor combined with smooth
+fibres yields smoothness of relative dimension `n + 1`.
+
+## Main results
+
+Inside `AlgebraicGeometry.Scheme.IdealSheafData`:
+* `IsEffectiveCartier.smoothOfRelativeDimension_succ` (field case) and
+  `IsRelativeEffectiveCartier.smoothOfRelativeDimension_succ` (locally Noetherian base):
+  smoothness from a smooth divisor and smooth complement.
+
+Inside `TauCeti.AlgebraicGeometry.EffectiveCartierDivisor`:
+* `isEffectiveCartier_idealSheafOfMultiplicities_of_smooth`: prescribed codimension-one
+  multiplicities on a smooth scheme over a field give an effective Cartier divisor.
 
 The argument extends the regularity and dimension calculation in
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
@@ -80,6 +99,29 @@ private theorem smoothOfRelativeDimension_succ_of_perfectField [PerfectField k]
     exact (ringKrullDim_eq_of_ringEquiv
       (asIso (U.ι.stalkMap y)).commRingCatIsoToRingEquiv).trans hdim
 
+private theorem smoothOfRelativeDimension_cartier_baseChange {X S T : Scheme.{u}}
+    (f : X ⟶ S) (g : T ⟶ S) (I : X.IdealSheafData) (n : ℕ)
+    [SmoothOfRelativeDimension n (I.subschemeι ≫ f)]
+    [SmoothOfRelativeDimension (n + 1) (Scheme.Opens.ι I.support.compl ≫ f)] :
+    let J := I.comap (pullback.fst f g)
+    SmoothOfRelativeDimension n (J.subschemeι ≫ pullback.snd f g) ∧
+      SmoothOfRelativeDimension (n + 1) (Scheme.Opens.ι J.support.compl ≫ pullback.snd f g) := by
+  let p := pullback.fst f g
+  let q := pullback.snd f g
+  let J := I.comap p
+  have H := IsPullback.of_hasPullback f g
+  have hD : SmoothOfRelativeDimension n (J.subschemeι ≫ q) := by
+    rw [← I.comapPullbackFstIso_hom_snd f g]
+    have hs : SmoothOfRelativeDimension (0 + n)
+        ((I.comapPullbackFstIso f g).hom ≫ pullback.snd (I.subschemeι ≫ f) g) := inferInstance
+    simpa only [Nat.zero_add] using hs
+  have hU : SmoothOfRelativeDimension (n + 1) (Scheme.Opens.ι J.support.compl ≫ q) := by
+    rw [I.compl_support_comap p]
+    exact MorphismProperty.of_isPullback
+      ((isPullback_morphismRestrict p I.support.compl).paste_vert H)
+      (inferInstanceAs (SmoothOfRelativeDimension (n + 1) (Scheme.Opens.ι I.support.compl ≫ f)))
+  exact ⟨hD, hU⟩
+
 /-- If an effective Cartier divisor is smooth of relative dimension `n` over a field and
 its complement is smooth of relative dimension `n + 1`, then the ambient scheme is smooth
 of relative dimension `n + 1`. -/
@@ -90,26 +132,94 @@ theorem IsEffectiveCartier.smoothOfRelativeDimension_succ
     SmoothOfRelativeDimension (n + 1) f := by
   let g := Spec.map (CommRingCat.ofHom (algebraMap k (AlgebraicClosure k)))
   let p := pullback.fst f g
-  let q := pullback.snd f g
-  let J := I.comap p
   have H := IsPullback.of_hasPullback f g
   have : Flat p := MorphismProperty.of_isPullback H.flip inferInstance
-  have : SmoothOfRelativeDimension n (J.subschemeι ≫ q) := by
-    rw [← I.comapPullbackFstIso_hom_snd f g]
-    have hs : SmoothOfRelativeDimension (0 + n)
-        ((I.comapPullbackFstIso f g).hom ≫ pullback.snd (I.subschemeι ≫ f) g) := inferInstance
-    simpa only [Nat.zero_add] using hs
-  let U : X.Opens := I.support.compl
-  have hcompl : J.support.compl = p ⁻¹ᵁ U := I.compl_support_comap p
-  have : SmoothOfRelativeDimension (n + 1) (Scheme.Opens.ι J.support.compl ≫ q) := by
-    rw [hcompl]
-    exact MorphismProperty.of_isPullback
-      ((isPullback_morphismRestrict p U).paste_vert H)
-      (inferInstanceAs (SmoothOfRelativeDimension (n + 1) (U.ι ≫ f)))
-  have hq := smoothOfRelativeDimension_succ_of_perfectField q (n := n) (hI.comap p)
+  have ⟨hD, hU⟩ := smoothOfRelativeDimension_cartier_baseChange f g I n
+  have hq := smoothOfRelativeDimension_succ_of_perfectField (pullback.snd f g) (n := n) (hI.comap p)
   exact MorphismProperty.of_isPullback_of_descendsAlong H.flip
     (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
     ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ hq
+
+private theorem flat_stalkMap_subschemeι_of_relativeCartier {X S : Scheme.{u}}
+    [IsLocallyNoetherian S] (f : X ⟶ S) [LocallyOfFiniteType f] {I : X.IdealSheafData}
+    (hI : I.IsRelativeEffectiveCartier f) (z : I.subscheme) :
+    (f.stalkMap (I.subschemeι z)).hom.Flat := by
+  set x := I.subschemeι z
+  let R := S.presheaf.stalk (f x)
+  let A := X.presheaf.stalk x
+  let B := I.subscheme.presheaf.stalk z
+  set φ := (f.stalkMap x).hom
+  let ψ : A →+* B := (I.subschemeι.stalkMap z).hom
+  let : Algebra R A := φ.toAlgebra
+  let : Algebra R B := (ψ.comp φ).toAlgebra
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  have : Flat (I.subschemeι ≫ f) := hI.flat
+  have hflat : Module.Flat R B := by
+    rw [← RingHom.flat_algebraMap_iff, RingHom.algebraMap_toAlgebra]
+    rw [← CommRingCat.hom_comp, ← Scheme.Hom.stalkMap_comp]
+    exact Flat.stalkMap (I.subschemeι ≫ f) z
+  have hx : x ∈ I.support := I.range_subschemeι.subset ⟨z, rfl⟩
+  obtain ⟨a, ha, heq⟩ := hI.isEffectiveCartier.exists_stalkIdeal_eq_span_singleton x
+  have hmax := IsLocalRing.le_maximalIdeal ((I.mem_support_iff_stalkIdeal_ne_top x).mp hx)
+  let e : (A ⧸ Ideal.span {a}) ≃+* B :=
+    (Ideal.quotEquivOfEq heq.symm).trans (I.stalkQuotientStalkIdealEquiv z)
+  let eR : (A ⧸ Ideal.span {a}) ≃ₐ[R] B := .ofCommutes e fun r ↦ by
+    simp only [RingHom.algebraMap_toAlgebra, IsScalarTower.algebraMap_apply R A, e, ψ,
+      Ideal.Quotient.algebraMap_eq, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+      RingHom.comp_apply]
+    -- `x` abbreviates `I.subschemeι z`, so the remaining goal is the `_mk` lemma.
+    exact I.stalkQuotientStalkIdealEquiv_mk z (φ r)
+  have : Module.Flat R (A ⧸ Ideal.span {a}) := .of_linearEquiv eR.toLinearEquiv
+  have : Module.Flat R (QuotSMulTop a A) :=
+    .of_linearEquiv ((QuotSMulTop.equivQuotSpanSingleton a).restrictScalars R)
+  rw [← RingHom.algebraMap_toAlgebra φ, RingHom.flat_algebraMap_iff]
+  apply Module.Flat.of_flat_quotSMulTop_of_isSMulRegular _ ha
+  rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
+  exact hmax (heq ▸ Ideal.mem_span_singleton_self a)
+
+private theorem smoothOfRelativeDimension_cartier_fiber {X S : Scheme.{u}}
+    (f : X ⟶ S) [LocallyOfFiniteType f] {I : X.IdealSheafData}
+    (hI : I.IsRelativeEffectiveCartier f) {n : ℕ}
+    [SmoothOfRelativeDimension n (I.subschemeι ≫ f)]
+    [SmoothOfRelativeDimension (n + 1) (Scheme.Opens.ι I.support.compl ≫ f)] (s : S) :
+    SmoothOfRelativeDimension (n + 1) (f.fiberToSpecResidueField s) := by
+  let g := S.fromSpecResidueField s
+  let q := pullback.snd f g
+  let J := I.comap (pullback.fst f g)
+  have : LocallyOfFiniteType q :=
+    MorphismProperty.of_isPullback (IsPullback.of_hasPullback f g) inferInstance
+  have ⟨hD, hU⟩ := smoothOfRelativeDimension_cartier_baseChange f g I n
+  have hJ : J.IsEffectiveCartier := (hI.comap g).isEffectiveCartier
+  exact hJ.smoothOfRelativeDimension_succ (k := S.residueField s) (n := n) q
+
+/-- Over a locally Noetherian base, a relative effective Cartier divisor smooth of relative
+dimension `n` and a complement smooth of relative dimension `n + 1` give an ambient scheme
+smooth of relative dimension `n + 1`. -/
+theorem IsRelativeEffectiveCartier.smoothOfRelativeDimension_succ
+    {X S : Scheme.{u}} [IsLocallyNoetherian S] (f : X ⟶ S) [LocallyOfFiniteType f]
+    {I : X.IdealSheafData} (hI : I.IsRelativeEffectiveCartier f) {n : ℕ}
+    [SmoothOfRelativeDimension n (I.subschemeι ≫ f)]
+    [SmoothOfRelativeDimension (n + 1) (Scheme.Opens.ι I.support.compl ≫ f)] :
+    SmoothOfRelativeDimension (n + 1) f := by
+  have : Flat f := Flat.of_stalkMap f fun x ↦ by
+    by_cases hx : x ∈ I.support
+    · obtain ⟨z, rfl⟩ := I.range_subschemeι.symm.subset hx
+      exact flat_stalkMap_subschemeι_of_relativeCartier f hI z
+    · let j := (Scheme.Opens.ι I.support.compl)
+      let z : I.support.compl := ⟨x, hx⟩
+      have : Smooth (j ≫ f) := SmoothOfRelativeDimension.smooth (n + 1) _
+      exact j.flat_stalkMap_of_comp f z (Flat.stalkMap j z) (Flat.stalkMap (j ≫ f) z)
+  have hF := smoothOfRelativeDimension_cartier_fiber f hI (n := n)
+  have : Smooth f :=
+    Smooth.of_smooth_fiberToSpecResidueField f fun s ↦ (hF s).smooth
+  refine (smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension f).mpr ⟨‹Smooth f›, ?_⟩
+  have hP (s : S) : PureRelativeDimension (n + 1) (f.fiberToSpecResidueField s) := by
+    have := hF s
+    infer_instance
+  rw [pureRelativeDimension_iff_relativeDimensionLE_and_isPureDimensional_fiber]
+  exact ⟨⟨fun s ↦ (relativeDimensionLE_iff_of_field (f.fiberToSpecResidueField s)).mp
+    ((pureRelativeDimension_iff_of_field (f.fiberToSpecResidueField s)).mp (hP s)).1⟩,
+    fun s ↦ ((pureRelativeDimension_iff_of_field (f.fiberToSpecResidueField s)).mp (hP s)).2⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 

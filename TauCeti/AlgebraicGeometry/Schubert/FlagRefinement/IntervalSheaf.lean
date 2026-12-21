@@ -1,0 +1,192 @@
+/-
+Copyright (c) 2026 Richard Eager. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Richard Eager, The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
+public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
+public import TauCeti.RingTheory.Grassmannian.Interval.BaseChange
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+
+/-!
+# The bundle between two flag steps
+
+Let `E` be a quasi-coherent sheaf of modules on a scheme `X`. Consider two families of
+Grassmannian kernels `U`, `V` in its sections over all affine opens, each compatible with
+restriction. Take the quotient of the sheaf of `V` by the inverse image of `U`
+(`flagIntervalSheaf`).
+
+On any affine open `W` where the kernel of `U W` lies in that of `V W`, the affine sections
+are the corresponding interval module (`flagIntervalSectionsEquiv`). The inclusion persists on
+smaller affine opens (`IsCompatibleFlagStep.toSubmodule_le`), and restricting a section amounts
+to restricting its representative (`flagIntervalSectionsEquiv_map`). When the
+inclusion holds on every affine open and the ambient quotient ranks are `e + d` and `d`,
+this gives the vector bundle `flagIntervalBundle` of rank `e` in which to choose the
+intermediate steps of a refinement. The ambient sheaf need not be finite locally free.
+
+The graded pieces used for the flag refinement product in SGA 5, Exposé VII, §5, (5.1)
+are examples of these bundles.
+
+## Source
+
+Adapted from `Grassmannians.Refinement.IntervalSheaf` in Richard Eager's unpublished Lean
+formalization of Grassmannians.
+-/
+
+public section
+
+open CategoryTheory Module.Grassmannian TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+noncomputable section
+
+universe u
+
+variable {X : Scheme.{u}} (E : X.Modules) {d e : ℕ}
+
+/-- A family of Grassmannian kernels is compatible if the kernel on each smaller affine open
+is spanned by restrictions of elements of the larger open's kernel. -/
+abbrev IsCompatibleFlagStep (U : ∀ W : X.affineOpens, G(d, Γ(E, W); Γ(X, W))) : Prop :=
+  ∀ ⦃W W' : X.affineOpens⦄ (i : W'.val ≤ W.val),
+    (U W').toSubmodule =
+      Submodule.span Γ(X, W') (E.presheaf.map (homOfLE i).op '' (U W).toSubmodule)
+
+variable {E} in
+/-- An inclusion of compatible kernels on one affine open holds on every smaller affine open. -/
+theorem IsCompatibleFlagStep.toSubmodule_le
+    {U : ∀ W : X.affineOpens, G(e, Γ(E, W); Γ(X, W))}
+    {V : ∀ W : X.affineOpens, G(d, Γ(E, W); Γ(X, W))}
+    (hU : E.IsCompatibleFlagStep U) (hV : E.IsCompatibleFlagStep V)
+    {W W' : X.affineOpens} (i : W'.val ≤ W.val) (h : (U W).toSubmodule ≤ (V W).toSubmodule) :
+    (U W').toSubmodule ≤ (V W').toSubmodule := by
+  rw [hU i, hV i]
+  exact Submodule.span_mono (Set.image_mono h)
+
+/-- The affine submodule data of a compatible step. This is an abbreviation so that the
+submodule on each affine open is the kernel used by `Module.Grassmannian.flagInterval`. -/
+abbrev flagStepData (U : ∀ W : X.affineOpens, G(d, Γ(E, W); Γ(X, W)))
+    (hU : E.IsCompatibleFlagStep U) : E.AffineSubmoduleData where
+  submodule W := (U W).toSubmodule
+  submodule_eq_span i := hU i
+
+variable [E.IsQuasicoherent]
+
+/-- For two compatible steps the interval sheaf has affine sections `V / (V ∩ U)`.
+In particular they are `V / U` wherever the kernels are nested. -/
+abbrev flagIntervalSheaf (U : ∀ W : X.affineOpens, G(e, Γ(E, W); Γ(X, W)))
+    (V : ∀ W : X.affineOpens, G(d, Γ(E, W); Γ(X, W)))
+    (hU : E.IsCompatibleFlagStep U) (hV : E.IsCompatibleFlagStep V) : X.Modules :=
+  ((E.flagStepData U hU).submoduleOf (E.flagStepData V hV)).quotient
+
+variable (U : ∀ W : X.affineOpens, G(e + d, Γ(E, W); Γ(X, W)))
+  (V : ∀ W : X.affineOpens, G(d, Γ(E, W); Γ(X, W)))
+  (hU : E.IsCompatibleFlagStep U) (hV : E.IsCompatibleFlagStep V)
+
+local notation "D" => E.flagStepData V hV
+local notation "UV" => AffineSubmoduleData.submoduleOf (E.flagStepData U hU) D
+
+/-- On each affine open where the kernels are nested, the sections of the interval sheaf
+identify with the interval module. -/
+def flagIntervalSectionsEquiv (W : X.affineOpens) (h : (U W).toSubmodule ≤ (V W).toSubmodule) :
+    Γ(E.flagIntervalSheaf U V hU hV, W) ≃ₗ[Γ(X, W)] flagIntervalModule (U W) (V W) h :=
+  (E.flagStepData U hU).sectionsSubquotientEquiv D W ≪≫ₗ
+    Submodule.quotEquivOfEq _ _ (by rw [toSubmodule_flagInterval, Submodule.submoduleOf])
+
+/-- The quotient projection takes a section of the upper step to its class in the interval. -/
+@[simp]
+theorem flagIntervalSectionsEquiv_π_app (W : X.affineOpens)
+    (h : (U W).toSubmodule ≤ (V W).toSubmodule) (s : Γ((D).sheaf, W)) :
+    E.flagIntervalSectionsEquiv U V hU hV W h ((UV).π.app W s) =
+      Submodule.Quotient.mk ((D).sectionsEquiv W s) := by
+  rw [flagIntervalSectionsEquiv, LinearEquiv.trans_apply,
+    AffineSubmoduleData.sectionsSubquotientEquiv_π_app, Submodule.quotEquivOfEq_mk]
+
+/-- The inverse comparison takes a class to the projection of the corresponding section. -/
+@[simp]
+theorem flagIntervalSectionsEquiv_symm_mk (W : X.affineOpens)
+    (h : (U W).toSubmodule ≤ (V W).toSubmodule) (s : (V W).toSubmodule) :
+    (E.flagIntervalSectionsEquiv U V hU hV W h).symm (Submodule.Quotient.mk s) =
+      (UV).π.app W (((D).sectionsEquiv W).symm s) := by
+  rw [LinearEquiv.symm_apply_eq, flagIntervalSectionsEquiv_π_app, LinearEquiv.apply_symm_apply]
+
+section Restriction
+
+variable {W W' : X.affineOpens} [Algebra Γ(X, W) Γ(X, W')]
+  [Module Γ(X, W) Γ(E, W')] [IsScalarTower Γ(X, W) Γ(X, W') Γ(E, W')]
+  (i : W'.val ≤ W.val)
+  (hA : ∀ r, algebraMap Γ(X, W) Γ(X, W') r = X.presheaf.map (homOfLE i).op r)
+
+variable {E} in
+omit [E.IsQuasicoherent] in
+/-- Express the span condition in terms of the linear restriction map used for base change. -/
+theorem IsCompatibleFlagStep.eq_span
+    {T : ∀ A : X.affineOpens, G(d, Γ(E, A); Γ(X, A))} (hT : E.IsCompatibleFlagStep T) :
+    (T W').toSubmodule = Submodule.span Γ(X, W')
+      (E.sectionsRestrictionLinearMap i hA '' (T W).toSubmodule) := by
+  rw [funext (sectionsRestrictionLinearMap_apply E i hA)]
+  exact hT i
+
+/-- The affine interval identifications commute with restriction. Nesting on the larger open
+implies nesting on the smaller one by compatibility. -/
+theorem flagIntervalSectionsEquiv_map (h : (U W).toSubmodule ≤ (V W).toSubmodule)
+    (s : Γ(E.flagIntervalSheaf U V hU hV, W)) :
+    E.flagIntervalSectionsEquiv U V hU hV W' (hU.toSubmodule_le hV i h)
+      ((E.flagIntervalSheaf U V hU hV).presheaf.map (homOfLE i).op s) =
+    flagIntervalRestrict (U W) (V W) h (U W') (V W') (hU.toSubmodule_le hV i h)
+      (E.sectionsRestrictionLinearMap i hA) (hU.eq_span i hA).ge (hV.eq_span i hA).ge
+      (E.flagIntervalSectionsEquiv U V hU hV W h s) := by
+  obtain ⟨t, rfl⟩ := (UV).π.app_surjective_of_epi_of_isAffineOpen W W.property s
+  rw [← (UV).π.naturality_apply (homOfLE i) t, flagIntervalSectionsEquiv_π_app,
+    flagIntervalSectionsEquiv_π_app, flagIntervalRestrict_mk]
+  apply congrArg Submodule.Quotient.mk
+  apply Subtype.ext
+  -- Project the restricted representative before rewriting its value in the ambient sheaf.
+  dsimp only
+  rw [AffineSubmoduleData.coe_sectionsEquiv_apply, AffineSubmoduleData.coe_sectionsEquiv_apply,
+    Hom.naturality_apply, sectionsRestrictionLinearMap_apply]
+
+end Restriction
+
+/-- On any affine open where the steps are nested, the sections have rank `e` at every prime. -/
+theorem rankAtStalk_sections_flagIntervalSheaf (W : X.affineOpens)
+    (h : (U W).toSubmodule ≤ (V W).toSubmodule) (p : PrimeSpectrum Γ(X, W)) :
+    Module.rankAtStalk (R := Γ(X, W)) Γ(E.flagIntervalSheaf U V hU hV, W) p = e := by
+  rw [Module.rankAtStalk_eq_of_equiv (E.flagIntervalSectionsEquiv U V hU hV W h)]
+  exact (flagInterval (U W) (V W) h).rankAtStalk_eq p
+
+variable (h : ∀ W, (U W).toSubmodule ≤ (V W).toSubmodule)
+
+include h in
+/-- When the kernels are nested, each affine interval is finite projective, so the interval
+sheaf is finite locally free. -/
+theorem isFiniteLocallyFree_flagIntervalSheaf :
+    isFiniteLocallyFree X (E.flagIntervalSheaf U V hU hV) :=
+  (isFiniteLocallyFree_iff_forall_isAffineOpen _).mpr fun A hA ↦
+    let a := E.flagIntervalSectionsEquiv U V hU hV ⟨A, hA⟩ (h ⟨A, hA⟩)
+    ⟨Module.Finite.equiv a.symm, Module.Projective.of_equiv a.symm⟩
+
+/-- The successive quotient bundle between two nested steps of a flag. -/
+def flagIntervalBundle : FiniteLocallyFreeSheaf X :=
+  ⟨E.flagIntervalSheaf U V hU hV, E.isFiniteLocallyFree_flagIntervalSheaf U V hU hV h⟩
+
+/-- The underlying sheaf of the bundle is the subquotient sheaf. -/
+@[simp]
+theorem flagIntervalBundle_obj :
+    (E.flagIntervalBundle U V hU hV h).obj = E.flagIntervalSheaf U V hU hV :=
+  (rfl)
+
+/-- The interval bundle has constant rank `e` on the whole scheme. -/
+@[simp]
+theorem rank_flagIntervalBundle (x : X) :
+    (E.flagIntervalBundle U V hU hV h).rank x = e := by
+  apply (FiniteLocallyFreeSheaf.forall_rankAtStalk_sections_iff _ (P := (· = e))).mp _ x
+  rw [flagIntervalBundle_obj]
+  exact fun W ↦ E.rankAtStalk_sections_flagIntervalSheaf U V hU hV W (h W)
+
+end
+
+end AlgebraicGeometry.Scheme.Modules

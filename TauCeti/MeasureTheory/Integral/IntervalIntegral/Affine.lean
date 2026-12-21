@@ -23,6 +23,11 @@ For functions valued in a normed group, `IntervalIntegrable.comp_two_mul_sub_one
 real normed space) `intervalIntegral.integral_comp_two_mul_sub_one` record the substitution
 `x = 2t - 1` from `[0, 1]` to `[-1, 1]` for interval integrability and for the interval integral,
 used to relate beta integrals and Jacobi weights.
+
+`intervalIntegral.integral_eq_smul_setIntegral_Icc_ite` rescales an integral from `a` to
+`x ≤ a + c` to `c` times an integral over the fixed interval `[0, 1]`, in which `x` appears only
+through a cut-off. This is the form in which iterated coordinate integrals over a box are
+parametrized by the unit cube.
 -/
 
 public section
@@ -70,6 +75,36 @@ theorem IntervalIntegrable.comp_two_mul_sub_one_iff {E : Type*} [NormedAddCommGr
   rwa [show (-1 + 1 : ℝ) / 2 = 0 by norm_num, show (1 + 1 : ℝ) / 2 = 1 by norm_num] at h
 
 namespace intervalIntegral
+
+/-- An interval integral starting at `a` is a rescaled integral over `[0, 1]`: if
+`a ≤ x ≤ a + c`, then `∫ y in a..x, g y` is `c` times the integral over `s ∈ [0, 1]` of
+`g (a + c * s)`, cut off where `a + c * s` exceeds `x`. No integrability is needed. -/
+theorem integral_eq_smul_setIntegral_Icc_ite {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (g : ℝ → E) {a c x : ℝ} (hax : a ≤ x) (hxc : x ≤ a + c) :
+    ∫ y in a..x, g y = c • ∫ s in Icc (0 : ℝ) 1, if a + c * s ≤ x then g (a + c * s) else 0 := by
+  rcases (show (0 : ℝ) ≤ c by linarith).eq_or_lt with rfl | hc
+  · rw [show x = a by linarith, integral_same, zero_smul]
+  have hu₀ : 0 ≤ (x - a) / c := div_nonneg (by linarith) hc.le
+  have hu₁ : (x - a) / c ≤ 1 := (div_le_one hc).2 (by linarith)
+  have hiff (s : ℝ) : a + c * s ≤ x ↔ s ≤ (x - a) / c := by
+    rw [le_div_iff₀ hc]
+    constructor <;> intro h <;> linarith
+  have hind : (fun s : ℝ ↦ if a + c * s ≤ x then g (a + c * s) else 0) =
+      (Iic ((x - a) / c)).indicator (fun s ↦ g (a + c * s)) := by
+    ext s
+    simp only [indicator_apply, mem_Iic, hiff]
+  -- The cut-off restricts `[0, 1]` to `[0, (x - a) / c]`.
+  have hset : Icc 0 1 ∩ Iic ((x - a) / c) = Icc 0 ((x - a) / c) := by
+    ext s
+    simp only [mem_inter_iff, mem_Icc, mem_Iic]
+    constructor
+    · exact fun h ↦ ⟨h.1.1, h.2⟩
+    · exact fun h ↦ ⟨⟨h.1, h.2.trans hu₁⟩, h.2⟩
+  rw [hind, setIntegral_indicator measurableSet_Iic, hset, integral_Icc_eq_integral_Ioc,
+    ← integral_of_le hu₀]
+  -- Substitute `y = a + c * s`.
+  rw [integral_comp_add_mul _ hc.ne']
+  simp [hc.ne', smul_smul, mul_div_cancel₀]
 
 /-- The substitution `x = 2t - 1` carries `[0, 1]` onto `[-1, 1]`: an integral over `[-1, 1]` is
 twice the integral of the composite over `[0, 1]`. -/

@@ -32,6 +32,8 @@ manifold differential of a function to tangent vectors whose base point varies.
   along a differentiable vector field is differentiable at the point.
 * `ContMDiffAt.contMDiffAt_mvfderiv_apply`: applying the differential of a function that is
   `C^n` at a point is `C^m` at every tangent vector over that point, when `m + 1 ≤ n`.
+* `TauCeti.eventually_contMDiffAt_and_mvfderiv_apply_ne_zero`: a directional derivative of a
+  `C¹` function stays nonzero along a continuous family of tangent vectors.
 * `ContMDiff.contMDiff_mvfderiv_apply`: applying the differential of a `C^n` function on the
   tangent bundle is `C^m` when `m + 1 ≤ n`.
 * `ContMDiffOn.contMDiffOn_mvfderiv_apply`: the derivative of a `C^n` function along a `C^m`
@@ -82,6 +84,9 @@ manifold differential of a function to tangent vectors whose base point varies.
   boundaryless model, this differentiability characterizes differentiability of the section.
 * `ContMDiffWithinAt.contDiffWithinAt_mpullbackWithin_extChartAt_symm`: `C^n` regularity of
   these coordinate expressions, over any model with corners.
+* `ContMDiffAt.contDiffAt_uncurry_mpullback_extChartAt_symm`: on a boundaryless model, the
+  inverse-chart pullbacks of a jointly `C^n` family of vector fields are jointly `C^n` at the
+  chart centre.
 * `HasMFDerivAt.hasDerivAt_extChartAt_comp_mpullbackWithin`: a curve moving with the velocity of a
   vector field, read in an extended chart containing its value, moves with the coordinate velocity
   of the field.
@@ -191,6 +196,19 @@ theorem ContMDiffAt.contMDiffAt_mvfderiv_apply {f : M → F} {p : TangentBundle 
   exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q ↦
     ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f q.proj q.snd).trans
       (NormedSpace.fromTangentSpace_apply _ _)).trans tangentMap_snd.symm)
+
+open scoped Topology in
+/-- A nonzero directional derivative of a `C¹` function stays nonzero along any family
+of tangent vectors continuous at the base parameter. -/
+theorem TauCeti.eventually_contMDiffAt_and_mvfderiv_apply_ne_zero
+    {α : Type*} [TopologicalSpace α] {a : α}
+    {w : α → TangentBundle I M} {g : M → F} (hw : ContinuousAt w a)
+    (hg : ContMDiffAt I 𝓘(𝕜, F) 1 g (w a).proj) (hgw : mvfderiv I g (w a).proj (w a).snd ≠ 0) :
+    ∀ᶠ z in 𝓝 a, ContMDiffAt I 𝓘(𝕜, F) 1 g (w z).proj ∧ mvfderiv I g (w z).proj (w z).snd ≠ 0 :=
+  (((FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp hw).eventually
+    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hg)).and
+      (((hg.contMDiffAt_mvfderiv_apply (p := w a) (m := 0) (by simp)).continuousAt.comp hw
+        ).eventually_ne hgw)
 
 /-- The map that applies the differential of a `C^n` function to tangent vectors is `C^m` on the
 tangent bundle when `m + 1 ≤ n`. -/
@@ -641,6 +659,36 @@ theorem ContMDiffWithinAt.contDiffWithinAt_mpullbackWithin_extChartAt_symm
     (by
       rw [extChartAt_to_inv]
       exact VectorField.mpullbackWithin_extChartAt_symm_apply V (mem_extChartAt_source x))
+
+/-- **Joint regularity of the chart expressions of a family of vector fields at the chart
+centre.** On a manifold with a boundaryless model, let `W c` be vector fields depending on a
+parameter `c` in a normed space, jointly `C^n` at `(c₀, x)` as a map into the tangent bundle. Then
+their pullbacks `(c, z) ↦ W^e_c(z)` along the inverse of the extended chart at `x` form a jointly
+`C^n` map at `(c₀, φ x)`. Unlike `ContMDiffAt.contDiffAt_uncurry_mpullbackWithin_extChartAt_symm`,
+which holds at every point of the chart target, this needs no extra regularity of the manifold:
+at the chart centre the pullbacks are the fibre coordinates in the trivialization at `x`. -/
+theorem ContMDiffAt.contDiffAt_uncurry_mpullback_extChartAt_symm [I.Boundaryless]
+    {W : F → (x : M) → TangentSpace I x} {c₀ : F}
+    (hW : ContMDiffAt (𝓘(𝕜, F).prod I) I.tangent n
+      (fun p : F × M ↦ (W p.1 p.2 : TangentBundle I M)) (c₀, x)) :
+    ContDiffAt 𝕜 n
+      (fun p : F × E ↦ VectorField.mpullback 𝓘(𝕜, E) I (extChartAt I x).symm (W p.1) p.2)
+      (c₀, extChartAt I x x) := by
+  -- The fibre coordinates in the trivialization at `x` are `C^n`, read in the product chart.
+  have hc := (contMDiffAt_totalSpace_iff.1 hW).2
+  rw [contMDiffAt_iff_source, (𝓘(𝕜, F).prod I).range_eq_univ, contMDiffWithinAt_univ,
+    contMDiffAt_iff_contDiffAt] at hc
+  simp only [extChartAt_prod, PartialEquiv.prod_symm, PartialEquiv.prod_coe,
+    extChartAt_model_space_eq_id, PartialEquiv.refl_symm, PartialEquiv.refl_coe, id,
+    Function.comp_def] at hc
+  refine hc.congr_of_eventuallyEq ?_
+  -- Near `φ x` the inverse-chart pullbacks are these fibre coordinates.
+  filter_upwards [continuousAt_snd.preimage_mem_nhds
+    ((isOpen_extChartAt_target x).mem_nhds (mem_extChartAt_target x))] with p hp
+  have h := VectorField.mpullbackWithin_extChartAt_symm_apply (W p.1)
+    ((extChartAt I x).map_target hp)
+  rw [(extChartAt I x).right_inv hp, I.range_eq_univ, VectorField.mpullbackWithin_univ] at h
+  exact h
 
 namespace TauCeti
 

@@ -6,6 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import TauCeti.Analysis.SpecialFunctions.Gaussian.Covariance
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Bilinear
 
 /-!
 # Fourier transforms of Gaussians
@@ -27,6 +32,17 @@ transforming back gives the convolution of `f` with the Gaussian `(π c)^{n/2} e
 As `c → ∞` these convolutions converge to `f` at its points of continuity, by Mathlib's
 `Real.tendsto_integral_gaussian_smul'`.
 
+With different complex rates along the vectors of an orthonormal basis `v`, the Gaussian
+`exp (-∑ βᵢ ⟪vᵢ, x⟫²)`, `re βᵢ > 0`, is a product of one-dimensional Gaussians in the coordinates
+of `v`, and its Fourier transform is the product of their transforms (Mathlib's
+`GaussianFourier.integral_cexp_neg_sum_mul_add` in the coordinates `ℝ^ι`, transported by the
+measure-preserving map `v.repr`). Rates with small positive real part damp the oscillating
+Gaussian `exp (i t ⟪Q x, x⟫ / 2)` of a symmetric operator `Q` diagonal in `v`.
+
+The Gaussian covariance `ρ exp (-(‖x‖ / α)²)` (`TauCeti.gaussianCovariance`) has, for `α > 0`, the
+Fourier transform `ρ (√π α)^n exp (-(π α ‖ξ‖)²)`; when `ρ ≥ 0` this is the spectral density of the
+covariance.
+
 ## Main declarations
 
 * `TauCeti.fourier_cexp_pi_mul_I_mul_norm_sq_mul`: the Fourier transform of
@@ -35,19 +51,33 @@ As `c → ∞` these convolutions converge to `f` at its points of continuity, b
   the factor `((-i) ^ k * τ ^ k)⁻¹`.
 * `TauCeti.fourierInv_fourier_mul_gaussian`: Gaussian damping on the Fourier side is convolution
   with a Gaussian.
+* `OrthonormalBasis.integrable_cexp_neg_sum_mul_inner_sq` and
+  `OrthonormalBasis.fourier_cexp_neg_sum_mul_inner_sq`: the Gaussian `exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with
+  complex rates `re βᵢ > 0` along an orthonormal basis `v` is integrable, and its Fourier transform
+  is `∏ᵢ (π / βᵢ) ^ (1 / 2) exp (-π² ⟪vᵢ, ξ⟫² / βᵢ)`.
+* `OrthonormalBasis.integral_cexp_neg_sum_mul_inner_sq_mul`: its pairing with a Schwartz function,
+  moved to the Fourier side.
+* `TauCeti.norm_pi_div_cpow_mul_cexp_le`: each one-dimensional factor
+  `(π / b) ^ (1 / 2) exp (-π² y² / b)` of that transform is bounded by `(π / |im b|) ^ (1 / 2)`
+  when `re b ≥ 0`, uniformly as `re b → 0`.
+* `TauCeti.fourier_gaussianCovariance`: the Fourier transform of the Gaussian covariance
+  `ρ exp (-(‖x‖ / α)²)`, `α > 0`, is `ρ (√π α)^n exp (-(π α ‖ξ‖)²)`.
 
-The last result and its proof follow `MSSS/RandomFields/SpaceTime.lean` of B. Braams, `lean-MSSS`
-(<https://github.com/bjbraams/lean-MSSS>).
+The damping identity and its proof follow `MSSS/RandomFields/SpaceTime.lean` of B. Braams,
+`lean-MSSS` (<https://github.com/bjbraams/lean-MSSS>).
 
 ## References
 
 * J.-P. Serre, *A Course in Arithmetic*, Ch. VII §6.
+* F. Lavancier, J. Møller and E. Rubak, *Determinantal point process models and statistical
+  inference*, J. R. Stat. Soc. Ser. B 77 (2015), 853–877, Table 2, p. 863 (the Gaussian covariance
+  and its spectral density).
 -/
 
 public section
 
 open Complex Module MeasureTheory
-open scoped Real FourierTransform RealInnerProductSpace
+open scoped Real FourierTransform RealInnerProductSpace SchwartzMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -130,5 +160,137 @@ theorem fourierInv_fourier_mul_gaussian {f : E → ℂ} (hf : Integrable f) {c :
       rw [fourier_gaussian_innerProductSpace' hb]
       simp only [ofReal_inv, div_inv_eq_mul, neg_mul]
       ring_nf
+
+/-- **The Fourier transform of the Gaussian covariance**: for `α > 0`, the Fourier transform of
+the Gaussian covariance `ρ exp (-(‖x‖ / α)²)` on a real inner product space of dimension `n` is
+`ρ (√π α)^n exp (-(π α ‖ξ‖)²)`; for `ρ ≥ 0` this is the Gaussian spectral density. -/
+theorem fourier_gaussianCovariance (ρ : ℝ) {α : ℝ} (hα : 0 < α) (ξ : E) :
+    𝓕 (gaussianCovariance ρ α : E → ℂ) ξ =
+      ρ * (√π * α) ^ finrank ℝ E * Real.exp (-(π * α * ‖ξ‖) ^ 2) := by
+  set b : ℝ := α⁻¹ ^ 2
+  have hb : 0 < (b : ℂ).re := by
+    rw [ofReal_re]
+    positivity
+  -- The Gaussian covariance is `ρ` times Mathlib's Gaussian `exp (-b ‖x‖²)`, `b = α⁻²`.
+  have hfun : gaussianCovariance ρ α = (ρ : ℂ) • fun v : E ↦ cexp (-b * ‖v‖ ^ 2) := by
+    funext v
+    rw [gaussianCovariance_def, ofReal_exp, Pi.smul_apply, smul_eq_mul]
+    congr 2
+    push_cast [b]
+    ring
+  -- `(π / b) ^ (n / 2) = (√π α) ^ n`, as complex and real powers of a positive real.
+  have hpow : ((π : ℂ) / b) ^ (finrank ℝ E / 2 : ℂ) =
+      ((√π * α) ^ finrank ℝ E : ℝ) := by
+    have hπb : (π : ℂ) / b = ((√π * α) ^ 2 : ℝ) := by
+      rw [mul_pow, Real.sq_sqrt Real.pi_pos.le]
+      push_cast [b]
+      field_simp
+    have hd : (finrank ℝ E / 2 : ℂ) = ((finrank ℝ E / 2 : ℝ) : ℂ) := by simp
+    rw [hπb, hd, ← ofReal_cpow (by positivity),
+      Real.rpow_div_two_eq_sqrt _ (by positivity), Real.sqrt_sq (by positivity),
+      Real.rpow_natCast]
+  rw [hfun, Real.fourier_const_smul, Pi.smul_apply, smul_eq_mul,
+    fourier_gaussian_innerProductSpace hb, hpow, ofReal_exp, mul_assoc]
+  push_cast
+  congr 3
+  push_cast [b]
+  field_simp
+
+section Anisotropic
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The Gaussian `x ↦ exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with complex rates of positive real part along an
+orthonormal basis `v` is integrable. -/
+theorem _root_.OrthonormalBasis.integrable_cexp_neg_sum_mul_inner_sq (v : OrthonormalBasis ι ℝ E)
+    {β : ι → ℂ} (hβ : ∀ i, 0 < (β i).re) :
+    Integrable fun x : E ↦ cexp (-∑ i, β i * (⟪v i, x⟫ : ℂ) ^ 2) := by
+  -- The exponent is the bilinear form `B x y = ∑ βᵢ ⟪vᵢ, x⟫ ⟪vᵢ, y⟫` on the diagonal.
+  let B : E →ₗ[ℝ] E →ₗ[ℝ] ℂ := LinearMap.mk₂ ℝ (fun x y ↦ ∑ i, β i * ⟪v i, x⟫ * ⟪v i, y⟫)
+    (fun _ _ _ ↦ by
+      simp only [inner_add_right, ofReal_add, mul_add, add_mul, Finset.sum_add_distrib])
+    (fun _ _ _ ↦ by
+      simp only [inner_smul_right, ofReal_mul, Finset.smul_sum, real_smul]
+      exact Finset.sum_congr rfl fun _ _ ↦ by ring)
+    (fun _ _ _ ↦ by simp only [inner_add_right, ofReal_add, mul_add, Finset.sum_add_distrib])
+    (fun _ _ _ ↦ by
+      simp only [inner_smul_right, ofReal_mul, Finset.smul_sum, real_smul]
+      exact Finset.sum_congr rfl fun _ _ ↦ by ring)
+  have hB (x : E) (hx : x ≠ 0) : 0 < (B x x).re := by
+    obtain ⟨j, hj⟩ : ∃ j, ⟪v j, x⟫ ≠ 0 := by
+      by_contra! h
+      exact hx (by rw [← v.sum_repr' x]; simp [h])
+    simp only [B, LinearMap.mk₂_apply, re_sum]
+    refine Finset.sum_pos' (fun i _ ↦ ?_) ⟨j, Finset.mem_univ j, ?_⟩
+    · norm_cast
+      simpa [mul_assoc] using mul_nonneg (hβ i).le (mul_self_nonneg ⟪v i, x⟫)
+    · norm_cast
+      simpa [mul_assoc] using mul_pos (hβ j) (mul_self_pos.mpr hj)
+  simpa [B, sq, mul_assoc] using integrable_cexp_neg_bilinear volume B hB
+
+/-- **The Fourier transform of an anisotropic complex Gaussian.** For an orthonormal basis `v`
+and complex rates `βᵢ` of positive real part,
+`𝓕 (x ↦ exp (-∑ βᵢ ⟪vᵢ, x⟫²)) ξ = ∏ᵢ (π / βᵢ) ^ (1 / 2) exp (-π² ⟪vᵢ, ξ⟫² / βᵢ)`,
+with the principal branch of the square root. -/
+theorem _root_.OrthonormalBasis.fourier_cexp_neg_sum_mul_inner_sq (v : OrthonormalBasis ι ℝ E)
+    {β : ι → ℂ} (hβ : ∀ i, 0 < (β i).re) (ξ : E) :
+    𝓕 (fun x : E ↦ cexp (-∑ i, β i * (⟪v i, x⟫ : ℂ) ^ 2)) ξ =
+      ∏ i, (π / β i) ^ (1 / 2 : ℂ) * cexp (-π ^ 2 * (⟪v i, ξ⟫ : ℂ) ^ 2 / β i) := by
+  -- Pass to the coordinates `y = v.repr x ∈ ℝ^ι`, where `⟪vᵢ, x⟫ = yᵢ`.
+  rw [Real.fourier_eq',
+    ← v.measurePreserving_repr_symm.integral_comp v.repr.symm.toHomeomorph.measurableEmbedding,
+    ← (PiLp.volume_preserving_toLp ι).integral_comp (MeasurableEquiv.toLp 2 _).measurableEmbedding]
+  have hc (y : ι → ℝ) (i : ι) : ⟪v i, v.repr.symm (WithLp.toLp 2 y)⟫ = y i := by
+    rw [← v.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply]
+  have hin (y : ι → ℝ) : ⟪v.repr.symm (WithLp.toLp 2 y), ξ⟫ = ∑ i, y i * ⟪v i, ξ⟫ := by
+    rw [← v.sum_inner_mul_inner]
+    congr 1 with i
+    rw [real_inner_comm, hc]
+  convert GaussianFourier.integral_cexp_neg_sum_mul_add hβ
+    (fun i ↦ -2 * π * I * ⟪v i, ξ⟫) using 1
+  · congr 1 with y
+    rw [smul_eq_mul, ← Complex.exp_add, hin]
+    simp only [hc]
+    congr 1
+    push_cast
+    rw [Finset.mul_sum, Finset.sum_mul, add_comm]
+    congr 1
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  · congr 1 with i
+    congr 2
+    have hβ0 : β i ≠ 0 := fun h ↦ by simpa [h] using hβ i
+    field_simp
+    linear_combination -4 * (⟪v i, ξ⟫ : ℂ) ^ 2 * I_sq
+
+/-- **Pairing an anisotropic complex Gaussian with a Schwartz function.** For an orthonormal basis
+`v`, complex rates `βᵢ` of positive real part and a Schwartz function `a`,
+`∫ exp (-∑ βᵢ ⟪vᵢ, x⟫²) a(x) dx = ∫ ∏ᵢ (π / βᵢ) ^ (1 / 2) exp (-π² ⟪vᵢ, ξ⟫² / βᵢ) 𝓕 a (ξ) dξ`. -/
+theorem _root_.OrthonormalBasis.integral_cexp_neg_sum_mul_inner_sq_mul (v : OrthonormalBasis ι ℝ E)
+    {β : ι → ℂ} (hβ : ∀ i, 0 < (β i).re) (a : 𝓢(E, ℂ)) :
+    ∫ x, cexp (-∑ i, β i * (⟪v i, x⟫ : ℂ) ^ 2) * a x =
+      ∫ ξ, (∏ i, (π / β i) ^ (1 / 2 : ℂ) * cexp (-π ^ 2 * (⟪v i, ξ⟫ : ℂ) ^ 2 / β i)) *
+        𝓕 (a : E → ℂ) ξ := by
+  rw [(v.integrable_cexp_neg_sum_mul_inner_sq hβ).integral_mul_eq_integral_fourierInv_mul_fourier]
+  congr 1 with ξ
+  rw [Real.fourierInv_eq_fourier_neg, v.fourier_cexp_neg_sum_mul_inner_sq hβ]
+  simp [inner_neg_right]
+
+end Anisotropic
+
+/-- A one-dimensional factor `(π / b) ^ (1 / 2) exp (-π² y² / b)` of the Fourier transform of a
+complex Gaussian is bounded by `(π / |im b|) ^ (1 / 2)` as long as `re b ≥ 0` and `im b ≠ 0`. -/
+theorem norm_pi_div_cpow_mul_cexp_le {b : ℂ} (hb : 0 ≤ b.re) (him : b.im ≠ 0) (y : ℝ) :
+    ‖(π / b) ^ (1 / 2 : ℂ) * cexp (-π ^ 2 * (y : ℂ) ^ 2 / b)‖ ≤ (π / |b.im|) ^ (1 / 2 : ℝ) := by
+  -- `norm_cpow_real` needs the exponent written as the cast of a real number.
+  have hhalf : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by norm_num
+  rw [norm_mul, hhalf, norm_cpow_real, norm_div, norm_real, Real.norm_of_nonneg Real.pi_pos.le]
+  refine (mul_le_mul ?_ ?_ (norm_nonneg _) (by positivity)).trans (mul_one _).le
+  · gcongr
+    exact abs_im_le_norm b
+  · rw [Complex.norm_exp, Real.exp_le_one_iff, div_re]
+    have h : (-(π : ℂ) ^ 2 * (y : ℂ) ^ 2) = ((-π ^ 2 * y ^ 2 : ℝ) : ℂ) := by push_cast; ring
+    rw [h, ofReal_re, ofReal_im, zero_mul, zero_div, add_zero]
+    exact div_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonpos_of_nonneg (by nlinarith [sq_nonneg (π * y)]) hb) (normSq_nonneg b)
 
 end TauCeti

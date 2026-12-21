@@ -596,8 +596,15 @@ theorem norm_finiteComponent_of_valued_eq_exp_neg_one (χ : HeckeCharacter K)
     ‖(χ.finiteComponent v ϖ : ℂ)‖ = (v.asIdeal.absNorm : ℝ) ^ (-χ.shift) := by
   rw [coe_finiteComponent_eq_unitaryPart_mul_cpow χ v hϖ, norm_mul, finiteComponent_apply,
     norm_unitaryPart, one_mul, Complex.norm_natCast_cpow_of_pos
-      (NumberField.HeightOneSpectrum.one_lt_absNorm v).pos]
+      (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).pos]
   simp
+
+/-- Every finite component of a unitary Hecke character (`χ.shift = 0`) has modulus one. -/
+theorem norm_finiteComponent_eq_one_of_shift_eq_zero {χ : HeckeCharacter K}
+    (hχ₀ : χ.shift = 0) (v : HeightOneSpectrum (𝓞 K)) (u : (v.adicCompletion K)ˣ) :
+    ‖(χ.finiteComponent v u : ℂ)‖ = 1 := by
+  rw [finiteComponent_apply]
+  exact (shift_eq_zero_iff χ).mp hχ₀ _
 
 end HeckeCharacter
 

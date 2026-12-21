@@ -139,8 +139,8 @@ theorem hasAeProducts_hom_of_represents
       A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
       μ p₁ p₂ p₃ k₁ k₂ k₃ := by
   refine SectionChartData.hasAeProducts_iff.2 fun α ξ ↦ ?_
-  obtain ⟨φ, hφ⟩ := exists_section_ae_eq_coord (A.hom (𝕜 := ℝ) h) μ p₁ k₁ α
-  obtain ⟨s, hs⟩ := exists_section_ae_eq_coord A μ p₂ k₂ ξ
+  obtain ⟨φ, hφ⟩ := exists_ae_eq_coord α
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord ξ
   obtain ⟨w, hw⟩ := H α ξ φ s hφ hs
   exact ⟨w, fun i ↦ (hw i).trans (chartProduct_hom_ae_eq_coord hφ hs i).symm⟩
 
@@ -209,7 +209,7 @@ theorem exists_forall_value_ae_eq_repr_coord_hom_apply_and_norm_le (p : ℝ≥0�
     (B := ContinuousLinearMap.coeLM ℝ) ((A.hom (𝕜 := ℝ) h).coord j φ y) (A.coord j s y)
   rw [ContinuousLinearMap.coeLM_apply, ContinuousLinearMap.coe_coe] at hrepr
   rw [← A.coord_hom_apply h j φ s (hU hy), ← hrepr]
-  simp [c, Finsupp.sum_fintype, Fintype.sum_prod_type, Finsupp.finsetSum_apply, smul_smul,
+  simp [c, Finsupp.sum_fintype, Fintype.sum_prod_type, sum_apply, smul_smul,
     mul_comm]
 
 variable (μ) in
@@ -255,7 +255,7 @@ theorem exists_forall_value_ae_eq_repr_coord_multilinear_apply_and_norm_le {ι :
       exact Finset.sum_congr rfl fun a _ ↦ congrArg (b₀.repr f a • ·)
         ((b₀ a).toMultilinearMap.apply_eq_sum_prod_repr_smul (fun _ ↦ finBasis ℝ F₁) v)
     rw [hf, Fintype.sum_prod_type]
-    simp only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul,
+    simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul,
       Finset.mul_sum]
     exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun σ _ ↦ by ring
   refine ⟨∑ m, ∑ al, ‖c m al‖, by positivity, fun {φ s j U} hU w hw m ↦

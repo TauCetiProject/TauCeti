@@ -36,6 +36,8 @@ allows either direction.
 * `TauCeti.lt_image_of_deriv_pos_boundary`: if `c ≤ g a`, then `c < g t` for every `t ∈ (a, b]`.
 * `TauCeti.image_lt_of_deriv_pos_boundary`: if `g b ≤ c`, then `g t < c` for every `t ∈ [a, b)`.
 * `TauCeti.existsUnique_level_of_le_abs_deriv`: quantitative existence and uniqueness.
+* `TauCeti.surjective_of_le_abs_deriv`: a real function whose absolute derivative is bounded
+  below by a positive constant is surjective.
 
 ## References
 
@@ -160,5 +162,16 @@ theorem existsUnique_level_of_le_abs_deriv {F : ℝ → ℝ} {a b x₀ m c : ℝ
     exact ⟨t, ⟨ht.1, neg_injective ht.2⟩,
       fun s hs ↦ hu s ⟨hs.1, congrArg Neg.neg hs.2⟩⟩
 
+/-- A function on the real line whose absolute derivative is bounded away from zero takes
+every real value. The lower bound already implies differentiability. -/
+theorem surjective_of_le_abs_deriv {f : ℝ → ℝ} {c : ℝ} (hc : 0 < c)
+    (hf : ∀ x, c ≤ |deriv f x|) : Function.Surjective f := by
+  intro y
+  let r := |f 0 - y| / c + 1
+  have hcenter : |f 0 - y| < c * min (0 - -r) (r - 0) := by
+    rw [zero_sub, neg_neg, sub_zero, min_self, mul_comm, ← div_lt_iff₀ hc]
+    exact lt_add_one _
+  obtain ⟨x, ⟨-, hx⟩, -⟩ := existsUnique_level_of_le_abs_deriv hc (fun t _ ↦ hf t) hcenter
+  exact ⟨x, hx⟩
 
 end TauCeti

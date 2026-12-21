@@ -26,6 +26,9 @@ and the maps between Morse chain modules over a ring are maps of this kind.
 ## Main results
 
 * `Finsupp.intMatrixMap_apply`, `Finsupp.intMatrixMap_single_apply`: its values.
+* `Finsupp.intMatrixMap_comp_intMatrixMap`: the composite of the maps of `κ` and of `κ'` is the map
+  of the product matrix.
+* `Finsupp.intMatrixMap_ite_eq`: the map of the identity matrix is the identity.
 * `Finsupp.mapRange_intMatrixMap`: it commutes with changes of coefficients.
 * `Finsupp.intMatrixMap_eq_signReversal_comp`: multiplying the entries by signs on `S₀` and on
   `S₁` conjugates it by the sign reversals `Finsupp.signReversal` on `S₀` and on `S₁`.
@@ -54,6 +57,24 @@ theorem intMatrixMap_apply (c : α →₀ R) (q : β) :
 theorem intMatrixMap_single_apply (p : α) (a : R) (q : β) :
     intMatrixMap R κ (single p a) q = a * (κ p q : R) :=
   linearCombination_equivFunOnFinite_symm_single_apply _ p q a
+
+/-- **Integer matrix maps compose as their matrices multiply.** Following the map of `κ` by the map
+of `κ'` is the map of the product matrix `(p, r) ↦ ∑ q, κ p q * κ' q r`: a row vector of
+coefficients is multiplied by `κ` and then by `κ'`. -/
+theorem intMatrixMap_comp_intMatrixMap {γ : Type*} [Fintype β] [Finite γ] (κ' : β → γ → ℤ) :
+    intMatrixMap R κ' ∘ₗ intMatrixMap R κ = intMatrixMap R fun p r ↦ ∑ q, κ p q * κ' q r := by
+  refine lhom_ext fun p a ↦ ext fun r ↦ ?_
+  rw [LinearMap.comp_apply, intMatrixMap_apply, sum_fintype _ _ fun _ ↦ zero_mul _,
+    intMatrixMap_single_apply]
+  simp only [intMatrixMap_single_apply, Int.cast_sum, Int.cast_mul, Finset.mul_sum, mul_assoc]
+
+/-- **The identity matrix gives the identity map.** -/
+@[simp]
+theorem intMatrixMap_ite_eq [DecidableEq β] :
+    intMatrixMap R (fun p q : β ↦ if p = q then 1 else 0) = LinearMap.id := by
+  refine lhom_ext fun p a ↦ ext fun q ↦ ?_
+  rw [intMatrixMap_single_apply, LinearMap.id_apply, single_apply]
+  split_ifs <;> simp_all [eq_comm]
 
 /-- **Change of coefficients.** An additive map `g : R → R'`, for instance a ring homomorphism,
 applied to the coefficients intertwines the maps with integer matrix `κ` over `R` and over `R'`:

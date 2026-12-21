@@ -41,7 +41,7 @@ theorem eq_sum_single_coeff_one_of_mul_single_eq_self [Fintype G]
     (hinv : ∀ g, γ * single g 1 = γ) :
     γ = ∑ g, single g (γ.coeff 1) := by
   ext g
-  simpa only [coeff_sum, coeff_single, Finsupp.finsetSum_apply,
+  simpa only [coeff_sum, coeff_single, sum_apply,
     Finsupp.univ_sum_single_apply'] using coeff_eq_coeff_one_of_mul_single_eq_self hinv g
 
 end MonoidAlgebra

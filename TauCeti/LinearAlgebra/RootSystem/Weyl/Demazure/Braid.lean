@@ -119,17 +119,13 @@ private lemma map_braid_A1A1 (hij : P.pairing i j = 0) (hji : P.pairing j i = 0)
   simpa using congr($g x)
 
 /-- The reindexings `sᵢ`, `sⱼ` of `ℤ[M]` satisfy the braid relation of length `3`, transported from
-the Weyl group (`RootPairing.weylGroup.pow_three_ofIdx_mul_ofIdx_eq_one`). -/
+the Weyl group (`RootPairing.weylGroup.ofIdx_braid_three`). -/
 private lemma map_braid_A2 (hij : P.pairing i j = -1) (hji : P.pairing j i = -1)
     {S T : AddMonoidAlgebra ℤ M ≃+* AddMonoidAlgebra ℤ M}
     (hS : mapDomainRingEquiv ℤ (P.reflection i).toAddEquiv = S)
     (hT : mapDomainRingEquiv ℤ (P.reflection j).toAddEquiv = T) (f : AddMonoidAlgebra ℤ M) :
     S (T (S f)) = T (S (T f)) := by
-  have g : weylGroup.ofIdx P i * weylGroup.ofIdx P j * weylGroup.ofIdx P i =
-      weylGroup.ofIdx P j * weylGroup.ofIdx P i * weylGroup.ofIdx P j := by
-    rw [← mul_inv_eq_one]
-    simpa [mul_assoc, pow_succ] using
-      weylGroup.pow_three_ofIdx_mul_ofIdx_eq_one P i j (by rw [hij, hji]; norm_num)
+  have g := weylGroup.ofIdx_braid_three P i j (by rw [hij, hji]; norm_num)
   subst hS hT
   simp only [← RingEquiv.trans_apply, ← mapDomainRingEquiv_trans]
   congr 2
@@ -137,18 +133,13 @@ private lemma map_braid_A2 (hij : P.pairing i j = -1) (hji : P.pairing j i = -1)
   simpa [mul_smul] using congr($g • x)
 
 /-- The reindexings `sᵢ`, `sⱼ` of `ℤ[M]` satisfy the braid relation of length `4`, transported from
-the Weyl group (`RootPairing.weylGroup.pow_four_ofIdx_mul_ofIdx_eq_one`). -/
+the Weyl group (`RootPairing.weylGroup.ofIdx_braid_four`). -/
 private lemma map_braid_B2 (hij : P.pairing i j = -1) (hji : P.pairing j i = -2)
     {S T : AddMonoidAlgebra ℤ M ≃+* AddMonoidAlgebra ℤ M}
     (hS : mapDomainRingEquiv ℤ (P.reflection i).toAddEquiv = S)
     (hT : mapDomainRingEquiv ℤ (P.reflection j).toAddEquiv = T) (f : AddMonoidAlgebra ℤ M) :
     S (T (S (T f))) = T (S (T (S f))) := by
-  have g : weylGroup.ofIdx P i * weylGroup.ofIdx P j * weylGroup.ofIdx P i *
-      weylGroup.ofIdx P j = weylGroup.ofIdx P j * weylGroup.ofIdx P i * weylGroup.ofIdx P j *
-      weylGroup.ofIdx P i := by
-    rw [← mul_inv_eq_one]
-    simpa [mul_assoc, pow_succ] using
-      weylGroup.pow_four_ofIdx_mul_ofIdx_eq_one P i j (by rw [hij, hji]; norm_num)
+  have g := weylGroup.ofIdx_braid_four P i j (by rw [hij, hji]; norm_num)
   subst hS hT
   simp only [← RingEquiv.trans_apply, ← mapDomainRingEquiv_trans]
   congr 2
@@ -156,19 +147,13 @@ private lemma map_braid_B2 (hij : P.pairing i j = -1) (hji : P.pairing j i = -2)
   simpa [mul_smul] using congr($g • x)
 
 /-- The reindexings `sᵢ`, `sⱼ` of `ℤ[M]` satisfy the braid relation of length `6`, transported from
-the Weyl group (`RootPairing.weylGroup.pow_six_ofIdx_mul_ofIdx_eq_one`). -/
+the Weyl group (`RootPairing.weylGroup.ofIdx_braid_six`). -/
 private lemma map_braid_G2 (hij : P.pairing i j = -1) (hji : P.pairing j i = -3)
     {S T : AddMonoidAlgebra ℤ M ≃+* AddMonoidAlgebra ℤ M}
     (hS : mapDomainRingEquiv ℤ (P.reflection i).toAddEquiv = S)
     (hT : mapDomainRingEquiv ℤ (P.reflection j).toAddEquiv = T) (f : AddMonoidAlgebra ℤ M) :
     S (T (S (T (S (T f))))) = T (S (T (S (T (S f))))) := by
-  have g : weylGroup.ofIdx P i * weylGroup.ofIdx P j * weylGroup.ofIdx P i *
-      weylGroup.ofIdx P j * weylGroup.ofIdx P i * weylGroup.ofIdx P j =
-      weylGroup.ofIdx P j * weylGroup.ofIdx P i * weylGroup.ofIdx P j * weylGroup.ofIdx P i *
-      weylGroup.ofIdx P j * weylGroup.ofIdx P i := by
-    rw [← mul_inv_eq_one]
-    simpa [mul_assoc, pow_succ] using
-      weylGroup.pow_six_ofIdx_mul_ofIdx_eq_one P i j (by rw [hij, hji]; norm_num)
+  have g := weylGroup.ofIdx_braid_six P i j (by rw [hij, hji]; norm_num)
   subst hS hT
   simp only [← RingEquiv.trans_apply, ← mapDomainRingEquiv_trans]
   congr 2
@@ -707,32 +692,11 @@ theorem prod_map_demazureOperator_braidWord (k l : b.support) :
     ((braidWord (TauCeti.coxeterMatrixOfBase P b) k l).map
         fun m : b.support ↦ P.demazureOperator m).prod =
       ((braidWord (TauCeti.coxeterMatrixOfBase P b) l k).map
-        fun m : b.support ↦ P.demazureOperator m).prod := by
-  rcases eq_or_ne k l with rfl | hkl
-  · rfl
-  have hc (k l : b.support) : b.cartanMatrix k l = P.pairing k l := by
-    simpa using b.algebraMap_cartanMatrixIn_apply ℤ k l
-  have hmem := TauCeti.cartanMatrix_mul_cartanMatrix_mem_of_ne P b hkl
-  have hsymm := b.cartanMatrix_apply_eq_zero_iff_symm (i := k) (j := l)
-  have hkl' := b.cartanMatrix_mem_of_ne hkl
-  have hlk' := b.cartanMatrix_mem_of_ne hkl.symm
-  simp only [hc, Set.mem_insert_iff, Set.mem_singleton_iff] at hmem hsymm hkl' hlk'
-  -- The two Cartan entries form one of the four rank-two configurations, in either order.
-  have key : P.pairing k l = 0 ∧ P.pairing l k = 0 ∨ P.pairing k l = -1 ∧ P.pairing l k = -1 ∨
-      P.pairing k l = -1 ∧ P.pairing l k = -2 ∨ P.pairing k l = -2 ∧ P.pairing l k = -1 ∨
-      P.pairing k l = -1 ∧ P.pairing l k = -3 ∨ P.pairing k l = -3 ∧ P.pairing l k = -1 := by
-    rcases hkl' with h₁ | h₁ | h₁ | h₁ <;> rcases hlk' with h₂ | h₂ | h₂ | h₂ <;> simp_all
-  simp only [braidWord, TauCeti.coxeterMatrixOfBase_apply, hc]
-  rcases key with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
-    simp only [h₁, h₂] <;> norm_num [alternatingWord, ← mul_assoc,
-      TauCeti.coxeterOrder_zero, TauCeti.coxeterOrder_one, TauCeti.coxeterOrder_two,
-      TauCeti.coxeterOrder_three]
-  · exact (P.commute_demazureOperator_of_isOrthogonal ⟨h₁, h₂⟩).eq
-  · exact (P.demazureOperator_braid_three h₁ h₂).symm
-  · exact P.demazureOperator_braid_four h₁ h₂
-  · exact (P.demazureOperator_braid_four h₂ h₁).symm
-  · exact P.demazureOperator_braid_six h₁ h₂
-  · exact (P.demazureOperator_braid_six h₂ h₁).symm
+        fun m : b.support ↦ P.demazureOperator m).prod :=
+  b.prod_map_braidWord_eq_of_rankTwo P.demazureOperator
+    (fun _ _ h ↦ P.commute_demazureOperator_of_isOrthogonal h)
+    (fun _ _ ↦ P.demazureOperator_braid_three) (fun _ _ ↦ P.demazureOperator_braid_four)
+    (fun _ _ ↦ P.demazureOperator_braid_six) k l
 
 /-- **Word independence of the Demazure operators**: the product `D_{k₁} ⋯ D_{kᵣ}` of the Demazure
 operators along a reduced word in the simple reflections of a base depends only on the element

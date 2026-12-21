@@ -41,7 +41,8 @@ values are then Hölder too (`TauCeti.CkHolderSpaceOn.inclusionSuccLOfIsLipschit
 The construction and its API (an `_apply` lemma through `EuclideanSpace.single`, affinity in the
 coefficients, the norm bound in their norms, the maximum-principle bound and uniqueness) follow the
 parabolic operator `TauCeti.ParabolicC2HolderSpace.euclideanParabolicOperatorL` in
-`TauCeti/Analysis/PDE/Parabolic/Holder/Operator.lean`.
+`TauCeti/Analysis/PDE/Parabolic/Holder/Operator.lean`. Homogeneity in the coefficients is specific
+to the elliptic operator: the `∂ₜu` term of the parabolic one does not scale with them.
 
 ## Main declarations
 
@@ -55,6 +56,8 @@ parabolic operator `TauCeti.ParabolicC2HolderSpace.euclideanParabolicOperatorL` 
   `TauCeti.CkHolderSpaceOn.exists_norm_nonDivergenceOperatorL_le`: `L` is affine in its
   coefficients and bounded by them, with a constant depending only on `Ω` and `α`, hence
   Lipschitz continuous in them in operator norm.
+* `TauCeti.CkHolderSpaceOn.nonDivergenceOperatorL_smul`: `L` is homogeneous in its coefficients,
+  which is how estimates are normalized by the ellipticity constant.
 * `TauCeti.CkHolderSpaceOn.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_le`:
   the maximum principle with coefficients in `C^{0,α}(Ω)` for functions that are `C²` in `Ω` and
   tend to `0` at `∂Ω`, with no bound on their derivatives: for elliptic `a` and `c ≤ 0`,
@@ -81,6 +84,12 @@ namespace TauCeti.CkHolderSpaceOn
 open Filter Set TopologicalSpace
 open InnerProductSpace
 open scoped NNReal Laplacian Topology
+
+-- The Laplacian `TauCeti.CkHolderSpaceOn.laplacianL` takes the normed structure of the Euclidean
+-- space from its inner product. Prefer that instance here too, so that no statement mixes it with
+-- `PiLp.normedSpace`: comparing the two instance paths unfolds the Hölder space `C^{2,α}(Ω)` and
+-- exceeds the heartbeat budget of the type-correctness check.
+attribute [local instance high] InnerProductSpace.toNormedSpace
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ℝ≥0}
   {Ω : Opens (EuclideanSpace ℝ ι)} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -204,6 +213,17 @@ theorem nonDivergenceOperatorL_sub_nonDivergenceOperatorL :
     nonDivergenceOperatorL_apply hΩ hb hα u u.extend_apply, Pi.sub_apply, sub_mul,
     Finset.sum_sub_distrib]
   ring
+
+/-- The operator is homogeneous in its coefficients: scaling `a`, `b` and `c` by `t` scales `L`
+by `t`. In particular dividing the coefficients by the ellipticity constant `λ` divides `L u` by
+`λ` and leaves the solutions of `L u = 0` unchanged. -/
+theorem nonDivergenceOperatorL_smul (t : ℝ) :
+    nonDivergenceOperatorL hΩ hb hα (t • a) (t • b) (t • c) =
+      t • nonDivergenceOperatorL hΩ hb hα a b c := by
+  ext u x
+  simp only [FunLike.coe_smul, Pi.smul_apply, HolderSpace.smul_apply,
+    nonDivergenceOperatorL_apply hΩ hb hα u u.extend_apply, smul_eq_mul, mul_add, Finset.mul_sum,
+    mul_assoc]
 
 private theorem norm_secondOrderL_le (a : ι → ι → HolderSpace α Ω ℝ) :
     ‖secondOrderL a‖ ≤ ∑ i, ∑ j, ‖a i j‖ := by

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
@@ -107,6 +108,22 @@ theorem Nondegenerate.tmul [Module.Projective R N]
   have h : (B.flip.tmul C.flip).SeparatingRight := hB.flip.2.tmul hC.flip.2
   rw [← hflip] at h
   exact h
+
+/-- The tensor product of perfect bilinear forms on finite projective modules is perfect. -/
+instance isPerfPair_tmul [Module.Finite R M] [Module.Finite R N]
+    [Module.Projective R M] [Module.Projective R N]
+    (B : BilinForm R M) (C : BilinForm R N) [B.IsPerfPair] [C.IsPerfPair] :
+    (B.tmul C).IsPerfPair := by
+  let e := (TensorProduct.congr B.toPerfPair C.toPerfPair).trans
+    (TensorProduct.dualDistribEquiv R M N)
+  have he : B.tmul C = e.toLinearMap := by
+    apply TensorProduct.ext'
+    intro p q
+    apply TensorProduct.ext'
+    intro p' q'
+    simp [e, mul_comm]
+  rw [he]
+  exact LinearMap.IsPerfPair.of_bijective _ e.bijective
 
 end Pure
 

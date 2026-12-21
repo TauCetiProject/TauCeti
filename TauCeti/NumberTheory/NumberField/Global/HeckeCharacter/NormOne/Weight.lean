@@ -38,7 +38,7 @@ predicate.
 * `TauCeti.CMType.hasWeightTamePart_iff`: the defining formula of `HasWeightTamePart`.
 * `TauCeti.CMType.exists_hasWeightTamePart`: existence of an automorphic character of given
   weight and tame part.
-* `TauCeti.CMType.HasWeightTamePart.mul`: the product rule for weights and tame parts.
+* `TauCeti.CMType.HasWeightTamePart.mul`: weights add and tame parts multiply (also `pow`, `zpow`).
 
 ## References
 
@@ -46,6 +46,9 @@ predicate.
   `New.AutChar.exists_hasWeight_of_prod_eq_one` in `src/Lib/ClassField/HeckeCharacter/Basic.lean`
   of [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
   at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean.
+* `TauCeti.CMType.HasWeightTamePart.zpow` has the statement of `New.AutChar.HasWeight.zpow` in
+  `grh/src/Lib/ClassField/HeckeCharacter/Basic.lean` of
+  [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`; the proof is independent.
 * A. Raghuram, *Notes on the Arithmetic of Hecke L-Functions*, arXiv:2207.03399, §4.
 -/
 
@@ -91,6 +94,26 @@ theorem HasWeightTamePart.apply {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePar
       ∏ v : Q, ψ v (v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) :=
   h x hx
 
+/-- At a norm-one idele whose finite part is integral and reduces to one at every place of `Q`,
+`χ` is the weight character of `e`. -/
+theorem HasWeightTamePart.apply_of_integralUnitsReduction_eq_one {χ : U →ₜ* Circle}
+    (h : Φ.HasWeightTamePart e ψ χ) (x : U)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E)
+    (hred : ∀ v : Q,
+      v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩ = 1) :
+    χ x = Φ.normOneWeightCharacter e x := by
+  rw [h.apply x hx]
+  simp [hred]
+
+/-- At a norm-one idele with trivial finite part, `χ` is the weight character of `e`. -/
+theorem HasWeightTamePart.apply_of_toFiniteIdele_eq_one {χ : U →ₜ* Circle}
+    (h : Φ.HasWeightTamePart e ψ χ) (x : U) (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
+    χ x = Φ.normOneWeightCharacter e x := by
+  have hx' : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E :=
+    hx ▸ (integralUnits (𝓞 E) E).one_mem
+  refine h.apply_of_integralUnitsReduction_eq_one x hx' fun v ↦ ?_
+  simp [show (⟨_, hx'⟩ : integralUnits (𝓞 E) E) = 1 from Subtype.ext hx]
+
 /-- The trivial character has weight `0` and trivial tame part. -/
 theorem hasWeightTamePart_one : Φ.HasWeightTamePart (Q := Q) 0 1 1 := by
   intro x hx
@@ -103,7 +126,7 @@ theorem HasWeightTamePart.mul {χ χ' : U →ₜ* Circle} (h : Φ.HasWeightTameP
   intro x hx
   rw [mul_apply, h x hx, h' x hx, normOneWeightCharacter_add,
     mul_apply]
-  simp only [Pi.mul_apply, MonoidHom.mul_apply, Finset.prod_mul_distrib]
+  simp only [Pi.mul_apply, mul_apply, Finset.prod_mul_distrib]
   exact mul_mul_mul_comm _ _ _ _
 
 /-- The inverse of a character of weight `e` and tame part `ψ` has weight `-e` and tame part
@@ -113,7 +136,23 @@ theorem HasWeightTamePart.inv {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart 
   intro x hx
   rw [inv_apply, h x hx, normOneWeightCharacter_neg,
     inv_apply]
-  simp only [Pi.inv_apply, MonoidHom.inv_apply, Finset.prod_inv_distrib, mul_inv]
+  simp only [Pi.inv_apply, inv_apply, Finset.prod_inv_distrib, mul_inv]
+
+/-- The `n`-th power of a character of weight `e` and tame part `ψ` has weight `n • e` and tame
+part `ψ ^ n`. -/
+theorem HasWeightTamePart.pow {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ χ) (n : ℕ) :
+    Φ.HasWeightTamePart (n • e) (ψ ^ n) (χ ^ n) := by
+  induction n with
+  | zero => simpa using hasWeightTamePart_one
+  | succ n ih => simpa only [succ_nsmul, pow_succ] using ih.mul h
+
+/-- The `n`-th power of a character of weight `e` and tame part `ψ`, for an integer `n`, has
+weight `n • e` and tame part `ψ ^ n`. -/
+theorem HasWeightTamePart.zpow {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ χ) (n : ℤ) :
+    Φ.HasWeightTamePart (n • e) (ψ ^ n) (χ ^ n) := by
+  cases n with
+  | ofNat n => simpa only [Int.ofNat_eq_natCast, natCast_zsmul, zpow_natCast] using h.pow n
+  | negSucc n => simpa only [negSucc_zsmul, zpow_negSucc] using (h.pow (n + 1)).inv
 
 /-- **Existence of a character of given weight and tame part.** Suppose that
 `∏_w Φ_w(u)^{e(w)} · ∏_{v ∈ Q} ψ_v(u mod v) = 1` for every integer `u` of `E` with `u ū = 1`,

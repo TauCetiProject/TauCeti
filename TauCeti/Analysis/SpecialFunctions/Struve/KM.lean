@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
 public import TauCeti.Analysis.SpecialFunctions.Struve.Poisson
+import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
 import TauCeti.Analysis.SpecialFunctions.Bessel.PoissonI
 
@@ -100,17 +101,13 @@ homogeneous equation. -/
 theorem struveK_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     deriv^[2] (struveK ν) z + deriv (struveK ν) z / z + (1 - ν ^ 2 / z ^ 2) * struveK ν z =
       (z / 2) ^ (ν - 1) / (√π * Gamma (ν + 1 / 2)) := by
-  have := slitPlane_ne_zero hz
   have hH := analyticAt_struveH ν hz
   have hY := analyticOnNhd_besselY ν z hz
   rw [show struveK ν = struveH ν - besselY ν from funext (struveK_def ν),
     ← iteratedDeriv_eq_iterate, iteratedDeriv_sub hH.contDiffAt hY.contDiffAt,
     deriv_sub hH.differentiableAt hY.differentiableAt, Pi.sub_apply, iteratedDeriv_eq_iterate,
     iteratedDeriv_eq_iterate]
-  have hY0 : deriv^[2] (besselY ν) z + deriv (besselY ν) z / z +
-      (1 - ν ^ 2 / z ^ 2) * besselY ν z = 0 := by
-    field_simp
-    linear_combination besselY_ode ν hz
+  have hY0 := bessel_ode_div_sq (slitPlane_ne_zero hz) (besselY_ode ν hz)
   linear_combination struveH_ode ν hz - hY0
 
 /-- **The modified Struve equation for `𝐌_ν`** (DLMF 11.2.9): on the slit plane, for every

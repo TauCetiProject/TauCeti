@@ -40,9 +40,18 @@ the inclusion `M ⋉ U ⥤ M ⋉ X` keeping every label; it is fully faithful, s
 full subcategory of `M ⋉ X` on the points of `U`. When `U` is open, this is the restriction of a
 topological action groupoid to a saturated open set of objects.
 
+Finally, let a group `G` act on `M` and on `N`, and let `σ : X → M` and `τ : X → N` be two maps
+from the same type `X`. The pullbacks of `G ⋉ M` along `σ` and of `G ⋉ N` along `τ` both have the
+points of `X` as objects, with arrows from `x` to `y` the labels `g` with `g • σ x = σ y`,
+respectively `g • τ x = τ y`. When the first condition implies the second, keeping the objects and
+the labels is a prefunctor between them
+(`CategoryTheory.InducedCategory.actionCategoryPrefunctor`). For families of slices it compares
+two slice presentations of the same orbit space.
+
 ## Main declarations
 
 * `CategoryTheory.ActionCategory.map`: the functor induced by an equivariant map.
+* `CategoryTheory.ActionCategory.map_congr`: it depends only on the homomorphism and the map.
 * `CategoryTheory.ActionCategory.map_id`, `CategoryTheory.ActionCategory.map_comp`: it preserves
   identities and composites.
 * `CategoryTheory.ActionCategory.faithful_map_iff`, `CategoryTheory.ActionCategory.faithful_map`:
@@ -72,6 +81,8 @@ topological action groupoid to a saturated open set of objects.
 * `CategoryTheory.ActionCategory.range_inclusion_obj`: its objects are the points of the subset.
 * `CategoryTheory.ActionCategory.range_inclusion_total`: for a slice, its arrows are the arrows
   with source and target in the subset.
+* `CategoryTheory.InducedCategory.actionCategoryPrefunctor`: the prefunctor between the pullbacks
+  of two action categories along maps from the same objects that keeps the labels.
 
 ## References
 
@@ -98,6 +109,12 @@ def map (φ : M →* N) (f : X →ₑ[φ] Y) : ActionCategory M X ⥤ ActionCate
     ((map_smulₛₗ f g.hom a.back).symm.trans (congrArg f g.map_val))
   map_id _ := Functor.Elements.hom_ext (map_one φ)
   map_comp g g' := Functor.Elements.hom_ext (map_mul φ g'.hom g.hom)
+
+/-- Equal homomorphisms and equal equivariant maps induce equal functors. -/
+theorem map_congr {φ φ' : M →* N} {f : X →ₑ[φ] Y} {f' : X →ₑ[φ'] Y} (hφ : φ = φ')
+    (hf : ∀ x, f x = f' x) : map φ f = map φ' f' := by
+  subst hφ
+  rw [MulActionHom.ext hf]
 
 variable (φ : M →* N) (f : X →ₑ[φ] Y)
 
@@ -452,3 +469,42 @@ theorem exists_functor_of_sections {U : Set C} [MulAction M U] {σ : M → C →
 end OfSections
 
 end CategoryTheory.ActionCategory
+
+namespace CategoryTheory.InducedCategory
+
+section Prefunctor
+
+variable {G M N X : Type*} [Group G] [MulAction G M] [MulAction G N] {σ : X → M} {τ : X → N}
+
+/-- The prefunctor from the pullback of `G ⋉ M` along `σ` to the pullback of `G ⋉ N` along `τ`
+that is the identity on the common objects `X` and keeps the label of every arrow. It exists when
+every `g` with `g • σ x = σ y` also satisfies `g • τ x = τ y`. -/
+def actionCategoryPrefunctor (h : ∀ (g : G) (x y : X), g • σ x = σ y → g • τ x = τ y) :
+    InducedCategory (ActionCategory G M) (fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ⥤q
+      InducedCategory (ActionCategory G N) (fun x : X ↦ ActionCategory.objEquiv G N (τ x)) where
+  obj x := x
+  map {x y} a :=
+    InducedCategory.homMk
+      (Functor.Elements.homMk a.hom.hom (h _ x y (ActionCategory.hom_smul a.hom)))
+
+variable (h : ∀ (g : G) (x y : X), g • σ x = σ y → g • τ x = τ y)
+
+/-- The prefunctor is the identity on objects. -/
+@[simp]
+theorem actionCategoryPrefunctor_obj (x : X) : (actionCategoryPrefunctor h).obj x = x :=
+  (rfl)
+
+/-- The object map of the prefunctor is the identity of `X`. -/
+theorem actionCategoryPrefunctor_obj_eq_id : (actionCategoryPrefunctor h).obj = id :=
+  funext (actionCategoryPrefunctor_obj h)
+
+/-- The prefunctor keeps the label of every arrow. -/
+@[simp]
+theorem actionCategoryPrefunctor_map_hom_hom {x y : InducedCategory (ActionCategory G M)
+    (fun x : X ↦ ActionCategory.objEquiv G M (σ x))} (a : x ⟶ y) :
+    ((actionCategoryPrefunctor h).map a).hom.hom = a.hom.hom :=
+  (rfl)
+
+end Prefunctor
+
+end CategoryTheory.InducedCategory

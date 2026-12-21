@@ -9,8 +9,9 @@ public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 public import TauCeti.Algebra.Category.GradedModuleCat.BimoduleTensor.Basic
+-- Supplies unopDual_projective for the lifting step in bimoduleModuleTensor_preservesHomology.
 import TauCeti.LinearAlgebra.Dual.Opposite.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.DualHom
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual.Transpose
 
 /-!
 # Exactness of a finite-projective graded bimodule tensor action
@@ -54,12 +55,9 @@ def bimoduleModuleTensorHomEquiv
     [Module.Finite Bᵐᵒᵖ M] [Module.Projective Bᵐᵒᵖ M]
     (N : GradedModuleCat.{vN} Δ.piece) :
     GradedModuleCat.bimoduleModuleTensorObj Γ Δ M N ≃ₗ[k]
-      ((M →ₗ[Bᵐᵒᵖ] B) →ₗ[B] N) := by
-  exact (GradedModuleCat.bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).trans
-    ((BalancedTensorProduct.congr ((unopDualEvalEquiv B M).restrictScalars k)
-      (LinearEquiv.refl k N)
-      (fun a m ↦ (unopDualEvalEquiv B M).map_smul (op a) m) (fun _ _ ↦ rfl)).trans
-      (balancedDualTensorHomEquiv k B (M →ₗ[Bᵐᵒᵖ] B) N))
+      ((M →ₗ[Bᵐᵒᵖ] B) →ₗ[B] N) :=
+  (bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).trans
+    (BalancedTensorProduct.rightDualHomEquivBase k B M N)
 
 /-- The tensor–Hom equivalence evaluates a pure tensor by applying the functional. -/
 @[simp]
@@ -70,17 +68,8 @@ theorem bimoduleModuleTensorHomEquiv_tmul
     bimoduleModuleTensorHomEquiv Γ Δ M N
         (GradedModuleCat.bimoduleModuleTensorTmul Γ Δ M N m n) p =
       p m • n := by
-  have hc := BalancedTensorProduct.congr_tmul
-    ((unopDualEvalEquiv B M).restrictScalars k) (LinearEquiv.refl k N)
-    (fun a m ↦ (unopDualEvalEquiv B M).map_smul (op a) m) (fun _ _ ↦ rfl) m n
-  unfold bimoduleModuleTensorHomEquiv
-  rw [LinearEquiv.trans_apply,
-    GradedModuleCat.bimoduleModuleTensorUnderlyingEquiv_tmul,
-    LinearEquiv.trans_apply]
-  rw [hc]
-  simp only [LinearEquiv.restrictScalars_apply, LinearEquiv.refl_apply,
-    balancedDualTensorHomEquiv_apply, balancedDualTensorHom_tmul,
-    unopDualEvalEquiv_apply]
+  rw [bimoduleModuleTensorHomEquiv, LinearEquiv.trans_apply,
+    bimoduleModuleTensorUnderlyingEquiv_tmul, BalancedTensorProduct.rightDualHomEquivBase_tmul]
 
 /-- The tensor–Hom equivalence is natural in the graded left-module argument. -/
 theorem bimoduleModuleTensorHomEquiv_naturality

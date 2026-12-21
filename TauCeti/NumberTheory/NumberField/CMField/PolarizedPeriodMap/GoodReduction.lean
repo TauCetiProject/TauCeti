@@ -20,7 +20,7 @@ period lattice `Λ_0`, the lattices `Λ_Λ ⊆ Λ_T` over the subgroups `Λ ⊆ 
 `Λ_0`, with theta coordinates `θ_t`, `t ∈ T` (`TauCeti.PolarizedPeriodMap.thetaCoord`). For a
 valuation `v` of `ℂ` with valuation ring `O`, the theta norm (`TauCeti.AppellHumbertData.thetaNorm`)
 is the supremum of the sizes `v (exp (-B (a, a) / 2) f (a))` over the torsion points `a` of
-`V ⧸ Λ_0`, and the ball of `f` (`TauCeti.AppellHumbertData.thetaBall`) is the `O`-module of theta
+`V ⧸ Λ_0`, and the ball of `f` (`TauCeti.AppellHumbertData.normBall`) is the `O`-module of theta
 functions whose theta norm is at most that of `f`.
 
 * The theta coordinates all have the theta norm of `ϑ`, at every valuation, since `a_t` and
@@ -43,7 +43,7 @@ functions whose theta norm is at most that of `f`.
 
 * `TauCeti.PolarizedPeriodMap.thetaNorm_thetaCoord`: `θ_t` has the theta norm of `ϑ`.
 * `TauCeti.PolarizedPeriodMap.hasGoodReduction_one`: good reduction at the trivial valuation.
-* `TauCeti.PolarizedPeriodMap.span_thetaCoord_pow_eq_thetaBall`: integral normal generation of the
+* `TauCeti.PolarizedPeriodMap.span_thetaCoord_pow_eq_normBall`: integral normal generation of the
   theta coordinates.
 * `TauCeti.PolarizedPeriodMap.exists_thetaCoord_apply_ne_zero`: the theta coordinates have no
   common zero.
@@ -117,13 +117,13 @@ variable {x} {ϑ : V → ℂ}
 `Λ_0` has good reduction with level `r`. For every `c ∈ T` and every `j`, the `O`-module spanned by
 the products of `r ^ j` theta coordinates `θ_t` is the ball of `θ_c ^ r ^ j` for
 `r ^ j • (B, χ_D)`. -/
-theorem span_thetaCoord_pow_eq_thetaBall {v : Valuation ℂ ℝ≥0}
+theorem span_thetaCoord_pow_eq_normBall {v : Valuation ℂ ℝ≥0}
     (hG : (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).HasGoodReduction v
       D.paddedNorm)
     (hϑ : ϑ ∈ (x.appellHumbertData (x.latticeOver D.lagrangian) le_rfl).thetaSpace)
     (c : D.dualTorsion) (j : ℕ) :
     Submodule.span v.valuationSubring (Set.range (x.thetaCoord ϑ)) ^ D.paddedNorm ^ j =
-      (D.paddedNorm ^ j • x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).thetaBall
+      (D.paddedNorm ^ j • x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).normBall
         v (x.thetaCoord ϑ c ^ D.paddedNorm ^ j) := by
   have := x.finiteDimensional
   have := x.discreteTopology_latticeOver bot_le
@@ -134,13 +134,13 @@ theorem span_thetaCoord_pow_eq_thetaBall {v : Valuation ℂ ℝ≥0}
   have hθ := thetaCoord_mem_thetaSpace hϑ₀ c
   -- the `θ_t` span the ball of `θ_c`
   have h_span : Submodule.span v.valuationSubring (Set.range (x.thetaCoord ϑ)) =
-      (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).thetaBall v
+      (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).normBall v
         (x.thetaCoord ϑ c) := by
     refine le_antisymm (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun t ↦
-      AppellHumbertData.mem_thetaBall.mpr ⟨thetaCoord_mem_thetaSpace hϑ₀ t, by simp⟩)) fun f hf ↦ ?_
+      AppellHumbertData.mem_normBall.mpr ⟨thetaCoord_mem_thetaSpace hϑ₀ t, by simp⟩)) fun f hf ↦ ?_
     obtain ⟨N, hN, hNL⟩ := hG.exists_val_eq_one_nsmul_mem
-    refine hG.toIsAmpleType.mem_of_mem_thetaBall hN hNL le_rfl rfl hθ hθ
-      (AppellHumbertData.mem_thetaBall.mp hf).1 (fun a ha ↦ ?_) hf
+    refine hG.toIsAmpleType.mem_of_mem_normBall hN hNL le_rfl rfl hθ hθ
+      (AppellHumbertData.mem_normBall.mp hf).1 (fun a ha ↦ ?_) hf
     -- the translate of `θ_c` by `a = Q y ∈ Λ_T` is a multiple of `θ_{[y]_g + c}` by a root of unity
     rw [riemannForm_appellHumbertData, x.dualSubmodule_periodLattice] at ha
     obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp ha
@@ -161,7 +161,7 @@ theorem span_thetaCoord_pow_eq_thetaBall {v : Valuation ℂ ℝ≥0}
   -- `θ_c` is a theta function for `Λ_Λ ⊇ r⁻¹ Λ_0`, with the character twisted by `a_c`
   have hθΛ := thetaCoord_mem_thetaSpace_add_ofAddChar le_rfl hϑ c
   rw [h_span]
-  exact hG.thetaBall_pow_pow (fun u hu ↦ x.mem_latticeOver_lagrangian_of_nsmul_mem hu)
+  exact hG.normBall_pow_pow (fun u hu ↦ x.mem_latticeOver_lagrangian_of_nsmul_mem hu)
     (by simp) hθ hθΛ j
 
 /-- **The theta coordinates have no common zero**: if `ϑ ≠ 0` is a theta function of `(B, χ_D)`
@@ -198,8 +198,8 @@ theorem exists_thetaCoord_apply_ne_zero
   have hθc : Continuous (x.thetaCoord ϑ' 0 ^ D.paddedNorm) :=
     (AppellHumbertData.differentiable_of_mem_thetaSpace (AppellHumbertData.pow_mem_thetaSpace_nsmul
       (thetaCoord_mem_thetaSpace hϑ'₀ 0) _)).continuous
-  have hball := (AppellHumbertData.mem_thetaBall_one hθc hθ0).mpr hf
-  have hspan := span_thetaCoord_pow_eq_thetaBall x.hasGoodReduction_one hϑ' 0 1
+  have hball := (AppellHumbertData.mem_normBall_one hθc hθ0).mpr hf
+  have hspan := span_thetaCoord_pow_eq_normBall x.hasGoodReduction_one hϑ' 0 1
   simp only [pow_one] at hspan
   rw [← hspan] at hball
   -- evaluation at `z` kills the `θ'_t`, hence the forms of positive degree in them

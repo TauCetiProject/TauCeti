@@ -45,6 +45,9 @@ at an object of `\hat{C}_Λ` through its truncations (Stacks, Section 90.7).
 * `TauCeti.Deformation.CompleteLocalAlg.truncation A n`: the object `A ⧸ 𝔪_A ^ (n + 1)` of `C_Λ`,
   with the quotient morphism `TauCeti.Deformation.CompleteLocalAlg.toTruncation` and the
   transition morphisms `TauCeti.Deformation.CompleteLocalAlg.truncationMap`.
+* `TauCeti.Deformation.CompleteLocalAlg.truncationHom f h`: the morphism
+  `A ⧸ 𝔪_A ^ (m + 1) ⟶ B ⧸ 𝔪_B ^ (m' + 1)` induced by a morphism `f : A ⟶ B`, for `m' ≤ m`,
+  compatible with composition and with the transition morphisms.
 * `TauCeti.Deformation.CompleteLocalAlg.truncationDiagram A`: the tower of truncations of `A`,
   and `TauCeti.Deformation.CompleteLocalAlg.truncationCone A`: the cone over it with vertex `A`.
 
@@ -152,6 +155,17 @@ theorem augmentation_comp {A B : CompleteLocalAlg Λ k} (f : A ⟶ B) :
 theorem augmentation_hom_apply {A B : CompleteLocalAlg Λ k} (f : A ⟶ B) (a : A.obj.left) :
     B.augmentation (f.hom.left.hom a) = A.augmentation a :=
   DFunLike.congr_fun (augmentation_comp f) a
+
+/-- A map `R → A` of augmented algebras into an object `A` of `\hat{C}_Λ` is compatible with the
+augmentations. -/
+theorem augmentation_comp_left_hom {R : Over (CommAlgCat.of Λ k)} {A : CompleteLocalAlg Λ k}
+    (f : R ⟶ A.obj) : A.augmentation.comp f.left.hom = R.hom.hom :=
+  congrArg CommAlgCat.Hom.hom (Over.w f)
+
+/-- The elementwise form of `augmentation_comp_left_hom`. -/
+theorem augmentation_left_hom_apply {R : Over (CommAlgCat.of Λ k)} {A : CompleteLocalAlg Λ k}
+    (f : R ⟶ A.obj) (x : R.left) : A.augmentation (f.left.hom x) = R.hom.hom x :=
+  DFunLike.congr_fun (augmentation_comp_left_hom f) x
 
 /-- Every morphism of `\hat{C}_Λ` is a local homomorphism. -/
 instance isLocalHom {A B : CompleteLocalAlg Λ k} (f : A ⟶ B) : IsLocalHom f.hom.left.hom where
@@ -400,6 +414,78 @@ noncomputable def truncationCone : Cone (A.truncationDiagram ⋙ toCompleteLocal
     { app n := A.toTruncation n.unop
       naturality _ _ f :=
         (Category.id_comp _).trans (A.toTruncation_comp_truncationMap (leOfHom f.unop)).symm }
+
+variable {A} {B : CompleteLocalAlg Λ k}
+
+/-- A morphism `f : A ⟶ B` of `\hat{C}_Λ` maps `𝔪_A ^ (m + 1)` into `𝔪_B ^ (m' + 1)` for
+`m' ≤ m`, since it is a local homomorphism. -/
+theorem map_mem_maximalIdeal_pow (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m) {a : A.obj.left}
+    (ha : a ∈ maximalIdeal A.obj.left ^ (m + 1)) :
+    f.hom.left.hom a ∈ maximalIdeal B.obj.left ^ (m' + 1) := by
+  have hmap := Ideal.mem_map_of_mem (f.hom.left.hom : A.obj.left →+* B.obj.left) ha
+  rw [Ideal.map_pow] at hmap
+  exact Ideal.pow_le_pow_right (by omega) (Ideal.pow_right_mono (map_maximalIdeal_le _) _ hmap)
+
+/-- The morphism `A ⧸ 𝔪_A ^ (m + 1) ⟶ B ⧸ 𝔪_B ^ (m' + 1)` of `C_Λ` induced by a morphism
+`f : A ⟶ B` of `\hat{C}_Λ`, for `m' ≤ m`. -/
+noncomputable def truncationHom (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m) :
+    A.truncation m ⟶ B.truncation m' :=
+  ArtinLocalAlg.homMk' (Ideal.quotientMapₐ _ f.hom.left.hom
+      fun _ ha ↦ Ideal.mem_comap.mpr (map_mem_maximalIdeal_pow f h ha)) <| by
+    ext x
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    exact (B.augmentation_truncation_mk m' _).trans
+      ((augmentation_hom_apply f a).trans (A.augmentation_truncation_mk m a).symm)
+
+/-- The morphism `truncationHom f h` takes the class of `a` to the class of `f a`. -/
+@[simp]
+theorem truncationHom_hom_left_hom_mk (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m) (a : A.obj.left) :
+    (truncationHom f h).hom.left.hom (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1)) a) =
+      Ideal.Quotient.mk (maximalIdeal B.obj.left ^ (m' + 1)) (f.hom.left.hom a) :=
+  (DFunLike.congr_fun (ArtinLocalAlg.homMk'_hom_left_hom _ _) _).trans
+    (Ideal.quotient_map_mkₐ _ _ _)
+
+/-- The morphism `truncationHom f h` is the morphism of truncations induced by `f`: it commutes
+with the quotient morphisms. -/
+@[reassoc (attr := simp)]
+theorem toTruncation_comp_truncationHom (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m) :
+    A.toTruncation m ≫ (toCompleteLocalAlg Λ k).map (truncationHom f h) =
+      f ≫ B.toTruncation m' := by
+  ext a
+  simp only [comp_hom_left_hom_apply, toCompleteLocalAlg_map_hom_left_hom,
+    toTruncation_hom_left_hom_apply]
+  exact truncationHom_hom_left_hom_mk f h a
+
+/-- The morphism of truncations induced by the identity is the transition morphism. -/
+@[simp]
+theorem truncationHom_id {m m' : ℕ} (h : m' ≤ m) : truncationHom (𝟙 A) h = A.truncationMap h := by
+  apply toTruncation_cancel
+  simp
+
+/-- Morphisms of truncations induced by composable morphisms of `\hat{C}_Λ` compose. -/
+@[reassoc (attr := simp)]
+theorem truncationHom_comp_truncationHom {C : CompleteLocalAlg Λ k} (f : A ⟶ B) (g : B ⟶ C)
+    {l m n : ℕ} (hmn : m ≤ n) (hlm : l ≤ m) :
+    truncationHom f hmn ≫ truncationHom g hlm = truncationHom (f ≫ g) (hlm.trans hmn) := by
+  apply toTruncation_cancel
+  simp only [Functor.map_comp, toTruncation_comp_truncationHom_assoc,
+    toTruncation_comp_truncationHom, Category.assoc]
+
+/-- A transition morphism followed by a morphism of truncations is a morphism of truncations. -/
+@[reassoc (attr := simp)]
+theorem truncationMap_comp_truncationHom (f : A ⟶ B) {l m n : ℕ} (hmn : m ≤ n) (hlm : l ≤ m) :
+    A.truncationMap hmn ≫ truncationHom f hlm = truncationHom f (hlm.trans hmn) := by
+  apply toTruncation_cancel
+  simp only [Functor.map_comp, toTruncation_comp_truncationMap_assoc,
+    toTruncation_comp_truncationHom]
+
+/-- A morphism of truncations followed by a transition morphism is a morphism of truncations. -/
+@[reassoc (attr := simp)]
+theorem truncationHom_comp_truncationMap (f : A ⟶ B) {l m n : ℕ} (hmn : m ≤ n) (hlm : l ≤ m) :
+    truncationHom f hmn ≫ B.truncationMap hlm = truncationHom f (hlm.trans hmn) := by
+  apply toTruncation_cancel
+  simp only [Functor.map_comp, toTruncation_comp_truncationHom_assoc,
+    toTruncation_comp_truncationMap, toTruncation_comp_truncationHom]
 
 end Truncation
 

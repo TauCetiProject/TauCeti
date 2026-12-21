@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
@@ -18,7 +19,8 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 
 A Hecke character restricts to a circle-valued character of the norm-one ideles and is trivial
 on the principal ideles in that subgroup. For a splitting character, the restriction has
-weight one in the chosen CM type and trivial tame part. Its pullback along `x ↦ x / conj x`
+weight one in the chosen CM type and trivial tame part, also as `TauCeti.CMType.HasWeightTamePart`
+on the kernel of the relative norm. Its pullback along `x ↦ x / conj x`
 recovers the square of the splitting character.
 
 For a CM field `E`, the same restriction with values in `ℂˣ` is an automorphic character of the
@@ -48,9 +50,7 @@ variable {K E : Type*} [Field K] [NumberField K] [Field E] [NumberField E] [Alge
 /-- A Hecke character takes values of absolute value one on the relative norm-one ideles. -/
 theorem norm_apply_normOneIdeles (χ : HeckeCharacter E) (x : normOneIdeles K E) :
     ‖(χ (x.val : IdeleClassGroup (𝓞 E) E) : ℂ)‖ = 1 := by
-  have hx := mem_normOneIdeles_iff.mp x.property
-  rw [χ.norm_apply_eq_rpow_shift, ideleClassNorm_mk,
-    ← ideleNorm_ideleNormMap (K := K) x.val, hx, map_one]
+  rw [χ.norm_apply_eq_rpow_shift, ideleClassNorm_mk, ideleNorm_eq_one_of_normOneIdeles]
   simp
 
 /-- Restrict a Hecke character to the norm-one ideles of `E/K`, with values in the circle. -/
@@ -151,6 +151,16 @@ theorem normOneRestriction_apply_of_mem_integralUnits (hυ : υ.IsSplitting Φ)
   have h := (Completion.isometry_extensionEmbedding w).norm_map_of_map_zero (map_zero _)
     (w.ideleInfiniteCoord x.val : w.Completion)
   rw [← h, hnorm, Complex.ofReal_one, div_one]
+
+/-- Read on the kernel of the relative norm, the restriction of a splitting character has weight
+one and trivial tame part at any finite set of places. -/
+theorem hasWeightTamePart_normOneRestriction (hυ : υ.IsSplitting Φ)
+    {Q : Finset (HeightOneSpectrum (𝓞 E))} :
+    Φ.HasWeightTamePart (Q := Q) 1 1 υ.normOneRestriction := by
+  refine CMType.hasWeightTamePart_iff.mpr fun x hx ↦ Circle.ext ?_
+  simp only [Pi.one_apply, one_apply, Finset.prod_const_one, mul_one]
+  refine (hυ.normOneRestriction_apply_of_mem_integralUnits x hx).trans ?_
+  simp only [CMType.coe_normOneWeightCharacter_apply, Pi.one_apply, zpow_one]
 
 end IsSplitting
 

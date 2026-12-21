@@ -68,6 +68,9 @@ off from a single fibre near whose points the map is holomorphic and not constan
   holomorphic map is its local multiplicity.
 * `TauCeti.RiemannSurface.localIndex_complexHomologicalOrientation_pos_iff`: it is positive
   exactly when the map is not constant near the point.
+* `TauCeti.RiemannSurface.exists_eventuallyEq_and_localIndex_complexHomologicalOrientation_eq`:
+  the local index of a continuous complex function is the local index on `ℂ` of its coordinate
+  expression in a chart.
 * `TauCeti.RiemannSurface.localDegree_complexHomologicalOrientation`: the local degree over a
   finite fibre is the fibre sum of local multiplicities.
 * `TauCeti.RiemannSurface.degree_complexHomologicalOrientation`: the degree of a proper map is
@@ -138,6 +141,43 @@ theorem localIndex_complexHomologicalOrientation_pos_iff (f : C(X, Y)) {x : X}
     0 < (complexHomologicalOrientation X).localIndex (complexHomologicalOrientation Y) f x ↔
       ¬ EventuallyConst f (𝓝 x) := by
   rw [localIndex_complexHomologicalOrientation f hf, Nat.cast_pos, localMultiplicity_pos_iff hf]
+
+/-- **The local index of a complex function read in a chart.** Let `f : X → ℂ` be continuous on
+a Riemann surface, and let `φ : ℂ → ℂ` be a coordinate expression of `f` near `x` in the chart
+`c` at `x`: `φ (c y) = f y` for `y` near `x`. Then there is a continuous `G : ℂ → ℂ` agreeing
+with `φ` near `c x` whose local index at `c x`, for the canonical homological orientation of `ℂ`
+on both sides, is the local index of `f` at `x`. No regularity of `f` is needed: this lets a
+statement about the local index of a function on `ℂ` given near a point, such as a positivity
+statement for a solution of a Cauchy–Riemann inequality, be read on `X`. -/
+theorem exists_eventuallyEq_and_localIndex_complexHomologicalOrientation_eq (f : C(X, ℂ))
+    {x : X} {φ : ℂ → ℂ} (hφ : ∀ᶠ y in 𝓝 x, φ (chartAt ℂ x y) = f y) :
+    ∃ G : C(ℂ, ℂ), G =ᶠ[𝓝 (chartAt ℂ x x)] φ ∧
+      (complexHomologicalOrientation X).localIndex (complexHomologicalOrientation ℂ) f x =
+        (complexHomologicalOrientation ℂ).localIndex (complexHomologicalOrientation ℂ) G
+          (chartAt ℂ x x) := by
+  set c := chartAt ℂ x
+  -- The chart source `U`, with `f` restricted to a map `g : U → ℂ`, embedded into `ℂ` by `c`.
+  let U : Opens X := ⟨c.source, c.open_source⟩
+  let V : Opens ℂ := ⊤
+  let g : C(U, V) := ⟨fun u ↦ ⟨f u, trivial⟩, by fun_prop⟩
+  let x' : U := ⟨x, mem_chart_source ℂ x⟩
+  have hU : (U : Set X) ⊆ c.source := subset_rfl
+  have hj : IsOpenEmbedding (c ∘ Subtype.val : U → ℂ) :=
+    c.isOpenEmbedding_comp U.isOpenEmbedding' (by simpa using hU)
+  obtain ⟨G, hG, hGi⟩ :=
+    (complexHomologicalOrientation ℂ).exists_eventuallyEq_and_localIndex_comap_eq
+      (complexHomologicalOrientation ℂ) Complex.finrank_real_complex hj V.isOpenEmbedding' (f := g)
+      (x := x') ((continuous_subtypeVal.tendsto x').eventually hφ)
+  refine ⟨G, hG, ?_⟩
+  -- The local index of `f` at `x` is that of `g` at `x'`, for the orientation of `U` restricted
+  -- from `X`, which is the one pulled back from `ℂ` along the chart.
+  have h := (complexHomologicalOrientation X).localIndex_comap
+    (complexHomologicalOrientation ℂ) Complex.finrank_real_complex U.isOpenEmbedding'
+    V.isOpenEmbedding' (f := g) (g := f) (x := x') (.of_forall fun _ ↦ rfl)
+  rw [comap_subtypeVal_complexHomologicalOrientation (M := X),
+    ← comap_complexHomologicalOrientation_of_mem_maximalAtlas (chart_mem_maximalAtlas x) hU,
+    hGi] at h
+  exact h.symm
 
 /-- **The local degree of a holomorphic map is its fibre sum.** If the fibre of `f : X → Y` over
 `y` is finite and `f` is holomorphic near each of its points, the local degree of `f` at `y`, for

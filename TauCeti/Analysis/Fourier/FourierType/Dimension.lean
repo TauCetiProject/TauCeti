@@ -10,6 +10,7 @@ import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Prod
 import TauCeti.Analysis.Normed.Lp.WithLp
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -43,16 +44,20 @@ spaces of different dimensions.
   (`TauCeti.FourierBound.eLpNorm_fourier_mul_le_of_withLp_prod`), so the bound on `V` loses the
   factor `‖g‖_p / ‖𝓕 g‖_q` (`TauCeti.FourierBound.of_withLp_prod_of_eLpNorm_le`). The Gaussian
   `exp (-π ‖w‖²)` is its own Fourier transform, and it gives the factor
-  `(q ^ (1 / q) / p ^ (1 / p)) ^ (dim W / 2)` (`TauCeti.FourierBound.of_withLp_prod`).
+  `(q ^ (1 / q) / p ^ (1 / p)) ^ (dim W / 2)` (`TauCeti.FourierBound.of_withLp_prod`). Its bases
+  `r ^ (1 / r)` are positive for every exponent `r ≠ 0`, including `r = ∞`
+  (`ENNReal.toReal_rpow_inv_toReal_pos` in `TauCeti.Analysis.SpecialFunctions.Pow.Real`).
 
-Iterating these, with `F_d` the best Fourier bound in dimension `d ≥ 1` at the conjugate exponents
-`(p, p')`, `1 ≤ p ≤ 2`:
-
-`(p ^ (1 / p) / p' ^ (1 / p')) ^ ((d - 1) / 2) F₁ ≤ F_d ≤ F₁ ^ d`
-
+Iterating these transfers admissible bounds between positive dimensions
 (`TauCeti.FourierBound.pow_finrank`, `TauCeti.FourierBound.of_finrank_le`, and
 `TauCeti.fourierBound_euclideanSpace_dimension` on `ℝᵈ`). In particular a Banach space has Fourier
 type `p` in one positive dimension exactly when it has Fourier type `p` in every positive dimension.
+For `F_d = TauCeti.fourierENorm X (EuclideanSpace ℝ (Fin d)) p p'`, the comparison
+
+`(p ^ (1 / p) / p' ^ (1 / p')) ^ ((d - 1) / 2) F₁ ≤ F_d ≤ F₁ ^ d`
+
+at conjugate exponents `(p, p')`, `1 ≤ p ≤ 2`, and `d ≥ 1` is proved by
+`TauCeti.fourierENorm_euclideanSpace_dimension` in `TauCeti.Analysis.Fourier.FourierType.Norm`.
 
 ## References
 
@@ -142,14 +147,10 @@ theorem FourierBound.of_withLp_prod [CompleteSpace X]
     rw [← SchwartzMap.fourier_coe, SchwartzMap.fourier_gaussian_pi]
   have hgr {r : ℝ≥0∞} (hr : r ≠ 0) := SchwartzMap.eLpNorm_gaussian_pi (V := W) hr
   -- The bases `a = p ^ (1 / p)` and `b = q ^ (1 / q)` are positive.
-  have hpos {r : ℝ≥0∞} (hr : 1 ≤ r) : 0 < r.toReal ^ (r⁻¹).toReal := by
-    rcases eq_or_ne r ∞ with rfl | hr'
-    · simp
-    · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos (zero_lt_one.trans_le hr).ne' hr') _
   set a := p.toReal ^ (p⁻¹).toReal
   set b := q.toReal ^ (q⁻¹).toReal
-  have ha : 0 < a := hpos Fact.out
-  have hb : 0 < b := hpos Fact.out
+  have ha : 0 < a := ENNReal.toReal_rpow_inv_toReal_pos hp₀
+  have hb : 0 < b := ENNReal.toReal_rpow_inv_toReal_pos hq₀
   refine h.of_withLp_prod_of_eLpNorm_le hp g.integrable ?_ ?_ (le_of_eq ?_)
   · rw [hFg, hgr hq₀, ne_eq, ENNReal.ofReal_eq_zero, not_le]
     exact Real.rpow_pos_of_pos hb _
@@ -287,8 +288,7 @@ theorem FourierBound.of_finrank_le [CompleteSpace X] (h : FourierBound X W p q A
 exponent, and `d ≥ 1`. A Fourier bound `A` for `X` on `ℝ` gives the Fourier bound `A ^ d` on `ℝᵈ`,
 and a Fourier bound `A` on `ℝᵈ` gives the Fourier bound
 `A (q ^ (1 / q) / p ^ (1 / p)) ^ ((d - 1) / 2)` on `ℝ`. Hence `X` has Fourier type `p` on `ℝ`
-exactly when it has Fourier type `p` on `ℝᵈ`, and with `F_d` the best constant,
-`(p ^ (1 / p) / q ^ (1 / q)) ^ ((d - 1) / 2) F₁ ≤ F_d ≤ F₁ ^ d`. -/
+exactly when it has Fourier type `p` on `ℝᵈ`. -/
 theorem fourierBound_euclideanSpace_dimension [CompleteSpace X] {d : ℕ} (hd : 0 < d)
     (hp : p ≤ 2) (hpq : p⁻¹ + q⁻¹ = 1) (A : ℝ≥0) :
     (FourierBound X (EuclideanSpace ℝ (Fin 1)) p q A →

@@ -297,6 +297,14 @@ theorem AtWorstNodalOfRelativeDimensionOne.syntomic
     (P := @SyntomicOfRelativeDimension 1) (f ∣_ U.val) e.hom]
   exact he.syntomic
 
+/-- A nodal curve over a field has Krull dimension at most one. -/
+theorem _root_.AlgebraicGeometry.Scheme.topologicalKrullDim_le_one_of_atWorstNodal
+    {K : Type u} [Field K] (X : Scheme.{u}) [X.Over (Spec (.of K))]
+    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) :
+    topologicalKrullDim X ≤ 1 := by
+  have : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of K)) := hnodal.syntomic
+  exact_mod_cast (relativeDimensionLE_iff_of_field (d := 1) (X ↘ Spec (.of K))).mp inferInstance
+
 /-- An étale neighbourhood of a nodal relative curve is a nodal relative curve. -/
 theorem AtWorstNodalOfRelativeDimensionOne.comp_of_etale
     {X Y S : Scheme.{u}} {f : Y ⟶ S} (h : AtWorstNodalOfRelativeDimensionOne f)

@@ -5,9 +5,12 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.Distributions.Gaussian.Projection
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Gaussian.HeatKernel
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Independence.Map
@@ -22,6 +25,12 @@ dimension of the subspace. Projections onto two orthogonal subspaces are indepen
 at zero scale. In dimension at least `3` the real-valued reciprocal `(‖x‖ ^ 2)⁻¹`, which takes
 the value `0` at the origin, is integrable under `N(θ, v I)`
 (`TauCeti.Probability.integrable_inv_norm_sq_multivariateGaussian`).
+
+For `v > 0` the law `N(m, v I)` is Lebesgue measure tilted by `x ↦ -‖x - m‖² / (2 v)`
+(`TauCeti.Probability.multivariateGaussian_smul_one_eq_tilted`). Consequently, tilting by
+`x ↦ f x + ⟪g, x⟫` is tilting the law centred at `m + v g` by `f`
+(`TauCeti.Probability.multivariateGaussian_smul_one_tilted_add_inner`): the linear part of a tilt
+of an isotropic Gaussian law is absorbed by a translation, as in the Cameron–Martin formula.
 -/
 
 public section
@@ -125,6 +134,7 @@ end Isotropic
 end ProbabilityTheory
 
 open Real
+open scoped RealInnerProductSpace
 
 namespace TauCeti.Probability
 
@@ -165,5 +175,41 @@ theorem integrable_inv_norm_sq_multivariateGaussian (hι : 3 ≤ Fintype.card ι
   · rw [Set.indicator_of_notMem hx, mul_zero, zero_add]
     have h1 : 1 ≤ ‖x‖ ^ 2 := one_le_pow₀ (by simpa using hx)
     exact mul_le_of_le_one_right (hφnn x) (inv_le_one_of_one_le₀ h1)
+
+/-- The exponent of the density of `N(m, v I)`: `-⟪x - m, (v I)⁻¹ (x - m)⟫ / 2` is
+`-‖x - m‖² / (2 v)`. -/
+private lemma neg_inner_smul_one_inv_div_two {v : ℝ} (hv : 0 < v) (m x : EuclideanSpace ℝ ι) :
+    -⟪x - m, (v • (1 : Matrix ι ι ℝ))⁻¹.toEuclideanLin (x - m)⟫ / 2 = -‖x - m‖ ^ 2 / (2 * v) := by
+  rw [Matrix.inner_toEuclideanLin_smul_one_inv, RCLike.ofReal_real_eq_id, id_eq]
+  field_simp
+
+/-- **An isotropic Gaussian law is a Gibbs measure.** For `v > 0`, `N(m, v I)` is Lebesgue measure
+tilted by `x ↦ -‖x - m‖² / (2 v)`. -/
+theorem multivariateGaussian_smul_one_eq_tilted {v : ℝ} (hv : 0 < v) (m : EuclideanSpace ℝ ι) :
+    multivariateGaussian m (v • 1) = volume.tilted fun x ↦ -‖x - m‖ ^ 2 / (2 * v) := by
+  simp_rw [multivariateGaussian_eq_tilted (Matrix.PosDef.one.smul hv) m,
+    neg_inner_smul_one_inv_div_two hv m]
+
+/-- **Tilting an isotropic Gaussian law by a linear function moves its centre.** For `v > 0`,
+tilting `N(a, v I)` by `x ↦ f x + ⟪g, x⟫` is tilting `N(a + v g, v I)` by `f`. No integrability
+of `exp ∘ f` is needed: without it both sides are zero. -/
+theorem multivariateGaussian_smul_one_tilted_add_inner {v : ℝ} (hv : 0 < v)
+    (a g : EuclideanSpace ℝ ι) (f : EuclideanSpace ℝ ι → ℝ) :
+    (multivariateGaussian a (v • 1)).tilted (fun x ↦ f x + ⟪g, x⟫) =
+      (multivariateGaussian (a + v • g) (v • 1)).tilted f := by
+  have hint (m : EuclideanSpace ℝ ι) : Integrable fun x ↦ exp (-‖x - m‖ ^ 2 / (2 * v)) := by
+    simpa only [neg_inner_smul_one_inv_div_two hv m] using
+      integrable_exp_neg_inner_div_two (Matrix.PosDef.one.smul hv) m
+  rw [multivariateGaussian_smul_one_eq_tilted hv, multivariateGaussian_smul_one_eq_tilted hv,
+    tilted_tilted (hint a), tilted_tilted (hint _)]
+  conv_rhs => rw [← Measure.tilted_add_const _ _ (⟪g, a⟫ + v * ‖g‖ ^ 2 / 2)]
+  congr 1
+  funext x
+  -- The exponents differ by the constant `⟪g, a⟫ + v ‖g‖² / 2`.
+  simp only [Pi.add_apply]
+  rw [norm_sub_rev x (a + v • g), TauCeti.norm_add_smul_sub_sq a g x v, norm_sub_rev a x,
+    inner_sub_right]
+  field_simp
+  ring
 
 end TauCeti.Probability

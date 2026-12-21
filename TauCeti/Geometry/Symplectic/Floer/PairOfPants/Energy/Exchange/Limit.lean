@@ -120,7 +120,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
   {H : Puncture → ℝ → M → ℝ} {c : ℝ}
 
-variable [IsManifold I ⊤ M]
+variable [IsManifold I (⊤ : ℕ∞) M]
 
 /-- **The curvature of the input-exchange family is integrable, for a manifold target.** Along a
 map `u` which is continuous on `S`, the curvature of the member `c ∈ [0, 1]` of the family of

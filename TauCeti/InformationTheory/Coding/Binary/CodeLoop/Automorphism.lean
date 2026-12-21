@@ -48,6 +48,8 @@ Monster.
 
 ## Main results
 
+* `TauCeti.BinaryCode.associatorForm_smul_smul_apply`: the associator form of a code is invariant
+  under the coordinate permutations preserving the code.
 * `TauCeti.BinaryCode.CodeLoop.exists_mulEquiv_forall_word_eq_apply`: an additive isomorphism of
   codes that preserves weights modulo eight lifts to an isomorphism of their code loops.
 * `TauCeti.BinaryCode.CodeLoop.mem_range_diagonalAut_iff`: the automorphisms of a code loop above
@@ -56,6 +58,16 @@ Monster.
   `TauCeti.BinaryCode.CodeLoop.range_diagonalStandardAut`,
   `TauCeti.BinaryCode.CodeLoop.diagonalStandardAut_injective`: the standard automorphisms are an
   extension of the permutation automorphism group of the code by the dual of the code.
+* `TauCeti.BinaryCode.CodeLoop.sign_apply_of_apply_ofSign`,
+  `TauCeti.BinaryCode.CodeLoop.sign_apply_add_of_apply_ofSign`: the signs of the images under a
+  multiplicative map of code loops that fixes the signs, and their additivity in the codeword up
+  to the two factor sets.
+* `TauCeti.BinaryCode.CodeLoop.sign_standardAut_apply_add`: that additivity for a standard
+  automorphism.
+* `TauCeti.BinaryCode.CodeLoop.apply_neg_one_of_mem_range_standardAutToMulAut`,
+  `TauCeti.BinaryCode.CodeLoop.apply_eq_or_eq_neg_of_mem_range_standardAutToMulAut`: the
+  automorphisms of the loop underlying the standard automorphisms fix `-1` and carry an element
+  above the all-ones word to itself or to its negative.
 * `TauCeti.BinaryCode.CodeLoop.natCard_standardAut`: the number of standard automorphisms.
 * `TauCeti.BinaryCode.CodeLoop.standardAutToMulAut_injective`: a standard automorphism is
   determined by its automorphism of the loop when the permutation automorphisms of the code act
@@ -77,6 +89,20 @@ open Finset Matrix
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] {C : LinearCode (ZMod 2) ι}
   {D : LinearCode (ZMod 2) κ}
+
+/-! ### The associator form and coordinate permutations -/
+
+/-- **The associator form is invariant under the coordinate permutations preserving the code**:
+for such a permutation `e`, the codewords `e • d`, `e • d'` and `f` meet in as many coordinates
+as `d`, `d'` and `e⁻¹ • f`. -/
+theorem associatorForm_smul_smul_apply (e : permutationAut C) (d d' f : C) :
+    associatorForm C (e • d) (e • d') f = associatorForm C d d' (e⁻¹ • f) := by
+  obtain ⟨σ, hσ⟩ := mem_permutationGroup.mp (permutationAut_le_permutationGroup e.property)
+  obtain ⟨g, rfl⟩ : ∃ g : C, f = e • g := ⟨e⁻¹ • f, (smul_inv_smul e f).symm⟩
+  simp only [inv_smul_smul, associatorForm_apply, coe_smul_permutationAut, ← hσ,
+    LinearEquiv.funCongrLeft_apply, dotProduct, Pi.mul_apply, LinearMap.funLeft_apply]
+  exact Equiv.sum_comp σ.symm fun i ↦
+    (d : ι → ZMod 2) i * (d' : ι → ZMod 2) i * (g : ι → ZMod 2) i
 
 /-! ### Pulling back factor sets -/
 
@@ -176,6 +202,34 @@ theorem apply_ofSign_of_word_eq_zero {θ : LoopFactorSet C} {θ' : LoopFactorSet
     revert b
     decide
 
+/-- A multiplicative map of code loops that fixes `-1` commutes with negation. -/
+theorem apply_neg_of_apply_neg_one {θ : LoopFactorSet C} {θ' : LoopFactorSet D} {F : Type*}
+    [FunLike F (CodeLoop θ) (CodeLoop θ')] [MulHomClass F (CodeLoop θ) (CodeLoop θ')] (f : F)
+    (hf : f (-1) = -1) (x : CodeLoop θ) : f (-x) = -f x := by
+  rw [← neg_one_mul, map_mul, hf, neg_one_mul]
+
+/-- A multiplicative map of code loops that fixes the signs changes the sign of an element by the
+sign of the image of the element of sign zero above the same codeword. -/
+theorem sign_apply_of_apply_ofSign {θ : LoopFactorSet C} {θ' : LoopFactorSet D} {F : Type*}
+    [FunLike F (CodeLoop θ) (CodeLoop θ')] [MulHomClass F (CodeLoop θ) (CodeLoop θ')] (f : F)
+    (hf : ∀ a, f (ofSign a) = ofSign a) (x : CodeLoop θ) :
+    (f x).sign = x.sign + (f ⟨0, x.word⟩).sign := by
+  have hx : x = ofSign x.sign * ⟨0, x.word⟩ := by rw [ofSign_mul, add_zero]
+  simpa [hf] using congrArg (fun y ↦ (f y).sign) hx
+
+/-- The signs of the images of the elements of sign zero under a multiplicative map `f` of code
+loops that fixes the signs are additive in the codeword up to the two factor sets: the sign above
+`d + e` is the sum of the signs above `d` and `e`, of `θ(d, e)` and of the value of `θ'` at the
+codewords below the images of the elements of sign zero above `d` and `e`. -/
+theorem sign_apply_add_of_apply_ofSign {θ : LoopFactorSet C} {θ' : LoopFactorSet D} {F : Type*}
+    [FunLike F (CodeLoop θ) (CodeLoop θ')] [MulHomClass F (CodeLoop θ) (CodeLoop θ')] (f : F)
+    (hf : ∀ a, f (ofSign a) = ofSign a) (d e : C) :
+    (f ⟨0, d + e⟩).sign = (f ⟨0, d⟩).sign + (f ⟨0, e⟩).sign + θ d e +
+      θ' (f ⟨0, d⟩).word (f ⟨0, e⟩).word := by
+  have h := congrArg sign (map_mul f ⟨0, d⟩ ⟨0, e⟩)
+  simp only [sign_apply_of_apply_ofSign f hf (_ * _), mul_sign, mul_word, zero_add] at h
+  grind
+
 /-! ### Diagonal automorphisms -/
 
 variable {θ : LoopFactorSet C}
@@ -200,6 +254,11 @@ theorem diagonalAut_apply_eq_ofSign_mul (χ : Multiplicative (Module.Dual (ZMod 
     (x : CodeLoop θ) : diagonalAut θ χ x = ofSign (χ.toAdd x.word) * x := by
   rw [ofSign_mul, diagonalAut_apply, add_comm]
 
+/-- A diagonal automorphism fixes the codeword below an element of the code loop. -/
+theorem word_diagonalAut_apply (χ : Multiplicative (Module.Dual (ZMod 2) C)) (x : CodeLoop θ) :
+    (diagonalAut θ χ x).word = x.word := by
+  rw [diagonalAut_apply]
+
 /-- Distinct linear forms give distinct diagonal automorphisms. -/
 theorem diagonalAut_injective : Function.Injective (diagonalAut θ) := fun χ ψ h ↦ by
   refine Multiplicative.toAdd.injective (LinearMap.ext fun d ↦ ?_)
@@ -217,15 +276,12 @@ theorem mem_range_diagonalAut_iff {f : MulAut (CodeLoop θ)} :
     apply_ofSign_of_word_eq_zero f (by rw [hf, ofSign_word]) a
   -- so it is determined by the signs `φ` of the images of the elements of sign zero.
   have hsplit (x : CodeLoop θ) :
-      f x = ⟨x.sign + (f ⟨0, x.word⟩).sign, x.word⟩ := by
-    have hx : x = ofSign x.sign * ⟨0, x.word⟩ := by rw [ofSign_mul, add_zero]
-    conv_lhs => rw [hx, map_mul, hsign, ofSign_mul, hf]
+      f x = ⟨x.sign + (f ⟨0, x.word⟩).sign, x.word⟩ :=
+    CodeLoop.ext (sign_apply_of_apply_ofSign f hsign x) (hf x)
   -- These signs are additive in the codeword, because `f` preserves products.
   have hadd (d e : C) : (f ⟨0, d + e⟩).sign = (f ⟨0, d⟩).sign + (f ⟨0, e⟩).sign := by
-    have h := congrArg sign (map_mul f ⟨0, d⟩ ⟨0, e⟩)
-    rw [hsplit (⟨0, d⟩ * ⟨0, e⟩)] at h
-    simp only [mul_sign, mul_word, hf, zero_add] at h
-    grind
+    rw [sign_apply_add_of_apply_ofSign f hsign, hf, hf, add_assoc, CharTwo.add_self_eq_zero,
+      add_zero]
   refine ⟨Multiplicative.ofAdd (AddMonoidHom.toZModLinearMap 2
     (AddMonoidHom.mk' (fun d ↦ (f ⟨0, d⟩).sign) hadd)), MulEquiv.ext fun x ↦ ?_⟩
   rw [hsplit x, diagonalAut_apply, toAdd_ofAdd, AddMonoidHom.coe_toZModLinearMap,
@@ -280,6 +336,34 @@ theorem standardAut_apply_ofSign (p : standardAut θ) (a : ZMod 2) :
     p.val.1 (ofSign a) = ofSign a :=
   apply_ofSign_of_word_eq_zero _ (by rw [p.property, ofSign_word, smul_zero]) a
 
+/-- An automorphism of a code loop that underlies a standard automorphism fixes the sign `-1`. -/
+theorem apply_neg_one_of_mem_range_standardAutToMulAut {f : MulAut (CodeLoop θ)}
+    (hf : f ∈ (standardAutToMulAut θ).range) : f (-1) = -1 := by
+  obtain ⟨p, rfl⟩ := hf
+  rw [standardAutToMulAut_apply, ← ofSign_one, standardAut_apply_ofSign]
+
+/-- An automorphism of a code loop that underlies a standard automorphism carries an element `w`
+above the all-ones word to `w` or to `-w`: the coordinate permutations fix the all-ones word. -/
+theorem apply_eq_or_eq_neg_of_mem_range_standardAutToMulAut {f : MulAut (CodeLoop θ)}
+    (hf : f ∈ (standardAutToMulAut θ).range) {w : CodeLoop θ}
+    (hw : (w.word : ι → ZMod 2) = 1) : f w = w ∨ f w = -w := by
+  obtain ⟨p, rfl⟩ := hf
+  obtain ⟨e, he⟩ := mem_permutationGroup.mp (permutationAut_le_permutationGroup p.val.2.property)
+  refine word_eq_word_iff.mp (Subtype.ext ?_)
+  rw [standardAutToMulAut_apply, word_standardAut_apply, coe_smul_permutationAut, ← he, hw]
+  ext
+  simp
+
+/-- The signs of the images under a standard automorphism of the elements of sign zero are
+additive in the codeword up to the factor set and its transport along the coordinate permutation
+`e` below the automorphism: the sign above `d + d'` is the sum of the signs above `d` and `d'`,
+of `θ(d, d')` and of `θ(e • d, e • d')`. -/
+theorem sign_standardAut_apply_add (p : standardAut θ) (d d' : C) :
+    (p.val.1 ⟨0, d + d'⟩).sign = (p.val.1 ⟨0, d⟩).sign + (p.val.1 ⟨0, d'⟩).sign + θ d d' +
+      θ (p.val.2 • d) (p.val.2 • d') := by
+  rw [sign_apply_add_of_apply_ofSign _ (standardAut_apply_ofSign p), word_standardAut_apply,
+    word_standardAut_apply]
+
 /-- An automorphism of a code loop underlies a standard automorphism exactly when it lies above a
 coordinate permutation preserving the code. -/
 theorem mem_range_standardAutToMulAut_iff {f : MulAut (CodeLoop θ)} :
@@ -319,6 +403,13 @@ theorem coe_diagonalStandardAut_apply (χ : Multiplicative (Module.Dual (ZMod 2)
 /-- Distinct linear forms give distinct standard automorphisms. -/
 theorem diagonalStandardAut_injective : Function.Injective (diagonalStandardAut θ) :=
   fun _ _ h ↦ diagonalAut_injective congr(($h : MulAut (CodeLoop θ) × permutationAut C).1)
+
+/-- The diagonal automorphisms of a code loop underlie standard automorphisms. -/
+theorem range_diagonalAut_le_range_standardAutToMulAut :
+    (diagonalAut θ).range ≤ (standardAutToMulAut θ).range := by
+  rintro _ ⟨χ, rfl⟩
+  exact ⟨diagonalStandardAut θ χ, by
+    rw [standardAutToMulAut_apply, coe_diagonalStandardAut_apply]⟩
 
 /-- **The standard automorphisms above the identity permutation are the diagonal
 automorphisms.** -/

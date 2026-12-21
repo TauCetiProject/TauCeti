@@ -73,7 +73,7 @@ private theorem integral_norm_sq_tailVec_le {ι Y : Type*} [Fintype ι]
     simpa only [← Function.comp_def, gaussianSumCLM_basisFun] using
       (gaussianSumCLM y).summingENorm_two_le_of_hasGaussianCotype (EuclideanSpace.basisFun ι ℝ) hY
   have hCG : 0 ≤ (C : ℝ) * gaussianSecondMoment y :=
-    mul_nonneg C.property (gaussianSecondMoment_nonneg y)
+    mul_nonneg C.val_nonneg (gaussianSecondMoment_nonneg y)
   have hmem := TauCeti.Probability.memLp_tailVec (ι := ι) t (p := 2) (by simp)
   have hs : MeasurableSet {r : ℝ | t < |r|} :=
     measurableSet_lt measurable_const continuous_abs.measurable

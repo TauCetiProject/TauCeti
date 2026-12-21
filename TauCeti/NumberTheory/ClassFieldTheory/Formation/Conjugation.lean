@@ -38,7 +38,7 @@ isomorphisms intertwine: `g · (u · x) = (gug⁻¹) · (g · x)`. That single i
   `H^n(U/V, A^V) ≅ H^n(gUg⁻¹/gVg⁻¹, A^{gVg⁻¹})`, obtained from Mathlib's change-of-group
   isomorphism; and
 * `NormalLayer.conjugateTateIso`, conjugation on the Tate groups in every integer degree,
-  obtained from `TauCeti.TateCohomology.mapIso`, the functoriality of Tate cohomology in a
+  obtained from Mathlib's `TateCohomology.mapIso`, the functoriality of Tate cohomology in a
   compatible pair.
 
 Three compatibilities fix the direction of these maps and let conjugation be read on the norm
@@ -417,7 +417,7 @@ theorem conjugateCoefficientEquiv_rep_apply (γ : L.Gal) (x : F.level L.top) :
     group
 
 /-- Conjugation is a **compatible pair** of a group isomorphism and an isomorphism of coefficient
-modules, the datum `TauCeti.TateCohomology.mapIso` consumes. -/
+modules, the datum Mathlib's `TateCohomology.mapIso` consumes. -/
 theorem isIntertwiningMap_conjugateCoefficientEquiv :
     (L.rep F).ρ.IsIntertwiningMap
       (((L.conjugate g).rep F).ρ.comp
@@ -450,14 +450,16 @@ where Mathlib compares Tate cohomology with ordinary cohomology or homology, it 
 change-of-group map of that theory, by `TauCeti.TateCohomology.map_comp_isoGroupCohomology_hom`
 and `TauCeti.TateCohomology.map_comp_isoGroupHomology_hom`. -/
 def conjugateTateIso (r : ℤ) : L.TateH F r ≅ (L.conjugate g).TateH F r :=
-  TateCohomology.mapIso (L.isIntertwiningMap_conjugateCoefficientEquiv F g) r
+  TateCohomology.mapIso (L.conjugateGalEquiv g) (L.conjugateCoefficientEquiv F g)
+    (fun γ ↦ LinearMap.ext ((L.isIntertwiningMap_conjugateCoefficientEquiv F g).isIntertwining γ))
+    r
 
 /-- Conjugation on Tate cohomology is the Tate map of the compatible pair
 `isIntertwiningMap_conjugateCoefficientEquiv`. -/
 theorem conjugateTateIso_hom (r : ℤ) :
     (L.conjugateTateIso F g r).hom =
-      TateCohomology.map (L.isIntertwiningMap_conjugateCoefficientEquiv F g) r :=
-  TateCohomology.mapIso_hom _ r
+      TateCohomology.map _ (L.isIntertwiningMap_conjugateCoefficientEquiv F g).toRes r :=
+  TauCeti.TateCohomology.mapIso_hom_eq_map_toRes _ r
 
 /-- **In positive degrees, conjugation of Tate cohomology is conjugation of ordinary
 cohomology**, through the identifications `tateHIsoH` of a layer and its conjugate. -/
@@ -469,14 +471,16 @@ theorem conjugateTateIso_hom_tateHIsoH_inv (n : ℕ) [NeZero n] (u : L.H F n) :
   -- The Tate map of the conjugation pair is the change-of-group map of ordinary cohomology, which
   -- is how `conjugateCohomologyIso` is defined.
   have hm : (TateCohomology.isoGroupCohomology n).hom.app ((L.conjugate g).rep F)
-      (TateCohomology.map (L.isIntertwiningMap_conjugateCoefficientEquiv F g) n
+      (TateCohomology.map _ (L.isIntertwiningMap_conjugateCoefficientEquiv F g).toRes n
         (((TateCohomology.isoGroupCohomology n).app (L.rep F)).inv u)) =
       groupCohomology.map ((L.conjugateGalEquiv g).symm : (L.conjugate g).Gal →* L.Gal)
         (Representation.IsIntertwiningMap.ofRes (L.isIntertwiningMap_conjugateCoefficientEquiv F g))
         n ((TateCohomology.isoGroupCohomology n).hom.app (L.rep F)
           (((TateCohomology.isoGroupCohomology n).app (L.rep F)).inv u)) :=
     ConcreteCategory.congr_hom (TateCohomology.map_comp_isoGroupCohomology_hom
-      (L.isIntertwiningMap_conjugateCoefficientEquiv F g) n) _
+      (L.isIntertwiningMap_conjugateCoefficientEquiv F g).toRes
+      (Representation.IsIntertwiningMap.ofRes (L.isIntertwiningMap_conjugateCoefficientEquiv F g))
+      (by simp) n) _
   refine hm.trans <| (congrArg _ (((TateCohomology.isoGroupCohomology n).app
     (L.rep F)).inv_hom_id_apply u)).trans ?_
   rw [conjugateCohomologyIso, groupCohomology.mapIso_hom]
@@ -577,14 +581,14 @@ theorem tateHZeroEquivNormQuotient_conjugateTateIso_apply (x : L.TateH F 0) :
       L.conjugateNormQuotientEquiv F g (L.tateHZeroEquivNormQuotient F x) := by
   induction x using TateCohomology.H0_induction_on with
   | h y =>
-    rw [conjugateTateIso, TateCohomology.mapIso_hom,
-      TauCeti.TateCohomology.H0π_comp_map_apply, tateHZeroEquivNormQuotient_H0π,
-      tateHZeroEquivNormQuotient_H0π, normQuotientMk_apply, normQuotientMk_apply,
-      conjugateNormQuotientEquiv_mk]
+    rw [conjugateTateIso_hom, TauCeti.TateCohomology.H0π_comp_map_apply,
+      tateHZeroEquivNormQuotient_H0π, tateHZeroEquivNormQuotient_H0π, normQuotientMk_apply,
+      normQuotientMk_apply, conjugateNormQuotientEquiv_mk]
     congr 1
     apply Subtype.ext
     rw [groundLevelEquiv_apply_coe, conjugateGroundLevelEquiv_apply_coe,
-      groundLevelEquiv_apply_coe, TateCohomology.mapInvariants_apply_coe]
+      groundLevelEquiv_apply_coe, TateCohomology.mapInvariants_apply_coe,
+      IsIntertwiningMap.toRes_hom_toLinearMap]
     simpa only [LinearEquiv.coe_toLinearMap] using
       L.conjugateCoefficientEquiv_apply_coe F g (y : F.level L.top)
 
@@ -750,25 +754,26 @@ theorem conjugateCohomologyIso_trans_conjugateCohomologyIso (n : ℕ) :
       rw [huv, conjugateGroundEquiv_conjugateGroundEquiv_apply_coe, conjugateGroundEquiv_apply_coe]
   · simp
 
-/-- Any Tate map of a compatible pair whose group part is conjugation by `g` on representatives and
-whose coefficient part acts by `g` is `conjugateTateIso`, up to the transport along an equality of
-layers. -/
+/-- Any Tate map of a morphism `L.rep F ⟶ Res(e)(L'.rep F)` whose group part `e` is conjugation by
+`g` on representatives and whose coefficient part acts by `g` is `conjugateTateIso`, up to the
+transport along an equality of layers. -/
 private theorem tateCohomologyMap_eq_conjugateTateIso_hom {L' : NormalLayer G}
-    (hL : L.conjugate g = L') {e : L.Gal ≃* L'.Gal} {φ : F.level L.top →ₗ[ℤ] F.level L'.top}
-    (he' : (L.rep F).ρ.IsIntertwiningMap ((L'.rep F).ρ.comp (e : L.Gal →* L'.Gal)) φ)
+    (hL : L.conjugate g = L') {e : L.Gal ≃* L'.Gal}
+    (φ : L.rep F ⟶ Rep.res (e : L.Gal →* L'.Gal) (L'.rep F))
     (he : ∀ (u : L.ground) (v : L'.ground), (v : G) = g * u * g⁻¹ →
       e (QuotientGroup.mk u) = QuotientGroup.mk v)
-    (hφ : ∀ x, (φ x : F.toRep.V) = F.toRep.ρ g x) (r : ℤ) :
-    TateCohomology.map he' r = (L.conjugateTateIso F g r).hom ≫ eqToHom (by rw [hL]) := by
+    (hφ : ∀ x, (φ.hom x : F.toRep.V) = F.toRep.ρ g x) (r : ℤ) :
+    TateCohomology.map e φ r = (L.conjugateTateIso F g r).hom ≫ eqToHom (by rw [hL]) := by
   subst hL
-  rw [eqToHom_refl, Category.comp_id, conjugateTateIso, TateCohomology.mapIso_hom]
+  rw [eqToHom_refl, Category.comp_id, conjugateTateIso_hom]
   refine TateCohomology.map_congr ?_ ?_ r
   · refine MulEquiv.ext fun γ ↦ ?_
     induction γ using QuotientGroup.induction_on with
     | H u =>
       rw [conjugateGalEquiv_mk]
       exact he u _ (L.conjugateGroundEquiv_apply_coe g u)
-  · exact LinearMap.ext fun x ↦ Subtype.ext (hφ x)
+  · rw [IsIntertwiningMap.toRes_hom_toLinearMap]
+    exact LinearMap.ext fun x ↦ Subtype.ext (hφ x)
 
 /-- **Conjugation by `1` is the identity on Tate cohomology**, up to the transport along
 `conjugate_one`. -/
@@ -776,9 +781,12 @@ theorem conjugateTateIso_one (r : ℤ) :
     L.conjugateTateIso F 1 r = eqToIso (by rw [conjugate_one]) := by
   refine Iso.ext ?_
   have key := L.tateCohomologyMap_eq_conjugateTateIso_hom F 1 L.conjugate_one
-    (L.rep F).ρ.isIntertwiningMap_id
+    (e := MulEquiv.refl L.Gal) (𝟙 (L.rep F))
     (fun u v huv ↦ congrArg QuotientGroup.mk (Subtype.ext (by simpa using huv.symm)))
-    (fun x ↦ by simp) r
+    -- `(𝟙 (L.rep F)).hom x` is `x` only by unfolding: `simp` cannot apply
+    -- `IntertwiningMap.id_apply` across the two presentations of the representation, so the goal
+    -- is restated first.
+    (fun x ↦ show (x : F.toRep.V) = F.toRep.ρ 1 x by simp) r
   rw [TateCohomology.map_id] at key
   simpa using (comp_eqToHom_iff _ _ _).1 key.symm
 
@@ -788,14 +796,20 @@ theorem conjugateTateIso_trans_conjugateTateIso (r : ℤ) :
     L.conjugateTateIso F h r ≪≫ (L.conjugate h).conjugateTateIso F g r =
       L.conjugateTateIso F (g * h) r ≪≫ eqToIso (by rw [conjugate_conjugate]) := by
   refine Iso.ext ?_
-  rw [Iso.trans_hom, Iso.trans_hom, eqToIso.hom, conjugateTateIso, conjugateTateIso,
-    TateCohomology.mapIso_hom, TateCohomology.mapIso_hom, TateCohomology.map_comp]
+  -- The two conjugation pairs compose to the pair of the composite linear parts.
+  have hφ := (L.isIntertwiningMap_conjugateCoefficientEquiv F h).trans
+    ((L.conjugate h).isIntertwiningMap_conjugateCoefficientEquiv F g)
+  rw [Iso.trans_hom, Iso.trans_hom, eqToIso.hom, conjugateTateIso_hom, conjugateTateIso_hom,
+    TauCeti.TateCohomology.map_comp_map _ _ rfl hφ.toRes (by
+      simp only [IsIntertwiningMap.toRes_hom_toLinearMap]
+      exact IsIntertwiningMap.toRes_hom_toLinearMap hφ)]
   refine L.tateCohomologyMap_eq_conjugateTateIso_hom F (g * h)
     (L.conjugate_conjugate g h).symm _ (fun u v huv ↦ ?_) (fun x ↦ ?_) r
   · rw [MulEquiv.trans_apply, conjugateGalEquiv_mk, conjugateGalEquiv_mk]
     exact congrArg QuotientGroup.mk <| Subtype.ext <| by
       rw [huv, conjugateGroundEquiv_conjugateGroundEquiv_apply_coe, conjugateGroundEquiv_apply_coe]
-  · simp
+  · exact (congrArg Subtype.val
+      (LinearMap.congr_fun (IsIntertwiningMap.toRes_hom_toLinearMap hφ) x)).trans (by simp)
 
 end NormalLayer
 

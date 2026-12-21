@@ -295,7 +295,7 @@ private theorem radicalCoordinate_smul_of [DecidableEq I] (hind : ∀ i, Indecom
         simp
       · rw [finrank_quotient_jacobsonRadicalSubmodule_eq_zero k
           ⟨fun e ↦ (isEmpty_iso_shiftObj (P j) (hind j).1 hn).false e.symm⟩]
-        simp [hn]
+        simp [Ne.symm hn]
     · rw [finrank_quotient_jacobsonRadicalSubmodule_eq_zero k
         ⟨fun e ↦ (hnoniso (Ne.symm hji) n).false e.symm⟩]
       simp [hji]

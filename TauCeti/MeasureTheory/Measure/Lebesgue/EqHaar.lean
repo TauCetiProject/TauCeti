@@ -9,10 +9,14 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.MeasureTheory.Measure.PowerBound
+-- Continuity of preimage measures is used only in the proof of
+-- `MeasureTheory.Measure.tendsto_addHaar_ball_symmDiff_ball`.
+import Mathlib.MeasureTheory.Measure.ContinuousPreimage
 
 /-!
 # Haar measure under dilations and affine maps
@@ -41,7 +45,9 @@ of the part of a set in a ball or closed ball
 `MeasureTheory.Measure.addHaar_preimage_add_smul_inter_closedBall`) and the corresponding
 equivalences for rescaling lower volume bounds
 (`MeasureTheory.Measure.le_mul_addHaar_preimage_add_smul_iff`,
-`MeasureTheory.Measure.le_mul_addHaar_preimage_add_smul_inter_ball_iff`).
+`MeasureTheory.Measure.le_mul_addHaar_preimage_add_smul_inter_ball_iff`). Since a nonzero
+dilation is quasi-measure-preserving, precomposition with it keeps a function almost everywhere
+strongly measurable (`MeasureTheory.AEStronglyMeasurable.comp_smul`).
 
 `MeasureTheory.Measure.addHaar_preimage_comp_sub_right_ball` gives the corresponding
 translation-and-scaling formula for preimages of balls under linear maps.
@@ -73,7 +79,9 @@ times the dimension power of its diameter
 
 In a nontrivial finite-dimensional real normed space, the additive Haar measure of the ball of
 radius `r` about any point tends to `∞` as `r → ∞`
-(`MeasureTheory.Measure.tendsto_addHaar_ball_atTop`).
+(`MeasureTheory.Measure.tendsto_addHaar_ball_atTop`). At a fixed radius, in any proper normed
+additive group, the ball moves little in measure under small translations:
+`μ (B(h, r) ∆ B(0, r)) → 0` as `h → 0` (`MeasureTheory.Measure.tendsto_addHaar_ball_symmDiff_ball`).
 
 An element of finite order acting linearly on a finite-dimensional real space preserves every
 additive Haar measure, because its determinant has finite order and so absolute value one
@@ -204,6 +212,14 @@ theorem quasiMeasurePreserving_sub_smul (x : F) {r : ℝ} (hr : r ≠ 0) :
   simpa only [neg_smul, ← sub_eq_add_neg] using
     quasiMeasurePreserving_add_smul μ x (neg_ne_zero.2 hr)
 
+variable {μ} in
+/-- Precomposition with a dilation by a nonzero factor keeps a function a.e. strongly measurable
+for an additive Haar measure. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.comp_smul {G : Type*} [TopologicalSpace G]
+    {f : F → G} (hf : AEStronglyMeasurable f μ) {r : ℝ} (hr : r ≠ 0) :
+    AEStronglyMeasurable (fun x ↦ f (r • x)) μ :=
+  hf.comp_quasiMeasurePreserving (quasiMeasurePreserving_smul μ hr)
+
 /-- **The volume of a blow-up.** For `r ≠ 0`, the preimage of `s` under the affine dilation
 `y ↦ x + r • y` has measure `|r| ^ (-n) μ s`, where `n = dim F`. -/
 theorem addHaar_preimage_add_smul (x : F) {r : ℝ} (hr : r ≠ 0) (s : Set F) :
@@ -321,6 +337,32 @@ theorem tendsto_addHaar_ball_atTop (μ : Measure E) [μ.IsAddHaarMeasure] (x : E
   rw [addHaar_ball_of_pos _ _ hr]
 
 end BallAtTop
+
+section BallSymmDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [ProperSpace E] [MeasurableSpace E] [BorelSpace E]
+
+open Filter Topology in
+open scoped symmDiff in
+/-- The ball of radius `r` moves little in additive Haar measure under small translations:
+`μ (B(h, r) ∆ B(0, r)) → 0` as `h → 0`. This makes the `L¹` translation modulus of ball averages
+at a fixed scale tend to zero. -/
+theorem tendsto_addHaar_ball_symmDiff_ball (μ : Measure E) [μ.IsAddHaarMeasure] (r : ℝ) :
+    Tendsto (fun h : E ↦ μ (ball h r ∆ ball (0 : E) r)) (𝓝 0) (𝓝 0) := by
+  let T : E → C(E, E) := fun h ↦ ⟨(· + -h), by fun_prop⟩
+  have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
+    dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
+    fun_prop
+  have hpre (h : E) : T h ⁻¹' ball (0 : E) r = ball h r := by
+    ext x
+    simp [T, dist_eq_norm, sub_eq_add_neg]
+  have h := tendsto_measure_symmDiff_preimage_nhds_zero (hT.tendsto 0)
+    (Eventually.of_forall fun h ↦ measurePreserving_add_right μ (-h))
+    (measurePreserving_add_right μ (-0))
+    (measurableSet_ball (x := (0 : E)) (ε := r)).nullMeasurableSet measure_ball_lt_top.ne
+  simpa only [hpre] using h
+
+end BallSymmDiff
 
 section FiniteOrder
 

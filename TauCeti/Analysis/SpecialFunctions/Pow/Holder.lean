@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.Analysis.Normed.Module.RCLike.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
 import TauCeti.Basic.Real.Sign
 import TauCeti.Topology.MetricSpace.Holder
@@ -28,11 +30,16 @@ of the cusp `|x| ^ β` (`TauCeti.holderWith_norm_rpow`), and across it both valu
 `TauCeti.Analysis.SpecialFunctions.Pow.PowSign`). For `j = 1` this is the odd power
 `sign(x) |x| ^ β`. When `0 < β ≤ 1` it is the derivative of `|x| ^ (β + 1) / (β + 1)`, which is
 therefore `C^{1,β}`; at `β = 0` that primitive is `|x|`, which is not differentiable at `0`.
+
+Conversely, on a nontrivial real normed space no exponent `β > s` works for `‖x‖ ^ s`, `s ≠ 0`,
+near the origin: a function equal to `k + c ‖x‖ ^ s` with `c ≠ 0` on a neighbourhood of the
+origin is `β`-Hölder there for no `β > s` and no constant
+(`TauCeti.not_holderOnWith_of_eqOn_add_mul_norm_rpow`).
 -/
 
 public section
 
-open scoped NNReal
+open scoped NNReal Topology
 
 namespace Real
 
@@ -85,5 +92,30 @@ theorem holderWith_abs_rpow_mul_sign_pow {β : ℝ≥0} (hβ1 : β ≤ 1) (j : �
           add_le_add (Real.rpow_le_rpow (abs_nonneg _) hx β.coe_nonneg)
             (Real.rpow_le_rpow (abs_nonneg _) hy β.coe_nonneg)
       _ = 2 * |x - y| ^ (β : ℝ) := by ring
+
+/-- For `s < β` with `s ≠ 0`, and `c ≠ 0`, a function equal to `k + c ‖x‖ ^ s` on a neighbourhood
+`S` of the origin of a nontrivial real normed space is not `β`-Hölder on `S`, whatever the
+constant: it differs from its value at the origin by `|c| t ^ s` at distance `t`. -/
+theorem not_holderOnWith_of_eqOn_add_mul_norm_rpow {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Nontrivial E] {s : ℝ} (hs : s ≠ 0) {β : ℝ≥0} (hβ : s < β) {S : Set E}
+    (hS : S ∈ 𝓝 0) (k c : ℝ) (hc : c ≠ 0) {g : E → ℝ}
+    (hg : Set.EqOn g (fun x ↦ k + c * ‖x‖ ^ s) S) (C : ℝ≥0) : ¬ HolderOnWith C β g S := by
+  intro h
+  obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hS
+  have hc' : 0 < |c| := abs_pos.2 hc
+  -- At distance `t ∈ (0, r / 2]` the Hölder bound reads `|c| t ^ s ≤ C t ^ β`.
+  refine absurd (le_of_forall_mem_Ioc_rpow_le_mul_rpow (C := C / |c|) (half_pos hr)
+    fun t ht ↦ ?_) (not_le.2 hβ)
+  have hnorm : ‖t • e‖ = t := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg ht.1.le]
+  have hmem : t • e ∈ S := hball (by
+    rw [mem_ball_zero_iff, hnorm]
+    linarith [ht.2])
+  have hdist := h.dist_le hmem (mem_of_mem_nhds hS)
+  rw [hg hmem, hg (mem_of_mem_nhds hS), dist_zero_right, hnorm, Real.dist_eq] at hdist
+  simp only [hnorm, norm_zero, Real.zero_rpow hs, mul_zero, add_zero, add_sub_cancel_left,
+    abs_mul, abs_of_pos (Real.rpow_pos_of_pos ht.1 s)] at hdist
+  rw [div_mul_eq_mul_div, le_div_iff₀ hc']
+  linarith
 
 end TauCeti

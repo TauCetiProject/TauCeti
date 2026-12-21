@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
+import TauCeti.Topology.ContinuousMap.Bounded.LipschitzApprox
 
 /-!
 # Filter operations for convergence in distribution
@@ -18,14 +21,21 @@ packaging pointwise almost-everywhere measurability together with weak convergen
 `MeasureTheory.ProbabilityMeasure`. This file supplies basic filter operations for
 `TendstoInDistribution`: precomposition along a `Filter.Tendsto` map of indices, monotonicity in the
 index filter, congruence under eventual equality of pushforward laws (allowing different sample
-spaces), eventual almost-everywhere congruence along the filter, and the sequential
+spaces), eventual almost-everywhere congruence along the filter, transfer along asymptotically
+equal expectations of bounded Lipschitz test functions, and the sequential
 characterization for countably generated index filters. It also records that random variables
 converging in distribution are bounded in probability, the portmanteau theorem for sets whose
-frontier the limit avoids, and the mapping theorem: convergence in
-distribution is preserved by maps continuous at almost every point of the limit law.
+frontier the limit avoids, the fact that along a nontrivial filter a closed set eventually carrying
+the laws also carries the limit law, and the mapping theorem: convergence in distribution is
+preserved by maps continuous at almost every point of the limit law, and reflected by closed
+embeddings. A uniform bound on a higher moment also gives convergence of the moments of a
+continuous function of the random variables.
 
 ## Main statements
 
+* `MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_bound` — an eventual uniform
+  bound on a moment of order `q > p > 0` of a continuous function gives convergence of its
+  `Lᵖ` seminorms.
 * `MeasureTheory.TendstoInDistribution.comp_tendsto` — precompose the index along a filter limit.
 * `MeasureTheory.TendstoInDistribution.mono_left` — weaken the index filter.
 * `MeasureTheory.TendstoInDistribution.congr_map` — transfer convergence in distribution between
@@ -33,6 +43,11 @@ distribution is preserved by maps continuous at almost every point of the limit 
   spaces).
 * `MeasureTheory.TendstoInDistribution.congr'` — replace random variables eventually almost
   everywhere along the index filter.
+* `MeasureTheory.TendstoInDistribution.of_forall_lipschitzWith_integral_tendsto` — convergence in
+  distribution on varying spaces, along any filter, from bounded Lipschitz test functions.
+* `MeasureTheory.TendstoInDistribution.congr_dist_integral` — transfer convergence in distribution
+  to random variables, possibly on other probability spaces, whose expectations of bounded
+  Lipschitz test functions are asymptotically those of the original ones.
 * `MeasureTheory.tendstoInDistribution_iff_forall_seq_tendsto` — along a countably generated filter,
   convergence in distribution is equivalent to convergence in distribution along every sequence
   tending to the filter.
@@ -42,6 +57,10 @@ distribution is preserved by maps continuous at almost every point of the limit 
 * `MeasureTheory.TendstoInDistribution.tendsto_measure_preimage_of_null_frontier` — the
   portmanteau theorem: `μᵢ {Xᵢ ∈ s} → μ' {Z ∈ s}` when `Z` almost surely avoids the frontier of
   `s`.
+* `Topology.IsClosedEmbedding.tendstoInDistribution_comp_iff` — convergence in distribution is
+  reflected along closed embeddings into normal spaces.
+* `MeasureTheory.TendstoInDistribution.ae_mem_of_isClosed` — for convergence along a nontrivial
+  filter, a closed set that eventually carries the laws almost surely also carries the limit law.
 * `MeasureTheory.TendstoInDistribution.exists_measure_nnnorm_ge_le` — convergence in distribution
   implies boundedness in probability: for every `ε > 0` some radius `R` eventually has
   `μᵢ {‖Xᵢ‖ ≥ R} ≤ ε`.
@@ -49,7 +68,7 @@ distribution is preserved by maps continuous at almost every point of the limit 
 
 public section
 
-open Filter
+open Filter BoundedContinuousFunction
 open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
@@ -112,6 +131,98 @@ protected theorem TendstoInDistribution.congr' {l : Filter ι}
     TendstoInDistribution Y l T μ μ' :=
   h.congr_map hY (h.aemeasurable_limit.congr hZT)
     (hXY.mono fun _ hi ↦ Measure.map_congr hi) (Measure.map_congr hZT)
+
+/-- Pushing the law of an almost everywhere measurable `V` forward along a continuous map `g`, as a
+finite measure, gives the law of `g ∘ V`. -/
+private lemma toFiniteMeasure_map_toProbabilityMeasure_map {Ω₀ F : Type*} {m₀ : MeasurableSpace Ω₀}
+    {ν : Measure Ω₀} [IsProbabilityMeasure ν] [TopologicalSpace F] [MeasurableSpace F]
+    [BorelSpace F] {V : Ω₀ → E} {g : E → F} (hV : AEMeasurable V ν) (hg : Continuous g) :
+    (ν.map V).toProbabilityMeasure.toFiniteMeasure.map g =
+      (ν.map (g ∘ V)).toProbabilityMeasure.toFiniteMeasure := by
+  ext s
+  simp [AEMeasurable.map_map_of_aemeasurable hg.aemeasurable hV]
+
+/-- Convergence in distribution is reflected along a closed embedding `g` into a normal space:
+random variables converge in distribution exactly when their images under `g` do. Almost
+everywhere measurability of the original variables follows from that of their images, since `g`
+is a measurable embedding. -/
+theorem _root_.Topology.IsClosedEmbedding.tendstoInDistribution_comp_iff [BorelSpace E]
+    {F : Type*} [TopologicalSpace F] [MeasurableSpace F] [BorelSpace F] [NormalSpace F]
+    {l : Filter ι} {X : (i : ι) → Ω i → E} {Z : Ω' → E} {g : E → F}
+    (hg : Topology.IsClosedEmbedding g) :
+    TendstoInDistribution (fun i ↦ g ∘ X i) l (g ∘ Z) μ μ' ↔ TendstoInDistribution X l Z μ μ' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.continuous_comp hg.continuous⟩
+  have hX (i : ι) : AEMeasurable (X i) (μ i) :=
+    hg.measurableEmbedding.aemeasurable_comp_iff.1 (h.forall_aemeasurable i)
+  have hZ : AEMeasurable Z μ' := hg.measurableEmbedding.aemeasurable_comp_iff.1 h.aemeasurable_limit
+  refine ⟨hX, hZ, ?_⟩
+  -- Pushing forward along `g` embeds the probability measures on `E` into finite measures on `F`.
+  have hemb : Topology.IsEmbedding fun ν : ProbabilityMeasure E ↦ ν.toFiniteMeasure.map g :=
+    (FiniteMeasure.Topology.IsClosedEmbedding.isEmbedding_map_finiteMeasure g hg).comp
+      (ProbabilityMeasure.toFiniteMeasure_isEmbedding E)
+  rw [hemb.tendsto_nhds_iff]
+  simpa only [Function.comp_def, toFiniteMeasure_map_toProbabilityMeasure_map (hX _) hg.continuous,
+    toFiniteMeasure_map_toProbabilityMeasure_map hZ hg.continuous] using
+    (ProbabilityMeasure.toFiniteMeasure_isEmbedding F).continuous.tendsto _ |>.comp h.tendsto
+
+/-- **Convergence in distribution from bounded Lipschitz test functions**, along any filter and on
+varying spaces. If every `Y i` and `Z` are almost everywhere measurable and the integrals of every
+bounded Lipschitz function along `Y i` converge to its integral along `Z`, then `Y i → Z` in
+distribution. -/
+theorem TendstoInDistribution.of_forall_lipschitzWith_integral_tendsto
+    {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {l : Filter ι} {Y : ∀ i, Ω i → E}
+    {Z : Ω' → E} (hY : ∀ i, AEMeasurable (Y i) (μ i)) (hZ : AEMeasurable Z μ')
+    (h : ∀ (g : E →ᵇ ℝ) (K : ℝ≥0), LipschitzWith K g →
+      Tendsto (fun i ↦ ∫ ω, g (Y i ω) ∂μ i) l (𝓝 (∫ ω, g (Z ω) ∂μ'))) :
+    TendstoInDistribution Y l Z μ μ' := by
+  rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hY hZ]
+  -- the lower bound, through Lipschitz approximations from below
+  have key (f : E →ᵇ ℝ) (ε : ℝ) (hε : 0 < ε) :
+      ∀ᶠ i in l, ∫ ω, f (Z ω) ∂μ' - ε < ∫ ω, f (Y i ω) ∂μ i := by
+    obtain ⟨g, hglip, hgf, hglow, hgt⟩ := f.exists_seq_lipschitzWith_le_tendsto
+    have hconv : Tendsto (fun n ↦ ∫ ω, g n (Z ω) ∂μ') atTop (𝓝 (∫ ω, f (Z ω) ∂μ')) :=
+      tendsto_integral_of_dominated_convergence (fun _ ↦ ‖f‖)
+        (fun n ↦ ((g n).continuous.measurable.comp_aemeasurable hZ).aestronglyMeasurable)
+        (integrable_const _) (fun n ↦ ae_of_all _ fun ω ↦ by
+          rw [Real.norm_eq_abs]
+          exact abs_le.2 ⟨hglow n _, (hgf n _).trans (f.apply_le_norm _)⟩)
+        (ae_of_all _ fun ω ↦ hgt (Z ω))
+    obtain ⟨n, hn⟩ := (hconv.eventually (lt_mem_nhds (sub_lt_self _ (half_pos hε)))).exists
+    filter_upwards [(h (g n) _ (hglip n)).eventually
+      (lt_mem_nhds (sub_lt_self _ (half_pos hε)))] with i hi
+    have : ∫ ω, g n (Y i ω) ∂μ i ≤ ∫ ω, f (Y i ω) ∂μ i :=
+      integral_mono ((g n).integrable _ |>.comp_aemeasurable (hY i))
+        ((f.integrable _).comp_aemeasurable (hY i)) fun ω ↦ hgf n _
+    linarith
+  refine fun f ↦ tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
+  · filter_upwards [key f _ (sub_pos.2 ha)] with i hi
+    linarith
+  · filter_upwards [key (-f) _ (sub_pos.2 ha)] with i hi
+    simp only [FunLike.coe_neg, Pi.neg_apply, integral_neg] at hi
+    linarith
+
+/-- **Transfer by asymptotically equal Lipschitz expectations.** Along a countably generated
+filter, if `X i` converges in distribution to `Z` and, for every bounded Lipschitz test function
+`f`, the expectations of `f` under the laws of `X i` and `Y i` become close, then `Y i` converges
+in distribution to `Z`. The `Y i` may live on other probability spaces than the `X i`. -/
+protected theorem TendstoInDistribution.congr_dist_integral {S : Type*} {mS : MeasurableSpace S}
+    [PseudoEMetricSpace S] [OpensMeasurableSpace S] {l : Filter ι} [l.IsCountablyGenerated]
+    {Ω₂ : ι → Type*} {m₂ : ∀ i, MeasurableSpace (Ω₂ i)}
+    {μ₂ : (i : ι) → Measure (Ω₂ i)} [∀ i, IsProbabilityMeasure (μ₂ i)]
+    {X : (i : ι) → Ω i → S} {Y : (i : ι) → Ω₂ i → S} {Z : Ω' → S}
+    (h : TendstoInDistribution X l Z μ μ') (hY : ∀ i, AEMeasurable (Y i) (μ₂ i))
+    (hXY : ∀ f : S → ℝ, (∃ C, ∀ x y, dist (f x) (f y) ≤ C) → (∃ L, LipschitzWith L f) →
+      Tendsto (fun i ↦ dist (∫ x, f x ∂(μ i).map (X i)) (∫ x, f x ∂(μ₂ i).map (Y i))) l (𝓝 0)) :
+    TendstoInDistribution Y l Z μ₂ μ' where
+  forall_aemeasurable := hY
+  aemeasurable_limit := h.aemeasurable_limit
+  tendsto := by
+    have hX := h.tendsto
+    rw [tendsto_iff_forall_lipschitz_integral_tendsto] at hX ⊢
+    intro f hfb hf
+    simp only [Measure.coe_toProbabilityMeasure] at hX ⊢
+    exact (hX f hfb hf).congr_dist (hXY f hfb hf)
 
 /-- Along a countably generated filter, convergence in distribution is equivalent to convergence in
 distribution along every sequence tending to that filter. -/
@@ -187,6 +298,52 @@ theorem TendstoInDistribution.tendsto_measure_preimage_of_null_frontier [HasOute
     (hcl ▸ key _ isClosed_closure.measurableSet frontier_closure_subset)
     (fun i ↦ measure_mono (Set.preimage_mono interior_subset))
     (fun i ↦ measure_mono (Set.preimage_mono subset_closure))
+
+/-- **Closed sets carrying the laws carry the limit law.** If, eventually along a nontrivial
+filter, `X i` lies almost surely in a closed set `s`, then every limit in distribution lies almost
+surely in `s`. -/
+theorem TendstoInDistribution.ae_mem_of_isClosed [HasOuterApproxClosed E] {l : Filter ι}
+    [l.NeBot] {X : (i : ι) → Ω i → E} {Z : Ω' → E} (h : TendstoInDistribution X l Z μ μ')
+    {s : Set E} (hs : IsClosed s) (hX : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, X i ω ∈ s) :
+    ∀ᵐ ω ∂μ', Z ω ∈ s := by
+  have hle := ProbabilityMeasure.limsup_measure_closed_le_of_tendsto h.tendsto hs
+  have hone : ∀ᶠ i in l, ((μ i).map (X i)).toProbabilityMeasure.toMeasure s = 1 := by
+    filter_upwards [hX] with i hi
+    rw [Measure.coe_toProbabilityMeasure,
+      Measure.map_apply_of_aemeasurable (h.forall_aemeasurable i) hs.measurableSet,
+      ← measure_univ (μ := μ i), ← ae_mem_iff_measure_eq
+        ((h.forall_aemeasurable i).nullMeasurableSet_preimage hs.measurableSet)]
+    exact hi
+  rw [limsup_congr hone, limsup_const, Measure.coe_toProbabilityMeasure] at hle
+  refine ae_of_ae_map h.aemeasurable_limit ((ae_mem_iff_measure_eq hs.nullMeasurableSet).2 ?_)
+  rw [measure_univ]
+  exact le_antisymm prob_le_one hle
+
+/-- Along random variables `X i` converging in distribution to `Z`, an eventual uniform bound on
+a moment of order `q > p` of `G ∘ X i`, for a continuous `G`, gives convergence of the `Lᵖ`
+seminorms of `G ∘ X i` to that of `G ∘ Z`, for `0 < p`. -/
+theorem TendstoInDistribution.tendsto_eLpNorm_comp_of_bound
+    {ι Ω Ω' E : Type*} [MeasurableSpace Ω] [TopologicalSpace Ω] [OpensMeasurableSpace Ω]
+    {S : ι → Type*} {mS : ∀ i, MeasurableSpace (S i)} {P : ∀ i, Measure (S i)}
+    [∀ i, IsProbabilityMeasure (P i)] {mΩ' : MeasurableSpace Ω'} {P' : Measure Ω'}
+    [IsProbabilityMeasure P'] {l : Filter ι} {X : ∀ i, S i → Ω} {Z : Ω' → Ω}
+    (h : TendstoInDistribution X l Z P P') [SeminormedAddCommGroup E]
+    [SecondCountableTopologyEither Ω E] {G : Ω → E} (hG : Continuous G)
+    {p q : ℝ} (hp : 0 < p) (hpq : p < q) {M : ℝ≥0}
+    (hM : ∀ᶠ i in l, eLpNorm (G ∘ X i) (.ofReal q) (P i) ≤ M) :
+    Tendsto (fun i ↦ eLpNorm (G ∘ X i) (.ofReal p) (P i)) l
+      (𝓝 (eLpNorm (G ∘ Z) (.ofReal p) P')) := by
+  have hlim := TauCeti.tendsto_eLpNorm_of_bound hG
+    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 h.tendsto)
+    hp hpq (M := M)
+    (hM.mono fun i hi ↦ by
+      rwa [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+        Measure.coe_toProbabilityMeasure,
+        eLpNorm_map_measure hG.aestronglyMeasurable (h.forall_aemeasurable i)])
+  simpa only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+    Measure.coe_toProbabilityMeasure, eLpNorm_map_measure hG.aestronglyMeasurable
+      (h.forall_aemeasurable _), eLpNorm_map_measure hG.aestronglyMeasurable h.aemeasurable_limit]
+    using hlim
 
 section BoundedInProbability
 

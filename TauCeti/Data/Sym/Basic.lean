@@ -15,6 +15,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Finset.NatAntidiagonal
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.List.FinRange
+import Mathlib.Data.Multiset.Sort
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Fintype.Fiber
@@ -46,8 +47,14 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   of the ordered tuple taking that value.
 * `Sym.sum_single_eq_sum_single_iff`: two ordered tuples have the same letter counts
   `∑ₜ single (f t) 1` exactly when they have the same underlying unordered tuple.
+* `Sym.monotoneEquiv`: over a linear order, `ofFn` restricts to an equivalence between the weakly
+  increasing words `Fin n → α` and `Sym α n`, inverted by sorting.
 * `Sym.basepointDivisor` is the set of unordered tuples containing a fixed point;
   `Sym.range_cons` identifies it with the range of adjoining that point.
+* `Sym.exists_apply_notMem`: an unordered tuple misses some value of an injective map out of an
+  infinite type.
+* `Sym.exists_eq_cons_of_coe_le`: an unordered `(n + 1)`-tuple containing an `n`-tuple `s` is
+  `w ::ₛ s` for some point `w`.
 * `TauCeti.symFinTwoEquiv`: an unordered `d`-tuple over `Fin 2` is determined by how many of its
   entries are `0`, so there are `d + 1` of them.
 -/
@@ -160,6 +167,15 @@ theorem ofFn_fin_append (f : Fin m → α) (g : Fin n → α) :
     ofFn (Fin.append f g) = (ofFn f).append (ofFn g) :=
   Sym.coe_injective <| by simp [Sym.coe_append, List.ofFn_fin_append]
 
+/-- The constant ordered tuple with value `a` is the unordered tuple of `n` copies of `a`. -/
+theorem ofFn_const (a : α) : ofFn (fun _ : Fin n => a) = replicate n a :=
+  Sym.coe_injective <| by simp [List.ofFn_const, Sym.coe_replicate, Multiset.coe_replicate]
+
+/-- Mapping a function over `n` copies of `a` gives `n` copies of its value at `a`. -/
+@[simp]
+theorem map_replicate (f : α → β) (a : α) : Sym.map f (replicate n a) = replicate n (f a) :=
+  Sym.coe_injective <| by simp [Sym.coe_map, Sym.coe_replicate, Multiset.map_replicate]
+
 /-! ### The fibres of the quotient map -/
 
 /-- Reindexing an ordered tuple by a permutation leaves the underlying unordered tuple unchanged. -/
@@ -251,6 +267,78 @@ theorem range_cons (a : α) :
   ext s
   exact ⟨fun ⟨t, ht⟩ => ht ▸ Sym.mem_cons_self a t,
     fun hs => (Sym.exists_cons_of_mem hs).imp fun _ => Eq.symm⟩
+
+/-- An unordered tuple misses some value of an injective map out of an infinite type. -/
+theorem exists_apply_notMem [Infinite α] {f : α → β} (hf : Function.Injective f) (s : Sym β n) :
+    ∃ a, f a ∉ s := by
+  classical
+  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset (((s : Multiset β).toFinset).preimage f hf.injOn)
+  exact ⟨a, fun h => ha (by simpa using h)⟩
+
+/-- If adjoining the point `b` to a tuple `s` not containing `a` gives a tuple containing `a`,
+then `b = a`. -/
+theorem eq_of_cons_mem_basepointDivisor {a b : α} {s : Sym α n} (ha : a ∉ s)
+    (h : b ::ₛ s ∈ basepointDivisor a) : b = a :=
+  ((Sym.mem_cons.1 h).resolve_right ha).symm
+
+/-- If adjoining `k` copies of the point `b` to a tuple `s` not containing `a` gives a tuple
+containing `a`, then `b = a`. -/
+theorem eq_of_replicate_append_mem_basepointDivisor {a b : α} {k : ℕ} {s : Sym α n} (ha : a ∉ s)
+    (h : (Sym.replicate k b).append s ∈ basepointDivisor a) : b = a :=
+  ((Sym.mem_replicate.1 ((Sym.mem_append_iff.1 h).resolve_right ha)).2).symm
+
+/-- An unordered `(n + 1)`-tuple `t` containing an `n`-tuple `s`, with multiplicity, is obtained
+from `s` by adjoining one point. -/
+theorem exists_eq_cons_of_coe_le {s : Sym α n} {t : Sym α (n + 1)}
+    (h : (s : Multiset α) ≤ t) : ∃ w, t = w ::ₛ s := by
+  classical
+  obtain ⟨w, hw⟩ := Multiset.card_eq_one.1
+    (show Multiset.card ((t : Multiset α) - (s : Multiset α)) = 1 by
+      rw [Multiset.card_sub h, Sym.card_coe, Sym.card_coe]
+      omega)
+  refine ⟨w, Sym.coe_injective ?_⟩
+  rw [Sym.coe_cons, ← add_tsub_cancel_of_le h, hw, ← Multiset.singleton_add, add_comm]
+
+section LinearOrder
+
+variable [LinearOrder α]
+
+/-- A weakly increasing word is determined by its multiset of letters. -/
+theorem ofFn_injOn_monotone : {f : Fin n → α | Monotone f}.InjOn ofFn := by
+  intro f hf g hg hfg
+  have hfg : (List.ofFn f : Multiset α) = List.ofFn g := by
+    rw [← coe_ofFn, ← coe_ofFn, hfg]
+  exact List.ofFn_injective (List.Perm.eq_of_sortedLE (List.sortedLE_ofFn_iff.mpr hf)
+    (List.sortedLE_ofFn_iff.mpr hg) (Multiset.coe_eq_coe.mp hfg))
+
+/-- Every multiset of `n` letters is that of a weakly increasing word, which lists it in sorted
+order. -/
+theorem exists_monotone_ofFn_eq (s : Sym α n) : ∃ f : Fin n → α, Monotone f ∧ ofFn f = s := by
+  set l := (s : Multiset α).sort
+  have hl : l.length = n := by rw [Multiset.length_sort]; exact s.property
+  have hof : List.ofFn (fun i : Fin n => l.get (Fin.cast hl.symm i)) = l := by
+    rw [← List.ofFn_congr hl, List.ofFn_get]
+  refine ⟨fun i => l.get (Fin.cast hl.symm i), ?_, Sym.ext ?_⟩
+  · rw [← List.sortedLE_ofFn_iff, hof]
+    exact (Multiset.pairwise_sort (s : Multiset α) _).sortedLE
+  · rw [coe_ofFn, hof, Multiset.sort_eq]
+
+/-- **Weakly increasing words are multisets**: reading a weakly increasing word `Fin n → α` as the
+multiset of its letters is an equivalence onto `Sym α n`. -/
+noncomputable def monotoneEquiv (α : Type*) [LinearOrder α] (n : ℕ) :
+    {f : Fin n → α // Monotone f} ≃ Sym α n :=
+  Equiv.ofBijective (fun f => ofFn f.val)
+    ⟨fun f g h => Subtype.ext (ofFn_injOn_monotone f.property g.property h), fun s =>
+      let ⟨f, hf, hfs⟩ := exists_monotone_ofFn_eq s
+      ⟨⟨f, hf⟩, hfs⟩⟩
+
+/-- `Sym.monotoneEquiv` reads a weakly increasing word as the multiset of its letters. -/
+@[simp]
+theorem monotoneEquiv_apply (f : {f : Fin n → α // Monotone f}) :
+    monotoneEquiv α n f = ofFn f.val :=
+  (rfl)
+
+end LinearOrder
 
 end Sym
 

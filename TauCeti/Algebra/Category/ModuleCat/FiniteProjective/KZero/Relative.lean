@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Patching
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SummandDense
 public import TauCeti.CategoryTheory.GrothendieckGroup.Relative.Boundary
 public import TauCeti.CategoryTheory.GrothendieckGroup.Relative.Exact
+public import TauCeti.CategoryTheory.GrothendieckGroup.Relative.KernelBoundary
 
 /-!
 # The relative group of a ring homomorphism and its exact sequence
@@ -36,9 +37,9 @@ isomorphism `TauCeti.FiniteProjectiveRight.bassK1Equiv` with matrix `K₁` gives
 K₁(R) ──K₁(f)──▶ K₁(S) ──δ──▶ K₀(f) ──[P, α, Q] ↦ [P] - [Q]──▶ K₀(R) ──K₀(f)──▶ K₀(S)
 ```
 
-is exact at `K₀(f)` and at `K₀(R)` for every `f`, and at `K₁(S)` for surjective `f`, such as
-`R → R ⧸ I`. Exactness at `K₀(R)` says that an element of `K₀(R)` dies in `K₀(S)` exactly when it
-is a difference `[P] - [Q]` of two finitely generated projective right `R`-modules that become
+is exact at `K₁(S)`, at `K₀(f)` and at `K₀(R)` for every `f`, for instance `R → R ⧸ I`.
+Exactness at `K₀(R)` says that an element of `K₀(R)` dies in `K₀(S)` exactly when it is a
+difference `[P] - [Q]` of two finitely generated projective right `R`-modules that become
 isomorphic after extending scalars to `S`. The boundary and the difference map are natural in
 commuting squares of ring homomorphisms.
 
@@ -57,8 +58,9 @@ additive form `Additive (AlgebraicK1 S)`, so that `δ([uv]) = δ([u]) + δ([v])`
 
 * `TauCeti.KZero.exact_toSplitK0_map`: the sequence is exact at `K₀(R)`.
 * `TauCeti.KZero.Relative.exact_boundary_toSplitK0`: the sequence is exact at `K₀(f)`.
-* `TauCeti.KZero.Relative.exact_algebraicK1Map_boundary`: for surjective `f` the sequence is exact
-  at `K₁(S)`.
+* `TauCeti.KZero.Relative.surjective_boundary_of_injective_map`: the boundary is surjective
+  when the induced map on `K₀` is injective.
+* `TauCeti.KZero.Relative.exact_algebraicK1Map_boundary`: the sequence is exact at `K₁(S)`.
 * `TauCeti.KZero.Relative.boundary_mkOfFintype`, `TauCeti.KZero.Relative.boundary_mk`: the
   boundary of the class of `u ∈ GLₙ(S)` is the class of `(Rⁿ, u, Rⁿ)`.
 * `TauCeti.KZero.Relative.map_of`: the map induced by a commuting square on the class of a
@@ -270,14 +272,11 @@ theorem toSplitK0_boundary_eq_zero (y : Additive (AlgebraicK1 S)) :
     RelativeK0.toSplitK0.{u} _ (boundary f y) = 0 := by
   simp [boundary_apply]
 
-/-- **Exactness of `K₁(R) → K₁(S) → K₀(f)` at `K₁(S)`** for a surjective ring homomorphism
-`f : R →+* S`, such as the quotient map `R → R ⧸ I` by a two-sided ideal: a class of `K₁(S)` has
-zero boundary exactly when it is the image of a class of `K₁(R)`. -/
-theorem exact_algebraicK1Map_boundary (hf : Function.Surjective f) :
+/-- **Exactness of `K₁(R) → K₁(S) → K₀(f)` at `K₁(S)`** for a ring homomorphism `f : R →+* S`,
+such as the quotient map `R → R ⧸ I` by a two-sided ideal: a class of `K₁(S)` has zero boundary
+exactly when it is the image of a class of `K₁(R)`. -/
+theorem exact_algebraicK1Map_boundary :
     Function.Exact (AlgebraicK1.map f).toAdditive (boundary f) := by
-  have : (RingHom.op f).finiteProjectiveModulesExtendScalars.Full :=
-    RingHom.full_finiteProjectiveModulesExtendScalars _
-      ((MulOpposite.op_surjective.comp hf).comp MulOpposite.unop_surjective)
   refine (Function.Exact.iff_of_ladder_addEquiv (FiniteProjectiveRight.bassK1Equiv R)
     (FiniteProjectiveRight.bassK1Equiv S) (AddEquiv.refl _) ?_ ?_).2
       (RelativeK0.exact_bassK1Map_boundary _)
@@ -296,6 +295,13 @@ theorem exact_boundary_toSplitK0 :
     simp [boundary_apply]
   · ext x
     simp
+
+/-- If `K₀(R) → K₀(S)` is injective, every relative class is a boundary. -/
+theorem surjective_boundary_of_injective_map (hinj : Function.Injective (KZero.map f)) :
+    Function.Surjective (boundary f) := by
+  intro z
+  exact (exact_boundary_toSplitK0 f z).mp
+    (hinj (((KZero.exact_toSplitK0_map f).apply_apply_eq_zero z).trans (map_zero _).symm))
 
 end Boundary
 

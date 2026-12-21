@@ -34,7 +34,8 @@ stated otherwise, the declarations named below are in the namespace
   `TauCeti.Lie.eq_zero_of_forall_coadjointRepresentation_apply_lie_eq_zero`), so `K` preserves
   `kirillovOpens S` (`smul_mem_kirillovOpens`) and acts on the cross-section of every `K`-invariant
   set (`crossSectionMulAction`), smoothly for a manifold structure on `K` with smooth inclusion
-  when the set is open and the cross-section regular (`contMDiffSMul_crossSection`).
+  when the set is open and the cross-section regular (`contMDiffSMul_crossSection`), and by
+  homeomorphisms of its subspace topology (`continuousConstSMul_crossSection`).
 * **The moment map.** The restriction `y ↦ μ(y) ∘ dι` of `μ` along the differential `dι` of the
   inclusion `ι : K → G` is a coadjoint-equivariant moment map of the action of `K` on the
   cross-section `Y` with the restricted form `σ|_Y` (`isEquivariantMomentMap_crossSection`).
@@ -62,8 +63,12 @@ cross-section along the sum `⨆ i ∈ s, P_i` of the root planes of the roots `
 (`mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq`, in the namespace
 `TauCeti.SmoothTwoForm.IsMomentMap`), and two points of these fibres in one `G`-orbit differ by an
 element of `G_p` (`TauCeti.IsRootPlaneDecomposition.inv_mul_mem_stabilizer_of_smul_eq_smul`). That
-sum of root planes is `𝔪_p` mathematically, but this equality is not proved here, so these
-results are not yet stated for `Y_p`.
+sum of root planes is `𝔪_p` (`TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`), so these
+fibres lie in `Y_p` (`mem_kirillovOpens_range_ad_and_apply_mem_dualAnnihilator_of_apply_eq`, in the
+namespace `TauCeti.SmoothTwoForm.IsMomentMap`). The resulting identification of
+`G ×_{G_p} Y_p⁺` with the part of `M` over the open star of `p`, where `Y_p⁺` is the set of points
+of `Y_p` that some `k ∈ G_p` carries over the part of the closed chamber in the open star of `p`,
+is in `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Wall`.
 
 ## Main definitions
 
@@ -74,9 +79,11 @@ results are not yet stated for `Y_p`.
 
 * `smul_mem_kirillovOpens`: `K` preserves the Kirillov locus along `S`.
 * `contMDiffSMul_crossSection`: `K` acts smoothly on the cross-section.
+* `continuousConstSMul_crossSection`: `K` acts on the cross-section by homeomorphisms.
 * `isEquivariantMomentMap_crossSection`: the cross-section is a Hamiltonian `K`-space.
 * `isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad`: `G ×_{G_p} Y_p → M` is a local
   diffeomorphism.
+* `isOpenMap_liftRightTranslation_crossSection_range_ad`: `G ×_{G_p} Y_p → M` is an open map.
 
 ## References
 
@@ -176,6 +183,18 @@ omit [FiniteDimensional ℝ E] in
 @[simp]
 theorem coe_crossSectionSubtypeVal : ⇑(h.crossSectionSubtypeVal hK U hU) = Subtype.val :=
   (rfl)
+
+omit [FiniteDimensional ℝ E] in
+/-- `K` acts on the cross-section `{x ∈ U | μ(x) ∈ S°}`, with its subspace topology, by
+homeomorphisms, since `G` acts continuously on `M`. -/
+theorem continuousConstSMul_crossSection :
+    letI := h.crossSectionMulAction hK U hU
+    ContinuousConstSMul K {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator} := by
+  let _ := h.crossSectionMulAction hK U hU
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  exact ⟨fun k ↦ continuous_induced_rng.2 (by
+    simpa only [Function.comp_def, coe_smul_crossSection]
+      using (continuous_const_smul (k : G)).comp continuous_subtypeVal)⟩
 
 end Action
 
@@ -307,6 +326,31 @@ theorem isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad
     _ (h.coe_crossSectionSubtypeVal hK _ (h.smul_mem_kirillovOpens hK))
     (fun z ↦ (IsMomentMap.mem_kirillovOpens _).1 z.property.1)
     (finrank_add_finrank_range_ad hB hsep p d)
+
+include hσ in
+/-- **The cross-section at a point of `𝔤`: `G ×_{G_p} Y_p → M` is open.** Let `B` be an
+`Ad`-invariant form with trivial left radical and `p ∈ 𝔤`. The action map `[g, y] ↦ g • y` of the
+balanced product `G ×_{G_p} Y_p` of the symplectic cross-section `Y_p` along the image of `ad p` is
+an open map into `M`, being a local diffeomorphism
+(`isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad`). -/
+theorem isOpenMap_liftRightTranslation_crossSection_range_ad
+    {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (p : GroupLieAlgebra I G) :
+    letI := h.crossSectionMulAction (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p)
+      (h.kirillovOpens _)
+      (h.smul_mem_kirillovOpens (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p))
+    IsOpenMap
+      (liftRightTranslation (h.crossSectionSubtypeVal
+        (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p) (h.kirillovOpens _)
+        (h.smul_mem_kirillovOpens
+          (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p)))) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  -- The charts of the balanced product are not an instance: the local diffeomorphism supplies them.
+  apply +allowSynthFailures IsLocalDiffeomorph.isOpenMap
+  exact h.isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad hσ hB hsep p
+    (EmbeddedLieSubgroupData.ofIsClosed (I := I)
+      (isClosed_stabilizer_coadjointRepresentation I (B p))) rfl
 
 end RangeAd
 

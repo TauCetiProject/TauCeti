@@ -47,6 +47,8 @@ order of `F[G]`; in characteristic zero it holds for every semisimple algebra.
 
 * `TauCeti.IntegralOrder.isMaximalOrder_map_iff`: an isomorphism of `F`-algebras carries maximal
   orders to maximal orders.
+* `TauCeti.IntegralOrder.natCard_isMaximalOrder_and_map_le`: an isomorphism of `F`-algebras
+  preserves the number of maximal orders containing a given subalgebra.
 * `TauCeti.IntegralOrder.isMaximalOrder_iff_eq_integralClosure`: in a commutative algebra in which
   the integral closure of `R` is an order, the integral closure is the unique maximal order.
 * `TauCeti.IntegralOrder.IsMaximalOrder.mem_of_isIntegral`: in a commutative algebra, a maximal
@@ -120,6 +122,26 @@ theorem isMaximalOrder_map_iff [Algebra R F] [IsScalarTower R F E] {E' : Type*} 
       Subalgebra.mem_map.2 ⟨e y, hle (Subalgebra.mem_map.2 ⟨y, hy, rfl⟩), e.symm_apply_apply y⟩
     exact Subalgebra.mem_map.2 ⟨e.symm x, h.2 ((isOrder_map_iff e.symm).2 hΓ) hΛ
       (Subalgebra.mem_map.2 ⟨x, hx, rfl⟩), e.apply_symm_apply x⟩
+/-- **Maximal orders above an order are transported by isomorphisms.** An isomorphism
+`e : E ≃ₐ[F] E'` of `F`-algebras matches the maximal `R`-orders of `E` containing `Λ` with the
+maximal `R`-orders of `E'` containing `e(Λ)`, so there are equally many of them. -/
+theorem natCard_isMaximalOrder_and_map_le [Algebra R F] [IsScalarTower R F E] {E' : Type*}
+    [Ring E'] [Algebra F E'] [Algebra R E'] [IsScalarTower R F E'] (e : E ≃ₐ[F] E') :
+    Nat.card {Γ : Subalgebra R E' //
+        IsMaximalOrder F Γ ∧ Λ.map (e.restrictScalars R : E →ₐ[R] E') ≤ Γ} =
+      Nat.card {Γ : Subalgebra R E // IsMaximalOrder F Γ ∧ Λ ≤ Γ} := by
+  have hmap (Γ : Subalgebra R E) : Λ.map (e.restrictScalars R : E →ₐ[R] E') ≤
+      Γ.map (e.restrictScalars R : E →ₐ[R] E') ↔ Λ ≤ Γ :=
+    ⟨fun h x hx => by
+      obtain ⟨y, hy, hyx⟩ := h (Subalgebra.mem_map.2 ⟨x, hx, rfl⟩)
+      rwa [← e.injective hyx], Subalgebra.map_mono⟩
+  refine (Nat.card_congr (Equiv.subtypeEquiv
+    { toFun := fun Γ => Γ.map (e.restrictScalars R : E →ₐ[R] E')
+      invFun := fun Γ => Γ.map (e.symm.restrictScalars R : E' →ₐ[R] E)
+      left_inv := fun Γ => SetLike.ext fun x => by simp [Subalgebra.mem_map]
+      right_inv := fun Γ => SetLike.ext fun x => by simp [Subalgebra.mem_map] }
+    fun Γ => ?_)).symm
+  rw [Equiv.coe_fn_mk, isMaximalOrder_map_iff, hmap]
 
 end Basic
 
@@ -248,7 +270,7 @@ theorem zsmul_average_mem_groupRingSubalgebra_iff [Fintype G] {k : ℤ} :
     k • GroupAlgebra.average ℚ G ∈ groupRingSubalgebra ℤ ℚ G ↔ (Fintype.card G : ℤ) ∣ k := by
   have hG : (Fintype.card G : ℚ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   have hcoeff (g : G) : (k • GroupAlgebra.average ℚ G).coeff g = k * (Fintype.card G : ℚ)⁻¹ := by
-    rw [← Int.cast_smul_eq_zsmul ℚ, MonoidAlgebra.coeff_smul, Finsupp.smul_apply,
+    rw [← Int.cast_smul_eq_zsmul ℚ, MonoidAlgebra.coeff_smul_apply,
       GroupAlgebra.coeff_average, smul_eq_mul, invOf_eq_inv]
   simp only [mem_groupRingSubalgebra, hcoeff, RingHom.mem_range, eq_intCast, forall_const]
   refine ⟨fun ⟨m, hm⟩ => ⟨m, ?_⟩, fun ⟨m, hm⟩ => ⟨m, ?_⟩⟩

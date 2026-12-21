@@ -264,17 +264,8 @@ theorem prod_abelianizedLocalCyclotomicCharacter_infiniteArtinAt_normUnits (x : 
         (infiniteArtinAt v (Units.map (algebraMap K v.Completion) (Algebra.normUnits K x))) =
       ∏ w : InfinitePlace L, abelianizedLocalCyclotomicCharacter p w.Completion
         (infiniteArtinAt w (Units.map (algebraMap L w.Completion) x)) := by
-  classical
-  rw [← Fintype.prod_fiberwise (fun w : InfinitePlace L ↦ w.comap (algebraMap K L))]
-  refine Finset.prod_congr rfl fun v _ ↦ ?_
-  rw [abelianizedLocalCyclotomicCharacter_infiniteArtinAt_normUnits_eq_finprod,
-    ← finprod_eq_prod_of_fintype]
-  refine (finprod_comp_equiv (Equiv.subtypeEquivRight fun w ↦
-    ⟨fun hw ↦ hw ▸ inferInstance, fun _ ↦ InfinitePlace.LiesOver.comap_eq w v⟩ :
-      {w : InfinitePlace L // w.comap (algebraMap K L) = v} ≃
-        {w : InfinitePlace L // w.LiesOver v})).symm.trans (finprod_congr fun ⟨w, hw⟩ ↦ ?_)
-  -- The equivalence does not move the underlying place.
-  dsimp only [Equiv.subtypeEquivRight_apply]
-  rfl
+  rw [InfinitePlace.prod_eq_prod_finprod_liesOver (K := L) K]
+  exact Finset.prod_congr rfl fun v _ ↦
+    abelianizedLocalCyclotomicCharacter_infiniteArtinAt_normUnits_eq_finprod p v x
 
 end TauCeti.ClassFieldTheory

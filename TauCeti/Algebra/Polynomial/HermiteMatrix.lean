@@ -10,10 +10,10 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Hankel
+public import TauCeti.RingTheory.Polynomial.Resultant.Bezout.Basic
 import Mathlib.Algebra.CharP.Algebra
-import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Algebra.Polynomial.DivX
-import TauCeti.GroupTheory.Perm.Inversion
+import TauCeti.LinearAlgebra.Matrix.Determinant.Antitriangular
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.RingTheory.AdjoinRoot.Trace
@@ -45,6 +45,8 @@ change of basis by which Hermite's matrix is congruent to a Bézout matrix.
 
 ## Main results
 
+* `Polynomial.hermiteMatrix_eq_toMatrix_traceForm_compl₂_lmul`: for `f ≠ 0`, `Her(f, g)` is the
+  Gram matrix of the trace form of `K[X]/(f)` twisted by `g` in the basis of powers of the root.
 * `Polynomial.algebraMap_hermiteMatrix_apply`: the entries of `Her(f, g)` are the power sums
   `∑ g(α) αʲ⁺ᵏ` over the roots of `f`, with multiplicity, in a domain in which `f` splits.
 * `Polynomial.det_hornerMatrix`: the determinant of the Horner matrix is
@@ -54,6 +56,9 @@ change of basis by which Hermite's matrix is congruent to a Bézout matrix.
   `g(α) ≠ 0` in a field in which `f` splits.
 * `Polynomial.rank_hermiteMatrix_eq_card_filter`: in every characteristic, the rank of
   `Her(f, g)` is the number of distinct roots `α` with `μ(α) g(α) ≠ 0`.
+* `Polynomial.bezout_derivative_mul_mod_eq`: the Bézout matrix of `f` and `f′ g % f` at size
+  `deg f` is `H Her(f, g) H`, with `H` the Horner matrix of `f`; hence
+  `Polynomial.rank_bezout_derivative_mul_mod`: the two matrices have the same rank.
 
 ## Implementation notes
 
@@ -69,10 +74,17 @@ rank `r` (`Matrix.rank_rectVandermonde_one`), and multiplying `D` by `Vᵀ` on t
 on the right does not change its rank. The rank of `Her(f, g)` over `K` is that of its image over
 `L` (`Matrix.rank_map`).
 
+For the Bézout matrix, column `j` of `bezout f r (deg f)` holds the coefficients of
+`divX^[j + 1] f * r % f` (`Polynomial.bezout_apply_eq_coeff_mul_mod`), and column `b` of
+`H Her(f, g)` those of `f′ g Xᵇ % f` (`AdjoinRoot.coeff_derivative_mul_mod_eq_sum_trace`). Column
+`j` of `H` holds the coefficients of `divX^[j + 1] f`, and the remainder modulo `f` is linear.
+Basu–Pollack–Roy instead expand `r / f` at infinity and use the Horner polynomials as a basis.
+
 ## References
 
 * S. Basu, R. Pollack, M.-F. Roy, *Algorithms in Real Algebraic Geometry*, 2nd ed., Springer
-  (2006), §4.3.2, Propositions 4.53–4.55 and Theorem 4.57 (pp. 127–130), and §9.2.1 (p. 334).
+  (2006), §4.3.2, Propositions 4.53–4.55 and Theorem 4.57 (pp. 127–130), §9.2.1 (p. 334), and
+  Proposition 9.20 and Remark 9.21 (pp. 337–338).
 -/
 
 public section
@@ -125,23 +137,15 @@ its determinant is `(-1)^(n(n-1)/2) lc(f)ⁿ`, `n = natDegree f`. -/
 theorem det_hornerMatrix (f : R[X]) :
     (hornerMatrix f).det =
       (-1) ^ (f.natDegree * (f.natDegree - 1) / 2) * f.leadingCoeff ^ f.natDegree := by
-  -- Reversing the order of the columns gives an upper triangular matrix with `lc(f)` on the
-  -- diagonal, and the reversal has sign `(-1)^(n choose 2)`.
-  have htri : ((hornerMatrix f).submatrix id Fin.revPerm).IsUpperTriangular := by
-    intro i a hai
-    simp only [Matrix.submatrix_apply, id_eq, Fin.revPerm_apply, hornerMatrix_apply, Fin.val_rev]
-    exact coeff_eq_zero_of_natDegree_lt (by simp at hai; omega)
-  have hdiag (i : Fin f.natDegree) :
-      (hornerMatrix f).submatrix id Fin.revPerm i i = f.leadingCoeff := by
-    simp only [Matrix.submatrix_apply, id_eq, Fin.revPerm_apply, hornerMatrix_apply, Fin.val_rev]
-    rw [← coeff_natDegree]
+  -- The antidiagonal entries are all `lc(f)`.
+  have hdiag (i : Fin f.natDegree) : hornerMatrix f i i.rev = f.leadingCoeff := by
+    rw [hornerMatrix_apply, Fin.val_rev, ← coeff_natDegree]
     congr 1
     omega
-  have h := Matrix.det_permute' Fin.revPerm (hornerMatrix f)
-  rw [Matrix.det_of_isUpperTriangular htri, Finset.prod_congr rfl fun i _ ↦ hdiag i,
-    Finset.prod_const, Finset.card_univ, Fintype.card_fin, Fin.sign_revPerm] at h
-  push_cast at h
-  rw [← Nat.choose_two_right, h, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+  rw [Matrix.det_of_antitriangular fun i a h ↦ by
+      rw [hornerMatrix_apply]; exact coeff_eq_zero_of_natDegree_lt (by omega),
+    Finset.prod_congr rfl fun i _ ↦ hdiag i, Finset.prod_const, Finset.card_univ,
+    Fintype.card_fin, Nat.choose_two_right]
 
 /-- Over a domain the determinant `(-1)^(n(n-1)/2) lc(f)ⁿ` of the Horner matrix is nonzero
 (so the matrix is invertible over the fraction field), including for `f = 0`, whose Horner matrix
@@ -181,6 +185,29 @@ theorem hermiteMatrix_apply (f g : K[X]) (j k : Fin f.natDegree) :
 theorem isSymm_hermiteMatrix (f g : K[X]) : (hermiteMatrix f g).IsSymm := by
   rw [hermiteMatrix_eq_hankelMatrix]
   exact TauCeti.isSymm_hankelMatrix _ _
+
+/-- **Hermite's matrix as a Gram matrix.** For `f ≠ 0`, `Her(f, g)` is the Gram matrix, in the
+basis `1, x, …, xⁿ⁻¹` of `K[X]/(f)`, of the trace form twisted by `g`, the bilinear form
+`(a, b) ↦ Tr(a g b)`. So the quadratic form of `Her(f, g)` is the form `a ↦ Tr(a² g)` on
+`K[X]/(f)`, written in coordinates. -/
+theorem hermiteMatrix_eq_toMatrix_traceForm_compl₂_lmul {f : K[X]} (hf : f ≠ 0) (g : K[X]) :
+    hermiteMatrix f g = LinearMap.BilinForm.toMatrix (AdjoinRoot.powerBasis hf).basis
+      ((Algebra.traceForm K (AdjoinRoot f)).compl₂
+        (Algebra.lmul K (AdjoinRoot f) (AdjoinRoot.mk f g))) := by
+  -- The power basis is indexed by `Fin (powerBasis hf).dim`, which is `Fin f.natDegree` by
+  -- definition; `hpow` states its values with the index type of `hermiteMatrix`, and the entries
+  -- of the Gram matrix are read by unification, `toMatrix_apply` not rewriting across the two.
+  have hpow (i : Fin f.natDegree) :
+      (AdjoinRoot.powerBasis hf).basis i = AdjoinRoot.mk f (X ^ (i : ℕ)) := by
+    rw [(AdjoinRoot.powerBasis hf).basis_eq_pow i, AdjoinRoot.powerBasis_gen, map_pow,
+      AdjoinRoot.mk_X]
+  ext j k
+  refine (hermiteMatrix_apply f g j k).trans
+    (Eq.trans ?_ (LinearMap.BilinForm.toMatrix_apply (AdjoinRoot.powerBasis hf).basis _ j k).symm)
+  rw [hpow, hpow, LinearMap.compl₂_apply, Algebra.traceForm_apply, Algebra.coe_lmul_eq_mul,
+    LinearMap.mul_apply', ← map_mul, ← map_mul]
+  congr 2
+  ring
 
 /-- **Entries of Hermite's matrix as power sums.** In a domain `L` over `K` in which `f` splits,
 for instance an algebraically closed extension of `K`, the image of the `(j, k)` entry of
@@ -280,6 +307,56 @@ theorem rank_hermiteMatrix_one {f : K[X]} (hK : ringChar K = 0 ∨ f.natDegree <
   simp [rank_hermiteMatrix hK hf]
 
 end Rank
+
+section Bezout
+
+/-- Column `b` of `H Her(f, g)`, `H` the Horner matrix of `f`, holds the coefficients of the
+remainder of `f′ g Xᵇ` modulo `f`. -/
+theorem hornerMatrix_mul_hermiteMatrix_apply (f g : K[X]) (i b : Fin f.natDegree) :
+    (hornerMatrix f * hermiteMatrix f g) i b =
+      (derivative f * (g * X ^ (b : ℕ)) % f).coeff i := by
+  rw [AdjoinRoot.coeff_derivative_mul_mod_eq_sum_trace, Matrix.mul_apply,
+    ← Fin.sum_univ_eq_sum_range]
+  simp only [hornerMatrix_apply, hermiteMatrix_apply, mul_assoc, ← pow_add, add_comm (b : ℕ)]
+
+/-- **Hermite's matrix and the Bézout matrix** (Basu–Pollack–Roy, Proposition 9.20, p. 337, and
+Remark 9.21, p. 338). The Bézout matrix of `f` and the remainder of `f′ g` modulo `f`, at size
+`deg f`, is `H Her(f, g) H`, with `H` the Horner matrix of `f`. As `H` is symmetric and
+invertible (`Polynomial.det_hornerMatrix_ne_zero`), the two matrices are congruent. -/
+theorem bezout_derivative_mul_mod_eq (f g : K[X]) :
+    bezout f (derivative f * g % f) f.natDegree =
+      hornerMatrix f * hermiteMatrix f g * hornerMatrix f := by
+  ext i j
+  have hf : f ≠ 0 := by
+    rintro rfl
+    simpa using i.isLt
+  set q := divX^[j + 1] f
+  have hq : q.natDegree < f.natDegree := (natDegree_iterate_divX_le _ f).trans_lt (by omega)
+  -- Column `j` of the Bézout matrix holds the coefficients of `q (f′ g % f) % f = q f′ g % f`.
+  have hdvd : f ∣ q * (derivative f * g % f) - q * (derivative f * g) :=
+    ⟨-(q * (derivative f * g / f)), by rw [EuclideanDomain.mod_eq_sub_mul_div]; ring⟩
+  rw [bezout_apply_eq_coeff_mul_mod (natDegree_le_natDegree (degree_mod_lt _ hf).le),
+    mod_eq_of_dvd_sub hdvd]
+  -- Expand `q = ∑_{b < deg f} q_b Xᵇ`; the remainder modulo `f` is linear.
+  have hsum : q * (derivative f * g) =
+      ∑ b : Fin f.natDegree, q.coeff b • (derivative f * (g * X ^ (b : ℕ))) := by
+    conv_lhs => rw [q.as_sum_range_C_mul_X_pow' hq,
+      ← Fin.sum_univ_eq_sum_range fun b ↦ C (q.coeff b) * X ^ b, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun b _ ↦ by rw [smul_eq_C_mul]; ring
+  rw [hsum, mod_def, ← modByMonicHom_apply, map_sum, finsetSum_coeff, Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun b _ ↦ ?_
+  rw [map_smul, smul_eq_C_mul, coeff_C_mul, modByMonicHom_apply, ← mod_def,
+    hornerMatrix_mul_hermiteMatrix_apply, hornerMatrix_apply_eq_coeff_iterate_divX, mul_comm]
+
+/-- The Bézout matrix of `f` and the remainder of `f′ g` modulo `f`, at size `deg f`, has the rank
+of Hermite's matrix `Her(f, g)`. -/
+theorem rank_bezout_derivative_mul_mod (f g : K[X]) :
+    (bezout f (derivative f * g % f) f.natDegree).rank = (hermiteMatrix f g).rank := by
+  have hH : IsUnit (hornerMatrix f).det := (det_hornerMatrix_ne_zero f).isUnit
+  rw [bezout_derivative_mul_mod_eq, Matrix.rank_mul_eq_left_of_isUnit_det _ _ hH,
+    Matrix.rank_mul_eq_right_of_isUnit_det _ _ hH]
+
+end Bezout
 
 end Field
 

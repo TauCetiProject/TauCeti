@@ -667,6 +667,16 @@ theorem upperRamificationGroup_herbrandFun (u : ℝ) :
     upperRamificationGroup G S (herbrandFun G S u) = ramificationGroupReal G S u := by
   rw [upperRamificationGroup_def, inverseHerbrandFun_herbrandFun]
 
+/-- At an integer `i`, the upper ramification group `G^{φ(i)}` is the lower group `G_i`. -/
+theorem upperRamificationGroup_herbrandFun_intCast (i : ℤ) :
+    upperRamificationGroup G S (herbrandFun G S i) = ramificationGroup G S i := by
+  rw [upperRamificationGroup_herbrandFun, ramificationGroupReal_intCast]
+
+/-- The first lower ramification group is an upper one: `G^{φ(1)} = G_1`. -/
+theorem upperRamificationGroup_herbrandFun_one :
+    upperRamificationGroup G S (herbrandFun G S 1) = ramificationGroup G S 1 := by
+  simpa using upperRamificationGroup_herbrandFun_intCast G S 1
+
 /-- The trace of the upper filtration on a subgroup `H`: `H ∩ G^v = H^{φ_H(ψ_G(v))}`. For
 `G = Gal(M/K)` acting on the integer ring of `M` and `H = Gal(M/L)`, the composite `φ_H ∘ ψ_G` is
 the transition function `ψ_{L/K}`; `H` need not be normal. -/
@@ -707,6 +717,35 @@ theorem upperRamificationGroup_eq_top_of_le_neg_one {v : ℝ} (hv : v ≤ -1) :
 @[simp] theorem upperRamificationGroup_natCast (n : ℕ) :
     upperRamificationGroup G S n = ramificationGroup G S (psiNat G S n) := by
   rw [upperRamificationGroup_def, ← coe_psiNat, ← Int.cast_natCast, ramificationGroupReal_intCast]
+
+/-- At an integral upper depth, the inverse Herbrand value is bounded by the depth
+times the index of the upper ramification group in the acting group. -/
+theorem psiNat_le_mul_index_upperRamificationGroup (n : ℕ) :
+    psiNat G S n ≤ n * (upperRamificationGroup G S n).index := by
+  let m := psiNat G S n
+  let U := upperRamificationGroup G S n
+  have hsub (i : ℕ) (hi : i ∈ Finset.Icc 1 m) :
+      U ≤ ramificationGroup G S i := by
+    dsimp only [U]
+    rw [upperRamificationGroup_natCast]
+    exact ramificationGroup_antitone G S (by exact_mod_cast (Finset.mem_Icc.mp hi).2)
+  have hc (i : ℕ) (hi : i ∈ Finset.Icc 1 m) :
+      Nat.card U ≤ Nat.card (ramificationGroup G S i) :=
+    Subgroup.card_le_of_le (hsub i hi)
+  have hsum : (∑ i ∈ Finset.Icc 1 m, Nat.card (ramificationGroup G S i)) =
+      n * Nat.card (ramificationGroup G S 0) := (psiNat_eq_iff G S).1 rfl
+  have h₁ : m * Nat.card U ≤ n * Nat.card (ramificationGroup G S 0) := by
+    calc
+      _ = ∑ _i ∈ Finset.Icc 1 m, Nat.card U := by simp [Nat.card_Icc]
+      _ ≤ _ := hsum ▸ (Finset.sum_le_sum fun i hi ↦ hc i hi)
+  have h₂ : Nat.card (ramificationGroup G S 0) ≤ Nat.card G :=
+    (ramificationGroup G S 0).card_le_card_group
+  have h₃ : m * Nat.card U ≤ (n * U.index) * Nat.card U := by
+    calc
+      _ ≤ n * Nat.card G := h₁.trans (Nat.mul_le_mul_left n h₂)
+      _ = _ := by rw [← U.index_mul_card, Nat.mul_assoc]
+  exact Nat.le_of_mul_le_mul_right h₃ Nat.card_pos
+
 
 @[simp] theorem upperRamificationGroup_zero :
     upperRamificationGroup G S 0 = ramificationGroup G S 0 := by

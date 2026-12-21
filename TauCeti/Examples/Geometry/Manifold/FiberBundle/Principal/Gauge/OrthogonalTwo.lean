@@ -36,17 +36,30 @@ it is not all of `O(2)`, although the Lie algebra `𝔬(2)` is abelian. The cent
 `{1, -1}` (`Matrix.GeneralLinearGroup.mem_center_unitarySubgroup_fin_two_iff`,
 `Matrix.GeneralLinearGroup.nat_card_center_unitarySubgroup_fin_two`), so it is finite and hence
 discrete, and no nonzero vector of `𝔬(2)` is fixed by the whole adjoint action
-(`TauCeti.Lie.eq_zero_of_forall_adjointContinuousLinearMap_apply_eq_self`): the reflections act on
-the one-dimensional `𝔬(2)` nontrivially.
+(`TauCeti.Lie.eq_zero_of_forall_adjointContinuousLinearMap_apply_eq_self`). As `C` has index two,
+the reflections act on the one-dimensional `𝔬(2)` by `-1`, that is, `Ad_g = det g` for every
+`g ∈ O(2)` (`TauCeti.Examples.OrthogonalTwo.adjointContinuousLinearMap_eq_det_smul`).
+
+**The centre local system.** Since `𝔬(2)` is abelian, the bundle `𝔷_P = P ×_Ad 𝔬(2)` is the whole
+adjoint bundle, and by the previous paragraph it is the line bundle `P ×_det 𝔬(2)` associated with
+the determinant character: its sections are the maps `ξ : P → 𝔬(2)` with `ξ(x · g) = det g • ξ(x)`
+(`TauCeti.Examples.OrthogonalTwo.isAdTensorialForm_iff_apply_op_smul_eq_det_smul`).
 
 **The two cases.** The component stabilizer `S` contains `SO(2)`, which has index two, so it is
 either `SO(2)` or `O(2)` (`Matrix.GeneralLinearGroup.eq_top_or_forall_mem_iff_det_eq_one`), and it
 is `O(2)` exactly when the total space of `P` is connected
-(`TauCeti.PrincipalBundle.componentStabilizer_eq_top_iff`). Since `SO(2)` is connected, the total
-space is connected exactly when the double cover `P / SO(2) → B` is, that is, when the orientation
-character of `P` is nontrivial; this reformulation is not formalized here.
+(`TauCeti.PrincipalBundle.componentStabilizer_eq_top_iff`).
 
-* **Connected total space**, such as for an `O(2)`-bundle with nontrivial orientation character:
+**The orientation character.** An orientation of `P` is a locally constant `ε : P → ℝˣ` with
+`ε(y · g) = ε(y) det g`; it trivializes the orientation character of `P`, the determinant
+`O(2) → {±1}` read through the bundle. An orientation exists exactly when the determinant is `1` on
+the component stabilizer (`MonoidHom.exists_isLocallyConstant_op_smul_eq_mul_iff`),
+that is, when `S = SO(2)`. So `P` is orientable exactly when its total space is disconnected, and
+its orientation character is nontrivial exactly when its total space is connected
+(`exists_isLocallyConstant_op_smul_eq_mul_det_iff_not_preconnectedSpace`, in the namespace
+`TauCeti.Examples.OrthogonalTwo`).
+
+* **Connected total space**, that is, nontrivial orientation character:
   `S = O(2)`, and `I_P` is the centre `{±1}` of `O(2)`, a group with two elements
   (`exists_mem_gaugeIneffectiveKernel_apply_eq_iff_of_preconnectedSpace`, in the namespace
   `TauCeti.Examples.OrthogonalTwo`, and
@@ -56,8 +69,9 @@ character of `P` is nontrivial; this reformulation is not formalized here.
   contains no nonconstant one-parameter group `exp(t ξ)`
   (`forall_mulInvariantExp_smul_mem_gaugeIneffectiveKernel_iff_eq_zero_of_preconnectedSpace`, in
   the namespace `TauCeti.Examples.OrthogonalTwo`).
-* **Disconnected total space**, such as for the trivial bundle `B × O(2)`: `S = SO(2)`, and `I_P`
-  is `SO(2)` (`TauCeti.Examples.OrthogonalTwo.gaugeIneffectiveKernelEquivOfNotPreconnectedSpace`),
+* **Disconnected total space**, that is, an orientable bundle such as the trivial bundle
+  `B × O(2)`: `S = SO(2)`, and `I_P` is `SO(2)`
+  (`TauCeti.Examples.OrthogonalTwo.gaugeIneffectiveKernelEquivOfNotPreconnectedSpace`),
   its values at `x₀` being the rotations
   (`exists_mem_gaugeIneffectiveKernel_apply_eq_iff_of_not_preconnectedSpace`, in the namespace
   `TauCeti.Examples.OrthogonalTwo`). Every vector of `𝔬(2)` is the value at `x₀` of a locally
@@ -91,6 +105,31 @@ attribute [local instance] NormedAddCommGroup.toSeminormedAddCommGroup
 attribute [local instance] Matrix.linftyOpTopologicalSpace Matrix.linftyOpContinuousStar
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-! ### The adjoint action of `O(2)` -/
+
+/-- **`O(2)` acts on its Lie algebra by the determinant**: `Ad_g = det g` on the one-dimensional
+Lie algebra `𝔬(2)`, so the rotations act trivially and the reflections act by `-1`. -/
+theorem adjointContinuousLinearMap_eq_det_smul (g : unitarySubgroup (GL (Fin 2) ℝ)) :
+    adjointContinuousLinearMap (I := 𝓘(ℝ, Model)) g =
+      ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det •
+        ContinuousLinearMap.id ℝ
+          (GroupLieAlgebra 𝓘(ℝ, Model) (unitarySubgroup (GL (Fin 2) ℝ))) := by
+  -- The rotations form the kernel `C(SO(2)) = SO(2)` of the adjoint action, which has index two,
+  -- and the centre of `O(2)` is finite, so the reflections act by `-1`.
+  rcases GeneralLinearGroup.det_eq_one_or_neg_one_of_mem_unitarySubgroup g.property with hg | hg
+  · rw [hg, one_smul]
+    exact (adjointContinuousLinearMap_eq_id_iff_mem_centralizer_connectedComponent_one g).2
+      (GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff.2 hg)
+  · rw [hg, neg_one_smul]
+    -- Stated with the model given explicitly, so that `O(2)` carries the topology of its Lie
+    -- group structure (that of the `L∞` operator norm), equal to the entrywise one by `rfl`.
+    refine adjointContinuousLinearMap_eq_neg_id_of_index_eq_two (I := 𝓘(ℝ, Model)) ?_ fun h ↦ ?_
+    · exact GeneralLinearGroup.index_centralizer_connectedComponent_one_unitarySubgroup_fin_two
+    · have h1 :=
+        GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff.1 h
+      rw [hg] at h1
+      norm_num at h1
 
 /-! ### The ineffective kernel of an `O(2)`-bundle -/
 
@@ -140,6 +179,38 @@ theorem centralizer_componentStabilizer_of_not_preconnectedSpace
     GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff.trans
       GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff.symm
 
+/-- **An `O(2)`-bundle over a connected base is orientable exactly when its total space is
+disconnected.** An orientation is a locally constant `ε : P → ℝˣ` with `ε(y · g) = ε(y) det g`,
+that is, a trivialization of the orientation character of `P`. Such an `ε` exists exactly when
+the determinant is trivial on the component stabilizer
+(`MonoidHom.exists_isLocallyConstant_op_smul_eq_mul_iff`). The component stabilizer
+is `O(2)` for a connected total space, which contains a reflection, and `SO(2)` otherwise
+(`TauCeti.Examples.OrthogonalTwo.coe_componentStabilizer_of_not_preconnectedSpace`). So the
+orientation character of `P` is nontrivial exactly when the total space is connected. -/
+theorem exists_isLocallyConstant_op_smul_eq_mul_det_iff_not_preconnectedSpace
+    [LocallyConnectedSpace (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P)]
+    [Nonempty (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P)] :
+    (∃ ε : ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P → ℝˣ, IsLocallyConstant ε ∧
+      ∀ y (g : unitarySubgroup (GL (Fin 2) ℝ)),
+        ε (op g • y) = ε y * GeneralLinearGroup.det (g : GL (Fin 2) ℝ)) ↔
+      ¬PreconnectedSpace (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P) := by
+  obtain ⟨x₀⟩ := ‹Nonempty (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P)›
+  refine (MonoidHom.exists_isLocallyConstant_op_smul_eq_mul_iff
+    (GeneralLinearGroup.det.comp (unitarySubgroup (GL (Fin 2) ℝ)).subtype) x₀).trans
+    ⟨fun hle hP ↦ ?_, fun hP g hg ↦ ?_⟩
+  · -- For a connected total space the reflection `diag(1, -1)`, of determinant `-1`, lies in the
+    -- component stabilizer.
+    have hr := MonoidHom.mem_ker.1 (hle ((componentStabilizer_eq_top_iff x₀).2 hP ▸
+      Subgroup.mem_top (unitarySubgroupUnitsEquiv.symm (orthogonalDiagonalReflection ℝ 1))))
+    have hdet := congrArg Units.val hr
+    norm_num [det_orthogonalDiagonalReflection] at hdet
+  · -- Otherwise the component stabilizer is `SO(2)`, on which the determinant is `1`.
+    have hg' : g ∈ connectedComponent 1 := by
+      rw [← coe_componentStabilizer_of_not_preconnectedSpace hP x₀]
+      exact hg
+    exact MonoidHom.mem_ker.2 (Units.ext (by
+      simpa using GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff.1 hg'))
+
 /-- **For a connected total space, `H⁰(𝔷_P) = 0`**: a locally constant section of the adjoint
 bundle vanishes, since its value at a point is fixed by the adjoint action of the component
 stabilizer `O(2)`. -/
@@ -180,6 +251,37 @@ theorem exists_isAdTensorialForm_isLocallyConstant_apply_eq_of_not_preconnectedS
     (GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff.2
       (GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff.1 hs')),
     ContinuousLinearMap.id_apply]
+
+omit [PrincipalBundle (unitarySubgroup (GL (Fin 2) ℝ)) P] [PreconnectedSpace B] in
+/-- **The adjoint bundle of an `O(2)`-bundle is its determinant line bundle**: a zero-form
+`ξ : P → 𝔬(2)` is a section of the adjoint bundle, a tensorial zero-form of type `Ad`, exactly
+when `ξ(x · g) = det g • ξ(x)` for all `g ∈ O(2)`, that is, when it is a section of the line
+bundle `P ×_det 𝔬(2)` associated with the determinant character. Here `𝔷_P` is all of the adjoint
+bundle, since `𝔬(2)` is abelian. -/
+theorem isAdTensorialForm_iff_apply_op_smul_eq_det_smul
+    {ξ : SmoothForm (IB.prod 𝓘(ℝ, Model))
+      (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P) Model 0} :
+    IsAdTensorialForm ξ ↔ ∀ (g : unitarySubgroup (GL (Fin 2) ℝ))
+      (x : ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P),
+        ξ.val (op g • x) 0 = ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det • ξ.val x 0 := by
+  -- `g` and `g⁻¹` have the same determinant `±1`.
+  have hinv (g : unitarySubgroup (GL (Fin 2) ℝ)) :
+      (((g⁻¹ : unitarySubgroup (GL (Fin 2) ℝ)) : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det =
+        ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det := by
+    rcases GeneralLinearGroup.det_eq_one_or_neg_one_of_mem_unitarySubgroup g.property with
+        hg | hg <;>
+      simp [hg]
+  have hAd (g : unitarySubgroup (GL (Fin 2) ℝ))
+      (X : GroupLieAlgebra 𝓘(ℝ, Model) (unitarySubgroup (GL (Fin 2) ℝ))) :
+      adjointContinuousLinearMap (I := 𝓘(ℝ, Model)) g⁻¹ X =
+        ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det • X := by
+    rw [adjointContinuousLinearMap_eq_det_smul, hinv, IsSMulApply.smul_apply,
+      ContinuousLinearMap.id_apply]
+  refine ⟨fun hξ g x ↦ (hξ.apply_op_smul_zero g x).trans (hAd g _), fun h ↦
+    ⟨fun _ _ i _ ↦ i.elim0, fun g x v ↦ ?_⟩⟩
+  -- A zero-form is evaluated on the empty family of vectors.
+  rw [Subsingleton.elim v 0]
+  exact (congrArg _ (Subsingleton.elim _ _)).trans ((h g x).trans (hAd g _).symm)
 
 /-! The ineffective kernel itself, over a Hausdorff σ-compact finite-dimensional base of positive
 dimension. -/

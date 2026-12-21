@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -16,7 +17,9 @@ import Mathlib.Tactic.FinCases
 Three vectors `x`, `y`, `z` are linearly independent exactly when `r • x + s • y + t • z = 0`
 forces `r = s = t = 0` (`LinearIndependent.triple_iff`), the analogue for three vectors of
 Mathlib's `LinearIndependent.pair_iff`. Then a combination with a nonzero coefficient is nonzero
-(`LinearIndependent.smul_add_smul_add_smul_ne_zero`).
+(`LinearIndependent.smul_add_smul_add_smul_ne_zero`), and over a ring without zero divisors `x`
+stays independent of every combination of `y` and `z` with a nonzero coefficient
+(`LinearIndependent.pair_smul_add_smul`).
 
 ## Main statements
 
@@ -24,6 +27,8 @@ Mathlib's `LinearIndependent.pair_iff`. Then a combination with a nonzero coeffi
   relation is the trivial one.
 * `LinearIndependent.smul_add_smul_add_smul_ne_zero`: a combination of three linearly independent
   vectors with a nonzero coefficient is nonzero.
+* `LinearIndependent.pair_smul_add_smul`: `x` and `a • y + b • z` are linearly independent when
+  `a ≠ 0` or `b ≠ 0`.
 -/
 
 public section
@@ -50,3 +55,13 @@ theorem LinearIndependent.smul_add_smul_add_smul_ne_zero (h : LinearIndependent 
     {r s t : R} (hrst : r ≠ 0 ∨ s ≠ 0 ∨ t ≠ 0) : r • x + s • y + t • z ≠ 0 := fun h₀ => by
   obtain ⟨rfl, rfl, rfl⟩ := triple_iff.1 h r s t h₀
   simp at hrst
+
+/-- Over a ring without zero divisors, if `x`, `y`, `z` are linearly independent, then so are `x`
+and every combination `a • y + b • z` with `a ≠ 0` or `b ≠ 0`. -/
+theorem LinearIndependent.pair_smul_add_smul [NoZeroDivisors R] (h : LinearIndependent R ![x, y, z])
+    {a b : R} (hab : a ≠ 0 ∨ b ≠ 0) : LinearIndependent R ![x, a • y + b • z] := by
+  refine LinearIndependent.pair_iff.2 fun r s hrs ↦ ?_
+  obtain ⟨hr, hsa, hsb⟩ := triple_iff.1 h r (s * a) (s * b) <| by
+    rwa [mul_smul, mul_smul, add_assoc, ← smul_add]
+  exact ⟨hr, hab.elim (fun ha ↦ (mul_eq_zero.1 hsa).resolve_right ha)
+    fun hb ↦ (mul_eq_zero.1 hsb).resolve_right hb⟩
