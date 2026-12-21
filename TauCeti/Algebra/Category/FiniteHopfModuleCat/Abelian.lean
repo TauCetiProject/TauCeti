@@ -40,14 +40,14 @@ universe u v
 variable (k : Type u) [Field k] (H : Type v) [Ring H] [Algebra k H]
 
 /-- A submodule of a finite-dimensional module is finite-dimensional. -/
-instance : (HopfModuleCat.isFinite k H).IsClosedUnderSubobjects where
-  prop_of_mono f _ hY :=
-    (ModuleCat.isFG k).prop_of_mono ((HopfModuleCat.forgetToModule k H).map f) hY
+instance : (HopfModuleCat.isFinite k H).IsClosedUnderSubobjects :=
+  inferInstanceAs (((ModuleCat.isFG k).inverseImage
+    (HopfModuleCat.forgetToModule k H)).IsClosedUnderSubobjects)
 
 /-- A quotient of a finite-dimensional module is finite-dimensional. -/
-instance : (HopfModuleCat.isFinite k H).IsClosedUnderQuotients where
-  prop_of_epi f _ hX :=
-    (ModuleCat.isFG k).prop_of_epi ((HopfModuleCat.forgetToModule k H).map f) hX
+instance : (HopfModuleCat.isFinite k H).IsClosedUnderQuotients :=
+  inferInstanceAs (((ModuleCat.isFG k).inverseImage
+    (HopfModuleCat.forgetToModule k H)).IsClosedUnderQuotients)
 
 /-- A finite product of finite-dimensional modules is finite-dimensional. -/
 instance : (HopfModuleCat.isFinite k H).IsClosedUnderFiniteProducts :=
@@ -78,6 +78,7 @@ theorem epi_iff_surjective {M N : FiniteHopfModuleCat k H} (f : M ⟶ N) :
     Epi f ↔ Function.Surjective f.hom.hom :=
   ((toHopfModuleCat k H).epi_map_iff_epi f).symm.trans (ModuleCat.epi_iff_surjective _)
 
+variable (k H) in
 /-- The conflations of `exactStructure k H` are the short exact sequences of the abelian category
 of finite-dimensional modules. -/
 theorem exactStructure_conflation_iff_shortExact (S : ShortComplex (FiniteHopfModuleCat k H)) :
