@@ -106,7 +106,8 @@ variable {K W V : Type*} [Field K] [Group W] [TopologicalSpace W] [SeparatelyCon
   {N : Module.End K V} {deg : W →* Multiplicative ℤ} {q : ℕ}
 
 /-- **The conjugation relation.** Let `τ` be a cocycle for the character `w ↦ q ^ deg w`, and
-assume that each open subgroup has an element `w` of degree `1` with `τ w ≠ 0`. Then
+assume that each open subgroup has an element `w` of degree zero (`deg w = 1` in
+`Multiplicative ℤ`) with `τ w ≠ 0`. Then
 `ρ w * N = q ^ deg w • N * ρ w`. -/
 theorem mul_eq_smul_mul (h : ρ.HasExpMonodromy τ N)
     (hτ : ∀ w w', τ (w * w') = τ w + (q : K) ^ (deg w).toAdd * τ w')

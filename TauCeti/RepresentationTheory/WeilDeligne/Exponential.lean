@@ -37,7 +37,7 @@ representation of `W` has exponential monodromy. This file does not use or prove
 * `TauCeti.WeilDeligneParameter.expRep`: the representation `w ↦ exp (τ w • N) * r w`.
 * `TauCeti.WeilDeligneParameter.ofExpMonodromy`: the parameter of a representation.
 * `TauCeti.WeilDeligneParameter.expRepEquiv`: the resulting bijection.
-* `TauCeti.WeilDeligneParameter.homEquivIntertwiningMap`: the bijection on morphisms.
+* `TauCeti.WeilDeligneParameter.homEquivIntertwiningMap`: the additive bijection on morphisms.
 
 ## Main results
 
@@ -161,7 +161,9 @@ theorem expRepEquiv_symm_mk {ρ : Representation E W V} {N : Module.End E V}
 
 omit [SeparatelyContinuousMul W]
 
-variable {D : WeilDeligneParameter E W V deg q} {D' : WeilDeligneParameter E W V' deg q}
+variable {V'' : Type*} [AddCommGroup V''] [Module E V''] [Module ℚ V'']
+  {D : WeilDeligneParameter E W V deg q} {D' : WeilDeligneParameter E W V' deg q}
+  {D'' : WeilDeligneParameter E W V'' deg q}
 
 /-- If each open subgroup contains an element `w` with `τ w ≠ 0`, then a linear map intertwines the
 representations of two parameters exactly when it is a morphism of the parameters. -/
@@ -188,15 +190,19 @@ theorem intertwines_expRep_iff {f : V →ₗ[E] V'}
       ← LinearMap.comp_assoc, hexp hN, LinearMap.comp_assoc, hr, LinearMap.comp_assoc]
 
 /-- **Morphisms of parameters are the intertwining maps of their representations**, with the same
-underlying linear map, if each open subgroup contains an element `w` with `τ w ≠ 0`. -/
+underlying linear map, if each open subgroup contains an element `w` with `τ w ≠ 0`. The bijection
+is additive. -/
 def homEquivIntertwiningMap
     (hτ1 : ∀ U : Subgroup W, IsOpen (U : Set W) → ∃ w ∈ U, τ w ≠ 0) :
-    Hom D D' ≃ (D.expRep hτ).IntertwiningMap (D'.expRep hτ) where
+    Hom D D' ≃+ (D.expRep hτ).IntertwiningMap (D'.expRep hτ) where
   toFun f := ⟨f.toLinearMap, (intertwines_expRep_iff hτ hτ1).mpr ⟨f.comp_r, f.comp_N⟩⟩
   invFun g := ⟨⟨g.toLinearMap, ((intertwines_expRep_iff hτ hτ1).mp g.isIntertwining').1⟩,
     ((intertwines_expRep_iff hτ hτ1).mp g.isIntertwining').2⟩
   left_inv _ := rfl
   right_inv _ := rfl
+  map_add' _ _ := by
+    ext
+    simp
 
 @[simp]
 theorem toLinearMap_homEquivIntertwiningMap
@@ -210,5 +216,37 @@ theorem toLinearMap_homEquivIntertwiningMap_symm
     (g : (D.expRep hτ).IntertwiningMap (D'.expRep hτ)) :
     ((homEquivIntertwiningMap hτ hτ1).symm g).toLinearMap = g.toLinearMap :=
   (rfl)
+
+@[simp]
+theorem homEquivIntertwiningMap_apply_apply
+    (hτ1 : ∀ U : Subgroup W, IsOpen (U : Set W) → ∃ w ∈ U, τ w ≠ 0) (f : Hom D D') (v : V) :
+    homEquivIntertwiningMap hτ hτ1 f v = f v :=
+  (rfl)
+
+@[simp]
+theorem homEquivIntertwiningMap_symm_apply_apply
+    (hτ1 : ∀ U : Subgroup W, IsOpen (U : Set W) → ∃ w ∈ U, τ w ≠ 0)
+    (g : (D.expRep hτ).IntertwiningMap (D'.expRep hτ)) (v : V) :
+    (homEquivIntertwiningMap hτ hτ1).symm g v = g v :=
+  (rfl)
+
+/-- The identity morphism of a parameter corresponds to the identity intertwining map. -/
+@[simp]
+theorem homEquivIntertwiningMap_id
+    (hτ1 : ∀ U : Subgroup W, IsOpen (U : Set W) → ∃ w ∈ U, τ w ≠ 0) :
+    homEquivIntertwiningMap hτ hτ1 (Hom.id D) = .id (D.expRep hτ) := by
+  ext
+  simp
+
+/-- The composition of morphisms of parameters corresponds to the composition of intertwining
+maps. -/
+@[simp]
+theorem homEquivIntertwiningMap_comp
+    (hτ1 : ∀ U : Subgroup W, IsOpen (U : Set W) → ∃ w ∈ U, τ w ≠ 0) (f : Hom D' D'')
+    (g : Hom D D') :
+    homEquivIntertwiningMap hτ hτ1 (f.comp g) =
+      (homEquivIntertwiningMap hτ hτ1 f).comp (homEquivIntertwiningMap hτ hτ1 g) := by
+  ext
+  simp
 
 end TauCeti.WeilDeligneParameter
