@@ -1,0 +1,268 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Reindex
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.MonoidalComp
+
+/-!
+# Representations of the powers of an affine group along maps of finite sets
+
+Let `G` be an affine group over `R` with coordinate Hopf algebra `H`. For a finite type `ι` the
+power `G^ι` has the coordinate Hopf algebra `H^{⊗ι}`, the finite coproduct of copies of `H`. A map
+`f : ι → κ` of finite types gives the homomorphism `G^κ → G^ι`, `(g_k) ↦ (g_{f i})`, whose map of
+coordinate algebras is `iteratedTensorProductReindex`. Corestriction of comodules along it is the
+pullback of representations `Rep(G^ι) ⥤ Rep(G^κ)`.
+
+This file defines these pullbacks for all maps of finite types, with their monoidal structure and
+with monoidal identity and composition isomorphisms that satisfy the associativity and unit laws.
+The pullback along the unique map `ι → Unit` is the restriction to the diagonal `G → G^ι`. So
+`repPullbackComp` with `g : κ → Unit` says that the restriction to the diagonal after a pullback is
+the restriction to the diagonal.
+
+## Main definitions
+
+* `CommHopfAlgCat.repPullback R H f`: the pullback of finite comodules along `f : ι → κ`.
+  It is monoidal.
+* `CommHopfAlgCat.repPullbackId`, `CommHopfAlgCat.repPullbackComp`: the pullback
+  along the identity is the identity, and pullbacks compose. Both are monoidal.
+
+## Main results
+
+* `CommHopfAlgCat.repPullback_obj_coact`: the coaction of a pulled-back representation is the
+  coaction followed by the coordinate map of `f`.
+* `CommHopfAlgCat.repPullbackComp_assoc`, `CommHopfAlgCat.repPullbackComp_id_left`,
+  `CommHopfAlgCat.repPullbackComp_id_right`: the coherence of the comparison isomorphisms.
+
+All comparison maps act by the identity on the underlying modules.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459 (2021), Section VIII.4.
+-/
+
+public section
+
+open CategoryTheory TauCeti
+
+universe u
+
+namespace CommHopfAlgCat
+
+variable (R : Type u) [CommRing R] (H : CommHopfAlgCat.{u} R)
+
+variable {ι κ μ ν : Type*} [Finite ι] [Finite κ] [Finite μ] [Finite ν]
+
+/-- The pullback `Rep(G^ι) ⥤ Rep(G^κ)` of finite representations along the homomorphism
+`G^κ → G^ι`, `(g_k) ↦ (g_{f i})`, for a map `f : ι → κ` of finite types. -/
+-- Exposed: the statements about coactions, linear maps and monoidal maps below need the module of
+-- a pulled-back representation to unfold to the original module.
+@[expose] noncomputable def repPullback (f : ι → κ) :
+    FGComoduleCat.{u, u, u} R (tensorPower R H ι) ⥤ FGComoduleCat.{u, u, u} R (tensorPower R H κ) :=
+  FGComoduleCat.corestrict (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom
+
+/-- The pullback along a map of finite types is monoidal. -/
+noncomputable instance (f : ι → κ) : (repPullback R H f).Monoidal :=
+  inferInstanceAs (FGComoduleCat.corestrict.{u, u, u, u}
+    (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom).Monoidal
+
+/-- The pullback does not change the underlying module. -/
+@[simp]
+theorem repPullback_obj_coe (f : ι → κ) (V : FGComoduleCat.{u, u, u} R (tensorPower R H ι)) :
+    ((repPullback R H f).obj V : Type u) = V :=
+  (rfl)
+
+/-- The pullback does not change the underlying linear map of a morphism. -/
+@[simp]
+theorem repPullback_map_toLinearMap (f : ι → κ)
+    {V W : FGComoduleCat.{u, u, u} R (tensorPower R H ι)} (g : V ⟶ W) :
+    ((repPullback R H f).map g).hom.toLinearMap = g.hom.toLinearMap :=
+  (rfl)
+
+/-- The coaction of a pulled-back representation is the original coaction followed by the
+coordinate map of `f`. -/
+@[simp]
+theorem repPullback_obj_coact (f : ι → κ) (V : FGComoduleCat.{u, u, u} R (tensorPower R H ι)) :
+    Comodule.coact (R := R) (C := tensorPower R H κ) (M := (repPullback R H f).obj V) =
+      Comodule.corestrictCoact (R := R) (C := tensorPower R H ι) (D := tensorPower R H κ) (M := V)
+        (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom :=
+  FGComoduleCat.corestrict_obj_coact _ V
+
+/-- The coaction of a pulled-back representation on an element. -/
+theorem repPullback_obj_coact_apply (f : ι → κ)
+    (V : FGComoduleCat.{u, u, u} R (tensorPower R H ι)) (v : V) :
+    Comodule.coact (R := R) (C := tensorPower R H κ) (M := (repPullback R H f).obj V) v =
+      TensorProduct.map LinearMap.id
+        (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom.toLinearMap
+        (Comodule.coact (R := R) (C := tensorPower R H ι) (M := V) v) :=
+  FGComoduleCat.corestrict_obj_coact_apply _ V v
+
+/-- The unit map of the pullback is the identity on the underlying module. -/
+@[simp]
+theorem repPullback_ε_toLinearMap (f : ι → κ) :
+    (Functor.LaxMonoidal.ε (repPullback R H f)).hom.toLinearMap = LinearMap.id :=
+  FGComoduleCat.corestrict_ε_toLinearMap (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom
+
+/-- The inverse unit map of the pullback is the identity on the underlying module. -/
+@[simp]
+theorem repPullback_η_toLinearMap (f : ι → κ) :
+    (Functor.OplaxMonoidal.η (repPullback R H f)).hom.toLinearMap = LinearMap.id :=
+  FGComoduleCat.corestrict_η_toLinearMap (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom
+
+/-- The tensor map of the pullback is the identity on the underlying module. -/
+@[simp]
+theorem repPullback_μ_toLinearMap (f : ι → κ)
+    (V W : FGComoduleCat.{u, u, u} R (tensorPower R H ι)) :
+    (Functor.LaxMonoidal.μ (repPullback R H f) V W).hom.toLinearMap = LinearMap.id :=
+  FGComoduleCat.corestrict_μ_toLinearMap
+    (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom V W
+
+/-- The inverse tensor map of the pullback is the identity on the underlying module. -/
+@[simp]
+theorem repPullback_δ_toLinearMap (f : ι → κ)
+    (V W : FGComoduleCat.{u, u, u} R (tensorPower R H ι)) :
+    (Functor.OplaxMonoidal.δ (repPullback R H f) V W).hom.toLinearMap = LinearMap.id :=
+  FGComoduleCat.corestrict_δ_toLinearMap
+    (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom V W
+
+variable (ι) in
+/-- The coordinate map of the identity of `ι` is the identity homomorphism of bialgebras. -/
+private theorem hom_reindex_id :
+    (iteratedTensorProductReindex R (fun _ : ι ↦ H) id).hom =
+      BialgHom.id R (tensorPower R H ι) := by
+  rw [iteratedTensorProductReindex_id,
+    TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id]
+
+/-- The coordinate maps of `f` and `g` compose to the coordinate map of `g ∘ f`. -/
+private theorem hom_reindex_comp (f : ι → κ) (g : κ → μ) :
+    (iteratedTensorProductReindex R (fun _ : μ ↦ H) g).hom.comp
+        (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom =
+      (iteratedTensorProductReindex R (fun _ : μ ↦ H) (g ∘ f)).hom := by
+  rw [← iteratedTensorProductReindex_comp, hom_comp]
+
+variable (ι) in
+/-- The pullback along the identity of `ι` is the identity functor. -/
+noncomputable def repPullbackId : repPullback R H (id : ι → ι) ≅ 𝟭 _ :=
+  FGComoduleCat.corestrictCongr (congrArg BialgHom.toCoalgHom (hom_reindex_id R H ι)) ≪≫
+    FGComoduleCat.corestrictBialgHomId R (tensorPower R H ι)
+
+/-- The pullback along `f` followed by the pullback along `g` is the pullback along `g ∘ f`. -/
+noncomputable def repPullbackComp (f : ι → κ) (g : κ → μ) :
+    repPullback R H f ⋙ repPullback R H g ≅ repPullback R H (g ∘ f) :=
+  (BialgHom.corestrictCompIso (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom
+      (iteratedTensorProductReindex R (fun _ : μ ↦ H) g).hom).symm ≪≫
+    FGComoduleCat.corestrictCongr (congrArg BialgHom.toCoalgHom (hom_reindex_comp R H f g))
+
+/-- The isomorphism `repPullbackId` acts by the identity on the underlying modules. -/
+@[simp]
+theorem repPullbackId_hom_app_toLinearMap (V : FGComoduleCat.{u, u, u} R (tensorPower R H ι)) :
+    ((repPullbackId R H ι).hom.app V).hom.toLinearMap = LinearMap.id := by
+  -- The isomorphism has the type of `repPullback`, so `simp` cannot rewrite its composite.
+  -- `toLinearMap_comp` applies by unfolding `Iso.trans`.
+  refine (FGComoduleCat.toLinearMap_comp _ _).trans ?_
+  exact (congrArg₂ LinearMap.comp
+    (FGComoduleCat.corestrictBialgHomId_hom_app_toLinearMap V)
+    (FGComoduleCat.corestrictCongr_hom_app_toLinearMap
+      (congrArg BialgHom.toCoalgHom (hom_reindex_id R H ι)) V)).trans (LinearMap.id_comp _)
+
+/-- The inverse of `repPullbackId` acts by the identity on the underlying modules. -/
+@[simp]
+theorem repPullbackId_inv_app_toLinearMap (V : FGComoduleCat.{u, u, u} R (tensorPower R H ι)) :
+    ((repPullbackId R H ι).inv.app V).hom.toLinearMap = LinearMap.id := by
+  -- The isomorphism has the type of `repPullback`, so `simp` cannot rewrite its composite.
+  -- `toLinearMap_comp` applies by unfolding `Iso.trans`.
+  refine (FGComoduleCat.toLinearMap_comp _ _).trans ?_
+  exact (congrArg₂ LinearMap.comp
+    (FGComoduleCat.corestrictCongr_inv_app_toLinearMap
+      (congrArg BialgHom.toCoalgHom (hom_reindex_id R H ι)) V)
+    (FGComoduleCat.corestrictBialgHomId_inv_app_toLinearMap V)).trans (LinearMap.id_comp _)
+
+/-- The isomorphism `repPullbackComp` acts by the identity on the underlying modules. -/
+@[simp]
+theorem repPullbackComp_hom_app_toLinearMap (f : ι → κ) (g : κ → μ)
+    (V : FGComoduleCat.{u, u, u} R (tensorPower R H ι)) :
+    ((repPullbackComp R H f g).hom.app V).hom.toLinearMap = LinearMap.id := by
+  -- The isomorphism has the type of `repPullback`, so `simp` cannot rewrite its composite.
+  -- `toLinearMap_comp` applies by unfolding `Iso.trans`.
+  refine (FGComoduleCat.toLinearMap_comp _ _).trans ?_
+  exact (congrArg₂ LinearMap.comp
+    (FGComoduleCat.corestrictCongr_hom_app_toLinearMap
+      (congrArg BialgHom.toCoalgHom (hom_reindex_comp R H f g)) V)
+    (BialgHom.corestrictCompIso_inv_app_toLinearMap
+      (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom
+      (iteratedTensorProductReindex R (fun _ : μ ↦ H) g).hom V)).trans (LinearMap.id_comp _)
+
+/-- The inverse of `repPullbackComp` acts by the identity on the underlying modules. -/
+@[simp]
+theorem repPullbackComp_inv_app_toLinearMap (f : ι → κ) (g : κ → μ)
+    (V : FGComoduleCat.{u, u, u} R (tensorPower R H ι)) :
+    ((repPullbackComp R H f g).inv.app V).hom.toLinearMap = LinearMap.id := by
+  -- The isomorphism has the type of `repPullback`, so `simp` cannot rewrite its composite.
+  -- `toLinearMap_comp` applies by unfolding `Iso.trans`.
+  refine (FGComoduleCat.toLinearMap_comp _ _).trans ?_
+  exact (congrArg₂ LinearMap.comp
+    (BialgHom.corestrictCompIso_hom_app_toLinearMap
+      (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom
+      (iteratedTensorProductReindex R (fun _ : μ ↦ H) g).hom V)
+    (FGComoduleCat.corestrictCongr_inv_app_toLinearMap
+      (congrArg BialgHom.toCoalgHom (hom_reindex_comp R H f g)) V)).trans (LinearMap.id_comp _)
+
+variable (ι) in
+/-- The comparison of the pullback along the identity with the identity functor is monoidal. -/
+instance isMonoidal_repPullbackId_hom : NatTrans.IsMonoidal (repPullbackId R H ι).hom := by
+  have := FGComoduleCat.isMonoidal_corestrictCongr_hom (hom_reindex_id R H ι)
+  exact inferInstanceAs (NatTrans.IsMonoidal
+    ((FGComoduleCat.corestrictCongr
+        (congrArg BialgHom.toCoalgHom (hom_reindex_id R H ι))).hom ≫
+      (FGComoduleCat.corestrictBialgHomId R (tensorPower R H ι)).hom))
+
+/-- The comparison of successive pullbacks with the pullback along the composite is monoidal. -/
+instance isMonoidal_repPullbackComp_hom (f : ι → κ) (g : κ → μ) :
+    NatTrans.IsMonoidal (repPullbackComp R H f g).hom := by
+  have := FGComoduleCat.isMonoidal_corestrictCongr_hom (hom_reindex_comp R H f g)
+  exact inferInstanceAs (NatTrans.IsMonoidal
+    ((BialgHom.corestrictCompIso (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom
+        (iteratedTensorProductReindex R (fun _ : μ ↦ H) g).hom).inv ≫
+      (FGComoduleCat.corestrictCongr
+        (congrArg BialgHom.toCoalgHom (hom_reindex_comp R H f g))).hom))
+
+/-- The two ways to compose the pullbacks along three maps agree. -/
+theorem repPullbackComp_assoc (f : ι → κ) (g : κ → μ) (h : μ → ν) :
+    Functor.whiskerLeft (repPullback R H f) (repPullbackComp R H g h).hom ≫
+        (repPullbackComp R H f (h ∘ g)).hom =
+      (Functor.associator _ _ _).inv ≫
+        Functor.whiskerRight (repPullbackComp R H f g).hom (repPullback R H h) ≫
+          (repPullbackComp R H (g ∘ f) h).hom := by
+  refine NatTrans.ext (funext fun V ↦ FGComoduleCat.hom_ext_toLinearMap ?_)
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+    Functor.associator_inv_app, FGComoduleCat.toLinearMap_comp, FGComoduleCat.toLinearMap_id,
+    repPullback_map_toLinearMap, repPullbackComp_hom_app_toLinearMap]
+  rfl
+
+/-- Composing with the pullback along the identity on the left is `repPullbackId`. -/
+theorem repPullbackComp_id_left (f : ι → κ) :
+    (repPullbackComp R H id f).hom =
+      Functor.whiskerRight (repPullbackId R H ι).hom (repPullback R H f) ≫
+        (Functor.leftUnitor _).hom := by
+  refine NatTrans.ext (funext fun V ↦ FGComoduleCat.hom_ext_toLinearMap ?_)
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.leftUnitor_hom_app,
+    FGComoduleCat.toLinearMap_comp, FGComoduleCat.toLinearMap_id, repPullback_map_toLinearMap,
+    repPullbackId_hom_app_toLinearMap, repPullbackComp_hom_app_toLinearMap]
+  rfl
+
+/-- Composing with the pullback along the identity on the right is `repPullbackId`. -/
+theorem repPullbackComp_id_right (f : ι → κ) :
+    (repPullbackComp R H f id).hom =
+      Functor.whiskerLeft (repPullback R H f) (repPullbackId R H κ).hom ≫
+        (Functor.rightUnitor _).hom := by
+  refine NatTrans.ext (funext fun V ↦ FGComoduleCat.hom_ext_toLinearMap ?_)
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.rightUnitor_hom_app,
+    FGComoduleCat.toLinearMap_comp, FGComoduleCat.toLinearMap_id,
+    repPullbackId_hom_app_toLinearMap, repPullbackComp_hom_app_toLinearMap]
+  rfl
+
+end CommHopfAlgCat
