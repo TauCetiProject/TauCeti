@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.Norm.Endpoints
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
@@ -94,11 +95,8 @@ theorem doubleNorm_le_sum_norm_of_ae_norm_le_one (hν : ∀ᵐ z ∂ν, ‖z‖ 
     filter_upwards [quasiMeasurePreserving_fst.ae h₁, quasiMeasurePreserving_snd.ae h₂]
       with z h₁ h₂
     rw [Fintype.sum_prod_type]
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ (norm_sum_le _ _).trans
-      (Finset.sum_le_sum fun j _ ↦ ?_))
-    rw [norm_smul, norm_mul]
-    exact mul_le_of_le_one_left (norm_nonneg _)
-      ((mul_le_mul (h₁ i) (h₂ j) (norm_nonneg _) zero_le_one).trans_eq (one_mul 1))
+    exact norm_sum_le_of_le _ fun i _ ↦ norm_sum_le_of_le _ fun j _ ↦
+      TauCeti.norm_smul_le_of_norm_le_one ((norm_mul_le_of_le (h₁ i) (h₂ j)).trans_eq (one_mul 1)) _
   rw [doubleNorm_def]
   simpa using eLpNorm_le_of_ae_eNorm_bound (p := s)
     (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable
