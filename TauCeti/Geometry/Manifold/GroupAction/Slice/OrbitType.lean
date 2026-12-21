@@ -79,6 +79,8 @@ a conjugate of itself equals that conjugate (`TauCeti.Lie.map_conj_eq_of_map_con
   `G_x`.
 * `ProperSMul.isOpen_preimage_setOf_stabilizer_eq`: the points with stabilizer `K` form an open
   subset of the fixed-point set of `K`.
+* `TauCeti.isOpen_setOf_exists_eq_smul_of_tube`: inside a tube of the slice theorem, the tube over
+  an open subset of the slice is open.
 * `SubMulAction.isEmbedding_orbitRelQuotientMap_stabilizerEq`: for a `G`-invariant subset `S`, the
   map `S_K / N(K) → M / G` is a topological embedding onto the piece of orbit type `(K)` of `S / G`.
 
@@ -109,6 +111,31 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {K : 
   {Z : Type*} [MulAction K Z] [TopologicalSpace Z] [ContinuousConstSMul K Z]
   {M : Type*} [TopologicalSpace M] [MulAction G M]
 
+/-- **Smaller tubes are open.** Let `e` be an open partial homeomorphism from `G ×_K Z` into `M`
+acting as `[g, z] ↦ g • ι z` on its source `G ×_K W`, as on the tube of the slice theorem. For an
+open subset `W'` of `W`, the tube `G • ι(W')` is open: it is the image under `e` of the open subset
+`G ×_K W'` of its source. -/
+theorem isOpen_setOf_exists_eq_smul_of_tube (ι : Z →ₑ[((↑) : K → G)] M)
+    (e : OpenPartialHomeomorph (BalancedProduct K K.RightTranslation Z) M)
+    (he : ⇑e = BalancedProduct.liftRightTranslation ι) {W : Set Z}
+    (hsource : e.source = {y | ∃ g, ∃ z ∈ W, y = BalancedProduct.mk K (K.toRightTranslation g) z})
+    {W' : Set Z} (hW' : IsOpen W') (hW'W : W' ⊆ W) :
+    IsOpen {y : M | ∃ g : G, ∃ z ∈ W', y = g • ι z} := by
+  have himage : {y : M | ∃ g : G, ∃ z ∈ W', y = g • ι z} =
+      e '' {y | ∃ g, ∃ z ∈ W', y = BalancedProduct.mk K (K.toRightTranslation g) z} := by
+    ext y
+    constructor
+    · rintro ⟨g, z, hz, rfl⟩
+      exact ⟨_, ⟨g, z, hz, rfl⟩, by rw [he, BalancedProduct.liftRightTranslation_mk]⟩
+    · rintro ⟨_, ⟨g, z, hz, rfl⟩, rfl⟩
+      exact ⟨g, z, hz, by rw [he, BalancedProduct.liftRightTranslation_mk]⟩
+  rw [himage]
+  refine e.isOpen_image_of_subset_source
+    (BalancedProduct.isOpen_setOf_exists_mk_toRightTranslation hW') ?_
+  rw [hsource]
+  rintro _ ⟨g, z, hz, rfl⟩
+  exact ⟨g, z, hW'W hz, rfl⟩
+
 /-- **Small tubes inside a tube.** Let `e` be an open partial homeomorphism from `G ×_K Z` into
 `M` acting as `[g, z] ↦ g • ι z` on its source `G ×_K W`, for an open set `W`, as on the tube of
 the slice theorem. For `z₀ ∈ W` and a neighbourhood `N` of `ι z₀`, the point `ι z₀` has an open
@@ -125,31 +152,19 @@ private theorem exists_isOpen_forall_exists_smul_mem_stabilizer_le_of_tube
   have hinj : InjOn (BalancedProduct.liftRightTranslation ι)
       {y | ∃ g, ∃ z ∈ W, y = BalancedProduct.mk K (K.toRightTranslation g) z} :=
     he ▸ hsource ▸ e.injOn
-  -- Shrink the slice to the points `z` with `ι z` in the interior of `N`.
+  -- Shrink the slice to the points `z` with `ι z` in the interior of `N`, and take the tube
+  -- `G • ι(W')`.
   set W' := W ∩ ι ⁻¹' interior N
-  have hW' : IsOpen W' := hW.inter (isOpen_interior.preimage hι)
-  -- The tube `G • ι(W')` is the image under `e` of the open set `G ×_K W'` of its source.
-  set B := {y | ∃ g, ∃ z ∈ W', y = BalancedProduct.mk K (K.toRightTranslation g) z}
-  have hBs : B ⊆ e.source := by
-    rw [hsource]
-    rintro _ ⟨g, z, hz, rfl⟩
-    exact ⟨g, z, hz.1, rfl⟩
-  refine ⟨e '' B, e.isOpen_image_of_subset_source
-    (BalancedProduct.isOpen_setOf_exists_mk_toRightTranslation hW') hBs, ?_, ?_, ?_⟩
-  · refine ⟨_, ⟨1, z₀, ⟨hz₀, mem_interior_iff_mem_nhds.mpr hN⟩, rfl⟩, ?_⟩
-    rw [he, BalancedProduct.liftRightTranslation_mk, one_smul]
-  · rintro g' _ ⟨_, ⟨g, z, hz, rfl⟩, rfl⟩
-    refine ⟨_, ⟨g' * g, z, hz, rfl⟩, ?_⟩
-    rw [he, BalancedProduct.liftRightTranslation_mk, BalancedProduct.liftRightTranslation_mk,
-      mul_smul]
-  · -- A point `g • ι z` of the tube is carried by `g⁻¹` to `ι z ∈ N`, whose stabilizer lies in
-    -- `K`.
-    rintro _ ⟨_, ⟨g, z, hz, rfl⟩, rfl⟩
-    refine ⟨g⁻¹, ?_, ?_⟩ <;>
-      rw [he, BalancedProduct.liftRightTranslation_mk, inv_smul_smul]
-    · exact interior_subset hz.2
-    · rw [BalancedProduct.stabilizer_eq_map_subtype_stabilizer ι hinj hz.1]
-      exact Subgroup.map_subtype_le _
+  refine ⟨{y | ∃ g : G, ∃ z ∈ W', y = g • ι z}, isOpen_setOf_exists_eq_smul_of_tube ι e he hsource
+    (hW.inter (isOpen_interior.preimage hι)) inter_subset_left,
+    ⟨1, z₀, ⟨hz₀, mem_interior_iff_mem_nhds.mpr hN⟩, (one_smul _ _).symm⟩,
+    fun g' _ ⟨g, z, hz, hy⟩ ↦ ⟨g' * g, z, hz, by rw [hy, mul_smul]⟩, ?_⟩
+  -- A point `g • ι z` of the tube is carried by `g⁻¹` to `ι z ∈ N`, whose stabilizer lies in `K`.
+  rintro _ ⟨g, z, hz, rfl⟩
+  refine ⟨g⁻¹, ?_, ?_⟩ <;> rw [inv_smul_smul]
+  · exact interior_subset hz.2
+  · rw [BalancedProduct.stabilizer_eq_map_subtype_stabilizer ι hinj hz.1]
+    exact Subgroup.map_subtype_le _
 
 end Tube
 
