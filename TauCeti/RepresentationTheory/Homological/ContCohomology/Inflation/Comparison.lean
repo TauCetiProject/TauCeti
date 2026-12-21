@@ -61,14 +61,14 @@ variable (G M : Type u) [Group G] [TopologicalSpace G]
 compatible pair of explicit inflation: the quotient map `G → G ⧸ N` with the inclusion
 `M ^ N ↪ M`. -/
 theorem ofDiscreteModulePair_quotientMk_subtype :
-    ofDiscreteModulePair (Subgroup.quotientMkContinuousMonoidHom N : G →* G ⧸ N)
+    ofDiscreteModulePair (QuotientTopGroup.mk N : G →* G ⧸ N)
         (FixedPoints.addSubgroup N M).subtype.toIntLinearMap
         N.fixedPoints_subtype_quotientMk_smul =
-      (TopRep.resFunctor (Subgroup.quotientMkContinuousMonoidHom N : G →* G ⧸ N)).map
+      (TopRep.resFunctor (QuotientTopGroup.mk N : G →* G ⧸ N)).map
           (ofDiscreteModuleQuotient G M N) ≫
         eqToHom (congrArg (fun ψ =>
           TopRep.res ψ (TopRep.quotientToInvariants (ofDiscreteModule ℤ G M) N))
-            (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫
+            (QuotientTopGroup.coe_mk N)) ≫
         TopRep.quotientToInvariantsι (ofDiscreteModule ℤ G M) N := by
   apply ofDiscreteModulePair_eq_of_hom_apply
   intro m
@@ -77,7 +77,7 @@ theorem ofDiscreteModulePair_quotientMk_subtype :
   change (TopRep.quotientToInvariantsι (ofDiscreteModule ℤ G M) N).hom
       ((eqToHom (congrArg (fun ψ =>
         TopRep.res ψ (TopRep.quotientToInvariants (ofDiscreteModule ℤ G M) N))
-          (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom
+          (QuotientTopGroup.coe_mk N))).hom
             ((ofDiscreteModuleQuotient G M N).hom m)) = _
   rw [TopRep.eqToHom_hom_apply]
   simp only [cast_eq]
@@ -98,8 +98,8 @@ theorem coeffMap_ofDiscreteModuleQuotient_comp_infl (n : ℕ) :
     -- cohomology objects to compare the two sides (7.5 s).
     TauCeti.ContinuousCohomology.coeffMap.{0, u, u} (ofDiscreteModuleQuotient G M N) n ≫
         TauCeti.ContinuousCohomology.infl.{0, u, u} N (ofDiscreteModule ℤ G M) n =
-      _root_.ContinuousCohomology.resMap.{0, u, u} (Subgroup.quotientMkContinuousMonoidHom N)
-        (ofDiscreteModulePair (Subgroup.quotientMkContinuousMonoidHom N : G →* G ⧸ N)
+      _root_.ContinuousCohomology.resMap.{0, u, u} (QuotientTopGroup.mk N)
+        (ofDiscreteModulePair (QuotientTopGroup.mk N : G →* G ⧸ N)
           (FixedPoints.addSubgroup N M).subtype.toIntLinearMap
           N.fixedPoints_subtype_quotientMk_smul) n := by
   rw [TauCeti.ContinuousCohomology.coeffMap_def, TauCeti.ContinuousCohomology.infl_def,
@@ -107,11 +107,11 @@ theorem coeffMap_ofDiscreteModuleQuotient_comp_infl (n : ℕ) :
   refine (_root_.ContinuousCohomology.resMap_comp
     (X := ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N M))
     (Y := TopRep.quotientToInvariants (ofDiscreteModule ℤ G M) N) (Z := ofDiscreteModule ℤ G M)
-    (ContinuousMonoidHom.id (G ⧸ N)) (Subgroup.quotientMkContinuousMonoidHom N)
+    (ContinuousMonoidHom.id (G ⧸ N)) (QuotientTopGroup.mk N)
     (ofDiscreteModuleQuotient G M N)
     (eqToHom (congrArg (fun ψ =>
       TopRep.res ψ (TopRep.quotientToInvariants (ofDiscreteModule ℤ G M) N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫
+        (QuotientTopGroup.coe_mk N)) ≫
       TopRep.quotientToInvariantsι (ofDiscreteModule ℤ G M) N) n).symm.trans ?_
   -- `resMap_comp` produces the identity composed with the quotient projection.
   -- This is the projection itself by `rfl`.
@@ -135,9 +135,9 @@ theorem explicitH0Iso_infl
       (explicitH0IsoContinuousCohomology G M).hom (explicitInfl0 G M N x) := by
   rw [← ConcreteCategory.comp_apply, coeffMap_ofDiscreteModuleQuotient_comp_infl,
     explicitInfl0_eq_explicitMap0]
-  simpa only [Subgroup.coe_quotientMkContinuousMonoidHom] using
+  simpa only [QuotientTopGroup.coe_mk] using
     (explicitH0Iso_map (G ⧸ N) (FixedPoints.addSubgroup N M) G M
-      (Subgroup.quotientMkContinuousMonoidHom N) (FixedPoints.addSubgroup N M).subtype
+      (QuotientTopGroup.mk N) (FixedPoints.addSubgroup N M).subtype
       N.fixedPoints_subtype_quotientMk_smul x)
 
 variable [ContinuousSMul G M] [CompactSpace G]
@@ -157,7 +157,7 @@ theorem explicitIso_infl
   rw [← ConcreteCategory.comp_apply, coeffMap_ofDiscreteModuleQuotient_comp_infl,
     explicitInfl1_eq_explicitMap1]
   exact explicitIso_map (G ⧸ N) (FixedPoints.addSubgroup N M) G M
-    (Subgroup.quotientMkContinuousMonoidHom N) (FixedPoints.addSubgroup N M).subtype
+    (QuotientTopGroup.mk N) (FixedPoints.addSubgroup N M).subtype
     N.fixedPoints_subtype_quotientMk_smul x
 
 /-- **Transport of inflation in degree two.** The degree-two comparison carries explicit
@@ -175,7 +175,7 @@ theorem explicitIso_infl2
   rw [← ConcreteCategory.comp_apply, coeffMap_ofDiscreteModuleQuotient_comp_infl,
     explicitInfl2_eq_explicitMap2]
   exact explicitIso_map2 (G ⧸ N) (FixedPoints.addSubgroup N M) G M
-    (Subgroup.quotientMkContinuousMonoidHom N) (FixedPoints.addSubgroup N M).subtype
+    (QuotientTopGroup.mk N) (FixedPoints.addSubgroup N M).subtype
     N.fixedPoints_subtype_quotientMk_smul x
 
 end TauCeti.ContCohomology
