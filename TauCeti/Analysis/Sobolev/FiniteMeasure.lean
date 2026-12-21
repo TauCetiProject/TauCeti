@@ -50,7 +50,7 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
   `u ∈ W^{k+1,p}(Ω)` with first-order part in `W^{1,p}_0(Ω)` is bounded by its `W^{k+1,s}(Ω)` norm
   for `1/s - 1/p < 1/n`.
 * `TauCeti.W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one`:
-  in dimension one and for every `p ≥ 1`, the bound into `L^∞(Ω)`,
+  in dimension one, for `1 ≤ p < ∞` and `Ω` of finite measure, the bound into `L^∞(Ω)`,
   `‖u‖_{L^∞} ≤ ω⁻¹ μ(Ω) ^ (1 - 1/p) ‖∇u‖_{Lᵖ}`; its real form is
 `TauCeti.W1p.toReal_eLpNorm_value_top_le_mul_measureReal_rpow_mul_norm_gradient_of_finrank_eq_one`.
 * `TauCeti.W1p.memLp_value_top_of_finrank_eq_one`: in dimension one, `W^{1,p}_0(Ω)` lies in
@@ -73,8 +73,8 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
   and `TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`.
 * `TauCeti.eq_one_of_mul_two_sub_lt_two_mul`: for `r ≤ 1` and a natural number `n ≥ 1`, the
   condition `n (2 - r) < 2 r` forces `n = 1`.
-* `TauCeti.W1p.norm_setIntegral_mul_value_le_of_finrank_eq_one`: in dimension one and for every
-  `p ≥ 1`, the pairing of `L¹(Ω)` with `W^{1,p}_0(Ω)` satisfies
+* `TauCeti.W1p.norm_setIntegral_mul_value_le_of_finrank_eq_one`: in dimension one, for
+  `1 ≤ p < ∞` and `Ω` of finite measure, the pairing of `L¹(Ω)` with `W^{1,p}_0(Ω)` satisfies
   `|∫_Ω f v| ≤ C ‖f‖_{L¹(Ω)} ‖∇v‖_{Lᵖ(Ω)}`.
 * `TauCeti.W1p0.integrable_mul_value_of_memLp`: for `r ≥ 1` with `r > 2n/(n+2)`, an `Lʳ(Ω)`
   function times a `W^{1,2}_0(Ω)` function is integrable.
