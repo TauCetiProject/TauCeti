@@ -311,8 +311,8 @@ theorem _root_.Units.exists_lt_norm_zpow_lt {R : Type*} [NormedRing R] [Nontrivi
 
 /-- Without the normalisation `‖1‖ = 1`, a product with a finite product of powers still
 satisfies `‖b * ∏_{s ∈ S} (a s) ^ (e s)‖ ≤ ‖b‖ * ∏_{s ∈ S} ‖a s‖ ^ (e s)`, including empty `S`
-and zero exponents. The product bounds `Finset.norm_prod_le`, `TauCeti.norm_prod_le_prod_norm`
-and `Finsupp.norm_prod_pow_le` assume `NormOneClass`. -/
+and zero exponents. The product bounds `Finset.norm_prod_le` and `Finsupp.norm_prod_pow_le` assume
+`NormOneClass`. -/
 theorem _root_.Finset.norm_mul_prod_pow_le {ι R : Type*} [SeminormedCommRing R] (S : Finset ι)
     (a : ι → R) (e : ι → ℕ) (b : R) : ‖b * ∏ s ∈ S, a s ^ e s‖ ≤ ‖b‖ * ∏ s ∈ S, ‖a s‖ ^ e s := by
   classical
@@ -408,49 +408,27 @@ theorem norm_sub_one_le_norm_sub_one_mul_add {R : Type*} [SeminormedRing R] [Nor
       _ ≤ _ := by gcongr
   nlinarith [mul_nonneg (sub_nonneg.2 hw₂) (sub_nonneg.2 hr), norm_nonneg (w - 1)]
 
-/-- A nonempty finite product is bounded by the product of the norms, in any seminormed
-commutative ring. This is Mathlib's `Finset.norm_prod_le'`, which assumes `NormedCommRing`,
-proved by induction on the finite set; it is the nonempty counterpart of
-`TauCeti.norm_prod_le_prod_norm`. -/
-theorem norm_prod_le_prod_norm_of_nonempty {ι R : Type*} [SeminormedCommRing R]
-    {s : Finset ι} (hs : s.Nonempty) (f : ι → R) : ‖∏ i ∈ s, f i‖ ≤ ∏ i ∈ s, ‖f i‖ := by
-  induction hs using Finset.Nonempty.cons_induction with
-  | singleton a => simp
-  | cons a s ha _ ih =>
-    rw [Finset.prod_cons, Finset.prod_cons]
-    exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ih (norm_nonneg _))
-
-/-- The norm of a finite product is bounded by the product of the norms, over a seminormed
-commutative ring with `‖1‖ = 1`; that normalisation is used only for the empty product. Mathlib's
-`Finset.norm_prod_le` states this only for a `NormedCommRing`. -/
-theorem norm_prod_le_prod_norm {ι R : Type*} [SeminormedCommRing R] [NormOneClass R]
-    (s : Finset ι) (f : ι → R) : ‖∏ i ∈ s, f i‖ ≤ ∏ i ∈ s, ‖f i‖ := by
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simp
-  · exact norm_prod_le_prod_norm_of_nonempty hs f
-
 /-- Multiplying each factor on the right by a unit-ball element does not increase the
 product of the factorwise norm bounds `B i`. -/
 theorem _root_.Finset.norm_prod_mul_le_prod_of_norm_le_one {ι R : Type*} [SeminormedCommRing R]
     [NormOneClass R] (s : Finset ι) {a u : ι → R} {B : ι → ℝ}
     (ha : ∀ i ∈ s, ‖a i‖ ≤ B i) (hu : ∀ i ∈ s, ‖u i‖ ≤ 1) :
     ‖∏ i ∈ s, a i * u i‖ ≤ ∏ i ∈ s, B i :=
-  (norm_prod_le_prod_norm s _).trans (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i hi ↦
+  (Finset.norm_prod_le s _).trans (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i hi ↦
     (norm_mul_le_of_norm_le_one_right (hu i hi) (a i)).trans (ha i hi))
 
 /-- **A finite product of unit-ball elements lies in the unit ball**, over a seminormed
 commutative ring with `‖1‖ = 1`. -/
 theorem norm_prod_le_one {ι R : Type*} [SeminormedCommRing R] [NormOneClass R] {s : Finset ι}
     {b : ι → R} (hb : ∀ i ∈ s, ‖b i‖ ≤ 1) : ‖∏ i ∈ s, b i‖ ≤ 1 :=
-  (norm_prod_le_prod_norm s b).trans (Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) hb)
+  (Finset.norm_prod_le s b).trans (Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) hb)
 
 /-- **A finite product over a nonempty set of unit-ball elements lies in the unit ball**, over a
 seminormed commutative ring, without assuming `‖1‖ = 1`. For the empty product, which is `1`, see
 `TauCeti.norm_prod_le_one`. -/
 theorem norm_prod_le_one_of_nonempty {ι R : Type*} [SeminormedCommRing R] {s : Finset ι}
     (hs : s.Nonempty) {b : ι → R} (hb : ∀ i ∈ s, ‖b i‖ ≤ 1) : ‖∏ i ∈ s, b i‖ ≤ 1 :=
-  (norm_prod_le_prod_norm_of_nonempty hs b).trans
-    (Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) hb)
+  (Finset.norm_prod_le' s hs b).trans (Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) hb)
 
 /-- A point within distance `1` of `1` is not `0`. -/
 theorem ne_zero_of_norm_sub_one_lt {R : Type*} [SeminormedRing R] [NormOneClass R] {z : R}
@@ -514,7 +492,7 @@ theorem tendsto_finsetProd_cofinite_zero {ι R : Type*} [SeminormedCommRing R] {
       (Finset.prod_le_prod_of_subset_of_one_le₀ Finset.inter_subset_right
         (fun _ _ ↦ by positivity) fun _ _ _ ↦ le_max_left 1 _)
   have hprod : ‖∏ i ∈ s, f i‖ < ε := by
-    calc ‖∏ i ∈ s, f i‖ ≤ ∏ i ∈ s, ‖f i‖ := norm_prod_le_prod_norm_of_nonempty ⟨j, hj⟩ f
+    calc ‖∏ i ∈ s, f i‖ ≤ ∏ i ∈ s, ‖f i‖ := Finset.norm_prod_le' s ⟨j, hj⟩ f
       _ = ‖f j‖ * ∏ i ∈ s.erase j, ‖f i‖ := (Finset.mul_prod_erase s _ hj).symm
       _ ≤ ‖f j‖ * M := mul_le_mul_of_nonneg_left herase (norm_nonneg _)
       _ < ε / M * M := mul_lt_mul_of_pos_right hjlt (zero_lt_one.trans_le hM1)
