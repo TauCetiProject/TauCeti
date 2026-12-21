@@ -152,13 +152,6 @@ structure morphism of the relative Grassmannian `G(r, F)`. -/
 def nashModificationToBase : nashModification F r U hF hr ⟶ X :=
   nashModificationι F r U hF hr ≫ grassmannianToBase F r
 
-/-- The projection of the Nash modification is the inclusion into `G(r, F)` followed by the
-structure morphism of the Grassmannian. -/
-theorem nashModificationToBase_def :
-    nashModificationToBase F r U hF hr =
-      nashModificationι F r U hF hr ≫ grassmannianToBase F r :=
-  (rfl)
-
 /-- The inclusion of the Nash modification into `G(r, F)`, followed by the structure morphism of the
 Grassmannian, is the projection `π_N`. -/
 @[reassoc (attr := simp)]
@@ -170,20 +163,20 @@ theorem nashModificationι_grassmannianToBase :
 @[reassoc (attr := simp)]
 theorem toNashModification_nashModificationToBase :
     toNashModification F r U hF hr ≫ nashModificationToBase F r U hF hr = U.ι := by
-  rw [nashModificationToBase_def, Scheme.Hom.toImage_imageι_assoc,
+  rw [← nashModificationι_grassmannianToBase, Scheme.Hom.toImage_imageι_assoc,
     nashModificationSection_toBase]
 
 /-- The projection of the Nash modification to `X` is separated. -/
 instance isSeparated_nashModificationToBase :
     IsSeparated (nashModificationToBase F r U hF hr) := by
-  rw [nashModificationToBase_def]
+  rw [← nashModificationι_grassmannianToBase]
   infer_instance
 
 /-- The projection of the Nash modification to `X` is proper when `F` is of finite type, as the
 restriction of the proper structure morphism of `G(r, F)` to a closed subscheme. -/
 instance isProper_nashModificationToBase [F.IsFiniteType] :
     IsProper (nashModificationToBase F r U hF hr) := by
-  rw [nashModificationToBase_def]
+  rw [← nashModificationι_grassmannianToBase]
   infer_instance
 
 /-- **The Nash modification is `U` over `U`.** The part `π_N⁻¹(U)` of the Nash modification over
@@ -274,8 +267,8 @@ theorem isIso_nashModificationToBase_of_isSchemeTheoreticallyDominant
       ker_nashModificationSection_of_le F r ⊤ hFX hrX le_top hF hr]
   have := isIso_nashModificationToBase_of_eq_top F r ⊤ hFX hrX rfl
   have := IsClosedImmersion.isIso_lift _ _ hker
-  rw [nashModificationToBase_def, ← IsClosedImmersion.lift_fac _ _ hker.le, Category.assoc,
-    nashModificationι_grassmannianToBase]
+  rw [← nashModificationι_grassmannianToBase, ← IsClosedImmersion.lift_fac _ _ hker.le,
+    Category.assoc, nashModificationι_grassmannianToBase]
   infer_instance
 
 /-- **Trivial case.** If `X` is reduced and `F` is finite locally free of constant rank `r` on all
