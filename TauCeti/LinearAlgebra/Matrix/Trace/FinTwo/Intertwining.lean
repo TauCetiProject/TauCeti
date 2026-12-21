@@ -10,12 +10,16 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 
 /-!
-# The trace of arithmetic Frobenius at a protected place
+# Normal form and trace identity for two intertwining 2 × 2 matrices
 
-For a unipotent inertia generator `1 + N` with `N ^ 2 = 0`, arithmetic Frobenius `Φ` satisfies
-`Φ * N = q • (N * Φ)`, where `q` is the residue field size. When the upper right entry of `N`
-is a unit, the basis `(N e₂, e₂)` puts `Φ` in upper triangular form with diagonal `(qδ, δ)`.
-This gives a trace identity over the coefficient ring without dividing by `q` or `1 + q`.
+Let `N` and `Φ` be matrices over a commutative ring with `N ^ 2 = 0` and
+`Φ * N = q • (N * Φ)`. If the upper right entry of `N` is a unit, the basis
+`(N e₂, e₂)` puts `Φ` in upper triangular form with diagonal `(qδ, δ)`. This gives
+`q * (tr Φ)² = (1 + q)² * det Φ` without dividing by `q` or `1 + q`.
+
+In the motivating application, `1 + N` represents a generator of tame inertia and `Φ`
+represents arithmetic Frobenius. Tame conjugation gives the displayed relation with
+`q` the size of the residue field.
 
 This generalizes the matrix argument in CaptainSude, *Every elliptic curve over a CM number
 field is modular* (v1.0.0, 2026), Lemma 3.1 and its proof, to arbitrary commutative rings.
@@ -25,8 +29,9 @@ public section
 
 namespace Matrix
 
-/-- In the basis `(N e₂, e₂)`, the square-zero operator becomes the upper matrix unit
-and its intertwiner is upper triangular with diagonal entries `q * δ` and `δ`. -/
+/-- If `N ^ 2 = 0`, `N 0 1` is a unit and `Φ * N = q • (N * Φ)`, then `(N e₂, e₂)` is a
+basis in which `N` is the upper matrix unit and `Φ` is upper triangular with diagonal
+`(q * δ, δ)`. -/
 theorem exists_conj_eq_of_mul_eq_smul_mul_fin_two {R : Type*} [CommRing R]
     {Φ N : Matrix (Fin 2) (Fin 2) R} {q : R} (hN : N ^ 2 = 0) (hu : IsUnit (N 0 1))
     (hΦ : Φ * N = q • (N * Φ)) :
@@ -65,8 +70,8 @@ theorem exists_conj_eq_of_mul_eq_smul_mul_fin_two {R : Type*} [CommRing R]
   refine ⟨hP, hNP, F 1 1, F 0 1, ?_⟩
   simpa only [h10, h00] using Matrix.eta_fin_two F
 
-/-- The rank-two Frobenius trace identity for a square-zero operator with unit upper right
-entry. The scalar `q` and the intertwining matrix `Φ` need not be invertible. -/
+/-- If `N ^ 2 = 0`, `N 0 1` is a unit and `Φ * N = q • (N * Φ)`, then
+`q * (tr Φ)² = (1 + q)² * det Φ`. Neither `q` nor `Φ` needs to be invertible. -/
 theorem mul_trace_sq_eq_of_mul_eq_smul_mul_fin_two {R : Type*} [CommRing R]
     {Φ N : Matrix (Fin 2) (Fin 2) R} {q : R} (hN : N ^ 2 = 0) (hu : IsUnit (N 0 1))
     (hΦ : Φ * N = q • (N * Φ)) :
