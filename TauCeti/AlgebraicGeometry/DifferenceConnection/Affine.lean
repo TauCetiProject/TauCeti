@@ -347,9 +347,11 @@ lemma affineCounitIso_inv_app_hom_hom_f
   simp only [affineCounitIso, NatIso.ofComponents_inv_app, Iso.symm_inv, ObjectProperty.isoMk_hom]
   exact FrobeniusModuleCat.isoMk_hom_hom_f _ _
 
+-- The dependent endpoints of the unit and counit component equations require this reduction.
 /-- **Affine equivalence for pole-free relative difference connections.** Over `Spec R` with an
 endomorphism `σ : R ⟶ R`, pole-free relative difference connections are equivalent to finite
 projective linearized Frobenius modules over `(R, σ)`. -/
+@[expose]
 def affineEquivalence :
     RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData) ≌
       (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory where
@@ -377,23 +379,37 @@ lemma affineEquivalence_functor :
 lemma affineEquivalence_inverse :
     (affineEquivalence σ).inverse = frobeniusModuleToAffine σ := (rfl)
 
-/-- The unit of the affine equivalence, with its target identified by the functor projections. -/
+/-- The inverse unit component is the tilde adjunction counit on the underlying sheaf. -/
 @[simp]
-lemma affineEquivalence_unitIso :
-    (affineEquivalence σ).unitIso =
-      affineUnitIso σ ≪≫ eqToIso (congrArg₂ (· ⋙ ·)
-        (affineEquivalence_functor σ).symm (affineEquivalence_inverse σ).symm) := by
-  change affineUnitIso σ = affineUnitIso σ ≪≫ eqToIso rfl
-  rw [eqToIso_refl, Iso.trans_refl]
+lemma affineEquivalence_unitIso_inv_app_hom_hom_hom
+    (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
+    ((affineEquivalence σ).unitIso.inv.app E).hom.hom.hom = E.sheaf.obj.fromTildeΓ :=
+  affineUnitIso_inv_app_hom_hom_hom σ E
 
-/-- The counit of the affine equivalence, with its source identified by the functor projections. -/
+/-- The unit component is inverse to the tilde adjunction counit on the underlying sheaf. -/
 @[simp]
-lemma affineEquivalence_counitIso :
-    (affineEquivalence σ).counitIso =
-      eqToIso (congrArg₂ (· ⋙ ·) (affineEquivalence_inverse σ)
-        (affineEquivalence_functor σ)) ≪≫ affineCounitIso σ := by
-  change affineCounitIso σ = eqToIso rfl ≪≫ affineCounitIso σ
-  rw [eqToIso_refl, Iso.refl_trans]
+lemma affineEquivalence_unitIso_hom_app_hom_hom_hom
+    (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
+    ((affineEquivalence σ).unitIso.hom.app E).hom.hom.hom =
+      @inv _ _ _ _ E.sheaf.obj.fromTildeΓ
+        (Scheme.Modules.isIso_fromTildeΓ_of_isQuasicoherent E.sheaf.obj) :=
+  affineUnitIso_hom_app_hom_hom_hom σ E
+
+/-- The counit component identifies the global sections of the tilde sheaf with its module. -/
+@[simp]
+lemma affineEquivalence_counitIso_hom_app_hom_hom_f
+    (M : (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory) :
+    ((affineEquivalence σ).counitIso.hom.app M).hom.hom.f =
+      (tilde.toTildeΓNatIso (R := R)).inv.app M.obj.carrier :=
+  affineCounitIso_hom_app_hom_hom_f σ M
+
+/-- The inverse counit component sends a module to the global sections of its tilde sheaf. -/
+@[simp]
+lemma affineEquivalence_counitIso_inv_app_hom_hom_f
+    (M : (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory) :
+    ((affineEquivalence σ).counitIso.inv.app M).hom.hom.f =
+      (tilde.toTildeΓNatIso (R := R)).hom.app M.obj.carrier :=
+  affineCounitIso_inv_app_hom_hom_f σ M
 
 end Affine
 
