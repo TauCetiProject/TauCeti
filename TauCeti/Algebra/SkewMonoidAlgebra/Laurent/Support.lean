@@ -251,11 +251,6 @@ theorem degWidth_one {S : Type*} [AddCommMonoidWithOne S] :
     (1 : SkewMonoidAlgebra S (Multiplicative ℤ)).degWidth = 0 := by
   rw [one_def, degWidth_single]
 
-/-- A nonzero coefficient witnesses a nonzero skew monoid algebra element. -/
-theorem ne_zero_of_coeff_ne_zero {K G : Type*} [AddCommMonoid K] {P : SkewMonoidAlgebra K G}
-    {a : G} (h : P.coeff a ≠ 0) : P ≠ 0 :=
-  fun hp ↦ h (by rw [hp, coeff_zero]; rfl)
-
 /-- The coefficient at the least exponent of a nonzero operator is nonzero. -/
 theorem coeff_laurentInfDegree_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
     P.coeff (ofAdd P.laurentInfDegree) ≠ 0 := by
