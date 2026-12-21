@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.RingTheory.Nilpotent.Units
 public import TauCeti.RingTheory.Nilpotent.Log
 import Mathlib.Algebra.Group.Submonoid.Units
 import Mathlib.Dynamics.Newton
@@ -86,11 +87,7 @@ theorem commute_of_commute_zpow_of_isNilpotent_sub_one {u v : Aˣ}
     (hu : IsNilpotent ((u : A) - 1)) {m : ℤ} (hm : m ≠ 0)
     (hc : Commute v (u ^ m)) : Commute v u := by
   let w := v * u * v⁻¹
-  have hw : IsNilpotent ((w : A) - 1) := by
-    have he : (w : A) - 1 = (v : A) * ((u : A) - 1) * (v⁻¹ : Aˣ) := by
-      simp [w, mul_sub, sub_mul, mul_assoc]
-    obtain ⟨n, hn⟩ := hu
-    exact ⟨n, by rw [he, v.conj_pow, hn, mul_zero, zero_mul]⟩
+  have hw : IsNilpotent ((w : A) - 1) := by simpa [w] using hu
   have hp : w ^ m = u ^ m := by
     calc
       w ^ m = v * u ^ m * v⁻¹ := (map_zpow (MulAut.conj v) u m).symm

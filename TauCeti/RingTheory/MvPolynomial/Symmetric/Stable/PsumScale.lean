@@ -7,6 +7,9 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
+import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.RingTheory.GradedAlgebra.DirectSum
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Scaling the power sums of the symmetric functions
@@ -34,6 +37,8 @@ endomorphism `ω_(q,t)`.
   `TauCeti.SymmetricFunction.psumScale_of_stablePsumPart`,
   `TauCeti.SymmetricFunction.psumScale_psumPartBasis`: `pᵣ ↦ c(r) pᵣ` and
   `p_μ ↦ (∏ᵢ c(μᵢ)) p_μ`.
+* `TauCeti.SymmetricFunction.psumScale_of_apply`: scaling the power sums commutes with taking
+  homogeneous components, and so preserves degrees.
 * `TauCeti.SymmetricFunction.psumScale_comp_psumScale`: scaling by `c'` and then by `c` is
   scaling by `c * c'`.
 * `TauCeti.SymmetricFunction.psumScale_congr`, `TauCeti.SymmetricFunction.psumScale_one`: the
@@ -93,6 +98,22 @@ rewrites its left side; the `simp` form is
 theorem psumScale_psumPartBasis (c : ℕ → R) (μ : Σ n : ℕ, n.Partition) :
     psumScale c (psumPartBasis R μ) = (μ.2.parts.map c).prod • psumPartBasis R μ := by
   simp
+
+/-- **Scaling the power sums commutes with taking homogeneous components**: the scaling of the
+component of `x` in degree `n` is the component in degree `n` of the scaling of `x`. -/
+theorem psumScale_of_apply (c : ℕ → R) (n : ℕ) (x : SymmetricFunction R) :
+    psumScale c (DirectSum.of _ n (x n)) = DirectSum.of _ n (psumScale c x n) := by
+  classical
+  -- `psumScale c` evaluates polynomials in the power sums at elements of the same degrees.
+  have h : (psumScale c).comp (psumAlgHom R) = MvPolynomial.aeval fun r =>
+      c (r + 1) • DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero) :=
+    MvPolynomial.algHom_ext fun r => by simp
+  obtain ⟨p, rfl⟩ := psumAlgHom_surjective R x
+  rw [← psumAlgHom_weightedHomogeneousComponent, ← AlgHom.comp_apply, ← AlgHom.comp_apply, h,
+    MvPolynomial.aeval_weightedHomogeneousComponent
+      (DirectSum.summand R fun k => stableSymmetricSubmodule R k)
+      (fun r => Submodule.smul_mem _ _ (DirectSum.of_mem_summand (r + 1) _)),
+    DirectSum.coe_decompose_summand]
 
 /-- **Scalings compose by multiplying the weights**: scaling by `c'` and then by `c` is scaling by
 `c * c'`. -/

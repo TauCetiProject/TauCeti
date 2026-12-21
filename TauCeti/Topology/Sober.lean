@@ -155,6 +155,16 @@ theorem Dense.genericPoints_subset {X : Type*} [TopologicalSpace X]
   obtain ⟨y, hyo, hyU⟩ := hU.inter_open_nonempty o ho hne
   exact (isGenericPoint_closure (x := η)).mem_open_set_iff hUo |>.mpr ⟨y, hoC hyo, hyU⟩
 
+/-- A finite dense subset of a `T₀` space contains every component-generic point. -/
+theorem Dense.genericPoints_subset_of_finite [T0Space X] {s : Set X} (hd : Dense s)
+    (hs : s.Finite) : genericPoints X ⊆ s := by
+  intro x hx
+  have h := hd x
+  rw [← biUnion_of_singleton s, hs.closure_biUnion] at h
+  obtain ⟨y, hy, hyx⟩ := mem_iUnion₂.mp h
+  have hxy := (specializes_iff_mem_closure.mpr hyx).closure_eq_of_mem_genericPoints hx
+  exact (inseparable_iff_closure_eq.mpr hxy).eq ▸ hy
+
 section Maps
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]

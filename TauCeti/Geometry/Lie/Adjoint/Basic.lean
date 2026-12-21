@@ -57,6 +57,8 @@ The construction works over any nontrivially normed field. Its differential only
   the differential of `φ` at the identity carries `Ad_g X` to `φ g * dφ X * φ g⁻¹`.
 * `MonoidHom.adjointContinuousLinearMap_eq_id_of_mem_ker`: when that differential is injective,
   the kernel of the homomorphism acts trivially on the Lie algebra.
+* `MonoidHom.adjointContinuousLinearMap_apply_eq_self_of_groupLieAlgebraMap`: when that
+  differential is injective, `Ad_k` fixes `ξ` as soon as `Ad_{φ k}` fixes `dφ ξ`.
 
 ## References
 
@@ -278,6 +280,18 @@ theorem _root_.MonoidHom.adjointContinuousLinearMap_eq_id_of_mem_ker
   refine ContinuousLinearMap.ext fun ξ ↦ hφ ?_
   rw [φ.groupLieAlgebraMap_adjointContinuousLinearMap, φ.mem_ker.1 hk,
     adjointContinuousLinearMap_one, ContinuousLinearMap.id_apply, ContinuousLinearMap.id_apply]
+
+/-- **Fixed vectors of the adjoint action, through an injective differential.** Let `φ : K →* G`
+have injective differential `dφ` at the identity. If `Ad_{φ k}` fixes `p = dφ ξ`, then `Ad_k` fixes
+`ξ`. -/
+theorem _root_.MonoidHom.adjointContinuousLinearMap_apply_eq_self_of_groupLieAlgebraMap
+    {F HK : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace HK]
+    {J : ModelWithCorners 𝕜 F HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
+    [LieGroup J 1 K] (φ : K →* G) (hφ : Function.Injective (φ.groupLieAlgebraMap J I)) {k : K}
+    {ξ : GroupLieAlgebra J K} {p : GroupLieAlgebra I G} (hξ : φ.groupLieAlgebraMap J I ξ = p)
+    (hp : adjointContinuousLinearMap (I := I) (φ k) p = p) :
+    adjointContinuousLinearMap (I := J) k ξ = ξ :=
+  hφ (by rw [φ.groupLieAlgebraMap_adjointContinuousLinearMap, hξ, hp])
 
 @[simp]
 private theorem conjDiffeomorph_inv (g : G) :

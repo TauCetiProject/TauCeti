@@ -1,0 +1,138 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType
+public import TauCeti.Topology.Algebra.GroupAction.PrincipalPoints
+
+import TauCeti.Geometry.Lie.Subgroup.Conjugate
+import TauCeti.Geometry.Lie.Subgroup.DescendingChain
+
+/-!
+# Principal points of proper actions are open and dense
+
+Let a finite-dimensional real Lie group `G` act smoothly and properly on a finite-dimensional
+manifold `M` without boundary. A *principal point* is a point `x` near which the orbit type is
+constant: every point near `x` has a stabilizer conjugate to `G_x`
+(`TauCeti.MulAction.principalPoints`). This file proves the first half of the principal orbit type
+theorem: the principal points form a dense open `G`-invariant subset of `M`
+(`ProperSMul.dense_principalPoints`, with `TauCeti.MulAction.isOpen_principalPoints` and
+`TauCeti.MulAction.smul_mem_principalPoints_iff`).
+
+* **Principal points are the points of locally minimal stabilizer.** A point `x` is principal
+  exactly when no point near `x` has a stabilizer strictly contained in `G_x`
+  (`ProperSMul.mem_principalPoints_iff`). Near `x` every stabilizer is conjugate to a subgroup of
+  `G_x`, by an element moving the point into any prescribed neighbourhood of `x`
+  (`ProperSMul.exists_isOpen_forall_exists_smul_mem_stabilizer_smul_le`); if none of these
+  subgroups is proper, they are all of `G_x`. Conversely a stabilizer `G_y ⊊ G_x` conjugate to
+  `G_x` would make the compact group `G_x` conjugate to a proper subgroup of itself, which is
+  impossible (`TauCeti.Lie.map_conj_eq_of_le_map_conj`).
+* **Density.** Every nonempty open set `O` contains a point whose stabilizer is minimal among the
+  stabilizers of the points of `O`, because the compact subgroups of `G` satisfy the descending
+  chain condition (`ModelWithCorners.wellFoundedLT_isCompact`). By the first item such a point is
+  principal.
+* **Principal points with stabilizer contained in `G_x` lie arbitrarily close to `x`.** Every
+  neighbourhood of every point `x` contains a principal point whose stabilizer is contained in
+  `G_x`
+  (`ProperSMul.exists_mem_principalPoints_stabilizer_le`).
+
+The second half of the principal orbit type theorem, that on a manifold with connected orbit space
+all principal points have conjugate stabilizers and the principal points have connected orbit
+space, is not proved here. On a connected set of principal points the stabilizers are all
+conjugate (`TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected`).
+
+## Main results
+
+* `ProperSMul.mem_principalPoints_iff`: a point is principal exactly when no nearby point has a
+  strictly smaller stabilizer.
+* `ProperSMul.dense_principalPoints`: the principal points are dense.
+* `ProperSMul.exists_mem_principalPoints_stabilizer_le`: every point `x` has principal points
+  with stabilizers contained in `G_x` arbitrarily close to it.
+
+## References
+
+* G. E. Bredon, *Introduction to Compact Transformation Groups*, Academic Press, 1972,
+  Chapter IV, § 3 (principal orbits).
+* J. J. Duistermaat and J. A. C. Kolk, *Lie Groups*, Universitext, Springer, 2000, § 2.8
+  (principal orbits of proper actions).
+-/
+
+public section
+
+open Filter Set Topology MulAction TauCeti.MulAction
+open scoped ContDiff Manifold
+
+namespace TauCeti
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
+  [ContMDiffSMul I I' ∞ G M] [ProperSMul G M]
+
+variable (I I')
+
+include I I' in
+/-- **Principal points are the points of locally minimal stabilizer.** For a proper smooth action
+of a finite-dimensional real Lie group, a point `x` is a principal point, near which every
+stabilizer is conjugate to `G_x`, exactly when no point near `x` has a stabilizer strictly
+contained in `G_x`. -/
+theorem _root_.ProperSMul.mem_principalPoints_iff {x : M} :
+    x ∈ principalPoints G M ↔ ∀ᶠ y in 𝓝 x, ¬stabilizer G y < stabilizer G x := by
+  have hK := ProperSMul.isCompact_stabilizer (G := G) x
+  refine ⟨fun hx ↦ ?_, fun h ↦ ?_⟩
+  · filter_upwards [mem_principalPoints.mp hx] with y ⟨g, hg⟩ hlt
+    rw [stabilizer_smul_eq_stabilizer_map_conj] at hg
+    -- `G_x = g G_y g⁻¹ ≤ g G_x g⁻¹`, so `g G_x g⁻¹ = G_x = g G_y g⁻¹`, and then `G_y = G_x`.
+    have hconj := Lie.map_conj_eq_of_le_map_conj (I := I) hK g
+      (hg.symm.trans_le (Subgroup.map_mono hlt.le))
+    exact hlt.ne (Subgroup.map_injective (MulAut.conj g).injective (hg.trans hconj.symm))
+  · -- Near `x`, every stabilizer is conjugate to a subgroup of `G_x` by an element moving the point
+    -- to where no stabilizer is strictly smaller than `G_x`.
+    obtain ⟨U, hU, hxU, -, hstab⟩ :=
+      ProperSMul.exists_isOpen_forall_exists_smul_mem_stabilizer_smul_le I I' (G := G) x h
+    refine mem_principalPoints.mpr ?_
+    filter_upwards [hU.mem_nhds hxU] with y hy
+    obtain ⟨g, hgN, hle⟩ := hstab y hy
+    exact ⟨g, hle.lt_or_eq.resolve_left hgN⟩
+
+include I I' in
+/-- **Principal points of a proper action are dense.** For a proper smooth action of a
+finite-dimensional real Lie group on a finite-dimensional manifold without boundary, the points
+near which the orbit type is constant are dense. With `TauCeti.MulAction.isOpen_principalPoints`,
+they form a dense open set. -/
+theorem _root_.ProperSMul.dense_principalPoints : Dense (principalPoints G M) := by
+  refine dense_iff_inter_open.mpr fun O hO ⟨x, hx⟩ ↦ ?_
+  -- A point of `O` whose stabilizer is minimal among those of the points of `O`, by the
+  -- descending chain condition for compact subgroups.
+  obtain ⟨-, ⟨y, hyO, rfl⟩, hmin⟩ := (I.wellFoundedLT_isCompact G).has_min
+    ((fun y : M ↦ (⟨stabilizer G y, ProperSMul.isCompact_stabilizer y⟩ :
+      {K : Subgroup G // IsCompact (K : Set G)})) '' O) ⟨_, x, hx, rfl⟩
+  refine ⟨y, hyO, (ProperSMul.mem_principalPoints_iff I I').mpr ?_⟩
+  filter_upwards [hO.mem_nhds hyO] with z hz
+  exact hmin _ ⟨z, hz, rfl⟩
+
+include I I' in
+/-- **Principal points with stabilizer contained in `G_x` lie arbitrarily close to `x`.** For a
+proper smooth action of a finite-dimensional real Lie group, every neighbourhood `N` of a point `x`
+contains a principal point whose stabilizer is contained in `G_x`. In particular `G_x` contains
+some principal stabilizer. -/
+theorem _root_.ProperSMul.exists_mem_principalPoints_stabilizer_le (x : M) {N : Set M}
+    (hN : N ∈ 𝓝 x) : ∃ y ∈ N, y ∈ principalPoints G M ∧ stabilizer G y ≤ stabilizer G x := by
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  obtain ⟨U, hU, hxU, -, hstab⟩ :=
+    ProperSMul.exists_isOpen_forall_exists_smul_mem_stabilizer_smul_le I I' (G := G) x hN
+  -- A principal point of `U` has a translate in `N` with stabilizer contained in `G_x`.
+  obtain ⟨z, hzU, hzP⟩ :=
+    (ProperSMul.dense_principalPoints I I' (G := G)).inter_open_nonempty U hU ⟨x, hxU⟩
+  obtain ⟨g, hgN, hle⟩ := hstab z hzU
+  exact ⟨g • z, hgN, (smul_mem_principalPoints_iff g).mpr hzP, hle⟩
+
+end TauCeti
