@@ -48,7 +48,8 @@ local notation "𝒜" => SymmetricAlgebra.homogeneousSubmodule k (Fin r → k)
 open FiniteLocallyFreeSheaf
 variable (p : Spec (.of k) ⟶ X) (hr : E.rank (p (IsLocalRing.closedPoint k)) = r)
 
-local notation "Φ" => Proj.symmetricAlgebraMapIsoₛₗ (pullbackSectionsBasisEquiv k E p hr)
+local notation "Φ" => LinearEquiv.symmetricAlgebraMapIsoₛₗ
+  (pullbackSectionsBasisEquiv k E p hr)
 
 /-- The graded symmetric algebra of the bundle pulled back to the local spectrum. -/
 abbrev fiberAlg :=
@@ -94,7 +95,7 @@ theorem fiberIso_hom_projection :
   rw [
     Category.assoc, Category.assoc, CommMon.relativeProjIsoProj_inv_relativeProjToBase,
     ← Category.assoc (Ψ).hom, sectionsProjIso_hom_toSpecCoeff,
-    ← Category.assoc, Proj.symmetricAlgebraMapIsoₛₗ_hom_toSpecCoeff]
+    ← Category.assoc, LinearEquiv.symmetricAlgebraMapIsoₛₗ_hom_toSpecCoeff]
   rw [ofHom_ΓSpecRingEquiv, ← Scheme.isoSpec_Spec_hom (.of k)]
   rw [SymmetricAlgebra.over_eq_projToSpec, ← Proj.toSpecCoeff_homogeneousSubmodule]
   simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
@@ -150,7 +151,7 @@ theorem fiberIso_hom :
       Proj.map (fiberCoordMap k E p hr) (irrelevant_le_map_fiberCoordMap k E p hr) ≫
         (fiberAlg k E p).relativeProjCover.f ⟨⊤, isAffineOpen_top (Spec (.of k))⟩ := by
   rw [fiberIso_hom_eq,
-    Proj.symmetricAlgebraMapIsoₛₗ_hom, sectionsProjIso_hom,
+    LinearEquiv.symmetricAlgebraMapIsoₛₗ_hom, sectionsProjIso_hom,
     CommMon.relativeProjIsoProj_inv]
   exact (Category.assoc _ _ _).symm.trans
     (congrArg (· ≫ (fiberAlg k E p).relativeProjCover.f ⟨⊤, isAffineOpen_top _⟩)
