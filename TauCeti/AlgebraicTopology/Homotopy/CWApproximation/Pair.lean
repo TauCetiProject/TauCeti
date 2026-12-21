@@ -141,16 +141,6 @@ private def sigmaFiberHomeomorph {α β : Type*} (E : α → Type*) [∀ a, Topo
     this
   continuous_invFun := continuous_sigma fun _ ↦ continuous_sigma fun _ ↦ continuous_sigmaMk
 
-/-- The range of a map of disjoint unions over the identity of the index set is the union of the
-ranges of the maps of the summands. -/
-private theorem range_sigma_map_id {ι : Type*} {σ τ : ι → Type*} (f : ∀ c, σ c → τ c) :
-    range (Sigma.map id f) = univ.sigma fun c ↦ range (f c) := by
-  ext ⟨c, y⟩
-  refine ⟨?_, fun ⟨_, x, hx⟩ ↦ ⟨⟨c, x⟩, congrArg (Sigma.mk c) hx⟩⟩
-  rintro ⟨⟨c', x⟩, h⟩
-  obtain ⟨rfl, h⟩ := Sigma.mk.inj_iff.1 h
-  exact ⟨mem_univ _, x, eq_of_heq h⟩
-
 variable {A X : TopCat.{u}} (i : A ⟶ X)
 
 /-- The path component of `X` into which `i` sends a path component of `A`. -/
@@ -204,7 +194,7 @@ theorem exists_relCWComplex_cwApproximation_pair :
       ((continuous_sigma_map (f₁ := id)).2 fun c ↦
       (j c).hom.continuous).comp e.continuous⟩
   have hrange : range jt = univ.sigma fun c ↦ range (j c) := by
-    rw [← range_sigma_map_id]
+    rw [sigma_univ_range_eq]
     exact e.surjective.range_comp
       (Sigma.map (β₂ := fun c ↦ W c) id fun c ↦ ⇑(ConcreteCategory.hom (j c)))
   refine ⟨sigmaCWApproximation A, TopCat.of (Σ c, W c), inferInstance, jt, ?_,
