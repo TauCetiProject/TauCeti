@@ -12,9 +12,9 @@ public import TauCeti.RingTheory.Length
 
 `TauCeti.RingTheory.Length` proves the unconditional identity in `ℕ∞` as
 `TauCeti.length_add_length_add_length_eq_of_cyclic_exact`. Here we derive the signed
-identity for finite lengths. When the two outer pairs have
-finite length, the remaining two terms have finite length and the signed Euler characteristic
-is additive. This is the length calculation in the additivity of the Herbrand quotient of a
+identity for finite lengths. When the two outer pairs have finite length,
+the signed Euler characteristic is additive.
+This is the length calculation in the additivity of the Herbrand quotient of a
 short exact sequence of two-periodic complexes.
 
 Adapted from Paul-Lez/GromovWitten, `GromovWitten/Algebra/Herbrand.lean` (Apache 2.0).
@@ -37,8 +37,8 @@ variable {f₀ : A₀ →ₗ[R] B₀} {g₀ : B₀ →ₗ[R] C₀} {δ₀ : C₀
   {f₁ : A₁ →ₗ[R] B₁} {g₁ : B₁ →ₗ[R] C₁} {δ₁ : C₁ →ₗ[R] A₀}
 
 /-- In a cyclic exact sequence `A₀ → B₀ → C₀ → A₁ → B₁ → C₁ → A₀`, if the `A` and `C`
-terms have finite length, the `B` terms do as well and their signed difference is the sum of
-those of `A` and `C`. -/
+terms have finite length, the signed length difference of the `B` terms is the sum of those of
+`A` and `C`. -/
 theorem length_toNat_sub_length_toNat_eq_add_of_cyclic_exact
     (h₀ : Function.Exact f₀ g₀) (h₁ : Function.Exact g₀ δ₀) (h₂ : Function.Exact δ₀ f₁)
     (h₃ : Function.Exact f₁ g₁) (h₄ : Function.Exact g₁ δ₁) (h₅ : Function.Exact δ₁ f₀)
