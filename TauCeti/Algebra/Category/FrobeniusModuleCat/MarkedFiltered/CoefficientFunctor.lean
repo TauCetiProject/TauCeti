@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Coherence
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.MarkedFiltered.Basic
-public import TauCeti.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.TensorProduct.BaseChange
 /-!
 # Coefficient functor for marked filtered Frobenius modules
 
@@ -38,30 +38,32 @@ variable {k : Type v} {K : Type u} [CommRing k] [CommRing K] [Algebra k K]
 
 namespace TauCeti.FrobeniusModuleCat
 
-open Algebra.TensorProduct (includeRightRingHom rTensor)
+open _root_.Algebra.TensorProduct (includeRightRingHom rTensor)
+open TauCeti.Algebra.TensorProduct (baseChangeAutHom)
 
 variable {σ : K ≃ₐ[k] K} {n : ℕ}
 
 /-- Scalar extension of a graded tuple `P` from `K` to `R ⊗[k] K`. -/
 abbrev gradedExtend (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
-    (R : CommAlgCat.{u} k) : Fin n → FrobeniusModuleCat (σ.lTensorRingEquiv R).toRingHom :=
+    (R : CommAlgCat.{u} k) :
+    Fin n → FrobeniusModuleCat (baseChangeAutHom R K σ).toRingEquiv.toRingHom :=
   fun i ↦
     (extendScalars (includeRightRingHom (R := k) (A := R) (B := K))
-      (σ.includeRightRingHom_comp_eq_lTensorRingEquiv_comp R)).obj (P i)
+      (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp R)).obj (P i)
 
 /-- Canonical comparison isomorphism identifying base change of `gradedExtend P R i` along
 `Algebra.TensorProduct.rTensor K f.hom` with `gradedExtend P S i`. -/
 def gradedExtendMapIso (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     {R S : CommAlgCat.{u} k} (f : R ⟶ S) (i : Fin n) :
     (extendScalars (rTensor K f.hom).toRingHom
-      (σ.rTensor_toRingHom_comp_lTensorRingEquiv f.hom)).obj (gradedExtend P R i) ≅
+      (σ.rTensor_toRingHom_comp_baseChangeAutHom f.hom)).obj (gradedExtend P R i) ≅
       gradedExtend P S i :=
   ((extendScalarsComp' (includeRightRingHom (R := k) (A := R) (B := K))
-    (σ.includeRightRingHom_comp_eq_lTensorRingEquiv_comp R)
-    (rTensor K f.hom).toRingHom (σ.rTensor_toRingHom_comp_lTensorRingEquiv f.hom)
+    (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp R)
+    (rTensor K f.hom).toRingHom (σ.rTensor_toRingHom_comp_baseChangeAutHom f.hom)
     (includeRightRingHom (R := k) (A := S) (B := K))
     (congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_comp_includeRight f.hom (.id k K))).symm
-    (σ.includeRightRingHom_comp_eq_lTensorRingEquiv_comp S)).app (P i)).symm
+    (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp S)).app (P i)).symm
 
 @[simp]
 theorem gradedExtendMapIso_hom_hom_f (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
@@ -89,20 +91,20 @@ theorem gradedExtendMapIso_inv_hom_f (P : Fin n → FrobeniusModuleCat σ.toRing
 theorem gradedExtendMapIso_naturality (P Q : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     {R S : CommAlgCat.{u} k} (f : R ⟶ S) {i : Fin n} (φ : P i ⟶ Q i) :
     (extendScalars (rTensor K f.hom).toRingHom
-      (σ.rTensor_toRingHom_comp_lTensorRingEquiv f.hom)).map
+      (σ.rTensor_toRingHom_comp_baseChangeAutHom f.hom)).map
         ((extendScalars (includeRightRingHom (R := k) (A := R) (B := K))
-          (σ.includeRightRingHom_comp_eq_lTensorRingEquiv_comp R)).map φ) ≫
+          (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp R)).map φ) ≫
       (gradedExtendMapIso Q f i).hom =
       (gradedExtendMapIso P f i).hom ≫
         (extendScalars (includeRightRingHom (R := k) (A := S) (B := K))
-          (σ.includeRightRingHom_comp_eq_lTensorRingEquiv_comp S)).map φ := by
+          (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp S)).map φ := by
   simpa only [gradedExtendMapIso, Functor.comp_map, Iso.symm_hom, Iso.app_inv] using
     (extendScalarsComp' (includeRightRingHom (R := k) (A := R) (B := K))
-      (σ.includeRightRingHom_comp_eq_lTensorRingEquiv_comp R)
-      (rTensor K f.hom).toRingHom (σ.rTensor_toRingHom_comp_lTensorRingEquiv f.hom)
+      (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp R)
+      (rTensor K f.hom).toRingHom (σ.rTensor_toRingHom_comp_baseChangeAutHom f.hom)
       (includeRightRingHom (R := k) (A := S) (B := K))
       (congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_comp_includeRight f.hom (.id k K))).symm
-      (σ.includeRightRingHom_comp_eq_lTensorRingEquiv_comp S)).inv.naturality φ
+      (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp S)).inv.naturality φ
 
 /-- Applying the identity base-change comparison recovers the class unchanged. -/
 private theorem mapGrading_gradedExtendMapIso_id
@@ -111,22 +113,23 @@ private theorem mapGrading_gradedExtendMapIso_id
     (x : MarkedFormalTypeClasses (gradedExtend P R)) :
     MarkedFormalTypeClasses.mapGrading (gradedExtendMapIso P (𝟙 R))
       (MarkedFormalTypeClasses.extendScalars (rTensor K (𝟙 R : R ⟶ R).hom).toRingHom
-        (σ.rTensor_toRingHom_comp_lTensorRingEquiv (𝟙 R : R ⟶ R).hom) x) = x := by
+        (σ.rTensor_toRingHom_comp_baseChangeAutHom (𝟙 R : R ⟶ R).hom) x) = x := by
   have haux (id₂ : R ⊗[k] K →+* R ⊗[k] K) (hid : id₂ = RingHom.id _)
-      (hidσ : id₂.comp (σ.lTensorRingEquiv R).toRingHom = (σ.lTensorRingEquiv R).toRingHom.comp id₂)
+      (hidσ : id₂.comp (baseChangeAutHom R K σ).toRingEquiv.toRingHom =
+        (baseChangeAutHom R K σ).toRingEquiv.toRingHom.comp id₂)
       (hcomp : id₂.comp (includeRightRingHom (R := k) (A := R) (B := K)) =
         includeRightRingHom (R := k) (A := R) (B := K)) :
       MarkedFormalTypeClasses.mapGrading
         (P := fun i ↦ (extendScalars id₂ hidσ).obj (gradedExtend P R i))
         (Q := gradedExtend P R)
         (fun i ↦ ((extendScalarsComp' (includeRightRingHom (R := k) (A := R) (B := K))
-        (σ.includeRightRingHom_comp_eq_lTensorRingEquiv_comp R)
+        (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp R)
         id₂ hidσ (includeRightRingHom (R := k) (A := R) (B := K)) hcomp.symm
-        (σ.includeRightRingHom_comp_eq_lTensorRingEquiv_comp R)).app (P i)).symm)
+        (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp R)).app (P i)).symm)
         (MarkedFormalTypeClasses.extendScalars id₂ hidσ x) = x := by
     subst hid
     convert MarkedFormalTypeClasses.extendScalars_id
-      (R := R ⊗[k] K) (σ := (σ.lTensorRingEquiv R).toRingHom) rfl x using 2
+      (R := R ⊗[k] K) (σ := (baseChangeAutHom R K σ).toRingEquiv.toRingHom) rfl x using 2
     funext i; exact Iso.ext (extendScalarsComp'_comp_id_inv_app _ _ (P i))
   exact haux _
     (congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_id (R := k) (A := R) (B := K))) _
@@ -139,41 +142,42 @@ private theorem mapGrading_gradedExtendMapIso_comp
     (x : MarkedFormalTypeClasses (gradedExtend P R)) :
     MarkedFormalTypeClasses.mapGrading (gradedExtendMapIso P (f ≫ g))
       (MarkedFormalTypeClasses.extendScalars (rTensor K (f ≫ g).hom).toRingHom
-        (σ.rTensor_toRingHom_comp_lTensorRingEquiv (f ≫ g).hom) x) =
+        (σ.rTensor_toRingHom_comp_baseChangeAutHom (f ≫ g).hom) x) =
       MarkedFormalTypeClasses.mapGrading (gradedExtendMapIso P g)
         (MarkedFormalTypeClasses.extendScalars (P := gradedExtend P S)
-          (rTensor K g.hom).toRingHom (σ.rTensor_toRingHom_comp_lTensorRingEquiv g.hom)
+          (rTensor K g.hom).toRingHom (σ.rTensor_toRingHom_comp_baseChangeAutHom g.hom)
           (MarkedFormalTypeClasses.mapGrading (gradedExtendMapIso P f)
             (MarkedFormalTypeClasses.extendScalars (P := gradedExtend P R)
               (rTensor K f.hom).toRingHom
-              (σ.rTensor_toRingHom_comp_lTensorRingEquiv f.hom) x))) := by
+              (σ.rTensor_toRingHom_comp_baseChangeAutHom f.hom) x))) := by
   rw [MarkedFormalTypeClasses.extendScalars_mapGrading, ← MarkedFormalTypeClasses.mapGrading_trans]
   have haux (gh : R ⊗[k] K →+* T ⊗[k] K)
       (hgh_eq : (rTensor K g.hom).toRingHom.comp (rTensor K f.hom).toRingHom = gh)
-      (hgh : gh.comp (σ.lTensorRingEquiv R).toRingHom = (σ.lTensorRingEquiv T).toRingHom.comp gh)
+      (hgh : gh.comp (baseChangeAutHom R K σ).toRingEquiv.toRingHom =
+        (baseChangeAutHom T K σ).toRingEquiv.toRingHom.comp gh)
       (hcomp : gh.comp (includeRightRingHom (R := k) (A := R) (B := K)) =
         includeRightRingHom (R := k) (A := T) (B := K)) :
       MarkedFormalTypeClasses.mapGrading
         (P := fun i ↦ (extendScalars gh hgh).obj (gradedExtend P R i))
         (Q := gradedExtend P T)
         (fun i ↦ ((extendScalarsComp' (includeRightRingHom (R := k) (A := R) (B := K))
-        (σ.includeRightRingHom_comp_eq_lTensorRingEquiv_comp R) gh hgh
+        (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp R) gh hgh
         (includeRightRingHom (R := k) (A := T) (B := K)) hcomp.symm
-        (σ.includeRightRingHom_comp_eq_lTensorRingEquiv_comp T)).app (P i)).symm)
+        (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp T)).app (P i)).symm)
         (MarkedFormalTypeClasses.extendScalars gh hgh x) =
       MarkedFormalTypeClasses.mapGrading (fun i ↦
         (extendScalars (rTensor K g.hom).toRingHom
-          (σ.rTensor_toRingHom_comp_lTensorRingEquiv g.hom)).mapIso
+          (σ.rTensor_toRingHom_comp_baseChangeAutHom g.hom)).mapIso
           (gradedExtendMapIso P f i)
           ≪≫ gradedExtendMapIso P g i)
         (MarkedFormalTypeClasses.extendScalars (rTensor K g.hom).toRingHom
-          (σ.rTensor_toRingHom_comp_lTensorRingEquiv g.hom)
+          (σ.rTensor_toRingHom_comp_baseChangeAutHom g.hom)
           (MarkedFormalTypeClasses.extendScalars (P := gradedExtend P R)
-            (rTensor K f.hom).toRingHom (σ.rTensor_toRingHom_comp_lTensorRingEquiv f.hom) x)) := by
+            (rTensor K f.hom).toRingHom (σ.rTensor_toRingHom_comp_baseChangeAutHom f.hom) x)) := by
     subst hgh_eq
     rw [← MarkedFormalTypeClasses.extendScalars_comp (rTensor K f.hom).toRingHom
-        (σ.rTensor_toRingHom_comp_lTensorRingEquiv f.hom) (rTensor K g.hom).toRingHom
-        (σ.rTensor_toRingHom_comp_lTensorRingEquiv g.hom) hgh,
+        (σ.rTensor_toRingHom_comp_baseChangeAutHom f.hom) (rTensor K g.hom).toRingHom
+        (σ.rTensor_toRingHom_comp_baseChangeAutHom g.hom) hgh,
       ← MarkedFormalTypeClasses.mapGrading_trans]
     congr 1
     funext i
@@ -190,7 +194,7 @@ private theorem mapGrading_gradedExtendMapIso_comp
   obj R := MarkedFormalTypeClasses (gradedExtend P R)
   map {R _} f := TypeCat.ofHom fun x ↦ MarkedFormalTypeClasses.mapGrading (gradedExtendMapIso P f)
     (MarkedFormalTypeClasses.extendScalars (P := gradedExtend P R)
-      (rTensor K f.hom).toRingHom (σ.rTensor_toRingHom_comp_lTensorRingEquiv f.hom) x)
+      (rTensor K f.hom).toRingHom (σ.rTensor_toRingHom_comp_baseChangeAutHom f.hom) x)
   map_id R := by ext x; exact mapGrading_gradedExtendMapIso_id P R x
   map_comp f g := by ext x; exact mapGrading_gradedExtendMapIso_comp P f g x
 
@@ -207,7 +211,7 @@ private theorem mapGrading_gradedExtendMapIso_comp
     (markedFormalTypeFunctor P).map f x =
       MarkedFormalTypeClasses.mapGrading (gradedExtendMapIso P f)
         (MarkedFormalTypeClasses.extendScalars (P := gradedExtend P R)
-          (rTensor K f.hom).toRingHom (σ.rTensor_toRingHom_comp_lTensorRingEquiv f.hom) x) := (rfl)
+          (rTensor K f.hom).toRingHom (σ.rTensor_toRingHom_comp_baseChangeAutHom f.hom) x) := (rfl)
 
 /-- The coefficient functor sends the base point over `R` to the base point over `S`. -/
 @[simp] theorem markedFormalTypeFunctor_map_basepoint
@@ -223,7 +227,7 @@ def markingAction (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     (R : CommAlgCat.{u} k) : ((i : Fin n) → Aut (P i)) →*
       ((i : Fin n) → Aut (gradedExtend P R i)) :=
   let F := extendScalars (includeRightRingHom (R := k) (A := R) (B := K))
-    (σ.includeRightRingHom_comp_eq_lTensorRingEquiv_comp R)
+    (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp R)
   MonoidHom.piMap fun i ↦ F.mapAut (P i)
 
 @[simp]
@@ -231,7 +235,7 @@ theorem markingAction_apply (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toR
     (R : CommAlgCat.{u} k) (h : (i : Fin n) → Aut (P i)) (i : Fin n) :
     markingAction P R h i =
       (extendScalars (includeRightRingHom (R := k) (A := R) (B := K))
-        (σ.includeRightRingHom_comp_eq_lTensorRingEquiv_comp R)).mapAut
+        (σ.includeRightRingHom_comp_eq_baseChangeAutHom_comp R)).mapAut
         (P i) (h i) :=
   (rfl)
 

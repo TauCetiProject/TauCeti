@@ -797,44 +797,6 @@ namespace AlgEquiv
 
 open scoped TensorProduct
 
-section LTensorRingEquiv
-
-variable {k K : Type*} [CommSemiring k] [Semiring K] [Algebra k K]
-
-/-- The ring equivalence `id_R ⊗ σ` on `R ⊗[k] K`. -/
-def lTensorRingEquiv (σ : K ≃ₐ[k] K) (R : Type*) [Semiring R] [Algebra k R] :
-    R ⊗[k] K ≃+* R ⊗[k] K :=
-  (Algebra.TensorProduct.congr (AlgEquiv.refl : R ≃ₐ[k] R) σ).toRingEquiv
-
-/-- Tensoring an algebra equivalence on the left applies it to the right factor. -/
-@[simp] theorem lTensorRingEquiv_tmul (σ : K ≃ₐ[k] K) (R : Type*) [Semiring R] [Algebra k R]
-    (r : R) (x : K) : lTensorRingEquiv σ R (r ⊗ₜ[k] x) = r ⊗ₜ[k] σ x := by
-  simp [lTensorRingEquiv]
-
-/-- The right tensor inclusion intertwines `σ` with `lTensorRingEquiv σ R`. -/
-theorem includeRightRingHom_comp_eq_lTensorRingEquiv_comp (σ : K ≃ₐ[k] K) (R : Type*)
-    [Semiring R] [Algebra k R] :
-    (Algebra.TensorProduct.includeRightRingHom (R := k) (A := R) (B := K)).comp
-      σ.toRingEquiv.toRingHom =
-      (lTensorRingEquiv σ R).toRingHom.comp
-        (Algebra.TensorProduct.includeRightRingHom (R := k) (A := R) (B := K)) := by
-  ext x
-  simp only [RingHom.comp_apply, Algebra.TensorProduct.includeRightRingHom_apply]
-  exact (lTensorRingEquiv_tmul σ R 1 x).symm
-
-/-- Tensoring an algebra map on the left factor intertwines the automorphism acting on
-the right factor. -/
-theorem rTensor_toRingHom_comp_lTensorRingEquiv (σ : K ≃ₐ[k] K)
-    {R S : Type*} [Semiring R] [Semiring S] [Algebra k R] [Algebra k S] (f : R →ₐ[k] S) :
-    (Algebra.TensorProduct.rTensor K f).toRingHom.comp (σ.lTensorRingEquiv R).toRingHom =
-      (σ.lTensorRingEquiv S).toRingHom.comp (Algebra.TensorProduct.rTensor K f).toRingHom := by
-  apply Algebra.TensorProduct.ringHom_ext <;>
-    ext x <;>
-    simp [RingHom.comp_apply, Algebra.TensorProduct.rTensor,
-      Algebra.TensorProduct.includeLeftRingHom_apply, Algebra.TensorProduct.includeRight_apply]
-
-end LTensorRingEquiv
-
 variable {A B T S : Type*} [CommSemiring A] [CommSemiring B] [CommSemiring T] [Semiring S]
   [Algebra A B] [Algebra A T] [Algebra B S] [Algebra T S]
 
