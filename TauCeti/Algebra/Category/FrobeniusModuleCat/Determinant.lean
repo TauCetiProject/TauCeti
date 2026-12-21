@@ -566,18 +566,20 @@ variable {R' S' : Type u} [CommRing R'] [CommRing S']
 /-- The two iterated determinant comparisons agree around a commuting square. -/
 theorem extendScalarsDetIso_square (hsq : f'.comp i = j.comp f)
     (M : FrobeniusModuleCat σ) [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
-    let E := extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
-    E.hom.app M.det ≫ (extendScalars j hj).map (extendScalarsDetIso f hf M).hom ≫
+    (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M.det ≫
+      (extendScalars j hj).map (extendScalarsDetIso f hf M).hom ≫
       (extendScalarsDetIso j hj ((extendScalars f hf).obj M)).hom =
     (extendScalars f' hf').map (extendScalarsDetIso i hi M).hom ≫
       (extendScalarsDetIso f' hf' ((extendScalars i hi).obj M)).hom ≫
         (detIso (M := (extendScalars f' hf').obj ((extendScalars i hi).obj M))
-          (N := (extendScalars j hj).obj ((extendScalars f hf).obj M)) (E.app M)).hom := by
+          (N := (extendScalars j hj).obj ((extendScalars f hf).obj M))
+          ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj)
+            hsq).app M)).hom := by
   let A := extendScalarsComp i hi f' hf' (RingHom.comp_intertwines hi hf')
   let B := extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)
   let C := eqToIso (extendScalars_congr (hf := RingHom.comp_intertwines hi hf')
     (hg := RingHom.comp_intertwines hf hj) hsq)
-  intro E
+  let E := extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
   have he (X : FrobeniusModuleCat σ) :
       A.app X ≪≫ E.app X = C.app X ≪≫ B.app X := by
     apply Iso.ext

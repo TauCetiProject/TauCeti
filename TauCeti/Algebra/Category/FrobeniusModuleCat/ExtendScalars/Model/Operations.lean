@@ -223,13 +223,15 @@ noncomputable instance baseChangeMonoidal (hsq : f'.comp i = j.comp f) :
 /-- The projection π₁ carries the biproduct comparison to scalar extension. -/
 theorem baseChange_mapBiprod_π₁ (hsq : f'.comp i = j.comp f)
     (x y : ScalarExtensionModel f hf) :
-    let B := baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
-    (π₁ _ _).mapIso (B.mapBiprod x y) ≪≫ (π₁ _ _).mapBiprod (B.obj x) (B.obj y) =
+    (π₁ _ _).mapIso ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapBiprod x y) ≪≫
+      (π₁ _ _).mapBiprod
+        ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).obj x)
+        ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).obj y) =
       (extendScalarsFiniteProjective i hi).mapIso ((π₁ _ _).mapBiprod x y) ≪≫
         (extendScalarsFiniteProjective i hi).mapBiprod x.fst y.fst := by
-  intro B
-  refine (B.mapBiprod_comp_iso (π₁ _ _) x y).symm.trans ?_
-  refine Eq.trans ?_ ((π₁ _ _).mapBiprod_comp_iso (extendScalarsFiniteProjective i hi) x y)
+  let B := baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
+  refine (B.mapBiprod_comp (π₁ _ _) x y).symm.trans ?_
+  refine Eq.trans ?_ ((π₁ _ _).mapBiprod_comp (extendScalarsFiniteProjective i hi) x y)
   apply Iso.ext
   rw [Functor.mapBiprod_hom, Functor.mapBiprod_hom]
   simp only [Functor.comp_map, π₁_map, B, baseChange_map_fst]
@@ -248,13 +250,15 @@ theorem baseChange_mapBiprod_π₁ (hsq : f'.comp i = j.comp f)
 /-- The projection π₂ carries the biproduct comparison to scalar extension. -/
 theorem baseChange_mapBiprod_π₂ (hsq : f'.comp i = j.comp f)
     (x y : ScalarExtensionModel f hf) :
-    let B := baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
-    (π₂ _ _).mapIso (B.mapBiprod x y) ≪≫ (π₂ _ _).mapBiprod (B.obj x) (B.obj y) =
+    (π₂ _ _).mapIso ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapBiprod x y) ≪≫
+      (π₂ _ _).mapBiprod
+        ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).obj x)
+        ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).obj y) =
       (extendScalarsFiniteProjective j hj).mapIso ((π₂ _ _).mapBiprod x y) ≪≫
         (extendScalarsFiniteProjective j hj).mapBiprod x.snd y.snd := by
-  intro B
-  refine (B.mapBiprod_comp_iso (π₂ _ _) x y).symm.trans ?_
-  refine Eq.trans ?_ ((π₂ _ _).mapBiprod_comp_iso (extendScalarsFiniteProjective j hj) x y)
+  let B := baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
+  refine (B.mapBiprod_comp (π₂ _ _) x y).symm.trans ?_
+  refine Eq.trans ?_ ((π₂ _ _).mapBiprod_comp (extendScalarsFiniteProjective j hj) x y)
   apply Iso.ext
   rw [Functor.mapBiprod_hom, Functor.mapBiprod_hom]
   simp only [Functor.comp_map, π₂_map, B, baseChange_map_snd]

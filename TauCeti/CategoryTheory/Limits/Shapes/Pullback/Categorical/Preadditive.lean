@@ -195,8 +195,8 @@ theorem biprod_iso [HasBinaryBiproducts A] [HasBinaryBiproducts C] (x y : F ⊡ 
   refine Eq.trans (b := eF ≪≫ biprod.mapIso x.iso y.iso ≪≫ eG.symm) ?_ ?_
   swap
   · exact congrArg₂ (fun a b ↦ a ≪≫ biprod.mapIso x.iso y.iso ≪≫ b.symm)
-      ((π₁ F G).mapBiprod_comp_iso F x y)
-      ((π₂ F G).mapBiprod_comp_iso G x y)
+      ((π₁ F G).mapBiprod_comp F x y)
+      ((π₂ F G).mapBiprod_comp G x y)
   apply Iso.ext
   apply (cancel_mono eG.hom).mp
   -- Express the composite isomorphism as the three underlying comparison maps.

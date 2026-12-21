@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.ExteriorPower
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
 public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.BaseChange
 
@@ -277,13 +278,13 @@ theorem exteriorPowerBaseChange_comp (M : ModuleCat.{u} R) (n : ℕ)
     simp only [map_smulₛₗ, RingHom.id_apply, RingHom.comp_apply, hb]
 
 /-- The image of a determinant vector under extension of scalars on the unit tensor. -/
-noncomputable def projectiveDeterminantBaseChangeOne (M : ModuleCat.{u} R)
+private noncomputable def projectiveDeterminantBaseChangeOne (M : ModuleCat.{u} R)
     [Module.Finite R M] [Module.Projective R M]
     (x : projectiveDeterminant R M) : projectiveDeterminant S ((ModuleCat.extendScalars f).obj M) :=
   (extendScalarsProjectiveDeterminantIso f M).hom ((1 : S) ⊗ₜ[R,f] x)
 
 /-- The degree component of determinant base change is exterior base change. -/
-theorem projectiveDeterminantComponent_baseChangeOne (M : ModuleCat.{u} R)
+private theorem projectiveDeterminantComponent_baseChangeOne (M : ModuleCat.{u} R)
     [Module.Finite R M] [Module.Projective R M]
     (n : ℕ) (x : projectiveDeterminant R M) :
     projectiveDeterminantComponent n (projectiveDeterminantBaseChangeOne f M x) =
@@ -292,22 +293,6 @@ theorem projectiveDeterminantComponent_baseChangeOne (M : ModuleCat.{u} R)
     have h := projectiveDeterminantComponent_extendScalarsProjectiveDeterminantIso_hom f n M 1 x
     have e := exteriorPowerBaseChange_apply f n M (projectiveDeterminantComponent n x)
     exact h.trans e.symm
-
-/-- Compare two composites of scalar-extension maps on tensors with coefficient one. -/
-theorem extendScalarsComp_hom_ext
-    {M : ModuleCat.{u} R} {N : ModuleCat.{u} S} {P Q : ModuleCat.{u} T}
-    (a : (ModuleCat.extendScalars f).obj M ⟶ N)
-    (b : (ModuleCat.extendScalars g).obj N ⟶ P)
-    (c : (ModuleCat.extendScalars (g.comp f)).obj M ⟶ Q) (d : Q ⟶ P)
-    (h : ∀ x : M, b ((1 : T) ⊗ₜ[S,g] a ((1 : S) ⊗ₜ[R,f] x)) =
-      d (c ((1 : T) ⊗ₜ[R,g.comp f] x))) :
-    (ModuleCat.extendScalarsComp f g).hom.app M ≫ (ModuleCat.extendScalars g).map a ≫ b =
-      c ≫ d := by
-  refine ModuleCat.ExtendScalars.hom_ext fun x ↦ ?_
-  have h1 := congrArg (fun z ↦ b ((ModuleCat.extendScalars g).map a z))
-    (ModuleCat.extendScalarsComp_hom_app_one_tmul f g M x)
-  have h2 := congrArg b (ModuleCat.ExtendScalars.map_tmul g a 1 ((1 : S) ⊗ₜ[R,f] x))
-  exact h1.trans (h2.trans (h x))
 
 private theorem component_map {A B : ModuleCat.{u} T}
     [Module.Finite T A] [Module.Projective T A] [Module.Finite T B] [Module.Projective T B]
@@ -329,7 +314,7 @@ theorem extendScalarsProjectiveDeterminantIso_comp (M : ModuleCat.{u} R)
       ModuleCat.ofHom (LinearMap.projectiveDeterminantMap (Q := (ModuleCat.extendScalars g).obj
         ((ModuleCat.extendScalars f).obj M))
           ((ModuleCat.extendScalarsComp f g).hom.app M).hom h) := by
-  refine extendScalarsComp_hom_ext f g _ _ _ _ fun x ↦ ?_
+  refine ModuleCat.extendScalarsComp_hom_ext f g _ _ _ _ fun x ↦ ?_
   let N := (ModuleCat.extendScalars f).obj M
   refine projectiveDeterminant.ext_component fun n ↦ ?_
   have h3 := projectiveDeterminantComponent_baseChangeOne g N n
