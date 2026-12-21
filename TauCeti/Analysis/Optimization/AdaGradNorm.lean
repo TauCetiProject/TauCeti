@@ -73,10 +73,6 @@ the sign of `b 0`. -/
 theorem adaGradNorm_monotone (hb : ∀ k, b (k + 1) = √(b k ^ 2 + ‖g k‖ ^ 2)) : Monotone b :=
   monotone_nat_of_le_succ fun k ↦ adaGradNorm_le_succ (hb k)
 
-/-- After a step, the accumulator of AdaGrad-Norm is nonnegative. -/
-theorem adaGradNorm_succ_nonneg (hb : b (k + 1) = √(b k ^ 2 + ‖g k‖ ^ 2)) : 0 ≤ b (k + 1) :=
-  hb ▸ Real.sqrt_nonneg _
-
 /-- The square of the accumulator of AdaGrad-Norm is the initial square plus the squared norms
 seen so far: `b k ^ 2 = b 0 ^ 2 + ∑_{i < k} ‖g i‖ ^ 2`. Only the first `k` updates are used. -/
 theorem adaGradNorm_sq_eq_add_sum (hb : ∀ i < k, b (i + 1) = √(b i ^ 2 + ‖g i‖ ^ 2)) :
@@ -196,7 +192,7 @@ theorem adaGradNorm_summable (hf : LipschitzSmoothWith ℝ K f) (hm : ∀ y, m �
   have hsq := adaGradNorm_sq_eq_add_sum (k := k + 1) fun i _ ↦ hb i
   rw [sum_range_succ] at hsq
   have hle : b (k + 1) ^ 2 ≤ B ^ 2 :=
-    pow_le_pow_left₀ (adaGradNorm_succ_nonneg (g := fun i ↦ ∇ f (x i)) (hb k)) (hB ⟨k + 1, rfl⟩) 2
+    pow_le_pow_left₀ (by rw [hb k]; exact Real.sqrt_nonneg _) (hB ⟨k + 1, rfl⟩) 2
   nlinarith [sq_nonneg (b 0), sq_nonneg ‖∇ f (x k)‖]
 
 /-- For a `K`-smooth function bounded below, every `0 < η` and every initial accumulator `b 0`,
