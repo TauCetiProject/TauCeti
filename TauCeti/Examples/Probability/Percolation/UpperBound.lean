@@ -20,7 +20,7 @@ and surrounding cycles as sets of undirected edges. The enumeration considers al
 continuations of the first step. Already at length ten this means 262144 walks before
 filtering, so we stop the exhaustive checks at eight.
 
-At these three lengths the set `TauCeti.cyclesAt k n` from Peierls's estimate contains
+At these three lengths the set `TauCeti.surroundingCyclesAt k n` from Peierls's estimate contains
 exactly one cycle in the last possible column `k = (n - 4) / 2`. We use
 `SimpleGraph.Walk.IsCycle.exists_isCycle_snd_eq_edges_perm` to start at a ray crossing.
 Taking sets of undirected edges ensures that rooting a cycle at several crossings counts it
@@ -141,9 +141,10 @@ private def surrounding (n k : ℕ) : Finset (List Point) :=
   (rooted n).filter fun l => (edgeList k l).countP (· ∈ rayEdges) % 2 = 1
 
 private theorem mem_surrounding (n k : ℕ) (l : List Point) :
-    l ∈ surrounding n k ↔ l ∈ relativeSupport k '' cyclesAt k n := by
+    l ∈ surrounding n k ↔ l ∈ relativeSupport k '' surroundingCyclesAt k n := by
   rw [surrounding, Finset.mem_filter, mem_rooted n k]
-  simp only [Set.mem_image, rootedCycles, Set.mem_ofPred_eq, mem_cyclesAt, ← exists_and_right]
+  simp only [Set.mem_image, rootedCycles, Set.mem_ofPred_eq, mem_surroundingCyclesAt,
+    ← exists_and_right]
   refine exists_congr fun c => ?_
   rw [and_right_comm]
   refine and_congr_left fun h => ?_
@@ -152,7 +153,7 @@ private theorem mem_surrounding (n k : ℕ) (l : List Point) :
 
 private theorem ncard_rootedCycles (n k : ℕ) :
     (rootedCycles n k).ncard = (rooted n).card ∧
-      (cyclesAt k n).ncard = (surrounding n k).card := by
+      (surroundingCyclesAt k n).ncard = (surrounding n k).card := by
   constructor <;>
     rw [← Set.ncard_image_of_injective _ (relativeSupport_injective k), ← Set.ncard_coe_finset] <;>
     apply congrArg Set.ncard <;> ext l <;> rw [Finset.mem_coe]
@@ -175,16 +176,16 @@ private theorem mem_contours (n : ℕ) (s : Finset (Sym2 Point)) :
     Set.mem_image, contourSets, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨k, -, _, ⟨c, hmem, rfl⟩, rfl⟩
-    obtain ⟨hc, ho, hn, -⟩ := mem_cyclesAt.mp hmem
+    obtain ⟨hc, ho, hn, -⟩ := mem_surroundingCyclesAt.mp hmem
     exact ⟨_, c, hc, ho, hn, by rw [edgeList_relativeSupport]⟩
   · rintro ⟨u, c, hc, ho, rfl, rfl⟩
     obtain ⟨k, he⟩ := ho.exists_mem_edges
     rw [Sym2.eq_swap] at he
     obtain ⟨d, hd, hsnd, hp⟩ := hc.exists_isCycle_snd_eq_edges_perm he
-    have hdmem : d ∈ cyclesAt k c.length := by
-      refine mem_cyclesAt.mpr ⟨hd, (surrounds_iff_of_edges_perm hp).mpr ho, ?_, hsnd⟩
+    have hdmem : d ∈ surroundingCyclesAt k c.length := by
+      refine mem_surroundingCyclesAt.mpr ⟨hd, (surrounds_iff_of_edges_perm hp).mpr ho, ?_, hsnd⟩
       simpa only [length_edges] using hp.length_eq
-    have hlen := two_mul_add_four_le_of_mem_cyclesAt hdmem
+    have hlen := two_mul_add_four_le_of_mem_surroundingCyclesAt hdmem
     refine ⟨k, by omega, _, ⟨d, hdmem, rfl⟩, ?_⟩
     rw [edgeList_relativeSupport, List.toFinset_eq_of_perm _ _ hp]
 
@@ -197,21 +198,21 @@ private theorem ncard_contourSets (n : ℕ) : (contourSets n).ncard = (contours 
 -- The middle count is for the extremal column, where n = 2k + 4.
 example (k : ℕ) :
     (rootedCycles 4 k).ncard = 2 ∧
-      (cyclesAt 0 4).ncard = 1 ∧
+      (surroundingCyclesAt 0 4).ncard = 1 ∧
       (contourSets 4).ncard = 1 := by
   rw [(ncard_rootedCycles _ k).1, (ncard_rootedCycles _ 0).2, ncard_contourSets]
   decide +kernel
 
 example (k : ℕ) :
     (rootedCycles 6 k).ncard = 6 ∧
-      (cyclesAt 1 6).ncard = 1 ∧
+      (surroundingCyclesAt 1 6).ncard = 1 ∧
       (contourSets 6).ncard = 4 := by
   rw [(ncard_rootedCycles _ k).1, (ncard_rootedCycles _ 1).2, ncard_contourSets]
   decide +kernel
 
 example (k : ℕ) :
     (rootedCycles 8 k).ncard = 28 ∧
-      (cyclesAt 2 8).ncard = 1 ∧
+      (surroundingCyclesAt 2 8).ncard = 1 ∧
       (contourSets 8).ncard = 22 := by
   rw [(ncard_rootedCycles _ k).1, (ncard_rootedCycles _ 2).2, ncard_contourSets]
   decide +kernel
