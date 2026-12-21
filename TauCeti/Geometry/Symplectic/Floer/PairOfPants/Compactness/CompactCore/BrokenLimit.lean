@@ -56,13 +56,14 @@ topological energy at most `E` bounds the energy by `E + B₀ + B₁ + B_∞ + c
 convergence of the solutions along each end to the orbit `x_q`, pointwise in the end coordinates,
 gives at `t = 0` the convergence in the positive end chart which the chains of levels take.
 
-**Bubble trees at the bubbling points of `S`.** When the structures are tamed by `ω` on the open set
+**Bubble trees at every bubbling point.** When the structures are tamed by `ω` on the open set
 `W` of data, uniformly over its compact products `C × D'` with `D' ⊆ S`, and every frozen structure
 `J_p(z, ·)`, `p ∈ A`, `z ∈ S`, is a smooth almost complex structure, there is one subsequence,
 which also carries the broken limit with its chains of levels, along which the bubbling points
 carry the masses `m z ≥ δ` lost there, with
 `∫_{S \ Z} ρ(v) + ∑ m z ≤ E + B₀ + B₁ + B_∞ + c`, and a bubble tree of mass `m z` at every `z ∈ Z`
-for the structure `J_{p₀}(z, ·)` frozen at the limit parameter
+for the structure `J_{p₀}(z, ·)` frozen at the limit parameter; every bubbling point of every level
+along the ends carries a mass and a bubble tree of that mass for the end structure frozen there
 (`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pairOfPantsPerturbation_add`, in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). A bubbling point may lie in the support of the
 core perturbations; its tree is still made of spheres holomorphic for the frozen structure alone.
@@ -72,9 +73,8 @@ data `K + δ_p`, whose Hamiltonian vector fields are bounded over every compact 
 of parameters and a part of `S`
 (`exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le_and_le`).
 
-The bubble trees at the bubbling points of the levels are not joined to this configuration here,
-and the energy carried by the necks, between `v` and the first levels as well as between
-consecutive levels, is not accounted for.
+The energy carried by the necks, between `v` and the first levels as well as between consecutive
+levels, is not accounted for here.
 
 ## Main results
 
@@ -83,8 +83,8 @@ consecutive levels, is not accounted for.
   topological energy and with fixed asymptotic orbits, converge to a broken configuration.
 * `exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pairOfPantsPerturbation_add`
   (`TauCeti.SmoothTwoForm.IsNondegenerate`): along one subsequence, which also carries the broken
-  limit with its chains of levels, every bubbling point of `S` carries the mass lost there and a
-  bubble tree of that mass.
+  limit with its chains of levels, every bubbling point of `S` and of the levels carries the mass
+  lost there and a bubble tree of that mass.
 
 ## References
 
@@ -435,9 +435,10 @@ levels runs from the end orbit of `v` to the orbit `t ↦ x_q(±t)` of `H'_q`. M
   `∫_{S \ Z} ρ(v) + ∑ m z ≤ E + B₀ + B₁ + B_∞ + c`;
 * every point `z ∈ Z` carries a bubble tree of mass `m z` along `u ∘ φ`, for the energies of the
   data `K + δ_{p_{φ n}}` and the smooth structure `J₀ = J_{p₀}(z, ·)` frozen at the limit parameter
-  and at `z`, with a mass gap `η > 0` (`TauCeti.SmoothTwoForm.IsBubbleTree`).
-
-The bubbling points of the levels are not given bubble trees here. -/
+  and at `z`, with a mass gap `η > 0` (`TauCeti.SmoothTwoForm.IsBubbleTree`);
+* every bubbling point `z` of a level `w i` along an end `q` carries a mass `μ i z ≥ κ_q`, with
+  `∫_{ℝ × [0, 1)} ρ(w i) + ∑ μ i z ≤ E + B₀ + B₁ + B_∞ + c`, and a bubble tree of mass `μ i z`
+  along the translated ends, for the smooth structure `J_q(t)` frozen at `z = (s, t)`. -/
 theorem
     exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pairOfPantsPerturbation_add
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
@@ -544,7 +545,8 @@ theorem
               ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian H q w.2) (u (φ n) ∘ positiveEndChart q) z) <
               ENNReal.ofReal (δ' q)) ∧
-          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M),
+          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M)
+            (μ : Fin m → ℝ × ℝ → ℝ),
             γ (Fin.last m) = (fun t ↦ x q (q.endSign * t)) ∧
             (∀ j, γ j ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
@@ -561,8 +563,20 @@ theorem
                     (w i) y).toLinearMap) ∧
               IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian H q w.2) (w i)) (univ ×ˢ Ico 0 1) ∧
-              ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
-                (fun w ↦ positiveEndHamiltonian H q w.2) (w i) y ≤ E + ((∑ q, B q) + c) ∧
+              (∀ z ∈ Zq i, κ q ≤ μ i z) ∧
+              (∀ z ∈ Zq i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                  ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+                    (fun w ↦ u (φ n) (positiveEndChart q (w + (σ i n, 0)))) y) atTop
+                (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                  (fun w ↦ positiveEndHamiltonian H q w.2) (w i) y))) ∧
+              (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                (fun w ↦ positiveEndHamiltonian H q w.2) (w i) y) + ∑ z ∈ Zq i, μ i z ≤
+                E + ((∑ q, B q) + c) ∧
+              (∀ z ∈ Zq i, ∃ J₀ : SmoothAlmostComplexStructure I M,
+                (∀ x v, Jq q z.2 x v = J₀ x v) ∧
+                ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ positiveEndHamiltonian H q w.2)
+                  J₀ e η (fun n w ↦ u (φ n) (positiveEndChart q (w + (σ i n, 0))))
+                  (fun _ ↦ 0) (fun _ ↦ 1) z (μ i z)) ∧
               TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.castSucc) atBot ∧
               (∀ t, Tendsto (fun s ↦ w i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
               TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.succ) atTop ∧

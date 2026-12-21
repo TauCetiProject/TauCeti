@@ -219,7 +219,7 @@ theorem _root_.TauCeti.VectorBundleOrientation.nonempty_iff_orientationCharacter
   obtain ⟨g, hg⟩ := (isCoveringMap_proj hι).exists_monodromy_eq
     (⟨e, he⟩ : (proj ⁻¹' {b} : Set _)) ⟨deck e, (proj_deck e).trans he⟩
   have := (orientationCharacter_eq_neg_one_iff hι g ⟨e, he⟩).2 (congrArg Subtype.val hg)
-  rw [h, MonoidHom.one_apply] at this
+  rw [h, one_apply] at this
   exact absurd this (by decide)
 
 /-! ### The orientation local system -/

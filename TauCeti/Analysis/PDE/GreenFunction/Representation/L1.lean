@@ -81,6 +81,8 @@ The unit-ball map `TauCeti.ballGreenKernelL1 n` is the case `c = 0`, `R = 1` of
 * `TauCeti.coeFn_integral_smul_rescaledBallGreenKernelL1`,
   `TauCeti.coeFn_integral_rescaledBallGreenKernelL1`: its integrals against measures are Green
   potentials on `B(c, R)`.
+* `TauCeti.coeFn_integral_ballGreenKernelL1_subtype`: the same for a measure on an open
+  neighbourhood of the closed ball.
 
 ## References
 
@@ -504,5 +506,34 @@ theorem coeFn_integral_ballGreenKernelL1 {ν : Measure (EuclideanSpace ℝ (Fin 
   rw [ballGreenKernelL1_eq]
   refine (coeFn_integral_rescaledBallGreenKernelL1 hν).mono fun y hy => hy.trans ?_
   simp_rw [rescaledBallGreenKernel_zero_one_eq, ballGreenKernel_comm _ y]
+
+/-- **The Green potential of a measure on a neighbourhood of the closed ball.** For a measure `ν` on
+an open `Ω` containing the closed unit ball, finite on compact sets, the `L¹(B)`-valued integral
+`∫ 1_B(t) G(t, ·) dν(t)` is the Green potential `x ↦ ∫_B G(x, t) dν(t)` of `ν` on `B`. -/
+theorem coeFn_integral_ballGreenKernelL1_subtype
+    {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))} {ν : Measure Ω}
+    [IsFiniteMeasureOnCompacts ν]
+    (hΩ : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 ⊆ Ω) :
+    ⇑(∫ t, ballGreenKernelL1 n t ∂ν) =ᵐ[volume.restrict (ball 0 1)]
+      fun x => ∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin n)) ⁻¹' ball 0 1,
+        ballGreenKernel n x t ∂ν := by
+  -- The integral is the `L¹(B)`-valued integral against the image of `ν` in `ℝⁿ`, an s-finite
+  -- measure since the open set `Ω` is σ-compact.
+  have : LocallyCompactSpace Ω := Ω.isOpen.locallyCompactSpace
+  have hval : AEMeasurable ((↑) : Ω → EuclideanSpace ℝ (Fin n)) ν :=
+    measurable_subtypeVal.aemeasurable
+  have hmap : ∫ t, ballGreenKernelL1 n t ∂ν = ∫ x, ballGreenKernelL1 n x ∂(ν.map (↑)) :=
+    (integral_map hval (continuous_ballGreenKernelL1 n).aestronglyMeasurable).symm
+  have hK : IsCompact (((↑) : Ω → EuclideanSpace ℝ (Fin n)) ⁻¹' closedBall 0 1) := by
+    rw [Subtype.isCompact_iff, image_preimage_eq_of_subset fun x hx => ⟨⟨x, hΩ hx⟩, rfl⟩]
+    exact isCompact_closedBall 0 1
+  have hfin : ν.map (↑) (ball (0 : EuclideanSpace ℝ (Fin n)) 1) ≠ ⊤ := by
+    rw [Measure.map_apply measurable_subtypeVal measurableSet_ball]
+    exact ((measure_mono (preimage_mono ball_subset_closedBall)).trans_lt
+      hK.measure_lt_top).ne
+  rw [hmap]
+  filter_upwards [coeFn_integral_ballGreenKernelL1 hfin] with x hx
+  rw [hx, setIntegral_map measurableSet_ball
+    (measurable_ballGreenKernel n).of_uncurry_left.aestronglyMeasurable hval]
 
 end TauCeti

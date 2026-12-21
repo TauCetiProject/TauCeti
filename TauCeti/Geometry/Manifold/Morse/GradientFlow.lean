@@ -8,10 +8,8 @@ module
 public import Mathlib.Dynamics.Flow
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
-public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
-import TauCeti.Geometry.Manifold.Flow.RestPoint
+public import TauCeti.Geometry.Manifold.Riemannian.Gradient.CriticalPoints
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -76,7 +74,6 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
   on which the gradient is bounded away from zero in bounded time.
 * `TauCeti.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic`: a forward trajectory stays in
   the sublevel of its initial point.
-* `TauCeti.neg_mgradient_eq_zero_of_mem_criticalPoints`: critical points are zeros of `-grad f`.
 * `TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`,
   `TauCeti.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient` and
   `TauCeti.antitone_comp_apply_of_isMIntegralCurve_neg_mgradient`: the orbits of a flow `φ` of
@@ -243,13 +240,15 @@ theorem apply_eq_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 
     φ t x = maximalIntegralCurve (-mgradient I f) x t :=
   Flow.apply_eq_maximalIntegralCurve (contMDiff_neg_mgradient_one hf) hφ t x
 
-/-- **Critical points are rest points of a flow of `-grad f`.** If the orbits of a flow `φ` are
-integral curves of `-grad f`, then `φ` fixes every critical point of `f`. -/
+omit [T2Space M] [BoundarylessManifold I M] in
+/-- For a `C²` function and a `C¹` Riemannian metric, a flow fixes a critical point
+if the orbit of that point is an integral curve of the negative gradient. -/
 theorem apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient
-    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f))
-    {p : M} (hp : p ∈ criticalPoints I f) (t : ℝ) : φ t p = p :=
-  Flow.apply_eq_self_of_eq_zero (contMDiff_neg_mgradient_one hf) hφ
-    (by simpa [mgradient_eq_zero_iff] using hp) t
+    {p : M} (hf : ContMDiff I 𝓘(ℝ) 2 f)
+    (hφ : IsMIntegralCurve (fun t ↦ φ t p) (-mgradient I f)) (hp : p ∈ criticalPoints I f)
+    (t : ℝ) : φ t p = p :=
+  Flow.apply_eq_self_of_eq_zero (contMDiff_neg_mgradient_one hf).contMDiffAt hφ
+    (neg_mgradient_eq_zero_of_mem_criticalPoints hp) t
 
 /-- **Energy monotonicity along a flow of `-grad f`.** If the orbits of a flow `φ` are integral
 curves of `-grad f`, then `f` decreases along them. -/
@@ -411,13 +410,6 @@ omit hx hc
 
 omit [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
   [IsContMDiffRiemannianBundle I 1 E fun x : M ↦ TangentSpace I x] in
-/-- **Critical points are zeros of the negative gradient.** -/
-theorem neg_mgradient_eq_zero_of_mem_criticalPoints [IsManifold I 1 M] {p : M}
-    (hp : p ∈ criticalPoints I f) : (-mgradient I f) p = 0 := by
-  rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints]
-
-omit [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
-  [IsContMDiffRiemannianBundle I 1 E fun x : M ↦ TangentSpace I x] in
 /-- **A forward trajectory converging to a critical point exists for all positive time.** If the
 maximal integral curve of `-grad f` through `x` converges to a critical point `p` of `f`, it is
 defined on `[0, ∞)`, since `p` is a zero of `-grad f`. -/
@@ -537,14 +529,14 @@ theorem IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient
     (hf.finite_criticalPoints_inter (hp.isCompact_preimage isCompact_Icc))
   exact ⟨p, hp.1, htend⟩
 
+omit [T2Space M] [BoundarylessManifold I M] in
 /-- **The trajectory through a critical point is constant.** For a `C²` function and a `C¹`
 metric, the maximal integral curve of `-grad f` through a critical point `p` of `f` stays at `p`. -/
 theorem maximalIntegralCurve_neg_mgradient_eq_self (hf : ContMDiff I 𝓘(ℝ) 2 f) {p : M}
     (hp : p ∈ criticalPoints I f) (t : ℝ) : maximalIntegralCurve (-mgradient I f) p t = p := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
-  rw [← flowOf_apply]
-  exact flowOf_eq_self_of_eq_zero (contMDiff_neg_mgradient_one hf)
-    (neg_mgradient_eq_zero_of_mem_criticalPoints hp) t
+  rw [(contMDiff_neg_mgradient_one hf).contMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero
+    (neg_mgradient_eq_zero_of_mem_criticalPoints hp)]
 
 /-! ### The stable set of a set for the negative gradient flow -/
 
@@ -606,6 +598,7 @@ theorem disjoint_negGradientStableSet [T2Space M] {D : Set M} (h : Disjoint C D)
 
 end StableSet
 
+omit [T2Space M] [BoundarylessManifold I M] in
 /-- For a `C²` function and a `C¹` metric, a set of critical points of `f` lies in its own stable
 set: the trajectory through a critical point is constant. -/
 theorem subset_negGradientStableSet (hf : ContMDiff I 𝓘(ℝ) 2 f) {C : Set M}
