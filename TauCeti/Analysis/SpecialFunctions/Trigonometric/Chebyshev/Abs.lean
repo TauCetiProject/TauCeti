@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ValleePoussin
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Convergence
 
 /-!
@@ -34,7 +33,7 @@ near-best estimate `|f - τ(f)| ≤ 4 Eₙ(f)` gives Rivlin's lower bound
 * `TauCeti.chebyshevCoeff_abs_zero`, `TauCeti.chebyshevCoeff_abs_two_mul`,
   `TauCeti.chebyshevCoeff_abs_of_odd`: the Chebyshev coefficients of `|x|`.
 * `TauCeti.chebyshevProj_abs_apply_zero`: `f_n(0) = 2/(π(2⌊n/2⌋ + 1))`.
-* `TauCeti.hasSum_abs_chebyshevCoeff_abs`: the tail `∑_{k > n} |a_k|` has the same value.
+* `TauCeti.hasSum_abs_chebyshevCoeff_abs_tail`: the tail `∑_{k > n} |a_k|` has the same value.
 * `TauCeti.abs_sub_chebyshevProj_abs_le`: the error bound of the projections on `[-1, 1]`.
 * `TauCeti.le_bestApproxError_abs`: `Eₙ(|x|) ≥ 1/(2π(2n - 1))`.
 * `TauCeti.one_div_four_mul_pi_le_mul_bestApproxError_abs`,
@@ -53,22 +52,10 @@ open Finset Polynomial Real
 namespace TauCeti
 
 /-- The integral `∫₀^{π/2} cos(kθ) cos θ dθ = -cos(kπ/2)/(k² - 1)`, for `k² ≠ 1`. -/
-private theorem integral_cos_mul_cos_zero_pi_div_two {k : ℝ} (hk : k ^ 2 - 1 ≠ 0) :
+private theorem integral_cos_mul_cos_zero_pi_div_two {k : ℝ} (hk : k ^ 2 ≠ 1) :
     ∫ θ in (0 : ℝ)..π / 2, cos (k * θ) * cos θ = -cos (k * (π / 2)) / (k ^ 2 - 1) := by
-  have hderiv (θ : ℝ) : HasDerivAt (fun θ ↦ (k * sin (k * θ) * cos θ - sin θ * cos (k * θ)) /
-      (k ^ 2 - 1)) (cos (k * θ) * cos θ) θ := by
-    have h₁ : HasDerivAt (fun θ ↦ sin (k * θ)) (cos (k * θ) * k) θ :=
-      ((hasDerivAt_id θ).const_mul k).sin.congr_deriv (by simp)
-    have h₂ : HasDerivAt (fun θ ↦ cos (k * θ)) (-sin (k * θ) * k) θ :=
-      ((hasDerivAt_id θ).const_mul k).cos.congr_deriv (by simp)
-    convert (((h₁.const_mul k).mul (hasDerivAt_cos θ)).sub
-      ((hasDerivAt_sin θ).mul h₂)).div_const (k ^ 2 - 1) using 1
-    field_simp
-    ring
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun θ _ ↦ hderiv θ)
-    (by apply Continuous.intervalIntegrable; fun_prop)]
-  simp only [cos_pi_div_two, sin_pi_div_two, mul_zero, sin_zero, cos_zero, sub_zero, zero_div,
-    mul_one, one_mul, zero_sub]
+  rw [integral_cos_mul_mul_cos hk]
+  simp [neg_div]
 
 /-- Reflection `θ ↦ π - θ`: the integral of `cos(kθ) |cos θ|` over `[π/2, π]` is `(-1)^k` times
 the integral of `cos(kθ) cos θ` over `[0, π/2]`. -/
@@ -101,9 +88,8 @@ private theorem integral_cos_mul_abs_cos (k : ℕ) :
 private theorem integral_cos_two_mul_mul_abs_cos (j : ℕ) :
     ∫ θ in (0 : ℝ)..π, cos ((2 * j : ℕ) * θ) * |cos θ| =
       (-1) ^ (j + 1) * 2 / (4 * j ^ 2 - 1) := by
-  have hj : ((2 * j : ℕ) : ℝ) ^ 2 - 1 ≠ 0 := by
+  have hj : ((2 * j : ℕ) : ℝ) ^ 2 ≠ 1 := by
     have h : (2 * j) ^ 2 ≠ 1 := fun h ↦ by rw [Nat.pow_eq_one] at h; omega
-    rw [sub_ne_zero]
     exact_mod_cast h
   rw [integral_cos_mul_abs_cos, (even_two_mul j).neg_one_pow,
     integral_cos_mul_cos_zero_pi_div_two hj,
@@ -142,10 +128,9 @@ theorem chebyshevCoeff_abs_two_mul {j : ℕ} (hj : j ≠ 0) :
 /-- The size `|a_{2j}| = 4/(π(4j² - 1))` of the even Chebyshev coefficients of `|x|`. -/
 private theorem abs_chebyshevCoeff_abs_two_mul {j : ℕ} (hj : j ≠ 0) :
     |chebyshevCoeff (fun x : ℝ ↦ |x|) (2 * j)| = 4 / (π * (4 * j ^ 2 - 1)) := by
-  have hj : (1 : ℝ) ≤ j := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hj
+  have hj1 : (1 : ℝ) ≤ j := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hj
   have hpos : 0 < π * (4 * (j : ℝ) ^ 2 - 1) := mul_pos pi_pos (by nlinarith)
-  rw [chebyshevCoeff_abs_two_mul (by positivity), abs_div, abs_mul, abs_pow, abs_neg, abs_one,
-    one_pow, one_mul, abs_of_pos hpos, abs_of_pos four_pos]
+  simp [chebyshevCoeff_abs_two_mul hj, abs_div, abs_of_pos hpos]
 
 /-- Every term `T_k(0) a_k` of the Chebyshev series of `|x|` at `0`, beyond the constant, is
 `-|a_k|`. -/
@@ -155,9 +140,8 @@ private theorem eval_zero_T_mul_chebyshevCoeff_abs {k : ℕ} (hk : k ≠ 0) :
   obtain ⟨j, rfl | rfl⟩ := k.even_or_odd'
   · have hj : j ≠ 0 := by omega
     have hT : (Chebyshev.T ℝ (2 * j : ℕ)).eval 0 = (-1) ^ j := by
-      have h := Chebyshev.T_real_cos (π / 2) (2 * j : ℕ)
-      rwa [cos_pi_div_two, show ((2 * j : ℕ) : ℤ) * (π / 2) = j * π by push_cast; ring,
-        cos_nat_mul_pi] at h
+      rw [show ((2 * j : ℕ) : ℤ) = 2 * (j : ℤ) by push_cast; ring, Chebyshev.T_eval_two_mul_zero,
+        Int.cast_negOnePow_natCast]
     have hsq : ((-1 : ℝ) ^ j) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
     rw [hT, abs_chebyshevCoeff_abs_two_mul hj, chebyshevCoeff_abs_two_mul hj, pow_succ]
     linear_combination (-4 / (π * (4 * (j : ℝ) ^ 2 - 1))) * hsq
@@ -213,7 +197,7 @@ theorem summable_abs_chebyshevCoeff_abs :
 
 /-- The tail `∑_{k > n} |a_k|` of the Chebyshev coefficients of `|x|` is
 `2/(π(2⌊n/2⌋ + 1))`. -/
-theorem hasSum_abs_chebyshevCoeff_abs (n : ℕ) :
+theorem hasSum_abs_chebyshevCoeff_abs_tail (n : ℕ) :
     HasSum (fun k ↦ |chebyshevCoeff (fun x : ℝ ↦ |x|) (k + (n + 1))|)
       (2 / (π * (2 * (n / 2 : ℕ) + 1))) := by
   have hs : Summable fun k ↦ ‖chebyshevCoeff (fun x : ℝ ↦ |x|) k‖ := by
@@ -233,7 +217,7 @@ theorem abs_sub_chebyshevProj_abs_le (n : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (-1
     simpa only [Real.norm_eq_abs] using summable_abs_chebyshevCoeff_abs
   have h := ContinuousOn.norm_sub_chebyshevProj_le_tsum (f := fun x : ℝ ↦ |x|)
     continuous_abs.continuousOn hs n hx
-  simpa only [Real.norm_eq_abs, (hasSum_abs_chebyshevCoeff_abs n).tsum_eq] using h
+  simpa only [Real.norm_eq_abs, (hasSum_abs_chebyshevCoeff_abs_tail n).tsum_eq] using h
 
 /-! ## Best polynomial approximation of `|x|` -/
 
@@ -256,7 +240,7 @@ theorem le_bestApproxError_abs (n : ℕ) :
         (Set.Icc (-1) 1)) := by
   rcases n.eq_zero_or_pos with rfl | hn
   · refine le_trans ?_ (bestApproxError_nonneg _)
-    rw [Nat.cast_zero, mul_zero, zero_sub, mul_neg_one, one_div, inv_nonpos, neg_nonpos]
+    norm_num
     positivity
   have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hd : 0 < 2 * (n : ℝ) - 1 := by linarith
