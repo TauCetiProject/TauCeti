@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
-import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
 # Lattice-normalized measures along a finite-index map of lattices
@@ -32,8 +32,8 @@ generic stabilizer of a torus action enters the Duistermaat–Heckman density.
 
 The proof computes with dual bases. For integral bases `b` of `N` and `b'` of `N'`, the
 transpose of `g` sends the dual basis of `b'` to a basis of `V*` whose matrix in the dual basis of
-`b` is the transpose of the matrix of `f ∘ b` in the basis `b'`. Its determinant is, up to sign,
-the index `d` (`AddSubgroup.index_eq_natAbs_det`).
+`b` is the transpose of the matrix of `f` in the bases `b` and `b'`. Its determinant is, up to
+sign, the index `d` (`LinearMap.index_range_eq_natAbs_det_toMatrix`).
 
 ## Main results
 
@@ -58,17 +58,17 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
 
 /-- The determinant of the transpose of `g` on dual bases is the determinant of `f` on the
 integral bases: for integral bases `b` of `N` and `b'` of `N'`, the transposed dual basis of `b'`
-has determinant `det (f ∘ b in b')` in the dual basis of `b`. -/
+has determinant `det (matrix of f in b, b')` in the dual basis of `b`. -/
 private theorem det_dualBasis_comp_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
     (f : N →+ N') (g : V ≃L[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
     (b : Basis ι ℤ N) (b' : Basis ι ℤ N') :
     (h.dualBasis b).det (fun k ↦ (h'.dualBasis b' k).comp (g : V →L[ℝ] V')) =
-      ((b'.det (fun j ↦ f (b j)) : ℤ) : ℝ) := by
-  rw [Basis.det_apply, Basis.det_apply, ← Matrix.det_transpose (b'.toMatrix _),
+      ((LinearMap.toMatrix b b' f.toIntLinearMap).det : ℝ) := by
+  rw [Basis.det_apply, ← Matrix.det_transpose (LinearMap.toMatrix b b' _),
     ← eq_intCast (Int.castRingHom ℝ), RingHom.map_det]
   congr 1
   ext j k
-  simp [Basis.toMatrix_apply, hfg]
+  simp [Basis.toMatrix_apply, LinearMap.toMatrix_apply, hfg]
 
 include h h' in
 /-- Lattices that span isomorphic real vector spaces have the same rank. -/
@@ -83,17 +83,14 @@ private theorem natCast_index_range_eq_abs_det {ι : Type*} [Fintype ι] [Decida
     (b : Basis ι ℤ N) (b' : Basis ι ℤ N') :
     (f.range.index : ℝ) = |(h.dualBasis b).det ((h'.dualBasis b').map
       (g.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)).toLinearEquiv)| := by
-  have hf : Function.Injective f := fun n m hnm ↦ h.injective (g.injective (by rw [hfg, hfg, hnm]))
-  let bf : Basis ι ℤ f.range := b.map (AddMonoidHom.ofInjective hf).toIntLinearEquiv
-  have hbf : (fun k ↦ (bf k : N')) = fun j ↦ f (b j) :=
-    funext fun k ↦ by simp [bf, AddMonoidHom.ofInjective_apply]
+  have hidx := LinearMap.index_range_eq_natAbs_det_toMatrix b b' f.toIntLinearMap
+  rw [AddMonoidHom.coe_toIntLinearMap_range, AddSubgroup.toIntSubmodule_toAddSubgroup] at hidx
   have hD' : ⇑((h'.dualBasis b').map
       (g.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)).toLinearEquiv) =
       fun k ↦ (h'.dualBasis b' k).comp (g : V →L[ℝ] V') := by
     ext k v
     simp
-  rw [hD', det_dualBasis_comp_eq h h' f g hfg b b', AddSubgroup.index_eq_natAbs_det b' f.range bf,
-    hbf, Nat.cast_natAbs, Int.cast_abs]
+  rw [hD', det_dualBasis_comp_eq h h' f g hfg b b', hidx, Nat.cast_natAbs, Int.cast_abs]
 
 include h h' in
 /-- **A map of lattices along a linear isomorphism has image of finite index.** If
@@ -142,6 +139,9 @@ theorem map_comp_dualMeasure_eq_inv_index_smul (f : N →+ N')
     ext y v
     simp [T]
   have hne : f.range.index ≠ 0 := index_range_ne_zero h h' f g hfg
+  -- `Basis.addHaar_eq_iff` needs a `SigmaFinite` instance for the scaled measure, which Mathlib
+  -- provides for scalars in `NNReal` (`MeasureTheory.SMul.sigmaFinite`) but not in `ENNReal`.
+  -- So the coefficient is moved to `NNReal` here and moved back once the measures are evaluated.
   have hc : (f.range.index : ENNReal)⁻¹ = (((f.range.index : NNReal)⁻¹ : NNReal) : ENNReal) := by
     rw [ENNReal.coe_inv (by exact_mod_cast hne), ENNReal.coe_natCast]
   rw [← hT, ← h'.addHaar_dualBasis b', Basis.map_addHaar, ← h.addHaar_dualBasis b, hc,

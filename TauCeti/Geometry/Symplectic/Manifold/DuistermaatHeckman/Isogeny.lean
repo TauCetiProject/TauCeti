@@ -46,8 +46,9 @@ values where the stabilizers of `G` are exactly `ker φ`:
 `X_c = μ⁻¹(T c) / G = ν⁻¹(c) / Q` is the reduced space with its reduced symplectic volume.
 The factor `vol(X_c) / |ker φ|` is the volume of `X_c` counted with the inverse order of the full
 stabilizer, which is `ker φ` at every point: the finite generic stabilizer is not erased. For the
-weights `(k, k)` on `ℂ²` at level `c` the reduced space has area `2π c / k` and the density is
-`2π · (2π c / k) / k`; compare `TauCeti.Toric.map_volume_weightedNormSq_div_two`.
+weights `(k, k)` on `ℂ²`, at `ε = T c = k c` the reduced space `X_c` has area `2π c = 2π ε / k`
+and the density at `ε` is `2π · (2π ε / k) / k`; compare
+`TauCeti.Toric.map_volume_weightedNormSq_div_two`.
 
 ## Main results
 
@@ -206,9 +207,9 @@ theorem duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_isogeny
     obtain ⟨g, rfl⟩ := hφs q
     have hg : g ∈ MulAction.stabilizer G x := by
       rw [MulAction.mem_stabilizer_iff, hsmul]
-      exact hq
+      exact MulAction.mem_stabilizer_iff.1 hq
     rw [hstab x hx] at hg
-    exact hg
+    exact MonoidHom.mem_ker.1 hg
   have hfibQ (c : StrongDual ℝ F) (hc : c ∈ C) (p p' : P c) :
       π c p = π c p' ↔ ∃ q : Q, q • i c p = i c p' := by
     rw [hfib c hc]
