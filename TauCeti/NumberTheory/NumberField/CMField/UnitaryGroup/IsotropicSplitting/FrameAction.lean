@@ -151,8 +151,7 @@ theorem radicalElement_smul_lVec (ν : Matrix p p (InfiniteAdeleRing E) × Matri
       (P.copy rfl gram_standard).lVec w - (P.copy rfl gram_standard).kVec (Prod.adelicMulVec
         (⅟(2 : InfiniteAdeleRing E) • algebraMap E (InfiniteAdeleRing E) (j⁻¹ : Eˣ) • (ν.1 + ν.1ᴴ),
           ⅟(2 : 𝔸ᶠ[E]) • algebraMap E 𝔸ᶠ[E] (j⁻¹ : Eˣ) • (ν.2 + ν.2ᴴ)) w) := by
-  simpa [radicalElement_def, Prod.mk_zero_zero] using
-    (P.copy rfl gram_standard).adelicUnipotent_smul_lVec hj 0 ν w
+  simp [radicalElement_def, Prod.mk_zero_zero]
 
 /-- The Levi element `m(a, 1)` moves the vector `x⁻¹ k v` of the frame `k` to `x⁻¹ k (a v)`. -/
 @[simp]

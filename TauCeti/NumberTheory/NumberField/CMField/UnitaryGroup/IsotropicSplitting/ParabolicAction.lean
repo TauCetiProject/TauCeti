@@ -181,6 +181,7 @@ theorem adelicUnipotent_smul_smul_lVec
 /-- The adelic unipotent element `n(c, ν)` moves the vector `x⁻¹ l w` of the frame `l` to
 `x⁻¹(l w - ι x₀ (c w) - k (½ (j⁻¹ (ν + ν*) + c* ε c) w))`, where `ε` is `diag(s₀)` at the infinite
 places and `1_{n₀}` at the finite places, with `j` and `½` read in the adeles. -/
+@[simp]
 theorem adelicUnipotent_smul_lVec (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
     (ν : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
     (w : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
