@@ -194,12 +194,8 @@ instance instAdditiveπ₂ : (π₂ F G).Additive where
 instance : (toComma F G).Additive where
   map_add {x y f g} := by
     apply Comma.hom_ext
-    · change (toComma F G ⋙ Comma.fst F G).map (f + g) =
-        (toComma F G ⋙ Comma.fst F G).map f + (toComma F G ⋙ Comma.fst F G).map g
-      rw [toComma_comp_fst, Functor.map_add]
-    · change (toComma F G ⋙ Comma.snd F G).map (f + g) =
-        (toComma F G ⋙ Comma.snd F G).map f + (toComma F G ⋙ Comma.snd F G).map g
-      rw [toComma_comp_snd, Functor.map_add]
+    · simpa only [toComma_map_left, CommaMorphism.add_left] using! add_fst f g
+    · simpa only [toComma_map_right, CommaMorphism.add_right] using! add_snd f g
 
 variable {F G}
 

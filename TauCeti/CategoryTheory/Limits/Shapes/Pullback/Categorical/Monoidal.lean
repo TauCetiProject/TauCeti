@@ -319,17 +319,14 @@ instance instIsMonoidalComparison :
     NatTrans.IsMonoidal (CatCommSq.iso (π₁ F G) (π₂ F G) F G).hom where
   unit := by
     rw [π₁_comp_ε, π₂_comp_ε]
-    change Functor.LaxMonoidal.ε F ≫ (𝟙_ (F ⊡ G)).iso.hom =
-      Functor.LaxMonoidal.ε G
-    simp only [tensorUnit_iso, Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.εIso_hom,
-      Functor.Monoidal.εIso_inv, Functor.Monoidal.ε_η_assoc]
+    simp only [catCommSq_iso_hom_app, tensorUnit_iso, Iso.trans_hom, Iso.symm_hom,
+      Functor.Monoidal.εIso_hom, Functor.Monoidal.εIso_inv]
+    exact Functor.Monoidal.ε_η_assoc F _
   tensor x y := by
     rw [π₁_comp_μ, π₂_comp_μ]
-    change Functor.LaxMonoidal.μ F x.fst y.fst ≫ (x ⊗ y).iso.hom =
-      (x.iso.hom ⊗ₘ y.iso.hom) ≫ Functor.LaxMonoidal.μ G x.snd y.snd
-    simp only [tensorObj_iso, Iso.trans_hom, Iso.symm_hom, tensorIso_hom,
-      Functor.Monoidal.μIso_hom, Functor.Monoidal.μIso_inv,
-      Functor.Monoidal.μ_δ_assoc]
+    simp only [catCommSq_iso_hom_app, tensorObj_iso, Iso.trans_hom, Iso.symm_hom, tensorIso_hom,
+      Functor.Monoidal.μIso_hom, Functor.Monoidal.μIso_inv]
+    exact Functor.Monoidal.μ_δ_assoc F _ _ _
 
 section RightRigid
 

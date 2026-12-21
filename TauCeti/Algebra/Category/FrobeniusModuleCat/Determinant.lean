@@ -554,6 +554,8 @@ private theorem det_congr {f' : R →+* S} (hf' : f'.comp σ = τ.comp f') (e : 
     E.hom.app M.det ≫ (extendScalarsDetIso f' hf' M).hom =
       (extendScalarsDetIso f hf M).hom ≫ (detIso (E.app M)).hom := by
   subst f'
+  -- With equal scalar maps the equality proof is reflexive by proof irrelevance.
+  -- Its transport is the identity natural transformation, also on the determinant.
   change 𝟙 _ ≫ _ = _ ≫ (detIso (Iso.refl ((extendScalars f hf).obj M))).hom
   rw [detIso_refl, Iso.refl_hom, Category.id_comp, Category.comp_id]
 

@@ -23,8 +23,8 @@ additive (hence preserves binary biproducts) and strong monoidal (and braided), 
 projections onto its source and target components. On cores, it constructs the determinant
 endofunctor `detCore f hf` using functoriality of `detIso` and naturality of `extendScalarsDetIso`
 from `Determinant.lean`. The natural isomorphism `detCoreBaseChangeIso` compares taking the
-determinant before and after base change. The target map is scalar extension along `f'` of the
-source map, conjugated by the two model comparisons.
+determinant before and after base change. The first component is `extendScalarsDetIso i hi`
+and the second is `extendScalarsDetIso j hj`.
 -/
 
 public section
@@ -234,6 +234,8 @@ theorem baseChange_mapBiprod_π₁ (hsq : f'.comp i = j.comp f)
   apply Iso.ext
   rw [Functor.mapBiprod_hom, Functor.mapBiprod_hom]
   simp only [Functor.comp_map, π₁_map, B, baseChange_map_fst]
+  -- The two composite functors have the same object map on this projection, so their
+  -- biproduct comparison maps unfold to the same lift of the two projections.
   rfl
 
 @[simp] theorem baseChange_mapRightDualIso_inv_snd (hsq : f'.comp i = j.comp f)
@@ -261,6 +263,8 @@ theorem baseChange_mapBiprod_π₂ (hsq : f'.comp i = j.comp f)
   apply Iso.ext
   rw [Functor.mapBiprod_hom, Functor.mapBiprod_hom]
   simp only [Functor.comp_map, π₂_map, B, baseChange_map_snd]
+  -- The two composite functors have the same object map on this projection, so their
+  -- biproduct comparison maps unfold to the same lift of the two projections.
   rfl
 
 /-- Base change of scalar extension models is braided monoidal. -/
@@ -324,14 +328,15 @@ namespace ScalarExtensionModel
     (x : Core (ScalarExtensionModel f hf)) :
     ((detCore f hf).obj x).of.snd.obj = x.of.snd.obj.det := (rfl)
 
-@[simp] theorem detCore_obj_iso (f : R →+* S) (hf : f.comp σ = τ.comp f)
+@[simp] theorem detCore_obj_comparison (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (x : Core (ScalarExtensionModel f hf)) :
-    (isFiniteProjective τ).ι.mapIso ((detCore f hf).obj x).of.iso =
+    (isFiniteProjective τ).ι.mapIso ((detCore f hf).obj x).of.comparison =
       extendScalarsDetIso f hf x.of.fst.obj ≪≫
         detIso (show (extendScalars f hf).obj x.of.fst.obj ≅ x.of.snd.obj from
-          (isFiniteProjective τ).ι.mapIso x.of.iso) :=
-  -- The inclusion forgets the finite-projectivity witness and preserves the underlying map.
-  (Iso.ext rfl)
+          (isFiniteProjective τ).ι.mapIso x.of.comparison) :=
+  by
+    rw [comparison_eq_iso, comparison_eq_iso]
+    exact Iso.ext rfl
 
 @[simp] theorem detCore_map_fst (f : R →+* S) (hf : f.comp σ = τ.comp f)
     {x y : Core (ScalarExtensionModel f hf)} (a : x ⟶ y) :
@@ -356,8 +361,7 @@ namespace ScalarExtensionModel
       (extendScalarsDetIso f hf x.of.fst.obj).hom ≫
         (detIso (show (extendScalars f hf).obj x.of.fst.obj ≅ x.of.snd.obj from
           (isFiniteProjective τ).ι.mapIso x.of.comparison)).hom := by
-  rw [comparison_eq_iso, comparison_eq_iso]
-  exact congrArg Iso.hom (detCore_obj_iso f hf x)
+  exact congrArg Iso.hom (detCore_obj_comparison f hf x)
 
 -- The composite projection and inclusion recover the underlying endpoints of the component.
 @[simp] theorem detCore_map_hom_fst (f : R →+* S) (hf : f.comp σ = τ.comp f)
@@ -380,8 +384,7 @@ namespace ScalarExtensionModel
       (detIso (show (extendScalars f hf).obj x.of.fst.obj ≅ x.of.snd.obj from
           (isFiniteProjective τ).ι.mapIso x.of.comparison)).inv ≫
         (extendScalarsDetIso f hf x.of.fst.obj).inv := by
-  rw [comparison_eq_iso, comparison_eq_iso]
-  exact congrArg Iso.inv (detCore_obj_iso f hf x)
+  exact congrArg Iso.inv (detCore_obj_comparison f hf x)
 
 -- The composite projection and inclusion recover the underlying endpoints of the component.
 @[simp] theorem detCore_map_inv_fst (f : R →+* S) (hf : f.comp σ = τ.comp f)
@@ -457,12 +460,16 @@ noncomputable def detCoreBaseChangeIso (hsq : f'.comp i = j.comp f) :
     (ObjectProperty.hom_ext _ <| by
       let B := baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
       simp only [ObjectProperty.FullSubcategory.comp_hom, Functor.id_map, Functor.comp_obj]
+      -- The core object of the composite functor reduces to the underlying model object.
+      -- The projection of its full-subcategory morphism reduces to the inclusion map.
       erw [← comparison_eq_iso ((detCore f' hf').obj (B.core.obj x)).of,
         detCore_obj_comparison_hom,
         baseChange_comparison_mapIso (hf' := hf') (hi := hi) (hj := hj) hsq x.of]
       have hb := congrArg Iso.hom (baseChange_comparison_mapIso
         (hf' := hf') (hi := hi) (hj := hj) hsq ((detCore f hf).obj x).of)
       simp only [Functor.mapIso_hom, ObjectProperty.ι_map, Iso.trans_hom, Iso.app_hom] at hb
+      -- Here the source is the base change of the determinant. Its comparison has
+      -- the same underlying hom after unfolding the local functor B and the inclusion.
       erw [← comparison_eq_iso (B.obj ((detCore f hf).obj x).of), hb,
         detCore_obj_comparison_hom]
       exact detCoreBaseChange_w (hf := hf) (hf' := hf')
