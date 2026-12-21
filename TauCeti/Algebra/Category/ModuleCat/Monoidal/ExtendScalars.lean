@@ -36,7 +36,7 @@ isomorphism, with the `δ`-form `ModuleCat.δ_extendScalarsId'_hom_app`.
 
 A natural endomorphism of a composite `J ⋙ extendScalars f` that respects the unit maps is the
 identity, when `J` is a full lax monoidal functor to `R`-modules
-(`CategoryTheory.NatTrans.comp_extendScalars_eq_id`). Hence a full lax monoidal functor `ω` to
+(`CategoryTheory.NatTrans.eq_id_of_ε_comp_app_eq_ε`). Hence a full lax monoidal functor `ω` to
 `K`-modules, extended to a commutative `K`-algebra `B`, has exactly one monoidal natural
 transformation between its base changes along two `K`-algebra maps `p₁ p₂ : B →ₐ[K] A`
 (`CategoryTheory.Functor.existsUnique_isMonoidal_scalarExtension`). For the inclusion of finitely
@@ -45,7 +45,7 @@ the base `B` (`AlgHom.existsUnique_isMonoidal_scalarExtension_fgModuleCat`).
 
 ## Main results
 
-* `CategoryTheory.NatTrans.comp_extendScalars_eq_id`: a natural endomorphism of
+* `CategoryTheory.NatTrans.eq_id_of_ε_comp_app_eq_ε`: a natural endomorphism of
   `J ⋙ extendScalars f` that respects the unit maps is the identity, for `J` full.
 * `CategoryTheory.Functor.eq_scalarExtensionCompIso_hom_comp_inv`: a natural transformation
   between the base changes of `ω.scalarExtension B` along `p₁` and `p₂` that respects the unit
@@ -182,7 +182,7 @@ variable {R S : Type u} [CommRing R] [CommRing S]
 commutative rings. A natural endomorphism `τ` of `J ⋙ extendScalars f` with `ε ≫ τ = ε` on the
 tensor unit is the identity. This holds for a monoidal natural transformation, by
 `NatTrans.IsMonoidal.unit`. -/
-theorem comp_extendScalars_eq_id {J : C ⥤ ModuleCat.{u} R} [J.LaxMonoidal] [J.Full] {f : R →+* S}
+theorem eq_id_of_ε_comp_app_eq_ε {J : C ⥤ ModuleCat.{u} R} [J.LaxMonoidal] [J.Full] {f : R →+* S}
     (τ : J ⋙ extendScalars.{u, u, u} f ⟶ J ⋙ extendScalars.{u, u, u} f)
     (hτ : ε (J ⋙ extendScalars.{u, u, u} f) ≫ τ.app (𝟙_ C) =
       ε (J ⋙ extendScalars.{u, u, u} f)) :
@@ -232,7 +232,7 @@ theorem eq_scalarExtensionCompIso_hom_comp_inv
   have h₁ := NatTrans.IsMonoidal.unit (τ := (ω.scalarExtensionCompIso p₁).inv)
   have h₂ := NatTrans.IsMonoidal.unit (τ := (ω.scalarExtensionCompIso p₂).hom)
   have h : (ω.scalarExtensionCompIso p₁).inv ≫ τ ≫ (ω.scalarExtensionCompIso p₂).hom = 𝟙 _ :=
-    NatTrans.comp_extendScalars_eq_id (J := ω) (f := algebraMap K A) _ (by
+    NatTrans.eq_id_of_ε_comp_app_eq_ε (J := ω) (f := algebraMap K A) _ (by
       rw [NatTrans.comp_app, NatTrans.comp_app, ← Category.assoc, h₁, ← Category.assoc, hτ, h₂])
   exact (Iso.eq_comp_inv _).mpr (((Iso.inv_comp_eq _).mp h).trans (Category.comp_id _))
 
