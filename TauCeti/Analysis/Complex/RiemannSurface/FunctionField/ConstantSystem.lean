@@ -909,7 +909,7 @@ theorem map_rescale_constantDualEllipticFactor (C : GL n ℂ) :
       (GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C)) =
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.inverseTranspose C) *
         GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C) := by
-    simp only [GeneralLinearGroup.map_inverseTranspose_eq_inverseTranspose_map,
+    simp only [GeneralLinearGroup.map_inverseTranspose,
       map_rescale_constantFundamentalSolution, map_mul]
   rw [constantFundamentalSolution_inverseTranspose] at h1
   simpa only [inv_mul_cancel_left] using

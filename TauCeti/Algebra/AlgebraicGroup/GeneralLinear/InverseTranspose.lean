@@ -97,7 +97,7 @@ private noncomputable def inverseTransposePointsNatIso :
       ← AlgHom.mapValue_apply, pointsMulEquiv_mapValue,
       pointsMulEquiv_inverseTransposePointsMulEquiv,
       pointsMulEquiv_inverseTransposePointsMulEquiv, pointsMulEquiv_mapValue]
-    exact (Matrix.GeneralLinearGroup.map_inverseTranspose (φ.hom : A →+* B) _).symm
+    exact (RingHom.map_inverseTranspose (φ.hom : A →+* B) _).symm
 
 /-- The component of `inverseTransposePointsNatIso` at `A` is `inverseTransposePointsMulEquiv`. -/
 @[simp]
@@ -152,7 +152,7 @@ theorem pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso (A : Type v)
       toConv_ofConv]
   rw [pointsMulEquiv_apply, pointToGeneralLinear_toConv_comp, ← pointsMulEquiv_apply, huniv, hf,
     pointsMulEquiv_apply]
-  exact Matrix.GeneralLinearGroup.map_inverseTranspose (n := Fin n)
+  exact RingHom.map_inverseTranspose (n := Fin n)
     (f.ofConv : coordinateHopfAlgebra R n →+* A) _
 
 /-- Inverse transpose on the functor of points of `GLₙ` is an involution. -/

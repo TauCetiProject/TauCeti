@@ -36,7 +36,8 @@ part of the pinned type-`A` graph automorphism.
 * `Matrix.GeneralLinearGroup.coe_inv_inverseTranspose`: the inverse of `(g⁻¹)ᵀ` is `gᵀ`.
 * `Matrix.GeneralLinearGroup.inverseTranspose_inv_eq_iff_isSymm`: an invertible matrix is
   symmetric exactly when it equals the inverse transpose of its inverse.
-* `Matrix.GeneralLinearGroup.map_inverseTranspose`: naturality under ring homomorphisms.
+* `RingHom.map_inverseTranspose` and `Matrix.GeneralLinearGroup.map_inverseTranspose`:
+  naturality under semiring and ring homomorphisms.
 * `Matrix.GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff`: inverse transpose
   preserves the invertible matrices that come from a subring.
 * `Matrix.GeneralLinearGroup.bijective_coe_inv_of_isSymm`: the inverses of symmetric
@@ -139,17 +140,17 @@ variable {B : Type*} [CommSemiring B]
 
 /-- Inverse transpose commutes with entrywise application of a semiring homomorphism. -/
 @[simp]
-theorem map_inverseTranspose (f : A →+* B) (g : GL n A) :
+theorem _root_.RingHom.map_inverseTranspose (f : A →+* B) (g : GL n A) :
     Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) (inverseTranspose g) =
       inverseTranspose (Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) g) := by
   apply Units.ext
   simp [coe_inverseTranspose, ← map_inv, Matrix.transpose_map]
 
 /-- The entrywise general linear group map commutes with inverse transpose. -/
-@[simp] theorem map_inverseTranspose_eq_inverseTranspose_map {R S : Type*}
+@[simp] theorem map_inverseTranspose {R S : Type*}
     [CommRing R] [CommRing S] (f : R →+* S) (P : GL n R) :
     map f (inverseTranspose P) = inverseTranspose (map f P) := by
-  simp only [map_eq_unitsMap, map_inverseTranspose]
+  simp only [map_eq_unitsMap, RingHom.map_inverseTranspose]
 
 /-- An invertible matrix over a commutative ring `S` comes from a subring `s` exactly when its
 inverse transpose does: both conditions ask that the entries of `g` and of `g⁻¹` lie in `s`. -/

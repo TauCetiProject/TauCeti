@@ -263,10 +263,7 @@ theorem exists_birkhoffEndpointData_of_isRegularSingular {q : ℂˣ} (hq : ‖(q
   obtain ⟨FInfty, hFInfty⟩ := extendEndpointInfty hq
     (MatrixDifferenceSystem.map_mul_mul_inv_eq_of_gauge_eq_ofConstant hGInfty)
   refine ⟨⟨C₀, F₀, hF₀, DInfty⁻¹, FInfty, hFInfty⟩, hspec₀, ?_⟩
-  -- Reduce the infinity projection of the constructed data before cancelling both inverses.
-  change ∀ a ∈ spectrum ℂ (DInfty⁻¹)⁻¹.val, ‖a‖ ∈ Set.Ioc ‖(q : ℂ)‖ 1
-  rw [inv_inv]
-  exact hspecInfty
+  simpa only [inv_inv] using hspecInfty
 
 /-! ### Section 2: Gluing matrix, fundamental solutions, and Birkhoff connection matrix -/
 
@@ -771,7 +768,7 @@ private theorem dual_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
         constantFundamentalSolution q hq (GeneralLinearGroup.inverseTranspose C) =
       GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map ρ F *
         constantFundamentalSolution q hq C) * constantDualEllipticFactor q hq C := by
-  rw [GeneralLinearGroup.map_inverseTranspose_eq_inverseTranspose_map,
+  rw [GeneralLinearGroup.map_inverseTranspose,
     constantFundamentalSolution_inverseTranspose, map_mul, mul_assoc]
 
 /-- Tensor (Kronecker) product of endpoint data. -/
@@ -864,12 +861,12 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
   C₀ := GeneralLinearGroup.inverseTranspose d.C₀
   F₀ := GeneralLinearGroup.inverseTranspose d.F₀
   hF₀ := by
-    simp only [GeneralLinearGroup.map_inverseTranspose_eq_inverseTranspose_map, ← map_mul]
+    simp only [GeneralLinearGroup.map_inverseTranspose, ← map_mul]
     exact congrArg GeneralLinearGroup.inverseTranspose d.hF₀
   CInfty := GeneralLinearGroup.inverseTranspose d.CInfty
   FInfty := GeneralLinearGroup.inverseTranspose d.FInfty
   hFInfty := by
-    simp only [GeneralLinearGroup.map_inverseTranspose_eq_inverseTranspose_map, ← map_mul]
+    simp only [GeneralLinearGroup.map_inverseTranspose, ← map_mul]
     exact congrArg GeneralLinearGroup.inverseTranspose d.hFInfty
 
 @[simp] theorem inverseTranspose_C₀ {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
@@ -893,7 +890,7 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
     (d : BirkhoffEndpointData q A) :
     d.inverseTranspose.gluingMatrix = GeneralLinearGroup.inverseTranspose d.gluingMatrix := by
   simp only [gluingMatrix_def, F₀Units_def, FInftyUnits_def, inverseTranspose_F₀,
-    inverseTranspose_FInfty, GeneralLinearGroup.map_inverseTranspose_eq_inverseTranspose_map,
+    inverseTranspose_FInfty, GeneralLinearGroup.map_inverseTranspose,
     map_mul, map_inv]
 
 /-- The zero dual endpoint solution includes the dual character factor. -/
@@ -924,7 +921,7 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
         dualEllipticFactor q d.C₀ := by
   symm
   rw [eq_connectionMatrix_iff]
-  simp only [map_mul, map_inv, GeneralLinearGroup.map_inverseTranspose_eq_inverseTranspose_map,
+  simp only [map_mul, map_inv, GeneralLinearGroup.map_inverseTranspose,
     map_comapQuotientZPowers_dualEllipticFactor, map_comapQuotientZPowers_connectionMatrix]
   simp only [connectionMatrixUnits_def, fundamentalSolutionZero_inverseTranspose,
     fundamentalSolutionInfty_inverseTranspose, mul_inv_rev, map_mul, map_inv, mul_assoc]

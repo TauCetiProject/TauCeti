@@ -129,12 +129,10 @@ theorem map_mul_mul_inv_eq_of_gauge_eq_ofConstant {q : ℂˣ} {n : ℕ}
       n B).gauge G = MatrixDifferenceSystem.ofConstant q C) :
     GeneralLinearGroup.map (meromorphicGerms.rescale q).toRingEquiv.toRingHom G * B * G⁻¹ =
       GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) C := by
-  have hm := congrArg
-    (fun S : MatrixDifferenceSystem (meromorphicGerms.rescale q).toRingEquiv.toRingHom ↦
-      (⟨S.size, S.matrix⟩ : Σ k, GL (Fin k) (meromorphicGerms ℂ 0))) h
+  have hm := (MatrixDifferenceSystem.ext_iff.mp h).2
   simp only [MatrixDifferenceSystem.gauge_matrix, MatrixDifferenceSystem.ofConstant_matrix] at hm
   rw [GeneralLinearGroup.map_eq_unitsMap (meromorphicGerms.rescale q).toRingEquiv.toRingHom]
-  exact eq_of_heq (Sigma.mk.inj hm).2
+  exact eq_of_heq hm
 
 /-- Every constant `q`-difference system is regular singular at zero. -/
 theorem isRegularSingular_ofConstant (q : ℂˣ) {n : ℕ} (C : GL (Fin n) ℂ) :
