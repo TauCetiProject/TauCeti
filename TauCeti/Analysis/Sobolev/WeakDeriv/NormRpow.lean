@@ -52,6 +52,12 @@ differentiable with its classical derivative for `p > -max 1 d`: in dimension ze
 is constant, and otherwise, including the unit radial field at `p = -1`, it is assembled from the
 coordinates above.
 
+The logarithm of the norm, the limit of `(‖x‖ ^ s - 1) / s` as `s → 0`, is weakly
+differentiable in dimension at least `2`, with weak derivative its classical derivative
+`‖x‖⁻² ⟪x, ·⟫`, of size `‖x‖⁻¹`. Away from the origin this is the classical derivative, and the
+origin is removable because `|log ‖x‖| ≤ 2 ‖x‖ ^ (-1/2)` near it
+(`TauCeti.HasWeakFDerivOn.of_diff_singleton`).
+
 ## Main declarations
 
 * `TauCeti.locallyIntegrable_norm_rpow_smul_innerSL`: the classical derivative is locally
@@ -72,6 +78,8 @@ coordinates above.
   `p ≤ -1` it is unbounded or discontinuous at the origin.
 * `TauCeti.locallyIntegrable_norm_rpow_smul_id_add_smulRight_pow`: for `p > -1`, the `d`-th power
   of the norm of that derivative is locally integrable.
+* `TauCeti.hasWeakFDerivOn_log_norm_of_one_lt_finrank`: for `d ≥ 2`, `log ‖x‖` is weakly
+  differentiable on every open set, with its classical derivative.
 -/
 
 public section
@@ -581,5 +589,58 @@ theorem hasWeakFDerivOn_norm_rpow_smul_self {p : ℝ}
     ring
 
 end RadialField
+
+/-! ### The logarithm of the norm -/
+
+section LogNorm
+
+/-- **The logarithm of the norm is weakly differentiable.** In dimension at least `2`, on every
+open set the classical derivative `‖x‖⁻² ⟪x, ·⟫` of `x ↦ log ‖x‖`, which exists away from the
+origin, is a weak derivative of `log ‖x‖`, although the logarithm is unbounded near the origin. The
+derivative has size `‖x‖⁻¹`, which is locally integrable exactly in dimension at least `2`. -/
+theorem hasWeakFDerivOn_log_norm_of_one_lt_finrank (hd : 1 < Module.finrank ℝ E) (Ω : Opens E) :
+    HasWeakFDerivOn μ Ω (fun x : E ↦ Real.log ‖x‖) fun x ↦ (‖x‖ ^ 2)⁻¹ • innerSL ℝ x := by
+  have hd' : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hd
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  have hpow (s : ℝ) (hs : -(Module.finrank ℝ E : ℝ) < s) :
+      LocallyIntegrable (fun x : E ↦ ‖x‖ ^ s) μ := by
+    simpa only [zero_sub, norm_neg] using locallyIntegrable_norm_sub_rpow (mu := μ) hs (0 : E)
+  -- The derivative has norm `‖x‖⁻¹ = ‖x‖ ^ (-1)`, both sides being `0` at the origin.
+  have hU : LocallyIntegrable (fun x : E ↦ (‖x‖ ^ 2)⁻¹ • innerSL ℝ x) μ := by
+    refine (hpow (-1) (by linarith)).mono (by fun_prop) (ae_of_all _ fun x ↦ ?_)
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    rw [norm_smul, innerSL_apply_norm, norm_inv, norm_pow, norm_norm,
+      Real.norm_of_nonneg (by positivity), Real.rpow_neg_one]
+    exact le_of_eq (by field_simp)
+  -- `|log t| ≤ t + t⁻¹` for `t ≥ 0`.
+  have hlog : LocallyIntegrable (fun x : E ↦ Real.log ‖x‖) μ := by
+    refine (continuous_norm.locallyIntegrable.add (hpow (-1) (by linarith))).mono
+      (Real.measurable_log.comp measurable_norm).aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
+    rw [Pi.add_apply, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity), Real.rpow_neg_one]
+    exact abs_le.2 ⟨by linarith [Real.neg_inv_le_log (norm_nonneg x), norm_nonneg x],
+      by linarith [Real.log_le_self (norm_nonneg x), inv_nonneg.2 (norm_nonneg x)]⟩
+  have hcompl : HasWeakFDerivOn μ ⟨{0}ᶜ, isOpen_compl_singleton⟩ (fun x : E ↦ Real.log ‖x‖)
+      fun x ↦ (‖x‖ ^ 2)⁻¹ • innerSL ℝ x :=
+    hasWeakFDerivOn_of_hasFDerivAt_off_countable countable_empty
+      (fun x hx ↦ (hasFDerivAt_log_norm_of_ne hx).continuousAt.continuousWithinAt)
+      (hU.locallyIntegrableOn _) fun x hx ↦ hasFDerivAt_log_norm_of_ne hx.1
+  -- The origin is removable: `|log t| ≤ 2 t ^ (-1/2)` for `0 ≤ t < 1`, and `-1/2 > 1 - dim E`.
+  refine hcompl.of_diff_singleton (p := 0) (fun x hx ↦ hx.2) (hlog.locallyIntegrableOn _)
+    (hU.locallyIntegrableOn _)
+    (tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow (s := -(1 / 2)) (C := 2)
+      (by linarith) 0 one_pos ?_)
+  refine ae_restrict_of_forall_mem measurableSet_ball fun x hx ↦ ?_
+  rw [zero_sub, norm_neg, Real.norm_eq_abs]
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp
+  have hx0 : 0 < ‖x‖ := norm_pos_iff.2 hx0
+  have h := Real.abs_log_mul_self_rpow_lt ‖x‖ (1 / 2) hx0 (mem_ball_zero_iff.1 hx).le
+    (by norm_num)
+  rw [abs_mul, abs_of_pos (Real.rpow_pos_of_pos hx0 _)] at h
+  rw [Real.rpow_neg hx0.le, ← div_eq_mul_inv, le_div_iff₀ (Real.rpow_pos_of_pos hx0 _)]
+  linarith
+
+end LogNorm
 
 end TauCeti
