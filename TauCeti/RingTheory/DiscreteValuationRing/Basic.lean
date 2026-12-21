@@ -13,7 +13,6 @@ public import Mathlib.RingTheory.LocalRing.Quotient
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.Ideal.IsPrincipalPowQuotient
 import TauCeti.Algebra.CharP.LocalRing
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 
 /-!
 # Powers of the maximal ideal of a discrete valuation ring

@@ -25,6 +25,10 @@ the specialization map of stalks and the stalk map of `f`. It is characterised b
 transporting along an equation of points when the image is only known propositionally, as for
 points of a fibre.
 
+The stalk maps and the corresponding algebra maps commute around a commutative square of schemes
+(`stalkMap_comp_congr` and `algebraMap_stalkAlgebraOfApplyEq_comp`). On affine spectra,
+`toStalk_stalkCongr_stalkMap_spec` gives the naturality of the map from the ring to its stalk.
+
 These declarations are adapted from the
 [lookahead formalization](https://github.com/roed-math/TauCeti-w2-fresh/tree/678c1bad7a8c53d6cffb49946b9fefc73d4c0435).
 -/

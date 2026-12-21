@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 public import TauCeti.RingTheory.ReesAlgebra.BaseChange
 import TauCeti.AlgebraicGeometry.Blowup.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
-import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!

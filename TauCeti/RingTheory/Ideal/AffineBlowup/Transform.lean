@@ -73,7 +73,6 @@ measuring length over the local ring rather than over `A` can only lower the len
 public section
 
 open Ideal Polynomial TauCeti.Localization RingTheory.Sequence
-open TauCeti (affineBlowupChartRatio algebraMap_mul_affineBlowupChartRatio)
 
 namespace RingTheory.Sequence.IsWeaklyRegular
 

@@ -403,20 +403,14 @@ theorem exists_coheight_one_closure_eq_preimage_blowupToBase [IsLocallyNoetheria
     (coheight_pos.mpr (not_isMax_iff.mpr ⟨η₀, lt_of_le_of_ne (genericPoint_specializes w) hne⟩))
   exact TauCeti.isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight hEdim.le hge
 
-/-- Blowup fibres are subsingletons outside the support of the centre. -/
-theorem subsingleton_preimage_blowupToBase_of_notMem_support (I : Y.IdealSheafData)
-    {z : Y} (hz : z ∉ I.support) : (I.blowupToBase ⁻¹' {z}).Subsingleton :=
-  I.blowupToBase.subsingleton_preimage_singleton_of_mem_isoLocus
-    ((I.blowupToBase.le_isoLocus_iff (U := I.support.compl)).mpr inferInstance hz)
-
 /-- The blowup of a closed point has subsingleton fibres away from that point. -/
 theorem subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton {p z : Y}
     (hp : IsClosed ({p} : Set Y)) (hz : z ≠ p) :
     let P := vanishingIdeal (X := Y) ⟨closure {p}, isClosed_closure⟩
     (P.blowupToBase ⁻¹' {z}).Subsingleton := by
+  dsimp only
   apply subsingleton_preimage_blowupToBase_of_notMem_support
-  change z ∉ ((vanishingIdeal (X := Y) ⟨closure {p}, isClosed_closure⟩).support : Set Y)
-  rw [coe_support_vanishingIdeal, TopologicalSpace.Closeds.coe_mk, hp.closure_eq]
+  rw [← SetLike.mem_coe, coe_support_vanishingIdeal, TopologicalSpace.Closeds.coe_mk, hp.closure_eq]
   exact hz
 
 end AlgebraicGeometry.Scheme.IdealSheafData

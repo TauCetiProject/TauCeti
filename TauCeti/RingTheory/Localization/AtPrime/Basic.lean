@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 
 import Mathlib.RingTheory.Localization.Ideal
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 
 /-!
 # Localizations at prime ideals
@@ -26,8 +25,8 @@ algebra structure between the same localizations.
   `Localization.AtPrime P` over `Localization.AtPrime p` compatible with that of `A` is
   `Localization.AtPrime.algebraOfLiesOver p P`.
 
-* `Localization.map_eq_maximalIdeal_of_comm`: transport a maximal-ideal equality to
-  the localization at a prime.
+* `TauCeti.Localization.map_algebraMap_atPrime_eq_map_maximalIdeal`: extension of
+  a prime ideal to a localization over it factors through the maximal ideal at the prime.
 
 ## Powers of a principal prime
 
@@ -69,33 +68,23 @@ theorem under_maximalIdeal_pow_eq_span_pow {A : Type*} [CommRing A] [IsCancelMul
 
 end Localization.AtPrime
 
-namespace Localization
+namespace TauCeti.Localization
 
-/-- A commutative square with vertical local ring isomorphisms transports the maximal ideal
-equality to the corresponding prime localizations. -/
-theorem map_eq_maximalIdeal_of_comm
-    {R S A B : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    [CommRing A] [CommRing B] [IsLocalRing A] [IsLocalRing B]
+/-- Extending `p` to the localization at a prime lying over it is the same as extending the
+maximal ideal at `p` along the induced local ring homomorphism. -/
+theorem map_algebraMap_atPrime_eq_map_maximalIdeal
+    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
     (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime]
-    (hqp : p = q.comap (algebraMap R S))
-    (φ : A →+* B)
-    (eL : Localization.AtPrime p ≃+* A) (eR : Localization.AtPrime q ≃+* B)
-    (hcomm : eR.toRingHom.comp (Localization.localRingHom p q (algebraMap R S) hqp) =
-      φ.comp eL.toRingHom)
-    (hmax : (IsLocalRing.maximalIdeal A).map φ = IsLocalRing.maximalIdeal B) :
+    (hqp : p = q.comap (algebraMap R S)) :
     p.map (algebraMap R (Localization.AtPrime q)) =
-      IsLocalRing.maximalIdeal (Localization.AtPrime q) := by
+      (IsLocalRing.maximalIdeal (Localization.AtPrime p)).map
+        (Localization.localRingHom p q (algebraMap R S) hqp) := by
   have hloc : (Localization.localRingHom p q (algebraMap R S) hqp).comp
       (algebraMap R (Localization.AtPrime p)) = algebraMap R (Localization.AtPrime q) :=
     RingHom.ext fun r ↦ by
       rw [RingHom.comp_apply, Localization.localRingHom_to_map,
         IsScalarTower.algebraMap_apply R S (Localization.AtPrime q)]
-  have hcomp_eq : p.map (algebraMap R (Localization.AtPrime q)) =
-      (IsLocalRing.maximalIdeal (Localization.AtPrime p)).map
-        (Localization.localRingHom p q (algebraMap R S) hqp) := by
-    rw [← IsLocalization.AtPrime.map_eq_maximalIdeal p (Localization.AtPrime p),
-      Ideal.map_map, hloc]
-  rw [hcomp_eq]
-  exact IsLocalRing.map_maximalIdeal_eq_of_comm _ φ eL eR hcomm hmax
+  rw [← IsLocalization.AtPrime.map_eq_maximalIdeal p (Localization.AtPrime p),
+    Ideal.map_map, hloc]
 
-end Localization
+end TauCeti.Localization

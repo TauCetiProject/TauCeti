@@ -37,9 +37,13 @@ infinite (`TauCeti.IsLocalRing.infinite_maximalIdeal`).
 
 public section
 
+namespace TauCeti.IsLocalRing
+
+open _root_.IsLocalRing
+
 /-- A commutative square with vertical ring isomorphisms transports the statement that the
 image of the source maximal ideal generates the target maximal ideal. -/
-theorem IsLocalRing.map_maximalIdeal_eq_of_comm
+theorem map_maximalIdeal_eq_of_comm
     {A B A' B' : Type*} [CommRing A] [CommRing B] [CommRing A'] [CommRing B']
     [IsLocalRing A] [IsLocalRing B] [IsLocalRing A'] [IsLocalRing B']
     (f : A' →+* B') (φ : A →+* B) (eL : A' ≃+* A) (eR : B' ≃+* B)
@@ -55,8 +59,6 @@ theorem IsLocalRing.map_maximalIdeal_eq_of_comm
     _ = (maximalIdeal B').map eR := by
       rw [← Ideal.map_map, RingEquiv.toRingHom_eq_coe, map_ringEquiv_maximalIdeal, hmax,
         map_ringEquiv_maximalIdeal]
-
-namespace TauCeti.IsLocalRing
 
 /-- In a commutative local semiring, any element that fails to divide another lies in the maximal
 ideal. -/

@@ -20,6 +20,7 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.Localization.AtPrime.Basic
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.Unramified.Normal
 import TauCeti.RingTheory.QuasiFinite.ZariskisMainTheorem
@@ -477,9 +478,9 @@ theorem quasiFiniteAt_of_map_maximalIdeal_eq {f : X ⟶ Y} [LocallyOfFiniteType 
       have hw := CommRingCat.hom_ext_iff.mp e.hom.w
       simp only [Arrow.mk_hom, CommRingCat.hom_comp, CommRingCat.hom_ofHom] at hw
       exact hw.symm
-  have hmap := Localization.map_eq_maximalIdeal_of_comm
-    p q hqp (f.stalkMap x).hom _ _ hcomm hmax
-  have hfin' := IsLocalRing.ResidueField.finite_map_of_comm
+  have hmap := (TauCeti.Localization.map_algebraMap_atPrime_eq_map_maximalIdeal p q hqp).trans
+    (TauCeti.IsLocalRing.map_maximalIdeal_eq_of_comm _ (f.stalkMap x).hom _ _ hcomm hmax)
+  have hfin' := TauCeti.IsLocalRing.ResidueField.finite_map_of_comm
     (Localization.localRingHom p q _ hqp) (f.stalkMap x).hom _ _ hcomm hfin
   exact quasiFiniteAt_of_appLE hV' hU' hVU hxV
     (Algebra.QuasiFiniteAt.of_map_eq_maximalIdeal p q hqp hmap hfin')

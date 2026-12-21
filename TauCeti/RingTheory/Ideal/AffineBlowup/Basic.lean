@@ -35,7 +35,7 @@ of a scheme along a closed subscheme is glued from these affine charts.
   localization `S` of `A` away from `a`.
 * `Ideal.affineBlowupLift`: the `A`-algebra map `A[I/a] → B` of the universal property.
 
-* `TauCeti.affineBlowupChartRatio`: the second generator divided by the first.
+* `Ideal.affineBlowupChartRatio`: the second generator divided by the first.
 
 ## Main results
 
@@ -404,6 +404,34 @@ noncomputable def affineBlowupLift (hI : I.map (algebraMap A B) ≤ span {algebr
 
 end Lift
 
+section ChartRatio
+
+variable {R : Type*} [CommSemiring R] (T : Type*) [CommSemiring T] [Algebra R T]
+
+/-- The chart coordinate `g/a` in any localization away from `a`. -/
+noncomputable def affineBlowupChartRatio (a g : R) [IsLocalization.Away a T] :
+    (span {a, g}).affineBlowup a T :=
+  ⟨divBy g a, divBy_mem_affineBlowup (subset_span (Set.mem_insert_of_mem a rfl))⟩
+
+@[simp] theorem coe_affineBlowupChartRatio (a g : R) [IsLocalization.Away a T] :
+    (affineBlowupChartRatio T a g : T) = divBy g a := (rfl)
+
+/-- Multiplying the chart coordinate by the first generator recovers the second. -/
+@[simp]
+theorem affineBlowupChartRatio_mul_algebraMap (a g : R) [IsLocalization.Away a T] :
+    affineBlowupChartRatio T a g * algebraMap R ((span {a, g}).affineBlowup a T) a =
+      algebraMap R ((span {a, g}).affineBlowup a T) g :=
+  Subtype.ext (TauCeti.Localization.divBy_mul_algebraMap (S := T) g a)
+
+/-- Left multiplication by the first generator recovers the numerator of the chart ratio. -/
+@[simp]
+theorem algebraMap_mul_affineBlowupChartRatio (a g : R) [IsLocalization.Away a T] :
+    algebraMap R ((span {a, g}).affineBlowup a T) a * affineBlowupChartRatio T a g =
+      algebraMap R ((span {a, g}).affineBlowup a T) g := by
+  rw [mul_comm, affineBlowupChartRatio_mul_algebraMap]
+
+end ChartRatio
+
 section Cover
 
 variable {B : Type*} [CommRing B]
@@ -429,39 +457,8 @@ theorem span_setOf_mul_eq_eq_top {A : Type*} [CommSemiring A] {φ : A →+* B} {
 
 end Cover
 
-end Ideal
-
-namespace TauCeti
-
-open Ideal
-
-variable {R : Type*} [CommSemiring R] {a g : R} (S : Type*) [CommSemiring S] [Algebra R S]
-  [IsLocalization.Away a S]
-
-/-- The chart coordinate `g/a` in any localization away from `a`. -/
-noncomputable def affineBlowupChartRatio (a g : R) [IsLocalization.Away a S] :
-    (span {a, g}).affineBlowup a S :=
-  ⟨divBy g a, divBy_mem_affineBlowup (subset_span (Set.mem_insert_of_mem a rfl))⟩
-
-@[simp] theorem coe_affineBlowupChartRatio (a g : R) [IsLocalization.Away a S] :
-    (affineBlowupChartRatio S a g : S) = divBy g a := (rfl)
-
-/-- Multiplying the chart coordinate by the first generator recovers the second. -/
-@[simp]
-theorem affineBlowupChartRatio_mul_algebraMap (a g : R) [IsLocalization.Away a S] :
-    affineBlowupChartRatio S a g * algebraMap R ((span {a, g}).affineBlowup a S) a =
-      algebraMap R ((span {a, g}).affineBlowup a S) g :=
-  Subtype.ext (TauCeti.Localization.divBy_mul_algebraMap (S := S) g a)
-
-/-- Left multiplication by the first generator recovers the numerator of the chart ratio. -/
-@[simp]
-theorem algebraMap_mul_affineBlowupChartRatio (a g : R) [IsLocalization.Away a S] :
-    algebraMap R ((span {a, g}).affineBlowup a S) a * affineBlowupChartRatio S a g =
-      algebraMap R ((span {a, g}).affineBlowup a S) g := by
-  rw [mul_comm, affineBlowupChartRatio_mul_algebraMap]
-
 /-- The proper exceptional ideal of a maximal centre contracts to the centre. -/
-theorem _root_.Ideal.comap_span_algebraMap_affineBlowup_eq_of_isMaximal
+theorem comap_span_algebraMap_affineBlowup_eq_of_isMaximal
     {R : Type*} [CommSemiring R] {a : R}
     (S : Type*) [CommSemiring S] [Algebra R S] [IsLocalization.Away a S]
     (I : Ideal R) [I.IsMaximal] (ha : a ∈ I)
@@ -471,4 +468,4 @@ theorem _root_.Ideal.comap_span_algebraMap_affineBlowup_eq_of_isMaximal
   (Ideal.IsMaximal.eq_of_le inferInstance (comap_ne_top _ hproper)
     (Ideal.map_le_iff_le_comap.mp (Ideal.map_algebraMap_affineBlowup ha).le)).symm
 
-end TauCeti
+end Ideal

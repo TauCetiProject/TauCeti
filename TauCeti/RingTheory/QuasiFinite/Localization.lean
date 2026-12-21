@@ -70,9 +70,10 @@ theorem Algebra.WeaklyQuasiFiniteAt.of_map_eq_maximalIdeal
     simp only [RingHom.comp_apply, IsLocalRing.ResidueField.map_residue,
       Localization.localRingHom_to_map]
     rw [← Ideal.Quotient.mk_algebraMap]
-    exact (Ideal.quotEquivOfEq_mk hmap (algebraMap R (Localization.AtPrime q) r)).trans
-      (congrArg (IsLocalRing.residue (Localization.AtPrime q))
-        (IsScalarTower.algebraMap_apply R S (Localization.AtPrime q) r))
+    have h := Ideal.quotEquivOfEq_mk hmap (algebraMap R (Localization.AtPrime q) r)
+    rw [← IsLocalRing.residue_def] at h
+    exact h.trans (congrArg (IsLocalRing.residue (Localization.AtPrime q))
+      (IsScalarTower.algebraMap_apply R S (Localization.AtPrime q) r))
   rw [← RingHom.quasiFinite_algebraMap]
   have hcomp : (eqQ.toRingHom.comp (algebraMap R _)).QuasiFinite := by
     rw [hfac]

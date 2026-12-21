@@ -13,7 +13,6 @@ import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Blowup.Modification
 import TauCeti.AlgebraicGeometry.Blowup.Point.Factorization
 import TauCeti.AlgebraicGeometry.Blowup.Regular
-import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
@@ -22,6 +21,7 @@ import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
+import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
 import TauCeti.Topology.KrullDimension.Basic
@@ -96,13 +96,15 @@ private theorem map_maximalIdeal_eq_of_chart_ratio
       Transcendental (ResidueField R) (IsLocalRing.residue V (eg t)) := by
     let := (ResidueField.map b₀).toAlgebra
     let := (ResidueField.map (ψ.comp φ)).toAlgebra
-    refine transcendental_iff.mpr fun q hq ↦ ?_
-    apply transcendental_iff.mp htrans q
-    apply (ResidueField.mapEquiv eg).injective
-    simp only [Polynomial.aeval_def, RingHom.algebraMap_toAlgebra] at hq ⊢
-    rw [hres] at hq
-    rw [ResidueField.mapEquiv_apply, Polynomial.hom_eval₂, map_zero, ResidueField.map_residue]
-    exact hq
+    have hsquare : (algebraMap (ResidueField R) (ResidueField V)).comp (RingHom.id _) =
+        (ResidueField.mapEquiv eg).toRingHom.comp
+          (algebraMap (ResidueField R) (ResidueField V₀)) := by
+      rw [RingHom.comp_id, RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, hres]
+      exact RingHom.ext fun x ↦ (ResidueField.mapEquiv_apply eg (ResidueField.map b₀ x)).symm
+    have htr := htrans.ringHom_of_comp_eq (RingHom.id _) (ResidueField.mapEquiv eg).toRingHom
+      Function.surjective_id (ResidueField.mapEquiv eg).injective hsquare
+    simpa only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, ResidueField.mapEquiv_apply,
+      ResidueField.map_residue] using htr
   have halg : letI := (ResidueField.map φ).toAlgebra
       Algebra.IsAlgebraic (ResidueField R) (ResidueField B) :=
     letI := (ResidueField.map φ).toAlgebra
@@ -113,7 +115,7 @@ private theorem map_maximalIdeal_eq_of_chart_ratio
   have hB : Module.finrank (ResidueField B) (CotangentSpace B) = 2 := by
     rw [← IsLocalRing.spanFinrank_maximalIdeal_eq_finrank_cotangentSpace]
     exact TauCeti.IsRegularLocalRing.spanFinrank_maximalIdeal_eq_two hdimB
-  exact TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_transcendental_ratio
+  exact TauCeti.IsLocalRing.map_maximalIdeal_eq_of_transcendental_ratio
     hB hV φ ψ halg ha hg hspan hrel' htrans'
 
 open Scheme.IdealSheafData in

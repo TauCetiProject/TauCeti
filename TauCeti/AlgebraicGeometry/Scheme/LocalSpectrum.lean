@@ -32,6 +32,10 @@ Pulling sections back along `Spec 𝒪_{Y,y} ⟶ Y` takes germs at `y`
 of `y`, the germ at `y` of the pullback of a section vanishing at `f y` is nilpotent
 (`Scheme.Hom.isNilpotent_germ_app`).
 
+For an affine chart `Spec B ⟶ Z` over `Spec 𝒪_{Y,y}`, the stalk algebra map through `Z`
+agrees with the base map into `B` followed by localization at the chart point
+(`Scheme.Hom.algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap`).
+
 Base change to the spectrum of a stalk leaves any scheme mapping into the generizations of
 that point isomorphic to the original scheme. This uses the localization comparison in
 `QPainleve/AlgebraicGeometry/Scheme/Stalk.lean` of
@@ -182,7 +186,8 @@ theorem isNilpotent_germ_app {y : Y} (hgen : ∀ y', y' ⤳ y → f y' = f y) {U
   exact (PrimeSpectrum.basicOpen_eq_bot_iff _).mp h0
 
 open IsLocalRing IsLocalRing.PrimeSpectrum in
-/-- Compatibility of stalk maps with `Y.fromSpecStalk y` on an affine chart `Spec B ⟶ Z`. -/
+/-- On an affine chart `Spec B ⟶ Z` over `Spec 𝒪_{Y,y}`, the algebra map from `𝒪_{Y,y}`
+through the stalk of `Z` to the stalk at `𝔭` agrees with `𝒪_{Y,y} → B → B_𝔭`. -/
 theorem algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap {B : Type u} [CommRing B]
     {Z : Scheme.{u}} {y : Y} [Algebra (Y.presheaf.stalk y) B]
     (b : Z ⟶ Y) (c : Spec (.of B) ⟶ Z)
