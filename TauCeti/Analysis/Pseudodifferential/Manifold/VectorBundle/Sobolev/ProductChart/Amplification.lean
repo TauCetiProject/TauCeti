@@ -170,6 +170,36 @@ theorem exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_norm_su
 
 end General
 
+/-! ### Trivializing charts with a partition of unity -/
+
+section Partition
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
+  {X : Type*} [TopologicalSpace X] [ChartedSpace EM X] [T2Space X] [CompactSpace X]
+  [IsManifold 𝓘(ℝ, EM) ∞ X] (G : Type*) [TopologicalSpace G] (V : X → Type*)
+  [TopologicalSpace (TotalSpace G V)] [∀ x, TopologicalSpace (V x)] [FiberBundle G V]
+
+/-- **Trivializing charts with a partition of unity.** A fibre bundle `V` over a compact manifold
+`X` has finitely many charts `eⱼ` of the maximal atlas and points `cⱼ`, the source of `eⱼ` lying
+in the base set of the trivialization of `V` at `cⱼ`, with cutoffs `θⱼ` in the charts whose
+pullbacks add up to `1` and cutoffs `θ'ⱼ` equal to `1` on the supports of the `θⱼ`. -/
+private theorem exists_sum_cutoffPullback_eq_one_of_source_subset_baseSet_trivializationAt :
+    ∃ (N : ℕ) (e : Fin N → OpenPartialHomeomorph X EM)
+      (he : ∀ j, e j ∈ IsManifold.maximalAtlas 𝓘(ℝ, EM) ∞ X) (c : Fin N → X)
+      (θ θ' : ∀ j, 𝓓(⟨(e j).target, (e j).open_target⟩, ℝ)),
+      (∀ j, (e j).source ⊆ (trivializationAt G V (c j)).baseSet) ∧
+        (∀ x, ∑ j, (e j).cutoffPullback (he j) (θ j) 1 x = 1) ∧
+        ∀ j, EqOn (θ' j) 1 (support (θ j)) := by
+  choose e he hx hE _ using fun x : X ↦
+    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, EM) ∞ G V G V x
+  obtain ⟨N, c, θ, -, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_source e he
+    (fun x _ ↦ hx x) (U := fun _ ↦ univ) fun _ _ ↦ Filter.univ_mem
+  obtain ⟨θ', hθ'⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) θ
+  exact ⟨N, fun j ↦ e (c j), fun j ↦ he (c j), c, θ, θ', fun j ↦ hE (c j),
+    fun x ↦ hθ x (mem_univ x), fun j _ hz ↦ hθ' j _ (subset_tsupport _ hz)⟩
+
+end Partition
+
 /-! ### The chart terms of `P ⊗ 1` -/
 
 section Fst
@@ -251,27 +281,38 @@ theorem exists_continuousLinearMap_toSectionChartSobolevSpace_eq_sum_sectionChar
           u p.2 : ExternalTensor ℂ E₁ F p)) →
         T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) =
           toSectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ q σ' := by
-  -- Charts `e' (c j)` of `N` over which `F` is trivial, with cutoffs `θ j` whose pullbacks add up
-  -- to `1`, and cutoffs `θ' j` equal to `1` on their supports.
-  choose e' he' hy hτ _ using fun y : N ↦
-    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n') ∞ G F G F y
-  obtain ⟨N', c, θ, -, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_source e' he'
-    (fun y _ ↦ hy y) (U := fun _ ↦ univ) fun _ _ ↦ Filter.univ_mem
-  obtain ⟨θ', hθ'⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) θ
+  -- Charts `e' j` of `N` over which `F` is trivial, with cutoffs `θ j` whose pullbacks add up to
+  -- `1`, and cutoffs `θ' j` equal to `1` on their supports.
+  obtain ⟨N', e', he', c, θ, θ', hτ, hθ, hθθ'⟩ :=
+    exists_sum_cutoffPullback_eq_one_of_source_subset_baseSet_trivializationAt
+      (EM := CoordinateSpace n') G F
   -- The chart estimates for one fixed `ε = R = 1`, against a classical operator of order `m`.
   obtain ⟨C, -, hC⟩ :=
     exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLift_rTensor_le
       (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁)
-      (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁) (b₁ := b₁) hm he hE₀ hE₁ φ ψ a
-      (e' := fun j ↦ e' (c j)) (fun j ↦ he' (c j)) (τ := fun j ↦ trivializationAt G F (c j))
-      (fun j ↦ hτ (c j)) (θ := θ) (θ' := θ') (fun y ↦ hθ y (mem_univ y))
-      (fun j _ hz ↦ hθ' j _ (subset_tsupport _ hz)) hψ₀ hρψ₀ r
+      (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁) (b₁ := b₁) hm he hE₀ hE₁ φ ψ a he'
+      (τ := fun j ↦ trivializationAt G F (c j)) hτ hθ hθθ' hψ₀ hρψ₀ r
+  -- The classical operator `Q₁` of order `m` on `M × N`, the sum of the chart quantizations in the
+  -- product charts of the lifts of `aᵢ ⊗ 1` cut off near the axis of the first factor.
+  set Q := ∑ i, ∑ j, ((e i).prodEuclidean (e' j)).sectionChartQuantization
+    (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he i) (he' j))
+    ((t₀ i).externalTensor ℂ (trivializationAt G F (c j)))
+    ((t₁ i).externalTensor ℂ (trivializationAt G F (c j)))
+    ((e i).prodEuclideanCutoff (e' j) (φ i) (θ j)) ((e i).prodEuclideanCutoff (e' j) (ψ i) (θ' j))
+    ((((e i).prodEuclidean (e' j)).symm_image_tsupport_subset_source _).trans
+      (Trivialization.prodEuclidean_source_subset_baseSet_externalTensor (hE₁ i) (hτ j)))
+    ((((e i).prodEuclidean (e' j)).symm_image_tsupport_subset_source _).trans
+      (Trivialization.prodEuclidean_source_subset_baseSet_externalTensor (hE₀ i) (hτ j)))
+    (((a i).rTensor G).conicLift ((fstL 2 ℝ _ _).comp
+      (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
+        ).toContinuousLinearEquiv.toContinuousLinearMap) default default one_pos.ne' le_rfl)
   exact exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_norm_sub_le _
-    LinearMap.id (Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
+    LinearMap.id (Q := Q) (Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
       OpenPartialHomeomorph.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
-        _ _ _ _ _ _ _ _) hψ₀ hρψ₀ hq fun k u v σ σ' hσ hσ' ↦ by
-    simpa using hC default default one_pos le_rfl (by norm_num) (S := Finset.univ) hσ
-      (by simpa using hσ')
+        ..) hψ₀ hρψ₀ hq fun k u v σ σ' hσ hσ' ↦ by
+    simpa only [Q, LinearMap.sum_apply, Real.one_rpow, mul_one] using
+      hC (χ := default) (f := default) one_pos le_rfl (by norm_num) (S := Finset.univ) hσ
+        (by simpa only [LinearMap.id_apply] using hσ')
 
 end Fst
 
@@ -356,27 +397,38 @@ theorem exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_sum_sectio
           ExternalTensor ℂ E F₁ p)) →
         T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) =
           toSectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ q σ' := by
-  -- Charts `e (c j)` of `M` over which `E` is trivial, with cutoffs `θ j` whose pullbacks add up
-  -- to `1`, and cutoffs `θ' j` equal to `1` on their supports.
-  choose e he hx hE _ using fun x : M ↦
-    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E V E x
-  obtain ⟨N', c, θ, -, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_source e he
-    (fun x _ ↦ hx x) (U := fun _ ↦ univ) fun _ _ ↦ Filter.univ_mem
-  obtain ⟨θ', hθ'⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) θ
+  -- Charts `e j` of `M` over which `E` is trivial, with cutoffs `θ j` whose pullbacks add up to
+  -- `1`, and cutoffs `θ' j` equal to `1` on their supports.
+  obtain ⟨N', e, he, c, θ, θ', hE, hθ, hθθ'⟩ :=
+    exists_sum_cutoffPullback_eq_one_of_source_subset_baseSet_trivializationAt
+      (EM := CoordinateSpace n) V E
   -- The chart estimates for one fixed `ε = R = 1`, against a classical operator of order `m`.
   obtain ⟨C, -, hC⟩ :=
     exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLift_lTensor_le
       (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁)
-      (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁) (b₁ := b₁) hm he' hτ₀ hτ₁ φ ψ b
-      (e := fun j ↦ e (c j)) (fun j ↦ he (c j)) (t := fun j ↦ trivializationAt V E (c j))
-      (fun j ↦ hE (c j)) (θ := θ) (θ' := θ') (fun x ↦ hθ x (mem_univ x))
-      (fun j _ hz ↦ hθ' j _ (subset_tsupport _ hz)) hψ₀ hρψ₀ r
+      (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁) (b₁ := b₁) hm he' hτ₀ hτ₁ φ ψ b he
+      (t := fun j ↦ trivializationAt V E (c j)) hE hθ hθθ' hψ₀ hρψ₀ r
+  -- The classical operator `Q₁` of order `m` on `M × N`, the sum of the chart quantizations in the
+  -- product charts of the lifts of `1 ⊗ bᵢ` cut off near the axis of the second factor.
+  set Q := ∑ i, ∑ j, ((e j).prodEuclidean (e' i)).sectionChartQuantization
+    (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he j) (he' i))
+    ((trivializationAt V E (c j)).externalTensor ℂ (τ₀ i))
+    ((trivializationAt V E (c j)).externalTensor ℂ (τ₁ i))
+    ((e j).prodEuclideanCutoff (e' i) (θ j) (φ i)) ((e j).prodEuclideanCutoff (e' i) (θ' j) (ψ i))
+    ((((e j).prodEuclidean (e' i)).symm_image_tsupport_subset_source _).trans
+      (Trivialization.prodEuclidean_source_subset_baseSet_externalTensor (hE j) (hτ₁ i)))
+    ((((e j).prodEuclidean (e' i)).symm_image_tsupport_subset_source _).trans
+      (Trivialization.prodEuclidean_source_subset_baseSet_externalTensor (hE j) (hτ₀ i)))
+    (((b i).lTensor V).conicLift ((sndL 2 ℝ _ _).comp
+      (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
+        ).toContinuousLinearEquiv.toContinuousLinearMap) default default one_pos.ne' le_rfl)
   exact exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_norm_sub_le LinearMap.id
-    _ (Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
+    _ (Q := Q) (Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
       OpenPartialHomeomorph.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
-        _ _ _ _ _ _ _ _) hψ₀ hρψ₀ hq fun k u v σ σ' hσ hσ' ↦ by
-    simpa using hC default default one_pos le_rfl (by norm_num) (S := Finset.univ) hσ
-      (by simpa using hσ')
+        ..) hψ₀ hρψ₀ hq fun k u v σ σ' hσ hσ' ↦ by
+    simpa only [Q, LinearMap.sum_apply, Real.one_rpow, mul_one] using
+      hC (χ := default) (f := default) one_pos le_rfl (by norm_num) (S := Finset.univ) hσ
+        (by simpa only [LinearMap.id_apply] using hσ')
 
 end Snd
 
