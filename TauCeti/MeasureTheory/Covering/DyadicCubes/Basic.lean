@@ -112,6 +112,7 @@ theorem C₀_pos : 0 < 𝒟.C₀ := 𝒟.c₀_pos.trans_le 𝒟.c₀_le_C₀
 theorem δ_zpow_pos (k : ℤ) : 0 < 𝒟.δ ^ k := zpow_pos 𝒟.δ_pos k
 
 /-- Every cube contains its centre. -/
+@[simp]
 theorem center_mem_cube (k : ℤ) (z : 𝒟.centers k) : z.val ∈ 𝒟.cube k z :=
   𝒟.ball_subset_cube k z (mem_ball_self (mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos k)))
 
@@ -130,6 +131,7 @@ noncomputable def centerOf (k : ℤ) (x : X) : 𝒟.centers k :=
 theorem partition_index (k : ℤ) (x : X) : (𝒟.partition k).index x = 𝒟.centerOf k x := (rfl)
 
 /-- Every point belongs to the cube of its `centerOf`. -/
+@[simp]
 theorem mem_cube_centerOf (k : ℤ) (x : X) : x ∈ 𝒟.cube k (𝒟.centerOf k x) :=
   (𝒟.partition k).mem_index x
 
