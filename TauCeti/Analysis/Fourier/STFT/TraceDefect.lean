@@ -1,0 +1,113 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Fourier.STFT.Berezin
+public import TauCeti.Analysis.Fourier.STFT.Concentration
+public import TauCeti.Topology.Algebra.InfiniteSum.Card
+
+/-!
+# Trace defect and transition eigenvalues
+
+For a unit window, the trace of `T - T²` measures STFT energy crossing from a
+region to its complement. In a Hilbert eigenbasis each eigenvalue `a` contributes
+`a * (1 - a)`, so this energy bounds the number of eigenvalues away from both
+endpoints, counted with multiplicity.
+
+Compare Abreu–Gröchenig–Romero, *On accumulated spectrograms*, Lemma 2.1,
+(21)–(22), p. 9, for the two traces on compact regions. We only require
+measurability and finite volume.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory TauCeti
+open scoped InnerProductSpace ComplexConjugate ENNReal ComplexOrder
+
+namespace TauCeti.TimeFrequencyAnalysis
+
+open OperatorIdealFamily
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+local notation "H" => Lp ℂ 2 (volume : Measure E)
+
+variable {Ω : Set (E × E)}
+
+/-- The trace pairing with the concentration operator integrates the Berezin transform
+over the region. -/
+theorem trace_comp_concentration (g : H) (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞)
+    (T : H →L[ℂ] H) :
+    (T ∘L concentration g hΩ).trace = ∫ z in Ω, berezin g T z := by
+  rw [concentration_eq_localizationL1 g hΩ hfin, trace_comp_localizationL1,
+    ← integral_indicator hΩ]
+  apply integral_congr_ae
+  filter_upwards [indicatorConstLp_coeFn (p := 1) (hs := hΩ) (hμs := hfin) (c := (1 : ℂ))]
+    with z hz
+  by_cases h : z ∈ Ω <;> simp [h, hz]
+
+/-- The second trace is the integral of the Berezin transform of the operator itself. -/
+theorem trace_concentration_sq (g : H) (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞) :
+    (concentration g hΩ ^ 2).trace = ∫ z in Ω, berezin g (concentration g hΩ) z := by
+  rw [sq, ContinuousLinearMap.mul_def, trace_comp_concentration g hΩ hfin]
+
+/-- The Berezin transform of a region mask measures the STFT energy of a shifted window. -/
+theorem berezin_concentration (u g : H) (hΩ : MeasurableSet Ω) (z : E × E) :
+    berezin u (concentration g hΩ) z = ↑(∫ w in Ω, ‖stft g u (w - z)‖ ^ 2) := by
+  rw [berezin_apply, inner_concentration]
+  simp [stft_shift]
+
+variable {g : Lp ℂ 2 (volume : Measure E)}
+
+/-- The trace defect is precisely the energy leaking across the boundary of the region. -/
+theorem concentration_defect (hg : ‖g‖ = 1) (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞) :
+    (concentration g hΩ - concentration g hΩ ^ 2).trace.re =
+      ∫ z in Ω, ∫ w in Ωᶜ, ‖stft g g (w - z)‖ ^ 2 := by
+  rw [sq]
+  have he : concentration g hΩ - concentration g hΩ * concentration g hΩ =
+      concentration g hΩ.compl ∘L concentration g hΩ := by
+    rw [concentration_compl hg hΩ, ← ContinuousLinearMap.mul_def, sub_mul, one_mul]
+  rw [he, trace_comp_concentration g hΩ hfin]
+  simp_rw [berezin_concentration, integral_complex_ofReal, Complex.ofReal_re]
+
+variable {ι : Type*} {b : HilbertBasis ι ℂ (Lp ℂ 2 (volume : Measure E))} {μ : ι → ℝ}
+
+/-- The trace defect as a sum over any full Hilbert eigenbasis. -/
+theorem hasSum_concentration_defect (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞)
+    (he : ∀ i, concentration g hΩ (b i) = (μ i : ℂ) • b i) :
+    HasSum (fun i ↦ μ i * (1 - μ i)) (concentration g hΩ - concentration g hΩ ^ 2).trace.re := by
+  have ht := concentration_mem_traceClass g hΩ hfin
+  have hd := ContinuousLinearMap.hasSum_inner_apply_trace b
+    (Submodule.sub_mem _ ht (mul_left_mem_finiteSubmodule (concentration g hΩ) ht))
+  rw [sq]
+  have hi (i : ι) :
+      (concentration g hΩ - concentration g hΩ * concentration g hΩ) (b i) =
+        ((μ i * (1 - μ i) : ℝ) : ℂ) • b i := by
+    simp [ContinuousLinearMap.mul_def, he, -Complex.coe_smul, mul_smul, mul_sub, sub_smul]
+  simp_rw [hi, inner_smul_right] at hd
+  simpa [inner_self_eq_norm_sq_to_K, b.orthonormal.norm_eq_one] using Complex.hasSum_re hd
+
+/-- Count transition eigenvalues by basis index, so repeated eigenvalues count
+with multiplicity. For `δ = 1/2` this bounds the multiplicity of `1/2` by four
+times the trace defect. -/
+theorem finite_and_ncard_le_concentration_defect (hg : ‖g‖ ≤ 1) (hΩ : MeasurableSet Ω)
+    (hfin : volume Ω ≠ ∞) (he : ∀ i, concentration g hΩ (b i) = (μ i : ℂ) • b i)
+    {δ : ℝ} (hδ : 0 < δ) (hδ' : δ < 1) :
+    {i | μ i ∈ Set.Icc δ (1 - δ)}.Finite ∧
+      ({i | μ i ∈ Set.Icc δ (1 - δ)}.ncard : ℝ) ≤
+        (concentration g hΩ - concentration g hΩ ^ 2).trace.re / (δ * (1 - δ)) := by
+  apply (hasSum_concentration_defect hΩ hfin he).finite_and_ncard_le_of_le
+    (mul_pos hδ (sub_pos.mpr hδ'))
+  · rintro i ⟨hl, hu⟩
+    nlinarith [mul_nonneg (sub_nonneg.mpr hl) (sub_nonneg.mpr hu)]
+  · intro i _
+    obtain ⟨hl, hu⟩ := concentration_eigenvalue_mem_Icc hg hΩ (b.orthonormal.ne_zero i) (he i)
+    exact mul_nonneg hl (sub_nonneg.mpr hu)
+
+end TauCeti.TimeFrequencyAnalysis
