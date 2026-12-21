@@ -142,19 +142,17 @@ private theorem isOrientationPreservingAt_liftedDiffeomorph (R : RealComplexMode
   letI := liftedIsManifold R J
   by
     let m := liftedDiffeomorph R J
-    have reindex_congrModel {K K' : ModelWithCorners ℝ ℂ ℂ} (h : K = K')
-        (o' : Manifold.Orientation K (ULift.{0} S) (Fin (2 * finrank ℂ ℂ)))
-        (e : Fin (2 * finrank ℂ ℂ) ≃ Fin 2) :
-        (o'.reindex e).congrModel h = (o'.congrModel h).reindex e := by
-      subst K'
-      simp only [congrModel_refl]
     rw [Diffeomorph.coe_ofRestrictScalarsSelfModel,
-      ← isOrientationPreservingAt_congrModel_right (modelWithCornersSelf_restrictScalars ℝ),
-      reindex_congrModel, modelWithCornersSelf_complexManifoldOrientation]
+      ← isOrientationPreservingAt_congrModel_right (modelWithCornersSelf_restrictScalars ℝ)]
     have hf := (eq_pullback_iff_isPseudoholomorphic m _).mp (pullback_liftedDiffeomorph R J).symm
-    exact (hf.isPseudoholomorphicAt x).isOrientationPreservingAt (hJ x)
-      (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold (by simp) (m x))
-      ((m.mfderiv_ne_zero_iff (by simp)).2 (inferInstanceAs (Nontrivial ℂ)))
+    refine (hf.isPseudoholomorphicAt x).isOrientationPreservingAt (hJ x) (fun b hb ↦ ?_) ?_
+    · have hb' := orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold (by simp)
+        (m x) b hb
+      rw [orientationAt_reindex_complexManifoldOrientation_complex] at hb'
+      rw [orientationAt_congrModel, orientationAt_reindex,
+        ModelWithCorners.orientationAt_complexManifoldOrientation_eq_complexOrientation]
+      exact hb'.trans reindex_complexOrientation_complex.symm
+    · exact (m.mfderiv_ne_zero_iff (by simp)).2 (inferInstanceAs (Nontrivial ℂ))
 
 /-- The marked isothermal surface of `J` on `ULift S`, when every `J`-adapted tangent frame
 is positive for the reference orientation. -/
@@ -207,6 +205,8 @@ theorem pullbackComplexStructure_ofAlmostComplexStructure :
   let R := realComplexModel o
   let : ChartedSpace ℂ (ULift.{0} S) := liftedChartedSpace R J
   have : IsManifold 𝓘(ℂ, ℂ) ∞ (ULift.{0} S) := liftedIsManifold R J
+  -- The carrier and charted-space projections of `ofAlmostComplexStructure J hJ` reduce to
+  -- `ULift S` and `liftedChartedSpace R J`, so both arguments of the pullback use that atlas.
   change pullback
     ((liftedDiffeomorph R J).ofRestrictScalarsSelfModel ℂ |>.toRestrictScalarsSelfModel ℝ)
     (ofComplexManifold ℂ (ULift.{0} S)) = J

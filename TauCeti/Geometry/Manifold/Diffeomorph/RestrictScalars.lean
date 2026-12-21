@@ -39,6 +39,8 @@ The main example is a biholomorphism between complex manifolds modelled on `𝓘
   and composition.
 * `Diffeomorph.restrictScalarsSelf_refl`, `Diffeomorph.restrictScalarsSelf_symm`,
   `Diffeomorph.restrictScalarsSelf_trans`: the corresponding laws for self models.
+* `Diffeomorph.toRestrictScalarsSelfModel_trans`, `Diffeomorph.ofRestrictScalarsSelfModel_trans`:
+  changing the target self model commutes with precomposition.
 * `Diffeomorph.contMDiff_modelWithCornersSelf_restrictScalars`: for models `𝓘(𝕜', E)`, the
   diffeomorphism is `C^n` for `𝓘(𝕜, E)`.
 -/
@@ -189,6 +191,15 @@ theorem coe_ofRestrictScalarsSelfModel (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜, E)⟯ 
 theorem coe_ofRestrictScalarsSelfModel_symm (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜, E)⟯ N₀) :
     ⇑(e.ofRestrictScalarsSelfModel 𝕜').symm = e.symm :=
   (rfl)
+
+/-- Converting to the scalar-restricted target model commutes with precomposition. -/
+@[simp]
+theorem ofRestrictScalarsSelfModel_trans {G' H' L : Type*}
+    [NormedAddCommGroup G'] [NormedSpace 𝕜 G'] [TopologicalSpace H']
+    {K' : ModelWithCorners 𝕜 G' H'} [TopologicalSpace L] [ChartedSpace H' L]
+    (f : L ≃ₘ^n⟮K', K⟯ M₀) (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜, E)⟯ N₀) :
+    (f.trans e).ofRestrictScalarsSelfModel 𝕜' = f.trans (e.ofRestrictScalarsSelfModel 𝕜') :=
+  ext fun _ ↦ rfl
 
 /-- Converting to the scalar-restricted target model and back gives the original diffeomorphism. -/
 @[simp]
