@@ -153,9 +153,11 @@ private theorem Hom.isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIn
   exact f.isIso_fromNormalization_of_isDominant_section f.fromBaseFunctionField
     (by rw [f.fromBaseFunctionField_comp, fromSpecFunctionField_def])
 
-private theorem Hom.isIso_pullbackSnd_fromNormalization_of_isIso {X Y S : Scheme.{u}}
-    [IsReduced S] (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
-    (g : S ⟶ Y) [Flat g] [IsOpenImmersion (pullback.snd f g)]
+/-- If the relative normalization after a flat base change is trivial, then the pullback of
+the original normalization is trivial as well. -/
+theorem Hom.isIso_pullbackSnd_fromNormalization_of_isIso {X Y S : Scheme.{u}}
+    (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
+    (g : S ⟶ Y) [Flat g]
     [IsIso (pullback.snd f g).fromNormalization] :
     IsIso (pullback.snd f.fromNormalization g) := by
   let m := (pullback.snd f g).toNormalization ≫ f.normalizationPullback g
@@ -166,14 +168,15 @@ private theorem Hom.isIso_pullbackSnd_fromNormalization_of_isIso {X Y S : Scheme
     exact (IsPullback.pullback_map_fst (pX := f.fromNormalization) (pX' := f)
       (iX := f.toNormalization) (by simp) (IsPullback.id_vert g)).flip
   have : IsSchemeTheoreticallyDominant m := IsSchemeTheoreticallyDominant.of_isPullback sq
-  have : IsReduced (Limits.pullback f g) := isReduced_of_isOpenImmersion (pullback.snd f g)
-  have : IsReduced (Limits.pullback f.fromNormalization g) :=
-    IsSchemeTheoreticallyDominant.isReduced m
-  have : IsDominant (f.normalizationPullback g) :=
-    IsDominant.of_comp (pullback.snd f g).toNormalization _
-  exact isIso_of_isDominant_of_comp_eq_id
-    (s := inv (pullback.snd f g).fromNormalization ≫ f.normalizationPullback g)
-    (by rw [Category.assoc, Hom.normalizationPullback_snd, IsIso.inv_hom_id])
+  have := IsSchemeTheoreticallyDominant.of_comp (pullback.snd f g).toNormalization
+    (f.normalizationPullback g)
+  have : IsIso (f.normalizationPullback g ≫ pullback.snd f.fromNormalization g) := by
+    rw [Hom.normalizationPullback_snd]
+    infer_instance
+  have := IsClosedImmersion.of_comp (f.normalizationPullback g) (pullback.snd f.fromNormalization g)
+  have : IsIso (f.normalizationPullback g) :=
+    IsClosedImmersion.isIso_iff_ker_eq_bot.mpr (f.normalizationPullback g).ker_eq_bot
+  exact IsIso.of_isIso_comp_left (f.normalizationPullback g) _
 
 /-- A normal scheme agrees with its normalization along any dominant quasi-compact
 open immersion. -/

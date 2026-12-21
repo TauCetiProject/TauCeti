@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.NormalCrossings.Branches
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.Topology.Sober
 import TauCeti.Topology.Sets.Closeds
 
@@ -130,17 +131,11 @@ private lemma mem_nonCrossingOpen_of_isMax_comp {C : X.SNCData} (hC : C.IsTransv
 theorem IsTransverse.dense_preimage_branchToDivisor_nonCrossingOpen {C : X.SNCData}
     (hC : C.IsTransverse) :
     Dense (C.branchToDivisor ⁻¹ᵁ C.nonCrossingOpen : Set C.branches) := by
-  rw [dense_iff_inter_open]
-  intro U hU ⟨z, hzU⟩
-  obtain ⟨i, w, rfl⟩ := sigmaι_jointly_surjective (fun i : C.ι ↦ (C.comp i).subscheme) z
-  obtain ⟨η, -, hη_spec, hmax⟩ := isClosed_univ.exists_maximal_specializes (Set.mem_univ w)
-  have hη_max : IsMax η := fun y hy ↦ by
-    rw [Scheme.le_iff_specializes] at hy ⊢
-    rw [hmax y (Set.mem_univ y) hy]
-  let ιi : (C.comp i).subscheme ⟶ C.branches :=
-    Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i
-  exact ⟨ιi η, (hη_spec.map ιi.continuous).mem_open hU hzU,
-    mem_nonCrossingOpen_of_isMax_comp hC i hη_max⟩
+  refine (sigmaOpenCover fun i : C.ι ↦ (C.comp i).subscheme).dense_of_forall_dense_subset
+    (s := fun _ ↦ genericPoints _) (fun _ ↦ dense_iff_closure_eq.mpr genericPoints.closure) ?_
+  intro i η hη
+  exact mem_nonCrossingOpen_of_isMax_comp hC i fun y hy ↦
+    (TauCeti.mem_genericPoints_iff.mp hη y hy).le
 
 /-- For a transverse datum, `C.nonCrossingOpen` is dense in `C.divisor.subscheme`. -/
 theorem IsTransverse.dense_nonCrossingOpen {C : X.SNCData} (hC : C.IsTransverse) :
