@@ -129,12 +129,7 @@ noncomputable def freeAbelianPiCharEquiv [Fintype σ] :
 @[simp] theorem freeAbelianPiCharEquiv_apply [Fintype σ] [DecidableEq σ]
     (χ : Multiplicative (σ → ℤ) →* M) (i : σ) :
     freeAbelianPiCharEquiv χ i = χ (Multiplicative.ofAdd (Pi.single i 1)) := by
-  simp only [freeAbelianPiCharEquiv, MulEquiv.trans_apply, freeAbelianCharEquiv_apply,
-    MulEquiv.monoidHomCongrLeft_apply, MonoidHom.comp_apply]
-  rw [← MulEquiv.toMonoidHom_eq_coe, MulEquiv.coe_toMonoidHom,
-    AddEquiv.toMultiplicative_apply_symm_apply, LinearEquiv.coe_toAddEquiv,
-    ← LinearEquiv.coe_toAddEquiv_symm, LinearEquiv.symm_symm, LinearEquiv.coe_addEquiv_apply,
-    toAdd_ofAdd, Finsupp.linearEquivFunOnFinite_single]
+  simp [freeAbelianPiCharEquiv, Finsupp.linearEquivFunOnFinite_single]
 
 /-- A character specified by generator values evaluates a tuple as a product of integer powers. -/
 @[simp] theorem freeAbelianPiCharEquiv_symm_apply_ofAdd [Fintype σ]

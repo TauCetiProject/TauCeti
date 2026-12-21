@@ -46,6 +46,29 @@ universe u
 
 variable {N : Type u} [AddCommGroup N] {G : Type*} [CommGroup G]
 
+/-- Linearizing characters commutes with restriction to the submodule. -/
+private theorem toIntLinearMapAddEquiv_comp_restrict (S : Submodule ℤ N) (G : Type*) [CommGroup G] :
+    (MonoidHom.toIntLinearMapAddEquiv S G).toAddMonoidHom.comp
+      ((MonoidHom.compHom' S.subtype.toAddMonoidHom.toMultiplicative :
+        (Multiplicative N →* G) →* Multiplicative S →* G).toAdditive) =
+      (S.subtype.lcomp ℤ (Additive G)).toAddMonoidHom.comp
+        (MonoidHom.toIntLinearMapAddEquiv N G).toAddMonoidHom := by
+  apply AddMonoidHom.ext
+  intro φ
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply]
+  -- The additive homomorphisms evaluate as the underlying linear maps.
+  -- Retagging `φ.toMul` as additive gives `φ`.
+  change MonoidHom.toIntLinearMapAddEquiv S G
+      (Additive.ofMul (MonoidHom.compHom' S.subtype.toAddMonoidHom.toMultiplicative φ.toMul)) =
+    (S.subtype.lcomp ℤ (Additive G)) (MonoidHom.toIntLinearMapAddEquiv N G (Additive.ofMul φ.toMul))
+  rw [MonoidHom.toIntLinearMapAddEquiv_apply, MonoidHom.toIntLinearMapAddEquiv_apply]
+  apply LinearMap.ext
+  intro x
+  simp only [LinearMap.lcomp_apply, Submodule.subtype_apply,
+    AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditiveRight, Function.comp_apply,
+    MonoidHom.compHom'_apply_apply, AddMonoidHom.coe_toMultiplicative,
+    LinearMap.toAddMonoidHom_coe, toAdd_ofAdd]
+
 /-- Passing from multiplicative characters to integer-linear maps identifies the two
 cokernels of restriction to a submodule. -/
 noncomputable def Submodule.mulHomCokernelAddEquiv (S : Submodule ℤ N) (G : Type*) [CommGroup G] :
@@ -56,27 +79,11 @@ noncomputable def Submodule.mulHomCokernelAddEquiv (S : Submodule ℤ N) (G : Ty
   let res : (Multiplicative N →* G) →* Multiplicative S →* G :=
     MonoidHom.compHom' S.subtype.toAddMonoidHom.toMultiplicative
   let lres := S.subtype.lcomp ℤ (Additive G)
-  have hres : (MonoidHom.toIntLinearMapAddEquiv S G).toAddMonoidHom.comp res.toAdditive =
-      lres.toAddMonoidHom.comp (MonoidHom.toIntLinearMapAddEquiv N G).toAddMonoidHom := by
-    apply AddMonoidHom.ext
-    intro φ
-    rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply]
-    -- The additive homomorphisms evaluate as the underlying linear maps.
-    -- Retagging `φ.toMul` as additive gives `φ`.
-    change MonoidHom.toIntLinearMapAddEquiv S G (Additive.ofMul (res φ.toMul)) =
-      lres (MonoidHom.toIntLinearMapAddEquiv N G (Additive.ofMul φ.toMul))
-    rw [MonoidHom.toIntLinearMapAddEquiv_apply, MonoidHom.toIntLinearMapAddEquiv_apply]
-    apply LinearMap.ext
-    intro x
-    simp only [lres, res, LinearMap.lcomp_apply, Submodule.subtype_apply,
-      AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditiveRight, Function.comp_apply,
-      MonoidHom.compHom'_apply_apply, AddMonoidHom.coe_toMultiplicative,
-      LinearMap.toAddMonoidHom_coe, toAdd_ofAdd]
   let L := LinearMap.range lres
   let C := QuotientAddGroup.congr res.range.toAddSubgroup L.toAddSubgroup
     (MonoidHom.toIntLinearMapAddEquiv S G) (by
       rw [← MonoidHom.coe_toAdditive_range, LinearMap.range_toAddSubgroup, AddMonoidHom.map_range]
-      exact (congrArg AddMonoidHom.range hres).trans
+      exact (congrArg AddMonoidHom.range (toIntLinearMapAddEquiv_comp_restrict S G)).trans
         (AddMonoidHom.range_comp_of_surjective _ _
           (MonoidHom.toIntLinearMapAddEquiv N G).surjective))
   ((QuotientGroup.additiveQuotientEquiv res.range).trans C).trans L.quotientAddSubgroupEquiv
@@ -130,15 +137,22 @@ private theorem smithCokernelRestrictPi_apply (snf : Basis.SmithNormalForm S ι 
     (x : ∀ i : Fin r, M ⧸ (snf.a i • (⊤ : Submodule R M)))
     (i : {i : Fin r // ¬ IsUnit (snf.a i)}) :
     smithCokernelRestrictPi snf M x i = x i.val := by
-  unfold smithCokernelRestrictPi
-  -- The restriction's source uses the family `Q` indexed by `Set.univ`, while
-  -- reindexing presents it as `Q ∘ Equiv.Set.univ _`. The two families agree
-  -- after unfolding the equivalence to the subtype projection.
-  erw [LinearEquiv.trans_apply, LinearEquiv.piRestrictOfSubsingleton_apply,
-    LinearEquiv.piCongrLeft_symm_apply]
-  -- Unfolding `Equiv.Set.univ` identifies the index with `i.val`. Rewriting the
-  -- index alone would change the type of the corresponding quotient.
-  rfl
+  let Q (j : Fin r) := M ⧸ (snf.a j • (⊤ : Submodule R M))
+  let u := Equiv.Set.univ (Fin r)
+  let e := (LinearEquiv.piCongrLeft R Q u).symm
+  let hst := Set.subset_univ {j : Fin r | ¬ IsUnit (snf.a j)}
+  have hsub (j) (_ : j ∈ Set.univ) (hj : j ∉ {j : Fin r | ¬ IsUnit (snf.a j)}) :
+      Subsingleton (Q j) := QuotSMulTop.subsingleton_of_isUnit (M := M) (not_not.mp hj)
+  let j : (Set.univ : Set (Fin r)) := ⟨i.val, hst i.property⟩
+  have hcomp : smithCokernelRestrictPi snf M x i =
+      LinearEquiv.piRestrictOfSubsingleton R Q hst hsub (e x) i :=
+    congrFun (LinearEquiv.trans_apply (e₁₂ := e)
+      (e₂₃ := LinearEquiv.piRestrictOfSubsingleton R Q hst hsub) x) i
+  have hrestrict : LinearEquiv.piRestrictOfSubsingleton R Q hst hsub (e x) i = e x j :=
+    LinearEquiv.piRestrictOfSubsingleton_apply R Q hst hsub (e x) i
+  have hreindex : e x j = x (u j) := LinearEquiv.piCongrLeft_symm_apply Q u x j
+  have hindex : u j = i.val := Equiv.Set.univ_apply (Fin r) j
+  exact hcomp.trans (hrestrict.trans (hreindex.trans (eq_of_heq (congr_arg_heq x hindex))))
 
 /-- **Smith normal form decomposition of the Hom-cokernel.** `(S →ₗ[R] M) ⧸ range (S.subtype.lcomp
 R M)` is isomorphic to `∏_{¬ IsUnit a_i} M ⧸ a_i M`. -/
