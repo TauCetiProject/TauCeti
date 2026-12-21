@@ -86,8 +86,7 @@ The proof has three steps.
   (Theorem 9.5 and its use in Theorem 9.6).
 
 The coordinate-matrix form `TauCeti.exists_forall_isSymbolAtInfinity_sub_of_coordinatePullback` is
-adapted from https://github.com/TauCetiProject/TauCeti/pull/59837 (removing the symmetry
-hypothesis on the metric coefficients).
+adapted from https://github.com/TauCetiProject/TauCeti/pull/59837.
 -/
 
 public section
@@ -344,37 +343,29 @@ theorem exists_forall_isSymbolAtInfinity_sub_of_coordinatePullback
         IsSymbolAtInfinity 2 σ fun x ↦ ψ x - A x - c := by
   -- Symmetrizing both coefficient fields preserves the pullback identity and the symbol bounds,
   -- and makes `g₂` yield a self-adjoint operator field.
-  let sym (g : EuclideanSpace ℝ ι → ι → ι → ℝ) : EuclideanSpace ℝ ι → Matrix ι ι ℝ :=
-    fun x i j ↦ (2⁻¹ : ℝ) * (g x i j + g x j i)
+  let sym (g : EuclideanSpace ℝ ι → ι → ι → ℝ) : EuclideanSpace ℝ ι → ι → ι → ℝ :=
+    (2⁻¹ : ℝ) • (g + fun y i j ↦ g y j i)
   have hsym_decay {g : EuclideanSpace ℝ ι → ι → ι → ℝ}
       (hg : ∀ i j, IsSymbolAtInfinity 1 (-t) fun x ↦ g x i j - (1 : Matrix ι ι ℝ) i j)
       (i j : ι) :
-      IsSymbolAtInfinity 1 (-t) fun x ↦ sym g x i j - (1 : Matrix ι ι ℝ) i j := by
+      IsSymbolAtInfinity 1 (-t) fun x ↦ Matrix.of (sym g x) i j - (1 : Matrix ι ι ℝ) i j := by
     have h1 : (1 : Matrix ι ι ℝ) j i = (1 : Matrix ι ι ℝ) i j := by
       simp [Matrix.one_apply, eq_comm]
     refine IsSymbolAtInfinity.congr (((hg i j).add (hg j i)).const_smul (2⁻¹ : ℝ))
       (.of_forall fun x ↦ ?_)
-    simp only [sym, smul_eq_mul, h1]
+    simp only [Matrix.of_apply, sym, Pi.smul_apply, Pi.add_apply, smul_eq_mul, h1]
     ring
   refine exists_forall_isSymbolAtInfinity_sub_of_pullback (by rwa [finrank_euclideanSpace]) ht
     (isSymbolAlong_toEuclideanCLM_sub_one_iff.2 (hsym_decay hg₁))
     (isSymbolAlong_toEuclideanCLM_sub_one_iff.2 (hsym_decay hg₂))
     (.of_forall fun y ↦ IsSelfAdjoint.map (Matrix.toEuclideanCLM (𝕜 := ℝ))
-      (by ext i j; rw [Matrix.star_apply, star_trivial]; exact congrArg (2⁻¹ * ·) (add_comm _ _)))
+      (by ext i j; simp [sym, add_comm]))
     hψ hψx (hpull.mono fun x hx u v ↦ ?_)
-  have hpull_sym (i j : ι) : sym g₁ x i j = coordinatePullback ψ (fun y ↦ sym g₂ y) x i j := by
-    have hij := (congrFun (congrFun hx i) j).trans (coordinatePullback_apply ψ g₂ x i j)
-    have hji := (congrFun (congrFun hx j) i).trans (coordinatePullback_apply ψ g₂ x j i)
-    simp only [sym, hij, hji, coordinatePullback_apply]
-    rw [Finset.sum_comm (f := fun k l ↦ g₂ (ψ x) k l *
-      fderiv ℝ ψ x (EuclideanSpace.single j 1) k * fderiv ℝ ψ x (EuclideanSpace.single i 1) l)]
-    simp only [← Finset.sum_add_distrib, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
-  have h1 := Matrix.inner_toEuclideanLin_eq_of_pullback (sym g₁ x) (M₂ := sym g₂ (ψ x))
-    (L := (fderiv ℝ ψ x).toLinearMap)
-    (fun i j ↦ (hpull_sym i j).trans (coordinatePullback_apply _ _ x i j)) u v
-  rw [← Matrix.coe_toEuclideanCLM_eq_toEuclideanLin (𝕜 := ℝ) (sym g₁ x),
-    ← Matrix.coe_toEuclideanCLM_eq_toEuclideanLin (𝕜 := ℝ) (sym g₂ (ψ x))] at h1
-  simpa only [ContinuousLinearMap.coe_coe] using h1
+  have hpull_sym : Matrix.of (sym g₁ x) = Matrix.of (coordinatePullback ψ (sym g₂) x) := by
+    ext i j
+    simp [sym, coordinatePullback_transpose, hx]
+  rw [hpull_sym, coordinatePullback_eq_transpose_mul_mul,
+    Matrix.inner_toEuclideanCLM_transpose_mul_mul]
+  simp
 
 end TauCeti
