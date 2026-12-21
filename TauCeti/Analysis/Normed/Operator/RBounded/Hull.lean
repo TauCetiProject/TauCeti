@@ -83,6 +83,27 @@ private theorem convex_setOf_lawNorm_update_le (hp : 1 ≤ p) {k : ℕ} (y : Fin
     _ ≤ ‖(α : 𝕜)‖ₑ * M + ‖(β : 𝕜)‖ₑ * M := by gcongr <;> assumption
     _ = M := by rw [← add_mul, hnorm, one_mul]
 
+/-- For a field-symmetric σ-finite law and `1 ≤ p`, multiplying the vectors of a tuple by
+scalars of norm at most one does not increase its random norm. -/
+private theorem lawNorm_smul_le_of_forall_norm_le_one [SigmaFinite ν]
+    (hs : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) {ι : Type*} [Fintype ι] (a : ι → 𝕜)
+    (ha : ∀ i, ‖a i‖ ≤ 1) (v : ι → Y) :
+    lawNorm ν p (fun i ↦ a i • v i) ≤ lawNorm ν p v := by
+  rcases eq_or_ne (lawNorm ν p v) ∞ with hv | hv
+  · exact hv ▸ le_top
+  -- The random sum of the rescaled tuple is the rescaled sum of the summand functions.
+  have hsum (b : ι → 𝕜) : eLpNorm (∑ i, b i • fun z : ι → 𝕜 ↦ z i • v i) p
+      (Measure.pi fun _ ↦ ν) = lawNorm ν p (fun i ↦ b i • v i) := by
+    rw [lawNorm_def]
+    congr 1
+    ext z
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_comm (b _) (z _)]
+  have h := eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp (s := Finset.univ)
+    (fun i _ ↦ memLp_eval_smul_of_lawNorm_ne_top hs (zero_lt_one.trans_le hp) v hv i)
+    (fun u hu ↦ (hsum u).trans_le (lawNorm_unit_smul hs u hu v).le)
+    (t := 1) (a := a) (fun i _ ↦ by simpa using ha i)
+  rwa [hsum, ENNReal.coe_one, one_mul] at h
+
 /-- For a field-symmetric law and `1 ≤ p`, the vectors that can replace the `j`-th entry of a
 tuple without pushing its random norm above `M` form an absolutely convex set. -/
 private theorem absConvex_setOf_lawNorm_update_le [SigmaFinite ν]
@@ -90,28 +111,17 @@ private theorem absConvex_setOf_lawNorm_update_le [SigmaFinite ν]
     AbsConvex 𝕜 {z : Y | lawNorm ν p (Function.update y j z) ≤ M} := by
   refine ⟨balanced_iff_smul_mem.2 (fun c hc z hz ↦ ?_),
     convex_setOf_lawNorm_update_le hp y j M⟩
-  rcases eq_or_ne M ∞ with rfl | hM
-  · exact (le_top : lawNorm ν p (Function.update y j (c • z)) ≤ ∞)
-  let v := Function.update y j z
-  have hv : lawNorm ν p v ≠ ∞ := ne_top_of_le_ne_top hM hz
-  have h := eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp
-    (s := Finset.univ)
-    (fun i _ ↦ memLp_eval_smul_of_lawNorm_ne_top hs (zero_lt_one.trans_le hp) v hv i)
-    (C := lawNorm ν p v) (fun u hu ↦ by
-      simpa only [Finset.sum_fn, Pi.smul_apply, lawNorm_def, smul_comm (u _) (_ : 𝕜)] using
-        (lawNorm_unit_smul hs u hu v).le)
-    (t := 1) (a := Function.update (fun _ ↦ (1 : 𝕜)) j c)
-    (fun i _ ↦ by by_cases hi : i = j <;> simp [hi, hc])
-  simp only [Finset.sum_fn, Pi.smul_apply, ENNReal.coe_one, one_mul] at h
-  simp_rw [smul_comm (Function.update (fun _ ↦ (1 : 𝕜)) j c _) (_ : 𝕜)] at h
-  rw [← lawNorm_def] at h
-  have heq : (fun i ↦ Function.update (fun _ ↦ (1 : 𝕜)) j c i • Function.update y j z i) =
-      Function.update y j (c • z) := by
+  -- Scaling the `j`-th entry by `c` scales the tuple by the coefficients `update 1 j c`.
+  have heq : Function.update y j (c • z) =
+      fun i ↦ Function.update (fun _ ↦ (1 : 𝕜)) j c i • Function.update y j z i := by
     ext i
     by_cases hi : i = j <;> simp [hi]
-  dsimp only [v] at h
-  rw [heq] at h
-  exact h.trans hz
+  calc lawNorm ν p (Function.update y j (c • z))
+      ≤ lawNorm ν p (Function.update y j z) := by
+        rw [heq]
+        exact lawNorm_smul_le_of_forall_norm_le_one hs hp _
+          (fun i ↦ by by_cases hi : i = j <;> simp [hi, hc]) _
+    _ ≤ M := hz
 
 /-- With a finite scalar moment of order `p ≥ 1`, the admissible values of the `j`-th entry of
 a tuple form a closed set. -/
@@ -120,6 +130,31 @@ private theorem isClosed_setOf_lawNorm_update_le [IsProbabilityMeasure ν]
     IsClosed {z : Y | lawNorm ν p (Function.update y j z) ≤ M} :=
   isClosed_le ((hν.continuous_lawNorm hp).comp (continuous_const.update j continuous_id))
     continuous_const
+
+/-- Evaluation at `x` maps the absolutely convex hull of a family of operators into the
+absolutely convex hull of the values of the family at `x`. -/
+private theorem apply_mem_absConvexHull_image {S : Set (X →L[𝕜] Y)} {G : X →L[𝕜] Y}
+    (hG : G ∈ absConvexHull 𝕜 S) (x : X) :
+    G x ∈ absConvexHull 𝕜 ((fun G : X →L[𝕜] Y ↦ G x) '' S) := by
+  let e := ContinuousLinearMap.apply 𝕜 Y x
+  have he : (fun G : X →L[𝕜] Y ↦ G x) = e := by
+    ext G
+    exact (ContinuousLinearMap.apply_apply x G).symm
+  rw [he]
+  have hsub : absConvexHull 𝕜 S ⊆ e ⁻¹' absConvexHull 𝕜 (e '' S) :=
+    absConvexHull_min (fun G hG ↦ subset_absConvexHull ⟨G, hG, rfl⟩)
+      ⟨balanced_absConvexHull.mulActionHom_preimage e.toLinearMap.toMulActionHom,
+        convex_absConvexHull.linear_preimage e.toLinearMap⟩
+  simpa only [mem_preimage, e, ContinuousLinearMap.apply_apply] using hsub hG
+
+/-- Evaluation at `x` maps the closed absolutely convex hull of a family of operators into the
+closed absolutely convex hull of zero and the values of the family at `x`. -/
+private theorem apply_mem_closedAbsConvexHull_insert_zero_image {S : Set (X →L[𝕜] Y)}
+    {G : X →L[𝕜] Y} (hG : G ∈ closedAbsConvexHull 𝕜 S) (x : X) :
+    G x ∈ closedAbsConvexHull 𝕜 (insert 0 ((fun G : X →L[𝕜] Y ↦ G x) '' S)) := by
+  rw [closedAbsConvexHull_eq_closure_absConvexHull] at hG ⊢
+  exact map_mem_closure (f := fun G : X →L[𝕜] Y ↦ G x) (by fun_prop) hG
+    fun G hG ↦ absConvexHull_mono (subset_insert _ _) (apply_mem_absConvexHull_image hG x)
 
 /-- Transfer a finite-test bound through any hull preserving the one-coordinate sublevel sets. -/
 private theorem familyBound_le_of_forall_mem_hull (H : Set Y → Set Y)
@@ -177,21 +212,9 @@ field-symmetric law with finite scalar moment of order `p ≥ 1`. -/
 theorem familyBound_closedAbsConvexHull [IsProbabilityMeasure ν]
     (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id p ν) (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
     familyBound ν p q (closedAbsConvexHull 𝕜 S) = familyBound ν p q S := by
-  refine le_antisymm (familyBound_le_of_forall_mem_closedAbsConvexHull hs hν hp fun F hF x ↦ ?_)
+  refine le_antisymm (familyBound_le_of_forall_mem_closedAbsConvexHull hs hν hp
+    fun F hF x ↦ apply_mem_closedAbsConvexHull_insert_zero_image hF x)
     (familyBound_mono subset_closedAbsConvexHull)
-  let e := ContinuousLinearMap.apply 𝕜 Y x
-  have he : (fun G : X →L[𝕜] Y ↦ G x) = e := by
-    ext G
-    exact (ContinuousLinearMap.apply_apply x G).symm
-  rw [he]
-  have hsub : closedAbsConvexHull 𝕜 S ⊆
-      e ⁻¹' closedAbsConvexHull 𝕜 (insert 0 (e '' S)) :=
-    closedAbsConvexHull_min
-      (fun G hG ↦ subset_closedAbsConvexHull (mem_insert_of_mem 0 ⟨G, hG, rfl⟩))
-      ⟨absConvex_convexClosedHull.1.mulActionHom_preimage e.toLinearMap.toMulActionHom,
-        absConvex_convexClosedHull.2.linear_preimage e.toLinearMap⟩
-      (isClosed_closedAbsConvexHull.preimage e.continuous)
-  simpa only [mem_preimage, e, ContinuousLinearMap.apply_apply] using hsub hF
 
 /-- Passing to the absolutely convex hull does not change the bound of a family, for a
 field-symmetric σ-finite law and `1 ≤ p`. No finite scalar moment is required. -/
@@ -200,18 +223,9 @@ theorem familyBound_absConvexHull [SigmaFinite ν] (hs : SymmetricLaw 𝕜 id ν
     familyBound ν p q (absConvexHull 𝕜 S) = familyBound ν p q S := by
   refine le_antisymm (familyBound_le_of_forall_mem_hull (absConvexHull 𝕜)
     (fun k y j M A hA ↦ absConvexHull_min hA
-      (absConvex_setOf_lawNorm_update_le hs hp y j M)) fun F hF x ↦ ?_)
+      (absConvex_setOf_lawNorm_update_le hs hp y j M))
+    fun F hF x ↦ apply_mem_absConvexHull_image hF x)
     (familyBound_mono subset_absConvexHull)
-  let e := ContinuousLinearMap.apply 𝕜 Y x
-  have he : (fun G : X →L[𝕜] Y ↦ G x) = e := by
-    ext G
-    exact (ContinuousLinearMap.apply_apply x G).symm
-  rw [he]
-  have hsub : absConvexHull 𝕜 S ⊆ e ⁻¹' absConvexHull 𝕜 (e '' S) :=
-    absConvexHull_min (fun G hG ↦ subset_absConvexHull ⟨G, hG, rfl⟩)
-      ⟨balanced_absConvexHull.mulActionHom_preimage e.toLinearMap.toMulActionHom,
-        convex_absConvexHull.linear_preimage e.toLinearMap⟩
-  simpa only [mem_preimage, e, ContinuousLinearMap.apply_apply] using hsub hF
 
 /-- Passing to the convex hull does not change the bound of a family for `1 ≤ p`, for any
 coefficient measure, without symmetry or scalar moment assumptions. -/

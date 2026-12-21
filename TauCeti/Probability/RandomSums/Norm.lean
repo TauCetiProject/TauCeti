@@ -148,8 +148,7 @@ theorem lawNorm_of_subsingleton [Subsingleton ι] (i : ι) (x : ι → E) :
   rw [lawNorm_def, hsum, eLpNorm_comp_measurePreserving hm hmp]
   exact measurable_id.aestronglyMeasurable.eLpNorm_smul_const (x i) s
 
-/-- With a finite scalar moment of order `s ≥ 1`, the random norm is continuous on tuples:
-it moves by at most `card ι` times the scalar moment times the distance of the tuples. -/
+/-- With a finite scalar moment of order `s ≥ 1`, the random norm is continuous on tuples. -/
 theorem _root_.MeasureTheory.MemLp.continuous_lawNorm [IsProbabilityMeasure ν]
     (hν : MemLp id s ν) (hs : 1 ≤ s) : Continuous (lawNorm ν s : (ι → E) → ℝ≥0∞) := by
   classical

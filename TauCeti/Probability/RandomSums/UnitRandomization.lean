@@ -71,22 +71,19 @@ theorem memLp_eval_smul_of_lawNorm_ne_top {ν : Measure 𝕜} [SigmaFinite ν]
     (hx : lawNorm ν p x ≠ ∞) (i : ι) :
     MemLp (fun z : ι → 𝕜 ↦ z i • x i) p (Measure.pi fun _ ↦ ν) := by
   classical
-  have hsum : MemLp (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) p (Measure.pi fun _ ↦ ν) :=
-    (memLp_iff_eLpNorm_of_pos hp).2
-      (by simpa only [lawNorm_def] using lt_top_iff_ne_top.mpr hx)
+  -- A tuple of finite random norm has an `Lᵖ` random sum.
+  have hmem (y : ι → E) (hy : lawNorm ν p y ≠ ∞) :
+      MemLp (fun z : ι → 𝕜 ↦ ∑ k, z k • y k) p (Measure.pi fun _ ↦ ν) :=
+    (memLp_iff_eLpNorm_of_pos hp).2 (by rw [lawNorm_def] at hy; exact lt_top_iff_ne_top.mpr hy)
   -- Isolate a summand by reflection, following
   -- ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_le_of_phase_invariant_except_one.
   let ε : ι → 𝕜 := Function.update (fun _ ↦ 1) i (-1)
   have hε : ∀ k, ‖ε k‖ = 1 := by
     intro k
     by_cases h : k = i <;> simp [ε, h]
-  have hreflect : MemLp (fun z : ι → 𝕜 ↦ ∑ k, ε k • (z k • x k)) p
-      (Measure.pi fun _ ↦ ν) := by
-    rw [memLp_iff_eLpNorm_of_pos hp]
-    simpa only [lawNorm_def, smul_comm (ε _) (_ : 𝕜)] using
-      (lawNorm_unit_smul hν ε hε x).trans_lt (lt_top_iff_ne_top.mpr hx)
+  have hreflect := hmem (fun k ↦ ε k • x k) (by rwa [lawNorm_unit_smul hν ε hε])
   have hid : (fun z : ι → 𝕜 ↦ z i • x i) = (2⁻¹ : 𝕜) •
-      ((fun z ↦ ∑ k, z k • x k) - fun z ↦ ∑ k, ε k • (z k • x k)) := by
+      ((fun z ↦ ∑ k, z k • x k) - fun z ↦ ∑ k, z k • (ε k • x k)) := by
     ext z
     simp only [Pi.smul_apply, Pi.sub_apply, ← Finset.sum_sub_distrib]
     rw [Finset.sum_eq_single i]
@@ -95,7 +92,7 @@ theorem memLp_eval_smul_of_lawNorm_ne_top {ν : Measure 𝕜} [SigmaFinite ν]
       simp [ε, hki]
     · simp
   rw [hid]
-  exact (hsum.sub hreflect).const_smul _
+  exact ((hmem x hx).sub hreflect).const_smul _
 
 variable {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] {p : ℝ≥0∞}
 
