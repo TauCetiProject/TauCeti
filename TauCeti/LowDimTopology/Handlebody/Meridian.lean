@@ -138,7 +138,7 @@ private theorem meridianWeight_ne_zero (k : Fin g) {p : ℂ × ℝ} (hp : p ∈ 
   have him := meridianWeight_im k p
   rw [h, zero_re] at hre
   rw [h, zero_im] at him
-  rcases norm_sub_holeCenter_eq_or_le_of_mem_frontier hp (by rw [← him]; norm_num) k with
+  rcases norm_sub_holeCenter_eq_or_ge_of_mem_frontier hp (by rw [← him]; norm_num) k with
     h' | h' <;> linarith
 
 variable (g) in
@@ -671,7 +671,7 @@ the centre of the `k`-th hole. -/
 private theorem meridianWeight_re_ne_zero (k : Fin g) {p : ℂ × ℝ}
     (hp : p ∈ frontier (handlebody g)) (hs : |p.2| < 1) : (meridianWeight k p).re ≠ 0 := by
   rw [meridianWeight_re]
-  rcases norm_sub_holeCenter_eq_or_le_of_mem_frontier hp hs k with h | h
+  rcases norm_sub_holeCenter_eq_or_ge_of_mem_frontier hp hs k with h | h
   · rw [h]
     norm_num
   · linarith
@@ -895,7 +895,7 @@ private theorem negCos_wallAngle (k : Fin g) (x : Wall g) :
     simp [holeWall, mem_sphere_iff_norm, abs_lt.1 (abs_lt_of_wall x)]
   simp only [negCos, hcos, div_neg_iff, hpos, and_true, not_lt.2 hpos.le, and_false, false_or,
     meridianWeight_re, sub_neg, ← hdist]
-  rcases norm_sub_holeCenter_eq_or_le_of_mem_frontier (x : Bd g).property
+  rcases norm_sub_holeCenter_eq_or_ge_of_mem_frontier (x : Bd g).property
     (by linarith [abs_lt_of_wall x]) k with h | h
   · simp only [h, ↓reduceIte]
     norm_num

@@ -281,7 +281,7 @@ theorem norm_eq_or_exists_norm_sub_holeCenter_eq_of_mem_frontier {g : ℕ} {p : 
 /-- A point of the boundary surface of height in `(-1, 1)` lies on one of the boundary circles of
 the closed disc with `g` holes: it is at distance `1 / 2` from the centre of the `k`-th hole, or at
 distance at least `3 / 2` from it. -/
-theorem norm_sub_holeCenter_eq_or_le_of_mem_frontier {g : ℕ} {p : ℂ × ℝ}
+theorem norm_sub_holeCenter_eq_or_ge_of_mem_frontier {g : ℕ} {p : ℂ × ℝ}
     (hp : p ∈ frontier (handlebody g)) (hs : |p.2| < 1) (k : Fin g) :
     ‖p.1 - holeCenter g k‖ = 2⁻¹ ∨ 3 / 2 ≤ ‖p.1 - holeCenter g k‖ := by
   rcases norm_eq_or_exists_norm_sub_holeCenter_eq_of_mem_frontier hp hs with h | ⟨j, hj⟩
