@@ -34,7 +34,8 @@ For `q : ℂˣ` and square matrices `A` and `B`, this file solves the single-blo
   vanishes identically on `ℂˣ`.
 
 The recurrence `a k = q ^ (k + d) • T (a (k + d))` forces every coefficient of a bilateral sequence
-with summable weights at all sufficiently large radii to vanish when `d > 0` and `‖q‖ ≤ 1`.
+to vanish when `d > 0`, `‖q‖ ≤ 1`, and the weights `‖a n‖ * r ^ n` for `n : ℕ` are summable
+at some radius `r ≥ max 1 ‖T‖`.
 Applying `eq_zero_of_summable_norm_mul_pow_of_backward_recurrence` to Laurent coefficients gives
 `eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul`.
 

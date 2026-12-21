@@ -365,7 +365,8 @@ theorem rescale {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0
   exact (h.hasSum hz').congr_fun fun k ↦ by
     simp only [add_sub_cancel_left, mul_zpow, smul_smul, mul_comm (q ^ k)]
 
-/-- Nonzero dilation preserves the punctured plane. -/
+/-- For `q ≠ 0`, if `f` has Laurent coefficients `a` on `ℂˣ`, then `z ↦ f (q * z)`
+has Laurent coefficients `q ^ k • a k` on `ℂˣ`. -/
 theorem rescale_mul_zero_top {f : ℂ → E} {a : ℤ → E}
     (h : HasLaurentSeriesOnAnnulus f a 0 0 ⊤) (q : ℂ) (hq : q ≠ 0) :
     HasLaurentSeriesOnAnnulus (fun z ↦ f (q * z)) (fun k ↦ q ^ k • a k) 0 0 ⊤ := by
