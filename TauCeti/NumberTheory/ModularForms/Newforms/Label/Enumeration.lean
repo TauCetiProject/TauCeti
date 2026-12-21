@@ -40,12 +40,11 @@ theorem orbitIndex_eq_of_strictMono_traceVector {m : ℕ} (f : Fin m → p.newfo
     rw [← Fin.val_fin_lt, hv, hv]
     exact (Newform.orbitIndex_lt_orbitIndex_iff
       ((mem_newforms.mp (f i).property).trans (mem_newforms.mp (f j).property).symm)).mpr (hs hij)
-  have hq : Function.Injective q := fun _ _ h ↦
-    hmono.injective (congrArg (p.orbitIndexEquiv N k) h)
+  have hq : Function.Injective q := hmono.injective.of_comp
   have hb : Function.Bijective v :=
     (p.orbitIndexEquiv N k).bijective.comp ((bijective_mk_iff_sum_finrank_eq f hq).mpr hd)
   have hm : m = (p.traceVectors N k).card := by
-    simpa using Fintype.card_congr (Equiv.ofBijective v hb)
+    simpa using Fintype.card_of_bijective hb
   refine ⟨hm, fun i ↦ ?_⟩
   rw [← hv]
   have hfix : Fin.cast hm.symm (v i) = i := ((Fin.cast_strictMono hm.symm).comp hmono).apply_eq

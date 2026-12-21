@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Label
+import TauCeti.Data.Finset.Image
 import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 
 /-!
@@ -208,11 +209,7 @@ theorem bijective_mk_iff_sum_finrank_eq {p : NewformLabelPrefix} {ι : Type*}
     rw [Finset.image_univ_of_surjective (show Function.Surjective q from h.2)]
     exact p.sum_natCard_orbit_eq_finrank_newspace
   · intro h
-    refine ⟨hf, fun ω ↦ ?_⟩
-    have hω : ω ∈ Finset.univ.image q := by
-      rw [eq_univ_of_sum_natCard_orbit_eq_finrank_newspace h]
-      exact Finset.mem_univ _
-    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hω
-    exact ⟨i, hi⟩
+    exact ⟨hf, Finset.image_univ_eq_univ_iff.mp
+      (eq_univ_of_sum_natCard_orbit_eq_finrank_newspace h)⟩
 
 end TauCeti.NewformLabelPrefix
