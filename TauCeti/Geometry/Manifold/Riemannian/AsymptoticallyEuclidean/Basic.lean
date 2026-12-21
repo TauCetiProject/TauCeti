@@ -217,9 +217,8 @@ theorem pullbackMetricCoeff_comp_continuousLinearMap
     pullbackMetricCoeff I (φ ∘ L) x i j = ∑ k, ∑ l,
       L (EuclideanSpace.single i 1) k * pullbackMetricCoeff I φ (L x) k l *
         L (EuclideanSpace.single j 1) l := by
-  have h := congrFun (congrFun
-    (pullbackMetricCoeff_comp_eq_coordinatePullback hφ L.differentiableAt) i) j
-  rw [h, L.coordinatePullback_apply (pullbackMetricCoeff I φ) x i j]
+  rw [pullbackMetricCoeff_comp_eq_coordinatePullback hφ L.differentiableAt,
+    L.coordinatePullback_apply (pullbackMetricCoeff I φ) x i j]
   exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
 
 /-- The pulled-back metric coefficients at `x` only depend on the parametrization near `x`. -/

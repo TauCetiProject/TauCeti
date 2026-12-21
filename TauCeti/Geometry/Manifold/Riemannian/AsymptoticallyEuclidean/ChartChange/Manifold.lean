@@ -155,10 +155,10 @@ theorem isEquivalent_norm_toPartialDiffeomorph_symm_comp {t₁ t₂ R₁ R₂ : 
   -- Compare both ends with the Riemannian distance from a fixed point `p`.
   obtain ⟨p, -⟩ := h₁.nonempty_image
   have h1 : (fun x ↦ dist p (φ₁ x)) ~[cobounded _] fun x ↦ ‖x‖ :=
-    h₁.isLittleO_dist_sub_norm ht₁ p
+    (h₁.isLittleO_dist_sub_norm ht₁ p).isEquivalent
   have h2 : (fun x ↦ dist p (φ₂ ((h₂.toPartialDiffeomorph.symm ∘ φ₁) x))) ~[cobounded _]
       fun x ↦ ‖(h₂.toPartialDiffeomorph.symm ∘ φ₁) x‖ :=
-    (h₂.isLittleO_dist_sub_norm ht₂ p).comp_tendsto
+    (h₂.isLittleO_dist_sub_norm ht₂ p).isEquivalent.comp_tendsto
       (h₂.tendsto_cobounded_toPartialDiffeomorph_symm_comp h₁ ht₁ hsub)
   have h2' : (fun x ↦ dist p (φ₁ x)) ~[cobounded _]
       fun x ↦ ‖(h₂.toPartialDiffeomorph.symm ∘ φ₁) x‖ :=

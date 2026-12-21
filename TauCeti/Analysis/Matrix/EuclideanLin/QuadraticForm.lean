@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.Analysis.InnerProductSpace.Coercive
 
 /-!
@@ -24,10 +23,7 @@ not (`Matrix.mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec`). These fo
 centering identities for finite samples and Gaussian likelihood calculations. It also defines
 `Matrix.variance A x = ⟪x, A² x⟫ - ⟪x, A x⟫²` (`Matrix.variance_def`), the variance of the
 observable `A` in the state `x`: a purely algebraic expression, which reads as a quantum variance
-when `x` is a unit vector and `A` is Hermitian. It also proves
-`Matrix.inner_toEuclideanCLM_transpose_mul_mul`, relating
-`⟪toEuclideanCLM (Aᵀ * M * B) u, v⟫` to
-`⟪toEuclideanCLM M (toEuclideanLin B u), toEuclideanLin A v⟫`.
+when `x` is a unit vector and `A` is Hermitian.
 
 ## References
 
@@ -161,18 +157,5 @@ theorem mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec {A : Matrix d d 
   refine (toEuclideanCLM (𝕜 := ℝ) A).mul_norm_le_norm_apply_of_coercive (fun z ↦ ?_) v
   simpa [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.norm_sq_eq, dotProduct, mul_comm,
     ← pow_two] using h z.ofLp
-
-omit [Fintype d] [DecidableEq d] in
-/-- For matrices `M : Matrix n n ℝ` and `A B : Matrix n m ℝ`,
-`⟪toEuclideanCLM (Aᵀ * M * B) u, v⟫ = ⟪toEuclideanCLM M (toEuclideanLin B u), toEuclideanLin A v⟫`.
--/
-theorem inner_toEuclideanCLM_transpose_mul_mul {m n : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] (M : Matrix n n ℝ) (A B : Matrix n m ℝ)
-    (u v : EuclideanSpace ℝ m) :
-    ⟪toEuclideanCLM (𝕜 := ℝ) (Aᵀ * M * B) u, v⟫_ℝ =
-      ⟪toEuclideanCLM (𝕜 := ℝ) M (toEuclideanLin B u), toEuclideanLin A v⟫_ℝ := by
-  rw [real_inner_comm, real_inner_comm (toEuclideanLin A v), inner_toEuclideanCLM,
-    inner_toEuclideanCLM, ← toLinearMap₂'_apply', ← toLinearMap₂'_comp]
-  simp [toLinearMap₂'_apply']
 
 end Matrix
