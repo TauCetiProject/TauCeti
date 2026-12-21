@@ -12,22 +12,20 @@ import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow.Basic
 
 /-!
-# Complex negative powers of a strictly positive operator
+# Complex negative powers of a self-adjoint operator with compact resolvent
 
-Let `A` be a self-adjoint operator with compact resolvent on a complex Hilbert space whose
-quadratic form is nonnegative, with Green operator `G`, so that `G = A⁻¹` when `A` is strictly
-positive. The continuous functional calculus of `G` defines the **complex negative powers**
+Let `A` be a self-adjoint operator with compact resolvent on a complex Hilbert space, with Green
+operator `G`, which inverts `A` on `(ker A)ᗮ`, so that `G = A⁻¹` when `A` is injective. The
+continuous functional calculus of `G` defines the **complex negative powers**
 
 `A^{-s} = G ^ s` for `s ∈ ℂ` (`LinearPMap.negCpow`),
 
-with the principal power `z ↦ z ^ s`, which is continuous on the spectrum `σ(G) ⊆ [0, ∞)` for
-`0 < re s`. They are the negative powers of Seeley's construction, whose real exponents are the
-spectral powers `LinearPMap.negPow`:
+with the principal power `z ↦ z ^ s`. For `0 < re s` this power is continuous on the real line,
+hence on the real spectrum `σ(G)` (`CFC.continuousOn_cpow_spectrum`). They are the negative powers
+of Seeley's construction:
 
-* at real exponents they are the spectral powers, `A^{-σ} = LinearPMap.negPow` for `σ ≥ 0`
-  (`LinearPMap.negCpow_ofReal`), and `A^{-0} = 1` (`LinearPMap.negCpow_zero`);
-* the adjoint of `A^{-s}` is `A^{-conj s}` (`LinearPMap.star_negCpow`), and the natural powers are
-  the powers of the Green operator, `A^{-n} = G ^ n` (`LinearPMap.negCpow_natCast`), in particular
+* `A^{-0} = 1` (`LinearPMap.negCpow_zero`), and the natural powers are the powers of the Green
+  operator, `A^{-n} = G ^ n` (`LinearPMap.negCpow_natCast`), in particular
   `A^{-1} = G` (`LinearPMap.negCpow_one`);
 * they satisfy the semigroup law `A^{-(s + t)} = A^{-s} A^{-t}` for `0 < re s` and `0 < re t`
   (`LinearPMap.negCpow_add`), so every complex negative power is a power in the strip
@@ -40,7 +38,11 @@ spectral powers `LinearPMap.negPow`:
   intertwines their powers for `0 < re s` (`LinearPMap.Intertwines.comp_negCpow`). In particular
   the powers of an operator invariant under a unitary group action are invariant.
 
-In the strip `0 < re s < 1` they are Seeley's contour integrals of the resolvent,
+Only two results need the quadratic form of `A` to be nonnegative, so that `σ(G) ⊆ [0, ∞)`: at
+real exponents the complex powers are the spectral powers, `A^{-σ} = LinearPMap.negPow` for
+`σ ≥ 0` (`LinearPMap.negCpow_ofReal`), and the adjoint of `A^{-s}` is `A^{-conj s}`
+(`LinearPMap.star_negCpow`). For strictly positive `A`, in the strip `0 < re s < 1` they are
+Seeley's contour integrals of the resolvent,
 `LinearPMap.negCpow_eq_integral_Ioi_add_circleIntegral_resolvent` in
 `TauCeti.Analysis.InnerProductSpace.LinearPMap.Power.Contour`.
 
@@ -65,11 +67,11 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 variable (A) in
 /-- The **complex negative power** `A^{-s}`, for `s ∈ ℂ`, of a self-adjoint operator `A` with
 compact resolvent: the image `G ^ s` of its Green operator `G` under the continuous functional
-calculus of the principal power `z ↦ z ^ s`. When `A` has nonnegative quadratic form, it agrees with
-the spectral power `LinearPMap.negPow` at real exponents `s ≥ 0`
-(`LinearPMap.negCpow_ofReal`), and `z ↦ z ^ s` is continuous on the spectrum of `G` for
-`0 < re s`. For `re s ≤ 0` and `s ≠ 0` the power is discontinuous at `0`, and the functional
-calculus gives a junk value whenever `0` lies in the spectrum of `G`. -/
+calculus of the principal power `z ↦ z ^ s`. For `0 < re s`, `z ↦ z ^ s` is continuous on the
+real spectrum of `G` (`CFC.continuousOn_cpow_spectrum`). When `A` has nonnegative quadratic form,
+`A^{-s}` agrees with the spectral power `LinearPMap.negPow` at real exponents `s ≥ 0`
+(`LinearPMap.negCpow_ofReal`). For `re s ≤ 0` and `s ≠ 0` the power is discontinuous at `0`, and
+the functional calculus gives a junk value whenever `0` lies in the spectrum of `G`. -/
 def negCpow (s : ℂ) : H →L[ℂ] H :=
   cfc (fun z : ℂ ↦ z ^ s) (A.greenOperator hA h)
 
