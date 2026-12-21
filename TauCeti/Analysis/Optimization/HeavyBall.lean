@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
+import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Gradient
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.SecondKind.OperatorNorm
 
@@ -189,12 +191,16 @@ theorem norm_heavyBall_sub_le (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (hq : 0 �
       (conj_trivial _)
   have hinner (v : E) : ⟪S v, v⟫_ℝ = (2 * q)⁻¹ * ((1 + q ^ 2) * ‖v‖ ^ 2 - α * ⟪A v, v⟫_ℝ) := by
     simp [hSdef, inner_sub_left, real_inner_smul_left]
+  have habs (v : E) : |⟪S v, v⟫_ℝ| ≤ ‖v‖ ^ 2 := by
+    rw [hinner, abs_mul, abs_of_nonneg (by positivity), inv_mul_eq_div]
+    refine div_le_of_le_mul₀ (by positivity) (by positivity) (abs_le.2 ⟨?_, ?_⟩)
+    · linarith [hup v]
+    · linarith [hlow v]
   have hU := Chebyshev.norm_aeval_U_le (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 hSsymm)
-    fun v ↦ by
-      rw [hinner, abs_mul, abs_of_nonneg (by positivity), inv_mul_eq_div]
-      refine div_le_of_le_mul₀ (by positivity) (by positivity) (abs_le.2 ⟨?_, ?_⟩)
-      · linarith [hup v]
-      · linarith [hlow v]
+    fun t ht ↦ ⟨S.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner
+      (fun v ↦ by simpa using (abs_le.1 (habs v)).1) ht,
+      S.spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq
+        (fun v ↦ by simpa using (abs_le.1 (habs v)).2) ht⟩
   have h₁ := (aeval S (Chebyshev.U ℝ k)).le_of_opNorm_le (hU k) (x₀ - xstar)
   have h₂ := (aeval S (Chebyshev.U ℝ (k - 1))).le_of_opNorm_le (hU (k - 1)) (x₀ - xstar)
   rw [heavyBall_sub_eq hf hS, norm_smul, Real.norm_of_nonneg (by positivity)]
