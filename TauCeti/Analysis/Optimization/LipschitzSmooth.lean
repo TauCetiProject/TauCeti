@@ -311,7 +311,8 @@ theorem ContinuousLinearMap.lipschitzSmoothWith_inner_self_div_two {E : Type*}
   have hr : ⟪A y, y⟫_ℝ / 2 - ⟪A x, x⟫_ℝ / 2 - fderiv ℝ (fun x ↦ ⟪A x, x⟫_ℝ / 2) x (y - x) =
       ⟪A (y - x), y - x⟫_ℝ / 2 := by
     rw [(hd x).fderiv]
-    simp [inner_sub_left, inner_sub_right]
+    simp only [smul_apply, comp_apply, prod_apply, map_sub, id_apply, fderivInnerCLM_apply,
+      inner_sub_right, inner_sub_left, smul_eq_mul]
     ring
   have h := TauCeti.norm_inner_le_mul_norm_sq_of_norm_le (𝕜 := ℝ) (A.le_opNorm (y - x))
   rw [hr, norm_div, Real.norm_ofNat, dist_eq_norm_sub', coe_nnNorm]

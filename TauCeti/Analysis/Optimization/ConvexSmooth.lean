@@ -87,9 +87,12 @@ theorem StrongConvexOn.mul_norm_sub_sq_add_norm_gradient_sub_sq_le {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {K : ℝ≥0} {μ : ℝ} {f : E → ℝ}
     (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f) (x y : E) :
     μ * K * ‖x - y‖ ^ 2 + ‖∇ f x - ∇ f y‖ ^ 2 ≤ (μ + K) * ⟪∇ f x - ∇ f y, x - y⟫_ℝ := by
-  -- The forward map of `toDual ℝ E` in the gradient witness is definitionally `innerSL ℝ`.
+  -- The Riesz map `toDual` in the gradient witness agrees with `innerSL`.
+  have hdual (v : E) : InnerProductSpace.toDual ℝ E v = innerSL ℝ v := by
+    ext; simp only [InnerProductSpace.toDual_apply_apply, innerSL_apply_apply]
   have h := hs.norm_sub_sq_le_mul_inner_sub
-    (fun x ↦ (hf.differentiable x).hasGradientAt.hasFDerivAt) hf.lipschitzWith_gradient x y
+    (fun x ↦ by rw [← hdual]; exact (hf.differentiable x).hasGradientAt.hasFDerivAt)
+    hf.lipschitzWith_gradient x y
   rw [sub_sub_sub_comm, ← smul_sub] at h
   generalize ∇ f x - ∇ f y = v at h ⊢
   rw [norm_sub_sq_real, inner_sub_left] at h
