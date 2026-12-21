@@ -25,10 +25,13 @@ equivalence of marked surfaces if the transported marking is smoothly isotopic t
 marking. For two diffeomorphisms, the ambient isotopy of their underlying smooth maps gives
 a family of diffeomorphisms by composing the time slices with the initial map. Biholomorphisms
 are represented by diffeomorphisms over `ℂ`, whose maps and inverses are both holomorphic.
-Precomposition with `φ` gives an equivalent marking exactly when the isotopy class of the
-conjugate of `φ` on the complex curve contains a biholomorphism. Two marked surfaces are
-equivalent exactly when the almost complex structures their markings pull back to the reference
-surface are related by pullback along a diffeomorphism smoothly isotopic to the identity.
+Precomposing with an orientation-preserving self-diffeomorphism gives an equivalent marking
+exactly when its conjugate on the complex curve is smoothly ambient isotopic to a biholomorphism.
+Changing the reference surface by an orientation-preserving diffeomorphism gives a contravariant
+equivalence on marked classes that depends only on the smooth ambient isotopy class of the
+diffeomorphism. Two marked surfaces are equivalent exactly when the almost complex structures
+their markings pull back to the reference surface are related by pullback along a diffeomorphism
+smoothly isotopic to the identity.
 
 ## Main declarations
 
@@ -36,6 +39,10 @@ surface are related by pullback along a diffeomorphism smoothly isotopic to the 
 * `TauCeti.MarkedRiemannSurface.instIsManifoldTop`: smoothness of the carrier's holomorphic atlas.
 * `TauCeti.MarkedRiemannSurface.Equivalent` and `TauCeti.MarkedRiemannSurface.setoid`: smooth
   equivalence of marked surfaces, related by `TauCeti.MarkedRiemannSurface.setoid_r_iff`.
+* `TauCeti.MarkedRiemannSurface.changeReference` gives contravariant change of reference surface
+  on the quotient by smooth marked equivalence.
+* `TauCeti.MarkedRiemannSurface.changeReference_eq_of_smoothAmbientIsotopic` identifies the
+  equivalences induced by smoothly ambient isotopic reference diffeomorphisms.
 * `TauCeti.MarkedRiemannSurface.equivalent_precomp_iff`: the biholomorphic automorphism criterion
   for a change of marking on a fixed Riemann surface.
 * `TauCeti.MarkedRiemannSurface.pullbackComplexStructure`: the smooth almost complex structure
@@ -55,6 +62,8 @@ surface are related by pullback along a diffeomorphism smoothly isotopic to the 
   provide comparison interfaces for bundling the carrier and comparing its markings.
 * `MarkedMetricQuotient.lean` in the same public reference gives the analogous pullback criterion
   for metrics and homotopy classes.
+* The public reference treats changes of marking by orientation-preserving smooth automorphisms
+  up to free homotopy. [`MappingClass.lean`](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Teichmuller/MappingClass.lean#L98-L216)
 -/
 
 public section
@@ -160,20 +169,135 @@ theorem setoid_r_iff {X Y : MarkedRiemannSurface.{v} o} :
     (setoid o).r X Y ↔ X.Equivalent Y :=
   Iff.rfl
 
-/-- Change the marking by precomposing it with an orientation-preserving self-diffeomorphism. -/
+section ChangeReference
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {S' : Type*} [TopologicalSpace S'] [ChartedSpace H' S'] [IsManifold I' 1 S']
+  {o' : Manifold.Orientation I' S' (Fin 2)}
+
+/-- Change the reference surface by precomposing the marking with an orientation-preserving
+diffeomorphism into the original reference surface. -/
 @[expose]
-def precomp (X : MarkedRiemannSurface.{v} o) (φ : S ≃ₘ⟮I, I⟯ S)
-    (hφ : ∀ x, o.IsOrientationPreservingAt o φ x) : MarkedRiemannSurface.{v} o :=
+def precomp (X : MarkedRiemannSurface.{v} o) (φ : S' ≃ₘ⟮I', I⟯ S)
+    (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) : MarkedRiemannSurface.{v} o' :=
   { X with
     marking := φ.trans X.marking
     orientation_preserving := fun x ↦ (X.orientation_preserving (φ x)).comp (hφ x) }
 
-/-- The marking of the re-marked surface is the composite with the source diffeomorphism. -/
+/-- The marking after change of reference is the composite with the source diffeomorphism. -/
 @[simp]
-theorem precomp_marking (X : MarkedRiemannSurface.{v} o) (φ : S ≃ₘ⟮I, I⟯ S)
-    (hφ : ∀ x, o.IsOrientationPreservingAt o φ x) :
+theorem precomp_marking (X : MarkedRiemannSurface.{v} o) (φ : S' ≃ₘ⟮I', I⟯ S)
+    (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) :
     (X.precomp φ hφ).marking = φ.trans X.marking :=
   rfl
+
+/-- Precomposition with the identity leaves a marked surface unchanged. -/
+@[simp]
+theorem precomp_refl (X : MarkedRiemannSurface.{v} o) :
+    X.precomp (Diffeomorph.refl I S ∞) (by
+      simpa only [Diffeomorph.coe_refl] using Manifold.Orientation.isOrientationPreservingAt_id o) =
+    X := by
+  cases X
+  rfl
+
+variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
+  {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''}
+  {S'' : Type*} [TopologicalSpace S''] [ChartedSpace H'' S''] [IsManifold I'' 1 S'']
+  {o'' : Manifold.Orientation I'' S'' (Fin 2)}
+
+/-- Precomposing twice agrees with precomposing by the composite reference map. -/
+theorem precomp_precomp (X : MarkedRiemannSurface.{v} o)
+    (φ : S' ≃ₘ⟮I', I⟯ S) (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
+    (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x)
+    (hψ : ∀ x, o''.IsOrientationPreservingAt o' ψ x) :
+    (X.precomp φ hφ).precomp ψ hψ =
+      X.precomp (ψ.trans φ) (fun x ↦ (hφ (ψ x)).comp (hψ x)) :=
+  rfl
+
+/-- A common change of reference preserves and reflects smooth marked equivalence. -/
+@[simp]
+theorem precomp_equivalent_precomp_iff (X Y : MarkedRiemannSurface.{v} o)
+    (φ : S' ≃ₘ⟮I', I⟯ S) (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) :
+    (X.precomp φ hφ).Equivalent (Y.precomp φ hφ) ↔ X.Equivalent Y := by
+  rw [equivalent_iff, equivalent_iff]
+  -- Use the original target atlases to compare both sides with the same biholomorphism.
+  change (∃ f : X.carrier ≃ₘ⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ Y.carrier,
+    SmoothAmbientIsotopic ((φ.trans X.marking).trans (f.restrictScalars ℝ)).toContMDiffMap
+      (φ.trans Y.marking).toContMDiffMap) ↔ _
+  refine exists_congr fun f ↦ ?_
+  rw [Diffeomorph.trans_assoc, Diffeomorph.toContMDiffMap_trans φ,
+    Diffeomorph.toContMDiffMap_trans φ]
+  exact SmoothAmbientIsotopic.precomp_iff_of_surjective φ.toContMDiffMap φ.surjective
+
+/-- An orientation-preserving diffeomorphism into the original reference surface gives an
+equivalence of marked classes by precomposition of the markings. -/
+def changeReference (φ : S' ≃ₘ⟮I', I⟯ S) (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) :
+    Quotient (setoid.{v} o) ≃ Quotient (setoid.{v} o') :=
+  Quotient.congr
+    { toFun := fun X ↦ X.precomp φ hφ
+      invFun := fun X ↦ X.precomp φ.symm (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp))
+      left_inv := fun X ↦ by
+        simp only [precomp_precomp, Diffeomorph.symm_trans_self, precomp_refl]
+      right_inv := fun X ↦ by
+        simp only [precomp_precomp, Diffeomorph.self_trans_symm, precomp_refl] }
+    (fun X Y ↦ setoid_r_iff.trans
+      ((precomp_equivalent_precomp_iff X Y φ hφ).symm.trans setoid_r_iff.symm))
+
+/-- On representatives, change of reference precomposes the marking by the reference map. -/
+@[simp]
+theorem changeReference_mk (φ : S' ≃ₘ⟮I', I⟯ S)
+    (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) (X : MarkedRiemannSurface.{v} o) :
+    changeReference φ hφ (Quotient.mk (setoid o) X) = Quotient.mk (setoid o') (X.precomp φ hφ) := by
+  rw [changeReference, Quotient.congr_mk]
+  rfl
+
+/-- The inverse equivalence changes reference along the inverse diffeomorphism. -/
+@[simp]
+theorem changeReference_symm (φ : S' ≃ₘ⟮I', I⟯ S) (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) :
+    (changeReference.{v} φ hφ).symm =
+      changeReference φ.symm (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)) := by
+  unfold changeReference
+  rfl
+
+/-- The identity of the reference surface induces the identity on marked classes. -/
+@[simp]
+theorem changeReference_refl :
+    changeReference.{v} (Diffeomorph.refl I S ∞) (by
+      simpa only [Diffeomorph.coe_refl] using Manifold.Orientation.isOrientationPreservingAt_id o) =
+    Equiv.refl (Quotient (setoid.{v} o)) :=
+  Equiv.ext fun q ↦ Quotient.inductionOn q fun X ↦ by
+    rw [changeReference_mk, precomp_refl, Equiv.refl_apply]
+
+/-- Change of reference on marked classes is contravariant under composition. -/
+theorem changeReference_trans (φ : S' ≃ₘ⟮I', I⟯ S) (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
+    (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x)
+    (hψ : ∀ x, o''.IsOrientationPreservingAt o' ψ x) :
+    changeReference.{v} (ψ.trans φ) (by
+      simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp (hψ x)) =
+      (changeReference φ hφ).trans (changeReference ψ hψ) :=
+  Equiv.ext fun q ↦ Quotient.inductionOn q fun X ↦ by
+    simp only [Equiv.trans_apply, changeReference_mk, precomp_precomp]
+
+/-- Smoothly ambient isotopic reference diffeomorphisms induce the same change of reference. -/
+theorem changeReference_eq_of_smoothAmbientIsotopic (φ ψ : S' ≃ₘ⟮I', I⟯ S)
+    (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) (hψ : ∀ x, o'.IsOrientationPreservingAt o ψ x)
+    (h : SmoothAmbientIsotopic φ.toContMDiffMap ψ.toContMDiffMap) :
+    changeReference.{v} φ hφ = changeReference ψ hψ :=
+  Equiv.ext fun q ↦ Quotient.inductionOn q fun X ↦ by
+    rw [changeReference_mk, changeReference_mk]
+    apply Quotient.sound
+    refine setoid_r_iff.mpr ⟨Diffeomorph.refl 𝓘(ℂ, ℂ) X.carrier ∞, ?_⟩
+    -- Use the original carrier's atlas on both sides to simplify the identity biholomorphism.
+    change SmoothAmbientIsotopic
+      ((φ.trans X.marking).trans
+        ((Diffeomorph.refl 𝓘(ℂ, ℂ) X.carrier ∞).restrictScalars ℝ)).toContMDiffMap
+      (ψ.trans X.marking).toContMDiffMap
+    rw [Diffeomorph.restrictScalars_refl, Diffeomorph.trans_refl,
+      Diffeomorph.toContMDiffMap_trans, Diffeomorph.toContMDiffMap_trans]
+    exact h.postcomp X.marking
+
+end ChangeReference
 
 /-- Changing the marking by `φ` gives an equivalent marked surface exactly when
 `m ∘ φ ∘ m⁻¹` is smoothly isotopic to a biholomorphic automorphism of the target. -/
