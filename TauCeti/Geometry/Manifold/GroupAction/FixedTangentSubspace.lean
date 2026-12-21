@@ -554,16 +554,20 @@ theorem map_mfderiv_smul_fixedTangentSubspace_map_conj (hn : n ≠ 0) (a : G) {x
     mem_fixedTangentSubspace_iff_of_mem_fixedPoints hax, Subgroup.smul_def]
   constructor
   · rintro ⟨v, hv, rfl⟩ ⟨_, k, hk, rfl⟩
-    -- The element `a k a⁻¹` of `a K a⁻¹` is `MulAut.conj a k` by definition.
     have h := key ⟨k, hk⟩ v
     rw [hv ⟨k, hk⟩] at h
+    -- The element of `a K a⁻¹` coming from `k` is `MulAut.conj a k = a * k * a⁻¹`; `exact` only
+    -- has to match the base points of the tangent spaces, which are all `E`.
+    simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
     exact h
   · intro hw
     obtain ⟨v, rfl⟩ : ∃ v, mfderiv I I (a • ·) x v = w :=
       ⟨_, ContMDiffConstSMul.mfderiv_smul_mfderiv_inv_smul hn a x rfl w⟩
     refine ⟨v, fun k ↦ ContMDiffConstSMul.injective_mfderiv_const_smul hn a x ?_, rfl⟩
     rw [← key k v]
-    exact hw ⟨_, Subgroup.mem_map_of_mem _ k.property⟩
+    have h := hw ⟨_, Subgroup.mem_map_of_mem _ k.property⟩
+    simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at h
+    exact h
 
 variable (I) in
 /-- The differential at a point `x` of the fixed set `M^K` of the action of an element `a`

@@ -207,8 +207,7 @@ theorem exists_mem_range_orbitTypeStratumMap
   obtain ⟨g, hg⟩ := h.mem_orbitPreimageSubMulAction.1 x.property
   -- The translate `g⁻¹ • x` lies on the level `μ⁻¹(c)`.
   have hc : μ (g⁻¹ • (x : M)) = c := by
-    rw [h.apply_smul, ← hg, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one,
-      one_apply_eq_self]
+    rw [h.apply_smul, ← hg, Representation.inv_self_apply]
   refine ⟨stabilizer G (g⁻¹ • (x : M)),
     Module.finrank ℝ (fixedTangentSubspace I' (stabilizer G (g⁻¹ • (x : M))) (g⁻¹ • (x : M))),
     (h.mk_mem_range_orbitTypeStratumMap_iff x).2 ⟨g⁻¹, h.mem_orbitTypeLevelSubMulAction.2
