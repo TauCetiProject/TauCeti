@@ -68,11 +68,11 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [∀ i, MemTrivializationAtlas (t i)] (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
   (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet) (b : Module.Basis κ ℂ V)
 
-/-- **Operators of negative order are approximated on `L²` by finite-rank operators with smooth
-kernels.** On a compact manifold, let `S : Γ(E) → Γ(F)` be a classical pseudodifferential operator
-of order `m < 0` between Hermitian bundles and `μ` a finite measure with a smooth positive density.
-Read the sections of `E` with chart data whose cutoffs add up to `1` and those of `F` with any
-chart data. For every `ε > 0` there are finitely many smooth sections `aᵢ` of `E` such that the
+/-- **Operators of negative order are approximated on `L²` by finite-rank operators built from
+smooth sections.** On a compact manifold, let `S : Γ(E) → Γ(F)` be a classical pseudodifferential
+operator of order `m < 0` between Hermitian bundles and `μ` a finite measure with a smooth positive
+density. Read the sections of `E` with chart data whose cutoffs add up to `1` and those of `F` with
+any chart data. For every `ε > 0` there are finitely many smooth sections `aᵢ` of `E` such that the
 operator `P u = ∑ᵢ ⟪[aᵢ], [u]⟫_{L²} aᵢ` satisfies
 
 `‖S (u - P u)‖_{H⁰} ≤ ε ‖u‖_{H⁰}`

@@ -19,9 +19,10 @@ densities, charted together on `ℝⁿ⁺ⁿ²` by the product charts
 `F₂` Hermitian bundles over `N`. A classical pseudodifferential operator `S : Γ(E) → Γ(F)` of
 negative order, such as the remainder of order `-∞` that a chart decomposition of a classical
 operator leaves, acts on the pure tensors of `E ⊠ E₂` by `u ⊠ v ↦ S u ⊠ v`. This amplification
-`S ⊗ 1` is not an operator of order `-∞` on `M × N`, and it is not even compact on `L²(M × N)`,
-since the identity of `N` is not. This file shows that it is nevertheless a norm limit of
-operators of order `-∞` once a derivative is gained: for `r ≥ 1` and `q ≤ 0`, if
+`S ⊗ 1` is in general (for `S ≠ 0`, `dim N > 0` and `E₂` of positive rank) not an operator of
+order `-∞` on `M × N`, and not even compact on `L²(M × N)`, since the identity of `L²(N; E₂)` is
+then not compact. This file shows that it is nevertheless a norm limit of operators of order `-∞`
+once a derivative is gained: for `r ≥ 1` and `q ≤ 0`, if
 `T : H^r(M × N; E ⊠ E₂) → H^q(M × N; F ⊠ E₂)` is a continuous linear map sending every `u ⊠ v` to
 `S u ⊠ v`, then for every `δ > 0` some operator `R` of order `-∞` from `E ⊠ E₂` to `F ⊠ E₂` has
 `‖T - R‖ ≤ δ` between these Sobolev spaces
@@ -489,8 +490,9 @@ map sending every pure tensor `u ⊠ v` to `S u ⊠ v`. Then for every `δ > 0` 
 of order `-∞` from `E ⊠ E₂` to `F ⊠ E₂` whose extension to these Sobolev spaces is within `δ` of
 `T` in operator norm.
 
-`S ⊗ 1` is not itself of order `-∞`, nor even compact on `L²`, since the identity of the second
-factor is not; the gain of a derivative from `H^r` to `H^q` is what makes it a norm limit. -/
+In general (for `S ≠ 0`, `dim N > 0` and `E₂` of positive rank) `S ⊗ 1` is not itself of order
+`-∞`, nor even compact on `L²`, since the identity of the second factor is then not compact; the
+gain of a derivative from `H^r` to `H^q` is what makes it a norm limit. -/
 theorem exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_le_of_apply_tmul
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hν : HasSmoothPositiveDensity (CoordinateSpace n₂) ν)

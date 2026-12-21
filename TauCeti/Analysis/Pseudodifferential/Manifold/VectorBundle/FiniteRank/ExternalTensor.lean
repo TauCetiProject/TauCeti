@@ -528,12 +528,14 @@ section Pure
 
 attribute [local instance] prodEuclideanChartedSpace
 
-/-- **Tensor products of finite-rank operators of the factors have order `-∞` on `M × N`.** For
-finitely many smooth sections `aᵢ` of `E` and `cⱼ` of `E₂` and operators `A : Γ(E) → Γ(F)` and
-`B : Γ(E₂) → Γ(F₂)`, some operator `Q` of order `-∞` from `E ⊠ E₂` to `F ⊠ F₂` sends every
-`u ⊠ v` to `A (P u) ⊠ B (K v)`, where `P u = ∑ᵢ ⟪[aᵢ], [u]⟫ aᵢ` and `K v = ∑ⱼ ⟪[cⱼ], [v]⟫ cⱼ`.
-The proof obtains `Q` as the finite-rank operator `σ ↦ ∑ᵢⱼ ⟪[aᵢ ⊠ cⱼ], [σ]⟫ A aᵢ ⊠ B cⱼ`; the
-statement records only its values on pure tensors. -/
+/-- **Tensor products of finite-rank operators of the factors have order `-∞` on `M × N`.** Let
+`μ` and `ν` be finite measures with smooth positive densities on compact `M` and `N`, and let the
+Hermitian metrics of `E` and `E₂` be smooth. For finitely many smooth sections `aᵢ` of `E` and
+`cⱼ` of `E₂` and operators `A : Γ(E) → Γ(F)` and `B : Γ(E₂) → Γ(F₂)`, some operator `Q` of order
+`-∞` from `E ⊠ E₂` to `F ⊠ F₂` sends every `u ⊠ v` to `A (P u) ⊠ B (K v)`, where
+`P u = ∑ᵢ ⟪[aᵢ], [u]⟫ aᵢ` and `K v = ∑ⱼ ⟪[cⱼ], [v]⟫ cⱼ`. The proof obtains `Q` as the
+finite-rank operator `σ ↦ ∑ᵢⱼ ⟪[aᵢ ⊠ cⱼ], [σ]⟫ A aᵢ ⊠ B cⱼ`; the statement records only its
+values on pure tensors. -/
 theorem exists_mem_sectionSmoothingPseudodifferentialOperators_apply_tmul_eq
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hν : HasSmoothPositiveDensity (CoordinateSpace n₂) ν)
