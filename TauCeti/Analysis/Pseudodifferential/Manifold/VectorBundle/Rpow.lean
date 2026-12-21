@@ -73,6 +73,8 @@ operators of `ℂʳ` (`ContinuousLinearMap.contDiffOn_rpow`), and every factor d
 * `TauCeti.sectionSymbolRpow_apply_of_apply_eq_smul`, `TauCeti.eq_sectionSymbolRpow_iff`: at a
   nonzero covector `s(x, ξ) ^ z` acts by `μ ^ z` on the eigenvectors of `s(x, ξ)` with eigenvalue
   `μ`, and this determines it.
+* `TauCeti.sectionSymbolRpow_eq_smul_of_eq_smul`: the real powers of a scalar symbol `r • 1` are
+  `r ^ z • 1`.
 
 ## References
 
@@ -187,6 +189,19 @@ theorem eq_sectionSymbolRpow_iff (z : ℝ) {x : M}
   rw [OrthonormalBasis.coe_toBasis, hL _ _ (hs.nonneg_eigenvalues rfl i) hi,
     sectionSymbolRpow_apply_of_apply_eq_smul (μ := hs.isSymmetric.eigenvalues rfl i) z hξ hs
       hi.apply_eq_smul]
+
+open scoped ComplexOrder in
+/-- **Real powers of a scalar symbol.** If `s(x, ξ) = r • 1` with `r ≥ 0` at a nonzero covector
+`ξ`, then `s(x, ξ) ^ z = r ^ z • 1`. -/
+theorem sectionSymbolRpow_eq_smul_of_eq_smul (z : ℝ) {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {r : ℝ} (hr : 0 ≤ r)
+    (hs : s x ξ = (r : ℂ) • LinearMap.id) :
+    sectionSymbolRpow V s z x ξ = ((r ^ z : ℝ) : ℂ) • LinearMap.id := by
+  have hpos : (s x ξ).IsPositive :=
+    hs ▸ LinearMap.isPositive_id.smul_of_nonneg (Complex.zero_le_real.2 hr)
+  -- Every vector is an eigenvector of `s(x, ξ)` with eigenvalue `r`.
+  exact LinearMap.ext fun v ↦ by
+    simpa using sectionSymbolRpow_apply_of_apply_eq_smul z hξ hpos (v := v) (by simp [hs])
 
 variable (hpos : ∀ x ξ, ξ ≠ 0 → (s x ξ).IsPositive ∧ Function.Injective (s x ξ))
 include hpos
