@@ -14,9 +14,9 @@ import TauCeti.Combinatorics.ElectricalNetwork.Flow
 
 For an electrical network `N : ElectricalNetwork V`, we define unit flows from a vertex `a` to
 infinity (`N.IsUnitFlowToInfty a θ`) and their Dirichlet energy (`N.flowEnergyToInfty θ`). We
-prove Thomson's bound at infinity at full generality (assuming only local finiteness) and construct
-the unique energy-minimizing unit current to infinity
-on a locally finite connected network on an infinite vertex type whenever
+prove Thomson's bound at infinity for locally finite networks, without assuming connectivity, an
+infinite vertex type, or finite resistance, and construct the unique energy-minimizing unit current
+to infinity on a locally finite connected network on an infinite vertex type whenever
 `N.resistanceToInfty a ≠ ∞`.
 
 ## Main definitions
@@ -100,20 +100,14 @@ theorem flowEnergyToInfty_neg (θ : V → V → ℝ) :
 @[simp]
 theorem flowEnergyToInfty_smul (c : ℝ) (θ : V → V → ℝ) :
     N.flowEnergyToInfty (c • θ) = ENNReal.ofReal (c ^ 2) * N.flowEnergyToInfty θ := by
-  rw [flowEnergyToInfty_def, flowEnergyToInfty_def, div_eq_mul_inv, div_eq_mul_inv, ← mul_assoc,
-    ← ENNReal.tsum_mul_left]
-  congr 1
-  refine tsum_congr fun x => ?_
-  rw [← ENNReal.tsum_mul_left]
-  refine tsum_congr fun y => ?_
-  rw [← ENNReal.ofReal_mul (sq_nonneg c)]
-  exact congrArg ENNReal.ofReal (by simp only [Pi.smul_apply, smul_eq_mul]; ring)
+  rw [flowEnergyToInfty_def, flowEnergyToInfty_def, ← tsum_ofReal_mul_div_two (sq_nonneg c)]
+  simp_rw [Pi.smul_apply, smul_eq_mul, mul_pow, mul_div_assoc]
 
 /-- A flow vanishing on zero-conductance pairs has zero energy if and only if it is zero. -/
 theorem flowEnergyToInfty_eq_zero_iff {N : ElectricalNetwork V} {θ : V → V → ℝ}
     (hs : ∀ x y, N.cond x y = 0 → θ x y = 0) :
     N.flowEnergyToInfty θ = 0 ↔ θ = 0 := by
-  -- Take the supremum over all finite sets `F : Finset (V × V)` to bound `flowEnergyToInfty`.
+  -- A nonnegative `tsum` vanishes iff every term vanishes.
   rw [flowEnergyToInfty_def, ENNReal.div_eq_zero_iff]
   simp only [ENNReal.ofNat_ne_top, or_false, tsum_eq_zero_iff, ENNReal.ofReal_eq_zero]
   constructor
@@ -395,24 +389,18 @@ theorem isUnitFlowToInfty_iSup_wiredVoltage {N : ElectricalNetwork V} [Infinite 
       tendsto_finsetSum F fun y _ =>
         ((tendsto_wiredVoltage hlf hconn hR monotone_id hcover x).sub
           (tendsto_wiredVoltage hlf hconn hR monotone_id hcover y)).const_mul _
-    -- Once `S` covers `{a, x} ∪ F`, the finite wired voltage sum equals `if x = a then 1 else 0`.
+    -- Once `S` covers `{a, x}`, the finite wired voltage sum equals `if x = a then 1 else 0`.
     have hev : ∀ᶠ S : Finset V in atTop, ∑ y ∈ F,
           N.cond x y * (N.wiredVoltage S a x - N.wiredVoltage S a y) =
         if x = a then 1 else 0 := by
-      filter_upwards [eventually_ge_atTop (insert a (insert x F))] with S hsubS
+      have hsuppF : Function.support (N.cond x) ⊆ (F : Set V) := fun y hy =>
+        Finset.mem_coe.2 ((N.isLocallyFinite_def.1 hlf x).mem_toFinset.2 hy)
+      filter_upwards [eventually_ge_atTop {a, x}] with S hsubS
       have haS : a ∈ S := hsubS (Finset.mem_insert_self a _)
-      have hxS : x ∈ S := hsubS (Finset.mem_insert_of_mem (Finset.mem_insert_self x _))
-      have hFS : F ⊆ S := fun y hy =>
-        hsubS (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hy))
-      have hsuppS : Function.support (N.cond x) ⊆ (S : Set V) := fun y hy =>
-        Finset.mem_coe.2 (hFS ((N.isLocallyFinite_def.1 hlf x).mem_toFinset.2 hy))
-      have hbig := sum_cond_mul_wiredVoltage_sub hlf hconn haS hxS Subset.rfl hsuppS
-      rw [← hbig, Finset.sum_coe_sort S
+      have hxS : x ∈ S := hsubS (Finset.mem_insert_of_mem (Finset.mem_singleton_self x))
+      rw [← Finset.sum_coe_sort F
         (fun y => N.cond x y * (N.wiredVoltage S a x - N.wiredVoltage S a y))]
-      refine Finset.sum_subset hFS fun y _ hyF => ?_
-      have hc0 : N.cond x y = 0 := by
-        by_contra hne; exact hyF ((N.isLocallyFinite_def.1 hlf x).mem_toFinset.2 hne)
-      simp [hc0]
+      exact sum_cond_mul_wiredVoltage_sub hlf hconn haS hxS hsuppF
     exact tendsto_nhds_unique htend (tendsto_const_nhds.congr' (hev.mono fun _ h => h.symm))
   refine ⟨fun x y => by rw [N.symm x y]; ring, fun x y hc => by simp [hc],
     fun x hx => by simpa only [v, hx, ite_false] using hnode x,
