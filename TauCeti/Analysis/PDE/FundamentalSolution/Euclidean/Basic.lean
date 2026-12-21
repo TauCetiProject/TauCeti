@@ -234,6 +234,18 @@ theorem newtonianKernel_nonneg (n : ℕ) (hn : 3 ≤ n) (y : EuclideanSpace ℝ 
   · simp
   · exact (newtonianKernel_pos n hn hy).le
 
+/-- For `n ≤ 2` the Newtonian kernel is nonpositive: it is `-‖y‖ / 2` in dimension one
+(`TauCeti.newtonianKernel_one`) and vanishes in dimensions zero and two. -/
+theorem newtonianKernel_nonpos (n : ℕ) (hn : n ≤ 2) (y : EuclideanSpace ℝ (Fin n)) :
+    newtonianKernel n y ≤ 0 := by
+  have hn2 : (n : ℝ) - 2 ≤ 0 := by
+    have : (n : ℝ) ≤ 2 := by exact_mod_cast hn
+    linarith
+  rw [newtonianKernel_def]
+  exact mul_nonpos_of_nonpos_of_nonneg (inv_nonpos.2 (mul_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonneg_of_nonpos n.cast_nonneg hn2) measureReal_nonneg))
+    (Real.rpow_nonneg (norm_nonneg y) _)
+
 /-- Along the ray `u ↦ u • a`, `u ≥ 1`, the kernel with a pole `b` of norm at most `‖a‖`
 decreases: `‖u • a - b‖` increases with `u`. The displacement `u • a - b` at the smaller
 parameter must not be zero, because the kernel is `0` at the pole. -/

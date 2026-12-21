@@ -392,6 +392,17 @@ theorem setIntegral_ball_rescaledBallGreenKernel_le {c x z : EuclideanSpace ℝ 
     rescaledBallGreenKernel_def, mul_sub]
   linarith
 
+/-- For `n ≤ 2` the Green kernel of `B(c, R)` is jointly continuous, also across the diagonal:
+the Newtonian kernel is bounded near its pole in these dimensions. -/
+theorem continuous_rescaledBallGreenKernel_of_le_two (hn : n ≤ 2) (c : EuclideanSpace ℝ (Fin n))
+    (R : ℝ) : Continuous (Function.uncurry (rescaledBallGreenKernel n c R)) := by
+  unfold Function.uncurry
+  simp_rw [rescaledBallGreenKernel_def, rescaledBallGreenCorrector_def]
+  exact ((continuous_newtonianKernel_of_le_two hn).comp (by fun_prop)).sub
+    (continuous_const.mul ((continuous_ballGreenCorrector_of_le_two hn).comp
+      (f := fun p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) ↦
+        (R⁻¹ • (p.1 - c), R⁻¹ • (p.2 - c))) (by fun_prop)))
+
 /-- The Green kernel of `B(c, R)` is jointly measurable. -/
 @[fun_prop]
 theorem measurable_rescaledBallGreenKernel (n : ℕ) (c : EuclideanSpace ℝ (Fin n)) (R : ℝ) :

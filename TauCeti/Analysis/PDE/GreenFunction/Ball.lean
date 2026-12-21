@@ -325,6 +325,17 @@ theorem measurable_ballGreenCorrector (n : ℕ) :
   simp_rw [ballGreenCorrector_def]
   fun_prop
 
+/-- For `n ≤ 2` the corrector is jointly continuous: the reflection polynomial is raised to the
+nonnegative power `(2 - n) / 2`. -/
+theorem continuous_ballGreenCorrector_of_le_two (hn : n ≤ 2) :
+    Continuous (Function.uncurry (ballGreenCorrector n)) := by
+  have hexp : (0 : ℝ) ≤ (2 - (n : ℝ)) / 2 := by
+    have : (n : ℝ) ≤ 2 := by exact_mod_cast hn
+    linarith
+  unfold Function.uncurry
+  simp_rw [ballGreenCorrector_def]
+  exact continuous_const.mul ((Real.continuous_rpow_const hexp).comp (by fun_prop))
+
 /-! ### The Green kernel -/
 
 /-- The Dirichlet Green kernel of the Euclidean unit ball with pole `x`: the Newtonian kernel
