@@ -32,6 +32,8 @@ perfect `δ`-ring `P`, composing with the zeroth coefficient is a bijection from
   `TauCeti.DeltaRing.instDeltaRingLimPerfection`.
 * `TauCeti.DeltaRing.limPerfection.coeff p A n`: the `n`-th coefficient `lim_φ A →+* A`.
 * `TauCeti.DeltaRing.limPerfection.lift`: the hom-set bijection of the adjunction.
+* `TauCeti.DeltaRing.limPerfection.coeffZeroEquiv`: for perfect `A`, the zeroth coefficient is an
+  isomorphism `lim_φ A ≃+* A`.
 
 ## Main results
 
@@ -209,6 +211,36 @@ theorem lift_symm_apply (f : {f : P →+* limPerfection p A // IsDeltaMap p f}) 
   (rfl)
 
 end Lift
+
+section Perfect
+
+variable (hA : IsPerfect p A)
+
+/-- **For a perfect `δ`-ring `A`, the zeroth coefficient is an isomorphism `lim_φ A ≃+* A`**: the
+counit of the adjunction is an isomorphism on perfect `δ`-rings. -/
+noncomputable def coeffZeroEquiv : limPerfection p A ≃+* A :=
+  RingEquiv.ofRingHom (coeff p A 0) (lift p A hA ⟨RingHom.id A, isDeltaMap_id p A⟩).val
+    (RingHom.ext fun x ↦ by rw [RingHom.comp_apply, coeff_zero_lift])
+    (RingHom.ext fun a ↦ ext fun n ↦ by
+      rw [RingHom.comp_apply, coeff_lift, RingHom.id_apply, RingHom.id_apply]
+      induction n with
+      | zero => rw [Function.iterate_zero_apply]
+      | succ n ih =>
+        rw [Function.iterate_succ_apply', ih, ← frobenius_coeff_succ a n,
+          IsPerfect.frobeniusEquiv_symm_frobenius])
+
+/-- `coeffZeroEquiv` is the zeroth coefficient. -/
+@[simp]
+theorem coeffZeroEquiv_apply (a : limPerfection p A) : coeffZeroEquiv hA a = coeff p A 0 a :=
+  (rfl)
+
+/-- The inverse of `coeffZeroEquiv` sends `x` to the sequence `(φ⁻ⁿ x)_n`. -/
+@[simp]
+theorem coeff_coeffZeroEquiv_symm (x : A) (n : ℕ) :
+    coeff p A n ((coeffZeroEquiv hA).symm x) = hA.frobeniusEquiv.symm^[n] x :=
+  coeff_lift hA _ n x
+
+end Perfect
 
 end limPerfection
 
