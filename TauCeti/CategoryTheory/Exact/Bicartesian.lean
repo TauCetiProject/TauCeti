@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.CommSq
+public import TauCeti.CategoryTheory.Abelian.CommSq.Basic
 public import TauCeti.CategoryTheory.Exact.BaseChange
 public import TauCeti.CategoryTheory.Exact.Biproduct
 public import TauCeti.CategoryTheory.Exact.Opposite
@@ -119,33 +119,14 @@ namespace ExactStructure
 
 variable [HasZeroObject C] [HasBinaryBiproducts C]
 
-/-- The elementary triangular automorphism sending the graph of `-g` to the first biproduct
-inclusion. -/
-private noncomputable def graphIso {W Y : C} (g : W ⟶ Y) : W ⊞ Y ≅ W ⊞ Y where
-  hom := biprod.desc (biprod.inl + g ≫ biprod.inr) biprod.inr
-  inv := biprod.desc (biprod.inl - g ≫ biprod.inr) biprod.inr
-  hom_inv_id := by
-    apply biprod.hom_ext'
-    · apply biprod.hom_ext <;> simp
-    · apply biprod.hom_ext <;> simp
-  inv_hom_id := by
-    apply biprod.hom_ext'
-    · apply biprod.hom_ext <;> simp
-    · apply biprod.hom_ext <;> simp
-
-/-- The graph map `(1, -g) : W ⟶ W ⊞ Y` is an inflation in every exact structure. -/
-private theorem isInflation_graph (E : ExactStructure C) {W Y : C} (g : W ⟶ Y) :
-    E.IsInflation (biprod.lift (𝟙 W) (-g)) := by
-  apply E.isInflation_of_split_isInflation
-  rw [split_isInflation_iff]
-  exact ⟨Y, graphIso g, by simp [graphIso]⟩
-
 /-- For a commutative square whose top map is an inflation, the first map `(f,-g)` of the
 associated biproduct short complex is again an inflation. -/
 private theorem isInflation_shortComplex_f (E : ExactStructure C)
     {W X Y Z : C} {f : W ⟶ X} {g : W ⟶ Y} {h : X ⟶ Z} {i : Y ⟶ Z}
     (sq : CommSq f g h i) (hf : E.IsInflation f) : E.IsInflation sq.shortComplex.f := by
-  have hgraph : E.IsInflation (biprod.lift (𝟙 W) (-g)) := isInflation_graph E g
+  -- The graph `(1, -g)` is a split inflation, hence an inflation of `E`.
+  have hgraph : E.IsInflation (biprod.lift (𝟙 W) (-g)) :=
+    E.isInflation_of_split_isInflation (split_isInflation_biprod_lift_id_left (-g))
   have hsum : E.IsInflation (biprod.map f (𝟙 Y)) := E.isInflation_biprod_id hf Y
   have hfac : biprod.lift (𝟙 W) (-g) ≫ biprod.map f (𝟙 Y) =
       biprod.lift f (-g) := by

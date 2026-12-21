@@ -23,7 +23,8 @@ The difference of the two products of block matrices can be computed block by bl
 or unital coefficient ring.
 
 The block-diagonal matrix `Matrix.fromBlocks e 0 0 f` is the direct sum of the square matrices `e`
-and `f`. It is idempotent when `e` and `f` are, which is how direct sums of idempotent matrices,
+and `f`, bundled as the ring homomorphism `Matrix.fromBlocksRingHom`. It is idempotent when `e`
+and `f` are, which is how direct sums of idempotent matrices,
 and hence the addition of algebraic `K₀`, are formed. The direct sum of two matrix representations
 `ρ₁ : R →ₐ[A] Matrix n₁ n₁ A` and `ρ₂ : R →ₐ[A] Matrix n₂ n₂ A` is the block-diagonal
 representation `AlgHom.fromBlocks ρ₁ ρ₂`. Regrouped along `Equiv.sumSumSumComm`, the direct sum of
@@ -555,6 +556,24 @@ public theorem diagonal_mem_span_range_blockDiagonal' {K M o : Type*} [CommSemir
   rw [← Set.range_comp] at h
   simpa [Function.comp_def] using h
 
+/-- The block-diagonal ring homomorphism `(A, B) ↦ Matrix.fromBlocks A 0 0 B`. -/
+public def fromBlocksRingHom (m n R : Type*) [Fintype m] [DecidableEq m] [Fintype n]
+    [DecidableEq n] [NonAssocSemiring R] :
+    Matrix m m R × Matrix n n R →+* Matrix (m ⊕ n) (m ⊕ n) R where
+  toFun p := fromBlocks p.1 0 0 p.2
+  map_one' := by simp
+  map_mul' p q := by simp [fromBlocks_multiply]
+  map_zero' := by simp
+  map_add' p q := by simp [fromBlocks_add]
+
+/-- Applying `Matrix.fromBlocksRingHom` forms the block-diagonal matrix. -/
+@[simp]
+public theorem fromBlocksRingHom_apply {m n R : Type*} [Fintype m] [DecidableEq m]
+    [Fintype n] [DecidableEq n] [NonAssocSemiring R]
+    (p : Matrix m m R × Matrix n n R) :
+    fromBlocksRingHom m n R p = fromBlocks p.1 0 0 p.2 :=
+  (rfl)
+
 /-- The corner embedding `y ↦ fromBlocks y 0 0 0` of `Matrix l l α` into
 `Matrix (l ⊕ m) (l ⊕ m) α`, as a non-unital `⋆`-algebra homomorphism. -/
 public def fromBlocks₁₁NonUnitalStarAlgHom (R α l m : Type*) [Fintype l] [Fintype m]
@@ -585,11 +604,7 @@ variable {A : Type*} [CommSemiring A] {R : Type*} [Semiring R] [Algebra A R]
 the direct sum of `ρ₁` and `ρ₂`. -/
 public def fromBlocks (ρ₁ : R →ₐ[A] Matrix n₁ n₁ A) (ρ₂ : R →ₐ[A] Matrix n₂ n₂ A) :
     R →ₐ[A] Matrix (n₁ ⊕ n₂) (n₁ ⊕ n₂) A where
-  toFun x := Matrix.fromBlocks (ρ₁ x) 0 0 (ρ₂ x)
-  map_one' := by simp
-  map_mul' x y := by simp [Matrix.fromBlocks_multiply]
-  map_zero' := by simp
-  map_add' x y := by simp [Matrix.fromBlocks_add]
+  __ := (Matrix.fromBlocksRingHom n₁ n₂ A).comp (ρ₁.toRingHom.prod ρ₂.toRingHom)
   commutes' a := by
     simp [Algebra.algebraMap_eq_smul_one, ← Matrix.fromBlocks_one, Matrix.fromBlocks_smul]
 
@@ -977,5 +992,34 @@ public theorem reindex_fromBlocks_submatrix_finAddFlip_finAddFlip {R : Type*} {m
       reindex finSumFinEquiv finSumFinEquiv (fromBlocks D C B A) := by
   ext i j
   induction i using Fin.addCases <;> induction j using Fin.addCases <;> simp
+
+section BlockDiagonal
+
+variable {κ R m l : Type*} [Fintype κ] [DecidableEq κ] {r s t : κ → Type*}
+  [∀ i, Fintype (r i)] [NonUnitalNonAssocSemiring R]
+
+/-- Right multiplication by a block diagonal matrix acts on each block column. -/
+public theorem submatrix_mul_blockDiagonal' (X : Matrix m (Σ i, r i) R)
+    (D : ∀ i, Matrix (r i) (t i) R) (f : l → m) (j : κ) :
+    (X * blockDiagonal' D).submatrix f (Sigma.mk j) =
+      X.submatrix f (Sigma.mk j) * D j := by
+  ext a b
+  rw [submatrix_apply, Matrix.mul_apply, Fintype.sum_sigma,
+    Finset.sum_eq_single_of_mem j (Finset.mem_univ _)
+      (fun k _ hk ↦ by simp [blockDiagonal'_apply_ne D _ _ hk])]
+  simp only [Matrix.mul_apply, submatrix_apply, blockDiagonal'_apply_eq]
+
+/-- Left multiplication by a block diagonal matrix acts on each block row. -/
+public theorem submatrix_blockDiagonal'_mul (D : ∀ i, Matrix (s i) (r i) R)
+    (X : Matrix (Σ i, r i) m R) (i : κ) (g : l → m) :
+    (blockDiagonal' D * X).submatrix (Sigma.mk i) g =
+      D i * X.submatrix (Sigma.mk i) g := by
+  ext a b
+  rw [submatrix_apply, Matrix.mul_apply, Fintype.sum_sigma,
+    Finset.sum_eq_single_of_mem i (Finset.mem_univ _)
+      (fun k _ hk ↦ by simp [blockDiagonal'_apply_ne D _ _ (Ne.symm hk)])]
+  simp only [Matrix.mul_apply, submatrix_apply, blockDiagonal'_apply_eq]
+
+end BlockDiagonal
 
 end Matrix

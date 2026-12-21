@@ -50,7 +50,10 @@ projection (`TauCeti.hcProjection_injective`).
 * `TauCeti.vermaCentralCharacter_slTwoOmegaCenter`: `χ_λ(Ω) = t² + 2t`, and
   `TauCeti.vermaCentralCharacter_slTwoWeight_natCast`: `χ_n(Ω) = n (n + 2)`.
 * `TauCeti.dotAction_ofIdx_slTwoWeight`: the dot action of the simple reflection is `t ↦ -t - 2`.
-* `TauCeti.vermaCentralCharacter_eq_iff_slTwoCartanGenerator`: linkage for `sl₂`.
+* `TauCeti.vermaCentralCharacter_eq_iff_slTwoCartanGenerator`: linkage for `sl₂`, and
+  `TauCeti.subsingleton_vermaModuleHom_slTwo_of_ne`: over a field of characteristic zero, every
+  homomorphism `M(mu) → M(lam)` between Verma modules of unlinked weights is zero, for example
+  every homomorphism `M(-1) → M(1)`.
 * `TauCeti.range_hcProjection_slTwoPositiveBase` and
   `TauCeti.range_hcProjectionLinear_slTwoPositiveBase`: the images `K[t² + 2t]` and `K[t²]`.
 
@@ -236,6 +239,21 @@ theorem vermaCentralCharacter_eq_iff_slTwoCartanGenerator
     · rw [← vermaCentralCharacter_dotAction (slTwoPositiveBase K)
         (RootPairing.weylGroup.ofIdx _ (slTwoRootIndex K)) lam,
         dual_ext_slTwoCartanGenerator ((dotAction_ofIdx_slTwoCartanGenerator lam).trans h.symm)]
+
+/-- **Homomorphisms between `sl₂` Verma modules of unlinked weights vanish**, over a field of
+characteristic zero: if `mu(h) ≠ lam(h)` and `mu(h) ≠ -lam(h) - 2`, every homomorphism
+`M(mu) → M(lam)` is zero, because the two Verma modules have different central characters
+(`TauCeti.vermaCentralCharacter_eq_iff_slTwoCartanGenerator`). For example, every homomorphism
+`M(-1) → M(1)` is zero: with the linear action `s(1) = -1` of the Weyl group in place of the dot
+action `s·1 = -3`, the resolution of `L(1)` would need a nonzero one. -/
+theorem subsingleton_vermaModuleHom_slTwo_of_ne {lam mu : Module.Dual K (slTwoDiagonalCartan K)}
+    (h₁ : mu (slTwoCartanGenerator K) ≠ lam (slTwoCartanGenerator K))
+    (h₂ : mu (slTwoCartanGenerator K) ≠ -lam (slTwoCartanGenerator K) - 2) :
+    Subsingleton (VermaModule (slTwoPositiveBase K) mu →ₗ⁅K, SpecialLinear.sl (Fin 2) K⁆
+      VermaModule (slTwoPositiveBase K) lam) := by
+  refine subsingleton_of_forall_eq 0 fun φ ↦ by_contra fun hφ ↦ ?_
+  exact ((vermaCentralCharacter_eq_iff_slTwoCartanGenerator lam mu).mp
+    (VermaModule.vermaCentralCharacter_eq_of_ne_zero hφ).symm).elim h₁ h₂
 
 end Field
 

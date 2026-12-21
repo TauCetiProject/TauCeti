@@ -82,6 +82,11 @@ theorem toMeasure_toMarkedPointMeasure (N : TemporalPointMeasure E) :
     (N.toMarkedPointMeasure : Measure (ℝ≥0 × E)) = N :=
   (rfl)
 
+/-- The temporal coercion inherits σ-finiteness from the underlying marked point measure. -/
+instance (N : TemporalPointMeasure E) : SigmaFinite (N : Measure (ℝ≥0 × E)) := by
+  rw [← N.toMeasure_toMarkedPointMeasure]
+  infer_instance
+
 /-- A temporal point measure has no mass at time `0`. -/
 @[simp]
 theorem measure_zero_prod_univ (N : TemporalPointMeasure E) :

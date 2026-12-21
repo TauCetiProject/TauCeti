@@ -7,6 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Maps between scheme-theoretic fibres under base change
@@ -15,6 +18,15 @@ A commutative square of families induces a map between the fibres over correspon
 It commutes with the inclusions into the total spaces and with the induced residue-field map.
 For a cartesian square of families, the square over residue fields is the pullback square of
 `AlgebraicGeometry.isPullback_fiberToSpecResidueField_of_isPullback`.
+For an affine scalar extension, the fibre at a prime of the extended base can also be
+read directly as scalar extension of the original scheme to that prime's residue field.
+
+## Main declarations
+
+* `AlgebraicGeometry.Scheme.Hom.isPullback_fiber_pullback_fst`: the fibre of a base change
+  is the base change of the original morphism to the residue field of the chosen point.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_fiber_pullback_fst_over_spec`: the same square
+  over the spectrum of a commutative ring, with the bottom map induced by the algebra map.
 -/
 
 public section
@@ -27,12 +39,34 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
+variable {X Y S : Scheme.{u}}
+
 /-- Every scheme-theoretic fibre of a quasi-separated morphism is quasi-separated. -/
 instance quasiSeparatedSpace_fiber {X S : Scheme.{u}} (f : X ⟶ S)
     [QuasiSeparated f] (s : S) : QuasiSeparatedSpace (f.fiber s) := by
   have : QuasiSeparated (f.fiberToSpecResidueField s) :=
     inferInstanceAs (QuasiSeparated (pullback.snd f (S.fromSpecResidueField s)))
   exact quasiSeparatedSpace_of_quasiSeparated (f.fiberToSpecResidueField s)
+
+/-- The fibre of a base change of `f : X ⟶ S` over a point `y` of the new base `Y`
+is the base change of `f` along `Spec κ(y) ⟶ Y ⟶ S`. -/
+theorem isPullback_fiber_pullback_fst (p : Y ⟶ S) (f : X ⟶ S) (y : Y) :
+    IsPullback ((pullback.fst p f).fiberι y ≫ pullback.snd p f)
+      ((pullback.fst p f).fiberToSpecResidueField y) f (Y.fromSpecResidueField y ≫ p) :=
+  (IsPullback.of_hasPullback (pullback.fst p f) (Y.fromSpecResidueField y)).paste_horiz
+    (IsPullback.of_hasPullback p f).flip
+
+/-- Over an affine base `Spec R`, the fibre of a base change at `y` is the base change of `f`
+along the spectrum map of the canonical `R`-algebra structure on the residue field. -/
+theorem isPullback_fiber_pullback_fst_over_spec {R : Type u} [CommRing R]
+    [Y.Over (Spec (CommRingCat.of R))] (f : X ⟶ Spec (CommRingCat.of R)) (y : Y) :
+    IsPullback ((pullback.fst (Y ↘ Spec (CommRingCat.of R)) f).fiberι y ≫
+        pullback.snd (Y ↘ Spec (CommRingCat.of R)) f)
+      ((pullback.fst (Y ↘ Spec (CommRingCat.of R)) f).fiberToSpecResidueField y) f
+      (Spec.map (CommRingCat.ofHom (algebraMap R (Y.residueField y)))) := by
+  have h := isPullback_fiber_pullback_fst (Y ↘ Spec (CommRingCat.of R)) f y
+  rw [Scheme.fromSpecResidueField_comp_over] at h
+  exact h
 
 end AlgebraicGeometry.Scheme.Hom
 
@@ -75,3 +109,17 @@ theorem _root_.CategoryTheory.IsPullback.isPullback_fiberBaseChangeMap
   exact isPullback_fiberToSpecResidueField_of_isPullback H s'
 
 end CategoryTheory.CommSq
+
+namespace CategoryTheory.IsPullback
+
+/-- The residue fibre of a scalar extension is a scalar extension of the original scheme. -/
+theorem isPullback_residueFiber {k R : Type u} [CommRing k] [CommRing R] [Algebra k R]
+    {C X : Scheme.{u}} {g : X ⟶ C} {f : X ⟶ Spec (.of R)} {c : C ⟶ Spec (.of k)}
+    (hX : IsPullback g f c (Spec.algebraMap k R)) (p : PrimeSpectrum R) :
+    IsPullback (pullback.fst f (Spec.algebraMap R p.asIdeal.ResidueField) ≫ g)
+      (pullback.snd f (Spec.algebraMap R p.asIdeal.ResidueField)) c
+      (Spec.algebraMap k p.asIdeal.ResidueField) := by
+  simpa only [Spec.algebraMap_comp_algebraMap] using
+    (IsPullback.of_hasPullback f (Spec.algebraMap R p.asIdeal.ResidueField)).paste_horiz hX
+
+end CategoryTheory.IsPullback

@@ -75,6 +75,10 @@ dilate by `ε` of a fixed profile, which lies in `Lᵖ(ℝⁿ)` since `(2 - γ) 
   entries of the radial coefficient are not in VMO.
 * `TauCeti.PDE.ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq`: the non-divergence
   operator applied to an element of `W^{2,p}` equal to `‖x‖ ^ γ`, with its weak Hessian.
+* `TauCeti.PDE.ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero`: for
+  `b = (n + γ - 2) / (1 - γ)` it vanishes.
+* `TauCeti.PDE.exists_exponent_neg_lt_sub_two_mul_of_lt`: for `p < n` there is `0 < γ < 1` with
+  `p < n / (2 - γ)`, so that `‖x‖ ^ γ` lies in `W^{2,p}` on bounded sets.
 * `TauCeti.PDE.exists_radialCoefficient_not_exists_wkp`: for `1 ≤ p₀ < p < ∞` with `p₀ < n` and
   `n / 2 < p`, some such coefficient field has a `W^{2,p₀}` strong solution of the homogeneous
   equation on every bounded open set containing the origin that is not in `W^{2,p}` there.
@@ -270,13 +274,13 @@ theorem ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq (hγ : 2 - (n : �
 
 /-- For `1 ≤ p₀ < p < ∞` with `p₀ < n` and `n / 2 < p` there is `0 < γ < 1` with
 `p₀ < n / (2 - γ) ≤ p`, stated as `(γ - 2) p₀ > -n ≥ (γ - 2) p`. -/
-private theorem exists_exponent_lt_of_lt (hn : 2 ≤ n) {p₀ p : ℝ≥0∞} (hp : p ≠ ∞) (hp₀n : p₀ < n)
+private theorem exists_exponent_lt_of_lt {p₀ p : ℝ≥0∞} (hp : p ≠ ∞) (hp₀n : p₀ < n)
     (hpn : (n : ℝ≥0∞) / 2 < p) (hp₀p : p₀ < p) :
     ∃ γ : ℝ, 0 < γ ∧ γ < 1 ∧ -(n : ℝ) < (γ - 2) * p₀.toReal ∧ (γ - 2) * p.toReal ≤ -n := by
   have hp₀top : p₀ ≠ ∞ := hp₀n.ne_top
-  have hn0 : (2 : ℝ) ≤ n := by exact_mod_cast hn
   have hP₀n : p₀.toReal < n := by
     simpa using (ENNReal.toReal_lt_toReal hp₀top (ENNReal.natCast_ne_top n)).2 hp₀n
+  have hn0 : (0 : ℝ) < n := ENNReal.toReal_nonneg.trans_lt hP₀n
   have hPn : (n : ℝ) / 2 < p.toReal := by
     simpa [ENNReal.toReal_div] using
       (ENNReal.toReal_lt_toReal (ENNReal.div_ne_top (ENNReal.natCast_ne_top n) two_ne_zero)
@@ -309,10 +313,20 @@ private theorem exists_exponent_lt_of_lt (hn : 2 ≤ n) {p₀ p : ℝ≥0∞} (h
     have : 1 ≤ p.toReal / t := (one_le_div ht0).2 htp.le
     nlinarith
 
+/-- For `p < n` there is `0 < γ < 1` with `p < n / (2 - γ)`, stated as `-n < (γ - 2) p`: the
+condition under which `‖x‖ ^ γ` lies in `W^{2,p}` on bounded sets
+(`TauCeti.exists_wkp_two_value_ae_eq_norm_rpow`). -/
+theorem exists_exponent_neg_lt_sub_two_mul_of_lt {p : ℝ≥0∞} (hpn : p < n) :
+    ∃ γ : ℝ, 0 < γ ∧ γ < 1 ∧ -(n : ℝ) < (γ - 2) * p.toReal :=
+  -- Take the upper exponent of `exists_exponent_lt_of_lt` to be `n` itself.
+  (exists_exponent_lt_of_lt (ENNReal.natCast_ne_top n) hpn
+    (ENNReal.half_lt_self (pos_of_gt hpn).ne' (ENNReal.natCast_ne_top n)) hpn).imp
+    fun _ h => ⟨h.1, h.2.1, h.2.2.1⟩
+
 /-- For `2 - n < γ < 1` and `b = (n + γ - 2) / (1 - γ)`, an element of `W^{2,p}` equal to
 `‖x‖ ^ γ` solves `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = 0` almost everywhere with its weak Hessian, for
 `a = TauCeti.PDE.radialCoefficient 1 b`. -/
-private theorem ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero (hγ1 : γ < 1)
+theorem ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero (hγ1 : γ < 1)
     (hγ : 2 - (n : ℝ) < γ) {p : ℝ≥0∞} [Fact (1 ≤ p)] {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (W : Wkp volume Ω p 2)
     (hW : Wkp.value 2 W =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))]
@@ -350,7 +364,7 @@ theorem exists_radialCoefficient_not_exists_wkp (hn : 2 ≤ n) {p₀ p : ℝ≥0
         Wkp.value 2 W =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))]
           fun x => ‖x‖ ^ γ := by
   have hp₀top : p₀ ≠ ∞ := hp₀n.ne_top
-  obtain ⟨γ, hγ0, hγ1, hγp₀, hγp⟩ := exists_exponent_lt_of_lt hn hp hp₀n hpn hp₀p
+  obtain ⟨γ, hγ0, hγ1, hγp₀, hγp⟩ := exists_exponent_lt_of_lt hp hp₀n hpn hp₀p
   have hn0 : (2 : ℝ) ≤ n := by exact_mod_cast hn
   refine ⟨(n + γ - 2) / (1 - γ), γ, div_pos (by linarith) (by linarith), hγ0, hγ1,
     fun {Ω} hb h0 => ⟨?_, ?_⟩⟩

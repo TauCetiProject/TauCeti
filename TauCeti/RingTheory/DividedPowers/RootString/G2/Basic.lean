@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import TauCeti.Algebra.Ring.Commutator.G2
 public import TauCeti.RingTheory.DividedPowers.RootString.Basic
 
 /-!
@@ -16,8 +17,8 @@ Let `x`, `y`, `z`, `w`, `v`, and `s` belong to an associative algebra over `ℚ`
 x * y = y * x + z,   x * z = z * x + 2 • w,   x * w = w * x + 3 • v,   w * z = z * w + 3 • s,
 ```
 
-`v` and `s` commuting with `x`, `y` commuting with `z`, `w` commuting with `v`, and `s` commuting
-with `z`, `w`, and `v`. This is the situation of the two simple roots of a root system of type `G₂`,
+`x` commuting with `v`, and `y` commuting with `z`.
+This is the situation of the two simple roots of a root system of type `G₂`,
 `α` short and `β` long: with `x` and `y` the Chevalley root vectors of `α` and `β`, the divided
 powers `(ad x)ᵏ y / k!` of the inner derivation are the root vectors of `α + β`, `2α + β`, and
 `3α + β` up to sign, and `s` is the root vector of `3α + 2β`. Every one of the four brackets above
@@ -58,9 +59,6 @@ contributions to a summand of `d (k + 1)` add up to `b + 2c + 3d + 3e = k + 1`.
 
 * `TauCeti.Associative.mul_dividedPower_of_commutator_eq_two_nsmul`: moving one element across a
   divided power when the commutator itself has a central second commutator.
-* `TauCeti.Associative.commutator_eq_three_nsmul_of_commute`: the bracket `w * z = z * w + 3 • s`
-  is forced by the other type-`G₂` brackets, so a consumer holding a Chevalley basis need not
-  supply it separately.
 * `TauCeti.Associative.dividedPower_mul_dividedPower_of_commutator_eq_three_nsmul`: the
   coefficient-one straightening rule for the type-`G₂` root string.
 
@@ -76,6 +74,8 @@ public section
 namespace TauCeti.Associative
 
 open Finset
+
+attribute [local instance] HasUniqueDiv.of_module_rat
 
 variable {A : Type*} [Semiring A] [Algebra ℚ A] {x y z w v s : A}
 
@@ -176,67 +176,7 @@ theorem mul_dividedPower_of_commutator_eq_two_nsmul {a d : A} (hxz : x * z = z *
 
 /-! ## The bracket at the root `3α + 2β` -/
 
-/-- **The fifth bracket is forced.** In the type-`G₂` configuration the bracket of the root vectors
-of `α + β` and `2α + β` is not an independent datum: it is three times the root vector of `3α + 2β`
-that already appears as `⁅y, v⁆`. The proof is the Jacobi identity applied to `⁅x, ⁅y, w⁆⁆ = 0`.
-
-A consumer holding a Chevalley basis therefore supplies the four brackets along the `α`-string
-together with `⁅e_β, e_{3α+β}⁆`, and reads off the hypothesis
-`w * z = z * w + 3 • s` of the straightening rule below. -/
-theorem commutator_eq_three_nsmul_of_commute {B : Type*} [Ring B] {x y z w v s : B}
-    (hxy : x * y = y * x + z) (hxw : x * w = w * x + 3 • v) (hyw : Commute y w)
-    (hyv : y * v = v * y + s) :
-    w * z = z * w + 3 • s := by
-  have h1 : x * y * w = w * y * x + 3 • (v * y) + 3 • s + z * w := by
-    calc x * y * w = (y * x + z) * w := by rw [hxy]
-      _ = y * (x * w) + z * w := by rw [add_mul, mul_assoc]
-      _ = y * (w * x + 3 • v) + z * w := by rw [hxw]
-      _ = y * w * x + 3 • (y * v) + z * w := by rw [mul_add, mul_smul_comm, ← mul_assoc]
-      _ = w * y * x + 3 • (v * y + s) + z * w := by rw [hyw.eq, hyv]
-      _ = _ := by rw [smul_add]; abel
-  have h2 : x * y * w = w * y * x + 3 • (v * y) + w * z := by
-    calc x * y * w = x * (w * y) := by rw [mul_assoc, hyw.eq]
-      _ = (w * x + 3 • v) * y := by rw [← mul_assoc, hxw]
-      _ = w * (y * x + z) + 3 • (v * y) := by rw [add_mul, mul_assoc, hxy, smul_mul_assoc]
-      _ = w * y * x + w * z + 3 • (v * y) := by rw [mul_add, ← mul_assoc]
-      _ = _ := by abel
-  have h3 : w * y * x + 3 • (v * y) + (3 • s + z * w) =
-      w * y * x + 3 • (v * y) + w * z := by
-    rw [← add_assoc]
-    exact h1.symm.trans h2
-  rw [← add_left_cancel h3]
-  abel
-
 /-! ## Moving one element across a single normal-ordered monomial -/
-
--- Moving `x` across the tail `z⁽ᵇ⁾ w⁽ᶜ⁾ v⁽ᵈ⁾ s⁽ᵉ⁾` of a normal-ordered monomial releases three
--- terms: one trading a `z` for a `w`, one trading two `z`s for an `s`, and one trading a `w` for
--- a `v`.
-private theorem mul_dividedPower_quadruple (hxz : x * z = z * x + 2 • w)
-    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s) (hxv : Commute x v)
-    (hxs : Commute x s) (hwv : Commute w v) (hzs : Commute z s) (hws : Commute w s)
-    (hvs : Commute v s) (b c d e : ℕ) :
-    x * (dividedPower b z * (dividedPower c w * (dividedPower d v * dividedPower e s))) =
-      dividedPower b z * (dividedPower c w * (dividedPower d v * dividedPower e s)) * x +
-        (if 0 < c then (3 * (d + 1)) • (dividedPower b z * (dividedPower (c - 1) w *
-          (dividedPower (d + 1) v * dividedPower e s))) else 0) +
-        (if 0 < b then (2 * (c + 1)) • (dividedPower (b - 1) z * (dividedPower (c + 1) w *
-          (dividedPower d v * dividedPower e s))) else 0) +
-        (if 1 < b then (3 * (e + 1)) • (dividedPower (b - 2) z * (dividedPower c w *
-          (dividedPower d v * dividedPower (e + 1) s))) else 0) := by
-  -- The second commutator of `x` with `z` is `2 • (3 • s)`, which is what the divided powers of
-  -- `z` absorb into a single copy of `s`.
-  have haz : (2 • w) * z = z * (2 • w) + 2 • (3 • s) := by
-    rw [smul_mul_assoc, hwz, mul_smul_comm, smul_add]
-  -- Move `x` past `z⁽ᵇ⁾`, then past `w⁽ᶜ⁾ v⁽ᵈ⁾ s⁽ᵉ⁾`, of which only `w` fails to commute with `x`.
-  rw [← mul_assoc, mul_dividedPower_of_commutator_eq_two_nsmul hxz haz (hzs.smul_right 3) b,
-    add_mul, add_mul, mul_assoc, mul_dividedPower_mul_dividedPower_mul_of_commutator_eq_nsmul hxw
-      hxv (hxs.dividedPower_right e) hwv]
-  -- Absorb the new factor of each of the two released terms into its own divided power, the `s`
-  -- first commuting past `w⁽ᶜ⁾` and `v⁽ᵈ⁾`.
-  simp only [mul_add, mul_ite_zero, ite_zero_mul, mul_assoc, smul_mul_assoc,
-    ← succ_nsmul_dividedPower_succ_mul, (hws.symm.dividedPower_right c).left_comm,
-    (hvs.symm.dividedPower_right d).left_comm, self_mul_dividedPower, smul_smul, mul_smul_comm]
 
 -- Moving `x` across a normal-ordered monomial `y⁽ᵃ⁾ z⁽ᵇ⁾ w⁽ᶜ⁾ v⁽ᵈ⁾ s⁽ᵉ⁾` releases four terms: one
 -- trading a `y` for a `z`, one trading a `z` for a `w`, one trading two `z`s for an `s`, and one
@@ -244,8 +184,7 @@ private theorem mul_dividedPower_quadruple (hxz : x * z = z * x + 2 • w)
 -- `x` meets their factors.
 private theorem mul_dividedPower_quintuple (hxy : x * y = y * x + z)
     (hxz : x * z = z * x + 2 • w) (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
-    (hxv : Commute x v) (hxs : Commute x s) (hyz : Commute y z) (hwv : Commute w v)
-    (hzs : Commute z s) (hws : Commute w s) (hvs : Commute v s) (a b c d e : ℕ) :
+    (hxv : Commute x v) (hyz : Commute y z) (a b c d e : ℕ) :
     x * (dividedPower a y * (dividedPower b z * (dividedPower c w *
         (dividedPower d v * dividedPower e s)))) =
       dividedPower a y * (dividedPower b z * (dividedPower c w *
@@ -258,14 +197,22 @@ private theorem mul_dividedPower_quintuple (hxy : x * y = y * x + z)
           (dividedPower c w * (dividedPower d v * dividedPower (e + 1) s)))) else 0) +
         (if 0 < c then (3 * (d + 1)) • (dividedPower a y * (dividedPower b z *
           (dividedPower (c - 1) w * (dividedPower (d + 1) v * dividedPower e s)))) else 0) := by
+  let : Ring A := Algebra.semiringToRing ℚ
+  obtain ⟨hxs, _, _, _, hzs, hwv, hws, hvs⟩ := commute_of_g2_root_string hxy hxz hxw hwz hxv hyz
+    (.nat_of_hasUniqueDiv two_ne_zero) (.nat_of_hasUniqueDiv three_ne_zero)
+  have haz : (2 • w) * z = z * (2 • w) + 2 • (3 • s) := by
+    rw [smul_mul_assoc, hwz, mul_smul_comm, smul_add]
+  -- Cross y, then z, then w. The remaining v and s commute with x.
   rw [← mul_assoc, mul_dividedPower_of_commutator_eq' hxy hyz a, add_mul, mul_assoc,
-    mul_dividedPower_quadruple hxz hxw hwz hxv hxs hwv hzs hws hvs, mul_add, mul_add, mul_add,
-    ← mul_assoc]
-  -- Absorb the `z` released by `y⁽ᵃ⁾` into `z⁽ᵇ⁾`.
-  rw [ite_mul, zero_mul, mul_assoc (dividedPower (a - 1) y), ← succ_nsmul_dividedPower_succ_mul]
-  -- Left multiplication by `y⁽ᵃ⁾` passes through each case split and each scalar, after which the
-  -- four released terms are the stated ones up to the order of summation.
-  simp only [mul_ite, mul_zero, mul_smul_comm]
+    ← mul_assoc x (dividedPower b z),
+    mul_dividedPower_of_commutator_eq_two_nsmul hxz haz (hzs.smul_right 3) b,
+    add_mul, add_mul, mul_assoc (dividedPower b z) x,
+    mul_dividedPower_mul_dividedPower_mul_of_commutator_eq_nsmul hxw hxv
+      (hxs.dividedPower_right e) hwv]
+  -- Absorb each released factor, moving s past w and v first.
+  simp only [mul_add, mul_ite_zero, ite_zero_mul, mul_assoc, smul_mul_assoc,
+    ← succ_nsmul_dividedPower_succ_mul, (hws.symm.dividedPower_right c).left_comm,
+    (hvs.symm.dividedPower_right d).left_comm, self_mul_dividedPower, smul_smul, mul_smul_comm]
   abel
 
 /-! ## The divided-power series of the inner derivation -/
@@ -346,9 +293,8 @@ private theorem sum_g2Monomial_shift {n k : ℕ} {P Q : (ℕ × ℕ × ℕ × �
 -- lands on a genuine `g2Monomial` only after the arithmetic of its own shift is discharged. The
 -- quadruple is arbitrary: the step this names never used its membership in `g2SeriesIndex n k`.
 private theorem mul_g2Monomial (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
-    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s) (hxv : Commute x v)
-    (hxs : Commute x s) (hyz : Commute y z) (hwv : Commute w v) (hzs : Commute z s)
-    (hws : Commute w s) (hvs : Commute v s) (n : ℕ) (p : ℕ × ℕ × ℕ × ℕ) :
+    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
+    (hxv : Commute x v) (hyz : Commute y z) (n : ℕ) (p : ℕ × ℕ × ℕ × ℕ) :
     x * g2Monomial y z w v s n p =
       g2Monomial y z w v s n p * x +
         (if 0 < n - p.1 - p.2.1 - p.2.2.1 - 2 * p.2.2.2 then
@@ -367,36 +313,10 @@ private theorem mul_g2Monomial (hxy : x * y = y * x + z) (hxz : x * z = z * x + 
   have hB : 0 < b → n - (b - 1) - (c + 1) - d - 2 * e = n - b - c - d - 2 * e := by omega
   have hC : 1 < b → n - (b - 2) - c - d - 2 * (e + 1) = n - b - c - d - 2 * e := by omega
   have hD : 0 < c → n - b - (c - 1) - (d + 1) - 2 * e = n - b - c - d - 2 * e := by omega
-  have eqB : (if 0 < b then (2 * (c + 1)) •
-        (dividedPower (n - (b - 1) - (c + 1) - d - 2 * e) y * (dividedPower (b - 1) z *
-          (dividedPower (c + 1) w * (dividedPower d v * dividedPower e s)))) else 0) =
-      (if 0 < b then (2 * (c + 1)) •
-        (dividedPower (n - b - c - d - 2 * e) y * (dividedPower (b - 1) z *
-          (dividedPower (c + 1) w * (dividedPower d v * dividedPower e s)))) else 0) := by
-    split_ifs with h
-    · rw [hB h]
-    · rfl
-  have eqC : (if 1 < b then (3 * (e + 1)) •
-        (dividedPower (n - (b - 2) - c - d - 2 * (e + 1)) y * (dividedPower (b - 2) z *
-          (dividedPower c w * (dividedPower d v * dividedPower (e + 1) s)))) else 0) =
-      (if 1 < b then (3 * (e + 1)) •
-        (dividedPower (n - b - c - d - 2 * e) y * (dividedPower (b - 2) z *
-          (dividedPower c w * (dividedPower d v * dividedPower (e + 1) s)))) else 0) := by
-    split_ifs with h
-    · rw [hC h]
-    · rfl
-  have eqD : (if 0 < c then (3 * (d + 1)) •
-        (dividedPower (n - b - (c - 1) - (d + 1) - 2 * e) y * (dividedPower b z *
-          (dividedPower (c - 1) w * (dividedPower (d + 1) v * dividedPower e s)))) else 0) =
-      (if 0 < c then (3 * (d + 1)) •
-        (dividedPower (n - b - c - d - 2 * e) y * (dividedPower b z *
-          (dividedPower (c - 1) w * (dividedPower (d + 1) v * dividedPower e s)))) else 0) := by
-    split_ifs with h
-    · rw [hD h]
-    · rfl
   simp only [g2Monomial]
-  rw [mul_dividedPower_quintuple hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs
-    (n - b - c - d - 2 * e) b c d e, hA, eqB, eqC, eqD]
+  rw [mul_dividedPower_quintuple hxy hxz hxw hwz hxv hyz
+    (n - b - c - d - 2 * e) b c d e, hA]
+  simp +contextual only [hB, hC, hD]
 
 -- The four reindexings that identify the families released by `mul_g2Monomial` with the summands
 -- of the next term of the series: releasing a `z`, a `w`, an `s`, or a `v` respectively.
@@ -453,14 +373,13 @@ private theorem sum_nsmul_g2Monomial_eq_nsmul_g2Series (n k : ℕ) :
 -- exponents `(b, c, d, e)` is reached in four ways, with coefficients `b`, `2c`, `3e`, and `3d`
 -- respectively, which add up to `k + 1`.
 private theorem mul_g2Series (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
-    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s) (hxv : Commute x v)
-    (hxs : Commute x s) (hyz : Commute y z) (hwv : Commute w v) (hzs : Commute z s)
-    (hws : Commute w s) (hvs : Commute v s) (n k : ℕ) :
+    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
+    (hxv : Commute x v) (hyz : Commute y z) (n k : ℕ) :
     x * g2Series y z w v s n k =
       g2Series y z w v s n k * x + (k + 1) • g2Series y z w v s n (k + 1) := by
   rw [g2Series, Finset.mul_sum, Finset.sum_mul]
   -- Split off the four released families and reindex each onto the summands of the next term.
-  simp only [mul_g2Monomial hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs n, Finset.sum_add_distrib,
+  simp only [mul_g2Monomial hxy hxz hxw hwz hxv hyz n, Finset.sum_add_distrib,
     ← Finset.sum_filter, sum_g2Monomial_shift_z, sum_g2Monomial_shift_w, sum_g2Monomial_shift_s,
     sum_g2Monomial_shift_v, ← sum_nsmul_g2Monomial_eq_nsmul_g2Series]
   abel
@@ -501,8 +420,7 @@ theorem chainG2Index_degree_lt {m n : ℕ} {p : ℕ × ℕ × ℕ × ℕ}
 x * y = y * x + z,   x * z = z * x + 2 • w,   x * w = w * x + 3 • v,   w * z = z * w + 3 • s,
 ```
 
-that `v` and `s` commute with `x`, that `y` commutes with `z`, that `w` commutes with `v`, and that
-`s` commutes with `z`, `w`, and `v`. Then
+that `x` commutes with `v` and that `y` commutes with `z`. Then
 
 ```text
 x⁽ᵐ⁾ y⁽ⁿ⁾ = ∑ b + c + d + 2e ≤ n, b + 2c + 3d + 3e ≤ m,
@@ -515,8 +433,7 @@ Kostant integral lattice and base change to a ring of arbitrary characteristic. 
 `dividedPower_mul_dividedPower_of_commutator_eq_two_nsmul`. -/
 theorem dividedPower_mul_dividedPower_of_commutator_eq_three_nsmul (hxy : x * y = y * x + z)
     (hxz : x * z = z * x + 2 • w) (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
-    (hxv : Commute x v) (hxs : Commute x s) (hyz : Commute y z) (hwv : Commute w v)
-    (hzs : Commute z s) (hws : Commute w s) (hvs : Commute v s) (m n : ℕ) :
+    (hxv : Commute x v) (hyz : Commute y z) (m n : ℕ) :
     dividedPower m x * dividedPower n y =
       ∑ p ∈ chainG2Index m n,
         dividedPower (n - p.1 - p.2.1 - p.2.2.1 - 2 * p.2.2.2) y * dividedPower p.1 z *
@@ -525,7 +442,7 @@ theorem dividedPower_mul_dividedPower_of_commutator_eq_three_nsmul (hxy : x * y 
   classical
   have hseries := dividedPower_mul_of_ad_dividedPower_series (x := x)
     (d := g2Series y z w v s n)
-    m (fun k _ ↦ mul_g2Series hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs n k)
+    m (fun k _ ↦ mul_g2Series hxy hxz hxw hwz hxv hyz n k)
   rw [g2Series_zero] at hseries
   rw [hseries]
   simp only [mul_assoc]

@@ -264,7 +264,7 @@ theorem expect_conj_thetaChar_mul_thetaChar [Fintype G] [DecidableEq K]
     refine ⟨fun h_one ↦ eq_of_forall_thetaChar_apply_eq T φ hφ hT hx hy fun g ↦ ?_,
       fun h_eq ↦ MonoidHom.ext fun g ↦ ?_⟩
     · have h_one_g := DFunLike.congr_fun h_one g
-      rw [hf, MonoidHom.one_apply] at h_one_g
+      rw [hf, _root_.one_apply] at h_one_g
       exact (inv_mul_eq_one₀ (norm_ne_zero_iff.1 (by rw [h_norm]; exact one_ne_zero))).1 h_one_g
     · subst h_eq
       simpa [f] using MulChar.one_apply ((Group.isUnit g).map φ)

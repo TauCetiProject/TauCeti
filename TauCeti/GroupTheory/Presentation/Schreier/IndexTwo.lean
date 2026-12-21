@@ -470,7 +470,7 @@ theorem parityHom_toPresentedGroup (g : PresentedGroup (schreierRelators a e W))
   have hcomp : h.parityHom.comp (h.toPresentedGroup a e) = 1 := by
     ext y
     rw [MonoidHom.comp_apply, toPresentedGroup_of, map_mul, parityHom_of, parityHom_of,
-      MonoidHom.one_apply]
+      one_apply]
     decide
   exact DFunLike.congr_fun hcomp g
 

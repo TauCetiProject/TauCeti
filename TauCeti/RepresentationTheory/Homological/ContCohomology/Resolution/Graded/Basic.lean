@@ -313,7 +313,7 @@ variable {X} {H K : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H
 private noncomputable def resolutionModuleMap (f : TopRep.res (φ : H →* G) X ⟶ Y) :
     resolutionModuleComplex X ⟶ resolutionModuleComplex Y :=
   CochainComplex.ofHom (fun n ↦
-    let g := _root_.ContinuousCohomology.resolutionMap φ f (n + 1)
+    let g := TauCeti.ContinuousCohomology.resolutionResMap φ f (n + 1)
     ModuleCat.ofHom g.hom.toContinuousLinearMap.toLinearMap) fun n ↦ by
     apply ModuleCat.hom_ext
     apply LinearMap.ext
@@ -321,22 +321,22 @@ private noncomputable def resolutionModuleMap (f : TopRep.res (φ : H →* G) X 
     -- Forgetting to modules preserves the carrier and scalar action definitionally. This
     -- conversion only evaluates the `ofHom` components and composition on that same carrier;
     -- the differential itself is rewritten through its characteristic equation below.
-    change (_root_.ContinuousCohomology.resolutionMap φ f (n + 1 + 1)).hom
+    change (TauCeti.ContinuousCohomology.resolutionResMap φ f (n + 1 + 1)).hom
         (((resolutionModuleComplex X).d n (n + 1)).hom x) =
       ((resolutionModuleComplex Y).d n (n + 1)).hom
-        ((_root_.ContinuousCohomology.resolutionMap φ f (n + 1)).hom x)
+        ((TauCeti.ContinuousCohomology.resolutionResMap φ f (n + 1)).hom x)
     erw [resolutionModuleComplex_d_apply, resolutionModuleComplex_d_apply]
     exact (TauCeti.ContinuousCohomology.resolutionMap_d_apply φ f (n + 1) x).symm
 
 private theorem resolutionModuleMap_f_apply (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ)
     (x : (resolutionModuleComplex X).X n) :
     ((resolutionModuleMap φ f).f n).hom x =
-      (_root_.ContinuousCohomology.resolutionMap φ f (n + 1)).hom x := rfl
+      (TauCeti.ContinuousCohomology.resolutionResMap φ f (n + 1)).hom x := rfl
 
 /-- The map of the total shifted resolutions induced by a compatible pair: a continuous
-homomorphism `φ : H →ₜ* G` and a morphism `f : res φ X ⟶ Y`. It is Mathlib's
-`ContinuousCohomology.resolutionMap φ f`, `F ↦ f ∘ F ∘ φ`, in every degree. At `φ = id` it is
-the map induced by a coefficient morphism. -/
+homomorphism `φ : H →ₜ* G` and a morphism `f : res φ X ⟶ Y`. It is
+`TauCeti.ContinuousCohomology.resolutionResMap φ f`, `F ↦ f ∘ F ∘ φ`, in every degree. At
+`φ = id` it is the map induced by a coefficient morphism. -/
 noncomputable def gradedResolutionMap (f : TopRep.res (φ : H →* G) X ⟶ Y) :
     X.gradedResolutionModule →ₗ[R] Y.gradedResolutionModule :=
   CochainComplex.directSumMap (resolutionModuleMap φ f)
@@ -347,7 +347,7 @@ theorem gradedResolutionMap_lof (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : �
     gradedResolutionMap φ f
       (DirectSum.lof R ℕ (fun n ↦ (resolutionX X (n + 1)).V) n x) =
       DirectSum.lof R ℕ (fun n ↦ (resolutionX Y (n + 1)).V) n
-        ((_root_.ContinuousCohomology.resolutionMap φ f (n + 1)).hom x) := by
+        ((TauCeti.ContinuousCohomology.resolutionResMap φ f (n + 1)).hom x) := by
   have h := CochainComplex.directSumMap_lof (resolutionModuleMap φ f) n x
   erw [resolutionModuleComplex_lof, resolutionModuleComplex_lof,
     resolutionModuleMap_f_apply] at h
@@ -377,7 +377,7 @@ theorem gradedResolutionMap_augmentation (f : TopRep.res (φ : H →* G) X ⟶ Y
     gradedResolutionAugmentation_apply]
   apply congrArg (DirectSum.lof R ℕ (fun n ↦ (resolutionX Y (n + 1)).V) 0)
   have h := (TauCeti.ContinuousCohomology.resolutionMap_d_apply φ f 0 x).symm
-  erw [_root_.ContinuousCohomology.resolutionMap_zero] at h
+  rw [TauCeti.ContinuousCohomology.resolutionResMap_zero] at h
   exact h
 
 /-- The map of a compatible pair preserves the homogeneous degrees of the total resolutions. -/
@@ -433,7 +433,8 @@ theorem gradedResolutionMap_id :
   -- rule is applied by unification rather than by rewriting.
   exact (gradedResolutionMap_lof (ContinuousMonoidHom.id G) (𝟙 X) n x).trans
     (congrArg (DirectSum.lof R ℕ (fun n ↦ (resolutionX X (n + 1)).V) n)
-      (congrArg (fun g ↦ g.hom x) (_root_.ContinuousCohomology.resolutionMap_id X (n + 1))))
+      (congrArg (fun g ↦ g.hom x)
+        (TauCeti.ContinuousCohomology.resolutionResMap_id (n + 1))))
 
 /-- The maps of compatible pairs compose on the total resolutions. -/
 theorem gradedResolutionMap_comp (ψ : K →ₜ* H) {Z : TopRep.{max v w} R K}
@@ -447,7 +448,7 @@ theorem gradedResolutionMap_comp (ψ : K →ₜ* H) {Z : TopRep.{max v w} R K}
   simp only [LinearMap.comp_apply]
   rw [gradedResolutionMap_lof, gradedResolutionMap_lof, gradedResolutionMap_lof]
   have h := congrArg (fun h ↦ h.hom x)
-    (_root_.ContinuousCohomology.resolutionMap_comp φ ψ f g (n + 1))
+    (TauCeti.ContinuousCohomology.resolutionResMap_comp φ ψ f g (n + 1))
   exact congrArg (DirectSum.lof R ℕ (fun n ↦ (resolutionX Z (n + 1)).V) n) h
 
 end Maps
@@ -612,9 +613,8 @@ theorem gradedResolutionProjection_map (f : TopRep.res (φ : H →* G) X ⟶ Y)
     cases n with
     | zero =>
       rw [gradedResolutionProjection_lof_zero, gradedResolutionProjection_lof_zero,
-        _root_.ContinuousCohomology.resolutionMap_succ, hom_ofHom,
-        ContRepresentation.coind₁ResMap_apply, map_one,
-        _root_.ContinuousCohomology.resolutionMap_zero]
+        TauCeti.ContinuousCohomology.resolutionMap_succ_apply, map_one,
+        TauCeti.ContinuousCohomology.resolutionResMap_zero]
     | succ n =>
       rw [gradedResolutionProjection_lof_succ, gradedResolutionProjection_lof_succ, map_zero]
   | add x y hx hy => simp only [map_add, hx, hy]
@@ -634,8 +634,7 @@ theorem gradedResolutionHomotopy_map (f : TopRep.res (φ : H →* G) X ⟶ Y)
     | zero => rw [gradedResolutionHomotopy_lof_zero, gradedResolutionHomotopy_lof_zero, map_zero]
     | succ n =>
       rw [gradedResolutionHomotopy_lof_succ, gradedResolutionHomotopy_lof_succ,
-        gradedResolutionMap_lof, _root_.ContinuousCohomology.resolutionMap_succ φ f (n + 1),
-        hom_ofHom, ContRepresentation.coind₁ResMap_apply, map_one]
+        gradedResolutionMap_lof, TauCeti.ContinuousCohomology.resolutionMap_succ_apply, map_one]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 end Contraction

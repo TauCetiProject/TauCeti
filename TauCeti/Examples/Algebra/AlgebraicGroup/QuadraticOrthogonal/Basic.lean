@@ -18,7 +18,8 @@ Checks on the orthogonal group scheme `O(q)` of a quadratic form `q`
 * Over `𝔽₂` with `q = x²`, the polar form vanishes, so every element of `GL₁` preserves it, while
   `O(q)(A) = {a : a² = 1} = μ₂(A)`: in characteristic two `O(q)` is not the isometry group of the
   polar form.
-* Over `𝔽₂` with `q = xy`, `O(q)(𝔽₂)` consists of the identity and the swap `s`, and
+* Over `𝔽₂` with `q = xy`, `O(q)(𝔽₂)` consists of the identity and the swap `s`
+  (`TauCeti.QuadraticOrthogonal.mem_pointsSubgroup_proj_zero_one_zmod_two_iff`), and
   `det s = -1 = 1`.
 * Over `ℤ`, the root map `x_{ε₁}(a) = I + 2a E₁₂ - a E₂₃ - a² E₁₃` preserves `q₃ = x₁x₃ + x₂²`
   over every commutative ring, so it is a point of `O(q₃)`.
@@ -52,7 +53,7 @@ example {A : Type*} [CommRing A] [Algebra (ZMod 2) A] (g : GL (Fin 1) A) :
 
 /-- **`O(xy)(𝔽₂) = {1, s}`**: over `𝔽₂`, an invertible `2 × 2` matrix preserves `q = xy` exactly
 when it is the identity or the swap of the two coordinates. -/
-example (g : GL (Fin 2) (ZMod 2)) :
+theorem mem_pointsSubgroup_proj_zero_one_zmod_two_iff (g : GL (Fin 2) (ZMod 2)) :
     g ∈ pointsSubgroup (ZMod 2) 2 (QuadraticMap.proj 0 1) (ZMod 2) ↔
       (g : Matrix (Fin 2) (Fin 2) (ZMod 2)) = 1 ∨
         (g : Matrix (Fin 2) (Fin 2) (ZMod 2)) = !![0, 1; 1, 0] := by

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Multiplicity
-public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Spectrum
+public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.RestrictedEigenvalues
 
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Combinatorics.SimpleGraph.Degree

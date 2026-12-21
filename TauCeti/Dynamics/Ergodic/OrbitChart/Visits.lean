@@ -64,40 +64,31 @@ theorem exists_pos_measure_set_simultaneous_visits
   obtain ⟨ε, hε, hscale⟩ := ENNReal.exists_pos_mul_lt (a := volume K)
     hK.measure_lt_top.ne hδ.ne'
   refine ⟨ε, hε, fun Q hq hq' ↦ ?_⟩
-  let E (x : X) := {z ∈ K | f z • x ∉ Q}
-  let A := {x | volume (E x) < δ}
-  have hm : Measurable fun x ↦ volume (E x) :=
-    measurable_measure_prodMk_right
-      ((hK.measurableSet.preimage measurable_fst).inter (hq.compl.preimage hg))
-  have hA : μ A ≠ 0 := by
-    intro hz
-    have he : ∀ᵐ x ∂μ, δ ≤ volume (E x) :=
-      (measure_eq_zero_iff_ae_notMem.mp hz).mono fun _ h ↦ le_of_not_gt h
-    have h := lintegral_mono_ae he
-    rw [lintegral_const, measure_univ, mul_one] at h
-    have he' : (∫⁻ x, volume (E x) ∂μ) = μ Qᶜ * volume K :=
-      lintegral_measure_smul_mem volume (hg hq.compl) hμ hq.compl hK.measurableSet
-    exact hscale.not_ge (h.trans (he'.le.trans (mul_le_mul_left hq'.le _)))
-  refine ⟨A, measurableSet_lt hm measurable_const, hA, ?_⟩
+  let E (x : X) := {z ∈ K | f z • x ∈ Qᶜ}
+  obtain ⟨A, hm, hA, ha⟩ := exists_measure_visits_le volume (f := f) (hg hq.compl) hμ
+    hq.compl hK.measurableSet (δ := δ) (by
+      rw [measure_univ, mul_one]
+      exact (mul_le_mul_left hq'.le _).trans_lt hscale)
+  refine ⟨A, hm, hA, ?_⟩
   intro x hx y hy θ ht hb p hp
   by_contra! hh
   have hs : D ≤ᵐ[volume] E x ∪ (D ∩ θ ⁻¹' E y) := by
     filter_upwards [hp] with u hu hud
     by_cases hx' : f u • x ∈ Q
     · exact Or.inr ⟨hud, closedBall_subset_closedBall (le_max_right ..) (ht hud),
-        hh u hud hu hx'⟩
-    exact Or.inl ⟨closedBall_subset_closedBall (le_max_left ..) hud, hx'⟩
+        (mem_compl_iff Q _).mpr (hh u hud hu hx')⟩
+    exact Or.inl ⟨closedBall_subset_closedBall (le_max_left ..) hud, (mem_compl_iff Q _).mpr hx'⟩
   have hl := hb.volume_inter_preimage_le (E y)
   rw [Fintype.card_fin] at hl
-  have ha : volume (E x) ≤ δ := le_of_lt hx
-  have ha' : volume (E y) ≤ δ := le_of_lt hy
+  have hxδ : volume (E x) ≤ δ := ha x hx
+  have hyδ : volume (E y) ≤ δ := ha y hy
   have hlt : δ + (L : ℝ≥0∞) ^ k * δ < volume D := by
     simpa only [mul_comm δ, add_mul, one_mul] using hsmall
   apply hlt.not_ge
   calc
     volume D ≤ volume (E x ∪ (D ∩ θ ⁻¹' E y)) := measure_mono_ae hs
     _ ≤ volume (E x) + volume (D ∩ θ ⁻¹' E y) := measure_union_le _ _
-    _ ≤ δ + (L : ℝ≥0∞) ^ k * volume (E y) := add_le_add ha hl
-    _ ≤ δ + (L : ℝ≥0∞) ^ k * δ := add_le_add le_rfl (mul_le_mul_right ha' _)
+    _ ≤ δ + (L : ℝ≥0∞) ^ k * volume (E y) := add_le_add hxδ hl
+    _ ≤ δ + (L : ℝ≥0∞) ^ k * δ := add_le_add le_rfl (mul_le_mul_right hyδ _)
 
 end MeasureTheory

@@ -82,7 +82,7 @@ theorem cyclotomic_four (R : Type*) [Ring R] : cyclotomic 4 R = X ^ 2 + 1 := by
     simp
   calc cyclotomic 4 ℤ = expand ℤ 2 (cyclotomic 2 ℤ) := by
         simpa only [Nat.reduceMul] using
-          (cyclotomic_expand_eq_cyclotomic Nat.prime_two (dvd_refl 2) (R := ℤ)).symm
+          (expand_cyclotomic_of_dvd (dvd_refl 2) (R := ℤ)).symm
     _ = X ^ 2 + 1 := by simp only [cyclotomic_two, map_add, expand_X, map_one]
 
 end TauCeti
@@ -104,7 +104,7 @@ theorem cyclotomic_twelve (R : Type*) [Ring R] : cyclotomic 12 R = X ^ 4 - X ^ 2
     rw [← map_cyclotomic_int, this]
     simp
   rw [show (12 : ℕ) = 6 * 2 from rfl,
-    ← cyclotomic_expand_eq_cyclotomic Nat.prime_two (by decide), cyclotomic_six]
+    ← expand_cyclotomic_of_dvd (m := 2) (n := 6) (by decide), cyclotomic_six]
   simp only [map_add, map_sub, map_pow, expand_X, map_one]
   ring
 
@@ -115,7 +115,7 @@ theorem cyclotomic_eighteen (R : Type*) [Ring R] : cyclotomic 18 R = X ^ 6 - X ^
     rw [← map_cyclotomic_int, this]
     simp
   rw [show (18 : ℕ) = 6 * 3 from rfl,
-    ← cyclotomic_expand_eq_cyclotomic Nat.prime_three (by decide), cyclotomic_six]
+    ← expand_cyclotomic_of_dvd (m := 3) (n := 6) (by decide), cyclotomic_six]
   simp only [map_add, map_sub, map_pow, expand_X, map_one]
   ring
 

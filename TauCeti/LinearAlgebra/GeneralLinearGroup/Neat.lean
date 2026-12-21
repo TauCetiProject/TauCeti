@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Unipotent
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
@@ -161,12 +162,7 @@ theorem isNeat_congrLinearEquiv_iff (e : V ≃ₗ[K] W) (g : GeneralLinearGroup 
 @[simp]
 theorem eigenvalueSubgroup_conj (g h : GeneralLinearGroup K V) :
     eigenvalueSubgroup (h * g * h⁻¹) = eigenvalueSubgroup g := by
-  have hconj : congrLinearEquiv (toLinearEquiv h) g = h * g * h⁻¹ := by
-    refine Units.ext <| LinearMap.ext fun v ↦ ?_
-    have hinv : h.toLinearEquiv.symm v = ((h⁻¹ : GeneralLinearGroup K V) : End K V) v := by
-      simp [← coe_toLinearEquiv, toLinearEquiv_inv]
-    simp [hinv]
-  rw [← hconj, eigenvalueSubgroup_congrLinearEquiv]
+  rw [← congrLinearEquiv_toLinearEquiv, eigenvalueSubgroup_congrLinearEquiv]
 
 /-- Neatness is invariant under conjugation. -/
 @[simp]

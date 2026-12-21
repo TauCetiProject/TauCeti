@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.Analysis.AbsoluteValue.Rpow
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
+import Mathlib.Analysis.Normed.Field.Ultra
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.NumberTheory.NumberField.PlacesOver.Place
 
@@ -76,7 +77,7 @@ theorem exists_infinitePlace_rpow_eq (hv : ¬ IsNonarchimedean v) :
   -- `v` is bounded on the integers unless its restriction to `ℚ` is nontrivial.
   have hnt : (v.under ℚ).IsNontrivial := by
     by_contra h
-    refine hv (isNonarchimedean_of_forall_natCast_le_one fun n ↦ ?_)
+    refine hv (AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one.mpr fun n ↦ ?_)
     rcases eq_or_ne (n : ℚ) 0 with hn | hn
     · simp [show (n : K) = 0 by exact_mod_cast hn]
     · have := (v.under ℚ).not_isNontrivial_iff.mp h _ hn

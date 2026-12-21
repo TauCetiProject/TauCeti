@@ -34,9 +34,11 @@ slit plane `{z : ℂ | -z ∈ Complex.slitPlane}`, agreement on the cut unit bal
 integers `{w : ℂ | ∀ n : ℕ, w ≠ -(n : ℂ)}`, agreement on the open right half-plane `0 < w.re`
 determines a holomorphic function uniquely (`AnalyticOnNhd.eqOn_forall_ne_neg_natCast_of_re_pos`).
 
-At a real point, the order of vanishing of a holomorphic function equals the order of vanishing
-of its restriction to the real line (`AnalyticAt.analyticOrderAt_comp_ofReal`). This lets the
-order of a real analytic function be read off any holomorphic extension of it.
+At a real point, restricting a holomorphic function to the real line yields a real-analytic
+function (`AnalyticAt.comp_ofReal`), and the order of vanishing of a holomorphic function equals
+the order of vanishing of its restriction to the real line
+(`AnalyticAt.analyticOrderAt_comp_ofReal`). This lets the order of a real analytic function be
+read off any holomorphic extension of it.
 -/
 
 public section
@@ -168,6 +170,12 @@ theorem AnalyticOnNhd.eqOn_forall_ne_neg_natCast_of_re_pos {f g : ℂ → E}
   simp only [Complex.one_re, Complex.neg_re, Complex.natCast_re] at hre
   linarith [n.cast_nonneg (α := ℝ)]
 
+/-- Restricting a complex-analytic function `f` at a real point `t` to the real line yields a
+real-analytic function at `t`. -/
+theorem AnalyticAt.comp_ofReal {f : ℂ → E} {t : ℝ} (hf : AnalyticAt ℂ f t) :
+    AnalyticAt ℝ (fun s : ℝ ↦ f s) t :=
+  (hf.restrictScalars (𝕜 := ℝ)).comp (Complex.ofRealCLM.analyticAt t)
+
 /-- At a real point `t`, a holomorphic function `f` and its restriction `s ↦ f s` to the real line
 vanish to the same order. -/
 theorem AnalyticAt.analyticOrderAt_comp_ofReal {f : ℂ → E} {t : ℝ} (hf : AnalyticAt ℂ f t) :
@@ -178,10 +186,7 @@ theorem AnalyticAt.analyticOrderAt_comp_ofReal {f : ℂ → E} {t : ℝ} (hf : A
     exact hT.eventually (analyticOrderAt_eq_top.1 htop)
   obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 htop
   obtain ⟨g, hg, hg0, hfg⟩ := hf.analyticOrderAt_eq_natCast.1 hn.symm
-  have hr : AnalyticAt ℝ (fun s : ℝ => f s) t :=
-    (hf.restrictScalars (𝕜 := ℝ)).comp (Complex.ofRealCLM.analyticAt t)
-  rw [← hn, hr.analyticOrderAt_eq_natCast]
-  refine ⟨fun s : ℝ => g s, (hg.restrictScalars (𝕜 := ℝ)).comp (Complex.ofRealCLM.analyticAt t),
-    hg0, ?_⟩
+  rw [← hn, hf.comp_ofReal.analyticOrderAt_eq_natCast]
+  refine ⟨fun s : ℝ => g s, hg.comp_ofReal, hg0, ?_⟩
   filter_upwards [hT.eventually hfg] with s hs
   rw [hs, ← Complex.ofReal_sub, ← Complex.ofReal_pow, Complex.coe_smul]

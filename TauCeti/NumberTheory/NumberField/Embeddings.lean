@@ -36,8 +36,9 @@ to completions.
   dimensional subalgebra over any field.
 * `RingHom.finiteDimensional_intermediateFieldAdjoin_range`: the image of a number field in a field
   extension of `L` generates an intermediate field finite dimensional over `L`.
-* `RingHom.comp_left_bijective`: a ring homomorphism from an algebraically closed field of
-  characteristic zero to a field induces a bijection on the embeddings of a number field.
+* `RingHom.comp_left_bijective` and `RingHom.compLeftEquiv`: a ring homomorphism from an
+  algebraically closed field of characteristic zero to a field induces an equivalence on the
+  embeddings of a number field.
 * `Module.finrank_mul_finrank_of_numberField`: degrees multiply over a number field even if the
   three embeddings do not form a commuting triangle.
 -/
@@ -114,6 +115,30 @@ theorem comp_left_bijective {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A]
       ⟨fun σ τ h ↦ RingHom.ext fun x ↦ (j.comp ι).injective (DFunLike.congr_fun h x),
         by rw [NumberField.Embeddings.card, NumberField.Embeddings.card]⟩).2 (j.comp σ)
   exact ⟨τ, RingHom.ext fun x ↦ j.injective (DFunLike.congr_fun hτ x)⟩
+
+/-- Composition with a field homomorphism from an algebraically closed characteristic-zero
+field gives an equivalence on the embeddings of a number field. -/
+noncomputable def compLeftEquiv {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A] [Field B]
+    (ι : A →+* B) : (K →+* A) ≃ (K →+* B) :=
+  Equiv.ofBijective _ (ι.comp_left_bijective (K := K))
+
+@[simp]
+theorem compLeftEquiv_apply {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A] [Field B]
+    (ι : A →+* B) (σ : K →+* A) :
+    ι.compLeftEquiv σ = ι.comp σ := by
+  simp only [compLeftEquiv, Equiv.ofBijective_apply]
+
+@[simp]
+theorem compLeftEquiv_symm_apply_comp {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A]
+    [Field B] (ι : A →+* B) (σ : K →+* A) :
+    (ι.compLeftEquiv (K := K)).symm (ι.comp σ) = σ := by
+  rw [← compLeftEquiv_apply, Equiv.symm_apply_apply]
+
+@[simp]
+theorem comp_compLeftEquiv_symm_apply {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A]
+    [Field B] (ι : A →+* B) (σ : K →+* B) :
+    ι.comp ((ι.compLeftEquiv (K := K)).symm σ) = σ := by
+  rw [← compLeftEquiv_apply, Equiv.apply_symm_apply]
 
 /-- The image of a number field `K` in an `L`-algebra `A` generates a finite dimensional
 `L`-subalgebra: it is spanned by the images of a `ℚ`-basis of `K`. -/

@@ -77,6 +77,20 @@ lemma _root_.Set.integer_mono {S S' : Set (HeightOneSpectrum R)} (h : S ⊆ S') 
     S.integer K ≤ S'.integer K :=
   fun _ hx ↦ (Set.mem_integer_iff ..).2 fun v hv ↦ (Set.mem_integer_iff ..).1 hx v (hv <| h ·)
 
+/-- The `T`-integers as a subalgebra of `K` over the `S`-integers for `S ⊆ T`. -/
+noncomputable def _root_.Set.integerSubalgebra {S T : Set (HeightOneSpectrum R)}
+    (h : S ⊆ T) : Subalgebra (S.integer K) K where
+  toSubsemiring := (T.integer K).toSubsemiring
+  algebraMap_mem' x := Set.integer_mono K h x.property
+
+/-- An element of `K` belongs to the `S`-integer subalgebra `Set.integerSubalgebra K h`
+if and only if it belongs to `T.integer K`. -/
+@[simp]
+lemma _root_.Set.mem_integerSubalgebra {S T : Set (HeightOneSpectrum R)}
+    (h : S ⊆ T) {x : K} :
+    x ∈ Set.integerSubalgebra K h ↔ x ∈ T.integer K :=
+  Iff.rfl
+
 /-- The integers outside the empty set of primes are exactly the images of the base ring. -/
 lemma _root_.Set.mem_integer_empty_iff {x : K} :
     x ∈ (∅ : Set (HeightOneSpectrum R)).integer K ↔ ∃ a : R, algebraMap R K a = x := by

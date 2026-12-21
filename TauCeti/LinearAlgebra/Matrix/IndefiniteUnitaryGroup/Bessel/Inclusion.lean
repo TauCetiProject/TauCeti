@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SemidirectProduct.Graph
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 
 /-!
@@ -37,10 +36,13 @@ the split basis.
   inclusion of `X₀`.
 * When `N` is not a zero divisor, the group `H = H_{ϱ+1}` of elements fixing `e_a`, `e*_a` and
   `z` is exactly `ι(U(κ))` (`TauCeti.range_splitInclusion`).
-* `ι(U(κ))` normalises the unipotent Bessel group `U`
-  (`TauCeti.splitInclusion_mem_normalizer_besselU`), so `U(κ)` acts on `U` by conjugation through
-  `ι` (`Subgroup.semidirectGraphAction`), and left multiplication by `ι(h)` intertwines the action
-  of `U` on `G` with this conjugation (`TauCeti.splitInclusion_mul_smul`).
+* The block on the `x_i` of an element of the Bessel subgroup `S` is unitary
+  (`TauCeti.submatrix_mem_unitaryGroup_of_mem_besselS`).
+* `ι(U(κ))` lies in the Bessel subgroup `S` (`TauCeti.splitInclusion_mem_besselS`). Hence it
+  normalises the unipotent Bessel group `U` (`TauCeti.splitInclusion_mem_normalizer_besselU`), so
+  `U(κ)` acts on `U` by conjugation through `ι` (`Subgroup.semidirectGraphAction`), and left
+  multiplication by `ι(h)` intertwines the action of `U` on `G` with this conjugation
+  (`TauCeti.splitInclusion_mul_smul`).
 * The unipotent Bessel group `U` meets `ι(U(κ))` only in `1`
   (`TauCeti.splitInclusion_mem_besselU_iff`, `TauCeti.disjoint_besselU_range_splitInclusion`),
   hence so does `U⁰ ⊆ U` (`TauCeti.disjoint_besselU0_range_splitInclusion`).
@@ -133,6 +135,11 @@ theorem splitInclusion_mem_floorFixingSubgroup (N : R) (h : unitaryGroup κ R) :
   · simp at hj
   all_goals rcases i with a | (k | ⟨⟩) | a <;> simp [Matrix.one_apply]
 
+/-- The embedding `ι` of `U(κ)` takes values in the Bessel subgroup `S`. -/
+theorem splitInclusion_mem_besselS (N : R) (h : unitaryGroup κ R) :
+    splitInclusion ϱ N h ∈ besselS ϱ (middleGram (κ := κ) N) :=
+  besselH_le_besselS (splitInclusion_mem_floorFixingSubgroup N h)
+
 /-- `ι` is injective. -/
 theorem splitInclusion_injective (N : R) :
     Function.Injective (splitInclusion (κ := κ) ϱ N) := by
@@ -144,39 +151,57 @@ theorem splitInclusion_injective (N : R) :
 
 variable {N : R}
 
-section Rows
+section BesselS
 
-variable {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
-  (hG : star G * splitGram ϱ (middleGram N) * G = splitGram ϱ (middleGram N))
-include hG
+variable {s : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
+  (hs : s ∈ besselS ϱ (middleGram N))
+include hs
 
-/-- If the rows of an isometry at the `e*_a` and at `z` are those of the identity, its block on
-the `x_i` is unitary. -/
-private theorem conjTranspose_mul_xBlock
-    (hes : ∀ a j, G (.inr (.inr a)) j =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inr (.inr a)) j)
-    (hz : ∀ j, G (BesselIndex.z ϱ κ) j =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (BesselIndex.z ϱ κ) j) :
-    (G.submatrix (fun i : κ ↦ .inr (.inl (.inl i))) fun i ↦ .inr (.inl (.inl i)))ᴴ *
-      G.submatrix (fun i : κ ↦ .inr (.inl (.inl i))) (fun i ↦ .inr (.inl (.inl i))) = 1 := by
-  ext i j
-  have := congrFun₂ hG (.inr (.inl (.inl i))) (.inr (.inl (.inl j)))
+local notation:max "mat" s:max => ((s : GL (BesselIndex ϱ κ) R) :
+  Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+
+/-- The column at `z` of an element of the Bessel subgroup is that of `1`, except at the `e_a`. -/
+theorem apply_inr_z_of_mem_besselS (k : (κ ⊕ Unit) ⊕ Fin ϱ) :
+    mat s (.inr k) (BesselIndex.z ϱ κ) =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inr k) (BesselIndex.z ϱ κ) := by
+  rw [← besselFrame_last]
+  refine apply_besselFrame_of_mem_partialUnitriangularSubgroup hs (b := Fin.last ϱ) (by simp) ?_
+  rcases k with k | k
+  · simp
+  · simp only [Fin.val_last, splitLevel_eStar]
+    omega
+
+/-- The entries at the rows `e*_a` and the columns of the middle block vanish on the Bessel
+subgroup. -/
+theorem apply_eStar_middle_of_mem_besselS (a : Fin ϱ) (j : κ ⊕ Unit) :
+    mat s (.inr (.inr a)) (.inr (.inl j)) = 0 :=
+  blockTriangular_of_mem_besselS hs (by simp only [splitLevel_eStar, splitLevel_middle]; omega)
+
+/-- The entries at `(z, x_j)` of an element of the Bessel subgroup are killed by `N`. -/
+theorem mul_apply_z_x_of_mem_besselS (j : κ) :
+    N * mat s (BesselIndex.z ϱ κ) (.inr (.inl (.inl j))) = 0 := by
+  have h := congrFun₂ (mem_unitaryGroupOf_iff.1 s.property) (BesselIndex.z ϱ κ)
+    (.inr (.inl (.inl j)))
+  have hz := apply_inr_z_of_mem_besselS hs
+  have he := apply_eStar_middle_of_mem_besselS hs
   -- `simp` writes the index `z` as `inr (inl (inr ()))`, so unfold the abbreviation.
+  simp only [BesselIndex.z] at hz h ⊢
+  simpa [Matrix.mul_apply, Fintype.sum_sum_type, hz, he, Matrix.one_apply] using h
+
+/-- The block on the `x_i` of an element of the Bessel subgroup is unitary. -/
+theorem submatrix_mem_unitaryGroup_of_mem_besselS :
+    (mat s).submatrix (fun i : κ ↦ .inr (.inl (.inl i))) (fun i ↦ .inr (.inl (.inl i))) ∈
+      unitaryGroup κ R := by
+  rw [mem_unitaryGroup_iff']
+  ext i j
+  have h := congrFun₂ (mem_unitaryGroupOf_iff.1 s.property) (.inr (.inl (.inl i)))
+    (.inr (.inl (.inl j)))
+  have hz := mul_apply_z_x_of_mem_besselS hs
+  have he := apply_eStar_middle_of_mem_besselS hs
   simp only [BesselIndex.z] at hz
-  simpa [Matrix.mul_apply, Fintype.sum_sum_type, hes, hz, Matrix.one_apply] using this
+  simpa [Matrix.mul_apply, Fintype.sum_sum_type, he, hz, mul_assoc, Matrix.one_apply] using h
 
-end Rows
-
-/-- When `N` is not a zero divisor, the block on the `x_i` of an element fixing the frame
-`e₀, …, e_{ϱ-1}, z` is unitary. -/
-private theorem xBlock_mem_unitaryGroup_of_mem_frameFixingSubgroup (hN : IsLeftRegular N)
-    {s : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
-    (hs : s ∈ frameFixingSubgroup ϱ (middleGram N)) :
-    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
-      (fun i : κ ↦ .inr (.inl (.inl i))) (fun i ↦ .inr (.inl (.inl i))) ∈ unitaryGroup κ R := by
-  rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
-  exact conjTranspose_mul_xBlock (mem_unitaryGroupOf_iff.1 s.property)
-    (apply_eStar_of_mem_frameFixingSubgroup hs) (apply_z_row_of_mem_frameFixingSubgroup hN hs)
+end BesselS
 
 /-- **The fixer of the floors below `ϱ + 1` is the unitary group of `X₀`.** When `N` is not a zero
 divisor, the elements of the unitary group of the split form of `diag(1_κ, -N)` that fix `e_a`,
@@ -201,7 +226,7 @@ theorem range_splitInclusion (hN : IsLeftRegular N) :
   have hinl (a : Fin ϱ) (j : BesselIndex ϱ κ) : G (.inl a) j = _ :=
     apply_inl_row_of_mem_floorFixingSubgroup hg (by omega) j
   have hz j : G (BesselIndex.z ϱ κ) j = _ := apply_z_row_of_mem_frameFixingSubgroup hN hframe j
-  refine ⟨⟨_, xBlock_mem_unitaryGroup_of_mem_frameFixingSubgroup hN hframe⟩, ?_⟩
+  refine ⟨⟨_, submatrix_mem_unitaryGroup_of_mem_besselS (besselH_le_besselS hg)⟩, ?_⟩
   -- `simp` writes the index `z` as `inr (inl (inr ()))`, so unfold the abbreviation.
   simp only [BesselIndex.z] at hz hz'
   ext (a | (i | ⟨⟩) | a) (b | (j | ⟨⟩) | b)
@@ -247,7 +272,10 @@ theorem exists_mem_besselU0_mul_splitInclusion (hN : IsLeftRegular N)
   have hz' i : G i (BesselIndex.z ϱ κ) = _ := apply_z_of_mem_frameFixingSubgroup hs i
   have hes a j : G (.inr (.inr a)) j = _ := apply_eStar_of_mem_frameFixingSubgroup hs a j
   have hz j : G (BesselIndex.z ϱ κ) j = _ := apply_z_row_of_mem_frameFixingSubgroup hN hs j
-  set h : unitaryGroup κ R := ⟨_, xBlock_mem_unitaryGroup_of_mem_frameFixingSubgroup hN hs⟩
+  have hsS : s ∈ besselS ϱ (middleGram N) :=
+    (mem_partialUnitriangularSubgroup_iff_frame le_rfl).2 fun b _ i _ ↦
+      (mem_frameFixingSubgroup ϱ _).1 hs i _ ⟨b, rfl⟩
+  set h : unitaryGroup κ R := ⟨_, submatrix_mem_unitaryGroup_of_mem_besselS hsS⟩
   refine ⟨s * (splitInclusion ϱ N h)⁻¹, ?_, h, (inv_mul_cancel_right _ _).symm⟩
   -- The matrix of `s ι(h)⁻¹` agrees with `G` outside the columns of the `x_i`, and there it is
   -- `G` times `star h`.
@@ -289,7 +317,7 @@ theorem splitInclusion_mem_normalizer_besselU (h : unitaryGroup κ R) :
     splitInclusion ϱ N h ∈
       Subgroup.normalizer (besselU ϱ (middleGram (κ := κ) N) :
         Set (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))) :=
-  besselS_le_normalizer_besselU (besselH_le_besselS (splitInclusion_mem_floorFixingSubgroup N h))
+  besselS_le_normalizer_besselU (splitInclusion_mem_besselS N h)
 
 /-- Left multiplication by `ι(h)` intertwines the action of `U` on `G` with its conjugate by
 `ι(h)`: `ι(h) (n y) = (ι(h) n ι(h)⁻¹) (ι(h) y)`. -/

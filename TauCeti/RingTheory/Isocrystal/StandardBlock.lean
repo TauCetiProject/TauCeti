@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.WittVector.Isocrystal
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Algebra.Ring.Hom
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!

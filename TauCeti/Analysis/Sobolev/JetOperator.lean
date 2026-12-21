@@ -25,7 +25,9 @@ pointwise, `f ↦ (z ↦ M z (f z))`. For a measure `μ` on the plane, an expone
 `M` essentially bounded for `μ`, this is a bounded operator `Lᵖ(μ, V × V × V) → Lᵖ(μ, W)`
 (`TauCeti.jetOperator p`), the operator-valued multiplication operator
 `MeasureTheory.Lp.operatorMultiplication p`; otherwise it is `0`, so a coefficient field with a
-nonzero operator is essentially bounded (`TauCeti.memLp_of_jetOperator_ne_zero`). It is additive
+nonzero operator is essentially bounded (`TauCeti.memLp_of_jetOperator_ne_zero`), as is one whose
+operator, restricted to a Sobolev space, has a right inverse into a nontrivial `Lᵖ` space
+(`TauCeti.memLp_of_jetOperator_comp_comp_eq_id`). It is additive
 in `M` (`TauCeti.jetOperator_add`), negating `M` negates it (`TauCeti.jetOperator_neg`), and
 multiplying `M` by an essentially bounded scalar function multiplies its values pointwise
 (`TauCeti.coeFn_jetOperator_smul`). A coefficient field acting on values only and vanishing off a
@@ -124,6 +126,19 @@ theorem jetOperator_of_not_memLp {μ : Measure (ℝ × ℝ)} {M : ℝ × ℝ →
 theorem memLp_of_jetOperator_ne_zero {μ : Measure (ℝ × ℝ)} {M : ℝ × ℝ → V × V × V →L[ℝ] W}
     (h : jetOperator p μ M ≠ 0) : MemLp M ∞ μ :=
   not_not.1 (mt jetOperator_of_not_memLp h)
+
+/-- A coefficient field is essentially bounded as soon as its first-order operator, restricted
+along some `ι`, has a right inverse into a nontrivial `Lᵖ` space: otherwise the operator is `0` by
+convention. This applies to every Sobolev realization `(jetOperator p μ M).comp ι` of a
+first-order operator that has a right inverse. -/
+theorem memLp_of_jetOperator_comp_comp_eq_id {μ : Measure (ℝ × ℝ)}
+    {M : ℝ × ℝ → V × V × V →L[ℝ] W} [Nontrivial (Lp W p μ)] {X : Type*} [TopologicalSpace X]
+    [AddCommMonoid X] [Module ℝ X] {ι : X →L[ℝ] Lp (V × V × V) p μ} {Q : Lp W p μ →L[ℝ] X}
+    (hQ : ((jetOperator p μ M).comp ι).comp Q = ContinuousLinearMap.id ℝ _) : MemLp M ∞ μ := by
+  refine memLp_of_jetOperator_ne_zero (p := p) fun h ↦ ?_
+  rw [h, ContinuousLinearMap.zero_comp, ContinuousLinearMap.zero_comp] at hQ
+  obtain ⟨f, hf⟩ := exists_ne (0 : Lp W p μ)
+  exact hf (by simpa using (DFunLike.congr_fun hQ f).symm)
 
 /-- The first-order operator of an essentially bounded coefficient field is the operator-valued
 multiplication operator `MeasureTheory.Lp.operatorMultiplication p` by that field. -/

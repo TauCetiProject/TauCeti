@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.PPartition
+public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Fundamental
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.PPartition
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Skew
 
@@ -28,7 +29,12 @@ skew cells, over the weakly increasing `f : Fin m → Fin n` with `f i < f (i + 
 `i` of `T`. This is **Gessel's expansion**
 `s_(outer / inner) = Σ_T F_(Des T)` (`TauCeti.skewSchurPoly_eq_sum_sum_prod_X`), where for a set
 `D` of zero-indexed descent positions the fundamental quasisymmetric polynomial `F_D` is exactly
-the inner sum.
+the inner sum. In terms of the fundamental quasisymmetric polynomials `F_α` of compositions, this
+is the sum of `F_α` for the composition `α` whose descent positions are the descents of `T`
+(`TauCeti.skewSchurPoly_eq_sum_fundamentalQuasisymmetric`). For an empty inner diagram the
+standard skew tableaux are the standard Young tableaux, with the same descents, which gives
+Gessel's expansion of the Schur polynomial of a Young diagram
+(`TauCeti.diagramSchurPoly_eq_sum_fundamentalQuasisymmetric`).
 
 ## Main results
 
@@ -38,6 +44,10 @@ the inner sum.
   of the chain enumerators.
 * `TauCeti.skewSchurPoly_eq_sum_sum_prod_X`: Gessel's expansion over the standard skew tableaux,
   through their descent sets.
+* `TauCeti.skewSchurPoly_eq_sum_fundamentalQuasisymmetric`: the same, through the fundamental
+  quasisymmetric polynomials `F_α`.
+* `TauCeti.diagramSchurPoly_eq_sum_fundamentalQuasisymmetric`: Gessel's expansion of a Schur
+  polynomial over the standard Young tableaux.
 
 ## References
 
@@ -172,5 +182,30 @@ theorem skewSchurPoly_eq_sum_sum_prod_X :
       ((readingLabel_lt_readingLabel_iff_mem_descents T hij).mpr hi)) hij,
     fun h hi hij => h ((readingLabel_lt_readingLabel_iff_mem_descents T hij).mp
       ((mem_descentSet_iff_lt hij).mp hi)) hij⟩
+
+/-- **Gessel's expansion through the fundamental quasisymmetric polynomials**: in `n` variables,
+the skew Schur polynomial of `outer / inner` is the sum, over the standard tableaux `T` of shape
+`outer / inner`, of the fundamental quasisymmetric polynomial `F_α` of the composition `α` of the
+number of skew cells whose descent positions are the descents of `T`. -/
+theorem skewSchurPoly_eq_sum_fundamentalQuasisymmetric :
+    skewSchurPoly n R inner outer =
+      ∑ T : SkewStandardYoungTableau inner outer,
+        fundamentalQuasisymmetric (Fin n) R
+          (Composition.ofDescentSet (outer.card - inner.card) T.descents) := by
+  simp only [fundamentalQuasisymmetric_ofDescentSet]
+  exact skewSchurPoly_eq_sum_sum_prod_X
+
+/-- **Gessel's expansion of a Schur polynomial**: in `n` variables, the Schur polynomial of a
+Young diagram `μ` is the sum, over the standard Young tableaux `T` of shape `μ`, of the fundamental
+quasisymmetric polynomial `F_α` of the composition `α` of `|μ|` whose descent positions are the
+descents of `T`. -/
+theorem diagramSchurPoly_eq_sum_fundamentalQuasisymmetric (μ : YoungDiagram) :
+    diagramSchurPoly n R μ =
+      ∑ T : StandardYoungTableau μ,
+        fundamentalQuasisymmetric (Fin n) R (Composition.ofDescentSet μ.card T.descents) := by
+  have hcard : μ.card - (⊥ : YoungDiagram).card = μ.card := by simp [YoungDiagram.card]
+  rw [← skewSchurPoly_bot, skewSchurPoly_eq_sum_fundamentalQuasisymmetric]
+  refine Fintype.sum_equiv (SkewStandardYoungTableau.botEquiv μ) _ _ fun T => ?_
+  rw [SkewStandardYoungTableau.descents_botEquiv, hcard]
 
 end TauCeti

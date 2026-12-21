@@ -72,6 +72,11 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
   has the original exponential law;
 * `setLIntegral_Ioi_comp_sub_expMeasure` — the same statement for integrals of functions of the
   excess;
+* `expMeasure_Ioi_inter_preimage_sub` — the same statement for events: exceeding the threshold
+  and then the excess lying in `B` factors as a product of probabilities;
+* `withDensity_exp_neg_mul_expMeasure` — reweighting the exponential law of rate `r` by
+  `exp (-(c * t))` gives `ENNReal.ofReal (r / (r + c))` times the exponential law of rate `r + c`
+  when `0 < r + c`;
 * `map_min_expMeasure` — the minimum map sends a product of exponential laws to the exponential
   law whose rate is the sum of the rates;
 * `hasLaw_min_expMeasure_of_indepFun` — minimum of independent exponentials;
@@ -494,6 +499,41 @@ theorem setLIntegral_Ioi_comp_sub_expMeasure (hs : 0 ≤ s) (g : ℝ → ℝ≥0
     rw [(measurableEmbedding_subRight s).lintegral_map, ProbabilityTheory.cond,
       lintegral_smul_measure, smul_eq_mul]
   rw [hcond, ← mul_assoc, ENNReal.mul_inv_cancel htail (measure_ne_top _ _), one_mul]
+
+/-- **Memorylessness as a product of measures.** For a nonnegative threshold `s`, the event
+that an exponential variable exceeds `s` by an amount lying in `B` has the probability of
+exceeding `s` times the probability of `B`. -/
+theorem expMeasure_Ioi_inter_preimage_sub (hs : 0 ≤ s) {B : Set ℝ}
+    (hB : MeasurableSet B) :
+    expMeasure r (Ioi s ∩ (fun x => x - s) ⁻¹' B) = expMeasure r (Ioi s) * expMeasure r B := by
+  have h := setLIntegral_Ioi_comp_sub_expMeasure (r := r) hs (B.indicator 1)
+  rw [lintegral_indicator_one hB] at h
+  have hpre : MeasurableSet ((fun x => x - s) ⁻¹' B) := measurable_sub_const s hB
+  rw [← h, inter_comm, ← Measure.restrict_apply hpre, ← lintegral_indicator_one hpre]
+  exact lintegral_congr fun x => (indicator_comp_right (g := 1) (fun x => x - s)).symm
+
+/-- **Exponential tilting of an exponential law.** Reweighting the exponential law of rate `r` by
+`exp (-(c * t))` gives the exponential law of rate `r + c` scaled to total mass
+`ENNReal.ofReal (r / (r + c))`. The hypothesis `0 < r + c` cannot be dropped: otherwise, for
+`0 < r`, the left-hand side has infinite mass while the right-hand side vanishes. A nonpositive `r`
+makes both sides zero. -/
+theorem withDensity_exp_neg_mul_expMeasure {c : ℝ} (hrc : 0 < r + c) :
+    (expMeasure r).withDensity (fun t => ENNReal.ofReal (exp (-(c * t)))) =
+      ENNReal.ofReal (r / (r + c)) • expMeasure (r + c) := by
+  have hpdf : ∀ a, Measurable (exponentialPDF a) := fun a =>
+    (measurable_exponentialPDFReal a).ennreal_ofReal
+  rw [expMeasure_eq_withDensity, expMeasure_eq_withDensity,
+    ← withDensity_mul _ (hpdf r) (by fun_prop), ← withDensity_smul _ (hpdf (r + c))]
+  congr 1
+  funext t
+  simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul, exponentialPDF_eq]
+  split_ifs with ht
+  · rw [← ENNReal.ofReal_mul' (exp_pos _).le,
+      ← ENNReal.ofReal_mul' (mul_nonneg hrc.le (exp_pos _).le)]
+    congr 1
+    rw [mul_assoc, ← exp_add, ← mul_assoc, div_mul_cancel₀ _ hrc.ne']
+    ring_nf
+  · simp
 
 /-- **The minimum of independent exponential laws is exponential.** Mapping the product of
 positive-rate exponential laws under the pointwise minimum gives the exponential law whose rate

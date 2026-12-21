@@ -191,6 +191,15 @@ noncomputable def pointsCorepresentableBy
     -- through them. The step is definitional, so `exact` performs it in one place.
     exact toConv_hom_comp g f
 
+/-- The bijection of the Hopf point corepresentation is `pointsHomEquiv`.
+This lets clients use its forward and inverse computation rules without unfolding
+the corepresentation across a module boundary. -/
+theorem pointsCorepresentableBy_homEquiv
+    (H : Type v) [CommRing H] [_root_.HopfAlgebra R H] (A : CommAlgCat.{v} R) :
+    (pointsCorepresentableBy (R := R) H).homEquiv (Y := A) = pointsHomEquiv H A := by
+  -- This is the defining homEquiv field of the corepresentation.
+  rfl
+
 /-- The coyoneda functor corepresented by `H` is isomorphic to the underlying type-valued
 functor of points of `H`. -/
 noncomputable def coyonedaObjIsoPointsFunctorForget

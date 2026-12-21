@@ -175,7 +175,7 @@ theorem Pi.monoidHomMulEquiv_symm_apply {ι M : Type*} {A : ι → Type*} [Finty
     (Pi.monoidHomMulEquiv A M).symm ψ a = ∏ i, ψ i (a i) := by
   -- The inverse function of `Pi.monoidHomMulEquiv` has no apply lemma; unfold it.
   change (∏ i, (ψ i).comp (Pi.evalMonoidHom A i)) a = _
-  simp only [MonoidHom.finsetProd_apply, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
+  simp only [prod_apply, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
 
 namespace MonoidHom
 

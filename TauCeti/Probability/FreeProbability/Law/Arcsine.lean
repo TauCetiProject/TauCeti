@@ -226,9 +226,8 @@ theorem rademacherMeasure_freeConv_rademacherMeasure :
   have hβ : IsCompact rademacherMeasure.support := by
     rw [support_rademacherMeasure]
     exact isCompact_singleton.insert _
-  have hα : IsCompact (arcsineMeasure.map (fun t ↦ 4 * t - 2)).support := by
-    rw [support_map_eq_closure_image _ support_mem_ae (by fun_prop), support_arcsineMeasure]
-    exact (isCompact_Icc.image (by fun_prop)).closure
+  have hα : IsCompact (arcsineMeasure.map (fun t ↦ 4 * t - 2)).support :=
+    isCompact_support_map _ support_mem_ae (support_arcsineMeasure ▸ isCompact_Icc) (by fun_prop)
   have := isProbabilityMeasure_freeConv hβ hβ
   refine ext_of_forall_freeCumulant_eq (isCompact_support_freeConv _ _) hα fun n hn ↦ ?_
   rw [freeCumulant_freeConv hβ hβ hn,

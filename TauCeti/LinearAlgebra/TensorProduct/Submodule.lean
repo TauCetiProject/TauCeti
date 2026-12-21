@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Scalar extension of images, products and powers of submodules
@@ -179,14 +180,8 @@ equals the `B`-span of the image of `s`. -/
 theorem span_rTensor_image_span (f : A →ₐ[R] B) (s : Set (A ⊗[R] M)) :
     span B (f.toLinearMap.rTensor M '' (span A s : Set (A ⊗[R] M))) =
       span B (f.toLinearMap.rTensor M '' s) := by
-  let φ : A ⊗[R] M →ₛₗ[f.toRingHom] B ⊗[R] M :=
-    { toFun := f.toLinearMap.rTensor M
-      map_add' := map_add _
-      map_smul' a x := by
-        induction x using TensorProduct.inductionOn with
-        | tmul a' m => simp [TensorProduct.smul_tmul', map_mul]
-        | add x y hx hy => rw [smul_add, map_add, hx, hy, map_add, smul_add] }
-  exact le_antisymm (span_le.mpr (image_span_subset_span φ s))
+  rw [← LinearMap.coe_baseChangeₛₗ_id]
+  exact le_antisymm (span_le.mpr (image_span_subset_span _ s))
     (span_mono (Set.image_mono subset_span))
 
 end ScalarMap

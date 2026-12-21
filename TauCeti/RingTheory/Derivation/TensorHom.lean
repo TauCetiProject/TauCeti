@@ -134,11 +134,11 @@ def tensorMap : V ⊗[R] W →+ V ⊗[R] W :=
     (AddMonoidHom.mk' (fun v ↦ (TensorProduct.mk R V W (D v)).toAddMonoidHom +
         (TensorProduct.mk R V W v).toAddMonoidHom.comp E) fun v v' ↦ by
       ext w
-      simp only [map_add, AddMonoidHom.add_apply, LinearMap.toAddMonoidHom_coe,
+      simp only [map_add, add_apply, LinearMap.toAddMonoidHom_coe,
         AddMonoidHom.coe_comp, Function.comp_apply, LinearMap.add_apply, mk_apply]
       abel)
     fun f v w ↦ by
-      simp only [AddMonoidHom.mk'_apply, AddMonoidHom.add_apply, LinearMap.toAddMonoidHom_coe,
+      simp only [AddMonoidHom.mk'_apply, add_apply, LinearMap.toAddMonoidHom_coe,
         AddMonoidHom.coe_comp, Function.comp_apply, mk_apply, hD.leibniz, hE.leibniz, add_tmul,
         tmul_add, smul_tmul]
       abel

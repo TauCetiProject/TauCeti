@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.Accretive
 import TauCeti.LinearAlgebra.Matrix.OfReal
@@ -89,10 +90,21 @@ theorem isHurwitz_iff :
     A.IsHurwitz ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < 0 :=
   Iff.rfl
 
+/-- A real matrix is Hurwitz if and only if its transpose is Hurwitz. -/
+@[simp]
+theorem isHurwitz_transpose (A : Matrix n n ℝ) : Aᵀ.IsHurwitz ↔ A.IsHurwitz := by
+  rw [isHurwitz_iff, isHurwitz_iff, transpose_map, spectrum_transpose]
+
 /-- Every complex eigenvalue of a Hurwitz matrix has negative real part. -/
 theorem IsHurwitz.re_neg (hA : A.IsHurwitz) {μ : ℂ}
     (hμ : μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ))) : μ.re < 0 :=
   hA μ hμ
+
+/-- Every eigenvalue of the complexified transpose of a real Hurwitz matrix
+has negative real part. -/
+theorem IsHurwitz.re_neg_transpose_map_ofReal (hA : A.IsHurwitz) :
+    ∀ μ ∈ spectrum ℂ (Aᵀ.map ((↑) : ℝ → ℂ)), μ.re < 0 := by
+  simpa only [Complex.coe_algebraMap] using isHurwitz_iff.mp ((isHurwitz_transpose A).mpr hA)
 
 /-- A real matrix is Hurwitz precisely when its negative is positively stable. -/
 theorem isHurwitz_iff_isPositivelyStable_neg :

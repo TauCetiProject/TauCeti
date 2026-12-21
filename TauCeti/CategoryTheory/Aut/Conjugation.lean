@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Conj
+public import Mathlib.GroupTheory.GroupAction.Defs
 
 /-!
 # Conjugation of automorphisms along isomorphisms
@@ -25,6 +26,10 @@ by isomorphisms `c : x₁ ≅ x₂`, `d : y₁ ≅ y₂` stay related, whatever 
 `x₂ ≅ y₂` are used (`Aut.autMulEquivOfIso_hom_comp_of_commute`), again when `Aut x₁` is
 commutative.
 
+The automorphisms of `x` also act on its endomorphisms by conjugation, `e • θ = e θ e⁻¹`
+(`CategoryTheory.Aut.conjMulAction`, enabled as a local instance), and the stabilizer of `θ`
+consists of the automorphisms commuting with `θ` (`CategoryTheory.Aut.mem_stabilizer_conj_iff`).
+
 ## Main declarations
 
 * `CategoryTheory.Aut.autMulEquivOfIso_eq_of_commute`: conjugation does not depend on the
@@ -37,6 +42,9 @@ commutative.
   conjugates their actions on automorphisms.
 * `CategoryTheory.Aut.autMulEquivOfIso_hom_comp_of_commute`: conjugates of related automorphisms
   are related.
+* `CategoryTheory.Aut.conjMulAction`: the action of `Aut x` on `End x` by conjugation.
+* `CategoryTheory.Aut.mem_stabilizer_conj_iff`: the stabilizer of an endomorphism under
+  conjugation is its centralizer.
 
 ## References
 
@@ -108,6 +116,29 @@ theorem autMulEquivOfIso_hom_comp_of_commute {x₁ x₂ y₁ y₂ : C}
   simp only [autMulEquivOfIso_apply_asIso, Iso.trans_hom, Iso.symm_hom, Category.assoc]
   rw [← cancel_epi d.inv, ← key]
   simp
+
+/-- The automorphisms of `x` act on its endomorphisms by conjugation, `e • θ = e θ e⁻¹`, which is
+`Iso.conj` along `e`. It is not a global instance, since conjugation is only one of the natural
+actions of `Aut x` on `End x`; enable it with `attribute [local instance]`. -/
+@[instance_reducible]
+def conjMulAction (x : C) : MulAction (Aut x) (End x) where
+  smul e θ := e.asIso.conj θ
+  one_smul θ := Iso.refl_conj θ
+  mul_smul e f θ := Iso.trans_conj f.asIso e.asIso θ
+
+attribute [local instance] conjMulAction
+
+/-- Conjugation by an automorphism `e` is `Iso.conj` along `e`. -/
+@[simp]
+theorem conj_smul_def (e : Aut x) (θ : End x) : e • θ = e.asIso.conj θ :=
+  (rfl)
+
+/-- An automorphism fixes an endomorphism `θ` under conjugation exactly when it commutes with
+`θ`. -/
+theorem mem_stabilizer_conj_iff {e : Aut x} {θ : End x} :
+    e ∈ MulAction.stabilizer (Aut x) θ ↔ θ.asHom ≫ e.asIso.hom = e.asIso.hom ≫ θ.asHom := by
+  rw [MulAction.mem_stabilizer_iff, conj_smul_def, End.ext_iff, Iso.conj_apply_asHom,
+    Iso.inv_comp_eq]
 
 end Aut
 

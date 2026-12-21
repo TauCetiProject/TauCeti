@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Leg
 public import TauCeti.AlgebraicTopology.Quasicategory.ZeroVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.IteratedSlice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Square
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.Finite
 
 /-!
 # Pullback squares, pushout squares and stable quasicategories
@@ -38,11 +39,14 @@ stable ∞-categories in *Higher Algebra*, Proposition 1.1.3.4; the conditions o
 zero corner. In a stable quasicategory every cospan is the cospan of a square that is both a
 pullback and a pushout square (`SSet.IsStable.exists_isPullbackSquare`), and dually every span
 (`SSet.IsStable.exists_isPushoutSquare`). A stable quasicategory has a chosen zero vertex
-(`SSet.IsStable.zeroVertex`). The motivating example, not treated here, is the dg
-nerve of cochain complexes, whose suspension and cofibres are the shift and the mapping cone
-(Lurie, *Higher Algebra*, §1.3.2). Its homotopy category is the homotopy category of complexes; the
-derived ∞-category is obtained from it by restricting to fibrant (for instance K-injective)
-complexes.
+(`SSet.IsStable.zeroVertex`). Conversely, finite limits and colimits are built from a zero vertex,
+pullbacks and pushouts, so a pointed quasicategory with pullbacks and pushouts in which pullback
+squares and pushout squares agree is stable
+(`SSet.IsStable.of_exists_isLimit_of_exists_isColimit`). The motivating example, not treated
+here, is the dg nerve of cochain complexes, whose suspension and cofibres are the shift and the
+mapping cone (Lurie, *Higher Algebra*, §1.3.2). Its homotopy category is the homotopy category of
+complexes; the derived ∞-category is obtained from it by restricting to fibrant (for instance
+K-injective) complexes.
 
 The point `Δ[0]` is stable (`SSet.stdSimplex.isStable_zero`), since every cone and cocone in it is
 a limit; the interval `Δ[1]` is not (`SSet.stdSimplex.not_isStable_one`), since it has no zero
@@ -55,7 +59,7 @@ pushout square (`SSet.stdSimplex.not_isPushoutSquare_coconeIso_inv_comp_π`).
 ## References
 
 * J. Lurie, *Higher Algebra*, Definition 1.1.1.9, Proposition 1.1.3.4 and §1.3.2.
-* J. Lurie, *Higher Topos Theory*, §1.2.13 and §4.4.2.
+* J. Lurie, *Higher Topos Theory*, §1.2.13, §4.4.2 and Corollary 4.4.2.4.
 -/
 
 public section
@@ -414,6 +418,23 @@ lemma nonempty : X.Nonempty :=
   ⟨x⟩
 
 end IsStable
+
+/-- A pointed quasicategory in which every cospan has a limit, every span has a colimit, and
+pullback squares and pushout squares agree is stable. Limits of finite diagrams are built from
+pullbacks and a terminal vertex, and colimits of finite diagrams from pushouts and an initial vertex
+(Lurie, *Higher Topos Theory*, Corollary 4.4.2.4); a zero vertex is both. -/
+theorem IsStable.of_exists_isLimit_of_exists_isColimit [X.Quasicategory] (h₀ : X.HasZeroVertex)
+    (hpull : ∀ q : (Λ[2, 2] : SSet.{u}) ⟶ X, ∃ c, slice.IsLimit q c)
+    (hpush : ∀ q : (Λ[2, 0] : SSet.{u}) ⟶ X, ∃ c, coslice.IsColimit q c)
+    (h : ∀ σ : Δ[1] ⊗ Δ[1] ⟶ X, IsPullbackSquare σ ↔ IsPushoutSquare σ) : X.IsStable where
+  hasZeroVertex := h₀
+  exists_isLimit p :=
+    let ⟨x, hx⟩ := hasZeroVertex_iff.1 h₀
+    slice.exists_isLimit_of_finite hpull ⟨x, hx.isTerminalVertex⟩ p
+  exists_isColimit p :=
+    let ⟨x, hx⟩ := hasZeroVertex_iff.1 h₀
+    coslice.exists_isColimit_of_finite hpush ⟨x, hx.isInitialVertex⟩ p
+  isPullbackSquare_iff_isPushoutSquare := h
 
 /-- An empty simplicial set is not stable, since it has no zero vertex. -/
 theorem not_isStable_of_not_nonempty [X.Quasicategory] (hX : ¬ X.Nonempty) : ¬ X.IsStable :=

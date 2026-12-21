@@ -240,7 +240,7 @@ theorem topologicalClosure_map_weightedSubring_le (R : Subring A) (n : ℕ) :
   refine Subring.topologicalClosure_minimal _ ?_ P₀.isClosed_topologicalClosure
   rw [Subring.map_le_iff_le_comap]
   intro f hf
-  rw [Subring.mem_comap, ← SetLike.mem_coe, Subring.topologicalClosure_coe]
+  rw [Subring.mem_comap, ← SetLike.mem_coe, Subring.coe_topologicalClosure]
   have hf_cl : f ∈ closure
       {g : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set A)) isWeightFamily_one_weight |
         (g : restrictedMvPowerSeriesCompletion n A) ∈ P₀} := by

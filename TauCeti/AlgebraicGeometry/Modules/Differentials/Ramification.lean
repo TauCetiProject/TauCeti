@@ -24,6 +24,7 @@ import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Invertible
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.Kaehler.BaseChange
 
 /-!
@@ -439,6 +440,18 @@ theorem comap_ramificationIdealSheaf {R S : Type u} [CommRing R] [CommRing S] [A
     ← Scheme.Modules.fittingIdeal_pullback g_X (cokernel (cotangentMap R f)) 0]
   exact Scheme.Modules.fittingIdeal_congr _ (cotangentCokernelBaseChangeIso H_X H_Y w) 0
 
+/-- The ramification ideal of a composite with a source isomorphism over the base is the
+pullback of the ramification ideal of the original morphism. -/
+theorem comap_ramificationIdealSheaf_of_comp_eq {R : Type u} [CommRing R]
+    {X X' Y : Scheme.{u}} [X.Over (Spec (.of R))] [X'.Over (Spec (.of R))]
+    [Y.Over (Spec (.of R))] (e : X' ⟶ X) [IsIso e] [e.IsOver (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (g : X' ⟶ Y) [g.IsOver (Spec (.of R))]
+    [(cokernel (cotangentMap R f)).IsFiniteType] [(cokernel (cotangentMap R g)).IsFiniteType]
+    (h : e ≫ f = g) :
+    (ramificationIdealSheaf R f).comap e = ramificationIdealSheaf R g :=
+  comap_ramificationIdealSheaf (e.isPullback_specMap_algebraMap_self R)
+    (Scheme.Hom.isPullback_specMap_algebraMap_self (𝟙 Y) R) (h.trans (Category.comp_id g).symm)
+
 end RamificationIdealSheaf
 
 /-! ### Generic non-vanishing, Cartier property, and Riemann–Hurwitz formulas -/
@@ -479,7 +492,7 @@ theorem cotangentMap_ne_zero_of_isDominant_of_formallySmooth [IsIntegral X] [IsI
       rw [hzero, Scheme.Modules.Hom.zero_app]
     exact (cotangentMap_app_pullbackSections_d R f V b).symm.trans <|
       (congr($h0 _)).trans <|
-        (congrArg (fun f : _ →+ _ ↦ f _) AddCommGrpCat.hom_zero).trans (AddMonoidHom.zero_apply _)
+        (congrArg (fun f : _ →+ _ ↦ f _) AddCommGrpCat.hom_zero).trans (zero_apply _)
   have hrat : rationalDifferential R (f ⁻¹ᵁ V)
       ((X.universalDerivation R).d (X := op (f ⁻¹ᵁ V)) (f.app V b)) = 0 :=
     (congrArg (rationalDifferential R (f ⁻¹ᵁ V)) hd).trans (map_zero _)

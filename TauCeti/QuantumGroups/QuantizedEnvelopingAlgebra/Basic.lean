@@ -13,6 +13,8 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.Star.Free
 
 /-!
 # The quantized enveloping algebra of a Cartan datum
@@ -46,7 +48,11 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveHalf`, `negativeHalf`, `torusAlgHom`: the algebra
   maps from `f`, `θᵢ ↦ Eᵢ` and `θᵢ ↦ Fᵢ`, and from the group algebra `K[Y]`, `e_y ↦ K_y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_succ_mul_f_sub`: the rank-one
-  commutator `[Eᵢ^(m+1), Fᵢ] = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`.
+  commutator `[Eᵢ^(m+1), Fᵢ] = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`, and
+  `TauCeti.QuantizedEnvelopingAlgebra.e_mul_f_pow_succ_sub`:
+  `[Eᵢ, Fᵢⁿ⁺¹] = [n + 1]ᵢ Fᵢⁿ (qᵢ^(-n) Kᵢ - qᵢ^n Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_mul_quantumDividedPower_f_of_ne`: the
+  divided powers of `Eᵢ` and `Fⱼ` commute for `i ≠ j`.
 * `TauCeti.QuantizedEnvelopingAlgebra.GeneratorTuple`, `lift`, `liftEquiv`, `hom_ext`, `induction`:
   universal property and generator induction; `GeneratorTuple` extends the tuples of the algebra
   without Serre relations by the vanishing of `J` in both halves.
@@ -54,7 +60,8 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   Serre relations, `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre`, through which the torus and
   mixed relations and the toral commutation rules are transported.
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `reverseOpEquiv`, `map`:
-  diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`.
+  diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`;
+  `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
 
 The opposite-algebra construction of reversal follows the pattern of
 `TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`.
@@ -339,6 +346,15 @@ theorem e_mul_f_sub_f_mul_e_of_ne {i j : ι} (hij : i ≠ j) :
 theorem commute_e_f {i j : ι} (hij : i ≠ j) : Commute (e D q i) (f D q j) :=
   sub_eq_zero.mp (e_mul_f_sub_f_mul_e_of_ne D q hij)
 
+variable {D q} in
+/-- For `i ≠ j` the divided powers of `Eᵢ` and `Fⱼ` commute, in any parameters. -/
+theorem quantumDividedPower_e_mul_quantumDividedPower_f_of_ne {i j : ι} (hij : i ≠ j)
+    (q' q'' : K) (a b : ℕ) :
+    quantumDividedPower q' (e D q i) a * quantumDividedPower q'' (f D q j) b =
+      quantumDividedPower q'' (f D q j) b * quantumDividedPower q' (e D q i) a :=
+  (((commute_e_f D q hij).quantumDividedPower_left q' a).symm.quantumDividedPower_left q''
+    b).symm.eq
+
 /-- Combined `Eᵢ`--`Fⱼ` commutator formula. -/
 theorem e_mul_f_sub_f_mul_e (i j : ι) :
     e D q i * f D q j - f D q j * e D q i =
@@ -432,6 +448,18 @@ theorem quantumDividedPower_e_succ_mul_f_sub (i : ι) (m : ℕ)
       -hc1 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleK D q i)) +
       hc2 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleKInv D q i))
 
+/-- `Kᵢ Fⱼⁿ = qᵢ^(-n aᵢⱼ) Fⱼⁿ Kᵢ`. -/
+theorem simpleK_mul_f_pow (i j : ι) (n : ℕ) :
+    simpleK D q i * f D q j ^ n =
+      ((q ^ D.symmetrizer i) ^ (-D.cartan i j)) ^ n • (f D q j ^ n * simpleK D q i) :=
+  mul_pow_of_mul_eq_smul_mul (simpleK_mul_f D q i j) n
+
+/-- `Kᵢ⁻¹ Fⱼⁿ = qᵢ^(n aᵢⱼ) Fⱼⁿ Kᵢ⁻¹`. -/
+theorem simpleKInv_mul_f_pow (i j : ι) (n : ℕ) :
+    simpleKInv D q i * f D q j ^ n =
+      ((q ^ D.symmetrizer i) ^ D.cartan i j) ^ n • (f D q j ^ n * simpleKInv D q i) :=
+  mul_pow_of_mul_eq_smul_mul (simpleKInv_mul_f D q i j) n
+
 end RankOne
 
 /-! ### The negative, toral and positive parts -/
@@ -484,6 +512,34 @@ noncomputable def negativeHalf :
     negativeHalf D q (halfGenerator _ (cartanBraiding_symm D q) i) = f D q i := by
   rw [← halfMk_ι, negativeHalf_halfMk, FreeAlgebra.lift_ι_apply]
 
+/-- Conjugation `u ↦ K_y u K_(-y)` as an algebra endomorphism. -/
+private noncomputable def conjK (y : Y) :
+    QuantizedEnvelopingAlgebra D q →ₐ[K] QuantizedEnvelopingAlgebra D q where
+  toFun u := k D q y * u * k D q (-y)
+  map_one' := by simp
+  map_mul' u v := by
+    simp only [mul_assoc]; rw [← mul_assoc (k D q (-y)), k_neg_mul_k, one_mul]
+  map_zero' := by simp
+  map_add' u v := by simp [mul_add, add_mul]
+  commutes' c := by
+    simp [Algebra.algebraMap_eq_smul_one]
+
+private theorem conjK_apply (y : Y) (u : QuantizedEnvelopingAlgebra D q) :
+    conjK D q y u = k D q y * u * k D q (-y) := (rfl)
+
+/-- Conjugating the positive half by `K_y` rescales each generator `θᵢ` by `q^⟨αᵢ, y⟩`. -/
+theorem k_mul_positiveHalf_mul_k_neg (y : Y)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    k D q y * positiveHalf D q v * k D q (-y) =
+      positiveHalf D q (halfScale _ (cartanBraiding_symm D q)
+        (fun i => q ^ D.pairing (D.root i) y) v) := by
+  have h : (conjK D q y).comp (positiveHalf D q) =
+      (positiveHalf D q).comp (halfScale _ (cartanBraiding_symm D q)
+        (fun i => q ^ D.pairing (D.root i) y)) :=
+    half_algHom_ext_generators _ _ fun i => by
+      simp [conjK_apply, k_mul_e_mul_k_neg]
+  exact DFunLike.congr_fun h v
+
 /-- The commutator of a raising generator with an element of the negative half, in terms of
 the left and right skew derivatives of that element. -/
 theorem e_mul_negativeHalf_sub_negativeHalf_mul_e (i : ι)
@@ -499,6 +555,39 @@ theorem e_mul_negativeHalf_sub_negativeHalf_mul_e (i : ι)
     simpleK_def, simpleKInv_def] using
     congrArg (ofWithoutSerre D q)
       (WithoutSerre.e_mul_negativeAlgHom_sub_negativeAlgHom_mul_e D q i x)
+
+/-- The rank-one commutator
+`Eᵢ Fᵢⁿ⁺¹ - Fᵢⁿ⁺¹ Eᵢ = [n + 1]ᵢ Fᵢⁿ (qᵢ^(-n) Kᵢ - qᵢ^n Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`. -/
+theorem e_mul_f_pow_succ_sub (i : ι) (n : ℕ) :
+    e D q i * f D q i ^ (n + 1) - f D q i ^ (n + 1) * e D q i =
+      (quantumInteger (q ^ D.symmetrizer i) ((n : ℤ) + 1) *
+          (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹) •
+        (f D q i ^ n * ((q ^ D.symmetrizer i) ^ (-(n : ℤ)) • simpleK D q i -
+          (q ^ D.symmetrizer i) ^ (n : ℤ) • simpleKInv D q i)) := by
+  have h := e_mul_negativeHalf_sub_negativeHalf_mul_e D q i
+    (halfMk _ (cartanBraiding_symm D q) (FreeAlgebra.ι K i ^ (n + 1)))
+  simp only [halfRemove_halfMk, halfRemoveRight_halfMk, freeRemoveRight_eq_star, star_pow,
+    FreeAlgebra.star_ι, freeRemove_ι_pow_succ, FreeAlgebra.star_smul] at h
+  simp only [negativeHalf_halfMk, map_pow, map_smul, FreeAlgebra.lift_ι_apply,
+    cartanBraiding_self] at h
+  rw [h]
+  by_cases hq1 : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ = 0
+  · simp [hq1]
+  have hs : ∑ m ∈ Finset.range (n + 1), ((q ^ D.symmetrizer i) ^ 2) ^ m =
+      (q ^ D.symmetrizer i) ^ n * quantumInteger (q ^ D.symmetrizer i) ((n : ℤ) + 1) := by
+    rw [← sum_range_pow_two_mul_eq_pow_mul_quantumInteger hq1]
+    exact Finset.sum_congr rfl fun m _ => (pow_mul _ _ _).symm
+  rw [hs]
+  simp only [mul_smul_comm, smul_mul_assoc, simpleK_mul_f_pow, D.cartan_apply_self, mul_sub,
+    smul_sub, smul_smul, zpow_neg, zpow_natCast]
+  match_scalars
+  · have ht := ne_zero_of_sub_inv_ne_zero hq1
+    generalize q ^ D.symmetrizer i = t at ht ⊢
+    have h2 : (t ^ (2 : ℤ))⁻¹ ^ n = (t ^ n)⁻¹ * (t ^ n)⁻¹ := by
+      rw [zpow_two, inv_pow, ← mul_inv, ← mul_pow]
+    rw [h2]
+    field_simp
+  · ring
 
 /-- The commutator of an element of the positive half with a lowering generator, in terms of
 the left and right skew derivatives of that element. -/
@@ -867,6 +956,41 @@ def reverseOpEquiv : U ≃ₐ[K] Uᵐᵒᵖ :=
 @[simp] theorem reverseOpEquiv_unop_reverseOpEquiv (x : U) :
     reverseOpEquiv D q (unop (reverseOpEquiv D q x)) = op x := by
   simpa only [reverseOpEquiv_symm_apply, unop_op] using (reverseOpEquiv D q).apply_symm_apply (op x)
+
+/-- The anti-involution `σ` of `U` fixing every `Eᵢ` and `Fᵢ` and sending `K_y` to `K_(-y)`, as a
+linear automorphism of `U`; it reverses products (`reverse_mul`). -/
+def reverse : U ≃ₗ[K] U :=
+  (reverseOpEquiv D q).toLinearEquiv.trans (opLinearEquiv K).symm
+
+theorem reverse_apply (x : U) : reverse D q x = unop (reverseOpEquiv D q x) := (rfl)
+
+@[simp] theorem reverse_mul (x y : U) : reverse D q (x * y) = reverse D q y * reverse D q x := by
+  simp [reverse_apply]
+
+@[simp] theorem reverse_one : reverse D q 1 = 1 := by simp [reverse_apply]
+
+@[simp] theorem reverse_algebraMap (c : K) : reverse D q (algebraMap K U c) = algebraMap K U c := by
+  simp [reverse_apply]
+
+@[simp] theorem reverse_e (i : ι) : reverse D q (e D q i) = e D q i := by simp [reverse_apply]
+
+@[simp] theorem reverse_f (i : ι) : reverse D q (f D q i) = f D q i := by simp [reverse_apply]
+
+@[simp] theorem reverse_k (y : Y) : reverse D q (k D q y) = k D q (-y) := by simp [reverse_apply]
+
+@[simp] theorem reverse_simpleK (i : ι) : reverse D q (simpleK D q i) = simpleKInv D q i := by
+  simp [reverse_apply]
+
+@[simp] theorem reverse_simpleKInv (i : ι) : reverse D q (simpleKInv D q i) = simpleK D q i := by
+  simp [reverse_apply]
+
+@[simp] theorem reverse_reverse (x : U) : reverse D q (reverse D q x) = x := by
+  simp [reverse_apply]
+
+theorem reverse_involutive : Function.Involutive (reverse D q) := reverse_reverse D q
+
+@[simp] theorem reverse_symm : (reverse D q).symm = reverse D q :=
+  LinearEquiv.ext fun x => (reverse D q).symm_apply_eq.2 (reverse_reverse D q x).symm
 
 end Reversal
 

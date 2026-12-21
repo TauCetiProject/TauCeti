@@ -25,6 +25,12 @@ object from its steps:
 * `CategoryTheory.FilteredObject.IsComplete F`: `X` is the limit of the quotients `X / F_i`,
   through the cone `CategoryTheory.FilteredObject.quotientCone F` of the projections.
 
+For a filtration indexed by `Fin (n + 1)`, `CategoryTheory.Filtration.flagStep` is the inclusion
+between consecutive stages, used to define finite flags. The lemmas `flagStep_mk` and `flagStep_map`
+specialize `FilteredObject.stepMap_mk` and `FilteredObject.stepMap_map` to compute this inclusion
+from a `MonoOver` diagram and show that postcomposition with a monomorphism leaves it unchanged.
+By `flagStep_ι_app`, composing it with the upper stage inclusion gives the lower stage inclusion.
+
 For a decreasing filtration indexed by `ℤᵒᵖ` the quotients `X / F^p` form an inverse system as
 `p → ∞`, and completeness is the usual completeness of the filtration topology. Completeness
 implies separatedness (`CategoryTheory.FilteredObject.IsComplete.isSeparated`), and a filtration
@@ -108,6 +114,19 @@ not a simp lemma: `CategoryTheory.FilteredObject.filtrationDiagram` is reducible
 the left-hand side through `CategoryTheory.Functor.comp_map` first. -/
 lemma filtrationDiagram_map {i j : I} (f : i ⟶ j) : F.filtrationDiagram.map f = F.stepMap f :=
   (rfl)
+
+/-- Compute the step map on a filtration given by its diagram of monomorphisms. -/
+@[simp]
+lemma stepMap_mk {X : C} (A : I ⥤ MonoOver X) {i j : I} (f : i ⟶ j) :
+    (FilteredObject.mk X ⟨A⟩).stepMap f = (A.map f).hom.left :=
+  ((FilteredObject.mk X ⟨A⟩).filtrationDiagram_map f).symm.trans (Filtration.diagram_map _ f)
+
+/-- Postcomposing the inclusions with a monomorphism preserves the step maps. -/
+lemma stepMap_map {X Y : C} (G : Filtration X I) (g : X ⟶ Y) [Mono g] {i j : I} (f : i ⟶ j) :
+    (FilteredObject.mk Y ⟨G.toMonoOver ⋙ MonoOver.map g⟩).stepMap f =
+      (FilteredObject.mk X G).stepMap f := by
+  rw [stepMap_mk, Functor.comp_map, ← filtrationDiagram_map]
+  exact (Over.map_map_left (f := g) (g := (G.toMonoOver.map f).hom)).trans (G.diagram_map f).symm
 
 @[simp]
 lemma stepMap_id (i : I) : F.stepMap (𝟙 i) = 𝟙 _ :=
@@ -316,3 +335,40 @@ lemma isComplete_of_step_eq_bot [HasZeroObject C] [IsCofiltered I] {i₀ : I}
 end Complete
 
 end CategoryTheory.FilteredObject
+
+namespace CategoryTheory.Filtration
+
+variable {C : Type*} [Category* C] {X : C} {n : ℕ} (F : Filtration X (Fin (n + 1)))
+
+/-- The step map between consecutive stages of a finite filtration. -/
+noncomputable def flagStep (i : Fin n) : F.obj i.castSucc ⟶ F.obj i.succ :=
+  (FilteredObject.mk X F).stepMap (homOfLE (Fin.castSucc_le_succ i))
+
+/-- Express a consecutive inclusion as the corresponding map of the filtered object. -/
+lemma flagStep_def (i : Fin n) : F.flagStep i =
+    (FilteredObject.mk X F).stepMap (homOfLE (Fin.castSucc_le_succ i)) := (rfl)
+
+/-- Compute a consecutive inclusion from a diagram of monomorphisms. -/
+@[simp]
+lemma flagStep_mk (A : Fin (n + 1) ⥤ MonoOver X) (i : Fin n) :
+    (⟨A⟩ : Filtration X (Fin (n + 1))).flagStep i =
+      (A.map (homOfLE (Fin.castSucc_le_succ i))).hom.left := by
+  rw [flagStep_def, FilteredObject.stepMap_mk]
+
+/-- Mapping a filtration along a monomorphism postcomposes each stage inclusion. -/
+@[simp]
+lemma ι_app_map {I : Type*} [Category* I] (K : Filtration X I) {Y : C}
+    (g : X ⟶ Y) [Mono g] (i : I) :
+    (⟨K.toMonoOver ⋙ MonoOver.map g⟩ : Filtration Y I).ι.app i = K.ι.app i ≫ g := (rfl)
+
+/-- Postcomposing the stage inclusions with a monomorphism preserves consecutive maps. -/
+lemma flagStep_map {Y : C} (g : X ⟶ Y) [Mono g] (i : Fin n) :
+    (⟨F.toMonoOver ⋙ MonoOver.map g⟩ : Filtration Y (Fin (n + 1))).flagStep i = F.flagStep i := by
+  rw [flagStep_def, flagStep_def, FilteredObject.stepMap_map]
+
+@[reassoc (attr := simp)]
+lemma flagStep_ι_app (i : Fin n) : F.flagStep i ≫ F.ι.app i.succ = F.ι.app i.castSucc := by
+  simpa only [flagStep_def, ← FilteredObject.filtration_ι_app] using
+    (FilteredObject.mk X F).stepMap_stepι (homOfLE (Fin.castSucc_le_succ i))
+
+end CategoryTheory.Filtration

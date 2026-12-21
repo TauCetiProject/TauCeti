@@ -152,7 +152,7 @@ theorem HasNearDiagonalKernel.exp_smul_quantizeSchwartzValue {R : ℝ} {a : Symb
       mem_closedBall_iff_norm'.2 (mem_ball_zero_iff.1 (hχR' (Function.mem_support.2 hy))).le
     have hρy : ρ y = 1 := by simpa using hρ₁ y hyR 0 rfl
     rw [SchwartzMap.cutoffExponential_apply ρ one_ne_zero, one_smul, hρy, mul_one]
-  rw [ha.hasPropagationLE.quantizeSchwartzValue_congr (v := w) fun y hy ↦ ?_,
+  rw [ha.quantizeSchwartzValue_congr (v := w) fun y hy ↦ ?_,
     ← ha.quantizeSchwartzValue_kernelCutoff_eq χ hχ,
     exp_smul_quantizeSchwartzValue_kernelCutoff χ a hw, ha.kernelCutoff_eq χ hχ]
   have hy' : x - y ∈ Metric.ball (0 : CoordinateSpace n) R :=

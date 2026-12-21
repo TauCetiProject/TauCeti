@@ -31,6 +31,9 @@ with triplet `T`, so that law is infinitely divisible.
 
 * `TauCeti.hasLevyTriplet_gaussianReal_conv_compoundPoissonMeasure`: for a finite Lévy measure,
   the Gaussian law convolved with the compound Poisson law of the jumps has triplet `T`.
+* `TauCeti.LevyTriplet.tendsto_exponent_restrict`: the exponents of the truncated triplets
+  converge to that of `T`, as do the integrals against their Lévy measures
+  (`TauCeti.LevyTriplet.tendsto_integral_restrict_levyMeasure`).
 * `TauCeti.HasLevyTriplet.iidSumLaw`: the sum of `n` independent draws from a law with triplet
   `T` has triplet `n • T`.
 * `TauCeti.HasLevyTriplet.isInfinitelyDivisible`: a law with a triplet is infinitely divisible.
@@ -73,14 +76,14 @@ theorem hasLevyTriplet_gaussianReal_conv_compoundPoissonMeasure (T : LevyTriplet
   congr 1
   ring
 
-/-- The exponents of the triplets `(b, σ², ν|_{|x| ≥ 1 / (k + 1)})` converge to the exponent of
-`(b, σ², ν)`. -/
-private theorem tendsto_exponent_restrict (T : LevyTriplet) (t : ℝ) :
-    Tendsto (fun k : ℕ => (T.restrict {x | ((k : ℝ) + 1)⁻¹ ≤ |x|}).exponent t) atTop
-      (𝓝 (T.exponent t)) := by
-  simp only [LevyTriplet.exponent_def, LevyTriplet.restrict_drift,
-    LevyTriplet.restrict_gaussVar, LevyTriplet.restrict_levyMeasure]
-  refine tendsto_const_nhds.add ?_
+/-- Integrals against the Lévy measures of the truncated triplets
+`T.restrict {x | (k + 1)⁻¹ ≤ |x|}` converge to the integral against the Lévy measure of `T`, for
+every integrable `f`: the sets increase to `{0}ᶜ`, which carries the Lévy measure. -/
+theorem LevyTriplet.tendsto_integral_restrict_levyMeasure {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (T : LevyTriplet) {f : ℝ → E} (hf : Integrable f T.levyMeasure) :
+    Tendsto (fun k : ℕ => ∫ x, f x ∂(T.restrict {x | ((k : ℝ) + 1)⁻¹ ≤ |x|}).levyMeasure)
+      atTop (𝓝 (∫ x, f x ∂T.levyMeasure)) := by
+  simp only [LevyTriplet.restrict_levyMeasure]
   have hmono : Monotone fun k : ℕ => {x : ℝ | ((k : ℝ) + 1)⁻¹ ≤ |x|} :=
     fun k l hkl x hx => by
       rw [mem_ofPred_eq] at hx ⊢
@@ -94,20 +97,27 @@ private theorem tendsto_exponent_restrict (T : LevyTriplet) (t : ℝ) :
       exact (inv_pos.2 (Nat.cast_add_one_pos k)).not_ge hk
     · obtain ⟨k, hk⟩ := exists_nat_one_div_lt (abs_pos.2 hx)
       exact ⟨k, by simpa [one_div] using hk.le⟩
-  have h := tendsto_setIntegral_of_monotone (μ := T.levyMeasure) (f := levyIntegrand t)
-    (fun k => measurableSet_le measurable_const continuous_abs.measurable) hmono
-    (T.integrable_levyIntegrand t).integrableOn
-  rwa [hU, setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by
-    simp_all] at h
+  have h := tendsto_setIntegral_of_monotone (μ := T.levyMeasure) (f := f)
+    (fun k => measurableSet_le measurable_const continuous_abs.measurable) hmono hf.integrableOn
+  rwa [hU, Measure.restrict_eq_self_of_ae_mem
+    (measure_eq_zero_iff_ae_notMem.1 T.measure_zero)] at h
+
+/-- The exponents of the triplets `(b, σ², ν|_{|x| ≥ 1 / (k + 1)})` converge to the exponent of
+`(b, σ², ν)`. -/
+theorem LevyTriplet.tendsto_exponent_restrict (T : LevyTriplet) (t : ℝ) :
+    Tendsto (fun k : ℕ => (T.restrict {x | ((k : ℝ) + 1)⁻¹ ≤ |x|}).exponent t) atTop
+      (𝓝 (T.exponent t)) := by
+  simp only [LevyTriplet.exponent_def, LevyTriplet.restrict_drift,
+    LevyTriplet.restrict_gaussVar]
+  exact tendsto_const_nhds.add
+    (T.tendsto_integral_restrict_levyMeasure (T.integrable_levyIntegrand t))
 
 /-- Every triplet is the triplet of some law. -/
 private theorem exists_hasLevyTriplet_aux (T : LevyTriplet) :
     ∃ μ : Measure ℝ, HasLevyTriplet μ T := by
   have hfin (k : ℕ) :
       IsFiniteMeasure (T.restrict {x | ((k : ℝ) + 1)⁻¹ ≤ |x|}).levyMeasure :=
-    ⟨by
-      rw [LevyTriplet.restrict_levyMeasure, Measure.restrict_apply_univ]
-      exact T.measure_abs_ge_lt_top (by positivity)⟩
+    T.isFiniteMeasure_restrict_levyMeasure (by positivity)
   let μ : ℕ → ProbabilityMeasure ℝ := fun k =>
     have := hfin k
     ⟨_, (hasLevyTriplet_gaussianReal_conv_compoundPoissonMeasure
@@ -116,7 +126,7 @@ private theorem exists_hasLevyTriplet_aux (T : LevyTriplet) :
     T.continuous_exponent.cexp.continuousAt fun t => by
       simp only [μ, ProbabilityMeasure.coe_mk,
         (hasLevyTriplet_gaussianReal_conv_compoundPoissonMeasure _).charFun_eq]
-      exact (Complex.continuous_exp.tendsto _).comp (tendsto_exponent_restrict T t)
+      exact (Complex.continuous_exp.tendsto _).comp (T.tendsto_exponent_restrict t)
   exact ⟨μ₀, hasLevyTriplet_iff.2 fun t => congrFun hμ₀ t⟩
 
 /-- The law of the sum of `n` independent draws from a law with triplet `T` has triplet

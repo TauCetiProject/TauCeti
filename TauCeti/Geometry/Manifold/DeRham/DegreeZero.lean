@@ -34,6 +34,8 @@ separation or completeness hypotheses on the model.
   function is locally constant.
 * `TauCeti.mextDerivₗ_ofFunction_const`: the differential of a constant function vanishes.
 * `TauCeti.closedFormsZeroEquiv`: closed smooth `0`-forms are locally constant functions.
+* `TauCeti.exists_mextDerivₗ_eq_and_forall_eq_zero_iff`: `df` has a primitive vanishing on a set
+  `s` exactly when `f|_s` extends to a locally constant function on `M`.
 * `TauCeti.deRhamCohomologyZeroEquiv`: `H⁰_dR(M) ≃ₗ[ℝ] LocallyConstant M ℝ`.
 * `TauCeti.deRhamCohomology.const`: the degree-zero class of a constant real function.
 * `TauCeti.deRhamCohomology.exists_eq_const`: on a preconnected manifold, every degree-zero
@@ -116,6 +118,28 @@ theorem coe_closedFormsZeroEquiv_symm_apply (f : LocallyConstant M ℝ) :
     ((closedFormsZeroEquiv I M).symm f).val.val = RoughForm.ofFunction I f := by
   rw [closedFormsZeroEquiv]
   rfl
+
+/-- **Primitives vanishing on a subset.** A smooth function `f` on `M` differs by a locally
+constant function from a smooth function vanishing on a set `s ⊆ M`, that is, `df` has a primitive
+vanishing on `s`, exactly when `f|_s` is the restriction of a locally constant function `c` on `M`;
+then `f - c` is such a primitive. The set `s` need not be open. -/
+theorem exists_mextDerivₗ_eq_and_forall_eq_zero_iff (s : Set M) (f : SmoothForm I M ℝ 0) :
+    (∃ g : SmoothForm I M ℝ 0, mextDerivₗ I (F := ℝ) 0 g = mextDerivₗ I (F := ℝ) 0 f ∧
+        ∀ x ∈ s, g.val x 0 = 0) ↔
+      ∃ c : LocallyConstant M ℝ, ∀ x ∈ s, c x = f.val x 0 := by
+  constructor
+  · rintro ⟨g, hdg, hg⟩
+    have hfg : f - g ∈ closedForms I M 0 := by
+      rw [mem_closedForms_iff_mextDerivₗ_eq_zero, map_sub, hdg, sub_self]
+    refine ⟨closedFormsZeroEquiv I M ⟨f - g, hfg⟩, fun x hx ↦ ?_⟩
+    have hgx : g.val x ![] = 0 := (congrArg (g.val x) (Subsingleton.elim _ _)).trans (hg x hx)
+    simp [hgx]
+  · rintro ⟨c, hc⟩
+    set c' := ((closedFormsZeroEquiv I M).symm c).val
+    have hdc : mextDerivₗ I (F := ℝ) 0 c' = 0 :=
+      (mem_closedForms_iff_mextDerivₗ_eq_zero I _).mp ((closedFormsZeroEquiv I M).symm c).property
+    refine ⟨f - c', by rw [map_sub, hdc, sub_zero], fun x hx ↦ ?_⟩
+    simp [c', hc x hx]
 
 /-- In degree zero the cycle-class map is injective, since there are no exact `0`-forms. -/
 theorem deRhamCohomology.mk_zero_injective :

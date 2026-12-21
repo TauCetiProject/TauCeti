@@ -568,7 +568,7 @@ private theorem exists_rotheApprox [CompleteSpace H] (hab : a < b) {N : ℕ} (hN
   -- Instance synthesis does not find the pseudo-metrizable structure of `V →L[ℝ] V*`, needed for
   -- the strong measurability of `A` below, although its topology is the one of its norm.
   have : TopologicalSpace.PseudoMetrizableSpace (V →L[ℝ] StrongDual ℝ V) :=
-    PseudoEMetricSpace.pseudoMetrizableSpace (α := V →L[ℝ] StrongDual ℝ V)
+    PseudoEMetricSpace.pseudoMetrizableSpace (X := V →L[ℝ] StrongDual ℝ V)
   have hAc : ContinuousOn A (Icc a b) :=
     (LipschitzOnWith.of_dist_le' (f := A) (K := L) fun t ht s hs ↦ by
       rw [Real.dist_eq]

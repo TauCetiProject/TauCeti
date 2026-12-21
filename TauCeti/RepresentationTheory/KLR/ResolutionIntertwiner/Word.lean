@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Adjacent
-import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Mk
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.Perm.Coxeter
 
 /-!

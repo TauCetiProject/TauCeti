@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Ries
 public import TauCeti.Analysis.Normed.Operator.Compact.Decomposition
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
+import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Eigenspace
+import TauCeti.Analysis.Normed.Algebra.Spectrum
 import TauCeti.Analysis.Normed.Operator.RangePow
 
 /-!
@@ -31,11 +33,21 @@ coordinate projection `P` satisfies the characterization `TauCeti.rieszIdempoten
 
 Combined with the continuity of Riesz idempotents, this conserves the rank of the spectral
 projection: if a circle around `μ` isolates `μ` in the spectrum, the spectral subspace of every
-operator near `T` for the disc has dimension `finrank (maxGenEigenspace T μ)`.
+operator near `T` for the disc has dimension `finrank (maxGenEigenspace T μ)`. Since this
+dimension is finite (`IsCompactOperator.finiteDimensional_maxGenEigenspace`), the spectral
+subspace of a nearby operator `S` is the sum of its algebraic eigenspaces for its finitely many
+spectral values in the disc (`ContinuousLinearMap.range_rieszIdempotent_eq_iSup_maxGenEigenspace`).
+This conserves algebraic multiplicity
+(`IsCompactOperator.eventually_sum_finrank_maxGenEigenspace_eq`): the algebraic multiplicities of
+the spectral values of `S` in the disc add up to that of `μ`. This is the multiplicity statement
+of the Babuška–Osborn spectral approximation theory for norm-convergent approximations of a
+compact operator.
 
 ## References
 
 * J. B. Conway, *A Course in Functional Analysis*, second edition, VII.4 and VII.7.
+* D. Boffi, *Finite element approximation of eigenvalue problems*, Acta Numerica 19 (2010),
+  1–120, Theorem 9.1.
 -/
 
 public section
@@ -92,18 +104,8 @@ theorem range_rieszIdempotent_eq_maxGenEigenspace (hT : IsCompactOperator T) {μ
     (hμ : μ ≠ 0) {K : Clopens (spectrum ℂ T)} (hK : ∀ x : spectrum ℂ T, x ∈ K ↔ (x : ℂ) = μ) :
     (rieszIdempotent T K).range = Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ := by
   obtain ⟨p, hp⟩ := hT.exists_forall_range_rieszIdempotent_eq_ker_pow hμ hK
-  have hg : ((T - μ • 1 : E →L[ℂ] E) : E →ₗ[ℂ] E) = (T : E →ₗ[ℂ] E) - μ • 1 := by
-    ext; simp
-  ext x
-  rw [Module.End.mem_maxGenEigenspace, ← hg]
-  constructor
-  · intro hx
-    rw [(hp p le_rfl).1] at hx
-    exact ⟨p, hx⟩
-  · rintro ⟨k, hk⟩
-    rw [(hp (max k p) (le_max_right k p)).1, LinearMap.mem_ker, ← Nat.sub_add_cancel
-      (le_max_left k p), pow_add, mul_apply_eq_comp, hk, map_zero]
-
+  obtain ⟨q, hq⟩ := hT.exists_forall_maxGenEigenspace_eq_ker_pow hμ
+  exact (hp _ (le_max_left p q)).1.trans (hq _ (le_max_right p q)).symm
 
 open Metric Set in
 /-- **Conservation of the rank of the spectral projection.** Let `μ ≠ 0` be the only point of the
@@ -115,17 +117,34 @@ theorem eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq_finrank_
     (hiso : spectrum ℂ T ∩ closedBall μ r = {μ}) :
     ∀ᶠ S in 𝓝 T, Module.finrank ℂ (rieszIdempotent S (spectrumBallClopens S μ r)).range =
       Module.finrank ℂ (Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ) := by
-  have hball : ∀ z ∈ spectrum ℂ T, dist z μ ≤ r → z = μ := fun z hz hzr ↦ by
-    have : z ∈ spectrum ℂ T ∩ closedBall μ r := ⟨hz, mem_closedBall.2 hzr⟩
-    rwa [hiso, mem_singleton_iff] at this
-  have h : Disjoint (sphere μ r) (spectrum ℂ T) := Set.disjoint_left.2 fun z hz hσ ↦ by
-    have hz' := mem_sphere.1 hz
-    rw [hball z hσ hz'.le, dist_self] at hz'
-    exact hr.ne hz'
-  have hK : ∀ x : spectrum ℂ T, x ∈ spectrumBallClopens T μ r ↔ (x : ℂ) = μ := fun x ↦ by
-    rw [mem_spectrumBallClopens h]
-    exact ⟨fun hx ↦ hball x x.property hx.le, fun hx ↦ by rwa [hx, dist_self]⟩
-  rw [← hT.range_rieszIdempotent_eq_maxGenEigenspace hμ hK]
-  exact TauCeti.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq h
+  rw [← hT.range_rieszIdempotent_eq_maxGenEigenspace hμ
+    fun _ ↦ mem_spectrumBallClopens_iff_eq_of_inter_closedBall_eq_singleton hr hiso]
+  exact TauCeti.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq
+    (disjoint_sphere_spectrum_of_inter_closedBall_eq_singleton hr hiso)
+
+open Metric Set in
+/-- **Conservation of algebraic multiplicity.** Let `μ ≠ 0` be the only point of the spectrum of a
+compact operator `T` in the closed disc `closedBall μ r`. Every operator `S` near `T` in norm has
+only finitely many spectral values in the open disc `ball μ r`, and the dimensions of their
+algebraic eigenspaces `maxGenEigenspace S ν` add up to that of `maxGenEigenspace T μ`. The
+operators `S` need not be compact. -/
+theorem eventually_sum_finrank_maxGenEigenspace_eq (hT : IsCompactOperator T) {μ : ℂ}
+    (hμ : μ ≠ 0) {r : ℝ} (hr : 0 < r) (hiso : spectrum ℂ T ∩ closedBall μ r = {μ}) :
+    ∀ᶠ S : E →L[ℂ] E in 𝓝 T, (spectrum ℂ S ∩ ball μ r).Finite ∧
+      ∑ᶠ ν ∈ spectrum ℂ S ∩ ball μ r,
+          Module.finrank ℂ (Module.End.maxGenEigenspace (S : E →ₗ[ℂ] E) ν) =
+        Module.finrank ℂ (Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ) := by
+  have h := disjoint_sphere_spectrum_of_inter_closedBall_eq_singleton hr hiso
+  have := hT.finiteDimensional_maxGenEigenspace hμ
+  rw [← hT.range_rieszIdempotent_eq_maxGenEigenspace hμ
+    fun _ ↦ mem_spectrumBallClopens_iff_eq_of_inter_closedBall_eq_singleton hr hiso] at this
+  filter_upwards [spectrum.eventually_disjoint_of_isClosed isClosed_sphere h,
+    TauCeti.eventually_nonempty_continuousLinearEquiv_range_rieszIdempotent_spectrumBallClopens h,
+    hT.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq_finrank_maxGenEigenspace hμ
+      hr hiso] with S hS ⟨e⟩ hrank
+  have := e.toLinearEquiv.finiteDimensional
+  rw [← image_coe_spectrumBallClopens hS,
+    ← ContinuousLinearMap.finrank_range_rieszIdempotent_eq_finsum_finrank_maxGenEigenspace, hrank]
+  exact ⟨(ContinuousLinearMap.finite_of_finiteDimensional_range_rieszIdempotent S _).image _, rfl⟩
 
 end IsCompactOperator

@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Taylor
 public import TauCeti.RingTheory.Henselian.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.RingTheory.Henselian.Newton
 
 /-!
 # Hensel's lemma with an estimate over a discrete valuation ring
@@ -61,13 +62,9 @@ order at least `r ≥ d` from `x`, with `v(F'(x)) ≥ d`, forces `v(F(x)) ≥ r 
 
 ## Implementation notes
 
-Write `d = F'(y₀)`. The polynomial `F(y₀ + d X)` has all its coefficients divisible by `d²`: its
-constant coefficient `F(y₀)` by the hypothesis, its linear coefficient `d · d`, and its higher
-coefficients through the factor `dᵏ`. The quotient `G` satisfies `G(0) = F(y₀) / d² ∈ 𝔪` and
-`G'(0) = 1`, so Hensel's lemma without monicity
-(`HenselianRing.exists_isRoot`) gives a root `t ∈ 𝔪` of `G`.
-Writing `0 = G(t) = G(0) + t + k t²` shows `v(t) = v(G(0))`, which is the estimate for
-`z = y₀ + d t`.
+Write `d = F'(y₀)`. The hypothesis makes `F(y₀) = d² c` with `c ∈ 𝔪`, so Newton's lemma
+(`TauCeti.HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul`) gives a root `z = y₀ + d c s` of
+`F` with `s` a unit. Then `v(z - y₀) = v(d) + v(c)`, which is the estimate.
 
 ## References
 
@@ -135,57 +132,23 @@ theorem exists_isRoot_addVal_eval_eq [HenselianLocalRing A] (F : A[X]) (y₀ : A
       addVal A (F.eval y₀)) :
     ∃ z : A, F.IsRoot z ∧
       addVal A (F.eval y₀) = addVal A (F.derivative.eval y₀) + addVal A (z - y₀) := by
-  set d := F.derivative.eval y₀ with hd_def
-  have hd : d ≠ 0 := by
-    rintro hd0
-    rw [hd0, addVal_zero, top_add] at hlt
-    exact not_top_lt hlt
-  -- The polynomial `F (y₀ + d X)` is `d²` times a polynomial `G`.
-  have hdvd : C (d * d) ∣ (taylor y₀ F).comp (C d * X) := by
-    refine (C_dvd_iff_dvd_coeff _ _).mpr fun k ↦ ?_
-    rw [comp_C_mul_X_coeff]
-    rcases k with _ | _ | k
-    · rw [taylor_coeff_zero, pow_zero, mul_one, ← addVal_le_iff_dvd, addVal_mul]
-      exact hlt.le
-    · rw [taylor_coeff_one, pow_one]
-    · exact (Dvd.intro (d ^ k) (by ring)).mul_left _
-  obtain ⟨G, hG⟩ := hdvd
-  have hGeval : ∀ t, d * d * G.eval t = F.eval (d * t + y₀) := fun t ↦ by
-    rw [← eval_C (a := d * d) (x := t), ← eval_mul, ← hG, eval_comp, taylor_eval]
-    simp
-  have hG0 : d * d * G.eval 0 = F.eval y₀ := by simpa using hGeval 0
-  have hG'0 : G.derivative.eval 0 = 1 := by
-    have h := congrArg (fun p ↦ p.derivative.coeff 0) hG
-    simp only [coeff_derivative, comp_C_mul_X_coeff, derivative_C_mul, coeff_C_mul] at h
-    rw [← coeff_zero_eq_eval_zero, coeff_derivative]
-    refine (mul_left_cancel₀ (mul_ne_zero hd hd) ?_).symm
-    simpa using h
-  have hval : addVal A (F.eval y₀) = addVal A d + addVal A d + addVal A (G.eval 0) := by
-    rw [← hG0, addVal_mul, addVal_mul]
-  -- Hensel's lemma at the approximate root `0` of `G`, whose derivative there is `1`.
-  have hG0m : G.eval 0 ∈ IsLocalRing.maximalIdeal A := by
+  set d := F.derivative.eval y₀
+  -- Newton's lemma applies with `F(y₀) = d² c`, where `c` lies in the maximal ideal.
+  obtain ⟨c, hc⟩ : d * d ∣ F.eval y₀ := by
+    rw [← addVal_le_iff_dvd, addVal_mul]
+    exact hlt.le
+  have hval : addVal A (F.eval y₀) = addVal A d + addVal A d + addVal A c := by
+    rw [hc, addVal_mul, addVal_mul]
+  have hcm : c ∈ IsLocalRing.maximalIdeal A := by
     rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, ← addVal_eq_zero_iff]
     intro h0
     rw [hval, h0, add_zero] at hlt
     exact hlt.false
-  obtain ⟨t, ht, htm⟩ := HenselianRing.exists_isRoot (f := G) hG0m
-    (by simp [hG'0])
-  rw [sub_zero] at htm
-  refine ⟨d * t + y₀, ?_, ?_⟩
-  · rw [IsRoot, ← hGeval, ht.eq_zero, mul_zero]
-  -- From `0 = G(t) = G(0) + t + k t²` with `t ∈ 𝔪`, the orders of `t` and `G(0)` agree.
-  obtain ⟨k, hk⟩ := exists_mul_sq_add_linear_part_eq_eval_add G 0 t
-  rw [zero_add, ht.eq_zero, hG'0, one_mul] at hk
-  have htpos : 0 < addVal A t := by
-    rw [pos_iff_ne_zero, Ne, addVal_eq_zero_iff]
-    exact htm
-  have hunit : addVal A (1 + k * t) = 0 := by
-    refine ((addVal A).map_add_eq_of_lt_left ?_).trans addVal_one
-    rw [addVal_one, addVal_mul]
-    exact htpos.trans_le le_add_self
-  have hGt : G.eval 0 = -(t * (1 + k * t)) := by linear_combination hk
-  rw [hval, hGt, (addVal A).map_neg, addVal_mul, hunit, add_zero, add_sub_cancel_right,
-    addVal_mul, add_assoc]
+  obtain ⟨s, hs, hroot⟩ := TauCeti.HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul hcm
+    (f := F) (a := y₀) (by rw [hc, sq])
+  refine ⟨_, hroot, ?_⟩
+  rw [add_sub_cancel_left, hval, addVal_mul, addVal_mul, addVal_eq_zero_iff.mpr hs, add_zero,
+    add_assoc]
 
 /-- **Hensel's lemma with uniqueness** over a Henselian discrete valuation ring. If the order of
 `F` at `y₀` exceeds twice the order of its derivative there, then `F` has exactly one root `z`

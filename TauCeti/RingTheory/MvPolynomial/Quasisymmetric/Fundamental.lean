@@ -112,20 +112,11 @@ theorem fundamentalQuasisymmetric_eq_sum_prod_X (α : Composition n) :
       ∑ f with Monotone f ∧
           ∀ i k : Fin n, (k : ℕ) = i + 1 → k.castSucc ∈ α.boundaries → f i < f k,
         ∏ i, X (f i) := by
-  -- Group the words by their ascent compositions, which are exactly the compositions refining `α`.
+  -- The ascent compositions of these words are exactly the compositions refining `α`.
   rw [fundamentalQuasisymmetric_eq_sum_monomialQuasisymmetric,
-    ← sum_fiberwise_of_maps_to (g := ascentComposition)
-      (t := univ.filter fun β : Composition n => α.boundaries ⊆ β.boundaries)
-      fun f hf => mem_filter.mpr ⟨mem_univ _,
-        boundaries_subset_boundaries_ascentComposition_iff.mpr (mem_filter.mp hf).2.2⟩]
-  refine sum_congr rfl fun β hβ => ?_
-  rw [monomialQuasisymmetric_eq_sum_prod_X, filter_filter]
-  refine sum_congr (filter_congr fun f _ => ?_) fun _ _ => rfl
-  constructor
-  · rintro ⟨hf, rfl⟩
-    exact ⟨⟨hf, boundaries_subset_boundaries_ascentComposition_iff.mp (mem_filter.mp hβ).2⟩, rfl⟩
-  · rintro ⟨⟨hf, -⟩, h⟩
-    exact ⟨hf, h⟩
+    sum_monomialQuasisymmetric_eq_sum_prod_X]
+  exact sum_congr (filter_congr fun f _ =>
+    and_congr_right fun _ => boundaries_subset_boundaries_ascentComposition_iff) fun _ _ => rfl
 
 open Classical in
 /-- **`F` indexed by a descent set**: for a set `D` of zero-indexed descent positions, the
