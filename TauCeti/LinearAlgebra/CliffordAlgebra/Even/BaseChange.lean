@@ -41,9 +41,10 @@ isomorphism of whole Clifford algebras.
 ## Main results
 
 * `TauCeti.evenBaseChange_ι`: the map sends `ι m₁ ι m₂` to `ι (f m₁) ι (f m₂)`.
-* `TauCeti.evenBaseChangeEquiv_one_tmul`: on `1 ⊗ x` the isomorphism is `TauCeti.evenBaseChange`
-  for `m ↦ 1 ⊗ m`; `TauCeti.evenBaseChangeEquiv_tmul_ι` and `TauCeti.evenBaseChangeEquiv_symm_ι`
-  give it and its inverse on generators.
+* `TauCeti.evenBaseChangeEquiv_tmul`: the isomorphism sends `s ⊗ x` to `s • evenBaseChange x`,
+  for `TauCeti.evenBaseChange` of `m ↦ 1 ⊗ m`; `TauCeti.evenBaseChangeEquiv_one_tmul` and
+  `TauCeti.evenBaseChangeEquiv_tmul_ι` are its values on `1 ⊗ x` and on generators, and
+  `TauCeti.evenBaseChangeEquiv_symm_ι` gives the inverse on generators.
 
 ## References
 
@@ -112,10 +113,8 @@ private noncomputable def evenOfBaseChangeHom
         (LinearMap.BilinMap.baseChange S (even.ι Q).bilin) =
         (Algebra.linearMap S (S ⊗[R] even Q)).compQuadraticMap Q' := by
       refine baseChange_ext fun m ↦ ?_
-      rw [LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.BilinMap.baseChange_tmul,
-        (even.ι Q).contract, LinearMap.compQuadraticMap_apply, hQ', Algebra.linearMap_apply,
-        Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
-        Algebra.TensorProduct.tmul_one_eq_one_tmul, mul_one]
+      simp [(even.ι Q).contract, hQ', Algebra.TensorProduct.algebraMap_apply,
+        Algebra.TensorProduct.tmul_one_eq_one_tmul]
     exact DFunLike.congr_fun h x
   contract_mid x y z := by
     -- For fixed `x` and `z`, both sides are quadratic in `y`; they agree on the `1 ⊗ m`.
@@ -133,27 +132,33 @@ private noncomputable def evenOfBaseChangeHom
       | tmul a n =>
         induction z using TensorProduct.inductionOn with
         | add z z' hz hz' => simp only [map_add, mul_add, hz, hz', smul_add]
-        | tmul b k =>
-          rw [LinearMap.BilinMap.baseChange_tmul, LinearMap.BilinMap.baseChange_tmul,
-            LinearMap.BilinMap.baseChange_tmul, Algebra.TensorProduct.tmul_mul_tmul,
-            (even.ι Q).contract_mid, mul_one, one_mul, tmul_smul, algebraMap_smul]
+        | tmul b k => simp [(even.ι Q).contract_mid, tmul_smul, algebraMap_smul]
     exact DFunLike.congr_fun h y
+
+/- The base-change statements below pass `by simpa using hQ'`, rather than `hQ'` itself, as the
+hypothesis of `TauCeti.evenBaseChange` at `TensorProduct.mk R S M 1`: that hypothesis mentions
+`TensorProduct.mk R S M 1 m`, which is `1 ⊗ m` only after unfolding `TensorProduct.mk`, and with
+`hQ'` itself the terms would not be type-correct at the transparency `simp` and `rw` work at, so
+that `TauCeti.evenBaseChange_ι` could not rewrite them. -/
 
 /-- The `S`-algebra map `S ⊗[R] CliffordAlgebra.even Q → CliffordAlgebra.even Q'` induced by
 `m ↦ 1 ⊗ m`. -/
 private noncomputable def evenToBaseChange (hQ' : ∀ m, Q' (1 ⊗ₜ m) = algebraMap R S (Q m)) :
     S ⊗[R] even Q →ₐ[S] even Q' :=
   Algebra.TensorProduct.lift (Algebra.ofId S (even Q'))
-    (evenBaseChange (Q' := Q') (TensorProduct.mk R S M 1) hQ') fun _ _ ↦ Algebra.commutes _ _
+    (evenBaseChange (Q' := Q') (TensorProduct.mk R S M 1) (by simpa using hQ'))
+    fun _ _ ↦ Algebra.commutes _ _
 
-private theorem evenToBaseChange_tmul_ι (hQ' : ∀ m, Q' (1 ⊗ₜ m) = algebraMap R S (Q m)) (s : S)
-    (m₁ m₂ : M) :
-    evenToBaseChange hQ' (s ⊗ₜ (even.ι Q).bilin m₁ m₂) =
-      s • (even.ι Q').bilin (1 ⊗ₜ m₁) (1 ⊗ₜ m₂) := by
-  rw [Algebra.smul_def]
-  -- `Algebra.TensorProduct.lift` sends `s ⊗ x` to `s * evenBaseChange x`.
-  exact congrArg (algebraMap S (even Q') s * ·)
-    (evenBaseChange_ι (Q' := Q') (TensorProduct.mk R S M 1) hQ' m₁ m₂)
+private theorem evenToBaseChange_tmul (hQ' : ∀ m, Q' (1 ⊗ₜ m) = algebraMap R S (Q m)) (s : S)
+    (x : even Q) :
+    evenToBaseChange hQ' (s ⊗ₜ x) =
+      s • evenBaseChange (Q' := Q') (TensorProduct.mk R S M 1) (by simpa using hQ') x := by
+  rw [Algebra.smul_def, ← Algebra.ofId_apply]
+  -- `rw [Algebra.TensorProduct.lift_tmul]` does not apply: that lemma is stated with the additive
+  -- structure of `CliffordAlgebra.even Q` coming from its ring structure, while the tensor
+  -- product here is formed with the one it has as a subalgebra, and the two agree only after
+  -- unfolding.
+  exact Algebra.TensorProduct.lift_tmul _ _ _ s x
 
 variable (Q') in
 /-- **The even Clifford algebra commutes with base change.** If `Q'` is a quadratic form over `S`
@@ -165,28 +170,35 @@ noncomputable def evenBaseChangeEquiv (hQ' : ∀ m, Q' (1 ⊗ₜ m) = algebraMap
   AlgEquiv.ofAlgHom (evenToBaseChange hQ') (even.lift Q' (evenOfBaseChangeHom hQ'))
     (by
       ext x y
-      simp [evenToBaseChange_tmul_ι, evenOfBaseChangeHom])
+      simp [evenToBaseChange_tmul, evenOfBaseChangeHom])
     (by
       ext x y
-      simp [evenToBaseChange_tmul_ι, evenOfBaseChangeHom])
+      simp [evenToBaseChange_tmul, evenOfBaseChangeHom])
+
+/-- The isomorphism `S ⊗[R] CliffordAlgebra.even Q ≃ CliffordAlgebra.even Q'` sends `s ⊗ x` to
+`s • evenBaseChange x`, for the map `TauCeti.evenBaseChange` induced by `m ↦ 1 ⊗ m`. -/
+@[simp]
+theorem evenBaseChangeEquiv_tmul (hQ' : ∀ m, Q' (1 ⊗ₜ m) = algebraMap R S (Q m)) (s : S)
+    (x : even Q) :
+    evenBaseChangeEquiv Q' hQ' (s ⊗ₜ x) =
+      s • evenBaseChange (Q' := Q') (TensorProduct.mk R S M 1) (by simpa using hQ') x := by
+  rw [evenBaseChangeEquiv, AlgEquiv.ofAlgHom_apply, evenToBaseChange_tmul]
 
 /-- On `1 ⊗ x`, the isomorphism `S ⊗[R] CliffordAlgebra.even Q ≃ CliffordAlgebra.even Q'` is the
 map `TauCeti.evenBaseChange` induced by `m ↦ 1 ⊗ m`. -/
 theorem evenBaseChangeEquiv_one_tmul (hQ' : ∀ m, Q' (1 ⊗ₜ m) = algebraMap R S (Q m))
     (x : even Q) :
     evenBaseChangeEquiv Q' hQ' (1 ⊗ₜ x) =
-      evenBaseChange (Q' := Q') (TensorProduct.mk R S M 1) hQ' x :=
-  -- The map is `Algebra.TensorProduct.lift`, whose value on `1 ⊗ x` is `1 * evenBaseChange x`.
-  (congrArg (· * _) (map_one (Algebra.ofId S (even Q')))).trans (one_mul _)
+      evenBaseChange (Q' := Q') (TensorProduct.mk R S M 1) (by simpa using hQ') x := by
+  rw [evenBaseChangeEquiv_tmul, one_smul]
 
 /-- The isomorphism `S ⊗[R] CliffordAlgebra.even Q ≃ CliffordAlgebra.even Q'` sends
 `s ⊗ ι m₁ ι m₂` to `s • ι (1 ⊗ m₁) ι (1 ⊗ m₂)`. -/
-@[simp]
 theorem evenBaseChangeEquiv_tmul_ι (hQ' : ∀ m, Q' (1 ⊗ₜ m) = algebraMap R S (Q m)) (s : S)
     (m₁ m₂ : M) :
     evenBaseChangeEquiv Q' hQ' (s ⊗ₜ (even.ι Q).bilin m₁ m₂) =
-      s • (even.ι Q').bilin (1 ⊗ₜ m₁) (1 ⊗ₜ m₂) :=
-  evenToBaseChange_tmul_ι hQ' s m₁ m₂
+      s • (even.ι Q').bilin (1 ⊗ₜ m₁) (1 ⊗ₜ m₂) := by
+  simp
 
 /-- The inverse of `S ⊗[R] CliffordAlgebra.even Q ≃ CliffordAlgebra.even Q'` sends `ι x ι y` to
 the base change of `(m₁, m₂) ↦ ι m₁ ι m₂` at `(x, y)`, so `ι (s ⊗ m₁) ι (s' ⊗ m₂)` to
@@ -195,8 +207,8 @@ the base change of `(m₁, m₂) ↦ ι m₁ ι m₂` at `(x, y)`, so `ι (s ⊗
 theorem evenBaseChangeEquiv_symm_ι (hQ' : ∀ m, Q' (1 ⊗ₜ m) = algebraMap R S (Q m))
     (x y : S ⊗[R] M) :
     (evenBaseChangeEquiv Q' hQ').symm ((even.ι Q').bilin x y) =
-      LinearMap.BilinMap.baseChange S (even.ι Q).bilin x y :=
-  even.lift_ι _ _ _ _
+      LinearMap.BilinMap.baseChange S (even.ι Q).bilin x y := by
+  simp [evenBaseChangeEquiv, evenOfBaseChangeHom]
 
 end TensorProduct
 
