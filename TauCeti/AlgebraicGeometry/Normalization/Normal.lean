@@ -180,7 +180,7 @@ theorem Hom.isIso_fromNormalization_of_isOpenImmersion {X Y : Scheme.{u}} [IsNor
     (f : X ⟶ Y) [IsOpenImmersion f] [QuasiCompact f] [IsDominant f] :
     IsIso f.fromNormalization := by
   have : IsSchemeTheoreticallyDominant f := .of_isDominant _
-  apply Hom.isIso_of_isIso_pullback_stalk _ f.fromNormalization.isClosedMap
+  apply Hom.isIso_of_isIso_pullback_fromSpecStalk _ f.fromNormalization.isClosedMap
   intro y
   have := IsNormalScheme.isDomain_stalk y
   have : IsNormalScheme (Spec (Y.presheaf.stalk y)) :=

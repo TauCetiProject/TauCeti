@@ -120,7 +120,7 @@ theorem _root_.CategoryTheory.IsPullback.isIso_fst_of_fromSpecStalk
 
 /-- A morphism closed on underlying spaces is an isomorphism if its base change to the spectrum of
 each stalk of its target is an isomorphism. -/
-theorem Hom.isIso_of_isIso_pullback_stalk {X Y : Scheme.{u}} (p : X ⟶ Y)
+theorem Hom.isIso_of_isIso_pullback_fromSpecStalk {X Y : Scheme.{u}} (p : X ⟶ Y)
     (hp : IsClosedMap p)
     (h : ∀ y : Y, IsIso (pullback.snd p (Y.fromSpecStalk y))) : IsIso p := by
   have lift (x : X) (y : Y) (he : p x = y) :
