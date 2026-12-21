@@ -73,7 +73,7 @@ theorem compatible_oneLoop_iff {k : Type*} [Semiring k]
     exact h.resolve_left (by simpa using hne)
 
 /-- Classification of compatible signs for the truncation at length `n`. -/
-@[simp]
+@[simp high]
 theorem compatible_oneLoop_arrowIdeal_pow_iff {k : Type*} [CommSemiring k] [Nontrivial k]
     (x y : Bool) (n : ℕ) :
     (oneLoop x y).Compatible (arrowIdeal k OneLoop ^ n) ↔ x = y ∨ n ≤ 2 := by
