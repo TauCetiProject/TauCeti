@@ -18,6 +18,7 @@ public import TauCeti.Geometry.Toric.Algebraic.Surface.RayCycle
 
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Roots
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Quotient.CharacterCokernel
 
 /-!
 # The toric period map and rational orbits
@@ -54,26 +55,26 @@ variable {N : Type*} [AddCommGroup N] {κ : Type*} [Fintype κ] (v : κ → N)
 /-- The sign character `x ↦ ∏ i, (-1 : Aˣ) ^ (x i)` on `ker V`. -/
 noncomputable def signChar :
     Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)) →* Aˣ :=
-  periodHom v (fun _ ↦ (-1 : Aˣ))
+  relationCharHom v (fun _ ↦ (-1 : Aˣ))
 /-- Evaluation of the sign character on a relation of the vectors. -/
 @[simp] theorem signChar_apply
     (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
     signChar v (A := A) x = torusCharacter (fun _ ↦ (-1 : Aˣ)) x.toAdd.val :=
-  periodHom_apply v _ x
+  relationCharHom_apply v _ x
 
 /-- The **period map** `t ↦ (x ↦ ∏ i, (-(t i)⁻¹) ^ (x i))`. -/
 noncomputable def periodMap (t : κ → Aˣ) :
     Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)) →* Aˣ :=
-  periodHom v (fun i ↦ -(t i)⁻¹)
+  relationCharHom v (fun i ↦ -(t i)⁻¹)
 /-- Evaluation of `periodMap`. -/
 @[simp] theorem periodMap_apply (t : κ → Aˣ)
     (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
     periodMap v t x = torusCharacter (fun i ↦ -(t i)⁻¹) x.toAdd.val :=
-  periodHom_apply v _ x
+  relationCharHom_apply v _ x
 
-/-- The period map is a translation of `t ↦ (periodHom t)⁻¹` by `signChar`. -/
+/-- The period map is a translation of `t ↦ (relationCharHom t)⁻¹` by `signChar`. -/
 theorem periodMap_eq_signChar_mul_inv (t : κ → Aˣ) :
-    periodMap v t = signChar v * (periodHom v t)⁻¹ := by
+    periodMap v t = signChar v * (relationCharHom v t)⁻¹ := by
   have ht : (fun i ↦ -(t i)⁻¹) = (fun _ ↦ (-1 : Aˣ)) * t⁻¹ := by
     funext i
     apply Units.ext
@@ -84,18 +85,18 @@ theorem periodMap_eq_signChar_mul_inv (t : κ → Aˣ) :
 @[simp] theorem periodMap_imagePointsMap_mul
     (s : Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ)
     (t : κ → Aˣ) : periodMap v (imagePointsMap v s * t) = periodMap v t := by
-  simp only [periodMap_eq_signChar_mul_inv, map_mul, periodHom_imagePointsMap]
-  rw [one_mul (periodHom v t)]
+  simp only [periodMap_eq_signChar_mul_inv, map_mul, relationCharHom_imagePointsMap]
+  rw [one_mul (relationCharHom v t)]
 
 /-- Two centre tuples have the same period iff they differ by a unique element of `T_V(A)`. -/
 theorem periodMap_eq_iff_existsUnique_imagePointsMap {t₁ t₂ : κ → Aˣ} :
     periodMap v t₁ = periodMap v t₂ ↔ ∃! s, imagePointsMap v s * t₁ = t₂ := by
   have h1 : periodMap v t₁ = periodMap v t₂ ↔
-      t₂ / t₁ ∈ (periodHom v (A := A)).ker := by
+      t₂ / t₁ ∈ (relationCharHom v (A := A)).ker := by
     rw [periodMap_eq_signChar_mul_inv, periodMap_eq_signChar_mul_inv, mul_right_inj,
       MonoidHom.div_mem_ker_iff]
     exact ⟨fun h ↦ (inv_injective h).symm, fun h ↦ congrArg Inv.inv h.symm⟩
-  rw [h1, ker_periodHom_eq_range_imagePointsMap, MonoidHom.mem_range',
+  rw [h1, ker_relationCharHom_eq_range_imagePointsMap, MonoidHom.mem_range',
     (imagePointsMap_injective v).mem_range_iff_existsUnique]
   exact existsUnique_congr fun _ ↦ eq_div_iff_mul_eq'
 /-- When the image of the combination map is torsion-free, every character of its kernel is
@@ -103,7 +104,7 @@ a period. -/
 theorem periodMap_surjective
     [Module.IsTorsionFree ℤ (LinearMap.range (Fintype.linearCombination ℤ v))] :
     Function.Surjective (periodMap v (A := A)) := fun χ ↦ by
-  obtain ⟨t, ht⟩ := periodHom_surjective v (A := A) (signChar v * χ⁻¹)
+  obtain ⟨t, ht⟩ := relationCharHom_surjective v (A := A) (signChar v * χ⁻¹)
   refine ⟨t, ?_⟩
   rw [periodMap_eq_signChar_mul_inv, ht, mul_inv_rev (signChar v) χ⁻¹, inv_inv χ]
   exact mul_inv_cancel_comm_assoc (signChar v) χ

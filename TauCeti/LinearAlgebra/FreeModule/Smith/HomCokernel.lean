@@ -17,13 +17,10 @@ import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Pi.Map
 import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.Algebra.Group.PowerClassGroup.QuotSMulTop
-import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.Ring.Int.Units
-import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.QuotSMulTop
-import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Quotient.CharacterCokernel
 
 /-!
 # Hom-cokernel decomposition from Smith normal form
@@ -39,65 +36,6 @@ public section
 
 open Module Submodule
 open scoped Pointwise
-
-section CharacterComparison
-
-universe u
-
-variable {N : Type u} [AddCommGroup N] {G : Type*} [CommGroup G]
-
-/-- Linearizing characters commutes with restriction to the submodule. -/
-private theorem toIntLinearMapAddEquiv_comp_restrict (S : Submodule ℤ N) (G : Type*) [CommGroup G] :
-    (MonoidHom.toIntLinearMapAddEquiv S G).toAddMonoidHom.comp
-      ((MonoidHom.compHom' S.subtype.toAddMonoidHom.toMultiplicative :
-        (Multiplicative N →* G) →* Multiplicative S →* G).toAdditive) =
-      (S.subtype.lcomp ℤ (Additive G)).toAddMonoidHom.comp
-        (MonoidHom.toIntLinearMapAddEquiv N G).toAddMonoidHom := by
-  apply AddMonoidHom.ext
-  intro φ
-  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply]
-  -- The additive homomorphisms evaluate as the underlying linear maps.
-  -- Retagging `φ.toMul` as additive gives `φ`.
-  change MonoidHom.toIntLinearMapAddEquiv S G
-      (Additive.ofMul (MonoidHom.compHom' S.subtype.toAddMonoidHom.toMultiplicative φ.toMul)) =
-    (S.subtype.lcomp ℤ (Additive G)) (MonoidHom.toIntLinearMapAddEquiv N G (Additive.ofMul φ.toMul))
-  rw [MonoidHom.toIntLinearMapAddEquiv_apply, MonoidHom.toIntLinearMapAddEquiv_apply]
-  apply LinearMap.ext
-  intro x
-  simp only [LinearMap.lcomp_apply, Submodule.subtype_apply,
-    AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditiveRight, Function.comp_apply,
-    MonoidHom.compHom'_apply_apply, AddMonoidHom.coe_toMultiplicative,
-    LinearMap.toAddMonoidHom_coe, toAdd_ofAdd]
-
-/-- Passing from multiplicative characters to integer-linear maps identifies the two
-cokernels of restriction to a submodule. -/
-noncomputable def Submodule.mulHomCokernelAddEquiv (S : Submodule ℤ N) (G : Type*) [CommGroup G] :
-    Additive ((Multiplicative S →* G) ⧸
-        (MonoidHom.compHom' S.subtype.toAddMonoidHom.toMultiplicative :
-          (Multiplicative N →* G) →* (Multiplicative S →* G)).range) ≃+
-      ((S →ₗ[ℤ] Additive G) ⧸ LinearMap.range (S.subtype.lcomp ℤ (Additive G))) :=
-  let res : (Multiplicative N →* G) →* Multiplicative S →* G :=
-    MonoidHom.compHom' S.subtype.toAddMonoidHom.toMultiplicative
-  let lres := S.subtype.lcomp ℤ (Additive G)
-  let L := LinearMap.range lres
-  let C := QuotientAddGroup.congr res.range.toAddSubgroup L.toAddSubgroup
-    (MonoidHom.toIntLinearMapAddEquiv S G) (by
-      rw [← MonoidHom.coe_toAdditive_range, LinearMap.range_toAddSubgroup, AddMonoidHom.map_range]
-      exact (congrArg AddMonoidHom.range (toIntLinearMapAddEquiv_comp_restrict S G)).trans
-        (AddMonoidHom.range_comp_of_surjective _ _
-          (MonoidHom.toIntLinearMapAddEquiv N G).surjective))
-  ((QuotientGroup.additiveQuotientEquiv res.range).trans C).trans L.quotientAddSubgroupEquiv
-
-/-- The comparison takes the class of a character to the class of its integer-linear map. -/
-@[simp] theorem Submodule.mulHomCokernelAddEquiv_mk (S : Submodule ℤ N)
-    (φ : Multiplicative S →* G) :
-    S.mulHomCokernelAddEquiv G (Additive.ofMul (QuotientGroup.mk φ)) =
-      Submodule.Quotient.mk φ.toAdditiveRight.toIntLinearMap := by
-  simp only [Submodule.mulHomCokernelAddEquiv, AddEquiv.trans_apply,
-    QuotientGroup.additiveQuotientEquiv_mk, QuotientAddGroup.congr_mk, quotientAddSubgroupEquiv_mk,
-    MonoidHom.toIntLinearMapAddEquiv_apply]
-
-end CharacterComparison
 
 namespace Module.Basis.SmithNormalForm
 

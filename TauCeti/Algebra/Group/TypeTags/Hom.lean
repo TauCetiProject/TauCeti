@@ -27,7 +27,8 @@ which Mathlib's duality theory for finite abelian groups states its results, wit
   `AddMonoidHom.toMultiplicativeUnits_symm_apply_apply`.
 
 * `MonoidHom.toIntLinearMapAddEquiv`: characters on a multiplicatively tagged additive group
-  are integer-linear maps into the additively tagged target.
+  are integer-linear maps into the additively tagged target, compatibly with precomposition by
+  `MonoidHom.toIntLinearMapAddEquiv_comp`.
 
 ## Main results
 
@@ -100,6 +101,19 @@ def _root_.MonoidHom.toIntLinearMapAddEquiv (M : Type*) [AddCommGroup M]
     [AddCommGroup M] [CommGroup G] (φ : Multiplicative M →* G) :
     MonoidHom.toIntLinearMapAddEquiv M G (Additive.ofMul φ) =
       φ.toAdditiveRight.toIntLinearMap := (rfl)
+
+/-- Linearization of characters commutes with precomposition by an integer-linear map. -/
+theorem _root_.MonoidHom.toIntLinearMapAddEquiv_comp {M M' G : Type*}
+    [AddCommGroup M] [AddCommGroup M'] [CommGroup G]
+    (f : M →ₗ[ℤ] M') (φ : Multiplicative M' →* G) :
+    MonoidHom.toIntLinearMapAddEquiv M G (Additive.ofMul
+      (φ.comp f.toAddMonoidHom.toMultiplicative)) =
+        (MonoidHom.toIntLinearMapAddEquiv M' G (Additive.ofMul φ)).comp f := by
+  ext x
+  simp only [MonoidHom.toIntLinearMapAddEquiv_apply, LinearMap.comp_apply,
+    AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditiveRight, Function.comp_apply,
+    MonoidHom.comp_apply, AddMonoidHom.coe_toMultiplicative, LinearMap.toAddMonoidHom_coe,
+    toAdd_ofAdd]
 
 /-- **Characters are invariant under conjugation**: an additive character `Additive G →+ A` of a
 group `G` with values in a commutative monoid takes the same value at `g * x * g⁻¹` and at `x`. -/
