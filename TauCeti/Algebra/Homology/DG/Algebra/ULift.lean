@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.CochainComplex
 public import TauCeti.Algebra.Module.GradedModule.Internal
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
-public import Mathlib.Algebra.Category.ModuleCat.Ulift
-public import Mathlib.Algebra.Field.ULift
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 
 /-!
 # Universe lifts of differential graded algebras
@@ -40,8 +38,6 @@ variable {S : Type uR} {M : Type uA} {N : Type uB}
   [CommRing S] [Ring M] [Algebra S M]
 
 attribute [local instance] ULift.algebra'
-
-namespace IsDGAlgebra
 
 /-- Restriction of a grading along the scalar lift equivalence. -/
 abbrev scalarGrading (𝓜 : ℤ → Submodule S M) : ℤ → Submodule (ULift.{uLift} S) M :=
@@ -123,7 +119,7 @@ theorem liftDifferential_down (dM : M →ₗ[S] M) (x : ULift.{uLift} M) :
     (liftDifferential.{uR, uA, uLift} dM x).down = dM x.down := (rfl)
 
 /-- The transported grading and differential form a DG algebra. -/
-theorem _root_.TauCeti.isDGAlgebra_liftGrading (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜]
+theorem isDGAlgebra_liftGrading (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜]
     {dM : M →ₗ[S] M} (h : IsDGAlgebra 𝓜 dM) :
     IsDGAlgebra (liftGrading.{uR, uA, uLift} 𝓜)
       (liftDifferential.{uR, uA, uLift} dM) where
@@ -172,6 +168,8 @@ private noncomputable def liftPieceEquiv {𝓜 : ℤ → Submodule S M} [GradedA
     apply Subtype.ext
     apply ULift.ext
     rfl
+
+namespace IsDGAlgebra
 
 /-- Identify a term of the scalar-restricted underlying complex with its lifted native term. -/
 noncomputable def liftDegreeIso {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]

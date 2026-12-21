@@ -10,7 +10,8 @@ public import TauCeti.Algebra.Homology.DG.Algebra.ULift
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.GradedObject
 public import TauCeti.Algebra.Homology.ModuleCat.Tensor
 public import TauCeti.Algebra.Homology.Semisimple.Tensor
-public import TauCeti.Algebra.Homology.Bifunctor.Homotopy
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
+public import Mathlib.Algebra.Field.ULift
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -605,7 +606,7 @@ theorem _root_.TauCeti.quasiIso_toCochainMap_dgTensorMap {k : Type vR} {E : Type
         f.toCochainMap.{vR, vE, vG, max vR vF vH vExtra})
       ((F.mapHomologicalComplex (ComplexShape.up ℤ)).map
         g.toCochainMap.{vR, vF, vH, max vR vE vG vExtra})) :=
-    HomologicalComplex.quasiIso_tensorHom_of_field _ _
+    CochainComplex.quasiIso_tensorHom_of_isSemisimpleRing _ _
   have hcomp : QuasiIso
       ((tensorCochainIso.{vR, vE, vF, max vG vH vExtra} hE hF).hom ≫
         (F.mapHomologicalComplex (ComplexShape.up ℤ)).map
