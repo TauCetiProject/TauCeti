@@ -318,13 +318,20 @@ private theorem tensorObjIso_hom_tmul_basis (q : ℂˣ) (A B : ConstantDifferenc
       stdBasis q (A ⊗ B) (tensorProdEquiv A B (a, b)) := by
   rw [← tensorBasis_apply A B a b, tensorObjIso_hom_apply, Basis.equiv_apply]
 
+private theorem toRegularSingular_map_stdBasis (q : ℂˣ)
+    {X Y : ConstantDifferenceSystem q} (u : X ⟶ Y) (s : Fin X.size) :
+    (((toRegularSingular q).map u).hom.hom.f.hom (stdBasis q X s) :
+      Fin Y.size → meromorphicGerms ℂ 0) =
+      matrixOfLaurentCoeffs u.val *ᵥ Pi.basisFun (meromorphicGerms ℂ 0) (Fin X.size) s := by
+  rw [toRegularSingular_map_hom_hom_f_hom]
+  unfold stdBasis
+  exact Matrix.mulVecLin_apply _ _
+
 private theorem toRegularSingular_map_stdBasis_entry (q : ℂˣ)
     {X Y : ConstantDifferenceSystem q} (u : X ⟶ Y) (s : Fin X.size) (t : Fin Y.size) :
     (((toRegularSingular q).map u).hom.hom.f.hom (stdBasis q X s) :
       Fin Y.size → meromorphicGerms ℂ 0) t = matrixOfLaurentCoeffs u.val t s := by
-  rw [toRegularSingular_map_hom_hom_f_hom]
-  -- On the standard basis the underlying linear map is matrix-vector multiplication.
-  change ((matrixOfLaurentCoeffs u.val) *ᵥ (Pi.basisFun (meromorphicGerms ℂ 0) _ s)) t = _
+  rw [toRegularSingular_map_stdBasis]
   simp [Pi.basisFun_apply, Matrix.mulVec_single]
 
 private theorem reindex_hom_basis (q : ℂˣ) {A B : ConstantDifferenceSystem q}
@@ -332,13 +339,14 @@ private theorem reindex_hom_basis (q : ℂˣ) {A B : ConstantDifferenceSystem q}
     (a : Fin A.size) :
     ((toRegularSingular q).map f).hom.hom.f.hom (stdBasis q A a) =
       stdBasis q B (e a) := by
-  rw [toRegularSingular_map_hom_hom_f_hom]
-  change matrixOfLaurentCoeffs f.val *ᵥ Pi.basisFun (meromorphicGerms ℂ 0) _ a =
-    Pi.basisFun (meromorphicGerms ℂ 0) _ (e a)
-  rw [h, Equiv.laurentReindexMatrix_eq_single, matrixOfLaurentCoeffs_single,
-    zpow_zero, one_smul, PEquiv.map_toMatrix, Pi.basisFun_apply, Pi.basisFun_apply,
-    Matrix.mulVec_single_one]
-  exact PEquiv.transpose_toMatrix_toPEquiv_apply e.symm a
+  have he : matrixOfLaurentCoeffs f.val *ᵥ Pi.basisFun (meromorphicGerms ℂ 0) (Fin A.size) a =
+      Pi.basisFun (meromorphicGerms ℂ 0) (Fin B.size) (e a) := by
+    rw [h, Equiv.laurentReindexMatrix_eq_single, matrixOfLaurentCoeffs_single,
+      zpow_zero, one_smul, PEquiv.map_toMatrix, Pi.basisFun_apply, Pi.basisFun_apply,
+      Matrix.mulVec_single_one]
+    exact PEquiv.transpose_toMatrix_toPEquiv_apply e.symm a
+  unfold stdBasis
+  exact (toRegularSingular_map_stdBasis q f a).trans he
 
 private theorem tensorHom_toRegularSingular_compat (q : ℂˣ)
     {A₁ B₁ A₂ B₂ : ConstantDifferenceSystem q} (f : A₁ ⟶ B₁) (g : A₂ ⟶ B₂) :
@@ -362,6 +370,7 @@ private theorem tensorHom_toRegularSingular_compat (q : ℂˣ)
       (tensorObjIso q B₁ B₂).hom.hom.hom.f.hom
         (tmulC (((toRegularSingular q).map f).hom.hom.f.hom (stdBasis q A₁ a))
           (((toRegularSingular q).map g).hom.hom.f.hom (stdBasis q A₂ b))) := by
+    rw [comp_hom_apply]
     -- The tensor product of morphisms of the full subcategory is that of `FrobeniusModuleCat`.
     change (tensorObjIso q B₁ B₂).hom.hom.hom.f.hom
       ((((toRegularSingular q).map f).hom ⊗ₘ ((toRegularSingular q).map g).hom).hom.f.hom
