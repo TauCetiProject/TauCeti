@@ -79,29 +79,29 @@ theorem exists_ray_of_infinite_reachable (G : SimpleGraph V)
     ∃ p : ℕ → V, p 0 = a ∧ Function.Injective p ∧ ∀ n, G.Adj (p n) (p (n + 1)) := by
   let State :=
     {s : V × Set V // s.1 ∉ s.2 ∧ {v | TauCeti.ReachableAvoiding G.AdjHom s.2 s.1 v}.Infinite}
-  have h0 : {v | TauCeti.ReachableAvoiding G.AdjHom ∅ a v}.Infinite :=
-    hinf.mono fun v hv => by
-      obtain ⟨p⟩ := hv
-      exact reachableAvoiding_adjHom_iff.2 ⟨p, fun _ _ h => h⟩
+  have h0 : {v | TauCeti.ReachableAvoiding G.AdjHom ∅ a v}.Infinite := hinf.mono fun _ hv =>
+    Nonempty.elim hv fun p => reachableAvoiding_adjHom_iff.2 ⟨p, fun u _ => Set.notMem_empty u⟩
   let s0 : State := ⟨(a, ∅), Set.notMem_empty a, h0⟩
   let step : State → State := fun s =>
     let h := exists_adj_infinite_reachableAvoiding (hlf s.val.1) s.property.2
     ⟨(Classical.choose h, insert s.val.1 s.val.2),
       (Classical.choose_spec h).2.1, (Classical.choose_spec h).2.2⟩
+  have hstep : ∀ s, G.Adj s.val.1 (step s).val.1 ∧ (step s).val.2 = insert s.val.1 s.val.2 :=
+    fun s => ⟨(Classical.choose_spec
+      (exists_adj_infinite_reachableAvoiding (hlf s.val.1) s.property.2)).1, rfl⟩
   let seq : ℕ → State := Nat.rec s0 fun _ s => step s
-  have hadj : ∀ n, G.Adj (seq n).val.1 (seq (n + 1)).val.1 := fun n =>
-    (Classical.choose_spec
-      (exists_adj_infinite_reachableAvoiding (hlf (seq n).val.1) (seq n).property.2)).1
-  have hforb : ∀ m n, m < n → (seq m).val.1 ∈ (seq n).val.2 := by
-    intro m n hmn
+  have hseq : ∀ n, seq (n + 1) = step (seq n) := fun _ => rfl
+  have hadj : ∀ n, G.Adj (seq n).val.1 (seq (n + 1)).val.1 := fun n => by
+    rw [hseq n]; exact (hstep (seq n)).1
+  have hforb : ∀ m n, m < n → (seq m).val.1 ∈ (seq n).val.2 := fun m n hmn => by
     induction n with
     | zero => exact absurd hmn (Nat.not_lt_zero m)
     | succ n ih =>
+      rw [hseq n, (hstep (seq n)).2]
       rcases Nat.lt_succ_iff_lt_or_eq.1 hmn with hlt | rfl
       · exact Set.mem_insert_of_mem _ (ih hlt)
       · exact Set.mem_insert _ _
-  refine ⟨fun n => (seq n).val.1, rfl, fun m n hEq => ?_, hadj⟩
-  dsimp only at hEq
+  refine ⟨fun n => (seq n).val.1, rfl, fun m n (hEq : (seq m).val.1 = (seq n).val.1) => ?_, hadj⟩
   rcases lt_trichotomy m n with hlt | rfl | hgt
   · exact absurd (hEq ▸ hforb m n hlt) (seq n).property.1
   · rfl
