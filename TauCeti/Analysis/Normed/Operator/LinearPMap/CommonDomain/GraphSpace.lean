@@ -23,6 +23,9 @@ isomorphism, `T` as a bounded operator on its graph space (`LinearPMap.graphSnd`
 (`ContinuousLinearMap.graphSnd_comp_domainOperatorGraphSpaceEquiv`). In particular it is Fredholm
 exactly when `A` is (`ContinuousLinearMap.isFredholm_graphSnd_domainOperator_iff`), with the same
 index (`ContinuousLinearMap.index_graphSnd_domainOperator`).
+An operator `B` which, read on the graph space through the same isomorphism, differs from `A` by
+an operator of norm less than one is closed as well
+(`ContinuousLinearMap.isClosed_domainOperator_of_norm_sub_comp_lt_one`).
 
 For a differential or pseudodifferential operator of order `m` realized in `L²` with domain a
 Sobolev space `H^m`, this says that the graph norm is equivalent to the `H^m` norm. That a dense
@@ -140,6 +143,28 @@ theorem graphFst_comp_domainOperatorGraphSpaceEquiv
       (domainOperatorGraphSpaceEquiv hcl : D →L[𝕜] _) = ι := by
   ext x
   simp
+
+/-- **Closedness survives perturbations that are small on the graph space.** If
+`LinearMap.domainOperator ι A hι` is closed and `B - A`, read on its graph space through the
+isomorphism `x ↦ (ι x, A x)`, has norm less than one, then `LinearMap.domainOperator ι B hι` is
+closed: then `‖B x - A x‖ ≤ c (‖ι x‖ + ‖A x‖)` with `c < 1`
+(`ContinuousLinearMap.isClosed_domainOperator_of_norm_sub_le`). -/
+theorem isClosed_domainOperator_of_norm_sub_comp_lt_one {B : D →L[𝕜] K}
+    (hcl : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed)
+    (hB : ‖(B - A) ∘L ((domainOperatorGraphSpaceEquiv hcl).symm :
+      (ι.toLinearMap.domainOperator A.toLinearMap hι).graphSpace →L[𝕜] D)‖ < 1) :
+    (ι.toLinearMap.domainOperator B.toLinearMap hι).IsClosed := by
+  set ε := domainOperatorGraphSpaceEquiv hcl
+  refine isClosed_domainOperator_of_norm_sub_le hcl hB fun x ↦ ?_
+  -- The graph norm of `x` is at most `‖ι x‖ + ‖A x‖`.
+  have hε : ‖ε x‖ ≤ ‖ι x‖ + ‖A x‖ := by
+    rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), LinearPMap.norm_graphSpace_sq,
+      coe_domainOperatorGraphSpaceEquiv_apply, WithLp.toLp_fst, WithLp.toLp_snd]
+    nlinarith [norm_nonneg (ι x), norm_nonneg (A x)]
+  set S : (ι.toLinearMap.domainOperator A.toLinearMap hι).graphSpace →L[𝕜] D := ↑ε.symm
+  calc ‖B x - A x‖ = ‖((B - A) ∘L S) (ε x)‖ := by simp [S]
+    _ ≤ ‖(B - A) ∘L S‖ * ‖ε x‖ := le_opNorm _ _
+    _ ≤ ‖(B - A) ∘L S‖ * (‖ι x‖ + ‖A x‖) := by gcongr
 
 variable [CompleteSpace 𝕜] in
 /-- The operator `LinearMap.domainOperator ι A hι`, as a bounded operator on its graph space, is

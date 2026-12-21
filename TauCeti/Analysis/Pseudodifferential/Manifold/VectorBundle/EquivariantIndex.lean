@@ -348,10 +348,14 @@ theorem repRingCharacter_sectionChartSobolevEquivariantIndex_one
 
 section Invariance
 
-/-- The equivariant index of `P` is that of the operator `ι x ↦ A x` with domain the image `ι` of
-`H^m(M; E)` in `L²(E, μ)`, for `A` the extension `H^m(M; E) → H⁰(M; F) = L²(F, μ)` of `P`: the
-form in which the results of `TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace`
-apply. -/
+/-- **The equivariant index of `P` on the common domain `H^m(M; E)`.** Let `A` be the extension
+`H^m(M; E) → H⁰(M; F) = L²(F, μ)` of an elliptic equivariant classical operator `P` of order `m`,
+and consider the partial operator `[x] ↦ A x` in `L²`, whose domain is the image of `H^m(M; E)`
+under the embedding `sectionChartSobolevToLpSection` into `L²(E, μ)`. This partial operator is
+closed, commutes with the actions of `G` on `L²(E, μ)` and `L²(F, μ)`, and is Fredholm on its
+graph space, and its equivariant index there is the equivariant index of `P`
+(`TauCeti.sectionChartSobolevEquivariantIndex`). This is the form in which the results of
+`TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace` apply. -/
 theorem isClosed_and_exists_sectionChartSobolevEquivariantIndex_eq_equivariantIndex
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P)

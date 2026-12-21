@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.L2
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.HaarAverage
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.Average
 
 /-!
@@ -24,8 +25,8 @@ This file shows that the classical operators close to `A` in the norm of operato
 `H^m(M; E) → L²(F, μ)` have, once made equivariant by Haar averaging, the equivariant index of `A`
 (`TauCeti.exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt`): there is
 a `δ > 0` such that if a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`, not
-necessarily equivariant, has extension within `δ` of `A`, then every elliptic equivariant classical
-operator `Q` which is the Haar average of `P` has
+necessarily equivariant, has extension within `δ` of `A`, then every elliptic classical operator
+`Q` which is the Haar average of `P`, and so equivariant, has
 `ind_G Q = ind_G A` (`TauCeti.sectionChartSobolevEquivariantIndex`).
 
 The point is that the averaging takes place on one fixed Hilbert space for all such `P`: the graph
@@ -162,7 +163,6 @@ theorem averageOperator_sectionChartSobolevExtension_comp_eq
           _ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b m) := by
   have := hAcl.completeSpace_graphSpace
   set ε := ContinuousLinearMap.domainOperatorGraphSpaceEquiv hAcl
-  set ιS := sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm
   set u := fun s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ↦
     ε (toSectionChartSobolevSpace he ψ t ρ hρ b m s)
   -- On the image `u s` of a smooth section, the extension of an operator of order `m` is the class
@@ -207,16 +207,18 @@ that the partial operator `[x] ↦ A x` in `L²`, with domain the image of `H^m(
 commutes with the actions, and is Fredholm on its graph space. Then there is a `δ > 0` with the
 following property. Let `P : Γ(E) → Γ(F)` be a classical pseudodifferential operator of order `m`,
 not necessarily equivariant, whose extension `H^m(M; E) → H⁰(M; F) = L²(F, μ)` is within `δ` of
-`A` in operator norm, and let `Q` be an elliptic equivariant classical operator of order `m` which
-is the Haar average of `P`,
+`A` in operator norm, and let `Q` be an elliptic classical operator of order `m` which is the Haar
+average of `P`,
 
 `φ (Q s x) = ∫ φ (Ψ g x (P (σ g s) (g⁻¹ • x))) dν(g)`
 
 for the normalized Haar measure `ν`, where `σ g` moves smooth sections of `E` by `g⁻¹`, such as the
 average given by
 `exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq`
-(in `TauCeti`). Then the equivariant index of `Q` (`TauCeti.sectionChartSobolevEquivariantIndex`)
-is the equivariant index of `A`. -/
+(in `TauCeti`). Such a `Q` commutes with the actions
+(`TauCeti.IsometricBundleAction.apply_eq_apply_inv_smul_of_forall_apply_eq_integral`), and its
+equivariant index (`TauCeti.sectionChartSobolevEquivariantIndex`) is the equivariant index of
+`A`. -/
 theorem exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt
     {A : sectionChartSobolevSpace he ψ t ρ hρ b m →L[ℂ] LpSection ℂ W F 2 μ}
     (hAcl :
@@ -243,12 +245,13 @@ theorem exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt
           sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P m 0 - A‖ < δ →
       ∀ (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
         (hQe : IsSectionClassicalElliptic m Q)
-        (hQG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-          (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, Q v y = Ψ g y (Q u (g⁻¹ • y))),
-        (∀ s x (φ : F x →L[ℂ] ℂ),
-          φ (Q s x) = ∫ g, φ (Ψ g x (P (σ g s) (g⁻¹ • x))) ∂haarProb G) →
+        (hQP : ∀ s x (φ : F x →L[ℂ] ℂ),
+          φ (Q s x) = ∫ g, φ (Ψ g x (P (σ g s) (g⁻¹ • x))) ∂haarProb G),
         sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
-            hμG hQ hQe (fun g u ↦ ⟨σ g⁻¹ u, fun y ↦ by rw [hσΦ, inv_inv g]⟩) hQG hcE
+            hμG hQ hQe (fun g u ↦ ⟨σ g⁻¹ u, fun y ↦ by rw [hσΦ, inv_inv g]⟩)
+            (fun g _ _ hv y ↦
+              IsometricBundleAction.apply_eq_apply_inv_smul_of_forall_apply_eq_integral hσΦ hQP g
+                hv y) hcE
             (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG
               ENNReal.ofNat_ne_top hcont) =
           (graphSndIntertwiningMap hAf).equivariantIndex hAF
@@ -267,13 +270,17 @@ theorem exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt
     ContinuousLinearMap.exists_pos_equivariantIndex_graphSndIntertwiningMap_eq_of_averageOperator_eq
       hcE hcF (Φ.isUnitary_lpSectionRepresentation hμG) (Ψ.isUnitary_lpSectionRepresentation hμG)
       hAcl hAf hAF
-  refine ⟨δ, hδ, fun P Q hP hPA hQ hQe hQG hQP ↦ ?_⟩
+  refine ⟨δ, hδ, fun P Q hP hPA hQ hQe hQP ↦ ?_⟩
+  -- `Q` is equivariant, as the Haar average of `P`.
+  have hQG (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (hv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) : Q v y = Ψ g y (Q u (g⁻¹ • y)) :=
+    IsometricBundleAction.apply_eq_apply_inv_smul_of_forall_apply_eq_integral hσΦ hQP g hv y
   -- The equivariant index of `Q` is that of its realization, a partial operator with the same
   -- domain as `A`.
-  obtain ⟨hcl, hf, hF, hQidx⟩ :=
+  obtain ⟨_, _, _, hQidx⟩ :=
     isClosed_and_exists_sectionChartSobolevEquivariantIndex_eq_equivariantIndex hμ he ψ t ρ
       hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hQ hQe hΦ hQG hcE hcF
-  obtain ⟨_, hidx⟩ := h _ _ hPA hcl hf
+  obtain ⟨_, _, _, hidx⟩ := h _ _ hPA
     (Φ.averageOperator_sectionChartSobolevExtension_comp_eq hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ
       b' hφ hχφ hm Ψ hμG hAcl hAf hcE hcont hσ hσΦ hP hQ hQP)
   rw [hQidx]

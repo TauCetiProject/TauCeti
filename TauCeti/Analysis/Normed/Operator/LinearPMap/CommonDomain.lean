@@ -21,7 +21,9 @@ acting by `ι x ↦ A x`, is closed, and when `K = H`, which scalars are its res
 * **Closedness.** If `D` is complete, the partial operator is closed when the norm of `D` is
   bounded by the graph norm, `‖x‖ ≤ C (‖ι x‖ + ‖A x‖)`
   (`ContinuousLinearMap.isClosed_domainOperator_of_norm_le`), and if `H` and `K` are complete as
-  well, only then (`ContinuousLinearMap.isClosed_domainOperator_iff`).
+  well, only then (`ContinuousLinearMap.isClosed_domainOperator_iff`). Closedness survives
+  perturbations `B` of `A` with `‖B x - A x‖ ≤ c (‖ι x‖ + ‖A x‖)` for some `c < 1`
+  (`ContinuousLinearMap.isClosed_domainOperator_of_norm_sub_le`).
 * **Resolvent.** For complete `D` and `H`, `c` is a resolvent point exactly when
   `c • ι - A : D → H` is invertible
   (`ContinuousLinearMap.mem_continuousResolventSet_domainOperator_iff`).
@@ -84,6 +86,28 @@ theorem isClosed_domainOperator_iff [CompleteSpace D] [CompleteSpace H] [Complet
   rw [prod_apply, Prod.norm_def]
   gcongr
   exact max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _)
+
+/-- **Closedness on a common domain survives perturbations of relative bound less than one.** If
+`LinearMap.domainOperator ι A hι` is closed and `‖B x - A x‖ ≤ c (‖ι x‖ + ‖A x‖)` with `c < 1`,
+then `LinearMap.domainOperator ι B hι` is closed: the graph norms of `A` and `B` are equivalent. -/
+theorem isClosed_domainOperator_of_norm_sub_le [CompleteSpace D] [CompleteSpace H]
+    [CompleteSpace K] {ι : D →L[𝕜] H} {A B : D →L[𝕜] K} {hι : Injective ι}
+    (hcl : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed) {c : ℝ} (hc : c < 1)
+    (hB : ∀ x, ‖B x - A x‖ ≤ c * (‖ι x‖ + ‖A x‖)) :
+    (ι.toLinearMap.domainOperator B.toLinearMap hι).IsClosed := by
+  obtain ⟨C, hC⟩ := isClosed_domainOperator_iff.1 hcl
+  have : 0 < 1 - c := sub_pos.2 hc
+  refine isClosed_domainOperator_of_norm_le (C := max C 0 * (1 - c)⁻¹) fun x ↦ ?_
+  -- `(1 - c) (‖ι x‖ + ‖A x‖) ≤ ‖ι x‖ + ‖A x‖ - ‖B x - A x‖ ≤ ‖ι x‖ + ‖B x‖`.
+  have hAx : ‖A x‖ ≤ ‖B x‖ + ‖B x - A x‖ := by
+    rw [norm_sub_rev]
+    exact norm_le_insert' _ _
+  have hle : (1 - c) * (‖ι x‖ + ‖A x‖) ≤ ‖ι x‖ + ‖B x‖ := by
+    nlinarith [hB x, norm_nonneg (ι x)]
+  calc ‖x‖ ≤ C * (‖ι x‖ + ‖A x‖) := hC x
+    _ ≤ max C 0 * (‖ι x‖ + ‖A x‖) := by gcongr; exact le_max_left _ _
+    _ = max C 0 * (1 - c)⁻¹ * ((1 - c) * (‖ι x‖ + ‖A x‖)) := by field_simp
+    _ ≤ max C 0 * (1 - c)⁻¹ * (‖ι x‖ + ‖B x‖) := by gcongr
 
 end Normed
 

@@ -44,8 +44,8 @@ on which the action is unitary.
 of an injective `ι : D →L H`, as `H^m` sits in `L²`. If `ι x ↦ A x` is closed, equivariant and
 Fredholm on its graph space, the approximations `T : D →L K` are compared with `A` in the norm of
 `D →L K`, and their averages are read on the graph space of `A` through the isomorphism
-`x ↦ (ι x, A x)`. An operator `B` whose partial operator `ι x ↦ B x` is closed, equivariant, and
-read there is the average of an operator `T` close enough to `A`, is Fredholm on its graph space
+`x ↦ (ι x, A x)`. An operator `B` which, read there, is the average of an operator `T` close
+enough to `A` gives a closed equivariant partial operator `ι x ↦ B x`, Fredholm on its graph space
 with the equivariant index of `A`.
 
 ## Main statements
@@ -141,12 +141,11 @@ include hπu hρu in
 `A : D →L K` be such that the partial operator `ι x ↦ A x`, with domain `range ι`, is closed,
 commutes with unitary representations `π` and `ρ` of a compact group, and is Fredholm on its graph
 space. There is a `δ > 0` with the following property. Let `T : D →L K` be any operator with
-`‖T - A‖ < δ`, not necessarily equivariant, and let `B : D →L K` be such that `ι x ↦ B x` is closed
-and equivariant, and that `B` is the Haar average of `T` on the graph space of `A`: both read
-there through the isomorphism `x ↦ (ι x, A x)` of `D` onto that graph space
-(`ContinuousLinearMap.domainOperatorGraphSpaceEquiv`), the Haar average of `T` for the
-representation on the graph space and `ρ` is `B`. Then `B` is Fredholm on its graph space, with the
-equivariant index of `A`.
+`‖T - A‖ < δ`, not necessarily equivariant, and let `B : D →L K` be the Haar average of `T` on the
+graph space of `A`: both read there through the isomorphism `x ↦ (ι x, A x)` of `D` onto that graph
+space (`ContinuousLinearMap.domainOperatorGraphSpaceEquiv`), the Haar average of `T` for the
+representation on the graph space and `ρ` is `B`. Then the partial operator `ι x ↦ B x` is closed
+and equivariant, and Fredholm on its graph space, with the equivariant index of `A`.
 
 For elliptic operators of order `m` realized in `L²` with domain `H^m`, `D` is `H^m`, the norm of
 `D →L K` is that of operators `H^m → L²`, and `B` is the Haar average of a classical approximation
@@ -156,36 +155,52 @@ theorem exists_pos_equivariantIndex_graphSndIntertwiningMap_eq_of_averageOperato
     (hf : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsEquivariant π ρ)
     (hF : (graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm) :
     ∃ δ > 0, ∀ T B : D →L[𝕜] K, ‖T - A‖ < δ →
-      (ι.toLinearMap.domainOperator B.toLinearMap hι).IsClosed →
-      ∀ hfB : (ι.toLinearMap.domainOperator B.toLinearMap hι).IsEquivariant π ρ,
-        ContRepresentation.averageOperator
-            ((ι.toLinearMap.domainOperator A.toLinearMap hι).graphSpaceRepresentation π ρ hf)
-            (continuous_graphSpaceRepresentation_apply hf hπ hρ) ρ hρ
-            (T ∘L ((domainOperatorGraphSpaceEquiv hcl).symm : _ →L[𝕜] D)) =
-          B ∘L ((domainOperatorGraphSpaceEquiv hcl).symm : _ →L[𝕜] D) →
-        ∃ hFB : (graphSndIntertwiningMap hfB).toContinuousLinearMap.IsFredholm,
+      ContRepresentation.averageOperator
+          ((ι.toLinearMap.domainOperator A.toLinearMap hι).graphSpaceRepresentation π ρ hf)
+          (continuous_graphSpaceRepresentation_apply hf hπ hρ) ρ hρ
+          (T ∘L ((domainOperatorGraphSpaceEquiv hcl).symm : _ →L[𝕜] D)) =
+        B ∘L ((domainOperatorGraphSpaceEquiv hcl).symm : _ →L[𝕜] D) →
+      (ι.toLinearMap.domainOperator B.toLinearMap hι).IsClosed ∧
+        ∃ (hfB : (ι.toLinearMap.domainOperator B.toLinearMap hι).IsEquivariant π ρ)
+          (hFB : (graphSndIntertwiningMap hfB).toContinuousLinearMap.IsFredholm),
           (graphSndIntertwiningMap hfB).equivariantIndex hFB
               (continuous_graphSpaceRepresentation_apply hfB hπ hρ) hρ =
             (graphSndIntertwiningMap hf).equivariantIndex hF
               (continuous_graphSpaceRepresentation_apply hf hπ hρ) hρ := by
   have := hcl.completeSpace_graphSpace
   have hκ := continuous_graphSpaceRepresentation_apply hf hπ hρ
+  have hκu := isUnitary_graphSpaceRepresentation hf hπu hρu
   set S := ((domainOperatorGraphSpaceEquiv hcl).symm :
     (ι.toLinearMap.domainOperator A.toLinearMap hι).graphSpace →L[𝕜] D)
-  obtain ⟨ε, hε, h⟩ :=
+  obtain ⟨r, hr, h⟩ :=
     ContIntertwiningMap.exists_pos_equivariantIndex_averageIntertwiner_eq_of_norm_sub_lt hκ hρ
-      (isUnitary_graphSpaceRepresentation hf hπu hρu) hρu (graphSndIntertwiningMap hf) hF
-  refine ⟨ε / (‖S‖ + 1), by positivity, fun T B hTA hclB hfB hTB ↦ ?_⟩
-  -- On the graph space of `A`, the operator `A` is `A ∘ S`, so `T ∘ S` is `ε`-close to it.
+      hκu hρu (graphSndIntertwiningMap hf) hF
+  refine ⟨min r 1 / (‖S‖ + 1), by positivity, fun T B hTA hTB ↦ ?_⟩
+  -- On the graph space of `A`, the operator `A` is `A ∘ S`, so `T ∘ S` is close to it.
   have hA : (graphSndIntertwiningMap hf).toContinuousLinearMap = A ∘L S := by
     rw [toContinuousLinearMap_graphSndIntertwiningMap]
     exact (ContinuousLinearEquiv.eq_comp_toContinuousLinearMap_symm _ _ _).2
       (graphSnd_comp_domainOperatorGraphSpaceEquiv hcl)
-  obtain ⟨hT, hidx⟩ := h (T ∘L S) (by
+  have hTS : ‖T ∘L S - (graphSndIntertwiningMap hf).toContinuousLinearMap‖ < min r 1 := by
     rw [hA, ← sub_comp]
     calc ‖(T - A) ∘L S‖ ≤ ‖T - A‖ * ‖S‖ := opNorm_comp_le _ _
       _ ≤ ‖T - A‖ * (‖S‖ + 1) := by gcongr; linarith
-      _ < ε := (lt_div_iff₀ (by positivity)).1 hTA)
+      _ < min r 1 := (lt_div_iff₀ (by positivity)).1 hTA
+  -- Averaging moves `T ∘ S` no further from `A ∘ S`, so `B ∘ S` is within `1` of it and
+  -- `ι x ↦ B x` is closed.
+  have hclB : (ι.toLinearMap.domainOperator B.toLinearMap hι).IsClosed :=
+    isClosed_domainOperator_of_norm_sub_comp_lt_one hcl (by
+      rw [sub_comp, ← hTB, ← hA]
+      exact (ContRepresentation.norm_averageOperator_sub_le_of_isUnitary _ hκ ρ hρ hκu hρu _
+        _).trans_lt (hTS.trans_le (min_le_right _ _)))
+  -- `B` read on the graph space of `A` is an average, so an intertwiner: `ι x ↦ B x` is
+  -- equivariant.
+  have hfB : (ι.toLinearMap.domainOperator B.toLinearMap hι).IsEquivariant π ρ :=
+    isEquivariant_domainOperator_of_toContinuousLinearMap_eq hcl hf
+      (ContRepresentation.averageIntertwiner _ hκ ρ hρ (T ∘L S))
+      (by rw [ContRepresentation.toContinuousLinearMap_averageIntertwiner, hTB])
+  refine ⟨hclB, hfB, ?_⟩
+  obtain ⟨hT, hidx⟩ := h (T ∘L S) (hTS.trans_le (min_le_left _ _))
   -- The average of `T ∘ S` is `B` read on the graph space of `A`.
   set e := domainOperatorGraphSpaceRepresentationEquiv hcl hclB hf hfB
   have hBe : ContRepresentation.averageIntertwiner _ hκ ρ hρ (T ∘L S) =
@@ -195,9 +210,8 @@ theorem exists_pos_equivariantIndex_graphSndIntertwiningMap_eq_of_averageOperato
     exact (DFunLike.congr_fun
     (toContinuousLinearMap_graphSndIntertwiningMap_comp_domainOperatorGraphSpaceRepresentationEquiv
       hcl hclB hf hfB) v).symm
-  have hFe : ((graphSndIntertwiningMap hfB).comp e.toContIntertwiningMap
-      ).toContinuousLinearMap.IsFredholm := hBe ▸ hT
   have hFB : (graphSndIntertwiningMap hfB).toContinuousLinearMap.IsFredholm := by
+    have hFe := hBe ▸ hT
     rw [ContIntertwiningMap.toContinuousLinearMap_comp] at hFe
     exact (isFredholm_comp_equiv (f := e.toContinuousLinearEquiv)).1 hFe
   refine ⟨hFB, ?_⟩
