@@ -48,7 +48,8 @@ the derivative with `v_{D_x P}`, which therefore lies in `𝓕(ε)`. Taking `x =
   and `P ↦ v_P` is injective.
 * `TauCeti.Fock.raiseOp_eq_oscRaise`, `TauCeti.Fock.lowerOp_eq_oscLower`: `A_i` and `B_i` are the
   oscillator operators `R i` and `L i` with the variables of sign `1` as the even ones.
-* `TauCeti.Fock.conj_polyVector_apply`: `conj (v_P(x)) = v_{conj P}(x)` in `𝓕(-ε)`.
+* `TauCeti.Fock.conj_polyVector_apply`: the pointwise identity `conj (v_P(x)) = v_{conj P}(x)` of
+  complex values, with `v_P ∈ 𝓕(ε)` and `v_{conj P} ∈ 𝓕(-ε)`.
 * `TauCeti.Fock.hasDerivAt_heisenbergRep_polyVector`: the Heisenberg operators differentiate
   `v_P` into `v_{D_x P}`.
 * `TauCeti.Fock.integrable_exp_mul_norm_gaussian`: the exponential bound behind the domination,
@@ -475,14 +476,16 @@ theorem polyVector_injective : Function.Injective (polyVector ε) := by
   have := congr($h (holomorphicCoord ε x))
   simpa [polyVector_apply] using this
 
-/-- Negating the signs conjugates the polynomial vectors with the conjugate polynomial:
-`conj (v_P(x)) = v_{conj P}(x)` in `𝓕(-ε)`, where `conj P` has the conjugate coefficients. -/
+/-- Negating the signs conjugates the polynomial vectors with the conjugate polynomial: for every
+`x`, the complex values satisfy `conj (v_P(x)) = v_{conj P}(x)`, where `v_P` is the polynomial
+vector of `P` in `𝓕(ε)`, `conj P` has the conjugate coefficients, and `v_{conj P}` is its
+polynomial vector in `𝓕(-ε)`. -/
 theorem conj_polyVector_apply (P : MvPolynomial ι ℂ) (x : ι → ℂ) :
     conj (polyVector ε P x) = polyVector (-ε) (map (starRingEnd ℂ) P) x := by
   -- Conjugation commutes with evaluation once the coefficients are conjugated too.
   have h_eval : conj (eval (holomorphicCoord ε x) P) =
       eval (holomorphicCoord (-ε) x) (map (starRingEnd ℂ) P) := by
-    rw [holomorphicCoord_neg, eval_map, eval, coe_eval₂Hom, eval₂_comp_left, RingHom.comp_id]
+    rw [holomorphicCoord_neg_left, eval_map, eval₂_comp]
   rw [polyVector_apply, polyVector_apply, map_mul, (isVacuum_gaussian (ε := ε)).conj_apply,
     h_eval]
 

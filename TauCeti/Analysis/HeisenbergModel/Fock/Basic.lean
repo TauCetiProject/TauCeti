@@ -114,7 +114,7 @@ The subalgebra `blockDiagonalSubalgebra` and the diagonal torus `diagTorus` belo
 `New.blockDiagAlg` and `New.diagTorus` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`
 (grh-lean at 72fead1), and `mem_blockDiagonalSubalgebra_iff_exists_fromBlocks` follows
 `New.exists_eq_signBlocks` in `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` there.
-`holomorphicCoord_neg` is adapted from the step `h_coord` of `New.map_negSource_modDatum` in
+`holomorphicCoord_neg_left` is adapted from the step `h_coord` of `New.map_negSource_modDatum` in
 `src/Lib/Weil/DualPair/KernelLaws.lean` (grh-lean at 72fead1).
 
 ## References
@@ -635,7 +635,7 @@ theorem norm_holomorphicCoord_apply (x : ι → ℂ) (i : ι) : ‖holomorphicCo
   split_ifs <;> simp
 
 /-- Negating the signs conjugates the holomorphic coordinates: `ζ_{-ε}(x) = conj ∘ ζ_ε(x)`. -/
-theorem holomorphicCoord_neg (x : ι → ℂ) :
+theorem holomorphicCoord_neg_left (x : ι → ℂ) :
     holomorphicCoord (-ε) x = conj ∘ holomorphicCoord ε x := by
   funext i
   rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h]
