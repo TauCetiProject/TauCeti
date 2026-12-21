@@ -5,19 +5,20 @@ Authors: GromovWitten Contributors, Codex
 -/
 module
 
-public import Mathlib.RingTheory.Unramified.Field
+public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Norm.Basic
 import TauCeti.RingTheory.Artinian.EquivPi
 import TauCeti.RingTheory.NormTrace.BaseChange
 
 /-!
-# Residue-field norms under separable base change
+# Residue-field norms under reduced finite field base change
 
-For a field extension `K / F` and a finite separable extension `L / F`, the norm of an element
-of `K` maps in `L` to the product of the norms of its images in the residue fields of
-`K ⊗[F] L`. This is the norm identity for the étale base change of proper pushforward of cycles.
-If `K / F` is infinite, each norm in the formula is one by the convention for `Algebra.norm`.
+For a field extension `K / F` and a finite extension `L / F` with reduced pushout `A`, the norm of
+an element of `K` maps in `L` to the product of the norms of its images in the residue fields of
+`A`. In particular, this applies to finite separable base change, and supplies the norm identity
+for compatibility of proper representable pushforward of Vistoli rational functions with étale
+atlas refinement. If `K / F` is infinite, each norm is one by the convention for `Algebra.norm`.
 
 Adapted from Paul-Lez/GromovWitten,
 `GromovWitten/Algebra/TensorFieldDecomposition.lean` (Apache 2.0).
@@ -25,36 +26,27 @@ Adapted from Paul-Lez/GromovWitten,
 
 public section
 
-open scoped TensorProduct
-
 namespace TauCeti
 
 variable (F K L A : Type*) [Field F] [Field K] [Field L] [CommRing A]
   [Algebra F K] [Algebra F L] [Algebra F A] [Algebra K A] [Algebra L A]
   [IsScalarTower F K A] [IsScalarTower F L A] [Algebra.IsPushout F K L A]
 
-/-- The norm of an element after finite separable base change is the product of its norms in
-the residue fields of the tensor product, for any realization `A` of that tensor product. -/
-theorem algebraMap_norm_eq_finprod_residueField [Algebra.IsSeparable F L] [Module.Finite F L]
+/-- Under finite field base change with reduced pushout `A`, the norm of an element maps to
+the product of the norms of its images in the residue fields of `A`. -/
+theorem algebraMap_norm_eq_finprod_norm_residueField [IsReduced A] [Module.Finite F L]
     (a : K) : algebraMap F L (Algebra.norm F a) =
       ∏ᶠ p : PrimeSpectrum A, Algebra.norm L
         (algebraMap A p.asIdeal.ResidueField (algebraMap K A a)) := by
   classical
   by_cases hK : Module.Finite F K
-  · have : Algebra.FormallyUnramified F L := Algebra.FormallyUnramified.of_isSeparable F L
-    have : IsReduced (K ⊗[F] L) := Algebra.FormallyUnramified.isReduced_of_field K _
-    have : IsReduced A := isReduced_of_injective (Algebra.IsPushout.equiv F K L A).symm
-      (Algebra.IsPushout.equiv F K L A).symm.injective
-    have : Algebra.IsPushout F L K A := Algebra.IsPushout.symm inferInstance
+  · have : Algebra.IsPushout F L K A := Algebra.IsPushout.symm inferInstance
     have : Module.Finite L A := Module.Finite.equiv (Algebra.IsPushout.equiv F L K A).toLinearEquiv
     have : IsArtinianRing A := IsArtinianRing.of_finite L A
     let := Fintype.ofFinite (PrimeSpectrum A)
     let := Fintype.ofFinite (MaximalSpectrum A)
-    have he : Algebra.IsPushout.equiv F L K A (1 ⊗ₜ a) = algebraMap K A a := by
-      rw [Algebra.IsPushout.equiv_tmul, map_one, one_mul]
-    have hn : algebraMap F L (Algebra.norm F a) = Algebra.norm L (algebraMap K A a) := by
-      rw [← he, Algebra.norm_eq_of_algEquiv, Algebra.norm_baseChange_tmul]
-    rw [hn, IsArtinianRing.norm_eq_prod_norm_quotient L, finprod_eq_prod_of_fintype]
+    rw [Algebra.norm_algebraMap_of_isPushout (S' := A) a, IsArtinianRing.norm_eq_prod_norm_quotient L,
+      finprod_eq_prod_of_fintype]
     refine (Fintype.prod_equiv (IsArtinianRing.primeSpectrumEquivMaximalSpectrum (R := A)) _ _
       ?_).symm
     intro p
@@ -64,7 +56,9 @@ theorem algebraMap_norm_eq_finprod_residueField [Algebra.IsSeparable F L] [Modul
     let e := AlgEquiv.ofBijective
       (IsScalarTower.toAlgHom L (A ⧸ p.asIdeal) p.asIdeal.ResidueField)
       p.asIdeal.bijective_algebraMap_quotient_residueField
-    change Algebra.norm L (e (Ideal.Quotient.mk p.asIdeal (algebraMap K A a))) = _
+    -- The quotient equivalence is induced by the algebra map to the residue field.
+    have he (x : A ⧸ p.asIdeal) : e x = algebraMap (A ⧸ p.asIdeal) p.asIdeal.ResidueField x := rfl
+    rw [← he]
     exact Algebra.norm_eq_of_algEquiv e _
   · rw [Algebra.norm_eq_one_of_not_module_finite hK, map_one]
     symm
