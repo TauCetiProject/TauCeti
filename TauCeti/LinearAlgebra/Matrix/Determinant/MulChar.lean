@@ -20,12 +20,12 @@ with the matrix determinant `Matrix.det : Matrix n n R → R`:
   any `q : R` and `x : Matrix n n k`, the corank product
   `∏ l ∈ Finset.range (Fintype.card n - x.rank), (1 - q ^ l)` equals `(1 : MulChar k R) x.det`
   (i.e. `1` when `x` is invertible and `0` otherwise).
-* `Matrix.mulChar_det_eq_sum_gl`: over a finite commutative ring `R`, the function `x ↦ χ x.det`
+* `MulChar.det_eq_sum_gl`: over a finite commutative ring `R`, the function `x ↦ χ x.det`
   expands as `∑ y : GL n R, χ (y : Matrix n n R).det • Pi.single (y : Matrix n n R) 1`.
-* `Matrix.linearMap_mulChar_det_eq_sum_gl`: evaluating any `S`-linear map
+* `MulChar.linearMap_det_eq_sum_gl`: evaluating any `S`-linear map
   `Φ : (Matrix n n R → S) →ₗ[S] M` on `x ↦ χ x.det` equals
   `∑ y : GL n R, χ (y : Matrix n n R).det • Φ (Pi.single (y : Matrix n n R) 1)`.
-* `Matrix.smul_mulChar_det_inv_mul_eq`: left-translation invariance of `x ↦ χ x.det` under
+* `MulChar.smul_det_inv_mul_eq`: left-translation invariance of `x ↦ χ x.det` under
   `k : GL n R`, scaled by `χ (k : Matrix n n R).det`.
 
 ## Provenance
@@ -75,13 +75,17 @@ theorem prod_range_card_sub_rank_one_sub_pow (q : R) (x : Matrix n n k) :
 
 end CorankProduct
 
+end Matrix
+
+namespace MulChar
+
 section GLExpansion
 
 variable {R S n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
 /-- Scaling the left-translated determinant character `y ↦ χ (k⁻¹ * y).det` by `χ k.det` recovers
 `y ↦ χ y.det` for every `k : GL n R`. -/
-theorem smul_mulChar_det_inv_mul_eq [CommMonoidWithZero S] (χ : MulChar R S) (k : GL n R) :
+theorem smul_det_inv_mul_eq [CommMonoidWithZero S] (χ : MulChar R S) (k : GL n R) :
     χ (k : Matrix n n R).det • (fun y : Matrix n n R ↦ χ (((k⁻¹ : GL n R) : Matrix n n R) * y).det)
       = fun y : Matrix n n R ↦ χ y.det := by
   funext y
@@ -92,7 +96,7 @@ variable [CommSemiring S] [Fintype R] [DecidableEq R]
 
 /-- Over a finite commutative ring `R`, the determinant character `x ↦ χ x.det` expands as the sum
 over `GL n R` of `χ y.det` times the indicator `Pi.single y 1`. -/
-theorem mulChar_det_eq_sum_gl (χ : MulChar R S) :
+theorem det_eq_sum_gl (χ : MulChar R S) :
     (fun x : Matrix n n R ↦ χ x.det) =
       ∑ y : GL n R, χ (y : Matrix n n R).det • Pi.single (y : Matrix n n R) (1 : S) := by
   funext x
@@ -114,14 +118,14 @@ theorem mulChar_det_eq_sum_gl (χ : MulChar R S) :
 
 /-- Evaluating an `S`-linear map `Φ : (Matrix n n R → S) →ₗ[S] M` on `x ↦ χ x.det` equals
 `∑ y : GL n R, χ y.det • Φ (Pi.single y 1)`. -/
-theorem linearMap_mulChar_det_eq_sum_gl {M : Type*} [AddCommMonoid M] [Module S M]
+theorem linearMap_det_eq_sum_gl {M : Type*} [AddCommMonoid M] [Module S M]
     (χ : MulChar R S) (Φ : (Matrix n n R → S) →ₗ[S] M) :
     Φ (fun x : Matrix n n R ↦ χ x.det) =
       ∑ y : GL n R, χ (y : Matrix n n R).det • Φ (Pi.single (y : Matrix n n R) 1) := by
-  rw [mulChar_det_eq_sum_gl χ, map_sum]
+  rw [χ.det_eq_sum_gl, map_sum]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   rw [map_smul]
 
 end GLExpansion
 
-end Matrix
+end MulChar
