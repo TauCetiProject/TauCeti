@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.AffineBase
 
 /-!
 # Formal smoothness of stalk quotients for smooth closed subschemes
@@ -35,7 +35,7 @@ theorem formallySmooth_stalkQuotient_of_smooth_subscheme
   -- The local Over instance uses the composite of the inclusion and the structure map.
   have : Smooth (I.subscheme ↘ Spec (.of k)) := ‹Smooth (I.subschemeι ≫ X ↘ Spec (.of k))›
   obtain ⟨y, rfl⟩ : x ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
-  have := formallySmooth_stalk_of_smooth (k := k) y
+  have := TauCeti.AlgebraicGeometry.Scheme.formallySmooth_stalk_of_smooth (R := k) y
   let : I.subschemeι.IsOver (Spec (.of k)) := ⟨rfl⟩
   exact .of_equiv (AlgEquiv.ofCommutes (I.stalkQuotientStalkIdealEquiv y)
     (I.stalkQuotientStalkIdealEquiv_algebraMap y)).symm

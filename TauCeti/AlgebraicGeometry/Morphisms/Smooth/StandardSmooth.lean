@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.AffineBase
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
@@ -332,11 +331,5 @@ theorem exists_smooth_affine_localization [Smooth (X ↘ Spec (.of k))] (x : X) 
   have : Algebra.Smooth k Γ(X, U) := RingHom.smooth_algebraMap.mp
     (TauCeti.AlgebraicGeometry.smooth_baseRingToStructurePresheaf_app k U.property)
   exact ⟨U, hxU₀, inferInstance, inferInstance, inferInstance⟩
-
-/-- Stalks of a smooth scheme over an affine base are formally smooth over its base ring. -/
-theorem formallySmooth_stalk_of_smooth [Smooth (X ↘ Spec (.of k))] (x : X) :
-    Algebra.FormallySmooth k (X.presheaf.stalk x) :=
-  (TauCeti.AlgebraicGeometry.Scheme.mem_smoothLocus_iff_formallySmooth_stalk (R := k) x).mp
-    (by rw [Scheme.Hom.smoothLocus_eq_top]; trivial)
 
 end AlgebraicGeometry.Scheme

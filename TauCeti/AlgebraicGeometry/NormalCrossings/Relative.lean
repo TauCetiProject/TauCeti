@@ -570,7 +570,7 @@ theorem isRelativeNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite
     {D : X.IdealSheafData} (hcov : (D.support : Set X) ⊆ ⋃ i, Set.range (u i))
     (hD : ∀ i, (D.comap (u i)).IsRelativeNormalCrossings (u i ≫ f)) :
     D.IsRelativeNormalCrossings f := by
-  refine TopologicalSpace.Closeds.exists_surjective_etale_of_finite_family D.support
+  refine Scheme.exists_surjective_etale_of_finite_family D.support
     (fun v ↦ (D.comap v).IsRelativeStrictNormalCrossings (v ≫ f)) ?_ ?_ u hcov ?_
   · rw [(D.comap_eq_top_iff _).mpr (Scheme.Opens.ι_preimage_self D.support.compl)]
     exact isRelativeStrictNormalCrossings_top _
@@ -616,7 +616,7 @@ theorem isRelativeNormalCrossings_of_forall_exists_etale {D : X.IdealSheafData} 
       Etale u ∧ (x : X) ∈ Set.range u ∧ (D.comap u).IsRelativeNormalCrossings (u ≫ f)) :
     D.IsRelativeNormalCrossings f := by
   obtain ⟨ι, _, U, g, _, hcov, hg⟩ :=
-    Set.exists_finite_etale_family_of_isCompact D.support
+    Scheme.exists_finite_etale_family_of_isCompact D.support
       (fun v ↦ (D.comap v).IsRelativeNormalCrossings (v ≫ f)) hcomp hD
   exact isRelativeNormalCrossings_of_finite_family_of_etale g hcov hg
 

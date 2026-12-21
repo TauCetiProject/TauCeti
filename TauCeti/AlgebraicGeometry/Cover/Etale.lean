@@ -29,7 +29,7 @@ variable {X : Scheme.{u}}
 /-- Suppose `P` is stable under finite coproducts and holds on the complement of a closed set.
 If a finite family of étale morphisms covers the set and admits surjective étale refinements
 satisfying `P`, then some surjective étale morphism to the whole scheme satisfies `P`. -/
-theorem _root_.TopologicalSpace.Closeds.exists_surjective_etale_of_finite_family
+theorem exists_surjective_etale_of_finite_family
     {ι : Type v} [Finite ι] {U : ι → Scheme.{u}}
     (Z : TopologicalSpace.Closeds X) (P : ∀ {Y : Scheme.{u}}, (Y ⟶ X) → Prop)
     (htop : P (Scheme.Opens.ι (X := X) Z.compl))
@@ -60,7 +60,7 @@ theorem _root_.TopologicalSpace.Closeds.exists_surjective_etale_of_finite_family
 
 /-- A compact subset admits a finite family of étale neighborhoods with any
 prescribed property whenever each point has such a neighborhood. -/
-theorem _root_.Set.exists_finite_etale_family_of_isCompact (Z : Set X)
+theorem exists_finite_etale_family_of_isCompact (Z : Set X)
     (P : ∀ {Y : Scheme.{u}}, (Y ⟶ X) → Prop) (hcomp : IsCompact Z)
     (hD : ∀ x : Z, ∃ (U : Scheme.{u}) (u : U ⟶ X),
       Etale u ∧ (x : X) ∈ Set.range u ∧ P u) :

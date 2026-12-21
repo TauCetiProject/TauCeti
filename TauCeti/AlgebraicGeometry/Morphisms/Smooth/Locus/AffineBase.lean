@@ -54,6 +54,13 @@ theorem mem_smoothLocus_iff_formallySmooth_stalk (x : X) :
   exact (Algebra.FormallySmooth.iff_restrictScalars (R := R)
     (A := Localization.AtPrime p.asIdeal) (B := X.presheaf.stalk x)).symm
 
+omit [LocallyOfFinitePresentation (X ↘ Spec (.of R))] in
+/-- Stalks of a smooth scheme over an affine base are formally smooth over its base ring. -/
+theorem formallySmooth_stalk_of_smooth [Smooth (X ↘ Spec (.of R))] (x : X) :
+    Algebra.FormallySmooth R (X.presheaf.stalk x) :=
+  (mem_smoothLocus_iff_formallySmooth_stalk (R := R) x).mp
+    (by rw [Hom.smoothLocus_eq_top]; trivial)
+
 /-- An integral scheme is generically smooth over its base ring if its function field is
 formally smooth over that ring. -/
 theorem genericPoint_mem_smoothLocus_of_formallySmooth_functionField [IsIntegral X]

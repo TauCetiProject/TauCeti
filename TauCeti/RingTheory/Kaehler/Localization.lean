@@ -42,9 +42,10 @@ cotangent fibre over the residue field and each equation up to a unit of `L`.
 
 ## Main results
 
-* `Submonoid.exists_lift_linearIndependent_tmul_D`: lift a family with independent
+* `TauCeti.KaehlerDifferential.exists_lift_linearIndependent_tmul_D`: lift a family with independent
   differentials from a local ring to the original ring.
-* `Submonoid.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent`: for a local ring
+* `TauCeti.KaehlerDifferential.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent`:
+  for a local ring
   `L` obtained by localizing `A`, if `κ ⊗[L] Ω[L⁄R]` is finite over the residue field `κ`,
   a family of elements of `A` with independent differentials extends to a family whose
   differentials form a basis of that fibre.
@@ -220,7 +221,7 @@ theorem tmul_D_mul_of_mem_maximalIdeal
 /-- Clear denominators in a family in `maximalIdeal L` whose differentials `1 ⊗ d fᵢ`
 are `κ`-linearly independent in `κ ⊗[L] Ω[L⁄K]`, preserving independence and each equation up to a
 unit. -/
-theorem _root_.Submonoid.exists_lift_linearIndependent_tmul_D (M : Submonoid A)
+theorem exists_lift_linearIndependent_tmul_D (M : Submonoid A)
     [IsLocalization M L] {ι : Type*} (f : ι → maximalIdeal L)
     (hli : LinearIndependent (ResidueField L)
       fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (f i : L)) :
@@ -252,8 +253,8 @@ localization of an `R`-algebra `A` which is a local ring, with finite cotangent 
 Elements `f₀, …, f_{r-1}` of `A` whose differentials `1 ⊗ d(fᵢ)` are `κ`-linearly independent
 in `κ ⊗[L] Ω[L⁄R]` extend to elements `a₀, …, a_{n-1}` of `A`, the first `r` being the `fᵢ`,
 whose differentials `1 ⊗ d aⱼ` form a basis of `κ ⊗[L] Ω[L⁄R]`. -/
-theorem _root_.Submonoid.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent {A L : Type*}
-    [CommRing A]
+theorem TauCeti.KaehlerDifferential.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent
+    {A L : Type*} [CommRing A]
     [Algebra R A] [CommRing L] [Algebra A L] [Algebra R L] [IsScalarTower R A L] [IsLocalRing L]
     (M : Submonoid A) [IsLocalization M L]
     [Module.Finite (ResidueField L) (ResidueField L ⊗[L] Ω[L⁄R])] {r : ℕ} (f : Fin r → A)

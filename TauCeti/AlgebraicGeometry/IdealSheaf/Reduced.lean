@@ -7,7 +7,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
-public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.RingTheory.Localization.Ideal

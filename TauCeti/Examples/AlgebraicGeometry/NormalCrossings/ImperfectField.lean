@@ -14,7 +14,6 @@ import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.FieldTheory.KummerPolynomial
 import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
-import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.NormalCrossings.AffineLine
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
@@ -92,7 +91,6 @@ theorem not_isRelativeNormalCrossings_xPowSubCDivisor {p : ℕ} (hp : p.Prime) [
   let L := AlgebraicClosure k
   obtain ⟨b, hb⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap k L a) hp.pos
   let g := Spec.algebraMap k L
-  let : (pullback (Spec.algebraMap k k[X]) g).Over (Spec (.of L)) := ⟨pullback.snd _ _⟩
   exact not_isReduced_baseChange_xPowSubCDivisor hp hb (IsRelativeNormalCrossings.isReduced
     (X := pullback (Spec.algebraMap k k[X]) g) (k := L) (hD.baseChange g))
 

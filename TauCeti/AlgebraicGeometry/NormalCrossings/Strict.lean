@@ -620,11 +620,11 @@ noncomputable abbrev sigma {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
   ι := Σ i, (C i).ι
   comp p := ((C p.1).comp p.2).map (Sigma.ι X p.1)
 
-@[simp] theorem sigma_comp {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+@[simp] theorem comp_sigma {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) (p : Σ i, (C i).ι) :
     (sigma X C).comp p = ((C p.1).comp p.2).map (Sigma.ι X p.1) := (rfl)
 
-@[simp↓] theorem comap_comp_sigma_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+@[simp↓] theorem comap_comp_sigma_eq_top_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) {i j : ι} (hij : j ≠ i) (q : (C j).ι) :
     ((sigma X C).comp ⟨j, q⟩).comap (Sigma.ι X i) = ⊤ := by
   rw [← support_eq_bot_iff, support_comap, ← TopologicalSpace.Closeds.coe_eq_empty,
@@ -652,17 +652,17 @@ noncomputable abbrev sigma {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
   · intro j hij
     refine Finset.prod_eq_one fun q _ ↦ ?_
     rw [one_eq_top]
-    exact comap_comp_sigma_of_ne X C hij q
+    exact comap_comp_sigma_eq_top_of_ne X C hij q
 
 /-- A stratum of `sigma` involving a component from another summand restricts to `⊤`. -/
-theorem comap_stratum_sigma_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+theorem comap_stratum_sigma_eq_top_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) {J : Finset (sigma X C).ι} {i : ι}
     (hi : ∃ p ∈ J, p.1 ≠ i) :
     ((sigma X C).stratum J).comap (Sigma.ι X i) = ⊤ := by
   obtain ⟨⟨j, q⟩, hp, hji⟩ := hi
   rw [SNCData.stratum_def, ← Finset.sup_eq_iSup]
   have hcomp : ((sigma X C).comp ⟨j, q⟩).comap (Sigma.ι X i) = ⊤ :=
-    comap_comp_sigma_of_ne X C hji q
+    comap_comp_sigma_eq_top_of_ne X C hji q
   exact top_unique (hcomp ▸ comap_mono (Sigma.ι X i) (Finset.le_sup hp))
 
 /-- A stratum of `sigma` whose components all lie in one summand restricts to the
@@ -710,9 +710,9 @@ theorem stratum_sigma_eq_top_or_isIso {ι : Type u} [Fintype ι] (X : ι → Sch
       ext_of_comap_openCover (sigmaOpenCover X) fun i ↦ by
         rw [comap_top]
         by_cases hi : p₀.1 = i
-        · exact comap_stratum_sigma_of_ne X C
+        · exact comap_stratum_sigma_eq_top_of_ne X C
             (let ⟨p, hp, hpi⟩ := hmix; ⟨p, hp, hi ▸ hpi⟩)
-        · exact comap_stratum_sigma_of_ne X C ⟨p₀, hp₀, hi⟩
+        · exact comap_stratum_sigma_eq_top_of_ne X C ⟨p₀, hp₀, hi⟩
     exact Or.inl htop
   · push Not at hmix
     let mk := @Sigma.mk _ (fun j ↦ (C j).ι) p₀.1
