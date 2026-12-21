@@ -173,14 +173,6 @@ structure StableHomotopyEquiv (d : Module.End R M) (b : ℕ) (e : Module.End R N
   toLinearHomotopyEquiv : LinearHomotopyEquiv (d.rTensor (⨂[R]^sourceFactors (R × R)))
     (e.rTensor (⨂[R]^targetFactors (R × R)))
 
-/-- The isomorphism `M ⊗ W^{⊗ 0} ≅ M` carries `d ⊗ 1` to `d`. -/
-private theorem lTensor_isEmptyEquiv_trans_rid_comp (d : Module.End R M) :
-    ((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor M |>.trans (TensorProduct.rid R M)).toLinearMap
-        ∘ₗ d.rTensor (⨂[R]^0 (R × R)) =
-      d ∘ₗ ((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor M |>.trans
-        (TensorProduct.rid R M)).toLinearMap :=
-  TensorProduct.ext' fun _ _ => by simp
-
 namespace StableHomotopyEquiv
 
 variable {d : Module.End R M} {e : Module.End R N} {q : Module.End R P} {b b' b'' : ℕ}
@@ -349,7 +341,8 @@ the target. -/
   toLinearHomotopyEquiv := LinearHomotopyEquiv.ofLinearEquiv
     (((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor M).trans (TensorProduct.rid R M) |>.trans f)
     (by
-      rw [LinearEquiv.coe_trans, LinearMap.comp_assoc, lTensor_isEmptyEquiv_trans_rid_comp,
+      rw [LinearEquiv.coe_trans, LinearMap.comp_assoc,
+        TensorPower.lTensor_isEmptyEquiv_trans_rid_comp_rTensor,
         ← LinearMap.comp_assoc, hf, LinearMap.comp_assoc])
 
 @[simp]

@@ -117,6 +117,12 @@ grading `TauCeti.InternalGrading.finsupp` of the coordinates, transported along 
 def ofBasis (b : Module.Basis α R M) (d : α → ι) : InternalGrading R M ι :=
   (finsupp R d).map b.repr.symm
 
+/-- The degree-`p` piece of `TauCeti.InternalGrading.ofBasis b d` is the image under `b.repr.symm`
+of the coordinates supported on basis vectors of degree `p`. -/
+theorem ofBasis_piece (b : Module.Basis α R M) (d : α → ι) (p : ι) :
+    (ofBasis b d).piece p = ((finsupp R d).piece p).map b.repr.symm.toLinearMap :=
+  map_piece _ _ p
+
 /-- An element has degree `p` for `TauCeti.InternalGrading.ofBasis b d` exactly when each of its
 nonzero coordinates is at a basis vector of degree `p`. -/
 @[simp]

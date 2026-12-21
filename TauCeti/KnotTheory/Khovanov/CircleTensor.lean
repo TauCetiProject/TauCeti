@@ -312,9 +312,7 @@ noncomputable def circlePieceBasis (p : ℤ) :
       ((circleQuantumGrading R ι).piece p) :=
   (InternalGrading.finsuppPieceBasis R (labelingQuantumDegree ι) p).map
     ((circleBasis R ι).repr.symm.ofSubmodules _ _ (by
-      ext x
-      rw [Submodule.mem_map_equiv, LinearEquiv.symm_symm, InternalGrading.mem_finsupp_piece_iff,
-        mem_circleQuantumGrading_piece_iff]))
+      rw [circleQuantumGrading, InternalGrading.ofBasis_piece]))
 
 /-- The basis vector of a labelling of degree `p` in the degree-`p` piece is its basis vector in
 the circle tensor. -/
