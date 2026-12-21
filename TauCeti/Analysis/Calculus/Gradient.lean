@@ -17,9 +17,7 @@ public import TauCeti.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Complex.Inner
 import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
@@ -682,5 +680,41 @@ theorem norm_smul_gradient_add_smul_gradient_le {E : Type*} [NormedAddCommGroup 
         gcongr
         exacts [hζN x, hgradP x, (abs_nonneg _).trans (hφP x), hφP x, hgradN x]
     _ = 2 * N * P := by ring
+
+/-- The Fréchet derivative of the `i`-th Euclidean coordinate `y ↦ u y i` at a point where `u`
+is differentiable is the composition of `fderiv ℝ u x` with the coordinate projection
+`EuclideanSpace.proj i`. -/
+theorem fderiv_euclideanSpace_comp_apply {E ι : Type*} [Finite ι] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {u : E → EuclideanSpace ℝ ι} {x : E} (hu : DifferentiableAt ℝ u x) (i : ι) :
+    fderiv ℝ (fun y => u y i) x = (EuclideanSpace.proj i).comp (fderiv ℝ u x) := by
+  cases nonempty_fintype ι
+  exact ((EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).hasFDerivAt.comp x
+    hu.hasFDerivAt).fderiv
+
+/-- The gradient of any Euclidean coordinate `y ↦ u y i` at a point where `u` is differentiable
+has norm at most `‖fderiv ℝ u x‖`. -/
+theorem norm_gradient_coord_le_norm_fderiv {E ι : Type*} [Fintype ι] [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {u : E → EuclideanSpace ℝ ι} {x : E}
+    (hu : DifferentiableAt ℝ u x) (i : ι) :
+    ‖∇ (fun y => u y i) x‖ ≤ ‖fderiv ℝ u x‖ := by
+  rw [norm_gradient_eq_norm_fderiv, fderiv_euclideanSpace_comp_apply hu i]
+  calc ‖(EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).comp (fderiv ℝ u x)‖
+      ≤ ‖(EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ)‖ * ‖fderiv ℝ u x‖ :=
+        ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ 1 * ‖fderiv ℝ u x‖ := by
+        gcongr
+        exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v => by
+          simpa using PiLp.norm_apply_le v i
+    _ = ‖fderiv ℝ u x‖ := one_mul _
+
+/-- The `Lᵖ` seminorm of the gradient of any Euclidean coordinate `y ↦ u y i` of a
+differentiable map `u` is at most the `Lᵖ` seminorm of `fderiv ℝ u`. -/
+theorem eLpNorm_gradient_coord_le_eLpNorm_fderiv {E ι : Type*} [Fintype ι] [MeasurableSpace E]
+    [NormedAddCommGroup E] [BorelSpace E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    [SecondCountableTopology E] (μ : MeasureTheory.Measure E) (p : ENNReal)
+    {u : E → EuclideanSpace ℝ ι} (hu : Differentiable ℝ u) (i : ι) :
+    MeasureTheory.eLpNorm (∇ (fun y => u y i)) p μ ≤ MeasureTheory.eLpNorm (fderiv ℝ u) p μ :=
+  MeasureTheory.eLpNorm_mono (measurable_gradient _).aestronglyMeasurable fun x =>
+    norm_gradient_coord_le_norm_fderiv (hu x) i
 
 end TauCeti

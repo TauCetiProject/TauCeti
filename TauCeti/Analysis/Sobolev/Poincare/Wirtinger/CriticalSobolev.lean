@@ -6,24 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
-public import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.BoundedVariation.Poincare
-import TauCeti.Analysis.BoundedVariation.TotalVariation
 import TauCeti.Analysis.Sobolev.Embedding
 import TauCeti.Analysis.Sobolev.W1p.ChainRule
 import TauCeti.Analysis.Sobolev.W1p.Dilation
-import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Integral.MeanInequalities
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Median
 
 /-!
@@ -622,6 +618,68 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset
     _ ≤ 32 * pstar.toReal * (2 ^ finrank ℝ E / mu.real (ball 0 1) ^ (finrank ℝ E : ℝ)⁻¹) := by
         gcongr
     _ = _ := by ring
+
+/-- **The critical Sobolev–Poincaré inequality on balls for `C¹` functions (lintegral form).**
+For an additive Haar measure `μ` on a finite-dimensional real inner product space `E`, a `C¹`
+scalar function `π : E → ℝ`, and exponents `1 ≤ β`, `0 < βstar` with
+`βstar⁻¹ = β⁻¹ - (finrank ℝ E : ℝ)⁻¹`, every ball `B(x, t)` satisfies
+
+`(∫⁻ y in ball x t, ‖π y - ⨍_{B(x, t)} π‖ₑ ^ βstar) ^ βstar⁻¹ ≤
+  (2 ^ (n + 5) * βstar / μ.real (ball 0 1) ^ (1 / n)) * (∫⁻ y in ball x t, ‖∇ π y‖ₑ ^ β) ^ β⁻¹`. -/
+theorem lintegral_sub_setAverage_rpow_le_gradient_of_contDiff
+    {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [BorelSpace E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    (μ : Measure E) [μ.IsAddHaarMeasure]
+    {π : E → ℝ} (hπ : ContDiff ℝ 1 π) {β βstar : ℝ} (hβ1 : 1 ≤ β) (hβstar_pos : 0 < βstar)
+    (hβstar_inv : βstar⁻¹ = β⁻¹ - (finrank ℝ E : ℝ)⁻¹) (x : E) (t : ℝ) :
+    (∫⁻ y in ball x t, ‖π y - ⨍ z in ball x t, π z ∂μ‖ₑ ^ βstar ∂μ) ^ βstar⁻¹ ≤
+      ENNReal.ofReal (2 ^ (finrank ℝ E + 5) * βstar /
+        μ.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹) *
+        (∫⁻ y in ball x t, ‖gradient π y‖ₑ ^ β ∂μ) ^ β⁻¹ := by
+  rcases Nat.eq_zero_or_pos (finrank ℝ E) with hn0 | hn_pos_nat
+  · -- Zero-dimensional case: `E` is a subsingleton, so `π` is constant.
+    have : Subsingleton E := finrank_zero_iff.1 hn0
+    rcases le_or_gt t 0 with ht | ht
+    · simp [ball_eq_empty.2 ht, ENNReal.zero_rpow_of_pos (inv_pos.2 hβstar_pos)]
+    · have havg : ⨍ z in ball x t, π z ∂μ = π x := by
+        have hfun : π = fun _ => π x := funext fun z => congrArg π (Subsingleton.elim z x)
+        rw [hfun, setAverage_const (measure_ball_pos μ x ht).ne' measure_ball_lt_top.ne]
+      have hfn : (fun y => ‖π y - ⨍ z in ball x t, π z ∂μ‖ₑ ^ βstar) = fun _ => 0 :=
+        funext fun y => by
+          simp [havg, Subsingleton.elim y x, ENNReal.zero_rpow_of_pos hβstar_pos]
+      rw [hfn, lintegral_zero, ENNReal.zero_rpow_of_pos (inv_pos.2 hβstar_pos)]
+      exact bot_le
+  · have hn_pos : (0 : ℝ) < finrank ℝ E := by exact_mod_cast hn_pos_nat
+    have hβ_pos : 0 < β := by linarith
+    have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal β) :=
+      ⟨by simpa [ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hβ1⟩
+    set B : Opens E := ⟨ball x t, isOpen_ball⟩
+    set c : ℝ := ⨍ z in ball x t, π z ∂μ
+    obtain ⟨u, hu_val, hu_grad⟩ :=
+      W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := μ) (Omega := B)
+        (p := ENNReal.ofReal β) isOpen_univ hπ.contDiffOn (isCompact_closedBall x t)
+        ball_subset_closedBall (subset_univ _)
+    have hexp_enn :
+        (ENNReal.ofReal βstar)⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = (ENNReal.ofReal β)⁻¹ := by
+      rw [← ENNReal.ofReal_inv_of_pos hβstar_pos, ← ENNReal.ofReal_inv_of_pos hβ_pos,
+        ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_inv_of_pos hn_pos,
+        ← ENNReal.ofReal_add (by positivity) (by positivity)]
+      congr 1; linarith
+    have hsp := W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset
+      (mu := μ) (Omega := B) (p := ENNReal.ofReal β) (pstar := ENNReal.ofReal βstar)
+      ENNReal.ofReal_ne_top hexp_enn (c := x) (R := t) subset_rfl u
+    -- Unfold the `Opens` carrier `↑B = ball x t` and convert `eLpNorm` to lintegral form.
+    simp only [B, Opens.coe_mk] at hu_val hu_grad
+    rw [average_congr hu_val,
+      eLpNorm_congr_ae (hu_val.mono fun y hy => congrArg (· - c) hy),
+      eLpNorm_congr_ae hu_grad,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal (f := fun y => π y - c)
+        (ENNReal.ofReal_pos.2 hβstar_pos).ne' ENNReal.ofReal_ne_top
+        (by fun_prop : Continuous fun y => π y - c).aestronglyMeasurable,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hβ_pos).ne'
+        ENNReal.ofReal_ne_top (hπ.continuous_gradient one_ne_zero).aestronglyMeasurable,
+      ENNReal.toReal_ofReal hβstar_pos.le, ENNReal.toReal_ofReal hβ_pos.le, one_div, one_div] at hsp
+    exact hsp
 
 /-! ### Only the critical exponent is uniform over balls -/
 
