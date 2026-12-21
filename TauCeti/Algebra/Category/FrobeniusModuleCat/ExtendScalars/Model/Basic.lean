@@ -419,12 +419,15 @@ theorem baseChange_comparison_mapIso (hsq : f'.comp i = j.comp f)
       (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).app x.fst.obj ≪≫
         (extendScalars j hj).mapIso ((isFiniteProjective τ).ι.mapIso x.comparison) := by
   rw [baseChange_obj_comparison]
+  -- Use the endpoints of the composite so the forgetful functor's map lemmas can match.
+  change (isFiniteProjective τ').ι.mapIso
+      ((extendScalarsFiniteProjectiveSquareIso (hf := hf) (hf' := hf')
+        (hi := hi) (hj := hj) hsq).app x.fst ≪≫
+        (extendScalarsFiniteProjective j hj).mapIso x.comparison) = _
   apply Iso.ext
-  exact congrArg (· ≫ (extendScalars j hj).map x.comparison.hom.hom)
-    ((extendScalarsFiniteProjectiveSquareIso_hom_app_hom (hf := hf) (hf' := hf')
-      (hi := hi) (hj := hj) hsq x.fst).trans
-      (extendScalarsSquareIso_hom_app (hf := hf) (hf' := hf')
-        (hi := hi) (hj := hj) hsq x.fst.obj).symm)
+  simp only [Functor.mapIso_hom, ObjectProperty.ι_map, Iso.trans_hom,
+    ObjectProperty.FullSubcategory.comp_hom, extendScalarsFiniteProjective_map_hom, Iso.app_hom]
+  rw [extendScalarsFiniteProjectiveSquareIso_hom_app_hom, extendScalarsSquareIso_hom_app]
 
 @[simp] theorem baseChangeComparison_hom_app (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :

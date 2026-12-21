@@ -53,8 +53,9 @@ namespace ScalarExtensionModel
         (extendScalarsFiniteProjective f hf).mapBiprod x.fst y.fst) ≪≫
       biprod.mapIso x.comparison y.comparison ≪≫ ((π₂ _ _).mapBiprod x y).symm := by
   simp only [comparison_eq_iso, biprod_iso, Functor.mapBiprod_id]
-  exact congrArg (_ ≪≫ ·) (congrArg (_ ≪≫ ·)
-    (congrArg Iso.symm (Iso.trans_refl _)))
+  -- The identity functor fixes the second biproduct comparison.
+  erw [Iso.trans_refl]
+  rfl
 
 /-- The tensor model compares the two factors by tensoring their comparisons. -/
 @[simp] theorem tensorObj_comparison (x y : ScalarExtensionModel f hf) :
@@ -78,7 +79,8 @@ namespace ScalarExtensionModel
       x.comparison.rightAdjointMate.symm := by
   rw [comparison_eq_iso, rightDual_iso, dualIso_eq_mapRightDualIso,
     Functor.mapRightDualIso_id, Iso.refl_symm, comparison_eq_iso]
-  exact congrArg (_ ≪≫ ·) (Iso.trans_refl _)
+  -- The codomain of the dual comparison reduces through the identity functor.
+  erw [Iso.trans_refl]
 
 /-- Base change of scalar extension models is additive. -/
 instance additive_baseChange (hsq : f'.comp i = j.comp f) :
@@ -309,8 +311,16 @@ private theorem detCore_map_w (f : R →+* S) (hf : f.comp σ = τ.comp f)
   unfold ScalarExtensionModel.underlyingComparison
   have hw : (extendScalars f hf).mapIso u ≪≫
       (isFiniteProjective τ).ι.mapIso y.of.iso =
-      (isFiniteProjective τ).ι.mapIso x.of.iso ≪≫ v :=
-    Iso.ext (congrArg (fun u ↦ u.hom) a.iso.hom.w)
+      (isFiniteProjective τ).ι.mapIso x.of.iso ≪≫ v := by
+    apply Iso.ext
+    change (extendScalars f hf).map u.hom ≫ y.of.iso.hom.hom =
+      x.of.iso.hom.hom ≫ v.hom
+    have h := congrArg (fun u ↦ u.hom) a.iso.hom.w
+    simp only [u, v, Functor.mapIso_hom, Functor.comp_map, π₁_map, π₂_map]
+    simp only [ObjectProperty.FullSubcategory.comp_hom, extendScalarsFiniteProjective_map_hom,
+      Functor.id_map] at h
+    -- The inclusion maps are the underlying morphisms of the full subcategory.
+    exact h
   rw [← Category.assoc, extendScalarsDetIso_hom_naturality_iso, Category.assoc,
     ← Iso.trans_hom, ← detIso_trans, hw,
     detIso_trans (N := x.of.snd.obj), Iso.trans_hom, Category.assoc]
@@ -501,6 +511,10 @@ noncomputable def detCoreBaseChangeIso (hsq : f'.comp i = j.comp f) :
       simp only [coreCategory_comp_iso, Iso.trans_hom, comp_fst, Core.isoMk_hom_iso,
         mkIso_hom_fst]
       apply ObjectProperty.hom_ext
+      simp only [ObjectProperty.FullSubcategory.comp_hom, Functor.comp_map,
+        Functor.core_map_iso_hom, baseChange_map_fst, detCore_map_hom_fst]
+      -- The projected core map is the extended first isomorphism. The two isoMk components
+      -- and the composite under the full-subcategory projection reduce to the underlying maps.
       exact extendScalarsDetIso_hom_naturality_iso (M := x.of.fst.obj) (N := y.of.fst.obj) i hi
         ((π₁ _ _ ⋙ (isFiniteProjective σ).ι).mapIso a.iso)
 
