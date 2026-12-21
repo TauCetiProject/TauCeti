@@ -38,7 +38,7 @@ its local series, is the one that the iterated return map prescribes
 The proof chains three comparisons:
 
 * the twisted signs of `C` are the signs of `P`, for every loop
-  (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign`), since `det (1 - P ^ 2)` divides
+  (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_comp`), since `det (1 - P ^ 2)` divides
   `det (1 - P ^ (2 n))`;
 * the twisted signs of a cover of any finite degree are the signs `TauCeti.coverTwistSign`
   prescribes from those of `C` (`TauCeti.torusTwistSign_eq_coverTwistSign`), at the twists of the
@@ -137,23 +137,14 @@ private theorem coverTwistSign_orbitTorusTwistSign_of_orbitTorusCover
   simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
   -- `g` is the restriction of `e`, and `f` lands on `g.symm` of the point `e' x` of `Λ'`.
   have hgf : e.toAddMonoidHom.addSubgroupComap (Λ'.addSubgroupOf Λ) (f x) =
-      (AddSubgroup.addSubgroupOfEquivOfLe hΛ).symm (e' x) :=
-    AddEquiv.ofBijective_apply_symm_apply _ hbij
+      (AddSubgroup.addSubgroupOfEquivOfLe hΛ).symm (e' x) := by
+    simp only [f, AddEquiv.trans_apply, hg_def]
+    exact AddEquiv.ofBijective_apply_symm_apply _ hbij
   rw [hgf, AddEquiv.apply_symm_apply]
 
 end Lattice
 
 /-! ### The twisted signs and the local series of a cover -/
-
-/-- The return map `Ψ(d)` of `w' = i S(t) w` for a continuous loop `S` of symmetric maps has
-determinant one in the basis `(1, i)` (`TauCeti.det_dysonSeriesLeft_eq_one`). -/
-private theorem det_toMatrix_dysonSeriesLeft_eq_one {S : ℝ → ℂ →L[ℝ] ℂ} (hS : Continuous S)
-    (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) (d : ℝ) :
-    (LinearMap.toMatrix basisOneI basisOneI
-      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
-        ℂ →ₗ[ℝ] ℂ)).det = 1 := by
-  rw [LinearMap.det_toMatrix]
-  exact det_dysonSeriesLeft_eq_one hS hsym d
 
 variable {ℓ d : ℝ} {Λ Λ' : AddSubgroup ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule]
   [DiscreteTopology Λ'] [IsZLattice ℝ Λ'.toIntSubmodule]
@@ -207,18 +198,11 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_pow (hp : 1 < p) (hp_top : p ≠ �
   -- `det (1 - P ^ 2) ≠ 0`.
   let A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ) :=
     Classical.choice FiniteBundleAtlas.nonempty
-  have hP₂ : (1 - P ^ 2).det ≠ 0 := det_one_sub_pow_ne_zero_of_mul hP
-  rw [show (1 : Matrix (Fin 2) (Fin 2) ℝ) - P ^ 2 = (1 - P) * (1 + P) by noncomm_ring,
-    det_mul] at hP₂
-  have hs : torusTwistSign A hν hμ hp hp_top =
-      orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
-    rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hsym
-      hν hμ hνμ ((forall_orbitTorusTwistSign_ne_zero_iff P).2
-        ⟨left_ne_zero_of_mul hP₂, right_ne_zero_of_mul hP₂⟩ _),
-      AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm, AddEquiv.toAddMonoidHom_eq_coe]
-  rw [torusTwistSign_eq_coverTwistSign A A' hν hμ hν' hμ' hΛ hν'_eq hμ'_eq hp hp_top hφ, hs,
+  rw [torusTwistSign_eq_coverTwistSign A A' hν hμ hν' hμ' hΛ hν'_eq hμ'_eq hp hp_top hφ,
+    torusTwistSign_eq_orbitTorusTwistSign_comp A hp hp_top hℓ hd he₁ he₂ hsym hν hμ hνμ
+      (det_one_sub_pow_ne_zero_of_mul hP),
     coverTwistSign_orbitTorusTwistSign_of_orbitTorusCover
-      (det_toMatrix_dysonSeriesLeft_eq_one hS.continuous hsym d) hP he₁ he₂ he'₁ he'₂]
+      (det_toMatrix_dysonSeriesLeft_eq_one basisOneI hS.continuous hsym d) hP he₁ he₂ he'₁ he'₂]
 
 open PowerSeries in
 /-- **The local series of a finite cover of an orbit torus is the local zeta factor of the
@@ -256,7 +240,7 @@ theorem X_mul_derivative_torusWeightSeries_torusTwistSign_of_cover [Module.Free 
       hsym hν hμ hνμ hν' hμ' hν'_eq hμ'_eq he'₁ he'₂ (by rw [pow_mul']; exact hP 2 two_ne_zero),
       AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm, AddEquiv.toAddMonoidHom_eq_coe]
   have hdet : (P ^ n).det = 1 := by
-    rw [det_pow, det_toMatrix_dysonSeriesLeft_eq_one
+    rw [det_pow, det_toMatrix_dysonSeriesLeft_eq_one basisOneI
       (contDiff_of_apply_im_eq_two_mul hν hμ hνμ).continuous hsym d, one_pow]
   rw [hs]
   exact X_mul_derivative_torusWeightSeries_orbitTorusTwistSign_comp hrank e' hdet hP
