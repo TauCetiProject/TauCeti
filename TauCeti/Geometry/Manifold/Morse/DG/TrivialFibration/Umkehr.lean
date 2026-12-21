@@ -36,6 +36,17 @@ maximum of such a class is the class of `b(z_max) α`
 boundary, such a class exists
 (`exists_homologyMap_eq_homologyπ_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero`).
 
+Over a ring whose only unit is `1`, such as `ZMod 2`, the Umkehr map keeps the component at the
+maximum, read through a morphism to a system on which the loops act through their augmentation
+(`cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_of_subsingleton_units`,
+in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`). So, for any Morse–Smale map
+`φ`, without assuming that `x_max` is the only critical point of `-f₀`, the component at `x_max`
+of the Umkehr map `φ_! v`, sent by the morphism to the cohomology of `𝓕`, is the class of `α`
+(`cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_eq_homologyπ_crossChain`).
+For the inclusion of a point, where `x_max` is the only critical point of `-f₀`, `φ_!` is the
+shriek map `i_!` and this component determines `i_! v`; for the trivial fibration below, with
+transport as the morphism, it reads `i_!([B] × α) = α`.
+
 For the trivial fibration, the DG local system of the fibration theorem is not `C_*(F)` but the
 chains `C_*(F')` on the fibre of its Moore-path replacement, which transport to `C_*(F)` by a
 quasi-isomorphism (`TauCeti.isQuasiIso_transportLocalSystemHom`). The classes `[B] × α` of the
@@ -56,6 +67,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * `exists_homologyMap_eq_homologyπ_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero`: for a
   quasi-isomorphism of coefficients and a cycle `α` that is not a boundary, a class sent to
   `[α × b]` exists and lives over the fundamental class.
+* `cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_eq_homologyπ_crossChain`:
+  over a ring whose only unit is `1`, the component at `x_max` of the Umkehr map of a class sent to
+  `[α × b]` is sent to the class of `α`; when the morphism is transport (a quasi-isomorphism,
+  `TauCeti.isQuasiIso_transportLocalSystemHom`) and `x_max` is the only critical point of `-f₀`,
+  this reads `i_!([B] × α) = α`.
 * `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_transportLocalSystemHom_fst_eq_crossChain`: the
   iff for the trivial fibration, through transport `C_*(F') → C_*(F)`.
 * `exists_transportLocalSystemHom_fst_eq_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero`:
@@ -252,6 +268,69 @@ theorem exists_homologyMap_eq_homologyπ_crossChain_and_shiftMap_dgMorseComplexU
   -- The shriek map of a point is detected by the component at the maximum, which is nonzero.
   exact ⟨v, hv.1, fun h0 ↦ hv.2 ((h.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff h₀ h₁ hf₀ hf₁ hc₀
     hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓖 hxmax hzmax hall hT hμ hφ v).1 h0)⟩
+
+include h h₀ h₁ hf₀ hxmax hzmax in
+/-- **The component at the maximum of the Umkehr map on cross products.** Under the hypotheses of
+`shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_homologyMap_eq_homologyπ_crossChain`, but without
+`hall` (`x_max` need not be the only critical point of `-f₀`) and with `ψ` not required to be
+injective on cohomology, let `1` be the only unit of `R`, as for `ZMod 2`. If a morphism
+`ψ : 𝓖 → 𝓕` sends a class `v` to the class of the cross product `α × b`, then the component at
+`x_max` of the Umkehr map `φ_! v`, read in the cohomology of `𝓖` and sent by `ψ` to that of `𝓕`,
+is the class of `α`. When `x_max` is the only critical point of `-f₀`, as for the inclusion `i`
+of a point, `φ_!` is the shriek map `i_!` and this component determines `i_! v`. When moreover
+`ψ` is a quasi-isomorphism, as transport is (`TauCeti.isQuasiIso_transportLocalSystemHom`), so
+that it identifies the cohomology of `𝓖` with that of `𝓕`, this reads `i_!([B] × α) = α`.
+
+For the trivial fibration `Y × F → Y`, `𝓖` is the DG local system `C_*(F')` of the fibration
+theorem, `𝓕` the chains `C_*(F)` on the fibre, and `ψ` transport, a quasi-isomorphism
+(`TauCeti.isQuasiIso_transportLocalSystemHom`); the classes `[B] × α` are the classes `v` that
+transport sends to `[α × b]`, with `b` a chain representing the fundamental class of `M'`. -/
+theorem
+    cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_eq_homologyπ_crossChain
+    [Subsingleton Rˣ]
+    (hT : T.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μ)
+    (hμ : IsFundamentalClassRel
+      (μ (Set.equivOfEq criticalPoints_neg xmax) (Set.equivOfEq criticalPoints_neg zmax)))
+    (hφ : φ xmax ∈ hX₁.flow.stableSet zmax) {p q k : ℤ} (hpq : p + q = k)
+    {α : 𝓕.toCochainComplex.X p} {b : (𝒞).X q}
+    (hα : (𝓕.toCochainComplex.d p (p + 1)).hom α = 0) (hb : ((𝒞).d q (q + 1)).hom b = 0)
+    (hu : IsUnit ((ℰ q b : criticalPoints 𝓘(ℝ, E') (-f₁) → R) zmax))
+    (v : (𝔇 𝓖).homology k)
+    (hv : (homologyMap ((𝔪).twistedCochainComplexMap
+        𝓖.isDGRightModule 𝓕.isDGRightModule ψ) k).hom v =
+      ((𝔇 𝓕).homologyπ k).hom ((𝔇 𝓕).moduleCatCyclesMk
+        ((𝔪).crossChain 𝓕.isDGRightModule (loopChainAugmentation Y y₀ R) hpq α b) (k + 1)
+          (by simp)
+        ((𝔪).d_crossChain_eq_zero 𝓕.isDGRightModule (loopChainAugmentation Y y₀ R) h𝓕 hpq hα
+          hb))) :
+    DGRightModuleHom.cohomologyMap ψ (DGRightModuleCat.restrictScalarsCohomologyEquiv
+        (loopChainMap R g hg) 𝓖
+        ((hX₀.neg hf₀).dgMorseMaxComponent hf₀.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+          (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) ((DGLocalSystem.pullback R g hg).obj 𝓖)
+          hxmax (k + ((finrank ℝ E' : ℤ) - finrank ℝ E))
+          (((HomologicalComplex.homologyFunctor _ _ 0).shiftMap
+            (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
+              hg H Tm T 𝓖) k (k + ((finrank ℝ E' : ℤ) - finrank ℝ E)) (add_comm _ _)).hom v))) =
+      (Submodule.Quotient.mk ⟨(gradedCochainComplexXEquiv p α : 𝓕),
+        by simpa using 𝓕.isDGRightModule.smul_gradedCochainComplexXEquiv_mem_cycles hα 1⟩ :
+        𝓕.isDGRightModule.Cohomology) := by
+  rw [
+    cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_of_subsingleton_units
+      (h := h) h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax ψ h𝓕 hT
+      hμ hφ v,
+    (hX₁.neg hf₁).cohomologyMap_dgMorseMaxComponent_of_homologyMap_eq_homologyπ_crossChain hf₁.neg
+      𝔡 𝔱 (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+      (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕 h𝓕 hzmax ψ hpq hα hb v hv]
+  -- The unit coefficient `b(z_max)` is `1`.
+  simp_rw [hu.eq_one, one_smul]
 
 end TrivialAction
 
