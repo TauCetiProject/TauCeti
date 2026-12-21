@@ -24,9 +24,8 @@ linear maps at an invertible base point, including its action on a varying vecto
 analytic input for differentiating a vector-field pullback along a parametric family. For families
 on a general domain, with values in the `𝕜'`-linear maps and differentiated over a subfield `𝕜`, it
 gives the smoothness of the inverse family and the derivative formula `∂ᵥ(f⁻¹) = -f⁻¹ (∂ᵥ f) f⁻¹`.
-The last part works in an arbitrary normed algebra: it shows that the ring inverse of a `C^n`
-family of units is `C^n`, and computes the velocity `Z * C - C * Z` of a family that intertwines a
-curve through `1` with the constant `C`; the latter involves no inversion.
+The last part works in an arbitrary normed algebra. It shows that the ring inverse of a `C^n`
+family of units is `C^n` and computes the iterated derivatives of the inverse of an affine pencil.
 
 ## Main results
 
@@ -72,7 +71,6 @@ curve through `1` with the constant `C`; the latter involves no inversion.
   affine pencil, at any parameter where the pencil is a unit;
   `TauCeti.iteratedDeriv_ringInverse_one_sub_smul` is the commutative form for `1 - r • P`, and
   `TauCeti.iteratedDeriv_succ_smul_ringInverse_one_sub_smul` gives those of `r • (1 - r • P)⁻¹`.
-
 -/
 
 public section
