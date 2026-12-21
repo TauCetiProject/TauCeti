@@ -83,6 +83,14 @@ def map (D : KSComplex s d ℒ C k)
     (BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ))
     (fun S => s.map_labelSubgroup_le f S k)
 
+/-- On the underlying finite wall diagram, coefficient change maps the labels. -/
+@[simp] theorem toFiniteWallDiagram_map (D : KSComplex s d ℒ C k)
+    (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) :
+    (D.map f).toFiniteWallDiagram = D.toFiniteWallDiagram.mapLabels
+      (BCHGroup.map ((f.truncatedMap k
+        (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)) := by
+  rw [map, toFiniteWallDiagram_mapLabels]
+
 /-- Changing coefficients preserves heterogeneous equality over equal complexes. -/
 theorem map_heq_of_heq (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ)
     {D : KSComplex s d ℒ C k} {D' : KSComplex s d ℒ E k}
@@ -155,24 +163,22 @@ theorem truncate_map (D : KSComplex s d ℒ C l)
       (PositiveDegreeMap.id_modulus k).le (PositiveDegreeMap.id_modulus l).le
 
 /-- Coefficient change applies the induced order-`k` BCH homomorphism to every path product. -/
-@[simp]
 theorem pathProduct_map (D : KSComplex s d ℒ C k)
     (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ)
     {x y : WallComplement (fun P : C.walls => (P : Set V))} (p : AdmissiblePLPath x y) :
     (D.map f).toFiniteWallDiagram.pathProduct p =
       BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)
         (D.toFiniteWallDiagram.pathProduct p) := by
-  rw [KSComplex.map, toFiniteWallDiagram_mapLabels, FiniteWallDiagram.pathProduct_mapLabels]
+  rw [toFiniteWallDiagram_map, FiniteWallDiagram.pathProduct_mapLabels]
 
 /-- Coefficient change preserves consistency of finite KS complexes. -/
 theorem isConsistent_map {D : KSComplex s d ℒ C k} (hD : D.toFiniteWallDiagram.IsConsistent)
     (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) :
     (D.map f).toFiniteWallDiagram.IsConsistent := by
-  rw [KSComplex.map, toFiniteWallDiagram_mapLabels]
+  rw [toFiniteWallDiagram_map]
   exact hD.mapLabels _
 
 /-- Coefficient change commutes with transport in a consistent finite KS complex. -/
-@[simp]
 theorem transport_map_of_isConsistent {D : KSComplex s d ℒ C k}
     (hD : D.toFiniteWallDiagram.IsConsistent) (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ)
     (x y : WallComplement (fun P : C.walls => (P : Set V))) :
@@ -188,7 +194,7 @@ theorem equivalent_map {D : KSComplex s d ℒ C k} {D' : KSComplex s d ℒ E k}
     (he : D.toFiniteWallDiagram.Equivalent D'.toFiniteWallDiagram)
     (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) :
     (D.map f).toFiniteWallDiagram.Equivalent (D'.map f).toFiniteWallDiagram := by
-  rw [KSComplex.map, KSComplex.map, toFiniteWallDiagram_mapLabels, toFiniteWallDiagram_mapLabels]
+  rw [toFiniteWallDiagram_map, toFiniteWallDiagram_map]
   exact he.mapLabels _
 
 end KSComplex

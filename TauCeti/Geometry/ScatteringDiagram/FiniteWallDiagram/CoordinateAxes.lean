@@ -43,7 +43,7 @@ variable (h : Toric.IsIntegralLattice ((Int.castAddHom ℝ).prodMap (Int.castAdd
 /-- The four-half-axes diagram on `ℝ × ℝ`: horizontal half-axes carry `a` (cooriented by the second
 coordinate) and vertical half-axes carry `b` (cooriented by the first coordinate). -/
 def coordinateAxes {H : Type*} (a b : H) : FiniteWallDiagram (coordinateAxesComplex h) H :=
-  ofNormals (fun P => (axisRow (coordinateAxesWallAxis h P)).toLinearMap)
+  ofNormals (fun P => (coordinateAxesRow (coordinateAxesWallAxis h P)).toLinearMap)
     (fun P => (direction_affineSpan_coordinateAxesComplex_wall_eq_ker h
         (coordinateAxesWallAxis_spec h P)).symm)
     (fun P => cond (coordinateAxesWallAxis h P) a b)
@@ -51,7 +51,7 @@ def coordinateAxes {H : Type*} (a b : H) : FiniteWallDiagram (coordinateAxesComp
 @[simp] theorem coordinateAxes_coorientation {H : Type*} (a b : H)
     (P : (coordinateAxesComplex h).walls) :
     (coordinateAxes h a b).coorientation P =
-      rayOfNeZero ℝ (axisRow (coordinateAxesWallAxis h P)).toLinearMap
+      rayOfNeZero ℝ (coordinateAxesRow (coordinateAxesWallAxis h P)).toLinearMap
         (ne_zero_of_ker_eq_wall_direction (P := P)
           (direction_affineSpan_coordinateAxesComplex_wall_eq_ker h
             (coordinateAxesWallAxis_spec h P)).symm) := by
@@ -62,17 +62,17 @@ def coordinateAxes {H : Type*} (a b : H) : FiniteWallDiagram (coordinateAxesComp
   rw [coordinateAxes, ofNormals_label]
 
 private def axisFactor {H : Type*} [Inv H] [One H] (a b : H) (j : Bool) (v : ℝ × ℝ) : H :=
-  if 0 < axisRow j v then (cond j a b)⁻¹ else 1
+  if 0 < coordinateAxesRow j v then (cond j a b)⁻¹ else 1
 private theorem axisFactor_eq_of_mul_pos {H : Type*} [Inv H] [One H] (a b : H) {j : Bool}
-    {v w : ℝ × ℝ} (hvw : 0 < axisRow j v * axisRow j w) :
+    {v w : ℝ × ℝ} (hvw : 0 < coordinateAxesRow j v * coordinateAxesRow j w) :
     axisFactor a b j v = axisFactor a b j w := by
   simp only [axisFactor]
   rcases lt_or_gt_of_ne (left_ne_zero_of_mul hvw.ne') with hv | hv
   · simp [hv.not_gt, (neg_of_mul_pos_right hvw hv.le).not_gt]
   · simp [hv, pos_of_mul_pos_right hvw hv.le]
 private theorem signedLabel_eq_axisFactor_mul_inv {H : Type*} [Group H] (a b : H) {j : Bool}
-    {u v : ℝ × ℝ} (huv : axisRow j u * axisRow j v < 0) :
-    (if 0 < axisRow j (v - u) then (cond j a b)⁻¹ else cond j a b) =
+    {u v : ℝ × ℝ} (huv : coordinateAxesRow j u * coordinateAxesRow j v < 0) :
+    (if 0 < coordinateAxesRow j (v - u) then (cond j a b)⁻¹ else cond j a b) =
       axisFactor a b j v * (axisFactor a b j u)⁻¹ := by
   rcases lt_or_gt_of_ne (left_ne_zero_of_mul huv.ne) with hu | hu
   · have hv := pos_of_mul_neg_right huv hu.le
@@ -82,11 +82,12 @@ private theorem signedLabel_eq_axisFactor_mul_inv {H : Type*} [Group H] (a b : H
 
 private theorem pathProduct_midpoint {H : Type*} [Group H] (a b : H) (j : Bool)
     {x y : WallComplement (fun P : (coordinateAxesComplex h).walls => (P : Set (ℝ × ℝ)))}
-    (e : x ⟶ y) (hxy : 0 < axisRow (!j) x.val * axisRow (!j) y.val)
-    (hsum : axisRow j x.val + axisRow j y.val = 0) : (coordinateAxes h a b).pathProduct e.toPath =
-      if 0 < axisRow j (y.val - x.val) then (cond j a b)⁻¹ else cond j a b := by
-  have hx := axisRow_val_ne_zero h x j
-  have hz : axisRow j (AffineMap.lineMap x.val y.val (1 / 2 : ℝ)) = 0 := by
+    (e : x ⟶ y) (hxy : 0 < coordinateAxesRow (!j) x.val * coordinateAxesRow (!j) y.val)
+    (hsum : coordinateAxesRow j x.val + coordinateAxesRow j y.val = 0) :
+    (coordinateAxes h a b).pathProduct e.toPath =
+      if 0 < coordinateAxesRow j (y.val - x.val) then (cond j a b)⁻¹ else cond j a b := by
+  have hx := coordinateAxesRow_val_ne_zero h x j
+  have hz : coordinateAxesRow j (AffineMap.lineMap x.val y.val (1 / 2 : ℝ)) = 0 := by
     simp only [AffineMap.lineMap_apply_module', map_add, map_sub, map_smul, smul_eq_mul]; linarith
   obtain ⟨P, hPmem, hPsub⟩ := exists_coordinateAxesComplex_wall h hz
   have ht : (P, (1 / 2 : ℝ)) ∈ crossings x y :=
@@ -96,10 +97,10 @@ private theorem pathProduct_midpoint {H : Type*} [Group H] (a b : H) (j : Bool)
     have hjQ : coordinateAxesWallAxis h Q = j := by
       by_contra hne; have hz' := coordinateAxesWallAxis_spec h Q ((mem_crossings _ _ _ _).mp hs).2
       rw [Bool.eq_not.mpr hne] at hz'
-      exact (axisRow (!j)).toLinearMap.toAffineMap.apply_lineMap_ne_zero_of_mul_pos hxy
+      exact (coordinateAxesRow (!j)).toLinearMap.toAffineMap.apply_lineMap_ne_zero_of_mul_pos hxy
         ((mem_crossings _ _ _ _).mp hs).1 hz'
     have hzs := hjQ ▸ coordinateAxesWallAxis_spec h Q ((mem_crossings _ _ _ _).mp hs).2
-    have hne : axisRow j x.val ≠ axisRow j y.val := by
+    have hne : coordinateAxesRow j x.val ≠ coordinateAxesRow j y.val := by
       intro he; exact hx (by linarith)
     apply (coordinateAxesComplex h).eq_of_mem_crossings e hs
     have heq : s = 1 / 2 := by
@@ -109,7 +110,7 @@ private theorem pathProduct_midpoint {H : Type*} [Group H] (a b : H) (j : Bool)
         using hzs.trans hz.symm
     rwa [heq]
   rw [(coordinateAxes h a b).pathProduct_toPath_eq_of_single_wall
-    (fun Q => (axisRow (coordinateAxesWallAxis h Q)).toLinearMap)
+    (fun Q => (coordinateAxesRow (coordinateAxesWallAxis h Q)).toLinearMap)
     (fun Q => ⟨_, coordinateAxes_coorientation h a b Q⟩) e ht hwall]
   simp only [coordinateAxes_label, coordinateAxesWallAxis_eq_of_subset h hPsub,
     ContinuousLinearMap.coe_coe]
@@ -120,14 +121,14 @@ private theorem pathProduct_midpoint {H : Type*} [Group H] (a b : H) (j : Bool)
     (coordinateAxes h a b).pathProduct (coordinateAxesSquareLoop h) = a⁻¹ * b⁻¹ * a * b := by
   rw [coordinateAxesSquareLoop_def, pathProduct_cons, pathProduct_cons, pathProduct_cons]
   rw [pathProduct_midpoint h a b true _
-      (by norm_num [offAxisPoint_val]) (by norm_num [offAxisPoint_val]),
+      (by norm_num [coordinateAxesOffAxisPoint_val]) (by norm_num [coordinateAxesOffAxisPoint_val]),
     pathProduct_midpoint h a b false _
-      (by norm_num [offAxisPoint_val]) (by norm_num [offAxisPoint_val]),
+      (by norm_num [coordinateAxesOffAxisPoint_val]) (by norm_num [coordinateAxesOffAxisPoint_val]),
     pathProduct_midpoint h a b true _
-      (by norm_num [offAxisPoint_val]) (by norm_num [offAxisPoint_val]),
+      (by norm_num [coordinateAxesOffAxisPoint_val]) (by norm_num [coordinateAxesOffAxisPoint_val]),
     pathProduct_midpoint h a b false _
-      (by norm_num [offAxisPoint_val]) (by norm_num [offAxisPoint_val])]
-  norm_num [offAxisPoint_val, mul_assoc]
+      (by norm_num [coordinateAxesOffAxisPoint_val]) (by norm_num [coordinateAxesOffAxisPoint_val])]
+  norm_num [coordinateAxesOffAxisPoint_val, mul_assoc]
 
 private theorem coordinateAxes_pathProduct_of_commute {H : Type*} [Group H] {a b : H}
     (hab : Commute a b)
@@ -140,26 +141,27 @@ private theorem coordinateAxes_pathProduct_of_commute {H : Type*} [Group H] {a b
   refine p.lift_crossingWord_eq_mul_inv_of_local _ _
     (F := fun v => axisFactor a b true v * axisFactor a b false v)
     (fun θ hθ => ?_) (fun P θ hθP hθ => ?_)
-  · have hθ' (k : Bool) : axisRow k θ ≠ 0 := fun hk => by
+  · have hθ' (k : Bool) : coordinateAxesRow k θ ≠ 0 := fun hk => by
       obtain ⟨P, hP, _⟩ := exists_coordinateAxesComplex_wall h hk
       exact hθ P hP
     filter_upwards [Metric.ball_mem_nhds θ (abs_pos.mpr (hθ' true)),
       Metric.ball_mem_nhds θ (abs_pos.mpr (hθ' false))] with v ht hf
-    simp only [axisFactor_eq_of_mul_pos a b (axisRow_mul_pos_of_dist_lt ht),
-      axisFactor_eq_of_mul_pos a b (axisRow_mul_pos_of_dist_lt hf)]
-  · have hθj : axisRow (coordinateAxesWallAxis h P) θ = 0 := coordinateAxesWallAxis_spec h P hθP
+    simp only [axisFactor_eq_of_mul_pos a b (coordinateAxesRow_mul_pos_of_dist_lt ht),
+      axisFactor_eq_of_mul_pos a b (coordinateAxesRow_mul_pos_of_dist_lt hf)]
+  · have hθj : coordinateAxesRow (coordinateAxesWallAxis h P) θ = 0 :=
+      coordinateAxesWallAxis_spec h P hθP
     generalize hj : coordinateAxesWallAxis h P = j at hθj
-    have hθn : axisRow (!j) θ ≠ 0 := fun hn => by
+    have hθn : coordinateAxesRow (!j) θ ≠ 0 := fun hn => by
       rw [singularSupport_coordinateAxesComplex, mem_singleton_iff] at hθ
       apply hθ; cases j <;> simp_all [Prod.ext_iff]
-    refine ⟨|axisRow (!j) θ|, abs_pos.mpr hθn, fun u v hu hv ⟨t, ht⟩ => ?_⟩
-    have hkeep : 0 < axisRow (!j) u.val * axisRow (!j) v.val := by
+    refine ⟨|coordinateAxesRow (!j) θ|, abs_pos.mpr hθn, fun u v hu hv ⟨t, ht⟩ => ?_⟩
+    have hkeep : 0 < coordinateAxesRow (!j) u.val * coordinateAxesRow (!j) v.val := by
       nlinarith [sq_pos_of_ne_zero hθn,
-        mul_pos (axisRow_mul_pos_of_dist_lt hu) (axisRow_mul_pos_of_dist_lt hv)]
-    have hopp : axisRow j u.val * axisRow j v.val < 0 :=
-      (lt_or_gt_of_ne (mul_ne_zero (axisRow_val_ne_zero h u j)
-        (axisRow_val_ne_zero h v j))).resolve_right fun hpos =>
-        (axisRow j).toLinearMap.toAffineMap.apply_lineMap_ne_zero_of_mul_pos hpos
+        mul_pos (coordinateAxesRow_mul_pos_of_dist_lt hu) (coordinateAxesRow_mul_pos_of_dist_lt hv)]
+    have hopp : coordinateAxesRow j u.val * coordinateAxesRow j v.val < 0 :=
+      (lt_or_gt_of_ne (mul_ne_zero (coordinateAxesRow_val_ne_zero h u j)
+        (coordinateAxesRow_val_ne_zero h v j))).resolve_right fun hpos =>
+        (coordinateAxesRow j).toLinearMap.toAffineMap.apply_lineMap_ne_zero_of_mul_pos hpos
           ((mem_crossings _ _ _ _).mp ht).1
           (hj ▸ coordinateAxesWallAxis_spec h P ((mem_crossings _ _ _ _).mp ht).2)
     have hsame := axisFactor_eq_of_mul_pos a b hkeep
