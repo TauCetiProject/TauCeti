@@ -303,9 +303,8 @@ theorem IsOrdinary.injective_iff_forall_weightSpaceMap {B : A.WeakModule M}
   -- The kernel is homogeneous, and each of its homogeneous pieces vanishes.
   rw [← Hom.coe_toLinearMap, ← LinearMap.ker_eq_bot, ← hB.iSup_inf_weightSpace_eq f.isStable_ker,
     iSup_eq_bot]
-  refine fun α ↦ (Submodule.eq_bot_iff _).2 fun x ⟨hx, hxα⟩ ↦ ?_
-  have h0 : (⟨x, hxα⟩ : B.weightSpace α) = 0 := h α (Subtype.ext (by simpa using hx))
-  exact congrArg Subtype.val h0
+  exact fun α ↦
+    ((LinearMap.injective_restrict_iff (f.mapsTo_weightSpace α)).mp (h α)).symm.eq_bot
 
 /-- **Surjectivity is detected on weight spaces** for morphisms between ordinary modules. -/
 theorem IsOrdinary.surjective_iff_forall_weightSpaceMap {B : A.WeakModule M}
@@ -313,9 +312,7 @@ theorem IsOrdinary.surjective_iff_forall_weightSpaceMap {B : A.WeakModule M}
     Function.Surjective f ↔ ∀ α, Function.Surjective (f.weightSpaceMap α) := by
   refine ⟨hB.surjective_weightSpaceMap, fun h ↦ ?_⟩
   rw [← Hom.coe_toLinearMap, ← LinearMap.range_eq_top, eq_top_iff, ← hC.iSup_weightSpace_eq_top]
-  refine iSup_le fun α y hy ↦ ?_
-  obtain ⟨x, hx⟩ := h α ⟨y, hy⟩
-  exact ⟨x, congrArg Subtype.val hx⟩
+  exact iSup_le fun α ↦ ((f.mapsTo_weightSpace α).restrict_surjective_iff.mp (h α)).subset_range
 
 /-- A morphism of ordinary modules is bijective exactly when it is bijective on every weight
 space. -/

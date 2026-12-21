@@ -61,7 +61,6 @@ instance : CoeSort (WeakModuleCat.{w} A) (Type w) := ⟨carrier⟩
 attribute [coe] carrier
 
 /-- Morphisms of bundled weak modules. -/
-@[ext]
 structure Hom (M N : WeakModuleCat.{w} A) where
   /-- The underlying weak-module morphism. -/
   hom' : WeakModule.Hom M.weakModule N.weakModule
@@ -113,29 +112,11 @@ theorem hom_id : (𝟙 M : M ⟶ M).hom = WeakModule.Hom.id M.weakModule := (rfl
 @[simp]
 theorem hom_comp (f : M ⟶ N) (g : N ⟶ P) : (f ≫ g).hom = g.hom.comp f.hom := (rfl)
 
-/-- Morphisms with the same underlying weak-module morphism are equal. -/
-@[ext]
-theorem hom_ext {f g : M ⟶ N} (h : f.hom = g.hom) : f = g := Hom.ext h
-
-/-- Categorical morphisms are the all-mode morphisms of weak modules. -/
-def homEquiv : (M ⟶ N) ≃ WeakModule.Hom M.weakModule N.weakModule where
-  toFun f := f.hom
-  invFun f := ofHom f
-
-/-- The equivalence `homEquiv` takes the underlying weak-module morphism. -/
-@[simp]
-theorem homEquiv_apply (f : M ⟶ N) : homEquiv f = f.hom := (rfl)
-
-/-- The inverse of `homEquiv` bundles a weak-module morphism. -/
-@[simp]
-theorem homEquiv_symm_apply (f : WeakModule.Hom M.weakModule N.weakModule) :
-    homEquiv.symm f = ofHom f := (rfl)
-
 /-! ### Linear structure -/
 
-instance : AddCommGroup (M ⟶ N) := fast_instance% homEquiv.addCommGroup
+instance : AddCommGroup (M ⟶ N) := fast_instance% ConcreteCategory.homEquiv.addCommGroup
 
-instance : Module R (M ⟶ N) := fast_instance% homEquiv.addEquiv.module R
+instance : Module R (M ⟶ N) := fast_instance% ConcreteCategory.homEquiv.addEquiv.module R
 
 /-- The zero morphism has zero underlying morphism. -/
 @[simp]
@@ -189,8 +170,9 @@ instance : (forget (WeakModuleCat.{w} A)).ReflectsIsomorphisms where
   reflects f _ := by
     let e := LinearEquiv.ofBijective f.hom.toLinearMap ((isIso_iff_bijective _).1 ‹_›)
     have he : e.toLinearMap = f.hom.toLinearMap := LinearMap.ext fun _ ↦ rfl
-    exact ⟨ofHom (f.hom.symmOfLinearEquiv e he), hom_ext (f.hom.symmOfLinearEquiv_comp e he),
-      hom_ext (f.hom.comp_symmOfLinearEquiv e he)⟩
+    exact ⟨ofHom (f.hom.symmOfLinearEquiv e he),
+      ConcreteCategory.ext (f.hom.symmOfLinearEquiv_comp e he),
+      ConcreteCategory.ext (f.hom.comp_symmOfLinearEquiv e he)⟩
 
 end WeakModuleCat
 
