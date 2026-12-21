@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.LogDeriv
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Kato
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
 import Mathlib.Analysis.Calculus.LogDerivUniformlyOn
-import Mathlib.NumberTheory.ModularForms.DedekindEta
+import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
 import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
 
 /-!
@@ -35,7 +35,11 @@ series `(n ± α) ∑_{c ≥ 1} q^(c (n ± α)) ζ_N^(± a₁ c)`. Writing `d = 
 congruent to `± a₀` modulo `N`, the term `(d / N) ζ_N^(± a₁ c) q_N^(c d)` is the `(c, d)` term of
 the `q`-expansion of `F^(2)_(α,β)` (`TauCeti.EisensteinSeries.qExpansion_katoEisensteinF2_coeff`),
 whose constant term is `-B₂(α)/2`
-(`TauCeti.EisensteinSeries.qExpansion_katoEisensteinF2_coeff_zero`).
+(`TauCeti.EisensteinSeries.qExpansion_katoEisensteinF2_coeff_zero`). The argument follows
+Mathlib's level-one analogue for the Dedekind eta function and `E₂`,
+`ModularForm.logDeriv_eta_eq_E2` (`Mathlib/NumberTheory/ModularForms/DedekindEta.lean`), whose
+corollary `ModularForm.deriv_eta_eq_E2_mul_eta` is the model for
+`TauCeti.ModularForm.deriv_siegelFunction_eq_katoEisensteinF2_mul`.
 
 ## Main results
 
@@ -73,21 +77,6 @@ local notation "𝕢" => Function.Periodic.qParam
 private def lambertTerm (s t : ℝ) (τ : ℂ) (p : ℕ × ℕ+) : ℂ :=
   ((p.1 : ℂ) + s) * cexp (2 * π * I * (((p.1 : ℂ) + s) * τ + t)) ^ (p.2 : ℕ)
 
-/-- The logarithmic derivative of `z ↦ 1 - e^{2πi (s z + t)}`. -/
-private lemma logDeriv_one_sub_cexp (s t τ : ℂ) :
-    logDeriv (fun z ↦ 1 - cexp (2 * π * I * (s * z + t))) τ =
-      -(2 * π * I) * (s * cexp (2 * π * I * (s * τ + t)) /
-        (1 - cexp (2 * π * I * (s * τ + t)))) := by
-  have h := congrFun (ModularForm.logDeriv_one_sub_mul_cexp_comp 1
-    (g := fun z ↦ 2 * π * I * (s * z + t)) (by fun_prop)) τ
-  simp only [Function.comp_def, one_mul] at h
-  rw [h, ((((hasDerivAt_id' τ).const_mul s).add_const t).const_mul (2 * π * I)).deriv]
-  ring
-
-private lemma norm_cexp_lt_one {s : ℝ} (hs : 0 < s) (t : ℝ) (τ : ℍ) :
-    ‖cexp (2 * π * I * (s * (τ : ℂ) + t))‖ < 1 :=
-  UpperHalfPlane.norm_exp_two_pi_I_lt_one ⟨s * τ + t, by simpa using mul_pos hs τ.im_pos⟩
-
 /-- For `0 ≤ s`, the factor `1 - e^{2πi ((n + s) τ + t)}` gives the Lambert series
 `∑_{m ≥ 1} (n + s) e^{2πi m ((n + s) τ + t)} = (n + s) x / (1 - x)`, `x = e^{2πi ((n + s) τ + t)}`;
 when `n + s = 0` both sides vanish. -/
@@ -100,16 +89,13 @@ private lemma hasSum_lambertTerm {s : ℝ} (hs : 0 ≤ s) (t : ℝ) (τ : ℍ) (
   rcases (add_nonneg (Nat.cast_nonneg n) hs).eq_or_lt with h0 | hpos
   · have h : ((n : ℂ) + s) = 0 := by exact_mod_cast h0.symm
     simp [h]
-  have hx : ‖x‖ < 1 := by simpa [x] using norm_cexp_lt_one hpos t τ
+  have hx : ‖x‖ < 1 := by
+    simpa [x] using UpperHalfPlane.norm_exp_two_pi_I_mul_add_lt_one hpos (y := t) (by simp) τ
   have hx1 : 1 - x ≠ 0 := sub_ne_zero.mpr fun h ↦ by simp [← h] at hx
   refine (hasSum_pnat_iff (f := fun m : ℕ ↦ ((n : ℂ) + s) * x ^ m)).mpr ?_
   convert (hasSum_geometric_of_norm_lt_one hx).mul_left ((n : ℂ) + s) using 1
   field_simp
   ring
-
-private lemma one_sub_cexp_ne_zero {s : ℝ} (hs : 0 < s) (t : ℝ) (τ : ℍ) :
-    1 - cexp (2 * π * I * (s * (τ : ℂ) + t)) ≠ 0 :=
-  sub_ne_zero.mpr fun h ↦ by simpa [← h] using norm_cexp_lt_one hs t τ
 
 /-! ### The logarithmic derivative of the Siegel function -/
 
@@ -130,23 +116,14 @@ private lemma siegelFactor_ne_zero {r : Fin 2 → ℝ} (h0 : 0 ≤ r 0) (h1 : r 
     (n : ℕ) :
     (1 - cexp (2 * π * I * τ) ^ (n + 1) * cexp (2 * π * I * (r 0 * τ + r 1))) *
         (1 - cexp (2 * π * I * τ) ^ (n + 1) * cexp (-(2 * π * I * (r 0 * τ + r 1)))) ≠ 0 := by
-  have hX := one_sub_cexp_ne_zero (s := (n + 1 : ℕ) + r 0) (by positivity) (r 1) τ
-  have hY := one_sub_cexp_ne_zero (s := n + (1 - r 0)) (by positivity) (-r 1) τ
+  have hX := UpperHalfPlane.one_sub_exp_two_pi_I_mul_add_ne_zero (x := (n + 1 : ℕ) + r 0)
+    (y := r 1) (by positivity) (by simp) τ
+  have hY := UpperHalfPlane.one_sub_exp_two_pi_I_mul_add_ne_zero (x := n + (1 - r 0))
+    (y := -r 1) (by positivity) (by simp) τ
   push_cast at hX hY
   rw [congrFun (siegelFactor_eq r n) τ]
   push_cast
   exact mul_ne_zero hX hY
-
-/-- For `0 ≤ r₀ < 1` the infinite product `∏_{n ≥ 1} (1 - qⁿ w) (1 - qⁿ w⁻¹)` of the Siegel
-function has no zero on the upper half-plane. -/
-private lemma tprod_siegelFactor_ne_zero {r : Fin 2 → ℝ} (h0 : 0 ≤ r 0) (h1 : r 0 < 1) (τ : ℍ) :
-    ∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1) * cexp (2 * π * I * (r 0 * τ + r 1))) *
-        (1 - cexp (2 * π * I * τ) ^ (n + 1) * cexp (-(2 * π * I * (r 0 * τ + r 1)))) ≠ 0 := by
-  have hq := UpperHalfPlane.norm_exp_two_pi_I_lt_one τ
-  rw [(multipliable_one_sub_pow_mul hq _).tprod_mul (multipliable_one_sub_pow_mul hq _)]
-  exact mul_ne_zero
-    (tprod_one_sub_pow_mul_ne_zero hq fun n ↦ left_ne_zero_of_mul (siegelFactor_ne_zero h0 h1 τ n))
-    (tprod_one_sub_pow_mul_ne_zero hq fun n ↦ right_ne_zero_of_mul (siegelFactor_ne_zero h0 h1 τ n))
 
 /-- The logarithmic derivative of the factor `(1 - q^(n+1) w) (1 - q^(n+1) w⁻¹)` of the Siegel
 function is `-2πi` times the sum of the two Lambert sums `(s X / (1 - X))` of the factors
@@ -164,15 +141,19 @@ private lemma logDeriv_siegelFactor {r : Fin 2 → ℝ} (h0 : 0 ≤ r 0) (h1 : r
   have h := siegelFactor_ne_zero h0 h1 τ n
   rw [congrFun (siegelFactor_eq r n) τ] at h
   rw [siegelFactor_eq, logDeriv_fun_mul (τ : ℂ) (left_ne_zero_of_mul h) (right_ne_zero_of_mul h)
-    (by fun_prop) (by fun_prop), logDeriv_one_sub_cexp, logDeriv_one_sub_cexp]
+    (by fun_prop) (by fun_prop), UpperHalfPlane.logDeriv_one_sub_exp_two_pi_I_mul_add,
+    UpperHalfPlane.logDeriv_one_sub_exp_two_pi_I_mul_add]
   ring
 
 /-- The logarithmic derivative of the infinite product
 `∏_{n ≥ 1} (1 - qⁿ w) (1 - qⁿ w⁻¹)` of the Siegel function, given the sums `SP`, `SM` of the
 Lambert terms of the factors `1 - q^(n + r₀) e^{2πi r₁}` (`n ≥ 0`) and
 `1 - q^(n + 1 - r₀) e^{-2πi r₁}` (`n ≥ 0`): the factor `n = 0` of the first family, `1 - w`,
-is not part of the product, so its Lambert sum `L₀` is subtracted. -/
+is not part of the product, so its Lambert sum `L₀` is subtracted. The product is assumed
+nonzero at `τ`, as it is when `r ∉ ℤ²` (`TauCeti.ModularForm.siegelFunction_ne_zero`). -/
 private lemma logDeriv_tprod_siegelFactor {r : Fin 2 → ℝ} (h0 : 0 ≤ r 0) (h1 : r 0 < 1) (τ : ℍ)
+    (hT0 : ∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1) * cexp (2 * π * I * (r 0 * τ + r 1))) *
+        (1 - cexp (2 * π * I * τ) ^ (n + 1) * cexp (-(2 * π * I * (r 0 * τ + r 1)))) ≠ 0)
     {SP SM : ℂ} (hP : HasSum (lambertTerm (r 0) (r 1) τ) SP)
     (hM : HasSum (lambertTerm (1 - r 0) (-r 1) τ) SM) :
     logDeriv (fun z ↦ ∏' n : ℕ,
@@ -188,7 +169,7 @@ private lemma logDeriv_tprod_siegelFactor {r : Fin 2 → ℝ} (h0 : 0 ≤ r 0) (
   have hsum := (hLp'.add hLm).mul_left (-(2 * π * I))
   rw [logDeriv_tprod_eq_tsum isOpen_upperHalfPlaneSet τ.coe_im_pos
     (siegelFactor_ne_zero h0 h1 τ) (fun n ↦ by fun_prop) ?_
-    ⟨_, hasProdLocallyUniformlyOn_siegelFunction r⟩ (tprod_siegelFactor_ne_zero h0 h1 τ)]
+    ⟨_, hasProdLocallyUniformlyOn_siegelFunction r⟩ hT0]
   · simp_rw [logDeriv_siegelFactor h0 h1 τ]
     exact hsum.tsum_eq
   · simp_rw [logDeriv_siegelFactor h0 h1 τ]
@@ -237,8 +218,8 @@ private lemma logDeriv_siegelFunction_eq_of_hasSum {r : Fin 2 → ℝ} (h0 : 0 �
     field_simp [Complex.exp_ne_zero]
   rw [hg, logDeriv_fun_mul (f := fun z ↦ A z * C z) (g := T) _ hAC0 hT0 (by fun_prop) hTd,
     logDeriv_fun_mul (f := A) (g := C) _ hA0 hC0 hAd hCd, hAl,
-    hC, logDeriv_one_sub_cexp, hT,
-    logDeriv_tprod_siegelFactor h0 h1 τ hP hM]
+    hC, UpperHalfPlane.logDeriv_one_sub_exp_two_pi_I_mul_add, hT,
+    logDeriv_tprod_siegelFactor h0 h1 τ (by rwa [hT] at hT0) hP hM]
   ring
 
 /-! ### The Lambert terms at a rational index -/
@@ -246,7 +227,7 @@ private lemma logDeriv_siegelFunction_eq_of_hasSum {r : Fin 2 → ℝ} (h0 : 0 �
 variable {N : ℕ} [NeZero N]
 
 variable (N) in
-/-- The `(c, d)` term `N⁻¹ δ(d ≡ e) ζ_N^(j c) d q_N^(c d)` of the `q`-expansion of `-F^(2)`. -/
+/-- The `(c, d)` term `N⁻¹ δ(d ≡ e) ζ_N^(j c) d q_N^(c d)` of the `q`-expansion of `F^(2)`. -/
 private def coeffTerm (e : ℕ) (j : ℤ) (τ : ℂ) (c d : ℕ) : ℂ :=
   (N : ℂ)⁻¹ *
     ((if (d : ZMod N) = e then ZMod.stdAddChar ((j : ZMod N) * (c : ZMod N)) else 0) * d) *
@@ -375,11 +356,6 @@ private lemma val_div_ne_intCast {a : Fin 2 → ZMod N} (ha : a ≠ 0) (s : Fin 
   have : (a i).val = 0 := by exact_mod_cast hi.resolve_right hN.ne'
   simpa using this
 
-/-- At the index `(0, 0)` the Siegel function vanishes identically: its factor `1 - w` is zero. -/
-private lemma siegelFunction_fun_zero : siegelFunction (fun _ ↦ 0) = 0 := by
-  ext z
-  simp [siegelFunction_def]
-
 /-- **Kato's `dlog g = -F^(2)`.** For a torsion index `(α, β) = (a₀ / N, a₁ / N)`, with
 `0 ≤ a₀, a₁ < N` the least nonnegative representatives, the logarithmic derivative of the Siegel
 function `g_(α,β)` is `-2πi` times Kato's weight-two Eisenstein series `F^(2)_(α,β)`:
@@ -390,7 +366,7 @@ theorem logDeriv_siegelFunction_eq_katoEisensteinF2 (a : Fin 2 → ZMod N) (τ :
     logDeriv (siegelFunction fun i ↦ ((a i).val : ℝ) / N) τ =
       -(2 * π * I) * EisensteinSeries.katoEisensteinF2 a τ := by
   rcases eq_or_ne a 0 with rfl | ha
-  · simp [siegelFunction_fun_zero, logDeriv_apply]
+  · simp [← Pi.zero_def, logDeriv_apply]
   have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
   set r : Fin 2 → ℝ := fun i ↦ ((a i).val : ℝ) / N with hr_def
   have h0 : 0 ≤ r 0 := by positivity
@@ -455,7 +431,7 @@ theorem deriv_siegelFunction_eq_katoEisensteinF2_mul (a : Fin 2 → ZMod N) (τ 
       -(2 * π * I) * EisensteinSeries.katoEisensteinF2 a τ *
         siegelFunction (fun i ↦ ((a i).val : ℝ) / N) τ := by
   rcases eq_or_ne a 0 with rfl | ha
-  · simp [siegelFunction_fun_zero]
+  · simp [← Pi.zero_def]
   rw [← logDeriv_siegelFunction_eq_katoEisensteinF2, logDeriv_apply,
     div_mul_cancel₀ _ (siegelFunction_ne_zero (val_div_ne_intCast ha) τ.coe_im_pos)]
 
