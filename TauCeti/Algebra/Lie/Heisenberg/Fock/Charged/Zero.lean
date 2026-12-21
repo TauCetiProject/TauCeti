@@ -74,8 +74,11 @@ to the charge coefficients. -/
 theorem chargeZeroMode_tmul (q : L →+ R) (p : HeisenbergFockSpace R H) (c : L →₀ R) :
     chargeZeroMode q (p ⊗ₜ[R] c) =
       p ⊗ₜ[R] (AddMonoidAlgebra.weightDerivation q (AddMonoidAlgebra.ofCoeff c)).coeff := by
-  simp [chargeZeroMode, Module.End.lTensorAlgHom, AlgHom.ofLinearMap,
-    LinearMap.lTensorHom, LinearEquiv.conjAlgEquiv_apply]
+  simp only [chargeZeroMode, Module.End.lTensorAlgHom_apply_apply,
+    TensorProduct.liftAux_tmul, LinearMap.compl₂_apply, TensorProduct.mk_apply,
+    LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.coeffLinearEquiv_symm_apply]
+  rfl
 
 
 /-- Every oscillator state of charge `mu` has zero-mode eigenvalue `q mu`. -/

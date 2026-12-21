@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.Zero
-import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
 # Charged Heisenberg modes and their representation
