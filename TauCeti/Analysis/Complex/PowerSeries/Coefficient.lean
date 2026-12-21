@@ -83,8 +83,9 @@ theorem torusIntegral_cauchyCoeff (p : ContinuousMultilinearMap ℂ (fun _ : ν 
     · intro θ
       simp [torusMap, (hR i).ne']
   -- Monomial orthogonality retains exactly the assignments with the requested counts.
-  rw [hexpand, TauCeti.torusIntegral_finsetSum _ (fun r _ => hcont r)]
-  simp_rw [TauCeti.torusIntegral_smul_const, TauCeti.torusIntegral_prod_pow_div_pow a _ hR]
+  rw [hexpand, TauCeti.torusIntegral_finsetSum (fun r _ => hcont r)]
+  simp_rw [TauCeti.torusIntegral_smul_const,
+    TauCeti.torusIntegral_prod_pow_div_pow a _ fun i => (hR i).ne']
   rw [Finset.smul_sum, Finset.sum_filter]
   apply Finset.sum_congr rfl
   intro r _
