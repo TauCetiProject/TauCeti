@@ -39,8 +39,46 @@ variable {ι : Type*} [Fintype ι]
 abbrev SeqSpace (ι : Type*) [Fintype ι] := lp (fun _ : ℤ ↦ ι → ℂ) 1
 
 /-- Divide a coefficient by its Laurent weight `ρ ^ |k|`. -/
-abbrev unweight (ρ' : ℝ) (x : SeqSpace ι) (k : ℤ) : ι → ℂ :=
+def unweight (ρ' : ℝ) (x : SeqSpace ι) (k : ℤ) : ι → ℂ :=
   ((ρ' ^ (-|k|) : ℝ) : ℂ) • x k
+
+/-- Unweight a coefficient by multiplying it by the inverse Laurent weight. -/
+theorem unweight_def (ρ' : ℝ) (x : SeqSpace ι) (k : ℤ) :
+    unweight ρ' x k = ((ρ' ^ (-|k|) : ℝ) : ℂ) • x k := (rfl)
+
+/-- For nonnegative radius, the norm is scaled by the inverse Laurent weight. -/
+@[simp] theorem norm_unweight {ρ' : ℝ} (hρ' : 0 ≤ ρ') (x : SeqSpace ι) (k : ℤ) :
+    ‖unweight ρ' x k‖ = ρ' ^ (-|k|) * ‖x k‖ := by
+  simp only [unweight_def, norm_smul, Complex.norm_real,
+    Real.norm_of_nonneg (zpow_nonneg hρ' _)]
+
+/-- Unweighting commutes with addition. -/
+@[simp] theorem unweight_add (ρ' : ℝ) (x y : SeqSpace ι) (k : ℤ) :
+    unweight ρ' (x + y) k = unweight ρ' x k + unweight ρ' y k := by
+  simp only [unweight_def, FunLike.coe_add, Pi.add_apply, smul_add]
+
+/-- Unweighting commutes with scalar multiplication. -/
+@[simp] theorem unweight_smul (ρ' : ℝ) (c : ℂ) (x : SeqSpace ι) (k : ℤ) :
+    unweight ρ' (c • x) k = c • unweight ρ' x k := by
+  simp only [unweight_def, FunLike.coe_smul, Pi.smul_apply, smul_comm _ c]
+
+/-- Unweighting a sequence supported in one degree preserves its support restriction. -/
+@[simp] theorem unweight_single (ρ' : ℝ) (j k : ℤ) (v : ι → ℂ) :
+    unweight ρ' (lp.single (E := fun _ : ℤ ↦ ι → ℂ) 1 k v) j =
+      if j = k then ((ρ' ^ (-|k|) : ℝ) : ℂ) • v else 0 := by
+  by_cases h : j = k
+  · subst j
+    simp only [unweight_def, lp.single_apply_self, ite_true]
+  · simp only [unweight_def, lp.single_apply_ne _ _ _ h, smul_zero, ite_eq_right h]
+
+/-- Unweighting a filtered sequence vanishes on the excluded degrees. -/
+@[simp] theorem unweight_filterCLM (ρ' : ℝ) (p : ℤ → Prop) [DecidablePred p]
+    (x : SeqSpace ι) (k : ℤ) :
+    unweight ρ' (lp.filterCLM (𝕜 := ℂ) p x) k = if p k then unweight ρ' x k else 0 := by
+  rw [unweight_def, lp.filterCLM_apply]
+  split
+  · rw [unweight_def]
+  · rw [smul_zero]
 
 /-! ### Weighted convolution operator on `SeqSpace ι` -/
 
@@ -56,14 +94,11 @@ private theorem norm_weightedVecMul_term_le {ρ' : ℝ} (hρ' : 1 ≤ ρ')
     rw [← zpow_add₀ hρ'_pos.ne']
     exact zpow_le_zpow_right₀ hρ' (by
       have := abs_add_le (m - k) k; rw [sub_add_cancel] at this; omega)
-  have h2 : ‖unweight ρ' x k‖ = ρ' ^ (-|k|) * ‖x k‖ := by
-    simp only [unweight, norm_smul, Complex.norm_real,
-      Real.norm_of_nonneg (zpow_nonneg hρ'_pos.le _)]
   rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (zpow_nonneg hρ'_pos.le _)]
   calc ρ' ^ |m| * ‖unweight ρ' x k ᵥ* A (m - k)‖
       ≤ ρ' ^ |m| * ((Fintype.card ι : ℝ) * (ρ' ^ (-|k|) * ‖x k‖) * ‖A (m - k)‖) := by
         gcongr
-        rw [← h2]
+        rw [← norm_unweight hρ'_pos.le]
         simpa only [← replicateRow_vecMul, norm_replicateRow] using
           norm_mul_le_card_mul_norm (replicateRow Unit (unweight ρ' x k)) (A (m - k))
     _ = (Fintype.card ι : ℝ) * (‖x k‖ * (‖A (m - k)‖ * (ρ' ^ |m| * ρ' ^ (-|k|)))) := by ring
@@ -114,7 +149,7 @@ private theorem weightedVecMulFun_add {ρ' : ℝ} (hρ' : 1 ≤ ρ')
   rw [← (summable_weightedVecMul_inner hρ' hA x m).tsum_add
     (summable_weightedVecMul_inner hρ' hA y m)]
   exact tsum_congr fun k ↦ by
-    simp only [unweight, FunLike.coe_add, Pi.add_apply, smul_add, add_vecMul]
+    simp only [unweight_add, add_vecMul]
 
 private theorem weightedVecMulFun_smul {ρ' : ℝ}
     (A : ℤ → Matrix ι ι ℂ) (c : ℂ) (x : SeqSpace ι)
@@ -122,7 +157,7 @@ private theorem weightedVecMulFun_smul {ρ' : ℝ}
   simp only [weightedVecMulFun]; rw [smul_comm c]; congr 1
   rw [← tsum_const_smul'' c]
   exact tsum_congr fun k ↦ by
-    simp only [unweight, FunLike.coe_smul, Pi.smul_apply, smul_comm _ c, smul_vecMul]
+    simp only [unweight_smul, smul_vecMul]
 
 /-- Right convolution by matrix coefficients on the weighted ℓ¹ sequence space. -/
 def weightedVecMulCLM (ρ' : ℝ) (hρ' : 1 ≤ ρ')
@@ -160,7 +195,7 @@ theorem unweight_weightedVecMulCLM {ρ' : ℝ} (hρ' : 1 ≤ ρ')
       ∑' k : ℤ, unweight ρ' x k ᵥ* A (m - k) := by
   have h1 : ((ρ' ^ (-|m|) : ℝ) : ℂ) * ((ρ' ^ |m| : ℝ) : ℂ) = 1 := by
     norm_cast; rw [← zpow_add₀ (zero_lt_one.trans_le hρ').ne', neg_add_cancel, zpow_zero]
-  simp only [unweight, weightedVecMulCLM_apply, smul_smul, h1, one_smul]
+  simp only [unweight_def, weightedVecMulCLM_apply, smul_smul, h1, one_smul]
 
 /-! ### Compactness of the Hankel operator -/
 
@@ -188,7 +223,7 @@ theorem hankelCLM_apply {ρ' : ℝ} (hρ' : 1 ≤ ρ') {B : ℤ → Matrix ι ι
   · rw [weightedVecMulCLM_apply]
     congr 1
     exact tsum_congr fun k ↦ by
-      by_cases hk : k < 0 <;> simp [unweight, lp.filterCLM_apply, hk]
+      by_cases hk : k < 0 <;> simp [hk]
   · rfl
 
 private theorem summable_weighted_ite {ρ' : ℝ} {B : ℤ → Matrix ι ι ℂ}

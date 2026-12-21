@@ -143,8 +143,7 @@ private theorem differentiableOn_negSeries {ρ' : ℝ} (hρ' : 1 < ρ') (y : Seq
       ‖w ^ (n + 1) • unweight ρ' y (-((n : ℤ) + 1))‖ ≤ ‖y (-((n : ℤ) + 1))‖ := by
     have habs : |-((n : ℤ) + 1)| = ((n + 1 : ℕ) : ℤ) := by
       rw [abs_neg, Nat.cast_add, Nat.cast_one, abs_of_nonneg (by positivity)]
-    simp only [unweight, norm_smul, norm_pow, Complex.norm_real, habs,
-      _root_.zpow_neg, zpow_natCast, Real.norm_of_nonneg (inv_nonneg.2 (pow_nonneg hρ'_pos.le _)),
+    simp only [norm_smul, norm_unweight hρ'_pos.le, norm_pow, habs, _root_.zpow_neg, zpow_natCast,
       ← mul_assoc]
     exact mul_le_of_le_one_left (norm_nonneg _) (by
       rw [← div_eq_mul_inv, div_le_one (pow_pos hρ'_pos _)]
@@ -181,9 +180,9 @@ private theorem row_factorization_eq [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < ρ
       laurentPosPart (unweight ρ' (P a)) 0 z +
         (∑' n : ℕ, z⁻¹ ^ (n + 1) • unweight ρ' (Q a) (-((n : ℤ) + 1))) ᵥ* M z := by
     simp only [ContinuousLinearMap.comp_apply, FunLike.coe_add, Pi.add_apply]
-    rw [evalAnnulus_add hρ' hz, evalAnnulus_posProj hρ' a hz,
+    rw [evalAnnulus_add hρ' hz, evalAnnulus_filterCLM_nonneg hρ' a hz,
       evalAnnulus_weightedVecMulCLM hρ' haM hLM' (Q a) hz,
-      evalAnnulus_negProj hρ' a hz]
+      evalAnnulus_filterCLM_neg hρ' a hz]
   have hmul := congrArg (fun v : ι → ℂ ↦ z ^ (kmax.val + 1) • v)
     (hLHS.symm.trans ((congrArg (evalAnnulus ρ' · z) ha).trans
       (evalAnnulus_sum_smul_single_neg hρ' c S hS i hz)))

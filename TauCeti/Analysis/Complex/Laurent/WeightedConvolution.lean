@@ -59,7 +59,7 @@ private theorem evalAnnulusMapCLM_apply {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
     (x : SeqSpace ι) (k : ℤ) :
     evalAnnulusMapCLM hρ' hz x k = z ^ k • unweight ρ' x k := by
   simp only [evalAnnulusMapCLM, lp.coe_mapCLM_apply, FunLike.coe_smul, Pi.smul_apply,
-    ContinuousLinearMap.id_apply, unweight]
+    ContinuousLinearMap.id_apply, unweight_def]
 
 /-- Laurent evaluation at a point of the reciprocal annulus is continuous linear. -/
 def evalAnnulusCLM {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
@@ -100,9 +100,9 @@ theorem evalAnnulus_sum {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
     evalAnnulus ρ' (lp.single (E := fun _ : ℤ ↦ ι → ℂ) 1 k v) z =
       (z ^ k * ((ρ' ^ (-|k|) : ℝ) : ℂ)) • v := by
   rw [evalAnnulus_def, tsum_eq_single k]
-  · rw [unweight, lp.single_apply_self, smul_smul]
+  · simp only [unweight_single, ite_true, smul_smul]
   · intro j hj
-    simp only [unweight, lp.single_apply_ne _ _ _ hj, smul_zero]
+    simp only [unweight_single, ite_eq_right hj, smul_zero]
 
 private theorem summable_zpow_smul_unweight {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι)
     {z : ℂ} (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
@@ -120,15 +120,15 @@ theorem hasLaurentSeriesOnAnnulus_evalAnnulus {ρ' : ℝ} (hρ' : 1 < ρ') (x : 
       (summable_zpow_smul_unweight hρ' x hz).hasSum
 
 /-- Evaluating the nonnegative degrees gives the nonnegative Laurent part. -/
-theorem evalAnnulus_posProj {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι) {z : ℂ}
+theorem evalAnnulus_filterCLM_nonneg {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι) {z : ℂ}
     (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
     evalAnnulus ρ' (lp.filterCLM (𝕜 := ℂ) (0 ≤ ·) x) z =
       laurentPosPart (unweight ρ' (lp.filterCLM (𝕜 := ℂ) (0 ≤ ·) x)) 0 z := by
   exact (hasLaurentSeriesOnAnnulus_evalAnnulus hρ' _).eqOn_laurentPosPart_of_neg_eq_zero
-    (fun n ↦ by rw [unweight, lp.filterCLM_apply, ite_eq_right (by omega), smul_zero]) hz
+    (fun n ↦ by rw [unweight_filterCLM, ite_eq_right (by omega)]) hz
 
 /-- Evaluating the negative degrees gives the power series in the reciprocal variable. -/
-theorem evalAnnulus_negProj {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι) {z : ℂ}
+theorem evalAnnulus_filterCLM_neg {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι) {z : ℂ}
     (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
     evalAnnulus ρ' (lp.filterCLM (𝕜 := ℂ) (· < 0) x) z =
       ∑' n : ℕ, z⁻¹ ^ (n + 1) • unweight ρ' (lp.filterCLM (𝕜 := ℂ) (· < 0) x) (-((n : ℤ) + 1)) := by
@@ -137,7 +137,7 @@ theorem evalAnnulus_negProj {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι) {z : 
   have hpos : laurentPosPart (unweight ρ' (lp.filterCLM (𝕜 := ℂ) (· < 0) x)) 0 z = 0 := by
     rw [laurentPosPart_def]
     exact (tsum_congr fun n ↦ by
-      rw [unweight, lp.filterCLM_apply, ite_eq_right (by omega), smul_zero, smul_zero]).trans
+      rw [unweight_filterCLM, ite_eq_right (by omega), smul_zero]).trans
       tsum_zero
   rw [hs, hpos, zero_add, laurentNegPart_def]
   exact tsum_congr fun n ↦ by
@@ -199,7 +199,10 @@ theorem weightedVecMulCLM_comp_eq_one [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < �
       Matrix.vecMul_one]
   have hcoeff := ((hasLaurentSeriesOnAnnulus_evalAnnulus hρ' _).congr heq).coeff_unique
     (hasLaurentSeriesOnAnnulus_evalAnnulus hρ' x)
-  exact lp.ext <| funext fun k ↦ smul_right_injective (ι → ℂ)
-    (by exact_mod_cast (zpow_pos (zero_lt_one.trans hρ') (-|k|)).ne') (congrFun hcoeff k)
+  exact lp.ext <| funext fun k ↦ smul_right_injective (ι → ℂ) (r := ((ρ' ^ (-|k|) : ℝ) : ℂ))
+    (by exact_mod_cast (zpow_pos (zero_lt_one.trans hρ') (-|k|)).ne')
+    (by simpa only [unweight_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.one_def,
+        ContinuousLinearMap.id_apply]
+      using congrFun hcoeff k)
 
 end TauCeti.WeightedConvolution
