@@ -20,8 +20,9 @@ Let `V` be a vector bundle over a Riemannian manifold `M`, with a connection `�
 `D σ = ∑ᵢ c(eᵢ) ∇_{eᵢ} σ`,
 
 for any orthonormal basis `eᵢ` of the tangent space (`CovariantDerivative.diracOperator_eq_sum`),
-or `∑ᵢ c₀(eᵢ) κ (∇_{τ⁻¹ eᵢ} σ)` when read through a frame `(τ, κ)` carrying `c` to a model
-multiplication `c₀` (`CovariantDerivative.map_diracOperator_eq_sum`).
+or `κ' (D σ) = ∑ᵢ c₀(eᵢ) κ (∇_{τ⁻¹ eᵢ} σ)` when read through a frame `(τ, κ, κ')` carrying `c` to a
+model multiplication `c₀`, `κ' (c(v) s) = c₀(τ v) (κ s)`
+(`CovariantDerivative.map_diracOperator_eq_sum`); for a single Clifford module, `κ' = κ`.
 The contraction is the metric trace `LinearMap.BilinMap.metricTrace`, against the canonical
 covariant tensor `InnerProductSpace.canonicalCovariantTensor`, so the definition involves no
 choice of frame. As a function of `∇σ` at `x` it is the linear contraction

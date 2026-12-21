@@ -75,11 +75,12 @@ Leibniz rule of a Clifford-compatible connection alone: along `w`, with `θ = �
   `CovariantDerivative.inner_unitSectionConnection_apply_self_apply_eq_zero`), and it still
   satisfies the differentiated vector identity.
 
-Read at the point in a Clifford frame `(τ, κ)` of a model Clifford module, carrying `c` to the
-model Clifford multiplication, `J_V` to `i` and `J` to a model complex structure with a positively
-oriented unitary frame, these are the hypotheses of the pointwise algebra
-(`TauCeti.SeibergWitten.sum_ι_apply_eq_zero_of_ι_apply_add_ι_apply_eq`). No integrability of `J` is
-used: only the alternation `dω` of the intrinsic torsion `∇ᵀω` enters.
+Read at the point in a Clifford frame `(τ, κ, κ')` of a model Clifford module, with isometries
+`κ` of `V x` and `κ'` of `V' x` into the model, carrying `c` to the model Clifford multiplication,
+the multiplications `J_V` and `J_V'` by `i` on `V` and `V'` to `i`, and `J` to a model complex
+structure with a positively oriented unitary frame, these are the hypotheses of the pointwise
+algebra (`TauCeti.SeibergWitten.sum_ι_apply_eq_zero_of_ι_apply_add_ι_apply_eq`). No integrability
+of `J` is used: only the alternation `dω` of the intrinsic torsion `∇ᵀω` enters.
 
 **The projected Dirac equation.** Taubes writes a positive spinor as `α u₀ + β`, with `α` a
 complex function and `β` a section, and the connection on `V` as `∇'' = ∇' + b ⊗ J_V` for a real
