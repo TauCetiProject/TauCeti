@@ -410,18 +410,4 @@ theorem isSMulRegular_exists_irreducible_choose :
     IsSMulRegular S (_root_.IsDiscreteValuationRing.exists_irreducible S).choose :=
   .of_ne_zero (_root_.IsDiscreteValuationRing.exists_irreducible S).choose_spec.ne_zero
 
-/-- A member of the maximal ideal outside its square generates the maximal ideal. -/
-lemma span_singleton_eq_maximalIdeal_of_notMem_sq {D : Type*} [CommRing D] [IsDomain D]
-    [IsDiscreteValuationRing D] {x : D} (hx : x ∈ maximalIdeal D) (h2 : x ∉ maximalIdeal D ^ 2) :
-    Ideal.span {x} = maximalIdeal D := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible D
-  obtain ⟨u, a, hu, ha, rfl⟩ :=
-    TauCeti.IsLocalRing.exists_isUnit_mul_pow_eq_of_notMem hϖ.maximalIdeal_eq h2
-  have ha1 : a = 1 := by
-    by_contra h
-    have : a = 0 := by omega
-    rw [this, pow_zero, mul_one] at hx
-    exact notMem_maximalIdeal.mpr hu hx
-  rw [ha1, pow_one, Ideal.span_singleton_mul_left_unit hu, hϖ.maximalIdeal_eq]
-
 end TauCeti.IsDiscreteValuationRing

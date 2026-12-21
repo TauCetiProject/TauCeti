@@ -42,7 +42,7 @@ variable {Y : Scheme.{u}}
 /-- If `a, g` generate `𝔪_y` and the exceptional chart ideal is a non-maximal prime over
 `𝔪_y`, there is a chart morphism `Spec B ⟶ Bl_y Y` over `Y` sending that prime to `η`, the unique
 non-closed point of `Bl_y Y` over `y`. -/
-theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup
+private theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup
     {y : Y} (hy : IsClosed ({y} : Set Y))
     {η : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup}
     (hη_uniq : ∀ q : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup,
@@ -128,13 +128,14 @@ theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
     letI := P.blowupToBase.stalkAlgebraOfApplyEq hη_p
     let bη := algebraMap (Y.presheaf.stalk y) (P.blowup.presheaf.stalk η)
     letI : IsLocalHom bη := P.blowupToBase.isLocalHom_algebraMap_stalkAlgebraOfApplyEq hη_p
+    letI := (ResidueField.map bη).toAlgebra
     ∃ (a g : Y.presheaf.stalk y)
       (t : P.blowup.presheaf.stalk η),
       Ideal.span {a, g} = maximalIdeal (Y.presheaf.stalk y) ∧
       Ideal.span {bη a} =
         maximalIdeal (P.blowup.presheaf.stalk η) ∧
-      bη g = t * bη a ∧ ∀ q : Polynomial (ResidueField (Y.presheaf.stalk y)),
-        q.eval₂ (ResidueField.map bη) (IsLocalRing.residue _ t) = 0 → q = 0 := by
+      bη g = t * bη a ∧
+      Transcendental (ResidueField (Y.presheaf.stalk y)) (IsLocalRing.residue _ t) := by
   let P := vanishingIdeal ⟨closure {y}, isClosed_closure⟩; let R := Y.presheaf.stalk y
   obtain ⟨a, g, hgen, hreg, -⟩ := TauCeti.IsRegularLocalRing.exists_regular_pair_maximalIdeal hdim
   have : (Ideal.span {a, g}).IsMaximal := hgen.symm ▸ maximalIdeal.isMaximal R

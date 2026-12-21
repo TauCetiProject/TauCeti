@@ -197,11 +197,13 @@ the intermediate field. -/
 theorem RingHom.Finite.notMem_range_of_transcendental_comp
     {K L M : Type*} [Field K] [Field L] [Field M]
     (φ : K →+* L) (ψ : L →+* M) (hfin : φ.Finite) {t : M}
-    (htr : ∀ q : Polynomial K, q.eval₂ (ψ.comp φ) t = 0 → q = 0) :
+    (htr : letI := (ψ.comp φ).toAlgebra
+      Transcendental K t) :
     t ∉ Set.range ψ := by
   rintro ⟨u, hu⟩
   let := φ.toAlgebra; let := (ψ.comp φ).toAlgebra; let := ψ.toAlgebra
   have : Module.Finite K L := hfin
   have : IsScalarTower K L M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  exact (transcendental_iff.mpr htr)
-    (hu ▸ (isAlgebraic_algebraMap_iff (RingHom.injective ψ)).mpr (IsAlgebraic.of_finite (R := K) u))
+  have halg := (isAlgebraic_algebraMap_iff (RingHom.injective ψ)).mpr
+    (IsAlgebraic.of_finite (R := K) u)
+  exact htr (hu ▸ halg)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.RegularLocalRing.Basic
+public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import Mathlib.LinearAlgebra.Dual.Defs
@@ -255,8 +256,8 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio
     (hcomp : ψ.comp φ = eg.toRingHom.comp b₀) (hfin : (ResidueField.map φ).Finite)
     {a g : R} {t : V₀} (hgen : Ideal.span {a, g} = maximalIdeal R)
     (hspan : Ideal.span {b₀ a} = maximalIdeal V₀) (hrel : b₀ g = t * b₀ a)
-    (htr : ∀ q : Polynomial (ResidueField R),
-      q.eval₂ (ResidueField.map b₀) (IsLocalRing.residue V₀ t) = 0 → q = 0) :
+    (htr : letI := (ResidueField.map b₀).toAlgebra
+      Transcendental (ResidueField R) (IsLocalRing.residue V₀ t)) :
     (maximalIdeal R).map φ = maximalIdeal B := by
   have hcomp' (x) : ψ (φ x) = eg (b₀ x) := congrFun (congrArg DFunLike.coe hcomp) x
   have hspan_p : Ideal.span {ψ (φ a)} = maximalIdeal V := by
@@ -271,14 +272,19 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio
     rw [← ResidueField.map_comp, ← ResidueField.map_comp]
     simp only [hcomp]
   have hvalue : (eg : V₀ →+* V) t = eg t := congrFun eg.coe_toRingHom t
-  have htr' : IsLocalRing.residue V (eg t) ∉ Set.range (ResidueField.map ψ) :=
-    RingHom.Finite.notMem_range_of_transcendental_comp (ResidueField.map φ) (ResidueField.map ψ)
-      hfin fun q hq ↦ htr q (by
-        apply (ResidueField.mapEquiv eg).injective
-        rw [hres] at hq
-        rw [ResidueField.mapEquiv_apply, Polynomial.hom_eval₂, map_zero,
-          ResidueField.map_residue, hvalue]
-        exact hq)
+  have htr' : IsLocalRing.residue V (eg t) ∉ Set.range (ResidueField.map ψ) := by
+    let := (ResidueField.map b₀).toAlgebra
+    let := ((ResidueField.map ψ).comp (ResidueField.map φ)).toAlgebra
+    refine RingHom.Finite.notMem_range_of_transcendental_comp (ResidueField.map φ)
+      (ResidueField.map ψ) hfin (transcendental_iff.mpr ?_)
+    intro q hq
+    apply transcendental_iff.mp htr q
+    apply (ResidueField.mapEquiv eg).injective
+    simp only [Polynomial.aeval_def, RingHom.algebraMap_toAlgebra] at hq ⊢
+    rw [hres] at hq
+    rw [ResidueField.mapEquiv_apply, Polynomial.hom_eval₂, map_zero,
+      ResidueField.map_residue, hvalue]
+    exact hq
   have ha0 : ψ (φ a) ≠ 0 := fun h0 ↦ hdimV <|
     ringKrullDim_eq_zero_of_isField (IsLocalRing.isField_iff_maximalIdeal_eq.mpr
       (by rw [← hspan_p, h0]; simp))

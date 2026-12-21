@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
@@ -14,6 +15,7 @@ import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 
 /-!
@@ -51,7 +53,7 @@ The regularity of `g` modulo `a` cannot be dropped: for `R = ℤ` and `a = g = 2
 * `Ideal.isPrime_span_algebraMap_affineBlowup` and
   `Ideal.not_isMaximal_span_algebraMap_affineBlowup`: the exceptional ideal is prime and
   non-maximal for a regular pair generating the maximal ideal.
-* `TauCeti.eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero`: the chart ratio has
+* `TauCeti.transcendental_residue_affineBlowupChartRatio`: the chart ratio has
   transcendental residue over the base residue field.
 
 ## References
@@ -230,13 +232,11 @@ namespace TauCeti
 
 open _root_.IsLocalRing
 
-universe u
-
 /-- In the residue field of `A'[g'/a']` at `(a')`, `g'/a'` is transcendental over `κ(A')`. -/
-lemma eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero
-    {A' L : Type u} [CommRing A'] [IsLocalRing A']
+lemma transcendental_residue_affineBlowupChartRatio
+    {A' : Type*} {L : Type*} [CommRing A'] [IsLocalRing A']
     [CommRing L] [IsLocalRing L] {a' g' : A'}
-    (S : Type u) [CommRing S] [Algebra A' S] [IsLocalization.Away a' S]
+    (S : Type*) [CommRing S] [Algebra A' S] [IsLocalization.Away a' S]
     (hag : RingTheory.Sequence.IsWeaklyRegular A' [a', g'])
     (hgen : Ideal.span {a', g'} = maximalIdeal A')
     [(Ideal.span {algebraMap A' ((Ideal.span {a', g'}).affineBlowup a' S) a'}).IsPrime]
@@ -245,11 +245,15 @@ lemma eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero
       (Ideal.span {algebraMap A' ((Ideal.span {a', g'}).affineBlowup a' S) a'})]
     (f : A' →+* L) [IsLocalHom f]
     (hf : ∀ x : A',
-      f x = algebraMap ((Ideal.span {a', g'}).affineBlowup a' S) L (algebraMap A' _ x))
-    (q : Polynomial (IsLocalRing.ResidueField A'))
-    (hq : q.eval₂ (IsLocalRing.ResidueField.map f)
+      f x = algebraMap ((Ideal.span {a', g'}).affineBlowup a' S) L (algebraMap A' _ x)) :
+    letI := (IsLocalRing.ResidueField.map f).toAlgebra
+    Transcendental (IsLocalRing.ResidueField A')
       (IsLocalRing.residue L (algebraMap ((Ideal.span {a', g'}).affineBlowup a' S) L
-        (affineBlowupChartRatio S a' g'))) = 0) : q = 0 := by
+        (affineBlowupChartRatio S a' g'))) := by
+  let := (IsLocalRing.ResidueField.map f).toAlgebra
+  apply transcendental_iff.mpr
+  intro q hq
+  rw [Polynomial.aeval_def, RingHom.algebraMap_toAlgebra] at hq
   let B := (Ideal.span {a', g'}).affineBlowup a' S
   let 𝔭 := Ideal.span {algebraMap A' B a'}
   let e := Ideal.affineBlowupQuotEquivPolynomial S hag
@@ -292,10 +296,10 @@ lemma eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero
 /-- From a chart map `α : 𝒪_η →+* B_𝔭` compatible with `bη : R →+* 𝒪_η`, `bη a` generates `𝔪_η`
 and the ratio `t` with `bη g = t * bη a` has residue transcendental over `κ(R)`. -/
 theorem IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_residue_ratio
-    {R S L : Type u} [CommRing R] [IsLocalRing R]
+    {R : Type*} {S : Type*} {L : Type*} [CommRing R] [IsLocalRing R]
     [CommRing S] [IsDomain S] [IsDiscreteValuationRing S]
     [CommRing L] [IsLocalRing L] {a g : R}
-    (T : Type u) [CommRing T] [Algebra R T] [IsLocalization.Away a T]
+    (T : Type*) [CommRing T] [Algebra R T] [IsLocalization.Away a T]
     (hreg : RingTheory.Sequence.IsWeaklyRegular R [a, g])
     (hgen : Ideal.span {a, g} = maximalIdeal R)
     [(Ideal.span {algebraMap R ((Ideal.span {a, g}).affineBlowup a T) a}).IsPrime]
@@ -304,9 +308,11 @@ theorem IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_res
     (bη : R →+* S) [IsLocalHom bη] (α : S →+* L) [IsLocalHom α]
     (hα_comp : ∀ x : R,
       α (bη x) = algebraMap ((Ideal.span {a, g}).affineBlowup a T) L (algebraMap R _ x)) :
+    letI := (IsLocalRing.ResidueField.map bη).toAlgebra
     ∃ t : S, Ideal.span {bη a} = maximalIdeal S ∧ bη g = t * bη a ∧
-      ∀ q : Polynomial (IsLocalRing.ResidueField R),
-        q.eval₂ (IsLocalRing.ResidueField.map bη) (IsLocalRing.residue S t) = 0 → q = 0 := by
+      Transcendental (IsLocalRing.ResidueField R) (IsLocalRing.residue S t) := by
+  let := (IsLocalRing.ResidueField.map bη).toAlgebra
+  let := (IsLocalRing.ResidueField.map (α.comp bη)).toAlgebra
   let B := (Ideal.span {a, g}).affineBlowup a T
   let 𝔭 := Ideal.span {algebraMap R B a}
   have hmaxL : maximalIdeal L = Ideal.span {algebraMap B L (algebraMap R B a)} := by
@@ -319,7 +325,8 @@ theorem IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_res
       (IsLocalization.nonZeroDivisors_le_comap 𝔭.primeCompl L
         (isRegular_iff_mem_nonZeroDivisors.mp ha_reg))
   have hspan_a : Ideal.span {bη a} = maximalIdeal S := by
-    refine TauCeti.IsDiscreteValuationRing.span_singleton_eq_maximalIdeal_of_notMem_sq
+    refine IsLocalRing.span_singleton_eq_maximalIdeal_of_notMem_sq
+      (TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose (S := S))
       (map_nonunit bη a ((mem_maximalIdeal a).mp (hgen ▸ ha_mem))) fun h2 ↦ ?_
     obtain ⟨r, hr⟩ := IsLocalRing.exists_eq_mul_sq_of_mem_maximalIdeal_sq α hmaxL.symm h2
     rw [hα_comp] at hr
@@ -332,8 +339,10 @@ theorem IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_res
   obtain ⟨t, ht⟩ := Ideal.mem_span_singleton'.mp
     (hspan_a.symm ▸ map_nonunit bη g
       ((mem_maximalIdeal g).mp (hgen ▸ Ideal.subset_span (Set.mem_insert_of_mem _ rfl))))
-  refine ⟨t, hspan_a, ht.symm, fun q hq ↦
-    eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero T hreg hgen (α.comp bη) hα_comp q ?_⟩
+  refine ⟨t, hspan_a, ht.symm, transcendental_iff.mpr ?_⟩
+  intro q hq
+  refine transcendental_iff.mp
+    (transcendental_residue_affineBlowupChartRatio T hreg hgen (α.comp bη) hα_comp) q ?_
   let ratio := affineBlowupChartRatio T a g
   have hαt : α t = algebraMap B L ratio :=
     ha_regL.right <|
@@ -342,6 +351,7 @@ theorem IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_res
         _ = algebraMap B L (algebraMap R B g) := by rw [ht, hα_comp g]
         _ = algebraMap B L ratio * algebraMap B L (algebraMap R B a) := by
             rw [← map_mul, affineBlowupChartRatio_mul_algebraMap]
+  simp only [Polynomial.aeval_def, RingHom.algebraMap_toAlgebra] at hq ⊢
   have := congrArg (IsLocalRing.ResidueField.map α) hq
   rwa [map_zero, Polynomial.hom_eval₂, ← IsLocalRing.ResidueField.map_comp,
     IsLocalRing.ResidueField.map_residue,

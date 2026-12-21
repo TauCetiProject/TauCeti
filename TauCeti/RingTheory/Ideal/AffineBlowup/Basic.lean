@@ -460,11 +460,9 @@ theorem algebraMap_mul_affineBlowupChartRatio (a g : R) [IsLocalization.Away a S
       algebraMap R ((span {a, g}).affineBlowup a S) g := by
   rw [mul_comm, affineBlowupChartRatio_mul_algebraMap]
 
-universe u
-
 /-- The affine chart's exceptional prime contracts to the maximal ideal of the base. -/
 theorem _root_.Ideal.comap_span_algebraMap_affineBlowup_eq_maximalIdeal
-    {R : Type u} [CommRing R] [IsLocalRing R] {a g : R}
+    {R : Type*} [CommRing R] [IsLocalRing R] {a g : R}
     (S : Type*) [CommRing S] [Algebra R S] [IsLocalization.Away a S]
     (hgen : span {a, g} = maximalIdeal R)
     [(span {algebraMap R ((span {a, g}).affineBlowup a S) a}).IsPrime] :
