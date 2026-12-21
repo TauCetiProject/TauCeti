@@ -126,7 +126,7 @@ theorem liftEquiv_apply (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) :
 theorem liftEquiv_symm_apply (f : Square R V i j →ₗ[R] P)
     (x : ι) (a : V x j) (b : V i x) :
     liftEquiv.symm f x a b = f (path R x a b) := by
-  rw [← lift_path, ← liftEquiv_apply, LinearEquiv.apply_symm_apply]
+  rw [← lift_path (liftEquiv.symm f) x a b, ← liftEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- All quadratic relations for a multiplication with fixed endpoints. -/
 def relations (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) : Submodule R (Square R V i j) :=
