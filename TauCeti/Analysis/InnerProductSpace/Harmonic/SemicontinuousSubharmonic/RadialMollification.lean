@@ -373,9 +373,9 @@ theorem ESubharmonicOn.convolution_dilation_le_convolution_dilation (hu : ESubha
     simp only [h0 hε hεε', h0 hε' le_rfl, integral_zero, le_refl]
   have hloc := hu.locallyIntegrableOn hU
   refine hρr.integral_mul_le_integral_mul_of_integral_toSphere_le hρs hρ0
-    (hloc.integrable_smul_comp_add_smul hρc hρs hε
+    (hloc.integrable_smul_comp_add_smul hρc hρs hε.le
       ((closedBall_subset_closedBall (mul_le_mul_of_nonneg_right hεε' hR.le)).trans hxU))
-    (hloc.integrable_smul_comp_add_smul hρc hρs hε' hxU) fun r hr _ ↦ ?_
+    (hloc.integrable_smul_comp_add_smul hρc hρs hε'.le hxU) fun r hr _ ↦ ?_
   simp only [smul_smul]
   -- The integrals of `u` over the spheres about `x` increase with the radius, and they are the
   -- integrals of its real part.
@@ -443,7 +443,7 @@ theorem ESubharmonicOn.tendsto_convolution_dilation (hu : ESubharmonicOn u U) (h
     exact (hsupp hε).trans ((ball_subset_ball hεη.le).trans hηt)
   · filter_upwards [self_mem_nhdsWithin, hsmall hδ] with ε (hε : 0 < ε) hεδ
     exact (hρr.even.convolutionExistsAt_dilation_iff hε _ x).2
-      ((hu.locallyIntegrableOn hU).integrable_smul_comp_add_smul hρc hρs hε
+      ((hu.locallyIntegrableOn hU).integrable_smul_comp_add_smul hρc hρs hε.le
         ((closedBall_subset_ball hεδ).trans hδU))
 
 end Dilation

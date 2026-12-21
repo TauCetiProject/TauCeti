@@ -354,22 +354,24 @@ theorem LocallyIntegrable.comp_smul (hu : LocallyIntegrable u μ) (hR : R ≠ 0)
     (hu.locallyIntegrableOn univ).comp_smul_of_mapsTo hR (mapsTo_univ _ univ)
 
 /-- **Averages of locally integrable functions against continuous kernels.** Let `ρ` be continuous
-and supported in `ball 0 R`, and let `g` be locally integrable on `Ω`. For `ε > 0` with
+and supported in `ball 0 R`, and let `g` be locally integrable on `Ω`. For `ε ≥ 0` with
 `closedBall x (ε * R) ⊆ Ω`, the function `z ↦ ρ z • g (x + ε • z)` is integrable. -/
 theorem LocallyIntegrableOn.integrable_smul_comp_add_smul {G : Type*} [NormedAddCommGroup G]
     [NormedSpace ℝ G] {ρ : E → ℝ} {g : E → G} {x : E} {ε : ℝ}
     (hg : LocallyIntegrableOn g Ω μ) (hρc : Continuous ρ)
-    (hρs : Function.support ρ ⊆ Metric.ball 0 R) (hε : 0 < ε)
+    (hρs : Function.support ρ ⊆ Metric.ball 0 R) (hε : 0 ≤ ε)
     (hxΩ : Metric.closedBall x (ε * R) ⊆ Ω) :
     Integrable (fun z ↦ ρ z • g (x + ε • z)) μ := by
+  have hρK : HasCompactSupport ρ :=
+    HasCompactSupport.intro (isCompact_closedBall (0 : E) R) fun y hy ↦
+      Function.notMem_support.1 fun h ↦ hy (Metric.ball_subset_closedBall (hρs h))
+  rcases hε.eq_or_lt with rfl | hε
+  · simpa using (hρc.integrable_of_hasCompactSupport hρK).smul_const (g x)
   -- Only the values of `g` on the compact set `closedBall x (ε * R) ⊆ Ω` enter, and `ρ` is
   -- continuous with compact support.
   have hK : Integrable ((Metric.closedBall x (ε * R)).indicator g) μ :=
     (hg.integrableOn_compact_subset hxΩ (isCompact_closedBall _ _)).integrable_indicator
       measurableSet_closedBall
-  have hρK : HasCompactSupport ρ :=
-    HasCompactSupport.intro (isCompact_closedBall (0 : E) R) fun y hy ↦
-      Function.notMem_support.1 fun h ↦ hy (Metric.ball_subset_closedBall (hρs h))
   refine (((hK.comp_add_left x).locallyIntegrable.comp_smul
     hε.ne').integrable_smul_left_of_hasCompactSupport hρc hρK).congr (ae_of_all _ fun z ↦ ?_)
   by_cases hz : ρ z = 0

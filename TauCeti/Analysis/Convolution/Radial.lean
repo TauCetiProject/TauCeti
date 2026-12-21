@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.Normed.Group.RadialFunction
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Convolution with radial kernels
@@ -55,28 +55,26 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- **Mollifying with a dilated even kernel.** For `ε > 0`, the convolution of `f` with the
 dilation `y ↦ ε⁻ⁿ ρ (ε⁻¹ • y)` of an even kernel `ρ` is the average of `z ↦ f (x + ε • z)`
-against `ρ`. -/
+against `ρ`. This is `MeasureTheory.convolution_dilation_eq_integral` after `z ↦ -z`. -/
 theorem convolution_dilation_eq_integral (hρ : ρ.Even) {ε : ℝ} (hε : 0 < ε) (f : E → F)
     (x : E) :
     ((fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • ρ (ε⁻¹ • y)) ⋆[lsmul ℝ ℝ, μ] f) x =
       ∫ z, ρ z • f (x + ε • z) ∂μ := by
-  rw [convolution_lsmul, integral_comp_inv_smul_smul hε ρ fun y ↦ f (x - y),
-    ← integral_neg_eq_self]
+  rw [MeasureTheory.convolution_dilation_eq_integral hε, ← integral_neg_eq_self]
   simp [hρ _, sub_eq_add_neg]
 
 /-- **Existence of mollifications by a dilated even kernel.** For `ε > 0`, the convolution of `f`
 with the dilation `y ↦ ε⁻ⁿ ρ (ε⁻¹ • y)` of an even kernel `ρ` exists at `x` exactly when
-`z ↦ ρ z • f (x + ε • z)` is integrable. -/
+`z ↦ ρ z • f (x + ε • z)` is integrable. This is `MeasureTheory.convolutionExistsAt_dilation_iff`
+after `z ↦ -z`. -/
 theorem convolutionExistsAt_dilation_iff (hρ : ρ.Even) {ε : ℝ} (hε : 0 < ε) (f : E → F)
     (x : E) :
     ConvolutionExistsAt (fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • ρ (ε⁻¹ • y)) f x (lsmul ℝ ℝ) μ ↔
       Integrable (fun z ↦ ρ z • f (x + ε • z)) μ := by
-  have hc : (ε ^ Module.finrank ℝ E)⁻¹ ≠ 0 := inv_ne_zero (pow_ne_zero _ hε.ne')
-  -- Substitute `y = -ε • z` and use that `ρ` is even.
-  rw [ConvolutionExistsAt, ← integrable_comp_smul_iff μ _ (neg_ne_zero.2 hε.ne')]
-  simp only [lsmul_apply, neg_smul, sub_neg_eq_add, smul_neg, inv_smul_smul₀ hε.ne', hρ _,
-    smul_assoc]
-  exact integrable_smul_iff hc _
+  -- Substitute `z ↦ -z` and use that `ρ` is even.
+  rw [MeasureTheory.convolutionExistsAt_dilation_iff hε, ← integrable_comp_smul_iff μ _
+    (neg_ne_zero.2 one_ne_zero)]
+  simp [hρ _, sub_eq_add_neg]
 
 end Function.Even
 
