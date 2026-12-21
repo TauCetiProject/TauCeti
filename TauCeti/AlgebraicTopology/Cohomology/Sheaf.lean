@@ -116,7 +116,6 @@ theorem singularCochainSheafComplex_X (n : ℕ) :
         ((X.singularCochainPresheafComplex R k M).X n) := (rfl)
 
 /-- The differential of the sheaf complex is the sheafification of the presheaf differential. -/
-@[simp]
 theorem singularCochainSheafComplex_d (i j : ℕ) :
     (X.singularCochainSheafComplex R k M).d i j =
       eqToHom (X.singularCochainSheafComplex_X R k M i) ≫
@@ -138,7 +137,6 @@ def singularCochainSheafificationUnit :
     (ComplexShape.up ℕ)).unit.app _
 
 /-- In each degree the canonical map is the usual sheafification unit. -/
-@[simp]
 theorem singularCochainSheafificationUnit_f (n : ℕ) :
     (X.singularCochainSheafificationUnit R k M).f n =
       toSheafify (Opens.grothendieckTopology X) ((X.singularCochainPresheafComplex R k M).X n) ≫
