@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Quotient
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.Algebra.Group.Hom.Instances
+import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.Submodule.Primitive
 import TauCeti.LinearAlgebra.Quotient.Basic
@@ -99,7 +99,7 @@ noncomputable def periodMap (t : κ → Aˣ) :
 @[simp] theorem periodMap_apply (t : κ → Aˣ)
     (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
     periodMap v t x = ∏ i : κ, (-(t i)⁻¹) ^ (x.toAdd.val i) :=
-  torusCharacter_def _ _
+  periodHom_apply v _ x
 
 /-- The period map is a translation of `t ↦ (periodHom t)⁻¹` by `signChar`. -/
 theorem periodMap_eq_signChar_mul_inv (t : κ → Aˣ) :

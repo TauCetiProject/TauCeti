@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Period
+public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Period
 import TauCeti.GroupTheory.Divisible.Extension
 import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Algebra.Group.PowMonoidHom
@@ -110,6 +110,33 @@ theorem torusToImagePoints_eq_comp :
     Multiplicative.ofAdd ((u.detDualEquiv hN).toAddEquiv (Multiplicative.ofAdd v.toAdd.val).toAdd)
   rw [toAdd_ofAdd]
 
+private theorem torusToImagePoints_eq_domRestrictHom
+    (τ : Multiplicative (Module.Dual ℤ N) →* Aˣ) :
+    let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
+    let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
+    u.torusToImagePoints j τ = MonoidHom.domRestrictHom S Aˣ (d.symm.monoidHomCongrLeft τ) := by
+  intro S d
+  refine MonoidHom.ext fun x ↦ ?_
+  rw [u.torusToImagePoints_eq_comp hN, MonoidHom.comp_apply,
+    MonoidHom.compHom'_apply_apply, MonoidHom.compHom'_apply_apply,
+    MonoidHom.domRestrictHom_apply, MulEquiv.monoidHomCongrLeft_apply,
+    MulEquiv.symm_symm]
+  -- The inclusion of the subgroup of the multiplicative lattice is the tagged inclusion.
+  rfl
+
+private theorem mem_ker_torusActionPoints_iff (τ : Multiplicative (Module.Dual ℤ N) →* Aˣ) :
+    let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
+    let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
+    τ ∈ (u.torusActionPoints j (A := A)).ker ↔
+      d.symm.monoidHomCongrLeft τ ∈ (MonoidHom.domRestrictHom S Aˣ).ker := by
+  intro S d
+  have heq : u.torusToImagePoints j τ =
+      MonoidHom.domRestrictHom S Aˣ (d.symm.monoidHomCongrLeft τ) :=
+    u.torusToImagePoints_eq_domRestrictHom hN j τ
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← heq, ← u.imagePointsMap_comp_torusToImagePoints j,
+    MonoidHom.comp_apply]
+  exact map_eq_one_iff _ (imagePointsMap_injective (u ∘ j))
+
 /-- The stabilizer `ker (torusActionPoints)` is identified with `Hom(N ⧸ range V, Aˣ)`. -/
 noncomputable def kerTorusActionPointsEquiv :
     (u.torusActionPoints j (A := A)).ker ≃*
@@ -118,23 +145,9 @@ noncomputable def kerTorusActionPointsEquiv :
   let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
   let e : (Multiplicative (Module.Dual ℤ N) →* Aˣ) ≃* (Multiplicative N →* Aˣ) :=
     d.symm.monoidHomCongrLeft
-  let hmem : ∀ τ, τ ∈ (u.torusActionPoints j (A := A)).ker ↔
-      e τ ∈ (MonoidHom.domRestrictHom S Aˣ).ker := fun τ ↦ by
-    rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← u.imagePointsMap_comp_torusToImagePoints j,
-      MonoidHom.comp_apply, ← map_one (imagePointsMap (u ∘ j) (A := A)),
-      (imagePointsMap_injective (u ∘ j)).eq_iff]
-    have heq : u.torusToImagePoints j τ = MonoidHom.domRestrictHom S Aˣ (e τ) := by
-      refine MonoidHom.ext fun x ↦ ?_
-      rw [u.torusToImagePoints_eq_comp hN, MonoidHom.comp_apply,
-        MonoidHom.compHom'_apply_apply, MonoidHom.compHom'_apply_apply,
-        MonoidHom.domRestrictHom_apply]
-      simp only [e, MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm]
-      -- Restriction now evaluates the same character on the underlying lattice vector.
-      rfl
-    rw [heq]
-    exact Iff.rfl
   let e' : (u.torusActionPoints j (A := A)).ker ≃* (MonoidHom.domRestrictHom S Aˣ).ker :=
-    { e.toEquiv.subtypeEquiv hmem with map_mul' := fun x y ↦ Subtype.ext (e.map_mul x.val y.val) }
+    { e.toEquiv.subtypeEquiv (u.mem_ker_torusActionPoints_iff hN j) with
+      map_mul' := fun x y ↦ Subtype.ext (e.map_mul x.val y.val) }
   e'.trans (MonoidHom.domRestrictHomKerEquiv Aˣ S)
 
 -- The forward quotient lift evaluates on representatives by applying determinant duality.
@@ -249,6 +262,39 @@ theorem subsingleton_rationalOrbitCokernel_iff {A : Type*} [CommRing A] :
     fun h ↦ ⟨fun a b ↦ ?_⟩⟩
   obtain ⟨t₂, ht, hobs⟩ := u.orbitObstruction_surjective j 1 (a * b⁻¹)
   exact eq_of_mul_inv_eq_one (hobs ▸ (u.orbitObstruction_eq_one_iff j ht).mpr (h 1 t₂ ht))
+private noncomputable def rationalOrbitCokernelEquivLinearQuotient {N : Type w} [AddCommGroup N]
+    {ω : N [⋀^Fin 2]→ₗ[ℤ] ℤ} {ι : Type*} [AddTorsor (ZMod n) ι] [Module.Free ℤ N]
+    (u : RayCycle ω n ι) (hN : Module.finrank ℤ N = 2) {κ : Type*} [Fintype κ] (j : κ → ι)
+    (A : Type w) [CommRing A] :
+    let S := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
+    Additive (u.rationalOrbitCokernel j A) ≃+
+      ((S →ₗ[ℤ] Additive Aˣ) ⧸ LinearMap.range (S.subtype.lcomp ℤ (Additive Aˣ))) :=
+  let S := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
+  let eL (M : Type w) [AddCommGroup M] :
+      Additive (Multiplicative M →* Aˣ) ≃+ (M →ₗ[ℤ] Additive Aˣ) :=
+    AddMonoidHom.toMultiplicativeLeftAddEquiv.symm.trans (addMonoidHomLequivInt ℤ).toAddEquiv
+  let res : (Multiplicative N →* Aˣ) →* Multiplicative S →* Aˣ :=
+    MonoidHom.compHom' S.subtype.toAddMonoidHom.toMultiplicative
+  (u.rationalOrbitCokernelEquivSubtype hN j A).toAdditive.trans
+    (QuotientAddGroup.congr res.range.toAddSubgroup
+      (LinearMap.range (S.subtype.lcomp ℤ (Additive Aˣ))).toAddSubgroup (eL S) (by
+      ext g
+      constructor
+      · rintro ⟨_, ⟨τ, rfl⟩, rfl⟩
+        exact ⟨eL N (Additive.ofMul τ), rfl⟩
+      · rintro ⟨τ, rfl⟩
+        exact ⟨_, ⟨Additive.toMul ((eL N).symm τ), rfl⟩, rfl⟩))
+
+private theorem rationalOrbitCokernelEquivLinearQuotient_mk {N : Type w} [AddCommGroup N]
+    {ω : N [⋀^Fin 2]→ₗ[ℤ] ℤ} {ι : Type*} [AddTorsor (ZMod n) ι] [Module.Free ℤ N]
+    (u : RayCycle ω n ι) (hN : Module.finrank ℤ N = 2) {κ : Type*} [Fintype κ] (j : κ → ι)
+    (A : Type w) [CommRing A]
+    (s : Multiplicative (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ) :
+    u.rationalOrbitCokernelEquivLinearQuotient hN j A (Additive.ofMul (QuotientGroup.mk s)) =
+      Submodule.Quotient.mk s.toAdditiveRight.toIntLinearMap := by
+  -- The additive quotient and submodule quotient use the same class of the linearized character.
+  rfl
+
 /-- Identification of the rational-orbit cokernel with `Ext¹_ℤ(N ⧸ range V, Additive Aˣ)`
 for `N` and `A` in the same universe `w`. -/
 noncomputable def rationalOrbitCokernelEquivExt {N : Type w} [AddCommGroup N]
@@ -259,30 +305,15 @@ noncomputable def rationalOrbitCokernelEquivExt {N : Type w} [AddCommGroup N]
       Ext.{w} (ModuleCat.of ℤ (N ⧸ LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))))
         (ModuleCat.of ℤ (Additive Aˣ)) 1 :=
   let S := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
-  let Q := (S →ₗ[ℤ] Additive Aˣ) ⧸ LinearMap.range (S.subtype.lcomp ℤ (Additive Aˣ))
-  let eL (M : Type w) [AddCommGroup M] :
-      Additive (Multiplicative M →* Aˣ) ≃+ (M →ₗ[ℤ] Additive Aˣ) :=
-    AddMonoidHom.toMultiplicativeLeftAddEquiv.symm.trans (addMonoidHomLequivInt ℤ).toAddEquiv
-  let res : (Multiplicative N →* Aˣ) →* Multiplicative S →* Aˣ :=
-    MonoidHom.compHom' S.subtype.toAddMonoidHom.toMultiplicative
-  let e : Additive (u.rationalOrbitCokernel j A) ≃+ Q :=
-    (u.rationalOrbitCokernelEquivSubtype hN j A).toAdditive.trans
-      (QuotientAddGroup.congr res.range.toAddSubgroup
-        (LinearMap.range (S.subtype.lcomp ℤ (Additive Aˣ))).toAddSubgroup (eL S) (by
-        ext g
-        constructor
-        · rintro ⟨_, ⟨τ, rfl⟩, rfl⟩
-          exact ⟨eL N (Additive.ofMul τ), rfl⟩
-        · rintro ⟨τ, rfl⟩
-          exact ⟨_, ⟨Additive.toMul ((eL N).symm τ), rfl⟩, rfl⟩))
   let eAll : Additive (u.rationalOrbitCokernel j A) ≃+
       Ext.{w} (ModuleCat.of ℤ (N ⧸ S)) (ModuleCat.of ℤ (Additive Aˣ)) 1 :=
     let eExt := (LinearMap.extOneQuotientRangeEquiv (R := ℤ) S.subtype_injective
       (Additive Aˣ)).symm
-    e.trans ((AddEquiv.mk' eExt.toEquiv eExt.map_add').trans
-      (TauCeti.extAddEquivOfIso
-        (Submodule.quotEquivOfEq _ _ (Submodule.range_subtype S)).toModuleIso
-        (Iso.refl (ModuleCat.of ℤ (Additive Aˣ))) 1))
+    (u.rationalOrbitCokernelEquivLinearQuotient hN j A).trans
+      ((AddEquiv.mk' eExt.toEquiv eExt.map_add').trans
+        (TauCeti.extAddEquivOfIso
+          (Submodule.quotEquivOfEq _ _ (Submodule.range_subtype S)).toModuleIso
+          (Iso.refl (ModuleCat.of ℤ (Additive Aˣ))) 1))
   eAll.toIntLinearEquiv
 /-- A representative maps to the class of the presentation pushed out by its linear character. -/
 @[simp] theorem rationalOrbitCokernelEquivExt_mk {N : Type w} [AddCommGroup N]
@@ -297,26 +328,9 @@ noncomputable def rationalOrbitCokernelEquivExt {N : Type w} [AddCommGroup N]
         (Iso.refl (ModuleCat.of ℤ (Additive Aˣ))) 1
         ((LinearMap.extOneQuotientRangeEquiv (R := ℤ) S.subtype_injective (Additive Aˣ)).symm
           (Submodule.Quotient.mk s.toAdditiveRight.toIntLinearMap)) := by
-  have heL : (AddMonoidHom.toMultiplicativeLeftAddEquiv.symm.trans
-      (addMonoidHomLequivInt ℤ).toAddEquiv) (Additive.ofMul s) =
-        s.toAdditiveRight.toIntLinearMap := by
-    -- The inverse type-tag equivalence sends a multiplicative character to its additive form.
-    change addMonoidHomLequivInt ℤ s.toAdditiveRight = s.toAdditiveRight.toIntLinearMap
-    exact addMonoidHomLequivInt_apply ℤ s.toAdditiveRight
-  simp only [rationalOrbitCokernelEquivExt, AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply]
-  -- The additive quotient of the character group has the same representatives.
-  generalize_proofs
-  erw [QuotientAddGroup.congr_mk _ _ _ ?_ (Additive.ofMul s), heL]
-  · simp only [AddEquiv.mk', AddEquiv.coe_mk, LinearEquiv.coe_toEquiv]
-    -- The additive-group quotient and submodule quotient use the same class of the character.
-    let S := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
-    exact congrArg (fun q ↦ TauCeti.extAddEquivOfIso
-      (Submodule.quotEquivOfEq _ _ (Submodule.range_subtype S)).toModuleIso
-      (Iso.refl (ModuleCat.of ℤ (Additive Aˣ))) 1
-      ((LinearMap.extOneQuotientRangeEquiv (R := ℤ) S.subtype_injective (Additive Aˣ)).symm q))
-      (Submodule.Quotient.mk''_eq_mk s.toAdditiveRight.toIntLinearMap)
-  · assumption
-
+  simp only [rationalOrbitCokernelEquivExt, AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply,
+    rationalOrbitCokernelEquivLinearQuotient_mk, AddEquiv.mk', AddEquiv.coe_mk,
+    LinearEquiv.coe_toEquiv]
 
 variable [Module.Free ℤ N]
 /-- The nonunit diagonal entries of a Smith normal form of the lattice generated by
