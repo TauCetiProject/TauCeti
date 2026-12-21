@@ -62,6 +62,14 @@ its closed orthant, so `M_d f` vanishes on any orthant disjoint from the support
   `TauCeti.volume_lt_maximalFunction_le_mul_volume_lt_dyadicMaximalFunction`: the comparison with
   the centred maximal function.
 
+## Implementation notes
+
+The basic order, `L^∞`, sublinearity, and almost-everywhere finiteness API
+(`TauCeti.setLIntegral_dyadicCube_le_volume_mul_dyadicMaximalFunction`,
+`TauCeti.dyadicMaximalFunction_mono_ae` through `TauCeti.dyadicMaximalFunction_add_le`, and
+`TauCeti.ae_dyadicMaximalFunction_lt_top`) and their proofs are adapted from the corresponding
+centred maximal function API in `TauCeti.MeasureTheory.Integral.MaximalFunction`.
+
 ## References
 
 * E. Stein, *Harmonic Analysis*, Chapter I.
@@ -174,8 +182,7 @@ theorem dyadicMaximalFunction_const_smul {𝕜 : Type*} [NNNorm 𝕜] [SMul 𝕜
     dyadicMaximalFunction (c • f) x = ‖c‖ₑ * dyadicMaximalFunction f x := by
   rw [dyadicMaximalFunction_def, dyadicMaximalFunction_def]
   simp only [Pi.smul_apply, eNorm_smul, ENNReal.mul_iSup]
-  exact iSup_congr fun k => by
-    rw [laverage_eq', laverage_eq', lintegral_const_mul' _ _ eNorm_ne_top]
+  exact iSup_congr fun _ => laverage_const_mul eNorm_ne_top _
 
 variable {G : Type*} [TopologicalSpace G] [ESeminormedAddMonoid G] {f g : (ι → ℝ) → G}
 
@@ -294,18 +301,10 @@ theorem mul_volume_lt_dyadicMaximalFunction_le (f : (ι → ℝ) → F) (t : ℝ
 
 /-- The dyadic maximal function of a function with finite `L¹` norm is finite almost everywhere. -/
 theorem ae_dyadicMaximalFunction_lt_top (f : (ι → ℝ) → F) (hf : ∫⁻ y, ‖f y‖ₑ ≠ ∞) :
-    ∀ᵐ x, dyadicMaximalFunction f x < ∞ := by
-  have hsub (t : ℝ≥0∞) (ht : t ≠ ∞) :
-      t * volume {x | dyadicMaximalFunction f x = ∞} ≤ ∫⁻ y, ‖f y‖ₑ :=
-    (mul_le_mul_right (measure_mono fun x hx => by
-      simp only [mem_ofPred_eq] at hx ⊢
-      exact lt_of_lt_of_le (lt_top_iff_ne_top.2 ht) hx.ge) t).trans
-      (mul_volume_lt_dyadicMaximalFunction_le f t)
-  have hm : volume {x | dyadicMaximalFunction f x = ∞} = 0 := by
-    by_contra h0
-    obtain ⟨n, hn⟩ := ENNReal.exists_nat_mul_gt h0 hf
-    exact hn.not_ge (hsub n (ENNReal.natCast_ne_top n))
-  simpa [ae_iff, lt_top_iff_ne_top] using hm
+    ∀ᵐ x, dyadicMaximalFunction f x < ∞ :=
+  (ae_maximalFunction_lt_top volume f hf).mono fun x hx =>
+    (dyadicMaximalFunction_le_two_pow_mul_maximalFunction f x).trans_lt
+      (ENNReal.mul_lt_top (by finiteness) hx)
 
 /-- **A ball average from the dyadic averages at a comparable scale.** If `r ≤ 2ᵏ < 2r` and the
 average of `‖f‖` is at most `t` on every dyadic cube of level `k` meeting the ball `B(x, r)`,
