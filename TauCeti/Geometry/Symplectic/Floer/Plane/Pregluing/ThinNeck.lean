@@ -31,10 +31,12 @@ uniform exponential bounds on the neck and on the end, proved here as (in the na
 constants `C`, `κ > 0` and `ρ ≥ 0` independent of `k`, for all large `k` the readings of `w_k` in
 `φ` are within `C e^{-κ (R_k - |s - R_k|)}` of the stationary cylinder over `x` on the neck
 `|s - R_k| ≤ R_k - ρ`, and within `C e^{-κ (s - 2 R_k)}` of that over `x₊` for `s ≥ 2 R_k + ρ`.
-These are the conclusions of the theorem (in the namespace `TauCeti.Floer.PSSPlane`)
-`exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRight_le_of_neck`, with
-its hypotheses on the neck and the end derived from the convergence and the actions at the end
-rather than assumed, as for pairs of pants (in the namespace `TauCeti.SymplecticForm`) in
+These are the conclusions of the neck bounds read in a chart (in the namespace
+`TauCeti.SymplecticForm`)
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_neck`, for the chart `φ`
+on the whole plane, with its hypotheses on the neck and the end derived from the convergence and
+the actions at the end rather than assumed, as for pairs of pants (in the namespace
+`TauCeti.SymplecticForm`) in
 `exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`.
 They are, after `X_{H_t}(y(t)) = y'(t)`, the hypotheses on `w_k` of the convergence of the
 orthonormal jets of `w_k - w_{R_k}`
@@ -78,8 +80,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 open SymplecticForm in
 /-- **Uniform neck and end bounds for PSS planes converging to a broken PSS plane.** Let `H`, `J`,
-`W` and `K` be as in
-`exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRight_le_of_neck`, with the
+`W` and `K` be as in the neck bounds read in a chart (in the namespace `TauCeti.SymplecticForm`)
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_neck`, with the
 suspension of `X_H` globally Lipschitz and every one-periodic orbit of `H` in `K` nondegenerate,
 and let `x`, `x₊` be one-periodic orbits of `H` in `K`. Let `u` be a `C¹` map on the plane whose
 reading in the end lift `φ` of the positive plane converges to `x` at `t = 0` and in action, and
@@ -170,10 +172,11 @@ theorem exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRi
         (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (y t)) 1 ξ = ξ) : ξ = 0 :=
     ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL (hH.of_le (by norm_num)) hy
       (hnd y hyper hy hyK) hξ
-  refine exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRight_le_of_neck
+  refine exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_neck
     hH hHper hW hJ hJper hK hKW hJt hx (by simpa using hxper 0) (hdy hxper hx hxK)
-    hxp (by simpa using hxpper 0) (hdy hxpper hxp hxpK) (hR.eventually_ge_atTop 0) hw hwK hwF
-    ?_ ?_
+    hxp (by simpa using hxpper 0) (hdy hxpper hxp hxpK) hφ (U := univ) (a₀ := 0)
+    (fun _ _ ↦ mem_univ _) realChart_positive_add_one (hR.eventually_ge_atTop 0)
+    (fun k ↦ (hw k).contDiffOn) hwK hwF ?_ ?_
   -- The neck is thin.
   · exact eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck hH hHper hW
       hJ hJper hK hKW hJt hL hnd hxper hx hxK hux hAux hAvx hR2 hrC hrper

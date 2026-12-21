@@ -56,9 +56,9 @@ a positive end chart of the pair of pants (`TauCeti.Floer.positiveEndChart`), th
 input ends (`TauCeti.Floer.movingEndChart`): on an end (in the same namespace,
 `exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_end`) and on the neck
 and beyond it at an end that breaks
-(`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_neck`). The PSS-plane
-counterpart is, in the namespace `TauCeti.Floer.PSSPlane`,
-`exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRight_le_of_neck`.
+(`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_neck`). With the whole
+plane as `U`, the same theorem bounds the PSS planes read in the end lift of the positive plane
+(`TauCeti.Floer.PSSPlane.cylindricalEndLift`).
 
 The bounds on a set `E` of ends that do not break hold with one choice of the constants
 (`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_ends`, by
