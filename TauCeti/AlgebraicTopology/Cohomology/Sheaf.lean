@@ -15,6 +15,7 @@ import Mathlib.Algebra.Homology.Single
 import TauCeti.Topology.Sheaves.Flasque.Locality
 import TauCeti.Algebra.Homology.Adjunction
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 
 /-!
 # Singular cochain presheaves and their sheafification
@@ -336,7 +337,11 @@ noncomputable def singularCochainPresheafZeroIsoFunctions :
         TauCeti.cochainComponentsLinearEquiv_apply]
       rw [← Quiver.Hom.op_unop i, singularCochainPresheafComplex_X_map_apply]
       rw [← Category.assoc, SSet.ι_chainComplexMap_f]
-      rfl)
+      exact congrArg
+        (fun σ ↦ (toSSet.obj ((Opens.toTopCat X).obj U.unop)).ιChainComplex σ ≫
+          (X.singularCochainPresheafSectionEquiv R k M U.unop 0) z.down)
+        (TauCeti.TopCat.toSSet_map_app_toSSetObj₀Equiv_symm
+          ((Opens.toTopCat X).map i.unop) x))
 
 
 /-- The function corresponding to a zero-cochain evaluates its component at the point. -/
@@ -362,7 +367,7 @@ theorem singularCochainPresheafZeroIsoFunctions_inv_app_apply (U : Opens X)
   exact (X.singularCochainPresheafSectionEquiv R k M U 0).apply_symm_apply _
 
 /-- Raw singular zero-cochains already form a sheaf on every topological space. -/
-theorem singularCochainPresheafComplex_zero_isSheaf :
+theorem singularCochainPresheafComplex_X_zero_isSheaf :
     Presheaf.IsSheaf ((X.singularCochainPresheafComplex R k M).X 0) := by
   -- Reflect limits through abelian groups at the site universe, independently of w.
   let : Limits.ReflectsLimitsOfSize.{u, u}
@@ -381,15 +386,13 @@ theorem singularCochainPresheafComplex_zero_isSheaf :
 variable [HasWeakSheafify (Opens.grothendieckTopology X) (ModuleCat.{w} k)]
 
 /-- The degree-zero singular-cochain sheaf is flasque on every space. -/
-instance singularCochainSheafComplex_zero_isFlasque :
+instance singularCochainSheafComplex_X_zero_isFlasque :
     Sheaf.IsFlasque ((X.singularCochainSheafComplex R k M).X 0) := by
   let P := (X.singularCochainPresheafComplex R k M).X 0
-  let η := toSheafify (Opens.grothendieckTopology X) P
-  let : IsIso η := CategoryTheory.isIso_toSheafify _
-    (X.singularCochainPresheafComplex_zero_isSheaf R k M)
   -- This is the underlying presheaf of the degree-zero sheaf-complex term.
   have h : Presheaf.IsFlasque (CategoryTheory.sheafify (Opens.grothendieckTopology X) P) :=
-    Presheaf.IsFlasque.of_iso (asIso η)
+    Presheaf.IsFlasque.of_iso (CategoryTheory.isoSheafify _
+      (X.singularCochainPresheafComplex_X_zero_isSheaf R k M))
   exact h
 
 end TopCat
