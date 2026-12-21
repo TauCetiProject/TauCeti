@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.BaseChange
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.SchurElement
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Specht
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
+public import TauCeti.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
 
 /-!
@@ -17,8 +19,9 @@ At a group-algebra parameter `q = q⁻¹` a module over the type-A Hecke algebra
 of the symmetric group, and the trace of a Hecke element on it is a linear function of the
 character of that representation
 (`TauCeti.TypeAHeckeAlgebra.trace_eq_sum_trace_of_character_eq_sum`). The central shape
-idempotent `z_Λ` acts on the seminormal block of a shape `μ` as the identity if `μ = Λ` and as
-zero otherwise, so its trace there is `f^Λ` or `0`. In characteristic zero the rank of an
+idempotent `z_Λ` has trace `f^Λ` on the seminormal block of a shape `μ` if `μ = Λ` and `0`
+otherwise, since the trace of the block is the seminormal character
+(`TauCeti.TypeAHeckeAlgebra.trace_seminormalBlockRep`). In characteristic zero the rank of an
 idempotent is its trace. Hence, on a module whose character is the sum of the seminormal block
 characters over a finite set of shapes, the image of `z_Λ` has dimension `f^Λ` if `Λ` lies in the
 set and `0` otherwise
@@ -32,8 +35,8 @@ so the character is computed over `ℚ`, where the seminormal block is the Spech
 
 ## Main results
 
-* `TauCeti.TypeAHeckeAlgebra.seminormalBlockRep_seminormalCentralIdempotent`: `z_Λ` acts on the
-  seminormal block of `μ` as `1` if `μ = Λ` and as `0` otherwise.
+* `TauCeti.TypeAHeckeAlgebra.trace_seminormalBlockRep`: the trace of the seminormal block of `μ`
+  is the seminormal character `χ^μ`.
 * `TauCeti.TypeAHeckeAlgebra.trace_eq_sum_trace_of_character_eq_sum`: traces of Hecke elements
   are additive in the group characters at a group-algebra parameter.
 * `TauCeti.TypeAHeckeAlgebra.finrank_range_seminormalCentralIdempotent_of_character_eq_sum`: the
@@ -60,35 +63,13 @@ section Field
 variable {K : Type*} [Field K] {q : Kˣ} {n : ℕ}
   (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
 
-/-- The trace of a Hecke element on the seminormal block of a shape is the trace of its matrix
-in that block. -/
-theorem trace_seminormalBlockRep (μ : n.Partition) (a : TypeAHeckeAlgebra K q n) :
-    LinearMap.trace K _ (seminormalBlockRep hn μ a) = (seminormalPiEquiv hn a μ).trace := by
-  rw [← Matrix.trace_mulVecLin_eq]
-  exact congrArg _ (LinearMap.ext fun v => seminormalBlockRep_apply hn μ a v)
-
-/-- A central shape idempotent acts on the seminormal block of a shape as the identity when the
-shapes agree and as zero otherwise. -/
+/-- The trace of a Hecke element on the seminormal block of a shape is the seminormal character
+of that shape. -/
 @[simp]
-theorem seminormalBlockRep_seminormalCentralIdempotent (μ Λ : n.Partition) :
-    seminormalBlockRep hn μ (seminormalCentralIdempotent hn Λ) = if μ = Λ then 1 else 0 := by
-  apply LinearMap.ext fun v => ?_
-  rw [seminormalBlockRep_apply, seminormalPiEquiv_seminormalCentralIdempotent]
-  split_ifs with h
-  · subst h
-    simp
-  · simp [Pi.single_eq_of_ne h]
-
-/-- The trace of a central shape idempotent on the seminormal block of a shape is the number of
-standard tableaux of that shape when the shapes agree, and zero otherwise. -/
-theorem trace_seminormalBlockRep_seminormalCentralIdempotent (μ Λ : n.Partition) :
-    LinearMap.trace K _ (seminormalBlockRep hn μ (seminormalCentralIdempotent hn Λ)) =
-      if μ = Λ then (standardCount (ofPartition Λ) : K) else 0 := by
-  rw [seminormalBlockRep_seminormalCentralIdempotent]
-  split_ifs with h
-  · subst h
-    rw [LinearMap.trace_one, Module.finrank_fintype_fun_eq_card, standardCount_def]
-  · simp
+theorem trace_seminormalBlockRep (μ : n.Partition) (a : TypeAHeckeAlgebra K q n) :
+    LinearMap.trace K _ (seminormalBlockRep hn μ a) = seminormalCharacter hn μ a := by
+  rw [seminormalCharacter_apply, ← Matrix.trace_mulVecLin_eq]
+  exact congrArg _ (LinearMap.ext fun v => seminormalBlockRep_apply hn μ a v)
 
 end Field
 
@@ -108,13 +89,8 @@ theorem trace_eq_sum_trace_of_character_eq_sum {V : Type*} [AddCommGroup V] [Mod
       ∑ i ∈ s, (groupRepresentationEquiv cs hq (ψ i)).character)
     (x : TypeAHeckeAlgebra K q n) :
     LinearMap.trace K V (φ x) = ∑ i ∈ s, LinearMap.trace K (V' i) (ψ i x) := by
-  have hlin : (LinearMap.trace K V).comp
-        (φ.toLinearMap.comp (groupAlgebraEquiv cs hq).symm.toLinearMap) =
-      ∑ i ∈ s, (LinearMap.trace K (V' i)).comp
-        ((ψ i).toLinearMap.comp (groupAlgebraEquiv cs hq).symm.toLinearMap) := by
-    refine MonoidAlgebra.lhom_ext' fun w => LinearMap.ext_ring ?_
-    simpa [groupAlgebraEquiv_symm_single, character, Finset.sum_apply] using congrFun h w
-  simpa using LinearMap.congr_fun hlin (groupAlgebraEquiv cs hq x)
+  simpa [asAlgebraHom_groupRepresentationEquiv] using
+    trace_asAlgebraHom_eq_sum_of_character_eq_sum s h (groupAlgebraEquiv cs hq x)
 
 /-- At a group-algebra parameter in characteristic zero, the image of a central shape idempotent
 on a module whose character is a sum of seminormal block characters over a finite set of shapes
@@ -134,7 +110,8 @@ theorem finrank_range_seminormalCentralIdempotent_of_character_eq_sum [CharZero 
   apply Nat.cast_injective (R := K)
   rw [← (LinearMap.IsIdempotentElem.isProj_range _ hP).trace,
     trace_eq_sum_trace_of_character_eq_sum cs hq s φ _ h]
-  simp_rw [trace_seminormalBlockRep_seminormalCentralIdempotent, Finset.sum_ite_eq']
+  simp_rw [trace_seminormalBlockRep, seminormalCharacter_seminormalCentralIdempotent,
+    Finset.sum_ite_eq']
   split_ifs <;> simp
 
 end GroupAlgebra
@@ -145,8 +122,7 @@ variable {K : Type*} [Field K] [CharZero K] {n : ℕ}
 
 /-- **Young's seminormal form has the Specht character.** Over a field of characteristic zero, the
 seminormal block of a partition `ν` at parameter one, as a representation of the symmetric group,
-has the integer Specht character `χ^ν`. The seminormal matrices are rational, so the character is
-computed over `ℚ`, where the seminormal block is the Specht module. -/
+has the integer Specht character `χ^ν`. -/
 theorem character_groupRepresentationEquiv_seminormalBlockRep_one (ν : n.Partition)
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0)
     (σ : Equiv.Perm (Fin n)) :
@@ -158,7 +134,8 @@ theorem character_groupRepresentationEquiv_seminormalBlockRep_one (ν : n.Partit
   have hchar := congrFun (char_iso (spechtEquivSeminormalBlock ℚ ν hℚ)) σ
   have hs : (spechtChar ν σ : ℚ) =
       LinearMap.trace ℚ _ ((spechtModule (R := ℚ) ν).ρ σ) := spechtChar_cast ν σ
-  simp only [character, groupRepresentationEquiv_apply, trace_seminormalBlockRep] at hchar ⊢
+  simp only [character, groupRepresentationEquiv_apply, trace_seminormalBlockRep,
+    seminormalCharacter_apply] at hchar ⊢
   rw [← map_Tw _ h1, seminormalPiEquiv_map h1 hℚ hn, ← AddMonoidHom.map_trace (algebraMap ℚ K),
     ← hchar, ← hs, map_intCast]
 

@@ -42,6 +42,8 @@ dimension.
 
 ## Main results
 
+* `Representation.trace_asAlgebraHom_eq_sum_of_character_eq_sum`: if a character is a finite sum
+  of characters, the trace function on `k[G]` is the corresponding sum of trace functions.
 * `Representation.trace_asAlgebraHom_eq_of_character_eq`: representations with the same character
   have the same trace function on `k[G]`.
 * `Representation.nonempty_equiv_of_character_eq_of_isSemisimpleRepresentation`: **semisimple
@@ -92,16 +94,28 @@ end CommRing
 variable {k G V W : Type*} [Field k] [Monoid G]
   [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
 
+/-- **Traces on the monoid algebra are additive in characters.** If the character of a
+representation is a finite sum of characters of other representations, then every element of
+`k[G]` acts on it with the corresponding sum of traces. -/
+theorem trace_asAlgebraHom_eq_sum_of_character_eq_sum {ι : Type*} {V' : ι → Type*}
+    [∀ i, AddCommGroup (V' i)] [∀ i, Module k (V' i)] {ρ : Representation k G V}
+    {σ : ∀ i, Representation k G (V' i)} (s : Finset ι)
+    (h : ρ.character = ∑ i ∈ s, (σ i).character) (a : k[G]) :
+    LinearMap.trace k V (ρ.asAlgebraHom a) =
+      ∑ i ∈ s, LinearMap.trace k (V' i) ((σ i).asAlgebraHom a) := by
+  have hlin : (LinearMap.trace k V).comp ρ.asAlgebraHom.toLinearMap =
+      ∑ i ∈ s, (LinearMap.trace k (V' i)).comp (σ i).asAlgebraHom.toLinearMap :=
+    MonoidAlgebra.lhom_ext' fun g => LinearMap.ext_ring <| by
+      simpa [character, Finset.sum_apply] using congrFun h g
+  simpa using LinearMap.congr_fun hlin a
+
 /-- **The character determines the trace on the monoid algebra.** If two representations have the
 same character, then every element of `k[G]` acts on them with the same trace. -/
 theorem trace_asAlgebraHom_eq_of_character_eq {ρ : Representation k G V}
     {σ : Representation k G W} (h : ρ.character = σ.character) (a : k[G]) :
     LinearMap.trace k V (ρ.asAlgebraHom a) = LinearMap.trace k W (σ.asAlgebraHom a) := by
-  have hlin : (LinearMap.trace k V).comp ρ.asAlgebraHom.toLinearMap =
-      (LinearMap.trace k W).comp σ.asAlgebraHom.toLinearMap :=
-    MonoidAlgebra.lhom_ext' fun g => LinearMap.ext_ring <| by
-      simpa [character] using congrFun h g
-  exact LinearMap.congr_fun hlin a
+  simpa using trace_asAlgebraHom_eq_sum_of_character_eq_sum (σ := fun _ : Unit => σ) {()}
+    (by simpa using h) a
 
 /-- **Semisimple representations are determined by their characters.** Over a field of
 characteristic zero, two finite-dimensional semisimple representations of a monoid with the same

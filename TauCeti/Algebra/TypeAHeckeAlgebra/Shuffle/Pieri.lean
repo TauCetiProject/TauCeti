@@ -17,11 +17,12 @@ import TauCeti.RepresentationTheory.Symmetric.Specht.Pieri
 Let `ν` be a partition of `l` and `Λ` a partition of `k + l`. The shuffle module `Sh_k(S^ν)`
 (`TauCeti.TypeAHeckeAlgebra.shuffleRep`) of the seminormal block of `ν` models the parabolic
 induction of `triv_k ⊠ S^ν` to the Hecke algebra `H_(k+l)(q)`. This file computes the dimension of
-the image of the central Young idempotent `z_Λ` on it: for every positive real parameter `q` it is
-the number `f^Λ` of standard tableaux of shape `Λ` when `Λ / ν` is a horizontal strip
-(`YoungDiagram.InterlacedBy`), and zero otherwise. Equivalently, on the fixed regular shuffle
-carrier the continuous projection `z_Λ(Q) B_t(Q)` has rank `f^Λ` on horizontal strips and rank zero
-otherwise.
+the image of the central Young idempotent `z_Λ` on it: it is the number `f^Λ` of standard tableaux
+of shape `Λ` when `Λ / ν` is a horizontal strip (`YoungDiagram.InterlacedBy`), and zero otherwise.
+Over `ℂ` at `q = 1` this holds for all `k` and `l`; for every positive real parameter `q` it is
+proved when the rest block is nonempty, that is for `l ≥ 1`. Equivalently, on the fixed regular
+shuffle carrier the continuous projection `z_Λ(Q) B_t(Q)` has rank `f^Λ` on horizontal strips and
+rank zero otherwise.
 
 ## The argument
 
@@ -121,9 +122,7 @@ open scoped Classical in
 /-- **The positive-real parabolic Pieri rule, in dimensions.** For a positive real parameter `q`
 and partitions `ν` of `n + 1` and `Λ` of `k + (n + 1)`, the image of the central Young idempotent
 `z_Λ` on the shuffle module `Sh_k(S^ν)` of the seminormal block of `ν` has dimension `f^Λ` when
-`Λ / ν` is a horizontal strip, and is zero otherwise. The dimension does not depend on `q`
-(`TauCeti.TypeAHeckeAlgebra.finrank_range_shuffleRep_seminormal_eq`), and at `q = 1` it is
-computed over `ℂ` from symmetric-group characters. -/
+`Λ / ν` is a horizontal strip, and is zero otherwise. -/
 theorem finrank_range_shuffleRep_seminormalCentralIdempotent (q : ℝˣ) (hq : 0 < (q : ℝ))
     (ν : (n + 1).Partition) (Λ : (k + (n + 1)).Partition) :
     finrank ℝ (LinearMap.range
