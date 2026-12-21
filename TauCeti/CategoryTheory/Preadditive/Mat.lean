@@ -890,12 +890,26 @@ theorem singleObjHomEquiv_id (X : Mat_ (SingleObj R)) [DecidableEq X.ι] :
     exact SingleObj.id_as_one R _
   · rw [id_apply_of_ne _ _ _ (Ne.symm h), ite_eq_right h]
 
+/-- The inverse of `singleObjHomEquiv` sends the identity matrix to the identity morphism. -/
+@[simp]
+theorem singleObjHomEquiv_symm_one {X : Mat_ (SingleObj R)} [DecidableEq X.ι] :
+    singleObjHomEquiv.symm (1 : Matrix X.ι X.ι R) = 𝟙 X :=
+  singleObjHomEquiv.injective (by simp)
+
 /-- Composition in `Mat_ (SingleObj R)` is matrix multiplication in function-composition order. -/
 @[simp]
 theorem singleObjHomEquiv_comp {X Y Z : Mat_ (SingleObj R)} (f : X ⟶ Y) (g : Y ⟶ Z) :
     singleObjHomEquiv (f ≫ g) = singleObjHomEquiv g * singleObjHomEquiv f := by
   ext k i
   simp [Matrix.mul_apply, SingleObj.comp_as_mul]
+
+/-- The inverse of `singleObjHomEquiv` sends a matrix product to the composite in
+function-composition order. -/
+@[simp]
+theorem singleObjHomEquiv_symm_mul {X Y Z : Mat_ (SingleObj R)} (x : Matrix Z.ι Y.ι R)
+    (y : Matrix Y.ι X.ι R) :
+    singleObjHomEquiv.symm (x * y) = singleObjHomEquiv.symm y ≫ singleObjHomEquiv.symm x :=
+  singleObjHomEquiv.injective (by simp)
 
 end SingleObj
 

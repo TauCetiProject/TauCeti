@@ -94,9 +94,9 @@ theorem nonempty_iso_iff_idempotentEquivalent :
     · rw [← singleObjHomEquiv_comp, ← comp_f, e.inv_hom_id, id_f]
   · intro h
     obtain ⟨x, y, hxy, hyx, hex, hxf, hfy, hye⟩ := idempotentEquivalent_iff.1 h
-    refine ⟨⟨homOfMatrix y (by rw [hfy, hye]), homOfMatrix x (by rw [hex, hxf]), ?_, ?_⟩⟩ <;>
-      refine hom_ext _ _ (singleObjHomEquiv.injective ?_) <;>
-      simp [hxy, hyx]
+    refine ⟨⟨homOfMatrix y (by rw [hfy, hye]), homOfMatrix x (by rw [hex, hxf]), ?_, ?_⟩⟩
+    · exact hom_ext _ _ (by simp [← singleObjHomEquiv_symm_mul, hxy])
+    · exact hom_ext _ _ (by simp [← singleObjHomEquiv_symm_mul, hyx])
 
 /-- The idempotent of a biproduct is equivalent to the block sum of the idempotents of the
 summands, through the inclusions and the projections. -/
@@ -157,8 +157,7 @@ theorem idempotentClass_surjective :
   induction c using IdempotentMonoid.ind with | mk n e he =>
   let X : Mat_ (SingleObj R) := ⟨Fin n, fun _ ↦ SingleObj.star R⟩
   refine ⟨⟨X, singleObjHomEquiv.symm e, ?_⟩, ?_⟩
-  · apply singleObjHomEquiv.injective
-    rw [singleObjHomEquiv_comp, AddEquiv.apply_symm_apply, he.eq]
+  · rw [← singleObjHomEquiv_symm_mul, he.eq]
   · simp only [idempotentClass_def, matrix, AddEquiv.apply_symm_apply]
 
 end Idempotents.Karoubi
