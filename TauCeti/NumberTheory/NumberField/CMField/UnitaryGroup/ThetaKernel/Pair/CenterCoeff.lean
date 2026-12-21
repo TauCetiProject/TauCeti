@@ -38,6 +38,11 @@ matrix `β`, and when `β` is invertible these form one orbit of the rational un
 * `TauCeti.IsotropicSplitting.integral_mul_adelicCenter_mul_eq_tsum`: for data with integrable
   terms against an a.e. strongly measurable weight `y`,
   `F(z_D(M) g) = ∑_ξ ψ(tr(-j ξ* J_T ξ M)) ∫ θ_ξ(f; g, h) y(h) dν(h)`.
+* `TauCeti.IsotropicSplitting.centerCoeff_eq_tsum_of_eq_tsum`: if
+  `F(z_D(M) g) = ∑_ξ ψ(tr(-j ξ* J_T ξ M)) c_ξ` with `∑ ‖c_ξ‖ < ∞`, the coefficient of `F` at `j β`
+  is `∑_{ξ* J_T ξ = β} c_ξ`.
+* `TauCeti.IsotropicSplitting.centerCoeff_pairWeilRep_eq_tsum`: the coefficient at `j β` of the
+  theta kernel `k ↦ θ(ω_{a,b}(k, h) f)` is `∑_{ξ* J_T ξ = β} θ_ξ(f; g, h)`.
 * `TauCeti.IsotropicSplitting.centerCoeff_integral_eq_tsum`: for such data and weight, the
   coefficient of `F` at `j β` is `∑_{ξ* J_T ξ = β} ∫ θ_ξ(f; g, h) y(h) dν(h)`.
 * `TauCeti.IsotropicSplitting.centerCoeff_eq_integral_rationalFrameStabilizer`: for `y` measurable
@@ -62,7 +67,10 @@ Ported from `New.Space.Splitting.thetaTerm_radicalCentre_mul`,
 from https://github.com/lsernau/grh-lean). There the subgroup of `G(s′)` in the unfolding may
 also be given by a membership criterion (`centreCoeff_eq_integral_stabilizer`); here it is
 `TauCeti.FramedHermitianSpace.rationalFrameStabilizer`, characterized by
-`TauCeti.FramedHermitianSpace.mem_rationalFrameStabilizer_iff`. The centre law is derived from the
+`TauCeti.FramedHermitianSpace.mem_rationalFrameStabilizer_iff`. The expansion for the kernel
+itself, `TauCeti.IsotropicSplitting.centerCoeff_pairWeilRep_eq_tsum`, is the centre step of
+`New.Exchange.hasSum_constTermAt` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same
+repository and commit. The centre law is derived from the
 zero slice of a unipotent translate (`homSlice_zero_dataHeisenbergRep_unipotent`), with core
 parameter `0`.
 -/
@@ -179,6 +187,42 @@ theorem HasIntegrableTerms.adelicCenter_mul [MeasurableSpace (adelicUnitaryGroup
 
 end Law
 
+section Fibre
+
+/-- **Fourier coefficients along the centre from a character expansion.** If
+`F(z_D(M) g) = ∑_ξ ψ(tr(-j ξ* J_T ξ M)) c_ξ` for every adelic `M ∈ M_p(𝔸)`, the sum running over
+the rational `n′ × p` matrices `ξ` with `∑_ξ ‖c_ξ‖ < ∞`, then for every `β ∈ M_p(E)` the Fourier
+coefficient of `F` at `j β` along the centre, at `g`, is the sum of the `c_ξ` over the `ξ` with
+`ξ* J_T ξ = β`. Here `j` is the imaginary unit of the Weil data. -/
+theorem centerCoeff_eq_tsum_of_eq_tsum {F : adelicUnitaryGroup E s → ℂ}
+    {g : adelicUnitaryGroup E s} {c : Matrix n' p E → ℂ} (hc : Summable fun ξ ↦ ‖c ξ‖)
+    (hF : ∀ M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E],
+      F (D.adelicCenter M * g) = ∑' ξ : Matrix n' p E,
+        (adeleAddChar E (((-(W.j • (ξᴴ * T.gram * ξ))).map (algebraMap E _) * M.1).trace,
+          ((-(W.j • (ξᴴ * T.gram * ξ))).map (algebraMap E _) * M.2).trace) : ℂ) * c ξ)
+    (β : Matrix p p E) :
+    D.centerCoeff (W.j • β) F g = ∑' ξ : {ξ : Matrix n' p E | ξᴴ * T.gram * ξ = β}, c ξ := by
+  -- The character `ψ(tr(j β M))` of the coefficient is the inverse of that of `-j β`; the term of
+  -- `ξ` carries the character of `-j ξ* J_T ξ`, and these labels agree exactly on the fibre.
+  have h_neg (L : Matrix p p E) (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+      (adeleAddChar E ((L.map (algebraMap E _) * M.1).trace,
+        (L.map (algebraMap E _) * M.2).trace) : ℂ) =
+        (adeleAddChar E (((-L).map (algebraMap E _) * M.1).trace,
+          ((-L).map (algebraMap E _) * M.2).trace) : ℂ)⁻¹ := by
+    rw [← Circle.coe_inv, ← AddChar.map_neg_eq_inv]
+    refine congrArg (fun x ↦ (adeleAddChar E x : ℂ)) (Prod.ext ?_ ?_) <;>
+      simp only [Matrix.map_neg _ (map_neg (algebraMap E (InfiniteAdeleRing E))),
+        Matrix.map_neg _ (map_neg (algebraMap E 𝔸ᶠ[E])), Matrix.neg_mul, trace_neg,
+        AdeleRing.fst_neg, AdeleRing.snd_neg, neg_neg]
+  have h_fibre : {ξ : Matrix n' p E | -(W.j • (ξᴴ * T.gram * ξ)) = -(W.j • β)} =
+      {ξ : Matrix n' p E | ξᴴ * T.gram * ξ = β} :=
+    Set.ext fun ξ ↦ by simp only [Set.mem_ofPred_eq, neg_inj, smul_right_inj W.j_ne_zero]
+  rw [centerCoeff_def, ← h_fibre, ← quotientMean_inv_mul_tsum_adeleAddChar_trace_mul _ _ _ hc]
+  congr with M
+  rw [h_neg, hF]
+
+end Fibre
+
 section Coefficient
 
 variable [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
@@ -223,29 +267,41 @@ theorem centerCoeff_integral_eq_tsum {ν : Measure (adelicUnitaryGroup E s')}
     (hy : AEStronglyMeasurable y ν) (β : Matrix p p E) :
     D.centerCoeff (W.j • β) (fun k ↦ ∫ h, θ (W.pairWeilRep s s' a b h₄ h₇ (k, h) f) * y h ∂ν) g =
       ∑' ξ : {ξ : Matrix n' p E | ξᴴ * T.gram * ξ = β},
-        ∫ h, D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h * y h ∂ν := by
-  -- The character `ψ(tr(j β M))` of the coefficient is the inverse of that of `-j β`; the term of
-  -- `ξ` carries the character of `-j ξ* J_T ξ`, and these labels agree exactly on the fibre.
-  have h_neg (L : Matrix p p E) (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
-      (adeleAddChar E ((L.map (algebraMap E _) * M.1).trace,
-        (L.map (algebraMap E _) * M.2).trace) : ℂ) =
-        (adeleAddChar E (((-L).map (algebraMap E _) * M.1).trace,
-          ((-L).map (algebraMap E _) * M.2).trace) : ℂ)⁻¹ := by
-    rw [← Circle.coe_inv, ← AddChar.map_neg_eq_inv]
-    refine congrArg (fun x ↦ (adeleAddChar E x : ℂ)) (Prod.ext ?_ ?_) <;>
-      simp only [Matrix.map_neg _ (map_neg (algebraMap E (InfiniteAdeleRing E))),
-        Matrix.map_neg _ (map_neg (algebraMap E 𝔸ᶠ[E])), Matrix.neg_mul, trace_neg,
-        AdeleRing.fst_neg,
-        AdeleRing.snd_neg, neg_neg]
-  have h_fibre : {ξ : Matrix n' p E | -(W.j • (ξᴴ * T.gram * ξ)) = -(W.j • β)} =
-      {ξ : Matrix n' p E | ξᴴ * T.gram * ξ = β} :=
-    Set.ext fun ξ ↦ by simp only [Set.mem_ofPred_eq, neg_inj, smul_right_inj W.j_ne_zero]
-  rw [centerCoeff_def, ← h_fibre, ← quotientMean_inv_mul_tsum_adeleAddChar_trace_mul _ _ _
-    (hf.summable_norm_integral D T W μ θ θ₀ a b h₄ h₇ hy)]
-  congr with M
-  rw [h_neg, D.integral_mul_adelicCenter_mul_eq_tsum T W μ a b h₄ h₇ hθ hθ₀ hf hy]
+        ∫ h, D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h * y h ∂ν :=
+  D.centerCoeff_eq_tsum_of_eq_tsum T W (hf.summable_norm_integral D T W μ θ θ₀ a b h₄ h₇ hy)
+    (fun M ↦ D.integral_mul_adelicCenter_mul_eq_tsum T W μ a b h₄ h₇ hθ hθ₀ hf hy M) β
 
 end Coefficient
+
+section Kernel
+
+variable [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
+  (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+  {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
+    (V₀.hom T).rationalVectors.range)}
+  [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant]
+  (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
+
+include hθ hθ₀ in
+/-- **Fourier coefficients of the theta kernel along the centre as sums over a Gram fibre.** For
+every `β ∈ M_p(E)`, the Fourier coefficient at `j β` along the centre of the theta kernel
+`k ↦ θ(ω_{a,b}(k, h) f)`, at `g`, is the sum of the terms `θ_ξ(f; g, h)` over the rational
+`n′ × p` matrices `ξ` with `ξ* J_T ξ = β`. Here `j` is the imaginary unit of the Weil data, and
+the hypotheses on `θ`, `θ₀` and `μ` are those of `TauCeti.IsotropicSplitting.hasSum_thetaTerm`. -/
+theorem centerCoeff_pairWeilRep_eq_tsum (f : W.spaceOfData (pairSigns s' s))
+    (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s') (β : Matrix p p E) :
+    D.centerCoeff (W.j • β) (fun k ↦ θ (W.pairWeilRep s s' a b h₄ h₇ (k, h) f)) g =
+      ∑' ξ : {ξ : Matrix n' p E | ξᴴ * T.gram * ξ = β},
+        D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h := by
+  refine D.centerCoeff_eq_tsum_of_eq_tsum T W
+    (c := fun ξ ↦ D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h) ?_ (fun M ↦ ?_) β
+  · obtain ⟨C, -, B, hC⟩ := D.exists_tsum_enorm_thetaTerm_le T W μ a b h₄ h₇ hθ hθ₀ g
+    simpa only [toReal_eNorm] using
+      ENNReal.summable_toReal ((hC f h).trans_lt ENNReal.ofReal_lt_top).ne
+  · rw [← (D.hasSum_thetaTerm T W μ a b h₄ h₇ hθ hθ₀ f (D.adelicCenter M * g) h).tsum_eq]
+    simp only [D.thetaTerm_adelicCenter_mul T W μ a b h₄ h₇ hθ hθ₀]
+
+end Kernel
 
 section Stabilizer
 

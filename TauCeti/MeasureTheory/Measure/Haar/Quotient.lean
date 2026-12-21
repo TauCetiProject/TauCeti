@@ -81,6 +81,8 @@ and so on).
   the mean of `F`.
 * `Subgroup.continuous_quotientMean`: for `F` continuous on `X × G` and invariant under `H` in its
   second variable, `x ↦ mean of F x` is continuous.
+* `Subgroup.hasSum_quotientMean`: means of continuous invariant functions dominated by a summable
+  family can be taken term by term.
 
 ## Provenance
 
@@ -95,7 +97,9 @@ Translation invariance and continuity in a parameter follow `New.quotMean_transl
 `src/Lib/Adelic/QuotientMeasure/Basic.lean` and the private `continuous_quotMean` in
 `src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`, both of
 leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends
-from grh-lean.
+from grh-lean. The term-by-term mean follows the dominated-convergence step of
+`New.Exchange.hasSum_constTermAt` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same
+repository and revision.
 
 ## References
 
@@ -443,5 +447,39 @@ theorem quotientMean_sub_of_continuous {F₁ F₂ : G → E} (hF₁ : ∀ x, ∀
   exact quotientMean_sub H (haarMeasure ⊤)
     (QuotientGroup.continuous_apply_out hc₁ hF₁).integrable_of_compactSpace
     (QuotientGroup.continuous_apply_out hc₂ hF₂).integrable_of_compactSpace
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- **Term-by-term mean over a compact quotient.** Let `(A i)` be a countable family of
+continuous functions on `G` invariant under right multiplication by `H`, with `‖A i x‖ ≤ b i` for a
+summable family `b`. Then the means over `G ⧸ H` of the `A i` sum to the mean of `∑ i, A i`. -/
+@[to_additive /-- **Term-by-term mean over a compact quotient.** Let `(A i)` be a countable
+family of continuous functions on `G` invariant under addition of elements of `H`, with
+`‖A i x‖ ≤ b i` for a summable family `b`. Then the means over `G ⧸ H` of the `A i` sum to the
+mean of `∑ i, A i`. -/]
+theorem hasSum_quotientMean [CompleteSpace E] {ι : Type*} [Countable ι] {A : ι → G → E}
+    {b : ι → ℝ} (h_cont : ∀ i, Continuous (A i)) (h_per : ∀ i, ∀ x, ∀ h ∈ H, A i (x * h) = A i x)
+    (h_le : ∀ i x, ‖A i x‖ ≤ b i) (h_sum : Summable b) :
+    HasSum (fun i ↦ H.quotientMean (A i)) (H.quotientMean fun x ↦ ∑' i, A i x) := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  have h_sum_per (x : G) (h : G) (hh : h ∈ H) : ∑' i, A i (x * h) = ∑' i, A i x :=
+    tsum_congr fun i ↦ h_per i x h hh
+  -- Dominated convergence for the induced functions on the compact quotient.
+  have h_int := hasSum_integral_of_dominated_convergence (μ := haarMeasure ⊤)
+    (F := fun i q ↦ QuotientGroup.liftPeriodic H (A i) (h_per i) q)
+    (f := QuotientGroup.liftPeriodic H (fun x ↦ ∑' i, A i x) h_sum_per) (fun i _ ↦ b i)
+    (fun i ↦ (QuotientGroup.continuous_liftPeriodic (h_cont i)
+      (h_per i)).integrable_of_compactSpace.aestronglyMeasurable)
+    (fun i ↦ .of_forall fun q ↦ by
+      induction q using QuotientGroup.induction_on with
+      | H x => rw [QuotientGroup.liftPeriodic_mk]; exact h_le i x)
+    (.of_forall fun _ ↦ h_sum) (integrable_const _)
+    (.of_forall fun q ↦ by
+      induction q using QuotientGroup.induction_on with
+      | H x =>
+        simp only [QuotientGroup.liftPeriodic_mk]
+        exact (Summable.of_norm_bounded h_sum fun i ↦ h_le i x).hasSum)
+  rw [← quotientMean_eq_integral_lift H (haarMeasure ⊤)] at h_int
+  simpa only [← quotientMean_eq_integral_lift H (haarMeasure ⊤) (h_per _)] using h_int
 
 end Subgroup

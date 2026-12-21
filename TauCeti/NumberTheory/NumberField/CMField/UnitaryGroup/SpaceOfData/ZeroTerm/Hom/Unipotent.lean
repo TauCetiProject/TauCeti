@@ -21,11 +21,15 @@ the translated lift using `TauCeti.IsotropicSplitting.homSlice_dataHeisenbergRep
 `TauCeti.IsotropicSplitting.homSlice_pairWeilRep_adelicUnipotent` combines it with the invariance
 of the zero term under the unipotent elements to give the unipotent law of the matrix slices,
 `(ω_{a,b}(n(c, z), 1) f)[X] = ψ(½ tr(z X* ε′ X)) · ϱ(X c* ε₀) f[X]`.
+`TauCeti.adelicHeisenbergDatum_adelicUncurry_mul_eq_one` shows that the phase of these Heisenberg
+translates is trivial along a direction `X` with `X* ε′ X = 0`.
 
 This is `New.Space.Splitting.homSlice_radicalElement` in `src/Lib/Weil/DualPair/MixedModel.lean`
 of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
-descended from https://github.com/lsernau/grh-lean).
+descended from https://github.com/lsernau/grh-lean). The trivial phase along isotropic
+directions is used for the periodicity of the terms in `New.Exchange.hasSum_constTermAt` in
+`src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same repository and commit.
 -/
 
 public section
@@ -35,6 +39,48 @@ open Matrix MeasureTheory NumberField
 open scoped Kronecker NumberField.AdeleRing
 
 namespace TauCeti
+
+section Phase
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n₀ n' p : Type*} [Fintype n₀]
+  [DecidableEq n₀] [Fintype n'] [DecidableEq n'] [Fintype p] {s₀ : n₀ → ℤˣ} {s' : n' → ℤˣ}
+
+omit [DecidableEq n₀] [DecidableEq n'] in
+/-- If `X* P X = 0`, then `tr((X b)ᵀ* Q (X a)ᵀ Pᵀ) = 0`: transposing and cycling the trace
+exposes the factor `X* P X`. -/
+private theorem trace_conjTranspose_transpose_mul_eq_zero {R : Type*} [CommRing R] [StarRing R]
+    {X : Matrix n' p R} {P : Matrix n' n' R} (hX : Xᴴ * P * X = 0) (Q : Matrix n₀ n₀ R)
+    (a b : Matrix p n₀ R) : ((X * b)ᵀᴴ * (Q * (X * a)ᵀ * Pᵀ)).trace = 0 := by
+  have h : ((X * b)ᵀᴴ * (Q * (X * a)ᵀ * Pᵀ)).trace = (Xᴴ * P * X * a * Qᵀ * bᴴ).trace := by
+    rw [conjTranspose_transpose_eq_transpose_conjTranspose, ← Matrix.trace_transpose]
+    simp only [transpose_mul, transpose_transpose, conjTranspose_mul, Matrix.mul_assoc]
+    rw [Matrix.trace_mul_comm Xᴴ]
+    simp only [Matrix.mul_assoc]
+  rw [h, hX, Matrix.zero_mul, Matrix.zero_mul, Matrix.zero_mul, trace_zero]
+
+/-- The adelic Heisenberg datum of the signs `(i, k) ↦ s′_i s₀_k` is trivial on two adelic
+`n′ × n₀` matrices `X a` and `X b` through a common adelic `n′ × p` matrix `X` with
+`X* diag(s′) X = 0` at the infinite places and `X* X = 0` at the finite places. -/
+theorem adelicHeisenbergDatum_adelicUncurry_mul_eq_one (t : E) (ht : t ∈ skewAdjoint E)
+    {X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]}
+    (hX₁ : X.1ᴴ * diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) * X.1 = 0)
+    (hX₂ : X.2ᴴ * X.2 = 0) (a b : Matrix p n₀ (InfiniteAdeleRing E) × Matrix p n₀ 𝔸ᶠ[E]) :
+    adelicHeisenbergDatum (n' × n₀) t ht (pairSigns s' s₀)
+      (adelicUncurry E n' n₀ (X.1 * a.1, X.2 * a.2))
+      (adelicUncurry E n' n₀ (X.1 * b.1, X.2 * b.2)) = 1 := by
+  rw [adelicHeisenbergDatum_apply, adelicUncurry_apply, adelicUncurry_apply, diagonal_pairSigns]
+  simp only [kronecker_mulVec_vec, star_vec_dotProduct_vec]
+  have h₁ : ((X.1 * b.1)ᵀᴴ * ((diagonal fun c ↦ ((s₀ c : ℤ) : InfiniteAdeleRing E)) *
+      (X.1 * a.1)ᵀ * (diagonal fun r ↦ ((s' r : ℤ) : InfiniteAdeleRing E))ᵀ)).trace = 0 :=
+    trace_conjTranspose_transpose_mul_eq_zero hX₁ _ a.1 b.1
+  have h₂ : ((X.2 * b.2)ᵀᴴ * (X.2 * a.2)ᵀ).trace = 0 := by
+    have h := trace_conjTranspose_transpose_mul_eq_zero (X := X.2) (P := 1)
+      (by rwa [Matrix.mul_one]) 1 a.2 b.2
+    rwa [Matrix.one_mul, transpose_one, Matrix.mul_one] at h
+  rw [h₁, h₂, mul_zero, mul_zero,
+    AddChar.map_zero_eq_one, AddChar.map_zero_eq_one, Circle.coe_one, mul_one]
+
+end Phase
 
 namespace IsotropicSplitting
 
