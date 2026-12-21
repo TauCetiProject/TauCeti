@@ -647,37 +647,36 @@ theorem fourthDualNatIsoOfDoubleDual_app
   -- The residual equality only unfolds the same component carriers in the inverse direction.
   rfl
 
+/-- A natural isomorphism from the identity commutes with its endofunctor on components. -/
+theorem _root_.CategoryTheory.Iso.hom_app_obj_of_id
+    {C : Type u} [Category.{v} C] {F : C ⥤ C} (e : 𝟭 C ≅ F) (X : C) :
+    e.hom.app (F.obj X) = F.map (e.hom.app X) := by
+  exact (cancel_epi (e.hom.app X)).1 (e.hom.naturality (e.hom.app X))
+
+/-- The inverse component of an identity comparison also commutes with its endofunctor. -/
+theorem _root_.CategoryTheory.Iso.inv_app_obj_of_id
+    {C : Type u} [Category.{v} C] {F : C ⥤ C} (e : 𝟭 C ≅ F) (X : C) :
+    e.inv.app (F.obj X) = F.map (e.inv.app X) := by
+  apply (cancel_epi (e.hom.app (F.obj X))).1
+  rw [Iso.hom_inv_id_app, Iso.hom_app_obj_of_id, ← F.map_comp,
+    Iso.hom_inv_id_app, F.map_id]
+  -- Only the identity functor's object aliases remain in the two identity morphisms.
+  rfl
+
 /-- Naturality of a double-dual comparison makes its component at the double dual
 agree with the double right-adjoint mate of its original component. -/
 theorem _root_.CategoryTheory.Iso.hom_app_doubleRightDual
     {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
     (a : 𝟭 C ≅ doubleRightDualFunctor C) (X : C) :
     a.hom.app ((Xᘁ : C)ᘁ) = (a.hom.app X)ᘁᘁ := by
-  let x : X ⟶ (Xᘁ : C)ᘁ := a.hom.app X
-  have hx : IsIso x := by
-    -- Unfold x to recover the isomorphism instance of the natural component.
-    change IsIso (a.hom.app X)
-    infer_instance
-  have h := a.hom.naturality x
-  -- Identify the double-dual functor objects before cancelling the comparison.
-  change x ≫ a.hom.app ((Xᘁ : C)ᘁ) = x ≫ xᘁᘁ at h
-  exact (cancel_epi x).1 h
+  exact Iso.hom_app_obj_of_id a X
 
 /-- The inverse comparison is compatible with taking the double right-adjoint mate. -/
 theorem _root_.CategoryTheory.Iso.inv_app_doubleRightDual
     {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
     (a : 𝟭 C ≅ doubleRightDualFunctor C) (X : C) :
     a.inv.app ((Xᘁ : C)ᘁ) = (a.inv.app X)ᘁᘁ := by
-  let x : X ⟶ (Xᘁ : C)ᘁ := a.hom.app X
-  let z : (Xᘁ : C)ᘁ ⟶ X := a.inv.app X
-  have hzx : z ≫ x = 𝟙 ((Xᘁ : C)ᘁ) := a.inv_hom_id_app X
-  apply (cancel_mono (a.hom.app ((Xᘁ : C)ᘁ))).1
-  rw [Iso.inv_hom_id_app, Iso.hom_app_doubleRightDual]
-  -- Unfold the functor-object aliases after rewriting its component.
-  change 𝟙 _ = rightAdjointMate (rightAdjointMate z) ≫
-    rightAdjointMate (rightAdjointMate x)
-  rw [← comp_rightAdjointMate, ← comp_rightAdjointMate, hzx,
-    rightAdjointMate_id, rightAdjointMate_id]
+  exact Iso.inv_app_obj_of_id a X
 
 /-- The induced fourth-dual comparison at a right dual is the mate of its inverse.
 No monoidality or trace normalization is needed for this duality compatibility. -/

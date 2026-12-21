@@ -417,6 +417,7 @@ instance finiteDimensional_end_rightDual_unit :
     FiniteDimensional k
       (@HasRightDual.rightDual C _ _ (𝟙_ C) (RightRigidCategory.rightDual (𝟙_ C)) ⟶
         @HasRightDual.rightDual C _ _ (𝟙_ C) (RightRigidCategory.rightDual (𝟙_ C))) := by
+  -- Use the same right-rigid chosen dual of the unit as the explicit statement.
   let : HasRightDual (𝟙_ C) := RightRigidCategory.rightDual (𝟙_ C)
   let e : (𝟙_ C)ᘁ ≅ 𝟙_ C := rightDualIso HasRightDual.exact exactPairingUnit
   exact Module.Finite.equiv (Linear.homCongr k e e).symm
@@ -599,14 +600,14 @@ inverse. This also normalizes the leftover factor in fourth-dual unit components
       (@HasRightDual.rightDual C _ _ (𝟙_ C) (RightRigidCategory.rightDual (𝟙_ C)))).hom =
       @rightAdjointMate C _ _ _ _ (RightRigidCategory.rightDual _)
         (RightRigidCategory.rightDual _) (Functor.OplaxMonoidal.η (doubleRightDualFunctor C)) := by
+  -- Use the same right-rigid chosen dual of the unit as the explicit statement.
   let : HasRightDual (𝟙_ C) := RightRigidCategory.rightDual (𝟙_ C)
   have h := normalizedDoubleDualIso_rightDual_hom_of_trace k (𝟙_ C)
       (Functor.Monoidal.εIso (doubleRightDualFunctor C)) 1
       (by simp only [Functor.Monoidal.εIso_hom, doubleDualTrace_doubleRightDualFunctor_ε,
         one_smul])
   simp only [Functor.Monoidal.εIso_inv, one_smul] at h
-  convert h using 1
-  rfl
+  exact h
 
 /-- On the right dual of the unit, the normalized inverse comparison is the mate of the unit
 map. This makes the simple-object and unit routes for fourth-dual simplification agree. -/
@@ -615,14 +616,14 @@ map. This makes the simple-object and unit routes for fourth-dual simplification
       (@HasRightDual.rightDual C _ _ (𝟙_ C) (RightRigidCategory.rightDual (𝟙_ C)))).inv =
       @rightAdjointMate C _ _ _ _ (RightRigidCategory.rightDual _)
         (RightRigidCategory.rightDual _) (Functor.LaxMonoidal.ε (doubleRightDualFunctor C)) := by
+  -- Use the same right-rigid chosen dual of the unit as the explicit statement.
   let : HasRightDual (𝟙_ C) := RightRigidCategory.rightDual (𝟙_ C)
   have h := normalizedDoubleDualIso_rightDual_inv_of_trace k (𝟙_ C)
       (Functor.Monoidal.εIso (doubleRightDualFunctor C)) 1
       (by simp only [Functor.Monoidal.εIso_hom, doubleDualTrace_doubleRightDualFunctor_ε,
         one_smul])
   simp only [Functor.Monoidal.εIso_hom, inv_one, one_smul] at h
-  convert h using 1
-  rfl
+  exact h
 
 end Normalized
 
