@@ -248,7 +248,7 @@ theorem hjPeriod_def (A : NarrowPic O) (hv : v₁ ≠ v₂) :
 /-- Starting at any reduced representative gives the class word up to rotation. -/
 theorem hjPeriod_eq (hv : v₁ ≠ v₂) (hw : w ∈ A.reducedElements v₁ v₂) :
     A.hjPeriod hv = HirzebruchJung.hjPeriod v₁ w := by
-  rw [hjPeriod_def, hjCycle_eq hv hw, map_ceil_periodicOrbit_hjStep_eq_hjPeriod]
+  rw [hjPeriod_def, hjCycle_eq hv hw, v₁.map_ceil_periodicOrbit_hjStep_eq_hjPeriod w]
 
 /-- The class word has length equal to the minimal period of any reduced representative. -/
 theorem length_hjPeriod_eq_minimalPeriod (hv : v₁ ≠ v₂) (hw : w ∈ A.reducedElements v₁ v₂) :
