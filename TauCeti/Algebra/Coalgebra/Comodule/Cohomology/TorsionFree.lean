@@ -63,6 +63,8 @@ theorem isTorsionFree_quotient_range_hochschildDifferential_zero [Module.Flat R 
   obtain ⟨x, hx⟩ := hq
   -- The differential of `y` is killed by `r`, so `y` is a cocycle.
   let S := K.sc' 0 1 2
+  -- `S.X₃` is the term of degree 2 of the complex (`ShortComplex.sc'`), which is the module of
+  -- cochains of degree 2 (`hochschildComplex_X`).
   have : Module.IsTorsionFree R S.X₃ :=
     inferInstanceAs (Module.IsTorsionFree R (hochschildCochains.{u, v, max v w} R H M 2))
   have hy := CategoryTheory.ShortComplex.mem_ker_g_of_smul_mem_range_f (S := S) (x := y)

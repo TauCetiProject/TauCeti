@@ -73,6 +73,7 @@ theorem range_map_val_coinvariants_eq_of_isTorsionFree :
   have h := Cohomology.flat_quotient_range_hochschildDifferential_zero.{u, v, w} R H A
   haveI : Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A)) := by
     rw [← hochschildDifferential_zero_eq_defect.{u, v, max v w} R H A]
+    -- The module `hochschildCochains R H A 1` is `A ⊗[R] H` by definition, so `h` has this type.
     exact h
   range_map_val_coinvariants_eq R H A S
 

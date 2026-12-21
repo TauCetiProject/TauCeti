@@ -227,15 +227,6 @@ theorem baseChangeTensorAlgEquiv_map_includeLeft (z : L ⊗[K] A) :
     baseChangeTensorAlgEquiv_toLinearEquiv]
   exact TensorProduct.AlgebraTensorModule.distribBaseChange_baseChange_mk_flip (1 : B) z
 
-/-- Scalar extension carries the right inclusion to the right inclusion. -/
-@[simp]
-theorem baseChangeTensorAlgEquiv_map_includeRight (z : L ⊗[K] B) :
-    baseChangeTensorAlgEquiv K L A B
-      (Algebra.TensorProduct.map (AlgHom.id L L)
-        (Algebra.TensorProduct.includeRight : B →ₐ[K] A ⊗[K] B) z) = 1 ⊗ₜ[L] z := by
-  rw [← baseChangeTensorAlgEquiv_symm_comp_includeRight, AlgHom.comp_apply]
-  simp
-
 end Algebra.TensorProduct
 
 namespace Algebra
