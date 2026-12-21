@@ -66,10 +66,7 @@ a kernel equal to `α` on the diagonal and `β` off the diagonal gives
 `Finset.sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm` transposes a weighted double sum of an
 antisymmetric kernel, expressing it as the negative pairing of its row sums with the weight.
 
-## Filtering and scaling weighted sums
-
-`Finset.sum_filter_mul_eq`: when the weight `w` vanishes wherever `p` fails on `S`, the weighted
-sum `∑ s ∈ S, w s * r s` only sees the points of `S` satisfying `p`.
+## Scaling vanishing subsums
 
 `Finset.sum_mul_ite_eq_of_sum_filter_eq_zero`: multiplying the terms of a vanishing filtered subsum
 by a common right factor leaves the total sum unchanged.
@@ -259,13 +256,6 @@ theorem sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm {ι R : Type*}
   exact sum_congr rfl fun y hy => sum_congr rfl fun x hx => by
     rw [hθ x hx y hy, neg_mul, mul_comm]
 
-/-- If the weight `w` vanishes wherever `p` fails on `S`, then restricting the weighted sum
-`∑ s ∈ S, w s * r s` to `{s ∈ S | p s}` leaves it unchanged. -/
-theorem sum_filter_mul_eq {α R : Type*} [NonUnitalNonAssocSemiring R] (S : Finset α)
-    (p : α → Prop) [DecidablePred p] {w r : α → R} (hw : ∀ s ∈ S, ¬p s → w s = 0) :
-    ∑ s ∈ S with p s, w s * r s = ∑ s ∈ S, w s * r s :=
-  sum_filter_of_ne fun s hs hne ↦ by_contra fun hp ↦ hne <| by rw [hw s hs hp, zero_mul]
-
 /-- Multiplying the terms of a vanishing filtered subsum by a common right factor leaves the total
 sum unchanged. -/
 theorem sum_mul_ite_eq_of_sum_filter_eq_zero {ι R : Type*} [NonAssocSemiring R]
@@ -390,6 +380,10 @@ theorem eq_of_prod_pow_mul_eq {ι R : Type*} [CommSemiring R] [IsCancelAdd R] [I
     have h2 (n : ℕ) : (2 : R) ^ n * r = (2 ^ n) • r := by
       rw [nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
     simpa only [hprod, h2] using h x
+  -- `IsAddTorsionFree.nsmul_left_injective` takes the bundled `AddCancelMonoid` class rather than
+  -- the `IsCancelAdd` mixin (Mathlib has no global instance from `[AddMonoid R] [IsCancelAdd R]`
+  -- to avoid diamonds). Assemble it locally from the ambient `AddMonoid R` so its `toAddMonoid`
+  -- agrees definitionally with `hx`; `let` (not `letI`) is required in `Prop` proofs.
   let : AddCancelMonoid R :=
     { (inferInstance : AddMonoid R), (inferInstance : IsCancelAdd R) with }
   exact Nat.pow_right_injective (by decide : 2 ≤ 2) (IsAddTorsionFree.nsmul_left_injective hr hx)
