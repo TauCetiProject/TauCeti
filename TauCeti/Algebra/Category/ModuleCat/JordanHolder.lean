@@ -55,8 +55,8 @@ theorem jordanHolderMultiplicity_eq (M S : ModuleCat.{v} R) [IsNoetherian R M] [
     t.map ⟨M.subobjectModule.symm, fun h ↦ (apply_covBy_apply_iff M.subobjectModule.symm).2 h⟩
   have hs (j) : LinearMap.range (s j).arrow.hom = t j := by
     rw [← subobjectModule_apply]
-    -- By definition of `RelSeries.map`, `s j` is `M.subobjectModule.symm (t j)`.
-    exact M.subobjectModule.apply_symm_apply (t j)
+    exact (congrArg M.subobjectModule (RelSeries.map_apply t _ j)).trans
+      (M.subobjectModule.apply_symm_apply (t j))
   rw [← Subobject.compositionMultiplicity_eq_jordanHolderMultiplicity s (by simp [s, hb])
     (by simp [s, ht]), ← TauCeti.compositionMultiplicity_eq_jordanHolderMultiplicity t hb ht,
     Subobject.compositionMultiplicity_def, TauCeti.compositionMultiplicity_def]

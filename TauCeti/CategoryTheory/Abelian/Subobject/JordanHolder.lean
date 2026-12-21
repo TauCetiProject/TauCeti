@@ -7,10 +7,13 @@ module
 
 public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
+public import Mathlib.Order.JordanHolder
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
+public import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 public import TauCeti.CategoryTheory.Abelian.Subobject.SecondIsomorphism
 public import TauCeti.CategoryTheory.Subobject.Length
+public import TauCeti.CategoryTheory.Subobject.Simple
 import Mathlib.Order.OrderIsoNat
 import TauCeti.Order.ModularLattice.Basic
 
@@ -22,6 +25,12 @@ In an abelian category the subobjects of an object `X` form a modular lattice
 modular lattice applies to `Subobject X`: a `CompositionSeries (Subobject X)` is a chain of
 subobjects in which each covers the previous one. Its factor at an index `i` is the cokernel of
 the inclusion of `s i.castSucc` into `s i.succ`, and it is a simple object.
+
+The relation `JordanHolderLattice.Iso` on pairs of subobjects is the equivalence relation generated
+by relating `(x, x ⊔ y)` to `(x ⊓ y, y)` whenever `x ⋖ x ⊔ y`. The second isomorphism theorem
+(`CategoryTheory.Subobject.cokernelOfLEInfIsoCokernelOfLESup`) identifies the quotients of such
+pairs, so related pairs have isomorphic quotients. This turns the Jordan–Hölder theorem of the
+lattice, `CompositionSeries.jordan_holder`, into a statement about the factors.
 
 An object that is both Noetherian and Artinian has a composition series from `⊥` to `⊤`, and any
 two composition series with the same ends have the same factors, up to a permutation and
@@ -42,6 +51,8 @@ they are isomorphic and `0` otherwise. The length of such a series is the length
 
 ## Main results
 
+* `JordanHolderLattice.Iso.nonempty_cokernel_iso_cokernel`: two pairs of subobjects related by
+  `JordanHolderLattice.Iso` have isomorphic quotients.
 * `CategoryTheory.Subobject.simple_cokernel_step`: the factors of a composition series are simple.
 * `CategoryTheory.Subobject.jordan_holder`: **the Jordan–Hölder theorem**: two composition series
   with the same first and last terms have the same length, and their factors correspond
@@ -59,15 +70,17 @@ they are isomorphic and `0` otherwise. The length of such a series is the length
   `S` only up to isomorphism.
 * `CategoryTheory.jordanHolderMultiplicity_eq_one_of_simple_of_iso` and
   `CategoryTheory.jordanHolderMultiplicity_eq_zero_of_simple_of_isEmpty_iso`: for a simple object
-  `X`, the multiplicity `[X : S]` is `1` when `S` is isomorphic to `X`, and `0` when it is not.
+  `X`, the multiplicity `[X : S]` is `1` when `S` is isomorphic to `X`, and `0` when it is not. A
+  simple object is Noetherian and Artinian by instance
+  (`CategoryTheory.isNoetherianObject_of_simple`, `CategoryTheory.isArtinianObject_of_simple`).
 
 ## Implementation notes
 
 The factor at `i` is written out as `cokernel (Subobject.ofLE (s i.castSucc) (s i.succ) _)`, the
 form in which `JordanHolderLattice.Iso.nonempty_cokernel_iso_cokernel` compares the factors of two
-series, rather than wrapped in a definition of its own; `IsCompositionFactorAt` is an `abbrev` for
-the `Nonempty` of an isomorphism out of it, so that `⟨e⟩` proves it. Multiplicities are counted
-with `Nat.card`, as for modules (`TauCeti.jordanHolderMultiplicity`), so that no decidability of
+series, rather than wrapped in a definition of its own. `IsCompositionFactorAt` is introduced and
+eliminated by `CategoryTheory.Subobject.isCompositionFactorAt_iff`. Multiplicities are counted with
+`Nat.card`, as for modules (`TauCeti.jordanHolderMultiplicity`), so that no decidability of
 isomorphism is needed. The comparison with that multiplicity is
 `ModuleCat.jordanHolderMultiplicity_eq`.
 
@@ -87,6 +100,27 @@ namespace CategoryTheory
 variable {C : Type u} [Category.{v} C] [Abelian C] {X : C}
 
 namespace Subobject
+
+/-- **Pairs related by `JordanHolderLattice.Iso` have isomorphic quotients.** For the Jordan–Hölder
+lattice structure of the modular lattice `Subobject X`, if `p` and `q` are related by
+`JordanHolderLattice.Iso`, with `p.1 ≤ p.2` and `q.1 ≤ q.2`, then the quotients `p.2 / p.1` and
+`q.2 / q.1` are isomorphic. -/
+theorem _root_.JordanHolderLattice.Iso.nonempty_cokernel_iso_cokernel
+    {p q : Subobject X × Subobject X} (h : JordanHolderLattice.Iso p q) (hp : p.1 ≤ p.2)
+    (hq : q.1 ≤ q.2) : Nonempty (cokernel (ofLE p.1 p.2 hp) ≅ cokernel (ofLE q.1 q.2 hq)) := by
+  -- Unlike isomorphism of quotients, which only makes sense for ordered pairs, equality or
+  -- isomorphism of quotients is an equivalence relation on all pairs.
+  obtain rfl | ⟨_, _, e⟩ := h.rel (fun p q ↦ p = q ∨ ∃ (hp : p.1 ≤ p.2) (hq : q.1 ≤ q.2),
+      Nonempty (cokernel (ofLE p.1 p.2 hp) ≅ cokernel (ofLE q.1 q.2 hq))) (Or.inl rfl)
+    (by rintro p q (rfl | ⟨hp, hq, ⟨e⟩⟩); exacts [Or.inl rfl, Or.inr ⟨hq, hp, ⟨e.symm⟩⟩])
+    (by
+      rintro p q r (rfl | ⟨hp, hq, ⟨e⟩⟩) (rfl | ⟨_, hr, ⟨e'⟩⟩)
+      exacts [Or.inl rfl, Or.inr ⟨_, hr, ⟨e'⟩⟩, Or.inr ⟨hp, hq, ⟨e⟩⟩, Or.inr ⟨hp, hr, ⟨e ≪≫ e'⟩⟩])
+    (fun {x y} _ ↦ by
+      rw [sup_comm x y, inf_comm x y]
+      exact Or.inr ⟨le_sup_right, _root_.inf_le_left,
+        ⟨(cokernelOfLEInfIsoCokernelOfLESup y x).symm⟩⟩)
+  exacts [⟨Iso.refl _⟩, e]
 
 /-- **The factors of a composition series of subobjects are simple**: for every index `i` of a
 composition series `s`, the cokernel of the inclusion of `s i.castSucc` into `s i.succ` is a simple
@@ -133,14 +167,14 @@ namespace Subobject
 
 /-- The factor of the composition series `s` at the index `i` is isomorphic to `S`: the cokernel
 of the inclusion of `s i.castSucc` into `s i.succ` is isomorphic to `S`. -/
-abbrev IsCompositionFactorAt (s : CompositionSeries (Subobject X)) (i : Fin s.length) (S : C) :
+def IsCompositionFactorAt (s : CompositionSeries (Subobject X)) (i : Fin s.length) (S : C) :
     Prop :=
   Nonempty (cokernel (ofLE (s i.castSucc) (s i.succ) (s.step i).le) ≅ S)
 
 variable {s : CompositionSeries (Subobject X)} {i : Fin s.length} {S T : C}
 
 /-- The defining property of `CategoryTheory.Subobject.IsCompositionFactorAt`: the factor at the
-index is isomorphic to the given object. -/
+index is isomorphic to the given object. This introduces and eliminates the predicate. -/
 theorem isCompositionFactorAt_iff :
     IsCompositionFactorAt s i S ↔
       Nonempty (cokernel (ofLE (s i.castSucc) (s i.succ) (s.step i).le) ≅ S) :=
@@ -155,9 +189,14 @@ theorem isCompositionFactorAt_iff_of_eq {A B : Subobject X} (hA : s i.castSucc =
   exact isCompositionFactorAt_iff
 
 /-- Being a factor at a given index only depends on the isomorphism class of the object. -/
+theorem IsCompositionFactorAt.congr (h : IsCompositionFactorAt s i S) (e : S ≅ T) :
+    IsCompositionFactorAt s i T :=
+  isCompositionFactorAt_iff.2 ((isCompositionFactorAt_iff.1 h).map (· ≪≫ e))
+
+/-- Being a factor at a given index only depends on the isomorphism class of the object. -/
 theorem isCompositionFactorAt_congr (e : S ≅ T) :
     IsCompositionFactorAt s i S ↔ IsCompositionFactorAt s i T :=
-  ⟨fun ⟨f⟩ ↦ ⟨f ≪≫ e⟩, fun ⟨f⟩ ↦ ⟨f ≪≫ e.symm⟩⟩
+  ⟨fun h ↦ h.congr e, fun h ↦ h.congr e.symm⟩
 
 /-- An object isomorphic to a factor of a composition series is simple. -/
 @[grind →]
@@ -215,7 +254,8 @@ theorem compositionMultiplicity_eq_of_equivalent {t : CompositionSeries (Subobje
   obtain ⟨e, he⟩ := h
   refine compositionMultiplicity_eq_of_equiv e fun i ↦ ?_
   obtain ⟨f⟩ := (he i).nonempty_cokernel_iso_cokernel (s.step i).le (t.step (e i)).le
-  exact ⟨fun ⟨g⟩ ↦ ⟨f.symm ≪≫ g⟩, fun ⟨g⟩ ↦ ⟨f ≪≫ g⟩⟩
+  rw [isCompositionFactorAt_iff, isCompositionFactorAt_iff]
+  exact ⟨.map (f.symm ≪≫ ·), .map (f ≪≫ ·)⟩
 
 /-- **The multiplicity is a Jordan–Hölder invariant.** Two composition series of subobjects with
 the same first and last terms count every object the same number of times. -/
@@ -237,7 +277,8 @@ theorem isCompositionFactorAt_iff_of_simple :
   have hlt := CompositionSeries.lt_succ s i
   let e := (TauCeti.SubquotientPresentation.quotient _ _ hlt.le).isoOfEq (.refl X)
     ((eq_bot_or_eq_top _).resolve_right hlt.ne_top) ((eq_bot_or_eq_top _).resolve_left hlt.ne_bot)
-  exact ⟨fun ⟨f⟩ ↦ ⟨e.symm ≪≫ f⟩, fun ⟨f⟩ ↦ ⟨e ≪≫ f⟩⟩
+  rw [isCompositionFactorAt_iff]
+  exact ⟨.map (e.symm ≪≫ ·), .map (e ≪≫ ·)⟩
 
 /-- A composition series of a simple object from `⊥` to `⊤` has a single step. -/
 theorem compositionSeries_length_eq_one_of_simple (hb : s.head = ⊥) (ht : s.last = ⊤) :
@@ -277,6 +318,8 @@ noncomputable def jordanHolderMultiplicity [IsNoetherianObject X] [IsArtinianObj
     ℕ :=
   compositionMultiplicity (exists_compositionSeries_of_isNoetherianObject_isArtinianObject X).choose
     S
+
+section Multiplicity
 
 variable [IsNoetherianObject X] [IsArtinianObject X] {S T : C}
 
@@ -334,13 +377,22 @@ theorem Iso.jordanHolderMultiplicity_eq {Y : C} [IsNoetherianObject Y] [IsArtini
     ← compositionMultiplicity_eq_jordanHolderMultiplicity t (by simp [t, hb, P])
       (by simp [t, ht, P])]
   refine compositionMultiplicity_eq_of_equiv (.refl _) fun i ↦ ?_
-  have f := (P.subquotient _ _ (s.step i).le).iso
-  -- By definition of `RelSeries.map`, the terms of `t` are the preimages of the terms of `s`.
-  exact ⟨fun ⟨g⟩ ↦ ⟨f ≪≫ g⟩, fun ⟨g⟩ ↦ ⟨f.symm ≪≫ g⟩⟩
+  -- The terms of `t` are the preimages of the terms of `s`, so `Q` presents the factor at `i`.
+  let Q := P.subquotient _ _ (s.step i).le
+  refine isCompositionFactorAt_iff.trans (.trans ?_ (isCompositionFactorAt_iff_of_eq
+    ((RelSeries.map_apply _ _ _).trans (P.subquotient_B _ _ _).symm)
+    ((RelSeries.map_apply _ _ _).trans (P.subquotient_Z _ _ _).symm) Q.le).symm)
+  exact ⟨.map (Q.iso ≪≫ ·), .map (Q.iso.symm ≪≫ ·)⟩
+
+end Multiplicity
+
+section Simple
+
+variable {S : C} [Simple X]
 
 /-- **A simple object contains itself once**: `[X : S] = 1` for `X` simple and `S` isomorphic
 to `X`. -/
-theorem jordanHolderMultiplicity_eq_one_of_simple_of_iso [Simple X] (e : X ≅ S) :
+theorem jordanHolderMultiplicity_eq_one_of_simple_of_iso (e : X ≅ S) :
     jordanHolderMultiplicity X S = 1 :=
   have ⟨s, hb, ht⟩ := exists_compositionSeries_of_isNoetherianObject_isArtinianObject X
   (compositionMultiplicity_eq_jordanHolderMultiplicity s hb ht S).symm.trans
@@ -348,9 +400,11 @@ theorem jordanHolderMultiplicity_eq_one_of_simple_of_iso [Simple X] (e : X ≅ S
 
 /-- **A simple object contains no other object**: `[X : S] = 0` for `X` simple and `S` not
 isomorphic to `X`. -/
-theorem jordanHolderMultiplicity_eq_zero_of_simple_of_isEmpty_iso [Simple X]
-    (he : IsEmpty (X ≅ S)) : jordanHolderMultiplicity X S = 0 := by
+theorem jordanHolderMultiplicity_eq_zero_of_simple_of_isEmpty_iso (he : IsEmpty (X ≅ S)) :
+    jordanHolderMultiplicity X S = 0 := by
   rw [jordanHolderMultiplicity_def]
   exact compositionMultiplicity_eq_zero_of_simple_of_isEmpty_iso he
+
+end Simple
 
 end CategoryTheory
