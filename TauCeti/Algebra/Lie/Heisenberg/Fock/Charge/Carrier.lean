@@ -16,7 +16,7 @@ coefficients. Translation of the charge index uses `Finsupp.mapDomain.linearEqui
 its tensor lift uses `LinearEquiv.lTensor` and acts as the identity on the oscillator factor.
 
 The shift sends charge `mu` to `mu + lam`, sends each charge vacuum to the corresponding
-shifted vacuum, and commutes with nonzero oscillator modes. This is the linear shift
+shifted vacuum, and commutes with every integer oscillator mode. This is the linear shift
 convention in E. Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054v4,
 Bourbaki exposé 875, §3.3, printed page 875-13, for complex rank-one Fock modules.
 
@@ -47,16 +47,16 @@ def chargeShift (lam : L) : (L →₀ R) ≃ₗ[R] (L →₀ R) :=
 @[simp]
 theorem chargeShift_single (lam mu : L) (r : R) :
     chargeShift lam (Finsupp.single mu r) = Finsupp.single (mu + lam) r := by
-  change Finsupp.mapDomain (Equiv.addRight lam) (Finsupp.single mu r) = _
+  unfold chargeShift
+  rw [Finsupp.mapDomain.coe_linearEquiv]
   rw [Finsupp.mapDomain_single]
   rfl
 
 /-- Composition of shifts by `kap` and `lam` is the shift by `kap + lam`. -/
 theorem chargeShift_add (lam kap : L) (c : L →₀ R) :
     chargeShift lam (chargeShift kap c) = chargeShift (kap + lam) c := by
-  change Finsupp.mapDomain (fun mu ↦ mu + lam)
-      (Finsupp.mapDomain (fun mu ↦ mu + kap) c) =
-    Finsupp.mapDomain (fun mu ↦ mu + (kap + lam)) c
+  unfold chargeShift
+  simp only [Finsupp.mapDomain.coe_linearEquiv]
   rw [← Finsupp.mapDomain_comp]
   congr 1
   funext mu
@@ -68,8 +68,11 @@ theorem chargeShift_zero_eq_refl :
     chargeShift (R := R) (0 : L) = LinearEquiv.refl R (L →₀ R) := by
   apply LinearEquiv.ext
   intro c
-  change Finsupp.mapDomain (fun mu : L ↦ mu + 0) c = c
-  rw [show (fun mu : L ↦ mu + 0) = id by funext mu; exact add_zero mu]
+  unfold chargeShift
+  rw [Finsupp.mapDomain.coe_linearEquiv, LinearEquiv.refl_apply]
+  rw [show (⇑(Equiv.addRight (0 : L))) = id by
+    funext mu
+    exact add_zero mu]
   exact Finsupp.mapDomain_id
 
 /-- The shift by `-lam` is inverse to the shift by `lam`. -/
@@ -109,6 +112,7 @@ def carrierShift (lam : L) : ChargeCarrier R H L ≃ₗ[R] ChargeCarrier R H L :
 @[simp]
 theorem carrierShift_tmul (lam : L) (p : HeisenbergFockSpace R H) (c : L →₀ R) :
     carrierShift lam (p ⊗ₜ[R] c) = p ⊗ₜ[R] chargeShift lam c := by
+  unfold carrierShift
   exact LinearEquiv.lTensor_tmul (HeisenbergFockSpace R H)
     (chargeShift lam) p c
 
@@ -158,13 +162,13 @@ theorem carrierShift_symm (lam : L) :
 theorem carrierShift_commutes (lam : L) (A : Module.End R (HeisenbergFockSpace R H)) :
     (carrierShift (R := R) (H := H) lam).toLinearMap.comp (A.rTensor (L →₀ R)) =
       (A.rTensor (L →₀ R)).comp (carrierShift lam).toLinearMap := by
-  change ((chargeShift lam).toLinearMap.lTensor _).comp (A.rTensor _) =
-    (A.rTensor _).comp ((chargeShift lam).toLinearMap.lTensor _)
+  unfold carrierShift
+  rw [LinearEquiv.coe_lTensor]
   rw [LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor]
 
-/-- Nonzero modes act on the oscillator factor and commute with charge shifts. -/
+/-- Every integer oscillator mode commutes with charge shifts, including the zero operator. -/
 theorem carrierShift_modeOperator (B : LinearMap.BilinForm R H) (lam : L)
-    (n : {n : ℤ // n ≠ 0}) (h : H) (x : ChargeCarrier R H L) :
+    (n : ℤ) (h : H) (x : ChargeCarrier R H L) :
     carrierShift lam ((modeOperator B n h).rTensor (L →₀ R) x) =
       (modeOperator B n h).rTensor (L →₀ R) (carrierShift lam x) :=
   DFunLike.congr_fun (carrierShift_commutes lam (modeOperator B n h)) x

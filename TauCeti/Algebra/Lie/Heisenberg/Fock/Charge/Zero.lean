@@ -53,6 +53,10 @@ to the charge coefficients. -/
 theorem chargeZeroMode_tmul (q : L →+ R) (p : HeisenbergFockSpace R H) (c : L →₀ R) :
     chargeZeroMode q (p ⊗ₜ[R] c) =
       p ⊗ₜ[R] (AddMonoidAlgebra.weightDerivation q (AddMonoidAlgebra.ofCoeff c)).coeff := by
+  simp only [chargeZeroMode, LinearMap.lTensor_tmul, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap]
+  -- The coefficient equivalence and its inverse evaluate to coeff and ofCoeff;
+  -- the derivation coerces to its underlying linear map.
   rfl
 
 /-- Every oscillator state of charge `mu` has zero-mode eigenvalue `q mu`. -/
@@ -61,9 +65,8 @@ theorem chargeZeroMode_charge (q : L →+ R) (mu : L) (p : HeisenbergFockSpace R
     chargeZeroMode q (p ⊗ₜ[R] Finsupp.single mu r) =
       q mu • (p ⊗ₜ[R] Finsupp.single mu r) := by
   rw [chargeZeroMode_tmul]
-  change p ⊗ₜ[R] (AddMonoidAlgebra.weightDerivation q (AddMonoidAlgebra.single mu r)).coeff = _
-  rw [AddMonoidAlgebra.weightDerivation_single]
-  change p ⊗ₜ[R] Finsupp.single mu (q mu * r) = _
+  rw [AddMonoidAlgebra.ofCoeff_single, AddMonoidAlgebra.weightDerivation_single,
+    AddMonoidAlgebra.coeff_single]
   rw [← smul_eq_mul, ← Finsupp.smul_single, TensorProduct.tmul_smul]
 
 /-- The vacuum at charge `mu` has zero-mode eigenvalue `q mu`. -/

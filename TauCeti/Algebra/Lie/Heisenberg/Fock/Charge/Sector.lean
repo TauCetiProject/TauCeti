@@ -13,8 +13,8 @@ public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.Mode
 Coefficient evaluation and the tensor unit identify each fixed charge sector with the
 oscillator Fock space. The inclusion is split injective over any commutative ring;
 no field, nontriviality or finite rank assumption is needed. The sector projectors are
-idempotent, and projectors onto distinct charges are orthogonal. Nonzero charged modes
-preserve the sectors and commute with the projectors.
+idempotent, and projectors onto distinct charges are orthogonal. Every integer charged mode
+preserves the sectors and commute with the projectors.
 
 Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054v4, Bourbaki exposé 875,
 §3.3, printed page 875-13 defines the complex rank-one modules `π_μ` by
@@ -80,29 +80,38 @@ theorem chargeSector_injective (mu : L) :
 def chargeProjector (mu : L) : Module.End R (ChargeCarrier R H L) :=
   (chargeSector mu).comp (chargeComponent mu)
 
-/-- Projection preserves the entire oscillator state included in the chosen charge sector. -/
+/-- The projector includes the extracted component in its fixed charge sector. -/
+theorem chargeProjector_apply (mu : L) (x : ChargeCarrier R H L) :
+    chargeProjector mu x = chargeSector mu (chargeComponent mu x) := by
+  simp only [chargeProjector, LinearMap.comp_apply]
+
+/-- Projection preserves the entire oscillator state included in the chosen charge sector.
+Simplify before expanding the sector inclusion to its pure tensor. -/
+@[simp↓]
 theorem chargeProjector_sector_self (mu : L) (p : HeisenbergFockSpace R H) :
     chargeProjector mu (chargeSector mu p) = chargeSector mu p := by
   simp [chargeProjector]
 
 /-- Repeated projection onto one charge sector is idempotent on arbitrary carrier states. -/
+@[simp]
 theorem chargeProjector_idempotent (mu : L) (x : ChargeCarrier R H L) :
     chargeProjector mu (chargeProjector mu x) = chargeProjector mu x := by
   simp [chargeProjector]
 
 /-- Projections onto distinct charges are orthogonal on arbitrary carrier states. -/
+@[simp]
 theorem chargeProjector_orthogonal {mu nu : L} (hne : mu ≠ nu)
     (x : ChargeCarrier R H L) :
     chargeProjector mu (chargeProjector nu x) = 0 := by
-  change chargeSector mu (chargeComponent mu (chargeSector nu (chargeComponent nu x))) = 0
-  rw [chargeComponent_sector_of_ne hne, map_zero]
+  simp only [chargeProjector, LinearMap.comp_apply, chargeComponent_sector_of_ne hne, map_zero]
 
 variable [AddCommMonoid L]
 
 /-- Every oscillator state in a fixed charge sector has the prescribed zero-mode weight. -/
 theorem chargeZeroMode_sector (q : L →+ R) (mu : L) (p : HeisenbergFockSpace R H) :
-    chargeZeroMode q (chargeSector mu p) = q mu • chargeSector mu p :=
-  chargeZeroMode_charge q mu p 1
+    chargeZeroMode q (chargeSector mu p) = q mu • chargeSector mu p := by
+  rw [chargeSector_apply]
+  exact chargeZeroMode_charge q mu p 1
 
 omit [AddCommMonoid L] in
 /-- Extracting a component intertwines every canonical oscillator tensor operator. -/
@@ -128,12 +137,29 @@ theorem chargeComponent_chargedMode_of_ne_zero (B : LinearMap.BilinForm R H)
     chargeComponent mu (chargedMode B q n h x) = modeOperator B n h (chargeComponent mu x) := by
   rw [chargedMode_of_ne_zero B q hn, chargeComponent_rTensor]
 
-/-- Nonzero charged modes commute with the sector projectors. -/
-theorem chargeProjector_chargedMode_of_ne_zero (B : LinearMap.BilinForm R H)
-    (q : L →+ (H →ₗ[R] R)) {n : ℤ} (hn : n ≠ 0) (h : H) (mu : L)
+/-- Every integer charged mode commutes with the sector projectors. -/
+theorem chargeProjector_chargedMode (B : LinearMap.BilinForm R H)
+    (q : L →+ (H →ₗ[R] R)) (n : ℤ) (h : H) (mu : L)
     (x : ChargeCarrier R H L) :
     chargeProjector mu (chargedMode B q n h x) = chargedMode B q n h (chargeProjector mu x) := by
-  simp only [chargeProjector, LinearMap.comp_apply,
-    chargeComponent_chargedMode_of_ne_zero B q hn, chargedMode_sector_of_ne_zero B q hn]
+  by_cases hn : n = 0
+  · subst n
+    induction x using TensorProduct.inductionOn with
+    | tmul p c =>
+      induction c using Finsupp.induction_linear with
+      | zero => simp
+      | add c d hc hd => simp only [TensorProduct.tmul_add, map_add, hc, hd]
+      | single nu r =>
+        rw [chargedMode_zero_sector]
+        by_cases hmu : mu = nu
+        · subst nu
+          simp only [chargeProjector_apply, chargeComponent_tmul, Finsupp.single_eq_same,
+            map_smul, chargeSector_apply, chargedMode_zero_sector]
+          rw [smul_comm]
+        · simp only [chargeProjector_apply, map_smul, chargeComponent_tmul,
+            Finsupp.single_eq_of_ne hmu, zero_smul, map_zero, smul_zero]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  · simp only [chargeProjector_apply, chargeComponent_chargedMode_of_ne_zero B q hn,
+      chargedMode_sector_of_ne_zero B q hn]
 
 end TauCeti.HeisenbergFockSpace

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charge.Zero
+import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
 # Charged Heisenberg modes and their representation
@@ -43,29 +44,34 @@ def chargeWeightAt (q : L →+ (H →ₗ[R] R)) (h : H) : L →+ R where
 theorem chargeWeightAt_apply (q : L →+ (H →ₗ[R] R)) (h : H) (mu : L) :
     chargeWeightAt q h mu = q mu h := (rfl)
 
+-- Conjugation changes only coefficient coordinates; tensoring changes only the carrier.
+private theorem chargeZeroMode_eq_transport (w : L →+ R) :
+    chargeZeroMode (H := H) w =
+      Module.End.lTensorAlgHom R (L →₀ R) (HeisenbergFockSpace R H)
+        ((AddMonoidAlgebra.coeffLinearEquiv R).conjAlgEquiv R
+          (AddMonoidAlgebra.weightDerivation w : Module.End R (AddMonoidAlgebra R L))) := by
+  apply TensorProduct.ext'
+  intro p c
+  rw [chargeZeroMode_tmul]
+  -- Both algebra maps use coefficient conjugation and the canonical left tensor lift.
+  rfl
+
 /-- The zero-mode family is linear in the oscillator vector. -/
 def chargedZero (q : L →+ (H →ₗ[R] R)) :
     H →ₗ[R] Module.End R (ChargeCarrier R H L) where
   toFun h := chargeZeroMode (chargeWeightAt q h)
   map_add' h k := by
-    apply TensorProduct.ext'
-    intro p c
-    induction c using Finsupp.induction_linear with
-    | zero => simp
-    | add c d hc hd => simp_all only [TensorProduct.tmul_add, map_add, LinearMap.add_apply]
-    | single mu r =>
-      simp only [LinearMap.add_apply, chargeZeroMode_charge, chargeWeightAt_apply, map_add,
-        add_smul]
+    have hw : chargeWeightAt q (h + k) = chargeWeightAt q h + chargeWeightAt q k := by
+      ext mu
+      simp
+    simp only [hw, chargeZeroMode_eq_transport, AddMonoidAlgebra.weightDerivation_add,
+      Derivation.coe_add_linearMap, map_add]
   map_smul' r h := by
-    apply TensorProduct.ext'
-    intro p c
-    induction c using Finsupp.induction_linear with
-    | zero => simp
-    | add c d hc hd =>
-      simp_all only [TensorProduct.tmul_add, map_add, LinearMap.smul_apply]
-    | single mu s =>
-      simp only [LinearMap.smul_apply, RingHom.id_apply, chargeZeroMode_charge,
-        chargeWeightAt_apply, map_smul, smul_eq_mul, smul_smul]
+    have hw : chargeWeightAt q (r • h) = r • chargeWeightAt q h := by
+      ext mu
+      simp
+    simp only [hw, chargeZeroMode_eq_transport, AddMonoidAlgebra.weightDerivation_smul,
+      Derivation.coe_smul_linearMap, map_smul, RingHom.id_apply]
 
 /-- The charged zero operator is the zero mode for the evaluated charge weight. -/
 @[simp]
@@ -95,14 +101,11 @@ theorem chargedMode_of_ne_zero (B : LinearMap.BilinForm R H)
 /-- Diagonal zero modes commute on every charge state. -/
 theorem chargedZero_commutator (q : L →+ (H →ₗ[R] R)) (h k : H) :
     chargedZero q h * chargedZero q k - chargedZero q k * chargedZero q h = 0 := by
-  apply TensorProduct.ext'
-  intro p c
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add c d hc hd => simp_all only [TensorProduct.tmul_add, map_add, LinearMap.sub_apply]
-  | single mu r =>
-    simp only [LinearMap.sub_apply, mul_apply_eq_comp, chargedZero_apply,
-      chargeZeroMode_charge, map_smul, smul_smul, mul_comm, sub_self, LinearMap.zero_apply]
+  have hc := (AddMonoidAlgebra.commute_weightDerivation
+    (chargeWeightAt q h) (chargeWeightAt q k)).map
+      ((AddMonoidAlgebra.coeffLinearEquiv R).conjAlgEquiv R)
+  have ht := hc.map (Module.End.lTensorAlgHom R (L →₀ R) (HeisenbergFockSpace R H))
+  simpa only [chargedZero_apply, chargeZeroMode_eq_transport] using sub_eq_zero.mpr ht.eq
 
 /-- The Heisenberg relations hold for all integer modes on the whole charged carrier. -/
 theorem chargedMode_commutator (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
@@ -117,7 +120,6 @@ theorem chargedMode_commutator (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
       simpa [chargedMode_zero] using chargedZero_commutator q h k
     · rw [chargedMode_zero, chargedMode_of_ne_zero B q hn]
       have hc := chargeZeroMode_commutes (chargeWeightAt q h) (modeOperator B n k)
-      change _ - _ = _ at ⊢
       simpa [Module.End.mul_eq_comp, hn] using sub_eq_zero.mpr hc
   · by_cases hn : n = 0
     · subst n
@@ -162,90 +164,25 @@ variable {R H L : Type*} [CommRing R] [HasUniqueDiv R] [LieRing H] [LieAlgebra R
   [IsLieAbelian H] [AddCommMonoid L] (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
   (q : L →+ (H →ₗ[R] R))
 
-/-- Extend the charged modes and level-one central action using the canonical loop coordinates. -/
-def chargedAction : HeisenbergAlgebra B hB →ₗ[R]
-    Module.End R (HeisenbergFockSpace.ChargeCarrier R H L) :=
-  (Finsupp.lsum R (HeisenbergFockSpace.chargedMode B q) ∘ₗ
-      (toFinsupp R ℤ H).toLinearMap) ∘ₗ
-      (ofTwoCocycle.proj (heisenbergCocycle B hB)).toLinearMap +
-    (LinearMap.smulRight (TrivialLieModule.equiv R (loopAlgebra R ℤ H) R).toLinearMap 1) ∘ₗ
-      LinearMap.snd R _ _ ∘ₗ (ofProdLinearEquiv (heisenbergCocycle B hB)).symm.toLinearMap
-
-/-- The charged Heisenberg action sends a mode to the corresponding charged operator. -/
-@[simp]
-theorem chargedAction_mode (n : ℤ) (h : H) :
-    chargedAction B hB q (mode B hB n h) = HeisenbergFockSpace.chargedMode B q n h := by
-  simp only [chargedAction, LinearMap.add_apply, LinearMap.comp_apply, LieHom.coe_toLinearMap,
-    ofTwoCocycle.proj_apply, LinearEquiv.coe_toLinearMap, coe_ofProdLinearEquiv_symm, mode_apply,
-    Equiv.symm_apply_apply, toFinsupp_single_tmul, Finsupp.lsum_single, LinearMap.snd_apply,
-    map_zero, add_zero]
-
-/-- The central element acts by the identity on every charged state. -/
-@[simp]
-theorem chargedAction_centralElement :
-    chargedAction B hB q (centralElement (heisenbergCocycle B hB)) = 1 := by
-  simp [chargedAction, ofTwoCocycle.proj_apply, coe_ofProdLinearEquiv_symm]
-
-/-- The charged action preserves Lie brackets. -/
-theorem chargedAction_lie (x y : HeisenbergAlgebra B hB) :
-    chargedAction B hB q ⁅x, y⁆ =
-      chargedAction B hB q x * chargedAction B hB q y -
-        chargedAction B hB q y * chargedAction B hB q x := by
-  let : AddCommGroup (Module.End R (HeisenbergFockSpace.ChargeCarrier R H L)) :=
-    LinearMap.addCommGroup
-  let F : HeisenbergAlgebra B hB →ₗ[R] HeisenbergAlgebra B hB →ₗ[R]
-      Module.End R (HeisenbergFockSpace.ChargeCarrier R H L) :=
-    LinearMap.mk₂ R (fun x y ↦ chargedAction B hB q ⁅x, y⁆ -
-        (chargedAction B hB q x * chargedAction B hB q y -
-          chargedAction B hB q y * chargedAction B hB q x))
-      (fun x x' y ↦ by simp only [add_lie, map_add, add_mul, mul_add]; abel)
-      (fun r x y ↦ by
-        simp only [smul_lie, map_smul, smul_mul_assoc, mul_smul_comm]
-        ext v
-        simp [smul_sub])
-      (fun x y y' ↦ by simp only [lie_add, map_add, add_mul, mul_add]; abel)
-      (fun r x y ↦ by
-        simp only [lie_smul, map_smul, smul_mul_assoc, mul_smul_comm]
-        ext v
-        simp [smul_sub])
-  have hK (z : HeisenbergAlgebra B hB) : ⁅z, centralElement (heisenbergCocycle B hB)⁆ = 0 :=
-    (LieModule.mem_maxTrivSubmodule R _ _ _).mp (ofTwoCocycle.centralElement_mem_center _) z
-  have hF : F = 0 := by
-    refine linearMap_ext B hB
-      (M := HeisenbergAlgebra B hB →ₗ[R]
-        Module.End R (HeisenbergFockSpace.ChargeCarrier R H L)) (f := F) (g := 0)
-      (fun m h ↦ linearMap_ext B hB
-        (M := Module.End R (HeisenbergFockSpace.ChargeCarrier R H L)) (fun n k ↦ ?_) ?_)
-      (linearMap_ext B hB
-        (M := Module.End R (HeisenbergFockSpace.ChargeCarrier R H L)) (fun n k ↦ ?_) ?_)
-    · simp only [F, LinearMap.mk₂_apply, lie_mode_mode, chargedAction_mode, map_smul,
-        chargedAction_centralElement, HeisenbergFockSpace.chargedMode_commutator B hB,
-        sub_self, LinearMap.zero_apply]
-    · simp [F, hK, chargedAction_centralElement]
-    · rw [LinearMap.mk₂_apply, ← lie_skew, hK]
-      simp [chargedAction_centralElement]
-    · simp [F]
-  have hz := congrArg (fun f ↦ f x y) hF
-  exact sub_eq_zero.mp (by simpa only [F, LinearMap.mk₂_apply, LinearMap.zero_apply] using hz)
+-- The shared construction adapts HeisenbergAlgebra.fockRepresentation and its private
+-- fockAction helpers in TauCeti/Algebra/Lie/Heisenberg/Fock/Basic.lean; see Representation.lean.
 
 /-- The level-one charged representation of the Heisenberg Lie algebra. -/
 def chargedRepresentation : HeisenbergAlgebra B hB →ₗ⁅R⁆
-    Module.End R (HeisenbergFockSpace.ChargeCarrier R H L) where
-  __ := chargedAction B hB q
-  map_lie' {x y} := by
-    rw [LieRing.of_associative_ring_bracket]
-    exact chargedAction_lie B hB q x y
+    Module.End R (HeisenbergFockSpace.ChargeCarrier R H L) :=
+  representationOfModes B hB (HeisenbergFockSpace.chargedMode B q)
+    (HeisenbergFockSpace.chargedMode_commutator B hB q)
 
 /-- The charged representation sends a mode to the corresponding charged operator. -/
 @[simp]
 theorem chargedRepresentation_mode (n : ℤ) (h : H) :
     chargedRepresentation B hB q (mode B hB n h) =
-      HeisenbergFockSpace.chargedMode B q n h := chargedAction_mode B hB q n h
+      HeisenbergFockSpace.chargedMode B q n h := representationOfModes_mode B hB _ _ n h
 
 /-- The central element acts as the identity under the charged representation. -/
 @[simp]
 theorem chargedRepresentation_centralElement :
     chargedRepresentation B hB q (centralElement (heisenbergCocycle B hB)) = 1 :=
-  chargedAction_centralElement B hB q
+  representationOfModes_centralElement B hB _ _
 
 end TauCeti.HeisenbergAlgebra
