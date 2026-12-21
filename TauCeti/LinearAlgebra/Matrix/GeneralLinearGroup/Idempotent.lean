@@ -32,8 +32,8 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
 * `IsIdempotentElem.val_cutGL_mulVec_smul`, `IsIdempotentElem.val_cutGL_mulVec_one_sub_smul`,
   `IsIdempotentElem.val_cutGL_mul_smul`, `IsIdempotentElem.val_cutGL_mul_one_sub_smul`: the cut of
   `g` acts as `g` on `e`-scaled vectors and matrices and as the identity on `(1 - e)`-scaled ones.
-* `IsIdempotentElem.mul_eq_of_cutGL_eq_of_mul_one_sub_smul`: if `X` agrees with `g` on the
-  `e`-cut, fixes `(1 - e) • K`, and `g * K = K * γ`, then `X * K = K * (e • γ + (1 - e) • 1)`.
+* `Matrix.mul_eq_mul_smul_add_one_sub_smul`: if `X` agrees with `g` on `e • K`, fixes
+  `(1 - e) • K`, and `g * K = K * γ`, then `X * K = K * (e • γ + (1 - e) • 1)`.
 * `IsIdempotentElem.continuous_cutGL`: cutting is continuous when addition and multiplication by
   constants are.
 * `IsIdempotentElem.val_mul_cutGL_inv_mul`: patching `c` and `d` along `e` gives
@@ -136,23 +136,6 @@ theorem val_cutGL_mul_one_sub_smul {p : Type*} (he : IsIdempotentElem e) (g : GL
     (he.cutGL g).val * ((1 - e) • K) = (1 - e) • K := by
   simp [Matrix.add_mul, Matrix.smul_mul, smul_add, smul_smul, he.one_sub_mul_self, he.one_sub.eq]
 
-/-- If `X` has the same `e`-cut as `g`, fixes `(1 - e) • K` on the left, and `g * K = K * γ`,
-then `X` acts on `K` by `e • γ + (1 - e) • 1`. -/
-theorem mul_eq_of_cutGL_eq_of_mul_one_sub_smul {p : Type*} [Fintype p] [DecidableEq p]
-    (he : IsIdempotentElem e) {X g : GL n A} {K : Matrix n p A} {γ : Matrix p p A}
-    (hcut : he.cutGL X = he.cutGL g) (hstab : X.val * ((1 - e) • K) = (1 - e) • K)
-    (hg : g.val * K = K * γ) :
-    X.val * K = K * (e • γ + (1 - e) • 1) := by
-  have hX_e : X.val * (e • K) = K * (e • γ) := by
-    rw [← he.val_cutGL_mul_smul X K, hcut, he.val_cutGL_mul_smul, Matrix.mul_smul, hg,
-      Matrix.mul_smul]
-  have hX_1e : X.val * ((1 - e) • K) = K * ((1 - e) • (1 : Matrix p p A)) := by
-    rw [hstab, Matrix.mul_smul, Matrix.mul_one]
-  calc X.val * K
-      = X.val * (e • K + (1 - e) • K) := by congr 1; module
-    _ = X.val * (e • K) + X.val * ((1 - e) • K) := Matrix.mul_add ..
-    _ = K * (e • γ + (1 - e) • 1) := by rw [hX_e, hX_1e, ← Matrix.mul_add]
-
 /-- If addition and multiplication by constants are continuous on `A`, then cutting along an
 idempotent is continuous. -/
 @[fun_prop]
@@ -249,6 +232,23 @@ theorem val_inv_cutGL_mul_cutGL_one_sub (he : IsIdempotentElem e) (a b : GL n A)
     sub_sub_cancel, add_comm ((1 - e) • _), h]
 
 end IsIdempotentElem
+
+namespace Matrix
+
+/-- If `X` agrees with `g` on `e • K`, fixes `(1 - e) • K`, and `g * K = K * γ`, then `X` acts on
+`K` by `e • γ + (1 - e) • 1`. For an idempotent `e`, the first hypothesis holds when `X` and `g`
+have the same cut along `e` (`IsIdempotentElem.val_cutGL_mul_smul`). -/
+theorem mul_eq_mul_smul_add_one_sub_smul {A n p : Type*} [CommRing A] [Fintype n] [Fintype p]
+    [DecidableEq p] {e : A} {X g : Matrix n n A} {K : Matrix n p A} {γ : Matrix p p A}
+    (h_e : X * (e • K) = g * (e • K)) (hstab : X * ((1 - e) • K) = (1 - e) • K)
+    (hg : g * K = K * γ) :
+    X * K = K * (e • γ + (1 - e) • 1) := by
+  calc X * K = X * (e • K) + X * ((1 - e) • K) := by rw [← Matrix.mul_add]; congr 1; module
+    _ = K * (e • γ + (1 - e) • 1) := by
+      rw [h_e, hstab]
+      simp only [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one, hg]
+
+end Matrix
 
 namespace Matrix.GeneralLinearGroup
 
