@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.IntegralLattice.Gram
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
 public import TauCeti.LinearAlgebra.IntegralLattice.PrimitiveEmbedding
 public import TauCeti.LinearAlgebra.IntegralLattice.Ideals
@@ -39,6 +40,8 @@ The rationalization uses `IntegralLattice.ofIntegralForm` and Mathlib's
 
 ## Main declarations
 
+* `TauCeti.IntegralLattice.integralForm_restrict_injective` embeds a nondegenerate restriction
+  into its dual via the integral pairing.
 * `TauCeti.IntegralLattice.restrict`: restriction in the submodule's own rational ambient space.
 * `TauCeti.IntegralLattice.restrictCarrierEquiv`: the canonical integral carrier equivalence.
 * `TauCeti.IntegralLattice.exists_ne_zero_smul_restrictMap_eq`: clearing denominators in the
@@ -359,6 +362,19 @@ theorem restrictFull_carrier (L : IntegralLattice V) (N : Submodule ℤ V) (hN :
 theorem restrictFull_form (L : IntegralLattice V) (N : Submodule ℤ V) (hN : N ≤ L.carrier)
     [N.IsFullLattice ℚ] : (L.restrictFull N hN).form = L.form :=
   ofSubmodule_form _ _ _ _
+
+/-- The restricted pairing is injective when the restricted lattice is nondegenerate. -/
+theorem integralForm_restrict_injective
+    {W : Type*} [AddCommGroup W] [Module ℚ W] (E' : IntegralLattice W) (S : Submodule ℤ E')
+    [(E'.restrict S).IsNondegenerate] : Function.Injective (E'.integralForm.restrict S) := by
+  intro x y hxy
+  apply (E'.restrictCarrierEquiv S).injective
+  apply (E'.restrict S).integralForm_injective
+  ext z
+  obtain ⟨t, rfl⟩ := (E'.restrictCarrierEquiv S).surjective z
+  rw [integralForm_restrictCarrierEquiv, integralForm_restrictCarrierEquiv]
+  simpa only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply] using
+    LinearMap.congr_fun hxy t
 
 /-- Full restriction of a nondegenerate lattice is nondegenerate, since the form is unchanged. -/
 instance instIsNondegenerateRestrictFull (L : IntegralLattice V) [L.IsNondegenerate]
