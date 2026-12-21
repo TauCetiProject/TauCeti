@@ -46,6 +46,7 @@ variable {R S R' S' : Type u} [CommRing R] [CommRing S] [CommRing R'] [CommRing 
 
 namespace ScalarExtensionModel
 
+/-- The direct sum model compares the two summands by their biproduct map. -/
 @[simp] theorem biprod_comparison (x y : ScalarExtensionModel f hf) :
     (x ⊞ y).comparison =
       ((extendScalarsFiniteProjective f hf).mapIso ((π₁ _ _).mapBiprod x y) ≪≫
@@ -55,6 +56,7 @@ namespace ScalarExtensionModel
   exact congrArg (_ ≪≫ ·) (congrArg (_ ≪≫ ·)
     (congrArg Iso.symm (Iso.trans_refl _)))
 
+/-- The tensor model compares the two factors by tensoring their comparisons. -/
 @[simp] theorem tensorObj_comparison (x y : ScalarExtensionModel f hf) :
     (x ⊗ y).comparison =
       (Functor.Monoidal.μIso (extendScalarsFiniteProjective f hf) x.fst y.fst).symm ≪≫
@@ -63,12 +65,14 @@ namespace ScalarExtensionModel
   apply Iso.ext
   simp only [Iso.trans_hom, Functor.Monoidal.μIso_hom, Functor.LaxMonoidal.id_μ, Category.comp_id]
 
+/-- The unit model uses the monoidal unit comparison for scalar extension. -/
 @[simp] theorem tensorUnit_comparison (f : R →+* S) (hf : f.comp σ = τ.comp f) :
     (𝟙_ (ScalarExtensionModel f hf)).comparison =
       (Functor.Monoidal.εIso (extendScalarsFiniteProjective f hf)).symm := by
   rw [comparison_eq_iso, tensorUnit_iso]
   exact Iso.ext (Category.comp_id _)
 
+/-- The dual model uses the right dual of the inverse comparison. -/
 @[simp] theorem rightDual_comparison (x : ScalarExtensionModel f hf) :
     xᘁ.comparison = (extendScalarsFiniteProjective f hf).mapRightDualIso x.fst ≪≫
       x.comparison.rightAdjointMate.symm := by
@@ -98,14 +102,15 @@ instance baseChangeComparison_isMonoidal (hsq : f'.comp i = j.comp f) :
       Category.comp_id, Functor.LaxMonoidal.id_μ,
       baseChangeComparison_hom_app, comparison_eq_iso, tensorObj_fst, tensorObj_iso, Iso.trans_hom,
       Iso.symm_hom, Functor.Monoidal.μIso_inv, Functor.Monoidal.μIso_hom, tensorIso_hom]
-    -- Reduce the projected objects of the composite functors before applying naturality.
+    -- The composite source is definitionally the scalar extension of the projected tensor.
+    -- Unfold its object map to match the domain of the monoidality square.
     erw [Category.assoc, reassoc_of% h, ← CategoryTheory.Functor.map_comp,
       Functor.Monoidal.μ_δ_assoc]
     simp only [Functor.id_obj]
-    -- The second projection computes the tensor comparison on the target modules.
+    -- Naturality uses the underlying target objects of the two comparison arrows.
     erw [← Functor.LaxMonoidal.μ_natural, tensorHom_comp_tensorHom_assoc]
-    -- Tensoring the two comparison arrows computes componentwise in the pullback.
-    rfl
+    exact congrArg (_ ≫ ·) (Functor.id_map
+      (Functor.LaxMonoidal.μ (extendScalarsFiniteProjective j hj) x.snd y.snd)).symm
 
 /-- The strong monoidal structure on `baseChange hsq` lifts those of
 `extendScalarsFiniteProjective i hi` and `extendScalarsFiniteProjective j hj`. -/
@@ -181,6 +186,7 @@ noncomputable instance baseChangeMonoidal (hsq : f'.comp i = j.comp f) :
     (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y).trans
       (π₂_comp_δ _ x y)
 
+/-- The first component of the forward dual comparison is scalar extension’s dual map. -/
 @[simp] theorem baseChange_mapRightDualIso_hom_fst (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :
     ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x).hom.fst =
@@ -195,6 +201,7 @@ noncomputable instance baseChangeMonoidal (hsq : f'.comp i = j.comp f) :
     baseChange_map_fst, baseChange_η_fst] at h
   exact h
 
+/-- The second component of the forward dual comparison is scalar extension’s dual map. -/
 @[simp] theorem baseChange_mapRightDualIso_hom_snd (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :
     ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x).hom.snd =
@@ -209,6 +216,7 @@ noncomputable instance baseChangeMonoidal (hsq : f'.comp i = j.comp f) :
     baseChange_map_snd, baseChange_η_snd] at h
   exact h
 
+/-- The first component of the inverse dual comparison is scalar extension’s dual map. -/
 @[simp] theorem baseChange_mapRightDualIso_inv_fst (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :
     ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x).inv.fst =
@@ -233,11 +241,11 @@ theorem baseChange_mapBiprod_π₁ (hsq : f'.comp i = j.comp f)
   refine Eq.trans ?_ ((π₁ _ _).mapBiprod_comp (extendScalarsFiniteProjective i hi) x y)
   apply Iso.ext
   rw [Functor.mapBiprod_hom, Functor.mapBiprod_hom]
-  simp only [Functor.comp_map, π₁_map, B, baseChange_map_fst]
-  -- The two composite functors have the same object map on this projection, so their
-  -- biproduct comparison maps unfold to the same lift of the two projections.
-  rfl
+  apply biprod.hom_ext
+  · erw [biprod.lift_fst]
+  · erw [biprod.lift_snd]
 
+/-- The second component of the inverse dual comparison is scalar extension’s dual map. -/
 @[simp] theorem baseChange_mapRightDualIso_inv_snd (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :
     ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x).inv.snd =
@@ -262,10 +270,9 @@ theorem baseChange_mapBiprod_π₂ (hsq : f'.comp i = j.comp f)
   refine Eq.trans ?_ ((π₂ _ _).mapBiprod_comp (extendScalarsFiniteProjective j hj) x y)
   apply Iso.ext
   rw [Functor.mapBiprod_hom, Functor.mapBiprod_hom]
-  simp only [Functor.comp_map, π₂_map, B, baseChange_map_snd]
-  -- The two composite functors have the same object map on this projection, so their
-  -- biproduct comparison maps unfold to the same lift of the two projections.
-  rfl
+  apply biprod.hom_ext
+  · erw [biprod.lift_fst]
+  · erw [biprod.lift_snd]
 
 /-- Base change of scalar extension models is braided monoidal. -/
 noncomputable instance baseChangeBraided (hsq : f'.comp i = j.comp f) :
@@ -354,7 +361,7 @@ namespace ScalarExtensionModel
   -- The inclusion forgets the finite-projectivity witness and preserves the underlying map.
   (Iso.ext rfl)
 
--- Including a finite-projective object leaves the underlying Frobenius module as the endpoint.
+/-- The determinant comparison applies the determinant to the model comparison. -/
 @[simp] theorem detCore_obj_comparison_hom (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (x : Core (ScalarExtensionModel f hf)) :
     ((detCore f hf).obj x).of.comparison.hom.hom =
@@ -363,7 +370,7 @@ namespace ScalarExtensionModel
           (isFiniteProjective τ).ι.mapIso x.of.comparison)).hom := by
   exact congrArg Iso.hom (detCore_obj_comparison f hf x)
 
--- The composite projection and inclusion recover the underlying endpoints of the component.
+/-- The first component of the induced forward map is the determinant of that component. -/
 @[simp] theorem detCore_map_hom_fst (f : R →+* S) (hf : f.comp σ = τ.comp f)
     {x y : Core (ScalarExtensionModel f hf)} (a : x ⟶ y) :
     ((detCore f hf).map a).iso.hom.fst.hom =
@@ -371,6 +378,7 @@ namespace ScalarExtensionModel
         (π₁ _ _ ⋙ (isFiniteProjective σ).ι).mapIso a.iso)).hom :=
   congrArg Iso.hom (detCore_map_fst f hf a)
 
+/-- The second component of the induced forward map is the determinant of that component. -/
 @[simp] theorem detCore_map_hom_snd (f : R →+* S) (hf : f.comp σ = τ.comp f)
     {x y : Core (ScalarExtensionModel f hf)} (a : x ⟶ y) :
     ((detCore f hf).map a).iso.hom.snd.hom =
@@ -386,7 +394,7 @@ namespace ScalarExtensionModel
         (extendScalarsDetIso f hf x.of.fst.obj).inv := by
   exact congrArg Iso.inv (detCore_obj_comparison f hf x)
 
--- The composite projection and inclusion recover the underlying endpoints of the component.
+/-- The first component of the induced inverse map is the determinant of that component. -/
 @[simp] theorem detCore_map_inv_fst (f : R →+* S) (hf : f.comp σ = τ.comp f)
     {x y : Core (ScalarExtensionModel f hf)} (a : x ⟶ y) :
     ((detCore f hf).map a).iso.inv.fst.hom =
@@ -394,6 +402,7 @@ namespace ScalarExtensionModel
         (π₁ _ _ ⋙ (isFiniteProjective σ).ι).mapIso a.iso)).inv :=
   congrArg Iso.inv (detCore_map_fst f hf a)
 
+/-- The second component of the induced inverse map is the determinant of that component. -/
 @[simp] theorem detCore_map_inv_snd (f : R →+* S) (hf : f.comp σ = τ.comp f)
     {x y : Core (ScalarExtensionModel f hf)} (a : x ⟶ y) :
     ((detCore f hf).map a).iso.inv.snd.hom =
@@ -431,23 +440,26 @@ private theorem detCoreBaseChange_w (hsq : f'.comp i = j.comp f)
   rw [detIso_trans (N := (extendScalars j hj).obj ((extendScalars f hf).obj M)),
     Iso.trans_hom, Functor.map_comp, Category.assoc, Category.assoc,
     extendScalarsDetIso_hom_naturality_iso j hj e]
-  have h := extendScalarsDetIso_square f hf (hf' := hf') (hi := hi) (hj := hj) hsq M
-  exact (by simpa only [Category.assoc] using
-    congrArg (· ≫ (detIso ((extendScalars j hj).mapIso e)).hom) h.symm)
+  exact (extendScalarsDetIso_square_assoc f hf (hf' := hf') (hi := hi) (hj := hj)
+    hsq M (detIso ((extendScalars j hj).mapIso e)).hom).symm
 
-private theorem baseChange_comparison_mapIso (hsq : f'.comp i = j.comp f)
-    (x : ScalarExtensionModel f hf) :
-    (isFiniteProjective τ').ι.mapIso
-      ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).obj x).comparison =
-      (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).app x.fst.obj ≪≫
-        (extendScalars j hj).mapIso ((isFiniteProjective τ).ι.mapIso x.comparison) := by
-  rw [baseChange_obj_comparison]
-  apply Iso.ext
-  exact congrArg (· ≫ (extendScalars j hj).map x.comparison.hom.hom)
-    ((extendScalarsFiniteProjectiveSquareIso_hom_app_hom (hf := hf) (hf' := hf')
-      (hi := hi) (hj := hj) hsq x.fst).trans
-      (extendScalarsSquareIso_hom_app (hf := hf) (hf' := hf')
-        (hi := hi) (hj := hj) hsq x.fst.obj).symm)
+private theorem detCoreBaseChange_comparison (hsq : f'.comp i = j.comp f)
+    (x : Core (ScalarExtensionModel f hf)) :
+    let B := baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
+    (extendScalars f' hf').map (extendScalarsDetIso i hi x.of.fst.obj).hom ≫
+        ((detCore f' hf').obj ⟨B.obj x.of⟩).of.comparison.hom.hom =
+      (B.obj ((detCore f hf).obj x).of).comparison.hom.hom ≫
+        (extendScalarsDetIso j hj x.of.snd.obj).hom := by
+  intro B
+  have hb := congrArg Iso.hom (baseChange_comparison_mapIso
+    (hf' := hf') (hi := hi) (hj := hj) hsq ((detCore f hf).obj x).of)
+  simp only [Functor.mapIso_hom, ObjectProperty.ι_map, Iso.trans_hom, Iso.app_hom] at hb
+  rw [detCore_obj_comparison_hom, hb, detCore_obj_comparison_hom]
+  dsimp only [B]
+  rw [baseChange_comparison_mapIso]
+  exact detCoreBaseChange_w (hf := hf) (hf' := hf')
+    (hi := hi) (hj := hj) hsq (M := x.of.fst.obj) (N := x.of.snd.obj)
+    ((isFiniteProjective τ).ι.mapIso x.of.comparison)
 
 /-- Determinant commutes with base change. Each component is the determinant comparison
 for scalar extension along the corresponding vertical map. -/
@@ -458,23 +470,9 @@ noncomputable def detCoreBaseChangeIso (hsq : f'.comp i = j.comp f) :
     ((isFiniteProjective σ').isoMk (extendScalarsDetIso i hi x.of.fst.obj))
     ((isFiniteProjective τ').isoMk (extendScalarsDetIso j hj x.of.snd.obj))
     (ObjectProperty.hom_ext _ <| by
-      let B := baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
-      simp only [ObjectProperty.FullSubcategory.comp_hom, Functor.id_map, Functor.comp_obj]
-      -- The core object of the composite functor reduces to the underlying model object.
-      -- The projection of its full-subcategory morphism reduces to the inclusion map.
-      erw [← comparison_eq_iso ((detCore f' hf').obj (B.core.obj x)).of,
-        detCore_obj_comparison_hom,
-        baseChange_comparison_mapIso (hf' := hf') (hi := hi) (hj := hj) hsq x.of]
-      have hb := congrArg Iso.hom (baseChange_comparison_mapIso
-        (hf' := hf') (hi := hi) (hj := hj) hsq ((detCore f hf).obj x).of)
-      simp only [Functor.mapIso_hom, ObjectProperty.ι_map, Iso.trans_hom, Iso.app_hom] at hb
-      -- Here the source is the base change of the determinant. Its comparison has
-      -- the same underlying hom after unfolding the local functor B and the inclusion.
-      erw [← comparison_eq_iso (B.obj ((detCore f hf).obj x).of), hb,
-        detCore_obj_comparison_hom]
-      exact detCoreBaseChange_w (hf := hf) (hf' := hf')
-        (hi := hi) (hj := hj) hsq (M := x.of.fst.obj) (N := x.of.snd.obj)
-        ((isFiniteProjective τ).ι.mapIso x.of.comparison)))) fun {x y} a ↦ by
+      simpa only [comparison_eq_iso, ObjectProperty.FullSubcategory.comp_hom, Functor.id_map,
+        Functor.comp_obj] using! detCoreBaseChange_comparison
+          (hf' := hf') (hi := hi) (hj := hj) hsq x))) fun {x y} a ↦ by
       apply CoreHom.ext
       apply Iso.ext
       apply hom_ext_of_faithful
@@ -484,21 +482,25 @@ noncomputable def detCoreBaseChangeIso (hsq : f'.comp i = j.comp f) :
       exact extendScalarsDetIso_hom_naturality_iso (M := x.of.fst.obj) (N := y.of.fst.obj) i hi
         ((π₁ _ _ ⋙ (isFiniteProjective σ).ι).mapIso a.iso)
 
+/-- The first component of the forward determinant comparison under base change. -/
 @[simp] theorem detCoreBaseChangeIso_hom_app_fst (hsq : f'.comp i = j.comp f)
     (x : Core (ScalarExtensionModel f hf)) :
     ((detCoreBaseChangeIso (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app x).iso.hom.fst.hom =
       (extendScalarsDetIso i hi x.of.fst.obj).hom := (rfl)
 
+/-- The second component of the forward determinant comparison under base change. -/
 @[simp] theorem detCoreBaseChangeIso_hom_app_snd (hsq : f'.comp i = j.comp f)
     (x : Core (ScalarExtensionModel f hf)) :
     ((detCoreBaseChangeIso (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app x).iso.hom.snd.hom =
       (extendScalarsDetIso j hj x.of.snd.obj).hom := (rfl)
 
+/-- The first component of the inverse determinant comparison under base change. -/
 @[simp] theorem detCoreBaseChangeIso_inv_app_fst (hsq : f'.comp i = j.comp f)
     (x : Core (ScalarExtensionModel f hf)) :
     ((detCoreBaseChangeIso (hf' := hf') (hi := hi) (hj := hj) hsq).inv.app x).iso.hom.fst.hom =
       (extendScalarsDetIso i hi x.of.fst.obj).inv := (rfl)
 
+/-- The second component of the inverse determinant comparison under base change. -/
 @[simp] theorem detCoreBaseChangeIso_inv_app_snd (hsq : f'.comp i = j.comp f)
     (x : Core (ScalarExtensionModel f hf)) :
     ((detCoreBaseChangeIso (hf' := hf') (hi := hi) (hj := hj) hsq).inv.app x).iso.hom.snd.hom =

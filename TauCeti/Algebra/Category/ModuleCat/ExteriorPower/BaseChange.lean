@@ -24,6 +24,7 @@ powers of quasicoherent sheaves on affine schemes.
 For finite projective modules, `projectiveDeterminant` also commutes with arbitrary extension
 of scalars, compatibly with `projectiveDeterminantOfExteriorPower` and
 `projectiveDeterminantComponent`. Neither flatness nor constant rank is required.
+These base changes are compatible with `ModuleCat.extendScalarsComp`.
 
 ## References
 

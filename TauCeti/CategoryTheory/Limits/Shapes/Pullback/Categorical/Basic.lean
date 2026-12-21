@@ -26,9 +26,8 @@ variable {A : Type u₁} {B : Type u₂} {C : Type u₃}
   [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} C]
   (F : A ⥤ B) (G : C ⥤ B)
 
-/-- Regard an invertible comparison as an arrow in the comma category. The definition
-is exposed so the source and target of each projected morphism reduce to the corresponding
-pullback components in the exported projection lemmas. -/
+/-- Regard an invertible comparison as an arrow in the comma category. -/
+-- Expose the endpoints of projected morphisms for the exported projection lemmas.
 @[expose, simps] def toComma : F ⊡ G ⥤ Comma F G where
   obj x := ⟨x.fst, x.snd, x.iso.hom⟩
   map f := ⟨f.fst, f.snd, f.w⟩

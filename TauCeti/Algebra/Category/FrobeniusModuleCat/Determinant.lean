@@ -19,6 +19,8 @@ again finite projective and invertible over `R`.
 
 This file establishes the standard API for `det`:
 
+* naturality of `extendScalarsDetIso` and compatibility with iterated scalar extension and
+  commuting squares of ring maps;
 * compatibility with the inclusion `projectiveDeterminantOfExteriorPower` and projection
   `projectiveDeterminantComponent` on each rank piece, identifying `M.det` with `⋀ʳ M` in constant
   rank `r` (`detConstantRankIso`) and with `⋀^{finrank} M` for finite free carriers (`detFreeIso`);
@@ -548,7 +550,7 @@ variable {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
     extendScalarsDetIso_hom_hom_f, detIso_hom_hom_f, Iso.app_hom]
   exact extendScalarsProjectiveDeterminantIso_comp f g M.carrier _
 
-private theorem det_congr {f' : R →+* S} (hf' : f'.comp σ = τ.comp f') (e : f = f')
+@[reassoc] private theorem det_congr {f' : R →+* S} (hf' : f'.comp σ = τ.comp f') (e : f = f')
     (M : FrobeniusModuleCat σ) [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
     let E := eqToIso (extendScalars_congr (hf := hf) (hg := hf') e)
     E.hom.app M.det ≫ (extendScalarsDetIso f' hf' M).hom =
@@ -566,7 +568,7 @@ variable {R' S' : Type u} [CommRing R'] [CommRing S']
   {j : S →+* S'} {hj : j.comp τ = τ'.comp j}
 
 /-- The two iterated determinant comparisons agree around a commuting square. -/
-theorem extendScalarsDetIso_square (hsq : f'.comp i = j.comp f)
+@[reassoc] theorem extendScalarsDetIso_square (hsq : f'.comp i = j.comp f)
     (M : FrobeniusModuleCat σ) [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
     (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M.det ≫
       (extendScalars j hj).map (extendScalarsDetIso f hf M).hom ≫
@@ -592,9 +594,8 @@ theorem extendScalarsDetIso_square (hsq : f'.comp i = j.comp f)
   simp only [Iso.trans_hom, Iso.app_hom] at heh
   rw [Iso.app_hom, ← Category.assoc, heh, Category.assoc]
   dsimp only [B, C, A]
-  rw [extendScalarsDetIso_comp, ← Category.assoc, det_congr _ _ _ hsq]
-  rw [← Category.assoc _ (extendScalarsDetIso f' hf' _).hom, ← Category.assoc,
-    extendScalarsDetIso_comp, Category.assoc, Category.assoc]
+  rw [extendScalarsDetIso_comp, det_congr_assoc _ _ _ hsq]
+  rw [extendScalarsDetIso_comp_assoc]
   have hd := congrArg (fun e ↦ (detIso
     (M := (extendScalars (f'.comp i) (RingHom.comp_intertwines hi hf')).obj M)
     (N := (extendScalars j hj).obj ((extendScalars f hf).obj M)) e).hom) (he M)

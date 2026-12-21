@@ -15,7 +15,9 @@ public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 For additive functors `F : A ⥤ B` and `G : C ⥤ B` between preadditive categories, the categorical
 pullback `F ⊡ G` inherits a preadditive structure with componentwise addition and zero morphisms,
 and both projections `π₁ F G` and `π₂ F G` are additive. A functor into `F ⊡ G` is additive
-whenever its compositions with both projections are additive. When `A` and `C` have zero
+whenever its compositions with both projections are additive. The componentwise bicone is a
+bilimit under preservation of zero morphisms and of the two relevant biproducts, without
+additivity. When `A` and `C` have zero
 objects (respectively binary biproducts), so does `F ⊡ G`, computed componentwise using the
 preserved zero objects (respectively biproducts) in `B`. The fully faithful embedding
 `toComma F G` into the comma category is additive.
@@ -112,7 +114,109 @@ variable (x y : F ⊡ G) [HasBinaryBiproduct x.fst y.fst] [HasBinaryBiproduct x.
 @[simp] theorem binaryBicone_inr_snd :
     (binaryBicone x y).inr.snd = biprod.inr := (rfl)
 
+-- The maps into and out of the bicone reduce to maps between the component biproducts.
+-- The rewrites below unfold the projections of its point to match the comparison maps.
+private noncomputable def binaryBiconeIsLimit : IsLimit (binaryBicone x y).toCone :=
+  BinaryFan.isLimitMk
+    (fun s ↦ ⟨biprod.lift s.fst.fst s.snd.fst, biprod.lift s.fst.snd s.snd.snd, by
+      erw [binaryBicone_pt_iso, Iso.trans_hom, ← Category.assoc, biprod.map_lift_mapBiprod]
+      apply (cancel_mono (G.mapBiprod x.snd y.snd).hom).mp
+      erw [Iso.trans_hom, Iso.symm_hom, Category.assoc, Category.assoc, Iso.inv_hom_id,
+        Category.comp_id, Category.assoc, biprod.map_lift_mapBiprod]
+      apply biprod.hom_ext
+      · erw [Category.assoc, biprod.mapIso_hom, biprod.map_fst, ← Category.assoc,
+          biprod.lift_fst, Category.assoc, biprod.lift_fst, s.fst.w]
+      · erw [Category.assoc, biprod.mapIso_hom, biprod.map_snd, ← Category.assoc,
+          biprod.lift_snd, Category.assoc, biprod.lift_snd, s.snd.w]⟩)
+    (fun _ ↦ hom_ext (biprod.lift_fst ..) (biprod.lift_fst ..))
+    (fun _ ↦ hom_ext (biprod.lift_snd ..) (biprod.lift_snd ..))
+    (fun _ _ h₁ h₂ ↦ hom_ext
+      (biprod.hom_ext _ _ (by rw [biprod.lift_fst]; exact congrArg Hom.fst h₁)
+        (by rw [biprod.lift_snd]; exact congrArg Hom.fst h₂))
+      (biprod.hom_ext _ _ (by rw [biprod.lift_fst]; exact congrArg Hom.snd h₁)
+        (by rw [biprod.lift_snd]; exact congrArg Hom.snd h₂)))
+
+private noncomputable def binaryBiconeIsColimit : IsColimit (binaryBicone x y).toCocone :=
+  BinaryCofan.isColimitMk
+    (fun s ↦ ⟨biprod.desc s.inl.fst s.inr.fst, biprod.desc s.inl.snd s.inr.snd, by
+      erw [binaryBicone_pt_iso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Category.assoc,
+        Category.assoc, biprod.mapBiprod_inv_map_desc, ← biprod.mapBiprod_hom_desc]
+      erw [Category.assoc]
+      congr 1
+      apply biprod.hom_ext'
+      · erw [← Category.assoc, biprod.inl_desc, ← Category.assoc, biprod.mapIso_hom,
+          biprod.inl_map, Category.assoc, biprod.inl_desc, s.inl.w]
+      · erw [← Category.assoc, biprod.inr_desc, ← Category.assoc, biprod.mapIso_hom,
+          biprod.inr_map, Category.assoc, biprod.inr_desc, s.inr.w]⟩)
+    (fun _ ↦ hom_ext (biprod.inl_desc ..) (biprod.inl_desc ..))
+    (fun _ ↦ hom_ext (biprod.inr_desc ..) (biprod.inr_desc ..))
+    (fun _ _ h₁ h₂ ↦ hom_ext
+      (biprod.hom_ext' _ _ (by rw [biprod.inl_desc]; exact congrArg Hom.fst h₁)
+        (by rw [biprod.inr_desc]; exact congrArg Hom.fst h₂))
+      (biprod.hom_ext' _ _ (by rw [biprod.inl_desc]; exact congrArg Hom.snd h₁)
+        (by rw [biprod.inr_desc]; exact congrArg Hom.snd h₂)))
+
+/-- The componentwise binary bicone is a bilimit when both functors preserve this pair. -/
+noncomputable def binaryBiconeIsBilimit : (binaryBicone x y).IsBilimit where
+  isLimit := binaryBiconeIsLimit x y
+  isColimit := binaryBiconeIsColimit x y
+
+instance preservesBinaryBiproductπ₁ : PreservesBinaryBiproduct x y (π₁ F G) :=
+  preservesBinaryBiproduct_of_mapBinaryBicone _ (binaryBiconeIsBilimit x y)
+    (BinaryBiproduct.isBilimit x.fst y.fst)
+
+instance preservesBinaryBiproductπ₂ : PreservesBinaryBiproduct x y (π₂ F G) :=
+  preservesBinaryBiproduct_of_mapBinaryBicone _ (binaryBiconeIsBilimit x y)
+    (BinaryBiproduct.isBilimit x.snd y.snd)
+
 end BinaryBicone
+
+section BinaryBiproducts
+
+variable [PreservesBinaryBiproducts F] [PreservesBinaryBiproducts G]
+
+/-- Pullbacks of functors preserving binary biproducts have componentwise binary biproducts. -/
+instance instHasBinaryBiproducts [HasBinaryBiproducts A] [HasBinaryBiproducts C] :
+    HasBinaryBiproducts (F ⊡ G) where
+  has_binary_biproduct x y :=
+    HasBinaryBiproduct.mk ⟨binaryBicone x y, binaryBiconeIsBilimit x y⟩
+
+/-- The comparison of the canonical binary biproduct is the biproduct of the two comparisons,
+transported along the projection and functor biproduct isomorphisms. -/
+@[simp] theorem biprod_iso [HasBinaryBiproducts A] [HasBinaryBiproducts C] (x y : F ⊡ G) :
+    (x ⊞ y).iso =
+      (F.mapIso ((π₁ F G).mapBiprod x y) ≪≫ F.mapBiprod x.fst y.fst) ≪≫
+        biprod.mapIso x.iso y.iso ≪≫
+        (G.mapIso ((π₂ F G).mapBiprod x y) ≪≫ G.mapBiprod x.snd y.snd).symm := by
+  let eF : F.obj (x ⊞ y).fst ≅ F.obj x.fst ⊞ F.obj y.fst := (π₁ F G ⋙ F).mapBiprod x y
+  let eG : G.obj (x ⊞ y).snd ≅ G.obj x.snd ⊞ G.obj y.snd := (π₂ F G ⋙ G).mapBiprod x y
+  refine Eq.trans (b := eF ≪≫ biprod.mapIso x.iso y.iso ≪≫ eG.symm) ?_ ?_
+  swap
+  · exact congrArg₂ (fun a b ↦ a ≪≫ biprod.mapIso x.iso y.iso ≪≫ b.symm)
+      ((π₁ F G).mapBiprod_comp F x y)
+      ((π₂ F G).mapBiprod_comp G x y)
+  apply Iso.ext
+  apply (cancel_mono eG.hom).mp
+  -- Express the composite isomorphism as the three underlying comparison maps.
+  change _ ≫ eG.hom = (eF.hom ≫ (biprod.mapIso x.iso y.iso).hom ≫ eG.inv) ≫ eG.hom
+  rw [Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  have hF₁ : eF.hom ≫ biprod.fst = F.map (biprod.fst : x ⊞ y ⟶ x).fst :=
+    biprod.lift_fst (F.map (biprod.fst : x ⊞ y ⟶ x).fst) (F.map (biprod.snd : x ⊞ y ⟶ y).fst)
+  have hF₂ : eF.hom ≫ biprod.snd = F.map (biprod.snd : x ⊞ y ⟶ y).fst :=
+    biprod.lift_snd (F.map (biprod.fst : x ⊞ y ⟶ x).fst) (F.map (biprod.snd : x ⊞ y ⟶ y).fst)
+  have hG₁ : eG.hom ≫ biprod.fst = G.map (biprod.fst : x ⊞ y ⟶ x).snd :=
+    biprod.lift_fst (G.map (biprod.fst : x ⊞ y ⟶ x).snd) (G.map (biprod.snd : x ⊞ y ⟶ y).snd)
+  have hG₂ : eG.hom ≫ biprod.snd = G.map (biprod.snd : x ⊞ y ⟶ y).snd :=
+    biprod.lift_snd (G.map (biprod.fst : x ⊞ y ⟶ x).snd) (G.map (biprod.snd : x ⊞ y ⟶ y).snd)
+  apply biprod.hom_ext
+  · rw [Category.assoc, hG₁, Category.assoc, biprod.mapIso_hom, biprod.map_fst,
+      ← Category.assoc, hF₁]
+    exact (biprod.fst : x ⊞ y ⟶ x).w.symm
+  · rw [Category.assoc, hG₂, Category.assoc, biprod.mapIso_hom, biprod.map_snd,
+      ← Category.assoc, hF₂]
+    exact (biprod.snd : x ⊞ y ⟶ y).w.symm
+
+end BinaryBiproducts
 
 /-- An object of the categorical pullback is zero exactly when its two components are zero. -/
 theorem isZero_iff {x : F ⊡ G} : IsZero x ↔ IsZero x.fst ∧ IsZero x.snd := by
@@ -206,59 +310,5 @@ theorem _root_.CategoryTheory.Functor.additive_of_comp_categoricalPullback_π
   map_add := fun {_ _} f g ↦ hom_ext
     ((K ⋙ π₁ F G).map_add (f := f) (g := g))
     ((K ⋙ π₂ F G).map_add (f := f) (g := g))
-
-section BinaryBiproducts
-
-/-- The componentwise binary bicone in `F ⊡ G` is a bilimit. -/
-noncomputable def binaryBiconeIsBilimit (x y : F ⊡ G)
-    [HasBinaryBiproduct x.fst y.fst] [HasBinaryBiproduct x.snd y.snd] :
-    (binaryBicone x y).IsBilimit :=
-  isBinaryBilimitOfTotal (binaryBicone x y) <| hom_ext
-    (biprod.total (X := x.fst) (Y := y.fst))
-    (biprod.total (X := x.snd) (Y := y.snd))
-
-/-- The categorical pullback of additive functors between preadditive categories with binary
-biproducts has binary biproducts. -/
-instance instHasBinaryBiproducts [HasBinaryBiproducts A] [HasBinaryBiproducts C] :
-    HasBinaryBiproducts (F ⊡ G) where
-  has_binary_biproduct x y :=
-    HasBinaryBiproduct.mk ⟨binaryBicone x y, binaryBiconeIsBilimit x y⟩
-
-/-- The comparison of the canonical binary biproduct is the biproduct of the two comparisons,
-transported along the projection and functor biproduct isomorphisms. -/
-@[simp] theorem biprod_iso [HasBinaryBiproducts A] [HasBinaryBiproducts C] (x y : F ⊡ G) :
-    (x ⊞ y).iso =
-      (F.mapIso ((π₁ F G).mapBiprod x y) ≪≫ F.mapBiprod x.fst y.fst) ≪≫
-        biprod.mapIso x.iso y.iso ≪≫
-        (G.mapIso ((π₂ F G).mapBiprod x y) ≪≫ G.mapBiprod x.snd y.snd).symm := by
-  let eF : F.obj (x ⊞ y).fst ≅ F.obj x.fst ⊞ F.obj y.fst := (π₁ F G ⋙ F).mapBiprod x y
-  let eG : G.obj (x ⊞ y).snd ≅ G.obj x.snd ⊞ G.obj y.snd := (π₂ F G ⋙ G).mapBiprod x y
-  refine Eq.trans (b := eF ≪≫ biprod.mapIso x.iso y.iso ≪≫ eG.symm) ?_ ?_
-  swap
-  · exact congrArg₂ (fun a b ↦ a ≪≫ biprod.mapIso x.iso y.iso ≪≫ b.symm)
-      ((π₁ F G).mapBiprod_comp F x y)
-      ((π₂ F G).mapBiprod_comp G x y)
-  apply Iso.ext
-  apply (cancel_mono eG.hom).mp
-  -- Express the composite isomorphism as the three underlying comparison maps.
-  change _ ≫ eG.hom = (eF.hom ≫ (biprod.mapIso x.iso y.iso).hom ≫ eG.inv) ≫ eG.hom
-  rw [Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  have hF₁ : eF.hom ≫ biprod.fst = F.map (biprod.fst : x ⊞ y ⟶ x).fst :=
-    biprod.lift_fst (F.map (biprod.fst : x ⊞ y ⟶ x).fst) (F.map (biprod.snd : x ⊞ y ⟶ y).fst)
-  have hF₂ : eF.hom ≫ biprod.snd = F.map (biprod.snd : x ⊞ y ⟶ y).fst :=
-    biprod.lift_snd (F.map (biprod.fst : x ⊞ y ⟶ x).fst) (F.map (biprod.snd : x ⊞ y ⟶ y).fst)
-  have hG₁ : eG.hom ≫ biprod.fst = G.map (biprod.fst : x ⊞ y ⟶ x).snd :=
-    biprod.lift_fst (G.map (biprod.fst : x ⊞ y ⟶ x).snd) (G.map (biprod.snd : x ⊞ y ⟶ y).snd)
-  have hG₂ : eG.hom ≫ biprod.snd = G.map (biprod.snd : x ⊞ y ⟶ y).snd :=
-    biprod.lift_snd (G.map (biprod.fst : x ⊞ y ⟶ x).snd) (G.map (biprod.snd : x ⊞ y ⟶ y).snd)
-  apply biprod.hom_ext
-  · rw [Category.assoc, hG₁, Category.assoc, biprod.mapIso_hom, biprod.map_fst,
-      ← Category.assoc, hF₁]
-    exact (biprod.fst : x ⊞ y ⟶ x).w.symm
-  · rw [Category.assoc, hG₂, Category.assoc, biprod.mapIso_hom, biprod.map_snd,
-      ← Category.assoc, hF₂]
-    exact (biprod.snd : x ⊞ y ⟶ y).w.symm
-
-end BinaryBiproducts
 
 end CategoryTheory.Limits.CategoricalPullback

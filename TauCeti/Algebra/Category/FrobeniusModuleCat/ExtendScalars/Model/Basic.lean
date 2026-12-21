@@ -411,6 +411,21 @@ theorem baseChange_obj_comparison (hsq : f'.comp i = j.comp f) (x : ScalarExtens
         (extendScalarsFiniteProjective j hj).mapIso x.comparison :=
   (rfl)
 
+/-- Forgetting projectivity identifies the model comparison with the scalar extension square. -/
+theorem baseChange_comparison_mapIso (hsq : f'.comp i = j.comp f)
+    (x : ScalarExtensionModel f hf) :
+    (isFiniteProjective τ').ι.mapIso
+      ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).obj x).comparison =
+      (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).app x.fst.obj ≪≫
+        (extendScalars j hj).mapIso ((isFiniteProjective τ).ι.mapIso x.comparison) := by
+  rw [baseChange_obj_comparison]
+  apply Iso.ext
+  exact congrArg (· ≫ (extendScalars j hj).map x.comparison.hom.hom)
+    ((extendScalarsFiniteProjectiveSquareIso_hom_app_hom (hf := hf) (hf' := hf')
+      (hi := hi) (hj := hj) hsq x.fst).trans
+      (extendScalarsSquareIso_hom_app (hf := hf) (hf' := hf')
+        (hi := hi) (hj := hj) hsq x.fst.obj).symm)
+
 @[simp] theorem baseChangeComparison_hom_app (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :
     (baseChangeComparison (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app x =
