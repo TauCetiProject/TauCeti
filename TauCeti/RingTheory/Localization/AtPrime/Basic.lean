@@ -93,7 +93,7 @@ end Ideal
 namespace IsLocalization.AtPrime
 
 /-- The quotient by a prime embeds into the residue field of a localization at that prime. -/
-theorem injective_quotientLift_residue {B L : Type*}
+theorem quotient_lift_residue_injective {B L : Type*}
     [CommRing B] [CommRing L] [IsLocalRing L] [Algebra B L]
     (𝔭 : Ideal B) [𝔭.IsPrime] [IsLocalization.AtPrime L 𝔭]
     (h : ∀ b ∈ 𝔭, ((IsLocalRing.residue L).comp (algebraMap B L)) b = 0) :

@@ -129,7 +129,7 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
       g.algebraMap_stalkAlgebraOfApplyEq hgη, TopCat.Presheaf.stalkCongr_hom]
   have hψφ : ψ.comp (h.stalkMap p).hom = eg.toRingHom.comp b₀ := by
     simpa only [heg, h.algebraMap_stalkAlgebraOfApplyEq_rfl p] using
-      algebraMap_stalkAlgebraOfApplyEq_comp Pp.blowupToBase h g Py.blowupToBase
+      algebraMap_stalkAlgebraOfApplyEq_comp_congr Pp.blowupToBase h g Py.blowupToBase
         hcomm.symm hηp_p hgη rfl hηy_p
   have hdimηy : ringKrullDim (Py.blowup.presheaf.stalk ηy) = 1 := by
     rw [ringKrullDim_stalk_eq_coheight, hηy_co, WithBot.coe_one]

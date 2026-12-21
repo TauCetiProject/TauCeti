@@ -268,7 +268,7 @@ lemma transcendental_residue_affineBlowupChartRatio
     Ideal.Quotient.lift 𝔭 ((IsLocalRing.residue L).comp (algebraMap B L)) fun b hb ↦ by
       rw [RingHom.comp_apply, IsLocalRing.residue_eq_zero_iff,
         ← IsLocalization.AtPrime.map_eq_maximalIdeal 𝔭 L]; exact Ideal.mem_map_of_mem _ hb
-  have hψ : Function.Injective ψ := IsLocalization.AtPrime.injective_quotientLift_residue 𝔭 _
+  have hψ : Function.Injective ψ := IsLocalization.AtPrime.quotient_lift_residue_injective 𝔭 _
   let g := ψ.comp e.symm.toRingHom
   have hg : Function.Injective g := hψ.comp e.symm.injective
   have hsq : (algebraMap (IsLocalRing.ResidueField A') (IsLocalRing.ResidueField L)).comp

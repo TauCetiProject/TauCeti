@@ -29,7 +29,7 @@ The germ and stalk-algebra declarations above are adapted from the
 [lookahead formalization](https://github.com/roed-math/TauCeti-w2-fresh/tree/678c1bad7a8c53d6cffb49946b9fefc73d4c0435).
 
 The stalk maps and the corresponding algebra maps commute around a commutative square of schemes
-(`stalkMap_comp_congr` and `algebraMap_stalkAlgebraOfApplyEq_comp`). On affine spectra,
+(`stalkMap_comp_congr` and `algebraMap_stalkAlgebraOfApplyEq_comp_congr`). On affine spectra,
 `toStalk_stalkCongr_stalkMap_spec` gives the naturality of the map from the ring to its stalk.
 -/
 
@@ -131,7 +131,7 @@ lemma stalkMap_comp_congr {A B C D : Scheme.{u}}
   rfl
 
 /-- The stalk algebra maps at corresponding points of a commutative square commute. -/
-theorem algebraMap_stalkAlgebraOfApplyEq_comp {A B C D : Scheme.{u}}
+theorem algebraMap_stalkAlgebraOfApplyEq_comp_congr {A B C D : Scheme.{u}}
     (f₁ : A ⟶ B) (g₁ : B ⟶ D) (f₂ : A ⟶ C) (g₂ : C ⟶ D) (hcomm : f₁ ≫ g₁ = f₂ ≫ g₂)
     {a : A} {b : B} {c : C} {d : D}
     (hb : f₁ a = b) (hc : f₂ a = c) (hd₁ : g₁ b = d) (hd₂ : g₂ c = d) :
