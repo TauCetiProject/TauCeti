@@ -11,8 +11,11 @@ public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.Optimization.LipschitzSmooth.Integrability
 import TauCeti.Analysis.Optimization.SubgradientMethod
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.Independence.CondExp
 
 /-!
@@ -30,8 +33,8 @@ step obeys two conditional bounds. For `K`-smooth `f`,
 `E[f (x (n + 1)) | ℱ n] ≤ f (x n) - η n * (1 - K * η n / 2) * ‖∇ f (x n)‖ ^ 2 +
   K * η n ^ 2 * σ ^ 2 / 2`,
 
-which is the sufficient decrease of a gradient step up to a variance term, and for convex `f`,
-`0 ≤ η n` and every point `u`,
+which is the sufficient decrease of a gradient step up to a variance term, and for convex
+differentiable `f`, `0 ≤ η n` and every point `u`,
 
 `E[‖x (n + 1) - u‖ ^ 2 | ℱ n] ≤ ‖x n - u‖ ^ 2 - 2 * η n * (f (x n) - f u) +
   η n ^ 2 * (‖∇ f (x n)‖ ^ 2 + σ ^ 2)`.
@@ -53,10 +56,13 @@ below by `m`: with a constant step `0 < η`, `η * K ≤ 1`, the average of
   most `σ ^ 2` form such an oracle.
 * `TauCeti.IsSGD.memLp_iterate`, `TauCeti.IsSGD.memLp_gradient`,
   `TauCeti.IsSGD.integrable_apply_iterate`: integrability along the iterates.
+* `TauCeti.IsSGD.condExp_norm_sub_smul_oracle_sq`: the exact conditional mean square of a step
+  from a known point along a multiple of the oracle, as a squared mean plus a variance.
 * `TauCeti.IsSGD.condExp_apply_succ_le`: the one-step bound for smooth functions.
 * `TauCeti.IsSGD.condExp_norm_succ_sub_sq_le_gradientStep`: a stochastic step is, in conditional
   mean square, no further from `u` than the exact gradient step, up to `η n ^ 2 * σ ^ 2`.
-* `TauCeti.IsSGD.condExp_norm_succ_sub_sq_le`: the one-step bound for convex functions.
+* `TauCeti.IsSGD.condExp_norm_succ_sub_sq_le`: the one-step bound for convex differentiable
+  functions.
 * `TauCeti.sgd_nonconvex_rate`: the rate for nonconvex smooth functions.
 
 ## References
@@ -96,20 +102,6 @@ structure IsSGD (ℱ : Filtration ℕ m₀) (P : Measure Ω) (f : E → ℝ) (η
   /-- The conditional variance of the oracle is at most `σ ^ 2`. -/
   variance : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] ≤ᵐ[P] fun _ ↦ σ ^ 2
 
-/-- A `K`-smooth function of a square integrable random point is integrable. -/
-theorem LipschitzSmoothWith.integrable_comp [IsFiniteMeasure P] (hf : LipschitzSmoothWith ℝ K f)
-    {X : Ω → E} (hX : MemLp X 2 P) : Integrable (fun ω ↦ f (X ω)) P := by
-  have hbound : Integrable (fun ω ↦ |f 0| + ‖∇ f 0‖ * ‖X ω‖ + K / 2 * ‖X ω‖ ^ 2) P :=
-    ((integrable_const _).add ((hX.integrable one_le_two).norm.const_mul _)).add
-      ((hX.integrable_norm_pow two_ne_zero).const_mul _)
-  refine hbound.mono' (hf.differentiable.continuous.comp_aestronglyMeasurable
-    hX.aestronglyMeasurable) (.of_forall fun ω ↦ ?_)
-  have h := abs_le.1 (hf.abs_sub_sub_inner_gradient_le 0 (X ω))
-  have hi := abs_le.1 (abs_real_inner_le_norm (∇ f 0) (X ω))
-  rw [sub_zero] at h
-  rw [Real.norm_eq_abs, abs_le]
-  constructor <;> linarith [neg_abs_le (f 0), le_abs_self (f 0)]
-
 namespace IsSGD
 
 /-- **The additive noise model.** Let `∇ f` be Lipschitz and let `ξ n` be square integrable
@@ -131,30 +123,26 @@ theorem of_indep_noise [IsFiniteMeasure P] {ξ : ℕ → Ω → E} (hL : Lipschi
       have ih' := ih.mono (ℱ.mono n.le_succ)
       rw [funext (hstep n)]
       exact ih'.sub (((hL.continuous.comp_stronglyMeasurable ih').add (hξ n)).const_smul (η n))
-  have hG {n : ℕ} (hn : MemLp (x n) 2 P) : MemLp (fun ω ↦ ∇ f (x n ω)) 2 P := by
-    have h0 : LipschitzWith K fun y ↦ ∇ f y - ∇ f 0 := by
-      simpa using hL.sub (LipschitzWith.const (∇ f 0))
-    refine ((h0.comp_memLp (sub_self _) hn).add (memLp_const (∇ f 0))).ae_eq (.of_forall fun ω ↦ ?_)
-    exact sub_add_cancel _ _
   have hx₂ (n : ℕ) : MemLp (x n) 2 P := by
     induction n with
     | zero => exact hx
     | succ n ih =>
       rw [funext (hstep n)]
-      exact ih.sub (((hG ih).add (hξ₂ n)).const_smul (η n))
+      exact ih.sub (((hL.comp_memLp_of_isFiniteMeasure ih).add (hξ₂ n)).const_smul (η n))
   have hξm (n : ℕ) : StronglyMeasurable[(borel E).comap (ξ n)] (ξ n) := by
     borelize E
     exact stronglyMeasurable_iff_measurable_separable.2
       ⟨comap_measurable _, (hξ n).isSeparable_range⟩
   refine ⟨hstep, hadapted, fun n ↦ ((hL.continuous.comp_stronglyMeasurable
       ((hadapted n).mono (ℱ.mono n.le_succ))).add (hξ n)),
-    fun n ↦ ((hG (hx₂ n)).add (hξ₂ n)).integrable_norm_pow two_ne_zero, fun n ↦ ?_, fun n ↦ ?_⟩
-  · filter_upwards [condExp_add ((hG (hx₂ n)).integrable one_le_two)
-      ((hξ₂ n).integrable one_le_two) (ℱ n),
+    fun n ↦ ((hL.comp_memLp_of_isFiniteMeasure (hx₂ n)).add (hξ₂ n)).integrable_norm_pow
+      two_ne_zero, fun n ↦ ?_, fun n ↦ ?_⟩
+  · have hG := (hL.comp_memLp_of_isFiniteMeasure (hx₂ n)).integrable one_le_two
+    filter_upwards [condExp_add hG ((hξ₂ n).integrable one_le_two) (ℱ n),
       (hind n).condExp_ae_eq_integral (ℱ.le n) (hξm n).aestronglyMeasurable] with ω h₁ h₂
     refine h₁.trans ?_
     rw [Pi.add_apply, h₂, hmean, add_zero, condExp_of_stronglyMeasurable (ℱ.le n)
-      (hL.continuous.comp_stronglyMeasurable (hadapted n)) ((hG (hx₂ n)).integrable one_le_two)]
+      (hL.continuous.comp_stronglyMeasurable (hadapted n)) hG]
   · simp only [add_sub_cancel_left]
     filter_upwards [(hind n).condExp_ae_eq_integral (ℱ.le n)
       ((hξm n).norm.pow 2).aestronglyMeasurable] with ω hω
@@ -202,9 +190,10 @@ theorem integrable_apply_iterate [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x 
 
 /-! ### One-step bounds -/
 
-/-- Conditional bias–variance splitting of a step from a point `y` known at time `n` along a
-multiple of the oracle. -/
-private theorem condExp_norm_sub_smul_oracle_sq [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x g)
+/-- **Conditional bias–variance splitting.** For a square integrable point `y` known at time `n`
+and a real `c`, the conditional mean square of `y - c • g n` is exactly the squared norm of its
+conditional mean `y - c • ∇ f (x n)` plus `c ^ 2` times the conditional variance of the oracle. -/
+theorem condExp_norm_sub_smul_oracle_sq [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x g)
     (n : ℕ) {y : Ω → E} (hy : AEStronglyMeasurable[ℱ n] y P) (hy₂ : MemLp y 2 P) (c : ℝ) :
     P[fun ω ↦ ‖y ω - c • g n ω‖ ^ 2 | ℱ n] =ᵐ[P] fun ω ↦
       ‖y ω - c • ∇ f (x n ω)‖ ^ 2 +
@@ -216,12 +205,13 @@ private theorem condExp_norm_sub_smul_oracle_sq [IsFiniteMeasure P] (h : IsSGD �
   have hvar : (fun ω ↦ ‖P[fun ω ↦ c • g n ω | ℱ n] ω - c • g n ω‖ ^ 2) =ᵐ[P]
       c ^ 2 • fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 := by
     filter_upwards [hmean] with ω hω
-    rw [hω, ← smul_sub, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, norm_sub_rev,
-      Pi.smul_apply, smul_eq_mul]
+    rw [hω, norm_sub_rev, ← smul_sub]
+    simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, Pi.smul_apply, smul_eq_mul]
   filter_upwards [MeasureTheory.condExp_norm_sub_sq_ae_eq_add_condExp (ℱ.le n) hy hy₂ hcg,
     hmean, condExp_congr_ae (m := ℱ n) hvar,
     condExp_smul (μ := P) (c ^ 2) (fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2) (ℱ n)] with ω h₁ h₂ h₃ h₄
-  rw [h₁, h₂, h₃, h₄, Pi.smul_apply, smul_eq_mul]
+  simp only [Pi.smul_apply, smul_eq_mul] at h₄
+  rw [h₁, h₂, h₃, h₄]
 
 /-- The conditional second moment of the oracle is at most the squared norm of the gradient plus
 `σ ^ 2`. -/
@@ -242,42 +232,46 @@ theorem condExp_apply_succ_le [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x g)
     (hf : LipschitzSmoothWith ℝ K f) (hx : MemLp (x 0) 2 P) (n : ℕ) :
     P[fun ω ↦ f (x (n + 1) ω) | ℱ n] ≤ᵐ[P] fun ω ↦
       f (x n ω) - η n * (1 - K * η n / 2) * ‖∇ f (x n ω)‖ ^ 2 + K * η n ^ 2 * σ ^ 2 / 2 := by
-  have hgi := (h.memLp_oracle n).integrable one_le_two
   have hfi := h.integrable_apply_iterate hf hx n
-  have hin : Integrable (fun ω ↦ innerSL ℝ (∇ f (x n ω)) (g n ω)) P :=
-    memLp_one_iff_integrable.1 <| (h.memLp_gradient n).of_bilin (fun u v ↦ innerSL ℝ u v) 1
-      (h.memLp_oracle n) continuous_inner
-      (.of_forall fun ω ↦ by simpa only [innerSL_apply_apply, one_mul] using
-        nnNorm_inner_le_nnNorm _ _)
+  have hin : Integrable (fun ω ↦ ⟪∇ f (x n ω), g n ω⟫) P :=
+    (h.memLp_gradient n).integrable_inner (h.memLp_oracle n)
   have h₁ := hin.smul (-η n)
   have h₂ := (h.integrable_sq n).smul (K * η n ^ 2 / 2)
   -- The quadratic upper bound at `x n`, evaluated at the next iterate.
   have hle : (fun ω ↦ f (x (n + 1) ω)) ≤ᵐ[P] (fun ω ↦ f (x n ω)) +
-      (-η n) • (fun ω ↦ innerSL ℝ (∇ f (x n ω)) (g n ω)) +
+      (-η n) • (fun ω ↦ ⟪∇ f (x n ω), g n ω⟫) +
         (K * η n ^ 2 / 2) • fun ω ↦ ‖g n ω‖ ^ 2 := .of_forall fun ω ↦ by
+    have hdisp : x (n + 1) ω - x n ω = -(η n • g n ω) := by rw [h.step n ω, sub_sub_cancel_left]
     have hq := hf.le_add_inner_gradient_add (x n ω) (x (n + 1) ω)
-    rw [h.step n ω, sub_sub_cancel_left, inner_neg_right, real_inner_smul_right, norm_neg,
-      norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, ← h.step n ω] at hq
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, innerSL_apply_apply]
+    simp only [hdisp, inner_neg_right, real_inner_smul_right, norm_neg, norm_smul, mul_pow,
+      Real.norm_eq_abs, sq_abs] at hq
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     linear_combination hq
   have hfirst : P[fun ω ↦ f (x n ω) | ℱ n] = fun ω ↦ f (x n ω) :=
     condExp_of_stronglyMeasurable (ℱ.le n)
       (hf.differentiable.continuous.comp_stronglyMeasurable (h.adapted n)) hfi
+  -- By unbiasedness the cross term has conditional mean `‖∇ f (x n)‖ ^ 2`.
+  have hcross : P[fun ω ↦ ⟪∇ f (x n ω), g n ω⟫ | ℱ n] =ᵐ[P] fun ω ↦ ‖∇ f (x n ω)‖ ^ 2 := by
+    filter_upwards [condExp_bilin_of_aestronglyMeasurable_left (innerSL ℝ)
+      (h.aestronglyMeasurable_gradient n) hin ((h.memLp_oracle n).integrable one_le_two),
+      h.unbiased n] with ω k₁ k₂
+    rw [k₂, innerSL_apply_apply, real_inner_self_eq_norm_sq] at k₁
+    exact k₁
   filter_upwards [condExp_mono (m := ℱ n) (h.integrable_apply_iterate hf hx (n + 1))
       ((hfi.add h₁).add h₂) hle,
     condExp_add (hfi.add h₁) h₂ (ℱ n), condExp_add hfi h₁ (ℱ n),
-    condExp_smul (μ := P) (-η n) (fun ω ↦ innerSL ℝ (∇ f (x n ω)) (g n ω)) (ℱ n),
+    condExp_smul (μ := P) (-η n) (fun ω ↦ ⟪∇ f (x n ω), g n ω⟫) (ℱ n),
     condExp_smul (μ := P) (K * η n ^ 2 / 2) (fun ω ↦ ‖g n ω‖ ^ 2) (ℱ n),
-    condExp_bilin_of_aestronglyMeasurable_left (innerSL ℝ) (h.aestronglyMeasurable_gradient n)
-      hin hgi, h.unbiased n, h.condExp_norm_oracle_sq_le n] with ω k₁ k₂ k₃ k₄ k₅ k₆ k₇ k₈
-  rw [k₂, Pi.add_apply, k₃, Pi.add_apply, hfirst, k₄, k₅, Pi.smul_apply, Pi.smul_apply, k₆, k₇,
-    innerSL_apply_apply, real_inner_self_eq_norm_sq, smul_eq_mul, smul_eq_mul] at k₁
-  linear_combination k₁ + mul_le_mul_of_nonneg_left k₈ (by positivity : 0 ≤ K * η n ^ 2 / 2)
+    hcross, h.condExp_norm_oracle_sq_le n] with ω k₁ k₂ k₃ k₄ k₅ k₆ k₇
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hfirst] at k₂ k₃ k₄ k₅
+  linear_combination k₁ + k₂ + k₃ + k₄ + k₅ - η n * k₆ +
+    mul_le_mul_of_nonneg_left k₇ (by positivity : 0 ≤ K * η n ^ 2 / 2)
 
 /-- **A stochastic step against the exact gradient step.** In conditional mean square, a step of
 stochastic gradient descent started in `L²` ends no further from a point `u` than the gradient step
 from `x n`, up to the variance term `η n ^ 2 * σ ^ 2`. Contraction of the gradient step, for
-instance for strongly convex `f`, therefore passes to stochastic gradient descent. -/
+instance for strongly convex `f` with Lipschitz gradient and a small enough step, towards the
+minimizer `u`, therefore passes to stochastic gradient descent. -/
 theorem condExp_norm_succ_sub_sq_le_gradientStep [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x g)
     (hx : MemLp (x 0) 2 P) (u : E) (n : ℕ) :
     P[fun ω ↦ ‖x (n + 1) ω - u‖ ^ 2 | ℱ n] ≤ᵐ[P] fun ω ↦

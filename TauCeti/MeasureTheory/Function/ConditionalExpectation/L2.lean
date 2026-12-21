@@ -10,6 +10,7 @@ public import Mathlib.Order.Filter.Extr
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpL2
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
@@ -91,35 +92,34 @@ theorem condExp_norm_sub_sq_ae_eq_add_condExp [IsFiniteMeasure μ] (hm : m ≤ m
       fun ω ↦ ‖f ω - μ[g | m] ω‖ ^ 2 + μ[fun ω ↦ ‖μ[g | m] ω - g ω‖ ^ 2 | m] ω := by
   have hc : MemLp (μ[g | m]) 2 μ := hg.condExp one_le_two
   have ha : MemLp (fun ω ↦ f ω - μ[g | m] ω) 2 μ := hf₂.sub hc
-  have hb : MemLp (fun ω ↦ μ[g | m] ω - g ω) 2 μ := hc.sub hg
+  have hb : MemLp (g - μ[g | m]) 2 μ := hg.sub hc
   have ham : AEStronglyMeasurable[m] (fun ω ↦ f ω - μ[g | m] ω) μ :=
     hf.sub stronglyMeasurable_condExp.aestronglyMeasurable
-  have hab : Integrable (fun ω ↦ innerSL ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω)) μ :=
-    memLp_one_iff_integrable.1 <| ha.of_bilin (fun u v ↦ innerSL ℝ u v) 1 hb continuous_inner
-      (.of_forall fun ω ↦ by simpa only [innerSL_apply_apply, one_mul] using
-        nnNorm_inner_le_nnNorm _ _)
+  have hab : Integrable (fun ω ↦ inner ℝ (f ω - μ[g | m] ω) ((g - μ[g | m]) ω)) μ :=
+    ha.integrable_inner hb
   have hsplit : (fun ω ↦ ‖f ω - g ω‖ ^ 2) = (fun ω ↦ ‖f ω - μ[g | m] ω‖ ^ 2) +
-      (2 : ℝ) • (fun ω ↦ innerSL ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω)) +
+      (-2 : ℝ) • (fun ω ↦ inner ℝ (f ω - μ[g | m] ω) ((g - μ[g | m]) ω)) +
       fun ω ↦ ‖μ[g | m] ω - g ω‖ ^ 2 := by
     ext ω
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, innerSL_apply_apply]
-    rw [← norm_add_sq_real, sub_add_sub_cancel]
+    have h := norm_sub_sq_real (f ω - μ[g | m] ω) (g ω - μ[g | m] ω)
+    rw [sub_sub_sub_cancel_right, norm_sub_rev (g ω)] at h
+    simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+    linear_combination h
   have h₁ := ha.integrable_norm_pow two_ne_zero
-  have h₂ := hab.smul (2 : ℝ)
-  -- The first term is `m`-measurable, and the cross term vanishes since `μ[μ[g | m] - g | m] = 0`.
+  have h₂ := hab.smul (-2 : ℝ)
+  -- The first term is `m`-measurable, and the cross term vanishes since `μ[g - μ[g | m] | m] = 0`.
   have hfirst : μ[fun ω ↦ ‖f ω - μ[g | m] ω‖ ^ 2 | m] =ᵐ[μ] fun ω ↦ ‖f ω - μ[g | m] ω‖ ^ 2 :=
     condExp_of_aestronglyMeasurable' hm ((continuous_norm.pow 2).comp_aestronglyMeasurable ham) h₁
-  have hres : μ[fun ω ↦ μ[g | m] ω - g ω | m] =ᵐ[μ] 0 := by
-    refine (condExp_sub integrable_condExp (hg.integrable one_le_two) m).trans ?_
-    rw [condExp_of_stronglyMeasurable hm stronglyMeasurable_condExp integrable_condExp, sub_self]
+  have hcross : μ[fun ω ↦ inner ℝ (f ω - μ[g | m] ω) ((g - μ[g | m]) ω) | m] =ᵐ[μ] 0 := by
+    filter_upwards [condExp_bilin_of_aestronglyMeasurable_left (innerSL ℝ) ham hab
+      (hb.integrable one_le_two), condExp_sub_condExp (μ := μ) m g] with ω h₃ h₄
+    exact h₃.trans (by simp [h₄])
   rw [hsplit]
-  filter_upwards [condExp_add (h₁.add h₂) (hb.integrable_norm_pow two_ne_zero) m,
-    condExp_add h₁ h₂ m, hfirst, hres, condExp_smul (2 : ℝ)
-      (fun ω ↦ innerSL ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω)) m,
-    condExp_bilin_of_aestronglyMeasurable_left (innerSL ℝ) ham hab (hb.integrable one_le_two)]
-    with ω h₃ h₄ h₅ h₆ h₇ h₈
-  rw [h₃, Pi.add_apply, h₄, Pi.add_apply, h₅, h₇, Pi.smul_apply, h₈, h₆, Pi.zero_apply, map_zero,
-    smul_zero, add_zero]
+  filter_upwards [condExp_add (h₁.add h₂) ((hc.sub hg).integrable_norm_pow two_ne_zero) m,
+    condExp_add h₁ h₂ m, hfirst, hcross, condExp_smul (-2 : ℝ)
+      (fun ω ↦ inner ℝ (f ω - μ[g | m] ω) ((g - μ[g | m]) ω)) m] with ω h₃ h₄ h₅ h₆ h₇
+  simp only [Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul] at h₃ h₄ h₆ h₇
+  linear_combination h₃ + h₄ + h₅ + h₇ - 2 * h₆
 
 /-- **Pythagoras for the conditional expectation.** For a finite measure, a square integrable `g`
 and a square integrable a.e. `m`-measurable `f`, with values in a real inner product space,
