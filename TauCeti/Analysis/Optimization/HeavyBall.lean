@@ -44,7 +44,7 @@ any real Hilbert space.
 ## Main statements
 
 * `TauCeti.heavyBall_add_two`: the two-term recursion of the iterates.
-* `TauCeti.heavyBall_zero_right`: without momentum the method is gradient descent.
+* `TauCeti.heavyBall_zero_momentum`: without momentum the method is gradient descent.
 * `TauCeti.norm_heavyBall_sub_le`: the error bound for every step size `α` and momentum `q²` with
   `(1 - q)² ‖v‖² ≤ α ⟪A v, v⟫ ≤ (1 + q)² ‖v‖²`.
 * `TauCeti.heavyBall_quadratic_rate`: the rate for Polyak's parameters.
@@ -110,7 +110,7 @@ theorem heavyBall_add_two (f : E → ℝ) (α β : ℝ) (x₀ : E) (k : ℕ) :
 
 /-- Without momentum the heavy-ball method is gradient descent. -/
 @[simp]
-theorem heavyBall_zero_right (f : E → ℝ) (α : ℝ) (x₀ : E) (k : ℕ) :
+theorem heavyBall_zero_momentum (f : E → ℝ) (α : ℝ) (x₀ : E) (k : ℕ) :
     heavyBall f α 0 x₀ k = gradientDescent f α x₀ k := by
   have h : Function.Semiconj Prod.fst (heavyBallStep f α 0) (gradientStep f α) := fun s ↦ by
     simp [heavyBallStep_def]
