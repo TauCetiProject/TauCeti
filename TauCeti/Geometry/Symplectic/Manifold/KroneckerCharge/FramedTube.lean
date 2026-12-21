@@ -12,6 +12,7 @@ import TauCeti.AlgebraicTopology.Cohomology.Excision
 import TauCeti.AlgebraicTopology.Cohomology.Local.Orientation
 import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Disjoint
 import TauCeti.AlgebraicTopology.Cohomology.ProdThomPair.Basic
+import TauCeti.Data.Set.Lattice
 
 /-!
 # Relative classes on the cores of framed tubes are determined by their charges
@@ -291,8 +292,9 @@ theorem preimage_normalDisc_iUnion_range (h : ∀ i, IsFramedTube (f i) (τ i))
     (hd : Pairwise fun i j ↦ Disjoint (range (τ i)) (range (f j))) (i : ι) (x : S i) :
     (h i).normalDisc x ⁻¹' ⋃ j, range (f j) = {0} :=
   -- The normal disc of the tube `i` lies in its image, which misses the core of the tube `j`.
-  preimage_iUnion_eq_singleton_zero_of_ne ((h i).preimage_normalDisc_range x) fun _ hji z hz ↦
-    (hd hji.symm).ne_of_mem ⟨(x, (z : ℂ)), rfl⟩ hz ((h i).normalDisc_apply x z).symm
+  (preimage_iUnion_eq_of_ne ((h i).normalDisc x) fun _ hji z hz ↦
+    (hd hji.symm).ne_of_mem ⟨(x, (z : ℂ)), rfl⟩ hz ((h i).normalDisc_apply x z).symm).trans
+      ((h i).preimage_normalDisc_range x)
 
 /-- A normal disc of one of a family of framed tubes, the image of each tube missing the cores of
 the others, meets the union of their cores in a compact set. -/

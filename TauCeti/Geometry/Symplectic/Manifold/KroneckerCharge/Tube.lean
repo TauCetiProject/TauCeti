@@ -11,6 +11,7 @@ public import TauCeti.Topology.VectorBundle.Orientation.ThomClass
 public import TauCeti.Topology.VectorBundle.Thom.Tube.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Local.Orientation
 import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Disjoint
+import TauCeti.Data.Set.Lattice
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 import TauCeti.Topology.VectorBundle.Orientation.ComplexFiber
@@ -418,8 +419,9 @@ theorem preimage_tubeNormalDisc_iUnion_range (hΦ : ∀ i, Injective (Φ i))
     (φ : ℂ ≃L[ℝ] N i x) :
     (Φ i).tubeNormalDisc x φ ⁻¹' ⋃ j, range (f j) = {0} :=
   -- The normal disc of the tube `i` lies in its image, which misses the core of the tube `j`.
-  preimage_iUnion_eq_singleton_zero_of_ne (preimage_tubeNormalDisc_range (hΦ i) (hΦf i) x φ)
-    fun _ hji _ hz ↦ (hd hji.symm).ne_of_mem (mem_range_self _) hz rfl
+  (preimage_iUnion_eq_of_ne ((Φ i).tubeNormalDisc x φ) fun _ hji _ hz ↦
+    (hd hji.symm).ne_of_mem (mem_range_self _) hz rfl).trans
+      (preimage_tubeNormalDisc_range (hΦ i) (hΦf i) x φ)
 
 /-- A normal disc of one of a family of tubes, the image of each tube missing the cores of the
 others, meets the union of their cores in a compact set. -/
