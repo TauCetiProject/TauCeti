@@ -477,7 +477,8 @@ theorem card_generator_glueLensSolidTorus :
   rw [← Nat.card_eq_fintype_card, glueLensSolidTorus_def, glue_toHeegaardIntersectionSystem,
     Nat.card_congr (BorderedHeegaardIntersectionSystem.glueGeneratorEquiv _),
     Nat.card_congr ((Equiv.prodUnique _ _).subtypeEquiv
-      (q := fun x ↦ (lensSolidTorus n).occupied x = {1}) fun x ↦ by rw [hcompl]; rfl),
+      (q := fun x ↦ (lensSolidTorus n).occupied x = {1}) fun x ↦ by
+        rw [hcompl, Equiv.prodUnique_apply]),
     Nat.card_congr ((lensSolidTorus n).genusOneGeneratorEquiv.subtypeEquiv
       (p := fun x ↦ (lensSolidTorus n).occupied x = {1}) (q := fun j ↦ j ≠ 0) fun x ↦ by
         simp [occupied_lensSolidTorus]),
