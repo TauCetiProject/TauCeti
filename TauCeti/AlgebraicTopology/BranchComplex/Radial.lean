@@ -320,8 +320,7 @@ theorem coneHomeomorph_symm_mk_zero :
 theorem coneHomeomorph_smul (a : ℝ≥0) (x : OpenCone B.DualComplex) :
     B.coneHomeomorph (a • x) = a • B.coneHomeomorph x := by
   refine OpenCone.induction ?_ (fun q r ↦ ?_) x
-  · rw [OpenCone.smul_apex, coneHomeomorph_apex, Cone.smul_mk]
-    exact congrArg (Cone.mk (B := B) (n := 0) default) (Subsingleton.elim _ _)
+  · simp only [OpenCone.smul_apex, coneHomeomorph_apex, Cone.smul_mk, mk_rankZero_eq_mk_default]
   · rw [OpenCone.smul_mk, coneHomeomorph_mk, coneHomeomorph_mk, smul_smul]
 
 @[simp]

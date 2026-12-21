@@ -212,11 +212,11 @@ theorem mk_zero_weights {n : ℕ} (c : B.cell n) :
   funext j
   rw [Function.extend_apply' _ _ _ (by rintro ⟨i, -⟩; exact Fin.elim0 i)]
 
-/-- If the rank-zero cell is unique, its representative is independent of the chosen cell. -/
+/-- If the rank-zero cell is unique, every rank-zero representative is the default one. -/
 @[simp]
-theorem mk_rankZero_eq_mk_default [Unique (B.cell 0)] (c : B.cell 0) :
-    mk (M := M) c Fin.elim0 = mk (n := 0) default Fin.elim0 :=
-  congrArg (fun c : B.cell 0 ↦ mk c Fin.elim0) (Unique.eq_default c)
+theorem mk_rankZero_eq_mk_default [Unique (B.cell 0)] (c : B.cell 0) (w : Fin 0 → M) :
+    mk c w = mk (n := 0) default Fin.elim0 :=
+  congrArg₂ mk (Unique.eq_default c) (Subsingleton.elim w Fin.elim0)
 
 /-- Eliminate a cone point by checking every representative `(c, w)`. -/
 @[elab_as_elim, induction_eliminator, cases_eliminator]
@@ -607,11 +607,12 @@ theorem totalWeight_eq_zero_iff [PartialOrder M] [CanonicallyOrderedAdd M]
     simp
 
 /-- With a unique rank-zero cell a point has weight zero exactly at that cell. -/
+@[simp]
 theorem totalWeight_eq_zero_iff_eq_mk_default [Unique (B.cell 0)] [PartialOrder M]
     [CanonicallyOrderedAdd M] (x : B.Cone M) :
     x.totalWeight = 0 ↔ x = mk (B := B) (n := 0) default Fin.elim0 := by
   rw [totalWeight_eq_zero_iff]
-  exact ⟨fun ⟨c, hc⟩ ↦ hc.trans (mk_rankZero_eq_mk_default c), fun h ↦ ⟨default, h⟩⟩
+  exact ⟨fun ⟨c, hc⟩ ↦ hc.trans (mk_rankZero_eq_mk_default c Fin.elim0), fun h ↦ ⟨default, h⟩⟩
 
 end TotalWeight
 
