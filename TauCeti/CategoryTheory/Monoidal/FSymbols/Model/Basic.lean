@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.CategoryTheory.Limits.Constructions.FiniteProductsOfBinaryProducts
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Data.Matrix.PEquiv
-public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
+public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Pre
 
 /-!

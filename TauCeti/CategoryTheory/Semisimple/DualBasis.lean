@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
-public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
+public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Basic
 public import TauCeti.CategoryTheory.Preadditive.Schur
 public import TauCeti.CategoryTheory.Semisimple.SplitSimpleFamily
 public import TauCeti.CategoryTheory.Simple.Classes
@@ -49,7 +49,7 @@ through the simple constituents of `Z ⊗ R`.
 The representatives of the simple classes form a split simple family in the sense of
 `TauCeti.IsSplitSimpleFamily`, and `TauCeti.homPairing` is the composition pairing
 `TauCeti.homPairingOfBijective` of an object with scalar endomorphisms, so the general results
-over a commutative semiring of `TauCeti.CategoryTheory.Linear.SplitSimpleFamily` apply here.
+over a commutative semiring of `TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Basic` apply here.
 
 These identities are the linear algebra behind sums of the shape `∑ i, b i ⊗ … ⊗ b.homDual i`
 in a fusion category, such as the half-braiding of the object `⨁ S, S ⊗ X ⊗ Sᘁ` of the Drinfeld
@@ -76,7 +76,7 @@ factorization through simple constituents gives compatibility with tensor produc
   version for `S ⟶ (Y ⊗ Z) ⊗ R` through the simple constituents of `Z ⊗ R`;
 * `TauCeti.homPairing_eq_homPairingOfBijective` and `TauCeti.isSplitSimpleFamily_simpleClasses`:
   the comparison with the split simple families of
-  `TauCeti.CategoryTheory.Linear.SplitSimpleFamily`.
+  `TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Basic`.
 
 ## References
 
