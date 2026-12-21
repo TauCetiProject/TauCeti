@@ -50,14 +50,10 @@ theorem exists_conj_eq_of_mul_eq_smul_mul_fin_two {R : Type*} [CommRing R]
     unfold F
     rw [← Matrix.mul_assoc, mul_nonsing_inv_cancel_left P Φ hd]
   have hFE : F * E = q • (E * F) := by
+    have hf : SemiconjBy P F Φ := hPF
+    have he : SemiconjBy P E N := hNP.symm
     apply hP.mul_right_inj.mp
-    calc
-      P * (F * E) = Φ * N * P := by
-        rw [← Matrix.mul_assoc, hPF, Matrix.mul_assoc, ← hNP, Matrix.mul_assoc]
-      _ = q • (N * Φ) * P := by rw [hΦ]
-      _ = P * (q • (E * F)) := by
-        rw [mul_smul_comm, ← Matrix.mul_assoc P, ← hNP, Matrix.mul_assoc N, hPF,
-          smul_mul_assoc, Matrix.mul_assoc]
+    rw [(hf.mul_right he).eq, ((he.mul_right hf).smul_right q).eq, hΦ]
   have hentry (i j : Fin 2) := congrArg (fun A : Matrix (Fin 2) (Fin 2) R ↦ A i j) hFE
   simp only [Matrix.smul_apply, Matrix.mul_apply, Fin.sum_univ_two, smul_eq_mul] at hentry
   have h10 : F 1 0 = 0 := by
@@ -67,9 +63,7 @@ theorem exists_conj_eq_of_mul_eq_smul_mul_fin_two {R : Type*} [CommRing R]
     simpa [E] using
       hentry 0 1
   refine ⟨hP, hNP, F 1 1, F 0 1, ?_⟩
-  change F = _
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [h10, h00]
+  simpa only [h10, h00] using Matrix.eta_fin_two F
 
 /-- The rank-two Frobenius trace identity for a square-zero operator with unit upper right
 entry. The scalar `q` and the intertwining matrix `Φ` need not be invertible. -/
