@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Statistics.Sufficiency.Factorization
 public import TauCeti.Statistics.Completeness.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 import TauCeti.RingTheory.Polynomial.Bernstein.Interval
 import Mathlib.Probability.Kernel.Composition.Lemmas
@@ -58,35 +59,19 @@ theorem hasDensity_pi_bernoulliMeasure {ι : Type*} [Fintype ι] (p : I) :
 
 variable {Θ ι α : Type*} [Fintype ι] [MeasurableSpace α]
 
-private theorem map_pi_bernoulliMeasure (a b : α) (q : I) :
-    (Measure.pi fun _ : ι ↦ Ber(true, false, q)).map (fun x i ↦ if x i then a else b) =
-      Measure.pi fun _ ↦ Ber(a, b, q) :=
-  (measurePreserving_pi _ _ (f := fun _ (c : Bool) ↦ if c then a else b)
-    fun _ ↦ ⟨measurable_of_countable _, by rw [map_bernoulliMeasure]; rfl⟩).map_eq
-
-private theorem pi_bernoulliMeasure_self (a : α) (q : I) :
-    (Measure.pi fun _ : ι ↦ Ber(a, a, q)) = Measure.dirac (fun _ ↦ a) := by
-  simpa [Measure.map_const] using (map_pi_bernoulliMeasure (ι := ι) a a q).symm
-
-private theorem measurable_success_count [DecidableEq α] {a : α} (ha : MeasurableSet {a}) :
-    Measurable (fun x : ι → α ↦ #{i | x i = a}) := by
-  have he (x : ι → α) : #{i | x i = a} = ∑ i, if x i = a then 1 else 0 := by simp
-  simp_rw [he]
-  exact Finset.measurable_fun_sum _ fun i _ ↦ Measurable.ite
-    ((measurable_pi_apply (X := fun _ : ι ↦ α) i) ha)
-      measurable_const measurable_const
-
 /-- The success count is sufficient for any family of Bernoulli success probabilities. -/
 theorem isSufficientStatistic_card_filter_pi_bernoulliMeasure [DecidableEq α]
     (a b : α) (ha : MeasurableSet {a}) (p : Θ → I) :
     IsSufficientStatistic (fun θ ↦ Measure.pi fun _ : ι ↦ Ber(a, b, p θ))
       (fun x ↦ #{i | x i = a}) := by
-  have hm := measurable_success_count (ι := ι) ha
+  have hm : Measurable fun x : ι → α ↦ #{i | x i = a} :=
+    univ.measurable_card_filter fun i _ ↦ (measurable_pi_apply (X := fun _ : ι ↦ α) i) ha
   by_cases hab : a = b
   · subst b
     refine isSufficientStatistic_def.mpr
       ⟨hm, Kernel.const ℕ (Measure.dirac (fun _ ↦ a)), inferInstance, fun θ ↦ ?_⟩
-    rw [pi_bernoulliMeasure_self, Measure.map_dirac' (hm.prodMk measurable_id'),
+    simp only [bernoulliMeasure_self_eq_dirac]
+    rw [Measure.pi_dirac, Measure.map_dirac' (hm.prodMk measurable_id'),
       Measure.map_dirac' hm, Measure.dirac_compProd]
     simp only [filter_true, card_univ, Kernel.const_apply]
     exact (Measure.map_dirac' (measurable_const.prodMk measurable_id') _).symm
@@ -107,7 +92,11 @@ theorem isSufficientStatistic_card_filter_pi_bernoulliMeasure [DecidableEq α]
     funext x
     simp [f, Ne.symm hab]
   refine isSufficientStatistic_def.mpr ⟨hm, K.map f, Kernel.IsMarkovKernel.map K hf, fun θ ↦ ?_⟩
-  rw [← map_pi_bernoulliMeasure a b, Measure.map_map hm hf, he, Measure.compProd_map hf, ← hdis,
+  have hmap : (Measure.pi fun _ : ι ↦ Ber(true, false, p θ)).map f =
+      Measure.pi fun _ ↦ Ber(a, b, p θ) := by
+    simpa [f] using Probability.map_pi_bernoulliMeasure (fun _ ↦ true) (fun _ ↦ false)
+      (fun _ ↦ p θ) (f := fun _ c ↦ if c then a else b) fun _ ↦ measurable_of_countable _
+  rw [← hmap, Measure.map_map hm hf, he, Measure.compProd_map hf, ← hdis,
     Measure.map_map (measurable_id.prodMap hf) (ht.prodMk measurable_id'),
     Measure.map_map (hm.prodMk measurable_id') hf]
   congr 1
@@ -162,11 +151,13 @@ theorem isCompleteStatistic_card_filter_pi_bernoulliMeasure [DecidableEq α] (a 
     (ha : MeasurableSet {a}) (hcard : (Fintype.card ι : ℕ∞) < (Set.range p).encard) :
     IsCompleteStatistic (fun θ ↦ Measure.pi fun _ : ι ↦ Ber(a, b, p θ))
       (fun x ↦ #{i | x i = a}) := by
-  have hm := measurable_success_count (ι := ι) ha
+  have hm : Measurable fun x : ι → α ↦ #{i | x i = a} :=
+    univ.measurable_card_filter fun i _ ↦ (measurable_pi_apply (X := fun _ : ι ↦ α) i) ha
   refine (isCompleteStatistic_map_id_iff hm).mp ?_
   by_cases hab : a = b
   · subst b
-    simp only [pi_bernoulliMeasure_self, Measure.map_dirac' hm, filter_true, card_univ]
+    simp only [bernoulliMeasure_self_eq_dirac, Measure.pi_dirac, Measure.map_dirac' hm,
+      filter_true, card_univ]
     rw [isCompleteStatistic_iff]
     intro g hg hzero θ
     simpa [integral_dirac' _ _ hg.stronglyMeasurable] using (hzero θ).2

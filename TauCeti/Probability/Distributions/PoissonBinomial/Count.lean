@@ -22,7 +22,8 @@ distribution function of an order statistic without requiring identical distribu
 excluding atoms.
 When every set has probability `1/2`, the count has the binomial law `Bin(n, 1/2)`, and
 `TauCeti.Probability.measure_card_filter_mem_ge` gives its upper tail as a sum of binomial
-coefficients over `2ⁿ`, the null law of the sign test.
+coefficients over `2ⁿ`, the null law of the sign test. `Finset.measurable_card_filter` records the
+measurability of counting how many elements of a finite set satisfy a measurable predicate.
 
 The construction uses Mathlib's `hasLaw_indicator_one_bernoulliMeasure` and the independent
 Bernoulli-sum characterization `iIndepFun.hasLaw_sum_poissonBinomialMeasure`.
@@ -142,6 +143,15 @@ theorem iIndepSet.measureReal_card_filter_eq_one_eq_oneSuccessProb {Ω : Type*} 
 end ProbabilityTheory
 
 namespace TauCeti.Probability
+
+/-- Counting how many elements `i ∈ s` satisfy a measurable predicate `p i` is a measurable
+function into `ℕ`. -/
+theorem _root_.Finset.measurable_card_filter {ι Ω : Type*} [MeasurableSpace Ω] (s : Finset ι)
+    {p : ι → Ω → Prop} [∀ i ω, Decidable (p i ω)] (hp : ∀ i ∈ s, MeasurableSet {ω | p i ω}) :
+    Measurable fun ω ↦ #{i ∈ s | p i ω} := by
+  simp_rw [Finset.card_filter]
+  exact Finset.measurable_fun_sum s fun i hi ↦
+    Measurable.ite (hp i hi) measurable_const measurable_const
 
 /-- Under a product of probability laws, counting coordinates in prescribed null-measurable sets
 gives the Poisson-binomial law of their event masses. Empty products give the count zero. -/
