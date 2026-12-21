@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.MonicFactorization
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Quotient
 import TauCeti.LinearAlgebra.Quotient.SpanSingleton
@@ -159,7 +158,7 @@ def quotientSpanProdEquiv {v : AddValuation K (WithTop ℝ)}
     rw [LinearMap.ker_prod, Submodule.ker_mkQ, Submodule.ker_mkQ]
     exact inf_span_singleton_eq_of_disjoint_newtonSlopes hv hQR hR'Q' hP hwidth hdisj
   LinearEquiv.ofBijective (Submodule.liftQ (Ideal.span {P}) ψ hker.ge)
-    (quotientSpanProdMap_bijective hQR hR'Q' hP hwidth hker)
+    (liftQ_prod_mkQ_bijective hQR hP (right_ne_zero_of_mul (hR'Q'.symm ▸ hP)) hwidth hker)
 
 /-- Evaluation formula for `quotientSpanProdEquiv` on representatives. -/
 @[simp]

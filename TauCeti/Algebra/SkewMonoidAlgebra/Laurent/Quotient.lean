@@ -250,9 +250,8 @@ theorem finrank_quotient_span_prod {P Q R Q' : D}
 
 /-- The map to two right-factor quotients is bijective when the kernel is the product
 relation ideal and the widths give matching dimensions. -/
-theorem quotientSpanProdMap_bijective {P Q R R' Q' : D}
-    (hQR : Q * R = P) (hR'Q' : R' * Q' = P)
-    (hP : P ≠ 0) (hwidth : Q.degWidth = Q'.degWidth)
+theorem liftQ_prod_mkQ_bijective {P Q R Q' : D}
+    (hQR : Q * R = P) (hP : P ≠ 0) (hQ' : Q' ≠ 0) (hwidth : Q.degWidth = Q'.degWidth)
     (hker : ((Ideal.span {R}).mkQ.prod (Ideal.span {Q'}).mkQ).ker = Ideal.span {P}) :
     Function.Bijective (Submodule.liftQ (Ideal.span {P})
       ((Ideal.span {R}).mkQ.prod (Ideal.span {Q'}).mkQ) hker.ge) := by
@@ -261,7 +260,6 @@ theorem quotientSpanProdMap_bijective {P Q R R' Q' : D}
   have hinj : Function.Injective φ :=
     LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ hker.le)
   have hR : R ≠ 0 := right_ne_zero_of_mul (hQR.symm ▸ hP)
-  have hQ' : Q' ≠ 0 := right_ne_zero_of_mul (hR'Q'.symm ▸ hP)
   have := finite_quotient_span_of_ne_zero hP
   have := finite_quotient_span_of_ne_zero hR
   have := finite_quotient_span_of_ne_zero hQ'

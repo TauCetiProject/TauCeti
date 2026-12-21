@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Basic
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.ShiftPoly
 import TauCeti.Analysis.Convex.Sequence.Rationality
-import TauCeti.Data.Int.Cast.Basic
 
 /-!
 # Newton slope multisets of skew Laurent operators
@@ -97,7 +96,8 @@ theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
       (coeff_ne_zero_of_mem_newtonFace hi)).1
     rw [mem_newtonFace_iff_of_intSupportingValue_eq hc'] at hi
     set n := (i - P.laurentInfDegree).toNat
-    have hnr := Int.cast_toNat_sub_of_le (R := ℝ) hge
+    have hnr : ((i - P.laurentInfDegree).toNat : ℝ) = i - P.laurentInfDegree := by
+      exact_mod_cast Int.toNat_sub_of_le hge
     have hm : n ∈ supportingFace (fun k ↦ v ((shiftPoly P).coeff k)) σ c :=
       mem_supportingFace.mpr (by rw [coeff_shiftPoly_of_le hge, hi, hline, hnr])
     have hmem : a ≤ n ∧ n ≤ b := ⟨hl.2 hm, hu.2 hm⟩

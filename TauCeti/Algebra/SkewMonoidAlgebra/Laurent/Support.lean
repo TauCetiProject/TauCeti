@@ -373,7 +373,11 @@ end AddCommMonoid
 
 section Semiring
 
-variable {R : Type*} [Semiring R] [SMulZeroClass (Multiplicative ℤ) R]
+variable {R : Type*} [Semiring R]
+
+section Coefficients
+
+variable [SMulZeroClass (Multiplicative ℤ) R]
 
 /-- If `l₁ + l₂` is attained uniquely among sums of support exponents of `P` and `Q` by
 `(l₁, l₂)`, then the `(l₁ + l₂)`-coefficient of `P * Q` is the twisted product of the
@@ -426,31 +430,9 @@ theorem coeff_mul_extremes_of_window {P Q : SkewMonoidAlgebra R (Multiplicative 
     (fun _ hi ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inr hi))
     (fun _ hi ↦ hP _ (.inr hi))⟩
 
-end Semiring
+end Coefficients
 
-section NoZeroDivisors
-
-variable {R : Type*} [Semiring R] [NoZeroDivisors R] [MulSemiringAction (Multiplicative ℤ) R]
-
-local notation "D" => SkewMonoidAlgebra R (Multiplicative ℤ)
-
-/-- The least exponent is additive on products of nonzero skew Laurent operators. -/
-theorem laurentInfDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
-    (hP : P ≠ 0) (hQ : Q ≠ 0) :
-    (P * Q).laurentInfDegree = P.laurentInfDegree + Q.laurentInfDegree :=
-  TauCeti.GradedAlgebra.minDeg_mul (laurentGrade R) hP hQ
-
-/-- The greatest exponent is additive on products of nonzero skew Laurent operators. -/
-theorem laurentSupDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
-    (hP : P ≠ 0) (hQ : Q ≠ 0) :
-    (P * Q).laurentSupDegree = P.laurentSupDegree + Q.laurentSupDegree :=
-  TauCeti.GradedAlgebra.maxDeg_mul (laurentGrade R) hP hQ
-
-end NoZeroDivisors
-
-section RegularEndpoints
-
-variable {R : Type*} [Semiring R] [MulSemiringAction (Multiplicative ℤ) R]
+variable [MulSemiringAction (Multiplicative ℤ) R]
 
 local notation "D" => SkewMonoidAlgebra R (Multiplicative ℤ)
 
@@ -522,11 +504,23 @@ theorem coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsLeft_upper {A B P : D} {d 
     (fun _ hj ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inr hj))] at hzero
   exact coeff_laurentSupDegree_ne_zero hB ((smul_eq_zero_iff_eq (ofAdd d)).mp (hAd _ hzero))
 
-end RegularEndpoints
+end Semiring
 
 section NoZeroDivisors
 
 variable {R : Type*} [Semiring R] [NoZeroDivisors R] [MulSemiringAction (Multiplicative ℤ) R]
+
+/-- The least exponent is additive on products of nonzero skew Laurent operators. -/
+theorem laurentInfDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) (hQ : Q ≠ 0) :
+    (P * Q).laurentInfDegree = P.laurentInfDegree + Q.laurentInfDegree :=
+  TauCeti.GradedAlgebra.minDeg_mul (laurentGrade R) hP hQ
+
+/-- The greatest exponent is additive on products of nonzero skew Laurent operators. -/
+theorem laurentSupDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) (hQ : Q ≠ 0) :
+    (P * Q).laurentSupDegree = P.laurentSupDegree + Q.laurentSupDegree :=
+  TauCeti.GradedAlgebra.maxDeg_mul (laurentGrade R) hP hQ
 
 /-- Support width is additive under multiplication of nonzero skew Laurent operators. -/
 theorem degWidth_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) (hQ : Q ≠ 0) :

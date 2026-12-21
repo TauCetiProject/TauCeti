@@ -39,11 +39,6 @@ end Nat
 
 namespace Int
 
-/-- A nonnegative integer difference casts through its natural part. -/
-theorem cast_toNat_sub_of_le {R : Type*} [AddGroupWithOne R] {a b : ℤ} (h : a ≤ b) :
-    ((b - a).toNat : R) = (b : R) - a := by
-  rw [← Int.cast_natCast, Int.toNat_of_nonneg (sub_nonneg.mpr h), Int.cast_sub]
-
 /-- The cast of the successor of an integer is the successor of its cast. -/
 theorem cast_add_one {R : Type*} [AddGroupWithOne R] (m : ℤ) : ((m + 1 : ℤ) : R) = m + 1 := by
   rw [Int.cast_add, Int.cast_one]
