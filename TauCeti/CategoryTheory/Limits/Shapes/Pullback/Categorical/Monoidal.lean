@@ -354,11 +354,10 @@ lemma dualIso_eq_mapRightDualIso [HasRightDual (F.obj x.fst)] [HasRightDual (G.o
     dualIso x = F.mapRightDualIso x.fst ≪≫ x.iso.rightAdjointMate.symm ≪≫
       (G.mapRightDualIso x.snd).symm := by
   apply Iso.ext
-  rw [dualIso_hom, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.symm_hom,
+  simp only [dualIso_hom, Iso.trans_hom, Iso.symm_hom,
     Iso.rightAdjointMate_inv, Functor.mapRightDualIso_hom_eq_rightMate,
-    Functor.mapRightDualIso_inv_eq_rightMate, TauCeti.rightAdjointMate_eq_rightMate,
-    ← ExactPairing.comp_rightMate, ← ExactPairing.comp_rightMate, Category.id_comp,
-    Category.comp_id]
+    Functor.mapRightDualIso_inv_eq_rightMate, TauCeti.rightAdjointMate_eq_rightMate]
+  simp only [← ExactPairing.comp_rightMate, Category.id_comp, Category.comp_id]
 
 private lemma coevaluation_w :
     let d : F ⊡ G :=
@@ -610,13 +609,15 @@ private lemma lift_μ_w (x y : X) :
         Functor.OplaxMonoidal.δ R x y := (rfl)
 
 theorem liftMonoidal_mapRightDualIso_fst (x : X) [HasRightDual x]
-    [RightRigidCategory A] [RightRigidCategory C] :
+    [hL : HasRightDual (L.obj x)] [hR : HasRightDual (R.obj x)] :
     let := liftMonoidal L R e
     (π₁ F G).mapIso
       (((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩).mapRightDualIso x
-        (_hFX := instHasRightDual _)) = L.mapRightDualIso x := by
+        (_hFX := @instHasRightDual _ _ _ _ _ _ _ _ _ F G _ _ _ hL hR)) = L.mapRightDualIso x := by
   let := liftMonoidal L R e
   let K := (CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩
+  let : HasRightDual (K.obj x).fst := hL
+  let : HasRightDual (K.obj x).snd := hR
   apply Iso.ext
   refine ExactPairing.rightHom_ext (X := L.obj x) (Y := (L.obj x)ᘁ) ?_
   refine Eq.trans ?_ (L.mapRightDualIso_hom_whiskerRight_evaluation x).symm
@@ -626,13 +627,15 @@ theorem liftMonoidal_mapRightDualIso_fst (x : X) [HasRightDual x]
   exact h
 
 theorem liftMonoidal_mapRightDualIso_snd (x : X) [HasRightDual x]
-    [RightRigidCategory A] [RightRigidCategory C] :
+    [hL : HasRightDual (L.obj x)] [hR : HasRightDual (R.obj x)] :
     let := liftMonoidal L R e
     (π₂ F G).mapIso
       (((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩).mapRightDualIso x
-        (_hFX := instHasRightDual _)) = R.mapRightDualIso x := by
+        (_hFX := @instHasRightDual _ _ _ _ _ _ _ _ _ F G _ _ _ hL hR)) = R.mapRightDualIso x := by
   let := liftMonoidal L R e
   let K := (CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩
+  let : HasRightDual (K.obj x).fst := hL
+  let : HasRightDual (K.obj x).snd := hR
   apply Iso.ext
   refine ExactPairing.rightHom_ext (X := R.obj x) (Y := (R.obj x)ᘁ) ?_
   refine Eq.trans ?_ (R.mapRightDualIso_hom_whiskerRight_evaluation x).symm

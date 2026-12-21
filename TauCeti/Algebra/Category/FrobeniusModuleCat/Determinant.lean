@@ -537,18 +537,18 @@ variable {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
   (g : S →+* T) (hg : g.comp τ = υ.comp g)
 
 /-- Determinants of Frobenius modules commute with iterated scalar extension. -/
-@[reassoc] theorem extendScalarsDetIso_comp (hgf : (g.comp f).comp σ = υ.comp (g.comp f))
+@[reassoc] theorem extendScalarsDetIso_comp
     (M : FrobeniusModuleCat σ) [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
-    (extendScalarsComp f hf g hg hgf).hom.app M.det ≫
+    (extendScalarsComp f hf g hg (RingHom.comp_intertwines hf hg)).hom.app M.det ≫
       (extendScalars g hg).map (extendScalarsDetIso f hf M).hom ≫
       (extendScalarsDetIso g hg ((extendScalars f hf).obj M)).hom =
-    (extendScalarsDetIso (g.comp f) hgf M).hom ≫
+    (extendScalarsDetIso (g.comp f) (RingHom.comp_intertwines hf hg) M).hom ≫
       (detIso (N := (extendScalars g hg).obj ((extendScalars f hf).obj M))
-        ((extendScalarsComp f hf g hg hgf).app M)).hom := by
+        ((extendScalarsComp f hf g hg (RingHom.comp_intertwines hf hg)).app M)).hom := by
   apply hom_ext
   simp only [comp_hom_f, extendScalarsComp_hom_app_hom_f, extendScalars_map_hom_f,
     extendScalarsDetIso_hom_hom_f, detIso_hom_hom_f, Iso.app_hom]
-  exact extendScalarsProjectiveDeterminantIso_comp f g M.carrier _
+  exact extendScalarsProjectiveDeterminantIso_comp f g M.carrier
 
 @[reassoc] private theorem det_congr {f' : R →+* S} (hf' : f'.comp σ = τ.comp f') (e : f = f')
     (M : FrobeniusModuleCat σ) [Module.Finite R M.carrier] [Module.Projective R M.carrier] :

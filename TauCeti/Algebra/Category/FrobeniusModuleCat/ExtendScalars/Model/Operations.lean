@@ -290,17 +290,23 @@ section Determinant
 
 variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
 
+/-- The comparison after forgetting the finite projectivity witnesses. The source of the
+restricted scalar extension reduces to the ordinary scalar extension of the underlying object. -/
+noncomputable def ScalarExtensionModel.underlyingComparison {f : R →+* S}
+    {hf : f.comp σ = τ.comp f} (x : ScalarExtensionModel f hf) :
+    (extendScalars f hf).obj x.fst.obj ≅ x.snd.obj :=
+  (isFiniteProjective τ).ι.mapIso x.iso
+
 private theorem detCore_map_w (f : R →+* S) (hf : f.comp σ = τ.comp f)
     {x y : Core (ScalarExtensionModel f hf)} (a : x ⟶ y) :
     let u : x.of.fst.obj ≅ y.of.fst.obj := (π₁ _ _ ⋙ (isFiniteProjective σ).ι).mapIso a.iso
     let v : x.of.snd.obj ≅ y.of.snd.obj := (π₂ _ _ ⋙ (isFiniteProjective τ).ι).mapIso a.iso
     (extendScalars f hf).map (detIso u).hom ≫ (extendScalarsDetIso f hf y.of.fst.obj).hom ≫
-        (detIso (show (extendScalars f hf).obj y.of.fst.obj ≅ y.of.snd.obj from
-          (isFiniteProjective τ).ι.mapIso y.of.iso)).hom =
+        (detIso y.of.underlyingComparison).hom =
       ((extendScalarsDetIso f hf x.of.fst.obj).hom ≫
-        (detIso (show (extendScalars f hf).obj x.of.fst.obj ≅ x.of.snd.obj from
-          (isFiniteProjective τ).ι.mapIso x.of.iso)).hom) ≫ (detIso v).hom := by
+        (detIso x.of.underlyingComparison).hom) ≫ (detIso v).hom := by
   intro u v
+  unfold ScalarExtensionModel.underlyingComparison
   have hw : (extendScalars f hf).mapIso u ≪≫
       (isFiniteProjective τ).ι.mapIso y.of.iso =
       (isFiniteProjective τ).ι.mapIso x.of.iso ≪≫ v :=
@@ -355,10 +361,9 @@ namespace ScalarExtensionModel
     (x : Core (ScalarExtensionModel f hf)) :
     (isFiniteProjective τ).ι.mapIso ((detCore f hf).obj x).of.comparison =
       extendScalarsDetIso f hf x.of.fst.obj ≪≫
-        detIso (show (extendScalars f hf).obj x.of.fst.obj ≅ x.of.snd.obj from
-          (isFiniteProjective τ).ι.mapIso x.of.comparison) :=
+        detIso x.of.underlyingComparison :=
   by
-    rw [comparison_eq_iso, comparison_eq_iso]
+    rw [underlyingComparison, comparison_eq_iso]
     -- The inclusion forgets the projectivity witnesses added by isoMk, retaining its hom.
     exact Iso.ext rfl
 
@@ -383,8 +388,7 @@ namespace ScalarExtensionModel
     (x : Core (ScalarExtensionModel f hf)) :
     ((detCore f hf).obj x).of.comparison.hom.hom =
       (extendScalarsDetIso f hf x.of.fst.obj).hom ≫
-        (detIso (show (extendScalars f hf).obj x.of.fst.obj ≅ x.of.snd.obj from
-          (isFiniteProjective τ).ι.mapIso x.of.comparison)).hom := by
+        (detIso x.of.underlyingComparison).hom := by
   exact congrArg Iso.hom (detCore_obj_comparison f hf x)
 
 /-- The first component of the induced forward map is the determinant of that component. -/
@@ -406,8 +410,7 @@ namespace ScalarExtensionModel
 @[simp] theorem detCore_obj_comparison_inv (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (x : Core (ScalarExtensionModel f hf)) :
     ((detCore f hf).obj x).of.comparison.inv.hom =
-      (detIso (show (extendScalars f hf).obj x.of.fst.obj ≅ x.of.snd.obj from
-          (isFiniteProjective τ).ι.mapIso x.of.comparison)).inv ≫
+      (detIso x.of.underlyingComparison).inv ≫
         (extendScalarsDetIso f hf x.of.fst.obj).inv := by
   exact congrArg Iso.inv (detCore_obj_comparison f hf x)
 
@@ -472,8 +475,8 @@ private theorem detCoreBaseChange_comparison (hsq : f'.comp i = j.comp f)
     (hf' := hf') (hi := hi) (hj := hj) hsq ((detCore f hf).obj x).of)
   simp only [Functor.mapIso_hom, ObjectProperty.ι_map, Iso.trans_hom, Iso.app_hom] at hb
   rw [detCore_obj_comparison_hom, hb, detCore_obj_comparison_hom]
-  dsimp only [B]
-  rw [baseChange_comparison_mapIso]
+  dsimp only [B, underlyingComparison]
+  rw [← comparison_eq_iso, baseChange_comparison_mapIso, ← comparison_eq_iso]
   exact detCoreBaseChange_w (hf := hf) (hf' := hf')
     (hi := hi) (hj := hj) hsq (M := x.of.fst.obj) (N := x.of.snd.obj)
     ((isFiniteProjective τ).ι.mapIso x.of.comparison)

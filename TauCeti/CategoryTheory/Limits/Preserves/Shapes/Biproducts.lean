@@ -57,7 +57,7 @@ instance (priority := 100) preservesBinaryBiproducts_comp (F : C ⥤ D) (G : D �
 /-- The binary biproduct comparison for a composite is the composite of the two comparisons. -/
 @[simp] theorem _root_.CategoryTheory.Functor.mapBiprod_comp (F : C ⥤ D) (G : D ⥤ E)
     [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms]
-    (x y : C) [HasBinaryBiproduct x y] [HasBinaryBiproduct (F.obj x) (F.obj y)]
+    (x y : C) [HasBinaryBiproduct x y]
     [PreservesBinaryBiproduct x y F] [PreservesBinaryBiproduct (F.obj x) (F.obj y) G] :
     (F ⋙ G).mapBiprod x y = G.mapIso (F.mapBiprod x y) ≪≫ G.mapBiprod (F.obj x) (F.obj y) := by
   symm

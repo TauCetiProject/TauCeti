@@ -305,16 +305,16 @@ private theorem component_map {A B : ModuleCat.{u} T}
 
 /-- Determinant base change respects composition of ring homomorphisms. -/
 theorem extendScalarsProjectiveDeterminantIso_comp (M : ModuleCat.{u} R)
-    [Module.Finite R M] [Module.Projective R M]
-    (h : Module.rankAtStalk (R := T) ((ModuleCat.extendScalars (g.comp f)).obj M) =
-      Module.rankAtStalk ((ModuleCat.extendScalars g).obj ((ModuleCat.extendScalars f).obj M))) :
+    [Module.Finite R M] [Module.Projective R M] :
     (ModuleCat.extendScalarsComp f g).hom.app (ModuleCat.of R (projectiveDeterminant R M)) ≫
       (ModuleCat.extendScalars g).map (extendScalarsProjectiveDeterminantIso f M).hom ≫
       (extendScalarsProjectiveDeterminantIso g ((ModuleCat.extendScalars f).obj M)).hom =
     (extendScalarsProjectiveDeterminantIso (g.comp f) M).hom ≫
       ModuleCat.ofHom (LinearMap.projectiveDeterminantMap (Q := (ModuleCat.extendScalars g).obj
         ((ModuleCat.extendScalars f).obj M))
-          ((ModuleCat.extendScalarsComp f g).hom.app M).hom h) := by
+          ((ModuleCat.extendScalarsComp f g).hom.app M).hom
+          (Module.rankAtStalk_eq_of_equiv
+            ((ModuleCat.extendScalarsComp f g).app M).toLinearEquiv)) := by
   refine ModuleCat.extendScalarsComp_hom_ext f g _ _ _ _ fun x ↦ ?_
   let N := (ModuleCat.extendScalars f).obj M
   refine projectiveDeterminant.ext_component fun n ↦ ?_
@@ -324,7 +324,8 @@ theorem extendScalarsProjectiveDeterminantIso_comp (M : ModuleCat.{u} R)
   refine Eq.trans (projectiveDeterminantComponent_baseChangeOne g N n
     (projectiveDeterminantBaseChangeOne f M x)) ?_
   refine Eq.trans ?_ (component_map (A := (ModuleCat.extendScalars (g.comp f)).obj M)
-    (B := (ModuleCat.extendScalars g).obj N) e h n y)
+    (B := (ModuleCat.extendScalars g).obj N) e
+      (Module.rankAtStalk_eq_of_equiv ((ModuleCat.extendScalarsComp f g).app M).toLinearEquiv) n y)
   calc
     _ = exteriorPowerBaseChange g n N
         (exteriorPowerBaseChange f n M (projectiveDeterminantComponent n x)) :=
