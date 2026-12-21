@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ProperAction.Basic
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
 
 import TauCeti.GroupTheory.GroupAction.Hom
@@ -33,6 +34,10 @@ leave it:
 * for a `K`-equivariant map `ι : Z → M` into a `G`-space, the map `[g, z] ↦ g • ι z`
   (`TauCeti.BalancedProduct.liftRightTranslation`), the unique `G`-equivariant map sending
   `[1, z]` to `ι z`;
+* for a `K`-invariant map `h` on `Z`, the map `[g, z] ↦ h z`, the projection onto `Z ⧸ K`
+  followed by the descent `TauCeti.MulAction.orbitRelQuotientLift` of `h`: it is the unique
+  `G`-invariant map sending `[1, z]` to `h z`
+  (`TauCeti.BalancedProduct.eq_orbitRelQuotientLift_comp_orbitProj`);
 * the projection `[g, z] ↦ [z]` onto the orbit space `Z ⧸ K`, the case of the projection
   `TauCeti.BalancedProduct.orbitProj` of any balanced product onto the orbit space of its second
   factor. It is `G`-invariant and its fibres are exactly the `G`-orbits, so that the orbit space
@@ -65,6 +70,9 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
 
 * `TauCeti.BalancedProduct.mk_toRightTranslation_eq_mk_toRightTranslation_iff`: when two classes
   agree.
+* `TauCeti.BalancedProduct.eq_orbitRelQuotientLift_comp_orbitProj`,
+  `TauCeti.BalancedProduct.comp_quotientMk_of_smul_invariant`: a `G`-invariant map on `G ×_K Z`
+  is determined by its values `H [1, z]` on the fibre over `1`.
 * `TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation`: the stabilizer of `[g, z]` in `G`
   is `g K_z g⁻¹`, which is `K_z` when `G` is commutative
   (`TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation_of_isMulCommutative`).
@@ -533,6 +541,33 @@ theorem stabilizer_eq_map_subtype_stabilizer {W : Set Z}
   simp
 
 end Lift
+
+/-! ### Invariant maps -/
+
+/-- **A `G`-invariant map on `G ×_K Z` is determined by the fibre over `1`.** On representatives
+`(g, z)`, a `G`-invariant map `H` on `G ×_K Z` is `(g, z) ↦ H [1, z]`. -/
+theorem comp_quotientMk_of_smul_invariant {β : Type*}
+    {H : BalancedProduct K K.RightTranslation Z → β} (hH : ∀ (g : G) y, H (g • y) = H y) :
+    H ∘ Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) =
+      (fun z ↦ H (mk K (K.toRightTranslation 1) z)) ∘ Prod.snd := by
+  funext x
+  rw [Function.comp_apply, quotientMk_eq_mk_toRightTranslation, Function.comp_apply,
+    ← hH (K.toRightTranslation.symm x.1) (mk K (K.toRightTranslation 1) x.2),
+    smul_mk_toRightTranslation, mul_one]
+
+/-- **The universal property of the balanced product for invariant maps.** Let `h` be a
+`K`-invariant map on `Z`. A `G`-invariant map on `G ×_K Z` which sends `[1, z]` to `h z` for every
+`z` is `[g, z] ↦ h z`: the projection `TauCeti.BalancedProduct.orbitProj` onto `Z ⧸ K` followed by
+the descent `TauCeti.MulAction.orbitRelQuotientLift` of `h`. -/
+theorem eq_orbitRelQuotientLift_comp_orbitProj {β : Type*} {h : Z → β}
+    (hh : ∀ (k : K) (z : Z), h (k • z) = h z) {f : BalancedProduct K K.RightTranslation Z → β}
+    (hf : ∀ (k : G) y, f (k • y) = f y) (hfh : ∀ z, f (mk K (K.toRightTranslation 1) z) = h z) :
+    f = MulAction.orbitRelQuotientLift h hh ∘ orbitProj := by
+  funext y
+  induction y using induction_on_toRightTranslation with
+  | h g z =>
+    rw [Function.comp_apply, orbitProj_mk, MulAction.orbitRelQuotientLift_mk, ← hfh,
+      ← hf g (mk K (K.toRightTranslation 1) z), smul_mk_toRightTranslation, mul_one]
 
 /-! ### The projection onto `Z ⧸ K` -/
 

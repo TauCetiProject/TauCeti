@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Presentable.Basic
 public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
-public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
+public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Principal
 public import TauCeti.RingTheory.SimpleModule.Socle
 public import TauCeti.SetTheory.Cardinal.AlephOne
