@@ -182,6 +182,8 @@ theorem map_withDensity_comp_dualBasis_equivFun_symm (b : Basis κ ℤ N)
     (h.dualBasis b).equivFun.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
   have hvol : volume.map e.symm = h.dualMeasure :=
     ((h.measurePreserving_dualBasis_equivFun b).symm e).map_eq
+  have he : ⇑e.symm = (h.dualBasis b).equivFun.symm := by ext; simp [e]
+  rw [← he]
   exact (e.symm.measurableEmbedding.map_withDensity_comp f).trans (congrArg (·.withDensity f) hvol)
 
 /-! ### Products -/

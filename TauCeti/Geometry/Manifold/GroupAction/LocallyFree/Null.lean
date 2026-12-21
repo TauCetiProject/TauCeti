@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.GroupAction.LocallyFree
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Null
-import TauCeti.Geometry.Lie.Subgroup.Stabilizer
-import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Geometry.Manifold.GroupAction.Slice.FiniteIsotropy
+import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # Generic isotropy algebras of compact commutative Lie group actions
@@ -135,11 +135,9 @@ theorem isNullSet_setOf_stabilizer_ne_bot [CompactSpace G] [IsMulCommutative G] 
   · -- A nontrivial stabilizer with trivial Lie algebra is discrete, hence finite, so it contains an
     -- element of finite order other than `1`.
     by_cases hiso : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥
-    · have : DiscreteTopology (stabilizer G x) :=
-        (discreteTopology_stabilizer_iff_isotropy_eq_bot (I := I) (I' := I')).2 hiso
-      have : CompactSpace (stabilizer G x) := isCompact_iff_compactSpace.1
-        (isClosed_stabilizer (continuous_id.smul continuous_const)).isCompact
-      have : Finite (stabilizer G x) := finite_of_compact_of_discrete
+    · have := properSMul_of_compactSpace G M
+      have : Finite (stabilizer G x) :=
+        (ProperSMul.finite_stabilizer_of_isotropy_eq_bot I hiso).to_subtype
       obtain ⟨g, hg⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hx
       refine Or.inr (mem_iUnion₂.2 ⟨g, ⟨(stabilizer G x).subtype.isOfFinOrder
         (isOfFinOrder_of_finite g), fun h ↦ hg (Subtype.ext h)⟩, g.property⟩)
