@@ -44,6 +44,10 @@ theorem isRegular_pointFan : pointFan.IsRegular :=
   Fan.isRegular_ofCone (isIntegralLattice_intCast 0)
     (isRegularCone_bot (isIntegralLattice_intCast 0))
 
+/-- The point fan covers its zero-dimensional ambient space. -/
+theorem isComplete_pointFan : pointFan.IsComplete := (Fan.isComplete_iff _).2 fun x ↦
+    ⟨⊥, (mem_pointFan_cones ⊥).2 rfl, Subsingleton.elim x 0 ▸ Submodule.zero_mem _⟩
+
 /-- The canonical fan morphism from any fan to the fan of a point. -/
 noncomputable def Fan.toPoint (Φ : Fan i) : FanHom Φ pointFan :=
   FanHom.ofLatticeMap Φ pointFan 0 fun σ _ ↦ by
