@@ -57,7 +57,6 @@ every parallel section is exact, which this file does not prove.
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.gaugePullback_baseFormSMul`: `Φ_u^* ((π^* c) ξ) = (π^* c) Φ_u^* ξ`.
 * `TauCeti.PrincipalBundle.eq_zero_of_adCenterProjection_baseFormSMul_mem_adCenterExactForms`:
   a parallel central section `ξ` with `vol ξ` exact vanishes.
 * `TauCeti.PrincipalBundle.eq_of_baseFormSMul_mem_adCenterCurvatureLevel`: uniqueness of the
@@ -100,27 +99,6 @@ variable {B G : Type*}
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
   [IB.Boundaryless] [IG.Boundaryless]
-
-/-! ### Gauge transformations and products by forms on the base -/
-
-omit [IB.Boundaryless] [IG.Boundaryless] in
-/-- **Gauge transformations commute with products by forms on the base**:
-`Φ_u^* ((π^* c) ξ) = (π^* c) Φ_u^* ξ`, since `π ∘ Φ_u = π`. -/
-theorem gaugePullback_baseFormSMul (u : gaugeGroup G P IB IG) {l : ℕ} (c : SmoothForm IB B ℝ l)
-    (ξ : adTensorialForms G P IB IG 0) :
-    gaugePullback u (baseFormSMul c ξ) = baseFormSMul c (gaugePullback u ξ) := by
-  refine Subtype.ext ?_
-  rw [coe_gaugePullback, coe_baseFormSMul, coe_baseFormSMul, coe_gaugePullback]
-  -- The degree `l + 0` of the paired wedge is the degree `l` of the forms.
-  refine (SmoothForm.mpullback_wedgeWith (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] EG →L[ℝ] EG)
-    (gaugeMap (u : ManifoldTotalSpace G P → G))
-    (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property))
-    (SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) c)
-    (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)).trans ?_
-  rw [SmoothForm.mpullback_mpullback]
-  congr 2
-  exact SmoothForm.mpullback_congr (I := IB.prod IG) (I' := IB) _ _
-    (funext (proj_gaugeMap (u : ManifoldTotalSpace G P → G))) c
 
 /-! ### Uniqueness of harmonic representatives -/
 
@@ -167,7 +145,7 @@ theorem eq_zero_of_adCenterProjection_baseFormSMul_mem_adCenterExactForms {n : �
   refine (integralTopForm_pos o ((adPairing κ hκ (baseFormSMul vol ξ) ξ).isSmoothForm.of_le
     (by simp)) (isClosed_tsupport _).isCompact (fun b c hc ↦ ?_) ?_).ne' hint
   · obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
-    rw [adPairing_baseFormSMul_apply]
+    rw [adPairing_baseFormSMul_left_apply]
     exact mul_nonneg (hvol _ c hc).le (hκnn _)
   · let c : Module.Basis (Fin (n + 1)) ℝ (TangentSpace IB (proj G P x₀)) :=
       Module.Basis.adjustToOrientation (R := ℝ) (M := EB) (Module.finBasisOfFinrankEq ℝ EB hB)
@@ -175,7 +153,7 @@ theorem eq_zero_of_adCenterProjection_baseFormSMul_mem_adCenterExactForms {n : �
     have hc : c.orientation = o.orientationAt (proj G P x₀) :=
       Module.Basis.orientation_adjustToOrientation (R := ℝ) (M := EB) _ _
     refine ⟨proj G P x₀, c, hc, ?_⟩
-    rw [adPairing_baseFormSMul_apply]
+    rw [adPairing_baseFormSMul_left_apply]
     exact mul_pos (hvol _ c hc) (hκpos _ hx₀)
 
 end Uniqueness

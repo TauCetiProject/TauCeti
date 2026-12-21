@@ -124,14 +124,8 @@ theorem atiyahBottMoment_apply_eq_of_baseFormSMul_mem_adCenterCurvatureLevel
   funext b
   refine ContinuousAlternatingMap.ext fun w ↦ ?_
   obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
-  -- The zero-form `κ(ξ, ξ')_B` takes the value `κ(ξ(x), ξ'(x))` at `π x`.
-  have h0 : (adPairing κ hκ ξ ξ').val (proj G P x) 0 =
-      κ ((ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0)
-        ((ξ' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) := by
-    refine (congrArg _ (funext fun i ↦ Fin.elim0 i :
-      0 = fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x ((0 : Fin (0 + 0) → _) i))).trans ?_
-    exact (adPairing_apply_mfderiv x 0).trans (SmoothForm.wedgeWith_apply_zero_right _ _ _ x 0)
-  rw [adPairing_baseFormSMul_apply, _root_.smul_apply, smul_eq_mul, h0, mul_comm]
+  rw [adPairing_baseFormSMul_left_apply, _root_.smul_apply, smul_eq_mul, adPairing_apply_zero_zero,
+    mul_comm]
 
 /-- **On `H⁰(Σ; 𝔷_P)` the Atiyah–Bott momentum map does not depend on the connection**:
 `⟨μ(A'), ξ⟩ = ⟨μ(A), ξ⟩` for any two connection forms and every parallel section `ξ` of `𝔷_P`. -/
