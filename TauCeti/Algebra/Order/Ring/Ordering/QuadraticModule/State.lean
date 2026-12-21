@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.Basic
 import Mathlib.Analysis.Convex.Cone.Extension
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Analysis.Convex.Extreme
 public import TauCeti.Analysis.Convex.KreinMilman
 
@@ -189,8 +190,7 @@ theorem apply_mul_eq_of_mem_extremePoints_states {Q : Set A} {φ : A →ₗ[ℝ]
     (hφ : φ ∈ (states Q).extremePoints ℝ) {s : A} (hs : ∀ q ∈ Q, 0 ≤ φ (s * q)) {r : ℝ}
     (hr : ∀ q ∈ Q, 0 ≤ φ ((algebraMap ℝ A r - s) * q)) (b : A) : φ (s * b) = φ s * φ b := by
   have hφQ : ∀ q ∈ Q, 0 ≤ φ q := (mem_states.1 hφ.1).2
-  simp only [sub_mul, map_sub, LinearMap.map_algebraMap_mul, Algebra.algebraMap_self_apply,
-    sub_nonneg] at hr
+  simp only [LinearMap.map_algebraMap_sub_mul, Algebra.algebraMap_self_apply, sub_nonneg] at hr
   -- Raise `r` to be positive.
   obtain ⟨r, hr0, hr⟩ : ∃ r : ℝ, 0 < r ∧ ∀ q ∈ Q, φ (s * q) ≤ r * φ q :=
     ⟨max r 1, by positivity, fun q hq ↦

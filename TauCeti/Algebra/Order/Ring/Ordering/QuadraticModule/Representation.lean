@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.State
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.Algebra.NatCast
 
 /-!
 # Pure states are characters, and the representation theorem
@@ -32,14 +34,16 @@ above (`TauCeti.IsQuadraticModule.apply_algebraMap_sub_sq_mul_nonneg`). Schmüdg
 inequality from the Taylor polynomials of `√(1 - t)` (Lemma 12.34). Here it comes from the
 Cauchy–Schwarz inequality for the form `(x, y) ↦ φ (x * y * q)`
 (`TauCeti.IsQuadraticModule.apply_mul_mul_sq_le`): the moments `aₘ = φ (c ^ (2 * m) * q)` are
-log-convex (`TauCeti.IsQuadraticModule.apply_sq_mul_pow_mul_le`), so they grow at least like
+log-convex, hence `a₁ ^ m * a₀ ≤ a₀ ^ m * aₘ`
+(`TauCeti.IsQuadraticModule.apply_sq_mul_pow_mul_le`), so they grow at least like
 `(a₁ / a₀) ^ m`, while `r - c ^ 2 ∈ Q` bounds them by a multiple of `r ^ m`.
 
 ## Main results
 
 * `TauCeti.IsQuadraticModule.apply_mul_mul_sq_le`: the Cauchy–Schwarz inequality for
   `(x, y) ↦ φ (x * y * q)`.
-* `TauCeti.IsQuadraticModule.apply_sq_mul_pow_mul_le`: log-convexity of `m ↦ φ (c ^ (2 * m) * q)`.
+* `TauCeti.IsQuadraticModule.apply_sq_mul_pow_mul_le`: the moments `aₘ = φ (c ^ (2 * m) * q)` are
+  log-convex, hence `a₁ ^ m * a₀ ≤ a₀ ^ m * aₘ`.
 * `TauCeti.IsQuadraticModule.apply_pow_mul_le`: the bound `φ (c ^ (2 * m) * q) ≤ s * φ 1 * r ^ m`
   when `0 ≤ s`, `s - q ∈ Q` and `r - c ^ 2 ∈ Q`.
 * `TauCeti.IsQuadraticModule.apply_algebraMap_sub_sq_mul_nonneg`: `0 ≤ φ ((r - c ^ 2) * q)`.
@@ -76,9 +80,9 @@ theorem apply_mul_mul_sq_le (hQ : IsQuadraticModule Q) (hφ : ∀ q ∈ Q, 0 ≤
     (fun z ↦ (hB z z).symm ▸ hφ _ (hQ.mul_self_mul_mem z hq)) x y
   rwa [hB, hB, hB, hB, mul_comm y x, ← sq] at this
 
-/-- **Log-convexity of the moments of a localizing functional.** If `φ` is nonnegative on a
-quadratic module `Q` and `q ∈ Q`, the values `aₘ = φ (c ^ (2 * m) * q)` satisfy
-`a₁ ^ m * a₀ ≤ a₀ ^ m * aₘ`. -/
+/-- **Growth of the log-convex moments of a localizing functional.** If `φ` is nonnegative on a
+quadratic module `Q` and `q ∈ Q`, the values `aₘ = φ (c ^ (2 * m) * q)` are log-convex, and
+hence satisfy `a₁ ^ m * a₀ ≤ a₀ ^ m * aₘ`. -/
 theorem apply_sq_mul_pow_mul_le (hQ : IsQuadraticModule Q) (hφ : ∀ q ∈ Q, 0 ≤ φ q) (hq : q ∈ Q)
     (c : A) (m : ℕ) : φ (c ^ 2 * q) ^ m * φ q ≤ φ q ^ m * φ (c ^ (2 * m) * q) := by
   set a : ℕ → ℝ := fun m ↦ φ (c ^ (2 * m) * q)
@@ -91,7 +95,7 @@ theorem apply_sq_mul_pow_mul_le (hQ : IsQuadraticModule Q) (hφ : ∀ q ∈ Q, 0
   -- The ratios `a (m + 1) / a m` increase: `a₁ * aₘ ≤ a₀ * aₘ₊₁`.
   have hrat (m : ℕ) : a 1 * a m ≤ a 0 * a (m + 1) := by
     induction m with
-    | zero => rw [mul_comm]
+    | zero => rw [zero_add, mul_comm]
     | succ m ih =>
       rcases (ha m).eq_or_lt with h0 | hpos
       · have : a (m + 1) = 0 := by nlinarith [hconv m, ha (m + 2)]
@@ -129,17 +133,17 @@ theorem apply_pow_mul_le (hQ : IsQuadraticModule Q) (hφ : ∀ q ∈ Q, 0 ≤ φ
     | zero => simp
     | succ m ih =>
       have h := hφ _ (hQ.mul_self_mul_mem (c ^ m) hc)
-      have h' : c ^ m * c ^ m * (algebraMap ℝ A r - c ^ 2) =
-          algebraMap ℝ A r * c ^ (2 * m) - c ^ (2 * (m + 1)) := by ring
-      rw [h', map_sub, LinearMap.map_algebraMap_mul, Algebra.algebraMap_self_apply,
-        sub_nonneg] at h
-      calc φ (c ^ (2 * (m + 1))) ≤ r * φ (c ^ (2 * m)) := h
+      rw [show c ^ m * c ^ m * (algebraMap ℝ A r - c ^ 2) =
+          (algebraMap ℝ A r - c ^ 2) * c ^ (2 * m) by ring, LinearMap.map_algebraMap_sub_mul,
+        Algebra.algebraMap_self_apply, sub_nonneg] at h
+      calc φ (c ^ (2 * (m + 1))) = φ (c ^ 2 * c ^ (2 * m)) := by ring_nf
+        _ ≤ r * φ (c ^ (2 * m)) := h
         _ ≤ r * (r ^ m * φ 1) := mul_le_mul_of_nonneg_left ih hr
         _ = r ^ (m + 1) * φ 1 := by ring
   have h := hφ _ (hQ.mul_self_mul_mem (c ^ m) hqs)
-  have h' : c ^ m * c ^ m * (algebraMap ℝ A s - q) =
-      algebraMap ℝ A s * c ^ (2 * m) - c ^ (2 * m) * q := by ring
-  rw [h', map_sub, LinearMap.map_algebraMap_mul, Algebra.algebraMap_self_apply, sub_nonneg] at h
+  rw [show c ^ m * c ^ m * (algebraMap ℝ A s - q) = (algebraMap ℝ A s - q) * c ^ (2 * m) by
+      ring, LinearMap.map_algebraMap_sub_mul, Algebra.algebraMap_self_apply, sub_nonneg,
+    mul_comm q] at h
   calc φ (c ^ (2 * m) * q) ≤ s * φ (c ^ (2 * m)) := h
     _ ≤ s * (r ^ m * φ 1) := mul_le_mul_of_nonneg_left (hpow m) hs
     _ = s * φ 1 * r ^ m := by ring
@@ -156,7 +160,7 @@ theorem apply_algebraMap_sub_sq_mul_nonneg (hQ : IsQuadraticModule Q) (hφ : ∀
   obtain ⟨s, hs, hqs⟩ : ∃ s : ℝ, 0 ≤ s ∧ algebraMap ℝ A s - q ∈ Q :=
     ⟨max s 0, le_max_right _ _, algebraMap_sub_mem_of_le (fun _ h ↦ hQ.algebraMap_mem h)
       (fun _ _ ↦ hQ.add_mem) hqs (le_max_left _ _)⟩
-  rw [sub_mul, map_sub, LinearMap.map_algebraMap_mul, Algebra.algebraMap_self_apply, sub_nonneg]
+  rw [LinearMap.map_algebraMap_sub_mul, Algebra.algebraMap_self_apply, sub_nonneg]
   -- Suppose `r * v < u` for `u = φ (c ^ 2 * q)` and `v = φ q`.
   by_contra! hlt
   set u := φ (c ^ 2 * q)
@@ -208,8 +212,8 @@ theorem map_mul_of_mem_extremePoints_states (hQ : IsQuadraticModule Q ∨ IsPrep
         (fun q hq ↦ ?_) b
       obtain ⟨s, hs⟩ := isArchimedeanCone_def.1 hA q
       simpa [sq] using hQ.apply_algebraMap_sub_sq_mul_nonneg hφQ hq hs hr
-    rw [← half_add_one_mul_self_sub_half_sub_one_mul_self a, sub_mul, map_sub, map_sub, hsq, hsq,
-      sub_mul]
+    rw [← half_add_one_mul_self_sub_half_sub_one_mul_self (K := ℝ) two_ne_zero a, sub_mul, map_sub,
+      map_sub, hsq, hsq, sub_mul]
   · -- Elements of `Q` are multiplicative for `φ`, and `a = (c + a) - c` with `c + a, c ∈ Q`.
     have hmem (p b : A) (hp : p ∈ Q) : φ (p * b) = φ p * φ b := by
       obtain ⟨r, hr⟩ := isArchimedeanCone_def.1 hA p
