@@ -169,9 +169,12 @@ theorem familyBound_closedAbsConvexHull [SigmaFinite ν]
     familyBound ν p q (closedAbsConvexHull 𝕜 S) = familyBound ν p q S := by
   refine le_antisymm (familyBound_le_of_forall_mem_closedAbsConvexHull hs hp
     fun F hF x ↦ ?_) (familyBound_mono subset_closedAbsConvexHull)
+  have he : (fun G : X →L[𝕜] Y ↦ G x) = ⇑(ContinuousLinearMap.apply 𝕜 Y x) :=
+    funext fun G ↦ (ContinuousLinearMap.apply_apply x G).symm
+  rw [he]
   have h := (ContinuousLinearMap.apply 𝕜 Y x).image_closedAbsConvexHull_subset S
     (mem_image_of_mem (ContinuousLinearMap.apply 𝕜 Y x) hF)
-  simp only [Set.image, ContinuousLinearMap.apply_apply] at h
+  rw [ContinuousLinearMap.apply_apply] at h
   exact (closedAbsConvexHull 𝕜).monotone (subset_insert 0 _) h
 
 /-- Passing to the absolutely convex hull does not change the bound of a family, for a
@@ -183,9 +186,12 @@ theorem familyBound_absConvexHull [SigmaFinite ν] (hs : SymmetricLaw 𝕜 id ν
     (fun k y j M A hA ↦ absConvexHull_min hA
       (absConvex_setOf_lawNorm_update_le hs hp y j M))
     fun F hF x ↦ ?_) (familyBound_mono subset_absConvexHull)
+  have he : (fun G : X →L[𝕜] Y ↦ G x) = ⇑(ContinuousLinearMap.apply 𝕜 Y x) :=
+    funext fun G ↦ (ContinuousLinearMap.apply_apply x G).symm
+  rw [he]
   have h := (ContinuousLinearMap.apply 𝕜 Y x).toLinearMap.image_absConvexHull_subset S
     (mem_image_of_mem (ContinuousLinearMap.apply 𝕜 Y x).toLinearMap hF)
-  simpa only [Set.image, ContinuousLinearMap.coe_coe, ContinuousLinearMap.apply_apply] using h
+  simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.apply_apply] using h
 
 /-- Passing to the convex hull does not change the bound of a family for `1 ≤ p`, for any
 coefficient measure, without symmetry or scalar moment assumptions. -/
@@ -194,10 +200,13 @@ theorem familyBound_convexHull (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
   refine le_antisymm (familyBound_le_of_forall_mem_hull (convexHull 𝕜)
     (fun k y j M A hA ↦ convexHull_min hA (convex_setOf_lawNorm_update_le hp y j M))
     fun F hF x ↦ ?_) (familyBound_mono (subset_convexHull 𝕜 S))
+  have he : (fun G : X →L[𝕜] Y ↦ G x) = ⇑(ContinuousLinearMap.apply 𝕜 Y x) :=
+    funext fun G ↦ (ContinuousLinearMap.apply_apply x G).symm
+  rw [he]
   have h := mem_image_of_mem
     (ContinuousLinearMap.apply 𝕜 Y x : (X →L[𝕜] Y) →ₗ[𝕜] Y) hF
   rwa [LinearMap.image_convexHull, ContinuousLinearMap.coe_coe,
-    Set.image, ContinuousLinearMap.apply_apply] at h
+    ContinuousLinearMap.apply_apply] at h
 
 /-- **Scalar test.** Let `ν` be a field-symmetric σ-finite law and `1 ≤ p`. If for every
 operator `F` in `T`, vector `x` and continuous linear functional `f`, `‖f (F x)‖ₑ` is at most
