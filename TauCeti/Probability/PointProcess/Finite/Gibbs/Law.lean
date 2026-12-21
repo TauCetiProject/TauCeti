@@ -198,6 +198,32 @@ theorem measurable_pow_card_mul_gibbsWeight [MeasurableEq S] (hH : IsEnergyMeasu
     (z : ℝ≥0) (β : ℝ) : Measurable fun x : Finset S ↦ z ^ x.card * gibbsWeight β H x :=
   (measurable_const.pow measurable_card).mul (measurable_gibbsWeight hH β)
 
+/-- An infinite partition function gives the zero Gibbs measure. -/
+@[simp] theorem gibbsLaw_of_partitionFunction_eq_top (hZ : partitionFunction μ Λ z β H = ∞) :
+    gibbsLaw μ Λ z β H = 0 := by
+  rw [partitionFunction_def] at hZ
+  rw [gibbsLaw_def]
+  exact configLaw_eq_zero_of_lintegral_eq_top hZ
+
+/-- For a measurable energy on a space with measurable diagonal, a zero partition function
+gives the zero Gibbs measure. -/
+@[simp] theorem gibbsLaw_of_partitionFunction_eq_zero [MeasurableEq S] (hH : IsEnergyMeasurable H)
+    (hZ : partitionFunction μ Λ z β H = 0) : gibbsLaw μ Λ z β H = 0 := by
+  rw [partitionFunction_def] at hZ
+  rw [gibbsLaw_def]
+  exact configLaw_eq_zero_of_lintegral_eq_zero
+    (measurable_pow_card_mul_gibbsWeight hH z β).aemeasurable hZ
+
+/-- For a measurable energy on a space with measurable diagonal, the lower integral against
+the Gibbs measure is the weighted Poisson integral divided by the partition function.
+The integrand need not be measurable. -/
+theorem lintegral_gibbsLaw [MeasurableEq S] (hH : IsEnergyMeasurable H) (f : Finset S → ℝ≥0∞) :
+    ∫⁻ x, f x ∂gibbsLaw μ Λ z β H =
+      (∫⁻ x, f x * (z ^ x.card * gibbsWeight β H x : ℝ≥0) ∂poissonConfigLaw μ Λ) /
+        partitionFunction μ Λ z β H := by
+  rw [gibbsLaw_def, partitionFunction_def]
+  exact lintegral_configLaw (measurable_pow_card_mul_gibbsWeight hH z β).aemeasurable f
+
 /-- The Gibbs measure is a probability measure when the partition function is neither `0` nor
 `∞`. -/
 theorem isProbabilityMeasure_gibbsLaw (h0 : partitionFunction μ Λ z β H ≠ 0)
@@ -275,12 +301,7 @@ theorem lintegral_sum_erase_gibbsLaw [DecidableEq S] [MeasurableEq S]
     ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂gibbsLaw μ Λ z β H =
       ∫⁻ ξ in Λ, ∫⁻ x, g ξ x * gibbsIntensity z β H x ξ ∂gibbsLaw μ Λ z β H ∂μ := by
   by_cases hZ : partitionFunction μ Λ z β H = 0
-  · have h0 : gibbsLaw μ Λ z β H = 0 := by
-      rw [partitionFunction_def] at hZ
-      rw [gibbsLaw_def]
-      exact configLaw_eq_zero_of_lintegral_eq_zero
-        (measurable_pow_card_mul_gibbsWeight hH z β).aemeasurable hZ
-    simp [h0]
+  · simp [gibbsLaw_of_partitionFunction_eq_zero hH hZ]
   simp_rw [gibbsLaw_eq_smul hZ, lintegral_smul_measure, smul_eq_mul]
   rw [lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hZ),
     lintegral_sum_erase_withDensity_gibbsWeight hher hH z β hg]
