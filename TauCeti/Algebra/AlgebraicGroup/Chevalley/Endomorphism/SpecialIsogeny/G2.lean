@@ -24,9 +24,10 @@ constructs the exceptional isogeny `τ` of `E(K)` with
 τ (x_γ(u)) = x_{γ'}(u ^ q(γ)),
 ```
 
-where the simple roots are exchanged by `TauCeti.DynkinType.g2NodePerm` and `q(γ)` is `1` on
-long roots and `3` on short roots. Its square is the Frobenius `x ↦ x ^ 3`, and on the numbered
-simple root subgroups it is the pinned equation of
+where the simple roots are exchanged by the canonical length permutation
+`TauCeti.lengthPermRankTwo` (a special node permutation by `isSpecialNodePerm_G2`) and `q(γ)` is
+`1` on long roots and `3` on short roots. Its square is the Frobenius `x ↦ x ^ 3`, and on the
+numbered simple root subgroups it is the pinned equation of
 
 `TauCetiRoadmap/ChevalleyGroups/README.md`, Layer 5, §5.4.
 
@@ -40,8 +41,6 @@ coincide. The square relation is checked directly on the simple root subgroups.
 
 ## Main definitions
 
-* `TauCeti.DynkinType.g2NodePerm`: the length-exchanging permutation of the two simple nodes
-  of `G₂`.
 * `TauCeti.G2ShortRoot.chevalleyDatumSpecialIsogeny`: the exceptional isogeny on the elementary
   subgroup of the short-root `G₂` Chevalley datum.
 * `TauCeti.DynkinType.g2ChevalleySpecialIsogeny`: the exceptional isogeny on the elementary
@@ -60,8 +59,6 @@ coincide. The square relation is checked directly on the simple root subgroups.
   Frobenius.
 * `TauCeti.DynkinType.g2ChevalleySpecialIsogeny_bijective`: it is bijective over a perfect
   field.
-* `TauCeti.DynkinType.g2NodePerm_isSpecialNodePerm`: the node permutation is a special node
-  permutation.
 
 ## References
 
@@ -81,46 +78,10 @@ local instance decidableIsLongSimpleRootG2 :
 
 namespace TauCeti.DynkinType
 
-/-- The identification of the two simple nodes of `G₂` with `Fin 2`. -/
-noncomputable def g2RankEquiv : Fin G2.rank ≃ Fin 2 :=
-  finCongr (by rfl : G2.rank = 2)
-
-/-- The length-exchanging permutation of the two simple nodes of `G₂`. -/
-noncomputable def g2NodePerm : Equiv.Perm (Fin G2.rank) :=
-  (g2RankEquiv.trans TauCeti.lengthPermRankTwo).trans g2RankEquiv.symm
-
-private theorem g2RankEquiv_g2NodePerm (i : Fin G2.rank) :
-    g2RankEquiv (g2NodePerm i) = TauCeti.lengthPermRankTwo (g2RankEquiv i) := by
-  unfold g2NodePerm
-  rw [Equiv.trans_apply, Equiv.trans_apply, g2RankEquiv.apply_symm_apply]
-
-private theorem swap_eq_lengthPermRankTwo :
-    Equiv.swap (0 : Fin 2) 1 = TauCeti.lengthPermRankTwo := by
-  ext j
-  fin_cases j <;> simp
-
-private theorem swap_g2RankEquiv (i : Fin G2.rank) :
-    Equiv.swap (0 : Fin 2) 1 (g2RankEquiv i) = g2RankEquiv (g2NodePerm i) := by
-  rw [swap_eq_lengthPermRankTwo]
-  exact (g2RankEquiv_g2NodePerm i).symm
-
-private theorem g2NodePerm_apply_apply (i : Fin G2.rank) :
-    g2NodePerm (g2NodePerm i) = i := by
-  apply g2RankEquiv.injective
-  rw [g2RankEquiv_g2NodePerm, g2RankEquiv_g2NodePerm, TauCeti.lengthPermRankTwo_lengthPermRankTwo]
-
-/-- The length-exchanging permutation of the two simple nodes of `G₂` is a special node
-permutation. -/
-theorem g2NodePerm_isSpecialNodePerm : G2.IsSpecialNodePerm g2NodePerm where
-  isLongSimpleRoot_apply i := by
-    change G2.IsLongSimpleRoot (TauCeti.lengthPermRankTwo (g2RankEquiv i)) ↔
-      ¬ G2.IsLongSimpleRoot (g2RankEquiv i)
-    exact TauCeti.isLongSimpleRoot_lengthPermRankTwo_iff_not_isLongSimpleRoot_G2 (g2RankEquiv i)
-  cartanMatrix_apply i j := by
-    change G2.cartanMatrix (TauCeti.lengthPermRankTwo (g2RankEquiv i))
-        (TauCeti.lengthPermRankTwo (g2RankEquiv j)) =
-      G2.cartanMatrix (g2RankEquiv j) (g2RankEquiv i)
-    exact TauCeti.cartanMatrix_G2_lengthPermRankTwo (g2RankEquiv i) (g2RankEquiv j)
+private theorem exponent_mul_exponent_fin2 (j : Fin 2) :
+    (if G2.IsLongSimpleRoot j then (1 : ℕ) else 3) *
+        (if G2.IsLongSimpleRoot (TauCeti.lengthPermRankTwo j) then 1 else 3) = 3 := by
+  fin_cases j <;> simp [isLongSimpleRoot_G2]
 
 end TauCeti.DynkinType
 
@@ -148,41 +109,26 @@ private theorem toMatrix_apply (g : chevalleyDatum.points K) :
       Matrix.GeneralLinearGroup (Fin 7) K) :=
   (rfl)
 
-omit [CharP K 3] in
-private theorem chevalleyDatumPointsEquiv_rootSubgroupPoints_simpleIndex_g2
-    (i : Fin G2.rank) (u : Multiplicative K) :
-    chevalleyDatumPointsEquiv K
-        (chevalleyDatum.rootSubgroupPoints (G2.simpleIndex valid_G2 i) K u) =
-      IntegralToralClosure.rootSubgroupPoints (.inl (g2RankEquiv i)) K u := by
-  exact chevalleyDatumPointsEquiv_rootSubgroupPoints_simpleIndex (A := K) (g2RankEquiv i) u
-
-omit [CharP K 3] in
-private theorem chevalleyDatumPointsEquiv_rootSubgroupPoints_neg_simpleIndex_g2
-    (i : Fin G2.rank) (u : Multiplicative K) :
-    chevalleyDatumPointsEquiv K
-        (chevalleyDatum.rootSubgroupPoints
-          ((G2.simplyConnectedRootDatum valid_G2).reflectionPerm
-            (G2.simpleIndex valid_G2 i) (G2.simpleIndex valid_G2 i)) K u) =
-      IntegralToralClosure.rootSubgroupPoints (.inr (g2RankEquiv i)) K u := by
-  exact chevalleyDatumPointsEquiv_rootSubgroupPoints_neg_simpleIndex (A := K) (g2RankEquiv i) u
-
-private theorem toMatrix_rootSubgroupPoints_simpleIndex (i : Fin G2.rank) (u : Multiplicative K) :
+private theorem toMatrix_rootSubgroupPoints_simpleIndex (i : Fin 2) (u : Multiplicative K) :
     toMatrix (chevalleyDatum.rootSubgroupPoints (G2.simpleIndex valid_G2 i) K u) =
-      (PrimeField.rootSubgroupPoints (.inl (g2RankEquiv i)) K u :
+      (PrimeField.rootSubgroupPoints (.inl i) K u :
         Matrix.GeneralLinearGroup (Fin 7) K) := by
-  rw [toMatrix_apply, chevalleyDatumPointsEquiv_rootSubgroupPoints_simpleIndex_g2 (K := K) i u]
-  exact (PrimeField.coe_rootSubgroupPoints (.inl (g2RankEquiv i)) K u).symm
+  rw [toMatrix_apply]
+  have h := chevalleyDatumPointsEquiv_rootSubgroupPoints_simpleIndex (A := K) i u
+  rw [h]
+  exact (PrimeField.coe_rootSubgroupPoints (.inl i) K u).symm
 
-private theorem toMatrix_rootSubgroupPoints_neg_simpleIndex (i : Fin G2.rank)
+private theorem toMatrix_rootSubgroupPoints_neg_simpleIndex (i : Fin 2)
     (u : Multiplicative K) :
     toMatrix (chevalleyDatum.rootSubgroupPoints
         ((G2.simplyConnectedRootDatum valid_G2).reflectionPerm
           (G2.simpleIndex valid_G2 i) (G2.simpleIndex valid_G2 i)) K u) =
-      (PrimeField.rootSubgroupPoints (.inr (g2RankEquiv i)) K u :
+      (PrimeField.rootSubgroupPoints (.inr i) K u :
         Matrix.GeneralLinearGroup (Fin 7) K) := by
-  rw [toMatrix_apply,
-    chevalleyDatumPointsEquiv_rootSubgroupPoints_neg_simpleIndex_g2 (K := K) i u]
-  exact (PrimeField.coe_rootSubgroupPoints (.inr (g2RankEquiv i)) K u).symm
+  rw [toMatrix_apply]
+  have h := chevalleyDatumPointsEquiv_rootSubgroupPoints_neg_simpleIndex (A := K) i u
+  rw [h]
+  exact (PrimeField.coe_rootSubgroupPoints (.inr i) K u).symm
 
 private theorem mem_primeFieldPoints_of_mem_elementary {g : chevalleyDatum.points K}
     (hg : g ∈ chevalleyDatum.elementarySubgroup K) :
@@ -194,18 +140,21 @@ private theorem mem_primeFieldPoints_of_mem_elementary {g : chevalleyDatum.point
     · rintro _ ⟨u, rfl⟩
       change toMatrix (chevalleyDatum.rootSubgroupPoints (G2.simpleIndex valid_G2 i) K u) ∈
         PrimeField.points K
-      rw [toMatrix_apply, chevalleyDatumPointsEquiv_rootSubgroupPoints_simpleIndex_g2 (K := K)]
+      rw [toMatrix_apply]
+      have h := chevalleyDatumPointsEquiv_rootSubgroupPoints_simpleIndex (A := K) i u
+      rw [h]
       simpa only [PrimeField.coe_rootSubgroupPoints] using
-        (PrimeField.rootSubgroupPoints (.inl (g2RankEquiv i)) K u).property
+        (PrimeField.rootSubgroupPoints (.inl i) K u).property
     · rintro _ ⟨u, rfl⟩
       change toMatrix (chevalleyDatum.rootSubgroupPoints
           ((G2.simplyConnectedRootDatum valid_G2).reflectionPerm
             (G2.simpleIndex valid_G2 i) (G2.simpleIndex valid_G2 i)) K u) ∈
         PrimeField.points K
-      rw [toMatrix_apply,
-        chevalleyDatumPointsEquiv_rootSubgroupPoints_neg_simpleIndex_g2 (K := K)]
+      rw [toMatrix_apply]
+      have h := chevalleyDatumPointsEquiv_rootSubgroupPoints_neg_simpleIndex (A := K) i u
+      rw [h]
       simpa only [PrimeField.coe_rootSubgroupPoints] using
-        (PrimeField.rootSubgroupPoints (.inr (g2RankEquiv i)) K u).property
+        (PrimeField.rootSubgroupPoints (.inr i) K u).property
   exact hQ hg
 
 /-- The elementary subgroup of the short-root Chevalley datum, embedded in the prime-field
@@ -226,23 +175,23 @@ private theorem toPrimeFieldPoints_injective :
   exact congrArg (fun p : PrimeField.points K =>
     (p : Matrix.GeneralLinearGroup (Fin 7) K)) h
 
-private theorem toPrimeFieldPoints_rootSubgroupPoints_simpleIndex (i : Fin G2.rank)
+private theorem toPrimeFieldPoints_rootSubgroupPoints_simpleIndex (i : Fin 2)
     (u : Multiplicative K) :
     toPrimeFieldPoints (K := K)
         ⟨chevalleyDatum.rootSubgroupPoints (G2.simpleIndex valid_G2 i) K u,
           chevalleyDatum.rootSubgroupPoints_mem_elementarySubgroup K _ u⟩ =
-      PrimeField.rootSubgroupPoints (.inl (g2RankEquiv i)) K u := by
+      PrimeField.rootSubgroupPoints (.inl i) K u := by
   apply Subtype.ext
   exact toMatrix_rootSubgroupPoints_simpleIndex i u
 
-private theorem toPrimeFieldPoints_rootSubgroupPoints_neg_simpleIndex (i : Fin G2.rank)
+private theorem toPrimeFieldPoints_rootSubgroupPoints_neg_simpleIndex (i : Fin 2)
     (u : Multiplicative K) :
     toPrimeFieldPoints (K := K)
         ⟨chevalleyDatum.rootSubgroupPoints
             ((G2.simplyConnectedRootDatum valid_G2).reflectionPerm
               (G2.simpleIndex valid_G2 i) (G2.simpleIndex valid_G2 i)) K u,
           chevalleyDatum.rootSubgroupPoints_mem_elementarySubgroup K _ u⟩ =
-      PrimeField.rootSubgroupPoints (.inr (g2RankEquiv i)) K u := by
+      PrimeField.rootSubgroupPoints (.inr i) K u := by
   apply Subtype.ext
   exact toMatrix_rootSubgroupPoints_neg_simpleIndex i u
 
@@ -252,39 +201,31 @@ private theorem specialIsogenyExponent_eq_length_fin2 (j : Fin 2) :
   rw [PrimeField.specialIsogenyExponent_inl]
   fin_cases j <;> simp [isLongSimpleRoot_G2]
 
-private theorem specialIsogenyExponent_eq_length (i : Fin G2.rank) :
-    PrimeField.specialIsogenyExponent (.inl (g2RankEquiv i)) =
-      if G2.IsLongSimpleRoot i then 1 else 3 := by
-  exact specialIsogenyExponent_eq_length_fin2 (g2RankEquiv i)
-
 private theorem specialIsogenyExponent_eq_length_inr_fin2 (j : Fin 2) :
     PrimeField.specialIsogenyExponent (.inr j) =
       if G2.IsLongSimpleRoot j then 1 else 3 := by
   rw [PrimeField.specialIsogenyExponent_inr]
   fin_cases j <;> simp [isLongSimpleRoot_G2]
 
-private theorem specialIsogenyExponent_eq_length_inr (i : Fin G2.rank) :
-    PrimeField.specialIsogenyExponent (.inr (g2RankEquiv i)) =
-      if G2.IsLongSimpleRoot i then 1 else 3 := by
-  exact specialIsogenyExponent_eq_length_inr_fin2 (g2RankEquiv i)
-
-private theorem specialIsogeny_rootSubgroupPoints_inl (i : Fin G2.rank) (t : K) :
+private theorem specialIsogeny_rootSubgroupPoints_inl (i : Fin 2) (t : K) :
     PrimeField.specialIsogeny K
-        (PrimeField.rootSubgroupPoints (.inl (g2RankEquiv i)) K (ofAdd t)) =
-      PrimeField.rootSubgroupPoints (.inl (g2RankEquiv (g2NodePerm i))) K
+        (PrimeField.rootSubgroupPoints (.inl i) K (ofAdd t)) =
+      PrimeField.rootSubgroupPoints (.inl (TauCeti.lengthPermRankTwo i)) K
         (ofAdd (t ^ (if G2.IsLongSimpleRoot i then 1 else 3))) := by
   rw [PrimeField.specialIsogeny_rootSubgroupPoints, PrimeField.specialIsogenyRootIndex_inl,
-    specialIsogenyExponent_eq_length, swap_g2RankEquiv]
+    specialIsogenyExponent_eq_length_fin2 i]
+  fin_cases i <;> simp
 
-private theorem specialIsogeny_rootSubgroupPoints_inr (i : Fin G2.rank) (t : K) :
+private theorem specialIsogeny_rootSubgroupPoints_inr (i : Fin 2) (t : K) :
     PrimeField.specialIsogeny K
-        (PrimeField.rootSubgroupPoints (.inr (g2RankEquiv i)) K (ofAdd t)) =
-      PrimeField.rootSubgroupPoints (.inr (g2RankEquiv (g2NodePerm i))) K
+        (PrimeField.rootSubgroupPoints (.inr i) K (ofAdd t)) =
+      PrimeField.rootSubgroupPoints (.inr (TauCeti.lengthPermRankTwo i)) K
         (ofAdd (t ^ (if G2.IsLongSimpleRoot i then 1 else 3))) := by
   rw [PrimeField.specialIsogeny_rootSubgroupPoints, PrimeField.specialIsogenyRootIndex_inr,
-    specialIsogenyExponent_eq_length_inr, swap_g2RankEquiv]
+    specialIsogenyExponent_eq_length_inr_fin2 i]
+  fin_cases i <;> simp
 
-private theorem specialIsogeny_mem_range_rootSubgroupPoints_simpleIndex (i : Fin G2.rank)
+private theorem specialIsogeny_mem_range_rootSubgroupPoints_simpleIndex (i : Fin 2)
     (t : K) :
     PrimeField.specialIsogeny K
         (toPrimeFieldPoints (K := K)
@@ -295,22 +236,22 @@ private theorem specialIsogeny_mem_range_rootSubgroupPoints_simpleIndex (i : Fin
     ⟨chevalleyDatum.rootSubgroupPoints (G2.simpleIndex valid_G2 i) K (ofAdd t),
       chevalleyDatum.rootSubgroupPoints_mem_elementarySubgroup K _ _⟩
   let y : chevalleyDatum.elementarySubgroup K :=
-    ⟨chevalleyDatum.rootSubgroupPoints (G2.simpleIndex valid_G2 (g2NodePerm i)) K
+    ⟨chevalleyDatum.rootSubgroupPoints (G2.simpleIndex valid_G2 (TauCeti.lengthPermRankTwo i)) K
         (ofAdd (t ^ (if G2.IsLongSimpleRoot i then 1 else 3))),
       chevalleyDatum.rootSubgroupPoints_mem_elementarySubgroup K _ _⟩
   refine MonoidHom.mem_range.mpr ⟨y, ?_⟩
   calc
     toPrimeFieldPoints y =
-        PrimeField.rootSubgroupPoints (.inl (g2RankEquiv (g2NodePerm i))) K
+        PrimeField.rootSubgroupPoints (.inl (TauCeti.lengthPermRankTwo i)) K
           (ofAdd (t ^ (if G2.IsLongSimpleRoot i then 1 else 3))) :=
-      toPrimeFieldPoints_rootSubgroupPoints_simpleIndex (g2NodePerm i) _
+      toPrimeFieldPoints_rootSubgroupPoints_simpleIndex (TauCeti.lengthPermRankTwo i) _
     _ = PrimeField.specialIsogeny K
-          (PrimeField.rootSubgroupPoints (.inl (g2RankEquiv i)) K (ofAdd t)) :=
+          (PrimeField.rootSubgroupPoints (.inl i) K (ofAdd t)) :=
       (specialIsogeny_rootSubgroupPoints_inl i t).symm
     _ = PrimeField.specialIsogeny K (toPrimeFieldPoints x₀) := by
       rw [toPrimeFieldPoints_rootSubgroupPoints_simpleIndex (K := K)]
 
-private theorem specialIsogeny_mem_range_rootSubgroupPoints_neg_simpleIndex (i : Fin G2.rank)
+private theorem specialIsogeny_mem_range_rootSubgroupPoints_neg_simpleIndex (i : Fin 2)
     (t : K) :
     PrimeField.specialIsogeny K
         (toPrimeFieldPoints (K := K)
@@ -327,18 +268,18 @@ private theorem specialIsogeny_mem_range_rootSubgroupPoints_neg_simpleIndex (i :
   let y : chevalleyDatum.elementarySubgroup K :=
     ⟨chevalleyDatum.rootSubgroupPoints
         ((G2.simplyConnectedRootDatum valid_G2).reflectionPerm
-          (G2.simpleIndex valid_G2 (g2NodePerm i))
-          (G2.simpleIndex valid_G2 (g2NodePerm i))) K
+          (G2.simpleIndex valid_G2 (TauCeti.lengthPermRankTwo i))
+          (G2.simpleIndex valid_G2 (TauCeti.lengthPermRankTwo i))) K
         (ofAdd (t ^ (if G2.IsLongSimpleRoot i then 1 else 3))),
       chevalleyDatum.rootSubgroupPoints_mem_elementarySubgroup K _ _⟩
   refine MonoidHom.mem_range.mpr ⟨y, ?_⟩
   calc
     toPrimeFieldPoints y =
-        PrimeField.rootSubgroupPoints (.inr (g2RankEquiv (g2NodePerm i))) K
+        PrimeField.rootSubgroupPoints (.inr (TauCeti.lengthPermRankTwo i)) K
           (ofAdd (t ^ (if G2.IsLongSimpleRoot i then 1 else 3))) :=
-      toPrimeFieldPoints_rootSubgroupPoints_neg_simpleIndex (g2NodePerm i) _
+      toPrimeFieldPoints_rootSubgroupPoints_neg_simpleIndex (TauCeti.lengthPermRankTwo i) _
     _ = PrimeField.specialIsogeny K
-          (PrimeField.rootSubgroupPoints (.inr (g2RankEquiv i)) K (ofAdd t)) :=
+          (PrimeField.rootSubgroupPoints (.inr i) K (ofAdd t)) :=
       (specialIsogeny_rootSubgroupPoints_inr i t).symm
     _ = PrimeField.specialIsogeny K (toPrimeFieldPoints x₀) := by
       rw [toPrimeFieldPoints_rootSubgroupPoints_neg_simpleIndex (K := K)]
@@ -351,30 +292,15 @@ private theorem specialIsogeny_mem_range_toPrimeFieldPoints
     (toPrimeFieldPoints (K := K)).range.comap
       ((PrimeField.specialIsogeny K).comp (toPrimeFieldPoints (K := K)))
   have hS : S = ⊤ := by
-    apply eq_top_iff.mpr
-    have hmap : chevalleyDatum.elementarySubgroup K ≤
-        S.map (chevalleyDatum.elementarySubgroup K).subtype := by
-      conv_lhs => rw [chevalleyDatum.elementarySubgroup_eq_closure_simpleRootPair K]
-      rw [Subgroup.closure_le]
-      refine Set.iUnion_subset fun i => Set.union_subset ?_ ?_
-      · rintro _ ⟨u, rfl⟩
-        cases u with
-        | ofAdd t =>
-          refine ⟨⟨chevalleyDatum.rootSubgroupPoints (G2.simpleIndex valid_G2 i) K (ofAdd t),
-            chevalleyDatum.rootSubgroupPoints_mem_elementarySubgroup K _ _⟩, ?_, rfl⟩
-          exact specialIsogeny_mem_range_rootSubgroupPoints_simpleIndex i t
-      · rintro _ ⟨u, rfl⟩
-        cases u with
-        | ofAdd t =>
-          refine ⟨⟨chevalleyDatum.rootSubgroupPoints
-              ((G2.simplyConnectedRootDatum valid_G2).reflectionPerm
-                (G2.simpleIndex valid_G2 i) (G2.simpleIndex valid_G2 i)) K (ofAdd t),
-            chevalleyDatum.rootSubgroupPoints_mem_elementarySubgroup K _ _⟩, ?_, rfl⟩
-          exact specialIsogeny_mem_range_rootSubgroupPoints_neg_simpleIndex i t
-    intro g _
-    obtain ⟨s, hs, hsg⟩ := Subgroup.mem_map.mp (hmap g.property)
-    have hsg' : s = g := Subtype.ext hsg
-    simpa [hsg'] using hs
+    refine chevalleyDatum.eq_top_of_rootSubgroupPoints_mem K ?_ ?_
+    · intro i u
+      cases u with
+      | ofAdd t =>
+        exact specialIsogeny_mem_range_rootSubgroupPoints_simpleIndex i t
+    · intro i u
+      cases u with
+      | ofAdd t =>
+        exact specialIsogeny_mem_range_rootSubgroupPoints_neg_simpleIndex i t
   change g ∈ S
   rw [hS]
   exact Subgroup.mem_top g
@@ -392,42 +318,29 @@ private noncomputable def specialOnRange :
       rw [← hg]
       exact specialIsogeny_mem_range_toPrimeFieldPoints g)
 
-/-- The embedding of the short-root elementary subgroup in the prime-field carrier as an
-isomorphism onto its image. -/
-private noncomputable def toPrimeRangeEquiv :
-    chevalleyDatum.elementarySubgroup K ≃* (toPrimeFieldPoints (K := K)).range :=
-  MulEquiv.ofBijective (toPrimeFieldPoints (K := K)).rangeRestrict
-    ⟨fun _ _ h => toPrimeFieldPoints_injective (congrArg Subtype.val h),
-      (toPrimeFieldPoints (K := K)).rangeRestrict_surjective⟩
-
-private theorem toPrimeFieldPoints_toPrimeRangeEquiv_symm_apply
-    (z : (toPrimeFieldPoints (K := K)).range) :
-    toPrimeFieldPoints ((toPrimeRangeEquiv (K := K)).symm z) = z := by
-  exact congrArg Subtype.val ((toPrimeRangeEquiv (K := K)).apply_symm_apply z)
-
 /-- **The exceptional isogeny of the short-root `G₂` Chevalley datum.** On the elementary subgroup
 of `G2ShortRoot.chevalleyDatum` it is induced by the signed-minor endomorphism of the prime-field
 short-root carrier. -/
 noncomputable def chevalleyDatumSpecialIsogeny :
     chevalleyDatum.elementarySubgroup K →* chevalleyDatum.elementarySubgroup K :=
-  (toPrimeRangeEquiv (K := K)).symm.toMonoidHom.comp
-    (specialOnRange.comp (toPrimeRangeEquiv (K := K)).toMonoidHom)
+  let e := MonoidHom.ofInjective (toPrimeFieldPoints_injective (K := K))
+  e.symm.toMonoidHom.comp (specialOnRange.comp e.toMonoidHom)
 
 private theorem toPrimeFieldPoints_chevalleyDatumSpecialIsogeny
     (g : chevalleyDatum.elementarySubgroup K) :
     toPrimeFieldPoints (chevalleyDatumSpecialIsogeny g) =
       PrimeField.specialIsogeny K (toPrimeFieldPoints g) := by
   simp only [chevalleyDatumSpecialIsogeny, MulEquiv.coe_toMonoidHom, MonoidHom.comp_apply]
-  rw [toPrimeFieldPoints_toPrimeRangeEquiv_symm_apply]
+  rw [MonoidHom.apply_ofInjective_symm]
   rfl
 
 /-- The equation of the short-root datum isogeny on positive simple root subgroups. -/
-theorem chevalleyDatumSpecialIsogeny_rootSubgroupPoints_simpleIndex (i : Fin G2.rank) (u : K) :
+theorem chevalleyDatumSpecialIsogeny_rootSubgroupPoints_simpleIndex (i : Fin 2) (u : K) :
     chevalleyDatumSpecialIsogeny
         ⟨chevalleyDatum.rootSubgroupPoints (G2.simpleIndex valid_G2 i) K (ofAdd u),
           chevalleyDatum.rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ =
       ⟨chevalleyDatum.rootSubgroupPoints
-          (G2.simpleIndex valid_G2 (g2NodePerm i)) K
+          (G2.simpleIndex valid_G2 (TauCeti.lengthPermRankTwo i)) K
           (ofAdd (u ^ (if G2.IsLongSimpleRoot i then 1 else 3))),
         chevalleyDatum.rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
   apply toPrimeFieldPoints_injective
@@ -437,7 +350,7 @@ theorem chevalleyDatumSpecialIsogeny_rootSubgroupPoints_simpleIndex (i : Fin G2.
   exact specialIsogeny_rootSubgroupPoints_inl i u
 
 /-- The equation of the short-root datum isogeny on negative simple root subgroups. -/
-theorem chevalleyDatumSpecialIsogeny_rootSubgroupPoints_neg_simpleIndex (i : Fin G2.rank) (u : K) :
+theorem chevalleyDatumSpecialIsogeny_rootSubgroupPoints_neg_simpleIndex (i : Fin 2) (u : K) :
     chevalleyDatumSpecialIsogeny
         ⟨chevalleyDatum.rootSubgroupPoints
             ((G2.simplyConnectedRootDatum valid_G2).reflectionPerm
@@ -445,8 +358,8 @@ theorem chevalleyDatumSpecialIsogeny_rootSubgroupPoints_neg_simpleIndex (i : Fin
           chevalleyDatum.rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ =
       ⟨chevalleyDatum.rootSubgroupPoints
           ((G2.simplyConnectedRootDatum valid_G2).reflectionPerm
-            (G2.simpleIndex valid_G2 (g2NodePerm i))
-            (G2.simpleIndex valid_G2 (g2NodePerm i))) K
+            (G2.simpleIndex valid_G2 (TauCeti.lengthPermRankTwo i))
+            (G2.simpleIndex valid_G2 (TauCeti.lengthPermRankTwo i))) K
           (ofAdd (u ^ (if G2.IsLongSimpleRoot i then 1 else 3))),
         chevalleyDatum.rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
   apply toPrimeFieldPoints_injective
@@ -454,18 +367,6 @@ theorem chevalleyDatumSpecialIsogeny_rootSubgroupPoints_neg_simpleIndex (i : Fin
     toPrimeFieldPoints_rootSubgroupPoints_neg_simpleIndex,
     toPrimeFieldPoints_rootSubgroupPoints_neg_simpleIndex]
   exact specialIsogeny_rootSubgroupPoints_inr i u
-
-private theorem exponent_mul_exponent_fin2 (j : Fin 2) :
-    (if G2.IsLongSimpleRoot j then (1 : ℕ) else 3) *
-        (if G2.IsLongSimpleRoot (TauCeti.lengthPermRankTwo j) then 1 else 3) = 3 := by
-  fin_cases j <;> simp [isLongSimpleRoot_G2]
-
-private theorem exponent_mul_exponent (i : Fin G2.rank) :
-    (if G2.IsLongSimpleRoot i then (1 : ℕ) else 3) *
-        (if G2.IsLongSimpleRoot (g2NodePerm i) then 1 else 3) = 3 := by
-  change (if G2.IsLongSimpleRoot (g2RankEquiv i) then (1 : ℕ) else 3) *
-      (if G2.IsLongSimpleRoot (TauCeti.lengthPermRankTwo (g2RankEquiv i)) then 1 else 3) = 3
-  exact exponent_mul_exponent_fin2 (g2RankEquiv i)
 
 /-- **The square of the short-root datum isogeny is the `3`-power Frobenius.** -/
 theorem chevalleyDatumSpecialIsogeny_apply_apply (g : chevalleyDatum.elementarySubgroup K) :
@@ -483,16 +384,22 @@ theorem chevalleyDatumSpecialIsogeny_apply_apply (g : chevalleyDatum.elementaryS
       rw [ChevalleyDatum.frobenius_rootSubgroupPoints]
       rw [chevalleyDatumSpecialIsogeny_rootSubgroupPoints_simpleIndex (K := K) i u.toAdd]
       rw [chevalleyDatumSpecialIsogeny_rootSubgroupPoints_simpleIndex (K := K)
-        (g2NodePerm i) (u.toAdd ^ (if G2.IsLongSimpleRoot i then 1 else 3))]
-      rw [g2NodePerm_apply_apply i, ← pow_mul, exponent_mul_exponent]
+        (TauCeti.lengthPermRankTwo i) (u.toAdd ^ (if G2.IsLongSimpleRoot i then 1 else 3))]
+      have hperm := TauCeti.lengthPermRankTwo_lengthPermRankTwo i
+      rw [hperm, ← pow_mul]
+      have hexp := exponent_mul_exponent_fin2 i
+      rw [hexp]
       norm_num
     · rw [← ofAdd_toAdd u]
       simp only [F, G, MonoidHom.comp_apply, Subgroup.coe_subtype]
       rw [ChevalleyDatum.frobenius_rootSubgroupPoints]
       rw [chevalleyDatumSpecialIsogeny_rootSubgroupPoints_neg_simpleIndex (K := K) i u.toAdd]
       rw [chevalleyDatumSpecialIsogeny_rootSubgroupPoints_neg_simpleIndex (K := K)
-        (g2NodePerm i) (u.toAdd ^ (if G2.IsLongSimpleRoot i then 1 else 3))]
-      rw [g2NodePerm_apply_apply i, ← pow_mul, exponent_mul_exponent]
+        (TauCeti.lengthPermRankTwo i) (u.toAdd ^ (if G2.IsLongSimpleRoot i then 1 else 3))]
+      have hperm := TauCeti.lengthPermRankTwo_lengthPermRankTwo i
+      rw [hperm, ← pow_mul]
+      have hexp := exponent_mul_exponent_fin2 i
+      rw [hexp]
       norm_num
   exact DFunLike.congr_fun hFG g
 
@@ -550,7 +457,7 @@ private noncomputable def shortRootToScEquiv :
   (shortRootToExtScEquiv (K := K)).trans (scExtToElemEquiv (K := K))
 
 omit [CharP K 3] in
-private theorem shortRootToExtScEquiv_rootSubgroupPoints_simpleIndex (i : Fin G2.rank)
+private theorem shortRootToExtScEquiv_rootSubgroupPoints_simpleIndex (i : Fin 2)
     (u : Multiplicative K) :
     shortRootToExtScEquiv (K := K)
         ⟨G2ShortRoot.chevalleyDatum.rootSubgroupPoints (G2.simpleIndex valid_G2 i) K u,
@@ -571,7 +478,7 @@ private theorem shortRootToExtScEquiv_rootSubgroupPoints_simpleIndex (i : Fin G2
     (D := G2ShortRoot.chevalleyDatum) (G2.scChevalleyDatum valid_G2) _ _ u
 
 omit [CharP K 3] in
-private theorem shortRootToExtScEquiv_rootSubgroupPoints_neg_simpleIndex (i : Fin G2.rank)
+private theorem shortRootToExtScEquiv_rootSubgroupPoints_neg_simpleIndex (i : Fin 2)
     (u : Multiplicative K) :
     shortRootToExtScEquiv (K := K)
         ⟨G2ShortRoot.chevalleyDatum.rootSubgroupPoints
@@ -600,7 +507,7 @@ private theorem shortRootToExtScEquiv_rootSubgroupPoints_neg_simpleIndex (i : Fi
     (D := G2ShortRoot.chevalleyDatum) (G2.scChevalleyDatum valid_G2) _ _ u
 
 omit [CharP K 3] in
-private theorem shortRootToScEquiv_rootSubgroupPoints_simpleIndex (i : Fin G2.rank)
+private theorem shortRootToScEquiv_rootSubgroupPoints_simpleIndex (i : Fin 2)
     (u : Multiplicative K) :
     shortRootToScEquiv (K := K)
         ⟨G2ShortRoot.chevalleyDatum.rootSubgroupPoints (G2.simpleIndex valid_G2 i) K u,
@@ -613,7 +520,7 @@ private theorem shortRootToScEquiv_rootSubgroupPoints_simpleIndex (i : Fin G2.ra
   rfl
 
 omit [CharP K 3] in
-private theorem shortRootToScEquiv_rootSubgroupPoints_neg_simpleIndex (i : Fin G2.rank)
+private theorem shortRootToScEquiv_rootSubgroupPoints_neg_simpleIndex (i : Fin 2)
     (u : Multiplicative K) :
     shortRootToScEquiv (K := K)
         ⟨G2ShortRoot.chevalleyDatum.rootSubgroupPoints
@@ -645,13 +552,13 @@ private theorem g2ChevalleySpecialIsogeny_conj
   simp [g2ChevalleySpecialIsogeny]
 
 /-- The exceptional isogeny of `G_sc(G₂)` on a positive simple root subgroup. -/
-theorem g2ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex (i : Fin G2.rank) (u : K) :
+theorem g2ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex (i : Fin 2) (u : K) :
     g2ChevalleySpecialIsogeny (K := K)
         ⟨(G2.scChevalleyDatum valid_G2).rootSubgroupPoints
             (G2.simpleIndex valid_G2 i) K (ofAdd u),
           (G2.scChevalleyDatum valid_G2).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ =
       ⟨(G2.scChevalleyDatum valid_G2).rootSubgroupPoints
-          (G2.simpleIndex valid_G2 (g2NodePerm i)) K
+          (G2.simpleIndex valid_G2 (TauCeti.lengthPermRankTwo i)) K
           (ofAdd (u ^ (if G2.IsLongSimpleRoot i then 1 else 3))),
         (G2.scChevalleyDatum valid_G2).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
   let x₀ : G2ShortRoot.chevalleyDatum.elementarySubgroup K :=
@@ -660,10 +567,10 @@ theorem g2ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex (i : Fin G2.ran
   have hx := shortRootToScEquiv_rootSubgroupPoints_simpleIndex (K := K) i (ofAdd u)
   rw [← hx, g2ChevalleySpecialIsogeny_conj (K := K) x₀,
     G2ShortRoot.chevalleyDatumSpecialIsogeny_rootSubgroupPoints_simpleIndex]
-  exact shortRootToScEquiv_rootSubgroupPoints_simpleIndex (K := K) (g2NodePerm i) _
+  exact shortRootToScEquiv_rootSubgroupPoints_simpleIndex (K := K) (TauCeti.lengthPermRankTwo i) _
 
 /-- The exceptional isogeny of `G_sc(G₂)` on a negative simple root subgroup. -/
-theorem g2ChevalleySpecialIsogeny_rootSubgroupPoints_neg_simpleIndex (i : Fin G2.rank) (u : K) :
+theorem g2ChevalleySpecialIsogeny_rootSubgroupPoints_neg_simpleIndex (i : Fin 2) (u : K) :
     g2ChevalleySpecialIsogeny (K := K)
         ⟨(G2.scChevalleyDatum valid_G2).rootSubgroupPoints
             ((G2.simplyConnectedRootDatum valid_G2).reflectionPerm
@@ -671,8 +578,8 @@ theorem g2ChevalleySpecialIsogeny_rootSubgroupPoints_neg_simpleIndex (i : Fin G2
           (G2.scChevalleyDatum valid_G2).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ =
       ⟨(G2.scChevalleyDatum valid_G2).rootSubgroupPoints
           ((G2.simplyConnectedRootDatum valid_G2).reflectionPerm
-            (G2.simpleIndex valid_G2 (g2NodePerm i))
-            (G2.simpleIndex valid_G2 (g2NodePerm i))) K
+            (G2.simpleIndex valid_G2 (TauCeti.lengthPermRankTwo i))
+            (G2.simpleIndex valid_G2 (TauCeti.lengthPermRankTwo i))) K
           (ofAdd (u ^ (if G2.IsLongSimpleRoot i then 1 else 3))),
         (G2.scChevalleyDatum valid_G2).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
   let x₀ : G2ShortRoot.chevalleyDatum.elementarySubgroup K :=
@@ -683,19 +590,8 @@ theorem g2ChevalleySpecialIsogeny_rootSubgroupPoints_neg_simpleIndex (i : Fin G2
   have hx := shortRootToScEquiv_rootSubgroupPoints_neg_simpleIndex (K := K) i (ofAdd u)
   rw [← hx, g2ChevalleySpecialIsogeny_conj (K := K) x₀,
     G2ShortRoot.chevalleyDatumSpecialIsogeny_rootSubgroupPoints_neg_simpleIndex]
-  exact shortRootToScEquiv_rootSubgroupPoints_neg_simpleIndex (K := K) (g2NodePerm i) _
-
-private theorem exponent_mul_exponent_g2_fin2 (j : Fin 2) :
-    (if G2.IsLongSimpleRoot j then (1 : ℕ) else 3) *
-        (if G2.IsLongSimpleRoot (TauCeti.lengthPermRankTwo j) then 1 else 3) = 3 := by
-  fin_cases j <;> simp [isLongSimpleRoot_G2]
-
-private theorem exponent_mul_exponent_g2 (i : Fin G2.rank) :
-    (if G2.IsLongSimpleRoot i then (1 : ℕ) else 3) *
-        (if G2.IsLongSimpleRoot (g2NodePerm i) then 1 else 3) = 3 := by
-  change (if G2.IsLongSimpleRoot (g2RankEquiv i) then (1 : ℕ) else 3) *
-      (if G2.IsLongSimpleRoot (TauCeti.lengthPermRankTwo (g2RankEquiv i)) then 1 else 3) = 3
-  exact exponent_mul_exponent_g2_fin2 (g2RankEquiv i)
+  exact shortRootToScEquiv_rootSubgroupPoints_neg_simpleIndex (K := K)
+    (TauCeti.lengthPermRankTwo i) _
 
 /-- **The square of the exceptional isogeny of `G_sc(G₂)` is the `3`-power Frobenius.** -/
 theorem g2ChevalleySpecialIsogeny_apply_apply
@@ -720,16 +616,22 @@ theorem g2ChevalleySpecialIsogeny_apply_apply
       rw [ChevalleyDatum.frobenius_rootSubgroupPoints]
       rw [g2ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex (K := K) i u.toAdd]
       rw [g2ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex (K := K)
-        (g2NodePerm i) (u.toAdd ^ (if G2.IsLongSimpleRoot i then 1 else 3))]
-      rw [g2NodePerm_apply_apply i, ← pow_mul, exponent_mul_exponent_g2]
+        (TauCeti.lengthPermRankTwo i) (u.toAdd ^ (if G2.IsLongSimpleRoot i then 1 else 3))]
+      have hperm := TauCeti.lengthPermRankTwo_lengthPermRankTwo i
+      rw [hperm, ← pow_mul]
+      have hexp := exponent_mul_exponent_fin2 i
+      rw [hexp]
       norm_num
     · rw [← ofAdd_toAdd u]
       simp only [F, G, MonoidHom.comp_apply, Subgroup.coe_subtype]
       rw [ChevalleyDatum.frobenius_rootSubgroupPoints]
       rw [g2ChevalleySpecialIsogeny_rootSubgroupPoints_neg_simpleIndex (K := K) i u.toAdd]
       rw [g2ChevalleySpecialIsogeny_rootSubgroupPoints_neg_simpleIndex (K := K)
-        (g2NodePerm i) (u.toAdd ^ (if G2.IsLongSimpleRoot i then 1 else 3))]
-      rw [g2NodePerm_apply_apply i, ← pow_mul, exponent_mul_exponent_g2]
+        (TauCeti.lengthPermRankTwo i) (u.toAdd ^ (if G2.IsLongSimpleRoot i then 1 else 3))]
+      have hperm := TauCeti.lengthPermRankTwo_lengthPermRankTwo i
+      rw [hperm, ← pow_mul]
+      have hexp := exponent_mul_exponent_fin2 i
+      rw [hexp]
       norm_num
   exact DFunLike.congr_fun hFG g
 
