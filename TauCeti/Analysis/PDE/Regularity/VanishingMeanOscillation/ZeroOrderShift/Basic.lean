@@ -1099,6 +1099,29 @@ theorem exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le_of_le
     ← mul_assoc (ENNReal.ofReal R), ← ENNReal.ofReal_mul' (inv_pos.2 hlam).le,
     ← div_eq_mul_inv] at key
 
+/-- Multiplying the whole-space shifted weak equation `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` by `t`
+gives the weak equation for the coefficients `t a`, the shift `t κ` and the data `t f`, `t G`.
+This is how the shifted estimates are divided by the ellipticity constant. -/
+private theorem energyFormH1_top_smul_shift_eq_of_eq
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {κ : ℝ}
+    {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2}
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (t : ℝ)
+    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
+      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, f x * φ x ∂volume +
+          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume)
+    (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ)) :
+    energyFormH1 (t • a) 0 (fun _ => t * κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+      ∫ x, (t • f) x * φ x ∂volume +
+        ∫ x, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume := by
+  have h := energyFormH1_smul_coefficients_eq_of_eq (Omega := ⊤) (a := a) (c := fun _ => κ)
+    (G := G) (f := f) t (by simpa only [Opens.coe_top, Measure.restrict_univ, add_comm] using hu φ)
+  simp only [smul_zero, Opens.coe_top, Measure.restrict_univ] at h
+  rw [show (t • fun _ => κ) = fun _ : EuclideanSpace ℝ (Fin (n + 1)) => t * κ from
+      funext fun _ => smul_eq_mul _ _] at h
+  exact h.trans (add_comm _ _)
+
 /-- **Krylov's whole-space `W^{1,p}` estimate with a zero-order shift, for coefficients of small
 mean oscillation, normalized by the ellipticity constant.** Let `2 < p < ∞` and fix `ratio`.
 There are constants `C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following
@@ -1151,14 +1174,7 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
   have key := H hr₀ hκ' (ham.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
     (forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le hratio hosc) u (lam⁻¹ • G)
     (lam⁻¹ • f) (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
-    (fun φ => by
-      have h := energyFormH1_smul_coefficients_eq_of_eq (Omega := ⊤) (a := a) (c := fun _ => κ)
-        (G := G) (f := f) lam⁻¹
-        (by simpa only [Opens.coe_top, Measure.restrict_univ, add_comm] using hu φ)
-      simp only [smul_zero, Opens.coe_top, Measure.restrict_univ] at h
-      rw [show (lam⁻¹ • fun _ => κ) = fun _ : EuclideanSpace ℝ (Fin (n + 1)) => lam⁻¹ * κ from
-          funext fun _ => smul_eq_mul _ _] at h
-      exact h.trans (add_comm _ _)) hgrad
+    (energyFormH1_top_smul_shift_eq_of_eq lam⁻¹ hu) hgrad
   rwa [eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq hlam, ← div_eq_inv_mul] at key
 
 /-- **Krylov's whole-space `W^{1,p}` theorem with a zero-order shift, for coefficients of small
@@ -1219,14 +1235,7 @@ theorem
       exact vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le)))
     u (lam⁻¹ • G) (lam⁻¹ • f) (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
     (hGp.const_smul lam⁻¹) (hfp.const_smul lam⁻¹)
-    (fun φ => by
-      have h := energyFormH1_smul_coefficients_eq_of_eq (Omega := ⊤) (a := a) (c := fun _ => κ)
-        (G := G) (f := f) lam⁻¹
-        (by simpa only [Opens.coe_top, Measure.restrict_univ, add_comm] using hu φ)
-      simp only [smul_zero, Opens.coe_top, Measure.restrict_univ] at h
-      rw [show (lam⁻¹ • fun _ => κ) = fun _ : EuclideanSpace ℝ (Fin (n + 1)) => lam⁻¹ * κ from
-          funext fun _ => smul_eq_mul _ _] at h
-      exact h.trans (add_comm _ _))
+    (energyFormH1_top_smul_shift_eq_of_eq lam⁻¹ hu)
   rw [eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq hlam, ← div_eq_inv_mul] at key
   exact ⟨hgrad, hval, key⟩
 
