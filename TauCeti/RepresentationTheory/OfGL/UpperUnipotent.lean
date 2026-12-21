@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.RepresentationTheory.RelativeNorm
 
 /-!
@@ -99,10 +101,11 @@ theorem norm_adZeroRepresentation_eq_zero_of_upperRightHom [Group G] [Fintype G]
   refine LinearMap.ext fun X ↦ LinearMap.mem_ker.mp
     (Representation.ker_norm_comp_subtype_le_ker_norm (H := Subgroup.zpowers g) ?_)
   rw [LinearMap.mem_ker, Representation.norm, LinearMap.sum_apply,
-    ← (finEquivZPowers (isOfFinOrder_of_finite g)).sum_comp]
-  simp only [MonoidHom.comp_apply, finEquivZPowers_apply, Subgroup.subtype_apply]
+    ← TauCeti.sum_range_orderOf_eq_sum (⟨g, Subgroup.mem_zpowers g⟩ : Subgroup.zpowers g)
+      (fun y ↦ (Subgroup.zpowers_mk_self_eq_top g).ge (Subgroup.mem_top y)), Subgroup.orderOf_mk]
+  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, Subgroup.coe_pow]
   apply Subtype.ext
-  rw [Fin.sum_univ_eq_sum_range (fun i ↦ adZeroRepresentation ρ (g ^ i) X), Submodule.coe_sum]
+  rw [Submodule.coe_sum]
   simp only [coe_adZeroRepresentation_apply, adRepresentation_apply_of_upperRightHom ρ (hp _)]
   ext i j
   fin_cases i <;> fin_cases j <;>

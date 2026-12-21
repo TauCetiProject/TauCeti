@@ -81,12 +81,10 @@ end Kernel
 /-- **Odd cyclic cohomology on the trace-zero adjoint of a transvection.** The lower-left
 entry of a representative identifies the cohomology with the coefficient ring. -/
 noncomputable def groupCohomologyAdZeroLinearEquivOdd {k G : Type u}
-    [CommRing k] [Group G] [Fintype G] (ρ : G →* GL (Fin 2) k) (g : G)
+    [CommRing k] [CommGroup G] [Fintype G] (ρ : G →* GL (Fin 2) k) (g : G)
     (hg : ∀ x, x ∈ Subgroup.zpowers g) (hu : ρ g = upperRightHom 1)
     (h2 : IsUnit (2 : k)) (h3 : (3 : k) ∈ k⁰) (i : ℕ) (hi : Odd i) :
     groupCohomology (Rep.of (adZeroRepresentation ρ)) i ≃ₗ[k] k :=
-  let _ : IsCyclic G := ⟨g, hg⟩
-  let _ : CommGroup G := IsCyclic.commGroup
   LinearMap.equivOfSurjectiveOfKerEq
     (groupCohomologyπOdd (Rep.of (adZeroRepresentation ρ)) g hg i hi).hom (lowerLeft ρ)
     (groupCohomologyπOdd_surjective _ g hg i hi)
@@ -108,6 +106,7 @@ theorem groupCohomologyAdZeroLinearEquivOdd_groupCohomologyπOdd (i : ℕ) (hi :
   apply LinearMap.equivOfSurjectiveOfKerEq_apply
 
 /-- The inverse sends `x` to the class of `x f`, where `f` is the lower matrix unit. -/
+@[simp]
 theorem groupCohomologyAdZeroLinearEquivOdd_symm_apply (i : ℕ) (hi : Odd i) (x : k) :
     (groupCohomologyAdZeroLinearEquivOdd ρ g hg hu h2 h3 i hi).symm x =
       groupCohomologyπOdd (Rep.of (adZeroRepresentation ρ)) g hg i hi
