@@ -82,11 +82,6 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The modulus `(2 det A).natAbs` of the good primes is nonzero. -/
-private theorem neZero_natAbs_two_mul_det {A : Matrix n n ℤ} (hdet : A.det ≠ 0) :
-    NeZero (2 * A.det).natAbs :=
-  ⟨Int.natAbs_ne_zero.mpr (mul_ne_zero two_ne_zero hdet)⟩
-
 /-- A prime `p ∤ 2 det A` is odd, and the determinant of `A` is a unit in `ℤ_p`. -/
 private theorem ne_two_and_isUnit_det_map {A : Matrix n n ℤ} {p : ℕ} [Fact p.Prime]
     (hp : ¬ p ∣ (2 * A.det).natAbs) :
@@ -129,9 +124,12 @@ theorem hasProd_inv_half_localDensity_of_card_eq_two_mul_add_one (hA : Aᵀ = A)
     HasProd (fun p : {p : Nat.Primes // ¬ (p : ℕ) ∣ (2 * A.det).natAbs} => ((α p : ℂ) / 2)⁻¹)
       (∏ i ∈ Finset.range m, (∏ q ∈ (2 * A.det).natAbs.primeFactors,
         (1 - (q : ℂ) ^ (-((2 * (i + 1) : ℕ) : ℂ)))) * riemannZeta ((2 * (i + 1) : ℕ) : ℂ)) := by
-  have := neZero_natAbs_two_mul_det hdet
-  convert TauCeti.hasProd_prod_inv_one_sub_cpow (2 * A.det).natAbs (Finset.range m)
-    (fun i => ((2 * (i + 1) : ℕ) : ℂ)) (fun i _ => by simp; norm_cast; omega) using 1 with p
+  have hgood (p : Nat.Primes) : ¬ (p : ℕ) ∣ (2 * A.det).natAbs ↔
+      (p : ℕ) ∉ (2 * A.det).natAbs.primeFactors := by
+    simp [Nat.mem_primeFactors, p.prop, Int.natAbs_ne_zero.mpr (mul_ne_zero two_ne_zero hdet)]
+  convert hasProd_prod fun i (_ : i ∈ Finset.range m) =>
+    TauCeti.riemannZeta_eulerProduct_hasProd_subtype (fun _ => Nat.prime_of_mem_primeFactors)
+      hgood (s := ((2 * (i + 1) : ℕ) : ℂ)) (by simp; norm_cast; omega) using 1 with p
   funext p
   have : Fact (p : ℕ).Prime := ⟨p.val.prop⟩
   obtain ⟨hp2, hu⟩ := ne_two_and_isUnit_det_map p.prop
@@ -150,10 +148,10 @@ theorem tprod_inv_half_localDensity_ne_zero_of_card_eq_two_mul_add_one (hA : A�
       Tendsto (fun r => ((A.map (Int.castRingHom ℤ_[p])).localDensityCount r : ℚ) /
         (p : ℚ) ^ (r * (Fintype.card n).choose 2)) atTop (𝓝 (α p))) :
     ∏' p : {p : Nat.Primes // ¬ (p : ℕ) ∣ (2 * A.det).natAbs}, ((α p : ℂ) / 2)⁻¹ ≠ 0 := by
-  have := neZero_natAbs_two_mul_det hdet
   rw [(hasProd_inv_half_localDensity_of_card_eq_two_mul_add_one hA hdet hn hα).tprod_eq]
-  exact TauCeti.prod_mul_riemannZeta_ne_zero _ _ (fun i _ => Nat.cast_ne_one.mpr (by omega))
-    fun i _ => by simp; norm_cast; omega
+  exact Finset.prod_ne_zero_iff.mpr fun i _ =>
+    TauCeti.prod_one_sub_cpow_mul_riemannZeta_ne_zero (by simp [Nat.not_prime_one])
+      (by simp; norm_cast; omega)
 
 /-- **The product of the normalized local densities over the good primes, in rank `1`**: every
 normalized density `α p / 2` is `1`, and the product is `1`. -/
@@ -189,9 +187,12 @@ theorem hasProd_inv_half_localDensity_of_card_eq_two_mul_add_two (hA : Aᵀ = A)
           (Or.inl (Int.modEq_zero_iff_dvd.mpr (dvd_mul_right 4 _)))
           (mul_ne_zero four_ne_zero (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
             hdet))) ((m + 1 : ℕ) : ℂ)) := by
-  have := neZero_natAbs_two_mul_det hdet
-  refine ((TauCeti.hasProd_prod_inv_one_sub_cpow (2 * A.det).natAbs (Finset.range m)
-    (fun i => ((2 * (i + 1) : ℕ) : ℂ)) fun i _ => by simp; norm_cast; omega).mul
+  have hgood (p : Nat.Primes) : ¬ (p : ℕ) ∣ (2 * A.det).natAbs ↔
+      (p : ℕ) ∉ (2 * A.det).natAbs.primeFactors := by
+    simp [Nat.mem_primeFactors, p.prop, Int.natAbs_ne_zero.mpr (mul_ne_zero two_ne_zero hdet)]
+  refine ((hasProd_prod fun i (_ : i ∈ Finset.range m) =>
+      TauCeti.riemannZeta_eulerProduct_hasProd_subtype (fun _ => Nat.prime_of_mem_primeFactors)
+        hgood (s := ((2 * (i + 1) : ℕ) : ℂ)) (by simp; norm_cast; omega)).mul
     (DirichletCharacter.LSeries_eulerProduct_hasProd_subtype _
       (by rw [Complex.natCast_re]; exact_mod_cast (by omega : 1 < m + 1)) fun p hp => ?_)).congr_fun
     fun p => ?_
@@ -223,10 +224,10 @@ theorem tprod_inv_half_localDensity_ne_zero_of_card_eq_two_mul_add_two (hA : A�
       Tendsto (fun r => ((A.map (Int.castRingHom ℤ_[p])).localDensityCount r : ℚ) /
         (p : ℚ) ^ (r * (Fintype.card n).choose 2)) atTop (𝓝 (α p))) :
     ∏' p : {p : Nat.Primes // ¬ (p : ℕ) ∣ (2 * A.det).natAbs}, ((α p : ℂ) / 2)⁻¹ ≠ 0 := by
-  have := neZero_natAbs_two_mul_det hdet
   rw [(hasProd_inv_half_localDensity_of_card_eq_two_mul_add_two hA hdet hm hn hα).tprod_eq]
-  exact mul_ne_zero (TauCeti.prod_mul_riemannZeta_ne_zero _ _
-      (fun i _ => Nat.cast_ne_one.mpr (by omega)) fun i _ => by simp; norm_cast; omega)
+  exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ =>
+      TauCeti.prod_one_sub_cpow_mul_riemannZeta_ne_zero (by simp [Nat.not_prime_one])
+        (by simp; norm_cast; omega))
     (DirichletCharacter.LSeries_ne_zero_of_one_lt_re _
       (by rw [Complex.natCast_re]; exact_mod_cast (by omega : 1 < m + 1)))
 
