@@ -28,6 +28,9 @@ statistic.
 
 ## Main results
 
+* `TauCeti.isStatisticalTest_two_tail`, `TauCeti.two_tail_eq_one_and_eq_zero`,
+  `TauCeti.two_tail_lt_imp`: measurability, tail values, and pointwise Neyman–Pearson threshold
+  conditions for a two-tail test with possibly observation-dependent cutoffs and randomizations.
 * `TauCeti.integral_le_integral_of_two_tail_of_moment_eq`: a function equal to `1` outside
   `[c₁, c₂]` and to `0` inside `(c₁, c₂)` is at least as powerful at every parameter as any test
   with the same size and the same first moment `∫ T ψ` at an interior point `η₀` of the natural
@@ -126,27 +129,48 @@ private lemma integrable_mul_mul_exp_mul_of_abs_le_one {ν : Measure X} {T φ : 
   nlinarith [mul_le_mul_of_nonneg_right (hφ x hc.1 hc.2) hT',
     mul_nonneg (add_nonneg (abs_nonneg c₁) (abs_nonneg c₂)) hp]
 
+/-- A two-tail test rejecting where `T x < c₁ x` or `c₂ x < T x` and randomizing with
+probabilities `γ₁ x`, `γ₂ x` at `c₁ x`, `c₂ x` is a statistical test whenever `T`, `c₁`, `c₂`,
+`γ₁`, `γ₂` are measurable and `γ₁`, `γ₂` take values in `[0, 1]`. -/
+theorem isStatisticalTest_two_tail {T c₁ c₂ γ₁ γ₂ : X → ℝ} (hT : Measurable T)
+    (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) (hγ₁m : Measurable γ₁) (hγ₂m : Measurable γ₂)
+    (hγ₁ : ∀ x, γ₁ x ∈ Icc 0 1) (hγ₂ : ∀ x, γ₂ x ∈ Icc 0 1) :
+    IsStatisticalTest fun x ↦
+      if T x < c₁ x ∨ c₂ x < T x then (1 : ℝ)
+      else if T x = c₁ x then γ₁ x else if T x = c₂ x then γ₂ x else 0 := by
+  refine .mk (Measurable.ite ((measurableSet_lt hT hc₁).union (measurableSet_lt hc₂ hT))
+    measurable_const (Measurable.ite (measurableSet_eq_fun hT hc₁) hγ₁m
+      (Measurable.ite (measurableSet_eq_fun hT hc₂) hγ₂m measurable_const))) fun x ↦ ?_
+  split_ifs
+  exacts [⟨zero_le_one, le_rfl⟩, hγ₁ x, hγ₂ x, ⟨le_rfl, zero_le_one⟩]
+
 omit [MeasurableSpace X] in
-/-- A function equal to `1` where `T < c₁` or `c₂ < T` and to `0` where `c₁ < T < c₂` satisfies
-the Neyman–Pearson threshold conditions for the objective `e^{a T} e^{d T}` against the
-constraint combination `k₀ e^{a T} + k₁ T e^{a T}`, when `k₀ + k₁ t` is a chord of `e^{d t}` over
-`[c₁, c₂]`. -/
-private lemma two_tail_threshold {T φ : X → ℝ} {c₁ c₂ a d k₀ k₁ : ℝ}
-    (hk : ∀ t, (c₁ ≤ t → t ≤ c₂ → exp (d * t) ≤ k₀ + k₁ * t) ∧
-      (t ≤ c₁ ∨ c₂ ≤ t → k₀ + k₁ * t ≤ exp (d * t)))
-    (htail : ∀ x, (T x < c₁ ∨ c₂ < T x → φ x = 1) ∧ (c₁ < T x ∧ T x < c₂ → φ x = 0)) (x : X) :
-    (k₀ * exp (a * T x) + k₁ * (T x * exp (a * T x)) < exp (a * T x) * exp (d * T x) →
-      φ x = 1) ∧
-    (exp (a * T x) * exp (d * T x) < k₀ * exp (a * T x) + k₁ * (T x * exp (a * T x)) →
-      φ x = 0) := by
-  have he := exp_pos (a * T x)
-  refine ⟨fun h ↦ (htail x).1 ?_, fun h ↦ (htail x).2 ?_⟩
+/-- The two-tail test value equals `1` outside `[c₁, c₂]` and `0` inside `(c₁, c₂)`. -/
+theorem two_tail_eq_one_and_eq_zero (t c₁ c₂ γ₁ γ₂ : ℝ) :
+    (t < c₁ ∨ c₂ < t →
+      (if t < c₁ ∨ c₂ < t then (1 : ℝ)
+        else if t = c₁ then γ₁ else if t = c₂ then γ₂ else 0) = 1) ∧
+    (c₁ < t ∧ t < c₂ →
+      (if t < c₁ ∨ c₂ < t then (1 : ℝ)
+        else if t = c₁ then γ₁ else if t = c₂ then γ₂ else 0) = 0) :=
+  ⟨fun h ↦ by simp only [h, ite_true], fun h ↦ by
+    simp only [h.1.ne', h.2.ne, not_lt.2 h.1.le, not_lt.2 h.2.le, or_self, ite_false]⟩
+
+omit [MeasurableSpace X] in
+/-- **Pointwise two-tail threshold condition.** If `u` equals `1` outside `[c₁, c₂]` and `0`
+inside `(c₁, c₂)`, while `a ≤ b` on `[c₁, c₂]` and `b ≤ a` outside `(c₁, c₂)`, then `u` equals
+`1` whenever `b < a` and `0` whenever `a < b`. -/
+theorem two_tail_lt_imp {t c₁ c₂ a b u : ℝ}
+    (hab : (c₁ ≤ t → t ≤ c₂ → a ≤ b) ∧ (t ≤ c₁ ∨ c₂ ≤ t → b ≤ a))
+    (htail : (t < c₁ ∨ c₂ < t → u = 1) ∧ (c₁ < t ∧ t < c₂ → u = 0)) :
+    (b < a → u = 1) ∧ (a < b → u = 0) := by
+  refine ⟨fun h ↦ htail.1 ?_, fun h ↦ htail.2 ?_⟩
   · by_contra! hT
-    nlinarith [(hk (T x)).1 hT.1 hT.2]
+    exact (hab.1 hT.1 hT.2).not_gt h
   · by_contra! hT
-    by_cases h₁ : c₁ < T x
-    · nlinarith [(hk (T x)).2 (Or.inr (hT h₁))]
-    · nlinarith [(hk (T x)).2 (Or.inl (not_lt.1 h₁))]
+    by_cases h₁ : c₁ < t
+    · exact (hab.2 (.inr (hT h₁))).not_gt h
+    · exact (hab.2 (.inl (not_lt.1 h₁))).not_gt h
 
 /-- **Two-tailed tests in an exponential family.** Let `η₀` be an interior point of the natural
 parameter space. A function `φ` equal to `1` where `T < c₁` or `T > c₂` and to `0` where
@@ -202,8 +226,10 @@ theorem integral_le_integral_of_two_tail_of_moment_eq {ν : Measure X} {T : X �
     (fun i ↦ by
       fin_cases i; exacts [hφi, integrable_mul_mul_exp_mul_of_abs_le_one hT hfree hφi hTe])
     hψ (ae_of_all _ fun x ↦ ?_) ?_
-  · simpa only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hfac x] using
-      two_tail_threshold hk htail x
+  · have h1 : k₀ * exp (η₀ * T x) + k₁ * (T x * exp (η₀ * T x)) =
+        exp (η₀ * T x) * (k₀ + k₁ * T x) := by ring
+    simpa only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hfac x, h1,
+      mul_lt_mul_iff_right₀ (exp_pos (η₀ * T x))] using two_tail_lt_imp (hk (T x)) (htail x)
   · -- The second constraint integrand `g (T e^{η₀ T})` is the moment integrand `(T g) e^{η₀ T}`.
     have e₂ (g : X → ℝ) : ∫ x, g x * (T x * exp (η₀ * T x)) ∂ν =
         ∫ x, T x * g x * exp (η₀ * T x) ∂ν :=
@@ -289,17 +315,11 @@ theorem isUniformlyMostPowerfulUnbiasedTest_of_two_tail_moment_constraints (ν :
     testPower P φ η₀ = α → ∫ x, T x * φ x ∂P η₀ = α * ∫ x, T x ∂P η₀ →
       IsUniformlyMostPowerfulUnbiasedTest P {η₀} {η | η ≠ η₀} α φ := by
   intro P φ hsize hmom
-  have hφ : IsStatisticalTest φ := by
-    refine .mk (Measurable.ite ((measurableSet_lt hT measurable_const).union
-      (measurableSet_lt measurable_const hT)) measurable_const
-      (Measurable.ite (measurableSet_eq_fun hT measurable_const) measurable_const
-        (Measurable.ite (measurableSet_eq_fun hT measurable_const) measurable_const
-          measurable_const))) fun x ↦ ?_
-    simp only [φ]
-    split_ifs <;> first | assumption | simp
+  have hφ : IsStatisticalTest φ :=
+    isStatisticalTest_two_tail hT measurable_const measurable_const measurable_const
+      measurable_const (fun _ ↦ hγ₁) (fun _ ↦ hγ₂)
   have htail (x : X) : (T x < c₁ ∨ c₂ < T x → φ x = 1) ∧ (c₁ < T x ∧ T x < c₂ → φ x = 0) :=
-    ⟨fun h ↦ by simp only [φ, h, ite_true], fun h ↦ by
-      simp only [φ, h.1.ne', h.2.ne, not_lt.2 h.1.le, not_lt.2 h.2.le, or_self, ite_false]⟩
+    two_tail_eq_one_and_eq_zero (T x) c₁ c₂ γ₁ γ₂
   have hint : η₀.val ∈ interior (naturalParameterSpace ν T) :=
     interior_mono hUN (hU.interior_eq.symm ▸ η₀.property)
   rcases eq_zero_or_neZero ν with rfl | hν

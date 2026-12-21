@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # The chord of the real exponential
@@ -26,9 +25,11 @@ By convexity, the real exponential lies below its chord over an interval.
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
 * `Real.chord_exp_mul_le_one`: for `0 ≤ a * b`, the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is
   at most `1`.
-* `Real.expChordIntercept`, `Real.expChordSlope`, `Real.measurable_expChordIntercept`,
+* `Real.expChordIntercept`, `Real.expChordSlope`, `Real.expChordIntercept_of_lt`,
+  `Real.expChordIntercept_self`, `Real.expChordIntercept_of_gt`, `Real.expChordSlope_of_lt`,
+  `Real.expChordSlope_self`, `Real.expChordSlope_of_gt`, `Real.measurable_expChordIntercept`,
   `Real.measurable_expChordSlope`: the intercept and slope of the piecewise affine chord of
-  `t ↦ exp (d t)` over `[c₁, c₂]`, and their Borel measurability.
+  `t ↦ exp (d t)` over `[c₁, c₂]`, their case formulas, and their Borel measurability.
 * `Real.exp_mul_le_add_mul_and_add_mul_le_exp_mul`, `Real.exists_chord_exp_mul`: for all real `c₁`,
   `c₂`, the piecewise affine chord `t ↦ expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t`
   lies above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
@@ -131,6 +132,44 @@ noncomputable def expChordSlope (d c₁ c₂ : ℝ) : ℝ :=
     (exp (d * c₂) - exp (d * c₁)) / (c₂ - c₁)
   else d * exp (d * c₁)
 
+/-- For `c₁ < c₂`, `Real.expChordIntercept d c₁ c₂` is the secant intercept through
+`(c₁, exp (d * c₁))` and `(c₂, exp (d * c₂))`. -/
+theorem expChordIntercept_of_lt {d c₁ c₂ : ℝ} (h : c₁ < c₂) :
+    expChordIntercept d c₁ c₂ = (c₂ * exp (d * c₁) - c₁ * exp (d * c₂)) / (c₂ - c₁) := by
+  simp only [expChordIntercept, h.not_gt, h, ↓reduceIte]
+
+/-- At a double point `c₁ = c₂`, `Real.expChordIntercept d c c` is the tangent intercept of
+`t ↦ exp (d * t)` at `c`. -/
+@[simp]
+theorem expChordIntercept_self (d c : ℝ) :
+    expChordIntercept d c c = exp (d * c) - d * exp (d * c) * c := by
+  simp only [expChordIntercept, lt_irrefl, ↓reduceIte]
+
+/-- For `c₂ < c₁`, `Real.expChordIntercept d c₁ c₂` is `0`. -/
+@[simp]
+theorem expChordIntercept_of_gt {d c₁ c₂ : ℝ} (h : c₂ < c₁) :
+    expChordIntercept d c₁ c₂ = 0 := by
+  simp only [expChordIntercept, h, ↓reduceIte]
+
+/-- For `c₁ < c₂`, `Real.expChordSlope d c₁ c₂` is the secant slope through
+`(c₁, exp (d * c₁))` and `(c₂, exp (d * c₂))`. -/
+theorem expChordSlope_of_lt {d c₁ c₂ : ℝ} (h : c₁ < c₂) :
+    expChordSlope d c₁ c₂ = (exp (d * c₂) - exp (d * c₁)) / (c₂ - c₁) := by
+  simp only [expChordSlope, h.not_gt, h, ↓reduceIte]
+
+/-- At a double point `c₁ = c₂`, `Real.expChordSlope d c c` is the tangent slope of
+`t ↦ exp (d * t)` at `c`. -/
+@[simp]
+theorem expChordSlope_self (d c : ℝ) :
+    expChordSlope d c c = d * exp (d * c) := by
+  simp only [expChordSlope, lt_irrefl, ↓reduceIte]
+
+/-- For `c₂ < c₁`, `Real.expChordSlope d c₁ c₂` is `0`. -/
+@[simp]
+theorem expChordSlope_of_gt {d c₁ c₂ : ℝ} (h : c₂ < c₁) :
+    expChordSlope d c₁ c₂ = 0 := by
+  simp only [expChordSlope, h, ↓reduceIte]
+
 /-- `Real.expChordIntercept` is Borel measurable in its three arguments. -/
 @[fun_prop]
 theorem measurable_expChordIntercept {α : Type*} [MeasurableSpace α] {d c₁ c₂ : α → ℝ}
@@ -157,10 +196,10 @@ theorem exp_mul_le_add_mul_and_add_mul_le_exp_mul (d c₁ c₂ t : ℝ) :
       (t ≤ c₁ ∨ c₂ ≤ t →
         expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t ≤ exp (d * t)) := by
   rcases lt_or_ge c₂ c₁ with hc | hc
-  · simp only [expChordIntercept, expChordSlope, hc, ↓reduceIte, zero_mul, add_zero]
+  · simp only [expChordIntercept_of_gt hc, expChordSlope_of_gt hc, zero_mul, add_zero]
     exact ⟨fun h₁ h₂ ↦ absurd (h₁.trans h₂) hc.not_ge, fun _ ↦ (exp_pos _).le⟩
   rcases hc.lt_or_eq with hc | rfl
-  · simp only [expChordIntercept, expChordSlope, hc.not_gt, hc, ↓reduceIte]
+  · simp only [expChordIntercept_of_lt hc, expChordSlope_of_lt hc]
     set G : ℝ → ℝ := fun s ↦ exp (d * s)
     have hconv : ConvexOn ℝ Set.univ G := convexOn_exp.comp_linearMap (LinearMap.lsmul ℝ ℝ d)
     -- The three-point form of convexity, with non-strict inequalities.
@@ -181,7 +220,7 @@ theorem exp_mul_le_add_mul_and_add_mul_le_exp_mul (d c₁ c₂ t : ℝ) :
     rcases h with h | h
     · nlinarith [h3 h hc.le (h.trans_lt hc)]
     · nlinarith [h3 hc.le h (hc.trans_le h)]
-  · simp only [expChordIntercept, expChordSlope, lt_irrefl, ↓reduceIte]
+  · simp only [expChordIntercept_self, expChordSlope_self]
     refine ⟨fun h₁ h₂ ↦ ?_, fun _ ↦ ?_⟩
     · obtain rfl := le_antisymm h₂ h₁
       linarith

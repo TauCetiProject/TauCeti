@@ -163,10 +163,7 @@ theorem condExp_comap_ae_eq_const_of_eventually_integral_eq {μ : Measure X}
       Integrable f (exponentialFamilyMeasure μ S ξ) ∧
       ∫ x, f x ∂exponentialFamilyMeasure μ S ξ = α) :
     μ[f | MeasurableSpace.comap S inferInstance] =ᵐ[μ] fun _ ↦ α := by
-  have hμ0 : exponentialFamilyMeasure μ S 0 = μ := by
-    simp only [exponentialFamilyMeasure_def, inner_zero_left]
-    exact tilted_const μ 0
-  have hfμ : Integrable f μ := hμ0 ▸ h.self_of_nhds.2.1
+  have hfμ : Integrable f μ := exponentialFamilyMeasure_zero μ S ▸ h.self_of_nhds.2.1
   -- A version of the conditional expectation that factors through `S`.
   obtain ⟨g, hg, hψ⟩ :=
     (stronglyMeasurable_condExp (m := MeasurableSpace.comap S inferInstance) (f := f)
@@ -193,7 +190,7 @@ theorem condExp_comap_ae_eq_const_of_eventually_integral_eq {μ : Measure X}
       Function.comp_def]
   have hzero := hcomplete.ae_eq_zero (hg.measurable.sub_const α) (fun ξ ↦ (hmean ξ).1)
     (fun ξ ↦ (hmean ξ).2) ⟨0, h0⟩
-  rw [hμ0] at hzero
+  rw [exponentialFamilyMeasure_zero] at hzero
   filter_upwards [hzero] with x hx
   rw [hψ, Function.comp_apply, ← sub_eq_zero]
   exact hx

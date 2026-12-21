@@ -95,17 +95,36 @@ variable {X F : Type*} [MeasurableSpace X] [NormedAddCommGroup F] [InnerProductS
 
 /-! ### The conditional comparison of tests -/
 
-omit [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F]
-  [BorelSpace F] in
-/-- Passing from `0 ≤ ∫ exp w * (φ - ψ) dμ` to `∫ ψ d(μ.tilted w) ≤ ∫ φ d(μ.tilted w)`. -/
-private lemma integral_le_integral_tilted_of_integral_exp_mul_sub_nonneg {μ : Measure X}
-    {w φ ψ : X → ℝ} (hw : Integrable (fun x ↦ exp (w x)) μ) (hφ : IsStatisticalTest φ)
-    (hψ : IsStatisticalTest ψ) (hnonneg : 0 ≤ ∫ x, exp (w x) * (φ - ψ) x ∂μ) :
-    ∫ x, ψ x ∂μ.tilted w ≤ ∫ x, φ x ∂μ.tilted w := by
+omit [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] in
+/-- Passing from `0 ≤ ∫ exp (δ T + ⟪ξ, S⟫) * (φ - ψ) dμ` to `∫ ψ dP_p ≤ ∫ φ dP_p`, where `μ` is
+the law at `p₀` and `(δ, ξ) = p - p₀`. -/
+private lemma integral_le_integral_exponentialFamilyMeasure_of_tilt_nonneg {ν : Measure X}
+    {T : X → ℝ} {S : X → F} {p₀ p : WithLp 2 (ℝ × F)}
+    (hp₀ : p₀ ∈ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))
+    (hp : p ∈ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))
+    {φ ψ : X → ℝ} (hφ : IsStatisticalTest φ) (hψ : IsStatisticalTest ψ)
+    (hnonneg :
+      let μ := exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀
+      let w : X → ℝ := fun x ↦
+        ((WithLp.ofLp p).1 - (WithLp.ofLp p₀).1) * T x +
+          ⟪(WithLp.ofLp p).2 - (WithLp.ofLp p₀).2, S x⟫
+      Integrable (fun x ↦ exp (w x)) μ → 0 ≤ ∫ x, exp (w x) * (φ - ψ) x ∂μ) :
+    ∫ x, ψ x ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p ≤
+      ∫ x, φ x ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p := by
+  set μ := exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀
+  let w : X → ℝ := fun x ↦
+    ((WithLp.ofLp p).1 - (WithLp.ofLp p₀).1) * T x +
+      ⟪(WithLp.ofLp p).2 - (WithLp.ofLp p₀).2, S x⟫
+  have hwx (x : X) : ⟪p - p₀, WithLp.toLp 2 (T x, S x)⟫ = w x := by
+    simp [w, WithLp.prod_inner_apply, mul_comm]
+  have hPp : exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p = μ.tilted w := by
+    rw [exponentialFamilyMeasure_eq_tilted hp₀ p, funext hwx]
+  have hw : Integrable (fun x ↦ exp (w x)) μ := by
+    simpa only [hwx] using integrable_exp_inner_sub_exponentialFamilyMeasure hp₀ hp
   have hint {χ : X → ℝ} (hχ : IsStatisticalTest χ) :
       Integrable (fun x ↦ (exp (w x) / ∫ y, exp (w y) ∂μ) • χ x) μ := by
     simpa only [smul_eq_mul, mul_comm] using hχ.integrable_mul (hw.div_const _)
-  rw [integral_tilted, integral_tilted, ← sub_nonneg, ← integral_sub (hint hφ) (hint hψ)]
+  rw [hPp, integral_tilted, integral_tilted, ← sub_nonneg, ← integral_sub (hint hφ) (hint hψ)]
   have hdiff : (fun x ↦ (exp (w x) / ∫ y, exp (w y) ∂μ) • φ x -
       (exp (w x) / ∫ y, exp (w y) ∂μ) • ψ x) =
       fun x ↦ (∫ y, exp (w y) ∂μ)⁻¹ * (exp (w x) * (φ - ψ) x) := by
@@ -113,7 +132,7 @@ private lemma integral_le_integral_tilted_of_integral_exp_mul_sub_nonneg {μ : M
     simp only [smul_eq_mul, Pi.sub_apply]
     ring
   rw [hdiff, integral_const_mul]
-  exact mul_nonneg (inv_nonneg.2 (integral_nonneg fun _ ↦ (exp_pos _).le)) hnonneg
+  exact mul_nonneg (inv_nonneg.2 (integral_nonneg fun _ ↦ (exp_pos _).le)) (hnonneg hw)
 
 omit [FiniteDimensional ℝ F] in
 /-- **The conditional comparison of tests.** In the family of `(T, S)`, let `φ` and `ψ` be tests
@@ -135,69 +154,28 @@ theorem integral_le_integral_exponentialFamilyMeasure_of_condExp_ae_eq {ν : Mea
     (hsign : ∀ x, 0 ≤ ((WithLp.ofLp p).1 - (WithLp.ofLp p₀).1) * ((T x - c (S x)) * (φ x - ψ x))) :
     ∫ x, ψ x ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p ≤
       ∫ x, φ x ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p := by
+  refine integral_le_integral_exponentialFamilyMeasure_of_tilt_nonneg hp₀ hp hφ hψ fun hw ↦ ?_
   set μ := exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀
   set δ := (WithLp.ofLp p).1 - (WithLp.ofLp p₀).1
   set ξ := (WithLp.ofLp p).2 - (WithLp.ofLp p₀).2
-  have hm : MeasurableSpace.comap S inferInstance ≤ ‹MeasurableSpace X› := hS.comap_le
-  -- The law at `p` is the law at `p₀` tilted by `w = δ T + ⟪ξ, S⟫`.
-  let w : X → ℝ := fun x ↦ δ * T x + ⟪ξ, S x⟫
-  have hwx (x : X) : ⟪p - p₀, WithLp.toLp 2 (T x, S x)⟫ = w x := by
-    simp [w, δ, ξ, WithLp.prod_inner_apply, mul_comm]
-  have hPp : exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p = μ.tilted w := by
-    rw [exponentialFamilyMeasure_eq_tilted hp₀ p, funext hwx]
-  have hw : Integrable (fun x ↦ exp (w x)) μ := by
-    simpa only [hwx] using integrable_exp_inner_sub_exponentialFamilyMeasure hp₀ hp
-  -- The conditional critical value `G = e^{δ c(S) + ⟪ξ, S⟫}` is a function of `S`.
   have hG : AEStronglyMeasurable[MeasurableSpace.comap S inferInstance]
       (fun x ↦ exp (δ * c (S x) + ⟪ξ, S x⟫)) μ :=
     ((by fun_prop : Measurable fun s : F ↦ exp (δ * c s + ⟪ξ, s⟫)).comp
       (comap_measurable S)).aestronglyMeasurable
-  have hh : Integrable (φ - ψ) μ := (hφ.integrable μ).sub (hψ.integrable μ)
   have hcond' : μ[φ - ψ | MeasurableSpace.comap S inferInstance] =ᵐ[μ] 0 := by
     filter_upwards [condExp_sub (hφ.integrable μ) (hψ.integrable μ)
       (MeasurableSpace.comap S inferInstance), hcond] with x h₁ h₂
     rw [h₁, Pi.sub_apply, h₂, sub_self, Pi.zero_apply]
-  have hu : Integrable (fun x ↦ exp (w x) * (φ - ψ) x) μ := by
-    simpa only [Pi.sub_apply, mul_comm] using hφ.integrable_sub_mul hψ hw
   have hle : ∀ᵐ x ∂μ, exp (δ * c (S x) + ⟪ξ, S x⟫) * (φ - ψ) x ≤
-      exp (w x) * (φ - ψ) x := ae_of_all _ fun x ↦ by
-    simp only [w, Pi.sub_apply, exp_add, mul_right_comm _ (exp ⟪ξ, S x⟫)]
+      exp (δ * T x + ⟪ξ, S x⟫) * (φ - ψ) x := ae_of_all _ fun x ↦ by
+    simp only [Pi.sub_apply, exp_add, mul_right_comm _ (exp ⟪ξ, S x⟫)]
     refine mul_le_mul_of_nonneg_right (exp_monotone.mul_le_mul_of_sub_mul_nonneg ?_)
       (exp_pos _).le
     rw [← mul_sub, mul_assoc]
     exact hsign x
-  rw [hPp]
-  exact integral_le_integral_tilted_of_integral_exp_mul_sub_nonneg hw hφ hψ
-    (MeasureTheory.integral_mul_nonneg_of_condExp_eq_zero hm hh hcond' hG hu hle)
-
-omit [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F] in
-/-- Pointwise chord comparison for a two-tail function `φ` with cutoffs `c₁, c₂ : F → ℝ` against
-any statistical test `ψ`: the piecewise affine chord `Real.expChordIntercept δ (c₁ (S x)) (c₂ (S x))
-+ Real.expChordSlope δ (c₁ (S x)) (c₂ (S x)) * T x` lies above `exp (δ * T x)` where `φ = 0` and
-below it where `φ = 1`, so multiplying by `φ x - ψ x` gives the same inequality everywhere. -/
-private lemma expChord_mul_sub_le {T φ ψ : X → ℝ} {S : X → F} {c₁ c₂ : F → ℝ}
-    (δ : ℝ) (hψ : IsStatisticalTest ψ)
-    (htail : ∀ x, (T x < c₁ (S x) ∨ c₂ (S x) < T x → φ x = 1) ∧
-      (c₁ (S x) < T x ∧ T x < c₂ (S x) → φ x = 0)) (x : X) :
-    (Real.expChordIntercept δ (c₁ (S x)) (c₂ (S x)) +
-      Real.expChordSlope δ (c₁ (S x)) (c₂ (S x)) * T x) * (φ x - ψ x) ≤
-      exp (δ * T x) * (φ x - ψ x) := by
-  have hch := Real.exp_mul_le_add_mul_and_add_mul_le_exp_mul δ (c₁ (S x)) (c₂ (S x)) (T x)
-  by_cases hout : T x < c₁ (S x) ∨ c₂ (S x) < T x
-  · rw [(htail x).1 hout]
-    exact mul_le_mul_of_nonneg_right (hch.2 (hout.imp le_of_lt le_of_lt))
-      (sub_nonneg.2 (hψ.le_one x))
-  by_cases hin : c₁ (S x) < T x ∧ T x < c₂ (S x)
-  · rw [(htail x).2 hin]
-    have h1 := hch.1 hin.1.le hin.2.le
-    nlinarith [hψ.nonneg x]
-  · push Not at hout hin
-    have heq : Real.expChordIntercept δ (c₁ (S x)) (c₂ (S x)) +
-        Real.expChordSlope δ (c₁ (S x)) (c₂ (S x)) * T x = exp (δ * T x) :=
-      le_antisymm (hch.2 (by rcases hout.1.eq_or_lt with h | h; exacts [.inl h.ge, .inr (hin h)]))
-        (hch.1 hout.1 hout.2)
-    rw [heq]
+  exact MeasureTheory.integral_mul_nonneg_of_condExp_eq_zero hS.comap_le
+    ((hφ.integrable μ).sub (hψ.integrable μ)) hcond' hG
+    (by simpa only [Pi.sub_apply, mul_comm] using hφ.integrable_sub_mul hψ hw) hle
 
 omit [FiniteDimensional ℝ F] in
 /-- **The conditional two-tail comparison of tests.** In the family of `(T, S)`, let `φ` and `ψ`
@@ -226,16 +204,10 @@ theorem integral_le_integral_exponentialFamilyMeasure_of_two_tail_condExp_ae_eq 
         MeasurableSpace.comap S inferInstance]) :
     ∫ x, ψ x ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p ≤
       ∫ x, φ x ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p := by
+  refine integral_le_integral_exponentialFamilyMeasure_of_tilt_nonneg hp₀ hp hφ hψ fun hw ↦ ?_
   set μ := exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀
   set δ := (WithLp.ofLp p).1 - (WithLp.ofLp p₀).1
   set ξ := (WithLp.ofLp p).2 - (WithLp.ofLp p₀).2
-  let w : X → ℝ := fun x ↦ δ * T x + ⟪ξ, S x⟫
-  have hwx (x : X) : ⟪p - p₀, WithLp.toLp 2 (T x, S x)⟫ = w x := by
-    simp [w, δ, ξ, WithLp.prod_inner_apply, mul_comm]
-  have hPp : exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p = μ.tilted w := by
-    rw [exponentialFamilyMeasure_eq_tilted hp₀ p, funext hwx]
-  have hw : Integrable (fun x ↦ exp (w x)) μ := by
-    simpa only [hwx] using integrable_exp_inner_sub_exponentialFamilyMeasure hp₀ hp
   have hTφ : Integrable (fun x ↦ T x * φ x) μ := by
     simpa only [mul_comm] using hφ.integrable_mul hTi
   have hTψ : Integrable (fun x ↦ T x * ψ x) μ := by
@@ -260,19 +232,20 @@ theorem integral_le_integral_exponentialFamilyMeasure_of_two_tail_condExp_ae_eq 
       ((condExp_sub hf hg (MeasurableSpace.comap S inferInstance)).and heq).mono
         fun _ ⟨h₁, h₂⟩ ↦ by simp [h₁, h₂]
     fin_cases i; exacts [mk (hφ.integrable μ) (hψ.integrable μ) hcond, mk hTφ hTψ hmom]
-  have hle : ∀ᵐ x ∂μ, ∑ i : Fin 2, G i x * h i x ≤ exp (w x) * (φ - ψ) x :=
+  have hle : ∀ᵐ x ∂μ, ∑ i : Fin 2, G i x * h i x ≤ exp (δ * T x + ⟪ξ, S x⟫) * (φ - ψ) x :=
     ae_of_all _ fun x ↦ by
-      simp only [Fin.sum_univ_two, G, h, Matrix.cons_val_zero, Matrix.cons_val_one, w, exp_add,
+      simp only [Fin.sum_univ_two, G, h, Matrix.cons_val_zero, Matrix.cons_val_one, exp_add,
         Pi.sub_apply]
+      have hsub := sub_mul_sub_nonneg_of_lt_imp (hψ.nonneg x) (hψ.le_one x)
+        (two_tail_lt_imp
+          (Real.exp_mul_le_add_mul_and_add_mul_le_exp_mul δ (c₁ (S x)) (c₂ (S x)) (T x)) (htail x))
       have hfac : exp ⟪ξ, S x⟫ * k₀ (S x) * (φ x - ψ x) +
           exp ⟪ξ, S x⟫ * k₁ (S x) * (T x * φ x - T x * ψ x) =
           exp ⟪ξ, S x⟫ * ((k₀ (S x) + k₁ (S x) * T x) * (φ x - ψ x)) := by ring
       rw [hfac, mul_comm (exp (δ * T x)), mul_assoc]
-      exact mul_le_mul_of_nonneg_left (expChord_mul_sub_le δ hψ htail x) (exp_pos _).le
-  rw [hPp]
-  exact integral_le_integral_tilted_of_integral_exp_mul_sub_nonneg hw hφ hψ
-    (MeasureTheory.integral_nonneg_of_sum_mul_le_of_condExp_eq_zero hS.comap_le hh hcond' hG
-      (by simpa only [Pi.sub_apply, mul_comm] using hφ.integrable_sub_mul hψ hw) hle)
+      exact mul_le_mul_of_nonneg_left (by linarith) (exp_pos _).le
+  exact MeasureTheory.integral_nonneg_of_sum_mul_le_of_condExp_eq_zero hS.comap_le hh hcond' hG
+    (by simpa only [Pi.sub_apply, mul_comm] using hφ.integrable_sub_mul hψ hw) hle
 
 /-! ### Unbiased tests on the hyperplane -/
 
@@ -388,14 +361,9 @@ theorem testPower_eq_and_integral_mul_eq_of_hasTestLevel_of_le_testPower {ν : M
       ∫ x, T x * ψ x ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val =
         α * ∫ x, T x ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val := by
   set Pq := exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val
-  have hq0 : exponentialFamilyMeasure Pq T 0 = Pq := by
-    rw [exponentialFamilyMeasure_exponentialFamilyMeasure_eq_add_toLp_fst (hUN p.property)]
-    congr 1
-    apply WithLp.ofLp_injective
-    ext <;> simp
   have hlev : testPower (exponentialFamilyMeasure Pq T) ψ 0 ≤ α := by
-    rw [testPower_def, hq0, ← testPower_def (fun q : U ↦ exponentialFamilyMeasure ν
-      (fun x ↦ WithLp.toLp 2 (T x, S x)) q.val) ψ p]
+    rw [testPower_def, exponentialFamilyMeasure_zero, ← testPower_def (fun q : U ↦
+      exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) q.val) ψ p]
     exact hψ.testPower_le hp
   have hunb : ∀ᶠ t in 𝓝[≠] (0 : ℝ), α ≤ testPower (exponentialFamilyMeasure Pq T) ψ t := by
     have htU : ∀ᶠ t in 𝓝 (0 : ℝ), p.val + WithLp.toLp 2 (t, 0) ∈ U := by
@@ -408,10 +376,11 @@ theorem testPower_eq_and_integral_mul_eq_of_hasTestLevel_of_le_testPower {ν : M
     refine hψu ⟨_, ht⟩ ?_
     simp only [mem_ofPred_eq, WithLp.ofLp_add, Prod.fst_add, hp, ne_eq, add_eq_left]
     exact hne
-  simpa only [testPower_def, hq0] using testPower_eq_and_integral_mul_eq_of_unbiased
-    hψ.isStatisticalTest.measurable.aestronglyMeasurable
-    (ae_of_all _ hψ.isStatisticalTest.nonneg) (ae_of_all _ hψ.isStatisticalTest.abs_le_one)
-    hlev hunb
+  simpa only [testPower_def, exponentialFamilyMeasure_zero] using
+    testPower_eq_and_integral_mul_eq_of_unbiased
+      hψ.isStatisticalTest.measurable.aestronglyMeasurable
+      (ae_of_all _ hψ.isStatisticalTest.nonneg) (ae_of_all _ hψ.isStatisticalTest.abs_le_one)
+      hlev hunb
 
 /-- **Neyman structure of two-sided unbiased tests.** In the family of `(T, S)` over an open set
 `U` of natural parameters, let `p₀ ∈ U` lie on the hyperplane `η = η₀`. A test of level `α` for
@@ -577,27 +546,6 @@ theorem isUniformlyMostPowerfulUnbiasedTest_conditional_one_sided (ν : Measure 
 
 /-! ### The conditional two-sided test -/
 
-section TwoSided
-
-variable {T : X → ℝ} {S : X → F} {c₁ c₂ γ₁ γ₂ : F → ℝ}
-
-omit [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [BorelSpace F] in
-private lemma isStatisticalTest_conditional_two_sided (hT : Measurable T) (hS : Measurable S)
-    (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) (hγ₁m : Measurable γ₁) (hγ₂m : Measurable γ₂)
-    (hγ₁ : ∀ s, γ₁ s ∈ Icc 0 1) (hγ₂ : ∀ s, γ₂ s ∈ Icc 0 1) :
-    IsStatisticalTest fun x ↦
-      if T x < c₁ (S x) ∨ c₂ (S x) < T x then (1 : ℝ)
-      else if T x = c₁ (S x) then γ₁ (S x) else if T x = c₂ (S x) then γ₂ (S x) else 0 := by
-  refine .mk (Measurable.ite ((measurableSet_lt hT (hc₁.comp hS)).union
-    (measurableSet_lt (hc₂.comp hS) hT)) measurable_const
-    (Measurable.ite (measurableSet_eq_fun hT (hc₁.comp hS)) (hγ₁m.comp hS)
-      (Measurable.ite (measurableSet_eq_fun hT (hc₂.comp hS)) (hγ₂m.comp hS) measurable_const)))
-    fun x ↦ ?_
-  split_ifs
-  exacts [⟨zero_le_one, le_rfl⟩, hγ₁ _, hγ₂ _, ⟨le_rfl, zero_le_one⟩]
-
-end TwoSided
-
 /-- **The conditional two-sided UMPU test** (Schervish, Theorem 4.124; Lehmann–Romano,
 Theorem 4.4.1). In the family of `(T, S)` over an open set `U` of natural parameters, let `p₀ ∈ U`
 lie on the hyperplane `η = η₀`. The test rejecting where `T < c₁(S)` or `c₂(S) < T`, randomizing
@@ -624,7 +572,8 @@ theorem isUniformlyMostPowerfulUnbiasedTest_conditional_two_sided (ν : Measure 
   have hm : MeasurableSpace.comap S inferInstance ≤ ‹MeasurableSpace X› := hS.comap_le
   have := isProbabilityMeasure_exponentialFamilyMeasure (hUN p₀.property)
   have hφ : IsStatisticalTest φ :=
-    isStatisticalTest_conditional_two_sided hT hS hc₁ hc₂ hγ₁m hγ₂m hγ₁ hγ₂
+    isStatisticalTest_two_tail hT (hc₁.comp hS) (hc₂.comp hS) (hγ₁m.comp hS) (hγ₂m.comp hS)
+      (fun x ↦ hγ₁ (S x)) (fun x ↦ hγ₂ (S x))
   have hTi : Integrable T (P p₀) :=
     integrable_fst_exponentialFamilyMeasure (interior_maximal hUN hU p₀.property)
   have hα : α ∈ Icc (0 : ℝ) 1 := by
@@ -633,8 +582,7 @@ theorem isUniformlyMostPowerfulUnbiasedTest_conditional_two_sided (ν : Measure 
       one_smul] at h
   have htail (x : X) : (T x < c₁ (S x) ∨ c₂ (S x) < T x → φ x = 1) ∧
       (c₁ (S x) < T x ∧ T x < c₂ (S x) → φ x = 0) :=
-    ⟨fun h ↦ by simp only [φ, h, ite_true], fun h ↦ by
-      simp only [φ, h.1.ne', h.2.ne, not_lt.2 h.1.le, not_lt.2 h.2.le, or_self, ite_false]⟩
+    two_tail_eq_one_and_eq_zero (T x) (c₁ (S x)) (c₂ (S x)) (γ₁ (S x)) (γ₂ (S x))
   have hcomp (ψ : X → ℝ) (hψ : IsStatisticalTest ψ)
       (hψs : (P p₀)[ψ | MeasurableSpace.comap S inferInstance] =ᵐ[P p₀] fun _ ↦ α)
       (hψm : (P p₀)[fun x ↦ T x * ψ x | MeasurableSpace.comap S inferInstance] =ᵐ[P p₀]
