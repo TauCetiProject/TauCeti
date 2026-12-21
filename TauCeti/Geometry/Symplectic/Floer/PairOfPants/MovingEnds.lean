@@ -55,7 +55,9 @@ Suppose that the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint and
   from the punctures (`TauCeti.Floer.contMDiffAt_puncturedSpherePerturbation`), so it is a smooth
   family over any smooth path of configurations; for a fixed configuration and a normed target,
   `TauCeti.Floer.contDiffAt_puncturedSpherePerturbation_prod` is the form in real coordinates,
-  `TauCeti.Floer.contDiffAt_uncurry_puncturedSpherePerturbation` that of its components, and
+  `TauCeti.Floer.contDiffAt_uncurry_puncturedSpherePerturbation` that of its components,
+  `TauCeti.Floer.contDiff_puncturedSpherePerturbation_apply` that of its components in the target
+  point alone, and
   `TauCeti.Floer.contMDiffAt_uncurry_puncturedSpherePerturbation` that of its components for a
   manifold target, with `TauCeti.Floer.differentiableAt_puncturedSpherePerturbation_domain` its
   consequence for the domain point alone; along a `C^n` family of configurations over a normed
@@ -677,6 +679,19 @@ theorem contDiffAt_uncurry_puncturedSpherePerturbation {ι : Type*} [Fintype ι]
     (f := fun p : (ℝ × ℝ) × V ↦ (Complex.equivRealProdCLM.symm p.1, p.2)) (z, x)
     ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
       contDiff_snd).contDiffAt).clm_apply contDiffAt_const
+
+/-- Off the centers of the input ends, the components of the datum are `C^n` in the target point,
+for period-one `C^n` Hamiltonians and nonzero scales. -/
+theorem contDiff_puncturedSpherePerturbation_apply {ι : Type*} [Fintype ι] {n : ℕ∞}
+    {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContDiff ℝ n (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContDiff ℝ n (uncurry Hout)) {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0) {z : ℝ × ℝ}
+    (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i) (v : ℂ) :
+    ContDiff ℝ n fun x ↦ puncturedSpherePerturbation c a H Hout
+      (Complex.equivRealProdCLM.symm z) x v :=
+  contDiff_iff_contDiffAt.2 fun x ↦
+    (contDiffAt_uncurry_puncturedSpherePerturbation hH hHs hHout hHouts ha hz x v).comp x
+      (contDiffAt_const.prodMk contDiffAt_id)
 
 /-- For a family of configurations `p ↦ (c p, a p)` over a normed space of parameters, the
 perturbation datum is `C^n` jointly in the parameter, the domain point and the target point, at

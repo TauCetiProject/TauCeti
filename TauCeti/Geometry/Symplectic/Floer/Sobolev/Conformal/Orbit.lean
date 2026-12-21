@@ -30,8 +30,9 @@ file shows, in the namespace `TauCeti.SymplecticForm`:
   (`norm_floerConformalJetCoeff_sub_le_of_perturbationPullback_of_orbit`).
 
 So far out on an end where a map is an orbit, the operators of two Floer data with the same
-perturbation differ by the difference of their structures along the orbit. This is how the
-linearized operators along such a map depend continuously on the structures on the ends.
+perturbation differ at most by a multiple `1 + κ ‖D_t‖` of the difference of their structures along
+the orbit. This is how the linearized operators along such a map depend continuously on the
+structures on the ends.
 
 ## References
 
