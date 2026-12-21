@@ -183,8 +183,9 @@ theorem encard_planckBall_inter_nonempty_le (hpos : 0 < h ^ δ) (hδ : h ^ δ �
   linarith [mem_planckBall_iff.1 hξp, mem_planckBall_iff.1 hξq,
     mul_pos hpos hw]
 
-/-- **Bounded overlap.** The number of active Planck balls containing any frequency
-is bounded uniformly in the parameter and type. -/
+/-- **Bounded overlap.** The number of active Planck balls containing a frequency `x` is
+bounded uniformly in `x` and the semiclassical parameter `h`. The bound depends only on
+`finrank ℝ E`. -/
 theorem encard_mem_planckBall_le (hpos : 0 < h ^ δ) (hδ : h ^ δ ≤ 1) (x : E) :
     {p | planckCutoff δ p h ≠ (0 : E → ℝ) ∧ x ∈ planckBall δ p h}.encard ≤
       ENNReal.ofReal ((1 + 2 * (16 * (32 * (√(finrank ℝ E) + 1)))) ^ (finrank ℝ E + 1)) := by
