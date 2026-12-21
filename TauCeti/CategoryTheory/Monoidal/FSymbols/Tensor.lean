@@ -41,6 +41,7 @@ another simple object by a basis indexed by fusion channels.
   and `TauCeti.FSymbols.Model.rightUnitor_naturality`: the associator and unitors are natural.
 * `TauCeti.FSymbols.Model.triangle`: the triangle axiom, from the triangle equation of the
   F-matrices.
+
 These are the hypotheses of `CategoryTheory.MonoidalCategory.ofTensorHom` other than the pentagon.
 None of them uses the pentagon equation, only the inverse laws and the triangle equation of the
 F-matrices, so `P` is any `TauCeti.PreFSymbols R N`.

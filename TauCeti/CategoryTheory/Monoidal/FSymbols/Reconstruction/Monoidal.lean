@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Reconstruction.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Linear
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Pentagon
 public import TauCeti.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Preadditive.IsIso
 
@@ -61,7 +61,7 @@ def tensorator (X Y : Model P) :
 variable [MonoidalPreadditive C]
 
 /-- Each native pair of realized summands is sent through the chosen fusion channels. -/
-@[reassoc]
+@[simp, reassoc (attr := simp)]
 theorem incl_tensorHom_incl_comp_tensorator (X Y : Model P) (a b : ι)
     (x : X.basis a) (y : Y.basis b) :
     (incl P S X a x ⊗ₘ incl P S Y b y) ≫ tensorator P S φ X Y =
@@ -277,8 +277,8 @@ end TauCeti.FSymbols.Reconstruction
 /-!
 # Tensor-map extensionality and naturality
 
-The lemmas `tensor_hom_ext` and `tensor_triple_hom_ext` determine maps from tensor products of
-realized model objects, using `mapped_incl_hom_ext` from `Reconstruction.Basic`.
+The lemma `tensor_hom_ext` determines maps from tensor products of realized model objects,
+using `mapped_incl_hom_ext` from `Reconstruction.Basic`.
 The formula `incl_comp_functor_map_tensorHom` computes the entry action of a mapped model tensor
 morphism. These results prove `tensorator_naturality` on arbitrary model objects.
 -/
@@ -462,6 +462,7 @@ end TauCeti.FSymbols.Reconstruction
 The native model associator acts by its actual inverse F-symbol matrix. For the
 extracted datum this matrix expresses the target category associator in the chosen
 fusion bases; this yields the associativity law for the general tensorator.
+The lemma `tensor_triple_hom_ext` determines maps from threefold realized tensor products.
 -/
 
 public section
@@ -887,74 +888,11 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
   [MonoidalPreadditive C] [MonoidalLinear R C]
   (S : ι → C) (φ : FusionBasis R S N) (hS : IsSplitSimpleFamily R S)
 
-/-- The actual reconstruction equivalence has the proved forward monoidal structure. -/
+/-- The actual reconstruction equivalence uses the native forward monoidal structure. -/
 @[instance_reducible]
 instance extractedEquivalenceMonoidal :
-    (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor.Monoidal :=
-  letI := extractedMonoidal S φ hS
-  CategoryTheory.Functor.Monoidal.transport
-    (eqToIso (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS).symm)
-
-/-- The equivalence's unit map is the native unit comparison followed by the object cast
-along `equivalence_functor`. -/
-@[simp]
-theorem extractedEquivalenceMonoidal_ε :
-    letI := extractedEquivalenceMonoidal S φ hS
-    CategoryTheory.Functor.LaxMonoidal.ε
-      (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor =
-        (unitComparisonIso (φ.fSymbols hS).toPreFSymbols S φ).hom ≫
-          eqToHom (congrArg (fun F => F.obj (𝟙_ (Model (φ.fSymbols hS).toPreFSymbols)))
-            (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)).symm := by
-  let := extractedMonoidal S φ hS
-  rw [CategoryTheory.Functor.Monoidal.transport_ε, extractedMonoidal_ε]
-  simp only [eqToIso.hom, eqToHom_app]
-
-/-- The equivalence's tensor map is the native tensorator conjugated by the object casts
-along `equivalence_functor`. -/
-@[simp]
-theorem extractedEquivalenceMonoidal_μ (X Y : Model (φ.fSymbols hS).toPreFSymbols) :
-    letI := extractedEquivalenceMonoidal S φ hS
-    CategoryTheory.Functor.LaxMonoidal.μ
-      (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor X Y =
-        (eqToHom (congrArg (fun F => F.obj X)
-          (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)) ⊗ₘ
-          eqToHom (congrArg (fun F => F.obj Y)
-            (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS))) ≫
-          tensorator (φ.fSymbols hS).toPreFSymbols S φ X Y ≫
-            eqToHom (congrArg (fun F => F.obj (X ⊗ Y))
-              (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)).symm := by
-  let := extractedMonoidal S φ hS
-  rw [CategoryTheory.Functor.Monoidal.transport_μ, extractedMonoidal_μ]
-  simp only [eqToIso.hom, eqToIso.inv, eqToHom_app]
-
-/-- The equivalence's oplax unit map is the inverse comparison with its explicit object cast. -/
-@[simp]
-theorem extractedEquivalenceMonoidal_η :
-    letI := extractedEquivalenceMonoidal S φ hS
-    CategoryTheory.Functor.OplaxMonoidal.η
-      (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor =
-        eqToHom (congrArg (fun F => F.obj (𝟙_ (Model (φ.fSymbols hS).toPreFSymbols)))
-          (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)) ≫
-            (unitComparisonIso (φ.fSymbols hS).toPreFSymbols S φ).inv := by
-  let := extractedMonoidal S φ hS
-  rw [CategoryTheory.Functor.Monoidal.transport_η, extractedMonoidal_η]
-  simp only [eqToIso.inv, eqToHom_app]
-
-/-- The equivalence's oplax tensor map retains the inverse tensorator and all object casts. -/
-@[simp]
-theorem extractedEquivalenceMonoidal_δ (X Y : Model (φ.fSymbols hS).toPreFSymbols) :
-    letI := extractedEquivalenceMonoidal S φ hS
-    CategoryTheory.Functor.OplaxMonoidal.δ
-      (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor X Y =
-        eqToHom (congrArg (fun F => F.obj (X ⊗ Y))
-          (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)) ≫
-            tensoratorInv (φ.fSymbols hS).toPreFSymbols S φ hS X Y ≫
-              (eqToHom (congrArg (fun F => F.obj X)
-                (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)).symm ⊗ₘ
-                eqToHom (congrArg (fun F => F.obj Y)
-                  (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)).symm) := by
-  let := extractedMonoidal S φ hS
-  rw [CategoryTheory.Functor.Monoidal.transport_δ, extractedMonoidal_δ]
-  simp only [eqToIso.hom, eqToIso.inv, eqToHom_app]
+    (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor.Monoidal := by
+  rw [equivalence_functor]
+  exact extractedMonoidal S φ hS
 
 end TauCeti.FSymbols.Reconstruction
