@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
+public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Statistics.Sufficiency.Factorization
 public import TauCeti.Statistics.Completeness.Basic
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
@@ -21,8 +22,10 @@ there are at least `n + 1` distinct success probabilities.
 
 The likelihood on Boolean samples factors through the count even at the deterministic
 endpoints. Relabelling the two outcomes transports the common conditional kernel.
-For distinct outcomes the expectation of a function of the count is a polynomial in
-the success probability, with the function values as its Bernstein coefficients.
+The binomial family of size `n` is complete whenever there are more than `n` distinct
+success probabilities, proved by expressing expectations in the Bernstein basis;
+completeness of both the single-trial Bernoulli family and the multi-trial success count
+follows by pushforward.
 -/
 
 public section
@@ -114,9 +117,13 @@ theorem isSufficientStatistic_card_filter_pi_bernoulliMeasure [DecidableEq α]
 variable {p : Θ → I}
 
 open _root_.Polynomial TauCeti.Polynomial in
-private theorem eq_zero_of_integral_binomial_eq_zero {n : ℕ} {g : ℕ → ℝ}
-    (hcard : (n : ℕ∞) < (Set.range p).encard)
-    (hg : ∀ θ, ∫ k, g k ∂binomial n (p θ) = 0) {k : ℕ} (hk : k ≤ n) : g k = 0 := by
+/-- The identity statistic is complete for the binomial family of size `n` if the family
+contains more than `n` distinct success probabilities. The parameterization need not be
+injective. -/
+theorem isCompleteStatistic_id_binomial {n : ℕ} (hcard : (n : ℕ∞) < (Set.range p).encard) :
+    IsCompleteStatistic (fun θ ↦ binomial n (p θ)) id := by
+  rw [isCompleteStatistic_iff]
+  intro g _ hg θ
   let P := ∑ i : Fin (n + 1), C (g i) * bernsteinBasis n (0 : ℝ) 1 i
   have hdeg : P.natDegree ≤ n :=
     natDegree_sum_le_of_forall_le _ _ fun i _ ↦
@@ -126,34 +133,28 @@ private theorem eq_zero_of_integral_binomial_eq_zero {n : ℕ} {g : ℕ → ℝ}
   have hzero : P = 0 := by
     refine eq_zero_of_natDegree_lt_card_of_eval_eq_zero P
       (Subtype.val_injective.comp hinj) (fun i ↦ ?_) (by simpa using Nat.lt_succ_of_le hdeg)
-    obtain ⟨θ, hθ⟩ := hf i
-    rw [Function.comp_apply, ← hθ]
-    have h := hg θ
+    obtain ⟨θ', hθ'⟩ := hf i
+    rw [Function.comp_apply, ← hθ']
+    have h := (hg θ').2
     rw [integral_binomial, ← Nat.range_succ_eq_Iic, ← Fin.sum_univ_eq_sum_range] at h
     simpa [P, eval_finsetSum, bernsteinBasis_def, smul_eq_mul, mul_comm] using h
   have he := (existsUnique_eq_sum_bernsteinBasis (zero_ne_one : (0 : ℝ) ≠ 1) n
     (f := 0) (by simp)).unique (y₁ := fun i ↦ g i) (y₂ := fun _ ↦ 0) hzero.symm (by simp)
+  filter_upwards [ae_le_of_hasLaw_binomial (HasLaw.id (μ := binomial n (p θ)))] with k hk
   exact congrFun he ⟨k, Nat.lt_succ_of_le hk⟩
 
 /-- For one Bernoulli observation, two distinct success probabilities already give
 completeness of the identity statistic. -/
 theorem isCompleteStatistic_id_bernoulliMeasure (a b : α) (hne : (Set.range p).Nontrivial) :
     IsCompleteStatistic (fun θ ↦ Ber(a, b, p θ)) id := by
-  rw [isCompleteStatistic_iff]
-  intro g hgm hg θ
   have hcard : ((1 : ℕ) : ℕ∞) < (Set.range p).encard := by
     simpa using Set.one_lt_encard_iff_nontrivial.mpr hne
-  have hc (k : Θ) : ∫ n, (if n = 0 then g b else g a) ∂binomial 1 (p k) = 0 := by
-    have hmean : ∫ t, id t ∂(Ber(a, b, p k).map g) = 0 := by
-      rw [integral_map hgm.aemeasurable measurable_id.aestronglyMeasurable]
-      exact (hg k).2
-    simpa only [binomial_one_eq_bernoulliMeasure, map_bernoulliMeasure' a b hgm,
-      integral_bernoulliMeasure, id_eq, Nat.one_ne_zero, ↓reduceIte] using hmean
-  have ha : g a = 0 := eq_zero_of_integral_binomial_eq_zero hcard hc (k := 1) le_rfl
-  have hb : g b = 0 := eq_zero_of_integral_binomial_eq_zero hcard hc (k := 0) (Nat.zero_le 1)
-  rw [bernoulliMeasure_def, ae_add_measure_iff]
-  constructor <;> apply Measure.ae_smul_measure <;>
-    apply (ae_dirac_iff (hgm (measurableSet_singleton 0))).mpr <;> simp [ha, hb]
+  let φ : ℕ → α := fun k ↦ if k = 0 then b else a
+  have hmap (θ : Θ) : (binomial 1 (p θ)).map φ = Ber(a, b, p θ) := by
+    rw [binomial_one_eq_bernoulliMeasure, map_bernoulliMeasure' _ _ Measurable.of_discrete]
+    simp [φ]
+  simpa only [hmap] using (isCompleteStatistic_map_id_iff (Measurable.of_discrete (f := φ))).mpr
+    ((isCompleteStatistic_id_binomial hcard).comp (Measurable.of_discrete (f := φ)))
 
 /-- The success count is complete if the family contains more distinct success probabilities
 than there are trials. The parameterization need not be injective. -/
@@ -161,25 +162,22 @@ theorem isCompleteStatistic_card_filter_pi_bernoulliMeasure [DecidableEq α] (a 
     (ha : MeasurableSet {a}) (hcard : (Fintype.card ι : ℕ∞) < (Set.range p).encard) :
     IsCompleteStatistic (fun θ ↦ Measure.pi fun _ : ι ↦ Ber(a, b, p θ))
       (fun x ↦ #{i | x i = a}) := by
-  rw [isCompleteStatistic_iff]
-  intro g hg hzero θ
+  have hm := measurable_success_count (ι := ι) ha
+  refine (isCompleteStatistic_map_id_iff hm).mp ?_
   by_cases hab : a = b
   · subst b
-    have hm := hg.comp (measurable_success_count (ι := ι) ha)
-    rw [pi_bernoulliMeasure_self]
-    apply (ae_dirac_iff (hm (measurableSet_singleton 0))).mpr
-    have h := (hzero θ).2
-    rw [pi_bernoulliMeasure_self] at h
-    exact (integral_dirac' _ _ hm.stronglyMeasurable).symm.trans h
-  refine ae_of_all _ fun x ↦ eq_zero_of_integral_binomial_eq_zero hcard (fun j ↦ ?_)
-    ((card_filter_le _ _).trans_eq card_univ)
-  have hlaw := Probability.hasLaw_card_filter_mem_pi (fun _ : ι ↦ Ber(a, b, p j))
-    (s := fun _ ↦ {a}) (fun _ ↦ ha.nullMeasurableSet)
-  have hm := hlaw.map_eq
-  simp only [bernoulliMeasure_real_apply_of_mem_of_notMem _ ha (Set.mem_singleton a)
-    (Ne.symm hab), Subtype.coe_eta,
-    Probability.poissonBinomialMeasure_const] at hm
-  rw [← hm, integral_map hlaw.aemeasurable hg.aestronglyMeasurable]
-  exact (hzero j).2
+    simp only [pi_bernoulliMeasure_self, Measure.map_dirac' hm, filter_true, card_univ]
+    rw [isCompleteStatistic_iff]
+    intro g hg hzero θ
+    simpa [integral_dirac' _ _ hg.stronglyMeasurable] using (hzero θ).2
+  have hmap (θ : Θ) :
+      (Measure.pi fun _ : ι ↦ Ber(a, b, p θ)).map (fun x ↦ #{i | x i = a}) =
+        binomial (Fintype.card ι) (p θ) := by
+    have hlaw := Probability.hasLaw_card_filter_mem_pi (fun _ : ι ↦ Ber(a, b, p θ))
+      (s := fun _ ↦ {a}) (fun _ ↦ ha.nullMeasurableSet)
+    simpa only [bernoulliMeasure_real_apply_of_mem_of_notMem _ ha (Set.mem_singleton a)
+      (Ne.symm hab), Subtype.coe_eta, Probability.poissonBinomialMeasure_const,
+      Set.mem_singleton_iff] using hlaw.map_eq
+  simpa only [hmap] using isCompleteStatistic_id_binomial hcard
 
 end TauCeti
