@@ -51,7 +51,8 @@ symplectic-form API in `TauCeti.Geometry.Symplectic.Lagrangian.Basic`.
 * `TauCeti.SymplecticForm.isIsotropic_graph_iff`, `isIsotropic_linearEquiv_graph_iff`,
   `IsSymplectomorphism.isLagrangian_graph`, `isLagrangian_graph_iff`, `isLagrangian_diagonal`,
   and `isSymplectic_graph_iff`: the graph API.
-* `TauCeti.SymplecticForm.graphForm`, `isSymm_graphForm_of_isIsotropic`, `graphShear`,
+* `TauCeti.SymplecticForm.graphForm` with `graphForm_zero`, `graphForm_add`, `graphForm_neg` and
+  `graphForm_sub`, `isSymm_graphForm_of_isIsotropic`, `graphShear`, `graphShear_symm_apply`,
   `isSymplectomorphism_graphShear`, `map_graphShear`, and
   `isLagrangian_range_iff_isSymm_graphForm`: graphs over a transverse Lagrangian subspace.
 
@@ -419,6 +420,26 @@ def graphForm (C : L →ₗ[ℝ] L') : LinearMap.BilinForm ℝ L :=
 theorem graphForm_apply (C : L →ₗ[ℝ] L') (x y : L) : ω.graphForm C x y = ω x (C y) :=
   (rfl)
 
+/-- The form of the zero map vanishes. -/
+@[simp]
+theorem graphForm_zero : ω.graphForm (0 : L →ₗ[ℝ] L') = 0 :=
+  LinearMap.ext₂ fun x y ↦ by simp
+
+/-- The form of a sum of maps is the sum of their forms. -/
+@[simp]
+theorem graphForm_add (C D : L →ₗ[ℝ] L') : ω.graphForm (C + D) = ω.graphForm C + ω.graphForm D :=
+  LinearMap.ext₂ fun x y ↦ by simp
+
+/-- The form of the negative of a map is the negative of its form. -/
+@[simp]
+theorem graphForm_neg (C : L →ₗ[ℝ] L') : ω.graphForm (-C) = -ω.graphForm C :=
+  LinearMap.ext₂ fun x y ↦ by simp
+
+/-- The form of a difference of maps is the difference of their forms. -/
+@[simp]
+theorem graphForm_sub (C D : L →ₗ[ℝ] L') : ω.graphForm (C - D) = ω.graphForm C - ω.graphForm D :=
+  LinearMap.ext₂ fun x y ↦ by simp
+
 /-- If the graph `{x + C x}` of a map `C : L → L'` between isotropic subspaces is isotropic, then
 the form `(x, y) ↦ ω x (C y)` of `C` is symmetric. -/
 theorem isSymm_graphForm_of_isIsotropic (hL : ω.IsIsotropic L) (hL' : ω.IsIsotropic L')
@@ -447,6 +468,12 @@ noncomputable def graphShear (h : IsCompl L L') (C : L →ₗ[ℝ] L') : V ≃�
 @[simp]
 theorem graphShear_apply (h : IsCompl L L') (C : L →ₗ[ℝ] L') (v : V) :
     graphShear h C v = v + C (L.projectionOnto L' h v) :=
+  (rfl)
+
+/-- The inverse of the shear of `C` subtracts `C (π v)` from `v`. -/
+@[simp]
+theorem graphShear_symm_apply (h : IsCompl L L') (C : L →ₗ[ℝ] L') (v : V) :
+    (graphShear h C).symm v = v - C (L.projectionOnto L' h v) :=
   (rfl)
 
 /-- The shear of a map `C : L → L'` into an isotropic subspace, with symmetric form, preserves

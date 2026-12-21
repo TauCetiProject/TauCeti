@@ -178,7 +178,7 @@ theorem pairMaslovIndex_eq_sigPos_sub_sigNeg_graphForm (hL : ω.IsLagrangian L)
       (hMh hΛ') (fun t ↦ (hγ t).2) fun t ↦ (hδ t).2]
   -- The difference of the Gram matrices is the Gram matrix of the form of `A t - B t`.
   have hsub (t : I) : M A t - M B t = LinearMap.BilinForm.toMatrix b (ω.graphForm (A t - B t)) :=
-    Matrix.ext fun i j ↦ by simp [M, LinearMap.BilinForm.toMatrix_apply, map_sub]
+    Matrix.ext fun i j ↦ by simp [M, LinearMap.BilinForm.toMatrix_apply]
   rw [hsub, hsub, LinearMap.BilinForm.signature_toMatrix, LinearMap.BilinForm.signature_toMatrix]
 
 /-- **The localization axiom of Robbin and Salamon.** Let `L` and `L'` be transverse Lagrangian
