@@ -188,6 +188,12 @@ theorem coe_restrOpen_symm (hs : IsOpen s) :
     ⇑(Φ.restrOpen s hs).toPartialEquiv.symm = Φ.toPartialEquiv.symm :=
   (rfl)
 
+/-- The inverse partial diffeomorphism of the restriction has the inverse map of `Φ`. Not
+`@[simp]`, like `PartialDiffeomorph.coe_toPartialEquiv_symm`: the simp-normal form of an inverse
+is `Φ.toPartialEquiv.symm` (`PartialDiffeomorph.coe_restrOpen_symm`). -/
+theorem coe_symm_restrOpen (hs : IsOpen s) : ⇑(Φ.restrOpen s hs).symm = Φ.symm :=
+  (rfl)
+
 /-- The open partial homeomorphism of a partial diffeomorphism has its source. -/
 theorem toOpenPartialHomeomorph_source :
     Φ.toOpenPartialHomeomorph.source = Φ.source :=

@@ -23,10 +23,14 @@ normal form `A` (`TauCeti.AbstractNormalForm`): `ψ ∘ f ∘ φ⁻¹ = A` on th
 of `M`, where `ψ` is the chart of `N`. This is the shape in which the normal form theorem of Diez
 and Rudolph presents a `C^n` map whose derivative has a generalized inverse.
 
-On boundaryless models, both charts are extensions of charts of the maximal atlases, so normal-form
-charts supply the charts of Mathlib's chart-based immersions and submersions
+On boundaryless models, both charts are extensions of charts of the maximal atlases, in which `f`
+reads as the normal form. These charts satisfy the chart, source and `MapsTo` hypotheses of
+Mathlib's chart-based constructors of immersions and submersions
 (`Manifold.IsImmersionAtOfComplement.mk_of_charts`,
-`Manifold.IsSubmersionAtOfComplement.mk_of_charts`). A map with normal-form charts at `x` is `C^n`
+`Manifold.IsSubmersionAtOfComplement.mk_of_charts`). Their chart equation asks more: on Banach
+spaces it holds, up to a continuous linear equivalence, when the linear part of the normal form is
+injective or its cokernel is trivial (`TauCeti.AbstractNormalForm.eqOn_immersionEquiv`,
+`TauCeti.AbstractNormalForm.eqOn_submersionEquiv`). A map with normal-form charts at `x` is `C^n`
 on the source of the chart of `M`, and for `1 ≤ n` the chain rule relates its derivative there to
 the derivative of the normal form. At `x` the latter is the linear part of the normal form, so on
 Banach spaces the derivative of the map at `x` has a generalized inverse.
@@ -101,6 +105,8 @@ structure NormalFormAt (f : M → N) (x : M) where
   target_subset_source : domChart.target ⊆ normalForm.source
   /-- `f` reads as the normal form in the two charts. -/
   eqOn : EqOn (codChart ∘ f ∘ domChart.symm) normalForm domChart.target
+
+attribute [simp] NormalFormAt.domChart_self NormalFormAt.codChart_self
 
 variable (I : ModelWithCorners 𝕜 E H) (J : ModelWithCorners 𝕜 E' G) (n : WithTop ℕ∞) in
 /-- `f` has `C^n` normal-form charts at `x` (`TauCeti.NormalFormAt`). -/
@@ -219,8 +225,7 @@ def restr (U : Set M) (hU : IsOpen U) (hxU : x ∈ U) : NormalFormAt I J n f x w
     rw [PartialDiffeomorph.restrOpen_target]
     exact inter_subset_left.trans h.target_subset_source
   eqOn := by
-    rw [← PartialDiffeomorph.coe_toPartialEquiv_symm, PartialDiffeomorph.coe_restrOpen_symm,
-      PartialDiffeomorph.coe_toPartialEquiv_symm, PartialDiffeomorph.restrOpen_target]
+    rw [PartialDiffeomorph.coe_symm_restrOpen, PartialDiffeomorph.restrOpen_target]
     exact h.eqOn.mono inter_subset_left
 
 /-- The chart of `M` of the restricted normal-form charts is the restricted chart. -/
@@ -256,8 +261,7 @@ def congr (hfg : f =ᶠ[𝓝 x] g) : NormalFormAt I J n g x where
       rw [← PartialDiffeomorph.coe_toPartialEquiv_symm]
       exact interior_subset hv.2
     rw [restr_codChart, restr_normalForm, restr_domChart, Function.comp_apply, Function.comp_apply,
-      ← PartialDiffeomorph.coe_toPartialEquiv_symm, PartialDiffeomorph.coe_restrOpen_symm,
-      PartialDiffeomorph.coe_toPartialEquiv_symm, ← hfg']
+      PartialDiffeomorph.coe_symm_restrOpen, ← hfg']
     exact h.eqOn hv.1
 
 /-- The chart of `M` of the normal-form charts of `g` is the chart of `M` of those of `f`,
@@ -278,9 +282,12 @@ theorem congr_normalForm (hfg : f =ᶠ[𝓝 x] g) : (h.congr hfg).normalForm = h
   (rfl)
 
 /-- On boundaryless models, normal-form charts are extensions of charts `φ` and `ψ` of the maximal
-atlases, in which `f` reads as the normal form. These are the charts that Mathlib's chart-based
-constructors `Manifold.IsImmersionAtOfComplement.mk_of_charts` and
-`Manifold.IsSubmersionAtOfComplement.mk_of_charts` ask for. -/
+atlases, in which `f` reads as the normal form. This supplies the charts and the source and
+`MapsTo` hypotheses of Mathlib's chart-based constructors
+`Manifold.IsImmersionAtOfComplement.mk_of_charts` and
+`Manifold.IsSubmersionAtOfComplement.mk_of_charts`; their chart equation holds only for special
+normal forms (`TauCeti.AbstractNormalForm.eqOn_immersionEquiv`,
+`TauCeti.AbstractNormalForm.eqOn_submersionEquiv`). -/
 theorem exists_maximalAtlas_eqOn [I.Boundaryless] [J.Boundaryless] [IsManifold I n M]
     [IsManifold J n N] :
     ∃ φ ∈ IsManifold.maximalAtlas I n M, ∃ ψ ∈ IsManifold.maximalAtlas J n N,
@@ -320,42 +327,31 @@ variable (I n) in
 `1` and singular part `0`. -/
 theorem exists_normalFormAt_id [I.Boundaryless] [IsManifold I n M] (x : M) :
     ∃ h : NormalFormAt I I n id x, h.normalForm.linear = 1 ∧ h.normalForm.singular = 0 := by
-  let c := (chartAt H x).centredPartialDiffeomorph
+  let c := (chartAt H x).centeredPartialDiffeomorph
     (IsManifold.chart_mem_maximalAtlas (I := I) (n := n) x) x
-  let A : AbstractNormalForm 𝕜 E E n :=
-    { linear := 1
-      coimage := ⊤
-      cokernel := ⊥
-      isTopCompl_ker_coimage := by
-        rw [ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id, LinearMap.ker_id]
-        exact Submodule.isTopCompl_bot_top
-      isTopCompl_cokernel_range := by
-        rw [ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id, LinearMap.range_id]
-        exact Submodule.isTopCompl_bot_top
-      source := univ
-      isOpen_source := isOpen_univ
-      zero_mem_source := mem_univ 0
-      singular := 0
-      singular_mem_cokernel_of_mem_source := fun _ _ ↦ zero_mem _
-      singular_eq_zero_of_mem_source_of_mem_coimage := fun _ _ _ ↦ rfl
-      singular_eq_zero_of_notMem_source := fun _ _ ↦ rfl
-      contDiffOn_singular := contDiffOn_const
-      hasFDerivAt_singular_zero := hasFDerivAt_const 0 0 }
+  have hker : (1 : E →L[𝕜] E).ker.IsTopCompl ⊤ := by
+    rw [ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id, LinearMap.ker_id]
+    exact Submodule.isTopCompl_bot_top
+  have hrange : (⊥ : Submodule 𝕜 E).IsTopCompl (1 : E →L[𝕜] E).range := by
+    rw [ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id, LinearMap.range_id]
+    exact Submodule.isTopCompl_bot_top
   refine ⟨
     { domChart := c
       codChart := c
       mem_domChart_source := ?_
-      domChart_self := OpenPartialHomeomorph.centredPartialDiffeomorph_self _ _ x
-      codChart_self := OpenPartialHomeomorph.centredPartialDiffeomorph_self _ _ x
+      domChart_self := OpenPartialHomeomorph.centeredPartialDiffeomorph_self _ _ x
+      codChart_self := OpenPartialHomeomorph.centeredPartialDiffeomorph_self _ _ x
       mapsTo := fun _ hy ↦ hy
-      normalForm := A
-      target_subset_source := subset_univ _
-      eqOn := fun v hv ↦ ?_ }, rfl, rfl⟩
-  · rw [OpenPartialHomeomorph.centredPartialDiffeomorph_source]
+      normalForm := .ofLinear 1 ⊤ ⊥ hker hrange
+      target_subset_source := ?_
+      eqOn := fun v hv ↦ ?_ },
+    AbstractNormalForm.ofLinear_linear .., AbstractNormalForm.ofLinear_singular ..⟩
+  · rw [OpenPartialHomeomorph.centeredPartialDiffeomorph_source]
     exact mem_chart_source H x
+  · rw [AbstractNormalForm.ofLinear_source]
+    exact subset_univ _
   · rw [Function.comp_apply, Function.comp_apply, id, c.apply_symm_apply hv,
-      AbstractNormalForm.apply_def]
-    simp only [A, one_apply_eq_self, Pi.zero_apply, add_zero]
+      AbstractNormalForm.ofLinear_apply, one_apply_eq_self]
 
 variable (I J n) in
 /-- On boundaryless models, a constant map has normal-form charts at every point, with linear part
@@ -364,45 +360,36 @@ theorem exists_normalFormAt_const [I.Boundaryless] [J.Boundaryless] [IsManifold 
     [IsManifold J n N] (x : M) (y : N) :
     ∃ h : NormalFormAt I J n (fun _ ↦ y) x, h.normalForm.linear = 0 ∧
       h.normalForm.coimage = ⊥ ∧ h.normalForm.cokernel = ⊤ ∧ h.normalForm.singular = 0 := by
-  let c := (chartAt H x).centredPartialDiffeomorph
+  let c := (chartAt H x).centeredPartialDiffeomorph
     (IsManifold.chart_mem_maximalAtlas (I := I) (n := n) x) x
-  let d := (chartAt G y).centredPartialDiffeomorph
+  let d := (chartAt G y).centeredPartialDiffeomorph
     (IsManifold.chart_mem_maximalAtlas (I := J) (n := n) y) y
-  let A : AbstractNormalForm 𝕜 E E' n :=
-    { linear := 0
-      coimage := ⊥
-      cokernel := ⊤
-      isTopCompl_ker_coimage := by
-        rw [ContinuousLinearMap.toLinearMap_zero, LinearMap.ker_zero]
-        exact Submodule.isTopCompl_top_bot
-      isTopCompl_cokernel_range := by
-        rw [ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero]
-        exact Submodule.isTopCompl_top_bot
-      source := univ
-      isOpen_source := isOpen_univ
-      zero_mem_source := mem_univ 0
-      singular := 0
-      singular_mem_cokernel_of_mem_source := fun _ _ ↦ zero_mem _
-      singular_eq_zero_of_mem_source_of_mem_coimage := fun _ _ _ ↦ rfl
-      singular_eq_zero_of_notMem_source := fun _ _ ↦ rfl
-      contDiffOn_singular := contDiffOn_const
-      hasFDerivAt_singular_zero := hasFDerivAt_const 0 0 }
+  have hker : (0 : E →L[𝕜] E').ker.IsTopCompl ⊥ := by
+    rw [ContinuousLinearMap.toLinearMap_zero, LinearMap.ker_zero]
+    exact Submodule.isTopCompl_top_bot
+  have hrange : (⊤ : Submodule 𝕜 E').IsTopCompl (0 : E →L[𝕜] E').range := by
+    rw [ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero]
+    exact Submodule.isTopCompl_top_bot
   refine ⟨
     { domChart := c
       codChart := d
       mem_domChart_source := ?_
-      domChart_self := OpenPartialHomeomorph.centredPartialDiffeomorph_self _ _ x
-      codChart_self := OpenPartialHomeomorph.centredPartialDiffeomorph_self _ _ y
+      domChart_self := OpenPartialHomeomorph.centeredPartialDiffeomorph_self _ _ x
+      codChart_self := OpenPartialHomeomorph.centeredPartialDiffeomorph_self _ _ y
       mapsTo := fun _ _ ↦ ?_
-      normalForm := A
-      target_subset_source := subset_univ _
-      eqOn := fun v _ ↦ ?_ }, rfl, rfl, rfl, rfl⟩
-  · rw [OpenPartialHomeomorph.centredPartialDiffeomorph_source]
+      normalForm := .ofLinear 0 ⊥ ⊤ hker hrange
+      target_subset_source := ?_
+      eqOn := fun v _ ↦ ?_ },
+    AbstractNormalForm.ofLinear_linear .., AbstractNormalForm.ofLinear_coimage ..,
+    AbstractNormalForm.ofLinear_cokernel .., AbstractNormalForm.ofLinear_singular ..⟩
+  · rw [OpenPartialHomeomorph.centeredPartialDiffeomorph_source]
     exact mem_chart_source H x
-  · rw [OpenPartialHomeomorph.centredPartialDiffeomorph_source]
+  · rw [OpenPartialHomeomorph.centeredPartialDiffeomorph_source]
     exact mem_chart_source G y
+  · rw [AbstractNormalForm.ofLinear_source]
+    exact subset_univ _
   · rw [Function.comp_apply, Function.comp_apply,
-      OpenPartialHomeomorph.centredPartialDiffeomorph_self, AbstractNormalForm.apply_def]
-    simp only [A, zero_apply, Pi.zero_apply, add_zero]
+      OpenPartialHomeomorph.centeredPartialDiffeomorph_self, AbstractNormalForm.ofLinear_apply,
+      zero_apply]
 
 end TauCeti
