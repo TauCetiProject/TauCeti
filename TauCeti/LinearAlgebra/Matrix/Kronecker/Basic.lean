@@ -77,8 +77,7 @@ theorem _root_.PEquiv.toMatrix_toPEquiv_kronecker_toMatrix_toPEquiv
       (e.prodCongr f).toPEquiv.toMatrix := by
   rw [PEquiv.toMatrix_toPEquiv_eq, PEquiv.toMatrix_toPEquiv_eq, PEquiv.toMatrix_toPEquiv_eq,
     Matrix.kroneckerMap_submatrix_submatrix,
-    Matrix.one_kronecker_one]
-  rfl
+    Matrix.one_kronecker_one, Equiv.prodCongr_apply, Prod.map_id]
 
 /-- Orthogonality in the first factor implies orthogonality for the tensor product form. -/
 theorem kronecker_gram_eq_zero {R n i j m : Type*} [CommSemiring R] [StarMul R]

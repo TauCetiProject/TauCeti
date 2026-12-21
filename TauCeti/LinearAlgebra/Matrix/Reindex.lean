@@ -38,12 +38,6 @@ open scoped Matrix
 
 namespace Matrix
 
-/-- Reindexing a unit of a matrix ring reindexes its underlying matrix. -/
-theorem val_map_reindexRingEquiv {K m n : Type*} [Semiring K] [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] (e : m ≃ n) (U : (Matrix m m K)ˣ) :
-    (Units.map (Matrix.reindexRingEquiv K e).toMonoidHom U).val = Matrix.reindex e e U.val := by
-  rw [Units.coe_map, RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom, Matrix.coe_reindexRingEquiv]
-
 /-- The matrix of a permutation intertwines a square matrix with its reindexing. -/
 theorem _root_.PEquiv.toMatrix_toPEquiv_mul_eq_reindex_mul
     {K m n : Type*} [NonAssocSemiring K] [Fintype m] [Fintype n] [DecidableEq m]

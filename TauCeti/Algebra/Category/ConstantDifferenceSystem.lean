@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Linear
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.HorizontalLaurent
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Laurent.Reindex
 import TauCeti.LinearAlgebra.Matrix.Reindex
@@ -123,12 +123,12 @@ def ofConstHom {A B : ConstantDifferenceSystem q}
 
 /-- Reindexing a system along an equivalence of index sets gives an isomorphism. -/
 def reindexIso {A B : ConstantDifferenceSystem q} (e : Fin A.size ≃ Fin B.size)
-    (h : B.matrix = Units.map (Matrix.reindexRingEquiv K e).toMonoidHom A.matrix) : A ≅ B where
+    (h : B.matrix = e.reindexGL K A.matrix) : A ≅ B where
   hom := ofConstHom e.symm.toPEquiv.toMatrix (by
-    rw [h, Matrix.val_map_reindexRingEquiv]
+    rw [h, Equiv.coe_reindexGL, ← Matrix.reindex_apply]
     exact PEquiv.toMatrix_toPEquiv_mul_eq_reindex_mul e A.matrix.val)
   inv := ofConstHom e.toPEquiv.toMatrix (by
-    rw [h, Matrix.val_map_reindexRingEquiv]
+    rw [h, Equiv.coe_reindexGL, ← Matrix.reindex_apply]
     simpa [Matrix.reindex_apply, Matrix.submatrix_submatrix] using
       PEquiv.toMatrix_toPEquiv_mul_eq_reindex_mul e.symm (Matrix.reindex e e A.matrix.val))
   hom_inv_id := by
@@ -151,8 +151,8 @@ def reindexIso {A B : ConstantDifferenceSystem q} (e : Fin A.size ≃ Fin B.size
 /-- Reindexing the source and target of a Laurent morphism gives a commuting square. -/
 theorem reindexIso_naturality {A B A' B' : ConstantDifferenceSystem q}
     (eA : Fin A.size ≃ Fin A'.size) (eB : Fin B.size ≃ Fin B'.size)
-    (hA : A'.matrix = Units.map (Matrix.reindexRingEquiv K eA).toMonoidHom A.matrix)
-    (hB : B'.matrix = Units.map (Matrix.reindexRingEquiv K eB).toMonoidHom B.matrix)
+    (hA : A'.matrix = eA.reindexGL K A.matrix)
+    (hB : B'.matrix = eB.reindexGL K B.matrix)
     (f : A ⟶ B) (g : A' ⟶ B')
     (h : f.val.mapRange (Matrix.reindex eB eA) (by rfl) = g.val) :
     f ≫ (reindexIso eB hB).hom = (reindexIso eA hA).hom ≫ g := by
@@ -175,12 +175,12 @@ variable {K : Type u} [CommSemiring K] {q : Kˣ}
 
 instance : MonoidalCategoryStruct (ConstantDifferenceSystem q) :=
   let obj (A B : ConstantDifferenceSystem q) : ConstantDifferenceSystem q :=
-    ⟨A.size * B.size, Units.map (Matrix.reindexRingEquiv K finProdFinEquiv).toMonoidHom
+    ⟨A.size * B.size, finProdFinEquiv.reindexGL K
       (A.matrix.kronecker B.matrix)⟩
   have hval (A B : ConstantDifferenceSystem q) :
       (obj A B).matrix.val =
         Matrix.reindex finProdFinEquiv finProdFinEquiv (A.matrix.val ⊗ₖ B.matrix.val) := by
-    simp only [obj, Matrix.val_map_reindexRingEquiv, GeneralLinearGroup.kronecker]
+    simp only [obj, Equiv.coe_reindexGL, ← Matrix.reindex_apply, GeneralLinearGroup.kronecker]
   let unit : ConstantDifferenceSystem q := ⟨1, 1⟩
   let hom {A₁ B₁ A₂ B₂ : ConstantDifferenceSystem q} (f : A₁ ⟶ B₁) (g : A₂ ⟶ B₂) :
       obj A₁ A₂ ⟶ obj B₁ B₂ :=
@@ -198,27 +198,27 @@ instance : MonoidalCategoryStruct (ConstantDifferenceSystem q) :=
     tensorUnit := unit
     associator A B C := reindexIso (finCongr (Nat.mul_assoc A.size B.size C.size)) (Units.ext (by
       rw [hval A (obj B C), hval B C,
-        Matrix.val_map_reindexRingEquiv, hval (obj A B) C,
+        Equiv.coe_reindexGL, ← Matrix.reindex_apply, hval (obj A B) C,
         hval A B]
       exact Matrix.reindex_finProdFinEquiv_kronecker_assoc A.matrix.val B.matrix.val C.matrix.val))
     leftUnitor A := reindexIso (finCongr (Nat.one_mul A.size)) (Units.ext (by
-      rw [Matrix.val_map_reindexRingEquiv, hval (unit) A]
+      rw [Equiv.coe_reindexGL, ← Matrix.reindex_apply, hval (unit) A]
       exact (Matrix.reindex_finProdFinEquiv_one_kronecker A.matrix.val).symm))
     rightUnitor A := reindexIso (finCongr (Nat.mul_one A.size)) (Units.ext (by
-      rw [Matrix.val_map_reindexRingEquiv, hval A (unit)]
+      rw [Equiv.coe_reindexGL, ← Matrix.reindex_apply, hval A (unit)]
       exact (Matrix.reindex_finProdFinEquiv_kronecker_one A.matrix.val).symm)) }
 
 @[simp] theorem tensorObj_size (A B : ConstantDifferenceSystem q) :
     (A ⊗ B).size = A.size * B.size := (rfl)
 @[simp] theorem tensorObj_matrix (A B : ConstantDifferenceSystem q) :
-    (A ⊗ B).matrix = Units.map (Matrix.reindexRingEquiv K finProdFinEquiv).toMonoidHom
-    (A.matrix.kronecker B.matrix) :=
+    (A ⊗ B).matrix = finProdFinEquiv.reindexGL K (A.matrix.kronecker B.matrix) :=
   (rfl)
 /-- The coefficient matrix of a tensor product is the flattened Kronecker product. -/
 @[simp↓] theorem tensorObj_matrix_val (A B : ConstantDifferenceSystem q) :
     (A ⊗ B).matrix.val =
       Matrix.reindex finProdFinEquiv finProdFinEquiv (A.matrix.val ⊗ₖ B.matrix.val) :=
-  by rw [tensorObj_matrix, Matrix.val_map_reindexRingEquiv, GeneralLinearGroup.kronecker]
+  by
+    rw [tensorObj_matrix, Equiv.coe_reindexGL, ← Matrix.reindex_apply, GeneralLinearGroup.kronecker]
 
 @[simp] theorem tensorUnit_size : (𝟙_ (ConstantDifferenceSystem q)).size = 1 := (rfl)
 @[simp] theorem tensorUnit_matrix : (𝟙_ (ConstantDifferenceSystem q)).matrix = 1 := (rfl)
@@ -298,7 +298,8 @@ instance : MonoidalCategory (ConstantDifferenceSystem q) :=
 
 instance : BraidedCategory (ConstantDifferenceSystem q) where
   braiding A B := reindexIso finMulCommEquiv (Units.ext (by
-    rw [tensorObj_matrix_val B A, Matrix.val_map_reindexRingEquiv, tensorObj_matrix_val A B]
+    rw [tensorObj_matrix_val B A, Equiv.coe_reindexGL, ← Matrix.reindex_apply,
+      tensorObj_matrix_val A B]
     exact (Matrix.reindex_finProdFinEquiv_kronecker_comm A.matrix.val B.matrix.val).symm))
   braiding_naturality_right X {Y Z} f := by
     refine reindexIso_naturality (finMulCommEquiv (m := X.size) (n := Y.size))
