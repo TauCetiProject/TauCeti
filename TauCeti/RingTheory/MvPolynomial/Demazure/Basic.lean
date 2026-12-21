@@ -397,7 +397,7 @@ private theorem coeff_demazure_monomial_of_le (h : i ≠ j) {c : σ →₀ ℕ} 
   have hsum : (demazure R h (monomial c r)).coeff e =
       ∑ a ∈ Finset.range (c i - c j), if e = E a then r else 0 := by
     conv_lhs => rw [← hcw]
-    rw [monomial_single_add, mul_comm,
+    rw [monomial_single_add, mul_comm (X i ^ (c i - c j)) (monomial w r),
       demazure_mul_of_rename_eq h (rename_swap_monomial_of_eq w r (hwi.trans hwj.symm)),
       demazure_X_left_pow, Finset.mul_sum, coeff_sum]
     refine Finset.sum_congr rfl fun a _ ↦ ?_

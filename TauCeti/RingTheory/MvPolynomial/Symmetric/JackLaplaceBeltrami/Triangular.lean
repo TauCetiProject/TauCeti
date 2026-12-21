@@ -113,7 +113,8 @@ theorem coeff_rowLenWeight_laplaceBeltrami_msymm {N : ℕ} (α : R) (lam : n.Par
     rw [sum_congr rfl fun j hj ↦ by rw [ite_eq_left ⟨fun _ _ _ ↦ rfl, rfl⟩,
       ite_eq_left ⟨hanti hj, le_rfl⟩, one_mul], sum_const, Fin.card_Ioi, nsmul_eq_mul,
       rowLenWeight_apply]
-  · -- A different monomial `xᵃ` of `m_λ` would have to exchange `bᵢ < bⱼ`, which is excluded.
+  · -- A different monomial `xᵃ` of `m_λ` would have `(aᵢ, aⱼ) = (bⱼ, bᵢ)` with `bⱼ < bᵢ`, and then
+    -- neither range of exponents in the divided difference contains `bᵢ`.
     have hdeg := degree_eq_of_mem_support_msymm R lam ha
     have hw : weightPartition a hdeg = weightPartition b hb := by
       rw [weightPartition_rowLenWeight lam hlam hb]
@@ -123,11 +124,11 @@ theorem coeff_rowLenWeight_laplaceBeltrami_msymm {N : ℕ} (α : R) (lam : n.Par
     split_ifs with h₁ h₂ h₃ <;> try rfl
     all_goals
       exfalso
-      have hne : ¬ (b i = a i ∧ b j = a j) := fun ⟨hi, hj⟩ ↦ hab <| Finsupp.ext fun l ↦ by
+      have hne : ¬ (b i = a i ∧ b j = a j) := fun ⟨hbi, hbj⟩ ↦ hab <| Finsupp.ext fun l ↦ by
         by_cases hli : l = i
-        · rw [hli, hi]
+        · rw [hli, hbi]
         by_cases hlj : l = j
-        · rw [hlj, hj]
+        · rw [hlj, hbj]
         · rw [h₁.1 l hli hlj]
       have := Sym2.eq_iff.1 (sym2_eq_of_weightPartition_eq hdeg hb hw (mem_Ioi.1 hj).ne h₁.1)
       have := hanti hj
