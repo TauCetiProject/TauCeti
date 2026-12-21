@@ -53,8 +53,11 @@ theorem jordanHolderMultiplicity_eq (M S : ModuleCat.{v} R) [IsNoetherian R M] [
   -- Transport `t` to the subobjects along the order isomorphism with the submodules.
   let s : CompositionSeries (Subobject M) :=
     t.map ⟨M.subobjectModule.symm, fun h ↦ (apply_covBy_apply_iff M.subobjectModule.symm).2 h⟩
+  -- By definition of `RelSeries.map`, `s` has the length of `t`, so an index of one is one of the
+  -- other.
   have hs (j) : LinearMap.range (s j).arrow.hom = t j := by
     rw [← subobjectModule_apply]
+    -- `j` is an index of `s` and of `t`.
     exact (congrArg M.subobjectModule (RelSeries.map_apply t _ j)).trans
       (M.subobjectModule.apply_symm_apply (t j))
   rw [← Subobject.compositionMultiplicity_eq_jordanHolderMultiplicity s (by simp [s, hb])
@@ -66,7 +69,7 @@ theorem jordanHolderMultiplicity_eq (M S : ModuleCat.{v} R) [IsNoetherian R M] [
     (by rw [Subobject.ofLE_arrow, hs])
   refine Subobject.isCompositionFactorAt_iff.trans
     (.trans ?_ (TauCeti.isCompositionFactorAt_iff (s := t) (i := i)).symm)
-  -- By definition of `RelSeries.map`, `s` has the length of `t`, so `i` is an index of both.
+  -- Again `i` is an index of `s` and of `t`.
   exact ⟨fun ⟨f⟩ ↦ ⟨(e.symm ≪≫ f).toLinearEquiv⟩, fun ⟨f⟩ ↦ ⟨e ≪≫ f.toModuleIso⟩⟩
 
 end ModuleCat

@@ -43,7 +43,8 @@ category, is in `TauCeti.CategoryTheory.Abelian.Length`.
   followed by a monomorphism, the image of `f` is as long as `I`.
 * `CategoryTheory.length_eq_zero_iff`: an object has length zero exactly when it is a zero object,
   in a category with zero morphisms and a zero object.
-* `CategoryTheory.length_eq_one_iff`: an object has length one exactly when it is simple.
+* `CategoryTheory.length_eq_one_iff`: an object has length one exactly when it is simple, in a
+  category with zero morphisms and a zero object.
 * `CategoryTheory.eq_zero_of_length_image_eq_zero`: a morphism whose image has length zero is
   zero.
 

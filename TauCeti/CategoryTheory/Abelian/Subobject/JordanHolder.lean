@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Subobject.ArtinianObject
-public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import Mathlib.Order.JordanHolder
 public import Mathlib.SetTheory.Cardinal.Finite
-public import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
 public import TauCeti.CategoryTheory.Abelian.Subobject.Modular
-public import TauCeti.CategoryTheory.Abelian.Subobject.SecondIsomorphism
 public import TauCeti.CategoryTheory.Subobject.Length
 public import TauCeti.CategoryTheory.Subobject.Simple
 import Mathlib.Order.OrderIsoNat
+import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
+import TauCeti.CategoryTheory.Abelian.Subobject.SecondIsomorphism
 import TauCeti.Order.ModularLattice.Basic
 
 /-!
@@ -368,6 +366,7 @@ theorem Iso.jordanHolderMultiplicity_eq {Y : C} [IsNoetherianObject Y] [IsArtini
     (e : X ≅ Y) (S : C) : jordanHolderMultiplicity X S = jordanHolderMultiplicity Y S := by
   obtain ⟨s, hb, ht⟩ := exists_compositionSeries_of_isNoetherianObject_isArtinianObject X
   -- `P` presents `X` as the subquotient `⊤ / ⊥` of `Y`, and `t` is the preimage of `s` under it.
+  -- In the Jordan–Hölder lattice of a modular lattice, `IsMaximal` is `⋖` by definition.
   let P := (TauCeti.SubquotientPresentation.refl Y).mapIso e.symm
   let t : CompositionSeries (Subobject Y) := s.map ⟨P.preimage, fun {a b} h ↦
     have := (covBy_iff_simple_cokernel (CovBy.le h)).1 h
@@ -376,7 +375,7 @@ theorem Iso.jordanHolderMultiplicity_eq {Y : C} [IsNoetherianObject Y] [IsArtini
   rw [← compositionMultiplicity_eq_jordanHolderMultiplicity s hb ht,
     ← compositionMultiplicity_eq_jordanHolderMultiplicity t (by simp [t, hb, P])
       (by simp [t, ht, P])]
-  refine compositionMultiplicity_eq_of_equiv (.refl _) fun i ↦ ?_
+  refine compositionMultiplicity_eq_of_equiv (finCongr (RelSeries.map_length _ _).symm) fun i ↦ ?_
   -- The terms of `t` are the preimages of the terms of `s`, so `Q` presents the factor at `i`.
   let Q := P.subquotient _ _ (s.step i).le
   refine isCompositionFactorAt_iff.trans (.trans ?_ (isCompositionFactorAt_iff_of_eq

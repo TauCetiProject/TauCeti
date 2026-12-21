@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 
@@ -32,13 +31,12 @@ namespace CategoryTheory
 
 variable {C : Type*} [Category* C] [HasZeroMorphisms C] (X : C) [Simple X]
 
-/-- A simple object has finitely many subobjects: `⊤`, and at most one other, with zero arrow. -/
+/-- A simple object has finitely many subobjects. -/
 instance finite_subobject_of_simple : Finite (Subobject X) := by
   -- A subobject other than `⊤` has zero arrow, so it lies below every subobject.
   have key {A : Subobject X} (hA : A ≠ ⊤) (B : Subobject X) : A ≤ B := by
-    have h : A.arrow = 0 := by
-      by_contra h
-      exact hA ((Subobject.isIso_arrow_iff_eq_top A).1 (isIso_of_mono_of_ne_zero h))
+    have h : A.arrow = 0 :=
+      mono_to_simple_zero_of_not_iso fun h ↦ hA ((Subobject.isIso_arrow_iff_eq_top A).1 h)
     exact Subobject.le_of_comm 0 (by simp [h])
   refine .of_injective (fun A : Subobject X ↦ A = ⊤) fun A B h ↦ ?_
   by_cases hA : A = ⊤
@@ -47,10 +45,12 @@ instance finite_subobject_of_simple : Finite (Subobject X) := by
 
 /-- A simple object is Noetherian. -/
 instance isNoetherianObject_of_simple : IsNoetherianObject X where
+  -- `isNoetherianObject X` is `WellFoundedGT (Subobject X)` by definition.
   prop := inferInstanceAs (WellFoundedGT (Subobject X))
 
 /-- A simple object is Artinian. -/
 instance isArtinianObject_of_simple : IsArtinianObject X where
+  -- `isArtinianObject X` is `WellFoundedLT (Subobject X)` by definition.
   prop := inferInstanceAs (WellFoundedLT (Subobject X))
 
 end CategoryTheory
