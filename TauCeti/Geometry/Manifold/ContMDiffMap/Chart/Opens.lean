@@ -28,7 +28,9 @@ source, the maps with values in an open set form an open set
 other maps is continuous at the maps with values in the open set
 (`ContMDiffMap.continuousAt_manifoldWeakWhitney_of_apply_eq`), for instance the composite
 `ContMDiffMap.compOpens g d`, equal to `g ∘ f` on these maps and to a fixed map `d` elsewhere
-(`ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney`). This is the
+(`ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney`). For any source, this composite is
+continuous on the maps with values in the open set
+(`ContMDiffMap.continuousOn_compOpens_manifoldWeakWhitney`). This is the
 continuity of Nemytskii operators in the compact `C^n` topology. It applies for instance to
 inversion, which is analytic on the open set of units of a complete normed algebra, acting on the
 `C^n` maps with invertible values.
@@ -48,6 +50,8 @@ inversion, which is analytic on the open set of units of a complete normed algeb
 * `ContMDiffMap.compOpens`, `ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney`: composition
   with a `C^n` map on an open subset, extended by a fixed map, and its continuity at the maps with
   values in the open subset.
+* `ContMDiffMap.continuousOn_compOpens_manifoldWeakWhitney`: for any source, the same composite is
+  continuous on the maps with values in the open subset.
 * `ContMDiffMap.continuous_manifoldWeakWhitney_of_apply_eq_of_contDiffOn`: the same for a map of
   normed spaces that is `C^n` on an open set, in the form of a continuous family of maps.
 
@@ -170,13 +174,23 @@ theorem compOpens_of_not_forall_mem {O : Opens N} (g : C^n⟮J, O; I', P⟯) (d 
     {f : C^n⟮I, M; J, N⟯} (hf : ¬ ∀ x, f x ∈ O) : compOpens g d f = d :=
   dite_eq_right hf
 
+/-- **Composition with a map on an open subset is continuous on the maps into it.**
+`ContMDiffMap.compOpens g d` is continuous, for the weak Whitney topologies, on the set of `C^n`
+maps with values in the domain of `g`. The source need not be compact. -/
+theorem continuousOn_compOpens_manifoldWeakWhitney {O : Opens N} (g : C^n⟮J, O; I', P⟯)
+    (d : C^n⟮I, M; I', P⟯) : ContinuousOn (compOpens g d) {f : C^n⟮I, M; J, N⟯ | ∀ x, f x ∈ O} :=
+  continuousOn_iff_continuous_domRestrict.2
+    ((continuous_comp_codRestrictOpens_manifoldWeakWhitney I M O g).congr fun f ↦
+      ContMDiffMap.ext fun x ↦ (compOpens_apply g d f.property x).symm)
+
 /-- **Composition with a map on an open subset is continuous at the maps into it.** For a compact
 source, `ContMDiffMap.compOpens g d` is continuous, for the weak Whitney topologies, at each `C^n`
 map with values in the domain of `g`. -/
 theorem continuousAt_compOpens_manifoldWeakWhitney [CompactSpace M] {O : Opens N}
     (g : C^n⟮J, O; I', P⟯) (d : C^n⟮I, M; I', P⟯) {f : C^n⟮I, M; J, N⟯} (hf : ∀ x, f x ∈ O) :
     ContinuousAt (compOpens g d) f :=
-  continuousAt_manifoldWeakWhitney_of_apply_eq O g (fun _ hf' ↦ compOpens_apply g d hf') hf
+  (continuousOn_compOpens_manifoldWeakWhitney g d f hf).continuousAt
+    ((isOpen_setOf_forall_mem O).mem_nhds hf)
 
 /-! ### Superposition operators between normed spaces -/
 
