@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 public import Mathlib.LinearAlgebra.RootSystem.IsValuedIn
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-import TauCeti.LinearAlgebra.Dual.Submodule
+import TauCeti.LinearAlgebra.Dual.Basic
 
 /-!
 # The coweight lattice and the coroot lattice of a root datum

@@ -10,10 +10,9 @@ public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Group
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
-import TauCeti.LinearAlgebra.Dual.Submodule
+import TauCeti.LinearAlgebra.Dual.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
-import TauCeti.LinearAlgebra.Submodule.Quotient
 
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.PerfectPairing.Basis

@@ -31,11 +31,7 @@ into `Set.range (algebraMap R K)`. Consequently, when `K` is the fraction field 
 `R`, finite generation of `M` is equivalent to separation by `Module.Dual R M` and to separation by
 `K`-linear forms on `V` carrying `M` into `Set.range (algebraMap R K)`.
 
-Restriction to a submodule detects functionals if each vector has a regular multiple there.
-
 ## Main results
-
-* `Submodule.dualMap_inclusion_injective_of_forall_exists_smul_mem` proves this criterion.
 
 * `Submodule.exists_injective_linearMap_fin_of_forall_exists_dual_ne_zero`: if `K`-linear forms on a
   finite-dimensional `K`-space `V` sending `M` into `Set.range (algebraMap R K)` separate nonzero
@@ -196,32 +192,5 @@ theorem fg_iff_forall_exists_dual_submodule_ne_zero [IsNoetherianRing R] [Finite
       by rw [hφ ⟨x, hxM⟩]; exact (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hf⟩
 
 end FractionRing
-
-/-- Restriction detects a functional if the submodule contains a regular multiple of every
-vector. -/
-theorem dualRestrict_injective_of_forall_exists_smul_mem
-    {R A : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A] (P : Submodule R A)
-    (hP : ∀ x : A, ∃ k : R, IsLeftRegular k ∧ k • x ∈ P) :
-    Function.Injective P.dualRestrict := by
-  intro f g h
-  ext x
-  obtain ⟨k, hk, hkx⟩ := hP x
-  have he : f (k • x) = g (k • x) := LinearMap.congr_fun h ⟨k • x, hkx⟩
-  rw [map_smul, map_smul, smul_eq_mul, smul_eq_mul] at he
-  exact hk he
-
-/-- A functional on a submodule is determined by restriction to a submodule containing
-a regular multiple of each of its elements. -/
-theorem dualMap_inclusion_injective_of_forall_exists_smul_mem
-    {R A : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A]
-    {M S : Submodule R A} (hMS : M ≤ S)
-    (hsat : ∀ s ∈ S, ∃ k : R, IsLeftRegular k ∧ k • s ∈ M) :
-    Function.Injective (Submodule.inclusion hMS).dualMap := by
-  have hi := (M.submoduleOf S).dualRestrict_injective_of_forall_exists_smul_mem
-    (fun s ↦ hsat s.val s.property)
-  intro f g h
-  apply hi
-  ext s
-  exact LinearMap.congr_fun h (Submodule.submoduleOfEquivOfLe hMS s)
 
 end Submodule

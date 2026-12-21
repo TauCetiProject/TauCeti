@@ -7,11 +7,11 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Quotient
 public import TauCeti.LinearAlgebra.Submodule.Quotient
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
+import Mathlib.Algebra.Exact.Basic
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Data.ZMod.Cyclic
 import TauCeti.Data.ZMod.Torsor
-import Mathlib.GroupTheory.Index
 
 /-!
 # The weighted pairing and discriminant quotient of a square-zero cycle
@@ -240,16 +240,11 @@ the cyclic group of order `n`. -/
 noncomputable def dualWeightedPairingEquiv :
     (Module.Dual ℤ C.isotropicQuotientCycle ⧸
       LinearMap.range ((E).integralForm.restrict C.isotropicQuotientCycle)) ≃ₗ[ℤ] ZMod n :=
-  (Submodule.quotEquivOfEq _ _ C.ker_dualWeightedPairing_eq_range.symm).trans
-    (C.dualWeightedPairing.quotKerEquivOfSurjective C.dualWeightedPairing_surjective)
+  (LinearMap.exact_iff.mpr C.ker_dualWeightedPairing_eq_range).linearEquivOfSurjective
+    C.dualWeightedPairing_surjective
 
 @[simp] theorem dualWeightedPairingEquiv_mk (f : Module.Dual ℤ C.isotropicQuotientCycle) :
-    C.dualWeightedPairingEquiv (Submodule.Quotient.mk f) = C.dualWeightedPairing f := by
-  unfold dualWeightedPairingEquiv
-  exact (congrArg (C.dualWeightedPairing.quotKerEquivOfSurjective
-    C.dualWeightedPairing_surjective) (Submodule.quotEquivOfEq_mk _ _
-      C.ker_dualWeightedPairing_eq_range.symm f)).trans
-    (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ f)
+    C.dualWeightedPairingEquiv (Submodule.Quotient.mk f) = C.dualWeightedPairing f := (rfl)
 
 /-- A vector `w ∈ E` with `c(w) = 0` differs from a vector of `Mbar` by an element of `R`. -/
 theorem exists_mem_isotropicQuotientCycle_sub_mem_isotropicQuotientOrthogonal {w : E}
@@ -427,15 +422,13 @@ noncomputable def dualQuotRangeNegToDualEquivSpanQuot [L.IsNondegenerate]
     (Module.Dual ℤ C.isotropicQuotientOrthogonal ⧸ LinearMap.range C.negToDual) ≃ₗ[ℤ]
       ((ℤ ∙ (C.saturationIndex : ZMod n)) ⧸
         (ℤ ∙ ((n / C.saturationIndex : ℕ) : ZMod n)).submoduleOf
-          (ℤ ∙ (C.saturationIndex : ZMod n))) := by
-  let e := LinearEquiv.ofEq _ _ (C.range_weightedPairing_eq_span
-    (C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE))
-  refine (C.dualQuotRangeNegToDualEquivWeightedPairingQuot
-    (C.negPairingOnOrthogonal_surjective hE)).trans (Submodule.Quotient.equiv _ _ e ?_)
-  rw [Submodule.map_equiv_eq_comap_symm, C.map_isotropicQuotientSaturation_weightedPairing_eq_span]
-  ext x
-  simp only [Submodule.mem_comap, Submodule.mem_submoduleOf, e, LinearEquiv.ofEq_symm,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofEq_apply]
+          (ℤ ∙ (C.saturationIndex : ZMod n))) :=
+  (C.dualQuotRangeNegToDualEquivWeightedPairingQuot
+    (C.negPairingOnOrthogonal_surjective hE)).trans
+      (Submodule.subquotientEquivOfEq _ _ _ _
+        C.map_isotropicQuotientSaturation_weightedPairing_eq_span
+        (C.range_weightedPairing_eq_span
+          (C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE)))
 
 /-- The discriminant group comparison sends the negative pairing with `w` to the residue
 class of its weighted pairing in the cyclic quotient. -/
@@ -447,10 +440,14 @@ class of its weighted pairing in the cyclic quotient. -/
         rw [← C.range_weightedPairing_eq_span
           (C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE)]
         exact LinearMap.mem_range_self _ w⟩ := by
-  unfold dualQuotRangeNegToDualEquivSpanQuot
-  simp only [LinearEquiv.trans_apply, dualQuotRangeNegToDualEquivWeightedPairingQuot_mk,
-    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
-  exact congrArg Submodule.Quotient.mk (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
+  let e := Submodule.subquotientEquivOfEq _ _ _ _
+    C.map_isotropicQuotientSaturation_weightedPairing_eq_span
+    (C.range_weightedPairing_eq_span
+      (C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE))
+  exact (congrArg e (C.dualQuotRangeNegToDualEquivWeightedPairingQuot_mk
+    (C.negPairingOnOrthogonal_surjective hE) w)).trans
+    (Submodule.subquotientEquivOfEq_mk _ _ _ _ _ _
+      ⟨C.weightedPairing w, LinearMap.mem_range_self _ w⟩)
 
 /-- For nondegenerate `L` and unimodular `E`, `[R^* : b(R)] = n / s ^ 2`. -/
 theorem natCard_dual_quotient_range_negToDual [L.IsNondegenerate]

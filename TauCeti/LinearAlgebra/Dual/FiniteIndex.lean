@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Dual.Defs
-import TauCeti.LinearAlgebra.Dual.Submodule
+import TauCeti.LinearAlgebra.Dual.Basic
 
 /-!
 # Restriction of integer duals to finite-index submodules
