@@ -11,6 +11,7 @@ import Mathlib.Probability.HasLawExists
 import Mathlib.Probability.StrongLaw
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # Moments of the Euclidean norm of a standard Gaussian vector
@@ -50,12 +51,9 @@ theorem tendsto_eLpNorm_inv_sqrt_mul_norm_sub_one_pi_gaussianReal (hp : 1 ≤ p)
   obtain ⟨Ω, _, P, Z, hm, hZ, hi, -⟩ := exists_iid ℕ (gaussianReal 0 1)
   -- The squares of the coordinates are independent copies of a mean-one variable in `Lᵖ`.
   have hmem : MemLp (fun ω ↦ Z 0 ω ^ 2) p P := by
-    have h := ((hZ 0).memLp (memLp_id_gaussianReal' (2 * p)
-      (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hp'))).norm_rpow_div
-      (q := 2) (Or.inr two_ne_zero) ENNReal.ofNat_ne_top
-    rw [ENNReal.mul_div_right_comm, ENNReal.div_self two_ne_zero ENNReal.ofNat_ne_top,
-      one_mul] at h
-    simpa [Real.norm_eq_abs, sq_abs] using h
+    have hpoly := memLp_eval_gaussianReal 0 1 (Polynomial.X ^ 2) hp'
+    simp_rw [Polynomial.eval_pow, Polynomial.eval_X] at hpoly
+    exact (hZ 0).memLp_comp hpoly
   have hmean : P[fun ω ↦ Z 0 ω ^ 2] = 1 := by
     simpa using (hZ 0).integral_sq_gaussianReal
   have hlim := strong_law_Lp hp hp' (fun j ω ↦ Z j ω ^ 2) hmem

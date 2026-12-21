@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 public import TauCeti.Probability.RandomSums.Norm
-import Mathlib.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.InnerProductSpace.Evaluation
 import TauCeti.Analysis.Normed.Module.GaussianSum.Complex
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Probability.Distributions.Gaussian.EuclideanNorm
@@ -59,118 +59,6 @@ open Probability
 
 /-! ### The evaluation test space -/
 
-section TestSpace
-
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-
-/-- The real-linear functional `y ↦ ⟪u, y⟫ - i ⟪v, y⟫` into `ℂ`. -/
-private def pairFunctional (u v : V) : V →L[ℝ] ℂ :=
-  Complex.ofRealCLM.comp (innerSL ℝ u) - Complex.I • Complex.ofRealCLM.comp (innerSL ℝ v)
-
-private theorem pairFunctional_apply (u v y : V) :
-    pairFunctional u v y = (⟪u, y⟫_ℝ : ℂ) - Complex.I * ⟪v, y⟫_ℝ := by
-  simp [pairFunctional]
-
-/-- For orthogonal `u` and `v` of norm at most one, `y ↦ ⟪u, y⟫ - i ⟪v, y⟫` is a contraction. -/
-private theorem norm_pairFunctional_le {u v : V} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1)
-    (huv : ⟪u, v⟫_ℝ = 0) : ‖pairFunctional u v‖ ≤ 1 := by
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y ↦ ?_
-  rw [one_mul, pairFunctional_apply]
-  refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  -- Bessel's inequality for `u` and `v`: with `z = s • u + t • v`, where `s = ⟪u, y⟫` and
-  -- `t = ⟪v, y⟫`, we have `s² + t² = ⟪z, y⟫ ≤ ‖z‖ ‖y‖` and `‖z‖² ≤ s² + t²`.
-  set s := ⟪u, y⟫_ℝ
-  set t := ⟪v, y⟫_ℝ
-  have hz : ⟪s • u + t • v, y⟫_ℝ = s ^ 2 + t ^ 2 := by
-    simp only [inner_add_left, real_inner_smul_left, s, t]
-    ring
-  have hzn : ‖s • u + t • v‖ ^ 2 ≤ s ^ 2 + t ^ 2 := by
-    have horth : ⟪s • u, t • v⟫_ℝ = 0 := by
-      rw [real_inner_smul_left, real_inner_smul_right, huv, mul_zero, mul_zero]
-    rw [norm_add_sq_real, horth, mul_zero, add_zero, norm_smul, norm_smul, mul_pow, mul_pow,
-      Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
-    nlinarith [pow_le_one₀ (norm_nonneg u) hu (n := 2), pow_le_one₀ (norm_nonneg v) hv (n := 2),
-      sq_nonneg s, sq_nonneg t]
-  have hcs : s ^ 2 + t ^ 2 ≤ ‖s • u + t • v‖ * ‖y‖ := hz ▸ real_inner_le_norm _ y
-  have hzy : ‖s • u + t • v‖ ≤ ‖y‖ := by
-    nlinarith [norm_nonneg (s • u + t • v), norm_nonneg y]
-  simp only [Complex.sub_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.I_im,
-    Complex.ofReal_im, Complex.sub_im, Complex.mul_im]
-  nlinarith [norm_nonneg (s • u + t • v), norm_nonneg y]
-
-/-- **Evaluation at a pair of orthogonal directions.** In `(V →L[ℝ] ℂ) →L[ℝ] ℂ`, the element
-`ev G + i ev H` has norm at least `⟪u, G⟫ + ⟪v, H⟫` for orthogonal `u` and `v` of norm at most
-one. -/
-private theorem inner_add_inner_le_norm_apply_add_I_smul_apply {u v : V} (hu : ‖u‖ ≤ 1)
-    (hv : ‖v‖ ≤ 1) (huv : ⟪u, v⟫_ℝ = 0) (G H : V) :
-    ⟪u, G⟫_ℝ + ⟪v, H⟫_ℝ ≤ ‖ContinuousLinearMap.apply ℝ ℂ G +
-      Complex.I • ContinuousLinearMap.apply ℝ ℂ H‖ := by
-  set f := ContinuousLinearMap.apply ℝ ℂ G + Complex.I • ContinuousLinearMap.apply ℝ ℂ H
-  have hval : (f (pairFunctional u v)).re = ⟪u, G⟫_ℝ + ⟪v, H⟫_ℝ := by
-    simp [f, pairFunctional_apply]
-  calc
-    ⟪u, G⟫_ℝ + ⟪v, H⟫_ℝ = (f (pairFunctional u v)).re := hval.symm
-    _ ≤ ‖f (pairFunctional u v)‖ := Complex.re_le_norm _
-    _ ≤ ‖f‖ * ‖pairFunctional u v‖ := f.le_opNorm _
-    _ ≤ ‖f‖ := mul_le_of_le_one_right (norm_nonneg f) (norm_pairFunctional_le hu hv huv)
-
-/-- **The pointwise lower bound.** With `u = G / ‖G‖`, the element `ev G + i ev H` of
-`(V →L[ℝ] ℂ) →L[ℝ] ℂ` has norm at least `‖G‖ + ‖H‖ - |⟪u, H⟫|`. -/
-private theorem norm_add_norm_le_norm_apply_add_I_smul_apply (G H : V) :
-    ‖G‖ + ‖H‖ ≤ ‖ContinuousLinearMap.apply ℝ ℂ G + Complex.I • ContinuousLinearMap.apply ℝ ℂ H‖ +
-      |⟪‖G‖⁻¹ • G, H⟫_ℝ| := by
-  set u := ‖G‖⁻¹ • G
-  set W := H - ⟪u, H⟫_ℝ • u
-  set v := ‖W‖⁻¹ • W
-  have hnorm_inv_smul (y : V) : ‖‖y‖⁻¹ • y‖ ≤ 1 := by
-    rw [norm_smul, norm_inv, norm_norm]
-    exact inv_mul_le_one_of_le₀ le_rfl (norm_nonneg y)
-  have hinner_inv_smul (y : V) : ⟪‖y‖⁻¹ • y, y⟫_ℝ = ‖y‖ := by
-    rw [real_inner_smul_left, real_inner_self_eq_norm_sq]
-    rcases eq_or_ne ‖y‖ 0 with h | h
-    · simp [h]
-    · field_simp
-  have huW : ⟪u, W⟫_ℝ = 0 := by
-    rcases eq_or_ne G 0 with rfl | hG
-    · simp [u]
-    · have hu1 : ⟪u, u⟫_ℝ = 1 := by
-        rw [real_inner_self_eq_norm_sq]
-        simp [u, norm_smul, norm_ne_zero_iff.2 hG]
-      rw [inner_sub_right, real_inner_smul_right, hu1, mul_one, sub_self]
-  have huv : ⟪u, v⟫_ℝ = 0 := by
-    rw [real_inner_smul_right, huW, mul_zero]
-  have hvH : ⟪v, H⟫_ℝ = ‖W‖ := by
-    have hWH : ⟪W, H⟫_ℝ = ⟪W, W⟫_ℝ := by
-      calc
-        ⟪W, H⟫_ℝ = ⟪W, W + ⟪u, H⟫_ℝ • u⟫_ℝ := by simp [W]
-        _ = ⟪W, W⟫_ℝ := by
-          rw [inner_add_right, real_inner_smul_right, real_inner_comm u W, huW, mul_zero,
-            add_zero]
-    rw [real_inner_smul_left, hWH, ← real_inner_smul_left, hinner_inv_smul]
-  have hW : ‖H‖ ≤ ‖W‖ + |⟪u, H⟫_ℝ| := by
-    calc
-      ‖H‖ = ‖W + ⟪u, H⟫_ℝ • u‖ := by simp [W]
-      _ ≤ ‖W‖ + ‖⟪u, H⟫_ℝ • u‖ := norm_add_le _ _
-      _ ≤ ‖W‖ + |⟪u, H⟫_ℝ| := by
-        rw [norm_smul, Real.norm_eq_abs]
-        gcongr
-        exact mul_le_of_le_one_right (abs_nonneg _) (hnorm_inv_smul G)
-  have key := inner_add_inner_le_norm_apply_add_I_smul_apply (hnorm_inv_smul G)
-    (hnorm_inv_smul W) huv G H
-  rw [hinner_inv_smul, hvH] at key
-  linarith
-
-/-- In `(V →L[ℝ] ℂ) →L[ℝ] ℂ`, complex combinations with real coefficients of evaluations are
-evaluations at the corresponding real combination. -/
-private theorem sum_ofReal_smul_apply {ι : Type*} (s : Finset ι) (a : ι → ℝ) (b : ι → V) :
-    ∑ i ∈ s, (a i : ℂ) • ContinuousLinearMap.apply ℝ ℂ (b i) =
-      ContinuousLinearMap.apply ℝ ℂ (∑ i ∈ s, a i • b i) := by
-  ext L
-  simp [map_sum, Complex.real_smul]
-
-end TestSpace
-
 section Euclidean
 
 variable {n : ℕ}
@@ -180,10 +68,10 @@ combination with real coefficients `a` is evaluation at `a`. -/
 private theorem sum_ofReal_smul_apply_single (a : Fin n → ℝ) :
     ∑ i, (a i : ℂ) • ContinuousLinearMap.apply ℝ ℂ (EuclideanSpace.single i (1 : ℝ)) =
       ContinuousLinearMap.apply ℝ ℂ (WithLp.toLp 2 a) := by
-  rw [sum_ofReal_smul_apply]
-  congr 1
-  ext j
-  simp [Pi.single_apply]
+  ext L
+  simpa [EuclideanSpace.basisFun_repr, EuclideanSpace.basisFun_apply,
+    Complex.real_smul] using congrArg L
+      ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr (WithLp.toLp 2 a))
 
 /-- With real coefficients the evaluation family has synthesis norm at most the Euclidean norm
 of the coefficients. -/
@@ -243,8 +131,7 @@ private theorem lintegral_enorm_inner_inv_norm_smul_le_one :
     _ ≤ ∫⁻ _ : Fin n → ℝ, 1 ∂(Measure.pi fun _ ↦ gaussianReal 0 1) := by
       refine lintegral_mono fun g ↦ ?_
       refine lintegral_enorm_inner_le_one (v := ‖WithLp.toLp 2 g‖⁻¹ • WithLp.toLp 2 g) ?_
-      rw [norm_smul, norm_inv, norm_norm]
-      exact inv_mul_le_one_of_le₀ le_rfl (norm_nonneg _)
+      exact mem_closedBall_zero_iff.mp (inv_norm_smul_mem_unitClosedBall _)
     _ = 1 := by simp
 
 end Euclidean
@@ -323,8 +210,8 @@ universe u
 
 variable {p : ℝ≥0∞}
 
-/-- On the evaluation test space of dimension `n`, lifted to any universe, the mean of the
-Euclidean norm of a standard Gaussian vector in `ℝⁿ` is controlled by its `p`-th moment and any
+/-- On the evaluation test space associated with `ℝⁿ`, lifted to any universe, the mean of the
+Euclidean norm of a standard Gaussian vector in `ℝⁿ` is controlled by its `p`-th moment norm and any
 circular-to-real Gaussian multiplier valid on that space. -/
 private theorem two_mul_eLpNorm_norm_le_of_forall_lawNorm_le (hp : 1 ≤ p) (C : ℝ≥0)
     (h : ∀ (E : Type u) [NormedAddCommGroup E] [NormedSpace ℂ E] (n : ℕ) (x : Fin n → E),
@@ -347,7 +234,8 @@ private theorem two_mul_eLpNorm_norm_le_of_forall_lawNorm_le (hp : 1 ≤ p) (C :
   have hC (g h : Fin n → ℝ) : ‖WithLp.toLp 2 g‖ + ‖WithLp.toLp 2 h‖ ≤
       ‖∑ i, (g i : ℂ) • x i + Complex.I • ∑ i, (h i : ℂ) • x i‖ +
         |⟪‖WithLp.toLp 2 g‖⁻¹ • WithLp.toLp 2 g, WithLp.toLp 2 h⟫_ℝ| := by
-    rw [hsum, hsum]
+    rw [hsum, hsum, ULift.norm_def]
+    simp only [ULift.add_down, ULift.smul_down]
     exact norm_add_norm_le_norm_sum_ofReal_smul_apply_single g h
   calc
     _ ≤ ENNReal.ofReal √2 * properComplexGaussianScalar.lawNorm p x + 1 :=
@@ -366,9 +254,9 @@ A multiplier `C ≥ 0` satisfies `Γₚ(x) ≤ C * Gₚ(x)` for every finite fam
 normed space, where `Γₚ` and `Gₚ` are the moment norms of the sums with independent standard
 circular and real standard Gaussian coefficients, exactly when `√2 ≤ C`.
 
-Sufficiency is the comparison `Γₚ ≤ √2 Gₚ`. For necessity, on the evaluation test spaces of
-dimension `n` the real Gaussian norm is at most `‖g‖₂`, whose `p`-th moment grows like `√n`,
-while the circular Gaussian norm has mean at least `(2 E‖g‖₂ - 1) / √2`. -/
+Sufficiency is the comparison `Γₚ ≤ √2 Gₚ`. For necessity, on the evaluation test spaces
+associated with `ℝⁿ` the real Gaussian norm is at most `‖g‖₂`, whose `p`-th moment norm grows
+like `√n`, while the circular Gaussian norm has mean at least `(2 E‖g‖₂ - 1) / √2`. -/
 theorem forall_lawNorm_properComplexGaussianScalar_le_mul_lawNorm_gaussianReal_iff
     (hp : 1 ≤ p) (hp' : p ≠ ∞) (C : ℝ≥0) :
     (∀ (E : Type u) [NormedAddCommGroup E] [NormedSpace ℂ E] (n : ℕ) (x : Fin n → E),
@@ -379,7 +267,7 @@ theorem forall_lawNorm_properComplexGaussianScalar_le_mul_lawNorm_gaussianReal_i
     set N : ℝ≥0∞ → ℕ → ℝ≥0∞ := fun q n ↦ eLpNorm (fun g : Fin n → ℝ ↦ ‖WithLp.toLp 2 g‖) q
       (Measure.pi fun _ ↦ gaussianReal 0 1)
     set a : ℕ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal (√n)⁻¹
-    -- Normalized by `√n`, the moments of `‖g‖₂` tend to one.
+    -- Normalized by `√n`, the moment norms of `‖g‖₂` tend to one.
     have hN {q : ℝ≥0∞} (hq : 1 ≤ q) (hq' : q ≠ ∞) : Tendsto (fun n ↦ a n * N q n) atTop (𝓝 1) := by
       refine (tendsto_eLpNorm_inv_sqrt_mul_norm_pi_gaussianReal hq hq').congr fun n ↦ ?_
       have hm : AEStronglyMeasurable (WithLp.toLp 2)
