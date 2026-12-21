@@ -20,10 +20,11 @@ bordered Heegaard diagram of the first solid torus with the boundary of
 `TauCeti.BorderedHeegaardRegionSystem.dualSolidTorus`, glues it to the solid-torus diagram
 `TauCeti.BorderedHeegaardRegionSystem.solidTorus` by `TauCeti.BorderedHeegaardRegionSystem.glue`,
 and computes the hat homology of the resulting closed diagram of genus two: it has rank `n + 1`,
-the rank of `\widehat{HF}(L(n + 1, 1))`. Together with the three-sphere and `S¹ × S²` of
-`TauCeti.LowDimTopology.Bordered.Torus.Glue`, this realises on glued diagrams the gluings of two
-solid tori along the three boundary parametrizations computed algebraically in
-`TauCeti.LowDimTopology.Bordered.Torus.Pairing`.
+the rank of `\widehat{HF}(L(n + 1, 1))`. Together with the three-sphere of
+`TauCeti.LowDimTopology.Bordered.Torus.Glue`, this reproduces on glued diagrams the ranks `1` and
+`n + 1` computed algebraically in `TauCeti.LowDimTopology.Bordered.Torus.Pairing`. The glued
+diagram of `S¹ × S²` in `TauCeti.LowDimTopology.Bordered.Torus.Glue` does not yet give the
+algebraic rank `2`: it is not weakly admissible, and its hat homology vanishes.
 
 **The diagram.** Draw the punctured torus as the unit square of
 `TauCeti.BorderedHeegaardRegionSystem.dualSolidTorus`: the arc `1` is the bottom side, running from
@@ -404,21 +405,12 @@ private theorem point_eq_and_forall_of_isDomainBetween_lensSolidTorus
     push_cast at hsum
     linarith
   -- Since `1 ≤ a, b ≤ n + 1`, `(n + 1) (D 0 - D 1) = b - a` forces `D 0 = D 1`.
-  have ha₁ : (1 : ℤ) ≤ (a : ℕ) := by exact_mod_cast Nat.one_le_iff_ne_zero.2 ha
-  have hb₁ : (1 : ℤ) ≤ (b : ℕ) := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hb
-  have ha₂ : ((a : ℕ) : ℤ) ≤ n + 1 := by exact_mod_cast Nat.lt_succ_iff.1 a.isLt
-  have hb₂ : ((b : ℕ) : ℤ) ≤ n + 1 := by exact_mod_cast Nat.lt_succ_iff.1 b.isLt
-  have hn : (0 : ℤ) ≤ n + 1 := by positivity
+  have hba : ((b : ℕ) : ℤ) - (a : ℕ) = 0 := by
+    refine Int.eq_zero_of_abs_lt_dvd ⟨_, hk.symm⟩ (abs_sub_lt_iff.2 ⟨?_, ?_⟩) <;> omega
   have hk0 : D 0 - D 1 = 0 := by
-    rcases lt_trichotomy (D 0 - D 1) 0 with h | h | h
-    · have := mul_le_mul_of_nonneg_left (show D 0 - D 1 ≤ -1 by omega) hn
-      linarith
-    · exact h
-    · have := mul_le_mul_of_nonneg_left (show 1 ≤ D 0 - D 1 by omega) hn
-      linarith
-  have hab : a = b := by
-    rw [hk0, mul_zero, eq_comm, sub_eq_zero] at hk
-    exact Fin.ext (by exact_mod_cast hk.symm)
+    rw [hba] at hk
+    exact (mul_eq_zero.1 hk).resolve_left (by positivity)
+  have hab : a = b := Fin.ext (by omega)
   refine ⟨hab, fun i ↦ ?_⟩
   have := hδ i
   rw [hab, hk0] at this
