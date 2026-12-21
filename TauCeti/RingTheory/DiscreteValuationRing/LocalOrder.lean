@@ -52,9 +52,7 @@ theorem localOrder_maximalIdeal_eq_one : (IsLocalRing.maximalIdeal S).localOrder
 /-- The `n`th power of the maximal ideal of a discrete valuation ring has local order `n`. -/
 theorem localOrder_maximalIdeal_pow (n : ℕ) :
     (IsLocalRing.maximalIdeal S ^ n).localOrder = n := by
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible S
-  rw [← hπ.span_pow_eq_maximalIdeal_pow, localOrder_span_singleton_eq_addVal,
-    IsDiscreteValuationRing.addVal_pow, ← localOrder_span_singleton_eq_addVal,
-    ← hπ.maximalIdeal_eq, localOrder_maximalIdeal_eq_one, nsmul_eq_mul, mul_one]
+  exact localOrder_maximalIdeal_pow_of_ne_bot
+    (pow_ne_zero n (IsDiscreteValuationRing.not_a_field S))
 
 end Ideal

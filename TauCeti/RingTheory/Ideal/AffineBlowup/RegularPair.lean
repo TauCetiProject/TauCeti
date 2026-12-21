@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Height
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Presentation
+import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
@@ -138,6 +139,17 @@ theorem adjoinRootEquivAffineBlowup_symm_divBy (hag : IsWeaklyRegular R [a, g]) 
       AdjoinRoot.root _ :=
   (AlgEquiv.symm_apply_eq _).mpr (Subtype.ext (coe_adjoinRootEquivAffineBlowup_root S hag).symm)
 
+private noncomputable def exceptionalPairEquiv (hag : IsWeaklyRegular R [a, g])
+    (I : Ideal R) (hI : ofList (a :: List.ofFn fun _ : Fin 1 ↦ g) = I) :
+    {e : (I.affineBlowup a S ⧸ span {algebraMap R (I.affineBlowup a S) a}) ≃ₐ[R] (R ⧸ I)[X] //
+      ∀ hg : g ∈ I, e (Ideal.Quotient.mk _ ⟨divBy g a, divBy_mem_affineBlowup hg⟩) = X} := by
+  subst I
+  have hs : IsWeaklyRegular R (a :: List.ofFn fun _ : Fin 1 ↦ g) := by simpa using hag
+  refine ⟨(TauCeti.affineBlowupQuotEquivMvPolynomial S hs).trans
+    ((MvPolynomial.uniqueAlgEquiv _ (Fin 1)).restrictScalars R), fun hg ↦ ?_⟩
+  rw [AlgEquiv.trans_apply, TauCeti.affineBlowupQuotEquivMvPolynomial_mk_divBy S hs 0]
+  simp
+
 /-- **The exceptional fibre of the chart of a regular pair.** For a weakly regular sequence `a, g`
 on `R` and a localization `S` of `R` away from `a`, the quotient of the affine blowup algebra
 `R[g/a] = R[(a, g)/a]` by `a` is the polynomial ring `(R ⧸ (a, g))[X]`, with `g/a` going to `X`.
@@ -147,10 +159,8 @@ noncomputable def affineBlowupQuotEquivPolynomial (hag : IsWeaklyRegular R [a, g
     ((span {a, g}).affineBlowup a S ⧸
         span {algebraMap R ((span {a, g}).affineBlowup a S) a}) ≃ₐ[R]
       (R ⧸ span {a, g})[X] :=
-  let e := adjoinRootEquivAffineBlowup S hag
-  (quotientEquivAlg _ _ e.symm (by
-    simp only [map_span, Set.image_singleton, RingHom.coe_coe, e.symm.commutes,
-      AdjoinRoot.algebraMap_eq])).trans (AdjoinRoot.quotSpanEquivPolynomial a g)
+  (exceptionalPairEquiv S hag (span {a, g})
+    (by simpa only [List.ofFn_succ, List.ofFn_zero] using ofList_pair a g)).val
 
 /-- The isomorphism `R[g/a] ⧸ (a) ≃ₐ[R] (R ⧸ (a, g))[X]` sends the class of `g/a` to `X`. -/
 @[simp]
@@ -158,9 +168,9 @@ theorem affineBlowupQuotEquivPolynomial_mk_divBy (hag : IsWeaklyRegular R [a, g]
     affineBlowupQuotEquivPolynomial S hag
         (Ideal.Quotient.mk _ ⟨divBy g a, divBy_mem_affineBlowup
           (subset_span (Set.mem_insert_of_mem a rfl))⟩) = X := by
-  rw [affineBlowupQuotEquivPolynomial, AlgEquiv.trans_apply, quotientEquivAlg_mk,
-    adjoinRootEquivAffineBlowup_symm_divBy, ← AdjoinRoot.mk_X,
-    AdjoinRoot.quotSpanEquivPolynomial_mk, map_X]
+  exact (exceptionalPairEquiv S hag (span {a, g})
+    (by simpa only [List.ofFn_succ, List.ofFn_zero] using ofList_pair a g)).property
+      (subset_span (Set.mem_insert_of_mem a rfl))
 
 /-- **Closed points of the exceptional fibre have height two.** Let `a, g` be a weakly regular
 sequence on a Noetherian ring `R` generating a maximal ideal, and let `S` be a localization of `R`
