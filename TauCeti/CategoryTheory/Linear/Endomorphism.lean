@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Hom
+public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Group.Submonoid.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Endomorphism
@@ -42,7 +42,8 @@ An additive linear functor induces an algebra homomorphism on endomorphisms,
 `Functor.mapEndAlgHom`, which has the same underlying function as Mathlib's monoid homomorphism
 `Functor.mapEnd` (`CategoryTheory.Functor.coe_mapEndAlgHom`); so, like it, it is injective,
 surjective or bijective exactly when the functor is so on the object's endomorphisms (for instance,
-injective when the functor is faithful).
+injective when the functor is faithful). For a fully faithful functor it is an isomorphism,
+`Functor.FullyFaithful.algEquivEnd`.
 -/
 
 public section
@@ -245,5 +246,29 @@ theorem mapEndAlgHom_bijective_iff (X : C) :
       Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
   rw [coe_mapEndAlgHom]
   exact F.mapEnd_bijective_iff X
+
+variable {F} (hF : F.FullyFaithful)
+
+/-- A fully faithful additive linear functor induces an isomorphism of endomorphism algebras: the
+algebra version of `CategoryTheory.Functor.FullyFaithful.mulEquivEnd`. -/
+def FullyFaithful.algEquivEnd (X : C) : End X ≃ₐ[R] End (F.obj X) where
+  __ := F.mapEndAlgHom R X
+  invFun f := End.of (hF.preimage f.asHom)
+  left_inv f := by ext; simp
+  right_inv f := by ext; simp
+
+/-- The isomorphism `FullyFaithful.algEquivEnd` acts by the functor on underlying
+endomorphisms. -/
+@[simp]
+theorem FullyFaithful.algEquivEnd_apply_asHom (X : C) (f : End X) :
+    (hF.algEquivEnd R X f).asHom = F.map f.asHom :=
+  (rfl)
+
+/-- The inverse of `FullyFaithful.algEquivEnd` acts by the preimage under the functor on
+underlying endomorphisms. -/
+@[simp]
+theorem FullyFaithful.algEquivEnd_symm_apply_asHom (X : C) (f : End (F.obj X)) :
+    ((hF.algEquivEnd R X).symm f).asHom = hF.preimage f.asHom :=
+  (rfl)
 
 end CategoryTheory.Functor
