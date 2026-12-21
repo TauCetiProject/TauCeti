@@ -11,6 +11,7 @@ public import TauCeti.Probability.ImportanceSampling.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.Probability.HasLaw
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # The evidence lower bound
@@ -129,7 +130,9 @@ since the product measure `Measure.infinitePi fun _ ↦ q` is then `0`. -/
 @[simp]
 theorem iwElbo_of_not_isProbabilityMeasure {q : Measure Z} (hq : ¬ IsProbabilityMeasure q)
     (p : Measure Z) (k : ℕ) : iwElbo p q k = 0 := by
-  simp [iwElbo_def, Measure.infinitePi, hq]
+  rw [iwElbo_def,
+    TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure fun h ↦ hq (h 0)]
+  simp
 
 /-- The importance-weighted bounds for the zero model are the junk value `log 0 = 0`. -/
 @[simp]
