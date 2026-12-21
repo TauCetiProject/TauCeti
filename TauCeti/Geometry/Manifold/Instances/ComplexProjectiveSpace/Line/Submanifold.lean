@@ -467,12 +467,6 @@ instance instIsManifoldPointedLineIncidence (r : ℕ∞ω) :
     IsManifold 𝓘(ℂ, Fin (2 * n + Fintype.card L) → ℂ) r (pointedLineIncidence n L) :=
   (exists_isSmoothEmbedding_subtypeVal_pointedLineIncidence n L).choose_spec.1.of_le le_top
 
-/-- **The underlying real manifold of the pointed line incidence correspondence**: with the same
-charts, a real `C^r` manifold modelled on `ℂ^(2 n + |L|)` for every `r`. -/
-instance instIsManifoldRealPointedLineIncidence (r : ℕ∞ω) :
-    IsManifold 𝓘(ℝ, Fin (2 * n + Fintype.card L) → ℂ) r (pointedLineIncidence n L) :=
-  (instIsManifoldPointedLineIncidence n L r).restrictScalars ℝ
-
 /-- The pointed line incidence correspondence is compact
 (`TauCeti.ComplexProjectiveSpace.isCompact_pointedLineIncidence`). -/
 instance instCompactSpacePointedLineIncidence : CompactSpace (pointedLineIncidence n L) :=
