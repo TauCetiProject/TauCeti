@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.ExtTransposeTensor
 public import TauCeti.Algebra.Category.ModuleCat.Ext.LeftRegular
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.BimodAdjunction
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.ChangeBase
 
 /-!
 # `Ext¹` as a tensor product with `Ext¹` into the regular module
@@ -21,6 +23,19 @@ bijective for every left `A`-module `M` (`TauCeti.regularExtTensorHom_one_biject
 Auslander--Reiten transpose of the resolution (`TauCeti.transposeTensorEquivExt`). For `X = D A`
 over a hereditary Artin algebra this describes the inverse Auslander--Reiten translate as tensoring
 with `Ext¹_A(D A, A)`.
+
+If a ring `B` acts on `X` through `ρ : B →+* (End X)ᵐᵒᵖ`, then `Ext¹_A(X, A)` is a
+`(B, A)`-bimodule and the comparison is `B`-linear and still bijective
+(`TauCeti.sourceActionRegularExtTensorHom_one_bijective`). This gives a natural isomorphism
+
+`Ext¹_A(X, A) ⊗_A - ≅ Ext¹_A(X, -)`
+
+of functors from left `A`-modules to left `B`-modules (`TauCeti.bimodLeftFunctorRegularExtIso`),
+and hence the adjunction `Ext¹_A(X, -) ⊣ Hom_A(Ext¹_A(X, A), -)`
+(`TauCeti.extWithSourceActionFunctorAdjunction`), transported from the tensor-hom adjunction
+`TauCeti.BalancedTensorProduct.bimodLeftHomAdjunction`. For `X = D A` and `B = A` acting through
+the right `A`-module structure of `D A`, the functor `Ext¹_A(D A, -)` is the inverse
+Auslander--Reiten translate over a hereditary Artin algebra.
 
 ## References
 
@@ -176,5 +191,126 @@ theorem regularExtTensorEquivExt_apply (M : ModuleCat.{max u v} A)
   (rfl)
 
 end Resolution
+
+end TauCeti
+
+/-! The source-action form is stated over `ℤ`, as are the tensor products of
+`TauCeti.BalancedTensorProduct.bimodLeftFunctor`, so it lies outside the scope of the local
+instance `ModuleCat.moduleOfAlgebra` and of `ModuleCat.Algebra`, which would otherwise also act on
+modules through `ℤ`. -/
+
+namespace TauCeti
+
+open TauCeti.Abelian
+
+attribute [local instance 100] BalancedTensorProduct.leftModule
+
+variable {A : Type u} [Ring A]
+
+section SourceAction
+
+variable {S : ShortComplex (ModuleCat.{max u v} A)} (hS : S.ShortExact)
+  [Module.Finite A S.X₁] [Module.Projective A S.X₁]
+  [Module.Finite A S.X₂] [Module.Projective A S.X₂]
+  {B : Type*} [Ring B] (ρ : B →+* (End S.X₃)ᵐᵒᵖ)
+
+include hS in
+/-- Over any commutative ring `R` over which `A` is an algebra, the comparison formed over `ℤ`
+factors through the comparison `TauCeti.regularExtTensorHom` formed over `R`, after forgetting the
+action of `B` and changing the ground ring of the tensor product from `ℤ` to `R`. It is stated for a
+general `R`, used only for `R = ℤ`, so that the action of `R` on `M` through `A`
+(`ModuleCat.moduleOfAlgebra`) is kept apart from the canonical action of `ℤ`. -/
+private theorem sourceActionRegularExtTensorHom_one_bijective_of_algebra (R : Type*) [CommRing R]
+    [Algebra R A] (M : ModuleCat.{max u v} A) :
+    Function.Bijective (sourceActionRegularExtTensorHom ρ M 1) := by
+  -- `R` acts on Ext through the `R`-linear structure of `ModuleCat A`, and on `M` through `A`.
+  let : Linear R (ModuleCat.{max u v} A) := ModuleCat.Algebra.instLinear
+  let := ModuleCat.moduleOfAlgebra R M
+  have := ModuleCat.isScalarTower_moduleOfAlgebra R M
+  -- Forget the action of `B` on the first factor, then change the ground ring from `ℤ` to `R`.
+  let c₁ := BalancedTensorProduct.congr (A := A)
+    (ExtWithSourceAction.toExt (Y := ModuleCat.of A (ULift.{v} A)) (n := 1) ρ).toIntLinearEquiv
+    (LinearEquiv.refl ℤ M)
+    (fun a e ↦ by
+      rw [AddEquiv.coe_toIntLinearEquiv]
+      exact ExtWithSourceAction.toExt_leftRegular_smul ρ (MulOpposite.op a) e)
+    (fun _ _ ↦ by rw [LinearEquiv.refl_apply, LinearEquiv.refl_apply])
+  let c₂ := BalancedTensorProduct.changeBaseLinearEquiv ℤ R (A := A)
+    (M := Ext S.X₃ (ModuleCat.of A (ULift.{v} A)) 1) (N := M)
+  have hc (e : ExtWithSourceAction ρ (ModuleCat.of A (ULift.{v} A)) 1) (m : M) :
+      RestrictScalars.addEquiv ℤ R _ (c₂ (c₁ (BalancedTensorProduct.tmul ℤ A e m))) =
+        BalancedTensorProduct.tmul R A (ExtWithSourceAction.toExt ρ e) m := by
+    rw [BalancedTensorProduct.congr_tmul, AddEquiv.coe_toIntLinearEquiv, LinearEquiv.refl_apply,
+      BalancedTensorProduct.changeBaseLinearEquiv_tmul, AddEquiv.apply_symm_apply]
+  have h : ⇑(sourceActionRegularExtTensorHom ρ M 1) = (ExtWithSourceAction.toExt ρ).symm ∘
+      regularExtTensorHom R S.X₃ M 1 ∘ RestrictScalars.addEquiv ℤ R _ ∘ c₂ ∘ c₁ := by
+    funext z
+    simp only [Function.comp_apply]
+    rw [AddEquiv.eq_symm_apply]
+    induction z using BalancedTensorProduct.induction_on with
+    | ht e m =>
+      rw [toExt_sourceActionRegularExtTensorHom_tmul, hc, regularExtTensorHom_tmul]
+    | ha x y hx hy => simp only [map_add, hx, hy]
+  rw [h]
+  exact (ExtWithSourceAction.toExt ρ).symm.bijective.comp
+    ((regularExtTensorHom_one_bijective hS M).comp
+      ((RestrictScalars.addEquiv ℤ R _).bijective.comp (c₂.bijective.comp c₁.bijective)))
+
+include hS in
+/-- **`Ext¹` into the regular module computes every `Ext¹`, compatibly with a source action.** If
+`X` has a projective resolution `0 → P₁ → P₀ → X → 0` with `P₀` and `P₁` finitely generated, then
+for every action `ρ` of `B` on `X` and every left module `M`, the `B`-linear comparison
+`Ext¹_A(X, A) ⊗_A M → Ext¹_A(X, M)` of `TauCeti.sourceActionRegularExtTensorHom` is bijective. -/
+theorem sourceActionRegularExtTensorHom_one_bijective (M : ModuleCat.{max u v} A) :
+    Function.Bijective (sourceActionRegularExtTensorHom ρ M 1) :=
+  sourceActionRegularExtTensorHom_one_bijective_of_algebra hS ρ ℤ M
+
+omit [Module.Finite A S.X₁] [Module.Projective A S.X₁] [Module.Finite A S.X₂]
+  [Module.Projective A S.X₂] in
+/-- The naturality of `TauCeti.sourceActionRegularExtTensorHom`, for the map of
+`TauCeti.BalancedTensorProduct.bimodLeftFunctor`. -/
+private theorem sourceActionRegularExtTensorHom_lTensorLeft {M M' : ModuleCat.{max u v} A}
+    (g : M ⟶ M')
+    (z : BalancedTensorProduct ℤ A (ExtWithSourceAction ρ (ModuleCat.of A (ULift.{v} A)) 1) M) :
+    sourceActionRegularExtTensorHom ρ M' 1 (BalancedTensorProduct.lTensorLeft ℤ _ B g.hom z) =
+      ExtWithSourceAction.map ρ g (sourceActionRegularExtTensorHom ρ M 1 z) := by
+  rw [BalancedTensorProduct.lTensorLeft_apply]
+  exact sourceActionRegularExtTensorHom_lTensor ρ g 1 z
+
+/-- **`Ext¹_A(X, -)` is tensoring with the bimodule `Ext¹_A(X, A)`.** If `X` has a projective
+resolution `0 → P₁ → P₀ → X → 0` with `P₀` and `P₁` finitely generated and `B` acts on `X`, then
+`Ext¹_A(X, A)` is a `(B, A)`-bimodule and `Ext¹_A(X, A) ⊗_A - ≅ Ext¹_A(X, -)` as functors from left
+`A`-modules to left `B`-modules. The component at `M` is the comparison
+`TauCeti.sourceActionRegularExtTensorHom`, sending `e ⊗ m` to the pushforward of `e` along
+`a ↦ a • m`. -/
+def bimodLeftFunctorRegularExtIso :
+    BalancedTensorProduct.bimodLeftFunctor B A
+        (ExtWithSourceAction ρ (ModuleCat.of A (ULift.{v} A)) 1) ≅
+      ExtWithSourceAction.functor ρ 1 :=
+  NatIso.ofComponents
+    (fun M ↦ (LinearEquiv.ofBijective (sourceActionRegularExtTensorHom ρ M 1)
+      (sourceActionRegularExtTensorHom_one_bijective hS ρ M)).toModuleIso)
+    (fun g ↦ ModuleCat.hom_ext (LinearMap.ext fun z ↦
+      sourceActionRegularExtTensorHom_lTensorLeft ρ g z))
+
+/-- The components of `TauCeti.bimodLeftFunctorRegularExtIso` are the comparisons
+`TauCeti.sourceActionRegularExtTensorHom`. -/
+@[simp]
+theorem bimodLeftFunctorRegularExtIso_hom_app_hom (M : ModuleCat.{max u v} A) :
+    ((bimodLeftFunctorRegularExtIso hS ρ).hom.app M).hom = sourceActionRegularExtTensorHom ρ M 1 :=
+  (rfl)
+
+/-- **`Ext¹_A(X, -)` is left adjoint to `Hom_A(Ext¹_A(X, A), -)`.** If `X` has a projective
+resolution `0 → P₁ → P₀ → X → 0` with `P₀` and `P₁` finitely generated and `B` acts on `X`, the
+functor `Ext¹_A(X, -)` to left `B`-modules is left adjoint to `Hom_A(Ext¹_A(X, A), -)`, transported
+from the tensor–Hom adjunction `TauCeti.BalancedTensorProduct.bimodLeftHomAdjunction` along
+`TauCeti.bimodLeftFunctorRegularExtIso`. -/
+def extWithSourceActionFunctorAdjunction :
+    ExtWithSourceAction.functor ρ 1 ⊣ BalancedTensorProduct.bimodHomRight B A
+      (ExtWithSourceAction ρ (ModuleCat.of A (ULift.{v} A)) 1) :=
+  (BalancedTensorProduct.bimodLeftHomAdjunction B A _).ofNatIsoLeft
+    (bimodLeftFunctorRegularExtIso hS ρ)
+
+end SourceAction
 
 end TauCeti
