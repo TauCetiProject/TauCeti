@@ -70,6 +70,16 @@ enough to check that at each unit vector minimizing `B(w, w)` over the unit tang
 the metric. The rough Laplacian of `Φ` is that of the smooth endomorphism field `K` with
 `⟪K a, c⟫ = Φ(a, c)` (`TauCeti.SmoothTwoForm.innerOperator`).
 
+Where `|α| ≥ s`, the barrier terms close by themselves
+(`TauCeti.SeibergWitten.sub_le_barrier_of_le_norm`): the gradient terms are
+`r (|∇_v α - θ(v)|² + |θ(v)|²) ≥ 0`, the potential is at least `(r / 2) |α|² C` at a unit vector
+with `Φ(v, j v) ≤ -C`, and the term in `∇θ` and `∇j` is at least `-r |α| D` for a constant `D`
+bounding `∇θ`, `θ` and `∇j`. So for `C` with `2 D ≤ s C` and `r s (s C / 2 - D)` larger than the
+bounds on the remaining terms, the maximum principle needs its barrier condition only at
+minimizing unit vectors where `|α| < s`
+(`TauCeti.SeibergWitten.neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_le_norm`),
+and none at all if `|α| ≥ s` everywhere.
+
 ## Main results
 
 * `TauCeti.SeibergWitten.roughLaplacian_apply_self_eq_of_add_hodgeStar_eq_sub_norm_sq`: the
@@ -82,6 +92,14 @@ the metric. The rough Laplacian of `Φ` is that of the smooth endomorphism field
 * `TauCeti.SeibergWitten.neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq`: the
   Hermitian part of `Φ` is bounded below by `-C` on all of `M`, provided the barrier terms
   dominate at every global minimizing unit vector with value below `-C`.
+* `TauCeti.SeibergWitten.sub_le_barrier_of_le_norm`: a lower bound for the barrier terms where
+  `|α| ≥ s`.
+* `TauCeti.SeibergWitten.`
+  `neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_le_norm`: the barrier
+  condition is only needed where `|α| < s`.
+* `TauCeti.SeibergWitten.`
+  `neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_forall_le_norm`: the
+  Hermitian part of `Φ` is bounded below by `-C` when `|α| ≥ s` on all of `M`.
 
 ## References
 
@@ -351,5 +369,219 @@ theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq [I.Boundar
           gcongr
           exact mul_nonneg (by positivity) ((ContinuousLinearMap.opNorm_nonneg _).trans hj')
       _ < _ := by linarith [(abs_le.1 h).1]
+
+omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
+/-- **The barrier terms where `|α|` is bounded below.** Let `j` be orthogonal at `x`, let `J` be
+the complex structure of a Hermitian line, and let `v ∈ T_x M` be a unit vector with
+`Φ(v, j v) ≤ -C` for some `C ≥ 0`. Bound `θ = ∂bar_∇ α`, its covariant derivative, `∇j`, the
+Hessian of `k` and `d d*η` at `x` by `|θ(u)| ≤ C_θ |u|`, `|(∇_a θ)(u)| ≤ D_θ |a| |u|`,
+`|(∇_a j) u| ≤ C_j |a| |u|`, `|Hess k (u, u)| ≤ C_k |u|²` and `|(d d*η)(u, j u)| ≤ C_η |u|²`, and
+set `D = 2 D_θ + C_θ C_j`. If `0 ≤ r`, `s ≤ |α(x)|` and `2 D ≤ s C`, then the barrier terms
+of the Hermitian barrier identity are at least `r s (s C / 2 - D) - (2 C_k + C_η)`:
+
+`r s (s C / 2 - D) - (2 C_k + C_η) ≤ -(r / 2) |α|² Φ(v, j v) + r |∇_v α|²`
+`  + r (⟪(∇_v θ)(v) - J (∇_{j v} θ)(v) - J θ((∇_v j) v), α⟫ - 2 ⟪∇_v α, θ(v)⟫ + 2 |θ(v)|²)`
+`  - (Hess k (v, v) + Hess k (j v, j v)) + (d d*η)(v, j v)`.
+
+The potential `-(r / 2) |α|² Φ(v, j v)` is at least `(r / 2) |α|² C`, the gradient terms
+`r (|∇_v α|² - 2 ⟪∇_v α, θ(v)⟫ + 2 |θ(v)|²) = r (|∇_v α - θ(v)|² + |θ(v)|²)` are nonnegative, and
+the term in `∇θ` and `∇j` is at least `-r |α| D`. -/
+theorem sub_le_barrier_of_le_norm {x : M}
+    (hj₀ : ∀ u w : TangentSpace I x, ⟪j x u, j x w⟫_ℝ = ⟪u, w⟫_ℝ)
+    (hL : cov.IsHermitianLine J) {v : TangentSpace I x} (hv : ‖v‖ = 1)
+    {C s C_θ D_θ C_j C_k C_η : ℝ} (hr : 0 ≤ r) (hC : 0 ≤ C) (hsα : s ≤ ‖α x‖)
+    (hle : Φ.val x ![v, j x v] ≤ -C)
+    (hθ : ∀ u : TangentSpace I x, ‖cov.covariantDBar J j α x u‖ ≤ C_θ * ‖u‖)
+    (hDθ : ∀ a u : TangentSpace I x,
+      ‖(leviCivitaConnection I M).hom cov (cov.covariantDBar J j α) x a u‖ ≤ D_θ * ‖a‖ * ‖u‖)
+    (hj : ∀ a u : TangentSpace I x,
+      ‖(leviCivitaConnection I M).hom (leviCivitaConnection I M) j.toEndomorphism x a u‖ ≤
+        C_j * ‖a‖ * ‖u‖)
+    (hk : ∀ u : TangentSpace I x, |Manifold.hessian I k x u u| ≤ C_k * ‖u‖ ^ 2)
+    (hη : ∀ u : TangentSpace I x,
+      |(mextDerivₗ I 1 (SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) η)).val x
+          ![u, j x u]| ≤ C_η * ‖u‖ ^ 2)
+    (hsC : 2 * (2 * D_θ + C_θ * C_j) ≤ s * C) :
+    r * s * (s * C / 2 - (2 * D_θ + C_θ * C_j)) - (2 * C_k + C_η) ≤
+      -(r / 2) * ‖α x‖ ^ 2 * Φ.val x ![v, j x v] + r * ‖cov α x v‖ ^ 2 +
+        r * (⟪(leviCivitaConnection I M).hom cov (cov.covariantDBar J j α) x v v -
+              J x ((leviCivitaConnection I M).hom cov (cov.covariantDBar J j α) x (j x v) v) -
+              J x (cov.covariantDBar J j α x
+                ((leviCivitaConnection I M).hom (leviCivitaConnection I M) j.toEndomorphism x
+                  v v)),
+            α x⟫_ℝ -
+          2 * ⟪cov α x v, cov.covariantDBar J j α x v⟫_ℝ +
+          2 * ‖cov.covariantDBar J j α x v‖ ^ 2) -
+        (Manifold.hessian I k x v v + Manifold.hessian I k x (j x v) (j x v)) +
+        (mextDerivₗ I 1 (SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) η)).val x
+          ![v, j x v] := by
+  set θ := cov.covariantDBar J j α
+  set Dθ := (leviCivitaConnection I M).hom cov θ x
+  set Dj := (leviCivitaConnection I M).hom (leviCivitaConnection I M) j.toEndomorphism x
+  set X := Dθ v v - J x (Dθ (j x v) v) - J x (θ x (Dj v v))
+  have hjv : ‖j x v‖ = 1 := by
+    rw [← hv, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
+      ← real_inner_self_eq_norm_sq, hj₀]
+  -- The term in `∇θ` and `∇j` is at most `D = 2 D_θ + C_θ C_j` in norm.
+  have hCθ : 0 ≤ C_θ := by simpa [hv] using (norm_nonneg _).trans (hθ v)
+  have hX : ‖X‖ ≤ 2 * D_θ + C_θ * C_j := by
+    have h₁ := hDθ v v
+    have h₂ := hDθ (j x v) v
+    have h₃ : ‖θ x (Dj v v)‖ ≤ C_θ * C_j :=
+      (hθ _).trans (mul_le_mul_of_nonneg_left (by simpa [hv] using hj v v) hCθ)
+    rw [hv] at h₁ h₂
+    rw [hjv] at h₂
+    calc ‖X‖ ≤ ‖Dθ v v‖ + ‖J x (Dθ (j x v) v)‖ + ‖J x (θ x (Dj v v))‖ :=
+          (norm_sub_le _ _).trans (add_le_add_left (norm_sub_le _ _) _)
+      _ ≤ _ := by rw [hL.norm_apply, hL.norm_apply]; linarith
+  have hXα : -(‖α x‖ * (2 * D_θ + C_θ * C_j)) ≤ ⟪X, α x⟫_ℝ := by
+    have := (abs_le.1 (abs_real_inner_le_norm X (α x))).1
+    nlinarith [norm_nonneg (α x)]
+  -- The gradient terms are `|∇_v α - θ(v)|² + |θ(v)|² ≥ 0`.
+  have hgrad : 0 ≤ ‖cov α x v‖ ^ 2 - 2 * ⟪cov α x v, θ x v⟫_ℝ + 2 * ‖θ x v‖ ^ 2 := by
+    nlinarith [norm_sub_sq_real (cov α x v) (θ x v), sq_nonneg ‖cov α x v - θ x v‖,
+      sq_nonneg ‖θ x v‖]
+  have hk₁ := (abs_le.1 (hk v)).2
+  have hk₂ := (abs_le.1 (hk (j x v))).2
+  have hη₁ := (abs_le.1 (hη v)).1
+  rw [hv] at hk₁ hη₁
+  rw [hjv] at hk₂
+  -- The potential is at least `(r / 2) |α|² C`, and `r |α| (|α| C / 2 - D)` increases in `|α| ≥ s`.
+  have hpot : r / 2 * ‖α x‖ ^ 2 * C ≤ -(r / 2) * ‖α x‖ ^ 2 * Φ.val x ![v, j x v] := by
+    nlinarith [mul_nonneg hr (sq_nonneg ‖α x‖)]
+  have hmono : r * s * (s * C / 2 - (2 * D_θ + C_θ * C_j)) ≤
+      r * ‖α x‖ * (‖α x‖ * C / 2 - (2 * D_θ + C_θ * C_j)) := by
+    have h : 0 ≤ (‖α x‖ - s) * (C * (‖α x‖ + s) / 2 - (2 * D_θ + C_θ * C_j)) :=
+      mul_nonneg (sub_nonneg.2 hsα) (by nlinarith [mul_nonneg hC (norm_nonneg (α x))])
+    nlinarith [mul_nonneg hr h]
+  nlinarith [mul_le_mul_of_nonneg_left hXα hr, mul_nonneg hr hgrad]
+
+/-- **Hamilton's maximum principle for the Hermitian barrier, away from the small values of
+`|α|`.** Assume the hypotheses of
+`TauCeti.SeibergWitten.neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq` except its
+barrier condition, and bound `∇*∇j`, `θ = ∂bar_∇ α`, `∇θ`, the Hessian of `k` and `d d*η` on `M`
+by `|∇*∇j| ≤ C_Δ`, `|θ(u)| ≤ C_θ |u|`, `|(∇_a θ)(u)| ≤ D_θ |a| |u|`, `|Hess k (u, u)| ≤ C_k |u|²`
+and `|(d d*η)(u, j u)| ≤ C_η |u|²`. Let `0 ≤ r`, `0 ≤ C` and `D = 2 D_θ + C_θ C_j`, with
+`2 D ≤ s C` and
+
+`C_Δ C_F + 2 n C_j C_K + 16 C_R C_F + 2 C_k + C_η < r s (s C / 2 - D)`,
+
+where `n` is the dimension. Then the barrier condition holds automatically at every point where
+`|α| ≥ s` (`TauCeti.SeibergWitten.sub_le_barrier_of_le_norm`), so it is only needed at the
+minimizing unit vectors `v ∈ T_x M` with value below `-C` and `|α(x)| < s`: if there
+
+`|∇*∇j| |K| + 2 n C_j C_K + 16 C_R C_F < -(r / 2) |α|² Φ(v, j v) + r |∇_v α|²`
+`  + r (⟪(∇_v θ)(v) - J (∇_{j v} θ)(v) - J θ((∇_v j) v), α⟫ - 2 ⟪∇_v α, θ(v)⟫ + 2 |θ(v)|²)`
+`  - (Hess k (v, v) + Hess k (j v, j v)) + (d d*η)(v, j v)`,
+
+then `-C |u|² ≤ Φ(u, j u)` for every tangent vector `u`. -/
+theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_le_norm [I.Boundaryless]
+    [CompactSpace M] (hjo : j.IsCompatibleOrientation o)
+    (hω : mextDerivₗ I 2 (j.kahlerTwoForm hjo.inner_apply_apply) = 0)
+    (hL : cov.IsHermitianLine J) (hα : CMDiff ∞ (T% α))
+    (hf : ∀ y, f y = k y - r / 4 * ‖α y‖ ^ 2) (hΦ : mextDerivₗ I 2 Φ = 0)
+    (hΦη : Φ + SmoothForm.hodgeStar o (show 2 + 2 = 2 + 2 from rfl) Φ =
+      SmoothForm.funSMulₗ f (j.kahlerTwoForm hjo.inner_apply_apply) + η)
+    (hΦL : ∀ x, Φ.val x = -cov.lineCurvatureForm J x)
+    {C_R C_F C_j C_K C_Δ C_θ D_θ C_k C_η C s : ℝ}
+    (hR : ∀ x (u w z : TangentSpace I x),
+      ‖(leviCivitaConnection I M).curvatureTensor x u w z‖ ≤ C_R * ‖u‖ * ‖w‖ * ‖z‖)
+    (hΦC : ∀ x (a c : TangentSpace I x), |Φ.val x ![a, c]| ≤ C_F * ‖a‖ * ‖c‖)
+    (hj : ∀ x (a u : TangentSpace I x),
+      ‖(leviCivitaConnection I M).hom (leviCivitaConnection I M) j.toEndomorphism x a u‖ ≤
+        C_j * ‖a‖ * ‖u‖)
+    (hK : ∀ x (a u : TangentSpace I x),
+      ‖(leviCivitaConnection I M).hom (leviCivitaConnection I M)
+          (SmoothTwoForm.innerOperator Φ) x a u‖ ≤ C_K * ‖a‖ * ‖u‖)
+    (hΔj : ∀ x, ‖((leviCivitaConnection I M).hom (leviCivitaConnection I M)).roughLaplacian
+      (leviCivitaConnection I M) j.toEndomorphism x‖ ≤ C_Δ)
+    (hθ : ∀ x (u : TangentSpace I x), ‖cov.covariantDBar J j α x u‖ ≤ C_θ * ‖u‖)
+    (hDθ : ∀ x (a u : TangentSpace I x),
+      ‖(leviCivitaConnection I M).hom cov (cov.covariantDBar J j α) x a u‖ ≤ D_θ * ‖a‖ * ‖u‖)
+    (hk : ∀ x (u : TangentSpace I x), |Manifold.hessian I k x u u| ≤ C_k * ‖u‖ ^ 2)
+    (hη : ∀ x (u : TangentSpace I x),
+      |(mextDerivₗ I 1 (SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) η)).val x
+          ![u, j x u]| ≤ C_η * ‖u‖ ^ 2)
+    (hr : 0 ≤ r) (hC : 0 ≤ C) (hsC : 2 * (2 * D_θ + C_θ * C_j) ≤ s * C)
+    (hrs : C_Δ * C_F + 2 * finrank ℝ E * C_j * C_K + 16 * C_R * C_F + 2 * C_k + C_η <
+      r * s * (s * C / 2 - (2 * D_θ + C_θ * C_j)))
+    (hΔ : ∀ x (v : TangentSpace I x), ‖v‖ = 1 → ‖α x‖ < s →
+      (∀ y (w : TangentSpace I y), ‖w‖ = 1 → Φ.val x ![v, j x v] ≤ Φ.val y ![w, j y w]) →
+      Φ.val x ![v, j x v] < -C →
+      ‖((leviCivitaConnection I M).hom (leviCivitaConnection I M)).roughLaplacian
+            (leviCivitaConnection I M) j.toEndomorphism x‖ *
+          ‖SmoothTwoForm.innerOperator Φ x‖ +
+        2 * finrank ℝ E * C_j * C_K + 16 * C_R * C_F <
+      -(r / 2) * ‖α x‖ ^ 2 * Φ.val x ![v, j x v] + r * ‖cov α x v‖ ^ 2 +
+        r * (⟪(leviCivitaConnection I M).hom cov (cov.covariantDBar J j α) x v v -
+              J x ((leviCivitaConnection I M).hom cov (cov.covariantDBar J j α) x (j x v) v) -
+              J x (cov.covariantDBar J j α x
+                ((leviCivitaConnection I M).hom (leviCivitaConnection I M) j.toEndomorphism x
+                  v v)),
+            α x⟫_ℝ -
+          2 * ⟪cov α x v, cov.covariantDBar J j α x v⟫_ℝ +
+          2 * ‖cov.covariantDBar J j α x v‖ ^ 2) -
+        (Manifold.hessian I k x v v + Manifold.hessian I k x (j x v) (j x v)) +
+        (mextDerivₗ I 1 (SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) η)).val x
+          ![v, j x v])
+    (x : M) (u : TangentSpace I x) : -C * ‖u‖ ^ 2 ≤ Φ.val x ![u, j x u] := by
+  refine neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq hjo hω hL hα hf hΦ hΦη hΦL
+    hR hΦC hj hK (fun y v hv hmin hlt ↦ ?_) x u
+  rcases lt_or_ge ‖α y‖ s with hαs | hαs
+  · exact hΔ y v hv hαs hmin hlt
+  -- Where `|α| ≥ s`, the barrier terms exceed `r s (s C / 2 - D) - (2 C_k + C_η)`.
+  refine lt_of_lt_of_le ?_ (sub_le_barrier_of_le_norm (hjo.inner_apply_apply y) hL hv hr hC hαs
+    hlt.le (hθ y) (hDθ y) (hj y) (hk y) (hη y) hsC)
+  -- The left side is at most `C_Δ C_F + 2 n C_j C_K + 16 C_R C_F`.
+  have hC_F : 0 ≤ C_F := by simpa [hv] using (abs_nonneg _).trans (hΦC y v v)
+  have hKF := SmoothTwoForm.norm_innerOperator_le Φ hC_F fun a c ↦ by
+    rw [SmoothBundleForm.eval₂_apply]
+    exact hΦC y a c
+  have hΔK : ‖((leviCivitaConnection I M).hom (leviCivitaConnection I M)).roughLaplacian
+        (leviCivitaConnection I M) j.toEndomorphism y‖ * ‖SmoothTwoForm.innerOperator Φ y‖ ≤
+      C_Δ * C_F :=
+    mul_le_mul (hΔj y) hKF (ContinuousLinearMap.opNorm_nonneg _)
+      ((ContinuousLinearMap.opNorm_nonneg _).trans (hΔj y))
+  linarith
+
+/-- **Taubes's Hermitian curvature bound where `|α|` is bounded below.** Under the hypotheses of
+`TauCeti.SeibergWitten.neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_le_norm`
+without its barrier condition, if `s ≤ |α|` on all of `M`, then the Hermitian part of `Φ` is
+bounded below by `-C`: `-C |u|² ≤ Φ(u, j u)` for every tangent vector `u`. -/
+theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_forall_le_norm
+    [I.Boundaryless] [CompactSpace M] (hjo : j.IsCompatibleOrientation o)
+    (hω : mextDerivₗ I 2 (j.kahlerTwoForm hjo.inner_apply_apply) = 0)
+    (hL : cov.IsHermitianLine J) (hα : CMDiff ∞ (T% α))
+    (hf : ∀ y, f y = k y - r / 4 * ‖α y‖ ^ 2) (hΦ : mextDerivₗ I 2 Φ = 0)
+    (hΦη : Φ + SmoothForm.hodgeStar o (show 2 + 2 = 2 + 2 from rfl) Φ =
+      SmoothForm.funSMulₗ f (j.kahlerTwoForm hjo.inner_apply_apply) + η)
+    (hΦL : ∀ x, Φ.val x = -cov.lineCurvatureForm J x)
+    {C_R C_F C_j C_K C_Δ C_θ D_θ C_k C_η C s : ℝ}
+    (hR : ∀ x (u w z : TangentSpace I x),
+      ‖(leviCivitaConnection I M).curvatureTensor x u w z‖ ≤ C_R * ‖u‖ * ‖w‖ * ‖z‖)
+    (hΦC : ∀ x (a c : TangentSpace I x), |Φ.val x ![a, c]| ≤ C_F * ‖a‖ * ‖c‖)
+    (hj : ∀ x (a u : TangentSpace I x),
+      ‖(leviCivitaConnection I M).hom (leviCivitaConnection I M) j.toEndomorphism x a u‖ ≤
+        C_j * ‖a‖ * ‖u‖)
+    (hK : ∀ x (a u : TangentSpace I x),
+      ‖(leviCivitaConnection I M).hom (leviCivitaConnection I M)
+          (SmoothTwoForm.innerOperator Φ) x a u‖ ≤ C_K * ‖a‖ * ‖u‖)
+    (hΔj : ∀ x, ‖((leviCivitaConnection I M).hom (leviCivitaConnection I M)).roughLaplacian
+      (leviCivitaConnection I M) j.toEndomorphism x‖ ≤ C_Δ)
+    (hθ : ∀ x (u : TangentSpace I x), ‖cov.covariantDBar J j α x u‖ ≤ C_θ * ‖u‖)
+    (hDθ : ∀ x (a u : TangentSpace I x),
+      ‖(leviCivitaConnection I M).hom cov (cov.covariantDBar J j α) x a u‖ ≤ D_θ * ‖a‖ * ‖u‖)
+    (hk : ∀ x (u : TangentSpace I x), |Manifold.hessian I k x u u| ≤ C_k * ‖u‖ ^ 2)
+    (hη : ∀ x (u : TangentSpace I x),
+      |(mextDerivₗ I 1 (SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) η)).val x
+          ![u, j x u]| ≤ C_η * ‖u‖ ^ 2)
+    (hr : 0 ≤ r) (hC : 0 ≤ C) (hsC : 2 * (2 * D_θ + C_θ * C_j) ≤ s * C)
+    (hrs : C_Δ * C_F + 2 * finrank ℝ E * C_j * C_K + 16 * C_R * C_F + 2 * C_k + C_η <
+      r * s * (s * C / 2 - (2 * D_θ + C_θ * C_j)))
+    (hsα : ∀ x, s ≤ ‖α x‖) (x : M) (u : TangentSpace I x) :
+    -C * ‖u‖ ^ 2 ≤ Φ.val x ![u, j x u] :=
+  neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_le_norm hjo hω hL hα hf hΦ hΦη
+    hΦL hR hΦC hj hK hΔj hθ hDθ hk hη hr hC hsC hrs
+    (fun y _ _ hαs ↦ ((hsα y).not_gt hαs).elim) x u
 
 end TauCeti.SeibergWitten

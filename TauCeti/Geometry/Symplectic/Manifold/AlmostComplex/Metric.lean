@@ -41,6 +41,8 @@ symplectic form on an oriented four-manifold, these are exactly the metrics of t
 ## Main results
 
 * `TauCeti.SmoothTwoForm.inner_innerOperator_apply`: its defining property.
+* `TauCeti.SmoothTwoForm.norm_innerOperator_le`: a bound `|σ(u, w)| ≤ C |u| |w|` bounds its
+  operator norm by `C`.
 * `TauCeti.SmoothAlmostComplexStructure.toEndomorphism_eq_innerOperator` and
   `TauCeti.SmoothAlmostComplexStructure.eq_of_inner_eq`: a smooth `J` with
   `g(u, v) = σ(u, J v)` is the operator of `σ`, so it is unique.
@@ -155,6 +157,21 @@ theorem innerOperator_apply (σ : SmoothTwoForm I M) (x : M) (u : TangentSpace I
     σ.innerOperator x u =
       twoVectorContraction ((alternatingFormEquiv (TangentSpace I x) 2).symm (σ.val x)) u :=
   (rfl)
+
+/-- If `|σ(u, w)| ≤ C |u| |w|` at `x`, the operator of `σ` at `x` has norm at most `C`. -/
+theorem norm_innerOperator_le (σ : SmoothTwoForm I M) {x : M} {C : ℝ} (hC : 0 ≤ C)
+    (hσ : ∀ u w : TangentSpace I x, |σ.eval₂ x u w| ≤ C * ‖u‖ * ‖w‖) :
+    ‖σ.innerOperator x‖ ≤ C := by
+  refine ContinuousLinearMap.opNorm_le_bound _ hC fun u ↦ ?_
+  set w := σ.innerOperator x u
+  -- `|A u|² = σ(u, A u) ≤ C |u| |A u|`.
+  have h : ‖w‖ ^ 2 ≤ C * ‖u‖ * ‖w‖ := by
+    rw [← real_inner_self_eq_norm_sq, inner_innerOperator_apply]
+    exact (le_abs_self _).trans (hσ u w)
+  rcases (norm_nonneg w).eq_or_lt with hw | hw
+  · rw [← hw]
+    positivity
+  · nlinarith
 
 end SmoothTwoForm
 
