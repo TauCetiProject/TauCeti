@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -179,11 +180,6 @@ private theorem hasCompactSupport_of_graph (hφc : HasCompactSupport φ) {F : �
   HasCompactSupport.intro (hφc.isCompact.image continuous_fst) fun t ht ↦
     hF t fun h ↦ ht ⟨_, h, rfl⟩
 
-/-- A partial derivative of a `C¹` function is continuous. -/
-private theorem continuous_fderiv_apply (hφ : ContDiff ℝ 1 φ) (v : ℝ × ℝ) :
-    Continuous fun q ↦ fderiv ℝ φ q v :=
-  (hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const
-
 /-- A function continuous on `S` containing the points of the curve in `W`, multiplied by the
 trace of a continuous compactly supported `φ` with `tsupport φ ⊆ W`, is integrable. -/
 private theorem integrable_curve_mul (hs : Continuous s) {c : ℝ × ℝ → ℝ} {S : Set (ℝ × ℝ)}
@@ -191,15 +187,12 @@ private theorem integrable_curve_mul (hs : Continuous s) {c : ℝ × ℝ → ℝ
     (hφ : Continuous φ) (hφc : HasCompactSupport φ) (hφW : tsupport φ ⊆ W) :
     Integrable fun t ↦ c (t, s t) * φ (t, s t) := by
   have hγ : Continuous fun t ↦ (t, s t) := by fun_prop
-  have hcont : Continuous fun t ↦ c (t, s t) * φ (t, s t) := by
-    simpa [smul_eq_mul] using
-      (hφ.comp hγ).smul_of_continuousOn_of_tsupport_subset
-        (U := (fun t ↦ (t, s t)) ⁻¹' S)
-        ((tsupport_comp_subset_preimage φ hγ).trans fun t ht ↦ hS t (hφW ht))
-        (hc.comp hγ.continuousOn fun _ ht ↦ ht)
-  exact hcont.integrable_of_hasCompactSupport
-    (hasCompactSupport_of_graph (s := s) hφc fun t ht ↦ by
-      simp [image_eq_zero_of_notMem_tsupport ht])
+  simpa [smul_eq_mul] using (hφ.comp hγ).integrable_smul_of_continuousOn
+    (U := (fun t ↦ (t, s t)) ⁻¹' S)
+    (hasCompactSupport_of_graph (s := s) hφc fun _ ht ↦
+      image_eq_zero_of_notMem_tsupport (f := φ) ht)
+    ((tsupport_comp_subset_preimage φ hγ).trans fun t ht ↦ hS t (hφW ht))
+    (hc.comp hγ.continuousOn fun _ ht ↦ ht)
 
 /-- The weak integrand of `(a, b)` against `φ` is integrable on any closed set `C` where `a` and
 `b` are continuous on `W ∩ C`. -/
@@ -210,9 +203,9 @@ private theorem integrableOn_weakIntegrand {C : Set (ℝ × ℝ)} (hC : IsClosed
   have hK : IsCompact (tsupport φ ∩ C) := hφc.isCompact.inter_right hC
   have hcont : ContinuousOn (fun p ↦ fderiv ℝ φ p (1, 0) * a p + fderiv ℝ φ p (0, 1) * b p)
       (tsupport φ ∩ C) :=
-    (((continuous_fderiv_apply hφ _).continuousOn).mul
+    (((hφ.continuous_fderiv_apply_const one_ne_zero _).continuousOn).mul
       (ha.mono (inter_subset_inter_left C hφW))).add
-      (((continuous_fderiv_apply hφ _).continuousOn).mul
+      (((hφ.continuous_fderiv_apply_const one_ne_zero _).continuousOn).mul
         (hb.mono (inter_subset_inter_left C hφW)))
   have hI := (hcont.integrableOn_compact (μ := volume) hK).integrable_indicator
     hK.isClosed.measurableSet
@@ -234,11 +227,13 @@ private theorem setIntegral_weakIntegrand_of_contDiff (ha : ContDiff ℝ 1 a) (h
       IntegrableOn (fun x ↦ F (t, x)) T :=
     ((hF.comp (Continuous.prodMk_right t)).integrable_of_hasCompactSupport
       (hFc.comp_prodMk_right t)).integrableOn
-  have h₁ := hslice (continuous_fderiv_apply (ha.mul hφ) (1, 0)) (hφc.mul_left.fderiv_apply ℝ _)
-  have h₂ := hslice (continuous_fderiv_apply (hb.mul hφ) (0, 1)) (hφc.mul_left.fderiv_apply ℝ _)
+  have h₁ := hslice ((ha.mul hφ).continuous_fderiv_apply_const one_ne_zero (1, 0))
+    (hφc.mul_left.fderiv_apply ℝ _)
+  have h₂ := hslice ((hb.mul hφ).continuous_fderiv_apply_const one_ne_zero (0, 1))
+    (hφc.mul_left.fderiv_apply ℝ _)
   have h₃ := hslice (F := fun q ↦ (fderiv ℝ a q (1, 0) + fderiv ℝ b q (0, 1)) * φ q)
-    (((continuous_fderiv_apply ha (1, 0)).add (continuous_fderiv_apply hb (0, 1))).mul
-      hφ.continuous) hφc.mul_left
+    (((ha.continuous_fderiv_apply_const one_ne_zero (1, 0)).add
+      (hb.continuous_fderiv_apply_const one_ne_zero (0, 1))).mul hφ.continuous) hφc.mul_left
   rw [← integral_add h₁ h₂, ← integral_sub (by exact h₁.add h₂) h₃]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   dsimp only
@@ -270,12 +265,13 @@ private theorem integral_integral_Ioi_fderiv_mul_of_contDiff (hs : ContDiff ℝ 
       Integrable F :=
     hF.integrable_of_hasCompactSupport (hasCompactSupport_of_graph hφc fun t ht ↦
       h0 t (image_eq_zero_of_notMem_tsupport ht))
-  have i₁ := hi_Ioi (continuous_fderiv_apply hga (1, 0)) (hφc.mul_left.fderiv_apply ℝ _)
+  have i₁ := hi_Ioi (hga.continuous_fderiv_apply_const one_ne_zero (1, 0))
+    (hφc.mul_left.fderiv_apply ℝ _)
   have i₂ : Integrable fun t ↦ -(b (t, s t) * φ (t, s t)) :=
     hcurve (hgb.continuous.comp hγ).neg fun t h ↦ by simp [h]
   have i₃ := hi_Ioi (F := fun q ↦ (fderiv ℝ a q (1, 0) + fderiv ℝ b q (0, 1)) * φ q)
-    (((continuous_fderiv_apply ha (1, 0)).add (continuous_fderiv_apply hb (0, 1))).mul
-      hφ.continuous) hφc.mul_left
+    (((ha.continuous_fderiv_apply_const one_ne_zero (1, 0)).add
+      (hb.continuous_fderiv_apply_const one_ne_zero (0, 1))).mul hφ.continuous) hφc.mul_left
   have j₁ : Integrable fun t ↦ deriv s t * (a (t, s t) * φ (t, s t)) :=
     hcurve ((hs.continuous_deriv le_rfl).mul (hga.continuous.comp hγ)) fun t h ↦ by simp [h]
   have hray (t : ℝ) : ∫ x in Ioi (s t), fderiv ℝ (fun q ↦ b q * φ q) (t, x) (0, 1) =
@@ -673,19 +669,13 @@ theorem integral_integral_fderiv_mul_eq_neg {a b φ : ℝ × ℝ → ℝ} (hW : 
     ∫ t, ∫ x, (fderiv ℝ φ (t, x) (1, 0) * a (t, x) + fderiv ℝ φ (t, x) (0, 1) * b (t, x)) =
       -∫ p, (fderiv ℝ a p (1, 0) + fderiv ℝ b p (0, 1)) * φ p := by
   have hint_l (c : ℝ × ℝ → ℝ) (hc : ContinuousOn c W) (v : ℝ × ℝ) :
-      Integrable fun p ↦ fderiv ℝ φ p v * c p := by
-    have hcont : Continuous fun p ↦ fderiv ℝ φ p v * c p := by
-      simpa [smul_eq_mul, mul_comm] using
-        (continuous_fderiv_apply hφ v).smul_of_continuousOn_of_tsupport_subset
-          ((tsupport_fderiv_apply_subset ℝ v).trans hφW) hc
-    exact hcont.integrable_of_hasCompactSupport (hφc.fderiv_apply ℝ v).mul_right
+      Integrable fun p ↦ fderiv ℝ φ p v * c p :=
+    (hφ.continuous_fderiv_apply_const one_ne_zero v).integrable_mul_of_continuousOn
+      (hφc.fderiv_apply ℝ v) ((tsupport_fderiv_apply_subset ℝ v).trans hφW) hc
   have hint_r (c : ℝ × ℝ → ℝ) (hc : ContDiffOn ℝ 1 c W) (v : ℝ × ℝ) :
       Integrable fun p ↦ fderiv ℝ c p v * φ p := by
-    have hcont : Continuous fun p ↦ fderiv ℝ c p v * φ p := by
-      simpa [smul_eq_mul] using
-        hφ.continuous.smul_of_continuousOn_of_tsupport_subset hφW
-          ((hc.continuousOn_fderiv_of_isOpen hW le_rfl).clm_apply continuousOn_const)
-    exact hcont.integrable_of_hasCompactSupport hφc.mul_left
+    simpa [smul_eq_mul] using hφ.continuous.integrable_smul_of_continuousOn hφc hφW
+      ((hc.continuousOn_fderiv_of_isOpen hW le_rfl).clm_apply continuousOn_const)
   have i₁ := hint_l a ha.continuousOn (1, 0)
   have i₂ := hint_l b hb.continuousOn (0, 1)
   have hsum : Integrable (fun p ↦ fderiv ℝ φ p (1, 0) * a p + fderiv ℝ φ p (0, 1) * b p)
