@@ -1062,12 +1062,6 @@ theorem blockTriangular_scaleRowsBySlopeEval (μ : m → ℤ) {C : Matrix m m K}
     (hC : C.BlockTriangular μ) (z : K) : (scaleRowsBySlopeEval μ C z).BlockTriangular μ :=
   fun i j hij ↦ by simp [hC hij]
 
-/-- Row scaling preserves the vanishing of entries between distinct slope blocks. -/
-theorem scaleRowsBySlopeEval_apply_eq_zero_of_ne {μ : m → ℤ} {C : Matrix m m K}
-    (hC : ∀ i j, μ i ≠ μ j → C i j = 0) (z : K) {i j : m}
-    (hij : μ i ≠ μ j) : scaleRowsBySlopeEval μ C z i j = 0 := by
-  simp [scaleRowsBySlopeEval_apply, hC i j hij]
-
 /-- Pointwise evaluation of a Birkhoff–Guenther matrix with graded part `(μ, C)` and coordinates
 `u : meromorphicGerms.BirkhoffGuentherParam μ K`. -/
 def birkhoffGuentherEval (μ : m → ℤ) (C : Matrix m m K)
