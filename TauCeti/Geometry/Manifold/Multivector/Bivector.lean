@@ -19,7 +19,7 @@ defines the bracket `{f, g} = π(df, dg)` of smooth functions
 (`TauCeti.MultivectorField.poissonBracket`), the alternating biderivation of
 Crainic–Fernandes–Marcut, equation (2.3).
 
-The bracket is antisymmetric (`TauCeti.MultivectorField.neg_poissonBracket`), `ℝ`-bilinear, and a
+The bracket is antisymmetric (`TauCeti.MultivectorField.poissonBracket_skew`), `ℝ`-bilinear, and a
 derivation in each argument: `{f, ·}` is a Mathlib `Derivation`
 (`TauCeti.MultivectorField.poissonBracketDerivation`), the differential followed by the
 `C^∞(M)`-linear map `β ↦ π(df, β)`, so the bracket satisfies the Leibniz rules
@@ -94,14 +94,12 @@ theorem poissonBracketDerivation_apply (π : MultivectorField I M 2) (f g : C^�
       ![mvfderivDerivation I M f, mvfderivDerivation I M g] := by
     funext i
     fin_cases i <;> rfl
-  rw [poissonBracketDerivation, Derivation.coe_comp, LinearMap.coe_comp, Function.comp_apply,
-    Derivation.coeFn_coe, LinearMap.coe_restrictScalars, MultilinearMap.toLinearMap_apply, hupd,
-    AlternatingMap.coe_multilinearMap, poissonBracket]
+  simp [poissonBracketDerivation, poissonBracket, hupd]
 
 variable (π π' : MultivectorField I M 2) (f g h : C^∞⟮I, M; ℝ⟯)
 
 /-- The bracket of a bivector field is antisymmetric. -/
-theorem neg_poissonBracket : -π.poissonBracket g f = π.poissonBracket f g := by
+theorem poissonBracket_skew : -π.poissonBracket g f = π.poissonBracket f g := by
   have hswap : ![mvfderivDerivation I M g, mvfderivDerivation I M f] =
       ![mvfderivDerivation I M f, mvfderivDerivation I M g] ∘ Equiv.swap (0 : Fin 2) 1 := by
     funext i
@@ -120,41 +118,49 @@ theorem poissonBracket_mul_right :
 /-- The bracket is a derivation in its first argument. -/
 theorem poissonBracket_mul_left :
     π.poissonBracket (f * g) h = f * π.poissonBracket g h + g * π.poissonBracket f h := by
-  rw [← neg_poissonBracket, poissonBracket_mul_right, ← neg_poissonBracket π h g,
-    ← neg_poissonBracket π h f]
+  rw [← poissonBracket_skew, poissonBracket_mul_right, ← poissonBracket_skew π h g,
+    ← poissonBracket_skew π h f]
   ring
 
+@[simp]
 theorem poissonBracket_add_right :
     π.poissonBracket f (g + h) = π.poissonBracket f g + π.poissonBracket f h := by
   simp only [← poissonBracketDerivation_apply, map_add]
 
+@[simp]
 theorem poissonBracket_add_left :
     π.poissonBracket (f + g) h = π.poissonBracket f h + π.poissonBracket g h := by
-  rw [← neg_poissonBracket, poissonBracket_add_right, neg_add, neg_poissonBracket,
-    neg_poissonBracket]
+  rw [← poissonBracket_skew, poissonBracket_add_right, neg_add, poissonBracket_skew,
+    poissonBracket_skew]
 
+@[simp]
 theorem poissonBracket_smul_right (c : ℝ) :
     π.poissonBracket f (c • g) = c • π.poissonBracket f g := by
   simp only [← poissonBracketDerivation_apply, Derivation.map_smul]
 
+@[simp]
 theorem poissonBracket_smul_left (c : ℝ) :
     π.poissonBracket (c • f) g = c • π.poissonBracket f g := by
-  rw [← neg_poissonBracket, poissonBracket_smul_right, ← smul_neg, neg_poissonBracket]
+  rw [← poissonBracket_skew, poissonBracket_smul_right, ← smul_neg, poissonBracket_skew]
 
+@[simp]
 theorem poissonBracket_neg_right : π.poissonBracket f (-g) = -π.poissonBracket f g := by
   simp only [← poissonBracketDerivation_apply, map_neg]
 
+@[simp]
 theorem poissonBracket_neg_left : π.poissonBracket (-f) g = -π.poissonBracket f g := by
-  rw [← neg_poissonBracket, poissonBracket_neg_right, neg_poissonBracket]
+  rw [← poissonBracket_skew, poissonBracket_neg_right, poissonBracket_skew]
 
+@[simp]
 theorem poissonBracket_sub_right :
     π.poissonBracket f (g - h) = π.poissonBracket f g - π.poissonBracket f h := by
   simp only [← poissonBracketDerivation_apply, map_sub]
 
+@[simp]
 theorem poissonBracket_sub_left :
     π.poissonBracket (f - g) h = π.poissonBracket f h - π.poissonBracket g h := by
-  rw [← neg_poissonBracket, poissonBracket_sub_right, neg_sub, ← neg_poissonBracket π h f,
-    ← neg_poissonBracket π h g, neg_sub_neg]
+  rw [← poissonBracket_skew, poissonBracket_sub_right, neg_sub, ← poissonBracket_skew π h f,
+    ← poissonBracket_skew π h g, neg_sub_neg]
 
 @[simp]
 theorem poissonBracket_zero_right : π.poissonBracket f 0 = 0 := by
@@ -162,7 +168,7 @@ theorem poissonBracket_zero_right : π.poissonBracket f 0 = 0 := by
 
 @[simp]
 theorem poissonBracket_zero_left : π.poissonBracket 0 g = 0 := by
-  rw [← neg_poissonBracket, poissonBracket_zero_right, neg_zero]
+  rw [← poissonBracket_skew, poissonBracket_zero_right, neg_zero]
 
 @[simp]
 theorem poissonBracket_one_right : π.poissonBracket f 1 = 0 := by
@@ -170,7 +176,7 @@ theorem poissonBracket_one_right : π.poissonBracket f 1 = 0 := by
 
 @[simp]
 theorem poissonBracket_one_left : π.poissonBracket 1 g = 0 := by
-  rw [← neg_poissonBracket, poissonBracket_one_right, neg_zero]
+  rw [← poissonBracket_skew, poissonBracket_one_right, neg_zero]
 
 /-- The bracket with a constant function vanishes. -/
 @[simp]
@@ -182,22 +188,33 @@ theorem poissonBracket_algebraMap_right (c : ℝ) :
 @[simp]
 theorem poissonBracket_algebraMap_left (c : ℝ) :
     π.poissonBracket (algebraMap ℝ C^∞⟮I, M; ℝ⟯ c) g = 0 := by
-  rw [← neg_poissonBracket, poissonBracket_algebraMap_right, neg_zero]
+  rw [← poissonBracket_skew, poissonBracket_algebraMap_right, neg_zero]
 
 /-- The zero bivector field has the zero bracket. -/
 @[simp]
 theorem zero_poissonBracket : (0 : MultivectorField I M 2).poissonBracket f g = 0 := by
   rw [poissonBracket, ContMDiffSection.evalAlternating_zero, _root_.zero_apply]
 
+@[simp]
 theorem add_poissonBracket :
     (π + π').poissonBracket f g = π.poissonBracket f g + π'.poissonBracket f g := by
   simp only [poissonBracket, ContMDiffSection.evalAlternating_add, _root_.add_apply]
 
 /-- Multiplying a bivector field by a smooth function multiplies its bracket by that function. -/
+@[simp]
 theorem smul_poissonBracket (u : C^∞⟮I, M; ℝ⟯) :
     (u • π).poissonBracket f g = u * π.poissonBracket f g := by
   simp only [poissonBracket, ContMDiffSection.evalAlternating_smul, _root_.smul_apply,
     smul_eq_mul]
+
+@[simp]
+theorem neg_poissonBracket : (-π).poissonBracket f g = -π.poissonBracket f g := by
+  simp [poissonBracket]
+
+@[simp]
+theorem sub_poissonBracket :
+    (π - π').poissonBracket f g = π.poissonBracket f g - π'.poissonBracket f g := by
+  simp [poissonBracket]
 
 /-- The bracket is local: its value at `x` only depends on the germs of the two functions at
 `x`. -/

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.Multivector.Bivector
 public import TauCeti.Geometry.Manifold.VectorField.Constant
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Examples: brackets of bivector fields on vector spaces
@@ -31,23 +31,7 @@ open scoped ContDiff
 
 namespace TauCeti.MultivectorField
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- A continuous linear functional on `E`, as a smooth function. -/
-def linearFunction (ℓ : E →L[ℝ] ℝ) : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ :=
-  ⟨ℓ, ℓ.contMDiff⟩
-
-@[simp]
-theorem linearFunction_apply (ℓ : E →L[ℝ] ℝ) (z : E) : linearFunction ℓ z = ℓ z :=
-  (rfl)
-
-/-- The differential of a linear function is the function itself. -/
-theorem mvfderiv_linearFunction_apply (ℓ : E →L[ℝ] ℝ) (z : E) (w : TangentSpace 𝓘(ℝ, E) z) :
-    mvfderiv 𝓘(ℝ, E) (linearFunction ℓ) z w = ℓ w := by
-  rw [mvfderiv_eq_fderiv_apply]
-  exact congr($(ℓ.fderiv) w)
-
-variable [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- The constant bivector field `∂_u ∧ ∂_v` on a vector space `E`. -/
 def constWedge (u v : E) : MultivectorField 𝓘(ℝ, E) E 2 :=
@@ -57,27 +41,20 @@ def constWedge (u v : E) : MultivectorField 𝓘(ℝ, E) E 2 :=
 /-- The constant bivector field `∂_u ∧ ∂_v` brackets two linear functions `ℓ₁`, `ℓ₂` to the
 constant `ℓ₁(u) ℓ₂(v) - ℓ₂(u) ℓ₁(v)`. -/
 theorem constWedge_poissonBracket_apply (u v : E) (ℓ₁ ℓ₂ : E →L[ℝ] ℝ) (z : E) :
-    (constWedge u v).poissonBracket (linearFunction ℓ₁) (linearFunction ℓ₂) z =
+    (constWedge u v).poissonBracket (.ofContDiff ℓ₁ ℓ₁.contDiff) (.ofContDiff ℓ₂ ℓ₂.contDiff) z =
       ℓ₁ u * ℓ₂ v - ℓ₂ u * ℓ₁ v := by
-  rw [constWedge, poissonBracket_apply, wedge_degreeOneEquiv_symm_apply,
-    mvfderiv_linearFunction_apply, mvfderiv_linearFunction_apply, mvfderiv_linearFunction_apply,
-    mvfderiv_linearFunction_apply, constVectorFieldSection_apply, constVectorFieldSection_apply,
-    NormedSpace.fromTangentSpace_symm_apply, NormedSpace.fromTangentSpace_symm_apply]
+  simp [constWedge]
 
 /-- The sharp map of the constant bivector field `∂_u ∧ ∂_v` takes the differential of a linear
 function `ℓ` to the constant vector field `ℓ(u) ∂_v - ℓ(v) ∂_u`. -/
-theorem sharp_constWedge_linearFunction (u v : E) (ℓ : E →L[ℝ] ℝ) :
-    (constWedge u v).sharp (mvfderivDerivation 𝓘(ℝ, E) E (linearFunction ℓ)) =
+theorem sharp_constWedge_mvfderivDerivation (u v : E) (ℓ : E →L[ℝ] ℝ) :
+    (constWedge u v).sharp (mvfderivDerivation 𝓘(ℝ, E) E (.ofContDiff ℓ ℓ.contDiff)) =
       constVectorFieldSection ∞ (ℓ u • v - ℓ v • u) := by
   ext z
   have : SeparatingDual ℝ (TangentSpace 𝓘(ℝ, E) z) := inferInstanceAs (SeparatingDual ℝ E)
   refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun β ↦
     ((constWedge u v).apply_sharp_apply _ z β).trans ?_
-  rw [mvfderivDerivation_apply, constWedge, wedge_degreeOneEquiv_symm_apply,
-    mvfderiv_linearFunction_apply, mvfderiv_linearFunction_apply, constVectorFieldSection_apply,
-    constVectorFieldSection_apply, constVectorFieldSection_apply, map_sub, map_smul, map_smul,
-    map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
-  simp only [NormedSpace.fromTangentSpace_symm_apply]
+  simp [constWedge]
   ring
 
 /-! ### The canonical bivector field `∂_x ∧ ∂_p` on the plane -/
@@ -89,10 +66,12 @@ abbrev planeBivector : MultivectorField 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) 2 :=
   constWedge (1, 0) (0, 1)
 
 /-- The position coordinate `x` on the plane. -/
-abbrev planeX : C^∞⟮𝓘(ℝ, ℝ × ℝ), ℝ × ℝ; ℝ⟯ := linearFunction (.fst ℝ ℝ ℝ)
+abbrev planeX : C^∞⟮𝓘(ℝ, ℝ × ℝ), ℝ × ℝ; ℝ⟯ :=
+  .ofContDiff (ContinuousLinearMap.fst ℝ ℝ ℝ) (ContinuousLinearMap.fst ℝ ℝ ℝ).contDiff
 
 /-- The momentum coordinate `p` on the plane. -/
-abbrev planeP : C^∞⟮𝓘(ℝ, ℝ × ℝ), ℝ × ℝ; ℝ⟯ := linearFunction (.snd ℝ ℝ ℝ)
+abbrev planeP : C^∞⟮𝓘(ℝ, ℝ × ℝ), ℝ × ℝ; ℝ⟯ :=
+  .ofContDiff (ContinuousLinearMap.snd ℝ ℝ ℝ) (ContinuousLinearMap.snd ℝ ℝ ℝ).contDiff
 
 /-- `{x, p} = 1` for the bivector field `∂_x ∧ ∂_p`. -/
 example : planeBivector.poissonBracket planeX planeP = 1 := by
@@ -109,7 +88,7 @@ example : planeBivector.poissonBracket planeP planeX = -1 := by
 /-- The sharp map of `∂_x ∧ ∂_p` takes `dx` to `∂_p`. -/
 example : planeBivector.sharp (mvfderivDerivation 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) planeX) =
     constVectorFieldSection ∞ ((0, 1) : ℝ × ℝ) := by
-  rw [sharp_constWedge_linearFunction]
+  rw [sharp_constWedge_mvfderivDerivation]
   norm_num
 
 end Plane
@@ -121,7 +100,8 @@ section NotPoisson
 local notation "e" => fun i : Fin 3 ↦ (Pi.single i 1 : Fin 3 → ℝ)
 
 /-- The coordinate function `x_i` on `ℝ³`. -/
-abbrev coord (i : Fin 3) : C^∞⟮𝓘(ℝ, Fin 3 → ℝ), Fin 3 → ℝ; ℝ⟯ := linearFunction (.proj i)
+abbrev coord (i : Fin 3) : C^∞⟮𝓘(ℝ, Fin 3 → ℝ), Fin 3 → ℝ; ℝ⟯ :=
+  .ofContDiff _ (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 ↦ ℝ) i).contDiff
 
 /-- The bivector field `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` on `ℝ³`, with coordinates `x = x₀`, `y = x₁`,
 `z = x₂`. -/
@@ -134,7 +114,7 @@ theorem notPoissonBivector_poissonBracket_coord_apply (i j : Fin 3) (z : Fin 3 �
       (e 0 i * e 1 j - e 0 j * e 1 i) + z 1 * (e 1 i * e 2 j - e 1 j * e 2 i) := by
   simp only [notPoissonBivector, add_poissonBracket, smul_poissonBracket, ContMDiffMap.coe_add,
     ContMDiffMap.coe_mul, Pi.add_apply, Pi.mul_apply, constWedge_poissonBracket_apply,
-    linearFunction_apply, ContinuousLinearMap.proj_apply]
+    ContMDiffMap.coe_ofContDiff, ContinuousLinearMap.proj_apply]
 
 theorem notPoissonBivector_poissonBracket_x_y :
     notPoissonBivector.poissonBracket (coord 0) (coord 1) = 1 := by
@@ -163,7 +143,7 @@ theorem notPoissonBivector_jacobiator :
       notPoissonBivector.poissonBracket (coord 2)
         (notPoissonBivector.poissonBracket (coord 0) (coord 1)) = 1 := by
   rw [notPoissonBivector_poissonBracket_y_z,
-    ← neg_poissonBracket notPoissonBivector (coord 2) (coord 0),
+    ← poissonBracket_skew notPoissonBivector (coord 2) (coord 0),
     notPoissonBivector_poissonBracket_x_z, neg_zero, notPoissonBivector_poissonBracket_x_y,
     poissonBracket_zero_right, poissonBracket_one_right,
     add_zero, add_zero]

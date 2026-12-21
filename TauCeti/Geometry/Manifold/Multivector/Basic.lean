@@ -27,8 +27,8 @@ stand:
 In degree one, a multivector field is a smooth vector field: a vector `v` at `x` defines the
 alternating map `α ↦ α v` of one covector, and in finite dimension every such map arises from a
 unique `v` (`TauCeti.MultivectorField.degreeOneEquiv`). The wedge of two vector fields `X`, `Y`
-takes two covectors `α`, `β` to `α(X) β(Y) - β(X) α(Y)`
-(`TauCeti.MultivectorField.wedge_degreeOneEquiv_symm_apply`).
+takes two covectors `α`, `β` to the determinant `α(X) β(Y) - β(X) α(Y)`, by
+`ContMDiffSection.wedge_apply_one_one` and `TauCeti.MultivectorField.degreeOneEquiv_symm_apply`.
 
 ## References
 
@@ -83,14 +83,6 @@ theorem apply_degreeOneEquiv_apply (P : MultivectorField I M 1) (x : M)
     (α : TangentSpace I x →L[ℝ] ℝ) :
     α (degreeOneEquiv I M P x) = P x ![α] := by
   simp [degreeOneEquiv, Matrix.vec_single_eq_const]
-
-/-- The wedge of the degree-one multivector fields of two vector fields `X`, `Y` takes two covectors
-`α`, `β` to the determinant `α(X) β(Y) - β(X) α(Y)`. -/
-theorem wedge_degreeOneEquiv_symm_apply (X Y : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
-    (x : M) (α β : TangentSpace I x →L[ℝ] ℝ) :
-    ((degreeOneEquiv I M).symm X).wedge ((degreeOneEquiv I M).symm Y) x ![α, β] =
-      α (X x) * β (Y x) - β (X x) * α (Y x) := by
-  simp
 
 end MultivectorField
 

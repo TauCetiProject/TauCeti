@@ -17,16 +17,15 @@ The differential `df` of a smooth real function `f` on a manifold `M` is a smoot
 `x ↦ mvfderiv I f x` of the cotangent bundle `fun x ↦ TangentSpace I x →L[ℝ] ℝ`
 (`ContMDiff.contMDiff_totalSpaceMk_mvfderiv`). By the product rule `d(fg) = f dg + g df`, the map
 `f ↦ df` is a derivation of the algebra `C^∞⟮I, M; ℝ⟯` with values in its module of smooth covector
-fields (`TauCeti.mvfderivDerivation`). Its value at a point only depends on the germ of `f` there
-(`TauCeti.mvfderivDerivation_apply_eq_of_eventuallyEq`).
+fields (`TauCeti.mvfderivDerivation`).
 -/
 
 public section
 
 noncomputable section
 
-open Bundle Filter Manifold
-open scoped ContDiff Topology
+open Bundle Manifold
+open scoped ContDiff
 
 namespace TauCeti
 
@@ -60,12 +59,5 @@ def mvfderivDerivation :
 theorem mvfderivDerivation_apply (f : C^∞⟮I, M; ℝ⟯) (x : M) :
     mvfderivDerivation I M f x = mvfderiv I f x :=
   (rfl)
-
-/-- The differential of a smooth function at a point only depends on the germ of the function
-there. -/
-theorem mvfderivDerivation_apply_eq_of_eventuallyEq {f g : C^∞⟮I, M; ℝ⟯} {x : M}
-    (h : (f : M → ℝ) =ᶠ[𝓝 x] g) :
-    mvfderivDerivation I M f x = mvfderivDerivation I M g x := by
-  rw [mvfderivDerivation_apply, mvfderivDerivation_apply, h.mvfderiv_eq]
 
 end TauCeti
