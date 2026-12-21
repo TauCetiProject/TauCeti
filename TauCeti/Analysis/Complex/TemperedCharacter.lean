@@ -39,29 +39,30 @@ theorem existsUnique_positive_twist_isCompact_closure_range (χ : G →ₜ* ℂ�
     ⟨Units.map Complex.ofRealHom.toMonoidHom, Continuous.units_map _ Complex.continuous_ofReal⟩
   let a := (c.comp (m.comp χ))⁻¹
   have ha (g : G) : (a g : ℂ) = ((‖(χ g : ℂ)‖)⁻¹ : ℝ) := by
-    simp [a, c, m, Units.val_inv_eq_inv_val]
-    rfl
+    simp only [a, inv_apply, ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      Units.val_inv_eq_inv_val, Complex.ofReal_inv, inv_inj]
+    -- The local continuous homomorphisms `c` and `m` are constructed from these unit maps.
+    change (Units.map Complex.ofRealHom.toMonoidHom
+      (Units.map normHom.toMonoidHom (χ g)) : ℂ) = _
+    simp only [Units.coe_map, RingHom.coe_toMonoidHom, Complex.ofRealHom_eq_coe]
+    -- The norm homomorphism's monoid-hom projection has the same evaluation.
+    rw [show normHom.toMonoidHom (χ g : ℂ) = ‖(χ g : ℂ)‖ from normHom_apply _]
+  have hnorm (b : G →ₜ* ℂˣ) (g : G) (r : ℝ) (hr : 0 < r) (hbr : (b g : ℂ) = r) :
+      ‖((b * χ) g : ℂ)‖ = r * ‖(χ g : ℂ)‖ := by
+    rw [mul_apply, Units.val_mul, norm_mul, hbr, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos hr]
   refine ⟨a, ⟨fun g ↦ ⟨_, inv_pos.mpr (norm_pos_iff.mpr (χ g).ne_zero), ha g⟩, ?_⟩, ?_⟩
-  · apply (isCompact_closure_range_iff_norm_eq_one (a * χ).toMonoidHom).2
+  · apply (isCompact_closure_range_iff_norm_eq_one (a * χ)).2
     intro g
-    -- Evaluate the underlying monoid homomorphism as the continuous character.
-    change ‖((a * χ) g : ℂ)‖ = 1
-    rw [mul_apply, Units.val_mul, norm_mul, ha, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_pos (inv_pos.mpr (norm_pos_iff.mpr (χ g).ne_zero)),
+    rw [hnorm a g _ (inv_pos.mpr (norm_pos_iff.mpr (χ g).ne_zero)) (ha g),
       inv_mul_cancel₀ (norm_ne_zero_iff.mpr (χ g).ne_zero)]
   · intro b hb
     apply ContinuousMonoidHom.ext
     intro g
     apply Units.ext
     obtain ⟨r, hr, hbr⟩ := hb.1 g
-    have hunit := (isCompact_closure_range_iff_norm_eq_one (b * χ).toMonoidHom).1 hb.2 g
-    -- Express the norm of the twisted character using its two factors.
-    change ‖((b * χ) g : ℂ)‖ = 1 at hunit
-    rw [mul_apply, Units.val_mul, norm_mul, hbr, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_pos hr] at hunit
-    have hr' : r = ‖(χ g : ℂ)‖⁻¹ := by
-      rw [← one_div]
-      exact (eq_div_iff_mul_eq (norm_ne_zero_iff.mpr (χ g).ne_zero)).2 hunit
-    rw [hbr, ha, hr']
+    have hunit := (isCompact_closure_range_iff_norm_eq_one (b * χ)).1 hb.2 g
+    rw [hnorm b g r hr hbr] at hunit
+    rw [hbr, ha, eq_inv_of_mul_eq_one_left hunit]
 
 end TauCeti
