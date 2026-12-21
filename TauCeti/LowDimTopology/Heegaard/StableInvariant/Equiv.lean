@@ -1130,17 +1130,14 @@ theorem toStableObject_hatGradedStableObject
 theorem hatGradedStableObject_add_const (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
     {gr : H.Generator → ℚ} (h : H.IsMaslovGrading χ gr) (c : ℚ) :
     H.hatGradedStableObject hd (h.add_const c) = H.hatGradedStableObject hd h := by
+  rw [hatGradedStableObject_def, hatGradedStableObject_def]
   refine GradedStableObject.mk_eq_mk (-c) (.refl _ _) ?_
   -- Shifting the grading by `gr` by `-c` gives the grading by `gr + c`.
   have hshift : (H.hatGrading (ZMod 2) gr).shift (-c) =
       H.hatGrading (ZMod 2) fun x => gr x + c := by
     simp only [hatGrading, InternalGrading.shift_finsupp, sub_neg_eq_add]
-  -- Both complexes are the hat complex of `H`: state the goal for the identity of that complex, so
-  -- that its two gradings can be rewritten.
-  change (StableHomotopyEquiv.refl (H.hatDifferential χ) (Fintype.card Basepoint)).IsGraded
-    (H.hatGrading (ZMod 2) fun x => gr x + c) ((H.hatGrading (ZMod 2) gr).shift (-c)) 1
-  rw [hshift]
-  exact StableHomotopyEquiv.isGraded_refl _ _ _ _
+  rw [hatGradedStableComplex_grading, hatGradedStableComplex_grading]
+  exact hshift ▸ StableHomotopyEquiv.isGraded_refl _ _ _ _
 
 /-- **The graded stable object is unchanged by a stabilization of type `g`**: for a Maslov grading
 `gr'` of the stabilized diagram, it is that of the original diagram with the Maslov grading
@@ -1153,10 +1150,8 @@ theorem hatGradedStableObject_stabilize (r₀ : Region)
     (H.stabilize r₀).hatGradedStableObject (H.hatDifferential_stabilize_comp_self_eq_zero r₀ hd)
         h' =
       H.hatGradedStableObject hd ((isMaslovGrading_stabilize_iff r₀).1 h') := by
-  refine GradedStableObject.mk_eq_mk
-    (X := (H.stabilize r₀).hatGradedStableComplex _ h')
-    (Y := H.hatGradedStableComplex hd ((isMaslovGrading_stabilize_iff r₀).1 h')) 0
-    (H.hatStableHomotopyEquivStabilize r₀ _) ?_
+  rw [hatGradedStableObject_def, hatGradedStableObject_def]
+  refine GradedStableObject.mk_eq_mk 0 (H.hatStableHomotopyEquivStabilize r₀ _) ?_
   rw [InternalGrading.shift_zero]
   exact H.isGraded_hatStableHomotopyEquivStabilize r₀ _ gr' 1
 
@@ -1170,14 +1165,13 @@ theorem hatGradedStableObject_addBasepoint {r₀ : Region} (hr₀ : r₀ ∈ Set
     (H.addBasepoint r₀).hatGradedStableObject
         (H.hatDifferential_addBasepoint_comp_self_eq_zero hr₀ hd) (h.addBasepoint r₀) =
       H.hatGradedStableObject hd h := by
-  -- The point count of the hat complex of the new diagram is `|Basepoint ⊕ Unit|` by definition
-  -- (`hatStableComplex_pointCount`), which is `|Basepoint| + 1`.
-  have hb : Fintype.card (Basepoint ⊕ Unit) = Fintype.card Basepoint + 1 := by
-    rw [Fintype.card_sum, Fintype.card_unit]
-  refine GradedStableObject.mk_eq_mk
-    (X := (H.addBasepoint r₀).hatGradedStableComplex _ (h.addBasepoint r₀))
-    (Y := H.hatGradedStableComplex hd h) 0
-    (H.hatStableHomotopyEquivAddBasepoint hr₀ _ hb) ?_
+  rw [hatGradedStableObject_def, hatGradedStableObject_def]
+  have hb : ((H.addBasepoint r₀).hatGradedStableComplex
+      (H.hatDifferential_addBasepoint_comp_self_eq_zero hr₀ hd) (h.addBasepoint r₀)).pointCount =
+      (H.hatGradedStableComplex hd h).pointCount + 1 := by
+    simp only [hatGradedStableComplex_toStableComplex, hatStableComplex_pointCount,
+      Fintype.card_sum, Fintype.card_unit]
+  refine GradedStableObject.mk_eq_mk 0 (H.hatStableHomotopyEquivAddBasepoint hr₀ _ hb) ?_
   rw [InternalGrading.shift_zero]
   exact H.isGraded_hatStableHomotopyEquivAddBasepoint hr₀ _ hb gr 1
 

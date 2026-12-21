@@ -338,7 +338,7 @@ theorem addBasepointProdEquiv_symm_eq (r₀ : Region) :
   have hw : (Module.Basis.finTwoProd (ZMod 2)).repr w =
       Finsupp.single 0 w.1 + Finsupp.single 1 w.2 := by
     ext j
-    fin_cases j <;> simp [Module.Basis.finTwoProd]
+    fin_cases j <;> simp
   simp only [LinearEquiv.coe_toLinearMap, addBasepointProdEquiv_symm_tmul, LinearMap.comp_apply,
     LinearMap.lTensor_tmul, hw]
 
