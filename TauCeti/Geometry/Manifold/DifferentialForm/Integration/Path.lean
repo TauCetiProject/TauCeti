@@ -486,9 +486,8 @@ theorem exists_contMDiff_loop_pathIntegral_eq_sub {φ : RoughForm I M F 1}
   have hrev : ContMDiff 𝓘(ℝ, ℝ) I ∞ fun t ↦ γ' (1 - t) :=
     hγ'.comp (by fun_prop : ContDiff ℝ ∞ fun t : ℝ ↦ 1 - t).contMDiff
   have h₂ : ∀ t ≤ 0, γ' (1 - t) = y := fun t ht ↦ hγ'₁ _ (by linarith)
-  refine ⟨_, hγ.curveConcat hrev hγ₁ h₂,
-    by rw [curveConcat_of_le (by norm_num), hγ₀ _ (by norm_num)],
-    by rw [curveConcat_of_lt (by norm_num)]; exact hγ'₀ _ (by norm_num), ?_⟩
+  refine ⟨_, hγ.curveConcat_reverse hγ' hγ₁ hγ'₁, by rw [curveConcat_zero, hγ₀ 0 le_rfl],
+    by rw [curveConcat_one, sub_self, hγ'₀ 0 le_rfl], ?_⟩
   rw [pathIntegral_curveConcat hφ (hγ.of_le (by simp)) (hrev.of_le (by simp)) hγ₁ h₂,
     pathIntegral_comp_sub_left hφ (hγ'.of_le (by simp)), sub_self, sub_zero, sub_eq_add_neg]
 
