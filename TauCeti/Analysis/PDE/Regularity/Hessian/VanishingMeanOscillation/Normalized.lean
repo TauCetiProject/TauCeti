@@ -93,8 +93,9 @@ In the `TauCeti.PDE` namespace:
   instance
   `exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le_of_inner_lt_of_le_mul`.
 
-The forms for coefficients of vanishing mean oscillation of these solvability and regularity
-statements need no normalization: their threshold `λ₀` depends on `a` itself.
+The forms for coefficients of vanishing mean oscillation of these statements need no
+normalization: for the three statements about the shifted equation the threshold `λ₀` depends on
+`a` itself, and the integrability gain without the shift has no constants at all.
 
 ## References
 
