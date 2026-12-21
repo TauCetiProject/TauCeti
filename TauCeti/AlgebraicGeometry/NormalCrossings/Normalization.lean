@@ -130,9 +130,9 @@ private lemma isIso_morphismRestrict_branchToDivisor_nonCrossingCompOpen (i : C.
     subst j
     exact ⟨w, rfl⟩
   exact IdealSheafData.isIso_morphismRestrict_of_comap_eq
-    (ιi ≫ C.branchToDivisor) (C.comp i).subschemeι
+    (ιi ≫ C.branchToDivisor) (C.comp i).subschemeι C.divisor.subschemeι
     (by rw [Category.assoc, C.branchToDivisor_subschemeι, C.sigmaι_branchMap])
-    (C.comp i).ker_subschemeι _ (C.comap_divisor_nonCrossingAmbientOpen i)
+    _ (by simpa only [IdealSheafData.ker_subschemeι] using C.comap_divisor_nonCrossingAmbientOpen i)
 
 /-- `C.branchToDivisor` is an isomorphism over `C.nonCrossingOpen`. -/
 instance isIso_morphismRestrict_branchToDivisor_nonCrossingOpen :
@@ -226,7 +226,7 @@ inclusion into the divisor. -/
 theorem IsTransverse.quasiCompact_nonCrossingOpen_ι {C : X.SNCData} (hC : C.IsTransverse) :
     QuasiCompact C.nonCrossingOpen.ι := by
   have := hC.isRegular_branches
-  exact C.branchToDivisor.quasiCompact_ι_of_isIso_morphismRestrict C.nonCrossingOpen
+  exact C.branchToDivisor.quasiCompact_ι_of_surjective_morphismRestrict C.nonCrossingOpen
 
 /-- **Normalization of a strict normal crossings divisor.** For a transverse datum,
 `C.branches` is canonically the relative normalization of `C.divisor.subscheme`

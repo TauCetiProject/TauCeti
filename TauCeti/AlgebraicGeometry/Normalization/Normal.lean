@@ -200,10 +200,10 @@ theorem Hom.isIso_normalizationDesc_of_isIso_morphismRestrict
     {T Y : Scheme.{u}} (f₂ : T ⟶ Y) [IsIntegralHom f₂]
     [IsLocallyNoetherian T] [IsNormalScheme T]
     (U : Y.Opens) (hpre : Dense (f₂ ⁻¹ᵁ U : Set T)) [IsIso (f₂ ∣_ U)] :
-    haveI := f₂.quasiCompact_ι_of_isIso_morphismRestrict U
+    haveI := f₂.quasiCompact_ι_of_surjective_morphismRestrict U
     IsIso (U.ι.normalizationDesc (inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι) f₂
       (by rw [Category.assoc, ← morphismRestrict_ι, IsIso.inv_hom_id_assoc])) := by
-  have := f₂.quasiCompact_ι_of_isIso_morphismRestrict U
+  have := f₂.quasiCompact_ι_of_surjective_morphismRestrict U
   have hcomp : U.ι = (inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι) ≫ f₂ := by
     rw [Category.assoc, ← morphismRestrict_ι, IsIso.inv_hom_id_assoc]
   let a := inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι

@@ -419,7 +419,8 @@ theorem iInf_comp_eq_divisor {C : X.SNCData} (hC : C.IsTransverse)
         ⨅ i ∈ (Finset.univ : Finset {i // x ∈ (C.comp i).support}),
           Ideal.span {(f i : X.presheaf.stalk x)} by simp]
     refine (Ideal.biInf_span_singleton_eq_prod Finset.univ (fun i ↦ (f i : X.presheaf.stalk x)) ?_
-      fun _ _ _ _ hij ↦ Ideal.notMem_span_singleton_of_linearIndependent_toCotangent f hli hij).le
+      fun _ _ _ _ hij ↦ Ideal.notMem_span_singleton_of_linearIndependent_toCotangent
+        (maximalIdeal _) f hli hij).le
     intro i _
     have hquot := hC.isRegularLocalRing_quotient (J := {i.val}) (Finset.singleton_nonempty i.val)
       (by simpa [C.support_stratum] using i.property)

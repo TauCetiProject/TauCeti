@@ -70,19 +70,19 @@ theorem linearIndependent_toCotangent_iff (x : ι → I) :
 
 /-- Lifts of distinct linearly independent cotangent vectors cannot be multiples of each other. -/
 theorem notMem_span_singleton_of_linearIndependent_toCotangent
-    [IsLocalRing R] {α : Type*} (f : α → IsLocalRing.maximalIdeal R)
-    (hli : LinearIndependent (IsLocalRing.ResidueField R) fun i ↦
-      (IsLocalRing.maximalIdeal R).toCotangent (f i))
+    [Nontrivial (R ⧸ I)] {α : Type*} (f : α → I)
+    (hli : LinearIndependent (R ⧸ I) fun i ↦
+      I.toCotangent (f i))
     {i j : α} (hij : i ≠ j) :
     (f i : R) ∉ Ideal.span {(f j : R)} := by
   intro hmem
   obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp hmem
-  have hcot : (IsLocalRing.maximalIdeal R).toCotangent (f i) =
-      IsLocalRing.residue R r • (IsLocalRing.maximalIdeal R).toCotangent (f j) := by
+  have hcot : I.toCotangent (f i) =
+      Ideal.Quotient.mk I r • I.toCotangent (f j) := by
     have hsub : f i = r • f j := Subtype.ext (by simp [hr, mul_comm])
-    rw [hsub, map_smul, ← IsLocalRing.ResidueField.algebraMap_eq,
+    rw [hsub, map_smul, ← Ideal.Quotient.algebraMap_eq,
       IsScalarTower.algebraMap_smul]
-  exact hij (hli.eq_of_smul_apply_eq_smul_apply 1 (IsLocalRing.residue R r) i j one_ne_zero
+  exact hij (hli.eq_of_smul_apply_eq_smul_apply 1 (Ideal.Quotient.mk I r) i j one_ne_zero
     (by simpa using hcot))
 
 /-- Let `x₀, …, x_d ∈ I` have linearly independent images in `I/I²`, and let `J` be the image of `I`
