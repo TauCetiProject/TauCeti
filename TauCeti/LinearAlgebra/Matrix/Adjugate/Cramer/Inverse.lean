@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Projection
+public import TauCeti.Data.Matrix.ExtendByZero
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Cramer.Kernel
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.InnerInverse
@@ -80,7 +81,7 @@ variable [CommRing R] (A : Matrix m n R) (P : κ ↪ m) (Q : κ ↪ n)
 and the columns `Q`: the matrix whose entry at `(Q a, P b)` is the entry `(a, b)` of
 `adjugate A_{P,Q}`, and whose other entries vanish. -/
 noncomputable def minorAdjugate : Matrix n m R :=
-  of fun k i ↦ extend Q (fun a ↦ extend P (adjugate (A.submatrix P Q) a) 0 i) 0 k
+  (adjugate (A.submatrix P Q)).extendByZero Q P
 
 /-- The *minor inverse* of `A` with respect to the square submatrix `A_{P,Q}`: the matrix whose
 entry at `(Q a, P b)` is the entry `(a, b)` of `A_{P,Q}⁻¹`, and whose other entries vanish. It is
@@ -95,23 +96,20 @@ theorem minorInv_def :
 /-- On the rows `Q` and the columns `P`, the minor adjugate is the adjugate of `A_{P,Q}`. -/
 @[simp]
 theorem minorAdjugate_apply_embedding (a b : κ) :
-    A.minorAdjugate P Q (Q a) (P b) = adjugate (A.submatrix P Q) a b := by
-  simp [minorAdjugate, Q.injective.extend_apply, P.injective.extend_apply]
+    A.minorAdjugate P Q (Q a) (P b) = adjugate (A.submatrix P Q) a b :=
+  extendByZero_apply _ Q P a b
 
 /-- The rows of the minor adjugate off `Q` vanish. -/
 @[simp]
 theorem minorAdjugate_apply_of_notMem_range_left {k : n} (hk : k ∉ Set.range Q) (i : m) :
-    A.minorAdjugate P Q k i = 0 := by
-  simp [minorAdjugate, extend_apply' _ _ _ hk]
+    A.minorAdjugate P Q k i = 0 :=
+  extendByZero_apply_of_notMem_range_left _ Q P hk i
 
 /-- The columns of the minor adjugate off `P` vanish. -/
 @[simp]
 theorem minorAdjugate_apply_of_notMem_range_right (k : n) {i : m} (hi : i ∉ Set.range P) :
-    A.minorAdjugate P Q k i = 0 := by
-  by_cases hk : k ∈ Set.range Q
-  · obtain ⟨a, rfl⟩ := hk
-    simp [minorAdjugate, Q.injective.extend_apply, extend_apply' _ _ _ hi]
-  · exact A.minorAdjugate_apply_of_notMem_range_left P Q hk i
+    A.minorAdjugate P Q k i = 0 :=
+  extendByZero_apply_of_notMem_range_right _ Q P k hi
 
 /-- On the rows `Q` and the columns `P`, the minor inverse is the inverse of `A_{P,Q}`. -/
 @[simp]
@@ -133,17 +131,8 @@ theorem minorInv_apply_of_notMem_range_right (k : n) {i : m} (hi : i ∉ Set.ran
 
 /-- The minor adjugate of the transpose is the transpose of the minor adjugate. -/
 theorem transpose_minorAdjugate : (A.minorAdjugate P Q)ᵀ = Aᵀ.minorAdjugate Q P := by
-  ext i k
-  by_cases hi : i ∈ Set.range P
-  · obtain ⟨b, rfl⟩ := hi
-    by_cases hk : k ∈ Set.range Q
-    · obtain ⟨a, rfl⟩ := hk
-      rw [transpose_apply, minorAdjugate_apply_embedding, minorAdjugate_apply_embedding,
-        ← transpose_submatrix, ← adjugate_transpose, transpose_apply]
-    · rw [transpose_apply, A.minorAdjugate_apply_of_notMem_range_left P Q hk,
-        Aᵀ.minorAdjugate_apply_of_notMem_range_right Q P _ hk]
-  · rw [transpose_apply, A.minorAdjugate_apply_of_notMem_range_right P Q _ hi,
-      Aᵀ.minorAdjugate_apply_of_notMem_range_left Q P hi]
+  rw [minorAdjugate, minorAdjugate, transpose_extendByZero, adjugate_transpose,
+    transpose_submatrix]
 
 /-- The minor inverse of the transpose is the transpose of the minor inverse. -/
 theorem transpose_minorInv : (A.minorInv P Q)ᵀ = Aᵀ.minorInv Q P := by
@@ -158,7 +147,7 @@ theorem minorAdjugate_mul_apply [Fintype m] (k l : n) :
   by_cases hk : k ∈ Set.range Q
   · obtain ⟨a, rfl⟩ := hk
     rw [Q.injective.extend_apply, cramer_eq_adjugate_mulVec, Matrix.mul_apply]
-    simpa [minorAdjugate, Q.injective.extend_apply, dotProduct, mulVec] using
+    simpa [minorAdjugate, extendByZero_apply_row, dotProduct, mulVec] using
       extend_zero_dotProduct P.injective (adjugate (A.submatrix P Q) a) fun i ↦ A i l
   · rw [extend_apply' _ _ _ hk, Matrix.mul_apply]
     simp [A.minorAdjugate_apply_of_notMem_range_left P Q hk]
@@ -218,17 +207,8 @@ theorem minorInv_mul_mul_minorInv [Fintype m] [Fintype n] :
 /-- The minor adjugate commutes with ring homomorphisms applied to the entries. -/
 theorem _root_.RingHom.map_minorAdjugate [CommRing S] (f : R →+* S) :
     (A.minorAdjugate P Q).map f = (A.map f).minorAdjugate P Q := by
-  ext k i
-  by_cases hk : k ∈ Set.range Q
-  · obtain ⟨a, rfl⟩ := hk
-    by_cases hi : i ∈ Set.range P
-    · obtain ⟨b, rfl⟩ := hi
-      rw [map_apply, minorAdjugate_apply_embedding, minorAdjugate_apply_embedding,
-        submatrix_map, ← f.mapMatrix_apply, ← f.map_adjugate, f.mapMatrix_apply, map_apply]
-    · simp [A.minorAdjugate_apply_of_notMem_range_right P Q _ hi,
-        (A.map f).minorAdjugate_apply_of_notMem_range_right P Q _ hi]
-  · simp [A.minorAdjugate_apply_of_notMem_range_left P Q hk,
-      (A.map f).minorAdjugate_apply_of_notMem_range_left P Q hk]
+  rw [minorAdjugate, minorAdjugate, extendByZero_map _ _ _ f.map_zero, ← f.mapMatrix_apply,
+    f.map_adjugate, f.mapMatrix_apply, submatrix_map]
 
 variable {A P Q} in
 /-- If `δ = det A_{P,Q}` is a unit, the minor inverse `G` satisfies
