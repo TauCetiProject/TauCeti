@@ -40,7 +40,7 @@ for its left regular action, and hence to its nonamenability.
 Finally, the file splits off the leading power of a generator `b`: every element factors as
 `b ^ k * g'` with `g'` beginning with neither `b` nor `b⁻¹`, and when `g` does not begin with the
 inverse of the letter `b ^ sign k`, nothing cancels in `b ^ k * g`. In particular nothing cancels
-in a product of two or three powers of generators in which consecutive generators are distinct.
+in a product of powers of two distinct generators.
 
 ## Main results
 
@@ -60,8 +60,8 @@ in a product of two or three powers of generators in which consecutive generator
   reduced word of `g`.
 * `FreeGroup.exists_eq_of_zpow_mul`: every element is `b ^ k * g'` with `g'` beginning with
   neither `b` nor `b⁻¹`.
-* `FreeGroup.norm_of_zpow_mul_of_zpow`, `FreeGroup.norm_of_zpow_mul_of_zpow_mul_of_zpow`: nothing
-  cancels in a product of powers of generators in which consecutive generators are distinct.
+* `FreeGroup.norm_of_zpow_mul_of_zpow`: nothing cancels in a product of powers of two distinct
+  generators.
 
 ## References
 
@@ -261,16 +261,6 @@ theorem of_zpow_notMem_startsWith {a : α} (hab : a ≠ b) (k : ℤ) (s : Bool) 
 theorem norm_of_zpow_mul_of_zpow {a : α} (hab : a ≠ b) (k l : ℤ) :
     norm (of a ^ k * of b ^ l) = k.natAbs + l.natAbs := by
   rw [norm_of_zpow_mul (of_zpow_notMem_startsWith hab.symm _ _), norm_of_zpow]
-
-/-- In a product `a ^ k * b ^ l * c ^ m` with `a ≠ b`, `b ≠ c` and `l ≠ 0` nothing cancels: its
-word length is `|k| + |l| + |m|`. The generators `a` and `c` may coincide. -/
-theorem norm_of_zpow_mul_of_zpow_mul_of_zpow {a c : α} {l : ℤ} (hab : a ≠ b) (hbc : b ≠ c)
-    (hl : l ≠ 0) (k m : ℤ) :
-    norm (of a ^ k * of b ^ l * of c ^ m) = k.natAbs + l.natAbs + m.natAbs := by
-  have hbcm := of_zpow_mul_mem_startsWith hl (of_zpow_notMem_startsWith hbc.symm m _)
-  have hnot : of b ^ l * of c ^ m ∉ startsWith (a, !decide (0 ≤ k)) := fun h =>
-    Set.disjoint_left.1 (startsWith.disjoint_iff_ne.2 (by simp [hab.symm])) hbcm h
-  rw [mul_assoc, norm_of_zpow_mul hnot, norm_of_zpow_mul_of_zpow hbc, add_assoc]
 
 end LeadingPower
 

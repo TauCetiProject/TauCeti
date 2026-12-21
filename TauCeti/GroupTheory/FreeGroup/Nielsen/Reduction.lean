@@ -492,50 +492,51 @@ private theorem eq_of_of_zpow_mul_of_zpow_ne_one (hf : Function.Injective f) {i 
   · exact h'
   · exact absurd (by rw [zpow_neg, mul_inv_cancel]) h
 
+/-- Nothing cancels in the product of two signed entries of the tuple `i ↦ of (f i) ^ n i`, for
+`f` injective, unless the product is trivial. -/
+private theorem cancelLength_eq_zero_of_mem_signedEntries_of_zpow (hf : Function.Injective f)
+    {u v : FreeGroup α}
+    (hu : u ∈ Set.range (fun i => of (f i) ^ n i) ∪ (Set.range fun i => of (f i) ^ n i)⁻¹)
+    (hv : v ∈ Set.range (fun i => of (f i) ^ n i) ∪ (Set.range fun i => of (f i) ^ n i)⁻¹)
+    (huv : u * v ≠ 1) : cancelLength u v = 0 := by
+  have h := norm_mul_add_two_mul_cancelLength u v
+  obtain ⟨i, e, he, rfl⟩ := exists_of_mem_signedEntries_of_zpow hu
+  obtain ⟨j, e', he', rfl⟩ := exists_of_mem_signedEntries_of_zpow hv
+  by_cases hij : f i = f j
+  · obtain rfl := eq_of_of_zpow_mul_of_zpow_ne_one hf he he' hij huv
+    rw [hij] at h ⊢
+    rw [← zpow_add] at h
+    simp only [norm_of_zpow] at h
+    lia
+  · rw [norm_of_zpow_mul_of_zpow hij] at h
+    simp only [norm_of_zpow] at h
+    lia
+
 /-- **Powers of distinct generators are Nielsen reduced**: for an injective `f : ι → α` and
 nonzero exponents `n i`, the tuple `i ↦ of (f i) ^ n i` is Nielsen reduced. For instance
 `(g₀ ^ 2, g₁)` is Nielsen reduced, although it does not generate `FreeGroup (Fin 2)`. -/
 theorem isNielsenReduced_of_zpow (hf : Function.Injective f) (hn : ∀ i, n i ≠ 0) :
     IsNielsenReduced fun i => of (f i) ^ n i := by
-  -- Every signed entry is a nontrivial power of a generator, and signed entries for the same
-  -- generator either cancel or coincide, so the norms of the products are explicit.
-  have hne {i : ι} {e : ℤ} (he : e.natAbs = (n i).natAbs) : e ≠ 0 := by
-    have := hn i
-    lia
+  -- Nothing cancels between signed entries whose product is nontrivial, so norms add up.
   refine IsNielsenReduced.mk' (fun i => ?_) (fun u v hu hv huv => ?_)
     (fun u v w hu hv hw huv hvw => ?_)
   · rw [Ne, ← norm_eq_zero, norm_of_zpow, Int.natAbs_eq_zero]
     exact hn i
-  · obtain ⟨i, e, he, rfl⟩ := exists_of_mem_signedEntries_of_zpow hu
-    obtain ⟨j, e', he', rfl⟩ := exists_of_mem_signedEntries_of_zpow hv
-    by_cases hij : f i = f j
-    · obtain rfl := eq_of_of_zpow_mul_of_zpow_ne_one hf he he' hij huv
-      rw [hij, ← zpow_add, norm_of_zpow, norm_of_zpow]
+  · have h := norm_mul_add_two_mul_cancelLength u v
+    rw [cancelLength_eq_zero_of_mem_signedEntries_of_zpow hf hu hv huv] at h
+    lia
+  · have h₁ := cancelLength_eq_zero_of_mem_signedEntries_of_zpow hf hu hv huv
+    have h₂ := cancelLength_eq_zero_of_mem_signedEntries_of_zpow hf hv hw hvw
+    have hv₀ : 0 < norm v := by
+      obtain ⟨j, e, he, rfl⟩ := exists_of_mem_signedEntries_of_zpow hv
+      have := hn j
+      rw [norm_of_zpow]
       lia
-    · rw [norm_of_zpow_mul_of_zpow hij, norm_of_zpow]
-      lia
-  · obtain ⟨i, e, he, rfl⟩ := exists_of_mem_signedEntries_of_zpow hu
-    obtain ⟨j, e', he', rfl⟩ := exists_of_mem_signedEntries_of_zpow hv
-    obtain ⟨k, e'', he'', rfl⟩ := exists_of_mem_signedEntries_of_zpow hw
-    have h₁ := hne he
-    have h₂ := hne he'
-    have h₃ := hne he''
-    simp only [norm_of_zpow]
-    by_cases hij : f i = f j <;> by_cases hjk : f j = f k
-    · obtain rfl := eq_of_of_zpow_mul_of_zpow_ne_one hf he he' hij huv
-      obtain rfl := eq_of_of_zpow_mul_of_zpow_ne_one hf he' he'' hjk hvw
-      rw [hij, hjk, ← zpow_add, ← zpow_add, norm_of_zpow]
-      lia
-    · obtain rfl := eq_of_of_zpow_mul_of_zpow_ne_one hf he he' hij huv
-      rw [hij, ← zpow_add, norm_of_zpow_mul_of_zpow hjk]
-      lia
-    · obtain rfl := eq_of_of_zpow_mul_of_zpow_ne_one hf he' he'' hjk hvw
-      rw [hjk, mul_assoc, ← zpow_add, norm_of_zpow_mul_of_zpow (hjk ▸ hij)]
-      lia
-    · rw [norm_of_zpow_mul_of_zpow_mul_of_zpow hij hjk h₂]
-      lia
+    have h := norm_mul_mul_of_cancelLength_add_lt (x := u) (y := v) (z := w) (by lia)
+    lia
 
 /-- The basis of a free group is Nielsen reduced. -/
+@[simp]
 theorem isNielsenReduced_of : IsNielsenReduced (of : α → FreeGroup α) := by
   simpa using isNielsenReduced_of_zpow (f := id) (n := fun _ => 1) Function.injective_id
     fun _ => one_ne_zero
