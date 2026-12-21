@@ -21,7 +21,12 @@ Over a finite field of characteristic `p`, the upper-unitriangular group is a Sy
 `p`-subgroup and its normalizer is the upper-triangular group. In dimension two this
 identifies Sylow subgroups equivariantly with points of the projective line. The subgroup
 at a point is the unipotent radical of its stabilizer, so counting these subgroups gives
-`q + 1` over a field of order `q`. See Serre (1972), §2.3, p. 280.
+`q + 1` over a field of order `q`.
+
+## References
+
+* J.-P. Serre, *Propriétés galoisiennes des points d'ordre fini des courbes elliptiques*,
+  Invent. Math. 15 (1972), 259–331, §2.3, p. 280.
 -/
 
 public section
