@@ -16,12 +16,14 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 /-!
 # Finite coefficient reconstruction for vector-valued modular functions
 
-A finite-dimensional family with finitely many coordinates and fixed periodic meromorphic
-gauges is determined by finitely many Laurent coefficients. The selected
+A finite-dimensional family with finitely many coordinates and meromorphic cusp gauges
+is determined by finitely many Laurent coefficients. The selected
 coefficients may be chosen as a nonsingular square minor, and hence recover every member of the
 family exactly. The period `w` is a positive cusp width, not the modular weight.
-The hypotheses require holomorphy on the upper half-plane, periodicity after removing each
-coordinate shift, and meromorphy of those gauges at the cusp. No modular transformation law
+The hypotheses require holomorphy on the upper half-plane and meromorphy of the shifted
+gauges at the cusp. Periodicity is unnecessary for this finite-family reconstruction: local
+inversion of the `q`-parameter and holomorphic continuation give coefficient uniqueness.
+No modular transformation law
 is assumed, and the chosen upper coefficient bound depends on the actual family.
 
 ## References
@@ -29,8 +31,12 @@ is assumed, and the chosen upper coefficient bound depends on the actual family.
 * Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
   [arXiv:1310.4458v1](https://arxiv.org/abs/1310.4458v1), §2.2, printed pp. 5–6,
   Definition 2.2 and equation (12), for the convention `X = q^λ ∑ X(n) q^n` and the
-  periodic gauge `q^(-λ) X`. The finite-family separation and inverse-matrix reconstruction
+  periodic gauge `q^(-λ) X`. The generic hypotheses below do not require that periodicity.
+  The finite-family separation and inverse-matrix reconstruction
   below are proved independently; they do not assert the full admissible-multiplier theory.
+* Jiří Lebl, *Guide to Cultivating Complex Analysis: Working the Complex Field*,
+  version 1.10 (November 5, 2026), §2.4.4i, printed pp. 49–50, Theorem 2.4.7,
+  for identity on a connected domain from equality on a nonempty open subset.
 
 This contribution was aided by Muse Spark and Codex.
 -/
@@ -74,13 +80,12 @@ theorem shiftedGauge_smul (w : ℝ) (r : I → ℂ) (c : ℂ) (F : ℍ → I →
   simp only [shiftedGauge, Pi.smul_apply, smul_eq_mul]
   ring
 
-/-- Analytic hypotheses on a space of vector-valued functions: positive period, holomorphy,
-periodicity of the shifted gauges, and meromorphy at the cusp. -/
+/-- Analytic hypotheses on a space of vector-valued functions: positive width, holomorphy
+on the upper half-plane, and meromorphy of the shifted gauges at the cusp. -/
 structure IsShiftedMeromorphicFamily (w : ℝ) (r : I → ℂ)
     (E : Submodule ℂ (ℍ → I → ℂ)) : Prop where
   width_pos : 0 < w
   holomorphic : ∀ F : E, ∀ i, MDiff fun τ ↦ F.val τ i
-  periodic : ∀ F : E, ∀ i, Periodic (shiftedGauge w r F.val i ∘ ofComplex) w
   meromorphic : ∀ F : E, ∀ i, MeromorphicAt (cuspFunction w (shiftedGauge w r F.val i)) 0
 
 variable {w : ℝ} {r : I → ℂ} {E : Submodule ℂ (ℍ → I → ℂ)}
@@ -133,6 +138,68 @@ theorem mdifferentiable_shiftedGauge (F : ℍ → I → ℂ) (i : I)
     differentiable_id.const_mul _
   exact (hlin.cexp.mdifferentiable.comp mdifferentiable_coe).mul hF
 
+private theorem invQParam_qParam_local {h : ℝ} (hh : 0 < h) {z : ℂ}
+    (hz₁ : -Real.pi < (2 * Real.pi * Complex.I * z / (h : ℂ)).im)
+    (hz₂ : (2 * Real.pi * Complex.I * z / (h : ℂ)).im ≤ Real.pi) :
+    Periodic.invQParam h (Periodic.qParam h z) = z := by
+  rw [Periodic.invQParam, Periodic.qParam, Complex.log_exp hz₁ hz₂]
+  have hh' : (h : ℂ) ≠ 0 := by exact_mod_cast hh.ne'
+  field_simp
+
+private theorem local_zero_of_zero_cusp_germ {h : ℝ} {f : ℍ → ℂ} (hh : 0 < h)
+    (hf : ∀ᶠ q in 𝓝[≠] 0, cuspFunction h f q = 0) :
+    ∃ z₀ : ℂ, 0 < z₀.im ∧ f ∘ ofComplex =ᶠ[𝓝 z₀] 0 := by
+  have ht : Tendsto (fun τ : ℍ ↦ Periodic.qParam h τ) atImInfty (𝓝[≠] 0) :=
+    tendsto_nhdsWithin_iff.mpr ⟨qParam_tendsto_atImInfty hh,
+      .of_forall fun τ ↦ Periodic.qParam_ne_zero _⟩
+  have high := ht.eventually hf
+  change {τ : ℍ | cuspFunction h f (Periodic.qParam h τ) = 0} ∈ atImInfty at high
+  obtain ⟨A, hA⟩ := (UpperHalfPlane.atImInfty_mem _).mp high
+  let B := max A 0
+  let z₀ : ℂ := Complex.I * (B + 1)
+  have hz₀ : z₀.im = B + 1 := by simp [z₀]
+  have hB : 0 ≤ B := le_max_right _ _
+  have hc : Continuous (fun z : ℂ ↦ (2 * Real.pi * Complex.I * z / (h : ℂ)).im) := by
+    fun_prop
+  have hlin : (2 * Real.pi * Complex.I * z₀ / (h : ℂ)).im = 0 := by
+    simp [z₀, Complex.div_ofReal_im, Complex.mul_im, Complex.mul_re]
+  have hheight : ∀ᶠ z in 𝓝 z₀, B < z.im :=
+    (isOpen_lt continuous_const Complex.continuous_im).mem_nhds
+      (by change B < z₀.im; rw [hz₀]; linarith)
+  have hlo : ∀ᶠ z in 𝓝 z₀, -Real.pi < (2 * Real.pi * Complex.I * z / (h : ℂ)).im :=
+    (isOpen_lt continuous_const hc).mem_nhds (by
+      change -Real.pi < (2 * Real.pi * Complex.I * z₀ / (h : ℂ)).im
+      rw [hlin]
+      linarith [Real.pi_pos])
+  have hhi : ∀ᶠ z in 𝓝 z₀, (2 * Real.pi * Complex.I * z / (h : ℂ)).im < Real.pi :=
+    (isOpen_lt hc continuous_const).mem_nhds (by
+      change (2 * Real.pi * Complex.I * z₀ / (h : ℂ)).im < Real.pi
+      rw [hlin]
+      exact Real.pi_pos)
+  refine ⟨z₀, by rw [hz₀]; linarith, ?_⟩
+  filter_upwards [hheight, hlo, hhi] with z hz hzl hzh
+  let τ : ℍ := ⟨z, lt_of_le_of_lt hB hz⟩
+  have hv := hA τ (le_trans (le_max_left A 0) hz.le)
+  change cuspFunction h f (Periodic.qParam h z) = 0 at hv
+  rw [cuspFunction_of_ne_zero (Periodic.qParam_ne_zero (h := h) z),
+    invQParam_qParam_local hh hzl hzh.le] at hv
+  exact hv
+
+/-- At positive width, the full Laurent series detects a globally holomorphic function,
+provided its native cusp germ is meromorphic; no periodicity assumption is required. -/
+private theorem eq_zero_without_periodicity {h : ℝ} {f : ℍ → ℂ} (hh : 0 < h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (hhol : MDiff f)
+    (hz : laurentQExpansion h f = 0) : f = 0 := by
+  obtain ⟨z₀, hz₀, hlocal⟩ := local_zero_of_zero_cusp_germ hh
+    ((laurentQExpansion_eq_zero_iff hf).mp hz)
+  have han : AnalyticOnNhd ℂ (f ∘ ofComplex) upperHalfPlaneSet :=
+    (UpperHalfPlane.mdifferentiable_iff.mp hhol).analyticOnNhd isOpen_upperHalfPlaneSet
+  have he := han.eqOn_of_preconnected_of_eventuallyEq (g := (0 : ℂ → ℂ)) analyticOnNhd_const
+    (convex_halfSpace_im_gt 0).isPreconnected hz₀ hlocal
+  funext τ
+  simpa only [Function.comp_apply, ofComplex_apply, Pi.zero_apply] using he τ.im_pos
+
+
 /-- If every coefficient of a family member vanishes, then the actual vector-valued function is
 zero on the whole upper half-plane. -/
 theorem eq_zero_of_forall_familyCoefficient_eq_zero
@@ -143,10 +210,8 @@ theorem eq_zero_of_forall_familyCoefficient_eq_zero
   have hseries : laurentQExpansion w (shiftedGauge w r F.val i) = 0 := by
     ext n
     simpa [familyCoefficient] using hF i n
-  have hg := eq_of_laurentQExpansion_eq H.width_pos (H.periodic F i)
-    (by intro z; rfl) (H.meromorphic F i) (meromorphicAt_cuspFunction_const (h := w) 0)
-    (mdifferentiable_shiftedGauge F.val i (H.holomorphic F i)) mdifferentiable_const
-    (by simpa using hseries)
+  have hg := eq_zero_without_periodicity H.width_pos (H.meromorphic F i)
+    (mdifferentiable_shiftedGauge F.val i (H.holomorphic F i)) hseries
   have hvalue := congrFun hg τ
   simp only [shiftedGauge] at hvalue
   exact (mul_eq_zero.mp hvalue).resolve_left (Complex.exp_ne_zero _)
