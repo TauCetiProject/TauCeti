@@ -80,7 +80,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {L : ℝ} {e : M → F}
 
@@ -136,7 +136,7 @@ private theorem nonneg_and_lintegral_floerEnergyDensity_le_cappedExchange
     filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz _ using hz
   exact ⟨hE0, (lintegral_mono_set' hS₁S).trans (hEl 0)⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M]
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
 /-- If maps `uₙ` converge pointwise to `v` on `S₁ \ Z` for a finite set `Z`, then, far out on the
 input end at `1`, the values `e(uₙ(φ_1(s, 0)))` converge to `e(v(φ_1(s, 0)))`: these points lie in
@@ -147,13 +147,12 @@ private theorem eventually_tendsto_endChart_one {u : ℕ → ℝ × ℝ → M} {
       Tendsto (fun n ↦ u n z) atTop (𝓝 (v z))) :
     ∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (endChart one (s, 0)))) atTop
       (𝓝 (e (v (endChart one (s, 0))))) := by
-  obtain ⟨a, -, U, -, hUZ, -, hUa⟩ := exists_isOpen_subset_sdiff_forall_lt one Z 0
-  filter_upwards [eventually_gt_atTop a] with s hs
-  have hz := hUZ (hUa (s, 0) hs)
-  rw [positiveEndChart_of_endSign_eq_one endSign_one] at hz
-  exact (he.tendsto _).comp (hpt _ ⟨(mem_thricePuncturedSphereReal_iff.1 hz.1).2, hz.2⟩)
+  refine (eventually_tendsto_positiveEndChart (fun z hz ↦
+    hpt z ⟨(mem_thricePuncturedSphereReal_iff.1 hz.1).2, hz.2⟩) one).mono fun s hs ↦ ?_
+  rw [← positiveEndChart_of_endSign_eq_one endSign_one]
+  exact (he.tendsto _).comp (hs 0)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M]
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
 /-- If maps `uₙ` converge to `v` on `S₁ \ Z`, for a finite set `Z`, locally uniformly after
 applying `e`, with `v` continuous there, and parameters `cₙ` converge to `c₀ ∈ [0, 1]`, then, far
@@ -189,7 +188,7 @@ variable {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (Tangent
   {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
 /-- **Solutions of the left capping family converge to a broken configuration.** Let `ω` be a
-nondegenerate two-form on a closed manifold `M` with an analytic atlas, and let
+nondegenerate two-form on a closed smooth manifold `M`, and let
 `K_c = TauCeti.Floer.cappedExchangePerturbation H L c` be the input-exchange family capped at `0`,
 at a fixed neck length `L > 4`, on the capped domain `S₁ = ℂ ∖ {1}`, for parameters `c` in a
 compact window `C ⊆ [0, 1]`. Let the structures `J_c(z, x)` on the tangent spaces of `M` satisfy

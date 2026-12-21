@@ -119,8 +119,8 @@ lemma ι_cechTotalComplexShiftIso_hom_f (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (
         (((HomologicalComplex.extendMap
             ((cechComplexFunctorMapIso U (shiftFunctor _ y)).inv.app P)
               ComplexShape.embeddingUpNat).f p).f q ≫
-          (((shiftFunctor _ y).mapHomologicalComplexExtendObjIso _
-            ((cechComplexFunctor U).obj P)).inv.f p).f q ≫
+          ((HomologicalComplex.mapExtendIso (shiftFunctor _ y) ((cechComplexFunctor U).obj P)
+            _).inv.f p).f q ≫
           (shiftFunctor₂XXIso _ p q y q' hq').hom ≫
           ιTotal _ (ComplexShape.up ℤ) p q' n' (by dsimp; lia) ≫
           (CochainComplex.shiftFunctorObjXIso _ y n n' hn').inv) := by
@@ -210,8 +210,7 @@ theorem cechTotalComplexAugmentation_comp_cechTotalComplexShiftIso_hom {T : C}
       ← HomologicalComplex.comp_f, Iso.hom_inv_id_app, HomologicalComplex.id_f]
     exact Category.comp_id _
   rw [HomologicalComplex.extendMap_f _ _ (i := 0) (i' := (0 : ℤ)) rfl,
-    Functor.mapHomologicalComplexExtendObjIso_inv_f,
-    Functor.mapHomologicalComplexExtendXIso_inv _ _ (i := 0) (i' := (0 : ℤ)) rfl]
+    HomologicalComplex.mapExtendIso_inv_f _ _ _ (j := 0) (j' := (0 : ℤ)) rfl]
   simp only [HomologicalComplex.comp_f, Category.assoc]
   -- the Čech complex of `P[y]` also appears through the whiskering in `cechComplexFunctorMapIso`
   dsimp only [Functor.comp_obj, Functor.whiskeringRight_obj_obj]

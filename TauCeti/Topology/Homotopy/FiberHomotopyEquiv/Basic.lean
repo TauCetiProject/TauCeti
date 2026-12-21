@@ -42,6 +42,8 @@ equivalence restricts to a homotopy equivalence of the fibres over each point
 
 ## Main results
 
+* `TauCeti.mapsTo_preimage_homotopyWith`: a homotopy through maps over `B` keeps the preimage of
+  any subset of `B` inside itself at every time.
 * `ContinuousMap.homotopic_of_fiber`: a homotopy of maps to the total space staying over one point
   is a homotopy of maps into the fiber.
 
@@ -112,6 +114,13 @@ theorem fiberMap_id {p : C(E, B)} (b : B) :
 theorem apply_homotopyWith {p : C(E, B)} {f₀ f₁ : C(E, E)}
     (H : HomotopyWith f₀ f₁ fun f ↦ p.comp f = p) (t : I) (e : E) : p (H (t, e)) = p e :=
   congr($(H.prop' t) e)
+
+/-- A homotopy through maps over `B` keeps the preimage of any subset of `B` inside itself at every
+time. -/
+theorem mapsTo_preimage_homotopyWith {p : C(E, B)} {f₀ f₁ : C(E, E)}
+    (H : HomotopyWith f₀ f₁ fun f ↦ p.comp f = p) (S : Set B) (t : I) :
+    Set.MapsTo (fun x ↦ H (t, x)) (p ⁻¹' S) (p ⁻¹' S) := fun x hx ↦ by
+  rwa [Set.mem_preimage, apply_homotopyWith H t x]
 
 /-- A homotopy through maps over `B` restricts to a homotopy through maps over `S` between the
 restrictions to the preimage of `S`. -/

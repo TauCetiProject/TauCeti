@@ -270,6 +270,12 @@ def _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv
   -- group is `Γ(N, ⊤)` by definition in `Mathlib.AlgebraicGeometry.Modules.Tilde`.
   AddEquiv.refl _
 
+/-- The additive identification of global sections preserves the underlying element. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv_apply
+    {A : CommRingCat.{u}} (N : (Spec A).Modules) (x : moduleSpecΓFunctor.obj N) :
+    N.moduleSpecΓAddEquiv x = x := by
+  rfl
+
 /-- `moduleSpecΓAddEquiv` intertwines `moduleSpecΓFunctor.map ψ` with `ψ.app ⊤`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.moduleSpecΓAddEquiv_naturality
     {A : CommRingCat.{u}} {N₁ N₂ : (Spec A).Modules} (ψ : N₁ ⟶ N₂)

@@ -218,8 +218,9 @@ private theorem directMap_eq_id_of_ν_eq (M : BrownModel B b H R P ind)
   exact DGLocalSystem.restrictScalarsEquiv_pullbackId_inv_app_apply R 𝓕 _
 
 /-- **A lift of the identity.** A Brown model `M` at `b` carries a lift `(ν, k)` of the identity of
-`B` from `M` to itself whose direct map is the identity, read on `𝓕` through the identification
-`id^* 𝓕 = 𝓕` (`TauCeti.DGLocalSystem.pullbackId`), for every DG local system `𝓕` on `(B, b)`. -/
+`B` from `M` to itself, with the rows of the identity continuation cocycle, whose direct map is the
+identity, read on `𝓕` through the identification `id^* 𝓕 = 𝓕` (`TauCeti.DGLocalSystem.pullbackId`),
+for every DG local system `𝓕` on `(B, b)`. -/
 theorem exists_rowFiniteContinuationCocycle_map_homotopy_id (M : BrownModel B b H R P ind) :
     ∃ (ν : RowFiniteContinuationCocycle
         (M.cocycle.map (loopChainMap R (.id B) (ContinuousMap.id_apply b))) M.cocycle)
@@ -232,6 +233,7 @@ theorem exists_rowFiniteContinuationCocycle_map_homotopy_id (M : BrownModel B b 
         cubicalChainModuleLinearMap R (MoorePathFrom.map (.id B) (ContinuousMap.id_apply b))
             (M.comparison x) -
           linearCombination (loopChainAlgebra B b R) M.comparison (ν.ν x)) ∧
+      ν.ν = (RowFiniteContinuationCocycle.refl M.cocycle (loopChain_isDGAlgebra B b R)).ν ∧
       ∀ 𝓕 : DGLocalSystem.{uM} B b R,
         M.cocycle.coefficientCochainComplexMap _ _ ((DGLocalSystem.pullbackId R).inv.app 𝓕) ≫
           ν.directMap 𝓕 = 𝟙 _ := by
@@ -243,7 +245,8 @@ theorem exists_rowFiniteContinuationCocycle_map_homotopy_id (M : BrownModel B b 
   set ι := RowFiniteContinuationCocycle.refl M.cocycle (loopChain_isDGAlgebra B b R) with hι
   refine ⟨.ofTotalGrading ι.ν ι.ν_mem_rowFiniteTotalGrading fun x ↦ by
       rw [hm x]
-      exact (ι.continuation x).symm, 0, fun _ ↦ zero_mem _, fun x ↦ ?_, fun 𝓕 ↦ ?_⟩
+      exact (ι.continuation x).symm, 0, fun _ ↦ zero_mem _, fun x ↦ ?_,
+    RowFiniteContinuationCocycle.ofTotalGrading_ν _ _ _, fun 𝓕 ↦ ?_⟩
   · -- Pushing forward along the identity of the based path space is the identity.
     have hid : MoorePathFrom.map (.id B) (ContinuousMap.id_apply b) = .id _ :=
       ContinuousMap.ext MoorePathFrom.map_id
@@ -272,7 +275,7 @@ theorem nonempty_homotopy_directMap_id (M : BrownModel B b H R P ind)
     Nonempty (Homotopy
       (M.cocycle.coefficientCochainComplexMap _ _ ((DGLocalSystem.pullbackId R).inv.app 𝓕) ≫
         ν.directMap 𝓕) (𝟙 _)) := by
-  obtain ⟨ν', k', hk'_mem, hk', hdirect⟩ := M.exists_rowFiniteContinuationCocycle_map_homotopy_id
+  obtain ⟨ν', k', hk'_mem, hk', -, hdirect⟩ := M.exists_rowFiniteContinuationCocycle_map_homotopy_id
   obtain ⟨h⟩ := M.nonempty_homotopy_directMap M ν ν' hk_mem hk hk'_mem hk' 𝓕
   rw [← hdirect 𝓕]
   exact ⟨h.compLeft _⟩
@@ -376,9 +379,10 @@ private theorem directMap_comp_eq_of_ν_eq (M : BrownModel B b H R P ind)
 /-- **A lift of a composite map.** Let `M`, `N` and `O` be Brown models at `b`, `b'` and `b''`, and
 `φ : B → B'` and `ψ : B' → B''` maps with `φ b = b'` and `ψ b' = b''`. Given a lift `(ν_φ, k_φ)` of
 `φ` from `M` to `N` and a lift `(ν_ψ, k_ψ)` of `ψ` from `N` to `O`, there is a lift `(ν, k)` of
-`ψ ∘ φ` from `M` to `O` whose direct map is the composite of the direct maps along `ν_φ` and
-`ν_ψ`: for every DG local system `𝓕` on `(B'', b'')`, read through the identification
-`φ^* ψ^* 𝓕 = (ψ ∘ φ)^* 𝓕` (`TauCeti.DGLocalSystem.pullbackComp`). -/
+`ψ ∘ φ` from `M` to `O`, with the rows of the composite of the image of `ν_φ` under `C_*(Ωψ)` and
+`ν_ψ`, whose direct map is the composite of the direct maps along `ν_φ` and `ν_ψ`: for every DG
+local system `𝓕` on `(B'', b'')`, read through the identification `φ^* ψ^* 𝓕 = (ψ ∘ φ)^* 𝓕`
+(`TauCeti.DGLocalSystem.pullbackComp`). -/
 theorem exists_rowFiniteContinuationCocycle_map_homotopy_comp (M : BrownModel B b H R P ind)
     (N : BrownModel B' b' H R Q indQ) (O : BrownModel B'' b'' H R S indS) {φ : C(B, B')}
     {hb : φ b = b'} {ψ : C(B', B'')} {hb' : ψ b' = b''}
@@ -413,6 +417,7 @@ theorem exists_rowFiniteContinuationCocycle_map_homotopy_comp (M : BrownModel B 
             (MoorePathFrom.map (ψ.comp φ) (by rw [ContinuousMap.comp_apply, hb, hb']))
             (M.comparison x) -
           linearCombination (loopChainAlgebra B'' b'' R) O.comparison (ν.ν x)) ∧
+      ν.ν = ((νφ.map (loopChainMap R ψ hb')).comp νψ (loopChain_isDGAlgebra B'' b'' R)).ν ∧
       ∀ 𝓕 : DGLocalSystem.{uM} B'' b'' R,
         M.cocycle.coefficientCochainComplexMap _ _
             ((DGLocalSystem.pullbackComp R ψ φ hb' hb).inv.app 𝓕) ≫ ν.directMap 𝓕 =
@@ -439,7 +444,8 @@ theorem exists_rowFiniteContinuationCocycle_map_homotopy_comp (M : BrownModel B 
     fun x ↦ cubicalChainModuleLinearMap R (MoorePathFrom.map ψ hb') (kφ x) +
       rowFiniteSignedMap (R := R) (A := loopChainAlgebra B'' b'' R)
         (𝒜 := cubicalChainGrading (MooreLoopSpace B'' b'') R) kψ
-        ((νφ.map (loopChainMap R ψ hb')).ν x), fun x ↦ ?_, fun x ↦ ?_, fun 𝓕 ↦ ?_⟩
+        ((νφ.map (loopChainMap R ψ hb')).ν x), fun x ↦ ?_, fun x ↦ ?_,
+    RowFiniteContinuationCocycle.ofTotalGrading_ν _ _ _, fun 𝓕 ↦ ?_⟩
   · refine add_mem (cubicalChainModuleLinearMap_mem _ (hkφ_mem x)) ?_
     convert rowFiniteSignedMap_mem_of_forall_mem_support (R := R) (A := loopChainAlgebra B'' b'' R)
       (𝒜 := cubicalChainGrading (MooreLoopSpace B'' b'') R)
@@ -502,8 +508,8 @@ theorem nonempty_homotopy_directMap_comp (M : BrownModel B b H R P ind)
       (M.cocycle.coefficientCochainComplexMap _ _
         ((DGLocalSystem.pullbackComp R ψ φ hb' hb).inv.app 𝓕) ≫ ν.directMap 𝓕)
       (νφ.directMap ((DGLocalSystem.pullback R ψ hb').obj 𝓕) ≫ νψ.directMap 𝓕)) := by
-  obtain ⟨ν', k', hk'_mem, hk', hdirect⟩ := M.exists_rowFiniteContinuationCocycle_map_homotopy_comp
-    N O νφ hkφ_mem hkφ νψ hkψ_mem hkψ
+  obtain ⟨ν', k', hk'_mem, hk', -, hdirect⟩ :=
+    M.exists_rowFiniteContinuationCocycle_map_homotopy_comp N O νφ hkφ_mem hkφ νψ hkψ_mem hkψ
   obtain ⟨h⟩ := M.nonempty_homotopy_directMap O ν ν' hk_mem hk hk'_mem hk' 𝓕
   rw [← hdirect 𝓕]
   exact ⟨h.compLeft _⟩

@@ -33,6 +33,8 @@ import TauCeti.Data.Nat.Periodic.Basic
 * `TauCeti.pow_eq_self_of_sq_eq_one_of_odd`: if `x ^ 2 = 1`, every odd power of `x` is `x`.
 * `TauCeti.mul_zpow_mul_mul_zpow`: in a commutative group, integer powers of monomials
   `a ^ i * b ^ j` multiply by adding their exponent vectors.
+* `TauCeti.conj_zpow_eq_zpow_iff`: in a commutative group, `y * x ^ n * y⁻¹ = x ^ m` if and only if
+  `x ^ (m - n) = 1`.
 * `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow`: in a commutative monoid, a natural power of a product
   times the first factor gives consecutive monomial exponents.
 * `TauCeti.eq_mul_zpow_sub_iff_mul_zpow_eq`: in a group, `a = b * h ^ (n - m)` if and only if
@@ -210,6 +212,11 @@ theorem zpow_neg_natCast_mul {M : Type*} [DivisionMonoid M] (x : M) (s : ℕ) (a
     x ^ (-(s * a)) = (x ^ (-a)) ^ s := by
   rw [← Int.mul_neg, zpow_mul', zpow_natCast]
 
+/-- Raising an integral power commutes with the given natural power. -/
+theorem zpow_pow_eq_of_pow_eq {G : Type*} [DivisionMonoid G] {p q : G} {r : ℕ}
+    (hp : p ^ r = q) (k : ℤ) : (p ^ k) ^ r = q ^ k := by
+  rw [← zpow_natCast, zpow_comm, zpow_natCast, hp]
+
 end TauCeti
 
 /-- A surjective multiplicative map preserves surjectivity of the `n`-th power map. For instance,
@@ -290,5 +297,10 @@ theorem powSucc_eq_pow {M : Type*} [Monoid M] (x : M) (n : ℕ) : powSucc x n = 
   | succ n ih => rw [powSucc_succ, ih, ← pow_succ]
 
 end PowSucc
+
+/-- In a commutative group, the equation `y * x ^ n * y⁻¹ = x ^ m` is a condition on `x` only. -/
+theorem conj_zpow_eq_zpow_iff {M : Type*} [CommGroup M] {m n : ℤ} {x y : M} :
+    y * x ^ n * y⁻¹ = x ^ m ↔ x ^ (m - n) = 1 := by
+  rw [mul_inv_cancel_comm, zpow_sub, mul_inv_eq_one, eq_comm]
 
 end TauCeti

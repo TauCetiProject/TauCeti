@@ -156,8 +156,8 @@ so the homology is the chain group, spanned by the single generator. -/
 theorem finrank_hatHomology_genusZero :
     Module.finrank (ZMod 2)
       ((genusZero B).hatHomology (fun _ => 2) hatDifferential_genusZero_comp_self_eq_zero) = 1 := by
-  rw [(((genusZero B).hatDifferential fun _ => 2).homologyEquivOfEqZero _
-      hatDifferential_genusZero).finrank_eq, Module.finrank_finsupp_self, Fintype.card_unique]
+  rw [finrank_hatHomology_of_hatDifferential_eq_zero hatDifferential_genusZero,
+    Fintype.card_unique]
 
 /-- **The graded Euler characteristic of `HFK̂` of the unknot is `1`**, its Alexander polynomial:
 the single generator has Maslov and Alexander gradings `0`. -/

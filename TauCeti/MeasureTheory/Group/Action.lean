@@ -66,6 +66,12 @@ section Restrict
 
 variable {G X : Type*} [SMul G X] {m : MeasurableSpace X} {μ : Measure X}
 
+/-- If each scalar acts by a measure-preserving map, the measure is invariant. -/
+@[to_additive /-- If each translation preserves the measure, the measure is invariant. -/]
+theorem SMulInvariantMeasure.of_measurePreserving
+    (hp : ∀ c : G, MeasurePreserving (fun x : X ↦ c • x) μ μ) : SMulInvariantMeasure G X μ :=
+  ⟨fun c _ hs ↦ (hp c).measure_preimage hs.nullMeasurableSet⟩
+
 /-- The restriction of an invariant measure to a measurable set that is invariant up to null
 sets is invariant. -/
 theorem SMulInvariantMeasure.restrict [SMulInvariantMeasure G X μ]

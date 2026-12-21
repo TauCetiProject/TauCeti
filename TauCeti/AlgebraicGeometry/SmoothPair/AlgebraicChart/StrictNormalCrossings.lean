@@ -202,18 +202,6 @@ theorem isRelativeStrictNormalCrossings {K : Type u} [Field K] {R : CommRingCat.
 
 end AlgebraicChart
 
-section Model
-
-variable (K : Type u) [Field K]
-
-/-- The strict normal crossings datum of coordinate hyperplanes `X_0⋯X_{r-1} = 0` in `𝔸ⁿ_K`. -/
-noncomputable abbrev modelSNCData (n r : ℕ) (hr : r ≤ n) :
-    (Spec (CommRingCat.of (MvPolynomial (Fin n) K))).SNCData :=
-  AlgebraicChart.sncData (R := CommRingCat.of (MvPolynomial (Fin n) K))
-    (modelAlgebraicChart K n r hr)
-
-end Model
-
 open _root_.MvPolynomial in
 /-- **Coordinate hyperplanes are strict normal crossings.** The ideal sheaf of `X_0 ⋯ X_{r-1}` on
 affine `n`-space over a field, for `r ≤ n`, is a strict normal crossings divisor. For `n = r = 2`

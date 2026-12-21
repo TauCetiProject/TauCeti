@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 public import TauCeti.RepresentationTheory.BrauerCharacter.Recognition
+import TauCeti.Data.ZMod.Two
 import TauCeti.RepresentationTheory.Augmentation.Semisimple
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -130,14 +131,6 @@ theorem brauerCharacter_prod_dual_cubeRootLine [IsDomain L] (hp : p.Coprime 3)
 theorem orderOf_ofAdd_one : orderOf (Multiplicative.ofAdd (1 : ZMod 2)) = 2 := by
   rw [orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one]
 
-/-- Every element of `C₂` is `1` or the generator. -/
-private theorem eq_one_or_eq_ofAdd_one (g : Multiplicative (ZMod 2)) :
-    g = 1 ∨ g = Multiplicative.ofAdd 1 := by
-  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective g
-  fin_cases x
-  · exact .inl rfl
-  · exact .inr rfl
-
 variable {m : ℕ} [NeZero m] (τ₂ : rootsOfUnity m (ZMod 2) ≃* rootsOfUnity m L)
 
 /-- The regular representation of `C₂` over `𝔽₂` has Brauer character `2` at `1`. -/
@@ -166,7 +159,7 @@ theorem brauerCharacter_regular_eq_trivial :
       (ofMulAction (ZMod 2) (Multiplicative (ZMod 2)) (Multiplicative (ZMod 2))) =
       brauerCharacter 2 τ₂ (trivial (ZMod 2) (Multiplicative (ZMod 2)) (ZMod 2 × ZMod 2)) := by
   funext g
-  obtain rfl | rfl := eq_one_or_eq_ofAdd_one g
+  obtain rfl | rfl := g.eq_one_or_eq_ofAdd_one
   · rw [brauerCharacter_regular_one, brauerCharacter_trivial_one]
   · rw [brauerCharacter_ofAdd_one, brauerCharacter_ofAdd_one]
 
@@ -188,7 +181,7 @@ theorem nonempty_equiv_semisimplification_regular_trivial {F : Type*} [Field F] 
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   refine (nonempty_equiv_semisimplification_iff_brauerCharacter_eq 2 τ₁ fun g hg ↦ ?_).2
     (brauerCharacter_regular_eq_trivial τ₁)
-  obtain rfl | rfl := eq_one_or_eq_ofAdd_one g
+  obtain rfl | rfl := g.eq_one_or_eq_ofAdd_one
   · simp
   · rw [orderOf_ofAdd_one] at hg
     exact absurd hg (by decide)

@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.FreeProbability.Law.Cumulant
+public import TauCeti.Probability.FreeProbability.Law.MultiplicativeConvolution
 public import TauCeti.Probability.Moments.WeakConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
-# Weak continuity of free cumulants and free additive convolution
+# Weak continuity of free cumulants and free convolutions
 
 The free cumulants `κ_n(μ)` of a measure `μ` on `ℝ` and its moments `m_k(μ) = ∫ x ^ k dμ`
 determine each other through finitely many terms: for `n ≥ 1`, `κ_n(μ)` is a polynomial in the
@@ -30,6 +30,13 @@ needed. When the supports of the `μᵢ` and the `νᵢ` lie in a common compact
 set, weak convergence of the factors implies convergence of their moments, so free additive
 convolution is weakly continuous on probability measures with uniformly bounded supports. The
 same holds for the free convolution powers `μ^{⊞N}`.
+
+For free multiplicative convolution, the moment of order `n ≥ 1` of `μ ⊠ ν` is
+`∑_{π ∈ NC(n)} (∏_{B ∈ π} κ_{|B|}(μ)) ∏_{B ∈ K(π)} ∫ x^{|B|} dν`, a polynomial in the moments of
+`μ` and `ν` of orders `1, …, n`. So the same arguments show that `⊠` is weakly continuous on
+compactly supported probability measures, the first factor on `[0, ∞)`, with uniformly bounded
+supports, and that convergence of the moments of positive order of the factors suffices without a
+common bound.
 
 ## Main results
 
@@ -51,10 +58,15 @@ same holds for the free convolution powers `μ^{⊞N}`.
 * `MeasureTheory.ProbabilityMeasure.tendsto_freeConvPow_of_tendsto_integral_pow` and
   `MeasureTheory.ProbabilityMeasure.tendsto_freeConvPow`: the same for the free convolution powers
   `μ ↦ μ^{⊞N}`.
+* `MeasureTheory.ProbabilityMeasure.tendsto_integral_pow_freeMulConv`,
+  `MeasureTheory.ProbabilityMeasure.tendsto_freeMulConv_of_tendsto_integral_pow` and
+  `MeasureTheory.ProbabilityMeasure.tendsto_freeMulConv`: the same for free multiplicative
+  convolution `μ ⊠ ν`.
 
 ## References
 
-* A. Nica, R. Speicher, *Lectures on the Combinatorics of Free Probability*, Lectures 11 and 12.
+* A. Nica, R. Speicher, *Lectures on the Combinatorics of Free Probability*, Lectures 11, 12
+  and 14.
 * H. Bercovici, D. Voiculescu, *Free convolution of measures with unbounded support*, Indiana
   Univ. Math. J. 42 (1993), for the continuity of `⊞` without a bound on the supports.
 -/
@@ -244,5 +256,88 @@ theorem tendsto_freeConvPow {μs : ι → ProbabilityMeasure ℝ} {μ : Probabil
       (𝓝 ⟨(μ : Measure ℝ).freeConvPow N, Measure.isProbabilityMeasure_freeConvPow hμ N⟩) :=
   tendsto_freeConvPow_of_tendsto_integral_pow hμs hμ
     (fun n _ ↦ tendsto_integral_pow_of_tendsto h hK hμK n) N
+
+/-! ### Free multiplicative convolution -/
+
+/-- **Moments of free multiplicative convolutions.** Let `μᵢ`, `νᵢ`, `μ` and `ν` be probability
+measures on `ℝ`, with `μ` and `ν` compactly supported, `μ` concentrated on `[0, ∞)`, and `μᵢ` and
+`νᵢ` eventually compactly supported, with `μᵢ` eventually concentrated on `[0, ∞)`. If the
+moments of orders `1, …, n` of `μᵢ` and `νᵢ` converge to those of `μ` and `ν`, then the moment of
+order `n` of `μᵢ ⊠ νᵢ` converges to that of `μ ⊠ ν`. No common bound on the supports is
+needed. -/
+theorem tendsto_integral_pow_freeMulConv {μs νs : ι → ProbabilityMeasure ℝ}
+    {μ ν : ProbabilityMeasure ℝ} (hμs : ∀ᶠ i in l, IsCompact (μs i : Measure ℝ).support)
+    (hμs₀ : ∀ᶠ i in l, ∀ᵐ x ∂(μs i : Measure ℝ), 0 ≤ x)
+    (hνs : ∀ᶠ i in l, IsCompact (νs i : Measure ℝ).support)
+    (hμ : IsCompact (μ : Measure ℝ).support) (hμ₀ : ∀ᵐ x ∂(μ : Measure ℝ), 0 ≤ x)
+    (hν : IsCompact (ν : Measure ℝ).support) {n : ℕ}
+    (hμn : ∀ k ≠ 0, k ≤ n → Tendsto (fun i ↦ ∫ x, x ^ k ∂(μs i : Measure ℝ)) l
+      (𝓝 (∫ x, x ^ k ∂(μ : Measure ℝ))))
+    (hνn : ∀ k ≠ 0, k ≤ n → Tendsto (fun i ↦ ∫ x, x ^ k ∂(νs i : Measure ℝ)) l
+      (𝓝 (∫ x, x ^ k ∂(ν : Measure ℝ)))) :
+    Tendsto (fun i ↦ ∫ x, x ^ n ∂(μs i : Measure ℝ).freeMulConv (νs i)) l
+      (𝓝 (∫ x, x ^ n ∂(μ : Measure ℝ).freeMulConv ν)) := by
+  -- The moment of order `n` is a polynomial in the free cumulants of `μ` of orders at most `n`
+  -- and in the moments of `ν` of orders `1, …, n`.
+  have key {ρ τ : Measure ℝ} [IsProbabilityMeasure ρ] [IsProbabilityMeasure τ]
+      (hρ : IsCompact ρ.support) (hρ₀ : ∀ᵐ x ∂ρ, 0 ≤ x) (hτ : IsCompact τ.support) :
+      ∫ x, x ^ n ∂ρ.freeMulConv τ = ∑ π : TauCeti.NoncrossingPartition (univ : Finset (Fin n)),
+        (∏ B ∈ π.val.parts, ρ.freeCumulant #B) *
+          ∏ B ∈ (TauCeti.NoncrossingPartition.kreweras π).val.parts, ∫ x, x ^ #B ∂τ := by
+    simpa using Measure.integral_pow_card_freeMulConv hρ hρ₀ hτ (univ : Finset (Fin n))
+  have hcard {π : TauCeti.NoncrossingPartition (univ : Finset (Fin n))} {B : Finset (Fin n)}
+      (hB : B ∈ π.val.parts) : #B ≠ 0 ∧ #B ≤ n :=
+    ⟨(π.val.nonempty_of_mem_parts hB).card_ne_zero, (card_le_univ B).trans (Fintype.card_fin n).le⟩
+  rw [key hμ hμ₀ hν]
+  refine (tendsto_finsetSum _ fun π _ ↦ (tendsto_finsetProd _ fun B hB ↦
+    Measure.tendsto_freeCumulant_of_tendsto_integral_pow fun k hk₀ hk ↦
+      hμn k hk₀ (hk.trans (hcard hB).2)).mul (tendsto_finsetProd _ fun B hB ↦
+    hνn _ (hcard hB).1 (hcard hB).2)).congr' ?_
+  filter_upwards [hμs, hμs₀, hνs] with i hi hi₀ hj
+  rw [key hi hi₀ hj]
+
+/-- **Weak convergence of free multiplicative convolutions from convergence of moments.** Let `μᵢ`,
+`νᵢ`, `μ` and `ν` be compactly supported probability measures on `ℝ`, with `μᵢ` and `μ`
+concentrated on `[0, ∞)`. If every moment of positive order of `μᵢ` and of `νᵢ` converges to the
+corresponding moment of `μ` and of `ν`, then `μᵢ ⊠ νᵢ → μ ⊠ ν` weakly. No common bound on the
+supports is needed. -/
+theorem tendsto_freeMulConv_of_tendsto_integral_pow {μs νs : ι → ProbabilityMeasure ℝ}
+    {μ ν : ProbabilityMeasure ℝ} (hμs : ∀ i, IsCompact (μs i : Measure ℝ).support)
+    (hμs₀ : ∀ i, ∀ᵐ x ∂(μs i : Measure ℝ), 0 ≤ x)
+    (hνs : ∀ i, IsCompact (νs i : Measure ℝ).support) (hμ : IsCompact (μ : Measure ℝ).support)
+    (hμ₀ : ∀ᵐ x ∂(μ : Measure ℝ), 0 ≤ x) (hν : IsCompact (ν : Measure ℝ).support)
+    (hμn : ∀ n ≠ 0, Tendsto (fun i ↦ ∫ x, x ^ n ∂(μs i : Measure ℝ)) l
+      (𝓝 (∫ x, x ^ n ∂(μ : Measure ℝ))))
+    (hνn : ∀ n ≠ 0, Tendsto (fun i ↦ ∫ x, x ^ n ∂(νs i : Measure ℝ)) l
+      (𝓝 (∫ x, x ^ n ∂(ν : Measure ℝ)))) :
+    Tendsto (β := ProbabilityMeasure ℝ) (fun i ↦ ⟨(μs i : Measure ℝ).freeMulConv (νs i),
+        Measure.isProbabilityMeasure_freeMulConv (hμs i) (hμs₀ i) (hνs i)⟩) l
+      (𝓝 ⟨(μ : Measure ℝ).freeMulConv ν, Measure.isProbabilityMeasure_freeMulConv hμ hμ₀ hν⟩) := by
+  refine tendsto_of_tendsto_integral_pow (Measure.isCompact_support_freeMulConv _ _)
+    Measure.measure_compl_support (fun n ↦ .of_forall fun i ↦ ?_) fun n ↦
+      tendsto_integral_pow_freeMulConv (.of_forall hμs) (.of_forall hμs₀) (.of_forall hνs) hμ hμ₀
+        hν (fun k hk _ ↦ hμn k hk) fun k hk _ ↦ hνn k hk
+  have := Measure.isProbabilityMeasure_freeMulConv (hμs i) (hμs₀ i) (hνs i)
+  exact TauCeti.integrable_of_continuousOn_of_measure_compl_eq_zero
+    (Measure.isCompact_support_freeMulConv _ _) Measure.measure_compl_support (by fun_prop)
+
+/-- **Weak continuity of free multiplicative convolution on uniformly bounded supports.** Let
+`μᵢ`, `νᵢ`, `μ` and `ν` be compactly supported probability measures on `ℝ`, with `μᵢ` and `μ`
+concentrated on `[0, ∞)`, and with `μᵢ` and `νᵢ` eventually concentrated on a common compact set
+`K`. If `μᵢ → μ` and `νᵢ → ν` weakly, then `μᵢ ⊠ νᵢ → μ ⊠ ν` weakly. -/
+theorem tendsto_freeMulConv {μs νs : ι → ProbabilityMeasure ℝ} {μ ν : ProbabilityMeasure ℝ}
+    (hμs : ∀ i, IsCompact (μs i : Measure ℝ).support)
+    (hμs₀ : ∀ i, ∀ᵐ x ∂(μs i : Measure ℝ), 0 ≤ x)
+    (hνs : ∀ i, IsCompact (νs i : Measure ℝ).support) (hμ : IsCompact (μ : Measure ℝ).support)
+    (hμ₀ : ∀ᵐ x ∂(μ : Measure ℝ), 0 ≤ x) (hν : IsCompact (ν : Measure ℝ).support) {K : Set ℝ}
+    (hK : IsCompact K) (hμK : ∀ᶠ i in l, (μs i : Measure ℝ) Kᶜ = 0)
+    (hνK : ∀ᶠ i in l, (νs i : Measure ℝ) Kᶜ = 0) (hμt : Tendsto μs l (𝓝 μ))
+    (hνt : Tendsto νs l (𝓝 ν)) :
+    Tendsto (β := ProbabilityMeasure ℝ) (fun i ↦ ⟨(μs i : Measure ℝ).freeMulConv (νs i),
+        Measure.isProbabilityMeasure_freeMulConv (hμs i) (hμs₀ i) (hνs i)⟩) l
+      (𝓝 ⟨(μ : Measure ℝ).freeMulConv ν, Measure.isProbabilityMeasure_freeMulConv hμ hμ₀ hν⟩) :=
+  tendsto_freeMulConv_of_tendsto_integral_pow hμs hμs₀ hνs hμ hμ₀ hν
+    (fun n _ ↦ tendsto_integral_pow_of_tendsto hμt hK hμK n)
+    fun n _ ↦ tendsto_integral_pow_of_tendsto hνt hK hνK n
 
 end MeasureTheory.ProbabilityMeasure

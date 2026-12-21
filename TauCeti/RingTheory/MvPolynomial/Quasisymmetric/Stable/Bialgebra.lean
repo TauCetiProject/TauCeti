@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.Hom
+public import Mathlib.RingTheory.Bialgebra.Convolution
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Order.Sum.Fin
 import TauCeti.RingTheory.MvPolynomial.Basic
 
@@ -38,6 +39,11 @@ The comultiplication preserves degree, and every quasisymmetric function of degr
 `QSym_R` is a connected graded bialgebra for its grading by the summands
 `DirectSum.summand R (fun n => TauCeti.stableQuasisymmetricSubmodule R n)`.
 
+Because `Δ` splits the alphabet, the convolution product of the evaluations at two families `a` and
+`b` is the evaluation at the concatenated family `(a, b)`, and the specialization to `d + e`
+variables is the convolution product of the specializations to the first `d` and to the last `e`
+variables.
+
 For symmetric functions the order of the two segments is irrelevant and `Δ` is the comultiplication
 of `Λ_R`: over a commutative ring the inclusion `ι : Λ_R → QSym_R` is a morphism of bialgebras.
 
@@ -60,6 +66,10 @@ of `Λ_R`: over a commutative ring the inclusion `ι : Λ_R → QSym_R` is a mor
 * `TauCeti.QuasisymmetricFunction.coeff_splitSpecialization`,
   `TauCeti.QuasisymmetricFunction.ext_splitSpecialization`: the coefficients of the split
   specializations, which determine an element of `QSym_R ⊗ QSym_R`.
+* `TauCeti.QuasisymmetricFunction.toConv_eval_elim0`,
+  `TauCeti.QuasisymmetricFunction.toConv_eval_mul_toConv_eval`,
+  `TauCeti.QuasisymmetricFunction.toConv_specialization_add`: evaluations and specializations under
+  the convolution product.
 * `TauCeti.QuasisymmetricFunction.isHomogeneous_comul`,
   `TauCeti.QuasisymmetricFunction.algebraMap_summand_zero_surjective`: `QSym_R` is a connected
   graded bialgebra.
@@ -78,7 +88,10 @@ of `Λ_R`: over a commutative ring the inclusion `ι : Λ_R → QSym_R` is a mor
 
 The statements follow those for the symmetric functions in
 `TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra` and, for the grading,
-`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GradedBialgebra`.
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GradedBialgebra`. The statements and proofs on
+evaluations and convolution follow `TauCeti.SymmetricFunction.toConv_eval_elim0`,
+`TauCeti.SymmetricFunction.toConv_eval_mul_toConv_eval` and
+`TauCeti.SymmetricFunction.toConv_specialization_add`.
 -/
 
 public section
@@ -310,6 +323,47 @@ noncomputable instance instBialgebra : Bialgebra R (QuasisymmetricFunction R) :=
     (ext_splitSpecialization fun d => by simp only [splitSpecialization_comul, map_one])
     (fun {x y} => ext_splitSpecialization fun d => by
       simp only [splitSpecialization_comul, map_mul])
+
+/-! ### Evaluations and convolution -/
+
+section Convolution
+
+variable {A : Type*} [CommSemiring A] [Algebra R A]
+
+/-- **The evaluation at the empty family is the identity of the convolution monoid**: it is the
+counit. -/
+@[simp]
+theorem toConv_eval_elim0 : WithConv.toConv (eval R (Fin.elim0 : Fin 0 → A)) = 1 :=
+  WithConv.ext <| AlgHom.ext fun x => by
+    rw [WithConv.ofConv_toConv, eval_apply, ← C_counit, aeval_C, AlgHom.convOne_apply]
+
+/-- **The convolution of two evaluations is the evaluation at the concatenated family**:
+`eval_a ∗ eval_b = eval_(a, b)`, since the comultiplication splits the alphabet. -/
+theorem toConv_eval_mul_toConv_eval {d e : ℕ} (a : Fin d → A) (b : Fin e → A) :
+    WithConv.toConv (eval R a) * WithConv.toConv (eval R b) =
+      WithConv.toConv (eval R (Fin.append a b)) := by
+  refine WithConv.ext <| AlgHom.ext fun x => ?_
+  have hsplit : (aeval (Sum.elim a b)).comp (splitSpecialization R d e) =
+      Algebra.TensorProduct.lift (eval R a) (eval R b) fun _ _ => .all _ _ :=
+    Algebra.TensorProduct.ext' fun x y => by
+      simp [eval_apply, aeval_rename, Function.comp_def]
+  rw [AlgHom.convMul_apply, ← hsplit, AlgHom.comp_apply, splitSpecialization_comul,
+    WithConv.ofConv_toConv, eval_apply, aeval_rename, Fin.sumElim_comp_finSumFinEquiv_symm]
+
+variable (R) in
+/-- **The specializations split along the alphabet**: the specialization to `d + e` variables is the
+convolution product of the specializations to the first `d` and to the last `e` variables. -/
+theorem toConv_specialization_add (d e : ℕ) :
+    WithConv.toConv (specialization R (d + e)) =
+      WithConv.toConv ((rename (Fin.castAdd e)).comp (specialization R d)) *
+        WithConv.toConv ((rename (Fin.natAdd d)).comp (specialization R e)) := by
+  rw [rename_comp_specialization, rename_comp_specialization, toConv_eval_mul_toConv_eval]
+  congr 1
+  refine AlgHom.ext fun x => ?_
+  rw [eval_apply, Function.comp_def, Function.comp_def, Fin.append_castAdd_natAdd,
+    aeval_X_left_apply]
+
+end Convolution
 
 /-! ### The coproduct of the fundamental quasisymmetric functions -/
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Continuation
+public import TauCeti.Geometry.Symplectic.Floer.Plane.Continuation.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
 import TauCeti.Analysis.Calculus.ContDiff.Prod
@@ -29,11 +30,12 @@ the translate `v(s - 2R, t)` beyond `R + 1`, and it is an approximate solution o
 `K_R = TauCeti.Floer.PSSPlane.continuationPerturbation G H (2R)` with the continuation neck at
 `2R`, which is the perturbation of `G` below the height `2R` and the translated continuation datum
 `C(s - 2R, t) dt` beyond the collar. This file corrects `w_R` to a solution, given right inverses
-of the linearized operators along `w_R` bounded uniformly in `R`. It is the plane counterpart of
-the gluing of a continuation cylinder into an end of the pair of pants (in the namespace
-`TauCeti.SymplecticForm`,
-`exists_eventually_exists_floerOperator_eq_zero_continuationNecks_preglueEnd`). The results are in
-the namespace `TauCeti.Floer.PSSPlane`.
+of the linearized operators along `w_R` bounded uniformly in `R`, and then for regular pieces `u`
+and `v`. It is the plane counterpart of the gluing of a continuation cylinder into an end of the
+pair of pants (in the namespace `TauCeti.SymplecticForm`,
+`exists_eventually_exists_floerOperator_eq_zero_continuationNecks_preglueEnd` and
+`exists_eventually_exists_floerOperator_eq_zero_continuationNecks_preglueEnd_of_regular`). The
+results are in the namespace `TauCeti.Floer.PSSPlane`.
 
 * **The pre-gluing error is exponentially small.** For every `2 ≤ p < ∞` and every large `R`,
   `ρ^(-1/2) F_{K_R}(w_R)` lies in `Lᵖ(ℂ, ρ ds dt)` for the cylindrical weight `ρ` of the plane,
@@ -47,6 +49,13 @@ the namespace `TauCeti.Floer.PSSPlane`.
   iteration along a family of approximate solutions for data depending on `R`
   (`TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero`), which applies on the
   whole plane.
+* **Gluing regular pieces.** If the linearized operators `D_u : W^{1,p}(ℂ) → Lᵖ(ℂ, ρ ds dt)`, for
+  the perturbation of the plane given by `G`, and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ`, for the
+  continuation datum, have bounded right inverses, then so does the linearized operator of `K_R`
+  along `w_R` for every large `R`, with a bound independent of `R`
+  (`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_continuation`), so
+  the conclusion holds with no hypothesis on `w_R`
+  (`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation_of_regular`).
 
 The error is read off pointwise. At a point `φ(ζ)` of the end, the datum `K_R` is the perturbation
 of the plane given by the continuation homotopy frozen at the height `ζ.1 - 2R`
@@ -83,6 +92,8 @@ In the namespace `TauCeti.Floer.PSSPlane`:
 * `exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation`:
   given uniformly bounded right inverses, the pre-glued planes with a long continuation neck are
   within `O(e^{-κ R})` of classical solutions.
+* `exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation_of_regular`: the same
+  for a regular plane and a regular continuation cylinder.
 
 ## References
 
@@ -468,5 +479,97 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation
       ((hK R Complex.I).of_le h2) z y) hQ
   refine ⟨C', hC'.mono fun R ⟨w, hwℓ, hwF, hwn⟩ ↦ ⟨w, contDiffOn_univ.1 hwℓ,
     fun z ↦ hwF z (mem_univ z), hwn⟩⟩
+
+/-- **Gluing a continuation cylinder into the end of a regular PSS plane.** Under the hypotheses of
+`TauCeti.Floer.PSSPlane.exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation`,
+with the structures equal to `J_e(t)` beyond a height `R₁ ≥ 2` of the end lift and essentially
+bounded coefficients of the linearized operators along `u` and `v`, suppose instead of uniformly
+bounded right inverses along the pre-glued planes that `u` and `v` are regular: the linearized
+operators `D_u : W^{1,p}(ℂ) → Lᵖ(ℂ, ρ ds dt)` of the cylindrical metric, for the perturbation of
+the plane given by `G`, and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` of the continuation datum have bounded
+right inverses. Then for every large `R` there is a map `w` of class `C^ℓ` on the plane which
+solves the Floer equation of the datum `K_R` with the continuation neck at `2R` at every point and
+lies within `C' e^{-κ R}` of the pre-glued plane `w_R = preglueEnd x u v R` at every point. The
+right inverses along `w_R` are those of
+`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_continuation`, in the
+namespace `TauCeti.Floer.PSSPlane`. This is the continuation counterpart of
+`TauCeti.Floer.PSSPlane.exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular`. -/
+theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation_of_regular
+    (ω : SymplecticForm V) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) (hG : Periodic G 1) (hH : Periodic H 1)
+    (hGs : ContDiff ℝ (ℓ + 1) (uncurry G)) (hHs : ContDiff ℝ (ℓ + 1) (uncurry H)) {R₁ : ℝ}
+    (hR₁ : 2 ≤ R₁)
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (G t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiff ℝ ℓ u)
+    (huF : ∀ z, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y Complex.I) u z = 0)
+    (hv : ContDiff ℝ ℓ v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (continuationHomotopy G H) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ realChart positive.cylindricalEndLift) (s, t) - x t‖ ≤ C * exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (G t) (x t))‖ ≤ C * exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (G t) (x t))‖ ≤ C * exp (κ * s))
+    {B : ℝ} (huB : ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B) {Bv : ℝ}
+    (hvBv : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (continuationHomotopy G H) v ζ‖ ≤ Bv)
+    (hM : MemLp (ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y Complex.I) u) ∞
+        (volume.restrict (univ : Set (ℝ × ℝ))))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → ℝ × ℝ → V → V →L[ℝ] V}
+    (hJℓ : ContDiff ℝ ℓ (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap))
+    {CJ : ℝ} {KJ LG MJ NG : ℝ≥0}
+    (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ KJ) (hJ'L : ∀ z, LipschitzWith MJ (J' z))
+    (hG' : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.continuationPerturbation G H (2 * R)
+        (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.continuationPerturbation G H (2 * R)
+        (Complex.equivRealProdCLM.symm z) y Complex.I) z) (G' R z y) y)
+    (hG'K : ∀ R z y, ‖G' R z y‖ ≤ LG) (hG'L : ∀ R z, LipschitzWith NG (G' R z))
+    {Qu : Lp V p (areaMeasure univ cylindricalWeight) →L[ℝ] W1p V univ cylindricalWeight p}
+    (hQu : (ω.floerConformalW1pOperator univ cylindricalWeight p
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y Complex.I) u).comp
+        Qu = ContinuousLinearMap.id ℝ _)
+    {Qv : Lp V p StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQv : (ω.floerSobolevOperator p (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (continuationHomotopy G H) v).comp Qv = ContinuousLinearMap.id ℝ _) :
+    ∃ C', ∀ᶠ R in atTop, ∃ w : ℝ × ℝ → V, ContDiff ℝ ℓ w ∧
+      (∀ z, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ positive.continuationPerturbation G H (2 * R)
+          (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ positive.continuationPerturbation G H (2 * R)
+          (Complex.equivRealProdCLM.symm z) y Complex.I) w z = 0) ∧
+      ∀ z, ‖w z - preglueEnd x u v R z‖ ≤ C' * exp (-(κ * R)) := by
+  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
+  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ℓ + 1 :=
+    WithTop.coe_le_coe.2 (one_add_one_eq_two (R := ℕ∞) ▸ add_le_add_left hℓ 1)
+  have hJeq' (ζ : ℝ × ℝ) (hζ : R₁ < ζ.1) := hJeq ζ hζ.le
+  -- The regular pieces give uniformly bounded right inverses along the pre-glued plane; the end
+  -- family `J_e` is as regular as `J`, since it is `J` beyond the height `R₁`.
+  obtain ⟨C₁, hQ⟩ :=
+    exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_continuation ω hG hH
+      (hGs.of_le h2) (hHs.of_le h2) ((contDiff_uncurry_endStructure_of_eq hJeq' hJℓ).of_le hℓ')
+      (hJℓ.of_le hℓ') hR₁ hJeq hx hxp (hu.of_le hℓ')
+      (fun ζ _ ↦ (ω.floerOperator_eq_zero_iff J _ _ u _).1 (huF _)) (hv.of_le hℓ') hvp hvF hvBv
+      hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
+  exact exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation ω hℓ hG hH hGs hHs
+    hJeq' hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJℓ hJC hJ hJ'K hJ'L hG'
+    hG'K hG'L hQ
 
 end TauCeti.Floer.PSSPlane

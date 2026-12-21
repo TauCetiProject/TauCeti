@@ -8,9 +8,12 @@ module
 public import TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery
 public import TauCeti.LowDimTopology.Heegaard.StableInvariant
 import Mathlib.Algebra.CharP.Two
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Qify
 import TauCeti.GroupTheory.Perm.Fin
+import TauCeti.RingTheory.MvPolynomial.Prime
 
 /-!
 # The genus-zero Heegaard diagram of the Hopf link
@@ -90,7 +93,15 @@ of Manolescu and Ozsváth (`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential
 and `∂_s x₀ = ∂_s x₂ = 0`, where `[P]` is `1` when `P` holds and `0` otherwise. In the symmetric
 normalization the conditions `s_q ≥ 1` and `s_q ≤ 0` read `s_q ≥ 1/2` and `s_q ≤ -1/2`. It squares
 to zero for every `s`
-(`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_hopfLink_comp_self_eq_zero`).
+(`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_hopfLink_comp_self_eq_zero`). On the span
+of `x₁` and `x₃` its matrix has determinant `U₁ - U₀` for every `s`, so the cycles are the chains
+supported on `x₀` and `x₂`
+(`TauCeti.HeegaardRegionSystem.mem_ker_linkSurgeryDifferential_hopfLink_iff`), and
+
+`H_*(A⁻(H, s)) ≅ 𝔽₂[U₀, U₁] ⧸ (U₀ - U₁)`
+
+for every `s` (`TauCeti.HeegaardRegionSystem.hopfLinkLinkSurgeryHomologyEquiv`): a single tower,
+on which the two variables act alike.
 These complexes, with the inclusion and vertical maps of
 `TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery`, are the vertices and the first maps of the
 surgery hypercube of the Hopf link.
@@ -108,6 +119,7 @@ complexes here are the polynomial ones.
   `TauCeti.HeegaardRegionSystem.hopfLinkGeneratorEquiv`: its four generators.
 * `TauCeti.HeegaardRegionSystem.hopfLinkAlexanderGrading` and
   `TauCeti.HeegaardRegionSystem.hopfLinkMaslovGrading`: their integer gradings.
+* `TauCeti.HeegaardRegionSystem.hopfLinkLinkSurgeryHomologyEquiv`: the homology of `A⁻(H, s)`.
 
 ## Main results
 
@@ -122,6 +134,9 @@ complexes here are the polynomial ones.
 * `TauCeti.HeegaardRegionSystem.linkSurgeryCoefficient_hopfLink` and
   `TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_hopfLink_comp_self_eq_zero`: the
   generalized Floer complexes `A⁻(H, s)`.
+* `TauCeti.HeegaardRegionSystem.mem_ker_linkSurgeryDifferential_hopfLink_iff` and
+  `TauCeti.HeegaardRegionSystem.hopfLinkLinkSurgeryHomologyEquiv`: the homology of `A⁻(H, s)` is
+  `𝔽₂[U₀, U₁] ⧸ (U₀ - U₁)` for every `s`.
 
 ## References
 
@@ -689,9 +704,8 @@ of the four Alexander multigradings, as `HFL̂` of the Hopf link does. -/
 theorem finrank_hatHomology_hopfLink :
     Module.finrank (ZMod 2)
       ((hopfLink ![0, 1, 2, 3]).hatHomology 1 hatDifferential_hopfLink_comp_self_eq_zero) = 4 := by
-  rw [(((hopfLink ![0, 1, 2, 3]).hatDifferential 1).homologyEquivOfEqZero _
-      hatDifferential_hopfLink).finrank_eq,
-    Module.finrank_finsupp_self, Fintype.card_congr (hopfLinkGeneratorEquiv _).symm,
+  rw [finrank_hatHomology_of_hatDifferential_eq_zero hatDifferential_hopfLink,
+    Fintype.card_congr (hopfLinkGeneratorEquiv _).symm,
     Fintype.card_fin]
 
 end Full
@@ -815,6 +829,178 @@ theorem linkSurgeryDifferential_hopfLink_comp_self_eq_zero (s : Fin 2 → ℤ) :
   linkSurgeryDifferential_comp_self_eq_zero (zs := ![{2}, {3}])
     hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading
     fullDifferential_hopfLink_comp_self_eq_zero
+
+/-- **The differential of `A⁻(H, s)` on a chain.** The coefficients of `∂_s c` at `x₀` and `x₂`
+are `c₁ U₁^{[s₁ ≥ 1]} + c₃ U₀^{[s₀ ≤ 0]}` and `c₁ U₀^{[s₀ ≥ 1]} + c₃ U₁^{[s₁ ≤ 0]}`, where `c_a`
+is the coefficient of `x_a` in `c`; its coefficients at `x₁` and `x₃` vanish. -/
+theorem linkSurgeryDifferential_hopfLink_apply (s : Fin 2 → ℤ)
+    (c : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) (e : Fin 4) :
+    (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading s c
+        (hopfLinkGenerator _ e) =
+      ![c (hopfLinkGenerator _ 1) * (if 1 ≤ s 1 then X 1 else 1) +
+          c (hopfLinkGenerator _ 3) * (if s 0 ≤ 0 then X 0 else 1), 0,
+        c (hopfLinkGenerator _ 1) * (if 1 ≤ s 0 then X 0 else 1) +
+          c (hopfLinkGenerator _ 3) * (if s 1 ≤ 0 then X 1 else 1), 0] e := by
+  rw [linkSurgeryDifferential_apply, Finsupp.sum_fintype _ _ (by simp),
+    ← (hopfLinkGeneratorEquiv _).sum_comp, Fin.sum_univ_four]
+  fin_cases e <;> simp [linkSurgeryCoefficient_hopfLink]
+
+/-- **The cycles of `A⁻(H, s)`** are the chains supported on `x₀` and `x₂`. The two components of
+the differential on the span of `x₁` and `x₃` form a matrix of determinant `U₁ - U₀`, which is not
+a zero divisor. -/
+theorem mem_ker_linkSurgeryDifferential_hopfLink_iff (s : Fin 2 → ℤ)
+    {c : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)} :
+    c ∈ LinearMap.ker ((hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}]
+        hopfLinkAlexanderGrading s) ↔
+      c (hopfLinkGenerator _ 1) = 0 ∧ c (hopfLinkGenerator _ 3) = 0 := by
+  rw [LinearMap.mem_ker]
+  constructor
+  · intro h
+    have h0 := congr($h (hopfLinkGenerator _ 0))
+    have h2 := congr($h (hopfLinkGenerator _ 2))
+    simp only [linkSurgeryDifferential_hopfLink_apply, FunLike.coe_zero, Pi.zero_apply,
+      Matrix.cons_val] at h0 h2
+    -- The two components form the matrix `M` applied to `(c₁, c₃)`, and `det M = U₁ - U₀`.
+    have hv := Matrix.eq_zero_of_mulVec_eq_zero (v := ![c (hopfLinkGenerator _ 1),
+        c (hopfLinkGenerator _ 3)])
+      (M := !![if 1 ≤ s 1 then X 1 else 1, if s 0 ≤ 0 then X 0 else 1;
+        if 1 ≤ s 0 then X 0 else 1, if s 1 ≤ 0 then X 1 else 1]) (by
+        rw [Matrix.det_fin_two_of]
+        convert (prime_X_sub_X (R := ZMod 2) (by decide : (1 : Fin 2) ≠ 0)).ne_zero using 1
+        split_ifs <;> first | (exfalso; omega) | ring) (by
+        funext i
+        fin_cases i
+        · simpa [mul_comm] using h0
+        · simpa [mul_comm] using h2)
+    exact ⟨congr_fun hv 0, congr_fun hv 1⟩
+  · rintro ⟨h1, h3⟩
+    ext y
+    obtain ⟨e, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective y
+    rw [hopfLinkGeneratorEquiv_apply, linkSurgeryDifferential_hopfLink_apply, h1, h3]
+    fin_cases e <;> simp
+
+/-- The class in `𝔽₂[U₀, U₁] ⧸ (U₀ - U₁)` of a chain `c` of `A⁻(H, s)`: the class of
+`u c₀ - v c₂`, where `(u, v)` is `(U₀, 1)` when `s₀ ≥ 1` and `s₁ ≤ 0`, `(1, U₁)` when `s₀ ≤ 0`
+and `s₁ ≥ 1`, and `(1, 1)` otherwise. -/
+private noncomputable def hopfLinkHomologyClass (s : Fin 2 → ℤ) :
+    ((hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) →ₗ[
+      MvPolynomial (Fin 2) (ZMod 2)]
+      MvPolynomial (Fin 2) (ZMod 2) ⧸ Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))} :=
+  (Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))}).mkQ ∘ₗ
+    ((if 1 ≤ s 0 ∧ s 1 ≤ 0 then X 0 else 1 : MvPolynomial (Fin 2) (ZMod 2)) •
+        FunLike.evalLinearMap (MvPolynomial (Fin 2) (ZMod 2))
+        ((hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
+        (hopfLinkGenerator _ 0) -
+      (if s 0 ≤ 0 ∧ 1 ≤ s 1 then X 1 else 1 : MvPolynomial (Fin 2) (ZMod 2)) • FunLike.evalLinearMap
+        (MvPolynomial (Fin 2) (ZMod 2))
+        ((hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
+        (hopfLinkGenerator _ 2))
+
+private theorem hopfLinkHomologyClass_apply (s : Fin 2 → ℤ)
+    (c : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) :
+    hopfLinkHomologyClass s c = Submodule.Quotient.mk
+      ((if 1 ≤ s 0 ∧ s 1 ≤ 0 then X 0 else 1) * c (hopfLinkGenerator _ 0) -
+        (if s 0 ≤ 0 ∧ 1 ≤ s 1 then X 1 else 1) * c (hopfLinkGenerator _ 2)) := by
+  simp only [hopfLinkHomologyClass, LinearMap.comp_apply, LinearMap.sub_apply,
+    LinearMap.smul_apply, FunLike.evalLinearMap_apply, smul_eq_mul, Submodule.mkQ_apply]
+
+/-- The class of a boundary is zero. -/
+private theorem hopfLinkHomologyClass_linkSurgeryDifferential (s : Fin 2 → ℤ)
+    (e : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) :
+    hopfLinkHomologyClass s ((hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}]
+      hopfLinkAlexanderGrading s e) = 0 := by
+  rw [hopfLinkHomologyClass_apply, Submodule.Quotient.mk_eq_zero,
+    linkSurgeryDifferential_hopfLink_apply, linkSurgeryDifferential_hopfLink_apply,
+    Ideal.mem_span_singleton']
+  simp only [Matrix.cons_val, show ∀ t : ℤ, t ≤ 0 ↔ ¬ 1 ≤ t by omega]
+  by_cases h0 : 1 ≤ s 0 <;> by_cases h1 : 1 ≤ s 1 <;>
+    simp only [h0, h1, ↓reduceIte, not_true_eq_false, not_false_eq_true, and_true, and_false]
+  · exact ⟨-e (hopfLinkGenerator _ 1), by ring⟩
+  · exact ⟨e (hopfLinkGenerator _ 3), by ring⟩
+  · exact ⟨e (hopfLinkGenerator _ 3), by ring⟩
+  · exact ⟨e (hopfLinkGenerator _ 3), by ring⟩
+
+/-- A cycle of class zero is a boundary. -/
+private theorem exists_linkSurgeryDifferential_hopfLink_eq (s : Fin 2 → ℤ)
+    {z : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)}
+    (hd : (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}]
+      hopfLinkAlexanderGrading s z = 0)
+    (hz : hopfLinkHomologyClass s z = 0) :
+    ∃ e, (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}]
+      hopfLinkAlexanderGrading s e = z := by
+  obtain ⟨hz1, hz3⟩ := (mem_ker_linkSurgeryDifferential_hopfLink_iff s).mp hd
+  rw [hopfLinkHomologyClass_apply, Submodule.Quotient.mk_eq_zero,
+    Ideal.mem_span_singleton'] at hz
+  obtain ⟨k, hk⟩ := hz
+  -- A preimage `e₁ x₁ + e₃ x₃`, from the coefficients `e₁` and `e₃`.
+  suffices h : ∃ e₁ e₃ : MvPolynomial (Fin 2) (ZMod 2),
+      e₁ * (if 1 ≤ s 1 then X 1 else 1) + e₃ * (if s 0 ≤ 0 then X 0 else 1) =
+          z (hopfLinkGenerator _ 0) ∧
+        e₁ * (if 1 ≤ s 0 then X 0 else 1) + e₃ * (if s 1 ≤ 0 then X 1 else 1) =
+          z (hopfLinkGenerator _ 2) by
+    obtain ⟨e₁, e₃, h0, h2⟩ := h
+    refine ⟨Finsupp.single (hopfLinkGenerator _ 1) e₁ + Finsupp.single (hopfLinkGenerator _ 3) e₃,
+      Finsupp.ext fun y => ?_⟩
+    obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective y
+    rw [hopfLinkGeneratorEquiv_apply, linkSurgeryDifferential_hopfLink_apply]
+    fin_cases c <;> simp [hz1, hz3, ← h0, ← h2]
+  simp only [show ∀ t : ℤ, t ≤ 0 ↔ ¬ 1 ≤ t by omega] at hk ⊢
+  by_cases h0 : 1 ≤ s 0 <;> by_cases h1 : 1 ≤ s 1 <;>
+    simp only [h0, h1, ↓reduceIte, not_true_eq_false, not_false_eq_true, and_true,
+      and_false] at hk ⊢
+  · exact ⟨-k, z (hopfLinkGenerator _ 0) + k * X 1, by ring, by linear_combination -hk⟩
+  · exact ⟨z (hopfLinkGenerator _ 0) - k, k, by ring, by linear_combination -hk⟩
+  · exact ⟨z (hopfLinkGenerator _ 2) - k, k, by linear_combination hk, by ring⟩
+  · exact ⟨z (hopfLinkGenerator _ 0) - k * X 0, k, by ring, by linear_combination -hk⟩
+
+/-- Every class of `𝔽₂[U₀, U₁] ⧸ (U₀ - U₁)` is the class of a cycle supported on `x₀` or on
+`x₂`. -/
+private theorem exists_linkSurgeryDifferential_hopfLink_eq_zero_hopfLinkHomologyClass_eq
+    (s : Fin 2 → ℤ) (r : MvPolynomial (Fin 2) (ZMod 2) ⧸
+      Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))}) :
+    ∃ z, (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}]
+      hopfLinkAlexanderGrading s z = 0 ∧ hopfLinkHomologyClass s z = r := by
+  induction r using Submodule.Quotient.induction_on with
+  | H r =>
+  by_cases h : 1 ≤ s 0 ∧ s 1 ≤ 0
+  · refine ⟨_, linkSurgeryDifferential_hopfLink_single_of_even s (a := 2) (by decide) (-r), ?_⟩
+    rw [hopfLinkHomologyClass_apply]
+    simp [h, show ¬ s 0 ≤ 0 by omega]
+  · refine ⟨_, linkSurgeryDifferential_hopfLink_single_of_even s (a := 0) (by decide) r, ?_⟩
+    rw [hopfLinkHomologyClass_apply]
+    simp [h]
+
+/-- **The homology of the generalized Floer complexes of the Hopf link.** For every `s`, the
+homology of `A⁻(H, s)` is `𝔽₂[U₀, U₁] ⧸ (U₀ - U₁)`, a single tower on which the two variables act
+alike. The cycles are the chains supported on `x₀` and `x₂`, and the class of `c₀ x₀ + c₂ x₂` is
+the class of `u c₀ - v c₂`, where `(u, v)` is `(U₀, 1)` when `s₀ ≥ 1` and `s₁ ≤ 0`, `(1, U₁)` when
+`s₀ ≤ 0` and `s₁ ≥ 1`, and `(1, 1)` otherwise. -/
+noncomputable def hopfLinkLinkSurgeryHomologyEquiv (s : Fin 2 → ℤ) :
+    ((hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading
+        s).homology (linkSurgeryDifferential_hopfLink_comp_self_eq_zero s)
+      ≃ₗ[MvPolynomial (Fin 2) (ZMod 2)]
+      MvPolynomial (Fin 2) (ZMod 2) ⧸ Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))} :=
+  LinearMap.homologyEquivOfExact _ _ (hopfLinkHomologyClass s)
+    (hopfLinkHomologyClass_linkSurgeryDifferential s)
+    (fun _ hd hz => exists_linkSurgeryDifferential_hopfLink_eq s hd hz)
+    (exists_linkSurgeryDifferential_hopfLink_eq_zero_hopfLinkHomologyClass_eq s)
+
+/-- `hopfLinkLinkSurgeryHomologyEquiv s` sends the class of a cycle `c₀ x₀ + c₂ x₂` of `A⁻(H, s)`
+to the class of `u c₀ - v c₂`, where `(u, v)` is `(U₀, 1)` when `s₀ ≥ 1` and `s₁ ≤ 0`, `(1, U₁)`
+when `s₀ ≤ 0` and `s₁ ≥ 1`, and `(1, 1)` otherwise. -/
+@[simp]
+theorem hopfLinkLinkSurgeryHomologyEquiv_mk (s : Fin 2 → ℤ)
+    (z : LinearMap.ker ((hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}]
+      hopfLinkAlexanderGrading s)) :
+    hopfLinkLinkSurgeryHomologyEquiv s (Submodule.Quotient.mk z) = Submodule.Quotient.mk
+      ((if 1 ≤ s 0 ∧ s 1 ≤ 0 then X 0 else 1) *
+          (z : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
+            (hopfLinkGenerator _ 0) -
+        (if s 0 ≤ 0 ∧ 1 ≤ s 1 then X 1 else 1) *
+          (z : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
+            (hopfLinkGenerator _ 2)) := by
+  rw [hopfLinkLinkSurgeryHomologyEquiv, LinearMap.homologyEquivOfExact_mk,
+    hopfLinkHomologyClass_apply]
 
 end LinkSurgery
 

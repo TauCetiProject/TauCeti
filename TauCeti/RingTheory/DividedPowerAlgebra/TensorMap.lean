@@ -51,6 +51,8 @@ multiplicative homogeneous polynomial laws on `A`.
 * `DividedPowerAlgebra.homogeneousToTensorProduct R M N d`: its restriction
   `Γ^d_R(M ⊗[R] N) → Γ^d_R(M) ⊗[R] Γ^d_R(N)`, characterized by
   `mapIncl_homogeneousToTensorProduct`.
+* `DividedPowerAlgebra.homogeneousToTensorProduct_comp_baseChangeHomogeneousEquiv`: the
+  restriction commutes with extension of scalars.
 
 ## Implementation notes
 
@@ -316,6 +318,83 @@ theorem homogeneousToTensorProduct_comp_mapHomogeneousSubmodule (d : ℕ) (f : M
   | tmul a b =>
     simp only [Algebra.TensorProduct.map_tmul, TensorProduct.map_tmul, homogeneousProj_map]
   | add X Y hX hY => simp only [map_add, hX, hY]
+
+section BaseChange
+
+variable (S : Type*) [CommSemiring S] [Algebra R S]
+
+variable (M N) in
+/-- The `R`-algebra map `Γ_R(M) ⊗[R] Γ_R(N) → Γ_S(S ⊗[R] M) ⊗[S] Γ_S(S ⊗[R] N)` extending scalars
+in both factors. -/
+private def baseChangeTensorAlgHom :
+    DividedPowerAlgebra R M ⊗[R] DividedPowerAlgebra R N →ₐ[R]
+      DividedPowerAlgebra S (S ⊗[R] M) ⊗[S] DividedPowerAlgebra S (S ⊗[R] N) :=
+  Algebra.TensorProduct.lift
+    (((Algebra.TensorProduct.includeLeft (R := S) (S := S)).restrictScalars R).comp
+      (map S (TensorProduct.mk R S M 1)))
+    ((Algebra.TensorProduct.includeRight.restrictScalars R).comp
+      (map S (TensorProduct.mk R S N 1)))
+    fun _ _ ↦ Commute.all
+      (S := DividedPowerAlgebra S (S ⊗[R] M) ⊗[S] DividedPowerAlgebra S (S ⊗[R] N)) _ _
+
+private theorem baseChangeTensorAlgHom_tmul (x : DividedPowerAlgebra R M)
+    (y : DividedPowerAlgebra R N) :
+    baseChangeTensorAlgHom M N S (x ⊗ₜ y) =
+      map S (TensorProduct.mk R S M 1) x ⊗ₜ[S] map S (TensorProduct.mk R S N 1) y := by
+  simp [baseChangeTensorAlgHom, Algebra.TensorProduct.tmul_mul_tmul]
+
+/-- Extending scalars and then applying `toTensorProduct` over `S` agrees with applying
+`toTensorProduct` and then extending scalars in both factors. -/
+private theorem toTensorProduct_map_distribBaseChange (z : DividedPowerAlgebra R (M ⊗[R] N)) :
+    toTensorProduct S (S ⊗[R] M) (S ⊗[R] N)
+        (map S (AlgebraTensorModule.distribBaseChange R S M N).toLinearMap
+          (map S (TensorProduct.mk R S (M ⊗[R] N) 1) z)) =
+      baseChangeTensorAlgHom M N S (toTensorProduct R M N z) := by
+  have h := algHom_ext
+    (A := DividedPowerAlgebra S (S ⊗[R] M) ⊗[S] DividedPowerAlgebra S (S ⊗[R] N))
+    (f := ((toTensorProduct S (S ⊗[R] M) (S ⊗[R] N)).restrictScalars R).comp
+      (((map S (AlgebraTensorModule.distribBaseChange R S M N).toLinearMap).restrictScalars
+        R).comp (map S (TensorProduct.mk R S (M ⊗[R] N) 1))))
+    (g := (baseChangeTensorAlgHom M N S).comp (toTensorProduct R M N)) fun n w ↦ by
+      induction w using TensorProduct.inductionOn generalizing n with
+      | tmul m x =>
+        simp [map_apply_dp, baseChangeTensorAlgHom_tmul]
+      | add w w' hw hw' =>
+        simp only [AlgHom.comp_apply] at hw hw' ⊢
+        simp only [dp_add, map_sum, map_mul, hw, hw']
+  exact congr($h z)
+
+/-- The restriction `homogeneousToTensorProduct` commutes with extension of scalars to a
+commutative `R`-algebra `S`, with the distribution of scalar extension over the two tensor
+factors of the module and of the target. -/
+theorem homogeneousToTensorProduct_comp_baseChangeHomogeneousEquiv (d : ℕ) :
+    homogeneousToTensorProduct S (S ⊗[R] M) (S ⊗[R] N) d ∘ₗ
+        mapHomogeneousSubmodule (AlgebraTensorModule.distribBaseChange R S M N).toLinearMap d ∘ₗ
+          (baseChangeHomogeneousEquiv R (M ⊗[R] N) S d).toLinearMap =
+      TensorProduct.map (baseChangeHomogeneousEquiv R M S d).toLinearMap
+          (baseChangeHomogeneousEquiv R N S d).toLinearMap ∘ₗ
+        (AlgebraTensorModule.distribBaseChange R S _ _).toLinearMap ∘ₗ
+          (homogeneousToTensorProduct R M N d).baseChange S := by
+  have hincl (w : homogeneousSubmodule (R := R) (M := M) d ⊗[R]
+      homogeneousSubmodule (R := R) (M := N) d) :
+      TensorProduct.mapIncl _ _ (TensorProduct.map (baseChangeHomogeneousEquiv R M S d).toLinearMap
+          (baseChangeHomogeneousEquiv R N S d).toLinearMap
+            (AlgebraTensorModule.distribBaseChange R S _ _ (1 ⊗ₜ w))) =
+        baseChangeTensorAlgHom M N S (TensorProduct.mapIncl _ _ w) := by
+    induction w using TensorProduct.inductionOn with
+    | tmul x y =>
+      simp [baseChangeTensorAlgHom_tmul, TensorProduct.mapIncl,
+        coe_baseChangeHomogeneousEquiv_apply]
+    | add w w' hw hw' => simp only [tmul_add, map_add, hw, hw']
+  apply (LinearMap.liftBaseChangeEquiv S).symm.injective
+  refine LinearMap.ext fun z ↦ TauCeti.DirectSum.mapIncl_injective _ _ d d ?_
+  simp only [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul, mapIncl_homogeneousToTensorProduct,
+    hincl, coe_mapHomogeneousSubmodule_apply, coe_baseChangeHomogeneousEquiv_apply,
+    Submodule.subtype_apply, baseChangeEquiv_tmul, one_smul,
+    toTensorProduct_map_distribBaseChange]
+
+end BaseChange
 
 end ToTensorProduct
 

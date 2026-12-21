@@ -517,10 +517,13 @@ regularity square `A (i₂₁ u) = j₂₁ (A₂ u)`, `B (i₂₁ u) = j₂₁ (
 almost complex structures and which has the regularity property along the whole segment from `A`
 to `B`, as for the inclusions of Sobolev spaces of higher into lower regularity. Let `T'` be the
 operator on regular elements, with a regularity square `B₂ (i₂ x) = j₂ (T' x)` into the higher
-level, and let `j₂₁ ∘ j₂` have dense range, so that `i₂₁ ∘ i₂`, `j₂₁ ∘ j₂` form a regularity
-square into the lower level (`LinearMap.exists_comp_apply_eq_of_regularity`). Then reading the
-canonical orientations of `B` and of `B₂` on the determinant line of `T'` gives the same
-orientation. -/
+level, and let `i`, `j` be maps into the lower level that factor as `i = i₂₁ ∘ i₂` and
+`j = j₂₁ ∘ j₂`, with `j` of dense range, so that they form a regularity square
+`B (i x) = j (T' x)` (`LinearMap.exists_comp_apply_eq_of_regularity`). Then reading the
+canonical orientations of `B` through `i`, `j` and of `B₂` through `i₂`, `j₂` on the determinant
+line of `T'` gives the same orientation. For the inclusions of smooth sections into Sobolev spaces,
+`i` and `j` are the inclusions at the lower order, which factor through those at the higher
+order. -/
 theorem canonicalDetLineOrientationOfRegularity_eq_of_comp
     (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
     (hK : IsCompactOperator ⇑(B - A)) (hA₂ : IsComplexLinearMap J₂ J₂' (A₂ : E₂ →ₗ[ℝ] F₂))
@@ -532,16 +535,19 @@ theorem canonicalDetLineOrientationOfRegularity_eq_of_comp
     (hiJ : ∀ u, i₂₁ (J₂ u) = J (i₂₁ u)) (hjJ : ∀ y, j₂₁ (J₂' y) = J' (j₂₁ y))
     {i₂ : E' →ₗ[ℝ] E₂} {j₂ : F' →ₗ[ℝ] F₂} (hcomm₂ : ∀ x, B₂ (i₂ x) = j₂ (T' x))
     (hi₂ : Function.Injective i₂) (hj₂ : Function.Injective j₂) (hjd₂ : DenseRange j₂)
-    (hreg₂ : ∀ x y, B₂ x = j₂ y → ∃ x', i₂ x' = x) (hjd : DenseRange (j₂₁ ∘ₗ j₂)) :
-    hA.canonicalDetLineOrientationOfRegularity (T' := T') (i := (i₂₁ : E₂ →ₗ[ℝ] E) ∘ₗ i₂)
-        (j := j₂₁ ∘ₗ j₂) hAF hK
-        (fun x ↦ (hcommB (i₂ x)).trans (congrArg j₂₁ (hcomm₂ x))) (hi₂₁.comp hi₂)
-        (hj₂₁.comp hj₂) hjd
-        (LinearMap.exists_comp_apply_eq_of_regularity (f := (B : E →ₗ[ℝ] F))
-          (f' := (B₂ : E₂ →ₗ[ℝ] F₂)) hcommB hj₂₁
-          (fun u y h ↦ hreg₂₁ 1 (right_mem_Icc.2 zero_le_one) u y
-            (by rwa [one_smul, add_sub_cancel]))
-          hreg₂) =
+    (hreg₂ : ∀ x y, B₂ x = j₂ y → ∃ x', i₂ x' = x) (hii : ∀ x, i₂₁ (i₂ x) = i x)
+    (hjj : ∀ y, j₂₁ (j₂ y) = j y) (hjd : DenseRange j) :
+    hA.canonicalDetLineOrientationOfRegularity (T' := T') (i := i) (j := j) hAF hK
+        (fun x ↦ by rw [← hii, ← hjj, hcommB, hcomm₂])
+        (by simpa only [Function.comp_def, hii] using hi₂₁.comp hi₂)
+        (by simpa only [Function.comp_def, hjj] using hj₂₁.comp hj₂) hjd
+        (fun x y h ↦ by
+          obtain ⟨x', rfl⟩ := LinearMap.exists_comp_apply_eq_of_regularity
+            (f := (B : E →ₗ[ℝ] F)) (f' := (B₂ : E₂ →ₗ[ℝ] F₂)) hcommB hj₂₁
+            (fun u y h ↦ hreg₂₁ 1 (right_mem_Icc.2 zero_le_one) u y
+              (by rwa [one_smul, add_sub_cancel]))
+            hreg₂ x y (by rwa [LinearMap.comp_apply, hjj])
+          exact ⟨x', (hii x').symm⟩) =
       hA₂.canonicalDetLineOrientationOfRegularity hA₂F hK₂ hcomm₂ hi₂ hj₂ hjd₂ hreg₂ := by
   have hBF := hAF.of_isCompactOperator_sub hK
   have hB₂F := hA₂F.of_isCompactOperator_sub hK₂
@@ -551,7 +557,7 @@ theorem canonicalDetLineOrientationOfRegularity_eq_of_comp
   rw [hA.eq_canonicalDetLineOrientationOfRegularity_iff hAF hK hBF,
     ← hBF.detLineEquivOfRegularity_trans hB₂F hcommB hi₂₁ hj₂₁ hjd₂₁
       (fun u y h ↦ hreg₂₁ 1 (right_mem_Icc.2 zero_le_one) u y (by rwa [one_smul, add_sub_cancel]))
-      hcomm₂ hi₂ hj₂ hjd₂ hreg₂ (fun _ ↦ rfl) (fun _ ↦ rfl) hjd,
+      hcomm₂ hi₂ hj₂ hjd₂ hreg₂ hii hjj hjd,
     Module.Ray.map_trans,
     hA₂.map_detLineEquivOfRegularity_canonicalDetLineOrientationOfRegularity hA₂F hK₂ hB₂F]
   exact hA.map_detLineEquivOfRegularity_canonicalDetLineOrientation hAF hK hA₂ hA₂F hK₂ hBF hcommA

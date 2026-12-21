@@ -13,10 +13,10 @@ public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Probability.LargeDeviations.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Cover
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Topology.Instances.EReal.Lemmas
 
@@ -305,13 +305,10 @@ theorem convex_epigraph_logMGF :
       ENNReal.ofReal (Real.exp c) ^ a = ENNReal.ofReal (Real.exp (a * c)) := by
     rw [ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos c).le ha, ← Real.exp_mul, mul_comm]
   calc ∫⁻ x, ENNReal.ofReal (Real.exp ⟪a • t + b • s, x⟫) ∂ν
-      = ∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ^ a * ENNReal.ofReal (Real.exp ⟪s, x⟫) ^ b ∂ν := by
-        refine lintegral_congr fun x ↦ ?_
-        rw [hpow _ ha, hpow _ hb, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add,
-          inner_add_left, real_inner_smul_left, real_inner_smul_left]
-    _ ≤ (∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ∂ν) ^ a *
-          (∫⁻ x, ENNReal.ofReal (Real.exp ⟪s, x⟫) ∂ν) ^ b :=
-        ENNReal.lintegral_mul_norm_pow_le (by fun_prop) (by fun_prop) ha hb hab
+      ≤ (∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ∂ν) ^ a *
+          (∫⁻ x, ENNReal.ofReal (Real.exp ⟪s, x⟫) ∂ν) ^ b := by
+        simpa only [inner_add_left, real_inner_smul_left] using
+          TauCeti.lintegral_ofReal_exp_mul_add_mul_le (by fun_prop) (by fun_prop) ha hb hab
     _ ≤ ENNReal.ofReal (Real.exp r) ^ a * ENNReal.ofReal (Real.exp u) ^ b := by gcongr
     _ = ENNReal.ofReal (Real.exp (a * r + b * u)) := by
         rw [hpow _ ha, hpow _ hb, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]

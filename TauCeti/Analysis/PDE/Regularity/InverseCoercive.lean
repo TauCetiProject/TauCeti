@@ -69,6 +69,10 @@ right-hand side.
 * **De Giorgi's theorem.** A weak solution `u ∈ H¹(B(x₀, 2r))` has a precise representative
   which is `α`-Hölder on `B(x₀, r)` with constant `C r^(-α) r^(-n/2) ‖u‖_{L²(B(x₀, 2r))}`
   (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_isUniformlyEllipticAE`).
+* **Moser's iteration for small powers.** A nonnegative weak supersolution satisfies, on every
+  ball `B(x₀, R) ⊆ Ω`, `(⨍_{B(x₀, R/2)} u^s)^{1/s} ≤ D (⨍_{B(x₀, R)} u^p)^{1/p}` for
+  `0 < p ≤ 2` and every `s > 0` with `(n - 2) s < n` (in the namespace `TauCeti.PDE`,
+  `exists_setAverage_rpow_rpow_inv_le_mul_setAverage_rpow_rpow_inv_of_isUniformlyEllipticAE`).
 * **Moser's weak Harnack inequality.** A nonnegative weak supersolution on `Ω ⊇ B(x₀, 2r)`
   satisfies `(⨍_{B(x₀, r)} u^s)^{1/s} ≤ C u(x)` for almost every `x ∈ B(x₀, r)`, for every
   `s > 0` with `(n - 2) s < n`
@@ -105,6 +109,7 @@ All of them reduce to the theorems for the pointwise operator-bound predicate
 `TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_sub`,
 `TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral`,
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative`,
+`TauCeti.PDE.exists_setAverage_rpow_rpow_inv_le_mul_setAverage_rpow_rpow_inv`,
 `TauCeti.PDE.exists_ae_setAverage_rpow_rpow_inv_le_mul_value`,
 `TauCeti.PDE.exists_ae_ae_value_le_mul_value` and
 `TauCeti.PDE.exists_setLAverage_enorm_gradient_rpow_le_divergence`, and with a right-hand side
@@ -371,6 +376,39 @@ theorem exists_holderOnWith_preciseRepresentative_of_isUniformlyEllipticAE (rati
     field_simp
   rw [hconst]
   exact key
+
+/-- **Moser's iteration for small positive powers.** Fix a bound `ratio` for the ellipticity ratio
+and exponents `0 < p ≤ 2` and `s > 0` with `(n - 2) s < n`, that is `s < n/(n - 2)` when `n ≥ 3`
+and `s` arbitrary when `n ≤ 2`. In every dimension `n ≥ 1` there is `D > 0`, depending only on
+`ratio`, `p`, `s`, the dimension and the normalization of the additive Haar measure `mu`, such that
+the following holds. Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive
+sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, and let `u ∈ H¹(Ω)` be a
+nonnegative weak supersolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≥ 0`, that is `a(u, v) ≥ 0` for every nonnegative
+`v ∈ H¹₀(Ω)`. Then on every ball `B(x₀, R) ⊆ Ω`, `u^s` is integrable on `B(x₀, R/2)` and
+
+`(⨍_{B(x₀, R/2)} u^s)^(1/s) ≤ D (⨍_{B(x₀, R)} u^p)^(1/p)`. -/
+theorem exists_setAverage_rpow_rpow_inv_le_mul_setAverage_rpow_rpow_inv_of_isUniformlyEllipticAE
+    [Nonempty ι] (ratio : ℝ) {p s : ℝ} (hp : 0 < p) (hp2 : p ≤ 2) (hs : 0 < s)
+    (hsn : ((Fintype.card ι : ℝ) - 2) * s < Fintype.card ι) :
+    ∃ D : ℝ, 0 < D ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {u : W1p mu Omega 2}
+      {x₀ : EuclideanSpace ℝ ι} {R : ℝ},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      (∀ v : W1p0 mu Omega 2,
+        (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+          0 ≤ energyFormH1 a 0 0 u (v : W1p mu Omega 2)) →
+      (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value u x) →
+      ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      IntegrableOn (fun y => W1p.value u y ^ s) (ball x₀ (R / 2)) mu ∧
+        (⨍ y in ball x₀ (R / 2), W1p.value u y ^ s ∂mu) ^ s⁻¹ ≤
+          D * (⨍ y in ball x₀ R, W1p.value u y ^ p ∂mu) ^ p⁻¹ := by
+  obtain ⟨D, hD, hmoser⟩ := exists_setAverage_rpow_rpow_inv_le_mul_setAverage_rpow_rpow_inv
+    (mu := mu) (lam := 1) (Lam := ratio) hp hp2 hs hsn
+  refine ⟨D, hD, fun {lam Lam Omega a u x₀ R} h hratio ha hu hu0 hball => ?_⟩
+  obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_nonneg hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
+  exact hmoser h' ha' hu' hu0 hball
 
 /-- **Moser's weak Harnack inequality.** Fix a bound `ratio` for the ellipticity ratio and an
 exponent `s > 0` with `(n - 2) s < n`, that is `s < n/(n - 2)` when `n ≥ 3` and `s` arbitrary

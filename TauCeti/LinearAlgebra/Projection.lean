@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Order.SupIndep
+import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
 # Projections onto the summands of an internal direct sum
@@ -58,12 +59,16 @@ remains injective.
   summands commutes with the projections.
 * `Submodule.apply_eq_sum_repr_projectionOnto`: a linear map vanishing on `F₀` is determined by
   its values on a basis of a complement of `F₀`.
+* `LinearMap.isCompl_span_singleton_ker`: if `f v = 1`, then `R ∙ v` and `ker f` are
+  complementary.
 * `Submodule.projection_ker_span_singleton_apply`: the projection onto the kernel of a linear
   form `f` along a vector `v` with `f v = 1` is `w ↦ w - f w • v`.
 * `Submodule.exists_projection_eq_smul`: projecting onto a line `R ∙ r` along the kernel of a
   linear form `f` gives `c • r` with `f w = c * f r`.
 * `Submodule.comap_subtype_le_map_projectionOnto`: the part of a submodule `N` lying in `F₀` lies
   in the projection of `N` onto `F₀`.
+* `LinearMap.apply_linearProjOfIsCompl`: composed with the injection `i`, the projection
+  `LinearMap.linearProjOfIsCompl` onto the domain of `i` is the projection onto the range of `i`.
 * `TauCeti.injective_sub_smul`: `x ↦ f x - a x • d` is injective when no secant of `f` is a
   multiple of `d`.
 
@@ -75,6 +80,21 @@ here needs; `DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top` conve
 -/
 
 public section
+
+section
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+
+/-- If a linear functional `f` takes the value one at `v`, then the line `R ∙ v` and the kernel
+of `f` are complementary submodules: every vector `x` is `f x • v` plus a vector of the kernel. -/
+theorem LinearMap.isCompl_span_singleton_ker {f : M →ₗ[R] R} {v : M} (hf : f v = 1) :
+    IsCompl (R ∙ v) (LinearMap.ker f) := by
+  rw [← LinearMap.range_toSpanSingleton]
+  apply LinearMap.isCompl_range_ker_of_leftInverse
+  intro r
+  simp [hf]
+
+end
 
 namespace TauCeti
 
@@ -331,3 +351,17 @@ theorem coe_fixedSubmoduleLcompEquiv_symm_apply (hp : IsProj N p) (l : N →ₗ[
   (rfl)
 
 end LinearMap.IsProj
+
+namespace LinearMap
+
+variable {R : Type u} {V : Type v} {F : Type w} [Ring R] [AddCommGroup V] [Module R V]
+  [AddCommGroup F] [Module R F]
+
+/-- Composed with the injection `i`, the projection `linearProjOfIsCompl q i` onto the domain of
+`i` along `q` is the projection onto the range of `i` along `q`. -/
+theorem apply_linearProjOfIsCompl {q : Submodule R V} (i : F →ₗ[R] V) (hi : Function.Injective i)
+    (h : IsCompl (range i) q) (x : V) :
+    i (linearProjOfIsCompl q i hi h x) = (range i).projection q h x :=
+  congrArg Subtype.val ((LinearEquiv.ofInjective i hi).apply_symm_apply _)
+
+end LinearMap

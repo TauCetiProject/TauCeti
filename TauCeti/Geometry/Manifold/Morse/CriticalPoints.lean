@@ -911,6 +911,14 @@ theorem IsMorse.manifoldMorseIndex_neg_eq_iff (hf : IsMorse I f) (hx : x ∈ cri
     hx).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   omega
 
+/-- A critical point of top index of `-f`, for a Morse function `f`, is a critical point of index
+`0` of `f`, read through the identification `Set.equivOfEq criticalPoints_neg`. -/
+theorem IsMorse.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank (hf : IsMorse I f)
+    {x : criticalPoints I (-f)} (hx : manifoldMorseIndex I (-f) x = Module.finrank ℝ E) :
+    manifoldMorseIndex I f (Set.equivOfEq criticalPoints_neg x) = 0 :=
+  (hf.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg x).property
+    (add_zero _)).mp hx
+
 /-- **The Morse index of `-f` is the dimension minus the Morse index of `f`**, at every critical
 point of the Morse function `f`, read on the critical points of `f` through the identification
 `Set.equivOfEq criticalPoints_neg`. -/
