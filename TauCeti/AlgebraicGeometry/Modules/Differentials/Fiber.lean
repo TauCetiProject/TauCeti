@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.CotangentSequence
-public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Base change of relative differentials and their restriction to fibers
@@ -48,8 +49,6 @@ line of the fiber.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.isZero_relativeDifferentials_of_formallyUnramified`: `Ω_{X/R} = 0`
-  when `X` is formally unramified over `Spec R`;
 * `TauCeti.AlgebraicGeometry.cotangentCokernelPullbackIso`: base change `g^* Ω_{X/Y} ≅ Ω_{X'/Y'}`
   for a cartesian square over `Spec R`;
 * `TauCeti.AlgebraicGeometry.fiberCotangentCokernelIso`: restriction `i^* Ω_{X/Y} ≅ Ω_{F/R}` to
@@ -76,41 +75,6 @@ universe u
 noncomputable section
 
 variable (R : Type u) [CommRing R]
-
-section Vanishing
-
-variable (X : Scheme.{u}) [X.Over (Spec (.of R))]
-
-/-- **A formally unramified scheme has no relative differentials.** If the structure morphism
-`X ⟶ Spec R` is formally unramified, for instance an open immersion or an isomorphism, then
-`Ω_{X/R} = 0`: over every affine open `V` its sections are the Kähler differentials of the formally
-unramified `R`-algebra `Γ(X, V)`. -/
-theorem isZero_relativeDifferentials_of_formallyUnramified
-    [FormallyUnramified (X ↘ Spec (.of R))] : IsZero (X.relativeDifferentials R) := by
-  refine (Scheme.Modules.isZero_iff_subsingleton_sections _).mpr fun W ↦ ⟨fun s t ↦ ?_⟩
-  refine Scheme.Modules.sections_ext_of_iSup_eq_top (U := fun _ : Unit ↦ ⊤) (by simp)
-    fun V hV _ _ _ ↦ ?_
-  let : Algebra R Γ(X, V) := ((X.baseRingToStructurePresheaf R).app (op V)).hom.toAlgebra
-  have : Algebra.FormallyUnramified R Γ(X, V) := by
-    rw [← RingHom.formallyUnramified_algebraMap, RingHom.algebraMap_toAlgebra,
-      Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.hom_comp]
-    exact (RingHom.FormallyUnramified.of_surjective
-      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).inv).surjective).comp
-      (HasRingHomProperty.appLE @FormallyUnramified (X ↘ Spec (.of R)) ‹_›
-        ⟨⊤, isAffineOpen_top _⟩ ⟨V, hV⟩ le_top)
-  have : Subsingleton Γ(X.relativeDifferentials R, V) :=
-    (relativeDifferentialsSectionsEquiv R X ⟨V, hV⟩).symm.injective.subsingleton
-  exact Subsingleton.elim _ _
-
-/-- The spectrum of `R`, over itself, has no relative differentials: `Ω_{Spec R/R} = 0`. -/
-theorem isZero_relativeDifferentials_spec_self :
-    IsZero ((Spec (.of R)).relativeDifferentials R) :=
-  have : FormallyUnramified (Spec (.of R) ↘ Spec (.of R)) :=
-    (HasRingHomProperty.Spec_iff (P := @FormallyUnramified)).mpr
-      (RingHom.FormallyUnramified.of_surjective fun x ↦ ⟨x, rfl⟩)
-  isZero_relativeDifferentials_of_formallyUnramified R _
-
-end Vanishing
 
 section BaseChange
 
@@ -148,6 +112,7 @@ theorem pullback_map_π_comp_cotangentCokernelPullbackHom (w : g ≫ f = f' ≫ 
 
 /-- On sections over `V ≤ g⁻¹ U`, the base change map of relative differentials sends the
 pulled-back class of `d a`, for `a ∈ Γ(X, U)`, to the class of `d (g.appLE U V hVU a)`. -/
+@[simp]
 theorem cotangentCokernelPullbackHom_app_pullbackSectionsLE (w : g ≫ f = f' ≫ h)
     (U : X.Opens) (V : X'.Opens) (hVU : V ≤ g ⁻¹ᵁ U) (a : Γ(X, U)) :
     (cotangentCokernelPullbackHom R w).app V
@@ -217,8 +182,7 @@ private lemma bijective_cotangentCokernelPullbackHom_app (H : IsPullback g f' f 
 variable (R) in
 /-- **Relative differentials commute with base change.** For a cartesian square
 `X' = X ×_Y Y'` of schemes over `Spec R`, the base change map `g^* Ω_{X/Y} ⟶ Ω_{X'/Y'}` is an
-isomorphism. The opens `g⁻¹ U ∩ f'⁻¹ W'` for affine opens `W` of `Y`, `W' ⊆ h⁻¹ W` of `Y'` and
-`U ⊆ f⁻¹ W` of `X` form an affine open cover of `X'`, on which the map is bijective. -/
+isomorphism. -/
 theorem isIso_cotangentCokernelPullbackHom (H : IsPullback g f' f h) :
     IsIso (cotangentCokernelPullbackHom R H.w) := by
   let ι := {p : Y.affineOpens × Y'.affineOpens × X.affineOpens //
@@ -236,7 +200,7 @@ theorem isIso_cotangentCokernelPullbackHom (H : IsPullback g f' f h) :
       p.val.snd.fst.property p.property.left p.val.snd.snd.property p.property.right (hA p)
   obtain ⟨W, hW, hxW, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top (h (f' x)))
   obtain ⟨W', hW', hxW', hW'W⟩ :=
-    exists_isAffineOpen_mem_and_subset (show f' x ∈ h ⁻¹ᵁ W from hxW)
+    exists_isAffineOpen_mem_and_subset (h.mem_preimage.mpr hxW)
   have hgx : g x ∈ f ⁻¹ᵁ W := by
     rw [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, H.w, Scheme.Hom.comp_apply]
     exact hxW
@@ -266,27 +230,17 @@ variable {R} {X Y F : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))
   [F.Over (Spec (.of R))] {f : X ⟶ Y} [f.IsOver (Spec (.of R))] {i : F ⟶ X}
   {y : Spec (.of R) ⟶ Y} [y.IsOver (Spec (.of R))]
 
-omit [y.IsOver (Spec (.of R))] in
-/-- The projection from a fiber over an `R`-point to the total space is a morphism over `Spec R`. -/
-private lemma isOver_of_comp_eq (w : i ≫ f = (F ↘ Spec (.of R)) ≫ y)
-    (hy : y.IsOver (Spec (.of R))) : i.IsOver (Spec (.of R)) :=
-  ⟨by rw [← comp_over f (Spec (.of R)), reassoc_of% w, comp_over y,
-    specOverSpec_over, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id,
-    Category.comp_id]⟩
-
 variable (R) in
 /-- **Relative differentials restricted to a fiber.** Let `y : Spec R ⟶ Y` be an `R`-point and
-`F = X ×_Y Spec R` its fiber under `f`, with projection `i : F ⟶ X`. Then `i^* Ω_{X/Y} ≅ Ω_{F/R}`:
-the base change isomorphism identifies `i^* Ω_{X/Y}` with the cokernel of the cotangent map of
-`F ⟶ Spec R`, whose source is the pullback of `Ω_{Spec R/R} = 0`. -/
+`F = X ×_Y Spec R` its fiber under `f`, with projection `i : F ⟶ X`. Then `i^* Ω_{X/Y} ≅ Ω_{F/R}`,
+induced by the cotangent map of `i` (`pullback_map_π_comp_fiberCotangentCokernelIso_hom`). -/
 def fiberCotangentCokernelIso (H : IsPullback i (F ↘ Spec (.of R)) f y) :
     (Scheme.Modules.pullback i).obj (cokernel (cotangentMap R f)) ≅
       F.relativeDifferentials R :=
-  haveI : (F ↘ Spec (.of R)).IsOver (Spec (.of R)) := ⟨by simp [specOverSpec_over]⟩
-  haveI := isOver_of_comp_eq H.w ‹_›
+  haveI := Scheme.Hom.isOver_of_comp_eq (S := Spec (.of R)) H.w
   cotangentCokernelPullbackIso R H ≪≫
     cokernelIsoOfEq (((Scheme.Modules.pullback (F ↘ Spec (.of R))).map_isZero
-      (isZero_relativeDifferentials_spec_self R)).eq_of_src _ 0) ≪≫
+      (isZero_relativeDifferentials_Spec_self R)).eq_of_src _ 0) ≪≫
     cokernelZeroIsoTarget
 
 /-- The restriction of relative differentials to a fiber is induced by the cotangent map of the
@@ -330,33 +284,20 @@ lemma fiberCotangentCokernelFiniteLocallyFreeIso_hom_hom
 variable (R) in
 /-- **The relative canonical line restricted to a fiber.** For smooth `f` and the fiber
 `F = X ×_Y Spec R` over an `R`-point, with projection `i : F ⟶ X`, the determinant of the
-restriction of relative differentials: `i^* det Ω_{X/Y} ≅ det Ω_{F/R}`. It is the pullback
-comparison of determinants `FiniteLocallyFreeSheaf.pullbackDetIso` followed by the determinant of
-`fiberCotangentCokernelFiniteLocallyFreeIso`. -/
+restriction of relative differentials: `i^* det Ω_{X/Y} ≅ det Ω_{F/R}`, the determinant
+(`FiniteLocallyFreeSheaf.pullbackDetIsoOfIso`) of `fiberCotangentCokernelFiniteLocallyFreeIso`. -/
 def fiberDetCotangentCokernelIso (H : IsPullback i (F ↘ Spec (.of R)) f y) :
     (InvertibleSheaf.pullback i).obj (FiniteLocallyFreeSheaf.cotangentCokernel R f).det ≅
       (FiniteLocallyFreeSheaf.relativeDifferentials R F).det :=
-  FiniteLocallyFreeSheaf.pullbackDetIso i _ ≪≫
-    eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _).symm ≪≫
-    (FiniteLocallyFreeSheaf.determinantCore F).mapIso
-      (Core.isoMk (x := ⟨(FiniteLocallyFreeSheaf.pullback i).obj
-          (FiniteLocallyFreeSheaf.cotangentCokernel R f)⟩)
-        (y := ⟨FiniteLocallyFreeSheaf.relativeDifferentials R F⟩)
-        (fiberCotangentCokernelFiniteLocallyFreeIso R H)) ≪≫
-    eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _)
+  FiniteLocallyFreeSheaf.pullbackDetIsoOfIso i (fiberCotangentCokernelFiniteLocallyFreeIso R H)
 
-/-- `fiberDetCotangentCokernelIso` is the pullback comparison of determinants followed by the
-determinant of the restriction of relative differentials to the fiber. -/
+/-- `fiberDetCotangentCokernelIso` is the determinant
+(`FiniteLocallyFreeSheaf.pullbackDetIsoOfIso`) of the restriction of relative differentials to the
+fiber. -/
 lemma fiberDetCotangentCokernelIso_def (H : IsPullback i (F ↘ Spec (.of R)) f y) :
     fiberDetCotangentCokernelIso R H =
-      FiniteLocallyFreeSheaf.pullbackDetIso i _ ≪≫
-        eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _).symm ≪≫
-        (FiniteLocallyFreeSheaf.determinantCore F).mapIso
-          (Core.isoMk (x := ⟨(FiniteLocallyFreeSheaf.pullback i).obj
-              (FiniteLocallyFreeSheaf.cotangentCokernel R f)⟩)
-            (y := ⟨FiniteLocallyFreeSheaf.relativeDifferentials R F⟩)
-            (fiberCotangentCokernelFiniteLocallyFreeIso R H)) ≪≫
-        eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _) :=
+      FiniteLocallyFreeSheaf.pullbackDetIsoOfIso i
+        (fiberCotangentCokernelFiniteLocallyFreeIso R H) :=
   (rfl)
 
 /-- In the Picard group of the fiber `F = X ×_Y Spec R` over an `R`-point, the pullback of the
