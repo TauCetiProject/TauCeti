@@ -24,21 +24,6 @@ open scoped MatrixGroups
 
 namespace TauCeti
 
-/-- A nonidentity elementary transvection over a prime field has order the characteristic. -/
-theorem orderOf_transvection_zmod {n : Type*} [Fintype n] [DecidableEq n] {i j : n}
-    {p : ℕ} [Fact p.Prime] (hij : i ≠ j) {c : ZMod p} (hc : c ≠ 0) :
-    orderOf (SpecialLinearGroup.transvection hij c) = p := by
-  apply orderOf_eq_prime
-  · rw [SpecialLinearGroup.transvection_pow, nsmul_eq_mul, CharP.cast_eq_zero, zero_mul,
-      SpecialLinearGroup.transvection_coeff_zero]
-  · exact mt (SpecialLinearGroup.transvection_eq_one_iff hij).mp hc
-
-/-- A nonidentity elementary transvection generates a subgroup of prime order. -/
-theorem natCard_zpowers_transvection_zmod {n : Type*} [Fintype n] [DecidableEq n] {i j : n}
-    {p : ℕ} [Fact p.Prime] (hij : i ≠ j) {c : ZMod p} (hc : c ≠ 0) :
-    Nat.card (Subgroup.zpowers (SpecialLinearGroup.transvection hij c)) = p := by
-  rw [Nat.card_zpowers, orderOf_transvection_zmod hij hc]
-
 namespace SLTwoZModFive
 
 local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
@@ -56,7 +41,7 @@ theorem exists_conj_of_card_eq_five (H : Subgroup SL(2, ZMod 5)) (hH : Nat.card 
       (g * SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5) * g⁻¹) = H := by
   let U := SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)
   have hU : Nat.card (Subgroup.zpowers U) = 5 := by
-    exact natCard_zpowers_transvection_zmod (zero_ne_one' (Fin 2)) one_ne_zero
+    exact SpecialLinearGroup.natCard_zpowers_transvection (zero_ne_one' (Fin 2)) one_ne_zero
   let P (S : Subgroup SL(2, ZMod 5)) (hS : Nat.card S = 5) : Sylow 5 SL(2, ZMod 5) :=
     (IsPGroup.of_card (p := 5) (n := 1) (by simpa using hS : Nat.card S = 5 ^ 1)).toSylow
       (by rw [index_of_card_eq_five S hS]; decide)

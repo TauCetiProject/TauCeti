@@ -493,6 +493,22 @@ theorem _root_.Matrix.SpecialLinearGroup.transvection_eq_one_iff (hij : i ≠ j)
   rw [← Matrix.SpecialLinearGroup.transvection_coeff_zero hij,
     Matrix.SpecialLinearGroup.transvection_inj]
 
+/-- A nonidentity elementary transvection over a ring of prime characteristic `p` has order `p`. -/
+theorem _root_.Matrix.SpecialLinearGroup.orderOf_transvection {p : ℕ} [Fact p.Prime] [CharP A p]
+    (hij : i ≠ j) {c : A} (hc : c ≠ 0) :
+    orderOf (Matrix.SpecialLinearGroup.transvection hij c) = p := by
+  apply orderOf_eq_prime
+  · rw [Matrix.SpecialLinearGroup.transvection_pow, nsmul_eq_mul, CharP.cast_eq_zero, zero_mul,
+      Matrix.SpecialLinearGroup.transvection_coeff_zero]
+  · exact mt (Matrix.SpecialLinearGroup.transvection_eq_one_iff hij).mp hc
+
+/-- A nonidentity elementary transvection over a ring of prime characteristic `p` generates a
+subgroup of order `p`. -/
+theorem _root_.Matrix.SpecialLinearGroup.natCard_zpowers_transvection {p : ℕ} [Fact p.Prime]
+    [CharP A p] (hij : i ≠ j) {c : A} (hc : c ≠ 0) :
+    Nat.card (Subgroup.zpowers (Matrix.SpecialLinearGroup.transvection hij c)) = p := by
+  rw [Nat.card_zpowers, Matrix.SpecialLinearGroup.orderOf_transvection hij hc]
+
 /-- The `(i, j)` entry of the determinant-one transvection `1 + c • E_{i,j}` is `c`. -/
 @[simp]
 theorem _root_.Matrix.SpecialLinearGroup.transvection_apply_same (hij : i ≠ j) (c : A) :
