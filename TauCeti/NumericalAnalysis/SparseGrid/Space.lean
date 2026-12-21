@@ -99,6 +99,24 @@ theorem mem_sparseLevels {l : Fin d → ℕ} :
 theorem mem_fullLevels {l : Fin d → ℕ} : l ∈ fullLevels d n ↔ ∀ j, 1 ≤ l j ∧ l j ≤ n := by
   simp [fullLevels_def]
 
+/-- A function belongs to the sparse-grid space exactly when it is a linear combination
+of the hierarchical hats at sparse-grid levels. -/
+theorem mem_sparseGridSpace_iff {f : (Fin d → ℝ) → ℝ} :
+    f ∈ sparseGridSpace d n ↔
+      ∃ c : (sparseLevels d n).sigma hierarchicalIndices → ℝ,
+        ∑ p, c p • tensorHat p.val.fst p.val.snd = f := by
+  rw [sparseGridSpace_def, biSup_incrementSpace_eq_span]
+  exact Submodule.mem_span_range_iff_exists_fun ℝ
+
+/-- A function belongs to the full-grid space exactly when it is a linear combination
+of the hierarchical hats at full-grid levels. -/
+theorem mem_fullGridSpace_iff {f : (Fin d → ℝ) → ℝ} :
+    f ∈ fullGridSpace d n ↔
+      ∃ c : (fullLevels d n).sigma hierarchicalIndices → ℝ,
+        ∑ p, c p • tensorHat p.val.fst p.val.snd = f := by
+  rw [fullGridSpace_def, biSup_incrementSpace_eq_span]
+  exact Submodule.mem_span_range_iff_exists_fun ℝ
+
 /-- The sparse-grid space is contained in a submodule exactly when every increment of a sparse-grid
 level is. -/
 theorem sparseGridSpace_le_iff {S : Submodule ℝ ((Fin d → ℝ) → ℝ)} :

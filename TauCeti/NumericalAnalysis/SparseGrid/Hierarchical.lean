@@ -242,6 +242,18 @@ theorem linearIndependent_tensorHat_sigma :
     sum_lt_sum (fun j _ ↦ hlt j) ⟨j, mem_univ j, lt_of_le_of_ne (hlt j) hj⟩
   omega
 
+/-- The sum of increments over a finite set of levels is spanned by the hierarchical hats
+at those levels. -/
+theorem biSup_incrementSpace_eq_span (L : Finset (Fin d → ℕ)) :
+    (⨆ l ∈ L, incrementSpace l) = Submodule.span ℝ
+      (Set.range fun p : L.sigma hierarchicalIndices ↦ tensorHat p.val.fst p.val.snd) := by
+  refine le_antisymm (iSup₂_le fun l hl ↦ incrementSpace_le_iff.2 fun i hi ↦ ?_) ?_
+  · exact Submodule.subset_span ⟨⟨⟨l, i⟩, mem_sigma.2 ⟨hl, hi⟩⟩, rfl⟩
+  · refine Submodule.span_le.2 ?_
+    rintro _ ⟨p, rfl⟩
+    exact le_iSup₂ (f := fun l (_ : l ∈ L) ↦ incrementSpace l) p.val.fst
+      (mem_sigma.1 p.prop).1 (tensorHat_mem_incrementSpace (mem_sigma.1 p.prop).2)
+
 /-- **Dimension of a sum of increments**: for every finite set `L` of levels, the sum of the
 hierarchical increments `W_l`, `l ∈ L`, has the dimension `∑_{l ∈ L} dim W_l`; the sum is
 direct. -/
@@ -254,14 +266,7 @@ theorem finrank_biSup_incrementSpace (L : Finset (Fin d → ℕ)) :
     Subtype.ext (by simpa [e] using congrArg Subtype.val h)
   let w : L.sigma hierarchicalIndices → (Fin d → ℝ) → ℝ := fun p ↦ tensorHat p.val.fst p.val.snd
   have hw : LinearIndependent ℝ w := linearIndependent_tensorHat_sigma.comp e he
-  have hspan : (⨆ l ∈ L, incrementSpace l) = Submodule.span ℝ (Set.range w) := by
-    refine le_antisymm (iSup₂_le fun l hl ↦ incrementSpace_le_iff.2 fun i hi ↦ ?_) ?_
-    · exact Submodule.subset_span ⟨⟨⟨l, i⟩, mem_sigma.2 ⟨hl, hi⟩⟩, rfl⟩
-    · refine Submodule.span_le.2 ?_
-      rintro _ ⟨p, rfl⟩
-      exact le_iSup₂ (f := fun l (_ : l ∈ L) ↦ incrementSpace l) p.val.fst
-        (mem_sigma.1 p.prop).1 (tensorHat_mem_incrementSpace (mem_sigma.1 p.prop).2)
-  rw [hspan, finrank_span_eq_card hw, Fintype.card_coe, card_sigma]
+  rw [biSup_incrementSpace_eq_span, finrank_span_eq_card hw, Fintype.card_coe, card_sigma]
   simp [finrank_incrementSpace_eq_prod]
 
 end TauCeti
