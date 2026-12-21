@@ -25,30 +25,39 @@ open Complex MeasureTheory Metric Set
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {n : ℕ}
+variable {E : Type*} [NormedAddCommGroup E] {n : ℕ}
 
-private theorem integrable_torusBoundary (c : Fin n → ℂ) (R : Fin n → ℝ)
+private theorem integrable_torusBoundary [SMul ℂ E] [ContinuousSMul ℂ E]
+    (c : Fin n → ℂ) (R : Fin n → ℝ)
     (f : C((i : Fin n) → sphere (c i) |R i|, E)) :
     IntegrableOn (fun θ : Fin n → ℝ => (∏ i, (R i : ℂ) * exp (θ i * I) * I) •
       f (fun i => ⟨torusMap c R θ i, circleMap_mem_sphere' (c i) (R i) (θ i)⟩))
       (Icc (0 : Fin n → ℝ) (fun _ => 2 * Real.pi)) := by
-  apply Continuous.integrableOn_Icc
-  apply Continuous.smul (by fun_prop)
-  apply f.continuous.comp
-  exact continuous_pi fun i =>
-    (((continuous_circleMap (c i) (R i)).comp (continuous_apply i)).subtype_mk _)
+  refine Continuous.integrableOn_Icc (Continuous.smul (by fun_prop) (f.continuous.comp ?_))
+  exact continuous_pi fun i => Continuous.subtype_mk (by fun_prop [torusMap]) _
 
-/-- The Cauchy weight is continuous on the boundary torus, since every radius is nonzero. -/
-theorem continuous_inv_prod_sub_pow {c : Fin n → ℂ} {R : Fin n → ℝ} (hR : ∀ i, R i ≠ 0)
-    (m : Fin n → ℕ) :
-    Continuous (fun z : (i : Fin n) → sphere (c i) |R i| ↦
-      (∏ i, ((z i : ℂ) - c i) ^ (m i + 1))⁻¹) := by
-  apply Continuous.inv₀ (by fun_prop)
-  intro z
-  apply Finset.prod_ne_zero_iff.mpr
-  intro i _
-  apply pow_ne_zero
-  exact sub_ne_zero.mpr (ne_of_mem_sphere (z i).property (abs_ne_zero.mpr (hR i)))
+variable [NormedSpace ℂ E]
+
+private theorem norm_integral_torusBoundary_le (c : Fin n → ℂ) (R : Fin n → ℝ)
+    (f : C((i : Fin n) → sphere (c i) |R i|, E)) :
+    ‖∫ θ in Icc (0 : Fin n → ℝ) (fun _ => 2 * Real.pi),
+      (∏ i, (R i : ℂ) * exp (θ i * I) * I) •
+        f (fun i => ⟨torusMap c R θ i, circleMap_mem_sphere' (c i) (R i) (θ i)⟩)‖ ≤
+      ((2 * Real.pi) ^ n * ∏ i, |R i|) * ‖f‖ := by
+  -- Extend only to apply Mathlib's existing torus-integral estimate. No continuity
+  -- away from the boundary is needed by that estimate.
+  let v : ((i : Fin n) → sphere (c i) |R i|) → (Fin n → ℂ) := fun z i => z i
+  have hv : Function.Injective v := fun x y h =>
+    funext fun i => Subtype.ext (congrFun h i)
+  let g := Function.extend v f 0
+  have hg : ∀ θ, g (torusMap c R θ) =
+      f (fun i => ⟨torusMap c R θ i, circleMap_mem_sphere' (c i) (R i) (θ i)⟩) :=
+    fun θ => hv.extend_apply f 0
+      (fun i => ⟨torusMap c R θ i, circleMap_mem_sphere' (c i) (R i) (θ i)⟩)
+  simpa only [torusIntegral, hg] using
+    norm_torusIntegral_le_of_norm_le_const (c := c) (R := R) (f := g) (C := ‖f‖) fun θ => by
+      rw [hg]
+      exact f.norm_coe_le_norm _
 
 /-- Torus integration as a continuous complex linear map on continuous boundary functions.
 The radii need not be positive. For an incomplete codomain the integral is zero, following
@@ -65,22 +74,7 @@ noncomputable def torusIntegralCLM (c : Fin n → ℂ) (R : Fin n → ℝ) :
       map_smul' := fun a f => by
         simp only [smul_apply, RingHom.id_apply, smul_comm _ a]
         exact integral_smul a _ }
-    ((2 * Real.pi) ^ n * ∏ i, |R i|) fun f => by
-      -- Extend only to apply Mathlib's existing torus-integral estimate. No continuity
-      -- away from the boundary is needed by that estimate.
-      let v : ((i : Fin n) → sphere (c i) |R i|) → (Fin n → ℂ) := fun z i => z i
-      have hv : Function.Injective v := fun x y h =>
-        funext fun i => Subtype.ext (congrFun h i)
-      let g := Function.extend v f 0
-      have hg : ∀ θ, g (torusMap c R θ) =
-          f (fun i => ⟨torusMap c R θ i, circleMap_mem_sphere' (c i) (R i) (θ i)⟩) :=
-        fun θ => hv.extend_apply f 0
-          (fun i => ⟨torusMap c R θ i, circleMap_mem_sphere' (c i) (R i) (θ i)⟩)
-      simpa only [torusIntegral, hg, LinearMap.coe_mk, AddHom.coe_mk] using
-        (norm_torusIntegral_le_of_norm_le_const (c := c) (R := R) (f := g) (C := ‖f‖) (by
-          intro θ
-          rw [hg]
-          exact f.norm_coe_le_norm _))
+    ((2 * Real.pi) ^ n * ∏ i, |R i|) (norm_integral_torusBoundary_le c R)
 
 /-- The boundary integral is the usual integral in angular coordinates. -/
 theorem torusIntegralCLM_apply (c : Fin n → ℂ) (R : Fin n → ℝ)
@@ -104,18 +98,23 @@ theorem norm_torusIntegralCLM_le (c : Fin n → ℂ) (R : Fin n → ℝ) :
 
 /-- A zero radius makes torus integration the zero operator. -/
 theorem torusIntegralCLM_eq_zero_of_radius_eq_zero (c : Fin n → ℂ) (R : Fin n → ℝ)
-    (i : Fin n) (hi : R i = 0) : torusIntegralCLM (E := E) c R = 0 := by
-  have hprod : ∏ j, |R j| = 0 :=
-    Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
-  apply norm_le_zero_iff.mp
-  simpa only [hprod, mul_zero] using norm_torusIntegralCLM_le (E := E) c R
+    {i : Fin n} (hi : R i = 0) : torusIntegralCLM (E := E) c R = 0 :=
+  norm_le_zero_iff.mp <| by
+    have hprod : ∏ j, |R j| = 0 := Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+    simpa only [hprod, mul_zero] using norm_torusIntegralCLM_le (E := E) c R
 
-/-- In dimension zero, torus integration evaluates at the unique boundary point. -/
+/-- Torus integration with zero polyradius in positive dimension is the zero operator. -/
 @[simp]
-theorem torusIntegralCLM_dim0 [CompleteSpace E] (c : Fin 0 → ℂ) (R : Fin 0 → ℝ)
-    (f : C((i : Fin 0) → sphere (c i) |R i|, E)) :
-    torusIntegralCLM c R f = f (fun i => Fin.elim0 i) := by
+theorem torusIntegralCLM_zero_radius [NeZero n] (c : Fin n → ℂ) :
+    torusIntegralCLM (E := E) c 0 = 0 :=
+  torusIntegralCLM_eq_zero_of_radius_eq_zero c 0 (i := 0) rfl
+
+/-- In dimension zero, torus integration is evaluation at the unique boundary point. -/
+@[simp]
+theorem torusIntegralCLM_dim0 [CompleteSpace E] (c : Fin 0 → ℂ) (R : Fin 0 → ℝ) :
+    torusIntegralCLM (E := E) c R = ContinuousMap.evalCLM ℂ (fun i => Fin.elim0 i) := by
+  ext f
   rw [torusIntegralCLM_eq_torusIntegral c R f (fun _ => f (fun i => Fin.elim0 i))
-    (fun _ => congrArg f (Subsingleton.elim _ _)), torusIntegral_dim0]
+    (fun _ => congrArg f (Subsingleton.elim _ _)), torusIntegral_dim0, ContinuousMap.evalCLM_apply]
 
 end TauCeti
