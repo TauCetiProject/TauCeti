@@ -56,6 +56,8 @@ a permutation of `E_1, …, E_d` (`TauCeti.IsPrimitiveIdempotents.exists_perm_eq
   its members are symmetric and positive semidefinite.
 * `TauCeti.IsPrimitiveIdempotents.trace_apply_zero`, `TauCeti.IsPrimitiveIdempotents.sum_trace`:
   the multiplicities `m_i = tr E_i` satisfy `m_0 = 1` and `∑ i, m_i = |X|`.
+* `TauCeti.IsPrimitiveIdempotents.exists_mulVec_eq_self_ne_zero`: a nonzero idempotent `E k` has
+  a nonzero vector in its range.
 
 ## Implementation notes
 
@@ -129,6 +131,18 @@ theorem posSemidef (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
   have hpsd := posSemidef_conjTranspose_mul_self (E i)
   rwa [conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h,
     (hE.complete.idem i).eq] at hpsd
+
+/-- A nonzero idempotent `E k` has a nonzero vector in its range: some `v` satisfies
+`E k *ᵥ v = v ≠ 0`. -/
+theorem exists_mulVec_eq_self_ne_zero (hE : IsPrimitiveIdempotents rel E) (k : Fin (d + 1)) :
+    ∃ v : X → ℝ, E k *ᵥ v = v ∧ v ≠ 0 := by
+  by_contra hcon
+  push Not at hcon
+  apply hE.ne_zero k
+  refine Matrix.ext_iff_mulVec.mpr fun v => ?_
+  have hv : E k *ᵥ (E k *ᵥ v) = E k *ᵥ v := by
+    rw [Matrix.mulVec_mulVec, hE.complete.idem k]
+  rw [hcon _ hv, Matrix.zero_mulVec]
 
 /-- Every primitive idempotent has nonzero trace: its multiplicity is nonzero. -/
 theorem trace_ne_zero (hE : IsPrimitiveIdempotents rel E)

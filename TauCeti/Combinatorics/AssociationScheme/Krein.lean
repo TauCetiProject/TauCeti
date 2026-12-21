@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
+public import TauCeti.LinearAlgebra.Matrix.Hadamard
 import Mathlib.Analysis.Matrix.Order
-import Mathlib.LinearAlgebra.Matrix.Hadamard
 
 /-!
 # Krein parameters of an association scheme
@@ -24,14 +24,18 @@ semidefinite.
 
 ## Main results
 
+* `TauCeti.kreinParam_def`: the defining formula of the Krein parameter.
 * `TauCeti.hadamard_eq_sum_kreinParam`: the entrywise product of two primitive idempotents expands
   in the idempotent basis with the Krein parameters, and every Krein parameter is nonnegative.
 * `TauCeti.trace_hadamard_mul_idempotent`: the trace identity
   `tr ((E i ⊙ E j) E k) |X|² = ∑_l v_l Q_(li) Q_(lj) Q_(lk)`.
 * `TauCeti.kreinParam_nonneg`: the Krein parameters are nonnegative.
+* `TauCeti.kreinParam_mul`: `q^k_(ij) (|X| m_k) = ∑_l v_l Q_(li) Q_(lj) Q_(lk)`.
 * `TauCeti.kreinParam_zero_left`, `TauCeti.kreinParam_zero_right`, `TauCeti.kreinParam_comm`,
   `TauCeti.sum_kreinParam`: the boundary and symmetry identities `q^k_(0j) = δ_jk`,
   `q^0_(ij) = δ_ij m_j`, `q^k_(ij) = q^k_(ji)` and `∑_i q^k_(ij) = m_j`.
+* `TauCeti.sum_valency_mul_dualEigenmatrix_mul_dualEigenmatrix`: the weighted orthogonality
+  `∑_l v_l Q_(li) Q_(lj) = |X| m_j δ_(ij)` of the columns of the second eigenmatrix.
 
 ## References
 
@@ -56,15 +60,17 @@ noncomputable def kreinParam (rel : X → X → Fin (d + 1)) (E : Fin (d + 1) �
   (∑ l, valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j *
       dualEigenmatrix rel E l k) / (Fintype.card X * (E k).trace)
 
-variable {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
-
 omit [DecidableEq X] in
-/-- The trace of `(E i ⊙ E j) E k` as a double sum over `z` and `x`. -/
-private lemma trace_hadamard_mul_eq_double (i j k : Fin (d + 1)) :
-    ((E i ⊙ E j) * E k).trace =
-      ∑ z : X, ∑ x : X, E i x z * E j x z * E k z x := by
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.hadamard_apply]
-  exact Finset.sum_comm
+/-- The defining formula of the Krein parameter:
+`q^k_(ij) = (∑ l, v_l Q_(li) Q_(lj) Q_(lk)) / (|X| m_k)`. -/
+theorem kreinParam_def (rel : X → X → Fin (d + 1)) (E : Fin (d + 1) → Matrix X X ℝ)
+    (i j k : Fin (d + 1)) :
+    kreinParam rel E i j k = (∑ l, valency rel l * dualEigenmatrix rel E l i *
+      dualEigenmatrix rel E l j * dualEigenmatrix rel E l k) /
+        (Fintype.card X * (E k).trace) :=
+  (rfl)
+
+variable {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
 
 /-- The Krein trace identity: `tr ((E i ⊙ E j) E k) |X|² = ∑_l v_l Q_li Q_lj Q_lk`. -/
 theorem trace_hadamard_mul_idempotent (h : IsAssocScheme rel)
@@ -73,7 +79,7 @@ theorem trace_hadamard_mul_idempotent (h : IsAssocScheme rel)
       dualEigenmatrix rel E l i * dualEigenmatrix rel E l j * dualEigenmatrix rel E l k := by
   classical
   have hc : (Fintype.card X : ℝ) ≠ 0 := h.natCast_card_ne_zero
-  rw [trace_hadamard_mul_eq_double]
+  rw [Matrix.trace_hadamard_mul]
   have hsub : ∀ x z : X, E i x z * E j x z * E k z x =
       (Fintype.card X : ℝ)⁻¹ ^ 3 * (dualEigenmatrix rel E (rel x z) i *
         dualEigenmatrix rel E (rel x z) j * dualEigenmatrix rel E (rel x z) k) := by
@@ -111,13 +117,19 @@ theorem trace_hadamard_mul_idempotent (h : IsAssocScheme rel)
 
 /-- Multiplying a Krein parameter by `|X| m_k` recovers the numerator
 `∑_l v_l Q_(li) Q_(lj) Q_(lk)`; the trace of `E k` is nonzero. -/
-theorem kreinParam_mul (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
-    (i j k : Fin (d + 1)) :
+theorem kreinParam_mul (hE : IsPrimitiveIdempotents rel E) (i j k : Fin (d + 1)) :
     kreinParam rel E i j k * (Fintype.card X * (E k).trace) =
       ∑ l, valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j *
         dualEigenmatrix rel E l k := by
   rw [kreinParam]
-  exact div_mul_cancel₀ _ (mul_ne_zero h.natCast_card_ne_zero (hE.trace_ne_zero k))
+  have hcard : (Fintype.card X : ℝ) ≠ 0 := by
+    obtain ⟨v, -, hv0⟩ := hE.exists_mulVec_eq_self_ne_zero k
+    have : Nonempty X := by
+      by_contra hX
+      rw [not_nonempty_iff] at hX
+      exact hv0 (Subsingleton.elim _ _)
+    exact_mod_cast (Fintype.card_ne_zero (α := X))
+  exact div_mul_cancel₀ _ (mul_ne_zero hcard (hE.trace_ne_zero k))
 
 /-- The expansion of the entrywise product of two primitive idempotents in the idempotent basis:
 `E i ⊙ E j = |X|⁻¹ ∑_k q^k_(ij) E k`. -/
@@ -157,7 +169,6 @@ theorem hadamard_eq_sum_kreinParam_expansion (h : IsAssocScheme rel)
   rw [hqval]
   field_simp [hc, hm]
 
-
 /-- On the range of `E k`, the entrywise product `E i ⊙ E j` acts by the scalar
 `|X|⁻¹ q^k_(ij)`. -/
 theorem hadamard_mulVec_eq_of_mulVec_eq (h : IsAssocScheme rel)
@@ -179,31 +190,11 @@ theorem hadamard_mulVec_eq_of_mulVec_eq (h : IsAssocScheme rel)
     rw [hzero, smul_zero]
   · intro hk; exact absurd (Finset.mem_univ k) hk
 
-/-- A nonzero vector in the range of `E k`. -/
-private lemma exists_mulVec_eq_self_ne_zero (hE : IsPrimitiveIdempotents rel E) (k : Fin (d + 1)) :
-    ∃ v : X → ℝ, E k *ᵥ v = v ∧ v ≠ 0 := by
-  by_contra hcon
-  push Not at hcon
-  apply hE.ne_zero k
-  ext x y
-  set e : X → ℝ := Pi.single y 1
-  have hv : E k *ᵥ (E k *ᵥ e) = E k *ᵥ e := by
-    rw [Matrix.mulVec_mulVec, hE.complete.idem k]
-  have h0 : E k *ᵥ e = 0 := hcon _ hv
-  have := congrFun h0 x
-  simp only [Matrix.mulVec, dotProduct, Pi.zero_apply] at this
-  rw [Finset.sum_eq_single y] at this
-  · simpa [e] using this
-  · intro b _ hby
-    simp [e, Pi.single_eq_of_ne hby]
-  · intro hy
-    exact absurd (Finset.mem_univ y) hy
-
 /-- The Krein parameters are nonnegative: `E i ⊙ E j` is positive semidefinite and acts by
 `|X|⁻¹ q^k_(ij)` on the range of `E k`. -/
 theorem kreinParam_nonneg (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
     (i j k : Fin (d + 1)) : 0 ≤ kreinParam rel E i j k := by
-  obtain ⟨v, hv, hv0⟩ := exists_mulVec_eq_self_ne_zero hE k
+  obtain ⟨v, hv, hv0⟩ := hE.exists_mulVec_eq_self_ne_zero k
   have hpsd : (E i ⊙ E j).PosSemidef := (hE.posSemidef h i).hadamard (hE.posSemidef h j)
   have hnn : 0 ≤ v ⬝ᵥ ((E i ⊙ E j) *ᵥ v) := by
     simpa using hpsd.dotProduct_mulVec_nonneg v
@@ -233,36 +224,43 @@ theorem hadamard_eq_sum_kreinParam (h : IsAssocScheme rel)
       ∀ k, 0 ≤ kreinParam rel E i j k :=
   ⟨hadamard_eq_sum_kreinParam_expansion h hE i j, fun k => kreinParam_nonneg h hE i j k⟩
 
+/-- Weighted orthogonality of the columns of the dual eigenmatrix:
+`∑ l, v_l Q_(li) Q_(lj) = |X| m_j` if `i = j` and `0` otherwise. -/
+theorem sum_valency_mul_dualEigenmatrix_mul_dualEigenmatrix (h : IsAssocScheme rel)
+    (hE : IsPrimitiveIdempotents rel E) (i j : Fin (d + 1)) :
+    ∑ l, valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j =
+      if i = j then (Fintype.card X : ℝ) * (E j).trace else 0 := by
+  have hPQ := eigenmatrix_mul_dualEigenmatrix h hE
+  have hstep : ∀ l, valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j =
+      (E i).trace * (eigenmatrix rel E i l * dualEigenmatrix rel E l j) := by
+    intro l
+    have htr := trace_mul_eigenmatrix_apply h hE i l
+    calc valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j
+        = (valency rel l * dualEigenmatrix rel E l i) * dualEigenmatrix rel E l j := by ring
+      _ = ((E i).trace * eigenmatrix rel E i l) * dualEigenmatrix rel E l j := by rw [htr]
+      _ = (E i).trace * (eigenmatrix rel E i l * dualEigenmatrix rel E l j) := by ring
+  simp_rw [hstep]
+  rw [← Finset.mul_sum]
+  have h2 := congrFun (congrFun hPQ.1 i) j
+  simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at h2
+  rw [h2]
+  by_cases hij : i = j
+  · subst hij; simp [mul_comm]
+  · simp [hij]
+
 /-- The Krein parameters with last index `0`: `q^0_(ij) = δ_ij m_j`. -/
 theorem kreinParam_zero_right (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
     (i j : Fin (d + 1)) :
     kreinParam rel E i j 0 = if i = j then (E j).trace else 0 := by
-  classical
   have hc : (Fintype.card X : ℝ) ≠ 0 := h.natCast_card_ne_zero
+  have hQ0 : ∀ l, dualEigenmatrix rel E l 0 = 1 :=
+    fun l => dualEigenmatrix_apply_zero_right h hE l
   have hsum : (∑ l, valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j *
       dualEigenmatrix rel E l 0) =
       if i = j then (Fintype.card X : ℝ) * (E j).trace else 0 := by
-    have hQ0 : ∀ l, dualEigenmatrix rel E l 0 = 1 :=
-      fun l => dualEigenmatrix_apply_zero_right h hE l
     simp_rw [hQ0, mul_one]
-    have hPQ := eigenmatrix_mul_dualEigenmatrix h hE
-    have hstep : ∀ l, valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j =
-        (E j).trace * (eigenmatrix rel E j l * dualEigenmatrix rel E l i) := by
-      intro l
-      have htr := trace_mul_eigenmatrix_apply h hE j l
-      calc valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j
-          = (valency rel l * dualEigenmatrix rel E l j) * dualEigenmatrix rel E l i := by ring
-        _ = ((E j).trace * eigenmatrix rel E j l) * dualEigenmatrix rel E l i := by rw [htr]
-        _ = (E j).trace * (eigenmatrix rel E j l * dualEigenmatrix rel E l i) := by ring
-    simp_rw [hstep]
-    rw [← Finset.mul_sum]
-    have h2 := congrFun (congrFun hPQ.1 j) i
-    simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at h2
-    rw [h2]
-    by_cases hij : i = j
-    · subst hij; simp [mul_comm]
-    · simp [hij, Ne.symm hij]
-  rw [kreinParam, hsum]
+    exact sum_valency_mul_dualEigenmatrix_mul_dualEigenmatrix h hE i j
+  rw [kreinParam_def, hsum]
   by_cases hij : i = j
   · subst hij
     rw [ite_eq_left rfl, ite_eq_left rfl, hE.trace_apply_zero, mul_one]
@@ -271,38 +269,21 @@ theorem kreinParam_zero_right (h : IsAssocScheme rel) (hE : IsPrimitiveIdempoten
     simp
 
 /-- The Krein parameters with first index `0`: `q^k_(0j) = δ_jk`. -/
+@[simp]
 theorem kreinParam_zero_left (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
     (j k : Fin (d + 1)) :
     kreinParam rel E 0 j k = if j = k then 1 else 0 := by
-  classical
-  have hc : (Fintype.card X : ℝ) ≠ 0 := h.natCast_card_ne_zero
+  have hQ0 : ∀ l, dualEigenmatrix rel E l 0 = 1 :=
+    fun l => dualEigenmatrix_apply_zero_right h hE l
   have hsum : (∑ l, valency rel l * dualEigenmatrix rel E l 0 * dualEigenmatrix rel E l j *
       dualEigenmatrix rel E l k) = if j = k then (Fintype.card X : ℝ) * (E k).trace else 0 := by
-    have hQ0 : ∀ l, dualEigenmatrix rel E l 0 = 1 :=
-      fun l => dualEigenmatrix_apply_zero_right h hE l
     simp_rw [hQ0, mul_one]
-    have hPQ := eigenmatrix_mul_dualEigenmatrix h hE
-    have hstep : ∀ l, valency rel l * dualEigenmatrix rel E l j * dualEigenmatrix rel E l k =
-        (E k).trace * (eigenmatrix rel E k l * dualEigenmatrix rel E l j) := by
-      intro l
-      have htr := trace_mul_eigenmatrix_apply h hE k l
-      calc valency rel l * dualEigenmatrix rel E l j * dualEigenmatrix rel E l k
-          = (valency rel l * dualEigenmatrix rel E l k) * dualEigenmatrix rel E l j := by ring
-        _ = ((E k).trace * eigenmatrix rel E k l) * dualEigenmatrix rel E l j := by rw [htr]
-        _ = (E k).trace * (eigenmatrix rel E k l * dualEigenmatrix rel E l j) := by ring
-    simp_rw [hstep]
-    rw [← Finset.mul_sum]
-    have h2 := congrFun (congrFun hPQ.1 k) j
-    simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at h2
-    rw [h2]
-    by_cases hjk : j = k
-    · subst hjk; simp [mul_comm]
-    · simp [hjk, Ne.symm hjk]
-  rw [kreinParam, hsum]
+    exact sum_valency_mul_dualEigenmatrix_mul_dualEigenmatrix h hE j k
+  rw [kreinParam_def, hsum]
   by_cases hjk : j = k
   · subst hjk
     rw [ite_eq_left rfl, ite_eq_left rfl]
-    field_simp [hE.trace_ne_zero j]
+    field_simp [h.natCast_card_ne_zero, hE.trace_ne_zero j]
   · rw [ite_eq_right hjk, ite_eq_right hjk]
     simp
 
@@ -315,6 +296,7 @@ theorem kreinParam_comm (i j k : Fin (d + 1)) :
   exact Finset.sum_congr rfl fun l _ => by ring
 
 /-- The Krein parameters sum in the first index: `∑_i q^k_(ij) = m_j`. -/
+@[simp]
 theorem sum_kreinParam (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
     (j k : Fin (d + 1)) : ∑ i, kreinParam rel E i j k = (E j).trace := by
   classical

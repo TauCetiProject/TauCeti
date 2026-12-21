@@ -52,4 +52,11 @@ theorem fromBlocks_hadamard_fromBlocks {l o β : Type*} [Mul β] (A A' : Matrix 
       fromBlocks (A ⊙ A') (B ⊙ B') (C ⊙ C') (D ⊙ D') := by
   ext (i | i) (j | j) <;> simp
 
+/-- The trace of the product of an entrywise product with a matrix, as a double sum:
+`tr ((M ⊙ N) P) = ∑ z, ∑ x, M x z * N x z * P z x`. -/
+theorem trace_hadamard_mul {n : Type*} [Fintype n] (M N P : Matrix n n α) :
+    ((M ⊙ N) * P).trace = ∑ z : n, ∑ x : n, M x z * N x z * P z x := by
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.hadamard_apply]
+  exact Finset.sum_comm
+
 end Matrix
