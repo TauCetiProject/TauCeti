@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.Goursat
 public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.Tactic.Group
+import Mathlib.Algebra.Group.Pointwise.Set.ListOfFn
 import Mathlib.Data.Nat.Dist
 
 /-!
@@ -689,14 +690,8 @@ theorem exists_mem_pow_commutatorSet {x : G} (hx : x ∈ commutator G) :
   rw [commutator_eq_closure, ← Subgroup.mem_toSubmonoid, Subgroup.closure_toSubmonoid,
     hset] at hx
   obtain ⟨l, hl, rfl⟩ := Submonoid.exists_list_of_mem_closure hx
-  refine ⟨l.length, ?_⟩
-  clear hx
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    rw [List.length_cons, List.prod_cons, pow_succ']
-    exact Set.mul_mem_mul (hl a List.mem_cons_self)
-      (ih fun y hy ↦ hl y (List.mem_cons_of_mem _ hy))
+  refine ⟨l.length, Set.mem_pow.mpr ⟨fun i ↦ ⟨l.get i, hl _ (List.get_mem l i)⟩, ?_⟩⟩
+  simp only [List.ofFn_get]
 
 /-- A surjective homomorphism maps the set of commutators onto the set of commutators. -/
 theorem _root_.MonoidHom.image_commutatorSet_of_surjective {H : Type*} [Group H] (f : G →* H)
