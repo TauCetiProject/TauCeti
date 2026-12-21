@@ -129,9 +129,10 @@ theorem exists_eqOn_map_mfderiv_eq_mfderiv_apply_eq (Ψ : PartialDiffeomorph I K
   -- On the source `U` of `Ψ`, the restriction `ξ|_U` and the pullback of `ξ'` along `Ψ ∘ ι`, where
   -- `ι : U → M` is the inclusion, agree to first order along `i(Q)`.
   let U : Opens M := ⟨Ψ.source, Ψ.open_source⟩
-  have hK (z : U) (hz : (z : M) ∈ range i) := Ψ.comap_mfderiv_comp_subtypeVal_eq (hΨξ z hz)
-  have hL (z : U) (hz : (z : M) ∈ range i) := distributionLeviForm_comap_mfderiv_comp_subtypeVal Ψ
-    hξ.isContMDiffDistribution hξ' (hΨξ z hz) (hΨL z hz) (hK z hz)
+  have hK (z : U) (hz : (z : M) ∈ range i) := comap_mfderiv_comp_subtypeVal_eq (hΨξ z hz)
+  have hL (z : U) (hz : (z : M) ∈ range i) := Ψ.distributionLeviForm_comap_mfderiv_comp_subtypeVal
+    (hξ.isContMDiffDistribution.of_le (by simp)) (hξ'.of_le (by simp)) (by simp) (hΨξ z hz)
+    (hΨL z hz) (hK z hz)
   -- Write `i` as its corestriction `iU` to `U` followed by the inclusion of `U`.
   set iU := i.codRestrict U fun q ↦ hS (mem_range_self q)
   have hmem (q : Q) : ((iU q : U) : M) ∈ range i := ⟨q, (i.val_codRestrict_apply U _ q).symm⟩
@@ -145,7 +146,7 @@ theorem exists_eqOn_map_mfderiv_eq_mfderiv_apply_eq (Ψ : PartialDiffeomorph I K
   obtain ⟨Θ, hΘs, -, hΘfix, hΘ, hΘi, hΘd⟩ :=
     IsContactDistribution.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self
       (hξ.comap_mfderiv_subtypeVal (by simp) U)
-      (Ψ.isContMDiffDistribution_comap_mfderiv_comp_subtypeVal hξ' hEF) iU
+      (hEF ▸ Ψ.isContMDiffDistribution_comap_mfderiv_comp_subtypeVal hξ' (by simp)) iU
       (hpre ▸ hi.preimage continuous_subtypeVal)
       (by simpa only [Submodule.comap_mfderiv_subtype_val] using
         isHorizontalMap_subtypeVal_comp_iff.1 hiξ)
