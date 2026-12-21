@@ -25,11 +25,12 @@ of `aX - g`. Specializing the multivariate chart presentation in
 `TauCeti/RingTheory/Ideal/AffineBlowup/Presentation.lean` to `m = 1` shows that `aX - g` generates
 all the relations, giving `R[X] ⧸ (aX - g) ≃ₐ[R] R[g/a]`. The blowup algebra is thereby a
 hypersurface algebra in one variable, to which flatness and syntomicity criteria for a single
-equation apply. Modulo `a` the relation `aX - g` becomes `-g`, so specializing
-`AdjoinRoot.quotSpanEquivPolynomial` identifies the exceptional fibre `R[g/a] ⧸ (a)` with the
-polynomial ring `(R ⧸ (a, g))[X]`. When `(a, g)` is a maximal ideal of a Noetherian ring, the
-maximal ideals of `R[g/a]` containing `a` therefore have height two, so the local rings of the
-blowup at the closed points of the exceptional line are again two-dimensional.
+equation apply. The case `m = 1` of `TauCeti.affineBlowupQuotEquivMvPolynomial` in
+`Presentation.lean` identifies the exceptional fibre `R[g/a] ⧸ (a)` with the polynomial ring
+`(R ⧸ (a, g))[X]`. The defining ideal of the fibre is prime when `(a, g)` is prime by
+`TauCeti.isPrime_span_algebraMap_affineBlowup`. When `(a, g)` is a maximal ideal of a
+Noetherian ring, the maximal ideals of `R[g/a]` containing `a` therefore have height two, so the
+local rings of the blowup at the closed points of the exceptional line are again two-dimensional.
 
 The regularity of `g` modulo `a` cannot be dropped: for `R = ℤ` and `a = g = 2` the blowup algebra
 `ℤ[2/2]` is `ℤ`, while `ℤ[X] ⧸ (2X - 2)` has the nonzero `2`-torsion class of `X - 1`.
@@ -139,17 +140,6 @@ theorem adjoinRootEquivAffineBlowup_symm_divBy (hag : IsWeaklyRegular R [a, g]) 
       AdjoinRoot.root _ :=
   (AlgEquiv.symm_apply_eq _).mpr (Subtype.ext (coe_adjoinRootEquivAffineBlowup_root S hag).symm)
 
-private noncomputable def exceptionalPairEquiv (hag : IsWeaklyRegular R [a, g])
-    (I : Ideal R) (hI : ofList (a :: List.ofFn fun _ : Fin 1 ↦ g) = I) :
-    {e : (I.affineBlowup a S ⧸ span {algebraMap R (I.affineBlowup a S) a}) ≃ₐ[R] (R ⧸ I)[X] //
-      ∀ hg : g ∈ I, e (Ideal.Quotient.mk _ ⟨divBy g a, divBy_mem_affineBlowup hg⟩) = X} := by
-  subst I
-  refine ⟨(TauCeti.affineBlowupQuotEquivMvPolynomial S (g := fun _ : Fin 1 ↦ g) hag).trans
-    ((MvPolynomial.uniqueAlgEquiv _ (Fin 1)).restrictScalars R), fun hg ↦ ?_⟩
-  rw [AlgEquiv.trans_apply, TauCeti.affineBlowupQuotEquivMvPolynomial_mk_divBy S
-    (g := fun _ : Fin 1 ↦ g) hag 0]
-  simp
-
 /-- **The exceptional fibre of the chart of a regular pair.** For a weakly regular sequence `a, g`
 on `R` and a localization `S` of `R` away from `a`, the quotient of the affine blowup algebra
 `R[g/a] = R[(a, g)/a]` by `a` is the polynomial ring `(R ⧸ (a, g))[X]`, with `g/a` going to `X`.
@@ -159,7 +149,13 @@ noncomputable def affineBlowupQuotEquivPolynomial (hag : IsWeaklyRegular R [a, g
     ((span {a, g}).affineBlowup a S ⧸
         span {algebraMap R ((span {a, g}).affineBlowup a S) a}) ≃ₐ[R]
       (R ⧸ span {a, g})[X] :=
-  (exceptionalPairEquiv S hag (span {a, g}) (ofList_pair a g)).val
+  let hI : ofList (a :: List.ofFn fun _ : Fin 1 ↦ g) = span {a, g} := ofList_pair a g
+  (Ideal.quotientEquivAlg _ _
+    (Subalgebra.equivOfEq _ _ (congrArg (fun I : Ideal R ↦ I.affineBlowup a S)
+      hI.symm)) (by simp [Ideal.map_span])).trans
+    ((TauCeti.affineBlowupQuotEquivMvPolynomial S (g := fun _ : Fin 1 ↦ g) hag).trans
+      (((MvPolynomial.uniqueAlgEquiv _ (Fin 1)).restrictScalars R).trans
+        (Polynomial.mapAlgEquiv (Ideal.quotientEquivAlgOfEq R hI))))
 
 /-- The isomorphism `R[g/a] ⧸ (a) ≃ₐ[R] (R ⧸ (a, g))[X]` sends the class of `g/a` to `X`. -/
 @[simp]
@@ -167,8 +163,11 @@ theorem affineBlowupQuotEquivPolynomial_mk_divBy (hag : IsWeaklyRegular R [a, g]
     affineBlowupQuotEquivPolynomial S hag
         (Ideal.Quotient.mk _ ⟨divBy g a, divBy_mem_affineBlowup
           (subset_span (Set.mem_insert_of_mem a rfl))⟩) = X := by
-  exact (exceptionalPairEquiv S hag (span {a, g}) (ofList_pair a g)).property
-    (subset_span (Set.mem_insert_of_mem a rfl))
+  rw [affineBlowupQuotEquivPolynomial, AlgEquiv.trans_apply, Ideal.quotientEquivAlg_mk,
+    AlgEquiv.trans_apply]
+  erw [TauCeti.affineBlowupQuotEquivMvPolynomial_mk_divBy S
+      (g := fun _ : Fin 1 ↦ g) hag 0]
+  simp [Polynomial.mapAlgEquiv]
 
 /-- **Closed points of the exceptional fibre have height two.** Let `a, g` be a weakly regular
 sequence on a Noetherian ring `R` generating a maximal ideal, and let `S` be a localization of `R`
