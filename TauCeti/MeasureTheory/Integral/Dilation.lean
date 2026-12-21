@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 public import TauCeti.Analysis.Calculus.FDeriv.Comp
@@ -14,6 +16,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
@@ -587,3 +590,95 @@ theorem tendsto_integral_comp_inv_smul_smul_of_tendsto_average_norm_sub [Complet
 end Dilation
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+open Filter Set
+
+/-- A positive, parameter-dependent dilation in the first coordinate preserves the product
+integral when it is compensated by the inverse Haar Jacobian. It also preserves integrability. -/
+theorem integrable_and_integral_dilate_fst
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {F : E × ℝ → V} (hiF : Integrable F (μ.prod (volume.restrict (Ioi (0 : ℝ))))) :
+    Integrable (fun p : E × ℝ ↦ (p.2 ^ Module.finrank ℝ E)⁻¹ • F (p.2⁻¹ • p.1, p.2))
+      (μ.prod (volume.restrict (Ioi (0 : ℝ)))) ∧
+    (∫ p : E × ℝ, (p.2 ^ Module.finrank ℝ E)⁻¹ • F (p.2⁻¹ • p.1, p.2)
+      ∂(μ.prod (volume.restrict (Ioi (0 : ℝ))))) =
+    ∫ p, F p ∂(μ.prod (volume.restrict (Ioi (0 : ℝ)))) := by
+  let ν := volume.restrict (Ioi (0 : ℝ))
+  let n := Module.finrank ℝ E
+  let G (p : E × ℝ) := (p.2 ^ n)⁻¹ • F (p.2⁻¹ • p.1, p.2)
+  have hdil : QuasiMeasurePreserving (fun p : E × ℝ ↦ (p.2⁻¹ • p.1, p.2))
+      (μ.prod ν) (μ.prod ν) := by
+    have hm : Measurable (fun p : E × ℝ ↦ (p.2⁻¹ • p.1, p.2)) := by fun_prop
+    refine ⟨hm.aemeasurable, AbsolutelyContinuous.mk fun s hs hzero ↦ ?_⟩
+    rw [map_apply hm hs, prod_apply_symm (hm hs)]
+    rw [prod_apply_symm hs, lintegral_eq_zero_iff (measurable_measure_prodMk_right hs)] at hzero
+    apply (lintegral_eq_zero_iff (measurable_measure_prodMk_right (hm hs))).mpr
+    filter_upwards [ae_restrict_mem measurableSet_Ioi, hzero] with t (ht : 0 < t) h
+    exact (quasiMeasurePreserving_smul μ (inv_ne_zero ht.ne')).preimage_null h
+  have hmG : AEStronglyMeasurable G (μ.prod ν) :=
+    (measurable_snd.pow_const n).inv.aestronglyMeasurable.smul
+      (hiF.aestronglyMeasurable.comp_quasiMeasurePreserving hdil)
+  obtain ⟨hslices, hnorm⟩ := (integrable_prod_iff' hiF.aestronglyMeasurable).mp hiF
+  have hiG : Integrable G (μ.prod ν) := by
+    refine (integrable_prod_iff' hmG).mpr ⟨?_, ?_⟩
+    · exact hslices.mono fun t hf ↦ hf.inv_pow_finrank_smul_comp_inv_smul t
+    · apply hnorm.congr
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+      exact (TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul (μ := μ)
+        (fun x ↦ F (x, t)) ht.ne').symm
+  refine ⟨hiG, ?_⟩
+  rw [integral_prod_symm _ hiG, integral_prod_symm _ hiF]
+  apply integral_congr_ae
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+  exact TauCeti.integral_inv_pow_finrank_smul_comp_inv_smul (μ := μ) ht (fun x ↦ F (x, t))
+
+/-- The integral of a profile paired with the derivative along positively dilated rays
+factors as the mass of the profile times the drop of the test function from the origin. -/
+theorem integrable_and_integral_fderiv_dilation
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] [Nontrivial E] (μ : Measure E) [μ.IsAddHaarMeasure]
+    {H φ : E → ℝ} (hiH : Integrable H μ)
+    (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
+    Integrable (fun p : E × ℝ ↦ (p.2 ^ Module.finrank ℝ E)⁻¹ *
+        (H (p.2⁻¹ • p.1) * fderiv ℝ φ p.1 (p.2⁻¹ • p.1)))
+      (μ.prod (volume.restrict (Ioi (0 : ℝ)))) ∧
+    (∫ x, ∫ t in Ioi (0 : ℝ), (t ^ Module.finrank ℝ E)⁻¹ *
+        (H (t⁻¹ • x) * fderiv ℝ φ x (t⁻¹ • x)) ∂volume ∂μ) =
+      (∫ x, H x ∂μ) * (-φ 0) := by
+  obtain ⟨C, hC⟩ := hc.exists_integral_norm_fderiv_smul_le hφ
+  let ν := volume.restrict (Ioi (0 : ℝ))
+  let F (p : E × ℝ) := H p.1 * fderiv ℝ φ (p.2 • p.1) p.1
+  let G (p : E × ℝ) := (p.2 ^ Module.finrank ℝ E)⁻¹ *
+    (H (p.2⁻¹ • p.1) * fderiv ℝ φ p.1 (p.2⁻¹ • p.1))
+  have hd := hφ.continuous_fderiv (by decide)
+  have hmF : AEStronglyMeasurable F (μ.prod ν) := hiH.aestronglyMeasurable.comp_fst.mul
+    ((hd.comp (continuous_snd.smul continuous_fst)).clm_apply continuous_fst).aestronglyMeasurable
+  have hz : ∀ᵐ z ∂μ, z ≠ (0 : E) := by simp [ae_iff]
+  have hiF : Integrable F (μ.prod ν) := by
+    refine (integrable_prod_iff hmF).mpr ⟨?_, ?_⟩
+    · filter_upwards [hz] with z hz'
+      exact (hC z hz').1.const_mul (H z)
+    · apply (hiH.norm.mul_const C).mono' (hmF.norm.integral_prod_right')
+      filter_upwards [hz] with z hz'
+      rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
+      simp only [F, norm_mul, integral_const_mul]
+      exact mul_le_mul_of_nonneg_left (hC z hz').2.1 (norm_nonneg _)
+  obtain ⟨hi, he⟩ := integrable_and_integral_dilate_fst μ hiF
+  have hG : (fun p : E × ℝ ↦ (p.2 ^ Module.finrank ℝ E)⁻¹ • F (p.2⁻¹ • p.1, p.2))
+      =ᵐ[μ.prod ν] G := by
+    have ht : ∀ᵐ t ∂ν, 0 < t := ae_restrict_mem measurableSet_Ioi
+    filter_upwards [(Measure.quasiMeasurePreserving_snd (μ := μ)).ae ht] with p hp
+    simp [F, G, smul_inv_smul₀ (ne_of_gt hp)]
+  have hiG := hi.congr hG
+  refine ⟨hiG, ?_⟩
+  rw [← integral_prod _ hiG, ← (integral_congr_ae hG), he, integral_prod _ hiF,
+    ← integral_mul_const]
+  apply integral_congr_ae
+  filter_upwards [hz] with z hz'
+  simp only [F, ν, integral_const_mul, (hC z hz').2.2]
+
+end MeasureTheory.Measure

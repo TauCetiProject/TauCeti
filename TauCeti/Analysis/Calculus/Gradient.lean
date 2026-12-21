@@ -22,6 +22,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 
@@ -123,6 +124,31 @@ chain rule for the gradient of a real profile composed with a real function.
 -/
 
 public section
+
+/-- Pairing the gradient of a radial profile with the gradient of a test function
+gives the radial derivative of the test multiplied by twice the profile derivative
+at the squared radius. -/
+theorem HasDerivAt.inner_gradient_add_deriv_mul
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] {x : E} {y a : ℝ} {g : ℝ → ℝ} {φ : E × ℝ → ℝ}
+    (hg : HasDerivAt g a (‖x‖ ^ 2 + y ^ 2)) (hφ : DifferentiableAt ℝ φ (x, y)) :
+    Inner.inner ℝ (gradient (g ∘ (fun u ↦ ‖u‖ ^ 2 + y ^ 2)) x) (gradient (fun u ↦ φ (u, y)) x) +
+        _root_.deriv (g ∘ (fun t ↦ ‖x‖ ^ 2 + t ^ 2)) y *
+          _root_.deriv (fun t ↦ φ (x, t)) y =
+      2 * a * fderiv ℝ φ (x, y) (x, y) := by
+  have hx := hg.comp_hasFDerivAt (𝕜 := ℝ) (f := fun u : E ↦ ‖u‖ ^ 2 + y ^ 2)
+    x (((hasFDerivAt_id (𝕜 := ℝ) x).norm_sq).add_const (y ^ 2))
+  have hy := hg.comp (h := fun t : ℝ ↦ ‖x‖ ^ 2 + t ^ 2) y
+    (((hasDerivAt_id' y).fun_pow 2).const_add (‖x‖ ^ 2))
+  rw [inner_gradient_left, hx.fderiv, hy.deriv]
+  -- The chain rule returns a composition of continuous linear maps. Expose its
+  -- scalar action so that inner_gradient_right matches the inner product.
+  change a * ((2 : ℕ) • Inner.inner ℝ x (gradient (fun u ↦ φ (u, y)) x)) + _ = _
+  rw [inner_gradient_right, starRingEnd_apply, star_trivial,
+    TauCeti.fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hφ (x, y)]
+  simp only [fderiv_eq_smul_deriv, smul_eq_mul]
+  norm_num
+  ring
 
 namespace TauCeti
 
