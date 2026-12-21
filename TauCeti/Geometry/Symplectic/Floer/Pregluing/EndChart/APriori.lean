@@ -49,8 +49,13 @@ Floer cylinders near a broken trajectory,
 in which the maps are Floer cylinders on the whole of `ℝ × ℝ`. Their readings in end charts are
 the neck bounds of the pair of pants, in the namespace `TauCeti.SymplecticForm`,
 `exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_neck`,
+of the output end of the pair of pants recentred at `c`, in the same namespace,
+`exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_smulRight_le_of_neck`,
 and of the PSS plane, in the namespace `TauCeti.Floer.PSSPlane`,
 `exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRight_le_of_neck`.
+
+The neck bounds of an end that breaks and the bounds on a set of ends that do not break hold with
+one choice of the constants (`TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`).
 
 ## References
 
@@ -241,8 +246,8 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfC
   · -- Beyond the neck, at the smaller rate and the larger constant.
     filter_upwards [hfar] with k hk s hs t ht
     have hρ := le_max_right (Tx + ρx) ρp
-    exact (hk s (by linarith) t ht).trans (mul_le_mul ((le_max_left _ _).trans (le_max_right _ _))
-      (exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right (min_le_right _ _) (by linarith))))
-      (exp_pos _).le ((le_max_right _ _).trans (le_max_right _ _)))
+    exact (hk s (by linarith) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+      ((le_max_left _ _).trans (le_max_right _ _)) ((le_max_right _ _).trans (le_max_right _ _))
+      (min_le_right _ _) (by linarith))
 
 end TauCeti.SymplecticForm

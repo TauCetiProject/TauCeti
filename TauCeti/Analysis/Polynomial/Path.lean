@@ -13,6 +13,11 @@ import TauCeti.Algebra.Polynomial.Degree.Operations
 
 Each coordinate has degree at most the same natural number. Rescaling the
 time parameter preserves this bound.
+
+`HasPolynomialTranslates` asks for one degree bound on all two-sided translates
+of a path in given coordinates. The proof of minimal algebraic support uses
+this bound to test each fixed polynomial equation with the same number of
+return times for every translate.
 -/
 
 public section
@@ -56,3 +61,18 @@ theorem IsPolynomialPath.rescale (hp : IsPolynomialPath d P) (a : ℝ) :
   exact (natDegree_comp_C_mul_X_le a p).trans hdeg
 
 end TauCeti.Polynomial
+
+namespace TauCeti
+
+variable {G ι : Type*} [Mul G]
+
+/-- One degree bound applies to the coordinates of every two-sided translate of a path. -/
+def HasPolynomialTranslates (c : G → ι → ℝ) (u : ℝ → G) : Prop :=
+  ∃ d, ∀ a b : G, Polynomial.IsPolynomialPath d (fun t ↦ c (a * u t * b))
+
+/-- It suffices to give a degree bound independent of the two translating elements. -/
+theorem hasPolynomialTranslates_iff {c : G → ι → ℝ} {u : ℝ → G} :
+    HasPolynomialTranslates c u ↔
+      ∃ d, ∀ a b : G, Polynomial.IsPolynomialPath d (fun t ↦ c (a * u t * b)) := Iff.rfl
+
+end TauCeti

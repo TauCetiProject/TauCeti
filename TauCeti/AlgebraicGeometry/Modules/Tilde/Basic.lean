@@ -135,6 +135,11 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.fromTildeΓ_val_app_toOpen_top
   simp only [homOfLE_refl, op_id]
   exact ConcreteCategory.congr_hom ((modulesSpecToSheaf.obj N).obj.map_id (.op ⊤)) m
 
+variable {R : CommRingCat.{u}} in
+/-- The unit of the tilde adjunction is the canonical map to global sections. -/
+theorem tilde_adjunction_unit :
+    (tilde.adjunction (R := R)).unit = tilde.toTildeΓNatIso.hom := rfl
+
 section Exactness
 
 variable {R : CommRingCat.{u}}
@@ -390,6 +395,40 @@ def tildeFunctorCompPullbackIso :
         (pushforwardCompModuleSpecΓFunctorIso φ))
     ((ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S)))
 
+/-- The pullback comparison is conjugate to the global-sections comparison for pushforward. -/
+theorem conjugateEquiv_tildeFunctorCompPullbackIso_inv :
+    conjugateEquiv
+        ((tilde.adjunction (R := R)).comp
+          (Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ)))
+        ((ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S)))
+        (tildeFunctorCompPullbackIso φ).inv =
+      (pushforwardCompModuleSpecΓFunctorIso φ).hom := by
+  let adj₁ := (tilde.adjunction (R := R)).comp
+    (Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ))
+  let adj₂ := (ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S))
+  let e := pushforwardCompModuleSpecΓFunctorIso φ
+  let adj' := adj₁.ofNatIsoRight e
+  have h₁ : conjugateEquiv adj₁ adj' (𝟙 _) = e.hom := by
+    apply NatTrans.ext
+    funext A
+    rw [conjugateEquiv_apply_app, NatTrans.id_app]
+    -- The transported adjunction has the same left functor and its unit is
+    -- the original unit followed by the comparison of right adjoints.
+    change (adj₁.ofNatIsoRight e).unit.app _ ≫ _ = _
+    simp only [Adjunction.ofNatIsoRight_unit, NatTrans.comp_app, Functor.whiskerLeft_app,
+      Category.assoc]
+    -- Naturality matches the right adjoints after reducing the local aliases for
+    -- the two composite functors in `e`.
+    erw [CategoryTheory.Functor.map_id, Category.id_comp, ← e.hom.naturality,
+      Adjunction.right_triangle_components_assoc]
+  have h₂ : conjugateEquiv adj' adj₂ (tildeFunctorCompPullbackIso φ).inv = 𝟙 _ := by
+    unfold tildeFunctorCompPullbackIso Adjunction.leftAdjointUniq
+    exact (conjugateEquiv adj' adj₂).apply_symm_apply _
+  change conjugateEquiv adj₁ adj₂ _ = e.hom
+  rw [← Category.comp_id (tildeFunctorCompPullbackIso φ).inv,
+    ← conjugateEquiv_comp adj₁ adj' adj₂, h₁, h₂, Category.comp_id]
+
+
 section AffineChart
 
 open Scheme.Modules
@@ -615,6 +654,16 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓFunctor_map_bijectiv
 end Extensionality
 
 section GlobalSections
+
+/-- The section of the unit of an affine ring is the unit over every open. -/
+-- Match the section before simp normalizes the arguments of `tilde.toOpen`.
+@[simp↓]
+theorem tilde_toOpen_one (A : CommRingCat.{u}) (U : (Spec A).Opens) :
+    tilde.toOpen (ModuleCat.of A A) U (1 : A) = (1 : Γ(Spec A, U)) :=
+  -- At a point, tilde.toOpen evaluates via StructureSheaf.toOpenₗ and the inverse of
+  -- modulesSpecToSheafIso. For the ring as its own module the resulting LocalizedModule.mk
+  -- of 1 over 1 is definitionally Localization.mk 1 1.
+  Subtype.ext (funext fun _ ↦ Localization.mk_one)
 
 variable {R : CommRingCat.{u}}
 

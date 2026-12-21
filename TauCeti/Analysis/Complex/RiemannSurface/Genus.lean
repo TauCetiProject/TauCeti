@@ -10,9 +10,11 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Branch.EulerCharacteristic
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.GenusZero
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
 public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
+import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.Sphere
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Topology.Instances.Shrink
 
@@ -62,6 +64,12 @@ connected Riemann surfaces, since it is the topological genus. So a compact Riem
 is the image of a finite holomorphic map from the Riemann sphere has genus `0` and is the Riemann
 sphere, the Riemann surface form of Lüroth's theorem.
 
+The topological genus is also half the first rational Betti number, `TauCeti.surfaceGenus X`, by
+Poincaré duality (`TauCeti.HomologicalOrientation.genus_eq_surfaceGenus`). So a compact connected
+Riemann surface whose first rational homology has dimension at most one is the Riemann sphere,
+and in particular simply connected. This is how the components of a nodal curve of arithmetic
+genus zero are recognised as Riemann spheres.
+
 ## Main results
 
 * `TauCeti.RiemannSurface.eulerChar_eq_two_sub_two_mul_genus`: `χ(X) = 2 - 2 · genus X` for a
@@ -72,6 +80,12 @@ sphere, the Riemann surface form of Lüroth's theorem.
   `TauCeti.RiemannSurface.genus_eq_zero_of_analyticGenus_eq_zero`: a compact connected Riemann
   surface with analytic genus `0` has `χ(X) = 2` and topological
   genus `0`.
+* `TauCeti.RiemannSurface.analyticGenus_eq_surfaceGenus`: the analytic genus is half the first
+  rational Betti number, `TauCeti.surfaceGenus X`.
+* `TauCeti.RiemannSurface.surfaceGenus_eq_zero_iff_nonempty_diffeomorph_onePoint` and
+  `TauCeti.RiemannSurface.simplyConnectedSpace_of_surfaceGenus_eq_zero`: a compact connected
+  Riemann surface of genus `TauCeti.surfaceGenus X = 0` is the Riemann sphere, and so is simply
+  connected.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.degree_mul_genus_sub_one_le`,
   `TauCeti.RiemannSurface.FiniteHolomorphicMap.degree_mul_genus_sub_one_eq_iff`: the bound
   `deg f · (genus Y - 1) ≤ genus X - 1` and its equality case.
@@ -128,6 +142,29 @@ theorem eulerChar_eq_two_of_analyticGenus_eq_zero (h : analyticGenus X = 0) :
 with analytic genus `0` has topological genus `0`. -/
 theorem genus_eq_zero_of_analyticGenus_eq_zero (h : analyticGenus X = 0) : genus X = 0 :=
   genus_eq_of_eulerChar_eq (by rw [eulerChar_eq_two_of_analyticGenus_eq_zero h]; norm_num)
+
+/-- **The analytic genus is half the first Betti number.** On a compact connected Hausdorff
+Riemann surface, `g_an` is the genus `TauCeti.surfaceGenus X = ⌊dim H₁(X; ℚ) / 2⌋` read off
+rational homology: the analytic genus is the topological genus, which on a closed oriented
+surface is half the first Betti number. -/
+theorem analyticGenus_eq_surfaceGenus : analyticGenus X = surfaceGenus X := by
+  rw [analyticGenus_eq_genus,
+    (complexHomologicalOrientation X).genus_eq_surfaceGenus Complex.finrank_real_complex]
+
+/-- **A Riemann surface with no first homology is the Riemann sphere.** A compact connected
+Hausdorff Riemann surface has genus `TauCeti.surfaceGenus X = 0`, that is `dim H₁(X; ℚ) ≤ 1`,
+exactly when it is biholomorphic to the Riemann sphere. -/
+theorem surfaceGenus_eq_zero_iff_nonempty_diffeomorph_onePoint :
+    surfaceGenus X = 0 ↔ Nonempty (X ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) := by
+  rw [← analyticGenus_eq_surfaceGenus, analyticGenus_eq_zero_iff_nonempty_diffeomorph_onePoint]
+
+/-- **A Riemann surface of genus zero is simply connected.** A compact connected Hausdorff Riemann
+surface with `TauCeti.surfaceGenus X = 0` is biholomorphic, hence homeomorphic, to the Riemann
+sphere, which is simply connected. -/
+theorem simplyConnectedSpace_of_surfaceGenus_eq_zero (h : surfaceGenus X = 0) :
+    SimplyConnectedSpace X := by
+  obtain ⟨φ⟩ := surfaceGenus_eq_zero_iff_nonempty_diffeomorph_onePoint.1 h
+  exact φ.toHomeomorph.toHomotopyEquiv.simplyConnectedSpace
 
 end AnalyticGenus
 

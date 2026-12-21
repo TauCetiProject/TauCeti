@@ -101,6 +101,9 @@ the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the shor
   quasi-coherent, and so is the quotient.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.isColimit`: the quotient is the cokernel
   of the inclusion `N ⟶ M`.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.isIso_desc`: an epimorphism out of `M`
+  onto a quasi-coherent module whose kernel over the members of an affine open cover is the given
+  submodule induces an isomorphism from the quotient.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.sections_inf` and
   `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.toSubmodule_submoduleSheaf_inf`: the
   submodule determined by `D₁ ⊓ D₂` is the intersection of those determined by `D₁` and `D₂`.
@@ -480,6 +483,25 @@ theorem isZero_sheaf_of_bot (h₀ : ∀ W, U.submodule W = ⊥) : IsZero U.sheaf
   rw [Hom.zero_app, AddCommGrpCat.zero_apply]
   have hs := U.ι_app_mem_submodule ⟨W, hW⟩ s
   rwa [h₀, Submodule.mem_bot] at hs
+
+/-- **Recognising the quotient.** An epimorphism `φ : M ⟶ P` onto a quasi-coherent module that
+kills the submodule determined by `U`, and whose kernel over the members of an affine open cover
+of `X` lies in that submodule, induces an isomorphism from the quotient onto `P`. -/
+theorem isIso_desc {P : X.Modules} [P.IsQuasicoherent] (φ : M ⟶ P) [Epi φ] (hφ : U.ι ≫ φ = 0)
+    {ι : Type*} {V : ι → X.Opens} (hV : ∀ i, IsAffineOpen (V i)) (hcover : ⨆ i, V i = ⊤)
+    (h : ∀ i s, φ.app (V i) s = 0 → s ∈ U.submodule ⟨V i, hV i⟩) :
+    IsIso (U.desc φ hφ) := by
+  refine Hom.isIso_of_bijective_app _ hV hcover fun i ↦ ?_
+  -- `φ` factors as the surjection `U.π` followed by the morphism, and the kernel of `φ` over
+  -- `V i` lies in the submodule, which `U.π` kills
+  have hcomp (s : Γ(M, V i)) : (U.desc φ hφ).app (V i) (U.π.app (V i) s) = φ.app (V i) s := by
+    rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, π_desc]
+  refine ⟨(injective_iff_map_eq_zero _).2 fun a ha ↦ ?_, fun b ↦ ?_⟩
+  · obtain ⟨s, rfl⟩ := U.π.app_surjective_of_epi_of_isAffineOpen (V i) (hV i) a
+    rw [π_app_eq_zero_iff]
+    exact (U.sections_eq ⟨V i, hV i⟩).ge (h i s ((hcomp s).symm.trans ha))
+  · obtain ⟨s, rfl⟩ := φ.app_surjective_of_epi_of_isAffineOpen (V i) (hV i) b
+    exact ⟨_, hcomp s⟩
 
 end Quotient
 

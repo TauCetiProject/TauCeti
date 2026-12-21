@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fintype.Card
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Finset.Density
@@ -19,6 +20,8 @@ import Mathlib.Data.Rat.Cast.Order
 /-!
 # Cardinality bounds for finsets
 
+* `List.sum_map_card_le_of_forall_sum_map_ite_le`: a pointwise inequality between the membership
+  counts of two lists of finsets bounds their sums of cardinalities.
 * `Finset.card_div_fintype_card_mem_Icc`: the normalized cardinality of a finset is in
   the unit interval, by the density bounds in `Mathlib.Data.Finset.Density`.
 * `Finset.card_compl_of_card_eq`: in a finite type with `m + n` elements, the complement of an
@@ -75,6 +78,9 @@ import Mathlib.Data.Rat.Cast.Order
   meeting `f a`.
 * `Finset.exists_inl_notMem_and_inr_notMem_of_card_lt`: a finset with fewer elements than there
   are disjoint pairs of points misses both points of some pair.
+* `TauCeti.mem_compl_map_univ_iff` and `TauCeti.card_compl_map_univ`: for an embedding
+  `I : α ↪ β` of finite types, the complement of the image of `I` consists of the
+  `Fintype.card β - Fintype.card α` elements off the range of `I`.
 -/
 
 public section
@@ -406,6 +412,39 @@ theorem exists_inl_notMem_and_inr_notMem_of_card_lt {α ι : Type*} [Fintype ι]
 
 end Finset
 
+namespace List
+
+open Finset
+
+/-- A pointwise inequality between the membership counts of two lists of finsets yields the
+corresponding inequality between their sums of cardinalities. -/
+theorem sum_map_card_le_of_forall_sum_map_ite_le {V : Type*} [DecidableEq V]
+    (l₁ l₂ : List (Finset V))
+    (h : ∀ v, (l₁.map fun s ↦ if v ∈ s then 1 else 0).sum ≤
+      (l₂.map fun s ↦ if v ∈ s then 1 else 0).sum) :
+    (l₁.map card).sum ≤ (l₂.map card).sum := by
+  let U : Finset V := l₁.foldr (· ∪ ·) ∅ ∪ l₂.foldr (· ∪ ·) ∅
+  have hcard (l : List (Finset V)) (hl : ∀ s ∈ l, s ⊆ U) :
+      (l.map card).sum = ∑ v ∈ U, (l.map fun s ↦ if v ∈ s then 1 else 0).sum := by
+    induction l with
+    | nil => simp
+    | cons s l ih =>
+      simp only [List.map_cons, List.sum_cons, ih fun t ht ↦ hl t (List.mem_cons_of_mem _ ht),
+        ← sum_add_distrib, Finset.card_eq_sum_ite (hl s List.mem_cons_self)]
+  have hsub (l : List (Finset V)) : ∀ s ∈ l, s ⊆ l.foldr (· ∪ ·) ∅ := by
+    induction l with
+    | nil => simp
+    | cons t l ih =>
+      intro s hs
+      rcases List.mem_cons.1 hs with rfl | hs
+      · exact subset_union_left
+      · exact (ih s hs).trans subset_union_right
+  rw [hcard l₁ fun s hs ↦ (hsub l₁ s hs).trans subset_union_left,
+    hcard l₂ fun s hs ↦ (hsub l₂ s hs).trans subset_union_right]
+  exact Finset.sum_le_sum fun v _ ↦ h v
+
+end List
+
 namespace TauCeti
 
 open Finset
@@ -435,6 +474,22 @@ theorem two_mul_card_filter_eq_true (c : V → Bool) (f : V ≃ V) (h : ∀ v, c
   simp
 
 end BoolFibres
+
+section ComplMapUniv
+
+variable {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
+
+/-- The elements off the image of `I` are the complement of the image of `I`. -/
+theorem mem_compl_map_univ_iff {I : α ↪ β} {m : β} :
+    m ∈ (univ.map I)ᶜ ↔ m ∉ Set.range I := by
+  simp
+
+/-- There are `Fintype.card β - Fintype.card α` elements off the image of `I`. -/
+theorem card_compl_map_univ (I : α ↪ β) :
+    #(univ.map I)ᶜ = Fintype.card β - Fintype.card α := by
+  rw [card_compl, card_map, card_univ]
+
+end ComplMapUniv
 
 variable {ι β : Type*} [Fintype ι] [DecidableEq β] {f : ι → β}
 

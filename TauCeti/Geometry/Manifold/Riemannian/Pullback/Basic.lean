@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.Bilinear
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
+import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 
@@ -53,6 +54,9 @@ the metric that a manifold with a geometric structure receives through its chart
   metric.
 * `ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv`: a map preserving tangent inner
   products transfers metric regularity from its target to its source.
+* `Bundle.ContMDiffRiemannianMetric.contMDiff_smul_pullback_of_tsupport`: a weighted pullback
+  is a `C^n` section when the weight is `C^n` and the map is `C^(n+1)` on an open set
+  containing the topological support of the weight.
 * `Bundle.ContMDiffRiemannianMetric.pullback` and
   `Bundle.ContMDiffRiemannianMetric.orthonormal_pullback_iff`: the `C^n` Riemannian metric obtained
   from an immersion by pulling back the target metric (built on `Bundle.RiemannianMetric.pullback`),
@@ -387,6 +391,24 @@ theorem contMDiffAt_pullback
         ((ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp
           ((g.inner (f x)).comp (mfderiv I J f x)))) x₀ :=
   contMDiffAt_bilinearForm_pullback (g.contMDiff (f x₀)) hf
+
+open Function Set in
+/-- Weighting the pullback of a `C^n` metric by a `C^n` scalar function gives a global
+`C^n` section if the map is `C^(n+1)` on an open set containing the weight's topological
+support. -/
+theorem contMDiff_smul_pullback_of_tsupport
+    (g : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y))
+    {f : M → N} {a : M → ℝ} {U : Set M} (ha : ContMDiff I 𝓘(ℝ) n a)
+    (hU : IsOpen U) (haU : tsupport a ⊆ U) (hf : ContMDiffOn I J (n + 1) f U) :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x
+        (a x • ((ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp
+          ((g.inner (f x)).comp (mfderiv I J f x))))) := by
+  refine ha.contMDiffOn.smul_section_of_tsupport (F := E →L[ℝ] E →L[ℝ] ℝ)
+    (s := fun x ↦ (ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp
+      ((g.inner (f x)).comp (mfderiv I J f x))) hU haU fun x hx ↦ ?_
+  exact (g.contMDiffAt_pullback (hf.contMDiffAt (hU.mem_nhds hx))).contMDiffWithinAt
 
 /-- **Joint regularity of pulled-back bilinear forms.** For a `C^n` Riemannian metric `g` and a
 family of maps `Φ_t`, parametrised by a manifold and jointly `C^(n+1)` at `(t₀, x₀)`, the bilinear

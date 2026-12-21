@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
-public import TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger
+public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Orders.IntAddMulOrder
 public import TauCeti.NumberTheory.NumberField.Quadratic.ComplexEmbedding
 public import TauCeti.NumberTheory.QuadraticOrder.Basic
@@ -326,14 +326,14 @@ theorem map_toSubalgebra_intAddMulOrder_eq_complexOrder {K : Type*} [Field K] [N
       complexOrder ((f : ℤ) ^ 2 * NumberField.discr K)
         (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _) hD0)
         (Int.sq_mul_emod_four_eq_zero_or_one
-          (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K) f) := by
+          (NumberField.discr_emod_four_eq_zero_or_one K) f) := by
   set D := (f : ℤ) ^ 2 * NumberField.discr K
   have hDlt : D < 0 := mul_neg_of_pos_of_neg
     (sq_pos_of_pos (Nat.cast_pos.mpr (NeZero.pos f)))
     (lt_of_le_of_ne hD0 (NumberField.discr_ne_zero K))
   have : Fact (¬ IsSquare D) := ⟨fun ⟨r, hr⟩ ↦ by nlinarith [sq_nonneg r]⟩
   have hD4 := Int.sq_mul_emod_four_eq_zero_or_one
-    (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K) f
+    (NumberField.discr_emod_four_eq_zero_or_one K) f
   have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
   obtain ⟨δ, hδ⟩ := NumberField.QuadraticField.exists_sq_eq_discr K
   have hfδ : ((f : K) * δ) ^ 2 = (D : K) := by rw [mul_pow, hδ]; push_cast [D]; ring
@@ -353,7 +353,7 @@ theorem apply_coe_mem_complexOrder {K : Type*} [Field K] [NumberField K]
     (hK : Module.finrank ℚ K = 2) (hD0 : NumberField.discr K ≤ 0) (φ : K →+* ℂ)
     (x : NumberField.RingOfIntegers K) :
     φ x ∈ complexOrder (NumberField.discr K) hD0
-      (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K) := by
+      (NumberField.discr_emod_four_eq_zero_or_one K) := by
   have hx : φ x ∈ ((GlobalNumberFields.intAddMulOrder K 1).toSubalgebra).map φ.toIntAlgHom :=
     ⟨x, by
       simp only [GlobalNumberFields.NumberFieldOrder.intAddMulOrder_one,

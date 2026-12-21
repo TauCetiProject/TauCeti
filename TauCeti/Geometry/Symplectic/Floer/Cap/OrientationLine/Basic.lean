@@ -74,6 +74,10 @@ with the differentials.
   complexes of modules, `(-1)^(μ + n)` on the cap lines.
 * `TauCeti.Floer.capPairing_coevaluation_f` and `TauCeti.Floer.capPairing_coevaluation_f_of_eq`:
   the same Koszul sign for the sewing coevaluation.
+* `TauCeti.Floer.associator_inv_comp_capPairing_evaluation_whiskerRight_comp`: the cap pairing
+  followed by a contraction `κ : V ⊗ W ⟶ 𝟙` factors through the right evaluation of `o`, after
+  contracting `λ ⊗ (λ' ⊗ W)` by `P` and `κ`. Both sides feed the same inputs, in the same order,
+  to the evaluation of `o`, to `P` and to `κ`, and the symmetric structure identifies them.
 * `TauCeti.Floer.capPairing_evaluation_exactPairingCongrRight` and
   `TauCeti.Floer.capPairing_coevaluation_exactPairingCongrRight`: changing the dual of `o` along an
   isomorphism changes the cap pairing and its coevaluation by that isomorphism on the factor of
@@ -163,6 +167,63 @@ theorem capPairing_coevaluation_exactPairingCongrRight {o'' : C} (i : o'' ≅ o'
         monoidal
     _ = _ := by
         rw [braiding_naturality_right]
+        monoidal
+
+/-- **The cap pairing followed by a contraction of `V`.** For an exact pairing of `o` and `o'`, a
+pairing `P` of `λ` and `λ'` twisted by `V`, and a morphism `κ : V ⊗ W ⟶ 𝟙`, the cap pairing
+`C⁺ ⊗ C⁻ ⟶ V` on `C⁺ ⊗ (C⁻ ⊗ W)` followed by `κ` moves `o'` past `W`, contracts
+`λ ⊗ (λ' ⊗ W)` by interchanging `λ` and `λ'`, evaluating `P` and applying `κ`, and then takes the
+right evaluation `o ⊗ o' ⟶ 𝟙` of `o`. -/
+theorem associator_inv_comp_capPairing_evaluation_whiskerRight_comp {W : C}
+    (κ : V ⊗ W ⟶ 𝟙_ C) :
+    (α_ (o ⊗ l) (l' ⊗ o') W).inv ≫ (capPairing o o' P).evaluation ▷ W ≫ κ =
+      (o ⊗ l) ◁ ((α_ l' o' W).hom ≫ l' ◁ (β_ o' W).hom ≫ (α_ l' W o').inv) ≫
+        (α_ (o ⊗ l) (l' ⊗ W) o').inv ≫
+          ((α_ o l (l' ⊗ W)).hom ≫
+            o ◁ ((α_ l l' W).inv ≫ ((β_ l l').hom ≫ P.evaluation) ▷ W ≫ κ) ≫ (ρ_ o).hom) ▷ o' ≫
+            (β_ o o').hom ≫ ε_ o o' := by
+  -- Contracting `o' ⊗ o` and `λ ⊗ (λ' ⊗ W)` commute, as they act on disjoint factors.
+  have hd : ∀ (K : l ⊗ (l' ⊗ W) ⟶ 𝟙_ C), (α_ o' (o ⊗ l) (l' ⊗ W)).hom ≫
+      o' ◁ ((α_ o l (l' ⊗ W)).hom ≫ o ◁ K ≫ (ρ_ o).hom) ≫ ε_ o o' =
+        ((α_ o' o l).inv ≫ ε_ o o' ▷ l ≫ (λ_ l).hom) ▷ (l' ⊗ W) ≫ K := fun K => by
+    calc _ = 𝟙 _ ⊗≫ ((o' ⊗ o) ◁ K ≫ ε_ o o' ▷ 𝟙_ C) ⊗≫ 𝟙 _ := by monoidal
+      _ = 𝟙 _ ⊗≫ (ε_ o o' ▷ (l ⊗ (l' ⊗ W)) ≫ 𝟙_ C ◁ K) ⊗≫ 𝟙 _ := by rw [whisker_exchange]
+      _ = _ := by monoidal
+  -- Move `o'` past the contraction of the `λ`-lines, split its braiding with
+  -- `(o ⊗ λ) ⊗ (λ' ⊗ W)` into crossings and contract `o' ⊗ o` first.
+  rw [braiding_naturality_left_assoc, braiding_tensor_left_hom_assoc (o ⊗ l) (l' ⊗ W) o',
+    braiding_tensor_left_hom l' W o', hd]
+  -- The two crossings of `o'` with `W` cancel.
+  have hc : (o ⊗ l) ◁ ((α_ l' o' W).hom ≫ l' ◁ (β_ o' W).hom ≫ (α_ l' W o').inv) ≫
+      (α_ (o ⊗ l) (l' ⊗ W) o').inv ≫ (α_ (o ⊗ l) (l' ⊗ W) o').hom ≫
+        (o ⊗ l) ◁ ((α_ l' W o').hom ≫ l' ◁ (β_ W o').hom ≫ (α_ l' o' W).inv ≫
+          (β_ l' o').hom ▷ W ≫ (α_ o' l' W).hom) =
+      (o ⊗ l) ◁ ((β_ l' o').hom ▷ W ≫ (α_ o' l' W).hom) := by
+    calc _ = 𝟙 _ ⊗≫ ((o ⊗ l) ◁ (l' ◁ ((β_ o' W).hom ≫ (β_ W o').hom))) ⊗≫
+          ((o ⊗ l) ◁ ((β_ l' o').hom ▷ W ≫ (α_ o' l' W).hom)) := by monoidal
+      _ = _ := by rw [SymmetricCategory.symmetry]; monoidal
+  -- Slide the crossing of `λ` and `λ'` back past the contraction `D` of `o' ⊗ o`, where it
+  -- becomes the crossing of `o ⊗ λ` and `λ'`, and cancel the crossings of `λ'` and `o'`.
+  set D := (β_ (o ⊗ l) o').hom ≫ (α_ o' o l).inv ≫ ε_ o o' ▷ l ≫ (λ_ l).hom
+  have hs : D ▷ l' ≫ (β_ l l').hom = (α_ (o ⊗ l) o' l').hom ≫ (o ⊗ l) ◁ (β_ o' l').hom ≫
+      (α_ (o ⊗ l) l' o').inv ≫ (β_ (o ⊗ l) l').hom ▷ o' ≫ (α_ l' (o ⊗ l) o').hom ≫ l' ◁ D := by
+    rw [braiding_naturality_left, braiding_tensor_left_hom_assoc]
+  rw [capPairing_evaluation, braiding_tensor_right_hom, reassoc_of% hc]
+  calc _ = (α_ (o ⊗ l) (l' ⊗ o') W).inv ≫ ((α_ (o ⊗ l) l' o').inv ≫ (β_ (o ⊗ l) l').hom ▷ o' ≫
+          (α_ l' (o ⊗ l) o').hom ≫ l' ◁ D) ▷ W ≫ P.evaluation ▷ W ≫ κ := by
+        simp only [D]
+        monoidal
+    _ = (o ⊗ l) ◁ (((β_ l' o').hom ≫ (β_ o' l').hom) ▷ W) ⊗≫ ((α_ (o ⊗ l) l' o').inv ≫
+          (β_ (o ⊗ l) l').hom ▷ o' ≫ (α_ l' (o ⊗ l) o').hom ≫ l' ◁ D) ▷ W ⊗≫
+            P.evaluation ▷ W ≫ κ := by
+        rw [SymmetricCategory.symmetry]
+        monoidal
+    _ = (o ⊗ l) ◁ ((β_ l' o').hom ▷ W) ⊗≫ (D ▷ l' ≫ (β_ l l').hom) ▷ W ⊗≫
+          P.evaluation ▷ W ≫ κ := by
+        rw [hs]
+        monoidal
+    _ = _ := by
+        simp only [D, comp_whiskerRight, Category.assoc]
         monoidal
 
 end Symmetric

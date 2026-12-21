@@ -51,7 +51,8 @@ theorem IsCombinatorialBall.of_map (hf : Injective f) (h : IsCombinatorialBall (
     ((dimension_map_of_injective f hf).symm.trans h.dimension_eq)
   refine isCombinatorialBall_iff.mpr ⟨V, hV, .of_map hf (he.trans ?_)⟩
   rw [map_simplex]
-  exact stellarEquivalentUpToRelabeling_simplex (by rw [hW, card_image_of_injective V hf, hV])
+  exact stellarEquivalentUpToRelabeling_simplex_of_card_eq
+    (by rw [hW, card_image_of_injective V hf, hV])
 
 omit [DecidableEq ι] in
 /-- A complex whose injective relabeling is a combinatorial `n`-sphere has `n + 2` vertices in its
@@ -96,7 +97,7 @@ theorem IsCombinatorialSphere.of_map (hf : Injective f) (h : IsCombinatorialSphe
   have hmap := map_simplexBoundary V ⟨f, hf⟩
   rw [Function.Embedding.coeFn_mk] at hmap
   rw [hmap]
-  exact stellarEquivalentUpToRelabeling_simplexBoundary
+  exact stellarEquivalentUpToRelabeling_simplexBoundary_of_card_eq
     (by rw [hW, card_image_of_injective V hf, hV])
 
 /-- Injective relabelings preserve and reflect combinatorial balls. -/

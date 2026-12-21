@@ -142,7 +142,6 @@ theorem ofReal_add_mul_I_mul_sub_mul_I (c t : ℝ) :
 
 /-- The point `h` units off the line `s ↦ v * s` in the direction `v * I` is at distance
 `‖v‖ * |h|` from the line point. -/
-@[simp]
 theorem dist_mul_add_mul_I (v : ℂ) (s h : ℝ) : dist (v * (s + h * I)) (v * s) = ‖v‖ * |h| := by
   rw [dist_eq_norm]
   have : v * (s + h * I) - v * s = v * (h * I) := by ring
@@ -150,7 +149,6 @@ theorem dist_mul_add_mul_I (v : ℂ) (s h : ℝ) : dist (v * (s + h * I)) (v * s
 
 /-- The point `h` units off the line `s ↦ v * s` in the direction `-(v * I)` is at distance
 `‖v‖ * |h|` from the line point. -/
-@[simp]
 theorem dist_mul_sub_mul_I (v : ℂ) (s h : ℝ) : dist (v * (s - h * I)) (v * s) = ‖v‖ * |h| := by
   have := dist_mul_add_mul_I v s (-h)
   rwa [ofReal_neg, neg_mul, ← sub_eq_add_neg, abs_neg] at this

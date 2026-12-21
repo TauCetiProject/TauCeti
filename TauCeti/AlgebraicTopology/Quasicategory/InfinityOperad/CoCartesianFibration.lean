@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Comparison
 public import TauCeti.AlgebraicTopology.Quasicategory.SymmetricMonoidal
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Cancellation
-import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Composition
-import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Uniqueness
 
 /-!
 # CoCartesian fibrations of `∞`-operads
@@ -44,6 +43,8 @@ whose images are inert in `O^⊗` (`SSet.InfinityOperad.HomOver.equivInert`). In
   `∞`-operads over `q : O^⊗ ⟶ N(Fin_*)`.
 * `SSet.InfinityOperad.HomOver q p p'`: maps of `∞`-operads over `O^⊗`, with their identities,
   composites and induced maps of fibres.
+* `SSet.InfinityOperad.HomOver.equivHom`: over the commutative `∞`-operad these are the maps of
+  `∞`-operads.
 * `SSet.InfinityOperad.HomOver.equivInert`: these are the maps over `O^⊗` preserving the coCartesian
   edges over inert edges of `O^⊗`.
 * `SSet.CoCartesianFunctor.toHomOver`: the lax `O`-monoidal functor underlying an `O`-monoidal one.
@@ -184,24 +185,7 @@ lemma Edge.IsCoCartesian.map_of_comp_of_inert {q : O ⟶ nerve FinPointed.{u}} {
     _ = (g.map q).edge := by rw [Edge.map_edge (f.map p) q, Edge.map_edge g q, hfg]
     _ = ((e.map p).map q).edge := hge
     _ = _ := e.map_map_edge_of_comp_eq rfl
-  let t := (p ≫ q).app _ y
-  have hzt : (p ≫ q).app _ z = t := by
-    rw [← (f.map (p ≫ q)).tgt_eq, hfe, (e.map (p ≫ q)).tgt_eq]
-  let z' : (fiber (p ≫ q) t : SSet) _⦋0⦌ :=
-    ⟨z, mem_fiber_of_app_eq_map _ _ _ (𝟙 _) hzt⟩
-  let y' : (fiber (p ≫ q) t : SSet) _⦋0⦌ :=
-    ⟨y, mem_fiber_of_app_eq_map _ _ _ (𝟙 _) rfl⟩
-  have hfp : (f.map p).IsCoCartesian q := hg.of_edge_eq hfg.symm
-  -- The comparison edge is an equivalence in the fibre over `t` and projects to an equivalence.
-  obtain ⟨a, ha, c, _⟩ := (hf.comp hfp).exists_isEquivalence (y := z') (y' := y') he hfe.symm
-  have := quasicategory_of_innerFibration q
-  let b := (a.map (fiber (p ≫ q) t).ι).map p
-  let k := stdSimplex.isTerminalObj₀.from (nerve FinPointed.{u})
-  have hb : b.IsEquivalence := (ha.map _).map p
-  have hbk := (Edge.isEquivalence_iff_isCoCartesian b (q ≫ k) stdSimplex.isTerminalObj₀).1 hb
-  have hbq := (Edge.isEquivalence_iff_isCoCartesian (b.map q) k
-    stdSimplex.isTerminalObj₀).1 (hb.map q)
-  exact hfp.of_compStruct (hbk.of_comp hbq) (c.map p)
+  exact he.map_of_comp hf (hg.of_edge_eq hfg.symm) hfe
 
 /-! ### Lax monoidal functors -/
 
@@ -235,6 +219,25 @@ def toOperadHom (F : HomOver q p p') : Hom (p ≫ q) (p' ≫ q) where
 
 @[simp]
 lemma toOperadHom_hom (F : HomOver q p p') : F.toOperadHom.hom = F.hom :=
+  (rfl)
+
+/-- Over the commutative `∞`-operad, the identity of `N(Fin_*)`, the maps of `∞`-operads over it
+are the maps of `∞`-operads. -/
+def equivHom (r : X ⟶ nerve FinPointed.{u}) (r' : Y ⟶ nerve FinPointed.{u}) :
+    HomOver (𝟙 _) r r' ≃ Hom r r' where
+  toFun F := ⟨F.hom, F.hom_comp, F.isCoCartesian_map⟩
+  invFun F := ⟨F.hom, F.hom_comp, F.isCoCartesian_map⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+lemma equivHom_apply_hom {r : X ⟶ nerve FinPointed.{u}} {r' : Y ⟶ nerve FinPointed.{u}}
+    (F : HomOver (𝟙 _) r r') : (equivHom r r' F).hom = F.hom :=
+  (rfl)
+
+@[simp]
+lemma equivHom_symm_apply_hom {r : X ⟶ nerve FinPointed.{u}} {r' : Y ⟶ nerve FinPointed.{u}}
+    (F : Hom r r') : ((equivHom r r').symm F).hom = F.hom :=
   (rfl)
 
 variable (q p) in

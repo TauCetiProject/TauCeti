@@ -103,6 +103,9 @@ for `u` of infinite order, is one of `±u^{±1}`.
   `Subgroup.relIndex_map_powMonoidHom_two_zpowers_neg_one`: `({±1} : {±1}²) = 2` when `-1 ≠ 1`
 * `Subgroup.eq_or_eq_inv_or_eq_neg_or_eq_neg_inv_of_mem_sup_zpowers_neg_one`: for `u` of infinite
   order, `μ ∈ ⟨u⟩ ⊔ {±1}` and `u ∈ ⟨μ⟩ ⊔ {±1}` force `μ = ±u^{±1}`
+* `Subgroup.exists_div_zpow_mem_of_relIndex_eq`, with its additive form
+  `AddSubgroup.exists_sub_zsmul_mem_of_relIndex_eq`: in a commutative group, if `H` has prime
+  relative index in `K`, any `u ∈ K` outside `H` generates `K` modulo `H`
 -/
 
 public section
@@ -374,6 +377,25 @@ theorem eq_or_eq_inv_or_eq_neg_or_eq_neg_inv_of_mem_sup_zpowers_neg_one {G : Typ
       (injective_zpow_iff_not_isOfFinOrder.2 hu2 hkn).symm <;>
     obtain ⟨i, rfl⟩ := hε <;> obtain hi | hi := Int.even_or_odd i <;>
     simp [hi.neg_one_zpow]
+
+/-- **Generators modulo a subgroup of prime relative index.** In a commutative group, if `H` has
+prime relative index `p` in `K`, every element of `K` is an integer power of any `u ∈ K` outside
+`H`, modulo `H`. -/
+@[to_additive /-- **Generators modulo a subgroup of prime relative index.** In a commutative
+additive group, if `H` has prime relative index `p` in `K`, every element of `K` is an integer
+multiple of any `u ∈ K` outside `H`, modulo `H`. -/]
+theorem exists_div_zpow_mem_of_relIndex_eq {G : Type*} [CommGroup G] {H K : Subgroup G} {p : ℕ}
+    [Fact p.Prime] (hrel : H.relIndex K = p) {u v : G} (hu : u ∈ K) (hu' : u ∉ H) (hv : v ∈ K) :
+    ∃ k : ℤ, v / u ^ k ∈ H := by
+  have hcard : Nat.card (K ⧸ H.subgroupOf K) = p := by
+    rw [← hrel, relIndex, index_eq_card]
+  have hne : (QuotientGroup.mk ⟨u, hu⟩ : K ⧸ H.subgroupOf K) ≠ 1 := by
+    rwa [Ne, QuotientGroup.eq_one_iff, mem_subgroupOf]
+  obtain ⟨k, hk⟩ := mem_zpowers_iff.1
+    (mem_zpowers_of_prime_card hcard hne (g' := QuotientGroup.mk ⟨v, hv⟩))
+  refine ⟨k, ?_⟩
+  rw [← QuotientGroup.mk_zpow, QuotientGroup.eq, mem_subgroupOf] at hk
+  simpa [div_eq_mul_inv, mul_comm] using hk
 
 end Subgroup
 

@@ -211,6 +211,12 @@ theorem aeval_single_eq_zero_iff (x : K → Aˣ) (m : K →₀ ℤ) (r : R) :
 theorem aeval_X (x : K → Aˣ) (i : K) : aeval x (X i : LaurentRing R K) = x i := by
   simp [X_def]
 
+/-- Evaluation of Laurent polynomials over `R` at a family of units of `R` is onto, since it
+fixes the constants. -/
+theorem aeval_surjective (x : K → Rˣ) :
+    Function.Surjective (aeval (R := R) x : LaurentRing R K → R) :=
+  fun c ↦ ⟨single 0 c, by simp⟩
+
 /-- The unit of `A` obtained from the variable `X i` under evaluation at `x` is `x i`. -/
 @[simp]
 theorem map_aeval_unitX (x : K → Aˣ) (i : K) :

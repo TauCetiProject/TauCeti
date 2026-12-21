@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Determinant
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Form
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Gauge
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
 
 /-!
@@ -43,6 +44,19 @@ and the connection it induces on the determinant line `L` of `s` by `z_a` itself
 This is the law `∇_(A + a) = ∇_A + (a / 2) Id` of the `Spinᶜ` connection on spinors, for the
 translate `a` of the connection that the `Spinᶜ` connection induces on `L`.
 
+**Real one-forms and gauge covariance.** For a real one-form `θ` on `B`, write `i θ` for the
+`u(1)`-valued one-form `θ ξ`, where `ξ` is the generator of `t ↦ exp (i t)`. Translating the circle
+connection by `i θ` changes the `Spinᶜ` connection on the half-spinor bundles by `i θ / 2`
+(`covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_apply_halfSpinorBundle`),
+as translating the `Spinᶜ` connection form by the central lift of `θ` does. For a smooth
+`u : B → U(1)` with `u⁻¹ du = i λ_u`, the central gauge covariance of
+`TauCeti.Geometry.Manifold.VectorBundle.SpinC.Gauge` therefore holds for the circle connection:
+translating `A'` by `-2 u⁻¹ du = i (-2 λ_u)` intertwines multiplication by `u` on half-spinors,
+
+`∇^(A' - 2 u⁻¹ du)_v (u ψ) = u(x) ∇^(A')_v ψ`
+
+(`SpinCStructure.covariantDerivative_connectionForm_add_mpullback_proj_circleLogDeriv_smul`).
+
 **Hermitian.** The half-spin representation is unitary, so the `Spinᶜ` connection on the
 half-spinor bundles is compatible with their Hermitian metric,
 `d⟪ψ, φ⟫ v = ⟪∇_v ψ, φ⟫ + ⟪ψ, ∇_v φ⟫`
@@ -57,6 +71,11 @@ half-spinor bundles is compatible with their Hermitian metric,
   the `Spinᶜ` connection on the half-spinors changes by `z_a / 2`.
 * `SpinCStructure.covariantDerivative_connectionForm_add_mpullback_proj_apply_determinantLine`:
   the connection induced on the determinant line changes by `z_a`.
+* `covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_apply_halfSpinorBundle`:
+  translating the circle connection by `i θ` changes the `Spinᶜ` connection on the half-spinors by
+  `i θ / 2`.
+* `SpinCStructure.covariantDerivative_connectionForm_add_mpullback_proj_circleLogDeriv_smul`: gauge
+  covariance `∇^(A' - 2 u⁻¹ du) (u ψ) = u ∇^(A') ψ` on the half-spinors.
 * `TauCeti.SpinCStructure.mvfderiv_inner_eq_halfSpinorBundle`: the `Spinᶜ` connection on the
   half-spinor bundles is Hermitian.
 
@@ -270,6 +289,58 @@ theorem mvfderiv_inner_eq_halfSpinorBundle (hA : IsConnectionForm A) (hA' : IsCo
       ⟪AssociatedBundle.covariantDerivative (s.connectionForm hs A A') ψ x v, φ x⟫_ℂ +
         ⟪ψ x, AssociatedBundle.covariantDerivative (s.connectionForm hs A A') φ x v⟫_ℂ :=
   AssociatedBundle.mvfderiv_inner_eq (s.isConnectionForm_connectionForm hs A A' hA hA') hψ hφ v
+
+/-- **The `Spinᶜ` connection on the half-spinors changes by `i θ / 2`.** For a real one-form `θ`
+on `B`, translating the circle connection `A'` by the pullback of the `u(1)`-valued one-form
+`i θ = θ ξ`, `ξ` the generator of `t ↦ exp (i t)`, which changes the connection on the determinant
+line by `i θ`, changes the `Spinᶜ` connection on the half-spinor bundle `W^ε` by half of it:
+`∇^(A' + i θ)_v ψ = ∇^(A')_v ψ + (i θ(v) / 2) ψ(x)`. -/
+theorem covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_apply_halfSpinorBundle
+    (θ : SmoothForm IB B ℝ 1) (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y) {x : B}
+    (v : TangentSpace IB x) :
+    AssociatedBundle.covariantDerivative (s.connectionForm hs A
+        (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
+          (SmoothForm.mapCoeff realToCircleLieAlgebra θ))) ψ x v =
+      AssociatedBundle.covariantDerivative (s.connectionForm hs A A') ψ x v +
+        ((θ.val x ![v] : ℂ) / 2 * Complex.I) • ψ x := by
+  rw [covariantDerivative_connectionForm_add_mpullback_proj_apply_halfSpinorBundle]
+  congr 2
+  -- Read in `ℂ`, the value `θ(v) ξ` of `i θ` is `θ(v) i`.
+  rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, mvfderiv_coe_realToCircleLieAlgebra]
+  ring
+
+/-- **Gauge covariance of the `Spinᶜ` connection on the half-spinors.** For a smooth map
+`u : B → U(1)`, with `u⁻¹ du = i λ_u`, translating the circle connection `A'` by the pullback of
+`-2 u⁻¹ du = i (-2 λ_u)`, which changes the connection on the determinant line by `-2 u⁻¹ du`,
+intertwines multiplication by `u` on sections of the half-spinor bundle `W^ε`:
+`∇^(A' - 2 u⁻¹ du)_v (u ψ) = u(x) ∇^(A')_v ψ` for a section `ψ` differentiable at `x`. -/
+theorem covariantDerivative_connectionForm_add_mpullback_proj_circleLogDeriv_smul
+    (hA : IsConnectionForm A) (hA' : IsConnectionForm A') (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {x : B}
+    (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x)
+    (v : TangentSpace IB x) :
+    AssociatedBundle.covariantDerivative (s.connectionForm hs A
+        (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
+          (SmoothForm.mapCoeff realToCircleLieAlgebra ((-2 : ℝ) • u.circleLogDeriv))))
+        (fun y ↦ (u y : ℂ) • ψ y) x v =
+      (u x : ℂ) • AssociatedBundle.covariantDerivative (s.connectionForm hs A A') ψ x v := by
+  -- Translating the `Spinᶜ` connection form by the central lift of `-2 λ_u` intertwines `u`
+  -- (`covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_zpow_smul`), and it
+  -- changes the connection on half-spinors by the same `-i λ_u` as translating `A'` by
+  -- `i (-2 λ_u)`.
+  have hk : ∀ (z : Circle) (w : o.HalfSpinModel hQ b ρ hρ ε),
+      ofCircle _ hpos(4) z • w = ((z : ℂ) ^ (1 : ℤ)) • w := fun z w ↦ by
+    rw [Orientation.HalfSpinModel.ofCircle_smul, zpow_one]
+  have h := covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_zpow_smul 1 hk
+    (s.isConnectionForm_connectionForm hs A A' hA hA') u hψ v
+  rw [AssociatedBundle.covariantDerivative_add_mpullback_proj_apply _ _ _ v
+    (fundamentalLinearMap_realDetLiftForm_apply 4 hpos(4) 1 hk _ x ![v])] at h
+  simp only [zpow_one] at h
+  rw [covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_apply_halfSpinorBundle, ← h]
+  congr 2
+  push_cast
+  ring
 
 end HalfSpinor
 

@@ -134,6 +134,8 @@ identity matrices.
   triangular for an injective ranking is diagonal.
 * `Matrix.det_toSquareBlock_diagonal_mulSingle`: the determinant of a square block of the diagonal
   matrix with a single entry different from `1`.
+* `Matrix.det_toSquareBlock_of_forall_eq`: for a constant labelling, the block of the label is the
+  whole matrix and the other blocks are empty.
 
 ## References
 
@@ -692,4 +694,26 @@ public theorem det_toSquareBlock_diagonal_mulSingle {m β R : Type*} [Fintype m]
     have : i.val ≠ a := fun h ↦ ha (h ▸ i.property)
     simp [this]
 
+/-- If every index has the label `ε`, the square block of `M` for the label `σ` has determinant
+`det M` if `σ = ε`, and is empty otherwise. -/
+public theorem det_toSquareBlock_of_forall_eq {m β R : Type*} [Fintype m] [DecidableEq m]
+    [DecidableEq β] [CommRing R] (M : Matrix m m R) {b : m → β} {ε : β} (hb : ∀ i, b i = ε)
+    (σ : β) : (M.toSquareBlock b σ).det = if σ = ε then M.det else 1 := by
+  split_ifs with h
+  · subst h
+    rw [← det_reindex_self (Equiv.subtypeUnivEquiv hb)]
+    exact congrArg det (ext fun i j ↦ by simp [toSquareBlock_def])
+  · have : IsEmpty {i // b i = σ} := ⟨fun i ↦ h (i.property.symm.trans (hb i))⟩
+    exact det_isEmpty
+
 end Matrix
+
+/-- A diagonal matrix constant on each fiber has scalar diagonal blocks. -/
+public theorem Matrix.toSquareBlock_diagonal_comp {ι α R : Type*} [DecidableEq ι] [Semiring R]
+    (μ : ι → α) (f : α → R) (b : α) :
+    (Matrix.diagonal (fun i ↦ f (μ i))).toSquareBlock μ b =
+      f b • (1 : Matrix {i // μ i = b} {i // μ i = b} R) := by
+  rw [Matrix.toSquareBlock_def, Matrix.toBlock_diagonal_self, Matrix.smul_one_eq_diagonal]
+  congr 1
+  funext i
+  exact congrArg f i.property

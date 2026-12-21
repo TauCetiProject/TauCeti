@@ -43,7 +43,8 @@ closed manifolds, through which tubes compute self-intersections
   modules and that of a preadditive category. For integral classes the Thom class condition and the
   Kronecker pairings of the Euler class and of a tubular extension do not depend on this choice
   (`TauCeti.isThomClass_eqToHom`, `TauCeti.singularKronecker_eulerClass_eqToHom`,
-  `TauCeti.singularKronecker_tubeExtension_eqToHom`).
+  `TauCeti.singularKronecker_tubeExtension_eqToHom`), and the Euler class is transported along with
+  the class (`TauCeti.eulerClass_eqToHom`).
 -/
 
 public section
@@ -160,6 +161,22 @@ theorem singularKronecker_eulerClass_eqToHom
             (𝟙_ (ModuleCat.{0} ℤ)) m) h) x))).hom y) =
       letI := L₁; ((TopCat.of B).singularKronecker ℤ m
         (eulerClass (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E m x)).hom y := by
+  subst h
+  simp
+
+/-- The Euler class of an integral class does not depend on how the `ℤ`-linear structure of
+`ModuleCat ℤ` is presented: transporting the class along the change of presentation transports its
+Euler class back. -/
+theorem eulerClass_eqToHom
+    (x : letI := L₁; (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) m) :
+    (letI := L₁; eulerClass (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E m x) =
+      eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦ letI := L;
+        (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) m) h.symm)
+        (letI := L₂; eulerClass (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E m
+          (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦ letI := L;
+            (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) m) h)
+            x)) := by
   subst h
   simp
 

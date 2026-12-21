@@ -21,6 +21,10 @@ changes leave unchanged. When the joint law of random scalars `rᵢ` has this in
 
 ## Main results
 
+* `ProbabilityTheory.iIndepFun.identDistrib_pi_neg_ite`: a fixed selection of sign flips
+  preserves the joint law of a countable independent sign-symmetric family.
+* `ProbabilityTheory.iIndepFun.identDistrib_neg_finsetSum`: finite subsums of an independent
+  sign-symmetric family remain sign-symmetric.
 * `ProbabilityTheory.iIndepFun.map_units_smul_eq`: the joint law of independent random
   variables is invariant under sign changes at coordinates with symmetric laws.
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_eq_of_isNegInvariant_of_ne`:
@@ -35,6 +39,38 @@ public section
 
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal
+
+namespace ProbabilityTheory.iIndepFun
+
+variable {Ω ι E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
+  {P : Measure Ω} {X : ι → Ω → E}
+
+/-- Negating any fixed selection of coordinates preserves the joint law of a countable
+independent family of sign-symmetric random vectors. -/
+theorem identDistrib_pi_neg_ite [Neg E] [MeasurableNeg E] [Countable ι] (hind : iIndepFun X P)
+    (hs : ∀ i, IdentDistrib (fun ω ↦ -X i ω) (X i) P P)
+    (p : ι → Prop) [DecidablePred p] :
+    IdentDistrib (fun ω i ↦ if p i then -X i ω else X i ω) (fun ω i ↦ X i ω) P P := by
+  refine IdentDistrib.pi (fun i ↦ ?_)
+    (hind.comp (fun i x ↦ if p i then -x else x) fun i ↦ ?_) hind
+  · split_ifs
+    · exact hs i
+    · exact .refl (hs i).aemeasurable_snd
+  · split_ifs <;> fun_prop
+
+/-- A finite subsum of independent random vectors is sign-symmetric if each summand in the
+subsum is sign-symmetric. No countability of the full index type is needed. -/
+theorem identDistrib_neg_finsetSum [AddCommGroup E] [MeasurableAdd₂ E] [MeasurableNeg E]
+    (hind : iIndepFun X P) (s : Finset ι)
+    (hs : ∀ i ∈ s, IdentDistrib (fun ω ↦ -X i ω) (X i) P P) :
+    IdentDistrib (fun ω ↦ -∑ i ∈ s, X i ω) (fun ω ↦ ∑ i ∈ s, X i ω) P P := by
+  classical
+  have hid := (hind.precomp (ι' := s) Subtype.val_injective).identDistrib_pi_neg_ite
+    (fun i ↦ hs i i.property) (fun _ ↦ True)
+  simpa only [Function.comp_def, ite_true, Finset.sum_neg_distrib, ← Finset.sum_coe_sort s] using
+    hid.comp (by fun_prop : Measurable fun z : s → E ↦ ∑ i, z i)
+
+end ProbabilityTheory.iIndepFun
 
 namespace TauCeti
 

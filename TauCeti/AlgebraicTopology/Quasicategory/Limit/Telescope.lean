@@ -31,11 +31,20 @@ along their common restrictions. Both maps, to the cocones under `p` and to the 
 diagram of cone points, are trivial fibrations. This is the mapping telescope step in the proof of
 Lurie, *Higher Topos Theory*, Proposition 4.4.2.6, for a shape of unbounded dimension.
 
+The same comparison decides preservation of colimits. A map `G : X ⟶ Y` of quasicategories carries
+a telescope `T` for `p` to a telescope `T.map G` for `p ≫ G`, and the compatible cocones of `T` to
+those of `T.map G`, compatibly with both trivial fibrations. So if the cocones of `T` are colimit
+cocones and `G` sends them to colimit cocones, then `G` preserves the colimits of `p` exactly when
+it preserves the colimits of the diagram of cone points
+(`SSet.coslice.Telescope.forall_isColimit_map_iff`). This is the mapping telescope step of the
+criterion for preservation of colimits, *Higher Topos Theory*, Proposition 4.4.2.7.
+
 ## Main definitions
 
 * `SSet.coslice.restrictStage`: the restriction of cocones under `p` to a stage of `F`.
 * `SSet.coslice.Telescope`: a mapping telescope of cocones under the stages.
 * `SSet.coslice.Telescope.pointDiagram`: its diagram of cone points, indexed by the infinite spine.
+* `SSet.coslice.Telescope.map`: the image of a telescope under a map of simplicial sets.
 
 ## Main results
 
@@ -47,10 +56,16 @@ Lurie, *Higher Topos Theory*, Proposition 4.4.2.6, for a shape of unbounded dime
   telescope.
 * `SSet.coslice.exists_isColimit_of_iSup_eq_top`: if every stage has a colimit and every diagram
   indexed by the infinite spine has a colimit, then `p` has a colimit.
+* `SSet.coslice.Telescope.forall_isColimit_map_iff`: a map that preserves the colimit cocones of a
+  telescope preserves the colimits of `p` exactly when it preserves those of the diagram of cone
+  points.
+* `SSet.coslice.isColimit_map_of_iSup_eq_top`: if every stage has a colimit, a map that preserves
+  the colimits of the stages and of all diagrams indexed by the infinite spine preserves the
+  colimits of `p`.
 
 ## References
 
-* J. Lurie, *Higher Topos Theory*, Proposition 4.4.2.6.
+* J. Lurie, *Higher Topos Theory*, Propositions 4.4.2.6 and 4.4.2.7.
 -/
 
 public section
@@ -102,6 +117,30 @@ lemma homEquiv_comp_restrictSucc_coe (n : ℕ) (f : A ⟶ coslice ((F (n + 1)).�
     (homEquiv (f ≫ restrictSucc F p n)).val =
       join.map (Subcomplex.homOfLE (F.monotone n.le_succ)) (𝟙 A) ≫ (homEquiv f).val := by
   rw [restrictSucc, homEquiv_comp_map_coe, Category.comp_id]
+
+section Map
+
+variable {Y : SSet.{u}} (G : X ⟶ Y)
+
+/-- Restricting cocones to a stage commutes with pushing them forward along a map `G`. -/
+@[reassoc]
+lemma restrictStage_map (n : ℕ) :
+    restrictStage F p n ≫ coslice.map (𝟙 _) G (by rw [Category.id_comp, Category.assoc]) =
+      coslice.map (𝟙 K) G (Category.id_comp _) ≫ restrictStage F (p ≫ G) n := by
+  rw [restrictStage, restrictStage, coslice.map_comp, coslice.map_comp]
+  exact map_eq_map (by simp) (by simp) _ _
+
+/-- Restricting cocones to the previous stage commutes with pushing them forward along a map
+`G`. -/
+@[reassoc]
+lemma restrictSucc_map (n : ℕ) :
+    restrictSucc F p n ≫ coslice.map (𝟙 _) G (by rw [Category.id_comp, Category.assoc]) =
+      coslice.map (𝟙 _) G (by rw [Category.id_comp, Category.assoc]) ≫
+        restrictSucc F (p ≫ G) n := by
+  rw [restrictSucc, restrictSucc, coslice.map_comp, coslice.map_comp]
+  exact map_eq_map (by simp) (by simp) _ _
+
+end Map
 
 variable {F p}
 
@@ -494,6 +533,158 @@ theorem exists_of_isColimit (c : ∀ n, (coslice ((F n).ι ≫ p)) _⦋0⦌)
   exact ⟨⟨e, fun n ↦ by rw [he₂, reassoc_of% (he₁ (n + 1))]⟩,
     fun n ↦ yonedaEquiv.symm.injective (by rw [yonedaEquiv_symm_cocone, he₁])⟩
 
+/-! ### Pushing a telescope forward along a map -/
+
+section Map
+
+variable {Y : SSet.{u}} (G : X ⟶ Y)
+
+/-- The image of a telescope for `p` under a map `G`, a telescope for `p ≫ G`: its edges are the
+images of the edges of `T` under pushing cocones forward along `G`. -/
+noncomputable def map : Telescope F (p ≫ G) where
+  edge n := T.edge n ≫ coslice.map (𝟙 _) G (by rw [Category.id_comp, Category.assoc])
+  inr_edge n := by
+    rw [reassoc_of% T.inr_edge n]
+    simp only [Category.assoc, restrictSucc_map]
+
+/-- The edges of the image of a telescope are the images of its edges. -/
+@[simp]
+lemma map_edge (n : ℕ) :
+    (T.map G).edge n = T.edge n ≫ coslice.map (𝟙 _) G (by rw [Category.id_comp, Category.assoc]) :=
+  (rfl)
+
+/-- The cocones of the image of a telescope are the images of its cocones. -/
+@[simp]
+lemma map_cocone (n : ℕ) :
+    (T.map G).cocone n =
+      (coslice.map (𝟙 _) G (by rw [Category.id_comp, Category.assoc])).app _ (T.cocone n) := by
+  simp only [cocone, map_edge, ← yonedaEquiv_comp, Category.assoc]
+
+/-- The diagram of cone points of the image of a telescope is the image of its diagram of cone
+points. -/
+@[simp]
+lemma map_pointDiagram : (T.map G).pointDiagram = T.pointDiagram ≫ G :=
+  infiniteSpine.hom_ext fun n ↦ by
+    rw [edge_pointDiagram, edge_pointDiagram_assoc, map_edge, Category.assoc, map_π]
+
+/-- The images in `Y` of the edges of the image of a telescope are the images of the images in `X`
+of its edges. -/
+private lemma map_edge_π (n : ℕ) :
+    (T.map G).edge n ≫ π ((F n).ι ≫ p ≫ G) = T.edge n ≫ π ((F n).ι ≫ p) ≫ G := by
+  rw [map_edge, Category.assoc, map_π]
+
+/-- The map of cocones under the `n`-th edge of a telescope induced by pushing cocones forward
+along `G`. -/
+private noncomputable abbrev mapEdgeCocones (n : ℕ) :
+    coslice (T.edge n) ⟶ coslice ((T.map G).edge n) :=
+  coslice.map (𝟙 _) (coslice.map (𝟙 _) G (by rw [Category.id_comp, Category.assoc]))
+    (by rw [Category.id_comp, map_edge])
+
+private lemma mapEdgeCocones_restrictOne (n : ℕ) :
+    T.mapEdgeCocones G n ≫ (T.map G).restrictOne n =
+      T.restrictOne n ≫ coslice.map (𝟙 _)
+        (coslice.map (𝟙 _) G (by rw [Category.id_comp, Category.assoc]))
+        (by simp only [Category.id_comp, map_edge, Category.assoc, restrictSucc_map]) := by
+  rw [restrictOne, restrictOne, coslice.map_comp, coslice.map_comp]
+  exact map_eq_map (by simp) (by simp) _ _
+
+private lemma mapEdgeCocones_restrictZero_transport (n : ℕ) :
+    T.mapEdgeCocones G (n + 1) ≫ (T.map G).restrictZero (n + 1) ≫ (T.map G).transport n =
+      T.restrictZero (n + 1) ≫ T.transport n ≫ coslice.map (𝟙 _)
+        (coslice.map (𝟙 _) G (by rw [Category.id_comp, Category.assoc]))
+        (by simp only [Category.id_comp, map_edge, Category.assoc, restrictSucc_map]) := by
+  simp only [restrictZero, transport, coslice.map_comp]
+  exact map_eq_map (by simp) (by simp [restrictSucc_map]) _ _
+
+/-- Pushing compatible cocones of a telescope forward along `G`, to compatible cocones of its
+image. -/
+noncomputable def mapCocones : T.cocones ⟶ (T.map G).cocones :=
+  (T.map G).mkHom (fun n ↦ T.toEdge n ≫ T.mapEdgeCocones G n) fun n ↦ by
+    simp only [Category.assoc]
+    rw [mapEdgeCocones_restrictOne, T.toEdge_restrictOne_assoc,
+      mapEdgeCocones_restrictZero_transport]
+
+/-- The components of the image of a compatible cocone are the images of its components. -/
+@[reassoc (attr := simp)]
+lemma mapCocones_toEdge (n : ℕ) :
+    T.mapCocones G ≫ (T.map G).toEdge n =
+      T.toEdge n ≫ coslice.map (𝟙 _) (coslice.map (𝟙 _) G
+        (by rw [Category.id_comp, Category.assoc])) (by rw [Category.id_comp, map_edge]) :=
+  mkHom_toEdge _ _ _ _
+
+/-- Pushing compatible cocones forward commutes with any comparisons with the cocones under `p` and
+under `p ≫ G` that restrict to the cone points of the components. -/
+private lemma mapCocones_comp_of_restrictStage (hF : ⨆ n, F n = ⊤) {g : T.cocones ⟶ coslice p}
+    (hg : ∀ n, g ≫ restrictStage F p n = T.toStage n) {g' : (T.map G).cocones ⟶ coslice (p ≫ G)}
+    (hg' : ∀ n, g' ≫ restrictStage F (p ≫ G) n = (T.map G).toStage n) :
+    T.mapCocones G ≫ g' = g ≫ coslice.map (𝟙 K) G (Category.id_comp _) :=
+  hom_ext_of_iSup_eq_top hF fun n ↦ by
+    rw [Category.assoc, hg', Category.assoc, ← restrictStage_map, reassoc_of% (hg n), toStage,
+      toStage, mapCocones_toEdge_assoc, map_π, Category.assoc]
+
+/-- Pushing compatible cocones forward commutes with any comparisons with the cocones under the
+diagrams of cone points that restrict to the images of the components. -/
+private lemma mapCocones_comp_of_restrictPoint {g : T.cocones ⟶ coslice T.pointDiagram}
+    (hg : ∀ n, g ≫ T.restrictPoint n = T.toEdge n ≫ T.mapEdge n)
+    {g' : (T.map G).cocones ⟶ coslice (T.map G).pointDiagram}
+    (hg' : ∀ n, g' ≫ (T.map G).restrictPoint n = (T.map G).toEdge n ≫ (T.map G).mapEdge n) :
+    T.mapCocones G ≫ g' ≫ coslice.map (𝟙 _) (𝟙 Y)
+        (by rw [Category.id_comp, Category.comp_id, map_pointDiagram]) =
+      g ≫ coslice.map (𝟙 _) G (Category.id_comp _) := by
+  have hd (n : ℕ) : infiniteSpine.edge n ≫ T.pointDiagram ≫ G = (T.map G).edge n ≫ π _ := by
+    rw [← map_pointDiagram, edge_pointDiagram]
+  refine infiniteSpine_hom_ext hd fun n ↦ ?_
+  have e₁ : coslice.map (𝟙 _) (𝟙 Y)
+      (by rw [Category.id_comp, Category.comp_id, map_pointDiagram]) ≫
+      coslice.map (infiniteSpine.edge n) (𝟙 Y) (by rw [Category.comp_id, hd]) =
+        (T.map G).restrictPoint n := by
+    rw [restrictPoint, coslice.map_comp]
+    exact map_eq_map (by simp) (by simp) _ _
+  have e₂ : coslice.map (𝟙 _) G (Category.id_comp _) ≫
+      coslice.map (infiniteSpine.edge n) (𝟙 Y) (by rw [Category.comp_id, hd]) =
+        T.restrictPoint n ≫ coslice.map (𝟙 _) G
+          (by rw [Category.id_comp, map_edge_π, Category.assoc]) := by
+    rw [restrictPoint, coslice.map_comp, coslice.map_comp]
+    exact map_eq_map (by simp) (by simp) _ _
+  have e₃ : T.mapEdgeCocones G n ≫ (T.map G).mapEdge n =
+      T.mapEdge n ≫ coslice.map (𝟙 _) G
+        (by rw [Category.id_comp, map_edge_π, Category.assoc]) := by
+    rw [mapEdge, mapEdge, coslice.map_comp, coslice.map_comp]
+    exact map_eq_map (by simp) (map_π _ _ _) _ _
+  simp only [Category.assoc]
+  rw [e₁, hg', mapCocones_toEdge_assoc, e₂, reassoc_of% (hg n)]
+  exact congrArg (T.toEdge n ≫ ·) e₃
+
+/-- **Preservation of colimits along a telescope** (HTT, Proposition 4.4.2.7). Let `F` be an
+exhaustive filtration of the shape of a diagram `p` in a quasicategory, `T` a telescope for `p`
+whose cocones are colimit cocones, and `G` a map of quasicategories that sends these cocones to
+colimit cocones. Then `G` preserves the colimits of `p` exactly when it preserves the colimits of
+the diagram of cone points of `T`. -/
+theorem forall_isColimit_map_iff [Quasicategory X] [Quasicategory Y] (hF : ⨆ n, F n = ⊤)
+    (hc : ∀ n, IsColimit _ (T.cocone n))
+    (hGc : ∀ n, IsColimit ((F n).ι ≫ p ≫ G)
+      ((coslice.map (𝟙 _) G (by rw [Category.id_comp, Category.assoc])).app _ (T.cocone n))) :
+    (∀ c, IsColimit p c → IsColimit (p ≫ G) ((coslice.map (𝟙 K) G (Category.id_comp _)).app _ c)) ↔
+      ∀ d, IsColimit T.pointDiagram d →
+        IsColimit (T.pointDiagram ≫ G) ((coslice.map (𝟙 _) G (Category.id_comp _)).app _ d) := by
+  obtain ⟨g₁, hg₁⟩ := exists_hom_of_iSup_eq_top hF T.toStage T.toStage_restrictSucc
+  obtain ⟨g₂, hg₂⟩ := T.exists_comp_restrictPoint_eq
+  obtain ⟨g₁', hg₁'⟩ :=
+    exists_hom_of_iSup_eq_top hF (T.map G).toStage (T.map G).toStage_restrictSucc
+  obtain ⟨g₂', hg₂'⟩ := (T.map G).exists_comp_restrictPoint_eq
+  have hGc' (n : ℕ) : IsColimit _ ((T.map G).cocone n) := by
+    rw [map_cocone]
+    exact hGc n
+  simp only [isColimit_iff]
+  refine forall_isInitialVertex_app_iff_of_rlp (T.rlp_of_restrictStage hF hc hg₁)
+    (T.rlp_of_restrictPoint hg₂) ((T.map G).rlp_of_restrictStage hF hGc' hg₁') ?_
+    (T.mapCocones_comp_of_restrictStage G hF hg₁ hg₁').symm
+    (T.mapCocones_comp_of_restrictPoint G hg₂ hg₂').symm
+  exact (cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _ _).2
+    ((T.map G).rlp_of_restrictPoint hg₂')
+
+end Map
+
 end Telescope
 
 /-- **Colimits along an exhaustive filtration** (HTT, Proposition 4.4.2.6). Let `F` be an
@@ -507,5 +698,23 @@ theorem exists_isColimit_of_iSup_eq_top [Quasicategory X] (hF : ⨆ n, F n = ⊤
   choose c hc using hc
   obtain ⟨T, hT⟩ := Telescope.exists_of_isColimit c hc
   exact (T.exists_isColimit_iff hF fun n ↦ (hT n).symm ▸ hc n).2 (hs _)
+
+/-- **Preservation of colimits along an exhaustive filtration** (HTT, Proposition 4.4.2.7). Let
+`F` be an increasing sequence of subcomplexes exhausting the shape of a diagram `p` in a
+quasicategory `X`, whose restrictions to the stages have colimits, and let `G : X ⟶ Y` be a map of
+quasicategories that preserves the colimits of these restrictions and of all diagrams indexed by
+the infinite spine. Then `G` preserves the colimits of `p`. -/
+theorem isColimit_map_of_iSup_eq_top {Y : SSet.{u}} [Quasicategory X] [Quasicategory Y]
+    (G : X ⟶ Y) (hF : ⨆ n, F n = ⊤) (hc : ∀ n, ∃ c, IsColimit ((F n).ι ≫ p) c)
+    (hGc : ∀ n c, IsColimit ((F n).ι ≫ p) c → IsColimit ((F n).ι ≫ p ≫ G)
+      ((coslice.map (𝟙 _) G (by rw [Category.id_comp, Category.assoc])).app _ c))
+    (hGs : ∀ (s : infiniteSpine.{u} ⟶ X) d, IsColimit s d →
+      IsColimit (s ≫ G) ((coslice.map (𝟙 _) G (Category.id_comp _)).app _ d))
+    {c : (coslice p) _⦋0⦌} (hpc : IsColimit p c) :
+    IsColimit (p ≫ G) ((coslice.map (𝟙 K) G (Category.id_comp _)).app _ c) := by
+  choose c' hc' using hc
+  obtain ⟨T, hT⟩ := Telescope.exists_of_isColimit c' hc'
+  have hTc (n : ℕ) : IsColimit _ (T.cocone n) := (hT n).symm ▸ hc' n
+  exact (T.forall_isColimit_map_iff G hF hTc fun n ↦ hGc n _ (hTc n)).2 (hGs _) c hpc
 
 end SSet.coslice

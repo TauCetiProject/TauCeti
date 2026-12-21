@@ -41,6 +41,8 @@ element of a set `s ⊆ B` is stable under the action of every element of the su
 
 The bottom subalgebra `⊥`, the image of the scalars, is commutative.
 
+A subalgebra `C` contained in a subalgebra `D` is isomorphic to its preimage in `D`.
+
 In a commutative semiring without zero divisors, ambient divisibility descends to the saturation of
 a subalgebra by its nonzerodivisors.
 
@@ -63,6 +65,9 @@ a subalgebra by its nonzerodivisors.
 * `Submodule.smul_mem_of_mem_adjoin`: an `R`-submodule stable under the action of `s` is stable
   under the action of `Algebra.adjoin R s`.
 * `Subalgebra.isMulCommutative_bot`: the instance `IsMulCommutative (⊥ : Subalgebra R A)`.
+* `Subalgebra.comapValEquivOfLe`: for `C ≤ D`, `C` viewed as a subalgebra of `D` is isomorphic to
+  `C`; `Subalgebra.coe_comapValEquivOfLe_apply` and `Subalgebra.coe_comapValEquivOfLe_symm_apply`
+  describe it and its inverse.
 * `Subalgebra.mem_bot_subring`: the bottom subalgebra over a subring consists of its elements.
 * `Subalgebra.dvd_saturation_of_coe_dvd`: in a commutative semiring without zero divisors, ambient
   divisibility descends to the saturation of a subalgebra by its nonzerodivisors.
@@ -178,6 +183,31 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 /-- The bottom subalgebra, the image of the scalars, is commutative. -/
 instance isMulCommutative_bot : IsMulCommutative (⊥ : Subalgebra R A) :=
   Algebra.adjoin_empty R A ▸ Algebra.isMulCommutative_adjoin R (by simp)
+
+section ComapVal
+
+variable {C D : Subalgebra R A}
+
+variable (C) in
+/-- For subalgebras `C ≤ D`, the subalgebra `C`, viewed as a subalgebra of `D` through
+`Subalgebra.comap`, is isomorphic to `C`. -/
+noncomputable def comapValEquivOfLe (hCD : C ≤ D) : C.comap D.val ≃ₐ[R] C :=
+  ((C.comap D.val).equivMapOfInjective D.val Subtype.val_injective).trans
+    (equivOfEq _ _ (map_comap_eq_self (by rwa [range_val])))
+
+/-- The isomorphism `Subalgebra.comapValEquivOfLe` commutes with the inclusions into `A`. -/
+@[simp]
+theorem coe_comapValEquivOfLe_apply (hCD : C ≤ D) (x : C.comap D.val) :
+    (comapValEquivOfLe C hCD x : A) = ((x : D) : A) :=
+  (rfl)
+
+/-- The inverse of `Subalgebra.comapValEquivOfLe` sends `y ∈ C` to `y`, viewed in `D`. -/
+@[simp]
+theorem coe_comapValEquivOfLe_symm_apply (hCD : C ≤ D) (y : C) :
+    ((comapValEquivOfLe C hCD).symm y : D) = ⟨y, hCD y.property⟩ :=
+  Subtype.ext <| by rw [← coe_comapValEquivOfLe_apply hCD, AlgEquiv.apply_symm_apply]
+
+end ComapVal
 
 end Subalgebra
 
