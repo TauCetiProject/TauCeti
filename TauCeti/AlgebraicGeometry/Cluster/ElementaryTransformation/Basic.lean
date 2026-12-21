@@ -39,6 +39,9 @@ When `R` is a field and `m ∈ v^⊥` is primitive (hence `m ≠ 0`), `P` is a t
 `(N / ℤv) ⊗ 𝔾_m`, `H` is a hypersurface (the closure of `{1 + c z^m = 0}` in the dense torus),
 and `Z = D_v ∩ H` and `Z' = D_{-v} ∩ H` have codimension two in `P`.
 
+The coordinates `u = x/h_+` on the h-chart and `s = h_+/x` on the x-chart satisfy
+`h_+ u = x` and `x s = h_+`. The coordinate `s` is a nonzerodivisor when `m ≠ 0`.
+
 This file sets up the blowup `X = Bl_Z P`. Given a character `e : N →+ ℤ` with `e v = 1`, it
 constructs the affine open cover `TauCeti.ElementaryTransformation.elemTransCover` by the two
 positive-ray blowup charts

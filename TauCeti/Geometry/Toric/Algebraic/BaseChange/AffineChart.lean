@@ -245,6 +245,13 @@ theorem bot_monomial_mul_neg {B : Type*} [CommSemiring B] (β : affineChartRing 
     show (⟨e, by simp⟩ : dualSemigroup hi ⊥) + ⟨-e, by simp⟩ = 0 by ext x; simp,
     ← AddMonoidAlgebra.one_def, map_one]
 
+/-- Solve a product equation by multiplying by the opposite torus monomial. -/
+theorem eq_bot_monomial_neg_mul_of_mul_eq {B : Type*} [CommSemiring B]
+    (β : affineChartRing R hi ⊥ →+* B) (e : N →+ ℤ) {y b : B}
+    (h : β (single ⟨e, by simp⟩ (1 : R)) * y = b) :
+    y = β (single ⟨-e, by simp⟩ (1 : R)) * b := by
+  rw [← h, ← mul_assoc, mul_comm _ (β _), bot_monomial_mul_neg R hi β e, one_mul]
+
 /-- Torus ring maps agreeing on scalars and characters vanishing on `v` agree everywhere
 if the images of the opposite splitting monomials multiply to one. -/
 theorem bot_hom_eq_of_common_and_inv
@@ -429,11 +436,12 @@ theorem specHomRingHom_comp_faceAffineChartMap {σ τ : PointedCone ℝ V}
       (specHomRingHom f).comp (faceAffineChartRingMap R hi h).toRingHom := by
   rw [faceAffineChartMap_def, specHomRingHom_comp_SpecMap]
 
-theorem specHomRingHom_botChartLift {P : Scheme.{u}}
-    (β : affineChartRing R hi ⊥ →+* Γ(P, ⊤)) (w : N) :
+/-- A map into a face chart restricts functions along the face map before evaluating them. -/
+theorem specHomRingHom_faceChartLift {P : Scheme.{u}} (h : τ.IsFaceOf σ)
+    (β : affineChartRing R hi τ →+* Γ(P, ⊤)) :
       specHomRingHom (P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β) ≫
-        faceAffineChartMap R hi (bot_isFaceOf_rayCone i w)) =
-        β.comp (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i w)).toRingHom := by
+        faceAffineChartMap R hi h) =
+        β.comp (faceAffineChartRingMap R hi h).toRingHom := by
     rw [← Category.assoc, specHomRingHom_comp_faceAffineChartMap]
     rw [specHomRingHom_toSpecΓ_comp_SpecMap]
 

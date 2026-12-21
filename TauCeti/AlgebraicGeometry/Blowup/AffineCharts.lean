@@ -34,6 +34,8 @@ with blowups, such as the blowup of the node `xy = πⁿ` at its singular point,
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.mul_divBy_eq_one_of_comp_affineBlowupι_eq`: on the overlap
+  of the charts of `a` and `b`, the pulled-back ratios `b/a` and `a/b` are reciprocal.
 * `TauCeti.AlgebraicGeometry.opensRange_affineBlowupι`: the chart of `a` is an open immersion onto
   the standard open `D₊(a t)`.
 * `TauCeti.AlgebraicGeometry.affineBlowupι_preimage_basicOpen`: on the chart of `a`, the chart of

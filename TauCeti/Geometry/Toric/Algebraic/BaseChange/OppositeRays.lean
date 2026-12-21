@@ -85,11 +85,13 @@ theorem comp_affineChartι_pos_eq_comp_affineChartι_neg
   have hf₀ : f₀ = P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β₀) ≫
       faceAffineChartMap R hi (bot_isFaceOf_rayCone i v) := by
     apply ext_of_specHomRingHom_eq
-    exact (RingHom.ext hβ₀).symm.trans (specHomRingHom_botChartLift R hi β₀ v).symm
+    exact (RingHom.ext hβ₀).symm.trans
+      (specHomRingHom_faceChartLift R hi (bot_isFaceOf_rayCone i v) β₀).symm
   have hf₁ : f₁ = P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β₁) ≫
       faceAffineChartMap R hi (bot_isFaceOf_rayCone i (-v)) := by
     apply ext_of_specHomRingHom_eq
-    exact (RingHom.ext hβ₁).symm.trans (specHomRingHom_botChartLift R hi β₁ (-v)).symm
+    exact (RingHom.ext hβ₁).symm.trans
+      (specHomRingHom_faceChartLift R hi (bot_isFaceOf_rayCone i (-v)) β₁).symm
   rw [hf₀, hf₁, hβ, Category.assoc, Category.assoc, Category.assoc, Category.assoc,
     (isPullback_affineChartι_pos_neg R hi hv).w]
 

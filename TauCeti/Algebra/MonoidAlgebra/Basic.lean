@@ -806,21 +806,15 @@ theorem AddMonoidAlgebra.mrange_of_le_nonZeroDivisors {R M : Type*} [Semiring R]
 
 namespace AddMonoidAlgebra
 
-/-- The monoid homomorphism `a ↦ φ (single (k a) 1) * u ^ d a` for additive maps `k` and `d`. -/
-noncomputable def shiftedMonomial (R : Type*) [CommSemiring R]
-    {A B C : Type*} [AddCommMonoid A] [AddCommMonoid B]
-    [CommSemiring C] (φ : AddMonoidAlgebra R B →+* C) (k : A →+ B) (d : A →+ ℕ) (u : C) :
-    Multiplicative A →* C where
-  toFun a := φ (single (k a.toAdd) 1) * u ^ d a.toAdd
-  map_one' := by simp [toAdd_one, ← AddMonoidAlgebra.one_def]
-  map_mul' a b := by
-    rw [toAdd_mul, map_add, map_add, pow_add, mul_mul_mul_comm, ← map_mul, single_mul_single,
-      one_mul]
+/-- Twist a multiplicative character along `k` by powers of `u` with additive degree `d`. -/
+def shiftedMonomial {A B C : Type*} [AddMonoid A] [AddMonoid B] [CommMonoid C]
+    (χ : Multiplicative B →* C) (k : A →+ B) (d : A →+ ℕ) (u : C) :
+    Multiplicative A →* C :=
+  χ.comp k.toMultiplicative * (powersHom C u).comp d.toMultiplicative
 
-@[simp] theorem shiftedMonomial_apply (R : Type*) [CommSemiring R]
-    {A B C : Type*} [AddCommMonoid A] [AddCommMonoid B]
-    [CommSemiring C] (φ : AddMonoidAlgebra R B →+* C) (k : A →+ B) (d : A →+ ℕ) (u : C)
-    (a : Multiplicative A) :
-    shiftedMonomial R φ k d u a = φ (single (k a.toAdd) 1) * u ^ d a.toAdd := (rfl)
+@[simp] theorem shiftedMonomial_apply {A B C : Type*} [AddMonoid A] [AddMonoid B] [CommMonoid C]
+    (χ : Multiplicative B →* C) (k : A →+ B) (d : A →+ ℕ) (u : C) (a : Multiplicative A) :
+    shiftedMonomial χ k d u a =
+      χ (Multiplicative.ofAdd (k a.toAdd)) * u ^ d a.toAdd := (rfl)
 
 end AddMonoidAlgebra
