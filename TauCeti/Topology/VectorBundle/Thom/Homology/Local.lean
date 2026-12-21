@@ -27,13 +27,14 @@ proves that `κ` computes `Φ_u` against `ℓ`: for every `x ∈ Hₘ(E, E₀; K
 where `Φ_u(x)_S` is the image of `Φ_u(x)` in `Hₚ(B, S; K)`
 (`TauCeti.singularKronecker_singularRelativeCupPullback_eq_homologyThomMap`).
 
-The main case is `S = B ∖ {b}` and `Z = E ∖ {0_b}`, the complement of the zero vector over `b`.
-Then `Hₚ(B, B ∖ {b})` and `Hₘ(E, E ∖ {0_b})` are local homology groups, and the formula says that
-the local class of `Φ_u(x)` at `b` is determined by the local class of `x` at `0_b` alone: the
-homology Thom map is local on the base. For a closed connected oriented base, `Φ_u(x)` is a
-multiple `c [B]` of the fundamental class, and a single local pairing at one point `b` gives `c`.
-This is how the sign of the shriek map of a tube around a closed submanifold is read off from the
-orientations at one point of the submanifold.
+The main case is `S = B ∖ {b}` and `Z = E ∖ {0_b}`, the complement of the zero vector over `b`
+(`TauCeti.compl_singleton_zeroSection_subset_preimage_union`). Then `Hₚ(B, B ∖ {b})` and
+`Hₘ(E, E ∖ {0_b})` are local homology groups, and the formula says that the pairings of the local
+class of `Φ_u(x)` at `b` with the classes `ℓ ∈ Hᵖ(B, B ∖ {b})` are determined by the local class of
+`x` at `0_b` alone: the homology Thom map is local on the base. For a closed connected oriented
+base, `Φ_u(x)` is a multiple `c [B]` of the fundamental class, and a single local pairing at one
+point `b` gives `c`. This is how the sign of the shriek map of a tube around a closed submanifold
+is read off from the orientations at one point of the submanifold.
 
 The proof restricts `κ` to `(E, E₀)`, where it is the cup product `π^* ℓ' ⌣ u` of the image
 `ℓ' ∈ Hᵖ(B)` of `ℓ` with `u`
@@ -45,6 +46,8 @@ of `ℓ'` (`TauCeti.thomMap`), the transpose of `Φ_u` up to the sign `(-1)^(n p
 
 * `TauCeti.singularKronecker_singularRelativeCupPullback_eq_homologyThomMap`:
   `⟨π^* ℓ ⌣ u, x_Z⟩ = (-1)^(n p) ⟨ℓ, Φ_u(x)_S⟩`.
+* `TauCeti.compl_singleton_zeroSection_subset_preimage_union`: the pair `(E, E ∖ {0_b})` satisfies
+  the hypothesis `Z ⊆ π⁻¹(B ∖ {b}) ∪ E₀` of the main case.
 
 ## References
 
@@ -67,6 +70,18 @@ variable {B : Type w} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F] [N
   (E : B → Type w) [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
   [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
   {K : Type w} [CommRing K] {M : ModuleCat.{w} K}
+
+omit [NormedSpace ℝ F] [∀ b, Module ℝ (E b)] [VectorBundle ℝ F E] in
+/-- A vector other than the zero vector `0_b` over `b` lies over another point or is nonzero. -/
+theorem compl_singleton_zeroSection_subset_preimage_union (b : B) :
+    {zeroSection F E b}ᶜ ⊆
+      thomPairProj F E ⁻¹' {b}ᶜ ∪ (𝟙 (thomPair F E).fst) ⁻¹' zeroSectionCompl F E := by
+  rintro ⟨x, v⟩ hv
+  by_contra hcon
+  simp only [mem_union, mem_preimage, mem_compl_iff, mem_singleton_iff, not_or, not_not] at hcon
+  obtain ⟨rfl, h0⟩ := hcon
+  rw [mem_zeroSectionCompl, not_not] at h0
+  exact hv (by rw [mem_singleton_iff, thomPairProj_apply]; exact congrArg (TotalSpace.mk x) h0)
 
 /-- **The homology Thom map against a relative class of the base.** Let `u ∈ Hⁿ(E, E₀; K)`, let
 `S ⊆ B` be open and `ℓ ∈ Hᵖ(B, S; M)`, and let `Z` be a set of vectors with
@@ -94,7 +109,7 @@ theorem singularKronecker_singularRelativeCupPullback_eq_homologyThomMap {S : Se
       (fun _ hv ↦ hv : MapsTo (𝟙 (thomPair F E).fst) (zeroSectionCompl F E)
         (zeroSectionCompl F E))) n u = u :=
     (congrArg (fun f ↦ TopPair.singularCohomologyMap f n u) (TopPair.ofSubsetMap_id _)).trans
-      (by rw [TopPair.singularCohomologyMap_id]; rfl)
+      (by rw [TopPair.singularCohomologyMap_id, ConcreteCategory.id_apply])
   have hκ : TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 (TopCat.of (TotalSpace F E)))
         hEZ) m (TopCat.singularRelativeCupPullback K (λ_ (𝟙_ (ModuleCat.{w} K))).inv (ρ_ M).hom
           (thomPairProj F E) (𝟙 _) hS (isOpen_zeroSectionCompl F E) hZ p n m (by omega) ℓ u) =
@@ -104,7 +119,8 @@ theorem singularKronecker_singularRelativeCupPullback_eq_homologyThomMap {S : Se
     refine (TopCat.singularCohomologyMap_singularRelativeCupPullback_eq_singularCup K _ _
       (thomPairProj F E) (𝟙 _) hS (isOpen_zeroSectionCompl F E) hZ (Z' := zeroSectionCompl F E)
       (fun _ hv ↦ hv) hEZ p n m _ ℓ u).trans ?_
-    rw [hid, thomMap_def, TopPair.pullbackCup_apply]
+    rw [hid, thomMap_apply]
+    -- `thomPair F E` is the abbreviation `TopPair.ofSubset (zeroSectionCompl F E)`.
     rfl
   -- The Thom map is the transpose of the homology Thom map, up to the sign `(-1)^(n p)`.
   have hT := congrArg (fun φ ↦ φ.hom x) (homologyThomMap_comp_singularKronecker F E (M := M) h u
@@ -115,6 +131,12 @@ theorem singularKronecker_singularRelativeCupPullback_eq_homologyThomMap {S : Se
     (TopPair.ofSubset (X := TopCat.of B) S) K p ℓ
     (homologyThomMap F E (ModuleCat.of K K) n p m h u x)
   rw [← ConcreteCategory.comp_apply, ← TopPair.singularKronecker_naturality]
-  erw [hκ, ← hπ, hT, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
+  -- `erw`: in the goal `hEZ : zeroSectionCompl F E ⊆ Z` is used as a `MapsTo` along `𝟙`, which
+  -- defeats the motive check of `rw` for `hκ`, and `hT` reads the pairing on `B` through
+  -- `ModuleCat.Hom.hom` and `TopCat.of B` where the goal has `ConcreteCategory.hom` and
+  -- `TopPair.fst`.
+  erw [hκ, ← hπ, hT]
+  rw [smul_smul, ← mul_pow]
+  norm_num
 
 end TauCeti

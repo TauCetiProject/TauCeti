@@ -15,8 +15,9 @@ Let `Φ : E → X` be a tube around `f : B → X`: an open embedding of the tota
 bundle of rank `n`, restricting to `f` on the zero section, with closed image `f(B)`. Its shriek map
 `i^! : Hₘ(X; K) ⟶ Hₚ(B; K)` (`TauCeti.tubeShriek`), `n + p = m`, restricts a class to
 `Hₘ(X, X ∖ f(B))`, reads it in `Hₘ(E, E₀)` by excision and applies the homology Thom map of a class
-`u ∈ Hⁿ(E, E₀; K)`. This file shows that `i^!` is local: at a point `b` of the core, the local class
-of `i^!(z)` in `Hₚ(B, B ∖ {b})` is computed from the local class of `z` in `Hₘ(X, X ∖ {f b})`.
+`u ∈ Hⁿ(E, E₀; K)`. This file shows that `i^!` is local: at a point `b` of the core, the pairings
+of the local class of `i^!(z)` in `Hₚ(B, B ∖ {b})` with the classes of `Hᵖ(B, B ∖ {b})` are computed
+from the local class of `z` in `Hₘ(X, X ∖ {f b})`.
 
 Let `ℓ ∈ Hᵖ(B, B ∖ {b}; M)` and let `κ = π^* ℓ ⌣ u ∈ Hᵐ(E, E ∖ {0_b}; M)` be the relative cup
 product of the pull-back of `ℓ` with `u` (`TopCat.singularRelativeCupPullback`), a local class of
@@ -28,8 +29,8 @@ the total space at the zero vector `0_b` over `b`. The tube carries `(E, E ∖ {
 (`TauCeti.singularKronecker_singularRelativeCupPullback_eq_tubeShriek`), where `i^!(z)_b` is the
 image of `i^!(z)` in `Hₚ(B, B ∖ {b})`. The proof is the locality of the homology Thom map on the
 base (`TauCeti.singularKronecker_singularRelativeCupPullback_eq_homologyThomMap`), together with
-excision at the point `f b` along the open embedding `Φ` into a Hausdorff space
-(`TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_singleton`).
+homology excision at the point `f b` along the open embedding `Φ` into a `T1` space
+(`TopPair.isIso_singularHomologyMap_ofSubsetMap_of_isOpenEmbedding`).
 
 **The sign of the tube.** For a closed connected oriented core and a closed oriented ambient
 manifold, the shriek image `i^![X]_ℤ` of the integral fundamental class is `[B]_ℤ` or `-[B]_ℤ`
@@ -71,23 +72,11 @@ universe w
 
 namespace TauCeti
 
-variable {B : Type w} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
-  (E : B → Type w) [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
+variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
   [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
 
-omit [NormedSpace ℝ F] [∀ b, Module ℝ (E b)] [VectorBundle ℝ F E] in
-/-- A vector other than the zero vector `0_b` over `b` lies over another point or is nonzero. -/
-theorem compl_singleton_zeroSection_subset_preimage_union (b : B) :
-    {zeroSection F E b}ᶜ ⊆
-      thomPairProj F E ⁻¹' {b}ᶜ ∪ (𝟙 (thomPair F E).fst) ⁻¹' zeroSectionCompl F E := by
-  rintro ⟨x, v⟩ hv
-  by_contra hcon
-  simp only [mem_union, mem_preimage, mem_compl_iff, mem_singleton_iff, not_or, not_not] at hcon
-  obtain ⟨rfl, h0⟩ := hcon
-  rw [mem_zeroSectionCompl, not_not] at h0
-  exact hv (by rw [mem_singleton_iff, thomPairProj_apply]; exact congrArg (TotalSpace.mk x) h0)
-
-variable {F E} {X : Type w} [TopologicalSpace X] {f : C(B, X)} {Φ : C(TotalSpace F E, X)}
+variable {X : Type w} [TopologicalSpace X] {f : C(B, X)} {Φ : C(TotalSpace F E, X)}
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
   [FiberBundle F E] [VectorBundle ℝ F E] in
@@ -148,7 +137,7 @@ theorem singularKronecker_singularRelativeCupPullback_eq_tubeShriek [T1Space B] 
   have hzE : (TopPair.ofSubset (X := TopCat.of X) (range f)ᶜ).singularHomologyπ
       (ModuleCat.of K K) m z =
       TopPair.singularHomologyMap (tubePairMap F E Φ hΦ.injective hΦf) (ModuleCat.of K K) m zE :=
-    by rw [← ConcreteCategory.comp_apply, IsIso.inv_hom_id]; rfl
+    (IsIso.inv_hom_id_apply _ _).symm
   clear_value zE
   -- `ζ` is the local class of `zE` at `0_b`.
   have hζE : ζ = TopPair.singularHomologyMap (TopPair.ofSubsetMap
@@ -167,6 +156,8 @@ theorem singularKronecker_singularRelativeCupPullback_eq_tubeShriek [T1Space B] 
       rw [tubePairMap_eq_ofSubsetMap]
       exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _
         ((Category.id_comp _).trans (Category.comp_id _).symm)
+    -- `erw`: `hj` starts at the homology of `(TopPair.toSSetPair.obj _).right`, while `z` lives in
+    -- that of `TopCat.of X` via `singularHomologyFunctor`; they agree only after unfolding.
     erw [ConcreteCategory.comp_apply] at hj
     refine hζ.trans (hj.symm.trans ?_)
     rw [hzE, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
@@ -229,6 +220,8 @@ theorem tubeShriek_intFundamentalClass_eq_of_singularKronecker_singularRelativeC
   rcases tubeShriek_intFundamentalClass_eq_or_eq_neg oX hm hΦ hΦf hf hn oB hp h hu with h1 | h1
   · exact h1
   · exfalso
+    -- `erw`: `key` has coefficients `ModuleCat.of ℤ ℤ`, which `h1`, `hℓ` and `hκ` write as the
+    -- monoidal unit `𝟙_ (ModuleCat ℤ)`; the two agree only after unfolding the unit.
     erw [h1, map_neg, map_neg, hℓ, hκ] at key
     -- `(-1)^(n p) = -(-1)^(n p)` would make the unit `(-1)^(n p)` zero.
     rw [smul_neg, smul_eq_mul, mul_one, self_eq_neg] at key

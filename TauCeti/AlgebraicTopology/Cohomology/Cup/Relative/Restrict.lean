@@ -60,39 +60,6 @@ namespace TopCat
 
 variable (k : Type*) [CommRing k] [Linear k C] [MonoidalLinear k C] {X : TopCat.{w}}
 
-/-- The map of singular pairs `(X, Z) ⟶ (X, C(U) + C(V))` for `Z ⊆ V`, the identity on the
-singular simplicial set of `X`. -/
-private abbrev toSmallPairOfSubset {U V Z : Set X} (hZ : Z ⊆ V) :
-    TopPair.toSSetPair.obj (TopPair.ofSubset Z) ⟶ (X.smallSingularSubcomplex ![U, V]).pair :=
-  SSetPair.homMk (toSmallSingularSubcomplex ![U, V] (i := 1)
-      (hZ.trans ((Matrix.cons_val_one U ![V]).trans (Matrix.cons_val_zero V ![])).superset)) (𝟙 _)
-    ((toSmallSingularSubcomplex_ι _ _).trans (Category.comp_id _).symm)
-
-private lemma toSmallPairOfSubset_comp_smallSingularSubcomplexPairToUnion {U V Z : Set X}
-    (hZ : Z ⊆ V) (hZUV : Z ⊆ U ∪ V) :
-    toSmallPairOfSubset (U := U) hZ ≫ smallSingularSubcomplexPairToUnion U V =
-      TopPair.toSSetPair.map (TopPair.ofSubsetMap (𝟙 X) hZUV) := by
-  refine MorphismProperty.Arrow.Hom.ext ?_ ?_
-  · have hsnd : TopPair.Hom.snd (TopPair.ofSubsetMap (𝟙 X) hZUV) =
-        ofHom (ContinuousMap.inclusion hZUV) := by
-      ext x
-      exact Subtype.ext (TopPair.ofSubsetMap_snd_apply _ _ x)
-    have : Mono (toSSet.map (ofHom (ContinuousMap.subtypeVal (U ∪ V)))) := Functor.map_mono _ _
-    have key : toSmallSingularSubcomplex ![U, V] (i := 1)
-        (hZ.trans ((Matrix.cons_val_one U ![V]).trans (Matrix.cons_val_zero V ![])).superset) ≫
-          smallSingularSubcomplexToUnion U V =
-        toSSet.map (ofHom (ContinuousMap.inclusion hZUV)) := by
-      rw [← cancel_mono (toSSet.map (ofHom (ContinuousMap.subtypeVal (U ∪ V)))), Category.assoc,
-        smallSingularSubcomplexToUnion_comp, toSmallSingularSubcomplex_ι, ← Functor.map_comp]
-      rfl
-    rw [MorphismProperty.Comma.comp_left, TopPair.toSSetPair_map_left, hsnd,
-      smallSingularSubcomplexPairToUnion_left]
-    exact key
-  · rw [MorphismProperty.Comma.comp_right, smallSingularSubcomplexPairToUnion_right,
-      TopPair.toSSetPair_map_right]
-    exact (Category.comp_id _).trans
-      ((congrArg toSSet.map (TopPair.ofSubsetMap_fst (𝟙 X) hZUV)).trans (toSSet.map_id X)).symm
-
 /-- **A relative cup product restricted to a smaller pair.** For an excisive couple `U`, `V` of
 subsets of `X` and `Z ⊆ V`, the restriction to `(X, Z)` of the relative cup product
 `a ⌣ b ∈ Hⁿ(X, U ∪ V)` of `a ∈ Hᵖ(X, U)` and `b ∈ H^q(X, V)` is the cup product of the image of
@@ -107,13 +74,15 @@ lemma singularCohomologyMap_ofSubsetMap_singularRelativeCup (u : T ⟶ R ⊗ S) 
       (TopPair.ofSubset Z).singularCup k u μ p q n h
         ((TopPair.ofSubset U).singularCohomologyπ R k M p a)
         (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X) hZ) q b) := by
-  set ι := toSmallPairOfSubset (U := U) hZ
+  have hZ₁ : Z ⊆ ![U, V] 1 :=
+    hZ.trans ((Matrix.cons_val_one U ![V]).trans (Matrix.cons_val_zero V ![])).superset
+  set ι := toSmallSingularSubcomplexPair U V hZ₁
   set g := SSetPair.chainComplexMap (TopPair.toSSetPair.map (TopPair.ofSubsetMap (𝟙 X) hZ)) S
   -- The quotient maps to the relative chains of `(X, Z)` and of `(X, V)` and to the chains
   -- relative to the small simplices are compatible with `ι` and with `(X, Z) ⟶ (X, V)`.
   have hι : (TopPair.ofSubset Z).singularChainComplexπ T ≫ SSetPair.chainComplexMap ι T =
       (X.smallSingularSubcomplex ![U, V]).pair.chainComplexπ T := by
-    rw [← SSetPair.chainComplexπ_naturality T ι]
+    rw [← SSetPair.chainComplexπ_naturality T ι, toSmallSingularSubcomplexPair_right]
     -- `ι` is the identity on the singular simplicial set of `X`, read through `TopPair.fst`.
     erw [SSet.chainComplexMap_id]
     exact Category.id_comp ((X.smallSingularSubcomplex ![U, V]).pair.chainComplexπ T)
@@ -141,7 +110,7 @@ lemma singularCohomologyMap_ofSubsetMap_singularRelativeCup (u : T ⟶ R ⊗ S) 
     rw [Category.id_comp] at hw
     exact (congrArg (X.alexanderWhitneyDiagonal u ≫ ·) hw.symm).trans (Category.assoc _ _ _).symm
   rw [TopPair.singularCohomologyMap_eq,
-    ← toSmallPairOfSubset_comp_smallSingularSubcomplexPairToUnion hZ
+    ← toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToUnion U V hZ₁
       (hZ.trans Set.subset_union_right), SSetPair.cochainComplexMap_comp,
     HomologicalComplex.homologyMap_comp,
     ConcreteCategory.comp_apply, homologyMap_cochainComplexMap_singularRelativeCup,
