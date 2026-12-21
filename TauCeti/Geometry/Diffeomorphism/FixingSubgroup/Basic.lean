@@ -39,12 +39,17 @@ The diffeomorphisms equal to the identity outside a compact set `K` form the fix
   as a type abbreviation for `Diffeomorph.fixingSubgroup s`.
 * `Diffeomorph.compactSupportSubgroup I M n`: the group `Diff_c(M)` of compactly supported
   diffeomorphisms.
+* `Diffeomorph.fixingDiffeomorphOfMap y K`: a self-diffeomorphism read as an element of the fixing
+  subgroup of `Kᶜ`, equal to the identity away from the diffeomorphisms fixing `Kᶜ` pointwise.
 * `Diffeomorph.nhdsFixingSubgroup s`: self-diffeomorphisms equal to the identity on a neighbourhood
   of `s`.
 
 ## Main results
 
 * `Diffeomorph.mem_fixingSubgroup_iff`: membership is the pointwise equation `∀ x ∈ s, f x = x`.
+* `Diffeomorph.fixingDiffeomorphOfMap_val` / `Diffeomorph.fixingDiffeomorphOfMap_eq_one`: on
+  diffeomorphisms fixing `Kᶜ` pointwise the conversion recovers the diffeomorphism, and away from
+  them it is the identity.
 * `Diffeomorph.fixingSubgroup_empty` / `Diffeomorph.fixingSubgroup_univ`: the empty-set fixer is all
   of `Diff(M)`, and
   the whole-space fixer is trivial.
@@ -96,6 +101,37 @@ point of the subset. -/
 theorem mem_fixingSubgroup_of_forall {s : Set M} {f : M ≃ₘ^n⟮I, I⟯ M}
     (hf : ∀ x ∈ s, f x = x) : f ∈ fixingSubgroup (I := I) (n := n) s :=
   mem_fixingSubgroup_iff.mpr hf
+
+/-- A self-diffeomorphism read as an element of the pointwise fixing subgroup of `Kᶜ`, equal to the
+identity away from the diffeomorphisms fixing `Kᶜ` pointwise. Only the region where a
+diffeomorphism fixes `Kᶜ` is used (`Diffeomorph.fixingDiffeomorphOfMap_val`); on diffeomorphisms
+not fixing `Kᶜ` pointwise it is the identity (`Diffeomorph.fixingDiffeomorphOfMap_eq_one`). -/
+noncomputable def fixingDiffeomorphOfMap (y : M ≃ₘ^n⟮I, I⟯ M) (K : Set M) :
+    fixingSubgroup (I := I) (n := n) Kᶜ :=
+  Function.extend Subtype.val id (fun _ ↦ 1) y
+
+/-- On a diffeomorphism fixing `Kᶜ` pointwise, the conversion to the fixing subgroup recovers the
+diffeomorphism. -/
+@[simp]
+theorem fixingDiffeomorphOfMap_val {K : Set M} {y : M ≃ₘ^n⟮I, I⟯ M}
+    (h : y ∈ fixingSubgroup (I := I) (n := n) Kᶜ) :
+    ((fixingDiffeomorphOfMap (I := I) (n := n) y K :
+        fixingSubgroup (I := I) (n := n) Kᶜ) : M ≃ₘ^n⟮I, I⟯ M) = y := by
+  rw [fixingDiffeomorphOfMap.eq_1, Function.extend_val_apply h]
+  rfl
+
+/-- The conversion to the fixing subgroup is the identity on diffeomorphisms not fixing `Kᶜ`
+pointwise. -/
+@[simp]
+theorem fixingDiffeomorphOfMap_eq_one {K : Set M} {y : M ≃ₘ^n⟮I, I⟯ M}
+    (h : y ∉ fixingSubgroup (I := I) (n := n) Kᶜ) :
+    fixingDiffeomorphOfMap (I := I) (n := n) y K = 1 := by
+  have h' : ¬ ∃ a : fixingSubgroup (I := I) (n := n) Kᶜ,
+      (a : M ≃ₘ^n⟮I, I⟯ M) = y := by
+    rintro ⟨a, ha⟩
+    exact h (ha ▸ a.property)
+  classical
+  rw [fixingDiffeomorphOfMap.eq_1, Function.extend_def, dite_eq_right h']
 
 /-- The relative diffeomorphism group fixing the empty set is the full diffeomorphism group. -/
 theorem fixingSubgroup_empty :

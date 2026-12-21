@@ -38,11 +38,11 @@ shows that it makes `Diffeomorph.fixingSubgroup Kᶜ` a topological group, witho
   enlargement of the support from `K` to `K'`. For compact `M` the topology is the subspace
   topology of the weak Whitney topology on `Diff(M)`
   (`Diffeomorph.fixingSubgroupWeakWhitneyTopology_eq_induced`).
-* **Fixed subgroup perturbations.** A self-map close to a diffeomorphism fixing `Kᶜ` pointwise
-  which itself fixes `Kᶜ` pointwise comes from a diffeomorphism fixing `Kᶜ` pointwise
-  (`IsCompact.eventually_exists_mem_fixingSubgroup`). The conversion from a self-diffeomorphism to
-  the fixing subgroup and its recovery lemma are `Diffeomorph.fixingDiffeomorphOfMap` and
-  `Diffeomorph.fixingDiffeomorphOfMap_val`.
+* **Fixed subgroup perturbations.** For `1 ≤ n`, a `C^n` self-map close to a diffeomorphism fixing
+  `Kᶜ` pointwise which itself fixes `Kᶜ` pointwise comes from a diffeomorphism fixing `Kᶜ`
+  pointwise (`IsCompact.eventually_exists_mem_fixingSubgroup`). A family of `C^n` self-maps
+  converging to the identity which eventually fixes `Kᶜ` pointwise is eventually a family of
+  diffeomorphisms (`Diffeomorph.eventually_mem_range_toContMDiffMap_of_tendsto`).
 
 The topology is a definition, and a scoped instance in `TauCeti.FixingSubgroupWeakWhitney`, rather
 than a global instance, because for compact `M` the subgroup also carries the subspace topology of
@@ -57,8 +57,6 @@ supported symplectic isotopies.
 
 * `Diffeomorph.fixingSubgroupWeakWhitneyTopology s`: the weak Whitney topology on the
   diffeomorphisms fixing `s` pointwise, for an arbitrary source manifold.
-* `Diffeomorph.fixingDiffeomorphOfMap K`: a self-diffeomorphism read as an element of the fixing
-  subgroup of `Kᶜ`, equal to the identity away from the diffeomorphisms fixing `Kᶜ`.
 
 ## Main results
 
@@ -71,10 +69,12 @@ supported symplectic isotopies.
 * `Diffeomorph.tendsto_fixingSubgroup_compl_toContMDiffMap`: the underlying `C^n` maps of the
   diffeomorphisms equal to the identity outside `K` converge within the maps equal to the identity
   outside `K`.
-* `IsCompact.eventually_exists_mem_fixingSubgroup`: a near-identity self-map fixing `Kᶜ` pointwise
-  is eventually a diffeomorphism fixing `Kᶜ` pointwise.
-* `Diffeomorph.fixingDiffeomorphOfMap_val`: on diffeomorphisms fixing `Kᶜ` pointwise, the
-  conversion recovers the diffeomorphism.
+* `IsCompact.eventually_exists_mem_fixingSubgroup`: for `1 ≤ n`, a `C^n` self-map near a
+  diffeomorphism fixing `Kᶜ` pointwise which itself fixes `Kᶜ` pointwise is eventually a
+  diffeomorphism fixing `Kᶜ` pointwise.
+* `Diffeomorph.eventually_mem_range_toContMDiffMap_of_tendsto`: a family of `C^n` self-maps
+  converging to the identity which eventually fixes `Kᶜ` pointwise is eventually a family of
+  diffeomorphisms.
 
 ## References
 
@@ -108,7 +108,7 @@ theorem _root_.IsCompact.eventually_exists_mem_fixingSubgroup {K : Set M} (hK : 
           (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap = g := by
   filter_upwards [eventually_exists_diffeomorph_coe_eq_of_isCompact
     (f₀ : M ≃ₘ^n⟮I, I⟯ M) hn hK] with g hg hfix
-  have hfg : ∀ x ∉ K, g x = (f₀ : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap x := fun x hx ↦ by
+  have hfg : ∀ x ∉ K, g x = (f₀ : M ≃ₘ^n⟮I, I⟯ M) x := fun x hx ↦ by
     rw [hfix x hx]
     exact (apply_eq_of_mem_fixingSubgroup f₀.property hx).symm
   obtain ⟨f, hf⟩ := hg hfg
@@ -117,7 +117,24 @@ theorem _root_.IsCompact.eventually_exists_mem_fixingSubgroup {K : Set M} (hK : 
     rw [hfix x hx] at this
     exact this
   refine ⟨⟨f, mem_fixingSubgroup_of_forall fun x hx ↦ hfix' x hx⟩, ?_⟩
-  exact ContMDiffMap.ext fun x ↦ congrFun hf x
+  exact ContMDiffMap.ext fun x ↦ by
+    simpa only [Subtype.coe_mk, Diffeomorph.coe_toContMDiffMap] using congrFun hf x
+
+/-- **Fixed-support perturbations converge to diffeomorphisms.** Let `K ⊆ M` be compact and
+`1 ≤ n`. A family of `C^n` self-maps converging to the identity which eventually fixes `Kᶜ`
+pointwise is eventually a family of diffeomorphisms fixing `Kᶜ` pointwise. -/
+theorem eventually_mem_range_toContMDiffMap_of_tendsto {α : Type*} {l : Filter α}
+    {F : α → C^n⟮I, M; I, M⟯}
+    (hF : Tendsto F l (𝓝 (Diffeomorph.refl I M n).toContMDiffMap))
+    {K : Set M} (hK : IsCompact K) (hn : 1 ≤ n)
+    (hFK : ∀ᶠ a in l, ∀ x ∉ K, F a x = x) :
+    ∀ᶠ a in l, F a ∈ range (toContMDiffMap : (M ≃ₘ^n⟮I, I⟯ M) → C^n⟮I, M; I, M⟯) := by
+  have h := hK.eventually_exists_mem_fixingSubgroup hn
+    (1 : fixingSubgroup (I := I) (n := n) Kᶜ)
+  rw [Subgroup.coe_one, Diffeomorph.one_def] at h
+  filter_upwards [hF.eventually h, hFK] with a ha hfix
+  obtain ⟨f, hf⟩ := ha hfix
+  exact ⟨(f : M ≃ₘ^n⟮I, I⟯ M), hf⟩
 
 end FixingSubgroupPerturbation
 
@@ -174,23 +191,6 @@ theorem tendsto_fixingSubgroup_compl_toContMDiffMap_one {K : Set M} :
       (𝓝[{k | ∀ x ∉ K, k x = x}] ContMDiffMap.id) := by
   simpa only [Subgroup.coe_one, one_def, toContMDiffMap_refl] using
     tendsto_fixingSubgroup_compl_toContMDiffMap (I := I) (n := n) (K := K) 1
-/-- A self-diffeomorphism read as an element of the pointwise fixing subgroup of `s`, equal to the
-identity away from the diffeomorphisms fixing `s` pointwise. Only the region where a
-diffeomorphism fixes `s` is used (`Diffeomorph.fixingDiffeomorphOfMap_val`). -/
-noncomputable def fixingDiffeomorphOfMap (K : Set M) (y : M ≃ₘ^n⟮I, I⟯ M) :
-    fixingSubgroup (I := I) (n := n) Kᶜ :=
-  Function.extend Subtype.val id (fun _ ↦ 1) y
-
-omit [IsManifold I n M] in
-/-- On a diffeomorphism fixing `Kᶜ` pointwise, the conversion to the fixing subgroup recovers the
-diffeomorphism. -/
-@[simp]
-theorem fixingDiffeomorphOfMap_val {K : Set M} {y : M ≃ₘ^n⟮I, I⟯ M}
-    (h : y ∈ fixingSubgroup (I := I) (n := n) Kᶜ) :
-    ((fixingDiffeomorphOfMap (I := I) (n := n) K y :
-        fixingSubgroup (I := I) (n := n) Kᶜ) : M ≃ₘ^n⟮I, I⟯ M) = y := by
-  rw [fixingDiffeomorphOfMap, Function.extend_val_apply h]
-  rfl
 
 /-- A family of diffeomorphisms fixing `s` is continuous exactly when the underlying family of
 `C^n` maps is. -/
