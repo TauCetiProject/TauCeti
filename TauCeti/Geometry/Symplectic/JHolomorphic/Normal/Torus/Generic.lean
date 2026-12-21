@@ -23,10 +23,11 @@ the trivial line over the torus `ℂ ⧸ Λ`, with smooth coefficients `ν μ : 
 count of pseudoholomorphic curves an embedded square-zero torus is weighted through the label
 `(σ, i)` read off the determinant signs of `D` twisted by the four real flat sign lines of the torus
 (`TauCeti.torusTwistSign`), and these signs are labels only at *regular data*, where all four
-twisted operators are nondegenerate. Those data form an open set of coefficients
-(`TauCeti.exists_pos_forall_torusTwistSign_eq_of_forall_ne_zero`). This file shows that they are
-dense: changing `ν` by an arbitrarily small smooth function makes every twisted operator
-nondegenerate (`TauCeti.exists_contMDiff_forall_norm_lt_forall_torusTwistSign_ne_zero`).
+twisted operators are nondegenerate. Those data form an open set of coefficients for the supremum
+norm (`TauCeti.exists_pos_forall_torusTwistSign_eq_of_forall_ne_zero`). This file shows that they
+are dense for the supremum norm: changing `ν` by a smooth function of arbitrarily small supremum
+makes every twisted operator nondegenerate
+(`TauCeti.exists_contMDiff_forall_norm_lt_forall_torusTwistSign_ne_zero`).
 
 **Kernel elements vanish nowhere.** The trivial line has first Chern number `0`, so by the zero
 count for real Cauchy–Riemann operators on a line bundle, whose zeros have positive orders adding
@@ -54,6 +55,9 @@ frame of a sign character the twisted operator has coefficients `ν + π i (c 1 
 twisted operators nondegenerate one at a time, each change too small to destroy the
 nondegeneracy already obtained, gives the density of regular data.
 
+Only the supremum of the change is bounded here; smallness of the change in a `Cᵏ` norm, as
+needed for density in the `Cᵏ` or `C^∞` topology, is not proved here.
+
 The changes of the coefficient made here are arbitrary smooth functions on the torus; realizing them
 by changes of the almost complex structure near an embedded torus is not done here.
 
@@ -64,9 +68,9 @@ by changes of the almost complex structure near an embedded torus is not done he
 * `TauCeti.exists_contMDiff_torusCauchyRiemannSobolevL_sub_apply_notMem_range`: a change of `ν`
   moves a given nonzero kernel element off the range.
 * `TauCeti.exists_contMDiff_forall_norm_lt_bijective_torusCauchyRiemannSobolevL`: nondegenerate
-  normal operators are dense.
+  normal operators are dense for the supremum norm.
 * `TauCeti.exists_contMDiff_forall_norm_lt_forall_torusTwistSign_ne_zero`: regular data, with all
-  four twisted operators nondegenerate, are dense.
+  four twisted operators nondegenerate, are dense for the supremum norm.
 
 ## References
 
@@ -163,8 +167,10 @@ private theorem torusCauchyRiemannSobolevL_add_sub_apply_ofContMDiffSection {a :
   simp only [Submodule.coe_sub, ContMDiffSection.coe_sub, Pi.sub_apply, hRa.smoothL_apply,
     hR.smoothL_apply]
   rw [sub_apply]
-  obtain ⟨w, rfl⟩ : ∃ w : ℂ, w = v := ⟨v, rfl⟩
-  rw [show g.val x w = G w from rfl, ← hGx, ContinuousLinearMap.antilinearOfOneL_apply_apply,
+  -- The tangent space of the torus at `x` is `ℂ` by definition, and `g.val x` is `G`.
+  change ℂ at v
+  change _ = G v
+  rw [← hGx, ContinuousLinearMap.antilinearOfOneL_apply_apply,
     smul_eq_mul, hG1, torusCauchyRiemannOperator_apply, torusCauchyRiemannOperator_apply,
     Pi.add_apply, ContMDiffSection.coeFn_mk]
   ring
@@ -251,9 +257,10 @@ private theorem exists_contMDiff_forall_norm_lt_finrank_ker_torusCauchyRiemannSo
       (funext fun x ↦ by simp) (funext fun x ↦ by simp),
       torusCauchyRiemannSobolevL_add_smul_sub A hν hμ p (hν.add hb) hμ t]
 
-/-- **Nondegenerate normal operators of a torus are dense.** For smooth coefficients `ν μ` on a
-torus `ℂ ⧸ Λ`, `1 < p < ∞` and `ε > 0`, there is a smooth `a` with `|a| < ε` everywhere such that
-the realization `W^{1,p} → Lᵖ` of `∂bar + (ν + a) + μ conj` is bijective. -/
+/-- **Nondegenerate normal operators of a torus are dense for the supremum norm.** For smooth
+coefficients `ν μ` on a torus `ℂ ⧸ Λ`, `1 < p < ∞` and `ε > 0`, there is a smooth `a` with
+`|a| < ε` everywhere such that the realization `W^{1,p} → Lᵖ` of `∂bar + (ν + a) + μ conj` is
+bijective. Only the supremum of `a` is bounded, not its derivatives. -/
 theorem exists_contMDiff_forall_norm_lt_bijective_torusCauchyRiemannSobolevL (hp : 1 < p)
     (hp_top : p ≠ ⊤) {ε : ℝ} (hε : 0 < ε) :
     ∃ (a : ℂ ⧸ Λ → ℂ) (ha : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ a), (∀ x, ‖a x‖ < ε) ∧
@@ -325,11 +332,12 @@ private theorem exists_contMDiff_forall_norm_lt_forall_mem_torusTwistSign_ne_zer
     · rw [hδS χ' hχ' (hν.add (ha.add hc)) fun x ↦ by simpa [add_assoc] using hcδ x]
       exact hS χ' hχ'
 
-/-- **Regular data are dense.** For smooth coefficients `ν μ` on a torus `ℂ ⧸ Λ` with finitely
-many sign characters, `1 < p < ∞` and `ε > 0`, there is a smooth `a` with `|a| < ε` everywhere such
-that the normal operator `∂bar + (ν + a) + μ conj` twisted by every sign character is nondegenerate:
-all its twisted signs are nonzero, so its label `(σ, i)` is defined. With
-`TauCeti.exists_pos_forall_torusTwistSign_eq_of_forall_ne_zero`, regular data are open and dense. -/
+/-- **Regular data are dense for the supremum norm.** For smooth coefficients `ν μ` on a torus
+`ℂ ⧸ Λ` with finitely many sign characters, `1 < p < ∞` and `ε > 0`, there is a smooth `a` with
+`|a| < ε` everywhere such that the normal operator `∂bar + (ν + a) + μ conj` twisted by every sign
+character is nondegenerate: all its twisted signs are nonzero, so its label `(σ, i)` is defined.
+With `TauCeti.exists_pos_forall_torusTwistSign_eq_of_forall_ne_zero`, regular data are open and
+dense for the supremum norm; only the supremum of `a` is bounded, not its derivatives. -/
 theorem exists_contMDiff_forall_norm_lt_forall_torusTwistSign_ne_zero [Finite (Λ →+ ZMod 2)]
     (hp : 1 < p) (hp_top : p ≠ ⊤) {ε : ℝ} (hε : 0 < ε) :
     ∃ (a : ℂ ⧸ Λ → ℂ) (ha : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ a), (∀ x, ‖a x‖ < ε) ∧

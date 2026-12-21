@@ -358,7 +358,9 @@ theorem IsFredholm.eventually_finrank_ker_add_smul_lt {T P : E →L[𝕜] F} (hT
     rw [mem_compl_singleton_iff] at ht0
     have hker : κ t v ∈ (f t).ker := (hκU t htU heq).2 ▸ LinearMap.mem_range_self _ v
     refine ⟨-(t⁻¹ • κ t v), ?_⟩
-    have h : T (κ t v) + t • P (κ t v) = 0 := hker
+    have h : T (κ t v) + t • P (κ t v) = 0 := by
+      simpa only [hf, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, add_apply, smul_apply]
+        using hker
     simp only [ContinuousLinearMap.coe_coe, map_neg, map_smul, eq_neg_of_add_eq_zero_left h,
       smul_neg, neg_neg, smul_smul, inv_mul_cancel₀ ht0, one_smul]
   filter_upwards [nhdsWithin_le_nhds (hT0.eventually_finrank_ker_le hfc.continuousAt), hne]
