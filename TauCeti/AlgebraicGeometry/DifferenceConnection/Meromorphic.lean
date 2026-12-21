@@ -678,18 +678,6 @@ theorem exists_regularHom_iff_image_range_subset {I : X.IdealSheafData} (hI : I 
         rw [restrictOpenHom_rfl]
         exact (restrictOpenHom_map hsrc f₁).trans hmap⟩⟩
 
-private lemma inv_app_image_subset_iff {M N : X.Modules}
-    (e : M ≅ N) (W : X.Opens) (A : Set Γ(M, W)) (B : Set Γ(N, W)) :
-    (e.inv.app W) '' B ⊆ A ↔ B ⊆ (e.hom.app W) '' A := by
-  rw [Set.image_subset_iff]
-  constructor
-  · intro h y hy
-    refine ⟨e.inv.app W y, h hy, ?_⟩
-    simp [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app]
-  · intro h y hy
-    obtain ⟨x, hx, rfl⟩ := h hy
-    simpa [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app] using hx
-
 /-- For a representative `r` invertible on the complement of its bound, `isoOfRep r` comes from
 a regular isomorphism iff it maps sections of the source sheaf onto sections of the target sheaf
 on every open. -/
@@ -717,7 +705,13 @@ theorem exists_regularIso_iff_image_range_eq {I : X.IdealSheafData} (hI : I ∈ 
           ((Scheme.Modules.pushforward j).map (toModuleHom r.hom)).app W ''
             Set.range (uE.app W) := by
     rw [toModuleHom_inv]
-    exact inv_app_image_subset_iff e W (Set.range (uE.app W)) (Set.range (uF.app W))
+    let eW := (Scheme.Modules.sectionsLinearEquiv e W).toEquiv
+    have hhom : ⇑eW = ⇑(e.hom.app W) := funext (Scheme.Modules.sectionsLinearEquiv_apply e W)
+    have hinv : ⇑eW.symm = ⇑(e.inv.app W) :=
+      funext (Scheme.Modules.sectionsLinearEquiv_symm_apply e W)
+    have h := eW.symm_image_subset (Set.range (uE.app W)) (Set.range (uF.app W))
+    rw [hhom, hinv] at h
+    exact h
   have hinv_iff : (∃ g : F ⟶ E, (toMeromorphic 𝒟 I hI).map g = mkHom r.inv) ↔
       ∀ W : X.Opens, ((Scheme.Modules.pushforward j).map
         (toModuleHom (CategoryTheory.inv r.hom))).app W '' Set.range (uF.app W) ⊆
