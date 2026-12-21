@@ -45,8 +45,8 @@ same parity and change by `±1` per step, so they could only meet. Hence:
 
 Summing the displacements over the fundamental domain, the `c` such cycles satisfy
 `c (m₁, m₂) = (h₂, −h₁)`, and their lengths add up to the number `n₂ h₁ + n₁ h₂` of lozenges of
-types 1 and 2 (`IsTorusTiling.card_filter_torusChoice_eq_zero`,
-`IsTorusTiling.card_filter_torusChoice_eq_one`). So the permutation has sign
+types 1 and 2 (`IsTorusTiling.card_filter_torusChoice_eq_zero_eq_mul_heightChange_fst`,
+`IsTorusTiling.card_filter_torusChoice_eq_one_eq_mul_heightChange_snd`). So the permutation has sign
 `(−1)^{n₂ h₁ + n₁ h₂ + c}`, and `c ≡ h₁ h₂ + h₁ + h₂` modulo `2` because `(m₁, m₂)` is not
 divisible by `2`. When `n₁ = 1` or `n₂ = 1` such a cycle may have length `1` on the torus; then
 every cycle does and the permutation is the identity, and the same count applies.
@@ -57,9 +57,6 @@ every cycle does and the permutation is the identity, and the same count applies
   `(h₁, h₂)` in `det K_{ab}` is `(−1)^{h₁ h₂ + (n₂ + 1 + b) h₁ + (n₁ + 1 + a) h₂}`.
 * `TauCeti.IsTorusTiling.prod_torusTwist_torusChoice`: its twist signs multiply to
   `(−1)^{b h₁ + a h₂}`.
-* `TauCeti.IsTorusTiling.card_filter_torusChoice_eq_zero`,
-  `TauCeti.IsTorusTiling.card_filter_torusChoice_eq_one`: `n₂ h₁` white faces of the fundamental
-  domain carry a lozenge of type 1 and `n₁ h₂` one of type 2.
 
 ## References
 
@@ -248,11 +245,21 @@ private theorem nsmul_fst' (k : ℕ) (D : ℤ × ℤ) : (k • D).1 = k * D.1 :=
 private theorem nsmul_snd' (k : ℕ) (D : ℤ × ℤ) : (k • D).2 = k * D.2 := by
   rw [Prod.smul_snd, nsmul_eq_mul]
 
+/-- Multiples of an element of `L` lie in `L`. -/
+private theorem torusIndex_nsmul_eq_zero {v : ℤ × ℤ} (hv : torusIndex n₁ n₂ v = 0) (k : ℕ) :
+    torusIndex n₁ n₂ (k • v) = 0 := by
+  rw [map_nsmul, hv, smul_zero]
+
+/-- Negated multiples of an element of `L` lie in `L`. -/
+private theorem torusIndex_neg_nsmul_eq_zero {v : ℤ × ℤ} (hv : torusIndex n₁ n₂ v = 0) (k : ℕ) :
+    torusIndex n₁ n₂ (-(k • v)) = 0 := by
+  rw [map_neg, torusIndex_nsmul_eq_zero hv, neg_zero]
+
 private theorem staircase_iterate_sub_mul {p D : ℤ × ℤ} {ℓ : ℕ} (hD : torusIndex n₁ n₂ D = 0)
     (hpD : (staircase f)^[ℓ] p = p + D) (k : ℕ) :
     (staircase f)^[k * ℓ] (p - k • D) = p := by
-  have hk : torusIndex n₁ n₂ (-(k • D)) = 0 := by rw [map_neg, map_nsmul, hD, smul_zero, neg_zero]
-  rw [sub_eq_add_neg, staircase_iterate_add f hk, staircase_iterate_mul hD hpD]
+  rw [sub_eq_add_neg, staircase_iterate_add f (torusIndex_neg_nsmul_eq_zero hD k),
+    staircase_iterate_mul hD hpD]
   abel
 
 /-- The displacement `D` of a moving point over `ℓ` steps satisfies `D.1 − D.2 = ℓ`. -/
@@ -281,10 +288,10 @@ private theorem staircase_smul_eq_smul_of_lt (hF : Function.Injective (staircase
   -- Backward: the points `N ℓ ℓ'` steps before `p` and `q` are in the same order.
   have hP : staircase f (p - (N * ℓ') • D) ≠ p - (N * ℓ') • D := by
     rw [sub_eq_add_neg]
-    exact staircase_add_ne_self (by rw [map_neg, map_nsmul, hD, smul_zero, neg_zero]) hp
+    exact staircase_add_ne_self (torusIndex_neg_nsmul_eq_zero hD _) hp
   have hQ : staircase f (q - (N * ℓ) • D') ≠ q - (N * ℓ) • D' := by
     rw [sub_eq_add_neg]
-    exact staircase_add_ne_self (by rw [map_neg, map_nsmul, hD', smul_zero, neg_zero]) hq
+    exact staircase_add_ne_self (torusIndex_neg_nsmul_eq_zero hD' _) hq
   have hbwd : (p - (N * ℓ') • D).1 + (p - (N * ℓ') • D).2 <
       (q - (N * ℓ) • D').1 + (q - (N * ℓ) • D').2 := by
     have htPQ : (p - (N * ℓ') • D).1 - (p - (N * ℓ') • D).2 =
@@ -363,7 +370,6 @@ private theorem staircase_chain (hF : Function.Injective (staircase f)) {p v : �
   induction j with
   | zero => simpa using h
   | succ j ih =>
-    have hvt : torusIndex n₁ n₂ ((j + 1) • v) = 0 := by rw [map_nsmul, hv, smul_zero]
     have ht : ((staircase f)^[(j + 1) * m] p).1 - ((staircase f)^[(j + 1) * m] p).2 =
         (p + (j + 1) • v).1 - (p + (j + 1) • v).2 := by
       rw [staircase_iterate_fst_sub_snd hF hp]
@@ -372,7 +378,7 @@ private theorem staircase_chain (hF : Function.Injective (staircase f)) {p v : �
       rw [hm]
       ring
     have hlt := staircase_iterate_mul_lt_of_mul_lt hF m hε (staircase_iterate_ne_self hF hp _)
-      (staircase_add_ne_self hvt hp) ht ih
+      (staircase_add_ne_self (torusIndex_nsmul_eq_zero hv _) hp) ht ih
     rw [← Function.iterate_add_apply, staircase_iterate_add f hvt] at hlt
     rw [show (j + 1 + 1) * m = m + (j + 1) * m by ring]
     simp only [Prod.fst_add, Prod.snd_add, nsmul_fst', nsmul_snd'] at hlt h ⊢
@@ -478,8 +484,7 @@ variable {f : Fin n₁ × Fin n₂ → Fin 3} (hf : Function.Bijective fun u => 
 
 private theorem ofBijective_pow_apply (n : ℕ) (u : Fin n₁ × Fin n₂) :
     (Equiv.ofBijective _ hf ^ n) u = (fun u => torusColumn u (f u))^[n] u := by
-  rw [Equiv.Perm.coe_pow]
-  rfl
+  simp only [Equiv.Perm.coe_pow, Equiv.coe_ofBijective]
 
 /-- The length of the cycle of `u` under `u ↦ torusColumn u (f u)`: the order of its cycle
 factor, `1` for a fixed point. -/
@@ -608,13 +613,13 @@ private theorem cycleType_eq_replicate {u₀ : Fin n₁ × Fin n₂} (hu₀ : f 
       omega
   · rw [Equiv.Perm.cycleType_def, Multiset.mem_map] at hn
     obtain ⟨σc, hσc, rfl⟩ := hn
-    have hσc' : σc ∈ Equiv.Perm.cycleFactorsFinset (Equiv.ofBijective _ hf) := hσc
-    obtain ⟨hcyc, hagree⟩ := Equiv.Perm.mem_cycleFactorsFinset_iff.1 hσc'
-    obtain ⟨x, hx, -⟩ := id hcyc
-    have hxs : x ∈ σc.supportFinset := Equiv.Perm.mem_supportFinset_iff.2 hx
-    have hσx : Equiv.ofBijective _ hf x ≠ x := hagree x hxs ▸ hx
+    rw [Finset.mem_val] at hσc
+    obtain ⟨hcyc, hagree⟩ := Equiv.Perm.mem_cycleFactorsFinset_iff.1 hσc
+    obtain ⟨x, hxs⟩ := hcyc.nonempty_supportFinset
+    have hσx : Equiv.ofBijective _ hf x ≠ x :=
+      hagree x hxs ▸ Equiv.Perm.mem_supportFinset_iff.1 hxs
     have hfx : f x ≠ 2 := fun h2 => hσx (by simp [h2])
-    rw [Function.comp_apply, ← hcyc.orderOf, Equiv.Perm.cycle_is_cycleOf hxs hσc',
+    rw [Function.comp_apply, ← hcyc.orderOf, Equiv.Perm.cycle_is_cycleOf hxs hσc,
       ← torusPeriod_eq hf hfx hu₀, torusPeriod]
 
 /-- **The cycle count.** With `ℓ` the common length of the cycles through white faces with a
@@ -641,8 +646,7 @@ private theorem exists_mul_torusPeriod_eq {u₀ : Fin n₁ × Fin n₂} (hu₀ :
     refine ⟨Multiset.card (Equiv.Perm.cycleType (Equiv.ofBijective _ hf)), ?_, ?_⟩
     · rw [← hsumct, hrep, Multiset.sum_replicate, Multiset.card_replicate, smul_eq_mul]
     · rw [Equiv.Perm.sign_of_cycleType, hsumct]
-      push_cast
-      rfl
+      simp
 
 /-- **The count of a direction choice.** There is an integer `c` and a pair `(m₁, m₂)`, not both
 even, with `c m₁ n₁ = #{f = 1}`, `c m₂ n₂ = −#{f = 0}`, such that the permutation
@@ -700,60 +704,9 @@ open Finset
 
 variable {M : Set TriEdge}
 
-omit [NeZero n₁] [NeZero n₂] in
-private theorem IsTiling.torusChoice_eq_zero_iff (h : IsTiling Set.univ M)
-    (u : Fin n₁ × Fin n₂) : torusChoice n₁ n₂ M u = 0 ↔ (⟨torusPoint u, 0⟩ : TriEdge) ∈ M := by
-  rw [eq_comm, ← h.edge_mem_iff_eq_torusChoice u]
-  simp
-
-omit [NeZero n₁] [NeZero n₂] in
-private theorem IsTiling.torusChoice_eq_one_iff (h : IsTiling Set.univ M)
-    (u : Fin n₁ × Fin n₂) :
-    torusChoice n₁ n₂ M u = 1 ↔ (⟨torusPoint u + (1, 0), 1⟩ : TriEdge) ∈ M := by
-  rw [eq_comm, ← h.edge_mem_iff_eq_torusChoice u]
-  simp
-
-omit [NeZero n₁] [NeZero n₂] in
-/-- Counting white faces of the fundamental domain is counting points of
-`[0, n₁) × [0, n₂)`. -/
-private theorem card_filter_val_eq (P : ℕ × ℕ → Prop) [DecidablePred P] :
-    (univ.filter fun u : Fin n₁ × Fin n₂ => P ((u.1 : ℕ), (u.2 : ℕ))).card =
-      ((range n₁ ×ˢ range n₂).filter P).card := by
-  refine card_bij (fun u _ => ((u.1 : ℕ), (u.2 : ℕ))) (fun u hu => ?_) (fun u _ u' _ h => ?_)
-    (fun p hp => ?_)
-  · simp only [mem_filter, mem_univ, true_and] at hu
-    simp [hu]
-  · simp only [Prod.mk.injEq] at h
-    exact Prod.ext (Fin.ext h.1) (Fin.ext h.2)
-  · simp only [mem_filter, mem_product, mem_range] at hp
-    exact ⟨(⟨p.1, hp.1.1⟩, ⟨p.2, hp.1.2⟩), by simpa using hp.2, rfl⟩
-
-omit [NeZero n₁] [NeZero n₂] in
-/-- **Type-1 lozenges of a torus tiling**: `n₂ h₁` white faces of the fundamental domain pick
-direction `0`. -/
-theorem IsTorusTiling.card_filter_torusChoice_eq_zero (h : IsTorusTiling n₁ n₂ M) :
-    (univ.filter fun u => torusChoice n₁ n₂ M u = 0).card = n₂ * (heightChange n₁ n₂ M).1 := by
-  classical
-  rw [← h.card_filter_type_one 0 0, ← card_filter_val_eq]
-  congr 1
-  refine filter_congr fun u _ => ?_
-  rw [h.isTiling.torusChoice_eq_zero_iff, torusPoint_def, zero_add, zero_add]
-
-omit [NeZero n₁] [NeZero n₂] in
-/-- **Type-2 lozenges of a torus tiling**: `n₁ h₂` white faces of the fundamental domain pick
-direction `1`. -/
-theorem IsTorusTiling.card_filter_torusChoice_eq_one (h : IsTorusTiling n₁ n₂ M) :
-    (univ.filter fun u => torusChoice n₁ n₂ M u = 1).card = n₁ * (heightChange n₁ n₂ M).2 := by
-  classical
-  rw [← h.card_filter_type_two 1 0, ← card_filter_val_eq]
-  congr 1
-  refine filter_congr fun u _ => ?_
-  rw [h.isTiling.torusChoice_eq_one_iff, torusPoint_def, zero_add, add_comm (1 : ℤ),
-    Prod.mk_add_mk, add_zero]
-
 omit [NeZero n₁] in
 /-- The type-1 lozenges of the first row, which cross the horizontal seam, are `h₁` many. -/
-private theorem IsTorusTiling.card_filter_torusChoice_eq_zero_and
+private theorem IsTorusTiling.card_filter_torusChoice_eq_zero_and_eq_heightChange_fst
     (h : IsTorusTiling n₁ n₂ M) :
     (univ.filter fun u : Fin n₁ × Fin n₂ =>
       torusChoice n₁ n₂ M u = 0 ∧ (u.2 : ℕ) = 0).card = (heightChange n₁ n₂ M).1 := by
@@ -772,7 +725,7 @@ private theorem IsTorusTiling.card_filter_torusChoice_eq_zero_and
 
 omit [NeZero n₂] in
 /-- The type-2 lozenges of the last column, which cross the vertical seam, are `h₂` many. -/
-private theorem IsTorusTiling.card_filter_torusChoice_eq_one_and
+private theorem IsTorusTiling.card_filter_torusChoice_eq_one_and_eq_heightChange_snd
     (h : IsTorusTiling n₁ n₂ M) :
     (univ.filter fun u : Fin n₁ × Fin n₂ =>
       torusChoice n₁ n₂ M u = 1 ∧ (u.1 : ℕ) + 1 = n₁).card = (heightChange n₁ n₂ M).2 := by
@@ -809,8 +762,9 @@ theorem IsTorusTiling.prod_torusTwist_torusChoice (h : IsTorusTiling n₁ n₂ M
     split_ifs <;> simp_all
   simp only [key]
   rw [prod_pow_eq_pow_sum, sum_add_distrib, ← sum_filter, ← sum_filter, sum_const, sum_const,
-    smul_eq_mul, smul_eq_mul, h.card_filter_torusChoice_eq_zero_and,
-    h.card_filter_torusChoice_eq_one_and, mul_comm _ (b : ℕ), mul_comm _ (a : ℕ)]
+    smul_eq_mul, smul_eq_mul, h.card_filter_torusChoice_eq_zero_and_eq_heightChange_fst,
+    h.card_filter_torusChoice_eq_one_and_eq_heightChange_snd, mul_comm _ (b : ℕ),
+    mul_comm _ (a : ℕ)]
 
 /-- The parity of the number `c` of nontrivial cycles: if `c (m₁, m₂) = (h₂, −h₁)` with `m₁, m₂`
 not both even, then `c ≡ h₁ h₂ + h₁ + h₂` modulo `2`. -/
@@ -834,8 +788,8 @@ theorem IsTorusTiling.torusTilingSign_eq (h : IsTorusTiling n₁ n₂ M) (a b : 
           (n₁ + 1 + (a : ℕ)) * (heightChange n₁ n₂ M).2) := by
   classical
   obtain ⟨c, m₁, m₂, hprim, h1, h2, hsign⟩ := exists_sign_eq h.bijective_torusColumn_torusChoice
-  rw [h.card_filter_torusChoice_eq_one] at h1 hsign
-  rw [h.card_filter_torusChoice_eq_zero] at h2 hsign
+  rw [h.card_filter_torusChoice_eq_one_eq_mul_heightChange_snd] at h1 hsign
+  rw [h.card_filter_torusChoice_eq_zero_eq_mul_heightChange_fst] at h2 hsign
   rw [torusTilingSign_of_bijective a b h.bijective_torusColumn_torusChoice, hsign,
     h.prod_torusTwist_torusChoice, ← pow_add]
   have hn₁ : (n₁ : ℤ) ≠ 0 := by exact_mod_cast NeZero.ne n₁

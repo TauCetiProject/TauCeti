@@ -174,21 +174,6 @@ theorem torusTilingWeight_vadd [NeZero n₁] [NeZero n₂] {ω : TriEdge → Boo
   simp_rw [IsTorusTiling.torusChoice_vadd hω]
   exact Fintype.prod_equiv (Equiv.subRight (torusIndex n₁ n₂ v)) _ _ fun _ => rfl
 
-/-- The points of the fundamental domain with a property `P` are counted over
-`[0, n₁) × [0, n₂)` in `ℕ²`. -/
-private theorem card_filter_torusPoint (P : ℤ × ℤ → Prop) [DecidablePred P] :
-    (Finset.univ.filter fun u : Fin n₁ × Fin n₂ => P (torusPoint u)).card =
-      ((Finset.range n₁ ×ˢ Finset.range n₂).filter
-        fun p : ℕ × ℕ => P ((p.1 : ℤ), (p.2 : ℤ))).card := by
-  refine Finset.card_bij (fun u _ => ((u.1 : ℕ), (u.2 : ℕ))) (fun u hu => ?_)
-    (fun u _ u' _ h => ?_) fun p hp => ?_
-  · simpa [torusPoint_def] using hu
-  · simp only [Prod.mk.injEq] at h
-    exact Prod.ext (Fin.ext h.1) (Fin.ext h.2)
-  · simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp
-    exact ⟨(⟨p.1, hp.1.1⟩, ⟨p.2, hp.1.2⟩), by simpa [torusPoint_def] using hp.2, rfl⟩
-
-open Classical in
 /-- **The weight of a torus tiling for type weights depends only on its height change.** A torus
 tiling with height change `(h₁, h₂)` has `n₂ h₁` lozenges of type 1, `n₁ h₂` of type 2 and
 `n₁ n₂ − n₂ h₁ − n₁ h₂` of type 3 per fundamental domain, so its weight is
@@ -203,24 +188,9 @@ theorem torusTilingWeight_eq_pow_heightChange [NeZero n₁] [NeZero n₂] {ω : 
           t 2 ^ (n₁ * n₂ - n₂ * (heightChange n₁ n₂ {e | ω e = true}).1 -
             n₁ * (heightChange n₁ n₂ {e | ω e = true}).2) := by
   have hM := mem_torusTilingConfigurations.1 hω
-  -- The number of white faces of the fundamental domain picking the direction `k` is the number
-  -- of edges of direction `k` of the tiling at the white faces of the fundamental domain.
-  have hcard : ∀ k : Fin 3,
-      (Finset.univ.filter fun u => torusChoice n₁ n₂ {e | ω e = true} u = k).card =
-        ((Finset.range n₁ ×ˢ Finset.range n₂).filter fun p : ℕ × ℕ =>
-          (⟨((p.1 : ℤ), (p.2 : ℤ)), true⟩ : TriFace).edge k ∈ {e | ω e = true}).card := fun k => by
-    simp_rw [eq_comm (a := torusChoice n₁ n₂ _ _), ← hM.isTiling.edge_mem_iff_eq_torusChoice]
-    exact card_filter_torusPoint fun v => (⟨v, true⟩ : TriFace).edge k ∈ {e | ω e = true}
-  have h₀ := hcard 0
-  have h₁ := hcard 1
-  have h₂ := hcard 2
-  simp only [TriFace.edge_mk_true, Fin.reduceEq, ite_false, ite_true, Prod.mk_add_mk, add_zero]
-    at h₀ h₁ h₂
-  have ht₀ := hM.card_filter_type_one 0 0
-  have ht₁ := hM.card_filter_type_two 1 0
-  have ht₂ := hM.add_card_filter_type_three 0 0
-  simp only [zero_add] at ht₀ ht₁ ht₂
-  simp only [add_comm (1 : ℤ)] at ht₁
+  have h₀ := hM.card_filter_torusChoice_eq_zero_eq_mul_heightChange_fst
+  have h₁ := hM.card_filter_torusChoice_eq_one_eq_mul_heightChange_snd
+  -- The remaining white faces of the fundamental domain pick the direction `2`.
   have hsum := Finset.card_eq_sum_card_fiberwise (s := Finset.univ) (t := Finset.univ)
     (f := torusChoice n₁ n₂ {e | ω e = true}) fun _ _ => Finset.mem_univ _
   rw [Fin.sum_univ_three, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
