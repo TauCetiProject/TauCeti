@@ -14,8 +14,9 @@ import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.VonNeumannAlgebra
 # Normal vector traces on GNS von Neumann algebras
 
 A tracial state extends to a faithful normal tracial state on the weak closure of its GNS
-image. Faithfulness here requires no faithfulness on the original algebra, since the GNS
-representation has already removed the trace kernel.
+image. The commuting right action associated to the trace makes the GNS vector separating
+for the generated von Neumann algebra. Thus the vector state is faithful there even when the
+original trace is not faithful.
 
 See N. P. Brown, *Invariant means and finite representation theory of C⋆-algebras*, Chapter 2.
 -/

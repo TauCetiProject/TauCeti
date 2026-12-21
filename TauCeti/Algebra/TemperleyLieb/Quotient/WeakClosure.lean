@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Quotient.Limit
-public import TauCeti.Analysis.CStarAlgebra.GNS.Trace
-public import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
+public import TauCeti.Analysis.CStarAlgebra.GNS.VonNeumannAlgebra
+public import TauCeti.Analysis.CStarAlgebra.InductiveLimit.WeakClosure
 
 /-!
 # Weak closures of the two Jones rows
@@ -39,47 +39,6 @@ variable {δ : ℝ}
   {tr : ∀ n : ℕ, TemperleyLieb ℂ (δ : ℂ) n →ₗ[ℂ] ℂ} (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
   [hδ : Fact (δ ∈ jonesLoopParameters)]
 
-section Representation
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  (π : htr.JonesAlgebra →⋆ₐ[ℂ] (H →L[ℂ] H))
-
-/-- The finite stages in any representation of the Jones algebra form an increasing family. -/
-theorem monotone_range_comp_toJonesAlgebra :
-    Monotone fun n => (π.comp (htr.toJonesAlgebra n)).range := by
-  refine monotone_nat_of_le_succ fun n _ hx => ?_
-  obtain ⟨x, rfl⟩ := hx
-  exact ⟨htr.quotientStrandIncl n x, congrArg π (htr.toJonesAlgebra_quotientStrandIncl n x)⟩
-
-/-- In any representation the von Neumann algebra of the Jones algebra is the weak operator
-closure of the union of the finite stages, starting at an arbitrary level `k`. -/
-theorem image_ofCLM_adjoin_range_eq_closure_iUnion (k : ℕ) :
-    ofCLM '' (adjoin (Set.range π) : Set (H →L[ℂ] H)) =
-      closure (ofCLM '' (⋃ n, Set.range (π.comp (htr.toJonesAlgebra (n + k))))) := by
-  let S := fun n => (π.comp (htr.toJonesAlgebra n)).range
-  have hm : Monotone S := htr.monotone_range_comp_toJonesAlgebra π
-  have hu : (⋃ n, Set.range (π.comp (htr.toJonesAlgebra (n + k)))) =
-      (↑(⨆ n, S n) : Set (H →L[ℂ] H)) := by
-    rw [StarSubalgebra.coe_iSup_of_directed hm.directed_le]
-    exact (show Monotone (fun n => (S n : Set (H →L[ℂ] H))) from
-      fun _ _ h => hm h).iUnion_nat_add k
-  have he : adjoin (Set.range π) = adjoin (↑(⨆ n, S n) : Set (H →L[ℂ] H)) := by
-    apply le_antisymm
-    · refine adjoin_le_iff.mpr ?_
-      rintro _ ⟨x, rfl⟩
-      refine CStarInductiveLimit.induction_on (p := fun y => π y ∈ adjoin
-        (↑(⨆ n, S n) : Set (H →L[ℂ] H))) x
-        ((VonNeumannAlgebra.isClosed _).preimage (map_continuous π.toNonUnitalStarAlgHom))
-        fun n y => ?_
-      rw [← toJonesAlgebra_apply]
-      exact subset_adjoin _ (le_iSup S n ⟨y, rfl⟩)
-    · apply adjoin_mono
-      rw [StarSubalgebra.coe_iSup_of_directed hm.directed_le]
-      exact Set.iUnion_subset fun n _ ⟨x, hx⟩ => ⟨htr.toJonesAlgebra n x, hx⟩
-  rw [hu, he, image_ofCLM_adjoin_eq_closure, StarAlgebra.adjoin_eq]
-
-end Representation
-
 /-- The weak closure of the shifted Jones algebra inside the original trace representation. -/
 def jonesShiftClosure : VonNeumannAlgebra htr.jonesTrace.GNS :=
   adjoin (Set.range (htr.jonesTrace.gnsStarAlgHom.comp htr.jonesShift))
@@ -98,6 +57,8 @@ theorem jonesShiftClosure_le_iff {M : VonNeumannAlgebra htr.jonesTrace.GNS} :
   simp only [StarAlgHom.comp_apply, SetLike.mem_coe]
 
 /-- Every represented shift lies in the smaller algebra. -/
+-- Match before simp rewrites the unital GNS representation to the non-unital one.
+@[simp↓]
 theorem gnsStarAlgHom_jonesShift_mem_jonesShiftClosure (x : htr.JonesAlgebra) :
     htr.jonesTrace.gnsStarAlgHom (htr.jonesShift x) ∈ htr.jonesShiftClosure :=
   htr.jonesShiftClosure_le_iff.mp le_rfl x
@@ -111,21 +72,23 @@ theorem jonesShiftClosure_le_gnsVonNeumannAlgebra :
   exact htr.jonesTrace.gnsNonUnitalStarAlgHom_mem_gnsVonNeumannAlgebra _
 
 /-- The full row starting at level `k` is weakly dense in the GNS von Neumann algebra. -/
-theorem image_ofCLM_gnsVonNeumannAlgebra_jonesTrace (k : ℕ) :
+theorem image_ofCLM_gnsVonNeumannAlgebra_eq_closure_iUnion (k : ℕ) :
     ofCLM '' (htr.jonesTrace.gnsVonNeumannAlgebra :
       Set (htr.jonesTrace.GNS →L[ℂ] htr.jonesTrace.GNS)) =
       closure (ofCLM '' (⋃ n, Set.range (htr.jonesTrace.gnsStarAlgHom.comp
         (htr.toJonesAlgebra (n + k))))) := by
   rw [PositiveLinearMap.gnsVonNeumannAlgebra_eq_adjoin_range_gnsStarAlgHom]
-  exact htr.image_ofCLM_adjoin_range_eq_closure_iUnion _ k
+  simpa only [StarAlgHom.coe_comp, CStarInductiveLimit.coe_ofStarAlgHom, coe_toJonesAlgebra] using
+    CStarInductiveLimit.image_ofCLM_adjoin_range_eq_closure_iUnion htr.jonesTrace.gnsStarAlgHom k
 
 /-- The shifted row starting at level `k` is weakly dense in the shifted closure. -/
-theorem image_ofCLM_jonesShiftClosure (k : ℕ) :
+theorem image_ofCLM_jonesShiftClosure_eq_closure_iUnion (k : ℕ) :
     ofCLM '' (htr.jonesShiftClosure : Set (htr.jonesTrace.GNS →L[ℂ] htr.jonesTrace.GNS)) =
       closure (ofCLM '' (⋃ n, Set.range fun x =>
         htr.jonesTrace.gnsStarAlgHom
           (htr.toJonesAlgebra (n + k + 1) (htr.quotientShift (n + k) x)))) := by
-  rw [jonesShiftClosure_def, image_ofCLM_adjoin_range_eq_closure_iUnion _ _ k]
-  simp only [StarAlgHom.coe_comp, Function.comp_def, jonesShift_toJonesAlgebra]
+  rw [jonesShiftClosure_def, CStarInductiveLimit.image_ofCLM_adjoin_range_eq_closure_iUnion _ k]
+  simp only [StarAlgHom.coe_comp, Function.comp_def, CStarInductiveLimit.coe_ofStarAlgHom,
+    ← coe_toJonesAlgebra, jonesShift_toJonesAlgebra]
 
 end TauCeti.TemperleyLieb.IsMarkovTrace
