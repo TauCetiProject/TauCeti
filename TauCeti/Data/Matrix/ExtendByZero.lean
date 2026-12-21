@@ -108,6 +108,7 @@ theorem submatrix_extendByZero : (M.extendByZero er ec).submatrix er ec = M := b
   simp only [submatrix_apply, extendByZero_apply]
 
 /-- Transposing a zero extension extends the transpose along the swapped embeddings. -/
+@[simp]
 theorem transpose_extendByZero : (M.extendByZero er ec)ᵀ = Mᵀ.extendByZero ec er := by
   ext j i
   rw [transpose_apply]
@@ -122,6 +123,7 @@ theorem transpose_extendByZero : (M.extendByZero er ec)ᵀ = Mᵀ.extendByZero e
       extendByZero_apply_of_notMem_range_right _ _ _ _ hi]
 
 /-- Applying an entrywise map that preserves zero commutes with extension by zero. -/
+@[simp]
 theorem extendByZero_map {S : Type*} [Zero S] {f : R → S} (hf : f 0 = 0) :
     (M.extendByZero er ec).map f = (M.map f).extendByZero er ec := by
   ext i j

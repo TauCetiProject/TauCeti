@@ -25,9 +25,10 @@ that it is `B⁻¹` on the rows `Q` and the columns `P`. Over every commutative 
 the Cramer kernel vectors `Matrix.cramerKerVec A P Q`.
 
 When `B` is invertible over a field and has size the rank of `A`, the minor inverse `G` is an inner
-inverse of `A`: `A * G * A = A` (`Matrix.mul_minorInv_mul`). Then `1 - G * A` is the projection of
-`Kⁿ` onto `ker A` along the subspace of vectors vanishing off the columns `Q`, which is a
-complement of `ker A` (`Matrix.isCompl_ker_mulVecLin_ker_funLeft_of_card_eq_rank`,
+inverse of `A`: `A * G * A = A` (`Matrix.mul_minorInv_mul`). Over every commutative ring, whenever
+`δ` is a unit and `G` is an inner inverse of `A`, `1 - G * A` is the projection onto `ker A` along
+the subspace of vectors vanishing off the columns `Q`, which is a complement of `ker A`
+(`Matrix.isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul`,
 `Matrix.mulVecLin_one_sub_minorInv_mul`). The results on inner inverses in
 `TauCeti.LinearAlgebra.Matrix.InnerInverse` then apply to `G`: `1 - A * G` is an idempotent with
 kernel `range A`, and `G` is a right inverse of `A` when `A` is surjective and a left inverse
@@ -52,7 +53,7 @@ heights that effective linear algebra over `ℚ` builds on.
 * `Matrix.mul_minorInv_mul`: the minor inverse of a nonzero minor of maximal size is an inner
   inverse.
 * `Matrix.ker_mulVecLin_one_sub_minorInv_mul`,
-  `Matrix.isCompl_ker_mulVecLin_ker_funLeft_of_card_eq_rank` and
+  `Matrix.isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul` and
   `Matrix.mulVecLin_one_sub_minorInv_mul`: `1 - G * A` is the projection onto `ker A` along the
   coordinate subspace of the columns `Q`.
 * `Matrix.abv_minorAdjugate_apply_le` and `Matrix.abs_minorAdjugate_apply_le_of_det_ne_zero`:
@@ -82,6 +83,10 @@ and the columns `Q`: the matrix whose entry at `(Q a, P b)` is the entry `(a, b)
 `adjugate A_{P,Q}`, and whose other entries vanish. -/
 noncomputable def minorAdjugate : Matrix n m R :=
   (adjugate (A.submatrix P Q)).extendByZero Q P
+
+/-- The minor adjugate is the adjugate of `A_{P,Q}` extended by zero along `Q` and `P`. -/
+theorem minorAdjugate_def :
+    A.minorAdjugate P Q = (adjugate (A.submatrix P Q)).extendByZero Q P := (rfl)
 
 /-- The *minor inverse* of `A` with respect to the square submatrix `A_{P,Q}`: the matrix whose
 entry at `(Q a, P b)` is the entry `(a, b)` of `A_{P,Q}⁻¹`, and whose other entries vanish. It is
@@ -131,7 +136,7 @@ theorem minorInv_apply_of_notMem_range_right (k : n) {i : m} (hi : i ∉ Set.ran
 
 /-- The minor adjugate of the transpose is the transpose of the minor adjugate. -/
 theorem transpose_minorAdjugate : (A.minorAdjugate P Q)ᵀ = Aᵀ.minorAdjugate Q P := by
-  rw [minorAdjugate, minorAdjugate, transpose_extendByZero, adjugate_transpose,
+  rw [minorAdjugate_def, minorAdjugate_def, transpose_extendByZero, adjugate_transpose,
     transpose_submatrix]
 
 /-- The minor inverse of the transpose is the transpose of the minor inverse. -/
@@ -147,7 +152,7 @@ theorem minorAdjugate_mul_apply [Fintype m] (k l : n) :
   by_cases hk : k ∈ Set.range Q
   · obtain ⟨a, rfl⟩ := hk
     rw [Q.injective.extend_apply, cramer_eq_adjugate_mulVec, Matrix.mul_apply]
-    simpa [minorAdjugate, extendByZero_apply_row, dotProduct, mulVec] using
+    simpa [minorAdjugate_def, extendByZero_apply_row, dotProduct, mulVec] using
       extend_zero_dotProduct P.injective (adjugate (A.submatrix P Q) a) fun i ↦ A i l
   · rw [extend_apply' _ _ _ hk, Matrix.mul_apply]
     simp [A.minorAdjugate_apply_of_notMem_range_left P Q hk]
@@ -207,7 +212,7 @@ theorem minorInv_mul_mul_minorInv [Fintype m] [Fintype n] :
 /-- The minor adjugate commutes with ring homomorphisms applied to the entries. -/
 theorem _root_.RingHom.map_minorAdjugate [CommRing S] (f : R →+* S) :
     (A.minorAdjugate P Q).map f = (A.map f).minorAdjugate P Q := by
-  rw [minorAdjugate, minorAdjugate, extendByZero_map _ _ _ f.map_zero, ← f.mapMatrix_apply,
+  rw [minorAdjugate_def, minorAdjugate_def, extendByZero_map _ _ _ f.map_zero, ← f.mapMatrix_apply,
     f.map_adjugate, f.mapMatrix_apply, submatrix_map]
 
 variable {A P Q} in
@@ -247,6 +252,40 @@ theorem ker_mulVecLin_one_sub_minorInv_mul [Fintype m] [Fintype n] [DecidableEq 
       simp
     rw [smul_mulVec, hdet.smul_eq_zero, sub_mulVec, one_mulVec, sub_eq_zero] at h
     exact fun k ↦ congr_fun h k
+
+variable {A P Q} in
+/-- If `det A_{P,Q}` is a unit and the minor inverse `G` is an inner inverse of `A`
+(`A * G * A = A`), then the kernel of `A` and the subspace of vectors vanishing at the columns
+outside `Q` are complementary. -/
+theorem isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul [Fintype m] [Fintype n]
+    (hdet : IsUnit (A.submatrix P Q).det) (h : A * A.minorInv P Q * A = A) :
+    IsCompl (LinearMap.ker A.mulVecLin)
+      (LinearMap.ker (LinearMap.funLeft R R (Subtype.val : ↥(Set.range Q)ᶜ → n))) := by
+  classical
+  have h' : IsIdempotentElem (1 - A.minorInv P Q * A).mulVecLin :=
+    (isIdempotentElem_mul_of_mul_mul_eq_self h).one_sub.map mulVecModuleEnd
+  rw [← range_mulVecLin_one_sub_mul_of_mul_mul_eq_self h,
+    ← ker_mulVecLin_one_sub_minorInv_mul hdet]
+  exact LinearMap.IsIdempotentElem.isCompl h'
+
+variable {A P Q} in
+/-- **The projection onto the kernel.** If `det A_{P,Q}` is a unit and the minor inverse `G` is an
+inner inverse of `A` (`A * G * A = A`), then `1 - G * A` is the projection onto the kernel of `A`
+along the subspace of vectors vanishing at the columns outside `Q`. -/
+theorem mulVecLin_one_sub_minorInv_mul [Fintype m] [Fintype n] [DecidableEq n]
+    (hdet : IsUnit (A.submatrix P Q).det) (h : A * A.minorInv P Q * A = A) :
+    (1 - A.minorInv P Q * A).mulVecLin = (LinearMap.ker A.mulVecLin).projection _
+      (isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul hdet h) := by
+  set T := (1 - A.minorInv P Q * A).mulVecLin
+  have hT : IsIdempotentElem T :=
+    (isIdempotentElem_mul_of_mul_mul_eq_self h).one_sub.map mulVecModuleEnd
+  -- An idempotent is the projection onto its range along its kernel.
+  have key : ∀ (p q : Submodule R (n → R)) (_ : LinearMap.range T = p) (_ : LinearMap.ker T = q)
+      (hpq : IsCompl p q), T = p.projection q hpq := by
+    rintro p q rfl rfl _
+    exact LinearMap.IsIdempotentElem.eq_projection hT
+  exact key _ _ (range_mulVecLin_one_sub_mul_of_mul_mul_eq_self h)
+    (ker_mulVecLin_one_sub_minorInv_mul hdet) _
 
 section AbsoluteValue
 
@@ -301,42 +340,6 @@ theorem mul_minorInv_mul (hdet : (A.submatrix P Q).det ≠ 0) (hκ : Fintype.car
       congr_fun (mulVec_cramerKerVec_eq_zero hdet hκ l) i
   rwa [Matrix.mul_smul, smul_eq_zero_iff_right hdet, Matrix.mul_sub, Matrix.mul_one, sub_eq_zero,
     eq_comm, ← Matrix.mul_assoc] at h
-
-omit [Fintype m] in
-/-- Over a field, if the square submatrix `A_{P,Q}` has size the rank of `A` and nonzero
-determinant, the kernel of `A` and the subspace of vectors vanishing at the columns outside `Q`
-are complementary. This generalizes `Matrix.isCompl_ker_mulVecLin_ker_funLeft`, where `A_{P,Q}`
-uses all the rows of `A`, to matrices without full row rank. -/
-theorem isCompl_ker_mulVecLin_ker_funLeft_of_card_eq_rank [Finite m]
-    (hdet : (A.submatrix P Q).det ≠ 0) (hκ : Fintype.card κ = A.rank) :
-    IsCompl (LinearMap.ker A.mulVecLin)
-      (LinearMap.ker (LinearMap.funLeft K K (Subtype.val : ↥(Set.range Q)ᶜ → n))) := by
-  classical
-  have := Fintype.ofFinite m
-  have h := (isIdempotentElem_mul_of_mul_mul_eq_self (mul_minorInv_mul hdet hκ)).one_sub
-  have h' : IsIdempotentElem (1 - A.minorInv P Q * A).mulVecLin := h.map mulVecModuleEnd
-  rw [← range_mulVecLin_one_sub_mul_of_mul_mul_eq_self (mul_minorInv_mul hdet hκ),
-    ← ker_mulVecLin_one_sub_minorInv_mul hdet.isUnit]
-  exact LinearMap.IsIdempotentElem.isCompl h'
-
-/-- **The projection onto the kernel.** Over a field, if the square submatrix `A_{P,Q}` has size
-the rank of `A` and nonzero determinant, then `1 - G * A`, for the minor inverse `G`, is the
-projection onto the kernel of `A` along the subspace of vectors vanishing at the columns outside
-`Q`. -/
-theorem mulVecLin_one_sub_minorInv_mul [DecidableEq n] (hdet : (A.submatrix P Q).det ≠ 0)
-    (hκ : Fintype.card κ = A.rank) :
-    (1 - A.minorInv P Q * A).mulVecLin = (LinearMap.ker A.mulVecLin).projection _
-      (isCompl_ker_mulVecLin_ker_funLeft_of_card_eq_rank hdet hκ) := by
-  set T := (1 - A.minorInv P Q * A).mulVecLin
-  have h := (isIdempotentElem_mul_of_mul_mul_eq_self (mul_minorInv_mul hdet hκ)).one_sub
-  have hT : IsIdempotentElem T := h.map mulVecModuleEnd
-  -- An idempotent is the projection onto its range along its kernel.
-  have key : ∀ (p q : Submodule K (n → K)) (_ : LinearMap.range T = p) (_ : LinearMap.ker T = q)
-      (hpq : IsCompl p q), T = p.projection q hpq := by
-    rintro p q rfl rfl _
-    exact LinearMap.IsIdempotentElem.eq_projection hT
-  exact key _ _ (range_mulVecLin_one_sub_mul_of_mul_mul_eq_self (mul_minorInv_mul hdet hκ))
-    (ker_mulVecLin_one_sub_minorInv_mul hdet.isUnit) _
 
 end Field
 
