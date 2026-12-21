@@ -91,6 +91,8 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
   `f^*` in each degree.
 * `TopCat.singularCohomologyAlgHom_comp`, `TopCat.evenSingularCohomologyAlgHom_comp`:
   functoriality of the pullbacks.
+* `TopCat.bijective_singularCohomologyAlgHom`: a map inducing isomorphisms in every degree induces
+  a bijection of cohomology rings.
 * `TopCat.of_singularCohomologyPow`, `TopCat.singularCohomologyMap_singularCohomologyPow`:
   the cup power `aᵈ` is the power of `a` in the cohomology ring, and pullback commutes with it.
 * `TopCat.singularCohomologyPow_zero`, `TopCat.singularCohomologyPow_one`,
@@ -519,6 +521,23 @@ theorem singularCohomologyAlgHom_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
       (singularCohomologyAlgHom f).comp (singularCohomologyAlgHom g) := by
   ext n a : 2
   simp [lof_eq_of, singularCohomologyMap_comp]
+
+/-- A continuous map which induces isomorphisms on cohomology in every degree induces a bijection
+of cohomology rings. -/
+theorem bijective_singularCohomologyAlgHom (f : X ⟶ Y)
+    (hf : ∀ n, IsIso (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+      (M := 𝟙_ (ModuleCat.{w} k)) f n)) :
+    Function.Bijective (singularCohomologyAlgHom (k := k) f) := by
+  have hbij (n : ℕ) := ConcreteCategory.bijective_of_isIso
+    (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+      (M := 𝟙_ (ModuleCat.{w} k)) f n)
+  have hmap : ⇑(singularCohomologyAlgHom (k := k) f) =
+      DirectSum.map fun n ↦ (TopCat.singularCohomologyMap f n).hom.toAddMonoidHom := by
+    ext x n
+    rw [singularCohomologyAlgHom_apply, DirectSum.map_apply, LinearMap.toAddMonoidHom_coe]
+  rw [hmap]
+  exact ⟨(DirectSum.map_injective _).2 fun n ↦ (hbij n).1,
+    (DirectSum.map_surjective _).2 fun n ↦ (hbij n).2⟩
 
 /-- **Pullback on the even cohomology ring**: a continuous map `f : X ⟶ Y` induces a
 homomorphism of commutative `k`-algebras `⨁ i, H²ⁱ(Y; k) → ⨁ i, H²ⁱ(X; k)`, given in each degree
