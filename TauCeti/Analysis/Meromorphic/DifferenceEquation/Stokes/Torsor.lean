@@ -773,7 +773,8 @@ def birkhoffGuentherStokesTorsor (u : meromorphicGerms.BirkhoffGuentherParam μ 
   stokesTorsorOfLocallyNonempty q μ _ _ (locallyHasStokesGaugeSection_birkhoffGuentherEval hq hC u)
 
 include hq hC in
-theorem birkhoffGuentherStokesTorsor_def (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
+theorem birkhoffGuentherStokesTorsor_eq_stokesTorsor
+    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
     birkhoffGuentherStokesTorsor hq hC u =
       stokesTorsor hq hC (differentiableOn_birkhoffGuentherEval μ C.val u)
         (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
