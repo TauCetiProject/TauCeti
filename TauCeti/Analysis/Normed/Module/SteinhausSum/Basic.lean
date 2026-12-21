@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Data.Set.Pi
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -561,43 +562,17 @@ theorem radBound_of_closedAbsConvexHull_image {p : ℝ} (hp : 1 ≤ p)
       A x ∈ closedAbsConvexHull ℂ ((fun B : X →L[ℂ] Y => B x) '' S)) :
     RadBound p T C := by
   intro n A x hA
-  suffices ∀ k (_hk : k ≤ n) (y : Fin n → Y),
-      (∀ i : Fin n, i.val < k →
-        y i ∈ closedAbsConvexHull ℂ ((fun B : X →L[ℂ] Y => B (x i)) '' S)) →
-      (∀ i : Fin n, k ≤ i.val → ∃ B ∈ S, y i = B (x i)) →
-      steinhausMoment p y ≤ C * steinhausMoment p x by
-    exact this n le_rfl (fun j => A j (x j)) (fun j _ => hT (A j) (hA j) (x j))
-      (fun j hj => absurd j.is_lt (not_lt.mpr hj))
-  intro k
-  induction k with
-  | zero =>
-    intro _ y _ hrest
-    choose B hB hy using fun j => hrest j (Nat.zero_le _)
-    have heq : y = fun j => B j (x j) := funext hy
-    rw [heq]
-    exact hS n B x hB
-  | succ k ih =>
-    intro hk y hhead htail
-    let j : Fin n := ⟨k, hk⟩
-    have hsub : ((fun B : X →L[ℂ] Y => B (x j)) '' S) ⊆
-        {z : Y | steinhausMoment p (Function.update y j z) ≤ C * steinhausMoment p x} := by
-      rintro _ ⟨B, hB, rfl⟩
-      refine ih (Nat.le_of_succ_le hk) (Function.update y j (B (x j))) ?_ ?_
-      · intro i hi
-        have hne : i ≠ j := fun h => by subst h; exact lt_irrefl _ hi
-        rw [Function.update_of_ne hne]
-        exact hhead i (Nat.lt_succ_of_lt hi)
-      · intro i hi
-        by_cases hEq : i = j
-        · subst hEq
-          exact ⟨B, hB, by simp⟩
-        · rw [Function.update_of_ne hEq]
-          exact htail i (Nat.succ_le_of_lt (lt_of_le_of_ne hi (fun h => hEq (Fin.ext h.symm))))
-    have hmem := closedAbsConvexHull_min hsub
-      (absConvex_sublevel_update hp y j (C * steinhausMoment p x))
-      (isClosed_sublevel_update hp y j (C * steinhausMoment p x))
-      (hhead j (Nat.lt_succ_self k))
-    simpa [Function.update_eq_self] using hmem
+  apply Set.pi_subset_of_forall_update
+    (A := fun i ↦ (fun B : X →L[ℂ] Y ↦ B (x i)) '' S)
+    (B := fun i ↦ closedAbsConvexHull ℂ ((fun B : X →L[ℂ] Y ↦ B (x i)) '' S))
+    (s := {y | steinhausMoment p y ≤ C * steinhausMoment p x})
+    ?_ (fun y j hsub ↦ closedAbsConvexHull_min hsub
+      (absConvex_sublevel_update hp y j _) (isClosed_sublevel_update hp y j _))
+    (fun i _ ↦ hT _ (hA i) (x i))
+  intro y hy
+  choose B hB hBy using fun i ↦ hy i (mem_univ i)
+  rw [← funext hBy]
+  exact hS n B x hB
 
 /-- Contraction principle: multiplying the operators of a family by complex scalars of modulus
 at most one preserves its Rademacher `p`-bound for `1 ≤ p`. -/

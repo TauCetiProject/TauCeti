@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.LocallyConvex.Bipolar
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
+import TauCeti.Data.Set.Pi
+import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
 
 /-!
 # Pointwise hulls of operator families
@@ -14,10 +16,12 @@ public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 Let `ν` be a field-symmetric coefficient law with a finite scalar moment of order `p ≥ 1`, such
 as uniform signs or phases at every such `p`, or a standard Gaussian law at finite `p`. If every
 operator of a family `T` maps each vector `x` into the closed absolutely convex hull of the
-values `G x`, `G ∈ S`, then `T` has at most the bound of `S` in the finite tests with output
-moment `p` and arbitrary input moment `q`. Consequently, passing to the convex hull, the
-absolutely convex hull or the closed absolutely convex hull of a family does not change its
-bound. By Hahn–Banach, the hull condition follows from the scalar test
+values `G x`, `G ∈ S`, together with zero, then `T` has at most the bound of `S` in the finite
+tests with output moment `p` and arbitrary input moment `q`. Consequently, passing to the convex
+hull, the absolutely convex hull or the closed absolutely convex hull of a family does not
+change its bound. Convex hull invariance needs only `p ≥ 1`; absolute convex hull invariance
+also needs field symmetry and a σ-finite law, but no scalar moment assumption. By Hahn–Banach,
+the hull condition, with zero adjoined even when `S` is empty, follows from the scalar test
 `‖f (F x)‖ ≤ sup_{G ∈ S} ‖f (G x)‖` for all continuous linear functionals `f`.
 
 The main statements are:
@@ -51,9 +55,8 @@ namespace TauCeti.RBounded
 variable {𝕜 : Type*} [RCLike 𝕜]
   {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
-  {ν : Measure 𝕜} [IsProbabilityMeasure ν] {p q : ℝ≥0∞}
+  {ν : Measure 𝕜} {p q : ℝ≥0∞}
 
-omit [IsProbabilityMeasure ν] in
 /-- For `1 ≤ p`, the vectors that can replace the `j`-th entry of a tuple without pushing its
 random norm above `M` form a convex set. -/
 private theorem convex_setOf_lawNorm_update_le (hp : 1 ≤ p) {k : ℕ} (y : Fin k → Y)
@@ -82,54 +85,49 @@ private theorem convex_setOf_lawNorm_update_le (hp : 1 ≤ p) {k : ℕ} (y : Fin
 
 /-- For a field-symmetric law and `1 ≤ p`, the vectors that can replace the `j`-th entry of a
 tuple without pushing its random norm above `M` form an absolutely convex set. -/
-private theorem absConvex_setOf_lawNorm_update_le (hs : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p)
-    {k : ℕ} (y : Fin k → Y) (j : Fin k) (M : ℝ≥0∞) :
+private theorem absConvex_setOf_lawNorm_update_le [SigmaFinite ν]
+    (hs : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) {k : ℕ} (y : Fin k → Y) (j : Fin k) (M : ℝ≥0∞) :
     AbsConvex 𝕜 {z : Y | lawNorm ν p (Function.update y j z) ≤ M} := by
-  have hconv := convex_setOf_lawNorm_update_le (ν := ν) hp y j M
-  refine ⟨fun c hc ↦ ?_, hconv⟩
-  rintro _ ⟨z, hz, rfl⟩
-  -- Multiplying the `j`-th entry by a scalar of norm one does not change the random norm.
-  have hunit (u : 𝕜) (hu : ‖u‖ = 1) :
-      lawNorm ν p (Function.update y j (u • z)) ≤ M := by
-    have h := lawNorm_unit_smul hs (p := p) (Function.update (fun _ ↦ (1 : 𝕜)) j u)
-      (fun i ↦ by rcases eq_or_ne i j with rfl | hi <;> simp [*]) (Function.update y j z)
-    have heq : (fun i ↦ Function.update (fun _ ↦ (1 : 𝕜)) j u i • Function.update y j z i) =
-        Function.update y j (u • z) := by
-      ext i
-      rcases eq_or_ne i j with rfl | hi <;> simp [*]
-    rw [← heq, h]
-    exact hz
-  -- Write `c = ‖c‖ * u` and `c • z` as a convex combination of `u • z` and `(-u) • z`.
-  obtain ⟨u, hu, hcu⟩ : ∃ u : 𝕜, ‖u‖ = 1 ∧ c = (‖c‖ : 𝕜) * u := by
-    rcases eq_or_ne c 0 with rfl | hc0
-    · exact ⟨1, norm_one, by simp⟩
-    · refine ⟨c / (‖c‖ : 𝕜), by simp [norm_div, hc0], ?_⟩
-      have : (‖c‖ : 𝕜) ≠ 0 := by simpa using hc0
-      field_simp
-  have hmem := hconv (hunit u hu) (hunit (-u) (by rwa [norm_neg]))
-    (RCLike.ofReal_nonneg.2 (by linarith [norm_nonneg c] : (0 : ℝ) ≤ (1 + ‖c‖) / 2))
-    (RCLike.ofReal_nonneg.2 (by linarith : (0 : ℝ) ≤ (1 - ‖c‖) / 2))
-    (by push_cast; ring)
-  convert hmem using 1
-  rw [smul_smul, smul_smul, ← add_smul]
-  refine congrArg (· • z) ?_
-  push_cast
-  linear_combination hcu
+  refine ⟨balanced_iff_smul_mem.2 (fun c hc z hz ↦ ?_),
+    convex_setOf_lawNorm_update_le hp y j M⟩
+  rcases eq_or_ne M ∞ with rfl | hM
+  · exact (le_top : lawNorm ν p (Function.update y j (c • z)) ≤ ∞)
+  let v := Function.update y j z
+  have hv : lawNorm ν p v ≠ ∞ := ne_top_of_le_ne_top hM hz
+  have h := eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp
+    (s := Finset.univ)
+    (fun i _ ↦ memLp_eval_smul_of_lawNorm_ne_top hs (zero_lt_one.trans_le hp) v hv i)
+    (C := lawNorm ν p v) (fun u hu ↦ by
+      simpa only [Finset.sum_fn, Pi.smul_apply, lawNorm_def, smul_comm (u _) (_ : 𝕜)] using
+        (lawNorm_unit_smul hs u hu v).le)
+    (t := 1) (a := Function.update (fun _ ↦ (1 : 𝕜)) j c)
+    (fun i _ ↦ by by_cases hi : i = j <;> simp [hi, hc])
+  simp only [Finset.sum_fn, Pi.smul_apply, ENNReal.coe_one, one_mul] at h
+  simp_rw [smul_comm (Function.update (fun _ ↦ (1 : 𝕜)) j c _) (_ : 𝕜)] at h
+  rw [← lawNorm_def] at h
+  have heq : (fun i ↦ Function.update (fun _ ↦ (1 : 𝕜)) j c i • Function.update y j z i) =
+      Function.update y j (c • z) := by
+    ext i
+    by_cases hi : i = j <;> simp [hi]
+  dsimp only [v] at h
+  rw [heq] at h
+  exact h.trans hz
 
 /-- With a finite scalar moment of order `p ≥ 1`, the admissible values of the `j`-th entry of
 a tuple form a closed set. -/
-private theorem isClosed_setOf_lawNorm_update_le (hν : MemLp id p ν) (hp : 1 ≤ p) {k : ℕ}
-    (y : Fin k → Y) (j : Fin k) (M : ℝ≥0∞) :
+private theorem isClosed_setOf_lawNorm_update_le [IsProbabilityMeasure ν]
+    (hν : MemLp id p ν) (hp : 1 ≤ p) {k : ℕ} (y : Fin k → Y) (j : Fin k) (M : ℝ≥0∞) :
     IsClosed {z : Y | lawNorm ν p (Function.update y j z) ≤ M} :=
   isClosed_le ((hν.continuous_lawNorm hp).comp (continuous_const.update j continuous_id))
     continuous_const
 
-/-- **Pointwise hull estimate.** Let `ν` be a field-symmetric law with finite scalar moment of
-order `p ≥ 1`. If every operator in `T` maps each vector `x` into the closed absolutely convex
-hull of `{G x | G ∈ S}`, then `T` has at most the bound of `S`, for every input moment `q`. -/
-theorem familyBound_le_of_forall_mem_closedAbsConvexHull (hs : SymmetricLaw 𝕜 id ν)
-    (hν : MemLp id p ν) (hp : 1 ≤ p) {S T : Set (X →L[𝕜] Y)}
-    (hT : ∀ F ∈ T, ∀ x, F x ∈ closedAbsConvexHull 𝕜 ((fun G : X →L[𝕜] Y ↦ G x) '' S)) :
+/-- Transfer a finite-test bound through any hull preserving the one-coordinate sublevel sets. -/
+private theorem familyBound_le_of_forall_mem_hull (H : Set Y → Set Y)
+    (hH : ∀ (k : ℕ) (y : Fin k → Y) j M A,
+      A ⊆ {z | lawNorm ν p (Function.update y j z) ≤ M} →
+      H A ⊆ {z | lawNorm ν p (Function.update y j z) ≤ M})
+    {S T : Set (X →L[𝕜] Y)}
+    (hT : ∀ F ∈ T, ∀ x, F x ∈ H ((fun G : X →L[𝕜] Y ↦ G x) '' S)) :
     familyBound ν p q T ≤ familyBound ν p q S := by
   rcases eq_or_ne (familyBound ν p q S) ∞ with hC | hC
   · exact hC ▸ le_top
@@ -138,98 +136,112 @@ theorem familyBound_le_of_forall_mem_closedAbsConvexHull (hs : SymmetricLaw 𝕜
   rcases eq_or_ne (lawNorm ν q x) ∞ with hx | hx
   · simp [hx]
   refine ENNReal.div_le_of_le_mul ?_
-  -- Replace the entries in `s` by points of the hulls, one entry at a time.
-  suffices key : ∀ (s : Finset (Fin k)) (y : Fin k → Y),
-      (∀ i ∈ s, y i ∈ closedAbsConvexHull 𝕜 ((fun G : X →L[𝕜] Y ↦ G (x i)) '' S)) →
-      (∀ i ∉ s, y i ∈ (fun G : X →L[𝕜] Y ↦ G (x i)) '' S) →
-      lawNorm ν p y ≤ familyBound ν p q S * lawNorm ν q x from
-    key Finset.univ _ (fun i _ ↦ hT _ (hF i) (x i)) (by simp)
-  intro s
-  induction s using Finset.induction_on with
-  | empty =>
-    intro y _ hy
-    choose U hU hUy using fun i ↦ hy i (Finset.notMem_empty i)
-    rw [← funext hUy]
-    exact lawNorm_le_familyBound_mul hC hU hx
-  | insert j s hj ih =>
-    intro y hH hA
-    have hsub : (fun G : X →L[𝕜] Y ↦ G (x j)) '' S ⊆
-        {z | lawNorm ν p (Function.update y j z) ≤ familyBound ν p q S * lawNorm ν q x} := by
-      intro z hz
-      refine ih _ (fun i hi ↦ ?_) (fun i hi ↦ ?_)
-      · rw [Function.update_of_ne (ne_of_mem_of_not_mem hi hj)]
-        exact hH i (Finset.mem_insert_of_mem hi)
-      · rcases eq_or_ne i j with rfl | hij
-        · simpa using hz
-        · rw [Function.update_of_ne hij]
-          exact hA i (by simp [hij, hi])
-    simpa using closedAbsConvexHull_min hsub (absConvex_setOf_lawNorm_update_le hs hp y j _)
-      (isClosed_setOf_lawNorm_update_le hν hp y j _) (hH j (Finset.mem_insert_self j s))
+  apply Set.pi_subset_of_forall_update
+    (A := fun i ↦ (fun G : X →L[𝕜] Y ↦ G (x i)) '' S)
+    (B := fun i ↦ H ((fun G : X →L[𝕜] Y ↦ G (x i)) '' S))
+    (s := {y | lawNorm ν p y ≤ familyBound ν p q S * lawNorm ν q x})
+    ?_ (fun y j ↦ hH k y j _ _) (fun i _ ↦ hT _ (hF i) (x i))
+  intro y hy
+  choose U hU hUy using fun i ↦ hy i (mem_univ i)
+  rw [← funext hUy]
+  exact lawNorm_le_familyBound_mul hC hU hx
+
+/-- **Pointwise hull estimate.** Let `ν` be a field-symmetric law with finite scalar moment of
+order `p ≥ 1`. If every operator in `T` maps each vector `x` into the closed absolutely convex
+hull of `{0} ∪ {G x | G ∈ S}`, then `T` has at most the bound of `S`, for every input moment `q`.
+Adjoining zero includes the case `S = ∅`, when every operator in `T` must vanish. -/
+theorem familyBound_le_of_forall_mem_closedAbsConvexHull [IsProbabilityMeasure ν]
+    (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id p ν) (hp : 1 ≤ p) {S T : Set (X →L[𝕜] Y)}
+    (hT : ∀ F ∈ T, ∀ x,
+      F x ∈ closedAbsConvexHull 𝕜 (insert 0 ((fun G : X →L[𝕜] Y ↦ G x) '' S))) :
+    familyBound ν p q T ≤ familyBound ν p q S := by
+  rcases S.eq_empty_or_nonempty with rfl | hne
+  · refine familyBound_le_of_forall fun k F hF x ↦ ?_
+    have hzero : closedAbsConvexHull 𝕜 ({0} : Set Y) ⊆ {0} :=
+      closedAbsConvexHull_min subset_rfl ⟨balanced_zero, convex_singleton 0⟩ isClosed_singleton
+    have hF0 (i : Fin k) : F i (x i) = 0 :=
+      hzero (by simpa using hT _ (hF i) (x i))
+    rw [show (fun i ↦ F i (x i)) = 0 from funext hF0, lawNorm_zero]
+    exact zero_le
+  refine familyBound_le_of_forall_mem_hull (closedAbsConvexHull 𝕜)
+    (fun k y j M A hA ↦ closedAbsConvexHull_min hA
+      (absConvex_setOf_lawNorm_update_le hs hp y j M)
+      (isClosed_setOf_lawNorm_update_le hν hp y j M)) fun F hF x ↦ ?_
+  exact closedAbsConvexHull_min
+    (insert_subset (absConvex_convexClosedHull.1.zero_mem
+      ((hne.image _).mono subset_closedAbsConvexHull)) subset_closedAbsConvexHull)
+    absConvex_convexClosedHull isClosed_closedAbsConvexHull (hT F hF x)
 
 /-- Passing to the closed absolutely convex hull does not change the bound of a family, for a
 field-symmetric law with finite scalar moment of order `p ≥ 1`. -/
-theorem familyBound_closedAbsConvexHull (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id p ν)
-    (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
+theorem familyBound_closedAbsConvexHull [IsProbabilityMeasure ν]
+    (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id p ν) (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
     familyBound ν p q (closedAbsConvexHull 𝕜 S) = familyBound ν p q S := by
   refine le_antisymm (familyBound_le_of_forall_mem_closedAbsConvexHull hs hν hp fun F hF x ↦ ?_)
     (familyBound_mono subset_closedAbsConvexHull)
-  -- Evaluation at `x` maps the hull of `S` into the hull of the values.
+  let e := ContinuousLinearMap.apply 𝕜 Y x
+  have he : (fun G : X →L[𝕜] Y ↦ G x) = e := by
+    ext G
+    exact (ContinuousLinearMap.apply_apply x G).symm
+  rw [he]
   have hsub : closedAbsConvexHull 𝕜 S ⊆
-      (fun G : X →L[𝕜] Y ↦ G x) ⁻¹' closedAbsConvexHull 𝕜 ((fun G : X →L[𝕜] Y ↦ G x) '' S) := by
-    refine closedAbsConvexHull_min (fun G hG ↦ subset_closedAbsConvexHull ⟨G, hG, rfl⟩)
-      ⟨fun c hc ↦ ?_, absConvex_convexClosedHull.2.linear_preimage
-        (ContinuousLinearMap.apply 𝕜 Y x).toLinearMap⟩
-      (isClosed_closedAbsConvexHull.preimage (continuous_eval_const x))
-    rintro _ ⟨G, hG, rfl⟩
-    exact absConvex_convexClosedHull.1 c hc (smul_mem_smul_set hG)
-  exact hsub hF
+      e ⁻¹' closedAbsConvexHull 𝕜 (insert 0 (e '' S)) :=
+    closedAbsConvexHull_min
+      (fun G hG ↦ subset_closedAbsConvexHull (mem_insert_of_mem 0 ⟨G, hG, rfl⟩))
+      ⟨absConvex_convexClosedHull.1.mulActionHom_preimage e.toLinearMap.toMulActionHom,
+        absConvex_convexClosedHull.2.linear_preimage e.toLinearMap⟩
+      (isClosed_closedAbsConvexHull.preimage e.continuous)
+  simpa only [mem_preimage, e, ContinuousLinearMap.apply_apply] using hsub hF
 
 /-- Passing to the absolutely convex hull does not change the bound of a family, for a
-field-symmetric law with finite scalar moment of order `p ≥ 1`. -/
-theorem familyBound_absConvexHull (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id p ν) (hp : 1 ≤ p)
+field-symmetric σ-finite law and `1 ≤ p`. No finite scalar moment is required. -/
+theorem familyBound_absConvexHull [SigmaFinite ν] (hs : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p)
     (S : Set (X →L[𝕜] Y)) :
-    familyBound ν p q (absConvexHull 𝕜 S) = familyBound ν p q S :=
-  le_antisymm
-    ((familyBound_mono absConvexHull_subset_closedAbsConvexHull).trans_eq
-      (familyBound_closedAbsConvexHull hs hν hp S))
+    familyBound ν p q (absConvexHull 𝕜 S) = familyBound ν p q S := by
+  refine le_antisymm (familyBound_le_of_forall_mem_hull (absConvexHull 𝕜)
+    (fun k y j M A hA ↦ absConvexHull_min hA
+      (absConvex_setOf_lawNorm_update_le hs hp y j M)) fun F hF x ↦ ?_)
     (familyBound_mono subset_absConvexHull)
+  let e := ContinuousLinearMap.apply 𝕜 Y x
+  have he : (fun G : X →L[𝕜] Y ↦ G x) = e := by
+    ext G
+    exact (ContinuousLinearMap.apply_apply x G).symm
+  rw [he]
+  have hsub : absConvexHull 𝕜 S ⊆ e ⁻¹' absConvexHull 𝕜 (e '' S) :=
+    absConvexHull_min (fun G hG ↦ subset_absConvexHull ⟨G, hG, rfl⟩)
+      ⟨balanced_absConvexHull.mulActionHom_preimage e.toLinearMap.toMulActionHom,
+        convex_absConvexHull.linear_preimage e.toLinearMap⟩
+  simpa only [mem_preimage, e, ContinuousLinearMap.apply_apply] using hsub hF
 
-/-- Passing to the convex hull does not change the bound of a family, for a field-symmetric law
-with finite scalar moment of order `p ≥ 1`. -/
-theorem familyBound_convexHull (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id p ν) (hp : 1 ≤ p)
-    (S : Set (X →L[𝕜] Y)) :
-    familyBound ν p q (convexHull 𝕜 S) = familyBound ν p q S :=
-  le_antisymm
-    ((familyBound_mono (convexHull_min subset_absConvexHull convex_absConvexHull)).trans_eq
-      (familyBound_absConvexHull hs hν hp S))
-    (familyBound_mono (subset_convexHull 𝕜 S))
+/-- Passing to the convex hull does not change the bound of a family for `1 ≤ p`, for any
+coefficient measure, without symmetry or scalar moment assumptions. -/
+theorem familyBound_convexHull (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
+    familyBound ν p q (convexHull 𝕜 S) = familyBound ν p q S := by
+  refine le_antisymm (familyBound_le_of_forall_mem_hull (convexHull 𝕜)
+    (fun k y j M A hA ↦ convexHull_min hA (convex_setOf_lawNorm_update_le hp y j M))
+    fun F hF x ↦ ?_) (familyBound_mono (subset_convexHull 𝕜 S))
+  have h := (ContinuousLinearMap.apply 𝕜 Y x).toLinearMap.image_convexHull S
+  rw [Set.ext_iff] at h
+  exact (h (F x)).mp ⟨F, hF, ContinuousLinearMap.apply_apply x F⟩
 
 /-- **Scalar test.** Let `ν` be a field-symmetric law with finite scalar moment of order
 `p ≥ 1`. If for every operator `F` in `T`, vector `x` and continuous linear functional `f`,
 `‖f (F x)‖ₑ` is at most the supremum of `‖f (G x)‖ₑ` over `G ∈ S`, then `T` has at most the bound
 of `S`, for every input moment `q`. -/
-theorem familyBound_le_of_forall_enorm_apply_le (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id p ν)
-    (hp : 1 ≤ p) {S T : Set (X →L[𝕜] Y)}
+theorem familyBound_le_of_forall_enorm_apply_le [IsProbabilityMeasure ν]
+    (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id p ν) (hp : 1 ≤ p) {S T : Set (X →L[𝕜] Y)}
     (hT : ∀ F ∈ T, ∀ x (f : StrongDual 𝕜 Y), ‖f (F x)‖ₑ ≤ ⨆ G ∈ S, ‖f (G x)‖ₑ) :
     familyBound ν p q T ≤ familyBound ν p q S := by
-  rcases S.eq_empty_or_nonempty with rfl | hne
-  · -- Over the empty family every operator of `T` vanishes, by Hahn–Banach.
-    refine familyBound_le_of_forall fun k F hF x ↦ ?_
-    have hF0 (i : Fin k) : F i (x i) = 0 :=
-      SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun f ↦ by
-        simpa using hT _ (hF i) (x i) f
-    rw [show (fun i ↦ F i (x i)) = 0 from funext hF0, lawNorm_zero]
-    exact zero_le
   refine familyBound_le_of_forall_mem_closedAbsConvexHull hs hν hp fun F hF x ↦ ?_
-  -- Test membership in the closed absolutely convex hull by the polar, over the reals.
+  -- Test membership in the hull with zero adjoined by its polar, over the reals.
   let : NormedSpace ℝ Y := NormedSpace.restrictScalars ℝ 𝕜 Y
   have : IsScalarTower ℝ 𝕜 Y := .restrictScalars ℝ 𝕜 Y
-  rw [StrongDual.mem_closedAbsConvexHull_iff (hne.image _)]
+  rw [StrongDual.mem_closedAbsConvexHull_iff (insert_nonempty 0 _)]
   intro f hf
   rw [StrongDual.mem_polar_iff] at hf
   have hle : ⨆ G ∈ S, ‖f (G x)‖ₑ ≤ 1 := iSup₂_le fun G hG ↦ by
     rw [← ofReal_norm, ← ENNReal.ofReal_one]
-    exact ENNReal.ofReal_le_ofReal (hf _ ⟨G, hG, rfl⟩)
+    exact ENNReal.ofReal_le_ofReal (hf _ (mem_insert_of_mem 0 ⟨G, hG, rfl⟩))
   have h := (hT F hF x f).trans hle
   rwa [← ofReal_norm, ENNReal.ofReal_le_one] at h
 

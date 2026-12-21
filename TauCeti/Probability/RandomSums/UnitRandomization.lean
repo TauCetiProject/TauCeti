@@ -27,7 +27,10 @@ sign or a uniform phase for `u`. The identity lets estimates for unit coefficien
 each fixed value of the `zᵢ`, be integrated into estimates for Gaussian coefficients.
 
 For fixed scalars of norm one, multiplying the vectors of a tuple coordinatewise does not change
-its random norm with a field-symmetric law (`MeasureTheory.Measure.lawNorm_unit_smul`).
+its random norm with a field-symmetric law (`MeasureTheory.Measure.lawNorm_unit_smul`). If the
+whole sum has finite random norm at a positive exponent, each summand belongs to `Lᵖ`, even
+for a σ-finite law without a finite scalar moment
+(`MeasureTheory.Measure.memLp_eval_smul_of_lawNorm_ne_top`).
 
 ## References
 
@@ -59,6 +62,40 @@ theorem lawNorm_unit_smul {ν : Measure 𝕜} [SigmaFinite ν] (hν : TauCeti.Sy
     (by fun_prop : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • x i).aestronglyMeasurable hmp
   rw [lawNorm_def, lawNorm_def, ← hcomp]
   simp only [Function.comp_def, mul_comm (a _), mul_smul]
+
+/-- If a tuple has finite random norm for a field-symmetric σ-finite law, each individual
+summand in its random sum belongs to `Lᵖ`, at every positive exponent.
+No scalar moment is assumed. -/
+theorem memLp_eval_smul_of_lawNorm_ne_top {ν : Measure 𝕜} [SigmaFinite ν]
+    (hν : TauCeti.SymmetricLaw 𝕜 id ν) {p : ℝ≥0∞} (hp : 0 < p) (x : ι → E)
+    (hx : lawNorm ν p x ≠ ∞) (i : ι) :
+    MemLp (fun z : ι → 𝕜 ↦ z i • x i) p (Measure.pi fun _ ↦ ν) := by
+  classical
+  have hsum : MemLp (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) p (Measure.pi fun _ ↦ ν) :=
+    (memLp_iff_eLpNorm_of_pos hp).2
+      (by simpa only [lawNorm_def] using lt_top_iff_ne_top.mpr hx)
+  -- Isolate a summand by reflection, following
+  -- ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_le_of_phase_invariant_except_one.
+  let ε : ι → 𝕜 := Function.update (fun _ ↦ 1) i (-1)
+  have hε : ∀ k, ‖ε k‖ = 1 := by
+    intro k
+    by_cases h : k = i <;> simp [ε, h]
+  have hreflect : MemLp (fun z : ι → 𝕜 ↦ ∑ k, ε k • (z k • x k)) p
+      (Measure.pi fun _ ↦ ν) := by
+    rw [memLp_iff_eLpNorm_of_pos hp]
+    simpa only [lawNorm_def, smul_comm (ε _) (_ : 𝕜)] using
+      (lawNorm_unit_smul hν ε hε x).trans_lt (lt_top_iff_ne_top.mpr hx)
+  have hid : (fun z : ι → 𝕜 ↦ z i • x i) = (2⁻¹ : 𝕜) •
+      ((fun z ↦ ∑ k, z k • x k) - fun z ↦ ∑ k, ε k • (z k • x k)) := by
+    ext z
+    simp only [Pi.smul_apply, Pi.sub_apply, ← Finset.sum_sub_distrib]
+    rw [Finset.sum_eq_single i]
+    · simp [ε, ← two_smul 𝕜, smul_smul]
+    · intro k _ hki
+      simp [ε, hki]
+    · simp
+  rw [hid]
+  exact (hsum.sub hreflect).const_smul _
 
 variable {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] {p : ℝ≥0∞}
 

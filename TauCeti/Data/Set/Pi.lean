@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Prod
+public import Mathlib.Basic.Finite.Defs
+import Mathlib.Data.Fintype.EquivFin
 
 /-!
-# Boxes of singletons
+# Boxes and coordinatewise replacement
 
 For a family `x` and a set `s` of indices, the box `s.pi fun i ↦ {x i}` consists of the families
 that agree with `x` on `s`. Agreement on `s` is symmetric, and two families that agree on `s`
@@ -19,6 +21,9 @@ A property of sequences that depends only on the first `n` terms is the preimage
 
 A property of arbitrary functions can be checked on functions factoring through a fixed map
 and functions with a value outside that map's range.
+
+For finite products, a set containing a box also contains any coordinatewise enlargement whose
+sections preserve containment (`Set.pi_subset_of_forall_update`).
 
 ## Main statements
 
@@ -62,6 +67,34 @@ theorem pi_compl_singleton_eq_range_update [DecidableEq ι] (x : ∀ i, α i) (i
   simp only [mem_pi, mem_compl_iff, mem_singleton_iff, mem_range, Function.update_eq_iff,
     exists_eq_left, ne_eq]
   exact forall₂_congr fun _ _ ↦ eq_comm
+
+/-- A set containing a finite box contains a coordinatewise enlargement if every section
+containing the original coordinate set also contains the enlarged coordinate set. -/
+theorem pi_subset_of_forall_update [Finite ι] [DecidableEq ι]
+    {A B : ∀ i, Set (α i)} {s : Set (∀ i, α i)} (hA : univ.pi A ⊆ s)
+    (hB : ∀ y i, A i ⊆ (Function.update y i) ⁻¹' s →
+      B i ⊆ (Function.update y i) ⁻¹' s) : univ.pi B ⊆ s := by
+  let := Fintype.ofFinite ι
+  suffices key : ∀ (t : Finset ι) (y : ∀ i, α i),
+      (∀ i ∈ t, y i ∈ B i) → (∀ i ∉ t, y i ∈ A i) → y ∈ s from
+    fun y hy ↦ key Finset.univ y (fun i _ ↦ hy i (mem_univ i)) (by simp)
+  intro t
+  induction t using Finset.induction_on with
+  | empty =>
+    intro y _ hy
+    exact hA (fun i _ ↦ hy i (Finset.notMem_empty i))
+  | insert j t hj ih =>
+    intro y hH hrest
+    have hsub : A j ⊆ (Function.update y j) ⁻¹' s := by
+      intro z hz
+      refine ih _ (fun i hi ↦ ?_) (fun i hi ↦ ?_)
+      · rw [Function.update_of_ne (ne_of_mem_of_not_mem hi hj)]
+        exact hH i (Finset.mem_insert_of_mem hi)
+      · rcases eq_or_ne i j with rfl | hij
+        · simpa using hz
+        · rw [Function.update_of_ne hij]
+          exact hrest i (by simp [hij, hi])
+    simpa using hB y j hsub (hH j (Finset.mem_insert_self j t))
 
 /-- A property of sequences that depends only on the first `n` terms is the preimage, under
 restriction to the first `n` terms, of the set of `n`-tuples extending to a sequence with the
