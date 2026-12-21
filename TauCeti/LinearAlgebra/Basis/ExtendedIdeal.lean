@@ -164,6 +164,7 @@ theorem quotientEquiv_symm_single_mk (b : Basis ι R A) (J : Ideal R) (i : ι) (
   classical
   apply (b.quotientEquiv J).injective
   ext j
+  rw [LinearEquiv.apply_symm_apply, quotientEquiv_mk]
   by_cases h : i = j <;> simp [h]
 
 /-- Reduction along an inclusion of scalar ideals reduces each coordinate by the scalar

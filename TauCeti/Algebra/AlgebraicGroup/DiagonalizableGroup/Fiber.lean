@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.MonoidAlgebra.CosetBasis
-import TauCeti.Algebra.MonoidAlgebra.Exactness
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 import TauCeti.Algebra.MonoidAlgebra.Finite
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.RingTheory.Finite.FiberPoints
@@ -38,6 +38,8 @@ map `t ↦ F(t) * t ^ (-q)` on the torus. By `MonoidHom.injective_div_zpowGroupH
   the fibre over a point and its universal property.
 * `TauCeti.DiagonalizableGroup.fiberIdeal_eq_span`, `TauCeti.DiagonalizableGroup.fiberIdeal_le_iff`:
   the generators of the ideal of the fibre.
+* `TauCeti.DiagonalizableGroup.fiberIdeal_one_eq_kernelHopfIdeal_toIdeal`:
+  the fibre over the identity is the kernel subgroup.
 * `TauCeti.DiagonalizableGroup.free_quotient_fiberIdeal`,
   `TauCeti.DiagonalizableGroup.moduleFinite_quotient_fiberIdeal` and
   `TauCeti.DiagonalizableGroup.finrank_quotient_fiberIdeal`: the fibre of an isogeny is finite and
@@ -105,19 +107,6 @@ theorem fiberIdeal_eq_span :
       Ideal.span (Set.range fun g ↦ single (p g) (1 : R) - algebraMap R _ (u g : R)) :=
   le_antisymm (fiberIdeal_le_iff.mpr fun g ↦ Ideal.subset_span ⟨g, rfl⟩) <| Ideal.span_le.mpr <|
     Set.range_subset_iff.mpr (single_sub_algebraMap_mem_fiberIdeal p u)
-
-variable (p) in
-/-- The fibre over the identity is defined by the quotient on characters. -/
-theorem fiberIdeal_one :
-    fiberIdeal p (1 : G →* Rˣ) =
-      RingHom.ker (mapDomainRingHom R (QuotientGroup.mk' p.range)) := by
-  have h : (point (1 : G →* Rˣ) : MonoidAlgebra R G →ₐ[R] R).toRingHom =
-      augmentation R G := by
-    apply MonoidAlgebra.ringHom_ext <;> intro x <;>
-      simp [MonoidAlgebra.augmentation_single]
-  rw [fiberIdeal_def, h]
-  exact MonoidAlgebra.map_ker_augmentation_eq_ker_mapDomainRingHom R p _
-    (congrArg Subgroup.toSubmonoid (QuotientGroup.ker_mk' p.range).symm)
 
 /-- A homomorphism of algebras vanishes on the ideal of the fibre over `u` exactly when the
 corresponding point is a solution of the equation `t ∘ p = u`. -/
@@ -241,5 +230,29 @@ theorem finrank_quotient_fiberIdeal [Nontrivial R] (hp : Function.Injective p) :
   Module.finrank_eq_nat_card_basis (basisQuotientFiberIdeal (u := u) hp)
 
 end Fiber
+
+section KernelFiber
+
+universe u v
+
+variable {R : Type u} [CommRing R] {G H : Type v} [CommGroup G] [CommGroup H]
+
+/-- For character groups in a common universe, the ideal of the fibre over the identity is
+exactly the underlying ideal of the kernel Hopf ideal. -/
+theorem fiberIdeal_one_eq_kernelHopfIdeal_toIdeal (p : G →* H) :
+    fiberIdeal p (1 : G →* Rˣ) =
+      (CommHopfAlgCat.kernelHopfIdeal
+        (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p))).toIdeal := by
+  have h : (point (1 : G →* Rˣ) : MonoidAlgebra R G →ₐ[R] R).toRingHom =
+      augmentation R G := by
+    apply MonoidAlgebra.ringHom_ext <;> intro x <;>
+      simp [MonoidAlgebra.augmentation_single]
+  rw [fiberIdeal_def, h, CommHopfAlgCat.kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal,
+    CommHopfAlgCat.hom_ofHom, MonoidAlgebra.counitAlgHom_toRingHom]
+  -- The categorical map coerces directly to a ring homomorphism, whereas the lemma
+  -- factors this coercion through the underlying algebra homomorphism.
+  erw [MonoidAlgebra.mapDomainBialgHom_toRingHom]
+
+end KernelFiber
 
 end TauCeti.DiagonalizableGroup
