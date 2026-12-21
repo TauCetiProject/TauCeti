@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Target.Adapted
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.MixedModel
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.NamedVacuum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Line
 
 /-!
@@ -271,9 +270,8 @@ theorem adelicUncurry_mul_lCoord_eq_adelicMulVec
       (adelicInvStar (S'.homTargetScaling q)).adelicMulVec (adelicUncurry E q n'
         (β.1 * A.infiniteSplitting.lCoord, β.2 * A.finiteSplitting.lCoord)) := by
   rw [adelicMulVec_adelicInvStar_homTargetScaling, infiniteSplitting_lCoord,
-    finiteSplitting_lCoord, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc,
-    Matrix.mul_assoc, ← Units.val_mul, ← Units.val_mul, mul_inv_cancel, mul_inv_cancel,
-    Units.val_one, Units.val_one, Matrix.mul_one, Matrix.mul_one]
+    finiteSplitting_lCoord]
+  simp only [Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
 
 /-- **The dual term along the line on a real insertion**: if the slices of the splittings induced
 by `X` and `A` have the mixed law and are nonzero at `0`, then
