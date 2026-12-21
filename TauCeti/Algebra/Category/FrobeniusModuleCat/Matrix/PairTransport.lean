@@ -101,9 +101,8 @@ theorem IsPairTrivialized.toFunctor_changeBasePoint {σ : R →+* R} {A B : S �
     (h : IsPairTrivialized σ A B s₀) (s₁ : S) :
     (h.changeBasePoint s₁).toFunctor = h.toFunctor :=
   CategoryTheory.Functor.hext (fun _ ↦ rfl) fun {_ _} _ ↦ heq_of_eq <| hom_ext <| by
-    rw [toFunctor_map_val, toFunctor_map_val]
-    change (B _ / B s₁ / (B _ / B s₁)).val = _
-    rw [div_div_div_cancel_right]
+    simp only [toFunctor_map_val, div_div_div_cancel_right]
+    rfl
 
 /-- Pulling back a trivialized family along a map sending `u₀` to `s₀` yields a trivialized
 family at `u₀`. -/
