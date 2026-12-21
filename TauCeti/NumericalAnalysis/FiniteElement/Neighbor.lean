@@ -21,7 +21,7 @@ precisely on boundary facets.
 
 public section
 
-open Set Filter Topology
+open Set
 open scoped RealInnerProductSpace
 
 namespace TauCeti.SimplicialMesh
@@ -34,38 +34,9 @@ theorem facetNormal_eq_neg_of_range_eq (hij : i ≠ j)
     (hab : range ((M.cell i).faceOpposite a).points =
       range ((M.cell j).faceOpposite b).points) :
     (M.cell i).facetNormal a = -(M.cell j).facetNormal b := by
-  have hc : (M.cell i).faceOppositeCentroid a = (M.cell j).faceOppositeCentroid b :=
-    Affine.Simplex.centroid_eq_of_range_eq hab
-  have hKi := (M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin
-  have hKj := (M.cell j).affineSpan_eq_top finrank_euclideanSpace_fin
-  have hi := (M.cell i).eventually_mem_interior_closedInterior_iff_faceOppositeCentroid hKi a
-  have hj := (M.cell j).eventually_mem_interior_closedInterior_iff_faceOppositeCentroid hKj b
-  rw [← hc] at hj
-  let x := (M.cell i).faceOppositeCentroid a
-  let u := (M.cell i).facetNormal a
-  let v := (M.cell j).facetNormal b
-  have hu : ‖u‖ = 1 := (M.cell i).norm_facetNormal a
-  have hv : ‖v‖ = 1 := (M.cell j).norm_facetNormal b
-  apply (inner_eq_neg_one_iff_of_norm_eq_one (𝕜 := ℝ) hu hv).mp
-  symm
-  refine (neg_one_le_real_inner_of_norm_eq_one hu hv).eq_or_lt.resolve_right fun h ↦ ?_
-  -- Otherwise the direction -(u + v) enters both cells at once.
-  have ht : Tendsto (fun t : ℝ ↦ x - t • (u + v)) (𝓝[>] 0) (𝓝 x) := by
-    have ht : Tendsto (fun t : ℝ ↦ t) (𝓝[>] 0) (𝓝 0) := nhdsWithin_le_nhds
-    simpa using (tendsto_const_nhds (x := x)).sub (ht.smul_const (u + v))
-  obtain ⟨t, hmem, ht0⟩ := ((ht.eventually (hi.and hj)).and self_mem_nhdsWithin).exists
-  have hneg : -t * (1 + ⟪u, v⟫) < 0 :=
-    mul_neg_of_neg_of_pos (neg_neg_of_pos ht0) (by linarith)
-  have hdis : Disjoint (M.cell i).interior (M.cell j).interior := M.disjoint_interior hij
-  rw [← (M.cell i).interior_closedInterior hKi, ← (M.cell j).interior_closedInterior hKj] at hdis
-  have hinner (p q : EuclideanSpace ℝ (Fin d)) (hp : ‖p‖ = 1) :
-      ⟪x - t • (p + q) - x, p⟫ = -t * (1 + ⟪p, q⟫) := by
-    rw [sub_sub_cancel_left, inner_neg_left, real_inner_smul_left, inner_add_left]
-    simp [hp, real_inner_comm p q]
-  refine disjoint_left.mp hdis (hmem.1.mpr ?_) (hmem.2.mpr ?_)
-  · rwa [hinner u v hu]
-  · rw [add_comm u v, hinner v u hv, real_inner_comm u]
-    exact hneg
+  exact (M.cell i).facetNormal_eq_neg_of_range_eq
+    ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin) (M.cell j)
+    ((M.cell j).affineSpan_eq_top finrank_euclideanSpace_fin) (M.disjoint_interior hij) hab
 
 /-- At most one other cell can contain all the vertices of a given facet. -/
 theorem eq_of_faceOpposite_subset (hji : j ≠ i) (hli : l ≠ i)
@@ -177,6 +148,36 @@ theorem neighbor_symm (h : M.neighbor i a = some j) :
   obtain ⟨hji, hsub⟩ := M.neighbor_eq_some_iff.mp h
   obtain ⟨b, hb⟩ := (M.cell i).exists_range_faceOpposite_eq (M.cell j) a hsub
   exact ⟨b, M.neighbor_eq_some_of_range_eq hji.symm hb.symm, hb⟩
+
+section FaceWeight
+
+variable (i a)
+
+/-- A boundary facet is counted once, an interior facet twice with weight `1/2`. -/
+noncomputable def faceWeight : ℝ := if (M.neighbor i a).isSome then 1 / 2 else 1
+
+theorem faceWeight_def :
+    M.faceWeight i a = if (M.neighbor i a).isSome then 1 / 2 else 1 := (rfl)
+
+theorem faceWeight_pos : 0 < M.faceWeight i a := by
+  rw [faceWeight_def]
+  split <;> norm_num
+
+theorem faceWeight_le_one : M.faceWeight i a ≤ 1 := by
+  rw [faceWeight_def]
+  split <;> norm_num
+
+variable {i a}
+
+@[simp] theorem faceWeight_of_neighbor_eq_none (h : M.neighbor i a = none) :
+    M.faceWeight i a = 1 := by
+  simp [faceWeight_def, h]
+
+@[simp] theorem faceWeight_of_neighbor_eq_some (h : M.neighbor i a = some j) :
+    M.faceWeight i a = 1 / 2 := by
+  simp [faceWeight_def, h]
+
+end FaceWeight
 
 /-- Cancellation in a sum over oriented facets. The summands vanish on boundary facets
 and the two orientations of each interior facet have opposite contributions. -/

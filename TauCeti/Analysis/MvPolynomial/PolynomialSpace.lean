@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.MvPolynomial.Jacobian
@@ -448,19 +449,22 @@ theorem _root_.MvPolynomial.contDiff_polynomialEvalₗ {n : WithTop ℕ∞} (p :
 
 /-- Evaluation of a real polynomial is continuous in its Euclidean argument. -/
 @[fun_prop]
-theorem _root_.MvPolynomial.continuous_polynomialEvalₗ {ι : Type*} [Finite ι]
-    (p : MvPolynomial ι ℝ) :
+theorem _root_.MvPolynomial.continuous_polynomialEvalₗ {ι : Type*} (p : MvPolynomial ι ℝ) :
     Continuous (polynomialEvalₗ ι p) :=
-  letI := Fintype.ofFinite ι
-  (p.contDiff_polynomialEvalₗ (n := 1)).continuous
+  (MvPolynomial.continuous_eval p).comp (EuclideanSpace.equiv ι ℝ).continuous
 
 /-- Evaluation of a real polynomial is differentiable in its Euclidean argument. -/
 @[fun_prop]
-theorem _root_.MvPolynomial.differentiable_polynomialEvalₗ {ι : Type*} [Finite ι]
-    (p : MvPolynomial ι ℝ) :
-    Differentiable ℝ (polynomialEvalₗ ι p) :=
-  letI := Fintype.ofFinite ι
-  (p.contDiff_polynomialEvalₗ (n := 1)).differentiable one_ne_zero
+theorem _root_.MvPolynomial.differentiable_polynomialEvalₗ {ι : Type*} (p : MvPolynomial ι ℝ) :
+    Differentiable ℝ (polynomialEvalₗ ι p) := by
+  obtain ⟨s, q, rfl⟩ := p.exists_finset_rename
+  let π : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ s :=
+    (EuclideanSpace.equiv s ℝ).symm.toContinuousLinearMap.comp
+      (ContinuousLinearMap.pi fun i : s ↦ EuclideanSpace.proj i.val)
+  rw [polynomialEvalₗ_eq_fun]
+  simp_rw [eval_rename]
+  have hq := (q.contDiff_polynomialEvalₗ (n := 1)).differentiable one_ne_zero
+  exact hq.comp_continuousLinearMap π
 
 /-- The gradient of a real polynomial is continuous. -/
 @[fun_prop]

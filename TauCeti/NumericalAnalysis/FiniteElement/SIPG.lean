@@ -122,20 +122,6 @@ end Dirichlet
 
 variable [NeZero d] (i : Fin M.numCells) (a : Fin (d + 1))
 
-/-- A boundary facet is counted once, an interior facet twice with weight `1/2`. -/
-def faceWeight : ℝ := if (M.neighbor i a).isSome then 1 / 2 else 1
-
-theorem faceWeight_def :
-    M.faceWeight i a = if (M.neighbor i a).isSome then 1 / 2 else 1 := (rfl)
-
-theorem faceWeight_pos : 0 < M.faceWeight i a := by
-  rw [faceWeight_def]
-  split <;> norm_num
-
-theorem faceWeight_le_one : M.faceWeight i a ≤ 1 := by
-  rw [faceWeight_def]
-  split <;> norm_num
-
 /-- The jump with the orientation from cell `i`, taking zero as the exterior value. -/
 def jumpPoly : MvPolynomial (Fin d) ℝ :=
   v i - (M.neighbor i a).elim 0 v
@@ -158,14 +144,6 @@ theorem avgNormalDeriv_apply (x : EuclideanSpace ℝ (Fin d)) :
 section Neighbor
 
 variable {i a} {j : Fin M.numCells}
-
-@[simp] theorem faceWeight_of_neighbor_eq_none (h : M.neighbor i a = none) :
-    M.faceWeight i a = 1 := by
-  simp [faceWeight_def, h]
-
-@[simp] theorem faceWeight_of_neighbor_eq_some (h : M.neighbor i a = some j) :
-    M.faceWeight i a = 1 / 2 := by
-  simp [faceWeight_def, h]
 
 @[simp] theorem jumpPoly_of_neighbor_eq_none (h : M.neighbor i a = none) :
     M.jumpPoly v i a = v i := by

@@ -66,7 +66,8 @@ theorem exists_eq_range_faceOpposite_points_of_subset {t : Set P}
   · rw [hc, Set.ncard_range_of_injective (s.faceOpposite i).independent.injective,
       Nat.card_fin, Nat.sub_add_cancel NeZero.one_le]
 
-/-- A simplex containing all vertices of another simplex's facet shares that facet. -/
+/-- Two simplices of the same dimension share a facet if every vertex of that facet of the
+first simplex is also a vertex of the second. -/
 theorem exists_range_faceOpposite_eq (t : Simplex k P n) (a : Fin (n + 1))
     (h : Set.range (s.faceOpposite a).points ⊆ Set.range t.points) :
     ∃ b, Set.range (s.faceOpposite a).points = Set.range (t.faceOpposite b).points := by

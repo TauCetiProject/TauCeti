@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Euclidean.Altitude
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 import Mathlib.Analysis.Convex.Combination
-import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import TauCeti.Analysis.Normed.Affine.Simplex
 
 /-!
 # Heights and facet normals of a simplex
@@ -185,6 +185,43 @@ theorem eventually_mem_interior_closedInterior_iff_faceOppositeCentroid (i : Fin
   · intro j hj
     rw [K.coord_faceOppositeCentroid hK, ite_eq_right hj]
     exact inv_pos.mpr (Nat.cast_pos.mpr (NeZero.pos n))
+
+/-- Spanning simplices with disjoint interiors have opposite outward normals along a
+shared facet. -/
+theorem facetNormal_eq_neg_of_range_eq (L : Simplex ℝ E n)
+    (hL : affineSpan ℝ (range L.points) = ⊤) (hdis : Disjoint K.interior L.interior)
+    {a b : Fin (n + 1)}
+    (hab : range (K.faceOpposite a).points = range (L.faceOpposite b).points) :
+    K.facetNormal a = -L.facetNormal b := by
+  have hc : K.faceOppositeCentroid a = L.faceOppositeCentroid b :=
+    Affine.Simplex.centroid_eq_of_range_eq hab
+  have hi := K.eventually_mem_interior_closedInterior_iff_faceOppositeCentroid hK a
+  have hj := L.eventually_mem_interior_closedInterior_iff_faceOppositeCentroid hL b
+  rw [← hc] at hj
+  let x := K.faceOppositeCentroid a
+  let u := K.facetNormal a
+  let v := L.facetNormal b
+  have hu : ‖u‖ = 1 := K.norm_facetNormal a
+  have hv : ‖v‖ = 1 := L.norm_facetNormal b
+  apply (inner_eq_neg_one_iff_of_norm_eq_one (𝕜 := ℝ) hu hv).mp
+  symm
+  refine (neg_one_le_real_inner_of_norm_eq_one hu hv).eq_or_lt.resolve_right fun h ↦ ?_
+  -- Otherwise the direction -(u + v) enters both simplices at once.
+  have ht : Tendsto (fun t : ℝ ↦ x - t • (u + v)) (𝓝[>] 0) (𝓝 x) := by
+    have ht : Tendsto (fun t : ℝ ↦ t) (𝓝[>] 0) (𝓝 0) := nhdsWithin_le_nhds
+    simpa using (tendsto_const_nhds (x := x)).sub (ht.smul_const (u + v))
+  obtain ⟨t, hmem, ht0⟩ := ((ht.eventually (hi.and hj)).and self_mem_nhdsWithin).exists
+  have hneg : -t * (1 + ⟪u, v⟫) < 0 :=
+    mul_neg_of_neg_of_pos (neg_neg_of_pos ht0) (by linarith)
+  rw [← K.interior_closedInterior hK, ← L.interior_closedInterior hL] at hdis
+  have hinner (p q : E) (hp : ‖p‖ = 1) :
+      ⟪x - t • (p + q) - x, p⟫ = -t * (1 + ⟪p, q⟫) := by
+    rw [sub_sub_cancel_left, inner_neg_left, real_inner_smul_left, inner_add_left]
+    simp [hp, real_inner_comm p q]
+  refine disjoint_left.mp hdis (hmem.1.mpr ?_) (hmem.2.mpr ?_)
+  · rwa [hinner u v hu]
+  · rw [add_comm u v, hinner v u hv, real_inner_comm u]
+    exact hneg
 
 end HalfSpace
 
