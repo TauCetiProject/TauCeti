@@ -971,12 +971,9 @@ theorem eventually_forall_smul_exists_symm_section_eq_graph
     (φ.eventually_exists_symm_eq_graph_diagonalChartSymm hφ₀).mono fun _ ⟨hS, f, hf⟩ ↦
       ⟨hS, f, _, hf⟩
   -- Near `Z` the multiples by `s ∈ K` stay near `s • Z = Z`, by compactness of `K`.
-  have h₀ (s : ℝ) : ∀ᶠ T in 𝓝 ((vectorBundleFiberSMul s).comp Z), Good T := by
-    rw [vectorBundleFiberSMul_comp_toContMDiffMap, smul_zero]
-    exact hgood
   have hev : ∀ᶠ S in 𝓝 Z, ∀ s ∈ K, Good ((vectorBundleFiberSMul s).comp S) :=
-    hK.eventually_forall_of_forall_eventually fun s _ ↦
-      (continuous_vectorBundleFiberSMul_comp.tendsto (Z, s)).eventually (h₀ s)
+    eventually_forall_vectorBundleFiberSMul_comp_mem (N := {T | Good T}) hK
+      (fun s _ ↦ by rw [vectorBundleFiberSMul_comp_toContMDiffMap, smul_zero]) hgood
   filter_upwards [hev] with S hS α hα s hs
   subst hα
   have hs' := hS s hs
