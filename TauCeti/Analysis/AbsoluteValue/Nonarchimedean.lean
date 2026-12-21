@@ -60,8 +60,8 @@ absolute value of a finite place of the extension.
 * `AbsoluteValue.isNontrivial_iff_of_liesOver`: an absolute value on an algebraic field extension
   is nontrivial if and only if its restriction to the base is. This is an application of the
   integrality bound above.
-* `AbsoluteValue.liesOver_under`: in a tower `L / M / K`, the restriction to `M` of an absolute
-  value lying over `v` lies over `v`.
+* `AbsoluteValue.under_liesOver_of_liesOver`: in a tower `L / M / K`, the restriction to `M` of an
+  absolute value lying over `v` lies over `v`.
 * `NormedField.isNonarchimedean_toAbsoluteValue`: the norm of a nonarchimedean normed field is a
   nonarchimedean absolute value.
 
@@ -84,7 +84,7 @@ theorem LiesOver.apply_algebraMap {K L S : Type*} [CommSemiring K] [Semiring L] 
 
 /-- In a tower `L / M / K`, the restriction to `M` of an absolute value on `L` lying over `v` also
 lies over `v`. -/
-instance liesOver_under {K M L S : Type*} [CommSemiring K] [CommSemiring M] [Semiring L]
+instance under_liesOver_of_liesOver {K M L S : Type*} [CommSemiring K] [CommSemiring M] [Semiring L]
     [Algebra K M] [Algebra M L] [Algebra K L] [IsScalarTower K M L] [FaithfulSMul K M]
     [FaithfulSMul M L] [FaithfulSMul K L] [PartialOrder S] [Semiring S] {w : AbsoluteValue L S}
     {v : AbsoluteValue K S} [w.LiesOver v] : (w.under M).LiesOver v :=

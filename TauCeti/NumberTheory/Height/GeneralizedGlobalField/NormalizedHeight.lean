@@ -79,7 +79,7 @@ theorem normalizedHeight_algHom_comp (F : Type*) [Field F] [Algebra K F] [Finite
   -- `normalizedHeight K (σ ∘ x)` is computed in `E = K(σ ∘ x)` with the coordinates `xE`.
   -- Compare both fields with the image `R = σ(F)`, which contains `E`.
   dsimp only [normalizedHeight]
-  set E := IntermediateField.adjoin K (Set.range (σ ∘ x)) with hEdef
+  set E := IntermediateField.adjoin K (Set.range (σ ∘ x))
   set xE : ι → E := fun i ↦ ⟨(σ ∘ x) i, IntermediateField.subset_adjoin K _ ⟨i, rfl⟩⟩
   let R := σ.fieldRange
   let e : F ≃ₐ[K] R := σ.equivFieldRange
@@ -108,10 +108,11 @@ theorem normalizedHeight_algHom_comp (F : Type*) [Field F] [Algebra K F] [Finite
   rw [hcomp, hF, hRF, Nat.cast_one, one_mul] at hE
   have hpos : (finrank E R : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
   rw [eq_inv_mul_iff_mul_eq₀ hpos |>.mpr hE.symm, hRK, ← hRE]
-  push_cast
-  field_simp
-  -- The degree in the definition is that of `E`.
-  rw [hEdef]
+  rw [Nat.cast_mul, mul_inv]
+  -- The degree in the definition is `finrank K (adjoin K (Set.range (σ ∘ x)))` with the `Module`
+  -- instance `IntermediateField.module'`; `set` leaves this occurrence unabstracted. It is
+  -- `finrank K E` from `hRE` (with `Algebra.toModule`) after unfolding the local definition `E`.
+  exact (mul_assoc _ _ _).symm
 
 /-- The normalized height of a tuple whose coordinates lie in a finite intermediate field `F` is its
 logarithmic height in `F`, with the places extended from `K`, divided by `[F : K]`. -/
