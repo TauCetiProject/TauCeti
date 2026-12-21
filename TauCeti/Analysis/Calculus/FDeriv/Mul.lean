@@ -26,7 +26,7 @@ The file also records the chain rule for `Ring.inverse` along a family: where `f
 differentiability of the composite, but not the composite's derivative.
 `HasFDerivAt.ringInverse_of_eventually_isUnit` proves the same derivative formula when
 `f` is unit-valued near `x` without assuming `HasSummableGeomSeries`.
-`DifferentiableAt.and_fderiv_eq_of_eventuallyEq_mul_right` also gives the derivative of
+`differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right` also gives the derivative of
 the left factor when the product agrees locally with a differentiable family and the right
 factor is differentiable at the point and has a right inverse there.
 
@@ -129,7 +129,7 @@ theorem DifferentiableAt.of_mul_right_of_mul_eq_one {𝕜 E 𝔸 : Type*} [Nontr
 open Filter ContinuousLinearMap in
 /-- A local equation `A * B = D` with differentiable `B` and `D` determines differentiability
 and the derivative of `A` at a point where `B` has a right inverse. -/
-theorem DifferentiableAt.and_fderiv_eq_of_eventuallyEq_mul_right {𝕜 E 𝔸 : Type*}
+theorem differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right {𝕜 E 𝔸 : Type*}
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸] {A B D : E → 𝔸} {s : E}
     (hD : DifferentiableAt 𝕜 D s) (hB : DifferentiableAt 𝕜 B s)
@@ -170,10 +170,10 @@ theorem HasFDerivAt.ringInverse_of_eventually_isUnit {𝕜 E 𝔸 : Type*}
     (hf : HasFDerivAt f f' x) (hu : ∀ᶠ y in 𝓝 x, IsUnit (f y)) :
     HasFDerivAt (fun y ↦ (f y)⁻¹ʳ)
       (-(mulLeftRight 𝕜 𝔸 (f x)⁻¹ʳ (f x)⁻¹ʳ ∘L f')) x := by
-  obtain ⟨hi, hder⟩ := (hasFDerivAt_const (𝕜 := 𝕜) (1 : 𝔸) x).differentiableAt
-    |>.and_fderiv_eq_of_eventuallyEq_mul_right hf.differentiableAt
-      (Ring.mul_inverse_cancel _ hu.self_of_nhds)
-      (hu.mono fun y hy ↦ Ring.inverse_mul_cancel _ hy)
+  obtain ⟨hi, hder⟩ := differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right
+    (hasFDerivAt_const (𝕜 := 𝕜) (1 : 𝔸) x).differentiableAt hf.differentiableAt
+    (Ring.mul_inverse_cancel _ hu.self_of_nhds)
+    (hu.mono fun y hy ↦ Ring.inverse_mul_cancel _ hy)
   refine hi.hasFDerivAt.congr_fderiv ?_
   ext v
   simpa only [fderiv_const_apply, zero_apply, zero_sub, neg_mul, neg_apply,

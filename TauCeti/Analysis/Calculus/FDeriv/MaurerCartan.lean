@@ -131,7 +131,7 @@ theorem _root_.DifferentiableAt.rightMaurerCartan_comp {E' : Type*} [NormedAddCo
 at `s`, and `B₁ s` and `B₂ s` are invertible. If `A t * B₁ t = B₂ t * C` near `s`
 for a constant `C`, the derivative of `A` at `s` is determined by `A s` and the right
 Maurer–Cartan forms of `B₁` and `B₂`.
-See `DifferentiableAt.and_fderiv_eq_of_eventuallyEq_mul_right` for differentiability of `A`. -/
+See `differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right` for differentiability of `A`. -/
 theorem _root_.DifferentiableAt.fderiv_apply_eq_rightMaurerCartan_apply_mul_sub_mul
     {A B₁ B₂ : E → 𝔸} {C : 𝔸}
     {s : E}
@@ -140,8 +140,8 @@ theorem _root_.DifferentiableAt.fderiv_apply_eq_rightMaurerCartan_apply_mul_sub_
     (hhor : ∀ᶠ t in 𝓝 s, A t * B₁ t = B₂ t * C) (v : E) :
     fderiv 𝕜 A s v =
       rightMaurerCartan 𝕜 B₂ s v * A s - A s * rightMaurerCartan 𝕜 B₁ s v := by
-  have hder := ((hB₂.mul_const C).and_fderiv_eq_of_eventuallyEq_mul_right hB
-    (Ring.mul_inverse_cancel _ hBu) hhor).2 v
+  have hder := (differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right
+    (hB₂.mul_const C) hB (Ring.mul_inverse_cancel _ hBu) hhor).2 v
   have hval : C = (B₂ s)⁻¹ʳ * (A s * B₁ s) := by
     rw [hhor.self_of_nhds, Ring.inverse_mul_cancel_left _ _ hB₂u]
   have hC : C * (B₁ s)⁻¹ʳ = (B₂ s)⁻¹ʳ * A s := by
