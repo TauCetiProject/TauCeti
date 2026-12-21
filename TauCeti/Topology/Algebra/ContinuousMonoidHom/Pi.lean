@@ -34,8 +34,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 The inverse sums the coordinate homomorphisms. -/
 def continuousAddHomPiEquiv :
     continuousAddHom (∀ i, A i) R M ≃ₗ[R] ∀ i, continuousAddHom (A i) R M where
-  toFun f i := ⟨Pi.addMonoidHomAddEquiv A M f.val i,
-    mem_continuousAddHom.mpr ((mem_continuousAddHom.mp f.property).comp (continuous_single i))⟩
+  toFun f i := ⟨Pi.addMonoidHomAddEquiv A M f.val i, by
+    rw [mem_continuousAddHom, funext (Pi.addMonoidHomAddEquiv_apply f.val i)]
+    exact (mem_continuousAddHom.mp f.property).comp (continuous_single i)⟩
   invFun g := ⟨(Pi.addMonoidHomAddEquiv A M).symm (fun i ↦ (g i).val), by
     rw [mem_continuousAddHom, funext (Pi.addMonoidHomAddEquiv_symm_apply (fun i ↦ (g i).val))]
     exact continuous_finsetSum _ fun i _ ↦
@@ -43,8 +44,11 @@ def continuousAddHomPiEquiv :
   left_inv f := Subtype.ext ((Pi.addMonoidHomAddEquiv A M).symm_apply_apply f.val)
   right_inv g := funext fun i ↦ Subtype.ext (congrFun
     ((Pi.addMonoidHomAddEquiv A M).apply_symm_apply (fun j ↦ (g j).val)) i)
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+  map_add' f g := funext fun i ↦ Subtype.ext (congrFun
+    (map_add (Pi.addMonoidHomAddEquiv A M) f.val g.val) i)
+  map_smul' r f := by
+    ext i x
+    simp
 
 variable {A R M}
 
@@ -52,7 +56,7 @@ variable {A R M}
 @[simp]
 theorem continuousAddHomPiEquiv_apply (f : continuousAddHom (∀ i, A i) R M) (i : ι) (x : A i) :
     (continuousAddHomPiEquiv A R M f i).val x = f.val (Pi.single i x) :=
-  (rfl)
+  Pi.addMonoidHomAddEquiv_apply f.val i x
 
 /-- The homomorphism associated to a tuple evaluates by summing over the coordinates. -/
 @[simp]
