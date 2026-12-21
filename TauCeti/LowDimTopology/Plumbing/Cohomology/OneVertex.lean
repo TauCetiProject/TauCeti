@@ -41,9 +41,9 @@ at `[0]`, and `H⁰`, the module of cocycles
 (`TauCeti.genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv`), the class of a cocycle going to
 its value `φ[0]`. The inverse is Némethi's augmentation `T⁺ → H⁰`
 (`TauCeti.PlumbingCube.latticeCochainAugmentation` for the minimal weight `0`), so the reduced
-cohomology `H⁰_red` vanishes. For the `(-1)`-vertex this is the check of Némethi's genus-zero
-`(-1)`-vertex with the canonical covector `k(E) = -1`, whose weight `χ(n E) = n (n + 1) / 2` has the
-minima `[-1]` and `[0]`; it also covers the conjugate covector `k(E) = 1`.
+cohomology `H⁰_red` vanishes. For the `(-1)`-vertex with the canonical covector `k(E) = -1`, whose
+weight `χ(n E) = n (n + 1) / 2` has the minima `[-1]` and `[0]`, this gives `H⁰ = T⁺₀` and
+`H⁰_red = 0`; it also covers the conjugate covector `k(E) = 1`.
 
 **The genus-one `(-1)`-vertex.** Take the vertex of framing `-1` with the characteristic covector
 `k(E) = 1`. The characteristic weight `χ(n E) = n (n - 1) / 2` increases by `n` along the edge
