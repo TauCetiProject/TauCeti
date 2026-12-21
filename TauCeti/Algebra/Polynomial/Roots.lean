@@ -194,7 +194,7 @@ theorem sum_rootMultiplicity_le_natDegree_of_pairwise_isUnit_sub {R ι : Type*} 
     ∑ i ∈ s, f.rootMultiplicity (a i) ≤ f.natDegree := by
   rcases eq_or_ne f 0 with rfl | hf
   · simp
-  have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne f 0 hf)
+  have : Nontrivial R := Polynomial.nontrivial_iff.mp (nontrivial_of_ne f 0 hf)
   have hmonic : ∀ i ∈ s, ((X - C (a i)) ^ f.rootMultiplicity (a i)).Monic :=
     fun i _ ↦ (monic_X_sub_C (a i)).pow _
   -- the powers `(X - a i) ^ mᵢ` are pairwise coprime divisors of `f`, so their product divides it
@@ -271,7 +271,7 @@ at `f x` is at most `c.natDegree`. -/
 theorem card_filter_eval_comp_eq_zero_le {α : Type*} [DecidableEq R] {c : R[X]} (hc0 : c ≠ 0)
     {s : Finset α} {f : α → R} (hinj : Set.InjOn f (s : Set α)) :
     (s.filter fun x ↦ c.eval (f x) = 0).card ≤ c.natDegree := by
-  have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne c 0 hc0)
+  have : Nontrivial R := Polynomial.nontrivial_iff.mp (nontrivial_of_ne c 0 hc0)
   have : IsDomain R := NoZeroDivisors.to_isDomain R
   let s₀ : Finset α := s.filter fun x ↦ c.eval (f x) = 0
   have hinj₀ : Set.InjOn f (s₀ : Set α) :=
@@ -295,14 +295,14 @@ theorem rootMultiplicity_multiset_prod (a : R) (s : Multiset R[X]) (hs : ∀ p �
   rw [← count_roots, roots_multiset_prod s fun h0 ↦ hs 0 h0 rfl, Multiset.count_bind]
   simp [count_roots]
 
-/-- Over a commutative ring without zero divisors `K`, if `P = C c * s.prod` in `A[X]` and
-`P.map φ ≠ 0` for a ring homomorphism `φ : A →+* K`, then the root multiplicity of `P.map φ` at `a`
+/-- Over a commutative ring `R` without zero divisors, if `P = C c * s.prod` in `A[X]` and
+`P.map φ ≠ 0` for a ring homomorphism `φ : A →+* R`, then the root multiplicity of `P.map φ` at `a`
 equals the sum of the root multiplicities of `F.map φ` at `a` over `F ∈ s`. -/
 theorem rootMultiplicity_map_eq_sum {A : Type*} [CommSemiring A] {φ : A →+* R} {P : A[X]} {c : A}
     {s : Multiset A[X]} (hPeq : P = C c * s.prod) (hPmap : P.map φ ≠ 0) (a : R) :
     (P.map φ).rootMultiplicity a =
       (s.map fun F ↦ (F.map φ).rootMultiplicity a).sum := by
-  have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne _ _ hPmap)
+  have : Nontrivial R := Polynomial.nontrivial_iff.mp (nontrivial_of_ne _ _ hPmap)
   have : IsDomain R := NoZeroDivisors.to_isDomain R
   rw [hPeq, Polynomial.map_mul, map_C, ← coe_mapRingHom, map_multiset_prod] at hPmap ⊢
   have hc0 : C (φ c) ≠ 0 := left_ne_zero_of_mul hPmap
@@ -414,7 +414,7 @@ most `natDegree` times. -/
 theorem card_le_natDegree_of_forall_eval_eq (hp : p ≠ C c) (h : ∀ a ∈ s, p.eval a = c) :
     s.card ≤ p.natDegree := by
   have h0 : p - C c ≠ 0 := sub_ne_zero.mpr hp
-  have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne _ _ h0)
+  have : Nontrivial R := Polynomial.nontrivial_iff.mp (nontrivial_of_ne _ _ h0)
   have : IsDomain R := NoZeroDivisors.to_isDomain R
   rw [← natDegree_sub_C (a := c)]
   refine card_le_degree_of_subset_roots fun a ha ↦ ?_
@@ -426,7 +426,8 @@ the value `c` at each point of a set `s` of at least `natDegree` points is
 theorem Monic.eq_prod_X_sub_C_add_C (hm : p.Monic) (hp : 0 < p.natDegree)
     (h : ∀ a ∈ s, p.eval a = c) (hs : p.natDegree ≤ s.card) :
     p = ∏ a ∈ s, (X - C a) + C c := by
-  have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne p 0 (ne_zero_of_natDegree_gt hp))
+  have : Nontrivial R :=
+    Polynomial.nontrivial_iff.mp (nontrivial_of_ne p 0 (ne_zero_of_natDegree_gt hp))
   have : IsDomain R := NoZeroDivisors.to_isDomain R
   have hm' : (p - C c).Monic :=
     hm.sub_of_left (degree_C_le.trans_lt (natDegree_pos_iff_degree_pos.mp hp))
@@ -641,7 +642,8 @@ private theorem not_forall_map_pow_mul_map_pow_eq_one_of_ne_zero {R S : Type*} [
   -- to `1`, leaving `g (c ^ (d * n))`. Injectivity of `g` then forces `Q.eval c = 0`, so `P`
   -- vanishes everywhere.
   have hlink : g c ^ d * g' (c ^ n + 1) = g (c ^ d + 1) := by
-    rw [map_add, map_one, map_add, map_one, mul_add, mul_one, map_pow, h c hc0, map_pow, add_comm]
+    simp only [map_add, map_one, map_pow, mul_add, mul_one, h c hc0]
+    ac_rfl
   have hgeq : g ((c ^ n + 1) ^ d * (c ^ d + 1) ^ n) = g (c ^ (d * n)) := by
     rw [map_mul, map_pow, map_pow, ← hlink, mul_pow]
     calc g (c ^ n + 1) ^ d * ((g c ^ d) ^ n * g' (c ^ n + 1) ^ n)
@@ -731,7 +733,7 @@ theorem prod_X_sub_C_dvd_iff {R : Type*} [CommRing R] [NoZeroDivisors R] {s : Fi
     ∏ a ∈ s, (X - C a) ∣ f ↔ ∀ a ∈ s, f.IsRoot a := by
   rcases eq_or_ne f 0 with rfl | hf
   · simp
-  have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne f 0 hf)
+  have : Nontrivial R := Polynomial.nontrivial_iff.mp (nontrivial_of_ne f 0 hf)
   have : IsDomain R := NoZeroDivisors.to_isDomain R
   rw [prod_eq_multiset_prod, Multiset.prod_X_sub_C_dvd_iff_le_roots hf,
     Multiset.le_iff_subset s.nodup, Multiset.subset_iff]

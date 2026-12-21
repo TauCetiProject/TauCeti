@@ -139,8 +139,8 @@ theorem RootCondition.rho_ne_zero (h : m.RootCondition) : m.rho ≠ 0 := fun h0 
 /-- A complex root `z` of `ρ` is simple exactly when `ρ'(z) ≠ 0`. -/
 theorem rootMultiplicity_rho_map_eq_one_iff {z : ℂ} (hz : aeval z m.rho = 0) :
     rootMultiplicity z (m.rho.map (algebraMap ℝ ℂ)) = 1 ↔ aeval z (derivative m.rho) ≠ 0 := by
-  rw [rootMultiplicity_eq_one_iff, IsRoot.def, IsRoot.def, derivative_map, eval_map_algebraMap,
-    eval_map_algebraMap, eq_true hz, true_and]
+  rw [rootMultiplicity_eq_one_iff]
+  simp [IsRoot.def, derivative_map, eval_map_algebraMap, hz]
 
 /-- Under the root condition, a complex root `z` of `ρ` on the unit circle is simple:
 `ρ'(z) ≠ 0`. -/
