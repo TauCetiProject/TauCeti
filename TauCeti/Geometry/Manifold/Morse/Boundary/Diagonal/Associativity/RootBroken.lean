@@ -75,7 +75,6 @@ In the namespace `TauCeti`, for half-open charts of records of trees:
 
 * `exists_homeomorph_Ico_of_forall_fst_mem`: charts transfer between two sets of trees agreeing
   near the length of the broken tree.
-* `exists_homeomorph_Ico_of_homeomorph`: charts transfer along homeomorphisms.
 * `mem_closure_of_exists_homeomorph_Ico`: the broken tree at the end of a chart is a limit of
   trees.
 
@@ -317,24 +316,18 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_Icc
   have hκ (u : M × (ℝ × M)) : κ u = (u.1, (ε * u.2.1 + (x.1 - ε / 2), u.2.2)) := by
     simp [κ, Prod.map, affineHomeomorph_apply]
   have hκ₀ : κ (a₁, ((1 : ℝ) / 2, x.2)) = (a₁, x) := by rw [hκ, hx₀]
-  have hset : insert (a₁, ((1 : ℝ) / 2, x.2)) {w : M × (ℝ × M) |
+  have hset (u : M × (ℝ × M)) : u ∈ {w : M × (ℝ × M) |
       w.2 ∈ hZ₀.parametrizedPairSlice (hZ₁.prod (hZ₂.prod hZ₃)) (treeFamily G ε (x.1 - ε / 2))
-        p (b, c, d) ∧ φ₀ w.1 = φ₀ a₁ ∧ ∃ t, hZ₀.flow t w.1 = w.2.2} =
-      κ ⁻¹' insert (a₁, x) ({w | (w.2.2 ∈ hZ₀.flow.unstableSet p ∧
+        p (b, c, d) ∧ φ₀ w.1 = φ₀ a₁ ∧ ∃ t, hZ₀.flow t w.1 = w.2.2} ↔
+      κ u ∈ ({w | (w.2.2 ∈ hZ₀.flow.unstableSet p ∧
         w.2.2 ∈ hZ₁.flow.stableSet b ∧ G w.2 ∈ hZ₂.flow.stableSet c ∧
         G w.2 ∈ hZ₃.flow.stableSet d) ∧ φ₀ w.1 = φ₀ a₁ ∧ ∃ t, hZ₀.flow t w.1 = w.2.2} ∩
           {w | w.2.1 ∈ Icc (x.1 - ε / 2) (x.1 + ε / 2)}) := by
-    ext ⟨w₁, s, v⟩
-    rw [mem_preimage, mem_insert_iff, mem_insert_iff, ← hκ₀, κ.injective.eq_iff]
-    refine or_congr_right ?_
     simp only [mem_ofPred_eq, mem_inter_iff, mem_parametrizedPairSlice_treeFamily_iff hZ₁ hZ₂ hZ₃,
       hκ, ← hIcc]
     tauto
-  rw [hset] at hN₀ hN₀w
-  have hmap := Filter.image_mem_map (m := κ) hN₀w
-  rw [κ.isEmbedding.map_nhdsWithin_eq, κ.image_preimage, hκ₀] at hmap
-  exact ⟨κ '' N₀, δ, hδ, e₀.trans (κ.image N₀), by simpa [he₀] using hκ₀,
-    (image_mono hN₀).trans (κ.image_preimage _).subset, hmap⟩
+  rw [← hκ₀]
+  exact exists_homeomorph_Ico_of_homeomorph κ hset hset ⟨N₀, δ, hδ, e₀, he₀, hN₀, hN₀w⟩
 
 /-- **Half-open gluing charts at a tree broken at the root.** Let `Z₀` be a Morse–Smale
 pseudo-gradient adapted to a Morse function `φ₀`, `Z₁`, `Z₂` and `Z₃` pseudo-gradients adapted to
@@ -431,30 +424,6 @@ theorem mem_closure_of_exists_homeomorph_Ico {T : Set (ℝ × M)} {Q : M × (ℝ
   exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
     (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
     fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
-
-/-- **Half-open charts transfer along homeomorphisms.** If `z` has a neighbourhood in
-`insert z B` contained in `insert z A` and homeomorphic to a half-open interval `[0, δ)`, with `z`
-corresponding to `0`, then the same holds for `κ z`, `A'` and `B'`, for a homeomorphism `κ`
-carrying `A` and `B` onto `A'` and `B'`. -/
-theorem exists_homeomorph_Ico_of_homeomorph {X X' : Type*} [TopologicalSpace X]
-    [TopologicalSpace X'] (κ : X ≃ₜ X') {z : X} {A B : Set X} {A' B' : Set X'}
-    (hA : ∀ w, w ∈ A ↔ κ w ∈ A') (hB : ∀ w, w ∈ B ↔ κ w ∈ B')
-    (h : ∃ (N : Set X) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
-      (e ⟨0, left_mem_Ico.2 hδ⟩ : X) = z ∧ N ⊆ insert z A ∧ N ∈ 𝓝[insert z B] z) :
-    ∃ (N : Set X') (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
-      (e ⟨0, left_mem_Ico.2 hδ⟩ : X') = κ z ∧ N ⊆ insert (κ z) A' ∧
-        N ∈ 𝓝[insert (κ z) B'] (κ z) := by
-  obtain ⟨N, δ, hδ, e, he, hN, hNw⟩ := h
-  have hset {C : Set X} {C' : Set X'} (hC : ∀ w, w ∈ C ↔ κ w ∈ C') :
-      insert z C = κ ⁻¹' insert (κ z) C' := by
-    ext w
-    rw [mem_preimage, mem_insert_iff, mem_insert_iff, κ.injective.eq_iff, hC]
-  rw [hset hA] at hN
-  rw [hset hB] at hNw
-  have hmap := Filter.image_mem_map (m := κ) hNw
-  rw [κ.isEmbedding.map_nhdsWithin_eq, κ.image_preimage] at hmap
-  exact ⟨κ '' N, δ, hδ, e.trans (κ.image N), by simp [he],
-    (image_mono hN).trans (κ.image_preimage _).subset, hmap⟩
 
 /-! ### Trees broken at the root -/
 

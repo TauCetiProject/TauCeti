@@ -31,6 +31,8 @@ into a set `P`, its value at `0` lies in the closure of `P`.
   point into `P` sends `0` into the closure of `P`.
 * `TauCeti.mem_closure_of_injective_of_mem_insert`: a continuous injective map on `[0, δ)`
   starting at `c` and sending every point into `insert c S` puts `c` in the closure of `S`.
+* `TauCeti.exists_homeomorph_Ico_of_homeomorph`: a neighbourhood of `z` in `insert z B` inside
+  `insert z A` homeomorphic to `[0, δ)` transfers along a homeomorphism.
 -/
 
 public section
@@ -96,5 +98,29 @@ theorem mem_closure_of_injective_of_mem_insert {Z : Type*} [TopologicalSpace Z] 
     (hS : ∀ s, g s ∈ insert c S) : c ∈ closure S :=
   hg₀ ▸ mem_closure_of_forall_ne_zero hδ hg fun s hs ↦
     (hS s).resolve_left fun h ↦ hs (congrArg Subtype.val (hinj (h.trans hg₀.symm)))
+
+/-- **Half-open charts transfer along homeomorphisms.** If `z` has a neighbourhood in
+`insert z B` contained in `insert z A` and homeomorphic to a half-open interval `[0, δ)`, with `z`
+corresponding to `0`, then the same holds for `κ z`, `A'` and `B'`, for a homeomorphism `κ`
+carrying `A` and `B` onto `A'` and `B'`. -/
+theorem exists_homeomorph_Ico_of_homeomorph {X X' : Type*} [TopologicalSpace X]
+    [TopologicalSpace X'] (κ : X ≃ₜ X') {z : X} {A B : Set X} {A' B' : Set X'}
+    (hA : ∀ w, w ∈ A ↔ κ w ∈ A') (hB : ∀ w, w ∈ B ↔ κ w ∈ B')
+    (h : ∃ (N : Set X) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : X) = z ∧ N ⊆ insert z A ∧ N ∈ 𝓝[insert z B] z) :
+    ∃ (N : Set X') (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : X') = κ z ∧ N ⊆ insert (κ z) A' ∧
+        N ∈ 𝓝[insert (κ z) B'] (κ z) := by
+  obtain ⟨N, δ, hδ, e, he, hN, hNw⟩ := h
+  have hset {C : Set X} {C' : Set X'} (hC : ∀ w, w ∈ C ↔ κ w ∈ C') :
+      insert z C = κ ⁻¹' insert (κ z) C' := by
+    ext w
+    rw [mem_preimage, mem_insert_iff, mem_insert_iff, κ.injective.eq_iff, hC]
+  rw [hset hA] at hN
+  rw [hset hB] at hNw
+  have hmap := Filter.image_mem_map (m := κ) hNw
+  rw [κ.isEmbedding.map_nhdsWithin_eq, κ.image_preimage] at hmap
+  exact ⟨κ '' N, δ, hδ, e.trans (κ.image N), by simp [he],
+    (image_mono hN).trans (κ.image_preimage _).subset, hmap⟩
 
 end TauCeti

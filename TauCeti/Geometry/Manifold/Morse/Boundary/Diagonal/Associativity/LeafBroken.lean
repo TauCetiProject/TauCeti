@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.RootBroken
+import TauCeti.Topology.Instances.Real.IcoScale
 
 /-!
 # Gluing metric flow trees broken at a leaf
@@ -89,12 +90,6 @@ namespace IsAdaptedPseudoGradient
 
 variable {ψ φ φ₁ φ₂ : M → ℝ} {W Z Z₁ Z₂ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
-/-- The orbits of `-Z` are those of `Z`. -/
-private theorem exists_neg_flow_eq_iff (hZ : IsAdaptedPseudoGradient φ Z) (hφ : IsMorse 𝓘(ℝ, E) φ)
-    (w v : M) : (∃ t, (hZ.neg hφ).flow t w = v) ↔ ∃ t, hZ.flow t w = v := by
-  rw [hZ.neg_flow hφ]
-  exact ⟨fun ⟨t, h⟩ ↦ ⟨-t, h⟩, fun ⟨t, h⟩ ↦ ⟨-t, by rwa [Flow.reverse_apply, neg_neg]⟩⟩
-
 /-- **Half-open gluing charts at a tree broken at a leaf starting at the root vertex.** Let `W` be
 a pseudo-gradient adapted to a Morse function `ψ`, `Z` a Morse–Smale pseudo-gradient adapted to a
 Morse function `φ`, `Z₁` and `Z₂` pseudo-gradients adapted to `φ₁` and `φ₂`, and `G : ℝ × M → M` a
@@ -160,7 +155,7 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_rootLeaf
       ((w.2.2 ∈ hZ.flow.stableSet q ∧ w.2.2 ∈ hW.flow.unstableSet p ∧
         G w.2 ∈ hZ₁.flow.stableSet c ∧ G w.2 ∈ hZ₂.flow.stableSet d) ∧
         φ w.1 = φ b₁ ∧ ∃ t, hZ.flow t w.1 = w.2.2) := by
-    rw [hu, hs, Pi.neg_apply, Pi.neg_apply, neg_inj, exists_neg_flow_eq_iff hZ hφ]
+    rw [hu, hs, Pi.neg_apply, Pi.neg_apply, neg_inj, hZ.exists_neg_flow_eq_iff hφ]
   simp only [hiff] at hN hNw
   exact ⟨N, δ, hδ, e, he, hN, hNw⟩
 
@@ -270,7 +265,7 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_innerLeaf
       ((G' w.2 ∈ hW.flow.unstableSet p ∧ G' w.2 ∈ hZ₁.flow.stableSet q ∧
         G (w.2.1, G' w.2) ∈ hZ.flow.stableSet r ∧ G (w.2.1, G' w.2) ∈ hZ₂.flow.stableSet d) ∧
         φ w.1 = φ c₁ ∧ ∃ t, hZ.flow t w.1 = G (w.2.1, G' w.2)) := by
-    rw [hu, hs, Pi.neg_apply, Pi.neg_apply, neg_inj, exists_neg_flow_eq_iff hZ hφ, hGG' w.2]
+    rw [hu, hs, Pi.neg_apply, Pi.neg_apply, neg_inj, hZ.exists_neg_flow_eq_iff hφ, hGG' w.2]
     tauto
   -- The records of the trees from `p` to `q`, `r` and `d`.
   let P : M × (ℝ × M) → Prop := fun w ↦ (w.2.2 ∈ hW.flow.unstableSet p ∧
@@ -292,14 +287,6 @@ variable {f₀ f₁ f₂ f₃ g g' : M → ℝ} {X₀ X₁ X₂ X₃ Y Y' : (x :
   {hX₂ : IsAdaptedPseudoGradient f₂ X₂} {hX₃ : IsAdaptedPseudoGradient f₃ X₃}
   {hY : IsAdaptedPseudoGradient g Y} {hY' : IsAdaptedPseudoGradient g' Y'}
   {p q r s b b₁ : M} {x : ℝ × M}
-
-/-- The flow of `Y` for the time `t` undoes its flow for the time `-t`. -/
-private theorem flow_fst_flow_neg_fst (y : ℝ × M) : hY.flow y.1 (hY.flow (-y.1) y.2) = y.2 := by
-  rw [← Flow.map_add, add_neg_cancel, Flow.map_zero_apply]
-
-/-- The flow of `Y` for the time `-t` undoes its flow for the time `t`. -/
-private theorem flow_neg_fst_flow_fst (y : ℝ × M) : hY.flow (-y.1) (hY.flow y.1 y.2) = y.2 := by
-  rw [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply]
 
 /-- The map `(t, v) ↦ Φ_Y^{-t}(v)` is smooth. -/
 private theorem contMDiff_flow_neg_fst :
@@ -368,7 +355,8 @@ theorem exists_homeomorph_Ico_of_firstLeaf_of_neg (h : IsMorseSmaleTree hX₀ hX
       hY.flow (-y.1) y.2 ∈ hX₁.flow.stableSet q ∧ hY.flow (-y.1) y.2 ∈ hX₂.flow.stableSet r)
     (fun _ hy ↦ hmem (le_of_lt hy))
     (h₁.exists_homeomorph_Ico_of_tree_innerLeaf hX₀ hf₀ hX₃ hf₁ hX₂ contMDiff_flow_neg_fst
-      hY.contMDiff_flow_uncurry flow_fst_flow_neg_fst flow_neg_fst_flow_fst
+      hY.contMDiff_flow_uncurry (fun y ↦ hY.flow.map_apply_map_neg y.1 y.2)
+      (fun y ↦ hY.flow.map_neg_apply_map y.1 y.2)
       (fun _ _ _ _ _ hy hu hb hc hd ↦
         h.isTreeTransverseAt_of_fst_neg ((hmem (le_of_lt hy)).2 ⟨hu, hb, hc, hd⟩) hy)
       (Iio_mem_nhds hneg) hbq (by omega) hb₁ ((hmem hneg.le).1 hx))
@@ -403,7 +391,8 @@ theorem exists_homeomorph_Ico_of_secondLeaf_of_pos (h : IsMorseSmaleTree hX₀ h
       hY'.flow y.1 y.2 ∈ hX₂.flow.stableSet r ∧ hY'.flow y.1 y.2 ∈ hX₃.flow.stableSet s)
     (fun _ hy ↦ hmem (le_of_lt hy))
     (h₂.exists_homeomorph_Ico_of_tree_innerLeaf hX₀ hf₀ hX₁ hf₂ hX₃ hY'.contMDiff_flow_uncurry
-      contMDiff_flow_neg_fst flow_neg_fst_flow_fst flow_fst_flow_neg_fst
+      contMDiff_flow_neg_fst (fun y ↦ hY'.flow.map_neg_apply_map y.1 y.2)
+      (fun y ↦ hY'.flow.map_apply_map_neg y.1 y.2)
       (fun _ _ _ _ _ hy hu hb hc hd ↦
         h.isTreeTransverseAt_of_fst_pos ((hmem (le_of_lt hy)).2 ⟨hu, hb, hc, hd⟩) hy)
       (Ioi_mem_nhds hpos) hbr hp hb₁ ((hmem hpos.le).1 hx))
@@ -440,7 +429,8 @@ theorem exists_homeomorph_Ico_of_secondLeaf_of_neg (h : IsMorseSmaleTree hX₀ h
     (fun _ hy ↦ (hmem (le_of_lt hy)).trans
       (and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_comm))
     (h₂.exists_homeomorph_Ico_of_tree_innerLeaf hX₀ hf₀ hX₃ hf₂ hX₁ contMDiff_flow_neg_fst
-      hY.contMDiff_flow_uncurry flow_fst_flow_neg_fst flow_neg_fst_flow_fst
+      hY.contMDiff_flow_uncurry (fun y ↦ hY.flow.map_apply_map_neg y.1 y.2)
+      (fun y ↦ hY.flow.map_neg_apply_map y.1 y.2)
       (fun _ _ _ _ _ hy hu hb hc hd ↦
         (h.isTreeTransverseAt_of_fst_neg ((hmem (le_of_lt hy)).2 ⟨hu, hb, hd, hc⟩) hy).swap_inner)
       (Iio_mem_nhds hneg) hbr (by omega) hb₁ ⟨hx'.1, hx'.2.1, hx'.2.2.2, hx'.2.2.1⟩)
@@ -477,7 +467,8 @@ theorem exists_homeomorph_Ico_of_thirdLeaf_of_pos (h : IsMorseSmaleTree hX₀ hX
     (fun _ hy ↦ (hmem (le_of_lt hy)).trans
       (and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_comm))
     (h₃.exists_homeomorph_Ico_of_tree_innerLeaf hX₀ hf₀ hX₁ hf₃ hX₂ hY'.contMDiff_flow_uncurry
-      contMDiff_flow_neg_fst flow_neg_fst_flow_fst flow_fst_flow_neg_fst
+      contMDiff_flow_neg_fst (fun y ↦ hY'.flow.map_neg_apply_map y.1 y.2)
+      (fun y ↦ hY'.flow.map_apply_map_neg y.1 y.2)
       (fun _ _ _ _ _ hy hu hb hc hd ↦
         (h.isTreeTransverseAt_of_fst_pos ((hmem (le_of_lt hy)).2 ⟨hu, hb, hd, hc⟩) hy).swap_inner)
       (Ioi_mem_nhds hpos) hbs (by omega) hb₁ ⟨hx'.1, hx'.2.1, hx'.2.2.2, hx'.2.2.1⟩)
