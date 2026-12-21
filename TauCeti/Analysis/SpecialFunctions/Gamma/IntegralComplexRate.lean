@@ -371,13 +371,13 @@ private theorem eqOn_cpow_mul_exp_neg_mul_rpow_inv_pow (k : ℝ) (z : ℂ) (n : 
     EqOn (fun t : ℝ => (t : ℂ) ^ ((1 + n / k : ℂ) - 1) * exp (-(z * t)))
       (fun t : ℝ => (((t ^ k⁻¹) ^ n : ℝ) : ℂ) * exp (-(z * t))) (Ioi 0) := by
   intro t ht
-  simp only [Real.rpow_inv_pow_eq (le_of_lt ht), ofReal_cpow (le_of_lt ht)]
-  push_cast
-  rfl
+  simp only [Real.rpow_inv_pow_eq (le_of_lt ht), ofReal_cpow (le_of_lt ht), ofReal_sub, ofReal_add,
+    ofReal_one, ofReal_div, ofReal_natCast]
 
 private theorem re_one_add_natCast_div_pos {k : ℝ} (hk : 0 ≤ k) (n : ℕ) :
     0 < (1 + n / k : ℂ).re := by
-  have h : (1 + n / k : ℂ) = ((1 + n / k : ℝ) : ℂ) := by push_cast; rfl
+  have h : (1 + n / k : ℂ) = ((1 + n / k : ℝ) : ℂ) := by
+    rw [ofReal_add, ofReal_one, ofReal_div, ofReal_natCast]
   rw [h, ofReal_re]
   positivity
 
@@ -406,9 +406,7 @@ theorem integral_exp_mul_rpow_inv_pow_mul_exp_neg_mul_Ioi {k : ℝ} (hk : 0 ≤ 
       Real.Gamma (1 + n / k) * exp (-(u * n / k)) := by
   obtain ⟨hu₁, hu₂⟩ := abs_lt.1 hu
   have hΓ : (Real.Gamma (1 + n / k) : ℂ) = Gamma (1 + n / k) := by
-    rw [← Gamma_ofReal]
-    push_cast
-    rfl
+    rw [← Gamma_ofReal, ofReal_add, ofReal_one, ofReal_div, ofReal_natCast]
   rw [hΓ, integral_const_mul, integral_rpow_inv_pow_mul_exp_neg_mul_Ioi hk (exp_re_pos hu),
     cpow_def_of_ne_zero (exp_ne_zero u),
     log_exp (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos]), mul_left_comm, ← exp_add]
