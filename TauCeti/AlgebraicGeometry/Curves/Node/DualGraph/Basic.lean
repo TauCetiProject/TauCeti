@@ -116,6 +116,13 @@ theorem coe_blowupComponent (v : irreducibleComponents (X.singularLocus K).blowu
     (X.blowupComponent v : Set (X.singularLocus K).blowup) = v :=
   coe_componentOpen _ v
 
+/-- A point in a component open of the blowup lies in the underlying irreducible component. -/
+@[simp]
+theorem mem_blowupComponent (v : irreducibleComponents (X.singularLocus K).blowup)
+    {x : (X.singularLocus K).blowup} :
+    x ∈ X.blowupComponent v ↔ x ∈ (v : Set (X.singularLocus K).blowup) :=
+  mem_componentOpen _ v
+
 /-- A component of the blowup is a scheme over `K` through the blowup morphism to the curve. -/
 instance blowupComponentOver (v : irreducibleComponents (X.singularLocus K).blowup) :
     (X.blowupComponent v).toScheme.Over (Spec (.of K)) :=
@@ -134,8 +141,7 @@ subscheme of a regular scheme. -/
 instance isIntegral_blowupComponent (v : irreducibleComponents (X.singularLocus K).blowup) :
     IsIntegral (X.blowupComponent v).toScheme := by
   have : IsReduced (X.singularLocus K).blowup := isReduced_of_isReduced_stalk _
-  have : IrreducibleSpace (X.blowupComponent v) :=
-    Subtype.irreducibleSpace ((X.coe_blowupComponent v).symm ▸ v.property.1)
+  have : IrreducibleSpace (X.blowupComponent v) := irreducibleSpace_componentOpen _ v
   exact isIntegral_of_irreducibleSpace_of_isReduced _
 
 /-- A component of the blowup is proper over `K`: it is also closed in the blowup, which is finite
@@ -161,10 +167,7 @@ theorem topologicalKrullDim_blowupComponent_le_one
 variable (K) in
 /-- The components of the blowup cover it: every point lies on its own irreducible component. -/
 theorem iSup_blowupComponent_eq_top : ⨆ v, X.blowupComponent (K := K) v = ⊤ :=
-  eq_top_iff.mpr fun b _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
-    ⟨irreducibleComponentOf b, by
-      rw [← SetLike.mem_coe, X.coe_blowupComponent]
-      exact mem_irreducibleComponentOf b⟩
+  iSup_componentOpen_eq_top (fun _ ↦ inferInstance)
 
 variable (K) in
 /-- Distinct components of the blowup are disjoint: each point lies on exactly one of them, as
@@ -172,9 +175,8 @@ the blowup is regular. -/
 theorem pairwise_disjoint_blowupComponent :
     _root_.Pairwise (Function.onFun Disjoint (X.blowupComponent (K := K))) :=
   fun v w hvw ↦ disjoint_iff.mpr <| eq_bot_iff.mpr fun _ ⟨hv, hw⟩ ↦ by
-    rw [X.coe_blowupComponent] at hv hw
-    exact (hvw <| (irreducibleComponentOf_eq_iff.mpr hv).symm.trans
-      (irreducibleComponentOf_eq_iff.mpr hw)).elim
+    exact (hvw <| (irreducibleComponentOf_eq_iff.mpr ((X.mem_blowupComponent v).mp hv)).symm.trans
+      (irreducibleComponentOf_eq_iff.mpr ((X.mem_blowupComponent w).mp hw))).elim
 
 /-- The cohomology of the structure sheaf of a component of the blowup is finite-dimensional: the
 component is a proper integral scheme of dimension at most one. -/

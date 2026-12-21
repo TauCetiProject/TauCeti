@@ -364,6 +364,27 @@ def componentOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
     (c : irreducibleComponents Z.carrier) : (componentOpen hStalks c : Set Z) = c :=
   (rfl)
 
+/-- A point belongs to a component open exactly when it belongs to its underlying component. -/
+@[simp] theorem mem_componentOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
+    (c : irreducibleComponents Z.carrier) {x : Z} :
+    x ∈ componentOpen hStalks c ↔ x ∈ (c : Set Z) :=
+  Iff.rfl
+
+/-- The irreducible component opens cover the scheme. -/
+theorem iSup_componentOpen_eq_top {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x))) :
+    ⨆ c, componentOpen hStalks c = ⊤ :=
+  eq_top_iff.mpr fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
+    ⟨⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩,
+      (mem_componentOpen _ _).mpr mem_irreducibleComponent⟩
+
+/-- The open subscheme on an irreducible component is irreducible. -/
+theorem irreducibleSpace_componentOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
+    (c : irreducibleComponents Z.carrier) : IrreducibleSpace (componentOpen hStalks c) :=
+  Subtype.irreducibleSpace ((coe_componentOpen hStalks c).symm ▸ c.property.1)
+
 /-- A connected topological space with open irreducible components is irreducible. -/
 private lemma irreducibleSpace_of_connected_of_open_components {α : Type*} [TopologicalSpace α]
     [ConnectedSpace α] (hOpen : ∀ c : irreducibleComponents α, IsOpen (c : Set α)) :

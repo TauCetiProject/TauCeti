@@ -164,7 +164,7 @@ private lemma isIso_morphismRestrict_fromNormalization_of_irreducibleComponent
     IsIso (U.ι.fromNormalization ∣_ componentOpen (fun _ ↦ inferInstance) c) := by
   let V := componentOpen (fun _ ↦ inferInstance) c
   have hV : (V : Set Y) = c := coe_componentOpen _ c
-  have : IrreducibleSpace V.toScheme := Subtype.irreducibleSpace (hV.symm ▸ c.property.1)
+  have : IrreducibleSpace V.toScheme := irreducibleSpace_componentOpen _ c
   have : IsIntegral V.toScheme := isIntegral_of_irreducibleSpace_of_isReduced _
   have : IsNormalScheme V.toScheme := IsNormalScheme.of_isOpenImmersion V.ι
   have hne : Nonempty (U.ι ⁻¹ᵁ V).toScheme := by
@@ -187,13 +187,7 @@ subscheme. -/
 theorem Opens.isIso_fromNormalization_of_dense {Y : Scheme.{u}} [IsLocallyNoetherian Y]
     [IsNormalScheme Y] (U : Y.Opens)
     (hU : Dense (U : Set Y)) : IsIso U.ι.fromNormalization := by
-  have hcov : ⨆ c, componentOpen (Z := Y) (fun _ ↦ inferInstance) c = ⊤ :=
-    eq_top_iff.mpr fun y _ ↦ by
-      obtain ⟨c, hc, hyc⟩ := exists_mem_irreducibleComponents_subset_of_isIrreducible {y}
-        isIrreducible_singleton
-      refine TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨c, hc⟩, ?_⟩
-      rw [← SetLike.mem_coe, coe_componentOpen]
-      exact hyc rfl
+  have hcov := iSup_componentOpen_eq_top (Z := Y) (fun _ ↦ inferInstance)
   rw [← MorphismProperty.isomorphisms.iff]
   exact (IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := .isomorphisms Scheme) _ hcov).mpr
     (isIso_morphismRestrict_fromNormalization_of_irreducibleComponent U hU)
