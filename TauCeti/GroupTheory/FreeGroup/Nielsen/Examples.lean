@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Defs
 public import TauCeti.GroupTheory.FreeGroup.Nielsen.Theorem
+import TauCeti.GroupTheory.FreeGroup.TwoGenerator
 
 /-!
 # Examples of elementary Nielsen automorphisms and Nielsen reduction
@@ -35,8 +35,8 @@ automorphisms and show which hypotheses of Nielsen reduction and Nielsen's theor
 
 * `TauCeti.FreeGroup.not_isNielsenReduced_of_mul_of_of`: `(x₀ x₁, x₁)` is not Nielsen reduced.
 * `TauCeti.FreeGroup.isNielsenReduced_of_sq_of`: `(x₀², x₁)` is Nielsen reduced.
-* `TauCeti.FreeGroup.injective_lift_of_sq_of`, `TauCeti.FreeGroup.not_surjective_lift_of_sq_of`:
-  the endomorphism `x₀ ↦ x₀²`, `x₁ ↦ x₁` of `F₂` is injective and not surjective.
+* `TauCeti.FreeGroup.not_surjective_lift_of_sq_of`: the endomorphism `x₀ ↦ x₀²`, `x₁ ↦ x₁` of
+  `F₂`, which is injective (`FreeGroup.injective_lift_of_pow_of_ne`), is not surjective.
 * `TauCeti.FreeGroup.closure_swap_invertAut_nielsenMul_eq_top`: three generators of `Aut(F₂)`.
 
 ## References
@@ -130,29 +130,20 @@ theorem isNielsenReduced_of_sq_of : IsNielsenReduced ![of (0 : Fin 2) ^ 2, of 1]
   · exact h₂ u (mem_signedEntries_pair_iff.1 hu) v (mem_signedEntries_pair_iff.1 hv) w
       (mem_signedEntries_pair_iff.1 hw)
 
-/-- `x₀²` and `x₁` freely generate a subgroup of `F₂`: the endomorphism `x₀ ↦ x₀²`, `x₁ ↦ x₁` is
-injective. -/
-theorem injective_lift_of_sq_of : Function.Injective (lift ![of (0 : Fin 2) ^ 2, of 1]) :=
+/-- `x₀²` and `x₁` freely generate a subgroup of `F₂`, by Nielsen reduction: the endomorphism
+`x₀ ↦ x₀²`, `x₁ ↦ x₁` is injective. This is also `FreeGroup.injective_lift_of_pow_of_ne`. -/
+example : Function.Injective (lift ![of (0 : Fin 2) ^ 2, of 1]) :=
   isNielsenReduced_of_sq_of.injective_lift_iff.2
     ⟨fun i j h => by fin_cases i <;> fin_cases j <;> revert h <;> decide, fun i j hij => by
       fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | decide⟩
 
-/-- `x₀²` and `x₁` generate a proper subgroup of `F₂`: it does not contain `x₀`, whose exponent
-sum in `x₀` is odd. -/
-theorem of_zero_notMem_closure_of_sq_of :
-    of 0 ∉ Subgroup.closure (Set.range ![of (0 : Fin 2) ^ 2, of 1]) := by
-  -- The exponent sum in `x₀` modulo two.
-  let χ : FreeGroup (Fin 2) →* Multiplicative (ZMod 2) := lift ![Multiplicative.ofAdd 1, 1]
-  have hle : Subgroup.closure (Set.range ![of (0 : Fin 2) ^ 2, of 1]) ≤ χ.ker := by
-    rw [Subgroup.closure_le]
-    rintro _ ⟨i, rfl⟩
-    fin_cases i <;> rw [SetLike.mem_coe, MonoidHom.mem_ker] <;> decide
-  exact fun h => absurd (hle h) (by rw [MonoidHom.mem_ker]; decide)
-
-/-- `x₀²` and `x₁` do not generate `F₂`. -/
+/-- `x₀²` and `x₁` do not generate `F₂`: the subgroup they generate does not contain `x₀`
+(`FreeGroup.of_notMem_closure_of_pow_of_ne`), whose exponent sum in `x₀` is odd. -/
 theorem closure_range_of_sq_of_ne_top :
-    Subgroup.closure (Set.range ![of (0 : Fin 2) ^ 2, of 1]) ≠ ⊤ :=
-  fun h => of_zero_notMem_closure_of_sq_of (h ▸ Subgroup.mem_top _)
+    Subgroup.closure (Set.range ![of (0 : Fin 2) ^ 2, of 1]) ≠ ⊤ := by
+  rw [Matrix.range_cons_cons_empty]
+  exact fun h => of_notMem_closure_of_pow_of_ne (zero_ne_one (α := Fin 2))
+    (by decide : (2 : ℕ) ≠ 1) (h ▸ Subgroup.mem_top _)
 
 /-- The endomorphism `x₀ ↦ x₀²`, `x₁ ↦ x₁` of `F₂`, which is injective, is not surjective. -/
 theorem not_surjective_lift_of_sq_of :
