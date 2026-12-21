@@ -56,8 +56,8 @@ def rightDerivedFunctorPlusMapDerivedCategoryPlusUnith
   TwoSquare.hComp G.rightDerivedFunctorPlusUnith F.mapDerivedCategoryPlusFactorsh.inv
 
 /-- The postcomposition unit applies the exact derived functor to the original unit,
-after identifying the two localized homotopy-category functors. -/
-@[simp]
+after identifying the two localized homotopy-category functors. This equation is not a simp
+lemma: preserving the unit component lets the native composition-factorization rules match. -/
 lemma rightDerivedFunctorPlusMapDerivedCategoryPlusUnith_app
     (G : A ⥤ C) [G.Additive] [EnoughInjectives A]
     (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
