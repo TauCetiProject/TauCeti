@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Algebra.Lie.InvariantForm
 public import TauCeti.Algebra.Lie.Basic
@@ -15,11 +14,12 @@ import TauCeti.LinearAlgebra.Dual.PosDef
 /-!
 # Inner products on the centralizer of an element
 
-Let `B` be an invariant inner product on a finite-dimensional real Lie algebra `L`, given through
-its inverse `K : L* → L` (so `B (K ν) = ν`, and `ν ↦ ν (K ν)` is the squared norm on `L*`), as for
-the Lie algebra of a compact Lie group. For `p ∈ L` the centralizer `L_p = {X | ⁅X, p⁆ = 0}` is the
-`B`-orthogonal complement of the image `⁅p, L⁆` of `ad p`, so the covectors vanishing on `⁅p, L⁆`
-are those of the form `B X` with `X ∈ L_p`.
+Let `B` be an invariant inner product on a finite-dimensional Lie algebra `L` over a partially
+ordered field `𝕜`, such as `ℝ`, given through its inverse `K : L* → L` (so `B (K ν) = ν`, and
+`ν ↦ ν (K ν)` is the squared norm on `L*`), as for the Lie algebra of a compact Lie group. For
+`p ∈ L` the centralizer `L_p = {X | ⁅X, p⁆ = 0}` is the `B`-orthogonal complement of the image
+`⁅p, L⁆` of `ad p`, so the covectors vanishing on `⁅p, L⁆` are those of the form `B X` with
+`X ∈ L_p`.
 
 This file shows that the restriction of `B` to `L_p` is the inner product matching this
 identification: for every linear injection `ι : L' → L` onto `L_p`, the inverse `K'` of the
@@ -47,23 +47,23 @@ open Function
 
 namespace TauCeti
 
-variable {L L' : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L]
-  [AddCommGroup L'] [Module ℝ L'] [FiniteDimensional ℝ L']
-  {B : LinearMap.BilinForm ℝ L} {K : Dual ℝ L →ₗ[ℝ] L}
+variable {𝕜 L L' : Type*} [Field 𝕜] [PartialOrder 𝕜] [LieRing L] [LieAlgebra 𝕜 L]
+  [FiniteDimensional 𝕜 L] [AddCommGroup L'] [Module 𝕜 L'] [FiniteDimensional 𝕜 L']
+  {B : LinearMap.BilinForm 𝕜 L} {K : Dual 𝕜 L →ₗ[𝕜] L}
 
 /-- **The inner product of the centralizer.** Let `B` be an invariant bilinear form on a
-finite-dimensional real Lie algebra `L` with inverse `K : L* → L`, `B (K ν) = ν`, which is
-symmetric and positive definite. Let `ι : L' → L` be a linear injection onto the centralizer `L_p`
-of `p ∈ L`. Then there is a symmetric positive definite `K' : L'* → L'`, the inverse of the
-restriction of `B` to `L'`, such that `ι (K' (ν ∘ ι)) = K ν` for every covector `ν` vanishing on the
-image `⁅p, L⁆` of `ad p`. -/
+finite-dimensional Lie algebra `L` over a partially ordered field `𝕜` with inverse `K : L* → L`,
+`B (K ν) = ν`, which is symmetric and positive definite. Let `ι : L' → L` be a linear injection
+onto the centralizer `L_p` of `p ∈ L`. Then there is a symmetric positive definite
+`K' : L'* → L'`, the inverse of the restriction of `B` to `L'`, such that `ι (K' (ν ∘ ι)) = K ν`
+for every covector `ν` vanishing on the image `⁅p, L⁆` of `ad p`. -/
 theorem exists_comp_eq_of_range_eq_lieAnnihilator (hB : B.lieInvariant L)
-    (hKB : ∀ ν, B (K ν) = ν) (hK : ∀ ν ν' : Dual ℝ L, ν (K ν') = ν' (K ν))
-    (hKpos : ∀ ν : Dual ℝ L, ν ≠ 0 → 0 < ν (K ν)) {p : L} {ι : L' →ₗ[ℝ] L} (hι : Injective ι)
-    (hrange : LinearMap.range ι = (lieAnnihilator ℝ L p).toSubmodule) :
-    ∃ K' : Dual ℝ L' →ₗ[ℝ] L', (∀ ν ν' : Dual ℝ L', ν (K' ν') = ν' (K' ν)) ∧
-      (∀ ν : Dual ℝ L', ν ≠ 0 → 0 < ν (K' ν)) ∧
-      ∀ ν ∈ (LinearMap.range (LieAlgebra.ad ℝ L p)).dualAnnihilator, ι (K' (ν ∘ₗ ι)) = K ν := by
+    (hKB : ∀ ν, B (K ν) = ν) (hK : ∀ ν ν' : Dual 𝕜 L, ν (K ν') = ν' (K ν))
+    (hKpos : ∀ ν : Dual 𝕜 L, ν ≠ 0 → 0 < ν (K ν)) {p : L} {ι : L' →ₗ[𝕜] L} (hι : Injective ι)
+    (hrange : LinearMap.range ι = (lieAnnihilator 𝕜 L p).toSubmodule) :
+    ∃ K' : Dual 𝕜 L' →ₗ[𝕜] L', (∀ ν ν' : Dual 𝕜 L', ν (K' ν') = ν' (K' ν)) ∧
+      (∀ ν : Dual 𝕜 L', ν ≠ 0 → 0 < ν (K' ν)) ∧
+      ∀ ν ∈ (LinearMap.range (LieAlgebra.ad 𝕜 L p)).dualAnnihilator, ι (K' (ν ∘ₗ ι)) = K ν := by
   obtain ⟨K', hK', hK'pos, hK'K⟩ := K.exists_symm_posDef_apply_comp_eq hK hKpos hι
   refine ⟨K', hK', hK'pos, fun ν hν ↦ ?_⟩
   -- `K` is also a left inverse of `B`.
