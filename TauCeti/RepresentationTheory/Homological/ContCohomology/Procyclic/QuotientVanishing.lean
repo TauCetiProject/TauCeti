@@ -41,12 +41,12 @@ variable {G M N : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [AddCommGroup N] [DistribMulAction G N]
 
 /-- If the difference of a topological generator with the identity is surjective on the
-kernel and quotient of a surjective equivariant map, first continuous cohomology vanishes. -/
+quotient of a surjective equivariant map and its image contains the kernel, first continuous
+cohomology vanishes. -/
 theorem subsingleton_H1_of_surjective_smul_sub_of_quotient {g : G}
     (hg : Dense (Subgroup.zpowers g : Set G)) (f : M →+[G] N)
     (hf : Function.Surjective f)
-    (hker : Set.SurjOn (fun m : M ↦ g • m - m)
-      (f.toAddMonoidHom.ker : Set M) (f.toAddMonoidHom.ker : Set M))
+    (hker : (f.toAddMonoidHom.ker : Set M) ⊆ Set.range (fun m : M ↦ g • m - m))
     (hN : Function.Surjective fun n : N ↦ g • n - n) :
     Subsingleton (H1 G M) :=
   subsingleton_H1_of_dense_zpowers_of_surjective hg
