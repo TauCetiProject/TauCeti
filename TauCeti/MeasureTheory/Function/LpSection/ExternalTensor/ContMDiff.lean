@@ -22,6 +22,13 @@ The statement allows any charts on `M × N` for which `σ` is smooth: the produc
 Euclidean charts `TauCeti.prodEuclideanChartedSpace` for which pseudodifferential operators on
 `M × N` are defined. Examples of such sections are `ContMDiffSection.externalTensorComplex`, and
 its reading `ContMDiffSection.prodEuclideanChartedSpace` in Euclidean charts.
+
+The classes `[u] ⊠ [v]` span a dense subspace of `L²(V ⊠ W, μ ⊗ ν)`
+(`ContMDiffSection.dense_span_prodTmul_toLp`), since smooth sections are dense in `L²(V, μ)` and
+`L²(W, ν)` and `L²(V ⊠ W, μ ⊗ ν)` is their completed Hilbert tensor product
+(`TauCeti.LpSection.completedTensorProdEquiv`). So a bounded operator out of
+`L²(V ⊠ W, μ ⊗ ν)` is determined by its values on these classes, and those of its properties that
+pass to closed spans can be checked on them.
 -/
 
 public section
@@ -72,5 +79,34 @@ theorem toLp_eq_prodTmul
     Measure.quasiMeasurePreserving_fst.ae (coeFn_toLp 2 μ u),
     Measure.quasiMeasurePreserving_snd.ae (coeFn_toLp 2 ν v)] with p h₁ h₂ h₃ h₄
   rw [h₁, h₂, h₃, h₄, hσ]
+
+/-- **Smooth pure tensors are dense.** The classes `[u] ⊠ [v]`
+(`TauCeti.LpSection.prodTmul`) of the pointwise tensors of smooth sections `u` of `V` and `v` of
+`W` span a dense subspace of `L²(V ⊠ W, μ ⊗ ν)`. -/
+theorem dense_span_prodTmul_toLp [FiniteDimensional ℝ EM] [IsManifold I ∞ M]
+    [ContMDiffVectorBundle ∞ F V I] [FiniteDimensional ℝ EN] [IsManifold J ∞ N]
+    [ContMDiffVectorBundle ∞ G W J] :
+    Dense (Submodule.span ℂ (Set.range fun p : Cₛ^∞⟮I; F, V⟯ × Cₛ^∞⟮J; G, W⟯ ↦
+      LpSection.prodTmul (toLp 2 μ p.1) (toLp 2 ν p.2)) :
+        Set (LpSection ℂ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) 2 (μ.prod ν))) := by
+  -- The span is the image under the unitary `U` of the span of the pure tensors `[u] ⊗ [v]` in
+  -- the completed tensor product, which is dense.
+  have h := TensorProduct.dense_span_coe_tmul_of_denseRange (𝕜 := ℂ)
+    (denseRange_toLp 2 μ (I := I) (F := F) (E := V) ENNReal.ofNat_ne_top)
+    (denseRange_toLp 2 ν (I := J) (F := G) (E := W) ENNReal.ofNat_ne_top)
+  rw [← Submodule.dense_iff_topologicalClosure_eq_top] at h
+  set U := LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := F) (V := V) (G := G) (W := W)
+    (μ := μ) (ν := ν)
+  have hspan : Submodule.span ℂ (Set.range fun p : Cₛ^∞⟮I; F, V⟯ × Cₛ^∞⟮J; G, W⟯ ↦
+      LpSection.prodTmul (toLp 2 μ p.1) (toLp 2 ν p.2)) =
+      (Submodule.span ℂ (Set.range fun p : Cₛ^∞⟮I; F, V⟯ × Cₛ^∞⟮J; G, W⟯ ↦
+        ((toLp 2 μ p.1 ⊗ₜ[ℂ] toLp 2 ν p.2 : _ ⊗[ℂ] _) : UniformSpace.Completion _))).map
+        U.toLinearEquiv.toLinearMap := by
+    rw [Submodule.map_span, ← Set.range_comp]
+    congr 1
+    ext p
+    simp [U]
+  rw [hspan, Submodule.map_coe]
+  exact U.toHomeomorph.surjective.denseRange.dense_image U.continuous h
 
 end ContMDiffSection

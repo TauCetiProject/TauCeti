@@ -22,7 +22,9 @@ product `E ⊗[𝕜] F` the inner product with `⟪x ⊗ₜ y, x' ⊗ₜ y'⟫ =
 space, whether or not `E` and `F` are complete. This file develops the core API and bounded
 operators on it.
 
-* The pure tensors `x ⊗ₜ y` span a dense subspace (`TensorProduct.dense_span_coe_tmul`), so a
+* The pure tensors `x ⊗ₜ y` span a dense subspace (`TensorProduct.dense_span_coe_tmul`), as do
+  those with `x` and `y` in dense families of the factors
+  (`TensorProduct.dense_span_coe_tmul_of_denseRange`), so a
   bounded (semi)linear operator out of `E ⊗̂ F` is determined by its values on them
   (`TensorProduct.completion_ext`, `TensorProduct.completion_ext_iff`), a vector
   orthogonal to all of them vanishes (`TensorProduct.eq_zero_of_forall_inner_coe_tmul`), vectors
@@ -125,6 +127,27 @@ theorem dense_span_coe_tmul :
     simp
   exact h ▸ Completion.denseRange_coe.topologicalClosure_map_submodule
     (top_unique (Submodule.le_topologicalClosure _))
+
+/-- The pure tensors `f a ⊗ₜ g b` of points of dense families `f` in `E` and `g` in `F` span a dense
+subspace of the completed tensor product of `E` and `F`. -/
+theorem dense_span_coe_tmul_of_denseRange {α β : Type*} {f : α → E} {g : β → F}
+    (hf : DenseRange f) (hg : DenseRange g) :
+    (Submodule.span 𝕜 (Set.range fun p : α × β ↦
+      ((f p.1 ⊗ₜ[𝕜] g p.2 : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)))).topologicalClosure = ⊤ := by
+  set S := Submodule.span 𝕜 (Set.range fun p : α × β ↦
+    ((f p.1 ⊗ₜ[𝕜] g p.2 : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)))
+  -- By continuity in each factor, the closure contains every pure tensor.
+  have h (x : E) (y : F) : ((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)) ∈
+      S.topologicalClosure := by
+    refine hg.induction_on y (S.isClosed_topologicalClosure.preimage
+      ((Completion.continuous_coe _).comp (mkL 𝕜 E F x).continuous)) fun b ↦ ?_
+    refine hf.induction_on x (S.isClosed_topologicalClosure.preimage
+      ((Completion.continuous_coe _).comp ((mkL 𝕜 E F).flip (g b)).continuous)) fun a ↦ ?_
+    exact S.le_topologicalClosure (Submodule.subset_span ⟨(a, b), rfl⟩)
+  rw [eq_top_iff, ← dense_span_coe_tmul 𝕜 E F]
+  exact Submodule.topologicalClosure_minimal _
+    (Submodule.span_le.2 (Set.range_subset_iff.2 fun p ↦ h p.1 p.2))
+    S.isClosed_topologicalClosure
 
 /-- Two continuous semilinear maps from the completed tensor product of `E` and `F` to a Hausdorff
 space agree when they agree on pure tensors. -/
