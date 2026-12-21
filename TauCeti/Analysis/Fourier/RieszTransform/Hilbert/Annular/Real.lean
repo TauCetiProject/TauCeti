@@ -126,6 +126,9 @@ theorem exists_real_hilbertTransform_tendsto_annularIntegralLp
   simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
     fourierMultiplier_apply_schwartz_of_frequency
       (m := fun ξ ↦ rieszSymbol (1 : ℝ) ξ •
-        ContinuousLinearMap.id ℂ (GaussianComplexification p X)) hT g
+        ContinuousLinearMap.id ℂ (GaussianComplexification p X))
+      (fun a ha hap ↦ by
+        simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
+          hT a ha hap) g
 
 end TauCeti
