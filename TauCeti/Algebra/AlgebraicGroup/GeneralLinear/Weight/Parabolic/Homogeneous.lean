@@ -91,19 +91,11 @@ theorem isProper_iff_exists_unique_iso_isModHom_flagScheme
               (fun l : Fin Jᶜ.card ↦ (Finset.Iic (Jᶜ.orderEmbOfFin rfl l).castSucc)ᶜ.card),
           IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k (n + 1)))).asOver
             (Spec (CommRingCat.of k))) e.hom := by
-  let H := coordinateHopfAlgebra k (n + 1)
   let : IsReduced (X.asOver (Spec (CommRingCat.of k))).left := inferInstanceAs (IsReduced X)
-  let eX := SchemeAction.fppfHomogeneousQuotientStabilizerIso H x htrans
-  have : IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)))
-      (CommHopfAlgCat.representedQuotientProjection H _ eX) := by
-    rw [SchemeAction.representedQuotientProjection_fppfHomogeneousQuotientStabilizerIso]
-    exact isModHom_orbitMap _ rfl x
   rw [isProper_iff_exists_unique_conjugate_standardWeight_eq_stabilizerHopfIdeal x htrans hsmooth]
   apply existsUnique_congr
   intro J
-  let eJ := fppfHomogeneousQuotientStandardWeightIsoFlagScheme k J
-  let := CommHopfAlgCat.representedQuotientModObj H _ eJ
-  have := CommHopfAlgCat.isModHom_representedQuotientProjection H _ eJ
-  exact (CommHopfAlgCat.exists_iso_isModHom_iff_exists_conjugate_eq eX eJ).symm
+  exact (CommHopfAlgCat.exists_iso_isModHom_iff_exists_conjugate_eq_stabilizerHopfIdeal
+    _ x htrans (fppfHomogeneousQuotientStandardWeightIsoFlagScheme k J)).symm
 
 end TauCeti.GeneralLinear
