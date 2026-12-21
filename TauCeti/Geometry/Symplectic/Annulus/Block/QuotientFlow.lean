@@ -43,7 +43,7 @@ the exit time of `φ` from `K` at `[q]` (`Flow.exitTime_preimage`), so:
   (`TauCeti.continuousOn_exitTime_globalFlow`), since the projection is an open quotient map.
 
 The Lyapunov property is independent of the block. The result
-`TauCeti.Manifold.apply_globalFlow_lt_of_smul_neg_mgradient` in
+`ContMDiff.apply_globalFlow_lt_of_smul_neg_mgradient` in
 `TauCeti.Geometry.Manifold.Riemannian.Gradient.Descent` applies to the cut-off field.
 
 ## Main results

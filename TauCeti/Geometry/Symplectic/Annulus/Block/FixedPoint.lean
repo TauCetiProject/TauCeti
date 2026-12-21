@@ -57,7 +57,7 @@ inputs are:
   (`TauCeti.AlexanderSpanier.exists_bijective_relativeCohomologyCup_preimage_cubeBoundary`), and
   the circle coordinate of the block has a section, hence nonzero angle class;
 * the action strictly decreases along the nonconstant orbits of the flow
-  (`TauCeti.Manifold.apply_globalFlow_lt_of_smul_neg_mgradient`).
+  (`ContMDiff.apply_globalFlow_lt_of_smul_neg_mgradient`).
 
 The rest points of the flow in the block are critical points of `W`, and two critical points with
 distinct classes in the diagonal quotient give periodic chains with distinct annulus points
@@ -349,8 +349,8 @@ theorem two_le_encard_setOf_mem_and_mvfderiv_quotientCyclicAction_eq_zero :
   have hW (y : (ZMod n → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod n → ℝ)) (_ : ∀ t, φ t y ∈ K)
       (t : ℝ) (ht : 0 < t) (hty : φ t y ≠ y) :
       quotientCyclicAction hS (φ t y) < quotientCyclicAction hS y :=
-    Manifold.apply_globalFlow_lt_of_smul_neg_mgradient hV hVc
-      (fun s ↦ (hVg (φ s y)).imp fun _ hc ↦ ⟨hc.1.1, hc.2⟩) ht hty
+    hV.apply_globalFlow_lt_of_smul_neg_mgradient hVc
+      (fun s _ ↦ (hVg (φ s y)).imp fun _ hc ↦ ⟨hc.1.1, hc.2⟩) ht hty
   -- The count of Conley and Zehnder; rest points of the flow in the block are critical points.
   refine (Flow.two_le_encard_setOf_mem_and_forall_apply_eq_of_angleClass_ne_zero hKc
     ⟨_, (Φ.invFun (0, 0)).property⟩ hτ hL u (fun j ↦ (hu j).2.injective) hWc hW hf).trans

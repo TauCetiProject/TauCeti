@@ -52,7 +52,7 @@ of `W` while they stay near `K`; in particular its rest points in `K` are the cr
 `W` there.
 
 This field satisfies the hypotheses of the general descent lemma
-`TauCeti.Manifold.apply_globalFlow_lt_of_smul_neg_mgradient` in
+`ContMDiff.apply_globalFlow_lt_of_smul_neg_mgradient` in
 `TauCeti.Geometry.Manifold.Riemannian.Gradient.Descent`, so `W` decreases strictly along its
 nonconstant orbits.
 

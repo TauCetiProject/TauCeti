@@ -7,25 +7,28 @@ module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
 # Descent along nonnegative multiples of a negative gradient
 
-Let `γ` be an integral curve of a vector field `V`. Suppose that along `γ` the field is a
-nonnegative multiple of `-grad f` and is `C¹` at the zeros it reaches. A zero makes the entire
-trajectory constant by uniqueness. At any other point of the curve, the nonvanishing gradient
-forces differentiability of `f`, and its derivative along `V` is strictly negative. Thus `f` never
-increases along `γ` and decreases strictly along any nonconstant trajectory.
+Let `γ` be an integral curve of a vector field `V` on an interval, possibly including either
+endpoint. Suppose that along this part of `γ` the field is a nonnegative multiple of `-grad f`
+and is `C¹` at the zeros it reaches. A zero makes the curve constant on the interval by
+uniqueness. Otherwise the nonvanishing gradient forces differentiability of `f`, and its
+derivative along `V` is strictly negative. Thus `f` never increases along `γ` and decreases
+strictly along any nonconstant trajectory.
 
-In particular, `TauCeti.Manifold.apply_globalFlow_lt_of_smul_neg_mgradient` gives strict
-descent along nonconstant orbits of a complete cut-off negative gradient field, even when
-`f` lacks regularity away from the region where the field is nonzero.
+In particular, `ContMDiff.apply_globalFlow_lt_of_smul_neg_mgradient` gives strict descent
+from time zero to time `t > 0` for a complete field that moves the initial point and satisfies
+the multiple condition along this orbit only on `[0, t]`. This applies to cut-off gradient
+fields even when `f` lacks regularity outside the region where the field is nonzero.
 -/
 
 public section
 
-open Bundle TauCeti TauCeti.Manifold
+open Bundle Set TauCeti TauCeti.Manifold
 open scoped Manifold
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -33,44 +36,55 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {V : (y : M) → TangentSpace I y}
 
-namespace IsMIntegralCurve
+namespace IsMIntegralCurveOn
 
-variable {γ : ℝ → M}
-  (hV : ∀ t, V (γ t) = 0 → ContMDiffAt I I.tangent 1
+variable {γ : ℝ → M} {s : Set ℝ}
+  (hγ : IsMIntegralCurveOn γ V s)
+  (hs : IsPreconnected s)
+  (hV : ∀ t ∈ s, V (γ t) = 0 → ContMDiffAt I I.tangent 1
     (fun z ↦ (⟨z, V z⟩ : TangentBundle I M)) (γ t))
-  (hVc : ∀ t, ∃ c : ℝ, 0 ≤ c ∧ V (γ t) = c • -mgradient I f (γ t))
-include hV hVc
+  (hVc : ∀ t ∈ s, ∃ c : ℝ, 0 ≤ c ∧ V (γ t) = c • -mgradient I f (γ t))
+include hγ hs hV hVc
 
-/-- If along an integral curve the field is a nonnegative multiple of `-grad f` and is
-`C¹` at its zeros there, then `f` never increases along the curve. -/
-theorem antitone_comp_of_smul_neg_mgradient (hγ : IsMIntegralCurve γ V) :
-    Antitone (f ∘ γ) :=
-  have h t := mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient (hVc t)
-  hγ.antitone_comp_of_ne_zero hV (fun u hu ↦ (h u hu).1) fun u hu ↦ (h u hu).2.le
+/-- On a preconnected set of times, suppose the field along an integral curve is a nonnegative
+multiple of `-grad f` and is `C¹` at its zeros there. If the field is nonzero at one time, the
+potential decreases strictly on the whole time set, including its endpoints. -/
+theorem strictAntiOn_comp_of_smul_neg_mgradient
+    {t₀ : ℝ} (ht₀ : t₀ ∈ s) (hne : V (γ t₀) ≠ 0) : StrictAntiOn (f ∘ γ) s := by
+  have hne' (t : ℝ) (ht : t ∈ s) : V (γ t) ≠ 0 := fun hz ↦ hne <| by
+    rwa [hγ.apply_eq_of_eq_zero hs ht (hV t ht hz) hz ht₀]
+  have h t (ht : t ∈ s) :=
+    mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient (hVc t ht) (hne' t ht)
+  exact hγ.strictAntiOn_comp hs.ordConnected.convex (fun t ht ↦ (h t ht).1)
+    fun t ht ↦ (h t (interior_subset ht)).2
 
-/-- Under the hypotheses of `IsMIntegralCurve.antitone_comp_of_smul_neg_mgradient`,
-if the field does not vanish at `γ s`, then `f (γ t) < f (γ s)` for every `t > s`. -/
-theorem lt_of_smul_neg_mgradient_of_ne_zero (hγ : IsMIntegralCurve γ V)
-    {s t : ℝ} (hs : V (γ s) ≠ 0) (hst : s < t) : f (γ t) < f (γ s) :=
-  have h t := mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient (hVc t)
-  hγ.lt_of_mvfderiv_apply_lt_zero_of_ne_zero hV (fun u hu ↦ (h u hu).1)
-    (fun u hu ↦ (h u hu).2.le) (h _ hs).2 hst
+/-- On a preconnected set of times, `f` never increases along an integral curve if the field
+there is a nonnegative multiple of `-grad f` and is `C¹` at the zeros it reaches. -/
+theorem antitoneOn_comp_of_smul_neg_mgradient :
+    AntitoneOn (f ∘ γ) s := by
+  intro a ha b hb hab
+  by_cases h : V (γ a) = 0
+  · simp only [Function.comp_apply, hγ.apply_eq_of_eq_zero hs ha (hV a ha h) h hb, le_refl]
+  · exact (hγ.strictAntiOn_comp_of_smul_neg_mgradient hs hV hVc ha h).antitoneOn ha hb hab
 
-end IsMIntegralCurve
+end IsMIntegralCurveOn
 
-/-- If the global flow of a complete `C¹` vector field moves `y` in positive time, and along
-that orbit the field is a nonnegative multiple of `-grad f`, then `f` decreases strictly. -/
-theorem TauCeti.Manifold.apply_globalFlow_lt_of_smul_neg_mgradient [T2Space M]
+/-- If the global flow of a complete `C¹` field moves `y` by time `t > 0`, then `f` decreases
+strictly between these times provided the field is a nonnegative multiple of `-grad f` along
+the orbit from time zero through `t`. -/
+theorem ContMDiff.apply_globalFlow_lt_of_smul_neg_mgradient [T2Space M]
     [BoundarylessManifold I M]
     (hV : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, V y⟩ : TangentBundle I M)))
-    (hVc : IsCompleteVectorField V) {y : M}
-    (hVg : ∀ s, ∃ c : ℝ, 0 ≤ c ∧
-      V (globalFlow V hV hVc s y) = c • -mgradient I f (globalFlow V hV hVc s y))
-    {t : ℝ} (ht : 0 < t) (hty : globalFlow V hV hVc t y ≠ y) :
+    (hVc : IsCompleteVectorField V) {y : M} {t : ℝ}
+    (hVg : ∀ u ∈ Icc 0 t, ∃ c : ℝ, 0 ≤ c ∧
+      V (globalFlow V hV hVc u y) = c • -mgradient I f (globalFlow V hV hVc u y))
+    (ht : 0 < t) (hty : globalFlow V hV hVc t y ≠ y) :
     f (globalFlow V hV hVc t y) < f y := by
   have hy : V (globalFlow V hV hVc 0 y) ≠ 0 := by
     rw [Flow.map_zero_apply]
     exact fun h ↦ hty ((forall_globalFlow_eq_self_iff hV hVc y).2 h t)
-  have h := (isMIntegralCurve_globalFlow hV hVc y).lt_of_smul_neg_mgradient_of_ne_zero
-    (fun s _ ↦ hV (globalFlow V hV hVc s y)) hVg hy ht
-  rwa [Flow.map_zero_apply] at h
+  have hγ := (isMIntegralCurve_globalFlow hV hVc y).isMIntegralCurveOn (Icc 0 t)
+  have h₀ := left_mem_Icc.mpr ht.le
+  have h := hγ.strictAntiOn_comp_of_smul_neg_mgradient isPreconnected_Icc
+    (fun u _ _ ↦ hV (globalFlow V hV hVc u y)) hVg h₀ hy h₀ (right_mem_Icc.mpr ht.le) ht
+  simpa only [Function.comp_apply, Flow.map_zero_apply] using h
