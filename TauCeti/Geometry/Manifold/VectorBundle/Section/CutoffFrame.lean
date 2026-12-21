@@ -34,7 +34,8 @@ Multiplying by a smooth function `ψ` supported in the base set turns it into gl
 * for a complex bundle over a real manifold, the **cut-off frame coefficient**
   `x ↦ χ(x) ℓ(tₓ (h x))` of a smooth section `h`, for a complex-linear functional `ℓ` on the model
   fibre (`Bundle.Trivialization.cutoffFrameCoeff`), is a smooth complex-valued function on `M`,
-  complex-linear in `h`;
+  complex-linear in `h`, and jointly smooth in a parameter when `h` is
+  (`Bundle.Trivialization.contMDiff_cutoffFrameCoeff_of_contMDiff`);
 * for a real bundle, the **cut-off dual frame** `x ↦ ψ(x) ℓ ∘ tₓ`, for a linear functional `ℓ` on
   the model fibre (`Bundle.Trivialization.cutoffDualFrame`), is a smooth section of the dual
   bundle `V* = Hom(V, ℝ)` (`Bundle.Trivialization.contMDiff_cutoffDualFrame`). With the cut-off
@@ -110,6 +111,9 @@ norms of sections on a compact manifold. A smooth section all of whose readings
 `(b_k)` of the model fibre, is zero
 (`TauCeti.eq_zero_of_forall_cutoffPushforwardSchwartz_cutoffFrameCoeff_eq_zero`), as for the
 readings of functions (`OpenPartialHomeomorph.eq_zero_of_forall_cutoffPushforwardSchwartz_eq_zero`).
+When moreover `ρᵢ = 1` on `e'ᵢ⁻¹(supp ψᵢ)`, every smooth section `u` is the sum over `i` and `k`
+of the cut-off frame sections `ρᵢ tᵢ⁻¹ b_k` with the coefficients `(ψᵢ ∘ e'ᵢ) · ρᵢ b_k*(tᵢ u)`
+(`TauCeti.eq_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection`).
 
 When the fibres carry norms varying continuously (`TauCeti.ContinuousFiberNorm`), cut-off frame
 coefficients and fibre norms are comparable. Over the compact support of `ρ`, the coefficient
@@ -283,6 +287,29 @@ theorem cutoffFrameCoeff_apply (χ : C^n⟮I, M; ℝ⟯) (hχ : tsupport χ ⊆ 
     (h : Cₛ^n⟮I; W, F⟯) (x : M) :
     t.cutoffFrameCoeff χ hχ ℓ h x = χ x • ℓ (t.continuousLinearMapAt ℂ x (h x)) :=
   (rfl)
+
+/-- **Cut-off frame coefficients of families of sections.** Let `h y` be `C^n` sections of `F`
+depending on a parameter `y` of a manifold `Y`, such that `(y, x) ↦ h y x` is `C^n` as a map into
+the total space. Then the cut-off frame coefficients `(y, x) ↦ χ(x) ℓ(tₓ (h y x))` are `C^n`
+jointly in `y` and `x`. -/
+theorem contMDiff_cutoffFrameCoeff_of_contMDiff {EY HY : Type*} [NormedAddCommGroup EY]
+    [NormedSpace ℝ EY] [TopologicalSpace HY] {IY : ModelWithCorners ℝ EY HY} {Y : Type*}
+    [TopologicalSpace Y] [ChartedSpace HY Y] (χ : C^n⟮I, M; ℝ⟯) (hχ : tsupport χ ⊆ t.baseSet)
+    (ℓ : W →L[ℂ] ℂ) {h : Y → Cₛ^n⟮I; W, F⟯}
+    (hh : ContMDiff (IY.prod I) (I.prod 𝓘(ℝ, W)) n
+      fun q : Y × M ↦ TotalSpace.mk' W q.2 (h q.1 q.2)) :
+    ContMDiff (IY.prod I) 𝓘(ℝ, ℂ) n fun q : Y × M ↦ t.cutoffFrameCoeff χ hχ ℓ (h q.1) q.2 := by
+  have hs : IsOpen ((univ : Set Y) ×ˢ t.baseSet) := isOpen_univ.prod t.open_baseSet
+  -- Over the base set of `t`, the coordinates `tₓ (h y x)` are `C^n` in `(y, x)`.
+  have hcoord := ((t.contMDiffOn_iff (s := (univ : Set Y) ×ˢ t.baseSet)
+    fun q hq ↦ t.mem_source.2 hq.2).1 hh.contMDiffOn).2
+  have hg : ContMDiffOn (IY.prod I) 𝓘(ℝ, ℂ) n
+      (fun q : Y × M ↦ ℓ (t.continuousLinearMapAt ℂ q.2 (h q.1 q.2))) (univ ×ˢ t.baseSet) :=
+    ((ℓ.restrictScalars ℝ).contMDiff.comp_contMDiffOn hcoord).congr fun q hq ↦ by
+      simp [continuousLinearMapAt_apply_of_mem ℂ t hq.2]
+  -- Multiplying by `χ`, supported in the base set, extends them by `0` to all of `Y × M`.
+  exact hg.contMDiff_smul_of_tsupport_subset hs (χ.contMDiff.comp contMDiff_snd).contMDiffOn
+    ((tsupport_comp_subset_preimage χ continuous_snd).trans fun q hq ↦ ⟨mem_univ q.1, hχ hq⟩)
 
 /-- Cut-off frame coefficients are linear over the complex-valued `C^n` functions: the coefficient
 of `g h` is `g` times the coefficient of `h`. -/
@@ -956,6 +983,39 @@ theorem eq_zero_of_forall_cutoffPushforwardSchwartz_cutoffFrameCoeff_eq_zero
     simpa [(e' i).left_inv hx, Trivialization.cutoffFrameCoeff_apply, hρx, hi] using h
   rw [ContMDiffSection.coe_zero, Pi.zero_apply,
     ← (t i).symmL_continuousLinearMapAt (R := ℂ) hxt (u x), hcoord, map_zero]
+
+/-- **A section in chart and frame data.** Let `ψᵢ` be finitely many cutoffs in charts `eᵢ` whose
+readings `Ψᵢ = ψᵢ ∘ eᵢ` on `M` add up to `1`, with trivializations `tᵢ` of `E` and smooth functions
+`ρᵢ` supported in their base sets and equal to `1` on `eᵢ⁻¹(supp ψᵢ)`, and let `(b_k)` be a basis
+of `V`. A smooth section `u` of `E` is the sum over `i` and `k` of the cut-off frame sections
+`ρᵢ tᵢ⁻¹ b_k` multiplied by the coefficients `Ψᵢ · ρᵢ b_k*(tᵢ u)`. -/
+theorem eq_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection
+    {e : κ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (t : κ → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
+    (ρ : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) [Fintype ι]
+    (b : Module.Basis ι ℂ V) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    u = ∑ i, ∑ k, (ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) *
+      (t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u) •
+        (t i).cutoffFrameSection (ρ i) (hρ i) (b k) := by
+  -- `ρᵢ = 1` wherever `Ψᵢ = ψᵢ ∘ eᵢ` does not vanish.
+  have hΨρ (i : κ) (x : M) (hx : (e i).cutoffPullback (he i) (ψ i) 1 x ≠ 0) : ρ i x = 1 := by
+    obtain ⟨y, hy, rfl⟩ :=
+      (e i).tsupport_cutoffPullback_subset (he i) (ψ i) 1 (subset_tsupport _ hx)
+    exact hρψ i y hy
+  -- `u = ∑ᵢ Ψᵢ u`, and each `Ψᵢ u` is expanded in the cut-off frames of `tᵢ`.
+  have h1 : ∑ i, ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) = 1 := by
+    ext x
+    simp [← Complex.ofReal_sum, hψ x]
+  have hu : u = ∑ i, ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) • u := by
+    rw [← Finset.sum_smul, h1, one_smul]
+  conv_lhs => rw [hu]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [(t i).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ i) (hρ i) _ (hΨρ i) b u]
+  simp only [LinearMap.mulLeft_apply]
 
 end Readings
 
