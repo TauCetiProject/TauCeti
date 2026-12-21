@@ -61,39 +61,6 @@ section Defs
 
 variable [TopologicalSpace E]
 
-/-- Concatenation at `s` of two càdlàg functions on the half-line is càdlàg. -/
-private theorem isCadlag_concat {f g : ℝ≥0 → E} (hf : IsCadlag f) (hg : IsCadlag g) (s : ℝ≥0) :
-    IsCadlag fun t ↦ if t < s then f t else g (t - s) where
-  isRightContinuous t := by
-    by_cases hts : t < s
-    · refine (hf.isRightContinuous t).congr_of_eventuallyEq ?_ (by simp [hts])
-      filter_upwards [nhdsWithin_le_nhds (Iio_mem_nhds hts)] with w hw
-      simp [mem_Iio.1 hw]
-    · have hst : s ≤ t := not_lt.1 hts
-      have hmaps : MapsTo (· - s) (Ioi t) (Ioi (t - s)) := fun w hw ↦
-        tsub_lt_tsub_right_of_le hst hw
-      have hc : Continuous fun w : ℝ≥0 ↦ w - s := continuous_id.sub continuous_const
-      have h := ContinuousWithinAt.comp (g := g) (f := fun w : ℝ≥0 ↦ w - s)
-        (hg.isRightContinuous (t - s)) hc.continuousWithinAt hmaps
-      refine h.congr (fun w hw ↦ ?_) (by simp [hts])
-      simp [not_lt.2 (hst.trans (le_of_lt hw))]
-  tendsto_nhdsLT t := by
-    by_cases hts : t ≤ s
-    · obtain ⟨l, hl⟩ := hf.tendsto_nhdsLT t
-      refine ⟨l, hl.congr' ?_⟩
-      filter_upwards [self_mem_nhdsWithin] with w hw
-      simp [(mem_Iio.1 hw).trans_le hts]
-    · have hst : s < t := not_le.1 hts
-      obtain ⟨l, hl⟩ := hg.tendsto_nhdsLT (t - s)
-      have hmaps : MapsTo (· - s) (Iio t) (Iio (t - s)) := fun w hw ↦ by
-        rcases le_total w s with hws | hsw
-        · simpa [tsub_eq_zero_of_le hws] using tsub_pos_of_lt hst
-        · exact tsub_lt_tsub_right_of_le hsw hw
-      have hc : Continuous fun w : ℝ≥0 ↦ w - s := continuous_id.sub continuous_const
-      refine ⟨l, (hl.comp (hc.continuousWithinAt.tendsto_nhdsWithin hmaps)).congr' ?_⟩
-      filter_upwards [Ioo_mem_nhdsLT hst] with w hw
-      simp [not_lt.2 hw.1.le]
-
 /-- The path shifted by `s`: `shift s x = x (s + ·)`. -/
 def shift (s : ℝ≥0) (x : Cadlag E) : Cadlag E :=
   ⟨fun t ↦ x (s + t), x.isCadlag.comp_strictMono (fun _ _ h ↦ by gcongr)
@@ -106,7 +73,7 @@ def stop (s : ℝ≥0) (x : Cadlag E) : Cadlag E :=
 /-- The concatenation at `s` of `x` and `y`: it follows `x` before `s` and `y` restarted at `s`,
 `concat s x y t = y (t - s)` for `s ≤ t`. -/
 noncomputable def concat (s : ℝ≥0) (x y : Cadlag E) : Cadlag E :=
-  ⟨fun t ↦ if t < s then x t else y (t - s), isCadlag_concat x.isCadlag y.isCadlag s⟩
+  ⟨fun t ↦ if t < s then x t else y (t - s), x.isCadlag.ite_lt_tsub y.isCadlag s⟩
 
 variable {s t : ℝ≥0} {x y : Cadlag E}
 
@@ -203,47 +170,6 @@ section Continuity
 
 variable [PseudoEMetricSpace E] {ι : Type*} {l : Filter ι} {s : ℝ≥0}
 
-/-- For positive `u` and `v` there is a time change sending `u` to `v` that moves only times
-within `2 * dist v u` of `u`, and keeps them there. -/
-private theorem exists_orderIso_apply_eq_window {u v : ℝ≥0} (hu : 0 < u) (hv : 0 < v) :
-    ∃ φ : ℝ≥0 ≃o ℝ≥0, φ u = v ∧ ∀ t, φ t = t ∨
-      (dist t u ≤ 2 * dist v u ∧ dist (φ t) u ≤ 2 * dist v u) := by
-  rcases eq_or_ne u v with rfl | huv
-  · exact ⟨OrderIso.refl _, rfl, fun t ↦ Or.inl rfl⟩
-  set D : ℝ≥0 := nnDist v u
-  have hDv : (D : ℝ) = dist v u := rfl
-  have hD : (0 : ℝ) < D := dist_pos.2 huv.symm
-  have hD' : 0 < 2 * D := mul_pos two_pos (by exact_mod_cast hD)
-  have habs : |(v : ℝ) - u| = D := by rw [hDv, NNReal.dist_eq]
-  obtain ⟨hvu₁, hvu₂⟩ := abs_sub_le_iff.1 habs.le
-  have hmem {w : ℝ≥0} (h₁ : u - 2 * D ≤ w) (h₂ : w ≤ u + 2 * D) : dist w u ≤ 2 * dist v u := by
-    have h₁ : (u : ℝ) ≤ w + 2 * D := by exact_mod_cast tsub_le_iff_right.1 h₁
-    have h₂ : (w : ℝ) ≤ u + 2 * D := by exact_mod_cast h₂
-    rw [NNReal.dist_eq, abs_sub_le_iff, ← hDv]
-    constructor <;> linarith
-  have hau : u - 2 * D < u := tsub_lt_self hu hD'
-  have hav : u - 2 * D < v := by
-    rcases le_total u (2 * D) with h | h
-    · rwa [tsub_eq_zero_of_le h]
-    · rw [← NNReal.coe_lt_coe, NNReal.coe_sub h]
-      push_cast
-      linarith
-  have hub : u < u + 2 * D := lt_add_of_pos_right u hD'
-  have hvb : v < u + 2 * D := by
-    rw [← NNReal.coe_lt_coe]
-    push_cast
-    linarith
-  obtain ⟨φ, hφu, hφ⟩ := NNReal.exists_orderIso_apply_eq_of_lt hau hav hub hvb
-  refine ⟨φ, hφu, fun t ↦ ?_⟩
-  by_cases ht : t ≤ u - 2 * D ∨ u + 2 * D ≤ t
-  · exact Or.inl (hφ t ht)
-  push Not at ht
-  have ha := hφ _ (Or.inl le_rfl)
-  have hb := hφ _ (Or.inr le_rfl)
-  refine Or.inr ⟨hmem ht.1.le ht.2.le, hmem ?_ ?_⟩
-  · simpa [ha] using φ.monotone ht.1.le
-  · simpa [hb] using φ.monotone ht.2.le
-
 /-- If `x i ∘ m i → y` uniformly on bounded horizons, `y` is continuous at `s`, and `φ i` moves
 only times within `2 D i` of `s`, keeping them there, with `D i → 0`, then also
 `x i ∘ m i ∘ φ i → y` uniformly on bounded horizons. -/
@@ -304,7 +230,7 @@ theorem exists_orderIso_apply_eq_of_continuousAt {x : ι → Cadlag E} {y : Cadl
   have hσ0 (i : ι) : 0 < σ i := by
     have h0 : (m i).symm 0 = 0 := by simpa only [bot_eq_zero'] using (m i).symm.map_bot
     simpa [σ, h0] using (m i).symm.strictMono hs
-  choose φ hφs hφ using fun i ↦ exists_orderIso_apply_eq_window hs (hσ0 i)
+  choose φ hφs hφ using fun i ↦ NNReal.exists_orderIso_apply_eq_of_pos hs (hσ0 i)
   set D := fun i ↦ dist (σ i) s
   have hD : Tendsto D l (𝓝 0) := by
     refine tendsto_iff_dist_tendsto_zero.1 (tendsto_iff_edist_tendsto_0.2 ?_)

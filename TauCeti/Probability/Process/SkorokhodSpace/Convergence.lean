@@ -211,9 +211,6 @@ theorem tendsto_iff_exists_orderIso :
     filter_upwards [he T] with i hi
     exact iSup_congr fun t ↦ iSup_congr fun ht ↦ by rw [hi ht]
   · rintro ⟨r, hr, hx⟩
-    refine tendsto_of_tendsto_orderIso (r := r) (fun t ↦ ?_) hx
-    rw [tendsto_iff_edist_tendsto_0]
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hr
-      (fun _ ↦ zero_le) fun i ↦ le_iSup (fun s ↦ edist (r i s) s) t
+    exact tendsto_of_tendsto_orderIso (r := r) (OrderIso.tendsto_apply_of_tendsto_iSup_edist hr) hx
 
 end TauCeti.Cadlag

@@ -24,7 +24,9 @@ Time changes can also be cut and pasted. Following a time change `e₁` up to `u
 `e₁ u + e₂ (· - u)` is a time change (`OrderIso.exists_concat`); a time change fixing `s` induces
 the time change `t ↦ r (s + t) - s` of the times after `s` (`OrderIso.exists_shift`); and for
 `a < u, v < b` some time change sends `u` to `v` while fixing every time outside `(a, b)`
-(`NNReal.exists_orderIso_apply_eq_of_lt`). These are the moves used to align càdlàg paths at a
+(`NNReal.exists_orderIso_apply_eq_of_lt`). For positive `u` and `v`, such a time change can move
+only times within `2 * dist v u` of `u`, keeping them there
+(`NNReal.exists_orderIso_apply_eq_of_pos`). These are the moves used to align càdlàg paths at a
 prescribed time, as in P. Billingsley, *Convergence of Probability Measures*, second edition,
 Wiley, 1999, §16, Lemma 1, p. 167. Uniform convergence of time changes to the identity gives
 convergence at each time (`OrderIso.tendsto_apply_of_tendsto_iSup_edist`).
@@ -182,7 +184,7 @@ end OrderIso
 namespace NNReal
 
 /-- **Moving one time.** For `a < u, v < b` there is a time change sending `u` to `v` and fixing
-every time outside `(a, b)`; it is linear on `[a, u]` and on `[u, b]`. -/
+every time outside `(a, b)`. -/
 theorem exists_orderIso_apply_eq_of_lt {a b u v : ℝ≥0} (hau : a < u) (hav : a < v)
     (hub : u < b) (hvb : v < b) :
     ∃ φ : ℝ≥0 ≃o ℝ≥0, φ u = v ∧ ∀ t, t ≤ a ∨ b ≤ t → φ t = t := by
@@ -205,5 +207,46 @@ theorem exists_orderIso_apply_eq_of_lt {a b u v : ℝ≥0} (hau : a < u) (hav : 
   · rw [hφ' t (hub.le.trans ht), he₂' _ (tsub_le_tsub_right ht u), OrderIso.refl_apply,
       tsub_tsub_tsub_cancel_right hub.le, ← add_assoc, add_tsub_cancel_of_le hvb.le,
       add_tsub_cancel_of_le ht]
+
+/-- For positive `u` and `v` there is a time change sending `u` to `v` that moves only times
+within `2 * dist v u` of `u`, and keeps them there. -/
+theorem exists_orderIso_apply_eq_of_pos {u v : ℝ≥0} (hu : 0 < u) (hv : 0 < v) :
+    ∃ φ : ℝ≥0 ≃o ℝ≥0, φ u = v ∧ ∀ t, φ t = t ∨
+      (dist t u ≤ 2 * dist v u ∧ dist (φ t) u ≤ 2 * dist v u) := by
+  rcases eq_or_ne u v with rfl | huv
+  · exact ⟨OrderIso.refl _, rfl, fun t ↦ Or.inl rfl⟩
+  set D : ℝ≥0 := nnDist v u
+  have hDv : (D : ℝ) = dist v u := rfl
+  have hD : (0 : ℝ) < D := dist_pos.2 huv.symm
+  have hD' : 0 < 2 * D := mul_pos two_pos (by exact_mod_cast hD)
+  have habs : |(v : ℝ) - u| = D := by rw [hDv, NNReal.dist_eq]
+  obtain ⟨hvu₁, hvu₂⟩ := abs_sub_le_iff.1 habs.le
+  have hmem {w : ℝ≥0} (h₁ : u - 2 * D ≤ w) (h₂ : w ≤ u + 2 * D) : dist w u ≤ 2 * dist v u := by
+    have h₁ : (u : ℝ) ≤ w + 2 * D := by exact_mod_cast tsub_le_iff_right.1 h₁
+    have h₂ : (w : ℝ) ≤ u + 2 * D := by exact_mod_cast h₂
+    rw [NNReal.dist_eq, abs_sub_le_iff, ← hDv]
+    constructor <;> linarith
+  have hau : u - 2 * D < u := tsub_lt_self hu hD'
+  have hav : u - 2 * D < v := by
+    rcases le_total u (2 * D) with h | h
+    · rwa [tsub_eq_zero_of_le h]
+    · rw [← NNReal.coe_lt_coe, NNReal.coe_sub h]
+      push_cast
+      linarith
+  have hub : u < u + 2 * D := lt_add_of_pos_right u hD'
+  have hvb : v < u + 2 * D := by
+    rw [← NNReal.coe_lt_coe]
+    push_cast
+    linarith
+  obtain ⟨φ, hφu, hφ⟩ := NNReal.exists_orderIso_apply_eq_of_lt hau hav hub hvb
+  refine ⟨φ, hφu, fun t ↦ ?_⟩
+  by_cases ht : t ≤ u - 2 * D ∨ u + 2 * D ≤ t
+  · exact Or.inl (hφ t ht)
+  push Not at ht
+  have ha := hφ _ (Or.inl le_rfl)
+  have hb := hφ _ (Or.inr le_rfl)
+  refine Or.inr ⟨hmem ht.1.le ht.2.le, hmem ?_ ?_⟩
+  · simpa [ha] using φ.monotone ht.1.le
+  · simpa [hb] using φ.monotone ht.2.le
 
 end NNReal

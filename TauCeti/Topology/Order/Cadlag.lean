@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Instances.Nat
 import TauCeti.Topology.Order.LeftRightLim
@@ -15,7 +16,9 @@ import TauCeti.Topology.Order.LeftRightLim
 A step function taking its right-hand value at its jump time is càdlàg
 (`TauCeti.isCadlag_ite_le`), and stopping any càdlàg path at a deterministic horizon preserves the
 càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with a continuous strictly
-increasing map (`IsCadlag.comp_strictMono`). Precomposition with a right-continuous monotone map
+increasing map (`IsCadlag.comp_strictMono`). Two càdlàg functions on the half-line `ℝ≥0` can be
+concatenated at a time `s`, following the first one before `s` and the second one restarted at
+`s` (`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous monotone map
 also preserves right continuity (`IsRightContinuous.comp_monotone`). Every monotone right-continuous
 function into a conditionally complete linear order with the order topology is càdlàg
 (`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is full continuity
@@ -41,7 +44,7 @@ criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order 
 public section
 
 open Filter Function Set TopologicalSpace
-open scoped Topology
+open scoped NNReal Topology
 
 /-- Right continuity at a bottom element of a partial order implies continuity there. -/
 theorem ContinuousWithinAt.continuousAt_of_isBot {α β : Type*} [PartialOrder α]
@@ -167,6 +170,40 @@ theorem comp_strictMono {α β Y : Type*} [Preorder α] [TopologicalSpace α]
   tendsto_nhdsLT t := by
     obtain ⟨a, ha⟩ := hf.tendsto_nhdsLT (g t)
     exact ⟨a, ha.comp (hgc.continuousWithinAt.tendsto_nhdsWithin hg.mapsTo_Iio)⟩
+
+/-- Concatenation at `s` of two càdlàg functions on the half-line is càdlàg: following `f` before
+`s` and `g` restarted at `s` gives a càdlàg function. -/
+theorem ite_lt_tsub {E : Type*} [TopologicalSpace E] {f g : ℝ≥0 → E} (hf : IsCadlag f)
+    (hg : IsCadlag g) (s : ℝ≥0) : IsCadlag fun t ↦ if t < s then f t else g (t - s) where
+  isRightContinuous t := by
+    by_cases hts : t < s
+    · refine (hf.isRightContinuous t).congr_of_eventuallyEq ?_ (by simp [hts])
+      filter_upwards [nhdsWithin_le_nhds (Iio_mem_nhds hts)] with w hw
+      simp [mem_Iio.1 hw]
+    · have hst : s ≤ t := not_lt.1 hts
+      have hmaps : MapsTo (· - s) (Ioi t) (Ioi (t - s)) := fun w hw ↦
+        tsub_lt_tsub_right_of_le hst hw
+      have hc : Continuous fun w : ℝ≥0 ↦ w - s := continuous_id.sub continuous_const
+      have h := ContinuousWithinAt.comp (g := g) (f := fun w : ℝ≥0 ↦ w - s)
+        (hg.isRightContinuous (t - s)) hc.continuousWithinAt hmaps
+      refine h.congr (fun w hw ↦ ?_) (by simp [hts])
+      simp [not_lt.2 (hst.trans (le_of_lt hw))]
+  tendsto_nhdsLT t := by
+    by_cases hts : t ≤ s
+    · obtain ⟨l, hl⟩ := hf.tendsto_nhdsLT t
+      refine ⟨l, hl.congr' ?_⟩
+      filter_upwards [self_mem_nhdsWithin] with w hw
+      simp [(mem_Iio.1 hw).trans_le hts]
+    · have hst : s < t := not_le.1 hts
+      obtain ⟨l, hl⟩ := hg.tendsto_nhdsLT (t - s)
+      have hmaps : MapsTo (· - s) (Iio t) (Iio (t - s)) := fun w hw ↦ by
+        rcases le_total w s with hws | hsw
+        · simpa [tsub_eq_zero_of_le hws] using tsub_pos_of_lt hst
+        · exact tsub_lt_tsub_right_of_le hsw hw
+      have hc : Continuous fun w : ℝ≥0 ↦ w - s := continuous_id.sub continuous_const
+      refine ⟨l, (hl.comp (hc.continuousWithinAt.tendsto_nhdsWithin hmaps)).congr' ?_⟩
+      filter_upwards [Ioo_mem_nhdsLT hst] with w hw
+      simp [not_lt.2 hw.1.le]
 
 /-- On a compact lower ray `(-∞, T]`, no value or strict left limit of a càdlàg function into a
 linear order with closed upper and lower rays reaches `ε` if and only if its values on `(-∞, T]`
