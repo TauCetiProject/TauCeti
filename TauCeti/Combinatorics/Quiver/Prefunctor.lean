@@ -208,6 +208,7 @@ theorem mapTotal_comp (φ : Q ⥤q R) (ψ : R ⥤q S) :
     (φ ⋙q ψ).mapTotal = ψ.mapTotal ∘ φ.mapTotal := (rfl)
 
 /-- A prefunctor carries a change of path endpoints to the induced change of endpoints. -/
+@[simp]
 theorem mapPath_cast (φ : Q ⥤q R) {a b a' b' : Q} (ha : a = a') (hb : b = b')
     (p : Quiver.Path a b) :
     φ.mapPath (p.cast ha hb) = (φ.mapPath p).cast (congrArg φ.obj ha) (congrArg φ.obj hb) := by

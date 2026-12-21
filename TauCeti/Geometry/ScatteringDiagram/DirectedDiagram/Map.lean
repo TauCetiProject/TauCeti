@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.TransportComparison
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Assembly
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.Map

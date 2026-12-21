@@ -5,8 +5,6 @@ Authors: Codex, Claude Code
 -/
 module
 
-import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.TransportComparison
-
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Assembly
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.AffineTransport
 public import TauCeti.Geometry.ScatteringDiagram.Path.Affine.Product
@@ -81,13 +79,18 @@ theorem image_image {Γ'' Λ'' V'' L'' : Type*} [AddCommGroup Γ''] [DecidableEq
   apply DirectedDiagram.ext; funext j; simp only [image_wall, DirectedWall.image_image]
 @[simp] theorem image_symm_image : (D.image e E hE).image e.symm E.symm (by simp [hE]) = D := by
   rw [image_image]; simp
+
+/-- Transporting a diagram back to its original coordinates and forward again recovers it. -/
+@[simp] theorem image_image_symm (D' : DirectedDiagram (d := d') h' H' ι) :
+    (D'.image e.symm E.symm (by simp [hE])).image e E hE = D' := by
+  simpa using D'.image_symm_image e.symm E.symm (by simp [hE])
 omit D in
 /-- Coordinate changes give an equivalence of directed diagram carriers. -/
 def imageEquiv : DirectedDiagram (d := d) h H ι ≃ DirectedDiagram (d := d') h' H' ι where
   toFun D := D.image e E hE
   invFun D := D.image e.symm E.symm (by simp [hE])
   left_inv D := D.image_symm_image e E hE
-  right_inv D := by simpa using D.image_symm_image e.symm E.symm (by simp [hE])
+  right_inv D := image_image_symm e E hE D
 @[simp] theorem imageEquiv_apply : imageEquiv e E hE D = D.image e E hE := (rfl)
 @[simp] theorem imageEquiv_symm_apply (D' : DirectedDiagram (d := d') h' H' ι) :
     (imageEquiv (ι := ι) e E hE).symm D' = D'.image e.symm E.symm (by simp [hE]) := (rfl)

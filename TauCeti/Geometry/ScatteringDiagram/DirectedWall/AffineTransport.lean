@@ -152,5 +152,10 @@ theorem image_image {Γ'' Λ'' V'' L'' : Type*} [AddCommGroup Γ''] [DecidableEq
 @[simp] theorem image_symm_image : (W.image e E hE).image e.symm E.symm (by simp [hE]) = W := by
   rw [image_image]; simp
 
+/-- Transporting a wall back to its original coordinates and forward again recovers it. -/
+@[simp] theorem image_image_symm (W' : DirectedWall (d := d') h' H') :
+    (W'.image e.symm E.symm (by simp [hE])).image e E hE = W' := by
+  simpa using W'.image_symm_image e.symm E.symm (by simp [hE])
+
 end DirectedWall
 end TauCeti
