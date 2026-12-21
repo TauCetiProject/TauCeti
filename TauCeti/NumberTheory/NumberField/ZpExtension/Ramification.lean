@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.ZpExtension
-public import Mathlib.NumberTheory.NumberField.Completion.Ramification
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Ramification
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 
 /-!
@@ -46,15 +46,5 @@ instance isUnramifiedAtInfinitePlaces_layer (n : ℕ) :
   have := E.isGalois
   have := E.isUnramifiedAtInfinitePlaces
   exact IsUnramifiedAtInfinitePlaces.bot K (E.layer n) L
-
-attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver
-
-/-- Every infinite place splits completely in each finite layer of a `ℤ_p`-extension:
-for a place `w` above `v`, the corresponding extension of completions has degree one. -/
-@[simp]
-theorem finrank_completion_layer_eq_one (n : ℕ) (v : InfinitePlace K)
-    (w : InfinitePlace (E.layer n)) [w.LiesOver v] :
-    Module.finrank v.Completion w.Completion = 1 :=
-  (w.isUnramified K).finrank_eq_one v
 
 end TauCeti.ZpExtension
