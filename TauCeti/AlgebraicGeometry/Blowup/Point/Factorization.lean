@@ -155,11 +155,14 @@ theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
   have : IsLocalHom bη := P.blowupToBase.isLocalHom_algebraMap_stalkAlgebraOfApplyEq hη_p
   let B := (Ideal.span {a, g}).affineBlowup a (Localization.Away a)
   let pB : PrimeSpectrum.Top B := ⟨Ideal.span {algebraMap R B a}, h𝔭⟩
-  have : IsLocalization.AtPrime ((structurePresheafInCommRingCat _).stalk pB) pB.asIdeal :=
+  -- The structure presheaf supplies the canonical algebra on the stalk of Spec.
+  let : Algebra B ((Spec (.of B)).presheaf.stalk pB) :=
+    by exact (inferInstance : Algebra B ((structurePresheafInCommRingCat B).stalk pB))
+  have : IsLocalization.AtPrime ((Spec (.of B)).presheaf.stalk pB) pB.asIdeal :=
     StructureSheaf.IsLocalization.to_stalk (R := B) pB
-  have : IsLocalRing ((structurePresheafInCommRingCat B).stalk pB) :=
+  have : IsLocalRing ((Spec (.of B)).presheaf.stalk pB) :=
     IsLocalization.AtPrime.isLocalRing _ pB.asIdeal
-  let α : P.blowup.presheaf.stalk η →+* (structurePresheafInCommRingCat _).stalk pB :=
+  let α : P.blowup.presheaf.stalk η →+* (Spec (.of B)).presheaf.stalk pB :=
     @algebraMap _ _ _ _ (c.stalkAlgebraOfApplyEq hc_η)
   have : IsLocalHom α := c.isLocalHom_algebraMap_stalkAlgebraOfApplyEq hc_η
   obtain ⟨t, hspan_a, ht, htr⟩ :=

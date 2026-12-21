@@ -50,8 +50,7 @@ ring and the conormal bundle by the degree-one twist of the Rees algebra. Flat b
 along the local spectrum identifies this fibre and conormal bundle with the global ones.
 
 The exceptional fibre has exactly one non-closed point, its generic point of coheight one
-(`exists_coheight_one_closure_eq_preimage_blowupToBase`). Away from the centre the fibres are
-subsingletons.
+(`exists_coheight_one_closure_eq_preimage_blowupToBase`).
 
 ## References
 

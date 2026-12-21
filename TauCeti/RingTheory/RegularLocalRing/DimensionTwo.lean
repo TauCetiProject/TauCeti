@@ -54,8 +54,8 @@ for instance over the Iwasawa algebra `O⟦T⟧`.
 * `TauCeti.IsRegularLocalRing.free_of_isReflexive`: over a regular local ring of dimension at most
   two, a finite reflexive module is free.
 
-* `TauCeti.IsLocalRing.map_maximalIdeal_eq_of_transcendental_ratio_of_ringEquiv`: a generator
-  and transcendental residue ratio in an isomorphic local ring detect generation of the
+* `TauCeti.IsLocalRing.map_maximalIdeal_eq_of_transcendental_ratio_of_dim_two`: a generator
+  and transcendental residue ratio in a one-dimensional local ring detect generation of the
   maximal ideal in a two-dimensional regular local ring.
 
 ## References
@@ -198,51 +198,24 @@ end TauCeti.IsRegularLocalRing
 
 namespace TauCeti.IsLocalRing
 
-/-- A local homomorphism `φ : R →+* B` into a two-dimensional regular local ring
-maps the maximal ideal onto that of `B` if its residue field extension is finite
-and the composite `ψ.comp φ`, transported along `eg`, has a generator and a ratio
-with transcendental residue in a one-dimensional local ring. -/
-theorem map_maximalIdeal_eq_of_transcendental_ratio_of_ringEquiv
-    {R B V₀ V : Type*} [CommRing R] [CommRing B] [CommRing V₀] [CommRing V]
-    [IsLocalRing R] [IsRegularLocalRing B] [IsLocalRing V₀] [IsLocalRing V]
-    (hdimB : ringKrullDim B = 2) (hdimV₀ : ringKrullDim V₀ = 1)
+/-- The image of the maximal ideal under `φ` generates the maximal ideal of the regular
+local ring `B` of dimension two if the residue extension is finite and the composite
+has a generator and a ratio with transcendental residue in a one-dimensional local ring. -/
+theorem map_maximalIdeal_eq_of_transcendental_ratio_of_dim_two
+    {R B V : Type*} [CommRing R] [CommRing B] [CommRing V]
+    [IsLocalRing R] [IsRegularLocalRing B] [IsLocalRing V]
+    (hdimB : ringKrullDim B = 2) (hdimV : ringKrullDim V = 1)
     (φ : R →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
-    (b₀ : R →+* V₀) [IsLocalHom b₀] (eg : V₀ ≃+* V)
-    (hψφ : ψ.comp φ = eg.toRingHom.comp b₀) (hfin : (ResidueField.map φ).Finite)
-    {a g : R} {t : V₀}
-    (hspan_a : Ideal.span {b₀ a} = maximalIdeal V₀) (hrel : b₀ g = t * b₀ a)
-    (htrans : letI := (ResidueField.map b₀).toAlgebra
-      Transcendental (ResidueField R) (IsLocalRing.residue V₀ t)) :
+    (hfin : (ResidueField.map φ).Finite) {a g : R} {t : V}
+    (hspan : Ideal.span {ψ (φ a)} = maximalIdeal V) (hrel : ψ (φ g) = t * ψ (φ a))
+    (htrans : letI := (ResidueField.map (ψ.comp φ)).toAlgebra
+      Transcendental (ResidueField R) (IsLocalRing.residue V t)) :
     (maximalIdeal R).map φ = maximalIdeal B := by
   have hV : ¬ IsField V := by
     intro hf
     have hz := ringKrullDim_eq_zero_of_isField hf
-    rw [← ringKrullDim_eq_of_ringEquiv eg, hdimV₀] at hz
+    rw [hdimV] at hz
     norm_num at hz
-  have hcomp (x) : ψ (φ x) = eg (b₀ x) := congrFun (congrArg DFunLike.coe hψφ) x
-  have hspan : Ideal.span {ψ (φ a)} = maximalIdeal V := by
-    rw [hcomp, ← Set.image_singleton, ← RingEquiv.coe_toRingHom, ← Ideal.map_span, hspan_a]
-    exact IsLocalRing.map_ringEquiv_maximalIdeal eg
-  have hrel' : ψ (φ g) = eg t * ψ (φ a) := by
-    rw [hcomp, hcomp, hrel, map_mul]
-  let : IsLocalHom eg.toRingHom := isLocalHom_toRingHom eg
-  have hres : ResidueField.map (ψ.comp φ) =
-      (ResidueField.map eg.toRingHom).comp (ResidueField.map b₀) := by
-    rw [← ResidueField.map_comp]
-    simp only [hψφ]
-  have htrans' : letI := (ResidueField.map (ψ.comp φ)).toAlgebra
-      Transcendental (ResidueField R) (IsLocalRing.residue V (eg t)) := by
-    let := (ResidueField.map b₀).toAlgebra
-    let := (ResidueField.map (ψ.comp φ)).toAlgebra
-    have hsquare : (algebraMap (ResidueField R) (ResidueField V)).comp (RingHom.id _) =
-        (ResidueField.mapEquiv eg).toRingHom.comp
-          (algebraMap (ResidueField R) (ResidueField V₀)) := by
-      rw [RingHom.comp_id, RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, hres]
-      exact RingHom.ext fun x ↦ (ResidueField.mapEquiv_apply eg (ResidueField.map b₀ x)).symm
-    have htr := htrans.ringHom_of_comp_eq (RingHom.id _) (ResidueField.mapEquiv eg).toRingHom
-      Function.surjective_id (ResidueField.mapEquiv eg).injective hsquare
-    simpa only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, ResidueField.mapEquiv_apply,
-      ResidueField.map_residue] using htr
   have halg : letI := (ResidueField.map φ).toAlgebra
       Algebra.IsAlgebraic (ResidueField R) (ResidueField B) :=
     letI := (ResidueField.map φ).toAlgebra
@@ -253,6 +226,6 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio_of_ringEquiv
     rw [hdimB] at h
     exact_mod_cast h
   exact TauCeti.IsLocalRing.map_maximalIdeal_eq_of_transcendental_ratio
-    hB hV φ ψ halg hspan hrel' htrans'
+    hB hV φ ψ halg hspan hrel htrans
 
 end TauCeti.IsLocalRing

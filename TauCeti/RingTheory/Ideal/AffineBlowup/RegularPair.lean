@@ -237,6 +237,24 @@ namespace Ideal
 
 open _root_.IsLocalRing
 
+private lemma injective_quotientLift_residue_of_atPrime {B L : Type*}
+    [CommRing B] [CommRing L] [IsLocalRing L] [Algebra B L]
+    (𝔭 : Ideal B) [𝔭.IsPrime] [IsLocalization.AtPrime L 𝔭]
+    (h : ∀ b ∈ 𝔭, ((IsLocalRing.residue L).comp (algebraMap B L)) b = 0) :
+    Function.Injective
+      (Ideal.Quotient.lift 𝔭 ((IsLocalRing.residue L).comp (algebraMap B L)) h) := by
+  rw [RingHom.injective_iff_ker_eq_bot, eq_bot_iff]
+  intro z hz
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective z
+  rw [RingHom.mem_ker, Ideal.Quotient.lift_mk, RingHom.comp_apply,
+    IsLocalRing.residue_eq_zero_iff, IsLocalization.AtPrime.to_map_mem_maximal_iff L 𝔭 b] at hz
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr hz
+
+private lemma quotEquivOfEq_symm_residue {A : Type*} [CommRing A] [IsLocalRing A]
+    {I : Ideal A} (h : I = maximalIdeal A) (x : A) :
+    (Ideal.quotEquivOfEq h).symm (IsLocalRing.residue A x) = Ideal.Quotient.mk I x := by
+  rw [IsLocalRing.residue_def, Ideal.quotEquivOfEq_symm, Ideal.quotEquivOfEq_mk]
+
 /-- In the residue field of `A'[g'/a']` at `(a')`, `g'/a'` is transcendental over `κ(A')`. -/
 lemma transcendental_residue_affineBlowupChartRatio
     {A' : Type*} {L : Type*} [CommRing A'] [IsLocalRing A']
@@ -269,12 +287,7 @@ lemma transcendental_residue_affineBlowupChartRatio
     Ideal.Quotient.lift 𝔭 ((IsLocalRing.residue L).comp (algebraMap B L)) fun b hb ↦ by
       rw [RingHom.comp_apply, IsLocalRing.residue_eq_zero_iff,
         ← IsLocalization.AtPrime.map_eq_maximalIdeal 𝔭 L]; exact Ideal.mem_map_of_mem _ hb
-  have hψ_inj : Function.Injective ψ := by
-    rw [RingHom.injective_iff_ker_eq_bot, eq_bot_iff]; intro z hz
-    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective z
-    rw [RingHom.mem_ker, Ideal.Quotient.lift_mk, RingHom.comp_apply,
-      IsLocalRing.residue_eq_zero_iff, IsLocalization.AtPrime.to_map_mem_maximal_iff L 𝔭 b] at hz
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr hz
+  have hψ_inj : Function.Injective ψ := injective_quotientLift_residue_of_atPrime 𝔭 _
   have hfac : φ = ψ.comp (e.symm.toRingHom.comp (Polynomial.mapRingHom eqF.symm.toRingHom)) := by
     refine Polynomial.ringHom_ext (fun r ↦ ?_) ?_
     · obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective r
@@ -283,12 +296,7 @@ lemma transcendental_residue_affineBlowupChartRatio
         simp only [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
         apply (AlgEquiv.symm_apply_eq e).mpr
         have hcoeff : eqF.symm (IsLocalRing.residue A' x) =
-            Ideal.Quotient.mk (Ideal.span {a', g'}) x := by
-          rw [IsLocalRing.residue_def]
-          dsimp only [eqF]
-          -- Use the quotient types and their canonical ring instances for transport.
-          exact show (Ideal.quotEquivOfEq hgen).symm (Ideal.Quotient.mk (maximalIdeal A') x) = _ by
-            rw [Ideal.quotEquivOfEq_symm, Ideal.quotEquivOfEq_mk]
+            Ideal.Quotient.mk (Ideal.span {a', g'}) x := quotEquivOfEq_symm_residue hgen x
         rw [hcoeff]
         have hc := (e.commutes x).symm
         rw [Polynomial.algebraMap_apply, Ideal.Quotient.algebraMap_eq (Ideal.span {a', g'}),

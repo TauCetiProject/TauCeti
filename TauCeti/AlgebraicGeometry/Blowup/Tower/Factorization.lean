@@ -54,6 +54,35 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
+/-- A comparison of point blowups over a modification is an isomorphism on stalks
+above a point of coheight one on the target blowup. -/
+private theorem isIso_stalkMap_of_comp_blowupToBase
+    {W' Y : Scheme.{u}} [IsIntegral W'] [IsIntegral Y] [IsRegular W'] [IsRegular Y]
+    (h : W' ⟶ Y) [IsModification h] {p : W'} {y : Y}
+    (hp : IsClosed ({p} : Set W')) (hdimp : ringKrullDim (W'.presheaf.stalk p) = 2)
+    (hycl : IsClosed ({y} : Set Y)) (hdimy : ringKrullDim (Y.presheaf.stalk y) = 2)
+    {ηp : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowup}
+    {ηy : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup} (hηy_co : coheight ηy = 1)
+    (g : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowup ⟶
+      (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup)
+    (hcomm : g ≫ (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase =
+      (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase ≫ h)
+    (hgη : g ηp = ηy) : IsIso (g.stalkMap ηp) := by
+  let Pp := vanishingIdeal ⟨closure {p}, isClosed_closure⟩
+  let Py := vanishingIdeal ⟨closure {y}, isClosed_closure⟩
+  have hproper := support_vanishingIdeal_closure_singleton_ne_top (p := y)
+    (by rw [hdimy]; norm_num)
+  have : IsIntegral Py.blowup := isIntegral_blowup hproper
+  have : IsModification Pp.blowupToBase :=
+    isModification_blowupToBase_of_irreducibleSpace
+      (support_vanishingIdeal_closure_singleton_ne_top (by rw [hdimp]; norm_num))
+  have : IsModification Py.blowupToBase := isModification_blowupToBase_of_irreducibleSpace hproper
+  have : IsModification (g ≫ Py.blowupToBase) := hcomm.symm ▸ inferInstance
+  have : IsModification g := IsModification.of_comp g Py.blowupToBase
+  have : IsRegular Py.blowup := isRegular_blowup_vanishingIdeal_closure_singleton hycl hdimy
+  have : IsRegular Pp.blowup := isRegular_blowup_vanishingIdeal_closure_singleton hp hdimp
+  exact g.isIso_stalkMap_of_mem_isoLocus (hgη ▸ g.mem_isoLocus_of_coheight_eq_one hηy_co)
+
 open Scheme.IdealSheafData in
 /-- If the generic point of the exceptional curve of a point blowup of `W'` maps onto
 the generic point of the exceptional curve over `y ∈ h.centre`, Nakayama's lemma makes `h`
@@ -80,19 +109,8 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
   let Py := vanishingIdeal ⟨closure {h p}, isClosed_closure⟩
   have hycl : IsClosed ({h p} : Set Y) := h.centre_subset_closedPoints hY hy
   have hdimy := ringKrullDim_stalk_eq_two_of_mem_centre hY h hy
-  have hproper := support_vanishingIdeal_closure_singleton_ne_top (p := h p)
-    (by rw [hdimy]; norm_num)
-  have : IsIntegral Py.blowup := isIntegral_blowup hproper
-  have : IsModification Pp.blowupToBase :=
-    isModification_blowupToBase_of_irreducibleSpace
-      (support_vanishingIdeal_closure_singleton_ne_top (by rw [hdimp]; norm_num))
-  have : IsModification Py.blowupToBase := isModification_blowupToBase_of_irreducibleSpace hproper
-  have : IsModification (g ≫ Py.blowupToBase) := hcomm.symm ▸ inferInstance
-  have : IsModification g := IsModification.of_comp g Py.blowupToBase
-  have : IsRegular Py.blowup := isRegular_blowup_vanishingIdeal_closure_singleton hycl hdimy
-  have : IsRegular Pp.blowup := isRegular_blowup_vanishingIdeal_closure_singleton hp hdimp
   have : IsIso (g.stalkMap ηp) :=
-    g.isIso_stalkMap_of_mem_isoLocus (hgη ▸ g.mem_isoLocus_of_coheight_eq_one hηy_co)
+    isIso_stalkMap_of_comp_blowupToBase h hp hdimp hycl hdimy hηy_co g hcomm hgη
   obtain ⟨a, g_el, t, -, -, hspan_a, hrel, htrans⟩ :=
     exists_regular_pair_transcendental_residue_ratio_stalk_exceptional hycl hdimy hηy_p
       hηy_co
@@ -116,8 +134,20 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
   have hdimηy : ringKrullDim (Py.blowup.presheaf.stalk ηy) = 1 := by
     rw [ringKrullDim_stalk_eq_coheight, hηy_co, WithBot.coe_one]
   have hfin := h.finite_residueFieldMap_of_isClosed hp
-  have hmax := TauCeti.IsLocalRing.map_maximalIdeal_eq_of_transcendental_ratio_of_ringEquiv
-    hdimp hdimηy (h.stalkMap p).hom ψ b₀ eg hψφ hfin hspan_a hrel htrans
+  let ψ' := eg.symm.toRingHom.comp ψ
+  let : IsLocalHom eg.symm.toRingHom := isLocalHom_toRingHom eg.symm
+  have hcomp : ψ'.comp (h.stalkMap p).hom = b₀ := by
+    rw [show ψ' = eg.symm.toRingHom.comp ψ from rfl, RingHom.comp_assoc, hψφ]
+    ext x
+    simp
+  have hmax := TauCeti.IsLocalRing.map_maximalIdeal_eq_of_transcendental_ratio_of_dim_two
+    hdimp hdimηy (h.stalkMap p).hom ψ' hfin (a := a) (g := g_el) (t := t)
+    (by rw [← RingHom.comp_apply, hcomp]; exact hspan_a)
+    (by rw [← RingHom.comp_apply, ← RingHom.comp_apply, hcomp]; exact hrel)
+    (by
+      have hr : ResidueField.map (ψ'.comp (h.stalkMap p).hom) = ResidueField.map b₀ := by
+        simp only [hcomp]
+      rw [hr]; exact htrans)
   have hqf := h.quasiFiniteAt_of_map_maximalIdeal_eq hmax hfin
   exact (h.mem_isoLocus_iff_notMem_centre.mp (h.mem_isoLocus_of_quasiFiniteAt hqf)) hy
 
