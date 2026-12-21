@@ -208,7 +208,7 @@ theorem _root_.LipschitzWith.deriv_hopfLax_legendreTransformToReal_add_eq_zero
   have hfin := hHc.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hHs
   have h := hg.deriv_hopfLax_add_legendreTransformToReal_eq_zero
     (convexOn_legendreTransformToReal hfin)
-    (hHc.upperSemicontinuous.tendsto_legendreTransformToReal_div_norm_cocompact_atTop hfin) ht hu
+    (tendsto_legendreTransformToReal_div_norm_cocompact_atTop hfin) ht hu
   rwa [hH.legendreTransformToReal_legendreTransformToReal hHc.lowerSemicontinuous hfin] at h
 
 /-- **The Hopf–Lax formula solves the Hamilton–Jacobi equation almost everywhere.** Let `H` be a
