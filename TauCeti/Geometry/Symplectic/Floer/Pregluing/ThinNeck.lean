@@ -91,7 +91,12 @@ are thin
 `eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd_of_Ioi`;
 their uniform exponential bounds are in
 `TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.ThinNeck`), and the statements for
-Floer cylinders above are their special case. The loop
+Floer cylinders above are their special case. The positive end is thin as well when the equation
+holds only beyond `max R₁ (R_k + S₀)` for a fixed height `R₁`, as along the end of a PSS plane with
+a continuation neck
+(`TauCeti.SymplecticForm.`
+`eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd_of_max_lt`).
+The loop
 convergence these ask for follows from `C¹` convergence, locally uniformly: on the surface, read
 through the chart of the end
 (`TauCeti.SymplecticForm.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn`),
@@ -680,6 +685,64 @@ theorem eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity
   -- Translate the window `[T, b - R_k]` back to `[R_k + T, b]`.
   have h := forall_norm_sub_le_and_integral_floerEnergyDensity_le_of_comp_add_right hk'
   rwa [add_comm T, sub_add_cancel] at h
+
+/-- **The positive end beyond a moving neck is thin.** Let `H`, `J`, `K`, `x₊`, `v` and `w_k` be
+as in `eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd_of_Ioi`,
+except that `w_k` solves the Floer equation of `H_t dt` and `J_t`, with loops in `K`, only at the
+heights `s > max R₁ (R_k + S₀)`, for a fixed height `R₁` and offsets `R_k → ∞`, such as the reading
+in a cylindrical end chart of a map that solves the cylindrical equation only beyond a moving neck
+and beyond the height where its data are cylindrical. Then for every `δ > 0` and every large `T`,
+for all large `k` and every `b`, `w_k` is `δ`-close to `x₊` and has energy at most `δ` on the
+window `[R_k + T, b] × [0, 1]`. -/
+theorem eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd_of_max_lt
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJper : Periodic J 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
+    (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    {xp : ℝ → V} (hxpper : Periodic xp 1)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (H t) (xp t)) t) (hxpK : ∀ t, xp t ∈ K)
+    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    (hvp : Tendsto (fun s ↦ v (s, 0)) atTop (𝓝 (xp 0)))
+    (hAvp : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ v (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction H xp)))
+    {w : ι → ℝ × ℝ → V} {R : ι → ℝ} (hR : Tendsto R l atTop) {R₁ S₀ : ℝ}
+    (hw : ∀ k, ContDiff ℝ 3 (w k)) (hwper : ∀ k s, Periodic (fun t ↦ w k (s, t)) 1)
+    (hwK : ∀ k, ∀ s ∈ Ioi R₁ ∩ Ioi (R k + S₀), ∀ t, w k (s, t) ∈ K)
+    (hwF : ∀ k, ∀ z ∈ (Ioi R₁ ∩ Ioi (R k + S₀)) ×ˢ Icc 0 1, IsComplexLinearMap
+      (AlmostComplexStructure.product ℝ) (J z.2 (w k z))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z : ℝ × ℝ →ₗ[ℝ] V))
+    (hAwp : ∀ᶠ k in l, Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ w k (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction H xp)))
+    (hwv : TendstoLocallyUniformly (fun k z ↦ w k (z + (R k, 0))) v l)
+    (hdwv : TendstoLocallyUniformly (fun k z ↦ fderiv ℝ (w k) (z + (R k, 0))) (fderiv ℝ v) l) :
+    ∀ δ > 0, ∀ᶠ T in atTop, ∀ᶠ k in l, ∀ b,
+      (∀ z ∈ Icc (R k + T) b ×ˢ Icc 0 1, ‖w k z - xp z.2‖ ≤ δ) ∧
+      ∫ z in Icc (R k + T) b ×ˢ Icc 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z ≤ δ := by
+  -- The region of `H` contains the heights beyond `max (R_k) (R₁ - S₀) + S₀`, an offset that is
+  -- `R_k + S₀` for all large `k`.
+  have hR' : ∀ᶠ k in l, max (R k) (R₁ - S₀) = R k :=
+    (hR.eventually_ge_atTop (R₁ - S₀)).mono fun k hk ↦ max_eq_left hk
+  have hmax (k : ι) (s : ℝ) (hs : s ∈ Ioi (max (R k) (R₁ - S₀) + S₀)) :
+      s ∈ Ioi R₁ ∩ Ioi (R k + S₀) :=
+    ⟨mem_Ioi.2 (by linarith [mem_Ioi.1 hs, le_max_right (R k) (R₁ - S₀)]),
+      mem_Ioi.2 (by linarith [mem_Ioi.1 hs, le_max_left (R k) (R₁ - S₀)])⟩
+  intro δ hδ
+  filter_upwards
+    [eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd_of_Ioi
+      hH hHper hW hJ hJper hK hKW hJt hL hnd hxpper hxp hxpK hv hvp hAvp
+      (R := fun k ↦ max (R k) (R₁ - S₀)) hw hwper (fun k s hs t ↦ hwK k s (hmax k s hs) t)
+      (fun k z hz ↦ hwF k z ⟨hmax k z.1 hz.1, hz.2⟩) hAwp
+      (hwv.congr_inseparable (hR'.mono fun k hk z ↦ .of_eq (by simp only [hk])))
+      (hdwv.congr_inseparable (hR'.mono fun k hk z ↦ .of_eq (by simp only [hk]))) δ hδ]
+    with T hT
+  filter_upwards [hT, hR'] with k hk hk'
+  simpa only [hk'] using hk
 
 /-! ### Cylinders
 
