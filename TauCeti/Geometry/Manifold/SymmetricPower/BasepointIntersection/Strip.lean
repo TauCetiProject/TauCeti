@@ -200,7 +200,7 @@ private theorem differentiableOn_of_basepointIntersectionOrder_eq_one {Ω : Set 
   -- `H (p, z) = ∏_{w ∈ v z} (p - w)` has a simple zero in `z` at `(p₀, z₀)`, so by the analytic
   -- implicit root theorem its zeros near `(p₀, z₀)` form the graph of a holomorphic function `g`
   set H : ℂ × ℂ → ℂ := fun x => (Sym.toMonic (v x.2) : Polynomial ℂ).eval x.1
-  have hHa : AnalyticAt ℂ H (p₀, z₀) := Sym.analyticAt_eval_toMonic_prod hSo hvd hz₀ p₀
+  have hHa : AnalyticAt ℂ H (p₀, z₀) := Sym.analyticAt_eval_toMonic hSo hvd hz₀ p₀
   have hH0 : H (p₀, z₀) = 0 := Sym.eval_toMonic_eq_zero_iff.2 (hu p₀ hp₀)
   obtain ⟨g, hga, hg₀, hgz, -⟩ := hHa.exists_analyticAt_eventually_eq_zero_iff hH0
     (deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one hSo hvd hz₀ (horder p₀ hp₀))
@@ -272,14 +272,15 @@ private theorem tendsto_im_nhdsWithin_of_mapsTo_symPi {Ω : Set ℂ} (hΩo : IsO
     (hpq.eventually hW))
   have hxK (k : ℕ) : u (p (k + N)) ∈ K := by
     obtain ⟨⟨hkΩ, hkc⟩, hkW⟩ := hN (k + N) (Nat.le_add_left N k)
-    exact ⟨hR _ (Ioo_subset_Icc_self (huS _ hkΩ)) _ hkW (hu _ hkΩ),
+    exact Complex.mem_reProdIm.2 ⟨hR _ (Ioo_subset_Icc_self (huS _ hkΩ)) _ hkW (hu _ hkΩ),
       Ioo_subset_Icc_self (huS _ hkΩ), hkc⟩
   obtain ⟨z, hzK, φ, hφ, hlim⟩ := hK.tendsto_subseq hxK
   -- in the limit, `q` is a point of `v z`
-  have hzC : z.im ∈ Icc (0 : ℝ) 1 := hzK.2.1
+  obtain ⟨-, hzC, hzε⟩ := Complex.mem_reProdIm.1 hzK
   have hqz : q ∈ v z := by
     have hv : Tendsto (fun k => v (u (p (φ k + N)))) atTop (𝓝 (v z)) :=
-      (hvc z hzC).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hlim, .of_forall fun k => (hxK _).2.1⟩)
+      (hvc z hzC).tendsto.comp (tendsto_nhdsWithin_iff.2
+        ⟨hlim, .of_forall fun k => (Complex.mem_reProdIm.1 (hxK _)).2.1⟩)
     have hp' : Tendsto (fun k => p (φ k + N)) atTop (𝓝 q) :=
       hpq.comp (tendsto_atTop_atTop.2 fun M => ⟨M, fun k hk =>
         (hk.trans (hφ.id_le k)).trans (Nat.le_add_right _ N)⟩)
@@ -288,7 +289,7 @@ private theorem tendsto_im_nhdsWithin_of_mapsTo_symPi {Ω : Set ℂ} (hΩo : IsO
         Sym.eval_toMonic_eq_zero_iff.2 (hu _ (hN _ (Nat.le_add_left N _)).1.1)))
   -- but `z` lies neither in the open strip, whose tuples lie in `Ω`, nor on the line `Im z = 1 - c`
   have hzc : z.im ≠ c := fun h => by
-    have h' : ε ≤ |z.im - c| := hzK.2.2
+    have h' : ε ≤ |z.im - c| := hzε
     rw [h, sub_self, abs_zero] at h'
     linarith
   -- a point of a boundary line other than `Im z = c` lies on the line `Im z = 1 - c`

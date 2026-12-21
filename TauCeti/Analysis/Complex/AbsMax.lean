@@ -244,7 +244,9 @@ theorem Complex.norm_le_of_forall_mem_frontier_eventually_norm_le {E F : Type*}
     (hUb : Bornology.IsBounded U) (hd : DifferentiableOn ℂ f U) {C : ℝ}
     (hfr : ∀ q ∈ frontier U, ∀ᶠ w in 𝓝[U] q, ‖f w‖ ≤ C) {z : E} (hz : z ∈ U) : ‖f z‖ ≤ C := by
   -- restrict `f` to the complex line `e` through `z` and another point, on which `e ⁻¹' U` is
-  -- bounded and the bounds near `frontier U` give bounds near `frontier (e ⁻¹' U)`
+  -- bounded and the bounds near `frontier U` give bounds near `frontier (e ⁻¹' U)`. This reduction
+  -- to a complex line follows the proof of Mathlib's
+  -- `Complex.norm_le_of_forall_mem_frontier_norm_le`.
   obtain ⟨w, hne⟩ := exists_ne z
   set e := (AffineMap.lineMap z w : ℂ → E)
   have hde : Differentiable ℂ e := (differentiable_id.smul_const (w - z)).add_const z

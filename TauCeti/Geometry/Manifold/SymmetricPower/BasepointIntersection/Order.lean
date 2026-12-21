@@ -407,7 +407,7 @@ theorem deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one {f : ℂ
     (hf.continuousOn.continuousAt (hs.mem_nhds hw))
     (analyticAt_symChartAt_of_mdifferentiableOn hs hf hw) p] at hord
   have hfa : AnalyticAt ℂ (fun t => (Sym.toMonic (f t) : Polynomial ℂ).eval p) w :=
-    (Sym.analyticAt_eval_toMonic_prod hs hf hw p).comp (f := fun t : ℂ => (p, t)) (x := w)
+    (Sym.analyticAt_eval_toMonic hs hf hw p).comp (f := fun t : ℂ => (p, t)) (x := w)
       (analyticAt_const.prod analyticAt_id)
   have hf0 : (Sym.toMonic (f w) : Polynomial ℂ).eval p = 0 := Sym.eval_toMonic_eq_zero_iff.2 hp
   exact hfa.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero.1 (by simpa [hf0] using hord)

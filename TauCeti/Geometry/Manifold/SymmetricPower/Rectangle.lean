@@ -512,17 +512,17 @@ theorem exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier {Ω A 
 /-- **A holomorphic disc in `Sym² ℂ` is determined up to translation by its ends and its domain.**
 Let `Ω` be a bounded, preconnected open set equal to the interior of its closure, such as a
 rectangle of a Heegaard diagram, and let `Tα` and `Tβ` be pairs of sets, such as two `α`-curves and
-two `β`-curves, whose union has empty interior and whose unions meet on the frontier of `Ω` only at
-points of the unordered pairs `a` and `b`, which have no common point. Let `v₁` and `v₂` be strips
-in `Sym² ℂ`, continuous on the closed strip `0 ≤ Im z ≤ 1` and holomorphic on the open strip, with
-lower line on `Sym.pi Tα`, upper line on `Sym.pi Tβ`, and limits `a` and `b` at their ends. If both
-meet each basepoint divisor `V_p` with multiplicity `1` if `p ∈ Ω` and `0` otherwise, then they
-differ by a real translation on the closed strip. -/
+two `β`-curves, whose union has empty interior and whose unions meet at only finitely many points
+of the frontier of `Ω`, and let `a` and `b` be unordered pairs with no common point. Let `v₁` and
+`v₂` be strips in `Sym² ℂ`, continuous on the closed strip `0 ≤ Im z ≤ 1` and holomorphic on the
+open strip, with lower line on `Sym.pi Tα`, upper line on `Sym.pi Tβ`, and limits `a` and `b` at
+their ends. If both meet each basepoint divisor `V_p` with multiplicity `1` if `p ∈ Ω` and `0`
+otherwise, then they differ by a real translation on the closed strip. -/
 theorem exists_eqOn_add_of_basepointIntersectionNumber_eq_indicator_sym_two {Ω : Set ℂ}
     (hΩc : IsPreconnected Ω) (hΩb : Bornology.IsBounded Ω)
     (hΩi : interior (closure Ω) = Ω) {Tα Tβ : Fin 2 → Set ℂ}
     (hT : interior ((⋃ i, Tα i) ∪ ⋃ i, Tβ i) = ∅) {a b : Sym ℂ 2} (hab : ∀ p, p ∉ a ∨ p ∉ b)
-    (hαβ : frontier Ω ∩ ((⋃ i, Tα i) ∩ ⋃ i, Tβ i) ⊆ {p | p ∈ a ∨ p ∈ b})
+    (hαβ : (frontier Ω ∩ ((⋃ i, Tα i) ∩ ⋃ i, Tβ i)).Finite)
     {v₁ v₂ : ℂ → Sym ℂ 2}
     (hv₁c : ContinuousOn v₁ {z | z.im ∈ Icc 0 1})
     (hv₁d : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := 2)
@@ -547,8 +547,9 @@ theorem exists_eqOn_add_of_basepointIntersectionNumber_eq_indicator_sym_two {Ω 
     exists_differentiableOn_mem_iff_of_basepointIntersectionNumber_eq_indicator hΩi hT hab
       hv₂c hv₂d hv₂α hv₂β hv₂a hv₂b hv₂
   -- the two maps `Ω → strip` have the same boundary lines, so they differ by a translation
-  have hF : {p | p ∈ a ∨ p ∈ b}.Finite :=
-    ((Multiset.finite_toSet (a : Multiset ℂ)).union (Multiset.finite_toSet (b : Multiset ℂ)))
+  have hF : (frontier Ω ∩ ((⋃ i, Tα i) ∩ ⋃ i, Tβ i) ∪ {p | p ∈ a ∨ p ∈ b}).Finite :=
+    hαβ.union ((Multiset.finite_toSet (a : Multiset ℂ)).union
+      (Multiset.finite_toSet (b : Multiset ℂ)))
   have hb : Bornology.IsBounded ((fun p => (u₁ p).im - (u₂ p).im) '' Ω) := by
     refine (Metric.isBounded_Icc (-1 : ℝ) 1).subset ?_
     rintro _ ⟨p, hp, rfl⟩
@@ -556,16 +557,17 @@ theorem exists_eqOn_add_of_basepointIntersectionNumber_eq_indicator_sym_two {Ω 
     have h₂ := hu₂S hp
     simp only [mem_ofPred_eq, mem_Ioo] at h₁ h₂
     exact ⟨by linarith, by linarith⟩
-  have him (q : ℂ) (hq : q ∈ frontier Ω \ {p | p ∈ a ∨ p ∈ b}) :
+  have him (q : ℂ) (hq : q ∈ frontier Ω \ (frontier Ω ∩ ((⋃ i, Tα i) ∩ ⋃ i, Tβ i) ∪
+      {p | p ∈ a ∨ p ∈ b})) :
       Tendsto (fun p => (u₁ p).im - (u₂ p).im) (𝓝[Ω] q) (𝓝 0) := by
-    have hqa : q ∉ a := fun h => hq.2 (.inl h)
-    have hqb : q ∉ b := fun h => hq.2 (.inr h)
+    have hqa : q ∉ a := fun h => hq.2 (.inr (.inl h))
+    have hqb : q ∉ b := fun h => hq.2 (.inr (.inr h))
     by_cases hqβ : ∀ i, q ∉ Tβ i
     · simpa using (hu₁0 q hq.1 hqa hqb hqβ).sub (hu₂0 q hq.1 hqa hqb hqβ)
     · push Not at hqβ
       obtain ⟨j, hj⟩ := hqβ
       have hqα : ∀ i, q ∉ Tα i := fun i hi =>
-        hq.2 (hαβ ⟨hq.1, mem_iUnion.2 ⟨i, hi⟩, mem_iUnion.2 ⟨j, hj⟩⟩)
+        hq.2 (.inl ⟨hq.1, mem_iUnion.2 ⟨i, hi⟩, mem_iUnion.2 ⟨j, hj⟩⟩)
       simpa using (hu₁1 q hq.1 hqa hqb hqα).sub (hu₂1 q hq.1 hqa hqb hqα)
   obtain ⟨c, hc⟩ := Complex.exists_eqOn_add_ofReal_of_forall_mem_frontier_tendsto_im_sub hΩo hΩc hΩb
     hF hu₁d hu₂d hb him

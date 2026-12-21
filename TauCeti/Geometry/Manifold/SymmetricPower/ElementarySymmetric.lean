@@ -45,7 +45,7 @@ as a complex manifold, is affine `n`-space.
   exactly when its elementary symmetric coordinates are.
 * `Sym.differentiableOn_eval_toMonic`: along a holomorphic map into `Sym ℂ n`, the monic
   polynomial of the tuple, evaluated at a fixed point, is holomorphic.
-* `Sym.analyticAt_eval_toMonic_prod`: along a holomorphic curve in `Sym ℂ n`, the monic polynomial
+* `Sym.analyticAt_eval_toMonic`: along a holomorphic curve in `Sym ℂ n`, the monic polynomial
   of the tuple is analytic jointly in the evaluation point and the parameter.
 
 ## References
@@ -212,7 +212,7 @@ theorem differentiableOn_eval_toMonic {E : Type*} [NormedAddCommGroup E] [Normed
 charted structure `TauCeti.symChartedSpace`, the function `(p, z) ↦ ∏_{a ∈ f z} (p - a)` is
 analytic at every `(p₀, z₀)` with `z₀ ∈ s`, jointly in the point and the parameter: it is a monic
 polynomial in `p` whose coefficients `Sym.coeffEquiv ℂ n (f z)` are analytic in `z`. -/
-theorem analyticAt_eval_toMonic_prod {f : ℂ → Sym ℂ n} {s : Set ℂ} (hs : IsOpen s)
+theorem analyticAt_eval_toMonic {f : ℂ → Sym ℂ n} {s : Set ℂ} (hs : IsOpen s)
     (hf : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
       MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) f s) {z₀ : ℂ} (hz₀ : z₀ ∈ s) (p₀ : ℂ) :
     AnalyticAt ℂ (fun x : ℂ × ℂ => (toMonic (f x.2) : Polynomial ℂ).eval x.1) (p₀, z₀) := by
