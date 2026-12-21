@@ -11,6 +11,7 @@ import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Topology.Algebra.MvPolynomial
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Dilations of a multivariate polynomial
@@ -74,10 +75,9 @@ private theorem eval_add_smul_eq_pow_mul_sum (P : MvPolynomial ι 𝕜) (w u : �
   conv_lhs => rw [hpt, ← sum_homogeneousComponent P, map_sum]
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hk : k + (P.totalDegree - k) = P.totalDegree :=
-    Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
-  rw [(homogeneousComponent_isHomogeneous k P).eval_smul, ← mul_assoc, ← hk, pow_add,
-    Nat.add_sub_cancel_left, mul_assoc (τ ^ k), ← mul_pow, mul_inv_cancel₀ hτ, one_pow, mul_one]
+  obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
+  rw [(homogeneousComponent_isHomogeneous k P).eval_smul, hj, Nat.add_sub_cancel_left, pow_add,
+    mul_assoc, inv_pow, mul_inv_cancel_left₀ (pow_ne_zero j hτ)]
 
 /-- **Uniformly bounded zeros along lines.** Let `w` and `u` be continuous families of points,
 indexed by a compact set `K`, such that the top homogeneous component `P_m` of `P` does not
@@ -99,15 +99,13 @@ theorem exists_forall_eval_add_smul_ne_zero_of_isCompact {X : Type*} [Topologica
     · simp
     · rw [zero_pow (Nat.sub_ne_zero_of_lt (lt_of_le_of_ne
         (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) hkm)), zero_mul]
-  have hev : ∀ᶠ r in 𝓝 (0 : 𝕜), ∀ x ∈ K, H (r, x) ≠ 0 :=
-    hK.eventually_forall_of_forall_eventually fun x hx ↦
-      (hH.continuousAt (x := ((0 : 𝕜), x))).eventually_ne ((hH0 x).trans_ne (h x hx))
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 hev
+  obtain ⟨ε, hε, hball⟩ := hK.exists_pos_forall_norm_lt (Q := fun r x ↦ H (r, x) ≠ 0)
+    fun x hx ↦ hH.continuousAt.eventually_ne ((hH0 x).trans_ne (h x hx))
   refine ⟨ε⁻¹, fun x hx τ hτ ↦ ?_⟩
   have hτ0 : τ ≠ 0 := norm_pos_iff.1 ((inv_pos.2 hε).trans hτ)
   rw [eval_add_smul_eq_pow_mul_sum P (w x) (u x) hτ0]
   refine mul_ne_zero (pow_ne_zero _ hτ0) (hball ?_ x hx)
-  rw [dist_zero_right, norm_inv]
+  rw [norm_inv]
   exact inv_lt_of_inv_lt₀ hε hτ
 
 end MvPolynomial

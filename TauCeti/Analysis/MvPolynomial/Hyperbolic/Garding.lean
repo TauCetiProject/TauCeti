@@ -177,26 +177,18 @@ private theorem ofReal_comp_add_ofReal_smul (y v : σ → ℝ) (r : ℝ) :
   ext i
   simp
 
-/-- The complexification of a homogeneous `p` of degree `m` with `p(b) ≠ 0` has total degree `m`
-and is its own principal part. -/
-private theorem homogeneousComponent_totalDegree_map_ofReal (hp : p.IsHomogeneous m)
-    (hb : eval b p ≠ 0) :
-    homogeneousComponent (p.map ofRealHom).totalDegree (p.map ofRealHom) = p.map ofRealHom ∧
-      (p.map ofRealHom).totalDegree = m := by
-  have hdeg : (p.map ofRealHom).totalDegree = m :=
-    (hp.map ofRealHom).totalDegree fun h ↦ hb <| by
-      rw [← ofReal_inj, ← eval_map_ofReal, h, map_zero, ofReal_zero]
-  exact ⟨hdeg ▸ homogeneousComponent_eq_self (hp.map ofRealHom), hdeg⟩
-
 /-- If the complexification of a homogeneous `p` with `p(b) ≠ 0` has no zero on the closed upper
 half-line `{w + τ • b | Im τ ≥ 0}`, then `|p(w + τ • b)| ≥ |p(b)| (Im τ)^m` there. -/
 private theorem norm_mul_im_pow_le_norm_eval (hp : p.IsHomogeneous m) (hb : eval b p ≠ 0)
     (w : σ → ℂ) (h : ∀ τ : ℂ, 0 ≤ τ.im → eval (w + τ • ofReal ∘ b) (map ofRealHom p) ≠ 0)
     {τ : ℂ} (hτ : 0 ≤ τ.im) :
     ‖(eval b p : ℂ)‖ * τ.im ^ m ≤ ‖eval (w + τ • ofReal ∘ b) (map ofRealHom p)‖ := by
-  obtain ⟨hcomp, hdeg⟩ := homogeneousComponent_totalDegree_map_ofReal hp hb
-  have := norm_eval_homogeneousComponent_mul_im_pow_le w (ofReal ∘ b) h hτ
-  rwa [hcomp, hdeg, Function.comp_def, eval_map_ofReal] at this
+  have hdeg : (p.map ofRealHom).totalDegree = m := by
+    rw [totalDegree_map_ofReal, hp.totalDegree fun h0 ↦ hb (by rw [h0, map_zero])]
+  have := norm_eval_homogeneousComponent_mul_im_sub_pow_le w (ofReal ∘ b) (a := 0)
+    (fun τ hτ ↦ h τ hτ.le) hτ
+  rwa [hdeg, homogeneousComponent_eq_self (hp.map ofRealHom), sub_zero, Function.comp_def,
+    eval_map_ofReal] at this
 
 /-- For `p` hyperbolic in the direction `a`, `b ∈ Γ(p, a)` and `α > 0`, the complexified `p` does
 not vanish at `α i • a + τ • b` when `Im τ ≥ 0`, since the roots of `t ↦ p(b + t • a)` are real
@@ -237,8 +229,9 @@ private theorem IsHyperbolic.eval_add_smul_ne_zero_of_mem_gardingCone (hp : IsHy
   obtain ⟨R, hR⟩ := exists_forall_eval_add_smul_ne_zero_of_isCompact isCompact_Icc
     (w := fun s : ℝ ↦ s • ofReal ∘ x + (α * I) • ofReal ∘ a) (u := fun _ ↦ ofReal ∘ b)
     (by fun_prop) continuous_const fun _ _ ↦ by
-      rw [(homogeneousComponent_totalDegree_map_ofReal hp.isHomogeneous hpb.ne').1,
-        Function.comp_def, eval_map_ofReal]
+      rw [totalDegree_map_ofReal, hp.isHomogeneous.totalDegree hp.ne_zero,
+        homogeneousComponent_eq_self (hp.isHomogeneous.map ofRealHom), Function.comp_def,
+        eval_map_ofReal]
       exact_mod_cast hpb.ne'
   -- A real zero `τ` would make `α i` a nonreal root of `t ↦ p(s • x + τ • b + t • a)`.
   have hreal (s : ℝ) (τ : ℂ) (hτ : τ.im = 0) :
@@ -445,13 +438,13 @@ private theorem eval_sub_I_mul_ne_zero_of_forall_mem_segment {τ₀ τ₁ : ℝ}
   set m := P.totalDegree
   set Pm := homogeneousComponent m P
   set v : ℝ → σ → ℝ := fun s ↦ (1 - s) • θ + s • η
-  set u : ℝ → σ → ℂ := fun s i ↦ -(v s i : ℂ)
+  set u : ℝ → σ → ℂ := fun s ↦ -fun i ↦ (v s i : ℂ)
   set w : σ → ℂ := fun i ↦ (ξ i : ℂ) - I * (τ₁ * θ i)
-  have hu : Continuous u := continuous_pi fun i ↦
-    (continuous_ofReal.comp ((continuous_apply i).comp (by fun_prop))).neg
+  have hu : Continuous u := (continuous_pi fun i ↦
+    continuous_ofReal.comp ((continuous_apply i).comp (by fun_prop))).neg
   have hne (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) : eval (u s) Pm ≠ 0 := by
-    rw [show u s = -fun i ↦ (v s i : ℂ) from rfl,
-      (homogeneousComponent_isHomogeneous m P).eval_neg]
+    simp only [u]
+    rw [(homogeneousComponent_isHomogeneous m P).eval_neg]
     exact mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero))
       (hη _ ⟨1 - s, s, by linarith [hs.2], hs.1, by ring, rfl⟩)
   obtain ⟨s₀, hs₀, hmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 zero_le_one)
@@ -477,26 +470,13 @@ private theorem eval_sub_I_mul_ne_zero_of_forall_mem_segment {τ₀ τ₁ : ℝ}
     ring
   have h1 := ne_zero_of_forall_ne_zero_of_isPreconnected (m := m) hF
     (norm_pos_iff.2 (hne s₀ hs₀)) hreal hR (fun s hs hs' τ hτ' ↦
-      (mul_le_mul_of_nonneg_right (hmin hs) (pow_nonneg hτ' _)).trans
-        (norm_eval_homogeneousComponent_mul_im_pow_le w (u s) hs' hτ')) h0 (τ := I) (by simp)
+      (mul_le_mul_of_nonneg_right (hmin hs) (pow_nonneg hτ' _)).trans <| by
+        simpa using norm_eval_homogeneousComponent_mul_im_sub_pow_le w (u s) (a := 0)
+          (fun τ hτ ↦ hs' τ hτ.le) hτ') h0 (τ := I) (by simp)
   convert h1 using 3
   funext i
   simp [w, u, v]
   ring
-
-/-- If the principal part of a hyperbolic `P` is `c • p` for a real polynomial `p`, then `p` is
-homogeneous of the total degree of `P`, `p(θ) ≠ 0` and `c ≠ 0`. -/
-private theorem IsHyperbolicWrt.isHomogeneous_of_homogeneousComponent_eq
-    (hP : IsHyperbolicWrt P θ) {p : MvPolynomial σ ℝ}
-    (hPp : homogeneousComponent P.totalDegree P = c • p.map ofRealHom) :
-    p.IsHomogeneous P.totalDegree ∧ eval θ p ≠ 0 ∧ c ≠ 0 := by
-  have h := hP.eval_homogeneousComponent_ne_zero
-  rw [hPp, smul_eval, eval_map_ofReal] at h
-  obtain ⟨hc, hpθ⟩ := mul_ne_zero_iff.1 h
-  refine ⟨IsHomogeneous.of_map ofRealHom.injective ?_, ofReal_ne_zero.1 hpθ, hc⟩
-  rw [show p.map ofRealHom = c⁻¹ • homogeneousComponent P.totalDegree P by
-    rw [hPp, smul_smul, inv_mul_cancel₀ hc, one_smul], smul_eq_C_mul]
-  exact (homogeneousComponent_isHomogeneous _ _).C_mul c⁻¹
 
 /-- **Gårding's theorem for polynomials of any degree, imaginary parts in the cone.** Let `P` be
 hyperbolic with respect to `θ`, with principal part `P_m = c • p` for a real polynomial `p` (as
