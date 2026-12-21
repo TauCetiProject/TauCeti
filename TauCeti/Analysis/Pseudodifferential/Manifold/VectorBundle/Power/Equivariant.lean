@@ -30,13 +30,13 @@ When `A` moreover has compact resolvent, as for `1 + ∇*∇` with a
 (`TauCeti.IsSectionClassicalElliptic.commute_negPow_sectionChartSobolevRealization`), and the
 action preserves the domain of every positive power `A^s` and commutes with `A^s` there
 (`TauCeti.IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevRealization`).
-The same holds for the complex powers `A^{-s}`, `s ∈ ℂ` (`LinearPMap.negCpow`), which are
-Seeley's contour integrals of the resolvent
-(`TauCeti.IsSectionClassicalElliptic.commute_negCpow_sectionChartSobolevRealization`).
 In the strictly positive case these powers change the order of an equivariant elliptic operator
 while preserving equivariance. In general the negative powers are powers of the Green operator,
 zero outside the nonnegative cone. Their graph inverses act as zero on the range whenever the
 corresponding Green power is noninjective.
+The complex powers `A^{-s}`, `s ∈ ℂ` (`LinearPMap.negCpow`), commute with the representation as
+well (`TauCeti.IsSectionClassicalElliptic.commute_negCpow_sectionChartSobolevRealization`). For
+strictly positive `A` and `0 < re s < 1` they are Seeley's contour integrals of the resolvent.
 
 ## Main results
 

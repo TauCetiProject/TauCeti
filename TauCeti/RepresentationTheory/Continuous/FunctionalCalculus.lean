@@ -34,8 +34,9 @@ built from `A` by its functional calculus commutes with `π` as well.
   Their graph inverses `A^s` (`LinearPMap.posPow`) are equivariant on their domains
   (`LinearPMap.IsEquivariant.posPow`). This includes the zero action on the range of a
   noninjective Green power. If the Green operator is not nonnegative, all its powers vanish.
-  The complex powers `A^{-s}` (`LinearPMap.negCpow`), Seeley's contour integrals of the
-  resolvent, commute with every `π g` as well (`LinearPMap.IsEquivariant.commute_negCpow`).
+  The complex powers `A^{-s}` (`LinearPMap.negCpow`) commute with every `π g` as well
+  (`LinearPMap.IsEquivariant.commute_negCpow`). For strictly positive `A` and `0 < re s < 1`
+  they are Seeley's contour integrals of the resolvent.
 * **Graph spaces of the powers.** If `A` is also nonnegative with trivial kernel,
   `A^s` identifies the representation on its graph space with
   `π` (`LinearPMap.posPowGraphSndEquiv`), and for a closed operator `R` commuting with `π` and `ρ`
