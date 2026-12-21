@@ -88,9 +88,9 @@ theorem _root_.LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff (e : 
       ⟨_, hg⟩, ?_⟩
     ext x
     rw [DistribMulAction.toModuleAut_apply, DistribMulAction.toLinearEquiv_apply]
-    -- Rewrite across the definitionally equal unit actions on `V`.
-    erw [Submonoid.smul_unitsEquivUnitsType, Subgroup.smul_def,
-      LinearMap.GeneralLinearGroup.ofLinearEquiv_smul]
+    -- Apply the submonoid action comparison to the concrete unit witness.
+    exact ((semilinearCentralizer F σ hσ φ).toSubmonoid.smul_unitsEquivUnitsType
+      ⟨_, hg⟩ x).trans (LinearMap.GeneralLinearGroup.ofLinearEquiv_smul e x)
 
 /-- Two families of submodules lie in one orbit of the unit group precisely when
 one commuting automorphism identifies them level by level. -/
@@ -198,15 +198,15 @@ theorem exists_equiv_restrict_of_mem_orbit {ι : Type*} {P Q : ι → Submodule 
       (∀ i (x : W), (e x : V) ∈ Q i ↔ (x : V) ∈ P i) ∧
       ∀ i, Module.rank E ↥(W' ⊓ Q i) = Module.rank E ↥(W ⊓ P i) := by
   obtain ⟨u, rfl⟩ := h
-  refine ⟨u • W, u.smul_stable_semilinearCentralizer W hW, Submodule.equivSMul u W,
+  -- Infer the translated submodule from the equivalence's pointwise action instance.
+  refine ⟨_, _, Submodule.equivSMul u W,
     u.semiconj_equivSMul_restrict W hW, ?_,
     fun i ↦ Submodule.rank_smul_inf u W (P i)⟩
   intro i x
   simp only [Pi.smul_apply]
-  -- The `DistribMulAction` and `Units` scalar action instances agree definitionally.
-  -- Use `erw` to rewrite across these instance definitions.
-  erw [Submodule.equivSMul_apply_coe, ← SetLike.mem_coe, Submodule.coe_pointwise_smul]
-  exact Set.smul_mem_smul_set_iff
+  rw [Submodule.equivSMul_apply_coe u W x]
+  exact (Submodule.mem_pointwise_smul_iff_inv_smul_mem (g := u)).trans
+    (by rw [inv_smul_smul])
 
 variable (F σ hσ φ)
 
