@@ -207,11 +207,11 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] {p : ℝ≥0∞}
 
-/-- Tests with pairwise distinct operators control the bound for a field-symmetric law. If a
-constant `C` passes every finite test with an almost surely unimodular law `u`, such as signs or
-phases, in which the operators of `S` are pairwise distinct, then `C` bounds the equal-moment
-`familyBound` for every field-symmetric law `g`, at every moment. In particular this applies to
-`g = u` when `u` is field-symmetric. -/
+/-- Tests with pairwise distinct operators control the bound for a field-symmetric law. Fix a
+moment `p`, possibly `p = ∞`, and an almost surely unimodular law `u`, such as signs or phases. If
+a constant `C` passes every finite `u`-test at moment `p` in which the operators of `S` are
+pairwise distinct, then `familyBound g p p S ≤ C` for every field-symmetric law `g`, at the same
+moment `p`. In particular this applies to `g = u` when `u` is field-symmetric. -/
 theorem familyBound_le_of_forall_injective {S : Set (X →L[𝕜] Y)} (hg : SymmetricLaw 𝕜 id g)
     (hu : ∀ᵐ c ∂u, ‖c‖ = 1) {C : ℝ≥0∞}
     (h : ∀ (k : ℕ) (T : Fin k → X →L[𝕜] Y), Function.Injective T → (∀ i, T i ∈ S) →
