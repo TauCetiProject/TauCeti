@@ -7,11 +7,11 @@ module
 
 public import Mathlib.GroupTheory.Sylow
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Card
 import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 import TauCeti.GroupTheory.GroupAction.Transitive
-import Mathlib.Data.Nat.GCD.BigOperators
+import TauCeti.GroupTheory.GroupAction.Hom
 import Mathlib.GroupTheory.GroupAction.FixedPoints
 
 /-!
@@ -32,60 +32,22 @@ namespace TauCeti
 
 variable (ι : Type*) [Fintype ι] [LinearOrder ι]
 
-/-- The normalizer of the upper-unitriangular group is the upper-triangular group. -/
-theorem normalizer_upperUnitriangularGroup (R : Type*) [CommRing R] :
-    Subgroup.normalizer (upperUnitriangularGroup ι R : Set (GL ι R)) =
-      upperTriangularGroup ι R := by
-  refine le_antisymm ?_ (UpperTriangularGroup.le_normalizer_upperUnitriangularGroup ι R)
-  intro g hg
-  apply UpperTriangularGroup.mem_iff.mpr
-  intro i
-  -- Descend through the rows. For j < i compare the (i,i) entries of g(1 + Eⱼᵢ) and ug.
-  refine wellFounded_gt.induction (C := fun i ↦ ∀ ⦃j : ι⦄, j < i → g.val i j = 0) i ?_
-  intro i ih j hji
-  let t := transvectionUnit hji.ne (1 : R)
-  let u := g * t * g⁻¹
-  have hu := UpperUnitriangularGroup.mem_iff.mp ((Subgroup.mem_normalizer_iff.mp hg t).mp
-    (transvectionUnit_mem_upperUnitriangularGroup hji 1))
-  have hdiag : (u.val * g.val) i i = g.val i i := by
-    rw [Matrix.mul_apply, Finset.sum_eq_single i]
-    · exact (congrArg (· * g.val i i) (hu.apply_diag i)).trans (one_mul _)
-    · intro k _ hki
-      rcases lt_or_gt_of_ne hki with h | h
-      · exact mul_eq_zero_of_left (hu.isUpperTriangular h) _
-      · exact mul_eq_zero_of_right _ (ih k h h)
-    · simp
-  have he : u * g = g * t := inv_mul_cancel_right _ _
-  rw [← Units.val_mul, he, Units.val_mul] at hdiag
-  simpa only [t, coe_transvectionUnit_eq_one_add_single,
-    Matrix.mul_add, Matrix.mul_one, Matrix.add_apply, Matrix.mul_single_apply_same,
-    mul_one, add_eq_left] using hdiag
-
-variable (K : Type*) [Field K] [Finite K] (p : ℕ) [hp : Fact p.Prime] [CharP K p]
-
-/-- The index of the upper-unitriangular subgroup is prime to the characteristic. -/
-theorem not_dvd_index_upperUnitriangularGroup :
-    ¬ p ∣ (upperUnitriangularGroup ι K).index := by
-  have hq : p ∣ Nat.card K := by
-    let := Fintype.ofFinite K
-    rw [Nat.card_eq_fintype_card, ← CharP.cast_eq_zero_iff K p]
-    exact Nat.cast_card_eq_zero K
-  rw [index_upperUnitriangularGroup, ← hp.out.coprime_iff_not_dvd]
-  refine Nat.Coprime.prod_right fun i _ ↦ ?_
-  exact Nat.Coprime.of_dvd_left (dvd_pow hq (Nat.succ_ne_zero i))
-    ((Nat.coprime_self_sub_right (Nat.one_le_pow _ _ Nat.card_pos)).mpr (Nat.coprime_one_right _))
+variable (K : Type*) [Field K] [Finite K] (p : ℕ) [CharP K p]
 
 /-- The standard Sylow subgroup of `GLₙ(K)` in defining characteristic. -/
 def upperUnitriangularSylow : Sylow p (GL ι K) :=
+  haveI : Fact p.Prime := ⟨CharP.char_is_prime K p⟩
   isPGroup_upperUnitriangularGroup.toSylow (not_dvd_index_upperUnitriangularGroup ι K p)
 
 @[simp]
 theorem upperUnitriangularSylow_toSubgroup :
-    (upperUnitriangularSylow ι K p).toSubgroup = upperUnitriangularGroup ι K := (rfl)
+    (upperUnitriangularSylow ι K p).toSubgroup = upperUnitriangularGroup ι K := by
+  simp only [upperUnitriangularSylow, IsPGroup.toSylow_coe]
 
 @[simp]
 theorem mem_upperUnitriangularSylow {g : GL ι K} :
-    g ∈ upperUnitriangularSylow ι K p ↔ g ∈ upperUnitriangularGroup ι K := (Iff.rfl)
+    g ∈ upperUnitriangularSylow ι K p ↔ g ∈ upperUnitriangularGroup ι K := by
+  simp only [upperUnitriangularSylow, IsPGroup.mem_toSylow]
 
 /-- The stabilizer of the standard Sylow subgroup under conjugation is the Borel. -/
 theorem stabilizer_upperUnitriangularSylow :
@@ -97,6 +59,7 @@ theorem stabilizer_upperUnitriangularSylow :
 /-- There are `q + 1` Sylow subgroups in defining characteristic in `GL₂(𝔽_q)`. -/
 theorem natCard_sylow_GL_fin_two :
     Nat.card (Sylow p (GL (Fin 2) K)) = Nat.card K + 1 := by
+  have : Fact p.Prime := ⟨CharP.char_is_prime K p⟩
   let := Fintype.ofFinite K
   rw [(upperUnitriangularSylow (Fin 2) K p).card_eq_index_normalizer,
     ← Sylow.stabilizer_eq_normalizer, stabilizer_upperUnitriangularSylow,
@@ -108,6 +71,7 @@ variable [DecidableEq K]
 /-- Each point of the projective line determines the Sylow subgroup given by the
 unipotent radical of its stabilizer. -/
 noncomputable def onePointEquivSylow : OnePoint K ≃ Sylow p (GL (Fin 2) K) :=
+  haveI : Fact p.Prime := ⟨CharP.char_is_prime K p⟩
   (GL2Borel.quotientEquivOnePoint K).symm.trans <|
     (Subgroup.quotientEquivOfEq (stabilizer_upperUnitriangularSylow (Fin 2) K p).symm).trans
       (quotientStabilizerEquiv _ (upperUnitriangularSylow (Fin 2) K p))
@@ -115,6 +79,7 @@ noncomputable def onePointEquivSylow : OnePoint K ≃ Sylow p (GL (Fin 2) K) :=
 /-- The subgroup at the line spanned by the first column of `g` is `g U g⁻¹`. -/
 private theorem onePointEquivSylow_smul_infty (g : GL (Fin 2) K) :
     onePointEquivSylow K p (g • (∞ : OnePoint K)) = g • upperUnitriangularSylow (Fin 2) K p := by
+  have : Fact p.Prime := ⟨CharP.char_is_prime K p⟩
   rw [← GL2Borel.quotientEquivOnePoint_mk, onePointEquivSylow, Equiv.trans_apply,
     Equiv.symm_apply_apply, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk,
     quotientStabilizerEquiv_mk]
@@ -137,9 +102,9 @@ theorem onePointEquivSylow_smul (g : GL (Fin 2) K) (x : OnePoint K) :
 theorem normalizer_onePointEquivSylow (x : OnePoint K) :
     Subgroup.normalizer (onePointEquivSylow K p x : Set (GL (Fin 2) K)) =
       MulAction.stabilizer (GL (Fin 2) K) x := by
-  ext g
-  rw [← Sylow.smul_eq_iff_mem_normalizer, ← onePointEquivSylow_smul,
-    Equiv.apply_eq_iff_eq, MulAction.mem_stabilizer_iff]
+  rw [← Sylow.stabilizer_eq_normalizer]
+  exact MulAction.stabilizer_eq_of_injective (onePointEquivSylow K p)
+    (onePointEquivSylow K p).injective (onePointEquivSylow_smul K p · x)
 
 /-- A `p`-subgroup fixes a point exactly when it lies in the corresponding radical. -/
 theorem mem_fixedPoints_iff_le_onePointEquivSylow {H : Subgroup (GL (Fin 2) K)}
