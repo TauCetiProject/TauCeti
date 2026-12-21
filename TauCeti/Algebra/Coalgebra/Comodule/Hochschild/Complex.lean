@@ -236,6 +236,12 @@ theorem hochschildDifferential_zero_apply (m : M) :
     hochschildCoface_zero_castSucc, hochschildCoface_last_apply]
   simp [sub_eq_add_neg]
 
+/-- The first Hochschild differential is the difference from the trivial coaction. -/
+theorem hochschildDifferential_zero_eq_defect :
+    hochschildDifferential R H M 0 = defect R H M :=
+  LinearMap.ext fun m ↦ (hochschildDifferential_zero_apply R H M m).trans
+    (defect_apply R H M m).symm
+
 /-- On a vector of weight `g`, one with coaction `m ↦ m ⊗ g`, the Hochschild differential in
 degree zero is `m ↦ m ⊗ (g - 1)`. -/
 theorem hochschildDifferential_zero_apply_of_coact_eq_tmul (H : Type v) [Ring H]
