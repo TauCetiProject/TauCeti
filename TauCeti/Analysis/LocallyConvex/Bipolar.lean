@@ -25,7 +25,9 @@ adjoining zero matters for the empty set). This file derives consequences of it.
   (`AbsConvex.exists_mem_polar_norm_apply_gt_one`). No completeness or Hausdorff hypothesis is
   needed.
 * Membership in a closed absolutely convex hull is tested by the polar
-  (`StrongDual.mem_closedAbsConvexHull_iff`).
+  (`StrongDual.mem_closedAbsConvexHull_iff`). Equivalently, a point lies in the closed absolutely
+  convex hull of `insert 0 s` exactly when no continuous linear functional is larger in norm at
+  the point than its supremum on `s` (`StrongDual.mem_closedAbsConvexHull_insert_zero_iff`).
 * For submodules, `Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure`
   expresses the bipolar theorem as a double-annihilator identity in polynormable spaces.
 * For an arbitrary, not necessarily separating, pairing `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜` such that `E`
@@ -89,6 +91,37 @@ theorem mem_closedAbsConvexHull_iff {s : Set E} (hne : s.Nonempty) {x : E} :
   rw [← (topDualPairing 𝕜 E).flip.flip_polar_polar hne, LinearMap.flip_flip,
     LinearMap.polar_mem_iff]
   simp only [topDualPairing_apply, StrongDual.polar]
+
+/-- Membership in the closed absolutely convex hull of `insert 0 s` is the scalar test: every
+continuous linear functional is at most as large at the point as its supremum on `s`. Adjoining
+zero makes this hold also for the empty set, where both sides say that the point is zero. -/
+theorem mem_closedAbsConvexHull_insert_zero_iff {s : Set E} {x : E} :
+    x ∈ closedAbsConvexHull 𝕜 (insert 0 s) ↔ ∀ f : StrongDual 𝕜 E, ‖f x‖ₑ ≤ ⨆ y ∈ s, ‖f y‖ₑ := by
+  rw [mem_closedAbsConvexHull_iff (insert_nonempty 0 s)]
+  refine ⟨fun h f ↦ le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_, fun h f hf ↦ ?_⟩
+  · -- Rescale `f` into the polar by any finite `c` above its supremum on `s`.
+    rcases eq_or_ne c ⊤ with rfl | hct
+    · exact le_top
+    have hr : 0 < c.toReal := ENNReal.toReal_pos (zero_le.trans_lt hc).ne' hct
+    have hnorm (y : E) : ‖((c.toReal⁻¹ : ℝ) : 𝕜) • f y‖ = c.toReal⁻¹ * ‖f y‖ := by
+      rw [norm_smul, RCLike.norm_ofReal, abs_inv, abs_of_pos hr]
+    have hpolar : ((c.toReal⁻¹ : ℝ) : 𝕜) • f ∈ polar 𝕜 (insert 0 s) := by
+      rw [mem_polar_iff]
+      rintro y (rfl | hy)
+      · simp
+      have hy : ‖f y‖ₑ ≤ c := (le_iSup₂ (f := fun y _ ↦ ‖f y‖ₑ) y hy).trans hc.le
+      rw [smul_apply, hnorm, inv_mul_le_one₀ hr]
+      rwa [← ofReal_norm, ENNReal.ofReal_le_iff_le_toReal hct] at hy
+    have hx := h _ hpolar
+    rw [smul_apply, hnorm, inv_mul_le_one₀ hr] at hx
+    rwa [← ofReal_norm, ENNReal.ofReal_le_iff_le_toReal hct]
+  · -- A functional in the polar has supremum at most one on `s`.
+    rw [mem_polar_iff] at hf
+    have hs : ⨆ y ∈ s, ‖f y‖ₑ ≤ 1 := iSup₂_le fun y hy ↦ by
+      rw [← ofReal_norm]
+      exact ENNReal.ofReal_le_one.2 (hf y (mem_insert_of_mem 0 hy))
+    have hx := (h f).trans hs
+    rwa [← ofReal_norm, ENNReal.ofReal_le_one] at hx
 
 end StrongDual
 
