@@ -168,9 +168,8 @@ theorem exists_conjugate_eq_comapOfSurjective {K : Type w} [CommRing K] [HopfAlg
   exact ⟨BialgHom.mapDomain π g, by
     rw [BialgHom.mapDomain_apply, conjugate_comapOfSurjective, hg]⟩
 
-/-- If two closed subgroups of a closed subgroup are conjugate there, the ambient ideals
-are conjugate by a rational point of the closed subgroup. The proof extracts the transport
-argument from `IsBorelOverAlgClosed.exists_mem_quotientPointsSubgroup_conjugate_eq`. -/
+/-- If two closed subgroups contained in a closed subgroup are conjugate there by an
+`R`-point, the ambient ideals are conjugate by an `R`-point of that closed subgroup. -/
 theorem exists_mem_quotientPointsSubgroup_conjugate_eq_of_map
     {K : _root_.CommHopfAlgCat.{v} R} {Q I J : HopfIdeal R K}
     (hQI : Q ≤ I) (hQJ : Q ≤ J)
@@ -179,6 +178,7 @@ theorem exists_mem_quotientPointsSubgroup_conjugate_eq_of_map
         J.map (Bialgebra.Quotient.mkBialgHom Q.toIdeal)) :
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup K Q (CommAlgCat.of R R),
       I.conjugate g = J := by
+  -- Transport argument from IsBorelOverAlgClosed.exists_mem_quotientPointsSubgroup_conjugate_eq.
   obtain ⟨g, hg⟩ := h
   refine ⟨CommHopfAlgCat.quotientPointsHom K Q (CommAlgCat.of R R) g,
     CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup K Q (CommAlgCat.of R R) g, ?_⟩

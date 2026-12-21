@@ -87,9 +87,8 @@ private theorem IsBorelOverAlgClosed.exists_conjugate_eq_of_isMaximalTorus
   have := geometricallyConnectedCommHopfAlgProperty.connectedSpace hB'.geometricallyConnected
   have := hB'.geometricallySolvable.isSolvable
   obtain ⟨b, -, hb⟩ := (hI.map_of_le hBI).exists_eq_conjugate (hJ.map_of_le hBJ)
-  simpa only [comapOfSurjective_map_mkBialgHom hBI, comapOfSurjective_map_mkBialgHom hBJ] using
-    exists_conjugate_eq_comapOfSurjective _ _ _
-      (Bialgebra.Quotient.mkBialgHom_surjective B.toIdeal) ⟨b, hb.symm⟩
+  exact (exists_mem_quotientPointsSubgroup_conjugate_eq_of_map hBI hBJ ⟨b, hb.symm⟩).imp
+    fun _ h ↦ h.2
 
 /-- **Conjugacy of maximal tori** (Milne, Theorem 17.10). Over an algebraically closed field of
 characteristic zero, any two maximal tori of an affine group of finite type are conjugate by a
