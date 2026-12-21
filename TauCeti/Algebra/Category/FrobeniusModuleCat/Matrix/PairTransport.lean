@@ -76,14 +76,23 @@ theorem IsPairTrivialized.gauge_eq {σ : R →+* R} {A B : S → GL (Fin n) R} {
   simpa only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, RingHom.mapMatrix_apply] using
     (h.horizontal s).symm
 
+private def IsPairTrivialized.toFunctorObjIso {σ : R →+* R}
+    {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀) (a : Codiscrete S) :
+    (⟨n, A s₀⟩ : MatrixDifferenceSystem σ) ≅ ⟨n, A a.as⟩ :=
+  (⟨n, A s₀⟩ : MatrixDifferenceSystem σ).gaugeIso (B a.as) ≪≫ eqToIso (h.gauge_eq a.as)
+
 /-- The functor from the pair groupoid `Codiscrete S` to `MatrixDifferenceSystem σ` defined by a
 trivialized family. -/
 def IsPairTrivialized.toFunctor {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) : Codiscrete S ⥤ MatrixDifferenceSystem σ :=
   ((Functor.const (Codiscrete S)).obj (⟨n, A s₀⟩ : MatrixDifferenceSystem σ)).copyObj
-    (fun a ↦ ⟨n, A a.as⟩)
-    (fun a ↦ (⟨n, A s₀⟩ : MatrixDifferenceSystem σ).gaugeIso (B a.as) ≪≫
-      eqToIso (h.gauge_eq a.as))
+    (fun a ↦ ⟨n, A a.as⟩) h.toFunctorObjIso
+
+private def IsPairTrivialized.toFunctorIso {σ : R →+* R}
+    {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀) :
+    (Functor.const (Codiscrete S)).obj (⟨n, A s₀⟩ : MatrixDifferenceSystem σ) ≅ h.toFunctor :=
+  ((Functor.const (Codiscrete S)).obj (⟨n, A s₀⟩ : MatrixDifferenceSystem σ)).isoCopyObj
+    (fun a ↦ ⟨n, A a.as⟩) h.toFunctorObjIso
 
 /-- The object image of `IsPairTrivialized.toFunctor`. -/
 @[simp]
@@ -98,12 +107,12 @@ private theorem IsPairTrivialized.toFunctor_map_val {σ : R →+* R} {A B : S �
     (h.toFunctor.map f).val = (B b.as / B a.as).val := by
   let ia := (⟨n, A s₀⟩ : MatrixDifferenceSystem σ).gaugeIso (B a.as)
   let ib := (⟨n, A s₀⟩ : MatrixDifferenceSystem σ).gaugeIso (B b.as)
-  simp only [toFunctor, Functor.copyObj, Functor.const_obj_map]
-  -- The identity of the constant functor is at the base system.
-  change ((ia ≪≫ eqToIso (h.gauge_eq a.as)).inv ≫ 𝟙 _ ≫
-    (ib ≪≫ eqToIso (h.gauge_eq b.as)).hom).val = _
-  simp only [Category.id_comp, Iso.trans_inv, Iso.trans_hom, eqToIso.inv, eqToIso.hom,
-    Category.assoc]
+  have hmap : h.toFunctor.map f =
+      (h.toFunctorObjIso a).inv ≫ 𝟙 _ ≫ (h.toFunctorObjIso b).hom := by
+    simp only [toFunctor, Functor.copyObj, Functor.const_obj_map]
+  rw [hmap]
+  simp only [toFunctorObjIso, Category.id_comp, Iso.trans_inv, Iso.trans_hom, eqToIso.inv,
+    eqToIso.hom, Category.assoc]
   rw [← Category.assoc ia.inv ib.hom]
   refine (eqToHom_comp_comp_eqToHom_val (h.gauge_eq a.as).symm (ia.inv ≫ ib.hom)
     (h.gauge_eq b.as)).trans ?_
@@ -171,53 +180,54 @@ theorem IsPairTrivialized.gauge {σ : R →+* R} {A B : S → GL (Fin n) R} {s�
   horizontal s := by
     simpa only [Units.val_mul] using (gaugeFamily_horizontal σ G A (h.horizontal s).symm).symm
 
-private def IsPairTrivialized.gaugeComponent {σ : R →+* R}
-    {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
-    (G : S → GL (Fin n) R) (a : Codiscrete S) :
-    h.toFunctor.obj a ≅ (h.gauge G).toFunctor.obj a :=
-  eqToIso (h.toFunctor_obj a) ≪≫ gaugeFamilyIso σ G A a.as ≪≫
-    eqToIso ((h.gauge G).toFunctor_obj a).symm
+private theorem IsPairTrivialized.toFunctorObjIso_hom_val {σ : R →+* R}
+    {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀) (a : Codiscrete S) :
+    (h.toFunctorObjIso a).hom.val = (B a.as).val := by
+  have he : (eqToHom (h.gauge_eq a.as)).val = (1 : Matrix (Fin n) (Fin n) R) := by
+    rw [eqToHom_val]
+    exact Matrix.submatrix_id_id _
+  simp only [toFunctorObjIso, Iso.trans_hom, eqToIso.hom, comp_val, gaugeIso_hom_val, he]
+  exact Matrix.one_mul _
 
-private theorem IsPairTrivialized.gaugeComponent_hom_val {σ : R →+* R}
-    {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
-    (G : S → GL (Fin n) R) (a : Codiscrete S) :
-    (h.gaugeComponent G a).hom.val = (G a.as).val := by
-  simp only [gaugeComponent, Iso.trans_hom, eqToIso.hom]
-  exact (eqToHom_comp_comp_eqToHom_val _ _ _).trans (gaugeFamilyIso_hom_val σ G A a.as)
-
-private theorem IsPairTrivialized.gaugeComponent_inv_val {σ : R →+* R}
-    {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
-    (G : S → GL (Fin n) R) (a : Codiscrete S) :
-    (h.gaugeComponent G a).inv.val = ((G a.as)⁻¹).val := by
-  simp only [gaugeComponent, Iso.trans_inv, eqToIso.inv, Category.assoc]
-  exact (eqToHom_comp_comp_eqToHom_val _ _ _).trans (gaugeFamilyIso_inv_val σ G A a.as)
+private theorem IsPairTrivialized.toFunctorObjIso_inv_val {σ : R →+* R}
+    {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀) (a : Codiscrete S) :
+    (h.toFunctorObjIso a).inv.val = ((B a.as)⁻¹).val := by
+  have he : (eqToHom (h.gauge_eq a.as).symm).val = (1 : Matrix (Fin n) (Fin n) R) := by
+    rw [eqToHom_val]
+    exact Matrix.submatrix_id_id _
+  simp only [toFunctorObjIso, Iso.trans_inv, eqToIso.inv, comp_val, gaugeIso_inv_val, he]
+  exact Matrix.mul_one _
 
 /-- Natural isomorphism `h.toFunctor ≅ (h.gauge G).toFunctor` induced by a time-dependent gauge. -/
 def IsPairTrivialized.gaugeNatIso {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (G : S → GL (Fin n) R) :
     h.toFunctor ≅ (h.gauge G).toFunctor :=
-  NatIso.ofComponents (h.gaugeComponent G) fun {a b} _ ↦ hom_ext <| by
-      simp only [comp_val, toFunctor_map_val, gaugeComponent_hom_val]
-      have hunit : G b.as * (B b.as / B a.as) =
-          (G b.as * B b.as * (G s₀)⁻¹) / (G a.as * B a.as * (G s₀)⁻¹) * G a.as := by
-        rw [mul_div_mul_right_eq_div]
-        simp [div_eq_mul_inv, mul_assoc]
-      -- Both functor objects have size n definitionally.
-      simpa only [Units.val_mul] using! congrArg Units.val hunit
+  h.toFunctorIso.symm ≪≫ (Functor.const (Codiscrete S)).mapIso (gaugeFamilyIso σ G A s₀) ≪≫
+    (h.gauge G).toFunctorIso
 
 /-- The forward component of `IsPairTrivialized.gaugeNatIso` at `a` is `G a.as`. -/
 private theorem IsPairTrivialized.gaugeNatIso_hom_app_val {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     ((h.gaugeNatIso G).hom.app a).val = (G a.as).val := by
-  simpa only [gaugeNatIso, NatIso.ofComponents_hom_app] using h.gaugeComponent_hom_val G a
+  change ((h.toFunctorObjIso a).inv ≫ (gaugeFamilyIso σ G A s₀).hom ≫
+    ((h.gauge G).toFunctorObjIso a).hom).val = _
+  simp only [comp_val, toFunctorObjIso_inv_val, gaugeFamilyIso_hom_val, toFunctorObjIso_hom_val]
+  have he : (G a.as * B a.as * (G s₀)⁻¹) * G s₀ * (B a.as)⁻¹ = G a.as := by
+    simp [mul_assoc]
+  simpa only [Units.val_mul, Matrix.mul_assoc] using congrArg Units.val he
 
 /-- The inverse component of `IsPairTrivialized.gaugeNatIso` at `a` is `(G a.as)⁻¹`. -/
 private theorem IsPairTrivialized.gaugeNatIso_inv_app_val {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     ((h.gaugeNatIso G).inv.app a).val = ((G a.as)⁻¹).val := by
-  simpa only [gaugeNatIso, NatIso.ofComponents_inv_app] using h.gaugeComponent_inv_val G a
+  change ((((h.gauge G).toFunctorObjIso a).inv ≫ (gaugeFamilyIso σ G A s₀).inv) ≫
+    (h.toFunctorObjIso a).hom).val = _
+  simp only [comp_val, toFunctorObjIso_hom_val, gaugeFamilyIso_inv_val, toFunctorObjIso_inv_val]
+  have he : B a.as * (G s₀)⁻¹ * (G a.as * B a.as * (G s₀)⁻¹)⁻¹ = (G a.as)⁻¹ := by
+    simp [mul_assoc]
+  simpa only [Units.val_mul, Matrix.mul_assoc] using congrArg Units.val he
 
 /-- The hom component after identifying the endpoints with the given system families. -/
 @[simp↓] theorem IsPairTrivialized.eqToHom_comp_gaugeNatIso_hom_app_comp_eqToHom_val

@@ -178,3 +178,19 @@ theorem HasFDerivAt.ringInverse_of_eventually_isUnit {𝕜 E 𝔸 : Type*}
   ext v
   simpa only [fderiv_const_apply, zero_apply, zero_sub, neg_mul, neg_apply,
     ContinuousLinearMap.comp_apply, mulLeftRight_apply, hf.fderiv, mul_assoc] using hder v
+
+open ContinuousLinearMap in
+/-- Inverting a unit-valued solution exchanges the two coefficients in the Lax equation. -/
+theorem DifferentiableAt.fderiv_ringInverse_apply_eq_mul_sub_mul
+    {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸] {A : E → 𝔸} {X Y : 𝔸} {s : E}
+    (hA : DifferentiableAt 𝕜 A s) (hAu : ∀ᶠ t in 𝓝 s, IsUnit (A t)) (v : E)
+    (hlax : fderiv 𝕜 A s v = X * A s - A s * Y) :
+    fderiv 𝕜 (fun t ↦ (A t)⁻¹ʳ) s v = Y * (A s)⁻¹ʳ - (A s)⁻¹ʳ * X := by
+  have h := congrArg (fun L : E →L[𝕜] 𝔸 ↦ L v)
+    (hA.hasFDerivAt.ringInverse_of_eventually_isUnit hAu).fderiv
+  rw [h]
+  simp only [neg_apply, ContinuousLinearMap.comp_apply, mulLeftRight_apply, hlax, mul_sub,
+    sub_mul, mul_assoc, Ring.mul_inverse_cancel _ hAu.self_of_nhds, mul_one]
+  rw [Ring.inverse_mul_cancel_left _ _ hAu.self_of_nhds]
+  abel

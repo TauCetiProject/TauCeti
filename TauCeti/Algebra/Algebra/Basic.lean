@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -121,5 +122,16 @@ theorem pow_mul_eq_smul_pow_mul_of_commute {R A : Type*} [CommSemiring R]
       _ = _ := by
         rw [(hc.pow_right n).left_comm, hs]
         simp only [mul_smul_comm, ih, smul_smul, pow_succ', mul_assoc]
+
+/-- Multiplying the scalar quotient rule by the rescaled inverse separates the
+logarithmic derivatives of the algebra element and the scalar. -/
+theorem inv_smul_add_smul_mul_smul_inv {K 𝔸 : Type*} [Field K] [Ring 𝔸] [Algebra K 𝔸]
+    (p dp : K) (P dP : 𝔸) (hp : p ≠ 0) (hP : IsUnit P) :
+    (p⁻¹ • dP + (-(p ^ 2)⁻¹ * dp) • P) * (p • Ring.inverse P) =
+      dP * Ring.inverse P - (dp / p) • 1 := by
+  have h : p * (-(p ^ 2)⁻¹ * dp) = -(dp / p) := by field_simp
+  rw [mul_smul_comm, add_mul, smul_mul_assoc, smul_mul_assoc, smul_add, smul_smul,
+    smul_smul, mul_inv_cancel₀ hp, one_smul, Ring.mul_inverse_cancel _ hP, h, neg_smul,
+    sub_eq_add_neg]
 
 end TauCeti

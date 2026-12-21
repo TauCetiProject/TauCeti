@@ -318,16 +318,6 @@ theorem inv_smul_smul_mul_adjugate_sub_smul_one {K : Type*} [Field K]
   rw [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.mul_smul, smul_sub, smul_smul, smul_smul]
   congr 1 <;> congr 1 <;> field_simp
 
-/-- Multiplying the quotient-rule expression for a scalar denominator by the inverse of
-the rescaled matrix separates the matrix and scalar logarithmic derivatives. -/
-theorem inv_smul_add_smul_mul_smul_inv {K : Type*} [Field K] (p dp : K) (P dP : Matrix n n K)
-    (hp : p ≠ 0) (hP : P.det ≠ 0) :
-    (p⁻¹ • dP + (-(p ^ 2)⁻¹ * dp) • P) * (p • P⁻¹) = dP * P⁻¹ - (dp / p) • 1 := by
-  have h : p * (-(p ^ 2)⁻¹ * dp) = -(dp / p) := by field_simp
-  simp only [Matrix.add_mul, Matrix.smul_mul, Matrix.mul_smul, smul_add, smul_smul,
-    mul_inv_cancel₀ hp,
-    one_smul, Matrix.mul_nonsing_inv _ hP.isUnit, h, neg_smul, sub_eq_add_neg]
-
 end Matrix
 
 namespace LinearMap

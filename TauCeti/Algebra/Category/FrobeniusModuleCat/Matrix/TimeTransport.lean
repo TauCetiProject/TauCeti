@@ -323,8 +323,9 @@ theorem IsTimeTransport.gaugeNatIso_hom_app_val {G τ : Type*} [Monoid G] [MulAc
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
     ((hB.gaugeNatIso γ).hom.app a).val = (γ a.back).val := by
-  -- The hom component of NatIso.ofComponents at a is definitionally the hom of the
-  -- gauge isomorphism at a.back, with both matrix sizes reducing to n.
+  unfold gaugeNatIso
+  -- The endpoints of the component reduce to the rank-`n` systems at `a.back`.
+  erw [@NatIso.ofComponents_hom_app]
   exact gaugeFamilyIso_hom_val σ γ A a.back
 
 /-- The inverse component of `IsTimeTransport.gaugeNatIso` at `a` is `(γ a.back)⁻¹`. -/
@@ -333,8 +334,9 @@ theorem IsTimeTransport.gaugeNatIso_inv_app_val {G τ : Type*} [Monoid G] [MulAc
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
     ((hB.gaugeNatIso γ).inv.app a).val = ((γ a.back)⁻¹).val := by
-  -- The inv component of NatIso.ofComponents at a is definitionally the inv of the
-  -- gauge isomorphism at a.back, with both matrix sizes reducing to n.
+  unfold gaugeNatIso
+  -- The endpoints of the component reduce to the rank-`n` systems at `a.back`.
+  erw [@NatIso.ofComponents_inv_app]
   exact gaugeFamilyIso_inv_val σ γ A a.back
 
 end TimeTransport

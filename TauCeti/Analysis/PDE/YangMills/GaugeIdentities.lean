@@ -226,22 +226,40 @@ theorem connectionCurvature_gaugeAction {n : ℕ∞ω} {A : E → E →L[𝕜] �
   have hn2 : (2 : ℕ∞ω) ≤ n := le_minSmoothness.trans hn
   have hO1 : DifferentiableAt 𝕜 O x := hO.differentiableAt (zero_lt_two.trans_le hn2).ne'
   have hG := differentiableAt_gaugeAction hO1 (hO.hasFDerivAt_fderiv hn2).differentiableAt hOx hA
-  have hfun (u : E) : (fun y ↦ gaugeAction 𝕜 O A y u) =
-      fun y ↦ O y * A y u * (O y)⁻¹ʳ - fderiv 𝕜 O y u * (O y)⁻¹ʳ := by
-    funext y
-    simp
-  have hP := hO1.hasFDerivAt.ringInverse hOx
-  have hderiv (u : E) :=
-    (((hO1.hasFDerivAt.fun_mul' (hA.hasFDerivAt.clm_apply (hasFDerivAt_const u x))).fun_mul'
-      hP).fun_sub ((hO.hasFDerivAt_fderiv_apply hn2 u).fun_mul' hP)).fderiv
-  rw [connectionCurvature_apply, ← fderiv_clm_apply_const_apply hG w v,
-    ← fderiv_clm_apply_const_apply hG v w, hfun, hfun, hderiv, hderiv]
-  -- The second derivatives of `O` cancel by symmetry; the remaining terms cancel after `O⁻¹ O = 1`.
-  simp [hO.isSymmSndFDerivAt hn w v, Ring.lie_def, mul_sub, sub_mul, mul_add, add_mul, mul_assoc,
+  have hu := hO1.continuousAt.eventually (Units.isOpen.eventually_mem hOx)
+  have hω := hO1.rightMaurerCartan (hO.hasFDerivAt_fderiv hn2).differentiableAt hu
+  have hd (u t : E) :
+      fderiv 𝕜 (gaugeAction 𝕜 O A) x t u =
+        O x * fderiv 𝕜 A x t u * (O x)⁻¹ʳ +
+          ⁅rightMaurerCartan 𝕜 O x t, O x * A x u * (O x)⁻¹ʳ⁆ -
+          fderiv 𝕜 (fun y ↦ rightMaurerCartan 𝕜 O y u) x t := by
+    have hAu := hA.clm_apply (differentiableAt_const u)
+    have hAd := (hO1.fun_mul hAu).fun_mul (hO1.hasFDerivAt.ringInverse hOx).differentiableAt
+    rw [← fderiv_clm_apply_const_apply hG u t]
+    simp only [gaugeAction_apply]
+    rw [fderiv_fun_sub hAd (hω.clm_apply (differentiableAt_const u)), sub_apply,
+      fderiv_mul_mul_ringInverse_apply hO1 hOx hAu, fderiv_clm_apply_const_apply hA]
+  rw [connectionCurvature_apply, hd, hd, sub_sub_sub_comm,
+    hO.fderiv_rightMaurerCartan_apply_sub_swap hn hu, connectionCurvature_apply]
+  simp [Ring.lie_def, mul_sub, sub_mul, mul_add, add_mul, mul_assoc,
     Ring.inverse_mul_cancel_left _ _ hOx]
   abel
 
 omit [HasSummableGeomSeries 𝔸]
+
+/-- The negative right Maurer–Cartan form has zero curvature at a point with symmetric
+second derivative, provided the frame is differentiable and locally unit-valued there
+and its derivative is differentiable there. -/
+theorem _root_.IsSymmSndFDerivAt.connectionCurvature_neg_rightMaurerCartan_eq_zero
+    (hs : IsSymmSndFDerivAt 𝕜 O x) (hO : DifferentiableAt 𝕜 O x)
+    (hdO : DifferentiableAt 𝕜 (fderiv 𝕜 O) x)
+    (hu : ∀ᶠ y in 𝓝 x, IsUnit (O y)) (v w : E) :
+    connectionCurvature 𝕜 (-rightMaurerCartan 𝕜 O) x v w = 0 := by
+  have h := hs.fderiv_rightMaurerCartan_sub_swap hO hdO hu v w
+  rw [connectionCurvature_apply, fderiv_neg]
+  simp only [Pi.neg_apply, neg_apply, Ring.lie_def, neg_mul, mul_neg, neg_neg] at h ⊢
+  linear_combination (norm := abel) -h
+
 
 /-- The negative right Maurer–Cartan form has zero curvature for a locally unit-valued
 map of class `minSmoothness 𝕜 2` at `x`. -/
@@ -249,11 +267,10 @@ theorem _root_.ContDiffAt.connectionCurvature_neg_rightMaurerCartan_eq_zero {n :
     (hO : ContDiffAt 𝕜 n O x) (hn : minSmoothness 𝕜 2 ≤ n)
     (hu : ∀ᶠ y in 𝓝 x, IsUnit (O y)) (v w : E) :
     connectionCurvature 𝕜 (-rightMaurerCartan 𝕜 O) x v w = 0 := by
-  have h := hO.fderiv_rightMaurerCartan_sub_swap hn hu v w
-  rw [connectionCurvature_apply, fderiv_neg]
-  simp only [Pi.neg_apply, neg_apply, Ring.lie_def, neg_mul, mul_neg, neg_neg] at h ⊢
-  linear_combination (norm := abel) -h
-
+  have hn2 : (2 : ℕ∞ω) ≤ n := le_minSmoothness.trans hn
+  exact (hO.isSymmSndFDerivAt hn).connectionCurvature_neg_rightMaurerCartan_eq_zero
+    (hO.differentiableAt (zero_lt_two.trans_le hn2).ne')
+    (hO.hasFDerivAt_fderiv hn2).differentiableAt hu v w
 
 /-! ### The Ricci and Bianchi identities -/
 

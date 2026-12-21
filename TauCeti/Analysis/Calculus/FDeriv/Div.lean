@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Inv
 
 /-!
 # Fréchet derivative of quotients into a normed field
@@ -63,5 +64,27 @@ theorem _root_.HasFDerivAt.div (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' 
     HasFDerivAt (f / g) ((g x)⁻¹ • (f' - (f x / g x) • g')) x := by
   rw [← hasFDerivWithinAt_univ] at hf hg ⊢
   exact hf.div hg hq
+
+open ContinuousLinearMap in
+/-- Derivative of a finite power sum in a normed algebra divided by a nonzero scalar
+power sum, differentiating the coefficients at a fixed parameter `z`. -/
+theorem hasFDerivAt_inv_smul_sum {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    {d m : ℕ} (p_c : Fin d → E → 𝕜)
+    (P_c : Fin m → E → 𝔸) {s : E} {z : 𝕜}
+    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
+    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
+    (hp_ne : (∑ k : Fin d, p_c k s * z ^ (k : ℕ)) ≠ 0) :
+    let p (t : E) : 𝕜 := ∑ k : Fin d, p_c k t * z ^ (k : ℕ)
+    let P (t : E) : 𝔸 := ∑ k : Fin m, z ^ (k : ℕ) • P_c k t
+    HasFDerivAt (fun t ↦ (p t)⁻¹ • P t)
+      ((p s)⁻¹ • (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s) +
+        ((toSpanSingleton 𝕜 (-(p s ^ 2)⁻¹)).comp
+          (∑ k : Fin d, z ^ (k : ℕ) • fderiv 𝕜 (p_c k) s)).smulRight (P s)) s := by
+  intro p P
+  have hp_f : HasFDerivAt p (∑ k : Fin d, z ^ (k : ℕ) • fderiv 𝕜 (p_c k) s) s :=
+    HasFDerivAt.fun_sum fun k _ ↦ (hp_diff k).hasFDerivAt.mul_const (z ^ (k : ℕ))
+  have hP_f : HasFDerivAt P (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s) s :=
+    HasFDerivAt.fun_sum fun k _ ↦ (hP_diff k).hasFDerivAt.const_smul (z ^ (k : ℕ))
+  exact ((hasFDerivAt_inv hp_ne).comp s hp_f).fun_smul hP_f
 
 end TauCeti

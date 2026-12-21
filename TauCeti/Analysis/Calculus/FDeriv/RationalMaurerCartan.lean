@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MatrixPolynomialAlgebra
-public import Mathlib.Analysis.Matrix.Normed
+public import TauCeti.Analysis.Calculus.FDeriv.RationalFrame
 public import TauCeti.Analysis.Calculus.FDeriv.MaurerCartan
 public import TauCeti.FieldTheory.RatFunc.NumDenom
-import Mathlib.Analysis.Calculus.Deriv.Inv
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Data.Matrix.Basic
@@ -37,52 +36,26 @@ open scoped Matrix.Norms.Operator Ring Topology
 
 namespace TauCeti
 
-section General
-
-variable {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
-  [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
-
-private theorem hasFDerivAt_inv_smul_sum {d m : ℕ} (p_c : Fin d → E → 𝕜)
-    (P_c : Fin m → E → 𝔸) {s : E} {z : 𝕜}
-    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
-    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
-    (hp_ne : (∑ k : Fin d, p_c k s * z ^ (k : ℕ)) ≠ 0) :
-    let p (t : E) : 𝕜 := ∑ k : Fin d, p_c k t * z ^ (k : ℕ)
-    let P (t : E) : 𝔸 := ∑ k : Fin m, z ^ (k : ℕ) • P_c k t
-    HasFDerivAt (fun t ↦ (p t)⁻¹ • P t)
-      ((p s)⁻¹ • (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s) +
-        ((toSpanSingleton 𝕜 (-(p s ^ 2)⁻¹)).comp
-          (∑ k : Fin d, z ^ (k : ℕ) • fderiv 𝕜 (p_c k) s)).smulRight (P s)) s := by
-  intro p P
-  have hp_f : HasFDerivAt p (∑ k : Fin d, z ^ (k : ℕ) • fderiv 𝕜 (p_c k) s) s :=
-    HasFDerivAt.fun_sum fun k _ ↦ (hp_diff k).hasFDerivAt.mul_const (z ^ (k : ℕ))
-  have hP_f : HasFDerivAt P (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s) s :=
-    HasFDerivAt.fun_sum fun k _ ↦ (hP_diff k).hasFDerivAt.const_smul (z ^ (k : ℕ))
-  exact ((hasFDerivAt_inv hp_ne).comp s hp_f).fun_smul hP_f
-
-private theorem rightMaurerCartan_inv_smul_sum {d m : ℕ} (p_c : Fin d → E → 𝕜)
-    (P_c : Fin m → E → 𝔸) {s : E} {z : 𝕜}
-    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
-    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
-    (hp_ne : (∑ k : Fin d, p_c k s * z ^ (k : ℕ)) ≠ 0) (v : E) :
-    let p (t : E) : 𝕜 := ∑ k : Fin d, p_c k t * z ^ (k : ℕ)
-    let P (t : E) : 𝔸 := ∑ k : Fin m, z ^ (k : ℕ) • P_c k t
-    rightMaurerCartan 𝕜 (fun t ↦ (p t)⁻¹ • P t) s v =
-      ((p s)⁻¹ • (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s v) +
-        (-(p s ^ 2)⁻¹ * (∑ k : Fin d, z ^ (k : ℕ) * fderiv 𝕜 (p_c k) s v)) • P s) *
-        ((p s)⁻¹ • P s)⁻¹ʳ := by
-  intro p P
-  rw [rightMaurerCartan_apply, (hasFDerivAt_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne).fderiv]
-  simp only [add_apply, smul_apply, smulRight_apply, sum_apply, ContinuousLinearMap.comp_apply,
-    toSpanSingleton_apply, smul_eq_mul, neg_mul, neg_smul, mul_neg]
-  rw [mul_comm (∑ x : Fin d, z ^ (x : ℕ) * fderiv 𝕜 (p_c x) s v)]
-
-end General
-
 section RationalMaurerCartan
 
 variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [Fintype ι] [DecidableEq ι] [DecidableEq 𝕜]
+
+/-- Evaluating the entrywise rational quotient gives the frame wherever its scalar
+denominator does not vanish. -/
+theorem map_eval_div_eq_rationalFrame {K T : Type*} [Field K] [DecidableEq K]
+    {d m : ℕ} (p_c : Fin d → T → K) (P_c : Fin m → T → Matrix ι ι K) {s : T} {z : K}
+    (hp : (Polynomial.ofFn d (fun k ↦ p_c k s)).eval z ≠ 0) :
+    (Matrix.of fun i j ↦
+      algebraMap (Polynomial K) (RatFunc K)
+        (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s)) i j) /
+      algebraMap (Polynomial K) (RatFunc K) (Polynomial.ofFn d (fun k ↦ p_c k s))).map
+        (RatFunc.eval (RingHom.id K) z) = rationalFrame p_c P_c z s := by
+  ext i j
+  rw [Matrix.map_apply, Matrix.of_apply, RingHom.eval_algebraMap_div_algebraMap _
+    (by simpa only [Polynomial.eval₂_id] using hp)]
+  simp only [Polynomial.eval₂_id, rationalFrame_apply, Matrix.smul_apply, Matrix.map_apply,
+    smul_eq_mul, div_eq_inv_mul]
 
 /-- The unreduced matrix numerator `p * (∂ᵥP * adj P) - (∂ᵥp * det P) * 1` used in
 `rationalRightMaurerCartan`. -/
@@ -190,18 +163,6 @@ theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E 
   rw [rationalRightMaurerCartan_apply, hm, rationalRightMaurerCartanCommonDenom_def, map_mul,
     Matrix.smul_apply, smul_eq_mul, hdet, div_eq_inv_mul]
 
-/-- At a fixed spectral parameter `z`, the evaluated frame is differentiable at `s` if all
-coefficients of `p` and `P` are differentiable at `s` and `p(z, s) ≠ 0`. -/
-theorem differentiableAt_rationalFrame {d m : ℕ} (p_c : Fin d → E → 𝕜)
-    (P_c : Fin m → E → Matrix ι ι 𝕜) {s : E} {z : 𝕜}
-    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
-    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
-    (hp_ne : (Polynomial.ofFn d (fun k ↦ p_c k s)).eval z ≠ 0) :
-    DifferentiableAt 𝕜 (rationalFrame p_c P_c z) s := by
-  rw [Polynomial.eval_ofFn] at hp_ne
-  rw [rationalFrame_eq_inv_smul_sum]
-  exact (hasFDerivAt_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne).differentiableAt
-
 /-- Evaluation of the rational right Maurer–Cartan form agrees with the analytic form at
 `(z, s)` if all coefficients of `p` and `P` are differentiable at `s`, `p(z, s) ≠ 0`, and
 `det P(z, s) ≠ 0`. -/
@@ -248,8 +209,11 @@ theorem map_eval_rationalRightMaurerCartan_eq
   rw [Matrix.map_apply] at hm
   rw [Matrix.map_apply, rationalRightMaurerCartan_apply, hrat, Polynomial.eval₂_id,
     Polynomial.eval₂_id, hm, hden_ev]
+  have hunit := (Matrix.isUnit_iff_isUnit_det (P s)).mpr hP_det'.isUnit
+  have hi := inv_smul_add_smul_mul_smul_inv (p s) dp (P s) dP hp_ne' hunit
+  rw [← Matrix.nonsing_inv_eq_ringInverse] at hi
   have h := (Matrix.inv_smul_smul_mul_adjugate_sub_smul_one (p s) dp (P s) dP hp_ne' hP_det').trans
-    (Matrix.inv_smul_add_smul_mul_smul_inv (p s) dp (P s) dP hp_ne' hP_det').symm
+    hi.symm
   -- The analytic coefficient sums are the definitions of p, P, dp and dP.
   simpa only [div_eq_inv_mul, Matrix.smul_apply, smul_eq_mul] using! congrFun₂ h i j
 

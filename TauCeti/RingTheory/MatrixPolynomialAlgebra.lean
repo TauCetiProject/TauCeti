@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.MatrixPolynomialAlgebra
 public import TauCeti.Algebra.Polynomial.OfFn
 public import TauCeti.RingTheory.Polynomial.MulRightAction
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Algebra homomorphisms and actions of polynomial matrices

@@ -240,7 +240,8 @@ theorem gaugeFamily_apply {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ →
 theorem gaugeFamily_one {τ : Type*} {n : ℕ} (σ : R →+* R) (A : τ → GL (Fin n) R) :
     gaugeFamily σ 1 A = A := by
   funext t
-  simp
+  have h := gauge_one (⟨n, A t⟩ : MatrixDifferenceSystem σ)
+  exact eq_of_heq (congr_arg_heq MatrixDifferenceSystem.matrix h)
 
 /-- Gauging a family by `G` and then by `H` is gauging by the pointwise product `H * G`. -/
 @[simp]
@@ -248,7 +249,8 @@ theorem gaugeFamily_gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R)
     (G H A : τ → GL (Fin n) R) :
     gaugeFamily σ H (gaugeFamily σ G A) = gaugeFamily σ (H * G) A := by
   funext t
-  simp [mul_assoc]
+  have h := gauge_gauge (⟨n, A t⟩ : MatrixDifferenceSystem σ) (G t) (H t)
+  exact eq_of_heq (congr_arg_heq MatrixDifferenceSystem.matrix h)
 
 /-- The gauge isomorphism with target expressed as a fibre of the gauged family. -/
 def gaugeFamilyIso {τ : Type*} {n : ℕ} (σ : R →+* R)

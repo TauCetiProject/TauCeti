@@ -12,8 +12,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 /-!
 # Examples of the right Maurer–Cartan form
 
-A normalized gauge change gives the sum of the gauge coefficient and the transformed
-frame coefficient.
 A rank-one family at `q = 1/2` satisfies the continuous-time q-Lax equation. A product of two
 matrix transvections gives a noncommuting zero-curvature example.
 -/
@@ -117,16 +115,5 @@ example (p : ℂ × ℂ) :
     ((h1.mul h2).contDiffAt.fderiv_rightMaurerCartan_apply_sub_swap (by simp)
       (Filter.Eventually.of_forall hu)
       (1, 0) (0, 1)).trans hcomm⟩
-
-/- For differentiable `G` and `B` at `x` with `B x` and the constant `G₀` invertible,
-the right Maurer–Cartan form of `G B G₀⁻¹` is independent of the reference gauge `G₀`. -/
-example {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
-    {G B : E → 𝔸} {G₀ : 𝔸} {x : E}
-    (hG : DifferentiableAt 𝕜 G x) (hB : DifferentiableAt 𝕜 B x)
-    (hu : IsUnit (B x)) (h₀ : IsUnit G₀) :
-    rightMaurerCartan 𝕜 (fun y ↦ G y * B y * G₀⁻¹ʳ) x =
-      rightMaurerCartan 𝕜 G x + mulLeftRight 𝕜 𝔸 (G x) (G x)⁻¹ʳ ∘L rightMaurerCartan 𝕜 B x := by
-  rw [h₀.ringInverse.rightMaurerCartan_mul_const, rightMaurerCartan_mul hG hB hu]
 
 end TauCeti
