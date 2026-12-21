@@ -76,10 +76,17 @@ theorem measure_ball_two_pow_mul_le (hD : IsDoubling μ D) (x : X) (r : ℝ) (k 
   induction k with
   | zero => simp
   | succ k ih =>
-    calc μ (ball x (2 ^ (k + 1) * r)) = μ (ball x (2 * (2 ^ k * r))) := by rw [pow_succ']; ring_nf
+    calc μ (ball x (2 ^ (k + 1) * r)) = μ (ball x (2 * (2 ^ k * r))) := by rw [pow_succ', mul_assoc]
       _ ≤ D * μ (ball x (2 ^ k * r)) := hD x _
       _ ≤ D * (D ^ k * μ (ball x r)) := by gcongr
       _ = D ^ (k + 1) * μ (ball x r) := by rw [pow_succ']; ring
+
+/-- Swapping base and argument: `a ^ logb b c = c ^ logb b a` for `0 < a` and `0 < c`. -/
+private theorem rpow_logb_comm {a c : ℝ} (b : ℝ) (ha : 0 < a) (hc : 0 < c) :
+    a ^ Real.logb b c = c ^ Real.logb b a := by
+  rw [Real.rpow_def_of_pos ha, Real.rpow_def_of_pos hc, Real.logb, Real.logb]
+  congr 1
+  ring
 
 /-- **Growth bound.** For a doubling measure with constant `D` and `0 < r ≤ R`,
 `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))`. No finiteness or positivity hypothesis on `μ`
@@ -103,9 +110,8 @@ theorem measure_ball_le_of_le (hD : IsDoubling μ D) (x : X) {r R : ℝ} (hr : 0
     rw [← ENNReal.coe_pow, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_pow, ← Real.rpow_natCast]
     refine ENNReal.ofReal_le_ofReal ((Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hD1)
       (Nat.ceil_lt_add_one (Real.logb_nonneg one_lt_two hq)).le).trans_eq ?_)
-    rw [Real.rpow_add_one hD0'.ne', mul_comm, Real.rpow_def_of_pos hD0',
-      Real.rpow_def_of_pos (by linarith), Real.logb, Real.logb]
-    ring_nf
+    rw [Real.rpow_add_one hD0'.ne', rpow_logb_comm 2 hD0' (by linarith)]
+    ring
   rcases eq_or_ne (μ (ball x r)) ∞ with htop | hfin
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
     exact le_top
