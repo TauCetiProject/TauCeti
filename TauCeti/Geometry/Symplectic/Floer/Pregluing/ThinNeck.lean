@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.APriori
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori
 
 /-!
 # Thin necks of Floer cylinders converging to a broken trajectory
@@ -1020,8 +1021,8 @@ private theorem contDiffOn_comp_and_floer {U : Set (ℝ × ℝ)} {a₀ : ℝ} {�
       ∀ z ∈ Ioi (max R₁ a₀) ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J z.2 ((w ∘ φ) z))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w ∘ φ) z : ℝ × ℝ →ₗ[ℝ] V) :=
-  ⟨hw.comp hφ.contDiffOn fun z hz ↦ hφU z ((le_max_right _ _).trans_lt hz.1),
-    fun s _ t ↦ by simp only [comp_apply, hφper],
+  have h := contDiffOn_comp_and_periodic hφ hφU hφper hw R₁
+  ⟨h.1.mono fun _ hz ↦ hz.1, h.2,
     fun s hs t ↦ hwK (s, t) ((le_max_left _ _).trans (le_of_lt hs)),
     fun z hz ↦ hwF z ((le_max_left _ _).trans (le_of_lt hz.1))⟩
 
