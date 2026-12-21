@@ -46,7 +46,8 @@ They are the counterpart on a sphere with moving input ends of the bounds for pa
 The theorem is the instance for spheres with moving input ends of the bounds near a configuration
 broken at an end of an open set of the plane read in end charts
 (`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`, in
-`TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck`). Beyond the height `1` every chart
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck`), with the chart `ψ_{e₀}` of the
+end that breaks and the set of the other ends. Beyond the height `1` every chart
 `ψ_e` lands in `U`, for disjoint input discs `|w - c i| < |a i| / 2` inside the disc
 `|w| ≤ 2 exp (2π)` (`TauCeti.Floer.movingEndChart_mem_of_one_lt`), as is the case along the
 associativity family
@@ -173,10 +174,14 @@ theorem
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
               (ω.hamiltonianVectorField (H e t) (y e t))‖ ≤ C * exp (-(κ * s))) := by
   exact exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
-    (isOpen_movingEndsDomain c) (fun e ↦ contDiff_movingEndChart c a e)
-    (fun _ _ hz ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz)
-    (movingEndChart_add_one c a) hH hHper hW hJ hJper hK hKW hJt hL hnd e₀ hx hxper hxK hxp hxpper
-    hxpK hy hyper hyK hu hv hux hAux huy hAuy hAvx hvxp hAvxp hR hw hwK hwF hAwxp hAwy hwu hdwu hwv
-    hdwv
+    (isOpen_movingEndsDomain c) (contDiff_movingEndChart c a e₀)
+    (fun _ hz ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz)
+    (movingEndChart_add_one c a e₀) (E := {e | e ≠ e₀}) (fun e _ ↦ contDiff_movingEndChart c a e)
+    (fun _ _ _ hz ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz)
+    (fun e _ ↦ movingEndChart_add_one c a e) (hH e₀) (hHper e₀) hW (hJ e₀) (hJper e₀) hK hKW
+    (hJt e₀) (hL e₀) (hnd e₀) (fun e _ ↦ hH e) (fun e _ ↦ hHper e) (fun e _ ↦ hJ e)
+    (fun e _ ↦ hJper e) (fun e _ ↦ hJt e) (fun e _ ↦ hL e) (fun e _ ↦ hnd e) hx hxper hxK hxp
+    hxpper hxpK hy hyper hyK hu hv hux hAux huy hAuy hAvx hvxp hAvxp hR hw (hwK e₀) (hwF e₀)
+    (fun e _ ↦ hwK e) (fun e _ ↦ hwF e) hAwxp hAwy hwu hdwu hwv hdwv
 
 end TauCeti.SymplecticForm

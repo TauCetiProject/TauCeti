@@ -34,17 +34,18 @@ with constants `C`, `κ > 0` and `ρ ≥ 0` independent of `k`, for all large `k
 are within `C e^{-κ (R_k - |s - R_k|)}` of the stationary cylinder over `x` on the neck
 `|s - R_k| ≤ R_k - ρ` of the end `q`, within `C e^{-κ (s - 2 R_k)}` of that over `x₊` for
 `s ≥ 2 R_k + ρ`, and within `C e^{-κ s}` of that over `y_r` for `s ≥ ρ` on every other end `r`.
-These are the conclusions of
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`,
-with its hypotheses on the necks and ends derived from the convergence and the actions at the ends
-rather than assumed, as for Floer cylinders in
+These are the conclusions of the a priori bounds
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin` in the positive end
+charts, with their hypotheses on the necks and ends derived from the convergence and the actions at
+the ends rather than assumed, as for Floer cylinders in
 `TauCeti.SymplecticForm.`
 `eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_tendsto_hamiltonianAction`.
 
 The theorem is the instance for the pair of pants of the bounds near a configuration broken at an
 end of an open set of the plane read in end charts
 (`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`, in
-`TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck`): the positive end charts `φ'_r`
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck`), with the chart `φ'_q` of the end
+that breaks and the set of the other ends: the positive end charts `φ'_r`
 map the half-plane `s > 0` into `S`
 (`TauCeti.Floer.positiveEndChart_mem_thricePuncturedSphereReal`) and are of period one in `t`
 (`TauCeti.Floer.positiveEndChart_add_one`).
@@ -73,7 +74,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- **Uniform neck and end bounds for pairs of pants converging to a broken pair of pants.** Let
 the end data `(J_r, H_r)` and the compact set `K` be as in
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`,
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin`,
 with the suspension of every `X_{H_r}` globally Lipschitz and every one-periodic orbit of every
 `H_r` in `K` nondegenerate. Let `x`, `x₊` be one-periodic orbits of `H_q` in `K` and `y_r` one of
 `H_r` in `K` for every end `r ≠ q`. Let `u` be a `C¹` map on `S` whose readings along the ends
@@ -160,9 +161,14 @@ theorem
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
               (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * Real.exp (-(κ * s))) := by
   exact exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
-    isOpen_thricePuncturedSphereReal (fun r ↦ contDiff_positiveEndChart r 3)
-    (fun _ _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) positiveEndChart_add_one hH
-    hHper hW hJ hJper hK hKW hJt hL hnd q hx hxper hxK hxp hxpper hxpK hy hyper hyK hu hv hux hAux
-    huy hAuy hAvx hvxp hAvxp hR hw hwK hwF hAwxp hAwy hwu hdwu hwv hdwv
+    isOpen_thricePuncturedSphereReal (contDiff_positiveEndChart q 3)
+    (fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) (positiveEndChart_add_one q)
+    (E := {r | r ≠ q}) (fun r _ ↦ contDiff_positiveEndChart r 3)
+    (fun _ _ _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz)
+    (fun r _ ↦ positiveEndChart_add_one r) (hH q) (hHper q) hW (hJ q) (hJper q) hK hKW (hJt q)
+    (hL q) (hnd q) (fun r _ ↦ hH r) (fun r _ ↦ hHper r) (fun r _ ↦ hJ r) (fun r _ ↦ hJper r)
+    (fun r _ ↦ hJt r) (fun r _ ↦ hL r) (fun r _ ↦ hnd r) hx hxper hxK hxp hxpper hxpK hy hyper hyK
+    hu hv hux hAux huy hAuy hAvx hvxp hAvxp hR hw (hwK q) (hwF q) (fun r _ ↦ hwK r)
+    (fun r _ ↦ hwF r) hAwxp hAwy hwu hdwu hwv hdwv
 
 end TauCeti.SymplecticForm
