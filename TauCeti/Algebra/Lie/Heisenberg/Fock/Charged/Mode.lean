@@ -46,7 +46,7 @@ theorem chargeWeightAt_apply (q : L →+ (H →ₗ[R] R)) (h : H) (mu : L) :
     chargeWeightAt q h mu = q mu h := (rfl)
 
 /-- The zero-mode family is linear in the oscillator vector. -/
-def chargedZero (q : L →+ (H →ₗ[R] R)) :
+private def chargedZero (q : L →+ (H →ₗ[R] R)) :
     H →ₗ[R] Module.End R (ChargeCarrier R H L) where
   toFun h := chargeZeroMode (chargeWeightAt q h)
   map_add' h k := by
@@ -62,7 +62,7 @@ def chargedZero (q : L →+ (H →ₗ[R] R)) :
 
 /-- The charged zero operator is the zero mode for the evaluated charge weight. -/
 @[simp]
-theorem chargedZero_apply (q : L →+ (H →ₗ[R] R)) (h : H) :
+private theorem chargedZero_apply (q : L →+ (H →ₗ[R] R)) (h : H) :
     chargedZero q h = chargeZeroMode (chargeWeightAt q h) := (rfl)
 
 /-- Integer modes with zero-mode weight `q mu h` on the sector of charge `mu`. -/
@@ -87,7 +87,7 @@ theorem chargedMode_of_ne_zero (B : LinearMap.BilinForm R H)
   simp [chargedMode, hn]
 
 /-- Diagonal zero modes commute on every charge state. -/
-theorem chargedZero_commutator (q : L →+ (H →ₗ[R] R)) (h k : H) :
+private theorem chargedZero_commutator (q : L →+ (H →ₗ[R] R)) (h k : H) :
     chargedZero q h * chargedZero q k - chargedZero q k * chargedZero q h = 0 := by
   simpa only [chargedZero_apply] using
     sub_eq_zero.mpr (commute_chargeZeroMode (H := H)

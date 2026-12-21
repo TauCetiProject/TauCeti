@@ -215,6 +215,7 @@ theorem chargeZeroMode_chargeSector (q : L →+ R) (mu : L) (p : HeisenbergFockS
 
 omit [AddCommMonoid L] in
 /-- Extracting a component intertwines every canonical oscillator tensor operator. -/
+@[simp]
 theorem chargeComponent_rTensor (mu : L) (A : Module.End R (HeisenbergFockSpace R H))
     (x : ChargeCarrier R H L) :
     chargeComponent mu (A.rTensor (L →₀ R) x) = A (chargeComponent mu x) := by
@@ -239,7 +240,8 @@ theorem chargeComponent_chargeZeroMode (q : L →+ R) (mu : L)
       rw [chargeZeroMode_tmul_single, map_smul, chargeComponent_tmul]
       by_cases hmu : mu = nu
       · subst nu
-        rfl
+        rw [Finsupp.single_eq_same]
+        exact smul_comm r (q nu) p
       · simp only [Finsupp.single_eq_of_ne hmu, zero_smul, smul_zero]
   | add x y hx hy => simp only [map_add, smul_add, hx, hy]
 
