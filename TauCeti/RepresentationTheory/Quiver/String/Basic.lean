@@ -66,18 +66,18 @@ theorem of_le (h : IsString I p) (hle : J ≤ I) : IsString J p where
   inverse q hn hf hq := h.inverse q hn hf (hle hq)
 
 /-- Every contiguous factor of a string is a string. -/
-theorem factor (h : IsString I p) {q : Path c d} (hf : IsInfix q p) : IsString I q where
+theorem «infix» (h : IsString I p) {q : Path c d} (hf : IsInfix q p) : IsString I q where
   reduced e he := h.reduced e (he.trans hf)
   direct r hn hr := h.direct r hn (hr.trans hf)
   inverse r hn hr := h.inverse r hn (hr.trans hf)
 
 /-- Restrict a string to a prefix. -/
 theorem «prefix» {q : Path b c} (h : IsString I (p.comp q)) : IsString I p :=
-  h.factor (isInfix_comp_right p q)
+  h.infix (isInfix_comp_right p q)
 
 /-- Restrict a string to a suffix. -/
 theorem suffix {q : Path b c} (h : IsString I (p.comp q)) : IsString I q :=
-  h.factor (isInfix_comp_left p q)
+  h.infix (isInfix_comp_left p q)
 
 /-- Formal inversion preserves strings. -/
 theorem reverse (h : IsString I p) : IsString I p.reverse where

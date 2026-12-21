@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Quiver.Symmetrify
 # Directed strings
 
 For a left ideal a directed word is a string precisely when each nonempty factor survives
-(`isString_mapPath_iff_forall_factor`). The one-letter criteria `isString_toPos_iff` and
+(`isString_mapPath_iff_forall_isInfix`). The one-letter criteria `isString_toPos_iff` and
 `isString_toNeg_iff` test the original arrow. For a two-sided ideal, `isString_mapPath_iff`
 reduces the test to the whole nonempty path. The factor and weight lemmas used here come
 from `TauCeti.RepresentationTheory.Quiver.Symmetrify`.
@@ -37,7 +37,7 @@ namespace TauCeti.PathAlgebra
 variable {k : Type w} [Semiring k] [Finite Q]
 
 /-- Without two-sidedness, test each nontrivial directed factor individually. -/
-theorem isString_mapPath_iff_forall_factor (I : Ideal (pathAlgebra k Q)) (p : Path a b) :
+theorem isString_mapPath_iff_forall_isInfix (I : Ideal (pathAlgebra k Q)) (p : Path a b) :
     IsString I (Symmetrify.of.mapPath p) ↔
       ∀ {i j : Q} (q : Path i j), q.length ≠ 0 → IsInfix q p →
         (ofPath ⟨i, j, q⟩ : pathAlgebra k Q) ∉ I := by
@@ -62,7 +62,7 @@ theorem isString_toPos_iff (I : Ideal (pathAlgebra k Q)) (u : a ⟶ b) :
   have hm : Symmetrify.of.mapPath u.toPath = u.toPos.toPath :=
     Prefunctor.mapPath_toPath _ _
   rw [← hm, ofArrow_eq_ofPath]
-  refine (isString_mapPath_iff_forall_factor I u.toPath).trans ?_
+  refine (isString_mapPath_iff_forall_isInfix I u.toPath).trans ?_
   constructor
   · exact fun h => h u.toPath (by simp) (.refl _)
   intro h i j q hn hq
@@ -86,7 +86,7 @@ theorem isString_mapPath_iff (I : Ideal (pathAlgebra k Q)) [I.IsTwoSided]
     IsString I (Symmetrify.of.mapPath p) ↔ (ofPath ⟨a, b, p⟩ : pathAlgebra k Q) ∉ I := by
   constructor
   · exact fun h => h.direct p hp (.refl _)
-  rw [isString_mapPath_iff_forall_factor]
+  rw [isString_mapPath_iff_forall_isInfix]
   intro h x y q _ hq hmem
   obtain ⟨l, r, rfl⟩ := isInfix_def.mp hq
   apply h

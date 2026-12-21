@@ -38,8 +38,8 @@ theorem isString_cons_cons_iff_of_turn
       (⟨c, f⟩ : Σ t : Symmetrify Q, b ⟶ t) ≠ ⟨a, reverse e⟩ := by
   constructor
   · intro h
-    refine ⟨h.factor (isInfix_comp_right (p.cons e) f.toPath),
-      h.factor (isInfix_comp_left (p.cons e) f.toPath), ?_⟩
+    refine ⟨h.infix (isInfix_comp_right (p.cons e) f.toPath),
+      h.infix (isInfix_comp_left (p.cons e) f.toPath), ?_⟩
     intro he
     cases he
     exact h.reduced e (isInfix_def.mpr ⟨p, .nil, rfl⟩)
