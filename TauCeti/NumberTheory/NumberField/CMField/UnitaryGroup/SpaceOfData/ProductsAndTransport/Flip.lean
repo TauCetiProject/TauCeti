@@ -66,21 +66,9 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
 
 variable (c) in
 /-- The finite part `z ↦ c · z*` of the flip, for a unit `c` of `Ô`. -/
-private def flipFinEquiv :
-    (n × n' → 𝔸ᶠ[E]) ≃ₜ+ (n' × n → 𝔸ᶠ[E]) where
-  toFun z p := ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) * star (z p.swap)
-  invFun z p := star (((c⁻¹ : (integralAdeles (𝓞 E) E)ˣ) : integralAdeles (𝓞 E) E) * z p.swap)
-  left_inv z := funext fun p ↦ by
-    dsimp only
-    rw [← mul_assoc, ← Subalgebra.coe_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-      Subalgebra.coe_one, one_mul, Prod.swap_swap, star_star]
-  right_inv z := funext fun p ↦ by
-    dsimp only
-    rw [star_star, ← mul_assoc, ← Subalgebra.coe_mul, ← Units.val_mul, mul_inv_cancel,
-      Units.val_one, Subalgebra.coe_one, one_mul, Prod.swap_swap]
-  map_add' x y := funext fun p ↦ by simp only [Pi.add_apply, star_add, mul_add]
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
+private def flipFinEquiv : (n × n' → 𝔸ᶠ[E]) ≃ₜ+ (n' × n → 𝔸ᶠ[E]) :=
+  ((ContinuousLinearEquiv.piCongrLeft ℤ (fun _ ↦ 𝔸ᶠ[E]) (Equiv.prodComm n n')).trans
+    ((starL' ℤ).trans (ContinuousLinearEquiv.smulLeft c))).toContinuousAddEquiv
 
 private theorem flipFinEquiv_apply (z : n × n' → 𝔸ᶠ[E]) (p : n' × n) :
     flipFinEquiv c z p = ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) * star (z p.swap) :=
@@ -107,13 +95,6 @@ private theorem star_flipFinEquiv_dotProduct (x y : n × n' → 𝔸ᶠ[E]) :
   refine Fintype.sum_equiv (Equiv.prodComm n' n) _ _ fun p ↦ ?_
   rw [flipFinEquiv_apply, flipFinEquiv_apply, Equiv.prodComm_apply, star_mul', star_star]
   linear_combination (y p.swap * star (x p.swap)) * h
-
-/-- A unitary `u ∈ GL_m(𝔸_f)` has `uᴴ = u⁻¹`. -/
-private theorem conjTranspose_val_eq_val_inv_of_mem {m : Type*} [Fintype m] [DecidableEq m]
-    {u : GL m 𝔸ᶠ[E]} (hu : u ∈ finiteAdelicUnitaryGroup E m) :
-    (u : Matrix m m 𝔸ᶠ[E])ᴴ = ↑u⁻¹ := by
-  rw [← star_eq_conjTranspose, ← Units.coe_star,
-    inv_eq_of_mul_eq_one_left (Unitary.mem_iff.1 hu).1]
 
 variable [DecidableEq n] [DecidableEq n'] [DecidableEq (InfinitePlace E)]
 
@@ -211,8 +192,10 @@ theorem pairFlip_equiv_onHom_smul (g : adelicUnitaryGroup E s) (h : adelicUnitar
   · -- At the finite places, `(h⁻¹)* = h` and `g* = g⁻¹`.
     dsimp only
     rw [conjTranspose_mul, conjTranspose_mul,
-      conjTranspose_val_eq_val_inv_of_mem (inv_mem h.property.2), inv_inv,
-      conjTranspose_val_eq_val_inv_of_mem g.property.2]
+      (star_eq_conjTranspose _).symm.trans
+        (coe_inv_eq_star_of_mem_unitarySubgroup (inv_mem h.property.2)).symm, inv_inv,
+      (star_eq_conjTranspose _).symm.trans
+        (coe_inv_eq_star_of_mem_unitarySubgroup g.property.2).symm]
     simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
 
 end WeilData
