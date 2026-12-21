@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.Algebra.Algebra.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
@@ -688,7 +689,7 @@ theorem eq_of_surjective (hq : IsGenericQuantumParameter q) {M : Type*} [AddComm
       (Submodule.ne_bot_iff _).mpr ⟨v, hv, ?_⟩
     rintro rfl
     exact map_highestVector_ne_zero hg0 (by rw [← hgv, map_zero])
-  exact CartanDatum.eq_of_sub_mem_closure_range_root (key hg hg') (key hg' hg)
+  exact D.linearIndependent_root.eq_of_sub_mem_closure_range (key hg hg') (key hg' hg)
 
 /-- For generic `q` and `λ` dominant, `V(λ) ≅ V(μ)` if and only if `λ = μ`. -/
 theorem nonempty_linearEquiv_iff (hq : IsGenericQuantumParameter q) (hlam : D.IsDominant lam) :

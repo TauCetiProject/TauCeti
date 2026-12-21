@@ -35,6 +35,8 @@ multiple of a member is a sum of negated members.
   positive multiple `m • v i` is not a sum of negated members of `v`.
 * `LinearIndependent.zero_notMem_closure_range`: for a family independent over `ℤ`, zero is not a
   nonempty sum of members of `v`.
+* `LinearIndependent.eq_of_sub_mem_closure_range`: for a family independent over `ℤ`, if `x - y` and
+  `y - x` are both sums of members of `v`, then `x = y`.
 -/
 
 public section
@@ -106,5 +108,17 @@ theorem zero_notMem_closure_range [AddCommGroup M] {v : ι → M} (hv : LinearIn
   obtain ⟨i, hi | hi⟩ := key h0
   · exact hv.ne_zero i hi.symm
   · exact hv.neg.nsmul_notMem_closure_range_neg i one_ne_zero (by simpa using hi)
+
+/-- For a family linearly independent over `ℤ`, the preorder in which `x ≤ y` when `y - x` is a sum
+of members is antisymmetric. -/
+theorem eq_of_sub_mem_closure_range [AddCommGroup M] {v : ι → M} (hv : LinearIndependent ℤ v)
+    {x y : M} (h : y - x ∈ AddSubmonoid.closure (Set.range v))
+    (h' : x - y ∈ AddSubmonoid.closure (Set.range v)) : x = y := by
+  by_contra hne
+  rw [← SetLike.mem_coe, AddSubmonoid.closure_eq_zero_union] at h h'
+  have h1 := h.resolve_left (sub_ne_zero.mpr (Ne.symm hne))
+  have h2 := h'.resolve_left (sub_ne_zero.mpr hne)
+  refine hv.zero_notMem_closure_range ?_
+  simpa using add_mem h1 h2
 
 end LinearIndependent

@@ -26,7 +26,8 @@ vector `u_λ` under a unique `U`-linear map `V(λ) → M`, and `λ` is dominant 
 If `q` itself is nonzero and not a root of unity, then every simple module in `O_int` is a quotient
 of `V(λ)` for exactly one dominant `λ`. When there is at least one simple root this is the same
 condition as the one on the `qᵢ`. When there are none, the condition on the `qᵢ` is empty, and
-uniqueness of `λ` still needs `q` generic: the character `y ↦ q^⟨λ, y⟩` determines `λ` only then.
+uniqueness of `λ` can fail without genericity of `q`: at `q = 1` every character `y ↦ q^⟨λ, y⟩` is
+trivial, so if `X ≠ 0` the one-dimensional module is a quotient of `V(λ)` for every `λ`.
 
 There is no restriction on the Cartan type or on the field. Simplicity of `V(λ)` is not proved
 here.

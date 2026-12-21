@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.Reflection
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
-import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 
 /-!
 # Symmetrizable Cartan data on full lattices
@@ -56,8 +55,6 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
   independent.
 * `TauCeti.CartanDatum.coreflection_simpleTorus`:
   `sᵢ(dⱼ hⱼ) = dⱼ hⱼ − aᵢⱼ dᵢ hᵢ`, by symmetrizability.
-* `TauCeti.CartanDatum.eq_of_sub_mem_closure_range_root`: the positive-root order on `X` is
-  antisymmetric.
 * `TauCeti.CartanDatum.coxeterMatrixOfGeneralizedCartanMatrix_cartan_apply_eq_zero_iff`: the
   length of the braid relation between two distinct nodes, an entry of
   `TauCeti.coxeterMatrixOfGeneralizedCartanMatrix`, is one of `2, 3, 4, 6` exactly when their
@@ -500,19 +497,6 @@ theorem list_sum_map_root_ne_zero {w : List ι} (hw : w ≠ []) :
   have := linearIndependent_iff'.mp D.linearIndependent_root w.toFinset _ h i
     (List.mem_toFinset.mpr hi)
   exact (List.count_pos_iff.mpr hi).ne' (by exact_mod_cast this)
-
-variable {D} in
-/-- **The positive-root order on weights is antisymmetric**: if `μ - λ` and `λ - μ` are both sums of
-simple roots, then `λ = μ`. -/
-theorem eq_of_sub_mem_closure_range_root {lam mu : X}
-    (h : mu - lam ∈ AddSubmonoid.closure (Set.range D.root))
-    (h' : lam - mu ∈ AddSubmonoid.closure (Set.range D.root)) : lam = mu := by
-  by_contra hne
-  rw [← SetLike.mem_coe, AddSubmonoid.closure_eq_zero_union] at h h'
-  have h1 := h.resolve_left (sub_ne_zero.mpr (Ne.symm hne))
-  have h2 := h'.resolve_left (sub_ne_zero.mpr hne)
-  refine D.linearIndependent_root.zero_notMem_closure_range ?_
-  simpa using add_mem h1 h2
 
 /-! ### Braid lengths -/
 

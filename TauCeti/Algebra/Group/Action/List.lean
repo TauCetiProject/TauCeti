@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Action.Defs
-public import Mathlib.Algebra.Notation.Defs
-import Mathlib.Data.Nat.Find
+import Mathlib.Data.Nat.Order.Lemmas
 
 /-!
 # Actions of list products
@@ -49,11 +48,9 @@ theorem TauCeti.exists_list_prod_smul_ne_zero_and_forall_smul_eq_zero {ι M V : 
     [Zero V] [MulAction M V] (x : ι → M) {v : V} (hv : v ≠ 0)
     (h : ∃ l : ℕ, ∀ w : List ι, w.length = l → (w.map x).prod • v = 0) :
     ∃ w : List ι, (w.map x).prod • v ≠ 0 ∧ ∀ i, x i • (w.map x).prod • v = 0 := by
-  classical
-  have hl := Nat.find_spec h
-  have hpos : Nat.find h ≠ 0 := fun h0 => hv (by simpa using hl [] h0.symm)
-  have hlt := Nat.find_min h (Nat.sub_one_lt hpos)
+  obtain ⟨l, hlt, hl⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (fun h0 => hv (by simpa using h0 [] rfl)) h
   push Not at hlt
   obtain ⟨w, hw, hne⟩ := hlt
   refine ⟨w, hne, fun i => ?_⟩
-  simpa [mul_smul] using hl (i :: w) (by rw [List.length_cons, hw]; omega)
+  simpa [mul_smul] using hl (i :: w) (by rw [List.length_cons, hw])
