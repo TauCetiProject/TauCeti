@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Coefficients
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Coefficients
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
 
 /-!
@@ -25,8 +27,9 @@ the Latour cells over a twisting chain system on the trajectory spaces: fundamen
 cells relative to their boundaries, whose boundaries are the sums of the products of the chains of
 the trajectory spaces with the chains of the smaller cells.
 
-This file produces such cell chain systems with coefficients in a commutative ring `k` whose only
-unit is `1`, such as `ZMod 2`, from the charts and collars of the boundaries of the cells.
+This file produces such cell chain systems from the charts and collars of the boundaries of the
+cells: with coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, and
+with integral coefficients for oriented cells.
 
 * The complement of `∂Ū(x)`, the unbroken half-trajectories, is a manifold of dimension `ind x`
   (`TauCeti.IsAdaptedPseudoGradient.nonempty_chartedSpace_compl_morseLatourCellBoundary`), and if
@@ -50,6 +53,17 @@ unit is `1`, such as `ZMod 2`, from the charts and collars of the boundaries of 
   (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`), and the charts and collars of the
   boundaries of the cells give both chain systems together
   (`IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting`).
+* **With integral coefficients** the fundamental classes are those of orientations `τ x` of the
+  unbroken half-trajectories, and the local generators are no longer unique, so the faces must
+  carry the right orientations. If along the interior of each face `L(x, y) × Ū(y)` the product of
+  an orientation of the trajectory space and `τ y` is the boundary orientation of `τ x`
+  (`TauCeti.HomologicalOrientation.boundary`), with no sign, then over the integral twisting chain
+  system of oriented trajectory spaces satisfying relation (5.11)
+  (`IsMorseSmale.exists_isRepresenting_of_boundaryOrientation`) some cell chain system represents
+  the integral relative fundamental classes of the `τ x`, and so, after a change of coefficients,
+  their images over every commutative ring (in the namespace `IsMorseSmale`,
+  `exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_boundaryOrientation`). The
+  assembly is `TauCeti.CellChainSystem.exists_isRepresenting_of_boundaryOrientation`.
 
 The statements in the namespace `IsMorseSmale` are in `TauCeti.IsAdaptedPseudoGradient`.
 
@@ -65,6 +79,9 @@ The statements in the namespace `IsMorseSmale` are in `TauCeti.IsAdaptedPseudoGr
   chain systems over a representing twisting chain system.
 * `IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting`: both chain
   systems in index differences at most two.
+* `exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_boundaryOrientation`, in
+  `IsMorseSmale`: integral representing twisting and cell chain systems of oriented trajectory
+  spaces and Latour cells, changed to any commutative ring.
 
 ## References
 
@@ -130,8 +147,9 @@ private theorem nonempty_chartedSpace_compl_range
     exact hn ▸ hch x hx
 
 include h hf hc in
-/-- In index `0` the boundary of a Latour cell is empty, hence collared. -/
-private theorem isCollared_morseLatourCellBoundary {x : criticalPoints 𝓘(ℝ, E) f}
+/-- **The boundary of a Latour cell is collared once it is in positive index**: in index `0` it is
+empty, hence collared. -/
+theorem isCollared_morseLatourCellBoundary {x : criticalPoints 𝓘(ℝ, E) f}
     (hcol : 0 < manifoldMorseIndex 𝓘(ℝ, E) f x →
       IsCollared (Subtype.val : ↥(hX.morseLatourCellBoundary c x) → hX.morseLatourCell c x)) :
     IsCollared (Subtype.val : ↥(hX.morseLatourCellBoundary c x) → hX.morseLatourCell c x) := by
@@ -216,6 +234,53 @@ private theorem dense_setOf_mem_range_morseLatourCellComp (x : criticalPoints �
     ⟨(⟨a, ha⟩, ⟨b, hb⟩), hw⟩⟩
 
 include h hf hc hdense
+
+/-- On pairs of an unbroken trajectory and an unbroken half-trajectory, the composition map is an
+open embedding into the boundary of the Latour cell, written as the complement of the unbroken
+half-trajectories. -/
+private theorem isOpenEmbedding_codRestrict_morseLatourCellComp [Countable ι]
+    (x y : criticalPoints 𝓘(ℝ, E) f)
+    (hA : ∀ p, hX.morseLatourCellComp hc x y p ∈
+      (range (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ → hX.morseLatourCell c x))ᶜ) :
+    IsOpenEmbedding fun r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ ×
+        ↥(hX.morseLatourCellBoundary c y)ᶜ ↦
+      (hX.morseLatourCellComp hc x y).codRestrict _ hA (r.1.val, r.2.val) := by
+  convert (Homeomorph.setCongr compl_range_subtypeVal_compl.symm).isOpenEmbedding.comp
+    (h.isOpenEmbedding_morseLatourCellComp_compl_prod_compl hc hf hdense x y) using 1
+  funext r
+  exact Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ _)
+
+omit h hf hdense in
+open MonoidalCategory in
+/-- The composition map carries the boundary of the product of a trajectory space and a Latour
+cell off the pairs of an unbroken trajectory and an unbroken half-trajectory. -/
+private theorem mapsTo_codRestrict_morseLatourCellComp (x y : criticalPoints 𝓘(ℝ, E) f)
+    (hA : ∀ p, hX.morseLatourCellComp hc x y p ∈
+      (range (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ → hX.morseLatourCell c x))ᶜ) :
+    MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset ((range (Subtype.val :
+          ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ → hX.morseBrokenTrajectorySpace c x y))ᶜ :
+            Set (TopCat.of (hX.morseBrokenTrajectorySpace c x y)))).fst ⊗
+        (TopPair.ofSubset ((range (Subtype.val :
+          ↥(hX.morseLatourCellBoundary c y)ᶜ → hX.morseLatourCell c y))ᶜ :
+            Set (TopCat.of (hX.morseLatourCell c y)))).fst))
+        ((hX.morseLatourCellComp hc x y).codRestrict _ hA))
+      ((TopPair.ofSubset ((range (Subtype.val :
+          ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ → hX.morseBrokenTrajectorySpace c x y))ᶜ :
+            Set (TopCat.of (hX.morseBrokenTrajectorySpace c x y)))).prodSubspace
+        (TopPair.ofSubset ((range (Subtype.val :
+          ↥(hX.morseLatourCellBoundary c y)ᶜ → hX.morseLatourCell c y))ᶜ :
+            Set (TopCat.of (hX.morseLatourCell c y)))))
+      (Subtype.val ⁻¹' range fun r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ ×
+          ↥(hX.morseLatourCellBoundary c y)ᶜ ↦
+        hX.morseLatourCellComp hc x y (r.1.val, r.2.val))ᶜ := by
+  rintro p hp ⟨r, hr⟩
+  -- A point of the boundary of the product is not a pair of unbroken (half-)trajectories.
+  obtain rfl : p = (r.1.val, r.2.val) :=
+    (hX.injective_morseLatourCellComp hc x y)
+      ((ContinuousMap.coe_codRestrict_apply _ _ _ _).symm.trans hr.symm)
+  rcases hp with hp | hp <;> rw [TopPair.range_ofSubset_map] at hp
+  · exact hp (mem_range_self r.1)
+  · exact hp (mem_range_self r.2)
 
 /-- **The fundamental class of a Latour cell**, relative to any subset `B` equal to the boundary
 written as the complement of the unbroken half-trajectories: the form of the boundary in
@@ -334,23 +399,12 @@ private theorem exists_cellChainSystem_isRepresenting_compl_range [Countable ι]
     (fun x y z a b d ↦ hX.morseLatourCellComp_assoc hc x y z a b d)
     (fun x y _ _ p ↦ (hjB x).symm ▸
       hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x y) p)
-    (fun x y _ _ ↦ by
-      convert (Homeomorph.setCongr (hjB x).symm).isOpenEmbedding.comp
-        (h.isOpenEmbedding_morseLatourCellComp_compl_prod_compl hc hf hdense x y) using 1
-      funext r
-      exact Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ _))
+    (fun x y _ _ ↦ h.isOpenEmbedding_codRestrict_morseLatourCellComp hf hc hdense x y _)
     (fun x _ ↦ h.dense_setOf_mem_range_morseLatourCellComp hf hc hdense x)
     (fun x y y' _ _ hy ↦ by
       rw [Set.range_restrict_prod]
       exact hX.disjoint_range_morseLatourCellComp_image hc hdense hy)
-    (fun x y _ _ p hp ⟨r, hr⟩ ↦ ?_)⟩
-  -- A point of the boundary of the product is not a pair of unbroken (half-)trajectories.
-  obtain rfl : p = (o x y r.1, j y r.2) :=
-    (hX.injective_morseLatourCellComp hc x y)
-      ((ContinuousMap.coe_codRestrict_apply _ _ _ _).symm.trans hr.symm)
-  rcases hp with hp | hp
-  · exact (TopPair.range_ofSubset_map (B := (range (o x y))ᶜ) ▸ hp) (mem_range_self r.1)
-  · exact (TopPair.range_ofSubset_map (B := (range (j y))ᶜ) ▸ hp) (mem_range_self r.2)
+    (fun x y _ _ ↦ mapsTo_codRestrict_morseLatourCellComp hc x y _)⟩
 
 /-- **Representing cell chain systems on the Latour cells.** Let `k` be a commutative ring whose
 only unit is `1`, such as `ZMod 2`, and let `S` be a twisting chain system on the trajectory spaces
@@ -448,6 +502,368 @@ theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting [Countab
   obtain ⟨μ, hμ, S, hS⟩ := h.exists_isRepresenting_of_subsingleton_units hf hc hdense k hind
   exact ⟨μ, hμ, S, hS,
     h.exists_cellChainSystem_isRepresenting_of_subsingleton_units hf hc hdense k hμ hS hch hcol⟩
+
+/-! ### Integral representing cell chain systems -/
+
+section Integral
+
+variable [Countable ι] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  {F G : criticalPoints 𝓘(ℝ, E) f → criticalPoints 𝓘(ℝ, E) f → Type}
+  [∀ x y, NormedAddCommGroup (F x y)] [∀ x y, NormedSpace ℝ (F x y)]
+  [∀ x y, FiniteDimensional ℝ (F x y)]
+  [∀ x y : criticalPoints 𝓘(ℝ, E) f,
+    ChartedSpace (F x y) ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ]
+  (hF : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+    (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x →
+    finrank ℝ (F x y) =
+      ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat)
+  [∀ x y, NormedAddCommGroup (G x y)] [∀ x y, NormedSpace ℝ (G x y)]
+  [∀ x y, FiniteDimensional ℝ (G x y)]
+  [∀ x y : criticalPoints 𝓘(ℝ, E) f, ChartedSpace (G x y) ↥(range (Subtype.val :
+    ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ → hX.morseBrokenTrajectorySpace c x y))ᶜ]
+  (hG : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+    (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
+    finrank ℝ (G x y) =
+      ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 2).toNat)
+  (hcol : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+    manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
+      IsCollared (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
+        hX.morseBrokenTrajectorySpace c x y))
+  (o : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+    (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x →
+    HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ (F x y)
+      ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat)
+  (hor : haveI := h.compactSpace_morseBrokenTrajectorySpace hf hc
+    ∀ (x z y : criticalPoints 𝓘(ℝ, E) f)
+      (hyz : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f z)
+      (hzx : (manifoldMorseIndex 𝓘(ℝ, E) f z : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x)
+      (hA : ∀ p, hX.morseBrokenTrajectorySpaceComp hc x z y p ∈
+        (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
+          hX.morseBrokenTrajectorySpace c x y))ᶜ)
+      (hφ : IsOpenEmbedding fun r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
+          ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ ↦
+        (hX.morseBrokenTrajectorySpaceComp hc x z y).codRestrict _ hA (r.1.val, r.2.val))
+      (r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
+        ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ),
+      (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hφ r
+          (((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f z - 1).toNat +
+            ((manifoldMorseIndex 𝓘(ℝ, E) f z : ℤ) -
+              manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat)).hom
+        (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge _
+          (localHomologyCross {r.1} {r.2} _ _ ((o x z hzx r.1).val ⊗ₜ (o z y hyz r.2).val))) =
+      ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f z).negOnePow •
+        ((o x y (hyz.trans hzx)).boundary (F := G x y) (hF x y (hyz.trans hzx))
+          (IsOpen.isOpenEmbedding_subtypeVal
+            (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
+          (by rw [Subtype.range_coe, Subtype.range_coe])
+          (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))
+          (m := ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
+              manifoldMorseIndex 𝓘(ℝ, E) f z - 1).toNat +
+            ((manifoldMorseIndex 𝓘(ℝ, E) f z : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat)
+          (by omega)
+          ((hX.morseBrokenTrajectorySpaceComp hc x z y).codRestrict _ hA
+            (r.1.val, r.2.val))).val)
+  {D B : criticalPoints 𝓘(ℝ, E) f → Type}
+  [∀ x, NormedAddCommGroup (D x)] [∀ x, NormedSpace ℝ (D x)] [∀ x, FiniteDimensional ℝ (D x)]
+  [∀ x : criticalPoints 𝓘(ℝ, E) f, ChartedSpace (D x) ↥(hX.morseLatourCellBoundary c x)ᶜ]
+  (hD : ∀ x : criticalPoints 𝓘(ℝ, E) f,
+    finrank ℝ (D x) = (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat)
+  [∀ x, NormedAddCommGroup (B x)] [∀ x, NormedSpace ℝ (B x)] [∀ x, FiniteDimensional ℝ (B x)]
+  [∀ x : criticalPoints 𝓘(ℝ, E) f, ChartedSpace (B x) ↥(range (Subtype.val :
+    ↥(hX.morseLatourCellBoundary c x)ᶜ → hX.morseLatourCell c x))ᶜ]
+  (hB : ∀ x : criticalPoints 𝓘(ℝ, E) f, 0 < manifoldMorseIndex 𝓘(ℝ, E) f x →
+    finrank ℝ (B x) = ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - 1).toNat)
+  (hcolL : ∀ x : criticalPoints 𝓘(ℝ, E) f, 0 < manifoldMorseIndex 𝓘(ℝ, E) f x →
+    IsCollared (Subtype.val : ↥(hX.morseLatourCellBoundary c x) → hX.morseLatourCell c x))
+  (τ : ∀ x : criticalPoints 𝓘(ℝ, E) f,
+    HomologicalOrientation ↥(hX.morseLatourCellBoundary c x)ᶜ (D x)
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat)
+  (horL : haveI := fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) (x : M)
+    ∀ (x y : criticalPoints 𝓘(ℝ, E) f)
+      (hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x)
+      (hA : ∀ p, hX.morseLatourCellComp hc x y p ∈
+        (range (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ → hX.morseLatourCell c x))ᶜ)
+      (hφ : IsOpenEmbedding fun r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ ×
+          ↥(hX.morseLatourCellBoundary c y)ᶜ ↦
+        (hX.morseLatourCellComp hc x y).codRestrict _ hA (r.1.val, r.2.val))
+      (r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ × ↥(hX.morseLatourCellBoundary c y)ᶜ),
+      (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hφ r
+          (((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat +
+            (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ).toNat)).hom
+        (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge _
+          (localHomologyCross {r.1} {r.2} _ _ ((o x y hyx r.1).val ⊗ₜ (τ y r.2).val))) =
+      ((τ x).boundary (F := B x) (hD x)
+          (IsOpen.isOpenEmbedding_subtypeVal
+            (h.isClosed_morseLatourCellBoundary hc hf hdense x).isOpen_compl)
+          (by rw [Subtype.range_coe, Subtype.range_coe]) (hcolL x (by omega))
+          (m := ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
+              manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat +
+            (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ).toNat)
+          (by omega)
+          ((hX.morseLatourCellComp hc x y).codRestrict _ hA (r.1.val, r.2.val))).val)
+
+include hF hG hcol o hor hD hB hcolL τ horL
+
+/-- **Integral representing cell chain systems of oriented Latour cells**, with the boundaries of
+the trajectory spaces and of the cells written as the complements of the unbroken
+(half-)trajectories, the form in which
+`TauCeti.CellChainSystem.exists_isRepresenting_of_boundaryOrientation` produces them. The twisting
+chain system is the integral one of
+`IsMorseSmale.exists_isRepresenting_of_boundaryOrientation_compl_range`, for the orientations `o`
+of the trajectory spaces, and the cell chain system over it represents the relative fundamental
+classes of the orientations `τ` of the cells. -/
+private theorem exists_cellChainSystem_isRepresenting_of_boundaryOrientation_compl_range :
+    haveI := h.compactSpace_morseBrokenTrajectorySpace hf hc
+    haveI := fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) (x : M)
+    ∃ S : TwistingChainSystem
+        (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+        (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+        (hX.morseBrokenTrajectorySpaceComp hc) ℤ,
+      TwistingChainSystem.IsRepresenting
+        (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+        (ι := hX.morseBrokenTrajectorySpaceComp hc)
+        (fun x y ↦ (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
+          TopCat.of (hX.morseBrokenTrajectorySpace c x y)))ᶜ) S
+        (fun x y ↦ if hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) <
+            manifoldMorseIndex 𝓘(ℝ, E) f x then
+          (o x y hyx).cubicalFundamentalClassRel (hF x y hyx)
+            (IsOpen.isOpenEmbedding_subtypeVal
+              (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
+            (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl])
+            ((compl_range_subtypeVal_compl (α := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+              (s := hX.morseBrokenTrajectorySpaceBoundary c x y)).symm ▸
+              h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))
+        else 0) ∧
+      ∃ Γ : CellChainSystem
+          (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+          (hX.morseLatourCellComp hc) S,
+        CellChainSystem.IsRepresenting
+          (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+          (fun x ↦ (range (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ →
+            TopCat.of (hX.morseLatourCell c x)))ᶜ) Γ
+          (fun x ↦ (τ x).cubicalFundamentalClassRel (hD x)
+            (IsOpen.isOpenEmbedding_subtypeVal
+              (h.isClosed_morseLatourCellBoundary hc hf hdense x).isOpen_compl)
+            (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl])
+            ((compl_range_subtypeVal_compl (α := TopCat.of (hX.morseLatourCell c x))
+              (s := hX.morseLatourCellBoundary c x)).symm ▸
+              h.isCollared_morseLatourCellBoundary hf hc (hcolL x))) := by
+  -- The twisting chain system is the integral one of the trajectory spaces; the cell chain system
+  -- is `CellChainSystem.exists_isRepresenting_of_boundaryOrientation`, whose face condition is
+  -- `horL` with the boundary presented by its own inclusion.
+  have := h.compactSpace_morseBrokenTrajectorySpace hf hc
+  have := fun x : criticalPoints 𝓘(ℝ, E) f ↦
+    h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) (x : M)
+  obtain ⟨S, hS⟩ := h.exists_isRepresenting_of_boundaryOrientation_compl_range hf hc hdense hF hG
+    hcol o hor
+  have hoB (x y : criticalPoints 𝓘(ℝ, E) f) :=
+    compl_range_subtypeVal_compl (α := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+      (s := hX.morseBrokenTrajectorySpaceBoundary c x y)
+  have hjB (x : criticalPoints 𝓘(ℝ, E) f) :=
+    compl_range_subtypeVal_compl (α := TopCat.of (hX.morseLatourCell c x))
+      (s := hX.morseLatourCellBoundary c x)
+  have hκB (x y : criticalPoints 𝓘(ℝ, E) f) (p) :
+      hX.morseLatourCellComp hc x y p ∈
+        (range (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ → hX.morseLatourCell c x))ᶜ :=
+    (hjB x).symm ▸ hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x y) p
+  refine ⟨S, hS, CellChainSystem.exists_isRepresenting_of_boundaryOrientation
+    (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseBrokenTrajectorySpace c x y)
+    (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseLatourCell c x)
+    (ind := fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+    (o := fun _ _ ↦ Subtype.val) (j := fun _ ↦ Subtype.val) (F := F) (G := D) (E := B)
+    (fun x y ↦ IsOpen.isOpenEmbedding_subtypeVal
+      (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl) hF
+    (fun x y _ ↦ (hoB x y).symm ▸
+      h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y)) o
+    (fun x y hyx ↦ dite_eq_left hyx) hS
+    (fun x ↦ IsOpen.isOpenEmbedding_subtypeVal
+      (h.isClosed_morseLatourCellBoundary hc hf hdense x).isOpen_compl)
+    (fun x _ ↦ hD x) (fun x hx ↦ hB x (by omega))
+    (fun x _ ↦ (hjB x).symm ▸ h.isCollared_morseLatourCellBoundary hf hc (hcolL x))
+    (fun x _ ↦ τ x) (fun _ _ ↦ rfl)
+    (fun x y z a b d ↦ hX.morseLatourCellComp_assoc hc x y z a b d)
+    (fun x y _ _ p ↦ hκB x y p)
+    (fun x y _ _ ↦ h.isOpenEmbedding_codRestrict_morseLatourCellComp hf hc hdense x y _)
+    (fun x _ ↦ h.dense_setOf_mem_range_morseLatourCellComp hf hc hdense x)
+    (fun x y y' _ _ hy ↦ by
+      rw [Set.range_restrict_prod]
+      exact hX.disjoint_range_morseLatourCellComp_image hc hdense hy)
+    (fun x y _ _ ↦ mapsTo_codRestrict_morseLatourCellComp hc x y _) fun x y _ hyx r ↦ ?_⟩
+  rw [HomologicalOrientation.boundary_congr _ _ _ (by rw [Subtype.range_coe, Subtype.range_coe])
+    (hcolL x (by omega))]
+  exact horL x y hyx (hκB x y) _ r
+
+/-- **Integral representing chain systems of the oriented trajectory spaces and Latour cells**, in
+every index and over every commutative ring (Barraud–Damian–Humilière–Oancea, Proposition 5.2.6
+and Chapter 7, given the structure of the boundaries and the orientations). Let `X` satisfy the
+Morse–Smale condition and record broken (half-)trajectories on countably many levels that avoid
+the critical values and are dense between them. Suppose that the trajectory spaces satisfy the
+hypotheses of `exists_isRepresenting_of_boundaryOrientation`, with orientations `o` of their
+unbroken trajectories satisfying relation (5.11), and that:
+
+* the unbroken half-trajectories `Ū(x) ∖ ∂Ū(x)` of every Latour cell, a manifold of dimension
+  `ind x` charted on `D x`, carry an orientation `τ x`;
+* when `0 < ind x`, the boundary `∂Ū(x)` is a topological manifold of dimension `ind x - 1`,
+  charted on `B x` when written as the complement of the unbroken half-trajectories, and is
+  collared in `Ū(x)`;
+* on every face the product orientation is the boundary orientation: at each pair `r` of an
+  unbroken trajectory from `x` to `y` and an unbroken half-trajectory leaving `y`, the product of
+  the orientations `o x y` and `τ y`, carried into `∂Ū(x)` by concatenation, is the boundary
+  orientation of `τ x` (`TauCeti.HomologicalOrientation.boundary`).
+
+Then, for every commutative ring `R`, the trajectory spaces carry the classes `μ x y` and the
+twisting chain system `S` of `exists_isRepresenting_of_boundaryOrientation`, and every Latour cell
+`Ū(x)` has a class `ν x` of `H_{ind x}(Ū(x), ∂Ū(x); R)`, the image of the integral relative
+fundamental class of `τ x` (`TauCeti.HomologicalOrientation.cubicalFundamentalClassRel`) under
+`ℤ →+* R`. It is a fundamental class relative to the boundary, and some cell chain system over `S`
+represents these classes: its chains are fundamental chains of the cells relative to their
+boundaries, whose boundaries are the sums of the products of the chains of `S` with the chains of
+the smaller cells. This is the integral form of
+`exists_cellChainSystem_isRepresenting_of_subsingleton_units`. -/
+theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_boundaryOrientation
+    (R : Type) [CommRing R] :
+    haveI := h.compactSpace_morseBrokenTrajectorySpace hf hc
+    haveI := fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) (x : M)
+    ∃ μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+        ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+          (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex R).homology
+          ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
+      (∀ (x y : criticalPoints 𝓘(ℝ, E) f)
+        (hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x),
+        μ x y = TopPair.cubicalHomologyMapRingHom _ (Int.castRingHom R) _
+          ((HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap ℤ
+            (TopPair.ofSubsetMap (𝟙 (TopCat.of (hX.morseBrokenTrajectorySpace c x y)))
+              (by rw [Subtype.range_coe, compl_compl]; exact fun _ ↦ id))) _).hom
+            ((o x y hyx).cubicalFundamentalClassRel (hF x y hyx)
+              (IsOpen.isOpenEmbedding_subtypeVal
+                (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
+              (by rw [Subtype.range_coe, Subtype.range_coe])
+              (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))))) ∧
+      (∀ x y : criticalPoints 𝓘(ℝ, E) f,
+        manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
+          IsFundamentalClassRel (μ x y)) ∧
+      ∃ S : TwistingChainSystem
+          (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦
+            TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+          (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+          (hX.morseBrokenTrajectorySpaceComp hc) R,
+        TwistingChainSystem.IsRepresenting
+          (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦
+            TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+          (ι := hX.morseBrokenTrajectorySpaceComp hc)
+          (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ ∧
+        ∃ ν : ∀ x : criticalPoints 𝓘(ℝ, E) f,
+            ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
+              (hX.morseLatourCellBoundary c x)).cubicalChainComplex R).homology
+              (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat,
+          (∀ x : criticalPoints 𝓘(ℝ, E) f,
+            ν x = TopPair.cubicalHomologyMapRingHom _ (Int.castRingHom R) _
+              ((HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap ℤ
+                (TopPair.ofSubsetMap (𝟙 (TopCat.of (hX.morseLatourCell c x)))
+                  (by rw [Subtype.range_coe, compl_compl]; exact fun _ ↦ id))) _).hom
+                ((τ x).cubicalFundamentalClassRel (hD x)
+                  (IsOpen.isOpenEmbedding_subtypeVal
+                    (h.isClosed_morseLatourCellBoundary hc hf hdense x).isOpen_compl)
+                  (by rw [Subtype.range_coe, Subtype.range_coe])
+                  (h.isCollared_morseLatourCellBoundary hf hc (hcolL x))))) ∧
+          (∀ x, IsFundamentalClassRel (ν x)) ∧
+          ∃ Γ : CellChainSystem
+              (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+              (hX.morseLatourCellComp hc) S,
+            CellChainSystem.IsRepresenting
+              (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+              (fun x : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseLatourCellBoundary c x) Γ ν := by
+  -- Read the boundaries as the complements of the unbroken (half-)trajectories, where the chain
+  -- systems of `exists_cellChainSystem_isRepresenting_of_boundaryOrientation_compl_range` live,
+  -- substitute, and change the coefficients along `ℤ →+* R`.
+  have := h.compactSpace_morseBrokenTrajectorySpace hf hc
+  have := fun x : criticalPoints 𝓘(ℝ, E) f ↦
+    h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) (x : M)
+  suffices key : ∀ {A : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+      Set (TopCat.of (hX.morseBrokenTrajectorySpace c x y))}
+      (hA : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+        (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
+          TopCat.of (hX.morseBrokenTrajectorySpace c x y)))ᶜ = A x y)
+      {A' : ∀ x : criticalPoints 𝓘(ℝ, E) f, Set (TopCat.of (hX.morseLatourCell c x))}
+      (hA' : ∀ x : criticalPoints 𝓘(ℝ, E) f,
+        (range (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ →
+          TopCat.of (hX.morseLatourCell c x)))ᶜ = A' x),
+      ∃ μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+          ((TopPair.ofSubset (A x y)).cubicalChainComplex R).homology
+            ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
+        (∀ (x y : criticalPoints 𝓘(ℝ, E) f)
+          (hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x),
+          μ x y = TopPair.cubicalHomologyMapRingHom _ (Int.castRingHom R) _
+            ((HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap ℤ
+              (TopPair.ofSubsetMap (𝟙 (TopCat.of (hX.morseBrokenTrajectorySpace c x y)))
+                fun _ hp ↦ (hA x y).subset hp)) _).hom
+              ((o x y hyx).cubicalFundamentalClassRel (hF x y hyx)
+                (IsOpen.isOpenEmbedding_subtypeVal
+                  (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
+                (by rw [Subtype.range_coe, Subtype.range_coe])
+                (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf
+                  (hcol x y))))) ∧
+        (∀ x y : criticalPoints 𝓘(ℝ, E) f,
+          manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
+            IsFundamentalClassRel (μ x y)) ∧
+        ∃ S : TwistingChainSystem
+            (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦
+              TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+            (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+            (hX.morseBrokenTrajectorySpaceComp hc) R,
+          TwistingChainSystem.IsRepresenting
+            (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦
+              TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+            (ι := hX.morseBrokenTrajectorySpaceComp hc) A S μ ∧
+          ∃ ν : ∀ x : criticalPoints 𝓘(ℝ, E) f,
+              ((TopPair.ofSubset (A' x)).cubicalChainComplex R).homology
+                (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat,
+            (∀ x : criticalPoints 𝓘(ℝ, E) f,
+              ν x = TopPair.cubicalHomologyMapRingHom _ (Int.castRingHom R) _
+                ((HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap ℤ
+                  (TopPair.ofSubsetMap (𝟙 (TopCat.of (hX.morseLatourCell c x)))
+                    fun _ hp ↦ (hA' x).subset hp)) _).hom
+                  ((τ x).cubicalFundamentalClassRel (hD x)
+                    (IsOpen.isOpenEmbedding_subtypeVal
+                      (h.isClosed_morseLatourCellBoundary hc hf hdense x).isOpen_compl)
+                    (by rw [Subtype.range_coe, Subtype.range_coe])
+                    (h.isCollared_morseLatourCellBoundary hf hc (hcolL x))))) ∧
+            (∀ x, IsFundamentalClassRel (ν x)) ∧
+            ∃ Γ : CellChainSystem
+                (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+                (hX.morseLatourCellComp hc) S,
+              CellChainSystem.IsRepresenting
+                (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+                A' Γ ν from
+    key (fun _ _ ↦ compl_range_subtypeVal_compl) fun _ ↦ compl_range_subtypeVal_compl
+  intro A hA A' hA'
+  obtain ⟨rfl, rfl⟩ := And.intro (funext₂ hA) (funext hA')
+  obtain ⟨S, hS, Γ, hΓ⟩ :=
+    h.exists_cellChainSystem_isRepresenting_of_boundaryOrientation_compl_range hf hc hdense hF hG
+      hcol o hor hD hB hcolL τ horL
+  refine ⟨_, fun x y hyx ↦ ?_, fun x y hyx ↦ ?_, S.mapRingHom (Int.castRingHom R),
+    hS.mapRingHom _, _, fun x ↦ ?_, fun x ↦ ?_, Γ.mapRingHom (Int.castRingHom R), hΓ.mapRingHom _⟩
+  · rw [dite_eq_left hyx]
+    erw [TopPair.ofSubsetMap_id]
+    rw [TopPair.cubicalChainComplexMap_id, HomologicalComplex.homologyMap_id, ModuleCat.id_apply]
+    exact congrArg _ (HomologicalOrientation.cubicalFundamentalClassRel_congr _ _ _ _ _ _ _)
+  · rw [dite_eq_left (Nat.cast_lt.2 hyx)]
+    have hj := (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl
+    exact IsFundamentalClassRel.cubicalHomologyMapRingHom (hF x y (Nat.cast_lt.2 hyx))
+      hj.isOpenEmbedding_subtypeVal (fun _ ↦ not_not.1) _
+      (HomologicalOrientation.isFundamentalClassRel_cubicalFundamentalClassRel _ _ _ _ _)
+  · erw [TopPair.ofSubsetMap_id]
+    rw [TopPair.cubicalChainComplexMap_id, HomologicalComplex.homologyMap_id, ModuleCat.id_apply]
+    exact congrArg _ (HomologicalOrientation.cubicalFundamentalClassRel_congr _ _ _ _ _ _ _)
+  · have hj := (h.isClosed_morseLatourCellBoundary hc hf hdense x).isOpen_compl
+    exact IsFundamentalClassRel.cubicalHomologyMapRingHom (hD x) hj.isOpenEmbedding_subtypeVal
+      (fun _ ↦ not_not.1) _
+      (HomologicalOrientation.isFundamentalClassRel_cubicalFundamentalClassRel _ _ _ _ _)
+
+end Integral
 
 end IsMorseSmale
 

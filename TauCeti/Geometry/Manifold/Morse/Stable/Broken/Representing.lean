@@ -895,7 +895,7 @@ written as the complement of the unbroken trajectories. Given orientations `o` o
 trajectories whose faces satisfy relation (5.11), with collared boundaries that are manifolds of
 dimension `ind x - ind y - 2`, some twisting chain system with integral coefficients represents the
 relative fundamental classes of the orientations, read in normalized cubical homology. -/
-private theorem exists_isRepresenting_of_boundaryOrientation_compl_range
+theorem exists_isRepresenting_of_boundaryOrientation_compl_range
     [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     {F G : criticalPoints 𝓘(ℝ, E) f → criticalPoints 𝓘(ℝ, E) f → Type}
     [∀ x y, NormedAddCommGroup (F x y)] [∀ x y, NormedSpace ℝ (F x y)]
