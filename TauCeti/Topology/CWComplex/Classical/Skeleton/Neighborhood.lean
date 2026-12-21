@@ -372,6 +372,13 @@ needs of the subspace of a pair. -/
 def skeletonOpenNeighborhood (n : ℕ) : Set X :=
   (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) \ ⋃ j : cell C n, map n j '' closedBall 0 2⁻¹
 
+/-- Membership in `TauCeti.skeletonOpenNeighborhood C n`: a point of `Xⁿ` that is not the image of
+a point of norm at most `2⁻¹` under the characteristic map of any `n`-cell. -/
+lemma mem_skeletonOpenNeighborhood {n : ℕ} {x : X} :
+    x ∈ skeletonOpenNeighborhood C n ↔ x ∈ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) ∧
+      ∀ (j : cell C n) (y : Fin n → ℝ), ‖y‖ ≤ 2⁻¹ → map n j y ≠ x := by
+  simp [skeletonOpenNeighborhood]
+
 variable (C) in
 lemma skeletonOpenNeighborhood_subset_skeletonLT_succ (n : ℕ) :
     skeletonOpenNeighborhood C n ⊆ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) :=
