@@ -396,7 +396,7 @@ theorem ising_zero_eq_dotProduct_mulVec (J : Matrix ι ι ℝ) (x : ι → Bool)
   simp only [Pi.zero_apply, zero_mul, sum_const_zero, add_zero]
   exact sum_congr rfl fun j _ ↦ sum_congr rfl fun i _ ↦ by ring
 
-/-- The Ising energy is the sum of a quadratic form and a linear form in the spins.
+/-- The energy `TauCeti.ising J h x` is the sum of a quadratic form and a linear form in the spins.
 This extends `TauCeti.ising_zero_eq_dotProduct_mulVec` to arbitrary external fields. -/
 theorem _root_.Matrix.ising_eq_dotProduct_mulVec_add_dotProduct (J : Matrix ι ι ℝ)
     (h : ι → ℝ) (x : ι → Bool) : ising J h x = spin x ⬝ᵥ J *ᵥ spin x + h ⬝ᵥ spin x := by

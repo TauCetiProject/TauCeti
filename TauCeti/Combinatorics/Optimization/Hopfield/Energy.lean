@@ -17,15 +17,16 @@ A configuration assigns a Boolean to each unit. Its spin is `1` for `false` and 
 `true`, as in `TauCeti.spin`. The weights `W` and thresholds `θ` determine the local fields
 (`Matrix.localField`) and an Ising energy (`Matrix.hopfieldEnergy`). The single-unit update
 `Matrix.asyncUpdate` aligns the spin with its local field, keeping it when the field vanishes.
-With zero weights the field equals the threshold. If the thresholds also vanish, the energy
-is zero and every single-unit update leaves the configuration unchanged.
+With zero weights the field equals the threshold (`Matrix.localField_zero`). If the thresholds
+also vanish, the energy is zero (`Matrix.hopfieldEnergy_zero`) and every single-unit update
+leaves the configuration unchanged.
 
 For symmetric weights, flipping unit `i` changes the energy by `2 sᵢ hᵢ - 2 Wᵢᵢ`, where
 `sᵢ` and `hᵢ` are the spin and local field before the flip
 (`Matrix.IsSymm.hopfieldEnergy_bitFlip_sub`). The correction removes the self-coupling,
 which contributes a constant to the energy. An update preserves the configuration when
 `sᵢ hᵢ ≥ 0` (`Matrix.asyncUpdate_eq_self_iff`) and flips the bit at `i` when `sᵢ hᵢ < 0`
-(`Matrix.asyncUpdate_of_lt`).
+(`Matrix.asyncUpdate_eq_bitFlip_of_mul_localField_neg`).
 Thus for symmetric weights with nonnegative self-coupling at the updated unit, every update
 that changes the configuration strictly lowers the energy
 (`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_lt`).
@@ -67,7 +68,7 @@ theorem localField_def (x : ι → Bool) (i : ι) :
 
 /-- With zero weights, the local field at each unit equals its threshold. -/
 @[simp]
-theorem _root_.TauCeti.localField_zero (x : ι → Bool) (i : ι) : localField 0 θ x i = θ i := by
+theorem localField_zero (x : ι → Bool) (i : ι) : localField 0 θ x i = θ i := by
   simp [localField_def]
 
 /-- The Hopfield energy counts ordered pairs with a factor of `-1/2` and subtracts the
@@ -81,7 +82,7 @@ theorem hopfieldEnergy_def (x : ι → Bool) :
 
 /-- With zero weights and thresholds, every configuration has zero energy. -/
 @[simp]
-theorem _root_.TauCeti.hopfieldEnergy_zero (x : ι → Bool) : hopfieldEnergy 0 0 x = 0 := by
+theorem hopfieldEnergy_zero (x : ι → Bool) : hopfieldEnergy 0 0 x = 0 := by
   simp [hopfieldEnergy_def]
 
 variable [DecidableEq ι]
@@ -104,8 +105,8 @@ theorem asyncUpdate_eq_self_iff (i : ι) (x : ι → Bool) :
   exact (x i).not_ne_self
 
 /-- An update flips bit `i` when the spin and local field have opposite signs. -/
-theorem asyncUpdate_of_lt (i : ι) (x : ι → Bool) (h : spin x i * W.localField θ x i < 0) :
-    W.asyncUpdate θ i x = bitFlip i x := by
+theorem asyncUpdate_eq_bitFlip_of_mul_localField_neg (i : ι) (x : ι → Bool)
+    (h : spin x i * W.localField θ x i < 0) : W.asyncUpdate θ i x = bitFlip i x := by
   rw [asyncUpdate_def, ite_eq_left h]
 
 /-- A positive field sets the bit to `false`, a negative field to `true`, and a tie keeps it. -/
@@ -145,7 +146,8 @@ theorem IsSymm.hopfieldEnergy_asyncUpdate_lt (hW : W.IsSymm) (θ : ι → ℝ)
     (i : ι) (hdiag : 0 ≤ W i i) (x : ι → Bool) (hx : W.asyncUpdate θ i x ≠ x) :
     W.hopfieldEnergy θ (W.asyncUpdate θ i x) < W.hopfieldEnergy θ x := by
   have h := lt_of_not_ge (mt (W.asyncUpdate_eq_self_iff θ i x).mpr hx)
-  rw [W.asyncUpdate_of_lt θ i x h, ← sub_neg, hW.hopfieldEnergy_bitFlip_sub θ, sub_neg, mul_assoc]
+  rw [W.asyncUpdate_eq_bitFlip_of_mul_localField_neg θ i x h, ← sub_neg,
+    hW.hopfieldEnergy_bitFlip_sub θ, sub_neg, mul_assoc]
   exact mul_lt_mul_of_pos_left (h.trans_le hdiag) zero_lt_two
 
 end Matrix
