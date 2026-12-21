@@ -51,6 +51,10 @@ product relator determines `z` from `x` and `y` (`TauCeti.TriangleGroup.equivFre
 
 ## Main results
 
+* `TauCeti.mem_triangleRelators`: membership in the set of relators, as four cases.
+* `TauCeti.TriangleGroup.mk_of_zero`, `TauCeti.TriangleGroup.mk_of_one` and
+  `TauCeti.TriangleGroup.mk_of_two`: the images of the free generators in `Δ(a, b, c)` are
+  `x`, `y` and `z`.
 * `TauCeti.TriangleGroup.z_eq`: the third generator is `(y * x)⁻¹`.
 * `TauCeti.TriangleGroup.closure_x_y`: the generators `x` and `y` alone generate `Δ(a, b, c)`.
 * `TauCeti.TriangleGroup.hom_ext`: a homomorphism out of `Δ(a, b, c)` is determined by its values
@@ -82,6 +86,7 @@ def triangleRelators (a b c : ℕ) : Set (FreeGroup (Fin 3)) :=
 abbrev TriangleGroup (a b c : ℕ) : Type := PresentedGroup (triangleRelators a b c)
 
 /-- Membership in the relators of the `(a, b, c)` triangle group. -/
+@[simp]
 theorem mem_triangleRelators {a b c : ℕ} {r : FreeGroup (Fin 3)} :
     r ∈ triangleRelators a b c ↔
       r = of 0 ^ a ∨ r = of 1 ^ b ∨ r = of 2 ^ c ∨ r = of 2 * of 1 * of 0 := by

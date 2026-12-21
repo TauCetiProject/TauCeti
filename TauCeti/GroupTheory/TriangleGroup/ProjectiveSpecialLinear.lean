@@ -22,8 +22,14 @@ group of signature `(2, 3, 5)`. In this presentation the order-five generator ac
 translation `z ↦ z + 1`. Specifying this generator lets one compute restriction of cocycles
 to the upper unipotent subgroup by evaluating at a single letter.
 
-We use the identification of the triangle group with the simple group `A₅` from
-`TauCeti.TriangleGroup.equivIcosahedral`.
+The map is shown to be bijective by simplicity of the triangle group, which is identified with the
+simple group `A₅` by `TauCeti.TriangleGroup.equivIcosahedral`, and a cardinality count.
+
+## Main results
+
+* `TauCeti.TriangleGroup.equivPSLTwoFive`: the isomorphism `Δ(2, 3, 5) ≃* PSL₂(𝔽₅)`.
+* `TauCeti.TriangleGroup.equivPSLTwoFive_x`, `equivPSLTwoFive_y` and `equivPSLTwoFive_z`: its
+  values on the three generators.
 -/
 
 public section

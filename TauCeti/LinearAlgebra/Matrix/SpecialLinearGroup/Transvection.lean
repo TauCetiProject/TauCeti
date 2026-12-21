@@ -54,6 +54,9 @@ determinant-one counterparts over an arbitrary commutative ring.
   vanishes only at `1` (`eq_one_iff_of_mem_range_transvectionHom`).
 * `Matrix.SpecialLinearGroup.transvection_zpow` and `transvection_smul_apply_self`: powers of a
   determinant-one transvection, and its action on the coordinates of a vector.
+* `Matrix.SpecialLinearGroup.orderOf_transvection` and `natCard_zpowers_transvection`: over a
+  ring of prime characteristic `p`, a nonidentity transvection has order `p` and generates a
+  subgroup of order `p`.
 * `TauCeti.commute_transvection` and `TauCeti.transvection_mul_transvection_eq_mul_mul`: the
   type-A relations for bare transvection matrices.
 * `TauCeti.diagonal_mul_transvection_mul_diagonal`: conjugating a bare transvection matrix by a
