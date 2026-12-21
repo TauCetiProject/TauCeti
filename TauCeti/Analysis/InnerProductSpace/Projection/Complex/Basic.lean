@@ -176,9 +176,8 @@ theorem injective_projectionSum_iff :
     Function.Injective K.projectionSum ↔ Kᗮ ⊓ K.mulIᗮ = ⊥ := by
   rw [← ContinuousLinearMap.coe_restrictScalars' (R := ℝ) K.projectionSum,
     restrictScalars_projectionSum, ← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
-    Submodule.ker_starProjection_add_starProjection,
-    ← toSubmodule_orthogonal_eq, ← toSubmodule_orthogonal_eq, ← toSubmodule_inf,
-    ← toSubmodule_bot, toSubmodule_inj]
+    Submodule.ker_starProjection_add_starProjection]
+  simp only [← toSubmodule_orthogonal_eq, ← toSubmodule_inf, ← toSubmodule_bot, toSubmodule_inj]
 
 /-- Density of the complex span excludes the eigenvalue zero. -/
 theorem injective_projectionSum (hc : K ⊔ K.mulI = ⊤) :

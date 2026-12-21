@@ -173,8 +173,7 @@ public theorem image_modularConjugation : J '' (K : Set H) = ((K).symplComp : Se
 @[simp]
 public theorem modularConjugation_symplComp : S.symplComp.modularConjugation = J := by
   apply DFunLike.coe_injective
-  rw [coe_modularConjugation, coe_modularConjugation]
-  unfold StandardSubspace.symplComp
+  rw [coe_modularConjugation, coe_modularConjugation, toClosedSubmodule_symplComp]
   exact congrArg (fun A : H →L[ℝ] H => ⇑A.polarFactor)
     (K).starProjection_sub_starProjection_mulI_symplComp
 
@@ -215,9 +214,11 @@ public theorem eq_modularConjugation_iff {j : H ≃ₗᵢ⋆[ℂ] H} :
       fun x => (S.modularConjugation_mem_symplComp_iff x).symm,
       fun _ hx => S.re_inner_modularConjugation_nonneg hx⟩
   · rintro ⟨hj, hm, hs⟩
-    exact S.modularConjugation_unique j J hj S.involutive_modularConjugation hm
-      (fun x => (S.modularConjugation_mem_symplComp_iff x).symm) hs fun _ hx =>
-        S.re_inner_modularConjugation_nonneg hx
+    apply LinearIsometryEquiv.toLinearIsometry_injective
+    exact (K).eq_of_involutive_of_mem_symplComp_iff_of_re_inner_nonneg S.IsCyclic
+      j.toLinearIsometry (J).toLinearIsometry hj S.involutive_modularConjugation hm
+      (fun x => (S.modularConjugation_mem_symplComp_iff x).symm) hs
+      (fun _ hx => S.re_inner_modularConjugation_nonneg hx)
 
 /-- There is a unique involutive antiunitary `J` carrying `K` onto its symplectic
 complement with `Re ⟪x, J x⟫ ≥ 0` for every `x ∈ K`. -/

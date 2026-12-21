@@ -61,10 +61,11 @@ public theorem projectionSubModulus_sq :
     CFC.sqrt_mul_sqrt_self _ K.projectionSum_nonneg,
     CFC.sqrt_mul_sqrt_self _ (sub_nonneg.mpr K.projectionSum_le_two)]
 
-/-- The complex modulus restricts to the sine angle operator of the pair `K`, `iK`. -/
-public theorem restrictScalars_projectionSubModulus_eq_sinAngleOperator :
+/-- The product of the two positive square roots restricts to the real modulus. -/
+public theorem restrictScalars_projectionSubModulus :
     K.projectionSubModulus.restrictScalars ℝ =
-      K.toSubmodule.sinAngleOperator K.mulI.toSubmodule := by
+      (K.toSubmodule.starProjection - K.mulI.toSubmodule.starProjection).modulus := by
+  rw [← Submodule.sinAngleOperator_def]
   have hp : 0 ≤ K.projectionSubModulus.restrictScalars ℝ := by
     rw [ContinuousLinearMap.nonneg_iff_isPositive,
       ContinuousLinearMap.isPositive_restrictScalars_iff,
@@ -78,12 +79,6 @@ public theorem restrictScalars_projectionSubModulus_eq_sinAngleOperator :
   rw [pow_two, mul_apply_eq_comp, mul_apply_eq_comp, ← projectionSub_projectionSub_apply] at h
   simpa only [pow_two, mul_apply_eq_comp, ContinuousLinearMap.coe_restrictScalars',
     projectionSub_apply, sub_apply] using h
-
-/-- The product of the two positive square roots restricts to the real modulus. -/
-public theorem restrictScalars_projectionSubModulus :
-    K.projectionSubModulus.restrictScalars ℝ =
-      (K.toSubmodule.starProjection - K.mulI.toSubmodule.starProjection).modulus := by
-  rw [restrictScalars_projectionSubModulus_eq_sinAngleOperator, Submodule.sinAngleOperator_def]
 
 /-- Applying the complex modulus agrees with applying the real modulus. -/
 public theorem projectionSubModulus_apply (x : H) :

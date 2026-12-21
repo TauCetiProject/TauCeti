@@ -38,14 +38,18 @@ public theorem injective_starProjection_sub_starProjection_mulI :
     Function.Injective (S.toClosedSubmodule.toSubmodule.starProjection -
       S.toClosedSubmodule.mulI.toSubmodule.starProjection) := by
   rw [← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
-    Submodule.ker_starProjection_sub_starProjection,
-    ← toSubmodule_orthogonal_eq, ← toSubmodule_orthogonal_eq, ← toSubmodule_inf, ← toSubmodule_inf,
-    S.IsSeparating, ClosedSubmodule.inf_orthogonal, S.IsCyclic, top_orthogonal_eq_bot,
-    toSubmodule_bot, sup_bot_eq]
+    Submodule.ker_starProjection_sub_starProjection]
+  simp only [← toSubmodule_orthogonal_eq, ← toSubmodule_inf, S.IsSeparating,
+    ClosedSubmodule.inf_orthogonal, S.IsCyclic, top_orthogonal_eq_bot, toSubmodule_bot, sup_bot_eq]
 
 end
 
 variable [CompleteSpace H]
+
+/-- Taking the symplectic complement commutes with passing to the underlying closed subspace. -/
+@[simp]
+public theorem toClosedSubmodule_symplComp :
+    S.symplComp.toClosedSubmodule = S.toClosedSubmodule.symplComp := rfl
 
 /-- The complex-linear modulus of a standard subspace is injective. -/
 public theorem injective_projectionSubModulus :

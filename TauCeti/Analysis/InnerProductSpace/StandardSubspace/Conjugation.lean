@@ -68,7 +68,8 @@ private theorem quadratic_le (K : ClosedSubmodule ℝ H) (J J' : H →ₗᵢ⋆[
 /-- For a closed real subspace `K` with dense complex span, at most one involutive
 conjugate-linear isometry `J` maps `K` onto its symplectic complement and satisfies
 `Re ⟪x, J x⟫ ≥ 0` for every `x ∈ K`. Neither separation nor completeness is required. -/
-public theorem modularConjugation_unique (K : ClosedSubmodule ℝ H)
+public theorem eq_of_involutive_of_mem_symplComp_iff_of_re_inner_nonneg
+    (K : ClosedSubmodule ℝ H)
     (hK : K ⊔ K.mulI = ⊤) (J J' : H →ₗᵢ⋆[ℂ] H)
     (hJ : Function.Involutive J) (hJ' : Function.Involutive J')
     (mJ : ∀ x, x ∈ K ↔ J x ∈ K.symplComp)
@@ -122,21 +123,3 @@ public theorem modularConjugation_unique (K : ClosedSubmodule ℝ H)
     hsum.closure J.continuous J'.continuous (mem_sup.mp (by rw [hK]; exact mem_top))
 
 end ClosedSubmodule
-
-namespace StandardSubspace
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-
-/-- Two involutive antiunitaries carrying a standard subspace to its symplectic complement
-with nonnegative real quadratic form on that subspace agree, even without completeness. -/
-public theorem modularConjugation_unique (S : StandardSubspace H) (J J' : H ≃ₗᵢ⋆[ℂ] H)
-    (hJ : Function.Involutive J) (hJ' : Function.Involutive J')
-    (mJ : ∀ x, x ∈ S.toClosedSubmodule ↔ J x ∈ S.toClosedSubmodule.symplComp)
-    (mJ' : ∀ x, x ∈ S.toClosedSubmodule ↔ J' x ∈ S.toClosedSubmodule.symplComp)
-    (pJ : ∀ x ∈ S.toClosedSubmodule, 0 ≤ (inner ℂ x (J x)).re)
-    (pJ' : ∀ x ∈ S.toClosedSubmodule, 0 ≤ (inner ℂ x (J' x)).re) : J = J' := by
-  apply LinearIsometryEquiv.toLinearIsometry_injective
-  exact S.toClosedSubmodule.modularConjugation_unique S.IsCyclic
-    J.toLinearIsometry J'.toLinearIsometry hJ hJ' mJ mJ' pJ pJ'
-
-end StandardSubspace
