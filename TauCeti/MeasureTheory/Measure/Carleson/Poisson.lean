@@ -264,6 +264,29 @@ theorem poissonExtension_zero (q : EuclideanSpace ℝ (Fin n) × ℝ) :
     poissonExtension (0 : EuclideanSpace ℝ (Fin n) → F) q = 0 := by
   simp [poissonExtension_def]
 
+private theorem antitoneOn_poissonRadial {t : ℝ} (ht : 0 < t) :
+    AntitoneOn (fun s : ℝ =>
+      ENNReal.ofReal (poissonConst n * t * (t ^ 2 + s ^ 2) ^ (-((n : ℝ) + 1) / 2))) (Ici 0) := by
+  intro a ha b _ hab
+  refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_
+    (mul_nonneg (poissonConst_pos n).le ht.le))
+  have hexp_neg : -((n : ℝ) + 1) / 2 ≤ 0 := by
+    have : (0 : ℝ) ≤ n := Nat.cast_nonneg n; linarith
+  exact Real.rpow_le_rpow_of_nonpos (by positivity) (by gcongr) hexp_neg
+
+private theorem lintegral_poissonRadial_eq_one {t : ℝ} (ht : 0 < t)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    ∫⁻ z : EuclideanSpace ℝ (Fin n),
+      ENNReal.ofReal (poissonConst n * t * (t ^ 2 + dist z x ^ 2) ^ (-((n : ℝ) + 1) / 2)) = 1 := by
+  have hEq : (fun z : EuclideanSpace ℝ (Fin n) =>
+      ENNReal.ofReal (poissonConst n * t * (t ^ 2 + dist z x ^ 2) ^ (-((n : ℝ) + 1) / 2))) =
+      fun z => ENNReal.ofReal (poissonKernel t (x - z)) := by
+    ext z; simp only [poissonKernel_def, dist_eq_norm, norm_sub_rev]
+  rw [hEq, ← ofReal_integral_eq_lintegral_ofReal ((integrable_poissonKernel ht).comp_sub_left x)
+    (.of_forall fun z => poissonKernel_nonneg ht.le _),
+    integral_sub_left_eq_self (fun z => poissonKernel t z) volume x,
+    integral_poissonKernel ht, ENNReal.ofReal_one]
+
 /-- **Nontangential bound for the Poisson extension.** At every `x ∈ ℝⁿ`,
 `N(P_t * f)(x) ≤ 2 ^ (n + 1) * M_u f(x)`. -/
 theorem nontangentialMaximal_poissonExtension_le
@@ -273,68 +296,38 @@ theorem nontangentialMaximal_poissonExtension_le
       ((2 : ℝ≥0∞) ^ (n + 1)) * uncenteredMaximalFunction volume f x := by
   refine nontangentialMaximal_le_iff.2 fun q hq => ?_
   have ht : 0 < q.2 := snd_pos_of_mem_nontangentialCone hq
-  have hstep1 : ‖poissonExtension f q‖ₑ ≤
-      ∫⁻ z : EuclideanSpace ℝ (Fin n), ENNReal.ofReal (poissonKernel q.2 (q.1 - z)) * ‖f z‖ₑ := by
-    rw [poissonExtension_def]
-    refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun z => ?_)
-    rw [eNorm_smul, Real.eNorm_eq_ofReal (poissonKernel_nonneg ht.le _)]
   let ρ : ℝ → ℝ≥0∞ := fun s =>
     ENNReal.ofReal (poissonConst n * q.2 * (q.2 ^ 2 + s ^ 2) ^ (-((n : ℝ) + 1) / 2))
-  have hρ_anti : AntitoneOn ρ (Ici 0) := by
-    intro a ha b _ hab
-    refine ENNReal.ofReal_le_ofReal ?_
-    refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (poissonConst_pos n).le ht.le)
-    have hexp_neg : -((n : ℝ) + 1) / 2 ≤ 0 := by
-      have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-      linarith
-    refine Real.rpow_le_rpow_of_nonpos (by positivity) ?_ hexp_neg
-    gcongr
-  have hρ_mass : ∫⁻ z : EuclideanSpace ℝ (Fin n), ρ (dist z x) = 1 := by
-    have hEq : (fun z : EuclideanSpace ℝ (Fin n) => ρ (dist z x)) =
-        fun z => ENNReal.ofReal (poissonKernel q.2 (x - z)) := by
-      ext z
-      simp only [ρ, poissonKernel_def, dist_eq_norm, norm_sub_rev]
-    rw [hEq]
-    have hint : Integrable (fun z : EuclideanSpace ℝ (Fin n) => poissonKernel q.2 (x - z)) volume :=
-      (integrable_poissonKernel ht).comp_sub_left x
-    rw [← ofReal_integral_eq_lintegral_ofReal hint
-      (.of_forall fun z => poissonKernel_nonneg ht.le _)]
-    have hshift : ∫ z : EuclideanSpace ℝ (Fin n), poissonKernel q.2 (x - z) =
-        ∫ z : EuclideanSpace ℝ (Fin n), poissonKernel q.2 z :=
-      integral_sub_left_eq_self (fun z => poissonKernel q.2 z) volume x
-    rw [hshift, integral_poissonKernel ht, ENNReal.ofReal_one]
+  have hρ_anti : AntitoneOn ρ (Ici 0) := antitoneOn_poissonRadial (n := n) ht
+  have hρ_meas : Measurable fun z : EuclideanSpace ℝ (Fin n) => ρ (dist z x) := by
+    have hanti : Antitone fun s : ℝ => ρ (max s 0) := fun a b hab =>
+      hρ_anti (le_max_right a 0) (le_max_right b 0) (max_le_max_right 0 hab)
+    have : (fun z : EuclideanSpace ℝ (Fin n) => ρ (dist z x)) =
+        fun z => ρ (max (dist z x) 0) := by ext z; simp
+    rw [this]; exact hanti.measurable.comp (continuous_id.dist continuous_const).measurable
   calc ‖poissonExtension f q‖ₑ
-      ≤ ∫⁻ z, ENNReal.ofReal (poissonKernel q.2 (q.1 - z)) * ‖f z‖ₑ := hstep1
+      ≤ ∫⁻ z, ENNReal.ofReal (poissonKernel q.2 (q.1 - z)) * ‖f z‖ₑ := by
+        rw [poissonExtension_def]
+        refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun z => ?_)
+        rw [eNorm_smul, Real.eNorm_eq_ofReal (poissonKernel_nonneg ht.le _)]
     _ ≤ ∫⁻ z, ((2 : ℝ≥0∞) ^ (n + 1) * ρ (dist z x)) * ‖f z‖ₑ := by
-        refine lintegral_mono fun z => ?_
-        gcongr
-        have hle := poissonKernel_le_of_dist_lt ht (mem_nontangentialCone.1 hq) z
-        calc ENNReal.ofReal (poissonKernel q.2 (q.1 - z))
-            ≤ ENNReal.ofReal ((2 : ℝ) ^ (n + 1) * poissonKernel q.2 (x - z)) :=
-              ENNReal.ofReal_le_ofReal hle
-          _ = (2 : ℝ≥0∞) ^ (n + 1) * ρ (dist z x) := by
-              rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by norm_num),
-                ENNReal.ofReal_ofNat]
-              simp [ρ, poissonKernel_def, dist_eq_norm, norm_sub_rev]
+        refine lintegral_mono fun z => by
+          gcongr
+          calc ENNReal.ofReal (poissonKernel q.2 (q.1 - z))
+              ≤ ENNReal.ofReal ((2 : ℝ) ^ (n + 1) * poissonKernel q.2 (x - z)) :=
+                ENNReal.ofReal_le_ofReal
+                  (poissonKernel_le_of_dist_lt ht (mem_nontangentialCone.1 hq) z)
+            _ = (2 : ℝ≥0∞) ^ (n + 1) * ρ (dist z x) := by
+                rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by norm_num),
+                  ENNReal.ofReal_ofNat]
+                simp [ρ, poissonKernel_def, dist_eq_norm, norm_sub_rev]
     _ = (2 : ℝ≥0∞) ^ (n + 1) * ∫⁻ z, ρ (dist z x) * ‖f z‖ₑ := by
-        simp_rw [mul_assoc]
-        rw [lintegral_const_mul'' _ (by
-          have hanti : Antitone fun s : ℝ => ρ (max s 0) := fun a b hab =>
-            hρ_anti (le_max_right a 0) (le_max_right b 0) (max_le_max_right 0 hab)
-          have hmeas : Measurable fun z : EuclideanSpace ℝ (Fin n) => ρ (dist z x) := by
-            have : (fun z : EuclideanSpace ℝ (Fin n) => ρ (dist z x)) =
-                fun z => ρ (max (dist z x) 0) := by
-              ext z; simp
-            rw [this]
-            exact hanti.measurable.comp (continuous_id.dist continuous_const).measurable
-          exact hmeas.aemeasurable.mul hf)]
+        simp_rw [mul_assoc]; exact lintegral_const_mul'' _ (hρ_meas.aemeasurable.mul hf)
     _ ≤ (2 : ℝ≥0∞) ^ (n + 1) * ((∫⁻ z, ρ (dist z x)) * maximalFunction volume f x) := by
-        gcongr
-        exact lintegral_mul_le_lintegral_mul_maximalFunction hρ_anti hf x
-    _ = (2 : ℝ≥0∞) ^ (n + 1) * maximalFunction volume f x := by rw [hρ_mass, one_mul]
+        gcongr; exact lintegral_mul_le_lintegral_mul_maximalFunction hρ_anti hf x
     _ ≤ (2 : ℝ≥0∞) ^ (n + 1) * uncenteredMaximalFunction volume f x := by
-        gcongr
-        exact maximalFunction_le_uncenteredMaximalFunction volume f x
+        rw [lintegral_poissonRadial_eq_one ht x, one_mul]
+        gcongr; exact maximalFunction_le_uncenteredMaximalFunction volume f x
 
 /-- **Carleson's `L^p` Poisson embedding (forward direction).** For `1 < p < ∞`, if `ν` is
 supported on `{q | 0 < q.2}`, then for every `f` with `‖f ·‖ₑ` a.e. measurable and
@@ -363,17 +356,10 @@ theorem lintegral_enorm_poissonExtension_rpow_le
       ENNReal.ofReal (((2 : ℝ) ^ n) ^ (2 / p) * (p / (p - 1))) ^ p * ∫⁻ x, ‖f x‖ₑ ^ p := by
     have hpow := ENNReal.rpow_le_rpow hstrong hp0.le
     rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le] at hpow
-    have hL : eLpNorm (uncenteredMaximalFunction volume f) (ENNReal.ofReal p) volume ^ p =
-        ∫⁻ x, uncenteredMaximalFunction volume f x ^ p := by
-      simp only [eLpNorm, (ENNReal.ofReal_pos.2 hp0).ne', ENNReal.ofReal_ne_top, ↓reduceIte,
-        eLpNorm', (measurable_uncenteredMaximalFunction volume f).aestronglyMeasurable,
-        ENNReal.toReal_ofReal hp0.le, ← ENNReal.rpow_mul, one_div_mul_cancel hp0.ne',
-        ENNReal.rpow_one, eNorm_eq_self]
-    have hR : eLpNorm f (ENNReal.ofReal p) volume ^ p = ∫⁻ x, ‖f x‖ₑ ^ p := by
-      simp only [eLpNorm, (ENNReal.ofReal_pos.2 hp0).ne', ENNReal.ofReal_ne_top, ↓reduceIte,
-        eLpNorm', hf, ENNReal.toReal_ofReal hp0.le, ← ENNReal.rpow_mul,
-        one_div_mul_cancel hp0.ne', ENNReal.rpow_one]
-    rw [hL, hR] at hpow
+    simp only [eLpNorm, (ENNReal.ofReal_pos.2 hp0).ne', ENNReal.ofReal_ne_top, ↓reduceIte,
+      eLpNorm', (measurable_uncenteredMaximalFunction volume f).aestronglyMeasurable, hf,
+      ENNReal.toReal_ofReal hp0.le, ← ENNReal.rpow_mul, one_div_mul_cancel hp0.ne',
+      ENNReal.rpow_one, eNorm_eq_self] at hpow
     simpa [NNReal.coe_pow, NNReal.coe_ofNat] using hpow
   have hN : ∫⁻ x, nontangentialMaximal (poissonExtension f) x ^ p ≤
       (2 : ℝ≥0∞) ^ ((n + 1 : ℝ) * p) * ∫⁻ x, uncenteredMaximalFunction volume f x ^ p := by
@@ -405,6 +391,36 @@ theorem lintegral_enorm_poissonExtension_rpow_le
     _ = ((2 : ℝ≥0∞) ^ (2 * n) * (2 : ℝ≥0∞) ^ ((n + 1 : ℝ) * p) *
           ENNReal.ofReal (((2 : ℝ) ^ n) ^ (2 / p) * (p / (p - 1))) ^ p) *
           carlesonNorm ν volume * ∫⁻ x, ‖f x‖ₑ ^ p := by ring
+
+private theorem setIntegral_poissonKernel_ball_eq {t : ℝ} (ht : 0 < t) :
+    ∫ u in ball (0 : EuclideanSpace ℝ (Fin n)) t, poissonKernel t u =
+      ∫ w in ball (0 : EuclideanSpace ℝ (Fin n)) 1, poissonKernel 1 w := by
+  rw [← integral_indicator measurableSet_ball, ← integral_indicator measurableSet_ball]
+  have hcov := Measure.integral_comp_smul_of_nonneg (μ := volume)
+    (fun u : EuclideanSpace ℝ (Fin n) =>
+      (ball (0 : EuclideanSpace ℝ (Fin n)) t).indicator (poissonKernel t) u) t (hR := ht.le)
+  rw [finrank_euclideanSpace_fin] at hcov
+  have hmul : ∫ u : EuclideanSpace ℝ (Fin n),
+      (ball (0 : EuclideanSpace ℝ (Fin n)) t).indicator (poissonKernel t) u =
+      t ^ n * ∫ w : EuclideanSpace ℝ (Fin n),
+        (ball (0 : EuclideanSpace ℝ (Fin n)) t).indicator (poissonKernel t) (t • w) := by
+    rw [hcov, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero n ht.ne'), one_mul]
+  rw [hmul]
+  have hfun : (fun w : EuclideanSpace ℝ (Fin n) =>
+      (ball (0 : EuclideanSpace ℝ (Fin n)) t).indicator (poissonKernel t) (t • w)) =
+      fun w => t ^ (-(n : ℝ)) *
+        (ball (0 : EuclideanSpace ℝ (Fin n)) 1).indicator (poissonKernel 1) w := by
+    ext w
+    by_cases hw : w ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1
+    · have hqw : t • w ∈ ball (0 : EuclideanSpace ℝ (Fin n)) t := by
+        rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg ht.le]; rw [mem_ball_zero_iff] at hw
+        nlinarith
+      simp [hw, hqw, poissonKernel_scaling ht]
+    · have hqw : t • w ∉ ball (0 : EuclideanSpace ℝ (Fin n)) t := by
+        rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg ht.le]; rw [mem_ball_zero_iff] at hw
+        push Not at hw ⊢; nlinarith
+      simp [hw, hqw]
+  rw [hfun, integral_const_mul, ← mul_assoc, ← Real.rpow_natCast t n, ← Real.rpow_add ht]; simp
 
 /-- Lower bound on the Poisson extension of `1_{B(x₀, 2r)}` on the Carleson box
 `S(B(x₀, r))`: it is uniformly bounded below by `c₀(n) = ∫_{B(0, 1)} P_1(w) dw > 0`. -/
@@ -441,51 +457,15 @@ theorem poissonExtension_indicator_ball_ge (x₀ : EuclideanSpace ℝ (Fin n)) {
       · simp [hz, hz', poissonKernel_nonneg ht.le]
       · simp [hz, hz']
   refine le_trans ?_ hstep
-  have hshift : ∫ z in ball q.1 q.2, poissonKernel q.2 (q.1 - z) =
-      ∫ u in ball (0 : EuclideanSpace ℝ (Fin n)) q.2, poissonKernel q.2 u := by
-    rw [← integral_indicator measurableSet_ball, ← integral_indicator measurableSet_ball]
-    have h := integral_sub_left_eq_self
+  rw [← setIntegral_poissonKernel_ball_eq (n := n) ht, ← integral_indicator measurableSet_ball,
+    ← integral_indicator measurableSet_ball,
+    ← integral_sub_left_eq_self
       (fun u => (ball (0 : EuclideanSpace ℝ (Fin n)) q.2).indicator (poissonKernel q.2) u)
-      volume q.1
-    rw [← h]
-    refine integral_congr_ae (.of_forall fun z => ?_)
-    by_cases hz : z ∈ ball q.1 q.2
-    · have hu : q.1 - z ∈ ball (0 : EuclideanSpace ℝ (Fin n)) q.2 := by
-        simpa [mem_ball, dist_eq_norm, norm_sub_rev] using hz
-      simp [hz, hu]
-    · have hu : q.1 - z ∉ ball (0 : EuclideanSpace ℝ (Fin n)) q.2 := by
-        simpa [mem_ball, dist_eq_norm, norm_sub_rev] using hz
-      simp [hz, hu]
-  rw [hshift, ← integral_indicator measurableSet_ball, ← integral_indicator measurableSet_ball]
-  have hcov := Measure.integral_comp_smul_of_nonneg (μ := volume)
-    (fun u : EuclideanSpace ℝ (Fin n) =>
-      (ball (0 : EuclideanSpace ℝ (Fin n)) q.2).indicator (poissonKernel q.2) u) q.2 (hR := ht.le)
-  rw [finrank_euclideanSpace_fin] at hcov
-  have hmul : ∫ u : EuclideanSpace ℝ (Fin n),
-      (ball (0 : EuclideanSpace ℝ (Fin n)) q.2).indicator (poissonKernel q.2) u =
-      q.2 ^ n * ∫ w : EuclideanSpace ℝ (Fin n),
-        (ball (0 : EuclideanSpace ℝ (Fin n)) q.2).indicator (poissonKernel q.2) (q.2 • w) := by
-    rw [hcov, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero n ht.ne'), one_mul]
-  rw [hmul]
-  have hfun : (fun w : EuclideanSpace ℝ (Fin n) =>
-      (ball (0 : EuclideanSpace ℝ (Fin n)) q.2).indicator (poissonKernel q.2) (q.2 • w)) =
-      fun w => q.2 ^ (-(n : ℝ)) *
-        (ball (0 : EuclideanSpace ℝ (Fin n)) 1).indicator (poissonKernel 1) w := by
-    ext w
-    by_cases hw : w ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1
-    · have hqw : q.2 • w ∈ ball (0 : EuclideanSpace ℝ (Fin n)) q.2 := by
-        rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg ht.le]
-        rw [mem_ball_zero_iff] at hw
-        nlinarith
-      simp [hw, hqw, poissonKernel_scaling ht]
-    · have hqw : q.2 • w ∉ ball (0 : EuclideanSpace ℝ (Fin n)) q.2 := by
-        rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg ht.le]
-        rw [mem_ball_zero_iff] at hw
-        push Not at hw ⊢
-        nlinarith
-      simp [hw, hqw]
-  rw [hfun, integral_const_mul, ← mul_assoc, ← Real.rpow_natCast q.2 n, ← Real.rpow_add ht]
-  simp
+      volume q.1]
+  refine le_of_eq (integral_congr_ae (.of_forall fun z => ?_)).symm
+  have hiff : q.1 - z ∈ ball (0 : EuclideanSpace ℝ (Fin n)) q.2 ↔ z ∈ ball q.1 q.2 := by
+    simp [mem_ball, dist_eq_norm, norm_sub_rev]
+  by_cases hz : z ∈ ball q.1 q.2 <;> simp [hz, hiff.mpr, mt hiff.mp]
 
 /-- **Converse of the Poisson test.** If
 `∫⁻ q, ‖poissonExtension f q‖ₑ ^ p ∂ν ≤ C * ∫⁻ x, ‖f x‖ₑ ^ p` for every indicator
@@ -534,10 +514,7 @@ theorem carlesonNorm_le_of_poissonExtension_bound
           have hEq : (fun x : EuclideanSpace ℝ (Fin n) =>
               ‖(ball x₀ (2 * r)).indicator (fun _ => (1 : ℝ)) x‖ₑ ^ p) =
               (ball x₀ (2 * r)).indicator (fun _ => (1 : ℝ≥0∞)) := by
-            ext x
-            by_cases hx : x ∈ ball x₀ (2 * r)
-            · simp [hx]
-            · simp [hx, hp]
+            ext x; by_cases hx : x ∈ ball x₀ (2 * r) <;> simp [hx, hp]
           rw [hEq, lintegral_indicator measurableSet_ball, setLIntegral_const, one_mul]
       _ ≤ C * ((2 : ℝ≥0∞) ^ n * volume (ball x₀ r)) := by
           gcongr

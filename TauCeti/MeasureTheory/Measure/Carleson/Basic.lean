@@ -319,11 +319,12 @@ theorem carlesonNorm_add_le (ν₁ ν₂ : Measure (X × ℝ)) (μ : Measure X) 
   exact add_le_add (div_measure_ball_le_carlesonNorm ν₁ μ x r)
     (div_measure_ball_le_carlesonNorm ν₂ μ x r)
 
+/-- Scaling a measure by `c : ℝ≥0` scales its Carleson norm by `c`. -/
 @[simp]
 theorem carlesonNorm_smul (c : ℝ≥0) (ν : Measure (X × ℝ)) (μ : Measure X) :
-    carlesonNorm ((c : ℝ≥0∞) • ν) μ = (c : ℝ≥0∞) * carlesonNorm ν μ := by
-  simp only [carlesonNorm_def, smul_apply, smul_eq_mul, div_eq_mul_inv, mul_assoc,
-    ENNReal.mul_iSup]
+    carlesonNorm (c • ν) μ = (c : ℝ≥0∞) * carlesonNorm ν μ := by
+  simp only [carlesonNorm_def, smul_apply, ENNReal.smul_def, smul_eq_mul, div_eq_mul_inv,
+    mul_assoc, ENNReal.mul_iSup]
 
 /-- A measure `ν` on `X × ℝ` is a **Carleson measure** with respect to `μ` if its Carleson
 norm is finite. -/
@@ -355,9 +356,9 @@ theorem IsCarlesonMeasure.add {ν₁ ν₂ : Measure (X × ℝ)} {μ : Measure X
     IsCarlesonMeasure (ν₁ + ν₂) μ :=
   (carlesonNorm_add_le ν₁ ν₂ μ).trans_lt (ENNReal.add_lt_top.2 ⟨h₁, h₂⟩)
 
-/-- For `c : ℝ≥0`, `(c : ℝ≥0∞) • ν` is Carleson when `ν` is. -/
+/-- For `c : ℝ≥0`, `c • ν` is Carleson when `ν` is. -/
 theorem IsCarlesonMeasure.smul {ν : Measure (X × ℝ)} {μ : Measure X} (c : ℝ≥0)
-    (hν : IsCarlesonMeasure ν μ) : IsCarlesonMeasure ((c : ℝ≥0∞) • ν) μ := by
+    (hν : IsCarlesonMeasure ν μ) : IsCarlesonMeasure (c • ν) μ := by
   rw [IsCarlesonMeasure, carlesonNorm_smul]
   exact ENNReal.mul_lt_top ENNReal.coe_lt_top hν
 
@@ -380,11 +381,8 @@ theorem measure_tent_le_carlesonNorm_mul [IsLocallyFiniteMeasure μ] [μ.IsOpenP
   have hT_mono : Monotone T := fun m n hmn p hp =>
     ⟨hp.1, hp.2.trans (by exact_mod_cast hmn)⟩
   have hT_union : (⋃ N : ℕ, T N) = tent O := by
-    ext p
-    simp only [mem_iUnion, T, mem_ofPred_eq]
-    exact ⟨fun ⟨_, hp, _⟩ => hp, fun hp =>
-      let ⟨N, hN⟩ := exists_nat_ge p.2
-      ⟨N, hp, hN⟩⟩
+    ext p; simp only [mem_iUnion, T, mem_ofPred_eq]
+    exact ⟨fun ⟨_, hp, _⟩ => hp, fun hp => let ⟨N, hN⟩ := exists_nat_ge p.2; ⟨N, hp, hN⟩⟩
   rw [← hT_union, hT_mono.measure_iUnion]
   refine iSup_le fun N => ?_
   -- Apply Vitali's covering lemma to the balls `B(p.1, p.2)` for `p ∈ T N` with factor `τ = 2`.
@@ -414,19 +412,14 @@ theorem measure_tent_le_carlesonNorm_mul [IsLocallyFiniteMeasure μ] [μ.IsOpenP
         have h4pos : 0 < 4 * q.val.2 := by linarith [(huT q.property).1.1]
         exact measure_carlesonBox_le_carlesonNorm_mul ν μ
           (measure_ball_pos μ q.val.1 h4pos).ne' (hD.measure_ball_ne_top q.val.1 (4 * q.val.2))
-    _ ≤ ∑' q : u, carlesonNorm ν μ * ((D : ℝ≥0∞) ^ 2 * μ (ball q.val.1 q.val.2)) := by
-        refine tsum_le_tsum fun q => ?_
-        gcongr
-        have h2 : (4 : ℝ) * q.val.2 = 2 ^ 2 * q.val.2 := by ring
-        rw [h2]
-        exact hD.measure_ball_two_pow_mul_le q.val.1 q.val.2 2
+    _ ≤ ∑' q : u, carlesonNorm ν μ * ((D : ℝ≥0∞) ^ 2 * μ (ball q.val.1 q.val.2)) :=
+        tsum_le_tsum fun q => by
+          gcongr; have h2 : (4 : ℝ) * q.val.2 = 2 ^ 2 * q.val.2 := by ring
+          rw [h2]; exact hD.measure_ball_two_pow_mul_le q.val.1 q.val.2 2
     _ = (D : ℝ≥0∞) ^ 2 * carlesonNorm ν μ * ∑' q : u, μ (ball q.val.1 q.val.2) := by
-        rw [← ENNReal.tsum_mul_left]
-        congr 1; ext q; ring
+        rw [← ENNReal.tsum_mul_left]; congr 1; ext q; ring
     _ = (D : ℝ≥0∞) ^ 2 * carlesonNorm ν μ * μ (⋃ q : u, ball q.val.1 q.val.2) := by
-        congr 1
-        symm
-        exact measure_iUnion
+        congr 1; symm; exact measure_iUnion
           (fun q₁ q₂ hne => hudisj q₁.property q₂.property (Subtype.coe_ne_coe.2 hne))
           (fun _ => measurableSet_ball)
     _ ≤ (D : ℝ≥0∞) ^ 2 * carlesonNorm ν μ * μ O := by
@@ -496,7 +489,7 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
 
 /-- The product measure `μ ⊗ δ_{t₀}` on the hyperplane `t = t₀` has Carleson norm at most
 `1`. -/
-theorem carlesonNorm_prod_dirac_le [SFinite μ] (t₀ : ℝ) :
+theorem carlesonNorm_prod_dirac_le (t₀ : ℝ) :
     carlesonNorm (μ.prod (Measure.dirac t₀)) μ ≤ 1 := by
   refine carlesonNorm_le_iff.2 fun x r => ?_
   rw [carlesonBox_def, Measure.prod_prod]
@@ -511,7 +504,7 @@ theorem carlesonNorm_prod_dirac_le [SFinite μ] (t₀ : ℝ) :
 
 /-- On a nonempty space with an open-positive measure that is finite on balls,
 `μ ⊗ δ_{t₀}` for `t₀ > 0` has Carleson norm equal to `1`. -/
-theorem carlesonNorm_prod_dirac [OpensMeasurableSpace X] [SFinite μ] [μ.IsOpenPosMeasure]
+theorem carlesonNorm_prod_dirac [μ.IsOpenPosMeasure]
     [Nonempty X] {t₀ : ℝ} (ht₀ : 0 < t₀) (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) :
     carlesonNorm (μ.prod (Measure.dirac t₀)) μ = 1 := by
   refine le_antisymm (carlesonNorm_prod_dirac_le t₀) ?_
@@ -526,7 +519,7 @@ theorem carlesonNorm_prod_dirac [OpensMeasurableSpace X] [SFinite μ] [μ.IsOpen
   exact div_measure_ball_le_carlesonNorm _ _ x (t₀ + 1)
 
 /-- Lebesgue measure on the strip `X × (0, 1)` has Carleson norm at most `1`. -/
-theorem carlesonNorm_prod_volume_Ioo_le [SFinite μ] :
+theorem carlesonNorm_prod_volume_Ioo_le :
     carlesonNorm (μ.prod (volume.restrict (Ioo (0 : ℝ) 1))) μ ≤ 1 := by
   refine carlesonNorm_le_iff.2 fun x r => ?_
   rw [carlesonBox_def, Measure.prod_prod, Measure.restrict_apply measurableSet_Ioo]
