@@ -42,6 +42,8 @@ function of Bruhat order is `μ(u, v) = (-1) ^ (ℓ(v) - ℓ(u))` for `u ≤ v`
 * `CoxeterSystem.basisTw_repr_bar_Tw`: the coordinates of `bar (T_w)` are signed Laurent monomial
   multiples of R-polynomials evaluated at `v ^ 2`.
 * `CoxeterSystem.basisTw_repr_bar`: the coordinates of the bar image of an arbitrary element.
+* `CoxeterSystem.invert_basisTw_repr_bar_Tw`: inverting `v` in a coordinate of `bar (T_w)` removes
+  its sign.
 * `CoxeterSystem.sum_rPolynomial_mul_rPolynomial`: the inversion formula for R-polynomials.
 * `CoxeterSystem.sum_neg_one_pow_length_eq_zero`: nontrivial Bruhat intervals are Eulerian.
 * `CoxeterSystem.BruhatLE.ncard_middle_eq_two` and
@@ -107,6 +109,16 @@ private theorem invert_barCoeff {a v : W} (h : cs.BruhatLE a v) :
   calc _ = ((-1) ^ (k + (k + d)) * (-1) ^ d) * (T (-((k : ℤ) - (k + d : ℕ))) * T (-2) ^ d) *
         toLaurent (expand ℤ 2 (rPolynomial cs a v)) := by ring
     _ = _ := by rw [hsign, hT, one_mul]
+
+/-- Inverting `v` in the coefficient `(-1) ^ (ℓ(u) + ℓ(w)) v ^ (ℓ(u) - ℓ(w)) R(u, w)(v ^ 2)` of
+`T_u` in `bar (T_w)` removes its sign, by reciprocal symmetry of the R-polynomial. -/
+theorem invert_basisTw_repr_bar_Tw {u w : W} (h : cs.BruhatLE u w) :
+    invert ((basisTw (T 1 - T (-1)) cs).repr
+        (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one
+          (Tw (T 1 - T (-1)) cs w)) u) =
+      T ((cs.length u : ℤ) - cs.length w) * toLaurent (expand ℤ 2 (rPolynomial cs u w)) := by
+  rw [basisTw_repr_bar_Tw]
+  exact invert_barCoeff h
 
 /-- **The bar map in coordinates.** Over `ℤ[v, v⁻¹]` with parameter `v - v⁻¹`, the coefficient of
 `T_u` in `bar x` is `Σ_a inv(x_a) (-1) ^ (ℓ(u) + ℓ(a)) v ^ (ℓ(u) - ℓ(a)) R(u, a)(v ^ 2)`, where
