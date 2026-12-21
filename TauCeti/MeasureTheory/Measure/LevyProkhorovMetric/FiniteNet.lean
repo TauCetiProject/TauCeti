@@ -84,23 +84,27 @@ theorem exists_measurable_edist_le_and_levyProkhorovEDist_map_le {s : Finset X} 
     Measure.levyProkhorovEDist_map_le_of_edist_le μ hTm.aemeasurable
       measurable_id.aemeasurable (.of_forall hcomm)
 
-/-- A finite measure `ν` carried by a totally bounded measurable set `s` is approximated, for every
+/-- A measure `ν` carried by a totally bounded set `s` is approximated, for every
 `δ > 0`, by a measure `ρ` carried by a finite subset of `s`, of total mass at most that of `ν`, with
 `ν t ≤ ρ (thickening δ t)` for every set `t`. -/
 theorem _root_.TotallyBounded.exists_finite_forall_measure_le_thickening {X : Type*}
     [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [MeasurableSingletonClass X]
-    {ν : Measure X} {s : Set X} (hb : TotallyBounded s) (hs : MeasurableSet s) (hν : ν sᶜ = 0)
-    {δ : ℝ} (hδ : 0 < δ) :
+    {ν : Measure X} {s : Set X} (hb : TotallyBounded s) (hν : ν sᶜ = 0) {δ : ℝ}
+    (hδ : 0 < δ) :
     ∃ (F : Set X) (ρ : Measure X), F.Finite ∧ F ⊆ s ∧ ρ Fᶜ = 0 ∧ ρ Set.univ ≤ ν Set.univ ∧
       ∀ t, ν t ≤ ρ (Metric.thickening δ t) := by
-  obtain ⟨n, c, P, hc, hPm, hPs, hPd, hPU⟩ := hb.exists_measurable_partition_ball hs hδ
+  -- Replace `s` by a measurable subset of full measure.
+  have hts : (toMeasurable ν sᶜ)ᶜ ⊆ s := Set.compl_subset_comm.1 (subset_toMeasurable ν sᶜ)
+  have hνt : ν (toMeasurable ν sᶜ)ᶜᶜ = 0 := by rwa [compl_compl, measure_toMeasurable]
+  obtain ⟨n, c, P, hc, hPm, hPs, hPd, hPU⟩ :=
+    (hb.subset hts).exists_measurable_partition_ball (measurableSet_toMeasurable ν sᶜ).compl hδ
   refine ⟨Set.range c, ∑ i, ν (P i) • Measure.dirac (c i), Set.finite_range c,
-    Set.range_subset_iff.2 hc, ?_, ?_, fun t ↦ ?_⟩
+    Set.range_subset_iff.2 fun i ↦ hts (hc i), ?_, ?_, fun t ↦ ?_⟩
   · simp [(Set.finite_range c).measurableSet]
   · simp only [sum_apply, smul_apply, measure_univ, smul_eq_mul, mul_one]
     rw [← tsum_fintype (L := .unconditional _), ← measure_iUnion hPd hPm]
     exact measure_mono (Set.subset_univ _)
-  · calc ν t = ν (⋃ i, t ∩ P i) := by rw [← Set.inter_iUnion, hPU, measure_inter_conull hν]
+  · calc ν t = ν (⋃ i, t ∩ P i) := by rw [← Set.inter_iUnion, hPU, measure_inter_conull hνt]
       _ ≤ ∑ i, ν (t ∩ P i) := measure_iUnion_fintype_le ν _
       _ ≤ ∑ i, (ν (P i) • Measure.dirac (c i)) (Metric.thickening δ t) := by
         refine Finset.sum_le_sum fun i _ ↦ ?_

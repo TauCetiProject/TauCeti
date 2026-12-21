@@ -137,14 +137,14 @@ private theorem exists_mem_dirichletSubsolutions_lt (hΩ : IsOpen Ω) (hΩc : Co
     Measure.le_of_forall_singleton hF.countable hν fun y hy => ?_⟩, hwx.trans_le le_sup_right⟩
   by_cases hyx : y = x
   · subst hyx
-    refine hm.trans (le_trans (le_of_eq ?_) (mongeAmpereMeasure_ite_le_of_le_of_eqOn μ hΩ hw'
-      (hu'.sup hw') .rfl (fun _ _ => le_sup_right) (measurableSet_singleton y) ?_))
+    refine hm.trans (le_trans (le_of_eq ?_) (mongeAmpereMeasure_ite_le_of_le_of_eqOn μ hΩ
+      (hu'.sup hw') (fun _ _ => le_sup_right) (measurableSet_singleton y) ?_))
     · rw [hw, mongeAmpereMeasure_ite_add_linearMap μ (fun y => (1 - δ) * u y),
         mongeAmpereMeasure_ite_mul_of_pos μ hδ', smul_apply, smul_eq_mul]
     · rintro _ ⟨rfl, -⟩
       exact (sup_eq_right.2 hwx.le).symm
-  · refine (hu.2.2.2 _).trans (mongeAmpereMeasure_ite_le_of_le_of_eqOn μ hΩ hu' (hu'.sup hw')
-      .rfl (fun _ _ => le_sup_left) (measurableSet_singleton y) ?_)
+  · refine (hu.2.2.2 _).trans (mongeAmpereMeasure_ite_le_of_le_of_eqOn μ hΩ (hu'.sup hw')
+      (fun _ _ => le_sup_left) (measurableSet_singleton y) ?_)
     rintro _ ⟨rfl, -⟩
     exact (sup_eq_left.2 (hwK _ (.inr ⟨hy, hyx⟩))).symm
 
@@ -294,9 +294,9 @@ private theorem exists_convexOn_le_mongeAmpereMeasure [IsFiniteMeasure ν] (hΩ 
     have hd' := hd.subset (subset_univ _) hΩc
     refine ⟨c + d, hc.add hd, hcc.add hdc, fun z hz => by simp [hc0 z hz, hd0 z hz],
       forall_mem_insert.2 ⟨?_, fun y hy => (h y hy).trans
-        (mongeAmpereMeasure_ite_singleton_le_add μ hΩ hc' hd' .rfl y)⟩⟩
+        (mongeAmpereMeasure_ite_singleton_le_add μ hΩ hd' y)⟩⟩
     rw [add_comm]
-    exact hx.trans (mongeAmpereMeasure_ite_singleton_le_add μ hΩ hd' hc' .rfl x)
+    exact hx.trans (mongeAmpereMeasure_ite_singleton_le_add μ hΩ hc' x)
 
 /-- The Dirichlet problem for finite atomic data, with the lower bound used in the passage to the
 limit: the solution lies above the sum of the boundary data and of any zero-boundary subsolution
@@ -320,8 +320,7 @@ private theorem exists_mongeAmpereMeasure_eq_of_finite [IsFiniteMeasure ν] (hΩ
     (mem_dirichletSubsolutions _ _ _).2 ⟨hc.add hg, hcc.add hgc,
       fun z hz => by simpa using hc0 z hz,
       Measure.le_of_forall_singleton hF.countable hν fun x _ => (hcν _).trans
-        (mongeAmpereMeasure_ite_singleton_le_add μ hΩ (hc.subset subset_closure hΩc)
-          (hg.subset subset_closure hΩc) .rfl x)⟩
+        (mongeAmpereMeasure_ite_singleton_le_add μ hΩ (hg.subset subset_closure hΩc) x)⟩
   obtain ⟨c, hc, hcc, hc0, hcν⟩ := exists_convexOn_le_mongeAmpereMeasure μ hΩ hΩc hb hF hFΩ hν
   have hcg := hmem c (hc.subset (subset_univ _) hΩc.closure) hcc.continuousOn
     (fun z hz => (hc0 z hz).le) hcν
@@ -405,7 +404,7 @@ private theorem exists_approximate_solutions [IsFiniteMeasure ν] (hΩ : IsOpen 
   intro k
   obtain ⟨S, ρ, hS, hSΩ, hρ, hρν, hνρ⟩ :=
     (hb.isCompact_closure.totallyBounded.subset
-      subset_closure).exists_finite_forall_measure_le_thickening hΩ.measurableSet hν
+      subset_closure).exists_finite_forall_measure_le_thickening hν
         (Nat.one_div_pos_of_nat (α := ℝ) (n := k))
   have : IsFiniteMeasure ρ := ⟨hρν.trans_lt (measure_lt_top ν _)⟩
   obtain ⟨f, hf, hfc, hfg, hfρ, hfle⟩ :=
@@ -421,9 +420,9 @@ private theorem exists_approximate_solutions [IsFiniteMeasure ν] (hΩ : IsOpen 
 omit [Nontrivial E] [MeasurableSpace E] [BorelSpace E] in
 /-- Let convex functions `F k` have the boundary values `g` and the common lower bound `g - φ`, with
 `φ` continuous and zero on the frontier. If `F k → w` pointwise in `Ω`, then `w` in `Ω`, extended
-by `g`, is continuous on the closure of the bounded open convex set `Ω`. -/
-private theorem continuousOn_closure_ite_of_tendsto (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω)
-    (hg : ConvexOn ℝ Ω g) (hgc : ContinuousOn g (closure Ω)) {φ : E → ℝ} (hφ : Continuous φ)
+by `g`, is continuous on the closure of the open convex set `Ω`. -/
+private theorem continuousOn_closure_ite_of_tendsto (hΩ : IsOpen Ω) (hg : ConvexOn ℝ Ω g)
+    (hgc : ContinuousOn g (closure Ω)) {φ : E → ℝ} (hφ : Continuous φ)
     (hφ0 : ∀ z ∈ frontier Ω, φ z = 0) {F : ℕ → E → ℝ} (hF : ∀ k, ConvexOn ℝ (closure Ω) (F k))
     (hFg : ∀ k, EqOn (F k) g (frontier Ω)) (hle : ∀ k, ∀ x ∈ Ω, g x - φ x ≤ F k x) {w : E → ℝ}
     (hw : ∀ x ∈ Ω, Tendsto (fun k => F k x) atTop (𝓝 (w x))) :
@@ -451,7 +450,7 @@ private theorem continuousOn_closure_ite_of_tendsto (hΩ : IsOpen Ω) (hb : Born
       simp [hFg k hxf, hφ0 x hxf]
   · obtain ⟨c', hc', hcc'⟩ := exists_between hc
     obtain ⟨M, hM⟩ := (hw p hp).bddAbove_range
-    filter_upwards [eventually_forall_convexOn_lt (M := M) hg.1 (hΩ.mem_nhds hp) hb hzf
+    filter_upwards [eventually_forall_convexOn_lt (M := M) hg.1 (hΩ.mem_nhds hp) hzf
       ((hgc z hz).mono frontier_subset_closure) hc', self_mem_nhdsWithin] with x hx hxΩ
     exact (le_of_tendsto' (hlim x hxΩ) fun k => (hx (F k) (hF k) (hM (mem_range_self k))
       fun y hy => (hFg k hy).le).le).trans_lt hcc'
@@ -488,10 +487,10 @@ theorem exists_mongeAmpereMeasure_eq_of_convexOn (hΩ : IsOpen Ω) (hb : Bornolo
   have hwu : EqOn w u Ω := fun x hx => (ite_eq_left hx).symm
   have hu := hw.congr_right hwu
   refine ⟨u, convexOn_of_tendsto (.of_forall fun k => hFΩ (ψ k)) fun x hx => hu.tendsto_at hx,
-    continuousOn_closure_ite_of_tendsto hΩ hb hg hgc hφ hφ0 (fun k => hFc (ψ k))
+    continuousOn_closure_ite_of_tendsto hΩ hg hgc hφ hφ0 (fun k => hFc (ψ k))
       (fun k => hFg (ψ k)) (fun k => hFle (ψ k)) fun x hx => hw.tendsto_at hx,
     fun z hz => ite_eq_right fun h => hz.2 (hΩ.interior_eq.symm ▸ h),
-    mongeAmpereMeasure_eq_of_tendstoLocallyUniformlyOn μ .rfl hΩ hν
+    mongeAmpereMeasure_eq_of_tendstoLocallyUniformlyOn μ hΩ hν
       (.of_forall fun k => hFΩ (ψ k)) hu (.of_forall fun k => hFν (ψ k)) fun K _ _ δ hδ => ?_⟩
   filter_upwards [(tendsto_one_div_add_atTop_nhds_zero_nat.comp
     hψ.tendsto_atTop).eventually_le_const hδ] with k hk

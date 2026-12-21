@@ -44,10 +44,9 @@ integrable in the centre `p`, and the average over the centre is controlled by
 `TauCeti.lintegral_setLIntegral_enorm_sub_rpow_le`.
 
 Along the ray from `p` through `x`, a function convex on the closure of `K` lies below the chord
-between its values at `p` and at `ψ x` (`ConvexOn.le_gauge_mul_add_of_mem_closure`). Hence the
-convex functions with given upper bounds at `p` and on the frontier are equi-upper-semicontinuous
-at the frontier points where the frontier bound is continuous
-(`TauCeti.eventually_forall_convexOn_lt`).
+between its values at `p` and at `ψ x`. Hence the convex functions with given upper bounds at `p`
+and on the frontier are equi-upper-semicontinuous at the frontier points where the frontier bound
+is continuous (`TauCeti.eventually_forall_convexOn_lt`).
 
 ## Main declarations
 
@@ -65,8 +64,8 @@ at the frontier points where the frontier bound is continuous
   `TauCeti.lipschitzOnWith_frontierRadialProjection_ball`: the Lipschitz bounds away from `p`,
   and `TauCeti.locallyLipschitzOn_frontierRadialProjection`: it is locally Lipschitz away from
   `p`.
-* `ConvexOn.le_gauge_mul_add_of_mem_closure`, `TauCeti.eventually_forall_convexOn_lt`: upper bounds
-  for convex functions along rays and near the frontier.
+* `TauCeti.eventually_forall_convexOn_lt`: a common upper bound near the frontier for convex
+  functions bounded above at `p` and on the frontier.
 
 ## References
 
@@ -270,54 +269,55 @@ theorem locallyLipschitzOn_frontierRadialProjection (hK : Convex ℝ K) (hp : K 
   exact ⟨_, ball x (‖x - p‖ / 2), mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x (half_pos hd)),
     lipschitzOnWith_frontierRadialProjection_ball hK hρ hball hR hx⟩
 
-/-- A function convex on the closure of `K` is at most the interpolation, along the ray from an
-interior point `p` through `x`, between its values at `p` and at the exit point. -/
-theorem _root_.ConvexOn.le_gauge_mul_add_of_mem_closure {w : E → ℝ}
-    (hw : ConvexOn ℝ (closure K) w) (hK : Convex ℝ K) (hp : K ∈ 𝓝 p)
-    (hb : Bornology.IsBounded K) (hx : x ∈ closure K) (hxp : x ≠ p) :
-    w x ≤ gauge ((p + ·) ⁻¹' K) (x - p) * w (frontierRadialProjection K p x) +
-      (1 - gauge ((p + ·) ⁻¹' K) (x - p)) * w p := by
-  set t := gauge ((p + ·) ⁻¹' K) (x - p) with ht
-  have ht0 : 0 < t := gauge_sub_pos hp hb hxp
-  have ht1 : t ≤ 1 := (gauge_preimage_add_sub_le_one_iff_mem_closure hK hp).2 hx
-  have h := hw.2 (frontier_subset_closure (frontierRadialProjection_mem_frontier hp hb hxp))
-    (subset_closure (mem_of_mem_nhds hp)) ht0.le (sub_nonneg.2 ht1) (add_sub_cancel t 1)
-  have hcomb : t • frontierRadialProjection K p x + (1 - t) • p = x := by
-    rw [frontierRadialProjection_def, ← ht, smul_add, smul_inv_smul₀ ht0.ne', sub_smul, one_smul]
-    abel
-  rwa [hcomb, smul_eq_mul, smul_eq_mul] at h
-
-/-- Functions convex on the closure of a bounded convex open set, bounded above by a common
-constant at one interior point, are equi-upper-semicontinuous at the frontier. -/
-theorem eventually_forall_convexOn_lt {g : E → ℝ} {z : E} {M c : ℝ} (hK : Convex ℝ K)
-    (hp : K ∈ 𝓝 p) (hb : Bornology.IsBounded K) (hz : z ∈ frontier K)
-    (hg : ContinuousWithinAt g (frontier K) z) (hc : g z < c) :
-    ∀ᶠ x in 𝓝[closure K] z, ∀ w : E → ℝ, ConvexOn ℝ (closure K) w → w p ≤ M →
-      (∀ y ∈ frontier K, w y ≤ g y) → w x < c := by
-  have hzp : z ≠ p := by
-    rintro rfl
-    exact hz.2 (mem_interior_iff_mem_nhds.2 hp)
+/-- Near a frontier point `z` of a convex neighbourhood `K` of `p`, the gauge centred at `p` tends
+to one, and the radial projection from `p` has values in the frontier and tends to `z`. The set
+`K` need not be bounded. -/
+private theorem tendsto_frontierRadialProjection (hK : Convex ℝ K) (hp : K ∈ 𝓝 p) {z : E}
+    (hz : z ∈ frontier K) :
+    Tendsto (fun x ↦ gauge ((p + ·) ⁻¹' K) (x - p)) (𝓝 z) (𝓝 1) ∧
+      Tendsto (frontierRadialProjection K p) (𝓝 z) (𝓝[frontier K] z) := by
   have hgauge : Tendsto (fun x ↦ gauge ((p + ·) ⁻¹' K) (x - p)) (𝓝 z) (𝓝 1) := by
     rw [← (gauge_preimage_add_sub_eq_one_iff_mem_frontier hK hp).2 hz]
     exact ((continuous_gauge (hK.translate_preimage_right p)
-      (preimage_add_mem_nhds_zero hp)).comp
-      (continuous_sub_right p)).tendsto z
-  have hproj : Tendsto (frontierRadialProjection K p) (𝓝 z) (𝓝[frontier K] z) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, (eventually_ne_nhds hzp).mono fun x hx ↦
-      frontierRadialProjection_mem_frontier hp hb hx⟩
-    have h := (continuousOn_frontierRadialProjection hK hp hb).continuousAt
-      (isOpen_compl_singleton.mem_nhds hzp)
-    rwa [ContinuousAt, frontierRadialProjection_eq_self_of_mem_frontier hK hp hz] at h
+      (preimage_add_mem_nhds_zero hp)).comp (continuous_sub_right p)).tendsto z
+  refine ⟨hgauge, tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩⟩
+  · have h : Tendsto (fun x ↦ p + (gauge ((p + ·) ⁻¹' K) (x - p))⁻¹ • (x - p)) (𝓝 z)
+        (𝓝 (p + (1 : ℝ)⁻¹ • (z - p))) :=
+      ((hgauge.inv₀ one_ne_zero).smul (tendsto_id.sub_const p)).const_add p
+    simpa [← frontierRadialProjection_def] using h
+  · filter_upwards [hgauge.eventually_const_lt one_pos] with x hx
+    rw [← gauge_preimage_add_sub_eq_one_iff_mem_frontier hK hp, frontierRadialProjection_sub,
+      gauge_smul_of_nonneg (inv_nonneg.2 hx.le), smul_eq_mul, inv_mul_cancel₀ hx.ne']
+
+/-- Functions convex on the closure of a convex neighbourhood `K` of `p`, bounded above at `p` by a
+common constant and on the frontier by `g`, are equi-upper-semicontinuous at the frontier points
+where `g` is continuous along the frontier: they lie below the chords between `p` and the exit
+points of the rays from `p`. -/
+theorem eventually_forall_convexOn_lt {g : E → ℝ} {z : E} {M c : ℝ} (hK : Convex ℝ K)
+    (hp : K ∈ 𝓝 p) (hz : z ∈ frontier K) (hg : ContinuousWithinAt g (frontier K) z)
+    (hc : g z < c) :
+    ∀ᶠ x in 𝓝[closure K] z, ∀ w : E → ℝ, ConvexOn ℝ (closure K) w → w p ≤ M →
+      (∀ y ∈ frontier K, w y ≤ g y) → w x < c := by
+  obtain ⟨hgauge, hproj⟩ := tendsto_frontierRadialProjection hK hp hz
   have hlim : Tendsto (fun x ↦ gauge ((p + ·) ⁻¹' K) (x - p) *
       g (frontierRadialProjection K p x) + (1 - gauge ((p + ·) ⁻¹' K) (x - p)) * M)
       (𝓝 z) (𝓝 (g z)) := by
     simpa using (hgauge.mul (hg.tendsto.comp hproj)).add
       (((tendsto_const_nhds (x := (1 : ℝ))).sub hgauge).mul_const M)
   filter_upwards [nhdsWithin_le_nhds (hlim.eventually_lt_const hc),
-    nhdsWithin_le_nhds (eventually_ne_nhds hzp), self_mem_nhdsWithin] with x hx hxp hxK w hw hwp hwg
-  have ht1 := (gauge_preimage_add_sub_le_one_iff_mem_closure hK hp).2 hxK
-  refine (hw.le_gauge_mul_add_of_mem_closure hK hp hb hxK hxp).trans_lt (lt_of_le_of_lt ?_ hx)
+    nhdsWithin_le_nhds (hgauge.eventually_const_lt one_pos),
+    nhdsWithin_le_nhds (tendsto_nhdsWithin_iff.1 hproj).2, self_mem_nhdsWithin]
+    with x hx ht0 hxf hxK w hw hwp hwg
+  set t := gauge ((p + ·) ⁻¹' K) (x - p) with ht
+  have ht1 : t ≤ 1 := (gauge_preimage_add_sub_le_one_iff_mem_closure hK hp).2 hxK
+  have hcomb : t • frontierRadialProjection K p x + (1 - t) • p = x := by
+    rw [frontierRadialProjection_def, ← ht, smul_add, smul_inv_smul₀ ht0.ne', sub_smul, one_smul]
+    abel
+  have h := hw.2 (frontier_subset_closure hxf) (subset_closure (mem_of_mem_nhds hp)) ht0.le
+    (sub_nonneg.2 ht1) (add_sub_cancel t 1)
+  rw [hcomb, smul_eq_mul, smul_eq_mul] at h
+  refine h.trans_lt (lt_of_le_of_lt ?_ hx)
   gcongr
-  · exact gauge_nonneg _
-  · exact hwg _ (frontierRadialProjection_mem_frontier hp hb hxp)
+  exact hwg _ hxf
+
 end TauCeti

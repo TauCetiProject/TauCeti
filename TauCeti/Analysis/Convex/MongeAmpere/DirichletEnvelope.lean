@@ -104,6 +104,49 @@ theorem dirichletSubsolutionEnvelope_le {x : E} {c : ℝ}
   rintro _ ⟨w, hw, rfl⟩
   exact h w hw
 
+/-- The pointwise maximum of two subsolutions is a subsolution. -/
+theorem sup_mem_dirichletSubsolutions (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω) {v w : E → ℝ}
+    (hv : v ∈ dirichletSubsolutions μ ν g Ω) (hw : w ∈ dirichletSubsolutions μ ν g Ω) :
+    v ⊔ w ∈ dirichletSubsolutions μ ν g Ω := by
+  rw [mem_dirichletSubsolutions] at hv hw ⊢
+  have hv' := hv.1.subset subset_closure hΩc
+  have hw' := hw.1.subset subset_closure hΩc
+  refine ⟨hv.1.sup hw.1, hv.2.1.sup hw.2.1, fun z hz => sup_le (hv.2.2.1 z hz) (hw.2.2.1 z hz),
+    Measure.le_iff.2 fun s hs => ?_⟩
+  -- The maximum is `w` on the open subset of `Ω` where `v < w`, and `v` on the rest of `Ω`.
+  have hB : MeasurableSet (Ω ∩ {x | 0 < w x - v x}) :=
+    (((hw.2.1.sub hv.2.1).mono subset_closure).isOpen_inter_preimage hΩ isOpen_Ioi).measurableSet
+  rw [← measure_inter_add_sdiff s hB, ← measure_inter_add_sdiff s hB]
+  refine add_le_add ((hw.2.2.2 _).trans ?_) ((hv.2.2.2 _).trans ?_)
+  · exact mongeAmpereMeasure_ite_le_of_le_of_eqOn μ hΩ (hv'.sup hw')
+      (fun x _ => le_sup_right) (hs.inter hB)
+      fun x hx => (sup_eq_right.2 (sub_pos.1 hx.1.2.2).le).symm
+  · exact mongeAmpereMeasure_ite_le_of_le_of_eqOn μ hΩ (hv'.sup hw')
+      (fun x _ => le_sup_left) (hs.diff hB)
+      fun x hx => (sup_eq_left.2 (not_lt.1 fun h => hx.1.2 ⟨hx.2, sub_pos.2 h⟩)).symm
+
+/-- An envelope that is continuous on the closure is a uniform limit of subsolutions there. -/
+private theorem exists_mem_dirichletSubsolutions_forall_sub_lt (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
+    (hb : Bornology.IsBounded Ω) (hne : (dirichletSubsolutions μ ν g Ω).Nonempty)
+    (hc : ContinuousOn (dirichletSubsolutionEnvelope μ ν g Ω) (closure Ω)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ w ∈ dirichletSubsolutions μ ν g Ω, ∀ x ∈ closure Ω,
+      dirichletSubsolutionEnvelope μ ν g Ω x - ε < w x := by
+  refine hb.isCompact_closure.induction_on (p := fun s => ∃ w ∈ dirichletSubsolutions μ ν g Ω,
+    ∀ x ∈ s, dirichletSubsolutionEnvelope μ ν g Ω x - ε < w x) ?_ ?_ ?_ fun x hx => ?_
+  · exact hne.imp fun w hw => ⟨hw, by simp⟩
+  · rintro s t hst ⟨w, hw, h⟩
+    exact ⟨w, hw, fun x hx => h x (hst hx)⟩
+  · rintro s t ⟨v, hv, hs⟩ ⟨w, hw, ht⟩
+    refine ⟨v ⊔ w, sup_mem_dirichletSubsolutions μ ν hΩ hΩc hv hw, fun x hx => ?_⟩
+    exact hx.elim (fun h => (hs x h).trans_le le_sup_left) fun h => (ht x h).trans_le le_sup_right
+  · have hlt : dirichletSubsolutionEnvelope μ ν g Ω x - ε <
+        sSup ((fun w => w x) '' dirichletSubsolutions μ ν g Ω) := by
+      rw [← dirichletSubsolutionEnvelope_apply]
+      exact sub_lt_self _ hε
+    obtain ⟨_, ⟨w, hw, rfl⟩, hwx⟩ := exists_lt_of_lt_csSup (hne.image _) hlt
+    exact ⟨_, ((hc x hx).sub continuousWithinAt_const).eventually_lt (hw.2.1 x hx) hwx, w, hw,
+      fun _ h => h⟩
+
 variable [μ.IsAddHaarMeasure]
 
 /-- If the datum is bounded by the reference measure on the domain and `g` is bounded below on the
@@ -131,49 +174,6 @@ theorem dirichletSubsolutions_nonempty_of_le_restrict (hΩ : IsOpen Ω) (hΩc : 
     (hb : Bornology.IsBounded Ω) (hg : BddBelow (g '' frontier Ω)) (hν : ν ≤ μ.restrict Ω) :
     (dirichletSubsolutions μ ν g Ω).Nonempty :=
   (exists_quadratic_mem_dirichletSubsolutions μ ν hΩ hΩc hb hg hν).imp' _ fun _ h => h
-
-/-- The pointwise maximum of two subsolutions is a subsolution. -/
-theorem sup_mem_dirichletSubsolutions (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω) {v w : E → ℝ}
-    (hv : v ∈ dirichletSubsolutions μ ν g Ω) (hw : w ∈ dirichletSubsolutions μ ν g Ω) :
-    v ⊔ w ∈ dirichletSubsolutions μ ν g Ω := by
-  rw [mem_dirichletSubsolutions] at hv hw ⊢
-  have hv' := hv.1.subset subset_closure hΩc
-  have hw' := hw.1.subset subset_closure hΩc
-  refine ⟨hv.1.sup hw.1, hv.2.1.sup hw.2.1, fun z hz => sup_le (hv.2.2.1 z hz) (hw.2.2.1 z hz),
-    Measure.le_iff.2 fun s hs => ?_⟩
-  -- The maximum is `w` on the open subset of `Ω` where `v < w`, and `v` on the rest of `Ω`.
-  have hB : MeasurableSet (Ω ∩ {x | 0 < w x - v x}) :=
-    (((hw.2.1.sub hv.2.1).mono subset_closure).isOpen_inter_preimage hΩ isOpen_Ioi).measurableSet
-  rw [← measure_inter_add_sdiff s hB, ← measure_inter_add_sdiff s hB]
-  refine add_le_add ((hw.2.2.2 _).trans ?_) ((hv.2.2.2 _).trans ?_)
-  · exact mongeAmpereMeasure_ite_le_of_le_of_eqOn μ hΩ hw' (hv'.sup hw') .rfl
-      (fun x _ => le_sup_right) (hs.inter hB)
-      fun x hx => (sup_eq_right.2 (sub_pos.1 hx.1.2.2).le).symm
-  · exact mongeAmpereMeasure_ite_le_of_le_of_eqOn μ hΩ hv' (hv'.sup hw') .rfl
-      (fun x _ => le_sup_left) (hs.diff hB)
-      fun x hx => (sup_eq_left.2 (not_lt.1 fun h => hx.1.2 ⟨hx.2, sub_pos.2 h⟩)).symm
-
-/-- An envelope that is continuous on the closure is a uniform limit of subsolutions there. -/
-private theorem exists_mem_dirichletSubsolutions_forall_sub_lt (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
-    (hb : Bornology.IsBounded Ω) (hne : (dirichletSubsolutions μ ν g Ω).Nonempty)
-    (hc : ContinuousOn (dirichletSubsolutionEnvelope μ ν g Ω) (closure Ω)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ w ∈ dirichletSubsolutions μ ν g Ω, ∀ x ∈ closure Ω,
-      dirichletSubsolutionEnvelope μ ν g Ω x - ε < w x := by
-  refine hb.isCompact_closure.induction_on (p := fun s => ∃ w ∈ dirichletSubsolutions μ ν g Ω,
-    ∀ x ∈ s, dirichletSubsolutionEnvelope μ ν g Ω x - ε < w x) ?_ ?_ ?_ fun x hx => ?_
-  · exact hne.imp fun w hw => ⟨hw, by simp⟩
-  · rintro s t hst ⟨w, hw, h⟩
-    exact ⟨w, hw, fun x hx => h x (hst hx)⟩
-  · rintro s t ⟨v, hv, hs⟩ ⟨w, hw, ht⟩
-    refine ⟨v ⊔ w, sup_mem_dirichletSubsolutions μ ν hΩ hΩc hv hw, fun x hx => ?_⟩
-    exact hx.elim (fun h => (hs x h).trans_le le_sup_left) fun h => (ht x h).trans_le le_sup_right
-  · have hlt : dirichletSubsolutionEnvelope μ ν g Ω x - ε <
-        sSup ((fun w => w x) '' dirichletSubsolutions μ ν g Ω) := by
-      rw [← dirichletSubsolutionEnvelope_apply]
-      exact sub_lt_self _ hε
-    obtain ⟨_, ⟨w, hw, rfl⟩, hwx⟩ := exists_lt_of_lt_csSup (hne.image _) hlt
-    exact ⟨_, ((hc x hx).sub continuousWithinAt_const).eventually_lt (hw.2.1 x hx) hwx, w, hw,
-      fun _ h => h⟩
 
 variable [Nontrivial E]
 
@@ -287,7 +287,7 @@ theorem continuousOn_closure_dirichletSubsolutionEnvelope (hΩ : IsOpen Ω) (hΩ
     filter_upwards [(hw.2.1 z hz).eventually_const_lt hcw, self_mem_nhdsWithin] with x hx hxΩ
     exact hx.trans_le (le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb ⟨M, hM⟩ hw hxΩ)
   · obtain ⟨c', hc', hcc'⟩ := exists_between hc
-    filter_upwards [eventually_forall_convexOn_lt (M := M) hΩc (hΩ.mem_nhds hp) hb hzf (hg z hzf)
+    filter_upwards [eventually_forall_convexOn_lt (M := M) hΩc (hΩ.mem_nhds hp) hzf (hg z hzf)
       hc'] with x hx
     exact (dirichletSubsolutionEnvelope_le μ ν ⟨w₀, hw₀⟩ fun w hw => (hx w hw.1
       (le_of_mem_dirichletSubsolutions μ ν hΩ hΩc hb (fun y hy => hM (mem_image_of_mem g hy)) hw
@@ -316,7 +316,7 @@ theorem dirichletSubsolutionEnvelope_mem [IsFiniteMeasure ν] (hΩ : IsOpen Ω) 
     refine le_antisymm (((hw 0).2.2.2 _).trans (le_of_eq ?_)) zero_le
     simpa only [setOf_ite_ne_top, hΩ.interior_eq] using mongeAmpereMeasure_compl_interior μ
       (f := fun x => if x ∈ Ω then (w 0 x : EReal) else ⊤)
-  refine Measure.le_of_forall_isCompact_subset hΩ.measurableSet hνΩ fun K hKΩ hK => ?_
+  refine Measure.le_of_forall_isCompact_subset hνΩ fun K hKΩ hK => ?_
   calc ν K = limsup (fun _ : ℕ => ν K) atTop := limsup_const _ |>.symm
     _ ≤ _ := limsup_le_limsup (Eventually.of_forall fun n => (hw n).2.2.2 K)
     _ ≤ _ := limsup_mongeAmpereMeasure_le μ .rfl hΩ

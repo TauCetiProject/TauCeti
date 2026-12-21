@@ -97,8 +97,8 @@ bounded below by `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`.
   σ-finite for every `f`;
 * `TauCeti.mongeAmpereMeasure_ite_apply` — the formula for a finite convex function on an open
   set;
-* `TauCeti.mongeAmpereMeasure_ite_le_of_le_of_eqOn` — if `u ≤ v` are convex on an open set, the
-  measure of `u` is at most that of `v` on sets where the two functions agree;
+* `TauCeti.mongeAmpereMeasure_ite_le_of_le_of_eqOn` — if `u ≤ v` on an open set and `v` is
+  convex, the measure of `u` is at most that of `v` on sets where the two functions agree;
 * `TauCeti.mongeAmpereMeasure_ite_singleton_le_add` — adding a convex function does not decrease
   the measure of a point;
 * `TauCeti.mongeAmpereMeasure_ite_const` — in positive dimension, a constant extended by `⊤` off
@@ -435,14 +435,19 @@ theorem mongeAmpereMeasure_ite_apply (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u) 
   simp only [mem_subgradientImage_iff, mem_iUnion, exists_prop]
   exact exists_congr fun x => and_congr_right fun hx => mem_subdifferential_ite_iff _ hx.2
 
-/-- Let `u ≤ v` be convex on an open set `Ω`. On sets where the two functions agree, the
+/-- Let `u ≤ v` on an open set `Ω`, with `v` convex. On sets where the two functions agree, the
 Monge–Ampère measure of `u` is at most that of `v`: a plane supporting `u` at a point of contact
 supports `v` there. -/
-theorem mongeAmpereMeasure_ite_le_of_le_of_eqOn {v : E → ℝ} (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u)
-    (hv : ConvexOn ℝ Ω v) (hμ : μ ≪ ν) (hle : ∀ x ∈ Ω, u x ≤ v x) {s : Set E}
-    (hs : MeasurableSet s) (heq : EqOn u v (s ∩ Ω)) :
+theorem mongeAmpereMeasure_ite_le_of_le_of_eqOn {v : E → ℝ} (hΩ : IsOpen Ω) (hv : ConvexOn ℝ Ω v)
+    (hle : ∀ x ∈ Ω, u x ≤ v x) {s : Set E} (hs : MeasurableSet s) (heq : EqOn u v (s ∩ Ω)) :
     mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) s ≤
       mongeAmpereMeasure μ (fun x => if x ∈ Ω then (v x : EReal) else ⊤) s := by
+  by_cases h0 : mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) = 0
+  · simp [h0]
+  have hu := μ.convexOn_of_mongeAmpereMeasure_ne_zero h0
+  have hμ : μ ≪ (addHaar : Measure E) := by
+    by_contra hμ
+    exact h0 (mongeAmpereMeasure_eq_zero_of_not_absolutelyContinuous μ hμ)
   rw [mongeAmpereMeasure_ite_apply μ hΩ hu hμ hs, mongeAmpereMeasure_ite_apply μ hΩ hv hμ hs]
   exact measure_mono (iUnion₂_mono fun x hx y hy x' hx' =>
     heq hx ▸ (hy x' hx').trans (hle x' hx'))
@@ -450,9 +455,15 @@ theorem mongeAmpereMeasure_ite_le_of_le_of_eqOn {v : E → ℝ} (hΩ : IsOpen Ω
 /-- Adding a convex function does not decrease the Monge–Ampère measure of a point: a slope of the
 added function translates the slopes of `u` into slopes of the sum. -/
 theorem mongeAmpereMeasure_ite_singleton_le_add [μ.IsAddRightInvariant] {v : E → ℝ}
-    (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u) (hv : ConvexOn ℝ Ω v) (hμ : μ ≪ ν) (x : E) :
+    (hΩ : IsOpen Ω) (hv : ConvexOn ℝ Ω v) (x : E) :
     mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) {x} ≤
       mongeAmpereMeasure μ (fun x => if x ∈ Ω then ((u + v) x : EReal) else ⊤) {x} := by
+  by_cases h0 : mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) = 0
+  · simp [h0]
+  have hu := μ.convexOn_of_mongeAmpereMeasure_ne_zero h0
+  have hμ : μ ≪ (addHaar : Measure E) := by
+    by_contra hμ
+    exact h0 (mongeAmpereMeasure_eq_zero_of_not_absolutelyContinuous μ hμ)
   rw [mongeAmpereMeasure_ite_apply μ hΩ hu hμ (measurableSet_singleton x),
     mongeAmpereMeasure_ite_apply μ hΩ (hu.add hv) hμ (measurableSet_singleton x)]
   by_cases hx : x ∈ Ω

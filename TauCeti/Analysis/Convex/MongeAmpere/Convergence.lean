@@ -287,22 +287,27 @@ where the `F k` are eventually convex on `Ω`, and let `ρ` be a finite measure 
 Suppose that eventually the total mass of `MA_{F k}` is at most that of `ρ`, and that for every
 compact `K ⊆ Ω` and every `δ > 0`, eventually `ρ K ≤ MA_{F k} (cthickening δ K)`.
 Then `MA_u = ρ`. -/
-theorem mongeAmpereMeasure_eq_of_tendstoLocallyUniformlyOn [μ.OuterRegular]
-    [IsFiniteMeasureOnCompacts μ] [l.NeBot] {ρ : Measure E} [IsFiniteMeasure ρ] (hμ : μ ≪ ν)
-    (hΩ : IsOpen Ω) (hρ : ρ Ωᶜ = 0) (hF : ∀ᶠ k in l, ConvexOn ℝ Ω (F k))
+theorem mongeAmpereMeasure_eq_of_tendstoLocallyUniformlyOn [IsFiniteMeasureOnCompacts μ]
+    [l.NeBot] {ρ : Measure E} [IsFiniteMeasure ρ] (hΩ : IsOpen Ω) (hρ : ρ Ωᶜ = 0)
+    (hF : ∀ᶠ k in l, ConvexOn ℝ Ω (F k))
     (hFu : TendstoLocallyUniformlyOn F u l Ω)
     (hle : ∀ᶠ k in l,
       mongeAmpereMeasure μ (fun x => if x ∈ Ω then (F k x : EReal) else ⊤) univ ≤ ρ univ)
     (hge : ∀ K ⊆ Ω, IsCompact K → ∀ δ > 0, ∀ᶠ k in l, ρ K ≤
       mongeAmpereMeasure μ (fun x => if x ∈ Ω then (F k x : EReal) else ⊤) (cthickening δ K)) :
     mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) = ρ := by
+  by_cases hμ : μ ≪ (addHaar : Measure E)
+  swap
+  · simp only [mongeAmpereMeasure_eq_zero_of_not_absolutelyContinuous μ hμ] at hge ⊢
+    exact (le_antisymm (Measure.le_of_forall_isCompact_subset hρ fun K hKΩ hK =>
+      (hge K hKΩ hK 1 one_pos).exists.choose_spec) (Measure.zero_le ρ)).symm
   have hu : ConvexOn ℝ Ω u := convexOn_of_tendsto hF fun x hx => hFu.tendsto_at hx
   set M := mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤)
   have hM : M Ωᶜ = 0 := by
     simpa only [setOf_ite_ne_top, hΩ.interior_eq] using mongeAmpereMeasure_compl_interior μ
       (f := fun x => if x ∈ Ω then (u x : EReal) else ⊤)
   have hρM : ρ ≤ M := by
-    refine Measure.le_of_forall_isCompact_subset hΩ.measurableSet hρ fun K hKΩ hK => ?_
+    refine Measure.le_of_forall_isCompact_subset hρ fun K hKΩ hK => ?_
     obtain ⟨δ, hδ, hδΩ⟩ := hK.exists_cthickening_subset_open hΩ hKΩ
     have hfin : M (cthickening δ K) ≠ ∞ := (mongeAmpereMeasure_lt_top μ
       (convexOn_iff_convex_epigraph_ite.1 hu) ite_ne_bot hμ hK.cthickening
