@@ -45,12 +45,13 @@ unstable manifolds and their product orientations.
   moreover `Y₁` is aspherical and `q₁` is the unique minimum of `f`, the Morse fibration
   comparison of every map `p : Z → Y₁ × S¹` whose Moore-path replacement ends in a CW complex
   containing the path component of `(y₁, 0)` is a quasi-isomorphism, over every commutative ring.
-* **The fibration theorem over the torus** (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
-  `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_circleCos_prod_circleCos`).
-  For the separated sum `circleCos ∘ Prod.fst + circleCos ∘ Prod.snd` on `T² = S¹ × S¹` and maps
-  `θ₁`, `θ₂` homotopic to the identity relative to `0`, the Morse fibration comparison of every map
-  `p : Z → T²` as above is a quasi-isomorphism, over every commutative ring, with no hypothesis
-  on the factors and a chain system of the torus, giving each trajectory its sign, chosen here.
+* **The fibration theorem over the torus**,
+  `exists_twistingChainSystem_and_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos`
+  (in the namespace `TauCeti.IsAdaptedPseudoGradient`). For the separated sum
+  `circleCos ∘ Prod.fst + circleCos ∘ Prod.snd` on `T² = S¹ × S¹` and maps `θ₁`, `θ₂` homotopic to
+  the identity relative to `0`, the Morse fibration comparison of every map `p : Z → T²` as above
+  is a quasi-isomorphism, over every commutative ring, with no hypothesis on the factors and a
+  chain system of the torus, giving each trajectory its sign, chosen here.
   This is Barraud–Damian–Humilière–Oancea's `H_*(B; C_*(F')) ≅ H_*(E)` for `B = T²`, for every cell
   chain system over it whose cell chain at the minimum is a fundamental chain.
 
@@ -72,8 +73,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_circleCos_prod_circleCos`:
-  the Morse fibration comparison over the torus is a quasi-isomorphism.
+* `exists_twistingChainSystem_and_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos`
+  states that the Morse fibration comparison over the torus is a quasi-isomorphism.
 
 ## References
 
@@ -421,7 +422,7 @@ complex `W ⊆ T²` containing the path component of `(0, 0)`, the Morse fibrati
 a quasi-isomorphism: every relative cycle `(u, w)`, with `D u = 0` and `Ψ u = ∂ w`, is a relative
 boundary `(D u', Ψ u' + ∂ w')`. This holds over every commutative ring `R`, `ℤ` included. -/
 theorem
-  exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_circleCos_prod_circleCos
+  exists_twistingChainSystem_and_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos
     (hθ₁' : θ₁.HomotopicRel (ContinuousMap.id _) {0})
     (hθ₂' : θ₂.HomotopicRel (ContinuousMap.id _) {0}) :
     ∃ S : TwistingChainSystem
