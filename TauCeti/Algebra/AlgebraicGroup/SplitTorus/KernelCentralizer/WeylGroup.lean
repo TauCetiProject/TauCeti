@@ -97,7 +97,7 @@ theorem centralizerPointsSubgroup_le_centralizerKerNormalizerPoints
       (CommAlgCat.of R R)).subgroupOf
         (BialgHom.normalizerPoints T.coordinateMap.hom T.surjective)) ≤
       T.centralizerKerNormalizerPoints α :=
-  Subgroup.comap_mono (CommHopfAlgCat.quotientPointsSubgroup_antitone H _
+  Subgroup.subgroupOf_mono _ (CommHopfAlgCat.quotientPointsSubgroup_antitone H _
     (T.centralizerKerHopfIdeal_le_centralizerHopfIdeal α))
 
 /-- The normalizer inside the character-kernel centralizer, modulo the torus centralizer,
