@@ -61,8 +61,16 @@ symplectomorphisms of such a family near the identity lie in `Symp_(c,0)(M, σ)`
 
 So for a compactly supported symplectomorphism `k` near the identity, the compactly supported
 closed one-form `θ_k` read in the chart determines the compactly supported endpoint flux of `k` as
-`-[θ_k]_c`, the compactly supported counterpart of
-`Diffeomorph.eventually_exists_endpointFlux_eq_neg` on compact manifolds.
+`-[θ_k]_c`.
+
+**Compact manifolds.** On a compact manifold every family is the identity outside `K = M`, and the
+comparison map `H¹_c(M) → H¹_dR(M)` sends the compactly supported flux to the flux, so the
+compactly supported statements give the ordinary ones: a symplectic map of a smooth family near
+the identity is the end of a symplectic isotopy with flux minus the class of its one-form
+(`Diffeomorph.eventually_exists_diffeotopy_final_eq_and_flux_eq_neg`), its endpoint flux is that
+class modulo the flux group (`Diffeomorph.eventually_exists_endpointFlux_eq_neg`), and it is
+symplectically isotopic to the identity (`TauCeti.SmoothTwoForm.IsSymplectic.`
+`eventually_mem_isotopyStabilizer_of_mem_diffeomorphStabilizer`).
 
 ## Main results
 
@@ -81,6 +89,14 @@ closed one-form `θ_k` read in the chart determines the compactly supported endp
   `TauCeti.SmoothTwoForm.IsSymplectic`: on a symplectic manifold, compact or not, the
   symplectomorphisms of a smooth family through the identity with common compact support lie, near
   the identity, in `Symp_(c,0)(M, σ)`.
+* `Diffeomorph.eventually_exists_diffeotopy_final_eq_and_flux_eq_neg`,
+  `Diffeomorph.eventually_exists_endpointFlux_eq_neg`: on a compact manifold, a symplectic map of a
+  smooth family near the identity is the end of a diffeotopy preserving `σ`, with flux and endpoint
+  flux minus the class of its one-form in the chart.
+* `eventually_mem_isotopyStabilizer_of_mem_diffeomorphStabilizer`, in the namespace
+  `TauCeti.SmoothTwoForm.IsSymplectic`: on a compact symplectic manifold, symplectomorphisms of a
+  smooth family through the identity are, near the identity, symplectically isotopic to the
+  identity.
 
 ## References
 
@@ -101,7 +117,6 @@ open scoped Manifold ContDiff Topology
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M]
 
 namespace Diffeomorph
 
@@ -132,8 +147,8 @@ theorem fluxForm_add_mem_exactCompactlySupportedForms_of_symm_section_smul_eq_gr
     φ.exists_fluxForm_add_eq_mextDerivₗ_of_symm_section_smul_eq_graph hφσ hσ hθ hV hgraph
   -- No `f_t` moves a point outside the support of `θ`, so `g` vanishes there.
   have hgc : g ∈ compactlySupportedForms I M 0 :=
-    (mem_compactlySupportedForms I).mpr <| HasCompactSupport.intro
-      ((mem_compactlySupportedForms I).mp hθc) fun x hx ↦ hg0 x fun t ↦
+    (mem_compactlySupportedForms I).mpr <| HasCompactSupport.intro'
+      ((mem_compactlySupportedForms I).mp hθc) (isClosed_tsupport _) fun x hx ↦ hg0 x fun t ↦
         (φ.apply_eq_self_and_apply_eq_self_of_symm_section_smul_eq_graph hφ₀ hV hgraph
           (image_eq_zero_of_notMem_tsupport hx) t).1
   rw [hg, exactCompactlySupportedForms_succ]
@@ -175,6 +190,7 @@ outside a compact set `K`. For every `c` near `0`, the images of the graphs of `
 outside `K`, and the compactly supported flux of `h` is `-c [θ]_c`. The manifold `M` need not be
 compact. -/
 theorem eventually_exists_diffeotopy_compactFlux_eq_neg [FiniteDimensional ℝ E] [I.Boundaryless]
+    [T2Space M]
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
     (hφσ : SmoothForm.mpullback φ φ.contMDiff
@@ -222,7 +238,7 @@ onto the graph of `k_p`, and a diffeotopy `h_t`, each map of which is the identi
 preserves `σ`, with `h_1 = k_p` and compactly supported flux `-[θ]_c`. The manifold `M` need not be
 compact. -/
 theorem eventually_exists_diffeotopy_final_eq_and_compactFlux_eq_neg [FiniteDimensional ℝ E]
-    [I.Boundaryless]
+    [I.Boundaryless] [T2Space M]
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
     (hφσ : SmoothForm.mpullback φ φ.contMDiff
@@ -284,6 +300,7 @@ its compactly supported endpoint flux is the class of `-[θ]_c` modulo the compa
 group, where `θ` is the compactly supported closed one-form whose graph the chart carries onto the
 graph of `k_p`. The manifold `M` need not be compact. -/
 theorem eventually_exists_compactEndpointFlux_eq_neg [FiniteDimensional ℝ E] [I.Boundaryless]
+    [T2Space M]
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
     (hφσ : SmoothForm.mpullback φ φ.contMDiff
@@ -311,6 +328,74 @@ theorem eventually_exists_compactEndpointFlux_eq_neg [FiniteDimensional ℝ E] [
     hfin' ▸ SmoothForm.final_mem_compactIsotopyStabilizer hK hGK hslice, ?_⟩
   rw [compactEndpointFlux_apply _ hK hGK hslice hfin' hc, hflux]
 
+/-- **Symplectic maps near the identity are endpoints of symplectic isotopies.** Let `M` be compact
+and let `φ : U ≃ V` be a Weinstein chart of the diagonal for a closed two-form `σ`, sending `(x, x)`
+to the zero covector at `x` and pulling `ω` back to `pr₂^* σ - pr₁^* σ`. Let `k_p`, `p ∈ P`, be a
+smooth family of maps of `M` with `k_{p₀} = id`. For every `p` near `p₀` such that `k_p` preserves
+`σ`, there are a closed one-form `θ` and a diffeomorphism `f` with
+`φ⁻¹(θ_x) = (f x, k_p (f x))`, so that the chart carries the graph of `θ` onto the graph of `k_p`,
+and a diffeotopy `h_t` preserving `σ` at every time with `h_1 = k_p` and flux `-[θ]`. This is
+`Diffeomorph.eventually_exists_diffeotopy_final_eq_and_compactFlux_eq_neg` with `K = M`. -/
+theorem eventually_exists_diffeotopy_final_eq_and_flux_eq_neg [FiniteDimensional ℝ E]
+    [I.Boundaryless] [CompactSpace M] [T2Space M]
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    (hφσ : SmoothForm.mpullback φ φ.contMDiff
+        (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
+          (CotangentBundle.symplecticForm I M)) =
+      SmoothForm.mpullback (Subtype.val : U → M × M) contMDiff_subtypeVal (-σ.twistedProd σ))
+    (hσ : σ ∈ closedForms I M 2) {k : P → M → M}
+    (hk : ContMDiff (IP.prod I) I ∞ fun q : P × M ↦ k q.1 q.2) {p₀ : P} (hk₀ : ∀ x, k p₀ x = x) :
+    ∀ᶠ p in 𝓝 p₀,
+      SmoothForm.mpullback (k p) (hk.comp (contMDiff_const.prodMk contMDiff_id)) σ = σ →
+      ∃ (θ : closedForms I M 1) (hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x
+          (SmoothForm.degreeOneEquiv θ.val x) ∈ V) (f : M ≃ₘ⟮I, I⟯ M),
+        (∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, k p (f x))) ∧
+        ∃ G : TauCeti.Diffeotopy I ∞ M,
+          (∀ t, G.timeSlice t ∈ SmoothForm.diffeomorphStabilizer σ) ∧ ⇑G.final = k p ∧
+          ∃ hG : G.final ∈ SmoothForm.diffeomorphStabilizer σ,
+            G.flux ⟨σ, hσ⟩ hG = -deRhamCohomology.mk I 1 θ := by
+  filter_upwards [φ.eventually_exists_diffeotopy_final_eq_and_compactFlux_eq_neg hφ₀ hφσ hσ hk hk₀
+    isCompact_univ (.of_forall fun _ x hx ↦ absurd (mem_univ x) hx)] with p hp hkσ
+  obtain ⟨θ, hV, f, hgraph, -, G, -, hslice, hfin, hG, hc, hflux⟩ := hp hkσ
+  refine ⟨⟨θ.val, compactlySupportedClosedForms_le_closedForms I 1 θ.property⟩, hV, f, hgraph, G,
+    hslice, hfin, hG, ?_⟩
+  rw [← TauCeti.Diffeotopy.toDeRhamCohomology_compactFlux G ⟨σ, hσ⟩ hG hc, hflux, map_neg,
+    compactlySupportedDeRhamCohomology.toDeRhamCohomology_mk]
+
+/-- **The endpoint flux of a symplectomorphism near the identity, read in the Weinstein chart.**
+Let `M` be compact and let `φ : U ≃ V` be a Weinstein chart of the diagonal for a closed two-form
+`σ`, sending `(x, x)` to the zero covector at `x` and pulling `ω` back to `pr₂^* σ - pr₁^* σ`. Let
+`k_p`, `p ∈ P`, be a smooth family of diffeomorphisms of `M` with `k_{p₀} = id`. For every `p` near
+`p₀` such that `k_p` preserves `σ`, `k_p` lies in the isotopy stabilizer of `σ`, and its endpoint
+flux is the class of `-[θ]` modulo the flux group, where `θ` is the closed one-form whose graph
+the chart carries onto the graph of `k_p`. -/
+theorem eventually_exists_endpointFlux_eq_neg [FiniteDimensional ℝ E] [I.Boundaryless]
+    [CompactSpace M] [T2Space M]
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    (hφσ : SmoothForm.mpullback φ φ.contMDiff
+        (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
+          (CotangentBundle.symplecticForm I M)) =
+      SmoothForm.mpullback (Subtype.val : U → M × M) contMDiff_subtypeVal (-σ.twistedProd σ))
+    (hσ : σ ∈ closedForms I M 2) {k : P → M ≃ₘ⟮I, I⟯ M}
+    (hk : ContMDiff (IP.prod I) I ∞ fun q : P × M ↦ k q.1 q.2) {p₀ : P} (hk₀ : ∀ x, k p₀ x = x) :
+    ∀ᶠ p in 𝓝 p₀, k p ∈ SmoothForm.diffeomorphStabilizer σ →
+      ∃ (θ : closedForms I M 1) (hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x
+          (SmoothForm.degreeOneEquiv θ.val x) ∈ V) (f : M ≃ₘ⟮I, I⟯ M),
+        (∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, k p (f x))) ∧
+        ∃ h : k p ∈ SmoothForm.isotopyStabilizer σ,
+          endpointFlux ⟨σ, hσ⟩ ⟨k p, h⟩ = Multiplicative.ofAdd
+            ((-deRhamCohomology.mk I 1 θ : deRhamCohomology I M 1) :
+              deRhamCohomology I M 1 ⧸ fluxGroup ⟨σ, hσ⟩) := by
+  filter_upwards [φ.eventually_exists_diffeotopy_final_eq_and_flux_eq_neg hφ₀ hφσ hσ
+    (k := fun p ↦ ⇑(k p)) hk hk₀] with p hp hkσ
+  obtain ⟨θ, hV, f, hgraph, G, hslice, hfin, hG, hflux⟩ :=
+    hp (SmoothForm.mem_diffeomorphStabilizer.1 hkσ)
+  have hfin' : G.final = k p := Diffeomorph.ext (congrFun hfin)
+  refine ⟨θ, hV, f, hgraph, hfin' ▸ SmoothForm.final_mem_isotopyStabilizer hslice, ?_⟩
+  rw [endpointFlux_apply _ hslice hfin', hflux]
+
 end Diffeomorph
 
 namespace TauCeti.SmoothTwoForm.IsSymplectic
@@ -326,7 +411,8 @@ near `p₀` are the identity outside a fixed compact set `K`. Then for every `p`
 `k_p` preserves `σ`, `k_p` is the final map of a smooth diffeotopy preserving `σ` at every time and
 equal to the identity outside a compact set. -/
 theorem eventually_mem_compactIsotopyStabilizer_of_mem_diffeomorphStabilizer
-    [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] {σ : SmoothTwoForm I M}
+    [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [SecondCountableTopology M]
+    {σ : SmoothTwoForm I M}
     (hσ : σ.IsSymplectic) {k : P → M ≃ₘ⟮I, I⟯ M}
     (hk : ContMDiff (IP.prod I) I ∞ fun q : P × M ↦ k q.1 q.2) {p₀ : P} (hk₀ : ∀ x, k p₀ x = x)
     {K : Set M} (hK : IsCompact K) (hkK : ∀ᶠ p in 𝓝 p₀, ∀ x ∉ K, k p x = x) :
@@ -338,5 +424,20 @@ theorem eventually_mem_compactIsotopyStabilizer_of_mem_diffeomorphStabilizer
     with p hp hkσ
   obtain ⟨-, -, -, -, -, h, -⟩ := hp hkσ
   exact h
+
+
+/-- **Symplectomorphisms near the identity are symplectically isotopic to it.** Let `σ` be a
+symplectic form on a compact manifold `M`, and let `k_p`, `p ∈ P`, be a smooth family of
+diffeomorphisms of `M` with `k_{p₀} = id`. Then for every `p` near `p₀` such that `k_p` preserves
+`σ`, `k_p` is the final map of a smooth diffeotopy preserving `σ` at every time. -/
+theorem eventually_mem_isotopyStabilizer_of_mem_diffeomorphStabilizer [FiniteDimensional ℝ E]
+    [I.Boundaryless] [CompactSpace M] [T2Space M] [SecondCountableTopology M]
+    {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic) {k : P → M ≃ₘ⟮I, I⟯ M}
+    (hk : ContMDiff (IP.prod I) I ∞ fun q : P × M ↦ k q.1 q.2) {p₀ : P} (hk₀ : ∀ x, k p₀ x = x) :
+    ∀ᶠ p in 𝓝 p₀, k p ∈ SmoothForm.diffeomorphStabilizer σ →
+      k p ∈ SmoothForm.isotopyStabilizer σ :=
+  (hσ.eventually_mem_compactIsotopyStabilizer_of_mem_diffeomorphStabilizer hk hk₀ isCompact_univ
+    (.of_forall fun _ x hx ↦ absurd (mem_univ x) hx)).mono fun _ h hkσ ↦
+    SmoothForm.compactIsotopyStabilizer_le_isotopyStabilizer (h hkσ)
 
 end TauCeti.SmoothTwoForm.IsSymplectic
