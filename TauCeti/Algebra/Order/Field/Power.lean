@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import Mathlib.Algebra.Order.Field.Power
+import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -61,5 +62,25 @@ theorem natCast_le_inv_one_sub_mul_inv_of_lt_pow {𝕜 : Type*} [Field 𝕜] [Li
       _ ≤ 1 := hprod
   rw [← mul_inv, ← one_div, le_div_iff₀ (mul_pos hb hc)]
   nlinarith
+
+/-- If two integer powers of `-1` differ by a positive factor, the factor is `1` and the
+exponents differ by an even integer. -/
+theorem eq_one_and_eq_add_two_mul_of_neg_one_zpow_eq_mul
+    {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] {a b : ℤ} {r : R} (hr : 0 < r)
+    (heq : (-1 : R) ^ a = r * (-1 : R) ^ b) : r = 1 ∧ ∃ k : ℤ, a = b + 2 * k := by
+  have hp : 0 < (-1 : R) ^ (a + b) := by
+    rw [zpow_add₀ (neg_ne_zero.mpr one_ne_zero), heq, mul_assoc,
+      ← zpow_add₀ (neg_ne_zero.mpr one_ne_zero),
+      show (-1 : R) ^ (b + b) = 1 by rw [← two_mul, _root_.zpow_mul]; simp, mul_one]
+    exact hr
+  have heven : Even (a + b) := by
+    by_contra ho; rw [Int.not_even_iff_odd] at ho; rw [ho.neg_one_zpow] at hp
+    exact (not_lt_of_ge (neg_nonpos.mpr zero_le_one)) hp
+  obtain ⟨t, ht⟩ := heven
+  have hsame : (-1 : R) ^ a = (-1 : R) ^ b := by
+    rw [show a = b + 2 * (t - b) by omega, zpow_add₀ (neg_ne_zero.mpr one_ne_zero),
+      _root_.zpow_mul]; simp
+  exact ⟨mul_right_cancel₀ (zpow_ne_zero b (neg_ne_zero.mpr one_ne_zero))
+    (by simpa [hsame] using heq.symm), t - b, by omega⟩
 
 end TauCeti
