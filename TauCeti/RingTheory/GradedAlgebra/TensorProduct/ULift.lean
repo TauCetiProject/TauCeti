@@ -43,14 +43,52 @@ private noncomputable def scalarGradedTensorOf :
     M ⊗[S] N ≃ₗ[ULift.{uLift} S] 𝓜 ᵍ⊗[S] 𝓝 :=
   (GradedTensorProduct.of S 𝓜 𝓝).restrictScalars (ULift.{uLift} S)
 
+/-- `scalarGradedTensorOf` is `GradedTensorProduct.of` on elements. -/
+@[simp]
+private theorem scalarGradedTensorOf_apply (x : M ⊗[S] N) :
+    scalarGradedTensorOf.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝) x =
+      GradedTensorProduct.of S 𝓜 𝓝 x := (rfl)
+
+/-- The first two stages of the comparison: undo `GradedTensorProduct.of` over the lifted
+scalars, then lower the ordinary tensor product. -/
+private noncomputable def gradedTensorULiftLower :
+    uliftGrading.{uR, uA, uLift} 𝓜 ᵍ⊗[ULift.{uLift} S]
+      uliftGrading.{uR, uB, uLift} 𝓝 ≃ₗ[ULift.{uLift} S] M ⊗[S] N :=
+  (GradedTensorProduct.of (ULift.{uLift} S) (uliftGrading.{uR, uA, uLift} 𝓜)
+    (uliftGrading.{uR, uB, uLift} 𝓝)).symm ≪≫ₗ
+    tensorProductULiftEquiv (S := S) (M := M) (N := N)
+
+/-- The first two stages evaluate as the lowering applied after undoing `GradedTensorProduct.of`. -/
+private theorem gradedTensorULiftLower_apply
+    (x : uliftGrading.{uR, uA, uLift} 𝓜 ᵍ⊗[ULift.{uLift} S] uliftGrading.{uR, uB, uLift} 𝓝) :
+    gradedTensorULiftLower.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝) x =
+      tensorProductULiftEquiv (S := S) (M := M) (N := N)
+        ((GradedTensorProduct.of (ULift.{uLift} S) (uliftGrading.{uR, uA, uLift} 𝓜)
+          (uliftGrading.{uR, uB, uLift} 𝓝)).symm x) := (rfl)
+
+omit [Module ι (Additive ℤˣ)] in
+/-- `tensorProductULiftEquiv_tmul`, stated with the module instances that
+`GradedTensorProduct.of` uses on the lifted factors. -/
+private theorem tensorProductULiftEquiv_tmul_of (a : ULift.{uLift} M) (b : ULift.{uLift} N) :
+    tensorProductULiftEquiv (S := S) (M := M) (N := N)
+      ((GradedTensorProduct.of (ULift.{uLift} S) (uliftGrading.{uR, uA, uLift} 𝓜)
+        (uliftGrading.{uR, uB, uLift} 𝓝)).symm (a ᵍ⊗ₜ[ULift.{uLift} S] b)) =
+      a.down ⊗ₜ[S] b.down := by
+  rw [GradedTensorProduct.tmul, GradedTensorProduct.of_symm_of]
+  exact tensorProductULiftEquiv_tmul a b
+
+/-- The first two stages lower both factors of a graded pure tensor. -/
+private theorem gradedTensorULiftLower_tmul (a : ULift.{uLift} M) (b : ULift.{uLift} N) :
+    gradedTensorULiftLower.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)
+      (a ᵍ⊗ₜ[ULift.{uLift} S] b) = a.down ⊗ₜ[S] b.down := by
+  rw [gradedTensorULiftLower_apply, tensorProductULiftEquiv_tmul_of]
+
 /-- The graded tensor product of the lifted gradings is the lift of the graded tensor product. -/
 noncomputable def gradedTensorULiftEquiv :
     uliftGrading.{uR, uA, uLift} 𝓜 ᵍ⊗[ULift.{uLift} S]
       uliftGrading.{uR, uB, uLift} 𝓝 ≃ₗ[ULift.{uLift} S]
       ULift.{uLift} (𝓜 ᵍ⊗[S] 𝓝) :=
-  (GradedTensorProduct.of (ULift.{uLift} S) (uliftGrading.{uR, uA, uLift} 𝓜)
-    (uliftGrading.{uR, uB, uLift} 𝓝)).symm |>.trans
-    (tensorProductULiftEquiv (S := S) (M := M) (N := N)) |>.trans
+  gradedTensorULiftLower.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝) |>.trans
     (scalarGradedTensorOf.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)) |>.trans
     (ULift.moduleEquiv : ULift.{uLift} (𝓜 ᵍ⊗[S] 𝓝) ≃ₗ[ULift.{uLift} S] 𝓜 ᵍ⊗[S] 𝓝).symm
 
@@ -59,20 +97,8 @@ noncomputable def gradedTensorULiftEquiv :
 theorem gradedTensorULiftEquiv_tmul (a : ULift.{uLift} M) (b : ULift.{uLift} N) :
     (gradedTensorULiftEquiv.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)
       (a ᵍ⊗ₜ[ULift.{uLift} S] b)).down = a.down ᵍ⊗ₜ[S] b.down := by
-  rw [gradedTensorULiftEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply (e₁₂ := (GradedTensorProduct.of (ULift.{uLift} S)
-      (uliftGrading.{uR, uA, uLift} 𝓜) (uliftGrading.{uR, uB, uLift} 𝓝)).symm)
-      (e₂₃ := tensorProductULiftEquiv (S := S) (M := M) (N := N)),
-    GradedTensorProduct.tmul, GradedTensorProduct.of_symm_of]
-  -- Re-elaborate the pure tensor with the module instances `tensorProductULiftEquiv_tmul` is
-  -- stated with; the term above carries the instance path of `GradedTensorProduct.of`'s domain,
-  -- which is the same instance up to unfolding `ULift.algebra'`.
-  change (ULift.moduleEquiv.symm
-      (scalarGradedTensorOf.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)
-        (tensorProductULiftEquiv (S := S) (M := M) (N := N)
-          (a ⊗ₜ[ULift.{uLift} S] b)))).down = _
-  rw [tensorProductULiftEquiv_tmul]
-  simp [scalarGradedTensorOf, GradedTensorProduct.tmul]
+  simp only [gradedTensorULiftEquiv, LinearEquiv.trans_apply, gradedTensorULiftLower_tmul,
+    scalarGradedTensorOf_apply, ULift.moduleEquiv_symm_apply, GradedTensorProduct.tmul]
 
 /-- The graded tensor lift comparison preserves total degree. -/
 theorem isHomogeneous_gradedTensorULiftEquiv :

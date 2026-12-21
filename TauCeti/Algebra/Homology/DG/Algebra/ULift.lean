@@ -133,6 +133,13 @@ theorem uliftDegreeIso_down {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
   -- Both sides now lower the same element; `uliftPieceEquiv` acts by `ULift.up`/`ULift.down`.
   rfl
 
+/-- Lowering an element through `eqToHom` onto a lifted module, lifting it back with `ULift.up`
+and transporting it back along `eqToHom` recovers the element. -/
+private theorem eqToHom_symm_up_down_eqToHom {N : Type uA} [AddCommGroup N] [Module S N]
+    {X : ModuleCat.{max uA v} S} (e : X = ModuleCat.of S (ULift.{v} N)) (x : X) :
+    eqToHom e.symm (ULift.up (eqToHom e x).down) = x := by
+  simpa only [ULift.up_down, eqToIso.hom, eqToIso.inv] using ModuleCat.inv_hom_apply (eqToIso e) x
+
 /-- The original differential formula remains valid after restricting scalars. -/
 private theorem restrictScalars_d_down {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
     {dM : M →ₗ[S] M} (h : IsDGAlgebra 𝓜 dM) (p : ℤ)
@@ -149,12 +156,8 @@ private theorem restrictScalars_d_down {𝓜 : ℤ → Submodule S M} [GradedAlg
         (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom).map
           (eqToHom (h.toCochainComplex_X.{uR, uA, max uR uLift} p)) x).down.val := by
   simp only [ModuleCat.restrictScalars.map_apply]
-  have hx : eqToHom (h.toCochainComplex_X.{uR, uA, max uR uLift} p).symm
-      (ULift.up (eqToHom (h.toCochainComplex_X.{uR, uA, max uR uLift} p) x).down) = x := by
-    simpa only [ULift.up_down, eqToIso.hom, eqToIso.inv] using
-      ModuleCat.inv_hom_apply (eqToIso (h.toCochainComplex_X.{uR, uA, max uR uLift} p)) x
-  nth_rewrite 1 [← hx]
-  exact h.toCochainComplex_d_apply p _
+  conv_lhs => rw [← eqToHom_symm_up_down_eqToHom (h.toCochainComplex_X.{uR, uA, max uR uLift} p) x]
+  exact h.toCochainComplex_d_apply.{uR, uA, max uR uLift} p _
 
 /-- The degreewise carrier lift comparison commutes with differentials. -/
 private theorem uliftDegreeIso_comm {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
@@ -280,12 +283,9 @@ private theorem restrictScalars_toCochainMap_f_down (f : DGAlgHom hM hN) (p : �
         (ULift.ringEquiv : ULift.{max uR uA uB uLift} S ≃+* S).toRingHom).map
           (eqToHom (hM.toCochainComplex_X.{uR, uA, max uB uR uLift} p)) x).down.val := by
   simp only [ModuleCat.restrictScalars.map_apply]
-  have hx : eqToHom (hM.toCochainComplex_X.{uR, uA, max uB uR uLift} p).symm
-      (ULift.up (eqToHom (hM.toCochainComplex_X.{uR, uA, max uB uR uLift} p) x).down) = x := by
-    simpa only [ULift.up_down, eqToIso.hom, eqToIso.inv] using
-      ModuleCat.inv_hom_apply (eqToIso (hM.toCochainComplex_X.{uR, uA, max uB uR uLift} p)) x
-  nth_rewrite 1 [← hx]
-  exact f.toCochainMap_f_apply p _
+  conv_lhs =>
+    rw [← eqToHom_symm_up_down_eqToHom (hM.toCochainComplex_X.{uR, uA, max uB uR uLift} p) x]
+  exact f.toCochainMap_f_apply.{uR, uA, uB, max uR uLift} p _
 
 /-- The degreewise carrier lift comparison is natural for DG maps. -/
 private theorem uliftDegreeIso_natural (f : DGAlgHom hM hN) (p : ℤ) :
@@ -325,13 +325,8 @@ theorem uliftCochainIso_inv_natural (f : DGAlgHom hM hN) :
         ((ModuleCat.restrictScalars
           (ULift.ringEquiv : ULift.{max uR uA uB uLift} S ≃+* S).toRingHom
             ).mapHomologicalComplex (ComplexShape.up ℤ)).map
-              f.toCochainMap.{uR, uA, uB, max uR uLift} := by
-  rw [← cancel_epi (uliftCochainIso.{uR, uA, max uB uLift} hM).hom]
-  have hn := congrArg
-    (fun k ↦ k ≫ (uliftCochainIso.{uR, uB, max uA uLift} hN).inv)
-    (uliftCochainIso_natural.{uR, uA, uB, uLift} f)
-  simpa only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id,
-    Category.comp_id, Category.id_comp] using hn.symm
+              f.toCochainMap.{uR, uA, uB, max uR uLift} :=
+  (CommSq.mk (uliftCochainIso_natural.{uR, uA, uB, uLift} f)).vert_inv.w
 
 end DGAlgHom
 end TauCeti

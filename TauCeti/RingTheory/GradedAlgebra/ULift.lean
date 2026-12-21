@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Module.GradedModule.ChangeScalars
 /-!
 # Universe lifts of graded algebras
 
-A grading `𝓜` of an `S`-algebra `M` transports to a grading of `ULift M` over `ULift S`: restrict
+A decomposition `𝓜` of an `S`-module `M` transports to one of `ULift M` over `ULift S`: restrict
 the scalars of the internal grading along `ULift S → S` (`TauCeti.InternalGrading.restrictScalars`)
 and map it along `ULift.moduleEquiv`. Membership is membership of the lowered element.
 
@@ -29,24 +29,33 @@ namespace TauCeti
 
 universe uR uA uLift uι
 
-variable {S : Type uR} {M : Type uA} [CommSemiring S] [Semiring M] [Algebra S M]
-  {ι : Type uι} [DecidableEq ι] [AddMonoid ι]
+variable {S : Type uR} {M : Type uA} [CommSemiring S] {ι : Type uι} [DecidableEq ι]
 
-attribute [local instance] ULift.algebra'
+section Module
+
+variable [AddCommMonoid M] [Module S M]
 
 /-- Transport a grading to the lifted carrier over the lifted scalars: restrict the scalars of
 its internal grading and map it along `ULift.moduleEquiv`. -/
-noncomputable abbrev uliftGrading (𝓜 : ι → Submodule S M) [GradedAlgebra 𝓜] :
+noncomputable abbrev uliftGrading (𝓜 : ι → Submodule S M) [DirectSum.Decomposition 𝓜] :
     ι → Submodule (ULift.{uLift} S) (ULift.{uLift} M) :=
   (((InternalGrading.ofDecomposition 𝓜).restrictScalars (ULift.{uLift} S)).map
     (ULift.moduleEquiv : ULift.{uLift} M ≃ₗ[ULift.{uLift} S] M).symm).piece
 
 /-- Membership in the lifted grading is membership of the underlying element. -/
-theorem mem_uliftGrading_iff (𝓜 : ι → Submodule S M) [GradedAlgebra 𝓜]
+theorem mem_uliftGrading_iff (𝓜 : ι → Submodule S M) [DirectSum.Decomposition 𝓜]
     (p : ι) (x : ULift.{uLift} M) :
     x ∈ uliftGrading.{uR, uA, uLift} 𝓜 p ↔ x.down ∈ 𝓜 p := by
   rw [uliftGrading, InternalGrading.mem_map_ulift_piece_iff,
     InternalGrading.mem_restrictScalars_piece, InternalGrading.ofDecomposition_piece]
+
+end Module
+
+section Algebra
+
+variable [Semiring M] [Algebra S M] [AddMonoid ι]
+
+attribute [local instance] ULift.algebra'
 
 /-- The lifted grading carries the transported graded algebra structure. -/
 noncomputable instance uliftGradedAlgebra (𝓜 : ι → Submodule S M) [GradedAlgebra 𝓜] :
@@ -64,5 +73,7 @@ noncomputable instance uliftGradedAlgebra (𝓜 : ι → Submodule S M) [GradedA
     intro i j a b ha hb
     rw [mem_uliftGrading_iff] at ha hb ⊢
     exact SetLike.GradedMul.mul_mem ha hb
+
+end Algebra
 
 end TauCeti

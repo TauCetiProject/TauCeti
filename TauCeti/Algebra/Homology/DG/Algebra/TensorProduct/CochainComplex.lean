@@ -452,11 +452,9 @@ theorem _root_.TauCeti.dgTensorCochainIso_natural (f : DGAlgHom hM hP)
       (ulift.{uR, uB, uD, max uR uA uB uC uD uLift} g)),
     reassoc_of% (gradedTensorULiftCochainIso_natural.{uR, uA, uB, uLift, uC, uD} f g)]
   simp only [Iso.symm_hom]
-  slice_lhs 4 5 =>
-    rw [uliftCochainIso_inv_natural.{uR, max uA uB, max uC uD, uLift}
-      (dgTensorMap f g)]
+  rw [uliftCochainIso_inv_natural.{uR, max uA uB, max uC uD, uLift} (dgTensorMap f g)]
 
-universe vR vE vF vG vH vExtra
+universe vR vE vF vG vH vExtra vQF vQG
 
 /-- The signed tensor product preserves quasi-isomorphisms over a commutative semisimple ring (for
 instance a field), with independent carrier universes and no boundedness or finite-dimensionality
@@ -473,9 +471,18 @@ theorem _root_.TauCeti.quasiIso_toCochainMap_dgTensorMap {k : Type vR} {E : Type
     {hE : IsDGAlgebra ℰ dE} {hF : IsDGAlgebra ℱ dF}
     {hG : IsDGAlgebra 𝒢 dG} {hH : IsDGAlgebra ℋ dH}
     (f : DGAlgHom hE hG) (g : DGAlgHom hF hH)
-    [QuasiIso f.toCochainMap.{vR, vE, vG, max vR vF vH vExtra}]
-    [QuasiIso g.toCochainMap.{vR, vF, vH, max vR vE vG vExtra}] :
+    [QuasiIso f.toCochainMap.{vR, vE, vG, vQF}] [QuasiIso g.toCochainMap.{vR, vF, vH, vQG}] :
     QuasiIso (dgTensorMap f g).toCochainMap.{vR, max vE vF, max vG vH, max vR vExtra} := by
+  -- Move both hypotheses to the common lift universe used below; the quasi-isomorphism property
+  -- does not depend on the lift (`DGAlgHom.quasiIso_toCochainMap_iff`).
+  have hf₀ : QuasiIso f.toCochainMap.{vR, vE, vG, 0} :=
+    (DGAlgHom.quasiIso_toCochainMap_iff.{vR, vE, vG, 0, vQF} f).1 inferInstance
+  have hg₀ : QuasiIso g.toCochainMap.{vR, vF, vH, 0} :=
+    (DGAlgHom.quasiIso_toCochainMap_iff.{vR, vF, vH, 0, vQG} g).1 inferInstance
+  have : QuasiIso f.toCochainMap.{vR, vE, vG, max vR vF vH vExtra} :=
+    (DGAlgHom.quasiIso_toCochainMap_iff.{vR, vE, vG, 0, max vR vF vH vExtra} f).2 hf₀
+  have : QuasiIso g.toCochainMap.{vR, vF, vH, max vR vE vG vExtra} :=
+    (DGAlgHom.quasiIso_toCochainMap_iff.{vR, vF, vH, 0, max vR vE vG vExtra} g).2 hg₀
   have : IsSemisimpleRing (ULift.{max vR vE vF vG vH vExtra} k) :=
     (ULift.ringEquiv : ULift.{max vR vE vF vG vH vExtra} k ≃+* k).symm.isSemisimpleRing
   let F := ModuleCat.restrictScalars
@@ -493,7 +500,7 @@ theorem _root_.TauCeti.quasiIso_toCochainMap_dgTensorMap {k : Type vR} {E : Type
         f.toCochainMap.{vR, vE, vG, max vR vF vH vExtra})
       ((F.mapHomologicalComplex (ComplexShape.up ℤ)).map
         g.toCochainMap.{vR, vF, vH, max vR vE vG vExtra})) :=
-    CochainComplex.quasiIso_tensorHom_of_isSemisimpleRing _ _
+    HomologicalComplex.quasiIso_tensorHom_of_isSemisimpleRing _ _
   have hcomp : QuasiIso
       ((dgTensorCochainIso.{vR, vE, vF, max vG vH vExtra} hE hF).hom ≫
         (F.mapHomologicalComplex (ComplexShape.up ℤ)).map

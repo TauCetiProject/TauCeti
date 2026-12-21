@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.Algebra.Homology.Homotopy
 import Mathlib.Algebra.Homology.Additive
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.Algebra.Homology.QuasiIso
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.Algebra.Homology.HomotopyCategory.HomComplex
 import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Basic
@@ -755,5 +757,61 @@ theorem gradedCochainComplexMap_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P)
     -- this is the component formula recorded by `gradedCochainComplexMap_f_apply`.
     change g (f x.val) = g (f x.val)
     rfl
+
+
+section ULiftIndependence
+
+universe uW
+
+/-- Lifting the universe of a module twice is lifting it once, naturally in the module. -/
+private noncomputable def uliftFunctorCompIso :
+    ModuleCat.uliftFunctor.{uExtra, uM} R ⋙ ModuleCat.uliftFunctor.{uW, max uM uExtra} R ≅
+      ModuleCat.uliftFunctor.{max uExtra uW, uM} R :=
+  NatIso.ofComponents (fun X ↦ LinearEquiv.toModuleIso
+    ((ULift.moduleEquiv.trans ULift.moduleEquiv).trans ULift.moduleEquiv.symm)) (by
+    intro X Y g
+    ext x
+    -- Both composites lower `x` through the two lifts, apply `g`, and lift once.
+    rfl)
+
+/-- Lifting the universe of the lifted graded cochain complex once more is the lifted complex in
+the larger universe. -/
+private noncomputable def gradedCochainComplexLiftULiftIso :
+    ((ModuleCat.uliftFunctor.{uW, max uM uExtra} R).mapHomologicalComplex
+      (ComplexShape.up ℤ)).obj (gradedCochainComplexLift.{uR, uM, uExtra} ℳ dM hdeg hsq) ≅
+      gradedCochainComplexLift.{uR, uM, max uExtra uW} ℳ dM hdeg hsq := by
+  unfold gradedCochainComplexLift
+  exact (Functor.mapHomologicalComplexCompIso
+    (uliftFunctorCompIso.{uR, uM, uExtra, uW} (R := R)) (ComplexShape.up ℤ)).app
+      (gradedCochainComplex ℳ dM hdeg hsq)
+
+variable {N : Type uN} [AddCommGroup N] [Module R N]
+  {𝒩 : ℤ → Submodule R N} {dN : N →ₗ[R] N}
+  {hdegN : LinearMap.IsHomogeneous dN 𝒩 𝒩 1}
+  {hsqN : ∀ p (x : 𝒩 p), dN (dN x) = 0}
+
+/-- Whether the induced map of lifted graded cochain complexes is a quasi-isomorphism does not
+depend on the universe it is lifted to. -/
+theorem quasiIso_gradedCochainComplexMap_iff (f : M →ₗ[R] N)
+    (hf : LinearMap.IsHomogeneous f ℳ 𝒩 0)
+    (hcomm : ∀ p (x : ℳ p), dN (f x) = f (dM x)) :
+    QuasiIso (gradedCochainComplexMap.{uR, uM, max uExtra uW, uN} (hdeg := hdeg) (hsq := hsq)
+      (hdegN := hdegN) (hsqN := hsqN) f hf hcomm) ↔
+      QuasiIso (gradedCochainComplexMap.{uR, uM, uExtra, uN} (hdeg := hdeg) (hsq := hsq)
+        (hdegN := hdegN) (hsqN := hsqN) f hf hcomm) := by
+  rw [← HomologicalComplex.quasiIso_map_iff_of_preservesHomology _
+    (ModuleCat.uliftFunctor.{uW, max uM uN uExtra} R)]
+  refine quasiIso_iff_of_arrow_mk_iso _ _ (Arrow.isoMk
+    (gradedCochainComplexLiftULiftIso.{uR, uM, max uN uExtra, uW}).symm
+    (gradedCochainComplexLiftULiftIso.{uR, uN, max uM uExtra, uW}).symm ?_)
+  apply HomologicalComplex.hom_ext
+  intro n
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  -- Both composites lower `x` through the lifts, apply `f`, and lift again.
+  rfl
+
+end ULiftIndependence
 
 end TauCeti

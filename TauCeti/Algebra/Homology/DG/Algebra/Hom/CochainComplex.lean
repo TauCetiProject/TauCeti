@@ -113,6 +113,19 @@ theorem toCochainMap_comp (g : DGAlgHom hB hC) (f : DGAlgHom hA hB) :
     _ = f.toCochainMap.{uR, uA, uB, max uC uExtra} ≫ g.toCochainMap.{uR, uB, uC, max uA uExtra} :=
       gradedCochainComplexMap_comp _ _ _ _ _ _
 
+section ULiftIndependence
+
+universe uU uW
+
+/-- Whether a DG algebra map induces a quasi-isomorphism of underlying cochain complexes does not
+depend on the universe the complexes are lifted to. -/
+theorem quasiIso_toCochainMap_iff (f : DGAlgHom hA hB) :
+    QuasiIso f.toCochainMap.{uR, uA, uB, max uU uW} ↔ QuasiIso f.toCochainMap.{uR, uA, uB, uU} := by
+  unfold toCochainMap
+  exact quasiIso_gradedCochainComplexMap_iff _ _ _
+
+end ULiftIndependence
+
 section NativeCochainMap
 
 variable {B₀ : Type uA} [Ring B₀] [Algebra R B₀]
