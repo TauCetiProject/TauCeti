@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
-import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 
 /-!
 # The conditional Cauchy–Schwarz inequality
@@ -18,9 +18,11 @@ For square-integrable real functions `u` and `v`, almost everywhere
 values in a Banach space is `‖E[u • f | m]‖² ≤ E[u² | m] E[‖f‖² | m]`. The measure is arbitrary and
 `m` need not be a sub-σ-algebra: in the degenerate cases the conditional expectations vanish.
 
-For a finite measure they bound the conditional mean of `f` on a set `A` by the conditional
-probability of `A` and the conditional second moment of `f` on `A`:
-`‖E[1_A f | m]‖² ≤ P[A | m] E[1_A ‖f‖² | m]`.
+They bound the conditional mean of `f` on a null-measurable set `A` of finite measure by the
+conditional probability of `A` and the conditional second moment of `f` on `A`:
+`‖E[1_A f | m]‖² ≤ P[A | m] E[1_A ‖f‖² | m]`. For a finite measure and a conditionally centered `f`,
+that is `E[f | m] = 0`, the bound improves to
+`‖E[1_A f | m]‖² ≤ P[A | m] P[Aᶜ | m] E[‖f‖² | m]`.
 
 ## Main results
 
@@ -28,6 +30,8 @@ probability of `A` and the conditional second moment of `f` on `A`:
 * `MeasureTheory.MemLp.norm_condExp_smul_sq_le`: the inequality for the product of a real function
   and a Banach-valued function.
 * `MeasureTheory.MemLp.norm_condExp_indicator_sq_le`: the inequality on a set.
+* `MeasureTheory.MemLp.norm_condExp_indicator_sq_le_mul`: the inequality on a set, for a
+  conditionally centered function.
 
 ## Provenance
 
@@ -40,6 +44,7 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 public section
 
 open Set
+open scoped ENNReal
 
 namespace MeasureTheory.MemLp
 
@@ -78,11 +83,12 @@ theorem condExp_mul_sq_le {u v : Ω → ℝ} (hu : MemLp u 2 P) (hv : MemLp v 2 
   rw [discrim] at h_disc
   linarith
 
+variable [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {f : Ω → F} {A : Set Ω}
+
 /-- **Conditional Cauchy–Schwarz inequality** for the product of a real function `u` and a function
 `f` with values in a Banach space, both square integrable:
 `‖E[u • f | m]‖² ≤ E[u² | m] E[‖f‖² | m]` almost everywhere. -/
-theorem norm_condExp_smul_sq_le [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    {u : Ω → ℝ} {f : Ω → F} (hu : MemLp u 2 P) (hf : MemLp f 2 P) :
+theorem norm_condExp_smul_sq_le {u : Ω → ℝ} (hu : MemLp u 2 P) (hf : MemLp f 2 P) :
     ∀ᵐ ω ∂P, ‖P[u • f | m] ω‖ ^ 2 ≤ P[u ^ 2 | m] ω * P[fun ω ↦ ‖f ω‖ ^ 2 | m] ω := by
   have h_norm : (fun ω ↦ ‖(u • f) ω‖) = (fun ω ↦ ‖u ω‖) * fun ω ↦ ‖f ω‖ := by
     ext ω
@@ -96,22 +102,53 @@ theorem norm_condExp_smul_sq_le [NormedAddCommGroup F] [NormedSpace ℝ F] [Comp
   rw [h_sq] at h2
   exact (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans h2
 
-/-- **Conditional Cauchy–Schwarz inequality on a set**: for a square-integrable `f` and a set `A`,
-`‖E[1_A f | m]‖² ≤ P[A | m] E[1_A ‖f‖² | m]` almost everywhere. -/
-theorem norm_condExp_indicator_sq_le [IsFiniteMeasure P] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [CompleteSpace F] {f : Ω → F} (hf : MemLp f 2 P) {A : Set Ω} (hA : NullMeasurableSet A P) :
+/-- **Conditional Cauchy–Schwarz inequality on a set**: for a square-integrable `f` and a
+null-measurable set `A` of finite measure, `‖E[1_A f | m]‖² ≤ P[A | m] E[1_A ‖f‖² | m]` almost
+everywhere. -/
+theorem norm_condExp_indicator_sq_le (hf : MemLp f 2 P) (hA : NullMeasurableSet A P)
+    (hPA : P A ≠ ∞) :
     ∀ᵐ ω ∂P, ‖P[A.indicator f | m] ω‖ ^ 2 ≤
       P[A.indicator (1 : Ω → ℝ) | m] ω * P[A.indicator fun ω ↦ ‖f ω‖ ^ 2 | m] ω := by
-  have h := ((memLp_const (1 : ℝ)).indicator hA).norm_condExp_smul_sq_le (m := m) (hf.indicator hA)
-  have h1 : A.indicator (fun _ ↦ (1 : ℝ)) • A.indicator f = A.indicator f := by
-    ext ω
-    by_cases hω : ω ∈ A <;> simp [hω]
-  have h2 : A.indicator (fun _ ↦ (1 : ℝ)) ^ 2 = A.indicator (1 : Ω → ℝ) := by
-    ext ω
-    by_cases hω : ω ∈ A <;> simp [hω]
-  have h3 : (fun ω ↦ ‖A.indicator f ω‖ ^ 2) = A.indicator fun ω ↦ ‖f ω‖ ^ 2 := by
-    ext ω
-    by_cases hω : ω ∈ A <;> simp [hω]
+  have hA1 : MemLp (A.indicator (1 : Ω → ℝ)) 2 P := memLp_indicator_const 2 hA 1 (.inr hPA)
+  have h := hA1.norm_condExp_smul_sq_le (m := m) (hf.indicator hA)
+  have h1 : A.indicator (1 : Ω → ℝ) • A.indicator f = A.indicator f := funext fun ω ↦ by
+    simpa [indicator_indicator] using
+      (indicator_smul_apply_left A (1 : Ω → ℝ) (A.indicator f) ω).symm
+  have h2 : A.indicator (1 : Ω → ℝ) ^ 2 = A.indicator 1 := by
+    rw [sq, ← inter_indicator_one, inter_self]
+  have h3 : (fun ω ↦ ‖A.indicator f ω‖ ^ 2) = A.indicator fun ω ↦ ‖f ω‖ ^ 2 :=
+    (indicator_comp_of_zero (g := fun x : F ↦ ‖x‖ ^ 2) (by simp)).symm
   rwa [h1, h2, h3] at h
+
+/-- **Conditional Cauchy–Schwarz inequality on a set, for a centered function**: for a finite
+measure, a square-integrable `f` with `E[f | m] = 0` and a null-measurable set `A`,
+`‖E[1_A f | m]‖² ≤ P[A | m] P[Aᶜ | m] E[‖f‖² | m]` almost everywhere. -/
+theorem norm_condExp_indicator_sq_le_mul [IsFiniteMeasure P] (hf : MemLp f 2 P)
+    (hf_cond : P[f | m] =ᵐ[P] 0) (hA : NullMeasurableSet A P) :
+    ∀ᵐ ω ∂P, ‖P[A.indicator f | m] ω‖ ^ 2 ≤ P[A.indicator (1 : Ω → ℝ) | m] ω *
+      P[Aᶜ.indicator (1 : Ω → ℝ) | m] ω * P[fun ω ↦ ‖f ω‖ ^ 2 | m] ω := by
+  by_cases hm : m ≤ mΩ
+  swap; · simp [condExp_of_not_le hm]
+  have hfi : Integrable f P := hf.integrable one_le_two
+  have hf2 : Integrable (fun ω ↦ ‖f ω‖ ^ 2) P := hf.integrable_norm_pow two_ne_zero
+  have h_add := condExp_add (μ := P) (hfi.indicator₀ hA) (hfi.indicator₀ hA.compl) m
+  have h_add2 := condExp_add (μ := P) (hf2.indicator₀ hA) (hf2.indicator₀ hA.compl) m
+  rw [indicator_self_add_compl] at h_add h_add2
+  filter_upwards [hf.norm_condExp_indicator_sq_le (m := m) hA (measure_ne_top P A),
+    hf.norm_condExp_indicator_sq_le (m := m) hA.compl (measure_ne_top P Aᶜ), h_add, h_add2,
+    hf_cond, TauCeti.condExp_indicator_one_add_compl hm hA,
+    condExp_nonneg (μ := P) (m := m) (ae_of_all _ (indicator_nonneg (s := A) fun ω _ ↦
+      zero_le_one (α := ℝ))),
+    condExp_nonneg (μ := P) (m := m) (ae_of_all _ (indicator_nonneg (s := Aᶜ) fun ω _ ↦
+      zero_le_one (α := ℝ)))] with ω h1 h2 h3 h4 h5 h6 ha hb
+  -- `E[1_{Aᶜ} f | m] = - E[1_A f | m]`, so both bounds hold for `E[1_A f | m]`.
+  rw [h5, Pi.add_apply, Pi.zero_apply, eq_comm, add_comm] at h3
+  rw [eq_neg_of_add_eq_zero_left h3, norm_neg] at h2
+  rw [h4, Pi.add_apply]
+  set x := ‖P[A.indicator f | m] ω‖ ^ 2
+  calc x = P[Aᶜ.indicator (1 : Ω → ℝ) | m] ω * x + P[A.indicator (1 : Ω → ℝ) | m] ω * x := by
+        rw [← add_mul, add_comm, h6, one_mul]
+    _ ≤ _ := add_le_add (mul_le_mul_of_nonneg_left h1 hb) (mul_le_mul_of_nonneg_left h2 ha)
+    _ = _ := by ring
 
 end MeasureTheory.MemLp
