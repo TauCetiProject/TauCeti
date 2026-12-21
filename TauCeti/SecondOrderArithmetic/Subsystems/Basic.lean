@@ -412,7 +412,7 @@ end BasicAxioms
 section Schemes
 
 /-- Semantics of the second-order induction axiom `setInd`. -/
-theorem satisfies_setInd :
+@[simp] theorem satisfies_setInd :
     M ⊨ setInd ↔
       ∀ X : CodedSet M, L2.zero ∈ X → (∀ x : N, x ∈ X → L2.add x L2.one ∈ X) →
         ∀ x : N, x ∈ X := by
@@ -420,7 +420,7 @@ theorem satisfies_setInd :
 
 /-- Semantic characterization of an induction instance `indInstance φ`: for all parameters, if
 `φ` holds at `0` and is preserved by successor, then it holds everywhere. -/
-theorem satisfies_indInstance {n s : ℕ} (φ : BareFormula L2 (n + 1) s) :
+@[simp] theorem satisfies_indInstance {n s : ℕ} (φ : BareFormula L2 (n + 1) s) :
     M ⊨ indInstance φ ↔
       ∀ (ρ : Fin n → N) (σ : Fin s → CodedSet M),
         φ.Realize M (Fin.snoc ρ L2.zero) σ →
@@ -431,7 +431,7 @@ theorem satisfies_indInstance {n s : ℕ} (φ : BareFormula L2 (n + 1) s) :
 
 /-- Semantic characterization of a comprehension instance `caInstance φ`: for all parameters,
 the set defined by `φ` is coded in `M`. -/
-theorem satisfies_caInstance {n s : ℕ} (φ : BareFormula L2 (n + 1) s) :
+@[simp] theorem satisfies_caInstance {n s : ℕ} (φ : BareFormula L2 (n + 1) s) :
     M ⊨ caInstance φ ↔
       ∀ (ρ : Fin n → N) (σ : Fin s → CodedSet M),
         ∃ X : CodedSet M, ∀ x : N, x ∈ X ↔ φ.Realize M (Fin.snoc ρ x) σ := by
@@ -439,7 +439,7 @@ theorem satisfies_caInstance {n s : ℕ} (φ : BareFormula L2 (n + 1) s) :
 
 /-- Semantic characterization of a `Δ⁰ₖ` comprehension instance `deltaCAInstance φ ψ`: for all
 parameters at which `φ` and `ψ` agree, the set defined by `φ` is coded in `M`. -/
-theorem satisfies_deltaCAInstance {n s : ℕ} (φ ψ : BareFormula L2 (n + 1) s) :
+@[simp] theorem satisfies_deltaCAInstance {n s : ℕ} (φ ψ : BareFormula L2 (n + 1) s) :
     M ⊨ deltaCAInstance φ ψ ↔
       ∀ (ρ : Fin n → N) (σ : Fin s → CodedSet M),
         (∀ x : N, φ.Realize M (Fin.snoc ρ x) σ ↔ ψ.Realize M (Fin.snoc ρ x) σ) →
@@ -449,7 +449,7 @@ theorem satisfies_deltaCAInstance {n s : ℕ} (φ ψ : BareFormula L2 (n + 1) s)
 /-- Semantic characterization of a separation instance `sepInstance φ₀ φ₁`: for all parameters
 at which `φ₀` and `φ₁` are never simultaneously true, some coded set contains every `x`
 satisfying `φ₀` and no `x` satisfying `φ₁`. -/
-theorem satisfies_sepInstance {n s : ℕ} (φ₀ φ₁ : BareFormula L2 (n + 1) s) :
+@[simp] theorem satisfies_sepInstance {n s : ℕ} (φ₀ φ₁ : BareFormula L2 (n + 1) s) :
     M ⊨ sepInstance φ₀ φ₁ ↔
       ∀ (ρ : Fin n → N) (σ : Fin s → CodedSet M),
         (¬ ∃ x : N, φ₀.Realize M (Fin.snoc ρ x) σ ∧ φ₁.Realize M (Fin.snoc ρ x) σ) →
@@ -460,7 +460,7 @@ theorem satisfies_sepInstance {n s : ℕ} (φ₀ φ₁ : BareFormula L2 (n + 1) 
 /-- Semantic characterization of a bounding instance `boundInstance φ`: for all parameters and
 all `z`, if every `x < z` has a witness `y` with `φ(x, y)`, then the witnesses can be chosen
 below a common bound `w`. -/
-theorem satisfies_boundInstance {n s : ℕ} (φ : BareFormula L2 (n + 2) s) :
+@[simp] theorem satisfies_boundInstance {n s : ℕ} (φ : BareFormula L2 (n + 2) s) :
     M ⊨ boundInstance φ ↔
       ∀ (ρ : Fin n → N) (σ : Fin s → CodedSet M) (z : N),
         (∀ x : N, L2.lt x z → ∃ y : N, φ.Realize M (Fin.snoc (Fin.snoc ρ x) y) σ) →
@@ -490,11 +490,11 @@ section Relations
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 
-/-- `Δ⁰ₖ` comprehension implies `Σ⁰₀` comprehension: a `Σ⁰₀` formula is both `Σ⁰ₖ` and `Π⁰ₖ`,
-so `Δ⁰ₖ` comprehension applies to it. -/
+/-- `Δ⁰ₖ` comprehension implies `Σ⁰₀` comprehension, for every `k`. -/
 theorem models_sigma0kCA_zero_of_models_delta0kCA {k : ℕ} (h : M ⊨ delta0kCA k) :
     M ⊨ sigma0kCA 0 := by
   refine models_sigma0kCA_iff.mpr fun n s φ hφ => ?_
+  -- A `Σ⁰₀` formula is both `Σ⁰ₖ` and `Π⁰ₖ`, so `Δ⁰ₖ` comprehension applies to it.
   have h₀ : φ.IsSigma00 := BoundedFormula.isArithLevel_zero_iff.mp hφ
   have hca := (M.satisfies_deltaCAInstance φ φ).mp
     (models_delta0kCA_iff.mp h n s φ φ (.of_isSigma00 h₀) (.of_isSigma00 h₀))
@@ -508,9 +508,9 @@ theorem models_sigma0kCA_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kCA
 theorem models_sigma0kInd_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kInd 0 :=
   (models_RCA0_iff.mp hM).2.1.mono (sigma0kInd_mono zero_le_one)
 
-/-- `Σ⁰ₖ` induction implies the second-order induction axiom: `setInd` is the `Σ⁰₀` induction
-instance for the formula `x ∈ X` with set parameter `X`. -/
+/-- `Σ⁰ₖ` induction implies the second-order induction axiom `setInd`, for every `k`. -/
 theorem models_setInd_of_models_sigma0kInd {k : ℕ} (h : M ⊨ sigma0kInd k) : M ⊨ setInd := by
+  -- `setInd` is the `Σ⁰₀` induction instance for `x ∈ X` with set parameter `X`.
   let φ : BareFormula L2 1 1 := BoundedFormula.bdMem (&(Fin.last 0)) 0
   have hφ : φ.IsSigma0 k := .of_isSigma00 (by simp [φ])
   have hind := (M.satisfies_indInstance φ).mp (models_sigma0kInd_iff.mp h 0 1 φ hφ)
@@ -522,12 +522,11 @@ theorem models_setInd_of_models_sigma0kInd {k : ℕ} (h : M ⊨ sigma0kInd k) : 
 theorem models_setInd_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ setInd :=
   models_setInd_of_models_sigma0kInd (models_RCA0_iff.mp hM).2.1
 
-/-- Every model of `ACA₀` satisfies the induction instance of every arithmetical formula:
-arithmetical comprehension turns the formula into a coded set, to which `setInd` applies
-[S, III.1]. -/
-theorem satisfies_indInstance_of_models_ACA0 (hM : M ⊨ ACA0) {n s : ℕ}
-    {φ : BareFormula L2 (n + 1) s} (hφ : φ.IsArithmetical) : M ⊨ indInstance φ := by
-  obtain ⟨-, hInd, hCA⟩ := models_ACA0_iff.mp hM
+/-- Every model of `setInd` and arithmetical comprehension, in particular every model of
+`ACA₀`, satisfies the induction instance of every arithmetical formula [S, III.1]. -/
+theorem satisfies_indInstance_of_models_arithCA (hInd : M ⊨ setInd) (hCA : M ⊨ arithCA)
+    {n s : ℕ} {φ : BareFormula L2 (n + 1) s} (hφ : φ.IsArithmetical) : M ⊨ indInstance φ := by
+  -- Arithmetical comprehension turns `φ` into a coded set, to which `setInd` applies.
   refine (M.satisfies_indInstance φ).mpr fun ρ σ h0 hs x => ?_
   obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ).mp (models_arithCA_iff.mp hCA n s φ hφ) ρ σ
   exact (hX x).mp <| (M.satisfies_setInd).mp hInd X ((hX _).mpr h0)
@@ -535,10 +534,10 @@ theorem satisfies_indInstance_of_models_ACA0 (hM : M ⊨ ACA0) {n s : ℕ}
 
 /-- Every model of `ACA₀` is a model of `RCA₀` [S, III.1]. -/
 theorem models_RCA0_of_models_ACA0 (hM : M ⊨ ACA0) : M ⊨ RCA0 := by
-  obtain ⟨hBasic, -, hCA⟩ := models_ACA0_iff.mp hM
+  obtain ⟨hBasic, hInd, hCA⟩ := models_ACA0_iff.mp hM
   refine models_RCA0_iff.mpr ⟨hBasic, ?_, ?_⟩
   · exact models_sigma0kInd_iff.mpr fun n s φ hφ =>
-      satisfies_indInstance_of_models_ACA0 hM hφ.isSetQF
+      satisfies_indInstance_of_models_arithCA hInd hCA hφ.isSetQF
   · refine models_delta0kCA_iff.mpr fun n s φ ψ hφ _ => ?_
     have hca := (M.satisfies_caInstance φ).mp (models_arithCA_iff.mp hCA n s φ hφ.isSetQF)
     exact (M.satisfies_deltaCAInstance φ ψ).mpr fun ρ σ _ => hca ρ σ
