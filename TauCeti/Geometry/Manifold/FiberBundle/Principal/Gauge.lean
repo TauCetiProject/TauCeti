@@ -143,6 +143,8 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
   fibre of the base point.
 * `TauCeti.PrincipalBundle.gaugeMap_gaugeOfEquivariant`, `gaugeMap_injective`: gauge functions
   correspond to the equivariant automorphisms covering the identity.
+* `TauCeti.PrincipalBundle.exists_gaugeMap_eq`: a smooth equivariant self-map of the total space
+  covering the identity of the base is the map of a gauge function.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap`: the gauge group acts on
   connection forms.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_apply_sub_mpullback_apply`:
@@ -626,6 +628,38 @@ theorem gaugeMap_gaugeOfEquivariant (f : ∀ b, P b → P b)
   obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
   rw [gaugeMap_apply, gaugeOfEquivariant_apply_homeomorph, ManifoldTotalSpace.smul_homeomorph,
     ManifoldTotalSpace.fiberwiseMap_homeomorph, division_eq_iff.mp rfl]
+
+/-- **Equivariant self-maps over the base are gauge transformations**: a smooth map `Φ` of the
+charted total space covering the identity of the base, with `Φ (x · g) = Φ(x) · g`, is
+`x ↦ x · u(x)` for a gauge function `u`. -/
+theorem exists_gaugeMap_eq {Φ : ManifoldTotalSpace G P → ManifoldTotalSpace G P}
+    (hΦ : ContMDiff (IB.prod IG) (IB.prod IG) ∞ Φ)
+    (hproj : ∀ x, ManifoldTotalSpace.proj G P (Φ x) = ManifoldTotalSpace.proj G P x)
+    (hΦg : ∀ (g : G) x, Φ (op g • x) = op g • Φ x) :
+    ∃ u : gaugeGroup G P IB IG, gaugeMap (u : ManifoldTotalSpace G P → G) = Φ := by
+  -- Read `Φ` as a fibrewise map `f`; it is equivariant, so `Φ` is the map of
+  -- `gaugeOfEquivariant f`.
+  have (p : TotalSpace G P) : Nonempty (P p.proj) := ⟨p.snd⟩
+  obtain ⟨f, hf⟩ := ManifoldTotalSpace.exists_eqOn_homeomorph_mk (F := G) (f := TotalSpace.proj)
+    (q := fun p ↦ Φ (ManifoldTotalSpace.homeomorph G P p)) (s := Set.univ)
+    fun p _ ↦ (hproj _).trans (congrArg TotalSpace.proj (Homeomorph.symm_apply_apply _ p))
+  have hfΦ : ManifoldTotalSpace.fiberwiseMap (F := G) (F' := G) (fun b p ↦ f ⟨b, p⟩) = Φ := by
+    funext y
+    obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective y
+    rw [ManifoldTotalSpace.fiberwiseMap_homeomorph]
+    exact hf (Set.mem_univ p)
+  have hfg (b : B) (h : G) (p : P b) : f ⟨b, op h • p⟩ = op h • f ⟨b, p⟩ := by
+    refine TotalSpace.mk_inj.1 ((ManifoldTotalSpace.homeomorph G P).injective ?_)
+    calc ManifoldTotalSpace.homeomorph G P ⟨b, f ⟨b, op h • p⟩⟩
+        = Φ (ManifoldTotalSpace.homeomorph G P ⟨b, op h • p⟩) := hf (Set.mem_univ ⟨b, op h • p⟩)
+      _ = op h • Φ (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) := by
+        rw [← hΦg, ManifoldTotalSpace.smul_homeomorph]
+      _ = op h • ManifoldTotalSpace.homeomorph G P ⟨b, f ⟨b, p⟩⟩ :=
+        congrArg (op h • ·) (hf (Set.mem_univ ⟨b, p⟩)).symm
+      _ = ManifoldTotalSpace.homeomorph G P ⟨b, op h • f ⟨b, p⟩⟩ :=
+        ManifoldTotalSpace.smul_homeomorph _ _
+  exact ⟨gaugeOfEquivariant (fun b p ↦ f ⟨b, p⟩) hfg (hfΦ ▸ hΦ),
+    (gaugeMap_gaugeOfEquivariant _ _ _).trans hfΦ⟩
 
 end Automorphism
 
