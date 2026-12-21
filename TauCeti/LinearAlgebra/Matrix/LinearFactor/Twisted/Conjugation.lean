@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.LinearFactor.TwistedStep
+public import TauCeti.LinearAlgebra.Matrix.LinearFactor.Twisted.Step
 
 /-!
 # Change of basis for twisted matrix factorizations
@@ -68,13 +68,13 @@ section Steps
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ} [NeZero d]
 
 /-- Simultaneous conjugation preserves and reflects the forward step domain. -/
-theorem canSchlesingerStep_units_conj_iff (G : (Matrix n n K)ˣ) (q : Kˣ)
+@[simp] theorem canSchlesingerStep_units_conj_iff (G : (Matrix n n K)ˣ) (q : Kˣ)
     (L : (Matrix n n K)ˣ) (i : Fin d) (X : Fin d → Matrix n n K) :
     q.CanSchlesingerStep (G * L * G⁻¹) i
-        (fun j ↦ (G : Matrix n n K) * X j * (↑G⁻¹ : Matrix n n K)) ↔
+        (fun j ↦ (G : Matrix n n K) * X j * (G : Matrix n n K)⁻¹) ↔
       q.CanSchlesingerStep L i X := by
-  rw [canSchlesingerStep_iff, canSchlesingerStep_iff, ← twistedWindow_units_conj,
-    List.canWordFactorSwap_units_conj_iff]
+  rw [← Matrix.coe_units_inv, canSchlesingerStep_iff, canSchlesingerStep_iff,
+    ← twistedWindow_units_conj, List.canWordFactorSwap_units_conj_iff]
 
 /-- The forward Schlesinger step commutes with simultaneous conjugation. -/
 theorem schlesingerStep_units_conj (G : (Matrix n n K)ˣ) (q : Kˣ)
@@ -87,13 +87,13 @@ theorem schlesingerStep_units_conj (G : (Matrix n n K)ˣ) (q : Kˣ)
     List.wordFactorSwap_units_conj, ← twistedWindow_units_conj, twistedWindow_schlesingerStep]
 
 /-- Simultaneous conjugation preserves and reflects the backward step domain. -/
-theorem canSchlesingerStepInv_units_conj_iff (G : (Matrix n n K)ˣ) (q : Kˣ)
+@[simp] theorem canSchlesingerStepInv_units_conj_iff (G : (Matrix n n K)ˣ) (q : Kˣ)
     (L : (Matrix n n K)ˣ) (i : Fin d) (X : Fin d → Matrix n n K) :
     q.CanSchlesingerStepInv (G * L * G⁻¹) i
-        (fun j ↦ (G : Matrix n n K) * X j * (↑G⁻¹ : Matrix n n K)) ↔
+        (fun j ↦ (G : Matrix n n K) * X j * (G : Matrix n n K)⁻¹) ↔
       q.CanSchlesingerStepInv L i X := by
-  rw [canSchlesingerStepInv_iff, canSchlesingerStepInv_iff, ← twistedWindow_units_conj,
-    List.canWordFactorSwap_units_conj_iff]
+  rw [← Matrix.coe_units_inv, canSchlesingerStepInv_iff, canSchlesingerStepInv_iff,
+    ← twistedWindow_units_conj, List.canWordFactorSwap_units_conj_iff]
 
 /-- The backward Schlesinger step commutes with simultaneous conjugation. -/
 theorem schlesingerStepInv_units_conj (G : (Matrix n n K)ˣ) (q : Kˣ)

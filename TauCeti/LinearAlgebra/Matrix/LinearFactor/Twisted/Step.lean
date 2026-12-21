@@ -431,6 +431,19 @@ theorem twistedWindow_eq_twistMatrix_addFinMod (q : Rˣ) (L : (Matrix n n R)ˣ)
   rw [← Int.addFinDiv_mul_add_addFinMod a k, add_comm, twistedSeq_add_mul,
     twistedSeq_coe_fin]
 
+/-- The window starting at `r - d`, for `r ≤ d`, reads the final `d - r` factors
+with the inverse twist, then the first `r` factors unchanged. -/
+theorem twistedWindow_of_le (q : Rˣ) (L : (Matrix n n R)ˣ)
+    {r : ℕ} (hr : r ≤ d) (C : Fin d → Matrix n n R) (k : Fin d) :
+    twistedWindow q L C ((r : ℤ) - d) d k =
+      if hlt : (k : ℕ) < d - r then twistMatrix q⁻¹ L⁻¹ (C ⟨r + k, by have := k.isLt; omega⟩)
+      else C ⟨(k : ℕ) - (d - r), by have := k.isLt; omega⟩ := by
+  have hk := k.isLt; split_ifs with hlt
+  · rw [twistedWindow_apply, show (r : ℤ) - d + k = ((⟨r + k, by omega⟩ : Fin d) : ℤ) - d
+      by simp; omega, twistedSeq_sub_period, twistedSeq_coe_fin]
+  · rw [twistedWindow_apply, show (r : ℤ) - d + k = ((⟨(k : ℕ) - (d - r), by omega⟩ : Fin d) : ℤ)
+      by simp; omega, twistedSeq_coe_fin]
+
 /-- Twisted windows compose by addition of arbitrary integer offsets. -/
 @[simp] theorem twistedWindow_twistedWindow (q : Rˣ) (L : (Matrix n n R)ˣ)
     (X : Fin d → Matrix n n R) (a b : ℤ) :

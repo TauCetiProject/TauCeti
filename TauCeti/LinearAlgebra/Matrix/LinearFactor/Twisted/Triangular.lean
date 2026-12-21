@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.LinearFactor.Triangular
-public import TauCeti.LinearAlgebra.Matrix.LinearFactor.TwistedStep
+public import TauCeti.LinearAlgebra.Matrix.LinearFactor.Twisted.Step
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
@@ -80,17 +80,6 @@ theorem blockTriangular_twistedWindow_iff {α : Type*} [LinearOrder α] {r : n �
   refine ⟨fun h j ↦ ?_, fun h ↦ blockTriangular_twistedWindow hL h⟩
   have ht := blockTriangular_twistedWindow (q := q) (a := -a) hL h j
   rwa [twistedWindow_twistedWindow, add_neg_cancel, twistedWindow_zero] at ht
-
-private theorem twistedWindow_of_le (q : Rˣ) (L : (Matrix n n R)ˣ)
-    {r : ℕ} (hr : r ≤ d) (C : Fin d → Matrix n n R) (k : Fin d) :
-    twistedWindow q L C ((r : ℤ) - d) d k =
-      if hlt : (k : ℕ) < d - r then twistMatrix q⁻¹ L⁻¹ (C ⟨r + k, by have := k.isLt; omega⟩)
-      else C ⟨(k : ℕ) - (d - r), by have := k.isLt; omega⟩ := by
-  have hk := k.isLt; split_ifs with hlt
-  · rw [twistedWindow_apply, show (r : ℤ) - d + k = ((⟨r + k, by omega⟩ : Fin d) : ℤ) - d
-      by simp; omega, twistedSeq_sub_period, twistedSeq_coe_fin]
-  · rw [twistedWindow_apply, show (r : ℤ) - d + k = ((⟨(k : ℕ) - (d - r), by omega⟩ : Fin d) : ℤ)
-      by simp; omega, twistedSeq_coe_fin]
 
 private theorem pairwise_diag_disjoint_twistedWindow {α : Type*} [LinearOrder α]
     {r : n → α} (hr : Function.Injective r) {q : Rˣ} {L : (Matrix n n R)ˣ} {t : ℕ} (ht : t ≤ d)
