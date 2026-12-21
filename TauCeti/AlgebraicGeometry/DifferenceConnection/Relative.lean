@@ -227,7 +227,7 @@ def enlargeIso {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.com
   asIso (restrictOpenHom h E.iso.hom)
 
 /-- The enlarged connection agrees with restriction of its isomorphism to a smaller open. -/
-theorem enlargeIso_hom_eq_restrictOpenHom {X : Scheme.{u}} (σ : X ⟶ X)
+@[simp] theorem enlargeIso_hom_eq_restrictOpenHom {X : Scheme.{u}} (σ : X ⟶ X)
     {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     (E : RelativeDifferenceConnection σ I) :
     (enlargeIso σ h E).hom = restrictOpenHom h E.iso.hom := (rfl)
@@ -335,7 +335,7 @@ def pullbackIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶
 
 /-- The pullback connection is obtained by pulling back its isomorphism on the complement
 and transporting along the comparison for the equivariant square. -/
-theorem pullbackIso_hom_eq_pullbackOpenHom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
+@[simp] theorem pullbackIso_hom_eq_pullbackOpenHom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
     (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData)
     (E : RelativeDifferenceConnection σ I) :
     (pullbackIso h hcomm I E).hom = pullbackOpenHom h (I.compl_support_comap h).le E.iso.hom ≫

@@ -122,9 +122,11 @@ def relativeOnPullback {B S X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (σ : X 
 /-- Arbitrary base change preserves relative effective Cartier pole divisors, with no flatness
 hypothesis on `g : S' ⟶ S` or `f : X ⟶ B`. -/
 lemma comap_mapSnd_mem_relativeOnPullback {B S S' X : Scheme.{u}}
-    (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S) (σ : X ⟶ X) [Flat σ] (hσ : σ ≫ f = f)
+    (f : X ⟶ B) (s : S ⟶ B) (s' : S' ⟶ B) (g : S' ⟶ S)
+    (hs : g ≫ s = s') (σ : X ⟶ X) [Flat σ] (hσ : σ ≫ f = f)
     {I : (Limits.pullback f s).IdealSheafData} (hI : I ∈ relativeOnPullback f s σ hσ) :
-    I.comap (Limits.pullback.mapSnd f s (g ≫ s) g rfl) ∈ relativeOnPullback f (g ≫ s) σ hσ := by
+    I.comap (Limits.pullback.mapSnd f s s' g hs) ∈ relativeOnPullback f s' σ hσ := by
+  subst s'
   rw [mem_relativeOnPullback_iff] at hI ⊢
   exact hI.comap_of_isPullback (isPullback_mapSnd_snd g s f)
 
@@ -872,6 +874,7 @@ target's pole complement. -/
     have hc := (HomRep.ofRegular F.pole_mem f).horizontal
     dsimp only [HomRep.ofRegular] at hc
     rw [enlarge_obj_iso, enlargeIso_hom_eq_restrictOpenHom] at hc
+    -- The sheaf of the enlarged source reduces to `E.conn.sheaf` by `enlarge_obj_sheaf`.
     erw [restrictOpenHom_trans] at hc
     exact hc
 
@@ -963,20 +966,30 @@ variable {X'' : Scheme.{u}} {σ'' : X'' ⟶ X''} {𝒟'' : PoleClass σ''}
         (CommSq.mk hp.symm)).w.symm (PoleClass.comap_comp_mem p q dp dq)).obj E) :=
   ofEnlarged (by simp [Scheme.IdealSheafData.comap_comp])
     (homMk ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E.conn.sheaf) (by
-      -- Expose the three open morphisms and paste their comparison squares vertically.
       dsimp only [Meromorphic.pullback, RelativeDifferenceConnection.enlarge,
         RelativeDifferenceConnection.pullback, mk_sheaf]
       simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
+      -- The enlarged source has the sheaf of the iterated pullback by `enlarge_obj_sheaf`.
       erw [enlargeIso_hom_eq_restrictOpenHom]
       simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
+      -- Pull back the inner open morphism and its comparison separately. The sheaf
+      -- projections of the intermediate connection reduce by `pullback_obj_sheaf`.
       erw [pullbackOpenHom_comp, pullbackOpenHom_map]
+      -- Push restriction through pullback and composition, using the same reduced
+      -- sheaves at the twice-comapped complement.
       erw [restrictOpenHom_comp, restrictOpenHom_comp, restrictOpenHom_map,
         restrictOpenHom_map, restrictOpenHom_pullbackOpenHom]
+      -- Collect the three comparison arrows under the open pullback. The iterated
+      -- pullback objects here are also the objects of the composite functors.
       erw [Category.assoc (pullbackOpenHom _ _ _ ≫ _) _ _,
         Category.assoc (pullbackOpenHom _ _ _) _ _,
         ← Functor.map_comp, ← Functor.map_comp]
+      -- Paste the equivariance squares before restricting. Their source and target
+      -- are the reduced sheaves of the iterated and composite pullbacks.
       erw [pullbackCompIsoOfCommSq_vert_comp_inv_app (CommSq.mk hq.symm) (CommSq.mk hp.symm),
         Functor.map_comp, ← Category.assoc (pullbackOpenHom _ _ _) _ _]
+      -- Compose the base maps. The restriction uses the composite-comap open on
+      -- the left, transported from the twice-comapped open by the enlargement.
       erw [pullbackOpenHom_comp_base,
         Category.assoc ((FiniteLocallyFreeSheaf.pullback _).map _) _ _]))
 
@@ -1036,20 +1049,53 @@ def pullbackComp : pullback p hp dp ⋙ pullback q hq dq ≅
 
 end Composition
 
-/-- Base change of meromorphic relative difference connections along an arbitrary morphism of
-bases `g : S' ⟶ S` for relative effective Cartier pole divisors. -/
-def baseChange {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
-    (σ : X ⟶ X) [Flat σ] (hσ : σ ≫ f = f) :
-    Meromorphic (PoleClass.relativeOnPullback f s σ hσ) ⥤
-      Meromorphic (PoleClass.relativeOnPullback f (g ≫ s) σ hσ) :=
-  pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl) (by ext <;> simp)
-    (PoleClass.comap_mapSnd_mem_relativeOnPullback f s g σ hσ)
+/-- Equal equivariant morphisms induce the same meromorphic pullback. -/
+lemma pullback_congr {p q : X' ⟶ X} {hp : p ≫ σ = σ' ≫ p} {hq : q ≫ σ = σ' ≫ q}
+    {dp : ∀ {I : X.IdealSheafData}, I ∈ 𝒟 → I.comap p ∈ 𝒟'}
+    {dq : ∀ {I : X.IdealSheafData}, I ∈ 𝒟 → I.comap q ∈ 𝒟'} (h : p = q) :
+    pullback p hp dp = pullback q hq dq := by
+  subst q
+  rfl
 
-theorem baseChange_eq_pullback {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
-    (σ : X ⟶ X) [Flat σ] (hσ : σ ≫ f = f) :
-    baseChange f s g σ hσ =
-    pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl) (by ext <;> simp)
-    (PoleClass.comap_mapSnd_mem_relativeOnPullback f s g σ hσ) := (rfl)
+section BaseChange
+
+variable {B S S' S'' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (s' : S' ⟶ B)
+  (s'' : S'' ⟶ B) (g : S' ⟶ S) (g' : S'' ⟶ S') (hs : g ≫ s = s') (hs' : g' ≫ s' = s'')
+  (σ : X ⟶ X) [Flat σ] (hσ : σ ≫ f = f)
+
+/-- Base change along a morphism over `B`, with the target structure map supplied explicitly. -/
+-- Expose the equivariance proof for the component formulas of both comparisons.
+@[expose]
+def baseChange :
+    Meromorphic (PoleClass.relativeOnPullback f s σ hσ) ⥤
+      Meromorphic (PoleClass.relativeOnPullback f s' σ hσ) :=
+  pullback (Limits.pullback.mapSnd f s s' g hs) (by ext <;> simp)
+    (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ)
+
+theorem baseChange_eq_pullback :
+    baseChange f s s' g hs σ hσ =
+    pullback (Limits.pullback.mapSnd f s s' g hs) (by ext <;> simp)
+      (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ) := (rfl)
+
+/-- Base change along the identity is naturally isomorphic to the identity functor. -/
+@[expose, simps! hom_app inv_app]
+def baseChangeId :
+    baseChange f s s (𝟙 S) (Category.id_comp s) σ hσ ≅ 𝟭 _ := by
+  unfold baseChange
+  refine eqToIso (pullback_congr (q := 𝟙 _) (hq := by simp)
+    (dq := PoleClass.comap_id_mem _) ?_) ≪≫ pullbackId _
+  ext <;> simp
+
+/-- Two successive base changes agree with base change along the composite over `B`. -/
+@[expose, simps! hom_app inv_app]
+def baseChangeComp :
+    baseChange f s s' g hs σ hσ ⋙ baseChange f s' s'' g' hs' σ hσ ≅
+      baseChange f s s'' (g' ≫ g) (by rw [Category.assoc, hs, hs']) σ hσ := by
+  unfold baseChange
+  refine pullbackComp _ _ _ _ _ _ ≪≫ eqToIso (pullback_congr ?_)
+  ext <;> simp
+
+end BaseChange
 
 end Pullback
 

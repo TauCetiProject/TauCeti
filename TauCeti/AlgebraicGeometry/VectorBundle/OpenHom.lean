@@ -305,8 +305,7 @@ lemma pullbackOpenHom_comp_base {Y Z : Scheme.{u}} (p : Y ⟶ X) (q : Z ⟶ Y)
     Iso.hom_inv_id_app, h, reassoc_of% h E]
   rw [← reassoc_of% hn]
   simp only [Iso.hom_inv_id_app_assoc, ← Functor.map_comp_assoc,
-    Iso.hom_inv_id_app]
-  erw [Category.comp_id, Category.comp_id]
+    Iso.hom_inv_id_app, Functor.comp_obj, Category.comp_id]
 
 /-- Pulling an open morphism back along the identity conjugates it by the unit comparison. -/
 lemma pullbackOpenHom_id_base (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :

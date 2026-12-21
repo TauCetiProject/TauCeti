@@ -107,7 +107,7 @@ section Enlargement
 
 variable {X : Scheme.{u}} (σ : X ⟶ X)
 
-@[simp] lemma enlargeIso_hom_eq_self (I : X.IdealSheafData)
+lemma enlargeIso_hom_eq_self (I : X.IdealSheafData)
     (E : RelativeDifferenceConnection σ I) :
     (enlargeIso σ (le_refl I.support.compl) E).hom = E.iso.hom := by
   rw [enlargeIso_hom_eq_restrictOpenHom, FiniteLocallyFreeSheaf.restrictOpenHom_rfl]
@@ -137,11 +137,13 @@ def enlargeId (I : X.IdealSheafData) :
       eqToHom (enlarge_obj_sheaf σ (le_refl I.support.compl) E).symm := by
   simp only [enlargeId, isoOfSheafEq_inv]
 
-@[simp] lemma enlargeIso_hom_comp {I'' I' I : X.IdealSheafData}
+lemma enlargeIso_hom_comp {I'' I' I : X.IdealSheafData}
     (h₁ : I'.support.compl ≤ I.support.compl) (h₂ : I''.support.compl ≤ I'.support.compl)
     (E : RelativeDifferenceConnection σ I) :
     (enlargeIso σ h₂ ((enlarge σ h₁).obj E)).hom = (enlargeIso σ (h₂.trans h₁) E).hom := by
   simp only [enlargeIso_hom_eq_restrictOpenHom, enlarge_obj_iso]
+  -- The outer restriction uses the sheaf of the enlarged connection, which reduces
+  -- to `E.sheaf` by `enlarge_obj_sheaf`.
   erw [FiniteLocallyFreeSheaf.restrictOpenHom_trans]
   rfl
 
@@ -248,6 +250,8 @@ private lemma enlargePullbackIso_hom_eq {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' 
       (enlargeIso σ' hle' ((pullback h hcomm I).obj E)).hom := by
   simp only [pullbackIso_hom_eq_pullbackOpenHom, enlarge_obj_iso, pullback_obj_iso,
     enlargeIso_hom_eq_restrictOpenHom]
+  -- The enlarged sheaf reduces to `E.sheaf`, and the pulled-back connection's
+  -- sheaf reduces to the pullback of `E.sheaf` by `pullback_obj_sheaf`.
   erw [FiniteLocallyFreeSheaf.restrictOpenHom_comp, FiniteLocallyFreeSheaf.restrictOpenHom_map,
     FiniteLocallyFreeSheaf.restrictOpenHom_pullbackOpenHom,
     FiniteLocallyFreeSheaf.pullbackOpenHom_restrictOpenHom]
@@ -331,11 +335,18 @@ private lemma pullbackId_hom_eq {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealShea
             ((FiniteLocallyFreeSheaf.pullbackId X).inv.app E.sheaf)) := by
   simp only [enlargeIso_hom_eq_restrictOpenHom, pullback_obj_iso,
     pullbackIso_hom_eq_pullbackOpenHom]
+  -- For the open restriction rules, the sheaf of the pulled-back connection reduces
+  -- to `(FiniteLocallyFreeSheaf.pullback (𝟙 X)).obj E.sheaf` by `pullback_obj_sheaf`.
   erw [FiniteLocallyFreeSheaf.restrictOpenHom_comp,
     FiniteLocallyFreeSheaf.restrictOpenHom_pullbackOpenHom,
     FiniteLocallyFreeSheaf.pullbackOpenHom_id_base, FiniteLocallyFreeSheaf.restrictOpenHom_map]
+  -- The square comparison uses those same reduced sheaves, before restriction.
   erw [FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_id_inv_app σ hcomm]
+  -- Expand the comparison under the open pullback and reassociate to put the unit
+  -- and its inverse next to one another. The middle objects reduce via `Functor.comp_obj`.
   erw [Functor.map_comp, Category.assoc, Category.assoc]
+  -- Cancel the unit inside the open pullback. The remaining endpoint sheaves
+  -- again reduce by `pullback_obj_sheaf`.
   erw [← Functor.map_comp_assoc, Iso.inv_hom_id_app, CategoryTheory.Functor.map_id,
     Category.id_comp]
   rfl
