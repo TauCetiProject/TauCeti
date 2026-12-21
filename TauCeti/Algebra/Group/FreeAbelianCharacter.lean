@@ -135,18 +135,7 @@ noncomputable def freeAbelianPiCharEquiv [Fintype σ] :
 @[simp] theorem freeAbelianPiCharEquiv_symm_apply_ofAdd [Fintype σ]
     (t : σ → M) (x : σ → ℤ) :
     freeAbelianPiCharEquiv.symm t (Multiplicative.ofAdd x) = ∏ i, t i ^ x i := by
-  simp only [freeAbelianPiCharEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_monoidHomCongrLeft,
-    MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm, MonoidHom.comp_apply]
-  calc
-    _ = freeAbelianCharEquiv.symm t
-        (Multiplicative.ofAdd ((Finsupp.linearEquivFunOnFinite ℤ ℤ σ).symm x)) :=
-      congrArg (freeAbelianCharEquiv.symm t) (AddEquiv.toMultiplicative_apply_apply
-        (Finsupp.linearEquivFunOnFinite ℤ ℤ σ).symm.toAddEquiv (Multiplicative.ofAdd x))
-    _ = ∏ i, t i ^ x i := by
-      rw [freeAbelianCharEquiv_symm_apply_ofAdd, Finsupp.prod_fintype]
-      · simp only [Finsupp.linearEquivFunOnFinite_symm_apply]
-      · intro i
-        exact zpow_zero _
+  simp [freeAbelianPiCharEquiv, Finsupp.prod_fintype]
 
 /-- Reading off generator values is natural in the target group: post-composing with a
 homomorphism `ψ : M →* N` commutes with `freeAbelianCharEquiv`. -/

@@ -162,11 +162,7 @@ theorem torusToImagePoints_eq_comp :
         (Fintype.linearCombination ℤ (u ∘ j))).subtype.toAddMonoidHom.toMultiplicative).comp
         (MonoidHom.compHom' (u.detDualEquiv hN).toAddEquiv.toMultiplicative.toMonoidHom) := by
   refine MonoidHom.ext fun τ ↦ MonoidHom.ext fun v ↦ ?_
-  simp only [torusToImagePoints_apply, ← u.detDualEquiv_toLinearMap hN, MonoidHom.comp_apply,
-    MonoidHom.compHom'_apply_apply, AddMonoidHom.coe_toMultiplicative,
-    MulEquiv.coe_toMonoidHom, Function.comp_apply, AddEquiv.toMultiplicative_apply_apply,
-    toAdd_ofAdd, LinearEquiv.coe_toAddEquiv, LinearMap.toAddMonoidHom_coe,
-    Submodule.subtype_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_addEquiv_apply]
+  simp [← u.detDualEquiv_toLinearMap hN]
 
 private theorem map_ker_torusActionPoints :
     let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
@@ -205,13 +201,10 @@ noncomputable def kerTorusActionPointsEquiv :
     (τ : (u.torusActionPoints j (A := A)).ker) (x : N) :
     u.kerTorusActionPointsEquiv hN j τ (Multiplicative.ofAdd (Submodule.Quotient.mk x)) =
       τ.val (Multiplicative.ofAdd (u.detDualEquiv hN x)) := by
-  simp only [kerTorusActionPointsEquiv, MulEquiv.trans_apply, MulEquiv.monoidHomCongrLeft_apply,
-    MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulEquiv.symm_symm,
-    Submodule.multiplicativeQuotientEquiv_mk, MonoidHom.domRestrictHomKerEquiv_apply_coe,
-    Subgroup.coe_congrOfMapEq_apply, AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd,
-    LinearEquiv.coe_toAddEquiv]
-  exact congrArg (τ.val ∘ Multiplicative.ofAdd)
-    (congrFun (LinearEquiv.coe_toLinearMap (u.detDualEquiv hN)) x)
+  have hcoe := Subgroup.coe_congrOfMapEq_apply
+    (u.detDualEquiv hN).toAddEquiv.toMultiplicative.symm.monoidHomCongrLeft
+    (u.map_ker_torusActionPoints hN j) τ
+  simp [kerTorusActionPointsEquiv, MonoidHom.domRestrictHomKerEquiv_apply_coe, hcoe]
 
 /-- The inverse lift precomposes with inverse determinant duality and the quotient map. -/
 @[simp] theorem kerTorusActionPointsEquiv_symm_apply

@@ -41,18 +41,10 @@ private theorem imageCharEquiv_apply_mk
     (s : Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ) (x : κ → ℤ) :
     imageCharEquiv v s (Submodule.Quotient.mk x) =
       s (Multiplicative.ofAdd ⟨Fintype.linearCombination ℤ v x, LinearMap.mem_range_self _ x⟩) := by
-  let e := (Fintype.linearCombination ℤ v).quotKerEquivRange.toAddEquiv.toMultiplicative
-  rw [imageCharEquiv, MulEquiv.trans_apply]
-  have heval := AddChar.toMonoidHomEquiv_symm_apply
-    (e.symm.monoidHomCongrLeft s) (Submodule.Quotient.mk x)
-  refine heval.trans ?_
-  rw [MulEquiv.monoidHomCongrLeft_apply, MonoidHom.comp_apply, MulEquiv.symm_symm]
-  exact congrArg s <|
-    (AddEquiv.toMultiplicative_apply_apply
-      (Fintype.linearCombination ℤ v).quotKerEquivRange.toAddEquiv
-      (Multiplicative.ofAdd (Submodule.Quotient.mk x))).trans
-    (congrArg Multiplicative.ofAdd
-      (Subtype.ext ((Fintype.linearCombination ℤ v).quotKerEquivRange_apply_mk x)))
+  have hx : (Fintype.linearCombination ℤ v).quotKerEquivRange (Submodule.Quotient.mk x) =
+      ⟨Fintype.linearCombination ℤ v x, LinearMap.mem_range_self _ x⟩ :=
+    Subtype.ext ((Fintype.linearCombination ℤ v).quotKerEquivRange_apply_mk x)
+  simp [imageCharEquiv, AddChar.toMonoidHomMulEquiv, hx]
 
 /-- The inclusion `T_V(A) ↪ (κ → Aˣ)` sending `s` to `i ↦ s (v_i)`. -/
 noncomputable def imagePointsMap :
