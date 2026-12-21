@@ -78,9 +78,8 @@ theorem normDiagonal_val (r : Units.posSubgroup ℝ) :
       !![(Real.sqrt (r.val : ℝ) : ℂ), 0; 0, (Real.sqrt (r.val : ℝ) : ℂ)⁻¹] := by
   -- Unfold the bundled continuous homomorphism to use the matrix formula for `diag2nUnit`.
   change (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (sqrtUnit r)).val = _
-  rw [diag2nUnit_coe]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [sqrtUnit]
+  rw [← Units.mk0_val (sqrtUnit r) (sqrtUnit r).ne_zero, diag2nUnit_mk0]
+  simpa [sqrtUnit] using diag2_coe' (sqrtUnit r).ne_zero
 
 /-- The norm diagonal is injective on positive real units. -/
 theorem normDiagonal_injective : Function.Injective normDiagonal := by
