@@ -371,8 +371,9 @@ end SectionCharge
 
 /-! ### The first Chern class
 
-The first Chern class (`TauCeti.lineFirstChernClass`) is defined for a bundle whose fibres lie in
-`Type`. -/
+The base and the fibres lie in `Type` here because the theorem used to compute the first Chern
+class, `TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_pontryaginThomCollapse`, is stated
+for a base and fibres in `Type`. -/
 
 variable {X : Type} [TopologicalSpace X] [T2Space X] {u : C(Fin 2 → I, X)}
   {E : X → Type} [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)]
