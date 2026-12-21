@@ -101,19 +101,28 @@ theorem isCohomologicallyConnected_iff_of_le_ker (h : IsDGAlgebra 𝒜 d)
     rw [hr, sub_self]
     exact zero_mem _
 
+/-- If the differential vanishes on `A⁻¹` and the scalar map identifies `R` with `A⁰`,
+then the DG algebra is cohomologically connected. -/
+theorem isCohomologicallyConnected_of_bijective_algebraMap (h : IsDGAlgebra 𝒜 d)
+    (hneg : 𝒜 (-1) ≤ LinearMap.ker d) (h0 : Function.Bijective (algebraMap R (𝒜 0))) :
+    h.IsCohomologicallyConnected := by
+  refine (h.isCohomologicallyConnected_iff_of_le_ker hneg).mpr fun a ha _ ↦ ?_
+  simpa only [Subtype.ext_iff, SetLike.GradeZero.coe_algebraMap] using h0.existsUnique ⟨a, ha⟩
+
 /-- For the zero differential, connectedness reduces to the scalar map onto `A⁰` being
 bijective. -/
 theorem isCohomologicallyConnected_zero_iff (𝒜 : ℤ → Submodule R A) [GradedAlgebra 𝒜] :
     (isDGAlgebra_zero 𝒜).IsCohomologicallyConnected ↔ Function.Bijective (algebraMap R (𝒜 0)) := by
-  rw [isCohomologicallyConnected_iff_of_le_ker _ (by simp), Function.bijective_iff_existsUnique]
-  simp [Subtype.forall, Subtype.ext_iff]
+  refine ⟨fun hc ↦ ?_, isCohomologicallyConnected_of_bijective_algebraMap _ (by simp)⟩
+  rw [isCohomologicallyConnected_iff_of_le_ker _ (by simp)] at hc
+  simpa [Function.bijective_iff_existsUnique, Subtype.forall, Subtype.ext_iff] using hc
 
 /-- The base ring, concentrated in degree zero, is cohomologically connected. -/
 @[simp]
 theorem isCohomologicallyConnected_trivialGrading (R : Type*) [CommRing R] :
     (isDGAlgebra_trivialGrading R).IsCohomologicallyConnected := by
-  rw [isCohomologicallyConnected_iff_of_le_ker _ (by simp)]
-  simp
+  apply isCohomologicallyConnected_of_bijective_algebraMap _ (by simp)
+  simp [Function.bijective_iff_existsUnique, Subtype.ext_iff]
 
 end IsDGAlgebra
 

@@ -33,16 +33,9 @@ variable {R A ι : Type*} [CommRing R] [Ring A] [Algebra R A] [LinearOrder ι]
 /-- A DG algebra free graded-commutative on generators of strictly positive degrees is
 cohomologically connected. No triangularity condition on the differential is needed. -/
 theorem isCohomologicallyConnected (hx : IsFreeGradedCommutative 𝒜 x deg)
-    (hdeg : ∀ i, 0 < deg i) (h : IsDGAlgebra 𝒜 d) : h.IsCohomologicallyConnected := by
-  have hneg : 𝒜 (-1) = ⊥ := hx.eq_bot_of_neg (by decide)
-  rw [h.isCohomologicallyConnected_iff_of_le_ker (hneg.trans_le bot_le)]
-  intro a ha _
-  rw [hx.eq_span_one_of_pos hdeg, Submodule.mem_span_singleton] at ha
-  obtain ⟨r, rfl⟩ := ha
-  have hinj := hx.linearIndependent.smul_left_injective ⟨0, fun _ _ ↦ zero_le_one⟩
-  simp only [standardMonomial_zero] at hinj
-  simp only [Algebra.algebraMap_eq_smul_one]
-  exact ⟨r, rfl, fun s hs ↦ hinj hs⟩
+    (hdeg : ∀ i, 0 < deg i) (h : IsDGAlgebra 𝒜 d) : h.IsCohomologicallyConnected :=
+  h.isCohomologicallyConnected_of_bijective_algebraMap
+    ((hx.eq_bot_of_neg (by decide)).trans_le bot_le) (hx.bijective_algebraMap_zero_of_pos hdeg)
 
 end Connectedness
 
