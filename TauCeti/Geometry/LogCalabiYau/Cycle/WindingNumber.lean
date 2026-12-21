@@ -40,7 +40,7 @@ below a cycle with trivial monodromy and winding number `1` destroys trivial mon
 
 * `TauCeti.LogCalabiYau.RayCover`, `rayShift`, `rayVec`, `stepLift`: the universal cover of rays
   in `R²` and the lifted developing step automorphism, with the corner blow-up identity
-  `stepLift_sub_one_stepLift_neg_one_stepLift_sub_one`.
+  `stepLift_sub_one_mul_stepLift_neg_one_mul_stepLift_sub_one`.
 * `TauCeti.LogCalabiYau.devLift`: the lifted developing automorphism after `r` steps, with
   monotonicity `devLift_le_of_le`, strictness `exists_devLift_lt_of_le_of_ne`, and corner blow-up
   invariance `devLift_cornerBlowup_of_lt`.
@@ -94,18 +94,20 @@ def rayShift {R : Type*} [Preorder R] (m : ℤ) : RayCover R ≃o RayCover R :=
   ext x
   rw [OrderIso.symm_apply_eq, rayShift_add, add_neg_cancel, rayShift_zero]
 
-@[simp] theorem rayShift_lt_iff {R : Type*} [LinearOrder R] {m₁ m₂ : ℤ} {x : RayCover R} :
+@[simp] theorem rayShift_lt_rayShift_iff_left {R : Type*} [LinearOrder R]
+    {m₁ m₂ : ℤ} {x : RayCover R} :
     rayShift m₁ x < rayShift m₂ x ↔ m₁ < m₂ := by
   obtain ⟨⟨a, y⟩, rfl⟩ := toLex.surjective x
   simp [Prod.Lex.lt_iff, rayShift_apply]
 
-@[simp] theorem rayShift_le_iff {R : Type*} [LinearOrder R] {m₁ m₂ : ℤ} {x : RayCover R} :
+@[simp] theorem rayShift_le_rayShift_iff_left {R : Type*} [LinearOrder R]
+    {m₁ m₂ : ℤ} {x : RayCover R} :
     rayShift m₁ x ≤ rayShift m₂ x ↔ m₁ ≤ m₂ := by
-  rw [← not_lt, rayShift_lt_iff, not_lt]
+  rw [← not_lt, rayShift_lt_rayShift_iff_left, not_lt]
 
 @[simp] theorem rayShift_left_inj {R : Type*} [LinearOrder R] {m₁ m₂ : ℤ} {x : RayCover R} :
     rayShift m₁ x = rayShift m₂ x ↔ m₁ = m₂ := by
-  rw [le_antisymm_iff, rayShift_le_iff, rayShift_le_iff, le_antisymm_iff]
+  simp only [le_antisymm_iff, rayShift_le_rayShift_iff_left]
 
 /-- A representative nonzero vector in `R²` on the ray indexed by `x : RayCover R`. -/
 def rayVec {R : Type*} [Field R] (x : RayCover R) : Fin 2 → R :=
@@ -119,7 +121,7 @@ def rayVec {R : Type*} [Field R] (x : RayCover R) : Fin 2 → R :=
 @[simp] theorem rayVec_coe {R : Type*} [Field R] (m : ℤ) (t : R) :
     rayVec (toLex (m, (t : WithBot R))) = ((-1 : R) ^ m) • ![-t, 1] := (rfl)
 
-@[simp] theorem rayVec_zero {R : Type*} [Field R] (m : ℤ) :
+@[simp] theorem rayVec_coe_zero {R : Type*} [Field R] (m : ℤ) :
     rayVec (toLex (m, (0 : WithBot R))) = ((-1 : R) ^ m) • ![0, 1] := by
   simpa only [WithBot.coe_zero, neg_zero] using rayVec_coe m (0 : R)
 
@@ -131,22 +133,23 @@ theorem rayVec_ne_zero {R : Type*} [Field R] (x : RayCover R) : rayVec x ≠ 0 :
   | bot => intro h; have := congrFun h 0; simp [hpow] at this
   | coe t => intro h; have := congrFun h 1; simp [hpow] at this
 
+/-- Each half-turn changes the sign of the ray representative. -/
+@[simp] theorem rayVec_rayShift {R : Type*} [Field R] [Preorder R] (k : ℤ) (x : RayCover R) :
+    rayVec (rayShift k x) = (-1 : R) ^ k • rayVec x := by
+  obtain ⟨⟨m, y⟩, rfl⟩ := toLex.surjective x
+  cases y <;> simp only [rayShift_apply, rayVec_bot, rayVec_coe,
+    zpow_add₀ (neg_ne_zero.mpr one_ne_zero : (-1 : R) ≠ 0), smul_smul, mul_comm]
+
 /-- Shifting by one half-turn negates `rayVec`. -/
 theorem rayVec_rayShift_one {R : Type*} [Field R] [Preorder R] (x : RayCover R) :
     rayVec (rayShift 1 x) = -rayVec x := by
-  obtain ⟨⟨m, y⟩, rfl⟩ := toLex.surjective x
-  have hpow : (-1 : R) ^ (m + 1) = -((-1 : R) ^ m) := by
-    rw [zpow_add_one₀ (neg_ne_zero.mpr one_ne_zero), mul_neg, mul_one]
-  cases y <;> simp [hpow]
+  rw [rayVec_rayShift, zpow_one, neg_one_smul]
 
 /-- Shifting by an even number of half-turns fixes `rayVec`. -/
-@[simp] theorem rayVec_rayShift_two_mul {R : Type*} [Field R] [Preorder R] (k : ℤ)
+theorem rayVec_rayShift_two_mul {R : Type*} [Field R] [Preorder R] (k : ℤ)
     (x : RayCover R) :
     rayVec (rayShift (2 * k) x) = rayVec x := by
-  obtain ⟨⟨m, y⟩, rfl⟩ := toLex.surjective x
-  have hpow : (-1 : R) ^ (m + 2 * k) = (-1 : R) ^ m := by
-    rw [zpow_add₀ (neg_ne_zero.mpr one_ne_zero), _root_.zpow_mul]; simp
-  cases y <;> simp [hpow]
+  rw [rayVec_rayShift, (even_two_mul k).neg_one_zpow, one_smul]
 
 section OrderedField
 
@@ -182,7 +185,7 @@ theorem exists_eq_smul_rayVec_of_ne_zero {v : Fin 2 → R} (hv : v ≠ 0) :
 even number of half-turns. -/
 theorem rayVec_eq_smul_iff {x₁ x₂ : RayCover R} {c : R} (hc : 0 < c) :
     rayVec x₁ = c • rayVec x₂ ↔ c = 1 ∧ ∃ k : ℤ, x₁ = rayShift (2 * k) x₂ := by
-  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, k, rfl⟩; simp⟩
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, k, rfl⟩; simp only [rayVec_rayShift_two_mul, one_smul]⟩
   have h1ne : (-1 : R) ≠ 0 := neg_ne_zero.mpr one_ne_zero
   obtain ⟨⟨m₁, y₁⟩, rfl⟩ := toLex.surjective x₁
   obtain ⟨⟨m₂, y₂⟩, rfl⟩ := toLex.surjective x₂
@@ -202,7 +205,7 @@ theorem rayVec_eq_smul_iff {x₁ x₂ : RayCover R} {c : R} (hc : 0 < c) :
       Matrix.cons_val_zero, mul_one] at h1
     obtain ⟨rfl, k, hk⟩ := eq_one_and_eq_add_two_mul_of_neg_one_zpow_eq_mul hc h1
     have hsame : (-1 : R) ^ m₁ = (-1 : R) ^ m₂ := by
-      rw [hk, zpow_add₀ h1ne, _root_.zpow_mul]; simp
+      rw [hk, zpow_add₀ h1ne, (even_two_mul k).neg_one_zpow, mul_one]
     simp only [rayVec_coe, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero, one_mul,
       hsame] at h0
     have ht : t₁ = t₂ := by linarith [mul_left_cancel₀ (zpow_ne_zero m₂ h1ne) h0]
@@ -226,7 +229,8 @@ omit [IsStrictOrderedRing R] in
     stepSlope t = toLex (1, ((-t⁻¹ : R) : WithBot R)) := by
   simp [stepSlope, ht.not_gt, ht.ne']
 
-private theorem stepSlope_strictMono : StrictMono (stepSlope (R := R)) := by
+/-- The lifted negative reciprocal of a finite slope is strictly increasing. -/
+theorem stepSlope_strictMono : StrictMono (stepSlope (R := R)) := by
   intro s₁ s₂ hs
   rcases lt_trichotomy s₁ 0 with h1 | rfl | h1 <;> rcases lt_trichotomy s₂ 0 with h2 | rfl | h2
   · simp only [stepSlope, h1, h2, ↓reduceIte, Prod.Lex.lt_iff, ofLex_toLex, lt_irrefl,
@@ -243,9 +247,10 @@ private theorem stepSlope_strictMono : StrictMono (stepSlope (R := R)) := by
       ofLex_toLex, lt_irrefl, true_and, false_or, WithBot.coe_lt_coe, neg_lt_neg_iff]
     exact inv_strictAntiOn h1 h2 hs
 
-private theorem stepSlope_bounds (s : R) :
-    toLex (0, ((0 : R) : WithBot R)) < stepSlope s ∧
-      stepSlope s < toLex (1, ((0 : R) : WithBot R)) := by
+/-- The lift of each finite slope lies between the two successive lifts of slope zero. -/
+theorem stepSlope_mem_Ioo (s : R) :
+    stepSlope s ∈ Set.Ioo (toLex (0, ((0 : R) : WithBot R)))
+      (toLex (1, ((0 : R) : WithBot R))) := by
   dsimp only [stepSlope]
   split_ifs with h1 he
   · exact ⟨Prod.Lex.lt_iff.mpr (Or.inr ⟨rfl, WithBot.coe_lt_coe.mpr
@@ -306,7 +311,7 @@ private theorem stepLiftFun_strictMono (k : ℤ) : StrictMono (stepLiftFun (R :=
     cases y with
     | bot => exact ⟨le_rfl, Prod.Lex.lt_iff.mpr (Or.inl (lt_add_one m))⟩
     | coe t =>
-      have ⟨h1, h2⟩ := stepSlope_bounds (t + (k : R))
+      have ⟨h1, h2⟩ := stepSlope_mem_Ioo (t + (k : R))
       exact ⟨by simpa [stepLiftFun] using ((rayShift m).strictMono h1).le,
         by simpa [stepLiftFun, add_comm] using (rayShift m).strictMono h2⟩
   rcases Prod.Lex.lt_iff.mp hab with hm | ⟨heqm, hy⟩
@@ -323,7 +328,7 @@ private theorem stepLiftFun_strictMono (k : ℤ) : StrictMono (stepLiftFun (R :=
       cases y₂ with
       | bot => exact absurd hy (lt_irrefl _)
       | coe t =>
-        simpa [stepLiftFun] using (rayShift (R := R) m₁).strictMono (stepSlope_bounds (t + k)).1
+        simpa [stepLiftFun] using (rayShift (R := R) m₁).strictMono (stepSlope_mem_Ioo (t + k)).1
     | coe t₁ =>
       cases y₂ with
       | bot => simp at hy
@@ -345,11 +350,11 @@ def stepLift (k : ℤ) : RayCover R ≃o RayCover R where
 @[simp] theorem stepLift_coe (k m : ℤ) (t : R) :
     stepLift k (toLex (m, (t : WithBot R))) = rayShift m (stepSlope (t + k)) := (rfl)
 
-@[simp] theorem stepLift_zero (k m : ℤ) :
+@[simp] theorem stepLift_coe_zero (k m : ℤ) :
     stepLift k (toLex (m, (0 : WithBot R))) = rayShift m (stepSlope (k : R)) := by
   simpa only [WithBot.coe_zero, zero_add] using stepLift_coe k m (0 : R)
 
-@[simp] theorem stepLift_one (k m : ℤ) :
+@[simp] theorem stepLift_coe_one (k m : ℤ) :
     stepLift k (toLex (m, (1 : WithBot R))) = rayShift m (stepSlope (1 + (k : R))) := by
   simpa only [WithBot.coe_one] using stepLift_coe k m (1 : R)
 
@@ -392,7 +397,7 @@ theorem exists_pos_smul_rayVec_stepLift (k : ℤ) (x : RayCover R) :
   cases y with
   | bot =>
     refine ⟨1, zero_lt_one, ?_⟩
-    simp only [stepLift_bot, rayVec_zero, rayVec_bot, one_smul, Matrix.mulVec_smul, hmv]
+    simp only [stepLift_bot, rayVec_coe_zero, rayVec_bot, one_smul, Matrix.mulVec_smul, hmv]
     simp
   | coe t =>
     have hvec : ((stepMatrix k : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ
@@ -465,14 +470,27 @@ private theorem exists_forall_eq_rayShift_two_mul {f : RayCover R → RayCover R
     · exact absurd hbot (by simp [rayShift_apply, z])
   rw [hk, le_antisymm hk2 hk1]
 
-/-- Corner blow-up identity on `RayCover R`:
-`stepLift (a - 1) ∘ stepLift (-1) ∘ stepLift (b - 1) = stepLift a ∘ stepLift b`. -/
-theorem stepLift_sub_one_stepLift_neg_one_stepLift_sub_one (a b : ℤ) (x : RayCover R) :
-    stepLift (a - 1) (stepLift (-1) (stepLift (b - 1) x)) = stepLift a (stepLift b x) := by
+private theorem exists_forall_eq_rayShift_two_mul_of_pos_smul {f g : RayCover R ≃o RayCover R}
+    (hf : ∀ m x, f (rayShift m x) = rayShift m (f x))
+    (hg : ∀ m x, g (rayShift m x) = rayShift m (g x))
+    (hray : ∀ x, ∃ c : R, 0 < c ∧ rayVec (g (f x)) = c • rayVec (g x)) :
+    ∃ k : ℤ, ∀ x, f x = rayShift (2 * k) x := by
+  refine exists_forall_eq_rayShift_two_mul f.strictMono hf fun x ↦ ?_
+  obtain ⟨c, hc, h⟩ := hray x
+  obtain ⟨_, k, hk⟩ := (rayVec_eq_smul_iff hc).mp h
+  exact ⟨k, g.injective (hk.trans (hg _ _).symm)⟩
+
+/-- The three lifted developing steps of a corner blow-up multiply to the original two. -/
+theorem stepLift_sub_one_mul_stepLift_neg_one_mul_stepLift_sub_one (a b : ℤ) :
+    stepLift (R := R) (a - 1) * stepLift (-1) * stepLift (b - 1) = stepLift a * stepLift b := by
+  apply OrderIso.ext
+  funext x
+  simp only [RelIso.mul_apply]
   let e : RayCover R ≃o RayCover R :=
     ((((stepLift (b - 1)).trans (stepLift (-1))).trans (stepLift (a - 1))).trans
       (stepLift a).symm).trans (stepLift b).symm
-  have hray (y : RayCover R) : ∃ k : ℤ, e y = rayShift (2 * k) y := by
+  let g := (stepLift (R := R) b).trans (stepLift a)
+  have hray (y : RayCover R) : ∃ c : R, 0 < c ∧ rayVec (g (e y)) = c • rayVec (g y) := by
     obtain ⟨c₁, hc₁, hv₁⟩ := exists_pos_smul_rayVec_stepLift (b - 1) y
     obtain ⟨c₂, hc₂, hv₂⟩ := exists_pos_smul_rayVec_stepLift (-1) (stepLift (b - 1) y)
     obtain ⟨c₃, hc₃, hv₃⟩ :=
@@ -489,10 +507,10 @@ theorem stepLift_sub_one_stepLift_neg_one_stepLift_sub_one (a b : ℤ) (x : RayC
     have hdiv : rayVec (stepLift (a - 1) (stepLift (-1) (stepLift (b - 1) y))) =
         ((c₄ * c₅) / (c₁ * (c₂ * c₃))) • rayVec (stepLift a (stepLift b y)) := by
       simpa only [smul_smul, div_eq_inv_mul] using (eq_inv_smul_iff₀ hpos.ne').mpr hmat
-    obtain ⟨_, k, hk⟩ := (rayVec_eq_smul_iff (div_pos hpos' hpos)).mp hdiv
-    exact ⟨k, (stepLift b).injective ((stepLift a).injective (by simpa [e] using hk))⟩
-  obtain ⟨k, hk⟩ := exists_forall_eq_rayShift_two_mul e.strictMono
-    (fun m y ↦ (stepLift b).injective ((stepLift a).injective (by simp [e]))) hray
+    exact ⟨_, div_pos hpos' hpos, by simpa [e, g] using hdiv⟩
+  obtain ⟨k, hk⟩ := exists_forall_eq_rayShift_two_mul_of_pos_smul
+    (fun m y ↦ (stepLift b).injective ((stepLift a).injective (by simp [e])))
+    (fun m y ↦ by simp [g]) hray
   have h0 : e (toLex (0, ⊥)) = toLex (0, ⊥) := by
     apply (stepLift b).injective; apply (stepLift a).injective
     simp only [e, OrderIso.trans_apply, OrderIso.apply_symm_apply, stepLift_bot]
@@ -546,15 +564,19 @@ matching `devMatrix d r` on rays (`exists_pos_smul_rayVec_devLift`). -/
 def devLift {n : ℕ} (d : ZMod n → ℤ) : ℕ → (RayCover R ≃o RayCover R) :=
   devProduct stepLift d
 
+/-- The lifted developing map is the step product for `stepLift`. -/
+theorem devLift_eq_devProduct {n : ℕ} (d : ZMod n → ℤ) :
+    devLift (R := R) d = devProduct stepLift d := (rfl)
+
 @[simp] theorem devLift_zero {n : ℕ} (d : ZMod n → ℤ) :
     devLift (R := R) d 0 = OrderIso.refl _ := by
   apply OrderIso.ext
   funext x
-  rw [devLift, devProduct_zero, RelIso.one_apply, OrderIso.refl_apply]
+  rw [devLift_eq_devProduct, devProduct_zero, RelIso.one_apply, OrderIso.refl_apply]
 
 @[simp] theorem devLift_succ {n : ℕ} (d : ZMod n → ℤ) (r : ℕ) (x : RayCover R) :
     devLift d (r + 1) x = devLift d r (stepLift (affineWeight d r) x) := by
-  simp only [devLift, devProduct_succ, RelIso.mul_apply]
+  simp only [devLift_eq_devProduct, devProduct_succ, RelIso.mul_apply]
 
 @[simp] theorem devLift_rayShift {n : ℕ} (d : ZMod n → ℤ) (r : ℕ) (m : ℤ) (x : RayCover R) :
     devLift d r (rayShift m x) = rayShift m (devLift d r x) := by
@@ -564,14 +586,15 @@ def devLift {n : ℕ} (d : ZMod n → ℤ) : ℕ → (RayCover R ≃o RayCover R
 
 /-- Multiplicativity of `devLift` under addition of step counts. -/
 theorem devLift_add {n : ℕ} (d : ZMod n → ℤ) (a b : ℕ) (x : RayCover R) :
-    devLift d (a + b) x = devLift d a (devLift (fun i ↦ d (i + (a : ZMod n))) b x) :=
-  DFunLike.congr_fun (devProduct_add (stepLift (R := R)) d a b) x
+    devLift d (a + b) x = devLift d a (devLift (fun i ↦ d (i + (a : ZMod n))) b x) := by
+  simpa only [devLift_eq_devProduct, RelIso.mul_apply] using
+    DFunLike.congr_fun (devProduct_add (stepLift (R := R)) d a b) x
 
 /-- Congruence of `devLift` on initial segments where `affineWeight` agrees. -/
 theorem devLift_congr {n₁ n₂ : ℕ} {d₁ : ZMod n₁ → ℤ} {d₂ : ZMod n₂ → ℤ} (r : ℕ)
     (h : ∀ m < r, affineWeight d₁ m = affineWeight d₂ m) :
-    devLift (R := R) d₁ r = devLift (R := R) d₂ r :=
-  devProduct_congr _ r h
+    devLift (R := R) d₁ r = devLift (R := R) d₂ r := by
+  simpa only [devLift_eq_devProduct] using devProduct_congr (stepLift (R := R)) r h
 
 /-- `devMatrix d r` sends `rayVec x` to a positive multiple of `rayVec (devLift d r x)`. -/
 theorem exists_pos_smul_rayVec_devLift {n : ℕ} (d : ZMod n → ℤ) (r : ℕ) (x : RayCover R) :
@@ -658,16 +681,20 @@ theorem exists_devLift_lt_of_le_of_ne {n : ℕ} [NeZero n] {d₁ d₂ : ZMod n �
 /-- Corner blow-up at a non-final index `k` preserves `devLift d n` literally. -/
 theorem devLift_cornerBlowup_of_lt {n : ℕ} (d : ZMod n → ℤ) {k : Fin n}
     (hk : k.val + 1 < n) (x : RayCover R) :
-    devLift (cornerBlowup d k) (n + 1) x = devLift d n x :=
-  DFunLike.congr_fun (devProduct_cornerBlowup_of_lt (stepLift (R := R))
-    (fun a b ↦ OrderIso.ext (funext (stepLift_sub_one_stepLift_neg_one_stepLift_sub_one a b)))
-    d hk) x
+    devLift (cornerBlowup d k) (n + 1) x = devLift d n x := by
+  simpa only [devLift_eq_devProduct] using
+    DFunLike.congr_fun (devProduct_cornerBlowup_of_lt (stepLift (R := R))
+      stepLift_sub_one_mul_stepLift_neg_one_mul_stepLift_sub_one d hk) x
 
 /-- Rotating a cycle conjugates `devLift d n` by `stepLift (affineWeight d 0)`. -/
 theorem devLift_rotate {n : ℕ} (d : ZMod n → ℤ) (x : RayCover R) :
     devLift (fun i ↦ d (i + 1)) n x =
-      (stepLift (affineWeight d 0)).symm (devLift d n (stepLift (affineWeight d 0) x)) :=
-  DFunLike.congr_fun (devProduct_rotate (stepLift (R := R)) d) x
+      (stepLift (affineWeight d 0)).symm (devLift d n (stepLift (affineWeight d 0) x)) := by
+  simp only [devLift_eq_devProduct]
+  have h := DFunLike.congr_fun (devProduct_rotate (stepLift (R := R)) d) x
+  simp only [RelIso.mul_apply] at h
+  -- Inversion of an order automorphism is its inverse equivalence.
+  exact h
 
 end DevLift
 
@@ -680,13 +707,11 @@ half-turns. -/
 theorem exists_devLift_eq_rayShift_two_mul {R : Type*} [Field R] [LinearOrder R]
     [IsStrictOrderedRing R] {n : ℕ} {d : ZMod n → ℤ} (hd : monodromy d = 1) :
     ∃ w : ℤ, ∀ x : RayCover R, devLift d n x = rayShift (2 * w) x := by
-  refine exists_forall_eq_rayShift_two_mul (devLift (R := R) d n).strictMono
-    (devLift_rayShift d n) fun x ↦ ?_
+  refine exists_forall_eq_rayShift_two_mul_of_pos_smul (g := OrderIso.refl _)
+    (devLift_rayShift d n) (fun _ _ ↦ rfl) fun x ↦ ?_
   obtain ⟨c, hc, hv⟩ := exists_pos_smul_rayVec_devLift (R := R) d n x
   rw [← monodromy_def, hd, map_one, Matrix.SpecialLinearGroup.coe_one, Matrix.one_mulVec] at hv
-  have hv' : rayVec (devLift d n x) = c⁻¹ • rayVec x :=
-    (eq_inv_smul_iff₀ hc.ne').mpr hv.symm
-  exact ((rayVec_eq_smul_iff (inv_pos.mpr hc)).mp hv').2
+  exact ⟨c⁻¹, inv_pos.mpr hc, (eq_inv_smul_iff₀ hc.ne').mpr hv.symm⟩
 
 /-- The winding number of a cycle `d` with trivial monodromy: `devLift d n` advances every point
 of `RayCover R` by `2 * windingNumber hd` half-turns. -/
@@ -716,7 +741,7 @@ theorem one_le_windingNumber {n : ℕ} (hn : 1 ≤ n) {d : ZMod n → ℤ} (hd :
     1 ≤ windingNumber hd := by
   have h := toLex_zero_bot_lt_devLift (R := ℚ) d hn
   rw [devLift_eq_rayShift_two_mul_windingNumber hd] at h
-  have := rayShift_lt_iff.mp (show rayShift 0 (toLex (0, (⊥ : WithBot ℚ))) <
+  have := rayShift_lt_rayShift_iff_left.mp (show rayShift 0 (toLex (0, (⊥ : WithBot ℚ))) <
     rayShift (2 * windingNumber hd) (toLex (0, ⊥)) by simpa using h)
   omega
 
@@ -741,19 +766,18 @@ theorem windingNumber_cornerBlowup {n : ℕ} (d : ZMod n → ℤ) (k : Fin n)
     windingNumber hd' = windingNumber hd := by
   have hn : 2 ≤ n := le_trans (by decide : 2 ≤ 3) (three_le_of_monodromy_eq_one k.pos hd)
   apply windingNumber_eq_of_devLift_eq hd' (x := toLex (0, (⊥ : WithBot ℚ)))
-  have h := devProduct_cornerBlowup (stepLift (R := ℚ))
-    (fun a b ↦ OrderIso.ext (funext (stepLift_sub_one_stepLift_neg_one_stepLift_sub_one a b)))
-    hn d k
-  let g := if k.val + 1 < n then (1 : RayCover ℚ ≃o RayCover ℚ) else
-    stepLift (affineWeight d 0) * (stepLift (affineWeight (cornerBlowup d k) 0))⁻¹
+  by_cases hk : k.val + 1 < n
+  · rw [devLift_cornerBlowup_of_lt d hk, devLift_eq_rayShift_two_mul_windingNumber hd]
+  have h := devProduct_cornerBlowup_of_last (stepLift (R := ℚ))
+    stepLift_sub_one_mul_stepLift_neg_one_mul_stepLift_sub_one hn d (k := k) (by omega)
+  let g := cornerConjugator (stepLift (R := ℚ)) d k
   have hc (a : ℤ) : Commute (stepLift (R := ℚ) a) (rayShift (2 * windingNumber hd)) :=
     OrderIso.ext (funext (stepLift_rayShift _ _))
   have hg : Commute g (rayShift (2 * windingNumber hd)) := by
-    unfold g
-    split
-    · exact Commute.one_left _
-    · exact (hc _).mul_left (hc _).inv_left
-  have he : devLift (R := ℚ) (cornerBlowup d k) (n + 1) = g⁻¹ * devLift d n * g := h
+    rw [show g = cornerConjugator (stepLift (R := ℚ)) d k from rfl, cornerConjugator_def]
+    exact (hc _).mul_left (hc _).inv_left
+  have he : devLift (R := ℚ) (cornerBlowup d k) (n + 1) = g⁻¹ * devLift d n * g := by
+    simpa only [devLift_eq_devProduct, g] using h
   have hw : devLift (R := ℚ) d n = rayShift (2 * windingNumber hd) :=
     OrderIso.ext (funext (devLift_eq_rayShift_two_mul_windingNumber hd))
   rw [he, hw, mul_assoc, ← hg.eq, inv_mul_cancel_left]
@@ -769,6 +793,25 @@ theorem CornerBlowupChain.windingNumber_eq {n n' : ℕ}
     have hd₁ : monodromy d₁ = 1 := isConj_one_right.mp (hd' ▸ isConj_monodromy_cornerBlowup d₁ k)
     exact (windingNumber_cornerBlowup d₁ k hd₁ hd').trans (ih hd₁)
 
+/-- Increasing the weights of a cycle with trivial monodromy cannot decrease its winding. -/
+theorem windingNumber_le_of_le {n : ℕ} {d d₀ : ZMod n → ℤ}
+    (hle : ∀ i, d i ≤ d₀ i) (hd : monodromy d = 1) (hd₀ : monodromy d₀ = 1) :
+    windingNumber hd ≤ windingNumber hd₀ := by
+  have hx := devLift_le_of_le hle n (toLex (0, (⊥ : WithBot ℚ)))
+  rw [devLift_eq_rayShift_two_mul_windingNumber hd,
+    devLift_eq_rayShift_two_mul_windingNumber hd₀, rayShift_le_rayShift_iff_left] at hx
+  omega
+
+/-- Increasing at least one weight strictly increases winding when both monodromies are trivial. -/
+theorem windingNumber_lt_of_le_of_ne {n : ℕ} [NeZero n] {d d₀ : ZMod n → ℤ}
+    (hle : ∀ i, d i ≤ d₀ i) (hne : d ≠ d₀)
+    (hd : monodromy d = 1) (hd₀ : monodromy d₀ = 1) :
+    windingNumber hd < windingNumber hd₀ := by
+  obtain ⟨x, hx⟩ := exists_devLift_lt_of_le_of_ne (R := ℚ) hle hne
+  rw [devLift_eq_rayShift_two_mul_windingNumber hd,
+    devLift_eq_rayShift_two_mul_windingNumber hd₀] at hx
+  have := rayShift_lt_rayShift_iff_left.mp hx; omega
+
 /-- Strictly lowering any self-intersection number below a cycle with trivial monodromy and
 winding number `1` destroys trivial monodromy. -/
 theorem monodromy_ne_one_of_le_of_ne {n : ℕ} {d d₀ : ZMod n → ℤ}
@@ -783,10 +826,8 @@ theorem monodromy_ne_one_of_le_of_ne {n : ℕ} {d d₀ : ZMod n → ℤ}
     · exact hn
   have : NeZero n := ⟨by omega⟩
   have hw := one_le_windingNumber hn hd
-  obtain ⟨x, hx⟩ := exists_devLift_lt_of_le_of_ne (R := ℚ) hle hne
-  rw [devLift_eq_rayShift_two_mul_windingNumber hd,
-    devLift_eq_rayShift_two_mul_windingNumber hd₀, hw₀] at hx
-  have := rayShift_lt_iff.mp hx; omega
+  have := windingNumber_lt_of_le_of_ne hle hne hd hd₀
+  omega
 
 /-- Below a cycle with trivial monodromy and winding number `1`, trivial monodromy holds only at
 `d = d₀`. -/

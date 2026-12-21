@@ -26,7 +26,8 @@ effective weight `d_0 - 2` for a single nodal curve (`affineWeight`). The produc
 `r` steps is `devMatrix d r`, and the product once around the cycle is the monodromy
 `monodromy d`. This file studies these products as functions of the sequence `d` alone:
 
-* `devProduct` is the group-valued step product shared by the matrix and lifted developing maps;
+* `devProduct` is the step product in any monoid, shared by the matrix and lifted developing
+  maps. The rotation and final-corner identities use inverses in a group.
 * rotating the cycle conjugates the monodromy (`monodromy_rotate`, `isConj_monodromy_rotate`);
 * an interior blow-up, which lowers one `d_k` by `1`, multiplies the monodromy by a conjugate of
   the shear `[[1, 0], [-1, 1]]` (`monodromy_update_sub_one`);
@@ -140,6 +141,10 @@ def devProduct {M : Type*} [Monoid M] (step : ℤ → M) {n : ℕ} (d : ZMod n �
 def devMatrix {n : ℕ} (d : ZMod n → ℤ) : ℕ → SL(2, ℤ) :=
   devProduct stepMatrix d
 
+/-- The developing matrix is the step product for `stepMatrix`. -/
+theorem devMatrix_eq_devProduct {n : ℕ} (d : ZMod n → ℤ) :
+    devMatrix d = devProduct stepMatrix d := (rfl)
+
 @[simp] theorem devMatrix_zero {n : ℕ} (d : ZMod n → ℤ) : devMatrix d 0 = 1 := (rfl)
 @[simp] theorem devMatrix_succ {n : ℕ} (d : ZMod n → ℤ) (r : ℕ) :
     devMatrix d (r + 1) = devMatrix d r * stepMatrix (affineWeight d r) := (rfl)
@@ -198,19 +203,19 @@ theorem devProduct_rotate {M : Type*} [Group M] (step : ℤ → M) {n : ℕ} (d 
 
 /-- Multiplicativity of `devMatrix` under addition of step counts. -/
 theorem devMatrix_add {n : ℕ} (d : ZMod n → ℤ) (a b : ℕ) :
-    devMatrix d (a + b) = devMatrix d a * devMatrix (fun i => d (i + (a : ZMod n))) b :=
-  devProduct_add stepMatrix d a b
+    devMatrix d (a + b) = devMatrix d a * devMatrix (fun i => d (i + (a : ZMod n))) b := by
+  simpa only [devMatrix_eq_devProduct] using devProduct_add stepMatrix d a b
 
 /-- Congruence of `devMatrix` on initial segments where `affineWeight` agrees. -/
 theorem devMatrix_congr {n₁ n₂ : ℕ} {d₁ : ZMod n₁ → ℤ} {d₂ : ZMod n₂ → ℤ} (r : ℕ)
-    (h : ∀ m < r, affineWeight d₁ m = affineWeight d₂ m) : devMatrix d₁ r = devMatrix d₂ r :=
-  devProduct_congr stepMatrix r h
+    (h : ∀ m < r, affineWeight d₁ m = affineWeight d₂ m) : devMatrix d₁ r = devMatrix d₂ r := by
+  simpa only [devMatrix_eq_devProduct] using devProduct_congr stepMatrix r h
 
 /-- Rotating the cycle by one step conjugates the monodromy by `stepMatrix (affineWeight d 0)`. -/
 theorem monodromy_rotate {n : ℕ} (d : ZMod n → ℤ) :
     monodromy (fun i => d (i + 1)) =
-      (stepMatrix (affineWeight d 0))⁻¹ * monodromy d * stepMatrix (affineWeight d 0) :=
-  devProduct_rotate stepMatrix d
+      (stepMatrix (affineWeight d 0))⁻¹ * monodromy d * stepMatrix (affineWeight d 0) := by
+  simpa only [monodromy_def, devMatrix_eq_devProduct] using devProduct_rotate stepMatrix d
 
 /-- Rotating a cycle preserves `monodromy` up to conjugacy in `SL(2, ℤ)`. -/
 theorem isConj_monodromy_rotate {n : ℕ} (d : ZMod n → ℤ) :
@@ -488,9 +493,10 @@ theorem devProduct_cornerBlowup_of_lt {M : Type*} [Monoid M] (step : ℤ → M)
 
 /-- Corner blow-up at a non-final index `k` preserves `monodromy` literally. -/
 theorem monodromy_cornerBlowup_of_lt {n : ℕ} (d : ZMod n → ℤ) {k : Fin n}
-    (hk : k.val + 1 < n) : monodromy (cornerBlowup d k) = monodromy d :=
-  devProduct_cornerBlowup_of_lt stepMatrix
-    stepMatrix_sub_one_mul_stepMatrix_neg_one_mul_stepMatrix_sub_one d hk
+    (hk : k.val + 1 < n) : monodromy (cornerBlowup d k) = monodromy d := by
+  simpa only [monodromy_def, devMatrix_eq_devProduct] using
+    devProduct_cornerBlowup_of_lt stepMatrix
+      stepMatrix_sub_one_mul_stepMatrix_neg_one_mul_stepMatrix_sub_one d hk
 
 private lemma cornerBlowup_add_one_last_lt {n : ℕ} (hn : 2 ≤ n) (d : ZMod n → ℤ) (k : Fin n)
     (hk : k.val = n - 1) {j : ZMod (n + 1)} (hlt : j.val < n - 2) :
@@ -556,29 +562,34 @@ theorem tPrime_mul_monodromy_cornerBlowup_mul_inv_of_zmodOne (d : ZMod 1 → ℤ
     Nat.cast_zero, Nat.cast_one]
   exact tPrime_mul_stepMatrix_sub_four_mul_stepMatrix_neg_one_mul_inv (d 0)
 
-/-- The step product after a corner blow-up is conjugate to the original one.
-At the final corner the conjugator compares the first steps before and after the blow-up. -/
-theorem devProduct_cornerBlowup {M : Type*} [Group M] (step : ℤ → M)
+/-- The first steps before and after a final-corner blow-up compare the two starting rays. -/
+def cornerConjugator {M : Type*} [Group M] (step : ℤ → M)
+    {n : ℕ} (d : ZMod n → ℤ) (k : Fin n) : M :=
+  step (affineWeight d 0) * (step (affineWeight (cornerBlowup d k) 0))⁻¹
+
+theorem cornerConjugator_def {M : Type*} [Group M] (step : ℤ → M)
+    {n : ℕ} (d : ZMod n → ℤ) (k : Fin n) :
+    cornerConjugator step d k =
+      step (affineWeight d 0) * (step (affineWeight (cornerBlowup d k) 0))⁻¹ := (rfl)
+
+/-- Blowing up the last corner conjugates the product by the change of starting ray. -/
+theorem devProduct_cornerBlowup_of_last {M : Type*} [Group M] (step : ℤ → M)
     (hstep : ∀ a b, step (a - 1) * step (-1) * step (b - 1) = step a * step b)
-    {n : ℕ} (hn : 2 ≤ n) (d : ZMod n → ℤ) (k : Fin n) :
-    let g := if k.val + 1 < n then 1 else
-      step (affineWeight d 0) * (step (affineWeight (cornerBlowup d k) 0))⁻¹
-    devProduct step (cornerBlowup d k) (n + 1) = g⁻¹ * devProduct step d n * g := by
-  dsimp only
-  split
-  · next hk => rw [devProduct_cornerBlowup_of_lt step hstep d hk, inv_one, one_mul, mul_one]
-  · next hk =>
-    have hrot := devProduct_rotate step (cornerBlowup d k)
-    rw [funext (cornerBlowup_rotate_of_last hn d k (by omega)),
-      devProduct_cornerBlowup_of_lt step hstep _ (by dsimp; omega), devProduct_rotate] at hrot
-    rw [_root_.mul_inv_rev, inv_inv]
-    calc
-      _ = step (affineWeight (cornerBlowup d k) 0) *
-          ((step (affineWeight (cornerBlowup d k) 0))⁻¹ *
-            devProduct step (cornerBlowup d k) (n + 1) *
-            step (affineWeight (cornerBlowup d k) 0)) *
-          (step (affineWeight (cornerBlowup d k) 0))⁻¹ := by group
-      _ = _ := by rw [← hrot]; simp only [mul_assoc]
+    {n : ℕ} (hn : 2 ≤ n) (d : ZMod n → ℤ) {k : Fin n} (hk : k.val + 1 = n) :
+    devProduct step (cornerBlowup d k) (n + 1) =
+      (cornerConjugator step d k)⁻¹ * devProduct step d n * cornerConjugator step d k := by
+  unfold cornerConjugator
+  have hrot := devProduct_rotate step (cornerBlowup d k)
+  rw [funext (cornerBlowup_rotate_of_last hn d k (by omega)),
+    devProduct_cornerBlowup_of_lt step hstep _ (by dsimp; omega), devProduct_rotate] at hrot
+  rw [_root_.mul_inv_rev, inv_inv]
+  calc
+    _ = step (affineWeight (cornerBlowup d k) 0) *
+        ((step (affineWeight (cornerBlowup d k) 0))⁻¹ *
+          devProduct step (cornerBlowup d k) (n + 1) *
+          step (affineWeight (cornerBlowup d k) 0)) *
+        (step (affineWeight (cornerBlowup d k) 0))⁻¹ := by group
+    _ = _ := by rw [← hrot]; simp only [mul_assoc]
 
 /-- Corner blow-up preserves the monodromy up to conjugacy in `SL(2, ℤ)` for every `n ≥ 1`. -/
 theorem isConj_monodromy_cornerBlowup {n : ℕ} (d : ZMod n → ℤ) (k : Fin n) :
@@ -586,11 +597,14 @@ theorem isConj_monodromy_cornerBlowup {n : ℕ} (d : ZMod n → ℤ) (k : Fin n)
   rcases Nat.lt_trichotomy n 1 with hn0 | rfl | hn2
   · exact absurd k.pos (by omega)
   · exact isConj_iff.mpr ⟨tPrime, tPrime_mul_monodromy_cornerBlowup_mul_inv_of_zmodOne d k⟩
-  · have h := devProduct_cornerBlowup stepMatrix
-      stepMatrix_sub_one_mul_stepMatrix_neg_one_mul_stepMatrix_sub_one hn2 d k
-    let g := if k.val + 1 < n then 1 else
-      stepMatrix (affineWeight d 0) * (stepMatrix (affineWeight (cornerBlowup d k) 0))⁻¹
-    exact (isConj_iff.mpr ⟨g⁻¹, by rw [inv_inv]; exact h.symm⟩).symm
+  · by_cases hk : k.val + 1 < n
+    · rw [monodromy_cornerBlowup_of_lt d hk]
+    · have h := devProduct_cornerBlowup_of_last stepMatrix
+        stepMatrix_sub_one_mul_stepMatrix_neg_one_mul_stepMatrix_sub_one hn2 d
+        (k := k) (by omega)
+      refine (isConj_iff.mpr ⟨(cornerConjugator stepMatrix d k)⁻¹, ?_⟩).symm
+      rw [inv_inv, monodromy_def, monodromy_def, devMatrix_eq_devProduct, devMatrix_eq_devProduct]
+      exact h.symm
 
 /-- A finite sequence of corner blow-ups starting from the cycle `(n, d)` and ending at the cycle
 `(n', d')`. -/
