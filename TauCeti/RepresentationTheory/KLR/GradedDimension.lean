@@ -1,0 +1,124 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.KLR.Basis
+public import TauCeti.RepresentationTheory.KLR.GradedFinite
+public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Dimension
+import TauCeti.Algebra.Module.GradedModule.Basis
+
+/-!
+# Graded dimensions of quiver Hecke algebras
+
+Fix a reduced expression `ω w` for each permutation `w`. The basis vector `ψ_(ω w) y^a e(i)`
+of the quiver Hecke algebra is homogeneous of degree `deg(w, i) + ∑ r, 2 a_r d_(i_r)`, where
+`deg(w, i) = SymmetrizableDatum.permutationDegree w i` is the degree of the crossing word on the
+sequence `i`. When the word spans form a direct-sum decomposition, in particular for homogeneous
+parameters, a homogeneous basis restricts to a basis of each piece, so:
+
+* every homogeneous piece is free over the coefficient ring
+  (`QuiverHeckeAlgebra.instFreeGradedPiece`), of rank the number of normal forms of that degree
+  (`QuiverHeckeAlgebra.finrank_gradedPiece`);
+* over a nonzero ring the Laurent-series graded dimension is
+  `∑_(w, i) q ^ deg(w, i) * ∏ r, (1 - q ^ (2 d_(i_r)))⁻¹`
+  (`QuiverHeckeAlgebra.gradedDimensionSeries_gradedPiece_eq_sum`).
+
+Together with the finiteness and lower bound of `TauCeti.RepresentationTheory.KLR.GradedFinite`,
+the pieces form a family with Laurent-series support
+(`QuiverHeckeAlgebra.hasLaurentSeriesSupport_gradedPiece`).
+
+## References
+
+* M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
+  §2.3.
+* R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.3.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.KLR.QuiverHeckeAlgebra
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} (P : Parameters A k) (n : ℕ)
+
+/-- A vector of the quiver Hecke basis for reduced expressions `ω` is homogeneous of the degree of
+its crossing permutation on its source sequence plus the degree of its dots. -/
+theorem basisOfReducedWords_mem_gradedPiece (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
+    (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w)
+    (x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) :
+    basisOfReducedWords P n ω hω hprod x ∈ gradedPiece P n
+      (A.permutationDegree x.1 x.2.2 +
+        Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.2 r)) x.2.1) := by
+  have hx := psi_prod_mul_monomial_mul_e_mem_gradedPiece P (ω x.1) x.2.1 x.2.2
+  rwa [A.wordDegree_eq_permutationDegree _ (hω x.1), hprod, ← basisOfReducedWords_apply P n ω hω
+    hprod] at hx
+
+variable [DirectSum.Decomposition (gradedPiece P n)]
+
+/-- When the word spans form a decomposition, every homogeneous piece of the quiver Hecke algebra
+is free over the coefficient ring. -/
+instance instFreeGradedPiece (d : ℤ) : Module.Free k (gradedPiece P n d) := by
+  let cs := permCoxeterSystem n
+  have h := Module.Free.of_basis ((InternalGrading.ofDecomposition (gradedPiece P n)).basisPiece
+    (basisOfReducedWords P n cs.reducedWord cs.isReduced_reducedWord cs.wordProd_reducedWord)
+    _ (fun x => by
+      rw [InternalGrading.ofDecomposition_piece]
+      exact basisOfReducedWords_mem_gradedPiece P n _ _ _ x) d)
+  rwa [InternalGrading.ofDecomposition_piece] at h
+
+/-- When the word spans form a decomposition, the rank of the piece of degree `d` over a nonzero
+coefficient ring is the number of triples `(w, a, i)` whose normal form `ψ_w y^a e(i)` has
+degree `d`. -/
+theorem finrank_gradedPiece [Nontrivial k] (d : ℤ) :
+    Module.finrank k (gradedPiece P n d) =
+      Nat.card {x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I) //
+        A.permutationDegree x.1 x.2.2 +
+          Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.2 r)) x.2.1 = d} := by
+  let cs := permCoxeterSystem n
+  have h := (InternalGrading.ofDecomposition (gradedPiece P n)).finrank_piece_eq_card_basis
+    (basisOfReducedWords P n cs.reducedWord cs.isReduced_reducedWord cs.wordProd_reducedWord)
+    _ (fun x => by
+      rw [InternalGrading.ofDecomposition_piece]
+      exact basisOfReducedWords_mem_gradedPiece P n _ _ _ x) d
+  rwa [InternalGrading.ofDecomposition_piece] at h
+
+/-- When the word spans form a decomposition, the homogeneous pieces of the quiver Hecke algebra
+are finite free and vanish in sufficiently negative degree. -/
+theorem hasLaurentSeriesSupport_gradedPiece :
+    HasLaurentSeriesSupport k (fun d => gradedPiece P n d) := by
+  obtain ⟨N, hN⟩ := exists_forall_lt_gradedPiece_eq_bot P (n := n)
+  refine ⟨fun d => inferInstance, fun d => inferInstance, N, fun d hd => ?_⟩
+  rw [hN d hd]
+  infer_instance
+
+/-- **Graded dimension of the quiver Hecke algebra.** When the word spans form a decomposition,
+in particular for homogeneous parameters, the Laurent-series graded dimension over a nonzero
+coefficient ring is `∑_(w, i) q ^ deg(w, i) * ∏ r, (1 - q ^ (2 d_(i_r)))⁻¹`, where `deg(w, i)` is
+the degree of the crossing permutation `w` on the source sequence `i`. -/
+theorem gradedDimensionSeries_gradedPiece_eq_sum [Nontrivial k]
+    (h : HasLaurentSeriesSupport k (fun d => gradedPiece P n d)) :
+    gradedDimensionSeries k _ h = ∑ w : Equiv.Perm (Fin n), ∑ i : Fin n → I,
+      HahnSeries.single (A.permutationDegree w i) 1 *
+        ∏ r, Ring.inverse (1 - HahnSeries.single (2 * A.symmetrizer (i r) : ℤ) (1 : ℤ)) := by
+  let cs := permCoxeterSystem n
+  -- Regroup the basis index `(w, a, i)` as `((w, i), a)`.
+  let e : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I) ≃
+      (Equiv.Perm (Fin n) × (Fin n → I)) × (Fin n →₀ ℕ) :=
+    ⟨fun x => ((x.1, x.2.2), x.2.1), fun x => (x.1.1, x.2, x.1.2), fun _ => rfl, fun _ => rfl⟩
+  rw [gradedDimensionSeries_eq_sum_of_basis _
+    ((basisOfReducedWords P n cs.reducedWord cs.isReduced_reducedWord
+      cs.wordProd_reducedWord).reindex e) (fun x => A.permutationDegree x.1 x.2)
+    (fun x r => 2 * A.symmetrizer (x.2 r)) (fun _ _ => Nat.mul_pos two_pos (A.symmetrizer_pos _))
+    (fun x => by
+      rw [Module.Basis.reindex_apply]
+      exact basisOfReducedWords_mem_gradedPiece P n _ _ _ (e.symm x)) h,
+    Fintype.sum_prod_type]
+  simp only [Nat.cast_mul, Nat.cast_ofNat]
+
+end TauCeti.KLR.QuiverHeckeAlgebra

@@ -7,6 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.GradedDimension.Series
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
+import TauCeti.Algebra.Module.GradedModule.Basis
+import TauCeti.RingTheory.MvPolynomial.RestrictSupport
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.GradedAlgebra.HilbertSeries
 import TauCeti.RingTheory.HahnSeries.Geometric
 
@@ -23,6 +26,12 @@ The counting calculation reuses
 `TauCeti.GradedAlgebra.mk_finrank_mul_prod_one_sub_X_pow`, the Hilbert-series identity for
 polynomial algebras on homogeneous generators. The results here connect that identity to
 `TauCeti.gradedDimensionSeries`, allowing degree shifts and negative degrees in applications.
+
+More generally, a graded module with a basis indexed by a finite set of labels `j` and exponent
+vectors `a`, whose vector at `(j, a)` has degree `s j + ∑ r, a r * w j r`, has Laurent-series
+dimension `∑ j, q ^ (s j) * ∏ r, (1 - q ^ (w j r))⁻¹`
+(`TauCeti.gradedDimensionSeries_eq_sum_of_basis`). This applies to bases of normal forms, such as
+that of a quiver Hecke algebra, made of finitely many shifted copies of a polynomial basis.
 
 ## References
 
@@ -97,5 +106,52 @@ theorem gradedDimensionSeries_weightedHomogeneousSubmodule_eq_single_mul_prod_in
   apply (IsUnit.prod_univ_iff.mpr hu).mul_left_inj.mp
   rw [hid, ← Finset.prod_mul_distrib]
   simp only [Ring.inverse_mul_cancel _ (hu _), Finset.prod_const_one]
+
+variable {M β : Type*} [AddCommGroup M] [Module R M] [Fintype σ] [Fintype β]
+
+/-- **Graded dimension of a polynomial-type homogeneous basis.** Suppose a graded module has a
+basis indexed by pairs `(j, a)` of a label `j` in a finite set and an exponent vector `a`, whose
+vector at `(j, a)` lies in degree `s j + ∑ r, a r * w j r` for positive weights `w j r`. Then its
+Laurent-series graded dimension is `∑ j, q ^ (s j) * ∏ r, (1 - q ^ (w j r))⁻¹`: the module is,
+degree by degree, a sum of shifted weighted polynomial modules. -/
+theorem gradedDimensionSeries_eq_sum_of_basis [Nontrivial R] (ℳ : ℤ → Submodule R M)
+    [DirectSum.Decomposition ℳ] (b : Module.Basis (β × (σ →₀ ℕ)) R M) (s : β → ℤ)
+    (w : β → σ → ℕ) (hw : ∀ j r, 0 < w j r)
+    (hb : ∀ x, b x ∈ ℳ (s x.1 + Finsupp.weight (w x.1) x.2))
+    (h : HasLaurentSeriesSupport R (fun d ↦ ℳ d)) :
+    gradedDimensionSeries R _ h = ∑ j, HahnSeries.single (s j) 1 *
+      ∏ r, Ring.inverse (1 - HahnSeries.single (w j r : ℤ) (1 : ℤ)) := by
+  ext d
+  have hpiece := (InternalGrading.ofDecomposition ℳ).finrank_piece_eq_card_basis b
+    (fun x ↦ s x.1 + Finsupp.weight (w x.1) x.2)
+    (fun x ↦ by rw [InternalGrading.ofDecomposition_piece]; exact hb x) d
+  rw [InternalGrading.ofDecomposition_piece] at hpiece
+  -- Each summand is the dimension of a shifted weighted polynomial module.
+  have hterm (j : β) : (HahnSeries.single (s j) 1 *
+      ∏ r, Ring.inverse (1 - HahnSeries.single (w j r : ℤ) (1 : ℤ))).coeff d =
+        (Nat.card {a : σ →₀ ℕ // (Finsupp.weight (w j) a : ℤ) = d - s j} : ℤ) := by
+    rw [← gradedDimensionSeries_weightedHomogeneousSubmodule_eq_single_mul_prod_inverse (R := R)
+      (w j) (hw j) (s j) ((hasLaurentSeriesSupport_weightedHomogeneousSubmodule_natCast
+        (w j) (hw j)).reindex_sub (s j)), coeff_gradedDimensionSeries,
+      weightedHomogeneousSubmodule_eq_finsupp_supported]
+    congr 1
+    refine (finrank_restrictSupport R _).trans (Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ ?_))
+    rw [Set.mem_ofPred_eq, show Finsupp.weight (fun i ↦ (w j i : ℤ)) a = Finsupp.weight (w j) a
+      from Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) (w j) a]
+  -- Split the degree-`d` basis vectors according to their label.
+  have hfin (j : β) : Finite {a : σ →₀ ℕ // (Finsupp.weight (w j) a : ℤ) = d - s j} :=
+    Set.Finite.to_subtype (s := {a | (Finsupp.weight (w j) a : ℤ) = d - s j})
+      ((Finsupp.finite_of_nat_weight_le (w j) (fun r ↦ (hw j r).ne') (d - s j).toNat).subset
+        fun a ha ↦ by simp only [Set.mem_ofPred_eq] at ha ⊢; omega)
+  have hcard : Nat.card {x : β × (σ →₀ ℕ) // s x.1 + Finsupp.weight (w x.1) x.2 = d} =
+      ∑ j, Nat.card {a : σ →₀ ℕ // (Finsupp.weight (w j) a : ℤ) = d - s j} := by
+    rw [Nat.card_congr ((Equiv.subtypeProdEquivSigmaSubtype
+      fun j (a : σ →₀ ℕ) ↦ s j + Finsupp.weight (w j) a = d).trans
+        (Equiv.sigmaCongrRight fun j ↦ Equiv.subtypeEquivRight
+          (q := fun a ↦ (Finsupp.weight (w j) a : ℤ) = d - s j) fun a ↦ by omega)),
+      Nat.card_sigma]
+  rw [coeff_gradedDimensionSeries, hpiece, hcard, HahnSeries.coeff_sum]
+  push_cast
+  exact Finset.sum_congr rfl fun j _ ↦ (hterm j).symm
 
 end TauCeti
