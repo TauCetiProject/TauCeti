@@ -28,7 +28,7 @@ structure of the quotient manifold theorem. This file shows:
 * **The reduced form.** The orbit space `Z ⧸ G` of a presentation carries a unique symplectic form
   `τ` with `π^* τ = i^* σ` for the orbit map `π : Z → Z ⧸ G`; an equivariant immersion into the
   level suffices
-  (`TauCeti.SmoothTwoForm.HamiltonianTorusData.existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback`).
+  (`TauCeti.SmoothTwoForm.HamiltonianTorusData.existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback_of_isImmersion`).
 * **The level presents itself.** When `G` acts properly on `M` and freely on the level `μ⁻¹(c)`,
   the level, with the atlas of
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.levelSubMulActionChartedSpace`, is a presentation
@@ -46,8 +46,8 @@ structure of the quotient manifold theorem. This file shows:
 
 The results are in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`.
 
-* `existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback`: the reduced symplectic form on
-  the orbit space of a presentation of a level.
+* `existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback_of_isImmersion`: the reduced
+  symplectic form on the orbit space of a presentation of a level.
 * `exists_equivariant_isSmoothEmbedding_range_eq`: a free level presents itself.
 * `exists_equivariant_isSmoothEmbedding_range_eq_and_isSymplectic`: a presentation of the level
   over `c₀` presents the level over `c` when the segment `[c₀, c]` consists of regular values,
@@ -93,7 +93,7 @@ properly on a boundaryless manifold `Z`, and let `i : Z → M` be a `G`-equivari
 the level `μ⁻¹(c)` whose tangent images are the kernels of `dμ`, such as a smooth embedding onto
 it. Then the orbit space `Z ⧸ G`, with the manifold structure of the quotient manifold theorem,
 carries a unique symplectic form `τ` with `π^* τ = i^* σ` for the orbit map `π : Z → Z ⧸ G`. -/
-theorem existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback
+theorem existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback_of_isImmersion
     (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic) {EZ HZ Z : Type*} [NormedAddCommGroup EZ]
     [NormedSpace ℝ EZ] [FiniteDimensional ℝ EZ] [TopologicalSpace HZ]
     {IZ : ModelWithCorners ℝ EZ HZ} [IZ.Boundaryless] [TopologicalSpace Z] [ChartedSpace HZ Z]
@@ -213,11 +213,11 @@ theorem exists_equivariant_isSmoothEmbedding_range_eq_and_isSymplectic [T2Space 
   have hi := isSmoothEmbedding_comp_diffeomorph e hemb
   have hiG (g : G) (z : Z) : (Subtype.val ∘ e) (g • z) = g • (Subtype.val ∘ e) z := by
     rw [comp_apply, comp_apply, he, h.coe_smul_levelMulAction]
-  obtain ⟨τ, hτ, -⟩ := h.existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback hσ
-    hi.isImmersion hiG
-    (fun z ↦ h.mem_levelSubMulAction.1 (e z).property) fun z ↦ by
-      rw [(e.isLocalDiffeomorph _).range_mfderiv_comp (by simp)]
-      exact h.range_mfderiv_coe_levelSubMulAction hreg₁ hm (e z)
+  obtain ⟨τ, hτ, -⟩ :=
+    h.existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback_of_isImmersion hσ hi.isImmersion
+      hiG (fun z ↦ h.mem_levelSubMulAction.1 (e z).property) fun z ↦ by
+        rw [(e.isLocalDiffeomorph _).range_mfderiv_comp (by simp)]
+        exact h.range_mfderiv_coe_levelSubMulAction hreg₁ hm (e z)
   refine ⟨_, hi, hiG, ?_, τ, hτ⟩
   rw [range_comp, EquivLike.range_eq_univ, image_univ, Subtype.range_coe, h.coe_levelSubMulAction]
 
