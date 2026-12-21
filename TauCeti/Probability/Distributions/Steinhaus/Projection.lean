@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.Probability.Distributions.Uniform.Sphere.AbsInner
 import TauCeti.Probability.Distributions.Uniform.Sphere.Circle
 
@@ -45,11 +46,8 @@ theorem integral_abs_re_mul_phaseLaw (a : ℂ) :
     dsimp only [ν]
     rw [Measure.map_map (measurable_const_mul c) hm]
     exact UnitAddCircle.map_mul_toCircle_haarAddCircle c⟩
-  have : Measure.IsHaarMeasure ν :=
-    Measure.isHaarMeasure_of_isCompact_nonempty_interior _ Set.univ isCompact_univ
-      (by simp) (by simp) (by simp)
   have hν : ν = uniformSphereMeasure ℂ :=
-    Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _
+    Measure.isMulLeftInvariant_eq_of_isProbabilityMeasure _ _
   have h := integral_abs_inner_uniformSphereMeasure (starRingEnd ℂ a)
   rw [← hν] at h
   rw [integral_map hm.aemeasurable (by fun_prop)] at h
