@@ -15,8 +15,9 @@ Let `φ : M → M'` be a map between compact boundaryless manifolds of dimension
 `f₀`, `f₁` be Morse functions on `M` and `f₂`, `f₃` Morse functions on `M'`, with Morse–Smale
 adapted pseudo-gradients and twisting chain systems `S₀`, `S₁`, `S₂`, `S₃` on their trajectory
 spaces. Let `θ₀ : M → Y₀` and `θ : M' → Y` send the critical points to `x₀` and `y₀`, and let
-`g : (Y₀, x₀) → (Y, y₀)` come with a homotopy `H` from `g ∘ θ₀` to `θ ∘ φ`. A continuation chain
-system along `φ` from `S_i` to `S_j` gives the DG Morse Umkehr map `φ_!`
+`g : (Y₀, x₀) → (Y, y₀)` come with homotopies from `g ∘ θ₀` to `θ ∘ φ`, which may differ from one
+Umkehr map to the next. A continuation chain system along `φ` from `S_i` to `S_j` and such a
+homotopy give the DG Morse Umkehr map `φ_!`
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexUmkehrHom`) from the DG Morse complex of `-f_j`
 with coefficients in `𝓕` to that of `-f_i` with coefficients in `g^* 𝓕`, shifted by `n' - n`. A
 continuation chain system along the identity of `M` or of `M'` gives, read backwards, the
@@ -87,13 +88,6 @@ namespace IsAdaptedPseudoGradient
 
 namespace IsMorseSmale
 
-/-- Two maps of cochain complexes agree in homology once they agree after composition with an
-isomorphism. -/
-private theorem homologyMap_eq_of_homologyMap_comp_eq {R : Type} [CommRing R]
-    {A B C : CochainComplex (ModuleCat.{uM} R) ℤ} {f f' : A ⟶ B} (e : B ⟶ C) [he : IsIso e] {k : ℤ}
-    (h : homologyMap (f ≫ e) k = homologyMap (f' ≫ e) k) : homologyMap f k = homologyMap f' k := by
-  simpa only [homologyMap_comp, cancel_mono] using h
-
 variable {E E' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
@@ -123,7 +117,7 @@ variable {E E' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   (hθ₃ : ∀ x : criticalPoints 𝓘(ℝ, E') f₃, θ x = y₀)
   (hθφ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, θ (φ x) = y₀)
   (hθφ₁ : ∀ x : criticalPoints 𝓘(ℝ, E) f₁, θ (φ x) = y₀)
-  (g : C(Y₀, Y)) (hg : g x₀ = y₀) (H : (g.comp θ₀).Homotopy (θ.comp φ))
+  (g : C(Y₀, Y)) (hg : g x₀ = y₀) (H H' H'' : (g.comp θ₀).Homotopy (θ.comp φ))
   {R : Type} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
   [Fintype (criticalPoints 𝓘(ℝ, E) f₁)] [Fintype (criticalPoints 𝓘(ℝ, E') f₂)]
   [Fintype (criticalPoints 𝓘(ℝ, E') f₃)] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)]
@@ -261,7 +255,7 @@ theorem homologyMap_dgMorseComplexUmkehrHom_eq_dgMorseComplexContinuationHom_com
           NormalizedCubicalChain.augment _ R (Γ₃.chain r 0))
     (𝓕 : DGLocalSystem.{uM} Y y₀ R) (k : ℤ) :
     homologyMap (hX₀.dgMorseComplexUmkehrHom φ hX₃ h₀ h₃ hf₀ hf₃ hc₀ hc₃ hdense₀ hdense₃ hθ₀ hθφ₀
-        hθ₃ g hg H Tm₀ T'' 𝓕) k =
+        hθ₃ g hg H'' Tm₀ T'' 𝓕) k =
       homologyMap ((hX₃.neg hf₃).dgMorseComplexContinuationHom (.id M') (hX₂.neg hf₂) (h₃.neg hf₃)
           (h₂.neg hf₂) hf₃.neg hf₂.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₃)
           (neg_apply_ne_of_forall_criticalPoints_ne hc₂)
@@ -284,7 +278,8 @@ theorem homologyMap_dgMorseComplexUmkehrHom_eq_dgMorseComplexContinuationHom_com
     (hX₂.morseBrokenTrajectorySpaceComp_assoc hc₂)
   have hcomp := homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq (φ := φ)
     (ψ := ContinuousMap.id M') h₀ h₂ h₃ hf₀ hf₂ hf₃ hc₀ hc₂ hc₃ hdense₀ hdense₂ hdense₃ hθ₀ hθ₂ hθ₃
-    hθφ₀ hθ₂ hθφ₀ g hg (ContinuousMap.id Y) rfl H (ContinuousMap.Homotopy.refl θ) H Tm₀ Tm₂ T C' T''
+    hθφ₀ hθ₂ hθφ₀ g hg (ContinuousMap.id Y) rfl H (ContinuousMap.Homotopy.refl θ) H'' Tm₀ Tm₂ T C'
+    T''
     K Γ₀ Γ₂ Γ₃ hε₀ hε₂ hε₃ hnormT hnormC' hnormT'' 𝓕 k
   have hid := homologyMap_dgMorseComplexUmkehrHom_id_eq_dgMorseComplexContinuationHom_of_augment_eq
     h₂ h₃ hf₂ hf₃ hc₂ hc₃ hdense₂ hdense₃ hθ₂ hθ₃ (ContinuousMap.Homotopy.refl θ) Tm₂ C' C' K Γ₂ Γ₃
@@ -347,9 +342,9 @@ theorem homologyMap_dgMorseComplexUmkehrHom_eq_comp_dgMorseComplexContinuationHo
           NormalizedCubicalChain.augment _ R (Γ₁.chain r 0))
     (𝓕 : DGLocalSystem.{uM} Y y₀ R) (k : ℤ) :
     homologyMap (hX₀.dgMorseComplexUmkehrHom φ hX₃ h₀ h₃ hf₀ hf₃ hc₀ hc₃ hdense₀ hdense₃ hθ₀ hθφ₀
-        hθ₃ g hg H Tm₀ T'' 𝓕) k =
+        hθ₃ g hg H'' Tm₀ T'' 𝓕) k =
       homologyMap (hX₁.dgMorseComplexUmkehrHom φ hX₃ h₁ h₃ hf₁ hf₃ hc₁ hc₃ hdense₁ hdense₃ hθ₁ hθφ₁
-        hθ₃ g hg H Tm₁ T' 𝓕 ≫
+        hθ₃ g hg H' Tm₁ T' 𝓕 ≫
         ((hX₁.neg hf₁).dgMorseComplexContinuationHom (.id M) (hX₀.neg hf₀) (h₁.neg hf₁)
           (h₀.neg hf₀) hf₁.neg hf₀.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
           (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
@@ -368,8 +363,8 @@ theorem homologyMap_dgMorseComplexUmkehrHom_eq_comp_dgMorseComplexContinuationHo
   -- continuation map of `C`.
   have hcomp := homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq (φ := ContinuousMap.id M)
     (ψ := φ) h₀ h₁ h₃ hf₀ hf₁ hf₃ hc₀ hc₁ hc₃ hdense₀ hdense₁ hdense₃ hθ₀ hθ₁ hθ₃ hθ₀ hθφ₁ hθφ₀
-    (ContinuousMap.id Y₀) rfl g hg (ContinuousMap.Homotopy.refl θ₀) H H Tm₀ Tm₁ C T' T'' K Γ₀ Γ₁ Γ₃
-    hε₀ hε₁ hε₃ hnormC hnormT' hnormT'' 𝓕 k
+    (ContinuousMap.id Y₀) rfl g hg (ContinuousMap.Homotopy.refl θ₀) H' H'' Tm₀ Tm₁ C T' T'' K Γ₀ Γ₁
+    Γ₃ hε₀ hε₁ hε₃ hnormC hnormT' hnormT'' 𝓕 k
   have hid := fun j ↦
     homologyMap_dgMorseComplexUmkehrHom_id_eq_dgMorseComplexContinuationHom_of_augment_eq
       h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ (ContinuousMap.Homotopy.refl θ₀) Tm₀ C C K Γ₀ Γ₁
@@ -455,7 +450,7 @@ theorem homologyMap_dgMorseComplexContinuationHom_comp_dgMorseComplexUmkehrHom_o
         hX₀.dgMorseComplexUmkehrHom φ hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂ hθ₀ hθφ₀
         hθ₂ g hg H Tm₀ T 𝓕) k =
       homologyMap (hX₁.dgMorseComplexUmkehrHom φ hX₃ h₁ h₃ hf₁ hf₃ hc₁ hc₃ hdense₁ hdense₃ hθ₁ hθφ₁
-        hθ₃ g hg H Tm₁ T' 𝓕 ≫
+        hθ₃ g hg H' Tm₁ T' 𝓕 ≫
         ((hX₁.neg hf₁).dgMorseComplexContinuationHom (.id M) (hX₀.neg hf₀) (h₁.neg hf₁)
           (h₀.neg hf₀) hf₁.neg hf₀.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
           (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
@@ -471,11 +466,11 @@ theorem homologyMap_dgMorseComplexContinuationHom_comp_dgMorseComplexUmkehrHom_o
           ((DGLocalSystem.pullback R g hg).obj 𝓕))⟦(Module.finrank ℝ E' : ℤ) -
             Module.finrank ℝ E⟧') k :=
   (homologyMap_dgMorseComplexUmkehrHom_eq_dgMorseComplexContinuationHom_comp_of_augment_eq h₀ h₂ h₃
-    hf₀ hf₂ hf₃ hc₀ hc₂ hc₃ hdense₀ hdense₂ hdense₃ hθ₀ hθ₂ hθ₃ hθφ₀ g hg H Tm₀ T T'' C' K Γ₀ Γ₂ Γ₃
-    hε₀ hε₂ hε₃ hnormT hnormT'' hnormC' 𝓕 k).symm.trans
+    hf₀ hf₂ hf₃ hc₀ hc₂ hc₃ hdense₀ hdense₂ hdense₃ hθ₀ hθ₂ hθ₃ hθφ₀ g hg H H Tm₀ T T'' C' K Γ₀ Γ₂
+    Γ₃ hε₀ hε₂ hε₃ hnormT hnormT'' hnormC' 𝓕 k).symm.trans
     (homologyMap_dgMorseComplexUmkehrHom_eq_comp_dgMorseComplexContinuationHom_of_augment_eq
-      h₀ h₁ h₃ hf₀ hf₁ hf₃ hc₀ hc₁ hc₃ hdense₀ hdense₁ hdense₃ hθ₀ hθ₁ hθ₃ hθφ₀ hθφ₁ g hg H Tm₀ Tm₁
-      T' T'' C K Γ₀ Γ₁ Γ₃ hε₀ hε₁ hε₃ hnormT' hnormT'' hnormC 𝓕 k)
+      h₀ h₁ h₃ hf₀ hf₁ hf₃ hc₀ hc₁ hc₃ hdense₀ hdense₁ hdense₃ hθ₀ hθ₁ hθ₃ hθφ₀ hθφ₁ g hg H' H Tm₀
+      Tm₁ T' T'' C K Γ₀ Γ₁ Γ₃ hε₀ hε₁ hε₃ hnormT' hnormT'' hnormC 𝓕 k)
 
 end IsMorseSmale
 
