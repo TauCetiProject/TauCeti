@@ -21,7 +21,9 @@ pushing forward along `f` when the predicate on the source is the pullback along
 predicate on the target (`Finsupp.mapDomain_subtypeDomain`). Pushing forward along the inclusion
 of a subtype is a section of restricting to it (`Finsupp.subtypeDomain_mapDomain_subtype`), and
 restricting to a predicate and pushing forward along the inclusion keeps the part of the function
-on the predicate (`Finsupp.mapDomain_subtypeDomain_eq_filter`); for the complement of a pair
+on the predicate (`Finsupp.mapDomain_subtypeDomain_eq_filter`), while restricting the push-forward
+from a set `s` to a set disjoint from `s` gives zero
+(`Finsupp.subtypeDomain_mapDomain_of_disjoint`); for the complement of a pair
 `{x, y}` this subtracts the components at `x` and `y`
 (`Finsupp.mapDomain_subtypeDomain_compl_pair`); a function is the push-forward of its restriction
 to a set exactly when it is supported there (`Finsupp.mapDomain_subtypeDomain_eq_self_iff`). The
@@ -122,6 +124,15 @@ theorem subtypeDomain_mapDomain_subtype {α M : Type*} [AddCommMonoid M] {p : α
     (f : Subtype p →₀ M) : (f.mapDomain Subtype.val).subtypeDomain p = f := by
   ext a
   rw [subtypeDomain_apply, mapDomain_apply_of_injective Subtype.val_injective]
+
+/-- Pushing forward a finitely supported function on a set `s` along the inclusion and restricting
+to a set `t` disjoint from `s` gives zero. -/
+theorem subtypeDomain_mapDomain_of_disjoint {α M : Type*} [AddCommMonoid M] {s t : Set α}
+    (hst : Disjoint s t) (f : s →₀ M) : (f.mapDomain Subtype.val).subtypeDomain (· ∈ t) = 0 := by
+  ext ⟨a, ha⟩
+  rw [subtypeDomain_apply, mapDomain_of_notMem_range _ _ (by
+    rintro ⟨b, rfl⟩
+    exact Set.disjoint_left.1 hst b.property ha), zero_apply]
 
 /-- Restricting a finitely supported function to a predicate `p` and pushing it forward along the
 inclusion keeps the part of the function on `p`. -/
