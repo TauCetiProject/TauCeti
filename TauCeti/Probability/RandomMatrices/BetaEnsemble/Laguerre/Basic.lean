@@ -194,11 +194,7 @@ theorem integrable_laguerreBetaWeight (hβ : 0 < β) (hα : -1 < α) (n : ℕ) :
     (measurable_laguerreBetaWeight β α n).aestronglyMeasurable (.of_forall fun x ↦ ?_)
   rw [Real.norm_of_nonneg (laguerreBetaWeight_nonneg β α n x)]
   by_cases hx : ∀ i, 0 < x i
-  · -- The interaction is the beta-gas interaction at zero potential.
-    have hV : |(Matrix.vandermonde x).det| ^ β = ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β := by
-      simpa only [Finset.sum_const_zero, mul_zero, Real.exp_zero, one_mul] using
-        (betaGasWeight_eq n β (fun _ ↦ 0) x).symm.trans (betaGasWeight_def n β (fun _ ↦ 0) x)
-    rw [laguerreBetaWeight_of_forall_pos hx, hV]
+  · rw [laguerreBetaWeight_of_forall_pos hx, abs_det_vandermonde_rpow_eq_prod]
     calc (∏ i, x i ^ α * rexp (-(β / 2) * x i)) * ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β
         ≤ (∏ i, x i ^ α * rexp (-(β / 2) * x i)) * ∏ i, (1 + |x i|) ^ r :=
           mul_le_mul_of_nonneg_left (prod_abs_sub_rpow_le_coord_prod n hβ.le x)

@@ -30,6 +30,8 @@ the weight by this integral, and the measure is volume with this density. If the
 integrable, the Bochner integral is zero, so both the density and measure are zero.
 At collisions, Lean's real-power convention gives zero for every `β ≠ 0`, including negative `β`;
 it does not represent an infinite singularity there.
+The pair interaction is the real power `|det V(x)| ^ β` of the absolute Vandermonde determinant
+(`TauCeti.abs_det_vandermonde_rpow_eq_prod`).
 For one particle the gas is the law on `ℝ` with density proportional to `exp (-(β / 2) V)`.
 For `β = 0` and `n ≠ 0` the weight is the constant `1`, so the partition function and the measure
 are zero.
@@ -52,6 +54,20 @@ public section
 noncomputable section
 
 open MeasureTheory Real
+
+namespace TauCeti
+
+/-- The real power of the absolute Vandermonde determinant of real nodes is the product of the
+powered absolute gaps over the pairs `i < j`; `TauCeti.abs_det_vandermonde_pow_eq_prod` is the
+natural-power form over any linearly ordered commutative ring. -/
+theorem abs_det_vandermonde_rpow_eq_prod {n : ℕ} (x : Fin n → ℝ) (β : ℝ) :
+    |(Matrix.vandermonde x).det| ^ β = ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β := by
+  rw [Matrix.det_vandermonde, Finset.abs_prod, ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [Finset.abs_prod, ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
+  exact Finset.prod_congr rfl fun j _ ↦ by rw [abs_sub_comm]
+
+end TauCeti
 
 namespace TauCeti.Probability
 
@@ -81,12 +97,7 @@ theorem betaGasWeight_eq (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (x : Fin n → �
     betaGasWeight n β V x =
       exp (-(β * (n : ℝ) / 2) * ∑ i, V (x i)) *
         |(Matrix.vandermonde x).det| ^ β := by
-  rw [betaGasWeight_def, Matrix.det_vandermonde, Finset.abs_prod,
-    ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
-  congr 1
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [Finset.abs_prod, ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
-  exact Finset.prod_congr rfl fun j _ ↦ by rw [abs_sub_comm]
+  rw [betaGasWeight_def, abs_det_vandermonde_rpow_eq_prod]
 
 /-- The beta-gas weight is nonnegative. -/
 theorem betaGasWeight_nonneg (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
