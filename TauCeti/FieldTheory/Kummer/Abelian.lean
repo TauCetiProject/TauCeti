@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.Kummer.Degree
 
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.GroupTheory.Schreier
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 
 /-!
@@ -146,12 +147,8 @@ Theorem 5.30). If `F` contains a primitive `n`-th root of unity and `M/F` is an 
 extension, finite or not, whose Galois group has exponent dividing `n`, then `M` is generated over
 `F` by the elements `x ∈ M` with `xⁿ ∈ F`. -/
 theorem adjoin_pow_eq_algebraMap_eq_top (hexp : Monoid.exponent Gal(M/F) ∣ n) :
-    adjoin F {x : M | ∃ a : F, x ^ n = algebraMap F M a} = ⊤ := by
-  refine eq_top_iff.mpr fun y _ ↦ ?_
-  have hy : y ∈ Submodule.span F {x : M | ∃ a : F, x ^ n = algebraMap F M a} := by
-    rw [span_pow_eq_algebraMap_eq_top hexp]
-    exact Submodule.mem_top
-  exact algebra_adjoin_le_adjoin F _ (Algebra.span_le_adjoin F _ hy)
+    adjoin F {x : M | ∃ a : F, x ^ n = algebraMap F M a} = ⊤ :=
+  IntermediateField.adjoin_eq_top_of_span_eq_top (span_pow_eq_algebraMap_eq_top hexp)
 
 /-- **The abelian extensions of exponent dividing `n` are the Kummer fields.** If `n ≠ 0` and `F`
 contains a primitive `n`-th root of unity, an intermediate field `L` of any extension `E/F`,
