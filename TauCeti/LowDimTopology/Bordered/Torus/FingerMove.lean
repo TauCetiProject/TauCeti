@@ -154,6 +154,11 @@ private theorem mirror_fingerMoveAlphaNext_symm_inl_inl :
     (v := .inl ()) (by simp [mirrorSolidTorus_alphaNext, Equiv.swap_apply_of_ne_of_ne])
   simpa [mirrorSolidTorus_alphaNext, fingerMoveNode_inl, fingerMoveNode_inr] using h
 
+private theorem mirror_reverseBeta_fingerMoveBetaNext_symm_inl (u : Unit) :
+    (mirrorSolidTorus.reverseBeta.fingerMoveBetaNext mirrorFingerPath).symm (.inl u) = .inr 1 := by
+  simpa using mirrorSolidTorus.reverseBeta.fingerMoveBetaNext_symm_inl_betaNext_betaStart
+    mirrorFingerPath
+
 /-- `TauCeti.BorderedHeegaardRegionSystem.mirrorFingerPath` is a finger path of the mirror
 solid-torus diagram with the `β`-circle reversed: the recorded sides and interval lie in the
 region `1`, and the relabelled corners still meet consistently. -/
@@ -174,11 +179,8 @@ theorem isFingerPath_mirrorFingerPath :
   crossingCompatible q := by
     obtain ⟨⟩ := q
     rw [HeegaardRegionSystem.isCrossingCompatible_iff]
-    have hb : (mirrorSolidTorus.reverseBeta.fingerMoveBetaNext mirrorFingerPath).symm (.inl ()) =
-        .inr 1 := by
-      simpa using mirrorSolidTorus.reverseBeta.fingerMoveBetaNext_symm_inl_betaNext_betaStart
-        mirrorFingerPath
-    simp [mirrorSolidTorus_alphaLeft, mirrorSolidTorus_alphaRight, hb,
+    simp [mirrorSolidTorus_alphaLeft, mirrorSolidTorus_alphaRight,
+      mirror_reverseBeta_fingerMoveBetaNext_symm_inl,
       mirror_fingerMoveAlphaNext_symm_inl_inl]
   alphaLeft_inr a := by
     fin_cases a <;> simp [mirrorSolidTorus_alphaLeft, mirrorSolidTorus_borderRegion,
@@ -307,12 +309,8 @@ two pieces of the old region `1`, and the inside of the finger, which belongs to
 basepoint. -/
 theorem fingerMirrorSolidTorus_betaLeft :
     fingerMirrorSolidTorus.betaLeft = Sum.elim (fun _ ↦ .inl 1) ![.inr 0, .inl 0] := by
-  have hb : (mirrorSolidTorus.reverseBeta.fingerMoveBetaNext mirrorFingerPath).symm (.inl ()) =
-      .inr 1 := by
-    simpa using mirrorSolidTorus.reverseBeta.fingerMoveBetaNext_symm_inl_betaNext_betaStart
-      mirrorFingerPath
   ext (_ | k)
-  · simp [fingerMirrorSolidTorus_def, hb]
+  · simp [fingerMirrorSolidTorus_def, mirror_reverseBeta_fingerMoveBetaNext_symm_inl]
   · obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
     all_goals simp [fingerMirrorSolidTorus_def, mirrorSolidTorus_alphaRight]
 
@@ -320,12 +318,8 @@ theorem fingerMirrorSolidTorus_betaLeft :
 region of the basepoint, and the tip of the finger. -/
 theorem fingerMirrorSolidTorus_betaRight :
     fingerMirrorSolidTorus.betaRight = Sum.elim (fun _ ↦ .inl 0) ![.inl 0, .inr 1] := by
-  have hb : (mirrorSolidTorus.reverseBeta.fingerMoveBetaNext mirrorFingerPath).symm (.inl ()) =
-      .inr 1 := by
-    simpa using mirrorSolidTorus.reverseBeta.fingerMoveBetaNext_symm_inl_betaNext_betaStart
-      mirrorFingerPath
   ext (_ | k)
-  · simp [fingerMirrorSolidTorus_def, hb]
+  · simp [fingerMirrorSolidTorus_def, mirror_reverseBeta_fingerMoveBetaNext_symm_inl]
   · obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
     all_goals simp [fingerMirrorSolidTorus_def]
 
@@ -384,18 +378,10 @@ two pieces of the old region `1`, and the opposite multiplicity on the tip of th
 theorem mem_periodicDomains_fingerMirrorSolidTorus_iff {P : Fin 2 ⊕ Fin 2 → ℤ} :
     P ∈ fingerMirrorSolidTorus.periodicDomains ↔
       P (.inl 0) = 0 ∧ P (.inr 0) = P (.inl 1) ∧ P (.inr 1) = -P (.inl 1) := by
-  simp only [mem_periodicDomains_iff, funext_iff, Sum.forall, Fin.forall_fin_two,
-    Unique.forall_iff, show (default : Unit) = () from rfl, alphaArcBoundary_apply,
-    alphaBoundary_apply, betaArcBoundary_apply, betaBoundary_apply, Pi.zero_apply,
-    fingerMirrorSolidTorus_alphaNext_symm_inl_inl,
-    fingerMirrorSolidTorus_alphaNext_symm_inl_inr_zero,
-    fingerMirrorSolidTorus_alphaNext_symm_inl_inr_one,
-    fingerMirrorSolidTorus_alphaNext_symm_inr_zero, fingerMirrorSolidTorus_alphaNext_symm_inr_one,
-    fingerMirrorSolidTorus_betaNext_symm_inl, fingerMirrorSolidTorus_betaNext_symm_inr_zero,
-    fingerMirrorSolidTorus_betaNext_symm_inr_one, fingerMirrorSolidTorus_alphaLeft,
-    fingerMirrorSolidTorus_alphaRight, fingerMirrorSolidTorus_betaLeft,
-    fingerMirrorSolidTorus_betaRight, fingerMirrorSolidTorus_borderRegion, Sum.elim_inl,
-    Sum.elim_inr, Matrix.cons_val_zero, Matrix.cons_val_one]
+  rw [fingerMirrorSolidTorus_def, mem_periodicDomains_leftFingerMove_iff,
+    mem_periodicDomains_mirrorSolidTorus_iff]
+  simp [funext_iff, Sum.forall, Fin.forall_fin_two, mirrorSolidTorus_alphaLeft,
+    mirrorSolidTorus_alphaRight]
   omega
 
 /-- **The finger-moved mirror solid torus is admissible**: a nonzero periodic domain has
@@ -423,9 +409,8 @@ theorem isPointCovered_fingerMirrorSolidTorus : fingerMirrorSolidTorus.IsPointCo
 are those of `mirrorSolidTorus`. -/
 theorem isOppositeBoundary_fingerMirrorSolidTorus_solidTorus :
     IsOppositeBoundary fingerMirrorSolidTorus solidTorus := by
-  refine isOppositeBoundary_iff.2 fun c ↦ ?_
-  rw [solidTorus_arcEnd, fingerMirrorSolidTorus_arcEnd]
-  rcases c with a | a <;> fin_cases a <;> decide
+  rw [isOppositeBoundary_iff, fingerMirrorSolidTorus_def, leftFingerMove_arcEnd]
+  exact isOppositeBoundary_iff.1 isOppositeBoundary_mirrorSolidTorus_solidTorus
 
 /-! ### The glued diagram -/
 
@@ -681,25 +666,11 @@ theorem maslovIndex_glueFingerMirrorSolidTorus
     glueFingerMirrorSolidTorus.maslovIndex χ x y D = ∑ r, (χ r : ℚ) * D r :=
   maslovIndex_glue_fingerMirrorSolidTorus (e := Equiv.emptySum _ _) x y χ D
 
-/-- The generators of the finger-moved mirror solid torus are its intersection points. -/
-private def fingerMirrorGeneratorEquiv : fingerMirrorSolidTorus.Generator ≃ Unit ⊕ Fin 2 where
-  toFun y := y.point 0
-  invFun p :=
-    { point _ := p
-      beta_point _ := Subsingleton.elim _ _
-      alpha_comp_point_injective := Function.injective_of_subsingleton _
-      exists_alpha_point_eq_inr c := c.elim }
-  left_inv y := BorderedHeegaardIntersectionSystem.Generator.ext
-    (funext fun j ↦ by rw [Subsingleton.elim j 0])
-  right_inv _ := rfl
-
-private theorem fingerMirrorGeneratorEquiv_apply (y : fingerMirrorSolidTorus.Generator) :
-    fingerMirrorGeneratorEquiv y = y.point 0 :=
-  (rfl)
-
 private theorem occupied_fingerMirrorSolidTorus_eq_one_iff (y : fingerMirrorSolidTorus.Generator) :
-    fingerMirrorSolidTorus.occupied y = {1} ↔ fingerMirrorGeneratorEquiv y ≠ .inl () := by
-  rw [fingerMirrorGeneratorEquiv_apply, Finset.eq_singleton_iff_unique_mem]
+    fingerMirrorSolidTorus.occupied y = {1} ↔
+      fingerMirrorSolidTorus.genusOneGeneratorEquiv y ≠ .inl () := by
+  rw [BorderedHeegaardIntersectionSystem.genusOneGeneratorEquiv_apply,
+    Finset.eq_singleton_iff_unique_mem]
   simp only [BorderedHeegaardIntersectionSystem.mem_occupied, Subsingleton.elim _ (0 : Fin 1),
     exists_const, fingerMirrorSolidTorus_alpha]
   rcases y.point 0 with _ | k <;> simp
@@ -714,7 +685,7 @@ theorem card_generator_glueFingerMirrorSolidTorus :
     Nat.card_congr ((Equiv.prodUnique _ _).subtypeEquiv
       (q := fun y ↦ fingerMirrorSolidTorus.occupied y = {1}) fun y ↦ by
         rw [compl_occupied_solidTorus, Equiv.prodUnique_apply]),
-    Nat.card_congr (fingerMirrorGeneratorEquiv.subtypeEquiv
+    Nat.card_congr (fingerMirrorSolidTorus.genusOneGeneratorEquiv.subtypeEquiv
       (q := fun p ↦ p ≠ .inl ()) occupied_fingerMirrorSolidTorus_eq_one_iff),
     Nat.card_eq_fintype_card]
   decide
@@ -854,7 +825,7 @@ theorem hatCoefficient_glueFingerMirrorSolidTorus
       simp [mem_hatDomains_glueFingerMirrorSolidTorus_iff hx hy, hB, hT]
     rw [this, Set.ncard_pair hBT]
     simp only [hB, hT, ite_true]
-    rfl
+    decide
   · have : glueFingerMirrorSolidTorus.hatDomains χ x y =
         {Pi.single (glueRegionLeft _ _ (.inl 1)) 1} := by
       ext D
@@ -870,8 +841,9 @@ theorem hatCoefficient_glueFingerMirrorSolidTorus
       simp [mem_hatDomains_glueFingerMirrorSolidTorus_iff hx hy, hB, hT]
     simp [this, hB, hT]
 
-/-- There are generators of the glued diagram at both new points. -/
-private theorem exists_generatorChain_glueFingerMirrorSolidTorus :
+/-- There are generators of the glued diagram at both new points: one with multiplicity one and
+one with multiplicity zero at `Sum.inr 1`. -/
+theorem exists_generatorChain_glueFingerMirrorSolidTorus :
     ∃ x y : glueFingerMirrorSolidTorus.Generator,
       glueFingerMirrorSolidTorus.generatorChain x (.inl (.inr 1)) = 1 ∧
         glueFingerMirrorSolidTorus.generatorChain y (.inl (.inr 1)) = 0 := by
@@ -914,7 +886,7 @@ theorem hatDifferential_glueFingerMirrorSolidTorus_eq_zero_iff
     rw [hatCoefficient_glueFingerMirrorSolidTorus χ hx hy]
     by_cases hB : χ (glueRegionLeft _ _ (.inl 1)) = 1
     · simp only [hB, hχ.1 hB, ite_true]
-      rfl
+      decide
     · simp [hB, mt hχ.2 hB]
 
 /-- **The hat homology of the glued diagram has rank two**, the rank of `\widehat{HF}(S¹ × S²)`,
