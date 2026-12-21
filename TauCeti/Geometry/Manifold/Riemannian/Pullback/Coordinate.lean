@@ -34,7 +34,7 @@ For a map `ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ κ` and a coordinat
 * `TauCeti.coordinatePullback_eq_transpose_mul_mul`: matrix formula `Jᵀ * g (ψ x) * J`, where `J`
   is the matrix of `fderiv ℝ ψ x`.
 * `TauCeti.coordinatePullback_id`: pulling back along the identity leaves coefficients unchanged.
-* `TauCeti.coordinatePullback_add_right`: pulling back along a translation evaluates coefficients
+* `TauCeti.coordinatePullback_add_const`: pulling back along a translation evaluates coefficients
   at the translated point.
 * `TauCeti.coordinatePullback_comp`: functoriality at points of differentiability.
 * `ContinuousLinearMap.coordinatePullback_apply`: pullback along a continuous linear map.
@@ -90,21 +90,22 @@ theorem coordinatePullback_eq_transpose_mul_mul [Fintype ι]
     coordinatePullback ψ g x =
       (Matrix.toEuclideanLin.symm (fderiv ℝ ψ x).toLinearMap)ᵀ * g (ψ x) *
         Matrix.toEuclideanLin.symm (fderiv ℝ ψ x).toLinearMap := by
-  set J := Matrix.toEuclideanLin.symm (fderiv ℝ ψ x).toLinearMap
-  have hJ : Matrix.of (fun k i ↦ fderiv ℝ ψ x (EuclideanSpace.single i 1) k) = J := by
+  have hJ : Matrix.of (fun k i ↦ fderiv ℝ ψ x (EuclideanSpace.single i 1) k) =
+      Matrix.toEuclideanLin.symm (fderiv ℝ ψ x).toLinearMap := by
     ext k i
-    simpa [J] using Matrix.toEuclideanLin_apply_single_apply J i k 1
+    simp only [Matrix.of_apply, Matrix.toEuclideanLin_symm_apply, ContinuousLinearMap.coe_coe]
   simp only [coordinatePullback, hJ]
 
 omit [Fintype κ] in
 /-- Pulling back metric coefficients along a translation `y ↦ y + c` evaluates the coefficient
 field at `x + c`. -/
 @[simp]
-theorem coordinatePullback_add_right [Fintype ι] (g : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
+theorem coordinatePullback_add_const [Fintype ι] (g : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
     (c x : EuclideanSpace ℝ ι) :
     coordinatePullback (fun y ↦ y + c) g x = g (x + c) := by
   rw [coordinatePullback_eq_transpose_mul_mul]
-  simp [fderiv_add_const, Matrix.toEuclideanLin]
+  simp only [fderiv_add_const, fderiv_fun_id, ContinuousLinearMap.coe_id,
+    Matrix.toLpLin_symm_id, Matrix.transpose_one, Matrix.one_mul, Matrix.mul_one]
 
 omit [Fintype κ] in
 /-- Pulling back metric coefficients along the identity map leaves them unchanged. -/
@@ -112,7 +113,7 @@ omit [Fintype κ] in
 theorem coordinatePullback_id [Fintype ι] (g : EuclideanSpace ℝ ι → Matrix ι ι ℝ) :
     coordinatePullback id g = g := by
   funext x
-  simpa [Function.id_def] using coordinatePullback_add_right g 0 x
+  simpa [Function.id_def] using coordinatePullback_add_const g 0 x
 
 /-- Pulling back metric coefficients along a continuous linear map `L` evaluates `g` at `L x`
 and contracts with `L (eᵢ)` and `L (eⱼ)`. -/
