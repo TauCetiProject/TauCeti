@@ -42,8 +42,7 @@ theorem Cardinal.isMeasurable_iff :
 theorem Ultrafilter.isMeasurable_completeness [CountableInterFilter (U : Filter I)]
     (hU : ∀ a, U ≠ pure a) : U.completeness.IsMeasurable := by
   obtain ⟨f, hc, hf⟩ := U.exists_map_completeness hU
-  refine Cardinal.isMeasurable_iff.mpr ⟨aleph_one_le_iff.mp ?_, U.map f, hc, hf⟩
-  exact (U.cardinalInterFilter_iff_le_completeness hU).mp inferInstance
+  exact Cardinal.isMeasurable_iff.mpr ⟨U.aleph0_lt_completeness hU, U.map f, hc, hf⟩
 
 /-- A countably complete nonprincipal ultrafilter yields a measurable cardinal
 no larger than the cardinality of its carrier. -/
@@ -73,7 +72,7 @@ theorem Cardinal.isMeasurable_iff_exists_completeness :
     obtain ⟨hk, I, rfl, U, hc, hU⟩ := isMeasurable_iff_exists_ultrafilter.mp h
     exact ⟨hk, I, U, hU, U.completeness_eq_mk hU⟩
   · rintro ⟨hk, I, U, hU, rfl⟩
-    have := (U.cardinalInterFilter_iff_le_completeness hU).mpr le_rfl
+    have := U.cardinalInterFilter_completeness
     have := CardinalInterFilter.toCountableInterFilter (U : Filter I) hk
     exact U.isMeasurable_completeness hU
 

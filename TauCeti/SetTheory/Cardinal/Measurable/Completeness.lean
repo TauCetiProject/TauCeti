@@ -29,7 +29,7 @@ namespace Ultrafilter
 
 variable {I J : Type u} {U : Ultrafilter I} {κ : Cardinal.{u}}
 
-/-- Pushforward preserves completeness, via the underlying filter. -/
+/-- The image of a κ-complete ultrafilter under any map is κ-complete. -/
 instance cardinalInterFilter_map [CardinalInterFilter (U : Filter I) κ] (f : I → J) :
     CardinalInterFilter (U.map f : Filter J) κ :=
   inferInstanceAs (CardinalInterFilter (Filter.map f (U : Filter I)) κ)
@@ -131,14 +131,27 @@ theorem cardinalInterFilter_iff_le_completeness (hU : ∀ a, U ≠ pure a) :
     by_contra hn
     exact hS.not_ge (hk.trans (h.2 ⟨S, rfl, hs, hn⟩))
 
-/-- Finite intersections never witness failure of completeness. -/
+/-- Every ultrafilter is complete at its own completeness cardinal. -/
+theorem cardinalInterFilter_completeness (U : Ultrafilter I) :
+    CardinalInterFilter (U : Filter I) U.completeness := by
+  by_cases hU : ∀ a, U ≠ pure a
+  · exact (cardinalInterFilter_iff_le_completeness hU).mpr le_rfl
+  · obtain ⟨a, rfl⟩ := not_forall_not.mp hU
+    infer_instance
+
+/-- A nonprincipal ultrafilter has completeness at least `ℵ₀`. -/
 theorem aleph0_le_completeness (hU : ∀ a, U ≠ pure a) : ℵ₀ ≤ U.completeness :=
   (cardinalInterFilter_iff_le_completeness hU).mp (Filter.cardinalInterFilter_aleph0 _)
+
+/-- A countably complete nonprincipal ultrafilter has uncountable completeness. -/
+theorem aleph0_lt_completeness [CountableInterFilter (U : Filter I)]
+    (hU : ∀ a, U ≠ pure a) : ℵ₀ < U.completeness :=
+  aleph_one_le_iff.mp ((U.cardinalInterFilter_iff_le_completeness hU).mp inferInstance)
 
 /-- The completeness cannot exceed the size of the underlying type. -/
 theorem completeness_le_mk (U : Ultrafilter I) : U.completeness ≤ #I := by
   by_cases hU : ∀ a, U ≠ pure a
-  · have := (cardinalInterFilter_iff_le_completeness hU).mpr le_rfl
+  · have := U.cardinalInterFilter_completeness
     simpa using le_mk_of_mem (κ := U.completeness) hU U.univ_mem
   · obtain ⟨a, rfl⟩ := not_forall_not.mp hU
     simp
@@ -158,7 +171,7 @@ theorem exists_map_completeness (hU : ∀ a, U ≠ pure a) :
   obtain ⟨S, hS, hs, hn⟩ := (isLeast_completeness hU).1
   obtain ⟨f, hf⟩ := exists_map_ne_pure_of_sInter_notMem hs hn
   obtain ⟨e⟩ : Nonempty (S ≃ U.completeness.ord.ToType) := Cardinal.eq.mp (by simpa using hS)
-  have := (cardinalInterFilter_iff_le_completeness hU).mpr le_rfl
+  have := U.cardinalInterFilter_completeness
   refine ⟨e ∘ f, inferInstance, fun a ha ↦ ?_⟩
   apply hf (e.symm a)
   simpa [Equiv.eq_symm_apply] using ha
