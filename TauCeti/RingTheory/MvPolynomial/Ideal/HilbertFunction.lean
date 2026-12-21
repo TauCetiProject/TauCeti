@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.MvPolynomial.MultiWeightFiltration
+public import TauCeti.RingTheory.Regular.RegularSequence
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Roots
@@ -20,7 +21,7 @@ import TauCeti.RingTheory.Regular.Finrank
 import TauCeti.Topology.Algebra.Order.Polynomial
 
 /-!
-# Multidegree Hilbert functions and Philippon's exact-sequence bound
+# Multidegree Hilbert functions and Philippon's upper bound
 
 Over a field `K`, fix a family of weights `w : κ → σ → ℕ` on the variables of `K[X]`, and let
 `K[X]_{≤D}` be the polynomials of multidegree at most `D : κ → ℕ`
@@ -80,6 +81,17 @@ comparisons are
 `Polynomial.coeff_le_of_eventually_eval_add_le` and
 `Polynomial.eq_zero_or_natDegree_lt_of_eventually_eval_add_le`.
 
+Iterating along a weakly regular sequence `P₁, …, Pₖ` on `K[X] ⧸ I` of polynomials of multidegree
+at most `c • D`, the Hilbert–Samuel polynomial `g` of `I + (P₁, …, Pₖ)` has degree at most `r`
+and `r! g_r ≤ cᵏ (r + k)! f_{r+k}` whenever `deg f ≤ r + k`. Enlarging the ideal only lowers the
+Hilbert function, so these bounds pass to every ideal containing `I + (P₁, …, Pₖ)` (W00,
+Exercise 8.3). Philippon's upper bound (W00, Theorem 8.4) follows when `K` is infinite: for a
+subspace `F` of polynomials of multidegree at most `c • D`, the sequence `Pᵢ` can be chosen in `F`
+so that it cannot be prolonged, that is, `I + (F)` lies in an associated prime of
+`K[X] ⧸ (I + (P₁, …, Pₖ))` when it is proper, and the bounds then hold for `I + (F)`. In W00 `I` is
+a complete intersection, so `I + (P₁, …, Pₖ)` is unmixed and `k` is the difference of the ranks of
+`I + (F)` and `I`; that step uses dimension theory and is not taken here.
+
 ## Main definitions
 
 * `TauCeti.MvPolynomial.multiWeightHilbertFunction`: the Hilbert function `H(I; D)` of an ideal.
@@ -108,11 +120,21 @@ comparisons are
   `r! g_r ≤ c (r + 1)! f_{r+1}`.
 * `TauCeti.MvPolynomial.multiWeightHilbertPolynomial_sup_span_singleton_eq_zero_or_natDegree_lt`:
   `g = 0` or `deg g < deg f`.
+* `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_le_of_le`,
+  `TauCeti.MvPolynomial.coeff_multiWeightHilbertPolynomial_le_of_le`: for `I ≤ J` and
+  `deg f_I ≤ r`, `deg f_J ≤ r` and `(f_J)_r ≤ (f_I)_r`.
+* `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_sup_ofList_le`,
+  `TauCeti.MvPolynomial.factorial_mul_coeff_multiWeightHilbertPolynomial_sup_ofList_le`: along a
+  weakly regular sequence of length `k` in multidegree `≤ c • D`, if `deg f ≤ r + k`, then
+  `deg g ≤ r` and `r! g_r ≤ cᵏ (r + k)! f_{r+k}`.
+* `TauCeti.MvPolynomial.exists_isWeaklyRegular_multiWeightHilbertPolynomial_sup_span_le`:
+  Philippon's upper bound for `I + (F)` over an infinite field.
 
 ## References
 
 * M. Waldschmidt, *Diophantine Approximation on Linear Algebraic Groups*, Springer (2000),
-  §5.2.3, §5.2.4, Lemma 5.4, and §8.2.2, §8.2.3, Lemma 8.5 (both chapters by D. Roy).
+  §5.2.3, §5.2.4, Lemma 5.4, and §8.2.2, §8.2.3, Lemma 8.5, Theorem 8.4, Exercise 8.3 (both
+  chapters by D. Roy).
 * P. Philippon, *Lemmes de zéros dans les groupes algébriques commutatifs*, Bull. Soc. Math.
   France 114 (1986), 355–383, Lemma 3.1 and Proposition 3.3.
 -/
@@ -384,6 +406,15 @@ theorem leadingCoeff_multiWeightHilbertPolynomial_nonneg (I : Ideal (MvPolynomia
         rw [← ht]; positivity)
   · simp [multiWeightHilbertPolynomial_of_not_exists h]
 
+omit [Finite σ] in
+/-- The Hilbert–Samuel polynomial along a ray is eventually nonnegative at the natural numbers,
+for block weights. -/
+private theorem eventually_eval_multiWeightHilbertPolynomial_nonneg (hw₁ : ∀ k i, w k i ≤ 1)
+    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (I : Ideal (MvPolynomial σ K)) (D : κ → ℕ) :
+    ∀ᶠ t : ℕ in atTop, 0 ≤ (multiWeightHilbertPolynomial w I D).eval (t : ℚ) :=
+  (eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw I D).mono fun t ht ↦ by
+    rw [← ht]; positivity
+
 /-- Philippon's exact-sequence bound, read on the Hilbert–Samuel polynomials `g` of `I + (P)` and
 `f` of `I` along the ray `t • D`, for `P` of multidegree at most `c • D`:
 `g(n + c) + f(n) ≤ f(n + c)` for all large `n`. -/
@@ -418,8 +449,7 @@ theorem natDegree_multiWeightHilbertPolynomial_sup_span_singleton_le (hw₁ : �
     (hr : (multiWeightHilbertPolynomial w I D).natDegree ≤ r + 1) :
     (multiWeightHilbertPolynomial w (I ⊔ Ideal.span {P}) D).natDegree ≤ r :=
   Polynomial.natDegree_le_of_eventually_eval_add_le hr
-    ((eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw _ D).mono fun t ht ↦ by
-      rw [← ht]; positivity)
+    (eventually_eval_multiWeightHilbertPolynomial_nonneg hw₁ hw _ D)
     (eventually_eval_multiWeightHilbertPolynomial_sup_span_singleton_add_le hw₁ hw hpos hP hPD)
 
 /-- **Philippon's upper bound for leading coefficients.** Suppose `σ` is
@@ -445,8 +475,7 @@ theorem factorial_mul_coeff_multiWeightHilbertPolynomial_sup_span_singleton_le
     (r.factorial : ℚ) * (multiWeightHilbertPolynomial w (I ⊔ Ideal.span {P}) D).coeff r ≤
       c * (r + 1).factorial * (multiWeightHilbertPolynomial w I D).coeff (r + 1) := by
   have h := Polynomial.coeff_le_of_eventually_eval_add_le hr
-    ((eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw _ D).mono fun t ht ↦ by
-      rw [← ht]; positivity)
+    (eventually_eval_multiWeightHilbertPolynomial_nonneg hw₁ hw _ D)
     (eventually_eval_multiWeightHilbertPolynomial_sup_span_singleton_add_le hw₁ hw hpos hP hPD)
   calc (r.factorial : ℚ) * (multiWeightHilbertPolynomial w (I ⊔ Ideal.span {P}) D).coeff r
       ≤ r.factorial * (c * (r + 1) * (multiWeightHilbertPolynomial w I D).coeff (r + 1)) :=
@@ -468,9 +497,161 @@ theorem multiWeightHilbertPolynomial_sup_span_singleton_eq_zero_or_natDegree_lt
       (multiWeightHilbertPolynomial w (I ⊔ Ideal.span {P}) D).natDegree <
         (multiWeightHilbertPolynomial w I D).natDegree :=
   Polynomial.eq_zero_or_natDegree_lt_of_eventually_eval_add_le
-    ((eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw _ D).mono fun t ht ↦ by
-      rw [← ht]; positivity)
+    (eventually_eval_multiWeightHilbertPolynomial_nonneg hw₁ hw _ D)
     (eventually_eval_multiWeightHilbertPolynomial_sup_span_singleton_add_le hw₁ hw hpos hP hPD)
+
+/-- The Hilbert–Samuel polynomials along a ray are eventually antitone in the ideal, for block
+weights in which every variable has a positive weight. -/
+private theorem eventually_eval_multiWeightHilbertPolynomial_le_of_le (hw₁ : ∀ k i, w k i ≤ 1)
+    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
+    {I J : Ideal (MvPolynomial σ K)} (hIJ : I ≤ J) (D : κ → ℕ) :
+    ∀ᶠ t : ℕ in atTop, (multiWeightHilbertPolynomial w J D).eval (t : ℚ) ≤
+      (multiWeightHilbertPolynomial w I D).eval (t : ℚ) := by
+  filter_upwards [eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw I D,
+    eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw J D] with t hI hJ
+  rw [← hI, ← hJ]
+  exact_mod_cast multiWeightHilbertFunction_le_of_le hpos hIJ _
+
+/-- **Enlarging the ideal does not raise the degree of the Hilbert–Samuel polynomial.** Suppose
+`σ` is finite and the weights are block weights in which every variable has a positive weight. If
+`I ≤ J` and the Hilbert–Samuel polynomial of `I` along the ray `t • D` has degree at most `r`, so
+does that of `J`. -/
+theorem natDegree_multiWeightHilbertPolynomial_le_of_le (hw₁ : ∀ k i, w k i ≤ 1)
+    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
+    {I J : Ideal (MvPolynomial σ K)} (hIJ : I ≤ J) {D : κ → ℕ} {r : ℕ}
+    (hr : (multiWeightHilbertPolynomial w I D).natDegree ≤ r) :
+    (multiWeightHilbertPolynomial w J D).natDegree ≤ r :=
+  Polynomial.natDegree_le_of_eventually_eval_le hr
+    (eventually_eval_multiWeightHilbertPolynomial_nonneg hw₁ hw J D)
+    (eventually_eval_multiWeightHilbertPolynomial_le_of_le hw₁ hw hpos hIJ D)
+
+/-- **Enlarging the ideal does not raise the normalized degree** (W00, Exercise 8.3). Suppose `σ`
+is finite and the weights are block weights in which every variable has a positive weight. If
+`I ≤ J` and the Hilbert–Samuel polynomial `f` of `I` along the ray `t • D` has degree at most `r`,
+then the coefficient of `t^r` in the Hilbert–Samuel polynomial `g` of `J` satisfies `g_r ≤ f_r`.
+When `f` and `g` both have degree `r`, this compares their normalized leading coefficients. -/
+theorem coeff_multiWeightHilbertPolynomial_le_of_le (hw₁ : ∀ k i, w k i ≤ 1)
+    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
+    {I J : Ideal (MvPolynomial σ K)} (hIJ : I ≤ J) {D : κ → ℕ} {r : ℕ}
+    (hr : (multiWeightHilbertPolynomial w I D).natDegree ≤ r) :
+    (multiWeightHilbertPolynomial w J D).coeff r ≤ (multiWeightHilbertPolynomial w I D).coeff r :=
+  Polynomial.coeff_le_of_eventually_eval_le hr
+    (eventually_eval_multiWeightHilbertPolynomial_nonneg hw₁ hw J D)
+    (eventually_eval_multiWeightHilbertPolynomial_le_of_le hw₁ hw hpos hIJ D)
+
+/-- **Degree drop along a regular sequence.** Suppose `σ` is finite and the weights are block
+weights in which every variable has a positive weight. Let `P₁, …, Pₖ` be a weakly regular sequence
+on `K[X] ⧸ I` of polynomials of multidegree at most `c • D`. If the Hilbert–Samuel polynomial of
+`I` along the ray `t • D` has degree at most `r + k`, then that of `I + (P₁, …, Pₖ)` has degree at
+most `r`. -/
+theorem natDegree_multiWeightHilbertPolynomial_sup_ofList_le (hw₁ : ∀ k i, w k i ≤ 1)
+    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
+    {I : Ideal (MvPolynomial σ K)} {Ps : List (MvPolynomial σ K)}
+    (hPs : RingTheory.Sequence.IsWeaklyRegular (MvPolynomial σ K ⧸ I) Ps) {c : ℕ} {D : κ → ℕ}
+    (hPD : ∀ P ∈ Ps, P ∈ multiWeightFiltration K w (c • D)) {r : ℕ}
+    (hr : (multiWeightHilbertPolynomial w I D).natDegree ≤ r + Ps.length) :
+    (multiWeightHilbertPolynomial w (I ⊔ Ideal.ofList Ps) D).natDegree ≤ r := by
+  induction Ps generalizing I with
+  | nil => simpa using hr
+  | cons P Ps ih =>
+    obtain ⟨hP, hPs⟩ := (RingTheory.Sequence.isWeaklyRegular_quotient_cons_iff I P Ps).1 hPs
+    rw [Ideal.ofList_cons, ← sup_assoc]
+    rw [List.length_cons, ← add_assoc] at hr
+    exact ih hPs (fun Q hQ ↦ hPD Q (List.mem_cons_of_mem P hQ))
+      (natDegree_multiWeightHilbertPolynomial_sup_span_singleton_le hw₁ hw hpos hP
+        (hPD P List.mem_cons_self) hr)
+
+/-- **Philippon's bound along a regular sequence.** Suppose `σ` is finite and the weights are
+block weights in which every variable has a positive weight. Let `P₁, …, Pₖ` be a weakly regular
+sequence on `K[X] ⧸ I` of polynomials of multidegree at most `c • D`, let `f` be the
+Hilbert–Samuel polynomial of `I` along the ray `t • D`, of degree at most `r + k`, and `g` that of
+`I + (P₁, …, Pₖ)`. Then
+
+`r! g_r ≤ cᵏ (r + k)! f_{r+k}`.
+
+This iterates the bound for one cut,
+`TauCeti.MvPolynomial.factorial_mul_coeff_multiWeightHilbertPolynomial_sup_span_singleton_le`;
+for `c = 1` it is the induction in W00, proof of Theorem 8.4, built on Lemma 8.5. -/
+theorem factorial_mul_coeff_multiWeightHilbertPolynomial_sup_ofList_le (hw₁ : ∀ k i, w k i ≤ 1)
+    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
+    {I : Ideal (MvPolynomial σ K)} {Ps : List (MvPolynomial σ K)}
+    (hPs : RingTheory.Sequence.IsWeaklyRegular (MvPolynomial σ K ⧸ I) Ps) {c : ℕ} {D : κ → ℕ}
+    (hPD : ∀ P ∈ Ps, P ∈ multiWeightFiltration K w (c • D)) {r : ℕ}
+    (hr : (multiWeightHilbertPolynomial w I D).natDegree ≤ r + Ps.length) :
+    (r.factorial : ℚ) * (multiWeightHilbertPolynomial w (I ⊔ Ideal.ofList Ps) D).coeff r ≤
+      c ^ Ps.length * (r + Ps.length).factorial *
+        (multiWeightHilbertPolynomial w I D).coeff (r + Ps.length) := by
+  induction Ps generalizing I with
+  | nil => simp
+  | cons P Ps ih =>
+    obtain ⟨hP, hPs⟩ := (RingTheory.Sequence.isWeaklyRegular_quotient_cons_iff I P Ps).1 hPs
+    have hPD' : ∀ Q ∈ Ps, Q ∈ multiWeightFiltration K w (c • D) :=
+      fun Q hQ ↦ hPD Q (List.mem_cons_of_mem P hQ)
+    rw [List.length_cons, ← add_assoc] at hr ⊢
+    rw [Ideal.ofList_cons, ← sup_assoc]
+    -- One cut by `P`, then the induction hypothesis for the rest of the sequence.
+    have h₁ := factorial_mul_coeff_multiWeightHilbertPolynomial_sup_span_singleton_le hw₁ hw hpos
+      hP (hPD P List.mem_cons_self) hr
+    have h₂ := ih hPs hPD' (natDegree_multiWeightHilbertPolynomial_sup_span_singleton_le hw₁ hw
+      hpos hP (hPD P List.mem_cons_self) hr)
+    calc (r.factorial : ℚ) *
+          (multiWeightHilbertPolynomial w (I ⊔ Ideal.span {P} ⊔ Ideal.ofList Ps) D).coeff r
+        ≤ c ^ Ps.length * ((r + Ps.length).factorial *
+            (multiWeightHilbertPolynomial w (I ⊔ Ideal.span {P}) D).coeff (r + Ps.length)) := by
+          rw [← mul_assoc]
+          exact h₂
+      _ ≤ c ^ Ps.length * (c * (r + Ps.length + 1).factorial *
+            (multiWeightHilbertPolynomial w I D).coeff (r + Ps.length + 1)) :=
+          mul_le_mul_of_nonneg_left h₁ (by positivity)
+      _ = c ^ (Ps.length + 1) * (r + Ps.length + 1).factorial *
+            (multiWeightHilbertPolynomial w I D).coeff (r + Ps.length + 1) := by
+          ring
+
+/-- **Philippon's upper bound** (W00, Theorem 8.4, in a form free of dimension theory). Let `K` be
+an infinite field, `σ` finite, and the weights block weights in which every variable has a
+positive weight. Let `I` be an ideal of `K[X]`, `F` a subspace of polynomials of multidegree at
+most `c • D`, and `J = I + (F)`. There is a weakly `K[X] ⧸ I`-regular sequence `P₁, …, Pₖ` in `F`
+such that
+
+* if `J` is proper, some associated prime of `K[X] ⧸ (I + (P₁, …, Pₖ))` contains `J`;
+* if the Hilbert–Samuel polynomial `f` of `I` along the ray `t • D` has degree at most `r + k`,
+  then the Hilbert–Samuel polynomial `g` of `J` has degree at most `r`, and
+  `r! g_r ≤ cᵏ (r + k)! f_{r+k}`.
+
+In W00 `I` is a complete intersection of rank `s₀` and `c = 1`. The ideal
+`I + (P₁, …, Pₖ)` is then a complete intersection of rank `s₀ + k`, hence unmixed, so the first
+item gives `k = rank J - rank I`. With `r = n - rank J` the second item becomes
+`𝓗(J; D) ≤ 𝓗(I; D)` for the normalized leading coefficients `𝓗`. The sequence is the greedy one
+of `Submodule.exists_isWeaklyRegular_quotient_sup_span_le_associatedPrime`, and the bounds come
+from `TauCeti.MvPolynomial.factorial_mul_coeff_multiWeightHilbertPolynomial_sup_ofList_le` and
+`TauCeti.MvPolynomial.coeff_multiWeightHilbertPolynomial_le_of_le`. -/
+theorem exists_isWeaklyRegular_multiWeightHilbertPolynomial_sup_span_le [Infinite K]
+    (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0)
+    (hpos : ∀ i, ∃ k, w k i ≠ 0) (I : Ideal (MvPolynomial σ K)) {c : ℕ} {D : κ → ℕ}
+    (F : Submodule K (MvPolynomial σ K)) (hF : F ≤ multiWeightFiltration K w (c • D)) :
+    ∃ Ps : List (MvPolynomial σ K), (∀ P ∈ Ps, P ∈ F) ∧
+      RingTheory.Sequence.IsWeaklyRegular (MvPolynomial σ K ⧸ I) Ps ∧
+      (I ⊔ Ideal.span (F : Set (MvPolynomial σ K)) ≠ ⊤ →
+        ∃ p ∈ associatedPrimes (MvPolynomial σ K) (MvPolynomial σ K ⧸ (I ⊔ Ideal.ofList Ps)),
+          I ⊔ Ideal.span (F : Set (MvPolynomial σ K)) ≤ p) ∧
+      ∀ r : ℕ, (multiWeightHilbertPolynomial w I D).natDegree ≤ r + Ps.length →
+        (multiWeightHilbertPolynomial w (I ⊔ Ideal.span (F : Set (MvPolynomial σ K))) D).natDegree
+            ≤ r ∧
+          (r.factorial : ℚ) *
+              (multiWeightHilbertPolynomial w
+                (I ⊔ Ideal.span (F : Set (MvPolynomial σ K))) D).coeff r ≤
+            c ^ Ps.length * (r + Ps.length).factorial *
+              (multiWeightHilbertPolynomial w I D).coeff (r + Ps.length) := by
+  obtain ⟨Ps, hPsF, hPs, hp⟩ := F.exists_isWeaklyRegular_quotient_sup_span_le_associatedPrime I
+  refine ⟨Ps, hPsF, hPs, hp, fun r hr ↦ ?_⟩
+  have hPD : ∀ P ∈ Ps, P ∈ multiWeightFiltration K w (c • D) := fun P hP ↦ hF (hPsF P hP)
+  have hle : I ⊔ Ideal.ofList Ps ≤ I ⊔ Ideal.span (F : Set (MvPolynomial σ K)) :=
+    sup_le_sup_left (Ideal.span_mono fun P hP ↦ hPsF P hP) I
+  have hdeg := natDegree_multiWeightHilbertPolynomial_sup_ofList_le hw₁ hw hpos hPs hPD hr
+  exact ⟨natDegree_multiWeightHilbertPolynomial_le_of_le hw₁ hw hpos hle hdeg,
+    (mul_le_mul_of_nonneg_left (coeff_multiWeightHilbertPolynomial_le_of_le hw₁ hw hpos hle hdeg)
+      (by positivity)).trans
+      (factorial_mul_coeff_multiWeightHilbertPolynomial_sup_ofList_le hw₁ hw hpos hPs hPD hr)⟩
 
 end HilbertPolynomial
 

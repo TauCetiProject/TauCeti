@@ -21,7 +21,9 @@ limit is the coefficient of `P` in the degree of `Q`, divided by the leading coe
 
 Over an archimedean ordered field, the sign of a polynomial at all large natural numbers is that
 of its leading coefficient. Hence a polynomial of degree at most `r` that is nonnegative at all
-large natural numbers has a nonnegative coefficient of `X ^ r`. Applied to the polynomial
+large natural numbers has a nonnegative coefficient of `X ^ r`. Applied to `f - g`, this compares
+polynomials with `0 ≤ g(n) ≤ f(n)` at all large natural numbers: if `f` has degree at most `r`, so
+does `g`, and `g_r ≤ f_r`. Applied to the polynomial
 `f(X + c) - f(X) - g(X + c)`, this compares a polynomial `g` that is eventually nonnegative and
 bounded by the forward differences `f(n + c) - f(n)` of a polynomial `f` of degree at most `r + 1`:
 `g` has degree at most `r`, and its coefficient of `X ^ r` is at most `c (r + 1)` times the
@@ -34,6 +36,9 @@ differences bounds the leading coefficients of Hilbert polynomials.
   `deg P ≤ deg Q`, then `P(x) / Q(x) → P_{deg Q} / lc Q` as `x → +∞`.
 * `Polynomial.coeff_nonneg_of_eventually_eval_natCast_nonneg`: if `deg P ≤ r` and `P(n) ≥ 0` for
   all large natural numbers `n`, then `0 ≤ P_r`.
+* `Polynomial.natDegree_le_of_eventually_eval_le`, `Polynomial.coeff_le_of_eventually_eval_le`: if
+  `deg f ≤ r` and `0 ≤ g(n) ≤ f(n)` for all large natural numbers `n`, then `deg g ≤ r` and
+  `g_r ≤ f_r`.
 * `Polynomial.natDegree_le_of_eventually_eval_add_le`,
   `Polynomial.coeff_le_of_eventually_eval_add_le`: if `deg f ≤ r + 1` and
   `0 ≤ g(n)`, `g(n + c) + f(n) ≤ f(n + c)` for all large natural numbers `n`, then `deg g ≤ r` and
@@ -90,6 +95,37 @@ theorem coeff_nonneg_of_eventually_eval_natCast_nonneg {P : F[X]} {r : ℕ} (hr 
     rw [eq_C_of_degree_le_zero hdeg, eval_C] at hn
     rw [leadingCoeff, natDegree_eq_zero_iff_degree_le_zero.2 hdeg] at hneg
     exact hneg.not_ge hn
+
+/-- **Degree bound from an eventual upper bound.** Let `deg f ≤ r`. If `0 ≤ g(n) ≤ f(n)` at all
+large natural numbers `n`, then `deg g ≤ r`. -/
+theorem natDegree_le_of_eventually_eval_le {f g : F[X]} {r : ℕ} (hf : f.natDegree ≤ r)
+    (hg : ∀ᶠ n : ℕ in atTop, 0 ≤ g.eval (n : F))
+    (hfg : ∀ᶠ n : ℕ in atTop, g.eval (n : F) ≤ f.eval (n : F)) : g.natDegree ≤ r := by
+  by_contra! hlt
+  -- Otherwise `f - g` has degree at most `deg g` and the coefficient `-lc g < 0` there, although
+  -- it is eventually nonnegative at the natural numbers.
+  have hg₀ : g ≠ 0 := by
+    rintro rfl
+    simp at hlt
+  have hlc : 0 < g.coeff g.natDegree := lt_of_le_of_ne
+    (coeff_nonneg_of_eventually_eval_natCast_nonneg le_rfl hg) (leadingCoeff_ne_zero.2 hg₀).symm
+  have h := coeff_nonneg_of_eventually_eval_natCast_nonneg (r := g.natDegree)
+    ((natDegree_sub_le_of_le (hf.trans hlt.le) le_rfl).trans (max_self _).le)
+    (hfg.mono fun n hn ↦ by simpa [eval_sub] using hn)
+  rw [coeff_sub, coeff_eq_zero_of_natDegree_lt (hf.trans_lt hlt)] at h
+  linarith
+
+/-- **Coefficient bound from an eventual upper bound.** Let `deg f ≤ r`. If `0 ≤ g(n) ≤ f(n)` at
+all large natural numbers `n`, then the coefficient of `X ^ r` in `g` is at most that in `f`. -/
+theorem coeff_le_of_eventually_eval_le {f g : F[X]} {r : ℕ} (hf : f.natDegree ≤ r)
+    (hg : ∀ᶠ n : ℕ in atTop, 0 ≤ g.eval (n : F))
+    (hfg : ∀ᶠ n : ℕ in atTop, g.eval (n : F) ≤ f.eval (n : F)) : g.coeff r ≤ f.coeff r := by
+  have h := coeff_nonneg_of_eventually_eval_natCast_nonneg (r := r)
+    ((natDegree_sub_le_of_le hf (natDegree_le_of_eventually_eval_le hf hg hfg)).trans
+      (max_self _).le)
+    (hfg.mono fun n hn ↦ by simpa [eval_sub] using hn)
+  rw [coeff_sub] at h
+  linarith
 
 omit [LinearOrder F] [IsStrictOrderedRing F] [Archimedean F] in
 /-- The coefficients above degree `r` of `f(X + c) - f(X) - g(X + c)` are those of `-g`, when
