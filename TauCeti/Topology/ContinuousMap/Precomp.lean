@@ -11,7 +11,7 @@ public import Mathlib.Topology.Maps.Proper.Basic
 /-!
 # Precomposition with compact lifting
 
-Precomposition with `q : A → B` is inducing whenever every compact subset of `B` is exactly
+Precomposition with `q : A → B` is an embedding whenever every compact subset of `B` is exactly
 the image of a compact subset of `A`. This includes proper continuous surjections.
 
 If `q : A → B` is a proper continuous surjection, then precomposition with `q` embeds the space
@@ -28,6 +28,7 @@ with subspaces of mapping spaces out of the cube.
 
 * `ContinuousMap.isInducing_precomp_of_compact_lifting`: exact compact images suffice for
   precomposition to be inducing, with an arbitrary target space.
+* `ContinuousMap.isEmbedding_precomp_of_compact_lifting`: the same, as an embedding.
 * `ContinuousMap.isInducing_precomp_of_surjective`: precomposition with a proper continuous
   surjection `q : A → B` is inducing, on the compact-open topologies.
 * `ContinuousMap.isEmbedding_precomp_of_surjective`: the same, as an embedding.
@@ -54,8 +55,19 @@ theorem isInducing_precomp_of_compact_lifting (q : C(A, B))
   obtain ⟨L, hL, hLK⟩ := hq K hK
   refine ⟨_, isOpen_setOfPred_mapsTo hL hU, ?_⟩
   ext f
-  change MapsTo (f ∘ q) L U ↔ MapsTo f K U
+  simp only [mem_preimage, mem_ofPred_eq, coe_comp]
   rw [← mapsTo_image_iff, hLK]
+
+/-- Precomposition is an embedding if every compact set is the image of a compact set. The
+lifting hypothesis for singletons makes `q` surjective, so precomposition is injective. -/
+theorem isEmbedding_precomp_of_compact_lifting (q : C(A, B))
+    (hq : ∀ K : Set B, IsCompact K → ∃ L : Set A, IsCompact L ∧ q '' L = K) :
+    IsEmbedding (fun f : C(B, X) => f.comp q) := by
+  have hsurj : Function.Surjective q := fun b ↦ by
+    obtain ⟨L, -, hL⟩ := hq {b} isCompact_singleton
+    obtain ⟨a, -, ha⟩ := (hL ▸ mem_singleton b : b ∈ q '' L)
+    exact ⟨a, ha⟩
+  exact ⟨isInducing_precomp_of_compact_lifting q hq, fun _ _ h ↦ (cancel_right hsurj).1 h⟩
 
 /-- Precomposition with a proper continuous surjection `q` is inducing for the compact-open
 topologies. -/
@@ -69,7 +81,8 @@ theorem isInducing_precomp_of_surjective (q : C(A, B)) (hq : IsProperMap q)
 theorem isEmbedding_precomp_of_surjective (q : C(A, B)) (hq : IsProperMap q)
     (hsurj : Function.Surjective q) :
     IsEmbedding (fun f : C(B, X) => f.comp q) :=
-  ⟨isInducing_precomp_of_surjective q hq hsurj, fun _ _ h => (cancel_right hsurj).1 h⟩
+  isEmbedding_precomp_of_compact_lifting q fun K hK ↦
+    ⟨q ⁻¹' K, hq.isCompact_preimage hK, image_preimage_eq K hsurj⟩
 
 /-- Maps out of the quotient `B` of `A` by a proper continuous surjection `q` are the maps out of
 `A` that are constant on the fibres of `q`: precomposition with `q` is a homeomorphism from

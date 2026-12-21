@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.PontryaginDual
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Polish
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-public import TauCeti.Topology.ContinuousMap.Precomp
 import TauCeti.Topology.Circle.Arc
 
 /-!
@@ -52,9 +51,6 @@ is contained in the image of a compact subset of the group. Its forward map is M
 
 ## Main results
 
-* `PontryaginDual.isInducing_map_of_compact_lifting`: precomposition with a continuous monoid
-  homomorphism through which every compact set is exactly the image of a compact set is
-  inducing on duals.
 * `Subgroup.range_pontryaginDualMap_quotientMk`: quotient precomposition has range the annihilator.
 * `Subgroup.isClosedEmbedding_pontryaginDualMap_quotientMk`: the compact-cover condition makes
   quotient precomposition a closed embedding.
@@ -81,21 +77,6 @@ instance : IsInvApply (PontryaginDual A) :=
 
 instance : IsPowApply ℕ (PontryaginDual A) :=
   inferInstanceAs (IsPowApply ℕ (A →ₜ* Circle))
-
-/-- A homomorphism that lifts every compact set exactly induces the compact-open topology
-on the dual through character precomposition. -/
-theorem isInducing_map_of_compact_lifting {B : Type*} [Monoid B] [TopologicalSpace B]
-    (q : A →ₜ* B)
-    (hq : ∀ K : Set B, IsCompact K → ∃ L : Set A, IsCompact L ∧ q '' L = K) :
-    Topology.IsInducing (PontryaginDual.map q) := by
-  apply Topology.IsInducing.of_comp (f := PontryaginDual.map q)
-    (g := ContinuousMonoidHom.toContinuousMap) (PontryaginDual.map q).continuous
-    (ContinuousMonoidHom.isInducing_toContinuousMap A Circle).continuous
-  change Topology.IsInducing
-    (fun χ : B →ₜ* Circle => χ.toContinuousMap.comp q.toContinuousMap)
-  exact (ContinuousMap.isInducing_precomp_of_compact_lifting
-    (X := Circle) q.toContinuousMap hq).comp
-    (ContinuousMonoidHom.isInducing_toContinuousMap B Circle)
 
 open Filter Set Topology in
 /-- The characters mapping a compact set into an open subset of the circle form an open subset
