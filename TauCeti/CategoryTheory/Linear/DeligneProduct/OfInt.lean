@@ -100,7 +100,10 @@ def descend : LinearTensor R C D ⥤ E where
       have h₂ : tmul (k := ℤ) f (r • g) = tmul (𝟙 _) (r • 𝟙 _) ≫ tmul f g := by simp
       simp only [AddMonoidHom.mk'_apply]
       rw [h₁, h₂, G.map_comp, G.map_comp, hG])
-  map_id P := G.map_id _
+  map_id P := by
+    obtain ⟨X, Y⟩ := P
+    rw [← tmul_id_id, tmul, TensorProduct.liftAddHom_tmul, AddMonoidHom.mk'_apply,
+      AddMonoidHom.mk'_apply, tmul_id_id, G.map_id]
   map_comp {P Q S} t t' := by
     obtain ⟨X₁, Y₁⟩ := P
     obtain ⟨X₂, Y₂⟩ := Q

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Linear.DeligneProduct.OfInt
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.EilenbergWatts
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Linear
 
 /-!
 # `R`-central bimodules among all bimodules
