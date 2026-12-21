@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Topology.Order.Cadlag
+public import TauCeti.Topology.Order.WithTop
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Order.WithBot
 
@@ -25,6 +26,12 @@ a stopping time. When the filtration is trivial at a time `i`, a stopping time i
 either everywhere or nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
 The event that a stopping time is finite is known at that time
 (`MeasureTheory.IsStoppingTime.measurableSet_lt_top`).
+For a right-continuous filtration on a first-countable conditionally complete linear order with a
+bottom element, countable infima of stopping times are stopping times
+(`MeasureTheory.IsStoppingTime.biInf'`, `MeasureTheory.IsStoppingTime.iInf'`). Unlike Mathlib's
+`MeasureTheory.IsStoppingTime.biInf`, this needs no density of the time set and no absence of a
+greatest element, so it covers `ℕ` and closed intervals: at a time `i` isolated from the right
+the event `{inf τ = i}` is `{inf τ < i}ᶜ ∩ ⋃ n, {τ n ≤ i}`.
 For a stopping time with values in `WithTop ℕ`, the events `{τ = t}` and
 `{τ ≤ t}` at a natural time `t` are known at time `t`
 (`MeasureTheory.IsStoppingTime.measurableSet_le_natCast`), and under a probability measure
@@ -177,6 +184,49 @@ theorem forall_le_or_forall_not_le_of_eq_bot {ι Ω : Type*} [Preorder ι] {mΩ 
   rcases h with h | h
   · exact Or.inr (Set.eq_empty_iff_forall_notMem.1 h)
   · exact Or.inl (Set.eq_univ_iff_forall.1 h)
+
+section RightContinuous
+
+open Filter Set
+open scoped Topology
+
+variable {ι Ω κ : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
+  [OrderTopology ι] [FirstCountableTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
+  [ℱ.IsRightContinuous]
+
+/-- For a right-continuous filtration on a first-countable conditionally complete linear order
+with a bottom element, the infimum of countably many stopping times is a stopping time. Unlike
+Mathlib's `MeasureTheory.IsStoppingTime.biInf`, the time set need not be densely ordered nor
+without a greatest element, so this applies to `ℕ` and to closed intervals. -/
+protected theorem biInf' {τ : κ → Ω → WithTop ι} {s : Set κ} (hs : s.Countable)
+    (hτ : ∀ n ∈ s, IsStoppingTime ℱ (τ n)) :
+    IsStoppingTime ℱ (fun ω ↦ ⨅ n ∈ s, τ n ω) := by
+  have hlt (i : ι) : MeasurableSet[ℱ i] {ω | ⨅ n ∈ s, τ n ω < i} := by
+    refine MeasurableSet.of_compl ?_
+    rw [(_ : {ω | ⨅ n ∈ s, τ n ω < i}ᶜ = ⋂ n ∈ s, {ω | i ≤ τ n ω})]
+    · exact .biInter hs fun n hn ↦ (hτ n hn).measurableSet_ge i
+    · ext ω
+      simp
+  refine isStoppingTime_of_measurableSet_lt_of_isRightContinuous' hlt fun i hi ↦ ?_
+  -- At a time `i` isolated from the right, the infimum is at most `i` iff one of its terms is.
+  have heq : {ω | ⨅ n ∈ s, τ n ω = i} =
+      {ω | ⨅ n ∈ s, τ n ω < i}ᶜ ∩ ⋃ n ∈ s, {ω | τ n ω ≤ i} := by
+    ext ω
+    simp only [mem_ofPred_eq, mem_inter_iff, mem_compl_iff, mem_iUnion, exists_prop, not_lt,
+      ← WithTop.biInf_le_coe_iff_of_nhdsGT_eq_bot hi]
+    exact le_antisymm_iff.trans and_comm
+  rw [heq]
+  exact (hlt i).compl.inter (.biUnion hs fun n hn ↦ hτ n hn i)
+
+/-- For a right-continuous filtration on a first-countable conditionally complete linear order
+with a bottom element, the infimum of a countable family of stopping times is a stopping time.
+Unlike Mathlib's `MeasureTheory.IsStoppingTime.iInf`, the time set need not be densely ordered
+nor without a greatest element. -/
+protected theorem iInf' [Countable κ] {τ : κ → Ω → WithTop ι}
+    (hτ : ∀ n, IsStoppingTime ℱ (τ n)) : IsStoppingTime ℱ (fun ω ↦ ⨅ n, τ n ω) := by
+  simpa using IsStoppingTime.biInf' (s := univ) countable_univ fun n _ ↦ hτ n
+
+end RightContinuous
 
 end IsStoppingTime
 
