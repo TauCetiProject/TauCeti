@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.TameUnit
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
 
 /-!
 # The tame unit at a place of an algebraic closure
@@ -15,7 +15,7 @@ Let `A = e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` be the place of `Ω` given by `e : Ω →
 the number field `K`. A tame generator `γ ∈ D_A` in the sense of
 `ValuationSubring.IsTameGeneratorAt` comes from an element `τ` of the inertia subgroup of
 `G_{K_v}` whose tame character topologically generates, by the comparison of tame generators in
-`TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame`. By the local result
+`TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic`. By the local result
 `TauCeti.ClassFieldTheory.exists_zpowers_residue_eq_top_and_geometricArtinMap_eq`, the class of
 `γ` is then `Art_A(u)` for a unit `u` of `𝒪_{K_v}` whose residue generates the multiplicative
 group of the residue field.
