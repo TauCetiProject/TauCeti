@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.RingTheory.Unramified.Locus
-import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.LocalRing.Module
@@ -17,23 +16,15 @@ import Mathlib.RingTheory.Support
 import Mathlib.RingTheory.TensorProduct.Basic
 
 /-!
-# Cotangent spanning and unramifiedness at a point
+# Unramifiedness at a point from cotangent spanning
 
-For an `R`-algebra `B` and a `B`-algebra `k`, the differentials `1 ⊗ d(b)` span the base-changed
-Kähler module `k ⊗[B] Ω[B⁄R]` over `k`. When `k` is a field and this cotangent space has finite
-dimension at most `d`, `d` differentials already span it.
-
-In a scalar tower `R → A → B` with `B` of finite type over `A`, if the differentials of elements
-coming from `A` span `k ⊗[B] Ω[B⁄R]` at a `k`-point `B → k`, then the surjection
+In a scalar tower `R → A → B` with `B` of finite type over `A` and a `B`-algebra integral domain
+`k`, if the differentials of elements coming from `A` span `k ⊗[B] Ω[B⁄R]`, then the surjection
 `k ⊗[B] Ω[B⁄R] → k ⊗[B] Ω[B⁄A]` vanishes, forcing `k ⊗[B] Ω[B⁄A] = 0` and hence `B` to be
-unramified over `A` at the kernel of `B → k`.
+unramified over `A` at the prime `PrimeSpectrum.comap (algebraMap B k) ⊥`.
 
 ## Main results
 
-* `KaehlerDifferential.span_tmul_differential`: the differentials `1 ⊗ d(b)` span `k ⊗[B] Ω[B⁄R]`
-  over `k`.
-* `KaehlerDifferential.exists_span_differentials`: if `k ⊗[B] Ω[B⁄R]` has finite dimension at
-  most `d` over a field `k`, the differentials of `d` elements of `B` span it.
 * `Algebra.isUnramifiedAt_of_span_differentials`: if `B` is of finite type over `A` and the
   differentials of elements from `A` span `k ⊗[B] Ω[B⁄R]`, then `B` is unramified over `A` at the
   prime `PrimeSpectrum.comap (algebraMap B k) ⊥`.
@@ -42,47 +33,6 @@ unramified over `A` at the kernel of `B → k`.
 public section
 
 open scoped TensorProduct
-
-namespace KaehlerDifferential
-
-/-- The differentials `1 ⊗ d(b)` of elements of `B` span the base-changed Kähler module
-`k ⊗[B] Ω[B⁄R]` over `k`.
-
-Adapted from `New.Variety.span_tmul_differential` in
-`grh/src/Lib/General/Geometry/SmoothnessCriterion.lean` of
-[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
-(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
-theorem span_tmul_differential {R B : Type*} (k : Type*) [CommRing R] [CommRing B]
-    [CommRing k] [Algebra R B] [Algebra B k] :
-    Submodule.span k (Set.range (TensorProduct.mk B k Ω[B⁄R] 1 ∘ D R B)) = ⊤ := by
-  simp [Set.range_comp, ← Submodule.baseChange_span, span_range_derivation]
-
-/-- If the relative cotangent space `k ⊗[B] Ω[B⁄R]` at a `k`-point has finite dimension at most
-`d` over a field `k`, then the differentials of `d` elements of `B` span it.
-
-Adapted from `New.Variety.exists_span_differentials` in
-`grh/src/Lib/General/Geometry/SmoothnessCriterion.lean` of
-[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
-(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
-theorem exists_span_differentials {R B k : Type*} [CommRing R] [CommRing B] [Field k]
-    [Algebra R B] [Algebra B k] [Module.Finite k (k ⊗[B] Ω[B⁄R])] {d : ℕ}
-    (hle : Module.finrank k (k ⊗[B] Ω[B⁄R]) ≤ d) :
-    ∃ z : Fin d → B, Submodule.span k
-      (Set.range fun i : Fin d ↦ TensorProduct.mk B k Ω[B⁄R] 1 (D R B (z i))) = ⊤ := by
-  let diff : B → k ⊗[B] Ω[B⁄R] := fun y ↦ 1 ⊗ₜ[B] D R B y
-  obtain ⟨ι, x, -, hspan, hindep⟩ := exists_linearIndependent' k diff
-  have hfin : Finite ι := Cardinal.mk_lt_aleph0_iff.mp <| Cardinal.lift_lt_aleph0.mp <|
-    hindep.cardinal_lift_le_rank.trans_lt <|
-      Cardinal.lift_lt_aleph0.mpr (Module.rank_lt_aleph0 k (k ⊗[B] Ω[B⁄R]))
-  have : Fintype ι := Fintype.ofFinite ι
-  have hcard : Fintype.card ι ≤ d := (hindep.fintype_card_le_finrank).trans hle
-  obtain ⟨e⟩ : Nonempty (ι ↪ Fin d) :=
-    ⟨(Fintype.equivFin ι).toEmbedding.trans (Fin.castLEEmb hcard)⟩
-  obtain ⟨z, rfl⟩ : ∃ z : Fin d → B, z ∘ e = x := e.injective.surjective_comp_right x
-  refine ⟨z, top_unique ((hspan.trans (span_tmul_differential k)).ge.trans ?_)⟩
-  exact Submodule.span_mono (Set.range_subset_iff.mpr fun i ↦ ⟨e i, rfl⟩)
-
-end KaehlerDifferential
 
 namespace Algebra
 
