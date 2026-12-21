@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 public import TauCeti.MeasureTheory.Measure.Doubling
+public import Mathlib.Order.Setoid.Partition
 import Mathlib.MeasureTheory.Measure.NullMeasurable
 
 /-!
@@ -123,27 +124,24 @@ theorem zpow_δ_pos (k : ℤ) : 0 < 𝒟.δ ^ k := zpow_pos 𝒟.δ_pos k
 theorem center_mem_cube (k : ℤ) (z : 𝒟.centers k) : z.val ∈ 𝒟.cube k z :=
   𝒟.ball_subset_cube k z (mem_ball_self (mul_pos 𝒟.c₀_pos (𝒟.zpow_δ_pos k)))
 
-/-- Every point `x : X` belongs to a unique cube at level `k`. -/
-theorem existsUnique_mem_cube (k : ℤ) (x : X) : ∃! z : 𝒟.centers k, x ∈ 𝒟.cube k z := by
-  have hx : x ∈ ⋃ z, 𝒟.cube k z := by rw [𝒟.iUnion_cube k]; trivial
-  obtain ⟨z, hz⟩ := mem_iUnion.1 hx
-  refine ⟨z, hz, fun z' hz' ↦ ?_⟩
-  by_contra hne
-  exact Set.disjoint_left.1 (𝒟.pairwiseDisjoint_cube k hne) hz' hz
+/-- The cubes at level `k` form an indexed partition of `X`, indexed by the level-`k` centres. -/
+noncomputable def partition (k : ℤ) : IndexedPartition (𝒟.cube k) :=
+  .mk' _ (𝒟.pairwiseDisjoint_cube k) (fun z ↦ ⟨_, 𝒟.center_mem_cube k z⟩)
+    (fun _ ↦ mem_iUnion.1 ((𝒟.iUnion_cube k).symm ▸ trivial))
 
-/-- The unique centre at level `k` whose cube contains `x`. -/
+/-- The unique centre at level `k` whose cube contains `x`: the index of `x` in
+`TauCeti.DyadicSystem.partition`. -/
 noncomputable def centerOf (k : ℤ) (x : X) : 𝒟.centers k :=
-  (𝒟.existsUnique_mem_cube k x).choose
+  (𝒟.partition k).index x
 
 /-- Every point belongs to the cube of its `centerOf`. -/
 theorem mem_cube_centerOf (k : ℤ) (x : X) : x ∈ 𝒟.cube k (𝒟.centerOf k x) :=
-  (𝒟.existsUnique_mem_cube k x).choose_spec.1
+  (𝒟.partition k).mem_index x
 
 /-- Uniqueness of `centerOf`: `x ∈ cube k z ↔ z = centerOf k x`. -/
 theorem mem_cube_iff_eq_centerOf {k : ℤ} {x : X} {z : 𝒟.centers k} :
     x ∈ 𝒟.cube k z ↔ z = 𝒟.centerOf k x :=
-  ⟨fun hz ↦ (𝒟.existsUnique_mem_cube k x).choose_spec.2 z hz,
-   fun h ↦ h ▸ 𝒟.mem_cube_centerOf k x⟩
+  (𝒟.partition k).mem_iff_index_eq.trans eq_comm
 
 /-- Every cube at level `l ≥ k` lies inside the unique level-`k` cube containing its centre. -/
 theorem cube_subset_cube_centerOf {k l : ℤ} (hkl : k ≤ l) (w : 𝒟.centers l) :
@@ -244,6 +242,23 @@ theorem c₀_mul_zpow_le_dist {k : ℤ} {z₁ z₂ : 𝒟.centers k} (hne : z₁
   have hmem : z₁.val ∈ 𝒟.cube k z₂ := 𝒟.ball_subset_cube k z₂ (mem_ball.2 hlt)
   exact Set.disjoint_left.1 (𝒟.pairwiseDisjoint_cube k hne) (𝒟.center_mem_cube k z₁) hmem
 
+/-- The centres at level `k` whose cubes meet `B(x, r)` lie in `B(x, (1 + C₀) δ ^ k)` and are
+pairwise `c₀ δ ^ k`-separated, when `r ≤ δ ^ k`. -/
+private theorem centers_inter_ball_subset_and_pairwise {x : X} {r : ℝ} {k : ℤ}
+    (hr : r ≤ 𝒟.δ ^ k) :
+    {z : X | ∃ hz : z ∈ 𝒟.centers k, (𝒟.cube k ⟨z, hz⟩ ∩ ball x r).Nonempty} ⊆
+        ball x ((1 + 𝒟.C₀) * 𝒟.δ ^ k) ∧
+      {z : X | ∃ hz : z ∈ 𝒟.centers k, (𝒟.cube k ⟨z, hz⟩ ∩ ball x r).Nonempty}.Pairwise
+        fun a b ↦ 𝒟.c₀ * 𝒟.δ ^ k ≤ dist a b := by
+  refine ⟨?_, ?_⟩
+  · rintro z ⟨hz, y, hyQ, hyB⟩
+    have hyz : y ∈ ball z (𝒟.C₀ * 𝒟.δ ^ k) := 𝒟.cube_subset_ball k ⟨z, hz⟩ hyQ
+    rw [mem_ball] at hyz hyB ⊢
+    linarith [dist_triangle z y x, dist_comm y z]
+  · rintro a ⟨ha, _⟩ b ⟨hb, _⟩ hab
+    exact 𝒟.c₀_mul_zpow_le_dist (z₁ := ⟨a, ha⟩) (z₂ := ⟨b, hb⟩)
+      (fun h ↦ hab (congrArg Subtype.val h))
+
 /-- **Finitely many cubes meet a ball:** on a space of homogeneous type, for any ball
 `B(x, r)` and level `k` with `r ≤ δ ^ k`, only finitely many cube centres at level `k` have
 cube meeting `B(x, r)`. -/
@@ -252,16 +267,8 @@ theorem finite_centers_inter_ball [OpensMeasurableSpace X] [IsLocallyFiniteMeasu
     [μ.IsOpenPosMeasure] {D : ℝ≥0} (hD : IsDoubling μ D) {x : X} {r : ℝ} {k : ℤ}
     (hr : r ≤ 𝒟.δ ^ k) :
     {z : X | ∃ hz : z ∈ 𝒟.centers k, (𝒟.cube k ⟨z, hz⟩ ∩ ball x r).Nonempty}.Finite := by
-  have hδk : 0 < 𝒟.δ ^ k := 𝒟.zpow_δ_pos k
-  refine hD.finite_of_pairwise_le_dist (mul_pos 𝒟.c₀_pos hδk) (x := x)
-    (R := (1 + 𝒟.C₀) * 𝒟.δ ^ k) ?_ ?_
-  · rintro z ⟨hz, y, hyQ, hyB⟩
-    have hyz : y ∈ ball z (𝒟.C₀ * 𝒟.δ ^ k) := 𝒟.cube_subset_ball k ⟨z, hz⟩ hyQ
-    rw [mem_ball] at hyz hyB ⊢
-    linarith [dist_triangle z y x, dist_comm y z]
-  · rintro a ⟨ha, _⟩ b ⟨hb, _⟩ hab
-    exact 𝒟.c₀_mul_zpow_le_dist (z₁ := ⟨a, ha⟩) (z₂ := ⟨b, hb⟩)
-      (fun h ↦ hab (congrArg Subtype.val h))
+  obtain ⟨hsub, hsep⟩ := 𝒟.centers_inter_ball_subset_and_pairwise (x := x) hr
+  exact hD.finite_of_pairwise_le_dist (mul_pos 𝒟.c₀_pos (𝒟.zpow_δ_pos k)) hsub hsep
 
 /-- **Bounded number of cubes meeting a ball:** on a space of homogeneous type, for any ball
 `B(x, r)` and level `k` with `r ≤ δ ^ k`, the set of cube centres at level `k` whose cube
@@ -273,16 +280,7 @@ theorem ncard_centers_inter_ball_le [OpensMeasurableSpace X] [IsLocallyFiniteMea
     ({z : X | ∃ hz : z ∈ 𝒟.centers k, (𝒟.cube k ⟨z, hz⟩ ∩ ball x r).Nonempty}.ncard : ℝ) ≤
       (D : ℝ) * (1 + 4 * (1 + 𝒟.C₀) / 𝒟.c₀) ^ Real.logb 2 D := by
   have hδk : 0 < 𝒟.δ ^ k := 𝒟.zpow_δ_pos k
-  set S : Set X := {z : X | ∃ hz : z ∈ 𝒟.centers k, (𝒟.cube k ⟨z, hz⟩ ∩ ball x r).Nonempty}
-  have hsub : S ⊆ ball x ((1 + 𝒟.C₀) * 𝒟.δ ^ k) := by
-    rintro z ⟨hz, y, hyQ, hyB⟩
-    have hyz : y ∈ ball z (𝒟.C₀ * 𝒟.δ ^ k) := 𝒟.cube_subset_ball k ⟨z, hz⟩ hyQ
-    rw [mem_ball] at hyz hyB ⊢
-    linarith [dist_triangle z y x, dist_comm y z]
-  have hsep : S.Pairwise fun a b ↦ 𝒟.c₀ * 𝒟.δ ^ k ≤ dist a b := by
-    rintro a ⟨ha, _⟩ b ⟨hb, _⟩ hab
-    exact 𝒟.c₀_mul_zpow_le_dist (z₁ := ⟨a, ha⟩) (z₂ := ⟨b, hb⟩)
-      (fun h ↦ hab (congrArg Subtype.val h))
+  obtain ⟨hsub, hsep⟩ := 𝒟.centers_inter_ball_subset_and_pairwise (x := x) hr
   have hle := hD.ncard_le_of_pairwise_le_dist (mul_pos 𝒟.c₀_pos hδk)
     (mul_nonneg (by linarith [𝒟.C₀_pos]) hδk.le) hsub hsep
   have hratio : 4 * ((1 + 𝒟.C₀) * 𝒟.δ ^ k) / (𝒟.c₀ * 𝒟.δ ^ k) = 4 * (1 + 𝒟.C₀) / 𝒟.c₀ := by

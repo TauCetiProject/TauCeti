@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Order.Zorn
+import Mathlib.Order.Preorder.PairwiseChain
 
 /-!
 # Existence of dyadic systems on spaces of homogeneous type
@@ -78,13 +79,7 @@ lemma exists_maximal_separated {r : ℝ} (hr : 0 < r) :
   let S : Set (Set X) := {s | s.Pairwise fun a b ↦ r ≤ dist a b}
   have hchain : ∀ c ⊆ S, IsChain (· ⊆ ·) c → ∃ ub ∈ S, ∀ s ∈ c, s ⊆ ub := by
     intro c hc hch
-    refine ⟨⋃₀ c, ?_, fun s hs ↦ subset_sUnion_of_mem hs⟩
-    intro a ha b hb hab
-    obtain ⟨sa, hsa, hasa⟩ := mem_sUnion.1 ha
-    obtain ⟨sb, hsb, hbsb⟩ := mem_sUnion.1 hb
-    rcases hch.total hsa hsb with h | h
-    · exact hc hsb (h hasa) hbsb hab
-    · exact hc hsa hasa (h hbsb) hab
+    exact ⟨⋃₀ c, hch.pairwise_sUnion.2 hc, fun s hs ↦ subset_sUnion_of_mem hs⟩
   obtain ⟨Z, hZS, hmax⟩ := zorn_subset S hchain
   refine ⟨Z, hZS, fun x ↦ by_contra fun hfar ↦ ?_⟩
   push Not at hfar
