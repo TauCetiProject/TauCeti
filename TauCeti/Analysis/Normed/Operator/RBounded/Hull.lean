@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Convex.AbsConvex
 public import TauCeti.Analysis.LocallyConvex.Bipolar
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 import TauCeti.Data.Set.Pi
@@ -84,27 +85,6 @@ private theorem convex_setOf_lawNorm_update_le (hp : 1 ≤ p) {k : ℕ} (y : Fin
     _ ≤ ‖(α : 𝕜)‖ₑ * M + ‖(β : 𝕜)‖ₑ * M := by gcongr <;> assumption
     _ = M := by rw [← add_mul, hnorm, one_mul]
 
-/-- For a field-symmetric σ-finite law and `1 ≤ p`, multiplying the vectors of a tuple by
-scalars of norm at most one does not increase its random norm. -/
-private theorem lawNorm_smul_le_of_forall_norm_le_one [SigmaFinite ν]
-    (hs : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) {ι : Type*} [Fintype ι] (a : ι → 𝕜)
-    (ha : ∀ i, ‖a i‖ ≤ 1) (v : ι → Y) :
-    lawNorm ν p (fun i ↦ a i • v i) ≤ lawNorm ν p v := by
-  rcases eq_or_ne (lawNorm ν p v) ∞ with hv | hv
-  · exact hv ▸ le_top
-  -- The random sum of the rescaled tuple is the rescaled sum of the summand functions.
-  have hsum (b : ι → 𝕜) : eLpNorm (∑ i, b i • fun z : ι → 𝕜 ↦ z i • v i) p
-      (Measure.pi fun _ ↦ ν) = lawNorm ν p (fun i ↦ b i • v i) := by
-    rw [lawNorm_def]
-    congr 1
-    ext z
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_comm (b _) (z _)]
-  have h := eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp (s := Finset.univ)
-    (fun i _ ↦ memLp_eval_smul_of_lawNorm_ne_top hs (zero_lt_one.trans_le hp) v hv i)
-    (fun u hu ↦ (hsum u).trans_le (lawNorm_unit_smul hs u hu v).le)
-    (t := 1) (a := a) (fun i _ ↦ by simpa using ha i)
-  rwa [hsum, ENNReal.coe_one, one_mul] at h
-
 /-- For a field-symmetric law and `1 ≤ p`, the vectors that can replace the `j`-th entry of a
 tuple without pushing its random norm above `M` form an absolutely convex set. -/
 private theorem absConvex_setOf_lawNorm_update_le [SigmaFinite ν]
@@ -130,34 +110,6 @@ private theorem isClosed_setOf_lawNorm_update_le {k : ℕ} (y : Fin k → Y) (j 
     (M : ℝ≥0∞) : IsClosed {z : Y | lawNorm ν p (Function.update y j z) ≤ M} :=
   ((lowerSemicontinuous_lawNorm ν p).comp
     (continuous_const.update j continuous_id)).isClosed_preimage M
-
-/-- Evaluation at `x`, as a function of the operator, is the continuous linear map
-`ContinuousLinearMap.apply 𝕜 Y x`. -/
-private theorem eval_eq_apply (x : X) :
-    (fun G : X →L[𝕜] Y ↦ G x) = ContinuousLinearMap.apply 𝕜 Y x :=
-  funext fun G ↦ (ContinuousLinearMap.apply_apply x G).symm
-
-/-- Evaluation at `x` maps the absolutely convex hull of a family of operators into the
-absolutely convex hull of the values of the family at `x`. -/
-private theorem apply_mem_absConvexHull_image {S : Set (X →L[𝕜] Y)} {G : X →L[𝕜] Y}
-    (hG : G ∈ absConvexHull 𝕜 S) (x : X) :
-    G x ∈ absConvexHull 𝕜 ((fun G : X →L[𝕜] Y ↦ G x) '' S) := by
-  let e := ContinuousLinearMap.apply 𝕜 Y x
-  rw [eval_eq_apply x]
-  have hsub : absConvexHull 𝕜 S ⊆ e ⁻¹' absConvexHull 𝕜 (e '' S) :=
-    absConvexHull_min (fun G hG ↦ subset_absConvexHull ⟨G, hG, rfl⟩)
-      ⟨balanced_absConvexHull.mulActionHom_preimage e.toLinearMap.toMulActionHom,
-        convex_absConvexHull.linear_preimage e.toLinearMap⟩
-  simpa only [mem_preimage, e, ContinuousLinearMap.apply_apply] using hsub hG
-
-/-- Evaluation at `x` maps the closed absolutely convex hull of a family of operators into the
-closed absolutely convex hull of zero and the values of the family at `x`. -/
-private theorem apply_mem_closedAbsConvexHull_insert_zero_image {S : Set (X →L[𝕜] Y)}
-    {G : X →L[𝕜] Y} (hG : G ∈ closedAbsConvexHull 𝕜 S) (x : X) :
-    G x ∈ closedAbsConvexHull 𝕜 (insert 0 ((fun G : X →L[𝕜] Y ↦ G x) '' S)) := by
-  rw [closedAbsConvexHull_eq_closure_absConvexHull] at hG ⊢
-  exact map_mem_closure (f := fun G : X →L[𝕜] Y ↦ G x) (by fun_prop) hG
-    fun G hG ↦ absConvexHull_mono (subset_insert _ _) (apply_mem_absConvexHull_image hG x)
 
 /-- Transfer a finite-test bound through any hull preserving the one-coordinate sublevel sets. -/
 private theorem familyBound_le_of_forall_mem_hull (H : Set Y → Set Y)
@@ -216,8 +168,11 @@ theorem familyBound_closedAbsConvexHull [SigmaFinite ν]
     (hs : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
     familyBound ν p q (closedAbsConvexHull 𝕜 S) = familyBound ν p q S := by
   refine le_antisymm (familyBound_le_of_forall_mem_closedAbsConvexHull hs hp
-    fun F hF x ↦ apply_mem_closedAbsConvexHull_insert_zero_image hF x)
-    (familyBound_mono subset_closedAbsConvexHull)
+    fun F hF x ↦ ?_) (familyBound_mono subset_closedAbsConvexHull)
+  have h := (ContinuousLinearMap.apply 𝕜 Y x).image_closedAbsConvexHull_subset S
+    (mem_image_of_mem (ContinuousLinearMap.apply 𝕜 Y x) hF)
+  simp only [Set.image, ContinuousLinearMap.apply_apply] at h
+  exact (closedAbsConvexHull 𝕜).monotone (subset_insert 0 _) h
 
 /-- Passing to the absolutely convex hull does not change the bound of a family, for a
 field-symmetric σ-finite law and `1 ≤ p`. -/
@@ -227,8 +182,10 @@ theorem familyBound_absConvexHull [SigmaFinite ν] (hs : SymmetricLaw 𝕜 id ν
   refine le_antisymm (familyBound_le_of_forall_mem_hull (absConvexHull 𝕜)
     (fun k y j M A hA ↦ absConvexHull_min hA
       (absConvex_setOf_lawNorm_update_le hs hp y j M))
-    fun F hF x ↦ apply_mem_absConvexHull_image hF x)
-    (familyBound_mono subset_absConvexHull)
+    fun F hF x ↦ ?_) (familyBound_mono subset_absConvexHull)
+  have h := (ContinuousLinearMap.apply 𝕜 Y x).toLinearMap.image_absConvexHull_subset S
+    (mem_image_of_mem (ContinuousLinearMap.apply 𝕜 Y x).toLinearMap hF)
+  simpa only [Set.image, ContinuousLinearMap.coe_coe, ContinuousLinearMap.apply_apply] using h
 
 /-- Passing to the convex hull does not change the bound of a family for `1 ≤ p`, for any
 coefficient measure, without symmetry or scalar moment assumptions. -/
@@ -240,7 +197,7 @@ theorem familyBound_convexHull (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
   have h := mem_image_of_mem
     (ContinuousLinearMap.apply 𝕜 Y x : (X →L[𝕜] Y) →ₗ[𝕜] Y) hF
   rwa [LinearMap.image_convexHull, ContinuousLinearMap.coe_coe,
-    ContinuousLinearMap.apply_apply, ← eval_eq_apply x] at h
+    Set.image, ContinuousLinearMap.apply_apply] at h
 
 /-- **Scalar test.** Let `ν` be a field-symmetric σ-finite law and `1 ≤ p`. If for every
 operator `F` in `T`, vector `x` and continuous linear functional `f`, `‖f (F x)‖ₑ` is at most

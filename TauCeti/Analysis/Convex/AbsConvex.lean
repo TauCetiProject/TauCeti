@@ -9,7 +9,10 @@ public import Mathlib.Analysis.LocallyConvex.AbsConvex
 public import Mathlib.Analysis.RCLike.Basic
 
 /-!
-# Dilates of absolutely convex sets
+# Images and dilates of absolutely convex sets
+
+Linear maps send absolutely convex hulls into absolutely convex hulls of images; continuous
+linear maps have the same property for closed absolutely convex hulls.
 
 A translate of a local containment between convex sets gives a containment at zero after
 shrinking the neighbourhood and dilating the balanced convex set.
@@ -66,3 +69,34 @@ theorem subset_smul_of_inter_vadd_subset {𝕜 E : Type*} [RCLike 𝕜]
     one_smul]
 
 end TauCeti
+
+namespace LinearMap
+
+/-- A linear map sends the absolutely convex hull of a set into the absolutely convex hull
+of its image. -/
+theorem image_absConvexHull_subset {𝕜 E F : Type*} [SeminormedRing 𝕜] [PartialOrder 𝕜]
+    [AddCommMonoid E] [Module 𝕜 E] [AddCommMonoid F] [Module 𝕜 F]
+    (f : E →ₗ[𝕜] F) (s : Set E) :
+    f '' absConvexHull 𝕜 s ⊆ absConvexHull 𝕜 (f '' s) := by
+  rw [Set.image_subset_iff]
+  exact absConvexHull_min (fun x hx ↦ subset_absConvexHull ⟨x, hx, rfl⟩)
+    ⟨balanced_absConvexHull.mulActionHom_preimage f.toMulActionHom,
+      convex_absConvexHull.linear_preimage f⟩
+
+end LinearMap
+
+namespace ContinuousLinearMap
+
+/-- A continuous linear map sends the closed absolutely convex hull of a set into the
+closed absolutely convex hull of its image. -/
+theorem image_closedAbsConvexHull_subset {𝕜 E F : Type*} [SeminormedRing 𝕜] [PartialOrder 𝕜]
+    [AddCommMonoid E] [Module 𝕜 E] [AddCommMonoid F] [Module 𝕜 F]
+    [TopologicalSpace E] [TopologicalSpace F] (f : E →L[𝕜] F) (s : Set E) :
+    f '' closedAbsConvexHull 𝕜 s ⊆ closedAbsConvexHull 𝕜 (f '' s) := by
+  rw [Set.image_subset_iff]
+  exact closedAbsConvexHull_min (fun x hx ↦ subset_closedAbsConvexHull ⟨x, hx, rfl⟩)
+    ⟨absConvex_convexClosedHull.1.mulActionHom_preimage f.toLinearMap.toMulActionHom,
+      absConvex_convexClosedHull.2.linear_preimage f.toLinearMap⟩
+    (isClosed_closedAbsConvexHull.preimage f.continuous)
+
+end ContinuousLinearMap

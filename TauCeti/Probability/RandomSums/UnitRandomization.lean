@@ -40,7 +40,9 @@ For fixed scalars of norm one, multiplying the vectors of a tuple coordinatewise
 its random norm with a field-symmetric law (`MeasureTheory.Measure.lawNorm_unit_smul`). If the
 whole sum has finite random norm at a positive exponent, each summand belongs to `Lᵖ`, even
 for a σ-finite law without a finite scalar moment
-(`MeasureTheory.Measure.memLp_eval_smul_of_lawNorm_ne_top`).
+(`MeasureTheory.Measure.memLp_eval_smul_of_lawNorm_ne_top`). For exponents at least one,
+coordinatewise multiplication by scalars of norm at most one decreases the random norm
+(`MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le_one`).
 
 ## References
 
@@ -95,6 +97,27 @@ theorem memLp_eval_smul_of_lawNorm_ne_top {ν : Measure 𝕜} [SigmaFinite ν]
       hmem (fun k ↦ ε k • x k) (by rwa [lawNorm_unit_smul hν ε hε])
   exact MemLp.of_sum_of_sum_update_neg_one (f := fun k (z : ι → 𝕜) ↦ z k • x k) i
     (hmem x hx) hreflect
+
+/-- For a field-symmetric σ-finite law and `1 ≤ p`, multiplying the vectors of a tuple by
+scalars of norm at most one does not increase its random norm. -/
+theorem lawNorm_smul_le_of_forall_norm_le_one {ν : Measure 𝕜} [SigmaFinite ν]
+    (hs : TauCeti.SymmetricLaw 𝕜 id ν) {p : ℝ≥0∞} (hp : 1 ≤ p) (a : ι → 𝕜)
+    (ha : ∀ i, ‖a i‖ ≤ 1) (v : ι → E) :
+    lawNorm ν p (fun i ↦ a i • v i) ≤ lawNorm ν p v := by
+  rcases eq_or_ne (lawNorm ν p v) ∞ with hv | hv
+  · exact hv ▸ le_top
+  -- The random sum of the rescaled tuple is the rescaled sum of the summand functions.
+  have hsum (b : ι → 𝕜) : eLpNorm (∑ i, b i • fun z : ι → 𝕜 ↦ z i • v i) p
+      (Measure.pi fun _ ↦ ν) = lawNorm ν p (fun i ↦ b i • v i) := by
+    rw [lawNorm_def]
+    congr 1
+    ext z
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_comm (b _) (z _)]
+  have h := eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp (s := Finset.univ)
+    (fun i _ ↦ memLp_eval_smul_of_lawNorm_ne_top hs (zero_lt_one.trans_le hp) v hv i)
+    (fun u hu ↦ (hsum u).trans_le (lawNorm_unit_smul hs u hu v).le)
+    (t := 1) (a := a) (fun i _ ↦ by simpa using ha i)
+  rwa [hsum, ENNReal.coe_one, one_mul] at h
 
 variable {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] {p : ℝ≥0∞}
 
