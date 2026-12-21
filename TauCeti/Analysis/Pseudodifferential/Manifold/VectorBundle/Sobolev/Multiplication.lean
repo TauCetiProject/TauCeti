@@ -102,6 +102,43 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {e' : ν → OpenPartialHomeomorph M (CoordinateSpace n)}
   {he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
   {φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ)}
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
+  [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ W]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- A bundle map `G : Γ(E) → Γ(F)`, linear over the smooth functions, is the sum over the charts
+`eᵢ` and the basis vectors `b_k` of the multiplications of the frame coefficients `ρᵢ b_k*(tᵢ u)`
+by `Ψᵢ = ψᵢ ∘ eᵢ`, tensored with the sections `G (ρᵢ tᵢ⁻¹ b_k)`, where the `Ψᵢ` add up to `1` and
+`ρᵢ = 1` on `eᵢ⁻¹(supp ψᵢ)`. -/
+private theorem eq_sum_toSpanSingleton_apply_cutoffFrameSection
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    {G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hG : ∀ (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) u, G (f • u) = f • G u) :
+    G = ∑ i, ∑ k, (LinearMap.toSpanSingleton _ _
+          (G ((t i).cutoffFrameSection (ρ i) (hρ i) (b k)))).restrictScalars ℂ ∘ₗ
+        LinearMap.mulLeft ℂ (ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1)) ∘ₗ
+          (t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap := by
+  -- `ρᵢ = 1` wherever `Ψᵢ = ψᵢ ∘ eᵢ` does not vanish.
+  have hΨρ (i : κ) (x : M) (hx : (e i).cutoffPullback (he i) (ψ i) 1 x ≠ 0) : ρ i x = 1 := by
+    obtain ⟨y, hy, rfl⟩ :=
+      (e i).tsupport_cutoffPullback_subset (he i) (ψ i) 1 (subset_tsupport _ hx)
+    exact hρψ i y hy
+  -- `u = ∑ᵢ Ψᵢ u`, and each `Ψᵢ u` is expanded in the cut-off frames of `tᵢ`.
+  have hu (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+      u = ∑ i, ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) • u := by
+    ext x
+    rw [ContMDiffSection.coe_sum, Finset.sum_apply]
+    simp_rw [ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply]
+    rw [← Finset.sum_smul, ← Complex.ofReal_sum, hψ x, Complex.ofReal_one, one_smul]
+  ext u : 1
+  conv_lhs => rw [hu u]
+  simp_rw [(t _).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ _) (hρ _) _ (hΨρ _) b u,
+    map_sum, hG]
+  simp [LinearMap.sum_apply]
 
 section Function
 
@@ -121,25 +158,12 @@ private theorem smul_id_eq_sum (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) 
           ((t i).cutoffFrameSection (ρ i) (hρ i) (b k))).restrictScalars ℂ ∘ₗ
         LinearMap.mulLeft ℂ (g * ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1)) ∘ₗ
           (t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap := by
-  -- `ρᵢ = 1` wherever `Ψᵢ = ψᵢ ∘ eᵢ` does not vanish.
-  have hΨρ (i : κ) (x : M) (hx : (e i).cutoffPullback (he i) (ψ i) 1 x ≠ 0) : ρ i x = 1 := by
-    obtain ⟨y, hy, rfl⟩ :=
-      (e i).tsupport_cutoffPullback_subset (he i) (ψ i) 1 (subset_tsupport _ hx)
-    exact hρψ i y hy
-  ext u x
-  have hdec (i : κ) := congrArg (fun w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ↦ g • w)
-    ((t i).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ i) (hρ i) _ (hΨρ i) b u)
-  have hsum : (∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x : ℂ) = 1 := by
-    rw [← Complex.ofReal_sum, hψ x, Complex.ofReal_one]
-  -- `g u = ∑ᵢ g (Ψᵢ u)`, and each `g (Ψᵢ u)` is expanded in the cut-off frames of `tᵢ`.
-  have hgu : (g • u) x = ∑ i, (g • (ContMDiffMap.ofReal
-      ((e i).cutoffPullback (he i) (ψ i) 1) • u)) x := by
-    simp only [ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply,
-      ← Finset.smul_sum, ← Finset.sum_smul, hsum, one_smul]
-  simp only [LinearMap.smul_apply, LinearMap.id_apply, hgu, hdec, LinearMap.sum_apply,
-    ContMDiffSection.coe_sum, Finset.sum_apply, LinearMap.comp_apply,
-    LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply, LinearMap.mulLeft_apply,
-    Finset.smul_sum, ContMDiffSection.smul_apply_of_normedAlgebra, mul_smul]
+  rw [eq_sum_toSpanSingleton_apply_cutoffFrameSection (t := t) (hρ := hρ) (b := b) hψ hρψ
+    (G := g • LinearMap.id) fun f u ↦ by simp only [LinearMap.smul_apply, LinearMap.id_apply,
+      smul_smul, mul_comm]]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  ext u : 1
+  simp [smul_smul, mul_comm]
 
 /-- **Multiplication by a smooth family of functions is continuous on the Sobolev scale of a
 bundle.** Let `g p` be complex-valued smooth functions on `M`, depending on a parameter `p` of a
@@ -215,46 +239,9 @@ end Function
 
 section BundleMap
 
-variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
-  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
-  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
-  [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  {t' : ν → Trivialization W (π W F)} [∀ j, MemTrivializationAtlas (t' j)]
+variable {t' : ν → Trivialization W (π W F)} [∀ j, MemTrivializationAtlas (t' j)]
   {χ : ν → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet}
   {b' : Module.Basis μ ℂ W}
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ W]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
-/-- A bundle map `G : Γ(E) → Γ(F)`, linear over the smooth functions, is the sum over the charts
-`eᵢ` and the basis vectors `b_k` of the multiplications of the frame coefficients `ρᵢ b_k*(tᵢ u)`
-by `Ψᵢ = ψᵢ ∘ eᵢ`, tensored with the sections `G (ρᵢ tᵢ⁻¹ b_k)`, where the `Ψᵢ` add up to `1` and
-`ρᵢ = 1` on `eᵢ⁻¹(supp ψᵢ)`. -/
-private theorem eq_sum_toSpanSingleton_apply_cutoffFrameSection
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
-    {G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hG : ∀ (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) u, G (f • u) = f • G u) :
-    G = ∑ i, ∑ k, (LinearMap.toSpanSingleton _ _
-          (G ((t i).cutoffFrameSection (ρ i) (hρ i) (b k)))).restrictScalars ℂ ∘ₗ
-        LinearMap.mulLeft ℂ (ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1)) ∘ₗ
-          (t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap := by
-  -- `ρᵢ = 1` wherever `Ψᵢ = ψᵢ ∘ eᵢ` does not vanish.
-  have hΨρ (i : κ) (x : M) (hx : (e i).cutoffPullback (he i) (ψ i) 1 x ≠ 0) : ρ i x = 1 := by
-    obtain ⟨y, hy, rfl⟩ :=
-      (e i).tsupport_cutoffPullback_subset (he i) (ψ i) 1 (subset_tsupport _ hx)
-    exact hρψ i y hy
-  -- `u = ∑ᵢ Ψᵢ u`, and each `Ψᵢ u` is expanded in the cut-off frames of `tᵢ`.
-  have hu (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-      u = ∑ i, ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) • u := by
-    ext x
-    rw [ContMDiffSection.coe_sum, Finset.sum_apply]
-    simp_rw [ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply]
-    rw [← Finset.sum_smul, ← Complex.ofReal_sum, hψ x, Complex.ofReal_one, one_smul]
-  ext u : 1
-  conv_lhs => rw [hu u]
-  simp_rw [(t _).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ _) (hρ _) _ (hΨρ _) b u,
-    map_sum, hG]
-  simp [LinearMap.sum_apply]
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- The multiplications `f ↦ f τ` of functions by a section `τ` of `F` are the sums over the charts
