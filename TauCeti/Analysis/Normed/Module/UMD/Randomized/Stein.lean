@@ -14,8 +14,7 @@ import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Module.UMD.Predictable.TwoSided
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.OnCover
-import TauCeti.Probability.Martingale.MaximalInequality.Weighted
-import TauCeti.Probability.Martingale.Transform.Maximal.Extrapolation
+import TauCeti.Probability.Martingale.Transform.Boundedness
 import TauCeti.Probability.Martingale.Transform.Maximal.WeakOne.TwoSided
 import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -63,8 +62,8 @@ indexed by `ℤ`. Keeping its differences at odd times, the sign steps, is a mar
 with deterministic coefficients `0` and `1`, whose partial sums are the partial randomized sums
 `∑_{i < k} rᵢ gᵢ`. On every finite window the cube bound controls this transform at the exponent
 `q`, which is the hypothesis of the extrapolation theorems
-`TauCeti.MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_one_lt` and
-`TauCeti.MartingaleOnCover.eLorentzNorm_iSup_transform_le`.
+`TauCeti.MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_terminal_of_weak_hardy`
+and `TauCeti.MartingaleOnCover.eLorentzNorm_iSup_transform_le`.
 
 ## References
 
@@ -565,26 +564,21 @@ theorem CubeBound.eLpNorm_iSup_eNorm_prefixSum_smul_le_of_isRelativeCondExp
         (.ofReal r) ((uniformOn univ).prod μ) ≤
       ENNReal.ofReal (113 * r * (1 + r / q.toReal) * (r / (r - 1))) * C *
         rademacherELpNorm f (.ofReal r) μ := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · have h0 (x : E) : ‖x‖ₑ = 0 := by rw [Subsingleton.elim x 0, eNorm_zero]
-    simp [h0]
   have : SigmaFinite μ := SigmaFinite.of_trim (F.le 0)
-  have hC1 : (1 : ℝ) ≤ C := by exact_mod_cast hC.one_le (zero_lt_one.trans_le hq).ne'
-  have h2 : (1 : ℝ) ≤ 2 ^ q.toReal⁻¹ := Real.one_le_rpow (by norm_num) (by positivity)
   have := sigmaFiniteFiltration_steinFiltration (n := n) (μ := μ) (F := F.truncTop n)
-  have hr1 : 1 ≤ ENNReal.ofReal r := ENNReal.one_le_ofReal.2 hr.le
-  obtain ⟨Z, hZ, hZ0, hZn, -, hZf, hZT⟩ := exists_steinMartingale hr1 hf hg
+  obtain ⟨Z, hZ, hZ0, hZn, hZL, hZf, hZT⟩ :=
+    exists_steinMartingale (ENNReal.one_le_ofReal.2 hr.le) hf hg
   -- Extrapolate the weak Hardy bound on all windows, and apply Doob's inequality.
-  have hmax := hZ.eLpNorm_iSup_eNorm_martingaleTransform_le_of_one_lt (r := q.toReal) (K := C)
-    (L := 1) (z := fun _ ↦ 0) (ENNReal.toReal_mono hq_top hq) (by push_cast; nlinarith)
-    (fun a b hab u hu _ _ _ ↦ by
-      simpa only [ENNReal.ofReal_toReal hq_top] using
-        hC.eLorentzNorm_sum_oddSelection_le_runningMax hq hq_top hab hu)
-    (fun _ ↦ aestronglyMeasurable_const) (fun _ ↦ .of_forall fun _ ↦ by simp)
-    (fun j _ x ↦ by simp only [oddSelection_apply]; exact stronglyMeasurable_const)
-    (fun j _ x ↦ .of_forall fun _ ↦ by rw [oddSelection_apply]; split_ifs <;> simp)
+  have hmax := hZ.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_terminal_of_weak_hardy
+    (z := fun _ ↦ 0) (v := oddSelection E) (K := C) hq hq_top hr
+    (fun _ ↦ stronglyMeasurable_const)
+    (fun j x ↦ by simp only [oddSelection_apply]; exact stronglyMeasurable_const)
+    (fun a b hab u hu _ _ _ ↦ le_of_eq_of_le
+      (congrArg (eLorentzNorm · q ∞ _) (funext fun x ↦ by
+        rw [martingaleTransform_apply, zero_apply, zero_add]))
+      (hC.eLorentzNorm_sum_oddSelection_le_runningMax hq hq_top hab hu))
     (by positivity : (0 : ℤ) ≤ 2 * n) (fun j hj ↦ by rw [hZ0 j hj, hZ0 0 le_rfl])
-    (fun j hj ↦ by rw [hZn j hj]) hr
+    (fun j hj ↦ by rw [hZn j hj]) hZL
   -- The maximal transform is the maximal partial randomized sum.
   have hlhs := ae_iSup_eNorm_prefixSum_smul_eq hZT
   rw [iSup_le_eNorm_martingaleTransform_eq_iSup_Icc (by positivity)] at hlhs
