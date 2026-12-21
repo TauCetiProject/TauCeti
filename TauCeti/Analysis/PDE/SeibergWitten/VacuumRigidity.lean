@@ -64,11 +64,12 @@ constant, survives: the coarse bounds alone only give these quantities to order 
 
 **Torsion labels.** Real Chern pairings do not see a torsion class of `H²(M; ℤ)`, so the area
 `⟨[F], [ω]⟩` alone cannot tell a nonzero torsion label from the vacuum. The solution does: when
-`α` is a smooth section of the twisting line, a Hermitian line `(V, J, ∇)`, and `Dα` bounds
-its covariant derivative, a solution with `⟨[F], [ω]⟩ ≤ 0` has `|α| = 1` everywhere, so `α` is a
-nowhere-vanishing section and the Euler class of `V`, its first Chern class, vanishes integrally
-(`TauCeti.VectorBundleOrientation.eulerClass_eq_zero_of_forall_ne_zero`). Since `α` is moreover
-parallel, `∇` is flat
+`α` is a continuous section of an oriented Riemannian vector bundle `V`, such as the twisting line,
+a solution with `⟨[F], [ω]⟩ ≤ 0` has `|α| = 1` everywhere, so `α` is a nowhere-vanishing section
+and the Euler class of `V` vanishes integrally
+(`TauCeti.VectorBundleOrientation.eulerClass_eq_zero_of_forall_ne_zero`); for the twisting line
+this is its first Chern class. When `V` is a Hermitian line `(V, J, ∇)`, `α` is smooth and `Dα`
+bounds its covariant derivative, `α` is moreover parallel, so `∇` is flat
 (`CovariantDerivative.IsHermitianLine.lineCurvatureForm_eq_zero_of_forall_cov_eq_zero`). Hence a
 label whose line has nonzero first Chern class, a nonzero torsion class included, has
 `⟨[F], [ω]⟩ > 0` at every such solution.
@@ -82,21 +83,25 @@ label whose line has nonzero first Chern class, a nonzero torsion class included
   `norm_eq_zero_and_norm_eq_one_and_poincarePairing_eq_zero_of_poincarePairing_nonpos`: on a
   closed oriented Riemannian four-manifold, if `⟨[F], [ω]⟩ ≤ 0` then `|∇_a α| = 0`, `|∇β| = 0`,
   `|β| = 0` and `|α| = 1` everywhere, and `⟨[F], [ω]⟩ = 0`.
+* `TauCeti.SeibergWitten.eulerClass_eq_zero_of_poincarePairing_nonpos`: when `α` is a continuous
+  section of an oriented Riemannian vector bundle `V`, such a solution makes the Euler class of `V`
+  vanish integrally.
+* `TauCeti.SeibergWitten.poincarePairing_pos_of_eulerClass_ne_zero`: if the Euler class of `V` is
+  nonzero, torsion included, then `⟨[F], [ω]⟩ > 0`.
 * `TauCeti.SeibergWitten.`
   `eulerClass_eq_zero_and_lineCurvatureForm_eq_zero_of_poincarePairing_nonpos`: when `α` is a
   smooth section of a Hermitian line `V`, such a solution makes the Euler class of `V` vanish in
   `H²(M; ℤ)` and the connection flat.
-* `TauCeti.SeibergWitten.poincarePairing_pos_of_eulerClass_ne_zero`: if the Euler class of `V` is
-  nonzero, torsion included, then `⟨[F], [ω]⟩ > 0`.
 
 The Kähler identity, the Dirac bound and the Weitzenböck inequality enter as hypotheses: this file
 is the absorption argument that turns them into the vacuum. In the first two main results only the
 pointwise norms of the sections enter, so `α`, `β` and their derivatives are sections of arbitrary
 families of seminormed groups, and the conclusions are that their seminorms vanish. When the
 fibres are normed, as for a Hermitian vector bundle, this says that `∇_a α`, `∇β` and `β` vanish.
-The torsion-label results instead need `α` to be a smooth section of a Hermitian line `(V, J, ∇)`
-with `‖∇_v α‖ ≤ ‖Dα‖ ‖v‖`, and they conclude the topological vanishing `e(V) = 0` and the
-flatness of `∇`.
+The torsion-label results instead need `α` to be a continuous section of an oriented Riemannian
+vector bundle `V`, and they conclude the topological vanishing `e(V) = 0`; the flatness of `∇`
+needs moreover `α` to be a smooth section of a Hermitian line `(V, J, ∇)` with
+`‖∇_v α‖ ≤ ‖Dα‖ ‖v‖`.
 
 ## References
 
@@ -379,6 +384,84 @@ theorem norm_eq_zero_and_norm_eq_one_and_poincarePairing_eq_zero_of_poincarePair
   rw [← hint, integral_congr_ae (g := fun _ ↦ (0 : ℝ))
     (.of_forall fun x ↦ by simp [(hvac x).2.2.1, (hvac x).2.2.2]), integral_zero, mul_zero]
 
+section EulerClass
+
+variable {G : Type u} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {V : M → Type u} [TopologicalSpace (TotalSpace G V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle G V] [VectorBundle ℝ G V] [IsContinuousRiemannianBundle G V] {n : ℕ}
+
+/-- **A solution on a label of nonpositive area kills the Euler class.** Under the hypotheses of
+`TauCeti.SeibergWitten.`
+`norm_eq_zero_and_norm_eq_one_and_poincarePairing_eq_zero_of_poincarePairing_nonpos`, let `α` be a
+continuous section of an oriented Riemannian vector bundle `V`. If `⟨[F], [ω]⟩ ≤ 0`, then `α` has
+unit length everywhere, so the Euler class of `V` vanishes in `Hⁿ⁺¹(M; ℤ)`, torsion classes
+included. For the twisting line `E`, with the orientation of a complex line, this Euler class is
+the first Chern class `c₁(E)`. -/
+theorem eulerClass_eq_zero_of_poincarePairing_nonpos
+    (o : Manifold.Orientation I M (Fin (2 + 2))) (oV : VectorBundleOrientation G V (Fin (n + 1)))
+    (hG : Module.finrank ℝ G = n + 1) {ω F : SmoothForm I M ℝ 2} {α : Π x : M, V x}
+    {β : (x : M) → B x} {Dα : (x : M) → F₁ x} {Dβ : (x : M) → F₂ x}
+    {Dbar : (x : M) → F₃ x} (hr8 : 8 ≤ r) (hcr : 16 * c ≤ r) (hK : 0 ≤ K)
+    (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K) ≤ r) (hαs : Continuous fun x ↦ TotalSpace.mk' G x (α x))
+    (hβ : ContMDiff I 𝓘(ℝ) 2 fun x ↦ ‖β x‖ ^ 2) (hDα : Continuous fun x ↦ ‖Dα x‖ ^ 2)
+    (hDβ : Continuous fun x ↦ ‖Dβ x‖ ^ 2) (hαK : ∀ x, ‖α x‖ ^ 2 ≤ 1 + K / r)
+    (hW : ∀ x, -laplaceBeltrami I (fun y ↦ ‖β y‖ ^ 2) x / 2 + ‖Dβ x‖ ^ 2 +
+        r / 4 * (‖α x‖ ^ 2 + ‖β x‖ ^ 2 + 1) * ‖β x‖ ^ 2 ≤ c * ‖β x‖ * (‖Dα x‖ + ‖β x‖))
+    (hdirac : ∀ x, ‖Dbar x‖ ≤ c * (‖Dβ x‖ + ‖β x‖))
+    (hω : ω ∈ compactlySupportedClosedForms I M 2) (hω' : ω ∈ SmoothForm.selfDualForms o)
+    (hF : F ∈ closedForms I M 2)
+    (hFω : ∀ x, alternatingFormInner (TangentSpace I x) 2 (ω.val x) (F.val x) / 2 =
+      r / 8 * (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2))
+    (hkahler : ∫ x, ‖Dα x‖ ^ 2 ∂riemannianVolume I M ≤
+      2 * ∫ x, ‖Dbar x‖ ^ 2 ∂riemannianVolume I M +
+        ∫ x, alternatingFormInner (TangentSpace I x) 2 (ω.val x) (F.val x) * ‖α x‖ ^ 2
+          ∂riemannianVolume I M)
+    (hpair : poincarePairing I M o (deRhamCohomology.mk I 2 ⟨F, hF⟩)
+      (compactlySupportedDeRhamCohomology.mk I 2 ⟨ω, hω⟩) ≤ 0) :
+    oV.eulerClass hG = 0 := by
+  have hα : Continuous fun x ↦ ‖α x‖ ^ 2 := by
+    simpa only [real_inner_self_eq_norm_sq] using hαs.inner_bundle hαs
+  obtain ⟨hvac, -⟩ :=
+    norm_eq_zero_and_norm_eq_one_and_poincarePairing_eq_zero_of_poincarePairing_nonpos o hr8 hcr
+      hK hrK hα hβ hDα hDβ hαK hW hdirac hω hω' hF hFω hkahler hpair
+  refine oV.eulerClass_eq_zero_of_forall_ne_zero hG hαs fun x ↦ ?_
+  rw [← norm_ne_zero_iff, (hvac x).2.2.2]
+  exact one_ne_zero
+
+/-- **Vanishing for labels with nonzero Euler class.** Under the hypotheses of
+`TauCeti.SeibergWitten.eulerClass_eq_zero_of_poincarePairing_nonpos` other than the bound on the
+pairing, if the Euler class of `V` is nonzero, then `⟨[F], [ω]⟩ > 0`. The Euler class is read in
+`Hⁿ⁺¹(M; ℤ)`, so for the twisting line this applies to a nonzero torsion first Chern class, on
+which every real Chern pairing vanishes. -/
+theorem poincarePairing_pos_of_eulerClass_ne_zero
+    (o : Manifold.Orientation I M (Fin (2 + 2))) (oV : VectorBundleOrientation G V (Fin (n + 1)))
+    (hG : Module.finrank ℝ G = n + 1) (he : oV.eulerClass hG ≠ 0) {ω F : SmoothForm I M ℝ 2}
+    {α : Π x : M, V x}
+    {β : (x : M) → B x} {Dα : (x : M) → F₁ x} {Dβ : (x : M) → F₂ x}
+    {Dbar : (x : M) → F₃ x} (hr8 : 8 ≤ r) (hcr : 16 * c ≤ r) (hK : 0 ≤ K)
+    (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K) ≤ r) (hαs : Continuous fun x ↦ TotalSpace.mk' G x (α x))
+    (hβ : ContMDiff I 𝓘(ℝ) 2 fun x ↦ ‖β x‖ ^ 2) (hDα : Continuous fun x ↦ ‖Dα x‖ ^ 2)
+    (hDβ : Continuous fun x ↦ ‖Dβ x‖ ^ 2) (hαK : ∀ x, ‖α x‖ ^ 2 ≤ 1 + K / r)
+    (hW : ∀ x, -laplaceBeltrami I (fun y ↦ ‖β y‖ ^ 2) x / 2 + ‖Dβ x‖ ^ 2 +
+        r / 4 * (‖α x‖ ^ 2 + ‖β x‖ ^ 2 + 1) * ‖β x‖ ^ 2 ≤ c * ‖β x‖ * (‖Dα x‖ + ‖β x‖))
+    (hdirac : ∀ x, ‖Dbar x‖ ≤ c * (‖Dβ x‖ + ‖β x‖))
+    (hω : ω ∈ compactlySupportedClosedForms I M 2) (hω' : ω ∈ SmoothForm.selfDualForms o)
+    (hF : F ∈ closedForms I M 2)
+    (hFω : ∀ x, alternatingFormInner (TangentSpace I x) 2 (ω.val x) (F.val x) / 2 =
+      r / 8 * (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2))
+    (hkahler : ∫ x, ‖Dα x‖ ^ 2 ∂riemannianVolume I M ≤
+      2 * ∫ x, ‖Dbar x‖ ^ 2 ∂riemannianVolume I M +
+        ∫ x, alternatingFormInner (TangentSpace I x) 2 (ω.val x) (F.val x) * ‖α x‖ ^ 2
+          ∂riemannianVolume I M) :
+    0 < poincarePairing I M o (deRhamCohomology.mk I 2 ⟨F, hF⟩)
+      (compactlySupportedDeRhamCohomology.mk I 2 ⟨ω, hω⟩) :=
+  lt_of_not_ge fun hpair ↦ he
+    (eulerClass_eq_zero_of_poincarePairing_nonpos o oV hG hr8 hcr hK hrK hαs hβ hDα hDβ hαK hW
+      hdirac hω hω' hF hFω hkahler hpair)
+
+end EulerClass
+
 section HermitianLine
 
 variable {G : Type u} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
@@ -396,12 +479,13 @@ variable {G : Type u} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensio
 smooth section of a Hermitian line `(V, J, ∇)`, the twisting line `E`, with
 `|∇_v α| ≤ |Dα| |v|` for every tangent vector `v`. If `⟨[F], [ω]⟩ ≤ 0`, then `α` is parallel of
 unit length. So the Euler class of `V`, for any orientation, vanishes in `H²(M; ℤ)`, torsion
-classes included, and `∇` is flat. For the orientation of `V` as a complex line this Euler class is
-the first Chern class `c₁(E)`. -/
+classes included (`TauCeti.SeibergWitten.eulerClass_eq_zero_of_poincarePairing_nonpos`), and `∇`
+is flat. For the orientation of `V` as a complex line this Euler class is the first Chern class
+`c₁(E)`. -/
 theorem eulerClass_eq_zero_and_lineCurvatureForm_eq_zero_of_poincarePairing_nonpos
     (o : Manifold.Orientation I M (Fin (2 + 2))) (hL : cov.IsHermitianLine J)
-    (oV : VectorBundleOrientation G V (Fin 2)) {ω F : SmoothForm I M ℝ 2}
-    {α : Π x : M, V x} {β : (x : M) → B x} {Dα : (x : M) → F₁ x} {Dβ : (x : M) → F₂ x}
+    (oV : VectorBundleOrientation G V (Fin 2)) {ω F : SmoothForm I M ℝ 2} {α : Π x : M, V x}
+    {β : (x : M) → B x} {Dα : (x : M) → F₁ x} {Dβ : (x : M) → F₂ x}
     {Dbar : (x : M) → F₃ x} (hr8 : 8 ≤ r) (hcr : 16 * c ≤ r) (hK : 0 ≤ K)
     (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K) ≤ r) (hαs : CMDiff (⊤ : ℕ∞) (T% α))
     (hαD : ∀ x v, ‖cov α x v‖ ≤ ‖Dα x‖ * ‖v‖)
@@ -421,6 +505,8 @@ theorem eulerClass_eq_zero_and_lineCurvatureForm_eq_zero_of_poincarePairing_nonp
     (hpair : poincarePairing I M o (deRhamCohomology.mk I 2 ⟨F, hF⟩)
       (compactlySupportedDeRhamCohomology.mk I 2 ⟨ω, hω⟩) ≤ 0) :
     oV.eulerClass hL.finrank_eq_two = 0 ∧ cov.lineCurvatureForm J = 0 := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := I) (n := 1) (F := G) (V := V)
   have hα : Continuous fun x ↦ ‖α x‖ ^ 2 := by
     simpa only [real_inner_self_eq_norm_sq] using (hαs.inner_bundle hαs).continuous
   obtain ⟨hvac, -⟩ :=
@@ -432,40 +518,9 @@ theorem eulerClass_eq_zero_and_lineCurvatureForm_eq_zero_of_poincarePairing_nonp
   have hpar (x : M) : cov α x = 0 := by
     ext v
     simpa [(hvac x).1] using hαD x v
-  exact ⟨oV.eulerClass_eq_zero_of_forall_ne_zero hL.finrank_eq_two hαs.continuous hα₀,
+  exact ⟨eulerClass_eq_zero_of_poincarePairing_nonpos o oV hL.finrank_eq_two hr8 hcr hK hrK
+      hαs.continuous hβ hDα hDβ hαK hW hdirac hω hω' hF hFω hkahler hpair,
     hL.lineCurvatureForm_eq_zero_of_forall_cov_eq_zero hαs hpar hα₀⟩
-
-/-- **Vanishing for labels with nonzero first Chern class.** Under the hypotheses of
-`TauCeti.SeibergWitten.eulerClass_eq_zero_and_lineCurvatureForm_eq_zero_of_poincarePairing_nonpos`
-other than the bound on the pairing, if the Euler class of the Hermitian line `V` is nonzero for
-some orientation, then `⟨[F], [ω]⟩ > 0`. The Euler class is read in `H²(M; ℤ)`, so this applies to
-a nonzero torsion class, on which every real Chern pairing vanishes. -/
-theorem poincarePairing_pos_of_eulerClass_ne_zero
-    (o : Manifold.Orientation I M (Fin (2 + 2))) (hL : cov.IsHermitianLine J)
-    (oV : VectorBundleOrientation G V (Fin 2)) (he : oV.eulerClass hL.finrank_eq_two ≠ 0)
-    {ω F : SmoothForm I M ℝ 2}
-    {α : Π x : M, V x} {β : (x : M) → B x} {Dα : (x : M) → F₁ x} {Dβ : (x : M) → F₂ x}
-    {Dbar : (x : M) → F₃ x} (hr8 : 8 ≤ r) (hcr : 16 * c ≤ r) (hK : 0 ≤ K)
-    (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K) ≤ r) (hαs : CMDiff (⊤ : ℕ∞) (T% α))
-    (hαD : ∀ x v, ‖cov α x v‖ ≤ ‖Dα x‖ * ‖v‖)
-    (hβ : ContMDiff I 𝓘(ℝ) 2 fun x ↦ ‖β x‖ ^ 2) (hDα : Continuous fun x ↦ ‖Dα x‖ ^ 2)
-    (hDβ : Continuous fun x ↦ ‖Dβ x‖ ^ 2) (hαK : ∀ x, ‖α x‖ ^ 2 ≤ 1 + K / r)
-    (hW : ∀ x, -laplaceBeltrami I (fun y ↦ ‖β y‖ ^ 2) x / 2 + ‖Dβ x‖ ^ 2 +
-        r / 4 * (‖α x‖ ^ 2 + ‖β x‖ ^ 2 + 1) * ‖β x‖ ^ 2 ≤ c * ‖β x‖ * (‖Dα x‖ + ‖β x‖))
-    (hdirac : ∀ x, ‖Dbar x‖ ≤ c * (‖Dβ x‖ + ‖β x‖))
-    (hω : ω ∈ compactlySupportedClosedForms I M 2) (hω' : ω ∈ SmoothForm.selfDualForms o)
-    (hF : F ∈ closedForms I M 2)
-    (hFω : ∀ x, alternatingFormInner (TangentSpace I x) 2 (ω.val x) (F.val x) / 2 =
-      r / 8 * (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2))
-    (hkahler : ∫ x, ‖Dα x‖ ^ 2 ∂riemannianVolume I M ≤
-      2 * ∫ x, ‖Dbar x‖ ^ 2 ∂riemannianVolume I M +
-        ∫ x, alternatingFormInner (TangentSpace I x) 2 (ω.val x) (F.val x) * ‖α x‖ ^ 2
-          ∂riemannianVolume I M) :
-    0 < poincarePairing I M o (deRhamCohomology.mk I 2 ⟨F, hF⟩)
-      (compactlySupportedDeRhamCohomology.mk I 2 ⟨ω, hω⟩) :=
-  lt_of_not_ge fun hpair ↦ he
-    (eulerClass_eq_zero_and_lineCurvatureForm_eq_zero_of_poincarePairing_nonpos o hL oV hr8 hcr
-      hK hrK hαs hαD hβ hDα hDβ hαK hW hdirac hω hω' hF hFω hkahler hpair).1
 
 end HermitianLine
 
