@@ -455,7 +455,7 @@ open scoped ENNReal
 /-- Composing a function on the real line with `x ↦ a + r * x`, for `r ≠ 0`, scales its
 `Lᵖ` seminorm by `|r⁻¹| ^ (1 / p)`. No measurability assumption is needed, and the factor
 is `1` at `p = 0` and `p = ∞`. -/
-theorem eLpNorm_comp_const_add_mul {G : Type*} [TopologicalSpace G] [ContinuousENorm G]
+theorem eLpNorm_comp_add_mul {G : Type*} [TopologicalSpace G] [ContinuousENorm G]
     (f : ℝ → G) (a : ℝ) {r : ℝ} (hr : r ≠ 0) (p : ℝ≥0∞) :
     eLpNorm (fun x ↦ f (a + r * x)) p volume =
       ENNReal.ofReal |r⁻¹| ^ (1 / p).toReal * eLpNorm f p volume := by
@@ -471,12 +471,12 @@ theorem eLpNorm_comp_const_add_mul {G : Type*} [TopologicalSpace G] [ContinuousE
 
 /-- An affine change of variables with nonzero slope preserves an `Lᵖ` inequality with
 exactly the same constant, including infinite seminorms and exponents `0` and `∞`. -/
-theorem eLpNorm_comp_const_add_mul_le_iff {G : Type*} [TopologicalSpace G] [ContinuousENorm G]
+theorem eLpNorm_comp_add_mul_le_iff {G : Type*} [TopologicalSpace G] [ContinuousENorm G]
     (F g : ℝ → G) (a : ℝ) {r : ℝ} (hr : r ≠ 0) (p C : ℝ≥0∞) :
     eLpNorm (fun x ↦ F (a + r * x)) p volume ≤
         C * eLpNorm (fun x ↦ g (a + r * x)) p volume ↔
       eLpNorm F p volume ≤ C * eLpNorm g p volume := by
-  rw [eLpNorm_comp_const_add_mul F a hr, eLpNorm_comp_const_add_mul g a hr, mul_left_comm C]
+  rw [eLpNorm_comp_add_mul F a hr, eLpNorm_comp_add_mul g a hr, mul_left_comm C]
   exact ENNReal.mul_le_mul_iff_right (by positivity) (by finiteness)
 
 /-- Dilating the argument and multiplying by the inverse scale preserves `Lᵖ` and sends a
