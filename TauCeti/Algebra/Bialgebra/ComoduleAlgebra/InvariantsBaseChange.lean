@@ -8,17 +8,15 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.DedekindInvariants
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.TorsionFree
 
-import TauCeti.LinearAlgebra.TensorProduct.Kernel
-import TauCeti.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
 
 /-!
 # Invariants that commute with every change of coefficients
 
 Let `A` be a comodule algebra over a bialgebra `H` over a commutative ring `R`. Neither `A` nor `H`
 has to be commutative. The algebra of invariants is the kernel of the first Hochschild differential
-`a ↦ coact a - a ⊗ 1`. This file compares the invariants of `S ⊗ A` with `S ⊗ A^{co H}` for every
-coefficient algebra `S`. If the cokernel of this differential is flat, then the canonical map from
-`S ⊗ A^{co H}` to the invariants of `S ⊗ A` is surjective.
+`a ↦ coact a - a ⊗ 1`. In `ComoduleAlgebra/ScalarExtension.lean`, the flat-cokernel criterion
+shows that the canonical map from `S ⊗ A^{co H}` onto the invariants of `S ⊗ A` is surjective.
 
 Over a Dedekind domain, and for flat `H` and `A`, the canonical map is injective. If moreover the
 first Hochschild cohomology `H¹(H, A)` is torsion-free, then the cokernel is flat, and the canonical
@@ -26,16 +24,12 @@ map is an isomorphism. In particular, this holds if `H¹(H, A) = 0`. When `H` is
 coordinate algebra of a reductive group over `ℤ_ℓ`, this is the base change of rings of invariants
 from `ℤ_ℓ` to `𝔽_ℓ`, for which the change of coefficients is not flat.
 
-The kernel and flat-cokernel comparisons allow independent universes for `A` and `H`.
-The results involving Hochschild cohomology inherit its bound `A : Type (max v w)`
+The kernel and flat-cokernel comparisons in `ScalarExtension.lean` allow independent universes for
+`A` and `H`. The results here inherit the Hochschild cohomology bound `A : Type (max v w)`
 for `H : Type v`.
 
 ## Main results
 
-* `TauCeti.ComoduleAlgebra.mem_coinvariants_scalarExtension_iff`: the invariants of a scalar
-  extension as a kernel.
-* `TauCeti.ComoduleAlgebra.range_map_val_coinvariants_eq`: the canonical map is surjective onto the
-  invariants if the cokernel is flat.
 * `TauCeti.ComoduleAlgebra.range_map_val_coinvariants_eq_of_isTorsionFree`: surjectivity over a
   Dedekind domain, for flat `H` and `A` with torsion-free first Hochschild cohomology.
 * `TauCeti.ComoduleAlgebra.coinvariantsScalarExtensionEquivOfIsTorsionFree`: over a Dedekind domain
@@ -60,45 +54,6 @@ namespace TauCeti
 namespace ComoduleAlgebra
 
 open Comodule
-
-section Difference
-
-variable (R : Type u) (H : Type v) (A : Type w) [CommRing R] [Semiring H] [Bialgebra R H]
-  [Ring A] [Algebra R A] [ComoduleAlgebra R H A]
-
-variable (S : Type x) [CommRing S] [Algebra R S]
-
-/-- An element of `S ⊗ A` is invariant if and only if the scalar extension of the first Hochschild
-differential `a ↦ coact a - a ⊗ 1` kills it. -/
-theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
-    letI := scalarExtension (R := R) (H := H) (A := A) S
-    z ∈ coinvariants S (S ⊗[R] H) (S ⊗[R] A) ↔
-      (defect R H A).baseChange S z = 0 := by
-  let := scalarExtension (R := R) (H := H) (A := A) S
-  have hi : (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap =
-      (TensorProduct.mk R A H).flip 1 := by
-    rw [Algebra.TensorProduct.toLinearMap_includeLeft, TensorProduct.AlgebraTensorModule.mk_eq]
-  rw [scalarExtension_coinvariants_eq_equalizer, AlgHom.mem_equalizer, defect_def,
-    ← toLinearMap_coactAlgHom R H A, ← hi,
-    LinearMap.baseChange_sub, LinearMap.sub_apply, sub_eq_zero]
-  simp only [AlgHom.coe_tensorProduct_map_id]
-
-/-- **Surjectivity onto the invariants of a scalar extension.** If the cokernel of
-`a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra `S` the invariants of `S ⊗ A` are
-the image of `S ⊗ A^{co H}`. -/
-theorem range_map_val_coinvariants_eq
-    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A))] :
-    letI := scalarExtension (R := R) (H := H) (A := A) S
-    (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
-      coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
-  let := scalarExtension (R := R) (H := H) (A := A) S
-  ext z
-  rw [mem_coinvariants_scalarExtension_iff, ← LinearMap.mem_ker,
-    LinearMap.ker_baseChange_of_flat_quotient_range,
-    ker_defect, ← toSubmodule_coinvariants, ← Subalgebra.toSubmodule_baseChange,
-    Subalgebra.mem_toSubmodule, Subalgebra.baseChange]
-
-end Difference
 
 variable (R : Type u) (H : Type v) (A : Type (max v w)) [CommRing R] [Semiring H] [Bialgebra R H]
   [Ring A] [Algebra R A] [ComoduleAlgebra R H A] (S : Type x) [CommRing S] [Algebra R S]

@@ -254,9 +254,7 @@ theorem hochschildDifferential_zero_apply_of_coact_eq_tmul (H : Type v) [Ring H]
 the differential in degree zero is the fixed subcomodule. -/
 theorem ker_hochschildDifferential_zero :
     LinearMap.ker (hochschildDifferential R H M 0) = (fixedSubcomodule R H M).toSubmodule := by
-  ext m
-  rw [LinearMap.mem_ker, hochschildDifferential_zero_apply, sub_eq_zero,
-    Subcomodule.mem_toSubmodule, mem_fixedSubcomodule]
+  rw [hochschildDifferential_zero_eq_defect, ker_defect]
 
 variable {R H M} in
 /-- An invariant vector has zero Hochschild differential. -/

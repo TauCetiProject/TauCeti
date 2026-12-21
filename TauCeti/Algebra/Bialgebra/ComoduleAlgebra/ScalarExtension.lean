@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.TensorProduct.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Scalar extension of comodule algebras and coinvariants
@@ -29,6 +32,11 @@ invariant algebra.
 
 For arbitrary `S` the same construction gives the canonical map
 `TauCeti.ComoduleAlgebra.coinvariantsScalarExtension`, which is in general not bijective.
+
+Over a commutative ring, the coinvariants after scalar extension are also the kernel of the scalar
+extension of the difference from the trivial coaction. If the cokernel of that difference is flat,
+then the canonical map on coinvariants is surjective even for nonflat `S`. These are
+`mem_coinvariants_scalarExtension_iff` and `range_map_val_coinvariants_eq`.
 
 ## References
 
@@ -127,6 +135,47 @@ theorem scalarExtension_coinvariants_eq_equalizer :
   exact (baseChangeTensorAlgEquiv R S A H).injective.eq_iff
 
 end Semiring
+
+section Difference
+
+open TauCeti.Comodule
+
+variable (R : Type u) (H : Type v) (A : Type w) [CommRing R] [Semiring H] [Bialgebra R H]
+  [Ring A] [Algebra R A] [ComoduleAlgebra R H A]
+
+variable (S : Type x) [CommRing S] [Algebra R S]
+
+/-- An element of `S ⊗ A` is invariant if and only if the scalar extension of the first Hochschild
+differential `a ↦ coact a - a ⊗ 1` kills it. -/
+theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    z ∈ coinvariants S (S ⊗[R] H) (S ⊗[R] A) ↔
+      (defect R H A).baseChange S z = 0 := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  have hi : (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap =
+      (TensorProduct.mk R A H).flip 1 := by
+    rw [Algebra.TensorProduct.toLinearMap_includeLeft, TensorProduct.AlgebraTensorModule.mk_eq]
+  rw [scalarExtension_coinvariants_eq_equalizer, AlgHom.mem_equalizer, defect_def,
+    ← toLinearMap_coactAlgHom R H A, ← hi,
+    LinearMap.baseChange_sub, LinearMap.sub_apply, sub_eq_zero]
+  simp only [AlgHom.coe_tensorProduct_map_id]
+
+/-- **Surjectivity onto the invariants of a scalar extension.** If the cokernel of
+`a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra `S` the invariants of `S ⊗ A` are
+the image of `S ⊗ A^{co H}`. -/
+theorem range_map_val_coinvariants_eq
+    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A))] :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
+      coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  ext z
+  rw [mem_coinvariants_scalarExtension_iff, ← LinearMap.mem_ker,
+    LinearMap.ker_baseChange_of_flat_quotient_range,
+    ker_defect, ← toSubmodule_coinvariants, ← Subalgebra.toSubmodule_baseChange,
+    Subalgebra.mem_toSubmodule, Subalgebra.baseChange]
+
+end Difference
 
 section Ring
 

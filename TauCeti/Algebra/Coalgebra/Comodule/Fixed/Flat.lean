@@ -44,11 +44,7 @@ variable (R C M : Type*) [CommRing R] [AddCommGroup C] [Module R C] [Coalgebra R
 Dedekind domain. -/
 instance flat_quotient_fixedSubcomodule :
     Module.Flat R (M ⧸ (fixedSubcomodule R C M).toSubmodule) := by
-  have h : (fixedSubcomodule R C M).toSubmodule =
-      LinearMap.eqLocus (coact (R := R) (C := C)) ((TensorProduct.mk R M C).flip 1) := by
-    ext m
-    simp
-  rw [h, LinearMap.eqLocus_eq_ker_sub]
+  rw [← ker_defect]
   exact Module.Flat.of_linearEquiv (LinearMap.quotKerEquivRange _)
 
 /-- **Fixed vectors and change of coefficients.** Over a Dedekind domain, the fixed vectors of a
