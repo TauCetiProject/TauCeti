@@ -33,7 +33,7 @@ partition, as a stratification requires.
 
 **Proof.** Let `K = G_x`, a compact Lie group by properness and the closed-subgroup theorem. The
 slice theorem with a `K`-invariant complement `V` of the orbit tangent space in `T_x M` as linear
-slice (`ProperSMul.exists_openPartialHomeomorph_liftRightTranslation`) gives a `K`-equivariant
+slice (`ProperSMul.exists_partialDiffeomorph_liftRightTranslation`) gives a `K`-equivariant
 map `ι : V → M` with `ι 0 = x` and a `K`-invariant open neighbourhood `W` of `0` such that
 `[g, v] ↦ g • ι v` is a homeomorphism from `G ×_K W` onto the open `G`-invariant set
 `U = G • ι(W)`. The stabilizer of `ι v`, for `v ∈ W`, is the stabilizer `K_v` of `v` for the
@@ -98,8 +98,12 @@ theorem _root_.ProperSMul.exists_isOpen_finite_forall_exists_stabilizer_smul_mem
   set K := stabilizer G x
   have : CompactSpace K := isCompact_iff_compactSpace.mp (ProperSMul.isCompact_stabilizer x)
   -- The slice theorem with a linear slice `V`, on which `K` acts linearly.
-  obtain ⟨_, _, V, _, _, ι, W, Φ, -, hι0, -, h0W, hWK, hΦ, hsource, htarget⟩ :=
-    ProperSMul.exists_openPartialHomeomorph_liftRightTranslation I I' (G := G) x
+  obtain ⟨_, _, _, V, _, _, -, -, ι, W, Φ, -, hι0, -, -, h0W, hWK, hΦ, hsource, htarget, -⟩ :=
+    ProperSMul.exists_partialDiffeomorph_liftRightTranslation I I' (G := G) x
+  have : IsClosed (K : Set G) := (ProperSMul.isCompact_stabilizer x).isClosed
+  -- The charts of `G ×_K V` for which `Φ` is a partial diffeomorphism.
+  let _ := BalancedProduct.rightTranslationChartedSpace K V I 𝓘(ℝ, V)
+    (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule
   -- The linear action of `K` on `V` has finitely many orbit types.
   obtain ⟨t, ht, htV⟩ := exists_finite_forall_exists_stabilizer_smul_mem
     (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule)) (K := K) (V := V)
