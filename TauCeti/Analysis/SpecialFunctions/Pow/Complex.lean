@@ -108,6 +108,7 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `(0, ∞)`, on `[0, ∞)`, and everywhere when `0 < s.re`.
 * `TauCeti.ofReal_cpow_mul_inv_mul_inv_cpow` -- for `a > 0` and `w` off the negative real axis,
   `a ^ s * (a⁻¹ * w⁻¹) ^ s = w ^ (-s)`.
+* `Complex.arg_cpow_nat_inv` -- the argument of the principal natural root.
 * `Complex.cpow_neg_mul_div_ofReal_cpow_add` -- cancel a principal power against a shifted
   power scaled by a nonnegative real, including at zero when the shift is nonzero.
 * `Complex.normSq_rpow` -- `normSq z ^ σ = ‖z‖ ^ (2 σ)`.
@@ -716,6 +717,21 @@ theorem norm_natCast_add_two_cpow_neg_sub_sub_le {z : ℂ} (hz : 0 ≤ z.re) {k 
 end TauCeti
 
 namespace Complex
+
+/-- Taking a principal natural root divides the argument by the index, including on the
+negative real axis. For index zero both sides are zero. -/
+theorem arg_cpow_nat_inv (z : ℂ) (n : ℕ) :
+    (z ^ ((n : ℂ)⁻¹)).arg = z.arg / n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have h : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
+  have hpos := lt_of_lt_of_le zero_lt_one h
+  have hπ := le_mul_of_one_le_right Real.pi_pos.le h
+  have hphase : z.arg * (n : ℝ)⁻¹ ∈ Set.Ioc (-Real.pi) Real.pi := by
+    rw [← div_eq_mul_inv, Set.mem_Ioc, lt_div_iff₀ hpos, div_le_iff₀ hpos, neg_mul]
+    exact ⟨(neg_le_neg hπ).trans_lt (neg_pi_lt_arg z), (arg_le_pi z).trans hπ⟩
+  simpa only [ofReal_inv, ofReal_natCast, div_eq_mul_inv] using
+    TauCeti.arg_cpow_of_arg_mul_mem_Ioc hphase
 
 /-- Cancellation of a principal power against a shifted power scaled by a nonnegative real:
 `z^{−s} (z/r)^{s+t} = z^t/r^{s+t}`. At zero this holds when `t ≠ 0`. -/

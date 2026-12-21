@@ -25,6 +25,8 @@ This file collects basic constructions and lemmas for normed algebras:
   normed space, an element anticommuting with an element within distance `< 1` of `1` vanishes.
   `TauCeti.apply_eq_zero_of_mul_eq_neg_mul` is its form for operators on a complex normed space
   restricted to a common invariant submodule.
+* `AlgHom.norm_apply_eq_of_pow_eq_algebraMap` gives norm invariance for elements with a positive
+  power in the base in an algebra with multiplicative seminorm.
 * `AlgEquiv.norm_map` and `AlgEquiv.isometry`: every `𝕜`-algebra equivalence `F ≃ₐ[𝕜] 𝕜` from a
   seminormed `𝕜`-algebra with `‖1‖ = 1` to its base normed field preserves the norm and is an
   isometry.
@@ -99,6 +101,20 @@ theorem apply_eq_zero_of_mul_eq_neg_mul {E : Type*} [NormedAddCommGroup E] [Norm
   simpa using congrArg (fun T : V →L[ℂ] V => (T ⟨x, hx⟩ : E)) h0
 
 end TauCeti
+
+/-- An algebra endomorphism preserves the multiplicative seminorm of every element whose
+positive power lies in the image of the base. No continuity is required. -/
+theorem AlgHom.norm_apply_eq_of_pow_eq_algebraMap {K L : Type*} [CommSemiring K]
+    [SeminormedRing L] [NormMulClass L] [Algebra K L] (σ : L →ₐ[K] L) {z : L} {m : ℕ}
+    (hm : m ≠ 0) {b : K} (h : z ^ m = algebraMap K L b) : ‖σ z‖ = ‖z‖ := by
+  apply (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) hm).1
+  -- Only positive powers occur, so the seminorm need not be normalized at one.
+  have hp (x : L) (k : ℕ) : ‖x ^ (k + 1)‖ = ‖x‖ ^ (k + 1) := by
+    induction k with
+    | zero => simp
+    | succ k ih => rw [pow_succ _ (k + 1), norm_mul, ih, pow_succ _ (k + 1)]
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+  rw [← hp, ← hp, ← map_pow, h, σ.commutes]
 
 namespace AlgEquiv
 

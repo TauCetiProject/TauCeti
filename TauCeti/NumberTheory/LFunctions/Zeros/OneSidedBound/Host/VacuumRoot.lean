@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.Normed.Algebra.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The vacuum scalar in a CM theta period
@@ -28,7 +30,7 @@ from [Tau Ceti PR #47108](https://github.com/TauCetiProject/TauCeti/pull/47108) 
 
 public section
 
-namespace TauCeti.ComplexMultiplication
+namespace TauCeti.OneSidedBound
 
 /-- The principal `f`-th root of the reciprocal of the normalized splitting value `υ / √A`. -/
 noncomputable def vacuumRoot (υ : ℂ) (A : ℝ) (f : ℕ) : ℂ :=
@@ -38,28 +40,31 @@ noncomputable def vacuumRoot (υ : ℂ) (A : ℝ) (f : ℕ) : ℂ :=
 theorem vacuumRoot_def (υ : ℂ) (A : ℝ) (f : ℕ) :
     vacuumRoot υ A f = ((Real.sqrt A : ℂ) / υ) ^ ((f : ℂ)⁻¹) := by rfl
 
+/-- The zero index gives exponent zero. -/
+@[simp] theorem vacuumRoot_zero_right (υ : ℂ) (A : ℝ) : vacuumRoot υ A 0 = 1 := by
+  simp [vacuumRoot_def]
+
+/-- The first root is the radicand. -/
+@[simp] theorem vacuumRoot_one_right (υ : ℂ) (A : ℝ) :
+    vacuumRoot υ A 1 = (Real.sqrt A : ℂ) / υ := by
+  simp [vacuumRoot_def]
+
+/-- The scalar vanishes exactly for a nonzero index and a vanishing radicand. -/
+theorem vacuumRoot_eq_zero_iff (υ : ℂ) (A : ℝ) (f : ℕ) :
+    vacuumRoot υ A f = 0 ↔ f ≠ 0 ∧ (υ = 0 ∨ A ≤ 0) := by
+  simp [vacuumRoot_def, Complex.cpow_eq_zero_iff, div_eq_zero_iff, Real.sqrt_eq_zero',
+    and_comm, or_comm]
+
 /-- The principal argument is divided by the root index, including when the radicand
 is negative real and its argument is `π`. -/
-theorem arg_vacuumRoot (υ : ℂ) (A : ℝ) (f : ℕ) :
+@[simp] theorem arg_vacuumRoot (υ : ℂ) (A : ℝ) (f : ℕ) :
     (vacuumRoot υ A f).arg = ((Real.sqrt A : ℂ) / υ).arg / f := by
-  rw [vacuumRoot_def]
-  generalize (Real.sqrt A : ℂ) / υ = z
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp
-  rcases eq_or_ne z 0 with rfl | hz
-  · rw [Complex.zero_cpow (inv_ne_zero (Nat.cast_ne_zero.mpr hf))]
-    simp
-  have h : (1 : ℝ) ≤ f := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hf
-  have hpos := lt_of_lt_of_le zero_lt_one h
-  have hπ := le_mul_of_one_le_right Real.pi_pos.le h
-  have hlo : -Real.pi < (z.log / f).im := by
-    rw [Complex.div_natCast_im, Complex.log_im, lt_div_iff₀ hpos, neg_mul]
-    exact (neg_le_neg hπ).trans_lt (Complex.neg_pi_lt_arg z)
-  have hhi : (z.log / f).im ≤ Real.pi := by
-    rw [Complex.div_natCast_im, Complex.log_im, div_le_iff₀ hpos]
-    exact (Complex.arg_le_pi z).trans hπ
-  rw [Complex.cpow_def_of_ne_zero hz, ← div_eq_mul_inv, ← Complex.log_im,
-    Complex.log_exp hlo hhi, Complex.div_natCast_im, Complex.log_im]
+  rw [vacuumRoot_def, Complex.arg_cpow_nat_inv]
+
+/-- The norm of the principal root for an arbitrary splitting value and idele norm. -/
+theorem norm_vacuumRoot (υ : ℂ) (A : ℝ) (f : ℕ) :
+    ‖vacuumRoot υ A f‖ = ‖(Real.sqrt A : ℂ) / υ‖ ^ ((f : ℝ)⁻¹) := by
+  rw [vacuumRoot_def, ← Complex.norm_cpow_real, Complex.ofReal_inv, Complex.ofReal_natCast]
 
 /-- The `f`-th power recovers the inverse normalized splitting value. -/
 @[simp] theorem vacuumRoot_pow {f : ℕ} (hf : f ≠ 0) (υ : ℂ) (A : ℝ) :
@@ -77,21 +82,15 @@ theorem norm_vacuumRoot_sq {f : ℕ} (hf : f ≠ 0) {υ : ℂ} (hυ : ‖υ‖ =
 
 /-- A base-field value of the `n`-th power of the normalized splitting character gives
 the reciprocal base-field value for the `f * n`-th power of the vacuum scalar. -/
-theorem vacuumRoot_pow_mul_of_normalized_pow_eq {K : Type*} [Field K] [Algebra K ℂ]
+theorem vacuumRoot_pow_mul_of_normalized_pow_eq {K : Type*} [Semifield K] [Algebra K ℂ]
     {f n : ℕ} (hf : f ≠ 0) {υ : ℂ} {A : ℝ} {a : K}
     (ha : (υ / (Real.sqrt A : ℂ)) ^ n = algebraMap K ℂ a) :
     vacuumRoot υ A f ^ (f * n) = algebraMap K ℂ a⁻¹ := by
   rw [pow_mul, vacuumRoot_pow hf, ← inv_div, inv_pow, ha, map_inv₀]
 
-end TauCeti.ComplexMultiplication
-
-open TauCeti.ComplexMultiplication
-
-namespace AlgHom
-
 /-- The powered norm at an embedding over the base field is the reciprocal norm of the
 given reciprocity value. This applies also to nonarchimedean embeddings. -/
-theorem norm_vacuumRoot_pow_mul {K L : Type*} [CommSemiring K] [Algebra K ℂ]
+theorem norm_map_vacuumRoot_pow_mul {K L : Type*} [CommSemiring K] [Algebra K ℂ]
     [NormedDivisionRing L] [Algebra K L] (σ : ℂ →ₐ[K] L) {f n : ℕ} (hf : f ≠ 0)
     {υ : ℂ} {A : ℝ} {a : K} (ha : (υ / (Real.sqrt A : ℂ)) ^ n = algebraMap K ℂ a) :
     ‖σ (vacuumRoot υ A f)‖ ^ (f * n) = ‖algebraMap K L a‖⁻¹ := by
@@ -101,24 +100,26 @@ theorem norm_vacuumRoot_pow_mul {K L : Type*} [CommSemiring K] [Algebra K ℂ]
 
 /-- If a positive power of the normalized splitting value belongs to the base field,
 every complex embedding over that field preserves the norm of the vacuum scalar. -/
-theorem norm_vacuumRoot_eq {K : Type*} [CommSemiring K] [Algebra K ℂ] (σ : ℂ →ₐ[K] ℂ)
+theorem norm_map_vacuumRoot_eq {K : Type*} [CommSemiring K] [Algebra K ℂ] (σ : ℂ →ₐ[K] ℂ)
     {f n : ℕ} (hn : n ≠ 0) {υ : ℂ} {A : ℝ} {a : K}
     (ha : (υ / (Real.sqrt A : ℂ)) ^ n = algebraMap K ℂ a) :
     ‖σ (vacuumRoot υ A f)‖ = ‖vacuumRoot υ A f‖ := by
   rcases eq_or_ne f 0 with rfl | hf
-  · simp [vacuumRoot_def]
-  apply (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) (mul_ne_zero hf hn)).1
-  rw [σ.norm_vacuumRoot_pow_mul hf ha,
-    ← (AlgHom.id K ℂ).norm_vacuumRoot_pow_mul hf ha, AlgHom.id_apply]
+  · simp
+  have hpow : (vacuumRoot υ A f)⁻¹ ^ (f * n) = algebraMap K ℂ a := by
+    rw [inv_pow, vacuumRoot_pow_mul_of_normalized_pow_eq (K := ℂ)
+      (a := algebraMap K ℂ a) hf ha, Algebra.algebraMap_self_apply, inv_inv]
+  simpa only [map_inv₀, norm_inv, inv_inj] using
+    σ.norm_apply_eq_of_pow_eq_algebraMap (mul_ne_zero hf hn) hpow
 
 /-- For a unitary splitting value with idele norm `R ^ f` and `R ≥ 0`, every complex
 conjugate over the base field has squared norm `R` provided a positive power of the
 normalized splitting value belongs to that field. -/
-theorem norm_vacuumRoot_sq {K : Type*} [CommSemiring K] [Algebra K ℂ] (σ : ℂ →ₐ[K] ℂ)
+theorem norm_map_vacuumRoot_sq {K : Type*} [CommSemiring K] [Algebra K ℂ] (σ : ℂ →ₐ[K] ℂ)
     {f n : ℕ} (hf : f ≠ 0) (hn : n ≠ 0) {υ : ℂ} (hυ : ‖υ‖ = 1) {R : ℝ} (hR : 0 ≤ R)
     {a : K} (ha : (υ / (Real.sqrt (R ^ f) : ℂ)) ^ n = algebraMap K ℂ a) :
     ‖σ (vacuumRoot υ (R ^ f) f)‖ ^ 2 = R := by
-  rw [σ.norm_vacuumRoot_eq hn ha]
-  exact TauCeti.ComplexMultiplication.norm_vacuumRoot_sq hf hυ hR
+  rw [norm_map_vacuumRoot_eq σ hn ha]
+  exact norm_vacuumRoot_sq hf hυ hR
 
-end AlgHom
+end TauCeti.OneSidedBound
