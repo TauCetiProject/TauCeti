@@ -50,6 +50,9 @@ spaces, they are bundle maps continuous in charts
 continuous the fibre norm of the copy is continuous as soon as that of `E'` is
 (`TauCeti.WithInducedMetric.continuousFiberNorm`).
 
+The construction of the copy, its topology and its fibre instances follows that of the Hermitian
+direct sum `TauCeti.HermitianSum` (`TauCeti.Topology.VectorBundle.Riemannian.DirectSum`).
+
 ## Main definitions
 
 * `TauCeti.WithInducedMetric G`: the fibres of `E` carrying the metric induced by `G` from `E'`.

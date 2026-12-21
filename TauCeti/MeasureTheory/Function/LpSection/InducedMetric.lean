@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.LpSection.BundleMap
-public import TauCeti.Topology.VectorBundle.Riemannian.InducedMetric
+public import TauCeti.Topology.VectorBundle.Riemannian.Induced.Metric
 
 /-!
 # `Lᵖ` sections for a fibre metric induced by a bundle isomorphism
@@ -15,7 +15,7 @@ Let `E`, `E'` be vector bundles over a second-countable base `B`, the fibres of 
 product spaces over `𝕜 = ℝ` or `ℂ` with continuous fibre norm, and let `G x : E x ≃L[𝕜] E' x` be a
 bundle isomorphism, continuous on total spaces together with its inverse. The metric
 `⟪G x u, G x v⟫` induced by `G` on `E` is carried by the copy `TauCeti.WithInducedMetric G` of `E`
-(`TauCeti.Topology.VectorBundle.Riemannian.InducedMetric`). This file shows that `G` induces a
+(`TauCeti.Topology.VectorBundle.Riemannian.Induced.Metric`). This file shows that `G` induces a
 linear isometric equivalence
 
 `Lᵖ(E, h_G, μ) ≃ₗᵢ Lᵖ(E', μ)`, `s ↦ (x ↦ G x (s x))`
@@ -30,6 +30,8 @@ It is the transport of `Lᵖ` sections along the fibrewise isometries
 `TauCeti.WithInducedMetric.linearIsometryEquiv` (`TauCeti.LpSection.compBundleMapEquiv`). The
 `Lᵖ` sections of the copy are formed with its continuous fibre norm, which is supplied as an
 instance; `TauCeti.WithInducedMetric.continuousFiberNorm` provides it from the continuity of `G`.
+The file follows the `Lᵖ` companion of the Hermitian direct sum
+(`TauCeti.MeasureTheory.Function.LpSection.HermitianSum`).
 
 ## Main definitions
 
@@ -108,12 +110,10 @@ theorem withInducedMetricEquiv_mk {s : ∀ x, WithInducedMetric G x}
       mk (fun x ↦ linearIsometryEquiv G x (s x))
         (hs.comp_bundleMap (WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv G hG)
           (QuasiMeasurePreserving.id μ))
-        (by simpa only [LinearIsometryEquiv.norm_map] using hsp) := by
-  refine ext _ _ ?_
-  filter_upwards [coeFn_withInducedMetricEquiv hG hG' (mk s hs hsp), coeFn_mk hs hsp,
-    coeFn_mk (𝕜 := 𝕜) (F := V') (E := E') (p := p) _ _] with x h₁ h₂ h₃
-  rw [h₁, h₂]
-  exact h₃.symm
+        (by simpa only [LinearIsometryEquiv.norm_map] using hsp) :=
+  -- `withInducedMetricEquiv` is the transport `compBundleMap` along `linearIsometryEquiv G`.
+  (congrFun ((coe_compBundleMapEquiv ..).trans (coe_compBundleMapₗᵢ ..)) (mk s hs hsp)).trans <|
+    compBundleMap_mk (MeasurePreserving.id μ) _ _ hs hsp
 
 /-- The inverse of `TauCeti.LpSection.withInducedMetricEquiv` sends the class of a section `t` of
 `E'` to the class of `x ↦ G⁻¹ x (t x)`. -/
@@ -124,12 +124,9 @@ theorem withInducedMetricEquiv_symm_mk {t : ∀ x, E' x}
       mk (fun x ↦ (linearIsometryEquiv G x).symm (t x))
         (ht.comp_bundleMap (WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv_symm G hG')
           (QuasiMeasurePreserving.id μ))
-        (by simpa only [LinearIsometryEquiv.norm_map] using htp) := by
-  refine ext _ _ ?_
-  filter_upwards [coeFn_withInducedMetricEquiv_symm hG hG' (mk t ht htp), coeFn_mk ht htp,
-    coeFn_mk (𝕜 := 𝕜) (F := V) (E := WithInducedMetric G) (p := p) _ _] with x h₁ h₂ h₃
-  rw [h₁, h₂]
-  exact h₃.symm
+        (by simpa only [LinearIsometryEquiv.norm_map] using htp) :=
+  (congrFun ((coe_compBundleMapEquiv_symm ..).trans (coe_compBundleMapₗᵢ ..)) _).trans <|
+    compBundleMap_mk (MeasurePreserving.id μ) _ _ ht htp
 
 end LpSection
 
