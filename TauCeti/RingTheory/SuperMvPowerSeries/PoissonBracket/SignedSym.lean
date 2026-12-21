@@ -25,7 +25,9 @@ has the parity `i.1` of `p_i` (`TauCeti.SignedSym.isHomogeneous_pderiv_fst`); th
 Koszul-signed Leibniz rule is `TauCeti.SignedSym.pderiv_mul` and the supercommutativity of the
 coefficients is `TauCeti.SignedSym.mul_eq_uzpow_smul_mul`. With weights `κ`, the bracket satisfies
 the canonical relation `{p_i, q_j} = δ_ij κ_i`
-(`TauCeti.SuperMvPowerSeries.poissonBracket_X_C_generator_basis`).
+(`TauCeti.SuperMvPowerSeries.poissonBracket_X_C_generator_basis`, split into the simp lemmas
+`TauCeti.SuperMvPowerSeries.poissonBracket_X_C_generator_basis_self` and
+`TauCeti.SuperMvPowerSeries.poissonBracket_X_C_generator_basis_of_ne`).
 
 With the good Reeb orbits as labels and their covering multiplicities as weights, this is the
 graded Poisson bracket of rational symplectic field theory (Eliashberg–Givental–Hofer, §2.2;
@@ -51,6 +53,26 @@ variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {G : InternalG
 
 variable [LinearOrder (Σ p, α p)] (κ : (Σ p, α p) → R)
 
+/-- The canonical relation `{p_i, q_i} = κ_i` for matching labels. -/
+@[simp]
+theorem poissonBracket_X_C_generator_basis_self (i : Σ p, α p) :
+    poissonBracket Sigma.fst (signedSymPiece G) κ (SignedSym.pderiv b)
+        (SignedSym.finite_setOf_pderiv_ne_zero b) (X _ _ i)
+        (C _ _ (SignedSym.generator G (b i.1 i.2))) =
+      algebraMap R _ (κ i) := by
+  refine (poissonBracket_X_C _ (SignedSym.pderiv_one b) i _).trans ?_
+  rw [SignedSym.pderiv_generator_basis_self, map_one, Algebra.algebraMap_eq_smul_one]
+
+/-- The canonical relation `{p_i, q_j} = 0` for different labels `j ≠ i`. -/
+@[simp]
+theorem poissonBracket_X_C_generator_basis_of_ne {i j : Σ p, α p} (h : j ≠ i) :
+    poissonBracket Sigma.fst (signedSymPiece G) κ (SignedSym.pderiv b)
+        (SignedSym.finite_setOf_pderiv_ne_zero b) (X _ _ i)
+        (C _ _ (SignedSym.generator G (b j.1 j.2))) =
+      0 := by
+  refine (poissonBracket_X_C _ (SignedSym.pderiv_one b) i _).trans ?_
+  rw [SignedSym.pderiv_generator_basis_of_ne b h, map_zero, smul_zero]
+
 /-- **The canonical relation** `{p_i, q_j} = δ_ij κ_i` of the Poisson bracket whose coefficient
 derivations are the partial derivatives `∂/∂q_i` of the polynomials in the variables `q_j`. -/
 theorem poissonBracket_X_C_generator_basis [DecidableEq (Σ p, α p)] (i j : Σ p, α p) :
@@ -58,9 +80,10 @@ theorem poissonBracket_X_C_generator_basis [DecidableEq (Σ p, α p)] (i j : Σ 
         (SignedSym.finite_setOf_pderiv_ne_zero b) (X _ _ i)
         (C _ _ (SignedSym.generator G (b j.1 j.2))) =
       if j = i then algebraMap R _ (κ i) else 0 := by
-  refine (poissonBracket_X_C _ (SignedSym.pderiv_one b) i _).trans ?_
-  rw [SignedSym.pderiv_generator_basis]
-  split_ifs <;> simp [Algebra.algebraMap_eq_smul_one]
+  split_ifs with h
+  · subst h
+    exact poissonBracket_X_C_generator_basis_self b κ j
+  · exact poissonBracket_X_C_generator_basis_of_ne b κ h
 
 end SuperMvPowerSeries
 
