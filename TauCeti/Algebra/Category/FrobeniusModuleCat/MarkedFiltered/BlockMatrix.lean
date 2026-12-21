@@ -704,7 +704,8 @@ private lemma extendLeadingBasis_incl (M : MarkedFilteredModule P) (i : Fin n)
   simp only [extendLeadingBasis, Module.Basis.reindex_apply, leadingSumEquiv_symm_apply_old,
     Module.Basis.map_apply, Module.Basis.prod_apply, Sum.elim_inl, Function.comp_apply,
     LinearMap.inl_apply]
-  exact (M.stepCarrierIsoProd_inv_apply_mk_zero i (ePrev p)).symm
+  rw [Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply, Iso.symm_hom,
+    M.stepCarrierIsoProd_inv_apply, map_zero, add_zero]
 
 omit [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] in
 private lemma extendLeadingBasis_proj (M : MarkedFilteredModule P) (i : Fin n)

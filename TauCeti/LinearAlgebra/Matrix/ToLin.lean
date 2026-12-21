@@ -36,8 +36,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
 
 * `Function.ExtendByZero.toMatrix_linearMap`: the matrix of extension by zero is given by the
   columns of the identity selected by the embedding.
-* `TauCeti.Algebra.endAlgEquivMatrix`: the above, read off the basis
-  `Module.finBasisOfFinrankEq`.
+* `TauCeti.Algebra.endAlgEquivMatrix` uses `Module.finBasisOfFinrankEq` to identify
+  `Module.End R M` with `Matrix (Fin n) (Fin n) R` as `R`-algebras.
 * `TauCeti.Algebra.endAlgEquivMatrix_apply`: its evaluation as `LinearMap.toMatrix` in that basis.
 * `TauCeti.Algebra.det_endAlgEquivMatrix`: its matrices compute determinants of endomorphisms.
 * `Module.Basis.toLinAlgEquiv_single_apply_basis`: the endomorphism of a matrix unit sends a basis

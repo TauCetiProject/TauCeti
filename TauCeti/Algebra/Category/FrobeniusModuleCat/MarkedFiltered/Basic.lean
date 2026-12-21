@@ -644,12 +644,6 @@ theorem stepCarrierIsoProd_hom_apply (M : MarkedFilteredModule P) (i : Fin n)
     ((stepCarrierIsoProd M i).hom z).2 = (M.proj i).hom.f z :=
   congrArg Prod.snd (stepCarrierIsoProd_hom_apply M i z)
 
-/-- The inverse product comparison sends the first factor to the filtration inclusion. -/
-theorem stepCarrierIsoProd_inv_apply_mk_zero (M : MarkedFilteredModule P) (i : Fin n)
-    [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) :
-    (stepCarrierIsoProd M i).inv (x, 0) = (M.incl i).hom.f x := by
-  rw [stepCarrierIsoProd_inv_apply, map_zero, add_zero]
-
 /-- Projectivity of all graded pieces propagates to every filtration step. -/
 instance projective_step (M : MarkedFilteredModule P) [∀ i, Module.Projective R (P i).carrier] :
     ∀ k : Fin (n + 1), Module.Projective R (M.step k).carrier :=
