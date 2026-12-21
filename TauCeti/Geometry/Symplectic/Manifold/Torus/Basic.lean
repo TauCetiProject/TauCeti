@@ -111,7 +111,7 @@ theorem complexPiTorusCover_apply_inr (z : ι → ℂ) (j : ι) :
 
 /-- The coordinates of the covering map are the classes of the coordinates of
 `TauCeti.complexToRealPi`, `Re z_j` at `inl j` and `Im z_j` at `inr j`. -/
-theorem complexPiTorusCover_apply [Fintype ι] (z : ι → ℂ) (i : ι ⊕ ι) :
+theorem complexPiTorusCover_apply (z : ι → ℂ) (i : ι ⊕ ι) :
     complexPiTorusCover p z i = (complexToRealPi ι z i : AddCircle (p i)) := by
   cases i <;> simp
 
@@ -137,7 +137,6 @@ theorem complexPiTorusCover_eq_complexPiTorusCover_iff {z w : ι → ℂ} :
 /-- The map `π` is a covering map: it is the product of the quotient maps `ℝ → ℝ ⧸ p ℤ`,
 read in the real and imaginary parts of the coordinates. -/
 theorem isCoveringMap_complexPiTorusCover [Finite ι] : IsCoveringMap (complexPiTorusCover p) := by
-  have := Fintype.ofFinite ι
   have h : complexPiTorusCover p =
       (Pi.map fun i (t : ℝ) ↦ (t : AddCircle (p i))) ∘ (complexToRealPi ι).toHomeomorph :=
     funext fun z ↦ funext fun i ↦ by cases i <;> simp

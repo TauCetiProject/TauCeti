@@ -28,7 +28,8 @@ It has the properties of the Robbin–Salamon index of pairs:
   (`Matrix.UnitaryGroup.pairMaslovIndex_mul_mul`);
 * it is invariant under homotopies of the two paths fixing their endpoints
   (`Matrix.UnitaryGroup.pairMaslovIndex_eq_of_homotopic`);
-* it is additive under catenation (`Matrix.UnitaryGroup.pairMaslovIndex_trans`) and under direct
+* it is additive under catenation (`Matrix.UnitaryGroup.pairMaslovIndex_trans`), under
+  subdivision (`Matrix.UnitaryGroup.pairMaslovIndex_subpath_eq_add`) and under direct
   sums (`Matrix.UnitaryGroup.pairMaslovIndex_sum`), and changes sign under reversal
   (`Matrix.UnitaryGroup.pairMaslovIndex_symm`);
 * it is antisymmetric, `μ(Λ', Λ) = -μ(Λ, Λ')` (`Matrix.UnitaryGroup.pairMaslovIndex_swap`), so
@@ -161,6 +162,22 @@ theorem pairMaslovIndex_trans {U V W U' V' W' : unitaryGroup n ℂ} (γ₁ : Pat
     maslovIndex_trans, pairMaslovIndex_def, pairMaslovIndex_def]
   simp only [Path.trans_apply, Path.mul_apply, Path.inv_apply]
   split_ifs <;> rfl
+
+/-- **Subdivision.** The pair index of the subpaths from `p` to `r` is the sum of the pair indices
+of the subpaths from `p` to `q` and from `q` to `r`. -/
+theorem pairMaslovIndex_subpath_eq_add {U V U' V' : unitaryGroup n ℂ} (γ : Path U V)
+    (δ : Path U' V') (p q r : I) :
+    pairMaslovIndex (γ.subpath p r) (δ.subpath p r) =
+      pairMaslovIndex (γ.subpath p q) (δ.subpath p q) +
+        pairMaslovIndex (γ.subpath q r) (δ.subpath q r) := by
+  have h (a b : I) : pairMaslovIndex (γ.subpath a b) (δ.subpath a b) =
+      maslovIndex ((δ.inv.mul γ).subpath a b) :=
+    pairMaslovIndex_eq_maslovIndex _ _ ((δ.inv.mul γ).subpath a b) fun _ ↦ by
+      -- `simp [Path.subpath]` alone cannot see through the subpath of the product path, so
+      -- unfold that one first.
+      rw [Path.subpath, Path.coe_mk_mk]
+      simp [Path.subpath]
+  rw [h, h, h, maslovIndex_subpath_eq_add]
 
 /-- **Reversal.** Reversing both paths negates the pair index. -/
 @[simp]

@@ -270,7 +270,8 @@ theorem prod_of_stableHsymm {d : ℕ} (a : Fin d →₀ ℕ) (ha : a.degree = n)
     ∏ i, of _ (a i) (stableHsymm R (a i)) =
       (of _ n (stableHsymmPart R (weightPartition a ha)) : SymmetricFunction R) := by
   rw [of_stableHsymmPart, prod_map_weightPartition_parts
-    (φ := fun k => of _ k (stableHsymm R k)) (by rw [stableHsymm_zero, of_stableSymmetricOne])]
+    (φ := fun k => of _ k (stableHsymm R k)) (by rw [stableHsymm_zero, of_stableSymmetricOne]) _ _
+    (Finset.subset_univ _)]
 
 /-- **The monomials in the elementary symmetric functions are the elementary products**: the
 monomial `∏ X_r ^ (s r)` is sent to `e_μ` for the partition `μ` with `s r` parts equal to

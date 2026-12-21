@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
-public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Vertex.Connectivity
 
 /-!
 # Preservation of vertex and edge connectivity
