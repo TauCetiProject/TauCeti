@@ -179,9 +179,9 @@ theorem IsHardyAtom.integrable (hq : 1 ≤ q)
     (ha : IsHardyAtom a q μ) : Integrable a μ :=
   memLp_one_iff_integrable.1 (ha.memLp_one hq)
 
-/-- Composing a `(1, q)`-atom (`1 ≤ q`) with a contractive continuous `ℝ`-linear map yields a
-`(1, q)`-atom. -/
-theorem IsHardyAtom.comp_clm (hq : 1 ≤ q) (φ : E →L[ℝ] F)
+/-- Postcomposing a `(1, q)`-atom (`1 ≤ q`) with a contractive continuous `ℝ`-linear map yields
+a `(1, q)`-atom. -/
+theorem IsHardyAtom.continuousLinearMap_comp (hq : 1 ≤ q) (φ : E →L[ℝ] F)
     (hφ : ∀ v, ‖φ v‖ₑ ≤ ‖v‖ₑ) (ha : IsHardyAtom a q μ) :
     IsHardyAtom (fun x ↦ φ (a x)) q μ :=
   ha.comp_of_eNorm_le φ φ.continuous hφ fun hmean ↦ by

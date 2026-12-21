@@ -40,9 +40,6 @@ classical form of the theorem (`ContinuousLinearMap.mul_volume_lt_enorm_le_of_ho
 weak-type bound is the endpoint estimate that Marcinkiewicz interpolation against the `L²` bound
 turns into `Lᵖ` bounds for `1 < p < 2`.
 
-A weak-type `(1, 1)` bound alone already forces `T f =ᵐ[μ] 0` whenever `f =ᵐ[μ] 0`
-(`TauCeti.ae_eq_zero_of_weakType`).
-
 ## The proof
 
 Decompose `f = g + ∑_Q b_Q` at height `t` (`TauCeti.calderonZygmundGood`,
@@ -459,33 +456,3 @@ theorem mul_volume_lt_enorm_le_of_hormander [CompleteSpace F]
 end WeakType
 
 end ContinuousLinearMap
-
-namespace TauCeti
-
-open MeasureTheory Set
-open scoped ENNReal
-
-variable {X E F : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedAddCommGroup F]
-  {μ : Measure X}
-
-/-- A weak-type `(1, 1)` bound forces `T f =ᵐ[μ] 0` whenever `f =ᵐ[μ] 0`. -/
-theorem ae_eq_zero_of_weakType
-    {T : (X → E) → (X → F)} {C₁ : ℝ≥0∞}
-    (hweak : ∀ f, Integrable f μ → ∀ t : ℝ≥0∞,
-      t * μ {x | t < ‖T f x‖ₑ} ≤ C₁ * ∫⁻ x, ‖f x‖ₑ ∂μ)
-    {f : X → E} (hfae : f =ᵐ[μ] 0) : T f =ᵐ[μ] 0 := by
-  have hsub : ∀ n : ℕ, μ {x | (n : ℝ≥0∞)⁻¹ < ‖T f x‖ₑ} = 0 := fun n ↦ by
-    have ht_pos : (0 : ℝ≥0∞) < (n : ℝ≥0∞)⁻¹ := ENNReal.inv_pos.2 (ENNReal.natCast_ne_top _)
-    have hw := hweak f ((integrable_zero _ _ _).congr hfae.symm) (n : ℝ≥0∞)⁻¹
-    have hzero : ∫⁻ x, ‖f x‖ₑ ∂μ = 0 := by
-      have h0e : (fun x ↦ ‖f x‖ₑ) =ᵐ[μ] fun _ ↦ 0 :=
-        hfae.mono fun x hx ↦ by dsimp only; rw [hx, Pi.zero_apply, eNorm_zero]
-      rw [lintegral_congr_ae h0e, lintegral_zero]
-    rw [hzero, mul_zero] at hw
-    exact (mul_eq_zero.1 (le_antisymm hw bot_le)).resolve_left ht_pos.ne'
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (measure_iUnion_null hsub)] with x hx
-  by_contra hne
-  obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt (eNorm_ne_zero.2 hne)
-  exact hx (mem_iUnion.2 ⟨n, hn⟩)
-
-end TauCeti

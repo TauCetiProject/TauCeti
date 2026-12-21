@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
-import TauCeti.MeasureTheory.Integral.CalderonZygmund.WeakType
 
 /-!
 # Extension of weak-type `(1, 1)` operators from atoms to `H¹_q(X)`
@@ -32,6 +31,8 @@ boundedness and Hörmander's kernel condition on a doubling space) lives in
 
 ## Main declarations
 
+* `TauCeti.ae_eq_zero_of_weakType`: a weak-type `(1, 1)` bound forces `T f =ᵐ[μ] 0` whenever
+  `f =ᵐ[μ] 0`.
 * `TauCeti.eLpNorm_one_le_mul_eAtomicNorm_of_weakType`: abstract `H¹_q → L¹` bound from an
   assumed weak-type `(1, 1)` inequality and a uniform `L¹` bound on `(1, q)`-atoms.
 
@@ -49,6 +50,33 @@ open Metric Set MeasureTheory Filter
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti
+
+section WeakTypeZero
+
+variable {X E F : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedAddCommGroup F]
+  {μ : Measure X}
+
+/-- A weak-type `(1, 1)` bound forces `T f =ᵐ[μ] 0` whenever `f =ᵐ[μ] 0`. -/
+theorem ae_eq_zero_of_weakType
+    {T : (X → E) → (X → F)} {C₁ : ℝ≥0∞}
+    (hweak : ∀ f, Integrable f μ → ∀ t : ℝ≥0∞,
+      t * μ {x | t < ‖T f x‖ₑ} ≤ C₁ * ∫⁻ x, ‖f x‖ₑ ∂μ)
+    {f : X → E} (hfae : f =ᵐ[μ] 0) : T f =ᵐ[μ] 0 := by
+  have hsub : ∀ n : ℕ, μ {x | (n : ℝ≥0∞)⁻¹ < ‖T f x‖ₑ} = 0 := fun n ↦ by
+    have ht_pos : (0 : ℝ≥0∞) < (n : ℝ≥0∞)⁻¹ := ENNReal.inv_pos.2 (ENNReal.natCast_ne_top _)
+    have hw := hweak f ((integrable_zero _ _ _).congr hfae.symm) (n : ℝ≥0∞)⁻¹
+    have hzero : ∫⁻ x, ‖f x‖ₑ ∂μ = 0 := by
+      have h0e : (fun x ↦ ‖f x‖ₑ) =ᵐ[μ] fun _ ↦ 0 :=
+        hfae.mono fun x hx ↦ by dsimp only; rw [hx, Pi.zero_apply, eNorm_zero]
+      rw [lintegral_congr_ae h0e, lintegral_zero]
+    rw [hzero, mul_zero] at hw
+    exact (mul_eq_zero.1 (le_antisymm hw bot_le)).resolve_left ht_pos.ne'
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (measure_iUnion_null hsub)] with x hx
+  by_contra hne
+  obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt (eNorm_ne_zero.2 hne)
+  exact hx (mem_iUnion.2 ⟨n, hn⟩)
+
+end WeakTypeZero
 
 section WeakTypeExtension
 
