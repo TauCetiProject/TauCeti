@@ -374,17 +374,12 @@ theorem single_mem_epsilonSummand (x : H.Generator) (a : R) :
 variable (H R)
 
 /-- The summands of distinct `ε`-classes are independent. -/
-theorem iSupIndep_epsilonSummand : iSupIndep (H.epsilonSummand R) := fun c =>
-  (Finsupp.disjoint_supported_supported (s := {x | H.epsilonClass x = c})
-    (t := {x | H.epsilonClass x ≠ c}) (Set.disjoint_left.mpr fun _ h₁ h₂ => h₂ h₁)).mono_right
-    (iSup₂_le fun d hd =>
-      Finsupp.supported_mono fun _ hx => (hx : H.epsilonClass _ = d).trans_ne hd)
+theorem iSupIndep_epsilonSummand : iSupIndep (H.epsilonSummand R) :=
+  Finsupp.iSupIndep_supported_setOf_eq R H.epsilonClass
 
 /-- The summands span the chain group. -/
-theorem iSup_epsilonSummand : ⨆ c, H.epsilonSummand R c = ⊤ := by
-  simp_rw [epsilonSummand]
-  rw [← Finsupp.supported_iUnion,
-    Set.iUnion_eq_univ_iff.mpr fun x => ⟨H.epsilonClass x, rfl⟩, Finsupp.supported_univ]
+theorem iSup_epsilonSummand : ⨆ c, H.epsilonSummand R c = ⊤ :=
+  Finsupp.iSup_supported_setOf_eq R H.epsilonClass
 
 /-- **The splitting of the chain group along `ε`-classes.** The free module on generators is the
 internal direct sum of the summands spanned by the `ε`-classes. -/
