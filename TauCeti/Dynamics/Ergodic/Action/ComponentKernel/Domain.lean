@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.Action.NormalizerReturns
+public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Normalizer
 import TauCeti.MeasureTheory.Function.Lusin
 import TauCeti.Probability.Kernel.ProbabilityMeasure
 import Mathlib.MeasureTheory.Measure.RegularityCompacts

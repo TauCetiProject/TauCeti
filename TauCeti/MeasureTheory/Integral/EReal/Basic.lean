@@ -56,6 +56,7 @@ decreasing sequence of continuous majorants that converges pointwise to the func
   is `⊥`.
 * `MeasureTheory.erealIntegral_neg_eq_self`: the integral over a negation-invariant measure is
   invariant under `x ↦ -x`.
+* `MeasurableEmbedding.erealIntegral_map`: the change of variables along a measurable embedding.
 * `MeasureTheory.erealIntegral_iInf`: the monotone convergence theorem for a decreasing sequence
   whose first term has a positive part of finite lower integral.
 * `UpperSemicontinuous.erealIntegral_eq_iInf_integral`: on a compact space, the integral of an
@@ -153,6 +154,14 @@ theorem erealIntegral_neg_eq_self [InvolutiveNeg α] [MeasurableNeg α] [μ.IsNe
     (f : α → EReal) : erealIntegral μ (fun x ↦ f (-x)) = erealIntegral μ f := by
   rw [erealIntegral_def, erealIntegral_def, lintegral_neg_eq_self fun x ↦ (f x).toENNReal,
     lintegral_neg_eq_self fun x ↦ (-f x).toENNReal]
+
+/-- **Change of variables along a measurable embedding.** The integral of an extended-real
+function against the image measure `μ.map e` is the integral of its composite with `e` against
+`μ`; no measurability of the function is needed. -/
+theorem _root_.MeasurableEmbedding.erealIntegral_map {β : Type*} [MeasurableSpace β] {e : α → β}
+    (he : MeasurableEmbedding e) (g : β → EReal) :
+    erealIntegral (μ.map e) g = erealIntegral μ (fun x ↦ g (e x)) := by
+  rw [erealIntegral_def, erealIntegral_def, he.lintegral_map, he.lintegral_map]
 
 /-- For an integrable real function, the integral of its coercion to `EReal` is the Bochner
 integral. -/
