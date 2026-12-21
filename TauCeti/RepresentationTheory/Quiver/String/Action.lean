@@ -100,7 +100,7 @@ variable [Finite Q]
 
 /-- Path algebra action on the free module on the positions of a word.
 The definition chooses a destination if a step is possible. For strings the
-destination is unique, as expressed by `action_arrow`. -/
+destination is unique, as expressed by `action_ofArrow`. -/
 noncomputable def action : pathAlgebra k Q →ₐ[k] Module.End k (Position w →₀ k) :=
   letI := Fintype.ofFinite Q
   liftAlgHomOfArrows k (project k w) (projections k w) (move k w)
@@ -110,28 +110,29 @@ variable {w} {e : i ⟶ j} {x y : Position w}
 
 open Classical in
 /-- Project onto all positions over the given vertex. -/
-theorem action_vertex (i : Q) (x : Position w) :
+@[simp]
+theorem action_vertexIdempotent (i : Q) (x : Position w) :
     action k w (vertexIdempotent k i) (Finsupp.single x 1) =
       if x.vertex = i then Finsupp.single x 1 else 0 := by
   simp only [action, liftAlgHomOfArrows_vertexIdempotent, project_single]
 
 /-- An arrow with no outgoing step at this position kills its basis vector. -/
-theorem action_arrow_zero (h : ¬ ∃ y, Step e x y) :
+theorem action_ofArrow_eq_zero (h : ¬ ∃ y, Step e x y) :
     action k w (ofArrow e) (Finsupp.single x 1) = 0 := by
   simp only [action, ofArrow_eq_ofPath, liftAlgHomOfArrows_ofPath_toPath,
     move_single, dite_eq_right h]
 
 /-- Where a step is possible the action follows one such step. -/
-theorem exists_step_action_arrow (h : ∃ y, Step e x y) :
+theorem exists_step_action_ofArrow (h : ∃ y, Step e x y) :
     ∃ y, Step e x y ∧ action k w (ofArrow e) (Finsupp.single x 1) = Finsupp.single y 1 := by
   refine ⟨h.choose, h.choose_spec, ?_⟩
   simp only [action, ofArrow_eq_ofPath, liftAlgHomOfArrows_ofPath_toPath, move_single,
     dite_eq_left h]
 
 /-- On a string an arrow sends the basis vector to the one at its unique destination. -/
-theorem action_arrow (hw : HasUniqueSteps w) (h : Step e x y) :
+theorem action_ofArrow (hw : HasUniqueSteps w) (h : Step e x y) :
     action k w (ofArrow e) (Finsupp.single x 1) = Finsupp.single y 1 := by
-  obtain ⟨z, g, hz⟩ := exists_step_action_arrow k (show ∃ z, Step e x z from ⟨y, h⟩)
+  obtain ⟨z, g, hz⟩ := exists_step_action_ofArrow k (show ∃ z, Step e x z from ⟨y, h⟩)
   rw [hz, hw.eq g h]
 
 end TauCeti.PathAlgebra.Position

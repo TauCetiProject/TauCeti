@@ -36,9 +36,9 @@ variable {w : Path a b} {i j : Q} {p : Path i j} {x y : Position w}
 theorem Walk.action_eq (k : Type t) [CommSemiring k] (h : Walk p x y) (hw : HasUniqueSteps w) :
     action k w (ofPath ⟨i, j, p⟩) (Finsupp.single x 1) = Finsupp.single y 1 := by
   induction h with
-  | nil he => rw [← vertexIdempotent_eq_ofPath, action_vertex, ite_eq_left he]
+  | nil he => rw [← vertexIdempotent_eq_ofPath, action_vertexIdempotent, ite_eq_left he]
   | cons _ he ih =>
-    rw [← ofArrow_mul_ofPath, map_mul, mul_apply_eq_comp, ih, action_arrow k hw he]
+    rw [← ofArrow_mul_ofPath, map_mul, mul_apply_eq_comp, ih, action_ofArrow k hw he]
 
 /-- Every nonzero image is witnessed by a walk starting at the given position. -/
 theorem exists_walk_of_action_ne_zero
@@ -47,7 +47,7 @@ theorem exists_walk_of_action_ne_zero
       action k w (ofPath ⟨i, j, p⟩) (Finsupp.single x 1) = Finsupp.single y 1 := by
   induction p with
   | nil =>
-    rw [← vertexIdempotent_eq_ofPath, action_vertex] at h ⊢
+    rw [← vertexIdempotent_eq_ofPath, action_vertexIdempotent] at h ⊢
     split at h
     · exact ⟨x, .nil ‹_›, ite_eq_left ‹_›⟩
     · exact (h rfl).elim
@@ -56,11 +56,11 @@ theorem exists_walk_of_action_ne_zero
     obtain ⟨y, hy, heq⟩ := ih (fun hz => h (by rw [hz, map_zero]))
     rw [heq] at h ⊢
     by_cases g : ∃ z, Step e y z
-    · obtain ⟨z, hz, eq⟩ := exists_step_action_arrow k g
+    · obtain ⟨z, hz, eq⟩ := exists_step_action_ofArrow k g
       exact ⟨z, hy.cons hz, eq⟩
-    · exact (h (by rw [action_arrow_zero k g])).elim
+    · exact (h (by rw [action_ofArrow_eq_zero k g])).elim
 
-/-- A nonempty path killed by the ideal acts as zero on every string. -/
+/-- A nonempty path lying in `I` acts as zero on the string `w`. -/
 theorem action_ofPath_eq_zero (hw : IsString I w) (hn : p.length ≠ 0)
     (hp : (ofPath ⟨i, j, p⟩ : pathAlgebra k Q) ∈ I) :
     action k w (ofPath ⟨i, j, p⟩) = 0 := by

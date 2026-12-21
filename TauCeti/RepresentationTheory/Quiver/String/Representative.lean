@@ -11,9 +11,9 @@ public import TauCeti.RepresentationTheory.Quiver.String.Module
 /-!
 # Modules of unoriented strings
 
-Choosing a traversal of an unoriented string provides a concrete module.
-The comparison with every representative is an isomorphism of modules over
-the bound quiver algebra. No choice of a preferred traversal is needed.
+`StringClass.stringModule` uses an arbitrarily chosen representative. Any two
+representatives of the same class give isomorphic modules over the bound quiver
+algebra. The comparison theorem asserts the existence of a linear equivalence.
 -/
 
 public section
@@ -54,12 +54,12 @@ theorem nonempty_linearEquiv [I.IsTwoSided] (p : OrientedString I) :
       StringModule hm hle p.property) :=
   StringModule.nonempty_linearEquiv_of_mk_eq_mk hm hle (mk_surjective (mk p)).choose_spec
 
--- Apply this before `StringModule.finrank` exposes the chosen representative.
+-- Apply this before `PathAlgebra.finrank_stringModule` exposes the chosen representative.
 /-- The dimension depends only on the length of the class. -/
 @[simp high]
 theorem finrank_stringModule [Nontrivial k] (s : StringClass I) :
     Module.finrank k (s.stringModule hm hle) = s.length + 1 := by
-  refine (StringModule.finrank hm hle (mk_surjective s).choose.property).trans ?_
+  refine (PathAlgebra.finrank_stringModule hm hle (mk_surjective s).choose.property).trans ?_
   rw [← length_mk, (mk_surjective s).choose_spec]
 
 end StringClass

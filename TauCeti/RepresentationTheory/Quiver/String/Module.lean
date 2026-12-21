@@ -63,13 +63,15 @@ noncomputable instance : Module (pathAlgebra k Q ⧸ I) (StringModule hm hle hw)
   letI := Module.compHom (Position w →₀ k) (hw.quotientAction hm hle).toRingHom
   exact inferInstanceAs (Module (pathAlgebra k Q ⧸ I) (Position w →₀ k))
 
+/-- The quotient acts by the representation induced from the path algebra. -/
+private theorem smul_def (r : pathAlgebra k Q ⧸ I) (v : StringModule hm hle hw) :
+    r • v = hw.quotientAction hm hle r v := (rfl)
+
 instance : IsScalarTower k (pathAlgebra k Q ⧸ I) (StringModule hm hle hw) := by
   apply IsScalarTower.of_algebraMap_smul
   intro r x
-  -- The scalar action is defined by restriction along the quotient representation.
-  change hw.quotientAction hm hle (algebraMap k _ r) x = _
-  rw [AlgHom.commutes]
-  rfl
+  rw [smul_def, AlgHom.commutes]
+  exact Module.algebraMap_end_apply k k (Position w →₀ k) r x
 
 /-- The basis indexed by positions, including both endpoints. -/
 noncomputable def basis : Module.Basis (Position w) k (StringModule hm hle hw) :=
@@ -81,81 +83,91 @@ instance : Module.Finite k (StringModule hm hle hw) :=
 instance : Module.Free k (StringModule hm hle hw) :=
   Module.Free.of_basis (basis hm hle hw)
 
+end StringModule
+
 omit [I.IsTwoSided] in
 /-- The total dimension counts positions, even at repeated vertices. -/
 @[simp]
-theorem finrank [Nontrivial k] :
+theorem finrank_stringModule [Nontrivial k] :
     Module.finrank k (StringModule hm hle hw) = w.length + 1 :=
-  (Module.finrank_eq_nat_card_basis (basis hm hle hw)).trans (Position.card w)
+  (Module.finrank_eq_nat_card_basis (StringModule.basis hm hle hw)).trans (Position.card w)
+
+namespace StringModule
 
 /-- Coordinates identify the module action with the descended representation. -/
 theorem repr_smul (r : pathAlgebra k Q ⧸ I) (v : StringModule hm hle hw) :
     (basis hm hle hw).repr (r • v) =
       hw.quotientAction hm hle r ((basis hm hle hw).repr v) := by
   rw [basis, Finsupp.basisSingleOne_repr]
-  rfl
+  exact smul_def hm hle hw r v
 
 open Classical in
 /-- The vertex idempotent selects precisely the positions at that vertex. -/
-theorem vertex_smul_basis (i : Q) (x : Position w) :
+@[simp]
+theorem vertexIdempotent_smul_basis (i : Q) (x : Position w) :
     Ideal.Quotient.mk I (vertexIdempotent k i) • basis hm hle hw x =
       if x.vertex = i then basis hm hle hw x else 0 := by
   apply (basis hm hle hw).repr.injective
-  rw [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self, Position.action_vertex,
-    apply_ite (basis hm hle hw).repr, Module.Basis.repr_self, map_zero]
+  rw [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
+    Position.action_vertexIdempotent, apply_ite (basis hm hle hw).repr,
+    Module.Basis.repr_self, map_zero]
 
 variable {i j : Q} {e : i ⟶ j} {x y : Position w}
 
 /-- A path following a walk acts on the basis by moving to its final position. -/
-theorem path_smul_basis {p : Path i j} (h : Position.Walk p x y) :
+theorem ofPath_smul_basis {p : Path i j} (h : Position.Walk p x y) :
     Ideal.Quotient.mk I (ofPath ⟨i, j, p⟩) • basis hm hle hw x = basis hm hle hw y := by
   apply (basis hm hle hw).repr.injective
   simp only [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
     h.action_eq k hw.hasUniqueSteps]
 
 /-- An arrow carries a basis vector across its incident letter. -/
-theorem arrow_smul_basis (h : Position.Step e x y) :
+theorem ofArrow_smul_basis (h : Position.Step e x y) :
     Ideal.Quotient.mk I (ofArrow e) • basis hm hle hw x = basis hm hle hw y := by
   apply (basis hm hle hw).repr.injective
   simp only [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
-    Position.action_arrow k hw.hasUniqueSteps h]
+    Position.action_ofArrow k hw.hasUniqueSteps h]
 
 /-- At every other position this arrow acts by zero. -/
-theorem arrow_smul_basis_eq_zero (h : ¬ ∃ y, Position.Step e x y) :
+theorem ofArrow_smul_basis_eq_zero (h : ¬ ∃ y, Position.Step e x y) :
     Ideal.Quotient.mk I (ofArrow e) • basis hm hle hw x = 0 := by
   apply (basis hm hle hw).repr.injective
   simp only [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
-    Position.action_arrow_zero k h, map_zero]
+    Position.action_ofArrow_eq_zero k h, map_zero]
 
 /-- Every arrow annihilates the trivial string module. -/
-theorem arrow_smul_nil (e : i ⟶ j) (v : StringModule hm hle (IsString.nil I a)) :
+theorem ofArrow_smul_nil_eq_zero (e : i ⟶ j) (v : StringModule hm hle (IsString.nil I a)) :
     Ideal.Quotient.mk I (ofArrow e) • v = 0 := by
-  apply (basis hm hle (IsString.nil I a)).repr.injective
-  rw [repr_smul, IsString.quotientAction_mk, map_zero]
-  have h : Position.action k (Path.nil : Path a a) (ofArrow e) = 0 := by
-    refine Finsupp.basisSingleOne.ext fun x => ?_
-    rw [Finsupp.coe_basisSingleOne, LinearMap.zero_apply]
-    exact Position.action_arrow_zero k fun ⟨_, g⟩ => Nat.lt_irrefl 0 g.length_pos
-  rw [h, LinearMap.zero_apply]
+  have h : Algebra.lsmul k k (StringModule hm hle (IsString.nil I a))
+      (Ideal.Quotient.mk I (ofArrow e)) = 0 := by
+    refine (basis hm hle (IsString.nil I a)).ext fun x => ?_
+    rw [Algebra.lsmul_apply, LinearMap.zero_apply]
+    exact ofArrow_smul_basis_eq_zero _ _ _ fun ⟨_, g⟩ => Nat.lt_irrefl 0 g.length_pos
+  rw [← Algebra.lsmul_apply k k, h, LinearMap.zero_apply]
+
+/-- Normal form of `ofArrow_smul_nil_eq_zero` after simplifying `ofArrow`. -/
+@[simp]
+theorem ofPath_toPath_smul_nil_eq_zero (e : i ⟶ j) (v : StringModule hm hle (IsString.nil I a)) :
+    Ideal.Quotient.mk I (ofPath ⟨i, j, e.toPath⟩) • v = 0 := by
+  rw [← ofArrow_eq_ofPath, ofArrow_smul_nil_eq_zero]
 
 open Classical in
 /-- On the trivial string at a vertex, the corresponding idempotent acts as the
 identity and every other vertex idempotent acts by zero. -/
-theorem vertex_smul_nil (i : Q) (v : StringModule hm hle (IsString.nil I a)) :
+@[simp]
+theorem vertexIdempotent_smul_nil (i : Q) (v : StringModule hm hle (IsString.nil I a)) :
     Ideal.Quotient.mk I (vertexIdempotent k i) • v = if a = i then v else 0 := by
-  apply (basis hm hle (IsString.nil I a)).repr.injective
-  rw [repr_smul, IsString.quotientAction_mk, apply_ite (basis hm hle (IsString.nil I a)).repr,
-    map_zero]
-  have h : Position.action k (Path.nil : Path a a) (vertexIdempotent k i) =
+  have h : Algebra.lsmul k k (StringModule hm hle (IsString.nil I a))
+      (Ideal.Quotient.mk I (vertexIdempotent k i)) =
       if a = i then 1 else 0 := by
-    refine Finsupp.basisSingleOne.ext fun x => ?_
+    refine (basis hm hle (IsString.nil I a)).ext fun x => ?_
     have hx : x = (⟨a, .nil, .nil, rfl⟩ : Position (Path.nil : Path a a)) := by
       apply Position.ext_length
       exact Nat.eq_zero_of_add_eq_zero_right x.length_add
     subst x
-    rw [Finsupp.coe_basisSingleOne, Position.action_vertex]
+    rw [Algebra.lsmul_apply, vertexIdempotent_smul_basis]
     split <;> simp_all
-  rw [h]
+  rw [← Algebra.lsmul_apply k k, h]
   split <;> simp
 
 /-- Reversing the word gives an isomorphic left module over the same quotient. -/
@@ -168,6 +180,9 @@ noncomputable def reverseEquiv :
   map_add' := (Position.reversal k w).map_add
   map_smul' r v := by
     obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective r
+    rw [RingHom.id_apply]
+    erw [smul_def hm hle hw, smul_def hm hle hw.reverse,
+      IsString.quotientAction_mk hm hle hw, IsString.quotientAction_mk hm hle hw.reverse]
     exact Position.reversal_action hw.hasUniqueSteps s v
 
 @[simp]
@@ -179,7 +194,8 @@ theorem reverseEquiv_basis (x : Position w) :
 
 end StringModule
 
-/-- Specialize to any string presentation. -/
+/-- The string module of `w` over a string presentation, using monomiality of the
+relation ideal and its containment in the arrow ideal. -/
 abbrev IsStringPresentation.stringModule (h : IsStringPresentation I) (hw : IsString I w) :=
   StringModule h.isMonomialIdeal h.isSpecialBiserialPresentation.isAdmissibleIdeal.le_arrowIdeal hw
 

@@ -56,19 +56,19 @@ theorem reversal_conj (k : Type t) [CommSemiring k] (hw : HasUniqueSteps w) :
   apply algHom_ext_vertexIdempotent_ofArrow
   · intro i
     refine conj_action_of_basis _ fun x => ?_
-    rw [action_vertex, action_vertex, rev_vertex, apply_ite (reversal k w), reversal_single,
-      map_zero]
+    rw [action_vertexIdempotent, action_vertexIdempotent, rev_vertex,
+      apply_ite (reversal k w), reversal_single, map_zero]
   · intro i j e
     refine conj_action_of_basis _ fun x => ?_
     by_cases h : ∃ y, Step e x y
     · obtain ⟨y, hy⟩ := h
-      rw [action_arrow k hw hy, action_arrow k hw.reverse hy.rev, reversal_single]
+      rw [action_ofArrow k hw hy, action_ofArrow k hw.reverse hy.rev, reversal_single]
     · have h' : ¬ ∃ y, Step e x.rev y := by
         rintro ⟨y, hy⟩
         obtain ⟨z, rfl⟩ := (revEquiv w).surjective y
         rw [revEquiv_apply] at hy
         exact h ⟨z, step_rev_iff.mp hy⟩
-      rw [action_arrow_zero k h, action_arrow_zero k h', map_zero]
+      rw [action_ofArrow_eq_zero k h, action_ofArrow_eq_zero k h', map_zero]
 
 /-- The basis reversal intertwines the actions of every element of the path algebra. -/
 theorem reversal_action (hw : HasUniqueSteps w) (r : pathAlgebra k Q) (v : Position w →₀ k) :
