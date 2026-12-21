@@ -24,9 +24,13 @@ this identifies the cohomology of the cellular cochain complex with the groups
 CW complex.
 
 Cochains, unlike chains, are not supported on compact sets, so the comparison with the whole
-complex goes through the Milnor sequence of the skeleta
-(`TauCeti.LocalCoefficientSystem.limOneToCohomology`,
-`TauCeti.LocalCoefficientSystem.cohomologyToLim`):
+complex goes through the limit of the skeleta. The cochains of `C` with values in `L` are the
+limit of the tower of cochain complexes of the stages `skeletonLT C j`
+(`TauCeti.LocalCoefficientSystem.isIso_isLimitLimComplexCone_lift_cochainComplexCone`), and the
+projection from the limit of a tower of complexes to one of its terms is an isomorphism on
+cohomology in degree `k` once the transitions of the tower are isomorphisms on cohomology in degree
+`k` and epimorphisms in degree `k - 1` (`TauCeti.ComplexTower.quasiIsoAt_limComplexπ`). The
+background argument packaged in the latter is the Milnor sequence of the skeleta
 
 `0 → lim¹ⱼ Hᵏ(skeletonLT C j; L) → Hᵏ⁺¹(C; L) → limⱼ Hᵏ⁺¹(skeletonLT C j; L) → 0`.
 
@@ -219,8 +223,8 @@ theorem isZero_directCohomology_complexSkeletonPair_of_le {n k : ℕ} (hk : k �
       ((P.directCohomology_exact_subspace L m (m + 1)).epi_f_iff.1 inferInstance) hπ
 
 /-- The restriction `Hᵏ(C, X⁻¹; L) ⟶ Hᵏ(Xⁿ, X⁻¹; L)` from a relative CW complex to its
-`n`-skeleton, both relative to the base, induced by the inclusion of pairs: the map from the total
-pair to the inner pair of the triple `(C, Xⁿ, X⁻¹)`. -/
+`n`-skeleton, both relative to the base, induced by the inclusion of the inner pair `(Xⁿ, X⁻¹)`
+into the total pair `(C, X⁻¹)` of the triple `(C, Xⁿ, X⁻¹)`. -/
 def directCohomologyComplexBasePairRestrict (n k : ℕ) :
     (complexBasePair C).directCohomology L k ⟶
       (skeletonBasePair C n).directCohomology (skeletonSystem C L (n + 1)) k :=
