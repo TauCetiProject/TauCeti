@@ -44,6 +44,19 @@ quadratic form at a vector is at least the fourth power of its norm
 These facts supply the invertibility and spectral half-plane steps in
 Lyapunov arguments comparing positive spectral subspaces.
 
+For an operator `A` with nonpositive numerical range, `RCLike.re ⟪A x, x⟫ ≤ 0`, the same argument
+gives `RCLike.re z * ‖x‖² ≤ RCLike.re ⟪(z • 1 - A) x, x⟫`
+(`ContinuousLinearMap.re_mul_norm_sq_le_re_inner_smul_sub_apply`), so `z • 1 - A` is invertible
+for `0 < RCLike.re z` (`ContinuousLinearMap.isUnit_smul_sub_of_re_inner_nonpos_of_re_pos`, and
+`ContinuousLinearMap.isUnit_one_sub_of_re_inner_nonpos` for `1 - A`) with resolvent norm at most
+`(RCLike.re z)⁻¹` (`ContinuousLinearMap.norm_ringInverse_smul_sub_le_of_re_inner_nonpos_of_re_pos`).
+The adjoint again has nonpositive numerical range
+(`ContinuousLinearMap.re_inner_adjoint_nonpos`), and the spectrum lies in the closed left
+half-plane (`ContinuousLinearMap.spectrum_subset_re_nonpos_of_re_inner_nonpos`). On a complex
+Hilbert space, `q(A)` is therefore invertible for every polynomial `q` without roots there
+(`ContinuousLinearMap.isUnit_aeval_of_re_inner_nonpos`). These are the inputs to the Cayley
+transform and rational von Neumann inequality for such operators.
+
 For an operator `T` on a real Hilbert space, quadratic-form bounds confine the real spectrum:
 `a ‖v‖² ≤ ⟪T v, v⟫` gives `spectrum ℝ T ⊆ [a, ∞)`
 (`ContinuousLinearMap.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner`) and
@@ -184,6 +197,16 @@ theorem isUnit_one_sub_of_re_inner_nonpos [CompleteSpace E] {A : E →L[𝕜] E}
     (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) :
     IsUnit ((1 : E →L[𝕜] E) - A) := by
   simpa using isUnit_smul_sub_of_re_inner_nonpos_of_re_pos hA (z := (1 : 𝕜)) (by simp)
+
+/-- If `A` has nonpositive numerical range on a Hilbert space, its spectrum lies in the closed
+left half-plane `{z : 𝕜 | RCLike.re z ≤ 0}`. -/
+theorem spectrum_subset_re_nonpos_of_re_inner_nonpos [CompleteSpace E] {A : E →L[𝕜] E}
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) :
+    spectrum 𝕜 A ⊆ {z : 𝕜 | RCLike.re z ≤ 0} := by
+  intro z hz
+  by_contra hlt
+  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one] at hz
+  exact hz (isUnit_smul_sub_of_re_inner_nonpos_of_re_pos hA (not_le.mp hlt))
 
 /-- **Lax–Milgram on a complete subspace.** If `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0` and `K` is a
 complete subspace, then every `v` has some `x ∈ K` with `N x - v` orthogonal to `K`. For `K = ⊤`
@@ -443,16 +466,6 @@ theorem le_re_of_mem_spectrum_of_coercive (N : E →L[ℂ] E) {c : ℝ}
   rw [spectrum.mem_iff] at hz
   exact hz (by simpa [Algebra.algebraMap_eq_smul_one] using hunit.neg)
 
-/-- If `A` has nonpositive numerical range on a complex Hilbert space, its spectrum lies in the
-closed left half-plane `{z : ℂ | z.re ≤ 0}`. -/
-theorem spectrum_subset_re_nonpos_of_re_inner_nonpos {A : E →L[ℂ] E}
-    (hA : ∀ x : E, (⟪A x, x⟫_ℂ).re ≤ 0) :
-    spectrum ℂ A ⊆ {z : ℂ | z.re ≤ 0} := by
-  intro z hz
-  by_contra hlt
-  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one] at hz
-  exact hz (isUnit_smul_sub_of_re_inner_nonpos_of_re_pos hA (not_le.mp hlt))
-
 /-- If `A` has nonpositive numerical range on a complex Hilbert space and `q : Polynomial ℂ` has
 no roots in `{z : ℂ | z.re ≤ 0}`, then `Polynomial.aeval A q` is invertible. -/
 theorem isUnit_aeval_of_re_inner_nonpos {A : E →L[ℂ] E}
@@ -461,7 +474,7 @@ theorem isUnit_aeval_of_re_inner_nonpos {A : E →L[ℂ] E}
     IsUnit (Polynomial.aeval (R := ℂ) A q) := by
   rw [← spectrum.zero_notMem_iff ℂ, spectrum.map_polynomial_aeval]
   rintro ⟨z, hz, hqz⟩
-  exact hq z (spectrum_subset_re_nonpos_of_re_inner_nonpos hA hz) hqz
+  exact hq z (by simpa using spectrum_subset_re_nonpos_of_re_inner_nonpos hA hz) hqz
 
 /-- A positive invertible Lyapunov weight transports a coercive form bound to a spectral
 half-plane bound, with the square-root similarity made explicit in the constant. -/

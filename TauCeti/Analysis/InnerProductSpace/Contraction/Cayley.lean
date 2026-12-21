@@ -20,14 +20,15 @@ import TauCeti.Analysis.Polynomial.AtInfinity
 /-!
 # Cayley transform and rational von Neumann inequality
 
-For a bounded operator `A : H →L[ℂ] H` on a complex Hilbert space `H` with nonpositive numerical
-range (`∀ x, (⟪A x, x⟫_ℂ).re ≤ 0`), the Cayley transform
-`TauCeti.cayleyCoord (1 : H →L[ℂ] H) (-A) = (1 + A) * Ring.inverse (1 - A)` is a contraction
-(`‖TauCeti.cayleyCoord 1 (-A)‖ ≤ 1`).
+For a bounded operator `A : E →L[𝕜] E` on a real or complex inner product space `E`
+(`[RCLike 𝕜]`) with nonpositive numerical range (`∀ x, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0`), the Cayley
+transform `TauCeti.cayleyCoord (1 : E →L[𝕜] E) (-A) = (1 + A) * Ring.inverse (1 - A)` is a
+contraction (`‖TauCeti.cayleyCoord 1 (-A)‖ ≤ 1`).
 
-Combining this contraction property with the disc-algebra form of von Neumann's inequality
-(`ContinuousLinearMap.norm_discAlgebraCalculus_le`), we prove von Neumann's inequality for
-rational functions of `A` bounded on the closed left half-plane `{z : ℂ | z.re ≤ 0}`:
+On a complex Hilbert space `H`, combining this contraction property with the disc-algebra form of
+von Neumann's inequality (`ContinuousLinearMap.norm_discAlgebraCalculus_le`), we prove von
+Neumann's inequality for rational functions of `A` bounded on the closed left half-plane
+`{z : ℂ | z.re ≤ 0}`:
 `‖Polynomial.aeval A p * Ring.inverse (Polynomial.aeval A q)‖ ≤ c` whenever `q` has no roots in
 `{z | z.re ≤ 0}` and `‖p.eval z / q.eval z‖ ≤ c` there.
 
@@ -55,37 +56,37 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 section Cayley
 
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
 /-- The Cayley transform `TauCeti.cayleyCoord 1 (-A) = (1 + A) * Ring.inverse (1 - A)` of a
 bounded operator `A` with nonpositive numerical range is a contraction. -/
 -- nolint: placement (Hilbert-space contraction theorem intentionally lives in Contraction/Cayley)
-theorem norm_cayleyCoord_one_neg_le_one {A : H →L[ℂ] H}
-    (hA : ∀ x : H, (⟪A x, x⟫_ℂ).re ≤ 0) :
-    ‖cayleyCoord (1 : H →L[ℂ] H) (-A)‖ ≤ 1 := by
-  by_cases hu : IsUnit ((1 : H →L[ℂ] H) - A)
+theorem norm_cayleyCoord_one_neg_le_one {A : E →L[𝕜] E}
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) :
+    ‖cayleyCoord (1 : E →L[𝕜] E) (-A)‖ ≤ 1 := by
+  by_cases hu : IsUnit ((1 : E →L[𝕜] E) - A)
   · refine opNorm_le_bound _ zero_le_one fun y => ?_
     rw [one_mul]
-    set x : H := Ring.inverse ((1 : H →L[ℂ] H) - A) y
-    have hxy : ((1 : H →L[ℂ] H) - A) x = y := apply_ringInverse_apply hu y
-    have hVy : cayleyCoord (1 : H →L[ℂ] H) (-A) y = ((1 : H →L[ℂ] H) + A) x := by
+    set x : E := Ring.inverse ((1 : E →L[𝕜] E) - A) y
+    have hxy : ((1 : E →L[𝕜] E) - A) x = y := apply_ringInverse_apply hu y
+    have hVy : cayleyCoord (1 : E →L[𝕜] E) (-A) y = ((1 : E →L[𝕜] E) + A) x := by
       rw [cayleyCoord_neg, mul_def, comp_apply]
     rw [hVy, ← hxy]
-    have hadd : ‖((1 : H →L[ℂ] H) + A) x‖ ^ 2 =
-        ‖x‖ ^ 2 + 2 * (⟪A x, x⟫_ℂ).re + ‖A x‖ ^ 2 := by
-      have h := norm_add_sq (𝕜 := ℂ) (A x) x
-      simp only [RCLike.re_to_complex] at h
+    have hadd : ‖((1 : E →L[𝕜] E) + A) x‖ ^ 2 =
+        ‖x‖ ^ 2 + 2 * RCLike.re ⟪A x, x⟫_𝕜 + ‖A x‖ ^ 2 := by
+      have h := norm_add_sq (𝕜 := 𝕜) (A x) x
       rw [add_apply, one_def, id_apply, add_comm]
       linarith
-    have hsub : ‖((1 : H →L[ℂ] H) - A) x‖ ^ 2 =
-        ‖x‖ ^ 2 - 2 * (⟪A x, x⟫_ℂ).re + ‖A x‖ ^ 2 := by
-      have h := norm_sub_sq (𝕜 := ℂ) x (A x)
-      simp only [RCLike.re_to_complex] at h
-      have hre : (⟪x, A x⟫_ℂ).re = (⟪A x, x⟫_ℂ).re := by
-        rw [← inner_conj_symm, Complex.conj_re]
+    have hsub : ‖((1 : E →L[𝕜] E) - A) x‖ ^ 2 =
+        ‖x‖ ^ 2 - 2 * RCLike.re ⟪A x, x⟫_𝕜 + ‖A x‖ ^ 2 := by
+      have h := norm_sub_sq (𝕜 := 𝕜) x (A x)
+      have hre : RCLike.re ⟪x, A x⟫_𝕜 = RCLike.re ⟪A x, x⟫_𝕜 := by
+        rw [← inner_conj_symm, RCLike.conj_re]
       rw [sub_apply, one_def, id_apply]
       linarith
-    have hsq : ‖((1 : H →L[ℂ] H) + A) x‖ ^ 2 ≤ ‖((1 : H →L[ℂ] H) - A) x‖ ^ 2 := by
+    have hsq : ‖((1 : E →L[𝕜] E) + A) x‖ ^ 2 ≤ ‖((1 : E →L[𝕜] E) - A) x‖ ^ 2 := by
       linarith [hA x]
-    nlinarith [norm_nonneg (((1 : H →L[ℂ] H) + A) x), norm_nonneg (((1 : H →L[ℂ] H) - A) x)]
+    nlinarith [norm_nonneg (((1 : E →L[𝕜] E) + A) x), norm_nonneg (((1 : E →L[𝕜] E) - A) x)]
   · rw [cayleyCoord_neg, Ring.inverse_non_unit _ hu, mul_zero, norm_zero]
     exact zero_le_one
 
@@ -248,6 +249,18 @@ private theorem exists_discAlgebra_cayleyRational {p q : ℂ[X]}
       extend_aeval_coord Q hζ, extend_aeval_coord P hζ]
     exact div_mul_cancel₀ _ (hQ_ne ζ hζ)
 
+/-- The closed left half-plane `{z : ℂ | z.re ≤ 0}` is unbounded. -/
+private theorem not_isBounded_setOf_re_nonpos : ¬ Bornology.IsBounded {z : ℂ | z.re ≤ 0} := by
+  intro hb
+  obtain ⟨R, hR⟩ := hb.subset_ball 0
+  have hmem : (-((max R 0 + 1 : ℝ) : ℂ)) ∈ {z : ℂ | z.re ≤ 0} := by
+    simp only [Set.mem_ofPred_eq, Complex.neg_re, Complex.ofReal_re]
+    linarith [le_max_right R 0]
+  have hlt : ‖(-((max R 0 + 1 : ℝ) : ℂ))‖ < R := by
+    simpa [mem_ball, dist_eq_norm] using hR hmem
+  rw [norm_neg, Complex.norm_real, Real.norm_of_nonneg (by linarith [le_max_right R 0])] at hlt
+  linarith [le_max_left R 0]
+
 /-- **Von Neumann's inequality for rational functions of operators with nonpositive numerical
 range.** Let `A : H →L[ℂ] H` be a bounded operator on a complex Hilbert space with
 `∀ x, (⟪A x, x⟫_ℂ).re ≤ 0`, and let `p, q : ℂ[X]` be complex polynomials such that `q` has no
@@ -264,18 +277,9 @@ theorem norm_aeval_mul_ringInverse_le_of_re_inner_nonpos
   have hq0 : q ≠ 0 := by
     rintro rfl
     exact hq 0 (by simp) (by simp)
-  have hunbdd : ¬ Bornology.IsBounded {z : ℂ | z.re ≤ 0} := by
-    intro hb
-    obtain ⟨R, hR⟩ := hb.subset_ball 0
-    have hmem : (-((max R 0 + 1 : ℝ) : ℂ)) ∈ {z : ℂ | z.re ≤ 0} := by
-      simp only [Set.mem_ofPred_eq, Complex.neg_re, Complex.ofReal_re]
-      linarith [le_max_right R 0]
-    have hlt : ‖(-((max R 0 + 1 : ℝ) : ℂ))‖ < R := by
-      simpa [mem_ball, dist_eq_norm] using hR hmem
-    rw [norm_neg, Complex.norm_real, Real.norm_of_nonneg (by linarith [le_max_right R 0])] at hlt
-    linarith [le_max_left R 0]
   have hdeg : p.natDegree ≤ q.natDegree :=
-    Polynomial.natDegree_le_of_forall_norm_eval_div_le hq0 hunbdd fun z hz => hc z hz
+    Polynomial.natDegree_le_of_forall_norm_eval_div_le hq0 not_isBounded_setOf_re_nonpos
+      fun z hz => hc z hz
   obtain ⟨G, hG_bound, hG_mul⟩ := exists_discAlgebra_cayleyRational hdeg hq hc
   set V : H →L[ℂ] H := cayleyCoord (1 : H →L[ℂ] H) (-A)
   have hV : ‖V‖ ≤ 1 := norm_cayleyCoord_one_neg_le_one hA

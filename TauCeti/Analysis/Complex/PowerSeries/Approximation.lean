@@ -21,7 +21,11 @@ its Taylor series at `c`. These partial sums are polynomial in `z - c`, hence en
 function is uniformly approximated on `closedBall c r` by entire functions. For a scalar entire
 function `f : ℂ → ℂ`, its Taylor series at `0` has infinite radius of convergence, giving uniform
 approximation by `Polynomial ℂ` on every bounded set `K ⊆ ℂ`
-(`Differentiable.exists_polynomial_norm_sub_lt`).
+(`Differentiable.exists_polynomial_norm_sub_lt`). Combining the two, a scalar function
+holomorphic on `ball c s` is uniformly approximated by `Polynomial ℂ` on `closedBall c r` for
+`r < s` (`DifferentiableOn.exists_polynomial_norm_sub_lt`). The polynomials are the Taylor
+partial sums `FormalMultilinearSeries.partialSumPoly`, evaluated by
+`FormalMultilinearSeries.eval_partialSumPoly`.
 
 This is the disc case of Runge's approximation theorem. It is the correction step in the
 solution of the inhomogeneous Cauchy–Riemann equation on a disc by exhaustion, where local
@@ -73,17 +77,17 @@ theorem DifferentiableOn.exists_differentiable_norm_sub_lt {h : ℂ → W} {c : 
       linarith [show ‖z - c‖ ≤ r by simpa [dist_eq_norm] using hz]
     simpa [dist_eq_norm] using hN (z - c) (by simpa using hz')
 
-/-- The degree-`< n` partial sum of a complex formal power series centred at `c`, as a polynomial
-in `Polynomial ℂ`. -/
-noncomputable def FormalMultilinearSeries.partialSumPoly (p : FormalMultilinearSeries ℂ ℂ ℂ)
-    (c : ℂ) (n : ℕ) : Polynomial ℂ :=
+/-- The degree-`< n` partial sum of a scalar formal power series centred at `c`, as a polynomial
+in `𝕜[X]`. -/
+noncomputable def FormalMultilinearSeries.partialSumPoly {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (p : FormalMultilinearSeries 𝕜 𝕜 𝕜) (c : 𝕜) (n : ℕ) : Polynomial 𝕜 :=
   ∑ k ∈ Finset.range n, Polynomial.C (p.coeff k) * (Polynomial.X - Polynomial.C c) ^ k
 
 /-- Evaluating `FormalMultilinearSeries.partialSumPoly p c n` at `z` agrees with the partial sum
 `p.partialSum n (z - c)`. -/
 @[simp]
-theorem FormalMultilinearSeries.eval_partialSumPoly (p : FormalMultilinearSeries ℂ ℂ ℂ)
-    (c : ℂ) (n : ℕ) (z : ℂ) :
+theorem FormalMultilinearSeries.eval_partialSumPoly {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (p : FormalMultilinearSeries 𝕜 𝕜 𝕜) (c : 𝕜) (n : ℕ) (z : 𝕜) :
     (p.partialSumPoly c n).eval z = p.partialSum n (z - c) := by
   rw [partialSumPoly, ← Polynomial.coe_evalRingHom]
   simp only [map_sum, map_mul, map_pow, map_sub, Polynomial.coe_evalRingHom,
@@ -113,25 +117,10 @@ theorem Differentiable.exists_polynomial_norm_sub_lt {f : ℂ → ℂ} (hf : Dif
 theorem DifferentiableOn.exists_polynomial_norm_sub_lt {f : ℂ → ℂ} {c : ℂ} {r s : ℝ}
     (hf : DifferentiableOn ℂ f (ball c s)) (hrs : r < s) {ε : ℝ} (hε : 0 < ε) :
     ∃ p : Polynomial ℂ, ∀ z ∈ closedBall c r, ‖f z - p.eval z‖ < ε := by
-  by_cases hr : r < 0
-  · exact ⟨0, fun z hz ↦ absurd hz (by simp [hr])⟩
-  have hr0 : 0 ≤ r := not_lt.mp hr
-  set t : ℝ≥0 := ⟨(r + s) / 2, by linarith⟩
-  have ht_coe : (t : ℝ) = (r + s) / 2 := rfl
-  have ht_pos : 0 < t := by exact_mod_cast (show 0 < (r + s) / 2 by linarith)
-  have ht_lt_s : (t : ℝ) < s := by rw [ht_coe]; linarith
-  have hdiffCont : DiffContOnCl ℂ f (ball c t) :=
-    (hf.mono (closedBall_subset_ball ht_lt_s)).diffContOnCl_ball Set.Subset.rfl
-  have hfps : HasFPowerSeriesOnBall f (cauchyPowerSeries f c t) c t :=
-    hdiffCont.hasFPowerSeriesOnBall ht_pos
-  set r' : ℝ≥0 := ⟨(r + (t : ℝ)) / 2, by positivity⟩
-  have hr'_coe : (r' : ℝ) = (r + (t : ℝ)) / 2 := rfl
-  have hr_lt_r' : r < (r' : ℝ) := by rw [hr'_coe]; linarith
-  have hr'_lt_t : (r' : ENNReal) < (t : ENNReal) := by
-    have hlt : (r' : ℝ) < (t : ℝ) := by rw [hr'_coe]; linarith
-    exact_mod_cast hlt
-  obtain ⟨N, hN⟩ := (Metric.tendstoUniformlyOn_iff.1
-    (hfps.tendstoUniformlyOn' hr'_lt_t) ε hε).exists
-  refine ⟨(cauchyPowerSeries f c t).partialSumPoly c N, fun z hz ↦ ?_⟩
-  rw [FormalMultilinearSeries.eval_partialSumPoly]
-  simpa [dist_eq_norm] using hN z (closedBall_subset_ball hr_lt_r' hz)
+  -- Approximate `f` by an entire function, then that entire function by a polynomial.
+  obtain ⟨P, hP, hfP⟩ := hf.exists_differentiable_norm_sub_lt hrs (half_pos hε)
+  obtain ⟨p, hPp⟩ := hP.exists_polynomial_norm_sub_lt isBounded_closedBall (half_pos hε)
+  refine ⟨p, fun z hz ↦ ?_⟩
+  calc ‖f z - p.eval z‖ ≤ ‖f z - P z‖ + ‖P z - p.eval z‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ < ε / 2 + ε / 2 := add_lt_add (hfP z hz) (hPp z hz)
+    _ = ε := add_halves ε

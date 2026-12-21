@@ -19,8 +19,11 @@ import TauCeti.MeasureTheory.Integral.Asymptotics
 /-!
 # Complex polynomials at infinity
 
-A monic complex polynomial `P` of degree `m` satisfies `P z / z ^ m → 1` as `z → ∞` in the
-cocompact filter of `ℂ`, which is uniform in the argument of `z`. For every complex polynomial,
+A polynomial `P` over a normed field satisfies `P z / z ^ P.natDegree → P.leadingCoeff` along
+`Bornology.cobounded`; consequently, if `‖p z / q z‖` is bounded on an unbounded set then
+`p.natDegree ≤ q.natDegree`. As a corollary, a monic complex polynomial `P` of degree `m`
+satisfies `P z / z ^ m → 1` as `z → ∞` in the cocompact filter of `ℂ`, which is uniform in the
+argument of `z`. For every complex polynomial,
 `‖P'‖² / (1 + ‖P‖²)²` is integrable and square integrable on the plane, and when `P` is
 nonconstant `(1 + ‖P‖²)⁻¹` is square integrable: the first function and the square of the second
 decay like `‖z‖ ^ (-4)` or faster at infinity, while `(1 + ‖P‖²)⁻¹` itself decays only like
@@ -31,6 +34,9 @@ The polynomial input is Mathlib's `Polynomial.isEquivalent_cobounded_leading_mon
 
 ## Main results
 
+* `Polynomial.tendsto_eval_div_pow_natDegree_cobounded`: `P z / z ^ P.natDegree → P.leadingCoeff`.
+* `Polynomial.natDegree_le_of_forall_norm_eval_div_le`: a bounded quotient `p / q` on an
+  unbounded set forces `p.natDegree ≤ q.natDegree`.
 * `Polynomial.Monic.tendsto_eval_div_pow_natDegree_cocompact`: `P z / z ^ m → 1`.
 * `Polynomial.integrable_norm_derivative_eval_sq_div_one_add_norm_eval_sq_sq`:
   `‖P'‖² / (1 + ‖P‖²)²` is integrable.
@@ -77,18 +83,18 @@ open Asymptotics Filter MeasureTheory Topology
 
 variable {P : Polynomial ℂ}
 
-/-- Every complex polynomial `P` satisfies `P z / z ^ P.natDegree → P.leadingCoeff` along
-`Bornology.cobounded ℂ`. -/
-theorem tendsto_eval_div_pow_natDegree_cobounded (P : Polynomial ℂ) :
-    Tendsto (fun z : ℂ ↦ P.eval z / z ^ P.natDegree)
-      (Bornology.cobounded ℂ) (𝓝 P.leadingCoeff) := by
-  have heq : (fun z : ℂ ↦ P.eval z / z ^ P.natDegree) ~[Bornology.cobounded ℂ]
-      fun z : ℂ ↦ P.leadingCoeff * z ^ P.natDegree / z ^ P.natDegree :=
+/-- Every polynomial `P` over a normed field `𝕜` satisfies
+`P z / z ^ P.natDegree → P.leadingCoeff` along `Bornology.cobounded 𝕜`. -/
+theorem tendsto_eval_div_pow_natDegree_cobounded {𝕜 : Type*} [NormedField 𝕜] (P : Polynomial 𝕜) :
+    Tendsto (fun z : 𝕜 ↦ P.eval z / z ^ P.natDegree)
+      (Bornology.cobounded 𝕜) (𝓝 P.leadingCoeff) := by
+  have heq : (fun z : 𝕜 ↦ P.eval z / z ^ P.natDegree) ~[Bornology.cobounded 𝕜]
+      fun z : 𝕜 ↦ P.leadingCoeff * z ^ P.natDegree / z ^ P.natDegree :=
     Polynomial.isEquivalent_cobounded_leading_monomial.div .refl
-  have heq' : (fun z : ℂ ↦ P.eval z / z ^ P.natDegree) ~[Bornology.cobounded ℂ]
-      Function.const ℂ P.leadingCoeff := by
+  have heq' : (fun z : 𝕜 ↦ P.eval z / z ^ P.natDegree) ~[Bornology.cobounded 𝕜]
+      Function.const 𝕜 P.leadingCoeff := by
     refine heq.trans (Filter.EventuallyEq.isEquivalent ?_)
-    filter_upwards [Bornology.eventually_ne_cobounded (0 : ℂ)] with z hz
+    filter_upwards [Bornology.eventually_ne_cobounded (0 : 𝕜)] with z hz
     exact mul_div_cancel_right₀ _ (pow_ne_zero _ hz)
   exact heq'.tendsto_const
 
@@ -99,10 +105,10 @@ theorem Monic.tendsto_eval_div_pow_natDegree_cocompact (hP : P.Monic) :
   simpa [hP.leadingCoeff, Metric.cobounded_eq_cocompact] using
     tendsto_eval_div_pow_natDegree_cobounded P
 
-/-- If `p, q : Polynomial ℂ` with `q ≠ 0` and `‖p.eval z / q.eval z‖` is bounded on an unbounded
-set `S ⊆ ℂ`, then `p.natDegree ≤ q.natDegree`. -/
-theorem natDegree_le_of_forall_norm_eval_div_le {p q : Polynomial ℂ} (hq : q ≠ 0)
-    {S : Set ℂ} (hS : ¬ Bornology.IsBounded S) {c : ℝ}
+/-- If `p, q : Polynomial 𝕜` over a normed field `𝕜` with `q ≠ 0` and `‖p.eval z / q.eval z‖` is
+bounded on an unbounded set `S ⊆ 𝕜`, then `p.natDegree ≤ q.natDegree`. -/
+theorem natDegree_le_of_forall_norm_eval_div_le {𝕜 : Type*} [NormedField 𝕜] {p q : Polynomial 𝕜}
+    (hq : q ≠ 0) {S : Set 𝕜} (hS : ¬ Bornology.IsBounded S) {c : ℝ}
     (hc : ∀ z ∈ S, ‖p.eval z / q.eval z‖ ≤ c) :
     p.natDegree ≤ q.natDegree := by
   by_cases hp : p = 0
@@ -111,23 +117,23 @@ theorem natDegree_le_of_forall_norm_eval_div_le {p q : Polynomial ℂ} (hq : q �
   push Not at hlt
   have hlead_p : 0 < ‖p.leadingCoeff‖ := norm_pos_iff.mpr (Polynomial.leadingCoeff_ne_zero.mpr hp)
   have hlead_q : 0 < ‖q.leadingCoeff‖ := norm_pos_iff.mpr (Polynomial.leadingCoeff_ne_zero.mpr hq)
-  have hconst : Tendsto (fun z : ℂ ↦
+  have hconst : Tendsto (fun z : 𝕜 ↦
       ‖p.eval z / z ^ p.natDegree‖ / ‖q.eval z / z ^ q.natDegree‖)
-      (Bornology.cobounded ℂ) (𝓝 (‖p.leadingCoeff‖ / ‖q.leadingCoeff‖)) :=
+      (Bornology.cobounded 𝕜) (𝓝 (‖p.leadingCoeff‖ / ‖q.leadingCoeff‖)) :=
     (tendsto_eval_div_pow_natDegree_cobounded p).norm.div
       (tendsto_eval_div_pow_natDegree_cobounded q).norm hlead_q.ne'
-  have hpow_top : Tendsto (fun z : ℂ ↦ ‖z‖ ^ (p.natDegree - q.natDegree))
-      (Bornology.cobounded ℂ) atTop :=
+  have hpow_top : Tendsto (fun z : 𝕜 ↦ ‖z‖ ^ (p.natDegree - q.natDegree))
+      (Bornology.cobounded 𝕜) atTop :=
     (tendsto_pow_atTop (Nat.sub_ne_zero_of_lt hlt)).comp tendsto_norm_cobounded_atTop
-  have hratio : Tendsto (fun z : ℂ ↦ ‖p.eval z / q.eval z‖) (Bornology.cobounded ℂ) atTop := by
+  have hratio : Tendsto (fun z : 𝕜 ↦ ‖p.eval z / q.eval z‖) (Bornology.cobounded 𝕜) atTop := by
     refine (hconst.pos_mul_atTop (div_pos hlead_p hlead_q) hpow_top).congr' ?_
-    have hqz : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, q.eval z ≠ 0 := by
-      have hq_ne : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, q.eval z / z ^ q.natDegree ≠ 0 :=
+    have hqz : ∀ᶠ z : 𝕜 in Bornology.cobounded 𝕜, q.eval z ≠ 0 := by
+      have hq_ne : ∀ᶠ z : 𝕜 in Bornology.cobounded 𝕜, q.eval z / z ^ q.natDegree ≠ 0 :=
         (tendsto_eval_div_pow_natDegree_cobounded q).eventually_ne
           (Polynomial.leadingCoeff_ne_zero.mpr hq)
       filter_upwards [hq_ne] with z hzd hq0
       exact hzd (by simp [hq0])
-    filter_upwards [Bornology.eventually_ne_cobounded (0 : ℂ), hqz] with z hz hqz
+    filter_upwards [Bornology.eventually_ne_cobounded (0 : 𝕜), hqz] with z hz hqz
     rw [norm_div, norm_div, norm_div, norm_pow, norm_pow]
     have hpow : ‖z‖ ^ p.natDegree = ‖z‖ ^ q.natDegree * ‖z‖ ^ (p.natDegree - q.natDegree) := by
       rw [← pow_add, add_tsub_cancel_of_le hlt.le]
@@ -135,9 +141,9 @@ theorem natDegree_le_of_forall_norm_eval_div_le {p q : Polynomial ℂ} (hq : q �
     have hzn : ‖z‖ ≠ 0 := norm_ne_zero_iff.mpr hz
     have hqn : ‖q.eval z‖ ≠ 0 := norm_ne_zero_iff.mpr hqz
     field_simp [hzn, hqn]
-  obtain ⟨r, -, hr⟩ := (Metric.hasBasis_cobounded_compl_closedBall (0 : ℂ)).eventually_iff.mp
+  obtain ⟨r, -, hr⟩ := (Metric.hasBasis_cobounded_compl_closedBall (0 : 𝕜)).eventually_iff.mp
     (hratio.eventually (eventually_gt_atTop c))
-  refine hS ((Metric.isBounded_closedBall (x := (0 : ℂ)) (r := r)).subset fun z hz ↦ ?_)
+  refine hS ((Metric.isBounded_closedBall (x := (0 : 𝕜)) (r := r)).subset fun z hz ↦ ?_)
   by_contra hnot
   exact not_lt.mpr (hc z hz) (hr hnot)
 
