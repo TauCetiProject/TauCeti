@@ -13,11 +13,13 @@ public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.LinearAlgebra.Eigenspace.EigenPart.Basic
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 
 /-!
 # Weight patterns of endomorphisms
@@ -119,12 +121,13 @@ theorem finrank_normEigenspace [FiniteDimensional K V] (A : End K V) (r : ℝ) :
   have hs (μ : K) : μ ∈ s ↔ A.HasEigenvalue μ ∧ ‖μ‖ = r := by simp [s]
   -- Only the finitely many eigenvalues contribute to the supremum.
   have heq : A.normEigenspace r = ⨆ μ ∈ s, A.eigenspace μ := by
-    refine le_antisymm (normEigenspace_le_iff.2 fun μ hμ ↦ ?_)
-      (iSup₂_le fun μ hμ ↦ ((hs μ).1 hμ).2 ▸ A.eigenspace_le_normEigenspace μ)
-    by_cases h : A.HasEigenvalue μ
-    · exact le_biSup (fun μ ↦ A.eigenspace μ) ((hs μ).2 ⟨h, hμ⟩)
-    · rw [hasEigenvalue_iff, not_not] at h
-      simp [h]
+    rw [normEigenspace_def, iSup_subtype', ← iSup_ne_bot_subtype]
+    refine le_antisymm (iSup_le fun μ ↦ ?_)
+      (iSup₂_le fun μ hμ ↦ ?_)
+    · exact le_biSup (fun μ ↦ A.eigenspace μ)
+        ((hs μ.val).2 ⟨hasEigenvalue_iff.2 μ.property, μ.val.property⟩)
+    · exact le_iSup_of_le ⟨⟨μ, ((hs μ).1 hμ).2⟩,
+        hasEigenvalue_iff.1 ((hs μ).1 hμ).1⟩ le_rfl
   rw [heq, TauCeti.finrank_biSup_eq_sum_finrank_of_iSupIndep A.eigenspaces_iSupIndep]
   refine (finsum_cond_eq_sum_of_cond_iff _ fun {μ} hμ ↦ ?_).symm
   have h : A.HasEigenvalue μ := hasEigenvalue_iff.2 fun h ↦ hμ (by simp [h])
@@ -135,16 +138,7 @@ theorem finrank_normEigenspace [FiniteDimensional K V] (A : End K V) (r : ℝ) :
 theorem normEigenspace_prodMap (A : End K V) (B : End K W) (r : ℝ) :
     normEigenspace (A.prodMap B) r =
       (A.normEigenspace r).prod (B.normEigenspace r) := by
-  refine le_antisymm (normEigenspace_le_iff.2 fun μ hμ ↦ eigenspace_prodMap A B μ ▸
-      Submodule.prod_mono (hμ ▸ A.eigenspace_le_normEigenspace μ)
-        (hμ ▸ B.eigenspace_le_normEigenspace μ)) ?_
-  rw [LinearMap.prod_eq_sup_map, sup_le_iff]
-  constructor
-  all_goals
-    refine Submodule.map_le_iff_le_comap.2 (normEigenspace_le_iff.2 fun μ hμ x hx ↦ ?_)
-    refine Submodule.mem_comap.2 (hμ ▸ eigenspace_le_normEigenspace _ μ ?_)
-    rw [eigenspace_prodMap]
-    simpa using hx
+  simp only [normEigenspace_def, eigenspace_prodMap, TauCeti.iSup_prod_submodule]
 
 /-- A linear equivalence intertwining two endomorphisms carries the norm eigenspaces of the first
 onto those of the second. -/
@@ -197,12 +191,10 @@ theorem finsum_weightPattern [FiniteDimensional K V] {q : ℝ} (hq₀ : 0 < q) (
     A.iSupIndep_normEigenspace.comp
       (zpow_right_injective₀ (Real.sqrt_pos.2 hq₀) (by rwa [ne_eq, Real.sqrt_eq_one]))
   have htop : ⨆ i : ℤ, A.normEigenspace (√q ^ i) = ⊤ := by
+    rw [← iSup_ne_bot_subtype A.eigenspace] at hA
     refine eq_top_iff.2 (hA ▸ iSup_le fun μ ↦ ?_)
-    by_cases h : A.HasEigenvalue μ
-    · obtain ⟨i, hi⟩ := hgeom μ h
-      exact le_iSup_of_le i (hi ▸ A.eigenspace_le_normEigenspace μ)
-    · rw [hasEigenvalue_iff, not_not] at h
-      simp [h]
+    obtain ⟨i, hi⟩ := hgeom μ (hasEigenvalue_iff.2 μ.property)
+    exact le_iSup_of_le i (hi ▸ A.eigenspace_le_normEigenspace μ)
   exact TauCeti.finsum_finrank_eq_finrank_of_isInternal
     (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hind htop)
     (Submodule.finite_ne_bot_of_iSupIndep hind)
@@ -212,8 +204,7 @@ theorem finsum_weightPattern [FiniteDimensional K V] {q : ℝ} (hq₀ : 0 < q) (
 theorem weightPattern_prodMap [FiniteDimensional K V] [FiniteDimensional K W] (A : End K V)
     (B : End K W) (q : ℝ) (i : ℤ) :
     weightPattern (A.prodMap B) q i = A.weightPattern q i + B.weightPattern q i := by
-  rw [weightPattern, normEigenspace_prodMap, (Submodule.prodEquiv _ _).finrank_eq,
-    finrank_prod, weightPattern, weightPattern]
+  rw [weightPattern, normEigenspace_prodMap, Submodule.finrank_prod, weightPattern, weightPattern]
 
 /-- The norm eigenspace of a scalar endomorphism is everything in the norm of the scalar and zero
 elsewhere. -/
