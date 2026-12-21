@@ -67,9 +67,10 @@ types near `p` are read off (Guillemin–Sternberg, Marle).
   (`exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative`). This is the model of
   `TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Torus`, so its convexity charts and local
   cones transport to `M`.
-* **Local convexity.** For the same characters and weights, the point `p` lies in a convexity
-  chart of `μ`, and `μ` maps the neighbourhoods of `p` onto the neighbourhoods of `μ(p)` within the
-  local cone `{η | (η - μ(p))|_𝔨 ∈ cone{-βⱼ}}` of Hilgert, Neeb and Plank
+* **Local convexity.** For characters `χⱼ` and weights `βⱼ` as above, with a chart onto the same
+  model read as a homeomorphism, the point `p` lies in a convexity chart of `μ`, and `μ` maps the
+  neighbourhoods of `p` onto the neighbourhoods of `μ(p)` within the local cone
+  `{η | (η - μ(p))|_𝔨 ∈ cone{-βⱼ}}` of Hilgert, Neeb and Plank
   (`exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative`).
 
 The global convexity of moment maps of proper torus actions, read off these convexity charts, is in
@@ -86,8 +87,8 @@ The following declarations are in the namespace `TauCeti.CotangentBundle`.
 * `exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative`: the symplectic chart
   onto the model `G ×_K (𝔪* × ℂⁿ)` in weight coordinates, with the moment map and the stabilizers
   in it.
-* `exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative`: the same chart, with
-  a convexity chart of `μ` at `p` and the local cone of `μ` at `p`.
+* `exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative`: a chart onto the same
+  model, as a homeomorphism, with a convexity chart of `μ` at `p` and the local cone of `μ` at `p`.
 
 ## References
 
@@ -420,8 +421,9 @@ theorem exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative
   rw [and_comm, hstab, L.apply_symm_apply, Subgroup.coe_subtype]
 
 include hσ hσG hμ in
-/-- The symplectic chart of `exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative`,
-read as a homeomorphism, before its convexity chart and local cone are read off. -/
+/-- The conclusions of `exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative`
+without the symplectic one, with the chart read as a homeomorphism, before its convexity chart and
+local cone are read off. -/
 private theorem exists_openPartialHomeomorph_characterRotationAction_aux (hσc : σ.IsClosed) :
     haveI : T2Space G := I.t2Space_of_lieGroup ∞
     have h𝔤 : (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule = ⊤ :=
@@ -496,8 +498,8 @@ of the local model `G ×_K (𝔪* × ℂⁿ)`, with `K` acting on `ℂⁿ` by `z
   the same weights `βⱼ`: the image of the weight model `μ_β` is the cone spanned by the `-βⱼ`
   (`TauCeti.range_weightMomentMap`).
 
-The chart `Φ` is the symplectomorphism of
-`exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative`, read as a homeomorphism.
+The statement records `Φ` only as a homeomorphism; the symplectic chart with the same moment map
+and stabilizer formulas is `exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative`.
 Neither `G` nor `M` need be compact. -/
 theorem exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative
     (hσc : σ.IsClosed) :
