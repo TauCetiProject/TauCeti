@@ -102,6 +102,25 @@ structure IsOrthogonalityMeasure (μ : Measure ℝ) : Prop where
   /-- The support of `μ` is infinite. -/
   support_infinite : μ.support.Infinite
 
+namespace IsOrthogonalityMeasure
+
+variable {μ : Measure ℝ}
+
+/-- An orthogonality measure is not carried by a finite set. -/
+theorem not_ae_mem_finset (hμ : IsOrthogonalityMeasure μ) (S : Finset ℝ) :
+    ¬ ∀ᵐ x ∂μ, x ∈ S := fun h ↦
+  hμ.support_infinite (S.finite_toSet.subset
+    (Measure.support_subset_of_isClosed S.finite_toSet.isClosed h))
+
+/-- An interval `[a, b]` carrying an orthogonality measure is nondegenerate. -/
+theorem lt_of_ae_mem_Icc (hμ : IsOrthogonalityMeasure μ) {a b : ℝ}
+    (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) : a < b := by
+  by_contra h
+  refine hμ.not_ae_mem_finset {a} (hab.mono fun x hx ↦ ?_)
+  simpa using le_antisymm (hx.2.trans (not_lt.1 h)) hx.1
+
+end IsOrthogonalityMeasure
+
 /-- The pairing `⟨p, q⟩ = ∫ p(x) q(x) dμ(x)` of two real polynomials with respect to a measure
 `μ` on `ℝ`. -/
 noncomputable def pairing (μ : Measure ℝ) (p q : ℝ[X]) : ℝ :=

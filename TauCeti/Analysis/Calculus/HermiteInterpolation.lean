@@ -14,6 +14,7 @@ import Mathlib.Algebra.Polynomial.HasseDeriv
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Calculus.LocalExtr.Rolle
 
 /-!
@@ -41,6 +42,10 @@ multiplicities (`TauCeti.exists_iteratedDerivWithin_eq_zero`) to
 ## Main results
 
 * `TauCeti.exists_sub_eval_eq_hermite`: the error formula of Hermite interpolation.
+* `TauCeti.exists_sub_eval_eq_mul_prod_sq`: the error formula of Hermite interpolation of values
+  and first derivatives at distinct nodes, and
+  `TauCeti.exists_sub_eval_eq_mul_prod_sq_of_mem_Ioo`: with an interior intermediate point at
+  interior points, for interior nodes.
 * `TauCeti.exists_sub_eval_hermiteCubic_eq`, `TauCeti.abs_sub_eval_hermiteCubic_le`: the error of
   cubic Hermite interpolation and its uniform bound.
 
@@ -167,6 +172,82 @@ theorem exists_sub_eval_eq_hermite {ι : Type*} {s : Finset ι} {v : ι → ℝ}
     zero_add] at hξq
   have hN! : (N.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr N.factorial_ne_zero
   exact ⟨ξ, hξ, by rw [hξq, mul_div_cancel_right₀ _ hN!, div_mul_cancel₀ _ h0]⟩
+
+section DoubleNodes
+
+open Set
+open scoped Nat
+
+/-- **The error of Hermite interpolation with double nodes.** Let `H` of degree less than `2n`
+match the values and first derivatives of `f` at `n` distinct nodes of `[c, d] ⊆ [a, b]`, with
+`f` of class `C^{2n}` on `[a, b]`. At every `t ∈ [c, d]`,
+`f(t) - H(t) = f⁽²ⁿ⁾(ξ) / (2n)! · ∏ (t - x_i)²` for some `ξ ∈ [c, d]`, the derivatives being
+taken within `[a, b]`. -/
+theorem exists_sub_eval_eq_mul_prod_sq {n : ℕ} {x : Fin n → ℝ} (hx : Function.Injective x)
+    {a b c d : ℝ} (hcd : c < d) (hsub : Icc c d ⊆ Icc a b)
+    (hxcd : ∀ i, x i ∈ Icc c d) {f : ℝ → ℝ} (hf : ContDiffOn ℝ (2 * n : ℕ) f (Icc a b))
+    {H : ℝ[X]} (hH : H.degree < (2 * n : ℕ)) (hHv : ∀ i, H.eval (x i) = f (x i))
+    (hHd : ∀ i, H.derivative.eval (x i) = iteratedDerivWithin 1 f (Icc a b) (x i))
+    {t : ℝ} (ht : t ∈ Icc c d) :
+    ∃ ξ ∈ Icc c d, f t - H.eval t =
+      iteratedDerivWithin (2 * n) f (Icc a b) ξ / (2 * n)! * (∏ i, (t - x i)) ^ 2 := by
+  have hab : a < b :=
+    (hsub (left_mem_Icc.2 hcd.le)).1.trans_lt (hcd.trans_le (hsub (right_mem_Icc.2 hcd.le)).2)
+  have hu := uniqueDiffOn_Icc hcd
+  have hu' := uniqueDiffOn_Icc hab
+  have hsum : (∑ i ∈ (Finset.univ : Finset (Fin n)), (fun _ ↦ 2 : Fin n → ℕ) i) = 2 * n := by
+    simp [mul_comm]
+  have hfit : ∀ i ∈ (Finset.univ : Finset (Fin n)), ∀ k < (fun _ ↦ 2 : Fin n → ℕ) i,
+      iteratedDerivWithin k f (Icc c d) (x i) = (derivative^[k] H).eval (x i) := by
+    intro i _ k hk
+    interval_cases k
+    · simp [hHv]
+    · have hn : (1 : ℕ) ≤ 2 * n := by have := i.pos; omega
+      rw [hf.iteratedDerivWithin_eq_of_subset (by exact_mod_cast hn) hsub hu hu' (hxcd i),
+        ← hHd i]
+      simp
+  obtain ⟨ξ, hξ, he⟩ := exists_sub_eval_eq_hermite (s := Finset.univ) hx.injOn
+    (fun _ ↦ 2) (fun i _ ↦ hxcd i) (f := f) (hsum ▸ hf.mono hsub) (p := H) (hsum ▸ hH) hfit ht
+  refine ⟨ξ, hξ, ?_⟩
+  rw [he, hsum, hf.iteratedDerivWithin_eq_of_subset le_rfl hsub hu hu' hξ, Finset.prod_pow]
+
+/-- **The error of Hermite interpolation with interior double nodes.** With the nodes in
+`(a, b)` and the hypotheses of `TauCeti.exists_sub_eval_eq_mul_prod_sq` on `[a, b]`, at every
+`t ∈ [a, b]` the error is `f⁽²ⁿ⁾(ξ) / (2n)! · ∏ (t - x_i)²` for some `ξ ∈ [a, b]`, and `ξ` can be
+taken in `(a, b)` when `t` is. -/
+theorem exists_sub_eval_eq_mul_prod_sq_of_mem_Ioo {n : ℕ} {x : Fin n → ℝ}
+    (hx : Function.Injective x) {a b : ℝ} (hab : a < b) (hxab : ∀ i, x i ∈ Ioo a b) {f : ℝ → ℝ}
+    (hf : ContDiffOn ℝ (2 * n : ℕ) f (Icc a b)) {H : ℝ[X]} (hH : H.degree < (2 * n : ℕ))
+    (hHv : ∀ i, H.eval (x i) = f (x i))
+    (hHd : ∀ i, H.derivative.eval (x i) = iteratedDerivWithin 1 f (Icc a b) (x i))
+    {t : ℝ} (ht : t ∈ Icc a b) :
+    ∃ ξ ∈ Icc a b, (t ∈ Ioo a b → ξ ∈ Ioo a b) ∧ f t - H.eval t =
+      iteratedDerivWithin (2 * n) f (Icc a b) ξ / (2 * n)! * (∏ i, (t - x i)) ^ 2 := by
+  by_cases hto : t ∈ Ioo a b
+  · -- a closed subinterval of `(a, b)` containing `t` and the nodes
+    let T := insert t (Finset.univ.image x)
+    have hT : T.Nonempty := Finset.insert_nonempty _ _
+    have hTab (s : ℝ) (hs : s ∈ T) : s ∈ Ioo a b := by
+      rcases Finset.mem_insert.1 hs with rfl | hs
+      · exact hto
+      · obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hs
+        exact hxab i
+    have hc := hTab _ (T.min'_mem hT)
+    have hd := hTab _ (T.max'_mem hT)
+    have hcT (s : ℝ) (hs : s ∈ T) : s ∈ Icc ((a + T.min' hT) / 2) ((b + T.max' hT) / 2) :=
+      ⟨by linarith [T.min'_le s hs, hc.1], by linarith [T.le_max' s hs, hd.2]⟩
+    have hsub : Icc ((a + T.min' hT) / 2) ((b + T.max' hT) / 2) ⊆ Ioo a b :=
+      fun y hy ↦ ⟨by linarith [hy.1, hc.1], by linarith [hy.2, hd.2]⟩
+    obtain ⟨ξ, hξ, he⟩ := exists_sub_eval_eq_mul_prod_sq hx
+      (by linarith [hc.1, hd.2, T.min'_le _ (T.max'_mem hT)]) (hsub.trans Ioo_subset_Icc_self)
+      (fun i ↦ hcT _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_univ i))))
+      hf hH hHv hHd (hcT t (Finset.mem_insert_self _ _))
+    exact ⟨ξ, Ioo_subset_Icc_self (hsub hξ), fun _ ↦ hsub hξ, he⟩
+  · obtain ⟨ξ, hξ, he⟩ := exists_sub_eval_eq_mul_prod_sq hx hab subset_rfl
+      (fun i ↦ Ioo_subset_Icc_self (hxab i)) hf hH hHv hHd ht
+    exact ⟨ξ, hξ, fun h ↦ absurd h hto, he⟩
+
+end DoubleNodes
 
 /-- **The error of cubic Hermite interpolation.** If `f` is four times continuously
 differentiable on `[a, b]` and `p` is the cubic Hermite interpolant of the values and derivatives
