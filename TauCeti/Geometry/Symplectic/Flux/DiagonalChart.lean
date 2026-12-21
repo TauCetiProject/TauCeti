@@ -67,9 +67,9 @@ the path of graphs of `t θ_p` is the path of graphs of a diffeotopy, and every 
 diffeotopy parametrizing its graphs, is the identity outside `K`
 (`Diffeomorph.eventually_exists_diffeotopy_symm_section_smul_eq_graph_of_isCompact`): where `t θ_p`
 vanishes, the chart carries its graph to the diagonal
-(`Diffeomorph.symm_section_eq_iff_val_eq_zero`). So on a compact manifold, for a closed one-form
-`θ` and `c` near `0`, the path of graphs of `t c θ` is a path of symplectomorphisms with flux
-`-c [θ]` (`Diffeomorph.eventually_exists_diffeotopy_flux_eq_neg`).
+(`Diffeomorph.symm_section_eq_iff_val_eq_zero`). The fluxes of these paths, for small multiples
+`c θ` of a closed one-form, are computed in
+`TauCeti.Geometry.Symplectic.Flux.CompactSupport.DiagonalChart`.
 
 Conversely, symplectic maps near the identity are endpoints of such paths. Let `k_p`, `p ∈ P`, be a
 smooth family of maps of `M` with `k_{p₀} = id`. Near `p₀` the chart reads the graph of `k_p` as
@@ -105,8 +105,6 @@ topology, with no family, see `TauCeti.Geometry.Symplectic.Flux.DiagonalChart.We
 * `Diffeomorph.eventually_exists_diffeotopy_symm_section_smul_eq_graph_of_isCompact`: the same on
   any manifold for a family vanishing outside a fixed compact set `K`, with every map of the path
   the identity outside `K`.
-* `Diffeomorph.eventually_exists_diffeotopy_flux_eq_neg`: for small multiples `c θ` of a closed
-  one-form the path of graphs exists, and has flux `-c [θ]`.
 
 ## References
 
@@ -509,42 +507,5 @@ theorem eventually_exists_diffeotopy_symm_section_smul_eq_graph [FiniteDimension
   (φ.eventually_exists_diffeotopy_symm_section_smul_eq_graph_of_isCompact hφ₀ hφσ hθ hθ₀
     isCompact_univ (.of_forall fun _ x hx ↦ absurd (mem_univ x) hx)).mono
     fun _ ⟨hV, F, G, hgr, _⟩ ↦ ⟨hV, F, G, hgr⟩
-
-/-- **The path of graphs of a small multiple has flux minus its class.** Let `M` be compact and
-let `φ : U ≃ V` be a Weinstein chart of the diagonal for a closed two-form `σ`, sending `(x, x)` to
-the zero covector at `x` and pulling `ω` back to `pr₂^* σ - pr₁^* σ`. For a closed one-form `θ`
-and every `c` near `0`, the images of the graphs of `t c θ`, `t ∈ [0, 1]`, are the graphs of a
-path `h_t` of diffeomorphisms preserving `σ`, and the flux of `h` is `-c [θ]`. -/
-theorem eventually_exists_diffeotopy_flux_eq_neg [FiniteDimensional ℝ E] [I.Boundaryless]
-    [CompactSpace M] [T2Space M]
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
-    (hφσ : SmoothForm.mpullback φ φ.contMDiff
-        (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
-          (CotangentBundle.symplecticForm I M)) =
-      SmoothForm.mpullback (Subtype.val : U → M × M) contMDiff_subtypeVal (-σ.twistedProd σ))
-    (hσ : σ ∈ closedForms I M 2) (θ : closedForms I M 1) :
-    ∀ᶠ c in 𝓝 (0 : ℝ), ∃ (hV : ∀ (t : unitInterval) x, TotalSpace.mk' (E →L[ℝ] ℝ) x
-        (SmoothForm.degreeOneEquiv ((t : ℝ) • c • θ.val) x) ∈ V) (F G : TauCeti.Diffeotopy I ∞ M),
-      (∀ t x, (φ.symm ⟨_, hV t x⟩ : M × M) = (F (t, x), G (t, F (t, x)))) ∧
-      (∀ t, SmoothForm.mpullback (G.timeSlice t) (G.timeSlice t).contMDiff σ = σ) ∧
-      ∃ hG : G.final ∈ SmoothForm.diffeomorphStabilizer σ,
-        G.flux ⟨σ, hσ⟩ hG = -(c • deRhamCohomology.mk I 1 θ) := by
-  filter_upwards [φ.eventually_exists_diffeotopy_symm_section_smul_eq_graph hφ₀ hφσ
-    (θ := fun c : ℝ ↦ c • θ.val) (CotangentBundle.contMDiff_smul_section θ.val) (zero_smul ℝ _)]
-    with c ⟨hV, F, G, hgraph⟩
-  have hθ : (c • θ).val.IsClosed :=
-    (SmoothForm.isClosed_def _).mpr ((mem_closedForms I _).mp (c • θ).property)
-  have hslice := φ.mpullback_timeSlice_eq_of_symm_section_smul_eq_graph hφσ (θ := (c • θ).val) hθ
-    (fun t x ↦ by simpa only [Submodule.coe_smul] using hV t x) (F := F) (G := G)
-    (fun t x ↦ by simpa only [Submodule.coe_smul] using hgraph t x)
-  have hG : G.final ∈ SmoothForm.diffeomorphStabilizer σ := by
-    rw [SmoothForm.mem_diffeomorphStabilizer, TauCeti.Diffeotopy.final_def]
-    exact hslice 1
-  refine ⟨hV, F, G, hgraph, hslice, hG, ?_⟩
-  rw [← map_smul]
-  exact φ.flux_eq_neg_of_symm_section_smul_eq_graph hφσ hσ (θ := c • θ)
-    (fun t x ↦ by simpa only [Submodule.coe_smul] using hV t x)
-    (fun t x ↦ by simpa only [Submodule.coe_smul] using hgraph t x) hG
 
 end Diffeomorph
