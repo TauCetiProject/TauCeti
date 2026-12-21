@@ -22,6 +22,8 @@ without a global support assumption.
 In particular, for `N = 2` this supplies smooth approximations of a twice continuously
 differentiable function with simultaneous control of its value, gradient and Hessian on a
 localized state region. No third derivative of the original function is required.
+For `N = 1`, `ContDiff.exists_contDiff_hasCompactSupport_tendstoUniformly_fderiv` states the
+conclusion with the map and its derivative in place of iterated derivatives.
 
 A `C¹` map whose derivative is bounded is, together with its derivative, the pointwise limit of
 smooth compactly supported maps whose values are bounded by `‖f x‖ + 1` and whose derivatives are
@@ -93,6 +95,30 @@ theorem ContDiff.exists_contDiff_hasCompactSupport_tendstoUniformly_iteratedFDer
   · intro k hk
     exact hfc.tendstoUniformly_iteratedFDeriv_normed_convolution hf
       (ContDiffBump.tendsto_rOut_shrinking hδ) hk
+
+/-- Compactly supported `C¹` data are the uniform limit of smooth maps whose derivatives converge
+uniformly, all supported in one compact subset of any prescribed open neighborhood of the
+support. -/
+theorem ContDiff.exists_contDiff_hasCompactSupport_tendstoUniformly_fderiv
+    (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) {U : Set E}
+    (hU : IsOpen U) (hfU : tsupport f ⊆ U) :
+    ∃ (g : ℕ → E → F) (K : Set E), IsCompact K ∧ K ⊆ U ∧
+      (∀ n, ContDiff ℝ ∞ (g n) ∧ tsupport (g n) ⊆ K) ∧ TendstoUniformly g f atTop ∧
+      TendstoUniformly (fun n ↦ fderiv ℝ (g n)) (fderiv ℝ f) atTop := by
+  obtain ⟨g, K, hK, hKU, hg, hconv⟩ :=
+    hf.exists_contDiff_hasCompactSupport_tendstoUniformly_iteratedFDeriv hfc hU hfU
+  refine ⟨g, K, hK, hKU, hg, ?_, ?_⟩
+  · have := (ContinuousMultilinearMap.apply ℝ (fun _ : Fin 0 ↦ E) F
+      (fun _ ↦ 0)).uniformContinuous.comp_tendstoUniformly (hconv 0 (by norm_num))
+    simpa [Function.comp_def, iteratedFDeriv_zero_apply] using this
+  · have := (continuousMultilinearCurryFin1 ℝ E F).isometry.uniformContinuous.comp_tendstoUniformly
+      (hconv 1 le_rfl)
+    have hc (u : E → F) : (continuousMultilinearCurryFin1 ℝ E F) ∘ iteratedFDeriv ℝ 1 u =
+        fderiv ℝ u := by
+      funext x
+      ext v
+      simp [iteratedFDeriv_one_apply]
+    simpa only [hc] using this
 
 /-- On a compact subset of an open domain, `C^N` data have smooth approximants converging
 uniformly in every derivative through order `N`. All approximants have support in one compact
