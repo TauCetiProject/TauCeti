@@ -48,8 +48,8 @@ presheaf `(f^* P).toPresheaf` over every open `V ⊆ X` with `f(V) ⊆ W`, by ta
 the images of the compact subsets of `V` (`TopCat.KPresheaf.toPresheafPullbackMap`). For an
 embedding `f`, with `W` inside the range of `f` and `V = f⁻¹(W)`, this is an isomorphism
 (`TopCat.KPresheaf.isIso_toPresheafPullbackMap`): the compact subsets of `V` and of `W` correspond
-under `f`. In particular the presheaf of a K-presheaf, restricted to an open subspace, is the
-presheaf of its pullback.
+under `f`. In particular the presheaf of a K-presheaf, restricted along an open embedding, is the
+presheaf of its pullback (`TopCat.KPresheaf.toPresheafPullbackIso`).
 
 ## References
 
@@ -164,6 +164,30 @@ theorem isIso_toPresheafPullbackMap (hf : Topology.IsEmbedding f) (h : f '' V �
   ((((P.isLimitKRestrictCone W).whiskerEquivalence
     (compactsInsideOrderIso f hf h hW hV).equivalence.op).conePointUniqueUpToIso
       (((pullback f).obj P).isLimitKRestrictCone V))).isIso_hom
+
+/-- **The presheaf of a K-presheaf, restricted along an open embedding, is the presheaf of its
+pullback.** For an open embedding `f : X ⟶ Y`, the sections of `P.toPresheaf` over `f(V)` are the
+sections of `(f^* P).toPresheaf` over `V`, naturally in the open set `V ⊆ X`; the components are
+`TopCat.KPresheaf.toPresheafPullbackMap`. -/
+noncomputable def toPresheafPullbackIso (hf : Topology.IsOpenEmbedding f) :
+    hf.isOpenMap.functor.op ⋙ P.toPresheaf ≅ ((pullback f).obj P).toPresheaf :=
+  NatIso.ofComponents
+    (fun V ↦
+      have := isIso_toPresheafPullbackMap f P hf.isEmbedding (V := V.unop)
+        (W := hf.isOpenMap.functor.obj V.unop) Set.Subset.rfl (Set.image_subset_range _ _)
+        (hf.injective.preimage_image _).le
+      asIso (toPresheafPullbackMap f P (V := V.unop) Set.Subset.rfl))
+    fun i ↦ toPresheaf_map_toPresheafPullbackMap f P _ i.unop Set.Subset.rfl Set.Subset.rfl
+
+/-- The component on a compact `K ⊆ V` of the image of a section under
+`TopCat.KPresheaf.toPresheafPullbackIso` is the component of the section on `f(K)`. -/
+@[reassoc (attr := simp)]
+theorem toPresheafPullbackIso_hom_app_kRestrict (hf : Topology.IsOpenEmbedding f) (V : Opens X)
+    (K : Compacts X) (hK : (K : Set X) ⊆ V) :
+    (toPresheafPullbackIso f P hf).hom.app (op V) ≫ ((pullback f).obj P).kRestrict V K hK =
+      P.kRestrict (hf.isOpenMap.functor.obj V) (Compacts.map f f.hom.continuous K)
+        (Set.image_mono hK) :=
+  toPresheafPullbackMap_kRestrict f P (V := V) Set.Subset.rfl K hK
 
 end ToPresheaf
 

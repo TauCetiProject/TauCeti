@@ -48,26 +48,27 @@ along `Z` with the compact-cover Čech cohomology of the K-sheaf `H^0 F` on `Z�
 (`TauCeti.localHomologyIsoCompactCoverCechCohomology`).
 
 The K-sheaf `H^0 F` vanishes at the point `∞`, and its pullback to `Z` is the restriction to `Z` of
-the K-sheaf `K ↦ Hₙ(M, M ∖ K)` of `M`, which on a manifold without boundary is the orientation
-sheaf `o_M`, and on a manifold with boundary the orientation sheaf relative to the boundary,
-`o_(M rel ∂)`. Compact-cover Čech cohomology on the compact space `Z⁺` is open-cover Čech
+the local homology K-sheaf `𝓗ₙ : K ↦ Hₙ(M, M ∖ K)` of `M`. On a manifold without boundary `𝓗ₙ` is
+the orientation sheaf `o_M`; on a manifold with boundary it is a model for the orientation sheaf
+relative to the boundary, `o_(M rel ∂)`, but its identification with `j_! o_(M ∖ ∂M)` is not proved
+here. Compact-cover Čech cohomology on the compact space `Z⁺` is open-cover Čech
 cohomology of the sheaf of `H^0 F` (Pardon, Lemma A.4.11), which, as this sheaf vanishes at `∞`, is
 Čech cohomology with compact supports on `Z` (Pardon, Lemma A.4.7). This gives Pardon's
 closed-subset duality
 
-`H_k(M, M ∖ Z) ≅ H^q_c(Z; o_M|_Z)` for `k + q = n`
+`H_k(M, M ∖ Z) ≅ H^q_c(Z; 𝓗ₙ|_Z)` for `k + q = n`
 
 (`TauCeti.localHomologyIsoCompactSupportCechCohomology`, Pardon's Lemma A.6.4 without the boundary
-part `N`), where `o_M|_Z` is the sheaf on `Z` of the pullback to `Z` of the local homology K-sheaf
-`K ↦ Hₙ(M, M ∖ K)`.
+part `N`), where `𝓗ₙ|_Z` is the sheaf on `Z` of the pullback to `Z` of the local homology K-sheaf
+`𝓗ₙ`.
 
 ## Main definitions
 
 * `TauCeti.localHomologyIsoCompactCoverCechCohomology`: local homology along a closed set is
   compact-cover Čech cohomology on its one-point compactification.
 * `TauCeti.localHomologyIsoCompactSupportCechCohomology`: local homology along a closed set is Čech
-  cohomology with compact supports of the set, with coefficients in the restriction of the
-  orientation sheaf.
+  cohomology with compact supports of the set, with coefficients in the pullback to the set of
+  the local homology K-sheaf.
 
 ## Main results
 
@@ -250,36 +251,31 @@ private theorem isHomeomorph_onePointRangeHom : IsHomeomorph (onePointRangeHom Z
     ⟨OnePoint.isOpenEmbedding_coe.isEmbedding.codRestrict _ _,
       fun ⟨_, z, hz⟩ ↦ ⟨z, Subtype.ext hz⟩⟩
 
-/-- The restriction to the open copy of `Z` of the presheaf of a K-presheaf `G` on `Z⁺`, read on
-`Z`, is the presheaf of the pullback of `G` along `Z → Z⁺`: a section over `V` is sent to the
-section whose component on a compact `K ⊆ Z` is its component on the image of `K`. -/
-private noncomputable def onePointRangeRestrictHom {C : Type*} [Category* C]
-    [HasLimitsOfSize.{w, w} C] (G : TopCat.KPresheaf C (TopCat.of (OnePoint Z))) :
-    (onePointRange Z).isOpenEmbedding.isOpenMap.functor.op ⋙ G.toPresheaf ⟶
-      (TopCat.Presheaf.pushforward C (onePointRangeHom Z)).obj
-        ((TopCat.KPresheaf.pullback (onePointCoe Z)).obj G).toPresheaf where
-  app V := G.toPresheafPullbackMap (onePointCoe Z)
-    (V := (Opens.map (onePointRangeHom Z)).obj V.unop)
-    (W := (onePointRange Z).isOpenEmbedding.isOpenMap.functor.obj V.unop)
-    (by rintro _ ⟨z, hz, rfl⟩; exact ⟨_, hz, rfl⟩)
-  naturality _ _ i := G.toPresheaf_map_toPresheafPullbackMap (onePointCoe Z)
-    ((onePointRange Z).isOpenEmbedding.isOpenMap.functor.map i.unop)
-    ((Opens.map (onePointRangeHom Z)).map i.unop) _ _
+/-- The image in `Z⁺` of the preimage in `Z` of an open subset of the open copy of `Z` is that
+subset, read in `Z⁺`. -/
+private def onePointRangeFunctorIso :
+    Opens.map (onePointRangeHom Z) ⋙
+        IsOpenMap.functor (f := onePointCoe Z) OnePoint.isOpenEmbedding_coe.isOpenMap ≅
+      (onePointRange Z).isOpenEmbedding.isOpenMap.functor :=
+  NatIso.ofComponents fun V ↦ eqToIso <| Opens.ext <| by
+    ext x
+    constructor
+    · rintro ⟨z, hz, rfl⟩
+      exact ⟨_, hz, rfl⟩
+    · rintro ⟨⟨_, z, rfl⟩, hz, rfl⟩
+      exact ⟨z, hz, rfl⟩
 
-/-- The restriction map `onePointRangeRestrictHom` is an isomorphism: the compact subsets of `Z`
-are those of `Z⁺` inside the open copy of `Z`. -/
-private theorem isIso_onePointRangeRestrictHom {C : Type*} [Category* C]
+/-- The restriction to the open copy of `Z` of the presheaf of a K-presheaf `G` on `Z⁺`, read on
+`Z`, is the presheaf of the pullback of `G` along `Z → Z⁺`: this is
+`TopCat.KPresheaf.toPresheafPullbackIso` for the open embedding `Z → Z⁺`. -/
+private noncomputable def onePointRangeRestrictIso {C : Type*} [Category* C]
     [HasLimitsOfSize.{w, w} C] (G : TopCat.KPresheaf C (TopCat.of (OnePoint Z))) :
-    IsIso (onePointRangeRestrictHom Z G) := by
-  have (V : (Opens _)ᵒᵖ) : IsIso ((onePointRangeRestrictHom Z G).app V) :=
-    G.isIso_toPresheafPullbackMap (onePointCoe Z) OnePoint.isOpenEmbedding_coe.isEmbedding _
-      (by rintro _ ⟨v, -, rfl⟩; exact v.property)
-      (by
-        rintro z ⟨v, hv, hvz⟩
-        have hv' : v = onePointRangeHom Z z := Subtype.ext hvz
-        have : onePointRangeHom Z z ∈ V.unop := hv' ▸ hv
-        exact this)
-  exact NatIso.isIso_of_isIso_app _
+    (onePointRange Z).isOpenEmbedding.isOpenMap.functor.op ⋙ G.toPresheaf ≅
+      (TopCat.Presheaf.pushforward C (onePointRangeHom Z)).obj
+        ((TopCat.KPresheaf.pullback (onePointCoe Z)).obj G).toPresheaf :=
+  Functor.isoWhiskerRight (NatIso.op (onePointRangeFunctorIso Z)) G.toPresheaf ≪≫
+    Functor.isoWhiskerLeft (Opens.map (onePointRangeHom Z)).op
+      (TopCat.KPresheaf.toPresheafPullbackIso (onePointCoe Z) G OnePoint.isOpenEmbedding_coe)
 
 variable {Λ : Type w} [Ring Λ] (N : ModuleCat.{w} Λ)
 
@@ -296,13 +292,9 @@ private theorem comp_localChainKPresheaf_onePointPreimage (p : ℤ) :
     localChainKPresheaf N ((Compacts.coeOrderHom _).comp
       ⟨Compacts.map _ continuous_subtypeVal, Compacts.map_mono _ _⟩) p
   congr 1
-  ext K x
+  ext K : 2
   rw [OrderHom.comp_coe, Function.comp_apply, onePointPreimage_eq_image]
-  constructor
-  · rintro ⟨z, ⟨z', hz', hz'z⟩, rfl⟩
-    exact ⟨z', hz', congrArg Subtype.val (OnePoint.coe_injective hz'z)⟩
-  · rintro ⟨z, hz, rfl⟩
-    exact ⟨z, ⟨z, hz, rfl⟩, rfl⟩
+  exact congrArg (Subtype.val '' ·) (OnePoint.coe_injective.preimage_image (K : Set Z))
 
 /-- The pullback to `Z` of the K-sheaf `K ↦ Hₙ(M, M ∖ (K ∩ Z))` on `Z⁺` is the restriction to
 `Z` of the local homology K-sheaf `K ↦ Hₙ(M, M ∖ K)` of `M`. -/
@@ -329,10 +321,11 @@ variable {Z}
 `Hₖ(M, M ∖ {x})` at every point of `Z` vanishes for `k ≠ n` and `Hₖ(M, M ∖ K)` vanishes for every
 compact `K ⊆ M` and every `k > m`, as on a topological `n`-manifold with or without boundary
 (with `m = n`). Then for `k + q = n` the local homology `Hₖ(M, M ∖ Z)` is the degree `q` Čech
-cohomology with compact supports of `Z` with coefficients in the restriction to `Z` of the sheaf of
-`K ↦ Hₙ(M, M ∖ K)`, the orientation sheaf of `M` (relative to the boundary, if `M` has one):
+cohomology with compact supports of `Z` with coefficients in the sheaf of the pullback to `Z` of
+the local homology K-sheaf `𝓗ₙ : K ↦ Hₙ(M, M ∖ K)` (on a manifold without boundary, the
+orientation sheaf `o_M`):
 
-`Hₖ(M, M ∖ Z) ≅ H^q_c(Z; o_M|_Z)`. -/
+`Hₖ(M, M ∖ Z) ≅ H^q_c(Z; 𝓗ₙ|_Z)`. -/
 noncomputable def localHomologyIsoCompactSupportCechCohomology [T2Space M]
     [WeaklyLocallyCompactSpace M] (hZ : IsClosed Z) {n m : ℕ}
     (hx : ∀ x ∈ Z, ∀ {k : ℕ}, k ≠ n → IsZero (localHomology N {x} k))
@@ -359,12 +352,11 @@ noncomputable def localHomologyIsoCompactSupportCechCohomology [T2Space M]
         (((ComplexShape.embeddingUpIntLE n).extendFunctor _).map_isZero
           (onePointPreimage_singleton_infty (Z := Z) ▸ isZero_localChainComplex_empty N))
     | coe z => exact (hx ⟨z, rfl⟩).elim
-  have := isIso_onePointRangeRestrictHom Z G
   have := (onePointRange Z).isIso_compactSupportCechCohomologyExtend q G.toPresheaf hGs hstalk
   have := Topology.isIso_compactSupportCechCohomologyToCech_app_sheaf q ⟨G.toPresheaf, hGs⟩
   have hprop := (isHomeomorph_onePointRangeHom Z).isProperMap
   have := TopCat.Hom.isIso_compactSupportCechCohomologyPullback_of_finite_fibers
-    (onePointRangeHom Z) q (onePointRangeRestrictHom Z G)
+    (onePointRangeHom Z) q (onePointRangeRestrictIso Z G).hom
     ((hG.pullback (f := onePointCoe Z) OnePoint.coe_injective).isSheaf_toPresheaf) hprop
     fun _ ↦ (subsingleton_singleton.preimage (isHomeomorph_onePointRangeHom Z).injective).finite
   exact localHomologyIsoCompactCoverCechCohomology N hZ hx hK h ≪≫
@@ -373,7 +365,7 @@ noncomputable def localHomologyIsoCompactSupportCechCohomology [T2Space M]
     (asIso ((Topology.compactSupportCechCohomologyToCech _ _ q).app G.toPresheaf)).symm ≪≫
     (asIso ((onePointRange Z).compactSupportCechCohomologyExtend q G.toPresheaf)).symm ≪≫
     asIso (TopCat.Hom.compactSupportCechCohomologyPullback (onePointRangeHom Z) q
-      (onePointRangeRestrictHom Z G) hprop) ≪≫
+      (onePointRangeRestrictIso Z G).hom hprop) ≪≫
     (Topology.compactSupportCechCohomology _ _ q).mapIso
       (TopCat.KPresheaf.toPresheafFunctor.mapIso (pullbackOnePointCoeHomologyIso Z N n))
 
