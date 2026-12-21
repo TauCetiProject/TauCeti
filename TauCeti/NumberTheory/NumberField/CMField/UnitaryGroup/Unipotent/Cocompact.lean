@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Splitting
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.IsotropicSplitting
 
@@ -31,6 +32,9 @@ elements (`TauCeti.IsotropicSplitting.continuous_unipotent`).
   `TauCeti.IsotropicSplitting.continuous_adelicLineShift`: so does the line shift `n_u(a)`.
 * `TauCeti.IsotropicSplitting.exists_isCompact_adelicUnipotent_mul_mem`: the rational unipotent
   elements are cocompact in the unipotent radical.
+* `TauCeti.IsotropicSplitting.exists_isCompact_rationalPoints_subgroupOf_mul_eq_univ`: the same for
+  the subgroup `N` of the unipotent elements (`TauCeti.adelicUnipotentRadical`): there is a compact
+  `C ⊆ N` with `(Γ_V ∩ N) C = N`.
 
 ## Attribution
 
@@ -40,13 +44,17 @@ Ported from `New.Space.Splitting.exists_isCompact_rat_mul_radicalElement_mem` in
 ring is a single ring and the compact sets come from a covolume-one lattice; here they come
 entrywise from the compactness of `𝔸[E] / E`
 (`TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_sub_algebraMap_mem`).
+`TauCeti.IsotropicSplitting.exists_isCompact_rationalPoints_subgroupOf_mul_eq_univ` is adapted from
+`New.Exchange.isCocompact_lineStabilizer_subgroupOf` in
+`src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same repository and commit, where the splitting
+is along one line.
 -/
 
 public section
 noncomputable section
 
 open IsDedekindDomain Matrix NumberField
-open scoped NumberField.AdeleRing
+open scoped NumberField.AdeleRing Pointwise
 
 namespace TauCeti.IsotropicSplitting
 
@@ -128,5 +136,27 @@ theorem exists_isCompact_adelicUnipotent_mul_mem :
   · ext : 1 <;> simp only [Matrix.mul_add, ← Matrix.mul_assoc, hX₁, hX₂, Matrix.one_mul] <;>
       exact add_comm _ _
   · ext : 1 <;> dsimp only <;> abel
+
+/-- **The rational points are cocompact in the unipotent radical**: there is a compact set
+`C ⊆ N` with `(Γ_V ∩ N) C = N`. -/
+theorem exists_isCompact_rationalPoints_subgroupOf_mul_eq_univ :
+    ∃ C : Set (adelicUnipotentRadical s D.adelicK), IsCompact C ∧
+      (V.rationalPoints.subgroupOf (adelicUnipotentRadical s D.adelicK) :
+        Set (adelicUnipotentRadical s D.adelicK)) * C = Set.univ := by
+  -- The unipotent elements are written with a purely imaginary unit, which every CM field has.
+  obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
+  obtain ⟨j, hj⟩ : ∃ j : Eˣ, star (j : E) = -j :=
+    ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
+  obtain ⟨K, hK, hcover⟩ := D.exists_isCompact_adelicUnipotent_mul_mem hj
+  refine ⟨Subtype.val ⁻¹' K,
+    isClosed_adelicUnipotentRadical.isClosedEmbedding_subtypeVal.isCompact_preimage hK,
+    Set.eq_univ_of_forall ?_⟩
+  rintro ⟨g, hg⟩
+  obtain ⟨c, b, rfl⟩ := (D.mem_adelicUnipotentRadical_adelicK_iff hj).1 hg
+  obtain ⟨y, z, hyz, hmem⟩ := hcover c b
+  let γ : adelicUnipotentRadical s D.adelicK :=
+    ⟨D.adelicUnipotent hj y z, D.adelicUnipotent_mem_adelicUnipotentRadical hj y z⟩
+  exact Set.mem_mul.2 ⟨γ⁻¹, inv_mem (Subgroup.mem_subgroupOf.2 hyz), _, hmem,
+    inv_mul_cancel_left γ _⟩
 
 end TauCeti.IsotropicSplitting

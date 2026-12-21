@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
+public import Mathlib.Topology.Algebra.ConstMulAction
+public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Algebra.Star
+public import TauCeti.Algebra.Star.SelfAdjoint.HermitianPart
 
 /-!
 # Topology of self-adjoint elements
@@ -19,6 +22,8 @@ When star is continuous, taking adjoints along an eventually self-adjoint family
 the limits of `z * e i` and `e i * star z`: `TauCeti.tendsto_mul_star_iff_tendsto_mul`. For an
 approximate unit this turns a right approximate unit for `z` into a left approximate unit for
 `star z`, and conversely.
+
+The hermitian part `x ↦ (x + star x) / 2` is continuous (`TauCeti.continuous_hermitianPart`).
 -/
 
 public section
@@ -44,6 +49,16 @@ instance instSecondCountableTopology [SecondCountableTopology A] :
 end selfAdjoint
 
 namespace TauCeti
+
+/-- The hermitian part `(x + star x) / 2` depends continuously on `x`. -/
+@[continuity, fun_prop]
+theorem continuous_hermitianPart (R : Type*) {A : Type*} [Ring R] [StarRing R] [Invertible (2 : R)]
+    [AddCommGroup A] [StarAddMonoid A] [Module R A] [StarModule R A] [TopologicalSpace A]
+    [ContinuousAdd A] [ContinuousStar A] [ContinuousConstSMul R A] :
+    Continuous (hermitianPart R : A → selfAdjoint A) :=
+  continuous_induced_rng.2 <| by
+    simp only [Function.comp_def, coe_hermitianPart]
+    fun_prop
 
 /-- For a family `e` that is eventually self-adjoint along a filter, in a space with continuous
 star, `e i * star z` tends to `star w` if and only if `z * e i` tends to `w`. -/

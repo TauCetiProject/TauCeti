@@ -7,7 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+import TauCeti.Algebra.Star.SelfAdjoint.HermitianPart
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Star.SelfAdjoint
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -94,7 +96,6 @@ theorem isClosedEmbedding_unipotent [T2Space R] :
   -- `n l = l - ι c - k Z` determines `c` and `b = -j (Z' + ⅟2 cᴴ A₀ c)`, where `Z' = -Z` is the
   -- `k`-coordinate of `n l`. The inverse takes the hermitian part, so that it is defined on the
   -- whole group.
-  have h2 : star (⅟2 : R) = ⅟2 := by rw [star_invOf]; simp
   let c (g : unitaryGroupOf A) : Matrix n₀ p R :=
     -(D.ιCoord * (((g : GL n R) : Matrix n n R) * D.l))
   let b (g : unitaryGroupOf A) : Matrix p p R :=
@@ -104,9 +105,8 @@ theorem isClosedEmbedding_unipotent [T2Space R] :
   have hc : Continuous c := by fun_prop
   have hb : Continuous b := by fun_prop
   let q (g : unitaryGroupOf A) : Matrix n₀ p R × selfAdjoint (Matrix p p R) :=
-    (c g, ⟨(⅟2 : R) • (b g + (b g)ᴴ), by
-      simp [selfAdjoint.mem_iff, star_eq_conjTranspose, h2, add_comm]⟩)
-  have hq : Continuous q := hc.prodMk (Continuous.subtype_mk (by fun_prop) _)
+    (c g, hermitianPart R (b g))
+  have hq : Continuous q := hc.prodMk ((continuous_hermitianPart R).comp hb)
   have hn : Continuous fun x : Matrix n₀ p R × selfAdjoint (Matrix p p R) ↦
       D.unipotent hj x.1 x.2 :=
     (D.continuous_unipotent hj).comp
@@ -114,13 +114,11 @@ theorem isClosedEmbedding_unipotent [T2Space R] :
   refine Function.LeftInverse.isClosedEmbedding (f := q) (fun x ↦ ?_) hq hn
   have hx : (x.2 : Matrix p p R)ᴴ = x.2 := x.2.property
   have h_c : c (D.unipotent hj x.1 x.2) = x.1 := by simp [c, Matrix.mul_sub]
-  have h_two (X : Matrix p p R) : (⅟2 : R) • (X + X) = X := by
-    rw [← two_smul R X, smul_smul, invOf_mul_self, one_smul]
   have h_b : b (D.unipotent hj x.1 x.2) = x.2 := by
     simp only [b, h_c, unipotent_mul_l, Matrix.mul_sub, kCoord_mul_l, kCoord_mul_ι_mul,
       kCoord_mul_k_mul, Matrix.mul_assoc, hx, smul_add, sub_zero, zero_sub, smul_neg, neg_neg,
-      neg_add_rev, h_two]
+      neg_add_rev, invOf_two_smul_add_invOf_two_smul]
     simp [smul_smul]
-  exact Prod.ext h_c (Subtype.ext (by simp only [q, h_b, hx, h_two]))
+  exact Prod.ext h_c (by simp only [q, h_b, hermitianPart_coe])
 
 end TauCeti.IsotropicSplitting
