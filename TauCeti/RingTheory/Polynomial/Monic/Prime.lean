@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Monic
-public import Mathlib.Algebra.Prime.Defs
 import Mathlib.RingTheory.AdjoinRoot
-import Mathlib.RingTheory.Algebraic.Integral
 
 /-!
 # Monic prime polynomials meet the coefficient ring

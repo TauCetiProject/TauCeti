@@ -23,9 +23,10 @@ point `p ∈ V` is divisible by `xⁿ - 1 + zⁿ - yⁿ zⁿ`. Thus a polynomial
 single analytic neighbourhood in `V` holds in the coordinate algebra `ℂ[x, y, z] ⧸ (xⁿ - 1 + zⁿ -
 yⁿ zⁿ)`, and then on all of `V`.
 
-The proof combines three facts. The coordinate algebra is a domain which is integral over
-`ℂ[y, z]` (`TauCeti.isDomain_quotient_span_kmsRelation`); so if `g` were not divisible by the
-relation, some nonzero `c ∈ ℂ[y, z]` would be congruent to a multiple of `g`
+For `n = 0` the relation is zero, and the statement says that a polynomial vanishing near `p` is
+zero. For `n > 0` the proof combines three facts. The coordinate algebra is a domain which is
+integral over `ℂ[y, z]` (`TauCeti.isDomain_quotient_span_kmsRelation`); so if `g` were not
+divisible by the relation, some nonzero `c ∈ ℂ[y, z]` would be congruent to a multiple of `g`
 (`Polynomial.Monic.exists_ne_zero_dvd_mul_sub_C`). Every `(y, z)` near the projection of `p` lifts
 to a point of `V` near `p`, by a convergent choice of `n`-th roots of `1 - zⁿ + yⁿ zⁿ`
 (`TauCeti.exists_tendsto_pow_eq`); hence `c` vanishes near a point of `ℂ²`. Finally, a polynomial
@@ -93,13 +94,11 @@ theorem kmsRelation_dvd_of_eventually_eval_eq_zero (hp : eval p (kmsRelation ℂ
   -- Evaluating the congruence `G * H ≡ c` at the lifted point over `s` shows that `c` vanishes
   -- near the projection of `p`.
   have hc0 : ∀ᶠ s in 𝓝 (Fin.tail p), eval s c = 0 := hvan.mono fun s hs ↦ by
-    let ψ : Polynomial (MvPolynomial (Fin 2) ℂ) →+* ℂ :=
-      (Polynomial.evalRingHom (x s)).comp (Polynomial.mapRingHom (eval s))
-    have hψ (f : MvPolynomial (Fin 3) ℂ) : ψ (e f) = eval (Fin.cons (x s) s : Fin 3 → ℂ) f :=
-      (eval_eq_eval_mv_eval' s (x s) f).symm
-    have := map_dvd ψ hH
-    rw [hψ, hx s, zero_dvd_iff, map_sub, map_mul, hψ, hs, zero_mul, zero_sub, neg_eq_zero] at this
-    simpa [ψ] using this
+    have hψ (f : MvPolynomial (Fin 3) ℂ) :
+        (e f).eval₂ (eval s) (x s) = eval (Fin.cons (x s) s : Fin 3 → ℂ) f := by
+      rw [eval_eq_eval_mv_eval', Polynomial.eval_map]
+    have := Polynomial.eval₂_eq_zero_of_dvd_of_eval₂_eq_zero _ _ hH ((hψ _).trans (hx s))
+    simpa [hψ, hs] using this
   exact hc (by simpa using eq_C_of_eventually_eval_eq hc0)
 
 end TauCeti
