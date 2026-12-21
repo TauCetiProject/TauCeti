@@ -274,8 +274,8 @@ theorem nsmul_galoisSymbol_eq_zero {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree 
   have hzero : n • galoisSymbol hn (h + 1) = 0 :=
     AddMonoidHom.toIntLinearMap_injective <| MilnorK.degree_linearMap_ext fun a ↦ by
       rw [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_toIntLinearMap,
-        AddMonoidHom.nsmul_apply, galoisSymbol_symbol, nsmul_kummerCupProduct_eq_zero,
-        AddMonoidHom.zero_apply]
+        smul_apply, galoisSymbol_symbol, nsmul_kummerCupProduct_eq_zero,
+        zero_apply]
   exact DFunLike.congr_fun hzero x
 
 /-- **The Galois symbol on `K_hᴹ(K)/n`** in positive degree `h`: the factorization of

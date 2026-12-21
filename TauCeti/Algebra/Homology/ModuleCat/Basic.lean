@@ -190,6 +190,13 @@ theorem exactAt_iff_range_eq_ker {i j k : ι} (hi : c.prev j = i) (hk : c.next j
     K.ExactAt j ↔ LinearMap.range (K.d i j).hom = LinearMap.ker (K.d j k).hom :=
   (K.exactAt_iff' i j k hi hk).trans (ShortComplex.moduleCat_exact_iff_range_eq_ker _)
 
+/-- At a degree `j` where a complex of modules is exact, the incoming and outgoing
+differentials form an exact pair of functions. -/
+theorem ExactAt.function_exact {K : HomologicalComplex (ModuleCat R) c} {i j k : ι}
+    (hi : c.prev j = i) (hk : c.next j = k) (h : K.ExactAt j) :
+    Function.Exact (K.d i j).hom (K.d j k).hom :=
+  LinearMap.exact_iff.2 ((K.exactAt_iff_range_eq_ker hi hk).1 h).symm
+
 variable {K} in
 /-- At a degree `j` where a complex of modules is exact, the inclusion of the image of the incoming
 differential `K.X i ⟶ K.X j` and the corestriction of the outgoing differential `K.X j ⟶ K.X k` to

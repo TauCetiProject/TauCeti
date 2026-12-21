@@ -34,6 +34,8 @@ block by block.
   matrix is block diagonal with Jordan blocks of positive order.
 * `Matrix.exists_jordanForm`: the Jordan canonical form of a square matrix, with the index of
   each eigenvalue given by the largest order of its blocks.
+* `Matrix.exists_isConj_forall_mem_insert_spectrum`: each matrix is conjugate to a matrix whose
+  entries are `0`, `1` or eigenvalues.
 
 ## Implementation notes
 
@@ -233,5 +235,28 @@ theorem exists_jordanForm (A : Matrix n n K) :
       LinearMap.toMatrix_eq_toMatrix', toMatrix'_mulVecLin]
   · rw [TauCeti.jordanIndex_def, ← minpoly_mulVecLin, ← LinearMap.minpoly_toMatrix b, hb,
       ← TauCeti.jordanIndex_def, TauCeti.jordanIndex_blockDiagonal'_jordanBlock]
+
+omit [DecidableEq K] in
+/-- Over an algebraically closed field each matrix `A` is conjugate to a matrix whose entries are
+`0`, `1` or eigenvalues of `A`. -/
+theorem exists_isConj_forall_mem_insert_spectrum (A : Matrix n n K) :
+    ∃ B : Matrix n n K, IsConj B A ∧ ∀ i j, B i j ∈ insert 0 (insert 1 (spectrum K A)) := by
+  classical
+  obtain ⟨p, m, μ, e, Z, hZ, hm, hA, hi⟩ := exists_jordanForm A
+  have hμ (k : Fin p) : μ k ∈ spectrum K A := by
+    rw [← TauCeti.jordanIndex_pos_iff, hi]
+    exact (hm k).trans_le (Finset.le_sup (f := m) (by simp))
+  refine ⟨Matrix.reindex e e (blockDiagonal' fun k ↦ TauCeti.jordanBlock (m k) (μ k)),
+    ⟨hZ.unit, ?_⟩, fun i j ↦ ?_⟩
+  · rw [IsUnit.unit_spec, SemiconjBy, hA,
+      nonsing_inv_mul_cancel_right _ _ ((isUnit_iff_isUnit_det Z).mp hZ)]
+  · rw [Matrix.reindex_apply, submatrix_apply, blockDiagonal'_apply]
+    split_ifs with h
+    · rw [TauCeti.jordanBlock_apply]
+      split_ifs
+      · exact .inr (.inr (hμ _))
+      · exact .inr (.inl rfl)
+      · exact .inl rfl
+    · exact .inl rfl
 
 end Matrix

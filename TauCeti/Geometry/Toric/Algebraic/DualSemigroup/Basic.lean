@@ -294,7 +294,7 @@ variable (hi : IsIntegralLattice i) {v : N} {e : N →+ ℤ}
 def characterProjection (v : N) (e : N →+ ℤ) : (N →+ ℤ) →+ (N →+ ℤ) where
   toFun a := a - a v • e
   map_zero' := by simp
-  map_add' a b := by simp only [AddMonoidHom.add_apply, add_smul]; abel
+  map_add' a b := by simp only [add_apply, add_smul]; abel
 
 @[simp] theorem characterProjection_apply (v : N) (e a : N →+ ℤ) :
     characterProjection v e a = a - a v • e := (rfl)
@@ -351,7 +351,7 @@ def posDegree (v : N) : dualSemigroup hi (rayCone i v) →+ ℕ where
   toFun a := (a.val v).toNat
   map_zero' := by simp
   map_add' a b := by
-    rw [AddSubmonoid.coe_add, AddMonoidHom.add_apply, Int.toNat_add
+    rw [AddSubmonoid.coe_add, add_apply, Int.toNat_add
       ((mem_dualSemigroup_rayCone_iff hi v _).mp a.property)
       ((mem_dualSemigroup_rayCone_iff hi v _).mp b.property)]
 

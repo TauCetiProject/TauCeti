@@ -394,7 +394,7 @@ theorem firstChernHom_eq_zero_of_mpullback_eq_neg (hσ : σ.IsNondegenerate) (h 
         (GenLoop.homotopyAlongMap H rfl rfl p)
       rw [GenLoop.map_id] at hhom
       rw [firstChernHom_apply_mk (EuclideanSpace ℂ (Fin (finrank ℝ E / 2))) hσ hJ.tames ⊤,
-        AddMonoidHom.zero_apply]
+        zero_apply]
       -- `hhom` is stated at the base point `ContinuousMap.id M x` and `hneg` at `x`, which agree
       -- by definition; ascribing the type at `x` lets `omega` see one atom.
       have hp : clutchingNumber (EuclideanSpace ℂ (Fin (finrank ℝ E / 2)))

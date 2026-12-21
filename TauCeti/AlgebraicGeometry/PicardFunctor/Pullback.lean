@@ -232,7 +232,7 @@ lemma relativePicardAddPresheafPullback_eq_zero (h : X ⟶ Y)
     refine ⟨LineBundleClass.pullback
       (pullback.lift (𝟙 T.unop.left) (T.unop.hom ≫ s.left) (by simp)) a, ?_⟩
     simp only [LineBundleClass.pullbackHom_apply, LineBundleClass.pullback_comp, hmap]
-  simp only [NatTrans.app_zero, AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply]
+  simp only [NatTrans.app_zero, AddCommGrpCat.hom_zero, zero_apply]
   rw [relativePicardAddPresheafMk_eq]
   exact (congrArg ((eqToHom (relativePicardAddPresheaf_eq X.hom).symm).app T)
     (congrArg Additive.ofMul hclass)).trans (map_zero _)

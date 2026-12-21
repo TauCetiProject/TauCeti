@@ -109,6 +109,10 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   multiplies an eigenvector for `λ k₀` by the product of the gaps `λ k₀ - λ k`, `k ≠ k₀`;
 * `Matrix.IsHermitian.star_dotProduct_mulVec_eq_of_simple` — a unit eigenvector `u` of a simple
   eigenvalue `λ k₀` satisfies `⟪u, C u⟫ = (Uᴴ C U) k₀ k₀` for every matrix `C`;
+* `Matrix.IsHermitian.transpose_eigenvectorUnitary_mul_mul` and
+  `Matrix.IsHermitian.eigenvectorUnitary_mulVec_dotProduct_mulVec` — for a real symmetric `H` and
+  `U = hH.eigenvectorUnitary`, `Uᵀ H U` is the diagonal matrix of eigenvalues and
+  `(U y)ᵀ H (U y) = ∑ λᵢ yᵢ²`;
 * `Matrix.IsSymm.exists_orthogonal_diagonal` — a real symmetric matrix is `O * diagonal d * O⁻¹`
   for an invertible `O` with `O⁻¹ = Oᵀ`;
 * `Matrix.PosDef.exists_simultaneous_diagonal_real` — a real positive-definite matrix `A` and
@@ -634,6 +638,30 @@ theorem exists_orthogonal_diagonal {X : Matrix ι ι ℝ} (hX : X.IsSymm) :
   simp [Unitary.conjStarAlgAut_apply, hstar]
 
 end Matrix.IsSymm
+
+namespace Matrix.IsHermitian
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {H : Matrix ι ι ℝ}
+
+/-- **Orthogonal diagonalization of a real symmetric matrix as a matrix product**: `Uᵀ H U` is the
+diagonal matrix of the eigenvalues of `H`, where `U = hH.eigenvectorUnitary`. -/
+theorem transpose_eigenvectorUnitary_mul_mul (hH : H.IsHermitian) :
+    (hH.eigenvectorUnitary : Matrix ι ι ℝ)ᵀ * H * hH.eigenvectorUnitary =
+      diagonal hH.eigenvalues := by
+  simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
+    hH.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary
+
+/-- **The quadratic form of a real symmetric matrix in its eigenbasis**: with
+`U = hH.eigenvectorUnitary`, `(U y)ᵀ H (U y) = ∑ λᵢ yᵢ²`. -/
+theorem eigenvectorUnitary_mulVec_dotProduct_mulVec (hH : H.IsHermitian) (y : ι → ℝ) :
+    ((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y) ⬝ᵥ
+        (H *ᵥ ((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y)) =
+      ∑ i, hH.eigenvalues i * y i ^ 2 := by
+  rw [mulVec_mulVec, ← vecMul_transpose, ← dotProduct_mulVec, mulVec_mulVec, ← Matrix.mul_assoc,
+    hH.transpose_eigenvectorUnitary_mul_mul, dotProduct]
+  simp [mulVec_diagonal, sq, mul_left_comm]
+
+end Matrix.IsHermitian
 
 namespace Matrix.IsHermitian
 

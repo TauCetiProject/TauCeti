@@ -8,7 +8,9 @@ module
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Topology.Algebra.Ring.Real
+import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.MetricSpace.Pseudo.Constructions
+import TauCeti.Topology.EMetricSpace.Basic
 
 /-!
 # Convergence, Cauchy and separation criteria from distance bounds
@@ -55,12 +57,13 @@ theorem _root_.Cauchy.map_of_dist_le {γ : Type*} [PseudoMetricSpace γ] {f : ι
 tends to `0` along `l`, then `F` converges to `f` uniformly on `s`. -/
 theorem tendstoUniformlyOn_of_dist_le (hu : Tendsto u l (𝓝 0))
     (h : ∀ᶠ i in l, ∀ x ∈ s, dist (F i x) (f x) ≤ u i) : TendstoUniformlyOn F f l s := by
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  filter_upwards [h, Metric.tendsto_nhds.1 hu ε hε] with i hi hiε x hx
-  rw [Real.dist_eq, sub_zero] at hiε
-  rw [dist_comm]
-  exact (hi x hx).trans_lt ((le_abs_self _).trans_lt hiε)
+  have hmajorant : Tendsto (fun i ↦ ENNReal.ofReal (u i)) l (𝓝 0) := by
+    simpa only [Function.comp_def, ENNReal.ofReal_zero] using
+      (ENNReal.continuous_ofReal.tendsto 0).comp hu
+  apply tendstoUniformlyOn_of_edist_le hmajorant
+  filter_upwards [h] with i hi x hx
+  rw [edist_dist]
+  exact ENNReal.ofReal_le_ofReal (hi x hx)
 
 /-- If, eventually along `l ×ˢ l`, the distance between `F p.1` and `F p.2` on `s` is at most
 `u p`, and `u` tends to `0` along `l ×ˢ l`, then `F` is uniformly Cauchy on `s`. -/
