@@ -1001,20 +1001,11 @@ theorem isCollared_morseContinuationSpaceBoundary_of_le_add_two
           hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)) :
     IsCollared (Subtype.val :
       ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y) →
-        hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y) := by
-  by_cases hyx : manifoldMorseIndex 𝓘(ℝ, E) f₁ y < manifoldMorseIndex 𝓘(ℝ, E) f₀ x
-  · rcases (by omega : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₁ y + 1 ∨
-        manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₁ y + 2) with h₁' | h₂'
-    · exact h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁ (hdense₀ x) (hdense₁ y)
-        h₁'
-    · exact hcol h₂'
-  · -- In dimension at most zero no configuration breaks.
-    have : IsEmpty ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y) :=
-      by
-        rw [IsMorseSmaleMap.morseContinuationSpaceBoundary_eq_empty (isMorseSmaleMap_id_iff.2 h)
-          h₀ h₁ hf₀ (by omega)]
-        infer_instance
-    exact isCollared_of_isEmpty _
+        hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y) :=
+  IsMorseSmaleMap.isCollared_boundary_of_lt (isMorseSmaleMap_id_iff.2 h) h₀ h₁ hf₀ fun hyx ↦
+    (by omega : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₁ y + 1 ∨
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₁ y + 2).elim
+      (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁ (hdense₀ x) (hdense₁ y)) hcol
 
 include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- **Representing continuation chain systems of the Morse continuation spaces.** Let `X₀` and
