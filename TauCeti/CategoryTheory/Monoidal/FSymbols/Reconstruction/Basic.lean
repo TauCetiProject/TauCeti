@@ -382,12 +382,13 @@ private theorem essSurj : (functor P S).EssSurj where
 
 /-- The `R`-linear equivalence realizing the F-symbol model in a category with a split simple
 family. Its underlying functor sends each basis vector in grade `a` to a copy of `S a`. -/
-def equivalence : Model P ≌ C := by
+@[expose] def equivalence : Model P ≌ C :=
   letI := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).full
   letI := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).faithful
-  letI := essSurj P S hS
+  letI : (functor P S).EssSurj := by
+    exact essSurj P S hS
   letI : (functor P S).IsEquivalence := {}
-  exact (functor P S).asEquivalence
+  (functor P S).asEquivalence
 
 @[simp]
 theorem equivalence_functor : (equivalence P S hS).functor = functor P S := (rfl)

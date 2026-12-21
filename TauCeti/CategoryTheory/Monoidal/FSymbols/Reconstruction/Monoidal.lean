@@ -583,7 +583,7 @@ theorem tensor_triple_hom_ext {X Y Z : Model P} {W : C}
 variable [MonoidalLinear R C] (hS : IsSplitSimpleFamily R S)
 
 /-- A left fusion sum followed by the realized associator is the target associator and right sum. -/
-theorem sum_left_comp_incl_comp_functor_map_associator
+private theorem sum_left_comp_incl_comp_functor_map_associator
     (X Y Z : Model (φ.fSymbols hS).toPreFSymbols) (a b c : ι)
     (x : X.basis a) (y : Y.basis b) (z : Z.basis c) :
     (∑ d, ∑ t : N.Left a b c d, φ.left a b c d t ≫
@@ -668,7 +668,7 @@ variable [MonoidalPreadditive C]
 omit [MonoidalPreadditive C] in
 /-- The actual left unit axiom on a simple model object. -/
 @[reassoc]
-theorem tensorator_simple_left_unitality (a : ι) :
+private theorem tensorator_simple_left_unitality (a : ι) :
     ((unitComparisonIso P S φ).hom ▷ (functor P S).obj (Model.simple P a)) ≫
       tensorator P S φ (𝟙_ (Model P)) (Model.simple P a) ≫
        (functor P S).map (λ_ (Model.simple P a)).hom =
@@ -690,7 +690,7 @@ theorem tensorator_simple_left_unitality (a : ι) :
 omit [MonoidalPreadditive C] in
 /-- The actual right unit axiom on a simple model object. -/
 @[reassoc]
-theorem tensorator_simple_right_unitality (a : ι) :
+private theorem tensorator_simple_right_unitality (a : ι) :
     ((functor P S).obj (Model.simple P a) ◁ (unitComparisonIso P S φ).hom) ≫
       tensorator P S φ (Model.simple P a) (𝟙_ (Model P)) ≫
        (functor P S).map (ρ_ (Model.simple P a)).hom =
@@ -730,7 +730,7 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
 variable [MonoidalPreadditive C] [MonoidalLinear R C]
 /-- The left-unit composite is natural in every native model map. -/
 @[reassoc]
-theorem tensorator_left_unit_naturality {X Y : Model P} (f : X ⟶ Y) :
+private theorem tensorator_left_unit_naturality {X Y : Model P} (f : X ⟶ Y) :
     (𝟙_ C ◁ (functor P S).map f) ≫
       ((unitComparisonIso P S φ).hom ▷ (functor P S).obj Y) ≫
       tensorator P S φ (𝟙_ (Model P)) Y ≫ (functor P S).map (λ_ Y).hom =
@@ -768,7 +768,7 @@ theorem tensorator_left_unitality (X : Model P) :
   simp only [Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id]
 /-- The right-unit composite is natural in every native model map. -/
 @[reassoc]
-theorem tensorator_right_unit_naturality {X Y : Model P} (f : X ⟶ Y) :
+private theorem tensorator_right_unit_naturality {X Y : Model P} (f : X ⟶ Y) :
     ((functor P S).map f ▷ 𝟙_ C) ≫
       ((functor P S).obj Y ◁ (unitComparisonIso P S φ).hom) ≫
       tensorator P S φ Y (𝟙_ (Model P)) ≫ (functor P S).map (ρ_ Y).hom =
@@ -891,8 +891,7 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
 /-- The actual reconstruction equivalence uses the native forward monoidal structure. -/
 @[instance_reducible]
 instance extractedEquivalenceMonoidal :
-    (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor.Monoidal := by
-  rw [equivalence_functor]
-  exact extractedMonoidal S φ hS
+    (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor.Monoidal :=
+  extractedMonoidal S φ hS
 
 end TauCeti.FSymbols.Reconstruction
