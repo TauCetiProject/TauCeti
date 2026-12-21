@@ -476,7 +476,10 @@ theorem isUnit_aeval_of_re_inner_nonpos {A : E →L[ℂ] E}
     IsUnit (Polynomial.aeval (R := ℂ) A q) := by
   rw [← spectrum.zero_notMem_iff ℂ, spectrum.map_polynomial_aeval]
   rintro ⟨z, hz, hqz⟩
-  exact hq z (by simpa using spectrum_subset_re_nonpos_of_re_inner_nonpos hA hz) hqz
+  have hA' : ∀ x : E, RCLike.re ⟪A x, x⟫_ℂ ≤ 0 :=
+    fun x => by simpa only [RCLike.re_to_complex] using hA x
+  exact hq z (by simpa only [Set.mem_ofPred_eq, RCLike.re_to_complex] using
+    spectrum_subset_re_nonpos_of_re_inner_nonpos hA' hz) hqz
 
 /-- A positive invertible Lyapunov weight transports a coercive form bound to a spectral
 half-plane bound, with the square-root similarity made explicit in the constant. -/

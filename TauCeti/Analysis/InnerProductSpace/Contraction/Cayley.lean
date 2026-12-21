@@ -185,14 +185,16 @@ theorem norm_aeval_mul_ringInverse_le_of_re_inner_nonpos
       fun z hz => hc z hz
   obtain ⟨G, hG_bound, hG_mul⟩ := exists_discAlgebra_cayleyRational hdeg hq hc
   set V : H →L[ℂ] H := cayleyCoord (1 : H →L[ℂ] H) (-A)
-  have hV : ‖V‖ ≤ 1 := norm_cayleyCoord_one_neg_le_one_of_re_inner_nonpos hA
+  have hA' : ∀ x : H, RCLike.re ⟪A x, x⟫_ℂ ≤ 0 :=
+    fun x => by simpa only [RCLike.re_to_complex] using hA x
+  have hV : ‖V‖ ≤ 1 := norm_cayleyCoord_one_neg_le_one_of_re_inner_nonpos hA'
   have hcalc_mul : discAlgebraCalculus V hV G *
       Polynomial.aeval (R := ℂ) V (q.homogSubst q.natDegree !![1, -1; 1, 1]) =
       Polynomial.aeval (R := ℂ) V (p.homogSubst q.natDegree !![1, -1; 1, 1]) := by
     rw [← discAlgebraCalculus_aeval_coord hV, ← discAlgebraCalculus_aeval_coord hV, ← map_mul,
       hG_mul]
   have hu1A : IsUnit ((1 : H →L[ℂ] H) - A) :=
-    isUnit_one_sub_of_re_inner_nonpos (𝕜 := ℂ) (fun x => by simpa using hA x)
+    isUnit_one_sub_of_re_inner_nonpos (𝕜 := ℂ) hA'
   rw [Polynomial.aeval_cayleyCoord_one_neg_homogSubst isUnit_two_clm hu1A le_rfl,
     Polynomial.aeval_cayleyCoord_one_neg_homogSubst isUnit_two_clm hu1A hdeg] at hcalc_mul
   have hcomm_G : Commute (discAlgebraCalculus V hV G) ((1 : H →L[ℂ] H) + V) := by
