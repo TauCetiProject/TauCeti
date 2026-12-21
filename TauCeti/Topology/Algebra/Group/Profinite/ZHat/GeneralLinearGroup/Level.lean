@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.PNat.Find
 public import Mathlib.GroupTheory.Index
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.GeneralLinearGroup.Basic
 
 /-!
@@ -17,13 +18,14 @@ Every open subgroup `H` of `GL ι ℤ̂` contains a principal congruence subgrou
 which it does. Because `Γ(m) ⊔ Γ(n) = Γ(gcd m n)`, the positive `N` with `Γ(N) ≤ H` are exactly
 the multiples of the level. For any such `N`, `H` is the full preimage of its image in the finite
 group `GL ι (ZMod N)`, has the same index as that image, and the open subgroups containing `Γ(N)`
-correspond exactly to the subgroups of `GL ι (ZMod N)`. So every question about an open subgroup
-of `GL₂(ℤ̂)` (its index, its conjugates, its intersections) can be read off a finite group at a
-multiple of its level, and the level itself is the smallest such modulus.
+correspond exactly to the subgroups of `GL ι (ZMod N)` (the correspondence theorem
+`MonoidHom.openSubgroupComapOrderIsoOfSurjective` for reduction modulo `N`). So every question
+about an open subgroup of `GL₂(ℤ̂)` (its index, its conjugates, its intersections) can be read off
+a finite group at a multiple of its level, and the level itself is the smallest such modulus.
 
 ## Main definitions
 
-* `OpenSubgroup.level H`: the least `N : ℕ+` with `Γ(N) ≤ H`.
+* `TauCeti.zHat.level H`: the least `N : ℕ+` with `Γ(N) ≤ H`.
 * `TauCeti.zHat.openSubgroupOfZMod N K`: the preimage in `GL ι ℤ̂` of a subgroup `K` of
   `GL ι (ZMod N)`, an open subgroup containing `Γ(N)`.
 * `TauCeti.zHat.openSubgroupOrderIso N`: the correspondence between open subgroups of `GL ι ℤ̂`
@@ -31,14 +33,14 @@ multiple of its level, and the level itself is the smallest such modulus.
 
 ## Main results
 
-* `OpenSubgroup.congruenceSubgroup_le_iff_level_dvd`: `Γ(N) ≤ H` exactly when the level of `H`
+* `TauCeti.zHat.congruenceSubgroup_le_iff_level_dvd`: `Γ(N) ≤ H` exactly when the level of `H`
   divides `N`.
-* `OpenSubgroup.level_eq_one_iff`: the level is `1` exactly for the whole group.
-* `OpenSubgroup.level_inf`: the level of `H ⊓ K` is the least common multiple of the levels.
-* `OpenSubgroup.level_comap_conj`: the level is invariant under conjugation.
-* `OpenSubgroup.level_congruenceSubgroup`: when `ι` has two indices, `Γ(n)` has level `n`.
-* `OpenSubgroup.comap_map_generalLinearGroupMap_toZMod_eq_iff`,
-  `OpenSubgroup.index_map_generalLinearGroupMap_toZMod`: `Γ(N) ≤ H` exactly when `H` is the
+* `TauCeti.zHat.level_eq_one_iff`: the level is `1` exactly for the whole group.
+* `TauCeti.zHat.level_inf`: the level of `H ⊓ K` is the least common multiple of the levels.
+* `TauCeti.zHat.level_comap_conj`: the level is invariant under conjugation.
+* `TauCeti.zHat.level_congruenceSubgroup`: when `ι` has two indices, `Γ(n)` has level `n`.
+* `TauCeti.zHat.comap_map_generalLinearGroupMap_toZMod_eq_iff`,
+  `TauCeti.zHat.index_map_generalLinearGroupMap_toZMod`: `Γ(N) ≤ H` exactly when `H` is the
   preimage of its image modulo `N`, and then the index of `H` is the index of that image.
 
 ## References
@@ -112,19 +114,13 @@ theorem index_openSubgroupOfZMod (N : ℕ+) (K : Subgroup (GL ι (ZMod N))) :
   rw [toSubgroup_openSubgroupOfZMod]
   exact K.index_comap_of_surjective (generalLinearGroupMap_toZMod_surjective ι N)
 
-end TauCeti.zHat
-
 /-! ### The level -/
-
-namespace OpenSubgroup
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 open scoped Classical in
 /-- The **level** of an open subgroup `H` of `GL ι ℤ̂`: the least positive integer `N` such that
 `H` contains the principal congruence subgroup `Γ(N)`, which exists by
 `TauCeti.zHat.exists_congruenceSubgroup_le`. The `N` with `Γ(N) ≤ H` are exactly the multiples of
-the level (`OpenSubgroup.congruenceSubgroup_le_iff_level_dvd`). -/
+the level (`TauCeti.zHat.congruenceSubgroup_le_iff_level_dvd`). -/
 noncomputable def level (H : OpenSubgroup (GL ι (Additive zHat.{u}))) : ℕ+ :=
   PNat.find (exists_congruenceSubgroup_le ι H)
 
@@ -133,28 +129,28 @@ variable {H K : OpenSubgroup (GL ι (Additive zHat.{u}))}
 variable (H) in
 /-- An open subgroup contains the principal congruence subgroup of its level. -/
 theorem congruenceSubgroup_level_le :
-    (congruenceSubgroup.{u} ι H.level).toSubgroup ≤ H.toSubgroup := by
+    (congruenceSubgroup.{u} ι (level H)).toSubgroup ≤ H.toSubgroup := by
   classical
   exact PNat.find_spec (exists_congruenceSubgroup_le ι H)
 
 /-- The level is at most any `N` with `Γ(N) ≤ H`. -/
 theorem level_le_of_congruenceSubgroup_le {N : ℕ+}
-    (h : (congruenceSubgroup.{u} ι N).toSubgroup ≤ H.toSubgroup) : H.level ≤ N := by
+    (h : (congruenceSubgroup.{u} ι N).toSubgroup ≤ H.toSubgroup) : level H ≤ N := by
   classical
   exact PNat.find_min' (exists_congruenceSubgroup_le ι H) h
 
 variable (H) in
 /-- **The divisibility criterion.** An open subgroup `H` contains `Γ(N)` exactly when its level
-divides `N`. If `Γ(N) ≤ H`, then `H` also contains `Γ(level H) ⊔ Γ(N) = Γ(gcd (level H) N)`, so
-by minimality the level equals this gcd and divides `N`. -/
+divides `N`. -/
 theorem congruenceSubgroup_le_iff_level_dvd (N : ℕ+) :
-    (congruenceSubgroup.{u} ι N).toSubgroup ≤ H.toSubgroup ↔ H.level ∣ N := by
+    (congruenceSubgroup.{u} ι N).toSubgroup ≤ H.toSubgroup ↔ level H ∣ N := by
   refine ⟨fun h ↦ ?_, fun h g hg ↦ congruenceSubgroup_level_le H
     (congruenceSubgroup_le_congruenceSubgroup ι (PNat.dvd_iff.mp h) hg)⟩
-  have hgcd : (congruenceSubgroup.{u} ι (H.level.gcd N)).toSubgroup ≤ H.toSubgroup := by
+  -- `H` contains `Γ(level H) ⊔ Γ(N) = Γ(gcd (level H) N)`, so by minimality the level is this gcd.
+  have hgcd : (congruenceSubgroup.{u} ι ((level H).gcd N)).toSubgroup ≤ H.toSubgroup := by
     rw [← congruenceSubgroup_sup_congruenceSubgroup]
     exact sup_le (congruenceSubgroup_level_le H) h
-  have heq : H.level.gcd N = H.level :=
+  have heq : (level H).gcd N = level H :=
     le_antisymm (PNat.le_of_dvd (PNat.gcd_dvd_left _ _)) (level_le_of_congruenceSubgroup_le hgcd)
   exact heq ▸ PNat.gcd_dvd_right _ _
 
@@ -162,7 +158,7 @@ theorem congruenceSubgroup_le_iff_level_dvd (N : ℕ+) :
 theorem level_eq_of_forall_congruenceSubgroup_le_iff
     (h : ∀ N : ℕ+, (congruenceSubgroup.{u} ι N).toSubgroup ≤ H.toSubgroup ↔
       (congruenceSubgroup.{u} ι N).toSubgroup ≤ K.toSubgroup) :
-    H.level = K.level :=
+    level H = level K :=
   PNat.eq <| Nat.dvd_antisymm
     (PNat.dvd_iff.mp ((congruenceSubgroup_le_iff_level_dvd H _).mp
       ((h _).mpr (congruenceSubgroup_level_le K))))
@@ -170,14 +166,13 @@ theorem level_eq_of_forall_congruenceSubgroup_le_iff
       ((h _).mp (congruenceSubgroup_level_le H))))
 
 /-- A larger open subgroup has a level dividing the level of a smaller one. -/
-theorem level_dvd_level_of_le (h : H ≤ K) : K.level ∣ H.level :=
+theorem level_dvd_level_of_le (h : H ≤ K) : level K ∣ level H :=
   (congruenceSubgroup_le_iff_level_dvd K _).mp
     ((congruenceSubgroup_level_le H).trans (OpenSubgroup.toSubgroup_le.mpr h))
 
-/-- **The level of an intersection** is the least common multiple of the levels: `Γ(N)` lies in
-`H ⊓ K` exactly when it lies in both, that is, when both levels divide `N`. -/
+/-- **The level of an intersection** is the least common multiple of the levels. -/
 theorem level_inf (H K : OpenSubgroup (GL ι (Additive zHat.{u}))) :
-    (H ⊓ K).level = H.level.lcm K.level := by
+    level (H ⊓ K) = (level H).lcm (level K) := by
   refine PNat.eq <| Nat.dvd_antisymm ?_ ?_
   · rw [← PNat.dvd_iff, ← congruenceSubgroup_le_iff_level_dvd, OpenSubgroup.toSubgroup_inf,
       ← congruenceSubgroup_inf_congruenceSubgroup]
@@ -188,29 +183,33 @@ theorem level_inf (H K : OpenSubgroup (GL ι (Additive zHat.{u}))) :
 
 /-- **Level one** is the whole group: `Γ(1) = GL ι ℤ̂`. -/
 @[simp]
-theorem level_eq_one_iff : H.level = 1 ↔ H = ⊤ := by
+theorem level_eq_one_iff : level H = 1 ↔ H = ⊤ := by
   rw [← PNat.dvd_one_iff, ← congruenceSubgroup_le_iff_level_dvd, congruenceSubgroup_one,
     ← OpenSubgroup.toSubgroup_eq_top]
   exact top_le_iff
 
 /-- The whole group has level `1`. -/
 @[simp]
-theorem level_top : (⊤ : OpenSubgroup (GL ι (Additive zHat.{u}))).level = 1 :=
+theorem level_top : level (⊤ : OpenSubgroup (GL ι (Additive zHat.{u}))) = 1 :=
   level_eq_one_iff.mpr rfl
 
-/-- **The level is invariant under conjugation:** `H` and `g⁻¹ H g` contain the same principal
-congruence subgroups, since these are normal. -/
+/-- **The level is invariant under conjugation:** the preimage of `H` under conjugation by `g`,
+that is `g⁻¹ H g`, has the same level as `H`. -/
 theorem level_comap_conj (H : OpenSubgroup (GL ι (Additive zHat.{u})))
     (g : GL ι (Additive zHat.{u})) :
-    (H.comap (MulAut.conj g).toMonoidHom (IsTopologicalGroup.continuous_conj g)).level =
-      H.level := by
+    level (H.comap (MulAut.conj g).toMonoidHom (IsTopologicalGroup.continuous_conj g)) =
+      level H := by
+  -- `H` and `g⁻¹ H g` contain the same principal congruence subgroups, since these are normal.
   refine level_eq_of_forall_congruenceSubgroup_le_iff fun N ↦ ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
   · -- `x = g (g⁻¹ x g) g⁻¹` with `g⁻¹ x g ∈ Γ(N)`.
-    have hx' : g⁻¹ * x * g⁻¹⁻¹ ∈ (congruenceSubgroup ι N).toSubgroup :=
-      (congruenceSubgroup ι N).isNormal'.conj_mem x hx g⁻¹
-    have := h hx'
-    simpa [OpenSubgroup.mem_comap, mul_assoc] using this
-  · exact h ((congruenceSubgroup ι N).isNormal'.conj_mem x hx g)
+    have hx' := OpenSubgroup.mem_comap.mp (OpenSubgroup.mem_toSubgroup.mp
+      (h ((congruenceSubgroup ι N).isNormal'.conj_mem x hx g⁻¹)))
+    rw [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv, mul_assoc, mul_assoc,
+      mul_inv_cancel, mul_one, mul_inv_cancel_left] at hx'
+    exact OpenSubgroup.mem_toSubgroup.mpr hx'
+  · refine OpenSubgroup.mem_toSubgroup.mpr (OpenSubgroup.mem_comap.mpr ?_)
+    rw [MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+    exact OpenSubgroup.mem_toSubgroup.mp (h ((congruenceSubgroup ι N).isNormal'.conj_mem x hx g))
 
 /-! ### Comparison with a finite level -/
 
@@ -235,46 +234,39 @@ theorem index_map_generalLinearGroupMap_toZMod {N : ℕ+}
 theorem openSubgroupOfZMod_map_eq_self {N : ℕ+}
     (h : (congruenceSubgroup.{u} ι N).toSubgroup ≤ H.toSubgroup) :
     openSubgroupOfZMod N (H.toSubgroup.map (GeneralLinearGroup.map (toZMod N))) = H :=
-  OpenSubgroup.toSubgroup_injective ((comap_map_generalLinearGroupMap_toZMod_eq_iff H N).mpr h)
+  OpenSubgroup.toSubgroup_injective (by
+    rw [toSubgroup_openSubgroupOfZMod]
+    exact (comap_map_generalLinearGroupMap_toZMod_eq_iff H N).mpr h)
 
 /-- The preimage of a subgroup at level `N` has level dividing `N`. -/
 theorem level_openSubgroupOfZMod_dvd (N : ℕ+) (K : Subgroup (GL ι (ZMod N))) :
-    (openSubgroupOfZMod.{u} N K).level ∣ N :=
+    level (openSubgroupOfZMod.{u} N K) ∣ N :=
   (congruenceSubgroup_le_iff_level_dvd _ N).mp (congruenceSubgroup_le_openSubgroupOfZMod N K)
 
 /-- **The level of `Γ(n)` is `n`** when `ι` has two distinct indices. For a single index the
 level can be smaller: `Γ(2) = Γ(1)` in `GL₁(ℤ̂) = ℤ̂ˣ`. -/
 @[simp]
 theorem level_congruenceSubgroup [Nontrivial ι] (n : ℕ+) :
-    (congruenceSubgroup.{u} ι n).toOpenSubgroup.level = n :=
+    level (congruenceSubgroup.{u} ι n).toOpenSubgroup = n :=
   PNat.eq <| Nat.dvd_antisymm
     (PNat.dvd_iff.mp ((congruenceSubgroup_le_iff_level_dvd _ n).mp le_rfl))
     (congruenceSubgroup_le_congruenceSubgroup_iff.mp (congruenceSubgroup_level_le _))
 
-end OpenSubgroup
-
 /-! ### The correspondence at a finite level -/
 
-namespace TauCeti.zHat
-
-variable (ι : Type*) [Fintype ι] [DecidableEq ι]
+variable (ι)
 
 /-- **The correspondence theorem at level `N`.** Reduction modulo `N` identifies the open
 subgroups of `GL ι ℤ̂` containing `Γ(N)` with the subgroups of the finite group `GL ι (ZMod N)`;
-the inverse takes the preimage. -/
+the inverse takes the preimage. This is `MonoidHom.openSubgroupComapOrderIsoOfSurjective` for
+reduction modulo `N`, whose kernel is `Γ(N)`. -/
 noncomputable def openSubgroupOrderIso (N : ℕ+) :
     {H : OpenSubgroup (GL ι (Additive zHat.{u})) //
         (congruenceSubgroup.{u} ι N).toSubgroup ≤ H.toSubgroup} ≃o
-      Subgroup (GL ι (ZMod N)) where
-  toFun H := H.val.toSubgroup.map (GeneralLinearGroup.map (toZMod N))
-  invFun K := ⟨openSubgroupOfZMod N K, congruenceSubgroup_le_openSubgroupOfZMod N K⟩
-  left_inv H := Subtype.ext (OpenSubgroup.openSubgroupOfZMod_map_eq_self H.property)
-  right_inv K := map_openSubgroupOfZMod N K
-  map_rel_iff' {H K} := by
-    dsimp only [Equiv.coe_fn_mk]
-    conv_rhs => rw [← Subtype.coe_le_coe, ← OpenSubgroup.openSubgroupOfZMod_map_eq_self H.property,
-      ← OpenSubgroup.openSubgroupOfZMod_map_eq_self K.property,
-      openSubgroupOfZMod_le_openSubgroupOfZMod_iff]
+      Subgroup (GL ι (ZMod N)) :=
+  ((GeneralLinearGroup.map (toZMod N)).openSubgroupComapOrderIsoOfSurjective
+    (generalLinearGroupMap_toZMod_surjective ι N) (ker_generalLinearGroupMap_toZMod ι N)
+    (congruenceSubgroup ι N).toOpenSubgroup.isOpen).symm
 
 variable {ι}
 
@@ -283,14 +275,16 @@ variable {ι}
 theorem openSubgroupOrderIso_apply (N : ℕ+)
     (H : {H : OpenSubgroup (GL ι (Additive zHat.{u})) //
       (congruenceSubgroup.{u} ι N).toSubgroup ≤ H.toSubgroup}) :
-    openSubgroupOrderIso ι N H = H.val.toSubgroup.map (GeneralLinearGroup.map (toZMod N)) :=
-  (rfl)
+    openSubgroupOrderIso ι N H = H.val.toSubgroup.map (GeneralLinearGroup.map (toZMod N)) := by
+  rw [openSubgroupOrderIso, MonoidHom.openSubgroupComapOrderIsoOfSurjective_symm_apply]
 
 /-- The inverse correspondence sends a subgroup of `GL ι (ZMod N)` to its preimage. -/
 @[simp]
 theorem coe_openSubgroupOrderIso_symm_apply (N : ℕ+) (K : Subgroup (GL ι (ZMod N))) :
     ((openSubgroupOrderIso.{u} ι N).symm K : OpenSubgroup (GL ι (Additive zHat.{u}))) =
       openSubgroupOfZMod N K :=
-  (rfl)
+  OpenSubgroup.toSubgroup_injective <| by
+    rw [openSubgroupOrderIso, OrderIso.symm_symm,
+      MonoidHom.coe_openSubgroupComapOrderIsoOfSurjective_apply, toSubgroup_openSubgroupOfZMod]
 
 end TauCeti.zHat

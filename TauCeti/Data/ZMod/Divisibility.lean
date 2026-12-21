@@ -169,8 +169,8 @@ theorem eq_of_castHom_eq_of_castHom_eq {N a b : ℕ} (ha : a ∣ N) (hb : b ∣ 
 
 /-- **Units are detected by the reductions to two factors.** If `a ∣ N`, `b ∣ N` and `N ∣ a b`,
 a residue modulo `N` is a unit exactly when its reductions modulo `a` and modulo `b` are, since
-every prime factor of `N` divides `a` or `b`. Unlike the uniqueness statement
-`ZMod.eq_of_castHom_eq_of_castHom_eq`, the factors need not be coprime: `N = a b` is allowed. -/
+every prime factor of `N` divides `a` or `b`. Unlike `ZMod.eq_of_castHom_eq_of_castHom_eq`, which
+needs `N ∣ lcm a b`, here `N ∣ a b` suffices, so `N = a b` is allowed. -/
 theorem isUnit_iff_isUnit_castHom_and_isUnit_castHom {N a b : ℕ} (ha : a ∣ N) (hb : b ∣ N)
     (hN : N ∣ a * b) {x : ZMod N} :
     IsUnit x ↔ IsUnit (castHom ha (ZMod a) x) ∧ IsUnit (castHom hb (ZMod b) x) := by

@@ -269,13 +269,14 @@ theorem congruenceSubgroup_le_congruenceSubgroup {m n : ℕ+} (h : (m : ℕ) ∣
   rw [← generalLinearGroupMap_castHom_generalLinearGroupMap_toZMod ι h, hg, map_one]
 
 variable {ι} in
-/-- **Inclusions between congruence subgroups.** When `ι` has two distinct indices `i ≠ j`,
-`Γ(n) ≤ Γ(m)` exactly when `m ∣ n`: the transvection `1 + n E_{ij}` lies in `Γ(n)`, and it is the
-identity modulo `m` only when `m ∣ n`. The hypothesis is needed: for a single index,
+/-- **Inclusions between congruence subgroups.** When `ι` has two distinct indices,
+`Γ(n) ≤ Γ(m)` exactly when `m ∣ n`. The hypothesis is needed: for a single index,
 `GL ι ℤ̂ = ℤ̂ˣ` and `Γ(1) = Γ(2)`, since every unit of `ℤ̂` is odd. -/
 theorem congruenceSubgroup_le_congruenceSubgroup_iff [Nontrivial ι] {m n : ℕ+} :
     congruenceSubgroup.{u} ι n ≤ congruenceSubgroup ι m ↔ (m : ℕ) ∣ n := by
   refine ⟨fun h ↦ ?_, congruenceSubgroup_le_congruenceSubgroup ι⟩
+  -- For `i ≠ j`, the transvection `1 + n E_{ij}` lies in `Γ(n)`, and it is the identity modulo `m`
+  -- only when `m ∣ n`.
   obtain ⟨i, j, hij⟩ := exists_pair_ne ι
   have hdet : IsUnit (transvection i j ((n : ℕ) : Additive zHat.{u})) := by
     rw [Matrix.isUnit_iff_isUnit_det, det_transvection_of_ne _ _ hij]
@@ -288,7 +289,8 @@ theorem congruenceSubgroup_le_congruenceSubgroup_iff [Nontrivial ι] {m n : ℕ+
       Matrix.one_apply, Matrix.single_apply, map_add, apply_ite (toZMod k), map_one, map_zero,
       map_natCast]
   have hmem : hdet.unit ∈ congruenceSubgroup ι n :=
-    mem_congruenceSubgroup.mpr (Units.ext (by rw [hred, ZMod.natCast_self, transvection_zero]; rfl))
+    mem_congruenceSubgroup.mpr
+      (Units.ext (by rw [hred, ZMod.natCast_self, transvection_zero, Units.val_one]))
   have h1 := congrArg (fun A : Matrix ι ι (ZMod m) ↦ A i j)
     ((hred m).symm.trans (congrArg Units.val (mem_congruenceSubgroup.mp (h hmem))))
   simpa [transvection, Matrix.one_apply, hij, ZMod.natCast_eq_zero_iff] using h1
@@ -315,9 +317,7 @@ theorem congruenceSubgroup_inf_congruenceSubgroup (m n : ℕ+) :
       (hred hnl (mem_congruenceSubgroup.mp hg.2) i j)
 
 /-- **Lifting a matrix that is invertible at two levels.** A matrix over `ℤ̂` that is invertible
-modulo `m` and modulo `n` agrees modulo `m` and modulo `n` with an element of `GL ι ℤ̂`: it is
-invertible modulo `m n`, by `ZMod.isUnit_iff_isUnit_castHom_and_isUnit_castHom` on its
-determinant, and the reductions modulo `m n` are surjective. -/
+modulo `m` and modulo `n` agrees modulo `m` and modulo `n` with an element of `GL ι ℤ̂`. -/
 theorem exists_generalLinearGroupMap_toZMod_eq_and_eq {m n : ℕ+}
     (A : Matrix ι ι (Additive zHat.{u})) (hm : IsUnit (A.map (toZMod m)))
     (hn : IsUnit (A.map (toZMod n))) :
@@ -331,6 +331,8 @@ theorem exists_generalLinearGroupMap_toZMod_eq_and_eq {m n : ℕ+}
       (A.map (toZMod (m * n))).map (ZMod.castHom hl (ZMod l)) = A.map (toZMod l) := by
     rw [Matrix.map_map]
     exact congrArg A.map (funext (cast_toZMod hl))
+  -- `A` is invertible modulo `m n`, by `ZMod.isUnit_iff_isUnit_castHom_and_isUnit_castHom` on its
+  -- determinant, and reduction modulo `m n` is surjective.
   have hunit : IsUnit (A.map (toZMod (m * n))) := by
     rw [Matrix.isUnit_iff_isUnit_det, ZMod.isUnit_iff_isUnit_castHom_and_isUnit_castHom hmk hnk
       (by rw [PNat.mul_coe]), RingHom.map_det, RingHom.map_det, RingHom.mapMatrix_apply,
@@ -348,13 +350,13 @@ theorem exists_generalLinearGroupMap_toZMod_eq_and_eq {m n : ℕ+}
   exact ⟨g, hred hmk, hred hnk⟩
 
 variable {ι} in
-/-- **An element of `Γ(gcd m n)` agrees modulo `n` with an element of `Γ(m)`.** Writing
-`m = m' d` and `n = n' d` with `d = gcd m n` and `s m' + t n' = 1`, the matrix
-`1 + s m' (g - 1)` is the identity modulo `m` and congruent to `g` modulo `n`. -/
+/-- **An element of `Γ(gcd m n)` agrees modulo `n` with an element of `Γ(m)`.** -/
 theorem exists_mem_congruenceSubgroup_generalLinearGroupMap_toZMod_eq {m n : ℕ+}
     {g : GL ι (Additive zHat.{u})} (hg : g ∈ congruenceSubgroup ι (m.gcd n)) :
     ∃ a ∈ congruenceSubgroup.{u} ι m,
       GeneralLinearGroup.map (toZMod n) a = GeneralLinearGroup.map (toZMod n) g := by
+  -- Writing `m = m' d` and `n = n' d` with `d = gcd m n` and `s m' + t n' = 1`, the matrix
+  -- `1 + s m' (g - 1)` is the identity modulo `m` and congruent to `g` modulo `n`.
   obtain ⟨m', n', hcop, hm, hn⟩ := Nat.exists_coprime (m : ℕ) n
   obtain ⟨s, t, hst⟩ := Nat.isCoprime_iff_coprime.mpr hcop
   set X : Matrix ι ι (Additive zHat.{u}) := (g : Matrix ι ι _) - 1
