@@ -14,8 +14,6 @@ Supplements to `Mathlib.LinearAlgebra.GeneralLinearGroup.Basic`.
 
 ## Main statements
 
-* `LinearMap.GeneralLinearGroup.toLinearEquiv_toLinearMap`: the linear map underlying
-  `g.toLinearEquiv` is the endomorphism represented by `g`.
 * `LinearMap.GeneralLinearGroup.val_ofLinearEquiv`: the endomorphism underlying
   `ofLinearEquiv f` is `f`.
 * `LinearMap.GeneralLinearGroup.ofLinearEquiv_one`: `ofLinearEquiv` sends the identity equivalence
@@ -32,13 +30,6 @@ public section
 namespace LinearMap.GeneralLinearGroup
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-
-/-- The linear map underlying the equivalence associated to a general linear group element is its
-underlying endomorphism. -/
-@[simp]
-theorem toLinearEquiv_toLinearMap (g : GeneralLinearGroup R M) :
-    g.toLinearEquiv.toLinearMap = g.val :=
-  LinearMap.ext fun x ↦ congrFun (coe_toLinearEquiv g) x
 
 /-- The endomorphism underlying the general-linear-group element of a linear equivalence is that
 equivalence. Mathlib's `coe_ofLinearEquiv` records this only for the underlying function. -/
