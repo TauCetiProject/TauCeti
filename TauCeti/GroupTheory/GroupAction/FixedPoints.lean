@@ -52,7 +52,10 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   fixed points only need to be tested against the elements `f a` with `a ∈ S`.
 * `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`:
   points fixed by a monoid are fixed by any monoid acting through it, and the fixed points of a
-  componentwise action on a product are the pairs of fixed points.
+  componentwise action on a product are the pairs of fixed points. A monoid acting through a
+  surjective map has the same fixed points (`TauCeti.fixedPoints_eq_of_smul_eq_of_surjective`).
+* `TauCeti.fixedPointsSubMul`: the fixed points of a monoid action as a sub-`G`-set, on which
+  the monoid acts trivially (`TauCeti.smul_fixedPointsSubMul`).
 * `TauCeti.distribMulActionFixedPointsAddSubmonoid`: the distributive `G`-action on the fixed
   points of a normal `H`, with its `AddSubgroup` form; the coercion lemmas
   `TauCeti.coe_smul_fixedPoints_addSubgroup` and `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`
@@ -199,7 +202,44 @@ theorem fixedPoints_prod_of_smul_eq [MulAction G α] [MulAction K β] [MulAction
   exact ⟨fun hp ↦ ⟨fun g ↦ (hp g 1).1, fun k ↦ by simpa using (hp 1 k).2⟩,
     fun hp g k ↦ ⟨hp.1 g, hp.2 k⟩⟩
 
+/-- If `K` acts on `α` through a surjective map `f : K → G`, that is `k • a = f k • a`, then `K`
+and `G` have the same fixed points. -/
+theorem fixedPoints_eq_of_smul_eq_of_surjective [MulAction G α] [MulAction K α] {f : K → G}
+    (hf : Function.Surjective f) (h : ∀ (k : K) (a : α), k • a = f k • a) :
+    fixedPoints K α = fixedPoints G α := by
+  refine (Set.Subset.antisymm (fun a ha g ↦ ?_) (fixedPoints_subset_fixedPoints_of_smul_eq f h))
+  obtain ⟨k, rfl⟩ := hf g
+  exact (h k a).symm.trans (ha k)
+
 end Compare
+
+section SubMul
+
+variable (G α : Type*) [Monoid G] [MulAction G α]
+
+/-- The fixed points of a monoid action, as a sub-`G`-set: `G` maps each fixed point to itself.
+Mathlib's `fixedPointsSubMulOfNormal` is the analogue for the fixed points of a normal subgroup,
+which the whole group permutes. -/
+def fixedPointsSubMul : SubMulAction G α where
+  carrier := fixedPoints G α
+  smul_mem' g a ha k := by rw [ha g]; exact ha k
+
+variable {G α}
+
+@[simp]
+theorem mem_fixedPointsSubMul {a : α} : a ∈ fixedPointsSubMul G α ↔ ∀ g : G, g • a = a :=
+  Iff.rfl
+
+@[simp]
+theorem coe_fixedPointsSubMul : (fixedPointsSubMul G α : Set α) = fixedPoints G α :=
+  (rfl)
+
+/-- `G` acts trivially on its fixed points. -/
+@[simp]
+theorem smul_fixedPointsSubMul (g : G) (a : fixedPointsSubMul G α) : g • a = a :=
+  Subtype.ext ((SubMulAction.val_smul g a).trans (mem_fixedPointsSubMul.1 a.property g))
+
+end SubMul
 
 section AddMonoid
 
