@@ -28,9 +28,10 @@ defines the elementary discrete Schlesinger steps `Units.schlesingerStep` and
 `Units.schlesingerStepInv` with polynomial rational-map presentations
 `Units.schlesingerStepPresentation` and `Units.schlesingerStepInvPresentation`. We prove the
 step equations, characteristic polynomial shifts, and inverse laws on the admissible domains.
-An admissible forward step is determined by its step equation and shifted spectra under pairwise
-coprimality in the output window or separated input orbits. Diagonal tuples satisfying the
-separation hypothesis belong to the forward domain when `L` commutes with each factor.
+In either direction, for an admissible input, the step equation and shifted spectra determine
+the output when the candidate output window has pairwise coprime characteristic polynomials
+or the input has separated orbits. Diagonal tuples satisfying the separation hypothesis belong
+to the forward domain when `L` commutes with each factor.
 The simultaneous shift identity `T_{d - 1} ∘ ⋯ ∘ T_0 = twistMatrix q⁻¹ L⁻¹` holds when every
 intermediate step is admissible and the input characteristic polynomials are pairwise coprime.
 Separated input orbits imply pairwise coprimality. Each intermediate step still requires
@@ -430,6 +431,19 @@ theorem twistedWindow_eq_twistMatrix_addFinMod (q : Rˣ) (L : (Matrix n n R)ˣ)
   simp only [twistedWindow]
   rw [← Int.addFinDiv_mul_add_addFinMod a k, add_comm, twistedSeq_add_mul,
     twistedSeq_coe_fin]
+
+/-- The window starting at `r - d`, for `r ≤ d`, reads the final `d - r` factors
+with the inverse twist, then the first `r` factors unchanged. -/
+theorem twistedWindow_of_le (q : Rˣ) (L : (Matrix n n R)ˣ)
+    {r : ℕ} (hr : r ≤ d) (C : Fin d → Matrix n n R) (k : Fin d) :
+    twistedWindow q L C ((r : ℤ) - d) d k =
+      if hlt : (k : ℕ) < d - r then twistMatrix q⁻¹ L⁻¹ (C ⟨r + k, by have := k.isLt; omega⟩)
+      else C ⟨(k : ℕ) - (d - r), by have := k.isLt; omega⟩ := by
+  have hk := k.isLt; split_ifs with hlt
+  · rw [twistedWindow_apply, show (r : ℤ) - d + k = ((⟨r + k, by omega⟩ : Fin d) : ℤ) - d
+      by simp; omega, twistedSeq_sub_period, twistedSeq_coe_fin]
+  · rw [twistedWindow_apply, show (r : ℤ) - d + k = ((⟨(k : ℕ) - (d - r), by omega⟩ : Fin d) : ℤ)
+      by simp; omega, twistedSeq_coe_fin]
 
 /-- Twisted windows compose by addition of arbitrary integer offsets. -/
 @[simp] theorem twistedWindow_twistedWindow (q : Rˣ) (L : (Matrix n n R)ˣ)
@@ -881,6 +895,41 @@ theorem HasSeparatedOrbits.schlesingerStepInv {q : Kˣ} {L : (Matrix n n K)ˣ} {
   hasSeparatedOrbits_of_shift hsep i 1
     (by simpa [zpow_one] using charpoly_schlesingerStepInv q L i hcan)
 
+/-- A full twisted product at any offset determines its tuple once the characteristic
+polynomials are fixed and those of the translated factors are pairwise coprime. -/
+theorem eq_of_twistedProd_eq {q : Rˣ} {L : (Matrix n n R)ˣ} {a : ℤ}
+    {X Y : Fin d → Matrix n n R} (hprod : twistedProd q L X a d = twistedProd q L Y a d)
+    (hchar : ∀ j, (X j).charpoly = (Y j).charpoly)
+    (hsep : Pairwise fun k l ↦ IsCoprime (twistedWindow q L X a d k).charpoly
+      (twistedWindow q L X a d l).charpoly) : X = Y := by
+  refine eq_of_twistedWindow_eq q L (a := a) ?_
+  rw [twistedProd_def, twistedProd_def] at hprod
+  refine eq_of_charmatrixProd_eq hprod (fun k ↦ ?_) hsep
+  rw [twistedWindow_eq_twistMatrix_addFinMod, twistedWindow_eq_twistMatrix_addFinMod]
+  simp only [charpoly_twistMatrix]
+  exact charpoly_smul_congr (hchar _) _
+
+/-- Separated orbits give pairwise coprimality at arbitrary distinct integer times. -/
+theorem HasSeparatedOrbits.pairwise_twistedSeq {q : Rˣ} {X : Fin d → Matrix n n R}
+    (h : HasSeparatedOrbits q X) (L : (Matrix n n R)ˣ) :
+    Pairwise fun k l ↦ IsCoprime (twistedSeq q L X k).charpoly (twistedSeq q L X l).charpoly := by
+  intro k l hkl
+  obtain ⟨⟨a, i⟩, rfl⟩ := (Int.divModEquiv d).symm.surjective k
+  obtain ⟨⟨b, j⟩, rfl⟩ := (Int.divModEquiv d).symm.surjective l
+  simp only [Int.divModEquiv_symm_apply, add_comm (_ * _ : ℤ), twistedSeq_add_mul,
+    twistedSeq_coe_fin, charpoly_twistMatrix]
+  exact h (i := (i, a)) (j := (j, b)) fun he ↦ hkl (by cases he; rfl)
+
+/-- Separated orbits give pairwise coprimality in every finite window, including windows
+longer than a period. -/
+theorem HasSeparatedOrbits.pairwise_twistedWindow {q : Rˣ} {X : Fin d → Matrix n n R}
+    (h : HasSeparatedOrbits q X) (L : (Matrix n n R)ˣ) (a : ℤ) (m : ℕ) :
+    Pairwise fun k l ↦ IsCoprime (twistedWindow q L X a m k).charpoly
+      (twistedWindow q L X a m l).charpoly := by
+  intro k l hkl
+  rw [twistedWindow_apply, twistedWindow_apply]
+  exact h.pairwise_twistedSeq L (by omega)
+
 /-- On the forward domain, the step equation and shifted spectra determine the output if its
 window has pairwise coprime characteristic polynomials. -/
 theorem schlesingerStep_unique_of_pairwise {q : Kˣ} {L : (Matrix n n K)ˣ} {i : Fin d}
@@ -906,12 +955,8 @@ theorem schlesingerStep_unique_of_pairwise {q : Kˣ} {L : (Matrix n n K)ˣ} {i :
         simp only [Nat.cast_add, Nat.cast_one] at h1 h2
         rw [h1, ← heq, charmatrixProd_mul_map_C_mul_charmatrixProd_schlesingerStep q L i hcan, ← h2]
     exact (L.isUnit.map C.mapMatrix).mul_left_cancel hL
-  refine eq_of_twistedWindow_eq q L (a := (i : ℤ) + 1 - d) ?_
-  refine eq_of_charmatrixProd_eq hprod (fun k ↦ ?_) hsep
-  rw [twistedWindow_eq_twistMatrix_addFinMod q L ((i : ℤ) + 1 - d),
-    twistedWindow_eq_twistMatrix_addFinMod q L ((i : ℤ) + 1 - d)]
-  simp only [charpoly_twistMatrix]
-  exact charpoly_smul_congr ((hchar _).trans (charpoly_schlesingerStep q L i hcan _).symm) _
+  exact eq_of_twistedProd_eq hprod (fun j ↦
+    (hchar j).trans (charpoly_schlesingerStep q L i hcan j).symm) hsep
 
 /-- For an admissible input with separated orbits, the step equation and shifted spectra determine
 the output. -/
@@ -928,13 +973,46 @@ theorem schlesingerStep_unique {q : Kˣ} {L : (Matrix n n K)ˣ} {i : Fin d}
     Y = schlesingerStep q L i X := by
   have hy : HasSeparatedOrbits q Y := hasSeparatedOrbits_of_shift hsep i (-1)
     (by simpa only [zpow_neg_one] using hchar)
-  refine schlesingerStep_unique_of_pairwise ?_ hcan heq hchar
-  intro k l hkl
-  rw [twistedWindow_eq_twistMatrix_addFinMod q L ((i : ℤ) + 1 - d)]
-  simp only [charpoly_twistMatrix]
-  let a := (i : ℤ) + 1 - d
-  exact hy (i := (addFinMod a k, addFinDiv a k)) (j := (addFinMod a l, addFinDiv a l))
-    (fun he ↦ hkl (Int.addFinMod_addFinDiv_injective a he))
+  exact schlesingerStep_unique_of_pairwise (hy.pairwise_twistedWindow L _ _) hcan heq hchar
+
+/-- On the backward domain the inverse step is determined by its equation and shifted
+spectra when the candidate output window has pairwise coprime characteristic polynomials. -/
+theorem schlesingerStepInv_unique_of_pairwise {q : Kˣ} {L : (Matrix n n K)ˣ} {i : Fin d}
+    {X Y : Fin d → Matrix n n K} (hsep : Pairwise fun k l ↦
+      IsCoprime (twistedWindow q L Y ((i : ℤ) - d) d k).charpoly
+        (twistedWindow q L Y ((i : ℤ) - d) d l).charpoly)
+    (hcan : CanSchlesingerStepInv q L i X)
+    (heq : charmatrixProd (fun r : Fin (d - (i.val + 1)) ↦
+        ((q⁻¹ : Kˣ) : K) • X ⟨i.val + 1 + r.val, by omega⟩) *
+      (L : Matrix n n K).map C * charmatrixProd (fun r : Fin (i.val + 1) ↦ X ⟨r.val, by omega⟩) =
+      charmatrixProd (fun r : Fin (d - i.val) ↦
+        ((q⁻¹ : Kˣ) : K) • Y ⟨i.val + r.val, by omega⟩) *
+      (L : Matrix n n K).map C * charmatrixProd (fun r : Fin i.val ↦ Y ⟨r.val, by omega⟩))
+    (hchar : ∀ j, (Y j).charpoly = (if j = i then (q : K) • X j else X j).charpoly) :
+    Y = schlesingerStepInv q L i X := by
+  refine eq_of_twistedProd_eq ?_ (fun j ↦
+    (hchar j).trans (charpoly_schlesingerStepInv q L i hcan j).symm) hsep
+  apply (L.isUnit.map C.mapMatrix).mul_left_cancel
+  rw [RingHom.mapMatrix_apply, map_C_mul_twistedProd_sub_nat q L Y i.val i.isLt.le, ← heq,
+    charmatrixProd_mul_map_C_mul_charmatrixProd_schlesingerStepInv q L i hcan,
+    map_C_mul_twistedProd_sub_nat q L _ i.val i.isLt.le]
+
+/-- For an input in the backward domain with separated orbits, the step equation and shifted
+spectra determine the output. -/
+theorem schlesingerStepInv_unique {q : Kˣ} {L : (Matrix n n K)ˣ} {i : Fin d}
+    {X Y : Fin d → Matrix n n K} (hsep : HasSeparatedOrbits q X)
+    (hcan : CanSchlesingerStepInv q L i X)
+    (heq : charmatrixProd (fun r : Fin (d - (i.val + 1)) ↦
+        ((q⁻¹ : Kˣ) : K) • X ⟨i.val + 1 + r.val, by omega⟩) *
+      (L : Matrix n n K).map C * charmatrixProd (fun r : Fin (i.val + 1) ↦ X ⟨r.val, by omega⟩) =
+      charmatrixProd (fun r : Fin (d - i.val) ↦
+        ((q⁻¹ : Kˣ) : K) • Y ⟨i.val + r.val, by omega⟩) *
+      (L : Matrix n n K).map C * charmatrixProd (fun r : Fin i.val ↦ Y ⟨r.val, by omega⟩))
+    (hchar : ∀ j, (Y j).charpoly = (if j = i then (q : K) • X j else X j).charpoly) :
+    Y = schlesingerStepInv q L i X := by
+  have hy : HasSeparatedOrbits q Y := hasSeparatedOrbits_of_shift hsep i 1
+    (by simpa only [zpow_one] using hchar)
+  exact schlesingerStepInv_unique_of_pairwise (hy.pairwise_twistedWindow L _ _) hcan heq hchar
 
 /-- Sequential application of `T_0, T_1, ..., T_{k - 1}`. -/
 noncomputable def schlesingerStepPrefix (q : Kˣ) (L : (Matrix n n K)ˣ)

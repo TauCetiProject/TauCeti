@@ -30,6 +30,7 @@ the measurement maps `A` need not be continuous.
 
 * `TauCeti.gelfandWidth_zero`: `d^0(K)` is the supremum of the norm over `K`, and
   `TauCeti.compressiveWidth_zero`: `E^0(K)` is the least worst-case error of a constant.
+* `TauCeti.gelfandWidth_eq_zero_of_rank_le`: widths vanish at or above the ambient rank.
 * `TauCeti.gelfandWidth_le_compressiveWidth`: `d^m(K) ≤ E^m(K)` for a symmetric set `K = -K`.
 * `TauCeti.compressiveWidth_le_mul_iSup_of_sub_mem`: `E^m(K) ≤ a * ⨆ x ∈ K ∩ L, ‖x‖ₑ` when
   `K - K ⊆ a • K`, for every subspace `L` of codimension at most `m`.
@@ -149,6 +150,12 @@ theorem compressiveWidth_anti (K : Set E) (h : m ≤ n) :
 @[simp]
 theorem gelfandWidth_empty (m : ℕ) : gelfandWidth (∅ : Set E) m = 0 :=
   nonpos_iff_eq_zero.mp <| (gelfandWidth_le (L := ⊤) (by simp)).trans (by simp)
+
+/-- The `m`th Gelfand width of `K` is zero when `m` is at least the rank of `E`. -/
+theorem gelfandWidth_eq_zero_of_rank_le (K : Set E) (h : Module.rank ℝ E ≤ m) :
+    gelfandWidth K m = 0 := by
+  refine nonpos_iff_eq_zero.mp ((gelfandWidth_le (L := ⊥) ((rank_quotient_le _).trans h)).trans ?_)
+  exact iSup₂_le fun x hx ↦ by simp [(Submodule.mem_bot ℝ).mp hx.2]
 
 /-- The compressive widths of the empty set are `0`. -/
 @[simp]

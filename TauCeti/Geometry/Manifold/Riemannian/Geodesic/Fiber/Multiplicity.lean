@@ -57,8 +57,9 @@ private theorem exists_riemannianExp_eq_and_norm_eq_edist_toReal {p x : M} {r R 
       Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v)) :
     ∃ v : TangentSpace I p, riemannianExp I M p v = x ∧ ‖v‖ = (edist p x).toReal := by
   let F := {v ∈ closedBall (0 : TangentSpace I p) r | riemannianExp I M p v = x}
-  have hdom : closedBall (0 : TangentSpace I p) r ⊆ expDomain I M p := fun v hv ↦
-    mem_expDomain_of_injective_mfderiv_riemannianExp (hinj v (closedBall_subset_ball hrR hv))
+  have hdom : closedBall (0 : TangentSpace I p) r ⊆ expDomain I M p :=
+    (closedBall_subset_ball hrR).trans
+    (ball_subset_expDomain_of_injective_mfderiv_riemannianExp hinj)
   have hF : IsCompact F := (isCompact_closedBall (0 : TangentSpace I p) r).of_isClosed_subset
     (isClosed_closedBall.isClosed_eq
       ((contMDiffOn_riemannianExp (I := I) p).continuousOn.mono hdom) continuousOn_const)
@@ -100,8 +101,7 @@ theorem exists_injective_riemannianExp_fiber_of_mem_eball {p x : M} {ι : Type*}
   · exact ⟨y, hy, fun j ↦ (hempty.false j).elim⟩
   obtain ⟨i⟩ := hnonempty
   have hrR : r < R := (le_add_of_nonneg_left (norm_nonneg (y i))).trans_lt (hmargin i)
-  have hdom : ball (0 : TangentSpace I p) R ⊆ expDomain I M p :=
-    fun v hv ↦ mem_expDomain_of_injective_mfderiv_riemannianExp (hinj v hv)
+  have hdom := ball_subset_expDomain_of_injective_mfderiv_riemannianExp hinj
   have hx' := mem_eball'.mp hx
   obtain ⟨v, hvx, hv⟩ :=
     exists_riemannianExp_eq_and_norm_eq_edist_toReal hx' hrR hinj
