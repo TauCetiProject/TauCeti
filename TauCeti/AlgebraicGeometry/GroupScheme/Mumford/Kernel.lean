@@ -24,9 +24,12 @@ correspondence `mumfordClass G : Pic(G) → Pic(G ×ₛ G)`: a class `c` lies in
   trivial along the unit. Thus the kernel of `mumfordClass G` is the kernel of `L ↦ φ_L`.
 
 Classes pulled back from `S` lie in the kernel, and the kernel is stable under pullback along
-homomorphisms and under base change. For `c` in the kernel, the map `x ↦ x^*c / 1^*c` is a
-homomorphism from `T`-points of `G` to `Pic(T)` (`kerMumfordClassPointHom`). On a group scheme,
-taking `x = 𝟙 G` (the universal point) gives `[n]^*c = cⁿ · π^*(e^*c)^{1 - n}` for every integer `n`
+homomorphisms and under base change. When the cube class of `L` is trivial, every value `φ_L(a)`
+at a point `a : T ⟶ G` lies in the kernel for the base change `G_T`
+(`mumfordClass_toLineBundleClass_mumfordPicardMap_app_eq_one`). For `c` in the kernel, the map
+`x ↦ x^*c / 1^*c` is a homomorphism from `T`-points of `G` to `Pic(T)`
+(`kerMumfordClassPointHom`). On a group scheme, taking `x = 𝟙 G` (the universal point) gives
+`[n]^*c = cⁿ · π^*(e^*c)^{1 - n}` for every integer `n`
 (`pullback_zpow_id_of_mem_ker_mumfordClass`).
 
 The quotient `MumfordQuotient G = Pic(G) / ker (mumfordClass G)` carries an injective homomorphism
@@ -181,6 +184,22 @@ theorem ker_mumfordClass_le_comap_pullback_snd :
   fun _ hc ↦ (Subgroup.mem_comap.mpr <| by
     rw [LineBundleClass.pullbackHom_apply]
     exact pullback_snd_mem_ker_mumfordClass g hc)
+
+/-- **`φ_L(a)` is translation invariant over `T`.** If the cube class of `L` is trivial, then for
+every point `a : T ⟶ G` the underlying class of `φ_L(a)` on `G_T` has trivial Mumford class on
+`G_T ×_T G_T`. -/
+theorem mumfordClass_toLineBundleClass_mumfordPicardMap_app_eq_one
+    {L : InvertibleSheaf G.left}
+    (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {T : Over S} (a : T ⟶ G) :
+    mumfordClass (Over.mk (pullback.fst T.hom G.hom))
+      (RigidifiedLineBundleClass.toLineBundleClass ((mumfordPicardMap L).app (op T) ⟨a⟩)) = 1 := by
+  rw [← MonoidHom.mem_ker]
+  refine mem_ker_mumfordClass_iff_forall_pairing_eq_one.mpr fun U x y ↦ ?_
+  rw [LineBundleClass.pairing_def]
+  simp only [pullback_left_toLineBundleClass_mumfordPicardMap_app, baseChangePointToBase_mul,
+    baseChangePointToBase_one, LineBundleClass.pairing_mul_right_of_cubeClass_eq_one hc,
+    LineBundleClass.pairing_one_right, mul_inv_cancel_comm, mul_inv_cancel]
+  exact mul_one _
 
 end BaseChange
 

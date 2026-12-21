@@ -122,6 +122,13 @@ def additiveContent (Q : R) : ℤ → R
   | .ofNat n => ∑ i ∈ Finset.range n, Q ^ i
   | .negSucc n => -∑ i ∈ Finset.range (n + 1), (Q⁻¹) ^ (i + 1)
 
+/-- Additive quantum content commutes with homomorphisms of fields, including at parameter one. -/
+@[simp]
+theorem map_additiveContent {S F : Type*} [Field S] [FunLike F R S] [RingHomClass F R S]
+    (f : F) (Q : R) (c : ℤ) :
+    f (additiveContent Q c) = additiveContent (f Q) c := by
+  cases c <;> simp [additiveContent, map_sum]
+
 /-- Over a field, the unit-parameter content agrees with the scalar-parameter content. -/
 @[simp]
 theorem unitAdditiveContent_eq_additiveContent (Q : Rˣ) (c : ℤ) :
@@ -154,6 +161,17 @@ theorem ne_zero_of_additiveContent_ne_zero {Q : R} {c : ℤ} (h : additiveConten
 @[simp]
 theorem additiveContent_one_right (Q : R) : additiveContent Q 1 = 1 := by
   simpa using additiveContent_natCast Q 1
+
+/-- If the quantum integer `[2]_Q` at `Q = q ^ 2` is nonzero, then so is `q + q⁻¹`, since
+`[2]_Q = 1 + q ^ 2 = q * (q + q⁻¹)`. -/
+theorem val_add_val_inv_ne_zero_of_additiveContent_two_ne_zero {q : Rˣ}
+    (h : additiveContent ((q : R) ^ 2) 2 ≠ 0) : (q : R) + ↑q⁻¹ ≠ 0 := by
+  intro h0
+  apply h
+  rw [← Nat.cast_ofNat (R := ℤ) (n := 2), additiveContent_natCast, Finset.sum_range_succ,
+    Finset.sum_range_one]
+  have hq : (q : R) * ↑q⁻¹ = 1 := q.mul_inv
+  linear_combination (q : R) * h0 - hq
 
 /-- At `Q = 1` the additive content is the ordinary integer content. -/
 @[simp]

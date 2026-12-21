@@ -370,7 +370,7 @@ theorem IsBlockIdempotent.apply_centerComapDomain_mul (hb : IsBlockIdempotent b)
   rw [brauerProjection_eq_zero_iff]
   intro c hc
   simp only [Subalgebra.coe_sub, Subalgebra.coe_mul, coe_centerComapDomain, coeff_sub,
-    Finsupp.coe_sub, Pi.sub_apply]
+    FunLike.coe_sub, Pi.sub_apply]
   rw [sub_eq_zero]
   exact coeff_comapDomainLinearMap_mul_of_mem_centralizer f hf hD.isPGroup hC z.property
     w.property hc

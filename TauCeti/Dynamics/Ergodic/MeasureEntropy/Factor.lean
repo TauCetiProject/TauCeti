@@ -118,7 +118,8 @@ variable {Z : Type*} [MeasurableSpace Z] {s : Set Z} {μ : Measure Z} [NeZero μ
 theorem measureEntropy_restrict_of_ae_mem (hT : MeasurePreserving T μ μ)
     (hs : MeasurableSet s) (hae : ∀ᵐ x ∂μ, x ∈ s) (hMaps : MapsTo T s s) :
     measureEntropy (μ.comap Subtype.val) (hMaps.restrict T s s) = measureEntropy μ T :=
-  ((isIsomorphicModNull_restrict_of_ae_mem hT hs hae hMaps).measureEntropy_eq hT
+  have : Nonempty s := Set.Nonempty.to_subtype hae.exists
+  ((isIsomorphicModNull_restrict_of_ae_mem hs hae hMaps).measureEntropy_eq hT
     (measurePreserving_restrict_of_ae_mem hT hs hae hMaps).measurable).symm
 
 end Restrict

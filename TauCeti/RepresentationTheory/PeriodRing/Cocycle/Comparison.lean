@@ -159,13 +159,12 @@ together with `0 → ker coboundary → V → B¹(G, V) → 0`. -/
 theorem finrank_periodCocycles_add_finrank_ker_coboundary [Monoid G] [MulSemiringAction G B]
     [SMulCommClass G F B] (ρ : Representation F G V) [Module.Finite F (ρ.periodCocycles B)] :
     Module.finrank F (ρ.periodCocycles B) + Module.finrank F (LinearMap.ker ρ.coboundary) =
-      Module.finrank F V +
-        Module.finrank F (ρ.periodCocycles B ⧸
-          (LinearMap.range ρ.coboundary).comap (ρ.periodCocycles B).subtype) := by
+      Module.finrank F V + Module.finrank F (ρ.periodCocyclesQuot B) := by
   have h1 := Submodule.finrank_quotient_add_finrank
     ((LinearMap.range ρ.coboundary).comap (ρ.periodCocycles B).subtype)
   have h2 := (Submodule.comapSubtypeEquivOfLe (range_coboundary_le_periodCocycles B ρ)).finrank_eq
   have h3 := LinearMap.finrank_range_add_finrank_ker ρ.coboundary
+  dsimp only [periodCocyclesQuot]
   omega
 
 /-- Group-representation version of `finrank_periodCocycles_add_finrank_ker_coboundary`,
@@ -174,9 +173,7 @@ coboundaries. -/
 theorem finrank_periodCocycles_add_finrank_invariants [Group G] [MulSemiringAction G B]
     [SMulCommClass G F B] (ρ : Representation F G V) [Module.Finite F (ρ.periodCocycles B)] :
     Module.finrank F (ρ.periodCocycles B) + Module.finrank F ρ.invariants =
-      Module.finrank F V +
-        Module.finrank F (ρ.periodCocycles B ⧸
-          (LinearMap.range ρ.coboundary).comap (ρ.periodCocycles B).subtype) := by
+      Module.finrank F V + Module.finrank F (ρ.periodCocyclesQuot B) := by
   rw [← ker_coboundary]; exact finrank_periodCocycles_add_finrank_ker_coboundary B ρ
 
 end Finrank

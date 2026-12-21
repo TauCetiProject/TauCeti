@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.BetaGas.FreeEnergyLowerBound
 public import TauCeti.Probability.Distributions.BetaGas.LogarithmicEnergy
 public import TauCeti.Probability.Distributions.Semicircle.LogPotential
 import TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
-import TauCeti.Probability.Distributions.BetaGas.Normalizability
 import TauCeti.Probability.Distributions.Semicircle.LocationScale
 import TauCeti.Probability.Distributions.Semicircle.Moments
 
@@ -36,9 +34,6 @@ kernel (`MeasureTheory.integral_log_abs_sub_add_le` and
 `MeasureTheory.integral_log_abs_sub_add_eq_iff`) then gives `E_V(μ) ≥ 3 / 4`, with equality only
 for `μ = σ`.
 
-Taking the semicircle law as the comparison law in the free-energy lower bound gives
-`liminf N⁻² log Z_N ≥ -(β / 2) (3 / 4)` for `0 < β`, where `3 / 4` is the minimum energy.
-
 ## Main results
 
 * `TauCeti.Probability.logarithmicEnergy_semicircleReal_zero_one`: the weighted logarithmic
@@ -48,11 +43,11 @@ Taking the semicircle law as the comparison law in the free-energy lower bound g
 * `TauCeti.Probability.logarithmicEnergy_sq_div_two_eq_three_div_four_iff` and
   `TauCeti.Probability.isMinOn_logarithmicEnergy_sq_div_two_iff`: the semicircle law is the unique
   minimizer.
+* `TauCeti.Probability.pos_apply_Ioi_of_isMinOn_logarithmicEnergy_sq_div_two`: for `x < 2`, the
+  minimizer charges `(x, ∞)`.
 * `TauCeti.Probability.iInf_logarithmicEnergy_sq_div_two` and
   `TauCeti.Probability.logarithmicEnergyRate_sq_div_two`: the minimum energy is `3 / 4`, so the
   centred rate is `E_V(μ) - 3 / 4`.
-* `TauCeti.Probability.le_liminf_coe_inv_sq_mul_log_betaGasPartitionFunction_sq_div_two`: the
-  Gaussian free-energy lower bound `liminf N⁻² log Z_N ≥ -(β / 2) (3 / 4)`.
 
 ## References
 
@@ -192,6 +187,16 @@ theorem isMinOn_logarithmicEnergy_sq_div_two_iff {μ : ProbabilityMeasure ℝ} :
     rw [mem_ofPred_eq, logarithmicEnergy_semicircleReal_zero_one]
     exact three_div_four_le_logarithmicEnergy_sq_div_two ν
 
+/-- For `x < 2`, every minimizer of the weighted logarithmic energy for the quadratic potential
+`x ^ 2 / 2` charges `(x, ∞)`: it is the standard semicircle law, whose support contains `2`. -/
+theorem pos_apply_Ioi_of_isMinOn_logarithmicEnergy_sq_div_two {x : ℝ} (hx : x < 2)
+    (μ : ProbabilityMeasure ℝ) (hμ : IsMinOn (logarithmicEnergy fun x : ℝ ↦ x ^ 2 / 2) univ μ) :
+    0 < (μ : Measure ℝ) (Ioi x) := by
+  rw [isMinOn_logarithmicEnergy_sq_div_two_iff.1 hμ]
+  refine (Measure.mem_support_iff_forall (μ := semicircleReal 0 1) 2).1 ?_ _ (Ioi_mem_nhds hx)
+  rw [support_semicircleReal]
+  norm_num
+
 /-- For the quadratic potential `x ^ 2 / 2`, the minimum of the weighted logarithmic energy over
 probability measures on `ℝ` is `3 / 4`. -/
 theorem iInf_logarithmicEnergy_sq_div_two :
@@ -205,25 +210,5 @@ theorem logarithmicEnergyRate_sq_div_two (μ : ProbabilityMeasure ℝ) :
     logarithmicEnergyRate (fun x : ℝ ↦ x ^ 2 / 2) μ =
       (logarithmicEnergy (fun x : ℝ ↦ x ^ 2 / 2) μ - ((3 / 4 : ℝ) : EReal)).toENNReal := by
   rw [logarithmicEnergyRate_def, iInf_logarithmicEnergy_sq_div_two]
-
-/-- **Gaussian free-energy lower bound.** For the quadratic potential `V x = x ^ 2 / 2` and
-`0 < β`, the partition functions of `N = n + 1` particles satisfy
-`liminf N⁻² log Z_N ≥ -(β / 2) (3 / 4)`; here `3 / 4` is the minimum logarithmic energy
-(`TauCeti.Probability.iInf_logarithmicEnergy_sq_div_two`), attained by the standard semicircle
-law (`TauCeti.Probability.logarithmicEnergy_semicircleReal_zero_one`). -/
-theorem le_liminf_coe_inv_sq_mul_log_betaGasPartitionFunction_sq_div_two {β : ℝ} (hβ : 0 < β) :
-    ((-(β / 2) * (3 / 4) : ℝ) : EReal) ≤
-      liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
-        ENNReal.log (ENNReal.ofReal
-          (betaGasPartitionFunction (n + 1) β fun x ↦ x ^ 2 / 2))) atTop := by
-  have h := le_liminf_coe_inv_sq_mul_log_betaGasPartitionFunction (β := β)
-    (V := fun x : ℝ ↦ x ^ 2 / 2) (μ := semicircleReal 0 1) ENNReal.ofReal_ne_top
-    (semicircleReal_le_smul_volume 0 one_pos) ((integrable_pow_semicircleReal 0 1 2).div_const 2)
-    (integrable_log_abs_sub_prod_semicircleReal 0 1)
-    (.of_forall fun n ↦ integrable_betaGasWeight_quadratic (n + 1) hβ)
-  rw [integral_div, integral_sq_semicircleReal_zero,
-    integral_log_abs_sub_prod_semicircleReal_zero_one] at h
-  convert h using 3
-  norm_num
 
 end TauCeti.Probability

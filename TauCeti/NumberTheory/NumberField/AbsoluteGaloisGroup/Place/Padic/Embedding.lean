@@ -33,6 +33,9 @@ prescribed place above `v` by the transitivity of the Galois action on places.
   prime induced by `e` on `K`.
 * `ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`: every place of
   `AlgebraicClosure K` above `v` is such a pullback.
+* `ValuationSubring.exists_padicEmbedding_of_liesOver`: for a prime `Q` of
+  `integralClosure (𝓞 K) (AlgebraicClosure K)` over `v`, produces an embedding into
+  `PadicAlgCl (ringChar (𝓞 K ⧸ v.asIdeal))` inducing both `Q.valuationSubringAtPrime` and `v`.
 
 ## Provenance
 
@@ -125,6 +128,31 @@ theorem LiesOver.exists_comap_integerValuationSubring_eq
     (MulSemiringAction.toRingHom (AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K)
       (AlgebraicClosure K) τ⁻¹), ?_⟩
   rw [hτ, ValuationSubring.pointwise_smul_eq_comap, ValuationSubring.comap_comap]
+
+/-- **Every prime `Q` over `v` comes from a `p`-adic embedding of `AlgebraicClosure K`.**
+For a prime `Q` of `integralClosure (𝓞 K) (AlgebraicClosure K)` lying over `v`, where
+`p = ringChar (𝓞 K ⧸ v.asIdeal)`, there is an embedding `e : AlgebraicClosure K →+* PadicAlgCl p`
+pulling `integerValuationSubring p` back to `Q.valuationSubringAtPrime (AlgebraicClosure K)` and
+inducing `v` on `K`. -/
+theorem exists_padicEmbedding_of_liesOver {K : Type*} [Field K] [NumberField K]
+    (v : HeightOneSpectrum (𝓞 K)) (Q : Ideal (integralClosure (𝓞 K) (AlgebraicClosure K)))
+    [Q.IsPrime] [Q.LiesOver v.asIdeal] :
+    letI : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
+    ∃ e : AlgebraicClosure K →+* PadicAlgCl (ringChar (𝓞 K ⧸ v.asIdeal)),
+      (PadicAlgCl.integerValuationSubring (ringChar (𝓞 K ⧸ v.asIdeal))).comap e =
+        Q.valuationSubringAtPrime (AlgebraicClosure K) ∧
+      (e.comp (algebraMap K (AlgebraicClosure K))).padicPrime (ringChar (𝓞 K ⧸ v.asIdeal)) = v := by
+  have : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
+  have hL : (Q.valuationSubringAtPrime (AlgebraicClosure K)).LiesOver v := by
+    rw [ValuationSubring.LiesOver, Ideal.over_def Q v.asIdeal]
+    exact Ideal.isCenteredAt_valuationSubringAtPrime.under
+  have hpv : ((ringChar (𝓞 K ⧸ v.asIdeal) : ℕ) : 𝓞 K) ∈ v.asIdeal :=
+    Ideal.Quotient.eq_zero_iff_mem.mp (by rw [map_natCast, ringChar.Nat.cast_ringChar])
+  obtain ⟨e, he⟩ := hL.exists_comap_integerValuationSubring_eq (ringChar (𝓞 K ⧸ v.asIdeal)) hpv
+  have hL' : ((PadicAlgCl.integerValuationSubring (ringChar (𝓞 K ⧸ v.asIdeal))).comap e).LiesOver
+      ((e.comp (algebraMap K (AlgebraicClosure K))).padicPrime (ringChar (𝓞 K ⧸ v.asIdeal))) :=
+    ValuationSubring.liesOver_comap_integerValuationSubring _ e rfl
+  exact ⟨e, he, ValuationSubring.LiesOver.unique _ (he ▸ hL') hL⟩
 
 end ValuationSubring
 

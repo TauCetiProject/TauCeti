@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 

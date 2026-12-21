@@ -49,6 +49,10 @@ theorem Base.ext {P : RootPairing ι R M N} {b b' : P.Base} (h : b.support = b'.
   subst h
   rfl
 
+/-- A root pairing with finitely many roots has only finitely many bases. -/
+instance {P : RootPairing ι R M N} [Finite ι] : Finite P.Base :=
+  Finite.of_injective Base.support fun _ _ ↦ Base.ext
+
 /-- **A weight killed by the simple coroots is killed by every coroot**, since every coroot is an
 integer combination of the simple coroots. -/
 theorem coroot'_eq_zero_of_forall_mem_support (P : RootPairing ι R M N) (b : P.Base) {x : M}
@@ -82,6 +86,16 @@ protected theorem map_mul (b : P.Base) (g h : P.Aut) : b.map (g * h) = (b.map h)
   classical
   ext i
   simp [Finset.image_image]
+
+/-- Reversal in a numbering of the simple roots preserves the support. -/
+theorem indexEquiv_mem_support_of_rev {b : P.Base} {σ : P.Aut}
+    {m : ℕ} {d : Fin m ≃ b.support}
+    (hr : ∀ i, σ.indexEquiv (d i) = d i.rev) (j : ι) (hj : j ∈ b.support) :
+    σ.indexEquiv j ∈ b.support := by
+  obtain ⟨i, hi⟩ := d.surjective ⟨j, hj⟩
+  have hij : (d i : ι) = j := congrArg Subtype.val hi
+  rw [← hij, hr]
+  exact (d i.rev).property
 
 /-- An automorphism carrying every simple root of `b` to a simple root fixes `b`. -/
 theorem map_eq_of_forall_mem_support {b : P.Base} {u : P.Aut}

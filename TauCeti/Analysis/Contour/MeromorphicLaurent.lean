@@ -435,7 +435,7 @@ private theorem laurent_coeff_eq_zero_of_eventuallyEq {s : ℂ} {g : ℂ → ℂ
 
 /-- A `Fin`-indexed principal-part sum as a `Finset.range` sum of its zero-padding, extended
 to any length `L ≥ N`. -/
-private theorem sum_fin_div_pow_eq_sum_range {s : ℂ} {N L : ℕ} (hNL : N ≤ L)
+theorem sum_fin_div_pow_eq_sum_range {s : ℂ} {N L : ℕ} (hNL : N ≤ L)
     (a : Fin N → ℂ) (z : ℂ) :
     ∑ k : Fin N, a k / (z - s) ^ (k.val + 1)
       = ∑ k ∈ Finset.range L,

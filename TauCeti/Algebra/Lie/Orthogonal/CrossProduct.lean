@@ -96,8 +96,8 @@ gives `|u ⨯₃ v| ≤ |u| |v|`, with equality for orthonormal `u` and `v`.
 * `TauCeti.kksForm_soThreeDualEquiv_mk`, `TauCeti.dotProduct_self_mul_kksForm_soThreeDualEquiv_mk`:
   the KKS form is the triple product, and it is `1 / ‖n‖` times the area form of the sphere.
 * `TauCeti.isSymm_soThreeForm`, `TauCeti.lieInvariant_soThreeForm`,
-  `TauCeti.separatingLeft_soThreeForm`: the dot product on `so(3)` is a symmetric, invariant,
-  nondegenerate form.
+  `TauCeti.separatingLeft_soThreeForm`, `TauCeti.nondegenerate_soThreeForm`: the dot product on
+  `so(3)` is a symmetric, invariant, nondegenerate form.
 * `TauCeti.lieBracketNorm_soThreeForm`: for the dot product, the bracket of `so(3)` has norm `1`.
 
 ## References
@@ -420,6 +420,11 @@ theorem lieInvariant_soThreeForm : (soThreeForm R).lieInvariant (so (Fin 3) R) :
 /-- The dot product on `so(3)` is nondegenerate: `û ↦ ν_u` is a linear equivalence. -/
 theorem separatingLeft_soThreeForm : (soThreeForm R).SeparatingLeft :=
   LinearMap.separatingLeft_iff_ker_eq_bot.mpr (LinearEquiv.ker _)
+
+/-- The dot product on `so(3)` is nondegenerate: it is separating and symmetric. -/
+theorem nondegenerate_soThreeForm : (soThreeForm R).Nondegenerate :=
+  (LinearMap.IsRefl.nondegenerate_iff_separatingLeft (isSymm_soThreeForm (R := R)).isRefl).mpr
+    separatingLeft_soThreeForm
 
 end Form
 

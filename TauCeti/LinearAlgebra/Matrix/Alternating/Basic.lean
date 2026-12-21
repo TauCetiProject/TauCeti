@@ -29,6 +29,8 @@ covers every ring of odd characteristic.
   matrices with the same coefficient negates it.
 * `Matrix.transpose_map_of_transpose_eq_neg`: the condition passes to the image of the matrix
   under an additive morphism of the entry types.
+* `Matrix.transpose_submatrix_of_transpose_eq_neg`: the condition passes to principal
+  submatrices `M.submatrix e e`.
 * `Matrix.diag_eq_zero_of_transpose_eq_neg`: the diagonal vanishes when doubling is injective at
   zero, with `Matrix.diag_eq_zero_of_transpose_eq_neg_of_charP` reading that off an odd
   characteristic.
@@ -37,6 +39,10 @@ covers every ring of odd characteristic.
   zero, or when `2` is invertible.
 * `Matrix.ext_of_lt_of_transpose_eq_neg`: two such matrices with vanishing diagonals agree as soon
   as they agree above the diagonal.
+* `Matrix.transpose_mul_mul_transpose_eq_neg`: congruence `M ↦ h * M * hᵀ` by any matrix `h`
+  preserves the condition.
+* `Matrix.mul_single_sub_single_mul_transpose_apply`: framing `Eᵢⱼ - Eⱼᵢ` by a matrix gives its
+  `2 × 2` minors.
 * `Matrix.eta_fin_four_of_transpose_eq_neg`: a `4 × 4` such matrix written out in terms of its six
   entries above the diagonal.
 * `Matrix.ofStrictUpper` and `Matrix.skewStrictUpperAddEquiv`: complete arbitrary strict-upper
@@ -63,6 +69,21 @@ theorem transpose_single_sub_single {K ι : Type*} [AddGroup K] [DecidableEq ι]
     (single i j a - single j i a).transpose = -(single i j a - single j i a) := by
   simp only [transpose_sub, transpose_single, neg_sub]
 
+/-- **Congruence preserves `Mᵀ = -M`**: if `xᵀ = -x`, then `h * x * hᵀ` is also the negative of
+its transpose, for any matrix `h`. -/
+theorem transpose_mul_mul_transpose_eq_neg {m : Type*} [Fintype n] [CommRing S] (h : Matrix m n S)
+    {x : Matrix n n S} (hx : xᵀ = -x) : (h * x * hᵀ)ᵀ = -(h * x * hᵀ) := by
+  rw [transpose_mul, transpose_mul, transpose_transpose, hx, Matrix.neg_mul, Matrix.mul_neg,
+    Matrix.mul_assoc]
+
+/-- Framing the difference of two opposite matrix units by a matrix `h` gives a `2 × 2` minor:
+`(h (Eᵢⱼ - Eⱼᵢ) hᵀ)ₖₗ = hₖᵢ hₗⱼ - hₖⱼ hₗᵢ`. -/
+theorem mul_single_sub_single_mul_transpose_apply {m : Type*} [Fintype n] [DecidableEq n] [Ring S]
+    (h : Matrix m n S) (i j : n) (k l : m) :
+    (h * (single i j (1 : S) - single j i 1) * hᵀ : Matrix m m S) k l =
+      h k i * h l j - h k j * h l i := by
+  simp [Matrix.mul_sub, Matrix.mul_apply, single_apply, ite_and, sub_mul, Finset.sum_sub_distrib]
+
 /-- A strict-upper entry of the difference of opposite matrix units reads its coefficient. -/
 theorem single_sub_single_apply_of_lt [LinearOrder n] [AddGroup S]
     (p q : {p : n × n // p.1 < p.2}) (x : S) :
@@ -86,6 +107,11 @@ theorem transpose_map_of_transpose_eq_neg [AddGroup S] [SubtractionMonoid T] {F 
   have h := congrFun (congrFun hM a) b
   rw [Matrix.transpose_apply, Matrix.neg_apply] at h
   rw [Matrix.transpose_apply, Matrix.neg_apply, Matrix.map_apply, Matrix.map_apply, h, map_neg]
+
+/-- **The condition `Mᵀ = -M` passes to a principal submatrix** `M.submatrix e e`. -/
+theorem transpose_submatrix_of_transpose_eq_neg {m : Type*} [Neg S] {M : Matrix n n S}
+    (hM : Mᵀ = -M) (e : m → n) : (M.submatrix e e)ᵀ = -M.submatrix e e := by
+  rw [transpose_submatrix, hM, submatrix_neg, Pi.neg_apply, Pi.neg_apply]
 
 /-- **The diagonal of a matrix equal to the negative of its transpose vanishes**, as soon as zero
 is the only entry that doubles to zero. -/
@@ -216,6 +242,19 @@ theorem ofStrictUpper_apply_of_lt [LinearOrder n] [AddGroup S]
     (b : {p : n × n // p.1 < p.2} → S) (p : {p : n × n // p.1 < p.2}) :
     ofStrictUpper b p.val.1 p.val.2 = b p := by
   simp [ofStrictUpper, p.property]
+
+/-- An additive homomorphism sends a strict-upper completion to an alternating matrix if it
+agrees with that matrix on the strict upper triangle. -/
+theorem map_ofStrictUpper_eq [LinearOrder n] [AddGroup S] [AddGroup T] {F : Type*}
+    [FunLike F S T] [AddMonoidHomClass F S T] (f : F) (b : {p : n × n // p.1 < p.2} → S)
+    {A : Matrix n n T}
+    (hA : Aᵀ = -A) (hd : ∀ i, A i i = 0) (h : ∀ p, f (b p) = A p.val.1 p.val.2) :
+    (ofStrictUpper b).map f = A :=
+  ext_of_lt_of_transpose_eq_neg
+    (transpose_map_of_transpose_eq_neg f (transpose_ofStrictUpper b)) hA
+    (fun i ↦ by simp) hd fun i j hij ↦ by
+      rw [Matrix.map_apply, ofStrictUpper_apply_of_lt b ⟨(i, j), hij⟩]
+      exact h ⟨(i, j), hij⟩
 
 /-- Lower entries of a strict-upper completion negate their corresponding upper coefficients. -/
 @[simp]

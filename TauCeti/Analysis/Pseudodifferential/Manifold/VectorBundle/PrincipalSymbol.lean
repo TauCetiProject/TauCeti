@@ -129,6 +129,8 @@ pseudodifferential operators between bundles applies to elliptic differential op
   the principal symbol, whatever the order of the operator.
 * `TauCeti.sectionClassicalPrincipalSymbol_eq_zero_iff`: the principal symbol of an operator of
   order `m` vanishes exactly when the operator has order `m - 1`.
+* `TauCeti.sectionClassicalPrincipalSymbol_eq_of_sub_mem_sub_one`: operators differing by an
+  operator of order `m - 1` have the same principal symbol of order `m`.
 * `TauCeti.sectionClassicalPrincipalSymbol_zero_covector`,
   `TauCeti.sectionClassicalPrincipalSymbol_smul_covector`: homogeneity in the covector.
 * `TauCeti.sectionClassicalPrincipalSymbol_id`, `TauCeti.isSectionClassicalElliptic_id`: the
@@ -185,33 +187,26 @@ variable (n) {V : Type*} [NormedAddCommGroup V] (E : M → Type*) [TopologicalSp
   {W : Type*} [NormedAddCommGroup W] (F : M → Type*) [TopologicalSpace (TotalSpace W F)]
   [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
 
-private theorem exists_frameCutoff (x : M) :
-    ∃ ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯,
-      tsupport ρ ⊆ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet ∧
-        ∀ᶠ y in 𝓝 x, ρ y = 1 :=
-  ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (inter_mem ((trivializationAt V E x).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt V E x))
-      ((trivializationAt W F x).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt W F x)))
-
 /-- The cutoff through which the principal symbol at `x` is read off: a real smooth function equal
 to `1` near `x`, supported in the base sets of the preferred trivializations of `E` and `F` at
 `x`. -/
 private def frameCutoff (x : M) : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ :=
-  (exists_frameCutoff (V := V) (W := W) n E F x).choose
+  (ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one V E W F x).choose
 
 private theorem tsupport_frameCutoff_subset_left (x : M) :
     tsupport (frameCutoff (V := V) (W := W) n E F x) ⊆ (trivializationAt V E x).baseSet :=
-  (exists_frameCutoff n E F x).choose_spec.1.trans inter_subset_left
+  (ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+    V E W F x).choose_spec.1.trans inter_subset_left
 
 private theorem tsupport_frameCutoff_subset_right (x : M) :
     tsupport (frameCutoff (V := V) (W := W) n E F x) ⊆ (trivializationAt W F x).baseSet :=
-  (exists_frameCutoff n E F x).choose_spec.1.trans inter_subset_right
+  (ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+    V E W F x).choose_spec.1.trans inter_subset_right
 
 private theorem frameCutoff_eventually_eq_one (x : M) :
     ∀ᶠ y in 𝓝 x, frameCutoff (V := V) (W := W) n E F x y = 1 :=
-  (exists_frameCutoff n E F x).choose_spec.2
+  (ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+    V E W F x).choose_spec.2
 
 private theorem frameCutoff_self (x : M) : frameCutoff (V := V) (W := W) n E F x x = 1 :=
   (frameCutoff_eventually_eq_one n E F x).self_of_nhds
@@ -852,6 +847,16 @@ theorem sectionClassicalPrincipalSymbol_add_of_mem_sub_one
       hP (by simpa using sub_mem h hQm)
     rw [sectionClassicalPrincipalSymbol_of_notMem hP, sectionClassicalPrincipalSymbol_of_notMem hPQ]
 
+/-- Two operators that differ by an operator of order `m - 1` have the same principal symbol of
+order `m`. This is the converse of
+`TauCeti.sub_mem_sectionClassicalPseudodifferentialOperators_of_sectionClassicalPrincipalSymbol_eq`,
+and holds whether or not the operators have order `m`. -/
+theorem sectionClassicalPrincipalSymbol_eq_of_sub_mem_sub_one
+    (h : P - Q ∈ sectionClassicalPseudodifferentialOperators (m - 1)) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m P x ξ = sectionClassicalPrincipalSymbol m Q x ξ := by
+  simpa using sectionClassicalPrincipalSymbol_add_of_mem_sub_one (P := Q) h x ξ
+
 /-! ### Homogeneity -/
 
 /-- The principal symbol vanishes at the zero covector. -/
@@ -1006,6 +1011,14 @@ theorem isSectionClassicalEllipticAt_iff {x : M} :
 theorem isSectionClassicalElliptic_iff :
     IsSectionClassicalElliptic m P ↔ ∀ x : M, IsSectionClassicalEllipticAt m P x :=
   Iff.rfl
+
+/-- At a point where `P` is elliptic, the principal symbol `σ_m(P)(x, ξ)` at a nonzero covector
+`ξ` sends nonzero vectors to nonzero vectors, since it is injective. -/
+theorem IsSectionClassicalEllipticAt.sectionClassicalPrincipalSymbol_apply_ne_zero {x : M}
+    (hPx : IsSectionClassicalEllipticAt m P x)
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {v : E x} (hv : v ≠ 0) :
+    sectionClassicalPrincipalSymbol m P x ξ v ≠ 0 :=
+  ((isSectionClassicalEllipticAt_iff.1 hPx ξ hξ).1.ne_iff' (map_zero _)).2 hv
 
 /-- **Ellipticity only sees the principal symbol.** Adding an operator of order `m - 1` does not
 change ellipticity at a point. -/

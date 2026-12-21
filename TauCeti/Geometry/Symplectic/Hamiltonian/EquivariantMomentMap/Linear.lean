@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Linear
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
+import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 
 /-!
 # The moment map of a linear symplectic representation
@@ -45,8 +46,14 @@ normal form of the action near the orbit of `p` is built from this quadratic mom
 
 ## Main results
 
+* `TauCeti.SymplecticForm.contDiff_linearActionMomentMap_comp`: `v ↦ μ(v) ∘ R` is smooth, for
+  any linear action and any continuous linear map `R : X → 𝔤`.
+* `TauCeti.SymplecticForm.isClosed_setOf_linearActionMomentMap_eq_zero`: the zero level `μ⁻¹(0)`
+  is closed.
 * `TauCeti.SymplecticForm.fundamentalLinearMap_mem_skewAdjointLieSubalgebra`: for an action by
   linear symplectomorphisms, each `ξ_V` lies in `sp(V, ω)`.
+* `TauCeti.SymplecticForm.fderiv_linearActionMomentMap_apply`: for an action by linear
+  symplectomorphisms, the derivative of `v ↦ μ(v)(ξ)` at `x` is `ω(ξ_V x, ·)`.
 * `TauCeti.SymplecticForm.mpullback_smul_constSmooth`: each element of `G` preserves the constant
   two-form `ω`.
 * `TauCeti.SymplecticForm.isMomentMap_linearActionMomentMap`: `μ` is a moment map of the action of
@@ -56,6 +63,14 @@ normal form of the action near the orbit of `p` is built from this quadratic mom
 * `TauCeti.SymplecticForm.hamiltonianTorusData_linearActionMomentMap`,
   `TauCeti.SymplecticForm.linearActionMomentMap_smul`: for a commutative Lie group, `μ` is the
   invariant moment map of a Hamiltonian torus action.
+* `TauCeti.SymplecticForm.linearActionMomentMap_eq_zero_of_mem_fixedPoints`: the vectors fixed by
+  `G` lie on the zero level of the momentum map.
+* `TauCeti.SymplecticForm.linearActionMomentMap_real_smul`: the momentum map is homogeneous of
+  degree two, `μ(t v) = t² μ(v)`.
+* `TauCeti.SymplecticForm.linearActionMomentMap_add_of_forall_fundamentalLinearMap_eq_zero`: adding
+  a vector killed by every `ξ_V` does not change the momentum map.
+* `TauCeti.SymplecticForm.linearActionMomentMap_add_smul_of_mem_fixedPoints`: along the cone
+  `t ↦ u + t v` over a fixed vector `u`, `μ(u + t v) = t² μ(v)`.
 
 ## References
 
@@ -106,7 +121,44 @@ theorem linearActionMomentMap_zero : linearActionMomentMap I G ω 0 = 0 := by
   ext ξ
   simp
 
+/-- A vector fixed by `G` lies on the zero level of the quadratic momentum map. -/
+theorem linearActionMomentMap_eq_zero_of_mem_fixedPoints {u : V}
+    (hu : u ∈ MulAction.fixedPoints G V) : linearActionMomentMap I G ω u = 0 := by
+  ext ξ
+  simp [fundamentalLinearMap_apply_eq_zero_of_mem_fixedPoints hu]
+
 variable [FiniteDimensional ℝ V]
+
+/-- **The quadratic momentum map is smooth.** For a continuous linear map `R : X → 𝔤`, the map
+`v ↦ μ(v) ∘ R` is smooth, for any linear action: each component `v ↦ ½ ω((R x)_V v, v)` is a
+quadratic form in `v`. -/
+theorem contDiff_linearActionMomentMap_comp {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [FiniteDimensional ℝ X] (R : X →L[ℝ] GroupLieAlgebra I G) :
+    ContDiff ℝ (⊤ : ℕ∞) fun v ↦
+      LinearMap.toContinuousLinearMap ((linearActionMomentMap I G ω v).comp R.toLinearMap) := by
+  refine contDiff_clm_apply_iff.2 fun x ↦ ?_
+  -- The component at `x` is `v ↦ ω(L v, v) / 2` for the linear map `L = (R x)_V`.
+  let L : V →L[ℝ] V := LinearMap.toContinuousLinearMap (fundamentalLinearMap I G V (R x))
+  let B := ω.toBilinForm.toContinuousBilinearMap
+  convert ((B.contDiff.comp L.contDiff).clm_apply contDiff_id).div_const 2 using 1
+  funext v
+  simp [B, L]
+
+variable (I G) in
+/-- The zero level of the quadratic moment map of a linear action is closed. -/
+theorem isClosed_setOf_linearActionMomentMap_eq_zero :
+    IsClosed {v : V | linearActionMomentMap I G ω v = 0} := by
+  -- Each component `v ↦ μ(v)(ξ)` is the smooth map `v ↦ μ(v) ∘ (t ↦ t ξ)` evaluated at `1`.
+  have hc (ξ : GroupLieAlgebra I G) : Continuous fun v ↦ linearActionMomentMap I G ω v ξ := by
+    simpa using (contDiff_linearActionMomentMap_comp ω
+      (ContinuousLinearMap.toSpanSingleton ℝ ξ)).continuous.clm_apply
+        (continuous_const (y := (1 : ℝ)))
+  have hset : {v : V | linearActionMomentMap I G ω v = 0} =
+      ⋂ ξ : GroupLieAlgebra I G, {v | linearActionMomentMap I G ω v ξ = 0} := by
+    ext v
+    simp [LinearMap.ext_iff]
+  rw [hset]
+  exact isClosed_iInter fun ξ ↦ isClosed_eq (hc ξ) continuous_const
 
 /-- **Linear symplectic actions act infinitesimally through `sp(V, ω)`.** If every element of `G`
 acts by a linear symplectomorphism of `(V, ω)`, then the fundamental vector field `ξ_V` of every
@@ -128,6 +180,44 @@ theorem linearActionMomentMap_apply_eq_linearMomentMap
       ω.linearMomentMap v ⟨fundamentalLinearMap I G V ξ,
         ω.fundamentalLinearMap_mem_skewAdjointLieSubalgebra hω ξ⟩ := by
   rw [linearActionMomentMap_apply, linearMomentMap_apply]
+
+/-- **The derivative of a component of the quadratic momentum map.** For an action by linear
+symplectomorphisms, the derivative of `v ↦ μ(v)(ξ)` at `x` in the direction `w` is `ω(ξ_V x, w)`. -/
+theorem fderiv_linearActionMomentMap_apply
+    (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w) (ξ : GroupLieAlgebra I G) (x w : V) :
+    fderiv ℝ (fun y ↦ linearActionMomentMap I G ω y ξ) x w =
+      ω (fundamentalLinearMap I G V ξ x) w := by
+  simp only [linearActionMomentMap_apply_eq_linearMomentMap ω hω]
+  exact ω.fderiv_linearMomentMap_apply _ x w
+
+omit [FiniteDimensional ℝ V] in
+/-- **The quadratic momentum map is homogeneous of degree two:** `μ(t v) = t² μ(v)`. -/
+theorem linearActionMomentMap_real_smul (t : ℝ) (v : V) :
+    linearActionMomentMap I G ω (t • v) = t ^ 2 • linearActionMomentMap I G ω v := by
+  ext ξ
+  simp only [linearActionMomentMap_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  ring
+
+/-- **Translation by an infinitesimally fixed vector.** If every `ξ_V` kills `u`, then
+`μ(u + v) = μ(v)` for the quadratic momentum map of a linear symplectic action. -/
+theorem linearActionMomentMap_add_of_forall_fundamentalLinearMap_eq_zero
+    (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w) {u : V}
+    (hu : ∀ ξ, fundamentalLinearMap I G V ξ u = 0) (v : V) :
+    linearActionMomentMap I G ω (u + v) = linearActionMomentMap I G ω v := by
+  ext ξ
+  -- In the polarization `μ_ξ(u + v) = μ_ξ(u) + ω(ξ_V u, v) + μ_ξ(v)` the first two terms vanish.
+  rw [linearActionMomentMap_apply_eq_linearMomentMap ω hω,
+    linearActionMomentMap_apply_eq_linearMomentMap ω hω, linearMomentMap_add]
+  simp [hu]
+
+/-- **The momentum map along a cone over a fixed vector.** For a vector `u` fixed by `G` and any
+real `t`, `μ(u + t v) = t² μ(v)`. -/
+theorem linearActionMomentMap_add_smul_of_mem_fixedPoints
+    (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w) {u : V}
+    (hu : u ∈ MulAction.fixedPoints G V) (t : ℝ) (v : V) :
+    linearActionMomentMap I G ω (u + t • v) = t ^ 2 • linearActionMomentMap I G ω v := by
+  rw [ω.linearActionMomentMap_add_of_forall_fundamentalLinearMap_eq_zero hω
+    (fundamentalLinearMap_apply_eq_zero_of_mem_fixedPoints hu), linearActionMomentMap_real_smul]
 
 end Linear
 

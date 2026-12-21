@@ -87,7 +87,7 @@ theorem monomial_sub_monomial_mem_span_moveBinomial {M : Set (ι → ℤ)} {m : 
       u = w + Finsupp.equivFunOnFinite.symm fun j => (-m j).toNat := by
     refine ⟨Finsupp.ext fun j => ?_, Finsupp.ext fun j => ?_⟩ <;>
     · have := h j
-      simp only [w, Finsupp.coe_add, Pi.add_apply, Finsupp.coe_equivFunOnFinite_symm]
+      simp only [w, FunLike.coe_add, Pi.add_apply, Finsupp.coe_equivFunOnFinite_symm]
       omega
   rw [huv.1, huv.2, ← w.monomial_mul_moveBinomial (1 : R) m]
   exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_image_of_mem (moveBinomial R) hm))

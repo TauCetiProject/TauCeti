@@ -55,11 +55,16 @@ Laplacian `L = 1 + ∇*∇` of a metric connection on a closed Riemannian manifo
 which satisfies the hypotheses on `Q`
 (`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ConnectionLaplacian`), with `σ = 1/2`:
 then `P (1 + P' P)^{-1/2} L^{1/2} : H^{r + 1}(M; E) → H^r(M; F)` shifts the Sobolev degree by `1`.
-As above, this file does not show that the composite is a classical pseudodifferential operator.
+As above, this file does not show that the composite is a classical pseudodifferential operator;
+that is `exists_mem_sectionClassicalPseudodifferentialOperators_comp_negPow_id_add_comp_comp_posPow`
+in `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Normalization`.
 
 Atiyah and Singer use these two normalizations to prepare the factors of an external product of
 elliptic operators. There the principal symbols must moreover satisfy `σ_P* σ_P = |ξ|²` and
-`σ_P σ_P* = |ξ|²`; this file proves only the index statements, not that symbol condition.
+`σ_P σ_P* = |ξ|²`; this file proves only the index statements, not that symbol condition. The
+symbol condition for the second normalization is
+`exists_sectionClassicalPrincipalSymbol_comp_negPow_id_add_comp_comp_posPow_eq_smul` in the same
+file `Power.Normalization` (both names are in the namespace `TauCeti.IsSectionClassicalElliptic`).
 
 ## Main results
 

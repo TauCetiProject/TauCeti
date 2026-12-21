@@ -56,6 +56,7 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.mul_val_apply_eq_apply_of_mem_unitaryGroupOf`: if `g` fixes the basis vector `x`, the
   row `x` of `A * g` is that of `A`.
 * `Matrix.unitaryGroupOf_one`: `unitaryGroupOf 1` is the unitary subgroup of `GL n R`.
+* `Matrix.unitaryGroupOf_neg`: the forms `A` and `-A` have the same unitary group.
 * `Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf`: for invertible `A`, an element of
   `unitaryGroupOf A` is unitary exactly when it commutes with `A`.
 * `Matrix.inv_mul_mul_mem_unitaryGroupOf`: conjugation by an invertible `x` pulling the form `A`
@@ -297,6 +298,13 @@ theorem mulVec_mem_orthogonal_of_mem_unitaryGroupOf {m : Type*} {C : Matrix n m 
   rw [mulVec_mulVec, h, hv]
 
 end Semiring
+
+/-- **Negating the form keeps the unitary group**: `unitaryGroupOf (-A) = unitaryGroupOf A`. -/
+@[simp]
+theorem unitaryGroupOf_neg {R : Type*} [Ring R] [StarRing R] (A : Matrix n n R) :
+    unitaryGroupOf (-A) = unitaryGroupOf A := by
+  ext g
+  simp only [mem_unitaryGroupOf_iff, Matrix.mul_neg, Matrix.neg_mul, neg_inj]
 
 section CommSemiring
 

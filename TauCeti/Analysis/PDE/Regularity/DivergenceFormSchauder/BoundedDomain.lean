@@ -111,7 +111,8 @@ private theorem exists_interior_piece {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : �
   have hr : 0 < r := half_pos hε
   have hball : ball x (2 * r) ⊆ Ω := by rwa [hr_def, mul_div_cancel₀ _ two_ne_zero]
   obtain ⟨C, hC, H⟩ := exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le
-    (n := n) hβ hβ1 hβα hq hβq (lam := lam) (Lam := Lam) (M := M * r ^ (α : ℝ))
+    (n := n) hβ hβ1 hβα (zero_lt_two.trans_le hq).ne' hβq (lam := lam) (Lam := Lam)
+    (M := M * r ^ (α : ℝ))
   set S := r ^ (-(((n : ℝ) + 1) / 2)) + r ^ (2 - ((n : ℝ) + 1) / q.toReal) + r ^ (1 + (α : ℝ))
   set m := max (r ^ (-(1 + (β : ℝ)))) r⁻¹
   have hm : 0 ≤ m := le_max_of_le_right (inv_nonneg.2 hr.le)

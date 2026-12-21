@@ -1010,6 +1010,14 @@ theorem coeFn_fourierModeLp (n : ℤ) (x : E) :
     with t ht hn
   simpa only [ContinuousLinearMap.toSpanSingleton_apply, hn] using ht
 
+/-- The representative of a finite sum of vector-valued Fourier modes. -/
+theorem coeFn_sum_fourierModeLp (s : Finset ℤ) (c : ℤ → E) :
+    (∑ n ∈ s, fourierModeLp p n (c n) : Lp E p (haarAddCircle (T := T))) =ᵐ[haarAddCircle]
+      fun t ↦ ∑ n ∈ s, AddCircle.fourier n t • c n := by
+  filter_upwards [Lp.coeFn_finsetSum s (fun n ↦ fourierModeLp p n (c n)),
+    ae_all_iff.mpr (fun n ↦ coeFn_fourierModeLp (p := p) n (c n))] with t ht hm
+  simpa only [Finset.sum_apply, hm] using ht
+
 /-- A Fourier mode has the norm of its amplitude, at every exponent at least one. -/
 @[simp]
 theorem norm_fourierModeLp (n : ℤ) (x : E) :

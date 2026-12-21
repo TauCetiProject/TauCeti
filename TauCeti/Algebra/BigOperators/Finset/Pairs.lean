@@ -61,6 +61,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   invariant under permuting the indices.
 * `Finset.prod_prod_Ici_eq_prod_prod_Ioi_mul_prod_diag`: a product over weakly increasing
   pairs separates into the strictly increasing pairs and the diagonal.
+* `Finset.prod_prod_Ioi_mul`: in the product over unordered pairs `i < j`, every factor `a i`
+  occurs `Fintype.card ι - 1` times (`Finset.sum_sum_Ioi_add` additively).
 * `Finset.prod_product_mul_pow` and `Finset.sum_product_nsmul_add`: over `s ×ˢ s`, a product of
   powers `(f ab.1 * f ab.2) ^ d ab` collects each factor `f a` with exponent equal to the sum of
   row and column weights `d (a, b) + d (b, a)`.
@@ -72,11 +74,16 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   off-diagonal pairs is twice its sum over the strictly increasing pairs.
 * `Finset.sum_mul_sum_Ioi_sub_sum_Iio`: folds a weighted antisymmetric difference of upper and
   lower sums onto strictly increasing index pairs.
+* `Finset.prod_prod_filter_lt_insert_of_forall_lt`: inserting a new largest element into `s` adds
+  to the product over the increasing pairs only the factors pairing it with the old elements.
+* `Finset.sum_mul_sum_eq_sum_add_sum_filter_lt`: expands a product of two sums over the same
+  finite set into the diagonal terms and the strictly increasing pairs.
 * `TauCeti.prod_prod_Ioi_eq_of_two`: separates the first pair and its cross terms from a product
   over the increasing pairs of a finite ordinal.
 * `TauCeti.prod_prod_Ioi_three` and `TauCeti.prod_prod_Ioi_four`: the products over the increasing
   pairs of `Fin 3` and of `Fin 4`, written out.
-* `TauCeti.prod_prod_Ioi_snoc`: splits the pair product of a tuple with a final entry.
+* `TauCeti.prod_prod_Ioi_snoc` and `TauCeti.sum_sum_Ioi_snoc`: split the pair product (sum) of a
+  tuple with a final entry.
 * `TauCeti.prod_prod_Ioi_append`: the pair product of appended tuples splits into the pair
   products of each tuple and their cross terms.
 * `TauCeti.prod_prod_Ioi_append_of_mul`: the cross term for a bimultiplicative pairing
@@ -106,6 +113,18 @@ theorem prod_prod_Ici_eq_prod_prod_Ioi_mul_prod_diag
     (∏ i ∈ s, ∏ j ∈ Ici i, f i j) = (∏ i ∈ s, ∏ j ∈ Ioi i, f i j) * ∏ i ∈ s, f i i := by
   simp_rw [← prod_Ioi_mul_eq_prod_Ici]
   exact prod_mul_distrib
+
+/-- In the product over unordered pairs of indices, every entry occurs `Fintype.card ι - 1`
+times. -/
+@[to_additive /-- In the sum over unordered pairs of indices, every entry occurs
+`Fintype.card ι - 1` times. -/]
+theorem prod_prod_Ioi_mul {ι M : Type*} [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderTop ι]
+    [CommMonoid M] (a : ι → M) :
+    (∏ i, ∏ j ∈ Ioi i, a i * a j) = (∏ i, a i) ^ (Fintype.card ι - 1) := by
+  let _ : LocallyFiniteOrderBot ι :=
+    LocallyFiniteOrderBot.ofIic ι (fun x ↦ univ.filter (· ≤ x)) (by simp)
+  rw [prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
+  simp [card_compl, ← prod_pow]
 
 /-- Over `s ×ˢ s`, a product of natural powers `(f ab.1 * f ab.2) ^ d ab` collects each factor
 `f a` with exponent equal to the sum of row and column weights `d (a, b) + d (b, a)` over
@@ -272,8 +291,24 @@ theorem prod_prod_Ioi_four {M : Type*} [CommMonoid M] (f : Fin 4 → Fin 4 → M
     ∏ i, ∏ j ∈ Ioi i, f i j = f 0 1 * f 0 2 * f 0 3 * f 1 2 * f 1 3 * f 2 3 := by
   simp [Fin.prod_univ_succ, Fin.prod_Ioi_succ, mul_assoc]
 
+/-- Reversing the finite order interchanges the arguments of a product over increasing pairs. -/
+@[to_additive /-- Reversing the finite order interchanges the arguments of a sum over
+increasing pairs. -/]
+theorem prod_prod_Ioi_rev {n : ℕ} {M : Type*} [CommMonoid M] (f : Fin n → Fin n → M) :
+    (∏ i, ∏ j ∈ Ioi i, f i j) = ∏ i : Fin n, ∏ j ∈ Ioi i, f (Fin.rev j) i.rev := by
+  rw [← Finset.prod_prod_Iio_eq_prod_prod_Ioi (fun i j : Fin n ↦ f i.rev j.rev)]
+  refine Fintype.prod_equiv Fin.revPerm _ _ fun i ↦ ?_
+  simp only [Fin.revPerm_apply, Fin.rev_rev]
+  refine Finset.prod_nbij' Fin.rev Fin.rev
+    (fun j hj ↦ mem_Iio.2 (Fin.rev_lt_rev.2 (mem_Ioi.1 hj)))
+    (fun j hj ↦ mem_Ioi.2 (by simpa using Fin.rev_lt_rev.2 (mem_Iio.1 hj)))
+    (fun _ _ ↦ Fin.rev_rev _) (fun _ _ ↦ Fin.rev_rev _) fun j _ ↦ ?_
+  rw [Fin.rev_rev]
+
 /-- A pair product on a tuple extended by a final entry splits into the old pairs and the
 pairings with that entry. -/
+@[to_additive /-- A pair sum on a tuple extended by a final entry splits into the old pairs and
+the pairings with that entry. -/]
 theorem prod_prod_Ioi_snoc {A M : Type*} [CommMonoid M] {n : ℕ}
     (f : A → A → M) (w : Fin n → A) (a : A) :
     (∏ i : Fin (n + 1), ∏ j ∈ (Ioi i : Finset (Fin (n + 1))),
@@ -742,3 +777,33 @@ theorem exists_prod_lt_comp_swap {α M : Type*} [Fintype α] [LinearOrder α] [C
     simp [f, hab.lt, hab.lt.not_gt]
 
 end TauCeti
+
+namespace Finset
+
+/-- Expanding a product of two sums over the same finite set `s` in a linear order into the
+diagonal terms and the strictly increasing pairs `i < j`. -/
+theorem sum_mul_sum_eq_sum_add_sum_filter_lt {ι R : Type*} [LinearOrder ι]
+    [NonUnitalNonAssocSemiring R] (s : Finset ι) (f g : ι → R) :
+    (∑ i ∈ s, f i) * (∑ j ∈ s, g j) =
+      (∑ i ∈ s, f i * g i) + ∑ i ∈ s, ∑ j ∈ s with i < j, (f i * g j + f j * g i) := by
+  rw [sum_mul_sum, ← sum_product', ← diag_union_offDiag, sum_union (disjoint_diag_offDiag s),
+    sum_diag, TauCeti.sum_offDiag_eq_sum_lt_add_swap]
+  congr 1
+  simp [Finset.sum_filter, Finset.sum_product]
+
+/-- Inserting an element `k` above every element of `s` adds to a product over the strictly
+increasing pairs of `s` only the factors `f i k`, for `i ∈ s`. -/
+@[to_additive /-- Inserting an element `k` above every element of `s` adds to a sum over the
+strictly increasing pairs of `s` only the terms `f i k`, for `i ∈ s`. -/]
+theorem prod_prod_filter_lt_insert_of_forall_lt {ι M : Type*} [LinearOrder ι] [CommMonoid M]
+    {s : Finset ι} {k : ι} (hk : ∀ i ∈ s, i < k) (f : ι → ι → M) :
+    ∏ i ∈ insert k s, ∏ j ∈ insert k s with i < j, f i j =
+      (∏ i ∈ s, f i k) * ∏ i ∈ s, ∏ j ∈ s with i < j, f i j := by
+  have hks : k ∉ s := fun h ↦ (hk k h).false
+  rw [prod_insert hks]
+  simp only [filter_insert, lt_irrefl, ↓reduceIte]
+  rw [filter_eq_empty_iff.mpr fun j hj ↦ (hk j hj).not_gt, prod_empty, one_mul,
+    ← prod_mul_distrib]
+  exact prod_congr rfl fun i hi ↦ by simp [hk i hi, hks]
+
+end Finset

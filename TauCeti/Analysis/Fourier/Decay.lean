@@ -78,6 +78,9 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
 * `TauCeti.summable_fourierCoeff_of_contDiff`: a `C²` function on the circle has summable Fourier
   coefficients, and `TauCeti.summable_fourierCoeffOn_circleMap_of_contDiff` states this for
   `θ ↦ φ(e^{iθ})` on `[0, 2π]`.
+* `TauCeti.hasSum_integral_cexp_mul_mul_cexp_of_contDiff`: a `C²` function `φ : ℝ → ℂ` with
+  `φ(x + T) = e(ν) φ(x)` is the sum `∑_{n ∈ ℤ} c_{ν + n} e((ν + n)x/T)` of its twisted Fourier
+  series, with `c_μ = T⁻¹ ∫₀^T e(-μt/T) φ(t) dt`.
 * `TauCeti.periodic_cexp_two_pi_mul_I_mul_div`: the Fourier monomial `z ↦ e^{2πinz/T}` on `ℂ` is
   `T`-periodic.
 * `TauCeti.integral_eq_integral_add_mul_I_of_differentiableOn_strip`: the integral over a period of
@@ -466,6 +469,60 @@ theorem summable_fourierCoeff_of_contDiff {f : AddCircle T → ℂ}
   rw [pow_abs, abs_of_pos hn2] at this
   rw [mul_one_div, le_div_iff₀ hn2, mul_comm]
   exact this
+
+/-- **The Fourier expansion of a `C²` function with a multiplier.** Let `φ : ℝ → ℂ` be `C²` with
+`φ(x + T) = e(ν) φ(x)`, where `e(t) = exp(2πit)`. Then for every real `x`,
+`φ(x) = ∑_{n ∈ ℤ} c_{ν + n} e((ν + n)x/T)` with `c_μ = T⁻¹ ∫₀^T e(-μt/T) φ(t) dt`. Indeed
+`t ↦ e(-νt/T) φ(t)` is a `T`-periodic `C²` function, so its Fourier series converges absolutely
+(`summable_fourierCoeff_of_contDiff`). -/
+theorem hasSum_integral_cexp_mul_mul_cexp_of_contDiff {φ : ℝ → ℂ} (hφ : ContDiff ℝ 2 φ) {ν : ℝ}
+    (hper : ∀ x, φ (x + T) = cexp (2 * π * I * ν) * φ x) (x : ℝ) :
+    HasSum (fun n : ℤ ↦ ((T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T,
+      cexp (-(2 * π * I * (ν + n) * t / T)) * φ t) * cexp (2 * π * I * (ν + n) * x / T))
+      (φ x) := by
+  have hT0 : 0 < T := hT.out
+  set ψ : ℝ → ℂ := fun t ↦ cexp (-(2 * π * I * ν * t / T)) * φ t
+  have hψper : Function.Periodic ψ T := by
+    intro t
+    simp only [ψ, hper]
+    rw [← mul_assoc, ← Complex.exp_add]
+    congr 2
+    push_cast
+    field_simp
+    ring
+  have hψc : ContDiff ℝ 2 ψ :=
+    (((contDiff_const.mul ofRealCLM.contDiff).div_const _).neg).cexp.mul hφ
+  set F : AddCircle T → ℂ := hψper.lift
+  have hF : (fun t : ℝ ↦ F t) = ψ := funext fun t ↦ hψper.lift_coe t
+  have hcoeff (n : ℤ) : AddCircle.fourierCoeffOn hT0 ψ n = AddCircle.fourierCoeff F n := by
+    have h := fourierCoeff_eq_fourierCoeffOn 0 F n
+    simp only [zero_add, hF] at h
+    exact h.symm
+  have hsum : Summable fun n ↦ ‖AddCircle.fourierCoeffOn hT0 ψ n‖ := by
+    simp only [hcoeff]
+    exact summable_norm_iff.mpr (summable_fourierCoeff_of_contDiff (hF ▸ hψc))
+  have hψper' : Function.Periodic ψ (T - 0) := by rwa [sub_zero]
+  have h := hψper'.hasSum_fourier_smul_fourierCoeffOn hT0 hψc.continuous.continuousOn hsum x
+  have hmode (n : ℤ) : AddCircle.fourierCoeffOn hT0 ψ n =
+      (T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, cexp (-(2 * π * I * (ν + n) * t / T)) * φ t := by
+    rw [fourierCoeffOn_eq_integral_exp, Complex.real_smul, sub_zero, ofReal_inv]
+    congr 1
+    refine intervalIntegral.integral_congr (μ := MeasureTheory.volume) fun t _ ↦ ?_
+    simp only [ψ, smul_eq_mul, ← mul_assoc, ← Complex.exp_add]
+    congr 2
+    push_cast
+    ring
+  have hφx : φ x = cexp (2 * π * I * ν * x / T) * ψ x := by
+    simp only [ψ, ← mul_assoc, ← Complex.exp_add]
+    rw [show 2 * π * I * ν * x / T + -(2 * π * I * ν * x / T) = 0 by ring, Complex.exp_zero,
+      one_mul]
+  rw [hφx]
+  convert h.mul_left (cexp (2 * π * I * ν * x / T)) using 2 with n
+  rw [AddCircle.fourier_coe_apply, sub_zero, hmode, smul_eq_mul]
+  -- split the twisted mode `e((ν + n)x/T)` into the multiplier part and the `n`-th mode
+  rw [show 2 * π * I * (ν + n) * x / T = 2 * π * I * ν * x / T + 2 * π * I * n * x / T by ring,
+    Complex.exp_add]
+  ring
 
 omit hT in
 /-- The Fourier monomial `z ↦ e^{2πinz/T}`, extended to all of `ℂ`, is `T`-periodic. -/

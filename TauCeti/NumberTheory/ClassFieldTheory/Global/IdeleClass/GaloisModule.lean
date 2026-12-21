@@ -156,14 +156,18 @@ idele classes**: if `E` is the fixed field of the top subgroup of the layer and
 `Hⁿ_T(U ⧸ V, (C_{Kˢ})^V) ≅ Hⁿ_T(Gal(E/F), C_E)` in every integer degree `n`. -/
 def ideleClassTateCohomologyIso (n : ℤ) :
     L.TateH (globalFormation K) n ≅ tateCohomology (ideleClassRep F E) n :=
-  (TateCohomology.mapIso (L.isIntertwiningMap_ideleClassLevelEquiv hE he) n).symm
+  (TateCohomology.mapIso e.symm (ideleClassLevelEquiv hE).toIntLinearEquiv
+      (fun γ ↦ LinearMap.ext
+          ((L.isIntertwiningMap_ideleClassLevelEquiv hE he).isIntertwining γ)) n).symm
 
 /-- The forward map of `ideleClassTateCohomologyIso` is the inverse of the isomorphism
 `TateCohomology.mapIso` along `e⁻¹` and `ideleClassLevelEquiv`. -/
 @[simp]
 theorem ideleClassTateCohomologyIso_hom (n : ℤ) :
     (L.ideleClassTateCohomologyIso hE he n).hom =
-      (TateCohomology.mapIso (L.isIntertwiningMap_ideleClassLevelEquiv hE he) n).inv :=
+      (TateCohomology.mapIso e.symm (ideleClassLevelEquiv hE).toIntLinearEquiv
+          (fun γ ↦ LinearMap.ext
+              ((L.isIntertwiningMap_ideleClassLevelEquiv hE he).isIntertwining γ)) n).inv :=
   (rfl)
 
 /-- The inverse of `ideleClassTateCohomologyIso` is the isomorphism `TateCohomology.mapIso` along
@@ -171,7 +175,9 @@ theorem ideleClassTateCohomologyIso_hom (n : ℤ) :
 @[simp]
 theorem ideleClassTateCohomologyIso_inv (n : ℤ) :
     (L.ideleClassTateCohomologyIso hE he n).inv =
-      (TateCohomology.mapIso (L.isIntertwiningMap_ideleClassLevelEquiv hE he) n).hom :=
+      (TateCohomology.mapIso e.symm (ideleClassLevelEquiv hE).toIntLinearEquiv
+          (fun γ ↦ LinearMap.ext
+              ((L.isIntertwiningMap_ideleClassLevelEquiv hE he).isIntertwining γ)) n).hom :=
   (rfl)
 
 include hE he in

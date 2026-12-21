@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.UnitInterval
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
