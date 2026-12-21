@@ -38,7 +38,7 @@ theorem exists_conj_eq_of_mul_eq_smul_mul_fin_two {R : Type*} [CommRing R]
     let P := !![N 0 1, 0; N 1 1, 1]
     IsUnit P ∧ N * P = P * !![0, 1; 0, 0] ∧
       ∃ δ z : R, P⁻¹ * Φ * P = !![q * δ, z; 0, δ] := by
-  let P := !![N 0 1, 0; N 1 1, 1]
+  intro P
   let E : Matrix (Fin 2) (Fin 2) R := !![0, 1; 0, 0]
   have hd : IsUnit P.det := by simpa [P, det_fin_two_of] using hu
   have hP : IsUnit P := P.isUnit_iff_isUnit_det.mpr hd
@@ -77,8 +77,7 @@ theorem mul_trace_sq_eq_of_mul_eq_smul_mul_fin_two {R : Type*} [CommRing R]
     (hΦ : Φ * N = q • (N * Φ)) :
     q * Φ.trace ^ 2 = (1 + q) ^ 2 * Φ.det := by
   obtain ⟨hP, _, δ, z, hF⟩ := exists_conj_eq_of_mul_eq_smul_mul_fin_two hN hu hΦ
-  rw [← trace_conj' hP Φ, ← det_conj' hP Φ, hF, trace_fin_two, det_fin_two_of]
-  simp
+  rw [← trace_conj' hP Φ, ← det_conj' hP Φ, hF, trace_fin_two_of, det_fin_two_of]
   ring
 
 end Matrix
