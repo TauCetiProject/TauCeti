@@ -40,13 +40,12 @@ theorem existsUnique_positive_twist_isCompact_closure_range (χ : G →ₜ* ℂ�
       coe_normCpowCharacter_apply, Complex.cpow_neg_one, Complex.ofReal_inv]
   have hnorm (b : G →ₜ* ℂˣ) (g : G) (r : ℝ) (hr : 0 < r) (hbr : (b g : ℂ) = r) :
       ‖((b * χ) g : ℂ)‖ = r * ‖(χ g : ℂ)‖ := by
-    rw [mul_apply, Units.val_mul, norm_mul, hbr, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_pos hr]
-  refine ⟨a, ⟨fun g ↦ ⟨_, inv_pos.mpr (norm_pos_iff.mpr (χ g).ne_zero), ha g⟩, ?_⟩, ?_⟩
+    rw [mul_apply, Units.val_mul, norm_mul, hbr, Complex.norm_of_nonneg hr.le]
+  refine ⟨a, ⟨fun g ↦ ⟨_, inv_pos.mpr (χ g).norm_pos, ha g⟩, ?_⟩, ?_⟩
   · apply (isCompact_closure_range_iff_norm_eq_one (a * χ)).2
     intro g
-    rw [hnorm a g _ (inv_pos.mpr (norm_pos_iff.mpr (χ g).ne_zero)) (ha g),
-      inv_mul_cancel₀ (norm_ne_zero_iff.mpr (χ g).ne_zero)]
+    rw [hnorm a g _ (inv_pos.mpr (χ g).norm_pos) (ha g),
+      inv_mul_cancel₀ (χ g).norm_pos.ne']
   · intro b hb
     apply ContinuousMonoidHom.ext
     intro g
