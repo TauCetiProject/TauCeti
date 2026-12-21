@@ -390,13 +390,8 @@ theorem eq_of_prod_pow_mul_eq {ι R : Type*} [CommSemiring R] [IsCancelAdd R] [I
     have h2 (n : ℕ) : (2 : R) ^ n * r = (2 ^ n) • r := by
       rw [nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
     simpa only [hprod, h2] using h x
-  have hpow : 2 ^ u a = 2 ^ w a := by
-    suffices ∀ {m n : ℕ}, m ≤ n → m • r = n • r → m = n from
-      (Nat.le_or_le _ _).elim (fun hle ↦ this hle hx) fun hle ↦ (this hle hx.symm).symm
-    intro m n hle hmn
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hle
-    have hk : k • r = 0 := add_left_cancel (a := m • r) (by rw [← add_nsmul, add_zero, ← hmn])
-    rw [(nsmul_eq_zero_iff_left hr).mp hk, add_zero]
-  exact Nat.pow_right_injective (by decide : 2 ≤ 2) hpow
+  let : AddCancelMonoid R :=
+    { (inferInstance : AddMonoid R), (inferInstance : IsCancelAdd R) with }
+  exact Nat.pow_right_injective (by decide : 2 ≤ 2) (IsAddTorsionFree.nsmul_left_injective hr hx)
 
 end Finset
