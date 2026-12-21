@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.RingTheory.Ideal.IsAugmentation
@@ -19,8 +16,8 @@ import TauCeti.RingTheory.Ideal.IsAugmentation
 
 Let `A` be a ring equipped with an algebra structure over a commutative semiring `R`. Every
 `R`-algebra homomorphism `φ : A →ₐ[R] R` retracts `algebraMap R A`. The homomorphism is determined
-by its kernel (`AlgHom.ker_injective_of_surjective`). When `R` satisfies the strong rank condition,
-`A ⧸ RingHom.ker φ` has `R`-finrank one (`AlgHom.finrank_quotient_ker`).
+by its kernel (`AlgHom.ker_injective_of_surjective`), and `A ⧸ RingHom.ker φ` has `R`-finrank
+one (`AlgHom.finrank_quotient_ker`).
 
 When the base is a field `K`, the left ideals `I : Ideal A` whose quotient `A ⧸ I` has
 `K`-finrank one are automatically two-sided (`Ideal.isTwoSided_of_finrank_quotient_eq_one`) and
@@ -43,25 +40,26 @@ public section
 
 namespace AlgHom
 
-/-- Over a commutative semiring satisfying `StrongRankCondition`, the quotient of an algebra by the
-kernel of an augmentation `A →ₐ[R] R` has `R`-finrank one. -/
+/-- Over a commutative semiring, the quotient of an algebra by the kernel of an augmentation
+`A →ₐ[R] R` has `R`-finrank one. -/
 @[simp]
-theorem finrank_quotient_ker {R A : Type*} [CommSemiring R] [StrongRankCondition R]
-    [Ring A] [Algebra R A] (φ : A →ₐ[R] R) :
+theorem finrank_quotient_ker {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (φ : A →ₐ[R] R) :
     Module.finrank R (A ⧸ RingHom.ker (φ : A →+* R)) = 1 := by
   rw [(Ideal.quotientKerAlgEquivOfRightInverse φ.commutes).toLinearEquiv.finrank_eq,
-    Module.finrank_self]
+    CommSemiring.finrank_self]
 
 end AlgHom
 
 namespace Ideal
 
 /-- Over a field `K`, every left ideal `I` of a `K`-algebra `A` with `Module.finrank K (A ⧸ I) = 1`
-is automatically two-sided: the class of `1` spans `A ⧸ I` over `K`, so every element of `A` is
-congruent modulo `I` to a central scalar from `K`. -/
+is automatically two-sided. -/
 theorem isTwoSided_of_finrank_quotient_eq_one {K A : Type*} [Field K] [Ring A]
     [Algebra K A] {I : Ideal A} (hI : Module.finrank K (A ⧸ I) = 1) :
     I.IsTwoSided := by
+  -- The class of `1` spans `A ⧸ I` over `K`, so every element of `A` is congruent modulo `I`
+  -- to a central scalar from `K`.
   have h1 : (Submodule.Quotient.mk 1 : A ⧸ I) ≠ 0 := by
     rw [Ne, Submodule.Quotient.mk_eq_zero, ← Ideal.eq_top_iff_one]
     rintro rfl

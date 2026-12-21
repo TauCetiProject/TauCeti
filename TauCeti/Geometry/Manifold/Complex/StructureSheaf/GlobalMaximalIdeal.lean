@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.Geometry.Manifold.Complex.Stein.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Vanishing
 public import TauCeti.RingTheory.Ideal.CodimensionOne
-import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
-import Mathlib.Order.Filter.Cofinite
-import Mathlib.Order.Filter.Germ.Basic
 import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Character
@@ -35,7 +31,7 @@ boundaryless Stein manifold, the assignment `x ↦ globalVanishingIdeal I X x` i
 
 Because every nonzero global section is nonzero at some point, the intersection of all
 point-vanishing ideals is zero (`iInf_globalVanishingIdeal`), and hence the Jacobson radical of
-`𝒪_X(⊤)` vanishes (`ringJacobson_top`).
+`𝒪_X(⊤)` vanishes (`ringJacobson_eq_bot`).
 
 On the complex line `ℂ`, the full maximal ideal space of `𝒪(ℂ)` is strictly larger than the set of
 point-vanishing ideals: the entire functions vanishing at all but finitely many integers form a
@@ -188,7 +184,7 @@ theorem iInf_globalVanishingIdeal :
 /-- The Jacobson radical of the ring `𝒪_X(⊤)` of global holomorphic sections vanishes, without any
 nonemptiness or manifold regularity assumption on `X`. -/
 @[simp]
-theorem ringJacobson_top :
+theorem ringJacobson_eq_bot :
     Ring.jacobson ((holomorphicStructureSheaf I X).obj.obj (op ⊤)) = ⊥ := by
   refine le_bot_iff.mp ?_
   rw [← iInf_globalVanishingIdeal I X]
@@ -201,8 +197,9 @@ section Separation
 /-- On any complex normed space `E`, point-vanishing ideals of `𝒪_E(⊤)` separate points. -/
 theorem globalVanishingIdeal_modelSpace_injective (E : Type) [NormedAddCommGroup E]
     [NormedSpace ℂ E] :
-    Function.Injective (globalVanishingIdeal 𝓘(ℂ, E) E) :=
-  (AlgHom.ker_injective_of_surjective Function.surjective_id).comp evalTopAlgHom_injective
+    Function.Injective (globalVanishingIdeal 𝓘(ℂ, E) E) := fun x y hxy ↦
+  evalTopAlgHom_injective ((ker_eq_globalVanishingIdeal_iff 𝓘(ℂ, E) E y _).mp
+    ((ker_evalTopAlgHom 𝓘(ℂ, E) E x).trans hxy))
 
 /-- On a finite-dimensional boundaryless Stein manifold `X`, the map sending `x` to
 `globalVanishingIdeal I X x` is injective. -/
@@ -217,7 +214,7 @@ theorem globalVanishingIdeal_injective {E : Type*} [NormedAddCommGroup E] [Norme
   let s : (holomorphicStructureSheaf I X).obj.obj (op ⊤) :=
     ofContMDiff (fun z : (⊤ : Opens X) ↦ f z.val) (hf.contMDiff.comp contMDiff_subtypeVal)
   have heval : evalTopAlgHom I X x = evalTopAlgHom I X y :=
-    (ker_eq_globalVanishingIdeal_iff I X y _).mp hxy
+    (ker_eq_globalVanishingIdeal_iff I X y _).mp ((ker_evalTopAlgHom I X x).trans hxy)
   have hs := congrArg (fun φ ↦ φ s) heval
   rw [evalTopAlgHom_apply, evalTopAlgHom_apply, ofContMDiff_apply, ofContMDiff_apply] at hs
   exact hfne hs
@@ -237,11 +234,10 @@ def cofiniteIntGlobalIdeal :
 theorem mem_cofiniteIntGlobalIdeal_iff
     (s : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op ⊤)) :
     s ∈ cofiniteIntGlobalIdeal ↔ {n : ℤ | s ⟨(n : ℂ), trivial⟩ ≠ 0}.Finite := by
-  rw [cofiniteIntGlobalIdeal, RingHom.mem_ker]
-  change Filter.Germ.ofFun (l := Filter.cofinite)
-    (fun n : ℤ ↦ evalTopAlgHom 𝓘(ℂ) ℂ (n : ℂ) s) = Filter.Germ.ofFun (0 : ℤ → ℂ) ↔ _
-  rw [Filter.Germ.coe_eq]
-  simp only [Filter.EventuallyEq, Filter.eventually_cofinite, evalTopAlgHom_apply, Pi.zero_apply]
+  rw [cofiniteIntGlobalIdeal, RingHom.mem_ker, RingHom.comp_apply, Filter.Germ.coe_coeRingHom,
+    ← Filter.Germ.coe_zero, Filter.Germ.coe_eq]
+  simp only [Filter.EventuallyEq, Filter.eventually_cofinite, RingHom.pi_apply,
+    AlgHom.coe_toRingHom, evalTopAlgHom_apply, Pi.zero_apply]
 
 /-- The ideal of entire functions vanishing at cofinitely many integers is proper, since `ℤ` is
 infinite. -/
@@ -249,9 +245,8 @@ theorem cofiniteIntGlobalIdeal_ne_top :
     cofiniteIntGlobalIdeal ≠ ⊤ :=
   RingHom.ker_ne_top _
 
-/-- For every `a : ℂ`, `cofiniteIntGlobalIdeal` is not contained in the point-vanishing ideal at
-`a`: when `a ∉ ℤ` it contains `z ↦ sin(π z)`, and when `a = n` for `n : ℤ` it contains the entire
-difference quotient `dslope (z ↦ sin(π z)) n`, neither of which vanishes at `a`. -/
+/-- For every `a : ℂ`, some member of `cofiniteIntGlobalIdeal` is nonzero at `a`, so the ideal is
+not contained in the point-vanishing ideal at `a`. -/
 theorem not_cofiniteIntGlobalIdeal_le_globalVanishingIdeal (a : ℂ) :
     ¬ cofiniteIntGlobalIdeal ≤ globalVanishingIdeal 𝓘(ℂ) ℂ a := by
   let g : ℂ → ℂ := fun z ↦ Complex.sin (z * Real.pi)
@@ -267,7 +262,7 @@ theorem not_cofiniteIntGlobalIdeal_le_globalVanishingIdeal (a : ℂ) :
       refine (finite_singleton n).subset fun m hm ↦ mem_singleton_iff.mpr ?_
       by_contra hmn
       refine hm ?_
-      rw [hsz, dslope_of_ne g (Int.cast_injective.ne hmn), slope_def_module]
+      rw [hsz, dslope_of_ne g (Int.cast_injective.ne hmn), slope_eq_zero_iff]
       simp [g, Complex.sin_int_mul_pi]
     have hsa := (mem_globalVanishingIdeal_iff 𝓘(ℂ) ℂ (n : ℂ) s).mp (hle hs)
     rw [hsz, dslope_same] at hsa
