@@ -19,7 +19,9 @@ nonzero scalar on a vector space) relabels the eigenspaces of `f` by `c`: the `c
 `c • f` is the `μ`-eigenspace of `f`, and likewise for the generalized eigenspaces of every order
 (`Module.End.genEigenspace_smul`), so `c • f` has the eigenvalue `c μ` exactly when `f` has the
 eigenvalue `μ` (`Module.End.hasEigenvalue_smul_iff`). For `c = -1`, the `μ`-eigenspace of `-f` is
-the `-μ`-eigenspace of `f` (`Module.End.eigenspace_neg`). Over a field, for `c ≠ 0`, every
+the `-μ`-eigenspace of `f` (`Module.End.eigenspace_neg`). Over a domain, the scalar endomorphism
+`c` of a torsion-free module has the whole module as `c`-eigenspace and no other eigenvectors
+(`Module.End.eigenspace_algebraMap`). Over a field, for `c ≠ 0`, every
 scalar `μ` is `c (μ / c)`, so the `μ`-eigenspace of `c • f` is the `μ / c`-eigenspace of `f`
 (`Module.End.eigenspace_smul_eq_div`). For example, for `κ / m ≠ 0`, the eigenspaces of the
 acceleration operator `(κ / m) • H` of a spring system are those of its force matrix `H`.
@@ -74,6 +76,17 @@ rewrites its left-hand side with `Module.End.genEigenspace_neg`. -/
 theorem eigenspace_neg (f : End R M) (μ : R) : eigenspace (-f) μ = eigenspace f (-μ) := by
   rw [← eigenspace_smul f (isUnit_one.neg.isSMulRegular M) (-μ), neg_one_smul, neg_one_mul,
     neg_neg]
+
+/-- Over a domain, the `μ`-eigenspace of the scalar endomorphism `c` of a torsion-free module is
+the whole module for `μ = c` and zero otherwise. -/
+theorem eigenspace_algebraMap [IsDomain R] [IsTorsionFree R M] [DecidableEq R] (c μ : R) :
+    (algebraMap R (End R M) c).eigenspace μ = if μ = c then ⊤ else ⊥ := by
+  split_ifs with h
+  · ext x
+    simp [h]
+  · refine eq_bot_iff.2 fun x hx ↦ ?_
+    rw [mem_eigenspace_iff, algebraMap_end_apply, ← sub_eq_zero, ← sub_smul] at hx
+    exact (smul_eq_zero.1 hx).resolve_left (sub_ne_zero.2 (Ne.symm h))
 
 end Module.End
 
