@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.PlaceProduct
+public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.TateVector
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary
 
 /-!
@@ -38,6 +39,9 @@ components of `(h, g)` with weights `(γ, -γ′)`.
   diagonal for the signs, the pair sends the polynomial vector `v_P` to a multiple of `v_{P′}`,
   for an explicit linear substitution `P′` of `P`.
 * `TauCeti.realPairWeil_vacuum_of_signBlocks`: such a pair multiplies the vacuum by the same scalar.
+* `TauCeti.realPairWeil_tateVector`: for a bijective sign vector `s`, a sign-preserving element of
+  `G_∞(s)` in the second factor fixes `TauCeti.Fock.tateVector s (InfinitePlace E) m` at weights
+  `1 - m` and `0`.
 
 ## Attribution
 
@@ -57,6 +61,10 @@ community Riemann Hypothesis repository
 descends from `grh-lean` above) and from `New.realPairWeil_vacVector` in the same `grh-lean` file.
 The source states block diagonality of the complex components directly; here it is stated for the
 components read through `Φ_w`.
+
+`TauCeti.realPairWeil_tateVector` is adapted from `New.Exchange.realPairWeil_tateVector` in
+`grh/src/Lib/SiegelWeil/Tower/TestVector.lean` of `lsernau/grh-lean` (commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public noncomputable section
@@ -154,5 +162,17 @@ theorem realPairWeil_vacuum_of_signBlocks (x : infiniteAdelicUnitaryGroup E s)
             (Fintype.card {i // s' i = -σ} - γ' w)) • ReproducingModel.vacuum := by
   rw [← polyVector_one, realPairWeil_polyVector_of_signBlocks Φ s s' γ γ' x y hx hy,
     map_one (MvPolynomial.linearSubst _)]
+
+/-- **Invariance of the Tate test vector under sign-preserving real points.** If `s : n → ℤˣ`
+takes each sign `±1` once and every component of `y ∈ G_∞(s)` read through `Φ_w` is block
+diagonal for `s`, then `(1, y)` acting in `realPairWeil` with weights `1 - m` and `0` fixes
+`TauCeti.Fock.tateVector s (InfinitePlace E) m`. -/
+theorem realPairWeil_tateVector (hs : Function.Bijective s) (m : InfinitePlace E → ℕ)
+    (y : infiniteAdelicUnitaryGroup E s)
+    (hy : ∀ w i j, s i ≠ s j → ((fockUnitaryAt Φ w s y : GL n ℂ) : Matrix n n ℂ) i j = 0) :
+    realPairWeil Φ s s (fun w ↦ 1 - (m w : ℤ)) 0 (1, y) (tateVector s (InfinitePlace E) m) =
+      tateVector s (InfinitePlace E) m := by
+  simpa only [realPairWeil_apply, neg_zero, map_one, ← Pi.one_def] using
+    piPairWeil_tateVector s (InfinitePlace E) hs m (fun w ↦ fockUnitaryAt Φ w s y) hy
 
 end TauCeti
