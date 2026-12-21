@@ -64,7 +64,7 @@ types near `p` are read off (Guillemin–Sternberg, Marle).
   symplectomorphism, onto the induced form of the model with the standard symplectic form of `ℂⁿ`:
   `L` is a linear symplectomorphism, so `(a, v) ↦ (a, L v)` carries the fibre form and the fibre
   map of the slice model to those of the weight model, and the induced form is natural in the fibre
-  (`eval₂_balancedProductInducedForm_mfderiv_trans_congrRightDiffeomorphRightTranslation`).
+  (`isSymplecticMapOn_balancedProductInducedForm_trans_congrRightDiffeomorphRightTranslation`).
   This is the model of `TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Torus`, so its
   convexity charts and local cones transport to `M`.
 * **Local convexity.** For the same characters and weights, the point `p` lies in a convexity
@@ -320,6 +320,8 @@ private theorem exists_partialDiffeomorph_characterRotationAction_aux (hσc : σ
         p ∈ Φ.source ∧
         Φ p = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation 1) 0 ∧
         (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
+        -- `σ.IsSymplecticMapOn _ Φ Φ.source` written out, which keeps this proof within the
+        -- default heartbeat budget.
         (∀ x ∈ Φ.source, ∀ v w : TangentSpace IM x,
           (balancedProductInducedForm I G (localModelForm (modelSubmodule (I := I) 𝔪.toSubmodule)
               stdSymplecticForm)
@@ -416,14 +418,16 @@ private theorem exists_partialDiffeomorph_characterRotationAction_aux (hσc : σ
       BalancedProduct.mapRight_smul_rightTranslation]
   · -- `Ψ` pulls the form of the weight model back to the form of the slice model.
     rw [hsrc] at hx
-    exact eval₂_balancedProductInducedForm_mfderiv_trans_congrRightDiffeomorphRightTranslation
+    refine SmoothTwoForm.IsSymplecticMapOn.apply ?_ hx v w
+    exact isSymplecticMapOn_balancedProductInducedForm_trans_congrRightDiffeomorphRightTranslation
       (I := I) (F := F) eD he (fun y ↦ by
         rw [heD, localModelMap_eq_add_weightMomentMap _ _ _ (characterRotationAction_smul_def χ) hβ,
           hf]
         rfl)
       ((SmoothForm.mpullback_congr eD.contMDiff
         (contDiff_id.prodMap L.toContinuousLinearMap.contDiff).contMDiff heD' _).trans
-        (mpullback_prodMap_localModelForm _ L.toContinuousLinearMap hL)) Φ hΦσ x hx v w
+        (mpullback_prodMap_localModelForm _ L.toContinuousLinearMap hL)) Φ
+      (SmoothTwoForm.isSymplecticMapOn_iff.2 hΦσ)
   · -- Back on the slice, `Φ x = [g, a, L⁻¹ z]`.
     rw [hsrc] at hx
     have hΦx : Φ x = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation g)
@@ -504,9 +508,9 @@ theorem exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative
         p ∈ Φ.source ∧
         Φ p = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation 1) 0 ∧
         (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
-        (∀ x ∈ Φ.source, ∀ v w : TangentSpace IM x,
-          (balancedProductInducedForm I G (localModelForm (modelSubmodule (I := I) 𝔪.toSubmodule)
-              stdSymplecticForm)
+        σ.IsSymplecticMapOn
+          (balancedProductInducedForm I G (F := F)
+            (localModelForm (modelSubmodule (I := I) 𝔪.toSubmodule) stdSymplecticForm)
             (contDiff_localModelMap stdSymplecticForm
               (LinearMap.toContinuousLinearMap (μ p) : E →L[ℝ] ℝ)
               (sliceComplementProjection h𝔪.disjoint h𝔪' h𝔮)
@@ -518,15 +522,8 @@ theorem exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative
               (stdSymplecticForm_characterRotationAction_smul χ k))
             (isMomentMap_localModelForm _ _ _ _ (stdSymplecticForm_characterRotationAction_smul χ)
               (sliceComplementProjection_groupLieAlgebraMap h𝔪.disjoint h𝔪' h𝔮 hrange)
-              (sliceIsotropyProjection_groupLieAlgebraMap h𝔪.disjoint h𝔪' h𝔮 hι hrange))).eval₂
-            (Φ x)
-            (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F
-              (E × (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
-                (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))))) Φ x v)
-            (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F
-              (E × (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
-                (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))))) Φ x w) =
-            σ.eval₂ x v w) ∧
+              (sliceIsotropyProjection_groupLieAlgebraMap h𝔪.disjoint h𝔪' h𝔮 hι hrange)))
+          Φ Φ.source ∧
         (∀ x ∈ Φ.source, ∀ (g : G) (a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule))
           (z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)),
           Φ x = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation g)
@@ -548,7 +545,6 @@ theorem exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative
   have : T2Space G := I.t2Space_of_lieGroup ∞
   obtain ⟨n, χ, β, hβ, Φ, hp, hΦp, hΦG, hΦσ, hΦ⟩ :=
     exists_partialDiffeomorph_characterRotationAction_aux h𝔪 hι hrange hσ hσG hμ hσc
-  refine ⟨n, χ, β, hβ, Φ, hp, hΦp, hΦG, hΦσ, hΦ, ?_⟩
   -- The projections `P : 𝔤 → 𝔪` and `R : 𝔤 → 𝔨` of the splitting `𝔤 = 𝔤_p ⊕ 𝔪`, with `𝔮 = 0`.
   set P := sliceComplementProjection h𝔪.disjoint h𝔪' h𝔮
   set R := sliceIsotropyProjection h𝔪.disjoint h𝔪' h𝔮 hι hrange
@@ -565,6 +561,12 @@ theorem exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative
       (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) I
     𝓘(ℝ, StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
       (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) F
+  have := BalancedProduct.isManifold_rightTranslation (K := stabilizer G p)
+    (Z := StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+      (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) (I := I)
+    (IZ := 𝓘(ℝ, StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+      (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))) (F := F)
+  refine ⟨n, χ, β, hβ, Φ, hp, hΦp, hΦG, SmoothTwoForm.isSymplecticMapOn_iff.2 hΦσ, hΦ, ?_⟩
   have hχ := characterRotationAction_smul_def χ
   have hfK := localModelMap_smul_eq_comp_adjoint_of_isMulCommutative (I := I)
     (ν := (LinearMap.toContinuousLinearMap (μ p) : E →L[ℝ] ℝ)) (P := P) (R := R)

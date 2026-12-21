@@ -266,13 +266,10 @@ theorem mpullback_prodMap_localModelForm {V' : Type*} [NormedAddCommGroup V'] [N
     (hL : ∀ u w, ωV' (L u) (L w) = ωV u w) :
     SmoothForm.mpullback (Prod.map id L) (contDiff_id.prodMap L.contDiff).contMDiff
       (localModelForm 𝔪 ωV') = localModelForm 𝔪 ωV := by
-  refine SmoothBundleForm.ext_eval₂ fun p u w ↦ ?_
-  have hd : mfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V) 𝓘(ℝ, StrongDual ℝ 𝔪 × V') (Prod.map id L) p =
-      (ContinuousLinearMap.id ℝ (StrongDual ℝ 𝔪)).prodMap L := by
-    rw [mfderiv_eq_fderiv]
-    exact ((ContinuousLinearMap.id ℝ (StrongDual ℝ 𝔪)).prodMap L).fderiv
-  rw [SmoothForm.eval₂_mpullback, eval₂_localModelForm, eval₂_localModelForm, hd]
-  exact hL u.2 w.2
+  rw [localModelForm, localModelForm, SmoothForm.mpullback_mpullback_of_comp_eq
+      (contDiff_id.prodMap L.contDiff).contMDiff contDiff_snd.contMDiff contDiff_snd.contMDiff
+      L.contMDiff (funext fun _ ↦ rfl),
+    ωV'.mpullback_constSmooth_eq_smul L (c := 1) (by simpa using hL), one_smul]
 
 variable [DistribMulAction K (StrongDual ℝ 𝔪)]
   [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)]
