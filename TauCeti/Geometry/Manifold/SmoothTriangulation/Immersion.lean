@@ -157,6 +157,31 @@ private theorem hasDerivWithinAt_IccExtend_extChartAt [IsManifold I 1 M] {σ : F
   rw [← h0] at hb ⊢
   exact hd.extChartAt_comp_tangentCoordChange hc.continuousWithinAt hb
 
+/-- Read along segments of two closed simplices leaving a common point `b`, a map `F` of the
+realization which is continuous on both closed simplices changes both derivatives at `0` between
+two extended charts whose sources contain `F b` by the same tangent coordinate change. -/
+private theorem hasDerivWithinAt_IccExtend_extChartAt_of_star [IsManifold I 1 M]
+    {F : Realization K → M} {σ τ : Face K} (hσ : Continuous (F ∘ faceInclusion K σ))
+    (hτ : Continuous (F ∘ faceInclusion K τ)) {b x : StandardSimplex σ.val}
+    {b' y : StandardSimplex τ.val} (hb : (b : ι →₀ ℝ) = b') {x₀ x₁ : M} {u : E}
+    (hp : F (faceInclusion K σ b) ∈ (extChartAt I x₀).source ∩ (extChartAt I x₁).source)
+    (hx : HasDerivWithinAt (IccExtend zero_le_one
+      (extChartAt I x₀ ∘ F ∘ faceInclusion K σ ∘ StandardSimplex.lineMap b x)) u (Icc 0 1) 0)
+    (hy : HasDerivWithinAt (IccExtend zero_le_one
+      (extChartAt I x₀ ∘ F ∘ faceInclusion K τ ∘ StandardSimplex.lineMap b' y)) u (Icc 0 1) 0) :
+    HasDerivWithinAt (IccExtend zero_le_one
+        (extChartAt I x₁ ∘ F ∘ faceInclusion K σ ∘ StandardSimplex.lineMap b x))
+        (tangentCoordChange I x₀ x₁ (F (faceInclusion K σ b)) u) (Icc 0 1) 0 ∧
+      HasDerivWithinAt (IccExtend zero_le_one
+        (extChartAt I x₁ ∘ F ∘ faceInclusion K τ ∘ StandardSimplex.lineMap b' y))
+        (tangentCoordChange I x₀ x₁ (F (faceInclusion K σ b)) u) (Icc 0 1) 0 := by
+  have hbp : (F ∘ faceInclusion K τ) b' = F (faceInclusion K σ b) := by
+    rw [comp_apply]
+    exact congrArg F (Subtype.ext (by rw [faceInclusion_val, faceInclusion_val, hb]))
+  refine ⟨hasDerivWithinAt_IccExtend_extChartAt hσ hp hx, ?_⟩
+  rw [← hbp]
+  exact hasDerivWithinAt_IccExtend_extChartAt hτ (by rwa [hbp]) hy
+
 namespace IsStarMImmersion
 
 variable {f : Realization K → M}
@@ -185,18 +210,10 @@ theorem eq_of_hasDerivWithinAt_extChartAt [IsManifold I 1 M] (h : IsStarMImmersi
       (extChartAt I x₀ ∘ f ∘ faceInclusion K σ ∘ StandardSimplex.lineMap b x)) u (Icc 0 1) 0)
     (hy : HasDerivWithinAt (IccExtend zero_le_one
       (extChartAt I x₀ ∘ f ∘ faceInclusion K τ ∘ StandardSimplex.lineMap b' y)) u (Icc 0 1) 0) :
-    (x : ι →₀ ℝ) = y := by
-  set p := f (faceInclusion K σ b)
-  have hbp : (f ∘ faceInclusion K τ) b' = p := by
-    rw [comp_apply]
-    exact congrArg f (Subtype.ext (by rw [faceInclusion_val, faceInclusion_val, hb]))
-  have hp : p ∈ (extChartAt I x₀).source ∩ (extChartAt I p).source :=
-    ⟨hb₀, mem_extChartAt_source p⟩
-  have hx' := hasDerivWithinAt_IccExtend_extChartAt (x₁ := p) (h.1 σ).continuous hp hx
-  have hy' := hasDerivWithinAt_IccExtend_extChartAt (x₁ := p) (h.1 τ).continuous
-    (by rwa [hbp]) hy
-  rw [hbp] at hy'
-  exact h.2 σ τ b x b' y _ hb hx' hy'
+    (x : ι →₀ ℝ) = y :=
+  have hd := hasDerivWithinAt_IccExtend_extChartAt_of_star (h.1 σ).continuous (h.1 τ).continuous
+    hb ⟨hb₀, mem_extChartAt_source _⟩ hx hy
+  h.2 σ τ b x b' y _ hb hd.1 hd.2
 
 /-- **Restricting a star immersion to a subcomplex.** A star immersion of a complex `K`, read on a
 subcomplex `L` through the inclusion of realizations, is a star immersion of `L`. -/
@@ -257,7 +274,7 @@ theorem IsStarImmersion.isStarMImmersion_extChartAt_symm_comp [IsManifold I n M]
       ((range_comp_subset_range _ _).trans hg)).continuous
   -- Read in the chart at `x₀` the map is `g` again, since `g` lands in the chart target.
   have hg' (σ : Face K) (b x : StandardSimplex σ.val) :
-      IccExtend zero_le_one (extChartAt I x₀ ∘ (((extChartAt I x₀).symm ∘ g) ∘ faceInclusion K σ) ∘
+      IccExtend zero_le_one (extChartAt I x₀ ∘ ((extChartAt I x₀).symm ∘ g) ∘ faceInclusion K σ ∘
         StandardSimplex.lineMap b x) =
         IccExtend zero_le_one (g ∘ faceInclusion K σ ∘ StandardSimplex.lineMap b x) := by
     congr 1
@@ -266,15 +283,8 @@ theorem IsStarImmersion.isStarMImmersion_extChartAt_symm_comp [IsManifold I n M]
   refine ⟨fun σ => ?_, fun σ τ b x b' y u hb hx hy => ?_⟩
   · rw [comp_assoc]
     exact (h.isSimplexImmersion σ).extChartAt_symm_comp ((range_comp_subset_range _ _).trans hg)
-  · set p := ((extChartAt I x₀).symm ∘ g) (faceInclusion K σ b)
-    have hbp : (((extChartAt I x₀).symm ∘ g) ∘ faceInclusion K τ) b' = p := by
-      rw [comp_apply]
-      exact congrArg _ (Subtype.ext (by rw [faceInclusion_val, faceInclusion_val, hb]))
-    have hp : p ∈ (extChartAt I p).source ∩ (extChartAt I x₀).source :=
-      ⟨mem_extChartAt_source p, (extChartAt I x₀).map_target (hg (mem_range_self _))⟩
-    have hx' := hasDerivWithinAt_IccExtend_extChartAt (x₁ := x₀) (hc σ) hp hx
-    have hy' := hasDerivWithinAt_IccExtend_extChartAt (x₁ := x₀) (hc τ) (by rwa [hbp]) hy
-    rw [hbp] at hy'
+  · obtain ⟨hx', hy'⟩ := hasDerivWithinAt_IccExtend_extChartAt_of_star (x₁ := x₀) (hc σ) (hc τ) hb
+      ⟨mem_extChartAt_source _, (extChartAt I x₀).map_target (hg (mem_range_self _))⟩ hx hy
     rw [hg'] at hx' hy'
     exact (isStarImmersion_iff.mp h).2 σ τ b x b' y _ hb hx' hy'
 
