@@ -23,8 +23,9 @@ inclusion of `N^T` induces the restriction
 This file proves the localization theorem of Atiyah–Bott and Quillen for `ρ`: there are finitely
 many nonzero weights `a¹, …, aʳ ∈ ℤ^ι`, with product `e = ∏ⱼ (∑ᵢ aʲᵢ pᵢ^* c)` in the integral
 cohomology ring of `(CPⁿ)^ι`, such that for every `n` the kernel and the cokernel of `ρ` are killed
-by `e` (`exists_forall_ne_zero_mul_eq_zero_and_exists_eq_fst_mul_of_contMDiffSMul`, in the
-namespace `TauCeti.ComplexProjectiveSpace`):
+by `e`
+(`exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul_of_contMDiffSMul`,
+in the namespace `TauCeti.ComplexProjectiveSpace`):
 
 * if `ρ y = 0`, then `π^* e * y = 0`, for the projection `π : ETₙ ×_T N → (CPⁿ)^ι`;
 * every class `z` of `(CPⁿ)^ι × N^T` has `pr₁^* e * z` in the image of `ρ`.
@@ -33,7 +34,9 @@ The weights do not depend on `n`. Here `c ∈ H²(CPⁿ; ℤ)` is the first Cher
 (`TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass`) and `pᵢ : (CPⁿ)^ι → CPⁿ` are the
 projections, so `∑ᵢ aᵢ pᵢ^* c` is the first Chern class of the line of the character
 `t ↦ ∏ᵢ tᵢ ^ aᵢ`. So once the nonzero weights are inverted, the equivariant cohomology of `N`
-becomes that of its fixed locus, at every finite stage.
+becomes that of its fixed locus. The statement is integral and holds at each finite stage; this
+file does not construct the stable equivariant cohomology (the limit over `n`) or its localization
+at the weights.
 
 The theorem for a continuous action of `T` on a compact Hausdorff space
 (`exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul`, in the
@@ -51,9 +54,9 @@ of the action, which smoothness implies (`ContMDiffSMul.continuousSMul`).
 
 ## Main results
 
-* `exists_forall_ne_zero_mul_eq_zero_and_exists_eq_fst_mul_of_contMDiffSMul`, in the namespace
-  `TauCeti.ComplexProjectiveSpace`: the localization theorem for a smooth torus action on a
-  compact manifold, relative to its fixed locus, at the finite Borel stages.
+* `exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul_of_contMDiffSMul`,
+  in the namespace `TauCeti.ComplexProjectiveSpace`: the localization theorem for a smooth torus
+  action on a compact manifold, relative to its fixed locus, at the finite Borel stages.
 
 ## References
 
@@ -98,7 +101,8 @@ integral cohomology ring of `(CPⁿ)^ι`, such that for every `n` the restrictio
 
 The weights do not depend on `n`. The continuity of the action, needed to form the Borel
 construction, follows from its smoothness (`ContMDiffSMul.continuousSMul`). -/
-theorem exists_forall_ne_zero_mul_eq_zero_and_exists_eq_fst_mul_of_contMDiffSMul
+theorem
+exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul_of_contMDiffSMul
     [ContMDiffSMul IT I ∞ (ι → sphere (0 : ℂ) 1) N] :
     ∃ l : List (ι → ℤ), (∀ a ∈ l, a ≠ 0) ∧ ∀ n : ℕ,
       let ρ := TopCat.singularCohomologyAlgHom (k := ℤ)
@@ -152,11 +156,17 @@ theorem exists_forall_ne_zero_mul_eq_zero_and_exists_eq_fst_mul_of_contMDiffSMul
         exact Subtype.ext (hrsmul t w _) }
   have hi : Continuous i := continuous_subtypeVal.subtype_mk _
   have hr' : Continuous r' := (continuous_subtypeVal.comp r.continuous).subtype_mk _
+  -- `↥V` and `↥W` are both the subtype of `W`, `↥F` is the subtype of `MulAction.fixedPoints`
+  -- (`SubMulAction.coe_fixedPoints`), and `i` and `r'` are `inclusion hFW` and `r` with their
+  -- values repackaged in these subtypes, all definitionally. So `r' (i v)` is
+  -- `r (inclusion hFW ⟨v, _⟩)` and `hr` gives `hri`, and `i ∘ r'` is `(inclusion hFW).comp r`,
+  -- along which `Hr` is cast.
   have hri (v : F) : r' (i v) = v := by
     have := congrArg Subtype.val (hr ⟨v, SubMulAction.mem_fixedPoints.1 v.property⟩)
     exact Subtype.ext this
+  have hir : (⟨i ∘ r', hi.comp hr'⟩ : C(V, V)) = (ContinuousMap.inclusion hFW).comp r := rfl
   exact exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul V hWo
-    (fun v hv ↦ hFW hv) SubMulAction.fixedPoints.smul_eq_self i r' hi hr' hri Hr.toHomotopy
-    fun s t v ↦ Subtype.ext (hH s t v _)
+    (fun v hv ↦ hFW hv) SubMulAction.fixedPoints.smul_eq_self i r' hi hr' hri
+    (Hr.toHomotopy.cast hir.symm rfl) fun s t v ↦ Subtype.ext (hH s t v _)
 
 end TauCeti.ComplexProjectiveSpace
