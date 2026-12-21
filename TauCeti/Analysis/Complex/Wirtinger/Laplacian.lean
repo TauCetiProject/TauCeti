@@ -79,14 +79,17 @@ theorem laplacian_fun_mul_eq_mul_laplacian_add_deriv_mul_conjWirtingerDeriv {J H
 `∫ zˡ \bar z dμ` of a measure on the plane. -/
 theorem laplacian_pow_mul_conj (l : ℕ) (z : ℂ) :
     Δ (fun w : ℂ ↦ w ^ l * conj w) z = 4 * l * z ^ (l - 1) := by
-  have hΔ : Δ (fun w : ℂ ↦ conj w) z = 0 :=
-    (analyticAt_id.harmonicAt_conj (x := z)).2.self_of_nhds
+  have hconj : (conj id : ℂ → ℂ) = fun w ↦ conj w := by ext; simp
+  have hΔ : Δ (fun w : ℂ ↦ conj w) z = 0 := by
+    rw [← hconj]
+    exact (analyticAt_id.harmonicAt_conj (x := z)).2.self_of_nhds
   have hd : conjWirtingerDeriv (fun w : ℂ ↦ conj w) z 1 = 1 := by
     rw [conjWirtingerDeriv_conj_comp_apply (fun w : ℂ ↦ w), show (fun w : ℂ ↦ w) = id from rfl,
       wirtingerDeriv_id]
     simp
   have hJ : ContDiffAt ℂ 2 (fun w : ℂ ↦ w ^ l) z := (contDiff_id.pow l).contDiffAt
-  have hH : ContDiffAt ℝ 2 (fun w : ℂ ↦ conj w) z := conjCLE.contDiff.contDiffAt
+  have hH : ContDiffAt ℝ 2 (fun w : ℂ ↦ conj w) z :=
+    conjCLE.contDiff.contDiffAt.congr_of_eventuallyEq (.of_forall fun w ↦ (conjCLE_apply w).symm)
   rw [laplacian_fun_mul_eq_mul_laplacian_add_deriv_mul_conjWirtingerDeriv hJ hH, hΔ, hd]
   simp only [mul_zero, zero_add, deriv_pow_field, mul_one]
   ring

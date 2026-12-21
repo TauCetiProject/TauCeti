@@ -551,8 +551,9 @@ theorem integral_cutoffCurrent_apply_one_I_smul_pow_mul_conj_eq (hb : ContDiff �
     ∫ z, cutoffCurrent χ b α z ![1, I] • (z ^ l * conj z) =
       2 * π * (D.map fun a ↦ a ^ l * conj a).sum +
         2 * l * ∫ z, (modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2)) • z ^ (l - 1) := by
-  have hh : ContDiff ℝ ∞ fun z : ℂ ↦ z ^ l * conj z :=
-    ((contDiff_id (𝕜 := ℂ) (E := ℂ)).pow l).restrict_scalars ℝ |>.mul conjCLE.contDiff
+  have hh : ContDiff ℝ ∞ fun z : ℂ ↦ z ^ l * conj z := by
+    simpa only [id_eq, conjCLE_apply] using
+      ((contDiff_id (𝕜 := ℂ) (E := ℂ)).pow l).restrict_scalars ℝ |>.mul conjCLE.contDiff
   rw [integral_cutoffCurrent_apply_one_I_smul_eq_add hb hα hdbar hD hχ hχ₀ hc hχ₁ hvac hh]
   simp only [laplacian_pow_mul_conj, ← mul_smul_comm, integral_const_mul]
   ring
