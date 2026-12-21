@@ -9,9 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 public import TauCeti.Topology.VectorBundle.RestrictScalars
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
-import TauCeti.Geometry.Manifold.Complex.Analytic
 
 /-!
 # Restricting scalars of smooth vector bundles
@@ -31,9 +29,9 @@ The coordinate changes are identified by
 the scalar-restricted operator-valued transition function with the continuous linear
 map `ContinuousLinearMap.restrictScalarsL`. Correspondingly, `ContMDiffSection.restrictScalars`
 regards a `C^n` section over `𝕜'` as a `C^n` section over `𝕜`; for instance, a holomorphic
-section is smooth. A section of a holomorphic bundle that is merely holomorphic, rather than
-`C^n` over `ℂ`, is still `C^n` for every `n` as a section of the underlying real bundle
-(`MDifferentiable.contMDiff_section_real`).
+section is smooth. That a section of a holomorphic bundle which is merely holomorphic, rather than
+`C^n` over `ℂ`, is still `C^n` for every `n` as a section of the underlying real bundle is
+`MDifferentiable.contMDiff_section_real`, in `TauCeti.Geometry.Manifold.Complex.Analytic`.
 For a vector-bundle core whose transitions are `C^n` over the smaller field, the scalar-restricted
 bundle `VectorBundleCore.vectorBundleRestrictScalars` is a `C^n` vector bundle
 (`VectorBundleCore.contMDiffVectorBundle_restrictScalars_of_contMDiffOn_coordChange`).
@@ -178,21 +176,6 @@ theorem coe_restrictScalars (s : ContMDiffSection IB F n E') : ⇑(s.restrictSca
   (rfl)
 
 end ContMDiffSection
-
-/-- **Holomorphic sections are smooth.** A section `σ` of a holomorphic vector bundle for which
-`x ↦ (x, σ x)` is holomorphic is `C^n`, for every `n`, as a section of the underlying real
-bundle. -/
-theorem MDifferentiable.contMDiff_section_real {E M F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [FiniteDimensional ℂ E] [TopologicalSpace M] [ChartedSpace E M]
-    [IsManifold 𝓘(ℂ, E) 1 M] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
-    {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
-    [∀ x, AddCommMonoid (V x)] [∀ x, Module ℂ (V x)] [FiberBundle F V] [VectorBundle ℂ F V]
-    [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)]
-    {σ : Π x : M, V x} (hσ : MDifferentiable 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ))
-    {n : ℕ∞ω} : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n (T% σ) := by
-  have := FiniteDimensional.completeSpace ℂ E
-  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
-    (MDifferentiable.contMDiff (n := n) hσ).restrictScalars ℝ
 
 section ComplexOverReal
 
