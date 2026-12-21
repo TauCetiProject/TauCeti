@@ -14,6 +14,7 @@ import Mathlib.RingTheory.KrullDimension.Polynomial
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Localization.AtPrime.Basic
 
 /-!
@@ -289,11 +290,11 @@ lemma transcendental_residue_affineBlowupChartRatio
       Ideal.Quotient.lift_mk, B]
   have hX : g Polynomial.X =
       IsLocalRing.residue L (algebraMap B L (affineBlowupChartRatio S a' g')) := by
-    change ψ (e.symm.toRingHom Polynomial.X) = _
-    have heq : e.symm.toRingHom Polynomial.X =
+    have heq : e.symm Polynomial.X =
         Ideal.Quotient.mk 𝔭 (affineBlowupChartRatio S a' g') :=
       Ideal.affineBlowupQuotEquivPolynomial_symm_X S hag
-    simp only [heq, ψ, Ideal.Quotient.lift_mk, RingHom.comp_apply]
+    simp only [g, RingHom.comp_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+      heq, ψ, Ideal.Quotient.lift_mk]
   rw [← hX]
   exact (transcendental_ringHom_iff_of_comp_eq eqF g hg hsq).mpr (Polynomial.transcendental_X _)
 

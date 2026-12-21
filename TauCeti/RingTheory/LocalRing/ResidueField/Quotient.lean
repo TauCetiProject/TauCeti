@@ -20,6 +20,9 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra.
 
 ## Main declarations
 
+* `IsLocalRing.quotEquivOfEq_symm_residue`: the inverse of the identification with the residue
+  field sends a residue to its quotient class.
+
 * `TauCeti.isLocalHom_algebraMap_residueField`: `algebraMap R (ResidueField R)` is a local
   homomorphism.
 * `TauCeti.residue_eq_residue_iff`: two elements have the same residue exactly when
@@ -46,6 +49,17 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra.
 public section
 
 noncomputable section
+
+namespace IsLocalRing
+
+/-- The identification of the residue field with a quotient by the maximal ideal sends
+residues to quotient classes. -/
+theorem quotEquivOfEq_symm_residue {A : Type*} [CommRing A] [IsLocalRing A]
+    {I : Ideal A} (h : I = maximalIdeal A) (x : A) :
+    (Ideal.quotEquivOfEq h).symm (residue A x) = Ideal.Quotient.mk I x := by
+  rw [IsLocalRing.residue_def, Ideal.quotEquivOfEq_symm, Ideal.quotEquivOfEq_mk]
+
+end IsLocalRing
 
 namespace TauCeti
 
