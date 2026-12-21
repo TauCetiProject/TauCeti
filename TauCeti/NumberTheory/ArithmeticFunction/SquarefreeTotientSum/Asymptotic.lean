@@ -27,7 +27,7 @@ Büthe's explicit asymptotic
 which he states for `u ≥ 10⁹`, for every real `u > 0`. As a consequence `S(u) ≥ log u + 1.07`
 for `u ≥ 10⁹`, so Montgomery and Vaughan's lower bound `S(u) ≥ log u + 1.07` for every `u ≥ 6`,
 which their weighted large sieve uses to prove the Brun–Titchmarsh inequality with constant `2`,
-is equivalent to its finite range `6 ≤ u < 10⁹` (`TauCeti.MVDiagonalFiniteRange`).
+reduces to its finite range `6 ≤ u < 10⁹`.
 
 The exact form `TauCeti.sum_Icc_moebius_sq_div_totient_eq` expresses the error as
 `∑_d h(d) R₁(u / d)`, where `h` is the multiplicative kernel `TauCeti.squarefreeTotientKernel`
@@ -45,9 +45,6 @@ bounded by their Euler products, evaluated at the primes up to `17` and estimate
   `S(u) = log u + γ + ∑_p log p / (p (p - 1)) + ∑_d h(d) R₁(u / d)`.
 * `TauCeti.abs_sum_Icc_moebius_sq_div_totient_sub_le`: the explicit asymptotic above.
 * `TauCeti.log_add_le_sum_Icc_moebius_sq_div_totient`: `log u + 1.07 ≤ S(u)` for `u ≥ 10⁹`.
-* `TauCeti.MVDiagonalFiniteRange`: the finite-range proposition `log u + 1.07 ≤ S(u)` for
-  `6 ≤ u < 10⁹`, with its unfolding `TauCeti.mvDiagonalFiniteRange_def`, and
-  `TauCeti.mvDiagonalFiniteRange_iff`, its equivalence with the bound for every `u ≥ 6`.
 
 ## References
 
@@ -226,14 +223,15 @@ private theorem sum_Ioc_filter_lt_abs_harmonicRemainder_div_sq_le {t : ℝ} (ht 
     intro j hj
     rw [mem_filter, mem_Ioc] at hj
     have hj₀ : (0 : ℝ) < j := by exact_mod_cast hj.1.1
-    have h := abs_harmonicRemainder_le_rpow (pow_pos (div_pos ht hj₀) 2)
-    -- `((t / j)²)^{-1/3} / j² = (t / j)^{4/3} / t²`
-    have hpow : ((t / j) ^ 2) ^ (-(1 / 3) : ℝ) / (j : ℝ) ^ 2 = (t / j) ^ (4 / 3 : ℝ) / t ^ 2 := by
-      rw [← rpow_natCast, ← rpow_mul (div_pos ht hj₀).le, div_rpow ht.le hj₀.le,
-        div_rpow ht.le hj₀.le, ← rpow_natCast (j : ℝ), ← rpow_natCast t, div_div, div_div,
-        ← rpow_add hj₀, div_eq_div_iff (by positivity) (by positivity), mul_left_comm,
-        ← rpow_add ht, mul_comm]
+    have hx : 0 < t / j := div_pos ht hj₀
+    have h := abs_harmonicRemainder_le_rpow (pow_pos hx 2)
+    -- in the variable `x = t / j`: `(x²)^{-1/3} · x² = x^{4/3}` and `1 / j² = x² / t²`
+    have h43 : (t / j) ^ (4 / 3 : ℝ) = ((t / j) ^ 2) ^ (-(1 / 3) : ℝ) * (t / j) ^ 2 := by
+      rw [← rpow_natCast, ← rpow_mul hx.le, ← rpow_add hx]
       norm_num
+    have hpow : ((t / j) ^ 2) ^ (-(1 / 3) : ℝ) / (j : ℝ) ^ 2 = (t / j) ^ (4 / 3 : ℝ) / t ^ 2 := by
+      rw [h43]
+      field_simp
     calc |harmonicRemainder ((t / j) ^ 2)| / (j : ℝ) ^ 2
         ≤ 0.9105 * ((t / j) ^ 2) ^ (-(1 / 3) : ℝ) / (j : ℝ) ^ 2 := by gcongr
       _ = 0.9105 / t ^ 2 * (t / j) ^ (4 / 3 : ℝ) := by
@@ -564,29 +562,5 @@ theorem log_add_le_sum_Icc_moebius_sq_div_totient {u : ℝ} (hu : 10 ^ 9 ≤ u) 
     exact exp_one_lt_d9.trans (by norm_num)
   norm_num at h23
   linarith
-
-/-- **Montgomery and Vaughan's diagonal bound on its finite range**: for every real `u` with
-`6 ≤ u < 10⁹`, `log u + 1.07 ≤ ∑_{1 ≤ q ≤ u} μ(q)² / φ(q)`. From `10⁹` on, the bound holds
-unconditionally (`TauCeti.log_add_le_sum_Icc_moebius_sq_div_totient`). -/
-def MVDiagonalFiniteRange : Prop :=
-  ∀ u : ℝ, 6 ≤ u → u < 10 ^ 9 → log u + 1.07 ≤ ∑ q ∈ Icc 1 ⌊u⌋₊, (μ q : ℝ) ^ 2 / φ q
-
-/-- Unfolding `TauCeti.MVDiagonalFiniteRange`: the bound
-`log u + 1.07 ≤ ∑_{1 ≤ q ≤ u} μ(q)² / φ(q)` for every real `u` with `6 ≤ u < 10⁹`. -/
-theorem mvDiagonalFiniteRange_def :
-    MVDiagonalFiniteRange ↔
-      ∀ u : ℝ, 6 ≤ u → u < 10 ^ 9 → log u + 1.07 ≤ ∑ q ∈ Icc 1 ⌊u⌋₊, (μ q : ℝ) ^ 2 / φ q :=
-  Iff.rfl
-
-/-- `TauCeti.MVDiagonalFiniteRange` is equivalent to Montgomery and Vaughan's bound
-`log u + 1.07 ≤ ∑_{1 ≤ q ≤ u} μ(q)² / φ(q)` for every real `u ≥ 6`, since the range from `10⁹` on
-is `TauCeti.log_add_le_sum_Icc_moebius_sq_div_totient`. -/
-theorem mvDiagonalFiniteRange_iff :
-    MVDiagonalFiniteRange ↔
-      ∀ u : ℝ, 6 ≤ u → log u + 1.07 ≤ ∑ q ∈ Icc 1 ⌊u⌋₊, (μ q : ℝ) ^ 2 / φ q := by
-  refine ⟨fun h u hu ↦ ?_, fun h ↦ mvDiagonalFiniteRange_def.2 fun u hu _ ↦ h u hu⟩
-  rcases lt_or_ge u (10 ^ 9) with hlt | hge
-  · exact mvDiagonalFiniteRange_def.1 h u hu hlt
-  · exact log_add_le_sum_Icc_moebius_sq_div_totient hge
 
 end TauCeti
