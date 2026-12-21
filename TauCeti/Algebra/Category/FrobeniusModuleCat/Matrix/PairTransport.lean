@@ -98,16 +98,23 @@ private theorem IsPairTrivialized.toFunctor_map_val {σ : R →+* R} {A B : S �
     (h.toFunctor.map f).val = (B b.as / B a.as).val := by
   simp only [toFunctor, homMk_val]
 
+private theorem eqToHom_comp_comp_eqToHom_val {σ : R →+* R}
+    {A₁ A₂ B₁ B₂ : GL (Fin n) R}
+    (h₁ : (⟨n, A₁⟩ : MatrixDifferenceSystem σ) = ⟨n, A₂⟩)
+    (f : (⟨n, A₂⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, B₁⟩)
+    (h₂ : (⟨n, B₁⟩ : MatrixDifferenceSystem σ) = ⟨n, B₂⟩) :
+    (eqToHom h₁ ≫ f ≫ eqToHom h₂).val = f.val := by
+  have hcast : Fin.cast (rfl : n = n) = id := (rfl)
+  simp only [comp_val, eqToHom_val, hcast, Matrix.submatrix_id_id, Matrix.one_mul, Matrix.mul_one]
+
 /-- The arrow matrix in the coordinates of the original family. -/
 theorem IsPairTrivialized.toFunctor_map_matrix {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
     {a b : Codiscrete S} (f : a ⟶ b) :
     (eqToHom (h.toFunctor_obj a).symm ≫ h.toFunctor.map f ≫ eqToHom (h.toFunctor_obj b)).val =
       (B b.as / B a.as).val := by
-  rw [comp_val, comp_val, toFunctor_map_val]
-  -- Both endpoints have size n by construction, so each eqToHom reindexes by Fin.cast rfl.
-  change (1 : Matrix (Fin n) (Fin n) R) * (B b.as / B a.as).val * (1 : Matrix (Fin n) (Fin n) R) = _
-  rw [Matrix.one_mul, Matrix.mul_one]
+  exact (eqToHom_comp_comp_eqToHom_val (h.toFunctor_obj a).symm (h.toFunctor.map f)
+    (h.toFunctor_obj b)).trans (h.toFunctor_map_val f)
 
 /-- Re-normalizing the trivialization at a new base point `s₁` preserves `IsPairTrivialized`. -/
 theorem IsPairTrivialized.changeBasePoint {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
@@ -187,10 +194,8 @@ theorem IsPairTrivialized.gaugeNatIso_hom_app_matrix {σ : R →+* R}
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     (eqToHom (h.toFunctor_obj a).symm ≫ (h.gaugeNatIso G).hom.app a ≫
       eqToHom ((h.gauge G).toFunctor_obj a)).val = (G a.as).val := by
-  rw [comp_val, comp_val, gaugeNatIso_hom_app_val]
-  -- Both endpoints have size n by construction, so each eqToHom reindexes by Fin.cast rfl.
-  change (1 : Matrix (Fin n) (Fin n) R) * (G a.as).val * (1 : Matrix (Fin n) (Fin n) R) = _
-  rw [Matrix.one_mul, Matrix.mul_one]
+  exact (eqToHom_comp_comp_eqToHom_val (h.toFunctor_obj a).symm ((h.gaugeNatIso G).hom.app a)
+    ((h.gauge G).toFunctor_obj a)).trans (h.gaugeNatIso_hom_app_val G a)
 
 /-- The inverse component of `IsPairTrivialized.gaugeNatIso` at `a` is `(G a.as)⁻¹`. -/
 @[simp]
@@ -206,10 +211,8 @@ theorem IsPairTrivialized.gaugeNatIso_inv_app_matrix {σ : R →+* R}
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     (eqToHom ((h.gauge G).toFunctor_obj a).symm ≫ (h.gaugeNatIso G).inv.app a ≫
       eqToHom (h.toFunctor_obj a)).val = ((G a.as)⁻¹).val := by
-  rw [comp_val, comp_val, gaugeNatIso_inv_app_val]
-  -- Both endpoints have size n by construction, so each eqToHom reindexes by Fin.cast rfl.
-  change (1 : Matrix (Fin n) (Fin n) R) * ((G a.as)⁻¹).val * (1 : Matrix (Fin n) (Fin n) R) = _
-  rw [Matrix.one_mul, Matrix.mul_one]
+  exact (eqToHom_comp_comp_eqToHom_val ((h.gauge G).toFunctor_obj a).symm
+    ((h.gaugeNatIso G).inv.app a) (h.toFunctor_obj a)).trans (h.gaugeNatIso_inv_app_val G a)
 
 /-- Spatial reversal preserves `IsPairTrivialized` with the exact same trivialization `B`. -/
 @[simp] theorem _root_.RingEquiv.isPairTrivialized_reverseFamily_iff (σ : R ≃+* R)

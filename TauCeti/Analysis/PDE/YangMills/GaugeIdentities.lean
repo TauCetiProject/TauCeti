@@ -47,11 +47,9 @@ Basic identities for the right Maurer–Cartan form are in
   `O·(O'·A) = (OO')·A`.
 * `TauCeti.gaugeAction_const_of_commute`: a constant unit commuting with the values of `A` acts
   trivially.
-* `ContDiffAt.connectionCurvature_neg_rightMaurerCartan_eq_zero`,
-  `ContDiffAt.fderiv_rightMaurerCartan_sub_swap`,
-  `ContDiffAt.fderiv_rightMaurerCartan_apply_sub_swap`: for a map of class
-  `minSmoothness 𝕜 2` with unit values near the point, the Maurer–Cartan equation is
-  `∂ᵥ(O;w) - ∂_w(O;v) = [O;v, O;w]`.
+* `ContDiffAt.connectionCurvature_neg_rightMaurerCartan_eq_zero`: the negative right
+  Maurer–Cartan form of a map of class `minSmoothness 𝕜 2` with unit values near the point has
+  zero curvature. The flatness identities are in `TauCeti.Analysis.Calculus.FDeriv.MaurerCartan`.
 * `TauCeti.fderiv_mul_mul_ringInverse_apply`: `∂ᵥ(Ad(O)B) = Ad(O)∂ᵥB + [O;v, Ad(O)B]`.
 * `TauCeti.connectionCovariantDerivative_gaugeAction`: `D(O·A)(Ad(O)B) = Ad(O)(D(A)B)`.
 * `TauCeti.connectionCurvature_gaugeAction`: `F[O·A] = Ad(O) F[A]`.

@@ -22,6 +22,15 @@ For a map `O` into a normed algebra, the right Maurer–Cartan form at `x` sends
 inverse, and pullback formulas, and computes the form of a square-zero perturbation.
 On a preconnected open set, differentiable unit-valued maps with equal forms and
 equal values at a point agree throughout the set.
+
+For a horizontal equation `A(t) * B₁(t) = B₂(t) * C` near `s` with a constant `C`,
+differentiable frames and unit values at `s`, the forward q-Lax equation is
+`∂ᵥA = Ω₂(v) * A - A * Ω₁(v)`, where `Ω₁` and `Ω₂` are the right Maurer–Cartan forms of the
+frames at `s` (`DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul`). The parameter
+pullback formula is `DifferentiableAt.fderiv_comp_eq_rightMaurerCartan_mul_sub_mul`.
+
+For maps of class `minSmoothness 𝕜 2` with unit values near the point, the form satisfies
+`∂ᵥ(O;w) - ∂_w(O;v) = [O;v, O;w]` (`ContDiffAt.fderiv_rightMaurerCartan_sub_swap`).
 -/
 
 public section

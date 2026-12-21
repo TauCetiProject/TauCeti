@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.MatrixPolynomialAlgebra
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Calculus.FDeriv.MaurerCartan
 public import TauCeti.FieldTheory.RatFunc.NumDenom
-import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -18,27 +17,18 @@ import TauCeti.Data.Matrix.Basic
 import TauCeti.Algebra.Ring.Commutator
 
 /-!
-# Continuous-time q-Lax and zero-curvature equations
+# Rational Maurer–Cartan forms for continuous-time difference systems
 
-Let `𝔸` be a normed `𝕜`-algebra, `σ : Z → Z` a spatial shift, and `A B : Z → E → 𝔸` families
-depending on a parameter in a normed `𝕜`-space `E`. Suppose
-`A z t * B z t = B (σ z) t * C` near `s` for a constant `C`, and `B z` and `B (σ z)` are
-differentiable at `s`. If both frame values are invertible, the horizontal equation determines
-the derivative of `A z` at `s` by the continuous-time `q`-Lax formula
+For polynomial families `p(z, s)` and `P(z, s)` in a spectral variable `z`, this file gives a
+rational formula for the right Maurer–Cartan form of `p(z, s)⁻¹ • P(z, s)`. By
+`differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq`, evaluation agrees with
+the analytic form when the coefficients are differentiable at `s` and `p` and `det P` are
+nonzero at `z`. Evaluation of the polynomial fractions at such points is described by
+`RingHom.eval_algebraMap_div_algebraMap` in `TauCeti.FieldTheory.RatFunc.NumDenom`.
 
-`∂ᵥ A(z, s) = Ω(σ z, s) v * A(z, s) - A(z, s) * Ω(z, s) v`,
-
-where `Ω z s = rightMaurerCartan 𝕜 (B z) s` is the right Maurer–Cartan form `(∂B) B⁻¹`.
-
-This file proves:
-* the forward `q`-Lax equation (`DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul`),
-  and its compatibility with parameter pullback;
-* a rational formula in the spectral variable `z` for the right Maurer–Cartan form of
-  `p(z, s)⁻¹ • P(z, s)`. By
-  `differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq`, evaluation agrees with
-  the analytic form when the coefficients are differentiable at `s` and `p` and `det P` are
-  nonzero at `z`;
-* concrete rank-one `q = 1/2` and noncommuting `2 × 2` zero-curvature witnesses.
+The examples give a rank-one `q = 1/2` Lax solution and a noncommuting `2 × 2` zero-curvature
+witness. The general forward q-Lax equation and its parameter pullback are in
+`TauCeti.Analysis.Calculus.FDeriv.MaurerCartan`.
 -/
 
 public section
@@ -193,14 +183,14 @@ theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E 
   have hm := congrFun (congrFun (ιR.map_rationalRightMaurerCartanUnreducedNum p_c P_c s v) i) j
   rw [Matrix.map_apply] at hm
   rw [rationalRightMaurerCartan_apply, hm, rationalRightMaurerCartanCommonDenom_def, map_mul,
-    Matrix.smul_apply, smul_eq_mul, hdet, div_eq_mul_inv, mul_comm]
+    Matrix.smul_apply, smul_eq_mul, hdet, div_eq_inv_mul]
 
 /-- **Rationality of the right Maurer–Cartan form**: for `B(z, t) = p(z, t)⁻¹ • P(z, t)` with
 polynomial `p, P` in `z` whose coefficients are differentiable at `s`, at every `z` where
 `p(z, s) ≠ 0` and `det P(z, s) ≠ 0`, `B z` is differentiable and invertible at `s`, and its
 right Maurer–Cartan form equals the evaluation of `rationalRightMaurerCartan` at `z`.
-The entrywise rational evaluation uses `RingHom.eval_algebraMap_div_algebraMap` from
-`TauCeti.FieldTheory.RatFunc.NumDenom`. -/
+At these points the common denominator `p * det P` is nonzero, and the evaluation of each entry
+is the quotient of the evaluated polynomials (`RingHom.eval_algebraMap_div_algebraMap`). -/
 theorem differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq
     {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) {s : E} {z : 𝕜}
@@ -278,10 +268,9 @@ example {z s : ℂ} (hz0 : z ≠ 0) (hz : z ^ 2 - s ≠ 0)
   intro B A Ω
   have hz_half : (z / 2) ^ 2 - s ≠ 0 := fun h ↦ hz4 (by linear_combination 4 * h)
   have hhor : ∀ᶠ t in 𝓝 s, A z t * B z t = B (z / 2) t * A z 0 := by
+    have hb : ContinuousAt (fun t : ℂ ↦ z ^ 2 - t) s := by fun_prop
     have hc : ContinuousAt (fun t : ℂ ↦ z ^ 2 - 4 * t) s := by fun_prop
-    filter_upwards [(continuousAt_const.sub continuousAt_id).eventually_ne hz,
-      hc.eventually_ne hz4] with t ht ht4
-    change z ^ 2 - t ≠ 0 at ht
+    filter_upwards [hb.eventually_ne hz, hc.eventually_ne hz4] with t ht ht4
     have hhalf : (z / 2) ^ 2 - t ≠ 0 := fun h ↦ ht4 (by linear_combination 4 * h)
     simp only [A, B, mul_zero, sub_zero]
     field_simp [ht, ht4, hhalf]

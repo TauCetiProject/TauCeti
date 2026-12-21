@@ -314,11 +314,8 @@ theorem inv_smul_sub_smul_adjugate {K : Type*} [Field K] (p dp : K) (P dP : Matr
     (hp : p ≠ 0) (hP : P.det ≠ 0) :
     (p * P.det)⁻¹ • (p • (dP * P.adjugate) - (dp * P.det) • 1) =
       dP * P⁻¹ - (dp / p) • 1 := by
-  rw [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.mul_smul, smul_sub, smul_smul, smul_smul,
-    mul_inv, mul_right_comm, inv_mul_cancel₀ hp, one_mul]
-  congr 2
-  rw [mul_comm dp, ← mul_assoc, mul_assoc p⁻¹, inv_mul_cancel₀ hP, mul_one,
-    mul_comm, div_eq_mul_inv]
+  rw [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.mul_smul, smul_sub, smul_smul, smul_smul]
+  congr 1 <;> congr 1 <;> field_simp
 
 /-- Multiplying the quotient-rule expression for a scalar denominator by the inverse of
 the rescaled matrix separates the matrix and scalar logarithmic derivatives. -/
