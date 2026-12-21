@@ -41,13 +41,13 @@ different laws, with one arbitrary reference summand
 (`ProbabilityTheory.iIndepFun.eLpNorm_lawNorm_eq_eLpNorm_sum_of_ne`). It transfers
 deterministic unit-coefficient estimates to sums of independent symmetric vectors.
 
-For fixed scalars of norm one, multiplying the vectors of a tuple coordinatewise does not change
-its random norm with a field-symmetric law (`MeasureTheory.Measure.lawNorm_unit_smul`). If the
-whole sum has finite random norm at a positive exponent, each summand belongs to `Lᵖ`, even
-for a σ-finite law without a finite scalar moment
+Fix a field-symmetric σ-finite law. Multiplying the vectors of a tuple coordinatewise by fixed
+scalars of norm one does not change its random norm
+(`MeasureTheory.Measure.lawNorm_unit_smul`). If the whole sum has finite random norm at a
+positive exponent, each summand belongs to `Lᵖ`, with no scalar moment assumed
 (`MeasureTheory.Measure.memLp_eval_smul_of_lawNorm_ne_top`). For exponents at least one,
-coordinatewise multiplication by scalars of norm at most one decreases the random norm
-(`MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le_one`).
+multiplying the vectors coordinatewise by scalars of norm at most one does not increase the
+random norm (`MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le_one`).
 
 ## References
 
