@@ -12,7 +12,6 @@ import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.InnerProductSpace.FejerMonotone
 import TauCeti.Analysis.InnerProductSpace.KrasnoselskiiMann
 import TauCeti.Analysis.Normed.Module.WeakSpace.FiniteDimensional
-import TauCeti.Analysis.Optimization.ConvexSmooth
 import TauCeti.Analysis.Optimization.GradientDescent.Convex
 
 /-!
