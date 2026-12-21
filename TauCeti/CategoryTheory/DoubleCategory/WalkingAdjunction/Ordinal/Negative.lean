@@ -73,8 +73,8 @@ theorem card_minusOrdinal_obj (p : minus ⟶ minus) :
   have hp : p = (g ≫ f).loopPow (p.length / 2) :=
     WalkingAdjunctionQuiver.length_injective _ _ (by
       have hp_mod : p.length % 2 = 0 := p.walkingAdjunction_length_mod_two
-      erw [length_gf_loopPow]
-      omega)
+      have hlen : p.length = 2 * (p.length / 2) := by omega
+      exact hlen.trans (length_gf_loopPow (p.length / 2)).symm)
   conv_lhs => rw [hp]
   rw [minusOrdinal_obj_loopPow, unop_op, card_ofCard]
 
@@ -96,8 +96,7 @@ theorem minusOrdinal_obj_eq_of_length {p : minus ⟶ minus} {k : ℕ}
 @[simp]
 theorem minusOrdinal_obj_id : minusOrdinal.obj (𝟙 minus) = op .star := by
   rw [minusOrdinal_obj, swapPath_id]
-  -- swap_minus identifies the endpoint; erw also unfolds the hom-category wrapper.
-  erw [plusOrdinal_obj_id]
+  exact congrArg op plusOrdinal_obj_id
 
 /-- The generating counit is the opposite of the unique map from the empty
 ordinal to the singleton. -/
@@ -114,9 +113,7 @@ theorem minusOrdinal_map_counit :
 theorem minusOrdinal_obj_comp (p q : minus ⟶ minus) :
     minusOrdinal.obj (p ≫ q) = minusOrdinal.obj q ⊗ minusOrdinal.obj p := by
   simp only [minusOrdinal_obj, swapPath_comp]
-  -- swap_minus identifies the endpoint; erw also unfolds the hom-category wrapper.
-  erw [plusOrdinal_obj_comp]
-  exact op_tensorObj _ _
+  exact (congrArg op (plusOrdinal_obj_comp (swapPath p) (swapPath q))).trans (op_tensorObj _ _)
 
 /-- Right whiskering a negative cell fixes the first ordinal block and acts on
 the second in the opposite augmented simplex category. Empty paths are allowed
@@ -130,16 +127,31 @@ theorem minusOrdinal_map_whiskerRight {p q : minus ⟶ minus}
   apply Quiver.Hom.unop_inj
   simp only [unop_comp, eqToHom_unop, unop_whiskerLeft, minusOrdinal_map]
   rw [dualCell_whiskerRight]
-  -- The exchanged endpoints reduce to plus; erw aligns the hom-category instances.
-  erw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map,
-    plusOrdinal_map_whiskerRight]
-  apply eq_of_heq
-  -- Remove only equality transports, then use the named object equation for the fixed block.
-  -- simp cannot match through the WalkingAdjunction/Obj hom-category wrappers.
-  erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, eqToHom_comp_heq_iff,
-    comp_eqToHom_heq_iff, heq_comp_eqToHom_iff, heq_eqToHom_comp_iff]
-  exact (congr_arg_heq
-    (fun X : AugmentedSimplexCategory ↦ X ◁ plusOrdinal.map (dualCell α))
+  have hcomp := plusOrdinal.map_comp
+    (eqToHom (swapPath_comp q r))
+    (dualCell α ▷ swapPath r ≫ eqToHom (swapPath_comp p r).symm)
+  have hcomp' := plusOrdinal.map_comp
+    (dualCell α ▷ swapPath r) (eqToHom (swapPath_comp p r).symm)
+  have hmap := hcomp.trans (congrArg (plusOrdinal.map (eqToHom (swapPath_comp q r)) ≫ ·) hcomp')
+  have heq1 : plusOrdinal.map (eqToHom (swapPath_comp q r)) =
+      eqToHom (congrArg plusOrdinal.obj (swapPath_comp q r)) :=
+    eqToHom_map plusOrdinal (swapPath_comp q r)
+  have heq2 : plusOrdinal.map (eqToHom (swapPath_comp p r).symm) =
+      eqToHom (congrArg plusOrdinal.obj (swapPath_comp p r).symm) :=
+    eqToHom_map plusOrdinal (swapPath_comp p r).symm
+  have hmid : plusOrdinal.map (dualCell α ▷ swapPath r) ≍
+      MonoidalCategory.whiskerLeft (plusOrdinal.obj (swapPath r))
+        (plusOrdinal.map (dualCell α)) :=
+    (heq_of_eq (plusOrdinal_map_whiskerRight (dualCell α) (swapPath r))).trans
+      ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
+  have hr := (congr_arg_heq
+    (fun X : AugmentedSimplexCategory ↦
+      MonoidalCategory.whiskerLeft X (plusOrdinal.map (dualCell α)))
     (congrArg unop (minusOrdinal_obj r))).symm
+  apply eq_of_heq
+  refine (heq_of_eq hmap).trans ?_
+  rw [heq1, heq2]
+  simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+  exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans (hmid.trans hr)
 
 end TauCeti.WalkingAdjunction

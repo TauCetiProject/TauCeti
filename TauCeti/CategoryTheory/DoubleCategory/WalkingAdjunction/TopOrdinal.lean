@@ -57,19 +57,23 @@ def topOrdinal : (minus ⟶ plus) ⥤ TopPreserving where
   obj p := ⟨(botOrdinal.obj (swapPath p)).obj⟩
   map α := (botPreservingToTopPreservingOp.map (botOrdinal.map (dualCell α))).unop
   map_id p := by
-    rw [dualCell_id]
-    -- Reduce exchanged endpoints before applying functoriality in the bottom model.
-    erw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, unop_id]
-    -- The unop identity and the TopPreserving identity both reduce to the
-    -- underlying simplex identity at the bottom ordinal of swapPath p.
-    rfl
-  map_comp α β := by
-    rw [dualCell_comp]
-    -- The bottom maps compose in the opposite order, reversed again by unop.
-    erw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp, unop_comp]
-    -- Unop composition and TopPreserving composition both reduce to
-    -- composition of the same underlying simplex maps.
-    rfl
+    refine (congrArg (fun α : swapPath p ⟶ swapPath p ↦
+      (botPreservingToTopPreservingOp.map (botOrdinal.map α)).unop) (dualCell_id p)).trans ?_
+    refine (congrArg (fun α : botOrdinal.obj (swapPath p) ⟶ botOrdinal.obj (swapPath p) ↦
+      (botPreservingToTopPreservingOp.map α).unop) (botOrdinal.map_id (swapPath p))).trans ?_
+    refine (congrArg Quiver.Hom.unop
+      (botPreservingToTopPreservingOp.map_id (botOrdinal.obj (swapPath p)))).trans ?_
+    exact unop_id
+  map_comp {p₁ p₂ p₃} α β := by
+    refine (congrArg (fun γ : swapPath p₃ ⟶ swapPath p₁ ↦
+      (botPreservingToTopPreservingOp.map (botOrdinal.map γ)).unop) (dualCell_comp α β)).trans ?_
+    refine (congrArg (fun γ : botOrdinal.obj (swapPath p₃) ⟶ botOrdinal.obj (swapPath p₁) ↦
+      (botPreservingToTopPreservingOp.map γ).unop)
+      (botOrdinal.map_comp (dualCell β) (dualCell α))).trans ?_
+    refine (congrArg Quiver.Hom.unop
+      (botPreservingToTopPreservingOp.map_comp
+        (botOrdinal.map (dualCell β)) (botOrdinal.map (dualCell α)))).trans ?_
+    exact unop_comp
 
 /-- The top ordinal has the same vertices as the bottom ordinal of the exchanged path. -/
 theorem topOrdinal_obj (p : minus ⟶ plus) :
@@ -87,8 +91,8 @@ theorem topPreservingOpToBotPreserving_map_topOrdinal_map
     topPreservingOpToBotPreserving.map (topOrdinal.map α).op =
       botOrdinal.map (dualCell α) := by
   rw [topOrdinal_map]
-  -- Normalize the exchanged endpoints before cancelling opposite/unop.
-  erw [Quiver.Hom.op_unop]
+  have hop := Quiver.Hom.op_unop (botPreservingToTopPreservingOp.map (botOrdinal.map (dualCell α)))
+  refine (congrArg topPreservingOpToBotPreserving.map hop).trans ?_
   apply eq_of_heq
   exact (Functor.hcongr_hom
     botPreservingToTopPreservingOp_comp_topPreservingOpToBotPreserving
@@ -98,10 +102,9 @@ theorem topPreservingOpToBotPreserving_map_topOrdinal_map
 theorem topOrdinal_obj_eq (p : minus ⟶ plus) :
     topOrdinal.obj p = TopPreserving.mk (p.length / 2) := by
   rw [topOrdinal_obj]
-  -- Reduce the exchanged endpoints so the bottom interpretation's formula applies.
-  erw [botOrdinal_obj_eq]
-  -- The TopPreserving wrapper retains the underlying BotPreserving ordinal.
-  exact congrArg (fun n ↦ TopPreserving.mk (n / 2)) (length_swapPath p)
+  exact (congrArg (fun X : BotPreserving ↦ (⟨X.obj⟩ : TopPreserving))
+    (botOrdinal_obj_eq (swapPath p))).trans
+    (congrArg (fun n ↦ TopPreserving.mk (n / 2)) (length_swapPath p))
 
 /-- Exchanging a positive-to-negative path turns its bottom ordinal into the
 top ordinal with the same vertices, as in finite-order adjoint duality. -/
@@ -109,9 +112,9 @@ top ordinal with the same vertices, as in finite-order adjoint duality. -/
 theorem topOrdinal_obj_swapPath (r : plus ⟶ minus) :
     topOrdinal.obj (swapPath r) =
       (botPreservingToTopPreservingOp.obj (botOrdinal.obj r)).unop := by
-  -- The swapped endpoint wrappers hide the fixed mixed hom-category from rewriting.
-  erw [topOrdinal_obj_eq, length_swapPath, botOrdinal_obj_eq]
-  simp only [botPreservingToTopPreservingOp_obj, unop_op]
+  have h : topOrdinal.obj (swapPath r) = TopPreserving.mk ((swapPath r).length / 2) :=
+    topOrdinal_obj_eq (swapPath r)
+  rw [h, length_swapPath, botOrdinal_obj_eq, botPreservingToTopPreservingOp_obj, unop_op]
 
 /-- Taking left adjoints of the top ordinal recovers the bottom ordinal of the
 exchanged path. -/
@@ -142,10 +145,10 @@ theorem topOrdinal_obj_loopPow_comp_g (n : ℕ) :
 /-- The generating right adjoint gives the one-vertex ordinal. -/
 @[simp]
 theorem topOrdinal_obj_g : topOrdinal.obj g = TopPreserving.mk 0 := by
-  have h := topOrdinal_obj_loopPow_comp_g 0
-  -- The free-path identity is the empty path.
-  erw [Quiver.Path.loopPow_zero, Category.id_comp] at h
-  exact h
+  have h0 : (g ≫ f).loopPow 0 ≫ g = g := by
+    rw [Quiver.Path.loopPow_zero]
+    exact Strict.id_comp g
+  exact (congrArg topOrdinal.obj h0).symm.trans (topOrdinal_obj_loopPow_comp_g 0)
 
 /-- A right adjoint followed by a positive endopath has the ordinal of cuts
 of the positive ordinal: one more vertex, including for an empty endopath. -/
@@ -155,15 +158,8 @@ theorem topOrdinal_obj_g_comp (r : plus ⟶ plus) :
   have hr : (f ≫ g).loopPow (plusOrdinal.obj r).card = r := by
     rw [← plusSimplex_obj_ofCard, AugmentedSimplexCategory.ofCard_card,
       plusSimplex_obj_plusOrdinal_obj]
-  have he : g ≫ (f ≫ g).loopPow (plusOrdinal.obj r).card =
-      (g ≫ f).loopPow (plusOrdinal.obj r).card ≫ g := by
-    apply WalkingAdjunctionQuiver.length_injective
-    -- Named endpoints hide the free-path composition in the length rules.
-    erw [length_loopPow_comp_g, Quiver.Path.length_comp, length_g,
-      Quiver.Path.length_loopPow, Quiver.Path.length_comp, length_f]
-    omega
   conv_lhs => rw [← hr]
-  rw [he, topOrdinal_obj_loopPow_comp_g]
+  rw [← gf_loopPow_comp_g, topOrdinal_obj_loopPow_comp_g]
 
 /-- Interpreting the alternating path indexed by a top ordinal recovers that ordinal. -/
 theorem topOrdinal_obj_loopPow_comp_g_obj (X : TopPreserving) :
@@ -213,11 +209,13 @@ theorem topOrdinal_map_whiskerLeft_unit :
     topOrdinal.map (g ◁ unit) = TopPreserving.δ (0 : Fin 1) := by
   apply TopPreserving.hom_ext'
   ext i : 2
-  -- The source path evaluates to the one-vertex ordinal.
-  change Fin 1 at i
-  obtain rfl := Fin.eq_zero i
-  exact (TopPreserving.hom_toOrderHom_last _).trans
-    (TopPreserving.hom_toOrderHom_last _).symm
+  have hlen : (topOrdinal.obj (g ≫ 𝟙 plus)).obj.len = 0 := by
+    rw [Strict.comp_id, topOrdinal_obj_g]
+  have hi : i = Fin.last (topOrdinal.obj (g ≫ 𝟙 plus)).obj.len :=
+    Fin.ext ((Nat.lt_one_iff.mp (lt_of_lt_of_eq i.isLt (congrArg (· + 1) hlen))).trans
+      (by rw [Fin.val_last, hlen]))
+  subst hi
+  exact (TopPreserving.hom_toOrderHom_last _).trans (TopPreserving.hom_toOrderHom_last _).symm
 
 /-- The counit whiskered by `g` collapses the two-vertex ordinal to `[0]`. -/
 @[simp]
@@ -225,9 +223,12 @@ theorem topOrdinal_map_counit_whiskerRight :
     topOrdinal.map (counit ▷ g) = TopPreserving.σ (0 : Fin 1) := by
   apply TopPreserving.hom_ext'
   ext i : 2
-  -- The target path evaluates to the one-vertex ordinal.
-  change (_ : Fin 1) = _
-  exact Subsingleton.elim _ _
+  have hlen : (topOrdinal.obj (𝟙 minus ≫ g)).obj.len = 0 := by
+    rw [Strict.id_comp, topOrdinal_obj_g]
+  have h1 := ((topOrdinal.map (counit ▷ g)).hom.toOrderHom i).isLt
+  have h2 := ((TopPreserving.σ (0 : Fin 1)).hom.toOrderHom i).isLt
+  exact Fin.ext ((Nat.lt_one_iff.mp (lt_of_lt_of_eq h1 (congrArg (· + 1) hlen))).trans
+    (Nat.lt_one_iff.mp h2).symm)
 
 /-- Under `topOrdinal`, `g ◁ unit` is the map `[0] ⟶ [1]` sending `0` to `1`. -/
 theorem topOrdinal_map_whiskerLeft_unit_apply :
@@ -240,12 +241,16 @@ theorem topOrdinal_map_whiskerLeft_unit_comp_counit_whiskerRight :
     topOrdinal.map (g ◁ unit) ≫ eqToHom (by rw [Strict.assoc]) ≫
         topOrdinal.map (counit ▷ g) =
       𝟙 (TopPreserving.mk 0) := by
-  rw [topOrdinal_map_whiskerLeft_unit, topOrdinal_map_counit_whiskerRight]
-  -- All three endpoints compute to `TopPreserving.mk 1`, so the path transport is identity.
-  change TopPreserving.δ (0 : Fin 1) ≫ 𝟙 (TopPreserving.mk 1) ≫
-    TopPreserving.σ (0 : Fin 1) = _
-  rw [Category.id_comp]
-  exact TopPreserving.δ_comp_σ 0
+  apply TopPreserving.hom_ext'
+  ext i : 2
+  have hlen : (topOrdinal.obj (𝟙 minus ≫ g)).obj.len = 0 := by
+    rw [Strict.id_comp, topOrdinal_obj_g]
+  have h1 := ((topOrdinal.map (g ◁ unit) ≫ eqToHom (by rw [Strict.assoc]) ≫
+    topOrdinal.map (counit ▷ g)).hom.toOrderHom i).isLt
+  have h2 := ((𝟙 (TopPreserving.mk 0) : TopPreserving.mk 0 ⟶ TopPreserving.mk 0).hom.toOrderHom
+    i).isLt
+  exact Fin.ext ((Nat.lt_one_iff.mp (lt_of_lt_of_eq h1 (congrArg (· + 1) hlen))).trans
+    (Nat.lt_one_iff.mp h2).symm)
 
 private theorem topOrdinal_map_heq_of_botOrdinal
     {p q : minus ⟶ plus} (α : p ⟶ q) {X Y : BotPreserving} {β : X ⟶ Y}

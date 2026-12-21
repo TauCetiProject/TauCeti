@@ -67,15 +67,19 @@ theorem botOrdinal_map {p q : plus ⟶ minus} (α : p ⟶ q) :
 theorem botOrdinal_obj_comp_f (p : plus ⟶ plus) :
     botOrdinal.obj (p ≫ f) = adjoinBot.obj (plusOrdinal.obj p) := by
   rw [botOrdinal_obj, ordinalInterpretation.map_comp]
-  -- Cat's object formulas need the concrete categories behind the named endpoints.
-  erw [Cat.Hom.comp_obj, ordinalInterpretation_map_f, plusOrdinal_obj]
+  refine (Cat.Hom.comp_obj (ordinalInterpretation.map p)
+    (ordinalInterpretation.map f) .star).trans ?_
+  rw [ordinalInterpretation_map_f, plusOrdinal_obj]
+  rfl
 
 /-- Appending the right adjoint forgets bottom preservation. -/
 theorem plusOrdinal_obj_comp_g (p : plus ⟶ minus) :
     plusOrdinal.obj (p ≫ g) = forgetBot.obj (botOrdinal.obj p) := by
   rw [plusOrdinal_obj, ordinalInterpretation.map_comp]
-  -- Cat's object formulas need the concrete categories behind the named endpoints.
-  erw [Cat.Hom.comp_obj, ordinalInterpretation_map_g, botOrdinal_obj]
+  refine (Cat.Hom.comp_obj (ordinalInterpretation.map p)
+    (ordinalInterpretation.map g) .star).trans ?_
+  rw [ordinalInterpretation_map_g, botOrdinal_obj]
+  rfl
 
 /-- The path with `n` alternating pairs followed by `f` gives the ordinal `[n]`. -/
 @[simp]
@@ -87,20 +91,18 @@ theorem botOrdinal_obj_loopPow_comp_f (n : ℕ) :
 /-- The generating left adjoint gives the one-vertex ordinal. -/
 @[simp]
 theorem botOrdinal_obj_f : botOrdinal.obj f = BotPreserving.mk 0 := by
-  have h := botOrdinal_obj_loopPow_comp_f 0
-  -- The category identity is the empty free path, so its left unit law applies.
-  erw [Quiver.Path.loopPow_zero, Category.id_comp] at h
-  exact h
+  have h0 : (f ≫ g).loopPow 0 ≫ f = f := by
+    rw [Quiver.Path.loopPow_zero]
+    exact Strict.id_comp f
+  exact (congrArg botOrdinal.obj h0).symm.trans (botOrdinal_obj_loopPow_comp_f 0)
 
 /-- The ordinal dimension of a mixed path is its number of alternating pairs. -/
 theorem botOrdinal_obj_eq (p : plus ⟶ minus) :
     botOrdinal.obj p = BotPreserving.mk (p.length / 2) := by
   have hp : (f ≫ g).loopPow (p.length / 2) ≫ f = p := by
-    apply (WalkingAdjunctionQuiver.pathEquiv _ _).injective
-    -- The coordinate formulas apply to the quiver paths behind the named endpoints.
-    erw [Quiver.Path.walkingAdjunction_pathEquiv_apply,
-      Quiver.Path.walkingAdjunction_pathEquiv_apply, Quiver.Path.length_comp,
-      Quiver.Path.length_loopPow, Quiver.Path.length_comp, length_f]
+    apply WalkingAdjunctionQuiver.length_injective
+    have hodd : p.length % 2 = 1 := p.walkingAdjunction_length_mod_two
+    rw [length_comp, length_fg_loopPow, length_f]
     omega
   conv_lhs => rw [← hp]
   exact botOrdinal_obj_loopPow_comp_f _
@@ -191,18 +193,27 @@ theorem plusOrdinal_map_homEquiv₂ {p : plus ⟶ plus} {q : plus ⟶ minus}
     CategoryTheory.Adjunction.homEquiv_unit]
   simp only [Strict.rightUnitor_eqToIso, Strict.associator_eqToIso,
     eqToIso.inv, Functor.map_comp, eqToHom_map, plusOrdinal_map_whiskerRight_g]
-  rw [plusOrdinal_map]
-  simp only [Pseudofunctor.map₂_whisker_left,
-    StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv]
-  -- Cat evaluation needs the concrete endpoint categories behind the wrappers.
-  erw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Cat.eqToHom_app, Cat.eqToHom_app,
-    Cat.whiskerLeft_app, ordinalInterpretation_map₂_unit_app]
   apply eq_of_heq
-  -- At the concrete Cat endpoints, extended rewriting can cancel transports.
-  erw [Category.assoc, Category.assoc, eqToHom_trans_assoc,
-    eqToHom_comp_heq_iff, eqToHom_trans_assoc, eqToHom_trans_assoc,
-    heq_comp_eqToHom_iff]
-  rfl
+  simp only [Category.assoc, eqToHom_comp_heq_iff]
+  have hunit : HEq (plusOrdinal.map (p ◁ unit))
+      (adjoinBotAdjunction.unit.app (plusOrdinal.obj p)) := by
+    rw [plusOrdinal_map]
+    refine (ordinalInterpretation.map₂_whiskerLeft_app_heq p unit .star).trans ?_
+    exact heq_of_eq (ordinalInterpretation_map₂_unit_app (plusOrdinal.obj p))
+  have hα : HEq
+      (eqToHom (congrArg plusOrdinal.obj (Strict.assoc p f g).symm) ≫
+        eqToHom (plusOrdinal_obj_comp_g (p ≫ f)) ≫
+        forgetBot.map (botOrdinal.map α) ≫ eqToHom (plusOrdinal_obj_comp_g q).symm)
+      (forgetBot.map (eqToHom (botOrdinal_obj_comp_f p).symm ≫ botOrdinal.map α) ≫
+        eqToHom (plusOrdinal_obj_comp_g q).symm) := by
+    rw [Functor.map_comp, eqToHom_map]
+    simp only [Category.assoc, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
+      heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+    rfl
+  exact heq_comp (congrArg plusOrdinal.obj (Strict.comp_id p))
+    ((congrArg plusOrdinal.obj (Strict.assoc p f g).symm).trans
+      ((plusOrdinal_obj_comp_g (p ≫ f)).trans (congrArg forgetBot.obj (botOrdinal_obj_comp_f p))))
+    (plusOrdinal_obj_comp_g q) hunit hα
 
 /-- Appending `g` and interpreting the resulting positive cell agrees with
 interpreting the mixed cell and forgetting bottom preservation, on full functors. -/
@@ -218,11 +229,12 @@ theorem botOrdinal_map_unit_whiskerRight :
     botOrdinal.map (unit ▷ f) = BotPreserving.δ (0 : Fin 1) := by
   apply BotPreserving.hom_ext'
   ext i : 2
-  -- The source path evaluates to the one-vertex ordinal.
-  change Fin 1 at i
-  obtain rfl := Fin.eq_zero i
-  exact (BotPreserving.hom_toOrderHom_zero _).trans
-    (BotPreserving.hom_toOrderHom_zero _).symm
+  have hlen : (botOrdinal.obj (𝟙 plus ≫ f)).obj.len = 0 := by
+    rw [Strict.id_comp, botOrdinal_obj_f]
+  have hi : i = (0 : Fin ((botOrdinal.obj (𝟙 plus ≫ f)).obj.len + 1)) :=
+    Fin.ext (Nat.lt_one_iff.mp (lt_of_lt_of_eq i.isLt (congrArg (· + 1) hlen)))
+  subst hi
+  exact (BotPreserving.hom_toOrderHom_zero _).trans (BotPreserving.hom_toOrderHom_zero _).symm
 
 /-- Whiskering the counit by `f` collapses the two vertices to the bottom vertex. -/
 @[simp]
@@ -230,9 +242,12 @@ theorem botOrdinal_map_whiskerLeft_counit :
     botOrdinal.map (f ◁ counit) = BotPreserving.σ (0 : Fin 1) := by
   apply BotPreserving.hom_ext'
   ext i : 2
-  -- The target path evaluates to the one-vertex ordinal.
-  change (_ : Fin 1) = _
-  exact Subsingleton.elim _ _
+  have hlen : (botOrdinal.obj (f ≫ 𝟙 minus)).obj.len = 0 := by
+    rw [Strict.comp_id, botOrdinal_obj_f]
+  have h1 := ((botOrdinal.map (f ◁ counit)).hom.toOrderHom i).isLt
+  have h2 := ((BotPreserving.σ (0 : Fin 1)).hom.toOrderHom i).isLt
+  exact Fin.ext ((Nat.lt_one_iff.mp (lt_of_lt_of_eq h1 (congrArg (· + 1) hlen))).trans
+    (Nat.lt_one_iff.mp h2).symm)
 
 /-- Under `botOrdinal`, `unit ▷ f` is the map `[0] ⟶ [1]` sending `0` to `0`. -/
 theorem botOrdinal_map_unit_whiskerRight_apply :
@@ -245,12 +260,16 @@ theorem botOrdinal_map_unit_whiskerRight_comp_whiskerLeft_counit :
     botOrdinal.map (unit ▷ f) ≫ eqToHom (by rw [Strict.assoc]) ≫
         botOrdinal.map (f ◁ counit) =
       𝟙 (BotPreserving.mk 0) := by
-  rw [botOrdinal_map_unit_whiskerRight, botOrdinal_map_whiskerLeft_counit]
-  -- All three endpoints compute to `BotPreserving.mk 1`, so the path transport is identity.
-  change BotPreserving.δ (0 : Fin 1) ≫ 𝟙 (BotPreserving.mk 1) ≫
-    BotPreserving.σ (0 : Fin 1) = _
-  rw [Category.id_comp]
-  exact BotPreserving.δ_comp_σ 0
+  apply BotPreserving.hom_ext'
+  ext i : 2
+  have hlen : (botOrdinal.obj (f ≫ 𝟙 minus)).obj.len = 0 := by
+    rw [Strict.comp_id, botOrdinal_obj_f]
+  have h1 := ((botOrdinal.map (unit ▷ f) ≫ eqToHom (by rw [Strict.assoc]) ≫
+    botOrdinal.map (f ◁ counit)).hom.toOrderHom i).isLt
+  have h2 := ((𝟙 (BotPreserving.mk 0) : BotPreserving.mk 0 ⟶ BotPreserving.mk 0).hom.toOrderHom
+    i).isLt
+  exact Fin.ext ((Nat.lt_one_iff.mp (lt_of_lt_of_eq h1 (congrArg (· + 1) hlen))).trans
+    (Nat.lt_one_iff.mp h2).symm)
 
 private theorem botOrdinal_map_whiskerRight_heq
     {a : WalkingAdjunction} {p q : plus ⟶ a} (α : p ⟶ q)
