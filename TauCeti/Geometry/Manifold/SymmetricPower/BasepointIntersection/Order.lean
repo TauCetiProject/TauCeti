@@ -397,10 +397,12 @@ basepoint divisor `V_p` with intersection order one, at a parameter `w ∈ s`, t
 theorem deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one {f : ℂ → Sym ℂ n}
     {s : Set ℂ} (hs : IsOpen s)
     (hf : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
-      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) f s) {w p : ℂ} (hw : w ∈ s) (hp : p ∈ f w)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) f s) {w p : ℂ} (hw : w ∈ s)
     (hord : basepointIntersectionOrder p f w = 1) :
     deriv (fun t => (Sym.toMonic (f t) : Polynomial ℂ).eval p) w ≠ 0 := by
   let := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+  have hp : p ∈ f w := by_contra fun h => by
+    simp [basepointIntersectionOrder_eq_zero_of_notMem (mt Sym.mem_basepointDivisor.1 h)] at hord
   rw [basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic
     (hf.continuousOn.continuousAt (hs.mem_nhds hw))
     (analyticAt_symChartAt_of_mdifferentiableOn hs hf hw) p] at hord

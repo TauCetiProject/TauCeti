@@ -207,7 +207,7 @@ private theorem differentiableOn_of_basepointIntersectionOrder_eq_one {Ω : Set 
     (hHa.differentiableAt.hasFDerivAt.comp z₀ (hasFDerivAt_prodMk_right p₀ z₀)).hasDerivAt
   have hD : D 1 ≠ 0 := by
     rw [← hpz.deriv]
-    exact deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one hSo hvd hz₀ (hu p₀ hp₀)
+    exact deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one hSo hvd hz₀
       (horder p₀ hp₀)
   have hinv : D.IsInvertible := ⟨ContinuousLinearEquiv.unitsEquivAut ℂ (Units.mk0 _ hD),
     ContinuousLinearMap.ext_ring (by simp [ContinuousLinearEquiv.unitsEquivAut_apply])⟩
