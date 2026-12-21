@@ -147,7 +147,7 @@ modelled on `ℝᵐ` for `m = dim M - dim 𝔤`, on which `G` acts smoothly, fre
 `G`-equivariant smooth embedding onto `μ⁻¹(c)`: the level
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.levelSubMulAction` with the atlas
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.levelSubMulActionChartedSpace` and its inclusion. -/
-theorem exists_equivariant_isSmoothEmbedding_range_eq [T2Space M] [ProperSMul G M]
+theorem exists_equivariant_isSmoothEmbedding_range_eq [ProperSMul G M]
     (h : σ.HamiltonianTorusData μ) (hσ : σ.IsNondegenerate)
     {c : Module.Dual ℝ (GroupLieAlgebra I G)}
     (hfree : ∀ x, μ x = c → MulAction.stabilizer G x = ⊥) {m : ℕ}
@@ -157,6 +157,8 @@ theorem exists_equivariant_isSmoothEmbedding_range_eq [T2Space M] [ProperSMul G 
       (_ : ContMDiffSMul I 𝓘(ℝ, Fin m → ℝ) ∞ G Z) (_ : ProperSMul G Z) (_ : IsCancelSMul G Z)
       (i : Z → M), Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin m → ℝ) I' ∞ i ∧
         (∀ (g : G) z, i (g • z) = g • i z) ∧ range i = μ ⁻¹' {c} := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   have hreg (x : M) (hx : μ x = c) : Surjective (h.differential x) :=
     h.differential_surjective_of_stabilizer_eq_bot (hσ.nondegenerate_bilinFormAt x) (hfree x hx)
   let _ := h.levelSubMulActionChartedSpace c hreg hm

@@ -310,9 +310,8 @@ theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity 
   obtain ⟨L₀, _, _, _, _, _, _, _, i₀, hi₀, hi₀G, hi₀μ⟩ :=
     h.exists_equivariant_isSmoothEmbedding_range_eq hσ.isNondegenerate (c := φ.symm c₀)
       (fun x hx ↦ hfree x (hx ▸ hmem c₀ hc₀)) hm
-  have : CompactSpace L₀ := by
-    rw [← isCompact_univ_iff, hi₀.isEmbedding.isInducing.isCompact_iff, image_univ, hi₀μ, hL₀]
-    exact hμp.isCompact_preimage isCompact_singleton
+  have : CompactSpace L₀ := compactSpace_of_isProperMap (isProperMap_apply_basis B hRB hμp)
+    hi₀.isEmbedding.isInducing hi₀μ
   let _ := ProperSMul.orbitRelQuotientChartedSpace I G 𝓘(ℝ, Fin (2 * r + n) → ℝ) L₀
   have : Nonempty (L₀ → M) := ⟨i₀⟩
   choose! i hi hiG hiμ τ hτ hτσ using fun c (hc : c ∈ {c | (φ c : StrongDual ℝ E) ∈ U}) ↦
