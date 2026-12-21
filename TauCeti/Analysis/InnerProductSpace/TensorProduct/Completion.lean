@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Completion
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Basic
 public import TauCeti.Analysis.Normed.Operator.Completion
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Topology.Algebra.Module.Span
 import TauCeti.Topology.UniformSpace.Completion
 
 /-!
@@ -138,20 +139,16 @@ theorem dense_span_coe_tmul_of_dense_span {α β : Type*} {f : α → E} {g : β
   set S := (Submodule.span 𝕜 (Set.range fun p : α × β ↦
     ((f p.1 ⊗ₜ[𝕜] g p.2 : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)))).topologicalClosure
   have hS : IsClosed (S : Set (Completion (E ⊗[𝕜] F))) := Submodule.isClosed_topologicalClosure _
-  -- First `x ⊗ₜ g b ∈ S` for every `x`, then `x ⊗ₜ y ∈ S` for all `x` and `y`: the preimage of `S`
-  -- under `x ↦ x ⊗ₜ g b`, resp. `y ↦ x ⊗ₜ y`, is a closed submodule containing the range of `f`,
-  -- resp. `g`, hence the closure of its span.
-  have hmem (x : E) (y : F) : ((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)) ∈ S := by
-    have hy : ⊤ ≤ S.comap (Completion.toComplL ∘L mkL 𝕜 E F x : F →ₗ[𝕜] _) := by
-      refine hg ▸ Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_)
-        (hS.preimage (ContinuousLinearMap.continuous _))
-      rintro _ ⟨b, rfl⟩
-      have hx : ⊤ ≤ S.comap (Completion.toComplL ∘L (mkL 𝕜 E F).flip (g b) : E →ₗ[𝕜] _) :=
-        hf ▸ Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 <| Set.range_subset_iff.2
-          fun a ↦ Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨(a, b), rfl⟩))
-          (hS.preimage (ContinuousLinearMap.continuous _))
-      exact hx (Submodule.mem_top (x := x))
-    exact hy (Submodule.mem_top (x := y))
+  -- First `x ⊗ₜ g b ∈ S` for every `x`, then `x ⊗ₜ y ∈ S` for all `x` and `y`, by continuity of
+  -- `x ↦ x ⊗ₜ g b`, resp. `y ↦ x ⊗ₜ y`, since `f`, resp. `g`, has dense span.
+  have hmem (x : E) (y : F) : ((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)) ∈ S :=
+    (Completion.toComplL ∘L mkL 𝕜 E F x).continuous.apply_mem_of_dense_span
+      (Submodule.dense_iff_topologicalClosure_eq_top.2 hg) hS (by
+        rintro _ ⟨b, rfl⟩
+        exact (Completion.toComplL ∘L (mkL 𝕜 E F).flip (g b)).continuous.apply_mem_of_dense_span
+          (Submodule.dense_iff_topologicalClosure_eq_top.2 hf) hS (by
+            rintro _ ⟨a, rfl⟩
+            exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨(a, b), rfl⟩)) x) y
   rw [eq_top_iff, ← dense_span_coe_tmul 𝕜 E F]
   refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) hS
   rintro _ ⟨⟨x, y⟩, rfl⟩

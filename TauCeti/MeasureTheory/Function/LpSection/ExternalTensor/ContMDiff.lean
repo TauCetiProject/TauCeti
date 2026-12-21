@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
 public import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Classes of smooth pure tensors in `L²` sections of an external tensor product
@@ -101,16 +102,9 @@ theorem dense_span_prodTmul_toLp [FiniteDimensional ℝ EM] [IsManifold I ∞ M]
   rw [← Submodule.dense_iff_topologicalClosure_eq_top] at h
   set U := LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := F) (V := V) (G := G) (W := W)
     (μ := μ) (ν := ν)
-  have hspan : Submodule.span ℂ (Set.range fun p : Cₛ^∞⟮I; F, V⟯ × Cₛ^∞⟮J; G, W⟯ ↦
-      LpSection.prodTmul (toLp 2 μ p.1) (toLp 2 ν p.2)) =
-      (Submodule.span ℂ (Set.range fun p : Cₛ^∞⟮I; F, V⟯ × Cₛ^∞⟮J; G, W⟯ ↦
-        ((toLp 2 μ p.1 ⊗ₜ[ℂ] toLp 2 ν p.2 : _ ⊗[ℂ] _) : UniformSpace.Completion _))).map
-        U.toLinearEquiv.toLinearMap := by
-    rw [Submodule.map_span, ← Set.range_comp]
-    congr 1
-    ext p
-    simp [U]
-  rw [hspan, Submodule.map_coe]
-  exact U.toHomeomorph.surjective.denseRange.dense_image U.continuous h
+  convert DenseRange.dense_span_range_comp (f := U.toLinearEquiv.toLinearMap)
+    U.surjective.denseRange U.continuous h using 4
+  ext p
+  simp [U]
 
 end ContMDiffSection
