@@ -64,8 +64,6 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   `Spec R`, that square is cartesian.
 * `AlgebraicGeometry.Scheme.Hom.isOver_left`: the underlying morphism of a morphism
   `Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)` is a morphism over `S`.
-* `AlgebraicGeometry.Scheme.Hom.isOver_of_comp_eq`: a morphism `i` with `i ≫ f = j ≫ y`, for
-  morphisms `f`, `j` and `y` over `S`, is a morphism over `S`.
 * `AlgebraicGeometry.Scheme.isOver_spec`: the structure morphism `X ↘ Spec R` is a morphism over
   `Spec R` (where `Spec R` lies over itself via `AlgebraicGeometry.specOverSpec`).
 * `TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom`: morphisms `Spec B ⟶ Spec A` over `Spec R`
@@ -274,14 +272,6 @@ identify with the given `X.Over S` and `Y.Over S`. -/
 instance isOver_left {S X Y : Scheme.{u}} [X.Over S] [Y.Over S]
     (g : Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)) : Scheme.Hom.IsOver (X := X) (Y := Y) g.left S :=
   ⟨Over.w g⟩
-
-/-- A morphism `i` with `i ≫ f = j ≫ y`, for morphisms `f`, `j` and `y` over `S`, is a morphism
-over `S`. For instance, the projection `i : X ×_Y Z ⟶ X` of a fiber product of schemes over `S`
-is a morphism over `S`. -/
-theorem isOver_of_comp_eq {S W X Y Z : Scheme.{u}} [W.Over S] [X.Over S] [Y.Over S] [Z.Over S]
-    {i : W ⟶ X} {f : X ⟶ Y} {j : W ⟶ Z} {y : Z ⟶ Y} [f.IsOver S] [j.IsOver S] [y.IsOver S]
-    (w : i ≫ f = j ≫ y) : i.IsOver S :=
-  ⟨by rw [← comp_over f S, reassoc_of% w, comp_over y, comp_over j]⟩
 
 end AlgebraicGeometry.Scheme.Hom
 

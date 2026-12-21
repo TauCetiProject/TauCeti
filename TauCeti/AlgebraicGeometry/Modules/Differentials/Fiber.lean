@@ -10,6 +10,7 @@ import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.CategoryTheory.Comma.Over.OverClass
 
 /-!
 # Base change of relative differentials and their restriction to fibers
@@ -237,7 +238,7 @@ induced by the cotangent map of `i` (`pullback_map_π_comp_fiberCotangentCokerne
 def fiberCotangentCokernelIso (H : IsPullback i (F ↘ Spec (.of R)) f y) :
     (Scheme.Modules.pullback i).obj (cokernel (cotangentMap R f)) ≅
       F.relativeDifferentials R :=
-  haveI := Scheme.Hom.isOver_of_comp_eq (S := Spec (.of R)) H.w
+  haveI := homIsOver_of_comp_eq (S := Spec (.of R)) f H.w
   cotangentCokernelPullbackIso R H ≪≫
     cokernelIsoOfEq (((Scheme.Modules.pullback (F ↘ Spec (.of R))).map_isZero
       (isZero_relativeDifferentials_Spec_self R)).eq_of_src _ 0) ≪≫
