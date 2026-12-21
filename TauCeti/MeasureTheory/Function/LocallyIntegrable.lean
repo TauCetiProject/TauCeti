@@ -121,9 +121,9 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   variables onto a smaller set preserves local integrability for an additive Haar measure.
 * `MeasureTheory.LocallyIntegrableOn.comp_smul_of_mapsTo`: in particular, so does a nonzero
   dilation.
-* `MeasureTheory.LocallyIntegrableOn.integrable_mul_comp_add_smul`: averages
-  `z ↦ ρ z * g (x + ε • z)` of a function locally integrable near `closedBall x (ε * R)` against
-  a continuous kernel supported in `ball 0 R` are integrable.
+* `MeasureTheory.LocallyIntegrableOn.integrable_smul_comp_add_smul`: averages
+  `z ↦ ρ z • g (x + ε • z)` of a function locally integrable near `closedBall x (ε * R)` against
+  a continuous real kernel supported in `ball 0 R` are integrable.
 * `MeasureTheory.LocallyIntegrableOn.smul_measure`: multiplying the measure by a finite constant
   preserves local integrability.
 * `MeasureTheory.LocallyIntegrableOn.of_isAddHaarMeasure`: on a locally compact second-countable
@@ -355,12 +355,13 @@ theorem LocallyIntegrable.comp_smul (hu : LocallyIntegrable u μ) (hR : R ≠ 0)
 
 /-- **Averages of locally integrable functions against continuous kernels.** Let `ρ` be continuous
 and supported in `ball 0 R`, and let `g` be locally integrable on `Ω`. For `ε > 0` with
-`closedBall x (ε * R) ⊆ Ω`, the function `z ↦ ρ z * g (x + ε • z)` is integrable. -/
-theorem LocallyIntegrableOn.integrable_mul_comp_add_smul {ρ g : E → ℝ} {x : E} {ε : ℝ}
+`closedBall x (ε * R) ⊆ Ω`, the function `z ↦ ρ z • g (x + ε • z)` is integrable. -/
+theorem LocallyIntegrableOn.integrable_smul_comp_add_smul {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {ρ : E → ℝ} {g : E → G} {x : E} {ε : ℝ}
     (hg : LocallyIntegrableOn g Ω μ) (hρc : Continuous ρ)
     (hρs : Function.support ρ ⊆ Metric.ball 0 R) (hε : 0 < ε)
     (hxΩ : Metric.closedBall x (ε * R) ⊆ Ω) :
-    Integrable (fun z ↦ ρ z * g (x + ε • z)) μ := by
+    Integrable (fun z ↦ ρ z • g (x + ε • z)) μ := by
   -- Only the values of `g` on the compact set `closedBall x (ε * R) ⊆ Ω` enter, and `ρ` is
   -- continuous with compact support.
   have hK : Integrable ((Metric.closedBall x (ε * R)).indicator g) μ :=
@@ -376,7 +377,7 @@ theorem LocallyIntegrableOn.integrable_mul_comp_add_smul {ρ g : E → ℝ} {x :
   have hzR : ‖z‖ ≤ R := (mem_ball_zero_iff.1 (hρs hz)).le
   dsimp only
   rw [indicator_of_mem (by simpa [norm_smul, abs_of_pos hε] using
-    mul_le_mul_of_nonneg_left hzR hε.le), smul_eq_mul]
+    mul_le_mul_of_nonneg_left hzR hε.le)]
 
 end MeasureTheory
 
