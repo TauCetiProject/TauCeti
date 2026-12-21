@@ -34,9 +34,12 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
   `TauCeti.IsAdaptedPseudoGradient.flowDiffeomorph`: the flow is smooth in time and space, and its
   time-`t` map is a diffeomorphism.
 * `TauCeti.IsAdaptedPseudoGradient.neg_flow`: the flow of `-X` is the reversed flow, so the unstable
-  sets of `X` are the stable sets of `-X` and conversely.
+  sets of `X` are the stable sets of `-X` and conversely, and the two flows have the same orbits
+  (`TauCeti.IsAdaptedPseudoGradient.exists_neg_flow_eq_iff`).
 * `TauCeti.IsAdaptedPseudoGradient.hasDerivAt_comp_flow`: the derivative of `f` along an orbit is
   `df(X)`.
+* `TauCeti.IsAdaptedPseudoGradient.apply_le_apply_flow_neg`: moving a point back along the flow
+  does not lower `f`.
 * `TauCeti.IsAdaptedPseudoGradient.flow_apply_of_mfderiv_eq_zero`: critical points are rest points.
 * `TauCeti.IsAdaptedPseudoGradient.mfderiv_flow_ne_zero`: so the orbit of a regular point consists
   of regular points.
@@ -192,6 +195,10 @@ theorem hasDerivAt_comp_flow (y : M) (t : ℝ) :
 /-- `f` is antitone along every orbit of the flow. -/
 theorem antitone_flow (y : M) : Antitone fun t ↦ f (hX.flow t y) :=
   hX.isBottAdaptedPseudoGradient_flow ▸ hX.isBottAdaptedPseudoGradient.antitone_flow y
+
+/-- For `t ≥ 0`, moving a point back along the flow for the time `t` does not lower `f`. -/
+theorem apply_le_apply_flow_neg {t : ℝ} (ht : 0 ≤ t) (y : M) : f y ≤ f (hX.flow (-t) y) := by
+  simpa only [Flow.map_zero_apply] using hX.antitone_flow y (neg_nonpos.2 ht)
 
 /-- Critical points of `f` are rest points of the flow. -/
 theorem flow_apply_of_mfderiv_eq_zero {x : M} (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (t : ℝ) :
@@ -584,6 +591,13 @@ theorem neg_flow (hf : IsMorse 𝓘(ℝ, E) f) :
   -- Both flows of `-X` are `globalFlow (-X)`.
   rw [← (hX.neg hf).isBottAdaptedPseudoGradient_flow, ← hX.isBottAdaptedPseudoGradient_flow,
     ← hX.isBottAdaptedPseudoGradient.neg_flow]
+
+/-- Two points lie on a common orbit of the flow of `-X` exactly when they lie on a common orbit
+of the flow of `X`. -/
+theorem exists_neg_flow_eq_iff (hf : IsMorse 𝓘(ℝ, E) f) (u v : M) :
+    (∃ t, (hX.neg hf).flow t u = v) ↔ ∃ t, hX.flow t u = v := by
+  rw [hX.neg_flow hf]
+  exact Set.ext_iff.1 (hX.flow.orbit_reverse u) v
 
 /-- The unstable set of a critical point is its stable set for the reversed pseudo-gradient. -/
 theorem unstableSet_eq_stableSet_neg (hf : IsMorse 𝓘(ℝ, E) f) (x : M) :

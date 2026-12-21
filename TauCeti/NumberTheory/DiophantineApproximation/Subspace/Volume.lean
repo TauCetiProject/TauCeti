@@ -791,7 +791,7 @@ theorem le_volume_div_covolume {S₀ : Finset (FinitePlace K)}
       (fun _ _ ↦ mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _))
         (Real.rpow_pos_of_pos hQ _).le) fun i _ ↦ ?_
     have hN : (0 : ℝ) < v.maximalIdeal.asIdeal.absNorm := by
-      exact_mod_cast (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal).pos
+      exact_mod_cast (Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top).pos
     rw [inv_mul_le_iff₀ hN]
     exact (v.lt_absNorm_mul_floorValue (Real.rpow_pos_of_pos hQ _)).le
   rw [volume_div_covolume_eq hLInf hLFin c hQ, rpow_approxWeight S₀ c hQ]

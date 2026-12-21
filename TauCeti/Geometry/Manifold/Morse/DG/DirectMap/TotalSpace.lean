@@ -14,10 +14,12 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 /-!
 # The DG Morse direct map is the map of total spaces
 
-Let `φ : M → M'` be a Morse–Smale map between compact boundaryless manifolds carrying Morse
+Let `φ : M → M'` be a continuous map between compact boundaryless manifolds carrying Morse
 functions `f₀`, `f₁` with Morse–Smale adapted pseudo-gradients, whose trajectories are evaluated
 into the Moore loops of `(Y₀, x₀)` through `θ₀ : M → Y₀` and of `(Y, y₀)` through `θ : M' → Y`.
-Let `g : (Y₀, x₀) → (Y, y₀)` be a based map with a homotopy `H` from `g ∘ θ₀` to `θ ∘ φ`. Under the
+Let `g : (Y₀, x₀) → (Y, y₀)` be a based map with a homotopy `H` from `g ∘ θ₀` to `θ ∘ φ`. The
+Morse–Smale condition on `φ` is used only for the corollaries in the namespace
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`, over rings whose only unit is `1`. Under the
 identifications of the DG Morse complexes with row-finite twisted complexes, the DG Morse direct
 map (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom`) is the direct map of the row-finite
 continuation cocycle `TauCeti.IsAdaptedPseudoGradient.rowFiniteMorseDirectCocycle`. Read between
@@ -30,26 +32,35 @@ Brown's theorem identifies the homology of the base with coefficients in the fib
 (`TauCeti.BrownModel.fibrationHomologyIso`), and direct maps of Brown models correspond to maps of
 total spaces as soon as the continuation cocycle preserves the augmentations of the generators of
 index zero (`BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq`,
-in the namespace `TauCeti`). This file proves that degree-zero condition for the DG Morse direct
-map, over a coefficient ring whose only unit is `1`, such as `ZMod 2`, when the cell chain systems
-on the Latour cells and the continuation chain system along `φ` represent fundamental classes
-(`IsMorseSmaleMap.augmentation_morseBrownModel_comparison_eq`, in the namespace
-`TauCeti.IsAdaptedPseudoGradient`):
+in the namespace `TauCeti`). This file reduces that degree-zero condition for the DG Morse direct
+map to a condition on the chains at the minima, over any coefficient ring
+(`augmentation_morseBrownModel_comparison_eq_of_augment_eq`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient`). The evaluated Latour cell of a critical point `x` of index `0`
+of `f₀`, a point, has the augmentation `ε(Γ₀(x))` of its chain. The image of `x` under the direct
+cocycle, followed by the evaluated Latour cells of `f₁`, has augmentation
+`∑_r ε(ν(x, r)) ε(Γ₁(r))`; changing the collapse map does not change the augmentations of the
+entries (`TauCeti.IsAdaptedPseudoGradient.loopChainAugmentation_morseDirectCocycle_ν`), and the
+augmentation of an entry of the continuation cocycle along `φ` is that of the chain `T(x, r)` of
+the continuation chain system it evaluates. So the condition is
 
-* the evaluated Latour cell of a critical point `x` of index `0` of `f₀`, a point, has
-  augmentation `1`;
-* the image of `x` under the direct cocycle, followed by the evaluated Latour cells of `f₁`, has
-  augmentation `∑_r ε(ν(x, r)) ε(g₁(r))`. Only the critical points `r` of index `0` contribute,
-  since the other entries have nonzero degree, and their cells have augmentation `1`. Changing the
-  collapse map does not change the augmentations of the entries
-  (`TauCeti.IsAdaptedPseudoGradient.loopChainAugmentation_morseDirectCocycle_ν`), and the
-  augmentations of the entries of the continuation cocycle along `φ` leaving `x` add up to `1`
-  (`IsMorseSmaleMap.sum_loopChainAugmentation_morseContinuationCocycle_ν_eq_one`).
+`ε(Γ₀(x)) = ∑_r ε(T(x, r)) ε(Γ₁(r))` at every critical point `x` of index `0` of `f₀`.
+
+When `φ` is Morse–Smale, only the minimum `r₀` of `f₁` whose stable manifold contains `φ x`
+contributes, since every other continuation space from `x` is empty; for chains of integral
+fundamental classes the condition then says that the signs of the points which `Γ₀(x)`,
+`T(x, r₀)` and `Γ₁(r₀)` represent are compatible. Over a coefficient ring whose only unit is `1`,
+such as `ZMod 2`, it holds when `φ` is Morse–Smale and the cell chain systems on the Latour cells
+and the continuation chain system along `φ` represent fundamental classes, since then all three
+augmentations are `1` (`IsMorseSmaleMap.augment_chain_eq_sum_augment_mul_of_isRepresenting`, in
+the namespace `TauCeti.IsAdaptedPseudoGradient`).
 
 Hence, for a commutative square `p' ∘ k = g ∘ p` whose fibration comparisons are
 quasi-isomorphisms, for instance over CW bases, the direct map of the square on homology with
 fibre-chain coefficients is the map `k_* : H_n(Z) → H_n(Z')` under Brown's isomorphisms for the
-Morse Brown models
+Morse Brown models, over any ring under the condition on the chains at the minima
+(`homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_augment_eq`,
+in the namespace `TauCeti.IsAdaptedPseudoGradient`), and over a ring whose only unit is `1` for
+chains of fundamental classes
 (`homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom`, in the
 namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`). This is the part of Theorem 7.2.1
 of Barraud, Damian, Humilière and Oancea saying that direct maps correspond to maps of total
@@ -62,15 +73,27 @@ spaces, for the DG Morse complexes of given representing chain systems.
 
 ## Main results
 
-In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
+In the namespace `TauCeti.IsAdaptedPseudoGradient`, over any coefficient ring:
 
-* `augmentation_morseBrownModel_comparison_eq`: the continuation cocycle of the DG Morse direct map
-  preserves the augmentations of the evaluated Latour cells of the critical points of index `0`;
-  `augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle` is the same statement
-  for `rowFiniteMorseDirectCocycle`.
+* `augmentation_morseBrownModel_comparison_eq_of_augment_eq`: under the condition on the chains at
+  the minima, the continuation cocycle of the DG Morse direct map preserves the augmentations of
+  the evaluated Latour cells of the critical points of index `0`;
+  `augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle_of_augment_eq` is the
+  same statement for `rowFiniteMorseDirectCocycle`.
+* The theorem
+  `homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_augment_eq`:
+  under the same condition, the direct map of a commutative square of fibrations is the map of
+  total spaces under Brown's isomorphisms.
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`, over a coefficient ring whose
+only unit is `1`, for chains of fundamental classes:
+
+* `augment_chain_eq_sum_augment_mul_of_isRepresenting`: the chains at the minima satisfy the
+  condition.
+* `augmentation_morseBrownModel_comparison_eq`: the direct cocycle preserves the augmentations at
+  the minima.
 * `homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom`: the
-  direct map of a commutative square of fibrations is the map of total spaces under Brown's
-  isomorphisms.
+  direct map of a commutative square of fibrations is the map of total spaces.
 
 ## References
 
@@ -197,6 +220,98 @@ theorem morseBrownModelDirectCocycle_ν :
 
 end DirectCocycle
 
+/-! ### The degree-zero condition over an arbitrary ring -/
+
+section AugmentEq
+
+variable (hnorm : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+  NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+    ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
+      NormalizedCubicalChain.augment _ R (Γ₁.chain r 0))
+
+include hnorm
+
+/-- **The direct cocycle preserves the augmentations at the minima, over any ring.** Suppose that
+at every critical point `x` of index `0` of `f₀` the chain of the Latour cell of `x` has the
+augmentation `∑ r, ε(T(x, r)) ε(Γ₁(r))` of the chains of the continuation spaces from `x` followed
+by the chains of the Latour cells of `f₁`. Then the evaluated Latour cell of `x` in the Morse Brown
+model of `f₀` and the image of `x` under the continuation cocycle of the DG Morse direct map,
+followed by the evaluated Latour cells of `f₁`, have the same augmentation. This is the condition
+under which the direct cocycle lifts the based map `g` between the Morse Brown models
+(`TauCeti.BrownModel.exists_homotopy_of_augmentation_eq`). When `φ` is Morse–Smale and the
+chains are of integral fundamental classes, the hypothesis is a sign condition on the points that
+they represent; over a ring whose only unit is `1` it holds when `φ` is Morse–Smale for chains
+representing fundamental classes
+(`IsMorseSmaleMap.augment_chain_eq_sum_augment_mul_of_isRepresenting`). -/
+theorem augmentation_morseBrownModel_comparison_eq_of_augment_eq
+    (x : criticalPoints 𝓘(ℝ, E) f₀) (hx : (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) = 0) :
+    cubicalChainModuleAugmentation (MoorePathFrom Y₀ x₀) K R
+        ((hX₀.morseBrownModel h₀ hf₀ hc₀ hdense₀ hθ₀ K Γ₀ hε₀).comparison x) =
+      cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R
+        (Finsupp.linearCombination (loopChainAlgebra Y y₀ R)
+          (hX₁.morseBrownModel h₁ hf₁ hc₁ hdense₁ hθ K Γ₁ hε₁).comparison
+          ((hX₀.morseBrownModelDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
+            g hg H Tm T K Γ₀ Γ₁ hε₀ hε₁).ν x)) := by
+  rw [morseBrownModel_comparison, morseBrownModel_comparison, morseBrownModelDirectCocycle_ν,
+    CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain, hnorm x (by exact_mod_cast hx),
+    Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp), map_sum]
+  -- Each term is the augmentation of an entry of the continuation cocycle along `φ`, which is that
+  -- of the chain of `T` it evaluates, times the augmentation of an evaluated Latour cell.
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [cubicalChainModuleAugmentation_smul, ← loopChainAugmentation_def,
+    rowFiniteMorseDirectCocycle_ν, loopChainAugmentation_morseDirectCocycle_ν,
+    loopChainAugmentation_morseContinuationCocycle_ν,
+    CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain]
+
+/-- **The row-finite direct cocycle preserves the augmentations at the minima, over any ring.**
+This is `augmentation_morseBrownModel_comparison_eq_of_augment_eq` with the entries of
+`rowFiniteMorseDirectCocycle`, which are those of `morseBrownModelDirectCocycle`
+(`morseBrownModelDirectCocycle_ν`). -/
+theorem augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle_of_augment_eq
+    (x : criticalPoints 𝓘(ℝ, E) f₀) (hx : (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) = 0) :
+    cubicalChainModuleAugmentation (MoorePathFrom Y₀ x₀) K R
+        ((hX₀.morseBrownModel h₀ hf₀ hc₀ hdense₀ hθ₀ K Γ₀ hε₀).comparison x) =
+      cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R
+        (Finsupp.linearCombination (loopChainAlgebra Y y₀ R)
+          (hX₁.morseBrownModel h₁ hf₁ hc₁ hdense₁ hθ K Γ₁ hε₁).comparison
+          ((hX₀.rowFiniteMorseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
+            g hg H Tm T).ν x)) := by
+  rw [← morseBrownModelDirectCocycle_ν (K := K) (Γ₀ := Γ₀) (Γ₁ := Γ₁) (hε₀ := hε₀) (hε₁ := hε₁)]
+  exact augmentation_morseBrownModel_comparison_eq_of_augment_eq h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+    hdense₁ hθ₀ hθφ hθ g hg H Tm T K Γ₀ Γ₁ hε₀ hε₁ hnorm x hx
+
+/-- **The DG Morse direct map is the map of total spaces, over any ring.** Suppose that at every
+critical point `x` of index `0` of `f₀` the chain of the Latour cell of `x` has the augmentation
+`∑ r, ε(T(x, r)) ε(Γ₁(r))`. For a commutative square `p' ∘ k = g ∘ p` of maps `p : Z → Y₀` and
+`p' : Z' → Y` whose fibration comparisons into the chains on the total spaces are
+quasi-isomorphisms, for instance over CW bases
+(`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`), the direct map of the square
+along the continuation cocycle of the DG Morse direct map, from the homology of `M` with
+coefficients in `C_*(F'_p)` to the homology of `M'` with coefficients in `C_*(F'_{p'})`, is the map
+`k_* : H_n(Z) → H_n(Z')` under the isomorphisms of Brown's theorem for the Morse Brown models. -/
+@[reassoc]
+theorem
+  homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_augment_eq
+    {Z Z' : Type} [TopologicalSpace Z] [TopologicalSpace Z'] {p : C(Z, Y₀)} {p' : C(Z', Y)}
+    (k : C(Z, Z')) (hsq : p'.comp k = g.comp p)
+    [QuasiIso
+      ((hX₀.morseBrownModel h₀ hf₀ hc₀ hdense₀ hθ₀ K Γ₀ hε₀).projFibrationComparisonCochainMap p)]
+    [QuasiIso
+      ((hX₁.morseBrownModel h₁ hf₁ hc₁ hdense₁ hθ K Γ₁ hε₁).projFibrationComparisonCochainMap p')]
+    (n : ℕ) :
+    HomologicalComplex.homologyMap
+        ((hX₀.morseBrownModelDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
+          hg H Tm T K Γ₀ Γ₁ hε₀ hε₁).fibrationDirectMap k hsq) (-n) ≫
+        ((hX₁.morseBrownModel h₁ hf₁ hc₁ hdense₁ hθ K Γ₁ hε₁).fibrationHomologyIso p' n).hom =
+      ((hX₀.morseBrownModel h₀ hf₀ hc₀ hdense₀ hθ₀ K Γ₀ hε₀).fibrationHomologyIso p n).hom ≫
+        HomologicalComplex.homologyMap
+          ((normalizedCubicalChainComplex R).map (TopCat.ofHom k)) n :=
+  BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq _ _ _
+    (augmentation_morseBrownModel_comparison_eq_of_augment_eq h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
+      hθ₀ hθφ hθ g hg H Tm T K Γ₀ Γ₁ hε₀ hε₁ hnorm) k hsq n
+
+end AugmentEq
+
 namespace IsMorseSmaleMap
 
 variable (h : IsMorseSmaleMap hX₀ hX₁ φ)
@@ -214,6 +329,50 @@ variable (h : IsMorseSmaleMap hX₀ hX₁ φ)
       (manifoldMorseIndex 𝓘(ℝ, E') f₁ x : ℤ).toNat}
 
 include h
+
+omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
+include h₀ h₁ hf₀ in
+/-- **The chains at the minima of fundamental classes satisfy the degree-zero condition.** Over a
+coefficient ring whose only unit is `1`, such as `ZMod 2`, let the cell chain systems `Γ₀` and
+`Γ₁` represent classes of the Latour cells of `f₀` and `f₁` that are fundamental at the critical
+points of index `0`, and the continuation chain system `T` along the Morse–Smale map `φ` represent
+fundamental classes of the continuation spaces. Then at every critical point `x` of index `0` of
+`f₀` the chain of the Latour cell of `x` has the augmentation `∑ r, ε(T(x, r)) ε(Γ₁(r))`: both
+sides are `1`, the only nonzero term being that of the minimum `r₀` of `f₁` whose stable manifold
+contains `φ x`. -/
+theorem augment_chain_eq_sum_augment_mul_of_isRepresenting [Subsingleton Rˣ]
+    (hT : T.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μT)
+    (hμT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+      (manifoldMorseIndex 𝓘(ℝ, E') f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
+        IsFundamentalClassRel (μT x y))
+    (hμ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      IsFundamentalClassRel (μ₀ x))
+    (hΓ₀ : CellChainSystem.IsRepresenting
+      (U := fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX₀.morseLatourCell c₀ x))
+      (fun x ↦ hX₀.morseLatourCellBoundary c₀ x) Γ₀ μ₀)
+    (hμ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      IsFundamentalClassRel (μ₁ x))
+    (hΓ₁ : CellChainSystem.IsRepresenting
+      (U := fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦ TopCat.of (hX₁.morseLatourCell c₁ x))
+      (fun x ↦ hX₁.morseLatourCellBoundary c₁ x) Γ₁ μ₁)
+    {x : criticalPoints 𝓘(ℝ, E) f₀} (hx : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0) :
+    NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+      ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
+        NormalizedCubicalChain.augment _ R (Γ₁.chain r 0) := by
+  obtain ⟨r₀, hr₀, -⟩ :=
+    h.existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
+      (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hx
+  have hxr₀ := (h.nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
+    hx).1 hr₀
+  have hr := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ hr₀
+  rw [h₀.augment_chain_eq_one_of_isRepresenting hf₀ hc₀ hμ₀ hΓ₀ hx,
+    h.sum_augment_chain_mul_eq_of_mem_stableSet h₀ h₁ hf₀ hc₀ hc₁ T hx hxr₀,
+    h₁.augment_chain_eq_one_of_isRepresenting hf₁ hc₁ hμ₁ hΓ₁ (by omega), mul_one]
+  exact (isUnit_iff_eq_one.1 (h.isUnit_augment_chain_of_isRepresenting h₀ h₁ hf₀ hc₀ hc₁ T hT hx
+    hxr₀ (hμT x r₀ (by exact_mod_cast hr)))).symm
 
 /-- **The direct cocycle preserves the augmentations at the minima.** Over a coefficient ring whose
 only unit is `1`, such as `ZMod 2`, let the cell chain systems `Γ₀` and `Γ₁` represent classes of
@@ -250,70 +409,11 @@ theorem augmentation_morseBrownModel_comparison_eq [Subsingleton Rˣ]
         (Finsupp.linearCombination (loopChainAlgebra Y y₀ R)
           (hX₁.morseBrownModel h₁ hf₁ hc₁ hdense₁ hθ K Γ₁ hε₁).comparison
           ((hX₀.morseBrownModelDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
-            g hg H Tm T K Γ₀ Γ₁ hε₀ hε₁).ν x)) := by
-  have hx' : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 := by exact_mod_cast hx
-  rw [morseBrownModel_comparison, morseBrownModel_comparison, morseBrownModelDirectCocycle_ν,
-    CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain,
-    h₀.augment_chain_eq_one_of_isRepresenting hf₀ hc₀ hμ₀ hΓ₀ hx',
-    Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp), map_sum]
-  -- Each term is the augmentation of the entry of the continuation cocycle along `φ`: the entries
-  -- into critical points of nonzero index have nonzero degree, and the cells of the critical points
-  -- of index `0` have augmentation `1`.
-  have hterm (r : criticalPoints 𝓘(ℝ, E') f₁) :
-      cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R
-          (((hX₀.rowFiniteMorseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
-            g hg H Tm T).ν x r) •
-            Γ₁.evaluatedChain (hX₁.morseCellEvaluation h₁ hf₁ hc₁ hdense₁ hθ) K r) =
-        loopChainAugmentation Y y₀ R
-          ((hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
-            (θ.comp φ) (fun _ ↦ rfl) T).ν x r) := by
-    rw [cubicalChainModuleAugmentation_smul, ← loopChainAugmentation_def,
-      rowFiniteMorseDirectCocycle_ν, loopChainAugmentation_morseDirectCocycle_ν,
-      CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain]
-    by_cases hr : manifoldMorseIndex 𝓘(ℝ, E') f₁ r = 0
-    · rw [h₁.augment_chain_eq_one_of_isRepresenting hf₁ hc₁ hμ₁ hΓ₁ hr, mul_one]
-    · rw [(loopChainAugmentation Y y₀ R).map_eq_zero_of_mem_ne_zero
-          ((hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
-            (θ.comp φ) (fun _ ↦ rfl) T).mem_graded x r) (by omega),
-        zero_mul]
-  simp_rw [hterm]
-  exact (h.sum_loopChainAugmentation_morseContinuationCocycle_ν_eq_one h₀ h₁ hf₀ hc₀ hc₁ hdense₀
-    hdense₁ hθφ hθ T (θ.comp φ) (fun _ ↦ rfl) hT hμT hx').symm
-
-/-- **The row-finite direct cocycle preserves the augmentations at the minima.** This is
-`augmentation_morseBrownModel_comparison_eq` with the entries of `rowFiniteMorseDirectCocycle`,
-which are those of `morseBrownModelDirectCocycle` (`morseBrownModelDirectCocycle_ν`). It is the
-form that direct maps of Brown models take when the cocycle of a Morse Brown model is given as the
-row-finite Barraud–Cornea cocycle, through `morseBrownModel_cocycle`. -/
-theorem augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle [Subsingleton Rˣ]
-    (hT : T.IsRepresenting
-      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
-        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
-      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μT)
-    (hμT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
-      (manifoldMorseIndex 𝓘(ℝ, E') f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        IsFundamentalClassRel (μT x y))
-    (hμ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
-      IsFundamentalClassRel (μ₀ x))
-    (hΓ₀ : CellChainSystem.IsRepresenting
-      (U := fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX₀.morseLatourCell c₀ x))
-      (fun x ↦ hX₀.morseLatourCellBoundary c₀ x) Γ₀ μ₀)
-    (hμ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
-      IsFundamentalClassRel (μ₁ x))
-    (hΓ₁ : CellChainSystem.IsRepresenting
-      (U := fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦ TopCat.of (hX₁.morseLatourCell c₁ x))
-      (fun x ↦ hX₁.morseLatourCellBoundary c₁ x) Γ₁ μ₁)
-    (x : criticalPoints 𝓘(ℝ, E) f₀) (hx : (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) = 0) :
-    cubicalChainModuleAugmentation (MoorePathFrom Y₀ x₀) K R
-        ((hX₀.morseBrownModel h₀ hf₀ hc₀ hdense₀ hθ₀ K Γ₀ hε₀).comparison x) =
-      cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R
-        (Finsupp.linearCombination (loopChainAlgebra Y y₀ R)
-          (hX₁.morseBrownModel h₁ hf₁ hc₁ hdense₁ hθ K Γ₁ hε₁).comparison
-          ((hX₀.rowFiniteMorseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
-            g hg H Tm T).ν x)) := by
-  rw [← morseBrownModelDirectCocycle_ν (K := K) (Γ₀ := Γ₀) (Γ₁ := Γ₁) (hε₀ := hε₀) (hε₁ := hε₁)]
-  exact h.augmentation_morseBrownModel_comparison_eq h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
-    hθ g hg H Tm T K Γ₀ Γ₁ hε₀ hε₁ hT hμT hμ₀ hΓ₀ hμ₁ hΓ₁ x hx
+            g hg H Tm T K Γ₀ Γ₁ hε₀ hε₁).ν x)) :=
+  augmentation_morseBrownModel_comparison_eq_of_augment_eq h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
+    hθ₀ hθφ hθ g hg H Tm T K Γ₀ Γ₁ hε₀ hε₁
+    (fun _ ↦ h.augment_chain_eq_sum_augment_mul_of_isRepresenting h₀ h₁ hf₀ hf₁ hc₀ hc₁ T Γ₀ Γ₁
+      hT hμT hμ₀ hΓ₀ hμ₁ hΓ₁) x hx
 
 /-- **The DG Morse direct map is the map of total spaces.** Over a coefficient ring whose only
 unit is `1`, such as `ZMod 2`, let the cell chain systems `Γ₀` and `Γ₁` represent classes of the

@@ -53,6 +53,11 @@ period one in `t`. The bounds on the ends of `E` are those of the pair of pants,
 namespace,
 `exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_ends`.
 
+That the neck and the ends of a sequence of maps converging to a pair of pants broken at its
+recentred output end are thin is proved in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.ThinNeck`, by the energy
+accounting and the isolation of the orbits along the sequence.
+
 ## References
 
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City

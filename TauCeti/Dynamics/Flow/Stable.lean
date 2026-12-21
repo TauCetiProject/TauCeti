@@ -53,6 +53,9 @@ its limiting point is fixed by the flow.  Time reversal exchanges the two constr
   (respectively unstable) set but its own.
 * `Flow.stableSet_reverse` and `Flow.unstableSet_reverse`: time reversal exchanges
   stable and unstable sets.
+* `Flow.stableSet_timeChange` and `Flow.unstableSet_timeChange`: a positive time change keeps the
+  stable and unstable sets; `Flow.stableSet_timeChange_of_neg` and
+  `Flow.unstableSet_timeChange_of_neg`: a negative one exchanges them.
 * `Flow.stableSet_eq_of_forall_notMem` and `Flow.unstableSet_eq_of_forall_notMem`: let `q` lie
   in the interior of the complement of a set `A`, and let the `φ`-orbits of the points of its
   stable (resp. unstable) set avoid `A`. If `ψ` agrees with `φ` along every full `φ`-orbit avoiding
@@ -303,6 +306,41 @@ theorem stableSet_reverse (φ : _root_.Flow ℝ α) (x : α) :
 theorem unstableSet_reverse (φ : _root_.Flow ℝ α) (x : α) :
     unstableSet φ.reverse x = stableSet φ x := by
   rw [← stableSet_reverse φ.reverse x, reverse_reverse]
+
+/-- **A positive time change keeps the stable sets.** For `c > 0` the flow `t ↦ φ (c * t)` has the
+same stable set as `φ` at every point. -/
+@[simp]
+theorem stableSet_timeChange (φ : _root_.Flow ℝ α) {c : ℝ} (hc : 0 < c) (x : α) :
+    stableSet (φ.timeChange c) x = stableSet φ x := by
+  ext y
+  simp only [mem_stableSet, _root_.Flow.timeChange_apply]
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp (tendsto_id.const_mul_atTop hc)⟩
+  simpa [Function.comp_def, mul_inv_cancel_left₀ hc.ne'] using
+    h.comp (tendsto_id.const_mul_atTop (inv_pos.2 hc))
+
+/-- **A positive time change keeps the unstable sets.** For `c > 0` the flow `t ↦ φ (c * t)` has
+the same unstable set as `φ` at every point. -/
+@[simp]
+theorem unstableSet_timeChange (φ : _root_.Flow ℝ α) {c : ℝ} (hc : 0 < c) (x : α) :
+    unstableSet (φ.timeChange c) x = unstableSet φ x := by
+  rw [← stableSet_reverse, ← stableSet_reverse, _root_.Flow.reverse_timeChange,
+    stableSet_timeChange _ hc]
+
+/-- **A negative time change exchanges the stable and unstable sets.** For `c < 0` the stable set
+of the flow `t ↦ φ (c * t)` at a point is the unstable set of `φ` there. -/
+@[simp]
+theorem stableSet_timeChange_of_neg (φ : _root_.Flow ℝ α) {c : ℝ} (hc : c < 0) (x : α) :
+    stableSet (φ.timeChange c) x = unstableSet φ x := by
+  rw [← neg_neg c, _root_.Flow.timeChange_neg, stableSet_timeChange _ (neg_pos.2 hc),
+    stableSet_reverse]
+
+/-- **A negative time change exchanges the unstable and stable sets.** For `c < 0` the unstable set
+of the flow `t ↦ φ (c * t)` at a point is the stable set of `φ` there. -/
+@[simp]
+theorem unstableSet_timeChange_of_neg (φ : _root_.Flow ℝ α) {c : ℝ} (hc : c < 0) (x : α) :
+    unstableSet (φ.timeChange c) x = stableSet φ x := by
+  rw [← neg_neg c, _root_.Flow.timeChange_neg, unstableSet_timeChange _ (neg_pos.2 hc),
+    unstableSet_reverse]
 
 /-- **Local unstable sets generate the unstable set.** Let `W` be a subset of the unstable set of
 `x` containing every point whose backward trajectory stays in some fixed neighbourhood `N` of `x`.

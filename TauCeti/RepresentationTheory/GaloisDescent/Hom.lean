@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.RepresentationTheory.Invariants
-public import TauCeti.Algebra.Module.LinearMap.SemilinearConj
+public import TauCeti.Algebra.Module.LinearMap.Semilinear.Conj
 
 import TauCeti.RepresentationTheory.GaloisDescent.Span
 
