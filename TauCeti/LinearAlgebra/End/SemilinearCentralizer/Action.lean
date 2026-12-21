@@ -57,6 +57,8 @@ theorem _root_.LinearMap.GeneralLinearGroup.mem_semilinearCentralizer_units_iff
     Subalgebra.mem_toSubsemiring, mem_semilinearCentralizer_iff]
   refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, ?_⟩⟩
   rw [← LinearMap.GeneralLinearGroup.coe_toLinearEquiv] at h
+  rw [← LinearMap.GeneralLinearGroup.coe_toLinearEquiv g⁻¹,
+    LinearMap.GeneralLinearGroup.toLinearEquiv_inv, LinearEquiv.coe_inv]
   exact Function.Semiconj.inverse_left h g.toLinearEquiv.left_inv g.toLinearEquiv.right_inv
 
 /-- The action of an element of the semilinear centralizer commutes with the semilinear map. -/
@@ -85,8 +87,10 @@ theorem _root_.LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff (e : 
     refine ⟨(semilinearCentralizer F σ hσ φ).toSubmonoid.unitsEquivUnitsType
       ⟨_, hg⟩, ?_⟩
     ext x
-    exact ((semilinearCentralizer F σ hσ φ).toSubmonoid.smul_unitsEquivUnitsType
-      ⟨_, hg⟩ x).trans (LinearMap.GeneralLinearGroup.ofLinearEquiv_smul e x)
+    rw [DistribMulAction.toModuleAut_apply, DistribMulAction.toLinearEquiv_apply]
+    -- Rewrite across the definitionally equal unit actions on `V`.
+    erw [Submonoid.smul_unitsEquivUnitsType, Subgroup.smul_def,
+      LinearMap.GeneralLinearGroup.ofLinearEquiv_smul]
 
 /-- Two families of submodules lie in one orbit of the unit group precisely when
 one commuting automorphism identifies them level by level. -/
