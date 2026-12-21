@@ -36,12 +36,14 @@ theorem Function.LeftInverse.eq_of_tendsto_iterate_of_finiteDimensional
   let u (n : ℕ) := T^[n] x
   let F (m n : ℕ) := f (S^[m] (u n))
   let L := LinearMap.funLeft K K u
-  have hm (m : ℕ) : F m ∈ V.map L := ⟨_, hv m, rfl⟩
+  have hm (m : ℕ) : F m ∈ V.map L := by
+    refine ⟨_, hv m, ?_⟩
+    ext n
+    simp only [L, F, u, LinearMap.funLeft_apply, Function.comp_apply]
   have hr (m : ℕ) : Tendsto (F m) atTop (𝓝 a) := by
     apply (tendsto_add_atTop_iff_nat m).mp
     refine ha.congr' (Eventually.of_forall fun n ↦ ?_)
-    change f (T^[n] x) = f (S^[m] (T^[n + m] x))
-    rw [Nat.add_comm, iterate_add_apply, h.iterate m (T^[n] x)]
+    simp only [F, u, Nat.add_comm n m, iterate_add_apply, h.iterate m (T^[n] x)]
   have hc (n : ℕ) : ∃ c, Tendsto (fun m ↦ F m n) atTop (𝓝 c) := by
     refine ⟨b, (tendsto_add_atTop_iff_nat n).mp (hb.congr' ?_)⟩
     exact Eventually.of_forall fun m ↦ by simp only [F, u, iterate_add_apply, h.iterate n x]
