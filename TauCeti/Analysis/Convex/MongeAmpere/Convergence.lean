@@ -285,7 +285,8 @@ theorem tendsto_mongeAmpereMeasure [μ.OuterRegular] (hμ : μ ≪ ν) (hΩ : Is
 /-- **Identification of the limit measure.** Let `F k → u` locally uniformly on an open set `Ω`,
 where the `F k` are eventually convex on `Ω`, and let `ρ` be a finite measure carried by `Ω`.
 Suppose that eventually the total mass of `MA_{F k}` is at most that of `ρ`, and that for every
-compact `K ⊆ Ω` and every `δ > 0`, eventually `ρ K ≤ MA_{F k} (cthickening δ K)`. Then `MA_u = ρ`. -/
+compact `K ⊆ Ω` and every `δ > 0`, eventually `ρ K ≤ MA_{F k} (cthickening δ K)`.
+Then `MA_u = ρ`. -/
 theorem mongeAmpereMeasure_eq_of_tendstoLocallyUniformlyOn [μ.OuterRegular]
     [IsFiniteMeasureOnCompacts μ] [l.NeBot] {ρ : Measure E} [IsFiniteMeasure ρ] (hμ : μ ≪ ν)
     (hΩ : IsOpen Ω) (hρ : ρ Ωᶜ = 0) (hF : ∀ᶠ k in l, ConvexOn ℝ Ω (F k))

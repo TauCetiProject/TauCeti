@@ -35,7 +35,11 @@ in positive dimension and let `g` be bounded above on the frontier.
   envelope is itself a subsolution (`TauCeti.dirichletSubsolutionEnvelope_mem`): by compactness it
   is a uniform limit of subsolutions, and the bound `ν ≤ MA` passes to the limit on compact sets.
 
-The equality `MA = ν` for the envelope is not asserted here. Quadratic subsolutions exist when
+* A solution of the Dirichlet problem, if there is one, is the envelope
+  (`TauCeti.eqOn_closure_dirichletSubsolutionEnvelope_of_mongeAmpereMeasure_eq`). Existence is
+  proved in `TauCeti.Analysis.Convex.MongeAmpere.DirichletProblem`.
+
+Quadratic subsolutions exist when
 `ν ≤ μ.restrict Ω` and `g` is bounded below on the frontier, in any dimension.
 
 The construction is adapted from the [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/Dirichlet/Envelope.lean).
@@ -318,5 +322,27 @@ theorem dirichletSubsolutionEnvelope_mem [IsFiniteMeasure ν] (hΩ : IsOpen Ω) 
     _ ≤ _ := limsup_mongeAmpereMeasure_le μ .rfl hΩ
       (Eventually.of_forall fun n => (hw n).1.subset subset_closure hΩc)
       hlim.tendstoLocallyUniformlyOn hK hKΩ
+
+/-- **The envelope is the solution.** Let `Ω` be a bounded open set. If `u` is convex on `Ω` and
+continuous on the closure, with boundary values `g` and Monge–Ampère measure `ν`, then the envelope
+for the data `ν` and `g` equals `u` on the closure: by comparison `u` is the largest subsolution. -/
+theorem eqOn_closure_dirichletSubsolutionEnvelope_of_mongeAmpereMeasure_eq (hΩ : IsOpen Ω)
+    (hb : Bornology.IsBounded Ω) {u : E → ℝ} (hu : ConvexOn ℝ Ω u)
+    (huc : ContinuousOn u (closure Ω)) (hug : EqOn u g (frontier Ω))
+    (hν : mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) = ν) :
+    EqOn (dirichletSubsolutionEnvelope μ ν g Ω) u (closure Ω) := fun x hx => by
+  have hgb : BddAbove (g '' frontier Ω) := by
+    rw [← hug.image_eq]
+    exact (hb.isCompact_closure.bddAbove_image huc).mono (image_mono frontier_subset_closure)
+  have hmem : u ∈ dirichletSubsolutions μ ν g Ω := (mem_dirichletSubsolutions _ _ _).2
+    ⟨hu.closure_of_continuousOn huc, huc, fun z hz => (hug hz).le, hν.ge⟩
+  refine le_antisymm (dirichletSubsolutionEnvelope_le μ ν ⟨u, hmem⟩ fun w hw => ?_)
+    (le_dirichletSubsolutionEnvelope μ ν hΩ hu.1 hb hgb hmem hx)
+  rw [mem_dirichletSubsolutions] at hw
+  have hfr (z : E) (hz : z ∈ frontier Ω) : w z ≤ u z := (hw.2.2.1 z hz).trans (hug hz).ge
+  by_cases hxΩ : x ∈ Ω
+  · exact le_of_mongeAmpereMeasure_le_of_le_frontier μ hΩ hb hu
+      (hw.1.subset subset_closure hu.1) huc hw.2.1 (hν.trans_le hw.2.2.2) hfr hxΩ
+  · exact hfr x (hΩ.frontier_eq.symm ▸ ⟨hx, hxΩ⟩)
 
 end TauCeti
