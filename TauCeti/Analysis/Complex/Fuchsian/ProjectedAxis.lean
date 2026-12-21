@@ -13,11 +13,11 @@ public import TauCeti.Topology.MetricSpace.TranslationLength
 
 import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Analysis.Complex.Fuchsian.ProperAction
-import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Translation
+import TauCeti.Analysis.Complex.Fuchsian.Quotient.LocalIsometry
+import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Length
 import TauCeti.Topology.Algebra.ConstMulAction.TorsionFree
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.LocalIsometry
-import TauCeti.Topology.MetricSpace.Orbit.StabilizerBall.Quotient
 
 /-!
 # Projected hyperbolic axes in Fuchsian quotients
@@ -64,8 +64,11 @@ variable {Γ : Subgroup PSL(2, ℝ)} {g : Γ} {p : PSL(2, ℝ)} {L : ℝ}
 private theorem projectedAxis_periodic (h : (g : PSL(2, ℝ)) = p * ↑(dilation L) * p⁻¹) :
     Function.Periodic (fun t : ℝ ↦ (⟦geodesicLine p t⟧ : orbitRel.Quotient Γ ℍ)) L := by
   intro t
-  simp only [geodesicLine_add_eq_smul_of_eq_conj_dilation h]
-  exact orbitRel.Quotient.quotient_smul_eq (g := g)
+  have hmul := eq_mul_inv_iff_mul_eq.mp h
+  calc
+    (⟦geodesicLine p (t + L)⟧ : orbitRel.Quotient Γ ℍ) = ⟦g • geodesicLine p t⟧ := by
+      rw [Subgroup.smul_def, smul_geodesicLine, hmul, geodesicLine_mul_dilation, add_comm t L]
+    _ = ⟦geodesicLine p t⟧ := orbitRel.Quotient.quotient_smul_eq
 
 /-- The projection of a framed axis to the orbit quotient, descending to `AddCircle L`
 for the dilation shift `L`. -/
@@ -88,25 +91,13 @@ private noncomputable def axisTraversal (p : PSL(2, ℝ)) (L : ℝ) : C(I, ℍ) 
 
 variable [DiscreteTopology Γ] [IsMulTorsionFree Γ]
 
-private theorem exists_isometry_ball_quotientMk (x : ℍ) :
-    ∃ r > 0, Isometry ((ball x r).domRestrict (Quotient.mk (orbitRel Γ ℍ))) := by
-  let : IsCancelSMul Γ ℍ := ProperlyDiscontinuousSMul.isCancelSMul_of_isMulTorsionFree
-  have hq := isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Γ) (E := ℍ)
-  have hcov : IsCoveringMap (Quotient.mk (orbitRel Γ ℍ)) := hq.isCoveringMap
-  have hset :
-      (Quotient.mk (orbitRel Γ ℍ)) ⁻¹' {(⟦x⟧ : orbitRel.Quotient Γ ℍ)} = orbit Γ x :=
-    Set.ext fun _ ↦ hq.apply_eq_iff_mem_orbit
-  have horbit : IsDiscrete (orbit Γ x) := hset ▸ isDiscrete_iff_discreteTopology.mpr
-    (hcov (⟦x⟧ : orbitRel.Quotient Γ ℍ)).discreteTopology_fiber
-  exact exists_isometry_domRestrict_ball_quotientMk_of_isDiscrete Γ x horbit
-    (IsCancelSMul.stabilizer_eq_bot x)
-
 /-- In the real parametrization of the circle, the projected axis is isometric on a
 neighborhood of every parameter, including the endpoints of the period. -/
 theorem exists_isometry_projectedAxis_restrict_ball
     (h : (g : PSL(2, ℝ)) = p * ↑(dilation L) * p⁻¹) (t : ℝ) :
     ∃ r > 0, Isometry (fun s : ball t r ↦ projectedAxis h ((s : ℝ) : AddCircle L)) := by
-  obtain ⟨r, hr, hq⟩ := exists_isometry_ball_quotientMk (Γ := Γ) (geodesicLine p t)
+  obtain ⟨r, hr, hq⟩ := Fuchsian.exists_isometry_domRestrict_ball_quotientMk (Γ := Γ)
+    (geodesicLine p t)
   refine ⟨r, hr, Isometry.of_dist_eq fun u v ↦ ?_⟩
   have hmaps := (isometry_geodesicLine p).mapsTo_ball t r
   simpa only [projectedAxis_apply, domRestrict_apply, Subtype.dist_eq] using
@@ -140,7 +131,8 @@ theorem eVariationOn_projectedAxis_comp_ofUnitInterval
         rw [axisTraversal_apply, axisTraversal_apply, Icc.coe_zero, Icc.coe_one, zero_mul, one_mul,
           edist_comm, edist_dist, dist_geodesicLine, sub_zero]
       _ ≤ _ := eVariationOn.edist_endpoints_le_comp_of_isometry_ball
-        (axisTraversal p L).continuous (exists_isometry_ball_quotientMk (Γ := Γ))
+        (axisTraversal p L).continuous
+        (Fuchsian.exists_isometry_domRestrict_ball_quotientMk (Γ := Γ))
 
 private theorem exists_lift_of_projectedAxis_homotopic
     {h : (g : PSL(2, ℝ)) = p * ↑(dilation L) * p⁻¹}
@@ -171,9 +163,9 @@ private theorem exists_lift_of_projectedAxis_homotopic
     · simp only [Function.comp_apply, hq.map_smul, hproj, K,
         ContinuousMap.Homotopy.compContinuousMap_apply, AddCircle.ofUnitInterval_one,
         AddCircle.ofUnitInterval_zero]
-    · simpa only [hbase, axisTraversal_apply, Icc.coe_one, Icc.coe_zero, one_mul, zero_mul,
-        zero_add, Subgroup.smul_def] using
-        geodesicLine_add_eq_smul_of_eq_conj_dilation h 0
+    · have hmul := eq_mul_inv_iff_mul_eq.mp h
+      simp only [hbase, axisTraversal_apply, Icc.coe_one, Icc.coe_zero, one_mul, zero_mul,
+        Subgroup.smul_def, smul_geodesicLine, hmul, geodesicLine_mul_dilation, add_zero]
   let f := lift.comp ((ContinuousMap.const I 1).prodMk (ContinuousMap.id I))
   have hf (t : I) : f t = lift (1, t) := by
     simp only [f, ContinuousMap.comp_apply, ContinuousMap.prod_eval, ContinuousMap.const_apply,
@@ -199,6 +191,6 @@ theorem ofReal_translationLength_le_eVariationOn_of_homotopic_projectedAxis
     _ ≤ _ := by
       rw [← hf]
       exact eVariationOn.edist_endpoints_le_comp_of_isometry_ball f.continuous
-        (exists_isometry_ball_quotientMk (Γ := Γ))
+        (Fuchsian.exists_isometry_domRestrict_ball_quotientMk (Γ := Γ))
 
 end TauCeti.UpperHalfPlane

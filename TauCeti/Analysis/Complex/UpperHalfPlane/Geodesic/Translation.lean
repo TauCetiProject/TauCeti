@@ -5,18 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Length
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
 
 /-!
-# Translation along hyperbolic axes
+# Positive translation frames for hyperbolic elements
 
 A hyperbolic projective element has a frame in which it is a dilation by its positive
 translation length (`exists_eq_conj_dilation_translationLength_of_two_lt_abs_trace`).
-An element in conjugate-dilation form acts on the framed axis by adding the corresponding
-shift to the parameter (`geodesicLine_add_eq_smul_of_eq_conj_dilation`).
 -/
 
 public section
@@ -42,14 +39,5 @@ theorem exists_eq_conj_dilation_translationLength_of_two_lt_abs_trace {A : SL(2,
     simp only [mul_assoc]
     simp only [← mul_assoc pslS pslS, pslS_mul_self, one_mul]
   · exact ⟨p, abs_pos.mpr hs, by simpa only [abs_of_pos hpos] using h⟩
-
-/-- In a frame that expresses an element as a conjugate dilation, its action on the
-parametrized axis adds the dilation shift. -/
-theorem geodesicLine_add_eq_smul_of_eq_conj_dilation {g p : PSL(2, ℝ)} {L : ℝ}
-    (h : g = p * ↑(dilation L) * p⁻¹) (t : ℝ) :
-    geodesicLine p (t + L) = g • geodesicLine p t := by
-  have hmul : g * p = p * ↑(dilation L) := by
-    rw [h, mul_assoc, inv_mul_cancel, mul_one]
-  rw [smul_geodesicLine, hmul, geodesicLine_mul_dilation, add_comm]
 
 end TauCeti.UpperHalfPlane
