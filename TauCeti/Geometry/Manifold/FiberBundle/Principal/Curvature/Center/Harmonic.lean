@@ -132,7 +132,7 @@ theorem eq_zero_of_adCenterProjection_baseFormSMul_mem_adCenterExactForms {n : �
   obtain ⟨x₀, hx₀⟩ :
       ∃ x, (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 ≠ 0 := by
     by_contra! h0
-    exact hne (adTensorialForms_ext fun x v ↦ by rw [Subsingleton.elim v 0, h0]; rfl)
+    exact hne (adTensorialForms_ext fun x v ↦ by rw [Subsingleton.elim v 0, h0]; simp)
   have hκnn (z : EG) : 0 ≤ κ z z := by
     rcases eq_or_ne z 0 with rfl | hz
     · simp
