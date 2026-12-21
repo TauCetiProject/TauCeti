@@ -59,11 +59,12 @@ and `|H_q - G_q| ≤ Δ_q`, a topological energy at most `A` bounds the energy b
 end to the orbit `x_q`, pointwise in the end coordinates, gives at `t = 0` the convergence in the
 positive end chart which the chains of levels take.
 
-The bubble trees at the points of `Z` and at the bubbling points of the levels
-(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Bubble`) are not joined to
-this configuration here, and neither is the energy carried by the necks between `v` and the first
-levels. The window `C` is compact, so the neck positions stay bounded; the breaking along the necks
-as the neck positions go to infinity is a different limit.
+The bubble trees at the points of `Z`
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Bubble.Tree`) and at the
+bubbling points of the levels are not joined to this configuration here, and neither is the energy
+carried by the necks between `v` and the first levels. The window `C` is compact, so the neck
+positions stay bounded; the breaking along the necks as the neck positions go to infinity is a
+different limit.
 
 ## Main results
 
