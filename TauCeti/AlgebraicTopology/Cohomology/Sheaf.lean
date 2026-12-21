@@ -108,6 +108,7 @@ def singularCochainPresheafAugmentation :
     { toFun := fun e ↦ (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain e
       map_add' := by
         intro e f
+        -- Degree-zero cochains carry the Hom-module operations via linear Yoneda.
         change (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain (e + f) =
           (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain e +
             (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain f
@@ -116,22 +117,30 @@ def singularCochainPresheafAugmentation :
         simp
       map_smul' := by
         intro a e
+        -- The scalar action is likewise the native action on the Hom module.
         change (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain (a • e) =
           a • (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain e
         apply SSet.chainComplex_hom_ext
         intro x
         simp }
-  naturality _ _ i := by
+  naturality U V i := by
     ext e
-    change (toSSet.obj ((Opens.toTopCat X).obj _)).constCochain e =
-      (SSet.chainComplexMap (toSSet.map ((Opens.toTopCat X).map i.unop)) R).f 0 ≫
-        (toSSet.obj ((Opens.toTopCat X).obj _)).constCochain e
+    -- Evaluate the just-constructed app fields and express restriction via the section API.
+    change (toSSet.obj ((Opens.toTopCat X).obj V.unop)).constCochain e =
+      (X.singularCochainPresheafSectionEquiv R k M V.unop 0)
+        (((X.singularCochainPresheafComplex R k M).X 0).map i
+          ((X.singularCochainPresheafSectionEquiv R k M U.unop 0).symm
+            ((toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain e)))
+    rw [← Quiver.Hom.op_unop i,
+      singularCochainPresheafComplex_X_map_apply, LinearEquiv.apply_symm_apply]
     apply SSet.chainComplex_hom_ext
     intro x
     simp [SSet.ι_chainComplexMap_f_assoc]
 
 /-- The degree-zero augmentation evaluates to the constant singular cochain. -/
+@[simp]
 theorem singularCochainPresheafAugmentation_app (U : Opens X) (e : R ⟶ M) :
+    dsimp% only [Functor.const_obj_obj]
     (X.singularCochainPresheafSectionEquiv R k M U 0)
         ((X.singularCochainPresheafAugmentation R k M).app (op U) e) =
       (toSSet.obj ((Opens.toTopCat X).obj U)).constCochain e := by
@@ -143,6 +152,11 @@ theorem singularCochainPresheafAugmentation_comp_d :
     X.singularCochainPresheafAugmentation R k M ≫
       (X.singularCochainPresheafComplex R k M).d 0 1 = 0 := by
   ext U e
+  simp only [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply,
+    NatTrans.app_zero, ModuleCat.hom_zero, LinearMap.zero_apply]
+  apply (X.singularCochainPresheafSectionEquiv R k M U.unop 1).injective
+  rw [map_zero, singularCochainPresheafComplex_d_app_apply,
+    singularCochainPresheafAugmentation_app]
   exact (toSSet.obj ((Opens.toTopCat X).obj U.unop)).d_comp_constCochain e
 
 
