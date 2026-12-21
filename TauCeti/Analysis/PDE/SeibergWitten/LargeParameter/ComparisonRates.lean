@@ -35,12 +35,12 @@ and `D = ∂bar_a α` is the complex-antilinear part of `L = dα + i θ α`. As 
 the curvature equation from a coclosed two-form `ω₀` of `M`, such as the symplectic form of a
 compatible metric.
 
-Here `α` is a complex-valued function and `D` a complex-valued one-form, not a section of a
-Hermitian line and its `covariantDBar`, so the rates are not yet connected to the Hermitian-line
-comparison. That needs an `IsHermitianLine` structure on the trivial line `M × ℂ` with connection
-`d + i θ` and the identification of its `∂bar` with `D`; once it is available, the comparison makes
-the cutoff current and the curvature current have the same weak limits as `r → ∞`, with an `O(h)`
-bound.
+Here `α` is a complex-valued function and `D` a complex-valued one-form. Viewed as a section of
+the trivial line `M × ℂ` with connection `d + i θ`, `α` has `∂bar` equal to `D`. Feeding these
+rates into `CovariantDerivative.IsHermitianLine.abs_integralTopForm_cutoffCurrent_wedge_add_le`
+requires that identification, through an `IsHermitianLine` structure on `M × ℂ`; the comparison
+then makes the cutoff current and the curvature current have the same weak limits as `r → ∞`, with
+an `O(h)` bound.
 
 * **The vacuum defect of `α`.** Since `|α| = |P χ|` and `|χ|² = |P χ|² + |β|²`, the defect
   `1 - |α|²` is the defect `1 - |χ|²` of the whole spinor plus `|β|²`. Taubes's `L¹` defect bound
@@ -67,7 +67,7 @@ relative to `‖∂_a α‖₂`.
 * `TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_mk_sq_le_of_diracOperator_eq_zero`:
   `r ∫ |1 - |α|²| ≤ 2 C₀ + Vol(M)`, so `∫ |1 - |α|²| = O(h²)`.
 * `TauCeti.SeibergWitten.mul_integral_norm_sq_le_of_diracOperator_eq_zero`:
-  `r ∫ |∂bar_a α|² ≤ 8 C² A Vol(M)`, so `‖∂bar_a α‖₂ = O(h)`.
+  `r ∫ |∂bar_a α|² ≤ 8 C² A Vol(M)`, so `‖∂bar_a α‖₂ = O(h)` when `|∂bar_a α|²` is integrable.
 * `TauCeti.SeibergWitten.sqrt_mul_integral_norm_le_of_diracOperator_eq_zero`:
   `√r ∫ |∂bar_a α| ≤ √(8 C² A) Vol(M)` when `|∂bar_a α|²` is integrable, so
   `∫ |∂bar_a α| = O(h)`.
@@ -264,8 +264,8 @@ of the canonical component `α` of a solution satisfies
 `r ∫ |∂bar_a α|² ≤ 8 C² A Vol(M)`
 
 with `A = 2 (C² + 8 C) + 2 √2 K_η + 4 + 6 (C + 1)² + 16 C² (C² + 1)`, for the Riemannian volume and
-the operator norm: `‖∂bar_a α‖₂ = O(r^(-1/2))`, with a constant independent of `r` and of the
-solution. -/
+the operator norm. When `|∂bar_a α|²` is integrable this says `‖∂bar_a α‖₂ = O(r^(-1/2))`, with a
+constant independent of `r` and of the solution. -/
 theorem mul_integral_norm_sq_le_of_diracOperator_eq_zero {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr1 : 1 ≤ r)
     (hrK : C ^ 2 + 8 * C ≤ r) :
@@ -291,14 +291,13 @@ theorem mul_integral_norm_sq_le_of_diracOperator_eq_zero {C : ℝ}
   -- `∫ |∂bar_a α|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)`, the energy bound on `∇'φ`, and `|φ|² ≤ 2`.
   have hZ := integral_norm_sq_le_div_mul_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
     hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPκ hP₁ hP₂ hR hη hD he₀ he₂ hτJ hu hu₁ hcan hu₀
-    hphase hD₀ hPu hL hDL hPadj hPP hPJ hC hr0 (by nlinarith) hDi
+    hphase hD₀ hPu hL hDL hC hr0 (by nlinarith) hDi
   have hE := integral_innerCovariantDerivative_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs
     hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ oM
     hδ hΩω hC hr1 hrK
-  have hφ : ∫ x, ‖P x (σ x)‖ ^ 2 ∂μ ≤ 2 * riemannianTotalVolume I M :=
-    integral_le_mul_riemannianTotalVolume (fun _ ↦ by positivity)
-      (norm_apply_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
-        hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr0 hrK)
+  have hφ := integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero o hQ hkl hρ
+    h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη
+    hD hC hr0 hrK
   calc r * ∫ x, ‖D x‖ ^ 2 ∂μ
       ≤ r * (8 * C ^ 2 / r * (∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
           (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂μ + ∫ x, ‖P x (σ x)‖ ^ 2 ∂μ)) :=
@@ -321,8 +320,8 @@ integrable then
 with `A = 2 (C² + 8 C) + 2 √2 K_η + 4 + 6 (C + 1)² + 16 C² (C² + 1)`, for the Riemannian volume and
 the operator norm: `∫ |∂bar_a α| = O(r^(-1/2))`, with a constant
 independent of `r` and of the solution. This is the rate that the comparison between the cutoff
-current and the curvature current of a Hermitian line asks of `∫ |∂bar α|`; applying it to `α`
-still needs `α` read as a section of a Hermitian line, as explained in the module docstring. -/
+current and the curvature current of a Hermitian line asks of `∫ |∂bar α|`, for `α` read as a
+section of the trivial line `M × ℂ` as in the module docstring. -/
 theorem sqrt_mul_integral_norm_le_of_diracOperator_eq_zero {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr1 : 1 ≤ r)
     (hrK : C ^ 2 + 8 * C ≤ r) (hDi : Integrable (fun x ↦ ‖D x‖ ^ 2) (riemannianVolume I M)) :
