@@ -18,10 +18,11 @@ values on the generators, and these values are arbitrary. So the functor of cros
 `X ↦ Z¹(FreeGroup I, P(X))` is isomorphic to the functor of `I`-tuples of points of `P`. The actions
 need not be trivial.
 
-If the points of `P` are corepresented by an object `A`, then the crossed cocycles are therefore
-corepresented by a coproduct of `I` copies of `A`. For `C` the category of commutative algebras over
-a base ring and `P` the points of an affine group with coordinate algebra `O(Ĥ)`, the coproduct is
-the tensor power of `O(Ĥ)`: crossed cocycles of `F_n` form the affine scheme `Ĥⁿ`.
+If the points of `P` are corepresented by an object `A`, and the coproduct of `I` copies of `A`
+exists in `C`, then this coproduct corepresents the crossed cocycles. For `C` the category of
+commutative algebras over a base ring and `P` the points of an affine group with coordinate algebra
+`O(Ĥ)`, the coproduct is the tensor power of `O(Ĥ)`: crossed cocycles of `F_n` form the affine
+scheme `Ĥⁿ`.
 
 ## Main definitions
 
