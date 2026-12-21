@@ -41,6 +41,7 @@ theorem finite_torsionBySet_pow (hI : I.FG) [Finite (torsionBySet R M I)] (n : �
       { (torsionBySet R M J).toAddSubmonoid with
         neg_mem' := fun hx ↦ (mem_torsionBySet_iff _ _).mpr fun b ↦ by
           rw [smul_neg, (mem_torsionBySet_iff _ _).mp hx b, neg_zero] }
+    -- The subgroup inherits the torsion submodule’s carrier, so both subtypes are identical.
     have : Finite (layer (I ^ n)) := ih
     -- Multiplication by the generators sends the next layer into copies of this one.
     let g : layer (I ^ (n + 1)) → Fin k → layer (I ^ n) :=
@@ -56,8 +57,9 @@ theorem finite_torsionBySet_pow (hI : I.FG) [Finite (torsionBySet R M I)] (n : �
         rw [← ha, ← torsionBySet_eq_torsionBySet_span]
       rw [he, mem_torsionBySet_iff]
       rintro ⟨_, i, rfl⟩
-      exact congrArg Subtype.val (congrFun (AddMonoidHom.mem_ker.mp x.property) i)
+      simpa only [f, AddMonoidHom.mk'_apply, g, Pi.zero_apply, AddSubgroup.coe_zero] using
+        congrArg Subtype.val (congrFun (AddMonoidHom.mem_ker.mp x.property) i)
     exact Finite.of_injective (fun x ↦ (⟨_, hk x⟩ : torsionBySet R M I))
-      fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h))
+      fun _ _ h ↦ by simpa only [Subtype.ext_iff] using h
 
 end Ideal.FG

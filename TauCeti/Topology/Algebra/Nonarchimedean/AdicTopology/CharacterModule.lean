@@ -42,7 +42,9 @@ theorem CharacterModule.isLocallyConstant_iff_mem_primaryComponent (χ : Charact
     obtain ⟨n, -, hn⟩ := I.hasBasis_nhds_zero_adicModule.mem_iff.mp h₀
     exact ⟨n, (χ.mem_torsionBySet_iff_forall _).mpr fun _ hx ↦ hn hx⟩
   · rintro ⟨n, hn⟩
-    let f : M →+ AddCircle (1 : ℚ) := χ
-    refine f.isLocallyConstant_of_isOpen_ker (f.ker.isOpen_of_mem_nhds (g := 0) ?_)
-    exact I.hasBasis_nhds_zero_adicModule.mem_iff.mpr
-      ⟨n, trivial, fun x hx ↦ (χ.mem_torsionBySet_iff_forall _).mp hn x hx⟩
+    rw [← AddMonoidHom.coe_ofClass χ]
+    refine (AddMonoidHom.ofClass χ).isLocallyConstant_of_isOpen_ker
+      (AddSubgroup.isOpen_of_mem_nhds _ (g := 0) ?_)
+    refine I.hasBasis_nhds_zero_adicModule.mem_iff.mpr ⟨n, trivial, fun x hx ↦ ?_⟩
+    rw [SetLike.mem_coe, AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass]
+    exact (χ.mem_torsionBySet_iff_forall _).mp hn x hx
