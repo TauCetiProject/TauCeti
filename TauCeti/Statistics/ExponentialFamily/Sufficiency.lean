@@ -47,10 +47,8 @@ theorem isSufficientStatistic_exponentialFamilyMeasure [Nonempty Θ] {P : Θ →
   refine isSufficientStatistic_of_exists_factorization P μ (fun θ ↦ g θ ∘ T)
     ?_ T hT g (fun _ ↦ 1) hg measurable_const (by simp)
   intro θ
-  refine hasDensity_def.mpr ⟨(hg θ).1.comp hT, Filter.Eventually.of_forall fun x ↦
-    (hg θ).2 (T x), ?_⟩
-  ext s hs
-  rw [hP, exponentialFamilyMeasure_def, tilted_apply' _ _ hs, withDensity_apply _ hs]
-  simp only [Function.comp_def, g, Z]
+  rw [hP θ, exponentialFamilyMeasure_def, Measure.tilted]
+  simpa only [Function.comp_def, g, Z] using
+    hasDensity_withDensity_ofReal ((hg θ).1.comp hT) (ae_of_all μ fun x ↦ (hg θ).2 (T x))
 
 end TauCeti
