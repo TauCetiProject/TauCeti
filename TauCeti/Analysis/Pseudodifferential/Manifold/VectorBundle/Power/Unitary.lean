@@ -24,16 +24,13 @@ This file compares the realizations of operators that correspond under a unitary
 `U : L²(E, μ₁) ≃ L²(F, μ₂)` which acts on smooth sections as an invertible operator
 `G : Γ(E) ≃ Γ(F)` with `G` and `G⁻¹` classical of order `0`: `U [u] = [G u]` for every smooth
 section `u`. The conjugation identity and the transfer of compact resolvent and injectivity only
-use that `U` is a bounded linear isomorphism. The case worked out here is a **change of density**:
-for a unit `g` of the ring of complex smooth functions, multiplication by `g` is a unitary
-`L²(E, |g|² μ) ≃ L²(E, μ)` (`TauCeti.LpSection.smulWithDensityEquiv`), with `G u = g u`; the
-consequences are spelled out in
-`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Density`. An intended further
-application is a change of Hermitian metric through a smooth bundle isomorphism `Φ : E ≃ F` that
-is a linear isometry on each fibre, with the unitary `TauCeti.LpSection.compBundleMapEquiv` and
-`G u = Φ ∘ u`, which is linear over the smooth functions and hence of order `0`
-(`TauCeti.mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul`); the identity
-`U [u] = [Φ ∘ u]` on smooth sections that it needs is not yet available.
+use that `U` is a bounded linear isomorphism. A **change of density** is of this form: for a unit
+`g` of the ring of complex smooth functions, multiplication by `g` is a unitary
+`L²(E, |g|² μ) ≃ L²(E, μ)` (`TauCeti.LpSection.smulWithDensityEquiv`), with `G u = g u`; this case
+is worked out in `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Density`. A
+smooth bundle isomorphism `Φ : E ≃ F` that is a linear isometry on each fibre gives a unitary
+`TauCeti.LpSection.compBundleMapEquiv`, and `u ↦ Φ ∘ u` is linear over the smooth functions, hence
+of order `0` (`TauCeti.mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul`).
 
 If `P : Γ(E) → Γ(E)` and `Q : Γ(F) → Γ(F)` are classical of order `m ≥ 0` with `Q G = G P`, then:
 

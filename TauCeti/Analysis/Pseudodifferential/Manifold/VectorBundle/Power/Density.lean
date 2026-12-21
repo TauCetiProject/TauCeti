@@ -142,16 +142,20 @@ omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpac
 /-- Multiplication by `g` has order `0`. -/
 private theorem smulEquiv_mem :
     (smulEquiv (V := V) (E := E) g : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 :=
-  mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul fun f u ↦ smul_comm g f u
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 := by
+  rw [coe_smulEquiv]
+  exact smul_mem_sectionClassicalPseudodifferentialOperators
+    id_mem_sectionClassicalPseudodifferentialOperators _
 
 omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
   [FiniteDimensional ℂ V] [ContinuousFiberNorm V E] in
 /-- Multiplication by `g⁻¹` has order `0`. -/
 private theorem smulEquiv_symm_mem :
     ((smulEquiv (V := V) (E := E) g).symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 :=
-  mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul fun f u ↦ smul_comm g⁻¹ f u
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 := by
+  rw [coe_smulEquiv_symm]
+  exact smul_mem_sectionClassicalPseudodifferentialOperators
+    id_mem_sectionClassicalPseudodifferentialOperators _
 
 include hgν in
 /-- Multiplication by `g` on `L²` acts on smooth sections as `smulEquiv g`. -/
