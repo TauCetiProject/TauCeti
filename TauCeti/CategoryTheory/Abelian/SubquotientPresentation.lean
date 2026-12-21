@@ -59,6 +59,9 @@ pages.
   inside `X`; `TauCeti.SubquotientPresentation.subquotient`: the presentation of the cokernel of a
   pair `I ≤ K` of subobjects of `X`.
 * `TauCeti.SubquotientPresentation.refl`: the identity presentation `(⊥, ⊤)`.
+* `TauCeti.SubquotientPresentation.ofMono`, `TauCeti.SubquotientPresentation.ofEpiTop`: the
+  presentations of the source of a monomorphism `f : X ⟶ A` by `⊥ ≤ Subobject.mk f`, and of the
+  target of an epimorphism `g : A ⟶ X` by `kernelSubobject g ≤ ⊤`.
 * `TauCeti.SubquotientPresentation.mapIso`: transport along an isomorphism `X ≅ Y`.
 * `TauCeti.SubquotientPresentation.isoOfEq`: the isomorphism between two objects presented by the
   same subobjects.
@@ -81,6 +84,9 @@ pages.
   preimages compose, and composition of presentations is associative.
 * `TauCeti.SubquotientPresentation.preimage_refl`, `TauCeti.SubquotientPresentation.trans_refl`,
   `TauCeti.SubquotientPresentation.refl_trans`: the identity presentation is a unit.
+* `TauCeti.SubquotientPresentation.preimage_ofMono`,
+  `TauCeti.SubquotientPresentation.preimage_ofEpiTop`: preimages under the presentation given by a
+  monomorphism are images, and under the one given by an epimorphism they are pullbacks.
 * `TauCeti.SubquotientPresentation.trans_subquotient_image`,
   `TauCeti.SubquotientPresentation.subquotient_subquotient_image`: naturality of the presentation
   of a cokernel.
@@ -337,6 +343,10 @@ lemma preimage_injective : Function.Injective P.preimage :=
 @[simp]
 lemma preimage_le_preimage_iff {K L : Subobject X} : P.preimage K ≤ P.preimage L ↔ K ≤ L :=
   ⟨fun h ↦ by simpa using P.image_monotone h, fun h ↦ P.preimage_monotone h⟩
+
+@[simp]
+lemma preimage_lt_preimage_iff {K L : Subobject X} : P.preimage K < P.preimage L ↔ K < L :=
+  lt_iff_lt_of_le_iff_le' P.preimage_le_preimage_iff P.preimage_le_preimage_iff
 
 @[simp]
 lemma preimage_inj {K L : Subobject X} : P.preimage K = P.preimage L ↔ K = L :=
@@ -656,6 +666,71 @@ lemma refl_trans : (refl A).trans P = P :=
 
 end Refl
 
+section OfMono
+
+variable (f : X ⟶ A) [Mono f]
+
+/-- The presentation of the source of a monomorphism `f : X ⟶ A` inside `A`, by
+`⊥ ≤ Subobject.mk f`. -/
+noncomputable def ofMono : SubquotientPresentation A X :=
+  ofEpi (bot_le : ⊥ ≤ Subobject.mk f) (underlyingIso f).hom (by
+    rw [pullback_bot, ← underlyingIso_hom_comp_eq_mk, kernelSubobject_comp_mono])
+
+@[simp]
+lemma ofMono_B : (ofMono f).B = ⊥ := (rfl)
+
+@[simp]
+lemma ofMono_Z : (ofMono f).Z = Subobject.mk f := (rfl)
+
+/-- The projection of the presentation given by a monomorphism `f` is the inclusion of its larger
+subobject, factored through `f`. -/
+@[reassoc (attr := simp)]
+lemma π_ofMono_comp : (ofMono f).π ≫ f = (ofMono f).Z.arrow := by
+  rw [ofMono, π_ofEpi', Category.assoc, underlyingIso_hom_comp_eq_mk, ofLE_arrow]
+
+/-- Taking preimages under the presentation given by a monomorphism is taking images under it. -/
+@[simp]
+lemma preimage_ofMono (K : Subobject X) : (ofMono f).preimage K = (Subobject.map f).obj K := by
+  simp only [preimage, ← exists_iso_map, ← π_ofMono_comp f, Subobject.exists_comp,
+    exists_pullback_eq_self_of_epi]
+
+end OfMono
+
+section OfEpiTop
+
+variable (g : A ⟶ X) [Epi g]
+
+/-- The presentation of the target of an epimorphism `g : A ⟶ X` inside `A`, by
+`kernelSubobject g ≤ ⊤`. -/
+noncomputable def ofEpiTop : SubquotientPresentation A X :=
+  ofEpi (le_top : kernelSubobject g ≤ ⊤) ((⊤ : Subobject A).arrow ≫ g)
+    (pullback_kernelSubobject g _).symm
+
+@[simp]
+lemma ofEpiTop_B : (ofEpiTop g).B = kernelSubobject g := (rfl)
+
+@[simp]
+lemma ofEpiTop_Z : (ofEpiTop g).Z = ⊤ := (rfl)
+
+/-- The projection of the presentation given by an epimorphism `g` is `g`, on the subobject `⊤`. -/
+@[simp]
+lemma π_ofEpiTop : (ofEpiTop g).π = (ofEpiTop g).Z.arrow ≫ g := π_ofEpi _ _ _
+
+/-- Taking preimages under the presentation given by an epimorphism is pulling back along it. -/
+@[simp]
+lemma preimage_ofEpiTop (K : Subobject X) :
+    (ofEpiTop g).preimage K = (Subobject.pullback g).obj K := by
+  rw [preimage, π_ofEpiTop, pullback_comp, map_pullback_arrow_of_le (by simp)]
+
+/-- The restricted projection of the presentation given by an epimorphism is the projection of the
+pullback along it. -/
+lemma preimageπ_ofEpiTop (K : Subobject X) :
+    (ofEpiTop g).preimageπ K = ofLE _ _ (preimage_ofEpiTop g K).le ≫ pullbackπ g K := by
+  rw [← cancel_mono K.arrow, preimageπ_arrow, π_ofEpiTop, Category.assoc, (isPullback g K).w]
+  simp
+
+end OfEpiTop
+
 section MapIso
 
 variable (P : SubquotientPresentation A X)
@@ -717,6 +792,17 @@ noncomputable def isoOfEq (P' : SubquotientPresentation A Y) (hB : P.B = P'.B) (
 lemma π_isoOfEq_hom (P' : SubquotientPresentation A Y) (hB : P.B = P'.B) (hZ : P.Z = P'.Z) :
     P.π ≫ (P.isoOfEq P' hB hZ).hom = ofLE P.Z P'.Z hZ.le ≫ P'.π := by
   simp [isoOfEq, ← cokernel_π_iso_hom]
+
+/-- `π_isoOfEq_hom` for the presentation of the cokernel of a pair `I ≤ K` of subobjects: the
+cokernel projection followed by the isomorphism to an object presented by `I` and `K` is the
+projection of that presentation. -/
+@[reassoc]
+lemma cokernel_π_isoOfEq_hom {I K : Subobject A} (h : I ≤ K) (Q : SubquotientPresentation A Y)
+    (hB : I = Q.B) (hZ : K = Q.Z) :
+    cokernel.π (ofLE I K h) ≫ ((quotient I K h).isoOfEq Q hB hZ).hom = ofLE K Q.Z hZ.le ≫ Q.π := by
+  rw [← π_quotient]
+  -- `(quotient I K h).Z` is `K` by definition (`quotient_Z`).
+  exact (quotient I K h).π_isoOfEq_hom Q hB hZ
 
 /-- Transporting a presentation along the isomorphism to another presentation by the same
 subobjects gives that presentation. -/
