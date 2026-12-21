@@ -30,6 +30,12 @@ abstract simplicial complex `K : AbstractSimplicialComplex ι`, the canonical ma
 `K.dualComplexHomeomorphRealization` identifying the dual complex of `K.branchComplex` with the
 geometric realization `K.Realization`.
 
+* `dualDim_branchComplex` identifies `K.branchComplex.dualDim` with `K.dimension`.
+* A simplicial map that is injective on each face induces `SimplicialMap.branchComplexMap`,
+  which preserves identities and composition (`branchComplexMap_id`, `branchComplexMap_comp`).
+  The homeomorphism `dualComplexHomeomorphRealization` intertwines the induced map of dual
+  complexes with `realizationMap` (`dualComplexToRealization_map`).
+
 ## References
 
 * P. Hacking, S. Keel, *Mirror symmetry and cluster algebras*, Proc. ICM 2018, Vol. 2, Def. 3-8.
