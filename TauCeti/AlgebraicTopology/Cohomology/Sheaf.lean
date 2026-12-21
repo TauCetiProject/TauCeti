@@ -9,6 +9,7 @@ public import Mathlib.Topology.Sheaves.Flasque
 public import Mathlib.CategoryTheory.Sites.ConcreteSheafification
 import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
+import TauCeti.AlgebraicTopology.Singular.Subspace
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
 import Mathlib.Algebra.Homology.Single
@@ -301,34 +302,6 @@ end TopCat
 namespace TopCat
 
 open scoped Simplicial
-
-private lemma exists_singularSimplex_inf_of_eq {X : TopCat.{u}} {U A B : Opens X}
-    (i : A ⟶ U) (j : B ⟶ U) (n : ℕ)
-    (s : (toSSet.obj ((Opens.toTopCat X).obj A)) _⦋n⦌)
-    (t : (toSSet.obj ((Opens.toTopCat X).obj B)) _⦋n⦌)
-    (h : (toSSet.map ((Opens.toTopCat X).map i)).app _ s =
-      (toSSet.map ((Opens.toTopCat X).map j)).app _ t) :
-    ∃ r : (toSSet.obj ((Opens.toTopCat X).obj (A ⊓ B))) _⦋n⦌,
-      (toSSet.map ((Opens.toTopCat X).map (homOfLE inf_le_left))).app _ r = s ∧
-        (toSSet.map ((Opens.toTopCat X).map (homOfLE inf_le_right))).app _ r = t := by
-  -- Singular simplices are continuous maps; compare their underlying points in X.
-  let m := op (SimplexCategory.mk n)
-  let fs := ((Opens.toTopCat X).obj A).toSSetObjEquiv m s
-  let ft := ((Opens.toTopCat X).obj B).toSSetObjEquiv m t
-  have hst : ∀ z, (fs z).val = (ft z).val := fun z ↦
-    congrArg Subtype.val (congrArg (fun q ↦ ((Opens.toTopCat X).obj U).toSSetObjEquiv m q z) h)
-  let f : C(Convexity.StdSimplex ℝ (Fin (n + 1)), (Opens.toTopCat X).obj (A ⊓ B)) :=
-    ⟨fun z ↦ ⟨(fs z).val, (fs z).property, by rw [hst z]; exact (ft z).property⟩,
-      Continuous.subtype_mk (continuous_subtypeVal.comp fs.continuous) _⟩
-  let r := (((Opens.toTopCat X).obj (A ⊓ B)).toSSetObjEquiv m).symm f
-  refine ⟨r, ?_, ?_⟩
-  · apply (((Opens.toTopCat X).obj A).toSSetObjEquiv m).injective
-    ext z
-    rfl
-  · apply (((Opens.toTopCat X).obj B).toSSetObjEquiv m).injective
-    ext z
-    apply Subtype.ext
-    exact hst z
 
 section Descent
 
