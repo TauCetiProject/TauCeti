@@ -39,6 +39,10 @@ preserves localization (`ProbabilityTheory.IsLocalizingSequence.piecewise_bot`).
 indicator-restricted stopped stages suffice to establish any local property
 (`ProbabilityTheory.IsLocalizingSequence.locally_of_indicator`).
 
+Deterministic times increasing to infinity form a localizing sequence
+(`ProbabilityTheory.isLocalizingSequence_coe`). Joint strong measurability of a process is stable
+under stopping (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
+
 For strongly progressive processes with almost-surely continuous or right-continuous paths,
 adding these regularity requirements to any local property does not change locality.
 
@@ -52,6 +56,13 @@ This does not assert preservation of the martingale property of stopped processe
 
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
   Chapter 1, §5, for local martingales and their localization.
+
+## Provenance
+
+`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Rémy Degenne: file
+`BrownianMotion/StochasticIntegral/ClassD.lean`.
 -/
 
 public section
@@ -78,6 +89,16 @@ theorem IsLocalizingSequence.mono_ac {ι Ω : Type*} [Preorder ι]
     (hτ : IsLocalizingSequence ℱ τ P) (hQP : Q ≪ P) :
     IsLocalizingSequence ℱ τ Q :=
   ⟨hτ.toIsPreLocalizingSequence.mono_ac hQP, hQP.ae_le hτ.mono⟩
+
+/-- Deterministic times increasing beyond every bound form a localizing sequence for every
+filtration, on a time index without greatest element. -/
+theorem isLocalizingSequence_coe {ι Ω : Type*} [LinearOrder ι] [NoMaxOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ)
+    (P : Measure Ω) {v : ℕ → ι} (hv : Monotone v) (hv_top : Tendsto v atTop atTop) :
+    IsLocalizingSequence ℱ (fun n _ ↦ (v n : WithTop ι)) P where
+  isStoppingTime n := isStoppingTime_const ℱ (v n)
+  tendsto_top := .of_forall fun _ ↦ WithTop.tendsto_coe_atTop.comp hv_top
+  mono := .of_forall fun _ _ _ hmn ↦ WithTop.coe_le_coe.2 (hv hmn)
 
 /-- Cutting a localizing sequence off at the initial time outside increasing initial-measurable
 events which eventually contain almost every sample point preserves localization. -/
@@ -255,6 +276,18 @@ theorem isStable_isStronglyProgressive
   intro X hp τ hτ
   rw [stoppedProcess_indicator_comm']
   exact (hp.stoppedProcess hτ).indicator (fun t ↦ ℱ.mono bot_le _ (hτ.measurableSet_gt ⊥))
+
+/-- Joint strong measurability is stable under native indicator-stopping. -/
+theorem isStable_stronglyMeasurable_uncurry
+    {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [MeasurableSpace ι] [BorelSpace ι]
+    {mΩ : MeasurableSpace Ω} [TopologicalSpace E] [Zero E] (ℱ : Filtration ι mΩ) :
+    IsStable ℱ (fun X : ι → Ω → E ↦ StronglyMeasurable (Function.uncurry X)) := by
+  intro X hX τ hτ
+  exact (hX.indicator (measurable_snd (ℱ.le ⊥ _ (hτ.measurableSet_gt ⊥)))).comp_measurable
+    ((measurable_fst.withTop_coe.min (hτ.measurable'.comp measurable_snd)).untopA.prodMk
+      measurable_snd)
 
 /-- Almost-sure path continuity is stable under native indicator-stopping. -/
 theorem isStable_ae_continuous
