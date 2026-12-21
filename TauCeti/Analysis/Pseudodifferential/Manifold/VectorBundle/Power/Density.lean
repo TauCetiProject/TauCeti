@@ -100,11 +100,42 @@ variable {μ ν : Measure M} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
   (hPQ : ∀ u, Q ((g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • u) =
     (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • P u)
 /-- Multiplication by a unit `g` of the ring of complex smooth functions, as an invertible operator
-on smooth sections. It sends `u` to `g • u` by definition (`DistribMulAction.toLinearEquiv_apply`),
-so the hypotheses below, stated with `g • u`, apply to it as they are. -/
+on smooth sections: it sends `u` to `g • u` (`smulEquiv_apply`). -/
 private abbrev smulEquiv :
     Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ :=
   DistribMulAction.toLinearEquiv ℂ _ g
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E] in
+/-- `smulEquiv g` multiplies a smooth section by `g`. -/
+private theorem smulEquiv_apply (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    smulEquiv g u = (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • u := by
+  rw [DistribMulAction.toLinearEquiv_apply, Units.smul_def]
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E] in
+/-- `smulEquiv g`, as a linear map, is multiplication by `g`. -/
+private theorem coe_smulEquiv :
+    (smulEquiv (V := V) (E := E) g : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) =
+      (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • LinearMap.id :=
+  LinearMap.ext fun u ↦ by
+    rw [LinearEquiv.coe_toLinearMap, smulEquiv_apply, LinearMap.smul_apply, LinearMap.id_apply]
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E] in
+/-- The inverse of `smulEquiv g`, as a linear map, is multiplication by `g⁻¹`. -/
+private theorem coe_smulEquiv_symm :
+    ((smulEquiv (V := V) (E := E) g).symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) =
+      ((g⁻¹ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) :
+        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • LinearMap.id :=
+  LinearMap.ext fun u ↦ by
+    rw [LinearEquiv.coe_toLinearMap, DistribMulAction.toLinearEquiv_symm_apply, Units.smul_def,
+      LinearMap.smul_apply, LinearMap.id_apply]
 
 omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
   [FiniteDimensional ℂ V] [ContinuousFiberNorm V E] in
@@ -122,6 +153,31 @@ private theorem smulEquiv_symm_mem :
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 :=
   mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul fun f u ↦ smul_comm g⁻¹ f u
 
+include hgν in
+/-- Multiplication by `g` on `L²` acts on smooth sections as `smulEquiv g`. -/
+private theorem smulWithDensityEquiv_toLp_smulEquiv (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    LpSection.smulWithDensityEquiv g hgν (ContMDiffSection.toLp 2 ν u) =
+      ContMDiffSection.toLp 2 μ (smulEquiv g u) := by
+  rw [smulEquiv_apply, LpSection.smulWithDensityEquiv_toLp]
+
+include hgν in
+/-- Multiplication by `g` on `L²`, as a bounded linear isomorphism, acts on smooth sections as
+`smulEquiv g`. -/
+private theorem toContinuousLinearEquiv_smulWithDensityEquiv_toLp_smulEquiv
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    (LpSection.smulWithDensityEquiv g hgν).toContinuousLinearEquiv (ContMDiffSection.toLp 2 ν u) =
+      ContMDiffSection.toLp 2 μ (smulEquiv g u) := by
+  rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv, smulWithDensityEquiv_toLp_smulEquiv]
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E] in
+include hPQ in
+/-- The hypothesis `Q (g u) = g (P u)`, for `smulEquiv g`. -/
+private theorem map_smulEquiv (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    Q (smulEquiv g u) = smulEquiv g (P u) := by
+  rw [smulEquiv_apply, smulEquiv_apply, hPQ]
+
 include hgν hP hQ hPQ
 
 /-- **Change of density.** For a unit `g` of the ring of complex smooth functions and the density
@@ -135,8 +191,10 @@ theorem sectionChartSobolevRealization_conj_smulWithDensityEquiv :
             LpSection ℂ V E 2 ν ≃L[ℂ] LpSection ℂ V E 2 μ) :
           LpSection ℂ V E 2 ν ≃ₗ[ℂ] LpSection ℂ V E 2 μ) =
       sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hm :=
-  sectionChartSobolevRealization_conj_eq_of_apply_toLp_eq _ (smulEquiv g) (smulEquiv_mem g)
-    (smulEquiv_symm_mem g) (LpSection.smulWithDensityEquiv_toLp g hgν) hP hQ hPQ
+  sectionChartSobolevRealization_conj_eq_of_apply_toLp_eq
+    (LpSection.smulWithDensityEquiv g hgν).toContinuousLinearEquiv (smulEquiv g) (smulEquiv_mem g)
+    (smulEquiv_symm_mem g) (toContinuousLinearEquiv_smulWithDensityEquiv_toLp_smulEquiv g hgν)
+    hP hQ (map_smulEquiv g hPQ)
 
 /-! ### Transport of self-adjointness, positivity and the spectral powers -/
 
@@ -148,7 +206,8 @@ theorem isSelfAdjoint_sectionChartSobolevRealization_of_eq_withDensity
     IsSelfAdjoint
       (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hm) :=
   isSelfAdjoint_sectionChartSobolevRealization_of_apply_toLp_eq _ (smulEquiv g) (smulEquiv_mem g)
-    (smulEquiv_symm_mem g) (LpSection.smulWithDensityEquiv_toLp g hgν) hP hQ hPQ hA
+    (smulEquiv_symm_mem g) (smulWithDensityEquiv_toLp_smulEquiv g hgν) hP hQ
+    (map_smulEquiv g hPQ) hA
 
 /-- Under a change of density, the realization of `Q = g P g⁻¹` in `L²(E, μ)` has compact resolvent
 when the realization of `P` in `L²(E, |g|² μ)` has. -/
@@ -157,8 +216,10 @@ theorem hasCompactResolvent_sectionChartSobolevRealization_of_eq_withDensity
       hm).HasCompactResolvent) :
     (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
       hm).HasCompactResolvent :=
-  hasCompactResolvent_sectionChartSobolevRealization_of_apply_toLp_eq _ (smulEquiv g)
-    (smulEquiv_mem g) (smulEquiv_symm_mem g) (LpSection.smulWithDensityEquiv_toLp g hgν) hP hQ hPQ h
+  hasCompactResolvent_sectionChartSobolevRealization_of_apply_toLp_eq
+    (LpSection.smulWithDensityEquiv g hgν).toContinuousLinearEquiv (smulEquiv g) (smulEquiv_mem g)
+    (smulEquiv_symm_mem g) (toContinuousLinearEquiv_smulWithDensityEquiv_toLp_smulEquiv g hgν)
+    hP hQ (map_smulEquiv g hPQ) h
 
 /-- Under a change of density, the realization of `Q = g P g⁻¹` in `L²(E, μ)` is injective when
 the realization of `P` in `L²(E, |g|² μ)` is. -/
@@ -166,8 +227,10 @@ theorem ker_sectionChartSobolevRealization_eq_bot_of_eq_withDensity
     (hker : (sectionChartSobolevRealization hν he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
       hm).ker = ⊥) :
     (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hm).ker = ⊥ :=
-  ker_sectionChartSobolevRealization_eq_bot_of_apply_toLp_eq _ (smulEquiv g) (smulEquiv_mem g)
-    (smulEquiv_symm_mem g) (LpSection.smulWithDensityEquiv_toLp g hgν) hP hQ hPQ hker
+  ker_sectionChartSobolevRealization_eq_bot_of_apply_toLp_eq
+    (LpSection.smulWithDensityEquiv g hgν).toContinuousLinearEquiv (smulEquiv g) (smulEquiv_mem g)
+    (smulEquiv_symm_mem g) (toContinuousLinearEquiv_smulWithDensityEquiv_toLp_smulEquiv g hgν)
+    hP hQ (map_smulEquiv g hPQ) hker
 
 /-- Under a change of density, the realization of `Q = g P g⁻¹` in `L²(E, μ)` has nonnegative
 quadratic form when the realization of `P` in `L²(E, |g|² μ)` has, since `U` is unitary. -/
@@ -180,7 +243,8 @@ theorem re_inner_sectionChartSobolevRealization_nonneg_of_eq_withDensity
     0 ≤ RCLike.re ⟪(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
       hm) u, (u : LpSection ℂ V E 2 μ)⟫_ℂ :=
   re_inner_sectionChartSobolevRealization_nonneg_of_apply_toLp_eq _ (smulEquiv g) (smulEquiv_mem g)
-    (smulEquiv_symm_mem g) (LpSection.smulWithDensityEquiv_toLp g hgν) hP hQ hPQ hpos u
+    (smulEquiv_symm_mem g) (smulWithDensityEquiv_toLp_smulEquiv g hgν) hP hQ
+    (map_smulEquiv g hPQ) hpos u
 
 variable {hA : IsSelfAdjoint
     (sectionChartSobolevRealization hν he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm)}
@@ -212,7 +276,8 @@ theorem smulWithDensityEquiv_comp_negPow_sectionChartSobolevRealization (s : ℝ
         ((LpSection.smulWithDensityEquiv (F := V) (E := E) g hgν).toContinuousLinearEquiv :
           LpSection ℂ V E 2 ν →L[ℂ] LpSection ℂ V E 2 μ) :=
   comp_negPow_sectionChartSobolevRealization_of_apply_toLp_eq _ (smulEquiv g) (smulEquiv_mem g)
-    (smulEquiv_symm_mem g) (LpSection.smulWithDensityEquiv_toLp g hgν) hP hQ hPQ s
+    (smulEquiv_symm_mem g) (smulWithDensityEquiv_toLp_smulEquiv g hgν) hP hQ
+    (map_smulEquiv g hPQ) s
 
 /-- **The spectral powers under a change of density, on smooth sections.** In the setting of
 `TauCeti.smulWithDensityEquiv_comp_negPow_sectionChartSobolevRealization`, if smooth sections `u`
@@ -225,10 +290,11 @@ theorem toLp_smul_eq_negPow_sectionChartSobolevRealization_of_toLp_eq_negPow (s 
     ContMDiffSection.toLp 2 μ ((g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • v) =
       (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
         hm).negPow hB h' s
-        (ContMDiffSection.toLp 2 μ ((g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • u)) :=
-  toLp_apply_eq_negPow_sectionChartSobolevRealization_of_toLp_eq_negPow _ (smulEquiv g)
-    (smulEquiv_mem g) (smulEquiv_symm_mem g) (LpSection.smulWithDensityEquiv_toLp g hgν) hP hQ hPQ
-    s huv
+        (ContMDiffSection.toLp 2 μ ((g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • u)) := by
+  rw [← smulEquiv_apply g v, ← smulEquiv_apply g u]
+  exact toLp_apply_eq_negPow_sectionChartSobolevRealization_of_toLp_eq_negPow _ (smulEquiv g)
+    (smulEquiv_mem g) (smulEquiv_symm_mem g) (smulWithDensityEquiv_toLp_smulEquiv g hgν) hP hQ
+    (map_smulEquiv g hPQ) s huv
 
 /-- **The powers on the Sobolev scale under a change of density.** In the setting of
 `TauCeti.smulWithDensityEquiv_comp_negPow_sectionChartSobolevRealization`, let
@@ -259,10 +325,11 @@ theorem comp_comp_sectionChartSobolevExtension_smul_toSectionChartSobolevSpace_e
       L ∘L sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
         ((g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • LinearMap.id) r r)
         (toSectionChartSobolevSpace he ψ t ρ hρ b r u) =
-      toSectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) v :=
+      toSectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) v := by
   -- The extensions are those of `smulEquiv g` and its inverse, which are these multiplications.
-  comp_comp_sectionChartSobolevExtension_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow _
+  rw [← coe_smulEquiv_symm g, ← coe_smulEquiv g]
+  exact comp_comp_sectionChartSobolevExtension_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow _
     (smulEquiv g) (smulEquiv_mem g) (smulEquiv_symm_mem g)
-    (LpSection.smulWithDensityEquiv_toLp g hgν) hP hQ hPQ s r L hL huv
+    (smulWithDensityEquiv_toLp_smulEquiv g hgν) hP hQ (map_smulEquiv g hPQ) s r L hL huv
 
 end TauCeti
