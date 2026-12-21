@@ -30,7 +30,7 @@ under the module structure `Module.compHom M ρ`, the element `a ∈ R` acts as 
   `σ`, as an `R`-linear map.
 * `LinearMap.toSemilinearMapOfCompHom`: the inverse conversion, viewing an `R`-linear map into a
   module on which `R` acts through `σ` as a `σ`-semilinear map.
-* `LinearMap.restrictTargetScalars`: changes a map semilinear along `τ` to one semilinear along
+* `LinearMap.changeRingHom`: changes a map semilinear along `τ` to one semilinear along
   `σ` when the two homomorphisms induce the same action of the source scalars on the target.
 * `LinearMap.semilinearEquivLinearOfCompHom`: the bundled `K`-linear equivalence
   `(P →ₛₗ[σ] M) ≃ₗ[K] (P →ₗ[R] M)` for any commuting scalar action of `K`.
@@ -56,24 +56,24 @@ variable {R S T M N : Type*} [Semiring R] [Semiring S] [Semiring T]
 
 /-- View a map semilinear along `τ` as a map semilinear along `σ` when both homomorphisms
 induce the same action of the source scalars on the target. -/
-def restrictTargetScalars {τ : R →+* T} (σ : R →+* S)
+def changeRingHom {τ : R →+* T} (σ : R →+* S)
     (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N) : M →ₛₗ[σ] N where
   toFun := f
   map_add' := map_add f
   map_smul' r x := by rw [map_smulₛₗ, h]
 
-/-- Restricting target scalars preserves the value of the map at each input. -/
+/-- Changing the semilinearity ring homomorphism preserves the value at each input. -/
 @[simp]
-theorem restrictTargetScalars_apply {τ : R →+* T} (σ : R →+* S)
+theorem changeRingHom_apply {τ : R →+* T} (σ : R →+* S)
     (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N)
-    (x : M) : restrictTargetScalars σ h f x = f x :=
+    (x : M) : changeRingHom σ h f x = f x :=
   (rfl)
 
-/-- The underlying function does not change on restricting target scalars. -/
+/-- Changing the semilinearity ring homomorphism preserves the underlying function. -/
 @[simp]
-theorem coe_restrictTargetScalars {τ : R →+* T} (σ : R →+* S)
+theorem coe_changeRingHom {τ : R →+* T} (σ : R →+* S)
     (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N) :
-    ⇑(restrictTargetScalars σ h f) = f := (rfl)
+    ⇑(changeRingHom σ h f) = f := (rfl)
 
 end LinearMap
 
@@ -95,7 +95,7 @@ variable [Module R M] [Module R N]
 map. -/
 def toLinearMapOfCompHom (g : P →ₛₗ[σ] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
     P →ₗ[R] M :=
-  restrictTargetScalars (RingHom.id R) (fun a m ↦ (hM a m).symm) g
+  changeRingHom (RingHom.id R) (fun a m ↦ (hM a m).symm) g
 
 @[simp]
 theorem coe_toLinearMapOfCompHom (g : P →ₛₗ[σ] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
@@ -105,7 +105,7 @@ theorem coe_toLinearMapOfCompHom (g : P →ₛₗ[σ] M) (hM : ∀ (a : R) (m : 
 /-- An `R`-linear map into a module on which `R` acts through `σ`, as a `σ`-semilinear map. -/
 def toSemilinearMapOfCompHom (g : P →ₗ[R] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
     P →ₛₗ[σ] M :=
-  restrictTargetScalars (τ := RingHom.id R) σ hM g
+  changeRingHom (τ := RingHom.id R) σ hM g
 
 @[simp]
 theorem coe_toSemilinearMapOfCompHom (g : P →ₗ[R] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :

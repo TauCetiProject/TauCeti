@@ -201,12 +201,12 @@ private noncomputable def projectionToForms (n : ℕ) :
   let ψ := LinearMap.snd Tk Tk Ω[Tk⁄A] ∘ₛₗ
     logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k
   let e := (exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm
-  let F := LinearMap.restrictTargetScalars (π : R →+* Q)
+  let F := LinearMap.changeRingHom (π : R →+* Q)
     (fun r z ↦ algebraMap_smul Tk (π r) z) (ExteriorAlgebra.semilinearMapLinear ψ)
   (F.restrict (p := ⋀[R]^n (logForms A R T (∏ i ∈ s, x i) 1))
     (q := (⋀[Tk]^n Ω[Tk⁄A]).restrictScalars Q) (fun z h ↦ by
       dsimp only [F]
-      rw [LinearMap.coe_restrictTargetScalars (π : R →+* Q) (fun r z ↦ algebraMap_smul Tk (π r) z),
+      rw [LinearMap.coe_changeRingHom (π : R →+* Q) (fun r z ↦ algebraMap_smul Tk (π r) z),
         ExteriorAlgebra.semilinearMapLinear_apply]
       exact ExteriorAlgebra.semilinearMap_mem_exteriorPower (R := R) (R' := Tk)
         (M := logForms A R T (∏ i ∈ s, x i) 1) (M' := Ω[Tk⁄A]) ψ h)).comp e.toLinearMap
@@ -222,7 +222,7 @@ private theorem coe_projectionToForms {n : ℕ} (η : logForms A R T (∏ i ∈ 
   -- submodule instance and the ambient Q-module instance agree after unfolding.
   erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.restrict_apply]
   dsimp only
-  rw [LinearMap.coe_restrictTargetScalars (π : R →+* Q) (fun r z ↦ algebraMap_smul Tk (π r) z),
+  rw [LinearMap.coe_changeRingHom (π : R →+* Q) (fun r z ↦ algebraMap_smul Tk (π r) z),
         ExteriorAlgebra.semilinearMapLinear_apply]
 
 private theorem projectionToForms_basis [LinearOrder ι] {n : ℕ} (I : Set.powersetCard ι n) :
@@ -734,7 +734,7 @@ noncomputable def logFormsCoordinateContractionValue (n : ℕ) :
     logForms A R T (∏ i ∈ s, x i) n →ₛₗ[(π : R →+* Q)] ExteriorAlgebra Tk Ω[Tk⁄A] :=
   let φ := logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k
   let e := (exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm
-  (LinearMap.restrictTargetScalars (π : R →+* Q)
+  (LinearMap.changeRingHom (π : R →+* Q)
     (fun r z ↦ algebraMap_smul Tk (π r) z) (ExteriorAlgebra.semilinearContraction φ)).comp
       ((⋀[R]^n (logForms A R T (∏ i ∈ s, x i) 1)).subtype.comp e.toLinearMap)
 
@@ -747,7 +747,7 @@ theorem logFormsCoordinateContractionValue_apply {n : ℕ}
         ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm α).val := by
   simp only [logFormsCoordinateContractionValue, LinearMap.comp_apply,
     Submodule.subtype_apply, LinearEquiv.coe_toLinearMap]
-  rw [LinearMap.coe_restrictTargetScalars (π : R →+* Q) (fun r z ↦ algebraMap_smul Tk (π r) z)]
+  rw [LinearMap.coe_changeRingHom (π : R →+* Q) (fun r z ↦ algebraMap_smul Tk (π r) z)]
 
 variable (Tk) in
 /-- Coordinate contraction vanishes on scalars. -/
