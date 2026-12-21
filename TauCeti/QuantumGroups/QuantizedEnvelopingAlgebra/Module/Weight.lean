@@ -291,6 +291,102 @@ theorem inf_iSup_weightSpace (S : Submodule (QuantizedEnvelopingAlgebra D q) M) 
   exact (S.restrictScalars K).inf_iSup_iInf_eigenspace (fun y _ hx => S.smul_mem (k D q y) hx)
     fun lam y => q ^ D.pairing lam y
 
+/-! ### Highest-weight vectors -/
+
+section HighestWeight
+
+local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
+
+/-- An `F`-word lowers weights by the sum of the corresponding simple roots:
+`Fᵢ₁ ⋯ Fᵢₙ M_λ ⊆ M_(λ - (αᵢ₁ + ⋯ + αᵢₙ))`. -/
+theorem list_prod_f_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (w : List ι) : (w.map (f D q)).prod • m ∈ weightSpace D q M (lam - (w.map D.root).sum) := by
+  induction w with
+  | nil => simpa using hm
+  | cons i w ih =>
+    simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
+    rw [add_comm, ← sub_sub]
+    exact f_smul_mem_weightSpace ih i
+
+/-- An element `z⁺` of the positive half acts on a vector killed by every `Eᵢ` by the scalar
+`ε(z)`, the augmentation of `z`. -/
+theorem positiveHalf_smul_of_forall_e_smul_eq_zero {m : M} (hm : ∀ i, e D q i • m = 0)
+    (z : H) :
+    positiveHalf D q z • m = halfAugmentation _ _ z • m := by
+  obtain ⟨z, rfl⟩ := halfMk_surjective _ _ z
+  rw [positiveHalf_halfMk, halfAugmentation_halfMk]
+  induction z using FreeAlgebra.induction with
+  | grade0 c => simp [algebraMap_smul]
+  | grade1 i => simp [hm, FreeAlgebra.algebraMapInv]
+  | mul a b ha hb => rw [map_mul, mul_smul, hb, smul_comm, ha, map_mul, mul_comm, mul_smul]
+  | add a b ha hb => rw [map_add, add_smul, ha, hb, map_add, add_smul]
+
+/-- `Fᵢ^(n+1)` applied to a highest-weight vector of weight `λ`, followed by `Eᵢ`, is `Fᵢⁿ`
+times the sum `Σ_(t ≤ n) [⟨λ, hᵢ⟩ - 2t]ᵢ`, where `[a]ᵢ = (qᵢ^a - qᵢ^(-a)) / (qᵢ - qᵢ⁻¹)`. -/
+private theorem e_smul_f_pow_succ_smul_eq_sum {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    {i : ι} (he : e D q i • m = 0) (n : ℕ) :
+    e D q i • (f D q i ^ (n + 1) • m) =
+      (∑ t ∈ Finset.range (n + 1), (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ *
+        ((q ^ D.symmetrizer i) ^ (D.coweight lam i - 2 * t) -
+          (q ^ D.symmetrizer i) ^ (-(D.coweight lam i - 2 * t)))) •
+        (f D q i ^ n • m) := by
+  set qi := q ^ D.symmetrizer i
+  set c := D.coweight lam i
+  -- `K_(s dᵢhᵢ)` acts on `Fᵢᵗ m` by `qᵢ^(s(⟨λ, hᵢ⟩ - 2t))`.
+  have hK (t : ℕ) (s : ℤ) : k D q (s • D.simpleTorus i) • (f D q i ^ t • m) =
+      qi ^ (s * (c - 2 * t)) • (f D q i ^ t • m) := by
+    have hw := list_prod_f_smul_mem_weightSpace hm (List.replicate t i)
+    simp only [List.map_replicate, List.prod_replicate, List.sum_replicate] at hw
+    rw [mem_weightSpace.mp hw (s • D.simpleTorus i),
+      show qi = q ^ (D.symmetrizer i : ℤ) from (zpow_natCast _ _).symm, ← zpow_mul]
+    congr 2
+    simp only [map_sub, map_nsmul, map_zsmul, LinearMap.sub_apply, LinearMap.smul_apply,
+      CartanDatum.simpleTorus_def, map_nsmul, D.pairing_root_coroot_self, c,
+      CartanDatum.coweight_def, smul_eq_mul, nsmul_eq_mul]
+    ring
+  have hstep (t : ℕ) : e D q i • (f D q i • (f D q i ^ t • m)) =
+      f D q i • (e D q i • (f D q i ^ t • m)) + ((qi - qi⁻¹)⁻¹ *
+        (qi ^ (c - 2 * t) - qi ^ (-(c - 2 * t)))) • (f D q i ^ t • m) := by
+    have h := e_mul_f_sub_f_mul_e_self D q i
+    rw [sub_eq_iff_eq_add'] at h
+    have h1 := hK t 1
+    have h2 := hK t (-1)
+    rw [one_smul, one_mul] at h1
+    rw [neg_smul, one_smul, neg_one_mul] at h2
+    have h3 : e D q i • (f D q i • (f D q i ^ t • m)) = (f D q i * e D q i) • (f D q i ^ t • m) +
+        ((qi - qi⁻¹)⁻¹ • (simpleK D q i - simpleKInv D q i)) • (f D q i ^ t • m) := by
+      rw [← mul_smul, h, add_smul]
+    rw [h3, smul_assoc, sub_smul, simpleK_def, simpleKInv_def, h1, h2, ← sub_smul]
+    simp only [mul_smul]
+  induction n with
+  | zero =>
+    simpa [he] using hstep 0
+  | succ n ih =>
+    rw [pow_succ', mul_smul, hstep, ih, smul_comm, Finset.sum_range_succ (n := n + 1), add_smul,
+      ← mul_smul (f D q i), ← pow_succ']
+
+/-- A **singular vector**: if `m ∈ M_λ` is killed by every `Eⱼ` and `⟨λ, hᵢ⟩ = n`, then
+`Fᵢ^(n+1) m` is again killed by every `Eⱼ`. -/
+theorem e_smul_f_pow_succ_smul_eq_zero {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (he : ∀ j, e D q j • m = 0) {i : ι} {n : ℕ} (hn : D.coweight lam i = n) (j : ι) :
+    e D q j • (f D q i ^ (n + 1) • m) = 0 := by
+  rcases eq_or_ne j i with rfl | hji
+  · rw [e_smul_f_pow_succ_smul_eq_sum hm (he j), hn, ← Finset.mul_sum, Finset.sum_sub_distrib]
+    suffices h : ∑ t ∈ Finset.range (n + 1), (q ^ D.symmetrizer j) ^ ((n : ℤ) - 2 * t) =
+        ∑ t ∈ Finset.range (n + 1), (q ^ D.symmetrizer j) ^ (-((n : ℤ) - 2 * t)) by
+      rw [h, sub_self, mul_zero, zero_smul]
+    rw [← Finset.sum_range_reflect]
+    refine Finset.sum_congr rfl fun t ht => ?_
+    have : ((n + 1 - 1 - t : ℕ) : ℤ) = n - t := by
+      have := Finset.mem_range.mp ht
+      omega
+    rw [this]
+    congr 1
+    ring
+  · rw [← mul_smul, ((commute_e_f D q hji).pow_right _).eq, mul_smul, he j, smul_zero]
+
+end HighestWeight
+
 /-! ### Closure properties -/
 
 section Closure
