@@ -185,7 +185,10 @@ theorem restrictGap_restrictGap {W : Opens (ℂˣ ⧸ Subgroup.zpowers q)}
 
 end StokesSection
 
-/-- Presheaf of gap-`d` Stokes sections. -/
+/-- Presheaf of gap-`d` Stokes sections.
+
+The definition is exposed so the restriction lemmas can take elements of
+`StokesSection.gapSubgroup` directly. -/
 @[expose] def _root_.Units.stokesFiltrationPresheaf
     (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) (d : ℕ) :
     TopCat.Presheaf GrpCat (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)) where
@@ -198,13 +201,13 @@ end StokesSection
 @[simp] theorem _root_.Units.stokesFiltrationPresheaf_obj
     (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) (d : ℕ)
     (U) : (stokesFiltrationPresheaf q μ B d).obj U =
-      GrpCat.of (StokesSection.gapSubgroup μ B U.unop d) := rfl
+      GrpCat.of (StokesSection.gapSubgroup μ B U.unop d) := (rfl)
 
 @[simp] theorem _root_.Units.stokesFiltrationPresheaf_map
     (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) (d : ℕ)
     {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (h : U ⟶ V) :
     (stokesFiltrationPresheaf q μ B d).map h =
-      GrpCat.ofHom (StokesSection.restrictGap h.unop.le d) := rfl
+      GrpCat.ofHom (StokesSection.restrictGap h.unop.le d) := (rfl)
 
 theorem _root_.Units.stokesFiltrationPresheaf_map_apply (q : ℂˣ) (μ : ι → ℤ)
     (B : ℂ → Matrix ι ι ℂ) (d : ℕ) {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ}
@@ -872,6 +875,8 @@ theorem _root_.Units.isGroupExtension_stokesFiltrationIncl_stokesFiltrationToGap
   injective := stokesFiltrationIncl_hom_app_injective q μ B (Nat.le_succ d)
   range_eq_ker U := by
     let hBU (z : ℂ) (hz : z ∈ stokesDomain U.unop) := hB z (ne_zero_of_mem_stokesDomain hz)
+    -- Reduce the bundled components to monoid homomorphisms to use the range and kernel API.
+    -- The filtration section equivalence unfolds to the identity on the gap subgroup.
     change (Subgroup.inclusion (StokesSection.gapSubgroup_anti (Nat.le_succ d)
       (μ := μ) (B := B) (U := U.unop))).range =
       ((stokesGapGroupObjEquiv q μ B d U).toMonoidHom.comp (stokesFiltrationToGapHom hBU)).ker

@@ -34,20 +34,16 @@ variable {r s : Type*} [Fintype r] [Fintype s]
 open scoped Manifold
 open holomorphicStructureSheafModules
 
-/-- The lift of an open on the Stokes quotient to the complex plane. -/
-@[expose] def stokesDomainOpen (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) : Opens ℂ :=
-  ⟨stokesDomain U, isOpen_stokesDomain U⟩
-
 local notation "𝓞" => holomorphicStructureSheafModules 𝓘(ℂ) ℂ
 
-private def evalMatrix (X : Matrix r s ((𝓞).obj.obj (op (stokesDomainOpen U))))
+private def evalMatrix (X : Matrix r s ((𝓞).obj.obj (op U.stokesDomainOpen)))
     (z : ℂ) (hz : z ∈ stokesDomain U) : Matrix r s ℂ :=
   Matrix.of fun i j ↦ X i j ⟨z, hz⟩
 
 /-- Matrices of holomorphic sections satisfying the support and horizontal equations. -/
 def stokesHorizontalSubmodule (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ)
     (P : r → s → Prop) (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) :
-    Submodule ℂ (Matrix r s ((𝓞).obj.obj (op (stokesDomainOpen U)))) where
+    Submodule ℂ (Matrix r s ((𝓞).obj.obj (op U.stokesDomainOpen))) where
   carrier := {X | ∀ z (hz : z ∈ stokesDomain U),
     (∀ i j, P i j → evalMatrix X z hz i j = 0) ∧
     evalMatrix X _ (mul_mem_stokesDomain hz) * B₂ z = B₁ z * evalMatrix X z hz}
@@ -88,28 +84,28 @@ instance : Module ℂ (StokesHorizontalSection B₁ B₂ P U) :=
 
 /-- The underlying matrix of holomorphic sections. -/
 def entries (X : StokesHorizontalSection B₁ B₂ P U) :
-    Matrix r s ((𝓞).obj.obj (op (stokesDomainOpen U))) :=
+    Matrix r s ((𝓞).obj.obj (op U.stokesDomainOpen)) :=
   (show ↥(stokesHorizontalSubmodule B₁ B₂ P U) from X).val
 
 /-- Evaluate a horizontal section, extending by zero outside the lifted open. -/
 def val (X : StokesHorizontalSection B₁ B₂ P U) (z : ℂ) : Matrix r s ℂ :=
-  Matrix.of fun i j ↦ holomorphicStructureSheaf.extend (I := 𝓘(ℂ)) (U := stokesDomainOpen U)
+  Matrix.of fun i j ↦ holomorphicStructureSheaf.extend (I := 𝓘(ℂ)) (U := U.stokesDomainOpen)
     (sectionsLinearEquiv 𝓘(ℂ) ℂ _ (X.entries i j)) z
 
 theorem val_apply (X : StokesHorizontalSection B₁ B₂ P U) (hz : z ∈ stokesDomain U) (i j) :
     X.val z i j = X.entries i j ⟨z, hz⟩ :=
-  (holomorphicStructureSheaf.extend_apply (I := 𝓘(ℂ)) (U := stokesDomainOpen U)
+  (holomorphicStructureSheaf.extend_apply (I := 𝓘(ℂ)) (U := U.stokesDomainOpen)
     (sectionsLinearEquiv 𝓘(ℂ) ℂ _ (X.entries i j)) ⟨z, hz⟩).trans
       (sectionsLinearEquiv_apply _ _ _ _ _)
 
 theorem outside (X : StokesHorizontalSection B₁ B₂ P U) (z) (hz : z ∉ stokesDomain U) :
     X.val z = 0 :=
   Matrix.ext fun _ _ ↦ holomorphicStructureSheaf.extend_apply_of_notMem
-    (I := 𝓘(ℂ)) (U := stokesDomainOpen U) _ hz
+    (I := 𝓘(ℂ)) (U := U.stokesDomainOpen) _ hz
 
 theorem analytic (X : StokesHorizontalSection B₁ B₂ P U) (i j) :
     AnalyticOnNhd ℂ (fun z ↦ X.val z i j) (stokesDomain U) :=
-  holomorphicStructureSheaf.analyticOnNhd_extend (U := stokesDomainOpen U)
+  holomorphicStructureSheaf.analyticOnNhd_extend (U := U.stokesDomainOpen)
     (sectionsLinearEquiv 𝓘(ℂ) ℂ _ (X.entries i j))
 
 private theorem equations (X : StokesHorizontalSection B₁ B₂ P U) (z) (hz : z ∈ stokesDomain U) :
@@ -170,7 +166,7 @@ theorem horizontal (X : StokesHorizontalSection B₁ B₂ P U) (z) (hz : z ∈ s
     (n • X).val z = n • X.val z := by
   rw [← Int.cast_smul_eq_zsmul ℂ, val_smul, Int.cast_smul_eq_zsmul]
 
-private def ofEntries (Y : Matrix r s ((𝓞).obj.obj (op (stokesDomainOpen U))))
+private def ofEntries (Y : Matrix r s ((𝓞).obj.obj (op U.stokesDomainOpen)))
     (X : ℂ → Matrix r s ℂ) (he : ∀ z (hz : z ∈ stokesDomain U), evalMatrix Y z hz = X z)
     (hs : ∀ z ∈ stokesDomain U, ∀ i j, P i j → X z i j = 0)
     (hh : ∀ z ∈ stokesDomain U, X ((q : ℂ) * z) * B₂ z = B₁ z * X z) :
@@ -184,7 +180,7 @@ def ofLocal (X : ℂ → Matrix r s ℂ)
     (hh : ∀ z ∈ stokesDomain U, X ((q : ℂ) * z) * B₂ z = B₁ z * X z) :
     StokesHorizontalSection B₁ B₂ P U :=
   ofEntries (Matrix.of fun i j ↦ (sectionsLinearEquiv 𝓘(ℂ) ℂ _).symm
-    (holomorphicStructureSheaf.ofAnalyticOnNhd (U := stokesDomainOpen U)
+    (holomorphicStructureSheaf.ofAnalyticOnNhd (U := U.stokesDomainOpen)
       (fun z ↦ X z i j) (ha i j))) X (fun _ _ ↦ Matrix.ext fun _ _ ↦
         (sectionsLinearEquiv_symm_apply _ _ _ _ _).trans
           (holomorphicStructureSheaf.ofAnalyticOnNhd_apply _ _ _)) hs hh
@@ -198,7 +194,7 @@ def ofLocal (X : ℂ → Matrix r s ℂ)
 private def restrictAux (h : V ≤ U) (X : StokesHorizontalSection B₁ B₂ P U) :
     StokesHorizontalSection B₁ B₂ P V :=
   ofEntries (Matrix.of fun i j ↦ (𝓞).obj.map (homOfLE
-      (show stokesDomainOpen V ≤ stokesDomainOpen U from stokesDomain_mono h)).op (X.entries i j))
+      (show V.stokesDomainOpen ≤ U.stokesDomainOpen from stokesDomain_mono h)).op (X.entries i j))
     X.val (fun _ hz ↦ Matrix.ext fun i j ↦
       (holomorphicStructureSheafModules.map_apply _ _ _ _ _).trans
         (X.val_apply (stokesDomain_mono h hz) i j).symm)
@@ -238,7 +234,10 @@ theorem restrict_restrict
 
 end StokesHorizontalSection
 
-/-- Presheaf of horizontal matrices with prescribed support. -/
+/-- Presheaf of horizontal matrices with prescribed support.
+
+The definition is exposed so the restriction lemmas can take
+`StokesHorizontalSection` arguments directly. -/
 @[expose] def _root_.Units.stokesHorizontalPresheaf
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop) :
     TopCat.Presheaf AddCommGrpCat (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)) where
@@ -287,8 +286,8 @@ theorem _root_.Units.stokesHorizontalPresheaf_isSheaf
         exact val_eq_val_of_restrict_eq_of_mem_stokesDomain (F := StokesHorizontalSection B₁ B₂ P)
           StokesHorizontalSection.val (fun h x ↦ StokesHorizontalSection.restrict h x)
           StokesHorizontalSection.val_restrict (x := X k) (y := X l) hr hk hl
-    let W := fun k ↦ stokesDomainOpen (O k)
-    let L := stokesDomainOpen (iSup O)
+    let W := fun k ↦ (O k).stokesDomainOpen
+    let L := (iSup O).stokesDomainOpen
     let inc : ∀ k, W k ⟶ L := fun k ↦ homOfLE (stokesDomain_mono (le_iSup O k))
     have cover : L ≤ iSup W := fun z hz ↦ Opens.mem_iSup.mpr (mem_stokesDomain_iSup.mp hz)
     have compat (i : r) (j : s) : TopCat.Presheaf.IsCompatible (𝓞).obj W

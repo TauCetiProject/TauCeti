@@ -31,8 +31,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCom
 
 open Filter Topology
 
-/-- A backward recurrence of positive step forces a bilateral sequence to vanish when the
-nonnegative coefficients decay after weighting by a positive radius with `‖T‖ ≤ r ^ d`. -/
+/-- If `‖q‖ ≤ 1`, a bilateral sequence satisfying `a k = q ^ (k + d) • T (a (k + d))` with
+`d > 0` vanishes when `‖a n‖ * r ^ n` tends to zero as `n` tends to infinity through the
+nonnegative indices, for `r > 0` with `‖T‖ ≤ r ^ d`. -/
 theorem eq_zero_of_tendsto_norm_mul_pow_of_backward_recurrence (hq : ‖q‖ ≤ 1) (hd : 0 < d)
     {r : ℝ} (hr : 0 < r) (hT : ‖T‖ ≤ r ^ d)
     (ha : Tendsto (fun n : ℕ ↦ ‖a n‖ * r ^ n) atTop (𝓝 0))

@@ -74,6 +74,11 @@ theorem _root_.TopologicalSpace.Opens.isOpen_stokesDomain
 
 open TopologicalSpace.Opens (isOpen_stokesDomain)
 
+/-- The lift of an open on the Stokes quotient to the complex plane. -/
+@[expose] def _root_.TopologicalSpace.Opens.stokesDomainOpen
+    (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) : Opens ℂ :=
+  ⟨stokesDomain U, isOpen_stokesDomain U⟩
+
 theorem stokesDomain_mono (h : U ≤ V) : stokesDomain U ⊆ stokesDomain V :=
   Set.image_mono (Set.preimage_mono h)
 
