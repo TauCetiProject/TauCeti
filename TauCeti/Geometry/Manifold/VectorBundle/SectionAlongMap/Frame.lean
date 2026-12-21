@@ -49,8 +49,8 @@ trivialization of `E` at `f y₀` as an isomorphism `C : G ≃ F`; the frame
 to the pullback `f *ᵖ E`, and the condition `‖φ₀(y)⁻¹ ∘ A - 1‖ < ε` is convex in `A`, so Mathlib's
 `exists_contMDiffSection_forall_mem_convex_of_local` glues these local frames into a `C^n` family
 of linear maps satisfying it. For `ε ≤ 1` each of these maps is an isomorphism
-(`TauCeti.exists_frame_apply_eq_of_norm_sub_one_lt`). The relative version interpolates between `φ₀` and
-this frame by a cutoff equal to one near `S`, again a convex combination.
+(`TauCeti.exists_frame_apply_eq_of_norm_sub_one_lt`). The relative version interpolates between
+`φ₀` and this frame by a cutoff equal to one near `S`, again a convex combination.
 
 ## References
 
