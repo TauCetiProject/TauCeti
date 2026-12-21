@@ -126,6 +126,17 @@ theorem polynomialFiltration_eq_iSup_polynomialGrade (c : σ → I) (d : ℤ) :
   · exact iSup_le fun e ↦ (polynomialGrade_le_polynomialFiltration A c e).trans
       (polynomialFiltration_mono A c e.property)
 
+/-- A polynomial of filtered degree at most `d` has no homogeneous component above `d`. -/
+theorem coe_decompose_polynomialGrade_eq_zero_of_mem_polynomialFiltration
+    (c : σ → I) {d e : ℤ} {f : MvPolynomial σ k}
+    (hf : f ∈ polynomialFiltration A c d) (hde : d < e) :
+    (DirectSum.decompose (polynomialGrade A c) f e : MvPolynomial σ k) = 0 := by
+  rw [coe_decompose_polynomialGrade]
+  apply weightedHomogeneousComponent_eq_zero'
+  intro u hu
+  have := (mem_polynomialFiltration A c d f).mp hf u hu
+  omega
+
 /-- A dot raises the filtered degree by twice the symmetrizer of its colour. -/
 theorem X_mul_mem_polynomialFiltration (c : σ → I) (a : σ) {d : ℤ}
     {f : MvPolynomial σ k} (hf : f ∈ polynomialFiltration A c d) :
@@ -142,6 +153,27 @@ theorem X_mul_mem_polynomialFiltration (c : σ → I) (a : σ) {d : ℤ}
   exact hle hf
 
 end Polynomial
+
+section Remainder
+
+variable [CommRing k]
+
+/-- Subtracting the degree-`d` component from a polynomial of filtered degree at most `d`
+leaves a polynomial of filtered degree at most `d - 1`. -/
+theorem sub_decompose_mem_polynomialFiltration (c : σ → I) {d : ℤ}
+    {f : MvPolynomial σ k} (hf : f ∈ polynomialFiltration A c d) :
+    f - (DirectSum.decompose (polynomialGrade A c) f d : MvPolynomial σ k) ∈
+      polynomialFiltration A c (d - 1) := by
+  rw [coe_decompose_polynomialGrade, mem_polynomialFiltration]
+  intro u hu
+  have h := weight_sub_weightedHomogeneousComponent_lt
+    (fun t ↦ (2 * A.symmetrizer (c t) : ℤ))
+    (fun v hv ↦ by
+      have := (mem_polynomialFiltration A c d f).mp hf v hv
+      omega) hu
+  omega
+
+end Remainder
 
 namespace Parameters
 
