@@ -44,9 +44,11 @@ theorem wordLength_prod_le {M : ℕ} {l : List G} (hl : ∀ x ∈ l, P.wordLengt
     rw [List.prod_cons, List.length_cons, Nat.mul_succ, Nat.add_comm]
     exact (P.wordLength_mul_le _ _).trans (Nat.add_le_add hl.1 (ih hl.2))
 
-/-- A uniform bound on the images of generators suffices even for infinite families. -/
-@[to_additive wordLength_map_le_mul /-- A uniform bound on the images of additive generators
-suffices even for infinite families. -/]
+/-- If `f` maps each generator of `P` to an element of `Q`-length at most `M`, then
+`Q.wordLength (f g) ≤ M * P.wordLength g` for every `g`, even for infinite generating families. -/
+@[to_additive wordLength_map_le_mul
+/-- If `f` maps each additive generator of `P` to an element of `Q`-length at most `M`, then
+`Q.wordLength (f g) ≤ M * P.wordLength g` for every `g`, even for infinite generating families. -/]
 theorem wordLength_map_le_mul (Q : Group.Generators H κ) (f : G →* H) {M : ℕ}
     (hf : ∀ i, Q.wordLength (f (P.val i)) ≤ M) (g : G) :
     Q.wordLength (f g) ≤ M * P.wordLength g := by

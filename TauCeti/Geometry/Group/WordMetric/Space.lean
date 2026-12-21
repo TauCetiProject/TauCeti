@@ -47,8 +47,9 @@ theorem norm_toWordMetric (g : G) : ‖P.toWordMetric g‖ = (P.wordLength g : �
   -- The equivalence is the identity and the norm projection of P.normedGroup is P.groupNorm.
   (rfl)
 
-/-- The word metric uses the quotient invariant under left translations. -/
-@[to_additive (attr := simp) /-- Distance in the additive word metric. -/]
+/-- The distance from `g` to `h` in the word metric is the word length of `g⁻¹ * h`. -/
+@[to_additive (attr := simp)
+/-- The distance from `g` to `h` in the additive word metric is the word length of `-g + h`. -/]
 theorem dist_toWordMetric (g h : G) :
     dist (P.toWordMetric g) (P.toWordMetric h) = (P.wordLength (g⁻¹ * h) : ℝ) := by
   rw [dist_eq_norm_inv_mul, ← map_inv, ← map_mul, norm_toWordMetric]
