@@ -96,12 +96,11 @@ theorem map_mem_symmetricAlgebraInvariants_weylGroupRootRep_dual_iff {p : Symmet
     SymmetricAlgebra.map R (P.toLinearMap.flip.toPerfPair : N →ₗ[R] Dual R M) p ∈
         P.weylGroupRootRep.dual.symmetricAlgebraInvariants ↔
       p ∈ P.weylGroupCorootRep.symmetricAlgebraInvariants := by
-  rw [← P.map_symmetricAlgebraInvariants_weylGroupCorootRep]
-  refine ⟨fun ⟨q, hq, hqp⟩ ↦ ?_, fun hp ↦ ⟨p, hp, rfl⟩⟩
-  have hqp' : SymmetricAlgebra.mapEquiv R P.toLinearMap.flip.toPerfPair q =
-      SymmetricAlgebra.mapEquiv R P.toLinearMap.flip.toPerfPair p := by
-    simpa only [SymmetricAlgebra.mapEquiv_apply, RingHom.coe_coe] using hqp
-  exact (SymmetricAlgebra.mapEquiv R _).injective hqp' ▸ hq
+  rw [← P.map_symmetricAlgebraInvariants_weylGroupCorootRep, ← SetLike.mem_coe,
+    Subalgebra.coe_map]
+  exact (SymmetricAlgebra.map_injective_of_leftInverse R _
+    (P.toLinearMap.flip.toPerfPair.symm : Dual R M →ₗ[R] N)
+    P.toLinearMap.flip.toPerfPair.symm_apply_apply).mem_set_image
 
 /-- **The coroot invariants and the Weyl invariant polynomials on `M` are isomorphic**: the algebra
 isomorphism `(Sym N)^W ≃ₐ[R] Sym(M*)^W` induced by the perfect pairing `N ≃ M*`. -/
