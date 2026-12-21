@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.Injective.Envelope.Basic
 import TauCeti.Algebra.Module.Injective.Basic
-import TauCeti.Order.MaximalDisjoint
 import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 
 /-!
@@ -26,11 +25,11 @@ The envelope is a maximal essential extension `E` of the image of `M` inside `Q`
 Zorn's lemma: a union of a chain of essential extensions is an essential extension
 (`TauCeti.isEssential_comap_subtype_sSup`). To see that `E` is injective, choose by Zorn's lemma a
 submodule `K` of `Q` maximal among those disjoint from `E`. Then `E` embeds in `Q ⧸ K` with
-essential image (`TauCeti.isEssential_range_mkQ_comp_subtype`), the inclusion of `E` into `Q`
-extends along this embedding to a map `φ : Q ⧸ K →ₗ[R] Q`, and the essential image forces `φ` to
-be injective. The range of `φ` is then
-an essential extension of `M` containing `E`, hence equals `E`, so `Q → Q ⧸ K → E` retracts `Q`
-onto `E` and `E` is injective as a retract of an injective module.
+essential image (`LinearMap.exists_injective_and_isEssential_range_mkQ_comp`).
+The inclusion of `E` into `Q` extends along this embedding to a map `φ : Q ⧸ K →ₗ[R] Q`, and the
+essential image forces `φ` to be injective. The range of `φ` is then an essential extension of `M`
+containing `E`, hence equals `E`, so `Q → Q ⧸ K → E` retracts `Q` onto `E` and `E` is injective
+as a retract of an injective module.
 
 ## Main results
 
@@ -62,15 +61,9 @@ injective (Lam, §3D). -/
 theorem moduleInjective_of_maximal_isEssential [Module.Injective R Q] {N E : Submodule R Q}
     (hE : Maximal (fun P : Submodule R Q => N ≤ P ∧ IsEssential (N.comap P.subtype)) E) :
     Module.Injective R E := by
-  -- Zorn's lemma gives `K` maximal among the submodules disjoint from `E`.
-  obtain ⟨K, -, hK⟩ := (disjoint_bot_right (a := E)).exists_le_maximal_disjoint
-  -- `E` embeds into `Q ⧸ K`, with essential image by the maximality of `K`.
-  let j : E →ₗ[R] Q ⧸ K := K.mkQ ∘ₗ E.subtype
-  have hj : Function.Injective j := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_comp, Submodule.ker_mkQ,
-      ← Submodule.disjoint_iff_comap_eq_bot]
-    exact hK.prop
-  have hjess : IsEssential (LinearMap.range j) := isEssential_range_mkQ_comp_subtype hK
+  obtain ⟨K, hj, hjess⟩ :=
+    E.subtype.exists_injective_and_isEssential_range_mkQ_comp E.injective_subtype
+  set j : E →ₗ[R] Q ⧸ K := K.mkQ ∘ₗ E.subtype with hj_def
   -- Extend the inclusion of `E` along `j`; the extension is injective since `j` is essential.
   obtain ⟨φ, hφj⟩ := Module.Injective.out j hj E.subtype
   have hφ : φ ∘ₗ j = E.subtype :=
@@ -91,7 +84,7 @@ theorem moduleInjective_of_maximal_isEssential [Module.Injective R Q] {N E : Sub
   -- So `Q → Q ⧸ K → E` retracts `Q` onto `E`, and `E` is injective.
   let ρ : Q →ₗ[R] E := (φ ∘ₗ K.mkQ).codRestrict E fun q => hφE ▸ ⟨K.mkQ q, rfl⟩
   have hρ (e : E) : ρ (E.subtype e) = e := Subtype.ext
-    (by simpa only [ρ, j, LinearMap.codRestrict_apply, LinearMap.comp_apply,
+    (by simpa only [ρ, hj_def, LinearMap.codRestrict_apply, LinearMap.comp_apply,
       Submodule.subtype_apply] using hφj e)
   exact Module.Injective.of_leftInverse ‹_› E.subtype ρ hρ
 

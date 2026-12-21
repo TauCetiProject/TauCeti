@@ -51,7 +51,8 @@ compact set.
 * `TauCeti.flowOf_neg_flowOf`: flowing backwards undoes flowing forwards.
 * `TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`: a trajectory with a nonzero return time is
   defined for all real time, and (`TauCeti.periodic_flowOf_of_flowOf_eq`) is periodic with that
-  period.
+  period, so (`TauCeti.mapsTo_flowOf_univ`) a closed orbit that stays in a set up to a positive
+  return time stays in it at all times.
 * `TauCeti.exists_natCast_mul_eq_of_flowOf_eq`: the positive return times of a point of least
   period `T₀` are the positive multiples of `T₀`.
 * `TauCeti.flowOf_ne_flowOf_of_lt`: a trajectory that does not return to its base point on
@@ -101,7 +102,10 @@ compact set.
   that returns to itself has a least positive return time.
 * `TauCeti.eventually_flowOf_notMem`: escape from compact sets at a finite right endpoint.
 * `TauCeti.mem_flowDomain_of_isCompact_of_mapsTo`: a trajectory that stays in a compact set on
-  `[0, t)` is defined at time `t`.
+  `[0, t)` is defined at time `t`, and `TauCeti.mem_flowDomain_of_mapsTo` the same on `[0, t]`.
+* `TauCeti.isClosed_setOf_mapsTo`: the pairs `(t, x)` whose trajectory stays in a compact set on
+  `[0, t]` form a closed set, and `TauCeti.isClosed_setOf_mapsTo_flowOf_eq` so do the closed orbits
+  among them through points with velocity in a closed set.
 
 ## References
 
@@ -461,6 +465,16 @@ theorem periodic_flowOf_of_flowOf_eq
   · rcases eq_or_ne s 0 with rfl | hs0
     · rw [add_zero]
     · exact absurd (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hs hx hs0 t) ht
+
+/-- A closed orbit that stays in a set `K` up to a positive return time stays in `K` at all
+times. -/
+theorem mapsTo_flowOf_univ
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} {t : ℝ} {x : M}
+    (ht : 0 < t) (hD : (t, x) ∈ flowDomain v) (hper : flowOf v t x = x)
+    (hmaps : MapsTo (fun s ↦ flowOf v s x) (Icc 0 t) K) :
+    MapsTo (fun s ↦ flowOf v s x) univ K := fun s _ ↦ by
+  obtain ⟨r, hr, hsr⟩ := (periodic_flowOf_of_flowOf_eq hv hD hper).exists_mem_Ico₀ ht s
+  simpa only [hsr] using hmaps (Ico_subset_Icc_self hr)
 
 /-- **Return times of a point of least period.** If `x` returns to itself at time `T₀ > 0` and not
 at any time in `(0, T₀)`, then its returns to itself at positive times are at the multiples
@@ -1007,6 +1021,59 @@ theorem mem_flowDomain_of_isCompact_of_mapsTo
     (t, x) ∈ flowDomain v :=
   mem_flowDomain.2 (mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico hv hK ht
     fun _ hs ↦ hmem ⟨mem_flowDomain.2 hs.1, hs.2⟩)
+
+/-- A trajectory that stays in the compact set `K` up to time `t ≥ 0` is defined up to time `t`. -/
+theorem mem_flowDomain_of_mapsTo
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K)
+    {t : ℝ} {x : M} (ht : 0 ≤ t) (hmaps : MapsTo (fun s ↦ flowOf v s x) (Icc 0 t) K) :
+    (t, x) ∈ flowDomain v :=
+  mem_flowDomain_of_isCompact_of_mapsTo hv hK ht fun _ hs ↦ hmaps (Ico_subset_Icc_self hs.2)
+
+/-- The pairs `(t, x)`, `t ≥ 0`, whose trajectory stays in the compact set `K` up to time `t` form
+a closed set. -/
+theorem isClosed_setOf_mapsTo
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K) :
+    IsClosed {y : ℝ × M | 0 ≤ y.1 ∧ MapsTo (fun s ↦ flowOf v s y.2) (Icc 0 y.1) K} := by
+  set R := {y : ℝ × M | 0 ≤ y.1 ∧ MapsTo (fun s ↦ flowOf v s y.2) (Icc 0 y.1) K}
+  refine isClosed_of_closure_subset fun y hy ↦ ?_
+  have : (𝓝[R] y).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hy
+  have hy0 : 0 ≤ y.1 := (isClosed_le continuous_const continuous_fst).closure_subset
+    (closure_mono (s := R) (t := {z : ℝ × M | 0 ≤ z.1}) (fun _ hz ↦ hz.1) hy)
+  -- A defined time `s ∈ [0, y.1]` is the limit of the times `min s z.1 ∈ [0, z.1]`, `z ∈ R`.
+  have hmem : ∀ s ∈ Icc 0 y.1, (s, y.2) ∈ flowDomain v → flowOf v s y.2 ∈ K := by
+    intro s hs hsD
+    have hcont : ContinuousAt (fun z : ℝ × M ↦ flowOf v z.1 z.2) (s, y.2) :=
+      (contMDiffOn_flowOf le_rfl hv).continuousOn.continuousAt
+        ((isOpen_flowDomain hv).mem_nhds hsD)
+    have hmin : Tendsto (fun z : ℝ × M ↦ (min s z.1, z.2)) (𝓝[R] y) (𝓝 (s, y.2)) := by
+      have h := (((continuous_const (y := s)).min continuous_fst).prodMk continuous_snd).tendsto y
+      rw [min_eq_left hs.2] at h
+      exact h.mono_left nhdsWithin_le_nhds
+    exact hK.isClosed.mem_of_tendsto (hcont.tendsto.comp hmin)
+      (eventually_nhdsWithin_of_forall (s := R) fun z hz ↦
+        hz.2 ⟨le_min hs.1 hz.1, min_le_right _ _⟩)
+  have hD : y ∈ flowDomain v :=
+    mem_flowDomain_of_isCompact_of_mapsTo hv hK hy0 fun s hs ↦
+      hmem s (Ico_subset_Icc_self hs.2) hs.1
+  exact ⟨hy0, fun s hs ↦ hmem s hs (uIcc_subset_setOf_mem_flowDomain hD (Icc_subset_uIcc hs))⟩
+
+/-- The closed orbits contained in the compact set `K` and through points with velocity in the
+closed set `L` form a closed set of pairs `(t, x)`. -/
+theorem isClosed_setOf_mapsTo_flowOf_eq
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K)
+    {L : Set (TangentBundle I M)} (hL : IsClosed L) :
+    IsClosed {y : ℝ × M | 0 ≤ y.1 ∧ MapsTo (fun s ↦ flowOf v s y.2) (Icc 0 y.1) K ∧
+      flowOf v y.1 y.2 = y.2 ∧ (⟨y.2, v y.2⟩ : TangentBundle I M) ∈ L} := by
+  set R := {y : ℝ × M | 0 ≤ y.1 ∧ MapsTo (fun s ↦ flowOf v s y.2) (Icc 0 y.1) K}
+  have hcont : ContinuousOn (fun y : ℝ × M ↦ (flowOf v y.1 y.2, y.2)) R :=
+    ((contMDiffOn_flowOf le_rfl hv).continuousOn.mono (t := R)
+      fun y hy ↦ mem_flowDomain_of_mapsTo hv hK hy.1 hy.2).prodMk continuous_snd.continuousOn
+  have h := (hcont.preimage_isClosed_of_isClosed (isClosed_setOf_mapsTo hv hK)
+    isClosed_diagonal).inter (hL.preimage (hv.continuous.comp continuous_snd))
+  convert h using 1
+  ext y
+  simp only [R, mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_diagonal_iff, Function.comp_apply,
+    and_assoc]
 
 end C1
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Examples.Rel.Basic
-public import TauCeti.CategoryTheory.DoubleCategory.Tabulator.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Tabulator.Strong
 
 /-!
 # Tabulators in the double category of relations
@@ -18,6 +18,11 @@ In `TauCeti.RelDbl` the tabulator of a relation `R : X.obj → Y.obj → Prop` i
 `z ↦ ⟨(f z, g z), _⟩`. Consequently `RelDbl` has tabulators, and its loose-unit functor
 `PseudoDoubleCategory.unit RelDbl : RelDbl ⥤ LooseArrow RelDbl` has a right adjoint, whose value at
 a loose arrow is isomorphic to the type of related pairs (`TauCeti.RelDbl.tabObjIso`).
+
+These tabulators are strong (`TauCeti.RelDbl.isStrong_subtypeTabulator`): a cell out of `R` with
+frames `h` and `k` is the same as a cell out of the loose unit on the type of related pairs whose
+frames are the two projections followed by `h` and `k`, since both say that `R x y` implies the
+target relation at `(h x, k y)`. Hence `RelDbl` has strong tabulators.
 
 ## References
 
@@ -73,8 +78,21 @@ theorem subtypeTabulator_lift_apply {X Y Z : RelDbl.{u}} (R : Loose X Y) {f : Z 
     (θ : Cell (looseId Z) R f g) (z : Z.obj) :
     (subtypeTabulator R).lift θ z = ⟨(f z, g z), cell_apply θ (x := z) (y := z) rfl⟩ := (rfl)
 
-instance : HasTabulators RelDbl.{u} :=
-  ⟨fun R => ⟨subtypeTabulator R⟩⟩
+/-- The tabulator of a relation by its type of related pairs is strong. -/
+instance isStrong_subtypeTabulator {X Y : RelDbl.{u}} (R : Loose X Y) :
+    (subtypeTabulator R).IsStrong where
+  isOpcartesianCell_cell.universal_property {_ _ _ h k _ _} θ hf hg := by
+    refine ⟨cellMk fun x y hxy => ?_, Subsingleton.elim _ _, fun _ _ => Subsingleton.elim _ _⟩
+    have := cell_apply θ (x := (⟨(x, y), hxy⟩ : {p : X.obj × Y.obj // R p.1 p.2}))
+      (y := ⟨(x, y), hxy⟩) rfl
+    rw [← hf, ← hg] at this
+    -- Composition in `RelDbl` is composition of functions and the legs are the projections, so
+    -- `((subtypeTabulator R).left ≫ h) ⟨(x, y), hxy⟩` is `h x` by definition; `comp_apply` cannot
+    -- be rewritten here because the apex is only definitionally the type of related pairs.
+    exact this
+
+instance : HasStrongTabulators RelDbl.{u} :=
+  ⟨fun R => ⟨subtypeTabulator R, inferInstance⟩⟩
 
 /-- The apex of the chosen tabulator of a loose arrow `X` of `RelDbl` is isomorphic to the type of
 pairs related by `X.loose`, by the canonical isomorphism between the chosen tabulator and

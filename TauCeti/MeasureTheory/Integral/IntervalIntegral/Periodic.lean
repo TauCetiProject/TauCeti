@@ -172,7 +172,7 @@ theorem volume_le_smul_map_volume_of_lift {M : ℝ} (hMF : ∀ x, F' x ≤ M) :
   have hsub : s ∩ Ioo (F 0) (F p) ⊆ F '' A := by
     rintro y ⟨hy, h₀, hp'⟩
     obtain ⟨x, hx, hxy, hlast⟩ :=
-      hFc.continuousOn.exists_last_eq_of_le_of_lt hp.out.le h₀.le hp'
+      hFc.continuousOn.exists_last_eq_of_le_of_le hp.out.le h₀.le hp'.le
     have hx₀ := hx.1.lt_of_ne (by rintro rfl; exact h₀.ne hxy)
     have hxp := hx.2.lt_of_ne (by rintro rfl; exact hp'.ne hxy.symm)
     refine ⟨x, ⟨⟨by rwa [mem_preimage, hxy], hx₀, hx.2⟩, ?_⟩, hxy⟩

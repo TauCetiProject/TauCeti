@@ -128,7 +128,7 @@ open Floer
 
 variable {E G V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [FiniteDimensional ℝ E] [I.Boundaryless]
-  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M]
+  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [T2Space M]
   [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
   [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
@@ -142,7 +142,8 @@ variable {E G V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Top
     (TopCat.of M) →+ ℤ}
   {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] [T2Space M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
+  [T2Space M] in
 /-- The core-perturbed member `K_c + δ` and the pair-of-pants datum plus `δ` as one-forms `K₁` and
 `K₀` on `ℂ`: their components in the real coordinates of `S`, the smoothness of both, the pullback
 of `K₁` along `Φ_c`, which is `K₀`, and the ends of `K₀`, where it is `H_q(t) dt`. -/

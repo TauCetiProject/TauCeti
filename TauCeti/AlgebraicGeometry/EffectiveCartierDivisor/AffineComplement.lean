@@ -5,9 +5,13 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.AffineScheme.Factorial
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
+import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
 /-!
 # Effective Cartier complements of affine open immersions
@@ -136,5 +140,19 @@ theorem Scheme.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen
       ⟨(U : Set X)ᶜ, U.isOpen.isClosed_compl⟩).IsEffectiveCartier := by
   have : IsAffineHom U.ι := hU.isAffineHom_ι
   exact X.isEffectiveCartier_vanishingIdeal_compl_of_isAffineHom hdense hX
+
+/-- The reduced complement of a nonempty affine open in a smooth separated integral scheme
+over a field is an effective Cartier divisor. -/
+theorem Scheme.Hom.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen
+    {k : Type u} [Field k] {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
+    [Smooth f] [IsSeparated f] [IsIntegral X] {U : X.Opens}
+    (hU : IsAffineOpen U) (hne : (U : Set X).Nonempty) :
+    (Scheme.IdealSheafData.vanishingIdeal U.compl).IsEffectiveCartier := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  have := Scheme.IsSeparated.of_isSeparated f
+  refine X.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen hU
+    (U.isOpen.dense hne) fun x _ ↦ ?_
+  have := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth f x
+  exact TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid
 
 end AlgebraicGeometry

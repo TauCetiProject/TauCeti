@@ -33,6 +33,8 @@ arbitrary commutative coefficient algebra; it needs no antipode, finiteness, or 
   factors.
 * `Derivation.tensorProductLieEquiv_symm_apply_tmul`: the inverse evaluated on a
   pure tensor.
+* `TauCeti.surjective_derivationCompLieHom_mulBialgHom_comp_map_iff`: surjectivity of the
+  differential of the pair map is equivalent to joint surjectivity of the two differentials.
 * `Derivation.finrank_tangent_tensorProduct`: for finite-dimensional tangent spaces over a field,
   tangent dimensions add over products.
 
@@ -306,3 +308,39 @@ theorem finrank_tangent_tensorProduct
 end Dimension
 
 end Derivation
+
+open Function WithConv
+
+namespace TauCeti
+
+section Product
+
+variable {R A B H : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing H]
+  [_root_.Bialgebra R A] [_root_.Bialgebra R B] [_root_.Bialgebra R H]
+  (f : A →ₐc[R] H) (g : B →ₐc[R] H)
+
+open TauCeti.Bialgebra.TensorProduct
+
+variable {D : Type*} [CommRing D] [Algebra R D]
+
+/-- The differential of a pair of maps to affine monoids is surjective precisely when
+their two differentials are jointly surjective. -/
+theorem surjective_derivationCompLieHom_mulBialgHom_comp_map_iff :
+    Surjective (derivationCompLieHom (B := D)
+      ((Bialgebra.mulBialgHom R H).comp (Bialgebra.TensorProduct.map f g))) ↔
+      Surjective ((derivationCompLieHom (B := D) f).prod (derivationCompLieHom (B := D) g)) := by
+  let p := (Bialgebra.mulBialgHom R H).comp (Bialgebra.TensorProduct.map f g)
+  set e := Derivation.tensorProductLieEquiv (R := R) (B := D) (H₁ := A) (H₂ := B) with he_def
+  have he : e ∘ derivationCompLieHom (B := D) p =
+      ⇑((derivationCompLieHom (B := D) f).prod (derivationCompLieHom (B := D) g)) := by
+    funext x
+    rw [Function.comp_apply, LieHom.prod_apply, he_def, Derivation.tensorProductLieEquiv_apply]
+    simp only [← derivationCompLieHom_apply, ← LieHom.comp_apply,
+      ← derivationCompLieHom_comp, p, mulBialgHom_comp_map_comp_includeLeft,
+      mulBialgHom_comp_map_comp_includeRight]
+  rw [← he]
+  exact (EquivLike.comp_surjective _ e).symm
+
+end Product
+
+end TauCeti

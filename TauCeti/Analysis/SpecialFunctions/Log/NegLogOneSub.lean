@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -40,12 +40,15 @@ together with its exact domain of summability and truncated power-series remaind
 * `Real.neg_log_one_sub_mul_le`: for `|x|, |y| < 1` and `ε > 0`,
   `-log (1 - x y) ≤ (ε (-log (1 - x²)) + ε⁻¹ (-log (1 - y²))) / 2`, by the arithmetic-geometric
   mean inequality applied termwise to the series.
-* `Real.neg_log_one_sub_sub_sum_Icc_nonneg`, `Real.abs_neg_log_one_sub_sub_sum_Icc_le`,
-  `Real.neg_log_one_sub_inv_sub_sum_Icc_nonneg`, and `Real.neg_log_one_sub_inv_sub_sum_Icc_le`:
+* `Real.neg_log_one_sub_sub_sum_Icc_nonneg`, `Real.abs_neg_log_one_sub_sub_sum_Icc_le_div`,
+  `Real.abs_neg_log_one_sub_sub_sum_Icc_le`, `Real.neg_log_one_sub_inv_sub_sum_Icc_nonneg`, and
+  `Real.neg_log_one_sub_inv_sub_sum_Icc_le`:
   nonnegativity and geometric upper bounds for the truncated power-series remainder of
   `-log (1 - x)` and `-log (1 - x⁻¹)`.
 * `TauCeti.abs_log_mul_one_sub_sub_le`: scaled Taylor remainder bound for `log (c * (1 - u))` when
   `c > 0` and `|u| < 1`.
+* `TauCeti.abs_log_norm_one_add_le`: `|log ‖1 + w‖| ≤ -log (1 - ‖w‖)` for `‖w‖ < 1` in a normed
+  ring with `‖1‖ = 1`.
 * `Complex.norm_neg_log_one_sub_sub_le`: for complex `z` with `‖z‖ ≤ 1/2`, the remainder
   `-log (1 - z) - z` has norm at most `‖z‖ ^ 2`.
 
@@ -226,28 +229,39 @@ theorem neg_log_one_sub_sub_sum_Icc_nonneg {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 
   rw [← (hasSum_pow_div_natCast habs).tsum_eq, sub_nonneg]
   exact (hasSum_pow_div_natCast habs).summable.sum_le_tsum _ fun _ _ ↦ by positivity
 
+/-- For `|x| < 1`, the truncated power-series remainder of `-log (1 - x)` has absolute value at most
+`|x| ^ (n + 1) / ((n + 1) (1 - |x|))`. The factor `n + 1` is the gain over Mathlib's
+`Real.abs_log_sub_add_sum_range_le`. -/
+theorem abs_neg_log_one_sub_sub_sum_Icc_le_div {x : ℝ} (hx : |x| < 1) (n : ℕ) :
+    |-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ)| ≤
+      |x| ^ (n + 1) / ((n + 1) * (1 - |x|)) := by
+  -- This is the bound `Complex.norm_log_one_sub_inv_sub_sum_Icc_le` read along the reals.
+  have h := Complex.norm_log_one_sub_inv_sub_sum_Icc_le n (z := (x : ℂ))
+    (by rwa [Complex.norm_real, Real.norm_eq_abs])
+  have hlog : Complex.log (1 - (x : ℂ))⁻¹ = ((-log (1 - x) : ℝ) : ℂ) := by
+    rw [← Real.log_inv, Complex.ofReal_log (inv_nonneg.2 (sub_nonneg.2 (abs_lt.1 hx).2.le)),
+      Complex.ofReal_inv, Complex.ofReal_sub, Complex.ofReal_one]
+  have hcast : Complex.log (1 - (x : ℂ))⁻¹ - ∑ j ∈ Finset.Icc 1 n, (x : ℂ) ^ j / j =
+      ((-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ) : ℝ) : ℂ) := by
+    rw [hlog]
+    push_cast
+    ring
+  simp only [hcast, Complex.norm_real, Real.norm_eq_abs] at h
+  exact h.trans_eq (by rw [div_mul_eq_div_div_swap]; ring)
+
 /-- For `|x| ≤ 1 / 2`, the truncated power-series remainder of `-log (1 - x)` has absolute value at
 most `2 |x| ^ (n + 1)`. -/
 theorem abs_neg_log_one_sub_sub_sum_Icc_le {x : ℝ} (hx : |x| ≤ 1 / 2) (n : ℕ) :
     |-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ)| ≤ 2 * |x| ^ (n + 1) := by
-  have habs : |x| < 1 := hx.trans_lt (by norm_num)
-  have hsum : ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ) =
-      ∑ i ∈ Finset.range n, x ^ (i + 1) / ((i : ℝ) + 1) := by
-    rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [add_comm 1 i, Nat.cast_add, Nat.cast_one]
-  have h1 : |-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ)| =
-      |(∑ i ∈ Finset.range n, x ^ (i + 1) / ((i : ℝ) + 1)) + log (1 - x)| := by
-    rw [hsum, ← abs_neg]
-    exact congrArg abs (by ring)
-  have h2 : (1 - |x|)⁻¹ ≤ 2 := by
-    rw [inv_le_comm₀ (by linarith) two_pos]
-    linarith
-  calc |-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ)|
-      ≤ |x| ^ (n + 1) / (1 - |x|) := h1 ▸ abs_log_sub_add_sum_range_le habs n
-    _ = |x| ^ (n + 1) * (1 - |x|)⁻¹ := div_eq_mul_inv _ _
-    _ ≤ |x| ^ (n + 1) * 2 := by gcongr
-    _ = 2 * |x| ^ (n + 1) := mul_comm _ _
+  refine (abs_neg_log_one_sub_sub_sum_Icc_le_div (hx.trans_lt (by norm_num)) n).trans ?_
+  -- The denominator `(n + 1) (1 - |x|)` is at least `1 / 2`.
+  have h : 1 / 2 ≤ ((n : ℝ) + 1) * (1 - |x|) := by
+    calc (1 / 2 : ℝ) ≤ 1 - |x| := by linarith
+      _ ≤ ((n : ℝ) + 1) * (1 - |x|) :=
+        le_mul_of_one_le_left (by linarith) (by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
+  rw [div_le_iff₀ (by linarith)]
+  calc |x| ^ (n + 1) = 2 * |x| ^ (n + 1) * (1 / 2) := by ring
+    _ ≤ 2 * |x| ^ (n + 1) * (((n : ℝ) + 1) * (1 - |x|)) := by gcongr
 
 /-- For `1 < x`, the truncated harmonic power-series remainder
 `-log (1 - x⁻¹) - ∑_{1 ≤ k ≤ n} 1 / (k x ^ k)` is nonnegative. -/
@@ -312,5 +326,19 @@ theorem abs_log_mul_one_sub_sub_le {c u : ℝ} (hc : 0 < c) (hu : |u| < 1) (n : 
   rw [log_mul hc.ne' h1u.ne']
   convert abs_log_sub_add_sum_range_le hu n using 2
   ring
+
+/-- In a normed ring with `‖1‖ = 1`, a perturbation `w` of `1` with `‖w‖ < 1` satisfies
+`|log ‖1 + w‖| ≤ -log (1 - ‖w‖)`, since `1 - ‖w‖ ≤ ‖1 + w‖ ≤ 1 + ‖w‖ ≤ (1 - ‖w‖)⁻¹`. -/
+theorem abs_log_norm_one_add_le {R : Type*} [SeminormedRing R] [NormOneClass R] {w : R}
+    (hw : ‖w‖ < 1) : |Real.log ‖1 + w‖| ≤ -Real.log (1 - ‖w‖) := by
+  have h1 : 0 < 1 - ‖w‖ := sub_pos.2 hw
+  have hlo : 1 - ‖w‖ ≤ ‖1 + w‖ := by simpa using norm_sub_norm_le (1 : R) (-w)
+  have hhi : ‖1 + w‖ ≤ 1 + ‖w‖ := by simpa using norm_add_le (1 : R) w
+  have hprod : Real.log ‖1 + w‖ + Real.log (1 - ‖w‖) ≤ 0 := by
+    rw [← Real.log_mul (h1.trans_le hlo).ne' h1.ne']
+    refine Real.log_nonpos (by positivity) ?_
+    nlinarith [mul_le_mul_of_nonneg_right hhi h1.le]
+  rw [abs_le]
+  exact ⟨by linarith [Real.log_le_log h1 hlo], by linarith⟩
 
 end TauCeti

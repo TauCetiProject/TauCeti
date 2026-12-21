@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.Ring.Idempotent.Basic
 
 /-!
@@ -56,6 +60,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   `v` is `u₀ v₁ - u₁ v₀`.
 * `Matrix.mulVec_area_fin_two`: a `2 × 2` matrix scales the area form `x₀ y₁ - x₁ y₀` by its
   determinant.
+* `Matrix.detRowAlternating_fin_two`: the determinant of two rows `a, b` of length two, as an
+  alternating map of the rows, is `a 0 * b 1 - a 1 * b 0`.
 * `Matrix.det_succ_eq_mul_det_submatrix_of_column_zero`: a square matrix whose first column is
   zero below the first row has determinant `M 0 0` times the determinant of its lower-right minor.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
@@ -74,6 +80,9 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   determinant over every field of characteristic zero.
 * `Matrix.intCast_det_one_sub`: the determinant of `1 - M` for an integer matrix `M`, cast to a
   commutative ring, is the determinant of `1 - M` over that ring.
+* `Matrix.map_ne_zero_of_det_eq`, `Matrix.det_map_eq_zero_of_det_eq`: an integral matrix of
+  determinant `p` is singular modulo `p`, and for two-by-two matrices and `p > 1` it is nonzero
+  modulo `p`.
 * `Matrix.det_one_sub_pow`: `det (1 - Aᵏ) = det (1 + A + ⋯ + Aᵏ⁻¹) det (1 - A)`, so
   `det (1 - A)` divides `det (1 - Aᵏ)` (`Matrix.det_one_sub_dvd_det_one_sub_pow`). Hence
   `det (1 - Aⁿᵏ) ≠ 0` gives `det (1 - Aⁿ) ≠ 0` (`Matrix.det_one_sub_pow_ne_zero_of_mul`) and
@@ -154,6 +163,13 @@ theorem mulVec_area_fin_two (g : Matrix (Fin 2) (Fin 2) R) (x y : Fin 2 → R) :
     (g *ᵥ x) 0 * (g *ᵥ y) 1 - (g *ᵥ x) 1 * (g *ᵥ y) 0 = g.det * (x 0 * y 1 - x 1 * y 0) := by
   simp only [mulVec, dotProduct, Fin.sum_univ_two, det_fin_two]
   ring
+
+/-- The determinant of two rows of length two, as an alternating map of the rows:
+`detRowAlternating ![a, b] = a 0 * b 1 - a 1 * b 0`. This is `Matrix.det_fin_two` read through
+`Matrix.detRowAlternating`, whose value on a matrix is its determinant by definition. -/
+theorem detRowAlternating_fin_two (a b : Fin 2 → R) :
+    detRowAlternating ![a, b] = a 0 * b 1 - a 1 * b 0 :=
+  det_fin_two (of ![a, b])
 
 /-- If the column `0` of `M` is zero below the row `0`, then the determinant of `M` is `M 0 0`
 times the determinant of the minor `M.submatrix Fin.succ Fin.succ`. -/
@@ -299,6 +315,28 @@ determinant of `1 - M` computed over `R`. -/
 theorem intCast_det_one_sub {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     (M : Matrix n n ℤ) : (((1 - M).det : ℤ) : R) = (1 - M.map (Int.castRingHom R)).det := by
   rw [← eq_intCast (Int.castRingHom R), RingHom.map_det, map_sub, map_one, RingHom.mapMatrix_apply]
+
+/-- An integral two-by-two matrix of determinant `p > 1` is nonzero modulo `p`: otherwise its
+determinant would be divisible by `p²`. -/
+theorem map_ne_zero_of_det_eq {p : ℕ} (hp : 1 < p) {A : Matrix (Fin 2) (Fin 2) ℤ}
+    (hA : A.det = p) : A.map (Int.castRingHom (ZMod p)) ≠ 0 := by
+  intro h
+  have hdvd (i j : Fin 2) : (p : ℤ) ∣ A i j := by
+    simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using congrFun (congrFun h i) j
+  obtain ⟨a, ha⟩ := hdvd 0 0
+  obtain ⟨b, hb⟩ := hdvd 0 1
+  obtain ⟨c, hc⟩ := hdvd 1 0
+  obtain ⟨d, hd⟩ := hdvd 1 1
+  rw [det_fin_two, ha, hb, hc, hd] at hA
+  have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast (zero_lt_one.trans hp).ne'
+  have h1 : (p : ℤ) * (p * (a * d - b * c)) = p * 1 := by linear_combination hA
+  have h1' : (p : ℤ) ∣ 1 := ⟨a * d - b * c, (mul_left_cancel₀ hp0 h1).symm⟩
+  exact hp.ne' (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) h1')
+
+/-- An integral square matrix of determinant `p` is singular modulo `p`. -/
+theorem det_map_eq_zero_of_det_eq {n : Type*} [Fintype n] [DecidableEq n] {p : ℕ}
+    {A : Matrix n n ℤ} (hA : A.det = p) : (A.map (Int.castRingHom (ZMod p))).det = 0 := by
+  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, hA, map_natCast, ZMod.natCast_self]
 
 /-- Since `1 - Aᵏ = (1 + A + ⋯ + Aᵏ⁻¹) (1 - A)`, the determinant of `1 - Aᵏ` is
 `det (1 + A + ⋯ + Aᵏ⁻¹) det (1 - A)`. -/

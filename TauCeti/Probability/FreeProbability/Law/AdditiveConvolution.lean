@@ -257,8 +257,7 @@ theorem freeConv_assoc (μ ν ρ : Measure ℝ) :
   obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, hlaw, -⟩ :=
     exists_isFreelyIndependentElements_law_eq ![μ, ν, ρ] (by intro i; fin_cases i <;> assumption)
   -- Grouping the three free elements as `{0, 1}, {2}` and as `{0}, {1, 2}` gives free pairs.
-  have hmem (g : Fin 3 → Fin 2) (i : Fin 3) : a i ∈ Algebra.adjoin ℂ (a '' (g ⁻¹' {g i})) :=
-    Algebra.subset_adjoin ⟨i, rfl, rfl⟩
+  have hmem (g : Fin 3 → Fin 2) := mem_adjoin_image_fiber ℂ a g
   have hl : IsFreelyIndependentElements φ.toLinearMap ![a 0 + a 1, a 2] := by
     refine hfree.of_mem_adjoin_image_fiber hφ ![0, 0, 1] fun k => ?_
     fin_cases k
@@ -286,17 +285,13 @@ theorem freeConv_dirac (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : IsCom
     exists_isFreelyIndependentElements_law_eq (fun _ : Unit => μ) fun _ => hμ
   have hc : IsSelfAdjoint (algebraMap ℝ A c) := IsSelfAdjoint.algebraMap A (IsSelfAdjoint.all c)
   -- A scalar is free from any element.
-  have hfree : IsFreelyIndependentElements φ.toLinearMap ![a (), algebraMap ℝ A c] := by
-    refine (isFreelyIndependentElements_domRestrict_iff (s := {0}) hφ fun i hi => ?_).1
-      (isFreelyIndependentElements_of_subsingleton _ _)
-    fin_cases i
-    · exact absurd rfl hi
-    · exact ⟨c, by simp [IsScalarTower.algebraMap_apply ℝ ℂ A, Complex.coe_algebraMap]⟩
-  have hdirac : law φ (algebraMap ℝ A c) = dirac c := by
-    simpa [map_const, hlaw] using law_smul_add_algebraMap φ (ha ()) 0 c
+  have hfree : IsFreelyIndependentElements φ.toLinearMap ![a (), algebraMap ℝ A c] :=
+    isFreelyIndependentElements_of_forall_ne_eq_algebraMap hφ 0 fun i hi => ⟨c, by
+      fin_cases i
+      exacts [absurd rfl hi, rfl]⟩
   have htrans : law φ (a () + algebraMap ℝ A c) = μ.map (· + c) := by
     simpa [hlaw] using law_smul_add_algebraMap φ (ha ()) 1 c
-  simpa [hlaw, hdirac, htrans] using
+  simpa [hlaw, law_algebraMap φ hφ, htrans] using
     (hfree.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (ha ()) hc).symm
 
 /-- The free convolution of a point mass `δ_c` with `μ` is the translation of `μ` by `c`. -/
@@ -328,16 +323,13 @@ theorem map_freeConv_const_mul (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [
     (hμ : IsCompact μ.support) (hν : IsCompact ν.support) (r : ℝ) :
     (μ.freeConv ν).map (r * ·) = (μ.map (r * ·)).freeConv (ν.map (r * ·)) := by
   obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ := exists_pair μ ν hμ hν
-  have hsmul (i : Fin 2) : law φ (r • a i) = (law φ (a i)).map (r * ·) := by
-    simpa using law_smul_add_algebraMap φ (ha i) r 0
+  have hsmul (i : Fin 2) : law φ (r • a i) = (law φ (a i)).map (r * ·) := law_smul φ (ha i) r
   have hra (i : Fin 2) : IsSelfAdjoint (r • a i) := (IsSelfAdjoint.all r).smul (ha i)
   have hrfree : IsFreelyIndependentElements φ.toLinearMap fun i => r • a i :=
-    (isFreelyIndependentElements_iff.1 hfree).isFreelyIndependentElements_of_mem fun i => by
-      rw [← Complex.coe_smul]
-      exact Subalgebra.smul_mem _ (Algebra.self_mem_adjoin_singleton ℂ (a i)) _
+    hfree.smul fun _ => r
   rw [← hfree.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (ha 0) (ha 1), ← hsmul, ← hsmul,
     ← hrfree.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (hra 0) (hra 1), ← smul_add]
-  simpa using (law_smul_add_algebraMap φ ((ha 0).add (ha 1)) r 0).symm
+  exact (law_smul φ ((ha 0).add (ha 1)) r).symm
 
 /-- Free convolution commutes with translations: translating `μ ⊞ ν` by `c` is the free
 convolution of the translate of `μ` with `ν`. -/
@@ -445,8 +437,7 @@ theorem law_sum {ι A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRin
   induction T using Finset.induction_on with
   | empty =>
     -- The law of `0` is `δ₀`.
-    have := isProbabilityMeasure_law φ hφ (IsSelfAdjoint.zero A)
-    simpa [Measure.map_const] using law_smul_add_algebraMap φ (IsSelfAdjoint.zero A) 0 0
+    simpa using law_algebraMap φ hφ 0
   | insert k T hk ih =>
     have hT : ∀ i ∈ T, IsSelfAdjoint (c i) := fun i hi => hc i (mem_insert_of_mem hi)
     -- Grouping the members indexed by `T` against `c k` gives a free pair.

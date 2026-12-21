@@ -7,13 +7,19 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Tactic.Linarith
+import Mathlib.Topology.MetricSpace.Pseudo.Real
 
 /-!
 # Volume estimates on real intervals
 
 A set of volume greater than `ENNReal.ofReal (2 * d * r)` contains `d + 1` points
 at pairwise distance at least `r`. Bisection extends a volume estimate from short
-subintervals to the starting interval.
+subintervals to the starting interval. A positive lower bound on length at
+each point suffices for `volume_inter_Icc_le_of_local_bisection`.
+The lemma `exists_pos_le_sub_of_continuousAt_of_lt` gives this lower bound
+when a continuous function must reach a threshold on the interval.
+By `exists_le_of_volume_lt`, a subinterval
+of greater volume than the sublevel set contains a point at or above the threshold.
 -/
 
 public section
@@ -126,5 +132,56 @@ theorem volume_inter_Icc_le_of_bisection (K : Set ℝ) (P : ℝ → ℝ → Prop
     rw [← Icc_union_Icc_eq_Icc hac.le hcb.le, inter_union_distrib_left]
     apply ((measure_union_le _ _).trans (add_le_add h₁ h₂)).trans
     exact (ofReal_mul_sub_add hac.le hcb.le).le
+
+/-- If `f` is continuous at `t` and `f t < r`, every interval that contains `t`
+and a point where `f` reaches `r` has length at least some fixed `η > 0`. -/
+theorem exists_pos_le_sub_of_continuousAt_of_lt {f : ℝ → ℝ} {t r : ℝ}
+    (hc : ContinuousAt f t) (ht : f t < r) :
+    ∃ η : ℝ, 0 < η ∧ ∀ c d : ℝ, t ∈ Icc c d → (∃ u ∈ Icc c d, r ≤ f u) → η ≤ d - c := by
+  obtain ⟨η, hη, hball⟩ := Metric.mem_nhds_iff.mp (hc.preimage_mem_nhds (Iio_mem_nhds ht))
+  refine ⟨η, hη, ?_⟩
+  rintro c d ht' ⟨u, hu, hu'⟩
+  by_contra! hlen
+  exact hu'.not_gt (hball (Metric.mem_ball.mpr ((Real.dist_le_of_mem_Icc hu ht').trans_lt hlen)))
+
+/-- Suppose admissible intervals through each point of `K` have a positive local
+lower bound on length. If both halves of every admissible interval with excess
+volume are admissible, `K` occupies at most a fraction `ε` of each admissible interval. -/
+theorem volume_inter_Icc_le_of_local_bisection (K : Set ℝ) (P : ℝ → ℝ → Prop)
+    (hlocal : ∀ t ∈ K, ∃ η : ℝ, 0 < η ∧
+      ∀ c d, c < d → P c d → t ∈ Icc c d → η ≤ d - c)
+    (hstep : ∀ c d, c < d → P c d →
+      ENNReal.ofReal (ε * (d - c)) < volume (K ∩ Icc c d) →
+      P c ((c + d) / 2) ∧ P ((c + d) / 2) d)
+    (hp : P a b) :
+    volume (K ∩ Icc a b) ≤ ENNReal.ofReal (ε * (b - a)) := by
+  let E (n : ℕ) := {t ∈ K | ∀ c d, c < d → P c d → t ∈ Icc c d → 1 / (n + 1 : ℝ) ≤ d - c}
+  have hm : Monotone (fun n ↦ E n ∩ Icc a b) := by
+    intro m n h t ht
+    refine ⟨⟨ht.1.1, fun c d hcd hP ht' ↦ ?_⟩, ht.2⟩
+    exact (one_div_le_one_div_of_le (by positivity)
+      (add_le_add_left (Nat.cast_le.mpr h) 1)).trans (ht.1.2 c d hcd hP ht')
+  have he : K ∩ Icc a b ⊆ ⋃ n, E n ∩ Icc a b := by
+    intro t ht
+    obtain ⟨η, hη, h⟩ := hlocal t ht.1
+    obtain ⟨n, hn⟩ := exists_nat_one_div_lt hη
+    exact mem_iUnion.mpr ⟨n, ⟨ht.1, fun c d hcd hP ht' ↦
+      hn.le.trans (h c d hcd hP ht')⟩, ht.2⟩
+  apply (measure_mono he).trans
+  rw [hm.measure_iUnion]
+  refine iSup_le fun n ↦ TauCeti.volume_inter_Icc_le_of_bisection (E n) P
+    (show 0 < 1 / (n + 1 : ℝ) by positivity) ?_ ?_ hp
+  · intro c d hcd hP hlen
+    exact eq_empty_of_forall_notMem fun t ht ↦ hlen.not_ge (ht.1.2 c d hcd hP ht.2)
+  intro c d hcd hP hv
+  exact hstep c d hcd hP (hv.trans_le (measure_mono fun _ ht ↦ ⟨ht.1.1, ht.2⟩))
+
+/-- A function reaches `r` on each subinterval of greater volume than its sublevel set. -/
+theorem exists_le_of_volume_lt {f : ℝ → ℝ} {c d : ℝ}
+    (hv : volume {t ∈ Icc a b | f t < r} < ENNReal.ofReal (d - c))
+    (hsub : Icc c d ⊆ Icc a b) : ∃ t ∈ Icc c d, r ≤ f t := by
+  by_contra! hsmall
+  rw [← Real.volume_Icc] at hv
+  exact hv.not_ge (measure_mono fun t ht ↦ ⟨hsub ht, hsmall t ht⟩)
 
 end TauCeti

@@ -490,6 +490,13 @@ theorem smul_toComplex_symm (x : spinCGroup (realCliffordForm n 0) hQn) (c : ℂ
   toComplex.injective (by rw [toComplex_smul, LinearIsometryEquiv.apply_symm_apply,
     LinearIsometryEquiv.apply_symm_apply])
 
+/-- `x` acts on the determinant model as its determinant `det x` does through the standard action
+of the circle by complex scalars: the determinant model is the standard line of `U(1)`, on which
+`Spinᶜ(n)` acts through `det`. -/
+theorem smul_eq_det_smul (x : spinCGroup (realCliffordForm n 0) hQn) (w : DeterminantModel n) :
+    x • w = spinCGroup.det _ hQn x • w :=
+  toComplex.injective (by rw [toComplex_smul, Circle.smul_def, map_smul, smul_eq_mul])
+
 /-- The central circle acts on the determinant model with weight two. -/
 @[simp]
 theorem ofCircle_smul (z : Circle) (w : DeterminantModel n) :
@@ -513,6 +520,18 @@ instance instContinuousSMul :
     ContinuousSMul (spinCGroup (realCliffordForm n 0) hQn) (DeterminantModel n) :=
   ⟨(continuous_subtypeVal.comp ((spinCGroup.continuous_det _ hQn).comp continuous_fst)).mul
     continuous_snd⟩
+
+open scoped _root_.Manifold ContDiff in
+/-- `Spinᶜ(n)` acts smoothly on the determinant model, so a connection form on a principal
+`Spinᶜ(n)`-bundle induces a covariant derivative on the determinant line. -/
+instance instContMDiffSMul :
+    ContMDiffSMul (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) 𝓘(ℝ, DeterminantModel n) ∞
+      (spinCGroup (realCliffordForm n 0) hQn) (DeterminantModel n) where
+  contMDiff_smul := by
+    have := finrank_real_complex_fact'
+    exact (contDiff_fst.mul contDiff_snd).contMDiff.comp
+      (((contMDiff_coe_sphere.comp (spinCGroup.contMDiff_realDet n hQn)).comp
+        contMDiff_fst).prodMk_space contMDiff_snd)
 
 instance instIsIsometricSMul :
     IsIsometricSMul (spinCGroup (realCliffordForm n 0) hQn) (DeterminantModel n) where

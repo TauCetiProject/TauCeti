@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Young.HookLength.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.PrincipalSpecialization
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.HookContent
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
@@ -101,81 +102,13 @@ private theorem finPrincipal_apply (d : ℕ) (x : SymmetricFunction R) :
       aeval (fun i : Fin d => (Polynomial.X : Polynomial R) ^ (i : ℕ)) (specialization R d x) :=
   (rfl)
 
-/-- Passing from `d` to `d + 1` variables changes no coefficient of `q^k` with `k < d`, since it
-only replaces the value `0` of the last variable by `q^d`. -/
-private theorem coeff_finPrincipal_succ (x : SymmetricFunction R) {d k : ℕ} (hk : k < d) :
-    (finPrincipal (d + 1) x).coeff k = (finPrincipal d x).coeff k := by
-  -- Two values of the last variable that agree below degree `d` give values of any polynomial
-  -- that agree below degree `d`.
-  have key (a : Fin d → Polynomial R) (p : MvPolynomial (Fin (d + 1)) R) : ∀ k < d,
-      (aeval (Fin.snoc a (Polynomial.X ^ d)) p).coeff k = (aeval (Fin.snoc a 0) p).coeff k := by
-    induction p using MvPolynomial.induction_on with
-    | C r => simp
-    | add p q hp hq => intro k hk; simp [hp k hk, hq k hk]
-    | mul_X p i hp =>
-      intro k hk
-      induction i using Fin.lastCases with
-      | last => simp [Polynomial.coeff_mul_X_pow', not_le.mpr hk]
-      | cast j =>
-        simp only [map_mul, aeval_X, Fin.snoc_castSucc, Polynomial.coeff_mul]
-        refine Finset.sum_congr rfl fun uv huv => ?_
-        rw [hp uv.1 (by have := Finset.mem_antidiagonal.mp huv; omega)]
-  have hpow : (fun i : Fin (d + 1) => (Polynomial.X : Polynomial R) ^ (i : ℕ)) =
-      Fin.snoc (fun i : Fin d => Polynomial.X ^ (i : ℕ)) (Polynomial.X ^ d) := by
-    funext i
-    induction i using Fin.lastCases <;> simp
-  have hzero : (fun i : Fin (d + 1) => aeval (fun i : Fin d => (Polynomial.X : Polynomial R) ^
-      (i : ℕ)) ((Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0 :
-        Fin (d + 1) → MvPolynomial (Fin d) R) i)) =
-      Fin.snoc (fun i : Fin d => Polynomial.X ^ (i : ℕ)) 0 := by
-    funext i
-    induction i using Fin.lastCases <;> simp
-  rw [finPrincipal_apply, finPrincipal_apply, ← aeval_snoc_zero_specialization d x,
-    comp_aeval_apply, hzero, hpow]
-  exact key _ _ k hk
-
-private theorem coeff_finPrincipal_of_le (x : SymmetricFunction R) {d e k : ℕ} (hk : k < d)
-    (hde : d ≤ e) : (finPrincipal e x).coeff k = (finPrincipal d x).coeff k := by
-  induction e, hde using Nat.le_induction with
-  | base => rfl
-  | succ e hde ih => rw [coeff_finPrincipal_succ x (hk.trans_le hde), ih]
-
 variable (R) in
 /-- **The stable principal specialization** `ps_q(x) = x(1, q, q², …)`: the coefficient of `q^k`
 is the coefficient of `q^k` in `x(1, q, …, q^(d-1))` for any `d > k`
-(`TauCeti.SymmetricFunction.coeff_stablePrincipalSpecialization`). -/
-noncomputable def stablePrincipalSpecialization : SymmetricFunction R →ₐ[R] PowerSeries R where
-  toFun x := PowerSeries.mk fun k => (finPrincipal (k + 1) x).coeff k
-  map_one' := by
-    ext k
-    simp [PowerSeries.coeff_one, Polynomial.coeff_one]
-  map_mul' x y := by
-    ext k
-    rw [PowerSeries.coeff_mul, PowerSeries.coeff_mk, map_mul, Polynomial.coeff_mul]
-    refine Finset.sum_congr rfl fun uv huv => ?_
-    have huv := Finset.mem_antidiagonal.mp huv
-    rw [PowerSeries.coeff_mk, PowerSeries.coeff_mk,
-      coeff_finPrincipal_of_le x (Nat.lt_succ_self uv.1) (by omega),
-      coeff_finPrincipal_of_le y (Nat.lt_succ_self uv.2) (by omega)]
-  map_zero' := by
-    ext k
-    simp
-  map_add' x y := by
-    ext k
-    simp
-  commutes' r := by
-    ext k
-    simp [PowerSeries.coeff_C, Polynomial.coeff_C]
-
-private theorem stablePrincipalSpecialization_apply (x : SymmetricFunction R) :
-    stablePrincipalSpecialization R x = PowerSeries.mk fun k => (finPrincipal (k + 1) x).coeff k :=
-  (rfl)
-
-private theorem coeff_stablePrincipalSpecialization_eq_finPrincipal (x : SymmetricFunction R)
-    {k d : ℕ} (hk : k < d) :
-    PowerSeries.coeff k (stablePrincipalSpecialization R x) = (finPrincipal d x).coeff k := by
-  rw [coeff_finPrincipal_of_le x (Nat.lt_succ_self k) (Nat.succ_le_of_lt hk),
-    stablePrincipalSpecialization_apply, PowerSeries.coeff_mk]
+(`TauCeti.SymmetricFunction.coeff_stablePrincipalSpecialization`). It is the limit
+`TauCeti.limitPrincipalSpecialization` of the principal specializations in the alphabets `Fin d`. -/
+noncomputable def stablePrincipalSpecialization : SymmetricFunction R →ₐ[R] PowerSeries R :=
+  limitPrincipalSpecialization (specialization R) aeval_snoc_zero_specialization
 
 /-- **The stable principal specialization is the limit of the principal specializations**: for
 `k < d`, the coefficient of `q^k` in `ps_q(x)` is the coefficient of `q^k` in the value
@@ -184,7 +117,13 @@ theorem coeff_stablePrincipalSpecialization (x : SymmetricFunction R) {k d : ℕ
     PowerSeries.coeff k (stablePrincipalSpecialization R x) =
       (aeval (fun i : Fin d => (Polynomial.X : Polynomial R) ^ (i : ℕ))
         (specialization R d x)).coeff k :=
-  coeff_stablePrincipalSpecialization_eq_finPrincipal x hk
+  coeff_limitPrincipalSpecialization _ x hk
+
+private theorem coeff_stablePrincipalSpecialization_eq_finPrincipal (x : SymmetricFunction R)
+    {k d : ℕ} (hk : k < d) :
+    PowerSeries.coeff k (stablePrincipalSpecialization R x) = (finPrincipal d x).coeff k := by
+  rw [finPrincipal_apply]
+  exact coeff_stablePrincipalSpecialization x hk
 
 /-- A linear relation `x(1, q, …, q^d) = ∑ⱼ cⱼ · yⱼ(1, q, …, q^(d-1))` with polynomial
 coefficients, holding for every `d`, passes to the limit. -/

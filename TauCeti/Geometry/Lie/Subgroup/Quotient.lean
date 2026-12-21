@@ -47,8 +47,8 @@ smooth manifold of dimension `dim G - dim K`, the **homogeneous space** of `G` b
   `Subgroup.contMDiffConstSMul_quotientOfIsClosed`);
   the differential of each translation is injective (`Subgroup.injective_mfderiv_smul_quotient`)
   and satisfies the chain rule (`Subgroup.mfderiv_smul_quotient_comp`), both instances of the
-  general lemmas for smooth group actions in `TauCeti.Geometry.Manifold.Algebra.SMul`; `dπ_1` is
-  the fundamental vector field at the base point
+  general lemmas for smooth group actions in `TauCeti.Geometry.Manifold.Algebra.SMul.Basic`;
+  `dπ_1` is the fundamental vector field at the base point
   (`Subgroup.mfderiv_quotientMk_one_eq_fundamentalVectorField`), so it intertwines
   `Ad_k` for `k ∈ K` with the differential of the translation by `k`
   (`Subgroup.mfderiv_smul_mfderiv_quotientMk_one`) and `dπ_g` on left-invariant vector fields with

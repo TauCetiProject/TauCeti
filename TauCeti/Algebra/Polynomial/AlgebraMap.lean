@@ -37,7 +37,10 @@ polynomial vanishing at `x` take the same value at `x` (`Polynomial.aeval_eq_aev
 For an `R[X]`-algebra `S` compatible with its `R`-algebra structure, the algebra map `R[X] → S` is
 evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`). Evaluating `f : R[X]` at a
 polynomial `g` over an `R`-algebra `A` is composing the image of `f` in `A[X]` with `g`
-(`Polynomial.aeval_eq_map_algebraMap_comp`).
+(`Polynomial.aeval_eq_map_algebraMap_comp`). Evaluating a polynomial `F : R[X]` at the image of an
+integer `m` in an `R`-algebra is the image of its value at `m`
+(`Polynomial.aeval_intCast_eq_algebraMap_eval`); for an integer polynomial this is the integer cast
+of its value (`Polynomial.aeval_intCast_eq_intCast_eval`).
 
 A monic polynomial of positive degree dividing every polynomial that vanishes at `f : B` forces
 `A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), evaluating `1 - C c * P`
@@ -103,6 +106,19 @@ theorem aeval_eq_map_algebraMap_comp {R A : Type*} [CommSemiring R] [CommSemirin
     [Algebra R A] (f : R[X]) (g : A[X]) :
     aeval g f = (f.map (algebraMap R A)).comp g := by
   rw [comp_eq_aeval, aeval_def, aeval_def, eval₂_map, IsScalarTower.algebraMap_eq R A A[X]]
+
+/-- Evaluating a polynomial `F : R[X]` at the image of an integer `m` in an `R`-algebra `A` is the
+image of `F(m)`. -/
+theorem aeval_intCast_eq_algebraMap_eval {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (F : R[X]) (m : ℤ) :
+    aeval (m : A) F = algebraMap R A (F.eval (m : R)) := by
+  rw [← eval_map_algebraMap, eval_intCast_map]
+
+/-- Evaluating an integer polynomial `F` at the image of an integer `m` in a ring `A` is the image
+of the integer `F(m)`. -/
+theorem aeval_intCast_eq_intCast_eval {A : Type*} [Ring A] (F : ℤ[X]) (m : ℤ) :
+    aeval (m : A) F = ((F.eval m : ℤ) : A) := by
+  rw [aeval_intCast_eq_algebraMap_eval, eq_intCast, Int.cast_id]
 
 /-- If `(x - c) e` lies in an ideal `K`, then so does `(p(x) - p(c)) e` for every polynomial `p`,
 since `x - c` divides `p(x) - p(c)`. -/

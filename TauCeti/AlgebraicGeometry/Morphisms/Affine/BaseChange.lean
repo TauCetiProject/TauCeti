@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.Algebra.Module.Projective
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.IsTensorProduct.Pushout
 
 /-!
@@ -18,7 +19,11 @@ import TauCeti.RingTheory.IsTensorProduct.Pushout
 Affineness of an over-morphism after base change is compared with affineness of its
 composite with the projection to the original target. The base change `Over.pullback p` of an
 object affine over the base is affine over the new base
-(`AlgebraicGeometry.isAffineHom_pullback_obj_hom`).
+(`AlgebraicGeometry.isAffineHom_pullback_obj_hom`). For an affine morphism, restriction to
+an affine subopen of an affine open gives a pushout square on sections
+(`AlgebraicGeometry.Scheme.Hom.isPushout_app_restrict`).
+Base change along `f : S' ⟶ S` of a morphism over `S` with affine underlying map has affine
+underlying map.
 
 Over an affine base, an affine morphism whose global sections are projective has
 projective sections over each affine open after any base change
@@ -98,9 +103,30 @@ theorem overPullbackMap_of_snd_comp
   have : IsAffineHom f' := by rw [eq]; infer_instance
   exact this
 
+/-- For an affine morphism, the restriction maps on sections over nested affine opens and their
+preimages form a pushout square. -/
+theorem isPushout_app_restrict {X Y : Scheme.{u}} (f : Y ⟶ X) [IsAffineHom f]
+    {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V) (hVU : V ≤ U) :
+    IsPushout (X.presheaf.map (homOfLE hVU).op) (f.app U) (f.app V)
+      (Y.presheaf.map (homOfLE (f.preimage_mono hVU)).op) := by
+  have hIntersection : f ⁻¹ᵁ V = f ⁻¹ᵁ V ⊓ (𝟙 Y) ⁻¹ᵁ (f ⁻¹ᵁ U) := by
+    rw [Scheme.Hom.id_preimage, inf_eq_left.mpr (f.preimage_mono hVU)]
+  have hPullback : IsPullback f (𝟙 Y) (𝟙 X) f := IsPullback.of_id_snd
+  have h := (isIso_pushoutSection_iff hPullback le_rfl hVU hIntersection).mp
+    (isIso_pushoutSection_of_isAffineOpen hPullback le_rfl hVU hIntersection
+      hU (hU.preimage f) hV)
+  simpa only [Scheme.Hom.appLE_eq_app, id_appLE X hVU,
+    id_appLE Y (f.preimage_mono hVU)] using h
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry
+
+/-- Pulling back a map of test schemes over a common base preserves affineness. -/
+instance isAffineHom_over_pullback_map_left {S S' : Scheme.{u}} (f : S' ⟶ S)
+    {X Y : Over S} (g : X ⟶ Y) [IsAffineHom g.left] :
+    IsAffineHom ((Over.pullback f).map g).left :=
+  MorphismProperty.overPullbackMap (P := @IsAffineHom) f g inferInstance
 
 /-- The base change of a scheme affine over `S` along `p : S' ⟶ S` is affine over `S'`. -/
 instance isAffineHom_pullback_obj_hom {S S' : Scheme.{u}} (p : S' ⟶ S) (X : Over S)

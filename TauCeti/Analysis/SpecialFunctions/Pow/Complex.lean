@@ -67,7 +67,7 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 * `TauCeti.ofReal_pow_cpow` -- a principal power of a natural power of a nonnegative real
   multiplies the exponents.
 * `TauCeti.ofReal_cpow_conj` -- a principal power of a nonnegative real commutes with complex
-  conjugation of the exponent.
+  conjugation of the exponent; `TauCeti.ofNat_cpow_conj` is its case of a numeral base.
 * `TauCeti.cpow_sum` -- a principal power of a finite sum splits into a product for a nonzero
   complex base.
 * `TauCeti.ofReal_exp_cpow` -- a principal power of a positive real exponential is an exponential.
@@ -80,6 +80,7 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   exponential of `(c log n) s`.
 * `TauCeti.natCast_cpow_ofReal` -- at a real exponent `x`, the power `n ^ x` of a natural number
   is the real power `(n : ℝ) ^ x`.
+* `TauCeti.exists_cpow_neg_eq_of_ne_zero` -- for `0 < q ≠ 1`, every `u ≠ 0` is some `q ^ (-s)`.
 * `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc` -- raising an inverse principal power recovers its
   base on a suitable sector.
 * `TauCeti.exists_analyticAt_pow_eq` -- near a nonzero point, a prescribed `k`-th root
@@ -284,6 +285,12 @@ theorem ofReal_cpow_conj {r : ℝ} (hr : 0 ≤ r) (s : ℂ) :
     (r : ℂ) ^ conj s = conj ((r : ℂ) ^ s) := by
   rw [Complex.cpow_conj _ _ (by simp [arg_ofReal_of_nonneg hr, Real.pi_pos.ne]), conj_ofReal]
 
+/-- A principal complex power of a numeral base commutes with conjugation of the exponent:
+`(n : ℂ) ^ conj s = conj ((n : ℂ) ^ s)`, the case `r = n` of `TauCeti.ofReal_cpow_conj`. -/
+theorem ofNat_cpow_conj (n : ℕ) [n.AtLeastTwo] (s : ℂ) :
+    (ofNat(n) : ℂ) ^ conj s = conj ((ofNat(n) : ℂ) ^ s) := by
+  simpa using ofReal_cpow_conj (r := OfNat.ofNat n) (Nat.ofNat_nonneg _) s
+
 /-- A principal complex power with nonzero base takes a finite sum of exponents to the
 corresponding product. -/
 theorem cpow_sum {ι : Type*} {x : ℂ} (hx : x ≠ 0) (f : ι → ℂ) (s : Finset ι) :
@@ -321,6 +328,15 @@ theorem natCast_cpow_ofReal_mul {n : ℕ} (hn : n ≠ 0) (c : ℝ) (s : ℂ) :
 `(n : ℝ) ^ x`, regarded as a complex number. -/
 theorem natCast_cpow_ofReal (n : ℕ) (x : ℝ) : (n : ℂ) ^ (x : ℂ) = (((n : ℝ) ^ x : ℝ) : ℂ) := by
   rw [ofReal_cpow n.cast_nonneg, ofReal_natCast]
+
+/-- For `0 < q` with `q ≠ 1`, every nonzero complex number `u` is `q ^ (-s)` for some `s` with
+real part `-log ‖u‖ / log q`. -/
+theorem exists_cpow_neg_eq_of_ne_zero {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 1) {u : ℂ} (hu : u ≠ 0) :
+    ∃ s : ℂ, (q : ℂ) ^ (-s) = u ∧ s.re = -Real.log ‖u‖ / Real.log q := by
+  refine ⟨-log u / (Real.log q : ℂ), ?_, ?_⟩
+  · rw [cpow_def_of_ne_zero (ofReal_ne_zero.2 hq₀.ne'), ← ofReal_log hq₀.le, neg_div, neg_neg,
+      mul_div_cancel₀ _ (ofReal_ne_zero.2 (Real.log_ne_zero_of_pos_of_ne_one hq₀ hq₁)), exp_log hu]
+  · rw [div_ofReal_re, neg_re, log_re]
 
 /-- The principal power `u ^ (r⁻¹ : ℝ)` raised to the real power `r` is again `u`, for a
 positive `r` and a base whose argument lies in the sector `(-(r * π), r * π]`.  The intermediate

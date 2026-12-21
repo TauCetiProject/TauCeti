@@ -8,7 +8,7 @@ module
 public import TauCeti.ModelTheory.RelationalConfiguration.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 import Mathlib.MeasureTheory.Constructions.Projective
-import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Countable
+import TauCeti.MeasureTheory.Measure.ProjectiveLimit.StandardBorel
 
 /-!
 # Finite measures on relational configurations
@@ -33,8 +33,8 @@ the restrictions along `Fin.val : Fin n → ℕ`.
   probability law over `ℕ`.
 
 The extension theorem is Kolmogorov's: the window laws prescribe the law of the values at every
-finite set of atoms, these laws form a projective family over the countably many atoms, and
-`TauCeti.Measure.exists_isProjectiveLimit_of_countable` realizes it. The construction follows the
+finite set of atoms, these laws form a projective family over the atoms, and
+`TauCeti.Measure.exists_isProjectiveLimit` realizes it. The construction follows the
 graph case `TauCeti.Combinatorics.DenseGraphLimits.ExchangeableGraphLaw.Infinite.Basic`, which
 follows C. Freer, `cameronfreer/graphon` at commit `6eccca5bbe5c9df46d7129bf59575b8b9b1d6699`,
 Apache-2.0, `Graphon/InfiniteLaw.lean`, with the Boolean edge coordinates of a graph replaced by
@@ -222,18 +222,16 @@ private theorem isProjectiveMeasureFamily_windowAtomFamily
   -- Restricting the atoms in `I` to `J` is restricting to `J` (`restrict₂_comp_restrict`).
   rfl
 
-/-- **Kolmogorov extension for configurations over `ℕ`.** For a language with countably many
-relation symbols of each arity, probability laws on the configurations on the windows `Fin n` that
-are consistent under restriction along the inclusions `Fin n → Fin (n + 1)` are the windows of a
-probability law on the configurations over `ℕ`. This law is unique among finite measures by
-`measure_ext_of_map_restrict_val`. -/
-theorem exists_map_restrict_val_eq [∀ n, Countable (L.Relations n)]
-    [∀ n, IsProbabilityMeasure (P n)]
+/-- **Kolmogorov extension for configurations over `ℕ`.** Probability laws on the configurations on
+the windows `Fin n` that are consistent under restriction along the inclusions
+`Fin n → Fin (n + 1)` are the windows of a probability law on the configurations over `ℕ`. This
+law is unique among finite measures by `measure_ext_of_map_restrict_val`. -/
+theorem exists_map_restrict_val_eq [∀ n, IsProbabilityMeasure (P n)]
     (hP : ∀ n, (P (n + 1)).map (restrict Fin.castSucc) = P n) :
     ∃ ν : Measure (RelationalConfiguration L ℕ), IsProbabilityMeasure ν ∧
       ∀ n, ν.map (restrict (Fin.val : Fin n → ℕ)) = P n := by
-  -- Kolmogorov extension of the laws of the atom coordinates, a countable family of Booleans.
-  obtain ⟨ν, hν, hlim⟩ := TauCeti.Measure.exists_isProjectiveLimit_of_countable
+  -- Kolmogorov extension of the laws of the atom coordinates, a family of Booleans.
+  obtain ⟨ν, hν, hlim⟩ := TauCeti.Measure.exists_isProjectiveLimit
     (X := fun _ : Atom L ℕ => Bool) (windowAtomFamily P)
     (isProjectiveMeasureFamily_windowAtomFamily hP)
   refine ⟨ν.map mk, inferInstance, fun n => ?_⟩

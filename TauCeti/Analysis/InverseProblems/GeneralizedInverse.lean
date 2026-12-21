@@ -9,7 +9,7 @@ public import Mathlib.Topology.Algebra.Module.LinearPMap
 public import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 import TauCeti.Analysis.Fredholm.Adjoint
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 import TauCeti.Analysis.Normed.Module.AddMonoidHom
 import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
 

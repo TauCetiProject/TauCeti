@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
@@ -15,7 +16,8 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 The Kronecker product `⊗ₖₜ[R]` of matrices with entries in two different `R`-modules distributes
 over addition in the left factor (`Matrix.add_kroneckerTMul'`); Mathlib states this only when both
 factors have the same entry type. Entrywise application of a multiplicative map commutes with
-`⊗ₖ`.
+`⊗ₖ`. Over a noncommutative semiring, the mixed-product property holds when the entries of the
+two inner factors commute.
 
 A Kronecker product `Matrix.single i j 1 ⊗ₖ X` is the block matrix carrying `X` in the block from
 `j` to `i` and zero elsewhere. Such block matrices multiply along chains: the product of
@@ -29,6 +31,8 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
 
 * `Matrix.add_kroneckerTMul'`: `(A₁ + A₂) ⊗ₖₜ[R] B = A₁ ⊗ₖₜ[R] B + A₂ ⊗ₖₜ[R] B`.
 * `Matrix.map_kronecker`: `(A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f` for multiplicative `f`.
+* `Matrix.mul_kronecker_mul_of_commute`: `(A * B) ⊗ₖ (C * D) = (A ⊗ₖ C) * (B ⊗ₖ D)` over a
+  noncommutative semiring when the entries of `B` commute with those of `C`.
 * `Matrix.mul_mul_apply_eq_sum_kronecker_transpose`: entrywise expansion of `A * X * B` as a sum
   weighted by `A ⊗ₖ Bᵀ`.
 * `Matrix.dotProduct_one_kronecker_mulVec`: the pairing for `1 ⊗ₖ A` is the sum of the
@@ -48,8 +52,12 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
   tensors `p ↦ a p.fst * b p.snd` factors.
 * `Matrix.commute_kronecker_one_one_kronecker`: over a commutative semiring, `A ⊗ₖ 1` and `1 ⊗ₖ B`
   commute.
-* `Matrix.kronecker_eq_kronecker_one_mul_one_kronecker`: over a commutative semiring,
+* `Matrix.kronecker_eq_kronecker_one_mul_one_kronecker`: over a semiring,
   `A ⊗ₖ B = (A ⊗ₖ 1) * (1 ⊗ₖ B)`.
+* `Matrix.IsUpperTriangular.kronecker`: the Kronecker product of two upper triangular matrices
+  is upper triangular for the lexicographic order.
+* `Matrix.IsUpperTriangular.kronecker_one_add_one_kronecker`: the Kronecker sum of two upper
+  triangular matrices is upper triangular for the lexicographic order.
 * `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
   the Kronecker product of the diagonal matrices of `ε` and `ε'`.
 
@@ -84,6 +92,18 @@ theorem map_kronecker {R S l m n p F : Type*} [Mul R] [Mul S] [FunLike F R S]
     [MulHomClass F R S] (A : Matrix l m R) (B : Matrix n p R) (f : F) :
     (A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f :=
   Matrix.ext fun ⟨i, k⟩ ⟨j, l⟩ ↦ map_mul f (A i j) (B k l)
+
+/-- The mixed-product property `(A * B) ⊗ₖ (C * D) = (A ⊗ₖ C) * (B ⊗ₖ D)` over a
+noncommutative semiring, when every entry of `B` commutes with every entry of `C`. Mathlib's
+`Matrix.mul_kronecker_mul` asks for a commutative semiring. -/
+theorem mul_kronecker_mul_of_commute {R l m n l' m' n' : Type*} [NonUnitalSemiring R]
+    [Fintype m] [Fintype m'] (A : Matrix l m R) (B : Matrix m n R) (C : Matrix l' m' R)
+    (D : Matrix m' n' R) (h : ∀ i j k p, Commute (B i j) (C k p)) :
+    (A * B) ⊗ₖ (C * D) = A ⊗ₖ C * B ⊗ₖ D := by
+  ext ⟨i, k⟩ ⟨j, p⟩
+  simp only [kronecker_apply, Matrix.mul_apply, Finset.sum_mul_sum, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun s _ ↦ Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [mul_assoc, ← mul_assoc (B s j), (h s j k r).eq, mul_assoc, mul_assoc]
 
 /-- Entrywise expansion of a two-sided matrix product `A * X * B` as a sum weighted by the
 Kronecker product `A ⊗ₖ Bᵀ`. -/
@@ -227,10 +247,37 @@ theorem commute_kronecker_one_one_kronecker {V W R : Type*} [DecidableEq V] [Dec
 
 /-- A Kronecker product of square matrices factors as `A ⊗ₖ B = (A ⊗ₖ 1) * (1 ⊗ₖ B)`. -/
 theorem kronecker_eq_kronecker_one_mul_one_kronecker {V W R : Type*} [DecidableEq V]
-    [DecidableEq W] [Fintype V] [Fintype W] [CommSemiring R] (A : Matrix V V R)
+    [DecidableEq W] [Fintype V] [Fintype W] [Semiring R] (A : Matrix V V R)
     (B : Matrix W W R) :
     A ⊗ₖ B = (A ⊗ₖ (1 : Matrix W W R)) * ((1 : Matrix V V R) ⊗ₖ B) := by
-  rw [← mul_kronecker_mul, mul_one, one_mul]
+  ext ⟨i, j⟩ ⟨k, l⟩
+  rw [Matrix.mul_apply, Fintype.sum_prod_type]
+  simp [Matrix.one_apply, ite_mul, mul_ite]
+
+/-- The Kronecker product of two upper triangular matrices is upper triangular for the
+lexicographic order on pairs of indices. -/
+theorem IsUpperTriangular.kronecker {α m n : Type*} [MulZeroClass α] [Preorder m]
+    [Preorder n] {A : Matrix m m α} {B : Matrix n n α} (hA : A.IsUpperTriangular)
+    (hB : B.IsUpperTriangular) : (reindex toLex toLex (A ⊗ₖ B)).IsUpperTriangular := by
+  intro i j (hji : j < i)
+  rw [reindex_apply, submatrix_apply, kroneckerMap_apply]
+  rcases Prod.Lex.lt_iff.mp hji with h | ⟨-, h'⟩
+  · exact mul_eq_zero_of_left (hA h) _
+  · exact mul_eq_zero_of_right _ (hB h')
+
+/-- The Kronecker sum `A ⊗ₖ 1 + 1 ⊗ₖ B` of two upper triangular matrices is upper triangular for
+the lexicographic order on pairs of indices. -/
+theorem IsUpperTriangular.kronecker_one_add_one_kronecker {α m n : Type*}
+    [NonUnitalNonAssocSemiring α] [One α] [Preorder m] [Preorder n] [DecidableEq m] [DecidableEq n]
+    {A : Matrix m m α} {B : Matrix n n α} (hA : A.IsUpperTriangular) (hB : B.IsUpperTriangular) :
+    (reindex toLex toLex
+      (A ⊗ₖ (1 : Matrix n n α) + (1 : Matrix m m α) ⊗ₖ B)).IsUpperTriangular := by
+  have h := (IsUpperTriangular.kronecker hA
+      (blockTriangular_one (b := id) : (1 : Matrix n n α).IsUpperTriangular)).add
+    (IsUpperTriangular.kronecker
+      (blockTriangular_one (b := id) : (1 : Matrix m m α).IsUpperTriangular) hB)
+  intro i j hij
+  simpa [reindex_apply, submatrix_apply] using h hij
 
 section
 
@@ -265,6 +312,12 @@ theorem pairSigns_apply (ε : R → ℤˣ) (ε' : C → ℤˣ) (r : R) (c : C) :
     pairSigns ε ε' (r, c) = ε r * ε' c :=
   (rfl)
 
+/-- Relabelling the rows along `f` and the columns along `g` relabels the pair signs. -/
+@[simp]
+theorem pairSigns_comp_prodMap {R' C' : Type*} (ε : R → ℤˣ) (ε' : C → ℤˣ) (f : R' → R)
+    (g : C' → C) : pairSigns ε ε' ∘ Prod.map f g = pairSigns (ε ∘ f) (ε' ∘ g) :=
+  (rfl)
+
 /-- Transposing the indices exchanges the two sign vectors. -/
 @[simp]
 theorem pairSigns_swap (ε : R → ℤˣ) (ε' : C → ℤˣ) (p : R × C) :
@@ -279,6 +332,11 @@ theorem pairSigns_neg_swap (ε : R → ℤˣ) (ε' : C → ℤˣ) (p : R × C) :
   obtain ⟨i, j⟩ := p
   simp
 
+/-- Negating the column signs negates the pair signs. -/
+@[simp]
+theorem pairSigns_neg_right (ε : R → ℤˣ) (ε' : C → ℤˣ) : pairSigns ε (-ε') = -pairSigns ε ε' :=
+  funext fun p ↦ (pairSigns_swap ε (-ε') p).symm.trans (pairSigns_neg_swap ε ε' p)
+
 /-- The diagonal matrix of the signs `pairSigns ε ε'` is the Kronecker product of the diagonal
 matrices of `ε` and of `ε'`. -/
 theorem diagonal_pairSigns {A : Type*} [NonAssocRing A] [DecidableEq R] [DecidableEq C]
@@ -291,3 +349,20 @@ theorem diagonal_pairSigns {A : Type*} [NonAssocRing A] [DecidableEq R] [Decidab
   rw [pairSigns_apply, Units.val_mul, Int.cast_mul]
 
 end TauCeti
+
+namespace Matrix
+
+open scoped Kronecker
+
+/-- Kronecker product as a biadditive map. -/
+def kroneckerAddMonoidHom {R m n : Type*}
+    {m' n' : Type*} [NonUnitalNonAssocSemiring R] :
+    Matrix m n R →+ Matrix m' n' R →+ Matrix (m × m') (n × n') R :=
+  LinearMap.toAddMonoidHom'.comp
+    (Matrix.kroneckerMapBilinear (LinearMap.mul ℕ R)).toAddMonoidHom
+
+@[simp] theorem kroneckerAddMonoidHom_apply {R m n : Type*}
+    {m' n' : Type*} [NonUnitalNonAssocSemiring R]
+    (A : Matrix m n R) (B : Matrix m' n' R) : kroneckerAddMonoidHom A B = A ⊗ₖ B := (rfl)
+
+end Matrix

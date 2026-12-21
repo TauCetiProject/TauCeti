@@ -521,6 +521,14 @@ theorem lineBundleClassMk_differentialForms
       LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 (-((n : ℤ) + 1)), inferInstance⟩ :=
   LineBundleClass.mk_eq_mk_iff.mpr ⟨b.differentialFormsIsoTwistingSheaf⟩
 
+include b in
+/-- The canonical bundle of smooth projective space represents the class of `𝒪(-n-1)`. -/
+theorem lineBundleClassMk_canonicalBundle [SmoothOfRelativeDimension n ((ℙ) ↘ Spec (.of R))] :
+    LineBundleClass.mk ((ℙ).canonicalBundle R n) =
+      LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 (-((n : ℤ) + 1)), inferInstance⟩ :=
+  LineBundleClass.mk_eq_mk_iff.mpr
+    ⟨eqToIso ((ℙ).canonicalBundle_obj R n) ≪≫ b.differentialFormsIsoTwistingSheaf⟩
+
 /-- **The degree of the canonical class of projective space.** Over a field, under the
 identification `Pic ℙ ≃ ℤ` by the twisting degree, the canonical class of `ℙ = Proj (Sym V)` with
 `dim V = n + 1 ≥ 2` is `-(n + 1)`. -/

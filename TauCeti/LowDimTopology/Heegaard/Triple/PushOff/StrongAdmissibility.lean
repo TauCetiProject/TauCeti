@@ -320,7 +320,7 @@ theorem stronglyAdmissible_pushOffTriple_iff (χ : Region → ℤ)
       by_contra hpos
       simp only [not_exists, not_lt, Int.cast_nonpos] at hpos
       refine hne (neg_eq_zero.mp (eq_zero_of_mem_triplyPeriodicDomains_pushOffTriple (neg_mem hP)
-        ?_ fun R => neg_nonneg.mpr (hpos R)))
+        ?_ (fun _ => neg_nonneg.mpr (hpos _)) fun _ => neg_nonneg.mpr (hpos _)))
       rw [Pi.neg_comp, hinl, neg_zero]
     · obtain ⟨r, hr⟩ := h _ (comp_inl_mem_periodicDomains_of_mem_triplyPeriodicDomains_pushOffTriple
         hP) hinl hidx

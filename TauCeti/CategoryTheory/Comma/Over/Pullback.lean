@@ -84,7 +84,8 @@ the base changes of `Y₁ ⟶ W₁` along `i₁` and of `Y₂ ⟶ W₂` along `i
 (`CategoryTheory.IsPullback.of_over_pullback_iso`).
 
 The map `CategoryTheory.Over.pullbackLeftMap` gives the underlying map of a base change written
-with the new base as the first factor.
+with the new base as the first factor. `CategoryTheory.Over.pullbackLeftMapIso` specializes
+this comparison to an isomorphism over the base.
 -/
 
 public section
@@ -166,6 +167,13 @@ theorem pullbackMapIso_inv_right :
   simp only [pullbackMapIso, Arrow.isoMk_inv_right]
 
 end
+
+/-- The map on underlying objects of slice base change is the corresponding pullback map. -/
+theorem pullback_map_left_eq_pullback_map {S T : C} (t : T ⟶ S) [HasPullbacksAlong t]
+    {X Y : Over S} (f : X ⟶ Y) :
+    ((Over.pullback t).map f).left =
+      pullback.map X.hom t Y.hom t f.left (𝟙 T) (𝟙 S) (by simp) (by simp) := by
+  apply pullback.hom_ext <;> simp [Over.pullback_map_left]
 
 section LeftOrdered
 
@@ -250,6 +258,58 @@ theorem pullbackRightPullbackFstIso_inv_naturality
     pullbackRightPullbackFstIso_hom_naturality X.hom Y.hom g p h.left h.w
 
 end LeftOrdered
+
+section RightIso
+
+variable {S : C} {Y Z : Over S} (e : Y ≅ Z) (T : Over S)
+  [HasPullback T.hom Y.hom] [HasPullback T.hom Z.hom]
+
+/-- An isomorphism in the over category induces an isomorphism between pullbacks with a
+fixed first leg. -/
+noncomputable def pullbackLeftMapIso :
+    Limits.pullback T.hom Y.hom ≅ Limits.pullback T.hom Z.hom := by
+  letI : IsIso (pullbackLeftMap T.hom e.hom) := by
+    rw [pullbackLeftMap_def]
+    infer_instance
+  exact asIso (pullbackLeftMap T.hom e.hom)
+
+/-- The forward comparison preserves the first pullback projection. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftMapIso_hom_fst :
+    (pullbackLeftMapIso e T).hom ≫ pullback.fst T.hom Z.hom = pullback.fst T.hom Y.hom := by
+  simp [pullbackLeftMapIso]
+
+/-- The second projection of the forward comparison uses the given isomorphism. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftMapIso_hom_snd :
+    (pullbackLeftMapIso e T).hom ≫ pullback.snd T.hom Z.hom =
+      pullback.snd T.hom Y.hom ≫ e.hom.left := by
+  simp [pullbackLeftMapIso]
+
+/-- The inverse comparison preserves the first pullback projection. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftMapIso_inv_fst :
+    (pullbackLeftMapIso e T).inv ≫ pullback.fst T.hom Y.hom = pullback.fst T.hom Z.hom := by
+  rw [Iso.inv_comp_eq, pullbackLeftMapIso_hom_fst]
+
+/-- The second projection of the inverse comparison uses the inverse isomorphism. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftMapIso_inv_snd :
+    (pullbackLeftMapIso e T).inv ≫ pullback.snd T.hom Y.hom =
+      pullback.snd T.hom Z.hom ≫ e.inv.left := by
+  rw [Iso.inv_comp_eq, pullbackLeftMapIso_hom_snd_assoc, ← Over.comp_left]
+  simp
+
+omit [HasPullback T.hom Y.hom] [HasPullback T.hom Z.hom] in
+/-- The comparison induced by an isomorphism of the second legs is natural in the first leg. -/
+@[reassoc]
+theorem pullbackLeftMapIso_hom_naturality [HasPullbacksAlong Y.hom] [HasPullbacksAlong Z.hom]
+    {T' : Over S} (f : T' ⟶ T) :
+    (pullbackLeftMapIso e T').hom ≫ ((Over.pullback Z.hom).map f).left =
+      ((Over.pullback Y.hom).map f).left ≫ (pullbackLeftMapIso e T).hom := by
+  apply pullback.hom_ext <;> simp [Over.pullback_map_left]
+
+end RightIso
 
 section Coherence
 

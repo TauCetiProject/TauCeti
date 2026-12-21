@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Order.Lattice
+public import TauCeti.Analysis.Normed.Order.Lattice.Basic
 import TauCeti.Algebra.Order.Module.Disjoint
 import TauCeti.Topology.Order.PointwiseLimit
 import TauCeti.Topology.Order.Squeeze

@@ -11,6 +11,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.GroupTheory.Perm.DomMulAct
+import Mathlib.SetTheory.Cardinal.NatCard
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Data.Multiset.Fintype
@@ -27,6 +28,9 @@ covering the range is weighted by its occurrence count.
 ## Main results
 
 * `Function.occCount_pos`: for a finite fiber, the count is positive exactly when it is nonempty.
+* `Function.card_occCount_pos_le`: a finite family has at most as many values of positive count
+  as indices.
+* `Function.occCount_of_subsingleton`: into a subsingleton, every count is the number of indices.
 * `Function.occCount_of_injective`: an injective function has count one on its range
   and zero outside.
 * `Function.occCount_le_of_comp`, `Function.occCount_lt_of_comp`: comparison along embeddings.
@@ -136,6 +140,20 @@ theorem occCount_of_notMem_range (f : X → S) (y : S) (h : y ∉ Set.range f) :
     occCount f y = 0 := by
   rw [occCount_eq_card_preimage, Set.preimage_singleton_eq_empty.mpr h]
   exact Nat.card_of_isEmpty
+
+/-- A family on a finite index type has at most as many values of positive occurrence count
+as there are indices. -/
+theorem card_occCount_pos_le [Finite X] (f : X → S) :
+    Nat.card {y // 0 < occCount f y} ≤ Nat.card X :=
+  -- The values of positive count are exactly the range of `f`.
+  (Nat.card_congr (Equiv.subtypeEquivRight fun y =>
+    (occCount_pos f y).trans Set.mem_range.symm)).trans_le (Finite.card_range_le f)
+
+/-- Into a type with at most one element, the single value occurs at every index. -/
+@[simp]
+theorem occCount_of_subsingleton [Subsingleton S] (f : X → S) (y : S) :
+    occCount f y = Nat.card X := by
+  rw [occCount_def, Nat.card_congr (Equiv.subtypeUnivEquiv fun _ => Subsingleton.elim _ _)]
 
 /-- An injective function gives occurrence count one precisely on its range. -/
 theorem occCount_of_injective (f : X → S) (hinj : Function.Injective f) (y : S)

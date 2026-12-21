@@ -18,7 +18,9 @@ the zeroth power is already zero.
 Nilpotence also pulls back along an injective map intertwining two endomorphisms
 (`Module.End.isNilpotent_of_comp_eq_comp`), and a nilpotent endomorphism whose kernels stop
 growing at the `ℓ`-th power is already killed by that power
-(`Module.End.pow_eq_zero_of_ker_pow_succ_le`).
+(`Module.End.pow_eq_zero_of_ker_pow_succ_le`). A nilpotent endomorphism with
+finitely generated kernel acts on a finitely generated module over a Noetherian ring
+(`Module.End.finite_of_pow_eq_zero_of_finite_ker`).
 -/
 
 public section
@@ -70,5 +72,31 @@ theorem pow_eq_zero_of_ker_pow_succ_le {f : End R M} (hf : IsNilpotent f) {ℓ :
       exact ih (by simpa [← mul_apply_eq_comp, ← pow_add, add_comm] using this)
   ext x
   exact hle k (by simp [pow_add, hk])
+
+end Module.End
+
+namespace Module.End
+
+variable {K V : Type*} [Ring K] [IsNoetherianRing K] [AddCommGroup V] [Module K V]
+
+/-- Over a Noetherian ring, a nilpotent endomorphism with finitely generated kernel acts on a
+finitely generated module. -/
+theorem finite_of_pow_eq_zero_of_finite_ker {f : Module.End K V} {n : ℕ} (hn : f ^ n = 0)
+    (hfin : Module.Finite K (LinearMap.ker f)) : Module.Finite K V := by
+  have hfg : ∀ k : ℕ, (LinearMap.ker (f ^ k)).FG := by
+    intro k
+    induction k with
+    | zero => rw [pow_zero, Module.End.one_eq_id, LinearMap.ker_id]; exact Submodule.fg_bot
+    | succ k ih =>
+      refine Submodule.fg_of_fg_map_of_fg_inf_ker f (s := LinearMap.ker (f ^ (k + 1))) ?_ ?_
+      · refine Submodule.FG.of_le ih ?_
+        rintro _ ⟨v, hv, rfl⟩
+        rw [SetLike.mem_coe, LinearMap.mem_ker, pow_succ, Module.End.mul_eq_comp,
+          LinearMap.comp_apply] at hv
+        exact hv
+      · exact Submodule.FG.of_le (Module.Finite.iff_fg.1 hfin) inf_le_right
+  have h := hfg n
+  rw [hn, LinearMap.ker_zero] at h
+  exact Module.finite_def.2 h
 
 end Module.End

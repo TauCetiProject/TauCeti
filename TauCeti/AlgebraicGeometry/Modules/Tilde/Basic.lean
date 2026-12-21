@@ -16,6 +16,7 @@ import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.RingTheory.Localization.Free
+import Mathlib.RingTheory.Spectrum.Prime.Module
 
 /-!
 # Exactness and base change of the sheaf associated with a module
@@ -27,6 +28,8 @@ a section of `M~` over an open subset `U` is a family of elements of the localiz
 
 If `M → N` is the localization of `M` away from `f`, the induced map `M~ ⟶ N~` is bijective
 on sections over every open contained in the basic open `D(f)`.
+Since the sections of `M~` over `D(f)` form the localization `M_f`, the restriction of `M~` to
+`D(f)` is zero exactly when every element of `M` is killed by a power of `f`.
 
 For a ring map `φ : R ⟶ S` and an `R`-module `M`, the pullback of the quasi-coherent sheaf `M~`
 along `Spec φ : Spec S ⟶ Spec R` is the sheaf associated with the base change `S ⊗_R M`:
@@ -55,12 +58,14 @@ base change of `M` along `R → Γ(Spec R, ⊤)`.
   injective maps `M~(U) ⟶ N~(U)` on sections;
 * `TauCeti.AlgebraicGeometry.preservesFiniteLimits_tildeFunctor`: the functor `M ↦ M~` preserves
   finite limits, hence (with its preservation of colimits) short exact sequences;
-* `TauCeti.AlgebraicGeometry.subsingleton_tilde_of_le_basicOpen_of_smul_eq_zero`: the sections of
-  `M~` over an open inside `D(f)` vanish when `f` annihilates `M`, and by
-  `TauCeti.AlgebraicGeometry.isZero_tilde_restrict_of_le_basicOpen_of_smul_eq_zero` the
-  restriction of `M~` to such an open is zero;
 * `TauCeti.AlgebraicGeometry.subsingleton_tilde_of_forall_notMem_support`: the sections of
   `M~` over `U` vanish when `U` misses the support of `M`;
+* `TauCeti.AlgebraicGeometry.isZero_tilde_restrict_basicOpen_iff`: `M~` restricts to zero on
+  `D(f)` exactly when every element of `M` is killed by a power of `f`, and
+  `TauCeti.AlgebraicGeometry.isZero_tilde_restrict_iSup_basicOpen_iff` is the version for a union
+  of basic opens; in particular, by
+  `TauCeti.AlgebraicGeometry.isZero_tilde_restrict_of_le_basicOpen_of_smul_eq_zero`, `M~`
+  restricts to zero on every open inside `D(f)` when `f` annihilates `M`;
 * `Scheme.Modules.tildeKernelIso`: the affine computation of ambient kernels of morphisms
   between quasicoherent sheaves, with `tildeKernelIso_hom_comp_ι` identifying the kernel inclusion;
 * `TauCeti.AlgebraicGeometry.bijective_tilde_map_app_of_le_basicOpen`: localization away from
@@ -130,6 +135,11 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.fromTildeΓ_val_app_toOpen_top
   simp only [homOfLE_refl, op_id]
   exact ConcreteCategory.congr_hom ((modulesSpecToSheaf.obj N).obj.map_id (.op ⊤)) m
 
+variable {R : CommRingCat.{u}} in
+/-- The unit of the tilde adjunction is the canonical map to global sections. -/
+theorem tilde_adjunction_unit :
+    (tilde.adjunction (R := R)).unit = tilde.toTildeΓNatIso.hom := rfl
+
 section Exactness
 
 variable {R : CommRingCat.{u}}
@@ -170,6 +180,20 @@ instance preservesFiniteLimits_tildeFunctor : PreservesFiniteLimits (tilde.funct
   exact ⟨((Functor.preservesFiniteColimits_iff_forall_exact_map_and_epi _).mp inferInstance
     S hS).1, inferInstanceAs (Mono (tilde.map S.f))⟩
 
+/-- The associated-sheaf functor on the spectrum of an unbundled ring is left exact. -/
+instance preservesFiniteLimits_tildeFunctor_commRingCatOf (S : Type u) [CommRing S] :
+    PreservesFiniteLimits (tilde.functor (.of S)) :=
+  -- As for `additive_tildeFunctor_commRingCatOf`, the bundled target avoids unification through
+  -- the coercion from `CommRingCat.of S`.
+  have h (A : CommRingCat.{u}) : PreservesFiniteLimits (tilde.functor A) := inferInstance
+  h (.of S)
+
+/-- The associated-sheaf functor on the spectrum of an unbundled ring is right exact. -/
+instance preservesFiniteColimits_tildeFunctor_commRingCatOf (S : Type u) [CommRing S] :
+    PreservesFiniteColimits (tilde.functor (.of S)) :=
+  have h (A : CommRingCat.{u}) : PreservesFiniteColimits (tilde.functor A) := inferInstance
+  h (.of S)
+
 /-- The kernel of a morphism of quasicoherent sheaves on a spectrum is the sheaf associated
 with the kernel of its map on global sections. The comparison uses the counit of
 `tilde.adjunction` and the canonical kernel comparison of the exact tilde functor. -/
@@ -198,31 +222,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.tildeKernelIso_hom_comp_ι
   erw [Iso.trans_hom, Category.assoc, kernel.mapIso_hom]
   simp only [kernel.lift_ι, PreservesKernel.iso_hom]
   exact kernelComparison_comp_ι_assoc _ _ _
-
-/-- If `f` annihilates the `R`-module `M`, the sections of `M~` over any open `W ⊆ D(f)` vanish:
-they are families of elements of the localizations `M_p` with `f ∉ p`, which are zero. -/
-theorem subsingleton_tilde_of_le_basicOpen_of_smul_eq_zero {M : ModuleCat.{u} R} (f : R)
-    (hf : ∀ m : M, f • m = 0) {W : (Spec R).Opens} (hW : W ≤ PrimeSpectrum.basicOpen f) :
-    Subsingleton Γ(tilde M, W) := by
-  refine ⟨fun s t ↦ Subtype.ext (funext fun p ↦ ?_)⟩
-  have : Subsingleton (LocalizedModule p.val.asIdeal.primeCompl M) :=
-    (IsLocalizedModule.subsingleton_iff p.val.asIdeal.primeCompl
-      (LocalizedModule.mkLinearMap _ _)).2
-      fun m ↦ ⟨f, (PrimeSpectrum.mem_basicOpen _ _).1 (hW p.property), hf m⟩
-  exact Subsingleton.elim _ _
-
-/-- If `f` annihilates the `R`-module `M`, then `M~` restricts to zero on any open `W ⊆ D(f)`:
-the restriction has the sections of `M~` over opens inside `W`, which vanish. -/
-theorem isZero_tilde_restrict_of_le_basicOpen_of_smul_eq_zero {M : ModuleCat.{u} R} (f : R)
-    (hf : ∀ m : M, f • m = 0) {W : (Spec R).Opens} (hW : W ≤ PrimeSpectrum.basicOpen f) :
-    IsZero ((tilde M).restrict W.ι) := by
-  rw [IsZero.iff_id_eq_zero]
-  refine Scheme.Modules.hom_ext _ _ fun V ↦ ?_
-  ext s
-  have := subsingleton_tilde_of_le_basicOpen_of_smul_eq_zero f hf
-    ((W.ι.image_le_opensRange V).trans (W.opensRange_ι.trans_le hW))
-  have := (Scheme.Modules.restrictAppIso W.ι (tilde M) V).addCommGroupIsoToAddEquiv.subsingleton
-  exact Subsingleton.elim _ _
 
 /-- If no point of an open `U` lies in the support of `M`, i.e. `M_p = 0` for every `p ∈ U`, the
 sections of `M~` over `U` vanish: they are families of elements of the localizations `M_p`,
@@ -300,6 +299,45 @@ theorem bijective_tilde_map_app_of_le_basicOpen {M N : ModuleCat.{u} R} (g : M �
   rw [← ha]
   exact (LocalizedModule.mk_cancel_common_left ⟨f ^ k, hfk⟩ ⟨h, hh⟩ n).symm
 
+/-- `M~` restricts to zero on the union of the basic opens `D(f i)` exactly when every element of
+`M` is killed by a power of each `f i`, the power depending on the element. -/
+theorem isZero_tilde_restrict_iSup_basicOpen_iff {ι : Type*} (f : ι → R) (M : ModuleCat.{u} R) :
+    IsZero ((tilde M).restrict (⨆ i, (Spec R).basicOpen ((Scheme.ΓSpecIso R).inv (f i))).ι) ↔
+      ∀ i, Module.IsTorsion' M (Submonoid.powers (f i)) := by
+  rw [Scheme.Modules.isZero_restrict_iff]
+  refine ⟨fun h i m ↦ ?_, fun h V hV ↦ subsingleton_tilde_of_forall_notMem_support fun p hp ↦ ?_⟩
+  -- Mathlib's instance `IsLocalizedModule.Away (f i) (tilde.toOpen M (basicOpen (f i))).hom`
+  -- identifies the sections of `M~` over `D(f i)` with the localization `M_{f i}`.
+  · obtain ⟨r, hr, hm⟩ := (IsLocalizedModule.subsingleton_iff (.powers (f i))
+      (tilde.toOpen M (PrimeSpectrum.basicOpen (f i))).hom).1
+      (h _ ((basicOpen_eq_of_affine (f i)).symm.trans_le
+        (le_iSup (fun i ↦ (Spec R).basicOpen ((Scheme.ΓSpecIso R).inv (f i))) i))) m
+    exact ⟨⟨r, hr⟩, hm⟩
+  · obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.1 (hV hp)
+    rw [basicOpen_eq_of_affine] at hi
+    have : Subsingleton (LocalizedModule.Away (f i) M) :=
+      LocalizedModule.subsingleton_iff.2 fun m ↦ (@h i m).elim fun r hr ↦ ⟨r, r.property, hr⟩
+    exact Set.disjoint_left.1 (LocalizedModule.subsingleton_iff_disjoint.1 this) hi
+
+/-- `M~` restricts to zero on the basic open `D(f)` exactly when every element of `M` is killed by
+a power of `f`, the power depending on the element. -/
+@[simp]
+theorem isZero_tilde_restrict_basicOpen_iff (f : R) (M : ModuleCat.{u} R) :
+    IsZero ((tilde M).restrict ((Spec R).basicOpen ((Scheme.ΓSpecIso R).inv f)).ι) ↔
+      Module.IsTorsion' M (Submonoid.powers f) := by
+  have hW : ⨆ _ : Unit, (Spec R).basicOpen ((Scheme.ΓSpecIso R).inv f) =
+      (Spec R).basicOpen ((Scheme.ΓSpecIso R).inv f) := iSup_const
+  have h := isZero_tilde_restrict_iSup_basicOpen_iff (fun _ : Unit ↦ f) M
+  rwa [hW, forall_const] at h
+
+/-- If `f` annihilates the `R`-module `M`, then `M~` restricts to zero on any open `W ⊆ D(f)`. -/
+theorem isZero_tilde_restrict_of_le_basicOpen_of_smul_eq_zero {M : ModuleCat.{u} R} (f : R)
+    (hf : ∀ m : M, f • m = 0) {W : (Spec R).Opens} (hW : W ≤ PrimeSpectrum.basicOpen f) :
+    IsZero ((tilde M).restrict W.ι) :=
+  (Scheme.Modules.isZero_restrict_iff _ _).2 fun V hV ↦ (Scheme.Modules.isZero_restrict_iff _ _).1
+    ((isZero_tilde_restrict_basicOpen_iff f M).2 fun m ↦ ⟨⟨f, Submonoid.mem_powers f⟩, hf m⟩) V
+    (hV.trans (hW.trans_eq (basicOpen_eq_of_affine f).symm))
+
 end Localization
 
 section BaseChange
@@ -356,6 +394,40 @@ def tildeFunctorCompPullbackIso :
       (Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ))).ofNatIsoRight
         (pushforwardCompModuleSpecΓFunctorIso φ))
     ((ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S)))
+
+/-- The pullback comparison is conjugate to the global-sections comparison for pushforward. -/
+theorem conjugateEquiv_tildeFunctorCompPullbackIso_inv :
+    conjugateEquiv
+        ((tilde.adjunction (R := R)).comp
+          (Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ)))
+        ((ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S)))
+        (tildeFunctorCompPullbackIso φ).inv =
+      (pushforwardCompModuleSpecΓFunctorIso φ).hom := by
+  let adj₁ := (tilde.adjunction (R := R)).comp
+    (Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ))
+  let adj₂ := (ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S))
+  let e := pushforwardCompModuleSpecΓFunctorIso φ
+  let adj' := adj₁.ofNatIsoRight e
+  have h₁ : conjugateEquiv adj₁ adj' (𝟙 _) = e.hom := by
+    apply NatTrans.ext
+    funext A
+    rw [conjugateEquiv_apply_app, NatTrans.id_app]
+    -- The transported adjunction has the same left functor and its unit is
+    -- the original unit followed by the comparison of right adjoints.
+    change (adj₁.ofNatIsoRight e).unit.app _ ≫ _ = _
+    simp only [Adjunction.ofNatIsoRight_unit, NatTrans.comp_app, Functor.whiskerLeft_app,
+      Category.assoc]
+    -- Naturality matches the right adjoints after reducing the local aliases for
+    -- the two composite functors in `e`.
+    erw [CategoryTheory.Functor.map_id, Category.id_comp, ← e.hom.naturality,
+      Adjunction.right_triangle_components_assoc]
+  have h₂ : conjugateEquiv adj' adj₂ (tildeFunctorCompPullbackIso φ).inv = 𝟙 _ := by
+    unfold tildeFunctorCompPullbackIso Adjunction.leftAdjointUniq
+    exact (conjugateEquiv adj' adj₂).apply_symm_apply _
+  change conjugateEquiv adj₁ adj₂ _ = e.hom
+  rw [← Category.comp_id (tildeFunctorCompPullbackIso φ).inv,
+    ← conjugateEquiv_comp adj₁ adj' adj₂, h₁, h₂, Category.comp_id]
+
 
 section AffineChart
 
@@ -582,6 +654,16 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓFunctor_map_bijectiv
 end Extensionality
 
 section GlobalSections
+
+/-- The section of the unit of an affine ring is the unit over every open. -/
+-- Match the section before simp normalizes the arguments of `tilde.toOpen`.
+@[simp↓]
+theorem tilde_toOpen_one (A : CommRingCat.{u}) (U : (Spec A).Opens) :
+    tilde.toOpen (ModuleCat.of A A) U (1 : A) = (1 : Γ(Spec A, U)) :=
+  -- At a point, tilde.toOpen evaluates via StructureSheaf.toOpenₗ and the inverse of
+  -- modulesSpecToSheafIso. For the ring as its own module the resulting LocalizedModule.mk
+  -- of 1 over 1 is definitionally Localization.mk 1 1.
+  Subtype.ext (funext fun _ ↦ Localization.mk_one)
 
 variable {R : CommRingCat.{u}}
 
