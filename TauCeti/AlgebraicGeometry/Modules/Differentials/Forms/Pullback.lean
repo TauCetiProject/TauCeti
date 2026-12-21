@@ -463,12 +463,15 @@ theorem differentialFormsToPushforward_app_apply (p : ℕ) (W : X.Opens)
   rw [differentialFormsToPushforward_def,
     Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply]
 
+/-- Pullback along the identity is the canonical identification
+`Ωᵖ_{X/R} ⟶ (𝟙 X)_* Ωᵖ_{X/R}`. -/
 @[simp] theorem differentialFormsToPushforward_id (p : ℕ) :
     differentialFormsToPushforward R (𝟙 X) p =
       (pushforwardId X).inv.app (differentialForms R (X ↘ Spec (.of R)) p) := by
   ext W s
-  rw [differentialFormsToPushforward_app_apply, differentialFormsPullbackHom_id]
-  exact Scheme.Hom.pullbackSections_id _ W s
+  rw [differentialFormsToPushforward_app_apply, differentialFormsPullbackHom_id,
+    Scheme.Modules.pushforwardId_inv_app_app]
+  exact (Scheme.Hom.pullbackSections_id _ W s).trans (ConcreteCategory.id_apply s).symm
 
 /-- Pullback of forms along a composite is successive pullback via `pushforwardComp`. -/
 theorem differentialFormsToPushforward_comp (f : X ⟶ Y) (g : Y ⟶ Z)
@@ -513,7 +516,7 @@ theorem differentialFormsToPushforward_app_top (p : ℕ)
       (Scheme.Modules.eqToHom_app_eqToHom_symm_app e W t))
   have hw := (congrArg (((Scheme.Modules.pullbackExteriorPowerComparison j p).app M).app
     (j ⁻¹ᵁ W)) hn).trans
-      (Scheme.Modules.pullbackExteriorPowerComparison_app_pullbackSections_mk j M W m)
+      (Scheme.Modules.pullbackExteriorPowerComparison_app_pullbackSections_mk M j W m)
   refine congrArg ((eqToHom (differentialForms_def R U p).symm).app (j ⁻¹ᵁ W)) ?_
   refine (congrArg (Scheme.Modules.Hom.app (X := U)
     ((SheafOfModules.exteriorPower U.sheaf p).map (cotangentMap R j)) (j ⁻¹ᵁ W)) hw).trans ?_

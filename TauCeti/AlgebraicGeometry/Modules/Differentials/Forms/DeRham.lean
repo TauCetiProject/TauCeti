@@ -65,10 +65,10 @@ variable (R : Type u) [CommRing R]
 with the algebraic differential `p`-forms `TauCeti.DeRham.Forms R Γ(X, U) p`. -/
 def differentialFormsSectionsEquiv (X : Scheme.{u}) [X.Over (Spec (.of R))]
     (U : X.affineOpens) (p : ℕ) :
-    letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
     TauCeti.DeRham.Forms R Γ(X, U) p ≃ₗ[Γ(X, U)]
       Γ(differentialForms R (X ↘ Spec (.of R)) p, U.val) :=
-  letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+  letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
   ((relativeDifferentialsSectionsEquiv R X U).exteriorPower p).trans
     (((X.relativeDifferentials R).exteriorPowerSectionsEquiv U.property p).trans
       (Scheme.Modules.sectionsLinearEquiv
@@ -78,16 +78,15 @@ def differentialFormsSectionsEquiv (X : Scheme.{u}) [X.Over (Spec (.of R))]
 sheaf wedge of sections of `Ω_{X/R}`. -/
 lemma differentialFormsSectionsEquiv_ιMulti (X : Scheme.{u}) [X.Over (Spec (.of R))]
     (U : X.affineOpens) (p : ℕ)
-    (ω : Fin p → letI : Algebra R Γ(X, U) :=
-        ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    (ω : Fin p → letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
       KaehlerDifferential R Γ(X, U)) :
-    letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
     differentialFormsSectionsEquiv R X U p (exteriorPower.ιMulti Γ(X, U) p ω) =
       (eqToHom (differentialForms_def R X p).symm).app U.val
         ((X.relativeDifferentials R).exteriorPowerSections U.val p
           (ModuleCat.exteriorPower.mk (fun k ↦
             relativeDifferentialsSectionsEquiv R X U (ω k)))) := by
-  let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+  let : Algebra R Γ(X, U) := X.algebraOfOver R U.val
   simp only [differentialFormsSectionsEquiv, LinearEquiv.trans_apply,
     LinearEquiv.exteriorPower_apply_ιMulti]
   -- The second composite uses the module of sections on the underlying open.
@@ -100,13 +99,13 @@ lemma differentialFormsSectionsEquiv_ιMulti (X : Scheme.{u}) [X.Over (Spec (.of
 corresponding wedge of universal differentials over `U`. -/
 theorem differentialFormsSectionsEquiv_elementary (X : Scheme.{u}) [X.Over (Spec (.of R))]
     (U : X.affineOpens) {p : ℕ} (c : Γ(X, U)) (v : Fin p → Γ(X, U)) :
-    letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
     differentialFormsSectionsEquiv R X U p (TauCeti.DeRham.elementary R c v) =
       c • (eqToHom (differentialForms_def R X p).symm).app U.val
         ((X.relativeDifferentials R).exteriorPowerSections U.val p
           (ModuleCat.exteriorPower.mk (fun k ↦
             (X.universalDerivation R).d (X := op U.val) (v k)))) := by
-  let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+  let : Algebra R Γ(X, U) := X.algebraOfOver R U.val
   rw [TauCeti.DeRham.elementary_def, map_smul, differentialFormsSectionsEquiv_ιMulti]
   simp only [relativeDifferentialsSectionsEquiv_D]
 
@@ -119,11 +118,10 @@ variable {U X : Scheme.{u}} [X.Over (Spec (.of R))] [U.Over (Spec (.of R))]
 `differentialFormsSectionsEquiv` with algebraic pullback along `j.appLE`. -/
 theorem differentialFormsToPushforward_app_sectionsEquiv
     (W : X.affineOpens) (V : U.affineOpens) (hVW : V.val ≤ j ⁻¹ᵁ W.val) (p : ℕ)
-    (ω : letI : Algebra R Γ(X, W) :=
-        ((X.baseRingToStructurePresheaf R).app (op W.val)).hom.toAlgebra
+    (ω : letI : Algebra R Γ(X, W) := X.algebraOfOver R W.val
       TauCeti.DeRham.Forms R Γ(X, W) p) :
-    letI : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W.val)).hom.toAlgebra
-    letI : Algebra R Γ(U, V) := ((U.baseRingToStructurePresheaf R).app (op V.val)).hom.toAlgebra
+    letI : Algebra R Γ(X, W) := X.algebraOfOver R W.val
+    letI : Algebra R Γ(U, V) := U.algebraOfOver R V.val
     letI : Algebra Γ(X, W) Γ(U, V) := (j.appLE W.val V.val hVW).hom.toAlgebra
     haveI : IsScalarTower R Γ(X, W) Γ(U, V) :=
       Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_appLE R j W.val V.val hVW
@@ -132,8 +130,8 @@ theorem differentialFormsToPushforward_app_sectionsEquiv
           (differentialFormsSectionsEquiv R X W p ω)) =
       differentialFormsSectionsEquiv R U V p
         (TauCeti.DeRham.pullback (IsScalarTower.toAlgHom R Γ(X, W) Γ(U, V)) p ω) := by
-  let : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W.val)).hom.toAlgebra
-  let : Algebra R Γ(U, V) := ((U.baseRingToStructurePresheaf R).app (op V.val)).hom.toAlgebra
+  let : Algebra R Γ(X, W) := X.algebraOfOver R W.val
+  let : Algebra R Γ(U, V) := U.algebraOfOver R V.val
   let : Algebra Γ(X, W) Γ(U, V) := (j.appLE W.val V.val hVW).hom.toAlgebra
   have : IsScalarTower R Γ(X, W) Γ(U, V) :=
     Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_appLE R j W.val V.val hVW
@@ -165,11 +163,10 @@ end Pushforward
 `differentialFormsSectionsEquiv` to algebraic pullback along the restriction of functions. -/
 theorem map_differentialFormsSectionsEquiv (X : Scheme.{u}) [X.Over (Spec (.of R))]
     {V U : X.affineOpens} (hVU : V.val ≤ U.val) (p : ℕ)
-    (ω : letI : Algebra R Γ(X, U) :=
-        ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    (ω : letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
       TauCeti.DeRham.Forms R Γ(X, U) p) :
-    letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
-    letI : Algebra R Γ(X, V) := ((X.baseRingToStructurePresheaf R).app (op V.val)).hom.toAlgebra
+    letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
+    letI : Algebra R Γ(X, V) := X.algebraOfOver R V.val
     letI : Algebra Γ(X, U) Γ(X, V) := (Scheme.Hom.appLE (𝟙 X) U.val V.val hVU).hom.toAlgebra
     haveI : IsScalarTower R Γ(X, U) Γ(X, V) :=
       Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_appLE R (𝟙 X) U.val V.val hVU
@@ -178,8 +175,9 @@ theorem map_differentialFormsSectionsEquiv (X : Scheme.{u}) [X.Over (Spec (.of R
       differentialFormsSectionsEquiv R X V p
         (TauCeti.DeRham.pullback (IsScalarTower.toAlgHom R Γ(X, U) Γ(X, V)) p ω) := by
   have h := differentialFormsToPushforward_app_sectionsEquiv R (𝟙 X) U V hVU p ω
-  rw [differentialFormsToPushforward_id] at h
-  -- The identity pushforward acts by the identity on sections, and `appLE (𝟙 X)` is restriction.
+  rw [differentialFormsToPushforward_id, Scheme.Modules.pushforwardId_inv_app_app] at h
+  -- The identity pushforward evaluates at the original open by definitional equality.
+  erw [ConcreteCategory.id_apply] at h
   exact h
 
 section GluedDifferential
@@ -192,7 +190,7 @@ private abbrev formsPresheaf (p : ℕ) :=
 
 private def affineD (p : ℕ) (U : X.affineOpens) :
     (formsPresheaf R X p).obj (op U.val) ⟶ (formsPresheaf R X (p + 1)).obj (op U.val) :=
-  letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+  letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
   letI := Scheme.Modules.sectionsBaseModule R (differentialForms R (X ↘ Spec (.of R)) p) U.val
   letI := Scheme.Modules.sectionsBaseModule R (differentialForms R (X ↘ Spec (.of R)) (p+1)) U.val
   let e := differentialFormsSectionsEquiv R X U p
@@ -206,9 +204,17 @@ private def affineD (p : ℕ) (U : X.affineOpens) :
 
 private lemma affineD_apply (p : ℕ) (U : X.affineOpens)
     (ω : Γ(differentialForms R (X ↘ Spec (.of R)) p, U.val)) :
-    letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
     (affineD R X p U).hom ω = differentialFormsSectionsEquiv R X U (p + 1)
-      (TauCeti.DeRham.d R Γ(X, U) p ((differentialFormsSectionsEquiv R X U p).symm ω)) := (rfl)
+      (TauCeti.DeRham.d R Γ(X, U) p ((differentialFormsSectionsEquiv R X U p).symm ω)) := by
+  let : Algebra R Γ(X, U) := X.algebraOfOver R U.val
+  let := Scheme.Modules.sectionsBaseModule R (differentialForms R (X ↘ Spec (.of R)) p) U.val
+  let := Scheme.Modules.sectionsBaseModule R (differentialForms R (X ↘ Spec (.of R)) (p + 1)) U.val
+  dsimp only [affineD, formsPresheaf, Scheme.Modules.sectionsBasePresheafFunctor]
+  rw [ModuleCat.hom_ofHom]
+  -- The restricted equivalences use the base modules on the section types.
+  erw [LinearEquiv.arrowCongr_apply, LinearEquiv.restrictScalars_apply,
+    LinearEquiv.restrictScalars_symm_apply]
 
 private def affineDifferential (p : ℕ) :
     (inducedFunctor (fun U : X.affineOpens ↦ U.val)).op ⋙ formsPresheaf R X p ⟶
@@ -216,10 +222,8 @@ private def affineDifferential (p : ℕ) :
   app U := affineD R X p U.unop
   naturality U V i := by
     let h : V.unop.val ≤ U.unop.val := leOfHom i.unop.hom
-    let : Algebra R Γ(X, U.unop.val) :=
-      ((X.baseRingToStructurePresheaf R).app (op U.unop.val)).hom.toAlgebra
-    let : Algebra R Γ(X, V.unop.val) :=
-      ((X.baseRingToStructurePresheaf R).app (op V.unop.val)).hom.toAlgebra
+    let : Algebra R Γ(X, U.unop.val) := X.algebraOfOver R U.unop.val
+    let : Algebra R Γ(X, V.unop.val) := X.algebraOfOver R V.unop.val
     ext (ω : Γ(differentialForms R (X ↘ Spec (.of R)) p, U.unop.val))
     symm
     dsimp only [Functor.comp_map, Functor.op_map, inducedFunctor_map]
@@ -267,13 +271,12 @@ lemma map_differentialFormsDApp (p : ℕ) {V W : X.Opens} (hVW : V ≤ W)
 `differentialFormsSectionsEquiv`. -/
 @[simp]
 theorem differentialFormsDApp_sectionsEquiv (U : X.affineOpens) (p : ℕ)
-    (ω : letI : Algebra R Γ(X, U) :=
-        ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    (ω : letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
       TauCeti.DeRham.Forms R Γ(X, U) p) :
-    letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
     differentialFormsDApp R X p U.val (differentialFormsSectionsEquiv R X U p ω) =
       differentialFormsSectionsEquiv R X U (p + 1) (TauCeti.DeRham.d R Γ(X, U) p ω) := by
-  let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+  let : Algebra R Γ(X, U) := X.algebraOfOver R U.val
   have he := TopCat.Sheaf.extend_hom_app (formsPresheaf R X p)
     ⟨_, Scheme.Modules.isSheaf_sectionsBasePresheafFunctor_obj R _⟩
     (X.isBasis_range_affineOpens) (affineDifferential R X p) U
@@ -289,7 +292,7 @@ theorem differentialFormsD_unique (p : ℕ)
       (Scheme.Modules.sectionsBasePresheafFunctor R).obj
         (differentialForms R (X ↘ Spec (.of R)) (p + 1)))
     (hφ : ∀ U : X.affineOpens,
-      letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+      letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
       ∀ ω : TauCeti.DeRham.Forms R Γ(X, U) p,
         (φ.app (op U.val)).hom (differentialFormsSectionsEquiv R X U p ω) =
           differentialFormsSectionsEquiv R X U (p + 1) (TauCeti.DeRham.d R Γ(X, U) p ω)) :
@@ -303,10 +306,10 @@ theorem differentialFormsD_unique (p : ℕ)
 
 /-- The inverse degree-zero identification sends a function to its elementary zero-form. -/
 lemma differentialFormsZeroIso_inv_app_eq_sectionsEquiv (U : X.affineOpens) (g : Γ(X, U)) :
-    letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
     (differentialFormsZeroIso R (X ↘ Spec (.of R))).inv.app U.val g =
       differentialFormsSectionsEquiv R X U 0 (TauCeti.DeRham.elementary R g ![]) := by
-  let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+  let : Algebra R Γ(X, U) := X.algebraOfOver R U.val
   let e := differentialFormsZeroIso R (X ↘ Spec (.of R))
   rw [differentialFormsSectionsEquiv_elementary]
   have h := differentialFormsZeroIso_hom_app_exteriorPowerSections_mk R X U.val (fun k : Fin 0 ↦
@@ -322,10 +325,9 @@ lemma differentialFormsZeroIso_inv_app_eq_sectionsEquiv (U : X.affineOpens) (g :
 
 /-- The degree-one identification agrees with the affine equivalence for differentials. -/
 lemma differentialFormsOneIso_hom_app_sectionsEquiv (U : X.affineOpens)
-    (ω : letI : Algebra R Γ(X, U) :=
-        ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    (ω : letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
       KaehlerDifferential R Γ(X, U)) :
-    letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
     (differentialFormsOneIso R X).hom.app U.val
       (differentialFormsSectionsEquiv R X U 1 (exteriorPower.ιMulti Γ(X, U) 1 ![ω])) =
         relativeDifferentialsSectionsEquiv R X U ω := by
@@ -341,7 +343,7 @@ lemma differentialFormsOneIso_hom_app_sectionsEquiv (U : X.affineOpens)
       (X.universalDerivation R).d (X := op W) f := by
   refine Scheme.Modules.sections_ext_of_isAffineOpen fun U hU hUW ↦ ?_
   let V : X.affineOpens := ⟨U, hU⟩
-  let : Algebra R Γ(X, V) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
+  let : Algebra R Γ(X, V) := X.algebraOfOver R U
   let g : Γ(X, V) := X.presheaf.map (homOfLE hUW).op f
   let e := differentialFormsZeroIso R (X ↘ Spec (.of R))
   rw [← Scheme.Modules.Hom.naturality_apply, map_differentialFormsDApp,
@@ -363,7 +365,7 @@ theorem differentialFormsD_comp_differentialFormsD (p : ℕ) :
     ⟨_, Scheme.Modules.isSheaf_sectionsBasePresheafFunctor_obj R _⟩ X.isBasis_range_affineOpens
   intro W
   ext ω
-  let : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W.val)).hom.toAlgebra
+  let : Algebra R Γ(X, W) := X.algebraOfOver R W.val
   obtain ⟨α, rfl⟩ := (differentialFormsSectionsEquiv R X W p).surjective ω
   -- Evaluate the composite and the zero morphism on the affine section.
   change differentialFormsDApp R X (p + 1) W.val
@@ -418,8 +420,8 @@ private lemma differentialFormsDApp_toPushforward_affine (p : ℕ) (W : X.affine
     (M := differentialForms R (U ↘ Spec (.of R)) (p + 1)) (V := j ⁻¹ᵁ W.val)
   intro V₁ hV₁ hVW
   let V : U.affineOpens := ⟨V₁, hV₁⟩
-  let : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W.val)).hom.toAlgebra
-  let : Algebra R Γ(U, V) := ((U.baseRingToStructurePresheaf R).app (op V.val)).hom.toAlgebra
+  let : Algebra R Γ(X, W) := X.algebraOfOver R W.val
+  let : Algebra R Γ(U, V) := U.algebraOfOver R V.val
   obtain ⟨α, hα⟩ := (differentialFormsSectionsEquiv R X W p).surjective ω
   refine (map_differentialFormsDApp R U p hVW
     ((differentialFormsToPushforward R j p).app W.val ω)).trans ?_
