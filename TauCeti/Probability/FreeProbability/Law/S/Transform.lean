@@ -126,8 +126,8 @@ theorem psiTransform_inv [IsFiniteMeasure μ] {ζ : ℂ} (hζ : ζ.im ≠ 0) :
     ring
   simp_rw [psiTransform_def, hterm]
   rw [integral_sub (integrable_const _) ((integrable_resolvent_of_im_ne_zero hζ).const_mul ζ),
-    integral_const_mul, resolventTransform_apply, integral_const, smul_neg, Complex.real_smul,
-    mul_one]
+    integral_const_mul, resolventTransform_apply]
+  simp
 
 /-- **Moment expansion of the ψ-transform.** For a finite measure `μ` concentrated on `[-r, r]`
 and `r |z| < 1`, `ψ_μ(z) = ∑_{n ≥ 0} (∫ xⁿ⁺¹ dμ) zⁿ⁺¹`. -/
@@ -275,13 +275,10 @@ private theorem taylorSeries_one_add_mul_dslope [IsFiniteMeasure μ] (hμ : IsCo
     rw [map_boxedSSeries]
     exact eq_boxedSSeries_of_subst_X_mul_eq _
       (by rw [hM, ← taylorSeries_psiTransform hμ, ← hT, hsubst])
-  have hg : (fun w ↦ (1 + w) * dslope χ 0 w) = ((fun _ ↦ (1 : ℂ)) + fun w ↦ w) * dslope χ 0 :=
-    rfl
-  rw [hg, taylorSeries_mul (f := (fun _ ↦ (1 : ℂ)) + fun w ↦ w) (g := dslope χ 0)
-    (analyticAt_const.add analyticAt_id) (hχ.dslope 0), hB,
-    taylorSeries_add (f := fun _ ↦ (1 : ℂ)) (g := fun w ↦ w) analyticAt_const analyticAt_id,
-    taylorSeries_const, taylorSeries_id, sSeries_eq_one_add_X_mul_boxedSSeries, map_mul, map_add,
-    map_one, map_X, map_one]
+  refine (taylorSeries_mul (f := (fun _ ↦ 1) + fun w ↦ w) (g := dslope χ 0)
+    (analyticAt_const.add analyticAt_id) (hχ.dslope 0)).trans ?_
+  rw [taylorSeries_add analyticAt_const analyticAt_id, hB, sSeries_eq_one_add_X_mul_boxedSSeries]
+  simp [M]
 
 /-- For an analytic inverse `χ` of the ψ-transform near `0`, `w ↦ (1 + w) χ(w) / w` has the formal
 S-series as its power series at `0`. -/
@@ -335,8 +332,7 @@ theorem taylorSeries_sTransform [IsFiniteMeasure μ] (hμ : IsCompact μ.support
     taylorSeries (μ.sTransform hμ₀) 0 = PowerSeries.map Complex.ofRealHom (μ.sSeries hμ₀) := by
   ext n
   rw [(hasFPowerSeriesAt_sTransform hμ hμ₀).coeff_taylorSeries,
-    FormalMultilinearSeries.coeff_ofScalars, coeff_map]
-  rfl
+    FormalMultilinearSeries.coeff_ofScalars, coeff_map, Complex.ofRealHom_eq_coe]
 
 /-- Near `0`, the S-series of a compactly supported finite measure of nonzero mean converges
 absolutely. -/
@@ -429,8 +425,7 @@ theorem sTransform_freeMulConv_eventuallyEq {ν : Measure ℝ} [IsProbabilityMea
 @[simp]
 theorem sTransform_dirac {c : ℝ} (hc : ∫ x, x ∂(dirac c) ≠ 0) (w : ℂ) :
     (dirac c).sTransform hc w = ((c⁻¹ : ℝ) : ℂ) := by
-  rw [sTransform_def, sSeries_dirac, evalAt_C]
-  rfl
+  rw [sTransform_def, sSeries_dirac, evalAt_C, Complex.coe_algebraMap]
 
 /-- **The S-transform of a dilation.** Dilating a measure of nonzero mean by a scalar `c ≠ 0`
 divides its S-transform by `c`: `S_{μ ∘ (c ·)⁻¹}(w) = c⁻¹ S_μ(w)`. -/
@@ -438,8 +433,8 @@ theorem sTransform_map_const_mul (hμ : ∫ x, x ∂μ ≠ 0) {c : ℝ} (hc : c 
     (μ.map (c * ·)).sTransform (by
       simpa using (integral_pow_map_const_mul μ c 1).trans_ne (by simpa using mul_ne_zero hc hμ))
       w = ((c⁻¹ : ℝ) : ℂ) * μ.sTransform hμ w := by
-  rw [sTransform_def, sSeries_map_const_mul μ hμ hc, ← smul_eq_C_mul, sTransform_def, evalAt_def,
-    evalAt_def, ← Complex.real_smul, ← tsum_const_smul'']
-  exact tsum_congr fun n ↦ by rw [coeff_smul, smul_eq_mul, mul_smul]
+  rw [sTransform_def, sSeries_map_const_mul μ hμ hc, sTransform_def, evalAt_def, evalAt_def,
+    ← tsum_mul_left]
+  exact tsum_congr fun n ↦ by simp [mul_assoc]
 
 end MeasureTheory.Measure
