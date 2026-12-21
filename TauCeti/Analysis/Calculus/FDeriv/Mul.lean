@@ -20,12 +20,10 @@ differentiating the square shows that every derivative of `f` anticommutes with 
 almost complex structures, `J(y)² = -1`, this says that `dJ(y) v` anticommutes with `J(y)`, that
 is, the derivatives of `J` are tangent to the space of almost complex structures.
 
-The file also records the chain rule for `Ring.inverse` along a family: where `f x` is a unit,
-`y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * df(x) v * (f x)⁻¹ʳ`
-(`HasFDerivAt.ringInverse`). Mathlib has the derivative of `Ring.inverse` itself and the
-differentiability of the composite, but not the composite's derivative.
-`HasFDerivAt.ringInverse_of_eventually_isUnit` proves the same derivative formula when
-`f` is unit-valued near `x` without assuming `HasSummableGeomSeries`.
+For a family `f` that is unit-valued near `x`, `HasFDerivAt.ringInverse_of_eventually_isUnit`
+gives the derivative `v ↦ -(f x)⁻¹ʳ * df(x) v * (f x)⁻¹ʳ` of `y ↦ (f y)⁻¹ʳ`.
+Under `HasSummableGeomSeries`, the unit group is open, so `HasFDerivAt.ringInverse` only
+requires that `f x` is a unit.
 
 A differentiable product with a differentiable right factor determines differentiability of
 the left factor at a point where the right factor has a right inverse
@@ -123,19 +121,6 @@ theorem HasFDerivAt.of_mul_right_of_mul_eq_one {𝕜 E 𝔸 : Type*} [Nontrivial
   simpa only [Pi.sub_def, sub_add_sub_cancel] using
     (he.symm.isLittleO.trans_isBigO hgo).add hder
 
-/-- **The derivative of the inverse along a family.** If `f` has derivative `f'` at `x` and
-`f x` is a unit, then `y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * f' v * (f x)⁻¹ʳ` at `x`. -/
-theorem HasFDerivAt.ringInverse {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
-    [HasSummableGeomSeries 𝔸] {f : E → 𝔸} {f' : E →L[𝕜] 𝔸} {x : E} (hf : HasFDerivAt f f' x)
-    (hx : IsUnit (f x)) :
-    HasFDerivAt (fun y ↦ (f y)⁻¹ʳ)
-      (-(ContinuousLinearMap.mulLeftRight 𝕜 𝔸 (f x)⁻¹ʳ (f x)⁻¹ʳ ∘L f')) x := by
-  obtain ⟨u, hu⟩ := hx
-  have hinv := hasFDerivAt_ringInverse (𝕜 := 𝕜) u
-  rw [hu] at hinv
-  simpa [← hu, Ring.inverse_unit, Function.comp_def] using hinv.comp x hf
-
 open Filter ContinuousLinearMap in
 /-- If `f` has derivative `f'` at `x` and `f y` is a unit for `y` near `x`, then
 `y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * f' v * (f x)⁻¹ʳ` at `x`.
@@ -153,6 +138,16 @@ theorem HasFDerivAt.ringInverse_of_eventually_isUnit {𝕜 E 𝔸 : Type*}
   ext v
   simp only [smul_apply, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, zero_sub, smul_eq_mul,
     neg_mul, neg_apply, comp_apply, mulLeftRight_apply, mul_assoc]
+
+/-- **The derivative of the inverse along a family.** If `f` has derivative `f'` at `x` and
+`f x` is a unit, then `y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * f' v * (f x)⁻¹ʳ` at `x`. -/
+theorem HasFDerivAt.ringInverse {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    [HasSummableGeomSeries 𝔸] {f : E → 𝔸} {f' : E →L[𝕜] 𝔸} {x : E} (hf : HasFDerivAt f f' x)
+    (hx : IsUnit (f x)) :
+    HasFDerivAt (fun y ↦ (f y)⁻¹ʳ)
+      (-(ContinuousLinearMap.mulLeftRight 𝕜 𝔸 (f x)⁻¹ʳ (f x)⁻¹ʳ ∘L f')) x :=
+  hf.ringInverse_of_eventually_isUnit (hf.continuousAt.eventually (Units.isOpen.eventually_mem hx))
 
 open ContinuousLinearMap in
 /-- Inverting a unit-valued solution exchanges the two coefficients in the Lax equation. -/
