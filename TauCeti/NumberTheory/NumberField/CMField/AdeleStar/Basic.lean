@@ -67,8 +67,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
 * `IsDedekindDomain.FiniteAdeleRing.finiteAdeleConj_finiteAdeleConj`,
   `NumberField.InfiniteAdeleRing.infiniteAdeleConj_infiniteAdeleConj`: the conjugations are
   involutions.
-* `IsDedekindDomain.FiniteAdeleRing.algebraMap_inv_two_add_star_algebraMap_inv_two`: the finite adele
-  `1/2` satisfies `1/2 + conj (1/2) = 1`.
+* `IsDedekindDomain.FiniteAdeleRing.algebraMap_inv_two_add_star_algebraMap_inv_two`: the finite
+  adele `1/2` satisfies `1/2 + conj (1/2) = 1`.
 * `IsDedekindDomain.FiniteAdeleRing.star_apply_conjPlace`: the components of the conjugate of a
   finite adele.
 * `IsDedekindDomain.FiniteAdeleRing.valued_star_apply`: the component of `conj a` at `w` has the

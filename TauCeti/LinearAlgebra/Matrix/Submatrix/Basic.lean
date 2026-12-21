@@ -133,8 +133,8 @@ theorem submatrix_mul_mul_submatrix {l m n o a b R : Type*} [Fintype m] [Fintype
   rw [submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_mul _ _ _ id _
     Function.bijective_id, submatrix_id_id]
 
-/-- **A product through a reindexed middle factor**: if the columns of `X`, both sides of `A` and the
-rows of `Y` are renumbered along the same equivalences, the product `X A Y` does not change. -/
+/-- **A product through a reindexed middle factor**: if the columns of `X`, both sides of `A` and
+the rows of `Y` are renumbered along the same equivalences, the product `X A Y` does not change. -/
 theorem submatrix_mul_reindex_mul_submatrix {l m n o m' n' R : Type*} [Fintype m] [Fintype n]
     [Fintype m'] [Fintype n'] [NonUnitalNonAssocSemiring R] (X : Matrix l m R) (A : Matrix m n R)
     (Y : Matrix n o R) (e : m ≃ m') (e' : n ≃ n') :

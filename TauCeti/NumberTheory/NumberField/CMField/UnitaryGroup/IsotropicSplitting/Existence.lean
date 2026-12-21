@@ -76,7 +76,8 @@ private theorem exists_nonempty_isotropicSplitting {ζ₄ ζ₇ : E} (h₄ : IsP
   obtain ⟨c, hc⟩ := IsCMField.exists_star_mul_self_eq_neg_one h₄ h₇
   obtain ⟨V₀⟩ := nonempty_of_isPrimitiveRoot h₄ h₇ s₀
   have hc' := IsCMField.coe_star_mul_self_eq_neg_one hc
-  have hε := IsDedekindDomain.FiniteAdeleRing.algebraMap_inv_two_add_star_algebraMap_inv_two (E := E)
+  have hε :=
+    IsDedekindDomain.FiniteAdeleRing.algebraMap_inv_two_add_star_algebraMap_inv_two (E := E)
   obtain rfl : Sum.elim (Sum.elim (1 : p → ℤˣ) (-1)) s₀ ∘ e.symm = s := by
     rw [← he, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
   -- Landherr's theorem carries `H_p ⊕ V₀`, renumbered along `e`, to `V`.
