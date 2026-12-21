@@ -127,6 +127,12 @@ theorem eq_of_mem_intrinsicInterior (C : FinitePolyhedralComplex h) {P Q : Set V
     (C.subset_of_mem_intrinsicInterior hP hQ hxP (intrinsicInterior_subset hxQ))
     (C.subset_of_mem_intrinsicInterior hQ hP hxQ (intrinsicInterior_subset hxP))
 
+/-- Every cell of a finite polyhedral complex has nonempty intrinsic interior. -/
+theorem intrinsicInterior_nonempty (C : FinitePolyhedralComplex h) {P : Set V}
+    (hP : P ∈ C.cells) : (intrinsicInterior ℝ P).Nonempty := by
+  have := h.finiteDimensional
+  exact (_root_.intrinsicInterior_nonempty (C.isConvexPolyhedron hP).convex).mpr (C.nonempty P hP)
+
 /-- The intrinsic interiors of distinct cells are disjoint. -/
 theorem disjoint_intrinsicInterior (C : FinitePolyhedralComplex h) {P Q : Set V}
     (hP : P ∈ C.cells) (hQ : Q ∈ C.cells) (hne : P ≠ Q) :
