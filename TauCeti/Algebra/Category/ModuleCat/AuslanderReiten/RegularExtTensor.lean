@@ -212,7 +212,7 @@ section SourceAction
 variable {S : ShortComplex (ModuleCat.{max u v} A)} (hS : S.ShortExact)
   [Module.Finite A S.X₁] [Module.Projective A S.X₁]
   [Module.Finite A S.X₂] [Module.Projective A S.X₂]
-  {B : Type*} [Ring B] (ρ : B →+* (End S.X₃)ᵐᵒᵖ)
+  {B : Type*} [Semiring B] (ρ : B →+* (End S.X₃)ᵐᵒᵖ)
 
 include hS in
 /-- Over any commutative ring `R` over which `A` is an algebra, the comparison formed over `ℤ`
@@ -277,6 +277,15 @@ private theorem sourceActionRegularExtTensorHom_lTensorLeft {M M' : ModuleCat.{m
   rw [BalancedTensorProduct.lTensorLeft_apply]
   exact sourceActionRegularExtTensorHom_lTensor ρ g 1 z
 
+end SourceAction
+
+section SourceActionFunctor
+
+variable {S : ShortComplex (ModuleCat.{max u v} A)} (hS : S.ShortExact)
+  [Module.Finite A S.X₁] [Module.Projective A S.X₁]
+  [Module.Finite A S.X₂] [Module.Projective A S.X₂]
+  {B : Type*} [Ring B] (ρ : B →+* (End S.X₃)ᵐᵒᵖ)
+
 /-- **`Ext¹_A(X, -)` is tensoring with the bimodule `Ext¹_A(X, A)`.** If `X` has a projective
 resolution `0 → P₁ → P₀ → X → 0` with `P₀` and `P₁` finitely generated and `B` acts on `X`, then
 `Ext¹_A(X, A)` is a `(B, A)`-bimodule and `Ext¹_A(X, A) ⊗_A - ≅ Ext¹_A(X, -)` as functors from left
@@ -311,6 +320,6 @@ def extWithSourceActionFunctorAdjunction :
   (BalancedTensorProduct.bimodLeftHomAdjunction B A _).ofNatIsoLeft
     (bimodLeftFunctorRegularExtIso hS ρ)
 
-end SourceAction
+end SourceActionFunctor
 
 end TauCeti
