@@ -966,7 +966,7 @@ theorem exists_ne_zero_forall_notMem_fourierMultiplierCLM_eq_zero [Nontrivial V]
   -- A nonzero vector on the unit ball is a nonzero element of `L²`.
   obtain ⟨v, hv⟩ := exists_ne (0 : F)
   obtain ⟨g, hg⟩ : ∃ g : Lp F 2 (volume : Measure V), g ≠ 0 :=
-    ⟨indicatorConstLp 2 (Metric.isOpen_ball (x := (0 : V)) (ε := 1)).measurableSet
+    ⟨indicatorConstLp 2 (Metric.isOpen_ball (x := (0 : V)) (ε := 1)).nullMeasurableSet
       measure_ball_lt_top.ne v, fun h ↦ (TauCeti.indicatorConstLp_eq_zero_iff.1 h).elim
         (Metric.measure_ball_pos volume (0 : V) one_pos).ne' hv⟩
   -- Some block of `g` is nonzero, since the blocks reconstruct `g`.
