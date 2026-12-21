@@ -54,8 +54,9 @@ theorem nonempty_linearEquiv [I.IsTwoSided] (p : OrientedString I) :
       StringModule hm hle p.property) :=
   StringModule.nonempty_linearEquiv_of_mk_eq_mk hm hle (mk_surjective (mk p)).choose_spec
 
+-- Apply this before `StringModule.finrank` exposes the chosen representative.
 /-- The dimension depends only on the length of the class. -/
-@[simp]
+@[simp high]
 theorem finrank_stringModule [Nontrivial k] (s : StringClass I) :
     Module.finrank k (s.stringModule hm hle) = s.length + 1 := by
   refine (StringModule.finrank hm hle (mk_surjective s).choose.property).trans ?_
