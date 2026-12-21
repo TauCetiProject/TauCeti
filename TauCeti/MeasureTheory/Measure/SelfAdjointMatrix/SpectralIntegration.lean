@@ -32,7 +32,10 @@ tests of the ordered eigenvalues.
 
 Weighting Frobenius volume by a function of the ordered eigenvalues weights the chamber factor of
 this decomposition by the same function, with an unchanged constant
-(`exists_withDensity_comp_orderedEigenvalues_eq_smul_map`). Conversely,
+(`exists_withDensity_comp_orderedEigenvalues_eq_smul_map`). For a probability law with such a
+density the constant is fixed by the total mass, so the law is `n!` times a known measure on the
+chamber, times Haar probability on the frames
+(`eq_map_prod_haarProb_of_withDensity_eq_smul_restrict`). Conversely,
 `map_orderedEigenvalues_map_selfAdjointConj_diagonal` recovers a measure carried by the decreasing
 tuples as the ordered eigenvalue law of its pushforward under `(d, U) ↦ U diag(d) U⋆`, which is
 measurable by `measurable_selfAdjointConj_selfAdjointDiagonal`.
@@ -362,6 +365,38 @@ theorem exists_withDensity_comp_orderedEigenvalues_eq_smul_map :
       (hh.comp continuous_orderedEigenvalues.measurable).aemeasurable,
     withDensity_congr_ae hpull, ← prod_withDensity_left hh,
     ← withDensity_mul _ measurable_vandermonde_weight hh, Pi.mul_def]
+
+/-- **A probability law with a spectral density, in spectral coordinates.** Let `μ` be a
+probability measure on self-adjoint matrices with density `h` of the ordered eigenvalues against
+Frobenius volume, and let `M` be a measure on `Fin n → ℝ` giving the strictly decreasing chamber
+mass `1 / n!`. If weighting Lebesgue measure on the chamber by `h` times the absolute Vandermonde
+determinant, to power one over the reals and two over the complexes, gives a multiple of `M` on the
+chamber, then `μ` is the law of `U diag(λ) U⋆` for independent `λ`, distributed as `n!` times `M`
+on the chamber, and `U` with Haar probability law. -/
+theorem eq_map_prod_haarProb_of_withDensity_eq_smul_restrict
+    {μ : Measure Herm} [IsProbabilityMeasure μ] {h : (Fin n → ℝ) → ℝ≥0∞} (hh : Measurable h)
+    (hμ : μ = volume.withDensity fun A ↦ h (orderedEigenvalues A)) {M : Measure (Fin n → ℝ)}
+    (hM : M chamber = (n.factorial : ℝ≥0∞)⁻¹) {C : ℝ≥0∞}
+    (hC : ((volume.restrict chamber).withDensity fun d ↦
+      ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜) * h d) = C • M.restrict chamber) :
+    μ = (((n.factorial : ℝ≥0∞) • M.restrict chamber).prod (haarProb Frames)).map
+      fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
+  obtain ⟨c, -, hspec⟩ := exists_withDensity_comp_orderedEigenvalues_eq_smul_map (n := n) (𝕜 := 𝕜)
+  have hΦ := measurable_selfAdjointConj_selfAdjointDiagonal (n := n) (𝕜 := 𝕜)
+  have hμ' : μ = (c * C) • ((M.restrict chamber).prod (haarProb Frames)).map
+      fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
+    rw [hμ, hspec h hh, hC, Measure.prod_smul_left, Measure.map_smul _ hΦ.aemeasurable, smul_smul]
+  -- Both sides are probability measures and the chamber has mass `1 / n!`.
+  have hmass : c * C * (n.factorial : ℝ≥0∞)⁻¹ = 1 := by
+    have h1 := congrArg (· univ) hμ'
+    simp only [measure_univ, smul_apply, smul_eq_mul, Measure.map_apply hΦ MeasurableSet.univ,
+      preimage_univ, ← univ_prod_univ, Measure.prod_prod, Measure.restrict_apply_univ, hM,
+      mul_one] at h1
+    exact h1.symm
+  have hcC : c * C = n.factorial := by
+    rw [← one_mul (n.factorial : ℝ≥0∞), ← hmass, mul_assoc, ENNReal.inv_mul_cancel
+      (by exact_mod_cast n.factorial_ne_zero) (ENNReal.natCast_ne_top _), mul_one]
+  rw [hμ', hcC, Measure.prod_smul_left, Measure.map_smul _ hΦ.aemeasurable]
 
 end Measure
 

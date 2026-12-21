@@ -113,14 +113,9 @@ private theorem eq_map_prod_haarProb_of_eq_withDensity
   set β : ℝ := (finrank ℝ 𝕜 : ℝ) with hβdef
   have hβ : 0 < β := Nat.cast_pos.mpr finrank_pos
   have hZ : 0 < hermiteBetaPartition β n := hermiteBetaPartition_pos hβ n
-  let Φ (p : (Fin n → ℝ) × unitaryGroup (Fin n) 𝕜) :
-      selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜) :=
-    selfAdjointConj p.2 (selfAdjointDiagonal p.1)
-  have hΦ : Measurable Φ := measurable_selfAdjointConj_selfAdjointDiagonal
   -- The density is a function of the ordered eigenvalues.
   let h (d : Fin n → ℝ) : ℝ≥0∞ := ENNReal.ofReal (K * rexp (-(β * n / 4) * ∑ i, d i ^ 2))
   have hh : Measurable h := by fun_prop
-  obtain ⟨c, -, hspec⟩ := exists_withDensity_comp_orderedEigenvalues_eq_smul_map (n := n) (𝕜 := 𝕜)
   -- Weighting the chamber by the density gives a multiple of the Hermite ensemble there.
   have hchamber : ((volume.restrict {x | StrictAnti x}).withDensity fun d ↦
       ENNReal.ofReal (|(vandermonde d).det| ^ finrank ℝ 𝕜) * h d) =
@@ -134,24 +129,10 @@ private theorem eq_map_prod_haarProb_of_eq_withDensity
     rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
     congr 1
     field_simp
-  have hμ' : μ = (c * ENNReal.ofReal (K * hermiteBetaPartition β n)) •
-      (((hermiteBetaEnsemble β n).restrict {x | StrictAnti x}).prod
-        (haarProb (unitaryGroup (Fin n) 𝕜))).map Φ := by
-    rw [← smul_smul, ← Measure.map_smul _ hΦ.aemeasurable, ← Measure.prod_smul_left, ← hchamber,
-      ← hspec h hh, hμ]
-    simp only [h, sum_orderedEigenvalues_sq]
-  -- Both sides are probability measures and the chamber has mass `1 / n!`.
-  have hmass : c * ENNReal.ofReal (K * hermiteBetaPartition β n) * (n ! : ℝ≥0∞)⁻¹ = 1 := by
-    have h1 := congrArg (· univ) hμ'
-    simp only [measure_univ, smul_apply, smul_eq_mul, Measure.map_apply hΦ MeasurableSet.univ,
-      preimage_univ, ← univ_prod_univ, Measure.prod_prod, Measure.restrict_apply_univ,
-      hermiteBetaEnsemble_setOf_strictAnti hβ n, mul_one] at h1
-    exact h1.symm
-  have hC : c * ENNReal.ofReal (K * hermiteBetaPartition β n) = n ! := by
-    rw [← one_mul (n ! : ℝ≥0∞), ← hmass, mul_assoc,
-      ENNReal.inv_mul_cancel (by exact_mod_cast n.factorial_ne_zero) (ENNReal.natCast_ne_top _),
-      mul_one]
-  rw [hμ', hC, Measure.prod_smul_left, Measure.map_smul _ hΦ.aemeasurable]
+  refine eq_map_prod_haarProb_of_withDensity_eq_smul_restrict hh ?_
+    (hermiteBetaEnsemble_setOf_strictAnti hβ n) hchamber
+  rw [hμ]
+  simp only [h, sum_orderedEigenvalues_sq]
 
 /-- The ordered eigenvalues of `U diag(λ) U⋆`, with `λ` distributed as `n!` times the Hermite
 beta ensemble on the strictly decreasing chamber, have that law. -/

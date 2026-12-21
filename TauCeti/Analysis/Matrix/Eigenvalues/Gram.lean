@@ -17,8 +17,9 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 The decreasing eigenvalues of the row and column Gram matrices of a rectangular matrix are
 the squares of its singular values, up to the dimension of the corresponding Gram matrix.
 This includes zero eigenvalues when the two Gram matrices have different sizes or the
-rectangular matrix is rank deficient. Equivalently, the characteristic polynomials of the Gram
-matrices are the products of the factors `X - σᵢ²`.
+rectangular matrix is rank deficient. So the decreasing eigenvalues of the larger Gram matrix are
+those of the smaller one followed by zeros. Equivalently, the characteristic polynomials of the
+Gram matrices are the products of the factors `X - σᵢ²`.
 -/
 
 public section
@@ -81,6 +82,20 @@ theorem sq_singularValues_eq_eigenvalues₀ (A : Matrix m n 𝕜) :
       (isHermitian_mul_conjTranspose_self A).eigenvalues₀ i :=
   ⟨fun i ↦ (eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues A i).symm,
     fun i ↦ (eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues A i).symm⟩
+
+/-- **Row and column Gram eigenvalues.** The decreasing eigenvalues of the row Gram matrix `A Aᴴ`
+are those of the column Gram matrix `Aᴴ A`, followed by zeros: below `card n` both are the squared
+singular values of `A`, and the singular values of index at least `card n` vanish. -/
+theorem eigenvalues₀_mul_conjTranspose_self_eq_dite (A : Matrix m n 𝕜)
+    (i : Fin (Fintype.card m)) :
+    (isHermitian_mul_conjTranspose_self A).eigenvalues₀ i =
+      if hi : (i : ℕ) < Fintype.card n then
+        (isHermitian_conjTranspose_mul_self A).eigenvalues₀ ⟨i, hi⟩
+      else 0 := by
+  rw [eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues]
+  split_ifs with hi
+  · rw [eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues]
+  · rw [LinearMap.singularValues_of_finrank_le _ (by simpa using hi), sq, zero_mul]
 
 omit [DecidableEq m] in
 /-- A lower bound for the scaled squared length of `Xv`, relative to that of `v`,

@@ -15,7 +15,8 @@ A rectangular standard complex Ginibre matrix is invariant under multiplication 
 unitaries on either side. More generally, rectangular matrices with orthonormal rows on the left
 and orthonormal columns on the right send it to the standard law in the target shape. Its Gram
 matrix therefore has a unitary-conjugation-invariant law and obeys orthonormal compression.
-Transpose and conjugate transpose swap the Ginibre dimensions; the companion Gram matrix
+Transpose swaps the dimensions of the real and of the complex Ginibre law, and so does conjugate
+transpose in the complex case; the companion Gram matrix
 `Xᴴ * X` has the Gaussian Gram law with dimension and sample size exchanged.
 The proofs use the proper complex Gaussian covariance transformation under the vectorized
 matrix map `X ↦ U * X * V`. The invariance is stated both as equality of pushforward measures
@@ -34,6 +35,14 @@ open MeasureTheory ProbabilityTheory Matrix
 open scoped ComplexOrder Kronecker
 
 namespace TauCeti.Probability
+
+/-- Transposing a real Ginibre matrix swaps its row and column dimensions: the entries of the
+transpose are the same independent standard Gaussians, relabelled. -/
+@[simp]
+theorem map_transpose_ginibreReal (m n : ℕ) :
+    (ginibreReal m n).map Matrix.transpose = ginibreReal n m := by
+  obtain ⟨hindep, hlaw⟩ := (hasLaw_ginibreReal_iff (X := id)).1 (HasLaw.id (μ := ginibreReal m n))
+  exact (hasLaw_ginibreReal_iff.2 ⟨hindep.precomp Prod.swap_injective, fun i j ↦ hlaw j i⟩).map_eq
 
 /-- Transposing a complex Ginibre matrix swaps its row and column dimensions. -/
 @[simp]
@@ -138,6 +147,12 @@ namespace ProbabilityTheory
 open TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {m n : ℕ}
+
+/-- Transposing a real Ginibre random matrix swaps its row and column dimensions. -/
+theorem HasLaw.transpose_ginibreReal {X : Ω → Matrix (Fin m) (Fin n) ℝ}
+    (hX : HasLaw X (ginibreReal m n) P) :
+    HasLaw (fun ω ↦ (X ω)ᵀ) (ginibreReal n m) P :=
+  (HasLaw.mk (by fun_prop) (map_transpose_ginibreReal m n)).comp hX
 
 /-- Transposing a complex Ginibre random matrix swaps its row and column dimensions. -/
 theorem HasLaw.transpose_ginibreComplex {X : Ω → Matrix (Fin m) (Fin n) ℂ}
