@@ -92,6 +92,9 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
   `TauCeti.SymmetricFunction.jackHallInner_of_of_of_ne`,
   `TauCeti.SymmetricFunction.jackHallInner_one`: `⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)`, different
   degrees are orthogonal, and the value `α = 1` is the Hall inner product.
+* `TauCeti.SymmetricFunction.jackHallInner_psumOrZero_mul_left`,
+  `TauCeti.SymmetricFunction.mul_jackHallInner_skew_psumOrZero_left`: multiplication by `p_r` and
+  `α p_r^⊥` are adjoint for the `α`-scalar product.
 * `TauCeti.SymmetricFunction.isSymm_jackHallInner`,
   `TauCeti.SymmetricFunction.nondegenerate_jackHallInner`,
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_jackHallInner`: the `α`-scalar product is
@@ -342,6 +345,24 @@ theorem jackHallInner_one : jackHallInner R 1 = hallInner R :=
 /-- **The `α`-scalar product is a symmetric bilinear form.** -/
 theorem isSymm_jackHallInner (α : R) : (jackHallInner R α).IsSymm :=
   isSymm_weightedHallInner _
+
+/-- **The adjoint of multiplication by a power sum for the `α`-scalar product**:
+`⟨p_r x, y⟩_α = α ⟨x, p_r^⊥ y⟩_α`, also for `r = 0`, where both sides vanish. -/
+theorem jackHallInner_psumOrZero_mul_left (α : R) (r : ℕ) (x y : SymmetricFunction R) :
+    jackHallInner R α (psumOrZero R r * x) y =
+      α * jackHallInner R α x (skew R (psumOrZero R r) y) := by
+  obtain rfl | hr := eq_or_ne r 0
+  · simp
+  · rw [psumOrZero_of_ne_zero R hr, jackHallInner_def,
+      weightedHallInner_of_stablePsum_mul_left _ hr]
+
+/-- **The adjoint of skewing by a power sum for the `α`-scalar product**:
+`α ⟨p_r^⊥ x, y⟩_α = ⟨x, p_r y⟩_α`, also for `r = 0`, where both sides vanish. -/
+theorem mul_jackHallInner_skew_psumOrZero_left (α : R) (r : ℕ) (x y : SymmetricFunction R) :
+    α * jackHallInner R α (skew R (psumOrZero R r) x) y =
+      jackHallInner R α x (psumOrZero R r * y) := by
+  rw [(isSymm_jackHallInner α).eq x, jackHallInner_psumOrZero_mul_left,
+    (isSymm_jackHallInner α).eq y]
 
 /-- **The `α`-scalar product is nondegenerate when `α` is a non-zero-divisor.** -/
 theorem nondegenerate_jackHallInner {α : R} (hα : α ∈ nonZeroDivisors R) :

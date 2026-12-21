@@ -69,6 +69,9 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
   `f^⊥ g = 0` when `m < n`, and `f^⊥ g` is its component in degree `m - n`.
 * `TauCeti.SymmetricFunction.exists_forall_skew_of_eq_zero`: `f^⊥ g = 0` for every `f` of large
   enough degree.
+* `TauCeti.SymmetricFunction.skew_psumOrZero_of_eq_zero_of_lt`,
+  `TauCeti.SymmetricFunction.exists_forall_skew_psumOrZero_eq_zero`: `p_r^⊥ f = 0` for `f` of degree
+  less than `r`, and every symmetric function is killed by `p_r^⊥` for all large `r`.
 * `TauCeti.SymmetricFunction.equivFinsuppOfBasisLeft_comul`,
   `TauCeti.SymmetricFunction.comul_eq_sum_tmul_skew`: the coefficient of `s_μ ⊗ ·` in `Δ x` is
   `s_μ^⊥ x`, so `Δ x = ∑_μ s_μ ⊗ s_μ^⊥ x`.
@@ -79,7 +82,8 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
 * `TauCeti.SymmetricFunction.skew_apply_mul`: the Leibniz rule `f^⊥(g h) = ∑ (f₁^⊥ g)(f₂^⊥ h)`.
 * `TauCeti.SymmetricFunction.skew_apply_mul_of_isPrimitiveElem`,
   `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul`: skewing by a primitive element, such as
-  a positive power sum `p_n`, is a derivation.
+  a positive power sum `p_n`, is a derivation; `TauCeti.SymmetricFunction.skew_psumOrZero_mul`
+  is the case of a power sum `p_r` with `r = 0` allowed.
 * `TauCeti.SymmetricFunction.skew_apply_of_isPrimitiveElem`: `f^⊥ p = ε(f) p + ⟨f, p⟩` for a
   primitive `p`.
 * `TauCeti.SymmetricFunction.skew_comp_mulLeft_sub_mulLeft_comp_skew`: for primitive `f` and `p`,
@@ -195,6 +199,12 @@ theorem skew_of_of_eq_zero_of_lt {n m : ℕ} (f : stableSymmetricSubmodule R n)
     (g : stableSymmetricSubmodule R m) (h : m < n) : skew R (of _ n f) (of _ m g) = 0 :=
   DirectSum.ext fun _ => skew_of_of_apply_eq_zero f g (by omega)
 
+/-- **Skewing a homogeneous function by a power sum of larger degree gives zero**: `p_r^⊥ f = 0`
+for `f` of degree `n < r`. -/
+theorem skew_psumOrZero_of_eq_zero_of_lt {n r : ℕ} (f : stableSymmetricSubmodule R n)
+    (h : n < r) : skew R (psumOrZero R r) (of _ n f) = 0 := by
+  rw [psumOrZero_of_ne_zero R (Nat.ne_zero_of_lt h), skew_of_of_eq_zero_of_lt _ _ h]
+
 /-- **Skewing a homogeneous function gives its component of degree `m - n`**: for `f` of degree
 `n` and `g` of degree `m`, the component of `f^⊥ g` in degree `m - n`, placed back in `Λ_R`, is
 `f^⊥ g`. -/
@@ -222,6 +232,16 @@ theorem exists_forall_skew_of_eq_zero (g : SymmetricFunction R) :
     obtain ⟨N', hN'⟩ := hg'
     exact ⟨max N N', fun n hn f => by
       rw [map_add, hN n (le_of_max_le_left hn), hN' n (le_of_max_le_right hn), add_zero]⟩
+
+/-- **Skewing by power sums of large degree vanishes**: every symmetric function `x` has an `N`
+such that `p_r^⊥ x = 0` for every `r ≥ N`. -/
+theorem exists_forall_skew_psumOrZero_eq_zero (x : SymmetricFunction R) :
+    ∃ N, ∀ r, N ≤ r → skew R (psumOrZero R r) x = 0 := by
+  obtain ⟨N, hN⟩ := exists_forall_skew_of_eq_zero x
+  refine ⟨N, fun r hr => ?_⟩
+  obtain rfl | hr0 := eq_or_ne r 0
+  · simp
+  · rw [psumOrZero_of_ne_zero R hr0, hN r hr]
 
 /-- **Skewing a homogeneous symmetric function, in Schur coordinates**: for `f` of degree `r` and
 `g` of degree `m = n + r`, `f^⊥ g = ∑_ν ⟨g, f s_ν⟩ s_ν`, the sum running over the partitions `ν`
@@ -336,6 +356,15 @@ theorem skew_of_stablePsum_apply_mul {n : ℕ} (hn : n ≠ 0) (g h : SymmetricFu
     skew R (of _ n (stablePsum R hn)) (g * h) =
       skew R (of _ n (stablePsum R hn)) g * h + g * skew R (of _ n (stablePsum R hn)) h :=
   skew_apply_mul_of_isPrimitiveElem (isPrimitiveElem_of_stablePsum R hn) g h
+
+/-- **Skewing by a power sum is a derivation**: `p_r^⊥ (x y) = (p_r^⊥ x) y + x (p_r^⊥ y)`. This is
+`TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul` with `r = 0` allowed. -/
+theorem skew_psumOrZero_mul (r : ℕ) (x y : SymmetricFunction R) :
+    skew R (psumOrZero R r) (x * y) =
+      skew R (psumOrZero R r) x * y + x * skew R (psumOrZero R r) y := by
+  obtain rfl | hr := eq_or_ne r 0
+  · simp
+  · rw [psumOrZero_of_ne_zero R hr, skew_of_stablePsum_apply_mul]
 
 /-- **Skewing a primitive element**: if `p` is primitive, then `f^⊥ p = ε(f) p + ⟨f, p⟩`, since
 `⟨p, f k⟩ = ⟨f ⊗ k, 1 ⊗ p + p ⊗ 1⟩ = ε(f) ⟨k, p⟩ + ⟨f, p⟩ ε(k)`. -/

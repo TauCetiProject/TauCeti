@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.RepresentationTheory.Symmetric.Stable.PDeriv
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Homogeneous
@@ -161,9 +162,6 @@ theorem stableLaplaceBeltrami_apply (α : R) {N : ℕ} {x : SymmetricFunction R}
           (psumOrZero R r * skew R (psumOrZero R r) x)) := by
   rw [stableLaplaceBeltrami_eq_truncated α hx, truncated_apply]
 
-private theorem algebraMap_inv_two_mul_two : algebraMap ℚ R 2⁻¹ * 2 = 1 := by
-  rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul, inv_mul_cancel₀ two_ne_zero, map_one]
-
 omit [Algebra ℚ R] in
 /-- The products `p_r p_s` in the definition of `□(α)`, grouped by `r + s`. -/
 private theorem sum_sum_psumOrZero_mul_skew {N : ℕ} {x : SymmetricFunction R}
@@ -237,7 +235,8 @@ theorem stableLaplaceBeltrami_mul (α : R) {N : ℕ} {x y : SymmetricFunction R}
     exact sum_congr rfl fun r _ => by ring
   rw [h₁, h₂, h₃]
   simp only [smul_mul_assoc, mul_smul_comm, add_mul, mul_add, smul_add, smul_smul,
-    mul_right_comm _ α (2 : R), algebraMap_inv_two_mul_two, ← mul_assoc, one_mul]
+    mul_right_comm _ α (2 : R), algebraMap_inv_mul_ofNat (K := ℚ) (A := R) two_ne_zero,
+    ← mul_assoc, one_mul]
   abel
 
 /-- **The value on a power sum**:
@@ -272,21 +271,6 @@ theorem stableLaplaceBeltrami_of_stablePsum (α : R) {n : ℕ} (hn : n ≠ 0) :
   ring
 
 /-! ### Self-adjointness -/
-
-/-- `⟨p_r x, y⟩_α = α ⟨x, p_r^⊥ y⟩_α`, also for `r = 0`, where both sides vanish. -/
-private theorem jackHallInner_psumOrZero_mul_left (α : R) (r : ℕ) (x y : SymmetricFunction R) :
-    jackHallInner R α (psumOrZero R r * x) y =
-      α * jackHallInner R α x (skew R (psumOrZero R r) y) := by
-  obtain rfl | hr := eq_or_ne r 0
-  · simp
-  · rw [psumOrZero_of_ne_zero R hr, jackHallInner_def,
-      weightedHallInner_of_stablePsum_mul_left _ hr]
-
-private theorem mul_jackHallInner_skew_psumOrZero_left (α : R) (r : ℕ) (x y : SymmetricFunction R) :
-    α * jackHallInner R α (skew R (psumOrZero R r) x) y =
-      jackHallInner R α x (psumOrZero R r * y) := by
-  rw [(isSymm_jackHallInner α).eq x, jackHallInner_psumOrZero_mul_left,
-    (isSymm_jackHallInner α).eq y]
 
 private theorem jackHallInner_truncated (α : R) (N : ℕ) (x y : SymmetricFunction R) :
     jackHallInner R α (truncated α N x) y = jackHallInner R α x (truncated α N y) := by
@@ -342,7 +326,7 @@ private theorem X_sq_mul_pderiv_X_pow (i : Fin d) (k : ℕ) :
       (k : MvPolynomial (Fin d) R) * X i ^ (k + 1) := by
   obtain _ | k := k
   · simp
-  · simp [Derivation.leibniz_pow]
+  · rw [Derivation.leibniz_pow, pderiv_X_self, Nat.add_sub_cancel, nsmul_eq_mul, smul_eq_mul]
     ring
 
 /-- The second-order part of the operator in one of the `d` variables, doubled:
@@ -486,8 +470,8 @@ private theorem two_nsmul_sum_sum_Ioi_demazure
       MvPolynomial (Fin d) R) =
         specialization R d (skew R (psumOrZero R (r + 1)) x) * X i ^ (r + 1 + 1) by
           rw [Nat.add_sub_cancel]; ring,
-      demazure_mul_of_rename_eq h (isSymmetric_specialization _ _ _), demazure_X_left_pow]
-    rfl
+      demazure_mul_of_rename_eq h (isSymmetric_specialization _ _ _), demazure_X_left_pow,
+      Nat.add_sub_cancel]
   rw [sum_congr rfl fun i _ => sum_congr rfl (hpair i),
     sum_sum_psumOrZero_mul_skew hx, map_sum, ← sum_add_distrib]
   simp_rw [sum_comm (t := range N), ← mul_sum]
@@ -530,7 +514,7 @@ theorem specialization_stableLaplaceBeltrami (α : R) (d : ℕ) (x : SymmetricFu
   rw [stableLaplaceBeltrami_apply α hx, map_smul, ← sub_eq_zero]
   suffices h : (2 : R) • (laplaceBeltrami α (specialization R d x) -
       ((d : R) - 1) • ∑ i, X i * pderiv i (specialization R d x)) = specialization R d _ by
-    rw [← h, smul_smul, algebraMap_inv_two_mul_two, one_smul, sub_self]
+    rw [← h, smul_smul, algebraMap_inv_mul_ofNat two_ne_zero, one_smul, sub_self]
   rw [ofNat_smul_eq_nsmul, smul_sub, laplaceBeltrami_apply, smul_add, smul_comm 2 α,
     two_nsmul_sum_X_sq_mul_hasseDeriv hx, two_nsmul_sum_sum_Ioi_demazure hx, hE, hC]
   simp only [map_add, map_smul]
