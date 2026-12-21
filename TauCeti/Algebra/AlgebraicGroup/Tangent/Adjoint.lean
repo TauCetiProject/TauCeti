@@ -304,15 +304,6 @@ theorem tangentPoint_mul_dualNumberConstantPoint_mul
     (S := WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)))
     (by simpa only [SemiconjBy] using Derivation.dualNumberConstantPoint_mul_tangentPoint y g) _ _
 
-/-- The tangent vector of a point with fixed constant component is uniquely determined. -/
-theorem _root_.WithConv.tangentPoint_mul_dualNumberConstantPoint_injective
-    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
-    Function.Injective (fun x : Derivation R A (Bialgebra.CounitAlgebra R A B) ↦
-      (derivationMulEquivTangentKer R A B (.ofAdd x)).val * dualNumberConstantPoint R A B g) := by
-  intro x y h
-  exact Multiplicative.ofAdd.injective ((derivationMulEquivTangentKer R A B).injective
-    (Subtype.ext (mul_right_cancel h)))
-
 end Derivation
 
 open TauCeti WithConv TrivSqZeroExt

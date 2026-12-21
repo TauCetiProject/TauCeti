@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint
-public import TauCeti.Algebra.Group.Hom.LiftThrough
+public import TauCeti.Algebra.Group.Hom.Lift.Through
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Orbit
 import TauCeti.Algebra.Group.Semiconj
 

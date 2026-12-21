@@ -502,25 +502,6 @@ lemma dualNumberConstantPoint_apply (g : WithConv (A →ₐ[R] Bialgebra.CounitA
     (dualNumberConstantPoint R A B g).ofConv x = TrivSqZeroExt.inl (g.ofConv x) := by
   simp [dualNumberConstantPoint, AlgHom.mapValue_apply]
 
-/-- The first component of the constant dual-number point of `g` is `g`. -/
-lemma fstHom_comp_dualNumberConstantPoint
-    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
-    (TrivSqZeroExt.fstHom R (Bialgebra.CounitAlgebra R A B)
-        (Bialgebra.CounitAlgebra R A B)).toLinearMap ∘ₗ
-        (dualNumberConstantPoint R A B g).ofConv.toLinearMap =
-      g.ofConv.toLinearMap := by
-  ext x
-  simp
-
-/-- The second component of the constant dual-number point of `g` is `0`. -/
-lemma sndHom_comp_dualNumberConstantPoint
-    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
-    (TrivSqZeroExt.sndHom (Bialgebra.CounitAlgebra R A B)
-        (Bialgebra.CounitAlgebra R A B)).restrictScalars R ∘ₗ
-        (dualNumberConstantPoint R A B g).ofConv.toLinearMap = 0 := by
-  ext x
-  simp
-
 @[simp]
 lemma dualNumberReduction_dualNumberConstantPoint
     (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
@@ -573,6 +554,32 @@ lemma _root_.WithConv.sndHom_comp_mapValue_inlAlgHom (g : WithConv (A →ₐ[R] 
   simp [AlgHom.mapValue_apply]
 
 end InclusionComponents
+
+section ConstantPointComponents
+
+variable (R A B : Type*) [CommSemiring R] [Semiring A] [Bialgebra R A]
+  [CommSemiring B] [Algebra R B]
+
+/-- The first component of the constant dual-number point of `g` is `g`. -/
+lemma fstHom_comp_dualNumberConstantPoint
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (TrivSqZeroExt.fstHom R (Bialgebra.CounitAlgebra R A B)
+        (Bialgebra.CounitAlgebra R A B)).toLinearMap ∘ₗ
+        (dualNumberConstantPoint R A B g).ofConv.toLinearMap =
+      g.ofConv.toLinearMap := by
+  rw [dualNumberConstantPoint_def]
+  exact WithConv.fstHom_comp_mapValue_inlAlgHom g
+
+/-- The second component of the constant dual-number point of `g` is `0`. -/
+lemma sndHom_comp_dualNumberConstantPoint
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (TrivSqZeroExt.sndHom (Bialgebra.CounitAlgebra R A B)
+        (Bialgebra.CounitAlgebra R A B)).restrictScalars R ∘ₗ
+        (dualNumberConstantPoint R A B g).ofConv.toLinearMap = 0 := by
+  rw [dualNumberConstantPoint_def]
+  exact WithConv.sndHom_comp_mapValue_inlAlgHom g
+
+end ConstantPointComponents
 
 section Hopf
 
@@ -694,6 +701,15 @@ noncomputable def derivationMulEquivTangentKer :
     · simp only [MulMemClass.mk_mul_mk]
       rw [snd_convMul_apply h₁ h₂ a]
       simp
+
+/-- The tangent vector of a point with fixed constant component is uniquely determined. -/
+theorem _root_.WithConv.tangentPoint_mul_dualNumberConstantPoint_injective
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    Function.Injective (fun x : Derivation R A (Bialgebra.CounitAlgebra R A B) ↦
+      (derivationMulEquivTangentKer R A B (.ofAdd x)).val * dualNumberConstantPoint R A B g) := by
+  intro x y h
+  exact Multiplicative.ofAdd.injective ((derivationMulEquivTangentKer R A B).injective
+    (Subtype.ext (mul_right_cancel h)))
 
 variable (R A B) in
 /-- Membership in the tangent subgroup: a dual-number point lies in `tangentKer` iff
