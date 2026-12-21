@@ -19,7 +19,8 @@ ring along the reduction `O → O / ϖ O`, which is constant on the open cosets 
 (`TauCeti.isLocallyConstant_of_ker_eq_span`).
 
 Conversely, a locally constant character with values in a nontrivial monoid with zero makes the
-units of `R`, where it is nonzero, a closed and open set (`IsLocallyConstant.isClopen_setOf_isUnit`).
+units of `R`, where it is nonzero, a closed and open set
+(`IsLocallyConstant.isClopen_setOf_isUnit`).
 
 ## References
 
