@@ -11,7 +11,6 @@ public import TauCeti.Probability.Distributions.Steinhaus.Moment
 public import TauCeti.MeasureTheory.Function.Lp.PiLp
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Transport
 public import TauCeti.Probability.Distributions.Rademacher.Realization
-public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 
 /-!

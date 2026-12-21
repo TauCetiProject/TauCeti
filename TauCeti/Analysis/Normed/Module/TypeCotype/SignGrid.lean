@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.PiLp.L1SignEmbedding
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Sum
+public import TauCeti.Probability.RandomSums.CoefficientLaw
 import Mathlib.Data.Nat.Log
 
 /-!
