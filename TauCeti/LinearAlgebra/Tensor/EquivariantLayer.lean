@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Algebra.Module.LinearMap.Equivariant
+public import TauCeti.RepresentationTheory.FunLeft
 
 /-!
 # Permutation-equivariant linear layers on tensors
 
 An order-`k` tensor over a semiring is a function on `k`-tuples of labels in `Fin n`.
-The operator `TauCeti.tensorPerm` relabels every coordinate by the same permutation `σ`.
-These operators form a left action (`TauCeti.tensorPerm_one`, `TauCeti.tensorPerm_mul`).
+The representation `TauCeti.tensorPerm` relabels every coordinate by the same permutation `σ`.
+At a tuple `a`, the relabelled tensor has value `x (σ.symm ∘ a)` (`TauCeti.tensorPerm_apply`).
 Relabelling sends the coordinate vector at `a` to the one at `σ ∘ a` (`TauCeti.tensorPerm_single`).
 
 Over a commutative semiring, `TauCeti.equivariantMaps` is the submodule of linear maps
@@ -38,14 +38,16 @@ section
 
 variable (K : Type*) [Semiring K] (n k : ℕ) (σ : Equiv.Perm (Fin n))
 
-/-- Relabel an order-`k` tensor by `σ`, pulling its argument back along `σ.symm`. -/
-def tensorPerm : ((Fin k → Fin n) → K) →ₗ[K] ((Fin k → Fin n) → K) :=
-  DistribMulAction.toModuleEnd K _ (DomMulAct.mk σ.symm)
+/-- The representation of label permutations on order-`k` tensors by inverse translation. -/
+def tensorPerm : Representation K (Equiv.Perm (Fin n)) ((Fin k → Fin n) → K) :=
+  (Representation.trivial K (Equiv.Perm (Fin n)) K).funLeft (Fin k → Fin n)
 
 /-- Relabelling by `σ` is the domain action of its inverse on tensor functions. -/
 theorem tensorPerm_apply_eq_smul (x : (Fin k → Fin n) → K) :
     tensorPerm K n k σ x = DomMulAct.mk σ.symm • x := by
-  rw [tensorPerm, DistribMulAction.toModuleEnd_apply, DistribSMul.toLinearMap_apply]
+  funext a
+  rw [tensorPerm, Representation.funLeft_trivial_apply, DomMulAct.smul_apply,
+    Equiv.symm_apply_apply, Equiv.Perm.inv_def]
 
 /-- Evaluation of a relabelled tensor at a tuple. -/
 @[simp]
@@ -53,18 +55,6 @@ theorem tensorPerm_apply (x : (Fin k → Fin n) → K) (a : Fin k → Fin n) :
     tensorPerm K n k σ x a = x (σ.symm ∘ a) := by
   simp only [tensorPerm_apply_eq_smul, DomMulAct.smul_apply, Equiv.symm_apply_apply,
     Pi.smul_def, Equiv.Perm.smul_def, Function.comp_def]
-
-/-- Relabelling by the identity permutation fixes every tensor. -/
-@[simp]
-theorem tensorPerm_one : tensorPerm K n k 1 = LinearMap.id := by
-  -- Keep the action bundled so that simp applies map_one.
-  simp [tensorPerm, ← Equiv.Perm.inv_def, -DistribMulAction.toModuleEnd_apply, Module.End.one_eq_id]
-
-/-- Relabelling by `σ * τ` applies `τ` first and then `σ`. -/
-theorem tensorPerm_mul (τ : Equiv.Perm (Fin n)) :
-    tensorPerm K n k (σ * τ) = tensorPerm K n k σ ∘ₗ tensorPerm K n k τ := by
-  simp only [tensorPerm, ← Equiv.Perm.inv_def, mul_inv_rev, DomMulAct.mk_mul, map_mul,
-    Module.End.mul_eq_comp]
 
 /-- Relabelling sends a tensor supported at `a` to the corresponding tensor at `σ ∘ a`. -/
 -- Simplify the single before evaluating the resulting tensor at a tuple.
