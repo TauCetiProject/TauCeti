@@ -231,10 +231,8 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_transl
   -- On every closed ball the translates of the `u'ₖ` and of the `uₖ` eventually have the same
   -- germs, so the convergence and the masses pass to the translates of the `uₖ`.
   have hgerm (S : ℝ) := hφ.tendsto_atTop.eventually (hgerm' S)
-  refine ⟨φ, Z, v, m, hφ, hZ, hcard, hv, hvper, TendstoLocallyUniformlyOn.congr_eventually hconv
-    fun x _ ↦ (((hgerm (1 + dist x 0)).prod_mk (ball_mem_nhds x one_pos)).mono fun q hq ↦
-      congrArg e (hq.1 q.2 (ball_subset_closedBall (ball_subset_ball' le_rfl hq.2))).eq_of_nhds
-        ).filter_mono (prod_mono le_rfl nhdsWithin_le_nhds), hvfl, hint_v, hδm,
+  refine ⟨φ, Z, v, m, hφ, hZ, hcard, hv, hvper, hconv.congr_of_eventually_eqOn_closedBall 0
+    fun S ↦ (hgerm S).mono fun n hn y hy ↦ congrArg e (hn y hy).eq_of_nhds, hvfl, hint_v, hδm,
     fun z hz ↦ (hm z hz).mono fun ε hε ↦ hε.congr' ?_, hmE⟩
   exact (hgerm (ε + dist z 0)).mono fun n hn ↦ setIntegral_congr_fun measurableSet_ball
     fun y hy ↦ ω.floerEnergyDensity_congr_of_eventuallyEq _ _

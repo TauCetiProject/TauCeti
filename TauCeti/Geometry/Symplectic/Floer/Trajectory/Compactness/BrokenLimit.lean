@@ -998,10 +998,8 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_trans
       -- germs.
       have hgerm' (S : ℝ) := hψ'.tendsto_atTop.eventually (hgerm S)
       exact ⟨ψ', hψ', Z, v, γs, γe, hZ, hcard, hvC1, hvper,
-        hconv.congr_eventually fun x _ ↦ (((hgerm' (1 + dist x 0)).prod_mk
-          (ball_mem_nhds x one_pos)).mono fun q hq ↦ congrArg e (hq.1 q.2
-            (ball_subset_closedBall (ball_subset_ball' le_rfl hq.2))).eq_of_nhds).filter_mono
-          (prod_mono le_rfl nhdsWithin_le_nhds),
+        hconv.congr_of_eventually_eqOn_closedBall 0 fun S ↦
+          (hgerm' S).mono fun n hn y hy ↦ congrArg e (hn y hy).eq_of_nhds,
         hvfl, hvint, hvE, hγs, hUs, hps, hγe, hUe, hpe⟩)
     fun i _ ψ ψ' hψ' ⟨Z, v, γs, γe, hZ, hcard, hvC1, hvper, hconv, hrest⟩ ↦
       ⟨Z, v, γs, γe, hZ, hcard, hvC1, hvper, hconv.comp_tendsto hψ'.tendsto_atTop, hrest⟩
