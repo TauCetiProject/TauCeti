@@ -14,9 +14,10 @@ For the adic filtration on the regular module, the Rees module uses polynomial v
 and the Rees algebra uses polynomials. After quotienting by the action of the ideal,
 `Ideal.ReesModuleQuotient.regularEquiv` identifies the module with the ring acting on
 itself by multiplication. This lets one apply graded module results to the ring while
-keeping the same homogeneous coordinates. The theorem
-`Ideal.ReesModuleQuotient.regularEquiv_mem_quotientPiece_iff` identifies the degree
-submodules on the two sides.
+keeping the same homogeneous coordinates. The theorems
+`Ideal.ReesModuleQuotient.regularEquiv_mem_quotientPiece_iff` and
+`Ideal.ReesModuleQuotient.regularEquiv_symm_mem_grade_iff` transport degree membership
+in both directions.
 
 The comparison uses `Ideal.Filtration.AssociatedGraded.stableFiltrationTopEquiv` between
 the two direct sums. The coefficient and inclusion formulas identify the projections
@@ -115,5 +116,13 @@ theorem regularEquiv_mem_quotientPiece_iff {n : ℕ} {x : I.ReesModuleQuotient (
     exact ⟨_, hy⟩
   · rintro ⟨y, rfl⟩
     exact ⟨_, (regularEquiv_of n y).symm⟩
+
+/-- The inverse regular module comparison preserves and reflects membership in each degree. -/
+@[simp]
+theorem regularEquiv_symm_mem_grade_iff {n : ℕ} {q : I.ReesQuotient} :
+    (regularEquiv I).symm q ∈ grade I ⊤ n ↔
+      q ∈ TauCeti.GradedAlgebra.quotientPiece (reesAlgebra.grade I)
+        (I.map (algebraMap R (reesAlgebra I))) n := by
+  rw [← regularEquiv_mem_quotientPiece_iff, LinearEquiv.apply_symm_apply]
 
 end Ideal.ReesModuleQuotient
