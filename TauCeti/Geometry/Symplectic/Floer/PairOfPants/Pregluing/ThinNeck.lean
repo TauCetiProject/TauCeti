@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.APriori
-public import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck
 
 /-!
 # Thin necks of pairs of pants converging to a broken pair of pants
@@ -41,14 +41,16 @@ rather than assumed, as for Floer cylinders in
 `TauCeti.SymplecticForm.`
 `eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_tendsto_hamiltonianAction`.
 
-The thinness is proved end by end, read in the positive end chart `φ'_r` of each end, which maps
-the half-plane `s > 0` into `S` and is of period one in `t`
-(`TauCeti.Floer.positiveEndChart_add_one`): an end that breaks has a thin neck and a thin end
-beyond it (`eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end`), and an end that
-does not break is thin (`eventually_eventually_forall_norm_comp_sub_le_and_integral_le`), both in
-`TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck` for maps on any open set of the plane. Their
-proofs are the energy accounting and the isolation of nondegenerate orbits for half-cylinders,
-applied to the readings of `w_k`.
+The thinness is proved end by end in the end charts `φ'_r`, which map the half-plane `s > 0` into
+`S` and are of period one in `t` (`TauCeti.Floer.positiveEndChart_mem_thricePuncturedSphereReal`,
+`TauCeti.Floer.positiveEndChart_add_one`): the theorem is the reading in these charts of the bounds
+for maps converging to a broken configuration read in any end charts,
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto` of
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck`. There an end that breaks has a
+thin neck and a thin end beyond it
+(`eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end`) and an end that does not
+break is thin (`eventually_eventually_forall_norm_comp_sub_le_and_integral_le`), both in
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck` for maps on any open set of the plane.
 
 ## References
 
@@ -159,33 +161,11 @@ theorem
         ‖(w k ∘ positiveEndChart r) (s, t) - y r t‖ +
           ‖fderiv ℝ (w k ∘ positiveEndChart r) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-              (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * Real.exp (-(κ * s))) := by
-  -- The neck of the end `q` and the end `q` beyond it are thin.
-  obtain ⟨hneck, hend⟩ := eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end
-    isOpen_thricePuncturedSphereReal (a₀ := 0) (contDiff_positiveEndChart q 3)
-    (fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) (positiveEndChart_add_one q)
-    (hH q) (hHper q) hW (hJ q) (hJper q) hK hKW (hJt q) (hL q) (hnd q) hxper hx hxK hxpper hxp hxpK
-    hu hv hux hAux hAvx hvxp hAvxp hR hw (hwK q) (hwF q) hAwxp hwu hdwu hwv hdwv
-  -- The ends `r ≠ q`, which do not break, are thin; the return maps at the asymptotic orbits fix
-  -- no nonzero vector.
-  exact
-    exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin
-    (E := {r | r ≠ q}) (fun r _ ↦ hH r) (fun r _ ↦ hHper r) hW (fun r _ ↦ hJ r)
-    (fun r _ ↦ hJper r) hK hKW (fun r _ ↦ hJt r) hx (by simpa using hxper 0)
-    (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL q) ((hH q).of_le (by norm_num)) hx
-      (hnd q x hxper hx hxK))
-    hxp (by simpa using hxpper 0)
-    (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL q) ((hH q).of_le (by norm_num)) hxp
-      (hnd q xp hxpper hxp hxpK))
-    hy (fun r hr ↦ by simpa using hyper r hr 0)
-    (fun r hr _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL r) ((hH r).of_le (by norm_num))
-      (hy r hr) (hnd r (y r) (hyper r hr) (hy r hr) (hyK r hr)))
-    (hR.eventually_ge_atTop 0) hw (fun r _ ↦ hwK r) (fun r _ ↦ hwF r) hneck hend fun r hr ↦
-      eventually_eventually_forall_norm_comp_sub_le_and_integral_le
-        isOpen_thricePuncturedSphereReal (a₀ := 0) (contDiff_positiveEndChart r 3)
-        (fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz)
-        (positiveEndChart_add_one r) (hH r) (hHper r) hW (hJ r) (hJper r) hK hKW (hJt r) (hL r)
-        (hnd r) (hyper r hr) (hy r hr) (hyK r hr) hu (huy r hr) (hAuy r hr) hw (hwK r) (hwF r)
-        (hAwy r hr) hwu hdwu
+              (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * Real.exp (-(κ * s))) :=
+  exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
+    isOpen_thricePuncturedSphereReal (fun r ↦ contDiff_positiveEndChart r 3)
+    (fun _ _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) positiveEndChart_add_one hH
+    hHper hW hJ hJper hK hKW hJt hL hnd q hx hxper hxK hxp hxpper hxpK hy hyper hyK hu hv hux hAux
+    huy hAuy hAvx hvxp hAvxp hR hw hwK hwF hAwxp hAwy hwu hdwu hwv hdwv
 
 end TauCeti.SymplecticForm
