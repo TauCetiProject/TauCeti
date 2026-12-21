@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Notation.Pi.Defs
-public import Mathlib.Algebra.Notation.Support
-public import Mathlib.Data.Fintype.Sets
-import Mathlib.Data.Finset.Image
 public import Mathlib.Data.Int.Init
 public import Mathlib.Data.Set.Inclusion
 public import Mathlib.Logic.Equiv.Set
@@ -34,8 +31,8 @@ A dependent function on the range of an injection `f` extends to the whole index
 fallback function off the range (`Function.Injective.piExtend`), so restriction
 `g ↦ fun i ↦ g (f i)` of dependent functions along `f` is surjective.
 
-Extensions by zero along postcomposition vanish on functions having a value outside the
-range of the postcomposed map.
+A zero-preserving map commutes with extension by zero. Extensions by zero along postcomposition
+vanish on functions having a value outside the range of the postcomposed map.
 
 ## Main results
 
@@ -49,6 +46,7 @@ range of the postcomposed map.
   `Function.extend_prodMap_subtypeVal_eq`: `Function.extend` evaluates to the fallback at a point
   whenever the extended function agrees with the fallback on every preimage of that point (including
   vacuously off the range).
+* `Function.comp_extend_zero`: a zero-preserving map commutes with extension by zero.
 * `Function.extend_subtypeVal_comp_inclusion`: extending a function on `t` and extending its
   restriction to `s ⊆ t` agree at every point of `s` and every point outside `t`.
 * `Function.extend_comp_eq_of_forall_notMem_range`: a function agreeing with the fallback off
@@ -71,15 +69,6 @@ theorem comp_extend_zero {α : Sort*} {β γ δ : Type*} [Zero γ] [Zero δ] (ψ
   have h : ψ ∘ (0 : β → γ) = 0 := funext fun _ ↦ hψ
   funext b
   rw [comp_apply, apply_extend ψ, h]
-
-/-- The finite support of a weight function extended by zero is the image of its support. -/
-theorem toFinset_support_extend_zero {α β M : Type*} [Fintype α] [Fintype β] [Zero M]
-    (f : α ↪ β) (w : α → M) [DecidablePred (· ∈ support w)]
-    [DecidablePred (· ∈ support (extend f w 0))] :
-    (support (extend f w 0)).toFinset = (support w).toFinset.map f := by
-  ext j
-  simpa only [Set.mem_toFinset, Finset.mem_map, Set.mem_image, mem_support] using
-    Set.ext_iff.mp (support_extend_zero (g := w) f.injective) j
 
 /-- On the range of `e`, the extension `Function.extend e f g` is `f` composed with the chosen
 preimage `Function.invFun e`: both are defined through `Classical.choose` of the same existence

@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Limits.Types.End
 public import TauCeti.AlgebraicTopology.BranchComplex.Basic
 import Mathlib.CategoryTheory.Profunctor.Comp
 
+import TauCeti.Data.Fintype.Support
 import TauCeti.Logic.Function.Extend
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Sort
@@ -22,9 +23,13 @@ import TauCeti.CategoryTheory.FiniteInjection.WeightFunctor
 /-!
 # Cone complexes and integral points of a branch complex
 
-For a branch complex `B : TauCeti.BranchComplex` and a pointed type `M` (with `0`), the
-**weighted cone** `B.Cone M` is the coend of `J ↦ B(J) × M^J` over the category of finite sets
-and injections (`TauCeti.FinInj`), realized as the quotient of
+For a branch complex `B : TauCeti.BranchComplex` and a coefficient functor `W : FinInj ⥤ Type v`,
+`B.Coend W` is the coend `∫^n B.cell n × W.obj ⟨n⟩`. Its canonical maps `Coend.ι` identify
+cells and coefficients along injections. The universal map `Coend.lift` extends any compatible
+family on cells and coefficients, and `Coend.hom_ext` gives uniqueness.
+
+For a pointed type `M` (with `0`), the **weighted cone** `B.Cone M` is the specialization to
+`W = FinInj.weightFunctor M`, realized as the quotient of
 `Σ (n : ℕ) (_ : B.cell n), (Fin n → M)` by identifying `(B.restrict f c, w)` with
 `(c, Function.extend f w 0)` for every injection `f : Fin m ↪ Fin n`.
 
@@ -154,7 +159,7 @@ theorem mk_restrict {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : Fin m 
     mk (B.restrict f c) w = mk c (Function.extend f w 0) :=
   by
     have h := Coend.ι_map B (FinInj.weightFunctor M) f c w
-    rw [FinInj.weightFunctor_map_apply] at h
+    rw [FinInj.weightFunctor_map_homMk_apply] at h
     exact h
 
 /-- Reindexing a cell and its weight vector by an equivalence leaves the cone point unchanged. -/
@@ -192,7 +197,7 @@ def lift {Z : Sort*} (g : ∀ {n : ℕ}, B.cell n → (Fin n → M) → Z)
     (hg : ∀ {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : Fin m → M),
       g (B.restrict f c) w = g c (Function.extend f w 0)) : B.Cone M → Z :=
   Coend.lift B (FinInj.weightFunctor M) (fun _ c w ↦ g c w) fun _ _ f c w ↦ by
-    rw [FinInj.weightFunctor_map_apply]
+    rw [FinInj.weightFunctor_map_homMk_apply]
     exact hg f c w
 
 /-- Evaluating `Cone.lift` on a representative `mk c w`. -/
@@ -205,7 +210,7 @@ theorem lift_mk {Z : Sort*} (g : ∀ {n : ℕ}, B.cell n → (Fin n → M) → Z
   (rfl)
 
 /-- Extensionality for functions out of `B.Cone M`. -/
-protected theorem funext {Z : Sort*} {f g : B.Cone M → Z}
+protected theorem hom_ext {Z : Sort*} {f g : B.Cone M → Z}
     (h : ∀ {n : ℕ} (c : B.cell n) (w : Fin n → M), f (mk c w) = g (mk c w)) : f = g :=
   Coend.hom_ext B (FinInj.weightFunctor M) fun _ c w ↦ h c w
 
@@ -215,7 +220,7 @@ theorem lift_unique {Z : Sort*} (g : ∀ {n : ℕ}, B.cell n → (Fin n → M) �
       g (B.restrict f c) w = g c (Function.extend f w 0))
     {f : B.Cone M → Z} (hf : ∀ {n : ℕ} (c : B.cell n) (w : Fin n → M), f (mk c w) = g c w) :
     f = lift g hg :=
-  Cone.funext fun c w ↦ by rw [hf, lift_mk]
+  Cone.hom_ext fun c w ↦ by rw [hf, lift_mk]
 
 end Basic
 
@@ -401,12 +406,12 @@ theorem map_mk {B₁ B₂ : BranchComplex.{u}} {M : Type v} [Zero M] (φ : B₁ 
 @[simp]
 theorem map_id (B : BranchComplex.{u}) {M : Type v} [Zero M] :
     map (𝟙 B) = (id : B.Cone M → B.Cone M) :=
-  Cone.funext fun _ _ ↦ by simp
+  Cone.hom_ext fun _ _ ↦ by simp
 
 theorem map_comp {B₁ B₂ B₃ : BranchComplex.{u}} {M : Type v} [Zero M]
     (φ : B₁ ⟶ B₂) (ψ : B₂ ⟶ B₃) :
     map (φ ≫ ψ) = map ψ ∘ map (M := M) φ :=
-  Cone.funext fun _ _ ↦ by simp
+  Cone.hom_ext fun _ _ ↦ by simp
 
 @[simp]
 theorem map_map {B₁ B₂ B₃ : BranchComplex.{u}} {M : Type v} [Zero M]
@@ -431,14 +436,14 @@ theorem mapWeight_mk {B : BranchComplex.{u}} {M₁ : Type v} {M₂ : Type w} [Ze
 @[simp]
 theorem mapWeight_id (B : BranchComplex.{u}) {M : Type v} [Zero M] :
     mapWeight (B := B) (id : M → M) rfl = id :=
-  Cone.funext fun _ _ ↦ rfl
+  Cone.hom_ext fun _ _ ↦ rfl
 
 theorem mapWeight_comp {B : BranchComplex.{u}} {M₁ : Type v} {M₂ : Type w} {M₃ : Type*}
     [Zero M₁] [Zero M₂] [Zero M₃] (g₁ : M₁ → M₂) (hg₁ : g₁ 0 = 0)
     (g₂ : M₂ → M₃) (hg₂ : g₂ 0 = 0) :
     mapWeight (B := B) (g₂ ∘ g₁) (by simp [hg₁, hg₂]) =
       mapWeight g₂ hg₂ ∘ mapWeight g₁ hg₁ :=
-  Cone.funext fun _ _ ↦ rfl
+  Cone.hom_ext fun _ _ ↦ rfl
 
 @[simp]
 theorem mapWeight_mapWeight {B : BranchComplex.{u}} {M₁ : Type v} {M₂ : Type w} {M₃ : Type*}
@@ -627,14 +632,8 @@ instance instContinuousSMul {R : Type*} [TopologicalSpace R] [LocallyCompactSpac
       have hchart : Continuous (fun q : (Fin n → M) × R ↦ mk c (q.2 • q.1)) :=
         (continuous_mk c).comp (continuous_snd.smul continuous_fst)
       refine hchart.congr fun q ↦ ?_
-      have hs : (Homeomorph.sigmaProdDistrib (X := fun p : Σ n : ℕ, B.cell n ↦ Fin p.1 → M)
-          (Y := R)).symm ⟨⟨n, c⟩, q⟩ = (⟨⟨n, c⟩, q.1⟩, q.2) :=
-        Homeomorph.sigmaProdDistrib_symm_apply _
       have hq_apply : hq.symm ⟨⟨n, c⟩, q⟩ = (⟨n, c, q.1⟩, q.2) := by
-        dsimp only [hq, Homeomorph.symm_trans_apply, Homeomorph.prodCongr_symm,
-          Homeomorph.symm_symm]
-        rw [hs, Homeomorph.coe_prodCongr, Prod.map_apply, Homeomorph.sigmaAssoc_apply]
-        rfl
+        simp [hq, Homeomorph.symm_trans_apply]
       rw [Function.comp_apply, hq_apply, proj_apply, smul_mk]
     exact (hq.symm.isQuotientMap.continuous_iff.mpr hswap).comp continuous_swap
 

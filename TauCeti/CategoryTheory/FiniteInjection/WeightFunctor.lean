@@ -46,15 +46,15 @@ noncomputable abbrev weightFunctor (M : Type v) [Zero M] : FinInj ⥤ Type v whe
       (FinInj.toEmbedding g).injective w (0 : Fin Z.len → M)
 
 /-- A finite injection acts on weight functions by extension by zero. -/
-theorem weightFunctor_map {M : Type v} [Zero M] {X Y : FinInj} (f : X ⟶ Y)
+theorem weightFunctor_map_apply {M : Type v} [Zero M] {X Y : FinInj} (f : X ⟶ Y)
     (w : Fin X.len → M) :
     (weightFunctor M).map f w = Function.extend (FinInj.toEmbedding f) w 0 := (rfl)
 
 /-- The weight functor extends a weight vector by zero along an injection. -/
 @[simp↓]
-theorem weightFunctor_map_apply {M : Type v} [Zero M] {m n : ℕ} (f : Fin m ↪ Fin n)
+theorem weightFunctor_map_homMk_apply {M : Type v} [Zero M] {m n : ℕ} (f : Fin m ↪ Fin n)
     (w : Fin m → M) :
     (weightFunctor M).map (FinInj.homMk f) w = Function.extend f w 0 := by
-  rw [weightFunctor_map, FinInj.toEmbedding_homMk]
+  rw [weightFunctor_map_apply, FinInj.toEmbedding_homMk]
 
 end TauCeti.FinInj
