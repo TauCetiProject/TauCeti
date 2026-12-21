@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Kaehler.PBasis
 public import TauCeti.RingTheory.Kaehler.BaseChange
 public import TauCeti.RingTheory.Unramified.LocalRing
-public import Mathlib.Data.Nat.Log
 import TauCeti.FieldTheory.Frobenius.Range
 import TauCeti.RingTheory.Derivation.Basic
 
@@ -18,7 +17,7 @@ import TauCeti.RingTheory.Derivation.Basic
 Finite Frobenius makes the module of relative differentials finite over any base.
 Conversely, finiteness of differentials over the prime field forces finite Frobenius
 degree at every residue field. In fact only the fibre of the module of differentials
-at the given prime needs to be finite. Its dimension bounds the logarithm of that degree.
+at the given prime needs to be finite.
 
 These are degree-zero finiteness results in the setting of Dundas and Morrow,
 *Finite generation and continuity of topological Hochschild and cyclic homology*,
@@ -55,7 +54,7 @@ theorem finite_kaehlerDifferential_of_finite_frobenius {p : ℕ} [Fact p.Prime] 
   rw [frobenius_def]
   exact (D R S).map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero S p) x
 
-variable (p : ℕ) [hp : Fact p.Prime] (S) (K : Type*) [Field K] [ExpChar K p]
+variable (p : ℕ) [Fact p.Prime] (S) (K : Type*) [Field K] [ExpChar K p]
   [Algebra R K] [Algebra S K] [IsScalarTower R S K] [Algebra.FormallyUnramified S K]
 
 /-- At a formally unramified field point, finite cotangent fibre implies finite
@@ -66,19 +65,6 @@ theorem finiteDimensional_fieldRange_frobenius_of_finite_kaehlerDifferential
     FiniteDimensional (frobenius K p).fieldRange K :=
   (finiteDimensional_kaehlerDifferential_iff p R K hR).mp
     (Module.Finite.of_surjective _ (mapBaseChange_surjective_of_formallyUnramified R S K))
-
-/-- The logarithmic Frobenius degree is the dimension of the field differentials,
-bounded by the dimension of the cotangent fibre. -/
-theorem log_finrank_fieldRange_frobenius_of_finite_kaehlerDifferential
-    [Module.Finite K (K ⊗[S] Ω[S⁄R])]
-    (hR : ∀ r : R, algebraMap R K r ∈ (frobenius K p).fieldRange) :
-    Nat.log p (Module.finrank (frobenius K p).fieldRange K) = Module.finrank K Ω[K⁄R] ∧
-      Module.finrank K Ω[K⁄R] ≤ Module.finrank K (K ⊗[S] Ω[S⁄R]) := by
-  have := finiteDimensional_fieldRange_frobenius_of_finite_kaehlerDifferential R S p K hR
-  rw [finrank_fieldRange_frobenius_eq_pow_finrank_kaehlerDifferential p R K hR,
-    Nat.log_pow hp.out.one_lt]
-  exact ⟨rfl, LinearMap.finrank_le_finrank_of_surjective
-    (mapBaseChange_surjective_of_formallyUnramified R S K)⟩
 
 end TauCeti
 
