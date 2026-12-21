@@ -321,8 +321,7 @@ private theorem glaubermanStep_smul_of_compatible (hUT : U ≤ T)
     (hcop : (Nat.card Γ).Coprime (Nat.card T)) {μ : Γ → k}
     (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
       irreducibleCharacters k (FixedPoints.subgroup T Γ))
-    (hinv : ∀ b : S, ∀ x ∈ FixedPoints.subgroup T Γ, μ (b • x) = μ x)
-    (b : S)
+    (b : S) (hinv : ∀ x ∈ FixedPoints.subgroup T Γ, μ (b • x) = μ x)
     (β : FixedPoints.subgroup (U.subgroupOf T) Γ ≃*
       FixedPoints.subgroup (U.subgroupOf T) Γ)
     (hβ : ∀ y, (β y : Γ) = b • (y : Γ))
@@ -333,22 +332,18 @@ private theorem glaubermanStep_smul_of_compatible (hUT : U ≤ T)
     (x : Γ) : glaubermanStep U T μ (b • x) = glaubermanStep U T μ x := by
   let N := U.subgroupOf T
   let eT := FixedPoints.subgroupQuotientEquiv (H := N) (α := Γ)
-  let δ := eT.trans ((MulDistribMulAction.toMulAut S (FixedPoints.subgroup T Γ) b).trans eT.symm)
-  have heTinv (t : FixedPoints.subgroup T Γ) :
-      ((eT.symm t : FixedPoints.subgroup N Γ) : Γ) = t := by
-    simpa only [eT, FixedPoints.coe_subgroupQuotientEquiv] using
-      congrArg (fun y : FixedPoints.subgroup T Γ => (y : Γ)) (eT.apply_symm_apply t)
+  let δ := (MulAut.congr eT).symm (MulDistribMulAction.toMulAut S (FixedPoints.subgroup T Γ) b)
   have hδ (t : FixedPoints.subgroup (T ⧸ N) (FixedPoints.subgroup N Γ)) :
       (δ t : FixedPoints.subgroup N Γ) = β (t : FixedPoints.subgroup N Γ) := by
     apply Subtype.ext
-    simp [δ, heTinv, hβ, eT]
+    simp [δ, hβ, eT]
   have hη := restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ
   have hηinv : (fun t : FixedPoints.subgroup (T ⧸ N) (FixedPoints.subgroup N Γ) =>
       μ ((δ.symm t : FixedPoints.subgroup N Γ) : Γ)) =
       (fun t : FixedPoints.subgroup (T ⧸ N) (FixedPoints.subgroup N Γ) =>
         μ ((t : FixedPoints.subgroup N Γ) : Γ)) := by
     funext t
-    have h := hinv b _ (eT (δ.symm t)).property
+    have h := hinv _ (eT (δ.symm t)).property
     simp only [eT, FixedPoints.coe_subgroupQuotientEquiv] at h
     rw [← hβ, ← hδ, δ.apply_symm_apply] at h
     exact h.symm
@@ -375,11 +370,11 @@ theorem glaubermanStep_smul (hUT : U ≤ T)
     (hcop : (Nat.card Γ).Coprime (Nat.card T)) {μ : Γ → k}
     (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
       irreducibleCharacters k (FixedPoints.subgroup T Γ))
-    (hinv : ∀ b : S, ∀ x ∈ FixedPoints.subgroup T Γ, μ (b • x) = μ x)
-    (b : S) (x : Γ) : glaubermanStep U T μ (b • x) = glaubermanStep U T μ x := by
+    (b : S) (hinv : ∀ x ∈ FixedPoints.subgroup T Γ, μ (b • x) = μ x)
+    (x : Γ) : glaubermanStep U T μ (b • x) = glaubermanStep U T μ x := by
   let N := U.subgroupOf T
   let eU := MulEquiv.subgroupCongr (FixedPoints.subgroup_subgroupOf (α := Γ) hUT)
-  let β := eU.trans ((MulDistribMulAction.toMulAut S (FixedPoints.subgroup U Γ) b).trans eU.symm)
+  let β := (MulAut.congr eU).symm (MulDistribMulAction.toMulAut S (FixedPoints.subgroup U Γ) b)
   let γT : T ≃* T := MulAut.conjNormal b
   have hN : N.map (γT : T →* T) = N :=
     Subgroup.map_conjNormal_subgroupOf b
@@ -398,7 +393,7 @@ theorem glaubermanStep_smul (hUT : U ≤ T)
       ext y
       simp [MulDistribMulAction.toMulEquiv, γT, hβ,
         Subgroup.smul_def, mul_smul]
-  exact glaubermanStep_smul_of_compatible hUT hcop hμ hinv b β hβ γ hc x
+  exact glaubermanStep_smul_of_compatible hUT hcop hμ b hinv β hβ γ hc x
 
 end NormalStep
 
@@ -434,7 +429,7 @@ theorem glaubermanStage_smul (hnormal : ∀ i, (s i).Normal)
     exact glaubermanStep_smul (s.step i).lt.le
       (hcop.coprime_dvd_right (s i.succ).card_subgroup_dvd_card)
       (s.glaubermanStage_mem_irreducibleCharacters hcop hθ i.succ)
-      (fun c y _ => ih c y) b x
+      b (fun y _ => ih b y) x
 
 /-- For a composition series all of whose terms are ambient-normal, Glauberman's lift is an
 invariant irreducible character, rather than merely an irreducible character. -/

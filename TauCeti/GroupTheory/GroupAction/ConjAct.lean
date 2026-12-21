@@ -645,7 +645,7 @@ end Subgroup
 
 /-- The automorphism induced by an ambient element intertwines the restricted action of a
 normal subgroup with the action transported by conjugation on that subgroup. -/
-theorem TauCeti.toMulAut_trans_conjNormal {B Γ : Type*} [Group B] [Group Γ]
+theorem TauCeti.toMulAut_trans_conjNormal {B Γ : Type*} [Group B] [Monoid Γ]
     [MulDistribMulAction B Γ] {A : Subgroup B} [A.Normal] (b : B) (a : A) :
     (MulDistribMulAction.toMulAut A Γ a).trans (MulDistribMulAction.toMulAut B Γ b) =
       (MulDistribMulAction.toMulAut B Γ b).trans
