@@ -60,8 +60,8 @@ dimension `2 n`, `⋆` maps the forms of type `(p,q)` to forms of type `(n - q, 
   `TauCeti.SmoothForm.isOfType_barHodgeStar_iff`: the type laws of the two stars, and their forms
   `TauCeti.SmoothForm.IsOfType.complexHodgeStar` and `TauCeti.SmoothForm.IsOfType.barHodgeStar` in
   real dimension `2 n`.
-* `TauCeti.SmoothForm.alternatingDerivation_complexHodgeStar`: the derivation induced by `J`
-  commutes with the complex-linear star.
+* `ContMDiffSection.alternatingDerivation_complexHodgeStar`: the derivation induced by a
+  skew-adjoint endomorphism field commutes with the complex-linear star.
 * `TauCeti.SmoothForm.typeProjection_complexHodgeStar`: the complex-linear star intertwines the
   type projections of `(p,q)` and `(p',q')` whenever `p' - q' = p - q`.
 
@@ -232,18 +232,19 @@ theorem isOfType_complexHodgeStar_iff (o : Manifold.Orientation I M (Fin m)) (hk
   rw [complexHodgeStar_val_apply]
   exact (o.orientationAt x).isOfType_complexFormHodgeStar_iff _ (hJ x) hpq hpq' h
 
-/-- For a smooth almost complex structure `J` that is skew-adjoint for the metric at every point,
-the derivation induced by `J` on complex-valued forms commutes with the complex-linear Hodge
-star. -/
-theorem alternatingDerivation_complexHodgeStar (o : Manifold.Orientation I M (Fin m))
-    (hkl : k + l = m) {J : SmoothAlmostComplexStructure I M}
-    (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (β : SmoothForm I M ℂ k) :
-    J.toEndomorphism.alternatingDerivation (complexHodgeStar o hkl β) =
-      complexHodgeStar o hkl (J.toEndomorphism.alternatingDerivation β) := by
+/-- For a smooth endomorphism field `A` of the tangent bundle that is skew-adjoint for the metric
+at every point, the derivation induced by `A` on complex-valued forms commutes with the
+complex-linear Hodge star. -/
+theorem _root_.ContMDiffSection.alternatingDerivation_complexHodgeStar
+    (A : ContMDiffSection I (E →L[ℝ] E) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
+    (hA : ∀ x (u v : TangentSpace I x), ⟪A x u, v⟫ = -⟪u, A x v⟫) (β : SmoothForm I M ℂ k) :
+    A.alternatingDerivation (complexHodgeStar o hkl β) =
+      complexHodgeStar o hkl (A.alternatingDerivation β) := by
   refine Subtype.ext <| funext fun x ↦ ?_
   have := o.fact_finrank_tangentSpace x
   simp only [ContMDiffSection.coe_alternatingDerivation, complexHodgeStar_val_apply]
-  exact (o.orientationAt x).alternatingDerivation_complexFormHodgeStar _ (hJ x) _
+  exact (o.orientationAt x).alternatingDerivation_complexFormHodgeStar _ (hA x) _
 
 /-- **The complex-linear Hodge star intertwines the type projections.** For a smooth almost complex
 structure `J` that is skew-adjoint for the metric at every point, the type-`(p',q')` component of
@@ -264,7 +265,7 @@ theorem typeProjection_complexHodgeStar (o : Manifold.Orientation I M (Fin m)) (
     have hab' : a + b = k := Finset.mem_antidiagonal.1 hab
     refine J.typeProjection_eq_zero_of_alternatingDerivation_eq_smul
       (c := ((a : ℂ) - b) * Complex.I) ?_ fun hc ↦ hne ?_
-    · rw [alternatingDerivation_complexHodgeStar o hkl hJ,
+    · rw [J.toEndomorphism.alternatingDerivation_complexHodgeStar o hkl hJ,
         (isOfType_iff.1 (J.isOfType_typeProjection hab' β)).2, map_smul]
     · have h' : (a : ℤ) - b = p' - q' := by
         exact_mod_cast mul_right_cancel₀ Complex.I_ne_zero hc

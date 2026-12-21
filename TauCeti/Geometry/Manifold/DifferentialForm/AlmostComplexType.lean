@@ -390,20 +390,16 @@ eigenvalue is `(p - q) * I`, the eigenvalue on the forms of type `(p,q)`. -/
 theorem typeProjection_eq_zero_of_alternatingDerivation_eq_smul {c : ℂ}
     (hφ : J.toEndomorphism.alternatingDerivation φ = c • φ) (hc : c ≠ ((p : ℂ) - q) * Complex.I) :
     J.typeProjection p q φ = 0 := by
-  by_cases hpq : p + q = k
-  · -- The type projection is a polynomial in the derivation, so it preserves its eigenvectors.
-    have hcomm : Commute (J.typeProjection (F := F) (k := k) p q)
-        J.toEndomorphism.alternatingDerivation := by
-      rw [typeProjection]
-      simpa using (Commute.all (ContinuousLinearMap.typePolynomial k p q) X).map
-        (aeval (J.toEndomorphism.alternatingDerivation (F := F) (k := k)))
-    have h : (((p : ℂ) - q) * Complex.I) • J.typeProjection p q φ = c • J.typeProjection p q φ := by
-      rw [← (J.isOfType_typeProjection hpq φ).2, ← mul_apply_eq_comp, ← hcomm.eq,
-        mul_apply_eq_comp, hφ, map_smul]
-    have h' : (((p : ℂ) - q) * Complex.I - c) • J.typeProjection p q φ = 0 := by
-      linear_combination (norm := module) h
-    exact (smul_eq_zero.1 h').resolve_left (sub_ne_zero.2 hc.symm)
-  · simp [J.typeProjection_eq_zero hpq]
+  refine Subtype.ext <| funext fun x ↦ ?_
+  have h₁ := (J.toEndomorphism x).typeProjection_alternatingDerivation (p := p) (q := q)
+    (J.apply_apply x) (φ.val x)
+  rw [show (J.toEndomorphism x).alternatingDerivation (φ.val x) = c • φ.val x from
+    congrArg (·.val x) hφ, map_smul] at h₁
+  have h₂ : (c - ((p : ℂ) - q) * Complex.I) •
+      (J.toEndomorphism x).typeProjection p q (φ.val x) = 0 := by
+    rw [sub_smul, h₁, sub_self]
+  rw [coe_typeProjection]
+  exact (smul_eq_zero.1 h₂).resolve_left (sub_ne_zero.2 hc)
 
 end SmoothAlmostComplexStructure
 

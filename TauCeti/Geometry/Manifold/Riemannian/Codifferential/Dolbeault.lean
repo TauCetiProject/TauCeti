@@ -58,6 +58,8 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
   wherever `d = ∂ + ∂bar`, in particular when the Nijenhuis tensor vanishes.
 * `complexHodgeStar_delCodifferential`, `complexHodgeStar_delBarCodifferential`:
   `⋆∂*β = (-1) ^ (k + 1) ∂bar ⋆β` and `⋆∂bar*β = (-1) ^ (k + 1) ∂ ⋆β`.
+* `complexHodgeStar_delBar`, `complexHodgeStar_del`: `⋆∂bar α = (-1) ^ (k + 1) ∂*⋆α` and
+  `⋆∂α = (-1) ^ (k + 1) ∂bar*⋆α`.
 * `mapCoeff_conj_delBarCodifferential`, `mapCoeff_conj_delCodifferential`: conjugation of the
   coefficients exchanges `∂*` and `∂bar*`.
 * `delBarCodifferential_delBarCodifferential_of_nijenhuis_eq_zero`,
@@ -172,6 +174,36 @@ theorem complexHodgeStar_delBarCodifferential (o : Manifold.Orientation I M (Fin
   rw [delBarCodifferential_apply J o hkl (by omega), LinearMap.map_smul_of_tower,
     complexHodgeStar_complexHodgeStar, smul_smul,
     SmoothForm.neg_one_pow_mul_neg_one_pow_eq_neg_one_pow_add_one hkl]
+
+/-- The sign relating `⋆∂` to `∂bar*⋆` and `⋆∂bar` to `∂*⋆`: for `k + (l + 1) = m`,
+`(-1) ^ (k + 1) (-1) ^ (m (l + 2) + 1) (-1) ^ (k (l + 1)) = 1`. -/
+private theorem neg_one_pow_mul_neg_one_pow_mul_neg_one_pow (hkl : k + (l + 1) = m) :
+    (-1 : ℝ) ^ (k + 1) * (-1) ^ (m * (l + 2) + 1) * (-1) ^ (k * (l + 1)) = 1 := by
+  subst hkl
+  rw [← pow_add, ← pow_add]
+  refine Even.neg_one_pow ?_
+  simp only [Nat.even_add, Nat.even_mul, Nat.even_add_one]
+  tauto
+
+/-- **The Hodge star of `∂bar`**: `⋆∂bar α = (-1) ^ (k + 1) ∂*⋆α` for a complex-valued
+`k`-form `α`. -/
+theorem complexHodgeStar_delBar (o : Manifold.Orientation I M (Fin m)) (hkl : k + (l + 1) = m)
+    (hlk : l + 1 + k = m) (hkl' : k + 1 + l = m) (α : SmoothForm I M ℂ k) :
+    complexHodgeStar o hkl' (J.delBar α) =
+      (-1 : ℝ) ^ (k + 1) • J.delCodifferential o hlk (complexHodgeStar o hkl α) := by
+  rw [delCodifferential_apply J o hlk hkl', complexHodgeStar_complexHodgeStar,
+    LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, smul_smul, smul_smul,
+    neg_one_pow_mul_neg_one_pow_mul_neg_one_pow hkl, one_smul]
+
+/-- **The Hodge star of `∂`**: `⋆∂α = (-1) ^ (k + 1) ∂bar*⋆α` for a complex-valued `k`-form
+`α`. -/
+theorem complexHodgeStar_del (o : Manifold.Orientation I M (Fin m)) (hkl : k + (l + 1) = m)
+    (hlk : l + 1 + k = m) (hkl' : k + 1 + l = m) (α : SmoothForm I M ℂ k) :
+    complexHodgeStar o hkl' (J.del α) =
+      (-1 : ℝ) ^ (k + 1) • J.delBarCodifferential o hlk (complexHodgeStar o hkl α) := by
+  rw [delBarCodifferential_apply J o hlk hkl', complexHodgeStar_complexHodgeStar,
+    LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, smul_smul, smul_smul,
+    neg_one_pow_mul_neg_one_pow_mul_neg_one_pow hkl, one_smul]
 
 /-! ### `d* = ∂* + ∂bar*` on complex manifolds -/
 
