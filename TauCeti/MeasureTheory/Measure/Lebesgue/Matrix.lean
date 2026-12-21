@@ -40,7 +40,7 @@ matrix density without a Jacobian factor. The proofs regroup product coordinates
 `PiLp.volume_preserving_toLp` for the Euclidean volume normalization.
 
 Conjugation by a unitary matrix preserves product Lebesgue measure on complex square matrices
-(`TauCeti.measurePreserving_conjStarAlgAut_volume`), since as a real-linear map it has
+(`Matrix.UnitaryGroup.measurePreserving_conjStarAlgAut_volume`), since as a real-linear map it has
 determinant one.
 -/
 
@@ -289,7 +289,7 @@ theorem measurePreserving_schurMatrixEquiv [Semiring R] [MeasureSpace R]
 
 end TauCeti
 
-namespace TauCeti
+namespace Matrix.UnitaryGroup
 
 /-- Conjugation by a unitary matrix preserves product Lebesgue measure on complex square
 matrices: as a real-linear map it has determinant one. -/
@@ -313,4 +313,4 @@ theorem measurePreserving_conjStarAlgAut_volume {ι : Type*} [Fintype ι] [Decid
   -- `Matrix.of` is the identity on entry arrays, so `of ∘ L ∘ of.symm` is the conjugation.
   exact hof.comp (hLm.comp (hof.symm _))
 
-end TauCeti
+end Matrix.UnitaryGroup

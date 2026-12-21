@@ -20,7 +20,7 @@ positive. So if `∫⁻ x in A ∩ S, ofReal (ρ x) ∂ν` is finite and `K ⊆ 
 
 Conversely, on a proper metric space a continuous density positive at the centre of a ball has
 positive finite lower integral over the ball against every measure that charges open sets and is
-finite on compact sets (`TauCeti.setLIntegral_ball_ofReal_mem_Ioo`).
+finite on compact sets (`MeasureTheory.Measure.setLIntegral_ball_ofReal_mem_Ioo`).
 -/
 
 public section
@@ -54,10 +54,10 @@ theorem measure_inter_ne_top_of_setLIntegral_ne_top (hρ : Continuous ρ) (hK : 
 
 /-- A continuous density positive at the centre of a ball has positive finite lower integral over
 the ball, against every measure that charges open sets and is finite on compact sets. -/
-theorem setLIntegral_ball_ofReal_mem_Ioo {E : Type*} [PseudoMetricSpace E] [ProperSpace E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] (μ : Measure E) [μ.IsOpenPosMeasure]
-    [IsFiniteMeasureOnCompacts μ] {f : E → ℝ} (hf : Continuous f) {x : E} (hx : 0 < f x)
-    {r : ℝ} (hr : 0 < r) :
+theorem _root_.MeasureTheory.Measure.setLIntegral_ball_ofReal_mem_Ioo {E : Type*}
+    [PseudoMetricSpace E] [ProperSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    (μ : Measure E) [μ.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ] {f : E → ℝ}
+    (hf : Continuous f) {x : E} (hx : 0 < f x) {r : ℝ} (hr : 0 < r) :
     (∫⁻ y in Metric.ball x r, ENNReal.ofReal (f y) ∂μ) ∈ Ioo 0 ∞ := by
   refine ⟨?_, ?_⟩
   · rw [setLIntegral_pos_iff hf.measurable.ennreal_ofReal]

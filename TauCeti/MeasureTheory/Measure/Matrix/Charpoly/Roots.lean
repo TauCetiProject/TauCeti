@@ -19,7 +19,7 @@ import TauCeti.Topology.Instances.Matrix
 
 A measurable function of `n` complex numbers that is invariant under permutations, evaluated at
 the characteristic roots of a complex `n × n` matrix listed with multiplicity in any order, is
-measurable in the matrix (`TauCeti.measurable_comp_of_charpoly_eq_prod`). The function descends
+measurable in the matrix (`Measurable.comp_of_charpoly_eq_prod`). The function descends
 along the continuous surjection from roots to the lower coefficients of the monic polynomial they
 cut out, and a descended function is measurable by the Lusin–Souslin theorem.
 -/
@@ -37,7 +37,7 @@ variable {n : ℕ}
 /-- A measurable function of `n` complex numbers that is invariant under permutations, evaluated
 at the characteristic roots of a matrix listed with multiplicity in any order, is measurable in
 the matrix. -/
-theorem measurable_comp_of_charpoly_eq_prod {β : Type*} [MeasurableSpace β]
+theorem _root_.Measurable.comp_of_charpoly_eq_prod {β : Type*} [MeasurableSpace β]
     {F : (Fin n → ℂ) → β} (hF : Measurable F)
     (hsymm : ∀ (σ : Equiv.Perm (Fin n)) (z : Fin n → ℂ), F (z ∘ σ) = F z)
     {Λ : Matrix (Fin n) (Fin n) ℂ → Fin n → ℂ} (hΛ : ∀ A, A.charpoly = ∏ i, (X - C (Λ A i))) :

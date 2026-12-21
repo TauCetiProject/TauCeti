@@ -190,7 +190,7 @@ theorem exists_lintegral_orderedEigenvalues_eq :
   have hc₀ : μ = (c₀ : ℝ≥0∞) • volume.prod ν := isAddLeftInvariant_eq_smul _ _
   have hc₀pos : 0 < c₀ := addHaarScalarFactor_pos_of_isAddHaarMeasure _ _
   let k := ∫⁻ a in B, ENNReal.ofReal |(spectralAngularFDeriv a).det| ∂ν
-  have hk : k ∈ Ioo 0 ⊤ := setLIntegral_ball_ofReal_mem_Ioo ν
+  have hk : k ∈ Ioo 0 ⊤ := ν.setLIntegral_ball_ofReal_mem_Ioo
     continuous_abs_det_spectralAngularFDeriv
     (by simp [spectralAngularFDeriv_zero, ContinuousLinearMap.det_id]) hr
   refine ⟨q⁻¹ * (c₀ * k), ⟨ENNReal.mul_pos (ENNReal.inv_ne_zero.mpr hqfin)

@@ -99,7 +99,7 @@ def schurMatrixEquiv : SchurCoordinates ι R ≃ₗ[R] Matrix ι ι R :=
     rfl
 
 /-- An upper triangular matrix is assembled from its upper triangular coordinates alone. -/
-theorem _root_.Matrix.IsUpperTriangular.schurMatrixEquiv_mk_symm_fst_zero {A : Matrix ι ι R}
+@[simp] theorem _root_.Matrix.IsUpperTriangular.schurMatrixEquiv_mk_symm_fst_zero {A : Matrix ι ι R}
     (hA : A.IsUpperTriangular) : schurMatrixEquiv ((schurMatrixEquiv.symm A).1, 0) = A := by
   have h2 : (schurMatrixEquiv.symm A).2 = 0 :=
     (isUpperTriangular_schurMatrixEquiv_iff _).1 (by rwa [LinearEquiv.apply_symm_apply])

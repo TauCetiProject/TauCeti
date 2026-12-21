@@ -183,9 +183,9 @@ theorem setLIntegral_eq_mul_lintegral_of_measurePreserving {X Y : Type*}
   -- On the orbit of `x` the test is constant, so only the proportion of maps into `P` counts.
   have heq : (fun y ↦ P.indicator f (T (x, y))) = {y | T (x, y) ∈ P}.indicator fun _ ↦ f x := by
     funext y
-    by_cases h : T (x, y) ∈ P
-    · rw [Set.indicator_of_mem h, Set.indicator_of_mem (by exact h), hinv]
-    · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem (by exact h)]
+    rw [← Set.indicator_comp_right fun y ↦ T (x, y),
+      show f ∘ (fun y ↦ T (x, y)) = fun _ ↦ f x from funext (hinv x)]
+    rfl
   have hpre : MeasurableSet {y | T (x, y) ∈ P} := hP.preimage (hT.comp measurable_prodMk_left)
   dsimp only
   rw [heq, lintegral_indicator_const hpre, hx, mul_comm]

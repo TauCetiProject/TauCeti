@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Analysis.Complex.LexChamber
-import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -55,28 +54,20 @@ theorem lintegral_eq_factorial_mul_setLIntegral_lexChamber {φ : (Fin n → ℂ)
   let E (σ : Equiv.Perm (Fin n)) : Set (Fin n → ℂ) := (· ∘ σ) ⁻¹' lexChamber n
   have hperm (σ : Equiv.Perm (Fin n)) :
       MeasurePreserving (fun z : Fin n → ℂ ↦ z ∘ σ) volume volume := by
-    simpa only [volume_pi] using MeasurableEquiv.coe_arrowCongr'_symm_refl (β := ℂ) σ ▸
-      measurePreserving_arrowCongr' (fun _ ↦ (volume : Measure ℂ)) (fun _ ↦ volume) σ.symm
-        (.refl ℂ) fun _ ↦ .id volume
+    simpa only [MeasurableEquiv.coe_arrowCongr'_symm_refl] using
+      volume_preserving_arrowCongr' σ.symm (.refl ℂ) (.id volume)
   have hemb (σ : Equiv.Perm (Fin n)) : MeasurableEmbedding fun z : Fin n → ℂ ↦ z ∘ σ := by
     simpa only [MeasurableEquiv.coe_arrowCongr'_symm_refl] using
       (MeasurableEquiv.arrowCongr' σ.symm (.refl ℂ)).measurableEmbedding
   have hE (σ : Equiv.Perm (Fin n)) : MeasurableSet (E σ) :=
     measurableSet_lexChamber.preimage (hperm σ).measurable
-  have hdisj : Pairwise (Function.onFun Disjoint E) := by
-    intro σ τ hστ
-    refine Set.disjoint_left.2 fun z hzσ hzτ ↦ hστ ?_
-    -- Both `σ` and `τ` are the sorting permutation of the lexicographic keys of `z`.
-    let k (i : Fin n) : ℝ ×ₗ ℝ := toLex ((z i).re, (z i).im)
-    have hσ : StrictMono (k ∘ σ) := mem_lexChamber_iff.1 hzσ
-    have hk : Function.Injective k := hσ.injective.of_comp_right σ.surjective
-    exact ((Tuple.strictMono_comp_perm_iff_sort_eq hk σ).1 hσ).symm.trans
-      ((Tuple.strictMono_comp_perm_iff_sort_eq hk τ).1 (mem_lexChamber_iff.1 hzτ))
+  have hdisj : Pairwise (Function.onFun Disjoint E) := fun σ τ hστ ↦
+    Set.disjoint_left.2 fun _ hzσ hzτ ↦ hστ (eq_of_comp_perm_mem_lexChamber hzσ hzτ)
   have hcover : ∀ᵐ z : Fin n → ℂ, z ∈ ⋃ σ, E σ := by
     filter_upwards [show ∀ᵐ z : Fin n → ℂ, Function.Injective z by
       simpa only [volume_pi] using Probability.ae_injective_pi fun _ : Fin n ↦ (volume : Measure ℂ)]
       with z hz
-    exact mem_iUnion.2 (exists_comp_perm_mem_lexChamber hz)
+    exact mem_iUnion.2 hz.exists_comp_perm_mem_lexChamber
   have hU : (⋃ σ, E σ) =ᵐ[volume] (univ : Set (Fin n → ℂ)) := ae_eq_univ.2 (mem_ae_iff.1 hcover)
   rw [← setLIntegral_univ, ← setLIntegral_congr hU, lintegral_iUnion hE hdisj, tsum_fintype]
   have hσ (σ : Equiv.Perm (Fin n)) : ∫⁻ z in E σ, φ z = ∫⁻ z in lexChamber n, φ z := by
