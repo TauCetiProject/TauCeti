@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Away
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 
 /-!
 # Integral ideals of integral finite ideles
@@ -26,6 +27,10 @@ not dividing `N` (`IsDedekindDomain.FiniteAdeleRing.exists_toIntegralIdeal_eq_an
 
 An element of `K` lies in the fractional ideal of a finite idele `x` exactly when it is
 divisible by `x_v` in `𝒪_v` at every finite place `v`.
+
+As divisibility of ideals is well founded, a nonempty set of finite ideles integral outside a set
+`S` of places has a member minimal for divisibility outside `S`
+(`IsDedekindDomain.FiniteAdeleRing.exists_mem_forall_eq_mul_imp_mem_sIntegralUnits`).
 
 The construction uses `FiniteAdeleRing.toFractionalIdeal` and Mathlib's
 `FractionalIdeal.le_one_iff_exists_coeIdeal`.
@@ -209,6 +214,37 @@ theorem toIntegralIdeal_eq_iff (x y : integralFiniteIdeles R K) :
     apply FractionalIdeal.coeIdeal_injective (K := K)
     dsimp only
     rw [coe_toIntegralIdeal, coe_toIntegralIdeal, h]
+
+/-- **Minimal finite ideles.** A nonempty set `Q` of finite ideles integral outside `S` has a member
+`u` minimal for divisibility outside `S`: if `u = u' n` with `u' ∈ Q` and `n` integral outside `S`,
+then `n` is a unit outside `S`. -/
+theorem exists_mem_forall_eq_mul_imp_mem_sIntegralUnits {S : Set (HeightOneSpectrum R)}
+    {Q : Set 𝔸ᶠ[R, K]ˣ} (hQ : Q.Nonempty)
+    (h_int : ∀ u ∈ Q, (u : 𝔸ᶠ[R, K]) ∈ sIntegralAdeles R K S) :
+    ∃ u ∈ Q, ∀ u' ∈ Q, ∀ n : 𝔸ᶠ[R, K]ˣ, (n : 𝔸ᶠ[R, K]) ∈ sIntegralAdeles R K S →
+      u = u' * n → n ∈ sIntegralUnits R K S := by
+  -- cut to the places outside `S`, the members of `Q` define integral ideals
+  let m : 𝔸ᶠ[R, K]ˣ →* 𝔸ᶠ[R, K]ˣ := Units.map (mulIndicator Sᶜ)
+  have h_mem {u : 𝔸ᶠ[R, K]ˣ} (hu : (u : 𝔸ᶠ[R, K]) ∈ sIntegralAdeles R K S) :
+      m u ∈ integralFiniteIdeles R K :=
+    mem_integralFiniteIdeles.2 (mulIndicator_mem_integralAdeles.2 fun v hv ↦
+      mem_sIntegralAdeles.1 hu v hv)
+  let I (u : Q) : Ideal R := toIntegralIdeal ⟨m u, h_mem (h_int u u.2)⟩
+  have : Nonempty Q := hQ.to_subtype
+  -- choose `u` with ideal minimal for proper divisibility
+  obtain ⟨-, ⟨u, rfl⟩, hu⟩ := (wellFounded_dvdNotUnit (α := Ideal R)).has_min (Set.range I)
+    (Set.range_nonempty I)
+  refine ⟨u, u.2, fun u' hu' n hn h ↦ ?_⟩
+  have hI : I u = I ⟨u', hu'⟩ * toIntegralIdeal ⟨m n, h_mem hn⟩ := by
+    simp only [I, ← Submonoid.coe_mul, ← map_mul, Submonoid.mk_mul_mk, h]
+  -- by minimality the ideal of `n` is trivial
+  have hn1 : m n ∈ integralUnits R K := by
+    rw [← toIntegralIdeal_eq_one_iff ⟨m n, h_mem hn⟩]
+    by_contra h1
+    exact hu _ ⟨⟨u', hu'⟩, rfl⟩ ⟨nonZeroDivisors.coe_ne_zero _, _, fun hunit ↦
+      h1 (Subtype.ext ((Ideal.isUnit_iff.1 hunit).trans Ideal.one_eq_top.symm)), hI⟩
+  refine mem_sIntegralUnits_iff.2 fun v hv ↦ ?_
+  simpa [m, mulIndicator_apply_of_mem _ (Set.mem_compl hv)] using mem_integralUnits_iff.1 hn1 v
 
 end IsDedekindDomain.FiniteAdeleRing
 

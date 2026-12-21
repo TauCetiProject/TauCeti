@@ -71,6 +71,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
   finite adele.
 * `IsDedekindDomain.FiniteAdeleRing.valued_star_apply`: the component of `conj a` at `w` has the
   valuation of the component of `a` at `conj w`.
+* `IsDedekindDomain.FiniteAdeleRing.star_mem_sIntegralAdeles_iff`: `conj a` is integral outside `S`
+  exactly when `a` is integral outside the set of conjugates of the places of `S`.
 * `IsDedekindDomain.FiniteAdeleRing.star_unit_eq_map`: conjugation on finite ideles is
   `Units.map` of the finite adele equivalence induced by `complexConj`.
 * `IsDedekindDomain.FiniteAdeleRing.star_mem_toFractionalIdeal_iff`: conjugation transports
@@ -330,6 +332,18 @@ theorem valued_star_apply (a : 𝔸ᶠ[E]) (w : HeightOneSpectrum (𝓞 E)) :
       w.conjPlace.valuation E x :=
     HeightOneSpectrum.valuation_complexConj w x
   rw [star_apply_eq_adicCompletionCongr hw, HeightOneSpectrum.valued_adicCompletionCongr]
+
+/-- The conjugate of a finite adele `a` is integral outside `S` exactly when `a` is integral outside
+the conjugate set of places. -/
+theorem star_mem_sIntegralAdeles_iff {S : Set (HeightOneSpectrum (𝓞 E))} {a : 𝔸ᶠ[E]} :
+    star a ∈ sIntegralAdeles (𝓞 E) E S ↔
+      a ∈ sIntegralAdeles (𝓞 E) E (HeightOneSpectrum.conjPlace ⁻¹' S) := by
+  simp only [mem_sIntegralAdeles, HeightOneSpectrum.mem_adicCompletionIntegers, valued_star_apply,
+    Set.mem_preimage]
+  have h_inv : Function.Involutive (HeightOneSpectrum.conjPlace (E := E)) :=
+    HeightOneSpectrum.conjPlace_conjPlace
+  refine .trans ?_ h_inv.surjective.forall.symm
+  simp only [HeightOneSpectrum.conjPlace_conjPlace]
 
 /-- At a fixed place, the integral projection commutes with conjugation. -/
 @[simp]
