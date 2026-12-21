@@ -38,9 +38,9 @@ computation appears; inverses come from the group of points.
   `g ⋆ d ⋆ g⁻¹`, the form the algebraic manipulations use.
 * `Derivation.snd_conjugate_tangentPoint`: conjugation on dual-number tangent points
   induces the adjoint action on their infinitesimal coefficients.
-* `Derivation.tangentPoint_mul_dualNumberConstantPoint_mul`: the product of two dual-number points.
-* `Derivation.dualNumberConstantPoint_mul_tangentPoint`: the same statement as an identity
+* `Derivation.dualNumberConstantPoint_mul_tangentPoint`: the result above, restated as an identity
   between dual-number points, `g * (1 + ε d) = (1 + ε (Ad g d)) * g`.
+* `Derivation.tangentPoint_mul_dualNumberConstantPoint_mul`: the product of two dual-number points.
 * `Derivation.adDerivation_eq_self_iff_commute_tangentPoint`: a point fixes a tangent
   vector exactly when its constant lift commutes with the tangent point.
 * `Derivation.adDerivation_eq_self_of_isCentralPoint`: universally central points
@@ -250,12 +250,10 @@ theorem snd_conjugate_tangentPoint
   let S := (sndHom C C).restrictScalars R
   have hF (g : WithConv (A →ₐ[R] C)) :
       F ∘ₗ (q g).ofConv.toLinearMap = g.ofConv.toLinearMap := by
-    simp only [q, dualNumberConstantPoint_def]
-    exact WithConv.fstHom_comp_mapValue_inlAlgHom g
+    exact fstHom_comp_dualNumberConstantPoint R A B g
   have hS (g : WithConv (A →ₐ[R] C)) :
       S ∘ₗ (q g).ofConv.toLinearMap = 0 := by
-    simp only [q, dualNumberConstantPoint_def]
-    exact WithConv.sndHom_comp_mapValue_inlAlgHom g
+    exact sndHom_comp_dualNumberConstantPoint R A B g
   have hp : S ∘ₗ p.ofConv.toLinearMap = d.toLinearMap := by
     ext x
     exact derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd d) x

@@ -502,6 +502,25 @@ lemma dualNumberConstantPoint_apply (g : WithConv (A →ₐ[R] Bialgebra.CounitA
     (dualNumberConstantPoint R A B g).ofConv x = TrivSqZeroExt.inl (g.ofConv x) := by
   simp [dualNumberConstantPoint, AlgHom.mapValue_apply]
 
+/-- The first component of the constant dual-number point of `g` is `g`. -/
+lemma fstHom_comp_dualNumberConstantPoint
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (TrivSqZeroExt.fstHom R (Bialgebra.CounitAlgebra R A B)
+        (Bialgebra.CounitAlgebra R A B)).toLinearMap ∘ₗ
+        (dualNumberConstantPoint R A B g).ofConv.toLinearMap =
+      g.ofConv.toLinearMap := by
+  ext x
+  simp
+
+/-- The second component of the constant dual-number point of `g` is `0`. -/
+lemma sndHom_comp_dualNumberConstantPoint
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (TrivSqZeroExt.sndHom (Bialgebra.CounitAlgebra R A B)
+        (Bialgebra.CounitAlgebra R A B)).restrictScalars R ∘ₗ
+        (dualNumberConstantPoint R A B g).ofConv.toLinearMap = 0 := by
+  ext x
+  simp
+
 @[simp]
 lemma dualNumberReduction_dualNumberConstantPoint
     (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :

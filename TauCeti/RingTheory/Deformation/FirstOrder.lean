@@ -7,9 +7,9 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
-public import TauCeti.GroupTheory.MonoidHom.LiftThrough
+public import TauCeti.Algebra.Group.Hom.LiftThrough
 public import TauCeti.RepresentationTheory.OfGL
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.CocycleOrbit
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Orbit
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.InnerConjugation
 
 import TauCeti.Algebra.Lie.GeneralLinear.Basic

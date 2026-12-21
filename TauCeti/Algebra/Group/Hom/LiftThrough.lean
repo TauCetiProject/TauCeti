@@ -64,10 +64,10 @@ def conjugation {K : Subgroup E} (hK : K ≤ π.ker) : MulAction K (LiftThrough 
     ext1 γ
     have ht : π t.val = 1 := MonoidHom.mem_ker.mp (hK t.property)
     have hi : π t.val⁻¹ = 1 := MonoidHom.mem_ker.mp (π.ker.inv_mem (hK t.property))
-    change π ((ConjAct.toConjAct t.val • σ.toHom) γ) = φ γ
-    rw [MonoidHom.conjAct_smul_def, ConjAct.ofConjAct_toConjAct]
-    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, map_mul,
-      ht, hi, mul_one, one_mul, apply_toHom]⟩⟩
+    rw [MulAction.compHom_smul_def]
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype,
+      MonoidHom.conjAct_smul_def, ConjAct.ofConjAct_toConjAct, MulAut.conj_apply, map_mul, ht, hi,
+      mul_one, one_mul, apply_toHom]⟩⟩
   Function.Injective.mulAction toHom
     (fun _ _ h ↦ ext fun γ ↦ DFunLike.congr_fun h γ) (fun _ _ ↦ rfl)
 

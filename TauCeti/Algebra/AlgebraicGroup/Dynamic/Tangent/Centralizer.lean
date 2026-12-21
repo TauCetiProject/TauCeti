@@ -98,8 +98,9 @@ theorem centralizerHopfIdeal_le_leviDefiningHopfIdeal (l : H →ₐc[k] LaurentP
   rw [l.derivationMulEquivTangentKer_derivationComp_tangentLinearEquiv_symm (1 : A)]
   have hcomm := l.commute_pointsHom_of_mem_levi (Cocharacter.levi_le_comap φ hg)
     (dualNumberUnit ((Bialgebra.CounitAlgebra.algEquivSelf k H A).symm 1))
+  -- `hgφ` turns the point `φ.mapValue g` of the Levi statement into the constant lift.
   rw [← hgφ] at hcomm
-  simpa only [dualNumberConstantPoint_def] using hcomm
+  exact hcomm
 
 end Centralizer
 

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint
-public import TauCeti.GroupTheory.MonoidHom.LiftThrough
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.CocycleOrbit
+public import TauCeti.Algebra.Group.Hom.LiftThrough
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Orbit
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
@@ -159,6 +159,31 @@ theorem _root_.MonoidHom.adRep_ρ_apply
     φ.adRep.ρ γ x = x.adDerivation B (φ γ) := by
   simp only [MonoidHom.adRep, MonoidHom.comp_apply, Derivation.adRepresentation_apply]
 
+namespace PointDualNumberLift
+
+variable {φ : Γ →* WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)}
+
+/-- Conjugating a lift by a tangent point subtracts the corresponding coboundary. -/
+@[simp]
+theorem cocycleFun_smul (σ : PointDualNumberLift φ)
+    (x : Derivation R A (Bialgebra.CounitAlgebra R A B)) (γ : Γ) :
+    (derivationMulEquivTangentKer R A B (.ofAdd x) • σ).cocycleFun γ =
+      σ.cocycleFun γ - (x.adDerivation B (φ γ) - x) := by
+  have h : σ.cocycleFun γ - (x.adDerivation B (φ γ) - x) =
+      x + (σ.cocycleFun γ + (-x).adDerivation B (φ γ)) := by
+    rw [← Derivation.adRepresentation_apply, ← Derivation.adRepresentation_apply, map_neg]
+    abel
+  refine ((cocycleFun_eq_iff _ γ _).2 ?_).trans h.symm
+  have hx := (-x).dualNumberConstantPoint_mul_tangentPoint (φ γ)
+  rw [← Derivation.derivationMulEquivTangentKer_val_inv] at hx
+  rw [toHom_smul, ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint,
+    ofAdd_add, ofAdd_add, map_mul, map_mul, Subgroup.coe_mul, Subgroup.coe_mul]
+  exact SemiconjBy.mul_mul_right_comm
+    (S := WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)))
+    (by simpa only [SemiconjBy] using hx) _ _
+
+end PointDualNumberLift
+
 end
 
 namespace PointDualNumberLift
@@ -203,25 +228,6 @@ theorem smul_eq_self_iff_mem_invariants (σ : PointDualNumberLift φ)
     apply (hc γ).mpr
     rw [← Derivation.adDerivation_eq_self_iff_commute_tangentPoint, ← MonoidHom.adRep_ρ_apply]
     exact h γ
-
-/-- Conjugating a lift by a tangent point subtracts the corresponding coboundary. -/
-@[simp]
-theorem cocycleFun_smul (σ : PointDualNumberLift φ)
-    (x : Derivation R A (Bialgebra.CounitAlgebra R A B)) (γ : Γ) :
-    (derivationMulEquivTangentKer R A B (.ofAdd x) • σ).cocycleFun γ =
-      σ.cocycleFun γ - (x.adDerivation B (φ γ) - x) := by
-  have h : σ.cocycleFun γ - (x.adDerivation B (φ γ) - x) =
-      x + (σ.cocycleFun γ + (-x).adDerivation B (φ γ)) := by
-    rw [← Derivation.adRepresentation_apply, ← Derivation.adRepresentation_apply, map_neg]
-    abel
-  refine ((cocycleFun_eq_iff _ γ _).2 ?_).trans h.symm
-  have hx := (-x).dualNumberConstantPoint_mul_tangentPoint (φ γ)
-  rw [← Derivation.derivationMulEquivTangentKer_val_inv] at hx
-  rw [toHom_smul, ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint,
-    ofAdd_add, ofAdd_add, map_mul, map_mul, Subgroup.coe_mul, Subgroup.coe_mul]
-  exact SemiconjBy.mul_mul_right_comm
-    (S := WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)))
-    (by simpa only [SemiconjBy] using hx) _ _
 
 end PointDualNumberLift
 

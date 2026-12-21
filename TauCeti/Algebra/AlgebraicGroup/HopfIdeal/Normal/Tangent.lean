@@ -61,9 +61,7 @@ theorem IsNormal.adDerivation_mem_lieSubalgebra (hI : I.IsNormal)
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hc
   intro x hx
   have hz := congrArg snd (hc x (mem_toIdeal.mp hx))
-  rw [← Derivation.snd_conjugate_tangentPoint]
-  simp only [q, p, dualNumberConstantPoint_def] at hz ⊢
-  exact hz
+  exact (Derivation.snd_conjugate_tangentPoint d g x).symm.trans hz
 
 /-- Bracketing an ambient tangent vector with a tangent vector of a normal closed subgroup
 again gives a tangent vector of that subgroup. -/
