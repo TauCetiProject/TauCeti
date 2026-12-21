@@ -255,7 +255,8 @@ noncomputable def single [P.IsClosedUnderIsomorphisms] (hE : P E) : HNFiltration
   chain_eq_top i hi := by simp [show i ≠ 0 by omega]
   isSemistable_factor i hi := by
     obtain rfl : i = 0 := by omega
-    exact (P.prop_iff_of_iso (Subobject.cokernelOfLEIsoOfEqBotTop (by simp) (by simp) _)).2 hE
+    exact (P.prop_iff_of_iso ((SubquotientPresentation.quotient _ _ _).isoOfEq
+      (SubquotientPresentation.refl E) (by simp) (by simp))).2 hE
   phase_factor_lt _ _ _ hj := by omega
 
 /-- The filtration of an object of `P` has one factor. -/
@@ -272,8 +273,9 @@ Harder–Narasimhan filtration of `E` has exactly one factor exactly when `E` li
 theorem n_eq_one_iff [P.IsClosedUnderIsomorphisms] [Subsingleton (HNFiltration P φ E)]
     (F : HNFiltration P φ E) : F.n = 1 ↔ P E := by
   refine ⟨fun h => ?_, fun hE => by rw [Subsingleton.elim F (single hE), single_n]⟩
-  exact (P.prop_iff_of_iso (Subobject.cokernelOfLEIsoOfEqBotTop F.chain_zero
-    (F.chain_eq_top 1 h.le) _)).1 (F.isSemistable_factor 0 (by omega))
+  exact (P.prop_iff_of_iso ((SubquotientPresentation.quotient _ _ _).isoOfEq
+    (SubquotientPresentation.refl E) (by simp)
+    (by simpa using F.chain_eq_top 1 h.le))).1 (F.isSemistable_factor 0 (by omega))
 
 end LT
 
