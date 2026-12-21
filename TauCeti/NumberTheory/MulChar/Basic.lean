@@ -29,10 +29,11 @@ satisfies `f (χ⁻¹ a) = χ'⁻¹ b` (`MulChar.map_inv_apply_of_map_apply`) an
 automorphisms of a number field act on characters such as power residue symbols.
 
 Since `(-1) * (-1) = 1`, every multiplicative character satisfies `χ (-1) * χ (-1) = 1`
-(`MulChar.apply_neg_one_mul_self`), and likewise `χ (-1) ^ n * χ (-1) ^ n = 1` for every integer
-power `n` (`MulChar.apply_neg_one_zpow_mul_self`). Thus `χ (-1) = ±1` when the coefficients form a
-ring without zero divisors; in the form used for parity conditions, `χ (-1)` is `(-1) ^ k` or
-`-(-1) ^ k` for every `k` (`MulChar.apply_neg_one_eq_neg_one_pow_or`). On a commutative ring,
+(`MulChar.apply_neg_one_mul_self`), and with values in a commutative group with zero,
+`χ (-1) ^ n * χ (-1) ^ n = 1` for every integer power `n` (`MulChar.apply_neg_one_zpow_mul_self`).
+Thus `χ (-1) = ±1` when the coefficients form a ring without zero divisors; in the form used for
+parity conditions, `χ (-1)` is `(-1) ^ k` or `-(-1) ^ k` for every `k`
+(`MulChar.apply_neg_one_eq_neg_one_pow_or`). On a commutative ring,
 `χ (a - b) = χ (-1) χ (b - a)` (`MulChar.apply_sub_eq_apply_neg_one_mul_apply_sub`).
 
 A character of order dividing `n` is `1` at the `n`-th power of every unit
@@ -71,8 +72,9 @@ so a sum `∑ a, χ a * f a` over a finite monoid is the same sum over its units
 right-cancel, a nontrivial character sums to zero over a finite unit group
 (`MulChar.sum_apply_units_eq_zero_of_ne_one`) and over a finite commutative monoid
 (`MulChar.sum_eq_zero_of_ne_one_of_isRightCancelMulZero`), weakening Mathlib's
-`MulChar.sum_eq_zero_of_ne_one`. The sum of any character over a finite commutative monoid `M` is
-the cast of `#Mˣ` for the trivial character and zero otherwise (`MulChar.sum_eq_ite`). A
+`MulChar.sum_eq_zero_of_ne_one`. In the same setting (values in a commutative semiring in which
+nonzero factors right-cancel), the sum of any character over a finite commutative monoid `M` is
+the cast of `#Mˣ` for the trivial character and zero otherwise (`MulChar.sum_eq_ite`), and a
 nontrivial character still sums to zero after a dilation (`MulChar.sum_apply_mul_eq_zero_of_ne_one`)
 or, on a finite commutative ring, a translation (`MulChar.sum_apply_add_eq_zero_of_ne_one`,
 `MulChar.sum_apply_sub_eq_zero_of_ne_one`) of its argument. On a finite commutative ring, the
