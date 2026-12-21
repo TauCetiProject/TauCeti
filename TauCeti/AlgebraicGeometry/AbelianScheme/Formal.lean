@@ -298,7 +298,9 @@ theorem levelZeroIso_succ (n : ℕ) :
     D.levelZeroIso (n + 1) = D.stepIso n ≪≫ D.levelZeroIso n := by
   have h := D.tower.map_comp (homOfLE (n.le_add_right 1)).op (homOfLE (Nat.zero_le n)).op
   simp only [tower, Functor.ofOpSequence_map_homOfLE_succ] at h
-  exact congrArg CoreHom.iso h
+  -- The composite in ℕᵒᵖ reduces to the arrow from n + 1 to zero by proof irrelevance.
+  -- Composition in the core projects to transitivity of the underlying isomorphisms.
+  exact (congrArg CoreHom.iso h).trans (coreCategory_comp_iso _ _)
 
 private theorem stepIso_naturality {X Y : FormalAbelianScheme (ofScheme.obj S)}
     (f : X ⟶ Y) (n : ℕ) :
@@ -312,7 +314,17 @@ private def towerMap {X Y : FormalAbelianScheme (ofScheme.obj S)} (f : X ⟶ Y) 
     X.tower ⋙ Core.inclusion _ ⟶ Y.tower ⋙ Core.inclusion _ :=
   NatTrans.ofOpSequence (fun n ↦ f.app n) fun n ↦ by
     simp only [Functor.comp_map, tower, Functor.ofOpSequence_map_homOfLE_succ]
+    -- The inclusion sends CoreHom.mk e to e.hom.
     exact stepIso_naturality f n
+
+/-- Identifying each level with level zero commutes with homomorphisms of families. -/
+@[reassoc, simp]
+theorem levelZeroIso_hom_naturality {X Y : FormalAbelianScheme (ofScheme.obj S)}
+    (f : X ⟶ Y) (n : ℕ) :
+    (X.levelZeroIso n).hom ≫ f.app 0 = f.app n ≫ (Y.levelZeroIso n).hom := by
+  -- The sequence transformation has components f.app, and inclusion takes the
+  -- isomorphism along the arrow to zero to its forward map.
+  exact (towerMap f).naturality (homOfLE (Nat.zero_le n)).op
 
 /-- Every family over a constant system is isomorphic to the constant family of its
 special fibre. -/
@@ -335,8 +347,13 @@ theorem isoConstObjZero_inv_app (n : ℕ) :
 /-- The comparison with the constant family of the special fibre is natural. -/
 def idIsoEvaluationZeroCompConst :
     𝟭 (FormalAbelianScheme (ofScheme.obj S)) ≅ evaluation 0 ⋙ const (S := S) :=
-  NatIso.ofComponents isoConstObjZero fun f ↦ hom_ext fun n ↦
-    ((towerMap f).naturality (homOfLE (Nat.zero_le n)).op).symm
+  NatIso.ofComponents isoConstObjZero fun {X Y} f ↦ hom_ext fun n ↦ by
+    -- The composite evaluates at zero and takes the constant map, whose every component
+    -- is f.app 0. This reduces because the constant base has (ofScheme.obj S).X 0 = S.
+    change (f ≫ Y.isoConstObjZero.hom).app n =
+      (X.isoConstObjZero.hom ≫ (const (S := S)).map (f.app 0)).app n
+    rw [comp_app, comp_app, isoConstObjZero_hom_app, isoConstObjZero_hom_app]
+    exact (levelZeroIso_hom_naturality f n).symm
 
 @[simp]
 theorem idIsoEvaluationZeroCompConst_app :
