@@ -44,21 +44,7 @@ theorem momentBound_of_isUnitLaw_or_isStandardGaussianLaw
     (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) {p q s : ℝ} (hp : 0 < p) (hs : 1 ≤ s) :
     MomentBound ν E (.ofReal q) (.ofReal p)
       (4 * kahaneConst s q * kahaneConst p s) := by
-  -- Random sums have the same moments in the Hausdorff quotient of `E`.
-  suffices h : MomentBound ν (SeparationQuotient E) (.ofReal q) (.ofReal p)
-      (4 * kahaneConst s q * kahaneConst p s) by
-    refine momentBound_iff.2 fun n x ↦ ?_
-    have hq (r : ℝ≥0∞) : eLpNorm (fun z : Fin n → ℂ ↦ ∑ i, z i • x i) r (Measure.pi fun _ ↦ ν) =
-        eLpNorm (fun z : Fin n → ℂ ↦ ∑ i, z i • SeparationQuotient.mk (x i)) r
-          (Measure.pi fun _ ↦ ν) := by
-      refine eLpNorm_congr_eNorm_ae ?_ ?_ (ae_of_all _ fun z ↦ ?_)
-      · exact Continuous.aestronglyMeasurable (by fun_prop)
-      · exact Continuous.aestronglyMeasurable (by fun_prop)
-      have hz : SeparationQuotient.mk (∑ i, z i • x i) = ∑ i, z i • SeparationQuotient.mk (x i) :=
-        (map_sum (SeparationQuotient.mkCLM ℂ E) (fun i ↦ z i • x i) Finset.univ).trans (by simp)
-      rw [← hz, ← ofReal_norm, ← ofReal_norm, SeparationQuotient.norm_mk]
-    rw [hq, hq]
-    exact momentBound_iff.1 h n _
+  refine MomentBound.of_separationQuotient ?_
   have hphase (n : ℕ) (x : Fin n → SeparationQuotient E) :
       steinhausMoment q x ≤
         (4 * kahaneConst s q * kahaneConst p s : ℝ≥0) * steinhausMoment p x := by
