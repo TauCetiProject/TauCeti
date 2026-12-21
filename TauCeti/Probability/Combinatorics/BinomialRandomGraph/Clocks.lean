@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
-import TauCeti.Probability.Distributions.SetBernoulli
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 
 /-!
 # Independent edge clocks for binomial random graphs
@@ -17,6 +17,7 @@ time in `[0, 1]`. The graph `TauCeti.RandomGraph.atTime U t` joins distinct vert
 clock reads at most `t` (`TauCeti.RandomGraph.atTime_adj`). Tied edges enter together.
 `TauCeti.RandomGraph.edgeSet_atTime` gives the set of all such unordered pairs.
 For every choice of clocks, the graph grows monotonically (`TauCeti.RandomGraph.atTime_monotone`).
+At each fixed time it is measurable in the clocks (`TauCeti.RandomGraph.measurable_atTime`).
 
 For a countable vertex type `V` and each fixed `t`, `TauCeti.RandomGraph.law_atTime` gives
 the law `SimpleGraph.binomialRandom V t`. The strict and closed thresholds give the same
@@ -80,19 +81,26 @@ theorem atTime_le_atTime {U : Sym2 V → I} {s t : I} (hst : s ≤ t) :
     atTime U s ≤ atTime U t :=
   atTime_monotone U hst
 
+/-- At each fixed time, the graph is a measurable function of the clocks. -/
+@[fun_prop]
+theorem measurable_atTime (t : I) : Measurable fun U : Sym2 V → I => atTime U t := by
+  simp only [atTime_def]
+  fun_prop
+
 /-- At each fixed time `t`, independent uniform edge clocks give the binomial graph
 law with parameter `t` on any countable vertex type. -/
 @[simp]
 theorem law_atTime [Countable V] (t : I) :
     (clocks V).map (fun U => atTime U t) = binomialRandom V t := by
-  rw [clocks_def, binomialRandom_eq_map, ← map_infinitePi_volume_eq_setBernoulli,
-    Measure.map_map measurable_fromEdgeSet (by fun_prop)]
+  apply measurableEmbedding_edgeSet.map_injective
+  rw [clocks_def, Measure.map_map measurable_edgeSet (measurable_atTime t),
+    binomialRandom_map_edgeSet, ← map_infinitePi_volume_eq_setBernoulli]
   apply Measure.map_congr
   -- Countably many clocks almost surely avoid this fixed time simultaneously.
   filter_upwards [ae_all_iff.2 fun e : Sym2 V =>
     (measurePreserving_eval_infinitePi (fun _ => volume) e).quasiMeasurePreserving.ae
       (Measure.ae_ne (volume : Measure I) t)] with U hU
-  ext x y
-  simp [(hU s(x, y)).le_iff_lt, and_comm]
+  ext e
+  simp [(hU e).le_iff_lt, and_comm]
 
 end TauCeti.RandomGraph
