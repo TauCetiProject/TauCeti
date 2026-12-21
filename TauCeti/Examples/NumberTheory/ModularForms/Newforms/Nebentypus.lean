@@ -56,14 +56,6 @@ open scoped MatrixGroups
 
 namespace TauCeti.Examples.Nebentypus
 
-private theorem old_eq_bot_of_prime {p : ℕ} [NeZero p] (hp : p.Prime) :
-    cuspFormsOld p 2 ⊓ cuspFormCharSpace 2 (1 : (ZMod p)ˣ →* ℂˣ) = ⊥ := by
-  refine le_bot_iff.mp (cuspFormsOld_inf_cuspFormCharSpace_le fun M d _ h hM _ _ g _ ↦ ?_)
-  obtain rfl : M = 1 :=
-    ((Nat.dvd_prime hp).1 ((Dvd.intro_left d rfl).trans h)).resolve_right hM
-  rw [CuspForm.eq_zero_of_mul_index_lt_twelve (by simp [Gamma1_index]) g, CuspForm.levelRaise_zero]
-  exact zero_mem _
-
 /-! ### Level `11` -/
 
 /-- **`S₂(11, 1)` has dimension `1`**: it is `S₂(Γ₀(11))`, of dimension the genus of `X₀(11)`. -/
@@ -78,15 +70,13 @@ proper divisor level is `1`, and `S₂(1) = 0`. -/
 @[simp]
 theorem cuspFormsOld_inf_cuspFormCharSpace_eleven :
     cuspFormsOld 11 2 ⊓ cuspFormCharSpace 2 (1 : (ZMod 11)ˣ →* ℂˣ) = ⊥ := by
-  exact old_eq_bot_of_prime (p := 11) (by decide)
+  rw [cuspFormsOld_two_eq_bot_of_prime (p := 11) (by decide), bot_inf_eq]
 
 /-- **The new part of `S₂(11, 1)` has dimension `1`**: it is all of `S₂(11, 1) ≅ S₂(Γ₀(11))`. -/
 @[simp]
 theorem newDimension_eleven : newDimension 11 = 1 := by
-  have h := finrank_cuspFormCharSpace_eq_add 2 (1 : (ZMod 11)ˣ →* ℂˣ)
-  rw [finrank_cuspFormCharSpace_one_eleven, cuspFormsOld_inf_cuspFormCharSpace_eleven,
-    finrank_bot, zero_add] at h
-  rw [newDimension_def, ← h]
+  rw [newDimension_eq_finrank_of_prime (p := 11) (by decide),
+    Examples.Dimension.finrank_cuspForm_Gamma0_eleven_two]
 
 /-- **Allowing `M = N` would give old dimension `1`**: the sum of the level raises
 `V_d S₂(M, ψ)` over all `d * M ∣ 11`, the term `M = N = 11` included, and over the characters `ψ`
@@ -218,17 +208,17 @@ theorem newDimension_twentyTwo : newDimension 22 = 0 := by
 
 /-! ### Level `37` -/
 
-/-- The two elliptic point counts at level `37` are both two, so the genus formula gives
+/-- The new part of `S₂(37, 1)` has dimension two and is the entire space.
+The two elliptic point counts at level `37` are both two, so the genus formula gives
 `12g + 6 + 8 = 38`. Since the only lower level is one, the entire space is new. -/
+@[simp]
 theorem newDimension_thirtySeven : newDimension 37 = 2 := by
   have h₂ : Fintype.card {x : ZMod 37 // x ^ 2 + 1 = 0} = 2 := by decide
   have h₃ : Fintype.card {x : ZMod 37 // x ^ 2 - x + 1 = 0} = 2 := by decide
   have hg := twelve_mul_genus_compactifiedQuotient_Gamma0_add_of_prime 37 (by decide)
   rw [h₂, h₃] at hg
-  have h := finrank_cuspFormCharSpace_eq_add 2 (1 : (ZMod 37)ˣ →* ℂˣ)
-  rw [old_eq_bot_of_prime (p := 37) (by decide), finrank_bot, zero_add,
-    (cuspFormCharSpaceOneEquiv 37 2).finrank_eq, Subgroup.finrank_cuspForm_map_mapGL_two] at h
-  rw [newDimension_def, ← h]
+  rw [newDimension_eq_finrank_of_prime (p := 37) (by decide),
+    Subgroup.finrank_cuspForm_map_mapGL_two]
   omega
 
 /-- There are two normalized weight-two newforms of trivial character at level `37`.
