@@ -12,6 +12,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Order.Interval.Set.Prod
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 
 /-!
@@ -27,8 +28,8 @@ integrands.
 
 The generators of the predictable sigma-algebra form a pi-system on any linearly ordered index
 with a bottom element. Initial slices and bounded predictable rectangles form a semiring of sets,
-the setting in which additive contents extend to measures, and they generate the predictable
-sigma-algebra when the time index has a countable cofinal sequence.
+the setting in which countably additive contents extend to measures, and they generate the
+predictable sigma-algebra when the time index has a countable cofinal sequence.
 
 Left-continuous adapted processes in nonnegative real time are strongly predictable. The proof uses
 left endpoint step approximations on countable regular partitions, including the initial value
@@ -235,9 +236,8 @@ theorem MeasureTheory.measurableSet_predictable_Iic_prod {ι Ω : Type*} {m : Me
     [LinearOrder ι] [OrderBot ι] {ℱ : Filtration ι m} (i : ι) {A : Set Ω}
     (hA : MeasurableSet[ℱ ⊥] A) : MeasurableSet[ℱ.predictable] (Iic i ×ˢ A) := by
   have he : Iic i ×ˢ A = univ ×ˢ A \ Ioi i ×ˢ A := by
-    ext ⟨t, ω⟩
-    simp only [mem_prod, mem_Iic, mem_univ, true_and, Set.mem_sdiff, mem_Ioi, not_and]
-    grind
+    rw [prod_sdiff_prod, Set.sdiff_self, prod_empty, empty_union, ← compl_eq_univ_sdiff,
+      compl_Ioi]
   rw [he]
   exact (measurableSet_predictable_univ_prod hA).diff
     (measurableSet_predictable_Ioi_prod (ℱ.mono bot_le _ hA))
@@ -273,19 +273,14 @@ theorem MeasureTheory.IsStronglyPredictable.exists_seq_tendsto_norm_le
       (∀ n t ω, ‖W n t ω‖ ≤ ‖V t ω‖) ∧
       ∀ t ω, Tendsto (fun n ↦ W n t ω) atTop (𝓝 (V t ω)) := by
   refine ⟨fun n t ω ↦ if ‖V t ω‖ ≤ n then V t ω else 0, fun n ↦ hV.ite_norm_le n,
-    fun n t ω ↦ ?_, fun n t ω ↦ ?_, fun n t ω ↦ ?_, fun t ω ↦ ?_⟩
-  · dsimp only
-    split_ifs <;> simp
-  · dsimp only
-    split_ifs with h
-    · exact h
-    · simp
-  · dsimp only
-    split_ifs <;> simp
-  · obtain ⟨N, hN⟩ := exists_nat_ge ‖V t ω‖
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop N] with n hn
-    simp [hN.trans (Nat.cast_le.mpr hn)]
+    fun n t ω ↦ ite_eq_or_eq _ _ _, fun n t ω ↦ ?_, fun n t ω ↦ ?_, fun t ω ↦ ?_⟩
+  · simpa only [Set.indicator_apply, mem_ofPred_eq] using
+      TauCeti.norm_indicator_setOf_norm_le_le (V t) n.cast_nonneg ω
+  · simpa only [Set.indicator_apply, mem_ofPred_eq] using
+      norm_indicator_le_norm_self (s := {ω | ‖V t ω‖ ≤ n}) (V t) ω
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖V t ω‖] with n hn
+    exact (ite_eq_left hn).symm
 
 end Truncation
 
@@ -349,7 +344,9 @@ theorem isPiSystem_predictable_generators :
       (ℱ.mono (le_max_left i j) _ hA).inter (ℱ.mono (le_max_right i j) _ hB), ?_⟩
     rw [prod_inter_prod, Ioi_inter_Ioi]
 
+-- High priority, so that `simp` tries this before unfolding with `mem_elementarySets_iff`.
 /-- The empty set is an elementary predictable set. -/
+@[simp high]
 theorem empty_mem_elementarySets : (∅ : Set (ι × Ω)) ∈ ℱ.elementarySets :=
   Or.inl ⟨∅, @MeasurableSet.empty _ (ℱ ⊥), prod_empty.symm⟩
 

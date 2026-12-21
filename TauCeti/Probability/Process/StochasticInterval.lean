@@ -221,8 +221,7 @@ theorem IsStoppingTime.measurable_predictable_stopped (hτ : IsStoppingTime ℱ 
       simp only [mem_preimage, mem_prod, mem_Ioi, hlt, mem_inter_iff, mem_ofPred_eq]
       tauto
     rw [MeasurableSpace.map_def, he]
-    refine measurableSet_predictable_Ioi_prod (hA.inter ?_)
-    simpa only [compl_ofPred, not_le] using (hτ i).compl
+    exact measurableSet_predictable_Ioi_prod (hA.inter (hτ.measurableSet_gt i))
 
 /-- A strongly predictable process stopped at a stopping time is strongly predictable. -/
 theorem IsStronglyPredictable.stoppedProcess {E : Type*} [TopologicalSpace E]
