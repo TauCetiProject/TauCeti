@@ -154,7 +154,8 @@ theorem nonempty_branchComplex_cell_succ_iff (n : ℕ) :
       Function.Embedding.exists_of_card_eq_finset ((Fintype.card_fin _).trans hcard.symm)
     exact ⟨(K.branchComplexCellSuccEquiv n).symm ⟨a, ha.symm ▸ hσ⟩⟩
 
-/-- A rank-`n + 1` cell represents an `n`-dimensional face, including for unbounded complexes. -/
+/-- The dual dimension of `K.branchComplex` equals the dimension of `K` in `WithBot ℕ∞`.
+Rank-`n + 1` cells correspond to `n`-dimensional faces, including when `K` is unbounded. -/
 @[simp] theorem dualDim_branchComplex : K.branchComplex.dualDim = K.dimension := by
   apply le_antisymm
   · refine BranchComplex.dualDim_le_iff.mpr fun n hn ↦ ?_

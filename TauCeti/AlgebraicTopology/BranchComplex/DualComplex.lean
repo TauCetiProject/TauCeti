@@ -126,6 +126,7 @@ theorem mk_smul {n : ℕ} (σ : Equiv.Perm (Fin n)) (c : B.cell n)
 theorem induction {p : DualComplex B → Prop}
     (h : ∀ {n : ℕ} (c : B.cell n) (w : StdSimplex ℝ (Fin n)), p (mk c w))
     (x : DualComplex B) : p x :=
+  -- By `Types.chosenCoend_def`, the chosen coend in `Type` is the quotient of cell/point pairs.
   Quot.ind (fun q ↦ h q.2.1 q.2.2.down) x
 
 /-- Universal property: lift a compatible family of cell maps out of `B.DualComplex`. -/
@@ -133,6 +134,7 @@ noncomputable def lift {α : Type*}
     (f : ∀ {n : ℕ}, B.cell n → StdSimplex ℝ (Fin n) → α)
     (hf : ∀ {m n : ℕ} (g : Fin m ↪ Fin n) (c : B.cell n) (w : StdSimplex ℝ (Fin m)),
       f (B.restrict g c) w = f c (w.map g)) : DualComplex B → α :=
+  -- Use the quotient of `Types.chosenCoend_def` to allow a target in any universe.
   Quot.lift (fun q ↦ f q.2.1 q.2.2.down) fun _ _ hr ↦ by
     cases hr with
     | mk g y =>
@@ -148,7 +150,9 @@ theorem lift_mk {α : Type*}
     (f : ∀ {n : ℕ}, B.cell n → StdSimplex ℝ (Fin n) → α)
     (hf : ∀ {m n : ℕ} (g : Fin m ↪ Fin n) (c : B.cell n) (w : StdSimplex ℝ (Fin m)),
       f (B.restrict g c) w = f c (w.map g))
-    {n : ℕ} (c : B.cell n) (w : StdSimplex ℝ (Fin n)) : lift f hf (mk c w) = f c w := (rfl)
+    {n : ℕ} (c : B.cell n) (w : StdSimplex ℝ (Fin n)) : lift f hf (mk c w) = f c w := by
+  rw [mk, chosenCoend.ι_apply]
+  rfl
 
 @[ext]
 theorem hom_ext {α : Type*} {f g : DualComplex B → α}
