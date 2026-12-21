@@ -70,10 +70,8 @@ theorem charmatrixProd_succ_last {d : ℕ} (X : Fin (d + 1) → Matrix n n R) :
 theorem charmatrixProd_append {d₁ d₂ : ℕ} (X : Fin d₁ → Matrix n n R)
     (Y : Fin d₂ → Matrix n n R) :
     charmatrixProd (Fin.append X Y) = charmatrixProd X * charmatrixProd Y := by
-  rw [charmatrixProd_def, charmatrixProd_def X, charmatrixProd_def Y,
-    List.ofFn_comp' (Fin.append X Y) Matrix.charmatrix, List.ofFn_fin_append,
-    List.map_append, List.map_ofFn, List.map_ofFn, List.prod_append]
-  simp only [Function.comp_def]
+  simp only [charmatrixProd_def, List.ofFn_comp' (Fin.append X Y) Matrix.charmatrix,
+    List.ofFn_fin_append, List.map_append, List.map_ofFn, List.prod_append, Function.comp_def]
 
 /-- The determinant of `charmatrixProd X` is the product of the characteristic polynomials. -/
 @[simp] theorem det_charmatrixProd {d : ℕ} (X : Fin d → Matrix n n R) :

@@ -32,7 +32,7 @@ An admissible forward step is determined by its step equation and shifted spectr
 coprimality in the output window or separated input orbits. Diagonal tuples satisfying the
 separation hypothesis belong to the forward domain when `L` commutes with each factor.
 The simultaneous shift identity `T_{d - 1} ∘ ⋯ ∘ T_0 = twistMatrix q⁻¹ L⁻¹` holds when every
-intermediate step is admissible and the shifted characteristic polynomials are pairwise coprime,
+intermediate step is admissible and the input characteristic polynomials are pairwise coprime,
 in particular when the input has separated orbits.
 
 ## References
@@ -87,8 +87,9 @@ theorem coeff_matPolyEquiv_twistPoly (q : Rˣ) (L : (Matrix n n R)ˣ) (m k : ℕ
   have h : (matPolyEquiv (P.map (compRingHom (C ((q⁻¹ : Rˣ) : R) * X)))).coeff k =
       ((q⁻¹ : Rˣ) : R) ^ k • (matPolyEquiv P).coeff k := by
     ext i j
-    rw [matPolyEquiv_coeff_apply, Matrix.map_apply, coe_compRingHom_apply, comp_C_mul_X_coeff,
-      Matrix.smul_apply, matPolyEquiv_coeff_apply, smul_eq_mul, mul_comm]
+    simp only [matPolyEquiv_coeff_apply, Matrix.map_apply, coe_compRingHom_apply,
+      comp_C_mul_X_coeff, Matrix.smul_apply, smul_eq_mul]
+    exact mul_comm _ _
   rw [twistPoly_def, map_smul, map_mul, map_mul, matPolyEquiv_map_C, matPolyEquiv_map_C]
   simp only [AddMonoidAlgebra.coeff_smul_apply, coeff_mul_C, coeff_C_mul, h,
     Matrix.mul_smul, Matrix.smul_mul, smul_smul]
@@ -105,8 +106,8 @@ theorem monic_and_natDegree_eq_matPolyEquiv_twistPoly (q : Rˣ) (L : (Matrix n n
     rw [coeff_matPolyEquiv_twistPoly, coeff_eq_zero_of_natDegree_lt (hm.trans_lt hk),
       mul_zero, zero_mul, smul_zero]
   have htop : (matPolyEquiv (q.twistPoly L m P)).coeff m = 1 := by
-    rw [coeff_matPolyEquiv_twistPoly, ← hm, hp.coeff_natDegree, mul_one, Units.mul_inv,
-      ← mul_pow, Units.mul_inv, one_pow, one_smul]
+    rw [← hm]
+    simp [coeff_matPolyEquiv_twistPoly, hp.coeff_natDegree, ← mul_pow, Units.mul_inv]
   refine ⟨monic_of_natDegree_le_of_coeff_eq_one m hle htop, ?_⟩
   cases subsingleton_or_nontrivial (Matrix n n R) with
   | inl h => rw [← hm, Subsingleton.elim (matPolyEquiv (q.twistPoly L _ P)) (matPolyEquiv P)]
@@ -261,7 +262,8 @@ theorem twistedSeq_add_nat (q : Rˣ) (L : (Matrix n n R)ˣ) (X : Fin d → Matri
   simpa using twistedSeq_add_mul q L X t 1
 
 /-- The initial tuple and the twist recurrence uniquely determine the infinite sequence. -/
-theorem eq_twistedSeq_of (q : Rˣ) (L : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R)
+theorem eq_twistedSeq_of_coe_fin_eq_of_add_eq (q : Rˣ) (L : (Matrix n n R)ˣ)
+    (X : Fin d → Matrix n n R)
     {Q : ℤ → Matrix n n R} (h0 : ∀ i : Fin d, Q i = X i)
     (hper : ∀ t, Q (t + d) = twistMatrix q L (Q t)) : Q = twistedSeq q L X := by
   let E := (q⁻¹.twistMatrixAddEquiv L⁻¹).twistedPeriodicEquiv d
@@ -280,6 +282,16 @@ def twistedWindow (q : Rˣ) (L : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R) 
 
 @[simp] theorem twistedWindow_apply (q : Rˣ) (L : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R)
     (a : ℤ) (m : ℕ) (j : Fin m) : q.twistedWindow L X a m j = q.twistedSeq L X (a + j) := (rfl)
+
+/-- The twisted sequence extending a full window is the original sequence with shifted indices. -/
+@[simp] theorem twistedSeq_twistedWindow (q : Rˣ) (L : (Matrix n n R)ˣ)
+    (X : Fin d → Matrix n n R) (a t : ℤ) :
+    twistedSeq q L (twistedWindow q L X a d) t = twistedSeq q L X (a + t) := by
+  symm
+  exact congrFun (eq_twistedSeq_of_coe_fin_eq_of_add_eq q L (twistedWindow q L X a d)
+    (Q := fun u ↦ twistedSeq q L X (a + u))
+    (fun i ↦ (twistedWindow_apply q L X a d i).symm)
+    (fun u ↦ by simpa only [← add_assoc] using twistedSeq_add_nat q L X (a + u))) t
 
 end TwistedSeq
 
@@ -409,7 +421,7 @@ section WindowReindex
 variable {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n] {d : ℕ} [NeZero d]
 
 /-- A translated window reads each original slot at the remainder and twists it by the quotient. -/
-theorem twistedWindow_eq_reindex (q : Rˣ) (L : (Matrix n n R)ˣ)
+theorem twistedWindow_eq_twistMatrix_addFinMod (q : Rˣ) (L : (Matrix n n R)ˣ)
     (a : ℤ) (X : Fin d → Matrix n n R) :
     twistedWindow q L X a d =
       fun k ↦ twistMatrix (q ^ addFinDiv a k) (L ^ addFinDiv a k) (X (addFinMod a k)) := by
@@ -422,10 +434,8 @@ theorem twistedWindow_eq_reindex (q : Rˣ) (L : (Matrix n n R)ˣ)
 @[simp] theorem twistedWindow_twistedWindow (q : Rˣ) (L : (Matrix n n R)ˣ)
     (X : Fin d → Matrix n n R) (a b : ℤ) :
     twistedWindow q L (twistedWindow q L X a d) b d = twistedWindow q L X (a + b) d := by
-  rw [twistedWindow_eq_reindex q L b]
   funext k
-  simp only [twistedWindow, ← twistedSeq_add_mul]
-  rw [add_assoc, add_comm ((addFinMod b k).val : ℤ), Int.addFinDiv_mul_add_addFinMod, add_assoc]
+  simp only [twistedWindow_apply, twistedSeq_twistedWindow, add_assoc]
 
 /-- Recover the original tuple by taking the window with the opposite offset. -/
 def untwistWindow (q : Rˣ) (L : (Matrix n n R)ˣ) (a : ℤ) (U : Fin d → Matrix n n R) :
@@ -439,6 +449,12 @@ theorem untwistWindow_def (q : Rˣ) (L : (Matrix n n R)ˣ) (a : ℤ) (U : Fin d 
     (U : Fin d → Matrix n n R) (k : Fin d) :
     untwistWindow q L a U k = twistedSeq q L U (-a + k) :=
   twistedWindow_apply q L U (-a) d k
+
+/-- Extending an untwisted window shifts the original sequence by the opposite offset. -/
+@[simp] theorem twistedSeq_untwistWindow (q : Rˣ) (L : (Matrix n n R)ˣ)
+    (a : ℤ) (U : Fin d → Matrix n n R) (t : ℤ) :
+    twistedSeq q L (untwistWindow q L a U) t = twistedSeq q L U (-a + t) := by
+  simp only [untwistWindow_def, twistedSeq_twistedWindow]
 
 @[simp] theorem twistedWindow_zero (q : Rˣ) (L : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R) :
     twistedWindow q L X 0 d = X := by
@@ -473,14 +489,23 @@ private noncomputable def windowStepPresentation {R : Type*} [CommRing R]
     ((wordFactorSwapPresentation d n R ω).comp
       (twistedReindexPresentation q L (addFinDiv a) (addFinMod a)))
 
+private lemma mem_dom_wordFactorSwap_comp_twistedReindexPresentation_iff
+    (q : Kˣ) (L : (Matrix n n K)ˣ) (a : ℤ) (ω : List (Fin (d - 1)))
+    (X : Fin d → Matrix n n K) :
+    matrixTupleCoords (Fin d) n n K X ∈ ((wordFactorSwapPresentation d n K ω).comp
+      (twistedReindexPresentation q L (addFinDiv a) (addFinMod a))).dom ↔
+      List.CanWordFactorSwap ω (twistedWindow q L X a d) := by
+  simp only [RationalMapPresentation.mem_dom_comp_iff, dom_twistedReindexPresentation,
+    Set.mem_univ, true_and, eval_twistedReindexPresentation,
+    ← twistedWindow_eq_twistMatrix_addFinMod, List.mem_dom_wordFactorSwapPresentation_iff]
+
 private lemma mem_dom_windowStepPresentation_iff (q : Kˣ) (L : (Matrix n n K)ˣ)
     (a b : ℤ) (ω : List (Fin (d - 1))) (X : Fin d → Matrix n n K) :
     matrixTupleCoords (Fin d) n n K X ∈ (windowStepPresentation q L a b ω).dom ↔
       List.CanWordFactorSwap ω (twistedWindow q L X a d) := by
-  simp only [windowStepPresentation, RationalMapPresentation.mem_dom_comp_iff,
-    dom_twistedReindexPresentation, Set.mem_univ, true_and, and_true,
-    eval_twistedReindexPresentation, ← twistedWindow_eq_reindex,
-    List.mem_dom_wordFactorSwapPresentation_iff]
+  rw [windowStepPresentation, RationalMapPresentation.mem_dom_comp_iff]
+  simp only [dom_twistedReindexPresentation, Set.mem_univ, and_true,
+    mem_dom_wordFactorSwap_comp_twistedReindexPresentation_iff]
 
 private lemma eval_windowStepPresentation (q : Kˣ) (L : (Matrix n n K)ˣ)
     {a : ℤ} (b : ℤ) (ω : List (Fin (d - 1))) {X : Fin d → Matrix n n K}
@@ -488,17 +513,11 @@ private lemma eval_windowStepPresentation (q : Kˣ) (L : (Matrix n n K)ˣ)
     (windowStepPresentation q L a b ω).eval (matrixTupleCoords (Fin d) n n K X) =
       matrixTupleCoords (Fin d) n n K (untwistWindow q L b
         (List.wordFactorSwap ω (twistedWindow q L X a d))) := by
-  have hm : matrixTupleCoords (Fin d) n n K X ∈
-      ((wordFactorSwapPresentation d n K ω).comp
-        (twistedReindexPresentation q L (addFinDiv a) (addFinMod a))).dom := by
-    simp only [RationalMapPresentation.mem_dom_comp_iff, dom_twistedReindexPresentation,
-      Set.mem_univ, true_and, eval_twistedReindexPresentation, ← twistedWindow_eq_reindex,
-      List.mem_dom_wordFactorSwapPresentation_iff]; exact h
+  have hm := (mem_dom_wordFactorSwap_comp_twistedReindexPresentation_iff q L a ω X).mpr h
   rw [windowStepPresentation, RationalMapPresentation.eval_comp _ _ hm,
-    RationalMapPresentation.eval_comp _ _ (by simp), eval_twistedReindexPresentation,
-    ← twistedWindow_eq_reindex, List.eval_wordFactorSwapPresentation _ h,
-    eval_twistedReindexPresentation]
-  simp only [untwistWindow, twistedWindow_eq_reindex q L (-b)]
+    RationalMapPresentation.eval_comp _ _ (by simp)]
+  simp only [eval_twistedReindexPresentation, ← twistedWindow_eq_twistMatrix_addFinMod,
+    List.eval_wordFactorSwapPresentation _ h, untwistWindow_def]
 
 /-- The forward step is admissible when every adjacent refactorization in `List.finRange (d - 1)`
 is solvable on the window `[i - d, i - 1]` and its successive refactorizations. -/
@@ -758,7 +777,7 @@ theorem canSchlesingerStep_diagonal_of_pairwise (q : Kˣ) (L : (Matrix n n K)ˣ)
       ((q ^ addFinDiv ((i : ℤ) - d) k : Kˣ) : K) * a (addFinMod ((i : ℤ) - d) k) α ≠
       ((q ^ addFinDiv ((i : ℤ) - d) l : Kˣ) : K) * a (addFinMod ((i : ℤ) - d) l) β) :
     CanSchlesingerStep q L i (fun r ↦ diagonal (a r)) := by
-  rw [CanSchlesingerStep, twistedWindow_eq_reindex q L ((i : ℤ) - d)]
+  rw [CanSchlesingerStep, twistedWindow_eq_twistMatrix_addFinMod q L ((i : ℤ) - d)]
   have hdiag : (fun k ↦ twistMatrix (q ^ addFinDiv ((i : ℤ) - d) k)
       (L ^ addFinDiv ((i : ℤ) - d) k)
       (diagonal (a (addFinMod ((i : ℤ) - d) k)))) =
@@ -888,8 +907,8 @@ theorem schlesingerStep_unique_of_pairwise {q : Kˣ} {L : (Matrix n n K)ˣ} {i :
     exact (L.isUnit.map C.mapMatrix).mul_left_cancel hL
   refine eq_of_twistedWindow_eq q L (a := (i : ℤ) + 1 - d) ?_
   refine eq_of_charmatrixProd_eq hprod (fun k ↦ ?_) hsep
-  rw [twistedWindow_eq_reindex q L ((i : ℤ) + 1 - d),
-    twistedWindow_eq_reindex q L ((i : ℤ) + 1 - d)]
+  rw [twistedWindow_eq_twistMatrix_addFinMod q L ((i : ℤ) + 1 - d),
+    twistedWindow_eq_twistMatrix_addFinMod q L ((i : ℤ) + 1 - d)]
   simp only [charpoly_twistMatrix]
   exact charpoly_smul_congr ((hchar _).trans (charpoly_schlesingerStep q L i hcan _).symm) _
 
@@ -910,7 +929,7 @@ theorem schlesingerStep_unique {q : Kˣ} {L : (Matrix n n K)ˣ} {i : Fin d}
     (by simpa only [zpow_neg_one] using hchar)
   refine schlesingerStep_unique_of_pairwise ?_ hcan heq hchar
   intro k l hkl
-  rw [twistedWindow_eq_reindex q L ((i : ℤ) + 1 - d)]
+  rw [twistedWindow_eq_twistMatrix_addFinMod q L ((i : ℤ) + 1 - d)]
   simp only [charpoly_twistMatrix]
   let a := (i : ℤ) + 1 - d
   exact hy (i := (addFinMod a k, addFinDiv a k)) (j := (addFinMod a l, addFinDiv a l))
