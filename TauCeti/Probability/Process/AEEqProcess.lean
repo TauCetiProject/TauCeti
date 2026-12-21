@@ -24,8 +24,9 @@ This is the ambient vector space for spaces of martingales, such as the square-i
 martingales normed by their terminal value: a norm separates points only once indistinguishable
 processes are identified.
 
-The algebraic operations act on representatives, and make `Ω →ₚ[P, 𝓕] E` a module over the scalars
-of `E`.
+The algebraic operations act on representatives. When addition is continuous on `E`, they make
+`Ω →ₚ[P, 𝓕] E` a module over any scalars acting continuously on `E`, in the sense that
+multiplication by each fixed scalar is continuous (`ContinuousConstSMul`).
 
 ## Main definitions
 
@@ -370,7 +371,8 @@ instance instAddCommGroup [AddCommGroup E] [IsTopologicalAddGroup E] :
   toGerm_injective.addCommGroup toGerm zero_toGerm add_toGerm neg_toGerm sub_toGerm
     (fun X n ↦ smul_toGerm n X) fun X n ↦ smul_toGerm n X
 
-/-- Processes up to indistinguishability form a module over the scalars of `E`. -/
+/-- If addition is continuous on `E`, the processes up to indistinguishability form a module over
+any semiring `𝕜` acting on `E` such that multiplication by each fixed scalar is continuous. -/
 instance instModule {𝕜 : Type*} [Semiring 𝕜] [AddCommMonoid E] [ContinuousAdd E] [Module 𝕜 E]
     [ContinuousConstSMul 𝕜 E] : Module 𝕜 (Ω →ₚ[P, 𝓕] E) :=
   toGerm_injective.module 𝕜 ⟨⟨toGerm, zero_toGerm⟩, add_toGerm⟩ smul_toGerm
