@@ -1069,4 +1069,15 @@ theorem CommSq.isPullback_app_restrict_iff (h : CommSq i j f g) (U : Z.Opens)
   · rw [image_morphismRestrict_preimage, hV]
   · rw [image_morphismRestrict_preimage, image_morphismRestrict_preimage, hV]
 
+/-- A pullback on sections of an open gives a pullback on global sections of the restrictions. -/
+theorem CommSq.isPullback_appTop_restrict (h : CommSq i j f g) (U : Z.Opens)
+    (hp : IsPullback (f.app U) (g.app U) (i.app (f ⁻¹ᵁ U))
+      (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le)) :
+    IsPullback (f ∣_ U).appTop (g ∣_ U).appTop (i ∣_ f ⁻¹ᵁ U).appTop
+      (j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le).appTop := by
+  have hs := (h.isPullback_app_restrict_iff U (V := ⊤) (by simp)).mpr hp
+  simp only [Scheme.Hom.preimage_top] at hs
+  convert hs using 1
+  exact (j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le).app_eq_appLE
+
 end CategoryTheory
