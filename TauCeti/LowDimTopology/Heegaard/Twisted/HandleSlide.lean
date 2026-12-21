@@ -200,18 +200,18 @@ theorem twistedHatCoefficient_handleSlide_of_mem_range_basepoint
 
 /-- **The twisted hat differential on old generators after a handle slide through a basepoint
 region.** When `R` contains a basepoint, the coefficient of an old generator `y` in the twisted hat
-differential of the new diagram of the image of a chain `c` is the image of the coefficient of `y`
-in the twisted hat differential of `c`. -/
+differential of the new diagram of the image of a chain `ξ` is the image of the coefficient of `y`
+in the twisted hat differential of `ξ`. -/
 theorem twistedHatDifferential_handleSlide_twistedChainMap_apply
     (hr : ∀ x, r'.domain (handleSlideGenerator h x) = H.handleSlideDomain a c (r.domain x))
     {χ : Region → ℤ} (hR : H.alphaLeft a ∈ Set.range H.basepoint)
-    (c : H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains))
+    (ξ : H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains))
     (y : H.Generator) :
     (H.handleSlide h).twistedHatDifferential r' (Sum.elim χ 1)
-        ((handleSlideDomainTransport h).twistedChainMap c) (handleSlideGenerator h y) =
-      (handleSlideDomainTransport h).twistedRingHom (H.twistedHatDifferential r χ c y) :=
+        ((handleSlideDomainTransport h).twistedChainMap ξ) (handleSlideGenerator h y) =
+      (handleSlideDomainTransport h).twistedRingHom (H.twistedHatDifferential r χ ξ y) :=
   (handleSlideDomainTransport h).twistedHatDifferential_twistedChainMap_apply
-    (fun x => twistedHatCoefficient_handleSlide_of_mem_range_basepoint h hr hR x y) c
+    (fun x => twistedHatCoefficient_handleSlide_of_mem_range_basepoint h hr hR x y) ξ
 
 end Same
 
@@ -319,21 +319,21 @@ theorem twistedHatCoefficient_oppositeHandleSlide_of_mem_range_basepoint
 
 /-- After a handle slide over an oppositely oriented curve, through a region containing a
 basepoint, the coefficient of an old generator `y` in the twisted hat differential of the new
-diagram of the image of a chain `c` is the image of the coefficient of `y` in the twisted hat
-differential of `c`. -/
+diagram of the image of a chain `ξ` is the image of the coefficient of `y` in the twisted hat
+differential of `ξ`. -/
 theorem twistedHatDifferential_oppositeHandleSlide_twistedChainMap_apply
     (hr : ∀ x, r'.domain (H.oppositeHandleSlideGenerator h x) =
       (H.reverseAlpha {H.alpha c}).handleSlideDomain a c (r.domain x))
     {χ : Region → ℤ} (hR : H.alphaLeft a ∈ Set.range H.basepoint)
-    (c : H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains))
+    (ξ : H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains))
     (y : H.Generator) :
     (H.oppositeHandleSlide h).twistedHatDifferential r' (Sum.elim χ 1)
-        ((H.oppositeHandleSlideDomainTransport h).twistedChainMap c)
+        ((H.oppositeHandleSlideDomainTransport h).twistedChainMap ξ)
         (H.oppositeHandleSlideGenerator h y) =
       (H.oppositeHandleSlideDomainTransport h).twistedRingHom
-        (H.twistedHatDifferential r χ c y) :=
+        (H.twistedHatDifferential r χ ξ y) :=
   (H.oppositeHandleSlideDomainTransport h).twistedHatDifferential_twistedChainMap_apply
-    (fun x => twistedHatCoefficient_oppositeHandleSlide_of_mem_range_basepoint h hr hR x y) c
+    (fun x => twistedHatCoefficient_oppositeHandleSlide_of_mem_range_basepoint h hr hR x y) ξ
 
 end Opposite
 
