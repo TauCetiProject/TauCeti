@@ -72,10 +72,10 @@ Its *connection* is `S(t) = J₀ Φ(t)⁻¹ Φ'(t)` (`TauCeti.frameConnection`).
 * for a unitary frame from `ℂ`, the loop `i S(t)` is infinitesimally symplectic for the Hermitian
   product (`TauCeti.im_inner_comp_frameConnection_add_eq_zero`).
 
-Hence the twisted normal operators of the orbit torus, on every finite cover, have the kernels
-predicted by the actual return map: on the cover with deck group spanned by `(k ℓ, 0)` and
-`(a ℓ, n d)`, the operator twisted by `ε₁, ε₂` has a nonzero kernel exactly when `ε₁ = 1` and
-`det (ε₂ - P ^ n) = 0`
+Hence, given a `C²` unitary frame, the twisted normal operators of the orbit torus, on every
+finite cover, have the kernels predicted by the actual return map: on the cover with deck group
+spanned by `(k ℓ, 0)` and `(a ℓ, n d)`, the operator twisted by `ε₁, ε₂` has a nonzero kernel
+exactly when `ε₁ = 1` and `det (ε₂ - P ^ n) = 0`
 (`TauCeti.exists_ne_zero_orbitTorusVerticalOperator_eq_zero_iff_eq_one_and_det_eq_zero`), and
 all four twisted operators on such a cover are nondegenerate exactly when
 `det (1 - P ^ (2 n)) ≠ 0`
@@ -487,8 +487,8 @@ variable [FiniteDimensional ℝ W] {J₀ : W →L[ℝ] W} {Φ : ℝ → W →L[�
   {P : V →L[ℝ] V} {ℓ d : ℝ}
 
 /-- **Kernels of the twisted normal operators of an orbit torus on finite covers.** Let `W` be
-finite-dimensional with an orthogonal complex structure `J₀`, and let `Φ` be a unitary frame for
-the vertical structures `K(t)`: a `C²` path of isomorphisms `Φ(t) : W → V` with
+finite-dimensional with an orthogonal complex structure `J₀`, and let `Φ` be a `C²` unitary frame
+for the vertical structures `K(t)`: a path of isomorphisms `Φ(t) : W → V` with
 `K(t) Φ(t) = Φ(t) J₀`, `ω(Φ(t) x, Φ(t) y) = ⟪J₀ x, y⟫` and `P Φ(t + d) = Φ(t)`. On the cover with
 deck group spanned by `(k ℓ, 0)` and `(a ℓ, n d)`, `k, n ≥ 1`, the vertical operator
 `∂s + K(t) ∂t` twisted by `ε₁` along `(k ℓ, 0)`, and by `ε₂` along `(a ℓ, n d)` through the
