@@ -194,6 +194,7 @@ theorem _root_.ContMDiffMap.continuousOn_toDiffeomorph_symm_of_isCompact [T2Spac
     fun g ↦ (ContMDiffMap.toContMDiffMap_toDiffeomorph g.property.1).symm
   refine continuousOn_iff_continuous_domRestrict.2 ?_
   exact ((isEmbedding_fixingSubgroup_toContMDiffMap Kᶜ).continuous.comp
-    (continuous_inv.comp hT)).congr fun g ↦ (rfl)
+    (continuous_inv.comp hT)).congr fun g ↦ by
+    simp only [Function.comp_apply, Subgroup.coe_inv, Diffeomorph.inv_def, Set.domRestrict_apply, T]
 
 end Diffeomorph
