@@ -60,6 +60,8 @@ direction `θ` in the sense of `MvPolynomial.IsHyperbolic`
 * `MvPolynomial.norm_eval_homogeneousComponent_mul_pow_le`: Gårding's lower bound.
 * `MvPolynomial.norm_eval_homogeneousComponent_mul_pow_le_norm_eval_homogeneousComponent`: the
   lower bound for the principal part, with `τ₀ = 0`.
+* `MvPolynomial.norm_eval_homogeneousComponent_mul_im_pow_le`: the lower bound
+  `|P_m(u)| (Im τ)^m ≤ |P(w + τ • u)|` on a closed upper half-line free of zeros of `P`.
 * `MvPolynomial.IsHyperbolicWrt.homogeneousComponent_totalDegree`: the principal part of a
   hyperbolic polynomial is hyperbolic.
 * `MvPolynomial.IsHyperbolicWrt.im_eq_zero_of_eval_homogeneousComponent_eq_zero`: on real lines
@@ -189,6 +191,33 @@ theorem norm_eval_homogeneousComponent_mul_pow_le_norm_eval_homogeneousComponent
     _ ≤ ‖eval ((r : ℂ) • w) P‖ / r ^ m := by gcongr
     _ = ‖eval ((r : ℂ) • w) P / (r : ℂ) ^ m‖ := by
         rw [norm_div, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr.le]
+
+/-- If the complex polynomial `P`, of total degree `m` and principal part `P_m`, has no zero on
+the closed upper half-line `{w + τ • u | Im τ ≥ 0}`, then `|P_m(u)| (Im τ)^m ≤ |P(w + τ • u)|`
+there. -/
+theorem norm_eval_homogeneousComponent_mul_im_pow_le {P : MvPolynomial ι ℂ}
+    (w u : ι → ℂ) (h : ∀ τ : ℂ, 0 ≤ τ.im → eval (w + τ • u) P ≠ 0) {τ : ℂ} (hτ : 0 ≤ τ.im) :
+    ‖eval u (homogeneousComponent P.totalDegree P)‖ * τ.im ^ P.totalDegree ≤
+      ‖eval (w + τ • u) P‖ := by
+  set Q := aeval (fun i ↦ Polynomial.C (w i) + Polynomial.C (u i) * Polynomial.X) P
+  by_cases hu : eval u (homogeneousComponent P.totalDegree P) = 0
+  · simp [hu]
+  -- `Q(τ) = P(w + τ • u)` has degree `m` and leading coefficient `P_m(u)`.
+  have hcoeff : Q.coeff P.totalDegree = eval u (homogeneousComponent P.totalDegree P) := by
+    simpa [Q, aeval_def, Polynomial.algebraMap_eq] using
+      P.coeff_eval₂_C_add_C_mul_X_of_totalDegree_le (RingHom.id ℂ) w u le_rfl
+  have hle : Q.natDegree ≤ P.totalDegree := by
+    simpa [Q, aeval_def, Polynomial.algebraMap_eq] using
+      P.natDegree_eval₂_C_add_C_mul_X_le (RingHom.id ℂ) w u
+  have hdeg : Q.natDegree = P.totalDegree :=
+    Polynomial.natDegree_eq_of_le_of_coeff_ne_zero hle (hcoeff ▸ hu)
+  rw [← eval_aeval_C_add_C_mul_X, ← hcoeff, ← hdeg]
+  refine (IsAlgClosed.splits Q).norm_leadingCoeff_mul_pow_le_norm_eval hτ fun r hr ↦ ?_
+  have hr : r.im < 0 := not_le.1 fun hr' ↦ h r hr' <| by
+    rw [← eval_aeval_C_add_C_mul_X]
+    exact (Polynomial.mem_roots'.1 hr).2
+  calc τ.im ≤ (τ - r).im := by rw [Complex.sub_im]; linarith
+    _ ≤ ‖τ - r‖ := (le_abs_self _).trans (Complex.abs_im_le_norm _)
 
 namespace IsHyperbolicWrt
 
