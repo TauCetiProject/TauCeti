@@ -13,11 +13,12 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 /-!
 # Dyadic approximation on a set of positive finite measure
 
-On a nonzero atomless measure space, a Banach-valued martingale on a cover with terminal value in
-`Lᵖ`, `1 ≤ p < ∞`, can be approximated at finitely many times by a martingale on dyadic levels
-for a normalized restriction of the measure. The supporting set is measurable at time zero and
-has positive finite measure. The approximation errors are measured in the original `Lᵖ(μ)`,
-after extending the new process by zero off this set. A zero initial value is preserved.
+On a nonzero atomless measure space with σ-finite initial filtration level, a Banach-valued
+martingale on a cover with terminal value in `Lᵖ`, `1 ≤ p < ∞`, can be approximated at finitely
+many times by a martingale on dyadic levels for a normalized restriction of the measure. The
+supporting set is measurable at time zero and has positive finite measure. The approximation
+errors are measured in the original `Lᵖ(μ)`, after extending the new process by zero off this
+set. A zero initial value is preserved.
 
 This combines localization and simple approximation with approximation on divisible probability
 spaces. It supplies dyadic martingales to which finite binary sampling applies. The approximating
@@ -69,7 +70,6 @@ theorem exists_dyadic_martingale_restrict_eLpNorm_sub_lt
     ProbabilityTheory.cond_isProbabilityMeasure_of_finite hpos.ne' hfin.ne
   -- Choose the probability-space error to account for the mass of the supporting set.
   let a := (μ s) ^ (1 / p).toReal
-  have ha0 : a ≠ 0 := (ENNReal.rpow_pos hpos hfin.ne).ne'
   have hatop : a ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg hfin.ne
   have hδ : 0 < ε / 2 / a := ENNReal.div_pos (ENNReal.half_pos hε).ne' hatop
   obtain ⟨G, g, hg, hG, hg0⟩ := hu.exists_dyadic_martingale_eLpNorm_sub_lt
@@ -87,11 +87,7 @@ theorem exists_dyadic_martingale_restrict_eLpNorm_sub_lt
   have herr : eLpNorm (u j - s.indicator (g j)) p μ < ε / 2 := by
     rw [heq, eLpNorm_indicator_eq_eLpNorm_restrict hsm.nullMeasurableSet, hscale,
       eLpNorm_smul_measure_of_ne_zero hpos.ne', smul_eq_mul]
-    calc
-      a * eLpNorm (u j - g j) p ν < a * (ε / 2 / a) := by
-        gcongr
-        exact (hG j hj).2.2.2
-      _ = ε / 2 := ENNReal.mul_div_cancel ha0 hatop
+    exact ENNReal.mul_lt_of_lt_div' (hG j hj).2.2.2
   calc eLpNorm (f j - s.indicator (g j)) p μ
       ≤ eLpNorm (f j - u j) p μ + eLpNorm (u j - s.indicator (g j)) p μ := by
         simpa only [sub_add_sub_cancel] using
