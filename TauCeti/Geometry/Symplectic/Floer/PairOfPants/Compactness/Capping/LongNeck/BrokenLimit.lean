@@ -9,12 +9,10 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.Plane
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Neck
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
-import TauCeti.Geometry.Symplectic.Floer.Compactness.EnergyDensity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.Bubble.Tree
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Levels
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
-import TauCeti.MeasureTheory.Integral.EnergyConcentration
 
 /-!
 # Solutions of the capping families converge to a broken configuration at the long-neck end
