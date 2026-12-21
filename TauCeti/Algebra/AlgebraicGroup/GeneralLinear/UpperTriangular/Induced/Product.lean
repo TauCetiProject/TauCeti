@@ -134,12 +134,19 @@ theorem mul_detZPow_mem_rightWeightSubmodule {d : ∀ τ, Fin (N τ) → ℤ} {F
   have hchar : (∏ τ, ∏ i, UpperTriangularGroup.diag (b τ) i ^ (d τ i + e τ) : Aˣ) =
       (∏ τ, ∏ i, UpperTriangularGroup.diag (b τ) i ^ d τ i) *
         ∏ τ, GeneralLinearGroup.det (b τ : GL (Fin (N τ)) A) ^ e τ := by
-    simp only [_root_.zpow_add, Finset.prod_mul_distrib, UpperTriangularGroup.det_coe_eq_prod_diag,
-      Finset.prod_zpow]
+    calc
+      _ = ∏ τ, torusCharacter (UpperTriangularGroup.diag (b τ))
+          (d τ + fun _ ↦ e τ) := by simp only [torusCharacter_def, Pi.add_apply]
+      _ = _ := by
+        simp only [torusCharacter_add]
+        simp only [torusCharacter_def, Finset.prod_mul_distrib,
+          UpperTriangularGroup.det_coe_eq_prod_diag, Finset.prod_zpow]
   have hdet : (∏ τ, GeneralLinearGroup.det (g τ * (b τ : GL (Fin (N τ)) A)) ^ e τ : Aˣ) =
       (∏ τ, GeneralLinearGroup.det (g τ) ^ e τ) *
         ∏ τ, GeneralLinearGroup.det (b τ : GL (Fin (N τ)) A) ^ e τ := by
-    simp only [map_mul, mul_zpow, Finset.prod_mul_distrib]
+    simpa only [torusCharacter_def, Pi.mul_apply, map_mul] using
+      torusCharacter_mul (fun τ ↦ GeneralLinearGroup.det (g τ))
+        (fun τ ↦ GeneralLinearGroup.det (b τ : GL (Fin (N τ)) A)) e
   rw [map_mul, map_mul, hF A g b, eval_detZPow, eval_detZPow, hchar, hdet]
   push_cast
   ring
@@ -156,6 +163,8 @@ theorem mul_detZPow_mem_rightWeightSubmodule_iff {d : ∀ τ, Fin (N τ) → ℤ
     mul_detZPow_mem_rightWeightSubmodule hF (-e)
 
 /-! ### Polynomial functions -/
+
+section
 
 variable [DecidableEq Φ]
 
@@ -187,24 +196,19 @@ theorem mem_multiDualWeylModule_of_coordinateRingMap_mem_rightWeightSubmodule
     fun B hB hdet ↦ ?_
   -- Translate the generic point, with values in the Laurent polynomials over the coordinate
   -- ring, by the invertible upper-triangular family `B`.
-  let g : ∀ τ, GL (Fin (N τ)) (CoordinateRing R N)[T;T⁻¹] := fun τ ↦
-    GeneralLinearGroup.map LaurentPolynomial.C
-      (GeneralLinearGroup.mk'' (genericMatrix R N τ) (isUnit_det_genericMatrix R N τ))
+  let g := pointsEquiv R N (CoordinateRing R N)[T;T⁻¹]
+    (IsScalarTower.toAlgHom R (CoordinateRing R N) _)
   let b : ∀ τ, upperTriangularGroup (Fin (N τ)) (CoordinateRing R N)[T;T⁻¹] := fun τ ↦
     ⟨GeneralLinearGroup.mk'' (B τ) (hdet τ), UpperTriangularGroup.mem_iff.mpr (hB τ)⟩
   have key := hp _ g b
-  rw [eval_coordinateRingMap, eval_coordinateRingMap] at key
-  have hgen : aeval (R := R)
-      (fun q : Σ τ, Fin (N τ) × Fin (N τ) ↦ (g q.1 : Matrix _ _ _) q.2.1 q.2.2) p =
-        LaurentPolynomial.C (aeval (fun q : Σ τ, Fin (N τ) × Fin (N τ) ↦
-        genericMatrix R N q.1 q.2.1 q.2.2) p) := by
-    rw [LaurentPolynomial.C_eq_algebraMap, ← MvPolynomial.aeval_algebraMap_apply]
-    refine congrArg (aeval · p) (funext fun q ↦ ?_)
-    simp [g, GeneralLinearGroup.map_apply]
-  rw [hgen] at key
+  rw [eval_pointsEquiv, eval_coordinateRingMap] at key
+  rw [← aeval_genericMatrix] at key
   refine Eq.trans ?_ (key.trans ?_)
   · refine congrArg (aeval · p) (funext fun q ↦ ?_)
-    simp [g, b]
+    have hC : (LaurentPolynomial.C : CoordinateRing R N → _) =
+        algebraMap (CoordinateRing R N) (CoordinateRing R N)[T;T⁻¹] :=
+      funext LaurentPolynomial.C_eq_algebraMap
+    simp [g, b, pointsEquiv_apply, hC]
   · congr 1
     push_cast
     simp [b]
@@ -218,20 +222,6 @@ theorem coordinateRingMap_mem_rightWeightSubmodule_iff {μ : Φ → YoungDiagram
       p ∈ multiDualWeylModule R N fun τ s ↦ (μ τ).rowLen s :=
   ⟨mem_multiDualWeylModule_of_coordinateRingMap_mem_rightWeightSubmodule,
     coordinateRingMap_mem_rightWeightSubmodule hμ⟩
-
-omit [DecidableEq Φ] in
-/-- The product over the places of the `m`-th powers of the generic full minors is, as a
-regular function, the `m`-th power of the product of the generic determinants. -/
-private theorem coordinateRingMap_prod_minor_pow (m : ℕ) :
-    coordinateRingMap R N
-        (∏ τ : Φ, rename (Sigma.mk τ) (mvPolynomialMinor R id (Fin.castLE (le_refl (N τ)))) ^ m) =
-      ((detZPow R N fun _ ↦ (m : ℤ) : (CoordinateRing R N)ˣ) : CoordinateRing R N) := by
-  rw [val_detZPow_natCast, ← Finset.prod_pow, ← aeval_genericMatrix, map_prod]
-  refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  rw [map_pow, aeval_rename]
-  congr 1
-  simpa [Function.comp_def] using
-    aeval_mvPolynomialMinor R (genericMatrix R N τ) id (Fin.castLE (le_refl (N τ)))
 
 /-- **The functions of right weight `λ_μ + e`.** For a family `μ` of Young diagrams, `μ_τ` with
 at most `N_τ` rows, and integers `e_τ`, a regular function on `∏_τ GL(N_τ)` has right weight
@@ -289,15 +279,13 @@ noncomputable def multiDualWeylModuleEquiv {μ : Φ → YoungDiagram}
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (e : Φ → ℤ) :
     multiDualWeylModule R N (fun τ (s : Fin (N τ)) ↦ (μ τ).rowLen s) ≃ₗ[R]
       rightWeightSubmodule R N (fun τ i ↦ (μ τ).rowLen i + e τ) :=
-  LinearEquiv.ofBijective
-    (((LinearMap.mulRight R (detZPow R N e : CoordinateRing R N)).comp
-        ((coordinateRingMap R N).toLinearMap.comp (Submodule.subtype _))).codRestrict _
-      fun p ↦ (mem_rightWeightSubmodule_rowLen_add_iff hμ e).mpr ⟨p, p.property, rfl⟩)
-    ⟨fun _ _ h ↦ Subtype.ext <| coordinateRingMap_injective R N <|
-        (Units.mul_left_inj _).mp (congrArg Subtype.val h),
-      fun F ↦
-        let ⟨p, hp, hpF⟩ := (mem_rightWeightSubmodule_rowLen_add_iff hμ e).mp F.property
-        ⟨⟨p, hp⟩, Subtype.ext hpF⟩⟩
+  let f := (LinearMap.mulRight R (detZPow R N e : CoordinateRing R N)).comp
+    (coordinateRingMap R N).toLinearMap
+  (Submodule.equivMapOfInjective f
+    (fun _ _ h ↦ coordinateRingMap_injective R N ((Units.mul_left_inj _).mp h)) _).trans
+    (LinearEquiv.ofEq _ _ (by
+      ext F
+      exact (mem_rightWeightSubmodule_rowLen_add_iff hμ e).symm))
 
 /-- The comparison `multiDualWeylModuleEquiv` sends a multi-place dual Weyl polynomial `p` to
 the function `p ∏_τ det_τ ^ e_τ`. -/
@@ -321,14 +309,17 @@ theorem coordinateRingMap_multiDualWeylModuleEquiv_symm_apply {μ : Φ → Young
   rw [coe_multiDualWeylModuleEquiv_apply] at hF
   rw [← hF, detZPow_neg, Units.mul_inv_cancel_right]
 
+end
+
 /-- **The standard basis of the functions of right weight `λ_μ + e`**, over every commutative
 ring: the products over the places of the standard bideterminants of the families of bounded
 semistandard tableaux of shapes `μ_τ`, times `∏_τ det_τ ^ e_τ`. -/
 noncomputable def rightWeightBasis {μ : Φ → YoungDiagram} (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ)
     (e : Φ → ℤ) :
     Module.Basis (∀ τ, BoundedSSYT (N τ) (μ τ)) R
-      (rightWeightSubmodule R N (fun τ i ↦ (μ τ).rowLen i + e τ)) :=
-  (DualWeylModule.multiStandardBasis R N hμ).map (multiDualWeylModuleEquiv hμ e)
+      (rightWeightSubmodule R N (fun τ i ↦ (μ τ).rowLen i + e τ)) := by
+  classical
+  exact (DualWeylModule.multiStandardBasis R N hμ).map (multiDualWeylModuleEquiv hμ e)
 
 /-- The basis vector of `rightWeightBasis` at a family `T` of tableaux is the product of the
 standard bideterminants of the `T_τ`, times `∏_τ det_τ ^ e_τ`. -/
@@ -339,6 +330,7 @@ theorem coe_rightWeightBasis {μ : Φ → YoungDiagram} (hμ : ∀ τ, (μ τ).c
       coordinateRingMap R N (∏ τ, rename (Sigma.mk τ)
         (DualWeylModule.bideterminant R (μ τ) (hμ τ) (DualWeylModule.ssytFilling (T τ)))) *
         (detZPow R N e : CoordinateRing R N) := by
+  classical
   rw [rightWeightBasis, Module.Basis.map_apply, coe_multiDualWeylModuleEquiv_apply,
     DualWeylModule.coe_multiStandardBasis]
 

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
+public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
@@ -236,26 +238,26 @@ variable (R N) in
 /-- The unit `∏_τ det_τ ^ e_τ` of the coordinate ring of `∏_τ GL(N_τ)`, `det_τ` the determinant
 of the generic matrix at the place `τ`. -/
 noncomputable def detZPow (e : Φ → ℤ) : (CoordinateRing R N)ˣ :=
-  ∏ τ, (isUnit_det_genericMatrix R N τ).unit ^ e τ
+  torusCharacter (fun τ ↦ (isUnit_det_genericMatrix R N τ).unit) e
 
 /-- The unit `∏_τ det_τ ^ e_τ` is the product of the powers of the generic determinants. -/
 theorem detZPow_def (e : Φ → ℤ) :
-    detZPow R N e = ∏ τ, (isUnit_det_genericMatrix R N τ).unit ^ e τ := (rfl)
+    detZPow R N e = ∏ τ, (isUnit_det_genericMatrix R N τ).unit ^ e τ := torusCharacter_def _ _
 
 /-- With all exponents zero, `∏_τ det_τ ^ e_τ` is `1`. -/
 @[simp]
 theorem detZPow_zero : detZPow R N 0 = 1 := by
-  simp [detZPow_def]
+  exact torusCharacter_zero _
 
 /-- `∏_τ det_τ ^ e_τ` is multiplicative in the exponents. -/
 theorem detZPow_add (e e' : Φ → ℤ) :
     detZPow R N (e + e') = detZPow R N e * detZPow R N e' := by
-  simp only [detZPow_def, Pi.add_apply, _root_.zpow_add, Finset.prod_mul_distrib]
+  exact torusCharacter_add _ e e'
 
 /-- Negating the exponents inverts `∏_τ det_τ ^ e_τ`. -/
 @[simp]
 theorem detZPow_neg (e : Φ → ℤ) : detZPow R N (-e) = (detZPow R N e)⁻¹ := by
-  simp only [detZPow_def, Pi.neg_apply, _root_.zpow_neg, Finset.prod_inv_distrib]
+  exact torusCharacter_neg _ e
 
 /-- For a constant natural exponent `m`, `∏_τ det_τ ^ m` is the `m`-th power of the product of
 the generic determinants. -/
@@ -264,6 +266,17 @@ theorem val_detZPow_natCast (m : ℕ) :
       (∏ τ, (genericMatrix R N τ).det) ^ m := by
   simp [detZPow_def, Finset.prod_pow]
 
+/-- The product over the places of the `m`-th powers of the generic full minors is, as a
+regular function, the `m`-th power of the product of the generic determinants. -/
+theorem coordinateRingMap_prod_minor_pow (m : ℕ) :
+    coordinateRingMap R N
+        (∏ τ : Φ, rename (Sigma.mk τ) (mvPolynomialMinor R id (Fin.castLE (le_refl (N τ)))) ^ m) =
+      ((detZPow R N fun _ ↦ (m : ℤ) : (CoordinateRing R N)ˣ) : CoordinateRing R N) := by
+  rw [val_detZPow_natCast, prod_det_genericMatrix, ← map_pow]
+  apply congrArg (coordinateRingMap R N)
+  simp [determinantProduct_def, Fin.castLE_rfl, mvPolynomialMinor_eq_det_submatrix,
+    Finset.prod_pow]
+
 /-- Evaluating `∏_τ det_τ ^ e_τ` at a point `g` gives `∏_τ det(g_τ) ^ e_τ`. -/
 @[simp]
 theorem eval_detZPow (g : ∀ τ, GL (Fin (N τ)) A) (e : Φ → ℤ) :
@@ -271,14 +284,21 @@ theorem eval_detZPow (g : ∀ τ, GL (Fin (N τ)) A) (e : Φ → ℤ) :
       ((∏ τ, GeneralLinearGroup.det (g τ) ^ e τ : Aˣ) : A) := by
   have h := Units.coe_map (eval (R := R) g : CoordinateRing R N →* A) (detZPow R N e)
   rw [MonoidHom.coe_ofClass] at h
-  rw [← h, detZPow_def, map_prod]
-  congr 1
-  refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  rw [map_zpow]
-  congr 1
+  rw [← h, detZPow]
+  -- Normalize the evaluation coercion to the ring hom expected by `map_torusCharacter`.
+  change (Units.map (eval g).toRingHom.toMonoidHom (torusCharacter _ e) : A) = _
+  have hm := map_torusCharacter (eval g).toRingHom
+    (fun τ ↦ (isUnit_det_genericMatrix R N τ).unit) e
+  refine (congrArg Units.val hm).trans ?_
+  rw [← torusCharacter_def]
+  apply congrArg Units.val
+  apply congrArg (fun s : Φ → Aˣ ↦ torusCharacter s e)
+  funext τ
   ext
-  rw [Units.coe_map, IsUnit.unit_spec, GeneralLinearGroup.val_det_apply, MonoidHom.coe_ofClass,
-    AlgHom.map_det]
+  rw [Units.coe_map, IsUnit.unit_spec, GeneralLinearGroup.val_det_apply, MonoidHom.coe_ofClass]
+  -- Restore the algebra hom application so `AlgHom.map_det` applies.
+  change eval g (genericMatrix R N τ).det = _
+  rw [AlgHom.map_det]
   exact congrArg Matrix.det (map_genericMatrix_eval g τ)
 
 end DetZPow
