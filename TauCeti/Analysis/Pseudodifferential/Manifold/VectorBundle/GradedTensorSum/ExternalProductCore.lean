@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.GradedTensorSum
-import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.ExternalProductBlock.Core
-import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor.GradedTensorSum.Core
 
 /-!
 # A smooth tensor core for the even-to-odd product of elliptic operators
