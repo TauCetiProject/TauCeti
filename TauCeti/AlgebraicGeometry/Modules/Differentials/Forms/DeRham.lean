@@ -227,12 +227,11 @@ private def affineDifferential (p : ℕ) :
     let : Algebra R Γ(X, V.unop.val) := X.algebraOfOver R V.unop.val
     refine ConcreteCategory.hom_ext _ _ fun ω ↦ ?_
     symm
-    simp only [Functor.comp_map, Functor.op_map, inducedFunctor_map,
-      ConcreteCategory.comp_apply]
-    -- Restriction preserves the underlying section types of the base-ring presheaves.
-    suffices hω : (differentialForms R (X ↘ Spec (.of R)) (p + 1)).presheaf.map i.unop.hom.op
-        ((affineD R X p U.unop).hom ω) = (affineD R X p V.unop).hom
-          ((differentialForms R (X ↘ Spec (.of R)) p).presheaf.map i.unop.hom.op ω) from hω
+    simp only [Functor.comp_map, Functor.op_map, inducedFunctor_map, ConcreteCategory.comp_apply,
+      formsPresheaf]
+    -- The induced functor identifies each affine open with its underlying open for evaluation.
+    conv_lhs => erw [Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply R]
+    conv_rhs => erw [Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply R]
     refine (congrArg ((differentialForms R (X ↘ Spec (.of R)) (p + 1)).presheaf.map _)
       (affineD_apply R X p U.unop ω)).trans ?_
     refine Eq.trans ?_ (affineD_apply R X p V.unop _).symm
@@ -268,8 +267,7 @@ lemma map_differentialFormsDApp (p : ℕ) {V W : X.Opens} (hVW : V ≤ W)
         (differentialFormsDApp R X p W ω) =
       differentialFormsDApp R X p V
         ((differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE hVW).op ω) := by
-  exact (Scheme.Modules.sectionsBasePresheafFunctor_naturality_apply R
-    (differentialFormsD R X p) (homOfLE hVW).op ω).symm
+  exact ((differentialFormsD R X p).naturality_apply (homOfLE hVW).op ω).symm
 
 /-- On an affine open `U`, `differentialFormsD` agrees with `TauCeti.DeRham.d` under
 `differentialFormsSectionsEquiv`. -/
@@ -476,9 +474,8 @@ def differentialFormsToPushforwardPresheaf (p : ℕ) :
   app := formsPullbackApp R j p
   naturality W V i := ConcreteCategory.hom_ext _ _ fun x ↦ by
     simp only [Functor.comp_map, ConcreteCategory.comp_apply]
-    have h := Scheme.Modules.sectionsBasePresheafFunctor_naturality_apply R
-      ((Scheme.Modules.sectionsBasePresheafFunctor R).map
-        (differentialFormsToPushforward R j p)) i x
+    have h := ((Scheme.Modules.sectionsBasePresheafFunctor R).map
+      (differentialFormsToPushforward R j p)).naturality_apply i x
     exact (formsPullbackApp_apply R j p V _).trans
       (h.trans (congrArg _ (formsPullbackApp_apply R j p W x).symm))
 
