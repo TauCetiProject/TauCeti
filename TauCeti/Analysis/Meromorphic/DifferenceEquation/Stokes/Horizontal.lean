@@ -254,14 +254,4 @@ def _root_.Units.stokesHorizontalSheafObjEquiv (q : ℂˣ) (B₁ : ℂ → Matri
       StokesHorizontalSection.restrict f.unop.le
         (stokesHorizontalSheafObjEquiv q B₁ B₂ P U X) := (rfl)
 
-/-- Evaluating a restricted horizontal section in coordinates preserves its value. -/
-theorem _root_.Units.stokesHorizontalSheafObjEquiv_map_val (q : ℂˣ)
-    (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
-    {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (f : U ⟶ V)
-    (X : (stokesHorizontalSheaf q B₁ B₂ P).obj.obj U) {z : ℂ} (hz : z ∈ stokesDomain V.unop) :
-    (stokesHorizontalSheafObjEquiv q B₁ B₂ P V
-      ((stokesHorizontalSheaf q B₁ B₂ P).obj.map f X)).val z =
-      (stokesHorizontalSheafObjEquiv q B₁ B₂ P U X).val z := by
-  rw [stokesHorizontalSheafObjEquiv_map, StokesHorizontalSection.val_restrict _ _ hz]
-
 end TauCeti
