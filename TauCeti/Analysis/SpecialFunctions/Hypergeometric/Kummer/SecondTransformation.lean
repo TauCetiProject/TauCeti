@@ -25,8 +25,8 @@ regularized form) states
 for all complex `x`, whenever `a + ½` is not a nonpositive integer, with Mathlib's convention
 `Γ(−n) = 0`, so that both sides vanish when `2a` is a nonpositive even integer. When `a + ½` is a
 nonpositive integer the right side is `0` while the left side is not identically zero. By the
-duplication formula the factor `Γ(a + ½) Γ(2a)⁻¹` is the value of the entire function
-`2^(1 − 2a) √π / Γ(a)`, and with this factor the transformation holds for all complex `a`.
+duplication formula, `2^(1 − 2a) √π / Γ(a)` is the entire continuation of `Γ(a + ½) Γ(2a)⁻¹`
+from the nonexceptional parameters. With this factor the transformation holds for all complex `a`.
 
 Both sides are entire and solve `x f'' + 2a f' − x f = 0`, the left side by Kummer's equation for
 `𝐌` and the right side by the contiguous relation of `₀F₁`, and they agree at `0`. Hence they are
@@ -135,16 +135,14 @@ theorem exp_neg_mul_kummer_two_mul_eq_div_Gamma (a x : ℂ) :
   have hR : Continuous fun t : ℂ => 2 ^ (1 - 2 * (t / 2)) * √π * (Gamma (t / 2))⁻¹ *
       regularizedHGFun 0 {t / 2 + 1 / 2} (x ^ 2 / 4) :=
     ((hP.mul continuous_const).mul hG).mul hF
-  have h := congrFun (hL.ext_on dense_integerComplement hR fun t ht => ?_) (2 * a)
+  have h := congrFun (eq_of_forall_ne_intCast hL hR fun t ht => ?_) (2 * a)
   · simpa only [mul_div_cancel_left₀ a (two_ne_zero (α := ℂ)), div_eq_mul_inv] using h
-  have ht' (n : ℤ) : t ≠ n := fun hn => mem_integerComplement_iff.1 ht ⟨n, hn.symm⟩
   have hG₁ : Gamma (t / 2) ≠ 0 := Gamma_ne_zero fun k hk =>
-    ht' (-(2 * k)) (by push_cast; linear_combination 2 * hk)
+    ht (-(2 * k)) (by push_cast; linear_combination 2 * hk)
   have hG₂ : Gamma (2 * (t / 2)) ≠ 0 := Gamma_ne_zero fun k hk =>
-    ht' (-k) (by push_cast; linear_combination hk)
-  beta_reduce
+    ht (-k) (by push_cast; linear_combination hk)
   rw [exp_neg_mul_kummer_two_mul fun k hk =>
-    ht' (-(2 * k + 1)) (by push_cast; linear_combination 2 * hk)]
+    ht (-(2 * k + 1)) (by push_cast; linear_combination 2 * hk)]
   congr 1
   rw [← div_eq_mul_inv, div_eq_div_iff hG₂ hG₁, mul_comm, Gamma_mul_Gamma_add_half]
   ring

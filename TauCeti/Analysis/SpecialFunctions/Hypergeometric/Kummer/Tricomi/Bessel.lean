@@ -8,9 +8,10 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
 
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SecondTransformation
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.BesselI
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -24,9 +25,10 @@ Macdonald's function `K_ν` (`Complex.besselK`) is Tricomi's function `U(a, b, �
 * `W_{0,ν}(2z) = (2z/π)^{1/2} K_ν(z)` (DLMF 13.18.9) and
   `K_ν(z) = (π/(2z))^{1/2} W_{0,ν}(2z)` (DLMF 10.39.8).
 
-They hold for every complex order `ν`. All powers are principal. The first three identities hold for
-every `z ≠ 0`, also on the cut: scaling by a positive number is compatible with principal powers.
-The last one fails on the cut, where `(π/(2z))^{1/2}` is not the reciprocal of `(2z/π)^{1/2}`.
+They hold for every complex order `ν`. All powers are principal. The first two displayed identities
+and the rearrangement solving for `U` hold for every `z ≠ 0`, including on the cut. The reverse
+Whittaker identity (DLMF 10.39.8) fails on the cut, where
+`(π/(2z))^{1/2}` is not the reciprocal of `(2z/π)^{1/2}`.
 
 For `2ν ∉ ℤ`, `U(ν + ½, 2ν + 1, 2z)` is `π / sin π(2ν + 1)` times a bracket of two terms. Kummer's
 second transformation turns these into multiples of `I_ν` and `I_{−ν}`, and the duplication and
@@ -59,25 +61,6 @@ public section
 open scoped Real
 
 namespace Complex
-
-/-- `(2z)^s 2^{−2s} = (z/2)^s` for the principal powers, for all complex `z` and `s`. -/
-private theorem two_mul_cpow_mul_two_cpow (z s : ℂ) :
-    (2 * z) ^ s * (2 : ℂ) ^ (-(2 * s)) = (z / 2) ^ s := by
-  have h := ofReal_mul_cpow (zero_le_two (α := ℝ)) z s
-  have h' := TauCeti.div_ofReal_cpow (zero_le_two (α := ℝ)) z s
-  rw [ofReal_ofNat] at h h'
-  rw [h, h', div_eq_mul_inv, ← cpow_neg, mul_right_comm, ← cpow_add _ _ two_ne_zero]
-  ring_nf
-
-/-- The first term of `U(ν + ½, 2ν + 1, 2z)` through `I_ν`: for all `ν` and `z`,
-`(2z)^ν e^{−z} 𝐌(ν + ½, 2ν + 1, 2z) = √π I_ν(z) / Γ(ν + ½)`. -/
-private theorem cpow_mul_exp_neg_mul_regularizedHGFun_eq_besselI (ν z : ℂ) :
-    (2 * z) ^ ν * (cexp (-z) * regularizedHGFun {ν + 1 / 2} {2 * ν + 1} (2 * z)) =
-      √π * besselI ν z * (Gamma (ν + 1 / 2))⁻¹ := by
-  rw [show 2 * ν + 1 = 2 * (ν + 1 / 2) by ring, exp_neg_mul_kummer_two_mul_eq_div_Gamma,
-    show 1 - 2 * (ν + 1 / 2) = -(2 * ν) by ring, show ν + 1 / 2 + 1 / 2 = ν + 1 by ring,
-    show z ^ 2 / 4 = (z / 2) ^ 2 by ring, besselI_def, ← two_mul_cpow_mul_two_cpow]
-  ring
 
 /-- The bracket in the definition of `U(ν + ½, 2ν + 1, 2z)` is, up to the factor
 `(2z)^ν e^{−z}`, the multiple `√π cos(νπ) / π` of `I_ν(z) − I_{−ν}(z)`. -/
@@ -116,9 +99,8 @@ private theorem besselK_eq_kummerU_of_two_mul_ne_intCast {ν : ℂ} (hν : ∀ n
   have h2z : 2 * z ≠ 0 := mul_ne_zero two_ne_zero hz
   have hpi : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   have hs₂ : sin (2 * (ν * π)) ≠ 0 := by
-    rw [Ne, sin_eq_zero_iff]
-    rintro ⟨n, hn⟩
-    exact hν n (mul_right_cancel₀ hpi (by linear_combination hn))
+    rw [← mul_assoc, mul_comm (2 * ν)]
+    exact sin_pi_mul_ne_zero (mem_integerComplement_of_forall_ne_intCast hν)
   rw [sin_two_mul] at hs₂
   have hs : sin (ν * π) ≠ 0 := fun h ↦ hs₂ (by simp [h])
   have hc : cos (ν * π) ≠ 0 := fun h ↦ hs₂ (by simp [h])
@@ -156,9 +138,9 @@ theorem besselK_eq_kummerU (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
       kummerU (t / 2 + 1 / 2) (2 * (t / 2) + 1) (2 * z) :=
     ((continuous_const.mul ((by fun_prop : Continuous fun t : ℂ ↦ t / 2).const_cpow
       (Or.inl (mul_ne_zero two_ne_zero hz)))).mul continuous_const).mul hU
-  have h := congrFun (hL.ext_on dense_integerComplement hR fun t ht ↦
+  have h := congrFun (eq_of_forall_ne_intCast hL hR fun t ht ↦
     besselK_eq_kummerU_of_two_mul_ne_intCast
-      (by simpa [mul_div_cancel₀] using fun n ↦ (mem_integerComplement_iff.1 ht ⟨n, ·.symm⟩)) z)
+      (by simpa [mul_div_cancel₀] using ht) z)
     (2 * ν)
   simpa using h
 
