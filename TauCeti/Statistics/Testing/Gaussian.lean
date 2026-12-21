@@ -145,11 +145,11 @@ theorem isUniformlyMostPowerfulUnbiasedTest_gaussianReal (m : ℝ) {α : ℝ} (h
     integral_thresholdTest_abs_sub_gaussianReal m hv hα
   have hm : ∫ x, x * φ x ∂gaussianReal m v = α * m :=
     (integral_mul_two_tail m q v).trans (congrArg (· * m) hs)
-  have hopt := h hs hm
-  have heq (η) : e η = m ↔ η = η₀ := by rw [← hη, e.injective.eq_iff]
-  -- Reindex the level, unbiasedness and power comparisons together.
-  simpa only [isUniformlyMostPowerfulUnbiasedTest_iff, hasTestLevel_iff,
-    e.surjective.forall, mem_singleton_iff, mem_ofPred_eq, ne_eq, heq, testPower_def, φ, q]
-    using hopt
+  have hH₀ : e ⁻¹' {m} = {η₀} := by rw [← hη, ← image_singleton, preimage_image_eq _ e.injective]
+  have hH₁ : e ⁻¹' {θ | θ ≠ m} = {η | η ≠ η₀} := by
+    simp only [← hη, preimage_ofPred_eq, e.injective.ne_iff]
+  refine IsUniformlyMostPowerfulUnbiasedTest.of_comp_surjective ?_ e.surjective
+  rw [hH₀, hH₁, Function.comp_def]
+  exact h hs hm
 
 end Real
