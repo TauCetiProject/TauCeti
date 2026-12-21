@@ -117,7 +117,7 @@ private theorem eventually_norm_floerJetCoeff_sub_smul_fst_sub_le (ω : Symplect
         Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
           (fun t : ℝ ↦ S' s t) (s, t)‖ ≤ ε := by
   filter_upwards [eventually_norm_floerJetCoeff_sub_lt ω J₀ hH hx hux hl (half_pos hε),
-    (Metric.tendsto_nhds (α := C(AddCircle (1 : ℝ), F →L[ℝ] F))).1 hS'l (ε / 2) (half_pos hε),
+    (Metric.tendsto_nhds (X := C(AddCircle (1 : ℝ), F →L[ℝ] F))).1 hS'l (ε / 2) (half_pos hε),
     hcl] with s h₁ h₂ h₃ t ht
   -- Compare both with the stationary operator `∂s + i (∂t - (S_x(t) - δ i))` of the end.
   have hSt : fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) - δ • J₀ - S' s t =

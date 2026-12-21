@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetri
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis.CovariantDerivative
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.AlmostKahler
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 
@@ -18,6 +19,15 @@ import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 
 A torsion-free metric connection preserves an orthogonal almost complex structure exactly when
 the fundamental two-form is closed and the Nijenhuis tensor vanishes.
+
+When the fundamental two-form `ω` is closed, as on an almost Kähler manifold, the Levi-Civita
+derivative of `J` still satisfies the quasi-Kähler identity `(∇_{J a} J) (J b) = -(∇_a J) b`
+(`TauCeti.SmoothAlmostComplexStructure.`
+`hom_apply_apply_eq_neg_of_mextDerivₗ_kahlerTwoForm_eq_zero`), equivalently
+`(∇_{J a} J) b = -J ((∇_a J) b)` (`TauCeti.SmoothAlmostComplexStructure.`
+`hom_apply_apply_anticomm_left_of_mextDerivₗ_kahlerTwoForm_eq_zero`).
+These are the Levi-Civita cases of
+`CovariantDerivative.IsMetricCompatible.hom_apply_apply_eq_neg_of_mextDeriv_eq_zero`.
 -/
 
 public noncomputable section
@@ -174,6 +184,36 @@ theorem hom_eq_zero_iff_isClosed_and_nijenhuis_eq_zero
     -- The tested vector is itself the value of the covariant derivative.
     change 2 * inner ℝ w w = 0 at h
     linarith
+
+open CovariantDerivative in
+/-- **The quasi-Kähler identity on an almost Kähler manifold.** For an orthogonal smooth almost
+complex structure `J` whose Kähler form `ω` is closed, the Levi-Civita derivative of `J` satisfies
+`(∇_{J a} J) (J b) = -(∇_a J) b`. -/
+theorem hom_apply_apply_eq_neg_of_mextDerivₗ_kahlerTwoForm_eq_zero
+    (hω : mextDerivₗ I 2 (J.kahlerTwoForm hJ) = 0) (x : M) (a b : TangentSpace I x) :
+    (leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x (J x a)
+        (J x b) =
+      -(leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x a b := by
+  have hdω : mextDeriv (J.kahlerTwoForm hJ).val x = 0 := by
+    have h := congrArg (fun φ : SmoothForm I M ℝ (2 + 1) ↦ φ.val x) hω
+    simpa only [mextDerivₗ_apply, ZeroMemClass.coe_zero, Pi.zero_apply] using h
+  exact (isMetricCompatible_leviCivitaConnection I).hom_apply_apply_eq_neg_of_mextDeriv_eq_zero
+    (by simp [torsion_leviCivitaConnection_eq_zero I]) (J.mdifferentiableAt_toEndomorphism x)
+    J.square_neg ((J.kahlerTwoForm hJ).mdifferentiableAt x)
+    (Eventually.of_forall fun y a b ↦ kahlerTwoForm_apply_two J hJ y a b) hdω a b
+
+open CovariantDerivative in
+/-- **The quasi-Kähler identity on an almost Kähler manifold, anticommutation form.** For an
+orthogonal smooth almost complex structure `J` whose Kähler form `ω` is closed, the Levi-Civita
+derivative of `J` satisfies `(∇_{J a} J) b = -J ((∇_a J) b)`: it anticommutes with `J` in its
+first slot, as it does in its second (`CovariantDerivative.hom_apply_apply_anticomm`). -/
+theorem hom_apply_apply_anticomm_left_of_mextDerivₗ_kahlerTwoForm_eq_zero
+    (hω : mextDerivₗ I 2 (J.kahlerTwoForm hJ) = 0) (x : M) (a b : TangentSpace I x) :
+    (leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x (J x a) b =
+      -J x ((leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x a b) := by
+  have h := J.hom_apply_apply_eq_neg_of_mextDerivₗ_kahlerTwoForm_eq_zero hJ hω x a (J x b)
+  rwa [J.apply_apply, map_neg, neg_inj,
+    hom_apply_apply_anticomm (J.mdifferentiableAt_toEndomorphism x) J.square_neg] at h
 
 end Metric
 

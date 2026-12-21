@@ -13,13 +13,15 @@ public import Mathlib.LinearAlgebra.Matrix.Reindex
 # Two-sided invertible equivalence of matrices
 
 Matrices related by `L * A * R` with `L` and `R` invertible. Rows and columns are transformed
-independently, so the two index types are separate, and nothing here needs more than a
-semiring.
+independently, so the two index types are separate. Over a field, right multiplication
+by an invertible matrix can also be combined with nonzero scalar multiplication.
 
 ## Main results
 
 * `Matrix.GeneralLinearGroup.inv_mul_mul_inv_eq_iff_mul_mul_eq`: inverting a two-sided
   invertible transformation.
+* `Matrix.smulMulRightInvLinearEquiv`: scalar multiplication followed by right
+  multiplication by the image of an inverse matrix.
 * `Matrix.exists_mul_eq_one_units_mul_units_iff`: a two-sided invertible transformation
   preserves the existence of a left inverse.
 * `Equiv.reindexGL`: reindexing the rows and columns of a general linear group along an
@@ -77,6 +79,40 @@ end Matrix.GeneralLinearGroup
 namespace Matrix
 
 public section
+
+section SmulMulRightInv
+
+variable {K L β : Type*} [CommRing K] [Field L] [Algebra K L] [Fintype β] [DecidableEq β]
+
+/-- The `K`-linear equivalence `X ↦ z • X * B⁻¹.val.map (algebraMap K L)` for a nonzero
+scalar `z` in `L` and an invertible matrix `B` over `K`. -/
+def smulMulRightInvLinearEquiv (α : Type*) (z : L) (hz : z ≠ 0)
+    (B : GeneralLinearGroup β K) :
+    Matrix α β L ≃ₗ[K] Matrix α β L :=
+  ((LinearEquiv.smulOfNeZero L (Matrix α β L) z hz).restrictScalars K).trans
+    ((B⁻¹.map (algebraMap K L)).mulRightMatrixLinearEquiv α K)
+
+variable {α : Type*}
+
+@[simp] theorem smulMulRightInvLinearEquiv_apply (z : L) (hz : z ≠ 0) (B : GeneralLinearGroup β K)
+    (X : Matrix α β L) :
+    smulMulRightInvLinearEquiv α z hz B X = z • X * B⁻¹.val.map (algebraMap K L) := by
+  simp only [smulMulRightInvLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
+    LinearEquiv.smulOfNeZero_apply, GeneralLinearGroup.mulRightMatrixLinearEquiv_apply,
+    GeneralLinearGroup.val_map_apply]
+
+/-- The inverse multiplies on the right by the image of `B` and scales by `z⁻¹`. -/
+@[simp] theorem smulMulRightInvLinearEquiv_symm_apply (z : L) (hz : z ≠ 0)
+    (B : GeneralLinearGroup β K) (Y : Matrix α β L) :
+    (smulMulRightInvLinearEquiv α z hz B).symm Y = z⁻¹ • (Y * B.val.map (algebraMap K L)) := by
+  simp only [smulMulRightInvLinearEquiv, LinearEquiv.symm_trans_apply,
+    LinearEquiv.restrictScalars_symm_apply, LinearEquiv.smulOfNeZero_symm_apply,
+    GeneralLinearGroup.mulRightMatrixLinearEquiv_symm_apply, ← GeneralLinearGroup.map_inv,
+    inv_inv, GeneralLinearGroup.val_map_apply, Units.smul_def, Units.val_inv_eq_inv_val,
+    Units.val_mk0]
+
+end SmulMulRightInv
+
 
 /-- A rectangular matrix has a left inverse in the changed bases exactly when it has one in
 its original bases. -/

@@ -53,6 +53,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `TauCeti.IsAdaptedPseudoGradient.continuousOn_morseStopRecord`: the stopped records depend
   continuously on the broken trajectory and the level together.
+* `TauCeti.IsAdaptedPseudoGradient.morseStopRecord_morseBrokenTrajectorySpaceComp`: a composite
+  of broken trajectories stopped below its break is the first one followed by the second one
+  stopped there.
 * `TauCeti.IsAdaptedPseudoGradient.coe_morseLatourCellComp_morseLatourCellBase`: a trajectory
   followed by the trivial half-trajectory at its end is the trajectory stopped at its end.
 * `TauCeti.IsAdaptedPseudoGradient.coe_morseLatourCellSlide_apply`: the half-trajectory of the
@@ -158,6 +161,44 @@ theorem morseStopRecord_of_apply_le {τ : ℝ} (hτ : f x ≤ τ) :
     (funext fun _ ↦ hX.morseLevelPoint_of_apply_le (le_max_of_le_left hτ))
 
 end Stop
+
+/-! ### Stopping a composite of broken trajectories -/
+
+section StopComp
+
+variable {c : ι → ℝ} {hX} (hf : IsMorse 𝓘(ℝ, E) f)
+  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+
+include hf hc in
+/-- **Stopping a composite below its break.** A broken trajectory `ρ₁ ⋆ ρ₂` from `x` through `z`
+to `r`, stopped at a level `τ ≤ f z`, is `ρ₁` followed by `ρ₂` stopped at `τ`. -/
+theorem morseStopRecord_morseBrokenTrajectorySpaceComp {x z r : criticalPoints 𝓘(ℝ, E) f}
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+    (ρ₁ : hX.morseBrokenTrajectorySpace c x z) (ρ₂ : hX.morseBrokenTrajectorySpace c z r)
+    {τ : ℝ} (hτ : τ ≤ f z) :
+    hX.morseStopRecord c x r (hX.morseBrokenTrajectorySpaceComp hc x z r (ρ₁, ρ₂)) τ =
+      ((hX.morseStopRecord c z r ρ₂ τ).1, concatUnstableRecords c (fun i ↦ hc i z) ρ₁.val
+        (hX.morseStopRecord c z r ρ₂ τ).2) := by
+  have hρ₁ := (mem_morseBrokenTrajectorySpace.1 ρ₁.property).2
+  refine Prod.ext ?_ (funext fun i ↦ ?_)
+  · simp only [morseStopRecord_fst]
+    exact hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense x r) (hdense z r) hf
+      (ρ₁, ρ₂) hτ
+  dsimp only
+  rcases (hc i z).lt_or_gt with hi | hi
+  · -- Below the level of `z`, the stopped records are those of `ρ₂`.
+    rw [concatUnstableRecords_of_gt _ _ _ hi, morseStopRecord_snd_apply, morseStopRecord_snd_apply]
+    exact hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense x r) (hdense z r) hf
+      (ρ₁, ρ₂) (max_le hτ hi.le)
+  · -- Above the level of `z`, they are the records of `ρ₁`.
+    rw [concatUnstableRecords_of_lt _ _ _ hi, morseStopRecord_snd_apply,
+      max_eq_right (hτ.trans hi.le),
+      hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_le hc (hdense x r) (hdense x z) hf
+        (ρ₁, ρ₂) hi.le]
+    exact hX.morseLevelPoint_apply_level hf
+      (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x z)) hρ₁ ⟨i, hi, i.property⟩
+
+end StopComp
 
 /-! ### Sliding along the trajectories -/
 

@@ -113,7 +113,7 @@ private theorem natCard_sup_mul_natCard_map_le :
     fun x hx y hy ↦ ?_
   obtain ⟨p, hp, l, ⟨c, hc, rfl⟩, rfl⟩ := AddSubgroup.mem_sup.mp hx
   obtain ⟨d, hd, rfl⟩ := hy
-  rw [_root_.map_add, AddMonoidHom.add_apply, AddMonoidHom.piPairing_apply,
+  rw [_root_.map_add, add_apply, AddMonoidHom.piPairing_apply,
     AddMonoidHom.piPairing_apply, Finset.sum_eq_zero fun v _ ↦ ?_, zero_add]
   · simp only [locRes, locDualRes, AddMonoidHom.pi_apply]
     refine (Finset.sum_coe_sort S fun v ↦ φ.placeTateKerWeilPairing v (φ.kerRes (τ v) c)

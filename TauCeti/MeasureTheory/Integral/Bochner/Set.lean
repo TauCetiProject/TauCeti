@@ -94,6 +94,8 @@ their `L¹` distance.
   exponential `exp (t x I)` are integrable on a set of finite measure.
 * `MeasureTheory.setIntegral_eq_setIntegral_sdiff_iUnion_add_sum`: an integral over `T` splits along
   finitely many pairwise disjoint measurable subsets of `T` and the rest of `T`.
+* `MeasureTheory.setIntegral_sub_const`: on a set `s` of finite measure,
+  `∫_s (f - c) = ∫_s f - μ(s) • c`.
 * `MeasureTheory.setIntegral_mul_le_mul_setIntegral_abs`: the pairing of an integrable `f` on `Ω`
   with a function `g` bounded by `S` on `V ⊆ Ω` is at most `S ∫_Ω |f|`.
 * `MeasureTheory.setLIntegral_enorm_sq_eq_ofReal_setIntegral`: the Lebesgue integral of `‖f‖ₑ ^ 2`
@@ -555,6 +557,14 @@ theorem setIntegral_eq_setIntegral_sdiff_iUnion_add_sum {α E ι : Type*} [Measu
   rw [setIntegral_union disjoint_sdiff_left (MeasurableSet.iUnion hAm)
     (hf.mono_set sdiff_subset) (hf.mono_set (iUnion_subset hAT)),
     integral_iUnion_fintype hAm hAd fun i ↦ hf.mono_set (hAT i)]
+
+/-- Subtracting a constant `c` from a function integrable on a set `s` of finite measure subtracts
+`μ(s) • c` from its integral over `s`. -/
+theorem setIntegral_sub_const {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure α} {s : Set α} {f : α → E} (hs : μ s ≠ ∞)
+    (hf : IntegrableOn f s μ) (c : E) :
+    ∫ x in s, (f x - c) ∂μ = ∫ x in s, f x ∂μ - μ.real s • c := by
+  rw [integral_sub hf (integrableOn_const hs), setIntegral_const]
 
 /-- An almost everywhere upper bound on a measurable set `t` bounds the integral over
 any finite-measure intersection `s ∩ t` by the mass of `t` under `μ.restrict s` times the bound. -/

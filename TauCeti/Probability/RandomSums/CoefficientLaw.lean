@@ -50,7 +50,9 @@ Every positive moment of a unit probability law is one
 every exponent (`MeasureTheory.Measure.IsUnitLaw.memLp_id`), and every unit law is centred
 (`MeasureTheory.Measure.IsUnitLaw.integral_id`). A standard Gaussian law has finite moments of all
 finite orders (`MeasureTheory.Measure.IsStandardGaussianLaw.memLp_id`) and second absolute moment
-one (`MeasureTheory.Measure.IsStandardGaussianLaw.integral_norm_sq`). Together with
+one (`MeasureTheory.Measure.IsStandardGaussianLaw.integral_norm_sq`) and is centred
+(`MeasureTheory.Measure.IsStandardGaussianLaw.integral_id`); a unit probability law has second
+absolute moment one as well (`MeasureTheory.Measure.IsUnitLaw.integral_norm_sq`). Together with
 `MeasureTheory.MemLp.lawNorm_ne_top` these make the random norms finite at every exponent for
 unit laws and at every finite exponent for standard Gaussian laws.
 
@@ -122,6 +124,14 @@ theorem IsUnitLaw.integral_id {ν : Measure 𝕜} (hν : IsUnitLaw ν) : ∫ z, 
   simp only [neg_one_mul] at h
   rw [integral_neg] at h
   exact _root_.neg_eq_self.mp h
+
+omit [BorelSpace 𝕜] in
+/-- A unit probability law has second absolute moment one. -/
+theorem IsUnitLaw.integral_norm_sq {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : IsUnitLaw ν) :
+    ∫ z, ‖z‖ ^ 2 ∂ν = 1 := by
+  rw [integral_congr_ae (hν.ae_norm_eq_one.mono fun z hz ↦ by simp [hz] :
+    (fun z : 𝕜 ↦ ‖z‖ ^ 2) =ᵐ[ν] fun _ ↦ (1 : ℝ))]
+  simp
 
 /-- A unit law is characterized by its concentration on unit scalars and its invariance under
 multiplication by them. -/
@@ -247,6 +257,21 @@ theorem IsStandardGaussianLaw.integral_norm_sq {ν : Measure 𝕜} (hν : IsStan
   · simp [h]
   · rw [RCLike.norm_I_of_ne_zero h]
     norm_num
+
+/-- A standard Gaussian law is centred. -/
+theorem IsStandardGaussianLaw.integral_id {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
+    ∫ z, z ∂ν = 0 := by
+  -- Each real projection has the law of a centred real Gaussian.
+  have hproj (a : 𝕜) : ∫ z, RCLike.re (a * z) ∂ν = 0 := by
+    rw [← integral_map (f := fun x : ℝ ↦ x) (by fun_prop) (by fun_prop), hν a]
+    exact integral_id_gaussianReal
+  have := hν.isProbabilityMeasure
+  have hint : Integrable (fun z : 𝕜 ↦ z) ν := (hν.memLp_id ENNReal.one_ne_top).integrable le_rfl
+  refine RCLike.ext ?_ ?_
+  · rw [← integral_re hint]
+    simpa using hproj 1
+  · rw [← integral_im hint]
+    simpa [RCLike.I_mul_re, integral_neg] using hproj RCLike.I
 
 /-- The real standard normal law is a standard Gaussian law. -/
 @[simp]

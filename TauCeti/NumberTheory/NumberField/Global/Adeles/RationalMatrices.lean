@@ -272,7 +272,7 @@ theorem continuous_matrixProdTracePairing (R : Matrix n m K) :
 theorem matrixProdTracePairing_zero : matrixProdTracePairing (0 : Matrix n m K) = 0 := by
   refine AddMonoidHom.ext fun x ↦ ?_
   simp only [matrixProdTracePairing_apply, Matrix.map_zero _ (map_zero _), Matrix.zero_mul,
-    trace_zero, AddMonoidHom.zero_apply, ← Prod.zero_eq_mk]
+    trace_zero, zero_apply, ← Prod.zero_eq_mk]
 
 /-- The pairing is additive in the rational matrix. -/
 theorem matrixProdTracePairing_add (R S : Matrix n m K)

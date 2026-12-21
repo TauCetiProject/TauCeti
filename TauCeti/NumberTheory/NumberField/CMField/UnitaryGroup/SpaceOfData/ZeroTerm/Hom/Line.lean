@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Plane
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Stages
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Twist
 
 /-!
 # The terms along a line, and Poisson's formula between them
@@ -50,6 +52,14 @@ gives Poisson's formula `∑_ξ θ₀(λ₊(ξ) f) = ∑_ξ θ₀(λ₋(ξ) f)`,
   `q × p` matrices converge to the theta value of the zero term of `homPlane`.
 * `TauCeti.IsotropicSplitting.tsum_apply_lineTerm_eq_tsum_apply_dualLineTerm`: **Poisson's
   formula along the line**, `∑_ξ θ₀(λ₊(ξ) f) = ∑_ξ θ₀(λ₋(ξ) f)`.
+* `TauCeti.IsotropicSplitting.lineTerm_eq_zeroTerm_comp_homSlice`: `λ₊(α)` is the matrix slice
+  at `x_{T′}⁻¹ k_X α` followed by the zero term of the splitting induced by `X`.
+* `TauCeti.IsotropicSplitting.lineTerm_pairWeilRep_adelicLevi`,
+  `TauCeti.IsotropicSplitting.dualLineTerm_pairWeilRep_adelicLevi`: **Levi equivariance**. For the
+  adelic Levi elements `m_A(u, g)` and `m_X(v, h)`, applying them in `ω_{a υ_1^{|p|}, b υ_1^{|q|}}`
+  and then `λ₊(α)`, respectively `λ₋(α)`, is a scalar times `ω_{a,b}(g, h) λ₊(v⁻¹ α u)`,
+  respectively `ω_{a,b}(g, h) λ₋(v* α (u⁻¹)*)`; the scalar is a product of rank twists of `a`
+  and `b` and of powers of the norms at `det u` and `det v`.
 
 ## References
 
@@ -68,6 +78,17 @@ one line in each space (`p = q = Unit`), indexes the two families by a boolean, 
 functionals and takes the Haar probability measures; here the frames have any rank, the two
 families are separate definitions, the forms `θ` are any lattice-invariant forms or theta
 functionals and the measures are any right-invariant probability measures.
+
+The Levi equivariance is ported from `New.Exchange.lineTerm_pairWeil_levi`,
+`New.Exchange.lineLevi_inv_mul_kAdelic_mul_levi`, `New.Exchange.lineLevi_inv_mul_lAdelic_mul_levi`
+and the two zero term laws `New.Exchange.homTarget_zeroTerm_pairWeil_lineLevi` and
+`New.Exchange.homSource_zeroTerm_pairWeil_levi` in the same file. The source acts by ideles `u`
+and `c⁻¹` on the two lines, takes `a = b`, and, assuming `u = 1` or that `S` and `T` have equal
+rank, combines the scalars into `|u|^{r+1}` times a function of `x = c u`, for both families, where
+`r` is the rank of `T`; here the Levi elements act by any
+`u ∈ GL_p(𝔸)` and `v ∈ GL_q(𝔸)` on the frames, the characters `a`, `b` are independent, and the
+scalar is kept as the product of the factors of `u` and of `v`, which needs no condition on the
+ranks.
 -/
 
 public section
@@ -361,6 +382,177 @@ theorem tsum_apply_lineTerm_eq_tsum_apply_dualLineTerm (f : W.spaceOfData (pairS
     (A.hasSum_apply_dualLineTerm X W μ₂ μ₂' hθ hθ₂ hθ₀ h₄ h₇ hc' hε μP hθP f).tsum_eq]
 
 end Poisson
+
+/-! ### Levi equivariance of the terms along the line -/
+
+section Levi
+
+open GlobalNumberFields HeckeCharacter _root_.NumberField.IsCMField
+
+variable {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+  (h₇ : IsPrimitiveRoot ζ₇ 7) (a b : normOneAutomorphicCharacters E)
+
+section Positive
+
+variable (μ : Measure (((m' × p → InfiniteAdeleRing E) × (m' × p → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E (m' × p)).rationalVectors.range))
+  (μ' : Measure (((q × n → InfiniteAdeleRing E) × (q × n → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E (q × n)).rationalVectors.range))
+  (θ : W.spaceOfData (pairSigns t' s') →L[ℂ] ℂ) (θ₁ : W.spaceOfData (pairSigns t' s) →L[ℂ] ℂ)
+  (θ₀ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ)
+
+/-- `λ₊(α)` is the matrix slice of `Hom(S′, T′)` at `x_{T′}⁻¹ k_X α`, followed by the zero term of
+the splitting of `Hom(S, T′)` induced by `X`. -/
+theorem lineTerm_eq_zeroTerm_comp_homSlice
+    (α : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E]) :
+    A.lineTerm X W μ μ' θ θ₁ θ₀ α = (X.homTarget S).zeroTerm W μ' θ₁ θ₀ ∘L
+      A.homSlice T' W μ θ θ₁ (X.infiniteSplitting.k * α.1, X.finiteSplitting.k * α.2) := by
+  rw [lineTerm_def, homSlice_def, infiniteSplitting_k, finiteSplitting_k, Matrix.mul_assoc,
+    Matrix.mul_assoc, Matrix.mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _),
+    Matrix.mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _)]
+
+variable [μ.IsAddRightInvariant] [μ'.IsAddRightInvariant] {θ θ₁ θ₀}
+  (hθ : IsLatticeInvariant (S'.hom T').rationalVectors θ)
+  {ν₁ : Measure (((m' × n → InfiniteAdeleRing E) × (m' × n → 𝔸ᶠ[E])) ⧸
+    (S.hom T').rationalVectors.range)} [IsFiniteMeasure ν₁] [ν₁.IsAddRightInvariant]
+  (hθ₁ : IsThetaFunctional (S.hom T').rationalVectors ν₁ θ₁)
+  {ν₀ : Measure (((m × n → InfiniteAdeleRing E) × (m × n → 𝔸ᶠ[E])) ⧸
+    (S.hom T).rationalVectors.range)} [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]
+  (hθ₀ : IsThetaFunctional (S.hom T).rationalVectors ν₀ θ₀)
+
+include hθ hθ₁ hθ₀ in
+/-- **Levi equivariance of the terms along the line**: for the adelic Levi elements `m_A(u, g)` of
+`A` and `m_X(v, h)` of `X`, with `u ∈ GL_p(𝔸)`, `v ∈ GL_q(𝔸)`, `g ∈ G(S)` and `h ∈ G(T)`,
+`λ₊(α)(ω_{a υ_1^{|p|}, b υ_1^{|q|}}(m_A(u, g), m_X(v, h)) f)` is
+`b_{|m|}(det u)⁻¹ · |det u|^{|m′|/2} · a_{|n|}(det v) · |det v|^{|n|/2}` times
+`ω_{a,b}(g, h)(λ₊(v⁻¹ α u) f)`. Here `υ_1` is the restriction of the splitting character `υ` to
+the norm-one ideles, `c_k = c(· / conj ·) υ^{−k}` is the rank twist of the base change of a
+character `c`, and `|m|`, `|m′|`, `|n|` are the ranks of `T`, `T′`, `S`. The form `θ` is
+invariant under the rational vectors of `Hom(S′, T′)`, `θ₁` and `θ₀` are theta functionals of
+`Hom(S, T′)` and `Hom(S, T)` for finite right-invariant measures, the zero terms are taken against
+right-invariant measures, and `E` contains primitive fourth and seventh roots of unity. -/
+theorem lineTerm_pairWeilRep_adelicLevi (u : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E])
+    (g : adelicUnitaryGroup E s) (v : GL q (InfiniteAdeleRing E) × GL q 𝔸ᶠ[E])
+    (h : adelicUnitaryGroup E t) (α : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E])
+    (f : W.spaceOfData (pairSigns t' s')) :
+    A.lineTerm X W μ μ' θ θ₁ θ₀ α (W.pairWeilRep s' t'
+        (a * normOneAutomorphicRestriction W.υ ^ Fintype.card p)
+        (b * normOneAutomorphicRestriction W.υ ^ Fintype.card q) h₄ h₇
+        (A.adelicLevi (u, g), X.adelicLevi (v, h)) f) =
+      ((((ofNormOneHom b * W.υ⁻¹ ^ Fintype.card m)
+          (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.1) *
+            IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.2)) : ℂ)⁻¹ *
+        (√((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.1) *
+          IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.2)) : NNReal) : ℝ) : ℂ) ^
+            Fintype.card m') *
+        (((ofNormOneHom a * W.υ⁻¹ ^ Fintype.card n)
+          (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det v.1) *
+            IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det v.2)) : ℂ) *
+        (√((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det v.1) *
+          IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det v.2)) : NNReal) : ℝ) : ℂ) ^
+            Fintype.card n)) •
+        W.pairWeilRep s t a b h₄ h₇ (g, h) (A.lineTerm X W μ μ' θ θ₁ θ₀
+          (((v.1⁻¹ : GL q _) : Matrix q q _) * α.1 * (u.1 : Matrix p p _),
+            ((v.2⁻¹ : GL q _) : Matrix q q _) * α.2 * (u.2 : Matrix p p _)) f) := by
+  -- `m_X(v, h)⁻¹ = m_X(v⁻¹, h⁻¹)` acts on the adelic frames `k` of `X` by `v⁻¹`.
+  have hinv : ((X.adelicLevi (v, h) : GL m' (InfiniteAdeleRing E) × GL m' 𝔸ᶠ[E]))⁻¹ =
+      (X.adelicLevi (v⁻¹, h⁻¹) : GL m' (InfiniteAdeleRing E) × GL m' 𝔸ᶠ[E]) := by
+    rw [← InvMemClass.coe_inv, ← map_inv, Prod.inv_mk]
+  have h₁ : (((X.adelicLevi (v, h) : GL m' (InfiniteAdeleRing E) × GL m' 𝔸ᶠ[E]).1⁻¹ :
+      GL m' _) : Matrix m' m' _) * (X.infiniteSplitting.k * α.1) * (u.1 : Matrix p p _) =
+      X.infiniteSplitting.k * (((v.1⁻¹ : GL q _) : Matrix q q _) * α.1 * (u.1 : Matrix p p _)) := by
+    rw [← Prod.fst_inv, hinv, adelicLevi_fst, ← Matrix.mul_assoc, levi_mul_k]
+    simp only [Prod.fst_inv, Matrix.mul_assoc]
+  have h₂ : (((X.adelicLevi (v, h) : GL m' (InfiniteAdeleRing E) × GL m' 𝔸ᶠ[E]).2⁻¹ :
+      GL m' _) : Matrix m' m' _) * (X.finiteSplitting.k * α.2) * (u.2 : Matrix p p _) =
+      X.finiteSplitting.k * (((v.2⁻¹ : GL q _) : Matrix q q _) * α.2 * (u.2 : Matrix p p _)) := by
+    rw [← Prod.snd_inv, hinv, adelicLevi_snd, ← Matrix.mul_assoc, levi_mul_k]
+    simp only [Prod.snd_inv, Matrix.mul_assoc]
+  -- `(b υ_1^{|q|})_{|m′|} = b_{|m|}`, since `|m′| = |m| + 2 |q|`.
+  have htwist : ofNormOneHom (b * normOneAutomorphicRestriction W.υ ^ Fintype.card q) *
+      W.υ⁻¹ ^ Fintype.card m' = ofNormOneHom b * W.υ⁻¹ ^ Fintype.card m := by
+    rw [X.card_eq]
+    exact ofNormOneHom_mul_normOneAutomorphicRestriction_pow_mul_inv_pow_add_two_mul
+      W.isSplitting.apply_conj b _ _
+  rw [lineTerm_eq_zeroTerm_comp_homSlice, ContinuousLinearMap.comp_apply,
+    homSlice_pairWeilRep_adelicLevi A T' W μ hθ h₄ h₇ hθ₁ a, map_smul,
+    zeroTerm_homTarget_pairWeilRep_of_smul_kVec X S W μ' hθ₁.isLatticeInvariant h₄ h₇ hθ₀ a b
+      (m := v) (g₀ := h) (fun x ↦ X.adelicLevi_smul_kVec (v, h) x)
+      (fun w ↦ ⟨0, by rw [adelicLevi_smul_coreVec, map_zero, add_zero]⟩),
+    smul_smul, h₁, h₂, htwist, lineTerm_eq_zeroTerm_comp_homSlice, ContinuousLinearMap.comp_apply]
+
+end Positive
+
+section Negative
+
+variable (μ : Measure (((q × n' → InfiniteAdeleRing E) × (q × n' → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E (q × n')).rationalVectors.range))
+  (μ' : Measure (((m × p → InfiniteAdeleRing E) × (m × p → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E (m × p)).rationalVectors.range))
+  [μ.IsAddRightInvariant] [μ'.IsAddRightInvariant]
+  {θ : W.spaceOfData (pairSigns t' s') →L[ℂ] ℂ} {θ₂ : W.spaceOfData (pairSigns t s') →L[ℂ] ℂ}
+  {θ₀ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
+  (hθ : IsLatticeInvariant (S'.hom T').rationalVectors θ)
+  {ν₂ : Measure (((m × n' → InfiniteAdeleRing E) × (m × n' → 𝔸ᶠ[E])) ⧸
+    (S'.hom T).rationalVectors.range)} [IsFiniteMeasure ν₂] [ν₂.IsAddRightInvariant]
+  (hθ₂ : IsThetaFunctional (S'.hom T).rationalVectors ν₂ θ₂)
+  {ν₀ : Measure (((m × n → InfiniteAdeleRing E) × (m × n → 𝔸ᶠ[E])) ⧸
+    (S.hom T).rationalVectors.range)} [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]
+  (hθ₀ : IsThetaFunctional (S.hom T).rationalVectors ν₀ θ₀)
+
+include hθ hθ₂ hθ₀ in
+/-- **Levi equivariance of the dual terms along the line**: for the adelic Levi elements
+`m_A(u, g)` of `A` and `m_X(v, h)` of `X`, with `u ∈ GL_p(𝔸)`, `v ∈ GL_q(𝔸)`, `g ∈ G(S)` and
+`h ∈ G(T)`, `λ₋(α)(ω_{a υ_1^{|p|}, b υ_1^{|q|}}(m_A(u, g), m_X(v, h)) f)` is
+`a_{|n|}(det v) · |det v|^{|n′|/2} · b_{|m|}(det u)⁻¹ · |det u|^{|m|/2}` times
+`ω_{a,b}(g, h)(λ₋(v* α (u⁻¹)*) f)`. Here `υ_1` is the restriction of the splitting character `υ`
+to the norm-one ideles, `c_k = c(· / conj ·) υ^{−k}` is the rank twist of the base change of a
+character `c`, and `|m|`, `|n|`, `|n′|` are the ranks of `T`, `S`, `S′`. The form `θ` is
+invariant under the rational vectors of `Hom(S′, T′)`, `θ₂` and `θ₀` are theta functionals of
+`Hom(S′, T)` and `Hom(S, T)` for finite right-invariant measures, the zero terms are taken against
+right-invariant measures, and `E` contains primitive fourth and seventh roots of unity. -/
+theorem dualLineTerm_pairWeilRep_adelicLevi (u : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E])
+    (g : adelicUnitaryGroup E s) (v : GL q (InfiniteAdeleRing E) × GL q 𝔸ᶠ[E])
+    (h : adelicUnitaryGroup E t) (α : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E])
+    (f : W.spaceOfData (pairSigns t' s')) :
+    A.dualLineTerm X W μ μ' θ θ₂ θ₀ α (W.pairWeilRep s' t'
+        (a * normOneAutomorphicRestriction W.υ ^ Fintype.card p)
+        (b * normOneAutomorphicRestriction W.υ ^ Fintype.card q) h₄ h₇
+        (A.adelicLevi (u, g), X.adelicLevi (v, h)) f) =
+      ((((ofNormOneHom a * W.υ⁻¹ ^ Fintype.card n)
+          (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det v.1) *
+            IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det v.2)) : ℂ) *
+        (√((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det v.1) *
+          IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det v.2)) : NNReal) : ℝ) : ℂ) ^
+            Fintype.card n') *
+        (((ofNormOneHom b * W.υ⁻¹ ^ Fintype.card m)
+          (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.1) *
+            IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.2)) : ℂ)⁻¹ *
+        (√((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.1) *
+          IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det u.2)) : NNReal) : ℝ) : ℂ) ^
+            Fintype.card m)) •
+        W.pairWeilRep s t a b h₄ h₇ (g, h) (A.dualLineTerm X W μ μ' θ θ₂ θ₀
+          ((v.1 : Matrix q q _)ᴴ * α.1 * ((u.1⁻¹ : GL p _) : Matrix p p _)ᴴ,
+            (v.2 : Matrix q q _)ᴴ * α.2 * ((u.2⁻¹ : GL p _) : Matrix p p _)ᴴ) f) := by
+  -- `(a υ_1^{|p|})_{|n′|} = a_{|n|}`, since `|n′| = |n| + 2 |p|`.
+  have htwist : ofNormOneHom (a * normOneAutomorphicRestriction W.υ ^ Fintype.card p) *
+      W.υ⁻¹ ^ Fintype.card n' = ofNormOneHom a * W.υ⁻¹ ^ Fintype.card n := by
+    rw [A.card_eq]
+    exact ofNormOneHom_mul_normOneAutomorphicRestriction_pow_mul_inv_pow_add_two_mul
+      W.isSplitting.apply_conj a _ _
+  rw [dualLineTerm_def, ContinuousLinearMap.comp_apply, slice_apply,
+    ← onHom_adelicLevi_smul_homTarget_lVec A X u g v h α, ← pairWeilRep_dataHeisenbergRep,
+    zeroTerm_homTarget_pairWeilRep_of_smul_kVec X S' W μ hθ h₄ h₇ hθ₂ _ b (m := v) (g₀ := h)
+      (fun x ↦ X.adelicLevi_smul_kVec (v, h) x)
+      (fun w ↦ ⟨0, by rw [adelicLevi_smul_coreVec, map_zero, add_zero]⟩),
+    map_smul, zeroTerm_homSource_pairWeilRep_of_smul_kVec A T W μ' hθ₂.isLatticeInvariant h₄ h₇
+      hθ₀ a b (m := u) (g₀ := g) (fun x ↦ A.adelicLevi_smul_kVec (u, g) x)
+      (fun w ↦ ⟨0, by rw [adelicLevi_smul_coreVec, map_zero, add_zero]⟩),
+    smul_smul, htwist, dualLineTerm_def, ContinuousLinearMap.comp_apply, slice_apply]
+
+end Negative
+
+end Levi
 
 end IsotropicSplitting
 

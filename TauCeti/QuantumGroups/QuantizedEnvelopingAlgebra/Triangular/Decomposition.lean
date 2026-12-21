@@ -315,4 +315,25 @@ theorem triangularEquiv_symm_e_mul_f (hq : q ≠ 0) (i : ι) :
     positiveHalf_generator, torusAlgHom_single, one_smul, map_one, one_mul, k_zero, mul_one]
   rw [← sub_eq_iff_eq_add', e_mul_f_sub_f_mul_e_self, simpleK_def, simpleKInv_def]
 
+/-- Induction along the triangular decomposition: for `q ≠ 0`, a property of elements of `U`
+that is stable under sums and scalars and holds for every `x⁻ K_w z⁺` holds for all of `U`. -/
+@[elab_as_elim]
+theorem triangular_induction (hq : q ≠ 0) {P : U → Prop} (zero : P 0)
+    (add : ∀ a b, P a → P b → P (a + b)) (smul : ∀ (c : K) a, P a → P (c • a))
+    (mon : ∀ (x : H) (w : Y) (z : H),
+      P (negativeHalf D q x * (k D q w * positiveHalf D q z)))
+    (u : QuantizedEnvelopingAlgebra D q) : P u := by
+  obtain ⟨t, rfl⟩ := (triangularMap_bijective (D := D) hq).2 u
+  induction t using TensorProduct.inductionOn with
+  | add s t hs ht => rw [map_add]; exact add _ _ hs ht
+  | tmul x b =>
+    induction b using TensorProduct.inductionOn with
+    | add s t hs ht => rw [TensorProduct.tmul_add, map_add]; exact add _ _ hs ht
+    | tmul a z =>
+      induction a using AddMonoidAlgebra.induction_linear with
+      | zero => simpa using zero
+      | add a b ha hb =>
+        rw [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add]; exact add _ _ ha hb
+      | single w c => simpa using smul c _ (mon x w z)
+
 end TauCeti.QuantizedEnvelopingAlgebra

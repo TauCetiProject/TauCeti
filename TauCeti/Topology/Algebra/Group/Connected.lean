@@ -501,6 +501,14 @@ theorem _root_.ContinuousMonoidHom.mem_connectedComponentOfOne {M : Type*} [Mono
   have hone : (1 : G) ∈ Set.range f := ⟨1, map_one f⟩
   exact (isPreconnected_range f.continuous).subset_connectedComponent hone ⟨x, rfl⟩
 
+/-- If a continuous homomorphism from a preconnected monoid takes values in a subgroup,
+its values belong to the identity component of that subgroup. -/
+theorem _root_.ContinuousMonoidHom.mk_mem_connectedComponentOfOne {M : Type*} [Monoid M]
+    [TopologicalSpace M] [PreconnectedSpace M] (f : M →ₜ* G) {H : Subgroup G}
+    (h : ∀ x, f x ∈ H) (x : M) : (⟨f x, h x⟩ : H) ∈ Subgroup.connectedComponentOfOne H := by
+  let φ : M →ₜ* H := ⟨f.toMonoidHom.codRestrict H h, f.continuous.subtype_mk h⟩
+  exact φ.mem_connectedComponentOfOne x
+
 /-- A continuous homomorphism with open range is onto the identity component of its target,
 provided its kernel and the identity component of its source generate the source. The latter
 holds, for instance, when the source is connected. -/

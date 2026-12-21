@@ -31,7 +31,7 @@ multiplication, not just the underlying module. It is natural in `F` and compati
 restriction between affine opens. No finiteness, freeness or flatness is required.
 
 The construction combines `Scheme.Modules.symmetricPowerSectionsIso` with the internal
-grading of `TauCeti.SymmetricAlgebra.gradedAlgebra`.
+grading of `SymmetricAlgebra.gradedAlgebra`.
 
 Through this comparison, degree-one generation and finite-type generation over affine opens
 transfer from symmetric algebras of modules to `Sym F`: the graded symmetric algebra is generated

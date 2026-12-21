@@ -177,4 +177,59 @@ theorem pullbackCompIsoOfCommSq_id_inv_app {X Y : Scheme.{u}} (σ : X ⟶ Y)
   simp only [pullbackCongr, eqToIso.inv, eqToHom_app,
     Iso.inv_hom_id_app_assoc, eqToHom_trans, eqToHom_refl]
 
+/-- Transport around a commutative square followed by a retraction of its lower edge
+equals the direct pullback comparison. -/
+lemma pullbackCompIsoOfCommSq_retraction_inv_app {A B C D : Scheme.{u}}
+    {τ : A ⟶ B} {U : B ⟶ C} {V : A ⟶ D} {s : D ⟶ C} {r : C ⟶ D}
+    (hτ : τ ≫ U = V ≫ s) (h : s ≫ r = 𝟙 D) (M : D.Modules) :
+    (pullback V).map ((pullbackCompIsoId h).inv.app M) ≫
+      (pullbackCompIsoOfCommSq ⟨hτ⟩).inv.app
+        ((pullback r).obj M) ≫
+      (pullback τ).map ((pullbackComp U r).hom.app M) =
+      (pullbackCongr
+        (by rw [← Category.assoc, hτ, Category.assoc, h, Category.comp_id])).inv.app M ≫
+      (pullbackComp τ (U ≫ r)).inv.app M := by
+  have hw : τ ≫ U ≫ r = V := by
+    rw [← Category.assoc, hτ, Category.assoc, h, Category.comp_id]
+  let lhs := (pullback V).mapIso
+      ((pullbackCompIsoId h).symm.app M) ≪≫
+    (pullbackCompIsoOfCommSq ⟨hτ⟩).symm.app
+      ((pullback r).obj M) ≪≫
+    (pullback τ).mapIso ((pullbackComp U r).app M)
+  let rhs := (pullbackCongr hw).symm.app M ≪≫
+    (pullbackComp τ (U ≫ r)).symm.app M
+  suffices hinv : rhs.inv = lhs.inv from
+    congrArg Iso.inv (Iso.ext hinv.symm : lhs.symm = rhs.symm)
+  simp only [lhs, rhs, Iso.trans_inv, Iso.symm_inv, Functor.mapIso_inv, Iso.app_inv,
+    pullbackCompIsoId_hom_app, pullbackCompIsoOfCommSq_hom_app,
+    Functor.map_comp, Category.assoc]
+  rw [← pullbackComp_id_hom V M]
+  apply (cancel_epi ((pullback τ).map
+    ((pullbackComp U r).hom.app M))).mp
+  have h1 := pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app
+    τ U r M
+  rw [reassoc_of% h1, ← Functor.map_comp_assoc, Iso.hom_inv_id_app,
+    CategoryTheory.Functor.map_id, Category.id_comp]
+  congr 1
+  rw [pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app_assoc,
+    pullbackComp_inv_app_comp_pullback_map_pullbackCongr_hom_app_assoc,
+    Iso.inv_hom_id_app_assoc,
+    pullbackCongr_hom_app_comp_pullbackComp_hom_app_assoc]
+  simp [pullbackCongr]
+
+/-- The two comparison isomorphisms associated to an isomorphism satisfy the triangle law. -/
+lemma pullback_map_pullbackCompIsoId_inv_app {X Y : Scheme.{u}} (e : X ≅ Y) (M : Y.Modules) :
+    (pullback e.hom).map ((pullbackCompIsoId e.inv_hom_id).inv.app M) ≫
+      (pullbackCompIsoId e.hom_inv_id).hom.app ((pullback e.hom).obj M) = 𝟙 _ := by
+  apply (cancel_epi ((pullback e.hom).map ((pullbackCompIsoId e.inv_hom_id).hom.app M))).mp
+  rw [← Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_app, CategoryTheory.Functor.map_id,
+    Category.id_comp, Category.comp_id]
+  apply (cancel_epi ((pullbackComp e.hom (e.inv ≫ e.hom)).inv.app M ≫
+    (pullback e.hom).map ((pullbackComp e.inv e.hom).inv.app M))).mp
+  rw [Category.assoc, pullbackComp_inv_app_comp_pullbackCompIsoId_hom_app,
+    Category.assoc, ← Functor.map_comp, pullbackCompIsoId_hom_app, Iso.inv_hom_id_app_assoc,
+    Functor.map_comp, pullbackComp_inv_app_comp_pullback_map_pullbackCongr_hom_app_assoc,
+    pseudofunctor_left_unitality_app]
+  simp [pullbackCongr]
+
 end AlgebraicGeometry.Scheme.Modules

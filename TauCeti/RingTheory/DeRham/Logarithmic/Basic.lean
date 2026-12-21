@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.DeRham.Pullback
 import TauCeti.Algebra.BigOperators.Associated
-import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.LinearAlgebra.ExteriorPower.RestrictScalars
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.DeRham.FormallyEtale
@@ -434,10 +433,10 @@ theorem d_prod_logBasisFactor_smul_ιMulti_family_D
   rw [← exteriorPower.ιMulti_family_smul]
   apply Subtype.ext
   rw [coe_d, ZeroMemClass.coe_zero, exteriorPower.ιMulti_family_apply_coe,
-    ExteriorAlgebra.ιMulti_family, ExteriorAlgebra.ιMulti_apply]
-  refine (KaehlerDeRham.isDGAlgebra A T).mem_cycles.mp (Subalgebra.list_prod_mem _ fun v hv ↦ ?_)
-  obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hv
-  exact (IsDGAlgebra.mem_cycles _).mpr (extDeriv_ι_logBasisFactor_smul_D (A := A) (T := T) x s hu _)
+    ExteriorAlgebra.ιMulti_family]
+  apply KaehlerDeRham.extDeriv_ιMulti_eq_zero
+  intro i
+  exact extDeriv_ι_logBasisFactor_smul_D (A := A) (T := T) x s hu _
 
 end CoordinateWedges
 
