@@ -254,15 +254,15 @@ private theorem prodTmul_toLp_inr_mem_graph_lpSectionExternalProductBlock
   simpa using prodTmul_toLp_mem_graph_lpSectionExternalProductBlock hv hw hP hP' hPP' hQ hQ' hQQ' 0
     u 0 u'
 
-/-- **`H^r(M × N; E ⊠ E₂)` lies in the domain of the external product block.** Let `P'` and `Q'` be
-classical formal adjoints of the classical pseudodifferential operators `P : Γ(E) → Γ(F)` and
-`Q : Γ(E₂) → Γ(F₂)`, of the same orders, and let `K` be the external product block of
-`D_P ⊗ 1 + Γ ⊗ D_Q` on the `L²` sections over `M × N`. Read the sections of `E ⊠ E₂` with chart
-and frame data of `M × N` whose cutoffs add up to `1` and whose frame cutoffs are `1` over them, and
-let `r ≥ 0`. If continuous linear maps `A : H^r(M × N; E ⊠ E₂) → L²(F ⊠ E₂)` and
-`C : H^r(M × N; E ⊠ E₂) → L²(E ⊠ F₂)` send every pure tensor `u ⊠ u'` of smooth sections to the
-classes of `P u ⊠ u'` and `u ⊠ Q u'`, then for every `x` in `H^r(M × N; E ⊠ E₂)`, with class
-`[x]` in `L²`, `K ([x], 0) = (A x, C x)`. -/
+/-- **On `H^r(M × N; E ⊠ E₂)` the external product block acts by any continuous extension of
+`(P ⊗ 1, 1 ⊗ Q)`.** Let `P'` and `Q'` be classical formal adjoints of the classical
+pseudodifferential operators `P : Γ(E) → Γ(F)` and `Q : Γ(E₂) → Γ(F₂)`, of the same orders, and
+let `K` be the external product block of `D_P ⊗ 1 + Γ ⊗ D_Q` on the `L²` sections over `M × N`.
+Read the sections of `E ⊠ E₂` with chart and frame data of `M × N` whose cutoffs add up to `1`
+and whose frame cutoffs are `1` over them, and let `r ≥ 0`. If continuous linear maps
+`A : H^r(M × N; E ⊠ E₂) → L²(F ⊠ E₂)` and `C : H^r(M × N; E ⊠ E₂) → L²(E ⊠ F₂)` send every
+pure tensor `u ⊠ u'` of smooth sections to the classes of `P u ⊠ u'` and `u ⊠ Q u'`, then for
+every `x` in `H^r(M × N; E ⊠ E₂)`, with class `[x]` in `L²`, `K ([x], 0) = (A x, C x)`. -/
 theorem sectionChartSobolevToLpSection_inl_mem_graph_lpSectionExternalProductBlock
     [∀ x, FiniteDimensional ℂ (E x)] [∀ x, FiniteDimensional ℂ (F x)]
     [∀ y, FiniteDimensional ℂ (E₂ y)] [∀ y, FiniteDimensional ℂ (F₂ y)]
@@ -315,7 +315,8 @@ theorem sectionChartSobolevToLpSection_inl_mem_graph_lpSectionExternalProductBlo
     ContMDiffSection.toLp_eq_prodTmul u u' σ hσ]
   exact prodTmul_toLp_inl_mem_graph_lpSectionExternalProductBlock hv hw hP hP' hPP' hQ hQ' hQQ' u u'
 
-/-- **`H^r(M × N; F ⊠ F₂)` lies in the domain of the external product block.** In the setting of
+/-- **On `H^r(M × N; F ⊠ F₂)` the external product block acts as `(-B, D)` for any continuous
+extensions `B`, `D` of `1 ⊗ Q'`, `P' ⊗ 1`.** In the setting of
 `TauCeti.sectionChartSobolevToLpSection_inl_mem_graph_lpSectionExternalProductBlock`, read the
 sections of `F ⊠ F₂` with chart and frame data of `M × N` whose cutoffs add up to `1` and whose
 frame cutoffs are `1` over them, and let `r ≥ 0`. If continuous linear maps
