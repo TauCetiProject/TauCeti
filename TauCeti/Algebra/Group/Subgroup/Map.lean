@@ -451,6 +451,8 @@ theorem _root_.Subgroup.mem_normalCore_iff {H : Subgroup G} {g : G} :
 
 /-- The central elements of `H` lie in its normal core: they generate a normal subgroup of `G`
 contained in `H`. -/
+@[to_additive /-- The central elements of an additive subgroup `H` lie in its normal core: they
+generate a normal additive subgroup of `G` contained in `H`. -/]
 theorem _root_.Subgroup.center_inf_le_normalCore (H : Subgroup G) :
     Subgroup.center G ⊓ H ≤ H.normalCore :=
   have := Subgroup.normal_of_le_center (inf_le_left : Subgroup.center G ⊓ H ≤ Subgroup.center G)

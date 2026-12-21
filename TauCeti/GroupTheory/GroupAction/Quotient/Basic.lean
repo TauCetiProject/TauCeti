@@ -173,13 +173,19 @@ variable {G : Type*} [Group G] {H : Subgroup G}
 
 /-- An element of the normal core of `H`, the kernel of the action of `G` on its left cosets
 (`Subgroup.normalCore_eq_ker`), acts trivially on `G ⧸ H`. -/
+@[to_additive /-- An element of the normal core of an additive subgroup `H`, the kernel of the
+action of `G` on its cosets (`AddSubgroup.normalCore_eq_ker`), acts trivially on `G ⧸ H`. -/]
 theorem smul_eq_self_of_mem_normalCore {g : G} (hg : g ∈ H.normalCore) (q : G ⧸ H) :
     g • q = q := by
-  rw [Subgroup.normalCore_eq_ker, MonoidHom.mem_ker] at hg
-  simpa using DFunLike.congr_fun hg q
+  induction q using QuotientGroup.induction_on with
+  | H x =>
+    simpa [QuotientGroup.eq, mul_assoc] using
+      H.normalCore_le (H.normalCore_normal.conj_mem _ (inv_mem hg) x⁻¹)
 
 /-- Two elements whose quotient `a * b⁻¹` lies in the normal core of `H` act in the same way on
 the left cosets `G ⧸ H`. -/
+@[to_additive /-- Two elements whose difference `a + -b` lies in the normal core of an additive
+subgroup `H` act in the same way on the cosets `G ⧸ H`. -/]
 theorem smul_eq_smul_of_mul_inv_mem_normalCore {a b : G} (hab : a * b⁻¹ ∈ H.normalCore)
     (q : G ⧸ H) : a • q = b • q := by
   rw [← smul_eq_self_of_mem_normalCore hab (b • q), smul_smul, inv_mul_cancel_right]
