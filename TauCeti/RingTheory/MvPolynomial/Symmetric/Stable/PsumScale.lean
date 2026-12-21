@@ -40,6 +40,8 @@ endomorphism `ω_(q,t)`.
   scaling depends only on the weights of positive part sizes, and the weight `1` gives the
   identity.
 * `TauCeti.SymmetricFunction.psumScale_neg_one_pow`: the weight `r ↦ (-1)^(r + 1)` gives `ω`.
+* `TauCeti.SymmetricFunction.map_psumScale`: scaling the power sums commutes with changing the
+  coefficients.
 
 ## References
 
@@ -124,5 +126,17 @@ theorem psumScale_one : psumScale (fun _ => (1 : R)) = AlgHom.id R _ :=
 theorem psumScale_neg_one_pow :
     psumScale (fun r => (-1 : R) ^ (r + 1)) = (omega R).toAlgHom :=
   algHom_ext_of_stablePsum fun r => by simp [omega_of_stablePsum, Algebra.smul_def]
+
+/-- **Changing coefficients commutes with scaling the power sums**: along a ring homomorphism
+`f : R →+* S`, the weight `c` is carried to the weight `r ↦ f (c r)`. -/
+@[simp]
+theorem map_psumScale {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (c : ℕ → R)
+    (x : SymmetricFunction R) :
+    map f (psumScale c x) = psumScale (fun r => f (c r)) (map f x) := by
+  obtain ⟨p, rfl⟩ := psumAlgHom_surjective R x
+  induction p using MvPolynomial.induction_on with
+  | C a => simp [MvPolynomial.algHom_C]
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | mul_X p r hp => simp [hp, SymmetricFunction.map_smul]
 
 end TauCeti.SymmetricFunction
