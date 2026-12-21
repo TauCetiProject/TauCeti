@@ -51,6 +51,8 @@ Fields and Codes*, 2nd ed., Definition 1.4.4 through Definition 1.4.10.
 * `TauCeti.riemannRochSpace_eq_bot_of_lt_zero`: `L(D) = 0` for `D < 0` (Lemma 1.4.7(b)).
 * `TauCeti.riemannRochSpace_sub_ofFinset_eq`: if removing any single place of a finite set `T`
   leaves `L(D)` unchanged, so does removing all of `T` at once.
+* `TauCeti.Divisor.dim_add_card_le_dim_add_ofFinset`: if adding each place of a finite set `T`
+  to `D` raises `ℓ`, then adding all of `T` raises `ℓ` by at least `#T`.
 * `TauCeti.finrank_riemannRochSpace_add_ofPoint_le`: adding one place to a divisor raises `ℓ`
   by at most the degree of that place (Lemma 1.4.8, the one-place-at-a-time estimate).
 * `TauCeti.finrank_quotient_riemannRochSpace_le_degree_sub`: for `D ≤ E` the quotient
@@ -552,6 +554,44 @@ theorem Divisor.dim_lt_dim_iff_riemannRochSpace_lt (hF : IsFunctionField k F)
     {D E : Divisor k F} (h : riemannRochSpace D ≤ riemannRochSpace E) :
     Divisor.dim D < Divisor.dim E ↔ riemannRochSpace D < riemannRochSpace E :=
   ⟨Divisor.riemannRochSpace_lt_of_dim_lt h, Divisor.dim_lt_dim_of_riemannRochSpace_lt hF⟩
+
+/-- If adding each place `P` of a finite set `T` to the divisor `D` raises `ℓ`, then adding all
+of `T` raises `ℓ` by at least the number of places: `ℓ(D) + #T ≤ ℓ(D + ∑_{P ∈ T} P)`. -/
+theorem Divisor.dim_add_card_le_dim_add_ofFinset (hF : IsFunctionField k F) {D : Divisor k F}
+    {T : Finset (Place k F)}
+    (hT : ∀ P ∈ T, Divisor.dim D < Divisor.dim (D + WeilDivisor.ofPoint P)) :
+    Divisor.dim D + T.card ≤ Divisor.dim (D + WeilDivisor.ofFinset T) := by
+  classical
+  induction T using Finset.induction_on with
+  | empty => simp
+  | insert P T hPT ih =>
+    have ih := ih fun Q hQ ↦ hT Q (Finset.mem_insert_of_mem hQ)
+    -- a section `f ∈ L(D + P)` outside `L(D)`, with a pole of order `D(P) + 1` at `P`
+    obtain ⟨f, hf, hfD⟩ := exists_mem_notMem_of_lt (Divisor.riemannRochSpace_lt_of_dim_lt
+      (riemannRochSpace_mono (le_add_of_nonneg_right (WeilDivisor.ofPoint_nonneg P)))
+      (hT P (Finset.mem_insert_self P T)))
+    have hord : P.ord f = -(D + WeilDivisor.ofPoint P).coeff P :=
+      Divisor.ord_eq_neg_coeff_of_not_mem_sub_ofPoint hf (by rwa [add_sub_cancel_right])
+    have hf0 : f ≠ 0 := by
+      rintro rfl
+      exact hfD (Submodule.zero_mem _)
+    -- it lies in `L(D + P + ∑_{T} P')` but not in `L(D + ∑_{T} P')`
+    have hlt : riemannRochSpace (D + WeilDivisor.ofFinset T) <
+        riemannRochSpace (D + WeilDivisor.ofFinset (insert P T)) := by
+      rw [WeilDivisor.ofFinset_insert hPT]
+      refine lt_iff_le_and_exists_mem_notMem.mpr ⟨riemannRochSpace_mono ?_, f, ?_, fun hfT ↦ ?_⟩
+      · rw [← add_assoc]
+        exact add_le_add_left (le_add_of_nonneg_right (WeilDivisor.ofPoint_nonneg P)) _
+      · refine riemannRochSpace_mono ?_ hf
+        rw [← add_assoc]
+        exact le_add_of_nonneg_right (WeilDivisor.ofFinset_nonneg T)
+      · have h := (mem_riemannRochSpace_iff_neg_le_ord hf0).mp hfT P
+        simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_ofFinset, hPT, ite_false,
+          WeilDivisor.coeff_ofPoint_self] at h hord
+        omega
+    have := Divisor.dim_lt_dim_of_riemannRochSpace_lt hF hlt
+    rw [Finset.card_insert_of_notMem hPT]
+    omega
 
 /-- **Stichtenoth, Lemma 1.4.8**: enlarging a divisor raises `ℓ` by at most the increase in
 degree.  Stichtenoth states this as `dim (L(E)/L(D)) ≤ deg E - deg D`; the two forms agree
