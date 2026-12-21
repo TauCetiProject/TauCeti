@@ -181,15 +181,19 @@ theorem codRestrictGradedLieHom_restrictedSingle [DecidableEq Γ] (h : ∀ m, p.
   Subtype.ext (by
     rw [coe_codRestrictGradedLieHom, gradedLieHom_restrictedSingle, coe_restrictedSingle])
 
-/-- The induced Lie map depends on the underlying degree and character maps,
+/-- The induced Lie map depends on the degree map on allowed degrees and the character map,
 independently of the chosen cutoff bounds. -/
 theorem toLieHom_gradedLieHom_congr [DecidableEq Γ] (Q : TropicalPairing d e ρ ρ' U)
-    (hd : ∀ n, P.degreeMap n = Q.degreeMap n) (hc : ∀ m, P.characterMap m = Q.characterMap m) :
+    (hd : ∀ n ∈ d.monoid, P.degreeMap n = Q.degreeMap n)
+    (hc : ∀ m, P.characterMap m = Q.characterMap m) :
     P.gradedLieHom.toLieHom = Q.gradedLieHom.toLieHom := by
   apply characterSubalgebra_lieHom_ext
   intro n m
-  rw [GradedLieHom.coe_toLieHom, GradedLieHom.coe_toLieHom,
-    gradedLieHom_restrictedSingle, gradedLieHom_restrictedSingle]
-  exact single_congr e ρ' (hd n) (by rw [coe_mapCharacter, coe_mapCharacter, hc])
+  by_cases hn : n ∈ d.monoid
+  · rw [GradedLieHom.coe_toLieHom, GradedLieHom.coe_toLieHom,
+      gradedLieHom_restrictedSingle, gradedLieHom_restrictedSingle]
+    exact single_congr e ρ' (hd n hn) (by rw [coe_mapCharacter, coe_mapCharacter, hc])
+  rw [restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero d ρ U (.inl hn) m,
+    map_zero, map_zero, map_zero]
 
 end TauCeti.TropicalPairing

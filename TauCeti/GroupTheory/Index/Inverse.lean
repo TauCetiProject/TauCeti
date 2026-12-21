@@ -24,7 +24,7 @@ public noncomputable section
 
 namespace AddMonoidHom
 
-variable {M N : Type*} [AddCommGroup M] [AddCommGroup N]
+variable {M N : Type*} [AddGroup M] [AddCommGroup N]
 
 /-- For an injective additive map `f` whose image has index `c`, the additive map
 `y ↦ f⁻¹(c • y)`. It inverts `f` up to the factor `c` on both sides; for an image of infinite

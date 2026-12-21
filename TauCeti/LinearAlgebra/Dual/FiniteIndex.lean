@@ -66,7 +66,7 @@ namespace AddMonoidHom
 
 section RationalDual
 
-variable {M N R : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommMonoid R] [Module ℚ R]
+variable {M N R : Type*} [AddGroup M] [AddCommGroup N] [AddCommMonoid R] [Module ℚ R]
 
 /-- Extend rational-module-valued characters through an injective additive map with finite-index
 image. Its inverse is precomposition with the embedding. -/
@@ -138,7 +138,7 @@ end RationalDual
 
 section IntCast
 
-variable {M N R : Type*} [AddCommGroup M] [AddCommGroup N] [Ring R] [Module ℚ R]
+variable {M N R : Type*} [AddGroup M] [AddCommGroup N] [AddCommGroupWithOne R] [Module ℚ R]
   {S : Type*} [Semiring S] [Module S R]
 
 /-- The extension of an integral character `m` is `q⁻¹` times any integral character `m'` of the
