@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.Basic
@@ -48,6 +51,10 @@ explicit primitive of a dominant integrand, as in the asymptotics of `∫ˣ e^{2
 where only the derivatives are known in closed form. The proof is the mean value inequality with
 variable bound (`image_norm_le_of_norm_deriv_right_le_deriv_boundary'`). The linear-growth
 statement above is derived from it with `g x = x`, applied to `f x - x • c`.
+
+At a singular endpoint, if `r^(n+1) • f' r → 0` as `r → 0⁺` for a positive integer `n`, then
+`r^n • f r → 0` (`TauCeti.tendsto_pow_smul_nhdsGT_zero_of_hasDerivAt`). This follows by
+comparing `f (1/t)` with `t^n` at `+∞`.
 -/
 
 public section
@@ -115,6 +122,36 @@ theorem isLittleO_atTop_of_hasDerivAt {g g' : ℝ → ℝ} (hf : ∀ᶠ x in atT
     ordConnected_univ (by rwa [h]) (by rwa [h])
     (by rwa [h]) (by rwa [h]) (by rwa [h])
   rwa [h] at this
+
+/-- If `r^(n+1) f'(r) → 0` as `r → 0⁺` for a positive integer `n`, then `r^n f(r) → 0`.
+No differentiability at the endpoint is needed. -/
+theorem tendsto_pow_smul_nhdsGT_zero_of_hasDerivAt {n : ℕ} (hn : 0 < n)
+    (hf : ∀ᶠ r in 𝓝[>] (0 : ℝ), HasDerivAt f (f' r) r)
+    (h : Tendsto (fun r ↦ r ^ (n + 1) • f' r) (𝓝[>] (0 : ℝ)) (𝓝 0)) :
+    Tendsto (fun r ↦ r ^ n • f r) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+  -- Compare `f(1/t)` with `t^n` as `t → ∞`.
+  have hd : ∀ᶠ t : ℝ in atTop,
+      HasDerivAt (fun s : ℝ ↦ f s⁻¹) (-(t ^ 2)⁻¹ • f' t⁻¹) t := by
+    filter_upwards [eventually_gt_atTop 0, tendsto_inv_atTop_nhdsGT_zero.eventually hf]
+      with t ht ht'
+    exact ht'.scomp t (hasDerivAt_inv ht.ne')
+  have ho : (fun t : ℝ ↦ -(t ^ 2)⁻¹ • f' t⁻¹) =o[atTop] fun t ↦ (n : ℝ) * t ^ (n - 1) := by
+    rw [← isLittleO_norm_left]
+    refine isLittleO_of_tendsto' ?_ ?_
+    · filter_upwards [eventually_gt_atTop 0] with t ht
+      exact fun he ↦ absurd he (by positivity)
+    have ht := (h.comp tendsto_inv_atTop_nhdsGT_zero).norm.div_const (n : ℝ)
+    rw [norm_zero, zero_div] at ht
+    refine ht.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with t ht
+    simp only [Function.comp_apply, norm_smul, norm_neg, inv_pow, norm_inv, norm_pow,
+      Real.norm_of_nonneg ht.le]
+    rw [pow_succ, ← pow_sub_one_mul hn.ne' t]
+    field_simp
+  have hsmall := isLittleO_atTop_of_hasDerivAt hd (.of_forall (hasDerivAt_pow n))
+    ((eventually_gt_atTop 0).mono fun t ht ↦ by positivity) (tendsto_pow_atTop hn.ne') ho
+  simpa [Function.comp_def, inv_pow] using
+    hsmall.tendsto_inv_smul_nhds_zero.comp tendsto_inv_nhdsGT_zero
 
 /-- **Linear growth from a convergent derivative.** If the derivative of `f` tends to `c` at
 `+∞`, then `x⁻¹ • f x` tends to `c`. -/

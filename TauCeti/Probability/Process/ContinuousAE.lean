@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Probability.Process.Indistinguishable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
@@ -28,7 +29,9 @@ for instance of stochastic integrals determined separately at each time.
 An almost surely continuous real process is bounded on each compact horizon outside events of
 small probability: the events on which its path is continuous and bounded by `R` up to a horizon
 have complements of measure tending to zero. This localizes limit theorems for functions of the
-process that have no moment bounds.
+process that have no moment bounds: a convergence in measure that depends on a continuous state
+function only along the path holds as soon as it holds for bounded continuous state functions
+(`TauCeti.tendstoInMeasure_of_forall_bounded_continuous`).
 
 The main inputs are Mathlib's product-measure section theorem `ae_ae_of_ae_prod` and
 `Measure.eqOn_Ico_of_ae_eq`, which extends equality from a full-measure dense subset.
@@ -137,6 +140,42 @@ theorem tendsto_measure_compl_setOf_continuous_and_abs_le [IsFiniteMeasure P]
           (hsub (lt_of_le_of_lt hs (lt_add_one T)))
     _ ≤ P (A R)ᶜ + P {ω | ¬Continuous (X · ω)} := measure_union_le _ _
     _ = P (A R)ᶜ := by rw [hN, add_zero]
+
+omit [SFinite P] in
+/-- **Localizing state functions to bounded ones.** Let `X` be a real process with measurable
+values and almost surely continuous paths, and let `f g` (a family indexed by `ι`) and `f' g` be
+random variables built from a state function `g : ℝ → ℝ` that depend on `g` only through its
+values along the path of `X` up to time `T`. If `f g` converges in measure to `f' g` for every
+bounded continuous `g`, then it does for every continuous `g`: on the events where the path is
+bounded by `R` up to `T`, `g` agrees along the path with its composition with the truncation to
+`[-R, R]`. -/
+theorem tendstoInMeasure_of_forall_bounded_continuous [IsFiniteMeasure P]
+    {X : ℝ≥0 → Ω → ℝ} (hX : ∀ t, Measurable (X t)) (hcont : ∀ᵐ ω ∂P, Continuous (X · ω))
+    (T : ℝ≥0) {ι F : Type*} [EDist F] {l : Filter ι} {f : (ℝ → ℝ) → ι → Ω → F}
+    {f' : (ℝ → ℝ) → Ω → F}
+    (hloc : ∀ g₁ g₂ ω, (∀ s ∈ Iic T, g₁ (X s ω) = g₂ (X s ω)) →
+      (∀ k, f g₁ k ω = f g₂ k ω) ∧ f' g₁ ω = f' g₂ ω)
+    (hbdd : ∀ g, Continuous g → (∃ C, ∀ x, |g x| ≤ C) → TendstoInMeasure P (f g) l (f' g))
+    {g : ℝ → ℝ} (hg : Continuous g) :
+    TendstoInMeasure P (f g) l (f' g) := by
+  -- Truncating the state at level `R` makes `g` bounded.
+  let gR (R : ℕ) (x : ℝ) : ℝ := g (max (-(R : ℝ)) (min R x))
+  have hgR (R : ℕ) : Continuous (gR R) :=
+    hg.comp (continuous_const.max (continuous_const.min continuous_id))
+  have hgR_eq (R : ℕ) {x : ℝ} (hx : |x| ≤ R) : gR R x = g x := by
+    simp only [gR, min_eq_right (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1]
+  have hbound (R : ℕ) : ∃ C, ∀ x, |gR R x| ≤ C := by
+    obtain ⟨C, hC⟩ := (isCompact_Icc (a := -(R : ℝ)) (b := R)).exists_bound_of_continuousOn
+      hg.continuousOn
+    refine ⟨C, fun x ↦ ?_⟩
+    simpa only [Real.norm_eq_abs] using hC _ ⟨le_max_left _ _,
+      max_le (by linarith [(R.cast_nonneg : (0 : ℝ) ≤ R)]) (min_le_left _ _)⟩
+  -- Localize on the events that the path is continuous and bounded by `R` up to `T`.
+  have hagree (R : ℕ) (ω : Ω) (hω : ω ∈ {ω | Continuous (X · ω) ∧ ∀ s ∈ Iic T, |X s ω| ≤ R}) :=
+    hloc g (gR R) ω fun s hs ↦ (hgR_eq R (hω.2 s hs)).symm
+  exact tendstoInMeasure_of_eqOn_of_tendsto_measure_compl (L := atTop)
+    (fun R ↦ hbdd (gR R) (hgR R) (hbound R)) (fun R k ω hω ↦ (hagree R ω hω).1 k)
+    (fun R ω hω ↦ (hagree R ω hω).2) (tendsto_measure_compl_setOf_continuous_and_abs_le hX hcont T)
 
 end Bounded
 

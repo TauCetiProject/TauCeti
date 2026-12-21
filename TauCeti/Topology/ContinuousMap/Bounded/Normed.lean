@@ -503,7 +503,7 @@ theorem ringInverse_apply {α R : Type*} [TopologicalSpace α] [SeminormedRing R
     {F : α →ᵇ R} (hF : IsUnit F) (x : α) : F⁻¹ʳ x = (F x)⁻¹ʳ := by
   simpa using
     hF.map_ringInverse
-      ((Pi.evalMonoidHom (fun _ ↦ R) x).comp (FunLike.coeMonoidHom (α →ᵇ R) α fun _ ↦ R))
+      ((Pi.evalMonoidHom (fun _ ↦ R) x).comp (FunLike.coeMonoidHom (α →ᵇ R)))
 
 section Dilate
 

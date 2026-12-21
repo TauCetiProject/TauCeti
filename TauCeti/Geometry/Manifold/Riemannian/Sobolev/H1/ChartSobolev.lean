@@ -231,9 +231,9 @@ theorem norm_posPow_half_chartSobolevRealization_id_sub_smoothLaplaceBeltrami_sq
           (LinearMap.id - smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M)) zero_le_two).posPow
         (isSelfAdjoint_chartSobolevRealization_id_sub_smoothLaplaceBeltrami hc ψ hψ)
         (hasCompactResolvent_chartSobolevRealization_id_sub_smoothLaplaceBeltrami hc ψ hψ) (1 / 2)
-        ⟨_, IsClassicalElliptic.toLp_mem_domain_posPow_chartSobolevRealization _ _
+        ⟨_, toLp_mem_domain_posPow_chartSobolevRealization _ _
           (re_inner_chartSobolevRealization_id_sub_smoothLaplaceBeltrami_nonneg hc ψ hψ)
-          isClassicalElliptic_complexifyLinearMap_id_sub_smoothLaplaceBeltrami
+          complexifyLinearMap_id_sub_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators
           (ker_chartSobolevRealization_id_sub_smoothLaplaceBeltrami_eq_bot hc ψ hψ) _ v⟩‖ ^ 2 =
       ‖ofSmooth (ContMDiffMap.re v)‖ ^ 2 + ‖ofSmooth (ContMDiffMap.im v)‖ ^ 2 := by
   set A := chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ

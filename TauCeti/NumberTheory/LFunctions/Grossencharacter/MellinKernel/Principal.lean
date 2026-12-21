@@ -89,9 +89,8 @@ theorem heckeMellinKernel_eq_of_isUnitFundamentalDomain (χ : Grossencharacter K
 -- The centered change of variables first translates the surface domain.
 private theorem heckeMellinKernel_toPrincipalIdeal_mul_translate (χ : Grossencharacter K 𝔪)
     (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (a : primeToSubgroup χ.conductor)
-    (ha : toPrincipalIdeal (𝓞 K) K (a : Kˣ) ∈ idealsPrimeTo
-      ⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
-        χ.toHeckeCharacter.unitaryPart.finiteConductor_ne_bot, ∅⟩)
+    (ha : toPrincipalIdeal (𝓞 K) K (a : Kˣ) ∈
+      idealsPrimeTo χ.toHeckeCharacter.unitaryPart.conductorModulus)
     {D : Set (realSpace K)} (hD : IsUnitFundamentalDomain K D) {u : ℝ} (hu : 0 < u) :
     let z : realSpace K := fun w ↦ normAtPlace w (mixedEmbedding K (a : Kˣ)) ^ 2
     χ.heckeMellinKernel D (toPrincipalIdeal (𝓞 K) K (a : Kˣ) * J) u -
@@ -132,15 +131,13 @@ private theorem heckeMellinKernel_toPrincipalIdeal_mul_translate (χ : Grossench
 its unitary ideal character. -/
 theorem toPrincipalIdeal_mem_idealsPrimeTo_unitaryPart (χ : Grossencharacter K 𝔪)
     (a : primeToSubgroup χ.conductor) :
-    toPrincipalIdeal (𝓞 K) K (a : Kˣ) ∈ idealsPrimeTo
-      ⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
-        χ.toHeckeCharacter.unitaryPart.finiteConductor_ne_bot, ∅⟩ := by
-  have hsupport : (⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
-      χ.toHeckeCharacter.unitaryPart.finiteConductor_ne_bot, ∅⟩ : Modulus K).support =
+    toPrincipalIdeal (𝓞 K) K (a : Kˣ) ∈
+      idealsPrimeTo χ.toHeckeCharacter.unitaryPart.conductorModulus := by
+  have hsupport : χ.toHeckeCharacter.unitaryPart.conductorModulus.support =
       χ.conductor.support := by
     ext v
-    simp only [Modulus.mem_support_iff, HeckeCharacter.finiteConductor_unitaryPart,
-      χ.finitePart_conductor]
+    simp only [Modulus.mem_support_iff, HeckeCharacter.conductorModulus_finitePart,
+      HeckeCharacter.finiteConductor_unitaryPart, χ.finitePart_conductor]
   rw [idealsPrimeTo, hsupport, ← NumberFieldArithmetic.coe_principalIdealAway _ a]
   exact (NumberFieldArithmetic.principalIdealAway K χ.conductor.support a).property
 

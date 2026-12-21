@@ -74,9 +74,6 @@ theorem isSimpleRoot_diagonalRoot_iff
     (p : GLSymplecticFin.RootSubgroupIndex m) :
     (splitMaximalTorus R m).IsSimpleRoot (IsotropicFlag.definingHopfIdeal R m)
         ((diagonalRootDatum.{u} m).root p) ↔ p ∈ (diagonalRootBase.{u} m).support := by
-  let : Finite (GLSymplecticFin.RootSubgroupIndex m) :=
-    Finite.of_equiv (DynkinType.TypeCIndex m)
-      (GLSymplecticFin.RootSubgroupIndex.equivTypeCIndex m).symm
   rw [SplitMaximalTorus.isSimpleRoot_iff, mem_support_iff_isPos_and_forall_ne_add]
   refine and_congr (isPositiveRoot_diagonalRoot_iff p) ?_
   constructor

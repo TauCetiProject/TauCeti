@@ -213,6 +213,18 @@ theorem suspensionHorizontalSubspace_eq_span :
   · exact Set.insert_subset (symm_one_zero_mem_suspensionHorizontalSubspace φ q)
       (Set.singleton_subset_iff.2 (symm_zero_timeVectorField_mem_suspensionHorizontalSubspace φ q))
 
+open Module in
+/-- The horizontal space has dimension two at every point, independently of the dimension
+of the fibre manifold. -/
+@[simp]
+theorem finrank_suspensionHorizontalSubspace [IsManifold I ∞ M] (φ : M ≃ₘ⟮I, I⟯ M)
+    (q : UnitAddCircle × SmoothMappingTorus φ) :
+    finrank ℝ (suspensionHorizontalSubspace φ q) = 2 := by
+  let e := (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) q).toLinearEquiv
+  rw [suspensionHorizontalSubspace, (e.ofSubmodule' _).finrank_eq,
+    (Submodule.prodEquiv _ _).finrank_eq]
+  simp [finrank_span_singleton (timeVectorField_ne_zero φ q.2)]
+
 section Differential
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*}

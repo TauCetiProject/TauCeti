@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Analytic.MultiIndex.TaylorCoeff
 import TauCeti.Analysis.Complex.ExpPolynomial.Growth
 import TauCeti.Analysis.Complex.ExpPolynomial.LinearIndependence
 import TauCeti.Analysis.Complex.ExpPolynomial.TaylorCoeff
+import TauCeti.LinearAlgebra.LinearIndependent.Rat
 import TauCeti.NumberTheory.Transcendental.AuxiliaryFunction
 
 /-!
@@ -22,7 +23,11 @@ The auxiliary functions for the Schneider–Lang criterion on
 that are bounded natural combinations of a given family of `d₁` vectors. Their growth bound
 keeps track of the common cutoff for both exponents and frequencies. When the bounded
 frequencies are distinct, every nonzero coefficient vector gives a nonzero Taylor coefficient
-at the origin. Rational linear independence of the generators ensures this distinctness.
+at the origin. Rational linear independence of the generators ensures this distinctness. For
+an arbitrary finite family, whatever the bounds on its exponents and multipliers, the
+corresponding statement is `TauCeti.sum_mul_prod_pow_mul_cexp_ne_zero`: a nonzero complex
+combination of exponential monomials with distinct exponent–multiplier pairs and
+`ℚ`-linearly independent generators is not identically zero.
 
 ## References
 
@@ -208,15 +213,8 @@ the sum of the coordinate norms of the generators. -/
 theorem sum_norm_auxiliaryFrequency_le (x : Fin d₁ → Fin n → ℂ)
     (t : Fin d₁ → Fin (T + 1)) :
     ∑ v, ‖auxiliaryFrequency x t v‖ ≤ (T : ℝ) * ∑ i, ∑ v, ‖x i v‖ := by
-  calc
-    ∑ v, ‖auxiliaryFrequency x t v‖ ≤ ∑ v, ∑ i, (T : ℝ) * ‖x i v‖ := by
-      refine sum_le_sum fun v _ ↦ ?_
-      rw [auxiliaryFrequency_apply]
-      refine (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ ?_)
-      rw [norm_mul, Complex.norm_natCast]
-      gcongr
-      exact_mod_cast Nat.lt_succ_iff.1 (t i).isLt
-    _ = _ := by rw [sum_comm]; simp only [mul_sum]
+  simpa only [auxiliaryFrequency_apply] using
+    sum_norm_sum_natCast_mul_le x fun i ↦ Nat.lt_succ_iff.1 (t i).isLt
 
 /-- The auxiliary family on a closed polydisc is bounded by `auxiliaryGrowth`. -/
 theorem norm_auxiliaryFunction_le (h : d₀ ≤ n) (x : Fin d₁ → Fin n → ℂ)
@@ -236,10 +234,7 @@ theorem auxiliaryFrequency_injective {x : Fin d₁ → Fin n → ℂ}
     (hx : LinearIndependent ℚ x) :
     Function.Injective (auxiliaryFrequency (T := T) x) := by
   intro t u htu
-  have heq := Fintype.linearIndependent_iffₛ.1 hx
-    (fun i ↦ ((t i : ℕ) : ℚ)) (fun i ↦ ((u i : ℕ) : ℚ))
-  simp only [Nat.cast_smul_eq_nsmul] at heq
-  exact funext fun i ↦ Fin.ext (by exact_mod_cast heq htu i)
+  exact funext fun i ↦ Fin.ext (congrFun (hx.sum_nsmul_injective htu) i)
 
 /-- Distinct auxiliary frequencies ensure that the function determines its coefficient vector. -/
 theorem auxiliaryFunction_injective (h : d₀ ≤ n) {x : Fin d₁ → Fin n → ℂ}

@@ -55,6 +55,20 @@ This is the linear step of the regularity bootstrap for quasilinear equations
 `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G`, whose frozen coefficient `x ↦ A(x, u(x))` is `C^{1,α}` on `Ω` once
 `∇u` is `α`-Hölder on `closure Ω`.
 
+Dividing `a`, `f` and `G` by `λ > 0` does not change the weak solutions, turns the ellipticity
+constants into `1` and `Λ / λ`, and divides `Da`, `f` and `d` with their bounds and Hölder constants
+by `λ`. So the estimate holds with a constant depending on `λ` and `Λ` only through a bound `ratio`
+for `Λ / λ`, once the coefficients and the data are measured relative to `λ`: if `Λ ≤ ratio · λ`
+and `K ≤ M λ`, then
+
+`‖v‖_{C^{2,α}(Ω)} ≤ C ((‖f‖_{C^{0,α}(Ω)} + ‖d‖_{C^{0,α}(Ω)}) / λ + ‖φ‖_{C^{2,α}(Ω)})`,
+
+with `C` depending only on `Ω`, `α`, `ratio` and `M`
+(`TauCeti.PDE.exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_of_le_mul`,
+and `TauCeti.PDE.exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_of_le_mul`
+for `φ = 0`). The boundary datum `φ` is not divided by `λ`: it is part of the solution, not of the
+equation.
+
 ## The argument
 
 * **The divergence datum.** If `G` has weak divergence `d`, then
@@ -570,6 +584,149 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le
   refine ⟨C, hC0, fun a ha haC hdaK hda f d G Mf Kf Md Kd hfM hf hG hdM hd u hu => ?_⟩
   obtain ⟨v, hv, huv, hvC⟩ := hC a ha haC hdaK hda f d G Mf Kf Md Kd hfM hf hG hdM hd 0 u 0
     (by simp) (by rw [map_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
+  exact ⟨v, by simpa using hv, huv, by simpa using hvC⟩
+
+/-- **The global Schauder estimate for the divergence-form Dirichlet problem, normalized by the
+ellipticity constant.** Let `0 < α < 1`, let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{2,α}`
+boundary, and fix `ratio` and `M`. There is a constant `C`, depending only on `Ω`, `α`, `ratio` and
+`M`, with the following property. Let `a` be uniformly elliptic on `Ω` with constants
+`λ ≤ Λ ≤ ratio · λ`, with entries `C¹` on `Ω` whose derivatives are bounded by `K` and `α`-Hölder
+with constant `K` on `Ω`, where `K ≤ M λ`. Let `f` be bounded by `M_f` and `α`-Hölder with constant
+`K_f` on `Ω`, let the vector field `G` have a weak divergence `d` on `Ω` bounded by `M_d` and
+`α`-Hölder with constant `K_d` there, and let `φ ∈ C^{2,α}(Ω)` be represented by `g ∈ H¹(Ω)`. If
+`u ∈ H¹(Ω)` is a weak solution of
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω`, `u = φ` on `∂Ω`,
+
+that is `u - g ∈ H¹₀(Ω)` and `∫_Ω ⟨a ∇u, ∇ψ⟩ = ∫_Ω ⟨G, ∇ψ⟩ + ∫_Ω f ψ` for every test function `ψ`,
+then `u` agrees almost everywhere on `Ω` with an element `v` of `C^{2,α}(Ω)` such that `v - φ`
+vanishes on `∂Ω` and
+
+`‖v‖_{C^{2,α}(Ω)} ≤ C ((M_f + K_f + M_d + K_d) / λ + ‖φ‖_{C^{2,α}(Ω)})`.
+
+Compare `TauCeti.PDE.exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le`,
+whose constant depends on `λ`, `Λ` and `K` separately. -/
+theorem exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_of_le_mul
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
+    (hα1 : α < 1) (ratio : ℝ) (M : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧
+      ∀ (lam Lam : ℝ) (K : ℝ≥0)
+        (a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ),
+      UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam →
+      Lam ≤ ratio * lam →
+      (∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) Ω) →
+      (∀ i j, ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        ‖fderiv ℝ (fun y => a y i j) x‖ ≤ K) →
+      (∀ i j, HolderOnWith K α (fderiv ℝ fun x => a x i j) Ω) → (K : ℝ) ≤ M * lam →
+      ∀ (f d : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
+        (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))) (Mf Kf Md Kd : ℝ≥0),
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |f x| ≤ Mf) →
+      HolderOnWith Kf α f Ω → HasWeakDivergenceOn volume Ω G d →
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |d x| ≤ Md) →
+      HolderOnWith Kd α d Ω →
+      ∀ (φ : CkHolderSpaceOn 2 α Ω ℝ) (u g : W1p volume Ω 2),
+      u - g ∈ w1p0Submodule volume Ω 2 → W1p.value g =ᵐ[volume.restrict Ω] φ.extend →
+      (∀ ψ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+        (∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          ∫ x in Ω, f x * ψ x) →
+      ∃ v : CkHolderSpaceOn 2 α Ω ℝ,
+        v - φ ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ ∧
+        W1p.value u =ᵐ[volume.restrict Ω] v.extend ∧
+          ‖v‖ ≤ C * ((Mf + Kf + Md + Kd) / lam + ‖φ‖) := by
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le hb hbdry hα hα1
+      1 ratio M
+  refine ⟨C, hC0, fun lam Lam K a ha hratio haC hdaK hda hKM f d G Mf Kf Md Kd hfM hf hG hdM hd
+    φ u g hug hg hu => ?_⟩
+  have hlam := ha.pos
+  have hinv : ((‖lam⁻¹‖₊ : ℝ≥0) : ℝ) = lam⁻¹ := by
+    rw [coe_nnNorm, Real.norm_of_nonneg (inv_nonneg.2 hlam.le)]
+  -- The entries of `λ⁻¹ a` and their derivatives are those of `a` divided by `λ`.
+  have hentry : ∀ i j, (fun x => (lam⁻¹ • a) x i j) = lam⁻¹ • fun x => a x i j :=
+    fun i j => funext fun x => by simp
+  have : Invertible lam⁻¹ := invertibleOfNonzero (inv_ne_zero hlam.ne')
+  have hderiv : ∀ i j,
+      (fderiv ℝ fun x => (lam⁻¹ • a) x i j) = lam⁻¹ • fderiv ℝ fun x => a x i j :=
+    fun i j => funext fun x => by rw [hentry]; exact fderiv_const_smul_of_invertible _
+  -- Dividing by `λ` turns the bound `K ≤ M λ` into the bound `M` for the new constant.
+  have hKM' : K * ‖lam⁻¹‖₊ ≤ M := by
+    rw [← NNReal.coe_le_coe]
+    simpa using TauCeti.coe_mul_nnnorm_inv_mul_le_of_le_mul (s := 1) hlam (by simpa using hKM)
+  -- Dividing a function bounded by `M'` by `λ` divides the bound by `λ`.
+  have hscale : ∀ {h : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {M' : ℝ≥0},
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |h x| ≤ M') →
+      ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |(lam⁻¹ • h) x| ≤ M' * ‖lam⁻¹‖₊ :=
+    fun hh x hx => by
+      simp only [Pi.smul_apply, smul_eq_mul, abs_mul, coe_nnNorm, Real.norm_eq_abs,
+        mul_comm |lam⁻¹|]
+      gcongr
+      exact hh x hx
+  obtain ⟨v, hv, huv, hvC⟩ := hC (lam⁻¹ • a) (ha.inv_smul_of_le_mul hratio)
+    (fun i j => by rw [hentry]; exact (haC i j).const_smul lam⁻¹)
+    (fun i j x hx => by
+      rw [hderiv]
+      simp only [Pi.smul_apply, norm_smul, mul_comm ‖lam⁻¹‖]
+      calc ‖fderiv ℝ (fun y => a y i j) x‖ * ‖lam⁻¹‖ ≤ K * ‖lam⁻¹‖ := by
+            gcongr
+            exact hdaK i j x hx
+        _ ≤ M := by exact_mod_cast hKM')
+    (fun i j => by rw [hderiv]; exact ((hda i j).smul lam⁻¹).mono_const hKM')
+    (lam⁻¹ • f) (lam⁻¹ • d) (lam⁻¹ • G) (Mf * ‖lam⁻¹‖₊) (Kf * ‖lam⁻¹‖₊) (Md * ‖lam⁻¹‖₊)
+    (Kd * ‖lam⁻¹‖₊) (hscale hfM) (hf.smul lam⁻¹) (hG.const_smul lam⁻¹) (hscale hdM)
+    (hd.smul lam⁻¹) φ u g hug hg
+    (fun ψ => by simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_of_eq lam⁻¹ (hu ψ))
+  refine ⟨v, hv, huv, hvC.trans_eq ?_⟩
+  simp only [NNReal.coe_mul, hinv]
+  ring
+
+/-- **The global Schauder estimate for the divergence-form Dirichlet problem with zero boundary
+values, normalized by the ellipticity constant.** Let `0 < α < 1`, let `Ω ⊆ ℝ^{n+1}` be a bounded
+open set with `C^{2,α}` boundary, and fix `ratio` and `M`. There is a constant `C`, depending only
+on `Ω`, `α`, `ratio` and `M`, such that the following holds for every `a` uniformly elliptic on `Ω`
+with constants `λ ≤ Λ ≤ ratio · λ`, with entries `C¹` on `Ω` whose derivatives are bounded by `K`
+and `α`-Hölder with constant `K` on `Ω`, where `K ≤ M λ`, every `f` bounded by `M_f` and `α`-Hölder
+with constant `K_f` on `Ω`, and every vector field `G` with a weak divergence `d` on `Ω` bounded by
+`M_d` and `α`-Hölder with constant `K_d` there. If `u ∈ H¹₀(Ω)` is a weak solution of
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω`, `u = 0` on `∂Ω`,
+
+that is `∫_Ω ⟨a ∇u, ∇ψ⟩ = ∫_Ω ⟨G, ∇ψ⟩ + ∫_Ω f ψ` for every test function `ψ`, then `u` agrees
+almost everywhere on `Ω` with an element `v` of `C^{2,α}(Ω)` vanishing on `∂Ω` with
+`‖v‖_{C^{2,α}(Ω)} ≤ C (M_f + K_f + M_d + K_d) / λ`. -/
+theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_of_le_mul
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
+    (hα1 : α < 1) (ratio : ℝ) (M : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧
+      ∀ (lam Lam : ℝ) (K : ℝ≥0)
+        (a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ),
+      UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam →
+      Lam ≤ ratio * lam →
+      (∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) Ω) →
+      (∀ i j, ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        ‖fderiv ℝ (fun y => a y i j) x‖ ≤ K) →
+      (∀ i j, HolderOnWith K α (fderiv ℝ fun x => a x i j) Ω) → (K : ℝ) ≤ M * lam →
+      ∀ (f d : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
+        (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))) (Mf Kf Md Kd : ℝ≥0),
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |f x| ≤ Mf) →
+      HolderOnWith Kf α f Ω → HasWeakDivergenceOn volume Ω G d →
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |d x| ≤ Md) →
+      HolderOnWith Kd α d Ω → ∀ u : W1p0 volume Ω 2,
+      (∀ ψ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 (u : W1p volume Ω 2) (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+        (∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          ∫ x in Ω, f x * ψ x) →
+      ∃ v ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ,
+        W1p.value (u : W1p volume Ω 2) =ᵐ[volume.restrict Ω] v.extend ∧
+          ‖v‖ ≤ C * ((Mf + Kf + Md + Kd) / lam) := by
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_of_le_mul hb hbdry
+      hα hα1 ratio M
+  refine ⟨C, hC0, fun lam Lam K a ha hratio haC hdaK hda hKM f d G Mf Kf Md Kd hfM hf hG hdM hd u
+    hu => ?_⟩
+  obtain ⟨v, hv, huv, hvC⟩ := hC lam Lam K a ha hratio haC hdaK hda hKM f d G Mf Kf Md Kd hfM hf hG
+    hdM hd 0 u 0 (by simp) (by rw [map_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..)
+    hu
   exact ⟨v, by simpa using hv, huv, by simpa using hvC⟩
 
 end Regularity

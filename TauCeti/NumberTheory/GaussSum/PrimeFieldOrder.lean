@@ -8,12 +8,12 @@ module
 public import Mathlib.NumberTheory.GaussSum
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
-public import TauCeti.Algebra.AddCircle
+public import Mathlib.Topology.Instances.AddCircle.Defs
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.NumberTheory.GaussSum.Basic
 import TauCeti.NumberTheory.GaussSum.Stickelberger
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
-import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Teichmuller
 import TauCeti.NumberTheory.MulChar.Cyclic
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
@@ -60,44 +60,31 @@ theorem exists_addCircle_hom_intValuation_gaussSum {p : ℕ} [Fact p.Prime] {R :
   have hvp : v.intValuation (p : R) = WithZero.exp (-((p - 1 : ℕ) : ℤ)) :=
     Valuation.map_natCast_eq_exp_of_pow_eq_one _ (ψ.pow_char_eq_one p 1) hψ
   have hn : (0 : ℚ) < (p - 1 : ℕ) := by exact_mod_cast (show 0 < p - 1 by omega)
-  have ho : orderOf ω⁻¹ = p - 1 := by
-    rw [orderOf_inv, MulChar.orderOf_eq_card_sub_one_of_map_apply_eq (fun u ↦ hω u), ZMod.card]
+  have hcard : Nat.card (ZMod p)ˣ = p - 1 := by
+    rw [Nat.card_eq_fintype_card, Fintype.card_units, ZMod.card]
+  have ho : orderOf ω⁻¹ = Nat.card (ZMod p)ˣ := by
+    rw [hcard, orderOf_inv, MulChar.orderOf_eq_card_sub_one_of_map_apply_eq (fun u ↦ hω u),
+      ZMod.card]
   -- The inverse lift generates the character group; its exponent gives the residue class.
-  have htop : Subgroup.zpowers ω⁻¹ = ⊤ :=
-    ω⁻¹.zpowers_eq_top_of_orderOf_eq_card (by
-      rw [ho, Nat.card_eq_fintype_card, Fintype.card_units, ZMod.card])
-  have hg := (Subgroup.eq_top_iff' _).1 htop
-  have hcard : Nat.card (Additive (MulChar (ZMod p) R)) = p - 1 :=
-    (orderOf_eq_card_of_zpowers_eq_top htop).symm.trans ho
-  let e : ZMod (p - 1) ≃+ Additive (MulChar (ZMod p) R) :=
-    zmodAddEquivOfGenerator (g := Additive.ofMul ω⁻¹) hg hcard
-  refine ⟨by simp [hvp, Nat.sub_ne_zero_of_lt hp],
-    (ZMod.toRatAddCircle (p - 1)).comp e.symm.toAddMonoidHom,
-    (ZMod.toRatAddCircle_injective _).comp e.symm.injective, ?_⟩
+  obtain ⟨S, hS, hSpow⟩ := MulChar.exists_addCircle_hom_pow_eq ho
+  refine ⟨by simp [hvp, Nat.sub_ne_zero_of_lt hp], S, hS, ?_⟩
   intro χ
-  let a := e.symm (Additive.ofMul χ)
-  have ha : a.val < p - 1 := a.val_lt
-  have hχ : ω⁻¹ ^ a.val = χ := by
-    have he : e ((a.val : ℕ) : ZMod (p - 1)) = Additive.ofMul (ω⁻¹ ^ a.val) := by
-      simpa only [e, Int.cast_natCast, natCast_zsmul, ofMul_pow] using
-        zmodAddEquivOfGenerator_apply_intCast (g := Additive.ofMul ω⁻¹) hg hcard (a.val : ℤ)
-    rw [ZMod.natCast_zmod_val, AddEquiv.apply_symm_apply] at he
-    exact (congrArg Additive.toMul he).symm
-  have hsum : (Nat.digits p a.val).sum = a.val := by
-    rcases eq_or_ne a.val 0 with h | h
+  obtain ⟨a, ha, rfl⟩ := (ω⁻¹.existsUnique_lt_and_pow_eq ho χ).exists
+  rw [hcard] at ha
+  have hsum : (Nat.digits p a).sum = a := by
+    rcases eq_or_ne a 0 with h | h
     · simp [h]
-    · simp [Nat.digits_of_lt p _ h (by omega : a.val < p)]
-  have hv : v.intValuation (gaussSum χ ψ) = WithZero.exp (-(a.val : ℤ)) := by
-    rw [← hχ, TauCeti.intValuation_gaussSum_inv_pow (p := p) (f := f) (ω := ω) hω
+    · simp [Nat.digits_of_lt p _ h (by omega : a < p)]
+  have hv : v.intValuation (gaussSum (ω⁻¹ ^ a) ψ) = WithZero.exp (-(a : ℤ)) := by
+    rw [TauCeti.intValuation_gaussSum_inv_pow (p := p) (f := f) (ω := ω) hω
       (fun x ↦ by simpa only [nsmul_one, ZMod.natCast_zmod_val, Algebra.trace_self_apply]
         using ψ.map_nsmul_eq_pow x.val 1) hψ
       (by rw [ZMod.card]; exact ha), hsum]
-  have ha' : ((a.val : ℕ) : ℚ) < (p - 1 : ℕ) := Nat.cast_lt.mpr ha
-  have hI : ((a.val : ℚ) / (p - 1 : ℕ)) ∈ Set.Ico (0 : ℚ) (0 + 1) :=
+  have ha' : (a : ℚ) < (p - 1 : ℕ) := Nat.cast_lt.mpr ha
+  have hI : ((a : ℚ) / (p - 1 : ℕ)) ∈ Set.Ico (0 : ℚ) (0 + 1) :=
     ⟨div_nonneg (Nat.cast_nonneg _) hn.le, by simpa only [zero_add] using (div_lt_one hn).2 ha'⟩
-  refine ⟨by simp [hv], ?_⟩
-  rw [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, ZMod.toRatAddCircle_apply,
-    AddCircle.equivIco_coe_eq hI, hv, hvp]
+  refine ⟨by rw [hv]; simp, ?_⟩
+  rw [hSpow, hcard, AddCircle.equivIco_coe_eq hI, hv, hvp]
   simp
 
 /-- The prime-field Gauss-sum order character also works at a prime lying over `v`. The additive
@@ -127,11 +114,7 @@ theorem exists_addCircle_hom_intValuation_gaussSum_of_liesOver {p : ℕ} [Fact p
     rw [orderOf_injective F hinj,
       MulChar.orderOf_eq_card_sub_one_of_map_apply_eq (fun u ↦ hω u),
       Nat.card_eq_fintype_card, Fintype.card_units]
-  have hsurj : Function.Surjective F := by
-    intro χ
-    have hχ := (Subgroup.eq_top_iff' _).1 ((F ω).zpowers_eq_top_of_orderOf_eq_card hωB) χ
-    obtain ⟨a, ha⟩ := Subgroup.mem_zpowers_iff.mp hχ
-    exact ⟨ω ^ a, (map_zpow F ω a).trans ha⟩
+  have hsurj : Function.Surjective F := MulChar.surjective_ringHomComp_of_orderOf_eq_card _ hωB
   let e := (MulEquiv.ofBijective F ⟨hinj, hsurj⟩).toAdditive
   -- The ramification index multiplies both logarithms and cancels in their quotient.
   let r := w.asIdeal.ramificationIdx R
@@ -173,23 +156,10 @@ theorem exists_addCircle_hom_intValuation_gaussSum_of_isCyclotomicExtension
           (AddCircle.equivIco 1 0 (S (Additive.ofMul χ))).val =
             ((WithZero.log (v.intValuation (gaussSum χ ψ)) : ℤ) : ℚ) /
               ((WithZero.log (v.intValuation (p : 𝓞 K)) : ℤ) : ℚ) := by
-  have hp := (Fact.out : p.Prime)
-  have hpos : 0 < p - 1 := Nat.sub_pos_of_lt hp.one_lt
-  have := v.isMaximal
-  have : NeZero (p - 1) := ⟨hpos.ne'⟩
-  have hk₀ : k ≠ 0 := fun h ↦ hpk (h ▸ dvd_zero p)
-  have : NeZero (p * k) := ⟨Nat.mul_ne_zero hp.ne_zero hk₀⟩
-  have hζ := (IsCyclotomicExtension.zeta_spec (p * k) ℚ K).toInteger_isPrimitiveRoot
-  have : HasEnoughRootsOfUnity (𝓞 K) (Fintype.card (ZMod p) - 1) := by
-    rw [ZMod.card]
-    exact ⟨⟨_, hζ.pow (NeZero.pos _) (Nat.div_mul_cancel (dvd_mul_of_dvd_right hk p)).symm⟩,
-      rootsOfUnity.isCyclic _ _⟩
-  have : CharP (𝓞 K ⧸ v.asIdeal) p := (CharP.charP_iff_prime_eq_zero hp).mpr <| by
-    rw [← map_natCast (Ideal.Quotient.mk v.asIdeal), Ideal.Quotient.eq_zero_iff_mem]
-    simpa using (Ideal.mem_of_liesOver v.asIdeal (Ideal.span {(p : ℤ)}) (p : ℤ)).1
-      (Ideal.mem_span_singleton_self _)
-  obtain ⟨ω, hω⟩ := Ideal.exists_mulChar_mk_eq v.asIdeal
-    (ZMod.castHom (dvd_refl p) (𝓞 K ⧸ v.asIdeal))
+  obtain ⟨f, ω, hω⟩ := v.exists_mulChar_mk_eq_of_isCyclotomicExtension hk
+    (fun h ↦ hpk (h ▸ dvd_zero p)) <| by
+      simpa using (Ideal.mem_of_liesOver v.asIdeal (Ideal.span {(p : ℤ)}) (p : ℤ)).1
+        (Ideal.mem_span_singleton_self _)
   have hζp : IsPrimitiveRoot (ψ 1) p :=
     IsPrimitiveRoot.of_pow_eq_one_of_ne_one (ψ.pow_char_eq_one p 1)
       ((AddChar.zmod_char_ne_one_iff p ψ).1 hψ)

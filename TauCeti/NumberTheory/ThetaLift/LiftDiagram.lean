@@ -16,10 +16,17 @@ height `k`, and one higher block per preceding step. The row estimates separate 
 base weight and the extra first-row columns from the columns added by the weight gaps.
 This separation is used to compare logarithmic jet costs with the cost at the base weights.
 
+## Provenance
+
+The initial row and recursion follow `New.Data.liftDiagram_zero` and
+`New.Data.liftDiagram_succ` in [ShortProof].
 The prescribed blocks and row allowance are those of `New.Data.liftDiagram` and
-`New.Data.diagramWeight_le_rowMainLength_add_rowSlack` in
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`, in
-`New/UpperBound/Objects/Weights.lean` and `New/UpperBound/Size/Estimates.lean`.
+`New.Data.diagramWeight_le_rowMainLength_add_rowSlack` in the two files below.
+
+## References
+
+* [ShortProof]: [grh-lean](https://github.com/lsernau/grh-lean), commit `72fead1`,
+  `grh/src/New/UpperBound/Objects/Weights.lean` and `grh/src/New/UpperBound/Size/Estimates.lean`.
 -/
 
 public section
@@ -115,5 +122,33 @@ theorem rowLen_liftDiagram_le_row_budget {k step j aτ κ g x x₁ b : ℕ}
     omega
   · by_cases hk : (i : ℕ) < k <;>
       simp only [hi, hk, ite_true, ite_false] at hrow ⊢ <;> omega
+
+/-- At the first lift the initial weight supported in row zero is shifted by the
+first lift weight minus half the new rank. -/
+theorem rowLen_liftDiagram_initial {k step i κ g : ℕ} (hi : i < k)
+    (hw : (k + step) / 2 ≤ κ + 3 * g) (aτ : ℕ) :
+    ((liftDiagram k step 0 aτ κ g).rowLen i : ℤ) =
+      (if i = 0 then (aτ : ℤ) else 0) + (κ + 3 * (g : ℤ) - ((k + step) / 2 : ℕ)) := by
+  rw [rowLen_liftDiagram k step 0 aτ κ g ⟨i, by simpa using hi⟩]
+  simp [hi, Nat.cast_sub hw, apply_ite Nat.cast]
+
+/-- Each step adds a full block to the previous diagram, including its zero rows.
+A positive previous rank ensures that the extra height-one columns were already present. -/
+theorem rowLen_liftDiagram_succ {k step j i : ℕ} (hr : 0 < k + j * step)
+    (hi : i < k + (j + 1) * step) (aτ κ g : ℕ) :
+    (liftDiagram k step (j + 1) aτ κ g).rowLen i =
+      (liftDiagram k step j aτ κ g).rowLen i + (2 * g - step) := by
+  rw [rowLen_liftDiagram k step (j + 1) aτ κ g ⟨i, hi⟩]
+  simp only [sum_range_succ, ite_eq_left hi, ← Nat.add_assoc]
+  by_cases h : i < k + j * step
+  · rw [rowLen_liftDiagram k step j aτ κ g ⟨i, h⟩]
+  rw [rowLen_liftDiagram_eq_zero (le_of_not_gt h)]
+  have hz : ∑ u ∈ range j, (if i < k + (u + 1) * step then 2 * g - step else 0) = 0 := by
+    refine sum_eq_zero fun u hu ↦ ite_eq_right ?_
+    exact not_lt_of_ge ((Nat.add_le_add_left
+      (Nat.mul_le_mul_right step (Nat.succ_le_of_lt (mem_range.mp hu))) k).trans (le_of_not_gt h))
+  have hi₀ : i ≠ 0 := by omega
+  have hik : ¬i < k := by omega
+  simp [hz, hi₀, hik]
 
 end TauCeti.ThetaLift

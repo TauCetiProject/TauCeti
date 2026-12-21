@@ -161,12 +161,13 @@ theorem integralTopForm_mpullback_le_immersionVolume [CompactSpace N] {k : ℕ}
     (o : Manifold.Orientation I' N (Fin k))
     (hcomass : ∀ x (v : Fin k → TangentSpace I (f x)),
       (∀ i j, g.inner (f x) (v i) (v j) = if i = j then 1 else 0) → |φ (f x) v| ≤ 1) :
-    integralTopForm o (mpullback I' I f φ) ≤ immersionVolume g f hf hinj o := by
+    integralTopForm o (mpullback I' I f φ) ≤
+      immersionVolume g f (hf.of_le (by simp)) hinj o := by
   let : RiemannianBundle (fun y : N ↦ TangentSpace I' y) :=
     ⟨(g.pullback f hf hinj).toRiemannianMetric⟩
   have : IsContinuousRiemannianBundle E' (fun y : N ↦ TangentSpace I' y) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := ∞)
-  rw [immersionVolume_def]
+  rw [immersionVolume_eq_integralTopForm_pullback g f _ (by simpa using hf)]
   exact integralTopForm_le_riemannianVolumeForm o fun x v hv ↦ by
     rw [mpullback_apply]
     exact hcomass x (mfderiv I' I f x ∘ v) ((g.orthonormal_pullback_iff f hf hinj x v).1 hv)
@@ -182,12 +183,13 @@ theorem abs_integralTopForm_mpullback_le_immersionVolume [CompactSpace N] {k : �
     (o : Manifold.Orientation I' N (Fin k))
     (hcomass : ∀ x (v : Fin k → TangentSpace I (f x)),
       (∀ i j, g.inner (f x) (v i) (v j) = if i = j then 1 else 0) → |φ (f x) v| ≤ 1) :
-    |integralTopForm o (mpullback I' I f φ)| ≤ immersionVolume g f hf hinj o := by
+    |integralTopForm o (mpullback I' I f φ)| ≤
+      immersionVolume g f (hf.of_le (by simp)) hinj o := by
   let : RiemannianBundle (fun y : N ↦ TangentSpace I' y) :=
     ⟨(g.pullback f hf hinj).toRiemannianMetric⟩
   have : IsContinuousRiemannianBundle E' (fun y : N ↦ TangentSpace I' y) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := ∞)
-  rw [immersionVolume_def]
+  rw [immersionVolume_eq_integralTopForm_pullback g f _ (by simpa using hf)]
   exact abs_integralTopForm_le_riemannianVolumeForm o fun x v hv ↦ by
     rw [mpullback_apply]
     exact hcomass x (mfderiv I' I f x ∘ v) ((g.orthonormal_pullback_iff f hf hinj x v).1 hv)
@@ -202,14 +204,16 @@ theorem integralTopForm_mpullback_eq_immersionVolume_iff_isCalibratedImmersion [
     (o : Manifold.Orientation I' N (Fin k))
     (hcomass : ∀ x (v : Fin k → TangentSpace I (f x)),
       (∀ i j, g.inner (f x) (v i) (v j) = if i = j then 1 else 0) → |φ (f x) v| ≤ 1) :
-    integralTopForm o (mpullback I' I f φ) = immersionVolume g f hf hinj o ↔
+    integralTopForm o (mpullback I' I f φ) =
+      immersionVolume g f (hf.of_le (by simp)) hinj o ↔
       IsCalibratedImmersion g φ f hf hinj o := by
   let : RiemannianBundle (fun y : N ↦ TangentSpace I' y) :=
     ⟨(g.pullback f hf hinj).toRiemannianMetric⟩
   have : IsContinuousRiemannianBundle E' (fun y : N ↦ TangentSpace I' y) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := ∞)
   have : IsManifold I' (0 + 1) N := by simpa using ‹IsManifold I' 1 N›
-  rw [immersionVolume_def, isCalibratedImmersion_iff]
+  rw [immersionVolume_eq_integralTopForm_pullback g f _ (by simpa using hf),
+    isCalibratedImmersion_iff]
   exact integralTopForm_eq_riemannianVolumeForm_iff o (hφ.mpullback (hf.of_le (by simp)))
     fun x v hv ↦ by
       rw [mpullback_apply]
@@ -251,13 +255,14 @@ theorem immersionVolume_le_of_isCalibratedImmersion {k : ℕ} [CompactSpace N']
     (o' : Manifold.Orientation I'' N' (Fin k))
     (hhom : ∀ η : RoughForm I M ℝ k, IsSmoothForm I ∞ η → mextDeriv η = 0 →
       integralTopForm o (mpullback I' I f η) = integralTopForm o' (mpullback I'' I f' η)) :
-    immersionVolume g f hf hinj o ≤ immersionVolume g f' hf' hinj' o' := by
-  calc immersionVolume g f hf hinj o
+    immersionVolume g f (hf.of_le (by simp)) hinj o
+      ≤ immersionVolume g f' (hf'.of_le (by simp)) hinj' o' := by
+  calc immersionVolume g f (hf.of_le (by simp)) hinj o
       = integralTopForm o (mpullback I' I f φ) :=
         hcal.integralTopForm_mpullback_eq_immersionVolume.symm
     _ = integralTopForm o' (mpullback I'' I f' φ) :=
         hhom φ hφ.isSmoothForm hφ.mextDeriv_eq_zero
-    _ ≤ immersionVolume g f' hf' hinj' o' :=
+    _ ≤ immersionVolume g f' (hf'.of_le (by simp)) hinj' o' :=
         integralTopForm_mpullback_le_immersionVolume g f' hf' hinj' o'
           fun x ↦ hφ.abs_apply_le_one (f' x)
 
@@ -277,7 +282,8 @@ theorem immersionVolume_eq_iff_isCalibratedImmersion {k : ℕ} [CompactSpace N']
     (o' : Manifold.Orientation I'' N' (Fin k))
     (hhom : ∀ η : RoughForm I M ℝ k, IsSmoothForm I ∞ η → mextDeriv η = 0 →
       integralTopForm o (mpullback I' I f η) = integralTopForm o' (mpullback I'' I f' η)) :
-    immersionVolume g f hf hinj o = immersionVolume g f' hf' hinj' o' ↔
+    immersionVolume g f (hf.of_le (by simp)) hinj o
+      = immersionVolume g f' (hf'.of_le (by simp)) hinj' o' ↔
       IsCalibratedImmersion g φ f' hf' hinj' o' := by
   rw [← hcal.integralTopForm_mpullback_eq_immersionVolume,
     hhom φ hφ.isSmoothForm hφ.mextDeriv_eq_zero,

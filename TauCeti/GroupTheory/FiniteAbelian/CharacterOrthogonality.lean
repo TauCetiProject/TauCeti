@@ -170,6 +170,15 @@ theorem CommGroup.sum_inv_smul_sum_smul {V : Type*} [AddCommMonoid V] [Module M 
   simp_rw [← Finset.sum_smul, sum_inv_mul_monoidHom_apply_eq_ite, ite_smul, zero_smul]
   simp
 
+/-- Normalized Fourier inversion recovers a vector-valued function when the group order
+is nonzero in the coefficient field. -/
+theorem CommGroup.eq_inv_card_smul_sum_inv_smul_sum_smul {K V : Type*} [Field K]
+    [HasEnoughRootsOfUnity K (Monoid.exponent G)] [NeZero (Nat.card G : K)]
+    [AddCommMonoid V] [Module K V] (u : G → V) (σ : G) :
+    u σ = (Nat.card G : K)⁻¹ • ∑ χ : G →* Kˣ,
+      (((χ σ)⁻¹ : Kˣ) : K) • ∑ g, (χ g : K) • u g := by
+  rw [CommGroup.sum_inv_smul_sum_smul, inv_smul_smul₀ (NeZero.ne _)]
+
 end Fintype
 
 variable {G : Type*} [Finite G] {M : Type*} [CommRing M] [IsDomain M]

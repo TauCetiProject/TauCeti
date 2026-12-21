@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Distribution.TemperateGrowth
@@ -59,8 +60,13 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 `y ↦ exp(i ⟪y, ξ⟫) φ(ε y) v` is a Schwartz function whose Fourier transform
 `|ε|⁻ⁿ 𝓕 φ (ε⁻¹ (ζ - ξ / 2π)) v` concentrates at the frequency `ξ / 2π` as `ε → 0`.
 
+Inverse transforms of compactly supported Schwartz frequency data are dense in Bochner `Lᵖ`
+at every finite exponent at least one, providing test inputs for sharp frequency cutoffs.
+
 ## Main declarations
 
+* `SchwartzMap.dense_image_fourierInv_toLp_hasCompactSupport`: density of inverse transforms
+  of compactly supported Schwartz frequency data in finite-exponent Bochner `Lᵖ`.
 * `SchwartzMap.integral_fourierInv_eq_apply_zero`: the integral of the inverse transform is the
   value at the origin for a complex Banach target.
 * `SchwartzMap.fourier_dilate_apply`: the Fourier transform of a nonzero scalar dilation is
@@ -129,6 +135,8 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 * `SchwartzMap.fourier_cutoffExponential`: its Fourier transform.
 * `SchwartzMap.tendsto_integral_mul_cutoffExponential`: as `ε → 0`, it tends to the exponential
   `φ(0) exp(i ⟪y, ξ⟫)` as a tempered distribution, tested against integrable functions.
+* `MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier`: Parseval's pairing
+  `∫ g a = ∫ 𝓕⁻ g · 𝓕 a` of an integrable function `g` with a Schwartz function `a`.
 
 ## References
 
@@ -144,6 +152,27 @@ open scoped FourierTransform SchwartzMap RealInnerProductSpace Real Laplacian Li
 open FourierTransform MeasureTheory
 
 namespace SchwartzMap
+
+section CompactFrequencyDensity
+
+open scoped ENNReal
+
+variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+  [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Inverse transforms of compactly supported Schwartz frequency data form a dense subset
+of Bochner `Lᵖ` at every finite exponent at least one. -/
+theorem dense_image_fourierInv_toLp_hasCompactSupport (hp : p ≠ ∞) :
+    Dense ((fun φ : 𝓢(V, X) ↦ (𝓕⁻ φ).toLp p volume) ''
+      {φ : 𝓢(V, X) | HasCompactSupport (φ : V → X)}) := by
+  have hd : DenseRange (fun φ : 𝓢(V, X) ↦ (𝓕⁻ φ).toLp p volume) :=
+    (denseRange_toLpCLM (F := X) hp).comp
+      (fourierCLE ℂ 𝓢(V, X)).symm.surjective.denseRange (toLpCLM ℝ X p volume).continuous
+  exact hd.dense_image (by fun_prop) dense_hasCompactSupport
+
+end CompactFrequencyDensity
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
@@ -569,7 +598,7 @@ theorem exists_seminorm_fourier_le_sum_seminorm (k : ℕ) :
   have hq : Continuous ((SchwartzMap.seminorm ℂ k 0).comp (fourierCLM ℂ 𝓢(E, F)).toLinearMap) :=
     ((schwartz_withSeminorms ℂ _ _).continuous_seminorm (k, 0)).comp (fourierCLM ℂ _).continuous
   obtain ⟨s, c, -, hc⟩ := Seminorm.bound_sum_of_continuous (schwartz_withSeminorms ℂ _ _) _ hq
-  refine ⟨s, c, c.property, fun g ↦ (hc g).trans_eq ?_⟩
+  refine ⟨s, c, c.val_nonneg, fun g ↦ (hc g).trans_eq ?_⟩
   simp [schwartzSeminormFamily, NNReal.smul_def]
 
 /-- The Fourier transform of a Schwartz function commutes with postcomposition by a continuous
@@ -794,3 +823,15 @@ theorem fourier_dilate_apply {E F : Type*} [NormedAddCommGroup E] [InnerProductS
   rw [fourier_coe, f.coe_dilate, TauCeti.fourier_comp_smul, ← fourier_coe]
 
 end SchwartzMap
+
+/-- **Parseval's pairing against a Schwartz function.** For an integrable `g` and a Schwartz
+function `a`, `∫ g a = ∫ 𝓕⁻ g · 𝓕 a`. -/
+theorem MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {g : E → ℂ} (hg : Integrable g) (a : 𝓢(E, ℂ)) :
+    ∫ x, g x * a x = ∫ ξ, 𝓕⁻ g ξ * 𝓕 (a : E → ℂ) ξ := by
+  -- Self-duality of `𝓕⁻` for integrable functions, paired with `𝓕 a`, whose inverse is `a`.
+  have h := hg.integral_bilin_fourierInv_eq (𝓕 a).integrable (.mul ℂ ℂ)
+  simp only [ContinuousLinearMap.mul_apply', ← SchwartzMap.fourierInv_coe,
+    FourierTransform.fourierInv_fourier_eq] at h
+  exact h.symm

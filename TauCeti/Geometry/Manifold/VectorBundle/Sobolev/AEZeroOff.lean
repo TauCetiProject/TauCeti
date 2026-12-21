@@ -199,7 +199,7 @@ theorem mem_chartAeZeroOn_of_mem_aeZeroOn {Z : Fin C.n → Set E}
     (w : C.SobolevData μ p k) i ∈ C.chartAeZeroOn μ p k i (Z i) := fun j ↦ by
   filter_upwards [hw i, C.chartValueL_apply_ae μ p k i w] with y hy happ hZ
   have h := congrArg (fun v ↦ (finBasis ℝ F).repr v j) ((happ.symm.trans (hy hZ)))
-  rwa [(finBasis ℝ F).repr_sum_self, map_zero, Finsupp.coe_zero, Pi.zero_apply] at h
+  rwa [(finBasis ℝ F).repr_sum_self, map_zero, FunLike.coe_zero, Pi.zero_apply] at h
 
 /-- The chart-`i` components of the Sobolev sections vanishing on the sets `Z i`, as a continuous
 linear map into the chart-`i` tuples vanishing on `Z i`. -/
@@ -549,7 +549,7 @@ theorem hasExtensionByZero_of_forall_exists_ae_eq_coord
     rw [hG]
     split_ifs with hL'
     · rw [(finBasis ℝ F).repr_sum_self]
-    · rw [hy hL', map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    · rw [hy hL', map_zero, FunLike.coe_zero, Pi.zero_apply]
   -- The section `A.chartSection i G` vanishes off `L`.
   have ht : ∀ x ∉ L, A.chartSection i G x = 0 := fun x hx ↦ chartSection_eq_zero fun hxi ↦ by
     rw [hG, ite_eq_right (by rwa [(A.chart i).left_inv (A.dom_subset_chart_source i hxi)])]

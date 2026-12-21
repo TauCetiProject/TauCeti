@@ -33,7 +33,8 @@ structures through its back-and-forth levels.
 
 Neither of the first and last conditions is automatic. At depth `0` a tuple is classified by its
 atomic type, a set of atomic formulas, so with infinitely many relation symbols there can be
-continuum many classes. At a limit depth `λ`, countably many classes at every depth below `λ` do not
+continuum many classes; with finitely many relation symbols there are finitely many classes at
+every finite depth. At a limit depth `λ`, countably many classes at every depth below `λ` do not
 bound the classes at `λ`: a class at `λ` is a coherent choice of classes below `λ`, and a countable
 product of countable sets can have the size of the continuum. Isolation is the hypothesis that
 closes this gap.
@@ -55,6 +56,8 @@ closes this gap.
   bound, such as `ℵ₁`, one level up.
 * `TauCeti.BFSmall.countable_quotient`: under `BFSmall`, countably many classes at every depth
   below `ω₁` and every arity.
+* `TauCeti.finite_quotient_bfTupleSetoid_natCast`: with finitely many relation symbols, finitely
+  many classes at every finite depth and every arity.
 
 ## References
 
@@ -206,5 +209,42 @@ theorem BFSmall.countable_quotient (h : BFSmall L M) {α : Ordinal.{0}} (hα : �
     have : ∀ β : Set.Iio α, Countable (Quotient (bfTupleSetoid L M β.val n)) :=
       fun β => ih β.val β.property (β.property.trans hα) n
     exact (h.limit hα hlim n).countable_quotient
+
+/-! ### Finitely many classes at finite depths -/
+
+/-- **Finite transfer at a successor.** Finitely many classes of `n`-tuples and of
+`(n + 1)`-tuples at depth `α` give finitely many classes of `n`-tuples at depth `α + 1`. -/
+theorem finite_quotient_bfTupleSetoid_add_one [Finite (Quotient (bfTupleSetoid L M α n))]
+    [Finite (Quotient (bfTupleSetoid L M α (n + 1)))] :
+    Finite (Quotient (bfTupleSetoid L M (α + 1) n)) := by
+  -- The realized extension spectra are sets of classes of a finite type.
+  obtain ⟨f, hf⟩ := exists_injective_quotient_bfTupleSetoid_add_one L M α n
+  exact Finite.of_injective f hf
+
+variable (L M) in
+/-- In a language with finitely many relation symbols, a tuple has finitely many atomic types,
+so there are finitely many classes of `n`-tuples at depth `0`. -/
+theorem finite_quotient_bfTupleSetoid_zero [Finite (Σ k, L.Relations k)] (n : ℕ) :
+    Finite (Quotient (bfTupleSetoid L M (0 : Ordinal.{o}) n)) := by
+  refine Finite.of_injective (Quotient.lift (fun x i => AtomicIdx.Holds (L := L) i x.2)
+    fun x y h => funext fun i =>
+      propext ((BFEquiv.zero.mp (bfTupleSetoid_apply.mp h)).holds i)) fun q₁ q₂ hq => ?_
+  induction q₁ using Quotient.inductionOn
+  induction q₂ using Quotient.inductionOn
+  exact Quotient.sound (bfTupleSetoid_apply.mpr
+    (BFEquiv.zero.mpr ⟨fun i => iff_of_eq (congrFun hq i)⟩))
+
+variable (L M) in
+/-- In a language with finitely many relation symbols, there are finitely many classes of
+`n`-tuples at every finite depth, whatever the family of structures. -/
+theorem finite_quotient_bfTupleSetoid_natCast [Finite (Σ k, L.Relations k)] (k n : ℕ) :
+    Finite (Quotient (bfTupleSetoid L M (k : Ordinal.{o}) n)) := by
+  induction k generalizing n with
+  | zero => simpa using finite_quotient_bfTupleSetoid_zero L M n
+  | succ k ih =>
+    have := ih n
+    have := ih (n + 1)
+    rw [Nat.cast_succ]
+    exact finite_quotient_bfTupleSetoid_add_one
 
 end TauCeti

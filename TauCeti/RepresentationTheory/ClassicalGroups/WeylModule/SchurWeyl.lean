@@ -196,7 +196,7 @@ theorem sum_finrank_spechtModule_mul_char_weylRepOfShape_ofPartition (d : ℕ) (
         ring
       _ = (tensorPowerRep k n d).character g := by
         -- column orthogonality leaves only the identity permutation
-        simp_rw [sum_finrank_spechtModule_mul_spechtChar, ite_smul, zero_smul,
+        simp_rw [sum_finrank_spechtModule_mul_spechtChar (R := ℚ), ite_smul, zero_smul,
           Finset.sum_ite_eq', Finset.mem_univ, ite_true, T, map_one, one_mul, zsmul_eq_mul,
           Int.cast_natCast, inv_mul_cancel_left₀ hd, Representation.character]
 

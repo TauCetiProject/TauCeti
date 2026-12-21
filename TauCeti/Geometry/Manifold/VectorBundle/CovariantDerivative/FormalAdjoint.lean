@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.HilbertSchmidt
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trace
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Topology.Algebra.Module.Spaces.ContinuousLinearMap
@@ -60,8 +61,9 @@ divergence.
 * `CovariantDerivative.formalAdjoint_def`: it is the negative metric trace of `∇α`.
 * `CovariantDerivative.formalAdjoint_eq_sum`: its value in an orthonormal basis.
 * `CovariantDerivative.formalAdjoint_smul`: the Leibniz rule `∇*(f α) = f ∇*α - α(grad f)`.
-* `CovariantDerivative.contMDiff_formalAdjoint`: the formal adjoint of a smooth one-form is
-  smooth.
+* `CovariantDerivative.contMDiffOn_formalAdjoint`: for a `C^n` tangent metric and induced Hom
+  connection on an open set, the adjoint takes `C^(n+1)` forms to `C^n` sections there.
+* `CovariantDerivative.contMDiff_formalAdjoint`: smoothness for smooth connections and forms.
 * `CovariantDerivative.roughLaplacian_eq_formalAdjoint`: `∇*∇ σ = ∇*(∇σ)` for a smooth section.
 * `CovariantDerivative.IsMetricCompatible.integral_inner_formalAdjoint` and
   `CovariantDerivative.IsMetricCompatible.integral_inner_formalAdjoint_of_isCompact_left`:
@@ -238,45 +240,45 @@ section Regularity
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
   [∀ x, ContinuousSMul ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-  (cov : _root_.CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
-  (covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _))
-  [ContMDiffCovariantDerivative covT ∞]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  (cov : _root_.CovariantDerivative I F V)
   {α : Π x : M, TangentSpace I x →L[ℝ] V x}
 
-/-- The formal adjoint of a smooth one-form is a smooth section. On a chart domain it is
-`-∑ᵢₖ gⁱᵏ (∇_{eᵢ} α)(eₖ)` for the chart-local frame `eᵢ` and the inverse Gram matrix `gⁱᵏ`. -/
+/-- For a `C^n` tangent metric, the adjoint sends `C^(n+1)` one-forms to `C^n` sections on any
+open set where the induced Hom connection is `C^n`. -/
+theorem contMDiffOn_formalAdjoint {n : ℕ∞ω} [IsManifold I 2 M] [IsManifold I (n + 1) M]
+    [IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x)]
+    (covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _))
+    {u : Set M} (hu : IsOpen u)
+    (hcov : ContMDiffCovariantDerivativeOn (E →L[ℝ] F) n (covT.hom cov).toFun u)
+    (hα : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] F)) (n + 1)
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (α x)) u) :
+    CMDiff[u] n (T% (cov.formalAdjoint covT α)) := by
+  intro x hx
+  have h := (hcov.contMDiff hα).contMDiffAt (hu.mem_nhds hx)
+  exact h.metricTrace.neg_section.contMDiffWithinAt
+
+variable [IsManifold I ∞ M] [T2Space M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [ContMDiffVectorBundle ∞ F V I]
+  (covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _))
+  [ContMDiffCovariantDerivative cov ∞] [ContMDiffCovariantDerivative covT ∞]
+
+/-- The formal adjoint of a smooth one-form is a smooth section. -/
 theorem contMDiff_formalAdjoint
     (hα : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (α x))) :
     CMDiff ∞ (T% (cov.formalAdjoint covT α)) := by
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  intro x
-  have hbase : (trivializationAt E (TangentSpace I) x).baseSet ∈ 𝓝 x :=
-    (trivializationAt E (TangentSpace I) x).open_baseSet.mem_nhds (by simp)
-  have hA := contMDiff_hom covT cov hα x
-  have hframe (i) := contMDiffAt_chartLocalFrame (I := I) (n := ∞) x i
-  -- On the chart source, the metric trace is read off with the inverse Gram matrix.
-  have heq : (T% (-fun y ↦ ∑ i, ∑ k, chartInvGramMatrix (I := I) x y i k •
-      covT.hom cov α y (chartLocalFrame (I := I) x i y) (chartLocalFrame (I := I) x k y)))
-      =ᶠ[𝓝 x] T% (cov.formalAdjoint covT α) := by
-    filter_upwards [(chartAt H x).open_source.mem_nhds (mem_chart_source H x)] with y hy
-    rw [formalAdjoint_def, metricTrace_eq_sum_chartInvGramMatrix x hy]
-    simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, Pi.neg_apply]
-  refine ContMDiffAt.congr_of_eventuallyEq (ContMDiffAt.neg_section ?_) heq.symm
-  refine ContMDiffAt.sum_section (t := fun i y ↦ ∑ k, chartInvGramMatrix (I := I) x y i k •
-    covT.hom cov α y (chartLocalFrame (I := I) x i y) (chartLocalFrame (I := I) x k y))
-    fun i _ ↦ ContMDiffAt.sum_section fun k _ ↦ ?_
-  exact ((contMDiffOn_chartInvGramMatrix_entry (I := I) (n := ∞) x i k).contMDiffAt
-    hbase).smul_section ((hA.clm_bundle_apply (hframe i)).clm_bundle_apply (hframe k))
+  exact contMDiffOn_univ.1 (cov.contMDiffOn_formalAdjoint covT isOpen_univ
+    ContMDiffCovariantDerivative.contMDiff (by simpa using hα.contMDiffOn))
 
 end Regularity
 

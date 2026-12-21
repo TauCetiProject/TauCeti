@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.Complex.RealStructure
+public import TauCeti.Topology.VectorBundle.Complex.TorusClutching
 
 /-!
 # Clutching numbers of complex vector bundles with a conjugation
@@ -27,11 +28,25 @@ distribution `L`, such as the vertical distribution of a cotangent bundle, the r
 bundle vanishes on spheres: along the zero section its tangent bundle is the complexification of the
 tangent bundle of the base.
 
+The same reading compares a complex structure `J` with the opposite structure `-J`: multiplication
+by `i` for `-J` is multiplication by `-i` for `J`, so the identity of the fibres is a
+conjugate-linear isomorphism from `(-J).Fiber` to `J.Fiber`
+(`TauCeti.Bundle.ContinuousComplexStructure.negFiberEquiv`), continuous on total spaces. The
+complex vector bundle of `-J` is the conjugate of that of `J`, and its clutching numbers, on spheres
+and on tori, are the negatives of those of `J`
+(`TauCeti.Bundle.ContinuousComplexStructure.clutchingNumberHom_fiber_neg`,
+`TauCeti.Bundle.ContinuousComplexStructure.torusClutchingNumber_fiber_neg`): `c₁` of the conjugate
+bundle is `-c₁`.
+
 ## Main results
 
 * `TauCeti.Bundle.ContinuousComplexStructure.clutchingNumberHom_eq_zero_of_anticommute`: a complex
   structure on a real vector bundle with an anticommuting continuous automorphism has vanishing
   clutching numbers.
+* `TauCeti.Bundle.ContinuousComplexStructure.clutchingNumber_fiber_neg`,
+  `TauCeti.Bundle.ContinuousComplexStructure.clutchingNumberHom_fiber_neg`,
+  `TauCeti.Bundle.ContinuousComplexStructure.torusClutchingNumber_fiber_neg`: the opposite complex
+  structure has the opposite clutching numbers.
 
 ## References
 
@@ -48,6 +63,7 @@ public section
 noncomputable section
 
 open Bundle Module
+open scoped Topology.Homotopy
 
 namespace TauCeti
 
@@ -97,6 +113,85 @@ theorem clutchingNumberHom_eq_zero_of_anticommute (c : ∀ x, V x ≃L[ℝ] V x)
     ((((J.totalSpaceHomeomorph F).symm.continuous.comp hcont).comp
       (J.totalSpaceHomeomorph F).continuous).congr fun v ↦ ?_) x
   simp [conjOfAnticommute]
+
+/-! ### The opposite complex structure -/
+
+/-- The identity of `V b`, as a conjugate-linear isomorphism from the fibre of the opposite complex
+structure `-J` to the fibre of `J`: multiplication by `i` for `-J` is multiplication by `-i` for
+`J`. -/
+def negFiberEquiv (b : X) : (-J).Fiber b ≃SL[starRingEnd ℂ] J.Fiber b where
+  toFun v := (J.fiberEquiv b).symm ((-J).fiberEquiv b v)
+  invFun v := ((-J).fiberEquiv b).symm (J.fiberEquiv b v)
+  map_add' v w := by simp only [map_add]
+  map_smul' z v := by
+    apply (J.fiberEquiv b).injective
+    simp [fiberEquiv_smul]
+  left_inv v := by simp
+  right_inv v := by simp
+  continuous_toFun := (J.fiberEquiv b).symm.continuous.comp ((-J).fiberEquiv b).continuous
+  continuous_invFun := ((-J).fiberEquiv b).symm.continuous.comp (J.fiberEquiv b).continuous
+
+omit [FiniteDimensional ℝ F₀] in
+/-- `TauCeti.Bundle.ContinuousComplexStructure.negFiberEquiv` is the identity of `V b`. -/
+@[simp]
+theorem fiberEquiv_negFiberEquiv (b : X) (v : (-J).Fiber b) :
+    J.fiberEquiv b (J.negFiberEquiv b v) = (-J).fiberEquiv b v := by
+  simp [negFiberEquiv]
+
+omit [FiniteDimensional ℝ F₀] in
+/-- The inverse of `TauCeti.Bundle.ContinuousComplexStructure.negFiberEquiv` is the identity of
+`V b`. -/
+@[simp]
+theorem fiberEquiv_negFiberEquiv_symm (b : X) (v : J.Fiber b) :
+    (-J).fiberEquiv b ((J.negFiberEquiv b).symm v) = J.fiberEquiv b v :=
+  ((-J).fiberEquiv b).apply_symm_apply _
+
+variable (F' : Type*) [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
+  [Fact (finrank ℝ F₀ = 2 * finrank ℂ F')]
+
+/-- The conjugate-linear isomorphisms `J.negFiberEquiv` are continuous on total spaces, for any
+complex model fibres `F'` of `(-J).Fiber` and `F` of `J.Fiber`. -/
+theorem continuous_negFiberEquiv :
+    Continuous fun v : TotalSpace F' (-J).Fiber ↦
+      TotalSpace.mk' F v.proj (J.negFiberEquiv v.proj v.snd) :=
+  ((J.totalSpaceHomeomorph F).symm.continuous.comp
+    ((-J).totalSpaceHomeomorph F').continuous).congr fun v ↦ by simp [negFiberEquiv]
+
+/-- **The opposite complex structure has the opposite clutching numbers.** On every sphere, the
+clutching number of the complex vector bundle of `-J` is the negative of that of `J`, for any
+complex model fibres `F'` and `F`. -/
+theorem clutchingNumber_fiber_neg {x : X} (p : Ω^ (Fin 2) X x) :
+    clutchingNumber F' (-J).Fiber p = -clutchingNumber F J.Fiber p := by
+  have h := clutchingNumber_map_of_conjugateLinear (F := F') (F' := F) (ContinuousMap.id X)
+    J.negFiberEquiv (J.continuous_negFiberEquiv F F') rfl p
+  rw [GenLoop.map_id] at h
+  -- The base point of `h` is `ContinuousMap.id X x`, which is `x` by definition.
+  have h' : clutchingNumber F J.Fiber p = -clutchingNumber F' (-J).Fiber p := h
+  omega
+
+/-- **The opposite complex structure has the opposite clutching number homomorphism.** The
+clutching number homomorphism `π₂(X, x) → ℤ` of the complex vector bundle of `-J` is the negative
+of that of `J`, for any complex model fibres `F'` and `F`. -/
+theorem clutchingNumberHom_fiber_neg (x : X) :
+    clutchingNumberHom F' (-J).Fiber x = -clutchingNumberHom F J.Fiber x :=
+  AddMonoidHom.ext fun a ↦ by
+    have h := clutchingNumberHom_map_of_conjugateLinear (F := F') (F' := F) (ContinuousMap.id X)
+      J.negFiberEquiv (J.continuous_negFiberEquiv F F') rfl a.toMul
+    rw [HomotopyGroup.map_id_apply] at h
+    -- The base point of `h` is `ContinuousMap.id X x`, which is `x` by definition.
+    exact neg_eq_iff_eq_neg.1 h.symm
+
+/-- **The opposite complex structure has the opposite torus clutching numbers.** On every map `u`
+of the torus, read as a map of the square agreeing on opposite edges, the torus clutching number of
+the complex vector bundle of `-J` is the negative of that of `J`, for any complex model fibres `F'`
+and `F`. -/
+theorem torusClutchingNumber_fiber_neg (u : C(Fin 2 → unitInterval, X))
+    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    torusClutchingNumber F' (-J).Fiber u = -torusClutchingNumber F J.Fiber u := by
+  have h := torusClutchingNumber_map_of_conjugateLinear (F := F') (F' := F) (ContinuousMap.id X)
+    J.negFiberEquiv (J.continuous_negFiberEquiv F F') u hR hT
+  rw [ContinuousMap.id_comp] at h
+  omega
 
 end Bundle.ContinuousComplexStructure
 

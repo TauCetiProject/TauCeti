@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Eq
 import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Borel
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Borel
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Normalizer
-import TauCeti.Algebra.GroupWithZero.Units.Basic
 
 /-!
 # Equivariant morphisms between partial flag varieties of `GLₙ₊₁`
@@ -83,6 +82,7 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {n : ℕ} {J K : Finset (Fin n)}
   [IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k (n + 1)))).asOver
     (Spec (CommRingCat.of k))) (representedQuotientProjection _ _ eK)]
 
+omit [IsAlgClosed k] in
 /-- The upper-triangular Borel subgroup of `GLₙ₊₁` is its own normalizer on rational points. -/
 private theorem mem_upperTriangular_of_conjugate_eq
     (g : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k))

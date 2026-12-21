@@ -104,7 +104,7 @@ private theorem exists_summable_two_rpow_mul_norm_block_neg_and_tsum_le
   -- The weighted block norms `2^{js} ‖Pⱼ u‖_p` form an `ℓ^q` sequence.
   have hsum (u : HomogeneousBesovSpace F φ s p q) : Summable fun k : ℕ ↦
       (2 : ℝ) ^ (Module.finrank ℝ E * p.toReal⁻¹ * (-k : ℤ)) * ‖u.block (-k)‖ := by
-    refine ((memℓp_norm_iff.2 u.weightedBlocks.prop).summable_two_rpow_mul_neg hs).congr
+    refine ((memℓp_norm_iff.2 u.weightedBlocks.memℓp).summable_two_rpow_mul_neg hs).congr
       fun k ↦ ?_
     rw [norm_weightedBlocks_apply, ← mul_assoc, Real.rpow_sub_mul_mul_rpow_mul two_pos]
   rcases hs with hs | ⟨rfl, hq⟩

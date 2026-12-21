@@ -31,12 +31,19 @@ base-field points, and the cardinality condition is equivalent to the relevant f
 equality (`TauCeti.Isogeny.card_ker_eq_degree_iff`). Over a separably closed field it is the
 condition a separable isogeny is expected to satisfy.
 
+For isogenies with a common elliptic source, suppose `#ker φ = deg φ` and `ker φ ≤ ker ψ`.
+If `deg ψ ≤ deg φ`, the degree formula forces `deg λ = 1`, so the factor `λ` identifies
+the two target curves.
+
 ## Main results
 
 * `TauCeti.Isogeny.existsUnique_comp_eq_iff_fieldRange_le`: **the factorisation theorem**, that
   `ψ` factors through `φ` by a unique isogeny exactly when `ψ^*F(W₃) ⊆ φ^*F(W₂)`.
 * `TauCeti.Isogeny.existsUnique_comp_eq_iff_ker_le`: when `#ker φ = deg φ`, the same
   criterion can equivalently be stated as `ker φ ≤ ker ψ`.
+* `TauCeti.Isogeny.existsUnique_degree_eq_one_and_comp_eq_of_ker_le`: for an elliptic source,
+  `#ker φ = deg φ`, `ker φ ≤ ker ψ` and `deg ψ ≤ deg φ` give a unique degree-one factor of
+  `ψ` through `φ`.
 * `TauCeti.Isogeny.exists_comp_eq_id_and_comp_eq_id_of_degree_eq_one`: **a degree-one isogeny is
   an isomorphism**, the first consequence of the factorisation theorem.
 
@@ -133,6 +140,16 @@ theorem existsUnique_comp_eq_iff_ker_le [DecidableEq F] [W₁.IsElliptic]
         by rw [ker_def]; exact le_translationFixedField_translationFixingSubgroup W₁ _
     _ ≤ translationFixedField W₁ φ.ker := translationFixedField_antitone W₁ h
     _ ≤ φ.fieldPullback.fieldRange := (card_ker_eq_degree_iff φ).1 hφ
+
+/-- Let `φ : W₁ → W₂` and `ψ : W₁ → W₃` be isogenies with elliptic source `W₁`.
+If the rational kernel of `φ` has `deg φ` points, `ker φ ≤ ker ψ` and `deg ψ ≤ deg φ`,
+there is a unique isogeny `i : W₂ → W₃` of degree one such that `i ∘ φ = ψ`. -/
+theorem existsUnique_degree_eq_one_and_comp_eq_of_ker_le [DecidableEq F] [W₁.IsElliptic]
+    (φ : Isogeny W₁ W₂) (ψ : Isogeny W₁ W₃) (hd : ψ.degree ≤ φ.degree)
+    (hc : Nat.card φ.ker = φ.degree) (hk : φ.ker ≤ ψ.ker) :
+    ∃! i : Isogeny W₂ W₃, i.degree = 1 ∧ i.comp φ = ψ := by
+  obtain ⟨i, hi, hu⟩ := (existsUnique_comp_eq_iff_ker_le hc ψ).mpr hk
+  exact ⟨i, ⟨degree_eq_one_of_comp_eq_of_degree_le hi hd, hi⟩, fun _ h ↦ hu _ h.2⟩
 
 /-- **An isogeny of degree one is an isomorphism** (Silverman, *The Arithmetic of Elliptic
 Curves*, II.2.4.1): it has an isogeny which is both a left and a right inverse. -/

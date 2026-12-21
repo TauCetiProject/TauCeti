@@ -15,9 +15,9 @@ A coefficient of a product is a finite convolution over the interval determined 
 order bounds on its factors. This form of the coefficient formula is useful when the bounds
 are specified in advance, rather than extracted from the supports.
 
-Over a semiring without zero divisors, the order of a power of a nonzero Laurent
-series is the exponent times its integer order. In particular, a power greater than one
-strictly lowers a negative order.
+Over a reduced semiring, the order of a power of a nonzero Laurent series is the exponent
+times its integer order. In particular, a power greater than one strictly lowers a negative
+order.
 These formulas compare poles of a Laurent series and its powers.
 -/
 
@@ -76,7 +76,7 @@ theorem LaurentSeries.exists_single_mul_of_le_orderTop {R : Type*} [Semiring R] 
   · exact (le_orderTop_iff_forall.mp hf n (by exact_mod_cast sub_neg.mp hn)).symm
   · simp [Int.natAbs_of_nonneg (le_of_not_gt hn)]
 
-variable {k : Type*} [Semiring k] [NoZeroDivisors k] {n : ℕ}
+variable {k : Type*} [Semiring k] [IsReduced k] {n : ℕ}
 
 /-- The order of a power of a nonzero Laurent series is the corresponding multiple of its
 integer order. -/

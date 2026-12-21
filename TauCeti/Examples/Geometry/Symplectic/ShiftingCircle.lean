@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Algebra.TypeTags
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.Shifting
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Smooth
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
 /-!
 # Examples: the sign of the shifting construction for the circle on `ℂⁿ`

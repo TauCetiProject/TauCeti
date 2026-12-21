@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Module.Projective
 
 import TauCeti.Algebra.Module.CharacterModule.Range
+import TauCeti.Logic.Small.Opposite
 
 /-!
 # The character module of a left module over a noncommutative ring
@@ -100,8 +101,9 @@ theorem opDual_injective_of_surjective (f : M →ₗ[A] N) (hf : Function.Surjec
 divisible. -/
 theorem opDual_surjective_of_injective (f : M →ₗ[A] N) (hf : Function.Injective f) :
     Function.Surjective (opDual f) := fun χ ↦ by
-  obtain ⟨χ', hχ'⟩ := (Module.Baer.of_divisible (AddCircle (1 : ℚ))).extension_property_addMonoidHom
-    f.toAddMonoidHom hf χ
+  obtain ⟨χ', hχ'⟩ :=
+    (Module.Baer.of_isDivisibleBy (AddCircle (1 : ℚ))).extension_property_addMonoidHom
+      f.toAddMonoidHom hf χ
   exact ⟨χ', hχ'⟩
 
 /-- Taking character modules is exact: an exact sequence `K → M → N` of left modules induces an
@@ -118,7 +120,7 @@ theorem exact_opDual {K : Type*} [AddCommGroup K] [Module A K] {i : K →ₗ[A] 
     have hg : Function.Surjective g := f.surjective_rangeRestrict
     let χ₀ : f.range →+ AddCircle (1 : ℚ) := g.liftOfSurjective hg
       ⟨χ, fun m hm ↦ hker m (congrArg Subtype.val hm)⟩
-    obtain ⟨χ', hχ'⟩ := (Module.Baer.of_divisible _).extension_property_addMonoidHom
+    obtain ⟨χ', hχ'⟩ := (Module.Baer.of_isDivisibleBy _).extension_property_addMonoidHom
       f.range.subtype.toAddMonoidHom Subtype.val_injective χ₀
     refine ⟨χ', DFunLike.ext _ _ fun m ↦ ?_⟩
     have h₁ := DFunLike.congr_fun hχ' (g m)
@@ -127,6 +129,26 @@ theorem exact_opDual {K : Type*} [AddCommGroup K] [Module A K] {i : K →ₗ[A] 
   · rintro ⟨χ', rfl⟩
     exact DFunLike.ext _ _ fun k ↦
       (congrArg χ' (h.apply_apply_eq_zero k)).trans (map_zero χ')
+
+section CommRing
+
+variable {R : Type*} [CommRing R] [Module R M] [Module R N]
+
+/-- Over a commutative ring, `dual` and `opDual` induce the same function on characters. -/
+theorem coe_dual_eq_opDual (f : M →ₗ[R] N) :
+    ⇑(dual f) = ⇑(opDual f) := by
+  funext χ
+  ext x
+  rw [opDual_apply]
+  exact DFunLike.congr_fun (dual_apply f χ) x
+
+/-- Over a commutative ring, taking character duals reverses exact sequences. -/
+theorem exact_dual {K : Type*} [AddCommGroup K] [Module R K] {i : K →ₗ[R] M} {f : M →ₗ[R] N}
+    (h : Function.Exact i f) : Function.Exact (dual f) (dual i) := by
+  rw [coe_dual_eq_opDual, coe_dual_eq_opDual]
+  exact exact_opDual h
+
+end CommRing
 
 /-- The character module of a projective left module is an injective right module. -/
 theorem injective_of_projective {P : Type v} [AddCommGroup P] [Module A P]
@@ -142,7 +164,7 @@ theorem injective_of_projective {P : Type v} [AddCommGroup P] [Module A P]
         map_smul' := fun a χ ↦ DFunLike.ext _ _ fun x ↦
           congrArg χ (i.map_smul (op a) x).symm }
     have hπ : Function.Surjective π := fun χ ↦ by
-      obtain ⟨χ', hχ'⟩ := (Module.Baer.of_divisible _).extension_property_addMonoidHom
+      obtain ⟨χ', hχ'⟩ := (Module.Baer.of_isDivisibleBy _).extension_property_addMonoidHom
         i.toAddMonoidHom hi χ
       exact ⟨χ', hχ'⟩
     let swap : P →ₗ[A] CharacterModule X :=
@@ -182,7 +204,7 @@ private theorem exists_comp_subtype_eq_id_of_section {n : ℕ} {L : Submodule A 
         rw [Finset.univ_sum_single]
         funext i
         simp [Φ, Pi.single_apply, smul_ite]
-      refine (AddMonoidHom.finsetSum_apply _ _ _).trans <|
+      refine (sum_apply (F := L →+ AddCircle (1 : ℚ)) _ _ _).trans <|
         Eq.trans ?_ ((congrArg χ hΦ).trans (hχ _))
       rw [map_sum]
       rfl
@@ -198,7 +220,8 @@ private theorem exists_comp_subtype_eq_id_of_section {n : ℕ} {L : Submodule A 
       _ = ∑ j, σ (∑ i, op (r i j) • c i) (Pi.single j 1) := by
           simp_rw [hsum, map_sum]
           exact Finset.sum_comm.trans
-            (Finset.sum_congr rfl fun _ _ ↦ (AddMonoidHom.finsetSum_apply _ _ _).symm)
+            (Finset.sum_congr rfl fun _ _ ↦
+              (sum_apply (F := (Fin n → A) →+ AddCircle (1 : ℚ)) _ _ _).symm)
       _ = 0 := Finset.sum_eq_zero fun j _ ↦ by
           rw [hc, map_zero]
           rfl
@@ -216,7 +239,6 @@ theorem projective_of_injective [Small.{v} A] [Module.FinitePresentation A M]
     [Module.Injective Aᵐᵒᵖ (CharacterModule M)] : Module.Projective A M := by
   obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' A M
   have hex := LinearMap.exact_subtype_ker_map f
-  have : Small.{v} Aᵐᵒᵖ := small_of_injective MulOpposite.unop_injective
   obtain ⟨ρ, hρ⟩ := Module.Injective.extension_property Aᵐᵒᵖ (CharacterModule M) _ _ (opDual f)
     (opDual_injective_of_surjective f hf) LinearMap.id
   have hdual := (Function.Exact.split_tfae' (exact_opDual hex)).out 2 1

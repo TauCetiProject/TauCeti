@@ -10,7 +10,8 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Corner
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 public import TauCeti.Algebra.Module.GradedModule.ChangeScalars
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Grading.Basic
-public import TauCeti.RingTheory.Morita.Corner.Induction
+public import TauCeti.RingTheory.Morita.Corner.Induction.Decomposition
+import TauCeti.Algebra.DirectSum.DecompositionPi
 import TauCeti.Algebra.DirectSum.Internal
 
 /-!
@@ -31,7 +32,14 @@ graded Frobenius reciprocity for non-unital homomorphisms `A → B` sending `1` 
 concatenation maps of quiver Hecke algebras and of their cyclotomic quotients. Forgetting the
 gradings gives ungraded induction `IsIdempotentElem.Induction.functor`.
 
-No flatness, finiteness or field hypothesis is used.
+Right multiplication by a homogeneous intertwiner `z` of degree `d`, `be ⊗ n ↦ bez ⊗ n`, raises
+degrees by `d`. Consequently a matrix-unit splitting `Be ⊗_A N ≃ (Bf ⊗_A N)^ι`
+(`IsIdempotentElem.Induction.piEquiv`) along homogeneous matrix units `gₐ` detects degrees
+componentwise, up to the degrees of the `gₐ`. This makes such splittings, for instance
+the divided-power splittings of quiver Hecke algebras, graded direct-sum decompositions.
+
+No flatness, finiteness or field hypothesis is used on the algebras or modules; the matrix-unit
+splittings are indexed by a finite type.
 
 The shift comparison and its component lemmas are adapted from
 `TauCeti.GradedModuleCat.extendScalarsShiftIso` and its surrounding shift API in
@@ -47,13 +55,18 @@ The shift comparison and its component lemmas are adapted from
 * `IsIdempotentElem.gradedInductionFunctorCompToModuleCatIso`: forgetting the grading gives
   ungraded induction.
 * `IsIdempotentElem.gradedInductionShiftIso`: graded induction commutes with the grading shifts.
-* `IsIdempotentElem.gradedInductionSpanSingletonIso`: `Be ⊗_A Af ≅ B φ(f)` as graded modules.
+* `IsIdempotentElem.gradedInductionSpanSingletonIso`: `Be ⊗_A Af ≅ Bg` as graded modules, for
+  `g = φ(f)`.
 
 ## Main results
 
 * `IsIdempotentElem.tmul_mem_gradedInductionObj_piece`: `be ⊗ n` has degree `|b| + |n|`.
 * `IsIdempotentElem.gradedInductionObj_isHomogeneous_of_tmul`: a linear map out of the induced
   module is homogeneous once it is so on the tensors of homogeneous elements.
+* `IsIdempotentElem.isHomogeneous_mapCorner`: right multiplication by a homogeneous
+  intertwiner of degree `d` is homogeneous of degree `d`.
+* `IsIdempotentElem.mem_gradedInductionObj_piece_iff_forall_piEquiv_mem`: a homogeneous
+  matrix-unit splitting of the induced module detects degrees componentwise.
 
 ## References
 
@@ -469,6 +482,63 @@ theorem gradedInductionAdjunction_homEquiv_symm_apply_tmul
 
 end Adjunction
 
+/-! ### Homogeneous intertwiners and decompositions -/
+
+section Decomposition
+
+attribute [local instance] Induction.baseModule Induction.baseModule_isScalarTower
+
+variable {f : B} (hf : IsIdempotentElem f) (hf₀ : f ∈ ℬ 0) (ψ : A →ₐ[k] hf.Corner)
+  (hψ : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 i → ψ a ∈ hf.grading ℬ i) (N : GradedModuleCat.{v} 𝒜)
+
+/-- Right multiplication `be ⊗ n ↦ bez ⊗ n` by an intertwiner `z` of degree `d` is homogeneous of
+degree `d` between graded induced modules. -/
+theorem isHomogeneous_mapCorner {z : B} {d : ℤ} (hzd : z ∈ ℬ d)
+    (hz : ∀ a, (RingHomClass.toRingHom φ a).val * z = z * (RingHomClass.toRingHom ψ a).val) :
+    LinearMap.IsHomogeneous
+      (Induction.mapCorner he (RingHomClass.toRingHom φ) hf (RingHomClass.toRingHom ψ) z hz)
+      (he.gradedInductionObj he₀ φ hφ N).grading.piece
+      (hf.gradedInductionObj hf₀ ψ hψ N).grading.piece d :=
+  he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ N
+    (hf.gradedInductionObj hf₀ ψ hψ N).grading.piece
+    (Induction.mapCorner he (RingHomClass.toRingHom φ) hf (RingHomClass.toRingHom ψ) z hz) d
+    fun {p q b n} hb hn ↦ by
+      rw [Induction.mapCorner_tmul, add_right_comm]
+      exact hf.tmul_mem_gradedInductionObj_piece hf₀ ψ hψ N (SetLike.mul_mem_graded hb hzd) hn
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {g t : ι → B} {s : ι → ℤ}
+  (hg : ∀ a, g a ∈ ℬ (s a))
+  (htg : ∀ a b, t a * g b = if a = b then f else 0) (hgt : ∑ a, g a * t a = e)
+  (hcomm : ∀ a x, t a * (RingHomClass.toRingHom φ x).val = (RingHomClass.toRingHom ψ x).val * t a)
+
+include hg in
+/-- **Degrees in a graded induced module are detected by a homogeneous matrix-unit splitting.**
+Let `e = ∑ₐ gₐ tₐ` with `tₐ g_b = δ_(ab) f`, `gₐ` homogeneous of degree `sₐ`, the `tₐ`
+intertwining the two maps into the corners. Then `x ∈ Be ⊗_A N` has degree `p` exactly when each
+component `x gₐ ∈ Bf ⊗_A N` of its splitting (`IsIdempotentElem.Induction.piEquiv`) has degree
+`p + sₐ`. No homogeneity of the `tₐ` is needed: the splitting is injective and homogeneous of
+degree `sₐ` in each coordinate, so it reflects degrees. -/
+theorem mem_gradedInductionObj_piece_iff_forall_piEquiv_mem {p : ℤ}
+    (x : he.gradedInductionObj he₀ φ hφ N) :
+    x ∈ (he.gradedInductionObj he₀ φ hφ N).grading.piece p ↔
+      ∀ a, (Induction.piEquiv (φ := RingHomClass.toRingHom φ) (ψ := RingHomClass.toRingHom ψ)
+        htg hgt hcomm x a : hf.gradedInductionObj hf₀ ψ hψ N) ∈
+          (hf.gradedInductionObj hf₀ ψ hψ N).grading.piece (p + s a) := by
+  -- Grade the product by the shifted pieces; the splitting is then homogeneous of degree zero.
+  have hpi : LinearMap.IsHomogeneous
+      (Induction.piEquiv (φ := RingHomClass.toRingHom φ) (ψ := RingHomClass.toRingHom ψ)
+        htg hgt hcomm).toLinearMap (he.gradedInductionObj he₀ φ hφ N).grading.piece
+      (fun q ↦ Submodule.pi Set.univ fun a ↦
+        ((hf.gradedInductionObj hf₀ ψ hψ N).grading.shift (s a)).piece q) 0 :=
+    LinearMap.isHomogeneous_def.2 fun q y hy ↦ Submodule.mem_pi.2 fun a _ ↦ by
+      rw [add_zero, InternalGrading.shift_piece, LinearEquiv.coe_toLinearMap,
+        Induction.piEquiv_apply]
+      exact (isHomogeneous_mapCorner he he₀ φ hφ hf hf₀ ψ hψ N (hg a) _).map_mem hy
+  simpa only [Submodule.mem_pi, Set.mem_univ, true_imp_iff, InternalGrading.shift_piece] using
+    (hpi.linearEquiv_mem_piece_iff p x).symm
+
+end Decomposition
+
 end IsIdempotentElem
 
 namespace IsIdempotentElem
@@ -485,46 +555,46 @@ attribute [local instance] Induction.baseModule Induction.baseModule_isScalarTow
 
 section SpanSingleton
 
-variable {f : A} (hf : IsIdempotentElem f) (hf₀ : f ∈ 𝒜 0)
+variable {f : A} (hf : IsIdempotentElem f) (hf₀ : f ∈ 𝒜 0) {g : B} (hg : (φ f).val = g)
 
 /-- **Graded induction of a principal idempotent ideal.** For an idempotent `f` of degree zero,
-the graded module `Be ⊗_A Af` induced from the left ideal `Af` is the graded left ideal `B φ(f)`,
-by `be ⊗ x ↦ be φ(x)`. -/
+the graded module `Be ⊗_A Af` induced from the left ideal `Af` is the graded left ideal `Bg` of
+`g = φ(f)`, by `be ⊗ x ↦ be φ(x)`, with no shift. This is the graded form of
+`IsIdempotentElem.Induction.spanSingletonEquiv`. The value `g` of `φ(f)` in `B` is a parameter,
+so that the target can be written in its natural form. -/
 def gradedInductionSpanSingletonIso :
     he.gradedInductionObj he₀ φ hφ
         (ofIdeal 𝒜 (Ideal.span {f}) (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, hf₀⟩)) ≅
-      ofIdeal ℬ (Ideal.span {(φ f).val})
-        (Ideal.isHomogeneous_span_singleton ℬ ⟨0, (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩) :=
-  isoMk (Induction.spanSingletonEquiv he (RingHomClass.toRingHom φ) hf) fun p z ↦ by
+      ofIdeal ℬ (Ideal.span {g})
+        (Ideal.isHomogeneous_span_singleton ℬ ⟨0, hg ▸ (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩) :=
+  isoMk (Induction.spanSingletonEquivOfEq he (RingHomClass.toRingHom φ) hf hg) fun p z ↦ by
     have hfwd := he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ
       (ofIdeal 𝒜 (Ideal.span {f}) (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, hf₀⟩))
-      (ofIdeal ℬ (Ideal.span {(φ f).val})
-        (Ideal.isHomogeneous_span_singleton ℬ
-          ⟨0, (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩)).grading.piece
-      (Induction.spanSingletonEquiv he (RingHomClass.toRingHom φ) hf).toLinearMap 0
+      (ofIdeal ℬ (Ideal.span {g}) (Ideal.isHomogeneous_span_singleton ℬ
+        ⟨0, hg ▸ (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩)).grading.piece
+      (Induction.spanSingletonEquivOfEq he (RingHomClass.toRingHom φ) hf hg).toLinearMap 0
       fun {p q b x} hb hx ↦ by
         rw [mem_ofIdeal_piece_iff] at hx
-        rw [mem_ofIdeal_piece_iff, add_zero]
-        exact (congrArg (· ∈ ℬ (p + q)) (Induction.coe_spanSingletonEquiv_tmul
-          (φ := RingHomClass.toRingHom φ) hf b x)).mpr
-          (SetLike.mul_mem_graded hb ((he.mem_grading_iff ℬ _ _).1 (hφ hx)))
+        rw [mem_ofIdeal_piece_iff, LinearEquiv.coe_toLinearMap,
+          Induction.coe_spanSingletonEquivOfEq_tmul he (RingHomClass.toRingHom φ) hf hg b x,
+          add_zero]
+        exact SetLike.mul_mem_graded hb ((he.mem_grading_iff ℬ q _).1 (hφ hx))
     exact (hfwd.linearEquiv_mem_piece_iff p z).symm
 
 /-- The isomorphism `IsIdempotentElem.gradedInductionSpanSingletonIso` sends `be ⊗ x` to
 `be φ(x)`. -/
 @[simp]
 theorem coe_gradedInductionSpanSingletonIso_hom_tmul (b : B) (x : (Ideal.span {f} : Ideal A)) :
-    ((he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀).hom.hom
+    ((he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀ hg).hom.hom
         (Induction.tmul he (RingHomClass.toRingHom φ) b x) : B) = b * (φ x.val).val :=
-  Induction.coe_spanSingletonEquiv_tmul hf b x
+  Induction.coe_spanSingletonEquivOfEq_tmul he (RingHomClass.toRingHom φ) hf hg b x
 
-/-- The inverse principal-ideal isomorphism sends `y` to `y ⊗ f`. -/
+/-- The inverse principal-ideal isomorphism sends `y ∈ Bg` to `y ⊗ f`. -/
 @[simp]
-theorem gradedInductionSpanSingletonIso_inv_apply
-    (y : (Ideal.span {(φ f).val} : Ideal B)) :
-    (he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀).inv.hom y =
+theorem gradedInductionSpanSingletonIso_inv_apply (y : (Ideal.span {g} : Ideal B)) :
+    (he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀ hg).inv.hom y =
       Induction.tmul he (RingHomClass.toRingHom φ) y.val (TauCeti.spanSingletonGenerator f) :=
-  Induction.spanSingletonEquiv_symm_apply hf y
+  Induction.spanSingletonEquivOfEq_symm_apply he (RingHomClass.toRingHom φ) hf hg y
 
 end SpanSingleton
 

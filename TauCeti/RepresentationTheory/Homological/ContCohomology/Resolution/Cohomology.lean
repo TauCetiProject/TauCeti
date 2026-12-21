@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Topology.Homology
 public import TauCeti.RepresentationTheory.Continuous.TopRep.HomologicalComplex
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeZero
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Comparison
 
 /-!
@@ -261,21 +260,21 @@ commutative square: `Hⁿ(Jᴳ) ⟶ Hⁿ(G, X) ⟶ Hⁿ(G, Y)` equals `Hⁿ(Jᴳ
 theorem cohomologyMap_comp_coeffMap {Y : TopRep.{max v w} k G}
     {J' : CochainComplex (TopRep.{max v w} k G) ℕ} (c' : ResolutionContraction Y J') (g : X ⟶ Y)
     (f : J ⟶ J') (hf : c.ι ≫ f.f 0 = g ≫ c'.ι) (n : ℕ) :
-    c.cohomologyMap n ≫ TauCeti.ContinuousCohomology.coeffMap g n =
+    c.cohomologyMap n ≫ (continuousCohomologyFunctor k G n).map g =
       HomologicalComplex.homologyMap
         (((invariantsFunctor k G).mapHomologicalComplex _).map f) n ≫ c'.cohomologyMap n := by
-  rw [← TauCeti.ContinuousCohomology.homologyMap_shiftedResolutionMap, cohomologyMap_def,
+  rw [Functor.comp_map, HomologicalComplex.homologyFunctor_map,
+    ContinuousCohomology.homogeneousCochainsFunctor_map, cohomologyMap_def,
     cohomologyMap_def, ← HomologicalComplex.homologyMap_comp,
     ← HomologicalComplex.homologyMap_comp, ← CategoryTheory.Functor.map_comp,
     ← CategoryTheory.Functor.map_comp]
   refine ((invariantsFunctor k G).mapHomotopy (c.homotopy _ _ ?_)).homologyMap_eq n
   rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, reassoc_of% hf,
     ι_comp_comparison_f_zero_assoc, ι_comp_comparison_f_zero,
-    TauCeti.ContinuousCohomology.shiftedResolutionMap_f]
-  -- The coefficient map in degree zero of the resolution is `g` itself, and restriction along the
-  -- identity of `G` does not change the augmentation, so this is Mathlib's commutation of
-  -- coefficient maps with the resolution differentials in degree zero.
-  exact (ContinuousCohomology.resolutionMap_comp_d (ContinuousMonoidHom.id G) g 0).symm
+    ContinuousCohomology.resolution'Functor_map_f]
+  -- The coefficient map in degree zero of the resolution is `g` itself, so this is Mathlib's
+  -- commutation of coefficient maps with the resolution differentials in degree zero.
+  exact (ContinuousCohomology.resolutionMap_comp_d g 0).symm
 
 /-- **Naturality of the cohomology map in the complex.** A chain map `f : J ⟶ J'` of complexes
 contracted onto the same `X`, lying over the identity of `X`, commutes with the cohomology
@@ -319,7 +318,7 @@ theorem coeffMap_cohomologyClass {Y : TopRep.{max v w} k G}
     {J' : CochainComplex (TopRep.{max v w} k G) ℕ} (c' : ResolutionContraction Y J') (g : X ⟶ Y)
     (f : J ⟶ J') (hf : c.ι ≫ f.f 0 = g ≫ c'.ι) {n : ℕ} (z : (J.X n).ρ.invariants)
     (hz : (J.d n (n + 1)).hom (z : (J.X n).V) = 0) :
-    TauCeti.ContinuousCohomology.coeffMap g n (c.cohomologyClass z hz) =
+    (continuousCohomologyFunctor _ _ n).map g (c.cohomologyClass z hz) =
       c'.cohomologyClass ((f.f n).hom.mapInvariants z) (d_mapInvariants_f_apply f z hz) := by
   rw [← c.cohomologyMap_homologyπ z hz, ← c'.cohomologyMap_homologyπ _
     (d_mapInvariants_f_apply f z hz), ← ConcreteCategory.comp_apply,

@@ -42,6 +42,8 @@ repeated. No infimum is taken, so no junk value appears in that case.
 
 ## Main results
 
+* `TauCeti.walkWeight_toPath`: the walk along a single arrow has the weight of that arrow.
+* `TauCeti.walkWeight_nonneg`: if every arrow has nonnegative weight, so does every walk.
 * `TauCeti.walkWeight_eq_sum_arrows`: the weight of a walk is the sum of `w` over the list of
   arrows that it traverses.
 * `TauCeti.eq_add_walkWeight_of_forall_mem_arrows`: along a walk whose arrows `e` from `a` to
@@ -109,6 +111,17 @@ lemma, since simp already rewrites its left-hand side by `Quiver.Path.addWeight_
 theorem walkWeight_comp (w : Assignment Q R) {s t x : V} (p : ArrowWalk Q s t)
     (q : ArrowWalk Q t x) : walkWeight w (p.comp q) = walkWeight w p + walkWeight w q :=
   @Quiver.Path.addWeight_comp V ⟨Q⟩ R _ (fun {_ _} e ↦ w e) s t x p q
+
+/-- The walk along a single arrow `e` has the weight of `e`. -/
+theorem walkWeight_toPath (w : Assignment Q R) {s t : V} (e : Q s t) :
+    walkWeight w (@Quiver.Hom.toPath V ⟨Q⟩ s t e) = w e :=
+  @Quiver.Path.addWeight_toPath V ⟨Q⟩ R _ (fun {_ _} e ↦ w e) s t e
+
+/-- If every arrow has nonnegative weight, so does every walk. -/
+theorem walkWeight_nonneg [Preorder R] [AddLeftMono R] {w : Assignment Q R}
+    (hw : ∀ ⦃x y : V⦄ (e : Q x y), 0 ≤ w e) {s t : V} (p : ArrowWalk Q s t) :
+    0 ≤ walkWeight w p :=
+  @Quiver.Path.addWeight_nonneg V ⟨Q⟩ R _ _ _ (fun {_ _} e ↦ w e) (fun e ↦ hw e) s t p
 
 /-- The weight of a walk is the sum of the weights of the arrows that it traverses, in order. -/
 theorem walkWeight_eq_sum_arrows (w : Assignment Q R) {s t : V} (p : ArrowWalk Q s t) :

@@ -31,6 +31,8 @@ and the algebra map `lift F` out of `k[N]` induced by a monoid homomorphism `F` 
 
 ## Main results
 
+* `MonoidHom.isScalarTower_mapDomain`: the map on monoid algebras gives a scalar tower over
+  the coefficient semiring.
 * `MonoidAlgebra.mapDomain_id`, `MonoidAlgebra.mapDomain_mapDomain`: the functor laws, with
   additive forms `AddMonoidAlgebra.mapDomain_id` and `AddMonoidAlgebra.mapDomain_mapDomain`.
 * `MonoidAlgebra.mapDomain_surjective`: the map induced by a surjection is surjective, with
@@ -116,6 +118,14 @@ element `of m` to `of (f m)`. -/
 theorem mapDomainAlgHom_of {k : Type*} [CommSemiring k] [Algebra k R] [Monoid M] [Monoid N]
     (f : M →* N) (m : M) : mapDomainAlgHom k R f (of R M m) = of R N (f m) := by
   simp
+
+/-- The map on monoid algebras gives a scalar tower over the coefficient semiring. -/
+theorem _root_.MonoidHom.isScalarTower_mapDomain {R M N : Type*} [Semiring R]
+    [Monoid M] [Monoid N] (p : M →* N) :
+    letI := (mapDomainRingHom R p).toModule
+    IsScalarTower R (MonoidAlgebra R M) (MonoidAlgebra R N) := by
+  let := (mapDomainRingHom R p).toModule
+  exact ⟨fun c a b ↦ by simp [RingHom.toModule_smul, mapDomain_smul, smul_mul_assoc]⟩
 
 section Submonoid
 

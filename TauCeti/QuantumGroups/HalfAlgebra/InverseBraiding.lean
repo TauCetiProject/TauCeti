@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 
 import TauCeti.Algebra.Star.BigOperators
 import TauCeti.Algebra.Star.Free
@@ -21,8 +21,10 @@ pairing and inverting `χ` changes the pairing by a unit depending only on the f
 In the word formula, reversing the target positions interchanges inversions and noninversions,
 so the factor relating the two forms is the product of `χ` over the increasing pairs of positions
 of the first word. For symmetric `χ`, the forms have the same radical. Thus the halves for the two
-braidings have a canonical algebra equivalence carrying each generator to itself. This allows
-both braidings to be used on the same quotient in the pairing of the positive and negative halves.
+braidings have a canonical algebra equivalence carrying each generator to itself. It preserves
+the multidegree, so it is also a homomorphism of graded algebras (`TauCeti.halfEquivInvGraded`).
+This allows both braidings to be used on the same quotient in the pairing of the positive and
+negative halves.
 
 The form is that of G. Lusztig, *Introduction to Quantum Groups*, §1.2. The comparison uses
 the permutation formula `TauCeti.freePairing_prod_ofFn_prod_ofFn`.
@@ -118,47 +120,77 @@ theorem halfRadical_inv (hχ : ∀ i j, χ i j = χ j i) :
   simpa only [inv_inv] using halfRadical_inv_le (fun i j => (χ i j)⁻¹)
     (fun i j => congrArg Inv.inv (hχ i j))
 
+/-- The radical of Lusztig's form is unchanged when a symmetric braiding is replaced by its
+pointwise inverse, given as a second matrix `χ'` with `χ' i j * χ i j = 1`. -/
+theorem halfRadical_eq_of_mul_eq_one {χ χ' : I → I → R} (hχ : ∀ i j, χ i j = χ j i)
+    (hinv : ∀ i j, χ' i j * χ i j = 1) : halfRadical χ' = halfRadical χ :=
+  halfRadical_inv (fun i j => ⟨χ i j, χ' i j, by rw [mul_comm, hinv], hinv i j⟩)
+    fun i j => Units.ext (hχ i j)
+
 end Semiring
 
-variable {K I : Type*} [CommRing K] [DecidableEq I] (χ : I → I → Kˣ)
-  (hχ : ∀ i j, χ i j = χ j i)
+variable {K I : Type*} [CommRing K] [DecidableEq I] {χ χ' : I → I → K}
+  (hχ : ∀ i j, χ i j = χ j i) (hχ' : ∀ i j, χ' i j = χ' j i) (hinv : ∀ i j, χ' i j * χ i j = 1)
 
-/-- The canonical equivalence between the halves for inverse braidings, acting as the
-identity on free-algebra representatives. -/
-def halfEquivInv :
-    Half (fun i j => (χ i j : K)) (fun i j => congrArg ((↑) : Kˣ → K) (hχ i j)) ≃ₐ[K]
-      Half (fun i j => (↑((χ i j)⁻¹) : K))
-        (fun i j => congrArg (fun u : Kˣ => (↑u⁻¹ : K)) (hχ i j)) :=
+/-- The canonical equivalence between the halves for a symmetric braiding `χ` and its pointwise
+inverse `χ'`, acting as the identity on free-algebra representatives. -/
+def halfEquivInv : Half χ hχ ≃ₐ[K] Half χ' hχ' :=
   Ideal.quotientEquivAlgOfEq K <| Ideal.ext fun x => by
-    simp only [mem_halfIdeal, halfRadical_inv χ hχ]
+    simp only [mem_halfIdeal, halfRadical_eq_of_mul_eq_one hχ hinv]
 
 /-- The equivalence carries the class of each free-algebra element to its class for the inverse
 braiding. -/
 @[simp]
 theorem halfEquivInv_halfMk (x : FreeAlgebra K I) :
-    halfEquivInv χ hχ (halfMk (fun i j => (χ i j : K)) _ x) =
-      halfMk (fun i j => (↑((χ i j)⁻¹) : K)) _ x := by
+    halfEquivInv hχ hχ' hinv (halfMk χ hχ x) = halfMk χ' hχ' x := by
   simp only [halfEquivInv, halfMk_def, Ideal.Quotient.mkₐ_eq_mk, Ideal.quotientEquivAlgOfEq_mk]
 
 /-- The comparison identifies the two sets of simple generators. -/
 @[simp]
 theorem halfEquivInv_generator (i : I) :
-    halfEquivInv χ hχ (halfGenerator (fun a b => (χ a b : K)) _ i) =
-      halfGenerator (fun a b => (↑((χ a b)⁻¹) : K)) _ i := by
-  simpa only [halfMk_ι] using halfEquivInv_halfMk χ hχ (ι K i)
+    halfEquivInv hχ hχ' hinv (halfGenerator χ hχ i) = halfGenerator χ' hχ' i := by
+  simpa only [halfMk_ι] using halfEquivInv_halfMk hχ hχ' hinv (ι K i)
 
 /-- The inverse comparison also carries each representative to its own class. -/
 @[simp]
 theorem halfEquivInv_symm_halfMk (x : FreeAlgebra K I) :
-    (halfEquivInv χ hχ).symm (halfMk (fun i j => (↑((χ i j)⁻¹) : K)) _ x) =
-      halfMk (fun i j => (χ i j : K)) _ x := by
+    (halfEquivInv hχ hχ' hinv).symm (halfMk χ' hχ' x) = halfMk χ hχ x := by
   rw [AlgEquiv.symm_apply_eq, halfEquivInv_halfMk]
 
 /-- The inverse comparison fixes the simple generators. -/
 @[simp]
 theorem halfEquivInv_symm_generator (i : I) :
-    (halfEquivInv χ hχ).symm (halfGenerator (fun a b => (↑((χ a b)⁻¹) : K)) _ i) =
-      halfGenerator (fun a b => (χ a b : K)) _ i := by
-  simpa only [halfMk_ι] using halfEquivInv_symm_halfMk χ hχ (ι K i)
+    (halfEquivInv hχ hχ' hinv).symm (halfGenerator χ' hχ' i) = halfGenerator χ hχ i := by
+  simpa only [halfMk_ι] using halfEquivInv_symm_halfMk hχ hχ' hinv (ι K i)
+
+/-- The comparison of the halves for `χ` and its inverse preserves the multidegree. -/
+theorem halfEquivInv_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
+    (hx : x ∈ halfGradedPiece χ hχ ν) : halfEquivInv hχ hχ' hinv x ∈ halfGradedPiece χ' hχ' ν := by
+  obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff _ _).mp hx
+  exact (mem_halfGradedPiece_iff _ _).mpr ⟨a, ha, (halfEquivInv_halfMk hχ hχ' hinv a).symm⟩
+
+/-- The inverse comparison of the halves also preserves the multidegree. -/
+theorem halfEquivInv_symm_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ' hχ'}
+    (hx : x ∈ halfGradedPiece χ' hχ' ν) :
+    (halfEquivInv hχ hχ' hinv).symm x ∈ halfGradedPiece χ hχ ν := by
+  obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff _ _).mp hx
+  exact (mem_halfGradedPiece_iff _ _).mpr ⟨a, ha, (halfEquivInv_symm_halfMk hχ hχ' hinv a).symm⟩
+
+/-- The comparison of the halves for `χ` and its inverse, as a homomorphism of graded algebras. -/
+def halfEquivInvGraded : halfGradedPiece χ hχ →ₐᵍ[K] halfGradedPiece χ' hχ' where
+  toAlgHom := (halfEquivInv hχ hχ' hinv).toAlgHom
+  map_mem := halfEquivInv_mem_halfGradedPiece hχ hχ' hinv
+
+/-- The graded comparison of the halves is the comparison `halfEquivInv`. -/
+@[simp]
+theorem halfEquivInvGraded_apply (x : Half χ hχ) :
+    halfEquivInvGraded hχ hχ' hinv x = halfEquivInv hχ hχ' hinv x := (rfl)
+
+/-- The comparison of the halves preserves the augmentation. -/
+@[simp]
+theorem halfAugmentation_halfEquivInv (x : Half χ hχ) :
+    halfAugmentation χ' hχ' (halfEquivInv hχ hχ' hinv x) = halfAugmentation χ hχ x := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  simp [halfAugmentation_halfMk]
 
 end TauCeti

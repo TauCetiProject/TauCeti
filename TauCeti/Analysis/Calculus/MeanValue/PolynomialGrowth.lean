@@ -18,7 +18,9 @@ then `f` itself is bounded by `(‖f 0‖ + C) (1 + ‖x‖) ^ (m + 1)`
 (`Differentiable.norm_le_mul_one_add_norm_pow_succ`). This is the mean value inequality on the
 ball of radius `‖x‖`, on which the derivative is bounded by `C (1 + ‖x‖) ^ m`. Applied to the
 derivative, a polynomial bound on the second derivative bounds the first one
-(`Differentiable.norm_fderiv_le_mul_one_add_norm_pow_succ`). Polynomial bounds of degrees `m` and
+(`Differentiable.norm_fderiv_le_mul_one_add_norm_pow_succ`), and composing with a function of
+bounded derivative keeps the degree `m + 1`
+(`Differentiable.norm_comp_le_mul_one_add_norm_pow_succ`). Polynomial bounds of degrees `m` and
 `n` multiply to one of degree `m + n` (`TauCeti.norm_mul_le_mul_one_add_norm_pow_add`).
 
 ## Main results
@@ -27,6 +29,9 @@ derivative, a polynomial bound on the second derivative bounds the first one
   derivative gives a polynomial bound of degree `m + 1` on the function.
 * `Differentiable.norm_fderiv_le_mul_one_add_norm_pow_succ`: a polynomial bound of degree `m` on
   the second derivative gives a polynomial bound of degree `m + 1` on the derivative.
+* `Differentiable.norm_comp_le_mul_one_add_norm_pow_succ`: a polynomial bound of degree `m` on the
+  derivative of `g` and a bound on the derivative of `φ` give a polynomial bound of degree `m + 1`
+  on `φ ∘ g`.
 * `TauCeti.norm_mul_le_mul_one_add_norm_pow_add`: the product of functions with polynomial bounds
   of degrees `m` and `n` has a polynomial bound of degree `m + n`.
 -/
@@ -77,6 +82,21 @@ theorem Differentiable.norm_fderiv_le_mul_one_add_norm_pow_succ {𝕜 E F : Type
   hf.norm_le_mul_one_add_norm_pow_succ (fun y ↦ by
     rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
     exact h y) x
+
+/-- **Polynomial growth of a composition.** If `‖g' x‖ ≤ C (1 + ‖x‖) ^ m` for every `x` and
+`‖φ' y‖ ≤ B` for every `y`, then `‖φ (g x)‖ ≤ (‖φ (g 0)‖ + B C) (1 + ‖x‖) ^ (m + 1)` for every
+`x`. -/
+theorem Differentiable.norm_comp_le_mul_one_add_norm_pow_succ {𝕜 E F G : Type*}
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] {g : E → F} {φ : F → G}
+    (hg : Differentiable 𝕜 g) (hφ : Differentiable 𝕜 φ) {C B : ℝ} {m : ℕ}
+    (hC : ∀ x, ‖fderiv 𝕜 g x‖ ≤ C * (1 + ‖x‖) ^ m) (hB : ∀ y, ‖fderiv 𝕜 φ y‖ ≤ B) (x : E) :
+    ‖φ (g x)‖ ≤ (‖φ (g 0)‖ + B * C) * (1 + ‖x‖) ^ (m + 1) := by
+  refine (hφ.comp hg).norm_le_mul_one_add_norm_pow_succ (fun y ↦ ?_) x
+  rw [fderiv_comp y (hφ _) (hg _), mul_assoc]
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    (mul_le_mul (hB _) (hC _) (norm_nonneg _) ((norm_nonneg _).trans (hB 0)))
 
 namespace TauCeti
 

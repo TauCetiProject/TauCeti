@@ -106,10 +106,8 @@ theorem isProjectiveOver_blowup_of_isAffine [IsAffine X]
     (hI : (I.ideal ⟨⊤, isAffineOpen_top X⟩).FG) [I.blowup.Over (Spec (.of Γ(X, ⊤)))]
     (h : I.blowup ↘ Spec (.of Γ(X, ⊤)) = I.blowupToBase ≫ X.isoSpec.hom) :
     I.blowup.IsProjectiveOver Γ(X, ⊤) := by
-  let : (I.blowupToBase ⁻¹ᵁ (⊤ : X.Opens)).toScheme.Over (Spec (.of Γ(X, ⊤))) :=
-    ⟨I.blowupToBase ∣_ ⊤ ≫ (isAffineOpen_top X).isoSpec.hom⟩
-  have hrestrict : (I.blowupToBase ⁻¹ᵁ (⊤ : X.Opens)).toScheme ↘ Spec (.of Γ(X, ⊤)) =
-      I.blowupToBase ∣_ ⊤ ≫ (isAffineOpen_top X).isoSpec.hom := rfl
+  let := I.blowupToBase.preimageOverAffineOpen (isAffineOpen_top X)
+  have hrestrict := I.blowupToBase.preimageOverAffineOpen_over (isAffineOpen_top X)
   have : (I.blowupToBase ⁻¹ᵁ (⊤ : X.Opens)).toScheme.IsProjectiveOver Γ(X, ⊤) :=
     I.isProjectiveOver_preimage_blowupToBase (isAffineOpen_top X) hI hrestrict
   let e := I.blowup.isoOfEq I.blowupToBase.preimage_top ≪≫ I.blowup.topIso

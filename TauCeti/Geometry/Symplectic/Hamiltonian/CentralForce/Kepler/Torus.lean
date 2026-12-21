@@ -20,7 +20,7 @@ A particle of mass `m > 0` in the plane `V` moving in the attractive Kepler pote
 `κ > 0`, has the energy `H(q, p) = ‖p‖² / (2m) - κ / ‖q‖` and the angular momentum
 `L(q, p) = q₁p₂ - q₂p₁`, written in an orthonormal basis `b` of `V`. Off the collision set `q = 0`
 they form the completely integrable system `F = (H, L)`
-(`TauCeti.isIntegrableSystem_centralForceEnergyMomentum`). This file shows that its bound motions
+(`TauCeti.isIntegrableSystem_centralForceEnergyMomentumMap`). This file shows that its bound motions
 with nonzero angular momentum fill out invariant tori.
 
 * **Bounded noncollision motion.** At a state with negative energy `E` and angular momentum
@@ -31,14 +31,14 @@ with nonzero angular momentum fill out invariant tori.
   momentum at least `ℓ₀ > 0` in size bound `‖q‖` on both sides and `‖p‖` from above
   (`TauCeti.norm_fst_mem_Icc_and_norm_snd_le_kepler`). Hence the states off the collision set over
   a compact set of values with negative energy and nonzero angular momentum form a compact set
-  (`TauCeti.isCompact_setOf_centralForceEnergyMomentum_kepler_mem`); in particular the common
+  (`TauCeti.isCompact_setOf_centralForceEnergyMomentumMap_kepler_mem`); in particular the common
   level of `H = E` and `L = ℓ` off the collision set is compact
   (`TauCeti.isCompact_setOf_centralForceHamiltonian_kepler_eq`). For `E` at least the circular
   energy it is also connected
   (`TauCeti.isConnected_setOf_centralForceHamiltonian_kepler_eq`): in polar coordinates it is the
   radial level `p_r² / (2m) + U_ℓ(r) = E` times the circle of angles.
 * **Regularity.** Above the circular energy, `dH` and `dL` are independent at every state of the
-  level (`TauCeti.isRegularPoint_centralForceEnergyMomentum_kepler`). At the circular energy the
+  level (`TauCeti.isRegularPoint_centralForceEnergyMomentumMap_kepler`). At the circular energy the
   level is a single circular orbit, made of critical points.
 * **The bound phase space.** The states off the collision set with `H < 0` and `L ≠ 0` form an
   open union of levels of `F` (`TauCeti.keplerBoundPhaseSpace`). With the restriction of the
@@ -109,9 +109,9 @@ private theorem continuousAt_kepler_energyMomentum {x : V × V} (hq : x.1 ≠ 0)
       (hasFDerivAt_angularMomentum (b 0) (b 1) x).continuousAt
 
 /-- The energy–momentum map of the Kepler problem is smooth off the collision set. -/
-theorem contDiffAt_centralForceEnergyMomentum_kepler {n : WithTop ℕ∞} {x : V × V}
-    (hq : x.1 ≠ 0) : ContDiffAt ℝ n (centralForceEnergyMomentum b m (fun r ↦ -κ / r)) x :=
-  contDiffAt_centralForceEnergyMomentum b
+theorem contDiffAt_centralForceEnergyMomentumMap_kepler {n : WithTop ℕ∞} {x : V × V}
+    (hq : x.1 ≠ 0) : ContDiffAt ℝ n (centralForceEnergyMomentumMap b m (fun r ↦ -κ / r)) x :=
+  contDiffAt_centralForceEnergyMomentumMap b
     (contDiffAt_const.div contDiffAt_id (norm_ne_zero_iff.2 hq)) hq
 
 /-- **A priori bounds for bound Kepler states.** Let `m, κ > 0`, `E₀ < 0` and `ℓ₀ > 0`. A state
@@ -173,9 +173,10 @@ theorem norm_fst_mem_Icc_and_norm_snd_le_kepler (hm : 0 < m) (hκ : 0 < κ) {E�
 /-- **States over a compact set of bound values form a compact set.** For `m, κ > 0` and a compact
 set `K` of values `(E, ℓ)` with `E < 0` and `ℓ ≠ 0`, the states off the collision set whose energy
 and angular momentum lie in `K` form a compact set. -/
-theorem isCompact_setOf_centralForceEnergyMomentum_kepler_mem [FiniteDimensional ℝ V] (hm : 0 < m)
-    (hκ : 0 < κ) {K : Set (Fin 2 → ℝ)} (hK : IsCompact K) (hKb : ∀ c ∈ K, c 0 < 0 ∧ c 1 ≠ 0) :
-    IsCompact {x : V × V | x.1 ≠ 0 ∧ centralForceEnergyMomentum b m (fun r ↦ -κ / r) x ∈ K} := by
+theorem isCompact_setOf_centralForceEnergyMomentumMap_kepler_mem [FiniteDimensional ℝ V]
+    (hm : 0 < m) (hκ : 0 < κ) {K : Set (Fin 2 → ℝ)} (hK : IsCompact K)
+    (hKb : ∀ c ∈ K, c 0 < 0 ∧ c 1 ≠ 0) :
+    IsCompact {x : V × V | x.1 ≠ 0 ∧ centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) x ∈ K} := by
   rcases K.eq_empty_or_nonempty with rfl | hKne
   · simp
   -- The energy is at most `E₀ < 0` and the angular momentum at least `ℓ₀ > 0` in size on `K`.
@@ -199,11 +200,11 @@ theorem isCompact_setOf_centralForceEnergyMomentum_kepler_mem [FiniteDimensional
     exact max_le_max hx.1.2 hx.2
   have hq (x : V × V) (hx : x ∈ A) : x.1 ≠ 0 :=
     norm_pos_iff.1 (hr₁.trans_le hx.1.1)
-  have hcont : ContinuousOn (centralForceEnergyMomentum b m (fun r ↦ -κ / r)) A := fun x hx ↦
-    (contDiffAt_centralForceEnergyMomentum_kepler b (n := 0) (hq x hx)
+  have hcont : ContinuousOn (centralForceEnergyMomentumMap b m (fun r ↦ -κ / r)) A := fun x hx ↦
+    (contDiffAt_centralForceEnergyMomentumMap_kepler b (n := 0) (hq x hx)
       ).continuousAt.continuousWithinAt
-  have heq : {x : V × V | x.1 ≠ 0 ∧ centralForceEnergyMomentum b m (fun r ↦ -κ / r) x ∈ K} =
-      A ∩ centralForceEnergyMomentum b m (fun r ↦ -κ / r) ⁻¹' K := by
+  have heq : {x : V × V | x.1 ≠ 0 ∧ centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) x ∈ K} =
+      A ∩ centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ⁻¹' K := by
     ext x
     refine ⟨fun ⟨hx, hxK⟩ ↦ ⟨norm_fst_mem_Icc_and_norm_snd_le_kepler b hm hκ hE₀n hℓ₀p hx
       (by simpa using isMaxOn_iff.1 hE₀ _ hxK) (by simpa using isMinOn_iff.1 hℓ₀ _ hxK), hxK⟩,
@@ -219,8 +220,8 @@ theorem isCompact_setOf_centralForceHamiltonian_kepler_eq [FiniteDimensional ℝ
     (hκ : 0 < κ) {E ℓ : ℝ} (hE : E < 0) (hℓ : ℓ ≠ 0) :
     IsCompact {x : V × V | x.1 ≠ 0 ∧ centralForceHamiltonian m (fun r ↦ -κ / r) x = E ∧
       angularMomentum (b 0) (b 1) x = ℓ} := by
-  simpa [centralForceEnergyMomentum_eq_iff_apply] using
-    isCompact_setOf_centralForceEnergyMomentum_kepler_mem b hm hκ
+  simpa [centralForceEnergyMomentumMap_def, energyMomentumMap_eq_iff] using
+    isCompact_setOf_centralForceEnergyMomentumMap_kepler_mem b hm hκ
       (isCompact_singleton (x := ![E, ℓ])) (fun c hc ↦ (mem_singleton_iff.1 hc) ▸ ⟨hE, hℓ⟩)
 
 /-- **Bound Kepler levels are connected.** For `m, κ > 0`, a nonzero angular momentum `ℓ` and an
@@ -248,14 +249,14 @@ theorem isConnected_setOf_centralForceHamiltonian_kepler_eq (hm : 0 < m) (hκ : 
 /-- **Above the circular energy, Kepler states are regular.** At a state off the collision set
 with nonzero angular momentum `ℓ` and energy above the circular energy `-m κ² / (2 ℓ²)`, the
 differentials of the energy and of the angular momentum are linearly independent. -/
-theorem isRegularPoint_centralForceEnergyMomentum_kepler (hm : m ≠ 0) {x : V × V} (hq : x.1 ≠ 0)
+theorem isRegularPoint_centralForceEnergyMomentumMap_kepler (hm : m ≠ 0) {x : V × V} (hq : x.1 ≠ 0)
     (hℓ : angularMomentum (b 0) (b 1) x ≠ 0)
     (hE : -(m * κ ^ 2) / (2 * angularMomentum (b 0) (b 1) x ^ 2) <
       centralForceHamiltonian m (fun r ↦ -κ / r) x) :
     IsRegularPoint 𝓘(ℝ, V × V) 𝓘(ℝ, Fin 2 → ℝ)
-      (centralForceEnergyMomentum b m (fun r ↦ -κ / r)) x := by
+      (centralForceEnergyMomentumMap b m (fun r ↦ -κ / r)) x := by
   have hr : ‖x.1‖ ≠ 0 := norm_ne_zero_iff.2 hq
-  rw [isRegularPoint_centralForceEnergyMomentum_iff b hm (hasDerivAt_kepler_potential κ hr) hq]
+  rw [isRegularPoint_centralForceEnergyMomentumMap_iff b hm (hasDerivAt_kepler_potential κ hr) hq]
   rintro ⟨h0, hU'⟩
   -- A critical point lies on the circular orbit `‖q‖ = ℓ² / (m κ)` and has the circular energy.
   have hcirc : angularMomentum (b 0) (b 1) x ^ 2 - m * κ * ‖x.1‖ = 0 := by
@@ -306,11 +307,11 @@ theorem pos_of_mem_keplerBoundPhaseSpace (hm : 0 < m) {x : V × V}
   linarith
 
 /-- The energy–momentum map of the Kepler problem is smooth on the bound phase space. -/
-theorem contMDiff_centralForceEnergyMomentum_keplerBoundPhaseSpace :
+theorem contMDiff_centralForceEnergyMomentumMap_keplerBoundPhaseSpace :
     ContMDiff 𝓘(ℝ, V × V) 𝓘(ℝ, Fin 2 → ℝ) ∞
-      (centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
+      (centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘
         (Subtype.val : keplerBoundPhaseSpace b m κ → V × V)) :=
-  fun x ↦ (contDiffAt_centralForceEnergyMomentum_kepler b x.property.1).contMDiffAt.comp x
+  fun x ↦ (contDiffAt_centralForceEnergyMomentumMap_kepler b x.property.1).contMDiffAt.comp x
     (contMDiff_subtypeVal x)
 
 /-- A common level of the energy and the angular momentum in the bound phase space, viewed in the
@@ -318,9 +319,9 @@ phase space `V × V`. -/
 private theorem image_subtypeVal_keplerBoundPhaseSpace_preimage_singleton
     (x : keplerBoundPhaseSpace b m κ) :
     (Subtype.val : keplerBoundPhaseSpace b m κ → V × V) ''
-        ((centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
+        ((centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘
           (Subtype.val : keplerBoundPhaseSpace b m κ → V × V)) ⁻¹'
-          {centralForceEnergyMomentum b m (fun r ↦ -κ / r) x}) =
+          {centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) x}) =
       {y : V × V | y.1 ≠ 0 ∧
         centralForceHamiltonian m (fun r ↦ -κ / r) y =
           centralForceHamiltonian m (fun r ↦ -κ / r) (x : V × V) ∧
@@ -330,30 +331,30 @@ private theorem image_subtypeVal_keplerBoundPhaseSpace_preimage_singleton
   simp only [mem_image, mem_preimage, comp_apply, mem_singleton_iff, mem_ofPred_eq]
   constructor
   · rintro ⟨y, hy, rfl⟩
-    exact ⟨y.property.1, (centralForceEnergyMomentum_eq_iff b).1 hy⟩
+    exact ⟨y.property.1, (centralForceEnergyMomentumMap_eq_iff b).1 hy⟩
   · rintro ⟨hy, hyE, hyℓ⟩
-    exact ⟨⟨y, hy, hyE ▸ hE, hyℓ ▸ hℓ⟩, (centralForceEnergyMomentum_eq_iff b).2 ⟨hyE, hyℓ⟩, rfl⟩
+    exact ⟨⟨y, hy, hyE ▸ hE, hyℓ ▸ hℓ⟩, (centralForceEnergyMomentumMap_eq_iff b).2 ⟨hyE, hyℓ⟩, rfl⟩
 
 /-- **The levels of the Kepler problem in its bound phase space are compact.** For `m, κ > 0`,
 the states of the bound phase space sharing the energy and the angular momentum of a given one
 form a compact set. -/
 theorem isCompact_keplerBoundPhaseSpace_preimage_singleton [FiniteDimensional ℝ V] (hm : 0 < m)
     (hκ : 0 < κ) (x : keplerBoundPhaseSpace b m κ) :
-    IsCompact ((centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
+    IsCompact ((centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘
       (Subtype.val : keplerBoundPhaseSpace b m κ → V × V)) ⁻¹'
-      {centralForceEnergyMomentum b m (fun r ↦ -κ / r) x}) := by
+      {centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) x}) := by
   rw [Subtype.isCompact_iff, image_subtypeVal_keplerBoundPhaseSpace_preimage_singleton]
   exact isCompact_setOf_centralForceHamiltonian_kepler_eq b hm hκ x.property.2.1 x.property.2.2
 
 /-- The energy and the angular momentum Poisson-commute on the bound phase space. -/
-private theorem poissonBracket_centralForceEnergyMomentum_keplerBoundPhaseSpace
+private theorem poissonBracket_centralForceEnergyMomentumMap_keplerBoundPhaseSpace
     [FiniteDimensional ℝ V] (i j : Fin 2) (x : keplerBoundPhaseSpace b m κ) :
     SmoothTwoForm.poissonBracket
       (SmoothForm.mpullback (Subtype.val : keplerBoundPhaseSpace b m κ → V × V)
         contMDiff_subtypeVal (stdSymplecticForm (V := V)).constSmooth)
-      (fun y ↦ (centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘ Subtype.val) y i)
-      (fun y ↦ (centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘ Subtype.val) y j) x = 0 :=
-  poissonBracket_centralForceEnergyMomentum_comp_subtypeVal b i j x
+      (fun y ↦ (centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘ Subtype.val) y i)
+      (fun y ↦ (centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘ Subtype.val) y j) x = 0 :=
+  poissonBracket_centralForceEnergyMomentumMap_comp_subtypeVal b i j x
 
 /-- **The Kepler flows are complete on the bound phase space.** For `m, κ > 0`, with the
 restriction of the standard symplectic form, the Hamiltonian vector fields of the energy and of the
@@ -363,16 +364,16 @@ theorem isCompleteVectorField_hamiltonianVectorField_keplerBoundPhaseSpace
     IsCompleteVectorField (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : keplerBoundPhaseSpace b m κ → V × V)
         contMDiff_subtypeVal (stdSymplecticForm (V := V)).constSmooth)
-      fun y ↦ (centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘ Subtype.val) y i) := by
+      fun y ↦ (centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘ Subtype.val) y i) := by
   have hσ := (SymplecticForm.isNondegenerate_constSmooth
     (stdSymplecticForm (V := V))).mpullback_subtype_val (keplerBoundPhaseSpace b m κ)
   have hFi (j : Fin 2) := contMDiff_pi_module_iff.1
-    (contMDiff_centralForceEnergyMomentum_keplerBoundPhaseSpace b (m := m) (κ := κ)) j
+    (contMDiff_centralForceEnergyMomentumMap_keplerBoundPhaseSpace b (m := m) (κ := κ)) j
   -- Both integrals are first integrals of each other, so the curves stay in compact levels.
   exact hσ.isCompleteVectorField_hamiltonianVectorField_of_isCompact_preimage_singleton
     ((hFi i).of_le (by simp)) (isCompact_keplerBoundPhaseSpace_preimage_singleton b hm hκ)
     (fun j ↦ SmoothTwoForm.isFirstIntegral_iff.2
-      (poissonBracket_centralForceEnergyMomentum_keplerBoundPhaseSpace b (m := m) (κ := κ) j i))
+      (poissonBracket_centralForceEnergyMomentumMap_keplerBoundPhaseSpace b (m := m) (κ := κ) j i))
     fun j ↦ (hFi j).mdifferentiable (by simp)
 
 /-! ### Liouville tori -/
@@ -385,25 +386,25 @@ theorem nonempty_homeomorph_unitAddTorus_keplerBoundPhaseSpace [FiniteDimensiona
     (hm : 0 < m) (hκ : 0 < κ) (x : keplerBoundPhaseSpace b m κ)
     (hx : -(m * κ ^ 2) / (2 * angularMomentum (b 0) (b 1) (x : V × V) ^ 2) <
       centralForceHamiltonian m (fun r ↦ -κ / r) (x : V × V)) :
-    Nonempty (((centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
+    Nonempty (((centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘
         (Subtype.val : keplerBoundPhaseSpace b m κ → V × V)) ⁻¹'
-          {centralForceEnergyMomentum b m (fun r ↦ -κ / r) x}) ≃ₜ UnitAddTorus (Fin 2)) := by
-  set S := (centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
+          {centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) x}) ≃ₜ UnitAddTorus (Fin 2)) := by
+  set S := (centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘
     (Subtype.val : keplerBoundPhaseSpace b m κ → V × V)) ⁻¹'
-      {centralForceEnergyMomentum b m (fun r ↦ -κ / r) x}
+      {centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) x}
   -- The connected component of `x` in its level is a torus by Liouville–Arnold.
   have hcomp : Nonempty (connectedComponentIn S x ≃ₜ UnitAddTorus (Fin 2)) := by
     refine ((SymplecticForm.isSymplectic_constSmooth _).mpullback_subtype_val
       (keplerBoundPhaseSpace b m κ)).nonempty_homeomorph_unitAddTorus
-      (contMDiff_centralForceEnergyMomentum_keplerBoundPhaseSpace b)
-      (poissonBracket_centralForceEnergyMomentum_keplerBoundPhaseSpace b) (fun y hy ↦ ?_)
+      (contMDiff_centralForceEnergyMomentumMap_keplerBoundPhaseSpace b)
+      (poissonBracket_centralForceEnergyMomentumMap_keplerBoundPhaseSpace b) (fun y hy ↦ ?_)
       ?_ ((isCompact_keplerBoundPhaseSpace_preimage_singleton b hm hκ
         x).connectedComponentIn x)
     · -- A state of the level has the energy and angular momentum of `x`, so it is regular.
       have hFy := connectedComponentIn_subset _ _ hy
       simp only [mem_preimage, comp_apply, mem_singleton_iff] at hFy
-      obtain ⟨hE, hℓ⟩ := (centralForceEnergyMomentum_eq_iff b).1 hFy
-      exact (isRegularPoint_centralForceEnergyMomentum_kepler b hm.ne' y.property.1
+      obtain ⟨hE, hℓ⟩ := (centralForceEnergyMomentumMap_eq_iff b).1 hFy
+      exact (isRegularPoint_centralForceEnergyMomentumMap_kepler b hm.ne' y.property.1
           (hℓ ▸ x.property.2.2)
         (by rwa [hE, hℓ])).comp (isRegularPoint_subtype_val y)
     · rw [Module.finrank_prod, Module.finrank_eq_card_basis b.toBasis]

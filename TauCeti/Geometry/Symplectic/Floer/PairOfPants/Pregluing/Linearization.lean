@@ -150,7 +150,7 @@ theorem memLp_endModelRotation_and_floerJetCoeff (ω : SymplecticForm V)
         (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v) ∞ StripSobolev.stripMeasure :=
   memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q
     (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     hJq hv hvB
 
 /-- **Uniformly bounded right inverses from a glued coefficient field.** Let `v` be a `C¹` map of
@@ -466,7 +466,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   exact exists_eventually_exists_rightInverse_floerConformalSobolevOperator_of_glued ω q hJq
     (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     hv hvB hM hMG hNG (Ks' := fun _ ↦ Ks) (Kt' := fun _ ↦ Kt) (w := preglueEnd q x u v) hglued
     hQu hQv
 
@@ -542,7 +542,7 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   exact eventually_isFredholm_and_index_floerConformalSobolevOperator_of_glued ω q hJq
     (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     hv hvB hM hMG hNG (Ks' := fun _ ↦ Ks) (Kt' := fun _ ↦ Kt) (w := preglueEnd q x u v) hglued
     hDu hDv
 
@@ -626,7 +626,7 @@ theorem eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperat
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   exact eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperator_of_glued ω q hJq
     (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     hv hvB hM hMG hNG (Ks' := fun _ ↦ Ks) (Kt' := fun _ ↦ Kt) (w := preglueEnd q x u v) hglued
     hQu hQv
 
@@ -825,7 +825,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueE
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   exact exists_eventually_exists_rightInverse_floerConformalW1pOperator_of_glued ω q hp hpt hJq
     (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     hv hvB hM hMG hNG (Ks' := fun _ ↦ Ks) (Kt' := fun _ ↦ Kt) (w := preglueEnd q x u v) hglued
     hQu hQv
 

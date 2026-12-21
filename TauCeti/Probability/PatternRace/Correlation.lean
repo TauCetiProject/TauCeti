@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.List.DropRight
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.Order.Interval.Finset.Nat
+public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.List
 import TauCeti.Data.List.DropRight
 
@@ -38,6 +39,13 @@ law `μ`.
 * `TauCeti.Probability.PatternRace.correlation_eq_of_isSuffix`: if `u` is a suffix of `s`, and
   either `v` is not longer than `u` or `u` is not a factor of `v`, then
   `correlation μ s v = correlation μ u v`.
+* `TauCeti.Probability.PatternRace.correlation_append_singleton` and
+  `TauCeti.Probability.PatternRace.one_add_correlation_eq_sum_range`: the correlation after one
+  more letter, term by term. When `v` is not a suffix of `w` and every letter of `v` has
+  positive probability, averaging the first over the law of the new letter gives the second,
+  which is the fair-game step of the gamblers.
+* `TauCeti.Probability.PatternRace.correlation_uniformOn_bool_add_two_le`: for a fair coin,
+  `correlation u v + 2 ≤ 2 ^ (v.length + 1)`.
 
 ## References
 
@@ -54,7 +62,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory
+open MeasureTheory ProbabilityTheory
 
 namespace TauCeti.Probability.PatternRace
 
@@ -102,6 +110,15 @@ theorem chainPayoff_nonneg (μ : Measure α) (w : List α) : 0 ≤ chainPayoff �
   refine List.prod_nonneg fun x hx ↦ ?_
   obtain ⟨a, -, rfl⟩ := List.mem_map.1 hx
   exact inv_nonneg.2 measureReal_nonneg
+
+/-- Under the uniform law on a finite alphabet `α`, the fair payoff of a word `w` is
+`(Fintype.card α) ^ w.length`. -/
+@[simp]
+theorem chainPayoff_uniformOn_univ [Fintype α] [MeasurableSingletonClass α] (w : List α) :
+    chainPayoff (uniformOn (Set.univ : Set α)) w = (Fintype.card α : ℝ) ^ w.length := by
+  simp only [chainPayoff_def, measureReal_def, uniformOn_univ, Measure.count_singleton]
+  rw [List.map_const', List.prod_replicate]
+  simp
 
 variable [DecidableEq α]
 
@@ -164,6 +181,90 @@ theorem correlation_nonneg (μ : Measure α) (u v : List α) : 0 ≤ correlation
   · exact chainPayoff_nonneg μ _
   · exact le_rfl
 
+/-- Lengthening the prefix `v.take j` of `v` by one letter adds to the correlation of `u` with it
+the fair payoff of the longer prefix if that prefix is a suffix of `u`, and nothing otherwise. -/
+theorem correlation_take_add_one (μ : Measure α) (u : List α) {v : List α} {j : ℕ}
+    (hj : j < v.length) :
+    correlation μ u (v.take (j + 1)) = correlation μ u (v.take j) +
+      if v.take (j + 1) <:+ u then chainPayoff μ (v.take (j + 1)) else 0 := by
+  simp only [correlation_def, List.length_take, List.take_take, min_eq_left hj.le,
+    min_eq_left (Nat.succ_le_of_lt hj)]
+  rcases le_or_gt u.length j with hu | hu
+  · have hns : ¬ v.take (j + 1) <:+ u := fun h ↦ by
+      have := h.length_le
+      rw [List.length_take] at this
+      omega
+    rw [min_eq_left hu, min_eq_left (by omega)]
+    simp only [hns, ite_false, add_zero]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    rw [Finset.mem_Icc] at hk
+    rw [min_eq_left (by omega : k ≤ j + 1), min_eq_left (by omega : k ≤ j)]
+  · rw [min_eq_right (Nat.succ_le_of_lt hu), min_eq_right hu.le,
+      Finset.sum_Icc_succ_top (by omega)]
+    congr 1
+    · refine Finset.sum_congr rfl fun k hk ↦ ?_
+      rw [Finset.mem_Icc] at hk
+      rw [min_eq_left (by omega : k ≤ j + 1), min_eq_left (by omega : k ≤ j)]
+    · simp only [min_self, List.rtake_eq_drop, List.suffix_iff_eq_drop, List.length_take,
+        min_eq_left (Nat.succ_le_of_lt hj), eq_comm]
+
+/-- For a fair coin, the correlation of `u` with `v` is at most `2 + 4 + ⋯ + 2 ^ v.length`, the
+sum of the fair payoffs of the nonempty prefixes of `v`. -/
+theorem correlation_uniformOn_bool_add_two_le (u v : List Bool) :
+    correlation (uniformOn Set.univ) u v + 2 ≤ 2 ^ (v.length + 1) := by
+  suffices h : ∀ j ≤ v.length, correlation (uniformOn Set.univ) u (v.take j) + 2 ≤ 2 ^ (j + 1) by
+    simpa using h v.length le_rfl
+  intro j hj
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    have := ih (by omega)
+    rw [correlation_take_add_one _ u (by omega), chainPayoff_uniformOn_univ, List.length_take,
+      min_eq_left hj, pow_succ _ (j + 1)]
+    split_ifs
+    · simp only [Fintype.card_bool, Nat.cast_ofNat]
+      linarith
+    · linarith [pow_pos (two_pos (α := ℝ)) (j + 1)]
+
+/-- The correlation of `u` with a prefix of `v` grows with the length of the prefix. -/
+theorem monotone_correlation_take (μ : Measure α) (u v : List α) :
+    Monotone fun j ↦ correlation μ u (v.take j) := by
+  refine monotone_nat_of_le_succ fun j ↦ ?_
+  rcases lt_or_ge j v.length with hj | hj
+  · rw [correlation_take_add_one μ u hj, le_add_iff_nonneg_right]
+    split_ifs
+    · exact chainPayoff_nonneg μ _
+    · exact le_rfl
+  · rw [List.take_of_length_le hj, List.take_of_length_le (by omega)]
+
+/-- The correlation of `u` with `x :: v` is at most the fair payoff `(μ.real {x})⁻¹` of `x`
+times `1 + correlation μ u v`. -/
+theorem correlation_cons_right_le (μ : Measure α) (u v : List α) (x : α) :
+    correlation μ u (x :: v) ≤ (μ.real {x})⁻¹ * (1 + correlation μ u v) := by
+  have hx : 0 ≤ (μ.real {x})⁻¹ := inv_nonneg.2 measureReal_nonneg
+  suffices h : ∀ j ≤ v.length,
+      correlation μ u ((x :: v).take (j + 1)) ≤ (μ.real {x})⁻¹ * (1 + correlation μ u (v.take j)) by
+    simpa using h v.length le_rfl
+  intro j hj
+  induction j with
+  | zero =>
+    rw [List.take_succ_cons, List.take_zero, correlation_singleton_right,
+      correlation_nil_right, add_zero, mul_one]
+    split_ifs
+    · exact le_rfl
+    · exact hx
+  | succ j ih =>
+    rw [correlation_take_add_one μ u (v := x :: v) (j := j + 1)
+      (by rw [List.length_cons]; omega),
+      correlation_take_add_one μ u (v := v) (j := j) (by omega), ← add_assoc, mul_add (b := 1 + _)]
+    refine add_le_add (ih (by omega)) ?_
+    rw [List.take_succ_cons, chainPayoff_cons]
+    split_ifs with h h'
+    · exact le_rfl
+    · exact absurd ((List.suffix_cons x _).trans h) h'
+    · exact mul_nonneg hx (chainPayoff_nonneg μ _)
+    · rw [mul_zero]
+
 /-- If `u` is a suffix of `s` and either `v` is not longer than `u` or `u` is not a factor of `v`,
 then `s` and `u` have the same correlation with `v`. -/
 theorem correlation_eq_of_isSuffix (μ : Measure α) {u s v : List α}
@@ -187,5 +288,57 @@ theorem correlation_eq_of_isSuffix (μ : Measure α) {u s v : List α}
           (by rw [List.length_rtake]; omega)
       rw [heq] at hsuf
       exact hv (hsuf.isInfix.trans (List.take_prefix k v).isInfix)
+
+/-- The correlation as a sum over `k < min u.length v.length` of the terms of length `k + 1`. -/
+theorem correlation_eq_sum_range (μ : Measure α) (u v : List α) :
+    correlation μ u v = ∑ k ∈ Finset.range (min u.length v.length),
+      if u.rtake (k + 1) = v.take (k + 1) then chainPayoff μ (v.take (k + 1)) else 0 := by
+  rw [correlation_def, Finset.range_eq_Ico, Finset.sum_Ico_add'
+    (fun k ↦ if u.rtake k = v.take k then chainPayoff μ (v.take k) else 0) 0 _ 1, zero_add,
+    Finset.Ico_add_one_right_eq_Icc]
+
+/-- The correlation of `u` with `v` is at most the sum of the fair payoffs of the nonempty
+prefixes of `v`. -/
+theorem correlation_le_sum_chainPayoff_take (μ : Measure α) (u v : List α) :
+    correlation μ u v ≤ ∑ k ∈ Finset.range v.length, chainPayoff μ (v.take (k + 1)) := by
+  rw [correlation_eq_sum_range]
+  refine (Finset.sum_le_sum fun k _ ↦ ?_).trans (Finset.sum_le_sum_of_subset_of_nonneg
+    (Finset.range_subset_range.2 (min_le_right _ _)) fun k _ _ ↦ chainPayoff_nonneg μ _)
+  split_ifs
+  · exact le_rfl
+  · exact chainPayoff_nonneg μ _
+
+/-- The correlation of `w ++ [x]` with `v`: its term of length `k + 1` is present exactly when
+the last `k` letters of `w` are the first `k` letters of `v` and `x` is the letter of `v` at
+index `k`. -/
+theorem correlation_append_singleton (μ : Measure α) (w v : List α) (x : α) :
+    correlation μ (w ++ [x]) v = ∑ k ∈ Finset.range (min (w.length + 1) v.length),
+      if w.rtake k = v.take k ∧ v[k]? = some x then chainPayoff μ (v.take (k + 1)) else 0 := by
+  rw [correlation_eq_sum_range, List.length_append, List.length_singleton]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hkv : k < v.length := by
+    rw [Finset.mem_range] at hk
+    omega
+  simp only [List.rtake_concat_succ, List.take_add_one, List.getElem?_eq_getElem hkv,
+    Option.toList_some, List.append_singleton_inj, Option.some_inj, eq_comm (a := x)]
+
+/-- If `v` is not a suffix of `w`, then `1 + correlation μ w v` is the sum, over the lengths
+`k < min (w.length + 1) v.length` for which the last `k` letters of `w` are the first `k` letters
+of `v`, of the fair payoff of those letters. The term `k = 0` contributes the `1`. -/
+theorem one_add_correlation_eq_sum_range (μ : Measure α) {w v : List α} (hvw : ¬ v <:+ w) :
+    1 + correlation μ w v = ∑ k ∈ Finset.range (min (w.length + 1) v.length),
+      if w.rtake k = v.take k then chainPayoff μ (v.take k) else 0 := by
+  obtain ⟨L, hL⟩ : ∃ L, v.length = L + 1 := Nat.exists_eq_succ_of_ne_zero fun h ↦
+    hvw (List.length_eq_zero_iff.1 h ▸ List.nil_suffix)
+  rw [correlation_eq_sum_range]
+  rcases le_or_gt v.length w.length with hle | hlt
+  · have hlast : ¬ w.rtake (L + 1) = v.take (L + 1) := by
+      rw [← hL, List.take_length]
+      exact fun h ↦ hvw (h ▸ List.rtake_suffix w _)
+    rw [min_eq_right (a := w.length + 1) (by omega), min_eq_right hle, hL, Finset.sum_range_succ,
+      Finset.sum_range_succ']
+    simp [hlast, add_comm]
+  · rw [min_eq_left (a := w.length + 1) (by omega), min_eq_left hlt.le, Finset.sum_range_succ']
+    simp [add_comm]
 
 end TauCeti.Probability.PatternRace

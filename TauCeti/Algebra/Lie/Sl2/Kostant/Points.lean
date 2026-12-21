@@ -68,7 +68,7 @@ private theorem kostantRootSubgroupMatrix_apply_rankOne {A : Type*} [CommRing A]
       Matrix.transvection i i.rev (Multiplicative.toAdd t) r s := by
   rw [kostantRootSubgroupMatrix_apply,
     kostantRootSubgroupPoints_apply_baseChange_basis_one]
-  simp only [map_add, Module.Basis.repr_self, Finsupp.add_apply, MulEquiv.apply_symm_apply,
+  simp only [map_add, Module.Basis.repr_self, MulEquiv.apply_symm_apply,
     Matrix.transvection, Matrix.add_apply]
   fin_cases i <;> fin_cases r <;> fin_cases s <;> simp
 

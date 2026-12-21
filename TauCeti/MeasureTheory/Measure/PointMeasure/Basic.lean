@@ -56,6 +56,8 @@ finite measures are additive.
   point measure on a standard Borel space, indexed by the naturals below its total count.
 * `TauCeti.PointMeasure.mem_localConfig`: for measurable singletons, the local configuration of
   a point measure in a window with compact closure consists of the points of positive mass there.
+* `TauCeti.PointMeasure.measurableSpace_eq_comap`: the σ-algebra of point measures is induced by
+  the coercion to measures.
 * `TauCeti.PointMeasure.measurable_iff_count`: a family of point measures, with the measurable
   structure inherited from measure evaluation, is measurable exactly when its counts are.
 * `TauCeti.MarkedPointMeasure.measurable_iff`: a family of marked point measures, with the
@@ -211,6 +213,11 @@ theorem toMeasure_finsetSum {ι : Type*} (s : Finset ι) (ξ : ι → PointMeasu
 /-- Point measures inherit their measurable structure from measure evaluation. -/
 instance : MeasurableSpace (PointMeasure S) :=
   MeasurableSpace.comap toMeasure inferInstance
+
+/-- The σ-algebra of point measures is induced by the coercion to measures. -/
+theorem measurableSpace_eq_comap :
+    (inferInstance : MeasurableSpace (PointMeasure S)) =
+      MeasurableSpace.comap (toMeasure (S := S)) inferInstance := (rfl)
 
 /-- Measurability of a family of point measures is tested on its underlying measures. -/
 theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → PointMeasure S} :
@@ -571,6 +578,15 @@ instance : CoeOut (MarkedPointMeasure S E) (Measure (S × E)) := ⟨toMeasure⟩
 
 instance (ξ : MarkedPointMeasure S E) : IsFiniteMeasureOnCompacts (ξ : Measure (S × E)).fst :=
   ξ.property.1
+
+/-- A marked point measure is σ-finite when its ground space is σ-compact. -/
+instance [SigmaCompactSpace S] (ξ : MarkedPointMeasure S E) :
+    SigmaFinite (ξ : Measure (S × E)) := by
+  -- The ground measure `Measure.fst` is by definition the image under `Prod.fst`, and it is
+  -- locally finite on the σ-compact space `S`.
+  have h : SigmaFinite (ξ : Measure (S × E)).fst := inferInstance
+  rw [Measure.fst] at h
+  exact SigmaFinite.of_map _ measurable_fst.aemeasurable h
 
 /-- The underlying measure of a marked point measure is integer-valued. -/
 theorem isIntegerValued (ξ : MarkedPointMeasure S E) :

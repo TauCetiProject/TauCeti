@@ -265,7 +265,7 @@ theorem gradedDimension_eq_sum (h : HasFiniteLaurentSupport k V) (s : Finset ℤ
   rw [coeff_gradedDimension]
   simp only [← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_sum,
     AddMonoidAlgebra.coeff_single]
-  rw [Finset.sum_apply']
+  rw [sum_apply]
   by_cases hj : j ∈ s
   · simp [Finsupp.single_apply, hj]
   · let _ := hs j hj
@@ -325,7 +325,7 @@ theorem gradedDimension_shortExact
     gradedDimension k V (HasFiniteLaurentSupport.of_exact hU hW f g hfg) =
       gradedDimension k U hU + gradedDimension k W hW := by
   ext j
-  simp only [coeff_gradedDimension, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+  simp only [coeff_gradedDimension, AddMonoidAlgebra.coeff_add, add_apply]
   let _ := hU.finiteDimensional j
   let _ := hW.finiteDimensional j
   let _ := (hfg j).moduleFinite
