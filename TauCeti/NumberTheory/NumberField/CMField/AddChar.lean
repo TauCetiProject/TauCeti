@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele.Embedding
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.Algebra.Group.AddChar.Star
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
@@ -98,11 +97,9 @@ theorem adeleAddChar_matrixProdTracePairing_conjTranspose {m n : Type*} [Fintype
     adeleAddChar E (matrixProdTracePairing T (M.1ᴴ, M.2ᴴ)) =
       adeleAddChar E (matrixProdTracePairing Tᴴ M) := by
   simp only [matrixProdTracePairing_apply, adeleAddChar_apply]
-  rw [← infiniteAdeleAddChar_star, ← finiteAdeleAddChar_star, ← trace_conjTranspose,
-    ← trace_conjTranspose, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
-    conjTranspose_conjTranspose, trace_mul_comm M.1, trace_mul_comm M.2,
-    conjTranspose_map _ fun x ↦ algebraMap_star_comm x,
-    conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
+  rw [← infiniteAdeleAddChar_star, ← finiteAdeleAddChar_star]
+  simp only [← trace_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose,
+    trace_mul_comm M.1, trace_mul_comm M.2, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
 
 end TauCeti.GlobalNumberFields
 

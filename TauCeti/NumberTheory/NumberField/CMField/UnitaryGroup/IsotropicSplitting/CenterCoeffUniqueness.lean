@@ -67,12 +67,13 @@ theorem centerCoeff_eq_zero_of_conjTranspose_ne_neg {f : adelicUnitaryGroup E s 
   -- translation by `z_D(M + M*) = 1` multiplies the coefficient by `ψ(tr(-T (M + M*)))`
   have hone (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
       adeleAddChar E (matrixProdTracePairing (-T + (-T)ᴴ) M) = 1 := by
-    have h₁ := D.centerCoeff_adelicCenter_mul hΓ T (M + (M.1ᴴ, M.2ᴴ)) g
-    rw [D.adelicCenter_eq_one_of_isHermitian (isHermitian_add_transpose_self M.1)
-      (isHermitian_add_transpose_self M.2), one_mul, eq_comm, mul_eq_right₀ h, map_add,
-      AddChar.map_add_eq_mul, adeleAddChar_matrixProdTracePairing_conjTranspose,
-      ← AddChar.map_add_eq_mul, ← matrixProdTracePairing_add] at h₁
-    exact Circle.coe_eq_one.1 h₁
+    have hcancel : adeleAddChar E (matrixProdTracePairing (-T) (M + (M.1ᴴ, M.2ᴴ))) = 1 := by
+      have h₁ := D.centerCoeff_adelicCenter_mul hΓ T (M + (M.1ᴴ, M.2ᴴ)) g
+      rw [D.adelicCenter_eq_one_of_isHermitian (isHermitian_add_transpose_self M.1)
+        (isHermitian_add_transpose_self M.2), one_mul, eq_comm, mul_eq_right₀ h] at h₁
+      exact Circle.coe_eq_one.1 h₁
+    simpa only [matrixProdTracePairing_add, map_add, AddChar.map_add_eq_mul,
+      adeleAddChar_matrixProdTracePairing_conjTranspose] using hcancel
   have hzero : -T + (-T)ᴴ = 0 := by
     refine adeleAddChar_trace_map_mul_injective (funext fun x ↦ ?_)
     simpa [trace_map_mul_eq_prodEquiv] using hone (Matrix.prodEquiv p p _ _ x)
