@@ -44,8 +44,7 @@ theorem IsGeodesicSegment.withLp_prod {γ₁ : ℝ → X} {γ₂ : ℝ → Y} {x
     rcases eq_or_ne p ∞ with rfl | hp
     · simp only [prod_dist_eq_sup, toLp_fst, toLp_snd, h₁.dist_eq s hs t ht, h₂.dist_eq s hs t ht,
         mul_max_of_nonneg _ _ (abs_nonneg (s - t))]
-    · have hp₀ : 0 < p.toReal :=
-        ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
+    · have hp₀ : 0 < p.toReal := p.toReal_pos_iff_ne_top.mpr hp
       simp only [prod_dist_eq_add hp₀, toLp_fst, toLp_snd, h₁.dist_eq s hs t ht,
         h₂.dist_eq s hs t ht]
       rw [Real.mul_rpow (abs_nonneg _) dist_nonneg, Real.mul_rpow (abs_nonneg _) dist_nonneg,
