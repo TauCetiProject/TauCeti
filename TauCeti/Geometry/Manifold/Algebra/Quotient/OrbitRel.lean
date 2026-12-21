@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
-public import TauCeti.Geometry.Manifold.Quotient.Descent
 
 /-!
 # Quotients of a torus whose orbits are the cosets of a larger lattice

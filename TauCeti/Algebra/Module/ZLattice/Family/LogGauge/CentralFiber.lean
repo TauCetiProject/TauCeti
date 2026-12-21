@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.ZLattice.FiniteQuotient
 public import TauCeti.Algebra.Module.ZLattice.Family.LogGauge.ContMDiff
 public import TauCeti.Algebra.Module.ZLattice.Family.MultipleFiber
-public import TauCeti.Geometry.Manifold.Quotient.Torus
+public import TauCeti.Geometry.Manifold.Algebra.Quotient.OrbitRel
 
 /-!
 # The central fibre of a logarithmic transform is a torus
