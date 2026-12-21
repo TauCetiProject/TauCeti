@@ -146,14 +146,8 @@ theorem comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [Order
         (by simp [min_eq_right hut])
       simp [min_eq_right (hut.trans (le_of_lt hs))]
   tendsto_nhdsLT t := by
-    rcases le_or_gt t u with htu | hut
-    · obtain ⟨l, hl⟩ := hf.tendsto_nhdsLT t
-      refine ⟨l, hl.congr' ?_⟩
-      filter_upwards [self_mem_nhdsWithin] with s hs
-      simp [(le_of_lt hs).trans htu]
-    · refine ⟨f u, tendsto_const_nhds.congr' ?_⟩
-      filter_upwards [Ioo_mem_nhdsLT hut] with s hs
-      simp [min_eq_right hs.1.le]
+    obtain ⟨l, hl⟩ := hf.tendsto_nhdsLT t
+    exact ⟨_, hl.comp_min_const_nhdsLT u⟩
 
 /-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
 function. The proof is adapted from `BGW.Skorokhod.isCadlag_comp_timeChange` of
