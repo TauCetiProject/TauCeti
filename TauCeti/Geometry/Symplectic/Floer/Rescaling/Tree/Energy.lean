@@ -45,16 +45,21 @@ it carries little energy, `m' z < a' + δ` for the normalisation `a'` of that le
 * **Convergence off the bubbling points** (in the namespace `TauCeti.SmoothTwoForm`,
   `IsBubbleLevel.tendstoUniformlyOn_sq_mul_floerEnergyDensity`). On compact sets off `Z`, the energy
   densities `κₙ² ρₙ(cₙ + κₙ w)` of the composed rescalings converge uniformly to the area density of
-  `v`. The composed rescalings are Floer solutions for the rescaled data `κₙ K(cₙ + κₙ w)`, a
-  family over the parameters `(cₙ, κₙ) → (z₀, 0)`, so this is the convergence of energy densities
-  on varying domains, `tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset`
-  in the namespace `TauCeti.SmoothTwoForm`.
+  `v`. The composed rescalings are Floer solutions for the rescaled data `κₙ K_{pₙ}(cₙ + κₙ w)`, a
+  family over the parameters `((pₙ, cₙ), κₙ) → ((p₀, z₀), 0)`, so this is the convergence of energy
+  densities on varying domains,
+  `tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset` in the namespace
+  `TauCeti.SmoothTwoForm`.
 * **The energy of the composed discs** (`IsBubbleLevel.tendsto_setIntegral_ball_add_sum`). For
   `Z ⊆ B_R(0)`, the energies of `uₙ` over the composed discs `B_{κₙ R}(cₙ)` converge to the area of
   `v` over `B_R(0)` plus the masses of the bubbling points.
 * **No energy is created** (`IsBubbleLevel.integral_add_sum_le`). The composed discs eventually lie
   in the discs of radius `εₙ r` about `sₙ + εₙ w₀` which carry the mass `m`, so the area of `v` plus
   the masses is at most `m`. This needs no hypothesis on the necks.
+
+These three results hold for data `K_{s,p}`, `K_{t,p}` depending on parameters `pₙ → p₀`, as for
+the levels built by `TauCeti.SmoothTwoForm.exists_pos_forall_exists_isBubbleLevel`; the last one
+uses the neck estimate, which is stated for fixed data.
 * **No energy is lost in the neck to the parent**
   (`IsNondegenerate.exists_pos_forall_eq_integral_add_sum_of_isBubbleLevel`). The disc of radius
   `εₙ r` about `sₙ + εₙ w₀` is the composed disc `B_{κₙ R}(cₙ)` together with the neck
@@ -102,15 +107,16 @@ namespace TauCeti.SmoothTwoForm
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
-  {ω : SmoothTwoForm I M} {Ks Kt : ℝ × ℝ → M → ℝ} {J₀ : SmoothAlmostComplexStructure I M}
-  {e : M → F} {u : ℕ → ℝ × ℝ → M} {s s' : ℕ → ℝ × ℝ} {ε ε' : ℕ → ℝ} {w₀ : ℝ × ℝ}
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+  {ω : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M} {e : M → F}
+  {u : ℕ → ℝ × ℝ → M} {s s' : ℕ → ℝ × ℝ} {ε ε' : ℕ → ℝ} {w₀ : ℝ × ℝ}
   {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M} {q : M} {m' : ℝ × ℝ → ℝ} {a : ℝ}
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- Eventually, the closed square of radius `κₙ T` about the composed centre `cₙ = sₙ + εₙ s'ₙ` of a
 level at `w₀` lies in the square of radius `εₙ r` about `sₙ + εₙ w₀`, for `r > 0`. -/
-private theorem IsBubbleLevel.eventually_closedBall_subset_ball
-    (h : IsBubbleLevel ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e u s ε w₀ ε' s' Z v q m' a)
+private theorem IsBubbleLevel.eventually_closedBall_subset_ball {Ks Kt : ℕ → ℝ × ℝ → M → ℝ}
+    (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a)
     (hε : ∀ᶠ n in atTop, 0 < ε n) (T : ℝ) {r : ℝ} (hr : 0 < r) :
     ∀ᶠ n in atTop, closedBall (s n + ε n • s' n) (ε n * ε' n * T) ⊆
       ball (s n + ε n • w₀) (ε n * r) := by
@@ -132,8 +138,8 @@ private theorem IsBubbleLevel.eventually_closedBall_subset_ball
 omit [I.Boundaryless] [CompactSpace M] in
 /-- Eventually, the composed rescaling `w ↦ cₙ + κₙ w` of a level at `w₀` maps the closed square of
 radius `T` into the square of radius `εₙ ρ` about `sₙ + εₙ w₀`, for `ρ > 0`. -/
-private theorem IsBubbleLevel.eventually_forall_add_smul_mem_ball
-    (h : IsBubbleLevel ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e u s ε w₀ ε' s' Z v q m' a)
+private theorem IsBubbleLevel.eventually_forall_add_smul_mem_ball {Ks Kt : ℕ → ℝ × ℝ → M → ℝ}
+    (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a)
     (hε : ∀ᶠ n in atTop, 0 < ε n) (T : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
     ∀ᶠ n in atTop, ∀ w ∈ closedBall (0 : ℝ × ℝ) T,
       s n + ε n • s' n + (ε n * ε' n) • w ∈ ball (s n + ε n • w₀) (ε n * ρ) := by
@@ -145,47 +151,46 @@ private theorem IsBubbleLevel.eventually_forall_add_smul_mem_ball
   exact mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hw) hκn
 
 omit [I.Boundaryless] [CompactSpace M] in
-/-- The rescaled Hamiltonians `κ K(c + κ w)`, as one family over the parameters `(((), c), κ)` and
-the points `w`, have Hamiltonian vector fields read in the charts continuous wherever `c + κ w`
-lies in a set `V` on which those of `K` are. -/
-private theorem continuousOn_rescale {V : Set (ℝ × ℝ)} {K : ℝ × ℝ → M → ℝ}
-    (hK : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α K)
-      (V ×ˢ (extChartAt I α).target)) (α : M) :
-    ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry fun (p : (Unit × (ℝ × ℝ)) × ℝ)
-      (w : ℝ × ℝ) (x : M) ↦ p.2 * K (p.1.2 + p.2 • w) x))
-      (((fun p ↦ p.1.1.2 + p.1.2 • p.2) ⁻¹' V) ×ˢ (extChartAt I α).target) :=
-  (ω.contDiffOn_hamiltonianVectorFieldInChartAt_rescale (n := 0) (K := fun _ : Unit ↦ K)
-    (S := ((fun p ↦ p.1.1.2 + p.1.2 • p.2) ⁻¹' V) ×ˢ (extChartAt I α).target)
-    (T := ((univ : Set Unit) ×ˢ V) ×ˢ (extChartAt I α).target)
-    (contDiffOn_zero.2 (((hK α).comp (by fun_prop : Continuous fun q : (Unit × (ℝ × ℝ)) × E ↦
-      (q.1.2, q.2)).continuousOn fun q
-        (hq : q ∈ ((univ : Set Unit) ×ˢ V) ×ˢ (extChartAt I α).target) ↦ ⟨hq.1.2, hq.2⟩).congr
-        fun q _ ↦ hamiltonianVectorFieldInChartAt_uncurry ω α _ _ _ _))
-    fun q hq ↦ ⟨⟨trivial, hq.1⟩, hq.2⟩).continuousOn
+/-- The rescaled Hamiltonians `κ K_p(c + κ w)`, as one family over the parameters `((p, c), κ)` and
+the points `w`, have Hamiltonian vector fields read in the charts continuous wherever
+`(p, c + κ w)` lies in a set `W` on which those of the family `K` are. -/
+private theorem continuousOn_rescale {W : Set (P × (ℝ × ℝ))} {K : P → ℝ × ℝ → M → ℝ}
+    (hK : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry K))
+      (W ×ˢ (extChartAt I α).target)) (α : M) :
+    ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry fun (p : (P × (ℝ × ℝ)) × ℝ)
+      (w : ℝ × ℝ) (x : M) ↦ p.2 * K p.1.1 (p.1.2 + p.2 • w) x))
+      (((fun p ↦ (p.1.1.1, p.1.1.2 + p.1.2 • p.2)) ⁻¹' W) ×ˢ (extChartAt I α).target) :=
+  (ω.contDiffOn_hamiltonianVectorFieldInChartAt_rescale (n := 0)
+    (S := ((fun q : ((P × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ) ↦ (q.1.1.1, q.1.1.2 + q.1.2 • q.2)) ⁻¹' W) ×ˢ
+      (extChartAt I α).target)
+    (T := W ×ˢ (extChartAt I α).target) (contDiffOn_zero.2 (hK α))
+    fun _ hq ↦ ⟨hq.1, hq.2⟩).continuousOn
 
-/-- **The energy densities of a level converge off its bubbling points.** Let a level at `w₀` of the
-rescalings `w ↦ uₙ(sₙ + εₙ w)` (`TauCeti.SmoothTwoForm.IsBubbleLevel`), for fixed data `K_s`,
-`K_t` whose Hamiltonian vector fields read in the charts are continuous on `V × M`, have composed
+/-- **The energy densities of a level converge off its bubbling points.** Let `K_{s,p}`, `K_{t,p}`
+be a family of data over parameters `p`, whose Hamiltonian vector fields read in the charts are
+continuous on `W × M`, and let a level at `w₀` of the rescalings `w ↦ uₙ(sₙ + εₙ w)`
+(`TauCeti.SmoothTwoForm.IsBubbleLevel`), for the data at parameters `pₙ → p₀`, have composed
 centres `cₙ = sₙ + εₙ s'ₙ`, composed scales `κₙ = εₙ ε'ₙ`, bubbling points `Z` and sphere `v`.
-Suppose that the scales `εₙ > 0` converge, that `sₙ + εₙ w₀ → z₀ ∈ V`, and that the maps `uₙ` are
-eventually `C¹` on the discs `B_{εₙ ρ}(sₙ + εₙ w₀)`. Then on every
-compact set `K` off `Z` the energy densities `κₙ² ρₙ(cₙ + κₙ w)` of the composed rescalings
-converge uniformly to the area density `ω(∂ₛv, ∂ₜv)` of `v`: the rescaled perturbation
-disappears in the limit. -/
-theorem IsBubbleLevel.tendstoUniformlyOn_sq_mul_floerEnergyDensity
-    (h : IsBubbleLevel ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e u s ε w₀ ε' s' Z v q m' a)
-    (he : Continuous e) (he_inj : Injective e) {V : Set (ℝ × ℝ)} (hV : IsOpen V)
-    (hXs : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α Ks)
-      (V ×ˢ (extChartAt I α).target))
-    (hXt : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α Kt)
-      (V ×ˢ (extChartAt I α).target))
-    {ε₀ ρ : ℝ} {z₀ : ℝ × ℝ} (hz₀ : z₀ ∈ V) (hε : ∀ᶠ n in atTop, 0 < ε n)
-    (hε₀ : Tendsto ε atTop (𝓝 ε₀)) (hsw : Tendsto (fun n ↦ s n + ε n • w₀) atTop (𝓝 z₀))
-    (hρ : 0 < ρ)
+Suppose that the scales `εₙ > 0` converge, that `sₙ + εₙ w₀ → z₀` with `(p₀, z₀) ∈ W`, and that
+the maps `uₙ` are eventually `C¹` on the discs `B_{εₙ ρ}(sₙ + εₙ w₀)`. Then on every compact set
+`K` off `Z` the energy densities `κₙ² ρₙ(cₙ + κₙ w)` of the composed rescalings converge uniformly
+to the area density `ω(∂ₛv, ∂ₜv)` of `v`: the rescaled perturbation disappears in the limit. Fixed
+data are the case of a one-point space of parameters. -/
+theorem IsBubbleLevel.tendstoUniformlyOn_sq_mul_floerEnergyDensity {Ks Kt : P → ℝ × ℝ → M → ℝ}
+    {p : ℕ → P}
+    (h : IsBubbleLevel ω (fun n ↦ Ks (p n)) (fun n ↦ Kt (p n)) J₀ e u s ε w₀ ε' s' Z v q m' a)
+    (he : Continuous e) (he_inj : Injective e) {W : Set (P × (ℝ × ℝ))} (hW : IsOpen W)
+    (hXs : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
+      (W ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
+      (W ×ˢ (extChartAt I α).target))
+    {p₀ : P} {ε₀ ρ : ℝ} {z₀ : ℝ × ℝ} (hp : Tendsto p atTop (𝓝 p₀)) (hz₀ : (p₀, z₀) ∈ W)
+    (hε : ∀ᶠ n in atTop, 0 < ε n) (hε₀ : Tendsto ε atTop (𝓝 ε₀))
+    (hsw : Tendsto (fun n ↦ s n + ε n • w₀) atTop (𝓝 z₀)) (hρ : 0 < ρ)
     (hu : ∀ᶠ n in atTop, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u n) (ball (s n + ε n • w₀) (ε n * ρ)))
     {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKZ : K ⊆ (↑Z : Set (ℝ × ℝ))ᶜ) :
     TendstoUniformlyOn (fun n w ↦ (ε n * ε' n) ^ 2 *
-      ω.floerEnergyDensity Ks Kt (u n) (s n + ε n • s' n + (ε n * ε' n) • w))
+      ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) (s n + ε n • s' n + (ε n * ε' n) • w))
       (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v) atTop K := by
   classical
   set c : ℕ → ℝ × ℝ := fun n ↦ s n + ε n • s' n
@@ -200,7 +205,8 @@ theorem IsBubbleLevel.tendstoUniformlyOn_sq_mul_floerEnergyDensity
   -- `uₙ` is `C¹` there, solve the equation of the rescaled data, a family over `(cₙ, κₙ)`.
   set Ω' : ℕ → Set (ℝ × ℝ) := fun n ↦
     if ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u n) (B n) then (fun w ↦ c n + κ n • w) ⁻¹' B n else ∅
-  set W : Set (((Unit × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ)) := (fun p ↦ p.1.1.2 + p.1.2 • p.2) ⁻¹' V
+  set W' : Set (((P × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ)) :=
+    (fun p ↦ (p.1.1.1, p.1.1.2 + p.1.2 • p.2)) ⁻¹' W
   have hdom : ∀ y ∈ (↑Z : Set (ℝ × ℝ))ᶜ, ∃ N ∈ 𝓝 y, ∀ᶠ n in atTop, N ⊆ Ω' n := by
     intro y _
     refine ⟨ball y 1, ball_mem_nhds y one_pos, ?_⟩
@@ -210,12 +216,12 @@ theorem IsBubbleLevel.tendstoUniformlyOn_sq_mul_floerEnergyDensity
     have := norm_sub_norm_le w y
     linarith [mem_ball_iff_norm.1 hw]
   have hloc := tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset
-    (ω := ω) (K := univ) (W := W) isCompact_univ (fun α _ ↦ continuousOn_rescale hXs α)
+    (ω := ω) (K := univ) (W := W') isCompact_univ (fun α _ ↦ continuousOn_rescale hXs α)
     (fun α _ ↦ continuousOn_rescale hXt α)
     he.continuousOn he_inj.injOn Z.finite_toSet.isClosed.isOpen_compl
-    (p := fun n ↦ (((), c n), κ n)) (p₀ := (((), z₀), 0))
-    ((tendsto_const_nhds.prodMk_nhds hct).prodMk_nhds hκt)
-    (fun w _ ↦ (hV.preimage (by fun_prop)).mem_nhds (by simpa [W] using hz₀)) hdom
+    (p := fun n ↦ ((p n, c n), κ n)) (p₀ := ((p₀, z₀), 0))
+    ((hp.prodMk_nhds hct).prodMk_nhds hκt)
+    (fun w _ ↦ (hW.preimage (by fun_prop)).mem_nhds (by simpa [W'] using hz₀)) hdom
     (u := fun n w ↦ u n (c n + κ n • w))
     (fun n ↦ by
       by_cases hun : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u n) (B n)
@@ -239,17 +245,17 @@ omit [I.Boundaryless] [CompactSpace M] in
 its mass on the composed discs `B_{κₙ r}(cₙ + κₙ z)`, and whose discs `B_r(z)` are pairwise disjoint
 and lie in `B_R(0)`. -/
 private theorem IsBubbleLevel.exists_pos_forall_tendsto_setIntegral_ball
-    (h : IsBubbleLevel ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e u s ε w₀ ε' s' Z v q m' a) {R : ℝ}
-    (hZR : ↑Z ⊆ ball (0 : ℝ × ℝ) R) :
+    {Ks Kt : ℕ → ℝ × ℝ → M → ℝ} (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a)
+    {R : ℝ} (hZR : ↑Z ⊆ ball (0 : ℝ × ℝ) R) :
     ∃ r > 0, (∀ z ∈ Z, Tendsto
       (fun n ↦ ∫ y in ball (s n + ε n • s' n + (ε n * ε' n) • z) (ε n * ε' n * r),
-        ω.floerEnergyDensity Ks Kt (u n) y) atTop
+        ω.floerEnergyDensity (Ks n) (Kt n) (u n) y) atTop
       (𝓝 (m' z + ∫ y in ball z r, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y))) ∧
       (∀ z ∈ Z, ball z r ⊆ ball 0 R) ∧
       Set.Pairwise (Z : Set (ℝ × ℝ)) (Disjoint on fun z ↦ ball z r) := by
   have hev : ∀ᶠ r in 𝓝[>] 0, (∀ z ∈ Z, Tendsto
       (fun n ↦ ∫ y in ball (s n + ε n • s' n + (ε n * ε' n) • z) (ε n * ε' n * r),
-        ω.floerEnergyDensity Ks Kt (u n) y) atTop
+        ω.floerEnergyDensity (Ks n) (Kt n) (u n) y) atTop
       (𝓝 (m' z + ∫ y in ball z r, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y))) ∧
       (∀ z ∈ Z, ball z r ⊆ ball 0 R) ∧ ∀ z ∈ Z, ∀ z' ∈ Z, z ≠ z' → r + r ≤ dist z z' := by
     refine ((eventually_all_finset Z).2 fun z hz ↦ h.tendsto_setIntegral_ball z hz).and
@@ -265,45 +271,48 @@ private theorem IsBubbleLevel.exists_pos_forall_tendsto_setIntegral_ball
   exact ⟨r, hr0, hrlim, hrR, fun z hz z' hz' hzz' ↦ ball_disjoint_ball (hrdisj z hz z' hz' hzz')⟩
 
 /-- **The energies of the composed discs of a level converge.** Under the hypotheses of
-`TauCeti.SmoothTwoForm.IsBubbleLevel.tendstoUniformlyOn_sq_mul_floerEnergyDensity`, and if the
-discs `B_{εₙ ρ}(sₙ + εₙ w₀)` eventually lie in `V`, then for every `R` with `Z ⊆ B_R(0)` the
-energies of `uₙ` over the composed discs `B_{κₙ R}(cₙ)` converge to the area of `v` over `B_R(0)`
-plus the masses `m'` of the bubbling points: off the bubbling points the energy densities converge
-uniformly, and each bubbling point carries its mass. -/
-theorem IsBubbleLevel.tendsto_setIntegral_ball_add_sum
-    (h : IsBubbleLevel ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e u s ε w₀ ε' s' Z v q m' a)
-    (he : Continuous e) (he_inj : Injective e) {V : Set (ℝ × ℝ)} (hV : IsOpen V)
-    (hXs : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α Ks)
-      (V ×ˢ (extChartAt I α).target))
-    (hXt : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α Kt)
-      (V ×ˢ (extChartAt I α).target))
-    {ε₀ ρ R : ℝ} {z₀ : ℝ × ℝ} (hz₀ : z₀ ∈ V) (hε : ∀ᶠ n in atTop, 0 < ε n)
-    (hε₀ : Tendsto ε atTop (𝓝 ε₀)) (hsw : Tendsto (fun n ↦ s n + ε n • w₀) atTop (𝓝 z₀))
-    (hρ : 0 < ρ) (hBV : ∀ᶠ n in atTop, ball (s n + ε n • w₀) (ε n * ρ) ⊆ V)
+`TauCeti.SmoothTwoForm.IsBubbleLevel.tendstoUniformlyOn_sq_mul_floerEnergyDensity`, and if
+eventually `(pₙ, y) ∈ W` for all `y` in the discs `B_{εₙ ρ}(sₙ + εₙ w₀)`, then for every `R` with
+`Z ⊆ B_R(0)` the energies of `uₙ` over the composed discs `B_{κₙ R}(cₙ)` converge to the area of
+`v` over `B_R(0)` plus the masses `m'` of the bubbling points: off the bubbling points the energy
+densities converge uniformly, and each bubbling point carries its mass. -/
+theorem IsBubbleLevel.tendsto_setIntegral_ball_add_sum {Ks Kt : P → ℝ × ℝ → M → ℝ} {p : ℕ → P}
+    (h : IsBubbleLevel ω (fun n ↦ Ks (p n)) (fun n ↦ Kt (p n)) J₀ e u s ε w₀ ε' s' Z v q m' a)
+    (he : Continuous e) (he_inj : Injective e) {W : Set (P × (ℝ × ℝ))} (hW : IsOpen W)
+    (hXs : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
+      (W ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
+      (W ×ˢ (extChartAt I α).target))
+    {p₀ : P} {ε₀ ρ R : ℝ} {z₀ : ℝ × ℝ} (hp : Tendsto p atTop (𝓝 p₀)) (hz₀ : (p₀, z₀) ∈ W)
+    (hε : ∀ᶠ n in atTop, 0 < ε n) (hε₀ : Tendsto ε atTop (𝓝 ε₀))
+    (hsw : Tendsto (fun n ↦ s n + ε n • w₀) atTop (𝓝 z₀)) (hρ : 0 < ρ)
+    (hBW : ∀ᶠ n in atTop, ∀ y ∈ ball (s n + ε n • w₀) (ε n * ρ), (p n, y) ∈ W)
     (hu : ∀ᶠ n in atTop, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u n) (ball (s n + ε n • w₀) (ε n * ρ)))
     (hZR : ↑Z ⊆ ball (0 : ℝ × ℝ) R) :
     Tendsto (fun n ↦ ∫ y in ball (s n + ε n • s' n) (ε n * ε' n * R),
-        ω.floerEnergyDensity Ks Kt (u n) y) atTop
+        ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) y) atTop
       (𝓝 ((∫ y in ball 0 R, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y) +
         ∑ z ∈ Z, m' z)) := by
   classical
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   set f : ℝ × ℝ → ℝ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v
   set F : ℕ → ℝ × ℝ → ℝ := fun n w ↦ (ε n * ε' n) ^ 2 *
-    ω.floerEnergyDensity Ks Kt (u n) (s n + ε n • s' n + (ε n * ε' n) • w)
+    ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) (s n + ε n • s' n + (ε n * ε' n) • w)
   -- The energy of `uₙ` over a disc `B_{κₙ r}(cₙ + κₙ z)` is the integral of `Fₙ` over `B_r(z)`.
   have hresc : ∀ᶠ n in atTop, ∀ z r, ∫ w in ball z r, F n w =
       ∫ y in ball (s n + ε n • s' n + (ε n * ε' n) • z) (ε n * ε' n * r),
-        ω.floerEnergyDensity Ks Kt (u n) y := by
+        ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) y := by
     filter_upwards [hε, h.tendsto_scale self_mem_nhdsWithin] with n hεn hε'n z r
     rw [← ω.setIntegral_floerEnergyDensity_rescale_ball (mul_pos hεn hε'n) z r]
     exact setIntegral_congr_fun measurableSet_ball fun w _ ↦ ω.floerEnergyDensity_rescale.symm
   -- The densities `Fₙ` are eventually continuous on `closedBall 0 R`.
   have hFc : ∀ᶠ n in atTop, ContinuousOn (F n) (closedBall 0 R) := by
-    filter_upwards [hBV, hu, h.eventually_forall_add_smul_mem_ball hε R hρ] with n hBVn hun hsub
+    filter_upwards [hBW, hu, h.eventually_forall_add_smul_mem_ball hε R hρ] with n hBWn hun hsub
     have hρc := ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt isOpen_ball hun
-      (fun α ↦ (hXs α).mono (prod_mono hBVn subset_rfl))
-      (fun α ↦ (hXt α).mono (prod_mono hBVn subset_rfl))
+      (fun α ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXs α)
+        fun y hy ↦ ⟨hBWn y.1 hy.1, hy.2⟩)
+      (fun α ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXt α)
+        fun y hy ↦ ⟨hBWn y.1 hy.1, hy.2⟩)
     exact continuousOn_const.mul (hρc.comp (by fun_prop) hsub)
   -- A radius `r` at which every bubbling point carries its mass, with disjoint discs in `B_R(0)`.
   obtain ⟨r, hr0, hrlim, hrR, hrdisj⟩ := h.exists_pos_forall_tendsto_setIntegral_ball hZR
@@ -321,8 +330,8 @@ theorem IsBubbleLevel.tendsto_setIntegral_ball_add_sum
         (fun z ↦ (hrR z z.property).trans ball_subset_closedBall) hg]
     exact congrArg _ (Finset.sum_coe_sort Z fun z ↦ ∫ y in ball z r, g y)
   -- Off the discs the densities converge uniformly; each disc carries its mass.
-  have hKlim := (h.tendstoUniformlyOn_sq_mul_floerEnergyDensity he he_inj hV hXs hXt hz₀ hε hε₀
-    hsw hρ hu hKc hKZ).tendsto_setIntegral_of_continuousOn (μ := volume) hKc
+  have hKlim := (h.tendstoUniformlyOn_sq_mul_floerEnergyDensity he he_inj hW hXs hXt hp hz₀ hε
+    hε₀ hsw hρ hu hKc hKZ).tendsto_setIntegral_of_continuousOn (μ := volume) hKc
       (isClosed_closedBall.sdiff (isOpen_iUnion fun _ ↦ isOpen_ball)).measurableSet
       (hFc.mono fun n hn ↦ hn.mono sdiff_subset)
   have hZlim : Tendsto (fun n ↦ ∑ z ∈ Z, ∫ y in ball z r, F n y) atTop
@@ -341,7 +350,7 @@ theorem IsBubbleLevel.tendsto_setIntegral_ball_add_sum
 
 section Neck
 
-variable {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+variable {Ks Kt : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
 /-- A point `w` of `ℂ` within `6 ε r` of `c` has real coordinates in the square of radius `7 ε r`
 about `σ`. -/
@@ -543,32 +552,33 @@ end Neck
 
 section Identity
 
-variable {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-
 /-- **No energy is created in a level of a bubble tree.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.IsBubbleLevel.tendsto_setIntegral_ball_add_sum`, let the maps `uₙ` solve the
-Floer equation on the discs `B_{εₙ ρ}(sₙ + εₙ w₀)` for structures `J(z, x)` tamed by `ω` on `V`,
-and let the rescalings `w ↦ uₙ(sₙ + εₙ w)` concentrate a mass `m` at `w₀`: for small `r > 0` the
-energies of `uₙ` over the discs `B_{εₙ r}(sₙ + εₙ w₀)` converge to `m + g r`, with `g r → 0` as
-`r → 0⁺`. Then the area of the sphere `v` of the level plus the masses of its bubbling points is at
-most `m`. -/
-theorem IsBubbleLevel.integral_add_sum_le (hω : ω.IsNondegenerate)
-    (h : IsBubbleLevel ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e u s ε w₀ ε' s' Z v q m' a)
-    (he : Continuous e) (he_inj : Injective e) {V : Set (ℝ × ℝ)} (hV : IsOpen V)
-    (hXs : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α Ks)
-      (V ×ˢ (extChartAt I α).target))
-    (hXt : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α Kt)
-      (V ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z ∈ V, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
-    {m ε₀ ρ : ℝ} {z₀ : ℝ × ℝ} {g : ℝ → ℝ} (hz₀ : z₀ ∈ V) (hε : ∀ᶠ n in atTop, 0 < ε n)
-    (hε₀ : Tendsto ε atTop (𝓝 ε₀)) (hsw : Tendsto (fun n ↦ s n + ε n • w₀) atTop (𝓝 z₀))
-    (hρ : 0 < ρ) (hBV : ∀ᶠ n in atTop, ball (s n + ε n • w₀) (ε n * ρ) ⊆ V)
+Floer equation for the data at `pₙ` on the discs `B_{εₙ ρ}(sₙ + εₙ w₀)`, for structures `Jₙ(z, x)`
+tamed by `ω` there, and let the rescalings `w ↦ uₙ(sₙ + εₙ w)` concentrate a mass `m` at `w₀`: for
+small `r > 0` the energies of `uₙ` over the discs `B_{εₙ r}(sₙ + εₙ w₀)` converge to `m + g r`,
+with `g r → 0` as `r → 0⁺`. Then the area of the sphere `v` of the level plus the masses of its
+bubbling points is at most `m`. -/
+theorem IsBubbleLevel.integral_add_sum_le (hω : ω.IsNondegenerate) {Ks Kt : P → ℝ × ℝ → M → ℝ}
+    {p : ℕ → P} {J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (h : IsBubbleLevel ω (fun n ↦ Ks (p n)) (fun n ↦ Kt (p n)) J₀ e u s ε w₀ ε' s' Z v q m' a)
+    (he : Continuous e) (he_inj : Injective e) {W : Set (P × (ℝ × ℝ))} (hW : IsOpen W)
+    (hXs : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
+      (W ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
+      (W ×ˢ (extChartAt I α).target))
+    {p₀ : P} {m ε₀ ρ : ℝ} {z₀ : ℝ × ℝ} {g : ℝ → ℝ} (hp : Tendsto p atTop (𝓝 p₀))
+    (hz₀ : (p₀, z₀) ∈ W) (hε : ∀ᶠ n in atTop, 0 < ε n) (hε₀ : Tendsto ε atTop (𝓝 ε₀))
+    (hsw : Tendsto (fun n ↦ s n + ε n • w₀) atTop (𝓝 z₀)) (hρ : 0 < ρ)
+    (hBW : ∀ᶠ n in atTop, ∀ y ∈ ball (s n + ε n • w₀) (ε n * ρ), (p n, y) ∈ W)
     (hu : ∀ᶠ n in atTop, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u n) (ball (s n + ε n • w₀) (ε n * ρ)))
+    (hJt : ∀ᶠ n in atTop, ∀ y ∈ ball (s n + ε n • w₀) (ε n * ρ), ∀ x,
+      (hω.symplecticFormAt x).Tames (J n y x))
     (hfl : ∀ᶠ n in atTop, ∀ y ∈ ball (s n + ε n • w₀) (ε n * ρ),
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u n y))
-        (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap)
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J n y (u n y))
+        (ω.perturbedMFDeriv (Ks (p n)) (Kt (p n)) (u n) y).toLinearMap)
     (hm : ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball (s n + ε n • w₀) (ε n * r),
-      ω.floerEnergyDensity Ks Kt (u n) y) atTop (𝓝 (m + g r)))
+      ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) y) atTop (𝓝 (m + g r)))
     (hg : Tendsto g (𝓝[>] 0) (𝓝 0)) :
     (∫ y, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y) + ∑ z ∈ Z, m' z ≤ m := by
   obtain ⟨R₀, hR₀⟩ := Z.finite_toSet.isBounded.subset_ball 0
@@ -577,20 +587,24 @@ theorem IsBubbleLevel.integral_add_sum_le (hω : ω.IsNondegenerate)
     ((eventually_ge_atTop R₀).mono fun R hR ↦ ge_of_tendsto (by simpa using hg.const_add m) ?_)
   -- For small `r`, the composed discs `B_{κₙ R}(cₙ)` eventually lie in the discs of the parent.
   filter_upwards [hm, Ioo_mem_nhdsGT hρ] with r hr hr'
-  refine le_of_tendsto_of_tendsto (h.tendsto_setIntegral_ball_add_sum he he_inj hV hXs hXt hz₀ hε
-    hε₀ hsw hρ hBV hu (hR₀.trans (ball_subset_ball hR))) hr ?_
-  filter_upwards [h.eventually_closedBall_subset_ball hε R hr'.1, hε, hBV, hu, hfl]
-    with n hsubn hεn hBVn hun hfln
+  refine le_of_tendsto_of_tendsto (h.tendsto_setIntegral_ball_add_sum he he_inj hW hXs hXt hp hz₀
+    hε hε₀ hsw hρ hBW hu (hR₀.trans (ball_subset_ball hR))) hr ?_
+  filter_upwards [h.eventually_closedBall_subset_ball hε R hr'.1, hε, hBW, hu, hJt, hfl]
+    with n hsubn hεn hBWn hun hJtn hfln
   have hcb : closedBall (s n + ε n • w₀) (ε n * r) ⊆ ball (s n + ε n • w₀) (ε n * ρ) :=
     closedBall_subset_ball (mul_lt_mul_of_pos_left hr'.2 hεn)
   have hcn := ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt isOpen_ball hun
-    (fun α ↦ (hXs α).mono (prod_mono hBVn subset_rfl))
-    (fun α ↦ (hXt α).mono (prod_mono hBVn subset_rfl))
+    (fun α ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXs α)
+      fun y hy ↦ ⟨hBWn y.1 hy.1, hy.2⟩)
+    (fun α ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXt α)
+      fun y hy ↦ ⟨hBWn y.1 hy.1, hy.2⟩)
   exact hω.setIntegral_floerEnergyDensity_mono_set (ball_subset_closedBall.trans hsubn)
     (((hcn.mono hcb).integrableOn_compact (isCompact_closedBall _ _)).mono_set
-      ball_subset_closedBall) (J := fun z ↦ J z (u n z))
-    (fun z hz ↦ hJt _ (hBVn (hcb (ball_subset_closedBall hz))) _)
+      ball_subset_closedBall) (J := fun z ↦ J n z (u n z))
+    (fun z hz ↦ hJtn _ (hcb (ball_subset_closedBall hz)) _)
     (fun z hz ↦ hfln z (hcb (ball_subset_closedBall hz)))
+
+variable {Ks Kt : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The discs of the parent through the neck.** Let `C` and `δ` be the constants of the neck
@@ -694,10 +708,6 @@ private theorem le_add_add_mul_of_forall_eventually_le {E : ℕ → Set (ℝ × 
             E n (ball (s n + ε n • w₀) (ε n * r / 2))) + (3 * (ε n * r)) ^ 2))
     (hη : 0 < η) (hηδ : 2 * η < a + δ - m) :
     m ≤ A + S₀ + (2 + 5 * max C 0) * η := by
-  have hscale (k : ℝ) (hk : 0 < k) : Tendsto (fun r : ℝ ↦ k * r) (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨by
-      simpa using tendsto_nhdsWithin_of_tendsto_nhds ((continuous_const_mul k).tendsto 0),
-      eventually_nhdsWithin_of_forall fun r hr ↦ mul_pos hk hr⟩
   -- A radius `R ≥ 8` with `R / 4 ≥ R₀` at which `F R`, `F (2 R)` and `F (R / 4)` are within `η` of
   -- `A`.
   have hd := Metric.tendsto_nhds.1 hAR η hη
@@ -712,8 +722,9 @@ private theorem le_add_add_mul_of_forall_eventually_le {E : ℕ → Set (ℝ × 
     nhdsWithin_le_nhds (((by fun_prop : Continuous fun r : ℝ ↦ (3 * (ε₀ * r)) ^ 2).tendsto
       0).eventually (gt_mem_nhds (by simpa using lt_min hδ hη)))
   obtain ⟨r, ⟨⟨⟨⟨⟨hr1, hr2⟩, hr5⟩, hr7⟩, hrρ⟩, hr3⟩, hr0⟩ := ((((((hG.and
-    ((hscale 2⁻¹ (by norm_num)).eventually hG)).and ((hscale 5 (by norm_num)).eventually hG)).and
-    ((hscale 7 (by norm_num)).eventually hG)).and
+    (eventually_nhdsGT_zero_mul_left (by norm_num : (0 : ℝ) < 2⁻¹) hG)).and
+    (eventually_nhdsGT_zero_mul_left (by norm_num : (0 : ℝ) < 5) hG)).and
+    (eventually_nhdsGT_zero_mul_left (by norm_num : (0 : ℝ) < 7) hG)).and
     (Ioo_mem_nhdsGT (by positivity : 0 < ρ / 7))).and hsq).and self_mem_nhdsWithin).exists
   -- Normalise the bounds `dist _ A < η` and `g _ ∈ ball 0 η` to `|_| < η`.
   simp only [id, Real.dist_eq, sub_zero] at hR1 hR2 hR4 hr1 hr2 hr5 hr7
@@ -804,10 +815,19 @@ theorem IsNondegenerate.exists_pos_forall_eq_integral_add_sum_of_isBubbleLevel
     hBD.mono fun n hn ↦ hn.trans hDV
   have hu₁ : ∀ᶠ n in atTop, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u n) (ball (s n + ε n • w₀) (ε n * ρ)) :=
     hu.mono fun n hn ↦ hn.of_le (by norm_num)
+  -- The fixed data are the family over the one-point space of parameters `Unit`.
+  have hX₁ {K : ℝ × ℝ → M → ℝ} (hK : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α K)
+      (V ×ˢ (extChartAt I α).target)) (α : M) :=
+    continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const (R := Unit) (hK α).continuousOn
+      (T := (univ ×ˢ V) ×ˢ (extChartAt I α).target) fun _ hq ↦ ⟨hq.1.2, hq.2⟩
+  have hBW : ∀ᶠ n in atTop, ∀ y ∈ ball (s n + ε n • w₀) (ε n * ρ),
+      (((), y) : Unit × (ℝ × ℝ)) ∈ univ ×ˢ V :=
+    hBV.mono fun n hn y hy ↦ ⟨trivial, hn hy⟩
   -- Lower bound: no energy is created.
-  refine le_antisymm ?_ (h.integral_add_sum_le hω he_cont he_inj hV
-    (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hJt hz₀ hε hε₀ hsw hρ hBV hu₁
-    hfl hm hg)
+  refine le_antisymm ?_ (h.integral_add_sum_le (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt)
+    (p := fun _ ↦ ()) (J := fun _ ↦ J) hω he_cont he_inj (isOpen_univ.prod hV) (hX₁ hXs)
+    (hX₁ hXt) tendsto_const_nhds ⟨trivial, hz₀⟩ hε hε₀ hsw hρ hBW hu₁
+    (hBV.mono fun n hn y hy x ↦ hJt y (hn hy) x) hfl hm hg)
   -- Upper bound: no energy is lost in the neck to the parent, up to any `η > 0`.
   obtain ⟨R₀, hR₀⟩ : ∃ R₀, (↑Z : Set (ℝ × ℝ)) ⊆ ball 0 R₀ := Z.finite_toSet.isBounded.subset_ball 0
   have hcont : ∀ᶠ n in atTop, ContinuousOn (ω.floerEnergyDensity Ks Kt (u n))
@@ -819,9 +839,9 @@ theorem IsNondegenerate.exists_pos_forall_eq_integral_add_sum_of_isBubbleLevel
   have hup (η : ℝ) (hη : 0 < η) (hηδ : 2 * η < a + δ - m) :=
     le_add_add_mul_of_forall_eventually_le
       (E := fun n S ↦ ∫ y in S, ω.floerEnergyDensity Ks Kt (u n) y)
-      (fun R hR ↦ h.tendsto_setIntegral_ball_add_sum he_cont he_inj hV
-        (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hz₀ hε hε₀ hsw hρ hBV hu₁
-        (hR₀.trans (ball_subset_ball hR)))
+      (fun R hR ↦ h.tendsto_setIntegral_ball_add_sum (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt)
+        (p := fun _ ↦ ()) he_cont he_inj (isOpen_univ.prod hV) (hX₁ hXs) (hX₁ hXt)
+        tendsto_const_nhds ⟨trivial, hz₀⟩ hε hε₀ hsw hρ hBW hu₁ (hR₀.trans (ball_subset_ball hR)))
       ((aecover_ball (x := 0) tendsto_id).integral_tendsto_of_countably_generated h.integrable)
       hm hg hε₀
       (tendsto_nhds_of_tendsto_nhdsWithin h.tendsto_scale) hρ hδ
