@@ -32,7 +32,7 @@ A simplicial isomorphism is a relabeling along a vertex bijection, so it is PL
 coordinates its realization homeomorphism is precomposition with the inverse vertex map
 (`PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_coe`), a continuous linear map,
 so it and its inverse are piecewise affine on the realized polyhedra
-(`PreAbstractSimplicialComplex.SimplicialMap.isPiecewiseAffineOn_realizationHomeomorph`).
+(`PreAbstractSimplicialComplex.SimplicialMap.exists_isPiecewiseAffineOn_realizationHomeomorph`).
 
 The coordinate transport uses `relabelingHomeomorph` and its extension and restriction
 formulas, together with `TauCeti.IsPLOn.comp`.
@@ -272,7 +272,7 @@ realization of a simplicial isomorphism and its inverse are piecewise affine on 
 polyhedra: they are the restrictions of the continuous linear maps of precomposition with the
 inverse vertex maps (`realizationHomeomorph_coe`), so they are affine on each simplex, and in
 fact globally. The complexes need not be finite. -/
-theorem isPiecewiseAffineOn_realizationHomeomorph :
+theorem exists_isPiecewiseAffineOn_realizationHomeomorph :
     ∃ F : (α → ℝ) → (β → ℝ), ∃ G : (β → ℝ) → (α → ℝ),
       IsPiecewiseAffineOn F (range fun x : Realization K => (x.val : α → ℝ)) ∧
       IsPiecewiseAffineOn G (range fun y : Realization L => (y.val : β → ℝ)) ∧
