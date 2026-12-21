@@ -12,9 +12,8 @@ import Mathlib.Analysis.Calculus.LogDerivUniformlyOn
 import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
-import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecificLimits.Normed
-import TauCeti.Data.Int.Cast.Divisibility
+import TauCeti.Data.ZMod.Divisibility
 import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
 
 /-!
@@ -44,7 +43,7 @@ whose constant term is `-B₂(α)/2`
 Mathlib's level-one analogue for the Dedekind eta function and `E₂`,
 `ModularForm.logDeriv_eta_eq_E2` (`Mathlib/NumberTheory/ModularForms/DedekindEta.lean`), whose
 corollary `ModularForm.deriv_eta_eq_E2_mul_eta` is the model for
-`TauCeti.ModularForm.deriv_siegelFunction_eq_katoEisensteinF2_mul`.
+`TauCeti.ModularForm.deriv_siegelFunction_eq_katoEisensteinF2_mul_siegelFunction`.
 
 ## Main results
 
@@ -53,8 +52,8 @@ corollary `ModularForm.deriv_eta_eq_E2_mul_eta` is the model for
   representatives of `a`; at `a = 0` both sides vanish.
 * `TauCeti.ModularForm.logDeriv_siegelFunction_intCast_eq_katoEisensteinF2`: the same identity for
   any integral lift `b` of `a`.
-* `TauCeti.ModularForm.deriv_siegelFunction_eq_katoEisensteinF2_mul`: the same identity as
-  `g_(a/N)' = -2πi F^(2)_(a/N) g_(a/N)`.
+* `TauCeti.ModularForm.deriv_siegelFunction_eq_katoEisensteinF2_mul_siegelFunction`: the same
+  identity as `g_(a/N)' = -2πi F^(2)_(a/N) g_(a/N)`.
 
 ## References
 
@@ -347,7 +346,7 @@ theorem logDeriv_siegelFunction_eq_katoEisensteinF2 (a : Fin 2 → ZMod N) (τ :
   set r : Fin 2 → ℝ := fun i ↦ ((a i).val : ℝ) / N with hr_def
   have h0 : 0 ≤ r 0 := by positivity
   have h1 : r 0 < 1 := (div_lt_one hN).mpr (mod_cast (a 0).val_lt)
-  have hr := ZMod.fun_val_div_natCast_ne_fun_cast (K := ℝ) ha
+  have hr := ZMod.fun_val_div_natCast_ne_fun_intCast (K := ℝ) ha
   -- the two Lambert families converge, at the rational indices `(a₀ / N, a₁ / N)` and
   -- `((N - a₀) / N, -a₁ / N)`
   have hP0 : r 0 = (((a 0).val : ℕ) : ℝ) / N := rfl
@@ -402,7 +401,7 @@ theorem logDeriv_siegelFunction_intCast_eq_katoEisensteinF2 (b : Fin 2 → ℤ) 
 /-- **Kato's `dlog g = -F^(2)`, differentiated form.** For a torsion index
 `(α, β) = (a₀ / N, a₁ / N)` with `0 ≤ a₀, a₁ < N`, `g_(α,β)' = -2πi F^(2)_(α,β) g_(α,β)` on the
 upper half-plane. -/
-theorem deriv_siegelFunction_eq_katoEisensteinF2_mul (a : Fin 2 → ZMod N) (τ : ℍ) :
+theorem deriv_siegelFunction_eq_katoEisensteinF2_mul_siegelFunction (a : Fin 2 → ZMod N) (τ : ℍ) :
     deriv (siegelFunction fun i ↦ ((a i).val : ℝ) / N) τ =
       -(2 * π * I) * EisensteinSeries.katoEisensteinF2 a τ *
         siegelFunction (fun i ↦ ((a i).val : ℝ) / N) τ := by
@@ -410,6 +409,6 @@ theorem deriv_siegelFunction_eq_katoEisensteinF2_mul (a : Fin 2 → ZMod N) (τ 
   · simp [← Pi.zero_def]
   rw [← logDeriv_siegelFunction_eq_katoEisensteinF2, logDeriv_apply,
     div_mul_cancel₀ _
-      (siegelFunction_ne_zero (ZMod.fun_val_div_natCast_ne_fun_cast ha) τ.coe_im_pos)]
+      (siegelFunction_ne_zero (ZMod.fun_val_div_natCast_ne_fun_intCast ha) τ.coe_im_pos)]
 
 end TauCeti.ModularForm
