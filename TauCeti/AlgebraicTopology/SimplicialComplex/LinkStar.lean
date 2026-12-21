@@ -76,6 +76,10 @@ the link of a simplex need not contain every vertex even when `K` does.
   For closed stars, it suffices to separate starred vertices from vertices used by `K`;
   distinct vertices outside the starred set may have the same image.
 * monotonicity of all three constructions in `K`.
+* `PreAbstractSimplicialComplex.closedStar_eq_inf_of_isFullAt` and `link_eq_inf_of_isFullAt`:
+  in a subcomplex `P ≤ K` full at a vertex `v` (`PreAbstractSimplicialComplex.IsFullAt`), the
+  closed star and link of any face of `P` through `v` are those in `K` intersected with `P`.
+  Without fullness this fails, already for the two endpoints of an edge.
 -/
 
 public section
@@ -526,6 +530,38 @@ theorem isCone_deletion (h : IsCone K v) (hσ : σ.Nonempty) (hv : v ∉ σ) :
       hω.2 ((Finset.subset_insert_iff_of_notMem hv).mp hsub)⟩
 
 end IsCone
+
+section IsFullAt
+
+variable {v : ι}
+
+/-- **The closed star of a face in a subcomplex.** If `P ≤ K` is full at a vertex `v` of the
+face `σ` of `P`, the closed star of `σ` in `P` is the part of the closed star of `σ` in `K` lying
+in `P`.
+
+Fullness cannot be dropped. Let `K` be the edge `{a, b}` with its two vertices, and `P` the two
+vertices `{a}` and `{b}` alone. Then `{b}` lies in `P` and in the closed star of `a` in `K`, but
+not in the closed star of `a` in `P`, which is just `{a}`. -/
+theorem closedStar_eq_inf_of_isFullAt {P : PreAbstractSimplicialComplex ι} (hPK : P ≤ K)
+    (hfull : IsFullAt P K v) (hσ : σ ∈ P) (hvσ : v ∈ σ) :
+    closedStar P σ = closedStar K σ ⊓ P := by
+  refine le_antisymm (le_inf (closedStar_mono hPK) closedStar_le) fun ρ hρ => ?_
+  obtain ⟨hρK, hρP⟩ := mem_inf.mp hρ
+  exact mem_closedStar.mpr ⟨hρP, hfull.union_mem hσ hvσ hρP (mem_closedStar.mp hρK).2⟩
+
+/-- **The link of a face in a subcomplex.** If `P ≤ K` is full at a vertex `v` of the face `σ` of
+`P`, the link of `σ` in `P` is the part of the link of `σ` in `K` lying in `P`. The edge `{a, b}`
+and its two vertices show again that fullness is needed: `{b}` lies in the link of `a` in `K`
+and in `P`, but the link of `a` in `P` is void. -/
+theorem link_eq_inf_of_isFullAt {P : PreAbstractSimplicialComplex ι} (hPK : P ≤ K)
+    (hfull : IsFullAt P K v) (hσ : σ ∈ P) (hvσ : v ∈ σ) :
+    link P σ = link K σ ⊓ P := by
+  refine le_antisymm (le_inf (link_mono hPK) link_le) fun ρ hρ => ?_
+  obtain ⟨hρK, hρP⟩ := mem_inf.mp hρ
+  obtain ⟨-, hdis, hρσ⟩ := mem_link.mp hρK
+  exact mem_link.mpr ⟨hρP, hdis, hfull.union_mem hσ hvσ hρP hρσ⟩
+
+end IsFullAt
 
 end PreAbstractSimplicialComplex
 
