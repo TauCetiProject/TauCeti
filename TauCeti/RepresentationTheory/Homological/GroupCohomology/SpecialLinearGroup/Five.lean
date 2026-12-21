@@ -14,6 +14,8 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.TriangleGroup.ProjectiveSpecialLinear
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Sylow
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
@@ -57,10 +59,9 @@ variable (k : Type*) [CommRing k] [Algebra (ZMod 5) k]
 private noncomputable def triangleAd : Representation k (TriangleGroup 2 3 5) (adSpace k) :=
   let ρ := adZeroRepresentation (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k)
   let _ : IsTrivial (ρ.comp (Subgroup.center SL(2, ZMod 5)).subtype) :=
-    ⟨fun g ↦ by
-      refine LinearMap.ext fun W ↦ Subtype.ext ?_
-      rcases SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one.mp g.property with h | h <;>
-        simp [ρ, h]⟩
+    ⟨fun g ↦ adZeroRepresentation_eq_one_of_mem_center _
+      ((SpecialLinearGroup.toGL_mem_center_iff _).2
+        (TauCeti.SpecialLinear.map_center_le_comap_center 2 (algebraMap (ZMod 5) k) g.property))⟩
   (ρ.ofQuotient (Subgroup.center SL(2, ZMod 5))).comp equivPSLTwoFive.toMonoidHom
 
 private theorem triangleAd_symm_apply (g : SL(2, ZMod 5)) (W : adSpace k) :
@@ -187,7 +188,7 @@ theorem bijective_map_subtype_adZeroRepresentation_of_card_eq_five
   · intro v
     rw [← Nat.cast_smul_eq_nsmul k, ← map_natCast (algebraMap (ZMod 5) k),
       CharP.cast_eq_zero, map_zero, zero_smul]
-  · rw [H.index_SL_fin_two_zmod_of_natCard_eq hH]
+  · rw [H.index_SL_fin_two_of_natCard_eq (by simpa using hH), Nat.card_zmod]
     decide
   · obtain ⟨s, rfl⟩ := H.exists_zpowers_conj_transvection_eq_of_natCard_eq hH
     intro ξ

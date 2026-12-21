@@ -107,14 +107,17 @@ def y : TriangleGroup a b c := PresentedGroup.of 1
 def z : TriangleGroup a b c := PresentedGroup.of 2
 
 /-- The image of the first free generator in `Δ(a, b, c)` is `x`. -/
+@[simp]
 theorem mk_of_zero : PresentedGroup.mk (triangleRelators a b c) (of 0) = x a b c := by
   rw [x, PresentedGroup.of]
 
 /-- The image of the second free generator in `Δ(a, b, c)` is `y`. -/
+@[simp]
 theorem mk_of_one : PresentedGroup.mk (triangleRelators a b c) (of 1) = y a b c := by
   rw [y, PresentedGroup.of]
 
 /-- The image of the third free generator in `Δ(a, b, c)` is `z`. -/
+@[simp]
 theorem mk_of_two : PresentedGroup.mk (triangleRelators a b c) (of 2) = z a b c := by
   rw [z, PresentedGroup.of]
 

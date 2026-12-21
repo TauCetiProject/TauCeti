@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.ZMod
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 
 /-!
@@ -37,14 +38,11 @@ private def icosahedralPSLHom : TriangleGroup 2 3 5 →* PSL(2, ZMod 5) :=
   let Y : SL(2, ZMod 5) := .mk !![1, 1; -1, 0] (by simp)
   lift (X : PSL(2, ZMod 5)) (Y : PSL(2, ZMod 5)) (upperRightHom 1)
     (by
-      have hx : X ^ 2 = -1 := by
-        apply Subtype.ext
-        simp [X, pow_two, one_fin_two]
+      have hx : X ^ 2 = -1 := SpecialLinearGroup.sq_eq_neg_one_of_trace_eq_zero (by simp [X])
       rw [← QuotientGroup.mk_pow, hx, mk_neg, QuotientGroup.mk_one])
     (by
-      have hy : Y ^ 3 = -1 := by
-        apply Subtype.ext
-        simp [Y, pow_succ, one_fin_two]
+      have hy : Y ^ 3 = -1 :=
+        SpecialLinearGroup.pow_three_eq_neg_one_of_trace_eq_one (by simp [Y])
       rw [← QuotientGroup.mk_pow, hy, mk_neg, QuotientGroup.mk_one])
     (AddChar.pow_char_eq_one (R := ZMod 5) 5 upperRightHom 1)
     (by
