@@ -14,8 +14,8 @@ import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 /-!
 # Integral Weil numbers
 
-Being a Weil `q`-number and being an algebraic integer are independent conditions: `q⁻¹` is a Weil
-`q`-number of weight `-2` that is not integral, and `2` is an algebraic integer that is a Weil
+Being a Weil `q`-number and being an algebraic integer are independent conditions: `2⁻¹` is a Weil
+`2`-number of weight `-2` that is not integral, and `2` is an algebraic integer that is a Weil
 `3`-number of no weight. This file proves how the two interact. Let `α` be a Weil `q`-number of
 weight `n`.
 
@@ -44,8 +44,8 @@ of unity: integrality cannot be dropped from Kronecker's theorem.
   weight `0` is a root of unity.
 * `TauCeti.isOfFinOrder_iff_isWeilNumber_zero_and_isIntegral`: for `1 < q`, the roots of unity are
   exactly the integral Weil `q`-numbers of weight `0`.
-* `TauCeti.nonneg_of_mem_weightMultiset`, `TauCeti.IsPure.nonneg_of_isIntegral`: an endomorphism
-  whose characteristic roots are algebraic integers has nonnegative weights.
+* `TauCeti.nonneg_of_mem_weightMultiset_of_isIntegral`, `TauCeti.IsPure.nonneg_of_isIntegral`: an
+  endomorphism whose characteristic roots are algebraic integers has nonnegative weights.
 
 ## References
 
@@ -79,13 +79,17 @@ theorem abs_coeff_zero_minpoly (h : IsWeilNumber q n α) :
     · rw [Multiset.card_map, IsAlgClosed.card_aroots_eq_natDegree]
     · simp only [Multiset.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
       exact fun z hz ↦ h.norm_eq_of_mem_aroots hz
-  have hcoeff : ((minpoly ℚ α).coeff 0 : ℂ) = ((minpoly ℚ α).map (algebraMap ℚ ℂ)).coeff 0 := by
+  -- The constant coefficient, read in `ℂ`.
+  have hcoeff : |((minpoly ℚ α).coeff 0 : ℝ)| =
+      ‖((minpoly ℚ α).map (algebraMap ℚ ℂ)).coeff 0‖ := by
     simp [coeff_map]
-  rw [← Real.norm_eq_abs, ← Complex.norm_real, Complex.ofReal_ratCast, hcoeff,
-    (IsAlgClosed.splits _).coeff_zero_eq_prod_roots_of_monic (hm.map _), norm_mul,
-    Multiset.norm_prod, ← aroots_def, hroots]
-  simp only [norm_pow, norm_neg, norm_one, one_pow, one_mul, Multiset.prod_replicate]
-  rw [← Real.rpow_mul_natCast h.pos.le]
+  -- The constant coefficient of a monic split polynomial is, up to sign, the product of its roots.
+  have hprod : ‖((minpoly ℚ α).map (algebraMap ℚ ℂ)).coeff 0‖ =
+      (((minpoly ℚ α).aroots ℂ).map (‖·‖)).prod := by
+    rw [(IsAlgClosed.splits _).coeff_zero_eq_prod_roots_of_monic (hm.map _), norm_mul,
+      Multiset.norm_prod, aroots_def]
+    simp
+  rw [hcoeff, hprod, hroots, Multiset.prod_replicate, ← Real.rpow_mul_natCast h.pos.le]
   congr 1
   ring
 
@@ -158,12 +162,16 @@ theorem weilWeight_nonneg_of_isIntegral (hα : IsIntegral ℤ α) : 0 ≤ weilWe
 section Endomorphism
 
 variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V] {F : End K V}
-  {Ω : Type*} [Field Ω] [IsAlgClosed Ω] [Algebra K Ω] [Algebra ℚ Ω]
+  {Ω : Type*} [Field Ω] [IsAlgClosed Ω] [Algebra K Ω]
 
 /-- If every root of the characteristic polynomial of `F` in an algebraically closed field `Ω` is
 an algebraic integer, every weight of `F` is nonnegative. -/
-theorem nonneg_of_mem_weightMultiset (hF : ∀ α ∈ F.charpoly.aroots Ω, IsIntegral ℤ α)
-    (hn : n ∈ weightMultiset q F) : 0 ≤ n := by
+theorem nonneg_of_mem_weightMultiset_of_isIntegral
+    (hF : ∀ α ∈ F.charpoly.aroots Ω, IsIntegral ℤ α) (hn : n ∈ weightMultiset q F) : 0 ≤ n := by
+  -- `Ω` has characteristic zero, as it contains `K`; its `ℚ`-algebra structure is unique.
+  have : CharZero K := algebraRat.charZero K
+  have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
+  let : Algebra ℚ Ω := DivisionRing.toRatAlgebra
   rw [weightMultiset_eq_map_aroots Ω, Multiset.mem_map] at hn
   obtain ⟨α, hα, rfl⟩ := hn
   exact weilWeight_nonneg_of_isIntegral (hF α hα)
@@ -172,6 +180,10 @@ theorem nonneg_of_mem_weightMultiset (hF : ∀ α ∈ F.charpoly.aroots Ω, IsIn
 an algebraically closed field `Ω` are algebraic integers has `n ≥ 0`. -/
 theorem IsPure.nonneg_of_isIntegral [Nontrivial V] (h : IsPure q n F)
     (hF : ∀ α ∈ F.charpoly.aroots Ω, IsIntegral ℤ α) : 0 ≤ n := by
+  -- As above, `Ω` has characteristic zero and a unique `ℚ`-algebra structure.
+  have : CharZero K := algebraRat.charZero K
+  have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
+  let : Algebra ℚ Ω := DivisionRing.toRatAlgebra
   obtain ⟨α, hα⟩ := Multiset.card_pos_iff_exists_mem.mp
     ((F.card_aroots_charpoly Ω).symm ▸ finrank_pos)
   exact (h.isWeilNumber_of_mem_aroots hα).nonneg_of_isIntegral (hF α hα)
