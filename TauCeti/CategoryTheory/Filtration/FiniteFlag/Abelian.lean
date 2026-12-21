@@ -62,8 +62,8 @@ theorem existsUnique_hom_of_isUpperSet (Θ : I → C)
       (fun j : s ↦ Θ j)) S.X₁)
     (h₃ : (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj
       (fun j : ↥sᶜ ↦ Θ j)) T.X₃) (f : S.X₂ ⟶ T.X₂) : ∃! φ : S ⟶ T, φ.τ₂ = f := by
-  refine (IsKernelCokernelPair.of_shortExact hS).existsUnique_hom_of_comp_eq_zero
-    (IsKernelCokernelPair.of_shortExact hT) f (h₁.hom_eq_zero_of_factors h₃ ?_ _)
+  refine existsUnique_hom_of_hasFiniteFlag ((abelian_conflation _).mpr hS)
+    ((abelian_conflation _).mpr hT) h₁ h₃ ?_ f
   rintro _ _ ⟨i⟩ ⟨j⟩
   exact ho i j fun hij ↦ j.property (hs hij i.property)
 

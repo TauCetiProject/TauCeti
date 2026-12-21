@@ -13,7 +13,8 @@ public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 If extensions with quotient in `P` and kernel in `Q` split, a flag with factors in
 either class can be arranged with all the `P` factors in a subobject and all the
 `Q` factors in the quotient. The proof uses the Noether conflations twice, avoiding
-a choice of ordering of the individual factors.
+a choice of ordering of the individual factors. If all maps from `P` to `Q`
+vanish, the separation is functorial.
 
 This gives the separation step of J. E. Pérez Terrazas, *A note on homological systems*,
 arXiv:2105.02355 (2021), Propositions 0.6–0.7, for any exact structure.
@@ -103,5 +104,16 @@ theorem hasFiniteFlag.exists_conflation_of_sup (hX : E.hasFiniteFlag (P ⊔ Q) X
         (E.le_hasFiniteFlag P _ hP), hB⟩
     · exact ⟨A, D, _, c, hc, h₁, hA, (E.isExtensionClosed_hasFiniteFlag Q).prop_X₂ h₂ hB
         (E.le_hasFiniteFlag Q _ hQ)⟩
+
+/-- Every map of middle terms extends uniquely to a morphism of conflations
+when the source kernel is filtered by `P`, the target quotient is filtered by
+`Q`, and all maps from `P` factors to `Q` factors vanish. -/
+theorem existsUnique_hom_of_hasFiniteFlag {S T : ShortComplex C}
+    (hS : E.Conflation S) (hT : E.Conflation T)
+    (h₁ : E.hasFiniteFlag P S.X₁) (h₃ : E.hasFiniteFlag Q T.X₃)
+    (ho : ∀ ⦃A B : C⦄, P A → Q B → ∀ f : A ⟶ B, f = 0)
+    (f : S.X₂ ⟶ T.X₂) : ∃! φ : S ⟶ T, φ.τ₂ = f :=
+  (E.isKernelCokernelPair _ hS).existsUnique_hom_of_comp_eq_zero
+    (E.isKernelCokernelPair _ hT) f (h₁.hom_eq_zero_of_factors h₃ ho _)
 
 end TauCeti.ExactStructure
