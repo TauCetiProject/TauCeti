@@ -111,15 +111,8 @@ theorem inner_skewEndomorphism_apply_eq_neg_inner [CompleteSpace W] (ψ : W [⋀
 `0 ≤ C`, then the operator norm of the skew endomorphism of `ψ` is at most `C`. -/
 theorem norm_skewEndomorphism_le [CompleteSpace W] {ψ : W [⋀^Fin 2]→L[ℝ] ℝ} {C : ℝ}
     (hC : 0 ≤ C) (h : ∀ a c, |ψ ![a, c]| ≤ C * ‖a‖ * ‖c‖) : ‖ψ.skewEndomorphism‖ ≤ C := by
-  refine ContinuousLinearMap.opNorm_le_bound _ hC fun a ↦ ?_
-  -- `|K a|² = ψ(a, K a) ≤ C |a| |K a|`.
-  have h' : ‖ψ.skewEndomorphism a‖ * ‖ψ.skewEndomorphism a‖ ≤
-      C * ‖a‖ * ‖ψ.skewEndomorphism a‖ := by
-    rw [← real_inner_self_eq_norm_mul_norm, inner_skewEndomorphism_apply]
-    exact (le_abs_self _).trans (h _ _)
-  rcases (norm_nonneg (ψ.skewEndomorphism a)).eq_or_lt with h0 | h0
-  · rw [← h0]
-    positivity
-  · exact le_of_mul_le_mul_right h' h0
+  refine ContinuousLinearMap.opNorm_le_of_re_inner_le hC fun a c ha hc ↦ ?_
+  rw [RCLike.re_to_real, inner_skewEndomorphism_apply]
+  simpa [ha, hc] using (le_abs_self _).trans (h a c)
 
 end ContinuousAlternatingMap
