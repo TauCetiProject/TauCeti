@@ -441,8 +441,16 @@ theorem hasSheafify_of_hasWeakSheafify.{u', v'} (A : Type u') [Category.{v'} A]
     HasSheafify J A where
   isRightAdjoint := inferInstance
   isLeftExact := by
-    have : PreservesLimitsOfShape (Discrete.{max u v'} PEmpty) (presheafToSheaf J A) :=
+    -- Mathlib's `Reflective (sheafToPresheaf J A)` instance sets `L := presheafToSheaf J A`, so
+    -- `monadicLeftAdjoint (sheafToPresheaf J A)` reduces definitionally to `presheafToSheaf J A`.
+    have : PreservesLimitsOfShape (Discrete.{max u v'} PEmpty)
+        (monadicLeftAdjoint (sheafToPresheaf J A)) :=
       leftAdjoint_preservesTerminal_of_reflective (sheafToPresheaf J A)
+    have : PreservesLimitsOfShape (Discrete.{max u v'} PEmpty) (presheafToSheaf J A) :=
+      inferInstanceAs (PreservesLimitsOfShape (Discrete.{max u v'} PEmpty)
+        (monadicLeftAdjoint (sheafToPresheaf J A)))
+    -- Transport from `Discrete.{max u v'} PEmpty` to `Discrete PEmpty.{1}`, the universe expected
+    -- by `preservesFiniteLimits_of_preservesTerminal_and_pullbacks`.
     have : PreservesLimitsOfShape (Discrete PEmpty.{1}) (presheafToSheaf J A) :=
       preservesLimitsOfShape_of_equiv
         (Discrete.equivalence (Equiv.equivOfIsEmpty PEmpty.{max u v' + 1} PEmpty.{1}))
