@@ -34,10 +34,15 @@ universe u v w
 variable {A : Type u} {C : Type v} [CommRing A] [CommRing C] [Algebra A C]
 variable (P : Extension.{w} A C)
 
-/-- A formally smooth presentation with bijective cotangent complex presents a formally
-étale algebra. -/
-theorem formallyEtale_of_bijective_cotangentComplex [FormallySmooth A P.Ring]
-    (hbij : Function.Bijective P.cotangentComplex) : FormallyEtale A C := by
+/-- A formally smooth presentation presents a formally étale algebra exactly when its
+cotangent complex is bijective. -/
+theorem formallyEtale_iff_bijective_cotangentComplex [FormallySmooth A P.Ring] :
+    FormallyEtale A C ↔ Function.Bijective P.cotangentComplex := by
+  refine ⟨fun h ↦ ?_, fun hbij ↦ ?_⟩
+  · have : FormallyEtale A C := h
+    refine ⟨P.cotangentComplex_injective_iff.mpr inferInstance, ?_⟩
+    intro x
+    exact (P.exact_cotangentComplex_toKaehler x).mp (Subsingleton.elim _ _)
   have hSmooth : FormallySmooth A C := by
     rw [P.formallySmooth_iff_split_injection]
     exact ⟨(LinearEquiv.ofBijective P.cotangentComplex hbij).symm.toLinearMap, by
@@ -54,7 +59,7 @@ theorem formallyEtale_of_bijective_cotangentComplex [FormallySmooth A P.Ring]
 
 /-- If the differentials of generators of the kernel of a formally smooth extension form
 a basis of its relative cotangent space, the quotient is formally étale. -/
-theorem formallyEtale_of_cotangentSpaceBasis [FormallySmooth A P.Ring] {ι : Type*}
+theorem formallyEtale_of_span_eq_ker_of_basis_D [FormallySmooth A P.Ring] {ι : Type*}
     (b : ι → P.Ring) (hker : Ideal.span (Set.range b) = P.ker)
     (bas : Module.Basis ι C P.CotangentSpace)
     (hbas : ∀ i, bas i = (1 : C) ⊗ₜ[P.Ring] D A P.Ring (b i)) :
@@ -68,20 +73,15 @@ theorem formallyEtale_of_cotangentSpaceBasis [FormallySmooth A P.Ring] {ι : Typ
     apply bas.ext
     intro i
     simp [s, ← hbas]
-  have hsection (x : P.CotangentSpace) : P.cotangentComplex (s x) = x :=
-    DFunLike.congr_fun hright x
-  have hbij : Function.Bijective P.cotangentComplex := by
-    refine ⟨?_, fun x ↦ ⟨s x, hsection x⟩⟩
-    intro x y hxy
-    obtain ⟨x', rfl⟩ := hs x
-    obtain ⟨y', rfl⟩ := hs y
-    rw [hsection, hsection] at hxy
-    rw [hxy]
-  exact P.formallyEtale_of_bijective_cotangentComplex hbij
+  have hsection : Function.LeftInverse P.cotangentComplex s := DFunLike.congr_fun hright
+  have hbij : Function.Bijective P.cotangentComplex :=
+    ⟨(hsection.rightInverse_of_surjective hs).injective, hsection.surjective⟩
+  exact P.formallyEtale_iff_bijective_cotangentComplex.mpr hbij
 
 /-- In a formally smooth extension, a finite family of defining equations cuts out a formally
 étale quotient if their differentials generate a free cotangent space of the same rank. -/
-theorem formallyEtale_of_cotangentSpaceSpan [FormallySmooth A P.Ring] {ι : Type*} [Finite ι]
+theorem formallyEtale_of_span_eq_ker_of_span_D_eq_top [FormallySmooth A P.Ring] {ι : Type*}
+    [Finite ι]
     (b : ι → P.Ring) (hker : Ideal.span (Set.range b) = P.ker)
     (bas : Module.Basis ι C P.CotangentSpace)
     (hspan : Submodule.span C
@@ -93,7 +93,7 @@ theorem formallyEtale_of_cotangentSpaceSpan [FormallySmooth A P.Ring] {ι : Type
     rw [← LinearMap.range_eq_top, Module.Basis.constr_range]
     exact hspan
   let e := LinearEquiv.ofBijective f (OrzechProperty.bijective_of_surjective_endomorphism _ hsurj)
-  exact P.formallyEtale_of_cotangentSpaceBasis b hker (bas.map e) fun i ↦ by
+  exact P.formallyEtale_of_span_eq_ker_of_basis_D b hker (bas.map e) fun i ↦ by
     simp [e, f]
 
 end Algebra.Extension
