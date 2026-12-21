@@ -21,13 +21,17 @@ subgroup of `G(s)`, contained in the rational points `Γ_V`.
 
 Its elements are, up to rational Levi elements, the rational unipotent elements: every
 `γ ∈ P_D(E)` satisfies `γ m(a, g₀) = n(x₀⁻¹ c, b)` for some `a ∈ GL_p(E)`, `g₀ ∈ Γ_{V₀}` and
-matrices `c`, `b` over `E`. Together with the triviality of the intersection of the Levi elements
-with the unipotent elements, `m(a, g₀) = n(c, b)` only for `(a, g₀) = 1`, these are the conditions
-on the rational stabiliser of a line under which integrals over `Γ_V \ G(s)` of functions invariant
-under the unipotent radical unfold to Iwasawa coordinates.
+matrices `c`, `b` over `E`. Together with the discreteness of `P_D(E)` and the triviality of the
+intersection of the Levi elements with the unipotent elements, `m(a, g₀) = n(c, b)` only for
+`(a, g₀) = 1`, these supply the discreteness, decomposition and trivial-intersection hypotheses of
+`MeasureTheory.exists_integral_cutoffMeasure_iwasawa` for the rational parabolic subgroup of `D`.
+The cocompactness of the rational unipotent elements in the unipotent radical, which that unfolding
+also needs, is not proved here.
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.mem_rationalParabolic_iff` and
+  `TauCeti.IsotropicSplitting.rationalEmbedding_mem_rationalParabolic_iff`: membership in `P_D(E)`.
 * `TauCeti.IsotropicSplitting.rationalParabolic_le_rationalPoints`: `P_D(E) ⊆ Γ_V`, so `P_D(E)` is
   discrete.
 * `TauCeti.IsotropicSplitting.adelicLevi_mem_rationalParabolic` and
@@ -70,6 +74,19 @@ noncomputable def rationalParabolic : Subgroup (adelicUnitaryGroup E s) :=
 
 /-- The definition of `rationalParabolic`. -/
 theorem rationalParabolic_def : D.rationalParabolic = D.parabolic.map V.rationalEmbedding := (rfl)
+
+/-- An adelic unitary matrix lies in the rational parabolic subgroup exactly when it is the rational
+embedding of an element of the parabolic subgroup of `D` over `E`. -/
+theorem mem_rationalParabolic_iff {g : adelicUnitaryGroup E s} :
+    g ∈ D.rationalParabolic ↔ ∃ γ ∈ D.parabolic, V.rationalEmbedding γ = g := by
+  rw [rationalParabolic_def, Subgroup.mem_map]
+
+/-- The rational embedding of a unitary matrix of `V` lies in the rational parabolic subgroup
+exactly when the matrix lies in the parabolic subgroup of `D` over `E`. -/
+@[simp]
+theorem rationalEmbedding_mem_rationalParabolic_iff (γ : unitaryGroupOf V.gram) :
+    V.rationalEmbedding γ ∈ D.rationalParabolic ↔ γ ∈ D.parabolic := by
+  rw [rationalParabolic_def, Subgroup.mem_map_iff_mem V.rationalEmbedding_injective]
 
 /-- The rational parabolic subgroup consists of rational points. -/
 theorem rationalParabolic_le_rationalPoints : D.rationalParabolic ≤ V.rationalPoints := by
@@ -132,29 +149,20 @@ theorem eq_one_of_adelicLevi_eq_adelicUnipotent
     {c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]}
     {b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]}
     (h : D.adelicLevi x = D.adelicUnipotent hj c b) : x = 1 := by
-  -- In each component, the Levi element equals a unipotent element, so its diagonal blocks, which
-  -- are its parameters, are trivial.
+  -- In each component, the Levi element equals a unipotent element, so its parameters are trivial.
   have h_inf : (x.1.1, adelicUnitaryGroup.infinitePart E s₀ x.2) = 1 := by
     have h₁ := congrArg (fun g : adelicUnitaryGroup E s ↦
       (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1) h
     simp only [adelicLevi_fst, adelicUnipotent_fst] at h₁
-    calc _ = D.infiniteSplitting.diagonalBlocks ⟨_, D.infiniteSplitting.levi_mem_parabolic _⟩ :=
-          (D.infiniteSplitting.diagonalBlocks_levi _).symm
-      _ = D.infiniteSplitting.diagonalBlocks ⟨_, D.infiniteSplitting.unipotent_mem_parabolic
-          (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.1 b.1⟩ :=
-          congrArg _ (Subtype.ext (Subtype.ext h₁))
-      _ = 1 := D.infiniteSplitting.diagonalBlocks_unipotent _ _ _
+    exact D.infiniteSplitting.eq_one_of_levi_eq_unipotent
+      (Units.star_coe_map_eq_neg algebraMap_star_comm hj) (Subtype.ext h₁)
   have h_fin : (x.1.2, MulEquiv.subgroupCongr unitaryGroupOf_one.symm
       (adelicUnitaryGroup.finitePart E s₀ x.2)) = 1 := by
     have h₂ := congrArg (fun g : adelicUnitaryGroup E s ↦
       (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2) h
     simp only [adelicLevi_snd, adelicUnipotent_snd] at h₂
-    calc _ = D.finiteSplitting.diagonalBlocks ⟨_, D.finiteSplitting.levi_mem_parabolic _⟩ :=
-          (D.finiteSplitting.diagonalBlocks_levi _).symm
-      _ = D.finiteSplitting.diagonalBlocks ⟨_, D.finiteSplitting.unipotent_mem_parabolic
-          (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.2 b.2⟩ :=
-          congrArg _ (Subtype.ext (Subtype.ext h₂))
-      _ = 1 := D.finiteSplitting.diagonalBlocks_unipotent _ _ _
+    exact D.finiteSplitting.eq_one_of_levi_eq_unipotent
+      (Units.star_coe_map_eq_neg algebraMap_star_comm hj) (Subtype.ext h₂)
   rw [Prod.mk_eq_one] at h_inf h_fin
   rw [MulEquivClass.map_eq_one_iff] at h_fin
   refine Prod.ext (Prod.ext h_inf.1 h_fin.1) (Subtype.ext (Prod.ext ?_ ?_))
