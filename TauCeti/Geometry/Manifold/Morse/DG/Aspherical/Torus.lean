@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Aspherical.Prod
 public import TauCeti.Geometry.Manifold.Morse.DG.Circle.GroupAlgebra
 public import TauCeti.Geometry.Manifold.Morse.DG.Circle.Signed
+public import TauCeti.Geometry.Manifold.Morse.Examples.Circle.Torus
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.HigherHomotopy
 import TauCeti.Geometry.Manifold.Morse.DG.Circle.LoopChain
 
@@ -44,8 +45,7 @@ unstable manifolds and their product orientations.
   moreover `Y₁` is aspherical and `q₁` is the unique minimum of `f`, the Morse fibration
   comparison of every map `p : Z → Y₁ × S¹` whose Moore-path replacement ends in a CW complex
   containing the path component of `(y₁, 0)` is a quasi-isomorphism, over every commutative ring.
-* **The fibration theorem over the torus** (in the namespace
-  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`,
+* **The fibration theorem over the torus** (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
   `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_circleCos_prod_circleCos`).
   For the separated sum `circleCos ∘ Prod.fst + circleCos ∘ Prod.snd` on `T² = S¹ × S¹` and maps
   `θ₁`, `θ₂` homotopic to the identity relative to `0`, the Morse fibration comparison of every map
@@ -53,6 +53,11 @@ unstable manifolds and their product orientations.
   on the factors. This is Barraud–Damian–Humilière–Oancea's `H_*(B; C_*(F')) ≅ H_*(E)` for
   `B = T²`, for the chain systems of the torus that give each trajectory its sign and whose cell
   chain at the minimum is a fundamental chain.
+
+The two fibration theorems are named, as in `TauCeti.Geometry.Manifold.Morse.DG.Aspherical.Prod`,
+after E. H. Brown's theorem that the twisted tensor product with fibre-chain coefficients computes
+the homology of the total space; K. S. Brown is cited for the resolutions over group rings behind
+the acyclicity of the twisted complexes.
 
 ## Main results
 
@@ -64,11 +69,15 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_prod_circleCos`: the Morse
   fibration comparison over `Y₁ × S¹`, for `Y₁` aspherical, is a quasi-isomorphism as soon as the
   twisted complex of `f` over the group ring is acyclic away from its unique minimum.
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
 * `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_circleCos_prod_circleCos`:
   the Morse fibration comparison over the torus is a quasi-isomorphism.
 
 ## References
 
+* E. H. Brown, *Twisted tensor products, I*, Ann. of Math. (2) 69 (1959), 223–246.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 7 (Theorem 7.2.1).
 * K. S. Brown, *Cohomology of groups*, Graduate Texts in Mathematics 87, Springer, 1982, §I.4 and
@@ -375,18 +384,12 @@ theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_pr
 
 end Brown
 
+end IsMorseSmale
+
 section Torus
 
-/-- The separated sum of two cosines on the torus has finitely many critical points: they are the
-pairs of critical points of the cosine. -/
-noncomputable instance :
-    Fintype (criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)) :=
-  Fintype.ofEquiv _ (criticalPointsCompFstAddCompSndEquiv circleCos circleCos
-    (contMDiff_circleCos.mdifferentiable one_ne_zero)
-    (contMDiff_circleCos.mdifferentiable one_ne_zero)).symm
-
 variable {X₁ X₂ : (z : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) z}
-  {hX₁ : IsAdaptedPseudoGradient circleCos X₁} {hX₂ : IsAdaptedPseudoGradient circleCos X₂}
+  (hX₁ : IsAdaptedPseudoGradient circleCos X₁) {hX₂ : IsAdaptedPseudoGradient circleCos X₂}
   (𝔬₁ : MorseOrientation circleCos X₁) (𝔬₂ : MorseOrientation circleCos X₂)
   {θ₁ θ₂ : C(AddCircle (2 * π), AddCircle (2 * π))} {R : Type} [CommRing R]
   {ι : Type} [Countable ι] {c : ι → ℝ}
@@ -486,16 +489,15 @@ theorem
         cubicalChainModuleDifferential (MooreReplacement p) K R w' = w := by
   obtain ⟨L, hdense₁, hc₁, S₁, hS₁, -, hres₁⟩ :=
     exists_twistingChainSystem_circleCos_and_exists_twistedDifferential_eq hX₁ 𝔬₁ hθ₁ hθ₁' R
-  exact exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_prod_circleCos
-    (hX' := hX₂) (hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ))
-    isMorse_circleCos 𝔬₁ 𝔬₂ hdense₁ hdense hθ₁ hθ₂ hθ hc₁ hc (fun _ ↦ rfl) hind S₁ S K Γ hθ₂'
+  exact (hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ))
+    |>.exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_prod_circleCos
+    (hX' := hX₂) isMorse_circleCos 𝔬₁ 𝔬₂ hdense₁ hdense hθ₁ hθ₂ hθ hc₁ hc (fun _ ↦ rfl) hind S₁ S
+    K Γ hθ₂'
     (fun _ ↦ inferInstance) (fun hxy w ↦ hS₁ _ _ hxy w) hS
     (fun x hx ↦ by simp [(eq_circleCosMaxCrit_or_eq_circleCosMinCrit x).resolve_right hx])
     hres₁ hμ hΓ τ hW hpW u w hu hw
 
 end Torus
-
-end IsMorseSmale
 
 end IsAdaptedPseudoGradient
 
