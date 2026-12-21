@@ -61,7 +61,7 @@ theorem selfStabilizesCompletely_empty :
 @[simp]
 theorem selfStabilizationOrdinal_empty :
     selfStabilizationOrdinal (L := Language.empty) M = 0 :=
-  le_antisymm (selfStabilizationOrdinal_le M (selfStabilizesCompletely_empty M)) bot_le
+  selfStabilizationOrdinal_eq_zero_of_forall_perm M fun _ _ R _ => isEmptyElim R
 
 /-- Every finite tuple in a pure set has orbit rank zero. -/
 @[simp]
