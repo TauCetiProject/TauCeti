@@ -159,7 +159,8 @@ theorem kreinParam_nonneg (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents r
     simpa using hpsd.dotProduct_mulVec_nonneg v
   rw [hadamard_mulVec_eq_of_mulVec_eq h hE i j k v hv] at hnn
   rw [dotProduct_smul, smul_eq_mul] at hnn
-  have hvpos : 0 < v ⬝ᵥ v := by simpa using dotProduct_star_self_pos_iff.2 hv0
+  have hvpos : 0 < v ⬝ᵥ v := by
+    simpa only [star_trivial] using (Matrix.dotProduct_self_star_pos_iff (v := v)).2 hv0
   have hq : 0 ≤ (Fintype.card X : ℝ)⁻¹ * kreinParam rel E i j k := by
     have h' : 0 ≤ v ⬝ᵥ v * ((Fintype.card X : ℝ)⁻¹ * kreinParam rel E i j k) := by
       rwa [mul_comm]

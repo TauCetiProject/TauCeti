@@ -131,6 +131,26 @@ theorem Matrix.isIdempotentElem_diagonal_indicator_one {A ι : Type*} [NonAssocS
   ext i
   by_cases hi : i ∈ s <;> simp [hi]
 
+section AddCommMonoidMul
+
+variable {A : Type*} [AddCommMonoid A] [Mul A] {ι : Type*} [Fintype ι]
+
+/-- A nonzero idempotent matrix `e` has a nonzero vector in its range: some `v` satisfies
+`(fun i => e i ⬝ᵥ v) = v` and `v ≠ 0`. This is the entrywise form of `e *ᵥ v = v`; the statement
+needs only `AddCommMonoid` and `Mul` on the entries, whereas `Matrix.mulVec` assumes a
+`NonUnitalNonAssocSemiring`. -/
+theorem IsIdempotentElem.exists_mulVec_eq_self_ne_zero {e : Matrix ι ι A} (he : IsIdempotentElem e)
+    (h0 : e ≠ 0) : ∃ v : ι → A, (fun i => e i ⬝ᵥ v) = v ∧ v ≠ 0 := by
+  obtain ⟨i, j, hij⟩ : ∃ i j, e i j ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact h0 (Matrix.ext fun i j => h i j)
+  refine ⟨fun k => e k j, funext fun i' => ?_, fun hv => hij (congrFun hv i)⟩
+  rw [dotProduct, ← Matrix.mul_apply]
+  exact congrFun (congrFun he.eq i') j
+
+end AddCommMonoidMul
+
 section Idempotent
 
 variable {A : Type*} [Semiring A] {ι κ : Type*} [Fintype ι] [Fintype κ]
@@ -162,18 +182,6 @@ theorem IsIdempotentElem.eq_sum_smul_row {e : Matrix ι ι A} (he : IsIdempotent
   rw [Submodule.coe_sum]
   simp only [Submodule.coe_smul, ← vecMul_eq_sum]
   exact (he.mem_range_vecMulLinear_iff.1 v.property).symm
-
-/-- A nonzero idempotent matrix `e` has a nonzero vector in its range: some `v` satisfies
-`e *ᵥ v = v ≠ 0`. -/
-theorem IsIdempotentElem.exists_mulVec_eq_self_ne_zero {e : Matrix ι ι A} (he : IsIdempotentElem e)
-    (h0 : e ≠ 0) : ∃ v : ι → A, e *ᵥ v = v ∧ v ≠ 0 := by
-  by_contra hcon
-  push Not at hcon
-  apply h0
-  refine Matrix.ext_iff_mulVec.mpr fun v => ?_
-  have hv : e *ᵥ (e *ᵥ v) = e *ᵥ v := by
-    rw [Matrix.mulVec_mulVec, he.eq]
-  rw [hcon _ hv, Matrix.zero_mulVec]
 
 omit [Fintype ι] in
 /-- A linear map from the range of an idempotent matrix `f` to row vectors is right multiplication

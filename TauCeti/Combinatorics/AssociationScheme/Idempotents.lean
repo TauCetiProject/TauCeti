@@ -139,8 +139,12 @@ theorem posSemidef (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
 /-- A nonzero idempotent `E k` has a nonzero vector in its range: some `v` satisfies
 `E k *ᵥ v = v ≠ 0`. -/
 theorem exists_mulVec_eq_self_ne_zero (hE : IsPrimitiveIdempotents rel E) (k : Fin (d + 1)) :
-    ∃ v : X → ℝ, E k *ᵥ v = v ∧ v ≠ 0 :=
-  IsIdempotentElem.exists_mulVec_eq_self_ne_zero (hE.complete.idem k) (hE.ne_zero k)
+    ∃ v : X → ℝ, E k *ᵥ v = v ∧ v ≠ 0 := by
+  obtain ⟨v, hv, hv0⟩ :=
+    IsIdempotentElem.exists_mulVec_eq_self_ne_zero (hE.complete.idem k) (hE.ne_zero k)
+  refine ⟨v, ?_, hv0⟩
+  change (fun i => E k i ⬝ᵥ v) = v
+  exact hv
 
 /-- Every primitive idempotent has nonzero trace: its multiplicity is nonzero. -/
 theorem trace_ne_zero (hE : IsPrimitiveIdempotents rel E)
