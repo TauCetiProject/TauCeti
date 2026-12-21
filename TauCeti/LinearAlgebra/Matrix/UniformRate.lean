@@ -65,8 +65,8 @@ theorem uniformRate_eq_neg_smul_centeringMatrix :
   rcases isEmpty_or_nonempty S with hS | hS
   · exact Subsingleton.elim _ _
   have hn : (Fintype.card S : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  rw [uniformRate_def, centeringMatrix_def, smul_sub, smul_smul, neg_mul, mul_inv_cancel₀ hn,
-    neg_smul, neg_smul, one_smul, sub_neg_eq_add, neg_add_eq_sub]
+  rw [uniformRate_def, centeringMatrix_def, smul_sub, smul_smul, neg_mul, mul_inv_cancel₀ hn]
+  module
 
 /-- The uniform rate matrix is minus the Laplacian matrix of the complete graph. -/
 theorem uniformRate_eq_neg_lapMatrix_top :
@@ -82,6 +82,6 @@ theorem isQMatrix_uniformRate : (uniformRate S).IsQMatrix := by
   refine isQMatrix_iff_isMetzler_and_mulVec_one_eq_zero.2
     ⟨isMetzler_iff.2 fun i j hij ↦ by simp [hij], ?_⟩
   rw [uniformRate_eq_neg_smul_centeringMatrix, smul_mulVec,
-    show (1 : S → ℝ) = fun _ ↦ 1 from rfl, centeringMatrix_mulVec_const, smul_zero]
+    Pi.one_def, centeringMatrix_mulVec_const, smul_zero]
 
 end Matrix

@@ -7,22 +7,16 @@ module
 
 public import TauCeti.Probability.MarkovChain.RateReversal
 public import TauCeti.LinearAlgebra.Matrix.UniformRate
-import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Topology.Order.ProjIcc
 
 /-!
-# Propagators of rates proportional to a fixed matrix, and uniform rates
-
-If the rates `Q r = a r • A` are a scalar function times a fixed matrix, all the rates commute
-and the propagator is the exponential of the integrated rates,
-`P(s, t) = exp ((∫ r in s..t, a r) • A)` (`TauCeti.Probability.propagator_smul_const`). For an
-idempotent `A` this exponential is `exp (∫ₛᵗ a) • A + (1 - A)`.
+# Propagators of uniform rates
 
 The **uniform rates** on a finite set `S` with `n` elements are `β r • Matrix.uniformRate S`,
 where `Matrix.uniformRate S = J - n • 1` and `J` is the matrix of ones: at rate `β r`, the chain
 jumps from every state to every other state. These are the rates of the uniform noising chain of
 discrete-state diffusion models. Since `J - n • 1 = -n • H` for the idempotent centering matrix
-`H = 1 - n⁻¹ • J`, their propagator has the closed form
+`H = 1 - n⁻¹ • J`, the propagator of rates proportional to an idempotent
+(`TauCeti.Probability.propagator_smul_of_isIdempotentElem`) gives the closed form
 `P(s, t) = n⁻¹ • J + exp (-n ∫ₛᵗ β) • H`
 (`TauCeti.Probability.propagator_smul_uniformRate`). A row vector `p` of masses therefore
 relaxes exponentially to its mean: the entry `j` of `p ᵥ* P(s, t)` is
@@ -32,10 +26,6 @@ that discrete-state diffusion models learn.
 
 ## Main results
 
-* `TauCeti.Probability.propagator_smul_const`: rates `a r • A` with `a` continuous between `s`
-  and `t` have the propagator `exp ((∫ r in s..t, a r) • A)`.
-* `TauCeti.Probability.propagator_smul_of_isIdempotentElem`: for an idempotent `A`, the
-  propagator is `exp (∫ₛᵗ a) • A + (1 - A)`.
 * `TauCeti.Probability.propagator_smul_uniformRate`: the closed form of the propagator of the
   uniform rates; `TauCeti.Probability.vecMul_propagator_smul_uniformRate_apply` evaluates it on
   a row vector.
@@ -55,46 +45,6 @@ open Matrix Set
 namespace TauCeti.Probability
 
 variable {S : Type*} [Fintype S] [DecidableEq S]
-
-section Normed
-
-attribute [local instance] Matrix.linftyOpNormedRing Matrix.linftyOpNormedAlgebra
-
-/-- **Rates proportional to a fixed matrix.** If `a` is continuous on the interval between `s`
-and `t`, the rates `a r • A` have the propagator `P(s, t) = exp ((∫ r in s..t, a r) • A)`. The
-rates commute with each other, so the time-ordered exponential is an ordinary exponential. -/
-theorem propagator_smul_const {a : ℝ → ℝ} {s t : ℝ} (ha : ContinuousOn a (uIcc s t))
-    (A : Matrix S S ℝ) :
-    propagator (fun r ↦ a r • A) s t = NormedSpace.exp ((∫ r in s..t, a r) • A) := by
-  -- Replace `a` by a continuous extension from the interval between `s` and `t`.
-  obtain ⟨a', ha', heq⟩ := ContinuousOn.exists_continuous_eqOn_Icc (a := s ⊓ t) (b := s ⊔ t) ha
-  rw [propagator_congr (Q' := fun r ↦ a' r • A) fun r hr ↦ by rw [← heq hr],
-    intervalIntegral.integral_congr (heq : EqOn a' a (uIcc s t)).symm]
-  have hQ : Continuous fun r ↦ a' r • A := ha'.smul continuous_const
-  refine congrFun (TauCeti.eq_of_hasDerivAt_mul hQ (hasDerivAt_propagator_right hQ s)
-    (g := fun t ↦ NormedSpace.exp ((∫ r in s..t, a' r) • A)) (fun t ↦ ?_) (t₀ := s)
-    (by simp)) t
-  have hint : HasDerivAt (fun t ↦ ∫ r in s..t, a' r) (a' t) t :=
-    intervalIntegral.integral_hasDerivAt_right (ha'.intervalIntegrable _ _)
-      (ha'.stronglyMeasurableAtFilter _ _) ha'.continuousAt
-  have h := (hasDerivAt_exp_smul_const (𝕂 := ℝ) A (∫ r in s..t, a' r)).scomp t hint
-  simp only [Function.comp_def] at h
-  rw [mul_smul_comm]
-  exact h
-
-/-- **Rates proportional to an idempotent.** If `A` is idempotent and `a` is continuous on the
-interval between `s` and `t`, the rates `a r • A` have the propagator
-`P(s, t) = exp (∫ r in s..t, a r) • A + (1 - A)`: on the range of `A` the masses are multiplied
-by the scalar exponential, and on the range of `1 - A` they are unchanged. -/
-theorem propagator_smul_of_isIdempotentElem {a : ℝ → ℝ} {s t : ℝ}
-    (ha : ContinuousOn a (uIcc s t)) {A : Matrix S S ℝ} (hA : IsIdempotentElem A) :
-    propagator (fun r ↦ a r • A) s t = Real.exp (∫ r in s..t, a r) • A + (1 - A) := by
-  have h := hA.exp_smul (𝕂 := ℝ) (∫ r in s..t, a r)
-  rw [← Real.exp_eq_exp_ℝ] at h
-  rw [propagator_smul_const ha]
-  exact h
-
-end Normed
 
 /-- **The propagator of uniform rates.** On a finite set with `n` elements, if `β` is continuous
 on the interval between `s` and `t`, the uniform rates `β r • uniformRate S` have the propagator
@@ -122,8 +72,8 @@ theorem vecMul_propagator_smul_uniformRate_apply {β : ℝ → ℝ} {s t : ℝ}
       (Fintype.card S : ℝ)⁻¹ * ∑ k, p k +
         Real.exp (-(Fintype.card S : ℝ) * ∫ r in s..t, β r) *
           (p j - (Fintype.card S : ℝ)⁻¹ * ∑ k, p k) := by
-  rw [propagator_smul_uniformRate hβ, vecMul_add, vecMul_smul, vecMul_smul, Pi.add_apply,
-    Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, vecMul_centeringMatrix_apply]
+  simp only [propagator_smul_uniformRate hβ, vecMul_add, vecMul_smul, Pi.add_apply,
+    Pi.smul_apply, smul_eq_mul, vecMul_centeringMatrix_apply]
   simp [vecMul, dotProduct]
 
 /-- **Reversed uniform rates.** Off the diagonal, the reversed rates of the uniform rates
