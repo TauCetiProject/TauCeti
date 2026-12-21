@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Equivalence
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.OfPseudofunctor
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Prestackification.Universal
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Universal
-import Mathlib.CategoryTheory.Whiskering
+import TauCeti.CategoryTheory.Equivalence.EssImage
 
 /-!
 # The universal property of the stackification of a pseudofunctor
@@ -226,14 +226,14 @@ category of strong transformations `stackificationOfPseudofunctor J F ⟶ G` and
 to the category of strong transformations `F ⟶ G` and their modifications. -/
 def stackificationOfPseudofunctorUniversal :
     (stackificationOfPseudofunctor.{w} J F ⟶ G) ≌ (F ⟶ G) :=
-  let e := (precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)).asEquivalence
+  let P := precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)
   let L := stackificationOfPseudofunctorLiftFunctor.{w, v', u'} J F G
-  let ε : L ⋙ e.functor ≅ 𝟭 (F ⟶ G) := NatIso.ofComponents
+  let ε : L ⋙ P ≅ 𝟭 (F ⟶ G) := NatIso.ofComponents
     (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J)
     (fun α ↦ toStackificationOfPseudofunctorCompLiftIso_hom_naturality.{w, v', u'} J α)
-  CategoryTheory.Equivalence.mk e.functor L
-    (e.unitIso ≪≫ CategoryTheory.Functor.isoWhiskerLeft e.functor
-      (Iso.compInverseIso (H := e) (G := L) ε.symm)) ε
+  letI : (L ⋙ P).IsEquivalence := Functor.isEquivalence_of_iso ε.symm
+  letI : L.IsEquivalence := Functor.isEquivalence_of_comp_right L P
+  (L.equivOfCompIso ε).symm
 
 /-- The functor of `stackificationOfPseudofunctorUniversal` is precomposition with the unit. -/
 @[simp]
@@ -255,9 +255,9 @@ lemma stackificationOfPseudofunctorUniversal_counitIso_app (ψ : F ⟶ G) :
         stackificationOfPseudofunctorUniversal_functor, precomp_obj,
         stackificationOfPseudofunctorLiftFunctor_obj]) ≪≫
         toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ := by
-  -- The constructor stores the given counit, and its component is the corresponding
-  -- component of NatIso.ofComponents. The composite evaluates to the canonical lift
-  -- composed with the unit, so the object transport is reflexive.
+  -- In the symmetric equivalence, the counit is the given comparison. Its component
+  -- is the corresponding component of NatIso.ofComponents. The composite evaluates to
+  -- the canonical lift composed with the unit, so the object transport is reflexive.
   change toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ = Iso.refl _ ≪≫ _
   exact (Iso.refl_trans _).symm
 

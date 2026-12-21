@@ -90,16 +90,6 @@ abbrev lift (ψ : F ⟶ X.toSchPseudofunctor) :
 abbrev ηCompLiftIso (ψ : F ⟶ X.toSchPseudofunctor) : η F ≫ lift ψ ≅ ψ :=
   Stack.toStackificationOfPseudofunctorCompLiftIso.{u, u, u + 1} Scheme.fppfTopology ψ
 
-variable (F X) in
-/-- Canonical extension of morphisms and modifications into an fppf stack in groupoids. -/
-abbrev liftFunctor :
-    (F ⟶ X.toSchPseudofunctor) ⥤ ((stackification F).toSchPseudofunctor ⟶ X.toSchPseudofunctor) :=
-  Stack.stackificationOfPseudofunctorLiftFunctor.{u, u, u + 1} Scheme.fppfTopology F _
-
-/-- Extend a modification between morphisms to their canonical lifts. -/
-abbrev liftMap {ψ φ : F ⟶ X.toSchPseudofunctor} (α : ψ ⟶ φ) : lift ψ ⟶ lift φ :=
-  (liftFunctor F X).map α
-
 end stackification
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids
