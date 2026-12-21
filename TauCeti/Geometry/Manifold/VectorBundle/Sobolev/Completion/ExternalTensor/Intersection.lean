@@ -37,12 +37,13 @@ every `w ∈ H¹(M × N; V ⊠ W)`
 is at most the `H¹` norm, `‖w‖²_{H¹} ≤ ‖Φ₁ w‖² + ‖Φ₂ w‖² ≤ 2 ‖w‖²_{H¹}`
 (`TauCeti.norm_sq_le_norm_sectionChartSobolevToCompletedTensorOneZero_sq_add_norm_sq_and_le`).
 The two maps agree in `H⁰(M; V) ⊗̂ H⁰(N; W)` after the inclusions `H¹ ⊆ H⁰` of the factors
-(`TauCeti.rTensorCompletion_sectionChartSobolevToCompletedTensorOneZero`). So `w ↦ (Φ₁ w, Φ₂ w)`
-embeds `H¹(M × N; V ⊠ W)`, with an equivalent norm, in the intersection
-`(H¹ ⊗̂ L²) ∩ (L² ⊗̂ H¹)` of the partial Sobolev spaces. That intersection is the domain of an
-external product `D_P ⊗ 1 + Γ ⊗ D_Q` of first order elliptic operators, while the classical
-pseudodifferential operators of `M × N` act on `H¹(M × N; V ⊠ W)`. Whether every element of the
-intersection comes from `H¹(M × N; V ⊠ W)` is not addressed here.
+(`TauCeti.rTensorCompletion_sectionChartSobolevToCompletedTensorOneZero`). So for every `w` the
+pair `(Φ₁ w, Φ₂ w)` lies in `(H¹(M; V) ⊗̂ H⁰(N; W)) × (H⁰(M; V) ⊗̂ H¹(N; W))`, its components agree
+in `H⁰(M; V) ⊗̂ H⁰(N; W)`, and `w ↦ (‖Φ₁ w‖² + ‖Φ₂ w‖²) ^ (1 / 2)` is a norm equivalent to the `H¹`
+norm. This file works with the chart spaces `H⁰` throughout: it does not identify them with `L²`
+spaces, does not form the intersection `(H¹ ⊗̂ L²) ∩ (L² ⊗̂ H¹)` that is the domain of an external
+product `D_P ⊗ 1 + Γ ⊗ D_Q` of first order elliptic operators, and does not address whether every
+element of that intersection comes from `H¹(M × N; V ⊠ W)`.
 
 This is the chart counterpart of
 `CovariantDerivative.SobolevH1.mem_range_rTensorCompletion_of_mem_range_toLp` and
@@ -139,22 +140,16 @@ amplifications `ContinuousLinearMap.rTensorCompletion`, apply to the Sobolev spa
 private def tensorCombination {𝕜 ι E E' : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] (x : ι → E)
     (y : ι → E') : (ι →₀ 𝕜) →ₗ[𝕜] Completion (E ⊗[𝕜] E') :=
-  (Completion.toComplₗᵢ (𝕜 := 𝕜)).toLinearMap ∘ₗ
-    Finsupp.linearCombination 𝕜 fun q ↦ TensorProduct.mkL 𝕜 E E' (x q) (y q)
+  Finsupp.linearCombination 𝕜 fun q ↦ TensorProduct.tmulCLM 𝕜 E E' (x q) (y q)
 
 private theorem tensorCombination_apply {𝕜 ι E E' : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] (x : ι → E)
     (y : ι → E') (c : ι →₀ 𝕜) :
     tensorCombination x y c = ((∑ q ∈ c.support, (c q • x q) ⊗ₜ[𝕜] y q : E ⊗[𝕜] E') :
       Completion (E ⊗[𝕜] E')) := by
-  simp [tensorCombination, Finsupp.linearCombination_apply, Finsupp.sum, TensorProduct.smul_tmul']
-
-private theorem tensorCombination_single {𝕜 ι E E' : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
-    [InnerProductSpace 𝕜 E] [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] (x : ι → E)
-    (y : ι → E') (q : ι) :
-    tensorCombination x y (Finsupp.single q 1) =
-      (TensorProduct.mkL 𝕜 E E' (x q) (y q) : Completion (E ⊗[𝕜] E')) := by
-  simp [tensorCombination]
+  simp only [tensorCombination, Finsupp.linearCombination_apply, Finsupp.sum,
+    TensorProduct.tmulCLM_apply, ← Completion.coe_smul, ← TensorProduct.smul_tmul']
+  exact (map_sum (Completion.toComplₗᵢ (𝕜 := 𝕜) (E := E ⊗[𝕜] E')) _ _).symm
 
 private theorem rTensorCompletion_tensorCombination {𝕜 ι E E' E₂ : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedAddCommGroup E']
@@ -191,6 +186,15 @@ private def tripleSobolev (s : ℝ) :
       (ProjectiveTensor.basis b b') s :=
   toSectionChartSobolevSpace _ _ _ _ _ _ s ∘ₗ Finsupp.linearCombination ℂ fun q ↦ q.val.1
 
+omit [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] [∀ y, Module ℝ (W y)] [VectorBundle ℝ G W]
+  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace m)]
+  [T2Space M] [CompactSpace M] [T2Space N] [CompactSpace N] in
+private theorem tripleSobolev_apply (s : ℝ) (c : Triple n m F V G W →₀ ℂ) :
+    tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' s c =
+      toSectionChartSobolevSpace _ _ _ _ _ _ s (Finsupp.linearCombination ℂ (fun q ↦ q.val.1) c) :=
+  rfl
+
 /-- The combination `∑ c_q u_q ⊗ v_q` of the factors of finitely many triples, in
 `H^s(M; V) ⊗̂ H^r(N; W)`. -/
 private def tripleTensor (s r : ℝ) :=
@@ -223,7 +227,7 @@ private theorem norm_tripleTensor_sq_add_norm_tripleTensor_sq (c : Triple n m F 
         ‖tripleTensor he ψ t ρ hρ b he' φ t' χ hχ b' 0 1 c‖ ^ 2 =
       ‖tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 1 c‖ ^ 2 +
         ‖tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 0 c‖ ^ 2 := by
-  simp only [norm_tripleTensor, tripleSobolev, LinearMap.comp_apply, LinearMap.norm_toRangeClosure,
+  simp only [norm_tripleTensor, tripleSobolev_apply, LinearMap.norm_toRangeClosure,
     Finsupp.linearCombination_apply, Finsupp.sum]
   refine (norm_sectionChartReading_one_sq_add_norm_zero_sq_of_forall_apply_eq_tmul he ψ t ρ hρ b
     he' φ t' χ hχ b' c.support (fun q ↦ c q • q.val.2.1) (fun q ↦ q.val.2.2) (fun q ↦ c q • q.val.1)
@@ -242,7 +246,7 @@ private theorem norm_tripleTensor_le (c : Triple n m F V G W →₀ ℂ) :
   -- The `H⁰` norm of a combination is at most its `H¹` norm.
   have h0 : ‖tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 0 c‖ ≤
       ‖tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 1 c‖ := by
-    simp only [tripleSobolev, LinearMap.comp_apply, LinearMap.norm_toRangeClosure]
+    simp only [tripleSobolev_apply, LinearMap.norm_toRangeClosure]
     exact norm_sectionChartReading_le_of_le _ _ _ _ _ _ zero_le_one _
   replace h0 := pow_le_pow_left₀ (norm_nonneg _) h0 2
   have h1 := sq_nonneg ‖tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 1 c‖
@@ -264,12 +268,16 @@ private theorem denseRange_tripleSobolev (s : ℝ) :
       (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
         (hρ ij.1) (hχ ij.2))
       (ProjectiveTensor.basis b b') s
+  -- The sections of the triples are exactly the sections with pure tensor values.
+  have hS : Set.range (fun q : Triple n m F V G W ↦ q.val.1) =
+      {σ | ∃ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace m); G, W⟯),
+        ∀ p, σ p = (u p.1 ⊗ₜ[ℂ] v p.2 : ExternalTensor ℂ V W p)} := by
+    ext σ
+    exact ⟨fun ⟨q, hq⟩ ↦ hq ▸ ⟨q.val.2.1, q.val.2.2, q.property⟩,
+      fun ⟨u, v, huv⟩ ↦ ⟨⟨(σ, u, v), huv⟩, rfl⟩⟩
   rw [DenseRange, ← LinearMap.coe_range, tripleSobolev, LinearMap.range_comp,
-    Finsupp.range_linearCombination, Submodule.map_span]
-  convert h using 5
-  ext σ
-  exact ⟨fun ⟨q, hq⟩ ↦ hq ▸ ⟨q.val.2.1, q.val.2.2, q.property⟩,
-    fun ⟨u, v, huv⟩ ↦ ⟨⟨(σ, u, v), huv⟩, rfl⟩⟩
+    Finsupp.range_linearCombination, Submodule.map_span, hS]
+  exact h
 
 /-! ### The two partial Sobolev components -/
 
@@ -328,9 +336,10 @@ theorem sectionChartSobolevToCompletedTensorOneZero_toSectionChartSobolevSpace
   -- `σ` is the generating combination of the single triple `(σ, u, v)`.
   have h : tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 1 (Finsupp.single ⟨(σ, u, v), hσ⟩ 1) =
       toSectionChartSobolevSpace _ _ _ _ _ _ 1 σ := by
-    rw [tripleSobolev, LinearMap.comp_apply, Finsupp.linearCombination_single, one_smul]
+    rw [tripleSobolev_apply, Finsupp.linearCombination_single, one_smul]
   rw [← h, sectionChartSobolevToCompletedTensorOneZero_tripleSobolev]
-  exact tensorCombination_single _ _ _
+  rw [tripleTensor, tensorCombination, Finsupp.linearCombination_single, one_smul,
+    TensorProduct.tmulCLM_apply, TensorProduct.mkL_apply_apply]
 
 /-- **`Φ₂` on external tensor products.** The component
 `H¹(M × N; V ⊠ W) → H⁰(M; V) ⊗̂ H¹(N; W)` sends a smooth section `σ` with pure tensor values
@@ -353,9 +362,10 @@ theorem sectionChartSobolevToCompletedTensorZeroOne_toSectionChartSobolevSpace
   -- `σ` is the generating combination of the single triple `(σ, u, v)`.
   have h : tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 1 (Finsupp.single ⟨(σ, u, v), hσ⟩ 1) =
       toSectionChartSobolevSpace _ _ _ _ _ _ 1 σ := by
-    rw [tripleSobolev, LinearMap.comp_apply, Finsupp.linearCombination_single, one_smul]
+    rw [tripleSobolev_apply, Finsupp.linearCombination_single, one_smul]
   rw [← h, sectionChartSobolevToCompletedTensorZeroOne_tripleSobolev]
-  exact tensorCombination_single _ _ _
+  rw [tripleTensor, tensorCombination, Finsupp.linearCombination_single, one_smul,
+    TensorProduct.tmulCLM_apply, TensorProduct.mkL_apply_apply]
 
 /-! ### The norm of `H¹(M × N; V ⊠ W)` -/
 
@@ -391,14 +401,15 @@ theorem norm_sectionChartSobolevToCompletedTensorOneZero_sq_add_norm_sq
   -- The inclusion `H¹ ⊆ H⁰` sends a combination read in `H¹` to the same combination read in `H⁰`.
   have h : sectionChartSobolevInclusion _ _ _ _ _ _ zero_le_one
       (tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 1 c) =
-        tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 0 c :=
-    LinearMap.rangeClosureMap_toRangeClosure _ _
+        tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 0 c := by
+    rw [tripleSobolev_apply, tripleSobolev_apply]
+    exact LinearMap.rangeClosureMap_toRangeClosure _ _
   rw [sectionChartSobolevToCompletedTensorOneZero_tripleSobolev,
     sectionChartSobolevToCompletedTensorZeroOne_tripleSobolev, h]
   exact norm_tripleTensor_sq_add_norm_tripleTensor_sq he ψ t ρ hρ b he' φ t' χ hχ b' c
 
-/-- **Equivalence of norms.** The norm of `H¹(M × N; V ⊠ W)` is equivalent to the norm of the
-intersection of the partial Sobolev spaces:
+/-- **Equivalence of norms.** The norm of `H¹(M × N; V ⊠ W)` is equivalent to
+`w ↦ (‖Φ₁ w‖² + ‖Φ₂ w‖²) ^ (1 / 2)`:
 `‖w‖²_{H¹} ≤ ‖Φ₁ w‖² + ‖Φ₂ w‖² ≤ 2 ‖w‖²_{H¹}`. -/
 theorem norm_sq_le_norm_sectionChartSobolevToCompletedTensorOneZero_sq_add_norm_sq_and_le
     (w : sectionChartSobolevSpace (fun ij : ι × ι' ↦
