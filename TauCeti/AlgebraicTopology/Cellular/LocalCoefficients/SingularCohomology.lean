@@ -19,7 +19,9 @@ cellular cochain complex `TauCeti.directCellularCochainComplex C L` in degree `n
 singular cohomology of `C` relative to its base with values in `L`
 (`TauCeti.directCellularSingularCohomologyIso`), with no finiteness or dimension assumption on the
 complex. With values in the local system of fibre cohomology of a fibration over a CW complex `B`,
-this identifies the cohomology of the cellular cochain complex with the groups `Hᵖ(B; H^q(F; M))`.
+this identifies the cohomology of the cellular cochain complex with the groups
+`Hᵖ(B, B⁻¹; H^q(F; M))`, relative to the base `B⁻¹` of `B`, which is empty when `B` is an absolute
+CW complex.
 
 Cochains, unlike chains, are not supported on compact sets, so the comparison with the whole
 complex goes through the Milnor sequence of the skeleta
@@ -37,7 +39,7 @@ complex goes through the Milnor sequence of the skeleta
   (`TauCeti.isIso_cohomologyPullback_skeletonCocone_ι_app`) and a monomorphism for `k < j`
   (`TauCeti.mono_cohomologyPullback_skeletonCocone_ι_app`).
 * By the long exact sequence of the pair `(C, Xⁿ)`, its relative cohomology vanishes in the degrees
-  `k ≤ n` (`TauCeti.isZero_directCohomology_complexSkeletonPair`).
+  `k ≤ n` (`TauCeti.isZero_directCohomology_complexSkeletonPair_of_le`).
 * By the long exact sequence of the triple `(C, Xⁿ, X⁻¹)`
   (`TauCeti.complexSkeletonBaseTriple`), the restriction `Hᵏ(C, X⁻¹; L) ⟶ Hᵏ(Xⁿ, X⁻¹; L)`
   (`TauCeti.directCohomologyComplexBasePairRestrict`) is an isomorphism for `k < n`
@@ -48,6 +50,7 @@ comparison with the whole complex is made through compact supports instead.
 
 ## Main definitions
 
+* `TauCeti.complexSkeletonPair`: the pair `(C, Xⁿ)`.
 * `TauCeti.complexSkeletonBaseTriple`: the triple `(C, Xⁿ, X⁻¹)`.
 * `TauCeti.directCohomologyComplexBasePairRestrict`: the restriction
   `Hᵏ(C, X⁻¹; L) ⟶ Hᵏ(Xⁿ, X⁻¹; L)`.
@@ -59,7 +62,7 @@ comparison with the whole complex is made through compact supports instead.
 * `TauCeti.isIso_cohomologyPullback_skeletonCocone_ι_app`: `Hᵏ(C; L) ⟶ Hᵏ(skeletonLT C j; L)` is
   an isomorphism for `k + 1 < j`.
 * `TauCeti.mono_cohomologyPullback_skeletonCocone_ι_app`: it is a monomorphism for `k < j`.
-* `TauCeti.isZero_directCohomology_complexSkeletonPair`: `Hᵏ(C, Xⁿ; L) = 0` for `k ≤ n`.
+* `TauCeti.isZero_directCohomology_complexSkeletonPair_of_le`: `Hᵏ(C, Xⁿ; L) = 0` for `k ≤ n`.
 * `TauCeti.isIso_directCohomologyComplexBasePairRestrict`: `Hᵏ(C, X⁻¹; L) ⟶ Hᵏ(Xⁿ, X⁻¹; L)` is an
   isomorphism for `k < n`.
 
@@ -132,80 +135,76 @@ private lemma surjective_transition_skeletonCocone {k j : ℕ} (hk : k + 1 ≠ j
     (eqToHom (pullback_obj_pullback_obj_map_succ (skeletonCocone C) L j)) k)).2.comp
       ((ModuleCat.epi_iff_surjective _).1 this)
 
-/-- The map from `Hᵏ(C; L)` to the limit of the cohomology of the skeleta is bijective in every
-degree: the `lim¹` term of the Milnor sequence vanishes, the transitions of the tower in degree
-`k - 1` being surjective from `j = k + 1` on. -/
-private lemma bijective_cohomologyToLim_skeletonCocone (k : ℕ) :
-    Function.Bijective (cohomologyToLim (c := skeletonCocone C) L k) := by
-  have hK : ∀ K : Set (skeletonCocone C).pt, IsCompact K →
-      ∃ n, K ⊆ Set.range ((skeletonCocone C).ι.app n) :=
-    fun _ hK ↦ exists_subset_range_skeletonCocone_ι_app C hK
-  cases k with
-  | zero =>
-    exact cohomologyToLim_zero_bijective (c := skeletonCocone C) L
-      (isEmbedding_skeletonCocone_ι_app C) hK
-  | succ k =>
-    have := ModuleTower.subsingleton_limOne_of_surjective_of_le _ (k + 2) fun j hj ↦
-      surjective_transition_skeletonCocone C L (k := k) (j := j) (by lia)
-    exact cohomologyToLim_bijective (c := skeletonCocone C) L (isEmbedding_skeletonCocone_ι_app C)
-      hK k
-
-/-- The restriction `Hᵏ(C; L) ⟶ Hᵏ(skeletonLT C j; L)` is bijective for `k + 1 < j`: the tower
-of the cohomology of the skeleta is constant from `j = k + 2` on, so its limit, which is `Hᵏ(C; L)`,
-projects bijectively onto these terms. -/
-private lemma bijective_cohomologyPullback_skeletonCocone_ι_app {k j : ℕ} (hkj : k + 1 < j) :
-    Function.Bijective (cohomologyPullback ((skeletonCocone C).ι.app j) L k).hom := by
-  have hπ := ModuleTower.limπ_bijective_of_le _ (k + 2) (fun i hi ↦
-    ⟨injective_transition_skeletonCocone C L (k := k) (j := i) (by lia),
-      surjective_transition_skeletonCocone C L (k := k) (j := i) (by lia)⟩) (show k + 2 ≤ j by lia)
-  have h : ⇑(cohomologyPullback ((skeletonCocone C).ι.app j) L k).hom =
-      ((cochainComplexTower (skeletonCocone C) L).homology k).limπ j ∘
-        cohomologyToLim (c := skeletonCocone C) L k :=
-    funext fun x ↦ (limπ_cohomologyToLim (c := skeletonCocone C) L k j x).symm
-  rw [h]
-  exact hπ.comp (bijective_cohomologyToLim_skeletonCocone C L k)
-
 /-- **Cohomology with values in a local system does not see the cells of dimension above `k + 1`**:
 the restriction `Hᵏ(C; L) ⟶ Hᵏ(skeletonLT C j; L)` from a relative CW complex to the stage
 `skeletonLT C j` of its skeletal filtration, which consists of its cells of dimension less than `j`,
 is an isomorphism for `k + 1 < j`. -/
 theorem isIso_cohomologyPullback_skeletonCocone_ι_app {k j : ℕ} (hkj : k + 1 < j) :
-    IsIso (cohomologyPullback ((skeletonCocone C).ι.app j) L k) :=
-  (ConcreteCategory.isIso_iff_bijective _).2
-    (bijective_cohomologyPullback_skeletonCocone_ι_app C L hkj)
+    IsIso (cohomologyPullback ((skeletonCocone C).ι.app j) L k) := by
+  -- The restriction factors through the limit of the tower of cochain complexes of the skeleta,
+  -- which the cochains of `C` are; the tower of the `Hᵏ(skeletonLT C i; L)` is constant from
+  -- `i = k + 2` on, and the transitions in degree `k - 1` are surjective there.
+  have hlift := isIso_isLimitLimComplexCone_lift_cochainComplexCone L
+    (isEmbedding_skeletonCocone_ι_app C) fun _ hK ↦ exists_subset_range_skeletonCocone_ι_app C hK
+  have hπ := ((cochainComplexTower (skeletonCocone C) L).quasiIsoAt_limComplexπ
+    (cochainComplexTower_shift_surjective_of_injective (c := skeletonCocone C) L
+      fun n ↦ (isEmbedding_skeletonCocone_ι_app C n).injective) k (k + 2)
+    (fun i hi ↦ by
+      have h₁ := injective_transition_skeletonCocone C L (k := k) (j := i) (by lia)
+      have h₂ := surjective_transition_skeletonCocone C L (k := k) (j := i) (by lia)
+      rw [ComplexTower.homology_transition] at h₁ h₂
+      rw [quasiIsoAt_iff_isIso_homologyMap]
+      exact (ConcreteCategory.isIso_iff_bijective _).2 ⟨h₁, h₂⟩)
+    (fun i (hi : i + 1 = k) m hm ↦ by
+      have h := surjective_transition_skeletonCocone C L (k := i) (j := m) (by lia)
+      rw [ComplexTower.homology_transition] at h
+      exact (ModuleCat.epi_iff_surjective _).2 h)
+    (show k + 2 ≤ j by lia))
+  rw [quasiIsoAt_iff_isIso_homologyMap] at hπ
+  have h : cochainComplexPullback ((skeletonCocone C).ι.app j) L =
+      (cochainComplexTower (skeletonCocone C) L).isLimitLimComplexCone.lift
+          (cochainComplexCone (skeletonCocone C) L) ≫
+        (cochainComplexTower (skeletonCocone C) L).limComplexπ j :=
+    ((cochainComplexTower (skeletonCocone C) L).isLimitLimComplexCone.fac
+      (cochainComplexCone (skeletonCocone C) L) (Opposite.op j)).symm
+  have hcomp : IsIso (HomologicalComplex.homologyMap
+      ((cochainComplexTower (skeletonCocone C) L).isLimitLimComplexCone.lift
+          (cochainComplexCone (skeletonCocone C) L) ≫
+        (cochainComplexTower (skeletonCocone C) L).limComplexπ j) k) := by
+    rw [HomologicalComplex.homologyMap_comp]
+    exact IsIso.comp_isIso' inferInstance hπ
+  rw [← h] at hcomp
+  exact (cohomologyPullback_eq ((skeletonCocone C).ι.app j) L k).symm ▸ hcomp
 
 /-- The restriction `Hᵏ(C; L) ⟶ Hᵏ(skeletonLT C j; L)` from a relative CW complex to the stage
 `skeletonLT C j` of its skeletal filtration is a monomorphism for `k < j`. -/
 theorem mono_cohomologyPullback_skeletonCocone_ι_app {k j : ℕ} (hkj : k < j) :
     Mono (cohomologyPullback ((skeletonCocone C).ι.app j) L k) := by
-  rw [ModuleCat.mono_iff_injective]
-  obtain rfl | hkj := (Nat.succ_le_of_lt hkj).eq_or_lt
-  · -- The restriction to `skeletonLT C (k + 1)` is the bijective restriction to
+  obtain rfl | hkj : j = k + 1 ∨ k + 1 < j := by lia
+  · -- The restriction to `skeletonLT C (k + 1)` is the isomorphic restriction to
     -- `skeletonLT C (k + 2)` followed by the injective transition of the tower.
-    have h (x : L.cohomology k) :
-        ((cochainComplexTower (skeletonCocone C) L).homology k).transition (k + 1)
-            ((cohomologyPullback ((skeletonCocone C).ι.app (k + 2)) L k).hom x) =
-          (cohomologyPullback ((skeletonCocone C).ι.app (k + 1)) L k).hom x := by
-      have h₃ := LinearMap.congr_fun (ModuleTower.transition_comp_limπ
-        ((cochainComplexTower (skeletonCocone C) L).homology k) (k + 1))
-        (cohomologyToLim (c := skeletonCocone C) L k x)
-      exact (congrArg (((cochainComplexTower (skeletonCocone C) L).homology k).transition (k + 1))
-        (limπ_cohomologyToLim (c := skeletonCocone C) L k (k + 2) x).symm).trans
-          (h₃.trans (limπ_cohomologyToLim (c := skeletonCocone C) L k (k + 1) x))
-    intro x y hxy
-    refine (bijective_cohomologyPullback_skeletonCocone_ι_app C L (k := k) (j := k + 2)
-      (by lia)).1 (injective_transition_skeletonCocone C L (k := k) (j := k + 1) (by lia) ?_)
-    exact (h x).trans (hxy.trans (h y).symm)
-  · exact (bijective_cohomologyPullback_skeletonCocone_ι_app C L hkj).1
+    have hiso :=
+      isIso_cohomologyPullback_skeletonCocone_ι_app C L (k := k) (j := k + 1 + 1) (by lia)
+    have h := injective_transition_skeletonCocone C L (k := k) (j := k + 1) (by lia)
+    rw [ComplexTower.homology_transition] at h
+    rw [← cohomologyPullback_comp_homologyMap_cochainComplexTower_map_succ (skeletonCocone C) L
+      (k + 1)]
+    exact @mono_comp _ _ _ _ _ _ (IsIso.mono_of_iso _) _ ((ModuleCat.mono_iff_injective _).2 h)
+  · have := isIso_cohomologyPullback_skeletonCocone_ι_app C L hkj
+    infer_instance
 
 /-! ### The complex relative to its skeleta and to its base -/
 
+/-- The pair `(C, Xⁿ)` of a relative CW complex and its `n`-skeleton `Xⁿ = skeletonLT C (n + 1)`.
+Compare `TauCeti.complexBasePair`, the pair of the complex and its base. -/
+abbrev complexSkeletonPair (n : ℕ) : TopPair.{u} :=
+  TopPair.ofInclusion (X := TopCat.of X) (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex
+
 /-- **The cohomology of a relative CW complex relative to its `n`-skeleton vanishes up to
 degree `n`**: `Hᵏ(C, Xⁿ; L) = 0` for `k ≤ n`. -/
-theorem isZero_directCohomology_complexSkeletonPair {n k : ℕ} (hk : k ≤ n) :
-    IsZero ((TopPair.ofInclusion (X := TopCat.of X)
-      (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex).directCohomology L k) := by
-  set P := TopPair.ofInclusion (X := TopCat.of X) (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex
+theorem isZero_directCohomology_complexSkeletonPair_of_le {n k : ℕ} (hk : k ≤ n) :
+    IsZero ((complexSkeletonPair C n).directCohomology L k) := by
+  set P := complexSkeletonPair C n
   -- The subspace map of `P` is the inclusion of the stage `skeletonLT C (n + 1)`, so the
   -- restriction to the subspace is injective in degree `k`.
   have : Mono (cohomologyPullback P.map L k) :=
@@ -225,7 +224,7 @@ theorem isZero_directCohomology_complexSkeletonPair {n k : ℕ} (hk : k ≤ n) :
 
 /-- The triple `(C, Xⁿ, X⁻¹)` of a relative CW complex, its `n`-skeleton and its base. Its inner
 pair is `TauCeti.skeletonBasePair C n`, its total pair is `TauCeti.complexBasePair C`, and its outer
-pair is the pair `(C, Xⁿ)` of `TauCeti.isZero_directCohomology_complexSkeletonPair`. -/
+pair is `TauCeti.complexSkeletonPair C n`. -/
 abbrev complexSkeletonBaseTriple (n : ℕ) : TopTriple.{u} :=
   TopTriple.ofInclusions (X := TopCat.of X) (skeletonLT_zero_subset_skeletonLT C (n + 1))
     (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex
@@ -242,9 +241,18 @@ lemma totalPair_obj_complexSkeletonBaseTriple (n : ℕ) :
 
 /-- The outer pair of the triple `(C, Xⁿ, X⁻¹)` is the pair `(C, Xⁿ)`. -/
 lemma outerPair_obj_complexSkeletonBaseTriple (n : ℕ) :
-    TopTriple.outerPair.obj (complexSkeletonBaseTriple C n) =
-      TopPair.ofInclusion (X := TopCat.of X) (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex :=
+    TopTriple.outerPair.obj (complexSkeletonBaseTriple C n) = complexSkeletonPair C n :=
   (rfl)
+
+/-- The map from the inner pair to the total pair of the triple `(C, Xⁿ, X⁻¹)` is the inclusion
+`TauCeti.skeletonBasePairToComplex C n` of the base pair `(Xⁿ, X⁻¹)` into `(C, X⁻¹)`. -/
+lemma skeletonBasePairToComplex_eq_innerToTotal (n : ℕ) :
+    skeletonBasePairToComplex C n = TopTriple.innerToTotal.app (complexSkeletonBaseTriple C n) := by
+  refine MorphismProperty.Arrow.Hom.ext ?_ ?_
+  · exact (skeletonBasePairToComplex_snd C n).trans
+      (TopTriple.innerToTotal_app_snd (T := complexSkeletonBaseTriple C n)).symm
+  · exact (skeletonBasePairToComplex_fst C n).trans
+      (TopTriple.innerToTotal_app_fst (T := complexSkeletonBaseTriple C n)).symm
 
 /-- The restriction `Hᵏ(C, X⁻¹; L) ⟶ Hᵏ(Xⁿ, X⁻¹; L)` from a relative CW complex to its
 `n`-skeleton, both relative to the base, induced by the inclusion of pairs: the map from the total
@@ -255,7 +263,9 @@ def directCohomologyComplexBasePairRestrict (n k : ℕ) :
   TopPair.directCohomologyMap (TopTriple.innerToTotal.app (complexSkeletonBaseTriple C n)) L k
 
 /-- `TauCeti.directCohomologyComplexBasePairRestrict` is the map induced by the inclusion of the
-inner pair into the total pair of the triple `(C, Xⁿ, X⁻¹)`. -/
+inner pair into the total pair of the triple `(C, Xⁿ, X⁻¹)`, which is the inclusion
+`TauCeti.skeletonBasePairToComplex C n` of pairs
+(`TauCeti.skeletonBasePairToComplex_eq_innerToTotal`). -/
 lemma directCohomologyComplexBasePairRestrict_def (n k : ℕ) :
     directCohomologyComplexBasePairRestrict C L n k =
       TopPair.directCohomologyMap (TopTriple.innerToTotal.app (complexSkeletonBaseTriple C n))
@@ -269,8 +279,8 @@ theorem isIso_directCohomologyComplexBasePairRestrict {n k : ℕ} (hk : k < n) :
     IsIso (directCohomologyComplexBasePairRestrict C L n k) := by
   rw [directCohomologyComplexBasePairRestrict_def]
   exact TopTriple.isIso_directCohomologyMap_innerToTotal_of_isZero (complexSkeletonBaseTriple C n)
-    L k    (isZero_directCohomology_complexSkeletonPair C L (n := n) (k := k) (by lia))
-    (isZero_directCohomology_complexSkeletonPair C L (n := n) (k := k + 1) (by lia))
+    L k (isZero_directCohomology_complexSkeletonPair_of_le C L (n := n) (k := k) (by lia))
+    (isZero_directCohomology_complexSkeletonPair_of_le C L (n := n) (k := k + 1) (by lia))
 
 /-! ### The cellular–singular comparison -/
 
