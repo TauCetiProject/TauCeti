@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Hom
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.SingleObj
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.SingleObj.Basic
 public import TauCeti.LinearAlgebra.Dual.Opposite.Actions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.SingleObj
