@@ -18,16 +18,18 @@ import Mathlib.Tactic.Abel
 A signed bracket is a bilinear map on a module equipped with a family of submodules
 `ℒ : ℤ → Submodule R L`. That family is *not* required to be a direct-sum decomposition:
 the axioms here constrain only elements lying in some `ℒ p`, so for the degenerate family
-`ℒ = ⊥` every bilinear map satisfies them. A reader who wants a graded Lie algebra in the
-usual sense supplies `DirectSum.Decomposition ℒ` separately, and only the two cycle lemmas
-below need it. Antisymmetry has the Koszul sign, so an odd element can have a nonzero
+`ℒ = ⊥` every bilinear map satisfies them. Only the two cycle lemmas below need
+`DirectSum.Decomposition ℒ`. With that decomposition and with `2` and `3` invertible in `R`,
+these are the graded Lie algebras in the usual sense. In characteristics `2` and `3` the usual
+definition also requires even self-brackets and odd triple self-brackets to vanish, which these
+axioms do not imply. Antisymmetry has the Koszul sign, so an odd element can have a nonzero
 self-bracket. The graded Jacobi identity says that bracketing with a homogeneous element is
 a signed derivation. A differential graded Lie algebra has a differential of homological
 degree `-1`, with the signed Leibniz rule for the bracket.
 
 Mathlib's ordinary Lie algebra, with the trivial grading and zero differential,
 is an example. We retain its bilinear bracket rather than asserting an ordinary
-`LieRing` instance on every signed algebra. The axioms need no characteristic
+`LieRing` instance on every signed algebra. The axioms carry no characteristic
 hypothesis. The sign laws themselves are characteristic-free: an even self-bracket
 is its own negative, an even triple self-bracket already vanishes, and an odd
 triple self-bracket is killed by `3`. Inverting `2` and `3` turns the first and
@@ -47,8 +49,10 @@ variable {R L : Type*} [CommRing R] [AddCommGroup L] [Module R L]
 
 /-- A bilinear Koszul-signed Lie bracket relative to a family of submodules `ℒ`. The family
 need not be a direct-sum decomposition, and every axiom quantifies over elements of some
-`ℒ p`, so this is a graded Lie algebra in the usual sense only when `ℒ` is an internal
-grading, that is when `DirectSum.Decomposition ℒ` holds. -/
+`ℒ p`. It is a graded Lie algebra in the usual sense when `ℒ` is an internal grading, that
+is when `DirectSum.Decomposition ℒ` holds, and `2` and `3` are invertible in `R`; in
+characteristics `2` and `3` the usual definition also requires even self-brackets and odd
+triple self-brackets to vanish, which these axioms do not imply. -/
 structure IsSignedGradedLieAlgebra (ℒ : ℤ → Submodule R L) (b : L →ₗ[R] L →ₗ[R] L) : Prop where
   /-- The bracket adds degrees. -/
   bracket_mem : ∀ {p q : ℤ} {x y : L}, x ∈ ℒ p → y ∈ ℒ q → b x y ∈ ℒ (p + q)
@@ -74,8 +78,8 @@ theorem bracket_self_eq_zero [Invertible (2 : R)] (h : IsSignedGradedLieAlgebra 
     {p : ℤ} {x : L} (hx : x ∈ ℒ p) (hp : Even p) : b x x = 0 :=
   eq_zero_of_eq_neg_of_invertible_two (R := R) (h.bracket_self_eq_neg hx hp)
 
-/-- Reassociating the self-bracket of a homogeneous element only changes its sign: the Koszul
-sign of the degrees `p + p` and `p` is `+1`. -/
+/-- Swapping the arguments of a homogeneous element and its self-bracket only changes the sign:
+the Koszul sign of the degrees `p + p` and `p` is `+1`. -/
 theorem bracket_bracket_self_eq_neg (h : IsSignedGradedLieAlgebra ℒ b) {p : ℤ} {x : L}
     (hx : x ∈ ℒ p) : b (b x x) x = -b x (b x x) := by
   have hsign : ((p + p) * p).negOnePow = 1 :=
@@ -131,7 +135,9 @@ end IsSignedGradedLieAlgebra
 `IsSignedGradedLieAlgebra`, `ℒ` need not be a direct-sum decomposition and the fields
 constrain only homogeneous elements; with `ℒ = ⊥` any bilinear `b` and any `d` with
 `d ∘ d = 0` qualify. It is a differential graded Lie algebra in the usual sense when `ℒ` is
-an internal grading, that is when `DirectSum.Decomposition ℒ` holds. -/
+an internal grading, that is when `DirectSum.Decomposition ℒ` holds, and `2` and `3` are
+invertible in `R`; in characteristics `2` and `3` the usual definition also requires even
+self-brackets and odd triple self-brackets to vanish, which these axioms do not imply. -/
 structure IsSignedDGLieAlgebra (ℒ : ℤ → Submodule R L)
     (b : L →ₗ[R] L →ₗ[R] L) (d : L →ₗ[R] L) : Prop extends IsSignedGradedLieAlgebra ℒ b where
   /-- The differential lowers degree by one. -/
