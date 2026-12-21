@@ -74,7 +74,7 @@ namespace Ideal
 /-- Extending `p` to the localization at a prime lying over it is the same as extending the
 maximal ideal at `p` along the induced local ring homomorphism. -/
 theorem map_algebraMap_atPrime_eq_map_maximalIdeal
-    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
     (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime]
     (hqp : p = q.comap (algebraMap R S)) :
     p.map (algebraMap R (Localization.AtPrime q)) =

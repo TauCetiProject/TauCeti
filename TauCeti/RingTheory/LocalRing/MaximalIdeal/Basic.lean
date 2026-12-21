@@ -44,12 +44,15 @@ open _root_.IsLocalRing
 /-- A commutative square with vertical ring isomorphisms transports the statement that the
 image of the source maximal ideal generates the target maximal ideal. -/
 theorem _root_.RingHom.map_maximalIdeal_eq_of_comm
-    {A B A' B' : Type*} [CommRing A] [CommRing B] [CommRing A'] [CommRing B']
+    {A B A' B' : Type*} [CommSemiring A] [CommSemiring B] [CommSemiring A'] [CommSemiring B']
     [IsLocalRing A] [IsLocalRing B] [IsLocalRing A'] [IsLocalRing B']
     (f : A' →+* B') (φ : A →+* B) (eL : A' ≃+* A) (eR : B' ≃+* B)
     (hcomm : eR.toRingHom.comp f = φ.comp eL.toRingHom)
     (hmax : (maximalIdeal A).map φ = maximalIdeal B) :
     (maximalIdeal A').map f = maximalIdeal B' := by
+  have hL := Ideal.map_comap_eq_self_of_equiv eL (maximalIdeal A)
+  have hR := Ideal.map_comap_eq_self_of_equiv eR (maximalIdeal B)
+  rw [maximalIdeal_comap] at hL hR
   apply eR.idealComapOrderIso.symm.injective
   simp only [RingEquiv.idealComapOrderIso_symm_apply]
   calc
@@ -57,8 +60,7 @@ theorem _root_.RingHom.map_maximalIdeal_eq_of_comm
         (maximalIdeal A').map (φ.comp eL.toRingHom) := by
       rw [← RingEquiv.toRingHom_eq_coe, Ideal.map_map, hcomm]
     _ = (maximalIdeal B').map eR := by
-      rw [← Ideal.map_map, RingEquiv.toRingHom_eq_coe, map_ringEquiv_maximalIdeal, hmax,
-        map_ringEquiv_maximalIdeal]
+      rw [← Ideal.map_map, RingEquiv.toRingHom_eq_coe, hL, hmax, hR]
 
 /-- In a commutative local semiring, any element that fails to divide another lies in the maximal
 ideal. -/

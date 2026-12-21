@@ -302,12 +302,29 @@ lemma _root_.RingHom.linearIndependent_toCotangent_of_residue_notMem_range
   · exact hc0
   · exact hc1
 
+/-- Cotangent generators lift to generators of a finitely generated maximal ideal. -/
+theorem span_eq_top_of_span_toCotangent_eq_top
+    {B : Type*} [CommRing B] [IsLocalRing B] (hfg : (maximalIdeal B).FG)
+    {s : Set (maximalIdeal B)}
+    (hs : Submodule.span (ResidueField B) ((maximalIdeal B).toCotangent '' s) = ⊤) :
+    Submodule.span B s = ⊤ := by
+  rw [← Submodule.restrictScalars_eq_top_iff B,
+    Submodule.restrictScalars_span B (ResidueField B) Ideal.Quotient.mk_surjective,
+    ← Submodule.map_span] at hs
+  refine eq_top_iff.mpr ?_
+  refine (Submodule.map_le_map_iff_of_injective (Submodule.injective_subtype _) _ _).mp ?_
+  rw [Submodule.map_top, Submodule.range_subtype]
+  apply Submodule.le_of_le_smul_of_le_jacobson hfg (ringJacobson_eq_maximalIdeal B).ge
+  rw [smul_eq_mul, ← pow_two, ← Ideal.map_toCotangent_ker, ← Submodule.map_sup,
+    ← Submodule.comap_map_eq, hs, Submodule.comap_top, Submodule.map_top, Submodule.range_subtype]
+
 /-- If `ψ (φ a)` is a nonzero generator of `𝔪_V`, and `ψ (φ g) = t * ψ (φ a)`
 with `residue V t ∉ Set.range (ResidueField.map ψ)`, then the image of `𝔪_A` under `φ`
-generates `𝔪_B` when `B` is Noetherian with two-dimensional cotangent space. -/
+generates `𝔪_B` when `𝔪_B` is finitely generated and the cotangent space has dimension two. -/
 theorem map_maximalIdeal_eq_of_residue_notMem_range
     {A B V : Type*} [CommRing A] [CommRing B] [CommRing V]
-    [IsLocalRing A] [IsLocalRing B] [IsNoetherianRing B] [IsLocalRing V]
+    [IsLocalRing A] [IsLocalRing B] [IsLocalRing V]
+    (hfg : (maximalIdeal B).FG)
     (hB : Module.finrank (ResidueField B) (CotangentSpace B) = 2)
     (φ : A →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
     {a g : A} {t : V}
@@ -342,20 +359,23 @@ theorem map_maximalIdeal_eq_of_residue_notMem_range
       (fun i ↦ (⟨x i, hx i⟩ : maximalIdeal B)) := by
     funext i
     fin_cases i <;> rfl
-  rw [hv, Set.range_comp, CotangentSpace.span_image_eq_top_iff,
-    Submodule.span_range_subtype_eq_top_iff _ hx] at hspan
+  rw [hv, Set.range_comp] at hspan
+  replace hspan := span_eq_top_of_span_toCotangent_eq_top hfg hspan
+  rw [Submodule.span_range_subtype_eq_top_iff _ hx] at hspan
   rw [show x = ![φ a, φ g] from rfl, Matrix.range_cons_cons_empty] at hspan
   refine le_antisymm (IsLocalRing.map_maximalIdeal_le φ) ?_
   rw [← hspan, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
   exact ⟨Ideal.mem_map_of_mem φ ha, Ideal.mem_map_of_mem φ hg⟩
 
-/-- Suppose `B` is a Noetherian local ring with two-dimensional cotangent space, `κ(B)` is
+/-- Suppose `B` is a local ring with finitely generated maximal ideal and
+two-dimensional cotangent space, `κ(B)` is
 algebraic over `κ(R)`, and `V` is a local ring that is not a field. If the image
 of `a` generates `𝔪_V`, and the images satisfy `ψ (φ g) = t * ψ (φ a)` with residue of `t`
 transcendental over `κ(R)`, then the images of `𝔪_R` under `φ` generate `𝔪_B`. -/
 theorem map_maximalIdeal_eq_of_transcendental_ratio
     {R B V : Type*} [CommRing R] [CommRing B] [CommRing V]
-    [IsLocalRing R] [IsLocalRing B] [IsNoetherianRing B] [IsLocalRing V]
+    [IsLocalRing R] [IsLocalRing B] [IsLocalRing V]
+    (hfg : (maximalIdeal B).FG)
     (hB : Module.finrank (ResidueField B) (CotangentSpace B) = 2) (hV : ¬ IsField V)
     (φ : R →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
     (halg : letI := (ResidueField.map φ).toAlgebra
@@ -372,6 +392,6 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio
   have ha0 : ψ (φ a) ≠ 0 := fun h0 ↦ hV <|
     IsLocalRing.isField_iff_maximalIdeal_eq.mpr (by rw [← hspan, h0]; simp)
   exact map_maximalIdeal_eq_of_residue_notMem_range
-    hB φ ψ ha0 hspan hrel ht
+    hfg hB φ ψ ha0 hspan hrel ht
 
 end TauCeti.IsLocalRing

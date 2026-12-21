@@ -440,7 +440,7 @@ section ChartRatioPolynomial
 
 open Polynomial TauCeti
 
-variable {A : Type*} [CommRing A] {x y : A} (T : Type*) [CommRing T] [Algebra A T]
+variable {A : Type*} [CommSemiring A] {x y : A} (T : Type*) [CommSemiring T] [Algebra A T]
   [IsLocalization.Away x T]
 
 /-- Clearing the denominator of a polynomial of degree at most `k` in `y/x` gives the

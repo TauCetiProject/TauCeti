@@ -222,6 +222,6 @@ theorem map_maximalIdeal_eq_of_ringKrullDim_eq_two_of_transcendental_ratio
     rw [hdimB] at h
     exact_mod_cast h
   exact TauCeti.IsLocalRing.map_maximalIdeal_eq_of_transcendental_ratio
-    hB hV φ ψ halg hspan hrel htrans
+    (IsNoetherian.noetherian _) hB hV φ ψ halg hspan hrel htrans
 
 end TauCeti.IsLocalRing
