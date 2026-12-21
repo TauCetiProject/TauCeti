@@ -161,7 +161,8 @@ theorem inv_tridiagonalToeplitz_apply_pos {a b : ℝ} (hb : b < 0) (hab : -(2 * 
 end Dominance
 
 /-- The zero-diagonal tridiagonal Toeplitz matrix `tridiagonalToeplitz n 0 c`, with `c` on the two
-neighbouring diagonals, has spectral radius `2 ‖c‖ cos (π / (n + 1))`, for every `n`. -/
+neighbouring diagonals, has spectral radius `2 ‖c‖ cos (π / (n + 1))`. (The value is taken through
+`ENNReal.ofReal`, so that for `n = 0`, where `cos π = -1`, both sides are `0`.) -/
 theorem spectralRadius_tridiagonalToeplitz_zero (n : ℕ) (c : ℂ) :
     spectralRadius ℂ (tridiagonalToeplitz n 0 c) =
       ENNReal.ofReal (2 * ‖c‖ * cos (π / (n + 1))) := by
@@ -193,7 +194,8 @@ theorem spectralRadius_tridiagonalToeplitz_zero (n : ℕ) (c : ℂ) :
     ENNReal.ofReal_mul (norm_nonneg c), ofReal_norm]
 
 /-- The zero-diagonal real tridiagonal Toeplitz matrix `tridiagonalToeplitz n 0 c`, viewed as a
-complex matrix, has spectral radius `2 |c| cos (π / (n + 1))`, for every `n`. -/
+complex matrix, has spectral radius `2 |c| cos (π / (n + 1))`. (The value is taken through
+`ENNReal.ofReal`, so that for `n = 0`, where `cos π = -1`, both sides are `0`.) -/
 theorem spectralRadius_map_tridiagonalToeplitz_zero (n : ℕ) (c : ℝ) :
     spectralRadius ℂ ((tridiagonalToeplitz n 0 c).map ((↑) : ℝ → ℂ)) =
       ENNReal.ofReal (2 * |c| * cos (π / (n + 1))) := by
@@ -224,14 +226,16 @@ theorem matrixJacobiMatrix_tridiagonalToeplitz {K : Type*} [Field K] {a : K} (ha
     split_ifs <;> field_simp <;> ring
 
 /-- The Jacobi matrix of the complex tridiagonal Toeplitz matrix with coefficients `a ≠ 0` and `b`
-has spectral radius `2 ‖b / a‖ cos (π / (n + 1))`. -/
+has spectral radius `2 ‖b / a‖ cos (π / (n + 1))`. (The value is taken through
+`ENNReal.ofReal`, so that for `n = 0`, where `cos π = -1`, both sides are `0`.) -/
 theorem spectralRadius_matrixJacobiMatrix_tridiagonalToeplitz {a : ℂ} (ha : a ≠ 0) (b : ℂ) :
     spectralRadius ℂ (Matrix.jacobiMatrix (tridiagonalToeplitz n a b)) =
       ENNReal.ofReal (2 * ‖b / a‖ * cos (π / (n + 1))) := by
   rw [matrixJacobiMatrix_tridiagonalToeplitz ha, spectralRadius_tridiagonalToeplitz_zero, norm_neg]
 
 /-- The Jacobi matrix of the real tridiagonal Toeplitz matrix with coefficients `a ≠ 0` and `b`
-has spectral radius `2 |b / a| cos (π / (n + 1))`. -/
+has spectral radius `2 |b / a| cos (π / (n + 1))`. (The value is taken through
+`ENNReal.ofReal`, so that for `n = 0`, where `cos π = -1`, both sides are `0`.) -/
 theorem spectralRadius_map_matrixJacobiMatrix_tridiagonalToeplitz {a : ℝ} (ha : a ≠ 0)
     (b : ℝ) :
     spectralRadius ℂ ((Matrix.jacobiMatrix (tridiagonalToeplitz n a b)).map ((↑) : ℝ → ℂ)) =
@@ -276,7 +280,8 @@ theorem spectralRadius_map_sorMatrix_one_tridiagonalToeplitz (a b : ℝ) :
     Real.norm_eq_abs]
 
 /-- The Jacobi matrix of the second difference matrix `tridiag(-1, 2, -1)` of order `n` has
-spectral radius `cos (π / (n + 1))`. -/
+spectral radius `cos (π / (n + 1))`. (The value is taken through
+`ENNReal.ofReal`, so that for `n = 0`, where `cos π = -1`, both sides are `0`.) -/
 theorem spectralRadius_map_matrixJacobiMatrix_tridiagonalToeplitz_two_neg_one :
     spectralRadius ℂ
         ((Matrix.jacobiMatrix (tridiagonalToeplitz n (2 : ℝ) (-1))).map ((↑) : ℝ → ℂ)) =
