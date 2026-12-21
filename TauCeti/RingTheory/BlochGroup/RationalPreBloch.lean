@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
-public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import TauCeti.Algebra.GroupWithZero.Units.UnitVector
 public import TauCeti.RingTheory.BlochGroup.InversionSymbol
 public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
