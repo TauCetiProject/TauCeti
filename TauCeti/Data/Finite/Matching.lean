@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.SetTheory.Cardinal.Finite
 import Mathlib.Logic.Equiv.Fintype
 
 /-!
@@ -18,16 +18,6 @@ can be labelled by two signs so that the signs agree on surviving compositions.
 -/
 
 public section
-
-/-- A bound on extended cardinalities gives an embedding into a finite type. -/
-theorem Function.Embedding.nonempty_of_enatCard_le {α β : Type*} [Finite β]
-    (h : ENat.card α ≤ ENat.card β) : Nonempty (α ↪ β) := by
-  have : Finite α := ENat.card_lt_top.mp (h.trans_lt ENat.card_lt_top_of_finite)
-  let := Fintype.ofFinite α
-  let := Fintype.ofFinite β
-  apply Function.Embedding.nonempty_of_card_le
-  rwa [ENat.card_eq_coe_fintype_card, ENat.card_eq_coe_fintype_card,
-    ENat.natCast_le_natCast] at h
 
 /-- Label the two sides of a partial matching injectively with the same label on each
 matched pair. Labels are allowed to agree on unmatched pairs as well. -/

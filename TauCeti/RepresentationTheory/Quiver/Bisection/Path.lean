@@ -119,6 +119,7 @@ theorem mem_badPairs_iff (p : Quiver.TotalPath Q) :
 open Quiver.TotalPath (pathsContaining mem_pathsContaining_iff)
 
 /-- A bad path contains a pair with opposite signs at the join. -/
+@[simp]
 theorem mem_pathsContaining_badPairs_iff (p : Path i j) :
     (⟨i, j, p⟩ : Quiver.TotalPath Q) ∈ pathsContaining s.badPairs ↔ ¬ s.IsGood p := by
   constructor

@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Quiver.Bisection.Ideal
+public import TauCeti.RepresentationTheory.Quiver.Bisection.Path
 public import TauCeti.RepresentationTheory.Quiver.OneLoop.Basic
 import TauCeti.Data.Sigma.Basic
 
 /-!
 # Bisections of the truncated loop
 
-At truncation length two either choice of relative signs is possible. From length
-three on, the square survives and the signs have to agree. In this case even the
+Over a nontrivial commutative semiring, either choice of relative signs gives a
+compatible bisection at truncation length two. From length three on, the square
+survives, so a compatible bisection must have equal signs. In this case even the
 path at the truncation length is good, although its class vanishes.
 -/
 
@@ -40,11 +41,13 @@ theorem oneLoop_targetSign (x y : Bool) {i j : OneLoop} (a : i ⟶ j) :
     (oneLoop x y).targetSign a = y := (rfl)
 
 /-- Every bisection of the one-loop quiver is determined by its values on the loop. -/
+@[simp]
 theorem oneLoop_eq (s : Bisection OneLoop) :
     oneLoop (s.sourceSign loop) (s.targetSign loop) = s := by
   ext i j a <;> cases i <;> cases j <;> rw [Subsingleton.elim a loop] <;> rfl
 
 /-- With equal signs every power of the loop is good. -/
+@[simp]
 theorem isGood_oneLoop (x : Bool) {i j : OneLoop} (p : _root_.Quiver.Path i j) :
     (oneLoop x x).IsGood p := by
   apply (isGood_iff _ _).mpr
@@ -54,6 +57,7 @@ theorem isGood_oneLoop (x : Bool) {i j : OneLoop} (p : _root_.Quiver.Path i j) :
   | cons p a ih => simp [ih]
 
 /-- With distinct end signs a bisection is compatible exactly when the square vanishes. -/
+@[simp]
 theorem compatible_oneLoop_iff {k : Type*} [Semiring k]
     (I : Ideal (pathAlgebra k OneLoop)) (x y : Bool) :
     (oneLoop x y).Compatible I ↔ x = y ∨ ofArrow loop * ofArrow loop ∈ I := by
@@ -69,6 +73,7 @@ theorem compatible_oneLoop_iff {k : Type*} [Semiring k]
     exact h.resolve_left (by simpa using hne)
 
 /-- Classification of compatible signs for the truncation at length `n`. -/
+@[simp]
 theorem compatible_oneLoop_arrowIdeal_pow_iff {k : Type*} [CommSemiring k] [Nontrivial k]
     (x y : Bool) (n : ℕ) :
     (oneLoop x y).Compatible (arrowIdeal k OneLoop ^ n) ↔ x = y ∨ n ≤ 2 := by

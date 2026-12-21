@@ -122,6 +122,7 @@ theorem badPairIdeal_le_iff {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] :
     exact Ideal.mem_toTwoSided.mpr (compatible_def.mp h a b hne)
 
 /-- In the absence of further relations, precisely the bad paths vanish. -/
+@[simp]
 theorem ofPath_mem_badPairIdeal_iff [Nontrivial k] (s : Bisection Q) (p : Quiver.TotalPath Q) :
     ofPath p ∈ s.badPairIdeal k ↔ ¬ s.IsGood p.2.2 := by
   rw [badPairIdeal, TwoSidedIdeal.mem_asIdeal, ofPath_mem_span_iff,
@@ -150,7 +151,7 @@ noncomputable def goodPathBasis :
 theorem goodPathBasis_apply (p : {p : Quiver.TotalPath Q // s.IsGood p.2.2}) :
     s.goodPathBasis k p = Ideal.Quotient.mk (s.badPairIdeal k) (ofPath p.val) := by
   rw [goodPathBasis, pathQuotientBasis_apply]
-  rfl
+  exact Ideal.Quotient.mk_eq_mk _
 
 end Ring
 

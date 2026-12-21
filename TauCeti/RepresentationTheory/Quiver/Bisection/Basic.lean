@@ -16,9 +16,9 @@ of R. Vila-Freyer and W. Crawley-Boevey, *The structure of biserial algebras* (1
 Definitions 1–3, as recalled in J. Külshammer, *Biserial algebras via subalgebras and the
 path algebra of D₄*, Definition 2.2. In the product `b * a` we traverse `a` first.
 
-Under the unique-continuation bounds the surviving pairs form a partial matching between
-the incoming and outgoing arrows. This gives a compatible bisection
-without assuming admissibility.
+Under `HasUniqueContinuation` the surviving pairs form a partial matching between
+the incoming and outgoing arrows. With `HasTwoBranches` as well, this matching gives
+a compatible bisection without assuming admissibility.
 -/
 
 public section
@@ -44,14 +44,10 @@ structure Bisection (Q : Type u) [Quiver.{v} Q] where
 
 variable {Q : Type u} [Quiver.{v} Q]
 
-private theorem card_bool : ENat.card Bool = 2 := by
-  rw [ENat.card_eq_coe_fintype_card, Fintype.card_bool]
-  rfl
-
 /-- A bisection bounds both branch counts, including parallel arrows. -/
 theorem Bisection.hasTwoBranches (s : Bisection Q) : HasTwoBranches Q where
-  outgoing i := (ENat.card_le_card_of_injective (s.source_injective i)).trans_eq card_bool
-  incoming i := (ENat.card_le_card_of_injective (s.target_injective i)).trans_eq card_bool
+  outgoing i := (ENat.card_le_card_of_injective (s.source_injective i)).trans_eq ENat.card_bool
+  incoming i := (ENat.card_le_card_of_injective (s.target_injective i)).trans_eq ENat.card_bool
 
 /-- A partial matching between outgoing and incoming arrows at each vertex can be
 realised by equality of signs on all matched pairs. Unmatched pairs may also agree. -/
@@ -61,7 +57,7 @@ theorem HasTwoBranches.exists_bisection (h : HasTwoBranches Q)
     (hr : ∀ i b, Subsingleton {a // r i a b}) :
     ∃ s : Bisection Q, ∀ i a b, r i a b → s.sourceSign a.2 = s.targetSign b.2 := by
   choose f g hfg using fun i => Relation.exists_embeddings (r i) Bool
-    ((h.outgoing i).trans_eq card_bool.symm) ((h.incoming i).trans_eq card_bool.symm)
+    ((h.outgoing i).trans_eq ENat.card_bool.symm) ((h.incoming i).trans_eq ENat.card_bool.symm)
     (hl i) (hr i)
   exact ⟨{
     sourceSign := fun {i j} a => f i ⟨j, a⟩

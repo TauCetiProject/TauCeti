@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Basic.Denumerable
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Fintype.Option
 import Mathlib.SetTheory.Cardinal.Arithmetic
 import Mathlib.SetTheory.Cardinal.NatCard
@@ -51,6 +52,9 @@ ring.
 
 ## Main results
 
+* `Function.Embedding.nonempty_of_enatCard_le`: an extended cardinality bound gives an
+  embedding when the target is finite.
+* `ENat.card_bool`: the extended cardinality of `Bool` is two.
 * `ENat.card_subtype_natCast_lt`: the naturals strictly below `k : ℕ∞` have extended
   cardinality `k`.
 * `Finite.eq_or_eq_of_card_le_two`: two distinct elements exhaust a finite type of
@@ -94,6 +98,21 @@ ring.
 -/
 
 public section
+
+@[simp]
+theorem ENat.card_bool : ENat.card Bool = 2 := by
+  rw [ENat.card_eq_coe_fintype_card, Fintype.card_bool]
+  rfl
+
+/-- A bound on extended cardinalities gives an embedding into a finite type. -/
+theorem Function.Embedding.nonempty_of_enatCard_le {α β : Type*} [Finite β]
+    (h : ENat.card α ≤ ENat.card β) : Nonempty (α ↪ β) := by
+  have : Finite α := ENat.card_lt_top.mp (h.trans_lt ENat.card_lt_top_of_finite)
+  let := Fintype.ofFinite α
+  let := Fintype.ofFinite β
+  apply Function.Embedding.nonempty_of_card_le
+  rwa [ENat.card_eq_coe_fintype_card, ENat.card_eq_coe_fintype_card,
+    ENat.natCast_le_natCast] at h
 
 namespace Nat
 
