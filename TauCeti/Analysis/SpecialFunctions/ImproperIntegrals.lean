@@ -519,6 +519,7 @@ theorem integrableOn_rpow_mul_sqrt_div_sub_one {a : ℝ} (ha : a < -1) :
     linarith
 
 /-- Divergence of `∫⁻ t in Ici b, ENNReal.ofReal t⁻¹` for any real `b`. -/
+@[simp]
 theorem lintegral_Ici_ofReal_inv_eq_top (b : ℝ) :
     ∫⁻ t in Ici b, ENNReal.ofReal t⁻¹ = ⊤ := by
   set c : ℝ := max b 1
@@ -532,6 +533,7 @@ theorem lintegral_Ici_ofReal_inv_eq_top (b : ℝ) :
   exact top_unique (htop ▸ lintegral_mono_set (Ici_subset_Ici.2 (le_max_left b 1)))
 
 /-- Divergence of `∫⁻ t in Ioi b, ENNReal.ofReal t⁻¹` for any real `b`. -/
+@[simp]
 theorem lintegral_Ioi_ofReal_inv_eq_top (b : ℝ) :
     ∫⁻ t in Ioi b, ENNReal.ofReal t⁻¹ = ⊤ :=
   (setLIntegral_congr Ioi_ae_eq_Ici).trans (lintegral_Ici_ofReal_inv_eq_top b)
