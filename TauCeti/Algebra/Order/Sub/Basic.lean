@@ -29,11 +29,14 @@ theorem tsub_eq_left_of_inf_eq_zero {M : Type*} [AddCommMonoid M] [SemilatticeIn
   have hle : a - (a - b) ≤ a ⊓ b := le_inf tsub_le_self tsub_tsub_le
   simpa only [h, nonpos_iff_eq_zero, tsub_eq_zero_iff_le] using hle
 
-/-- In truncated subtraction, the lengths of `[t - s₂, t - s₁]` and of `[min s₁ t, min s₂ t]` agree
-for `s₁ ≤ s₂`. -/
+/-- In truncated subtraction, the lengths of `[t - s₂, t - s₁]` and of `[min s₁ t, min s₂ t]` agree.
+Both are `0` when `s₂ ≤ s₁`. -/
 theorem tsub_tsub_tsub_eq_min_tsub_min {M : Type*} [AddCommMonoid M] [LinearOrder M]
-    [CanonicallyOrderedAdd M] [Sub M] [OrderedSub M] [AddLeftReflectLE M] {t s₁ s₂ : M}
-    (h : s₁ ≤ s₂) : (t - s₁) - (t - s₂) = min s₂ t - min s₁ t := by
+    [CanonicallyOrderedAdd M] [Sub M] [OrderedSub M] [AddLeftReflectLE M] {t s₁ s₂ : M} :
+    (t - s₁) - (t - s₂) = min s₂ t - min s₁ t := by
+  rcases le_total s₁ s₂ with h | h
+  swap
+  · rw [tsub_eq_zero_of_le (tsub_le_tsub_left h t), tsub_eq_zero_of_le (min_le_min_right t h)]
   rcases le_total s₂ t with h₂ | h₂
   · rw [min_eq_left h₂, min_eq_left (h.trans h₂), tsub_tsub_tsub_cancel_left h₂]
   · rw [tsub_eq_zero_of_le h₂, tsub_zero, min_eq_right h₂]

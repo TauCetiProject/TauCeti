@@ -124,7 +124,7 @@ left limit `X u` at `u`: continuity in probability rules out a jump at a determi
 without a left limit at `u` satisfies this through the fallback value of `Function.leftLim`.) -/
 theorem ae_leftLim_eq (hX : IsLevyProcessInLaw X P) (u : ℝ≥0) :
     ∀ᵐ ω ∂P, Function.leftLim (fun t ↦ X t ω) u = X u ω :=
-  (hX.tendstoInMeasure u).ae_leftLim_eq
+  ((hX.tendstoInMeasure u).mono nhdsWithin_le_nhds).ae_leftLim_eq
 
 /-- **Modifications.** A process with measurable coordinates that agrees almost surely at every
 time with a Lévy process in law is a Lévy process in law. Nothing is assumed of its paths. -/

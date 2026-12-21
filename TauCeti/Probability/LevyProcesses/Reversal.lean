@@ -64,7 +64,7 @@ theorem identDistrib_reverseAt (hX : IsLevyProcessInLaw (fun t ω ↦ X ω t) P)
       (fun ω ↦ X ω (min s₂ t) - X ω (min s₁ t)) P P := by
     simp only [Y, sub_sub_sub_cancel_left]
     exact hX.identDistrib_eval_sub_eval_sub (tsub_le_tsub_left h t) (min_le_min_right t h)
-      (tsub_tsub_tsub_eq_min_tsub_min h)
+      tsub_tsub_tsub_eq_min_tsub_min
   have hfin := hY.identDistrib_finset hZ (fun _ ↦ (hm t).sub (hm _)) (fun _ ↦ hm _)
     (ae_of_all _ fun ω ↦ by simp [Y]) (by simpa using hX.ae_eval_zero) hlaw J
   refine IdentDistrib.trans ?_ hfin

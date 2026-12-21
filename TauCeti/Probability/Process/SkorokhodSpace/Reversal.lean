@@ -56,7 +56,7 @@ variable {E : Type*} {t s : ℝ≥0}
 
 section Path
 
-variable [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [T2Space E]
+variable [AddGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [T2Space E]
 
 /-- Before `t`, the time `t - ·` decreases strictly, so as `s' ↓ s < t` the left limit of a
 càdlàg path at `t - s'` tends to its left limit at `t - s`. -/
@@ -146,17 +146,6 @@ theorem leftLim_reverseAt_of_lt (x : Cadlag E) (h : t < s) : leftLim (reverseAt 
   filter_upwards [Ioo_mem_nhdsLT h] with s' hs'
   exact (reverseAt_apply_of_le x hs'.1.le).symm
 
-/-- **Reversing twice** at `t` gives back the path stopped at `t`. -/
-@[simp]
-theorem reverseAt_reverseAt_apply (x : Cadlag E) (t s : ℝ≥0) :
-    reverseAt t (reverseAt t x) s = x (min s t) := by
-  rcases lt_or_ge s t with hst | hts
-  · have h0 : 0 < t - s := tsub_pos_of_lt hst
-    rw [reverseAt_apply_of_lt _ hst, reverseAt_apply_of_le x le_rfl,
-      leftLim_reverseAt_of_le x h0 tsub_le_self, tsub_tsub_cancel_of_le hst.le, sub_sub_cancel,
-      min_eq_left hst.le]
-  · rw [reverseAt_apply_of_le _ hts, reverseAt_apply_of_le x le_rfl, min_eq_right hts]
-
 /-- The path reversed at `t` only depends on the values of the path on `[0, t]`. -/
 theorem reverseAt_congr {x y : Cadlag E} (h : ∀ u ≤ t, x u = y u) :
     reverseAt t x = reverseAt t y := by
@@ -173,6 +162,23 @@ theorem reverseAt_congr {x y : Cadlag E} (h : ∀ u ≤ t, x u = y u) :
   · rw [reverseAt_apply_of_le _ hts, reverseAt_apply_of_le _ hts, h t le_rfl]
 
 end Path
+
+section Comm
+
+variable [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [T2Space E]
+
+/-- **Reversing twice** at `t` gives back the path stopped at `t`. -/
+@[simp]
+theorem reverseAt_reverseAt_apply (x : Cadlag E) (t s : ℝ≥0) :
+    reverseAt t (reverseAt t x) s = x (min s t) := by
+  rcases lt_or_ge s t with hst | hts
+  · have h0 : 0 < t - s := tsub_pos_of_lt hst
+    rw [reverseAt_apply_of_lt _ hst, reverseAt_apply_of_le x le_rfl,
+      leftLim_reverseAt_of_le x h0 tsub_le_self, tsub_tsub_cancel_of_le hst.le, sub_sub_cancel,
+      min_eq_left hst.le]
+  · rw [reverseAt_apply_of_le _ hts, reverseAt_apply_of_le x le_rfl, min_eq_right hts]
+
+end Comm
 
 section Measurable
 

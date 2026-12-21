@@ -80,8 +80,8 @@ theorem HasIndepIncrements.comp_monotone {T T' Ω E : Type*} [Preorder T] [Preor
 increments of `s ↦ X (φ s)` over a monotone grid are the negatives of the increments of `X` over the
 reflected grid, listed in reverse order. -/
 theorem HasIndepIncrements.comp_antitone {T T' Ω E : Type*} [Preorder T] [Preorder T']
-    [MeasurableSpace Ω] [MeasurableSpace E] [AddGroup E] [MeasurableNeg E] {P : Measure Ω}
-    {X : T → Ω → E} (hX : HasIndepIncrements X P) {φ : T' → T} (hφ : Antitone φ) :
+    [MeasurableSpace Ω] [MeasurableSpace E] [SubtractionMonoid E] [MeasurableNeg E]
+    {P : Measure Ω} {X : T → Ω → E} (hX : HasIndepIncrements X P) {φ : T' → T} (hφ : Antitone φ) :
     HasIndepIncrements (fun s ω ↦ X (φ s) ω) P := by
   intro n u hu
   -- The reflected grid `i ↦ φ (u (rev i))` is monotone.
