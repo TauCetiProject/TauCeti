@@ -26,7 +26,7 @@ The file also records the chain rule for `Ring.inverse` along a family: where `f
 differentiability of the composite, but not the composite's derivative.
 `HasFDerivAt.ringInverse_of_eventually_isUnit` proves the same derivative formula when
 `f` is unit-valued near `x` without assuming `HasSummableGeomSeries`.
-`differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right` also gives the derivative of
+`TauCeti.differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right` also gives the derivative of
 the left factor when the product agrees locally with a differentiable family and the right
 factor is differentiable at the point and has a right inverse there.
 
@@ -126,6 +126,8 @@ theorem HasFDerivAt.of_mul_right_of_mul_eq_one {𝕜 E 𝔸 : Type*} [Nontrivial
   simpa only [Pi.sub_def, sub_add_sub_cancel] using
     (he.symm.isLittleO.trans_isBigO hgo).add hder
 
+namespace TauCeti
+
 open Filter ContinuousLinearMap in
 /-- A local equation `A * B = D` with differentiable `B` and `D` determines differentiability
 and the derivative of `A` at a point where `B` has a right inverse. -/
@@ -142,6 +144,8 @@ theorem differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right {𝕜 E 𝔸 : 
   refine ⟨hA.differentiableAt, fun v ↦ ?_⟩
   rw [hA.fderiv, smul_apply, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op,
     sub_apply, smul_apply, smul_eq_mul]
+
+end TauCeti
 
 /-- **The derivative of the inverse along a family.** If `f` has derivative `f'` at `x` and
 `f x` is a unit, then `y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * f' v * (f x)⁻¹ʳ` at `x`. -/
@@ -166,7 +170,7 @@ theorem HasFDerivAt.ringInverse_of_eventually_isUnit {𝕜 E 𝔸 : Type*}
     (hf : HasFDerivAt f f' x) (hu : ∀ᶠ y in 𝓝 x, IsUnit (f y)) :
     HasFDerivAt (fun y ↦ (f y)⁻¹ʳ)
       (-(mulLeftRight 𝕜 𝔸 (f x)⁻¹ʳ (f x)⁻¹ʳ ∘L f')) x := by
-  obtain ⟨hi, hder⟩ := differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right
+  obtain ⟨hi, hder⟩ := TauCeti.differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right
     (hasFDerivAt_const (𝕜 := 𝕜) (1 : 𝔸) x).differentiableAt hf.differentiableAt
     (Ring.mul_inverse_cancel _ hu.self_of_nhds)
     (hu.mono fun y hy ↦ Ring.inverse_mul_cancel _ hy)

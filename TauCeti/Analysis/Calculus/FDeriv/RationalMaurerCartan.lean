@@ -183,9 +183,7 @@ theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E 
 /-- **Rationality of the right Maurer–Cartan form**: for `B(z, t) = p(z, t)⁻¹ • P(z, t)` with
 polynomial `p, P` in `z` whose coefficients are differentiable at `s`, at every `z` where
 `p(z, s) ≠ 0` and `det P(z, s) ≠ 0`, `B z` is differentiable and invertible at `s`, and its
-right Maurer–Cartan form equals the evaluation of `rationalRightMaurerCartan` at `z`.
-At these points the common denominator `p * det P` is nonzero, and the evaluation of each entry
-is the quotient of the evaluated polynomials (`RingHom.eval_algebraMap_div_algebraMap`). -/
+right Maurer–Cartan form equals the evaluation of `rationalRightMaurerCartan` at `z`. -/
 theorem differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq
     {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) {s : E} {z : 𝕜}

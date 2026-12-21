@@ -24,8 +24,9 @@ For a horizontal equation `A(t) * B₁(t) = B₂(t) * C` near `s` with a constan
 differentiable frames and unit values at `s`, the forward q-Lax equation is
 `∂ᵥA = Ω₂(v) * A - A * Ω₁(v)`, where `Ω₁` and `Ω₂` are the right Maurer–Cartan forms of the
 frames at `s` (`DifferentiableAt.fderiv_apply_eq_rightMaurerCartan_apply_mul_sub_mul`).
-The parameter pullback
-`DifferentiableAt.fderiv_comp_apply_eq_rightMaurerCartan_apply_mul_sub_mul`.
+If the horizontal equation holds locally for the families precomposed with a differentiable map
+`φ`, the corresponding equation for `A ∘ φ` uses the pulled-back forms `Ωᵢ ∘ dφ`
+(`DifferentiableAt.fderiv_comp_apply_eq_rightMaurerCartan_apply_mul_sub_mul`).
 
 For maps of class `minSmoothness 𝕜 2` with unit values near the point, the form satisfies
 `∂ᵥ(O;w) - ∂_w(O;v) = [O;v, O;w]` (`ContDiffAt.fderiv_rightMaurerCartan_sub_swap`).
@@ -131,7 +132,8 @@ theorem _root_.DifferentiableAt.rightMaurerCartan_comp {E' : Type*} [NormedAddCo
 at `s`, and `B₁ s` and `B₂ s` are invertible. If `A t * B₁ t = B₂ t * C` near `s`
 for a constant `C`, the derivative of `A` at `s` is determined by `A s` and the right
 Maurer–Cartan forms of `B₁` and `B₂`.
-See `differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right` for differentiability of `A`. -/
+See `TauCeti.differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right` for differentiability of
+`A`. -/
 theorem _root_.DifferentiableAt.fderiv_apply_eq_rightMaurerCartan_apply_mul_sub_mul
     {A B₁ B₂ : E → 𝔸} {C : 𝔸}
     {s : E}
