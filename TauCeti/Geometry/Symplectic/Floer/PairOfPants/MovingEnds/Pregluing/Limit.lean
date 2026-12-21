@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.Convergence
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.ThinNeck
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Analysis.SpecialFunctions.Exp.NeckBounds
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.NeckBounds
 
 /-!
 # The a priori estimate near a sphere with moving input ends broken at an end
