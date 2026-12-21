@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.C
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Torsion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.SubgroupCharacter
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Torsion
 
 /-!
 # The characters of an isogeny of prime degree
@@ -120,19 +121,8 @@ theorem natCard_kerTorsionCoeff (hφ : φ.degree = n) (hn : IsUnit (n : K)) :
     Nat.card ((ofIsogeny φ).kerTorsionCoeff n) = n := by
   subst hφ
   have := (φ.isSeparable_dual_and_self_iff.2 hn.ne_zero).2
-  refine (Nat.card_congr ?_).trans φ.natCard_kerCoeff_eq_degree
-  exact
-    { toFun P := ⟨P.val.val, Hom.mem_kerTorsionCoeff.1 P.property⟩
-      invFun P := ⟨φ.kerCoeffToTorsionCoeff P, Hom.mem_kerTorsionCoeff.2 <| by
-        rw [coe_kerCoeffToTorsionCoeff]
-        exact P.property⟩
-      left_inv _ := Subtype.ext (Subtype.ext (φ.coe_kerCoeffToTorsionCoeff _))
-      right_inv _ := Subtype.ext (φ.coe_kerCoeffToTorsionCoeff _) }
-
-/-- A point of `E₁(Kˢ)` killed by an isogeny of degree `n` is killed by `n`. -/
-private theorem mem_torsionBy_of_pointCoeffMap_eq_zero (hφ : φ.degree = n) {P : W₁.PointCoeff}
-    (hP : (ofIsogeny φ).pointCoeffMap P = 0) : P ∈ AddSubgroup.torsionBy W₁.PointCoeff n := by
-  rw [AddSubgroup.torsionBy.nsmul_iff, ← hφ, ← pointCoeffMap_dual_pointCoeffMap, hP, map_zero]
+  exact (Nat.card_congr (AddSubgroup.addSubgroupOfEquivOfLe fun _ hP ↦
+    φ.mem_torsionBy_of_pointCoeffMap_eq_zero hP).toEquiv).trans φ.natCard_kerCoeff_eq_degree
 
 /-! ### The kernel character -/
 
@@ -159,7 +149,7 @@ theorem smul_eq_kernelCharacter_nsmul (σ : AbsoluteGaloisGroup K) {P : W₁.Poi
     σ • P = ((φ.kernelCharacter hφ hp σ : (ZMod p)ˣ) : ZMod p).val • P := by
   rw [kernelCharacter_def]
   simpa using congrArg Subtype.val <| W₁.smul_eq_kernelCharacter_nsmul _ _ _ σ
-    (P := ⟨P, φ.mem_torsionBy_of_pointCoeffMap_eq_zero hφ hP⟩) (Hom.mem_kerTorsionCoeff.2 hP)
+    (P := ⟨P, hφ ▸ φ.mem_torsionBy_of_pointCoeffMap_eq_zero hP⟩) (Hom.mem_kerTorsionCoeff.2 hP)
 
 /-- **The kernel character is read off any nonzero point of the kernel**: if `σ • P = c • P` for
 some `P ≠ O` with `φ P = 0`, then `φ_C(σ) = c`. -/
@@ -167,7 +157,7 @@ theorem kernelCharacter_eq_of_smul_eq {σ : AbsoluteGaloisGroup K} {P : W₁.Poi
     (hP : (ofIsogeny φ).pointCoeffMap P = 0) (hP0 : P ≠ 0) {c : (ZMod p)ˣ}
     (h : σ • P = (c : ZMod p).val • P) : φ.kernelCharacter hφ hp σ = c :=
   (congrArg (· σ) (φ.kernelCharacter_def hφ hp)).trans <| W₁.kernelCharacter_eq_of_smul_eq _ _ _
-    (P := ⟨P, φ.mem_torsionBy_of_pointCoeffMap_eq_zero hφ hP⟩) (Hom.mem_kerTorsionCoeff.2 hP)
+    (P := ⟨P, hφ ▸ φ.mem_torsionBy_of_pointCoeffMap_eq_zero hP⟩) (Hom.mem_kerTorsionCoeff.2 hP)
     (fun h0 ↦ hP0 (congrArg Subtype.val h0)) (Subtype.ext (by simpa using h))
 
 /-- **The kernel of the kernel character**: `φ_C(σ) = 1` exactly when `σ` fixes every point of
@@ -178,7 +168,7 @@ theorem kernelCharacter_eq_one_iff {σ : AbsoluteGaloisGroup K} :
   rw [kernelCharacter_def, WeierstrassCurve.kernelCharacter_eq_one_iff]
   refine ⟨fun h P hP ↦ ?_, fun h P hP ↦ Subtype.ext ?_⟩
   · simpa using congrArg Subtype.val
-      (h ⟨P, φ.mem_torsionBy_of_pointCoeffMap_eq_zero hφ hP⟩ (Hom.mem_kerTorsionCoeff.2 hP))
+      (h ⟨P, hφ ▸ φ.mem_torsionBy_of_pointCoeffMap_eq_zero hP⟩ (Hom.mem_kerTorsionCoeff.2 hP))
   · simpa using h P (Hom.mem_kerTorsionCoeff.1 hP)
 
 /-- **The kernel character is continuous** for the Krull topology on `G_K`. -/
@@ -195,30 +185,19 @@ theorem kernelCharacter_eq_one_iff_exists_pointMap_eq_zero [DecidableEq K] :
       (ofIsogeny φ).pointCoeffMap (W₁.basePointCoeff P) = 0 ↔ (ofIsogeny φ).pointMap P = 0 := by
     rw [Hom.pointCoeffMap_basePointCoeff, ← map_zero W₂.basePointCoeff,
       W₂.basePointCoeff_injective.eq_iff]
+  rw [kernelCharacter_def, WeierstrassCurve.kernelCharacter_eq_one_iff_exists_baseTorsionCoeff_mem]
   constructor
-  · intro h
-    -- A nonzero point of the kernel `C` of `φ` on `E₁(Kˢ)[p]`, fixed by every `σ`, is rational.
-    have hC := φ.natCard_kerTorsionCoeff hφ hp
-    have : Finite ((ofIsogeny φ).kerTorsionCoeff p) :=
-      Nat.finite_of_card_ne_zero (by rw [hC]; exact hp'.out.ne_zero)
-    have : Nontrivial ((ofIsogeny φ).kerTorsionCoeff p) :=
-      Finite.one_lt_card_iff_nontrivial.1 (by rw [hC]; exact hp'.out.one_lt)
-    obtain ⟨⟨Q, hQ⟩, hQ0⟩ := exists_ne (0 : (ofIsogeny φ).kerTorsionCoeff p)
-    obtain ⟨T, hT⟩ := W₁.exists_baseTorsionCoeff_eq_of_forall_smul_eq (Q := Q) fun σ ↦
-      Subtype.ext <| by
-        rw [coe_smul_torsionCoeff]
-        exact (φ.kernelCharacter_eq_one_iff hφ hp).1 (by rw [h, one_apply]) Q
-          (Hom.mem_kerTorsionCoeff.1 hQ)
-    have hQT : W₁.basePointCoeff T = Q := by rw [← coe_baseTorsionCoeff, hT]
-    refine ⟨T, fun hT0 ↦ hQ0 (Subtype.ext (Subtype.ext ?_)), (hφ0 T).1 ?_⟩
-    · rw [ZeroMemClass.coe_zero, ZeroMemClass.coe_zero, ← hQT, hT0, map_zero]
-    · rw [hQT]
-      exact Hom.mem_kerTorsionCoeff.1 hQ
+  · rintro ⟨T, hT0, hT⟩
+    refine ⟨T, fun h ↦ hT0 (Subtype.ext h), (hφ0 T).1 ?_⟩
+    rw [← coe_baseTorsionCoeff]
+    exact Hom.mem_kerTorsionCoeff.1 hT
   · rintro ⟨P, hP0, hP⟩
-    have : Fact (1 < p) := ⟨hp'.out.one_lt⟩
-    refine MonoidHom.ext fun σ ↦ φ.kernelCharacter_eq_of_smul_eq hφ hp ((hφ0 P).2 hP)
-      (fun h ↦ hP0 (W₁.basePointCoeff_injective (h.trans (map_zero _).symm))) ?_
-    rw [W₁.smul_basePointCoeff, one_apply, Units.val_one, ZMod.val_one, one_smul]
+    have hPp : P ∈ AddSubgroup.torsionBy W₁.toAffine.Point p := by
+      rw [AddSubgroup.torsionBy.nsmul_iff, ← hφ]
+      exact φ.nsmul_eq_zero_of_mem_ker_pointMapHom ((Hom.mem_ker_pointMapHom_iff _ _).2 hP)
+    refine ⟨⟨P, hPp⟩, fun h ↦ hP0 (congrArg Subtype.val h), Hom.mem_kerTorsionCoeff.2 ?_⟩
+    rw [coe_baseTorsionCoeff]
+    exact (hφ0 P).2 hP
 
 /-! ### The quotient character -/
 
@@ -294,26 +273,13 @@ theorem kernelCharacter_mul_quotientCharacter
       modularCyclotomicCharacter (SeparableClosure K) hμ σ.toRingEquiv :=
   W₁.kernelCharacter_mul_quotientCharacter _ _ hp _ hμ σ
 
-include hφ hp in
-/-- Some point of `E₁(Kˢ)[p]` is not killed by `φ`, since `E₁(Kˢ)[p]` has `p²` points and the
-kernel only `p`. -/
-private theorem exists_pointCoeffMap_ne_zero :
-    ∃ Q : W₁.TorsionCoeff p, (ofIsogeny φ).pointCoeffMap Q ≠ 0 := by
-  by_contra! h
-  have hC := φ.natCard_kerTorsionCoeff hφ hp
-  have htop : (ofIsogeny φ).kerTorsionCoeff p = ⊤ :=
-    eq_top_iff.2 fun Q _ ↦ Hom.mem_kerTorsionCoeff.2 (h Q)
-  rw [htop, AddSubgroup.card_top,
-    W₁.natCard_torsionCoeff hp] at hC
-  nlinarith [hp'.out.two_le]
-
 /-- **The kernel character of the dual isogeny is the quotient character**: `G_K` acts on the
 kernel `φ(E₁(Kˢ)[p])` of `φ̂` through `ψ_C`. -/
 theorem kernelCharacter_dual :
     φ.dual.kernelCharacter (φ.degree_dual.trans hφ) hp = φ.quotientCharacter hφ hp := by
   refine MonoidHom.ext fun σ ↦ ?_
-  obtain ⟨Q, hQ⟩ := φ.exists_pointCoeffMap_ne_zero hφ hp
-  refine φ.dual.kernelCharacter_eq_of_smul_eq _ hp ?_ hQ
+  obtain ⟨Q, hQ⟩ := W₁.exists_notMem_of_natCard_eq _ hp (φ.natCard_kerTorsionCoeff hφ hp)
+  refine φ.dual.kernelCharacter_eq_of_smul_eq _ hp ?_ (Hom.mem_kerTorsionCoeff.not.1 hQ)
     (φ.smul_pointCoeffMap_eq_quotientCharacter_nsmul hφ hp σ Q)
   rw [pointCoeffMap_dual_pointCoeffMap, hφ]
   exact AddSubgroup.torsionBy.nsmul_iff.1 Q.property
@@ -323,8 +289,10 @@ theorem kernelCharacter_dual :
 theorem quotientCharacter_dual :
     φ.dual.quotientCharacter (φ.degree_dual.trans hφ) hp = φ.kernelCharacter hφ hp := by
   refine MonoidHom.ext fun σ ↦ ?_
-  obtain ⟨R, hR⟩ := φ.dual.exists_pointCoeffMap_ne_zero (φ.degree_dual.trans hφ) hp
-  refine φ.dual.quotientCharacter_eq_of_smul_pointCoeffMap_eq _ hp hR ?_
+  obtain ⟨R, hR⟩ := W₂.exists_notMem_of_natCard_eq _ hp
+    (φ.dual.natCard_kerTorsionCoeff (φ.degree_dual.trans hφ) hp)
+  refine φ.dual.quotientCharacter_eq_of_smul_pointCoeffMap_eq _ hp
+    (Hom.mem_kerTorsionCoeff.not.1 hR) ?_
   refine φ.smul_eq_kernelCharacter_nsmul hφ hp σ ?_
   rw [pointCoeffMap_pointCoeffMap_dual, hφ]
   exact AddSubgroup.torsionBy.nsmul_iff.1 R.property
