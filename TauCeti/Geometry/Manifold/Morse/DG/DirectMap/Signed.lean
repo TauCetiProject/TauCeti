@@ -53,6 +53,19 @@ orientations.
   `IsMorseSmale.homologyMap_dgMorseComplexDirectHom_eq_of_subsingleton_units` and
   `IsMorseSmale.homologyMap_dgMorseComplexDirectMap_comp`, which assume chains of fundamental
   classes over a ring whose only unit is `1`, such as `ZMod 2`, in place of the sign hypothesis.
+* With such continuation chain systems the direct cocycle preserves the augmentations of the
+  evaluated Latour cells at the minima
+  (`IsMorseSmaleMap.augmentation_morseBrownModel_comparison_eq_of_augmentationSign`), so it lifts
+  the based map `g` between the Morse Brown models, and Brown's theorem identifies the direct map
+  of a commutative square `p' ∘ k = g ∘ p` whose fibration comparisons are quasi-isomorphisms (for
+  instance over CW bases, `TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`) with
+  the map `k_*` of total spaces, over any commutative ring (in the namespace
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`,
+  `homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_sign`).
+  This is the integral form of the identification that the version for chains of fundamental
+  classes (in the same namespace,
+  `homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom`) makes
+  over a ring whose only unit is `1`.
 * Along the identity of `M`, between two pseudo-gradients forming a Morse–Smale pair, the
   continuation chain systems whose `0`-chains from the critical points of index `0` count every
   rigid continuation configuration with the sign of its end for `𝔬₀` and `𝔬₁`
@@ -62,7 +75,11 @@ orientations.
   (`TauCeti.IsAdaptedPseudoGradient.pairSign_of_morseIndex_eq_zero`). So the DG Morse direct map
   along the identity, which is the continuation map from `X₀` to `X₁`, does not depend in homology
   on the signed continuation chain system
-  (`IsMorseSmalePair.homologyMap_dgMorseComplexDirectHom_eq_of_pairSign`). Over `ℤ`, when every
+  (`IsMorseSmalePair.homologyMap_dgMorseComplexDirectHom_eq_of_pairSign`), and it is the map of
+  total spaces for every commutative square over `g` whose fibration comparisons are
+  quasi-isomorphisms, by the theorem
+  `homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_pairSign`
+  in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`. Over `ℤ`, when every
   continuation space has dimension at most one, the levels of `X₀` are dense below and those of
   `X₁` dense above every critical value, and the twisting chain systems of `X₀` and `X₁` have as
   `0`-chains the signed counts of rigid trajectories
@@ -90,10 +107,21 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   systems signed at the minima give the same direct map in homology, over any ring.
 * `IsMorseSmale.homologyMap_dgMorseComplexDirectMap_comp_of_augmentationSign`: the direct map of a
   composite is the composite of the direct maps, over any ring.
+* `IsMorseSmaleMap.augmentation_morseBrownModel_comparison_eq_of_augmentationSign`: the direct
+  cocycle of a continuation chain system signed at the minima preserves the augmentations at the
+  minima, over any ring.
+* In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`,
+  `homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_sign`:
+  the direct map of a commutative square whose fibration comparisons are quasi-isomorphisms is the
+  map of total spaces, over any ring.
 * `IsMorseSmalePair.zeroEquiv_chain_eq_augmentationSign_mul_of_pairSign`: continuation chain
   systems along the identity signed by the signs of their ends are signed at the minima.
 * `IsMorseSmalePair.homologyMap_dgMorseComplexDirectHom_eq_of_pairSign`: two signed continuation
   chain systems along the identity give the same direct map in homology, over any ring.
+* In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`, the continuation map of a
+  signed continuation chain system is the map of total spaces, for every commutative square whose
+  fibration comparisons are quasi-isomorphisms, over any ring:
+  `homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_pairSign`
 * `IsMorseSmale.augment_chain_eq_sum_augment_mul_of_pairSign_self`: the degree-zero condition for
   a single pseudo-gradient, for every cell chain system.
 * `IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id_of_pairSign`: the direct map along the
@@ -103,7 +131,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, §5.2 (the orientations) and
-  Chapters 6 and 7 (continuation and direct maps).
+  Chapters 6 and 7 (continuation and direct maps, and Theorem 7.2.1).
+* E. H. Brown, *Twisted tensor products, I*, Ann. of Math. (2) 69 (1959), 223–246.
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
   pseudoholomorphic curves)*, 2002, §4.1 (the integral continuation map).
 -/
@@ -394,6 +423,92 @@ theorem homologyMap_dgMorseComplexDirectMap_comp_of_augmentationSign
 
 end IsMorseSmale
 
+namespace IsMorseSmaleMap
+
+omit [DecidableEq (criticalPoints 𝓘(ℝ, E') f₁)] in
+/-- **The direct cocycle of a continuation chain system signed at the minima preserves the
+augmentations at the minima, over any ring.** Let the DG Morse complexes of `f₀` and `f₁` with
+coefficients in the loop chains be Brown models, through cell chain systems `Γ₀` and `Γ₁` on the
+Latour cells whose chains at the critical points of index `0` have the augmentation signs of the
+orientations `𝔬₀` and `𝔬₁` as augmentations, and let `T` be a continuation chain system along the
+Morse–Smale map `φ`, with coefficients in any commutative ring, whose `0`-chains from the critical
+points of index `0` give every configuration the product of the augmentation signs of its ends.
+Then, at every critical point `x` of index `0` of `f₀`, the evaluated Latour cell of `x` in the
+Morse Brown model of `f₀` and the image of `x` under the continuation cocycle of the DG Morse
+direct map, followed by the evaluated Latour cells of `f₁`, have the same augmentation. This is the
+condition under which the direct cocycle lifts the based map `g` between the Morse Brown models
+(`TauCeti.BrownModel.exists_homotopy_of_augmentation_eq`). -/
+theorem augmentation_morseBrownModel_comparison_eq_of_augmentationSign
+    (hφ : IsMorseSmaleMap hX₀ hX₁ φ)
+    (hT : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E') f₁) (v : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T.chain x y 0) v =
+          (𝔬₀.augmentationSign x * 𝔬₁.augmentationSign y : ℤ))
+    (hΓ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) = (𝔬₀.augmentationSign x : R))
+    (hΓ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) = (𝔬₁.augmentationSign x : R))
+    (x : criticalPoints 𝓘(ℝ, E) f₀) (hx : (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) = 0) :
+    cubicalChainModuleAugmentation (MoorePathFrom Y₀ x₀) K R
+        ((hX₀.morseBrownModel h₀ hf₀ hc₀ hdense₀ hθ₀ K Γ₀ hε₀).comparison x) =
+      cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R
+        (Finsupp.linearCombination (loopChainAlgebra Y y₀ R)
+          (hX₁.morseBrownModel h₁ hf₁ hc₁ hdense₁ hθ K Γ₁ hε₁).comparison
+          ((hX₀.morseBrownModelDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
+            g hg H Tm₀ T K Γ₀ Γ₁ hε₀ hε₁).ν x)) :=
+  augmentation_morseBrownModel_comparison_eq_of_augment_eq h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
+    hθ₀ hθφ hθ g hg H Tm₀ T K Γ₀ Γ₁ hε₀ hε₁
+    (fun _ hx ↦ hφ.augment_chain_eq_sum_augment_mul_of_augmentationSign h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hT Γ₀ Γ₁
+      hΓ₀ hΓ₁ hx) x hx
+
+omit [DecidableEq (criticalPoints 𝓘(ℝ, E') f₁)] in
+/-- **The DG Morse direct map is the map of total spaces, for continuation chain systems signed at
+the minima, over any ring.** Let the DG Morse complexes of `f₀` and `f₁` with coefficients in the
+loop chains be Brown models, through cell chain systems `Γ₀` and `Γ₁` on the Latour cells whose
+chains at the critical points of index `0` have the augmentation signs of the orientations `𝔬₀`
+and `𝔬₁` as augmentations, and let `T` be a continuation chain system along the Morse–Smale map
+`φ`, with coefficients in any commutative ring, whose `0`-chains from the critical points of index
+`0` give every configuration the product of the augmentation signs of its ends. For a commutative
+square `p' ∘ k = g ∘ p` of maps `p : Z → Y₀` and `p' : Z' → Y` whose fibration comparisons into the
+chains on the total spaces are quasi-isomorphisms, for instance over CW bases
+(`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`), the direct map of the square
+along the continuation cocycle of the DG Morse direct map, from the homology of `M` with
+coefficients in `C_*(F'_p)` to the homology of `M'` with coefficients in `C_*(F'_{p'})`, is the map
+`k_* : H_n(Z) → H_n(Z')` under the isomorphisms of Brown's theorem for the Morse Brown models.
+Over `ℤ` this is the integral form of
+`homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom`, which
+assumes chains of fundamental classes over a ring whose only unit is `1` in place of the sign
+hypotheses. -/
+@[reassoc]
+theorem homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_sign
+    (hφ : IsMorseSmaleMap hX₀ hX₁ φ)
+    (hT : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E') f₁) (v : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T.chain x y 0) v =
+          (𝔬₀.augmentationSign x * 𝔬₁.augmentationSign y : ℤ))
+    (hΓ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) = (𝔬₀.augmentationSign x : R))
+    (hΓ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) = (𝔬₁.augmentationSign x : R))
+    {Z Z' : Type} [TopologicalSpace Z] [TopologicalSpace Z'] {p : C(Z, Y₀)} {p' : C(Z', Y)}
+    (k : C(Z, Z')) (hsq : p'.comp k = g.comp p)
+    [QuasiIso
+      ((hX₀.morseBrownModel h₀ hf₀ hc₀ hdense₀ hθ₀ K Γ₀ hε₀).projFibrationComparisonCochainMap p)]
+    [QuasiIso
+      ((hX₁.morseBrownModel h₁ hf₁ hc₁ hdense₁ hθ K Γ₁ hε₁).projFibrationComparisonCochainMap p')]
+    (n : ℕ) :
+    homologyMap
+        ((hX₀.morseBrownModelDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
+          hg H Tm₀ T K Γ₀ Γ₁ hε₀ hε₁).fibrationDirectMap k hsq) (-n) ≫
+        ((hX₁.morseBrownModel h₁ hf₁ hc₁ hdense₁ hθ K Γ₁ hε₁).fibrationHomologyIso p' n).hom =
+      ((hX₀.morseBrownModel h₀ hf₀ hc₀ hdense₀ hθ₀ K Γ₀ hε₀).fibrationHomologyIso p n).hom ≫
+        homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom k)) n :=
+  BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq _ _ _
+    (hφ.augmentation_morseBrownModel_comparison_eq_of_augmentationSign h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hdense₀
+      hdense₁ hθ₀ hθ hθφ g hg H Tm₀ K Γ₀ Γ₁ hε₀ hε₁ hT hΓ₀ hΓ₁) k hsq n
+
+end IsMorseSmaleMap
+
 end Map
 
 /-! ### A Morse–Smale pair -/
@@ -542,6 +657,55 @@ theorem homologyMap_dgMorseComplexDirectHom_eq_of_pairSign
       v)
     (fun _ hx y v ↦ zeroEquiv_chain_eq_augmentationSign_mul_of_pairSign h h₀ h₁ hf₀ T' 𝔬₀ 𝔬₁ hT' hx
       y v) hΓ₀ hΓ₁ 𝓕 n
+
+/-- **The DG Morse continuation map is the map of total spaces, over any ring.** Let the DG Morse
+complexes of `f₀` and `f₁` with coefficients in the loop chains be Brown models, through cell chain
+systems `Γ₀` and `Γ₁` on the Latour cells whose chains at the critical points of index `0` have the
+augmentation signs of the orientations `𝔬₀` and `𝔬₁` as augmentations, and let `T` be a
+continuation chain system along the identity of `M`, with coefficients in any commutative ring,
+whose `0`-chains from the critical points of index `0` give every configuration the sign of its end
+for `𝔬₀` and `𝔬₁` (`TauCeti.IsAdaptedPseudoGradient.pairSign`). For a commutative square
+`p' ∘ k = g ∘ p` of maps `p : Z → Y₀` and `p' : Z' → Y` whose fibration comparisons into the chains
+on the total spaces are quasi-isomorphisms, the direct map of the square along the continuation
+cocycle of the DG Morse direct map along the identity of `M`, from the homology of `M` with
+coefficients in `C_*(F'_p)` to the homology of `M` with coefficients in `C_*(F'_{p'})`, is the map
+`k_* : H_n(Z) → H_n(Z')` under the isomorphisms of Brown's theorem for the Morse Brown models of
+`f₀` and `f₁`. -/
+@[reassoc]
+theorem
+    homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_pairSign
+    (hT : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E) f₁)
+        (hxy : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₁ y)
+        (v : hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T.chain x y 0) v =
+          (hX₀.pairSign hX₁ (𝔬₀.chart x) (𝔬₁.chart y) (𝔬₀.orientation x) (𝔬₁.orientation y) hxy
+            (v.val.1.val.1 : M) : R))
+    (hΓ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) = (𝔬₀.augmentationSign x : R))
+    (hΓ₁ : ∀ x : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) = (𝔬₁.augmentationSign x : R))
+    (H : (g.comp θ₀).Homotopy (θ.comp (ContinuousMap.id M)))
+    (Tm₀ : S₀.MarkedHomotopy
+      (hX₀.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf₀ hdense₀ hc₀))
+    {Z Z' : Type} [TopologicalSpace Z] [TopologicalSpace Z'] {p : C(Z, Y₀)} {p' : C(Z', Y)}
+    (k : C(Z, Z')) (hsq : p'.comp k = g.comp p)
+    [QuasiIso
+      ((hX₀.morseBrownModel h₀ hf₀ hc₀ hdense₀ hθ₀ K Γ₀ hε₀).projFibrationComparisonCochainMap p)]
+    [QuasiIso
+      ((hX₁.morseBrownModel h₁ hf₁ hc₁ hdense₁ hθ K Γ₁ hε₁).projFibrationComparisonCochainMap p')]
+    (n : ℕ) :
+    homologyMap
+        ((hX₀.morseBrownModelDirectCocycle (ContinuousMap.id M) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+          hdense₁ hθ₀ hθφ hθ g hg H Tm₀ T K Γ₀ Γ₁ hε₀ hε₁).fibrationDirectMap k hsq) (-n) ≫
+        ((hX₁.morseBrownModel h₁ hf₁ hc₁ hdense₁ hθ K Γ₁ hε₁).fibrationHomologyIso p' n).hom =
+      ((hX₀.morseBrownModel h₀ hf₀ hc₀ hdense₀ hθ₀ K Γ₀ hε₀).fibrationHomologyIso p n).hom ≫
+        homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom k)) n :=
+  have hφ := isMorseSmaleMap_id_iff.2 h
+  hφ.homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_sign
+    h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hdense₀ hdense₁ hθ₀ hθ hθφ g hg H Tm₀ K Γ₀ Γ₁ hε₀ hε₁
+    (fun _ hx y v ↦ zeroEquiv_chain_eq_augmentationSign_mul_of_pairSign h h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hT hx
+      y v) hΓ₀ hΓ₁ k hsq n
 
 end IsMorseSmalePair
 

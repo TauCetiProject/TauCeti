@@ -15,7 +15,8 @@ A rectangular standard complex Ginibre matrix is invariant under multiplication 
 unitaries on either side. More generally, rectangular matrices with orthonormal rows on the left
 and orthonormal columns on the right send it to the standard law in the target shape. Its Gram
 matrix therefore has a unitary-conjugation-invariant law and obeys orthonormal compression.
-Transpose and conjugate transpose swap the Ginibre dimensions; the companion Gram matrix
+Transpose swaps the dimensions of the real and of the complex Ginibre law, and so does conjugate
+transpose in the complex case; the companion Gram matrix
 `Xᴴ * X` has the Gaussian Gram law with dimension and sample size exchanged.
 The proofs use the proper complex Gaussian covariance transformation under the vectorized
 matrix map `X ↦ U * X * V`. The invariance is stated both as equality of pushforward measures
@@ -34,6 +35,13 @@ open MeasureTheory ProbabilityTheory Matrix
 open scoped ComplexOrder Kronecker
 
 namespace TauCeti.Probability
+
+/-- Transposing a real Ginibre matrix swaps its row and column dimensions: it is the matrix normal
+law with zero mean and identity covariances, whose transpose exchanges the two covariances. -/
+@[simp]
+theorem map_transpose_ginibreReal (m n : ℕ) :
+    (ginibreReal m n).map Matrix.transpose = ginibreReal n m := by
+  rw [ginibreReal_def, ginibreReal_def, map_transpose_matrixNormalMeasure, Matrix.transpose_zero]
 
 /-- Transposing a complex Ginibre matrix swaps its row and column dimensions. -/
 @[simp]
