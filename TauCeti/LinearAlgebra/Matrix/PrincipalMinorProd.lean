@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.Matrix.Block
@@ -378,13 +379,14 @@ theorem principalMinorProd_eq_one_of_eq_one_of_ne_zero {x : Matrix ι ι K} (hx_
   have hs : ∀ i, w i = 0 → (i ∈ s ↔ t ≤ 0) := fun i hi ↦ by simp [s, hi]
   clear_value s
   by_cases ht : t ≤ 0
-  · have hcol : ∀ k ∉ Set.range (Function.Embedding.subtype (· ∈ s)), ∀ i,
-        xᵀ i k = (1 : Matrix ι ι K) i k := fun k hk i ↦ by
-      rw [← transpose_one, transpose_apply, transpose_apply]
-      exact hx k i fun h0 ↦ hk ⟨⟨k, (hs k h0).2 ht⟩, rfl⟩
-    rw [ite_eq_left ht, div_eq_one_iff_eq hx_det, ← det_transpose,
-      det_eq_det_submatrix_of_col_eq_one xᵀ _ hcol, principalMinor_def, ← transpose_submatrix,
-      det_transpose, Function.Embedding.coe_subtype]
+  · have h_rows : Matrix.of (s.piecewise x.row (1 : Matrix ι ι K).row) = x := by
+      ext i j
+      by_cases hi : i ∈ s
+      · simp [Finset.piecewise, hi]
+      · have hwi : w i ≠ 0 := fun h0 ↦ hi ((hs i h0).2 ht)
+        simpa [Finset.piecewise, hi] using (hx i j hwi).symm
+    rw [ite_eq_left ht, div_eq_one_iff_eq hx_det, principalMinor_def,
+      ← det_piecewise_one_eq_submatrix_det, h_rows]
   · rw [ite_eq_right ht, div_one]
     have h1 : x.submatrix (Subtype.val : s → ι) (Subtype.val : s → ι) = 1 := by
       ext ⟨i, hi⟩ ⟨j, hj⟩
