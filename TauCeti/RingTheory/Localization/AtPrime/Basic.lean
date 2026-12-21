@@ -98,12 +98,9 @@ theorem quotient_lift_residue_injective {B L : Type*}
     (𝔭 : Ideal B) [𝔭.IsPrime] [IsLocalization.AtPrime L 𝔭]
     (h : ∀ b ∈ 𝔭, ((IsLocalRing.residue L).comp (algebraMap B L)) b = 0) :
     Function.Injective
-      (Ideal.Quotient.lift 𝔭 ((IsLocalRing.residue L).comp (algebraMap B L)) h) := by
-  rw [RingHom.injective_iff_ker_eq_bot, eq_bot_iff]
-  intro z hz
-  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective z
-  rw [RingHom.mem_ker, Ideal.Quotient.lift_mk, RingHom.comp_apply,
-    IsLocalRing.residue_eq_zero_iff, IsLocalization.AtPrime.to_map_mem_maximal_iff L 𝔭 b] at hz
-  exact Ideal.Quotient.eq_zero_iff_mem.mpr hz
+      (Ideal.Quotient.lift 𝔭 ((IsLocalRing.residue L).comp (algebraMap B L)) h) :=
+  RingHom.lift_injective_of_ker_le_ideal 𝔭 h fun b hb ↦
+    (IsLocalization.AtPrime.to_map_mem_maximal_iff L 𝔭 b).mp
+      ((IsLocalRing.residue_eq_zero_iff _).mp hb)
 
 end IsLocalization.AtPrime
