@@ -183,14 +183,13 @@ Kronecker map is bijective in degree zero, and the class of the point is an isom
 `k ≅ H₀(X; k)`. -/
 theorem isIso_singularCohomologyZeroEvalHom [PathConnectedSpace X] (M : ModuleCat.{w} k) (x : X) :
     IsIso (singularCohomologyZeroEvalHom M x) := by
-  have : IsIso (singularHomology₀Section (𝟙_ (ModuleCat.{w} k)) x) :=
-    ⟨_, singularHomology₀Section_singularHomology₀ε _ x,
+  let i : 𝟙_ (ModuleCat.{w} k) ≅ _ :=
+    ⟨singularHomology₀Section _ x, _, singularHomology₀Section_singularHomology₀ε _ x,
       singularHomology₀ε_singularHomology₀Section _ x⟩
+  -- Precomposition with the class of the point is the bijection `f ↦ i.hom ≫ f` induced by `i`.
   have h : Function.Bijective
       (Linear.leftComp k M (singularHomology₀Section (𝟙_ (ModuleCat.{w} k)) x)) :=
-    ⟨fun a b hab ↦ by
-      simpa using congrArg (inv (singularHomology₀Section (𝟙_ (ModuleCat.{w} k)) x) ≫ ·) hab,
-      fun b ↦ ⟨inv (singularHomology₀Section (𝟙_ (ModuleCat.{w} k)) x) ≫ b, by simp⟩⟩
+    (i.symm.homFromEquiv (Z := M)).bijective
   rw [ConcreteCategory.isIso_iff_bijective]
   exact (ModuleCat.homLinearEquiv ≪≫ₗ LinearMap.ringLmapEquivSelf k k M).bijective.comp
     (h.comp (X.singularKronecker_bijective_zero k))

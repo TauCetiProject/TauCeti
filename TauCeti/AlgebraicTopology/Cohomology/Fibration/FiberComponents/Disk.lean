@@ -222,6 +222,9 @@ private lemma singularCohomologyPreimageSphereIso_inv_comp_singularCohomologyZer
     ← Category.assoc]
   refine congrArg (· ≫ _) ?_
   rw [Iso.inv_comp_eq, ← Category.assoc, hnat, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  -- Both sides are `singularCohomologyMap g 0`, but the degree-zero lemmas take singular chains
+  -- with coefficients in the tensor unit `𝟙_ (ModuleCat R)` and the disk isomorphisms in
+  -- `ModuleCat.of R R`; Mathlib defines the former as the latter, which `rfl` unfolds.
   rfl
 
 variable {hp} [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
@@ -323,7 +326,9 @@ theorem isIso_serreDiskFiberEvaluationMap :
     refine singularCohomologyZeroEvalHom_ext fun y ↦ congrArg (fun φ : _ ⟶ M ↦ φ.hom u)
       (?_ : _ ≫ singularCohomologyZeroEvalHom M y = _ ≫ singularCohomologyZeroEvalHom M y)
     simp only [κ, Category.assoc]
-    rw [singularCohomologyMap_comp_singularCohomologyZeroEvalHom]
+    -- `e` is `Homeomorph.setCongr`, which keeps the underlying point of `E`.
+    have he : e.hom y = ⟨y.val, Subtype.ext y.prop⟩ := rfl
+    rw [singularCohomologyMap_comp_singularCohomologyZeroEvalHom, he]
     exact serreDiskFiberEvaluationMap_comp_singularCohomologyZeroEvalHom (hp := hp) M H y
   have : IsIso (Θ.hom ≫ κ ≫ serreDiskFiberEvaluationMap hp M (finrank ℝ V) ≫ Ψ.inv) := by
     rw [hT]
