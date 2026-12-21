@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.HatDifferential
 public import TauCeti.LowDimTopology.Heegaard.Nice
 public import TauCeti.LowDimTopology.Heegaard.RelativeGrading
 public import TauCeti.LowDimTopology.Heegaard.StrongAdmissibility
@@ -43,11 +42,9 @@ Nothing of the theory of domains depends on these orientations:
 * the corners at a crossing are read along the `α`-curves, so the point measures, the Euler
   measures and the Maslov indices are unchanged
   (`TauCeti.HeegaardRegionSystem.maslovIndex_reverseBeta`), and with them the periodic Maslov
-  indices, weak and strong admissibility, the relative grading
-  (`TauCeti.HeegaardRegionSystem.relativeGrading_reverseBeta`) and the coefficients of the hat
-  differential (`TauCeti.HeegaardRegionSystem.hatCoefficient_reverseBeta`); so are the numbers of
-  corners of the regions, and with them niceness
-  (`TauCeti.HeegaardRegionSystem.isNice_reverseBeta`).
+  indices, weak and strong admissibility and the relative grading
+  (`TauCeti.HeegaardRegionSystem.relativeGrading_reverseBeta`); so are the numbers of corners of
+  the regions, and with them niceness (`TauCeti.HeegaardRegionSystem.isNice_reverseBeta`).
 
 So a construction made for one orientation of the `β`-curves applies to the other through the
 reversed diagram. The finger move of `TauCeti.LowDimTopology.Heegaard.FingerMove` crosses a `β`-arc
@@ -72,9 +69,6 @@ it to its left, in `TauCeti.LowDimTopology.Heegaard.FingerMove.Left`.
   `TauCeti.HeegaardRegionSystem.periodicMaslovIndices_reverseBeta`,
   `TauCeti.HeegaardRegionSystem.relativeGrading_reverseBeta`: so are the Maslov indices, the
   periodic Maslov indices and the relative grading.
-* `TauCeti.HeegaardRegionSystem.hatDomains_reverseBeta`,
-  `TauCeti.HeegaardRegionSystem.hatCoefficient_reverseBeta`: and the domains counted by the hat
-  differential and its coefficients.
 * `TauCeti.HeegaardRegionSystem.weaklyAdmissible_reverseBeta`,
   `TauCeti.HeegaardRegionSystem.weaklyAdmissibleAt_reverseBeta`,
   `TauCeti.HeegaardRegionSystem.stronglyAdmissible_reverseBeta`: and the admissibility conditions.
@@ -366,24 +360,6 @@ theorem relativeGrading_reverseBeta [Fintype Basepoint] (χ : Region → ℤ) (x
       (H.reverseBetaGeneratorEquiv y) = H.relativeGrading χ x y :=
   relativeGrading_eq_of_isDomainBetween_eq (funext fun _ => propext H.isDomainBetween_reverseBeta)
     fun _ => by rw [maslovIndex_reverseBeta, reverseBeta_basepoint]
-
-/-- **The hat domains of the reversed diagram.** The domains counted by the hat differential
-between two generators are the same in the two diagrams. -/
-@[simp]
-theorem hatDomains_reverseBeta (χ : Region → ℤ) (x y : H.Generator) :
-    H.reverseBeta.hatDomains χ (H.reverseBetaGeneratorEquiv x) (H.reverseBetaGeneratorEquiv y) =
-      H.hatDomains χ x y := by
-  ext D
-  simp only [mem_hatDomains_iff, isDomainBetween_reverseBeta, maslovIndex_reverseBeta,
-    reverseBeta_basepoint]
-
-/-- **The hat differential of the reversed diagram.** Its coefficient between two generators is
-the coefficient of the original diagram. -/
-@[simp]
-theorem hatCoefficient_reverseBeta (χ : Region → ℤ) (x y : H.Generator) :
-    H.reverseBeta.hatCoefficient χ (H.reverseBetaGeneratorEquiv x)
-      (H.reverseBetaGeneratorEquiv y) = H.hatCoefficient χ x y := by
-  rw [hatCoefficient_def, hatCoefficient_def, hatDomains_reverseBeta]
 
 variable {χ : Region → ℤ} {x : H.Generator}
 
