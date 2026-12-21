@@ -36,8 +36,12 @@ its covariant derivative is expressed through the second covariant derivative `�
 
 `(∇_u ∂bar_∇ α)(w) = (∇²α(u, w) + (∇_u J)(∇_{j w} α) + J ∇²α(u, j w) + J ∇_{(∇_u j) w} α) / 2`
 
-(`CovariantDerivative.hom_covariantDBar_apply`). No integrability of `j`, no compatibility of
-`∇` with `J` and no metric are assumed.
+(`CovariantDerivative.hom_covariantDBar_apply`). Where `J` is parallel with `J² = -1`, this gives
+the second covariant derivative in a `j`-rotated direction,
+`∇²α(u, j w) = J ∇²α(u, w) - 2 J (∇_u ∂bar_∇ α)(w) - ∇_{(∇_u j) w} α`
+(`CovariantDerivative.secondCovariantDerivative_apply_apply_eq_sub_covariantDBar`).
+No integrability of `j` and no metric are assumed, and only this last identity uses the
+compatibility of `∇` with `J`.
 -/
 
 public section
@@ -169,6 +173,27 @@ theorem hom_covariantDBar_apply
     covariantDerivative_clm_apply covT covT (j.mdifferentiableAt_toEndomorphism x)
       (hW.mdifferentiableAt (by simp)) u, covariantDBar_apply]
   simp only [map_add, map_sub, smul_add, smul_sub]
+  abel
+
+/-- **The second covariant derivative in a `j`-rotated direction.** For a smooth field `J` that is
+parallel at `x` with `J² = -1` there, a smooth section `α` and any connection `∇ᵀ` on the tangent
+bundle,
+
+`∇²α(u, j w) = J ∇²α(u, w) - 2 J (∇_u ∂bar_∇ α)(w) - ∇_{(∇_u j) w} α`,
+
+where `∇²α` is built with `∇ᵀ` and `∇_u j` is the derivative of `j` for `∇ᵀ`. -/
+theorem secondCovariantDerivative_apply_apply_eq_sub_covariantDBar
+    (hJ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
+    (hα : CMDiff ∞ (T% α)) {x : M} (hpar : cov.hom cov J x = 0) (hsq : ∀ a, J x (J x a) = -a)
+    (u w : TangentSpace I x) :
+    cov.secondCovariantDerivative covT α x u (j x w) =
+      J x (cov.secondCovariantDerivative covT α x u w) -
+        (2 : ℝ) • J x (covT.hom cov (cov.covariantDBar J j α) x u w) -
+        cov α x (covT.hom covT j.toEndomorphism x u w) := by
+  rw [cov.hom_covariantDBar_apply covT j hJ hα x u w, hpar]
+  simp only [zero_apply, add_zero, map_smul, map_add, hsq, smul_add, smul_neg, smul_smul]
+  norm_num
   abel
 
 end Derivative

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hessian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 public import TauCeti.Geometry.Symplectic.Manifold.Kahler.Connection
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
@@ -23,9 +24,8 @@ the sum of the second derivatives of `α` along `v` and `j v`.
 * For any connection `∇ᵀ` on the tangent bundle, the second covariant derivative of `α` in a
   `j`-rotated direction is
   `∇²α(u, j w) = J ∇²α(u, w) - 2 J (∇_u θ)(w) - ∇_{(∇_u j) w} α`
-  (`CovariantDerivative.IsHermitianLine.secondCovariantDerivative_apply_apply_eq_sub_covariantDBar`).
-  It follows from the formula for the covariant derivative of `∂bar_∇ α`
-  (`CovariantDerivative.hom_covariantDBar_apply`), since `J` is parallel.
+  (`CovariantDerivative.secondCovariantDerivative_apply_apply_eq_sub_covariantDBar`), since `J` is
+  parallel with `J² = -1`.
 * If `∇ᵀ` is torsion free, the Ricci identity `∇²α(j v, v) - ∇²α(v, j v) = R(j v, v) α` turns this
   into the identity on a complex line
   `∇²α(v, v) + ∇²α(j v, j v) = f(v, j v) α + 2 ((∇_v θ)(v) - J (∇_{j v} θ)(v))`
@@ -82,25 +82,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {J : Π x : M, V x →L[ℝ] V x} (j : TauCeti.SmoothAlmostComplexStructure I M)
   {α : Π x : M, V x}
 
-/-- **The second covariant derivative in a `j`-rotated direction.** For a smooth section `α` of a
-Hermitian line and any connection `∇ᵀ` on the tangent bundle,
-
-`∇²α(u, j w) = J ∇²α(u, w) - 2 J (∇_u ∂bar_∇ α)(w) - ∇_{(∇_u j) w} α`,
-
-where `∇²α` is built with `∇ᵀ` and `∇_u j` is the derivative of `j` for `∇ᵀ`. -/
-theorem secondCovariantDerivative_apply_apply_eq_sub_covariantDBar (hL : cov.IsHermitianLine J)
-    (covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _))
-    (hα : CMDiff ∞ (T% α)) (x : M) (u w : TangentSpace I x) :
-    cov.secondCovariantDerivative covT α x u (j x w) =
-      J x (cov.secondCovariantDerivative covT α x u w) -
-        (2 : ℝ) • J x (covT.hom cov (cov.covariantDBar J j α) x u w) -
-        cov α x (covT.hom covT j.toEndomorphism x u w) := by
-  rw [cov.hom_covariantDBar_apply covT j hL.contMDiff hα x u w, hL.hom_eq_zero x]
-  simp only [zero_apply, add_zero, map_smul, map_add, hL.apply_apply, smul_add, smul_neg,
-    smul_smul]
-  norm_num
-  abel
-
 /-- **Second derivatives of a section along a complex line.** For a smooth section `α` of a
 Hermitian line with curvature form `f` and a torsion-free connection `∇ᵀ` on the tangent bundle,
 with `θ = ∂bar_∇ α`,
@@ -121,8 +102,10 @@ theorem secondCovariantDerivative_add_secondCovariantDerivative_eq (hL : cov.IsH
   have hR := cov.secondCovariantDerivative_sub_swap_of_isTorsionFree covT ht hα x (j x v) v
   rw [hL.curvatureTensor_eq_lineCurvatureForm_smul,
     ContinuousAlternatingMap.apply_vecCons_swap] at hR
-  rw [secondCovariantDerivative_apply_apply_eq_sub_covariantDBar j hL covT hα x (j x v) v,
-    eq_add_of_sub_eq hR, secondCovariantDerivative_apply_apply_eq_sub_covariantDBar j hL covT hα]
+  rw [cov.secondCovariantDerivative_apply_apply_eq_sub_covariantDBar covT j hL.contMDiff hα
+      (hL.hom_eq_zero x) (hL.apply_apply x) (j x v) v, eq_add_of_sub_eq hR,
+    cov.secondCovariantDerivative_apply_apply_eq_sub_covariantDBar covT j hL.contMDiff hα
+      (hL.hom_eq_zero x) (hL.apply_apply x)]
   simp only [map_add, map_sub, map_smul, hL.apply_apply]
   module
 
@@ -173,10 +156,9 @@ theorem hessian_norm_sq_add_hessian_norm_sq_eq (hL : cov.IsHermitianLine J)
   have hjv : cov α x (j x v) = J x (cov α x v - (2 : ℝ) • θ x v) := by
     rw [cov.covariantDerivative_apply_eq_sub_covariantDBar J j α (hL.apply_apply x), map_sub,
       map_smul]
-  have hJJ (a b : V x) : ⟪J x a, J x b⟫_ℝ = ⟪a, b⟫_ℝ := by
-    rw [hL.inner_apply_left, hL.apply_apply, inner_neg_right, neg_neg]
   rw [hL.isMetricCompatible.hessian_norm_sq hα x v v,
-    hL.isMetricCompatible.hessian_norm_sq hα x (j x v) (j x v), hjv, hJJ]
+    hL.isMetricCompatible.hessian_norm_sq hα x (j x v) (j x v), hjv,
+    TauCeti.inner_apply_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x) (hL.apply_apply x)]
   simp only [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
     real_inner_self_eq_norm_sq, real_inner_comm (cov α x v) (θ x v), norm_smul,
     Real.norm_ofNat] at hpair ⊢
