@@ -557,11 +557,11 @@ section Plane
 variable {Λ : AddSubgroup ℂ} {ℓ d : ℝ}
 
 /-- **The periodic solutions at the crossing are imaginary constants.** Let `a > 0` and let `u` be a
-`C²`, `Λ`-periodic solution of `∂bar u + a u + a conj u = 0` on the plane, where `Λ` has the basis
-`ℓ`, `d i`. In the coordinates `(s, t)` this is the orbit-torus operator of the loop `w ↦ 4 a Re w`
-(`TauCeti.orbitTorusOperator_comp_equivRealProdCLM_symm_apply`), so `u` is given by its propagator
-`Ψ(t) (x + y i) = x + (y + 4 a t x) i`, and the return condition `Ψ(d) (u 0) = u 0` forces
-`Re u 0 = 0`: `u` is the constant `(Im u 0) i`. -/
+`C²`, `Λ`-periodic solution of `∂bar u + a u + a conj u = 0` on the plane, where `Λ` contains
+`ℓ > 0` and `d i`, `d > 0`. In the coordinates `(s, t)` this is the orbit-torus operator of the
+loop `w ↦ 4 a Re w` (`TauCeti.orbitTorusOperator_comp_equivRealProdCLM_symm_apply`), so `u` is
+given by its propagator `Ψ(t) (x + y i) = x + (y + 4 a t x) i`, and the return condition
+`Ψ(d) (u 0) = u 0` forces `Re u 0 = 0`: `u` is the constant `(Im u 0) i`. -/
 private theorem eq_im_mul_I_of_conjWirtingerDeriv_add_eq_zero {a : ℝ} (ha : 0 < a) (hℓ : 0 < ℓ)
     (hd : 0 < d) (hℓΛ : (ℓ : ℂ) ∈ Λ) (hdΛ : (d * I : ℂ) ∈ Λ) {u : ℂ → ℂ}
     (hu : ContDiff ℝ 2 u) (hper : ∀ (g : Λ) (z : ℂ), u (z + g) = u z)
@@ -667,19 +667,6 @@ covers of `TauCeti.torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero`. -/
 private theorem coe_addEquiv_eq_cover (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) :
     (e (0, 1) : ℂ) = (j : ℂ) * ℓ + ((1 : ℕ) : ℂ) * d * I := by
   rw [he₂, Nat.cast_one, one_mul]
-
-omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
-/-- A cover with periods `q ℓ` and `j ℓ + d i` has the real period `q ℓ` and the imaginary period
-`q d i = q (j ℓ + d i) - j (q ℓ)`. -/
-private theorem mem_of_coe_addEquiv_eq_cover (he₁ : (e (1, 0) : ℂ) = q * ℓ)
-    (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) :
-    (((q * ℓ : ℝ)) : ℂ) ∈ Λ ∧ (((q * d : ℝ)) * I : ℂ) ∈ Λ := by
-  refine ⟨by simpa [he₁] using (e (1, 0)).property, ?_⟩
-  have h := Λ.sub_mem (Λ.nsmul_mem (e (0, 1)).property q) (Λ.zsmul_mem (e (1, 0)).property j)
-  rw [nsmul_eq_mul, zsmul_eq_mul, he₁, he₂] at h
-  convert h using 1
-  push_cast
-  ring
 
 omit [IsZLattice ℝ Λ.toIntSubmodule] in
 /-- The segment from `∂bar + a` to `∂bar + a + b conj` at `τ` is `∂bar + a + τ b conj`. -/
@@ -860,7 +847,8 @@ theorem torusTwistSign_zero_const_eq_neg_one {a b : ℝ} (ha : 0 < a) (hab : a <
       contMDiff_const hp hp_top 0 = -1 := by
   have hb : 0 < b := ha.trans hab
   -- The cover has the real period `q ℓ` and the imaginary period `q d i`.
-  obtain ⟨hℓΛ, hdΛ⟩ := mem_of_coe_addEquiv_eq_cover he₁ he₂
+  obtain ⟨hℓΛ, hdΛ⟩ := mem_of_orbitTorusCover he₁ (coe_addEquiv_eq_cover he₂)
+  rw [Nat.cast_one, mul_one] at hdΛ
   have hqℓ : 0 < (q : ℝ) * ℓ := mul_pos (Nat.cast_pos.2 hq) hℓ
   have hqd : 0 < (q : ℝ) * d := mul_pos (Nat.cast_pos.2 hq) hd
   have ht₀ : a / b ∈ Ioo (0 : ℝ) 1 := ⟨div_pos ha hb, (div_lt_one hb).2 hab⟩
