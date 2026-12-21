@@ -172,7 +172,9 @@ theorem norm_heavyBall_sub_le (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (hq : 0 �
     obtain rfl | hq := hq.eq_or_lt
     · -- For `q = 0` the quadratic form of `α A - 1` vanishes, so `α A = 1`.
       have hT : ((α • A - 1 : E →L[ℝ] E) : E →ₗ[ℝ] E) = 0 := by
-        refine (((hA.smul (conj_trivial α)).sub .id).inner_map_self_eq_zero).1 fun w ↦ ?_
+        simp only [ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_smul,
+          ContinuousLinearMap.toLinearMap_one]
+        refine (((hA.smul (conj_trivial α)).sub .one).inner_map_self_eq_zero).1 fun w ↦ ?_
         have : α * ⟪A w, w⟫_ℝ = ‖w‖ ^ 2 :=
           le_antisymm (by simpa using hup w) (by simpa using hlow w)
         simp [inner_sub_left, real_inner_smul_left, this]
@@ -180,8 +182,10 @@ theorem norm_heavyBall_sub_le (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (hq : 0 �
       simp [hv]
     · rw [hSdef, smul_apply, smul_inv_smul₀ (by positivity)]
       simp
-  have hSsymm : (S : E →ₗ[ℝ] E).IsSymmetric :=
-    ((LinearMap.IsSymmetric.id.smul (conj_trivial _)).sub (hA.smul (conj_trivial α))).smul
+  have hSsymm : (S : E →ₗ[ℝ] E).IsSymmetric := by
+    simp only [hSdef, ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.toLinearMap_sub,
+      ContinuousLinearMap.toLinearMap_one]
+    exact ((LinearMap.IsSymmetric.one.smul (conj_trivial _)).sub (hA.smul (conj_trivial α))).smul
       (conj_trivial _)
   have hinner (v : E) : ⟪S v, v⟫_ℝ = (2 * q)⁻¹ * ((1 + q ^ 2) * ‖v‖ ^ 2 - α * ⟪A v, v⟫_ℝ) := by
     simp [hSdef, inner_sub_left, real_inner_smul_left]
