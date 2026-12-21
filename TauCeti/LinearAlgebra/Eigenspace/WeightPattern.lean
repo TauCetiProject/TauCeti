@@ -233,6 +233,14 @@ theorem normEigenspace_algebraMap (c : K) (r : ℝ) :
     have hne : μ ≠ c := by rintro rfl; exact hc hμ
     simp [hne]
 
+/-- The identity has the whole space as its norm eigenspace at `1`, and `⊥` at every other
+norm. -/
+@[simp]
+theorem normEigenspace_one (r : ℝ) :
+    (1 : End K V).normEigenspace r = if r = 1 then ⊤ else ⊥ := by
+  rw [← map_one (algebraMap K (End K V)), normEigenspace_algebraMap, norm_one]
+  exact if_congr eq_comm rfl rfl
+
 /-- A scalar endomorphism has its whole dimension in the degrees in which `(√q) ^ i` is the norm
 of the scalar, and pattern zero elsewhere. -/
 @[simp]
@@ -248,6 +256,7 @@ theorem weightPattern_algebraMap (c : K) (q : ℝ) (i : ℤ) :
 /-- **The weight pattern of the identity.** For `q ≠ 1`, the identity has pattern `dim V` in
 degree `0` and zero elsewhere; for the one-dimensional trivial representation this is the
 indicator of `0`. -/
+@[simp]
 theorem weightPattern_one {q : ℝ} (hq₁ : q ≠ 1) (i : ℤ) :
     (1 : End K V).weightPattern q i = if i = 0 then finrank K V else 0 := by
   have h : ((1 : ℝ) = √q ^ i) ↔ i = 0 :=
