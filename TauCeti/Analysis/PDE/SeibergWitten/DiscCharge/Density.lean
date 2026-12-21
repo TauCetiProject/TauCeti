@@ -439,11 +439,7 @@ supported test functions `ψ`, `lim ∫ ψ F i ≤ ∫ ψ dν`, as the mass meas
 Then there are `κ > 0` and `t₀ > 0` such that, at every scale `0 < t ≤ t₀`,
 `ν (closedBall (z₀, w₀) t) ≥ (π / 4) μ (closedBall z₀ (κ t / 2))`.
 
-Over the base ball of radius `κ t` the limit coefficients are within `t / 2C` of those of `f`, for
-the constant `C` of
-`TauCeti.SeibergWitten.exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_one`,
-and uniform convergence eventually supplies the other `t / 2C`. Over the base `ℂ` the bound is
-quadratic in `t`
+Over the base `ℂ` the bound is quadratic in `t`
 (`TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_tendstoUniformlyOn`).
 -/
 theorem exists_forall_ofReal_mul_measure_closedBall_le_of_tendstoUniformlyOn {m : ℕ}
