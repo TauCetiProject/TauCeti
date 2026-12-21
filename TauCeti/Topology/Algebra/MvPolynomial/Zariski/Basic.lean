@@ -259,6 +259,10 @@ namespace TauCeti
 noncomputable def evalPrimeSpectrum (x : σ → R) : PrimeSpectrum (MvPolynomial σ R) :=
   (MvPolynomial.aeval x).kerPrimeSpectrum
 
+private theorem evalPrimeSpectrum_eq_comp :
+    evalPrimeSpectrum (σ := σ) (R := R) = AlgHom.kerPrimeSpectrum ∘ MvPolynomial.aeval :=
+  (rfl)
+
 /-- Membership in the prime ideal `evalPrimeSpectrum x` is vanishing at `x`. -/
 @[simp]
 theorem mem_evalPrimeSpectrum_asIdeal (x : σ → R) (p : MvPolynomial σ R) :
@@ -270,9 +274,8 @@ polynomial nonvanishing locus. -/
 theorem preimage_evalPrimeSpectrum_basicOpen (p : MvPolynomial σ R) :
     evalPrimeSpectrum ⁻¹' (PrimeSpectrum.basicOpen p : Set (PrimeSpectrum (MvPolynomial σ R))) =
       {x : σ → R | MvPolynomial.eval x p ≠ 0} := by
-  rw [show (evalPrimeSpectrum (σ := σ) (R := R)) =
-      AlgHom.kerPrimeSpectrum ∘ (fun x ↦ MvPolynomial.aeval x) from rfl,
-    Set.preimage_comp, AlgHom.preimage_kerPrimeSpectrum_basicOpen, preimage_aeval_basicZariskiOpen]
+  rw [evalPrimeSpectrum_eq_comp, Set.preimage_comp, AlgHom.preimage_kerPrimeSpectrum_basicOpen,
+    preimage_aeval_basicZariskiOpen]
 
 /-- Over a nontrivial commutative semiring without zero divisors, the polynomial Zariski topology
 is induced from the Zariski topology on `PrimeSpectrum (MvPolynomial σ R)` along evaluation
@@ -282,8 +285,7 @@ theorem polynomialTopology_eq_induced_evalPrimeSpectrum :
       TopologicalSpace.induced (evalPrimeSpectrum (σ := σ) (R := R))
         PrimeSpectrum.zariskiTopology := by
   rw [polynomialTopology, PointTopology.zariskiTopology_eq_induced_kerPrimeSpectrum,
-    induced_compose]
-  rfl
+    induced_compose, evalPrimeSpectrum_eq_comp]
 
 end TauCeti
 

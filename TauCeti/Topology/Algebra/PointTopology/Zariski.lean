@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.RingTheory.Spectrum.Prime.AlgHom
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 
 /-!
@@ -260,17 +261,6 @@ section PrimeSpectrum
 
 variable {k A R : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A]
   [Semiring R] [Algebra k R] [Nontrivial R] [NoZeroDivisors R]
-
-/-- Associate to a homomorphism `φ : A →ₐ[k] R` from a commutative algebra into a nontrivial
-semiring without zero divisors its prime kernel ideal in `PrimeSpectrum A`. -/
-def _root_.AlgHom.kerPrimeSpectrum (φ : A →ₐ[k] R) : PrimeSpectrum A :=
-  ⟨RingHom.ker (φ : A →+* R), RingHom.ker_isPrime (φ : A →+* R)⟩
-
-/-- An element of `A` lies in `φ.kerPrimeSpectrum` if and only if `φ` vanishes on it. -/
-@[simp]
-theorem _root_.AlgHom.mem_kerPrimeSpectrum_asIdeal (φ : A →ₐ[k] R) (a : A) :
-    a ∈ φ.kerPrimeSpectrum.asIdeal ↔ φ a = 0 := by
-  simp only [AlgHom.kerPrimeSpectrum, RingHom.mem_ker, AlgHom.coe_toRingHom]
 
 /-- Pulling back `PrimeSpectrum.basicOpen a` along `kerPrimeSpectrum` recovers
 `basicZariskiOpen a`. -/
