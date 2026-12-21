@@ -63,6 +63,12 @@ https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apac
 from https://github.com/lsernau/grh-lean). There it is an exact equality for the canonical theta
 functionals, stated for spaces and spaces of maps; here the theta functionals are arbitrary, so
 uniqueness gives a constant `c`.
+
+The transport along a change of coordinates generalises the transport step of
+`New.CoordChange.exists_theta_omega_map` in `grh/src/Lib/Weil/Construction/CanonicalTheta.lean` of
+grh-lean (https://github.com/lsernau/grh-lean at commit
+72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC). Here it is
+stated for an arbitrary isometric twist `σ` and derived from `IsThetaFunctional.transport`.
 -/
 
 public section

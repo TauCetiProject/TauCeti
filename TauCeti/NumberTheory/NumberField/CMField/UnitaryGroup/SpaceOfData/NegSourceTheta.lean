@@ -29,9 +29,9 @@ hence `c′ θ` for a theta functional `θ` of `Hom(V, T)` and some `c′` of mo
 
 ## Main results
 
-* `TauCeti.WeilData.exists_apply_smul_negSource_map_eq_conj`: for theta functionals `θ` and `θ⁻`
-  for right-invariant probability measures `ν`, `ν′` on the quotients, there is `c` with
-  `‖c‖ = 1` and `θ⁻(c D f) = conj θ(f)` for every datum `f` on `Hom(V, T)`.
+* `TauCeti.WeilData.exists_norm_eq_one_apply_smul_negSource_map_eq_conj`: for theta
+  functionals `θ` and `θ⁻` for right-invariant probability measures `ν`, `ν′` on the quotients,
+  there is `c` with `‖c‖ = 1` and `θ⁻(c D f) = conj θ(f)` for every datum `f` on `Hom(V, T)`.
 
 ## Attribution
 
@@ -71,7 +71,7 @@ and `θ⁻` of `Hom(V⁻, T)`, for right-invariant probability measures `ν`, `�
 where `V⁻` has the finite frame of `V` multiplied by `u`, there is `c` of modulus one with
 `θ⁻(c D f) = conj θ(f)` for every datum `f` on `Hom(V, T)`, where `D` is the antilinear transport
 along `x ↦ (x_∞, u⁻¹ x_f)`. -/
-theorem exists_apply_smul_negSource_map_eq_conj
+theorem exists_norm_eq_one_apply_smul_negSource_map_eq_conj
     {ν : Measure (((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
       (V.hom T).rationalVectors.range)} [IsProbabilityMeasure ν] [ν.IsAddRightInvariant]
     {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
