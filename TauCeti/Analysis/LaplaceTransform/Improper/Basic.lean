@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.HalfLinePrimitive
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Exp.Complex
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The Laplace transform as an improper integral
@@ -84,14 +86,10 @@ theorem intervalIntegrable_cexp_neg_mul_smul_of_locallyIntegrableOn
 `t ↦ ∫₀^t e^{-su} f(u) du` is continuous on `[0, ∞)`. -/
 theorem continuousOn_intervalIntegral_cexp_neg_mul_smul (hf : LocallyIntegrableOn f (Ici 0))
     (s : ℂ) : ContinuousOn (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, cexp (-s * u) • f u) (Ici 0) := by
-  intro t (ht : 0 ≤ t)
-  have hT : (0 : ℝ) ≤ t + 1 := by linarith
-  have hc := intervalIntegral.continuousOn_primitive_interval'
-    (intervalIntegrable_cexp_neg_mul_smul_of_locallyIntegrableOn hf s hT) left_mem_uIcc
-  rw [uIcc_of_le hT] at hc
-  refine (hc t ⟨ht, by linarith⟩).mono_of_mem_nhdsWithin ?_
-  rw [← Ici_inter_Iic]
-  exact inter_mem_nhdsWithin _ (Iic_mem_nhds (by linarith))
+  have hint := hf.continuousOn_smul isClosed_Ici.isLocallyClosed
+    (by fun_prop : ContinuousOn (fun u : ℝ ↦ cexp (-s * u)) (Ici 0))
+  exact (continuous_halfLinePrimitive hint).continuousOn.congr fun _ ht ↦
+    (halfLinePrimitive_eq_integral_of_nonneg ht).symm
 
 /-! ### Definitions
 
@@ -206,8 +204,7 @@ boundedly on `E` and commuting with the action of `ℂ`. -/
 theorem HasImproperLaplace.const_smul {R : Type*} [NormedRing R] [Module R E] [IsBoundedSMul R E]
     [SMulCommClass ℂ R E] (hf : HasImproperLaplace f s F) (c : R) :
     HasImproperLaplace (c • f) s (c • F) := by
-  have : SMulCommClass ℝ R E := ⟨fun r c x ↦
-    (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r x).symm⟩
+  have := (ContinuousConstSMul.smulCommClass_real R E).symm
   refine ⟨fun x hx ↦ (hf.locallyIntegrableOn x hx).smul c, (hf.tendsto.const_smul c).congr' ?_⟩
   filter_upwards [eventually_ge_atTop 0] with T hT
   have hint := (intervalIntegrable_iff_integrableOn_Ioc_of_le hT).mp
@@ -274,6 +271,7 @@ theorem HasImproperLaplace.exists_hasLaplace_primitive (h : HasImproperLaplace f
   have hz : 0 < (s - s₀).re := by simpa using hs
   obtain ⟨C, hC⟩ := h.exists_norm_primitive_le
   have hφ : HasLaplace φ (s - s₀) _ := (integrable_cexp_neg_mul_smul_of_norm_le_mul_exp
+    (M := C) (σ := 0)
     (((continuousOn_intervalIntegral_cexp_neg_mul_smul h.locallyIntegrableOn s₀).mono
       Ioi_subset_Ici_self).aestronglyMeasurable measurableSet_Ioi)
     ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ by
