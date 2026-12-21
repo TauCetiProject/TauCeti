@@ -27,10 +27,11 @@ and only if any two elements of `B` with the same image in `S` are equalized by 
 element of `M` (`IsLocalization.isLocalization_algebraMapSubmonoid_iff`). In particular, when
 `B → S` is injective (for instance, `B` is an `A`-subalgebra of `S`), inverting `M` in `B` changes
 nothing beyond `S`, so the induced map `S₁ →+* S₂` between arbitrary localizations of `A` at `M`
-and of `B` at the image of `M` is bijective (`IsLocalization.map_bijective_of_injective`, and
-`IsLocalization.Away.map_bijective_of_injective` for localizations away from an element `a`). This
-applies to the affine charts `A[I/a] ⊆ A_a` of a blowup, which become `A_a` again after inverting
-`a`.
+and of `B` at the image of `M` is bijective
+(`IsLocalization.map_bijective_of_injective_algebraMap_localization`, and
+`IsLocalization.Away.map_bijective_of_injective_algebraMap_localization` for localizations away
+from an element `a`). This applies to the affine charts `A[I/a] ⊆ A_a` of a blowup, which become
+`A_a` again after inverting `a`.
 
 Going down, if `S` is a localization of `B` at the image of `M`, then `S` is already a localization
 of `A` at `M` if and only if every element of `B` is pushed into the image of `A` by some element
@@ -49,9 +50,10 @@ element of `ker (A → B)` be annihilated by some element of `M`.
   `IsLocalization.isLocalization_algebraMapSubmonoid_of_injective`: characterization of when a
   localization `S` of `A` at `M` is also a localization of `B` at the image of `M`, and the
   injective special case.
-* `IsLocalization.map_bijective_of_injective` and `IsLocalization.Away.map_bijective_of_injective`:
-  for `S` a localization of `A` at `M` (or away from `a`) and `B → S` injective, the induced map
-  between arbitrary localizations of `A` and `B` is bijective.
+* `IsLocalization.map_bijective_of_injective_algebraMap_localization` and
+  `IsLocalization.Away.map_bijective_of_injective_algebraMap_localization`: for `S` a localization
+  of `A` at `M` (or away from `a`) and `B → S` injective, the induced map between arbitrary
+  localizations of `A` and `B` is bijective.
 * `IsLocalization.iff_of_isLocalization_algebraMapSubmonoid`: characterization of when a
   localization `S` of `B` at the image of `M` is already a localization of `A` at `M`.
 * `IsLocalization.iff_exists_mul_eq_zero_of_surjective`: for a surjective map `A → B` out of a
@@ -143,9 +145,9 @@ theorem isLocalization_algebraMapSubmonoid_of_injective (M : Submonoid A) [IsLoc
 and the map `B → S` from an intermediate `A`-algebra `B` is injective, then the induced map
 `S₁ →+* S₂` between arbitrary localizations of `A` at `M` and of `B` at the image of `M` is
 bijective. -/
-theorem map_bijective_of_injective {S₁ S₂ : Type*} [CommSemiring S₁] [CommSemiring S₂]
-    [Algebra A S₁] [Algebra B S₂] (M : Submonoid A) [IsLocalization M S] [IsLocalization M S₁]
-    [IsLocalization (Algebra.algebraMapSubmonoid B M) S₂]
+theorem map_bijective_of_injective_algebraMap_localization {S₁ S₂ : Type*} [CommSemiring S₁]
+    [CommSemiring S₂] [Algebra A S₁] [Algebra B S₂] (M : Submonoid A) [IsLocalization M S]
+    [IsLocalization M S₁] [IsLocalization (Algebra.algebraMapSubmonoid B M) S₂]
     (h : Function.Injective (algebraMap B S)) :
     Function.Bijective (map (M := M) (S := S₁) (T := Algebra.algebraMapSubmonoid B M) S₂
       (algebraMap A B) (Submonoid.le_comap_map M)) := by
@@ -158,13 +160,14 @@ theorem map_bijective_of_injective {S₁ S₂ : Type*} [CommSemiring S₁] [Comm
 from `a` and the map `B → S` from an intermediate `A`-algebra `B` is injective, then the induced
 map `S₁ →+* S₂` between arbitrary localizations of `A` away from `a` and of `B` away from the image
 of `a` is bijective. -/
-theorem Away.map_bijective_of_injective {S₁ S₂ : Type*} [CommSemiring S₁] [CommSemiring S₂]
-    [Algebra A S₁] [Algebra B S₂] (a : A) [IsLocalization.Away a S] [IsLocalization.Away a S₁]
-    [IsLocalization.Away (algebraMap A B a) S₂]
+theorem Away.map_bijective_of_injective_algebraMap_localization {S₁ S₂ : Type*} [CommSemiring S₁]
+    [CommSemiring S₂] [Algebra A S₁] [Algebra B S₂] (a : A) [IsLocalization.Away a S]
+    [IsLocalization.Away a S₁] [IsLocalization.Away (algebraMap A B a) S₂]
     (h : Function.Injective (algebraMap B S)) :
     Function.Bijective (Away.map S₁ S₂ (algebraMap A B) a) := by
   simpa only [funext (Away.map_eq_map (algebraMap A B) a S₁ S₂), Algebra.algebraMapSubmonoid] using
-    IsLocalization.map_bijective_of_injective (S := S) (S₁ := S₁) (S₂ := S₂) (.powers a) h
+    IsLocalization.map_bijective_of_injective_algebraMap_localization
+      (S := S) (S₁ := S₁) (S₂ := S₂) (.powers a) h
 
 /-- **Descending a localization along an algebra map.** If `S` is a localization of `B` at the
 image of a submonoid `M` of `A`, then `S` is already a localization of `A` at `M` if and only if
