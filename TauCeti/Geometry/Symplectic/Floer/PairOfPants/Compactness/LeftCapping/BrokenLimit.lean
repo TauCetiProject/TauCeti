@@ -318,6 +318,64 @@ private theorem exists_smoothAlmostComplexStructure_eq_cappedExchange (hC₀₁ 
     obtain ⟨J₀, hJ₀'⟩ := hJ₀ c₁ hc₁ _ hz
     exact ⟨J₀, fun x v ↦ by rw [← hJe' c₁ hc₁ _ t x (le_max_left T₀ 1)]; exact hJ₀' x v⟩
 
+omit [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
+/-- The hypotheses on the solutions of the chains of levels of the left capping family along both
+ends, `exists_pos_forall_exists_strictMono_forall_levels_cappedExchange` and its counterpart with
+bubble trees, for solutions `uₖ` at parameters `cₖ ∈ C`, with end loops converging to `x₁` along
+the input end and to `x_∞` along the output end recentred at `cₖ`, and topological energy at most
+`A`: the structures `J_{cₖ}` are `J_1(t)` beyond `T₀` in the end chart of the input end, the energy
+over `S₁` is at most `E₀ = A + (B_0 + (B_0 + B_1 + B_∞))` with `E₀ ≥ 0`, the orbit `x_∞` run
+backwards is an orbit of `-H_∞(-t)`, and the end loops at `t = 0` converge after applying `e`. -/
+private theorem forall_eq_and_lintegral_le_and_tendsto_cappedExchange (hω : ω.IsNondegenerate)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
+    (hB : ∀ q t x, |H q t x| ≤ B q) (hL : 4 < L) (hC₀₁ : C ⊆ Icc 0 1)
+    (hJt : ∀ c ∈ C, ∀ z, equivRealProdCLM.symm z ≠ 1 → ∀ x,
+      (hω.symplecticFormAt x).Tames (J c z x))
+    (hJe : ∀ c ∈ C, ∀ q, q ≠ .inf → ∀ s t x, T₀ ≤ s →
+      J c (endChart q (q.endSign * s, t)) x = Jq q t x)
+    (he : Continuous e) {c : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} {x₁ xinf : ℝ → M} {A : ℝ}
+    (hcC : ∀ k, c k ∈ C)
+    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z | equivRealProdCLM.symm z ≠ 1})
+    (hfl : ∀ k z, equivRealProdCLM.symm z ≠ 1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (c k) z (u k z))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
+          (u k) z).toLinearMap)
+    (hxinf : xinf ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H inf t)) 1)
+    (hux₁ : ∀ k t, Tendsto (fun s ↦ u k (endChart one (s, t))) atTop (𝓝 (x₁ t)))
+    (huxinf : ∀ k t, Tendsto (fun s ↦ u k (endChart inf (-s, t) + (c k, 0))) atTop (𝓝 (xinf t)))
+    (harea : ∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
+    (htop : ∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+        (∫ t in (0 : ℝ)..1, H one t (x₁ t)) - (∫ t in (0 : ℝ)..1, H inf t (xinf t)) ≤ A) :
+    (∀ k s t x, T₀ ≤ s → J (c k) (endChart one (s, t)) x = Jq one t x) ∧
+      0 ≤ A + (B zero + ∑ q, B q) ∧
+      (∀ k, ∫⁻ z in {z | equivRealProdCLM.symm z ≠ 1}, ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
+        (u k) z) ≤ ENNReal.ofReal (A + (B zero + ∑ q, B q))) ∧
+      (fun t ↦ xinf (-t)) ∈
+        periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1 ∧
+      (∀ k, Tendsto (fun s ↦ e (u k (endChart one (s, 0)))) atTop (𝓝 (e (x₁ 0)))) ∧
+      ∀ k, Tendsto (fun s ↦ e (u k (endChart inf (-(s, 0)) + (c k, 0)))) atTop
+        (𝓝 (e (xinf (-0)))) := by
+  -- The energy over `S₁` is at most `E₀ = A + (B_0 + (B_0 + B_1 + B_∞))`.
+  have hE (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_le_cappedExchange hω hH hHs hB hL
+    (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2 (hu k) (hux₁ k) (huxinf k) (harea k) (hJt _ (hcC k))
+    (hfl k) (htop k)
+  refine ⟨fun k s t x hs ↦ by
+      simpa only [endSign_one, one_mul] using hJe _ (hcC k) one (by decide) s t x hs,
+    (hE 0).1, fun k ↦ (hE k).2, ?_, fun k ↦ (he.tendsto _).comp (hux₁ k 0), fun k ↦ ?_⟩
+  · -- The orbit of the output end in its positive chart is `x_∞` run backwards.
+    exact (comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω (H inf)
+      (γ := fun t ↦ xinf (-t))).1 (by simpa using hxinf)
+  · simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using (he.tendsto _).comp (huxinf k 0)
+
 /-- **The chains of levels along the two ends, for every limit on `S₁`.** Let `ω`, `H_q`, `K_c`,
 `J_c`, `C`, `W`, `T₀`, `J_q` and `e` be as in
 `exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedExchange`, with the structures
@@ -472,22 +530,15 @@ private theorem exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_cap
   refine ⟨δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, δ', hδ', ℓ', hℓ', κ', hκ',
     fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hux₁ huxinf harea htop ↦ ?_⟩
   -- The energy over `S₁` is at most `E₀ = A + (B_0 + (B_0 + B_1 + B_∞))`.
-  have hE (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_le_cappedExchange hω hH hHs hB hL
-    (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2 (hu k) (hux₁ k) (huxinf k) (harea k) (hJt _ (hcC k))
-    (hfl k) (htop k)
+  obtain ⟨hJe₁, hE0, hE, hxinf', hux₁', huxinf'⟩ :=
+    forall_eq_and_lintegral_le_and_tendsto_cappedExchange hω hH hHs hB hL hC₀₁ hJt hJe
+      he.continuous hcC hu hfl hxinf hux₁ huxinf harea htop
   -- The chains along both ends, along `φ` and all its further subsequences; the orbit of the
   -- output end in its positive chart is `x_∞` run backwards.
   obtain ⟨φ, hφ, hin, hout⟩ := hlev (T₀ := T₀) (L := fun _ ↦ L) (c := c) (u := u)
     (J := fun k ↦ J (c k)) (fun _ ↦ by linarith) (fun k ↦ (hC₀₁ (hcC k)).1)
-    (fun k ↦ (hC₀₁ (hcC k)).2)
-    (fun k s t x hs ↦ by
-      simpa only [endSign_one, one_mul] using hJe _ (hcC k) one (by decide) s t x hs)
-    (fun k ↦ hJe' _ (hcC k)) hu hfl (hE 0).1 (fun k ↦ (hE k).2) hx₁
-    ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω (H inf)
-      (γ := fun t ↦ xinf (-t))).1 (by simpa using hxinf))
-    (fun k ↦ (he.continuous.tendsto _).comp (hux₁ k 0))
-    (fun k ↦ by simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using
-      (he.continuous.tendsto _).comp (huxinf k 0))
+    (fun k ↦ (hC₀₁ (hcC k)).2) hJe₁ (fun k ↦ hJe' _ (hcC k)) hu hfl hE0 hE hx₁ hxinf' hux₁'
+    huxinf'
   refine ⟨φ, hφ, fun ψ hψ c₀ hc₀ hcψ Z v hv hconv hpt y₁ hy₁ hy₁u hy₁p yinf hyinf hyinfu hyinfp ↦
     ⟨?_, ?_⟩⟩
   · -- The chain along the input end starts at the end orbit `y₁` of `v`.
@@ -896,22 +947,16 @@ private theorem exists_forall_levels_and_isBubbleTree_of_tendsto_cappedExchange 
   refine ⟨δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, δ', hδ', ℓ', hℓ', κ', hκ',
     fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hux₁ huxinf harea htop ↦ ?_⟩
   -- The energy over `S₁` is at most `E₀ = A + (B_0 + (B_0 + B_1 + B_∞))`.
-  have hE (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_le_cappedExchange hω hH
-    (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2 (hu k)
-    (hux₁ k) (huxinf k) (harea k) (hJtC _ (hcC k)) (hfl k) (htop k)
+  obtain ⟨hJe₁, hE0, hE, hxinf', hux₁', huxinf'⟩ :=
+    forall_eq_and_lintegral_le_and_tendsto_cappedExchange hω hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB hL hC₀₁ hJtC hJe he.continuous hcC hu hfl hxinf
+      hux₁ huxinf harea htop
   -- The chains along both ends, along `φ` and all its further subsequences; the orbit of the
   -- output end in its positive chart is `x_∞` run backwards.
   obtain ⟨φ, hφ, hin, hout⟩ := hlev (T₀ := T₀) (L := fun _ ↦ L) (c := c) (u := u)
     (J := fun k ↦ J (c k)) (fun _ ↦ by linarith) (fun k ↦ (hC₀₁ (hcC k)).1)
-    (fun k ↦ (hC₀₁ (hcC k)).2)
-    (fun k s t x hs ↦ by
-      simpa only [endSign_one, one_mul] using hJe _ (hcC k) one (by decide) s t x hs)
-    (fun k ↦ hJe' _ (hcC k)) hu hfl (hE 0).1 (fun k ↦ (hE k).2) hx₁
-    ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω (H inf)
-      (γ := fun t ↦ xinf (-t))).1 (by simpa using hxinf))
-    (fun k ↦ (he.continuous.tendsto _).comp (hux₁ k 0))
-    (fun k ↦ by simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using
-      (he.continuous.tendsto _).comp (huxinf k 0))
+    (fun k ↦ (hC₀₁ (hcC k)).2) hJe₁ (fun k ↦ hJe' _ (hcC k)) hu hfl hE0 hE hx₁ hxinf' hux₁'
+    huxinf'
   refine ⟨φ, hφ, fun ψ hψ c₀ hc₀ hcψ Z v hv hconv hpt y₁ hy₁ hy₁u hy₁p yinf hyinf hyinfu hyinfp ↦
     ⟨?_, ?_⟩⟩
   · -- The chain along the input end starts at the end orbit `y₁` of `v`.

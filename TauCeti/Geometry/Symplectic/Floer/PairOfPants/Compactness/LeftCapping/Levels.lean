@@ -96,6 +96,9 @@ All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   unit of the pair-of-pants product.
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
   Math. Ser. 7 (1999), Lecture 3, on compactness up to breaking.
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
+  Colloquium Publications **52**, 2012, Section 4.6 and the proof of Theorem 5.3.1, on the bubble
+  tree.
 -/
 
 public section
@@ -120,6 +123,34 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 section Input
 
 variable {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
+/-- **The input end of the left capping family as an end read through an affine map.** For the
+member `K_{L,c}`, `L ≥ 0`, `0 ≤ c ≤ 1`, of the left capping family, read through the identity
+`w ↦ 0 + 1 w` in the positive end chart `φ_1` of the input end at `1`: beyond the height `max T₀ 2`
+the datum is `H_1(t) dt`, structures equal to `J_1(t)` beyond `T₀` in `φ_1` are the end
+structures, and the end lies in `S₁ = ℂ ∖ {1}`. These are the hypotheses on the data of the chains
+of levels along ends read through affine maps; the output end counterpart is
+`cappedExchangePerturbation_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_inf_mem`. -/
+private theorem
+    cappedExchangePerturbation_zero_add_one_mul_comp_eq_and_eq_and_realChart_endChart_one_mem
+    {T₀ L c : ℝ} (hL : 0 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (endChart one (s, t)) x = Jq t x) :
+    (∀ w x, max T₀ 2 ≤ one.endSign * (one.endCoord w).re →
+      (cappedExchangePerturbation H L c (0 + 1 * w) x).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
+        H one (one.endCoord w).im x • one.endAngularForm w) ∧
+      (∀ s t x, max T₀ 2 ≤ s →
+        J (realChart (fun w ↦ 0 + 1 * w) (positiveEndChart one (s, t))) x = Jq t x) ∧
+      ∀ ζ : ℝ × ℝ, max T₀ 2 < ζ.1 →
+        realChart (fun w ↦ 0 + 1 * w) (positiveEndChart one ζ) ∈
+          {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 1} := by
+  refine ⟨fun w x hw ↦ cappedExchangePerturbation_zero_add_one_mul_comp_eq_smul_endAngularForm_one
+    hL hc₀ hc₁ w x ((le_max_right _ _).trans hw), fun s t x hs ↦ ?_, fun ζ _ ↦ ?_⟩
+  · simpa only [realChart_zero_add_one_mul, positiveEndChart_of_endSign_eq_one endSign_one]
+      using hJe s t x ((le_max_left _ _).trans hs)
+  · simpa only [realChart_zero_add_one_mul, positiveEndChart_of_endSign_eq_one endSign_one,
+      endCenter_one, mem_ofPred_eq] using equivRealProdCLM_symm_endChart_ne_endCenter one ζ
 
 /-- **Solutions of the left capping family converge to a chain of levels along the input end.**
 Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `H_1` be `C⁴` and of period one,
@@ -229,19 +260,14 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_endChart_one_cappedExc
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T₀ L c u J E₀ hL hc₀ hc₁ hJe hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
   -- Beyond `max T₀ 2` the data are `H_1(t) dt` on the input end, whatever `Lₖ` and `cₖ`, the
   -- structures are those of the end, and the end lies in `S₁`.
+  have hk (k : ℕ) :=
+    cappedExchangePerturbation_zero_add_one_mul_comp_eq_and_eq_and_realChart_endChart_one_mem
+      (H := H) (hL k) (hc₀ k) (hc₁ k) (hJe k)
   have h' := h (T := max T₀ 2) (c := fun _ ↦ 0) (a := fun _ ↦ 1)
     (K := fun k ↦ cappedExchangePerturbation H (L k) (c k))
-    (U := fun _ ↦ {z | equivRealProdCLM.symm z ≠ 1}) (fun _ ↦ one_ne_zero)
-    (fun k w x hw ↦ cappedExchangePerturbation_zero_add_one_mul_comp_eq_smul_endAngularForm_one
-      (hL k) (hc₀ k) (hc₁ k) w x ((le_max_right _ _).trans hw))
-    (fun k s t x hs ↦ by
-      simpa only [realChart_zero_add_one_mul, positiveEndChart_of_endSign_eq_one endSign_one]
-        using hJe k s t x ((le_max_left _ _).trans hs))
-    (fun _ ↦ isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
-    (fun _ ζ _ ↦ by
-      simpa only [realChart_zero_add_one_mul, positiveEndChart_of_endSign_eq_one endSign_one,
-        endCenter_one, mem_ofPred_eq] using equivRealProdCLM_symm_endChart_ne_endCenter one ζ)
-    hu hfl hE0 hE
+    (U := fun _ ↦ {z | equivRealProdCLM.symm z ≠ 1}) (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1)
+    (fun k ↦ (hk k).2.1) (fun _ ↦ isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
+    (fun k ↦ (hk k).2.2) hu hfl hE0 hE
     (by simpa only [positiveEndHamiltonian_of_endSign_eq_one H endSign_one] using hx₁)
     (by simpa only [realChart_zero_add_one_mul, positiveEndChart_of_endSign_eq_one endSign_one]
       using hux₁)
@@ -350,19 +376,14 @@ theorem
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T₀ L c u J E₀ hL hc₀ hc₁ hJe hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
   -- Beyond `max T₀ 2` the data are `H_1(t) dt` on the input end, whatever `Lₖ` and `cₖ`, the
   -- structures are those of the end, and the end lies in `S₁`.
+  have hk (k : ℕ) :=
+    cappedExchangePerturbation_zero_add_one_mul_comp_eq_and_eq_and_realChart_endChart_one_mem
+      (H := H) (hL k) (hc₀ k) (hc₁ k) (hJe k)
   have h' := h (T := max T₀ 2) (c := fun _ ↦ 0) (a := fun _ ↦ 1)
     (K := fun k ↦ cappedExchangePerturbation H (L k) (c k))
-    (U := fun _ ↦ {z | equivRealProdCLM.symm z ≠ 1}) (fun _ ↦ one_ne_zero)
-    (fun k w x hw ↦ cappedExchangePerturbation_zero_add_one_mul_comp_eq_smul_endAngularForm_one
-      (hL k) (hc₀ k) (hc₁ k) w x ((le_max_right _ _).trans hw))
-    (fun k s t x hs ↦ by
-      simpa only [realChart_zero_add_one_mul, positiveEndChart_of_endSign_eq_one endSign_one]
-        using hJe k s t x ((le_max_left _ _).trans hs))
-    (fun _ ↦ isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
-    (fun _ ζ _ ↦ by
-      simpa only [realChart_zero_add_one_mul, positiveEndChart_of_endSign_eq_one endSign_one,
-        endCenter_one, mem_ofPred_eq] using equivRealProdCLM_symm_endChart_ne_endCenter one ζ)
-    hu hfl hE0 hE
+    (U := fun _ ↦ {z | equivRealProdCLM.symm z ≠ 1}) (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1)
+    (fun k ↦ (hk k).2.1) (fun _ ↦ isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
+    (fun k ↦ (hk k).2.2) hu hfl hE0 hE
     (by simpa only [positiveEndHamiltonian_of_endSign_eq_one H endSign_one] using hx₁)
     (by simpa only [realChart_zero_add_one_mul, positiveEndChart_of_endSign_eq_one endSign_one]
       using hux₁)
