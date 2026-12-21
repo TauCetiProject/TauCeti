@@ -178,10 +178,7 @@ theorem exists_specialLinearGroup_smul_eq_of_ne_zero (hn : Fintype.card n ≠ 1)
     by_cases hk : k = i <;>
       simp [D, Matrix.mulVec_diagonal, Function.update_apply, hk, hji.symm]
   refine ⟨SpecialLinearGroup.mk (g₂.val * D * (g₁⁻¹ : GL n K).val) ?_, ?_⟩
-  · have h1 : g₁.val.det * (g₁⁻¹ : GL n K).val.det = 1 := by
-      rw [← Matrix.det_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.det_one]
-    rw [Matrix.det_mul, Matrix.det_mul, hDdet, mul_assoc, mul_assoc, h1, mul_one,
-      mul_inv_cancel₀ g₂.det_ne_zero]
+  · simp [Matrix.det_mul, hDdet, d, mul_assoc, g₁.det_ne_zero, g₂.det_ne_zero]
   · have hg₁' : (g₁⁻¹ : GL n K).val *ᵥ v = Pi.single i 1 := by
       simpa only [Units.smul_def, Matrix.smul_eq_mulVec] using
         (inv_smul_eq_iff.mpr hg₁.symm : g₁⁻¹ • v = Pi.single i 1)
