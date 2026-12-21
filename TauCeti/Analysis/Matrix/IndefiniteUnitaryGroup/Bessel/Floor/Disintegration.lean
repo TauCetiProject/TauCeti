@@ -30,8 +30,8 @@ of `V_b` preserves each of the quadric measures of floor `b`; such matrices are 
 * `TauCeti.HyperbolicBasis.map_mulVec_floorQuadricMeasure`: when `det T` is a unit of modulus `1`,
   a left-invertible matrix that preserves the form and the Haar measure of `V_b` preserves the
   quadric measures of floor `b`.
-* `TauCeti.HyperbolicBasis.map_mulVec_floorQuadricMeasure_of_mem`: the fixer `G_b` of the basis
-  vectors of floor below `b` preserves the quadric measures of floor `b`.
+* `TauCeti.HyperbolicBasis.map_mulVec_floorQuadricMeasure_of_mem_floorFixingSubgroup`: the fixer
+  `G_b` of the basis vectors of floor below `b` preserves the quadric measures of floor `b`.
 
 ## Attribution
 
@@ -105,8 +105,8 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (�
 
 /-- The fixer `G_b` of the basis vectors of floor below `b ≤ ϱ` preserves the quadric measures of
 floor `b`, when `det T` is a unit of modulus `1`. -/
-theorem map_mulVec_floorQuadricMeasure_of_mem (F : HyperbolicBasis T ι m) {b : ℕ}
-    (hb : b ≤ ϱ) {u : Aˣ} (hu : T.det = u) (h_mod : distribHaarChar A u = 1)
+theorem map_mulVec_floorQuadricMeasure_of_mem_floorFixingSubgroup (F : HyperbolicBasis T ι m)
+    {b : ℕ} (hb : b ≤ ϱ) {u : Aˣ} (hu : T.det = u) (h_mod : distribHaarChar A u = 1)
     {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T b)
     (β : skewAdjoint A) :
     (F.floorQuadricMeasure P ϱ b β).map ((s : GL (BesselIndex ϱ κ) A).val *ᵥ ·) =

@@ -75,7 +75,7 @@ theorem exists_measurable_comp_frameOrbitPoint [TopologicalSpace R] [IsTopologic
     [MeasurableSpace Z] [StandardBorelSpace Z] [Nonempty Z]
     {f : unitaryGroupOf (splitGram ϱ T) → Z} (hf : Measurable f)
     (h_inv : ∀ t ∈ partialUnitriangularSubgroup ϱ T (b + 1), t ∈ floorFixingSubgroup ϱ T b →
-      ∀ g, f (t * g) = f g) :
+      ∀ g ∈ floorFixingSubgroup ϱ T b, f (t * g) = f g) :
     ∃ f₀ : (BesselIndex ϱ κ → R) → Z, Measurable f₀ ∧
       ∀ σ ∈ floorFixingSubgroup ϱ T b, f σ = f₀ (frameOrbitPoint b σ) := by
   have : PolishSpace (unitaryGroupOf (splitGram ϱ T)) :=
@@ -86,8 +86,10 @@ theorem exists_measurable_comp_frameOrbitPoint [TopologicalSpace R] [IsTopologic
   have hπ : Measurable π := (measurable_frameOrbitPoint b).comp measurable_subtypeVal
   have h_factors : Function.FactorsThrough (fun σ : floorFixingSubgroup ϱ T b ↦ f σ.val) π :=
     fun σ τ h ↦ by
-      simpa using h_inv _ (mul_inv_mem_of_frameOrbitPoint_eq σ.property τ.property h)
-        (mul_mem σ.property (inv_mem τ.property)) τ.val
+      simpa using h_inv _
+        (mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq σ.property τ.property
+          h)
+        (mul_mem σ.property (inv_mem τ.property)) τ.val τ.property
   obtain ⟨f₁, hf₁⟩ := (Function.factorsThrough_iff _).1 h_factors
   have h_meas : Measurable (f₁ ∘ π) := hf₁ ▸ hf.comp measurable_subtypeVal
   -- the range of `π` carries the quotient measurable structure, as the source is standard Borel
@@ -112,7 +114,7 @@ variable {hT : T.IsHermitian} (F : PlaceData P ϱ hT ι m) {l : ℕ}
 theorem lintegral_mul_right_floorMeasure {f : unitaryGroupOf (splitGram ϱ T) → ℝ≥0∞}
     (hf : Measurable f)
     (h_inv : ∀ t ∈ partialUnitriangularSubgroup ϱ T (l + 1), t ∈ floorFixingSubgroup ϱ T l →
-      ∀ g, f (t * g) = f g)
+      ∀ g ∈ floorFixingSubgroup ϱ T l, f (t * g) = f g)
     {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T l) :
     ∫⁻ x, f (x * s) ∂F.floorMeasure l = ∫⁻ x, f x ∂F.floorMeasure l := by
   rcases lt_trichotomy l (ϱ + 1) with hl | rfl | hl
@@ -133,7 +135,8 @@ theorem lintegral_mul_right_floorMeasure {f : unitaryGroupOf (splitGram ϱ T) �
           exact (lintegral_map (hf₀.comp hM) (measurable_frameOrbitPoint b)).symm
       _ = ∫⁻ x, f₀ (frameOrbitPoint b x) ∂F.floorMeasure b := by
           rw [F.map_frameOrbitPoint_floorMeasure,
-            F.toHyperbolicBasis.map_mulVec_floorQuadricMeasure_of_mem P b.is_le hu h_mod
+            F.toHyperbolicBasis.map_mulVec_floorQuadricMeasure_of_mem_floorFixingSubgroup P
+              b.is_le hu h_mod
               (inv_mem hs),
             ← F.map_frameOrbitPoint_floorMeasure,
             lintegral_map hf₀ (measurable_frameOrbitPoint b)]
@@ -199,7 +202,8 @@ theorem partialGroupMeasure_mconv_dirac {i : ℕ} (h : ϱ + 2 ≤ l + i)
           refine (Measure.lintegral_mconv_symm
             (hf.comp (measurable_mul_const s)).aemeasurable).trans ?_
           simp only [avg, mul_assoc, Function.comp_apply]
-      _ = ∫⁻ y, avg y ∂F.floorMeasure l := F.lintegral_mul_right_floorMeasure h_avg h_inv hs
+      _ = ∫⁻ y, avg y ∂F.floorMeasure l :=
+          F.lintegral_mul_right_floorMeasure h_avg (fun t htQ htG g _ ↦ h_inv t htQ htG g) hs
       _ = ∫⁻ x, f x ∂F.partialGroupMeasure l (i + 1) := by
           rw [h_split, Measure.lintegral_mconv_symm hf.aemeasurable]
 

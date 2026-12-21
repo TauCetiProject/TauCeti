@@ -68,8 +68,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   element of `U` fixing every `e*_b` is `1`.
 * `TauCeti.det_eq_det_toBlock_of_mem_floorFixingSubgroup`: for `s ∈ H_b`, `det s` is the
   determinant of its block on the indices of floor at least `b`.
-* `TauCeti.mul_inv_mem_of_frameOrbitPoint_eq`: if `σ, τ ∈ H_b` have the same orbit point
-  `σ⁻¹ f_b = τ⁻¹ f_b`, then `σ τ⁻¹ ∈ Q_{b+1}`.
+* `TauCeti.mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq`: if `σ, τ ∈ H_b`
+  have the same orbit point `σ⁻¹ f_b = τ⁻¹ f_b`, then `σ τ⁻¹ ∈ Q_{b+1}`.
 * `TauCeti.frameMinor_inv_mul_mul`: `δ_j(s⁻¹ γ s') = δ_j(γ)` for `s, s' ∈ Q_l` and `j ≤ l`;
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
 * `TauCeti.apply_eStar_eStar_of_mem_partialUnitriangularSubgroup`: for `s ∈ Q_l` and `b ≤ a` with
@@ -464,9 +464,10 @@ theorem det_eq_det_toBlock_of_mem_floorFixingSubgroup {b : ℕ} (hb : b ≤ ϱ)
     fun k hk i ↦ (mem_floorFixingSubgroup ϱ T).1 hs i k <|
       (splitFloor_lt_iff_besselFloor_lt hb k).1 <| not_le.1 fun h ↦ hk ⟨⟨k, h⟩, rfl⟩
 
-/-- If `σ, τ ∈ G_b` have the same orbit point `σ⁻¹ f_b = τ⁻¹ f_b`, then `σ τ⁻¹` lies in
+/-- If `σ, τ ∈ H_b` have the same orbit point `σ⁻¹ f_b = τ⁻¹ f_b`, then `σ τ⁻¹` lies in
 `Q_{b+1}`. -/
-theorem mul_inv_mem_of_frameOrbitPoint_eq {b : Fin (ϱ + 1)} {σ τ : unitaryGroupOf (splitGram ϱ T)}
+theorem mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq {b : Fin (ϱ + 1)}
+    {σ τ : unitaryGroupOf (splitGram ϱ T)}
     (hσ : σ ∈ floorFixingSubgroup ϱ T b) (hτ : τ ∈ floorFixingSubgroup ϱ T b)
     (h : frameOrbitPoint b σ = frameOrbitPoint b τ) :
     σ * τ⁻¹ ∈ partialUnitriangularSubgroup ϱ T (b + 1) := by
