@@ -45,6 +45,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   `TauCeti.matrixGeneralLinearEquiv_apply`.
 * `LinearMap.toMatrixAlgEquiv_eq_toMatrix`: the algebra equivalence of a basis is the matrix in
   that basis on both sides.
+* `LinearMap.toMatrix'_pow`: the matrix of a power of an endomorphism of `n → R` is the power of
+  its matrix.
 * `Module.Basis.toMatrixAlgEquiv_eq_single_of_apply_basis`: an endomorphism with one matrix-unit
   coordinate action has the corresponding single-entry matrix.
 * `LinearMap.vecMul_toMatrixRight'` and `LinearMap.isIdempotentElem_toMatrixRight'_iff`: over a
@@ -367,6 +369,12 @@ theorem toMatrixAlgEquiv_eq_toMatrix {R M n : Type*} [CommSemiring R] [AddCommMo
     [Module R M] [Fintype n] [DecidableEq n] (b : Module.Basis n R M) (f : M →ₗ[R] M) :
     toMatrixAlgEquiv b f = toMatrix b b f :=
   rfl
+
+/-- The matrix of the power `f ^ k` of an endomorphism `f` of `n → R` is the `k`-th power of the
+matrix of `f`: `LinearMap.toMatrix'` is the algebra equivalence `LinearMap.toMatrixAlgEquiv'`. -/
+theorem toMatrix'_pow {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
+    (f : (n → R) →ₗ[R] n → R) (k : ℕ) : toMatrix' (f ^ k) = toMatrix' f ^ k :=
+  map_pow toMatrixAlgEquiv' f k
 
 /-- **A linear map of coordinate vectors is a matrix.** Over a commutative semiring, a linear
 map `f` of coordinate vectors is left multiplication of column vectors by the matrix with entries

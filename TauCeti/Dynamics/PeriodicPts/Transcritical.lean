@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Data.SignType.Basic
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Dynamics.PeriodicPts.FixedPointIndex.Orbit
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
@@ -432,7 +433,8 @@ theorem eventually_det_one_add_fderiv_iterate_pos {φ : ℝ → (Fin 2 → ℝ) 
   -- Read `det (1 + Pᵐ) = 4` through the matrix of `P`.
   set M := LinearMap.toMatrix' (fderiv ℝ (φ t) x₀ : (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ)
   have hM : LinearMap.toMatrix' ((fderiv ℝ (φ t) x₀ ^ m : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ) :
-      (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ) = M ^ m := ContinuousLinearMap.toMatrix'_pow _ m
+      (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ) = M ^ m := by
+    rw [ContinuousLinearMap.toLinearMap_pow, LinearMap.toMatrix'_pow]
   have hMdet : M.det = 1 := by rwa [LinearMap.det_toMatrix']
   rw [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix', hM] at hres
   rw [ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix', hM,
