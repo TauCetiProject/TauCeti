@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Doubling
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import TauCeti.Analysis.SpecialFunctions.Log.Base
 import TauCeti.MeasureTheory.Covering.Vitali
 
 /-!
@@ -22,7 +23,7 @@ open sets, this is the defining property of a space of homogeneous type.
 ## Main results
 
 * `TauCeti.IsDoubling.measure_ball_two_pow_mul_le`: `μ(B(x, 2ᵏ r)) ≤ Dᵏ μ(B(x, r))`.
-* `TauCeti.IsDoubling.measure_ball_le_of_le`: the growth bound
+* `TauCeti.IsDoubling.measure_ball_le_mul_div_rpow_logb_mul`: the growth bound
   `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))` for `0 < r ≤ R`.
 * `TauCeti.IsDoubling.measure_ball_ne_top`: a locally finite doubling measure is finite on balls.
 * `TauCeti.isUnifLocDoublingMeasure_of_isDoubling`: a doubling measure is uniformly locally
@@ -81,13 +82,6 @@ theorem measure_ball_two_pow_mul_le (hD : IsDoubling μ D) (x : X) (r : ℝ) (k 
       _ ≤ D * (D ^ k * μ (ball x r)) := by gcongr
       _ = D ^ (k + 1) * μ (ball x r) := by rw [pow_succ']; ring
 
-/-- Swapping base and argument: `a ^ logb b c = c ^ logb b a` for `0 < a` and `0 < c`. -/
-private theorem rpow_logb_comm {a c : ℝ} (b : ℝ) (ha : 0 < a) (hc : 0 < c) :
-    a ^ Real.logb b c = c ^ Real.logb b a := by
-  rw [Real.rpow_def_of_pos ha, Real.rpow_def_of_pos hc, Real.logb, Real.logb]
-  congr 1
-  ring
-
 /-- A doubling measure with constant `D < 1` assigns measure `0` or `∞` to every ball. -/
 theorem measure_ball_eq_zero_or_top_of_lt_one (hD : IsDoubling μ D) (hD1 : D < 1) (x : X)
     (r : ℝ) : μ (ball x r) = 0 ∨ μ (ball x r) = ∞ := by
@@ -101,7 +95,7 @@ theorem measure_ball_eq_zero_or_top_of_lt_one (hD : IsDoubling μ D) (hD1 : D < 
 /-- **Growth bound.** For a doubling measure with constant `D` and `0 < r ≤ R`,
 `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))`. No finiteness or positivity hypothesis on `μ`
 and no lower bound on `D` is needed. -/
-theorem measure_ball_le_of_le (hD : IsDoubling μ D) (x : X) {r R : ℝ} (hr : 0 < r)
+theorem measure_ball_le_mul_div_rpow_logb_mul (hD : IsDoubling μ D) (x : X) {r R : ℝ} (hr : 0 < r)
     (hR : r ≤ R) :
     μ (ball x R) ≤ ENNReal.ofReal (D * (R / r) ^ Real.logb 2 D) * μ (ball x r) := by
   rcases eq_or_ne D 0 with rfl | hD0
@@ -120,7 +114,7 @@ theorem measure_ball_le_of_le (hD : IsDoubling μ D) (x : X) {r R : ℝ} (hr : 0
     rw [← ENNReal.coe_pow, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_pow, ← Real.rpow_natCast]
     refine ENNReal.ofReal_le_ofReal ((Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hD1)
       (Nat.ceil_lt_add_one (Real.logb_nonneg one_lt_two hq)).le).trans_eq ?_)
-    rw [Real.rpow_add_one hD0'.ne', rpow_logb_comm 2 hD0' (by linarith)]
+    rw [Real.rpow_add_one hD0'.ne', Real.rpow_logb_comm hD0' (by linarith)]
     ring
   rcases hD.measure_ball_eq_zero_or_top_of_lt_one hD1 x r with h0 | htop
   · exact hgrowth.trans (by simp [h0])
