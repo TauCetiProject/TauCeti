@@ -112,7 +112,7 @@ private lemma homotopyCategoryFunctor_map_app_eq {f f' : X ⟶ Y} (α : f ⟶ f'
   simp only [NatTrans.comp_app, eqToHom_app, Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
 
 /-- The base edge class of right whiskering is obtained by postcomposition. -/
-private lemma whiskerRight_base_eq {f f' : X ⟶ Y} (α : f ⟶ f') (g : Y ⟶ Z)
+lemma whiskerRight_base_eq {f f' : X ⟶ Y} (α : f ⟶ f') (g : Y ⟶ Z)
     (e : Edge (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom))
       (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f'.hom)))
     (he : α.base = eqToHom rfl ≫ HomotopyCategory.homMk e ≫ eqToHom rfl) :
@@ -126,15 +126,20 @@ private lemma whiskerRight_base_eq {f f' : X ⟶ Y} (α : f ⟶ f') (g : Y ⟶ Z
   rfl
 
 /-- Pair a degenerate edge at a map with the edge to be whiskered on the left. -/
-private def leftWhiskerEdge (f : X ⟶ Y) {v v' : ((ihom Y.obj).obj Z.obj) _⦋0⦌} (e : Edge v v') :
+def leftWhiskerEdge (f : X ⟶ Y) {v v' : ((ihom Y.obj).obj Z.obj) _⦋0⦌} (e : Edge v v') :
     let w := unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom)
     Edge (X := ((ihom X.obj).obj Y.obj) ⊗ ((ihom Y.obj).obj Z.obj)) (w, v) (w, v') := by
   intro w
   exact Edge.mk (((ihom X.obj).obj Y.obj).σ 0 w, e.edge)
     (Prod.ext (Edge.id w).src_eq e.src_eq) (Prod.ext (Edge.id w).tgt_eq e.tgt_eq)
 
+@[simp]
+lemma leftWhiskerEdge_edge (f : X ⟶ Y) {v v' : ((ihom Y.obj).obj Z.obj) _⦋0⦌} (e : Edge v v') :
+    (leftWhiskerEdge f e).edge = (((ihom X.obj).obj Y.obj).σ 0
+      (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom)), e.edge) := (rfl)
+
 /-- The base edge class of left whiskering is obtained by composing with a degenerate edge. -/
-private lemma whiskerLeft_base_eq (f : X ⟶ Y) {g g' : Y ⟶ Z} (α : g ⟶ g')
+lemma whiskerLeft_base_eq (f : X ⟶ Y) {g g' : Y ⟶ Z} (α : g ⟶ g')
     (e : Edge (unitHomEquiv ((ihom Y.obj).obj Z.obj) (eHomEquiv SSet g.hom))
       (unitHomEquiv ((ihom Y.obj).obj Z.obj) (eHomEquiv SSet g'.hom)))
     (he : α.base = eqToHom rfl ≫ HomotopyCategory.homMk e ≫ eqToHom rfl) :
