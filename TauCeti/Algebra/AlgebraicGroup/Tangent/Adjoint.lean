@@ -249,11 +249,13 @@ theorem snd_conjugate_tangentPoint
   let F := (fstHom R C C).toLinearMap
   let S := (sndHom C C).restrictScalars R
   have hF (g : WithConv (A →ₐ[R] C)) :
-      F ∘ₗ (q g).ofConv.toLinearMap = g.ofConv.toLinearMap :=
-    WithConv.fstHom_comp_dualNumberConstantPoint g
+      F ∘ₗ (q g).ofConv.toLinearMap = g.ofConv.toLinearMap := by
+    simp only [q, dualNumberConstantPoint_def]
+    exact WithConv.fstHom_comp_mapValue_inlAlgHom g
   have hS (g : WithConv (A →ₐ[R] C)) :
-      S ∘ₗ (q g).ofConv.toLinearMap = 0 :=
-    WithConv.sndHom_comp_dualNumberConstantPoint g
+      S ∘ₗ (q g).ofConv.toLinearMap = 0 := by
+    simp only [q, dualNumberConstantPoint_def]
+    exact WithConv.sndHom_comp_mapValue_inlAlgHom g
   have hp : S ∘ₗ p.ofConv.toLinearMap = d.toLinearMap := by
     ext x
     exact derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd d) x
