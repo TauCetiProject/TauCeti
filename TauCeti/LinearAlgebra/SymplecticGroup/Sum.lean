@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.SymplecticGroup
--- Non-public: `Matrix.trace_reindex_self` proves `Matrix.trace_symplecticSum`, and
+-- Non-public: `Matrix.trace_reindex_self` proves `Matrix.trace_symplecticSum`,
+-- `Matrix.transpose_mul_reindex_J_mul_eq_iff` proves
+-- `Matrix.submatrix_sumSumSumComm_mem_symplecticGroup_iff`, and
 -- `Equiv.sumSumSumComm_apply_inl`/`_inr` evaluate `Equiv.sumSumSumComm` on each summand.
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.SymplecticGroup
 import TauCeti.Logic.Equiv.Sum
 
 /-!
@@ -186,12 +189,10 @@ theorem submatrix_sumSumSumComm_mem_symplecticGroup_iff [Fintype n] [Fintype m]
     X.submatrix (Equiv.sumSumSumComm n m n m) (Equiv.sumSumSumComm n m n m) ∈
         symplecticGroup (n ⊕ m) R ↔
       Xᵀ * fromBlocks (J n R) 0 0 (J m R) * X = fromBlocks (J n R) 0 0 (J m R) := by
-  rw [SymplecticGroup.mem_iff', ← symplecticSum_J, symplecticSum_def, transpose_submatrix,
-    submatrix_mul_equiv, submatrix_mul_equiv]
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
-  have h' := congrArg
-    (fun Y ↦ Y.submatrix (Equiv.sumSumSumComm n m n m).symm (Equiv.sumSumSumComm n m n m).symm) h
-  simpa only [submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id] using h'
+  have h := (transpose_mul_reindex_J_mul_eq_iff (e := Equiv.sumSumSumComm n m n m) (M := X)).symm
+  rw [reindex_apply, Equiv.symm_symm, reindex_apply, Equiv.sumSumSumComm_symm,
+    ← symplecticSum_J, symplecticSum_submatrix_sumSumSumComm] at h
+  exact h
 
 /-- A symplectic direct sum of matrices is symplectic if and only if both blocks are symplectic. -/
 @[simp]
