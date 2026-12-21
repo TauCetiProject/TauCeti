@@ -26,9 +26,6 @@ The file also records the chain rule for `Ring.inverse` along a family: where `f
 differentiability of the composite, but not the composite's derivative.
 `HasFDerivAt.ringInverse_of_eventually_isUnit` proves the same derivative formula when
 `f` is unit-valued near `x` without assuming `HasSummableGeomSeries`.
-`DifferentiableAt.differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right` gives the derivative of
-the left factor when the product agrees locally with a differentiable family and the right
-factor is differentiable at the point and has a right inverse there.
 
 A differentiable product with a differentiable right factor determines differentiability of
 the left factor at a point where the right factor has a right inverse
@@ -126,27 +123,6 @@ theorem HasFDerivAt.of_mul_right_of_mul_eq_one {𝕜 E 𝔸 : Type*} [Nontrivial
   simpa only [Pi.sub_def, sub_add_sub_cancel] using
     (he.symm.isLittleO.trans_isBigO hgo).add hder
 
-namespace DifferentiableAt
-
-open Filter ContinuousLinearMap in
-/-- A local equation `A * B = D` with differentiable `B` and `D` determines differentiability
-and the derivative of `A` at a point where `B` has a right inverse. -/
-theorem differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right {𝕜 E 𝔸 : Type*}
-    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸] {A B D : E → 𝔸} {s : E}
-    (hD : DifferentiableAt 𝕜 D s) (hB : DifferentiableAt 𝕜 B s)
-    {C : 𝔸} (hC : B s * C = 1)
-    (heq : ∀ᶠ t in 𝓝 s, A t * B t = D t) :
-    DifferentiableAt 𝕜 A s ∧
-      ∀ v, fderiv 𝕜 A s v = (fderiv 𝕜 D s v - A s * fderiv 𝕜 B s v) * C := by
-  have hprod := hD.hasFDerivAt.congr_of_eventuallyEq heq
-  have hA := hprod.of_mul_right_of_mul_eq_one hB.hasFDerivAt hC
-  refine ⟨hA.differentiableAt, fun v ↦ ?_⟩
-  rw [hA.fderiv, smul_apply, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op,
-    sub_apply, smul_apply, smul_eq_mul]
-
-end DifferentiableAt
-
 /-- **The derivative of the inverse along a family.** If `f` has derivative `f'` at `x` and
 `f x` is a unit, then `y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * f' v * (f x)⁻¹ʳ` at `x`. -/
 theorem HasFDerivAt.ringInverse {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
@@ -170,14 +146,13 @@ theorem HasFDerivAt.ringInverse_of_eventually_isUnit {𝕜 E 𝔸 : Type*}
     (hf : HasFDerivAt f f' x) (hu : ∀ᶠ y in 𝓝 x, IsUnit (f y)) :
     HasFDerivAt (fun y ↦ (f y)⁻¹ʳ)
       (-(mulLeftRight 𝕜 𝔸 (f x)⁻¹ʳ (f x)⁻¹ʳ ∘L f')) x := by
-  obtain ⟨hi, hder⟩ := DifferentiableAt.differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right
-    (hasFDerivAt_const (𝕜 := 𝕜) (1 : 𝔸) x).differentiableAt hf.differentiableAt
-    (Ring.mul_inverse_cancel _ hu.self_of_nhds)
+  have hprod := (hasFDerivAt_const (𝕜 := 𝕜) (1 : 𝔸) x).congr_of_eventuallyEq
     (hu.mono fun y hy ↦ Ring.inverse_mul_cancel _ hy)
-  refine hi.hasFDerivAt.congr_fderiv ?_
+  have hinv := hprod.of_mul_right_of_mul_eq_one hf (Ring.mul_inverse_cancel _ hu.self_of_nhds)
+  refine hinv.congr_fderiv ?_
   ext v
-  simpa only [fderiv_const_apply, zero_apply, zero_sub, neg_mul, neg_apply,
-    ContinuousLinearMap.comp_apply, mulLeftRight_apply, hf.fderiv, mul_assoc] using hder v
+  simp only [smul_apply, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, zero_sub, smul_eq_mul,
+    neg_mul, neg_apply, comp_apply, mulLeftRight_apply, mul_assoc]
 
 open ContinuousLinearMap in
 /-- Inverting a unit-valued solution exchanges the two coefficients in the Lax equation. -/

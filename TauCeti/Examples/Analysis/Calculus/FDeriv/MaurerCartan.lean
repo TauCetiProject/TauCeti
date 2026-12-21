@@ -12,7 +12,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 /-!
 # Examples of the right Maurer–Cartan form
 
-A rank-one family at `q = 1/2` satisfies the continuous-time q-Lax equation. A product of two
+A rank-one family at `q = 1/2` satisfies the continuous-time q-Lax equation. A
+normalized gauge shows independence of the reference gauge. A product of two
 matrix transvections gives a noncommuting zero-curvature example.
 -/
 
@@ -20,6 +21,22 @@ open ContinuousLinearMap Filter Matrix
 open scoped Matrix.Norms.Operator Ring Topology
 
 namespace TauCeti
+
+section
+
+variable {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸] {x : E}
+
+/- For differentiable `G` and `B` at `x` with `B x` and the constant `G₀` invertible,
+the right Maurer–Cartan form of `G B G₀⁻¹` is independent of the reference gauge `G₀`. -/
+example {G B : E → 𝔸} {G₀ : 𝔸}
+    (hG : DifferentiableAt 𝕜 G x) (hB : DifferentiableAt 𝕜 B x)
+    (hu : IsUnit (B x)) (h₀ : IsUnit G₀) :
+    rightMaurerCartan 𝕜 (fun y ↦ G y * B y * G₀⁻¹ʳ) x =
+      rightMaurerCartan 𝕜 G x + mulLeftRight 𝕜 𝔸 (G x) (G x)⁻¹ʳ ∘L rightMaurerCartan 𝕜 B x := by
+  rw [h₀.ringInverse.rightMaurerCartan_mul_const, rightMaurerCartan_mul hG hB hu]
+
+end
 
 /- Concrete rank-one `q = 1/2` example: `B(z, s) = z² / (z² - s)`,
 `A(z, s) = (z² - s) / (z² - 4s)`, and `Ω(z, s) = 1 / (z² - s)` satisfy the horizontal equation,

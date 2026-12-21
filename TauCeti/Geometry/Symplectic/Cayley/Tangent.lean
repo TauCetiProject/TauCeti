@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import TauCeti.Analysis.Calculus.Deriv.BoundedReparametrization
 public import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.FDeriv.MaurerCartan
 import TauCeti.Geometry.Symplectic.Transport
 
 /-!
@@ -328,6 +329,22 @@ private theorem pos_apply_mul_mul_ringInverse {Jc P : V →L[ℝ] V} (hP : IsUni
   rw [hKv, hvw]
   exact hpos w hw
 
+/-- Transport by a unit of the endomorphism algebra acts by conjugation. -/
+private theorem transport_toContinuousLinearMap_of_isUnit (J : AlmostComplexStructure V)
+    {P : V →L[ℝ] V} (hP : IsUnit P) :
+    let e := ContinuousLinearEquiv.unitsEquiv ℝ V hP.unit
+    LinearMap.toContinuousLinearMap (J.transport e.toLinearEquiv).toLinearMap =
+      P * LinearMap.toContinuousLinearMap J.toLinearMap * Ring.inverse P := by
+  intro e
+  have he (v : V) : e v = P v := by simp [e]
+  have hi (v : V) : e.symm v = Ring.inverse P v := by
+    rw [ContinuousLinearEquiv.symm_apply_eq, he, ← mul_apply_eq_comp,
+      Ring.mul_inverse_cancel _ hP, one_apply_eq_self]
+  ext v
+  simp only [LinearMap.coe_toContinuousLinearMap', mul_apply_eq_comp,
+    AlmostComplexStructure.transport_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
+    ContinuousLinearEquiv.coe_symm_toLinearEquiv, he, hi]
+
 /-- **Every tame variation is a velocity.** For an `ω`-tame `J` and a continuous endomorphism
 `Y` anticommuting with `J`, there is a curve of `ω`-tame structures through `J`, defined and
 analytic on the whole real line, with velocity `Y` at `0`. The curve conjugates `J` by
@@ -359,17 +376,9 @@ theorem Tames.exists_contDiff_hasDerivAt {J : AlmostComplexStructure V} (h : ω.
     simp only [K]
     rw [mul_assoc, Ring.inverse_mul_cancel _ (hPu t), mul_one]
   set e : ℝ → V ≃L[ℝ] V := fun t => ContinuousLinearEquiv.unitsEquiv ℝ V (hPu t).unit
-  have he (t : ℝ) (v : V) : e t v = P t v := by simp [e]
-  have he' (t : ℝ) (v : V) : (e t).symm v = Ring.inverse (P t) v := by
-    rw [ContinuousLinearEquiv.symm_apply_eq, he, ← mul_apply_eq_comp,
-      Ring.mul_inverse_cancel _ (hPu t), one_apply_eq_self]
   set c : ℝ → AlmostComplexStructure V := fun t => J.transport (e t).toLinearEquiv
-  have hcK : (fun t => LinearMap.toContinuousLinearMap (c t).toLinearMap) = K := by
-    funext t
-    ext v
-    simp only [c, K, Jc, LinearMap.coe_toContinuousLinearMap', mul_apply_eq_comp,
-      AlmostComplexStructure.transport_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
-      ContinuousLinearEquiv.coe_symm_toLinearEquiv, he, he']
+  have hcK : (fun t => LinearMap.toContinuousLinearMap (c t).toLinearMap) = K :=
+    funext fun t ↦ transport_toContinuousLinearMap_of_isUnit J (hPu t)
   have hP0 : P 0 = 1 := by simp [P, hφ0]
   have hK0 : K 0 = Jc := by simp [K, hP0]
   have hPs : ContDiff ℝ ⊤ P := contDiff_const.add (hφs.smul contDiff_const)
@@ -382,12 +391,14 @@ theorem Tames.exists_contDiff_hasDerivAt {J : AlmostComplexStructure V} (h : ω.
     simpa [hK0, Jc] using congrArg (fun A : V →L[ℝ] V => A v) (congrFun hcK 0)
   -- Differentiate the identity `K t * P t = P t * J` at `0`.
   rw [hcK]
-  have hK : HasDerivAt K (deriv K 0) 0 := ((hKs.differentiable (by simp)) 0).hasDerivAt
   have hP' : HasDerivAt P Z 0 := ((hφd.smul_const Z).const_add 1).congr_deriv (one_smul ℝ Z)
-  have hK' : deriv K 0 = Y := by
-    rw [hK.differentiableAt.deriv_eq_mul_sub_mul_of_mul_eq_mul hP' hKP hP0]
-    exact neg_half_smul_mul_mul_sub_mul_eq hJJ hYJ
-  rwa [hK'] at hK
+  have hK := hP'.differentiableAt.hasFDerivAt_of_eventuallyEq_mul_right
+    hP'.differentiableAt (hPu 0) (hPu 0) (Eventually.of_forall hKP)
+  refine hK.hasDerivAt.congr_deriv ?_
+  simpa only [sub_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.mul_apply', rightMaurerCartan_apply,
+    fderiv_apply_one_eq_deriv, hP'.deriv, hP0, Ring.inverse_one, mul_one, hK0] using
+    neg_half_smul_mul_mul_sub_mul_eq hJJ hYJ
 
 /-- **The tangent space at a tame structure consists of velocities.** For an `ω`-tame `J`, a
 continuous endomorphism `Y` anticommutes with `J` exactly when it is the velocity at `0` of a

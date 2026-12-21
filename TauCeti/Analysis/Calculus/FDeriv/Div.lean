@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
-import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Inv
+public import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
 # Fréchet derivative of scalar and vector-valued quotients
@@ -17,8 +16,8 @@ and `HasFDerivAt.div`) for functions taking values in a normed field `𝕜'` ove
 normed base field `𝕜`.
 
 `HasFDerivAt.inv_smul` differentiates `t ↦ p(t)⁻¹ • P(t)` with a scalar denominator and
-a numerator in a normed space. For finite power sums at a fixed spectral parameter,
-see `TauCeti.hasFDerivAt_inv_smul_sum` in `FDeriv/RationalFrame`.
+a numerator in a normed space. The finite weighted-sum rule
+`TauCeti.hasFDerivAt_inv_smul_sum` allows independent weights in the two sums.
 -/
 
 public section
@@ -73,10 +72,38 @@ open ContinuousLinearMap in
 /-- Derivative of a vector-valued map scaled by the reciprocal of a scalar function
 at a point where the scalar is nonzero. -/
 theorem _root_.HasFDerivAt.inv_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    {p : E → 𝕜} {P : E → F} {dp : E →L[𝕜] 𝕜} {dP : E →L[𝕜] F}
+    [Module 𝕜' F] [IsBoundedSMul 𝕜' F] [IsScalarTower 𝕜 𝕜' F]
+    {p : E → 𝕜'} {P : E → F} {dp : E →L[𝕜] 𝕜'} {dP : E →L[𝕜] F}
     (hp : HasFDerivAt p dp x) (hP : HasFDerivAt P dP x) (hu : p x ≠ 0) :
     HasFDerivAt (fun t ↦ (p t)⁻¹ • P t)
-      ((p x)⁻¹ • dP + ((toSpanSingleton 𝕜 (-(p x ^ 2)⁻¹)).comp dp).smulRight (P x)) x :=
-  ((hasFDerivAt_inv hu).comp x hp).fun_smul hP
+      ((p x)⁻¹ • dP + ((-mulLeftRight 𝕜 𝕜' (p x)⁻¹ (p x)⁻¹).comp dp).smulRight (P x)) x :=
+  ((hasFDerivAt_inv' hu).comp x hp).fun_smul hP
+
+open ContinuousLinearMap in
+/-- Derivative of a weighted sum of vectors scaled by the reciprocal of a nonzero
+weighted sum of scalars. The two sets of weights are constant. -/
+theorem hasFDerivAt_inv_smul_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {I J : Type*} [Fintype I] [Fintype J] (a : I → 𝕜) (b : J → 𝕜)
+    (p_c : I → E → 𝕜)
+    (P_c : J → E → F) {s : E}
+    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
+    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
+    (hp_ne : (∑ k : I, p_c k s * a k) ≠ 0) :
+    let p (t : E) : 𝕜 := ∑ k : I, p_c k t * a k
+    let P (t : E) : F := ∑ k : J, b k • P_c k t
+    HasFDerivAt (fun t ↦ (p t)⁻¹ • P t)
+      ((p s)⁻¹ • (∑ k : J, b k • fderiv 𝕜 (P_c k) s) +
+        ((toSpanSingleton 𝕜 (-(p s ^ 2)⁻¹)).comp
+          (∑ k : I, a k • fderiv 𝕜 (p_c k) s)).smulRight (P s)) s := by
+  intro p P
+  have hp_f : HasFDerivAt p (∑ k : I, a k • fderiv 𝕜 (p_c k) s) s :=
+    HasFDerivAt.fun_sum fun k _ ↦ (hp_diff k).hasFDerivAt.mul_const (a k)
+  have hP_f : HasFDerivAt P (∑ k : J, b k • fderiv 𝕜 (P_c k) s) s :=
+    HasFDerivAt.fun_sum fun k _ ↦ (hP_diff k).hasFDerivAt.const_smul (b k)
+  refine (hp_f.inv_smul hP_f hp_ne).congr_fderiv ?_
+  ext v
+  simp only [add_apply, smulRight_apply, ContinuousLinearMap.comp_apply, neg_apply,
+    mulLeftRight_apply, toSpanSingleton_apply, smul_eq_mul]
+  ring_nf
 
 end TauCeti

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
-public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination

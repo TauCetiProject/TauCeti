@@ -41,45 +41,9 @@ section RationalMaurerCartan
 variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [Fintype ι] [DecidableEq ι] [DecidableEq 𝕜]
 
-omit [DecidableEq 𝕜] in
-/-- The right Maurer–Cartan form of a finite power sum divided by a scalar power sum
-at a fixed spectral parameter where the denominator does not vanish. -/
-theorem rightMaurerCartan_inv_smul_sum {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
-    {d m : ℕ} (p_c : Fin d → E → 𝕜)
-    (P_c : Fin m → E → 𝔸) {s : E} {z : 𝕜}
-    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
-    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
-    (hp_ne : (∑ k : Fin d, p_c k s * z ^ (k : ℕ)) ≠ 0) (v : E) :
-    let p (t : E) : 𝕜 := ∑ k : Fin d, p_c k t * z ^ (k : ℕ)
-    let P (t : E) : 𝔸 := ∑ k : Fin m, z ^ (k : ℕ) • P_c k t
-    rightMaurerCartan 𝕜 (fun t ↦ (p t)⁻¹ • P t) s v =
-      ((p s)⁻¹ • (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s v) +
-        (-(p s ^ 2)⁻¹ * (∑ k : Fin d, z ^ (k : ℕ) * fderiv 𝕜 (p_c k) s v)) • P s) *
-        ((p s)⁻¹ • P s)⁻¹ʳ := by
-  intro p P
-  rw [(hasFDerivAt_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne).rightMaurerCartan_apply]
-  simp only [add_apply, smul_apply, smulRight_apply, sum_apply, ContinuousLinearMap.comp_apply,
-    toSpanSingleton_apply, smul_eq_mul, neg_mul, neg_smul, mul_neg]
-  rw [mul_comm (∑ x : Fin d, z ^ (x : ℕ) * fderiv 𝕜 (p_c x) s v)]
-
-/-- Evaluating the entrywise rational quotient gives the frame wherever its scalar
-denominator does not vanish. -/
-theorem map_eval_div_eq_rationalFrame {K T : Type*} [Field K] [DecidableEq K]
-    {d m : ℕ} (p_c : Fin d → T → K) (P_c : Fin m → T → Matrix ι ι K) {s : T} {z : K}
-    (hp : (Polynomial.ofFn d (fun k ↦ p_c k s)).eval z ≠ 0) :
-    (Matrix.of fun i j ↦
-      algebraMap (Polynomial K) (RatFunc K)
-        (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s)) i j) /
-      algebraMap (Polynomial K) (RatFunc K) (Polynomial.ofFn d (fun k ↦ p_c k s))).map
-        (RatFunc.eval (RingHom.id K) z) = rationalFrame p_c P_c z s := by
-  ext i j
-  rw [Matrix.map_apply, Matrix.of_apply, RingHom.eval_algebraMap_div_algebraMap _
-    (by simpa only [Polynomial.eval₂_id] using hp)]
-  simp only [Polynomial.eval₂_id, rationalFrame_apply, Matrix.smul_apply, Matrix.map_apply,
-    smul_eq_mul, div_eq_inv_mul]
-
 /-- The unreduced matrix numerator `p * (∂ᵥP * adj P) - (∂ᵥp * det P) * 1` used in
-`rationalRightMaurerCartan`. -/
+`rationalRightMaurerCartan`. Here `∂ᵥP` and `∂ᵥp` are polynomials assembled from totalized
+coefficientwise `fderiv` values applied to `v`, entrywise for matrix coefficients. -/
 def rationalRightMaurerCartanUnreducedNum {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) (s v : E) : Matrix ι ι (Polynomial 𝕜) :=
   Polynomial.ofFn d (fun k ↦ p_c k s) •
@@ -157,7 +121,9 @@ theorem _root_.RingHom.map_rationalRightMaurerCartanUnreducedNum {R : Type*} [Co
     Matrix.map_smul' φ _ _ (map_mul φ), Matrix.map_mul, map_mul, hadj, hdet]
 
 /-- Matrix identity in `Matrix ι ι (RatFunc 𝕜)`: whenever `p` and `det P` are nonzero
-polynomials, `rationalRightMaurerCartan` equals `(∂ᵥP) * P⁻¹ - (∂ᵥp / p) • 1`. -/
+polynomials, `rationalRightMaurerCartan` equals `(∂ᵥP) * P⁻¹ - (∂ᵥp / p) • 1`.
+Here `∂ᵥP` and `∂ᵥp` use the totalized `fderiv` of each coefficient applied to `v`, entrywise
+for matrix coefficients. -/
 theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) (s v : E)
     (hp : Polynomial.ofFn d (fun k ↦ p_c k s) ≠ 0)
@@ -206,7 +172,9 @@ theorem map_eval_rationalRightMaurerCartan_eq
   have hP_det' : (P s).det ≠ 0 := by simpa [P] using hP_det
   have hinvB : ((p s)⁻¹ • P s)⁻¹ʳ = p s • (P s)⁻¹ := by
     rw [← Matrix.nonsing_inv_eq_ringInverse, Matrix.nonsing_inv_smul, inv_inv]
-  have hmc := rightMaurerCartan_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne' v
+  have hmc := rightMaurerCartan_inv_smul_sum (fun k : Fin d ↦ z ^ (k : ℕ))
+    (fun k : Fin m ↦ z ^ (k : ℕ))
+    p_c P_c hp_diff hP_diff hp_ne' v
   rw [rationalFrame_eq_inv_smul_sum, hmc, hinvB]
   have hden_ev : (rationalRightMaurerCartanCommonDenom p_c P_c s).eval z = p s * (P s).det := by
     rw [rationalRightMaurerCartanCommonDenom, Polynomial.eval_mul, ← Polynomial.coe_evalRingHom,

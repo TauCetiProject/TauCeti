@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.FDeriv.Div
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
@@ -31,6 +32,9 @@ If the horizontal equation holds locally for the families precomposed with a dif
 
 For maps of class `minSmoothness 𝕜 2` with unit values near the point, the form satisfies
 `∂ᵥ(O;w) - ∂_w(O;v) = [O;v, O;w]` (`ContDiffAt.fderiv_rightMaurerCartan_sub_swap`).
+
+The normalized gauge formula for `G B G₀⁻¹` follows by the constant and product rules.
+See the checked example in `TauCeti.Examples.Analysis.Calculus.FDeriv.MaurerCartan`.
 
 ## References
 
@@ -77,6 +81,27 @@ theorem _root_.HasFDerivAt.rightMaurerCartan_apply {O : E → 𝔸} {L : E →L[
     rightMaurerCartan 𝕜 O x v = L v * (O x)⁻¹ʳ := by
   rw [TauCeti.rightMaurerCartan_apply, h.fderiv]
 
+/-- Right Maurer–Cartan form of a weighted sum in a normed algebra divided by a nonzero
+weighted scalar sum, with both families of weights fixed. -/
+theorem rightMaurerCartan_inv_smul_sum {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    {I J : Type*} [Fintype I] [Fintype J] (a : I → 𝕜) (b : J → 𝕜)
+    (p_c : I → E → 𝕜)
+    (P_c : J → E → 𝔸) {s : E}
+    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
+    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
+    (hp_ne : (∑ k : I, p_c k s * a k) ≠ 0) (v : E) :
+    let p (t : E) : 𝕜 := ∑ k : I, p_c k t * a k
+    let P (t : E) : 𝔸 := ∑ k : J, b k • P_c k t
+    rightMaurerCartan 𝕜 (fun t ↦ (p t)⁻¹ • P t) s v =
+      ((p s)⁻¹ • (∑ k : J, b k • fderiv 𝕜 (P_c k) s v) +
+        (-(p s ^ 2)⁻¹ * (∑ k : I, a k * fderiv 𝕜 (p_c k) s v)) • P s) *
+        ((p s)⁻¹ • P s)⁻¹ʳ := by
+  intro p P
+  rw [(hasFDerivAt_inv_smul_sum a b p_c P_c hp_diff hP_diff hp_ne).rightMaurerCartan_apply]
+  simp only [add_apply, smul_apply, smulRight_apply, sum_apply, ContinuousLinearMap.comp_apply,
+    toSpanSingleton_apply, smul_eq_mul, neg_mul, neg_smul, mul_neg]
+  rw [mul_comm (∑ x : I, a x * fderiv 𝕜 (p_c x) s v)]
+
 /-- The `fderiv` is the right Maurer–Cartan form multiplied by the value of the map at an
 invertible point. -/
 theorem _root_.IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul {O : E → 𝔸} {x : E}
@@ -115,15 +140,6 @@ theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : Differenti
   rw [rightMaurerCartan_apply, rightMaurerCartan_apply, hd, FunLike.coe_smul, Pi.smul_apply,
     op_smul_eq_mul, Ring.inverse_mul (.inr hc), ← mul_assoc, Ring.mul_inverse_cancel_right _ _ hc]
 
-/-- For differentiable `G` and `B` at `x` with `B x` and the constant `G₀` invertible,
-the right Maurer–Cartan form of `G B G₀⁻¹` is independent of the reference gauge `G₀`. -/
-theorem rightMaurerCartan_normalizedGauge {G B : E → 𝔸} {G₀ : 𝔸}
-    (hG : DifferentiableAt 𝕜 G x) (hB : DifferentiableAt 𝕜 B x)
-    (hu : IsUnit (B x)) (h₀ : IsUnit G₀) :
-    rightMaurerCartan 𝕜 (fun y ↦ G y * B y * G₀⁻¹ʳ) x =
-      rightMaurerCartan 𝕜 G x + mulLeftRight 𝕜 𝔸 (G x) (G x)⁻¹ʳ ∘L rightMaurerCartan 𝕜 B x := by
-  rw [h₀.ringInverse.rightMaurerCartan_mul_const, rightMaurerCartan_mul hG hB hu]
-
 /-- The right Maurer–Cartan form of a one-parameter square-zero perturbation. -/
 theorem _root_.DifferentiableAt.rightMaurerCartan_one_add_smul_const {φ : E → 𝕜} {p : E} {N : 𝔸}
     (hφ : DifferentiableAt 𝕜 φ p) (hN : N * N = 0) :
@@ -160,17 +176,17 @@ theorem _root_.DifferentiableAt.hasFDerivAt_of_eventuallyEq_mul_right
     HasFDerivAt A
       ((mul 𝕜 𝔸).flip (A s) ∘L rightMaurerCartan 𝕜 B₂ s -
         mul 𝕜 𝔸 (A s) ∘L rightMaurerCartan 𝕜 B₁ s) s := by
-  obtain ⟨hA, hder⟩ := (hB₂.mul_const C).differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right
-    hB (Ring.mul_inverse_cancel _ hBu) hhor
-  refine hA.hasFDerivAt.congr_fderiv ?_
+  have hprod := (hB₂.mul_const C).hasFDerivAt.congr_of_eventuallyEq hhor
+  have hA := hprod.of_mul_right_of_mul_eq_one hB.hasFDerivAt (Ring.mul_inverse_cancel _ hBu)
+  refine hA.congr_fderiv ?_
   ext v
   have hval : C = (B₂ s)⁻¹ʳ * (A s * B₁ s) := by
     rw [hhor.self_of_nhds, Ring.inverse_mul_cancel_left _ _ hB₂u]
   have hC : C * (B₁ s)⁻¹ʳ = (B₂ s)⁻¹ʳ * A s := by
     rw [hval, mul_assoc, Ring.mul_inverse_cancel_right _ _ hBu]
-  simpa only [sub_apply, comp_apply, flip_apply, mul_apply',
+  simp only [sub_apply, comp_apply, flip_apply, mul_apply',
     fderiv_mul_const' hB₂, smul_apply, MulOpposite.smul_eq_mul_unop,
-    MulOpposite.unop_op, sub_mul, mul_assoc, hC, rightMaurerCartan_apply] using hder v
+    MulOpposite.unop_op, smul_eq_mul, sub_mul, mul_assoc, hC, rightMaurerCartan_apply]
 
 /-- The directional form of the continuous-time Lax equation. -/
 theorem _root_.DifferentiableAt.fderiv_apply_eq_rightMaurerCartan_apply_mul_sub_mul
@@ -258,7 +274,8 @@ theorem _root_.DifferentiableAt.rightMaurerCartan (hO : DifferentiableAt 𝕜 O 
   fun_prop (disch := assumption)
 
 /-- For the right Maurer–Cartan form `Ω` of a locally unit-valued frame with differentiable
-derivative and symmetric second derivative, `∂ᵥΩ(w) − ∂𝓌Ω(v) = [Ω(v), Ω(w)]`. -/
+derivative and symmetric second derivative, `∂ᵥΩ(w) − ∂𝓌Ω(v) = [Ω(v), Ω(w)]`.
+The derivatives are taken after evaluating the form on `w` and `v`, respectively. -/
 theorem _root_.IsSymmSndFDerivAt.fderiv_rightMaurerCartan_apply_sub_swap
     (hs : IsSymmSndFDerivAt 𝕜 O x) (hO : DifferentiableAt 𝕜 O x)
     (hdO : DifferentiableAt 𝕜 (fderiv 𝕜 O) x)
@@ -274,8 +291,10 @@ theorem _root_.IsSymmSndFDerivAt.fderiv_rightMaurerCartan_apply_sub_swap
   simp [hs w v, Ring.lie_def, mul_assoc]
   abel
 
-/-- For a locally unit-valued smooth frame, its right Maurer–Cartan form satisfies
-`∂ᵥΩ(w) − ∂𝓌Ω(v) = [Ω(v), Ω(w)]`. -/
+/-- For a locally unit-valued frame of class at least `minSmoothness 𝕜 2` at the point,
+the right Maurer–Cartan form satisfies
+`∂ᵥΩ(w) − ∂𝓌Ω(v) = [Ω(v), Ω(w)]`.
+The derivatives are taken after evaluating the form on `w` and `v`, respectively. -/
 theorem _root_.ContDiffAt.fderiv_rightMaurerCartan_apply_sub_swap {n : ℕ∞ω}
     (hO : ContDiffAt 𝕜 n O x) (hn : minSmoothness 𝕜 2 ≤ n)
     (hu : ∀ᶠ y in 𝓝 x, IsUnit (O y)) (v w : E) :
@@ -288,7 +307,8 @@ theorem _root_.ContDiffAt.fderiv_rightMaurerCartan_apply_sub_swap {n : ℕ∞ω}
     (hO.hasFDerivAt_fderiv hn2).differentiableAt hu v w
 
 /-- For the right Maurer–Cartan form `Ω` of a locally unit-valued frame with differentiable
-derivative and symmetric second derivative, `∂ᵥΩ(w) − ∂𝓌Ω(v) = [Ω(v), Ω(w)]`. -/
+derivative and symmetric second derivative, `∂ᵥΩ(w) − ∂𝓌Ω(v) = [Ω(v), Ω(w)]`.
+The derivative of the form-valued map is evaluated on `v, w` and `w, v`, respectively. -/
 theorem _root_.IsSymmSndFDerivAt.fderiv_rightMaurerCartan_sub_swap
     (hs : IsSymmSndFDerivAt 𝕜 O x) (hO : DifferentiableAt 𝕜 O x)
     (hdO : DifferentiableAt 𝕜 (fderiv 𝕜 O) x)
@@ -299,8 +319,10 @@ theorem _root_.IsSymmSndFDerivAt.fderiv_rightMaurerCartan_sub_swap
   rw [← fderiv_clm_apply_const_apply hω w v, ← fderiv_clm_apply_const_apply hω v w]
   exact hs.fderiv_rightMaurerCartan_apply_sub_swap hO hdO hu v w
 
-/-- For a locally unit-valued smooth frame, its right Maurer–Cartan form satisfies
-`∂ᵥΩ(w) − ∂𝓌Ω(v) = [Ω(v), Ω(w)]`. -/
+/-- For a locally unit-valued frame of class at least `minSmoothness 𝕜 2` at the point,
+the right Maurer–Cartan form satisfies
+`∂ᵥΩ(w) − ∂𝓌Ω(v) = [Ω(v), Ω(w)]`.
+The derivative of the form-valued map is evaluated on `v, w` and `w, v`, respectively. -/
 theorem _root_.ContDiffAt.fderiv_rightMaurerCartan_sub_swap {n : ℕ∞ω}
     (hO : ContDiffAt 𝕜 n O x) (hn : minSmoothness 𝕜 2 ≤ n)
     (hu : ∀ᶠ y in 𝓝 x, IsUnit (O y)) (v w : E) :

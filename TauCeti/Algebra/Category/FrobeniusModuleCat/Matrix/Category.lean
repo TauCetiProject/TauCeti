@@ -92,6 +92,20 @@ theorem functor_ext {D : Type*} [Category* D] {F G : D ⥤ MatrixDifferenceSyste
     subst X Y
     rfl
 
+/-- Functors into matrix difference systems agree if their arrow matrices agree after
+transporting each endpoint to a common family of systems. -/
+theorem functor_ext_of_eqToHom_comp_map_comp_eqToHom_val {D : Type*} [Category* D]
+    {F G : D ⥤ MatrixDifferenceSystem σ} {A : D → MatrixDifferenceSystem σ}
+    (hF : ∀ a, F.obj a = A a) (hG : ∀ a, G.obj a = A a)
+    (hmap : ∀ {a b} (f : a ⟶ b),
+      (eqToHom (hF a).symm ≫ F.map f ≫ eqToHom (hF b)).val =
+        (eqToHom (hG a).symm ≫ G.map f ≫ eqToHom (hG b)).val) : F = G := by
+  refine CategoryTheory.Functor.ext (fun a ↦ (hF a).trans (hG a).symm) fun a b f ↦ ?_
+  have he := congrArg (fun k : A a ⟶ A b ↦ eqToHom (hF a) ≫ k ≫ eqToHom (hF b).symm)
+    (hom_ext (hmap f))
+  simpa only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl,
+    Category.id_comp, Category.comp_id] using he
+
 @[simp] theorem id_val (A : MatrixDifferenceSystem σ) : (𝟙 A : A ⟶ A).val = 1 := (rfl)
 
 @[simp] theorem comp_val {A B C : MatrixDifferenceSystem σ} (f : A ⟶ B) (g : B ⟶ C) :
