@@ -37,7 +37,7 @@ comodules be read on any category monoidally equivalent to them.
 
 * `TauCeti.IsTensorGenerator`: the object `X` tensor-generates with its right dual, unfolded by
   `TauCeti.isTensorGenerator_iff`.
-* `CategoryTheory.Equivalence.isTensorGenerator_functor_obj_iff` and
+* `CategoryTheory.Equivalence.isTensorGenerator_obj_iff` and
   `CategoryTheory.Equivalence.exists_isTensorGenerator_iff`: tensor generators correspond under a
   monoidal equivalence.
 
@@ -99,7 +99,7 @@ private noncomputable def functorObjBiproductTensorWordIso (X : C) [HasRightDual
 /-- **Tensor generators under a monoidal equivalence.** An object tensor-generates with its
 right dual exactly when its image under a monoidal equivalence does. -/
 @[simp]
-theorem isTensorGenerator_functor_obj_iff (X : C) [HasRightDual X]
+theorem isTensorGenerator_obj_iff (X : C) [HasRightDual X]
     [HasRightDual (E.functor.obj X)] :
     IsTensorGenerator (E.functor.obj X) ↔ IsTensorGenerator X := by
   constructor
@@ -120,7 +120,7 @@ has. -/
 theorem exists_isTensorGenerator_iff [RightRigidCategory C] [RightRigidCategory D] :
     (∃ Y : D, IsTensorGenerator Y) ↔ ∃ X : C, IsTensorGenerator X := by
   let := E.inverseMonoidal
-  exact ⟨fun ⟨Y, hY⟩ ↦ ⟨E.inverse.obj Y, (E.symm.isTensorGenerator_functor_obj_iff Y).2 hY⟩,
-    fun ⟨X, hX⟩ ↦ ⟨E.functor.obj X, (E.isTensorGenerator_functor_obj_iff X).2 hX⟩⟩
+  exact ⟨fun ⟨Y, hY⟩ ↦ ⟨E.inverse.obj Y, (E.symm.isTensorGenerator_obj_iff Y).2 hY⟩,
+    fun ⟨X, hX⟩ ↦ ⟨E.functor.obj X, (E.isTensorGenerator_obj_iff X).2 hX⟩⟩
 
 end CategoryTheory.Equivalence

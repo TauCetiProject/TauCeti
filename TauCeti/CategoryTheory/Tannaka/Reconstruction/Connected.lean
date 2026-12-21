@@ -46,7 +46,7 @@ hull condition holds vacuously and the group is geometrically connected.
   criterion in characteristic zero.
 * `CategoryTheory.Functor.geometricallyConnected_reconstructionCoalgebra_of_forall_not_tensorLE`:
   the sufficient condition for geometric connectedness over every field.
-* `TauCeti.FGModuleCat.isSumOfUnits` and
+* `FGModuleCat.isSumOfUnits` and
   `TauCeti.FGModuleCat.geometricallyConnected_forget₂_reconstructionCoalgebra`: the checks for
   the identity fibre.
 
@@ -122,10 +122,11 @@ namespace TauCeti.FGModuleCat
 
 variable (K : Type u) [Field K]
 
+variable {K} in
 /-- **Finite-dimensional vector spaces are sums of units.** Every object of `FGModuleCat K` is a
 finite direct sum of copies of the unit `K`, since under the reconstruction equivalence of the
 identity fibre all its matrix coefficients are scalars. -/
-theorem isSumOfUnits (X : FGModuleCat.{u} K) : IsSumOfUnits X := by
+theorem _root_.FGModuleCat.isSumOfUnits (X : FGModuleCat.{u} K) : IsSumOfUnits X := by
   set ω := forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)
   refine (ω.reconstructionEquivalence.isSumOfUnits_obj_iff X).1 ?_
   rw [FGComoduleCat.isSumOfUnits_iff_matrixCoefficientSubmodule_le]
@@ -140,6 +141,6 @@ theorem geometricallyConnected_forget₂_reconstructionCoalgebra :
       (forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)).ReconstructionCoalgebra) :=
   (forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)
     ).geometricallyConnected_reconstructionCoalgebra_of_forall_not_tensorLE
-      fun X hX ↦ (hX (isSumOfUnits K X)).elim
+      fun X hX ↦ (hX X.isSumOfUnits).elim
 
 end TauCeti.FGModuleCat
