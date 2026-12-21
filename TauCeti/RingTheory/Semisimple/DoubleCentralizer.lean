@@ -47,6 +47,9 @@ implies the other.
 * `LinearIndependent.exists_smul_eq`: the Jacobson-Chevalley form of density. Over a
   simple module, a single element of `R` carries any finite `D`-linearly independent family
   to an arbitrary family of targets.
+* `LinearMap.exists_forall_smul_eq_of_forall_end_eq_smul`: density with scalar commuting
+  endomorphisms, for a semisimple module of any size. On a finite set, every linear endomorphism
+  over the scalars agrees with the action of one element of `R`.
 * `Algebra.lsmul_surjective_of_forall_end_eq_smul`: a finite semisimple module with scalar
   commuting endomorphisms has full endomorphism algebra as the image of its action.
 * `TauCeti.algEquivEndEndOfIsSimpleRing`: the finite-dimensional-algebra form, where the finiteness
@@ -70,8 +73,10 @@ surjectivity of the action needs. When a base ring `K` acts compatibly, its scal
 endomorphisms, so `Module.Finite K M` gives it by
 `Module.Finite.of_restrictScalars_finite`.
 
-The scalar-commutant form `Algebra.lsmul_surjective_of_forall_end_eq_smul` factors the density
-argument used for monoid representations in `TauCeti.RepresentationTheory.Irreducible`.
+The scalar-commutant forms `LinearMap.exists_forall_smul_eq_of_forall_end_eq_smul` and
+`Algebra.lsmul_surjective_of_forall_end_eq_smul` factor the density argument used for monoid
+representations in `TauCeti.RepresentationTheory.Irreducible` and
+`TauCeti.RepresentationTheory.BaseChange.AbsoluteSimplicity`.
 It separates the density input from any particular version of Schur's lemma.
 
 A faithful simple module makes `R` a *primitive* ring, not necessarily a simple one, so
@@ -209,6 +214,23 @@ theorem _root_.LinearIndependent.exists_smul_eq [IsSimpleModule R M]
     simpa using h
   exact (hr (v i) (by simp)).symm.trans hvi
 
+/-- **Density with scalar commutant.** If every commuting endomorphism of a semisimple module `M`
+is a scalar from `K`, then on any finite set a `K`-linear endomorphism of `M` agrees with the action
+of a single element of `R`. No finiteness of `M` is needed, and `K` need not act through `R`. -/
+theorem _root_.LinearMap.exists_forall_smul_eq_of_forall_end_eq_smul [IsSemisimpleModule R M]
+    {K : Type*} [Semiring K] [Module K M] (f : M →ₗ[K] M) (s : Finset M)
+    (h : ∀ g : Module.End R M, ∃ c : K, ∀ m : M, g m = c • m) :
+    ∃ r : R, ∀ m ∈ s, r • m = f m := by
+  -- Scalar commutants make every `K`-linear map linear over the whole commutant.
+  let f' : Module.End (Module.End R M) M :=
+    { toFun := f
+      map_add' := f.map_add
+      map_smul' := fun g m => by
+        obtain ⟨c, hc⟩ := h g
+        simpa only [Module.End.smul_def, RingHom.id_apply, hc] using f.map_smul c m }
+  obtain ⟨r, hr⟩ := jacobson_density f' s
+  exact ⟨r, fun m hm => (hr m hm).symm⟩
+
 /-! ### The finite-dimensional algebra case -/
 
 /-- **Density with scalar commutant.** If a finite semisimple module has only scalar commuting
@@ -219,18 +241,11 @@ theorem _root_.Algebra.lsmul_surjective_of_forall_end_eq_smul
     [Module.Finite K M] [IsSemisimpleModule R M]
     (h : ∀ g : Module.End R M, ∃ c : K, ∀ m : M, g m = c • m) :
     Function.Surjective (Algebra.lsmul K K M : R →ₐ[K] Module.End K M) := by
-  have : Module.Finite (Module.End R M) M :=
-    Module.Finite.of_restrictScalars_finite K (Module.End R M) M
   intro f
-  -- Scalar commutants make every K-linear map linear over the whole commutant.
-  let f' : Module.End (Module.End R M) M :=
-    { toFun := f
-      map_add' := f.map_add
-      map_smul' := fun g m => by
-        obtain ⟨c, hc⟩ := h g
-        simpa only [Module.End.smul_def, RingHom.id_apply, hc] using f.map_smul c m }
-  obtain ⟨r, hr⟩ := Module.Finite.toModuleEnd_moduleEnd_surjective (R := R) (M := M) f'
-  exact ⟨r, LinearMap.ext fun m => LinearMap.congr_fun hr m⟩
+  -- `f` is the action of one `r` on a finite generating set, hence everywhere.
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := K) (M := M)
+  obtain ⟨r, hr⟩ := f.exists_forall_smul_eq_of_forall_end_eq_smul s h
+  exact ⟨r, LinearMap.ext_on hs fun m hm => hr m hm⟩
 
 variable (R M)
 

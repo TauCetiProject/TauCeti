@@ -81,6 +81,8 @@ an algebra are those of the whole algebra.
   operator form of the next lemma.
 * `Representation.IsIrreducible.eq_one_or_eq_neg_one_of_mul_self_eq_one`: Schur's lemma for an
   involutive equivariant endomorphism, over any field.
+* `Representation.exists_forall_apply_eq_smul_of_algebraMap_intertwiningMap_surjective`: scalar
+  equivariant endomorphisms make every `k[G]`-linear endomorphism of `ρ.asModule` a scalar.
 * `Representation.asAlgebraHom_surjective_of_algebraMap_intertwiningMap_surjective`: over any
   field, a finite-dimensional irreducible representation whose equivariant endomorphisms are the
   scalars exhausts the endomorphisms, that is, it is absolutely irreducible;
@@ -330,6 +332,18 @@ theorem IsIrreducible.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one
   · exact Or.inr (LinearMap.ext fun w ↦ by simpa [T] using DFunLike.congr_fun h w)
 
 open scoped MonoidAlgebra in
+/-- If every equivariant endomorphism of `ρ` is a scalar, then so is every `k[G]`-linear
+endomorphism of `ρ.asModule`, transported along `IntertwiningMap.equivAlgEnd`. -/
+theorem exists_forall_apply_eq_smul_of_algebraMap_intertwiningMap_surjective
+    {ρ : Representation k G V} (h : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)))
+    (f : Module.End k[G] ρ.asModule) : ∃ c : k, ∀ x : ρ.asModule, f x = c • x := by
+  obtain ⟨c, hc⟩ := h ((IntertwiningMap.equivAlgEnd (ρ := ρ)).symm f)
+  have hf : f = algebraMap k _ c := by
+    rw [← AlgEquiv.commutes (IntertwiningMap.equivAlgEnd (ρ := ρ)) c, hc,
+      AlgEquiv.apply_symm_apply]
+  exact ⟨c, fun x ↦ by rw [hf, Module.algebraMap_end_apply]⟩
+
+open scoped MonoidAlgebra in
 /-- **Density for a scalar commutant.** A finite-dimensional irreducible representation whose
 equivariant endomorphisms are all scalars, over any field, has monoid algebra exhausting the full
 endomorphism algebra: it is absolutely irreducible.
@@ -342,17 +356,11 @@ theorem asAlgebraHom_surjective_of_algebraMap_intertwiningMap_surjective [Finite
     Function.Surjective ρ.asAlgebraHom := by
   have : ρ.IsIrreducible := hρ
   have : IsSimpleModule k[G] ρ.asModule := inferInstance
-  have hscalar (f : Module.End k[G] ρ.asModule) :
-      ∃ c : k, ∀ x : ρ.asModule, f x = c • x := by
-    obtain ⟨c, hc⟩ := h ((IntertwiningMap.equivAlgEnd (ρ := ρ)).symm f)
-    have hf : f = algebraMap k _ c := by
-      rw [← AlgEquiv.commutes (IntertwiningMap.equivAlgEnd (ρ := ρ)) c, hc,
-        AlgEquiv.apply_symm_apply]
-    exact ⟨c, fun x ↦ by rw [hf, Module.algebraMap_end_apply]⟩
   intro T
   let T' : Module.End k ρ.asModule :=
     ρ.asModuleEquiv.symm.toLinearMap.comp (T.comp ρ.asModuleEquiv.toLinearMap)
-  obtain ⟨a, ha⟩ := Algebra.lsmul_surjective_of_forall_end_eq_smul hscalar T'
+  obtain ⟨a, ha⟩ := Algebra.lsmul_surjective_of_forall_end_eq_smul
+    (exists_forall_apply_eq_smul_of_algebraMap_intertwiningMap_surjective h) T'
   refine ⟨a, LinearMap.ext fun x ↦ ?_⟩
   have hx := congrArg ρ.asModuleEquiv (LinearMap.congr_fun ha (ρ.asModuleEquiv.symm x))
   simpa only [Algebra.lsmul_apply, Representation.asModuleEquiv_map_smul, T',
