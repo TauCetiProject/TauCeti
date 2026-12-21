@@ -50,9 +50,11 @@ Every positive moment of a unit probability law is one
 every exponent (`MeasureTheory.Measure.IsUnitLaw.memLp_id`), and every unit law is centred
 (`MeasureTheory.Measure.IsUnitLaw.integral_id`). A standard Gaussian law has finite moments of all
 finite orders (`MeasureTheory.Measure.IsStandardGaussianLaw.memLp_id`) and second absolute moment
-one (`MeasureTheory.Measure.IsStandardGaussianLaw.integral_norm_sq`) and is centred
-(`MeasureTheory.Measure.IsStandardGaussianLaw.integral_id`); a unit probability law has second
-absolute moment one as well (`MeasureTheory.Measure.IsUnitLaw.integral_norm_sq`). Together with
+one (`MeasureTheory.Measure.IsStandardGaussianLaw.integral_norm_sq`), is centred
+(`MeasureTheory.Measure.IsStandardGaussianLaw.integral_id`) and, like a unit law, is invariant
+under every scalar of norm one (`MeasureTheory.Measure.IsStandardGaussianLaw.symmetricLaw`); a
+unit probability law has second absolute moment one as well
+(`MeasureTheory.Measure.IsUnitLaw.integral_norm_sq`). Together with
 `MeasureTheory.MemLp.lawNorm_ne_top` these make the random norms finite at every exponent for
 unit laws and at every finite exponent for standard Gaussian laws.
 
@@ -215,6 +217,20 @@ theorem IsStandardGaussianLaw.unique {μ ν : Measure 𝕜} (hμ : IsStandardGau
     rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one,
       StrongDual.re_extendRCLike_apply]
   rw [hL, hμ, hν]
+
+/-- Multiplication by a fixed scalar of norm one preserves a standard Gaussian law. -/
+theorem IsStandardGaussianLaw.map_const_mul {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν)
+    {a : 𝕜} (ha : ‖a‖ = 1) : ν.map (a * ·) = ν := by
+  refine IsStandardGaussianLaw.unique (fun b ↦ ?_) hν
+  -- Each real projection of the rotated law is the projection of `ν` along `b * a`.
+  have ha' : ‖a‖₊ = 1 := by ext; simpa using ha
+  rw [Measure.map_map (by fun_prop) (by fun_prop)]
+  simpa [Function.comp_def, mul_assoc, ha'] using hν (b * a)
+
+/-- A standard Gaussian law is field-symmetric: every scalar of norm one preserves it. -/
+theorem IsStandardGaussianLaw.symmetricLaw {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
+    SymmetricLaw 𝕜 (id : 𝕜 → 𝕜) ν := symmetricLaw_iff.2 fun a ha ↦
+  ⟨by fun_prop, aemeasurable_id, by simpa [smul_eq_mul] using hν.map_const_mul ha⟩
 
 /-- Every real projection of a standard Gaussian law has finite moments of all finite
 orders. -/
