@@ -83,16 +83,9 @@ private theorem ae_exists_tendsto_petermichl_on_cell
   refine ⟨g t, (ht.comp hindex).congr (fun N ↦ ?_)⟩
   dsimp only [Function.comp_apply]
   rw [← sum_petermichl_generations]
-  refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
-  have hoff : a / (L / 2 ^ ℓ) = b / (L / 2 ^ ℓ) + ((-(2 ^ ℓ * q) : ℤ) : ℝ) := by
-    simp only [b, zsmul_eq_mul]
-    push_cast
-    field_simp
-    ring
-  rw [hoff, haarShiftGeneration_add_intCast]
-  simpa only [pow_one, ← neg_one_pow_eq_pow_mod_two, Function.comp_def, φ] using
-    (haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff
-      petermichlGenerator_eq_sum hL ℓ ht1 (hg.integrable hp)).symm
+  simpa only [pow_one, ← neg_one_pow_eq_pow_mod_two, Function.comp_def, φ, b] using
+    (sum_haarShiftGeneration_eq_sum_sum_haarBlockGenerator_smul_haarCoeff
+      petermichlGenerator_eq_sum hL a q N ht1 (hg.integrable hp)).symm
 
 /-- On every translated dyadic grid of the line, the fine-scale Petermichl sums converge
 almost everywhere for every Bochner `Lᵖ` input with finite real-sign randomized martingale
