@@ -26,8 +26,9 @@ reindexing transports their forms.
 More generally, weights `w : ι → R` define the weighted form `b.weightedToDual w`, in which the
 basis vectors are orthogonal with `⟨b i, b i⟩ = w i`; the weight `1` gives `b.toDual`. The weighted
 form is symmetric, a weighted dot product of coordinates, nondegenerate when the weights are
-non-zero-divisors, a perfect pairing when `b` is finite and the weights are units, and positive
-definite when they are positive, and the corresponding facts about `b.toDual` are its case `w = 1`.
+non-zero-divisors and positive definite when they are positive, and the corresponding facts about
+`b.toDual` are its case `w = 1`. When `b` is finite and the weights are units, the weighted form is
+moreover a perfect pairing.
 
 Over a linearly ordered semiring the form `b.toDual` is positive definite, since `b.toDual x x` is
 the sum of the squares of the coordinates of `x`. Over `ℤ` a nonzero square is at least `1`, so

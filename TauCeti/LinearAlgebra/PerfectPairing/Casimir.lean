@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Coevaluation
 public import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
 public import TauCeti.LinearAlgebra.PerfectPairing.TrilinearProduct
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The Casimir of a perfect pairing
@@ -214,11 +215,7 @@ theorem rTensor_casimir_eq_lTensor_casimir_iff {M' N' : Type*} [AddCommMonoid M'
   -- contracted against `p' x`, the right side is `f x` and the left side is the `z` which
   -- represents the functional `p' x ∘ g`
   have hr (x : M') : TensorProduct.lid R M ((p' x).rTensor M (f.lTensor N' p'.casimir)) = f x := by
-    have h : (TensorProduct.lid R M).toLinearMap ∘ₗ (p' x).rTensor M ∘ₗ f.lTensor N' =
-        f ∘ₗ (TensorProduct.lid R M').toLinearMap ∘ₗ (p' x).rTensor M' :=
-      TensorProduct.ext' fun y m ↦ by simp
-    simpa only [comp_apply, LinearEquiv.coe_toLinearMap, lid_rTensor_casimir] using
-      LinearMap.congr_fun h p'.casimir
+    rw [← lTensor_rTensor_comm, lid_lTensor_apply, lid_rTensor_casimir]
   have hl (x : M') (z : M) (hz : p z = p' x ∘ₗ g) :
       TensorProduct.lid R M ((p' x).rTensor M (g.rTensor M p.casimir)) = z := by
     rw [← rTensor_comp_apply, ← hz, lid_rTensor_casimir]

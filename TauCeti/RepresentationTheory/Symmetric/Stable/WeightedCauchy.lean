@@ -63,6 +63,9 @@ self-adjoint for `⟨·, ·⟩_(q,t)`.
 * `TauCeti.SymmetricFunction.map_lof_weightedCauchy`: `Kₙ(d)`, placed in `Λ_R ⊗ Λ_R`, is the image
   of `hₙ` under the internal coproduct followed by the scaling `pᵣ ↦ d(r) pᵣ` of the first factor.
 * `TauCeti.SymmetricFunction.mk_map_lof_weightedCauchy_eq_subst_exp`: **the exponential formula**.
+* `TauCeti.SymmetricFunction.lid_rTensor_macdonaldHallInner_macdonaldCauchy`,
+  `TauCeti.SymmetricFunction.forall_lid_rTensor_macdonaldHallInner_eq_iff`: the reproducing
+  property of Macdonald's kernel, and its uniqueness.
 * `TauCeti.SymmetricFunction.sum_tmul_eq_macdonaldCauchy_iff`,
   `TauCeti.SymmetricFunction.rTensor_macdonaldCauchy_eq_lTensor_macdonaldCauchy_iff`,
   `TauCeti.SymmetricFunction.mk_map_lof_macdonaldCauchy_eq_subst_exp`: the dual-basis criterion,
@@ -333,6 +336,25 @@ private theorem macdonald_weight_mul_weight (r : ℕ) (hr : 0 < r) :
     (1 - q ^ r) / (1 - t ^ r) * ((1 - t ^ r) / (1 - q ^ r)) = 1 :=
   div_mul_div_cancel₀ (sub_ne_zero.mpr (ht r hr).symm) |>.trans
     (div_self (sub_ne_zero.mpr (hq r hr).symm))
+
+/-- **Macdonald's kernel is the unique reproducing element for the `(q, t)`-scalar product**: if
+neither `q` nor `t` is a root of unity, an element `z` of `Λⁿ ⊗ Λⁿ` has first factor contracting
+against `⟨f, ·⟩_(q,t)` to `f`, for every `f` of degree `n`, exactly when it is the term of degree
+`n` of `Π(x, y; q, t)`. -/
+theorem forall_lid_rTensor_macdonaldHallInner_eq_iff
+    (z : stableSymmetricSubmodule F n ⊗[F] stableSymmetricSubmodule F n) :
+    (∀ f, TensorProduct.lid F _
+      ((macdonaldHallInner F q t (of _ n f) ∘ₗ lof F ℕ _ n).rTensor _ z) = f) ↔
+        z = macdonaldCauchy F q t n := by
+  rw [macdonaldCauchy_def, macdonaldHallInner_def]
+  exact forall_lid_rTensor_weightedHallInner_eq_iff (macdonald_weight_mul_weight hq ht) z
+
+/-- **Macdonald's kernel reproduces**: if neither `q` nor `t` is a root of unity, contracting the
+first factor of the term of degree `n` of `Π(x, y; q, t)` against `⟨f, ·⟩_(q,t)` returns `f`. -/
+theorem lid_rTensor_macdonaldHallInner_macdonaldCauchy (f : stableSymmetricSubmodule F n) :
+    TensorProduct.lid F _ ((macdonaldHallInner F q t (of _ n f) ∘ₗ lof F ℕ _ n).rTensor _
+      (macdonaldCauchy F q t n)) = f :=
+  (forall_lid_rTensor_macdonaldHallInner_eq_iff hq ht _).mpr rfl f
 
 /-- **The dual-basis criterion for the `(q, t)`-scalar product**: if neither `q` nor `t` is a root
 of unity, families `u` and `v` of symmetric functions of degree `n` indexed by the partitions of `n`
