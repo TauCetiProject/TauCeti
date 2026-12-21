@@ -45,8 +45,7 @@ def sectionsProjIso :
 theorem sectionsProjIso_hom :
     (sectionsProjIso F hU).hom =
       Proj.map (gradedSymmetricAlgebraSectionsGradedHomInv F hU)
-        (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-          (gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse F hU).surjective) :=
+        (irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv F hU) :=
   Proj.mapIso_inv _ _ _ _
 
 /-- The inverse chart map is induced by the graded sections comparison. -/

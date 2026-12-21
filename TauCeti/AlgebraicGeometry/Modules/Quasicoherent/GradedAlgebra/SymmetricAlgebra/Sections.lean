@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.SymmetricPower.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Sections
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
+public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Maps
 -- Identify the homogeneous components and their multiplication in the comparison proofs.
 import all TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Basic
 import all TauCeti.AlgebraicGeometry.Modules.SymmetricPower.Sections
@@ -262,6 +263,17 @@ theorem gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse (hU : IsAffineOp
 theorem gradedSymmetricAlgebraSectionsGradedHomInv_surjective (hU : IsAffineOpen U) :
     Function.Surjective (gradedSymmetricAlgebraSectionsGradedHomInv F hU) :=
   (gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse F hU).surjective
+
+/-- The image of the source irrelevant ideal under the inverse graded sections comparison
+contains the target irrelevant ideal. -/
+theorem irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv (hU : IsAffineOpen U) :
+    HomogeneousIdeal.irrelevant (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(X, U)
+      ((Scheme.Modules.sectionsFunctor U).obj F.obj)) ≤
+      (HomogeneousIdeal.irrelevant
+        (((gradedSymmetricAlgebra X).obj F).obj.gradedSectionsGrading U)).map
+          (gradedSymmetricAlgebraSectionsGradedHomInv F hU) :=
+  HomogeneousIdeal.irrelevant_le_map_of_surjective _
+    (gradedSymmetricAlgebraSectionsGradedHomInv_surjective F hU)
 
 /-- The affine symmetric-algebra comparison preserves scalars on the degree-zero rings. -/
 @[simp]

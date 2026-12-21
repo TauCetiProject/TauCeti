@@ -48,11 +48,6 @@ local notation "𝒜" => SymmetricAlgebra.homogeneousSubmodule k (Fin r → k)
 open FiniteLocallyFreeSheaf
 variable (p : Spec (.of k) ⟶ X) (hr : E.rank (p (IsLocalRing.closedPoint k)) = r)
 
-private abbrev fiberGrading :=
-  SymmetricAlgebra.homogeneousSubmodule Γ(Spec (.of k), ⊤)
-    ((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
-      ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj)
-
 local notation "Φ" => Proj.symmetricAlgebraMapIsoₛₗ (pullbackSectionsBasisEquiv k E p hr)
 
 /-- The graded symmetric algebra of the bundle pulled back to the local spectrum. -/
@@ -140,20 +135,13 @@ theorem fiberCoordMap_def : fiberCoordMap k E p hr =
         ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E))
           (isAffineOpen_top _)) := (rfl)
 
-omit [IsLocalRing k] in
-private lemma irrelevant_le_map_sectionsInv :
-    HomogeneousIdeal.irrelevant (fiberGrading k E p) ≤
-      (HomogeneousIdeal.irrelevant ((fiberAlg k E p).gradedSectionsGrading ⊤)).map
-        (gradedSymmetricAlgebraSectionsGradedHomInv
-          ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)) (isAffineOpen_top _)) :=
-  HomogeneousIdeal.irrelevant_le_map_of_surjective _
-    (gradedSymmetricAlgebraSectionsGradedHomInv_surjective _ _)
-
 lemma irrelevant_le_map_fiberCoordMap :
     HomogeneousIdeal.irrelevant 𝒜 ≤
       (HomogeneousIdeal.irrelevant ((fiberAlg k E p).gradedSectionsGrading ⊤)).map
         (fiberCoordMap k E p hr) :=
-  HomogeneousIdeal.irrelevant_le_map_comp (irrelevant_le_map_sectionsInv k E p)
+  HomogeneousIdeal.irrelevant_le_map_comp
+    (irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv
+      ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)) (isAffineOpen_top _))
     (pullbackSectionsBasisEquiv k E p hr).irrelevant_le_map_symmetricAlgebraGradedMap
 
 /-- The fibre parametrization is induced by the coordinate map on the affine chart. -/
@@ -166,7 +154,8 @@ theorem fiberIso_hom :
     CommMon.relativeProjIsoProj_inv]
   exact (Category.assoc _ _ _).symm.trans
     (congrArg (· ≫ (fiberAlg k E p).relativeProjCover.f ⟨⊤, isAffineOpen_top _⟩)
-      (Proj.map_comp _ _ (irrelevant_le_map_sectionsInv k E p)
+      (Proj.map_comp _ _ (irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv
+        ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)) (isAffineOpen_top _))
         (pullbackSectionsBasisEquiv k E p hr).irrelevant_le_map_symmetricAlgebraGradedMap).symm)
 
 /-- The graded change of coordinates identifies the twist on the affine chart with the
@@ -213,18 +202,6 @@ private def fiberIsoTwistingSheafIso (m : ℤ) :
       ((fiberAlg k E p).pullbackRelativeProjTwistingSheafIso m U) ≪≫
     fiberCoordMapTwistingSheafIso k E p hr m
 
-/-- On the chart the restriction map is affine comparison followed by graded pullback. -/
-private theorem fiberIsoTwistingSheafIso_hom (m : ℤ) :
-  let U : (Spec (.of k)).AffineZariskiSite := ⟨⊤, isAffineOpen_top (Spec (.of k))⟩
-  let φ := fiberCoordMap k E p hr
-  have hφ := irrelevant_le_map_fiberCoordMap k E p hr
-  (fiberIsoTwistingSheafIso k E p hr m).hom =
-    (fiberIsoPullbackComp k E p hr m).hom ≫
-    (Scheme.Modules.pullback (Proj.map φ hφ)).map
-      ((fiberAlg k E p).pullbackRelativeProjTwistingSheafIso m U).hom ≫
-    (fiberCoordMapTwistingSheafIso k E p hr m).hom :=
-  (rfl)
-
 /-- Every relative twist restricts to the corresponding twist on the parametrized fibre. -/
 def fiberToTotalSpaceTwistingSheafIso (m : ℤ) :
     (Scheme.Modules.pullback (fiberToTotalSpace k E p hr)).obj (twistingSheaf X E.obj m).obj ≅
@@ -236,39 +213,6 @@ def fiberToTotalSpaceTwistingSheafIso (m : ℤ) :
     (Scheme.Modules.pullback _).mapIso (pullbackHomTwistingSheafIso p
       ((toQuasicoherent X).obj E) m) ≪≫
     fiberIsoTwistingSheafIso k E p hr m
-
-/-- The restriction map is the base-change comparison followed by the fibre chart map. -/
-private theorem fiberToTotalSpaceTwistingSheafIso_hom_aux (m : ℤ) :
-    (fiberToTotalSpaceTwistingSheafIso k E p hr m).hom =
-      eqToHom (congrArg (fun u ↦ (Scheme.Modules.pullback u).obj
-        (twistingSheaf X E.obj m).obj) (fiberToTotalSpace_def k E p hr)) ≫
-      (Scheme.Modules.pullbackComp (fiberIso k E p hr).hom (pullbackHom p
-        ((toQuasicoherent X).obj E))).inv.app _ ≫
-      (Scheme.Modules.pullback (fiberIso k E p hr).hom).map (pullbackHomTwistingSheafIso p
-        ((toQuasicoherent X).obj E) m).hom ≫
-      (fiberIsoTwistingSheafIso k E p hr m).hom :=
-  (rfl)
-
-/-- The restriction map is the composite of the base-change, affine-chart, and graded
-pullback comparisons. -/
-private theorem fiberToTotalSpaceTwistingSheafIso_hom (m : ℤ) :
-    let U : (Spec (.of k)).AffineZariskiSite := ⟨⊤, isAffineOpen_top (Spec (.of k))⟩
-    let ψ := Proj.map (fiberCoordMap k E p hr) (irrelevant_le_map_fiberCoordMap k E p hr)
-    (fiberToTotalSpaceTwistingSheafIso k E p hr m).hom =
-      eqToHom (congrArg (fun u ↦ (Scheme.Modules.pullback u).obj
-        (twistingSheaf X E.obj m).obj) (fiberToTotalSpace_def k E p hr)) ≫
-      (Scheme.Modules.pullbackComp (fiberIso k E p hr).hom (pullbackHom p
-        ((toQuasicoherent X).obj E))).inv.app _ ≫
-      (Scheme.Modules.pullback (fiberIso k E p hr).hom).map (pullbackHomTwistingSheafIso p
-        ((toQuasicoherent X).obj E) m).hom ≫
-      (fiberIsoPullbackComp k E p hr m).hom ≫
-      (Scheme.Modules.pullback ψ).map
-        ((fiberAlg k E p).pullbackRelativeProjTwistingSheafIso m U).hom ≫
-      Proj.pullbackTwistingSheafMap (fiberCoordMap k E p hr)
-        (irrelevant_le_map_fiberCoordMap k E p hr) m := by
-  intro U ψ
-  rw [fiberToTotalSpaceTwistingSheafIso_hom_aux, fiberIsoTwistingSheafIso_hom]
-  simp only [ψ, U, fiberCoordMapTwistingSheafIso, Proj.pullbackTwistingSheafIso_hom]
 
 /-- The class of every relative twist restricts to the corresponding twisting class. -/
 @[simp] theorem pullback_fiberToTotalSpace_twistingSheaf (m : ℤ) :
