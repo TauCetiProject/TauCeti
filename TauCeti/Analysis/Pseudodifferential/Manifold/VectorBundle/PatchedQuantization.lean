@@ -598,6 +598,43 @@ theorem exists_sectionPatchedSymbolQuantization_eq_sum {ι : Type*} [Fintype ι]
 
 /-! ### Operators on a compact manifold -/
 
+/-- Over charts `eₓ` whose cutoff pullbacks `ρₓ ∘ eₓ` add up to `1`, with cutoffs `χₓ` equal to `1`
+near the supports of the `ρₓ` and `ψₓ` equal to `1` on the supports of the `χₓ`, the chart symbols
+`aₓ` of a classical operator `P` of order `m` exhibit it as `∑ₓ Op_{eₓ}(aₓ)` modulo order `-∞`,
+each chart term having principal symbol `ρₓ σ_m(P)`. -/
+private theorem exists_sub_sum_sectionChartQuantization_of_sum_eq_one
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {s : Finset M}
+    {e : M → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    (hE : ∀ x, (e x).source ⊆ (trivializationAt V E x).baseSet)
+    (hF : ∀ x, (e x).source ⊆ (trivializationAt W F x).baseSet)
+    {ρ χ ψ : ∀ x, 𝓓(⟨(e x).target, (e x).open_target⟩, ℝ)}
+    (hρ : ∑ x ∈ s, (e x).complexCutoffPullback (he x) (ρ x) 1 = 1)
+    (hχ : ∀ x, ∀ᶠ y in 𝓝ˢ (tsupport (ρ x)), χ x y = 1)
+    (hψ : ∀ x, ∀ y ∈ tsupport (χ x), ψ x y = 1)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    ∃ a : ∀ _ : M, ClassicalSymbol n V W m,
+      P - ∑ x ∈ s, (e x).sectionChartQuantization (he x) (trivializationAt V E x)
+          (trivializationAt W F x) (χ x) (ψ x)
+          (((e x).symm_image_tsupport_subset_source (χ x)).trans (hF x))
+          (((e x).symm_image_tsupport_subset_source (ψ x)).trans (hE x)) (a x) ∈
+        sectionSmoothingPseudodifferentialOperators ∧
+      ∀ x y (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ),
+        sectionClassicalPrincipalSymbol m ((e x).sectionChartQuantization (he x)
+            (trivializationAt V E x) (trivializationAt W F x) (χ x) (ψ x)
+            (((e x).symm_image_tsupport_subset_source (χ x)).trans (hF x))
+            (((e x).symm_image_tsupport_subset_source (ψ x)).trans (hE x)) (a x)) y ξ =
+          ((e x).cutoffPullback (he x) (ρ x) 1 y : ℂ) •
+            sectionClassicalPrincipalSymbol m P y ξ := by
+  choose a ha using fun x ↦ exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he x)
+    (trivializationAt V E x) (hE x) hP (trivializationAt W F x) (hF x) (ρ x) (χ x)
+  exact ⟨a, sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
+    hE hF hP hρ (fun x _ ↦ hχ x) (fun x _ ↦ ha x)
+    (fun x _ ↦ (hχ x).self_of_nhdsSet) (fun x _ ↦ hψ x),
+    fun x ↦ (e x).sectionClassicalPrincipalSymbol_sectionChartQuantization_eq_smul (he x) _ _
+      (hE x) (hF x) hP (fun y hy ↦ (hχ x).self_of_nhdsSet y hy) (ha x)
+      (fun y hy ↦ (hχ x).self_of_nhdsSet y hy) (hψ x)⟩
+
 section Compact
 
 variable [CompactSpace M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -671,22 +708,8 @@ theorem exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodiffer
       OpenPartialHomeomorph.complexCutoffPullback_one_apply, ContMDiffMap.coe_one,
       Pi.one_apply] at this
     exact_mod_cast this
-  · choose a ha using fun x ↦ exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he x)
-      (trivializationAt V E x) (hE x) hP (trivializationAt W F x) (hF x) (ρ x) (χ x)
-    exact ⟨a, sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
-      hE hF hP hρ (fun x _ ↦ hχ x) (fun x _ ↦ ha x)
-      (fun x _ ↦ (hχ x).self_of_nhdsSet) (fun x _ ↦ hψ x),
-      fun x ↦ (e x).sectionClassicalPrincipalSymbol_sectionChartQuantization_eq_smul (he x) _ _
-        (hE x) (hF x) hP (fun y hy ↦ (hχ x).self_of_nhdsSet y hy) (ha x)
-        (fun y hy ↦ (hχ x).self_of_nhdsSet y hy) (hψ x)⟩
-  · choose a ha using fun x ↦ exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he x)
-      (trivializationAt W F x) (hF x) hP (trivializationAt V E x) (hE x) (ρ x) (χ x)
-    exact ⟨a, sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
-      hF hE hP hρ (fun x _ ↦ hχ x) (fun x _ ↦ ha x)
-      (fun x _ ↦ (hχ x).self_of_nhdsSet) (fun x _ ↦ hψ x),
-      fun x ↦ (e x).sectionClassicalPrincipalSymbol_sectionChartQuantization_eq_smul (he x) _ _
-        (hF x) (hE x) hP (fun y hy ↦ (hχ x).self_of_nhdsSet y hy) (ha x)
-        (fun y hy ↦ (hχ x).self_of_nhdsSet y hy) (hψ x)⟩
+  · exact exists_sub_sum_sectionChartQuantization_of_sum_eq_one hE hF hρ hχ hψ hP
+  · exact exists_sub_sum_sectionChartQuantization_of_sum_eq_one hF hE hρ hχ hψ hP
 
 variable (n M V E W F m) in
 /-- **On a compact manifold, the classical pseudodifferential operators between bundles are the

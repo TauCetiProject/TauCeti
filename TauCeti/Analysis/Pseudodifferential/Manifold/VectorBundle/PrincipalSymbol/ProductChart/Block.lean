@@ -47,7 +47,7 @@ weights are those of both sums over the pair `(eᵢ, e'ⱼ)`, namely `θᵢ(x) �
 cutoffs `θ'ᵢ` and `ϑ'ⱼ` are `1` on the supports of `θᵢ` and `ϑⱼ`. As the weights add up to `1`,
 some pair of charts around every point carries a positive weight, so at every nonzero covector one
 of `c₁ > 0` with `ξ ≠ 0` and `c₂ > 0` with `η ≠ 0` holds
-(`TauCeti.prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and_sum_sum_pos`),
+(`TauCeti.pos_and_prodCotangentFst_ne_zero_or_pos_and_prodCotangentSnd_ne_zero_of_sum_eq_one`),
 and the block is positive relative to `A`
 (`TauCeti.re_inner_sectionClassicalPrincipalSymbol_blockLinearMap_pos`). Positivity relative to `A`
 is the form in which the equivariant index of the Haar average of such a block is compared with
@@ -60,6 +60,9 @@ decomposition splits an operator and its formal adjoint over the same charts wit
 
 ## Main results
 
+* `TauCeti.pos_and_prodCotangentFst_ne_zero_or_pos_and_prodCotangentSnd_ne_zero_of_sum_eq_one`:
+  for partition-of-unity weights, one of the scalars `c₁`, `c₂` is positive on a factor where the
+  covector is nonzero.
 * `TauCeti.blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_of_sub_sum_sum_mem`: the
   block is a classical pseudodifferential operator of order `m`.
 * `TauCeti.re_inner_sectionClassicalPrincipalSymbol_blockLinearMap_pos_of_sub_sum_sum_mem`: its
