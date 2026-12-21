@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Reversal
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Reversal.Basic
 public import TauCeti.Algebra.Group.AutomorphyFactor.Functor
 public import TauCeti.Algebra.Group.AutomorphyFactor.WordTransport
 public import TauCeti.Topology.OpenPartialHomeomorph.Path.Transport
@@ -310,11 +310,11 @@ def IsTimeTransport.gaugeNatIso {G τ : Type*} [Monoid G] [MulAction G τ] {n : 
     fun {a b} f ↦ hom_ext <| by
       have hf : f.hom • a.back = b.back := f.map_val
       simp only [comp_val, IsTimeTransport.toFunctor_map_val, gaugeFamilyIso_hom_val]
-      -- Both coordinates are matrices over `Fin n` by the definition of `toFunctor`.
-      change (γ b.back * B f.hom a.back).val =
-        (B.changeFrame γ f.hom a.back * γ a.back).val
-      exact congrArg Units.val (by
-        rw [AutomorphyFactor.changeFrame_apply, hf, mul_assoc, mul_assoc, inv_mul_cancel, mul_one])
+      have hunit : γ b.back * B f.hom a.back =
+          B.changeFrame γ f.hom a.back * γ a.back := by
+        rw [AutomorphyFactor.changeFrame_apply, hf, mul_assoc, mul_assoc, inv_mul_cancel, mul_one]
+      -- Both functor objects have size n definitionally.
+      simpa only [Units.val_mul] using! congrArg Units.val hunit
 
 /-- The component of `IsTimeTransport.gaugeNatIso` at `a` is the gauge matrix `γ a.back`. -/
 @[simp]

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
-public import TauCeti.FieldTheory.RatFunc.Mobius
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -14,9 +13,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 Let `σ` be an automorphism of a semiring `R`. Reversal (`reverse σ`) sends a matrix
 difference system `σ(Y) = A Y` to `σ⁻¹(Y) = σ⁻¹(A)⁻¹ Y` over `(R, σ⁻¹)` and acts identically on
-horizontal matrices. Double reversal returns the original system (`reverse_reverse_obj`), reversal
-commutes with gauge transformations (`reverseMatrix_gauge`, `reverse_gauge`), and for the rational
-`q`-shift `RatFunc.rescale q`, reversal replaces `A(z)` by `A(q⁻¹ z)⁻¹` (`reverse_obj_rescale`).
+horizontal matrices. Double reversal returns the original system (`reverse_reverse_obj`) and
+family (`reverseFamily_reverseFamily`). Reversal commutes with gauge transformations
+(`reverseMatrix_gauge`, `reverse_gauge`).
 -/
 
 public section
@@ -71,6 +70,13 @@ theorem reverseMatrix_reverseMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (
     reverseMatrix σ.symm (reverseMatrix σ A) = A := by
   rw [reverseMatrix_symm_eq, reverseMatrix_eq_symm, map_inv, inv_inv,
     MulEquiv.apply_symm_apply]
+
+/-- Applying spatial reversal twice to a family returns the original family. -/
+@[simp]
+theorem reverseFamily_reverseFamily {τ : Type*} {n : ℕ} (A : τ → GL (Fin n) R) :
+    reverseFamily σ.symm (reverseFamily σ A) = A := by
+  funext t
+  simp
 
 /-- Reversal for the inverse automorphism is also a right inverse. -/
 @[simp]
@@ -251,41 +257,5 @@ theorem reverse_gauge (A : MatrixDifferenceSystem (σ : R →+* R)) (G : GL (Fin
   MatrixDifferenceSystem.ext rfl (heq_of_eq (reverseMatrix_gauge σ G A.matrix))
 
 end Semiring
-
-section RatFunc
-
-variable {K : Type u} [Field K] (q : Kˣ)
-
-/-- The coefficient matrix for reversing the rational `q`-shift is `A(q⁻¹ z)⁻¹`. -/
-theorem reverseMatrix_rescale {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι (RatFunc K)) :
-    reverseMatrix (TauCeti.RatFunc.rescale q).toRingEquiv A =
-      (Units.map (RingHom.mapMatrix (m := ι)
-        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) :
-        Matrix _ _ (RatFunc K) →* Matrix _ _ (RatFunc K))
-          A)⁻¹ := by
-  rw [reverseMatrix_eq, TauCeti.RatFunc.rescale_toRingEquiv_symm]
-
-/-- Over `RatFunc K` with `q`-rescaling, `reverseFamily` sends `A(t)` to `A(q⁻¹ z, t)⁻¹`. -/
-theorem reverseFamily_rescale {τ : Type*} {n : ℕ}
-    (A : τ → GL (Fin n) (RatFunc K)) (t : τ) :
-    reverseFamily (TauCeti.RatFunc.rescale q).toRingEquiv A t =
-      (Units.map (RingHom.mapMatrix (m := Fin n)
-        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) :
-        Matrix _ _ (RatFunc K) →* Matrix _ _ (RatFunc K))
-          (A t))⁻¹ := by
-  rw [reverseFamily_apply, reverseMatrix_rescale]
-
-/-- Over `RatFunc K` with `q`-rescaling, spatial reversal replaces `A(z)` by `A(q⁻¹ z)⁻¹`. -/
-theorem reverse_obj_rescale
-    (A : MatrixDifferenceSystem
-      ((TauCeti.RatFunc.rescale q).toRingEquiv : RatFunc K →+* RatFunc K)) :
-    (reverse (TauCeti.RatFunc.rescale q).toRingEquiv).obj A =
-      ⟨A.size, (Units.map (RingHom.mapMatrix (m := Fin A.size)
-        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) :
-        Matrix _ _ (RatFunc K) →* Matrix _ _ (RatFunc K))
-          A.matrix)⁻¹⟩ := by
-  rw [reverse_obj_eq, reverseMatrix_rescale]
-
-end RatFunc
 
 end TauCeti.MatrixDifferenceSystem

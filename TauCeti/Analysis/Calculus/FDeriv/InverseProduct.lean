@@ -62,8 +62,9 @@ theorem DifferentiableAt.fderiv_ringInverse_mul_mul_eq_zero
   fderiv_transform_eq_zero hA hB (hB₂.hasFDerivAt.ringInverse_of_eventually_isUnit hB₂u)
     hB₂u.self_of_nhds hdB hdB₂ hlax
 
-/-- Under the Maurer–Cartan and Lax equations on a preconnected open set where `B₂` is
-unit-valued, the family `t ↦ (B₂ t)⁻¹ʳ * A t * B₁ t` is constant. -/
+/-- Let `A`, `B₁`, and `B₂` be differentiable on the preconnected open set `U`, with `B₂`
+unit-valued there. The Maurer–Cartan and Lax equations make `t ↦ (B₂ t)⁻¹ʳ * A t * B₁ t`
+constant on `U`. -/
 theorem IsOpen.ringInverse_mul_mul_eq_of_frame_and_lax_eqs [IsRCLikeNormedField 𝕜]
     {A B₁ B₂ : E → 𝔸} {Ω₁ Ω₂ : E → E → 𝔸} {U : Set E}
     (hU : IsOpen U) (hUc : IsPreconnected U)
@@ -106,7 +107,8 @@ theorem DifferentiableAt.fderiv_ringInverse_apply_eq_mul_sub_mul
   abel
 
 /-- The frame and Lax equations give transport on a preconnected open set `U` when
-`B₂ t` is invertible throughout `U` and `B₁ s` is invertible at the source. -/
+`A`, `B₁`, and `B₂` are differentiable on `U`, `B₂ t` is invertible throughout `U`,
+and `B₁ s` is invertible at the source. -/
 theorem IsOpen.mul_mul_ringInverse_eq_of_frame_and_lax_eqs [IsRCLikeNormedField 𝕜]
     {A B₁ B₂ : E → 𝔸} {Ω₁ Ω₂ : E → E → 𝔸} {U : Set E}
     (hU : IsOpen U) (hUc : IsPreconnected U)

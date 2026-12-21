@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Analysis.Calculus.SecondDerivative
-import TauCeti.Algebra.Ring.Commutator
+import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.InverseProduct
 
@@ -36,6 +36,7 @@ For maps of class `minSmoothness 𝕜 2` with unit values near the point, the fo
 * The `O;x` convention and the product and inverse rules follow Lemma 3.4 of S.-J. Oh and D. Tataru,
   *The hyperbolic Yang–Mills equation for connections in an arbitrary topological class*,
   Comm. Math. Phys. 365 (2019), no. 2, 683–739.
+  Both flatness formulations here express the first identity of Equation (3.9).
   [arXiv:1709.08604](https://arxiv.org/abs/1709.08604).
 -/
 
@@ -83,7 +84,9 @@ theorem rightMaurerCartan_const (c : 𝔸) : rightMaurerCartan 𝕜 (fun _ : E �
 
 variable {O O' : E → 𝔸} {x : E}
 
-/-- **The Maurer–Cartan form of a product**: `(OO');x = O;x + Ad(O)(O';x)`. -/
+/-- For two maps differentiable at `x` with `O' x` a unit, the right Maurer–Cartan form of
+the product is the form of `O` plus the form of `O'` acted on by
+`v ↦ O x * v * Ring.inverse (O x)`. This uses the totalized inverse even for singular `O x`. -/
 theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : DifferentiableAt 𝕜 O' x)
     (hO'x : IsUnit (O' x)) :
     rightMaurerCartan 𝕜 (fun y ↦ O y * O' y) x =
@@ -104,6 +107,15 @@ theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : Differenti
   rw [rightMaurerCartan_apply, rightMaurerCartan_apply, hd, FunLike.coe_smul, Pi.smul_apply,
     op_smul_eq_mul, Ring.inverse_mul (.inr hc), ← mul_assoc, Ring.mul_inverse_cancel_right _ _ hc]
 
+/-- For differentiable `G` and `B` at `x` with `B x` and the constant `G₀` invertible,
+the right Maurer–Cartan form of `G B G₀⁻¹` is independent of the reference gauge `G₀`. -/
+theorem rightMaurerCartan_gauge {G B : E → 𝔸} {G₀ : 𝔸}
+    (hG : DifferentiableAt 𝕜 G x) (hB : DifferentiableAt 𝕜 B x)
+    (hu : IsUnit (B x)) (h₀ : IsUnit G₀) :
+    rightMaurerCartan 𝕜 (fun y ↦ G y * B y * G₀⁻¹ʳ) x =
+      rightMaurerCartan 𝕜 G x + mulLeftRight 𝕜 𝔸 (G x) (G x)⁻¹ʳ ∘L rightMaurerCartan 𝕜 B x := by
+  rw [h₀.ringInverse.rightMaurerCartan_mul_const, rightMaurerCartan_mul hG hB hu]
+
 /-- The right Maurer–Cartan form of a one-parameter square-zero perturbation. -/
 theorem _root_.DifferentiableAt.rightMaurerCartan_one_add_smul_const {φ : E → 𝕜} {p : E} {N : 𝔸}
     (hφ : DifferentiableAt 𝕜 φ p) (hN : N * N = 0) :
@@ -111,10 +123,9 @@ theorem _root_.DifferentiableAt.rightMaurerCartan_one_add_smul_const {φ : E →
   have hz : (φ p • N) * (φ p • N) = 0 := by simp [hN]
   have hf : HasFDerivAt (fun q ↦ 1 + φ q • N) (fderiv 𝕜 φ p |>.smulRight N) p := by
     simpa using (hasFDerivAt_const (1 : 𝔸) p).fun_add (hφ.hasFDerivAt.smul_const N)
-  obtain ⟨u, hu⟩ : IsUnit (1 + φ p • N) :=
-    IsNilpotent.isUnit_one_add ⟨2, by rw [sq, hz]⟩
-  have hinv : (1 + φ p • N)⁻¹ʳ = 1 - φ p • N := by
-    rw [← hu, Ring.inverse_unit, Units.val_inv_eq_one_sub u _ hu hz]
+  let u : 𝔸ˣ := ⟨1 + φ p • N, 1 - φ p • N, one_add_mul_one_sub_of_mul_self_eq_zero hz,
+    one_sub_mul_one_add_of_mul_self_eq_zero hz⟩
+  have hinv : (1 + φ p • N)⁻¹ʳ = 1 - φ p • N := Ring.inverse_unit u
   ext v
   rw [rightMaurerCartan_apply, hf.fderiv, hinv, smulRight_apply]
   simp [mul_sub, hN]
@@ -132,8 +143,8 @@ theorem _root_.DifferentiableAt.rightMaurerCartan_comp {E' : Type*} [NormedAddCo
 at `s`, and `B₁ s` and `B₂ s` are invertible. If `A t * B₁ t = B₂ t * C` near `s`
 for a constant `C`, the derivative of `A` at `s` is determined by `A s` and the right
 Maurer–Cartan forms of `B₁` and `B₂`.
-See `TauCeti.differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right` for differentiability of
-`A`. -/
+See `DifferentiableAt.differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right`
+for differentiability of `A`. -/
 theorem _root_.DifferentiableAt.fderiv_apply_eq_rightMaurerCartan_apply_mul_sub_mul
     {A B₁ B₂ : E → 𝔸} {C : 𝔸}
     {s : E}
@@ -142,8 +153,8 @@ theorem _root_.DifferentiableAt.fderiv_apply_eq_rightMaurerCartan_apply_mul_sub_
     (hhor : ∀ᶠ t in 𝓝 s, A t * B₁ t = B₂ t * C) (v : E) :
     fderiv 𝕜 A s v =
       rightMaurerCartan 𝕜 B₂ s v * A s - A s * rightMaurerCartan 𝕜 B₁ s v := by
-  have hder := (differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right
-    (hB₂.mul_const C) hB (Ring.mul_inverse_cancel _ hBu) hhor).2 v
+  have hder := ((hB₂.mul_const C).differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right
+    hB (Ring.mul_inverse_cancel _ hBu) hhor).2 v
   have hval : C = (B₂ s)⁻¹ʳ * (A s * B₁ s) := by
     rw [hhor.self_of_nhds, Ring.inverse_mul_cancel_left _ _ hB₂u]
   have hC : C * (B₁ s)⁻¹ʳ = (B₂ s)⁻¹ʳ * A s := by
@@ -173,13 +184,15 @@ section Inverse
 
 
 
-/-- **The Maurer–Cartan form of the inverse**: `(O⁻¹);x = -Ad(O⁻¹)(O;x)`. -/
-theorem rightMaurerCartan_ringInverse [HasSummableGeomSeries 𝔸]
-    (hO : DifferentiableAt 𝕜 O x) (hOx : IsUnit (O x)) :
+/-- For `O` differentiable at `x` and unit-valued near `x`, its inverse satisfies
+`(O⁻¹);x = -Ad(O⁻¹)(O;x)`. -/
+theorem rightMaurerCartan_ringInverse
+    (hO : DifferentiableAt 𝕜 O x) (hu : ∀ᶠ y in 𝓝 x, IsUnit (O y)) :
     rightMaurerCartan 𝕜 (fun y ↦ (O y)⁻¹ʳ) x =
       -(mulLeftRight 𝕜 𝔸 (O x)⁻¹ʳ (O x) ∘L rightMaurerCartan 𝕜 O x) := by
+  have hOx := hu.self_of_nhds
   ext v
-  have h := (hO.hasFDerivAt.ringInverse hOx).fderiv
+  have h := (hO.hasFDerivAt.ringInverse_of_eventually_isUnit hu).fderiv
   rw [rightMaurerCartan_apply, h, Ring.inverse_inverse hOx]
   simp [mul_assoc, Ring.inverse_mul_cancel _ hOx]
 

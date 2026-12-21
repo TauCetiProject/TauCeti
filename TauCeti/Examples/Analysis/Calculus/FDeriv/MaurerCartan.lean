@@ -103,16 +103,14 @@ example (p : ℂ × ℂ) :
       ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd']
   have hωs : rightMaurerCartan ℂ B p (1, 0) = E₁₂ := by simp [hω_formula]
   have hωt : rightMaurerCartan ℂ B p (0, 1) = !![p.1, -p.1 ^ 2; 1, -p.1] := by
-    rw [hω_formula]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [E₁₂, E₂₁, Matrix.single_apply, Matrix.mul_apply, Fin.sum_univ_two, pow_two]
+    rw [hω_formula, zero_smul, zero_add, one_smul,
+      Matrix.eta_fin_two (1 + p.1 • E₁₂), Matrix.eta_fin_two E₂₁,
+      Matrix.eta_fin_two (1 - p.1 • E₁₂), Matrix.mul_fin_two, Matrix.mul_fin_two]
+    simp [E₁₂, E₂₁, pow_two]
   have hcomm : ⁅rightMaurerCartan ℂ B p (1, 0), rightMaurerCartan ℂ B p (0, 1)⁆ =
       !![1, -2 * p.1; 0, -1] := by
-    rw [hωs, hωt, Ring.lie_def]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [E₁₂, Matrix.single_apply, Matrix.vecMul_apply_eq_sum, two_mul, sub_eq_add_neg]
+    rw [hωs, hωt, Ring.lie_def, Matrix.eta_fin_two E₁₂, Matrix.mul_fin_two, Matrix.mul_fin_two]
+    simp [E₁₂, two_mul, sub_eq_add_neg]
   exact ⟨hωs, hωt, hcomm,
     ((h1.mul h2).contDiffAt.fderiv_rightMaurerCartan_apply_sub_swap (by simp)
       (Filter.Eventually.of_forall hu)

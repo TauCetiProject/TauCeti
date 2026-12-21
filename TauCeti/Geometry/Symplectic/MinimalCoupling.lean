@@ -456,7 +456,7 @@ theorem compContinuousLinearMap_minimalCouplingForm_gaugeAction [CompleteSpace V
   have hlam : DifferentiableAt ℝ (minimalCouplingPrimitive σ (gaugeAction ℝ O A)) (Φ (z, w)) :=
     differentiableAt_minimalCouplingPrimitive
       (differentiableAt_gaugeAction hO1 (hO.hasFDerivAt_fderiv le_rfl).differentiableAt
-        hOu.self_of_nhds hA) _
+        hOu hA) _
   have hpull := extDeriv_pullback hlam hΦc (by simp)
   rw [hev.extDeriv_eq] at hpull
   ext u

@@ -210,6 +210,18 @@ theorem gaugeIso_trans_gaugeIso (A : MatrixDifferenceSystem σ) (G H : GL (Fin A
     (1 : Matrix (Fin A.size) (Fin A.size) R).submatrix (Fin.cast rfl) id * (H * G).val
   simp
 
+/-- Independent gauges of the source and target carry a horizontal matrix to a horizontal
+matrix between the gauged systems. -/
+theorem gauge_horizontal {X Y : MatrixDifferenceSystem σ} (f : X ⟶ Y)
+    (G : GL (Fin X.size) R) (H : GL (Fin Y.size) R) :
+    (H.val * f.val * (G⁻¹).val).map σ *
+        (show GL (Fin X.size) R from (X.gauge G).matrix).val =
+      (show GL (Fin Y.size) R from (Y.gauge H).matrix).val *
+        (H.val * f.val * (G⁻¹).val) := by
+  have h := ((X.gaugeIso G).inv ≫ f ≫ (Y.gaugeIso H).hom).property
+  -- Gauging preserves the sizes of both systems.
+  simpa only [comp_val, gaugeIso_inv_val, gaugeIso_hom_val] using! h
+
 /-- Time-dependent gauge transformation `σ(γ t) * A t * (γ t)⁻¹` of a system family `A`. -/
 def gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
     (t : τ) : GL (Fin n) R :=
@@ -222,6 +234,21 @@ theorem gaugeFamily_apply {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ →
     gaugeFamily σ γ A t = Units.map (RingHom.mapMatrix (m := Fin n) σ :
       Matrix _ _ R →* Matrix _ _ R) (γ t) * A t * (γ t)⁻¹ :=
   gauge_matrix _ _
+
+/-- The pointwise identity gauge fixes the system family. -/
+@[simp]
+theorem gaugeFamily_one {τ : Type*} {n : ℕ} (σ : R →+* R) (A : τ → GL (Fin n) R) :
+    gaugeFamily σ 1 A = A := by
+  funext t
+  simp
+
+/-- Gauging a family by `G` and then by `H` is gauging by the pointwise product `H * G`. -/
+@[simp]
+theorem gaugeFamily_gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R)
+    (G H A : τ → GL (Fin n) R) :
+    gaugeFamily σ H (gaugeFamily σ G A) = gaugeFamily σ (H * G) A := by
+  funext t
+  simp [mul_assoc]
 
 /-- The gauge isomorphism with target expressed as a fibre of the gauged family. -/
 def gaugeFamilyIso {τ : Type*} {n : ℕ} (σ : R →+* R)
@@ -252,9 +279,7 @@ theorem gaugeFamily_horizontal {s t : τ} {B : Matrix (Fin n) (Fin n) R}
     ((γ t).val * B * ((γ s)⁻¹).val).map σ * (gaugeFamily σ γ A s).val =
       (gaugeFamily σ γ A t).val * ((γ t).val * B * ((γ s)⁻¹).val) := by
   let f : (⟨n, A s⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, A t⟩ := homMk B h
-  have hc := ((gaugeFamilyIso σ γ A s).inv ≫ f ≫ (gaugeFamilyIso σ γ A t).hom).property
-  -- The source and target size indices of the composite both reduce to `Fin n`.
-  simpa only [f, comp_val, homMk_val, gaugeFamilyIso_inv_val, gaugeFamilyIso_hom_val] using! hc
+  exact gauge_horizontal f (γ s) (γ t)
 
 end GaugeFamily
 

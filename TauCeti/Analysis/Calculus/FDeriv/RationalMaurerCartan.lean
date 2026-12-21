@@ -181,44 +181,8 @@ theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E 
   rw [rationalRightMaurerCartan_apply, hm, rationalRightMaurerCartanCommonDenom_def, map_mul,
     Matrix.smul_apply, smul_eq_mul, hdet, div_eq_inv_mul]
 
-section Frame
-
-variable {F T : Type*} [Field F] [DecidableEq F] {d m : ℕ}
-  (p_c : Fin d → T → F) (P_c : Fin m → T → Matrix ι ι F)
-
-/-- The matrix family obtained by evaluating the quotient of a matrix polynomial by
-a scalar polynomial at the spectral parameter `z`. -/
-def rationalFrame (z : F) (t : T) : Matrix ι ι F :=
-  ((Polynomial.ofFn d (fun k ↦ p_c k t)).eval z)⁻¹ •
-    (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k t))).map (Polynomial.eval z)
-
-@[simp]
-theorem rationalFrame_apply (z : F) (t : T) :
-    rationalFrame p_c P_c z t =
-      ((Polynomial.ofFn d (fun k ↦ p_c k t)).eval z)⁻¹ •
-        (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k t))).map (Polynomial.eval z) :=
-  (rfl)
-
-/-- The evaluated frame as a function of the coefficient parameter. -/
-theorem rationalFrame_eq_inv_smul_sum (z : F) :
-    rationalFrame p_c P_c z = fun t ↦
-      (∑ k : Fin d, p_c k t * z ^ (k : ℕ))⁻¹ • ∑ k : Fin m, z ^ (k : ℕ) • P_c k t := by
-  funext t
-  rw [rationalFrame_apply, Polynomial.eval_ofFn, matPolyEquiv_symm_ofFn_map_eval]
-
-/-- The evaluated matrix is a unit wherever the scalar denominator and determinant
-of the matrix numerator are nonzero. -/
-theorem isUnit_rationalFrame {s : T} {z : F}
-    (hp_ne : (Polynomial.ofFn d (fun k ↦ p_c k s)).eval z ≠ 0)
-    (hP_det : ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map
-      (Polynomial.eval z)).det ≠ 0) : IsUnit (rationalFrame p_c P_c z s) := by
-  rw [rationalFrame_apply, Matrix.isUnit_iff_isUnit_det, Matrix.det_smul, isUnit_iff_ne_zero]
-  exact mul_ne_zero (pow_ne_zero _ (inv_ne_zero hp_ne)) hP_det
-
-end Frame
-
-/-- At fixed spectral parameter the evaluated frame is differentiable wherever the scalar
-denominator is nonzero, even for a singular matrix numerator. -/
+/-- At a fixed spectral parameter `z`, the evaluated frame is differentiable at `s` if all
+coefficients of `p` and `P` are differentiable at `s` and `p(z, s) ≠ 0`. -/
 theorem differentiableAt_rationalFrame {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) {s : E} {z : 𝕜}
     (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
@@ -229,8 +193,9 @@ theorem differentiableAt_rationalFrame {d m : ℕ} (p_c : Fin d → E → 𝕜)
   rw [rationalFrame_eq_inv_smul_sum]
   exact (rightMaurerCartan_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne 0).1
 
-/-- Evaluation of the rational right Maurer–Cartan form agrees with the analytic form
-at points where the denominator and the determinant of the numerator are nonzero. -/
+/-- Evaluation of the rational right Maurer–Cartan form agrees with the analytic form at
+`(z, s)` if all coefficients of `p` and `P` are differentiable at `s`, `p(z, s) ≠ 0`, and
+`det P(z, s) ≠ 0`. -/
 theorem map_eval_rationalRightMaurerCartan_eq
     {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) {s : E} {z : 𝕜}

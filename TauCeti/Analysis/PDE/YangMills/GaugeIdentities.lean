@@ -182,55 +182,54 @@ theorem gaugeAction_gaugeAction (hO : DifferentiableAt 𝕜 O x) (hO' : Differen
   simp only [add_apply, comp_apply, mulLeftRight_apply, mul_sub, sub_mul, mul_assoc]
   abel
 
-variable [HasSummableGeomSeries 𝔸]
-
 /-- **The Leibniz rule for the adjoint action**: `∂ᵥ(Ad(O)B) = Ad(O)∂ᵥB + [O;v, Ad(O)B]`. The
 second term is `[O;v, Ad(O)B]`, not `Ad(O)[O;v, B]` as in Oh–Tataru (2019), Lemma 3.4(3). -/
 theorem fderiv_mul_mul_ringInverse_apply {B : E → 𝔸} (hO : DifferentiableAt 𝕜 O x)
-    (hOx : IsUnit (O x)) (hB : DifferentiableAt 𝕜 B x) (v : E) :
+    (hu : ∀ᶠ y in 𝓝 x, IsUnit (O y)) (hB : DifferentiableAt 𝕜 B x) (v : E) :
     fderiv 𝕜 (fun y ↦ O y * B y * (O y)⁻¹ʳ) x v =
       O x * fderiv 𝕜 B x v * (O x)⁻¹ʳ + ⁅rightMaurerCartan 𝕜 O x v, O x * B x * (O x)⁻¹ʳ⁆ := by
   have h := ((hO.hasFDerivAt.fun_mul' hB.hasFDerivAt).fun_mul'
-    (hO.hasFDerivAt.ringInverse hOx)).fderiv
+    (hO.hasFDerivAt.ringInverse_of_eventually_isUnit hu)).fderiv
   rw [h]
-  simp [Ring.lie_def, mul_assoc, Ring.inverse_mul_cancel_left _ _ hOx]
+  simp [Ring.lie_def, mul_assoc, Ring.inverse_mul_cancel_left _ _ hu.self_of_nhds]
   abel
 
 /-- **Covariance of the covariant derivative**: `D(O·A)(Ad(O)B) = Ad(O)(D(A)B)`. -/
 theorem connectionCovariantDerivative_gaugeAction {B : E → 𝔸} (hO : DifferentiableAt 𝕜 O x)
-    (hOx : IsUnit (O x)) (hB : DifferentiableAt 𝕜 B x) (A : E → E →L[𝕜] 𝔸) :
+    (hu : ∀ᶠ y in 𝓝 x, IsUnit (O y)) (hB : DifferentiableAt 𝕜 B x) (A : E → E →L[𝕜] 𝔸) :
     connectionCovariantDerivative 𝕜 (gaugeAction 𝕜 O A) (fun y ↦ O y * B y * (O y)⁻¹ʳ) x =
       mulLeftRight 𝕜 𝔸 (O x) (O x)⁻¹ʳ ∘L connectionCovariantDerivative 𝕜 A B x := by
   ext v
-  rw [connectionCovariantDerivative_apply, fderiv_mul_mul_ringInverse_apply hO hOx hB]
+  rw [connectionCovariantDerivative_apply, fderiv_mul_mul_ringInverse_apply hO hu hB]
   simp [Ring.lie_def, mul_sub, sub_mul, mul_add, add_mul, mul_assoc,
-    Ring.inverse_mul_cancel_left _ _ hOx]
+    Ring.inverse_mul_cancel_left _ _ hu.self_of_nhds]
   abel
 
 /-- The gauge transform of a differentiable one-form by a map with differentiable derivative and
-invertible value at `x` is differentiable at `x`. -/
+invertible values near `x` is differentiable at `x`. -/
 theorem differentiableAt_gaugeAction {A : E → E →L[𝕜] 𝔸} (hO : DifferentiableAt 𝕜 O x)
-    (hdO : DifferentiableAt 𝕜 (fderiv 𝕜 O) x) (hOx : IsUnit (O x))
+    (hdO : DifferentiableAt 𝕜 (fderiv 𝕜 O) x) (hu : ∀ᶠ y in 𝓝 x, IsUnit (O y))
     (hA : DifferentiableAt 𝕜 A x) : DifferentiableAt 𝕜 (gaugeAction 𝕜 O A) x := by
   unfold gaugeAction
-  refine DifferentiableAt.sub ?_ (hO.rightMaurerCartan hdO
-    (hO.continuousAt.eventually (Units.isOpen.eventually_mem hOx)))
+  refine DifferentiableAt.sub ?_ (hO.rightMaurerCartan hdO hu)
+  have hi := (hO.hasFDerivAt.ringInverse_of_eventually_isUnit hu).differentiableAt
   fun_prop (disch := assumption)
 
 /-- **Curvature transforms by the adjoint action**: `F[O·A] = Ad(O) F[A]`, for a gauge
-transformation `O` that is twice continuously differentiable at `x`. -/
+transformation `O` that is twice continuously differentiable at `x` and unit-valued near `x`. -/
 theorem connectionCurvature_gaugeAction {n : ℕ∞ω} {A : E → E →L[𝕜] 𝔸} (hO : ContDiffAt 𝕜 n O x)
-    (hn : minSmoothness 𝕜 2 ≤ n) (hOx : IsUnit (O x)) (hA : DifferentiableAt 𝕜 A x) (v w : E) :
+    (hn : minSmoothness 𝕜 2 ≤ n) (hu : ∀ᶠ y in 𝓝 x, IsUnit (O y))
+    (hA : DifferentiableAt 𝕜 A x) (v w : E) :
     connectionCurvature 𝕜 (gaugeAction 𝕜 O A) x v w =
       O x * connectionCurvature 𝕜 A x v w * (O x)⁻¹ʳ := by
   have hn2 : (2 : ℕ∞ω) ≤ n := le_minSmoothness.trans hn
   have hO1 : DifferentiableAt 𝕜 O x := hO.differentiableAt (zero_lt_two.trans_le hn2).ne'
-  have hG := differentiableAt_gaugeAction hO1 (hO.hasFDerivAt_fderiv hn2).differentiableAt hOx hA
+  have hG := differentiableAt_gaugeAction hO1 (hO.hasFDerivAt_fderiv hn2).differentiableAt hu hA
   have hfun (u : E) : (fun y ↦ gaugeAction 𝕜 O A y u) =
       fun y ↦ O y * A y u * (O y)⁻¹ʳ - fderiv 𝕜 O y u * (O y)⁻¹ʳ := by
     funext y
     simp
-  have hP := hO1.hasFDerivAt.ringInverse hOx
+  have hP := hO1.hasFDerivAt.ringInverse_of_eventually_isUnit hu
   have hderiv (u : E) :=
     (((hO1.hasFDerivAt.fun_mul' (hA.hasFDerivAt.clm_apply (hasFDerivAt_const u x))).fun_mul'
       hP).fun_sub ((hO.hasFDerivAt_fderiv_apply hn2 u).fun_mul' hP)).fderiv
@@ -238,10 +237,8 @@ theorem connectionCurvature_gaugeAction {n : ℕ∞ω} {A : E → E →L[𝕜] �
     ← fderiv_clm_apply_const_apply hG v w, hfun, hfun, hderiv, hderiv]
   -- The second derivatives of `O` cancel by symmetry; the remaining terms cancel after `O⁻¹ O = 1`.
   simp [hO.isSymmSndFDerivAt hn w v, Ring.lie_def, mul_sub, sub_mul, mul_add, add_mul, mul_assoc,
-    Ring.inverse_mul_cancel_left _ _ hOx]
+    Ring.inverse_mul_cancel_left _ _ hu.self_of_nhds]
   abel
-
-omit [HasSummableGeomSeries 𝔸]
 
 /-- The negative right Maurer–Cartan form has zero curvature for a locally unit-valued
 map of class `minSmoothness 𝕜 2` at `x`. -/
