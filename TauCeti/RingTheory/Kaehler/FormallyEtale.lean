@@ -268,13 +268,15 @@ theorem _root_.RingHom.Etale.etale_quotient_span_range {A W : Type*} [CommRing A
 
 /-- **The common zero locus of étale coordinates is étale over the base.** If `W` is smooth over
 `A` and the differentials of `x : ι → W` form a basis of `Ω[W⁄A]`, then `W ⧸ (x)` is étale over
-`A`. This is the finite presentation case of `Algebra.Extension.formallyEtale_of_cotangentSpaceBasis`. -/
+`A`. This is the finite presentation case of
+`Algebra.Extension.formallyEtale_of_cotangentSpaceBasis`. -/
 theorem etale_quotient_span_range {A W : Type*} [CommRing A] [CommRing W] [Algebra A W]
     [Algebra.Smooth A W] {ι : Type*} {x : ι → W}
     (b : Basis ι W Ω[W⁄A]) (hb : ∀ i, b i = D A W (x i)) :
     Algebra.Etale A (W ⧸ Ideal.span (Set.range x)) := by
   let I := Ideal.span (Set.range x)
-  let P := Algebra.Extension.ofSurjective (Ideal.Quotient.mkₐ A I) (Ideal.Quotient.mkₐ_surjective A I)
+  let P := Algebra.Extension.ofSurjective (Ideal.Quotient.mkₐ A I)
+    (Ideal.Quotient.mkₐ_surjective A I)
   have hker : Ideal.span (Set.range x) = P.ker := by
     exact (Ideal.mk_ker (I := I)).symm
   have : Algebra.FormallySmooth A P.Ring :=
