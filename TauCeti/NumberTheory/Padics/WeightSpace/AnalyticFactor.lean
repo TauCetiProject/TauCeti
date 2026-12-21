@@ -69,6 +69,50 @@ namespace TauCeti.WeightSpace
 variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
   [CompleteSpace K]
 
+omit [CompleteSpace K] in
+/-- The terms `(s choose n) c'ⁿ` have weighted norm at most one at a radius `r ≥ 0` with
+`r ‖c'‖ ≤ r₀` and `‖s‖ r ‖c'‖ ≤ r₀`. -/
+private theorem norm_choose_mul_pow_mul_pow_le_one [CharZero K] {s c' : K} {r : ℝ} (hr : 0 ≤ r)
+    (hrc : r * ‖c'‖ ≤ amiceRadius p 0) (hsrc : ‖s‖ * (r * ‖c'‖) ≤ amiceRadius p 0) (n : ℕ) :
+    ‖Ring.choose s n * c' ^ n‖ * r ^ n ≤ 1 := by
+  have hrc0 : 0 ≤ r * ‖c'‖ := mul_nonneg hr (norm_nonneg c')
+  have hmax : max ‖s‖ 1 * (r * ‖c'‖) ≤ amiceRadius p 0 :=
+    (max_mul_of_nonneg _ _ hrc0).trans_le (max_le hsrc (by rwa [one_mul]))
+  rw [norm_mul, norm_pow, mul_assoc, ← mul_pow, mul_comm ‖c'‖]
+  exact (norm_choose_mul_pow_le s n hrc0).trans
+    (pow_le_one₀ (div_nonneg (mul_nonneg (le_max_of_le_right zero_le_one) hrc0)
+      (amiceRadius_pos 0).le) ((div_le_one (amiceRadius_pos 0)).mpr hmax))
+
+/-- For `a` and `1 + w` within `r₀` of `1`, and small exponents,
+`exp (s log (a (1 + w))) = exp (s log a) exp (s log (1 + w))`. -/
+private theorem exp_mul_log_mul_one_add {s a w : K} (ha : ‖a - 1‖ < amiceRadius p 0)
+    (hw : ‖w‖ < amiceRadius p 0) (hsa : ‖s‖ * ‖a - 1‖ < amiceRadius p 0)
+    (hsw : ‖s‖ * ‖w‖ < amiceRadius p 0) :
+    exp (s * log (a * (1 + w))) = exp (s * log a) * exp (s * log (1 + w)) := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
+  have hw' : ‖1 + w - 1‖ < amiceRadius p 0 := by rwa [add_sub_cancel_left]
+  rw [log_mul_of_norm_sub_one_lt ha hw', mul_add, exp_add_of_norm_lt
+    (by rwa [norm_mul, norm_log_of_norm_sub_one_lt ha])
+    (by rwa [norm_mul, norm_log_of_norm_sub_one_lt hw', add_sub_cancel_left])]
+
+/-- The constant factor `κ(d₁) κ'(1 + u₀)` has norm one. -/
+private theorem norm_apply_mul_analyticExtension_one_add (κ : WeightSpace p K) {h : ℕ}
+    (ht : ‖(κ (padicUnitsGenerator p ^ p ^ h) : K) - 1‖ < amiceRadius p 0) (d₁ : ℤ_[p]ˣ) {u₀ : K}
+    (hu₀ : ‖u₀‖ < amiceRadius p 0)
+    (hu₀t : ‖u₀‖ * ‖(κ (padicUnitsGenerator p ^ p ^ h) : K) - 1‖ <
+      ‖(p : ℚ_[p]) ^ (h + padicUnitsDepth p)‖ * amiceRadius p 0) :
+    ‖(κ d₁ : K) * κ.analyticExtension h (1 + u₀)‖ = 1 := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
+  have hP : 0 < ‖(p : ℚ_[p]) ^ (h + padicUnitsDepth p)‖ :=
+    norm_pos_iff.mpr (pow_ne_zero _ (by exact_mod_cast hp.out.ne_zero))
+  rw [← add_sub_cancel_left 1 u₀] at hu₀ hu₀t
+  have hlt : ‖κ.analyticExtension h (1 + u₀) - 1‖ < 1 :=
+    (norm_analyticExtension_sub_one_le κ ht hu₀ hu₀t).trans_lt <| by
+      rw [div_lt_one hP]
+      exact hu₀t.trans (mul_lt_of_lt_one_right hP (amiceRadius_lt_one 0))
+  rw [norm_mul, ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace κ d₁, one_mul]
+  simpa using norm_one_add_mul_of_norm_lt_one hlt 1
+
 /-- **The factor `κ(d₁) κ'(1 + u₀ + cz / d₁)` as a power series, with radius bounds.** Let `κ` be
 a weight with `‖t‖ < r₀`, where `1 + t = κ(γ ^ (p ^ h)) = κ(exp (pᵐ))` at the unit level
 `m = h + k`. Let `d₁ ∈ ℤ_pˣ`, and let `u₀` satisfy `‖u₀‖ < r₀` and `‖u₀‖ ‖t‖ < ‖pᵐ‖ r₀`. If the
@@ -88,11 +132,9 @@ theorem exists_powerSeries_hasSum_analyticExtension (κ : WeightSpace p K) {h : 
         ((κ d₁ : K) * κ.analyticExtension h (1 + u₀ + c * z / padicIntAlgebraMap p K d₁)) := by
   -- On an empty disc, the constant series `1` qualifies.
   rcases lt_or_ge r 0 with hr | hr
-  · exact ⟨1, fun n ↦ by cases n <;> simp, by simp, fun z hz ↦
-      absurd ((norm_nonneg z).trans hz) (not_le.mpr hr)⟩
+  · exact ⟨1, fun n ↦ by cases n <;> simp, by simp, fun z hz ↦ by linarith [norm_nonneg z]⟩
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
-  have hp0 := amiceRadius_pos (p := p) 0
   have hP : 0 < ‖(p : ℚ_[p]) ^ (h + padicUnitsDepth p)‖ :=
     norm_pos_iff.mpr (pow_ne_zero _ (by exact_mod_cast hp.out.ne_zero))
   set t : K := (κ (padicUnitsGenerator p ^ p ^ h) : K) - 1 with ht_def
@@ -107,37 +149,20 @@ theorem exists_powerSeries_hasSum_analyticExtension (κ : WeightSpace p K) {h : 
   have hext (y : K) : κ.analyticExtension h y = exp (s * log y) := by
     rw [analyticExtension_def, hs_def, smul_mul_assoc, smul_mul_assoc, mul_comm]
   -- `1 + u₀ + cz / d₁ = (1 + u₀)(1 + c'z)` with `c' = c / (d₁ (1 + u₀))`, of norm `‖c‖`.
-  have hu₀1 : ‖u₀‖ < 1 := hu₀.trans (amiceRadius_lt_one 0)
-  have ha : ‖1 + u₀‖ = 1 := by simpa using norm_one_add_mul_of_norm_lt_one hu₀1 1
+  have ha : ‖1 + u₀‖ = 1 := by
+    simpa using norm_one_add_mul_of_norm_lt_one (hu₀.trans (amiceRadius_lt_one 0)) 1
   have ha0 : 1 + u₀ ≠ 0 := norm_ne_zero_iff.mp (by rw [ha]; exact one_ne_zero)
   set c' : K := c / (D * (1 + u₀)) with hc'_def
   have hc' : ‖c'‖ = ‖c‖ := by rw [hc'_def, norm_div, norm_mul, hD, ha, mul_one, div_one]
   have hfac (z : K) : 1 + u₀ + c * z / D = (1 + u₀) * (1 + c' * z) := by
-    rw [hc'_def]
-    field_simp
-  -- The constant factor `κ(d₁) κ'(1 + u₀)` has norm one.
+    rw [hc'_def]; field_simp
   set A : K := (κ d₁ : K) * κ.analyticExtension h (1 + u₀) with hA_def
-  have hA : ‖A‖ = 1 := by
-    have hκ : ‖(κ d₁ : K)‖ = 1 := ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace κ d₁
-    have hu₀' : ‖1 + u₀ - 1‖ < amiceRadius p 0 := by rwa [add_sub_cancel_left]
-    have hu₀t' : ‖1 + u₀ - 1‖ * ‖t‖ < ‖P‖ * amiceRadius p 0 := by rwa [add_sub_cancel_left]
-    have hle := norm_analyticExtension_sub_one_le κ ht hu₀' hu₀t'
-    rw [hA_def, norm_mul, hκ, one_mul]
-    have hlt : ‖κ.analyticExtension h (1 + u₀) - 1‖ < 1 := hle.trans_lt <| by
-      rw [div_lt_one hP]
-      exact hu₀t'.trans (mul_lt_of_lt_one_right hP (amiceRadius_lt_one 0))
-    simpa using norm_one_add_mul_of_norm_lt_one hlt 1
+  have hA : ‖A‖ = 1 := norm_apply_mul_analyticExtension_one_add κ ht d₁ hu₀ hu₀t
   refine ⟨mk fun n ↦ A * (Ring.choose s n * c' ^ n), fun n ↦ ?_, ?_, fun z hz ↦ ?_⟩
-  · -- `‖(s choose n) c'ⁿ‖ rⁿ ≤ (max ‖s‖ 1 · r ‖c‖ / r₀) ^ n ≤ 1`.
-    have hrc0 : 0 ≤ r * ‖c‖ := mul_nonneg hr (norm_nonneg c)
-    have hmax : max ‖s‖ 1 * (r * ‖c‖) ≤ amiceRadius p 0 := by
-      refine (max_mul_of_nonneg _ _ hrc0).trans_le (max_le ?_ (by simpa using hrc.le))
-      rw [hs, div_mul_eq_mul_div, div_le_iff₀ hP]
-      nlinarith [hrct]
-    rw [PowerSeries.coeff_mk, norm_mul, hA, one_mul, norm_mul, norm_pow, hc', mul_assoc, ← mul_pow,
-      mul_comm ‖c‖]
-    exact (norm_choose_mul_pow_le s n hrc0).trans
-      (pow_le_one₀ (by positivity) ((div_le_one hp0).mpr hmax))
+  · rw [PowerSeries.coeff_mk, norm_mul, hA, one_mul]
+    refine norm_choose_mul_pow_mul_pow_le_one hr (by rw [hc']; exact hrc.le) ?_ n
+    rw [hc', hs, div_mul_eq_mul_div, div_le_iff₀ hP]
+    nlinarith [hrct]
   · simp [hA]
   · -- On the disc, the factor is `A · exp (s log (1 + c'z)) = A ∑ₙ (s choose n) (c'z)ⁿ`.
     have hw : ‖c' * z‖ ≤ r * ‖c‖ := by
@@ -146,21 +171,12 @@ theorem exists_powerSeries_hasSum_analyticExtension (κ : WeightSpace p K) {h : 
     have hw0 : ‖c' * z‖ < amiceRadius p 0 := hw.trans_lt hrc
     have hsw : ‖s‖ * ‖c' * z‖ < amiceRadius p 0 := by
       rw [hs, div_mul_eq_mul_div, div_lt_iff₀ hP]
-      calc ‖t‖ * ‖c' * z‖ ≤ r * ‖c‖ * ‖t‖ := by
-            rw [mul_comm]; exact mul_le_mul_of_nonneg_right hw (norm_nonneg t)
-        _ < amiceRadius p 0 * ‖P‖ := by rw [mul_comm (amiceRadius p 0)]; exact hrct
-    have hst : ‖s * log (1 + u₀)‖ < amiceRadius p 0 := by
-      rw [norm_mul, hs, norm_log_of_norm_sub_one_lt (by rwa [add_sub_cancel_left]),
-        add_sub_cancel_left, div_mul_eq_mul_div, div_lt_iff₀ hP, mul_comm ‖t‖, mul_comm _ ‖P‖]
-      exact hu₀t
-    have hsw' : ‖s * log (1 + c' * z)‖ < amiceRadius p 0 := by
-      rwa [norm_mul, norm_log_of_norm_sub_one_lt (by rwa [add_sub_cancel_left]),
-        add_sub_cancel_left]
-    have hval : (κ d₁ : K) * κ.analyticExtension h (1 + u₀ + c * z / D) =
-        A * exp (s * log (1 + c' * z)) := by
-      rw [hfac, hext, hA_def, hext, log_mul_of_norm_sub_one_lt (by rwa [add_sub_cancel_left])
-        (by rwa [add_sub_cancel_left]), mul_add, exp_add_of_norm_lt hst hsw', mul_assoc]
-    rw [hval]
+      nlinarith [mul_le_mul_of_nonneg_left hw (norm_nonneg t)]
+    have hsu : ‖s‖ * ‖1 + u₀ - 1‖ < amiceRadius p 0 := by
+      rw [add_sub_cancel_left, hs, div_mul_eq_mul_div, div_lt_iff₀ hP]
+      linarith
+    rw [hfac, hext, exp_mul_log_mul_one_add (by rwa [add_sub_cancel_left]) hw0 hsu hsw, ← hext,
+      ← mul_assoc, ← hA_def]
     refine ((hasSum_choose_mul_pow_exp_mul_log hw0 hsw).mul_left A).congr_fun fun n ↦ ?_
     rw [PowerSeries.coeff_mk, mul_pow]
     ring

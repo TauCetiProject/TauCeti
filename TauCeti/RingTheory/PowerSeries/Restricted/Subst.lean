@@ -48,6 +48,27 @@ open Filter Topology
 
 namespace PowerSeries
 
+/-- A family on `ℕ × ℕ` tends to zero along the cofinite filter if each row tends to zero and the
+rows `k + 1` are bounded uniformly by a sequence tending to zero. -/
+private theorem tendsto_cofinite_zero_of_rows {E : Type*} [SeminormedAddCommGroup E]
+    {F : ℕ × ℕ → E} {u : ℕ → ℝ} (hu : Tendsto u atTop (𝓝 0)) (hle : ∀ k n, ‖F (k + 1, n)‖ ≤ u k)
+    (hrow : ∀ k, Tendsto (fun n ↦ F (k, n)) cofinite (𝓝 0)) : Tendsto F cofinite (𝓝 0) := by
+  rw [NormedAddGroup.tendsto_nhds_zero]
+  intro ε hε
+  -- Only finitely many rows can carry a term of norm at least `ε`.
+  have hbig : {k | ¬u k < ε}.Finite := by
+    rw [← Nat.cofinite_eq_atTop] at hu
+    exact eventually_cofinite.mp (hu.eventually (gt_mem_nhds hε))
+  have hfin (k : ℕ) : {n | ¬‖F (k, n)‖ < ε}.Finite :=
+    eventually_cofinite.mp (NormedAddGroup.tendsto_nhds_zero.mp (hrow k) ε hε)
+  have hrows := (hbig.image (· + 1)).union (Set.finite_singleton 0)
+  refine eventually_cofinite.mpr <| (hrows.biUnion fun k _ ↦ (hfin k).image (Prod.mk k)).subset
+    fun kn hkn ↦ ?_
+  refine Set.mem_biUnion (x := kn.1) ?_ ⟨kn.2, hkn, rfl⟩
+  rcases kn with ⟨_ | k, n⟩
+  · exact Or.inr rfl
+  · exact Or.inl ⟨k, fun hk ↦ hkn ((hle k n).trans_lt hk), rfl⟩
+
 variable {R A : Type*} [NormedCommRing R] [IsUltrametricDist R] [NormedRing A] [Algebra R A]
   [IsBoundedSMul R A] [IsUltrametricDist A] [CompleteSpace A]
   {f g : R⟦X⟧} {b : A} {c ρ : ℝ}
@@ -87,25 +108,11 @@ theorem IsRestricted.hasSum_coeff_subst_smul_pow (hg0 : HasSubst g) (hg : g.IsRe
   -- Each row tends to zero, since `gᵏ` is restricted at `c`.
   have hrow_tendsto (k : ℕ) : Tendsto (fun n ↦ F (k, n)) cofinite (𝓝 0) := by
     simpa only [hF, smul_zero] using ((hgk k).tendsto_smul_pow hb).const_smul (coeff k f)
-  -- Hence the double family tends to zero: only finitely many rows can carry a large term.
-  have hFt : Tendsto F cofinite (𝓝 0) := by
-    rw [NormedAddGroup.tendsto_nhds_zero]
-    intro ε hε
-    have hbig : {k | ¬M * (‖coeff (k + 1) f‖ * ρ ^ (k + 1)) < ε}.Finite := by
-      have := (((isRestricted_iff' ρ f).mp hf).comp (tendsto_add_atTop_nat 1)).const_mul M
-      rw [mul_zero, ← Nat.cofinite_eq_atTop] at this
-      exact eventually_cofinite.mp (this.eventually (gt_mem_nhds hε))
-    have hfin (k : ℕ) : {n | ¬‖F (k, n)‖ < ε}.Finite :=
-      eventually_cofinite.mp (NormedAddGroup.tendsto_nhds_zero.mp (hrow_tendsto k) ε hε)
-    have hrows := (hbig.image (· + 1)).union (Set.finite_singleton 0)
-    refine eventually_cofinite.mpr <| (hrows.biUnion fun k _ ↦ (hfin k).image (Prod.mk k)).subset
-      fun kn hkn ↦ ?_
-    refine Set.mem_biUnion (x := kn.1) ?_ ⟨kn.2, hkn, rfl⟩
-    rcases kn with ⟨_ | k, n⟩
-    · exact Or.inr rfl
-    · exact Or.inl ⟨k, fun hk ↦ hkn ((hrow_le k n).trans_lt hk), rfl⟩
-  have hFs : HasSum F (∑' kn, F kn) :=
-    (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero hFt).hasSum
+  -- Hence the double family tends to zero, and is summable.
+  have hFs : HasSum F (∑' kn, F kn) := (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
+    (tendsto_cofinite_zero_of_rows (by simpa only [mul_zero, Function.comp_def] using
+      (((isRestricted_iff' ρ f).mp hf).comp (tendsto_add_atTop_nat 1)).const_mul M)
+      hrow_le hrow_tendsto)).hasSum
   -- Summing the row `k` evaluates `gᵏ` at `b`, which is `(g b) ^ k`.
   have h1 : HasSum (fun k ↦ coeff k f • g.evalAt b ^ k) (∑' kn, F kn) := by
     refine hFs.prod_fiberwise fun k ↦ ?_
