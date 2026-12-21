@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.Algebra.Homology.DG.Algebra.Augmentation
+public import TauCeti.Algebra.Homology.DG.Algebra.Connected
 public import TauCeti.Algebra.TrivSqZeroExt.Grading
 
 /-!
@@ -36,6 +37,8 @@ homotopy theory, where `R = M = K[t]` and `D` is differentiation
 ## Main results
 
 * `Derivation.isDGAlgebra_trivSqZeroExtDifferential`: `R ⊕ M` is a differential graded algebra.
+* `Derivation.isCohomologicallyConnected_trivSqZeroExt_iff`: `R ⊕ M` is cohomologically connected
+  exactly when `S → R` is injective and `ker D` consists of scalars.
 * `Derivation.trivSqZeroExtUnitHom_cohomologyMap_bijective_iff`: the unit `S → R ⊕ M` is a
   quasi-isomorphism exactly when `S → R` is injective and `D` is surjective with kernel the
   scalars.
@@ -87,6 +90,25 @@ theorem isDGAlgebra_trivSqZeroExtDifferential :
       have hx₂ : x.snd = 0 := mem_trivSqZeroExtGrading_zero_iff.mp hx
       ext <;> simp [hx₂, mul_comm, add_comm]
     · ext <;> simp [fst_eq_zero_of_mem_trivSqZeroExtGrading hx hp, Units.smul_def]
+
+/-- The differential graded algebra of `D` is cohomologically connected exactly when the
+scalar map `S → R` identifies `S` with the kernel of `D`. -/
+theorem isCohomologicallyConnected_trivSqZeroExt_iff :
+    D.isDGAlgebra_trivSqZeroExtDifferential.IsCohomologicallyConnected ↔
+      Function.Injective (algebraMap S R) ∧ ∀ r, D r = 0 → ∃ s, algebraMap S R s = r := by
+  rw [IsDGAlgebra.isCohomologicallyConnected_iff_of_le_ker _
+    ((trivSqZeroExtGrading_eq_bot_of_neg (by decide)).trans_le bot_le)]
+  simp only [trivSqZeroExtDifferential_apply, algebraMap_eq_inl']
+  constructor
+  · intro h
+    have hker (r : R) (hr : D r = 0) : ∃! s, algebraMap S R s = r := by
+      simpa only [inl_injective.eq_iff] using h (inl r) (by simp) (by simp [hr])
+    exact ⟨fun s t hst ↦ (hker _ (D.map_algebraMap t)).unique hst rfl,
+      fun r hr ↦ (hker r hr).exists⟩
+  · rintro ⟨hinj, hker⟩ x hx hd
+    obtain ⟨s, hs⟩ := hker x.fst (congrArg snd hd)
+    exact (inl_injective.comp hinj).existsUnique_iff_exists.mpr
+      ⟨s, TrivSqZeroExt.ext hs (mem_trivSqZeroExtGrading_zero_iff.mp hx).symm⟩
 
 /-- The augmentation `(r, m) ↦ φ r` of the differential graded algebra `R ⊕ M` of a derivation,
 defined by an `S`-algebra map `φ : R → S`. -/

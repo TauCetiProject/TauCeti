@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.PEquiv
 -- `Module.End`, `Matrix` and `algEquivMatrix` occur in the statement and the body below; this is
 -- also the Mathlib file that `algEquivMatrix` itself lives in.
 public import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -236,6 +237,20 @@ theorem equivFun_list_prod_smul {R : Type*} [CommSemiring R] {M : Type*} [AddCom
     rw [List.map_cons, List.prod_cons, mul_smul, List.map_cons, List.prod_cons,
       ← mulVec_mulVec, ← ih, Units.smul_def, Module.End.smul_def]
     exact (LinearMap.toMatrix_mulVec_repr b b _ _).symm
+
+/-- The matrix of the linear equivalence `b.equiv c e`, which matches the bases `b` and `c` along
+`e`, is the permutation matrix of `e`. Mathlib's `LinearMap.toMatrix_basis_equiv` is the case
+`e = Equiv.refl _`. -/
+theorem toMatrix_basis_equiv_eq_toMatrix_toPEquiv_symm {R M N ι κ : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι]
+    [Finite κ] (b : Module.Basis ι R M) (c : Module.Basis κ R N) (e : ι ≃ κ) :
+    LinearMap.toMatrix b c (b.equiv c e).toLinearMap = e.symm.toPEquiv.toMatrix := by
+  classical
+  apply Matrix.transpose_injective
+  funext j
+  simp only [LinearMap.toMatrix_transpose_apply, LinearEquiv.coe_toLinearMap,
+    Basis.equiv_apply, Basis.repr_self, Finsupp.coe_single,
+    PEquiv.transpose_toMatrix_toPEquiv_apply, Equiv.symm_symm]
 
 end Module.Basis
 
