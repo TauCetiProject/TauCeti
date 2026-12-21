@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Skeleton
-public import Mathlib.GroupTheory.MonoidLocalization.GrothendieckGroup
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.PiZero
 public import TauCeti.CategoryTheory.Monoidal.Action.ActionCategory.KGroup
+public import TauCeti.GroupTheory.MonoidLocalization.GrothendieckGroup
 
 /-!
 # `π₀` of `S⁻¹S` is the Grothendieck group of the monoid of components
@@ -118,18 +118,10 @@ lemma locClass_locInclusion_obj (s : S) :
 /-- Every element of the Grothendieck group is the class of an object of `S⁻¹S`. -/
 lemma locClass_surjective : Function.Surjective (locClass (S := S)) := by
   intro z
-  induction z using Localization.induction_on with | H y => ?_
-  obtain ⟨a, ha⟩ : ∃ a : S, toSkeleton a = y.1 :=
-    ⟨(fromSkeleton S).obj y.1, toSkeleton_fromSkeleton_obj y.1⟩
-  obtain ⟨b, hb⟩ : ∃ b : S, toSkeleton b = (y.2 : Skeleton S) :=
-    ⟨(fromSkeleton S).obj y.2, toSkeleton_fromSkeleton_obj (y.2 : Skeleton S)⟩
-  refine ⟨⟨(a, b)⟩, ?_⟩
-  have hof (m : Skeleton S) : GrothendieckGroup.of m = Localization.mk m 1 :=
-    (Localization.mk_one_eq_monoidOf_mk m).symm
-  rw [locClass_def, ha, hb, hof, hof, GrothendieckGroup.mk_div_mk]
-  congr 1
-  · exact mul_one _
-  · exact Subtype.ext (one_mul _)
+  obtain ⟨a, b, h⟩ := GrothendieckGroup.exists_mul_of_eq_of z
+  exact ⟨⟨((fromSkeleton S).obj a, (fromSkeleton S).obj b)⟩, by
+    rw [locClass_mk, toSkeleton_fromSkeleton_obj, toSkeleton_fromSkeleton_obj, ← h,
+      mul_div_cancel_right]⟩
 
 /-- Objects of `S⁻¹S` with the same class are joined by a zigzag of morphisms. -/
 lemma zigzag_of_locClass_eq {x y : Loc S S} (h : locClass x = locClass y) : Zigzag x y := by
@@ -141,7 +133,10 @@ lemma zigzag_of_locClass_eq {x y : Loc S S} (h : locClass x = locClass y) : Zigz
   have e₁ : Nonempty ((u ⊗ y.of.2) ⊗ x.of.1 ≅ (u ⊗ x.of.2) ⊗ y.of.1) := by
     rw [← toSkeleton_eq_toSkeleton_iff]
     simp only [Skeleton.toSkeleton_tensorObj, hu]
-    rw [mul_assoc, mul_comm (toSkeleton y.of.2), hc, mul_comm (toSkeleton y.of.1), mul_assoc]
+    calc (c : Skeleton S) * toSkeleton y.of.2 * toSkeleton x.of.1
+        = c * (toSkeleton x.of.1 * toSkeleton y.of.2) := by ac_rfl
+      _ = c * (toSkeleton y.of.1 * toSkeleton x.of.2) := hc
+      _ = c * toSkeleton x.of.2 * toSkeleton y.of.1 := by ac_rfl
   have e₂ : Nonempty ((u ⊗ y.of.2) ⊗ x.of.2 ≅ (u ⊗ x.of.2) ⊗ y.of.2) := by
     rw [← toSkeleton_eq_toSkeleton_iff]
     simp only [Skeleton.toSkeleton_tensorObj, mul_right_comm]
@@ -227,9 +222,11 @@ lemma kTheorySpaceZerothHomotopyEquiv_mk_unitVertex :
   (kTheorySpaceZerothHomotopyEquiv_mk_vertex _).trans locClass_tensorUnit
 
 variable (S) in
-/-- **`K₀(S)` is the Grothendieck group.** For a braided monoidal groupoid `S`, the group
-`K₀(S) = π₀(K(S))` corresponds to the Grothendieck group of the monoid of isomorphism classes of
-objects of `S`: the class of the vertex of `(a, b)` corresponds to `[a] / [b]`. -/
+/-- **`K₀(S)` as a set is the Grothendieck group.** For a braided monoidal groupoid `S`, the
+elements of the pointed set `K₀(S) = π₀(K(S))` correspond to the elements of the Grothendieck group
+of the monoid of isomorphism classes of objects of `S`: the class of the vertex of `(a, b)`
+corresponds to `[a] / [b]`. Under this bijection the tensor product and the swap of `S⁻¹S` induce
+multiplication and inversion, by `locClass_tensorObj` and `locClass_locSwap`. -/
 noncomputable def kGroupZeroEquiv : KGroup S 0 ≃ GrothendieckGroup (Skeleton S) :=
   HomotopyGroup.pi0EquivZerothHomotopy.trans (kTheorySpaceZerothHomotopyEquiv S)
 
@@ -240,6 +237,19 @@ lemma kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex (x : Loc S S) :
       locClass x := by
   rw [kGroupZeroEquiv, Equiv.trans_apply, Equiv.apply_symm_apply,
     kTheorySpaceZerothHomotopyEquiv_mk_vertex]
+
+/-- The class `[a] / [b]` corresponds to the class in `K₀(S)` of the vertex of `(a, b)`. -/
+@[simp]
+lemma kGroupZeroEquiv_symm_locClass (x : Loc S S) :
+    (kGroupZeroEquiv S).symm (locClass x) =
+      HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (vertex x)) :=
+  (Equiv.symm_apply_eq _).2 (kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex x).symm
+
+/-- The base point of `K₀(S)`, the class of the constant map at the base point of `K(S)`,
+corresponds to `1`. -/
+lemma kGroupZeroEquiv_mk_const : kGroupZeroEquiv S ⟦GenLoop.const⟧ = 1 :=
+  -- `pi0EquivZerothHomotopy` sends `⟦GenLoop.const⟧` to the path component of the base point.
+  kTheorySpaceZerothHomotopyEquiv_mk_unitVertex
 
 end Groupoid
 
