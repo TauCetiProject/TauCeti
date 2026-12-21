@@ -9,6 +9,8 @@ public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Symmetry
 
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+
 /-!
 # Random norms after multiplication by independent units
 
@@ -26,10 +28,14 @@ Typical choices are a standard real or complex Gaussian law for `g` and the law 
 sign or a uniform phase for `u`. The identity lets estimates for unit coefficients, applied for
 each fixed value of the `zᵢ`, be integrated into estimates for Gaussian coefficients.
 
+The same conditioning identity holds for independent field-symmetric vector summands with
+different laws (`ProbabilityTheory.iIndepFun.eLpNorm_lawNorm_eq_eLpNorm_sum`). It transfers
+deterministic unit-coefficient estimates to sums of independent symmetric vectors.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Springer, 2017, §6.1, pp. 2–8, and §8.1.a, pp. 165–167.
+  Springer, 2017, §6.1, pp. 2–8, §7.1, pp. 66–68, and §8.1.a, pp. 165–167.
 -/
 
 public section
@@ -79,3 +85,51 @@ theorem lawNorm_eq_eLpNorm_lawNorm_smul (hg : TauCeti.SymmetricLaw 𝕜 id g)
   simp only [lawNorm_def, smul_eq_mul, mul_smul]
 
 end MeasureTheory.Measure
+
+namespace ProbabilityTheory.iIndepFun
+
+variable {𝕜 Ω E ι : Type*} [RCLike 𝕜] [MeasurableSpace Ω]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E] [BorelSpace E]
+  [Fintype ι] {μ : Measure Ω} {Z : ι → Ω → E}
+  {u : Measure 𝕜} [IsProbabilityMeasure u] {p : ℝ≥0∞}
+
+/-- Independent field-symmetric summands have the same extended seminorm after inserting
+fresh unimodular coefficients and conditioning on the summands. This includes the essential
+supremum; the coefficients need not themselves have a symmetric law. -/
+theorem eLpNorm_lawNorm_eq_eLpNorm_sum (hi : iIndepFun Z μ)
+    (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
+    (hs : ∀ i, TauCeti.SymmetricLaw 𝕜 (Z i) μ) (hu : ∀ᵐ a ∂u, ‖a‖ = 1) :
+    eLpNorm (fun ω ↦ u.lawNorm p (fun i ↦ Z i ω)) p μ =
+      eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
+  have := hi.isProbabilityMeasure
+  have hF := TauCeti.aestronglyMeasurable_sum_smul_prod
+    (fun i (a : ι → 𝕜) ↦ a i) Z
+    (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable) hZ
+    (μ := Measure.pi fun _ : ι ↦ u)
+  have hsum := Finset.aestronglyMeasurable_fun_sum Finset.univ (fun i _ ↦ hZ i)
+  by_cases hp : p = 0
+  · simp only [hp, Measure.lawNorm_def]
+    rw [eLpNorm_exponent_zero hF.eLpNorm_prod_left, eLpNorm_exponent_zero hsum]
+  have hunit : ∀ᵐ a ∂Measure.pi (fun _ : ι ↦ u), ∀ i, ‖a i‖ = 1 :=
+    ae_all_iff.2 fun i ↦ (measurePreserving_eval (fun _ : ι ↦ u) i).quasiMeasurePreserving.ae hu
+  simp_rw [Measure.lawNorm_def]
+  rw [← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hF,
+    TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hF]
+  -- Strong measurability of the marginals makes summation measurable for their joint law,
+  -- even when the ambient vector space is not second countable.
+  have hsum_map : AEStronglyMeasurable (fun x : ι → E ↦ ∑ i, x i)
+      (μ.map fun ω i ↦ Z i ω) := by
+    rw [hi.map_fun_eq_pi_map (fun i ↦ (hZ i).aemeasurable)]
+    exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      (hZ i).aestronglyMeasurable_id_map.comp_quasiMeasurePreserving
+        (measurePreserving_eval (fun i ↦ μ.map (Z i)) i).quasiMeasurePreserving
+  have heq : (fun a : ι → 𝕜 ↦ eLpNorm (fun ω ↦ ∑ i, a i • Z i ω) p μ) =ᵐ[
+      Measure.pi fun _ : ι ↦ u] fun _ ↦ eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
+    filter_upwards [hunit] with a ha
+    exact ((hi.identDistrib_smul_of_symmetricLaw hs a ha).symm.comp_of_aemeasurable
+      hsum_map.aemeasurable).symm.eLpNorm_eq p
+  rw [eLpNorm_congr_ae heq]
+  simpa using eLpNorm_const (eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ) hp
+    (IsProbabilityMeasure.ne_zero (Measure.pi fun _ : ι ↦ u))
+
+end ProbabilityTheory.iIndepFun
