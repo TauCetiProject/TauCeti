@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.ConjugationHomeomorph
 public import TauCeti.Analysis.Normed.Module.Conjugate
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.Analytic
@@ -13,7 +14,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Tactic.TypeStar
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Determinant
 import TauCeti.Geometry.Manifold.Complex.Orientation.Determinant
 import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
@@ -35,11 +35,14 @@ an orientation-reversing change of marking.
 ## Main declarations
 
 * `OpenPartialHomeomorph.conjugateChart` gives the charts of the conjugate complex atlas.
+* `OpenPartialHomeomorph.conjugateChart_symm_trans` gives the transition between conjugate charts.
+* `OpenPartialHomeomorph.conjugateChart_injective` shows that conjugating charts is injective.
 * `OpenPartialHomeomorph.conjugateChart_mem_atlas_iff` and `TauCeti.Conjugate.mem_atlas_iff`
   characterize membership in the conjugate atlas.
 * `TauCeti.Conjugate.chartAt_eq` gives its preferred charts.
 * `TauCeti.Conjugate.toConjDiffeomorph` is the real smooth identity on points.
-* `TauCeti.Conjugate.mfderiv_toConjDiffeomorph` identifies its real differential.
+* `TauCeti.Conjugate.hasMFDerivAt_toConj` and `TauCeti.Conjugate.mfderiv_toConj` identify the real
+  differential of `TauCeti.Conjugate.toConj`.
 * `TauCeti.Conjugate.pullback_toConjDiffeomorph_ofComplexManifold` identifies the pulled-back
   canonical almost complex structure as the negative of the original.
 * `TauCeti.Conjugate.isOrientationReversingAt_toConjDiffeomorph` shows that this
@@ -72,15 +75,6 @@ def conjugateChart (e : OpenPartialHomeomorph X ℂ) : OpenPartialHomeomorph (Co
   toConjHomeomorph.symm.transOpenPartialHomeomorph
     (e.transHomeomorph Complex.conjCLE.toHomeomorph)
 
-private theorem coe_conjCLE_toHomeomorph : ⇑Complex.conjCLE.toHomeomorph = (conj : ℂ → ℂ) := by
-  simpa only [ContinuousLinearEquiv.coe_toHomeomorph] using
-    funext Complex.conjCLE_apply
-
-private theorem coe_conjCLE_toHomeomorph_symm :
-    ⇑Complex.conjCLE.toHomeomorph.symm = (conj : ℂ → ℂ) := by
-  simpa only [← ContinuousLinearEquiv.toHomeomorph_symm, Complex.conjCLE_symm] using
-    coe_conjCLE_toHomeomorph
-
 @[simp] theorem conjugateChart_source (e : OpenPartialHomeomorph X ℂ) :
     e.conjugateChart.source = ofConj ⁻¹' e.source := by
   simp only [conjugateChart, Homeomorph.transOpenPartialHomeomorph_source,
@@ -89,21 +83,22 @@ private theorem coe_conjCLE_toHomeomorph_symm :
 @[simp] theorem conjugateChart_target (e : OpenPartialHomeomorph X ℂ) :
     e.conjugateChart.target = conj ⁻¹' e.target := by
   simp only [conjugateChart, Homeomorph.transOpenPartialHomeomorph_target,
-    transHomeomorph_target, coe_conjCLE_toHomeomorph_symm]
+    transHomeomorph_target, Complex.coe_conjCLE_toHomeomorph_symm]
 
 @[simp] theorem conjugateChart_apply (e : OpenPartialHomeomorph X ℂ) (x : Conjugate X) :
     e.conjugateChart x = conj (e (ofConj x)) := by
   simp only [conjugateChart, Homeomorph.transOpenPartialHomeomorph_apply,
     transHomeomorph_apply, Function.comp_apply, coe_toConjHomeomorph_symm,
-    coe_conjCLE_toHomeomorph]
+    Complex.coe_conjCLE_toHomeomorph]
 
 @[simp] theorem conjugateChart_symm_apply (e : OpenPartialHomeomorph X ℂ) (z : ℂ) :
     e.conjugateChart.symm z = toConj (e.symm (conj z)) := by
   simp only [conjugateChart, Homeomorph.transOpenPartialHomeomorph_symm_apply,
     transHomeomorph_symm_apply, Homeomorph.symm_symm, Function.comp_apply, coe_toConjHomeomorph,
-    coe_conjCLE_toHomeomorph_symm]
+    Complex.coe_conjCLE_toHomeomorph_symm]
 
-private theorem conjugateChart_injective : Function.Injective (conjugateChart (X := X)) := by
+/-- A conjugated chart determines its original chart. -/
+theorem conjugateChart_injective : Function.Injective (conjugateChart (X := X)) := by
   apply Function.LeftInverse.injective (g := fun c ↦
     (toConjHomeomorph.transOpenPartialHomeomorph c).transHomeomorph
       Complex.conjCLE.toHomeomorph.symm)
@@ -113,7 +108,14 @@ private theorem conjugateChart_injective : Function.Injective (conjugateChart (X
     transHomeomorph_transHomeomorph, Homeomorph.self_trans_symm, transHomeomorph_eq_trans,
     Homeomorph.refl_toOpenPartialHomeomorph, trans_refl]
 
-private theorem conjugateChart_symm_trans (e e' : OpenPartialHomeomorph X ℂ) :
+/-- Two conjugated charts agree exactly when the original charts agree. -/
+@[simp] theorem conjugateChart_inj (e e' : OpenPartialHomeomorph X ℂ) :
+    e.conjugateChart = e'.conjugateChart ↔ e = e' :=
+  conjugateChart_injective.eq_iff
+
+/-- The transition between conjugated charts is complex conjugation on both sides of the
+original transition. -/
+theorem conjugateChart_symm_trans (e e' : OpenPartialHomeomorph X ℂ) :
     e.conjugateChart.symm.trans e'.conjugateChart =
       Complex.conjCLE.toHomeomorph.symm.transOpenPartialHomeomorph
         ((e.symm.trans e').transHomeomorph Complex.conjCLE.toHomeomorph) := by
@@ -164,13 +166,13 @@ instance [IsManifold 𝓘(ℂ) 1 X] : IsManifold 𝓘(ℂ) ω (Conjugate X) := b
     Function.comp_id, preimage_id_eq, range_id, inter_univ, mem_atlas_iff]
   rintro _ _ ⟨e, he, rfl⟩ ⟨e', he', rfl⟩
   apply DifferentiableOn.contDiffOn _ (open_source _)
-  rw [conjugateChart_symm_trans]
+  rw [e.conjugateChart_symm_trans e']
   intro z hz
   simp only [Homeomorph.transOpenPartialHomeomorph_source, transHomeomorph_source,
-    coe_conjCLE_toHomeomorph_symm, mem_preimage] at hz
+    Complex.coe_conjCLE_toHomeomorph_symm, mem_preimage] at hz
   apply DifferentiableAt.differentiableWithinAt
   rw [Homeomorph.transOpenPartialHomeomorph_apply, transHomeomorph_apply,
-    coe_conjCLE_toHomeomorph, coe_conjCLE_toHomeomorph_symm, Function.comp_assoc,
+    Complex.coe_conjCLE_toHomeomorph, Complex.coe_conjCLE_toHomeomorph_symm, Function.comp_assoc,
     differentiableAt_conj_conj_iff]
   exact (contDiffAt_of_mem_contDiffGroupoid
     ((contDiffGroupoid 1 𝓘(ℂ)).compatible he he') hz).differentiableAt one_ne_zero
@@ -197,10 +199,10 @@ def toConjDiffeomorph : X ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ Conjugate X
   rw [← Diffeomorph.coe_toHomeomorph_symm, toConjDiffeomorph_toHomeomorph,
     coe_toConjHomeomorph_symm]
 
-private theorem writtenInExtChartAt_toConjDiffeomorph_eventuallyEq_conj (x : X) :
-    writtenInExtChartAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) x (toConjDiffeomorph X)
+private theorem writtenInExtChartAt_toConj_eventuallyEq_conj (x : X) :
+    writtenInExtChartAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) x (toConj : X → Conjugate X)
       =ᶠ[𝓝 (extChartAt 𝓘(ℝ, ℂ) x x)] (Complex.conjCLE : ℂ →L[ℝ] ℂ) := by
-  simp only [coe_toConjDiffeomorph, writtenInExtChartAt, extChartAt_coe, extChartAt_coe_symm,
+  simp only [writtenInExtChartAt, extChartAt_coe, extChartAt_coe_symm,
     modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, Function.comp_id, Function.id_comp,
     chartAt_eq, ofConj_toConj]
   filter_upwards [(chartAt ℂ x).eventually_right_inverse (mem_chart_target ℂ x)] with z hz
@@ -209,20 +211,20 @@ private theorem writtenInExtChartAt_toConjDiffeomorph_eventuallyEq_conj (x : X) 
 
 /-- In the preferred charts, the real differential of the identity to the conjugate surface is
 complex conjugation. -/
-theorem hasMFDerivAt_toConjDiffeomorph (x : X) :
-    HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (toConjDiffeomorph X) x
+theorem hasMFDerivAt_toConj (x : X) :
+    HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (toConj : X → Conjugate X) x
       (Complex.conjCLE : ℂ →L[ℝ] ℂ) := by
   refine ContinuousAt.hasMFDerivAt_of_writtenInExtChartAt_eventuallyEq
-    (toConjDiffeomorph X).continuous.continuousAt _ ?_
+    continuous_toConj.continuousAt _ ?_
   rw [ModelWithCorners.range_eq_univ, nhdsWithin_univ]
-  exact writtenInExtChartAt_toConjDiffeomorph_eventuallyEq_conj x
+  exact writtenInExtChartAt_toConj_eventuallyEq_conj x
 
 /-- The real manifold derivative of the identity to the conjugate surface is complex conjugation
 in the preferred charts. -/
-@[simp]
-theorem mfderiv_toConjDiffeomorph (x : X) :
-    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (toConjDiffeomorph X) x = (Complex.conjCLE : ℂ →L[ℝ] ℂ) :=
-  (hasMFDerivAt_toConjDiffeomorph x).mfderiv
+@[simp] theorem mfderiv_toConj (x : X) :
+    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (toConj : X → Conjugate X) x =
+      (Complex.conjCLE : ℂ →L[ℝ] ℂ) :=
+  (hasMFDerivAt_toConj x).mfderiv
 
 section AlmostComplex
 
@@ -240,7 +242,8 @@ theorem pullback_toConjDiffeomorph_ofComplexManifold :
   intro x v
   rw [SmoothAlmostComplexStructure.pullback_apply, SmoothAlmostComplexStructure.neg_apply,
     SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace,
-    SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace, mfderiv_toConjDiffeomorph]
+    SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace, coe_toConjDiffeomorph,
+    mfderiv_toConj]
   -- Both tangent spaces are definitionally `ℂ`. Use model-space instances for the inverse.
   let w : ℂ := v
   change (Complex.conjCLE : ℂ →L[ℝ] ℂ).inverse
@@ -256,7 +259,7 @@ theorem isOrientationReversingAt_toConjDiffeomorph [IsManifold 𝓘(ℂ) 1 X] (x
     (complexManifoldOrientation ℂ X).IsOrientationReversingAt
       (complexManifoldOrientation ℂ (Conjugate X)) (toConjDiffeomorph X) x := by
   rw [isOrientationReversingAt_complexManifoldOrientation_iff_det_neg,
-    mfderiv_toConjDiffeomorph]
+    coe_toConjDiffeomorph, mfderiv_toConj]
   -- Read the determinant on `ℂ`, the definitional type of the tangent space.
   change (Complex.conjCLE : ℂ →L[ℝ] ℂ).det < 0
   rw [Complex.det_conjCLE]
