@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 public import Mathlib.Data.Sym.NatCard
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 public import TauCeti.RingTheory.MvPolynomial.Finrank
+import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.Data.Sym.Card
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.MvPolynomial.Monomial
@@ -436,10 +437,11 @@ theorem equivMvPolynomial_finsuppBasis_symm_X (j : J) (a : ι) :
           (SymmetricAlgebra.equivMvPolynomial_ι_apply
             (Finsupp.basis fun _ : J => c) ⟨j, k⟩)).symm
   rw [MvPolynomial.rename_X, Equiv.sigmaEquivProd_symm_apply,
-    equivMvPolynomial_symm_eq_aeval, MvPolynomial.aeval_X,
-    ← SymmetricAlgebra.equivMvPolynomial_ι, Finsupp.coe_basis, toMatrixLinearForm]
+    SymmetricAlgebra.equivMvPolynomial_symm_X, Finsupp.coe_basis, toMatrixLinearForm]
   dsimp only
-  exact (LinearMap.congr_fun hf (b a)).symm
+  simpa only [f, LinearMap.comp_apply, Finsupp.lsingle_apply,
+    AlgHom.toLinearMap_apply, AlgEquiv.toLinearMap_apply] using
+      (LinearMap.congr_fun hf (b a)).symm
 
 /-- The Finsupp basis comparison on every polynomial is evaluation at the new linear forms. -/
 theorem equivMvPolynomial_finsuppBasis_symm_eq_aeval (p : MvPolynomial (J × ι) R) :
@@ -448,17 +450,11 @@ theorem equivMvPolynomial_finsuppBasis_symm_eq_aeval (p : MvPolynomial (J × ι)
         ((SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : J => b)).symm
           (MvPolynomial.rename (Equiv.sigmaEquivProd J ι).symm p))) =
       MvPolynomial.aeval (toMatrixLinearForm b c) p := by
-  let f := ((MvPolynomial.rename (Equiv.sigmaEquivProd J κ)).comp
-    (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : J => c)).toAlgHom).comp
-      ((SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : J => b)).symm.toAlgHom.comp
-        (MvPolynomial.rename (Equiv.sigmaEquivProd J ι).symm))
-  have hf := MvPolynomial.aeval_unique f
-  have hg : f ∘ MvPolynomial.X = toMatrixLinearForm b c := by
-    funext z
-    rcases z with ⟨j, a⟩
-    simpa only [f, Function.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using
-      equivMvPolynomial_finsuppBasis_symm_X b c j a
-  rw [hg] at hf
-  simpa only [f, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using AlgHom.congr_fun hf p
+  rw [equivMvPolynomial_symm_eq_aeval, MvPolynomial.rename_aeval, MvPolynomial.aeval_rename]
+  congr 2
+  funext ⟨j, a⟩
+  simpa only [equivMvPolynomial_symm_eq_aeval, MvPolynomial.rename_X,
+    MvPolynomial.aeval_X, Function.comp_apply] using
+    equivMvPolynomial_finsuppBasis_symm_X b c j a
 
 end Module.Basis
