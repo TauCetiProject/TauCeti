@@ -92,19 +92,20 @@ theorem exists_maximalSpectrumToSpa_mem_rationalSubset
   let w := quotientLift v.supp (v := v) le_rfl
   have hcont := (isContinuous_def w).mp (((mem_spa_iff _ v).mp hspa).1.quotientLift v.supp le_rfl)
   have hcomp : comap (Ideal.Quotient.mk v.supp) w = v := comap_quotientLift _ _
-  rw [← hcomp, comap_vle, map_zero] at hs
+  rw [← hcomp, comap_vle, map_zero, ← Ideal.Quotient.mkₐ_eq_mk K] at hs
   have hws : w.valuation (π s) ≠ 0 := fun h ↦ hs (by rw [← valuation_le_iff, map_zero]; exact h.le)
   let f := T.equivFin.symm.asEmbedding
   have hB : IsTopologicallyFiniteType (algebraMap K (A ⧸ v.supp)) := hA.quotientMk _
   obtain ⟨y, hy⟩ := hB.rationalDomain_nonempty_of_isContinuous (g := π s) (f := π ∘ f)
     hcont hws fun i ↦ by
       have ht := hle _ (T.equivFin.symm i).property
-      rw [← hcomp, comap_vle] at ht
+      rw [← hcomp, comap_vle, ← Ideal.Quotient.mkₐ_eq_mk K] at ht
+      rw [Function.comp_apply, Equiv.asEmbedding_apply]
       exact (valuation_le_iff w _ _).mpr ht
   have hQ := ((isAffinoidAlgebra_iff K A).mpr hA.exists_surjective_algHom).quotient v.supp
   refine ⟨hQ.maximalSpectrumComap π y, ?_, ?_⟩
   · rw [IsAffinoidAlgebra.maximalSpectrumComap_asIdeal]
-    exact (Ideal.mk_ker (I := v.supp)).ge.trans (Ideal.ker_le_comap _)
+    exact (Ideal.Quotient.mkₐ_ker K v.supp).ge.trans (Ideal.ker_le_comap _)
   · rw [← hQ.preimage_maximalSpectrumComap_rationalDomain π s f,
       ← preimage_maximalSpectrumToSpa_rationalSubset hA (T := T)
         T.equivFin.symm.asEmbedding_range s] at hy
