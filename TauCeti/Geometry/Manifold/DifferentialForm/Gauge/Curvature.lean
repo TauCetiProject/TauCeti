@@ -59,6 +59,7 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
   `da` to the curvature.
 * `TauCeti.mapCoeff_gaugeCurvature`, `TauCeti.mpullback_gaugeCurvature`: naturality of the
   curvature in the coefficients and under pullback.
+* `TauCeti.gaugeCurvature_mpullback_eq_zero`: pullbacks of flat forms are flat.
 * `TauCeti.mpullback_gaugeCurvature_apply_pair`: the same under pullback along a map which is
   only `C²` at a point.
 * `TauCeti.mapCoeff_gaugeCovariantDeriv`, `TauCeti.mpullback_gaugeCovariantDeriv`: naturality of
@@ -323,6 +324,16 @@ theorem mpullback_gaugeCurvature {E' H' M' : Type*} [NormedAddCommGroup E'] [Nor
     SmoothForm.mextDerivₗ_mpullback]
   -- The wedge has degree `1 + 1`, which `SmoothForm.mpullback_wedgeWith` states explicitly.
   exact congrArg (_ + (2 : ℝ)⁻¹ • ·) (SmoothForm.mpullback_wedgeWith β f hf A A)
+
+variable {β} in
+/-- **Pullbacks of flat forms are flat.** For a smooth map `f`, if `F_A = 0` then
+`F_(f^* A) = 0`. -/
+theorem gaugeCurvature_mpullback_eq_zero {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] [IsManifold I' 2 M'] {f : M' → M} (hf : ContMDiff I' I ∞ f)
+    {A : SmoothForm I M 𝔨 1} (hA : gaugeCurvature β A = 0) :
+    gaugeCurvature β (SmoothForm.mpullback f hf A) = 0 := by
+  rw [← mpullback_gaugeCurvature, hA, map_zero]
 
 /-- **The covariant derivative is natural in the coefficients.** If a coefficient map `L : 𝔨 → 𝔩`
 intertwines the brackets, it carries `d_A ξ` to `d_(L ∘ A) (L ∘ ξ)`. -/

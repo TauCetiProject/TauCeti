@@ -38,6 +38,9 @@ it is continuous and left invariant under `Γ_S`.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.exists_norm_le_of_isCompact`: the
+  kernel of a target-bounded datum is bounded on the translates by rational points of a compact
+  set.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.thetaIntegral_omega`: over `Γ_T \ G(t)`,
   `I(ω (k, k') φ)(g) = I(φ)(g k)`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.exists_linearMap_eq_thetaIntegral`: a linear map of the
@@ -53,7 +56,10 @@ in `src/Lib/Weil/DualPair/ThetaIntegrals.lean` of leanprover-community/riemann-h
 `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended
 from https://github.com/lsernau/grh-lean). There the kernel is the one of a pair of hermitian
 spaces and target-boundedness quantifies over its characters; here the kernel is any theta kernel,
-and the measure is a parameter.
+and the measure is a parameter. The bound on compact sets modulo rational points
+(`TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.exists_norm_le_of_isCompact`) follows the
+bound in `New.Exchange.integral_thetaIntegral_lineRadical` in
+`src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same repository and revision.
 -/
 
 public section
@@ -105,6 +111,21 @@ theorem IsTargetBounded.smul {φ : X} (hφ : Θ.IsTargetBounded φ) (c : ℂ) :
   refine ⟨‖c‖ • m, hm.const_smul ‖c‖, fun g h ↦ ?_⟩
   rw [map_smul, map_smul, norm_smul, Pi.smul_apply, smul_eq_mul]
   exact mul_le_mul_of_nonneg_left (hb g h) (norm_nonneg c)
+
+variable {Θ} in
+/-- **Target-bounded kernels are bounded on compact sets modulo rational points.** For a
+target-bounded datum `φ` and a compact set `K ⊆ G(s)`, there is `C` with `‖θ (ω (g, h) φ)‖ ≤ C`
+for all `h ∈ G(t)` and all `g ∈ G(s)` that a rational point of `S` moves into `K`. -/
+theorem IsTargetBounded.exists_norm_le_of_isCompact {φ : X} (hφ : Θ.IsTargetBounded φ)
+    {K : Set (adelicUnitaryGroup E s)} (hK : IsCompact K) :
+    ∃ C : ℝ, ∀ γ ∈ S.rationalPoints, ∀ g, γ * g ∈ K → ∀ h, ‖Θ.θ (Θ.ω (g, h) φ)‖ ≤ C := by
+  obtain ⟨m, hm, hb⟩ := hφ
+  obtain ⟨C, hC₀, A, hC⟩ := hm.exists_nonneg
+  obtain ⟨H, hH⟩ := S.exists_height_le_of_isCompact hK
+  refine ⟨C * H ^ A, fun γ hγ g hg h ↦ ?_⟩
+  rw [← Θ.theta_omega_rationalPoints_mul hγ]
+  exact ((hb _ h).trans (Real.le_norm_self _)).trans ((hC _).trans
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (S.height_pos _).le (hH _ hg) A) hC₀))
 
 /-- The subspace of target-bounded data. -/
 def targetBounded : Submodule ℂ X where
@@ -224,23 +245,19 @@ variable {Θ} in
 continuous and left invariant under the rational points of `S`. -/
 theorem IsTargetBounded.isAutomorphicFunction_thetaIntegral {φ : X}
     (hφ : Θ.IsTargetBounded φ) : S.IsAutomorphicFunction (Θ.thetaIntegral ν φ) := by
-  obtain ⟨m, hm, hb⟩ := hφ
-  obtain ⟨C, hC₀, A, hC⟩ := hm.exists_nonneg
   have : LocallyCompactSpace (adelicUnitaryGroup E s) :=
     (adelicUnitaryGroup.isClosedEmbedding_toMatrixProd (E := E) s).locallyCompactSpace
   refine ⟨continuous_iff_continuousAt.2 fun g₀ ↦ ?_, fun γ hγ g ↦ ?_⟩
-  · -- On a compact neighbourhood `K` of `g₀` the height is bounded by some `H`, so the kernel is
-    -- dominated by the constant `C * H ^ A`, integrable for the finite measure `ν`.
+  · -- On a compact neighbourhood `K` of `g₀` the kernel is dominated by a constant, integrable
+    -- for the finite measure `ν`.
     obtain ⟨K, hK, hK₀⟩ := exists_compact_mem_nhds g₀
-    obtain ⟨H, hH⟩ := S.exists_height_le_of_isCompact hK
-    refine continuousAt_of_dominated (bound := fun _ ↦ C * H ^ A)
+    obtain ⟨C, hC⟩ := hφ.exists_norm_le_of_isCompact hK
+    refine continuousAt_of_dominated (bound := fun _ ↦ C)
       (.of_forall fun g ↦
         (by fun_prop : Continuous fun h ↦ Θ.θ (Θ.ω (g, h) φ)).aestronglyMeasurable)
       (eventually_of_mem hK₀ fun g hg ↦ .of_forall fun h ↦
-        ((hb g h).trans (Real.le_norm_self _)).trans ((hC g).trans ?_))
+        hC 1 (one_mem _) g (by rwa [one_mul]) h)
       (integrable_const _) (.of_forall fun h ↦ by fun_prop)
-    have hpos := (S.height_pos g).le
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hpos (hH g hg) A) hC₀
   · simp only [thetaIntegral_def, Θ.theta_omega_rationalPoints_mul hγ]
 
 end Finite

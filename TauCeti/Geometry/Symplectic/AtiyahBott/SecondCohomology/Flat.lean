@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Frame
+import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Localization
-import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Basic
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.LocalFrame
 
 /-!
 # Duality `H²_A ≃ (H⁰_A)*` for a curvature fixed by the adjoint action over a closed surface
@@ -56,7 +56,7 @@ local parallel frames of `ad P`, and reduces to real forms through them:
   is exact as soon as `f = db` for a one-form `b` supported in `U`, that is, as soon as
   `∫_Σ f = 0` (`TauCeti.exists_mextDeriv_eq_of_tsupport_subset_of_integralTopForm_eq_zero`). So
   `λ [(π^* f) ζ_v] = (∫_Σ f) κ(w, v)` for a vector `w` of the Lie algebra depending only on the
-  chart (the private `ParallelChart.exists_forall_apply_mk_baseFormSMul_eq`).
+  chart (`TauCeti.PrincipalBundle.exists_forall_apply_baseFormSMul_eq`).
 * **Gluing.** On the overlap of two charts the parallel sections `ζ_w` and `ζ'_{w'}` that these
   vectors define agree: both are parallel, so it suffices to compare them at one point, which a bump
   form concentrated near that point does through `λ`. A partition of unity glues them into one
@@ -172,42 +172,6 @@ private theorem baseFormSMul_mem_range (hA : IsConnectionForm A) (C : ParallelCh
   rw [hA.adCovariantExtDeriv_baseFormSMul hβ b (C.Z v) fun x hx ↦ C.parallel v x (hbU hx)]
   exact congrArg (baseFormSMul · (C.Z v)) (Subtype.ext (by rw [mextDerivₗ_apply, hdb]))
 
-/-- **The local form of a functional on `H²_A`.** Over a parallel chart, a linear functional `λ` on
-`H²_A` sends the class of `(π^* f) ζ_v`, for a real two-form `f` supported in the chart, to
-`(∫ f) κ(w, v)`, for a vector `w` of the Lie algebra depending only on `λ` and the chart. -/
-private theorem exists_forall_apply_mk_baseFormSMul_eq (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
-    (hA : IsConnectionForm A) (C : ParallelChart A β) (l : Module.Dual ℝ (adCohomologyTwo hβ hA)) :
-    ∃ w : EG, ∀ (v : EG) (f : SmoothForm IB B ℝ 2),
-      tsupport (α := EB [⋀^Fin 2]→L[ℝ] ℝ) f.val ⊆ C.U →
-        l (adCohomologyTwo.mk hβ hA (baseFormSMul f (C.Z v))) =
-          integralTopForm o f.val * κ w v := by
-  -- A form `θ` of integral one supported in the chart.
-  obtain ⟨θ, hθU, hθ⟩ := exists_compactlySupportedClosedForms_integralTopForm_eq_one o (C.Φ 0)
-    (C.U.isOpen.mem_nhds (C.Φ 0).property)
-  set θ' : SmoothForm IB B ℝ 2 := θ.val
-  -- The functional `v ↦ λ [(π^* θ) ζ_v]` is `κ(w, ·)` for some `w`.
-  let φ : Module.Dual ℝ EG := l ∘ₗ adCohomologyTwo.mk hβ hA ∘ₗ baseFormSMulₗ θ' ∘ₗ C.Z
-  have hN : κ.toBilinForm.Nondegenerate := .ofSeparatingLeft hκ'
-  set w := (κ.toBilinForm.toDual hN).symm φ
-  have hw (v : EG) : κ w v = l (adCohomologyTwo.mk hβ hA (baseFormSMul θ' (C.Z v))) := by
-    rw [← baseFormSMulₗ_apply]
-    exact (ContinuousLinearMap.toBilinForm_apply κ w v).symm.trans
-      (LinearMap.BilinForm.apply_toDual_symm_apply (B := κ.toBilinForm) φ v)
-  refine ⟨w, fun v f hfU ↦ ?_⟩
-  -- The form `f - (∫ f) θ` has integral zero, so its product with `ζ_v` is exact.
-  have hex := baseFormSMul_mem_range o hβ hA C v (f := f - integralTopForm o f.val • θ')
-    (by
-      rw [Submodule.coe_sub, Submodule.coe_smul]
-      exact (tsupport_sub _ _).trans (union_subset hfU
-        ((RoughForm.tsupport_smul_subset _ _).trans hθU))) (by
-      rw [← SmoothForm.integralTopFormₗ_apply, map_sub, map_smul, SmoothForm.integralTopFormₗ_apply,
-        SmoothForm.integralTopFormₗ_apply, hθ, smul_eq_mul, mul_one, sub_self])
-  obtain ⟨b, hb⟩ := hex
-  have hmk := (adCohomologyTwo.mk_eq_zero_iff hβ hA _).2 ⟨b, hb⟩
-  rw [← baseFormSMulₗ_apply, LinearMap.map_sub₂, LinearMap.map_smul₂, baseFormSMulₗ_apply,
-    baseFormSMulₗ_apply, map_sub, map_smul, sub_eq_zero] at hmk
-  rw [hmk, map_smul, hw, smul_eq_mul]
-
 omit [CompactSpace B] in
 include hκ in
 /-- **Compatibility of the local forms.** On the overlap of two parallel charts of a connection
@@ -253,20 +217,13 @@ private theorem apply_eq_apply (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA
         x' = 0 := by
     rw [Submodule.coe_sub, map_sub, Submodule.coe_sub, Pi.sub_apply, C.parallel v x' hx'.1,
       C'.parallel u x' hx'.2, sub_self]
-  obtain ⟨O, hO, hOζ⟩ :=
-    (hA.eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_forall_adjoint hβ hF
-      (mem_adTensorialForms.1 ζ.property) (C.U ⊓ C'.U).isOpen hζd ⟨hx, hx'⟩
-      (by rw [hζval, hv, hu, sub_self])).exists_mem
-  -- A form `θ` of integral one supported near `π x`, in both charts.
-  obtain ⟨θ, hθU, hθ⟩ := exists_compactlySupportedClosedForms_integralTopForm_eq_one o (proj G P x)
-    (inter_mem hO (inter_mem (C.U.isOpen.mem_nhds hx) (C'.U.isOpen.mem_nhds hx')))
-  have heq : baseFormSMul θ.val (C.Z v) = baseFormSMul θ.val (C'.Z u) :=
-    baseFormSMul_eq_of_forall_mem_tsupport fun x' h ↦
-      sub_eq_zero.1 ((hζval x').symm.trans (hOζ _ (hθU h).1 x' rfl))
-  have h := (hw v θ.val fun b hb ↦ (hθU hb).2.1).symm.trans
-    ((congrArg (fun η ↦ l (adCohomologyTwo.mk hβ hA η)) heq).trans
-      (hw' u θ.val fun b hb ↦ (hθU hb).2.2))
-  rw [hθ, one_mul, one_mul] at h
+  have hO := hA.eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_forall_adjoint hβ hF
+    (mem_adTensorialForms.1 ζ.property) (C.U ⊓ C'.U).isOpen hζd ⟨hx, hx'⟩
+    (by rw [hζval, hv, hu, sub_self])
+  -- So the local formulas give `κ(w, v) = κ(w', u)`.
+  have h := eq_of_forall_apply_baseFormSMul_eq o (l ∘ₗ adCohomologyTwo.mk hβ hA) C.U.isOpen
+    C'.U.isOpen (hw v) (hw' u) hx hx'
+    (hO.mono fun b hb y hy ↦ sub_eq_zero.1 ((hζval y).symm.trans (hb y hy)))
   -- Through the frames, `κ(ζ_w(x), y) = κ(w, v)` and `κ(ζ'_{w'}(x), y) = κ(w', u)`.
   have e₁ : κ ((C.Z w : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) y =
       κ w v := by
@@ -282,47 +239,6 @@ end ParallelChart
 
 namespace adCohomologyTwo
 
-omit [IG.Boundaryless] [FiniteDimensional ℝ EG] [CompactSpace B] [FiniteDimensional ℝ EB]
-  [T2Space B] in
-include hκ in
-/-- **Frame expansion.** In the frame `Ad(g) e_j` of a basis `e`, with `κ(e'_j, ·)` the coordinate
-functionals of `e`, a vector `y` is `Σ_j κ(y, Ad(g) e'_j) Ad(g) e_j`. -/
-private theorem sum_apply_smul_adjoint_eq {n : ℕ} (e : Basis (Fin n) ℝ EG) {e' : Fin n → EG}
-    (hκs : ∀ u v, κ u v = κ v u) (he' : ∀ j z, κ (e' j) z = e.coord j z) (g : G) (y : EG) :
-    ∑ j, κ y (Lie.adjointContinuousLinearMap (I := IG) g (e' j)) •
-      Lie.adjointContinuousLinearMap (I := IG) g (e j) = y := by
-  set y' : EG := Lie.adjointContinuousLinearMap (I := IG) g⁻¹ y
-  have hy : Lie.adjointContinuousLinearMap (I := IG) g y' = y :=
-    Lie.adjointContinuousLinearMap_adjointContinuousLinearMap_inv (I := IG) g y
-  have hcoef (j : Fin n) :
-      κ y (Lie.adjointContinuousLinearMap (I := IG) g (e' j)) = e.repr y' j := by
-    rw [← hy]
-    exact (hκ g y' (e' j)).trans ((hκs _ _).trans ((he' j y').trans (e.coord_apply j y')))
-  simp_rw [hcoef]
-  set adg : EG →L[ℝ] EG := Lie.adjointContinuousLinearMap (I := IG) g
-  have key : ∑ j, e.repr y' j • adg (e j) = adg y' := by
-    conv_rhs => rw [← e.sum_repr y']
-    rw [map_sum]
-    simp only [map_smul]
-  exact key.trans hy
-
-omit [CompactSpace B] [FiniteDimensional ℝ EB] [T2Space B] [IB.Boundaryless] [IG.Boundaryless]
-  [FiniteDimensional ℝ EG] in
-/-- The section `Σ_i ρ_i ζ_i` of the adjoint bundle, for functions `ρ_i` on the base, takes the
-value `Σ_i ρ_i(π x) ζ_i(x)` at `x`. -/
-private theorem sum_baseFormSMul_ofFunction_apply {ι : Type*} [Fintype ι]
-    (ρ : ι → C^∞⟮IB, B; 𝓘(ℝ), ℝ⟯) (ζ : ι → adTensorialForms G P IB IG 0)
-    (x : ManifoldTotalSpace G P) :
-    ((∑ i, baseFormSMul (SmoothForm.ofFunction (ρ i)) (ζ i) : adTensorialForms G P IB IG 0) :
-      SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
-      ∑ i, ρ i (proj G P x) •
-        (ζ i : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
-  have h := map_sum (evalAdTensorialForms IB IG x)
-    (fun i ↦ baseFormSMul (SmoothForm.ofFunction (ρ i)) (ζ i)) Finset.univ
-  simp only [evalAdTensorialForms_apply, baseFormSMul_apply, SmoothForm.coe_ofFunction,
-    RoughForm.ofFunction_apply] at h
-  exact h
-
 omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] [IB.Boundaryless] in
 /-- **Gluing.** Frame sections `ζ^i_{w_i}` of parallel charts covering the base, which agree on the
 overlaps, glue through a subordinate partition of unity to a parallel section of `ad P` equal to
@@ -337,112 +253,19 @@ private theorem exists_mem_ker_forall_apply_eq (hA : IsConnectionForm A) {ι : T
     ∃ ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA), ∀ i x, proj G P x ∈ (C i).U →
       (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
         ((C i).Z (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
-  classical
   have := Fintype.ofFinite ι
-  set ξ : adTensorialForms G P IB IG 0 :=
-    ∑ i, baseFormSMul (SmoothForm.ofFunction (ρ i)) ((C i).Z (w i))
-  have hloc (i : ι) (x : ManifoldTotalSpace G P) (hx : proj G P x ∈ (C i).U) :
-      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
-        ((C i).Z (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
-    rw [sum_baseFormSMul_ofFunction_apply]
-    exact ρ.sum_smul_eq_of_forall_eq (mem_univ _) fun j h ↦
-      hcompat j i x (hρ j (subset_tsupport _ h)) hx
-  refine ⟨ξ, (mem_ker_adCovariantDeriv_iff hβ hA).2 (Subtype.ext (funext fun x ↦ ?_)), hloc⟩
+  -- Near every point over a chart, the glued section `Σ_i ρ_i ζ^i_{w_i}` is the frame section.
+  have hev {i : ι} {x : ManifoldTotalSpace G P} (hx : proj G P x ∈ (C i).U) :=
+    eventually_sum_baseFormSMul_ofFunction_val_eq ρ hρ (fun i ↦ (C i).Z (w i)) hcompat
+      (C i).U.isOpen hx
+  refine ⟨_, (mem_ker_adCovariantDeriv_iff hβ hA).2 (Subtype.ext (funext fun x ↦ ?_)),
+    fun i x hx ↦ DFunLike.congr_fun (hev hx).self_of_nhds 0⟩
   obtain ⟨i, hi⟩ := hcover (proj G P x)
-  -- Near `x` the section `ξ` is `ζ^i_{w_i}`, which is parallel at `x`.
-  have hev : ∀ᶠ y in 𝓝 x, (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val y =
-      ((C i).Z (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val y := by
-    filter_upwards [((C i).U.isOpen.preimage
-      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous).mem_nhds hi] with y hy
-    refine ContinuousAlternatingMap.ext fun v ↦ ?_
-    rw [show v = 0 from Subsingleton.elim _ _]
-    exact hloc i y hy
+  -- Near `x` the glued section is `ζ^i_{w_i}`, which is parallel at `x`.
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
-  rw [gaugeCovariantDeriv_val, mextDeriv_congr_of_eventuallyEq hev, hev.self_of_nhds,
+  rw [gaugeCovariantDeriv_val, mextDeriv_congr_of_eventuallyEq (hev hi), (hev hi).self_of_nhds,
     ← gaugeCovariantDeriv_val, (C i).parallel (w i) x hi, SmoothBundleForm.val_zero_apply,
     zero_apply]
-
-omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] [FiniteDimensional ℝ EG] in
-include hκ in
-/-- **Decomposition in parallel frames.** With a partition of unity `ρ_i` subordinate to parallel
-charts, a basis `e_j` of the Lie algebra and vectors `e'_j` with `κ(e'_j, ·)` the coordinate
-functionals, every tensorial two-form is `c = Σ_i Σ_j (π^* (ρ_i κ(c, ζ^i_{e'_j}))) ζ^i_{e_j}`. -/
-private theorem eq_sum_sum_baseFormSMul (hκs : ∀ u v, κ u v = κ v u) {ι : Type*} [Fintype ι]
-    (C : ι → ParallelChart A β) (ρ : SmoothPartitionOfUnity ι IB B)
-    (hρ : ρ.IsSubordinate fun i ↦ ((C i).U : Set B)) {n : ℕ} (e : Basis (Fin n) ℝ EG)
-    {e' : Fin n → EG} (he' : ∀ j z, κ (e' j) z = e.coord j z) (c : adTensorialForms G P IB IG 2) :
-    c = ∑ i, ∑ j, baseFormSMul (SmoothForm.funSMulₗ (ρ i)
-      (adPairing κ hκ c ((C i).Z (e' j)) : SmoothForm IB B ℝ 2)) ((C i).Z (e j)) := by
-  refine adTensorialForms_ext fun x v ↦ ?_
-  -- Evaluation at `(x, v)` is linear.
-  let ev : adTensorialForms G P IB IG 2 →ₗ[ℝ] EG :=
-    { toFun := fun η ↦ (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2).val x v
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  -- The right side is `ev` applied to the sum, by definition of `ev`.
-  change _ = ev _
-  simp only [map_sum]
-  have hval (i : ι) (j : Fin n) : ev (baseFormSMul (SmoothForm.funSMulₗ (ρ i)
-      (adPairing κ hκ c ((C i).Z (e' j)) : SmoothForm IB B ℝ 2)) ((C i).Z (e j))) =
-      ρ i (proj G P x) • (κ ((c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2).val x v)
-        (((C i).Z (e' j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) •
-          ((C i).Z (e j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) := by
-    simp only [ev, LinearMap.coe_mk, AddHom.coe_mk, baseFormSMul_apply, SmoothForm.coe_funSMulₗ]
-    rw [smul_apply, adPairing_apply_mfderiv, SmoothForm.wedgeWith_apply_zero_right, smul_assoc]
-  simp only [hval, ← Finset.smul_sum]
-  refine (ρ.sum_smul_eq_of_forall_eq (mem_univ _) fun i h ↦ ?_).symm
-  obtain ⟨g, hg⟩ := (C i).frame x (hρ i (subset_tsupport _ h))
-  simp only [hg]
-  exact sum_apply_smul_adjoint_eq hκ e hκs he' g _
-
-omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] [FiniteDimensional ℝ EG] in
-/-- **The pairing with the glued section.** If a section `ξ` of `ad P` is `ζ^i_{w_i}` over every
-parallel chart, then `κ(c, ξ) = Σ_i Σ_j κ(w_i, e_j) ρ_i κ(c, ζ^i_{e'_j})`. -/
-private theorem adPairing_eq_sum_sum {ι : Type*}
-    [Fintype ι] (C : ι → ParallelChart A β) (ρ : SmoothPartitionOfUnity ι IB B)
-    (hρ : ρ.IsSubordinate fun i ↦ ((C i).U : Set B)) {n : ℕ} (e : Basis (Fin n) ℝ EG)
-    {e' : Basis (Fin n) ℝ EG} (he' : ∀ z j, e'.repr z j = κ z (e j)) (w : ι → EG)
-    {ξ : adTensorialForms G P IB IG 0}
-    (hξ : ∀ i x, proj G P x ∈ (C i).U →
-      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
-        ((C i).Z (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0)
-    (c : adTensorialForms G P IB IG 2) :
-    (adPairing κ hκ c ξ : SmoothForm IB B ℝ 2) = ∑ i, ∑ j, κ (w i) (e j) •
-      SmoothForm.funSMulₗ (ρ i) (adPairing κ hκ c ((C i).Z (e' j)) : SmoothForm IB B ℝ 2) := by
-  refine SmoothBundleForm.ext fun b u ↦ ?_
-  -- Lift the base point and the tangent vectors to the total space.
-  obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
-  choose v hv using fun k ↦ (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv
-    (by simp) x (u k)
-  rw [show u = fun k ↦ mfderiv (IB.prod IG) IB (proj G P) x (v k) from funext fun k ↦ (hv k).symm]
-  let ev : SmoothForm IB B ℝ 2 →ₗ[ℝ] ℝ :=
-    { toFun := fun φ ↦ φ.val (proj G P x) fun k ↦ mfderiv (IB.prod IG) IB (proj G P) x (v k)
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  -- Both sides are `ev` applied to a form, by definition of `ev`.
-  change ev _ = ev _
-  set y := (c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2).val x v
-  have hp (ζ : adTensorialForms G P IB IG 0) : ev (adPairing κ hκ c ζ : SmoothForm IB B ℝ 2) =
-      κ y ((ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) :=
-    (adPairing_apply_mfderiv x v).trans (SmoothForm.wedgeWith_apply_zero_right _ _ _ x v)
-  have hf (i : ι) (φ : SmoothForm IB B ℝ 2) :
-      ev (SmoothForm.funSMulₗ (ρ i) φ) = ρ i (proj G P x) * ev φ := by
-    simp only [ev, LinearMap.coe_mk, AddHom.coe_mk, SmoothForm.coe_funSMulₗ, smul_apply,
-      smul_eq_mul]
-  simp only [map_sum, map_smul, hf, hp, smul_eq_mul]
-  -- Over each chart, `ξ = ζ^i_{w_i} = Σ_j κ(w_i, e_j) ζ^i_{e'_j}`.
-  have hξi (i : ι) (h : ρ i (proj G P x) ≠ 0) : ∑ j, κ (w i) (e j) * κ y
-      (((C i).Z (e' j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) =
-      κ y ((ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) := by
-    have hZ : (C i).Z (w i) = ∑ j, κ (w i) (e j) • (C i).Z (e' j) := by
-      conv_lhs => rw [← e'.sum_repr (w i)]
-      rw [map_sum]
-      simp only [map_smul, he']
-    rw [hξ i x (hρ i (subset_tsupport _ h)), ← evalAdTensorialForms_apply, hZ, map_sum]
-    simp only [map_smul, evalAdTensorialForms_apply, map_sum, smul_eq_mul]
-  refine (ρ.sum_smul_eq_of_forall_eq (mem_univ _) hξi).symm.trans ?_
-  simp only [smul_eq_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- **Every functional on `H²_A` is integration against a parallel section.** For a connection
 form `A` over a closed oriented surface whose curvature takes values fixed by the adjoint action,
@@ -456,7 +279,6 @@ theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
     (l : Module.Dual ℝ (adCohomologyTwo hβ hA)) :
     ∃ ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA), ∀ c : adTensorialForms G P IB IG 2,
       l (mk hβ hA c) = integralTopForm o (adPairing κ hκ c ξ).val := by
-  classical
   -- Finitely many parallel charts cover the base; a subordinate partition of unity.
   have hC (b : B) : ∃ C : ParallelChart A β, b ∈ C.U :=
     (exists_parallelChart hβ hA hF b univ_mem).imp fun _ h ↦ h.1
@@ -470,35 +292,21 @@ theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
     (fun i : t ↦ ((C i).U : Set B)) (fun i ↦ (C i).U.isOpen)
     (fun b _ ↦ mem_iUnion.2 (hcover b))
   -- The local forms of `l`, and the parallel section they glue to.
-  choose w hw using fun i : t ↦ (C i).exists_forall_apply_mk_baseFormSMul_eq o hβ hκ' hA l
+  choose w hw using fun i : t ↦ exists_forall_apply_baseFormSMul_eq o hκ' (C i).U.isOpen
+    ⟨i, hbC i⟩ (C i).Z (l ∘ₗ mk hβ hA) fun v f hfU h0 ↦ by
+      rw [LinearMap.comp_apply,
+        (mk_eq_zero_iff hβ hA _).2 ((C i).baseFormSMul_mem_range o hβ hA v hfU h0), map_zero]
   obtain ⟨ξ, hξ, hξU⟩ := exists_mem_ker_forall_apply_eq hβ hA (fun i : t ↦ C i) hcover ρ hρ w
     fun i j x hi hj ↦ (C i).apply_eq_apply hκ o hβ hκ' hA hF (C j) l (hw i) (hw j) hi hj
   refine ⟨ξ, hξ, fun c ↦ ?_⟩
-  -- Decompose `c` in the parallel frames, with a basis `e` and its `κ`-dual vectors `e'`.
-  let e := Module.finBasis ℝ EG
+  -- Over each chart `c` expands in the parallel frame, with a basis and its `κ`-dual basis.
   have hN : κ.toBilinForm.Nondegenerate := .ofSeparatingLeft hκ'
-  let e' := κ.toBilinForm.dualBasis hN e
-  have he' (j : Fin (finrank ℝ EG)) (z : EG) : κ (e' j) z = e.coord j z := by
-    have h : κ.toBilinForm (e' j) = e.coord j := e.ext fun k ↦ by
-      rw [LinearMap.BilinForm.apply_dualBasis_left, Basis.coord_apply, Basis.repr_self,
-        Finsupp.single_apply]
-      exact if_congr eq_comm rfl rfl
-    exact LinearMap.congr_fun h z
-  have hdec := eq_sum_sum_baseFormSMul hκ hκs (fun i : t ↦ C i) ρ hρ e he' c
-  have hpair := adPairing_eq_sum_sum hκ (fun i : t ↦ C i) ρ hρ e
-    (fun z j ↦ LinearMap.BilinForm.dualBasis_repr_apply hN e z j) w hξU c
-  calc l (mk hβ hA c)
-      = ∑ i : t, ∑ j, l (mk hβ hA (baseFormSMul (SmoothForm.funSMulₗ (ρ i)
-          (adPairing κ hκ c ((C i).Z (e' j)) : SmoothForm IB B ℝ 2)) ((C i).Z (e j)))) := by
-        conv_lhs => rw [hdec]
-        simp only [map_sum]
-    _ = ∑ i : t, ∑ j, integralTopForm o (SmoothForm.funSMulₗ (ρ i)
-          (adPairing κ hκ c ((C i).Z (e' j)) : SmoothForm IB B ℝ 2)).val * κ (w i) (e j) :=
-        Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
-          hw i (e j) _ ((SmoothForm.tsupport_funSMulₗ_subset_left _ _).trans (hρ i))
-    _ = integralTopForm o (adPairing κ hκ c ξ).val := by
-        rw [← SmoothForm.integralTopFormₗ_apply, hpair]
-        simp only [map_sum, map_smul, SmoothForm.integralTopFormₗ_apply, smul_eq_mul, mul_comm, e']
+  refine (apply_eq_integralTopFormₗ_adPairing hκ o ρ hρ (fun i : t ↦ (C i).Z) hN
+    (Module.finBasis ℝ EG) w hξU (l ∘ₗ mk hβ hA) hw c fun i x hx v ↦ ?_).trans
+      (SmoothForm.integralTopFormₗ_apply _ _)
+  obtain ⟨g, hg⟩ := (C i).frame x hx
+  simp only [hg]
+  exact Lie.sum_apply_adjointContinuousLinearMap_dualBasis_smul_eq hκ hκs hN _ g _
 
 /-- **Injectivity of the pairing for a curvature fixed by the adjoint action.** For a connection
 form over a closed oriented surface whose curvature takes values fixed by the adjoint action, for
