@@ -117,6 +117,12 @@ theorem ker_evalOne :
   · rintro ⟨a, rfl⟩
     simp [map_mul, map_sub]
 
+/-- An element is a multiple of the parameter minus one exactly when it vanishes at one. -/
+theorem mem_span_tInv_sub_one_iff {f : I.extendedReesAlgebra} :
+    f ∈ Ideal.span {tInv I - 1} ↔ evalOne I f = 0 := by
+  rw [← ker_evalOne, RingHom.mem_ker]
+  rfl
+
 /-- The coordinate ring of the deformation fibre over one is the original ring. -/
 noncomputable def quotientSpanTInvSubOneEquiv :
     (I.extendedReesAlgebra ⧸ Ideal.span {tInv I - 1}) ≃ₐ[R] R :=
@@ -128,13 +134,11 @@ noncomputable def quotientSpanTInvSubOneEquiv :
 theorem quotientSpanTInvSubOneEquiv_mk (f : I.extendedReesAlgebra) :
     quotientSpanTInvSubOneEquiv I (Ideal.Quotient.mk _ f) = evalOne I f := (rfl)
 
-/-- The inverse fibre identification sends each scalar to its constant class. -/
+/-- The inverse fibre identification sends scalars to the algebra map. -/
 @[simp]
 theorem quotientSpanTInvSubOneEquiv_symm_apply (r : R) :
     (quotientSpanTInvSubOneEquiv I).symm r =
-      Ideal.Quotient.mk _ (algebraMap R I.extendedReesAlgebra r) := by
-  apply (quotientSpanTInvSubOneEquiv I).injective
-  rw [AlgEquiv.apply_symm_apply, quotientSpanTInvSubOneEquiv_mk, AlgHom.commutes,
-    Algebra.algebraMap_self, RingHom.id_apply]
+      algebraMap R (I.extendedReesAlgebra ⧸ Ideal.span {tInv I - 1}) r :=
+  (quotientSpanTInvSubOneEquiv I).symm.commutes r
 
 end Ideal.extendedReesAlgebra
