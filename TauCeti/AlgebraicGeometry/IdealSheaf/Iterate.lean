@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.CategoryTheory.Endomorphism.Power
+import TauCeti.Topology.Sets.Closeds
 
 /-!
 # Products of successive pullbacks of an ideal sheaf
@@ -76,22 +77,22 @@ theorem compl_support_iterIdeal_succ' (I : X.IdealSheafData) (σ : X ⟶ X) (n :
       I.support.compl ⊓ σ ⁻¹ᵁ (iterIdeal I σ n).support.compl := by
   rw [iterIdeal_succ', compl_support_mul, compl_support_comap]
 
-private theorem compl_support_top : (⊤ : X.IdealSheafData).support.compl = ⊤ := by
-  rw [support_top]
-  -- Complement sends the bottom closed set to the bottom of the order-dual opens.
-  exact (TopologicalSpace.Closeds.complOrderIso X).map_bot
-
 /-- A point belongs to the iterated pole complement if its images under the powers
 `σ^k` for `0 ≤ k < n` all belong to the original pole complement. -/
-@[simp]
 theorem mem_compl_support_iterIdeal (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) (x : X) :
     x ∈ (iterIdeal I σ n).support.compl ↔
       ∀ k < n, ((End.of σ) ^ k).asHom x ∈ I.support.compl := by
   induction n with
-  | zero => rw [iterIdeal_zero, compl_support_top]; simp
+  | zero => rw [iterIdeal_zero, support_top, TopologicalSpace.Closeds.compl_bot]; simp
   | succ n ih =>
     rw [compl_support_iterIdeal_succ, TopologicalSpace.Opens.mem_inf, ih,
       Nat.forall_lt_succ_right, Scheme.Hom.mem_preimage]
+
+/-- A point avoids the support of an iterated ideal exactly when each of its first `n` images
+avoids the original support. -/
+@[simp] theorem notMem_support_iterIdeal (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) (x : X) :
+    x ∉ (iterIdeal I σ n).support ↔ ∀ k < n, ((End.of σ) ^ k).asHom x ∉ I.support := by
+  simpa only [TopologicalSpace.Closeds.mem_compl] using mem_compl_support_iterIdeal I σ n x
 
 /-- Enlarging the open complement is preserved by `iterIdeal`. -/
 theorem compl_support_iterIdeal_mono (σ : X ⟶ X) {I' I : X.IdealSheafData}
@@ -118,7 +119,7 @@ theorem compl_support_le_compl_support_iterIdeal_of_invariant {σ : X ⟶ X} {I 
     (hinv : I.support.compl ≤ σ ⁻¹ᵁ I.support.compl) (n : ℕ) :
     I.support.compl ≤ (iterIdeal I σ n).support.compl := by
   induction n with
-  | zero => rw [iterIdeal_zero, compl_support_top]; exact le_top
+  | zero => rw [iterIdeal_zero, support_top, TopologicalSpace.Closeds.compl_bot]; exact le_top
   | succ n ih =>
     rw [compl_support_iterIdeal_succ']
     exact le_inf le_rfl (hinv.trans (σ.preimage_mono ih))
