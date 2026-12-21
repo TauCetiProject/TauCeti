@@ -335,6 +335,7 @@ private lemma not_isSeparator_pair [Finite V] [G.LocallyFinite]
     (exists_isFragment_of_isSeparator hsep)
   have hA : IsFragment G A := hAmin.prop
   have hmin : ∀ S, IsFragment G S → #A ≤ #S := fun S hS ↦ hAmin.le hS
+  -- an atom has at least two vertices (degree ≥ 3)
   have hA2 : 2 ≤ #A := by
     by_contra hlt
     have hA1 : #A = 1 := by
@@ -345,11 +346,12 @@ private lemma not_isSeparator_pair [Finite V] [G.LocallyFinite]
     rw [← card_neighborFinset_eq_degree, ← G.vertexBoundary_singleton a] at h1
     have h2' := hA.2.1
     omega
-  set T_A := G.vertexBoundary A
+  set T_A := G.vertexBoundary A with hT_A
   obtain ⟨z₀, hz₀⟩ := hA.2.2
   have hTA_pos : 2 ≤ #T_A := h2.le_card_vertexBoundary hA.1 (mem_compl.1 hz₀)
   obtain ⟨u₀, hu₀⟩ : T_A.Nonempty := Finset.card_pos.1 (by omega)
   obtain ⟨a₀, ha₀⟩ := hA.1
+  -- translate A onto a boundary vertex to get a second atom B
   obtain ⟨φ, hφ⟩ := isVertexTransitive_iff.1 hvt a₀ u₀
   let B : Finset V := A.image φ
   have hB : IsFragment G B := isFragment_image_iso φ hA
@@ -357,6 +359,7 @@ private lemma not_isSeparator_pair [Finite V] [G.LocallyFinite]
   have hu₀B : u₀ ∈ B := mem_image.2 ⟨a₀, ha₀, hφ⟩
   have hBA : B ≠ A := fun h ↦ (mem_vertexBoundary.1 hu₀).1 (h ▸ hu₀B)
   have hAB_disj : Disjoint A B := disjoint_of_isAtom h2 hA hmin hB hBcard hBA
+  -- B = ∂A and A = ∂B
   have hB_sub_TA : B ⊆ T_A := atom_subset_vertexBoundary h2 hA hmin hA2 hB hBcard hAB_disj hu₀ hu₀B
   have hTA2 : #T_A ≤ 2 := hA.2.1
   have hTA_eq_B : T_A = B := (Finset.eq_of_subset_of_card_le hB_sub_TA (by omega)).symm
@@ -367,12 +370,13 @@ private lemma not_isSeparator_pair [Finite V] [G.LocallyFinite]
     (hBcard ▸ hA2) hA hBcard.symm hAB_disj.symm ha₁B ha₁A
   have hTB_eq_A : G.vertexBoundary B = A :=
     (Finset.eq_of_subset_of_card_le hA_sub_TB (by have := hB.2.1; omega)).symm
+  -- so A ∪ B is closed under adjacency, contradicting connectivity
   have hz₀AB : z₀ ∉ A ∪ B := hTA_eq_B ▸ mem_compl.1 hz₀
   obtain ⟨p⟩ := hG a₀ z₀
   obtain ⟨w, -, hw⟩ := p.exists_mem_vertexBoundary (mem_union_left _ ha₀) hz₀AB
   obtain ⟨hwAB, t, htAB, htw⟩ := mem_vertexBoundary.1 hw
   rcases mem_union.1 htAB with htA | htB
-  · exact G.not_adj_of_notMem_union_vertexBoundary htA (by change w ∉ A ∪ T_A; rwa [hTA_eq_B]) htw
+  · exact G.not_adj_of_notMem_union_vertexBoundary htA (by rwa [← hT_A, hTA_eq_B]) htw
   · exact G.not_adj_of_notMem_union_vertexBoundary htB (by rwa [hTB_eq_A, union_comm]) htw
 
 /-- A connected finite vertex-transitive graph of degree at least three is `3`-vertex-connected.
