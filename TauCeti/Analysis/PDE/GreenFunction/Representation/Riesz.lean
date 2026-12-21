@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Subharmonic
 public import TauCeti.Analysis.PDE.GreenFunction.Superharmonic
 public import TauCeti.Analysis.PDE.PoissonIntegral.Subharmonic
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # The Riesz representation on a ball holds at every point
@@ -171,13 +172,8 @@ private theorem ESubharmonicOn.map_ball_ne_top_and_ae_eq {Ω : Opens (EuclideanS
         ∫ z in ball c R, rescaledBallGreenKernel n c R y z ∂ν.map (↑) : ℝ) : EReal) := by
   have he : MeasurableEmbedding ((↑) : Ω → EuclideanSpace ℝ (Fin n)) :=
     .subtypeVal Ω.isOpen.measurableSet
-  refine ⟨?_, ?_⟩
-  · -- The preimage of the closed ball in `Ω` is compact, so it has finite `ν`-measure.
-    have hK : IsCompact (((↑) : Ω → EuclideanSpace ℝ (Fin n)) ⁻¹' closedBall c R) :=
-      Topology.IsInducing.subtypeVal.isCompact_preimage' (isCompact_closedBall c R)
-        (by rwa [Subtype.range_coe])
-    rw [he.map_apply]
-    exact ((measure_mono (preimage_mono ball_subset_closedBall)).trans_lt hK.measure_lt_top).ne
+  refine ⟨((measure_mono ball_subset_closedBall).trans_lt
+    ((isCompact_closedBall c R).measure_map_subtypeVal_lt_top hΩ ν)).ne, ?_⟩
   rw [← ae_restrict_iff' measurableSet_ball]
   filter_upwards [hu.ae_eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel
     (by omega) (by omega) hfin huν hΩ] with y hy
