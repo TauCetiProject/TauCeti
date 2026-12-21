@@ -167,24 +167,6 @@ theorem IsGosperForm.sub_eq {p q a b c x : K[X]} (hG : IsGosperForm p q a b c)
   rw [div_sub_div _ _ hck' hck, div_eq_iff (mul_ne_zero hck' hck)]
   linear_combination x.eval ((k : K) + 1) * key + c.eval ((k : K) + 1) * t k * hxk
 
-/-- A polynomial identity behind the completeness of Gosper's algorithm. Let `t` have infinitely
-many nonzero values and satisfy `p(k) t(k + 1) = q(k) t(k)`, and let its antidifference `z` be the
-rational multiple `v(k) z(k) = u(k) t(k)`. Then `q v u(X + 1) = p v(X + 1) (u + v)`. -/
-private theorem mul_comp_eq_of_fwdDiff_eq [CharZero K] {p q u v : K[X]} {z : ℕ → K}
-    (ht : ∀ k : ℕ, p.eval (k : K) * t (k + 1) = q.eval (k : K) * t k)
-    (ht₀ : ∃ᶠ k : ℕ in atTop, t k ≠ 0) (hzt : Δ_[1] z = t)
-    (huv : ∀ k : ℕ, v.eval (k : K) * z k = u.eval (k : K) * t k) :
-    q * v * u.comp (X + 1) = p * v.comp (X + 1) * (u + v) := by
-  rw [← sub_eq_zero]
-  refine eq_zero_of_eventually_eval_natCast_mul_eq_zero ht₀ (.of_forall fun k ↦ ?_)
-  have hk : z (k + 1) - z k = t k := by simp [← hzt, fwdDiff]
-  have h₁ := huv (k + 1)
-  push_cast at h₁
-  simp only [eval_sub, eval_mul, eval_add, eval_comp, eval_X, eval_one]
-  linear_combination (-(v.eval (k : K)) * u.eval ((k : K) + 1)) * ht k -
-    p.eval (k : K) * v.eval (k : K) * h₁ + p.eval (k : K) * v.eval ((k : K) + 1) * huv k +
-    p.eval (k : K) * v.eval (k : K) * v.eval ((k : K) + 1) * hk
-
 /-- The rational solution `x = f / g` of Gosper's equation in the completeness proof. If
 `b c v(X + 1) (u + v) = a c(X + 1) v u(X + 1)` with `b, v ≠ 0`, and `f / g` is
 `c u / (b(X - 1) v)`, that is, `c u g = b(X - 1) v f`, then `x = f / g` solves Gosper's equation in
@@ -229,9 +211,18 @@ private theorem IsGosperForm.exists_gosperOp_eq_of_isGosperSummable [CharZero K]
   -- `z = (u / v) t`, and `x = c u / (b(X - 1) v)` is a rational solution, hence a polynomial
   obtain ⟨z, hz, hzt⟩ := hs
   obtain ⟨u, v, hv, huv⟩ := hz.exists_eval_mul_eq_eval_mul hzt ht₀
+  -- `t` also satisfies the shift relation `v(k) u(k + 1) t(k + 1) = v(k + 1) (u(k) + v(k)) t(k)`
+  have h' : ∀ k : ℕ, (v * u.comp (X + 1)).eval (k : K) * t (k + 1) =
+      (v.comp (X + 1) * (u + v)).eval (k : K) * t k := fun k ↦ by
+    have hk : z (k + 1) - z k = t k := by simp [← hzt, fwdDiff]
+    have h₁ := huv (k + 1)
+    push_cast at h₁
+    simp only [eval_mul, eval_add, eval_comp, eval_X, eval_one]
+    linear_combination -v.eval (k : K) * h₁ + v.eval (k : K) * v.eval ((k : K) + 1) * hk +
+      v.eval ((k : K) + 1) * huv k
   have hI : b * c * v.comp (X + 1) * (u + v) = a * c.comp (X + 1) * v * u.comp (X + 1) := by
     apply mul_left_cancel₀ hp
-    linear_combination -(b * c) * mul_comp_eq_of_fwdDiff_eq ht ht₀ hzt huv +
+    linear_combination b * c * mul_eq_mul_of_shift_relation ht₀ (.of_forall ht) (.of_forall h') +
       v * u.comp (X + 1) * hqp
   have hD : b.comp (X - 1) * v ≠ 0 := by
     refine mul_ne_zero ?_ hv
