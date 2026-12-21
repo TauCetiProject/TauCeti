@@ -46,6 +46,11 @@ differentials is needed: an unbounded acyclic complex of flat objects need not b
 K-flat. K-flat resolutions of unbounded complexes are constructed in
 `TauCeti.Algebra.Homology.Monoidal.KFlat.Resolution`.
 
+The totalized tensor product of K-flat complexes `P` and `Q` is K-flat when the coproduct
+preservation conditions for the associator hold for `P`, `Q` and each test complex.
+In particular, iterated tensor products of K-flat models in the monoidal category of
+cochain complexes need no further K-flat resolutions of the intermediate products.
+
 ## Main results
 
 * `CochainComplex.isKFlat_of_homotopyEquiv`, `CochainComplex.isKFlat_shift_iff`: invariance
@@ -67,6 +72,8 @@ K-flat. K-flat resolutions of unbounded complexes are constructed in
 * `CochainComplex.isKFlat_of_d_eq_zero`: complexes with zero differentials and flat terms are
   K-flat.
 * `CochainComplex.isKFlat_tensorUnit'`: the monoidal unit `𝟙_ (CochainComplex C ℤ)` is K-flat.
+* `CochainComplex.isKFlat_tensorObj`, `CochainComplex.isKFlat_tensor`: closure under totalized
+  tensor products.
 
 The tensor factor containing the K-flat complex is placed on the left. In a symmetric
 monoidal category this is the usual K-flat condition, with the two factors interchanged
@@ -428,5 +435,25 @@ instance isKFlat_tensorUnit' : (𝟙_ (CochainComplex C ℤ)).IsKFlat :=
   ⟨fun A hA i ↦ (hA i).of_iso (λ_ A).symm⟩
 
 end TensorUnit
+
+/-- The totalized tensor product of K-flat complexes `P` and `Q` is K-flat if, for each complex
+`A`, tensoring on the right by each term of `A` preserves the coproducts defining `tensorObj P Q`
+and tensoring on the left by each term of `P` preserves those defining `tensorObj Q A`. -/
+instance isKFlat_tensorObj (P Q : CochainComplex C ℤ) [P.IsKFlat] [Q.IsKFlat]
+    [∀ A, HasGoodTensor₁₂ P Q A] [∀ A, HasGoodTensor₂₃ P Q A] :
+    IsKFlat (tensorObj P Q) where
+  acyclic_tensor A hA i :=
+    (IsKFlat.acyclic_tensor (K := P) _ (IsKFlat.acyclic_tensor (K := Q) A hA) i).of_iso
+      (HomologicalComplex.associator P Q A).symm
+
+/-- In the monoidal category of cochain complexes, the tensor product of two K-flat complexes
+is K-flat without any boundedness or braiding assumption. -/
+instance isKFlat_tensor {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C]
+    [MonoidalPreadditive C]
+    [∀ (X Y : GradedObject ℤ C), GradedObject.HasTensor X Y]
+    [∀ (X Y Z : GradedObject ℤ C), GradedObject.HasGoodTensor₁₂Tensor X Y Z]
+    [∀ (X Y Z : GradedObject ℤ C), GradedObject.HasGoodTensorTensor₂₃ X Y Z]
+    (P Q : CochainComplex C ℤ) [P.IsKFlat] [Q.IsKFlat] : (P ⊗ Q).IsKFlat :=
+  inferInstanceAs (IsKFlat (HomologicalComplex.tensorObj P Q))
 
 end CochainComplex

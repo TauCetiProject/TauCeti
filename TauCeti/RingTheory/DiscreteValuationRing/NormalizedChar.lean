@@ -130,7 +130,7 @@ theorem eq_normalizedChar_iff {f : O →*₀ M} :
 /-- The normalized character of the trivial character is `1` away from `0`. -/
 theorem normalizedChar_one_apply {x : O} (hx : x ≠ 0) : normalizedChar hϖ (1 : Oˣ →* M) x = 1 := by
   obtain ⟨e, u, rfl⟩ := eq_unit_mul_pow_irreducible hx hϖ
-  rw [normalizedChar_unit_mul_pow, MonoidHom.one_apply]
+  rw [normalizedChar_unit_mul_pow, one_apply]
 
 end MonoidWithZero
 

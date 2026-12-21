@@ -53,6 +53,26 @@ variable [TopologicalSpace G] (hρ : IsClosedEmbedding ρ)
 
 include hρ
 
+/-- For closed subgroups, an inclusion of tangent spaces gives inclusion
+of the subgroups when the smaller subgroup is connected. -/
+theorem _root_.Topology.IsClosedEmbedding.le_of_linearTangent_le
+    (hH : IsClosed (H : Set G)) [ConnectedSpace H]
+    (hK : IsClosed (K : Set G)) (h : linearTangent ρ H ≤ linearTangent ρ K) : H ≤ K := by
+  have hc : IsConnected (H : Set G) := isConnected_iff_connectedSpace.mpr inferInstance
+  exact (Subgroup.map_le_map_iff_of_injective hρ.injective).mp
+    (Subgroup.le_of_linearLieSubalgebra_le (hρ.isClosedMap _ hH)
+      (hc.image ρ hρ.continuous.continuousOn).isPreconnected (hρ.isClosedMap _ hK)
+      (fun _ hz ↦ mem_linearTangent_iff_mem_linearLieSubalgebra.mp
+        (h (mem_linearTangent_iff_mem_linearLieSubalgebra.mpr hz))))
+
+/-- Two nested connected closed subgroups of the same dimension coincide. -/
+theorem _root_.Topology.IsClosedEmbedding.eq_of_linearTangent_finrank_le
+    (hH : IsClosed (H : Set G))
+    (hK : IsClosed (K : Set G)) [ConnectedSpace K] (h : H ≤ K)
+    (hd : finrank ℝ (linearTangent ρ K) ≤ finrank ℝ (linearTangent ρ H)) : H = K := by
+  have he := Submodule.eq_of_le_of_finrank_le (linearTangent_mono ρ h) hd
+  exact le_antisymm h (hρ.le_of_linearTangent_le hK hH he.ge)
+
 /-- A vector is tangent to a closed subgroup if and only if the whole
 exponential line belongs to the image of the subgroup. -/
 theorem mem_linearTangent_iff (hH : IsClosed (H : Set G)) :

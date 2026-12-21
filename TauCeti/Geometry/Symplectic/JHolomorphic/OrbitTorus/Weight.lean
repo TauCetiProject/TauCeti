@@ -305,7 +305,7 @@ theorem orbitTorusTwistSign_neg (P : Matrix (Fin 2) (Fin 2) R) (χ : ℤ × ℤ 
     orbitTorusTwistSign (-P) χ =
       orbitTorusTwistSign P (χ + prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) := by
   obtain ⟨⟨a, b⟩, rfl⟩ := (prodIntAddMonoidHomEquiv (ZMod 2)).surjective χ
-  simp only [orbitTorusTwistSign_def, AddMonoidHom.add_apply, prodIntAddMonoidHomEquiv_apply,
+  simp only [orbitTorusTwistSign_def, add_apply, prodIntAddMonoidHomEquiv_apply,
     one_smul, zero_smul, add_zero, zero_add, sub_neg_eq_add, ← sub_eq_add_neg]
   -- A case check over the values of the character and the two signs.
   generalize SignType.sign (1 - P).det = x

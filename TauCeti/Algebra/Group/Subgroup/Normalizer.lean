@@ -10,6 +10,8 @@ public import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.Algebra.Group.Subgroup.Pointwise
 import Mathlib.Tactic.Group
 
+import TauCeti.Algebra.Group.NormalizerQuotient.Basic
+
 /-!
 # Normalizer membership and normality tested on generators
 
@@ -298,3 +300,41 @@ noncomputable def MonoidHom.conjNormal : Γ →* MulAut G :=
   ext g; exact hι (by simp)
 
 end ConjNormal
+
+namespace Subgroup
+
+variable {G : Type*} [Group G] (N : Subgroup G) {a b c d : G}
+
+/-- Multiply two congruences when the leading factor normalizes the subgroup. -/
+theorem mul_mul_inv_mem_of_mem_normalizer (hn : a ∈ normalizer (N : Set G)) (ha : a * b⁻¹ ∈ N)
+    (hc : c * d⁻¹ ∈ N) : a * c * (b * d)⁻¹ ∈ N := by
+  have h := N.mul_mem ((mem_normalizer_iff.mp hn _).mp hc) ha
+  simpa only [mul_inv_rev, mul_assoc, inv_mul_cancel_left] using h
+
+/-- Powers of a product split when the factors commute modulo the subgroup. -/
+theorem mul_pow_mul_inv_mem_of_commute_mod (ha : a ∈ normalizer (N : Set G))
+    (hb : b ∈ normalizer (N : Set G)) (hc : b * a * (a * b)⁻¹ ∈ N) (n : ℕ) :
+    (a * b) ^ n * (a ^ n * b ^ n)⁻¹ ∈ N := by
+  let x : normalizer (N : Set G) := ⟨a, ha⟩
+  let y : normalizer (N : Set G) := ⟨b, hb⟩
+  have h : Commute (N.normalizerQuotientMk x) (N.normalizerQuotientMk y) := by
+    rw [commute_iff_eq, ← map_mul, ← map_mul, eq_comm, normalizerQuotientMk_eq_iff_div_mem]
+    simpa only [coe_mul, x, y, div_eq_mul_inv] using hc
+  have he : N.normalizerQuotientMk ((x * y) ^ n) =
+      N.normalizerQuotientMk (x ^ n * y ^ n) := by
+    rw [map_pow, map_mul, h.mul_pow, map_mul, map_pow, map_pow]
+  simpa only [coe_mul, coe_pow, x, y, div_eq_mul_inv] using
+    (N.normalizerQuotientMk_eq_iff_div_mem _ _).mp he
+
+/-- A factor in the subgroup disappears from every power modulo that subgroup. -/
+theorem mul_pow_mul_inv_mem_of_normalizer (ha : a ∈ N) (hb : b ∈ normalizer (N : Set G))
+    (n : ℕ) : (a * b) ^ n * (b ^ n)⁻¹ ∈ N := by
+  let x : normalizer (N : Set G) := ⟨a, le_normalizer ha⟩
+  let y : normalizer (N : Set G) := ⟨b, hb⟩
+  have hx : N.normalizerQuotientMk x = 1 := (N.normalizerQuotientMk_eq_one_iff x).mpr ha
+  have he : N.normalizerQuotientMk ((x * y) ^ n) = N.normalizerQuotientMk (y ^ n) := by
+    rw [map_pow, map_mul, hx, one_mul, map_pow]
+  simpa only [coe_mul, coe_pow, x, y, div_eq_mul_inv] using
+    (N.normalizerQuotientMk_eq_iff_div_mem _ _).mp he
+
+end Subgroup

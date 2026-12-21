@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Relative
+public import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Ring
 
 /-!
 # Products of cohomology classes over finite open covers
@@ -26,6 +27,17 @@ step. A class vanishes on the image of an embedding `f` exactly when its pullbac
 vanishes (`TopCat.singularCohomologyAlgHom_subtypeVal_range_eq_zero_iff`), so the open sets may as
 well be given as the images of open embeddings.
 
+The file also compares the cohomology of `X` with that of an open subset. If `j : Y ⟶ X` is an
+open embedding, `W` an open set with `range j ∪ W = X` and `e` a class vanishing on `W`, then `e`
+annihilates the kernel and the cokernel of the restriction `j^* : H*(X; k) → H*(Y; k)`:
+`e * x = 0` whenever `j^* x = 0` (`TopCat.mul_eq_zero_of_singularCohomologyAlgHom_eq_zero`), by
+the relative cup product for the cover `{W, range j}`, and `j^* e * z` lies in the image of `j^*`
+for every class `z` of `Y` (`TopCat.exists_singularCohomologyAlgHom_eq_mul`), by gluing `e * z`
+on `range j` with `0` on `W` through Mayer–Vietoris
+(`TopCat.exists_singularCohomologyAlgHom_subtypeVal_eq`). This is the form in which the
+localization theorem of equivariant cohomology compares a space with a neighbourhood of its fixed
+points.
+
 ## Main results
 
 * `TopCat.singularCohomologyAlgHom_eq_zero_of_range_subset`: a class vanishing on `U` has zero
@@ -38,11 +50,17 @@ well be given as the images of open embeddings.
   `Uᵢ` have a product vanishing on `⋃ᵢ Uᵢ`.
 * `TopCat.singularCohomology_list_prod_eq_zero_of_biUnion_eq_univ`: classes vanishing on the
   members of a finite open cover have zero product.
+* `TopCat.mul_eq_zero_of_singularCohomologyAlgHom_eq_zero`,
+  `TopCat.exists_singularCohomologyAlgHom_eq_mul`: for an open embedding `j : Y ⟶ X`, a class
+  vanishing on an open set `W` with `range j ∪ W = X` kills the kernel and the cokernel of the
+  restriction `j^*`.
 
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.2, the relative cup product `Hᵏ(X, A) × Hˡ(X, B) ⟶ Hᵏ⁺ˡ(X, A ∪ B)` for open `A` and `B`.
+* M. F. Atiyah and R. Bott, *The moment map and equivariant cohomology*, Topology 23 (1984), 1–28,
+  §3 (the localization theorem).
 -/
 
 public section
@@ -150,5 +168,69 @@ theorem singularCohomology_list_prod_eq_zero_of_biUnion_eq_univ {ι : Type*} {U 
   have h := singularCohomologyAlgHom_eq_zero_of_range_subset (𝟙 X) (subset_univ _)
     (singularCohomologyAlgHom_subtypeVal_list_prod_eq_zero hU hx hcover.ge)
   rwa [singularCohomologyAlgHom_id, AlgHom.id_apply] at h
+
+/-! ### Classes vanishing on an open neighbourhood of the complement of an open subset -/
+
+/-- **A class vanishing on an open neighbourhood of the complement of an open subset kills classes
+vanishing on that subset.** Let `j : Y ⟶ X` be an open embedding and `W` an open set with
+`range j ∪ W = X`. If `e` vanishes on `W` and `x` has zero pullback `j^* x`, then `e * x = 0`. So
+`e` annihilates the kernel of the restriction `j^* : H*(X; k) → H*(Y; k)`. -/
+theorem mul_eq_zero_of_singularCohomologyAlgHom_eq_zero (j : Y ⟶ X) (hj : IsOpenEmbedding j)
+    {W : Set X} (hW : IsOpen W) (hcover : range j ∪ W = univ)
+    {e x : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)}
+    (he : singularCohomologyAlgHom (ofHom ⟨((↑) : W → X), continuous_subtypeVal⟩) e = 0)
+    (hx : singularCohomologyAlgHom j x = 0) : e * x = 0 := by
+  rw [← singularCohomologyAlgHom_subtypeVal_range_eq_zero_iff j hj.isEmbedding] at hx
+  have hdeg {Z : Set X} {c : ⨁ n,
+      (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)}
+      (hc : singularCohomologyAlgHom (ofHom ⟨((↑) : Z → X), continuous_subtypeVal⟩) c = 0)
+      (n : ℕ) :
+      TopCat.singularCohomologyMap (ofHom ⟨((↑) : Z → X), continuous_subtypeVal⟩) n (c n) = 0 := by
+    rw [← singularCohomologyAlgHom_apply, hc, DirectSum.zero_apply]
+  exact singularCohomology_mul_eq_zero_of_union_eq_univ hW hj.isOpen_range
+    (by rw [union_comm, hcover]) (hdeg he) (hdeg hx)
+
+/-- **Classes of an open subset extend after multiplication by a class vanishing on an open
+neighbourhood of its complement.** Let `j : Y ⟶ X` be an open embedding and `W` an open set with
+`range j ∪ W = X`. If `e` vanishes on `W`, then for every class `z` of `Y` the product `j^* e * z`
+is the pullback `j^* y` of a class `y` of `X`. So multiplication by `j^* e` carries `H*(Y; k)`
+into the image of the restriction `j^* : H*(X; k) → H*(Y; k)`. -/
+theorem exists_singularCohomologyAlgHom_eq_mul (j : Y ⟶ X) (hj : IsOpenEmbedding j)
+    {W : Set X} (hW : IsOpen W) (hcover : range j ∪ W = univ)
+    {e : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)}
+    (he : singularCohomologyAlgHom (ofHom ⟨((↑) : W → X), continuous_subtypeVal⟩) e = 0)
+    (z : ⨁ n, (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)) :
+    ∃ y : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w),
+      singularCohomologyAlgHom j y = singularCohomologyAlgHom j e * z := by
+  -- The map `j` is the homeomorphism `h : Y ≃ₜ range j` followed by the inclusion of `range j`.
+  let h := hj.isEmbedding.toHomeomorph
+  have hj' : singularCohomologyAlgHom (k := k) j =
+      (singularCohomologyAlgHom (ofHom h.toContinuousMap)).comp
+        (singularCohomologyAlgHom (ofHom ⟨((↑) : range j → X), continuous_subtypeVal⟩)) := by
+    rw [← singularCohomologyAlgHom_comp]
+    exact congrArg _ (TopCat.ext fun y ↦ (hj.isEmbedding.toHomeomorph_apply_coe y).symm)
+  have hid : ofHom h.toContinuousMap ≫ ofHom h.symm.toContinuousMap = 𝟙 Y :=
+    TopCat.ext fun y ↦ h.symm_apply_apply y
+  -- On `range j ∩ W` the class `e` vanishes, so `e * z` glues with `0` on `W`.
+  have he' : singularCohomologyAlgHom
+      (ofHom (ContinuousMap.inclusion (inter_subset_left (s := range j) (t := W))))
+      (singularCohomologyAlgHom (ofHom ⟨((↑) : range j → X), continuous_subtypeVal⟩) e) = 0 := by
+    have hc : ofHom (ContinuousMap.inclusion (inter_subset_left (s := range j) (t := W))) ≫
+        ofHom ⟨((↑) : range j → X), continuous_subtypeVal⟩ =
+        ofHom (ContinuousMap.inclusion inter_subset_right) ≫
+          ofHom ⟨((↑) : W → X), continuous_subtypeVal⟩ :=
+      TopCat.ext fun _ ↦ rfl
+    rw [← AlgHom.comp_apply, ← singularCohomologyAlgHom_comp, hc, singularCohomologyAlgHom_comp,
+      AlgHom.comp_apply, he, map_zero]
+  obtain ⟨y, hy, -⟩ := exists_singularCohomologyAlgHom_subtypeVal_eq hj.isOpen_range hW hcover
+    (a := singularCohomologyAlgHom (ofHom ⟨((↑) : range j → X), continuous_subtypeVal⟩) e *
+      singularCohomologyAlgHom (ofHom h.symm.toContinuousMap) z) (b := 0)
+    (by rw [map_zero, map_mul, he', zero_mul])
+  have hz : singularCohomologyAlgHom (ofHom h.toContinuousMap)
+      (singularCohomologyAlgHom (ofHom h.symm.toContinuousMap) z) = z := by
+    rw [← AlgHom.comp_apply, ← singularCohomologyAlgHom_comp, hid, singularCohomologyAlgHom_id,
+      AlgHom.id_apply]
+  refine ⟨y, ?_⟩
+  rw [hj', AlgHom.comp_apply, AlgHom.comp_apply, hy, map_mul, hz]
 
 end TopCat

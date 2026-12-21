@@ -46,4 +46,10 @@ theorem isNilpotent_conjLinear_sub_one {A : Type*} [Ring A] [Algebra R A] {a : A
   ext v
   simp [N, mul_sub, sub_mul, mul_assoc]
 
+/-- The linear conjugation map acts by conjugation by the unit. -/
+theorem coe_conjLinear_eq_smul (a : Aˣ) :
+    ⇑(conjLinear R a) = fun v ↦ ConjAct.toConjAct a • v :=
+  funext fun v ↦ (conjLinear_apply R a v).trans
+    (ConjAct.units_smul_def (ConjAct.toConjAct a) v).symm
+
 end Units

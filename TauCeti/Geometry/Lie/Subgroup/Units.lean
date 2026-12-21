@@ -217,6 +217,12 @@ theorem mem_linearLieSubalgebra_iff (hG : IsClosed (G : Set Rˣ)) :
   rw [mem_linearLieSubalgebra]
   exact TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff hG x
 
+/-- Every point on an exponential line tangent to a closed subgroup belongs to it. -/
+theorem expUnit_smul_mem_of_mem_linearLieSubalgebra (H : Subgroup Rˣ)
+    (hH : IsClosed (H : Set Rˣ)) (hx : x ∈ H.linearLieSubalgebra) (t : ℝ) :
+    TauCeti.expUnit (t • x) ∈ H :=
+  mem_linearLieAlgebra_iff.mp ((mem_linearLieSubalgebra_iff hH).mp hx) t
+
 /-- For a closed subgroup, the transported Lie subalgebra has the exponential-line set as its
 carrier. -/
 theorem coe_linearLieSubalgebra (hG : IsClosed (G : Set Rˣ)) :

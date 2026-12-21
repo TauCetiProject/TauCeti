@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
+import Mathlib.LinearAlgebra.Prod
+
 /-!
 # The exact sequence of two submodules, their intersection and their sum
 
@@ -83,3 +86,25 @@ theorem prodSub_surjective_of_sup_eq_top (h : U ⊔ W = ⊤) : Function.Surjecti
   LinearMap.range_eq_top.1 ((range_prodSub U W).trans h)
 
 end Submodule
+
+/-- A linear choice of the second summand on a sum of submodules, extended to the
+ambient module. This does not require disjointness of the submodules. -/
+theorem Submodule.exists_linearMap_sub_mem_of_mem_sup {K E : Type*} [DivisionRing K]
+    [AddCommGroup E] [Module K E] (V W : Submodule K E) :
+    ∃ p : E →ₗ[K] E, (∀ x, p x ∈ W) ∧ ∀ x ∈ V ⊔ W, x - p x ∈ V := by
+  obtain ⟨q, hq⟩ := (V.prodSub W).exists_comp_comp_eq_self
+  refine ⟨-(W.subtype.comp ((LinearMap.snd K V W).comp q)), ?_, ?_⟩
+  · intro x
+    simp only [LinearMap.neg_apply, LinearMap.comp_apply, LinearMap.snd_apply,
+      Submodule.subtype_apply, Submodule.neg_mem_iff]
+    exact (q x).2.property
+  intro x hx
+  rw [← V.range_prodSub W] at hx
+  obtain ⟨z, rfl⟩ := hx
+  have he := LinearMap.congr_fun hq z
+  simp only [LinearMap.comp_apply] at he
+  rw [V.prodSub_apply W (q _)] at he
+  simp only [LinearMap.neg_apply, LinearMap.comp_apply, LinearMap.snd_apply,
+    Submodule.subtype_apply, sub_neg_eq_add]
+  rw [← eq_add_of_sub_eq he]
+  exact (q _).1.property

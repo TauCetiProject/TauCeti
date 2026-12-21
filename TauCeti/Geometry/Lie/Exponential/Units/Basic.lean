@@ -159,6 +159,12 @@ theorem coe_expUnitHom_complex (s : ℂ) (t : ℝ) :
     (expUnitHom s (Multiplicative.ofAdd t) : ℂ) = Complex.exp (t * s) := by
   rw [expUnitHom_apply, expUnit_coe, ← Complex.exp_eq_exp_ℂ, Complex.real_smul]
 
+/-- A positive integer power cancels division of the exponential parameter. -/
+theorem expUnit_one_div_smul_pow (x : R) {n : ℕ} (hn : 0 < n) :
+    expUnit ((1 / (n : ℝ)) • x) ^ n = expUnit x := by
+  rw [← expUnit_natCast_smul, smul_smul, mul_one_div_cancel (Nat.cast_ne_zero.mpr hn.ne'),
+    one_smul]
+
 end Real
 
 end TauCeti
