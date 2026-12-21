@@ -17,14 +17,15 @@ import TauCeti.LinearAlgebra.Basis.Semilinear
 
 In normal crossings coordinates `x : ι → R` with `f = ∏ i ∈ s, x i` and `T = R[1/f]`, choose
 an index `k`, an algebra map `π : R →ₐ[A] Q` and a `Q`-algebra `Tk`. The maps are defined for
-every such `Tk`. For compatibility of projection with regular pullback in positive degree,
-the remaining divisor product must map to a unit.
+every such `Tk`. In positive degree, projection agrees with regular pullback if the remaining
+divisor product maps to a unit and the image of `x k` in `Tk` has zero differential over `A`.
 The maps `logFormsCoordinateProjection` and `logFormsCoordinateContraction` depend on the
 chosen coordinates. For `k ∈ s`, contraction along the quotient map `R → R/(x k)` gives
 the Poincaré residue on the branch.
 
 * `logFormsCoordinateProjection` kills the `k`-th basis one-form and sends the other basis
-  one-forms to their images along `π`, with logarithmic factors on `s.erase k`. It extends
+  one-forms to their images along `π`. On `s.erase k` these are logarithmic differentials
+  for coordinates mapping to units in `Tk` and zero for the other coordinates. It extends
   multiplicatively to higher degrees.
 * `logFormsCoordinateContraction` extracts the left coefficient of the `k`-th basis one-form.
   It uses `logFormsContractLeft` followed by `logFormsCoordinateProjection`.
@@ -204,8 +205,8 @@ private noncomputable def projectionToForms (n : ℕ) :
   (F.restrict (p := ⋀[R]^n (logForms A R T (∏ i ∈ s, x i) 1))
     (q := (⋀[Tk]^n Ω[Tk⁄A]).restrictScalars Q) (fun z h ↦ by
       dsimp only [F]
-      rw [LinearMap.coe_restrictTargetScalars (π : R →+* Q)
-        (fun r z ↦ algebraMap_smul Tk (π r) z), ExteriorAlgebra.semilinearMapLinear_apply]
+      rw [LinearMap.coe_restrictTargetScalars (π : R →+* Q) (fun r z ↦ algebraMap_smul Tk (π r) z),
+        ExteriorAlgebra.semilinearMapLinear_apply]
       exact ExteriorAlgebra.semilinearMap_mem_exteriorPower (R := R) (R' := Tk)
         (M := logForms A R T (∏ i ∈ s, x i) 1) (M' := Ω[Tk⁄A]) ψ h)).comp e.toLinearMap
 
@@ -220,8 +221,8 @@ private theorem coe_projectionToForms {n : ℕ} (η : logForms A R T (∏ i ∈ 
   -- submodule instance and the ambient Q-module instance agree after unfolding.
   erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.restrict_apply]
   dsimp only
-  rw [LinearMap.coe_restrictTargetScalars (π : R →+* Q)
-    (fun r z ↦ algebraMap_smul Tk (π r) z), ExteriorAlgebra.semilinearMapLinear_apply]
+  rw [LinearMap.coe_restrictTargetScalars (π : R →+* Q) (fun r z ↦ algebraMap_smul Tk (π r) z),
+        ExteriorAlgebra.semilinearMapLinear_apply]
 
 private theorem projectionToForms_basis [LinearOrder ι] {n : ℕ} (I : Set.powersetCard ι n) :
     projectionToForms (T := T) (Tk := Tk) b x s hs hreg hx π k n
@@ -253,7 +254,8 @@ private theorem projectionToForms_mem {n : ℕ} (η : logForms A R T (∏ i ∈ 
 
 variable (Tk) in
 /-- The coordinate-dependent projection along `π : R →ₐ[A] Q` that kills the `k`-th
-logarithmic basis one-form and sends the others to the corresponding logarithmic forms over `Tk`.
+basis one-form. For `j ∈ s.erase k` the image is `dlog (π (x j))` if `π (x j)` maps to a unit
+in `Tk` and zero otherwise. For `j ≠ k` outside `s` the image is the ordinary differential.
 When the remaining divisor maps to a unit and `π (x k)` vanishes in `Tk`, it agrees with
 pullback along `π` on regular forms from `R`
 (`logFormsCoordinateProjection_pullbackLogForms`). On forms with a pole along the branch,
@@ -719,8 +721,7 @@ theorem logFormsCoordinateContractionValue_apply {n : ℕ}
         ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm α).val := by
   simp only [logFormsCoordinateContractionValue, LinearMap.comp_apply,
     Submodule.subtype_apply, LinearEquiv.coe_toLinearMap]
-  rw [LinearMap.coe_restrictTargetScalars (π : R →+* Q)
-    (fun r z ↦ algebraMap_smul Tk (π r) z)]
+  rw [LinearMap.coe_restrictTargetScalars (π : R →+* Q) (fun r z ↦ algebraMap_smul Tk (π r) z)]
 
 variable (Tk) in
 /-- Coordinate contraction vanishes on scalars. -/
@@ -869,8 +870,8 @@ private theorem coe_logFormsCoordinateProjection_pullbackLogForms_basis [LinearO
       b x s hs hreg hx π k hu I hkI
 
 variable (Tk) in
-/-- Projection commutes with regular pullback. In positive degree the remaining divisor
-product must map to a unit and the erased coordinate must have zero differential in `Tk`. -/
+/-- Projection agrees with regular pullback if, in positive degree, the remaining divisor
+product maps to a unit and the erased coordinate has zero differential in `Tk`. -/
 theorem logFormsCoordinateProjection_pullbackLogForms_of_D_map_eq_zero {n : ℕ}
     (hu : 0 < n → IsUnit (algebraMap Q Tk (∏ j ∈ s.erase k, π (x j))))
     (hxk : 0 < n → D A Tk (algebraMap Q Tk (π (x k))) = 0) (ω : Forms A R n) :

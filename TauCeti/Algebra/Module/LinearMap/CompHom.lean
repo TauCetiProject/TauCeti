@@ -70,6 +70,7 @@ theorem restrictTargetScalars_apply {τ : R →+* T} (σ : R →+* S)
   (rfl)
 
 /-- The underlying function does not change on restricting target scalars. -/
+@[simp]
 theorem coe_restrictTargetScalars {τ : R →+* T} (σ : R →+* S)
     (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N) :
     ⇑(restrictTargetScalars σ h f) = f := (rfl)
@@ -93,10 +94,8 @@ variable [Module R M] [Module R N]
 /-- A map semilinear along `σ` into a module on which `R` acts through `σ`, as an `R`-linear
 map. -/
 def toLinearMapOfCompHom (g : P →ₛₗ[σ] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
-    P →ₗ[R] M where
-  toFun := g
-  map_add' := g.map_add
-  map_smul' a x := by rw [g.map_smulₛₗ, hM, RingHom.id_apply]
+    P →ₗ[R] M :=
+  restrictTargetScalars (RingHom.id R) (fun a m ↦ (hM a m).symm) g
 
 @[simp]
 theorem coe_toLinearMapOfCompHom (g : P →ₛₗ[σ] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :

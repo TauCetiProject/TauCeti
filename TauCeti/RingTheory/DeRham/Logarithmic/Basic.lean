@@ -342,7 +342,8 @@ variable {R T : Type*} [CommSemiring R] [CommSemiring T] [Algebra R T]
   {ι : Type*} (x : ι → R) (s : Finset ι)
 
 variable (T) in
-/-- The factor converting a coordinate differential to its logarithmic basis vector. -/
+/-- This factor is `1` outside `s`. On `s` it is the ring inverse of the image of `x i`
+in `T`, hence zero if that image is not a unit. -/
 noncomputable def logBasisFactor (i : ι) : T := by
   classical
   exact if i ∈ s then Ring.inverse (algebraMap R T (x i)) else 1
