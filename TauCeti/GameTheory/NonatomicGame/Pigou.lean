@@ -90,19 +90,18 @@ theorem isWardrop_pigou : (pigou id).IsWardrop (fun _ ↦ ![0, 1]) := by
   simp
 
 /-- The total latency of a flow `(u, v)` in `pigou ℓ` is `u + v * ℓ v`. -/
+@[simp]
 theorem totalLatency_pigou (f : Unit → Fin 2 → ℝ) :
     (pigou ℓ).totalLatency f = f () 0 + f () 1 * ℓ (f () 1) := by
   simp [totalLatency_def, Fin.sum_univ_two]
 
 /-- The Wardrop flow `(0, 1)` in `pigou id` costs one. -/
-@[simp]
 theorem totalLatency_pigou_zero_one : (pigou id).totalLatency (fun _ ↦ ![0, 1]) = 1 := by
-  simp [totalLatency_pigou]
+  simp
 
 /-- The equal split in `pigou id` costs three quarters. -/
-@[simp↓]
 theorem totalLatency_pigou_half : (pigou id).totalLatency (fun _ _ ↦ 1 / 2) = 3 / 4 := by
-  norm_num [totalLatency_pigou]
+  norm_num
 
 /-- For one commodity, two routes and two resources with affine latencies of nonnegative
 slope and intercept, `4/3` is the least uniform factor bounding the total latency of a
