@@ -263,16 +263,9 @@ private theorem exists_isConvexChart_and_map_nhds_chamberMap
   have := d.lieGroup
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   let ch := fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)
-  have hsepT : (B.restrict t).SeparatingLeft := by
-    intro p hp
-    rw [← Submodule.coe_eq_zero]
-    by_contra hp0
-    obtain ⟨H, hH, hne⟩ := hD.exists_mem_apply_ne_zero
-      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep
-      (ne_zero_of_forall_apply_ne_zero hX) p.property hp0
-    -- The restriction evaluates on the underlying vectors, so this says `B p H = 0`.
-    exact hne (hp ⟨H, hH⟩)
-  obtain ⟨Ψ, hΨ⟩ := d.exists_continuousLinearEquiv_comp_groupLieAlgebraMap ht hsepT
+  obtain ⟨Ψ, hΨ⟩ := d.exists_continuousLinearEquiv_comp_groupLieAlgebraMap ht
+    (hD.separatingLeft_restrict (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep
+      (ne_zero_of_forall_apply_ne_zero hX))
   set dι := (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap
   obtain ⟨Z, hZ, hZY⟩ := hD.exists_opens_forall_mem_crossSection_iff hB hsep ht hX
     h.apply_smul (fun ξ ↦ (h.contMDiff ξ).continuous)
