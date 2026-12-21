@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Adjunction.Mates
 public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
 
 /-!
@@ -32,8 +33,12 @@ diagrams. This file develops the structure these functors form:
   left-linear; when the left adjoint is left-linear, the unit and counit are left-linear;
 * `Functor.LeftLinear.ofOplaxLeftLinear`: an oplax left-linear functor with invertible lineators
   is left-linear;
+* `Functor.LaxLeftLinear.lineator`: the lineators of a lax left-linear functor as a natural
+  transformation;
 * `Adjunction.linearityMate`, `Adjunction.leftAdjointOplaxLeftLinear`: the left adjoint of a lax
-  left-linear functor is oplax left-linear, with lineator the mate `linearityMate`;
+  left-linear functor is oplax left-linear, with lineator the mate `linearityMate`. This mate is a
+  component of the Mathlib mate `(mateEquiv adj adj).symm (lineator G c)`
+  (`linearityMate_eq_mateEquiv_symm_app`);
 * `Adjunction.leftAdjointLeftLinear`: if the mates `linearityMate` are invertible, the left
   adjoint is left-linear, and the unit and counit are left-linear
   (`Adjunction.isLeftLinear_unit_leftAdjoint`, `Adjunction.isLeftLinear_counit_leftAdjoint`);
@@ -350,6 +355,28 @@ theorem isLeftLinear_counit [F.LeftLinear C] :
 
 end CategoryTheory.Adjunction
 
+namespace CategoryTheory.Functor.LaxLeftLinear
+
+open MonoidalCategory MonoidalLeftAction
+
+variable {C : Type*} [Category* C] [MonoidalCategory C]
+  {D : Type*} [Category* D] [MonoidalLeftAction C D]
+  {D' : Type*} [Category* D'] [MonoidalLeftAction C D']
+  (G : D' ⥤ D) [G.LaxLeftLinear C]
+
+/-- The lineators `μₗ G c e : c ⊙ₗ G.obj e ⟶ G.obj (c ⊙ₗ e)` of a lax left-linear functor `G`, as
+a natural transformation `G ⋙ actionLeft D c ⟶ actionLeft D' c ⋙ G`. -/
+def lineator (c : C) : TwoSquare G (actionLeft D' c) (actionLeft D c) G where
+  app e := μₗ G c e
+  naturality _ _ f := μₗ_naturality_right G c f
+
+/-- The component of `lineator G c` at `e` is the lineator `μₗ G c e`. -/
+@[simp]
+lemma lineator_app (c : C) (e : D') : (lineator G c).app e = μₗ G c e :=
+  (rfl)
+
+end CategoryTheory.Functor.LaxLeftLinear
+
 namespace CategoryTheory.Adjunction
 
 open MonoidalCategory MonoidalLeftAction Functor.LaxLeftLinear Functor.OplaxLeftLinear
@@ -369,14 +396,21 @@ lemma homEquiv_linearityMate [G.LaxLeftLinear C] (c : C) (d : D) :
     adj.homEquiv _ _ (adj.linearityMate c d) = c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d) := by
   rw [linearityMate, Equiv.apply_symm_apply]
 
+/-- The mate `adj.linearityMate c d` is the component at `d` of the transpose, along `adj` and
+`adj`, of the natural transformation `lineator G c`. -/
+lemma linearityMate_eq_mateEquiv_symm_app [G.LaxLeftLinear C] (c : C) (d : D) :
+    adj.linearityMate c d = ((mateEquiv adj adj).symm (lineator G c)).app d := by
+  apply (adj.homEquiv _ _).injective
+  rw [homEquiv_linearityMate]
+  exact (unit_mateEquiv_symm adj adj (lineator G c) d).trans (adj.homEquiv_unit ..).symm
+
 /-- The unit followed by the image of the mate is the map that defines the mate. -/
 @[reassoc]
 lemma unit_app_comp_map_linearityMate [G.LaxLeftLinear C] (c : C) (d : D) :
     adj.unit.app (c ⊙ₗ d) ≫ G.map (adj.linearityMate c d) =
       c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d) := by
-  have h := adj.homEquiv_linearityMate c d
-  rw [homEquiv_unit] at h
-  exact h
+  rw [linearityMate_eq_mateEquiv_symm_app]
+  exact (unit_mateEquiv_symm adj adj (lineator G c) d).symm
 
 /-- The mate at `G.obj d` followed by the counit is the image of the lineator of `G` followed by
 the counit. -/
@@ -384,12 +418,8 @@ the counit. -/
 lemma linearityMate_comp_counit [G.LaxLeftLinear C] (c : C) (d : D') :
     adj.linearityMate c (G.obj d) ≫ c ⊴ₗ adj.counit.app d =
       F.map (μₗ G c d) ≫ adj.counit.app (c ⊙ₗ d) := by
-  apply (adj.homEquiv _ _).injective
-  rw [homEquiv_naturality_right, homEquiv_linearityMate, homEquiv_naturality_left, homEquiv_unit]
-  dsimp only [Functor.id_obj, Functor.comp_obj]
-  rw [Category.assoc, ← μₗ_naturality_right, ← actionHomRight_comp_assoc,
-    adj.right_triangle_components, adj.right_triangle_components]
-  simp
+  rw [linearityMate_eq_mateEquiv_symm_app]
+  exact (mateEquiv_counit_symm adj adj (lineator G c) d).symm
 
 variable (C) in
 /-- The left adjoint of a lax left-linear functor is oplax left-linear: the lineator

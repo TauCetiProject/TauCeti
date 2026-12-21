@@ -29,17 +29,6 @@ variable {C : Type*} [Category* C] [MonoidalCategory C]
   {D' : Type*} [Category* D'] [MonoidalLeftAction C D']
   (G : D' ⥤ D) [G.LaxLeftLinear C]
 
-/-- The lineators `μₗ G c e : c ⊙ₗ G.obj e ⟶ G.obj (c ⊙ₗ e)` of a lax left-linear functor `G`, as
-a natural transformation `G ⋙ actionLeft D c ⟶ actionLeft D' c ⋙ G`. -/
-def lineator (c : C) : TwoSquare G (actionLeft D' c) (actionLeft D c) G where
-  app e := μₗ G c e
-  naturality _ _ f := μₗ_naturality_right G c f
-
-/-- The component of `lineator G c` at `e` is the lineator `μₗ G c e`. -/
-@[simp]
-lemma lineator_app (c : C) (e : D') : (lineator G c).app e = μₗ G c e :=
-  (rfl)
-
 variable (X Y : C) [ExactPairing X Y]
 
 /-- The lineators at `X` and `Y` of a lax left-linear functor are compatible with the evaluation
@@ -71,7 +60,8 @@ lemma dualLineator_comp_actionPairingCounit (e : D') :
       μₗ G Y (X ⊙ₗ e) ≫ G.map (actionPairingCounit X Y e) := by
   have h := mateEquiv_counit (actionLeftAdjunction (M := D') X Y)
     (actionLeftAdjunction (M := D) X Y) (lineator G Y) e
-  rw [actionLeftAdjunction_counit_app, actionLeftAdjunction_counit_app] at h
+  rw [actionLeftAdjunction_counit_app, actionLeftAdjunction_counit_app, lineator_app,
+    ← dualLineator_eq_mateEquiv] at h
   exact h
 
 /-- The lineator `μₗ G X e` has the component of `dualLineator G X Y` at `e` as a left inverse. -/
@@ -95,14 +85,6 @@ variable {C : Type*} [Category* C] [MonoidalCategory C]
   {D : Type*} [Category* D] [MonoidalLeftAction C D]
   {D' : Type*} [Category* D'] [MonoidalLeftAction C D']
   {F : D ⥤ D'} {G : D' ⥤ D} (adj : F ⊣ G)
-
-/-- The mate `adj.linearityMate c d` is the component at `d` of the transpose, along `adj` and
-`adj`, of the natural transformation `lineator G c`. -/
-lemma linearityMate_eq_mateEquiv_symm_app [G.LaxLeftLinear C] (c : C) (d : D) :
-    adj.linearityMate c d = ((mateEquiv adj adj).symm (lineator G c)).app d := by
-  apply (adj.homEquiv _ _).injective
-  rw [homEquiv_linearityMate]
-  exact (unit_mateEquiv_symm adj adj (lineator G c) d).trans (adj.homEquiv_unit ..).symm
 
 /-- Let `ExactPairing X Y` be an exact pairing and let `G` be lax left-linear. The mates
 `adj.linearityMate Y d` are all invertible if and only if the lineators `μₗ G X e` are all
