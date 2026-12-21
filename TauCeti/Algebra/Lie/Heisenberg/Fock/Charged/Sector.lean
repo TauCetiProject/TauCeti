@@ -241,7 +241,6 @@ theorem chargeComponent_chargeZeroMode (q : L →+ R) (mu : L)
       by_cases hmu : mu = nu
       · subst nu
         rw [Finsupp.single_eq_same]
-        exact smul_comm r (q nu) p
       · simp only [Finsupp.single_eq_of_ne hmu, zero_smul, smul_zero]
   | add x y hx hy => simp only [map_add, smul_add, hx, hy]
 
