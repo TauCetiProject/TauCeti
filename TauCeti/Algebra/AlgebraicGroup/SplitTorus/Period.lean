@@ -18,6 +18,11 @@ import TauCeti.LinearAlgebra.Quotient.Basic
 For a finite family of vectors with combination map `V`, the tuples arising from characters
 of `range V` form the points of a diagonalizable subgroup, the kernel of evaluation on `ker V`.
 When `range V` is torsion-free it is a lattice and this subgroup is a subtorus.
+
+The map `periodMap` sends `t` to the character `x ↦ ∏ i, (-(t i)⁻¹) ^ (x i)`. Its expression
+as a translate by `signChar` is `periodMap_eq_signChar_mul_inv`. The fibres are torsors for
+`T_V(A)` by `periodMap_eq_iff_existsUnique_imagePointsMap`, and `periodMap_surjective`
+gives surjectivity when `N` is torsion-free.
 -/
 
 public section
@@ -28,7 +33,7 @@ variable {N : Type*} [AddCommGroup N] {κ : Type*} [Fintype κ] (v : κ → N)
   {A : Type*} [CommRing A]
 
 /-- Characters of the image group are characters of the quotient by the relations. -/
-noncomputable def imageCharEquiv :
+private noncomputable def imageCharEquiv :
     (Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ) ≃*
       AddChar ((κ → ℤ) ⧸ LinearMap.ker (Fintype.linearCombination ℤ v)) Aˣ :=
   let e := (Fintype.linearCombination ℤ v).quotKerEquivRange.toAddEquiv.toMultiplicative
@@ -119,6 +124,20 @@ theorem ker_periodHom_eq_range_imagePointsMap :
   · intro ht
     exact MonoidHom.mem_ker.mpr (MonoidHom.ext fun x ↦ ht _ x.toAdd.property)
 
+/-- The period homomorphism sends an image-group point to the trivial character. -/
+@[simp] theorem periodHom_imagePointsMap
+    (s : Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ) :
+    periodHom v (imagePointsMap v s) = 1 := by
+  rw [← MonoidHom.mem_ker, ker_periodHom_eq_range_imagePointsMap]
+  exact ⟨s, rfl⟩
+
+/-- Translating a tuple by an image-group point preserves its period. -/
+@[simp] theorem periodMap_imagePointsMap_mul
+    (s : Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ)
+    (t : κ → Aˣ) : periodMap v (imagePointsMap v s * t) = periodMap v t := by
+  simp only [periodMap_eq_signChar_mul_inv, map_mul, periodHom_imagePointsMap]
+  rw [one_mul (periodHom v t)]
+
 /-- Two centre tuples have the same period iff they differ by a unique element of `T_V(A)`. -/
 theorem periodMap_eq_iff_existsUnique_imagePointsMap {t₁ t₂ : κ → Aˣ} :
     periodMap v t₁ = periodMap v t₂ ↔ ∃! s, imagePointsMap v s * t₁ = t₂ := by
@@ -143,17 +162,16 @@ theorem periodHom_surjective [Module.IsTorsionFree ℤ N] :
   have hrx : r x.toAdd.val = x.toAdd := Submodule.projectionOnto_apply_left hQ x.toAdd
   have hx := pi_eq_sum_univ' x.toAdd.val
   rw [periodHom_apply, ← χ.map_ofAdd_sum_zsmul x.toAdd.val (fun i ↦ r (Pi.single i 1))]
-  rw [show ∑ i : κ, x.toAdd.val i • r (Pi.single i 1) = x.toAdd by
+  have hsum : ∑ i : κ, x.toAdd.val i • r (Pi.single i 1) = x.toAdd := by
     conv_rhs => rw [← hrx, hx, map_sum]
-    exact Finset.sum_congr rfl fun _ _ ↦ (map_smul r _ _).symm]; rfl
+    exact Finset.sum_congr rfl fun _ _ ↦ (map_smul r _ _).symm
+  rw [hsum, ofAdd_toAdd]
 /-- When `N` is torsion-free, every character of `ker V` is a period. -/
 theorem periodMap_surjective [Module.IsTorsionFree ℤ N] :
     Function.Surjective (periodMap v (A := A)) := fun χ ↦ by
   obtain ⟨t, ht⟩ := periodHom_surjective v (A := A) (signChar v * χ⁻¹)
   refine ⟨t, ?_⟩
-  rw [periodMap_eq_signChar_mul_inv, ht]
-  rw [mul_inv_rev (signChar v) χ⁻¹, inv_inv χ,
-    mul_comm χ (signChar v)⁻¹, ← mul_assoc,
-    mul_inv_cancel (signChar v (A := A)), one_mul]
+  rw [periodMap_eq_signChar_mul_inv, ht, mul_inv_rev (signChar v) χ⁻¹, inv_inv χ]
+  exact mul_inv_cancel_comm_assoc (signChar v) χ
 
 end TauCeti.SplitTorus

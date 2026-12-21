@@ -121,21 +121,36 @@ private theorem hirzebruchNegTwo_ker :
     let u := hirzebruch (-2); let j : Fin 2 → ZMod 4 := ![0, 2]
     Subsingleton (LinearMap.ker (Fintype.linearCombination ℤ (u ∘ j))) := by
   intro u j
-  exact ⟨fun a b ↦ Subtype.ext (funext fun i ↦ by
-      have h0 (x : LinearMap.ker (Fintype.linearCombination ℤ (u ∘ j))) : x.val = 0 := by
-        have hx := x.property
-        rw [LinearMap.mem_ker, Fintype.linearCombination_apply, Fin.sum_univ_two] at hx
-        have e0 := congrFun hx 0; have e1 := congrFun hx 1
-        simp [u, j] at e0 e1; ext k; fin_cases k <;> dsimp <;> omega
-      exact congrFun ((h0 a).trans (h0 b).symm) i)⟩
+  have h0 (x : LinearMap.ker (Fintype.linearCombination ℤ (u ∘ j))) : x.val = 0 := by
+    have hx := x.property
+    rw [LinearMap.mem_ker, Fintype.linearCombination_apply, Fin.sum_univ_two] at hx
+    have e0 := congrFun hx 0; have e1 := congrFun hx 1
+    simp [u, j] at e0 e1; ext k; fin_cases k <;> dsimp <;> omega
+  exact ⟨fun a b ↦ Subtype.ext ((h0 a).trans (h0 b).symm)⟩
+
+private theorem hirzebruchNegTwo_samePeriod :
+    let u := hirzebruch (-2); let j : Fin 2 → ZMod 4 := ![0, 2]
+    periodMap (u ∘ j) (![1, 1] : Fin 2 → ℝˣ) =
+      periodMap (u ∘ j) (![1, -1] : Fin 2 → ℝˣ) := by
+  intro u j
+  have := hirzebruchNegTwo_ker
+  exact Subsingleton.elim _ _
+
+private theorem hirzebruchNegTwo_signCharacter_of_mul_eq (t : Fin 2 → ℝˣ)
+    (ht : t * ![1, 1] = ![1, -1]) :
+    (Units.posSubgroup ℝ).indexTwoCharacter (Units.index_posSubgroup ℝ) (t 0 * t 1) =
+      Multiplicative.ofAdd 1 := by
+  rw [show t 0 = 1 by simpa using congrFun ht 0,
+    show t 1 = -1 by simpa using congrFun ht 1, one_mul]
+  exact Multiplicative.toAdd.injective
+    (Subgroup.toAdd_indexTwoCharacter_of_notMem (Units.index_posSubgroup ℝ) (by simp))
 
 private theorem hirzebruchNegTwo_signChar_spec :
     let u := hirzebruch (-2); let j : Fin 2 → ZMod 4 := ![0, 2]
     ∃ χ : (Multiplicative (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* ℝˣ) →*
         Multiplicative (ZMod 2),
       Function.Surjective χ ∧ χ.ker = (u.torusToImagePoints j (A := ℝ)).range ∧
-        ∀ s, χ s = (Units.posSubgroup ℝ).indexTwoCharacter (Units.index_posSubgroup ℝ)
-          (imagePointsMap (u ∘ j) s 0 * imagePointsMap (u ∘ j) s 1) := by
+        ∀ s, imagePointsMap (u ∘ j) s * ![1, 1] = ![1, -1] → χ s = Multiplicative.ofAdd 1 := by
   intro u j
   let χ : (Multiplicative (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* ℝˣ) →*
       Multiplicative (ZMod 2) :=
@@ -145,20 +160,15 @@ private theorem hirzebruchNegTwo_signChar_spec :
   have hsum : u.positiveCharacter (j 0) + u.positiveCharacter (j 1) =
       (-2 : ℤ) • LinearMap.proj 0 := LinearMap.ext fun w ↦ by
     simp [u, j, Matrix.detRowAlternating_fin_two]; ring
+  have hsign (s) (hs : imagePointsMap (u ∘ j) s * ![1, 1] = ![1, -1]) :
+      χ s = Multiplicative.ofAdd 1 :=
+    hirzebruchNegTwo_signCharacter_of_mul_eq (imagePointsMap (u ∘ j) s) hs
   have hsurj : Function.Surjective χ := fun z ↦ by
     obtain ⟨z, rfl⟩ := Multiplicative.ofAdd.surjective z; fin_cases z
     · exact ⟨1, by rw [map_one]; rfl⟩
-    · have : Subsingleton (LinearMap.ker (Fintype.linearCombination ℤ (u ∘ j))) :=
-        hirzebruchNegTwo_ker
-      have hper : periodMap (u ∘ j) (![1, 1] : Fin 2 → ℝˣ) =
-          periodMap (u ∘ j) (![1, -1] : Fin 2 → ℝˣ) := Subsingleton.elim _ _
-      obtain ⟨s, hs, _⟩ := (periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mp hper
-      exact ⟨s, by
-        simp only [χ, MonoidHom.comp_apply, MonoidHom.mul_apply, Pi.evalMonoidHom_apply]
-        rw [show imagePointsMap (u ∘ j) s 0 = 1 by simpa using congrFun hs 0,
-          show imagePointsMap (u ∘ j) s 1 = -1 by simpa using congrFun hs 1, one_mul]
-        exact Multiplicative.toAdd.injective
-          (Subgroup.toAdd_indexTwoCharacter_of_notMem (Units.index_posSubgroup ℝ) (by simp))⟩
+    · obtain ⟨s, hs, _⟩ := (periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mp
+        hirzebruchNegTwo_samePeriod
+      exact ⟨s, hsign s hs⟩
   have hker : χ.ker = (u.torusToImagePoints j (A := ℝ)).range := by
     ext s; simp only [MonoidHom.mem_ker, MonoidHom.mem_range, χ, MonoidHom.comp_apply,
       MonoidHom.mul_apply, Pi.evalMonoidHom_apply]
@@ -189,7 +199,7 @@ private theorem hirzebruchNegTwo_signChar_spec :
       apply (Units.isSquare_iff_pos _).mp
       exact (isSquare_iff_exists_sq _).mpr
         ⟨(τ (Multiplicative.ofAdd (LinearMap.proj 0)))⁻¹, by simp [zpow_neg, inv_pow]⟩
-  exact ⟨χ, hsurj, hker, fun _ ↦ rfl⟩
+  exact ⟨χ, hsurj, hker, hsign⟩
 
 /-- On `F_{-2}` (`hirzebruch (-2)`) with opposite centres `0` and `2`, `ker V` is trivial, `(1, 1)`
 and `(1, -1)` share the same period and lie in one `T(ℂ)`-orbit but distinct `T(ℝ)`-orbits, and
@@ -206,8 +216,7 @@ theorem hirzebruch_negTwo_rational_vs_complex_orbits_check :
   intro u j
   have hker : Subsingleton (LinearMap.ker (Fintype.linearCombination ℤ (u ∘ j))) :=
     hirzebruchNegTwo_ker
-  have hper : periodMap (u ∘ j) (![1, 1] : Fin 2 → ℝˣ) =
-      periodMap (u ∘ j) (![1, -1] : Fin 2 → ℝˣ) := Subsingleton.elim _ _
+  have hper := hirzebruchNegTwo_samePeriod
   have hcomplex : ∃ τ : Multiplicative (Module.Dual ℤ (Fin 2 → ℤ)) →* ℂˣ,
       u.torusActionPoints j τ * (![1, 1] : Fin 2 → ℂˣ) = ![1, -1] := by
     apply (u.subsingleton_rationalOrbitCokernel_iff j).mp
@@ -218,23 +227,15 @@ theorem hirzebruch_negTwo_rational_vs_complex_orbits_check :
       u.torusActionPoints j τ * (![1, 1] : Fin 2 → ℝˣ) = ![1, -1] := by
     rintro ⟨τ, hτ⟩
     have hmem : u.torusToImagePoints j τ ∈ χ.ker := hχker.symm ▸ ⟨τ, rfl⟩
-    have h0 : imagePointsMap (u ∘ j) (u.torusToImagePoints j τ) 0 = 1 := by
-      rw [imagePointsMap_torusToImagePoints]
-      simpa using congrFun hτ 0
-    have h1 : imagePointsMap (u ∘ j) (u.torusToImagePoints j τ) 1 = -1 := by
-      rw [imagePointsMap_torusToImagePoints]
-      simpa using congrFun hτ 1
-    have hbad : χ (u.torusToImagePoints j τ) = Multiplicative.ofAdd 1 := by
-      rw [hχ, h0, h1, one_mul]
-      exact Multiplicative.toAdd.injective
-        (Subgroup.toAdd_indexTwoCharacter_of_notMem (Units.index_posSubgroup ℝ) (by simp))
+    have hbad := hχ (u.torusToImagePoints j τ) (by
+      -- Express the specialized tuple with the local names for the rays and chosen centres.
+      change imagePointsMap (u ∘ j) (u.torusToImagePoints j τ) * ![1, 1] = ![1, -1]
+      rwa [imagePointsMap_torusToImagePoints])
     exact (by decide : Multiplicative.ofAdd (1 : ZMod 2) ≠ 1) (hbad.symm.trans hmem)
   have hcard : Nat.card (u.rationalOrbitCokernel j ℝ) = 2 := by
-    calc
-      Nat.card (u.rationalOrbitCokernel j ℝ) = Nat.card (Multiplicative (ZMod 2)) :=
-        Nat.card_congr
-          (@QuotientGroup.liftEquiv _ _ _ _ _ (hχker ▸ χ.normal_ker) χ hsurj hχker.symm).toEquiv
-      _ = 2 := by simp [Nat.card_eq_fintype_card]
+    change Nat.card (_ ⧸ (u.torusToImagePoints j (A := ℝ)).range) = 2
+    rw [← hχker, Nat.card_congr (QuotientGroup.quotientKerEquivOfSurjective χ hsurj).toEquiv]
+    simp [Nat.card_eq_fintype_card]
   exact ⟨hker, hper, hcomplex, hreal, hcard⟩
 
 end TauCeti.Toric.RayCycle

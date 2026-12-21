@@ -17,8 +17,6 @@ import TauCeti.LinearAlgebra.Quotient.Basic
 import Mathlib.Algebra.Group.Hom.Instances
 import TauCeti.Algebra.Group.Hom.Instances
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
-import TauCeti.LinearAlgebra.Submodule.Primitive
 public import TauCeti.LinearAlgebra.FreeModule.Smith.HomCokernel
 public import TauCeti.Geometry.Toric.Algebraic.Surface.RayCycle
 
@@ -29,11 +27,11 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 
 Let `u : RayCycle ω n ι` be a ray cycle in a rank-two lattice `N` with orientation `ω`, and let
 `j : κ → ι` assign to each of finitely many interior blow-up centres its boundary component.
-Writing `V = Fintype.linearCombination ℤ (u ∘ j) : (κ → ℤ) →ₗ[ℤ] N`, this file develops the
-point-level torus action on `(κ → Aˣ)`, the period map `t ↦ (x ↦ ∏ i, (-(t i)⁻¹) ^ (x i))` into
-`Hom(ker V, Aˣ)`, and the rational-orbit cokernel `coker(T(A) → T_V(A))`, together with its
-`Ext¹` and Smith normal form descriptions, vanishing over algebraically closed fields and for
-torsion-free quotients, and finite-extension trivialization.
+Writing `V = Fintype.linearCombination ℤ (u ∘ j) : (κ → ℤ) →ₗ[ℤ] N`, this file defines the
+point-level torus action on `(κ → Aˣ)` and proves that `TauCeti.SplitTorus.periodMap` is invariant
+under it (`periodMap_torusActionPoints_mul`). It classifies the orbits in each period fibre by
+`coker(T(A) → T_V(A))` and gives its `Ext¹` and Smith normal form descriptions, its vanishing over
+algebraically closed fields and for torsion-free quotients, and its finite-extension trivialization.
 
 Here `T(A) = Hom(Dual ℤ N, Aˣ)` (written `Multiplicative (Dual ℤ N) →* Aˣ`)
 and `T_V(A) = Hom(range V, Aˣ)`.
@@ -105,7 +103,12 @@ theorem torusToImagePoints_eq_comp :
   rw [torusToImagePoints_apply, ← u.detDualEquiv_toLinearMap hN, MonoidHom.comp_apply,
     MonoidHom.compHom'_apply_apply, MonoidHom.compHom'_apply_apply,
     AddMonoidHom.coe_toMultiplicative]
-  rfl
+  rw [MulEquiv.coe_toMonoidHom, Function.comp_apply, Function.comp_apply]
+  apply congrArg τ
+  -- Multiplicative evaluation applies the additive equivalence to the underlying lattice vector.
+  change Multiplicative.ofAdd ((u.detDualEquiv hN).toAddEquiv v.toAdd.val) =
+    Multiplicative.ofAdd ((u.detDualEquiv hN).toAddEquiv (Multiplicative.ofAdd v.toAdd.val).toAdd)
+  rw [toAdd_ofAdd]
 
 /-- The stabilizer `ker (torusActionPoints)` is identified with `Hom(N ⧸ range V, Aˣ)`. -/
 noncomputable def kerTorusActionPointsEquiv :
@@ -134,11 +137,13 @@ noncomputable def kerTorusActionPointsEquiv :
     { e.toEquiv.subtypeEquiv hmem with map_mul' := fun x y ↦ Subtype.ext (e.map_mul x.val y.val) }
   e'.trans (MonoidHom.domRestrictHomKerEquiv Aˣ S)
 
+-- The forward quotient lift evaluates on representatives by applying determinant duality.
 @[simp] theorem kerTorusActionPointsEquiv_apply_mk
     (τ : (u.torusActionPoints j (A := A)).ker) (x : N) :
     u.kerTorusActionPointsEquiv hN j τ (Multiplicative.ofAdd (Submodule.Quotient.mk x)) =
       τ.val (Multiplicative.ofAdd (u.detDualEquiv hN x)) := (rfl)
 
+-- The inverse lift precomposes with inverse determinant duality and the quotient map.
 @[simp] theorem kerTorusActionPointsEquiv_symm_apply
     (ψ : Multiplicative (N ⧸ LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ)
     (x : Module.Dual ℤ N) :
@@ -149,10 +154,8 @@ omit [Module.Free ℤ N] in
 /-- The period map is invariant under the torus action `T(A)`. -/
 @[simp] theorem periodMap_torusActionPoints_mul (τ : Multiplicative (Module.Dual ℤ N) →* Aˣ)
     (t : κ → Aˣ) : periodMap (u ∘ j) (u.torusActionPoints j τ * t) = periodMap (u ∘ j) t := by
-  exact ((periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mpr
-    ⟨u.torusToImagePoints j τ, by dsimp only; rw [imagePointsMap_torusToImagePoints], fun _ hs ↦
-      imagePointsMap_injective (u ∘ j)
-        (mul_right_cancel (hs.trans (by rw [imagePointsMap_torusToImagePoints])))⟩).symm
+  rw [← imagePointsMap_torusToImagePoints]
+  exact periodMap_imagePointsMap_mul _ _ _
 end TorusActionPoints
 -- Specialize the commutative-group instance before elaborating the nested Hom quotients.
 local instance {G H : Type*} [Group G] [CommGroup H] (S : Subgroup (G →* H)) :
@@ -187,27 +190,35 @@ private noncomputable def rationalOrbitCokernelEquivSubtype [Module.Free ℤ N]
 noncomputable def orbitObstruction {A : Type*} [CommRing A] {t₁ t₂ : κ → Aˣ}
     (h : periodMap (u ∘ j) t₁ = periodMap (u ∘ j) t₂) : u.rationalOrbitCokernel j A :=
   QuotientGroup.mk ((periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mp h).choose
+private theorem orbitObstruction_spec {A : Type*} [CommRing A] {t₁ t₂ : κ → Aˣ}
+    (h : periodMap (u ∘ j) t₁ = periodMap (u ∘ j) t₂) :
+    let s := ((periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mp h).choose
+    imagePointsMap (u ∘ j) s * t₁ = t₂ ∧ u.orbitObstruction j h = QuotientGroup.mk s :=
+  ⟨((periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mp h).choose_spec.1, rfl⟩
+
 /-- A displacement between two tuples represents their orbit obstruction. -/
 theorem orbitObstruction_eq_mk_of_mul_eq {A : Type*} [CommRing A] {t₁ t₂ : κ → Aˣ}
     (h : periodMap (u ∘ j) t₁ = periodMap (u ∘ j) t₂)
     {s : Multiplicative (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ}
     (hs : imagePointsMap (u ∘ j) s * t₁ = t₂) :
-    u.orbitObstruction j h = QuotientGroup.mk s :=
-  congrArg QuotientGroup.mk
-    (((periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mp h).choose_spec.2 s hs).symm
+    u.orbitObstruction j h = QuotientGroup.mk s := by
+  obtain ⟨hmul, hmk⟩ := u.orbitObstruction_spec j h
+  have heq := imagePointsMap_injective (u ∘ j) (mul_right_cancel (hmul.trans hs.symm))
+  rw [hmk, heq]
 
 /-- Two same-period tuples lie in the same `T(A)`-orbit iff their obstruction class is trivial. -/
 theorem orbitObstruction_eq_one_iff {A : Type*} [CommRing A] {t₁ t₂ : κ → Aˣ}
     (h : periodMap (u ∘ j) t₁ = periodMap (u ∘ j) t₂) :
     u.orbitObstruction j h = 1 ↔ ∃ τ, u.torusActionPoints j τ * t₁ = t₂ := by
-  set hspec := ((periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mp h).choose_spec
-  rw [orbitObstruction, QuotientGroup.eq_one_iff, MonoidHom.mem_range]
-  exact ⟨fun ⟨τ, hτ⟩ ↦ ⟨τ, by
-      rw [← u.imagePointsMap_comp_torusToImagePoints j, MonoidHom.comp_apply, hτ]
-      exact hspec.1⟩,
-    fun ⟨τ, hτ⟩ ↦ ⟨τ, hspec.2 _ (by
-      dsimp only; rw [← MonoidHom.comp_apply, u.imagePointsMap_comp_torusToImagePoints j]
-      exact hτ)⟩⟩
+  constructor
+  · obtain ⟨hmul, hmk⟩ := u.orbitObstruction_spec j h
+    rw [hmk, QuotientGroup.eq_one_iff, MonoidHom.mem_range]
+    rintro ⟨τ, hτ⟩
+    exact ⟨τ, by rwa [← imagePointsMap_torusToImagePoints, hτ]⟩
+  · rintro ⟨τ, hτ⟩
+    rw [u.orbitObstruction_eq_mk_of_mul_eq j h (s := u.torusToImagePoints j τ) (by
+      simpa only [imagePointsMap_torusToImagePoints] using hτ), QuotientGroup.eq_one_iff]
+    exact ⟨τ, rfl⟩
 
 /-- Cocycle identity for the orbit obstruction. -/
 theorem orbitObstruction_trans {A : Type*} [CommRing A] {t₁ t₂ t₃ : κ → Aˣ}
@@ -215,22 +226,19 @@ theorem orbitObstruction_trans {A : Type*} [CommRing A] {t₁ t₂ t₃ : κ →
     (h₂₃ : periodMap (u ∘ j) t₂ = periodMap (u ∘ j) t₃) :
     u.orbitObstruction j (h₁₂.trans h₂₃) =
       u.orbitObstruction j h₁₂ * u.orbitObstruction j h₂₃ := by
-  have h1 := ((periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mp h₁₂).choose_spec.1
-  have h2 := ((periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mp h₂₃).choose_spec.1
-  have h13 :=
-    ((periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mp (h₁₂.trans h₂₃)).choose_spec.2
-  rw [orbitObstruction, orbitObstruction, orbitObstruction, ← QuotientGroup.mk_mul]
-  exact congrArg QuotientGroup.mk (h13 _ (by
-    dsimp only; rw [map_mul, mul_comm (imagePointsMap (u ∘ j) _), mul_assoc, h1, h2])).symm
+  obtain ⟨h₁, hm₁⟩ := u.orbitObstruction_spec j h₁₂
+  obtain ⟨h₂, hm₂⟩ := u.orbitObstruction_spec j h₂₃
+  rw [hm₁, hm₂, ← QuotientGroup.mk_mul]
+  apply u.orbitObstruction_eq_mk_of_mul_eq
+  rw [map_mul, mul_comm (imagePointsMap (u ∘ j) _), mul_assoc, h₁, h₂]
+
 /-- Every class in `rationalOrbitCokernel` is realized as an obstruction starting from `t₁`. -/
 theorem orbitObstruction_surjective {A : Type*} [CommRing A] (t₁ : κ → Aˣ)
     (c : u.rationalOrbitCokernel j A) :
     ∃ (t₂ : κ → Aˣ) (h : periodMap (u ∘ j) t₁ = periodMap (u ∘ j) t₂),
       u.orbitObstruction j h = c := by
   obtain ⟨s, rfl⟩ := QuotientGroup.mk_surjective c
-  have ht : periodMap (u ∘ j) t₁ = periodMap (u ∘ j) (imagePointsMap (u ∘ j) s * t₁) :=
-    (periodMap_eq_iff_existsUnique_imagePointsMap (u ∘ j)).mpr
-      ⟨s, rfl, fun _ hs' ↦ imagePointsMap_injective (u ∘ j) (mul_right_cancel hs')⟩
+  have ht := (periodMap_imagePointsMap_mul (u ∘ j) s t₁).symm
   exact ⟨imagePointsMap (u ∘ j) s * t₁, ht, u.orbitObstruction_eq_mk_of_mul_eq j ht rfl⟩
 /-- Every nonempty period fibre is a single `T(A)`-orbit iff `rationalOrbitCokernel` is trivial. -/
 theorem subsingleton_rationalOrbitCokernel_iff {A : Type*} [CommRing A] :
@@ -289,11 +297,24 @@ noncomputable def rationalOrbitCokernelEquivExt {N : Type w} [AddCommGroup N]
         (Iso.refl (ModuleCat.of ℤ (Additive Aˣ))) 1
         ((LinearMap.extOneQuotientRangeEquiv (R := ℤ) S.subtype_injective (Additive Aˣ)).symm
           (Submodule.Quotient.mk s.toAdditiveRight.toIntLinearMap)) := by
+  have heL : (AddMonoidHom.toMultiplicativeLeftAddEquiv.symm.trans
+      (addMonoidHomLequivInt ℤ).toAddEquiv) (Additive.ofMul s) =
+        s.toAdditiveRight.toIntLinearMap := by
+    -- The inverse type-tag equivalence sends a multiplicative character to its additive form.
+    change addMonoidHomLequivInt ℤ s.toAdditiveRight = s.toAdditiveRight.toIntLinearMap
+    exact addMonoidHomLequivInt_apply ℤ s.toAdditiveRight
   simp only [rationalOrbitCokernelEquivExt, AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply]
   -- The additive quotient of the character group has the same representatives.
   generalize_proofs
-  erw [QuotientAddGroup.congr_mk]
-  · rfl
+  erw [QuotientAddGroup.congr_mk _ _ _ ?_ (Additive.ofMul s), heL]
+  · simp only [AddEquiv.mk', AddEquiv.coe_mk, LinearEquiv.coe_toEquiv]
+    -- The additive-group quotient and submodule quotient use the same class of the character.
+    let S := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
+    exact congrArg (fun q ↦ TauCeti.extAddEquivOfIso
+      (Submodule.quotEquivOfEq _ _ (Submodule.range_subtype S)).toModuleIso
+      (Iso.refl (ModuleCat.of ℤ (Additive Aˣ))) 1
+      ((LinearMap.extOneQuotientRangeEquiv (R := ℤ) S.subtype_injective (Additive Aˣ)).symm q))
+      (Submodule.Quotient.mk''_eq_mk s.toAdditiveRight.toIntLinearMap)
   · assumption
 
 

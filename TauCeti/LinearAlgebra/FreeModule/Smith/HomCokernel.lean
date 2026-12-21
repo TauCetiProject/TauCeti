@@ -14,7 +14,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.LinearAlgebra.FreeModule.Smith.Subquotient
 import Mathlib.Algebra.Exact.Basic
 import Mathlib.LinearAlgebra.Isomorphisms
-import TauCeti.Algebra.Module.Submodule.Int
+import TauCeti.Algebra.Group.PowerClassGroup.QuotSMulTop
 import TauCeti.Algebra.Ring.Int.Units
 
 /-!
@@ -137,7 +137,7 @@ private theorem mulHomCokernelMap_surjective (snf : Basis.SmithNormalForm S ι r
   refine (snf.mulHomCokernelMap_apply (G := G) φ.toAddMonoidHom.toMultiplicative
     ⟨i, hi⟩).trans (Eq.trans ?_ (hg ⟨i, hi⟩))
   apply QuotientGroup.eq_iff_div_mem.mpr
-  exact Submodule.mem_zsmul_top_additive_iff.mp ((Submodule.Quotient.eq _).mp h)
+  exact TauCeti.mem_zsmul_top_additive_iff.mp ((Submodule.Quotient.eq _).mp h)
 
 private theorem ker_mulHomCokernelMap (snf : Basis.SmithNormalForm S ι r) :
     (snf.mulHomCokernelMap G).ker =
@@ -152,12 +152,12 @@ private theorem ker_mulHomCokernelMap (snf : Basis.SmithNormalForm S ι r) :
     mulHomCokernelMap_apply, QuotientGroup.eq_one_iff]
   constructor
   · intro h
-    obtain ⟨ψ, hψ⟩ := hker.mp fun ⟨i, hi⟩ ↦ Submodule.mem_zsmul_top_additive_iff.mpr
+    obtain ⟨ψ, hψ⟩ := hker.mp fun ⟨i, hi⟩ ↦ TauCeti.mem_zsmul_top_additive_iff.mpr
       (h ⟨i, (Int.not_isUnit_iff_one_lt_natAbs (snf.a_ne_zero i)).mp hi⟩)
     exact ⟨ψ.toAddMonoidHom.toMultiplicative, MonoidHom.ext fun x ↦
       congrArg (fun f : S →ₗ[ℤ] Additive G ↦ Additive.toMul (f x.toAdd)) hψ⟩
   · rintro ⟨ψ, rfl⟩ ⟨i, hi⟩
-    exact Submodule.mem_zsmul_top_additive_iff.mp
+    exact TauCeti.mem_zsmul_top_additive_iff.mp
       (hker.mpr ⟨ψ.toAdditive.toIntLinearMap, LinearMap.ext fun _ ↦ rfl⟩
         ⟨i, (Int.not_isUnit_iff_one_lt_natAbs (snf.a_ne_zero i)).mpr hi⟩)
 
