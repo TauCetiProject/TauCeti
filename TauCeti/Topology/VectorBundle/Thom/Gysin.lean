@@ -44,10 +44,9 @@ inverse of the Thom map (`TauCeti.exact_singularCup_eulerClass_singularCohomolog
 `TauCeti.exact_singularCohomologyMap_gysinδ`, `TauCeti.exact_gysinδ_singularCup_eulerClass`). Each
 statement asks for the bijectivity, or only the surjectivity, of the Thom map in the single degree
 that it uses. Below the rank, where these degrees do not exist, the sequences of the Thom pair
-above apply directly. Over a compact base, where the Thom map of a Thom class is bijective, a Thom
-class with Euler class zero makes the pullback along `π₀` injective in the degree of the rank
-(`TauCeti.injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`): the
-cup products with `e(u) = 0` that form its kernel all vanish.
+above apply directly. When the Euler class vanishes, the cup products with `e(u) = 0` that form the
+kernel of the pullback along `π₀` all vanish, so this pullback is injective
+(`TauCeti.injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`).
 
 When the fibre norm is continuous on the total space, for instance for a continuous Riemannian
 bundle, the inclusion `S(E) → E₀` of the sphere bundle (`TauCeti.sphereBundleInclusion`) is a
@@ -69,9 +68,8 @@ and the connecting map
 * `TauCeti.exact_singularCup_eulerClass_singularCohomologyMap`,
   `TauCeti.exact_singularCohomologyMap_gysinδ`, `TauCeti.exact_gysinδ_singularCup_eulerClass`:
   the Gysin sequence of a class whose Thom map is bijective.
-* `TauCeti.injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`: over a
-  compact base, a vanishing Euler class makes the pullback to `E₀` injective in the degree of the
-  rank.
+* `TauCeti.injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`: a
+  vanishing Euler class makes the pullback to `E₀` injective.
 * `TauCeti.exact_singularCup_eulerClass_singularCohomologyMap_sphereBundleProj`,
   `TauCeti.exact_singularCohomologyMap_sphereBundleProj_sphereGysinδ`,
   `TauCeti.exact_sphereGysinδ_singularCup_eulerClass`: the Gysin sequence of the sphere bundle.
@@ -188,23 +186,18 @@ theorem exact_gysinδ_singularCup_eulerClass {n q l m : ℕ} (hl : l + 1 = m) (h
   exact ⟨fun ⟨y, hy⟩ ↦ ⟨y, (gysinδ_eq_iff F E M hl h u hu y a).2 hy.symm⟩,
     fun ⟨y, hy⟩ ↦ ⟨y, ((gysinδ_eq_iff F E M hl h u hu y a).1 hy).symm⟩⟩
 
-/-- **A vanishing Euler class makes the pullback to `E₀` injective in the degree of the rank.**
-Over a compact base, if a Thom class `u` of `E` has Euler class zero, then the pullback
-`Hᵐ(B; M) ⟶ Hᵐ(E₀; M)` along `π₀ : E₀ → B` is injective for `m = finrank ℝ F`: its kernel is the
-image of the cup product `a ↦ a ⌣ e(u)` on `H⁰(B; M)`, by exactness of the Gysin sequence. -/
+/-- **A vanishing Euler class makes the pullback to `E₀` injective.** If the Thom map of
+`u ∈ Hⁿ(E, E₀; K)` is surjective in degree `p` and the Euler class of `u` vanishes, then the
+pullback `Hᵐ(B; M) ⟶ Hᵐ(E₀; M)` along `π₀ : E₀ → B` is injective, for `p + n = m`. -/
 theorem injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero
-    [CompactSpace B] {m : ℕ} (h : Module.finrank ℝ F = m)
-    {u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K)
-      (Module.finrank ℝ F)}
-    (hu : IsThomClass F E u)
-    (he : eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E (Module.finrank ℝ F) u = 0) :
+    {n p m : ℕ} (h : p + n = m)
+    (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
+    (hu : Function.Surjective (thomMap F E M n p m h u))
+    (he : eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E n u = 0) :
     Function.Injective (TopCat.singularCohomologyMap (R := ModuleCat.of K K) (k := K) (M := M)
       (zeroSectionComplProjHom F E) m) := by
-  subst h
-  have hex := exact_singularCup_eulerClass_singularCohomologyMap F E M (zero_add _) u
-    (bijective_thomMap_of_compactSpace _ 0 _ (zero_add _) hu).2
   refine (injective_iff_map_eq_zero _).2 fun y hy ↦ ?_
-  obtain ⟨a, rfl⟩ := (hex y).1 hy
+  obtain ⟨a, rfl⟩ := (exact_singularCup_eulerClass_singularCohomologyMap F E M h u hu y).1 hy
   rw [he]
   exact LinearMap.congr_fun (map_zero _) a
 
