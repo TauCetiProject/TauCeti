@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.Data.Set.Finite.Lemmas
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Quotients of submodules
@@ -107,18 +108,15 @@ noncomputable def quotientComapEquivSupQuotient {P : Type*} [AddCommGroup P] [Mo
     (P ⧸ F.comap φ) ≃ₗ[R]
       (F ⊔ LinearMap.range φ : Submodule R M) ⧸
         F.submoduleOf (F ⊔ LinearMap.range φ : Submodule R M) :=
-  let ψ : P →ₗ[R] (F ⊔ LinearMap.range φ : Submodule R M) ⧸
-      F.submoduleOf (F ⊔ LinearMap.range φ : Submodule R M) :=
-    (F.submoduleOf (F ⊔ LinearMap.range φ : Submodule R M)).mkQ ∘ₗ
-      φ.codRestrict _ fun c ↦ Submodule.mem_sup_right ⟨c, rfl⟩
-  Submodule.quotEquivOfEq _ _ (by
-    rw [LinearMap.ker_comp, ker_mkQ, submoduleOf, LinearMap.comap_codRestrict,
-      map_comap_subtype, inf_eq_right.mpr le_sup_left]) ≪≫ₗ
-  ψ.quotKerEquivOfSurjective (by
-    apply LinearMap.range_eq_top.mp
-    simp only [ψ, LinearMap.range_comp, Submodule.map_mkQ_eq_top, LinearMap.range_codRestrict]
-    exact (Submodule.submoduleOf_sup_of_le le_sup_left le_sup_right).symm.trans
-      (Submodule.submoduleOf_eq_top.mpr le_rfl))
+  let ψ : P →ₗ[R] (F ⊔ LinearMap.range φ : Submodule R M) :=
+    φ.codRestrict _ fun c ↦ Submodule.mem_sup_right ⟨c, rfl⟩
+  quotEquivOfEq _ _ (by
+    rw [submoduleOf, LinearMap.comap_codRestrict, map_comap_subtype,
+      inf_eq_right.mpr le_sup_left]) ≪≫ₗ
+  ψ.quotientComapEquivOfSupEqTop (F.submoduleOf (F ⊔ LinearMap.range φ : Submodule R M)) (by
+    rw [LinearMap.range_codRestrict]
+    exact (sup_comm _ _).trans <|
+      (submoduleOf_sup_of_le le_sup_left le_sup_right).symm.trans (submoduleOf_eq_top.mpr le_rfl))
 
 /-- `Submodule.quotientComapEquivSupQuotient` sends the class of `c` to the class of `φ c`. -/
 @[simp]
@@ -128,7 +126,7 @@ theorem quotientComapEquivSupQuotient_apply_mk {P : Type*} [AddCommGroup P] [Mod
       Submodule.Quotient.mk (p := F.submoduleOf (F ⊔ LinearMap.range φ : Submodule R M))
         ⟨φ c, Submodule.mem_sup_right ⟨c, rfl⟩⟩ := by
   simp only [quotientComapEquivSupQuotient, LinearEquiv.trans_apply, quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.comp_apply, mkQ_apply]
+    LinearMap.quotientComapEquivOfSupEqTop_mk]
   exact congrArg Quotient.mk (Subtype.ext (LinearMap.codRestrict_apply _ _ _))
 
 /-- The inverse of `Submodule.quotientComapEquivSupQuotient` sends the class of `φ c` back to the
@@ -226,8 +224,8 @@ end RestrictScalars
 /-- For a two-sided ideal `J` of a ring `R` and a set `s` in `M`, the image in `M ⧸ J • M` of
 the `R`-span of `s` is the `R ⧸ J`-span of its classes, viewed as an `R`-submodule.
 
-Adapts Mathlib's `Submodule.restrictScalars_span` (which requires a commutative base ring and an
-`Algebra` instance) to the quotient of an arbitrary ring by a two-sided ideal via
+Adapts Mathlib's `Submodule.restrictScalars_span` (which requires a commutative base semiring and
+an `Algebra` instance) to the quotient of an arbitrary ring by a two-sided ideal via
 `Module.IsTorsionBySet.semilinearMap` and `Submodule.map_span`. -/
 theorem map_mkQ_span_eq_restrictScalars_span {J : Ideal R} [J.IsTwoSided] {s : Set M} :
     (span R s).map (J • (⊤ : Submodule R M)).mkQ =
@@ -260,12 +258,10 @@ def linearMapQuotientEquiv (p : Submodule R M) (T : Type*) [Semiring T]
   -- `Module R S` over a ring `R` supplies an `AddCommGroup S` instance definitionally agreeing
   -- with the given `AddCommMonoid S`, allowing reuse of `Submodule.liftQ` and `linearMap_qext`.
   letI : AddCommGroup S := Module.addCommMonoidToAddCommGroup R
-  { toFun := fun g ↦ g ∘ₗ p.mkQ
+  { toLinearMap := p.mkQ.lcomp T S
     invFun := fun f ↦ p.liftQ f (hp f)
-    left_inv := fun g ↦ linearMap_qext _ (liftQ_mkQ _ _ _)
-    right_inv := fun f ↦ liftQ_mkQ _ _ _
-    map_add' := fun g h ↦ LinearMap.add_comp _ h g
-    map_smul' := fun c g ↦ by ext x; simp }
+    left_inv := fun _ ↦ linearMap_qext _ (p.liftQ_mkQ _ _)
+    right_inv := fun f ↦ p.liftQ_mkQ f (hp f) }
 
 /-- `Submodule.linearMapQuotientEquiv` evaluates `g` on the quotient class of `x`. -/
 @[simp]
