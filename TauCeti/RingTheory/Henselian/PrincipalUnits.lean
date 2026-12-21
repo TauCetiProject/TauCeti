@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Henselian.Basic
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 public import Mathlib.Topology.Algebra.Group.Units
-public import TauCeti.Topology.Algebra.LinearTopology
+public import Mathlib.Topology.Algebra.LinearTopology
 import TauCeti.RingTheory.LocalRing.UnitFiltration
 
 /-!
@@ -16,7 +16,8 @@ import TauCeti.RingTheory.LocalRing.UnitFiltration
 
 For a Henselian pair $(R,I)$ and an exponent $n$ invertible in $R$, raising to the
 $n$-th power is an automorphism of $1 + I$. It preserves and reflects congruences
-modulo every ideal, so taking roots preserves continuity for any linear topology.
+modulo every ideal. By `IsLinearTopology.continuous_of_continuous_pow_of_sub_one_mem`,
+taking roots therefore preserves continuity for any linear topology.
 
 In particular, two continuous determinants with the same reduction have a unique
 principal-unit twisting character relating them in rank $n$. In rank two this
@@ -62,6 +63,26 @@ theorem principalUnitGroupPowEquiv_symm_apply_pow (hn : IsUnit (n : R))
   (I.principalUnitGroupPowEquiv hn).apply_symm_apply u
 
 end Ideal
+
+/-- On functions congruent to one, continuity of a power with unit exponent
+implies continuity of the function itself in a linear topology. -/
+theorem IsLinearTopology.continuous_of_continuous_pow_of_sub_one_mem
+    {X : Type*} [TopologicalSpace X]
+    {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalAddGroup R]
+    [IsLinearTopology R R] {I : Ideal R} {n : ℕ}
+    (hI : I ≤ Ring.jacobson R) (hn : IsUnit (n : R))
+    {f : X → R} (hf : ∀ x, f x - 1 ∈ I) (hp : Continuous fun x ↦ f x ^ n) :
+    Continuous f := by
+  rw [continuous_iff_continuousAt]
+  intro x
+  have hp' := tendsto_sub_nhds_zero_iff.mpr (hp.tendsto x)
+  apply tendsto_sub_nhds_zero_iff.mp
+  rw [IsLinearTopology.hasBasis_ideal.tendsto_right_iff] at hp' ⊢
+  intro J hJ
+  filter_upwards [hp' J hJ] with y hy
+  have hyx : f y - f x ∈ Ring.jacobson R := by simpa using hI (I.sub_mem (hf y) (hf x))
+  exact (J.pow_sub_pow_mem_iff_of_sub_mem_jacobson hn hyx
+    (Ideal.isUnit_of_sub_one_mem_jacobson _ (hI (hf x)))).mp hy
 
 variable [TopologicalSpace R] [IsTopologicalRing R] [IsLinearTopology R R]
 

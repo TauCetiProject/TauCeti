@@ -63,10 +63,8 @@ so `1 + I` is an iterated extension of additive groups.
 
 ## Main results
 
-* `Ideal.pow_sub_pow_mem_iff_of_sub_one_mem`: a unit exponent reflects congruences on
-  principal units when the ideal lies in the Jacobson radical. This gives
-   `Ideal.pow_injective_principalUnitGroup`.
-
+* `Ideal.pow_sub_pow_mem_iff_of_sub_mem_jacobson`: a unit exponent reflects congruences
+  near a unit modulo the Jacobson radical. This gives `Ideal.pow_injective_principalUnitGroup`.
 * `Ideal.principalUnitGroup_ker`: the principal unit group of the kernel of a ring homomorphism
   is the kernel of the induced map on units.
 * `Ideal.normal_principalUnitGroup`: the principal unit group of a two-sided ideal is normal.
@@ -347,15 +345,13 @@ namespace Ideal
 
 variable {R : Type*} [CommRing R] {I : Ideal R} {n : ℕ}
 
-/-- On elements congruent to one modulo an ideal in the Jacobson radical,
-a unit exponent preserves and reflects congruence modulo any ideal. -/
-theorem pow_sub_pow_mem_iff_of_sub_one_mem (J : Ideal R) {I : Ideal R} (hI : I ≤ Ring.jacobson R)
-    (hn : IsUnit (n : R)) {x y : R} (hx : x - 1 ∈ I) (hy : y - 1 ∈ I) :
+/-- If `x` agrees with a unit `y` modulo the Jacobson radical, a unit exponent
+preserves and reflects their congruence modulo any ideal. -/
+theorem pow_sub_pow_mem_iff_of_sub_mem_jacobson (J : Ideal R) (hn : IsUnit (n : R))
+    {x y : R} (hxy : x - y ∈ Ring.jacobson R) (hy : IsUnit y) :
     x ^ n - y ^ n ∈ J ↔ x - y ∈ J := by
-  have hxy : x - y ∈ Ring.jacobson R := by simpa using hI (I.sub_mem hx hy)
-  have hy' := isUnit_of_sub_one_mem_jacobson y (hI hy)
   simpa using (Polynomial.X ^ n).eval_sub_eval_mem_iff_sub_mem (K := J) hxy
-    (by simpa [Polynomial.derivative_X_pow] using hn.mul (hy'.pow (n - 1)))
+    (by simpa [Polynomial.derivative_X_pow] using hn.mul (hy.pow (n - 1)))
 
 /-- Raising principal units to a unit exponent is injective even without Henselianity. -/
 theorem pow_injective_principalUnitGroup (hI : I ≤ Ring.jacobson R) (hn : IsUnit (n : R)) :
@@ -363,8 +359,10 @@ theorem pow_injective_principalUnitGroup (hI : I ≤ Ring.jacobson R) (hn : IsUn
   intro u v huv
   apply Subtype.ext
   apply Units.ext
-  have h := pow_sub_pow_mem_iff_of_sub_one_mem ⊥ hI hn
-    (mem_principalUnitGroup.mp u.property) (mem_principalUnitGroup.mp v.property)
+  have huv' : (u.val : R) - (v.val : R) ∈ Ring.jacobson R := by
+    simpa using hI (I.sub_mem (mem_principalUnitGroup.mp u.property)
+      (mem_principalUnitGroup.mp v.property))
+  have h := pow_sub_pow_mem_iff_of_sub_mem_jacobson ⊥ hn huv' v.val.isUnit
   simpa only [mem_bot, sub_eq_zero] using h.mp (by
     rw [mem_bot, sub_eq_zero, ← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val]
     exact congrArg (fun w : I.principalUnitGroup ↦ (w.val : R)) huv)
