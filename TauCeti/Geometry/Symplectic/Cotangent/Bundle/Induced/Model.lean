@@ -357,29 +357,19 @@ symplectomorphisms, the derivative at `(a, v)` of `(a, v) ↦ μ_V(v)(κ)` in th
 `ω(κ_V v, w)`. -/
 theorem mvfderiv_linearActionMomentMap_snd_apply
     (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (κ : GroupLieAlgebra 𝓘(ℝ, F) K)
-    (p : StrongDual ℝ 𝔪 × V) (c : TangentSpace 𝓘(ℝ, StrongDual ℝ 𝔪 × V) p) :
+    (p c : StrongDual ℝ 𝔪 × V) :
     mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V)
         (fun p : StrongDual ℝ 𝔪 × V ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV p.2 κ) p
         c =
       ωV (fundamentalLinearMap 𝓘(ℝ, F) K V κ p.2) c.2 := by
-  have hμV := ωV.isMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F)) hω
   have h : HasFDerivAt
       (fun p : StrongDual ℝ 𝔪 × V ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV p.2 κ)
       ((fderiv ℝ (fun v ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v κ) p.2).comp
         (ContinuousLinearMap.snd ℝ (StrongDual ℝ 𝔪) V)) p :=
-    (hμV.mdifferentiableAt κ p.2).differentiableAt.hasFDerivAt.comp p hasFDerivAt_snd
-  -- On `V` the derivative of `μ_V(·)(κ)` is `ω(κ_V v, ·)`, by the momentum map equation.
-  rw [mvfderiv_eq_fderiv_apply, h.fderiv]
-  have hA : NormedSpace.fromTangentSpace p.2
-      (InfinitesimalAction.fundamental 𝓘(ℝ, F) K 𝓘(ℝ, V) V κ p.2) =
-        fundamentalLinearMap 𝓘(ℝ, F) K V κ p.2 := by
-    rw [InfinitesimalAction.fundamental_apply,
-      fundamentalLinearMap_apply_eq_fundamentalVectorField]
-  refine (mvfderiv_eq_fderiv_apply _ p.2 c.2).symm.trans
-    ((hμV.eval₂_apply κ p.2 c.2).symm.trans
-      ((SymplecticForm.fromTangentSpace_constSmooth_apply ωV p.2 _ _).trans ?_))
-  rw [hA]
-  rfl
+    ((ωV.isMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F)) hω).mdifferentiableAt κ
+      p.2).differentiableAt.hasFDerivAt.comp p hasFDerivAt_snd
+  rw [mvfderiv_eq_fderiv_apply _ p c, h.fderiv, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_snd', SymplecticForm.fderiv_linearActionMomentMap_apply ωV hω]
 
 omit [DistribMulAction K (StrongDual ℝ 𝔪)]
   [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)] in
@@ -387,7 +377,7 @@ omit [DistribMulAction K (StrongDual ℝ 𝔪)]
 symplectomorphisms, the derivative of `f(a, v) = ν + a ∘ P + μ_V(v) ∘ R` at `(a, v)` in the
 direction `(b, w)` is `ζ ↦ b(P ζ) + ω((R ζ)_V v, w)`. -/
 theorem mvfderiv_localModelMap_apply (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w)
-    (p : StrongDual ℝ 𝔪 × V) (c : TangentSpace 𝓘(ℝ, StrongDual ℝ 𝔪 × V) p) (ζ : E) :
+    (p c : StrongDual ℝ 𝔪 × V) (ζ : E) :
     mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (localModelMap ωV ν P R) p c ζ =
       c.1 (P ζ) + ωV (fundamentalLinearMap 𝓘(ℝ, F) K V (R ζ) p.2) c.2 := by
   have hμV := ωV.isMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F)) hω
@@ -396,10 +386,11 @@ theorem mvfderiv_localModelMap_apply (hω : ∀ (k : K) (u w : V), ωV (k • u)
     (contDiff_localModelMap ωV ν P R).contMDiff.mdifferentiableAt (by simp)
   -- Evaluating at `ζ` commutes with differentiation, and `f(·)(ζ)` is the constant `ν ζ` plus the
   -- linear map `(a, v) ↦ a(P ζ)` plus a component of `μ_V ∘ pr_V`.
-  have hμd : DifferentiableAt ℝ
+  have hμd : HasFDerivAt
       (fun p : StrongDual ℝ 𝔪 × V ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV p.2 (R ζ))
-      p :=
-    (hμV.mdifferentiableAt (R ζ) p.2).differentiableAt.comp p differentiableAt_snd
+      ((fderiv ℝ (fun v ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v (R ζ)) p.2).comp
+        (ContinuousLinearMap.snd ℝ (StrongDual ℝ 𝔪) V)) p :=
+    (hμV.mdifferentiableAt (R ζ) p.2).differentiableAt.hasFDerivAt.comp p hasFDerivAt_snd
   have hfst : HasFDerivAt (fun z : StrongDual ℝ 𝔪 × V ↦ z.1 (P ζ))
       ((ContinuousLinearMap.apply ℝ ℝ (P ζ)).comp
         (ContinuousLinearMap.fst ℝ (StrongDual ℝ 𝔪) V)) p :=
@@ -407,16 +398,16 @@ theorem mvfderiv_localModelMap_apply (hω : ∀ (k : K) (u w : V), ωV (k • u)
   have h : HasFDerivAt (fun z : StrongDual ℝ 𝔪 × V ↦
         ν ζ + z.1 (P ζ) + SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV z.2 (R ζ))
       ((ContinuousLinearMap.apply ℝ ℝ (P ζ)).comp (ContinuousLinearMap.fst ℝ (StrongDual ℝ 𝔪) V) +
-        fderiv ℝ (fun p : StrongDual ℝ 𝔪 × V ↦
-          SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV p.2 (R ζ)) p) p :=
-    (hfst.const_add (ν ζ)).add hμd.hasFDerivAt
+        (fderiv ℝ (fun v ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v (R ζ)) p.2).comp
+          (ContinuousLinearMap.snd ℝ (StrongDual ℝ 𝔪) V)) p :=
+    (hfst.const_add (ν ζ)).add hμd
   have hfun : (fun z : StrongDual ℝ 𝔪 × V ↦ localModelMap ωV ν P R z ζ) =
       fun z ↦ ν ζ + z.1 (P ζ) + SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV z.2 (R ζ) :=
     funext fun z ↦ localModelMap_apply ωV ν P R z ζ
-  rw [← mvfderiv_clm_apply_const hf ζ c, hfun, mvfderiv_eq_fderiv_apply, h.fderiv]
-  exact (add_apply _ _ _).trans (congrArg₂ (· + ·) rfl
-    ((mvfderiv_eq_fderiv_apply _ p c).symm.trans
-      (mvfderiv_linearActionMomentMap_snd_apply ωV hω (R ζ) p c)))
+  rw [← mvfderiv_clm_apply_const hf ζ c, hfun, mvfderiv_eq_fderiv_apply _ p c, h.fderiv, add_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
+    ContinuousLinearMap.coe_snd', ContinuousLinearMap.apply_apply,
+    SymplecticForm.fderiv_linearActionMomentMap_apply ωV hω]
 
 variable {ωV ν P R}
 

@@ -108,8 +108,11 @@ compared with reduction at zero of the shifted moment map on the product with th
   `G ⧸ K → G ×_K Z` at a `K`-fixed point is a smooth embedding.
 * `TauCeti.BalancedProduct.contMDiff_mk_rightTranslation`: the inclusion `z ↦ [g, z]` of a fibre
   is smooth.
-* `TauCeti.BalancedProduct.exists_contMDiff_mk_toRightTranslation_eq`: a `K`-invariant smooth map
+* `TauCeti.BalancedProduct.contMDiff_liftInvariantRightTranslation`: a `K`-invariant smooth map
   on `Z` extends to the smooth map `[g, z] ↦ h z` on `G ×_K Z`.
+* `TauCeti.BalancedProduct.mfderiv_mfderiv_quotientMk_of_smul_invariant`,
+  `TauCeti.BalancedProduct.mvfderiv_mfderiv_quotientMk_of_smul_invariant`: the derivative of a
+  `G`-invariant map at `[1, z]` only sees the fibre direction.
 * `TauCeti.BalancedProduct.liftDiffeomorphRightTranslationOfForallMem`: when `K` is all of `G`,
   `[g, z] ↦ g • e z` is a diffeomorphism `G ×_K Z ≃ M` for a `K`-equivariant diffeomorphism
   `e : Z ≃ M` onto a `G`-manifold, with inverse `m ↦ [1, e⁻¹ m]`.
@@ -544,21 +547,75 @@ theorem contMDiff_mk_rightTranslation (g : G) :
   exact (isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
     (F := F)).contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
 
-/-- **`K`-invariant maps on `Z` extend to `G ×_K Z`.** For `m ≤ ∞`, a `K`-invariant `C^m` map `h`
-on `Z` is the restriction along `z ↦ [1, z]` of the `C^m` map `[g, z] ↦ h z` on `G ×_K Z`, which is
-constant on the orbits of `G`. -/
-theorem exists_contMDiff_mk_toRightTranslation_eq {EN HN : Type*} [NormedAddCommGroup EN]
+/-- **`K`-invariant maps on `Z` extend smoothly to `G ×_K Z`.** For `m ≤ ∞`, the extension
+`[g, z] ↦ h z` of a `K`-invariant `C^m` map `h` on `Z` is `C^m`. -/
+theorem contMDiff_liftInvariantRightTranslation {EN HN : Type*} [NormedAddCommGroup EN]
     [NormedSpace ℝ EN] [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type*}
     [TopologicalSpace N] [ChartedSpace HN N] {m : ℕ∞ω} (hm : m ≤ ∞) {h : Z → N}
     (hh : ContMDiff IZ IN m h) (hK : ∀ (k : K) (z : Z), h (k • z) = h z) :
     letI := rightTranslationChartedSpace K Z I IZ F
-    ∃ H : BalancedProduct K K.RightTranslation Z → N,
-      ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN m H ∧
-        ∀ (g : G) (z : Z), H (mk K (K.toRightTranslation g) z) = h z := by
+    ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN m
+      (liftInvariantRightTranslation h hK) := by
   let _ := rightTranslationChartedSpace K Z I IZ F
-  refine ⟨Quotient.lift (fun x ↦ h x.2) fun _ _ ⟨k, hk⟩ ↦ ?_, ?_, fun _ _ ↦ rfl⟩
-  · rw [← hk, Prod.smul_snd, hK]
-  · exact (contMDiff_iff_rightTranslation hm).2 (hh.comp contMDiff_snd)
+  rw [contMDiff_iff_rightTranslation hm, liftInvariantRightTranslation_comp_quotientMk]
+  exact hh.comp contMDiff_snd
+
+/-- **The derivative of a `G`-invariant map on `G ×_K Z` only sees the fibre.** Let `H` be a
+`G`-invariant map on `G ×_K Z`, differentiable at `[1, z]`. On the image of a tangent vector
+`w = (ξ, c)` of `G × Z` at `(1, z)`, the derivative of `H` is the derivative of `z ↦ H [1, z]` on
+`c`. -/
+theorem mfderiv_mfderiv_quotientMk_of_smul_invariant {EN HN : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type*}
+    [TopologicalSpace N] [ChartedSpace HN N] {H : BalancedProduct K K.RightTranslation Z → N}
+    (hH : ∀ (g : G) y, H (g • y) = H y) (z : Z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    MDifferentiableAt 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN H
+        (mk K (K.toRightTranslation 1) z) →
+      ∀ w : TangentSpace (I.prod IZ) (K.toRightTranslation 1, z),
+        mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN H
+            (mk K (K.toRightTranslation 1) z)
+            (mfderiv (I.prod IZ) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))
+              (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)))
+              (K.toRightTranslation 1, z) w) =
+          mfderiv IZ IN (fun z ↦ H (mk K (K.toRightTranslation 1) z)) z w.2 := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  intro hd w
+  have hq := (isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
+    (F := F)).contMDiff
+  have hj : MDifferentiableAt IZ IN (fun z ↦ H (mk K (K.toRightTranslation 1) z)) z :=
+    hd.comp z ((contMDiff_mk_rightTranslation (I := I) (IZ := IZ) (F := F) 1).mdifferentiableAt
+      (by simp))
+  -- `H [g, z] = H [1, z]` on representatives, so `H ∘ π` factors through `pr_Z`.
+  refine (mfderiv_comp_apply (g := H)
+    (f := Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)))
+    (K.toRightTranslation 1, z) hd ((hq _).mdifferentiableAt (by simp)) w).symm.trans ?_
+  rw [comp_quotientMk_of_smul_invariant hH, mfderiv_comp_apply _ hj mdifferentiableAt_snd w,
+    mfderiv_snd]
+  -- `ContinuousLinearMap.snd` on the product of the tangent spaces of the factors is `Prod.snd`;
+  -- `ContinuousLinearMap.coe_snd'` does not match the tangent-space module instances.
+  rfl
+
+/-- **The derivative of a `G`-invariant function on `G ×_K Z` only sees the fibre**, for functions
+into a normed space: the `mvfderiv` form of
+`TauCeti.BalancedProduct.mfderiv_mfderiv_quotientMk_of_smul_invariant`. -/
+theorem mvfderiv_mfderiv_quotientMk_of_smul_invariant {EN : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] {H : BalancedProduct K K.RightTranslation Z → EN}
+    (hH : ∀ (g : G) y, H (g • y) = H y) (z : Z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    MDifferentiableAt 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) 𝓘(ℝ, EN) H
+        (mk K (K.toRightTranslation 1) z) →
+      ∀ w : TangentSpace (I.prod IZ) (K.toRightTranslation 1, z),
+        mvfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) H
+            (mk K (K.toRightTranslation 1) z)
+            (mfderiv (I.prod IZ) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))
+              (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)))
+              (K.toRightTranslation 1, z) w) =
+          mvfderiv IZ (fun z ↦ H (mk K (K.toRightTranslation 1) z)) z w.2 := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  intro hd w
+  simp only [mvfderiv, ContinuousLinearMap.comp_apply]
+  rw [mfderiv_mfderiv_quotientMk_of_smul_invariant hH z hd w]
+  exact (ContinuousLinearMap.comp_apply _ _ _).symm
 
 section Top
 

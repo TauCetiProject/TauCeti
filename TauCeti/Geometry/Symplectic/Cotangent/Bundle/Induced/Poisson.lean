@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Level
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 import TauCeti.Algebra.Lie.Coadjoint
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 
@@ -22,22 +23,23 @@ singular reduced space `μ⁻¹(O) / G` is the reduced space `μ_V⁻¹(0) / K` 
 with a Poisson algebra of smooth functions: restriction along the inclusion `ι : v ↦ [1, 0, v]` of
 the slice identifies `C^∞(Y)^G` modulo the functions vanishing on the level with `C^∞(V)^K` modulo
 the functions vanishing on `μ_V⁻¹(0)`, and the identification respects the Poisson brackets
-(Bates–Lerman, Theorem 15). This file proves this in the local model.
+(Bates–Lerman, Theorem 15). This file proves the local-model ingredients of this statement, not the
+identification of Poisson algebras itself.
 
-* Restriction along `ι` is onto: every `K`-invariant smooth function `h` on `V` is the restriction
-  of the `G`-invariant smooth function `[g, a, v] ↦ h v` on `Y`
-  (`TauCeti.BalancedProduct.exists_contMDiff_mk_toRightTranslation_eq`, applied to `h ∘ pr_V`).
-* At a value `ν` fixed by the coadjoint action, two `G`-invariant functions on `Y` agree on the
-  level `μ_Y⁻¹(ν)` exactly when their restrictions agree on `μ_V⁻¹(0)`
+* At a value `ν` fixed by the coadjoint action of `G`, two `G`-invariant functions on `Y` agree on
+  the level `μ_Y⁻¹(ν)` exactly when their restrictions agree on `μ_V⁻¹(0)`
   (`TauCeti.CotangentBundle.eqOn_preimage_balancedProductInducedMomentMap_iff`), since the level
   is `G ×_K ({0} × μ_V⁻¹(0))` (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_eq_iff`).
-* Restriction along `ι` takes the Poisson bracket of `τ` to that of `ω_V` on the zero level:
-  for `G`-invariant `H₁`, `H₂` differentiable at `ι v` with `μ_V(v) = 0`, where `τ` is
-  nondegenerate, `{H₁, H₂}_τ (ι v) = {H₁ ∘ ι, H₂ ∘ ι}_(ω_V) (v)`
-  (`TauCeti.CotangentBundle.poissonBracket_balancedProductInducedForm_mk_one_zero`).
+* Pointwise on the zero level, restriction along `ι` takes the Poisson bracket of `τ` to that of
+  `ω_V`: for `G`-invariant `H₁`, `H₂` differentiable at `ι v` with `μ_V(v) = 0`, and with `τ`
+  nondegenerate at `ι v`, `{H₁, H₂}_τ (ι v) = {H₁ ∘ ι, H₂ ∘ ι}_(ω_V) (v)`
+  (`TauCeti.CotangentBundle.poissonBracket_balancedProductInducedForm_mk_one_zero`). This holds at
+  every value `ν` with `j(𝔪) ⊆ 𝔤_ν` for a section `j` of `P`, whether `ν` is coadjoint-fixed or
+  not. Near the zero section `τ` is symplectic, so nondegeneracy holds there.
 
-The bracket statement holds at every value `ν` with `j(𝔪) ⊆ 𝔤_ν` for a section `j` of `P`,
-coadjoint-fixed or not.
+That restriction is onto is not stated here: a `K`-invariant smooth function `h` on `V` is the
+restriction of the `G`-invariant smooth function `[g, a, v] ↦ h v` on `Y`, by
+`TauCeti.BalancedProduct.contMDiff_liftInvariantRightTranslation` applied to `h ∘ pr_V`.
 
 ## Main results
 
@@ -75,42 +77,6 @@ open scoped ContDiff Manifold
 namespace TauCeti.CotangentBundle
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-- A `G`-invariant function on `G ×_K N` is `[g, n] ↦ H [1, n]`. -/
-private theorem comp_quotientMk_of_smul_invariant {G : Type*} [Group G] {K : Subgroup G}
-    {N : Type*} [MulAction K N] {β : Type*} {H : BalancedProduct K K.RightTranslation N → β}
-    (hH : ∀ (g : G) y, H (g • y) = H y) :
-    H ∘ Quotient.mk (MulAction.orbitRel K (K.RightTranslation × N)) =
-      (fun n ↦ H (BalancedProduct.mk K (K.toRightTranslation 1) n)) ∘ Prod.snd := by
-  funext x
-  rw [comp_apply, BalancedProduct.quotientMk_eq_mk_toRightTranslation, comp_apply]
-  simpa using hH (K.toRightTranslation.symm x.1) (BalancedProduct.mk K (K.toRightTranslation 1) x.2)
-
-/-- The derivative of `u ↦ h (0, u)` at `v` is that of `h` at `(0, v)` on `(0, w)`. -/
-private theorem mvfderiv_zero_prod {𝔪 V : Type*} [NormedAddCommGroup 𝔪] [NormedSpace ℝ 𝔪]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] {h : StrongDual ℝ 𝔪 × V → ℝ} {v : V}
-    (hd : DifferentiableAt ℝ h ((0 : StrongDual ℝ 𝔪), v)) (w : V) :
-    mvfderiv 𝓘(ℝ, V) (fun u ↦ h ((0 : StrongDual ℝ 𝔪), u)) v w =
-      mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V) h ((0 : StrongDual ℝ 𝔪), v)
-        ((0 : StrongDual ℝ 𝔪), w) := by
-  have hc := hd.hasFDerivAt.comp v (hasFDerivAt_prodMk_right (𝕜 := ℝ) (0 : StrongDual ℝ 𝔪) v)
-  exact (mvfderiv_eq_fderiv_apply _ v w).trans ((DFunLike.congr_fun hc.fderiv w).trans
-    (mvfderiv_eq_fderiv_apply h ((0 : StrongDual ℝ 𝔪), v) ((0 : StrongDual ℝ 𝔪), w)).symm)
-
-/-- The Hamiltonian vector field for `ω_V` of `u ↦ h (0, u)` at `v` is `x` when, for every `w`,
-the derivative of `h` at `(0, v)` on `(0, w)` is `ω_V(x, w)`. -/
-private theorem hamiltonianVectorField_constSmooth_eq {𝔪 V : Type*} [NormedAddCommGroup 𝔪]
-    [NormedSpace ℝ 𝔪] [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-    (ωV : SymplecticForm V) {h : StrongDual ℝ 𝔪 × V → ℝ} {v x : V}
-    (hd : DifferentiableAt ℝ h ((0 : StrongDual ℝ 𝔪), v))
-    (hx : ∀ w : V, mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V) h ((0 : StrongDual ℝ 𝔪), v)
-      ((0 : StrongDual ℝ 𝔪), w) = ωV x w) :
-    ωV.constSmooth.hamiltonianVectorField (fun u ↦ h ((0 : StrongDual ℝ 𝔪), u)) v = x := by
-  rw [SmoothTwoForm.hamiltonianVectorField_def]
-  refine ((SymplecticForm.isNondegenerate_constSmooth ωV).isInvertible_flat
-    v).inverse_apply_eq.2 (ContinuousLinearMap.ext fun w ↦ ?_)
-  exact (mvfderiv_zero_prod hd w).trans ((hx w).trans ((SmoothTwoForm.flat_apply _ _ _ _).trans
-    (SymplecticForm.fromTangentSpace_constSmooth_apply ωV v _ _)).symm)
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -186,28 +152,31 @@ private theorem eq_zero_of_mvfderiv_localModelMap_eq
     have hconst (c : ℝ) : mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (fun p : StrongDual ℝ 𝔪 × V ↦
         c + SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV p.2 κ)
         ((0 : StrongDual ℝ 𝔪), v) (b, u) = ωV (fundamentalLinearMap 𝓘(ℝ, F) K V κ v) u := by
-      refine (mvfderiv_eq_fderiv_apply _ ((0 : StrongDual ℝ 𝔪), v) (b, u)).trans ?_
-      rw [fderiv_const_add]
-      exact (mvfderiv_eq_fderiv_apply _ ((0 : StrongDual ℝ 𝔪), v) (b, u)).symm.trans
-        (mvfderiv_linearActionMomentMap_snd_apply ωV (fun k ↦ hω k) κ _ (b, u))
-    refine (hconst _).symm.trans ((congrArg (fun g ↦ mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V) g
-      ((0 : StrongDual ℝ 𝔪), v) (b, u)) hfun).symm.trans ((mvfderiv_clm_apply_const
-        ((contDiff_localModelMap ωV ν P R).contMDiff.mdifferentiableAt
-          (x := ((0 : StrongDual ℝ 𝔪), v)) (by simp)) _ _).trans ((hdf _).trans ?_)))
-    refine (Module.Dual.lie_apply_eq_apply_lie (L := GroupLieAlgebra I G) (ν : E →ₗ[ℝ] ℝ) _
+      rw [mvfderiv_eq_fderiv_apply _ _ (b, u), fderiv_const_add,
+        ← mvfderiv_eq_fderiv_apply _ _ (b, u),
+        mvfderiv_linearActionMomentMap_snd_apply ωV (fun k ↦ hω k) κ _ (b, u)]
+    have hd := (contDiff_localModelMap ωV ν P R).contMDiff.mdifferentiableAt
+      (x := ((0 : StrongDual ℝ 𝔪), v)) (by simp)
+    have h := (mvfderiv_clm_apply_const hd _ (b, u)).trans
+      (hdf (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ))
+    rw [hfun, hconst] at h
+    rw [h]
+    -- `ν ⁅ξ, κ⁆ = ⁅κ, ν⁆ ξ`, and `κ` lies in the annihilator of `ν`.
+    exact (Module.Dual.lie_apply_eq_apply_lie (L := GroupLieAlgebra I G) (ν : E →ₗ[ℝ] ℝ) _
       ξ).symm.trans ((LinearMap.congr_fun ((mem_lieAnnihilator _ _).1
-        (Lie.groupLieAlgebraMap_mem_lieAnnihilator (φ := K.subtype) hKν κ)) ξ).trans ?_)
-    exact LinearMap.zero_apply _
+        (Lie.groupLieAlgebraMap_mem_lieAnnihilator (φ := K.subtype) hKν κ)) ξ).trans
+          (LinearMap.zero_apply _))
   -- On `j(𝔪) ⊆ 𝔤_ν`, the derivative of the fibre map is `b`.
-  refine ContinuousLinearMap.ext fun m ↦ ?_
+  ext m
   have h : b (P (j m)) + ωV (fundamentalLinearMap 𝓘(ℝ, F) K V (R (j m)) v) u =
-      ν (⁅ξ, j m⁆ : GroupLieAlgebra I G) :=
-    (mvfderiv_localModelMap_apply ωV ν P R (fun k ↦ hω k) ((0 : StrongDual ℝ 𝔪), v) (b, u)
-      (j m)).symm.trans (hdf (j m))
+      ν (⁅ξ, j m⁆ : GroupLieAlgebra I G) := by
+    rw [← mvfderiv_localModelMap_apply ωV ν P R (fun k ↦ hω k) ((0 : StrongDual ℝ 𝔪), v) (b, u)
+      (j m), hdf]
   rw [hj, hdμ, add_zero] at h
-  refine h.trans ((congrArg ν (lie_skew (L := GroupLieAlgebra I G) ξ (j m)).symm).trans
-    ((map_neg ν _).trans ?_))
-  exact (congrArg Neg.neg (hjν m ξ)).trans (by simp)
+  calc b m = ν (⁅ξ, j m⁆ : GroupLieAlgebra I G) := h
+    _ = ν (-⁅j m, ξ⁆ : GroupLieAlgebra I G) := by rw [lie_skew]
+    _ = -ν (⁅j m, ξ⁆ : GroupLieAlgebra I G) := map_neg ν _
+    _ = (0 : StrongDual ℝ 𝔪) m := by simp [hjν]
 
 /-! ### The Poisson bracket on the zero level of the slice -/
 
@@ -217,42 +186,6 @@ variable [I.Boundaryless] [IsClosed (K : Set G)] [ContMDiffSMul 𝓘(ℝ, F) I �
   {hσK : ∀ k : K, SmoothForm.mpullback (fun p : StrongDual ℝ 𝔪 × V ↦ k • p)
     (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) k) (localModelForm 𝔪 ωV) =
       localModelForm 𝔪 ωV}
-
-omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
-/-- **The derivative of an invariant function only sees the fibre.** For a `G`-invariant function
-`H` on `G ×_K N` differentiable at `[1, n]`, the derivative of `H` on the image of a tangent vector
-`(ξ, c)` of `G × N` at `(1, n)` is the derivative of `n ↦ H [1, n]` on `c`. -/
-private theorem mvfderiv_mfderiv_quotientMk_of_smul_invariant
-    {H : BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V) → ℝ}
-    (hH : ∀ (g : G) y, H (g • y) = H y) (n : StrongDual ℝ 𝔪 × V) :
-    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
-      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
-    MDifferentiableAt 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) 𝓘(ℝ) H
-        (BalancedProduct.mk K (K.toRightTranslation 1) n) →
-      ∀ w : TangentSpace (I.prod 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (K.toRightTranslation 1, n),
-      mvfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) H
-          (BalancedProduct.mk K (K.toRightTranslation 1) n)
-          (mfderiv (I.prod 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
-            𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
-            (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × (StrongDual ℝ 𝔪 × V))))
-            (K.toRightTranslation 1, n) w) =
-        mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V)
-          (fun n ↦ H (BalancedProduct.mk K (K.toRightTranslation 1) n)) n w.2 := by
-  let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
-    𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
-  intro hd w
-  have hq := (BalancedProduct.isSubmersion_quotientMk_rightTranslation (K := K)
-    (Z := StrongDual ℝ 𝔪 × V) (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)).contMDiff
-  have hj : MDifferentiableAt 𝓘(ℝ, StrongDual ℝ 𝔪 × V) 𝓘(ℝ)
-      (fun n ↦ H (BalancedProduct.mk K (K.toRightTranslation 1) n)) n :=
-    hd.comp n ((BalancedProduct.contMDiff_mk_rightTranslation (I := I)
-      (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) 1).mdifferentiableAt (by simp))
-  refine (mvfderiv_comp_apply (g := H)
-    (f := Quotient.mk (MulAction.orbitRel K (K.RightTranslation × (StrongDual ℝ 𝔪 × V))))
-    (K.toRightTranslation 1, n) hd ((hq _).mdifferentiableAt (by simp)) w).symm.trans ?_
-  rw [comp_quotientMk_of_smul_invariant hH, mvfderiv_comp_apply _ hj mdifferentiableAt_snd w,
-    mfderiv_snd]
-  rfl
 
 /-- **The equation `τ(X, ·) = dH` on a lift of `X`.** Let `H` be a `G`-invariant function on `Y`
 differentiable at `[1, 0, v]`, with `μ_V(v) = 0` and `τ` nondegenerate at `[1, 0, v]`, and let
@@ -307,7 +240,8 @@ private theorem mvfderiv_eq_of_mfderiv_eq_hamiltonianVectorField
     have h := eval₂_balancedProductInducedForm_mfderiv_one (hf := hf) (hfK := hfK) (hσK := hσK)
       (hμ := hμ) ((0 : StrongDual ℝ 𝔪), v) (ξ, b, u) (ζ, a, w)
     rw [hw₀, SmoothTwoForm.eval₂_hamiltonianVectorField_of_isInvertible hinv,
-      mvfderiv_mfderiv_quotientMk_of_smul_invariant hH _ hd (ζ, a, w), hfn,
+      BalancedProduct.mvfderiv_mfderiv_quotientMk_of_smul_invariant (I := I)
+        (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) hH _ hd (ζ, a, w), hfn,
       eval₂_localModelForm ωV ((0 : StrongDual ℝ 𝔪), v) (b, u) (a, w),
       mvfderiv_localModelMap_apply ωV ν P R (fun k ↦ hω k) ((0 : StrongDual ℝ 𝔪), v) (a, w) ξ]
       at h
@@ -406,15 +340,24 @@ theorem poissonBracket_balancedProductInducedForm_mk_one_zero
   -- The `𝔪*`-component vanishes, and `u + (R ξ)_V v` is the Hamiltonian vector field of `H₂ ∘ ι`.
   obtain rfl := eq_zero_of_mvfderiv_localModelMap_eq hfK hμ
     (fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)) hj hjν hdf
-  rw [SmoothTwoForm.poissonBracket_eq_mvfderiv, SmoothTwoForm.poissonBracket_eq_mvfderiv, ← hw₀,
-    hamiltonianVectorField_constSmooth_eq ωV hh₂ hdh]
-  refine (mvfderiv_mfderiv_quotientMk_of_smul_invariant hH₁ _ hd₁ _).trans
-    ((mvfderiv_zero_prod hh₁ u).symm.trans ?_)
+  -- On the slice, the derivative at `(0, v)` in the direction `(0, w)` is that of `u ↦ h (0, u)`.
+  have hslice {h : StrongDual ℝ 𝔪 × V → ℝ} (hh : DifferentiableAt ℝ h ((0 : StrongDual ℝ 𝔪), v))
+      (w : V) :
+      mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V) h ((0 : StrongDual ℝ 𝔪), v) ((0 : StrongDual ℝ 𝔪), w) =
+        mvfderiv 𝓘(ℝ, V) (fun u ↦ h ((0 : StrongDual ℝ 𝔪), u)) v w := by
+    rw [mvfderiv_eq_fderiv_apply h _ ((0 : StrongDual ℝ 𝔪), w), hh.fderiv_apply_zero_mk,
+      mvfderiv_eq_fderiv_apply _ v w]
+  have hX := (SmoothTwoForm.hamiltonianVectorField_eq_iff_of_isInvertible_flat
+    ((SymplecticForm.isNondegenerate_constSmooth ωV).isInvertible_flat v)
+    (v := u + fundamentalLinearMap 𝓘(ℝ, F) K V (R ξ) v)).2 fun w ↦
+      (SymplecticForm.fromTangentSpace_constSmooth_apply ωV v _ _).trans
+        ((hdh w).symm.trans (hslice hh₂ w))
+  rw [SmoothTwoForm.poissonBracket_eq_mvfderiv, SmoothTwoForm.poissonBracket_eq_mvfderiv, ← hw₀, hX]
+  refine (BalancedProduct.mvfderiv_mfderiv_quotientMk_of_smul_invariant (I := I)
+    (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) hH₁ _ hd₁ _).trans ?_
   -- `(R ξ)_V v` is tangent to the `K`-orbit of `v`, along which `H₁ ∘ ι` is constant.
-  refine Eq.trans ?_ ((map_add (mvfderiv 𝓘(ℝ, V)
-    (fun u ↦ H₁ (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), u))) v)
-    u (fundamentalLinearMap 𝓘(ℝ, F) K V (R ξ) v)).trans (congrArg₂ (· + ·) rfl
-      (mvfderiv_mk_zero_fundamentalLinearMap_eq_zero hH₁ (R ξ) hd₁))).symm
-  exact (add_zero _).symm
+  refine (hslice hh₁ u).trans ((add_zero _).symm.trans ?_)
+  rw [← mvfderiv_mk_zero_fundamentalLinearMap_eq_zero hH₁ (R ξ) hd₁]
+  exact (map_add _ u _).symm
 
 end TauCeti.CotangentBundle

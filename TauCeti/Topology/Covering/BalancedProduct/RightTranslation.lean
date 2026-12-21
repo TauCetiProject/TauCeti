@@ -33,6 +33,9 @@ leave it:
 * for a `K`-equivariant map `ι : Z → M` into a `G`-space, the map `[g, z] ↦ g • ι z`
   (`TauCeti.BalancedProduct.liftRightTranslation`), the unique `G`-equivariant map sending
   `[1, z]` to `ι z`;
+* for a `K`-invariant map `h` on `Z`, the map `[g, z] ↦ h z`
+  (`TauCeti.BalancedProduct.liftInvariantRightTranslation`), the unique `G`-invariant map sending
+  `[1, z]` to `h z`;
 * the projection `[g, z] ↦ [z]` onto the orbit space `Z ⧸ K`, the case of the projection
   `TauCeti.BalancedProduct.orbitProj` of any balanced product onto the orbit space of its second
   factor. It is `G`-invariant and its fibres are exactly the `G`-orbits, so that the orbit space
@@ -56,6 +59,8 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
 
 * `Subgroup.RightTranslation K`: the group `G` as a `K`-space under `h • g = g h⁻¹`.
 * `TauCeti.BalancedProduct.liftRightTranslation`: the map `[g, z] ↦ g • ι z`.
+* `TauCeti.BalancedProduct.liftInvariantRightTranslation`: the map `[g, z] ↦ h z` for a
+  `K`-invariant `h`.
 * `TauCeti.BalancedProduct.zeroSectionRightTranslation`: the zero section `g K ↦ [g, z₀]` at a
   `K`-fixed point `z₀`.
 * `TauCeti.BalancedProduct.liftProjRightTranslation`: the map `[g, z] ↦ (g • ι z, g K)` to
@@ -65,6 +70,9 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
 
 * `TauCeti.BalancedProduct.mk_toRightTranslation_eq_mk_toRightTranslation_iff`: when two classes
   agree.
+* `TauCeti.BalancedProduct.eq_liftInvariantRightTranslation`,
+  `TauCeti.BalancedProduct.comp_quotientMk_of_smul_invariant`: a `G`-invariant map on `G ×_K Z`
+  is determined by its values `H [1, z]` on the fibre over `1`.
 * `TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation`: the stabilizer of `[g, z]` in `G`
   is `g K_z g⁻¹`, which is `K_z` when `G` is commutative
   (`TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation_of_isMulCommutative`).
@@ -525,6 +533,62 @@ theorem stabilizer_eq_map_subtype_stabilizer {W : Set Z}
   simp
 
 end Lift
+
+/-! ### Invariant maps -/
+
+section Invariant
+
+variable {β : Type*} (h : Z → β) (hh : ∀ (k : K) (z : Z), h (k • z) = h z)
+
+/-- The map `[g, z] ↦ h z` from `G ×_K Z`, for a `K`-invariant map `h` on `Z`. It is constant on
+the orbits of `G` (`TauCeti.BalancedProduct.liftInvariantRightTranslation_smul`), and it is the
+unique `G`-invariant map sending `[1, z]` to `h z`
+(`TauCeti.BalancedProduct.eq_liftInvariantRightTranslation`). -/
+def liftInvariantRightTranslation : BalancedProduct K K.RightTranslation Z → β :=
+  Quotient.lift (fun x ↦ h x.2) fun _ _ ⟨k, hk⟩ ↦ by rw [← hk, Prod.smul_snd, hh]
+
+@[simp]
+theorem liftInvariantRightTranslation_mk (g : G) (z : Z) :
+    liftInvariantRightTranslation h hh (mk K (K.toRightTranslation g) z) = h z :=
+  (rfl)
+
+/-- On representatives `(g, z)` of `G ×_K Z`, the map is `(g, z) ↦ h z`. -/
+theorem liftInvariantRightTranslation_comp_quotientMk :
+    liftInvariantRightTranslation h hh ∘
+        Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) =
+      h ∘ Prod.snd :=
+  (rfl)
+
+/-- The map `[g, z] ↦ h z` is constant on the orbits of `G`. -/
+@[simp]
+theorem liftInvariantRightTranslation_smul (k : G) (y : BalancedProduct K K.RightTranslation Z) :
+    liftInvariantRightTranslation h hh (k • y) = liftInvariantRightTranslation h hh y :=
+  y.induction_on_toRightTranslation fun g z ↦ by simp
+
+/-- **The universal property of the balanced product for invariant maps.** A `G`-invariant map
+from `G ×_K Z` which sends `[1, z]` to `h z` for every `z` is
+`TauCeti.BalancedProduct.liftInvariantRightTranslation h hh`. -/
+theorem eq_liftInvariantRightTranslation {f : BalancedProduct K K.RightTranslation Z → β}
+    (hf : ∀ (k : G) y, f (k • y) = f y) (hfh : ∀ z, f (mk K (K.toRightTranslation 1) z) = h z) :
+    f = liftInvariantRightTranslation h hh := by
+  funext y
+  induction y using induction_on_toRightTranslation with
+  | h g z =>
+    rw [liftInvariantRightTranslation_mk, ← hfh, ← hf g (mk K (K.toRightTranslation 1) z),
+      smul_mk_toRightTranslation, mul_one]
+
+end Invariant
+
+/-- **A `G`-invariant map on `G ×_K Z` is determined by the fibre over `1`.** On representatives
+`(g, z)`, a `G`-invariant map `H` on `G ×_K Z` is `(g, z) ↦ H [1, z]`. -/
+theorem comp_quotientMk_of_smul_invariant {β : Type*}
+    {H : BalancedProduct K K.RightTranslation Z → β} (hH : ∀ (g : G) y, H (g • y) = H y) :
+    H ∘ Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) =
+      (fun z ↦ H (mk K (K.toRightTranslation 1) z)) ∘ Prod.snd := by
+  funext x
+  rw [Function.comp_apply, quotientMk_eq_mk_toRightTranslation, Function.comp_apply,
+    ← hH (K.toRightTranslation.symm x.1) (mk K (K.toRightTranslation 1) x.2),
+    smul_mk_toRightTranslation, mul_one]
 
 /-! ### The projection onto `Z ⧸ K` -/
 
