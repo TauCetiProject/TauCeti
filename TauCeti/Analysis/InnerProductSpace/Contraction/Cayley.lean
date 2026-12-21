@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.Algebra.Ring.CayleyChart
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import TauCeti.Algebra.Polynomial.Homogenize.Substitution
+import TauCeti.Algebra.Polynomial.Homogenize.Cayley
 import TauCeti.Analysis.Complex.HalfPlaneUnbounded
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.InnerProductSpace.Coercive
@@ -102,61 +102,6 @@ private theorem isUnit_two_clm : IsUnit (2 : H →L[ℂ] H) := by
   rw [h2]
   exact (IsUnit.mk0 (2 : ℂ) two_ne_zero).map (algebraMap ℂ (H →L[ℂ] H))
 
-private theorem aeval_cayleyCoord_homogSubst {A : H →L[ℂ] H}
-    (hA : ∀ x : H, (⟪A x, x⟫_ℂ).re ≤ 0) {d : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ d) :
-    Polynomial.aeval (R := ℂ) (cayleyCoord (1 : H →L[ℂ] H) (-A))
-      (p.homogSubst d !![1, -1; 1, 1]) =
-      ((1 : H →L[ℂ] H) + cayleyCoord (1 : H →L[ℂ] H) (-A)) ^ d *
-        Polynomial.aeval (R := ℂ) A p := by
-  -- Use the involution `cayleyCoord 1 V = -A`, i.e., `A = (V - 1) * Ring.inverse (1 + V)`.
-  set V : H →L[ℂ] H := cayleyCoord (1 : H →L[ℂ] H) (-A)
-  have hu1 : IsUnit ((1 : H →L[ℂ] H) + (-A)) := by
-    rw [← sub_eq_add_neg]
-    exact isUnit_one_sub_of_re_inner_nonpos (𝕜 := ℂ) (fun x => by simpa using hA x)
-  have hu : IsUnit ((1 : H →L[ℂ] H) + V) :=
-    isUnit_one_add_cayleyCoord_one isUnit_two_clm (-A)
-  have hAeq : A = (V - 1) * Ring.inverse (1 + V) := by
-    have hinv := cayleyCoord_one_cayleyCoord_one isUnit_two_clm hu1
-    have hneg : A = -cayleyCoord (1 : H →L[ℂ] H) V := by rw [hinv, neg_neg]
-    rw [hneg, cayleyCoord_def, ← neg_mul, neg_sub]
-  have hcomm_V : Commute (1 + V) (V - 1) := by
-    simp only [Commute, SemiconjBy, mul_sub, sub_mul, add_mul, mul_add, one_mul, mul_one]; abel
-  have hcomm_inv : Commute (1 + V) (Ring.inverse (1 + V)) := by
-    rw [Commute, SemiconjBy, Ring.mul_inverse_cancel _ hu, Ring.inverse_mul_cancel _ hu]
-  have hcomm_inv_V : Commute (Ring.inverse (1 + V)) (V - 1) := by
-    refine hu.mul_left_cancel (hu.mul_right_cancel ?_)
-    simp only [mul_assoc, Ring.inverse_mul_cancel _ hu, mul_one]
-    rw [← mul_assoc, Ring.mul_inverse_cancel _ hu, one_mul, hcomm_V.eq]
-  -- Induct on polynomials of degree `≤ d`.
-  refine Polynomial.induction_with_natDegree_le
-    (fun p => Polynomial.aeval (R := ℂ) V (p.homogSubst d !![1, -1; 1, 1]) =
-      ((1 : H →L[ℂ] H) + V) ^ d * Polynomial.aeval (R := ℂ) A p) d ?_ ?_ ?_ p hp
-  · simp
-  · intro k a _ hkd
-    have hmon : (Polynomial.C a * Polynomial.X ^ k).homogSubst d !![1, -1; 1, 1] =
-        Polynomial.C a * (Polynomial.X - 1) ^ k * (Polynomial.X + 1) ^ (d - k) := by
-      rw [Polynomial.homogSubst_eq_aeval, Polynomial.C_mul_X_pow_eq_monomial,
-        Polynomial.homogenize_monomial hkd, MvPolynomial.aeval_monomial]
-      simp [Finsupp.prod_fintype, Fin.prod_univ_two, mul_assoc, ← sub_eq_add_neg]
-    rw [hmon]
-    simp only [map_mul, map_pow, map_sub, map_add, Polynomial.aeval_C, Polynomial.aeval_X, map_one]
-    rw [← mul_assoc ((1 + V) ^ d), (Algebra.commutes a ((1 + V) ^ d)).symm, mul_assoc, mul_assoc]
-    congr 1
-    rw [add_comm V 1, hAeq, hcomm_inv_V.symm.mul_pow]
-    have h1 : (1 + V) ^ k * (Ring.inverse (1 + V)) ^ k = 1 := by
-      rw [← hcomm_inv.mul_pow, Ring.mul_inverse_cancel _ hu, one_pow]
-    have hpow : (1 + V) ^ d = (1 + V) ^ (d - k) * (1 + V) ^ k := by
-      rw [← pow_add, tsub_add_cancel_of_le hkd]
-    calc (V - 1) ^ k * (1 + V) ^ (d - k)
-        = (1 + V) ^ (d - k) * (V - 1) ^ k := ((hcomm_V.pow_left (d - k)).pow_right k).symm
-      _ = (1 + V) ^ (d - k) * (((1 + V) ^ k * (Ring.inverse (1 + V)) ^ k) * (V - 1) ^ k) := by
-            rw [h1, one_mul]
-      _ = (1 + V) ^ d * ((V - 1) ^ k * (Ring.inverse (1 + V)) ^ k) := by
-            rw [hpow, mul_assoc, mul_assoc, ((hcomm_inv_V.pow_left k).pow_right k).eq]
-  · intro p₁ p₂ _ _ hp₁ hp₂
-    simp only [Polynomial.add_homogSubst, map_add, mul_add] at hp₁ hp₂ ⊢
-    rw [hp₁, hp₂]
-
 /-- Given `p, q : ℂ[X]` with `p.natDegree ≤ q.natDegree`, `q` nonvanishing on `{z | z.re ≤ 0}`,
 and `‖p(z) / q(z)‖ ≤ c` there, the Cayley-transformed rational function `P / Q`, where
 `P = p.homogSubst q.natDegree !![1, -1; 1, 1]` and `Q = q.homogSubst q.natDegree !![1, -1; 1, 1]`,
@@ -246,7 +191,10 @@ theorem norm_aeval_mul_ringInverse_le_of_re_inner_nonpos
       Polynomial.aeval (R := ℂ) V (p.homogSubst q.natDegree !![1, -1; 1, 1]) := by
     rw [← discAlgebraCalculus_aeval_coord hV, ← discAlgebraCalculus_aeval_coord hV, ← map_mul,
       hG_mul]
-  rw [aeval_cayleyCoord_homogSubst hA le_rfl, aeval_cayleyCoord_homogSubst hA hdeg] at hcalc_mul
+  have hu1A : IsUnit ((1 : H →L[ℂ] H) - A) :=
+    isUnit_one_sub_of_re_inner_nonpos (𝕜 := ℂ) (fun x => by simpa using hA x)
+  rw [Polynomial.aeval_cayleyCoord_one_neg_homogSubst isUnit_two_clm hu1A le_rfl,
+    Polynomial.aeval_cayleyCoord_one_neg_homogSubst isUnit_two_clm hu1A hdeg] at hcalc_mul
   have hcomm_G : Commute (discAlgebraCalculus V hV G) ((1 : H →L[ℂ] H) + V) := by
     have h1V : (1 : H →L[ℂ] H) + V = discAlgebraCalculus V hV (1 + coord 0 1) := by simp
     rw [h1V, Commute, SemiconjBy, ← map_mul, ← map_mul, mul_comm]

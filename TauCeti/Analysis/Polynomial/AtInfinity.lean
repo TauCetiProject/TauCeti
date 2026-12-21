@@ -111,41 +111,33 @@ theorem natDegree_le_of_forall_norm_eval_div_le {𝕜 : Type*} [NormedField 𝕜
     (hq : q ≠ 0) {S : Set 𝕜} (hS : ¬ Bornology.IsBounded S) {c : ℝ}
     (hc : ∀ z ∈ S, ‖p.eval z / q.eval z‖ ≤ c) :
     p.natDegree ≤ q.natDegree := by
-  by_cases hp : p = 0
-  · simp [hp]
+  classical
   by_contra hlt
   push Not at hlt
-  have hlead_p : 0 < ‖p.leadingCoeff‖ := norm_pos_iff.mpr (Polynomial.leadingCoeff_ne_zero.mpr hp)
-  have hlead_q : 0 < ‖q.leadingCoeff‖ := norm_pos_iff.mpr (Polynomial.leadingCoeff_ne_zero.mpr hq)
-  have hconst : Tendsto (fun z : 𝕜 ↦
-      ‖p.eval z / z ^ p.natDegree‖ / ‖q.eval z / z ^ q.natDegree‖)
-      (Bornology.cobounded 𝕜) (𝓝 (‖p.leadingCoeff‖ / ‖q.leadingCoeff‖)) :=
-    (tendsto_eval_div_pow_natDegree_cobounded p).norm.div
-      (tendsto_eval_div_pow_natDegree_cobounded q).norm hlead_q.ne'
-  have hpow_top : Tendsto (fun z : 𝕜 ↦ ‖z‖ ^ (p.natDegree - q.natDegree))
-      (Bornology.cobounded 𝕜) atTop :=
-    (tendsto_pow_atTop (Nat.sub_ne_zero_of_lt hlt)).comp tendsto_norm_cobounded_atTop
-  have hratio : Tendsto (fun z : 𝕜 ↦ ‖p.eval z / q.eval z‖) (Bornology.cobounded 𝕜) atTop := by
-    refine (hconst.pos_mul_atTop (div_pos hlead_p hlead_q) hpow_top).congr' ?_
-    have hqz : ∀ᶠ z : 𝕜 in Bornology.cobounded 𝕜, q.eval z ≠ 0 := by
-      have hq_ne : ∀ᶠ z : 𝕜 in Bornology.cobounded 𝕜, q.eval z / z ^ q.natDegree ≠ 0 :=
-        (tendsto_eval_div_pow_natDegree_cobounded q).eventually_ne
-          (Polynomial.leadingCoeff_ne_zero.mpr hq)
-      filter_upwards [hq_ne] with z hzd hq0
-      exact hzd (by simp [hq0])
-    filter_upwards [Bornology.eventually_ne_cobounded (0 : 𝕜), hqz] with z hz hqz
-    rw [norm_div, norm_div, norm_div, norm_pow, norm_pow]
-    have hpow : ‖z‖ ^ p.natDegree = ‖z‖ ^ q.natDegree * ‖z‖ ^ (p.natDegree - q.natDegree) := by
-      rw [← pow_add, add_tsub_cancel_of_le hlt.le]
-    rw [hpow]
-    have hzn : ‖z‖ ≠ 0 := norm_ne_zero_iff.mpr hz
-    have hqn : ‖q.eval z‖ ≠ 0 := norm_ne_zero_iff.mpr hqz
-    field_simp [hzn, hqn]
-  obtain ⟨r, -, hr⟩ := (Metric.hasBasis_cobounded_compl_closedBall (0 : 𝕜)).eventually_iff.mp
-    (hratio.eventually (eventually_gt_atTop c))
-  refine hS ((Metric.isBounded_closedBall (x := (0 : 𝕜)) (r := r)).subset fun z hz ↦ ?_)
-  by_contra hnot
-  exact not_lt.mpr (hc z hz) (hr hnot)
+  -- By Mathlib's little-o comparison, eventually ‖q z‖ ≤ ε ‖p z‖ with ε = 1 / (|c| + 1);
+  -- off a bounded set (where also q z ≠ 0) this forces ‖p z / q z‖ > c.
+  have hε : (0 : ℝ) < 1 / (|c| + 1) := by positivity
+  have hlo := (isLittleO_cobounded_of_degree_lt (degree_lt_degree hlt)).def hε
+  have hqz : ∀ᶠ z : 𝕜 in Bornology.cobounded 𝕜, q.eval z ≠ 0 :=
+    Filter.mem_of_superset (Bornology.isBounded_def.mp q.roots.toFinset.finite_toSet.isBounded)
+      fun z hz hq0 ↦ hz (by simpa [mem_roots hq] using hq0)
+  refine hS (Bornology.isBounded_def.mpr ?_)
+  filter_upwards [hlo, hqz] with z hle hq0 hzS
+  have hqpos : 0 < ‖q.eval z‖ := norm_pos_iff.mpr hq0
+  have hpq : ‖p.eval z‖ ≤ c * ‖q.eval z‖ := by
+    have := hc z hzS
+    rwa [norm_div, div_le_iff₀ hqpos] at this
+  have hcq : c * ‖q.eval z‖ ≤ |c| * (1 / (|c| + 1) * ‖p.eval z‖) :=
+    (mul_le_mul_of_nonneg_right (le_abs_self c) hqpos.le).trans
+      (mul_le_mul_of_nonneg_left hle (abs_nonneg c))
+  have hppos : 0 < ‖p.eval z‖ := by
+    by_contra h0
+    push Not at h0
+    nlinarith [norm_nonneg (p.eval z)]
+  have : |c| * (1 / (|c| + 1) * ‖p.eval z‖) < ‖p.eval z‖ := by
+    rw [← mul_assoc, mul_one_div]
+    exact mul_lt_of_lt_one_left hppos ((div_lt_one (by positivity)).mpr (lt_add_one _))
+  linarith
 
 -- Polynomial growth bounds at infinity: `‖z‖ ^ m ≤ c ‖P z‖` for `m ≥ 1`, and
 -- `‖A z‖ ≤ c ‖z‖ ^ (deg A)`, `‖B z‖ ≤ c ‖z‖ ^ (deg B)`.
