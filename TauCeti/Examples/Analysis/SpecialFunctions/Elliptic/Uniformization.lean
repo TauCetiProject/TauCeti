@@ -89,7 +89,6 @@ at `z / N`).
 public section
 
 open Complex UpperHalfPlane ModularForm CongruenceSubgroup WeierstrassCurve Filter Topology
-open TauCeti.ModularGroup (twoI)
 
 open scoped Real MatrixGroups Modular
 

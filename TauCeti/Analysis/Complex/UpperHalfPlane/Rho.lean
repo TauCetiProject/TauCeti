@@ -36,6 +36,7 @@ that classify a boundary point as one of the three.
 * `UpperHalfPlane.eq_I_of_re_eq_zero`, `UpperHalfPlane.eq_ρ_of_re_eq_neg_half`,
   `UpperHalfPlane.eq_vadd_one_ρ_of_re_eq_half`: a unit-circle point of `ℍ` with real part
   `0`, `-1/2`, `1/2` is `i`, `ρ`, `ρ + 1` respectively.
+* `UpperHalfPlane.twoI`: the point `2 i`, with its coercion, real part and imaginary part.
 -/
 
 public section
@@ -127,5 +128,17 @@ lemma norm_eq_one_of_mem_ellipticPoints {z : ℂ}
     (hz : z ∈ ({Complex.I, (ρ : ℂ), (ρ : ℂ) + 1} : Finset ℂ)) : ‖z‖ = 1 := by
   simp only [Finset.mem_insert, Finset.mem_singleton] at hz
   rcases hz with rfl | rfl | rfl <;> simp [norm_ρ]
+
+/-- The point `2 i` of the upper half-plane. -/
+def twoI : ℍ := ⟨2 * Complex.I, by simp⟩
+
+@[simp]
+lemma coe_twoI : (twoI : ℂ) = 2 * Complex.I := by simp [twoI]
+
+@[simp]
+lemma twoI_re : twoI.re = 0 := by simp [twoI, UpperHalfPlane.re]
+
+@[simp]
+lemma twoI_im : twoI.im = 2 := by simp [twoI, UpperHalfPlane.im]
 
 end UpperHalfPlane

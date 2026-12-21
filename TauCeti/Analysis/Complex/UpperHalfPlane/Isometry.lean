@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic
-import TauCeti.NumberTheory.Modular.Orbits
+import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
@@ -55,7 +55,7 @@ open scoped MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
 
-open TauCeti.ModularGroup (twoI twoI_re twoI_im)
+open _root_.UpperHalfPlane (twoI twoI_re twoI_im)
 
 /-- For a fixed point `p`, the hyperbolic distance from `p` determines
 `((re - p.re)² + im² + p.im²) / im`, by `UpperHalfPlane.cosh_dist'`. -/

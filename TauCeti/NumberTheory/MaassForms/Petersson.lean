@@ -89,7 +89,7 @@ public section
 open Complex MeasureTheory MulAction Set UpperHalfPlane CongruenceSubgroup
   TauCeti.CongruenceSubgroup
 open scoped MatrixGroups ComplexConjugate Pointwise ENNReal
-open TauCeti.ModularGroup (twoI twoI_mem_fdo)
+open TauCeti.ModularGroup (twoI_mem_fdo)
 
 namespace TauCeti.MaassForms
 
