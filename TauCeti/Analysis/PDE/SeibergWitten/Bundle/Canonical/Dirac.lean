@@ -317,12 +317,10 @@ theorem halfSpinorDiracOperator_add_mpullback_proj_mapCoeff_canonicalSpinor_eq_z
       (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u) v,
     inner_add_right, inner_smul_right, inner_self_eq_norm_sq_to_K, norm_canonicalSpinor, hu₁,
     Complex.add_im, ← hθv]
-  simp only [SetLike.val_smul, Pi.smul_apply, neg_smul, neg_apply, smul_apply, smul_eq_mul,
-    Complex.ofReal_neg, Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.coe_algebraMap,
-    Complex.ofReal_one, one_pow, mul_one, Complex.mul_im, Complex.div_ofNat_re, Complex.neg_re,
-    Complex.mul_re, Complex.re_ofNat, Complex.ofReal_re, Complex.im_ofNat, Complex.ofReal_im,
-    mul_zero, sub_zero, Complex.I_im, Complex.div_ofNat_im, Complex.neg_im, zero_mul, add_zero,
-    neg_zero, zero_div, Complex.I_re, zero_apply]
+  -- What is left is `θ v + Im((-2 θ v) / 2 · i · 1²) = 0`.
+  rw [RCLike.ofReal_one, one_pow, mul_one, Complex.mul_I_im, Complex.div_ofNat_re,
+    Complex.ofReal_re, zero_apply]
+  simp only [SetLike.val_smul, Pi.smul_apply, smul_apply, smul_eq_mul]
   ring
 
 end TauCeti.OrthonormalFrameBundle

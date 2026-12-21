@@ -121,7 +121,7 @@ For the canonical `Spinᶜ` structure of an almost Hermitian four-manifold, with
 canonical spinor and `Spinᶜ` connections, Taubes's identity is
 `TauCeti.OrthonormalFrameBundle.`
 `halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero`
-(in `TauCeti.Analysis.PDE.SeibergWitten.Bundle.CanonicalDirac`).
+(in `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac`).
 
 ## Main results
 
