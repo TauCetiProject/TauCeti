@@ -264,14 +264,14 @@ the balls of radius `r` around the origin. -/
 theorem image_ball_blockIsometryOfEq (hr : 0 < r) :
     blockIsometryOfEq h '' ball (0 : Fin n → α) r = univ.pi fun _ ↦ ball 0 r := by
   rw [IsometryEquiv.image_ball, blockIsometryOfEq_zero, ball_pi _ hr]
-  rfl
+  simp only [Pi.zero_apply]
 
 /-- Splitting into blocks carries the closed ball of radius `r ≥ 0` around the origin onto the
 product of the closed balls of radius `r` around the origin. -/
 theorem image_closedBall_blockIsometryOfEq (hr : 0 ≤ r) :
     blockIsometryOfEq h '' closedBall (0 : Fin n → α) r = univ.pi fun _ ↦ closedBall 0 r := by
   rw [IsometryEquiv.image_closedBall, blockIsometryOfEq_zero, closedBall_pi _ hr]
-  rfl
+  simp only [Pi.zero_apply]
 
 /-- Splitting into blocks carries the sphere of radius `r > 0` around the origin onto the points of
 the product of the closed balls of radius `r` with at least one block on the sphere. -/
@@ -280,7 +280,7 @@ theorem image_sphere_blockIsometryOfEq (hr : 0 < r) :
       (⋃ j, Function.eval j ⁻¹' sphere 0 r) ∩ univ.pi fun _ ↦ closedBall 0 r := by
   rw [IsometryEquiv.image_sphere, blockIsometryOfEq_zero, sphere_pi _ (.inl hr),
     closedBall_pi _ hr.le]
-  rfl
+  simp only [Pi.zero_apply]
 
 variable {h}
 

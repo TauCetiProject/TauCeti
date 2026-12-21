@@ -263,15 +263,14 @@ private theorem exists_image_pi_closedCell_subset [T2Space W]
     · -- The first cell is the cell of the basepoint: delete it.
       have hdim := eq_zero_of_mem_skeletonLT_one_of_mem_openCell hx h₀
       have hcell := closedCell_eq_singleton_of_mem_openCell hx h₀
-      refine ⟨b, hb, by rw [hsum, Fin.sum_univ_succ, hdim, zero_add]; rfl, ?_⟩
+      refine ⟨b, hb, by rw [hsum, Fin.sum_univ_succ, hdim, zero_add, Fin.tail_def], ?_⟩
       rintro _ ⟨v, hv, rfl⟩
       have hv₀ : v 0 = w₀ := by simpa [hcell] using hv 0 (mem_univ 0)
       rw [← Fin.cons_self_tail v, mk_cons, hv₀, letter_basepoint, one_mul]
       exact htail hv
     · -- The first cell is a letter: keep it.
       refine ⟨⟨b.1 + 1, Fin.cons (a 0) b.2⟩, Fin.cases h₀ hb, ?_, ?_⟩
-      · simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, hsum]
-        rfl
+      · simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, hsum, Fin.tail_def]
       rintro _ ⟨v, hv, rfl⟩
       obtain ⟨v', hv', he⟩ := htail hv
       refine ⟨Fin.cons (v 0) v', Fin.forall_fin_succ.2 ⟨fun _ ↦ ?_, fun j _ ↦ ?_⟩, ?_⟩

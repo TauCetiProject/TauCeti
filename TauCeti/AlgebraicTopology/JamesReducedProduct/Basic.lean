@@ -328,6 +328,7 @@ theorem length_mk [DecidableEq X] {n : ℕ} (v : Fin n → X) :
 
 /-- The reduced word of a word `v` of length `n` has length `n` exactly when no letter of `v` is
 the basepoint. -/
+@[simp]
 theorem length_mk_eq_iff {n : ℕ} {v : Fin n → X} :
     length (mk v : JamesReducedProduct X x₀) = n ↔ ∀ i, v i ≠ x₀ := by
   classical
