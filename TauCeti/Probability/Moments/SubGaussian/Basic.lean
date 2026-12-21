@@ -158,10 +158,17 @@ theorem integral_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X :
       _ = 2 := by rw [neg_sq, ht2, ← two_mul, mul_assoc, ← exp_add]; norm_num
   exact (mul_le_mul_iff_right₀ ht).1 (hbound.trans_eq hts.symm)
 
+/-- A random variable is integrable if subtracting a constant makes it sub-Gaussian. -/
+theorem integrable_of_sub_const {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X : Ω → ℝ} {a : ℝ} {c : ℝ≥0} (h : HasSubgaussianMGF (fun ω ↦ X ω - a) c μ) :
+    Integrable X μ := by
+  have := h.isFiniteMeasure
+  simpa only [sub_add_cancel] using h.integrable.fun_add (integrable_const a)
+
 /-- The one-sided tail bound with a real variance proxy `v`: if `X` is sub-Gaussian with proxy
 `max v 0`, then `X > u` has measure at most `exp (-u² / (2v))` for `u ≥ 0`. For `v ≤ 0` the right
 side is at least `1`. -/
-theorem measure_lt_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ} {v : ℝ}
+theorem measure_gt_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ} {v : ℝ}
     (h : HasSubgaussianMGF X v.toNNReal μ) {u : ℝ} (hu : 0 ≤ u) :
     μ {ω | u < X ω} ≤ ENNReal.ofReal (exp (-u ^ 2 / (2 * v))) := by
   have := h.isFiniteMeasure

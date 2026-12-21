@@ -9,15 +9,13 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.SubGaussian
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
-import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
-import TauCeti.Probability.Concentration.Poincare.Herbst
+import TauCeti.Probability.Distributions.Gaussian.BorellTIS
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
-import TauCeti.Topology.MetricSpace.Lipschitz.Basic
+
 
 /-!
 # The Borell–TIS inequality
@@ -35,9 +33,6 @@ tail bounds are for centred fields, where `σ² = sup_t E f(t)²`.
 
 ## Main results
 
-* `ProbabilityTheory.hasSubgaussianMGF_sup'_multivariateGaussian`: the largest coordinate of a
-  Gaussian vector.
-* `TauCeti.borell_tis_finite`: the tail bound for a centred Gaussian vector.
 * `ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_sup'`,
   `ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_iSup`,
   `ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_iSup_of_continuous`: the supremum of a
@@ -52,10 +47,8 @@ tail bounds are for centred fields, where `σ² = sup_t E f(t)²`.
   `ProbabilityTheory.IsGaussianProcess.integrable_exp_sq_iSup_abs`: `exp (α (sup |f|)²)` is
   integrable for `2 σ² α < 1`, and hence for some `α > 0`.
 
-The largest coordinate of a Gaussian vector is a `σ`-Lipschitz function of a standard Gaussian
-vector, so the finite case is Herbst's argument for the Gaussian logarithmic Sobolev inequality
-(`MeasureTheory.Measure.LogSobolevInequality.hasSubgaussianMGF_of_lipschitzWith`). The countable
-case follows by monotone convergence.
+The finite case uses `TauCeti.Probability.hasSubgaussianMGF_sup'_sub_integral_multivariateGaussian`.
+The countable case follows by monotone convergence.
 
 ## References
 
@@ -68,67 +61,9 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Finset Topology
-open scoped ENNReal MatrixOrder NNReal
+open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
-
-section Finite
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The rows of the square root of a covariance matrix `S` have squared norm at most the largest
-diagonal entry of `S`. If `S` is not positive semidefinite, its square root is `0`. -/
-private theorem norm_proj_comp_sqrt_sq_le (S : Matrix ι ι ℝ) (i : ι) :
-    ‖(EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ) ∘L
-      Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S)‖ ^ 2 ≤ ((⨆ j, S j j).toNNReal : ℝ) := by
-  by_cases hS : S.PosSemidef
-  · rw [← variance_dual_stdGaussian]
-    have h := variance_eval_multivariateGaussian (μ := 0) hS i
-    rw [multivariateGaussian, variance_map (by fun_prop) (by fun_prop)] at h
-    have hfun : ⇑((EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ) ∘L
-        Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S)) =
-        fun x ↦ (CFC.sqrt S).mulVec x.ofLp i := by
-      ext x
-      simp
-    calc _ = S i i := by simpa [hfun, Function.comp_def] using h
-      _ ≤ ⨆ j, S j j := le_ciSup (f := fun j ↦ S j j) (Set.finite_range _).bddAbove i
-      _ ≤ _ := Real.le_coe_toNNReal _
-  · simp [CFC.sqrt_of_not_nonneg, Matrix.nonneg_iff_posSemidef, hS]
-
-/-- **Borell–TIS for Gaussian vectors**, as sub-Gaussianity: the largest coordinate of a Gaussian
-vector with covariance matrix `S` is sub-Gaussian about its mean with variance proxy
-`max_i S i i`. If `S` is not positive semidefinite, the law is the point mass at `m`. -/
-theorem hasSubgaussianMGF_sup'_multivariateGaussian [Nonempty ι] (m : EuclideanSpace ℝ ι)
-    (S : Matrix ι ι ℝ) :
-    HasSubgaussianMGF (fun x ↦ univ.sup' univ_nonempty (fun i ↦ x i) -
-        ∫ y, univ.sup' univ_nonempty (fun i ↦ y i) ∂multivariateGaussian m S)
-      (⨆ i, S i i).toNNReal (multivariateGaussian m S) := by
-  set c := (⨆ i, S i i).toNNReal
-  let Φ (z : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
-    m + Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S) z
-  have hΦ : AEMeasurable Φ (stdGaussian (EuclideanSpace ℝ ι)) := by fun_prop
-  have hF : Continuous fun x : EuclideanSpace ℝ ι ↦ univ.sup' univ_nonempty fun i ↦ x i := by
-    fun_prop
-  have hlip (i : ι) : LipschitzWith (NNReal.sqrt c) fun z ↦ Φ z i := by
-    have hle : ‖(EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ) ∘L
-        Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S)‖₊ ≤ NNReal.sqrt c := by
-      rw [NNReal.le_sqrt_iff_sq_le, ← NNReal.coe_le_coe]
-      exact norm_proj_comp_sqrt_sq_le S i
-    simpa [Φ, Function.comp_def] using
-      (LipschitzWith.const (m i)).add ((ContinuousLinearMap.lipschitzWith _).weaken hle)
-  have key := (TauCeti.Probability.logSobolevInequality_stdGaussian
-    (EuclideanSpace ℝ ι)).hasSubgaussianMGF_of_lipschitzWith
-      ((TauCeti.lipschitzWith_finset_sup'_apply univ_nonempty fun i _ ↦ hlip i).weaken
-        (Finset.sup_le fun _ _ ↦ le_rfl))
-  rw [Real.toNNReal_one, one_mul, NNReal.sq_sqrt] at key
-  refine key.congr_identDistrib ⟨?_, ?_, ?_⟩
-  · fun_prop
-  · fun_prop
-  · rw [multivariateGaussian, integral_map hΦ hF.aestronglyMeasurable,
-      AEMeasurable.map_map_of_aemeasurable (by fun_prop) hΦ]
-    simp only [Function.comp_def, Φ]
-
-end Finite
 
 namespace IsGaussianProcess
 
@@ -155,7 +90,8 @@ theorem hasSubgaussianMGF_sup' (hf : IsGaussianProcess f P) {F : Finset T} (hF :
       (sup'_congr _ (by simp) fun _ _ ↦ rfl)
   have hS : (⨆ i, S i i).toNNReal ≤ c := Real.toNNReal_le_iff_le_coe.2 <| ciSup_le fun i ↦ by
     simpa [S, covariance_self (hf.aemeasurable i)] using hc i i.property
-  have key := (hasSubgaussianMGF_sup'_multivariateGaussian m S).mono hS
+  have key := (TauCeti.Probability.hasSubgaussianMGF_sup'_sub_integral_multivariateGaussian
+    (m := m) (S := S)).mono hS
   rw [← hmap, integral_map hV (Continuous.aestronglyMeasurable (by fun_prop))] at key
   simpa only [Function.comp_def, hsup] using key.of_map hV
 
@@ -169,9 +105,7 @@ private theorem hasSubgaussianMGF_iSup_nat {g : ℕ → Ω → ℝ} (hg : IsGaus
     partialSups_eq_sup'_range _ n
   have hsub (n : ℕ) : HasSubgaussianMGF (fun ω ↦ M n ω - ∫ ω', M n ω' ∂P) c P := by
     simpa only [hM] using hg.hasSubgaussianMGF_sup' nonempty_range_add_one fun k _ ↦ hc k
-  have hint (n : ℕ) : Integrable (M n) P := by
-    simpa only [sub_add_cancel] using
-      (hsub n).integrable.fun_add (integrable_const (∫ ω', M n ω' ∂P))
+  have hint (n : ℕ) : Integrable (M n) P := (hsub n).integrable_of_sub_const
   have hmono (ω : Ω) : Monotone fun n ↦ M n ω := (partialSups fun k ↦ g k ω).monotone
   have hle : ∀ᵐ ω ∂P, ∀ n, M n ω ≤ ⨆ k, g k ω := by
     filter_upwards [hbdd] with ω hω n
@@ -279,6 +213,14 @@ theorem bddAbove_range_integral_sq (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f
     _ ≤ ENNReal.ofReal (3 / 4) :=
         ENNReal.ofReal_le_ofReal ((monotone_cdf _ hle).trans hδ.le)
 
+/-- Each variance of a centred Gaussian field is bounded by the nonnegative part of
+the supremum of its second moments, provided those moments are bounded above. -/
+theorem variance_le_iSup_integral_sq (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
+    (hb : BddAbove (Set.range fun t ↦ ∫ ω, f t ω ^ 2 ∂P)) (t : T) :
+    Var[f t; P] ≤ ((⨆ t, ∫ ω, f t ω ^ 2 ∂P).toNNReal : ℝ) := by
+  rw [variance_of_integral_eq_zero (hf.aemeasurable t) (h0 t)]
+  exact (le_ciSup hb t).trans (Real.le_coe_toNNReal _)
+
 /-- The conclusions of the Borell–TIS inequality for a centred Gaussian field, from the
 sub-Gaussianity of its supremum for every bound on the variances. -/
 private theorem borell_tis_of_hasSubgaussianMGF (hf : IsGaussianProcess f P)
@@ -291,12 +233,8 @@ private theorem borell_tis_of_hasSubgaussianMGF (hf : IsGaussianProcess f P)
           ENNReal.ofReal (Real.exp (-u ^ 2 / (2 * ⨆ t, ∫ ω, f t ω ^ 2 ∂P))) := by
   have := hf.isProbabilityMeasure
   have hb := hf.bddAbove_range_integral_sq h0 hbdd
-  have key := h (⨆ t, ∫ ω, f t ω ^ 2 ∂P).toNNReal fun t ↦ by
-    rw [variance_of_integral_eq_zero (hf.aemeasurable t) (h0 t)]
-    exact (le_ciSup hb t).trans (Real.le_coe_toNNReal _)
-  refine ⟨?_, hb, fun u hu ↦ key.measure_lt_le hu⟩
-  simpa only [sub_add_cancel] using
-    key.integrable.fun_add (integrable_const (∫ ω', (⨆ t, f t ω') ∂P))
+  have key := h _ (hf.variance_le_iSup_integral_sq h0 hb)
+  exact ⟨key.integrable_of_sub_const, hb, fun u hu ↦ key.measure_gt_le hu⟩
 
 /-- **The Borell–TIS inequality** with centring at the mean: for a centred Gaussian field on a
 countable set, almost surely bounded above, the supremum is integrable, the variances are bounded,
@@ -365,10 +303,7 @@ theorem integrable_exp_mul_sq_iSup_abs [Countable T] (hf : IsGaussianProcess f P
     Integrable (fun ω ↦ Real.exp (α * (⨆ t, |f t ω|) ^ 2)) P := by
   have hb := hf.bddAbove_range_integral_sq h0 <| hbdd.mono fun ω hω ↦
     hω.range_mono _ fun t ↦ le_abs_self (f t ω)
-  have key := hf.hasSubgaussianMGF_iSup_abs (c := (⨆ t, ∫ ω, f t ω ^ 2 ∂P).toNNReal)
-    (fun t ↦ by
-      rw [variance_of_integral_eq_zero (hf.aemeasurable t) (h0 t)]
-      exact (le_ciSup hb t).trans (Real.le_coe_toNNReal _)) hbdd
+  have key := hf.hasSubgaussianMGF_iSup_abs (hf.variance_le_iSup_integral_sq h0 hb) hbdd
   simpa only [sub_add_cancel] using
     key.integrable_exp_mul_sq_add (∫ ω', (⨆ t, |f t ω'|) ∂P) (s := α) <| by
       rwa [Real.coe_toNNReal _ (Real.iSup_nonneg fun t ↦ integral_nonneg fun ω ↦ sq_nonneg _)]
@@ -388,20 +323,3 @@ theorem integrable_exp_sq_iSup_abs [Countable T] (hf : IsGaussianProcess f P)
 end IsGaussianProcess
 
 end ProbabilityTheory
-
-namespace TauCeti
-
-open ProbabilityTheory
-
-/-- **Borell–TIS for Gaussian vectors**: for a centred Gaussian vector with covariance `S`, the
-maximum exceeds its mean by more than `u ≥ 0` with probability at most
-`exp (-u² / (2 max_i S i i))`. If `S` is not positive semidefinite, the law is the point mass at
-`0` and the bound holds trivially. -/
-theorem borell_tis_finite {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
-    (S : Matrix ι ι ℝ) {u : ℝ} (hu : 0 ≤ u) :
-    multivariateGaussian 0 S {x | u < univ.sup' univ_nonempty (fun i ↦ x i) -
-        ∫ y, univ.sup' univ_nonempty (fun i ↦ y i) ∂multivariateGaussian 0 S} ≤
-      ENNReal.ofReal (Real.exp (-u ^ 2 / (2 * ⨆ i, S i i))) :=
-  (hasSubgaussianMGF_sup'_multivariateGaussian 0 S).measure_lt_le hu
-
-end TauCeti
