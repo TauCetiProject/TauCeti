@@ -80,8 +80,6 @@ lemma toSheafify_isomSheafify_hom {T : Scheme.{u}} (M N : F.obj (.mk (op T))) :
 
 /-- Restricting along the unit is an equivalence on maps and modifications into any
 fppf stack in groupoids. -/
--- The map formula needs the inverse object type to reduce to the canonical lift.
-@[expose]
 def universal (X : StackInGroupoids.{u}) :
     ((stackification F).toSchPseudofunctor ⟶ X.toSchPseudofunctor) ≌ (F ⟶ X.toSchPseudofunctor) :=
   Stack.stackificationOfPseudofunctorUniversal.{u, u, u + 1} _ F X.toSchPseudofunctor
@@ -108,20 +106,32 @@ variable {ψ φ χ : F ⟶ X.toSchPseudofunctor}
 def liftMap (α : ψ ⟶ φ) : lift ψ ⟶ lift φ :=
   Stack.stackificationOfPseudofunctorLiftMap.{u, u, u + 1} Scheme.fppfTopology α
 
-@[simp]
-lemma universal_inverse_obj (ψ : F ⟶ X.toSchPseudofunctor) :
-    (universal F X).inverse.obj ψ = lift ψ :=
-  Stack.stackificationOfPseudofunctorUniversal_inverse_obj.{u, u, u + 1} Scheme.fppfTopology ψ
+variable (F X) in
+/-- Canonical extension of morphisms and modifications into an fppf stack in groupoids. -/
+-- The map formula uses the definitional action on objects.
+@[expose]
+def liftFunctor :
+    (F ⟶ X.toSchPseudofunctor) ⥤ ((stackification F).toSchPseudofunctor ⟶ X.toSchPseudofunctor) :=
+  Stack.stackificationOfPseudofunctorLiftFunctor.{u, u, u + 1} Scheme.fppfTopology F _
 
 @[simp]
-lemma universal_inverse_map (α : ψ ⟶ φ) :
-    (universal F X).inverse.map α = liftMap α :=
-  Stack.stackificationOfPseudofunctorUniversal_inverse_map.{u, u, u + 1} Scheme.fppfTopology α
+lemma liftFunctor_obj (ψ : F ⟶ X.toSchPseudofunctor) :
+    (liftFunctor F X).obj ψ = lift ψ := (rfl)
+
+@[simp]
+lemma liftFunctor_map (α : ψ ⟶ φ) :
+    (liftFunctor F X).map α = liftMap α := (rfl)
+
+@[simp]
+lemma universal_inverse :
+    (universal F X).inverse = liftFunctor F X :=
+  Stack.stackificationOfPseudofunctorUniversal_inverse.{u, u, u + 1} Scheme.fppfTopology
 
 /-- The counit compares the restriction of the canonical lift with the original morphism. -/
 @[simp]
 lemma universal_counitIso_app (ψ : F ⟶ X.toSchPseudofunctor) :
-    (universal F X).counitIso.app ψ = ηCompLiftIso ψ :=
+    (universal F X).counitIso.app ψ =
+      eqToIso (by rw [universal_inverse, universal_functor]; rfl) ≪≫ ηCompLiftIso ψ :=
   Stack.stackificationOfPseudofunctorUniversal_counitIso_app.{u, u, u + 1} Scheme.fppfTopology ψ
 
 @[simp]
