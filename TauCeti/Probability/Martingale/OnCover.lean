@@ -24,8 +24,9 @@ martingales in `Lᵖ` on infinite measure spaces even when the levels are outsid
 A function measurable for `⨅ i, ℱ i` and σ-integrable at every level is a constant martingale on
 a cover (`TauCeti.MartingaleOnCover.const`). Martingales on a cover are closed under sums,
 negatives and constant scalar multiples, under restriction of the measure to an event measurable
-at every time, under sampling along a monotone time map, and on a linear time order under
-stopping at a constant time (`TauCeti.MartingaleOnCover.min_const`). They pull back along
+at every time, under scaling of the measure by a finite constant, under sampling along a monotone
+time map, and on a linear time order under stopping at a constant time
+(`TauCeti.MartingaleOnCover.min_const`). They pull back along
 measure-preserving maps to any filtration whose levels are the pulled-back levels. In particular a
 martingale on a cover stays one after adjoining an independent probability factor to the
 underlying space. On a σ-finite filtration the definition agrees with Mathlib's martingales for
@@ -132,6 +133,12 @@ theorem restrict (hf : MartingaleOnCover f ℱ μ) {s : Set Ω} (hs : ∀ i, Mea
     MartingaleOnCover f ℱ (μ.restrict s) :=
   ⟨hf.stronglyAdapted, fun _ _ hij ↦ (hf.sigmaIntegrable hij).restrict s,
     fun i _ hij ↦ (hf.isRelativeCondExp hij).restrict (hs i)⟩
+
+/-- Scaling the measure by a finite constant preserves martingales on a cover. -/
+theorem smul_measure (hf : MartingaleOnCover f ℱ μ) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    MartingaleOnCover f ℱ (c • μ) :=
+  ⟨hf.stronglyAdapted, fun _ _ hij ↦ (hf.sigmaIntegrable hij).smul_measure hc,
+    fun _ _ hij ↦ (hf.isRelativeCondExp hij).smul_measure hc⟩
 
 /-- Sampling a martingale on a cover along a monotone time map gives a martingale on a cover for
 the sampled filtration. -/

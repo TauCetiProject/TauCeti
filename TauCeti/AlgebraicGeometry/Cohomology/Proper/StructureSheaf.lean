@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
@@ -42,6 +43,13 @@ is then bijective along every ring map `R → R'`, and `Γ(X, 𝒪_X)` is a fini
 `R`-module whose rank at `p` is `dim_{κ(p)} H⁰(X_p, 𝒪) = 1`. A finite flat `R`-algebra of
 constant rank one is `R` itself (`Module.algebraMap_bijective_of_rankAtStalk`). The general case
 is glued from affine opens of `S` by `Scheme.Hom.isIso_app_of_isBasis`.
+
+Conversely, a proper flat morphism `f` with geometrically reduced fibres is geometrically connected
+exactly when `𝒪_{S'} ⟶ f'_* 𝒪_{X ×_S S'}` is an isomorphism for its base change `f'` along every
+morphism `S' ⟶ S` from a locally Noetherian scheme; here `S` itself need not be locally Noetherian
+(`AlgebraicGeometry.Scheme.Hom.geometricallyConnected_iff_forall_isIso_app_pullback_snd`). The
+converse uses only field-valued points
+(`AlgebraicGeometry.GeometricallyConnected.of_forall_isIso_appTop_pullback_snd`).
 
 ## References
 
@@ -221,5 +229,17 @@ theorem isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected
   rw [he, CommRingCat.hom_comp] at hb
   have : IsIso (f.app U ≫ W.topIso.inv) := (ConcreteCategory.isIso_iff_bijective _).mpr hb
   exact IsIso.of_isIso_comp_right _ W.topIso.inv
+
+/-- **The structure-sheaf characterization of geometric connectedness.** A proper flat morphism
+`f : X ⟶ S` with geometrically reduced fibres is geometrically connected exactly when, for its
+base change `f' : X ×_S S' ⟶ S'` along every morphism `g : S' ⟶ S` from a locally Noetherian
+scheme, `𝒪_{S'} ⟶ f'_* 𝒪_{X ×_S S'}` is an isomorphism. -/
+theorem geometricallyConnected_iff_forall_isIso_app_pullback_snd {X S : Scheme.{u}}
+    (f : X ⟶ S) [IsProper f] [Flat f] [GeometricallyReduced f] :
+    GeometricallyConnected f ↔ ∀ ⦃S' : Scheme.{u}⦄ [IsLocallyNoetherian S'] (g : S' ⟶ S)
+      (V : S'.Opens), IsIso ((pullback.snd f g).app V) :=
+  ⟨fun _ _ _ g V ↦
+    (pullback.snd f g).isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected V,
+    fun H ↦ .of_forall_isIso_appTop_pullback_snd fun _ _ y ↦ H y ⊤⟩
 
 end AlgebraicGeometry.Scheme.Hom

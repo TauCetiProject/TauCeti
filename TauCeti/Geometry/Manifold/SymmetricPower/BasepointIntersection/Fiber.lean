@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Number
 public import TauCeti.Geometry.Manifold.SymmetricPower.Fiber
+import TauCeti.Analysis.Complex.RiemannSurface.Branch.TotallyRamified
 import TauCeti.Geometry.Manifold.SymmetricPower.Incidence
 
 /-!
@@ -34,6 +35,13 @@ with `z`, read through `f`.
 * **The fibre curve.** For `u` the identity, the curve `t ↦ f^* (e'.symm t)` meets `V_z` exactly
   once, transversally, at the coordinate of `f z`
   (`TauCeti.RiemannSurface.FiniteHolomorphicMap.basepointIntersectionNumber_fiberSym_id_comp_symm`).
+* **Proper maps between open subsets of `ℂ`.** For a proper holomorphic map `u` from an open set
+  `Ω` to a connected open set `S`, with one fibre a single point and the others of `n` points,
+  a curve `v : ℂ → Sym ℂ n` whose points over each `z ∈ S` are those of `Ω ∩ u⁻¹(z)`, such as the
+  one of `TauCeti.exists_contMDiffOn_sym_mem_iff`, meets `V_p` on a set `U ⊆ S` of parameters once
+  if `p ∈ Ω ∩ u⁻¹(U)` and not at all otherwise
+  (`TauCeti.basepointIntersectionNumber_eq_indicator_of_forall_mem_iff`): on `S` its domain is `Ω`.
+  This is the domain of the holomorphic disc of a rectangle in `Sym² ℂ`.
 
 In an elementary-symmetric chart at the tuple over `y`, the divisor `V_z` is the vanishing of the
 monic polynomial of the points in the coordinate patch `V` of `z`, evaluated at the coordinate
@@ -55,6 +63,8 @@ this construction, with `f` the projection of the curve to the strip and `u` its
   the intersection number with `V_z`.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.basepointIntersectionNumber_fiberSym_id_comp_symm`:
   the case of the curve `t ↦ f^* (e'.symm t)`.
+* `TauCeti.basepointIntersectionNumber_eq_indicator_of_forall_mem_iff`: the case of a proper
+  holomorphic map between open subsets of `ℂ`.
 
 ## References
 
@@ -287,3 +297,85 @@ theorem basepointIntersectionNumber_fiberSym_id_comp_symm (z : X) {U : Set ℂ} 
     rw [hz, finsum_mem_empty, Nat.cast_zero]
 
 end TauCeti.RiemannSurface.FiniteHolomorphicMap
+
+/-! ### Proper holomorphic maps between open subsets of `ℂ` -/
+
+namespace TauCeti
+
+open TopologicalSpace
+
+/-- For a map `u` whose fibre in `Ω` over `u b` is `{b}` and whose fibre over `z ≠ u b` has `n`
+points, an unordered `n`-tuple whose points are those of the fibre over `z` is determined by `z`:
+it is `n` copies of `b` if `z = u b`, and the fibre itself otherwise. -/
+private theorem sym_eq_of_forall_mem_iff_fiber {Ω : Set ℂ} {u : ℂ → ℂ} {b z : ℂ}
+    (hb₁ : Ω ∩ u ⁻¹' {u b} = {b}) {n : ℕ} (hn₂ : z ≠ u b → (Ω ∩ u ⁻¹' {z}).ncard = n)
+    {s₁ s₂ : Sym ℂ n} (h₁ : ∀ w, w ∈ s₁ ↔ w ∈ Ω ∧ u w = z)
+    (h₂ : ∀ w, w ∈ s₂ ↔ w ∈ Ω ∧ u w = z) : s₁ = s₂ := by
+  by_cases hzb : z = u b
+  · subst hzb
+    rw [Sym.eq_replicate_iff.2 fun w hw => hb₁.subset ((h₁ w).1 hw),
+      Sym.eq_replicate_iff.2 fun w hw => hb₁.subset ((h₂ w).1 hw)]
+  · exact Sym.eq_of_forall_mem_iff h₁ h₂ (hn₂ hzb)
+
+/-- **The domain of the unordered fibres of a proper map between open subsets of `ℂ`.** Let `u`
+be a holomorphic map from an open set `Ω` of `ℂ` to a connected open set `S`, proper as a map from
+`Ω` to `S`, whose fibre over `u b` is `{b}` and whose other fibres have `n > 0` points. Let
+`v : ℂ → Sym ℂ n` be a curve whose points over each `z ∈ S` are those of `Ω ∩ u⁻¹(z)`, such as the
+one of `TauCeti.exists_contMDiffOn_sym_mem_iff`. Then on every set `U ⊆ S` of parameters, `v` meets
+the basepoint divisor `V_p` with intersection number `1` if `p ∈ Ω` and `u p ∈ U`, and `0`
+otherwise. -/
+theorem basepointIntersectionNumber_eq_indicator_of_forall_mem_iff {Ω S : Set ℂ} (hΩo : IsOpen Ω)
+    (hSo : IsOpen S) (hSc : IsConnected S) {u : ℂ → ℂ} (hud : DifferentiableOn ℂ u Ω)
+    (huΩ : MapsTo u Ω S) (hp : IsProperMap (huΩ.restrict u Ω S)) {b : ℂ} (hb : b ∈ Ω)
+    (hb₁ : Ω ∩ u ⁻¹' {u b} = {b}) {n : ℕ} (hn : 0 < n)
+    (hn₂ : ∀ z ∈ S, z ≠ u b → (Ω ∩ u ⁻¹' {z}).ncard = n) {v : ℂ → Sym ℂ n}
+    (hv : ∀ z ∈ S, ∀ w, w ∈ v z ↔ w ∈ Ω ∧ u w = z) {U : Set ℂ} (hUS : U ⊆ S) (p : ℂ) :
+    basepointIntersectionNumber p v U = (Ω ∩ u ⁻¹' U).indicator 1 p := by
+  by_cases hpΩ : p ∉ Ω ∩ u ⁻¹' U
+  · rw [indicator_of_notMem hpΩ]
+    exact basepointIntersectionNumber_eq_zero_of_forall_notMem fun z hz hpz => by
+      obtain ⟨hp, hpz⟩ := (hv z (hUS hz) p).1 (Sym.mem_basepointDivisor.1 hpz)
+      exact hpΩ ⟨hp, mem_preimage.2 (hpz ▸ hz)⟩
+  rw [not_not] at hpΩ
+  rw [indicator_of_mem hpΩ, Pi.one_apply]
+  let Ω' : Opens ℂ := ⟨Ω, hΩo⟩
+  let S' : Opens ℂ := ⟨S, hSo⟩
+  have : ConnectedSpace S' := isConnected_iff_connectedSpace.1 hSc
+  obtain ⟨f, hf, hdeg⟩ :=
+    exists_finiteHolomorphicMap_degree_eq hΩo hSo hSc hud huΩ hp hb hb₁ hn hn₂
+  rw [← hf] at hp
+  subst hdeg
+  -- a single chart of `S'`, the inclusion into `ℂ`, covers `S`
+  let e' : OpenPartialHomeomorph S' ℂ := chartAt ℂ (⟨u b, huΩ hb⟩ : S')
+  have hsymm (z : ℂ) (hz : z ∈ S) : e'.symm z = ⟨z, hz⟩ := by
+    simpa using S'.extChartAt_opens_model_space_symm_apply (𝕜 := ℂ) ⟨u b, huΩ hb⟩ hz
+  have hS : S ⊆ e'.target := by
+    simpa [e', S'] using (S'.extChartAt_opens_target (𝕜 := ℂ) ⟨u b, huΩ hb⟩).ge
+  -- on `S`, `v` is the curve of unordered fibres of `f` read in this chart
+  have hvG : EqOn v (f.fiberSym hp ((↑) : Ω' → ℂ) ∘ e'.symm) S := fun z hz => by
+    have hG (w : ℂ) : w ∈ (f.fiberSym hp ((↑) : Ω' → ℂ) ∘ e'.symm) z ↔ w ∈ Ω ∧ u w = z := by
+      simp only [comp_apply, RiemannSurface.FiniteHolomorphicMap.mem_fiberSym, hsymm z hz, hf]
+      exact ⟨fun ⟨x, hx, hxw⟩ => hxw ▸ ⟨x.property, congrArg Subtype.val hx⟩,
+        fun ⟨hwΩ, hwz⟩ => ⟨⟨w, hwΩ⟩, Subtype.ext hwz, rfl⟩⟩
+    exact sym_eq_of_forall_mem_iff_fiber hb₁ (hn₂ z hz) (hv z hz) hG
+  -- the inclusion of `Ω'` into `ℂ` is injective, so it has local multiplicity `1`
+  have hmd : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) ((↑) : Ω' → ℂ) :=
+    contMDiff_subtypeVal.mdifferentiable one_ne_zero
+  have hval (x : Ω') : RiemannSurface.localMultiplicity ((↑) : Ω' → ℂ) x = 1 :=
+    (RiemannSurface.localMultiplicity_eq_one_iff (.of_forall hmd)).2
+      ⟨univ, univ_mem, Subtype.val_injective.injOn⟩
+  have hvalc (x : Ω') : ¬ EventuallyConst ((↑) : Ω' → ℂ) (𝓝 x) :=
+    (RiemannSurface.localMultiplicity_pos_iff (.of_forall hmd)).1 (by rw [hval]; exact one_pos)
+  -- the only point of `Ω'` over `U` sent to `p` is `p` itself
+  have hpt : f ⁻¹' (e'.symm '' U) ∩ ((↑) : Ω' → ℂ) ⁻¹' {p} = {⟨p, hpΩ.1⟩} :=
+    Subset.antisymm (fun x hx => Subtype.ext hx.2) <| singleton_subset_iff.2
+      ⟨⟨u p, hpΩ.2, by
+        rw [hsymm _ (huΩ hpΩ.1), hf]
+        exact Subtype.ext (huΩ.val_restrict_apply ⟨p, hpΩ.1⟩).symm⟩, rfl⟩
+  -- `v` agrees with the fibre curve near every parameter of `U`, as `S` is open
+  rw [basepointIntersectionNumber_congr hSo hUS hvG,
+    f.basepointIntersectionNumber_fiberSym_comp_symm hp (chart_mem_maximalAtlas _) hmd
+      (hUS.trans hS) (by rw [hpt]; exact finite_singleton _) fun x _ _ => hvalc x, hpt,
+    finsum_mem_singleton, hval, Nat.cast_one]
+
+end TauCeti
