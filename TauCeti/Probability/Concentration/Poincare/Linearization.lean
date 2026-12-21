@@ -22,6 +22,11 @@ The factor two is exactly the quadratic coefficient in the expansion of the entr
 * `MeasureTheory.Measure.LogSobolevInequality.poincareInequality` gives the implication for
   the smooth, integrable test classes in finite dimension. Compactly supported smooth tests
   suffice for the conclusion, but the perturbations `1 + t f` need not have compact support.
+
+## References
+
+* D. Bakry, I. Gentil, and M. Ledoux, *Analysis and Geometry of Markov Diffusion Operators*,
+  Springer, 2014, Proposition 5.1.3 (first assertion).
 -/
 
 public section
@@ -64,7 +69,8 @@ theorem variance_le_of_forall_entropy_sq_le_of_bounded {n : ℕ∞ω}
   exact he.trans_eq (by ring)
 
 /-- **Logarithmic Sobolev implies Poincaré** with the same constant for a probability measure
-on a finite-dimensional real normed space. -/
+on a finite-dimensional real normed space. For the linearization at the constant function `1`,
+see Bakry, Gentil, and Ledoux, Proposition 5.1.3. -/
 theorem LogSobolevInequality.poincareInequality [FiniteDimensional ℝ E]
     (h : LogSobolevInequality μ C) : PoincareInequality μ C := by
   apply poincareInequality_iff_forall_hasCompactSupport.mpr
