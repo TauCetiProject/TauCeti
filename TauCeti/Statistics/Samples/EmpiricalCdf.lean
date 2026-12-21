@@ -65,6 +65,8 @@ of an i.i.d. sample of size `n` is a function of `x : Fin n → ℝ`, and the se
   joint measurability in the sample and the point or level;
 * `MeasureTheory.Measure.measurable_uncurry_empiricalCdf_sub_cdf` — joint measurability of
   the difference between the empirical and population distribution functions;
+* `MeasureTheory.Measure.empiricalCdf_cdf_comp_ae_eq` — for a probability law `P` with continuous
+  CDF `F`, the empirical CDF of `F ∘ x` at `F t` equals that of `x` at `t` for `P`-almost every `t`.
 * `MeasureTheory.Measure.empiricalCdf_quantile_comp` — the empirical distribution function of a
   sample in `(0, 1)` transported by the quantile function of a law `P` is that of the sample
   evaluated along the distribution function of `P`.
@@ -458,6 +460,23 @@ theorem measurable_uncurry_empiricalCdf_sub_cdf (P : Measure ℝ) :
   simpa only [Function.uncurry_def, Pi.sub_apply] using
     (measurable_uncurry_empiricalCdf (κ := κ)).fun_sub
       ((monotone_cdf P).measurable.fun_comp measurable_snd)
+
+/-- For a probability law `P` with continuous distribution function `F`, the empirical
+distribution function of the transformed sample `F ∘ x` at `F t` is the empirical distribution
+function of `x` at `t`, for `P`-almost every `t`. Almost surely `F t` differs from every
+`F (x i)`, and then `x i ≤ t` exactly when `F (x i) ≤ F t`. -/
+theorem empiricalCdf_cdf_comp_ae_eq (P : Measure ℝ) [IsProbabilityMeasure P]
+    (hP : Continuous (cdf P)) (x : κ → ℝ) :
+    (fun t ↦ empiricalCdf (fun i ↦ cdf P (x i)) (cdf P t)) =ᵐ[P] empiricalCdf x := by
+  have := (continuous_cdf_iff P).1 hP
+  -- The law of `F` under `P` is uniform on `[0, 1]`, which has no atoms.
+  have hne : ∀ i, ∀ᵐ t ∂P, cdf P t ≠ cdf P (x i) := fun i ↦
+    ae_of_ae_map (p := fun v ↦ v ≠ cdf P (x i)) (cdf P).mono.measurable.aemeasurable
+      (by rw [cdf_map_eq_volume_restrict]; exact Measure.ae_ne _ _)
+  filter_upwards [ae_all_iff.2 hne] with t ht
+  have hle (i : κ) : cdf P (x i) ≤ cdf P t ↔ x i ≤ t :=
+    ⟨fun h ↦ ((monotone_cdf P).reflect_lt (h.lt_of_ne (ht i).symm)).le, fun h ↦ monotone_cdf P h⟩
+  simp only [empiricalCdf_eq_card_filter_div, hle]
 
 /-- The empirical distribution function of a sample in `(0, 1)` transported by the quantile
 function of `P` is the empirical distribution function of the sample, evaluated along the
