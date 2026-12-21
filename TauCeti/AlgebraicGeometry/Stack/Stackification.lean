@@ -80,6 +80,8 @@ lemma toSheafify_isomSheafify_hom {T : Scheme.{u}} (M N : F.obj (.mk (op T))) :
 
 /-- Restricting along the unit is an equivalence on maps and modifications into any
 fppf stack in groupoids. -/
+-- The map formula needs the inverse object type to reduce to the canonical lift.
+@[expose]
 def universal (X : StackInGroupoids.{u}) :
     ((stackification F).toSchPseudofunctor ⟶ X.toSchPseudofunctor) ≌ (F ⟶ X.toSchPseudofunctor) :=
   Stack.stackificationOfPseudofunctorUniversal.{u, u, u + 1} _ F X.toSchPseudofunctor
@@ -105,6 +107,16 @@ variable {ψ φ χ : F ⟶ X.toSchPseudofunctor}
 /-- Extend a modification between morphisms to their canonical lifts. -/
 def liftMap (α : ψ ⟶ φ) : lift ψ ⟶ lift φ :=
   Stack.stackificationOfPseudofunctorLiftMap.{u, u, u + 1} Scheme.fppfTopology α
+
+@[simp]
+lemma universal_inverse_obj (ψ : F ⟶ X.toSchPseudofunctor) :
+    (universal F X).inverse.obj ψ = lift ψ :=
+  Stack.stackificationOfPseudofunctorUniversal_inverse_obj.{u, u, u + 1} Scheme.fppfTopology ψ
+
+@[simp]
+lemma universal_inverse_map (α : ψ ⟶ φ) :
+    (universal F X).inverse.map α = liftMap α :=
+  Stack.stackificationOfPseudofunctorUniversal_inverse_map.{u, u, u + 1} Scheme.fppfTopology α
 
 @[simp]
 lemma liftMap_id (ψ : F ⟶ X.toSchPseudofunctor) : liftMap (𝟙 ψ) = 𝟙 (lift ψ) :=

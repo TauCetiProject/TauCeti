@@ -238,9 +238,20 @@ variable (F G) in
 arbitrary pseudofunctor `F` and a stack `G`, precomposition with the unit is an equivalence from the
 category of strong transformations `stackificationOfPseudofunctor J F ⟶ G` and their modifications
 to the category of strong transformations `F ⟶ G` and their modifications. -/
+-- The map formula needs the inverse object type to reduce to the canonical lift.
+@[expose]
 def stackificationOfPseudofunctorUniversal :
     (stackificationOfPseudofunctor.{w} J F ⟶ G) ≌ (F ⟶ G) :=
-  (precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)).asEquivalence
+  let e := (precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)).asEquivalence
+  let L : (F ⟶ G) ⥤ (stackificationOfPseudofunctor.{w} J F ⟶ G) :=
+    { obj := stackificationOfPseudofunctorLift.{w, v', u'} J
+      map := stackificationOfPseudofunctorLiftMap.{w, v', u'} J
+      map_id := stackificationOfPseudofunctorLiftMap_id.{w, v', u'} J
+      map_comp := stackificationOfPseudofunctorLiftMap_comp.{w, v', u'} J }
+  let ε : L ⋙ e.functor ≅ 𝟭 (F ⟶ G) := NatIso.ofComponents
+    (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J)
+    (fun α ↦ toStackificationOfPseudofunctorCompLiftIso_hom_naturality.{w, v', u'} J α)
+  e.changeInverse (Iso.compInverseIso (H := e) (G := L) ε.symm)
 
 /-- The functor of `stackificationOfPseudofunctorUniversal` is precomposition with the unit. -/
 @[simp]
@@ -248,14 +259,15 @@ lemma stackificationOfPseudofunctorUniversal_functor :
     (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).functor =
       precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F) := (rfl)
 
-/-- The inverse of `stackificationOfPseudofunctorUniversal` sends `ψ : F ⟶ G` to its extension
-`stackificationOfPseudofunctorLift J ψ`, up to an invertible modification. -/
-def stackificationOfPseudofunctorUniversalInverseObjIso (ψ : F ⟶ G) :
-    (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).inverse.obj ψ ≅
-      stackificationOfPseudofunctorLift.{w, v', u'} J ψ :=
-  (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).fullyFaithfulFunctor.preimageIso
-    ((stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counitIso.app ψ ≪≫
-      (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).symm)
+@[simp]
+lemma stackificationOfPseudofunctorUniversal_inverse_obj (ψ : F ⟶ G) :
+    (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).inverse.obj ψ =
+      stackificationOfPseudofunctorLift.{w, v', u'} J ψ := (rfl)
+
+@[simp]
+lemma stackificationOfPseudofunctorUniversal_inverse_map {ψ φ : F ⟶ G} (α : ψ ⟶ φ) :
+    (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).inverse.map α =
+      stackificationOfPseudofunctorLiftMap.{w, v', u'} J α := (rfl)
 
 section Equivalence
 
