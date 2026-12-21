@@ -1,0 +1,176 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.KLR.Basis
+public import TauCeti.RepresentationTheory.KLR.Concatenation.Spanning
+
+/-!
+# The quiver Hecke algebra is free over a concatenation
+
+Let `ι : Rₙ ⊗ Rₘ → Rₙ₊ₘ` be the concatenation map of finite-colour quiver Hecke algebras
+(`TauCeti.KLR.QuiverHeckeAlgebra.concat`), and fix a reduced expression `û` of each
+`(n, m)`-shuffle `u`, the minimal left coset representatives of `Sₙ × Sₘ` in `Sₙ₊ₘ`. This file
+proves that `Rₙ₊ₘ` is a free right `Rₙ ⊗ Rₘ`-module, acting through `ι`, with basis the `ψ_û`:
+every element of `Rₙ₊ₘ` is uniquely a sum `∑_u ψ_û ι(x_u)` with `x_u ∈ Rₙ ⊗ Rₘ`
+(`TauCeti.KLR.QuiverHeckeAlgebra.shuffleConcatEquiv` and
+`TauCeti.KLR.QuiverHeckeAlgebra.existsUnique_sum_psi_mul_concat_eq`). The coordinates are right
+linear (`TauCeti.KLR.QuiverHeckeAlgebra.shuffleConcatEquiv_symm_mul_concat`), so an element
+`z` with `z ι(c) = z` for an idempotent `c` has coordinates with `x_u c = x_u`. For
+`c = e_ν ⊗ e_ν′`, with `ι(c) = e(ν, ν′)`, this is the all-content form of the freeness of
+`R(ν + ν′)e(ν, ν′)` over `R(ν) ⊗ R(ν′)` on the `ψ_û e(ν, ν′)`, the input for exactness of
+induction. This is the ungraded right-module counterpart of Khovanov–Lauda, Proposition 2.16,
+which is stated for the left modules `e(ν, ν′)R(ν + ν′)` and is obtained from this one by
+reflecting diagrams horizontally.
+
+The coefficient ring is any commutative ring, and the parameters need not be homogeneous.
+
+## Implementation notes
+
+Concatenation sends a tensor product of normal forms `ψ_ω y^a e(i) ⊗ ψ_ω′ y^b e(j)` to the normal
+form of the shifted concatenated word, the concatenated exponent and the concatenated sequence
+(`TauCeti.KLR.QuiverHeckeAlgebra.concat_tmul_psi_mul_monomial_mul_e`). Every permutation of
+`Fin (n + m)` is uniquely `u (σ ⊕ τ)` with `u` a shuffle
+(`TauCeti.minimalCosetRepProdFinSumPermEquiv`), with lengths adding, so `û` followed by reduced
+words of `σ` and `τ` on the two blocks is reduced. Hence the map `x ↦ ∑_u ψ_û ι(x_u)` sends the
+product of the tensor product bases of `Rₙ ⊗ Rₘ` bijectively onto the quiver Hecke basis of
+`Rₙ₊ₘ` for these reduced expressions (`TauCeti.KLR.QuiverHeckeAlgebra.basisOfReducedWords`),
+matching indices through `TauCeti.KLR.QuiverHeckeAlgebra.shuffleBasisIndexEquiv`.
+
+## References
+
+* M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
+  Proposition 2.16.
+* R. Rouquier, *2-Kac–Moody algebras*, Proposition 3.12.
+-/
+
+public section
+
+noncomputable section
+
+open scoped TensorProduct
+
+open MvPolynomial
+
+namespace TauCeti.KLR
+
+namespace QuiverHeckeAlgebra
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} {P : Parameters A k} {n m : ℕ}
+
+/-- **The quiver Hecke algebra is free over a concatenation.** For any choice of reduced
+expressions `ω u` of the `(n, m)`-shuffles `u`, the map `x ↦ ∑_u ψ_(ω u) ι(x_u)` is bijective. -/
+theorem shuffleConcatMap_bijective (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u) :
+    Function.Bijective (shuffleConcatMap P ω) := by
+  classical
+  let bn := basisOfReducedWords P n (permCoxeterSystem n).reducedWord
+    (permCoxeterSystem n).isReduced_reducedWord (permCoxeterSystem n).wordProd_reducedWord
+  let bm := basisOfReducedWords P m (permCoxeterSystem m).reducedWord
+    (permCoxeterSystem m).isReduced_reducedWord (permCoxeterSystem m).wordProd_reducedWord
+  let B := Pi.basis fun _ :
+    {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} ↦
+      bn.tensorProduct bm
+  let big := basisOfReducedWords P (n + m) (shuffleBlockWord ω)
+    (isReduced_shuffleBlockWord ω hω hprod)
+    (wordProd_shuffleBlockWord ω hprod)
+  -- The map sends each product basis vector to the corresponding quiver Hecke basis vector.
+  have h : shuffleConcatMap P ω = (B.equiv big shuffleBasisIndexEquiv).toLinearMap := by
+    refine B.ext fun ⟨u, x, x'⟩ ↦ ?_
+    rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, shuffleBasisIndexEquiv_apply,
+      basisOfReducedWords_apply, Pi.basis_apply, shuffleConcatMap_single]
+    simp only [Module.Basis.tensorProduct_apply, bn, bm,
+      basisOfReducedWords_apply, concat_tmul_psi_mul_monomial_mul_e,
+      minimalCosetRepProdFinSumPermEquiv_apply, shuffleBlockWord_mul_finSumPerm]
+    simp only [List.map_append, List.prod_append, mul_assoc]
+  rw [h]
+  exact (B.equiv big shuffleBasisIndexEquiv).bijective
+
+variable (P) in
+/-- **The quiver Hecke algebra `Rₙ₊ₘ` is free as a right `Rₙ ⊗ Rₘ`-module on the shuffle
+crossings.** For any choice of reduced expressions `ω u` of the `(n, m)`-shuffles `u`, the
+`k`-linear equivalence `x ↦ ∑_u ψ_(ω u) ι(x_u)` from families indexed by the shuffles. It is
+right linear over `Rₙ ⊗ Rₘ` acting through `ι`
+(`TauCeti.KLR.QuiverHeckeAlgebra.shuffleConcatEquiv_symm_mul_concat`). -/
+def shuffleConcatEquiv (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u) :
+    ({u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
+      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) ≃ₗ[k] QuiverHeckeAlgebra P (n + m) :=
+  LinearEquiv.ofBijective (shuffleConcatMap P ω) (shuffleConcatMap_bijective ω hω hprod)
+
+@[simp]
+theorem shuffleConcatEquiv_apply (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u)
+    (x : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
+      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    shuffleConcatEquiv P ω hω hprod x = shuffleConcatMap P ω x :=
+  LinearEquiv.ofBijective_apply _ _
+
+/-- The coordinates of `z ι(c)` over the shuffle crossings are those of `z` multiplied on the
+right by `c`. It is a `simp↓` lemma so that it fires before `concat_tmul` rewrites `ι(c)` for a
+pure tensor `c`. -/
+@[simp↓]
+theorem shuffleConcatEquiv_symm_mul_concat
+    (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u)
+    (z : QuiverHeckeAlgebra P (n + m))
+    (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    (shuffleConcatEquiv P ω hω hprod).symm (z * concat P n m c) =
+      fun u ↦ (shuffleConcatEquiv P ω hω hprod).symm z u * c := by
+  rw [LinearEquiv.symm_apply_eq, shuffleConcatEquiv_apply, shuffleConcatMap_mul_concat,
+    ← shuffleConcatEquiv_apply ω hω hprod, LinearEquiv.apply_symm_apply]
+
+/-- The coordinates of `ψ_(ω u) ι(x)` over the shuffle crossings are `x` at `u` and zero
+elsewhere. It is a high-priority `simp↓` lemma so that it fires before the more general
+`shuffleConcatEquiv_symm_mul_concat` and before `concat_tmul` rewrites `ι(x)` for a pure tensor
+`x`. -/
+@[simp↓ high]
+theorem shuffleConcatEquiv_symm_psi_mul_concat
+    (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u)
+    (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    (shuffleConcatEquiv P ω hω hprod).symm (((ω u).map psi).prod * concat P n m x) =
+      Pi.single u x := by
+  rw [LinearEquiv.symm_apply_eq, shuffleConcatEquiv_apply, shuffleConcatMap_single]
+
+open scoped Classical in
+/-- **Unique expansion over the shuffle crossings.** For any choice of reduced expressions `ω u`
+of the `(n, m)`-shuffles `u`, every element of `Rₙ₊ₘ` is uniquely a sum `∑_u ψ_(ω u) ι(x_u)` with
+`x_u ∈ Rₙ ⊗ Rₘ`. -/
+theorem existsUnique_sum_psi_mul_concat_eq
+    (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u)
+    (z : QuiverHeckeAlgebra P (n + m)) :
+    ∃! x : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
+        QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m,
+      ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
+        ((ω u).map psi).prod * concat P n m (x u) = z := by
+  simpa only [shuffleConcatMap_apply] using
+    (shuffleConcatMap_bijective (P := P) ω hω hprod).existsUnique z
+
+end QuiverHeckeAlgebra
+
+end TauCeti.KLR
