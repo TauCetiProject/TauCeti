@@ -78,8 +78,7 @@ private theorem coe_eqToHom_piece {M : Type u} [AddCommGroup M] [Module R M]
     {P Q : Submodule R M} (h : P = Q) (x : P) :
     (eqToHom (congrArg (fun P : Submodule R M ↦ ModuleCat.of R P) h) x : M) = (x : M) := by
   subst Q
-  -- After `subst`, the transport is `eqToHom rfl`, which is the identity.
-  rfl
+  rw [eqToHom_refl, ModuleCat.id_apply]
 
 private theorem nativePieceEq (hA : IsDGAlgebra 𝒜 dA) (n : ℤ) :
     (nativeCochainComplex hA).X n = ModuleCat.of R ((InternalGrading.ofDecomposition 𝒜).piece n) :=
@@ -183,8 +182,7 @@ private theorem degreeIso_comm (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ 
               (a ⊗ₜ[R] ((nativeCochainComplex hB).d q (q + 1)).hom b))) : 𝒜 ᵍ⊗[R] ℬ) = _
   rw [degreeIso_hom_tmul, degreeIso_hom_tmul, gradedCochainComplexXEquiv_d,
     gradedCochainComplexXEquiv_d]
-  -- The two signs are definitionally the same `ComplexShape.up` sign.
-  rfl
+  rw [ComplexShape.ε_up_ℤ]
 
 /-- The signed DG tensor complex is the tensor of the native underlying complexes. -/
 private noncomputable def nativeTensorIso (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) :
@@ -291,18 +289,20 @@ private noncomputable def gradedTensorLiftEquiv :
     (b : ULift.{uLift} N) :
     (gradedTensorLiftEquiv.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)
       (a ᵍ⊗ₜ[ULift.{uLift} S] b)).down = a.down ᵍ⊗ₜ[S] b.down := by
-  -- Unfold the four-step composite `gradedTensorLiftEquiv`: `GradedTensorProduct.of _ _ _`
-  -- followed by its inverse is the identity on `a ⊗ₜ b`, and `restrictScalars` does not change
-  -- the underlying function, so only the lowering `tensorULiftLower` remains to evaluate.
+  rw [gradedTensorLiftEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply (e₁₂ := (GradedTensorProduct.of (ULift.{uLift} S)
+      (liftGrading.{uR, uA, uLift} 𝓜) (liftGrading.{uR, uB, uLift} 𝓝)).symm)
+      (e₂₃ := tensorULiftLower (S := S) (M := M) (N := N)),
+    GradedTensorProduct.tmul, GradedTensorProduct.of_symm_of]
+  -- Re-elaborate the pure tensor with the module instances `tensorULiftLower_tmul` is stated
+  -- with; the term above carries the instance path of `GradedTensorProduct.of`'s domain, which
+  -- is the same instance up to unfolding `ULift.algebra'`.
   change (ULift.moduleEquiv.symm
       (scalarGradedTensorOf.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)
         (tensorULiftLower (S := S) (M := M) (N := N)
-          (a ⊗ₜ[ULift.{uLift} S] b)))).down =
-    GradedTensorProduct.of S 𝓜 𝓝 (a.down ⊗ₜ[S] b.down)
+          (a ⊗ₜ[ULift.{uLift} S] b)))).down = _
   rw [tensorULiftLower_tmul]
-  -- `scalarGradedTensorOf` is `GradedTensorProduct.of` with restricted scalars, and
-  -- `ULift.moduleEquiv.symm` is `ULift.up`, so both sides are the same graded pure tensor.
-  rfl
+  simp [scalarGradedTensorOf, GradedTensorProduct.tmul]
 
 /-- The graded tensor lift comparison preserves total degree. -/
 private theorem isHomogeneous_gradedTensorLiftEquiv :
@@ -337,16 +337,7 @@ private theorem gradedTensorLiftEquiv_d :
   repeat rw [LinearMap.comp_apply]
   rw [dgTensorDifferential_tmul_of_mem ha b, Units.smul_def, map_add, map_zsmul]
   apply ULift.ext
-  -- Lower the three transported terms so the evaluation lemmas apply componentwise.
-  change
-    (gradedTensorLiftEquiv.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)
-      (liftDifferential.{uR, uA, uLift} dM a ᵍ⊗ₜ[ULift.{uLift} S] b)).down +
-      (p.negOnePow : ℤ) •
-        (gradedTensorLiftEquiv.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)
-          (a ᵍ⊗ₜ[ULift.{uLift} S] liftDifferential.{uR, uB, uLift} dN b)).down =
-    (liftDifferential.{uR, max uA uB, uLift} (dgTensorDifferential 𝓜 𝓝 dM dN)
-      (gradedTensorLiftEquiv.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)
-        (a ᵍ⊗ₜ[ULift.{uLift} S] b))).down
+  simp only [ULift.add_down, ULift.smul_down, LinearEquiv.coe_toLinearMap]
   rw [liftDifferential_down, gradedTensorLiftEquiv_tmul, gradedTensorLiftEquiv_tmul,
     gradedTensorLiftEquiv_tmul, liftDifferential_down, liftDifferential_down]
   rw [dgTensorDifferential_tmul_of_mem ((mem_liftGrading_iff 𝓜 p a).1 ha) b.down,
@@ -406,16 +397,8 @@ private theorem gradedTensorLiftEquiv_natural (f : DGAlgHom hM hP) (g : DGAlgHom
   intro _p _q a _ha b _hb
   repeat rw [LinearMap.comp_apply]
   apply ULift.ext
-  -- Lower both transported DG maps and expose their action on the same graded pure tensor.
-  change
-    (gradedTensorLiftEquiv.{uR, uC, uD, max uR uA uB uC uD uLift}
-      (𝓜 := 𝓟) (𝓝 := 𝓠)
-      (dgTensorMap (liftMap.{uR, uA, uC, max uR uA uB uC uD uLift} f)
-        (liftMap.{uR, uB, uD, max uR uA uB uC uD uLift} g)
-          (a ᵍ⊗ₜ[ULift.{max uR uA uB uC uD uLift} S] b))).down =
-    (liftMap.{uR, max uA uB, max uC uD, max uR uA uB uC uD uLift} (dgTensorMap f g)
-      (gradedTensorLiftEquiv.{uR, uA, uB, max uR uA uB uC uD uLift}
-        (𝓜 := 𝓜) (𝓝 := 𝓝) (a ᵍ⊗ₜ[ULift.{max uR uA uB uC uD uLift} S] b))).down
+  simp only [LinearEquiv.coe_toLinearMap, AlgHom.toLinearMap_apply, GradedAlgHom.coe_toAlgHom,
+    DGAlgHom.coe_toGradedAlgHom]
   rw [dgTensorMap_tmul, gradedTensorLiftEquiv_tmul, liftMap_down, liftMap_down,
     liftMap_down, gradedTensorLiftEquiv_tmul, dgTensorMap_tmul]
 
@@ -427,25 +410,9 @@ private theorem gradedTensorLiftCochainIso_natural (f : DGAlgHom hM hP) (g : DGA
     (gradedTensorLiftCochainIso.{uR, uA, uB, max uC uD uLift} hM hN).hom ≫
       nativeCochainMap (liftMap.{uR, max uA uB, max uC uD, max uR uA uB uC uD uLift}
         (dgTensorMap f g)) := by
-  apply HomologicalComplex.Hom.ext
-  funext n
-  apply ModuleCat.hom_ext
-  apply LinearMap.ext
-  intro x
-  apply (gradedCochainComplexXEquiv n).injective
-  apply Subtype.ext
-  -- Evaluate both composite cochain maps in the ambient lifted graded tensor algebra.
-  change
-    (gradedCochainComplexXEquiv n
-      ((gradedTensorLiftCochainIso.{uR, uC, uD, max uA uB uLift} hP hQ).hom.f n
-        ((nativeCochainMap (dgTensorMap (liftMap.{uR, uA, uC, max uR uA uB uC uD uLift} f)
-          (liftMap.{uR, uB, uD, max uR uA uB uC uD uLift} g))).f n x)) :
-        ULift.{max uR uA uB uC uD uLift} (𝓟 ᵍ⊗[S] 𝓠)) =
-    (gradedCochainComplexXEquiv n
-      ((nativeCochainMap (liftMap.{uR, max uA uB, max uC uD, max uR uA uB uC uD uLift}
-        (dgTensorMap f g))).f n
-          ((gradedTensorLiftCochainIso.{uR, uA, uB, max uC uD uLift} hM hN).hom.f n x)) :
-        ULift.{max uR uA uB uC uD uLift} (𝓟 ᵍ⊗[S] 𝓠))
+  apply gradedCochainComplex_hom_ext
+  intro n x
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [gradedTensorLiftCochainIso_hom_apply, nativeCochainMap_f_apply, nativeCochainMap_f_apply,
     gradedTensorLiftCochainIso_hom_apply]
   exact LinearMap.congr_fun (gradedTensorLiftEquiv_natural.{uR, uA, uB, uLift, uC, uD} f g)
