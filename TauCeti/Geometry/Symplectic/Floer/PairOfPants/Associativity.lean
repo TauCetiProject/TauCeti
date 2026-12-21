@@ -313,8 +313,8 @@ theorem associativityPerturbation_cylindricalEndLift_of_pos (hL : 2 < L) (τ : �
   rcases lt_or_ge τ 0 with hτ | hτ₀
   · -- Before the path, this is the input end `i` of the plumbed sphere of `(x₁ x₂) x₃`.
     rw [associativityPerturbation_eq_left (by linarith) hτ.le,
-      associativityCenter_eq_plumbingMap_of_nonpos hτ.le,
-      associativityScale_eq_plumbingFactor_of_nonpos hτ.le]
+      associativityCenter_eq_plumbedCenters_of_nonpos hτ.le,
+      associativityScale_eq_plumbedScales_of_nonpos hτ.le]
     have hvec := vecCons_leftInserted_leftReceiving H Hout G
     have h := plumbedPerturbation_update_smul_cylindricalEndLift_of_pos (q := zero) (r := one)
       (Ha := associativityLeftInserted H G) (Hb := associativityLeftReceiving H Hout G) (G := G)
@@ -679,7 +679,7 @@ theorem contMDiffAt_associativityPerturbation {n : ℕ∞} (hH : ∀ i, Periodic
     refine contMDiffAt_smul_neck (φ := fun t => smoothTransition (-t)) (by decide) hG hGs hL
       (smoothTransition.contDiff.comp contDiff_neg) ?_ x
     rcases le_or_gt τ 0 with hτ | hτ
-    · have hc := associativityCenter_eq_plumbingMap_of_nonpos (L := L) hτ
+    · have hc := associativityCenter_eq_plumbedCenters_of_nonpos (L := L) hτ
       refine Or.inr ⟨⟨?_, ?_⟩, ?_⟩
       · simpa [hc] using hw 0
       · simpa [hc] using hw 2
@@ -696,7 +696,7 @@ theorem contMDiffAt_associativityPerturbation {n : ℕ∞} (hH : ∀ i, Periodic
       (smoothTransition.contDiff.comp (contDiff_id.sub contDiff_const)) ?_ x
     rcases le_or_gt 1 τ with hτ | hτ
     · have hc (j : Fin 3) :
-          w ≠ (![one.endCenter, one.plumbingMap L 1, zero.endCenter] : Fin 3 → ℂ) j := by
+          w ≠ plumbedCenters one zero L j := by
         rw [← congrFun (associativityCenter_comp_finRotate_of_one_le hτ) j]
         exact hw _
       refine Or.inr ⟨⟨?_, ?_⟩, ?_⟩
