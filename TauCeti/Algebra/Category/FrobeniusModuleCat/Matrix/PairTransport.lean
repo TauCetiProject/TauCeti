@@ -110,6 +110,7 @@ private theorem IsPairTrivialized.toFunctor_map_val {σ : R →+* R} {A B : S �
     {a b : Codiscrete S} (f : a ⟶ b) :
     (eqToHom (h.toFunctor_obj a).symm ≫ h.toFunctor.map f ≫ eqToHom (h.toFunctor_obj b)).val =
       (B b.as / B a.as).val := by
+  -- Both functor objects reduce via `copyObj` to the systems ⟨n, A a.as⟩ and ⟨n, A b.as⟩.
   exact (eqToHom_comp_comp_eqToHom_val (h.toFunctor_obj a).symm (h.toFunctor.map f)
     (h.toFunctor_obj b)).trans (h.toFunctor_map_val f)
 
@@ -195,6 +196,7 @@ private theorem IsPairTrivialized.gaugeNatIso_inv_app_val {σ : R →+* R}
     ((h.gaugeNatIso G).inv.app a).val = ((G a.as)⁻¹).val := by
   have he := congrArg Subtype.val ((h.gaugeNatIso G).hom_inv_id_app a)
   simp only [comp_val, id_val, gaugeNatIso_hom_app_val] at he
+  -- Via `copyObj`, `h.toFunctor.obj a` reduces to ⟨n, A a.as⟩, so the product is indexed by Fin n.
   exact (Units.inv_eq_of_mul_eq_one_left (u := G a.as) he).symm
 
 /-- After identifying the endpoints, the forward component at `a` has matrix `G a.as`. -/
@@ -204,6 +206,7 @@ private theorem IsPairTrivialized.gaugeNatIso_inv_app_val {σ : R →+* R}
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     (eqToHom (h.toFunctor_obj a).symm ≫ (h.gaugeNatIso G).hom.app a ≫
       eqToHom ((h.gauge G).toFunctor_obj a)).val = (G a.as).val := by
+  -- The source reduces via `copyObj` to ⟨n, A a.as⟩ and the target to its gauged system.
   exact (eqToHom_comp_comp_eqToHom_val (h.toFunctor_obj a).symm ((h.gaugeNatIso G).hom.app a)
     ((h.gauge G).toFunctor_obj a)).trans (h.gaugeNatIso_hom_app_val G a)
 
@@ -214,6 +217,7 @@ private theorem IsPairTrivialized.gaugeNatIso_inv_app_val {σ : R →+* R}
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     (eqToHom ((h.gauge G).toFunctor_obj a).symm ≫ (h.gaugeNatIso G).inv.app a ≫
       eqToHom (h.toFunctor_obj a)).val = ((G a.as)⁻¹).val := by
+  -- The target reduces via `copyObj` to ⟨n, A a.as⟩ and the source to its gauged system.
   exact (eqToHom_comp_comp_eqToHom_val ((h.gauge G).toFunctor_obj a).symm
     ((h.gaugeNatIso G).inv.app a) (h.toFunctor_obj a)).trans (h.gaugeNatIso_inv_app_val G a)
 

@@ -134,8 +134,11 @@ theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : Differenti
 @[simp] theorem _root_.IsUnit.rightMaurerCartan_mul_const {c : 𝔸} (hc : IsUnit c) :
     rightMaurerCartan 𝕜 (fun y ↦ O y * c) x = rightMaurerCartan 𝕜 O x := by
   let := hc.op.invertible
-  have hd : fderiv 𝕜 (fun y ↦ O y * c) x = MulOpposite.op c • fderiv 𝕜 O x :=
-    fderiv_const_smul_of_invertible (f := O) (MulOpposite.op c)
+  have hd : fderiv 𝕜 (fun y ↦ O y * c) x = MulOpposite.op c • fderiv 𝕜 O x := by
+    have he : (fun y ↦ O y * c) = MulOpposite.op c • O := by
+      funext y
+      rw [Pi.smul_apply, op_smul_eq_mul]
+    rw [he, fderiv_const_smul_of_invertible]
   ext v
   rw [rightMaurerCartan_apply, rightMaurerCartan_apply, hd, FunLike.coe_smul, Pi.smul_apply,
     op_smul_eq_mul, Ring.inverse_mul (.inr hc), ← mul_assoc, Ring.mul_inverse_cancel_right _ _ hc]
@@ -285,8 +288,8 @@ theorem _root_.IsSymmSndFDerivAt.fderiv_rightMaurerCartan_apply_sub_swap
       ⁅rightMaurerCartan 𝕜 O x v, rightMaurerCartan 𝕜 O x w⁆ := by
   have hi := hO.hasFDerivAt.ringInverse_of_eventually_isUnit hu
   have hd (u : E) : HasFDerivAt (fun y ↦ fderiv 𝕜 O y u)
-      ((fderiv 𝕜 (fderiv 𝕜 O) x).flip u) x :=
-    (ContinuousLinearMap.apply 𝕜 𝔸 u).hasFDerivAt.comp x hdO.hasFDerivAt
+      ((fderiv 𝕜 (fderiv 𝕜 O) x).flip u) x := by
+    simpa using hdO.hasFDerivAt.clm_apply (hasFDerivAt_const u x)
   simp only [rightMaurerCartan_apply, fun u ↦ ((hd u).fun_mul' hi).fderiv]
   simp [hs w v, Ring.lie_def, mul_assoc]
   abel
