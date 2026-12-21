@@ -727,16 +727,11 @@ theorem X_mul_derivative_torusWeightSeries_torusTwistSign [Module.Free ℤ Λ] [
     rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hsym
       hν hμ hνμ ((forall_orbitTorusTwistSign_ne_zero_iff P).2 ⟨hP₁, hP₂⟩ _),
       AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm, AddEquiv.toAddMonoidHom_eq_coe]
-  have hlabel : twistLabel hrank (torusTwistSign A hν hμ hp hp_top) =
-      twistLabel (by simp) (orbitTorusTwistSign P) :=
-    Fin.ext (by rw [val_twistLabel, val_twistLabel, hs, twistIndex_comp_addMonoidHomCongrLeft])
-  have h₀ : torusTwistSign A hν hμ hp hp_top 0 = orbitTorusTwistSign P 0 := by
-    rw [hs, Function.comp_apply, map_zero]
   have hdet : P.det = 1 := by
     rw [LinearMap.det_toMatrix]
     exact det_dysonSeriesLeft_eq_one (contDiff_of_apply_im_eq_two_mul hν hμ hνμ).continuous hsym d
-  rw [hlabel, h₀]
-  exact X_mul_derivative_torusWeightSeries_orbitTorusTwistSign hdet hP
+  rw [hs]
+  exact X_mul_derivative_torusWeightSeries_orbitTorusTwistSign_comp hrank e hdet hP
 
 end Comparison
 

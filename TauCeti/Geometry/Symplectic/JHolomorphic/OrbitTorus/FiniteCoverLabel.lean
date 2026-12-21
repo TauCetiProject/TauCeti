@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Label
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.TwistSign
 import TauCeti.Analysis.ODE.DysonSeries.SymmetricLoop
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # The twisted signs of the finite covers of an orbit torus
@@ -117,15 +118,17 @@ private theorem coverTwistSign_orbitTorusTwistSign_of_orbitTorusCover
   -- The preimage `H` of `Λ'` in `ℤ × ℤ`, identified with `Λ'.addSubgroupOf Λ` by `g`, the
   -- restriction of `e`, and with `ℤ × ℤ` by `f`, through `e'`.
   set H := (Λ'.addSubgroupOf Λ).comap e.toAddMonoidHom
-  let g : H ≃+ Λ'.addSubgroupOf Λ := AddEquiv.ofBijective
-    (e.toAddMonoidHom.addSubgroupComap _)
+  have hbij : Bijective (e.toAddMonoidHom.addSubgroupComap (Λ'.addSubgroupOf Λ)) :=
     ⟨AddMonoidHom.addSubgroupComap_injective _ _ e.injective,
       AddMonoidHom.addSubgroupComap_surjective _ _ e.surjective⟩
+  set g : H ≃+ Λ'.addSubgroupOf Λ := AddEquiv.ofBijective _ hbij with hg_def
   let f : ℤ × ℤ ≃+ H := e'.trans ((AddSubgroup.addSubgroupOfEquivOfLe hΛ).symm.trans g.symm)
   have hf (x : ℤ × ℤ) : (f x : ℤ × ℤ) = (x.1 * k + x.2 * a, x.2 * n) := by
     refine e.injective (Subtype.ext ?_)
     rw [← coe_addEquiv_eq_of_orbitTorusCover he₁ he₂ he'₁ he'₂]
-    have hg (y : H) : (e y : ℂ) = ((g y : Λ) : ℂ) := rfl
+    have hg (y : H) : (e y : ℂ) = ((g y : Λ) : ℂ) := by
+      rw [hg_def, AddEquiv.ofBijective_apply]
+      exact congrArg Subtype.val (AddMonoidHom.addSubgroupComap_apply_coe _ _ y).symm
     simp [hg, f]
   rw [coverTwistSign_comp_addMonoidHomCongrLeft,
     coverTwistSign_orbitTorusTwistSign hdet f (k := k) (a := a) (by simp [hf]) (by simp [hf]) hP]
@@ -134,12 +137,23 @@ private theorem coverTwistSign_orbitTorusTwistSign_of_orbitTorusCover
   simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
   -- `g` is the restriction of `e`, and `f` lands on `g.symm` of the point `e' x` of `Λ'`.
   have hgf : e.toAddMonoidHom.addSubgroupComap (Λ'.addSubgroupOf Λ) (f x) =
-      (AddSubgroup.addSubgroupOfEquivOfLe hΛ).symm (e' x) := g.apply_symm_apply _
+      (AddSubgroup.addSubgroupOfEquivOfLe hΛ).symm (e' x) :=
+    AddEquiv.ofBijective_apply_symm_apply _ hbij
   rw [hgf, AddEquiv.apply_symm_apply]
 
 end Lattice
 
 /-! ### The twisted signs and the local series of a cover -/
+
+/-- The return map `Ψ(d)` of `w' = i S(t) w` for a continuous loop `S` of symmetric maps has
+determinant one in the basis `(1, i)` (`TauCeti.det_dysonSeriesLeft_eq_one`). -/
+private theorem det_toMatrix_dysonSeriesLeft_eq_one {S : ℝ → ℂ →L[ℝ] ℂ} (hS : Continuous S)
+    (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) (d : ℝ) :
+    (LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+        ℂ →ₗ[ℝ] ℂ)).det = 1 := by
+  rw [LinearMap.det_toMatrix]
+  exact det_dysonSeriesLeft_eq_one hS hsym d
 
 variable {ℓ d : ℝ} {Λ Λ' : AddSubgroup ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule]
   [DiscreteTopology Λ'] [IsZLattice ℝ Λ'.toIntSubmodule]
@@ -193,9 +207,7 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_pow (hp : 1 < p) (hp_top : p ≠ �
   -- `det (1 - P ^ 2) ≠ 0`.
   let A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ) :=
     Classical.choice FiniteBundleAtlas.nonempty
-  have hP₂ : (1 - P ^ 2).det ≠ 0 := by
-    rw [pow_mul, ← mul_neg_geom_sum, det_mul] at hP
-    exact left_ne_zero_of_mul hP
+  have hP₂ : (1 - P ^ 2).det ≠ 0 := det_one_sub_pow_ne_zero_of_mul hP
   rw [show (1 : Matrix (Fin 2) (Fin 2) ℝ) - P ^ 2 = (1 - P) * (1 + P) by noncomm_ring,
     det_mul] at hP₂
   have hs : torusTwistSign A hν hμ hp hp_top =
@@ -204,11 +216,9 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_pow (hp : 1 < p) (hp_top : p ≠ �
       hν hμ hνμ ((forall_orbitTorusTwistSign_ne_zero_iff P).2
         ⟨left_ne_zero_of_mul hP₂, right_ne_zero_of_mul hP₂⟩ _),
       AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm, AddEquiv.toAddMonoidHom_eq_coe]
-  have hdet : P.det = 1 := by
-    rw [LinearMap.det_toMatrix]
-    exact det_dysonSeriesLeft_eq_one hS.continuous hsym d
   rw [torusTwistSign_eq_coverTwistSign A A' hν hμ hν' hμ' hΛ hν'_eq hμ'_eq hp hp_top hφ, hs,
-    coverTwistSign_orbitTorusTwistSign_of_orbitTorusCover hdet hP he₁ he₂ he'₁ he'₂]
+    coverTwistSign_orbitTorusTwistSign_of_orbitTorusCover
+      (det_toMatrix_dysonSeriesLeft_eq_one hS.continuous hsym d) hP he₁ he₂ he'₁ he'₂]
 
 open PowerSeries in
 /-- **The local series of a finite cover of an orbit torus is the local zeta factor of the
@@ -245,17 +255,10 @@ theorem X_mul_derivative_torusWeightSeries_torusTwistSign_of_cover [Module.Free 
     rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign_pow A' hp hp_top hℓ hd he₁ he₂
       hsym hν hμ hνμ hν' hμ' hν'_eq hμ'_eq he'₁ he'₂ (by rw [pow_mul']; exact hP 2 two_ne_zero),
       AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm, AddEquiv.toAddMonoidHom_eq_coe]
-  have hlabel : twistLabel hrank (torusTwistSign A' hν' hμ' hp hp_top) =
-      twistLabel (by simp) (orbitTorusTwistSign (P ^ n)) :=
-    Fin.ext (by rw [val_twistLabel, val_twistLabel, hs, twistIndex_comp_addMonoidHomCongrLeft])
-  have h₀ : torusTwistSign A' hν' hμ' hp hp_top 0 = orbitTorusTwistSign (P ^ n) 0 := by
-    rw [hs, Function.comp_apply, map_zero]
   have hdet : (P ^ n).det = 1 := by
-    have h : P.det = 1 := by
-      rw [LinearMap.det_toMatrix]
-      exact det_dysonSeriesLeft_eq_one (contDiff_of_apply_im_eq_two_mul hν hμ hνμ).continuous hsym d
-    rw [det_pow, h, one_pow]
-  rw [hlabel, h₀]
-  exact X_mul_derivative_torusWeightSeries_orbitTorusTwistSign hdet hP
+    rw [det_pow, det_toMatrix_dysonSeriesLeft_eq_one
+      (contDiff_of_apply_im_eq_two_mul hν hμ hνμ).continuous hsym d, one_pow]
+  rw [hs]
+  exact X_mul_derivative_torusWeightSeries_orbitTorusTwistSign_comp hrank e' hdet hP
 
 end TauCeti

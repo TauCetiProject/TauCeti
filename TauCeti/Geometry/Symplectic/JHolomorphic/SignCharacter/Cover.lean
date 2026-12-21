@@ -201,10 +201,12 @@ theorem coverTwistSign_comp_addMonoidHomCongrLeft {L : Type*} [AddCommGroup L] (
     rw [e.symm.addMonoidHomCongrLeft.injective.mem_set_image]
     simp only [Set.mem_ofPred_eq, AddMonoidHom.ext_iff, AddMonoidHom.domRestrict_apply,
       AddMonoidHom.comp_apply, AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm]
-    refine ⟨fun h x ↦ (h ⟨e x, x.property⟩).trans (congrArg φ (Subtype.ext rfl)), fun h y ↦ ?_⟩
+    refine ⟨fun h x ↦ (h ⟨e x, x.property⟩).trans (congrArg φ (Subtype.ext
+      (AddMonoidHom.addSubgroupComap_apply_coe _ _ x).symm)), fun h y ↦ ?_⟩
     have hy := h ⟨e.symm y, by simp⟩
     rw [show e.toAddMonoidHom.addSubgroupComap H ⟨e.symm y, by simp⟩ = y from
-      Subtype.ext (e.apply_symm_apply (y : Λ))] at hy
+      Subtype.ext ((AddMonoidHom.addSubgroupComap_apply_coe _ _ _).trans
+        (e.apply_symm_apply (y : Λ)))] at hy
     simpa using hy
   rw [coverTwistSign_def, coverTwistSign_def, ← hset,
     finprod_mem_image e.symm.addMonoidHomCongrLeft.injective.injOn]
