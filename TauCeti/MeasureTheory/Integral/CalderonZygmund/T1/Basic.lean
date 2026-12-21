@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-import TauCeti.MeasureTheory.Integral.DistRpow
+import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # Standard kernels, weak boundedness, and `T(1) ∈ BMO`
@@ -20,8 +20,6 @@ This file sets up the core definitions and basic API of the David–Journé `T(1
 complex bilinear form `B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ` on a finite-dimensional real normed
 space `V` of dimension `n = Module.finrank ℝ V`:
 
-* `TauCeti.IsStandardKernel`: the pure off-diagonal size and Hölder smoothness estimates on a
-  kernel `K : V → V → ℂ`, decoupled from `L²` boundedness.
 * `TauCeti.HasOffDiagKernel`: the off-diagonal representation
   `B f g = ∫ x, ∫ y, K x y * f y * g x` for compactly supported Schwartz functions with
   disjoint supports.
@@ -47,250 +45,12 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-! ### Standard kernels -/
-
-section StandardKernel
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- A **standard Calderón–Zygmund kernel** on a finite-dimensional real normed space `V` of
-dimension `n = Module.finrank ℝ V` with constant `C : ℝ≥0` and smoothness exponent `δ > 0`:
-
-* size: `‖K x y‖ ≤ C / dist x y ^ n` for `x ≠ y`;
-* smoothness in both variables:
-  `‖K x y - K x y'‖ + ‖K y x - K y' x‖ ≤ C * dist y y' ^ δ / dist x y ^ (n + δ)`
-  whenever `2 * dist y y' < dist x y`. -/
-structure IsStandardKernel (K : V → V → ℂ) (C : ℝ≥0) (δ : ℝ) : Prop where
-  /-- The smoothness exponent is positive. -/
-  exponent_pos : 0 < δ
-  /-- The size estimate off the diagonal. -/
-  norm_le : ∀ x y, x ≠ y → ‖K x y‖ ≤ C / dist x y ^ Module.finrank ℝ V
-  /-- The Hölder smoothness estimate in both variables. -/
-  norm_sub_add_norm_sub_le : ∀ x y y', 2 * dist y y' < dist x y →
-    ‖K x y - K x y'‖ + ‖K y x - K y' x‖ ≤
-      C * dist y y' ^ δ / dist x y ^ (Module.finrank ℝ V + δ)
-
-namespace IsStandardKernel
-
-variable {K K₁ K₂ : V → V → ℂ} {C C₁ C₂ : ℝ≥0} {δ : ℝ}
-
-/-- The zero kernel is a standard kernel for every nonnegative constant and positive exponent. -/
-theorem zero (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) : IsStandardKernel (0 : V → V → ℂ) C δ where
-  exponent_pos := hδ
-  norm_le x y _ := by simp only [Pi.zero_apply, norm_zero]; positivity
-  norm_sub_add_norm_sub_le x y y' _ := by
-    simp only [Pi.zero_apply, sub_self, norm_zero, add_zero]; positivity
-
-/-- A standard kernel remains standard with any larger constant. -/
-theorem mono (h : IsStandardKernel K C δ) {C' : ℝ≥0} (hC : C ≤ C') :
-    IsStandardKernel K C' δ where
-  exponent_pos := h.exponent_pos
-  norm_le x y hxy := (h.norm_le x y hxy).trans (by gcongr)
-  norm_sub_add_norm_sub_le x y y' hy := (h.norm_sub_add_norm_sub_le x y y' hy).trans (by gcongr)
-
-/-- Lowering the smoothness exponent preserves the standard kernel estimates with the same
-constant, since `dist y y' / dist x y < 1 / 2 < 1` in the smoothness region. -/
-theorem mono_exponent (h : IsStandardKernel K C δ) {δ' : ℝ} (hδ' : 0 < δ') (hδ : δ' ≤ δ) :
-    IsStandardKernel K C δ' where
-  exponent_pos := hδ'
-  norm_le := h.norm_le
-  norm_sub_add_norm_sub_le x y y' hy := by
-    have hd : 0 < dist x y := lt_of_le_of_lt (by positivity) hy
-    refine (h.norm_sub_add_norm_sub_le x y y' hy).trans ?_
-    rcases eq_or_lt_of_le (dist_nonneg (x := y) (y := y')) with h0 | h0
-    · simp [← h0, Real.zero_rpow h.exponent_pos.ne', Real.zero_rpow hδ'.ne']
-    · have hratio : dist y y' / dist x y ≤ 1 := (div_le_one hd).2 (by linarith)
-      have hpow : (dist y y' / dist x y) ^ δ ≤ (dist y y' / dist x y) ^ δ' :=
-        Real.rpow_le_rpow_of_exponent_ge (div_pos h0 hd) hratio hδ
-      have hrw (e : ℝ) : (C : ℝ) * dist y y' ^ e / dist x y ^ (Module.finrank ℝ V + e) =
-          (C : ℝ) / dist x y ^ Module.finrank ℝ V * (dist y y' / dist x y) ^ e := by
-        rw [Real.div_rpow dist_nonneg hd.le, Real.rpow_add hd, Real.rpow_natCast]; ring
-      rw [hrw δ, hrw δ']
-      gcongr
-
-/-- Transposing the variables preserves a standard kernel with the same constant and exponent. -/
-theorem swap (h : IsStandardKernel K C δ) :
-    IsStandardKernel (fun x y ↦ K y x) C δ where
-  exponent_pos := h.exponent_pos
-  norm_le x y hxy := by simpa only [dist_comm] using h.norm_le y x hxy.symm
-  norm_sub_add_norm_sub_le x y y' hy := by
-    rw [add_comm]
-    exact h.norm_sub_add_norm_sub_le x y y' hy
-
-/-- Taking the conjugate transpose preserves a standard kernel. -/
-theorem conj_swap (h : IsStandardKernel K C δ) :
-    IsStandardKernel (fun x y ↦ starRingEnd ℂ (K y x)) C δ where
-  exponent_pos := h.exponent_pos
-  norm_le x y hxy := by
-    simpa only [RCLike.norm_conj, dist_comm] using h.norm_le y x hxy.symm
-  norm_sub_add_norm_sub_le x y y' hy := by
-    have h1 : ‖starRingEnd ℂ (K y x) - starRingEnd ℂ (K y' x)‖ = ‖K y x - K y' x‖ := by
-      rw [← map_sub, RCLike.norm_conj]
-    have h2 : ‖starRingEnd ℂ (K x y) - starRingEnd ℂ (K x y')‖ = ‖K x y - K x y'‖ := by
-      rw [← map_sub, RCLike.norm_conj]
-    rw [h1, h2, add_comm]
-    exact h.norm_sub_add_norm_sub_le x y y' hy
-
-/-- The sum of two standard kernels with the same exponent is a standard kernel. -/
-theorem add (h₁ : IsStandardKernel K₁ C₁ δ) (h₂ : IsStandardKernel K₂ C₂ δ) :
-    IsStandardKernel (K₁ + K₂) (C₁ + C₂) δ where
-  exponent_pos := h₁.exponent_pos
-  norm_le x y hxy := by
-    calc ‖K₁ x y + K₂ x y‖
-        ≤ ‖K₁ x y‖ + ‖K₂ x y‖ := norm_add_le _ _
-      _ ≤ C₁ / dist x y ^ Module.finrank ℝ V + C₂ / dist x y ^ Module.finrank ℝ V :=
-          add_le_add (h₁.norm_le x y hxy) (h₂.norm_le x y hxy)
-      _ = (C₁ + C₂ : ℝ≥0) / dist x y ^ Module.finrank ℝ V := by push_cast; ring
-  norm_sub_add_norm_sub_le x y y' hy := by
-    have htri₁ : ‖(K₁ x y + K₂ x y) - (K₁ x y' + K₂ x y')‖ ≤
-        ‖K₁ x y - K₁ x y'‖ + ‖K₂ x y - K₂ x y'‖ := by
-      simpa only [add_sub_add_comm] using norm_add_le (K₁ x y - K₁ x y') (K₂ x y - K₂ x y')
-    have htri₂ : ‖(K₁ y x + K₂ y x) - (K₁ y' x + K₂ y' x)‖ ≤
-        ‖K₁ y x - K₁ y' x‖ + ‖K₂ y x - K₂ y' x‖ := by
-      simpa only [add_sub_add_comm] using norm_add_le (K₁ y x - K₁ y' x) (K₂ y x - K₂ y' x)
-    calc ‖(K₁ + K₂) x y - (K₁ + K₂) x y'‖ + ‖(K₁ + K₂) y x - (K₁ + K₂) y' x‖
-        ≤ (‖K₁ x y - K₁ x y'‖ + ‖K₁ y x - K₁ y' x‖) +
-            (‖K₂ x y - K₂ x y'‖ + ‖K₂ y x - K₂ y' x‖) := by
-          dsimp [Pi.add_apply]; linarith
-      _ ≤ C₁ * dist y y' ^ δ / dist x y ^ (Module.finrank ℝ V + δ) +
-            C₂ * dist y y' ^ δ / dist x y ^ (Module.finrank ℝ V + δ) :=
-          add_le_add (h₁.norm_sub_add_norm_sub_le x y y' hy) (h₂.norm_sub_add_norm_sub_le x y y' hy)
-      _ = (C₁ + C₂ : ℝ≥0) * dist y y' ^ δ / dist x y ^ (Module.finrank ℝ V + δ) := by
-          push_cast; ring
-
-/-- Scaling a standard kernel multiplies its constant by `‖c‖₊`. -/
-theorem smul (h : IsStandardKernel K C δ) (c : ℂ) :
-    IsStandardKernel (c • K) (‖c‖₊ * C) δ where
-  exponent_pos := h.exponent_pos
-  norm_le x y hxy := by
-    have h1 : (c • K) x y = c * K x y := rfl
-    rw [h1, norm_mul, NNReal.coe_mul, coe_nnNorm, mul_div_assoc]
-    exact mul_le_mul_of_nonneg_left (h.norm_le x y hxy) (norm_nonneg c)
-  norm_sub_add_norm_sub_le x y y' hy := by
-    have h1 : ∀ a b, (c • K) a b = c * K a b := fun _ _ ↦ rfl
-    simp_rw [h1, ← mul_sub, norm_mul, ← mul_add]
-    rw [NNReal.coe_mul, coe_nnNorm, mul_assoc, mul_div_assoc]
-    exact mul_le_mul_of_nonneg_left (h.norm_sub_add_norm_sub_le x y y' hy) (norm_nonneg c)
-
-/-- Negating a standard kernel preserves its constant and exponent. -/
-theorem neg (h : IsStandardKernel K C δ) : IsStandardKernel (-K) C δ := by
-  simpa using h.smul (-1)
-
-/-- The difference of two standard kernels with the same exponent is a standard kernel. -/
-theorem sub (h₁ : IsStandardKernel K₁ C₁ δ) (h₂ : IsStandardKernel K₂ C₂ δ) :
-    IsStandardKernel (K₁ - K₂) (C₁ + C₂) δ := by
-  simpa only [sub_eq_add_neg] using h₁.add h₂.neg
-
-/-- Smoothness in the first variable alone. -/
-theorem norm_sub_left_le (h : IsStandardKernel K C δ) {x x' y : V}
-    (hxy : 2 * dist x x' < dist y x) :
-    ‖K x y - K x' y‖ ≤ C * dist x x' ^ δ / dist y x ^ (Module.finrank ℝ V + δ) :=
-  le_trans (le_add_of_nonneg_left (norm_nonneg _)) (h.norm_sub_add_norm_sub_le y x x' hxy)
-
-/-- Smoothness in the second variable alone. -/
-theorem norm_sub_right_le (h : IsStandardKernel K C δ) {x y y' : V}
-    (hxy : 2 * dist y y' < dist x y) :
-    ‖K x y - K x y'‖ ≤ C * dist y y' ^ δ / dist x y ^ (Module.finrank ℝ V + δ) :=
-  le_trans (le_add_of_nonneg_right (norm_nonneg _)) (h.norm_sub_add_norm_sub_le x y y' hxy)
-
-/-- Continuity of the auxiliary oscillation bound used in `continuousOn_uncurry`. -/
-private theorem continuousAt_oscillationBound (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) {x₀ y₀ : V}
-    (hxy : x₀ ≠ y₀) :
-    ContinuousAt (fun p : V × V ↦
-      (C : ℝ) * dist p.2 y₀ ^ δ / dist p.1 p.2 ^ (Module.finrank ℝ V + δ) +
-      (C : ℝ) * dist p.1 x₀ ^ δ / dist y₀ p.1 ^ (Module.finrank ℝ V + δ)) (x₀, y₀) := by
-  have hd : 0 < dist x₀ y₀ := dist_pos.2 hxy
-  have hpow : ∀ {f : V × V → ℝ}, Continuous f → (∀ p, 0 ≤ f p) → ∀ {e : ℝ}, 0 ≤ e →
-      Continuous fun p ↦ f p ^ e := fun hf _ _ he ↦ hf.rpow_const fun _ ↦ Or.inr he
-  refine ContinuousAt.add (ContinuousAt.div ?_ ?_ ?_) (ContinuousAt.div ?_ ?_ ?_)
-  · exact (continuous_const.mul (hpow (continuous_snd.dist continuous_const)
-      (fun _ ↦ dist_nonneg) hδ.le)).continuousAt
-  · exact (hpow (continuous_fst.dist continuous_snd) (fun _ ↦ dist_nonneg)
-      (by positivity)).continuousAt
-  · exact (Real.rpow_pos_of_pos hd _).ne'
-  · exact (continuous_const.mul (hpow (continuous_fst.dist continuous_const)
-      (fun _ ↦ dist_nonneg) hδ.le)).continuousAt
-  · exact (hpow (continuous_const.dist continuous_fst) (fun _ ↦ dist_nonneg)
-      (by positivity)).continuousAt
-  · exact (Real.rpow_pos_of_pos (dist_pos.2 hxy.symm) _).ne'
-
-/-- A standard kernel is continuous off the diagonal. -/
-theorem continuousOn_uncurry (h : IsStandardKernel K C δ) :
-    ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2} := by
-  rintro ⟨x₀, y₀⟩ (hxy : x₀ ≠ y₀)
-  refine ContinuousAt.continuousWithinAt ?_
-  have hd : 0 < dist x₀ y₀ := dist_pos.2 hxy
-  set b : V × V → ℝ := fun p ↦
-    (C : ℝ) * dist p.2 y₀ ^ δ / dist p.1 p.2 ^ (Module.finrank ℝ V + δ) +
-    (C : ℝ) * dist p.1 x₀ ^ δ / dist y₀ p.1 ^ (Module.finrank ℝ V + δ)
-  have hb : ContinuousAt b (x₀, y₀) := continuousAt_oscillationBound C h.exponent_pos hxy
-  have hb0 : b (x₀, y₀) = 0 := by simp [b, Real.zero_rpow h.exponent_pos.ne']
-  refine Metric.continuousAt_iff.2 fun ε hε ↦ ?_
-  obtain ⟨r₁, hr₁, hbr⟩ := Metric.continuousAt_iff.1 hb ε hε
-  refine ⟨min r₁ (dist x₀ y₀ / 5), lt_min hr₁ (by positivity), fun ⟨x, y⟩ hp ↦ ?_⟩
-  have h1 : dist (x, y) (x₀, y₀) < r₁ := lt_of_lt_of_le hp (min_le_left _ _)
-  have h2 : dist (x, y) (x₀, y₀) < dist x₀ y₀ / 5 := lt_of_lt_of_le hp (min_le_right _ _)
-  have hx : dist x x₀ < dist x₀ y₀ / 5 := lt_of_le_of_lt (le_max_left _ _) h2
-  have hy : dist y y₀ < dist x₀ y₀ / 5 := lt_of_le_of_lt (le_max_right _ _) h2
-  have hxy' : 2 * dist y y₀ < dist x y := by
-    have htri1 := dist_triangle x₀ x y
-    have htri2 := dist_triangle x₀ y y₀
-    rw [dist_comm x₀ x] at htri1
-    linarith
-  have hyx' : 2 * dist x x₀ < dist y₀ x := by
-    have htri := dist_triangle x₀ x y₀
-    rw [dist_comm x₀ x, dist_comm x y₀] at htri
-    linarith
-  have hdist : dist (K x y) (K x₀ y₀) ≤ b (x, y) := by
-    calc dist (K x y) (K x₀ y₀)
-        ≤ dist (K x y) (K x y₀) + dist (K x y₀) (K x₀ y₀) := dist_triangle _ _ _
-      _ = ‖K x y - K x y₀‖ + ‖K x y₀ - K x₀ y₀‖ := by simp [dist_eq_norm]
-      _ ≤ b (x, y) := add_le_add (h.norm_sub_right_le hxy') (h.norm_sub_left_le hyx')
-  have hlt : b (x, y) < ε := by
-    have := hbr h1
-    rw [hb0, Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at this
-    exact this
-  exact hdist.trans_lt hlt
-
-end IsStandardKernel
-
-/-- Every `L²`-bounded Calderón–Zygmund operator (`TauCeti.HasStandardKernel`) has a standard
-kernel in the sense of `TauCeti.IsStandardKernel`. -/
-theorem HasStandardKernel.isStandardKernel {W : Type*} [NormedAddCommGroup W]
-    [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] [MeasurableSpace W] [BorelSpace W]
-    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-    {T : Lp F 2 (volume : Measure W) →L[ℂ] Lp F 2 (volume : Measure W)}
-    {K : W → W → ℂ} {C : ℝ≥0} {δ : ℝ}
-    (h : HasStandardKernel T K C δ) : IsStandardKernel K C δ where
-  exponent_pos := h.exponent_pos
-  norm_le := h.norm_le
-  norm_sub_add_norm_sub_le := h.norm_sub_add_norm_sub_le
-
-end StandardKernel
-
 /-! ### Off-diagonal kernel representation for Schwartz bilinear forms -/
 
 section Bilinear
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
-
-/-- A continuous function on a compact set `s` that vanishes outside `s` is integrable on
-the whole space. -/
-private theorem integrable_of_continuousOn_compact_of_support_subset {X E : Type*}
-    [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [T2Space X]
-    {μ : Measure X} [IsLocallyFiniteMeasure μ] [NormedAddCommGroup E]
-    {f : X → E} {s : Set X} (hs : IsCompact s) (hcont : ContinuousOn f s)
-    (hsupp : Function.support f ⊆ s) : Integrable f μ := by
-  have hind : Integrable (s.indicator f) μ :=
-    (integrable_indicator_iff hs.isClosed.measurableSet).2 (hcont.integrableOn_compact hs)
-  refine hind.congr (ae_of_all _ fun x ↦ ?_)
-  by_cases hx : x ∈ s
-  · simp [hx]
-  · rw [Set.indicator_of_notMem hx]
-    symm
-    by_contra hne
-    exact hx (hsupp hne)
 
 /-- A bilinear form `B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ` **has off-diagonal kernel** `K` if
 for all compactly supported Schwartz functions `f, g` with disjoint supports,
@@ -347,7 +107,8 @@ theorem integrable_uncurry_of_isStandardKernel {C : ℝ≥0} {δ : ℝ}
     rintro ⟨x, y⟩ hne
     exact ⟨subset_tsupport g fun h ↦ hne (by simp [h]),
       subset_tsupport f fun h ↦ hne (by simp [h])⟩
-  exact integrable_of_continuousOn_compact_of_support_subset (hg.prod hf) hcont hsupp
+  exact (integrableOn_iff_integrable_of_support_subset hsupp).1
+    (hcont.integrableOn_compact (hg.prod hf))
 
 /-- The transpose `B.flip` of a bilinear form with standard kernel `K` has kernel
 `(x, y) ↦ K y x`. -/
@@ -586,72 +347,9 @@ theorem pairingOne_def (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] �
     pairingOne B K x₀ η g = B η g + ∫ x, (∫ y, (K x y - K x₀ y) * (1 - η y)) * g x :=
   (rfl)
 
-omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
-/-- Every Schwartz function is uniformly bounded. -/
-private theorem exists_norm_schwartz_le (f : 𝓢(V, ℂ)) : ∃ M : ℝ, 0 ≤ M ∧ ∀ x, ‖f x‖ ≤ M := by
-  obtain ⟨M, hM⟩ := f.decay' 0 0
-  refine ⟨max M 0, le_max_right _ _, fun x ↦ ?_⟩
-  have hx := hM x
-  simp only [pow_zero, one_mul, norm_iteratedFDeriv_zero] at hx
-  exact hx.trans (le_max_left _ _)
-
 namespace IsStandardKernel
 
 variable {K : V → V → ℂ} {C : ℝ≥0} {δ : ℝ}
-
-/-- The tail kernel `dist y x₀ ^ (-(n + δ))` is integrable outside `ball x₀ (2 * r)` for
-`r > 0` and `δ > 0`. -/
-theorem integrable_indicator_dist_rpow_neg {x₀ : V} {r : ℝ} (hr : 0 < r) (hδ : 0 < δ) :
-    Integrable ((ball x₀ (2 * r))ᶜ.indicator
-      fun y : V ↦ dist y x₀ ^ (-(Module.finrank ℝ V + δ))) volume := by
-  have hm : AEStronglyMeasurable ((ball x₀ (2 * r))ᶜ.indicator
-      fun y : V ↦ dist y x₀ ^ (-(Module.finrank ℝ V + δ))) volume := by
-    have hcont : ContinuousOn (fun y : V ↦ dist y x₀ ^ (-(Module.finrank ℝ V + δ)))
-        (ball x₀ (2 * r))ᶜ := by
-      refine (continuous_id.dist continuous_const).continuousOn.rpow_const fun y hy ↦ Or.inl ?_
-      have hge : 2 * r ≤ dist y x₀ := not_lt.1 (by simpa [mem_ball] using hy)
-      exact (by linarith : 0 < dist y x₀).ne'
-    exact (aestronglyMeasurable_indicator_iff measurableSet_ball.compl).2
-      (hcont.aestronglyMeasurable measurableSet_ball.compl)
-  refine ⟨hm, ?_⟩
-  have heq : ∀ y, ‖(ball x₀ (2 * r))ᶜ.indicator
-      (fun y : V ↦ dist y x₀ ^ (-(Module.finrank ℝ V + δ))) y‖ₑ =
-      (ball x₀ (2 * r))ᶜ.indicator
-        (fun y : V ↦ ENNReal.ofReal (dist y x₀ ^ (-(Module.finrank ℝ V + δ)))) y := fun y ↦ by
-    by_cases hy : y ∈ (ball x₀ (2 * r))ᶜ
-    · rw [Set.indicator_of_mem hy, Set.indicator_of_mem hy, ← ofReal_norm,
-        Real.norm_of_nonneg (Real.rpow_nonneg dist_nonneg _)]
-    · rw [Set.indicator_of_notMem hy, Set.indicator_of_notMem hy, eNorm_zero]
-  -- Unfold `HasFiniteIntegral` to rewrite the integrand via `heq`.
-  change ∫⁻ y, ‖(ball x₀ (2 * r))ᶜ.indicator
-    (fun y : V ↦ dist y x₀ ^ (-(Module.finrank ℝ V + δ))) y‖ₑ ∂volume < ⊤
-  simp_rw [heq]
-  rw [lintegral_indicator measurableSet_ball.compl]
-  by_cases hnt : Nontrivial V
-  · have hae : (ball x₀ (2 * r))ᶜ =ᵐ[volume] {y : V | 2 * r < dist y x₀} := by
-      have hdiff : ((ball x₀ (2 * r))ᶜ \ {y : V | 2 * r < dist y x₀}) ⊆ sphere x₀ (2 * r) := by
-        intro y ⟨h1, h2⟩
-        simp only [mem_compl_iff, mem_ball, not_lt, mem_ofPred_eq] at h1 h2
-        exact mem_sphere.2 (le_antisymm h2 h1)
-      have hsub : {y : V | 2 * r < dist y x₀} ⊆ (ball x₀ (2 * r))ᶜ := fun y hy ↦ by
-        simp only [mem_compl_iff, mem_ball, not_lt]
-        exact le_of_lt hy
-      exact ae_eq_set.2 ⟨measure_mono_null hdiff (Measure.addHaar_sphere volume x₀ (2 * r)),
-        measure_mono_null (Set.sdiff_eq_empty.2 hsub).subset (by simp)⟩
-    rw [setLIntegral_congr hae]
-    have h2r : (0 : ℝ) < 2 * r := by positivity
-    have hbound := TauCeti.setLIntegral_ofReal_dist_rpow_neg_le (y := x₀) (μ := volume)
-      (A := volume (ball (0 : V) 1))
-      (fun r' hr' ↦ by
-        rw [Measure.addHaar_ball_of_pos volume x₀ (h2r.trans hr'), mul_comm, Real.rpow_natCast])
-      (by linarith : (Module.finrank ℝ V : ℝ) < (Module.finrank ℝ V : ℝ) + δ) h2r
-    refine hbound.trans_lt ?_
-    exact ENNReal.mul_lt_top (by simp [measure_ball_lt_top]) ENNReal.ofReal_lt_top
-  · rw [not_nontrivial_iff_subsingleton] at hnt
-    have hempty : (ball x₀ (2 * r))ᶜ = ∅ := by
-      ext y
-      simp [Subsingleton.elim y x₀, hr]
-    simp [hempty]
 
 /-- For a standard kernel `K` and a bounded measurable function `w : V → ℂ` vanishing on
 `ball x₀ (2 * r)`, the kernel difference `y ↦ (K x y - K x₀ y) * w y` is integrable for every
@@ -662,6 +360,7 @@ theorem integrable_sub_mul_of_eqOn_zero (hK : IsStandardKernel K C δ) {x₀ x :
     Integrable (fun y ↦ (K x y - K x₀ y) * w y) volume := by
   have hr : 0 < r := lt_of_le_of_lt dist_nonneg (mem_ball.1 hx)
   have hM : 0 ≤ M := (norm_nonneg (w x₀)).trans (hwM x₀)
+  -- Both `K x ·` and `K x₀ ·` avoid the diagonal outside `ball x₀ (2 * r)`.
   have hcont : ContinuousOn (fun y ↦ K x y - K x₀ y) (ball x₀ (2 * r))ᶜ := by
     refine ContinuousOn.sub ?_ ?_
     · refine hK.continuousOn_uncurry.comp (continuousOn_const.prodMk continuousOn_id) ?_
@@ -676,10 +375,13 @@ theorem integrable_sub_mul_of_eqOn_zero (hK : IsStandardKernel K C δ) {x₀ x :
       (hcont.aestronglyMeasurable measurableSet_ball.compl)
     refine (hme.mul hwm).congr (ae_of_all _ fun y ↦ ?_)
     by_cases hy : y ∈ ball x₀ (2 * r) <;> simp [hy, hw0]
+  -- Dominate by the integrable tail `dist y x₀ ^ (-(n + δ))` via kernel smoothness.
   have hmaj : Integrable (fun y ↦ (M * (C * r ^ δ)) *
       (ball x₀ (2 * r))ᶜ.indicator
         (fun y : V ↦ dist y x₀ ^ (-(Module.finrank ℝ V + δ))) y) volume :=
-    (integrable_indicator_dist_rpow_neg hr hK.exponent_pos).const_mul _
+    ((integrable_indicator_iff measurableSet_ball.compl).2
+      ((integrableOn_dist_rpow_compl_closedBall hr (by linarith [hK.exponent_pos])).mono_set
+        (Set.compl_subset_compl.2 (closedBall_subset_ball (by linarith))))).const_mul _
   refine hmaj.mono' hm (ae_of_all _ fun y ↦ ?_)
   by_cases hy : y ∈ ball x₀ (2 * r)
   · simp [hy, hw0 y hy]
@@ -751,7 +453,9 @@ theorem integrable_uncurry_sub_mul (hK : IsStandardKernel K C δ) {x₀ : V} {r 
           (fun y : V ↦ dist y x₀ ^ (-(Module.finrank ℝ V + δ))) p.2)
       (volume.prod volume) :=
     (g.integrable.norm.const_mul (M * (C * r ^ δ))).mul_prod
-      (integrable_indicator_dist_rpow_neg hr hK.exponent_pos)
+      ((integrable_indicator_iff measurableSet_ball.compl).2
+        ((integrableOn_dist_rpow_compl_closedBall hr (by linarith [hK.exponent_pos])).mono_set
+          (Set.compl_subset_compl.2 (closedBall_subset_ball (by linarith)))))
   refine hmaj.mono' hm (ae_of_all _ fun ⟨x, y⟩ ↦ ?_)
   by_cases hx : x ∈ ball x₀ r
   · by_cases hy : y ∈ ball x₀ (2 * r)
@@ -795,7 +499,7 @@ private theorem integrable_kernel_center_mul (hK : IsStandardKernel K C δ) {x�
     exact (notMem_tsupport_iff_eventuallyEq.2
       (Filter.mem_of_superset (isOpen_ball.mem_nhds (mem_ball_self (by linarith))) hh0))
       (hxy ▸ hy)
-  exact integrable_of_continuousOn_compact_of_support_subset hhc hcont hsupp
+  exact (integrableOn_iff_integrable_of_support_subset hsupp).1 (hcont.integrableOn_compact hhc)
 
 /-- Product integrability of the tail integrand `(x, y) ↦ (K x y - K x₀ y) * (1 - η y) * g x`. -/
 theorem integrable_uncurry_sub_mul_one_sub (hK : IsStandardKernel K C δ) {x₀ : V} {r : ℝ}
@@ -803,17 +507,14 @@ theorem integrable_uncurry_sub_mul_one_sub (hK : IsStandardKernel K C δ) {x₀ 
     (hgs : tsupport g ⊆ ball x₀ r) :
     Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g p.1)
       (volume.prod volume) := by
-  obtain ⟨M, _, hM⟩ := exists_norm_schwartz_le η
   refine hK.integrable_uncurry_sub_mul hr
-    (continuous_const.sub η.continuous).aestronglyMeasurable (M := 1 + M) (fun y ↦ ?_)
+    (continuous_const.sub η.continuous).aestronglyMeasurable
+    (M := 1 + SchwartzMap.seminorm ℝ 0 0 η) (fun y ↦ ?_)
     (fun y hy ↦ by simp [hη y hy]) hgs
   calc ‖1 - η y‖ ≤ ‖(1 : ℂ)‖ + ‖η y‖ := norm_sub_le _ _
-    _ ≤ 1 + M := by simpa using hM y
+    _ ≤ 1 + SchwartzMap.seminorm ℝ 0 0 η := by simpa using SchwartzMap.norm_le_seminorm ℝ η y
 
-/-- **Independence of the cutoff `η` in `pairingOne`.** If `B` has standard kernel `K`,
-`g ∈ 𝓢(V, ℂ)` has compact support in `ball x₀ r` and mean zero `∫ g = 0`, and `η₁, η₂`
-are compactly supported Schwartz functions equal to `1` on `ball x₀ (2 * r)`, then
-`pairingOne B K x₀ η₁ g = pairingOne B K x₀ η₂ g`. -/
+/-- Pointwise cancellation of the inner `y`-integrals in `pairingOne_eq_of_eqOn`. -/
 private theorem pairingOne_inner_cancel {x₀ x : V} {η₁ η₂ g : 𝓢(V, ℂ)}
     (hxK : Integrable (fun y ↦ K x y * (η₁ y - η₂ y) * g x) volume)
     (hK0int : Integrable (fun y ↦ K x₀ y * (η₁ y - η₂ y)) volume)
@@ -831,11 +532,14 @@ private theorem pairingOne_inner_cancel {x₀ x : V} {η₁ η₂ g : 𝓢(V, �
   refine integral_eq_zero_of_ae (ae_of_all _ fun y ↦ ?_)
   simp only [Pi.zero_apply]; ring
 
+end IsStandardKernel
+
 /-- Cutoff independence of `pairingOne`: if `g` is compactly supported in `ball x₀ r` with
 `∫ g = 0`, `B` has off-diagonal standard kernel `K`, and `η₁, η₂ : 𝓢(V, ℂ)`
 are compactly supported Schwartz functions equal to `1` on `ball x₀ (2 * r)`, then
 `pairingOne B K x₀ η₁ g = pairingOne B K x₀ η₂ g`. -/
-theorem pairingOne_eq_of_eqOn (hK : IsStandardKernel K C δ)
+
+theorem pairingOne_eq_of_eqOn {K : V → V → ℂ} {C : ℝ≥0} {δ : ℝ} (hK : IsStandardKernel K C δ)
     {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} (hB : HasOffDiagKernel B K)
     {x₀ : V} {r : ℝ} {η₁ η₂ g : 𝓢(V, ℂ)}
     (hη₁c : HasCompactSupport η₁) (hη₂c : HasCompactSupport η₂)
@@ -884,16 +588,15 @@ theorem pairingOne_eq_of_eqOn (hK : IsStandardKernel K C δ)
       (hintK'.sub (g.integrable.const_mul _)) (htail₁.sub htail₂)]
   exact integral_eq_zero_of_ae
     ((hintK.prod_right_ae.and (hint₁.prod_right_ae.and hint₂.prod_right_ae)).mono
-      fun _ ⟨hxK, hx₁, hx₂⟩ ↦ pairingOne_inner_cancel hxK hK0int hx₁ hx₂)
-
-end IsStandardKernel
+      fun _ ⟨hxK, hx₁, hx₂⟩ ↦ IsStandardKernel.pairingOne_inner_cancel hxK hK0int hx₁ hx₂)
 
 /-- A bilinear form `B` with kernel `K` satisfies **`T1 ∈ BMO`** represented by `b : V → ℂ`
 if `b` has bounded mean oscillation (`TauCeti.MemBMO b volume`) and for every mean-zero
 compactly supported Schwartz function `g` supported in `ball x₀ r` and every compactly
 supported smooth cutoff `η` equal to `1` on `ball x₀ (2 * r)`,
 `pairingOne B K x₀ η g = ∫ x, b x * g x`. -/
-@[expose] def HasOneInBMO (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (b : V → ℂ) : Prop :=
+@[expose] def HasOneInBMO (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (b : V → ℂ) :
+    Prop :=
   MemBMO b volume ∧ ∀ (x₀ : V) (r : ℝ) (η g : 𝓢(V, ℂ)),
     HasCompactSupport η → (∀ y ∈ ball x₀ (2 * r), η y = 1) →
     HasCompactSupport g → tsupport g ⊆ ball x₀ r → ∫ x, g x = 0 →
@@ -926,16 +629,16 @@ theorem integrable_mul_schwartz_of_locallyIntegrable {b : V → ℂ}
     (hb : LocallyIntegrable b volume) {g : 𝓢(V, ℂ)} (hgc : HasCompactSupport g) :
     Integrable (fun x ↦ b x * g x) volume := by
   have hloc : IntegrableOn b (tsupport g) volume := hb.integrableOn_isCompact hgc
-  obtain ⟨M, _, hbdd⟩ := exists_norm_schwartz_le g
   have hm : AEStronglyMeasurable (fun x ↦ b x * g x) volume :=
     hb.aestronglyMeasurable.mul g.continuous.aestronglyMeasurable
-  have hmaj : Integrable ((tsupport g).indicator fun x ↦ M * ‖b x‖) volume := by
+  have hmaj : Integrable ((tsupport g).indicator fun x ↦
+      SchwartzMap.seminorm ℝ 0 0 g * ‖b x‖) volume := by
     rw [integrable_indicator_iff (isClosed_tsupport _).measurableSet]
-    exact hloc.norm.const_mul M
+    exact hloc.norm.const_mul _
   refine hmaj.mono' hm (ae_of_all _ fun x ↦ ?_)
   by_cases hx : x ∈ tsupport g
   · rw [Set.indicator_of_mem hx, norm_mul, mul_comm]
-    exact mul_le_mul_of_nonneg_right (hbdd x) (norm_nonneg _)
+    exact mul_le_mul_of_nonneg_right (SchwartzMap.norm_le_seminorm ℝ g x) (norm_nonneg _)
   · have hgx : g x = 0 := (notMem_tsupport_iff_eventuallyEq.1 hx).self_of_nhds
     simp [hx, hgx]
 

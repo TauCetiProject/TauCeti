@@ -6,28 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
-public import Mathlib.Analysis.Fourier.FourierTransform
-import Mathlib.Analysis.Calculus.BumpFunction.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
-import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
-# Compactly supported radial dyadic frame for the `T(1)` theorem
+# Compactly supported radial dyadic wavelets for the `T(1)` theorem
 
 On a finite-dimensional real inner product space `V` of dimension `n = Module.finrank ℝ V`,
-we construct a smooth compactly supported radial dyadic wavelet `ψ = φ₁ - 2⁻ⁿ φ₁(· / 2)`
-where `φ₁` is a normalized `ContDiffBump (0 : V)` supported in `closedBall 0 (1 / 2)`:
+we construct a smooth compactly supported radial mean-zero dyadic wavelet family
+`ψ = φ₁ - 2⁻ⁿ φ₁(· / 2)` where `φ₁` is a normalized `ContDiffBump (0 : V)` supported in
+`closedBall 0 (1 / 2)`:
 
 * `TauCeti.normalizedRadialBump`: `φ₁ ∈ 𝓢(V, ℂ)` with `∫ φ₁ = 1`,
   `tsupport φ₁ ⊆ closedBall 0 (1 / 2)`, and `φ₁ (-x) = φ₁ x`.
 * `TauCeti.dyadicWavelet`: `ψ ∈ 𝓢(V, ℂ)` with `∫ ψ = 0`, `tsupport ψ ⊆ closedBall 0 1`, and
   `ψ (-x) = ψ x`.
 * `TauCeti.dyadicWaveletAt k y`: the `L¹`-normalized dilate and translate
-  `x ↦ 2^{k n} ψ (2^k (x - y))` supported in `closedBall y (2^{-k})`, with mean zero and
-  `IsNormalizedBump` scaling bounds (`TauCeti.exists_isNormalizedBump_dyadicWaveletAt`).
+  `x ↦ 2^{k n} ψ (2^k (x - y))` supported in `closedBall y (2^{-k})`, with mean zero,
+  scale-covariant derivative bounds (`TauCeti.exists_norm_iteratedFDeriv_dyadicWaveletAt_le`),
+  and `IsNormalizedBump` scaling bounds (`TauCeti.exists_isNormalizedBump_dyadicWaveletAt`).
 
 ## References
 
@@ -39,7 +39,7 @@ where `φ₁` is a normalized `ContDiffBump (0 : V)` supported in `closedBall 0 
 public section
 
 open MeasureTheory Metric Set SchwartzMap
-open scoped ENNReal NNReal FourierTransform
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -47,75 +47,45 @@ variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   [MeasurableSpace V] [BorelSpace V]
 
 /-- The base smooth radial bump on `V` equal to `1` on `closedBall 0 (1 / 4)` and
-supported in `ball 0 (1 / 2)`. -/
+supported in `closedBall 0 (1 / 2)`. -/
 private noncomputable def t1BaseBump : ContDiffBump (0 : V) :=
   ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
 
-/-- The integral of `t1BaseBump V` is strictly positive. -/
-private theorem integral_t1BaseBump_pos : 0 < ∫ x : V, t1BaseBump V x := by
-  have hint : Integrable (t1BaseBump V) volume :=
-    (t1BaseBump V).continuous.integrable_of_hasCompactSupport (t1BaseBump V).hasCompactSupport
-  have hlt : 0 < (volume (ball (0 : V) (1 / 4))).toReal :=
-    ENNReal.toReal_pos (measure_ball_pos volume 0 (by norm_num)).ne' measure_ball_lt_top.ne
-  calc 0 < (volume (ball (0 : V) (1 / 4))).toReal := hlt
-    _ = ∫ _ in ball (0 : V) (1 / 4), (1 : ℝ) := by
-        rw [setIntegral_const, smul_eq_mul, mul_one, Measure.real_def]
-    _ ≤ ∫ x in ball (0 : V) (1 / 4), t1BaseBump V x :=
-        setIntegral_mono_on (integrableOn_const (hs := measure_ball_lt_top.ne))
-          hint.integrableOn measurableSet_ball fun x hx ↦
-            ((t1BaseBump V).one_of_mem_closedBall (ball_subset_closedBall hx)).ge
-    _ ≤ ∫ x : V, t1BaseBump V x :=
-        setIntegral_le_integral hint (ae_of_all _ fun x ↦ (t1BaseBump V).nonneg)
-
 /-- A smooth compactly supported radial bump `φ₁ ∈ 𝓢(V, ℂ)` with `∫ φ₁ = 1` and
-`tsupport φ₁ ⊆ ball 0 (1 / 2)`. -/
+`tsupport φ₁ ⊆ closedBall 0 (1 / 2)`. -/
 noncomputable def normalizedRadialBump : 𝓢(V, ℂ) :=
-  let c : ℝ := (∫ x : V, t1BaseBump V x)⁻¹
-  have hc : HasCompactSupport (fun x : V ↦ (c : ℂ) * (t1BaseBump V x : ℂ)) :=
-    ((t1BaseBump V).hasCompactSupport.comp_left Complex.ofReal_zero).mul_left
-  have hcd : ContDiff ℝ (⊤ : ℕ∞) (fun x : V ↦ (c : ℂ) * (t1BaseBump V x : ℂ)) :=
-    contDiff_const.mul (Complex.ofRealCLM.contDiff.comp (t1BaseBump V).contDiff)
-  hc.toSchwartzMap hcd
+  (((t1BaseBump V).hasCompactSupport_normed (μ := volume)).comp_left
+    Complex.ofReal_zero).toSchwartzMap
+    (Complex.ofRealCLM.contDiff.comp (t1BaseBump V).contDiff_normed)
 
 variable {V}
 
 /-- Evaluating `normalizedRadialBump V`. -/
 private theorem normalizedRadialBump_apply (x : V) :
-    normalizedRadialBump V x =
-      (((∫ y : V, t1BaseBump V y)⁻¹ : ℝ) : ℂ) * (t1BaseBump V x : ℂ) :=
+    normalizedRadialBump V x = ((t1BaseBump V).normed volume x : ℂ) :=
   (rfl)
 
 /-- `normalizedRadialBump V` is even. -/
 theorem normalizedRadialBump_neg (x : V) :
     normalizedRadialBump V (-x) = normalizedRadialBump V x := by
-  simp only [normalizedRadialBump_apply, (t1BaseBump V).neg x]
+  simp only [normalizedRadialBump_apply, (t1BaseBump V).normed_neg]
 
 /-- `normalizedRadialBump V` has support contained in `closedBall 0 (1 / 2)`. -/
 theorem tsupport_normalizedRadialBump_subset :
-    tsupport (normalizedRadialBump V) ⊆ closedBall (0 : V) (1 / 2) := by
-  refine closure_minimal (fun x hx ↦ ?_) isClosed_closedBall
-  simp only [Function.mem_support, normalizedRadialBump_apply, ne_eq, mul_eq_zero,
-    Complex.ofReal_eq_zero] at hx
-  push Not at hx
-  have := subset_tsupport (t1BaseBump V) hx.2
-  rwa [(t1BaseBump V).tsupport_eq] at this
+    tsupport (normalizedRadialBump V) ⊆ closedBall (0 : V) (1 / 2) :=
+  (tsupport_comp_subset Complex.ofReal_zero _).trans ((t1BaseBump V).tsupport_normed_eq).subset
 
 /-- `normalizedRadialBump V` has compact support. -/
 theorem hasCompactSupport_normalizedRadialBump :
     HasCompactSupport (normalizedRadialBump V) :=
-  (isCompact_closedBall (0 : V) (1 / 2)).of_isClosed_subset (isClosed_tsupport _)
-    tsupport_normalizedRadialBump_subset
+  ((t1BaseBump V).hasCompactSupport_normed (μ := volume)).comp_left Complex.ofReal_zero
 
 /-- `normalizedRadialBump V` has integral `1`. -/
 theorem integral_normalizedRadialBump : ∫ x : V, normalizedRadialBump V x = 1 := by
-  have hpos := integral_t1BaseBump_pos V
-  simp_rw [normalizedRadialBump_apply]
-  have hofReal : (∫ a : V, ((t1BaseBump V a : ℝ) : ℂ)) = ((∫ a : V, t1BaseBump V a : ℝ) : ℂ) :=
-    Complex.ofRealCLM.integral_comp_comm
-      ((t1BaseBump V).continuous.integrable_of_hasCompactSupport (t1BaseBump V).hasCompactSupport)
-  rw [integral_const_mul, hofReal]
-  norm_cast
-  exact inv_mul_cancel₀ hpos.ne'
+  have h := Complex.ofRealCLM.integral_comp_comm
+    ((t1BaseBump V).integrable_normed (μ := volume))
+  simpa only [normalizedRadialBump_apply, Complex.ofRealCLM_apply,
+    (t1BaseBump V).integral_normed, Complex.ofReal_one] using h
 
 variable (V) in
 /-- The smooth compactly supported radial dyadic wavelet
@@ -125,11 +95,11 @@ noncomputable def dyadicWavelet : 𝓢(V, ℂ) :=
     normalizedRadialBump V x -
       (((2 : ℝ) ^ (-(Module.finrank ℝ V : ℤ)) : ℝ) : ℂ) *
         normalizedRadialBump V ((2 : ℝ)⁻¹ • x)
-  have hcomp_half : HasCompactSupport (fun x : V ↦ normalizedRadialBump V ((2 : ℝ)⁻¹ • x)) := by
-    refine hasCompactSupport_normalizedRadialBump.comp_homeomorph
+  have hcomp_half : HasCompactSupport (fun x : V ↦ normalizedRadialBump V ((2 : ℝ)⁻¹ • x)) :=
+    hasCompactSupport_normalizedRadialBump.comp_homeomorph
       (Homeomorph.smulOfNeZero (2 : ℝ)⁻¹ (by norm_num))
   have hc : HasCompactSupport f :=
-    hasCompactSupport_normalizedRadialBump.sub (hcomp_half.mul_left)
+    hasCompactSupport_normalizedRadialBump.sub hcomp_half.mul_left
   have hcd : ContDiff ℝ (⊤ : ℕ∞) f :=
     (normalizedRadialBump V).smooth ⊤ |>.sub
       (contDiff_const.mul (((normalizedRadialBump V).smooth ⊤).comp
@@ -148,9 +118,7 @@ theorem dyadicWavelet_apply (x : V) :
 theorem dyadicWavelet_neg (x : V) : dyadicWavelet V (-x) = dyadicWavelet V x := by
   simp only [dyadicWavelet_apply, normalizedRadialBump_neg, smul_neg]
 
-/-- `dyadicWavelet V` has support contained in `ball 0 1` — in fact in `closedBall 0 1` and
-even `ball 0 (3 / 2)` — wait: since `tsupport φ₁ ⊆ closedBall 0 (1 / 2)`,
-`tsupport (φ₁ (2⁻¹ • ·)) ⊆ closedBall 0 1`, so `tsupport ψ ⊆ closedBall 0 1`. -/
+/-- `dyadicWavelet V` has topological support contained in `closedBall 0 1`. -/
 theorem tsupport_dyadicWavelet_subset_closedBall :
     tsupport (dyadicWavelet V) ⊆ closedBall (0 : V) 1 := by
   refine closure_minimal (fun x hx ↦ ?_) isClosed_closedBall
@@ -266,6 +234,56 @@ theorem integral_norm_dyadicWaveletAt (k : ℤ) (y : V) :
     rw [← zpow_natCast ((2 : ℝ) ^ k), ← zpow_mul, mul_inv_cancel₀ hpow_pos.ne']
   rw [hcancel, one_mul]
 
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+/-- Uniform `m`-th derivative bound for a translated and dilated Schwartz function
+`z ↦ φ (a • (z - y))` with `0 ≤ a`. -/
+theorem norm_iteratedFDeriv_comp_smul_sub_le (φ : 𝓢(V, ℂ)) (m : ℕ) {a : ℝ} (ha : 0 ≤ a)
+    (y u : V) :
+    ‖iteratedFDeriv ℝ m (fun z : V ↦ φ (a • (z - y))) u‖ ≤
+      SchwartzMap.seminorm ℝ 0 m φ * a ^ m := by
+  have hcd : ContDiff ℝ m (⇑φ) := (φ.smooth ⊤).of_le (by exact_mod_cast le_top)
+  have htr : iteratedFDeriv ℝ m (fun z : V ↦ φ (a • (z - y))) u =
+      iteratedFDeriv ℝ m (fun z : V ↦ φ (a • z)) (u - y) := by
+    simpa only [sub_eq_add_neg] using
+      iteratedFDeriv_comp_add_right (f := fun z : V ↦ φ (a • z)) m (-y) u
+  rw [htr, iteratedFDeriv_comp_const_smul a hcd, norm_smul, norm_pow,
+    Real.norm_of_nonneg ha, mul_comm]
+  exact mul_le_mul_of_nonneg_right
+    (SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ φ m (a • (u - y))) (pow_nonneg ha m)
+
+/-- Uniform `m`-th derivative bound for `dyadicWaveletAt j x`:
+`‖D^m ψ_j^x(u)‖ ≤ M * 2 ^ (j * (n + m))`. -/
+theorem exists_norm_iteratedFDeriv_dyadicWaveletAt_le (m : ℕ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ (j : ℤ) (x u : V),
+      ‖iteratedFDeriv ℝ m (dyadicWaveletAt j x) u‖ ≤
+        M * (2 : ℝ) ^ (j * (Module.finrank ℝ V + m : ℤ)) := by
+  refine ⟨SchwartzMap.seminorm ℝ 0 m (dyadicWavelet V), apply_nonneg _ _, fun j x u ↦ ?_⟩
+  have h2j : 0 < (2 : ℝ) ^ j := zpow_pos (by norm_num) j
+  have h2jn : 0 < (2 : ℝ) ^ (j * (Module.finrank ℝ V : ℤ)) := zpow_pos (by norm_num) _
+  have hcd0 : ContDiff ℝ m (dyadicWavelet V) :=
+    ((dyadicWavelet V).smooth ⊤).of_le (by exact_mod_cast le_top)
+  have hcd1 : ContDiff ℝ m (fun z : V ↦ dyadicWavelet V ((2 : ℝ) ^ j • (z - x))) :=
+    hcd0.comp (contDiff_const.smul (contDiff_id.sub contDiff_const))
+  have hfn : (⇑(dyadicWaveletAt j x) : V → ℂ) =
+      ((2 : ℝ) ^ (j * (Module.finrank ℝ V : ℤ))) •
+        fun z ↦ dyadicWavelet V ((2 : ℝ) ^ j • (z - x)) := by
+    ext z; simp [dyadicWaveletAt_apply, Complex.real_smul]
+  have hpow : (2 : ℝ) ^ (j * (Module.finrank ℝ V : ℤ)) * ((2 : ℝ) ^ j) ^ m =
+      (2 : ℝ) ^ (j * (Module.finrank ℝ V + m : ℤ)) := by
+    rw [← zpow_natCast ((2 : ℝ) ^ j), ← zpow_mul, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
+    congr 1; ring
+  rw [hfn, iteratedFDeriv_const_smul_apply hcd1.contDiffAt, norm_smul,
+    Real.norm_of_nonneg h2jn.le]
+  calc (2 : ℝ) ^ (j * (Module.finrank ℝ V : ℤ)) *
+        ‖iteratedFDeriv ℝ m (fun z : V ↦ dyadicWavelet V ((2 : ℝ) ^ j • (z - x))) u‖
+      ≤ (2 : ℝ) ^ (j * (Module.finrank ℝ V : ℤ)) *
+        (SchwartzMap.seminorm ℝ 0 m (dyadicWavelet V) * ((2 : ℝ) ^ j) ^ m) :=
+        mul_le_mul_of_nonneg_left
+          (norm_iteratedFDeriv_comp_smul_sub_le (dyadicWavelet V) m h2j.le x u) h2jn.le
+    _ = SchwartzMap.seminorm ℝ 0 m (dyadicWavelet V) *
+        (2 : ℝ) ^ (j * (Module.finrank ℝ V + m : ℤ)) := by
+        rw [← hpow]; ring
+
 /-- Scaling `dyadicWaveletAt k y` by `(C * 2^{k n})⁻¹` produces a normalized bump of order
 `N` at `y` of scale `2 * 2^{-k}`, with `C > 0` depending only on `V` and `N`. -/
 theorem exists_isNormalizedBump_dyadicWaveletAt (N : ℕ) :
@@ -273,53 +291,48 @@ theorem exists_isNormalizedBump_dyadicWaveletAt (N : ℕ) :
       IsNormalizedBump
         ((((C * (2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)))⁻¹ : ℝ) : ℂ) •
           dyadicWaveletAt k y) N y (2 * (2 : ℝ) ^ (-k)) := by
-  -- Bound the derivatives of `dyadicWavelet V` up to order `N`.
-  have hderiv_bdd (m : ℕ) :
-      ∃ M : ℝ, 0 ≤ M ∧ ∀ x : V, ‖iteratedFDeriv ℝ m (dyadicWavelet V) x‖ ≤ M := by
-    obtain ⟨M, hM⟩ := (dyadicWavelet V).decay' 0 m
-    exact ⟨max M 0, le_max_right _ _, fun x ↦ by
-      have hx := hM x; simp only [pow_zero, one_mul] at hx; exact hx.trans (le_max_left _ _)⟩
-  choose M hM0 hM using hderiv_bdd
+  choose M hM0 hM using exists_norm_iteratedFDeriv_dyadicWaveletAt_le (V := V)
   let C : ℝ := 1 + ∑ m ∈ Finset.range (N + 1), (2 : ℝ) ^ m * M m
   have hC_pos : 0 < C := by
-    have : 0 ≤ ∑ m ∈ Finset.range (N + 1), (2 : ℝ) ^ m * M m :=
+    have hsum : 0 ≤ ∑ m ∈ Finset.range (N + 1), (2 : ℝ) ^ m * M m :=
       Finset.sum_nonneg fun m _ ↦ by positivity [hM0 m]
     linarith
   refine ⟨C, hC_pos, fun k y ↦ ?_⟩
-  have h2k : 0 < (2 : ℝ) ^ k := zpow_pos (by norm_num) k
   have h2kn : 0 < (2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)) := zpow_pos (by norm_num) _
   refine ⟨by positivity, ?_, fun m hm x ↦ ?_⟩
-  · refine (tsupport_smul_subset_right (fun _ : V ↦
-        (((C * (2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)))⁻¹ : ℝ) : ℂ))
-        ⇑(dyadicWaveletAt k y)).trans ?_
-    refine (tsupport_dyadicWaveletAt_subset_closedBall k y).trans ?_
-    exact closedBall_subset_ball (by linarith [zpow_pos (by norm_num : (0 : ℝ) < 2) (-k)])
-  · have hfn : (⇑((((C * (2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)))⁻¹ : ℝ) : ℂ) •
+  · -- Support is contained in `closedBall y (2^{-k}) ⊆ ball y (2 * 2^{-k})`.
+    have hsub : tsupport ((((C * (2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)))⁻¹ : ℝ) : ℂ) •
+        dyadicWaveletAt k y) ⊆ tsupport (dyadicWaveletAt k y) := by
+      refine closure_minimal (fun x hx ↦ subset_tsupport _ ?_) (isClosed_tsupport _)
+      simp only [Function.mem_support, smul_apply, smul_eq_mul, ne_eq, mul_eq_zero] at hx
+      exact (not_or.1 hx).2
+    exact hsub.trans ((tsupport_dyadicWaveletAt_subset_closedBall k y).trans
+      (closedBall_subset_ball (by linarith [zpow_pos (by norm_num : (0 : ℝ) < 2) (-k)])))
+  · -- Derivative bound from `exists_norm_iteratedFDeriv_dyadicWaveletAt_le`.
+    have hcd : ContDiff ℝ m (dyadicWaveletAt k y) :=
+      ((dyadicWaveletAt k y).smooth ⊤).of_le (by exact_mod_cast le_top)
+    have hfn : (⇑((((C * (2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)))⁻¹ : ℝ) : ℂ) •
         dyadicWaveletAt k y) : V → ℂ) =
-        C⁻¹ • fun z ↦ dyadicWavelet V ((2 : ℝ) ^ k • (z - y)) := by
-      ext z
-      simp only [smul_apply, Pi.smul_apply, dyadicWaveletAt_apply, Complex.real_smul, smul_eq_mul]
-      rw [← mul_assoc]; norm_cast; field_simp [hC_pos.ne', h2kn.ne']
-    have hcd0 : ContDiff ℝ m (dyadicWavelet V) :=
-      ((dyadicWavelet V).smooth ⊤).of_le (by exact_mod_cast le_top)
-    have hcd1 : ContDiff ℝ m (fun z : V ↦ dyadicWavelet V ((2 : ℝ) ^ k • (z - y))) :=
-      hcd0.comp (contDiff_const.smul (contDiff_id.sub contDiff_const))
-    rw [hfn, iteratedFDeriv_const_smul_apply hcd1.contDiffAt, norm_smul,
-      Real.norm_of_nonneg (inv_nonneg.2 hC_pos.le)]
-    have htr : iteratedFDeriv ℝ m (fun z : V ↦ dyadicWavelet V ((2 : ℝ) ^ k • (z - y))) x =
-        iteratedFDeriv ℝ m (fun z : V ↦ dyadicWavelet V ((2 : ℝ) ^ k • z)) (x - y) := by
-      simpa only [sub_eq_add_neg] using
-        iteratedFDeriv_comp_add_right (f := fun z : V ↦ dyadicWavelet V ((2 : ℝ) ^ k • z)) m (-y) x
-    rw [htr, iteratedFDeriv_comp_const_smul ((2 : ℝ) ^ k) hcd0, norm_smul, norm_pow,
-      Real.norm_of_nonneg h2k.le]
+        (C * (2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)))⁻¹ • ⇑(dyadicWaveletAt k y) := by
+      ext z; simp [Complex.real_smul]
+    rw [hfn, iteratedFDeriv_const_smul_apply hcd.contDiffAt, norm_smul,
+      Real.norm_of_nonneg (inv_nonneg.2 (by positivity))]
     have hMle : (2 : ℝ) ^ m * M m ≤ C := by
       have hle := Finset.single_le_sum (f := fun j ↦ (2 : ℝ) ^ j * M j)
         (fun j _ ↦ by positivity [hM0 j]) (Finset.mem_range.2 (Nat.lt_succ_of_le hm))
       linarith
-    rw [zpow_neg, zpow_natCast, mul_pow, mul_inv, zpow_neg, inv_pow, inv_inv]
-    calc C⁻¹ * (((2 : ℝ) ^ k) ^ m * ‖iteratedFDeriv ℝ m (dyadicWavelet V) ((2 : ℝ) ^ k • (x - y))‖)
-        ≤ C⁻¹ * (((2 : ℝ) ^ k) ^ m * M m) := by gcongr; exact hM m _
-      _ = (C⁻¹ * ((2 : ℝ) ^ m * M m)) * (((2 : ℝ) ^ m)⁻¹ * ((2 : ℝ) ^ k) ^ m) := by field_simp
+    have hpow : (2 : ℝ) ^ (k * (Module.finrank ℝ V + m : ℤ)) =
+        (2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)) * ((2 : ℝ) ^ k) ^ m := by
+      rw [← zpow_natCast ((2 : ℝ) ^ k), ← zpow_mul, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
+      congr 1; ring
+    rw [zpow_neg, zpow_natCast, mul_pow, mul_inv ((2 : ℝ) ^ m), zpow_neg, inv_pow, inv_inv]
+    calc (C * (2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)))⁻¹ *
+          ‖iteratedFDeriv ℝ m (dyadicWaveletAt k y) x‖
+        ≤ (C * (2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)))⁻¹ *
+          (M m * (2 : ℝ) ^ (k * (Module.finrank ℝ V + m : ℤ))) :=
+          mul_le_mul_of_nonneg_left (hM m k y x) (inv_nonneg.2 (by positivity))
+      _ = (C⁻¹ * ((2 : ℝ) ^ m * M m)) * (((2 : ℝ) ^ m)⁻¹ * ((2 : ℝ) ^ k) ^ m) := by
+          rw [hpow]; field_simp [hC_pos.ne', h2kn.ne']
       _ ≤ 1 * (((2 : ℝ) ^ m)⁻¹ * ((2 : ℝ) ^ k) ^ m) := by
           gcongr; rwa [inv_mul_le_iff₀ hC_pos, mul_one]
       _ = ((2 : ℝ) ^ m)⁻¹ * ((2 : ℝ) ^ k) ^ m := one_mul _

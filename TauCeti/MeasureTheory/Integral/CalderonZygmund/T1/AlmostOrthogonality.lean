@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Tau Ceti Project. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Tau Ceti Contributors
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -28,7 +28,7 @@ where `r = 2 ^ (-min j k)` and `δ' = min δ (1 / 2)`.
   `j, k : ℤ` and `x, y : V`.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Metric SchwartzMap Set Topology
 open scoped ENNReal NNReal
@@ -37,6 +37,16 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
+
+omit [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] in
+/-- Scale identity `(2 ^ (-k)) ^ δ' * (2 ^ (-j)) ^ (-δ') = 2 ^ (-(k - j) * δ')`. -/
+private theorem two_zpow_rpow_mul_neg (j k : ℤ) (δ' : ℝ) :
+    ((2 : ℝ) ^ (-k)) ^ δ' * ((2 : ℝ) ^ (-j)) ^ (-δ') = (2 : ℝ) ^ (-((k - j : ℤ) : ℝ) * δ') := by
+  rw [← Real.rpow_intCast 2 (-k), ← Real.rpow_intCast 2 (-j),
+    ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2), ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2),
+    ← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
+  congr 1; push_cast; ring
 
 /-! ### Case 1: Far off-diagonal decay estimate -/
 
@@ -60,18 +70,13 @@ private theorem integral_kernel_dyadicWaveletAt_sub_center
             have h1 : dist u y ≤ s := hEq ▸ hv
             have h2 : dist u x ≤ r := tsupport_dyadicWaveletAt_subset_closedBall j x hu
             linarith [dist_triangle_left x y u]
-      have hint_ind : Integrable ((closedBall y s).indicator
-          (fun v ↦ K u v * dyadicWaveletAt k y v * dyadicWaveletAt j x u)) volume :=
-        (integrable_indicator_iff isClosed_closedBall.measurableSet).2
-          (((hku.mul (dyadicWaveletAt k y).continuous.continuousOn).mul
-            continuousOn_const).integrableOn_compact (isCompact_closedBall y s))
-      refine hint_ind.congr (ae_of_all _ fun v ↦ ?_)
-      by_cases hv : v ∈ closedBall y s
-      · exact Set.indicator_of_mem hv _
-      · rw [Set.indicator_of_notMem hv]
-        have hnot : v ∉ tsupport (dyadicWaveletAt k y) := fun hmem ↦
-          hv (tsupport_dyadicWaveletAt_subset_closedBall k y hmem)
-        simp [(notMem_tsupport_iff_eventuallyEq.1 hnot).self_of_nhds]
+      have hsupp : Function.support
+          (fun v ↦ K u v * dyadicWaveletAt k y v * dyadicWaveletAt j x u) ⊆ closedBall y s :=
+        fun v hv ↦ tsupport_dyadicWaveletAt_subset_closedBall k y
+          (subset_tsupport _ fun h0 ↦ hv (by simp [h0]))
+      exact (integrableOn_iff_integrable_of_support_subset hsupp).1
+        (((hku.mul (dyadicWaveletAt k y).continuous.continuousOn).mul
+          continuousOn_const).integrableOn_compact (isCompact_closedBall y s))
     have hint2 : Integrable (fun v ↦ K u y * dyadicWaveletAt k y v * dyadicWaveletAt j x u) := by
       simpa [mul_assoc] using
         (((dyadicWaveletAt k y).integrable (μ := volume)).const_mul (K u y)).mul_const
@@ -183,11 +188,8 @@ theorem exists_norm_apply_dyadicWaveletAt_far {δ : ℝ} (hδ : 0 < δ) :
   rw [hBK _ _ (hasCompactSupport_dyadicWaveletAt k y) (hasCompactSupport_dyadicWaveletAt j x) hdisj]
   simp_rw [integral_kernel_dyadicWaveletAt_sub_center hK hjk hfar]
   have hs_eq : s ^ δ = (2 : ℝ) ^ (-((k - j : ℤ) : ℝ) * δ) * r ^ δ := by
-    simp only [s, r]
-    rw [← Real.rpow_intCast 2 (-k), ← Real.rpow_intCast 2 (-j),
-      ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2), ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2),
-      ← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
-    congr 1; push_cast; ring
+    rw [← two_zpow_rpow_mul_neg j k δ, mul_assoc, ← Real.rpow_add hr, neg_add_cancel,
+      Real.rpow_zero, mul_one]
   calc ‖∫ u, ∫ v, (K u v - K u y) * dyadicWaveletAt k y v * dyadicWaveletAt j x u‖
       ≤ ∫ u, ‖∫ v, (K u v - K u y) * dyadicWaveletAt k y v * dyadicWaveletAt j x u‖ :=
         norm_integral_le_integral_norm _
@@ -218,17 +220,6 @@ private theorem integral_compl_closedBall_dist_rpow_neg {δ : ℝ} (hδ : 0 < δ
   congr 1
   have h1 : (Module.finrank ℝ V : ℝ) + -((Module.finrank ℝ V : ℝ) + δ) = -δ := by ring
   rw [h1, neg_neg]
-
-/-- Integrability of `u ↦ dist u y ^ (-(n + δ))` on `(closedBall y r)ᶜ`. -/
-private theorem integrableOn_compl_closedBall_dist_rpow_neg {δ : ℝ} (hδ : 0 < δ) {r : ℝ}
-    (hr : 0 < r) (y : V) :
-    IntegrableOn (fun u : V ↦ dist u y ^ (-((Module.finrank ℝ V : ℝ) + δ)))
-      (closedBall y r)ᶜ volume := by
-  have hint : Integrable ((ball y (2 * (r / 2)))ᶜ.indicator
-      fun u : V ↦ dist u y ^ (-((Module.finrank ℝ V : ℝ) + δ))) volume :=
-    IsStandardKernel.integrable_indicator_dist_rpow_neg (half_pos hr) hδ
-  rw [show 2 * (r / 2) = r by ring, integrable_indicator_iff measurableSet_ball.compl] at hint
-  exact hint.mono_set (compl_subset_compl.2 ball_subset_closedBall)
 
 
 /-- The sphere `sphere y r` has measure zero for `0 < r` in every finite-dimensional space
@@ -329,16 +320,6 @@ private theorem ae_norm_tail_integrand_le
       exact le_add_of_nonneg_of_le (Set.indicator_nonneg (fun _ _ ↦ by positivity) u)
         (norm_tail_integrand_outer_le hM₀0 hM₀ hK' huy_pos hcomp)
 
-omit [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] in
-/-- Scale identity `(2 ^ (-k)) ^ δ' * (2 ^ (-j)) ^ (-δ') = 2 ^ (-(k - j) * δ')`. -/
-private theorem two_zpow_rpow_mul_neg (j k : ℤ) (δ' : ℝ) :
-    ((2 : ℝ) ^ (-k)) ^ δ' * ((2 : ℝ) ^ (-j)) ^ (-δ') = (2 : ℝ) ^ (-((k - j : ℤ) : ℝ) * δ') := by
-  rw [← Real.rpow_intCast 2 (-k), ← Real.rpow_intCast 2 (-j),
-    ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2), ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2),
-    ← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
-  congr 1; push_cast; ring
-
 /-- Inner `u`-integral bound for the near-diagonal tail when `dist v y ≤ 2 ^ (-k)`. -/
 private theorem norm_tail_inner_integral_le
     {K : V → V → ℂ} {C_K : ℝ≥0} {δ' L M₀ : ℝ} (hδ'0 : 0 < δ') (hδ'1 : δ' < 1)
@@ -380,7 +361,7 @@ private theorem norm_tail_inner_integral_le
       ((integrableOn_norm_sub_rpow_ball (by linarith) y).const_mul _)
   have hf₂ : Integrable f₂ volume :=
     (integrable_indicator_iff isClosed_closedBall.measurableSet.compl).2
-      ((integrableOn_compl_closedBall_dist_rpow_neg hδ'0 hr y).const_mul _)
+      ((integrableOn_dist_rpow_compl_closedBall hr (by linarith)).const_mul _)
   have hint1 : ∫ u, f₁ u = cVol * (L / (1 - δ')) * (C_K : ℝ) *
       (2 : ℝ) ^ (-((k - j : ℤ) : ℝ) * δ') * (2 : ℝ) ^ (j * (Module.finrank ℝ V : ℤ)) := by
     rw [integral_indicator measurableSet_ball, integral_const_mul,
@@ -489,18 +470,13 @@ private theorem apply_dyadicWaveletAt_rem_eq_integral {K : V → V → ℂ} {C_K
             have h1 : dist u y ≤ s := hEq ▸ hv
             have h2 : 4 * s ≤ dist u y := not_lt.1 (by simpa [mem_ball] using hu)
             linarith
-      have hint_ind : Integrable ((closedBall y s).indicator
-          (fun v ↦ K u v * ψk v * ((1 - η u) * ψj u))) volume :=
-        (integrable_indicator_iff isClosed_closedBall.measurableSet).2
-          (((hku.mul ψk.continuous.continuousOn).mul
-            continuousOn_const).integrableOn_compact (isCompact_closedBall y s))
-      refine hint_ind.congr (ae_of_all _ fun v ↦ ?_)
-      by_cases hv : v ∈ closedBall y s
-      · exact Set.indicator_of_mem hv _
-      · rw [Set.indicator_of_notMem hv]
-        have hnot : v ∉ tsupport (⇑ψk) := fun hmem ↦
-          hv (tsupport_dyadicWaveletAt_subset_closedBall k y hmem)
-        simp [(notMem_tsupport_iff_eventuallyEq.1 hnot).self_of_nhds]
+      have hsupp : Function.support
+          (fun v ↦ K u v * ψk v * ((1 - η u) * ψj u)) ⊆ closedBall y s :=
+        fun v hv ↦ tsupport_dyadicWaveletAt_subset_closedBall k y
+          (subset_tsupport _ fun h0 ↦ hv (by simp [ψk, h0]))
+      exact (integrableOn_iff_integrable_of_support_subset hsupp).1
+        (((hku.mul ψk.continuous.continuousOn).mul
+          continuousOn_const).integrableOn_compact (isCompact_closedBall y s))
     have hint_Kuy : Integrable (fun v ↦ K u y * ψk v * ((1 - η u) * ψj u)) := by
       simpa [mul_assoc] using (ψk.integrable.const_mul (K u y)).mul_const ((1 - η u) * ψj u)
     rw [show (∫ v, K u v * ψk v * ((1 - η u) * ψj u)) =
@@ -632,13 +608,11 @@ private theorem apply_dyadicWaveletAt_eq_wbp_add_tail {K : V → V → ℂ} {C_K
   have hη_eq1 : ∀ u ∈ ball y (2 * (2 * s)), η u = 1 := fun u hu ↦
     dyadicCutoffAt_eq_one_of_mem_ball hs (by rwa [show 2 * (2 * s) = 4 * s by ring] at hu)
   have hTermA := apply_dyadicWaveletAt_cutoff_eq_neg_integral hT1s j k x y; dsimp only at hTermA
-  obtain ⟨Mj, hMj⟩ := ψj.decay' 0 0
-  have hMj' : ∀ u, ‖ψj u‖ ≤ max Mj 0 := fun u ↦ by
-    have := hMj u; simp only [pow_zero, one_mul, norm_iteratedFDeriv_zero] at this
-    exact this.trans (le_max_left _ _)
+  have hMj' : ∀ u, ‖ψj u‖ ≤ SchwartzMap.seminorm ℝ 0 0 ψj :=
+    SchwartzMap.norm_le_seminorm ℝ ψj
   have hint_KC := hK.swap.integrable_uncurry_sub_mul (x₀ := y) (r := 2 * s) (by positivity)
     (((continuous_const.sub η.continuous).mul ψj.continuous).aestronglyMeasurable)
-    (M := max Mj 0) (fun u ↦ by
+    (M := SchwartzMap.seminorm ℝ 0 0 ψj) (fun u ↦ by
       dsimp only [Pi.mul_apply, Pi.sub_apply]; rw [norm_mul]
       exact (mul_le_mul (norm_one_sub_dyadicCutoffAt_le y s hs u)
         (hMj' u) (norm_nonneg _) zero_le_one).trans_eq (one_mul _))

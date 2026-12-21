@@ -290,6 +290,21 @@ theorem lintegral_min_rpow_div_lt_top {s q : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
           (((integrableOn_norm_rpow_compl_closedBall_iff (by norm_num)).2
             (by nlinarith)).setLIntegral_lt_top)
 
+/-- A translated distance power is integrable outside a positive-radius closed ball when the
+exponent is below the negative dimension. -/
+theorem integrableOn_dist_rpow_compl_closedBall {x₀ : E} {s R : ℝ} (hR : 0 < R)
+    (hs : s < -(Module.finrank ℝ E : ℝ)) :
+    IntegrableOn (fun x : E => dist x x₀ ^ s) (closedBall x₀ R)ᶜ mu := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact integrableOn_empty.mono_set fun x hx => hx (by simp [Subsingleton.elim x x₀, hR.le])
+  · have h0 := (integrableOn_norm_rpow_compl_closedBall_iff (mu := mu) hR).2 hs
+    have hS : (fun x : E => x - x₀) ⁻¹' (closedBall (0 : E) R)ᶜ = (closedBall x₀ R)ᶜ := by
+      ext x; simp [dist_eq_norm]
+    simpa only [IntegrableOn, hS, dist_eq_norm, Function.comp_def] using
+      (((measurePreserving_sub_right mu x₀).restrict_preimage
+        measurableSet_closedBall.compl).integrable_comp_emb
+        (MeasurableEquiv.subRight x₀).measurableEmbedding).2 h0
+
 /-- A norm power is integrable at infinity when its exponent is below the negative dimension. -/
 theorem integrableAtFilter_norm_rpow_cobounded {s : ℝ} (hs : s < -(Module.finrank ℝ E : ℝ)) :
     IntegrableAtFilter (fun x : E => ‖x‖ ^ s) (Bornology.cobounded E) mu := by

@@ -108,11 +108,7 @@ theorem lintegral_scaleKernel_le {δ r : ℝ} (hδ : 0 < δ) (hr : 0 < r) (x : V
     exact integrableOn_const (hs := measure_ball_lt_top.ne)
   have hg₂ : Integrable g₂ volume := by
     rw [integrable_indicator_iff isClosed_closedBall.measurableSet.compl]
-    have hint : Integrable ((ball x (2 * (r / 2)))ᶜ.indicator
-        fun y : V ↦ dist y x ^ (-(n + δ))) volume :=
-      IsStandardKernel.integrable_indicator_dist_rpow_neg (half_pos hr) hδ
-    rw [show 2 * (r / 2) = r by ring, integrable_indicator_iff measurableSet_ball.compl] at hint
-    exact (hint.mono_set (compl_subset_compl.2 ball_subset_closedBall)).const_mul _
+    exact (integrableOn_dist_rpow_compl_closedBall hr (by linarith)).const_mul _
   have hdom : ∀ᵐ y ∂volume, f y ≤ g₁ y + g₂ y := ae_scaleKernel_le hδ hr x
   have hI₁ : ∫ y, g₁ y = (volume : Measure V).real (ball (0 : V) 1) := by
     rw [integral_indicator measurableSet_ball, setIntegral_const, smul_eq_mul, Measure.real_def,
@@ -230,45 +226,27 @@ private theorem tsum_two_rpow_neg_abs_le {δ' : ℝ} (hδ'0 : 0 < δ') :
   let q : ℝ := (2 : ℝ) ^ (-δ')
   have hq0 : 0 ≤ q := by positivity
   have hq1 : q < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by linarith)
-  let w : ℤ → ℝ≥0∞ := fun m ↦ ENNReal.ofReal ((2 : ℝ) ^ (-((|m| : ℤ) : ℝ) * δ'))
   have hnat : ∀ n : ℕ, (2 : ℝ) ^ (-((n : ℤ) : ℝ) * δ') = q ^ n := fun n ↦ by
     simp only [q, ← Real.rpow_natCast ((2 : ℝ) ^ (-δ')) n,
       ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
     congr 1; push_cast; ring
-  have hsplit : ∑' m : ℤ, w m ≤ (∑' n : ℕ, ENNReal.ofReal (q ^ n)) +
-      ∑' n : ℕ, ENNReal.ofReal (q ^ n) := by
-    rw [tsum_eq_iSup_sum]; refine iSup_le fun s ↦ ?_
-    let M : ℕ := s.sup Int.natAbs + 1
-    let s₁ : Finset ℤ := (Finset.range M).image (fun n : ℕ ↦ (n : ℤ))
-    let s₂ : Finset ℤ := (Finset.range M).image (fun n : ℕ ↦ -(n : ℤ))
-    have hsub : s ⊆ s₁ ∪ (s₂ \ s₁) := by
-      rw [Finset.union_sdiff_self_eq_union]; intro m hm
-      have hlt : m.natAbs < M := Nat.lt_succ_of_le (Finset.le_sup (f := Int.natAbs) hm)
-      rcases Int.natAbs_eq m with hpos | hneg
-      · exact Finset.mem_union_left _
-          (Finset.mem_image.2 ⟨m.natAbs, Finset.mem_range.2 hlt, hpos.symm⟩)
-      · exact Finset.mem_union_right _
-          (Finset.mem_image.2 ⟨m.natAbs, Finset.mem_range.2 hlt, by omega⟩)
-    calc ∑ m ∈ s, w m
-        ≤ ∑ m ∈ s₁ ∪ (s₂ \ s₁), w m := Finset.sum_le_sum_of_subset hsub
-      _ = (∑ m ∈ s₁, w m) + ∑ m ∈ s₂ \ s₁, w m := Finset.sum_union disjoint_sdiff_self_right
-      _ ≤ (∑ m ∈ s₁, w m) + ∑ m ∈ s₂, w m :=
-          add_le_add_right (Finset.sum_le_sum_of_subset Finset.sdiff_subset) _
-      _ = (∑ n ∈ Finset.range M, ENNReal.ofReal (q ^ n)) +
-            ∑ n ∈ Finset.range M, ENNReal.ofReal (q ^ n) := by
-          rw [Finset.sum_image (f := w) (g := fun n : ℕ ↦ (n : ℤ))
-              (fun _ _ _ _ h ↦ Nat.cast_injective h),
-            Finset.sum_image (f := w) (g := fun n : ℕ ↦ -(n : ℤ))
-              (fun _ _ _ _ h ↦ Nat.cast_injective (neg_inj.1 h))]
-          congr 1 <;> refine Finset.sum_congr rfl fun n _ ↦ ?_
-          · simp only [w, abs_of_nonneg (Int.natCast_nonneg n), hnat n]
-          · simp only [w, abs_neg, abs_of_nonneg (Int.natCast_nonneg n), hnat n]
-      _ ≤ _ := add_le_add (sum_le_tsum _) (sum_le_tsum _)
   have hgeo : ∑' n : ℕ, ENNReal.ofReal (q ^ n) = ENNReal.ofReal (1 - q)⁻¹ := by
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ pow_nonneg hq0 n)
       (summable_geometric_of_lt_one hq0 hq1), tsum_geometric_of_lt_one hq0 hq1]
-  calc ∑' m : ℤ, w m ≤ ENNReal.ofReal (1 - q)⁻¹ + ENNReal.ofReal (1 - q)⁻¹ := by
-        rwa [hgeo] at hsplit
+  rw [tsum_of_nat_of_neg_add_one CompleteLattice.summable CompleteLattice.summable]
+  have h1 : (∑' n : ℕ, ENNReal.ofReal ((2 : ℝ) ^ (-((|(n : ℤ)| : ℤ) : ℝ) * δ'))) =
+      ENNReal.ofReal (1 - q)⁻¹ := by
+    simpa only [abs_of_nonneg (Int.natCast_nonneg _), hnat] using hgeo
+  have h2 : (∑' n : ℕ, ENNReal.ofReal ((2 : ℝ) ^ (-((|-(n + 1 : ℤ)| : ℤ) : ℝ) * δ'))) ≤
+      ENNReal.ofReal (1 - q)⁻¹ := by
+    have hle : ∀ n : ℕ, ENNReal.ofReal ((2 : ℝ) ^ (-((|-(n + 1 : ℤ)| : ℤ) : ℝ) * δ')) ≤
+        ENNReal.ofReal (q ^ n) := fun n ↦ by
+      have habs : (|-(n + 1 : ℤ)| : ℤ) = ((n + 1 : ℕ) : ℤ) := by
+        rw [abs_neg, abs_of_nonneg (by positivity)]; push_cast; rfl
+      rw [habs, hnat (n + 1), pow_succ]
+      exact ENNReal.ofReal_le_ofReal (mul_le_of_le_one_right (pow_nonneg hq0 n) hq1.le)
+    exact (tsum_le_tsum hle).trans hgeo.le
+  calc _ ≤ ENNReal.ofReal (1 - q)⁻¹ + ENNReal.ofReal (1 - q)⁻¹ := add_le_add h1.le h2
     _ = ENNReal.ofReal (2 / (1 - q)) := by
         rw [← ENNReal.ofReal_add (by positivity) (by positivity)]; congr 1; ring
 

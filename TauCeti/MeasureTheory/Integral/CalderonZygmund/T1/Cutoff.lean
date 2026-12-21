@@ -11,7 +11,6 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # Smooth dyadic cutoffs and derivative bounds for the `T(1)` theorem
@@ -22,8 +21,7 @@ the David–Journé almost-orthogonality theorem:
 
 * `TauCeti.dyadicCutoffAt`: smooth compactly supported radial cutoff equal to `1` on
   `ball y (4 * s)` and supported in `ball y (8 * s)`.
-* `TauCeti.exists_norm_iteratedFDeriv_dyadicCutoffAt_le`,
-  `TauCeti.exists_norm_iteratedFDeriv_dyadicWaveletAt_le`, and
+* `TauCeti.exists_norm_iteratedFDeriv_dyadicCutoffAt_le` and
   `TauCeti.exists_norm_sub_dyadicWaveletAt_le`: scale-covariant derivative and Lipschitz bounds
   for `dyadicCutoffAt` and `dyadicWaveletAt`.
 * `TauCeti.subMulDyadicCutoffAt` and
@@ -134,63 +132,12 @@ theorem exists_norm_iteratedFDeriv_dyadicCutoffAt_le (m : ℕ) :
   let φ₀ : 𝓢(V, ℂ) := ((rawDyadicCutoff V).hasCompactSupport.comp_left
     Complex.ofReal_zero).toSchwartzMap
     (Complex.ofRealCLM.contDiff.comp (rawDyadicCutoff V).contDiff)
-  obtain ⟨M, hM⟩ := φ₀.decay' 0 m
-  refine ⟨max M 0, le_max_right _ _, fun y s hs u ↦ ?_⟩
-  have hcd : ContDiff ℝ m (⇑φ₀) := (φ₀.smooth ⊤).of_le (by exact_mod_cast le_top)
+  refine ⟨SchwartzMap.seminorm ℝ 0 m φ₀, apply_nonneg _ _, fun y s hs u ↦ ?_⟩
   have hfn : (⇑(dyadicCutoffAt y s hs) : V → ℂ) = fun z ↦ φ₀ (s⁻¹ • (z - y)) := rfl
-  have htr : iteratedFDeriv ℝ m (fun z : V ↦ φ₀ (s⁻¹ • (z - y))) u =
-      iteratedFDeriv ℝ m (fun z : V ↦ φ₀ (s⁻¹ • z)) (u - y) := by
-    simpa only [sub_eq_add_neg] using
-      iteratedFDeriv_comp_add_right (f := fun z : V ↦ φ₀ (s⁻¹ • z)) m (-y) u
-  rw [hfn, htr, iteratedFDeriv_comp_const_smul s⁻¹ hcd, norm_smul, norm_pow,
-    Real.norm_of_nonneg (inv_nonneg.2 hs.le), zpow_neg, zpow_natCast, inv_pow, mul_comm]
-  have hMu : ‖iteratedFDeriv ℝ m (⇑φ₀) (s⁻¹ • (u - y))‖ ≤ max M 0 := by
-    have := hM (s⁻¹ • (u - y)); simp only [pow_zero, one_mul] at this
-    exact this.trans (le_max_left _ _)
-  exact mul_le_mul_of_nonneg_right hMu (by positivity)
+  rw [hfn, zpow_neg, zpow_natCast, ← inv_pow]
+  exact norm_iteratedFDeriv_comp_smul_sub_le φ₀ m (inv_nonneg.2 hs.le) y u
 
-/-! ### Derivative and Lipschitz bounds on `dyadicWaveletAt` -/
-
-/-- Uniform `m`-th derivative bound for `dyadicWaveletAt j x`:
-`‖D^m ψ_j^x(u)‖ ≤ M * 2 ^ (j * (n + m))`. -/
-theorem exists_norm_iteratedFDeriv_dyadicWaveletAt_le (m : ℕ) :
-    ∃ M : ℝ, 0 ≤ M ∧ ∀ (j : ℤ) (x u : V),
-      ‖iteratedFDeriv ℝ m (dyadicWaveletAt j x) u‖ ≤
-        M * (2 : ℝ) ^ (j * (Module.finrank ℝ V + m : ℤ)) := by
-  obtain ⟨M, hM⟩ := (dyadicWavelet V).decay' 0 m
-  refine ⟨max M 0, le_max_right _ _, fun j x u ↦ ?_⟩
-  have h2j : 0 < (2 : ℝ) ^ j := zpow_pos (by norm_num) j
-  have h2jn : 0 < (2 : ℝ) ^ (j * (Module.finrank ℝ V : ℤ)) := zpow_pos (by norm_num) _
-  have hcd0 : ContDiff ℝ m (dyadicWavelet V) :=
-    ((dyadicWavelet V).smooth ⊤).of_le (by exact_mod_cast le_top)
-  have hcd1 : ContDiff ℝ m (fun z : V ↦ dyadicWavelet V ((2 : ℝ) ^ j • (z - x))) :=
-    hcd0.comp (contDiff_const.smul (contDiff_id.sub contDiff_const))
-  have hfn : (⇑(dyadicWaveletAt j x) : V → ℂ) =
-      ((2 : ℝ) ^ (j * (Module.finrank ℝ V : ℤ))) •
-        fun z ↦ dyadicWavelet V ((2 : ℝ) ^ j • (z - x)) := by
-    ext z; simp [dyadicWaveletAt_apply, Complex.real_smul]
-  have htr : iteratedFDeriv ℝ m (fun z : V ↦ dyadicWavelet V ((2 : ℝ) ^ j • (z - x))) u =
-      iteratedFDeriv ℝ m (fun z : V ↦ dyadicWavelet V ((2 : ℝ) ^ j • z)) (u - x) := by
-    simpa only [sub_eq_add_neg] using
-      iteratedFDeriv_comp_add_right (f := fun z : V ↦ dyadicWavelet V ((2 : ℝ) ^ j • z)) m (-x) u
-  rw [hfn, iteratedFDeriv_const_smul_apply hcd1.contDiffAt, norm_smul,
-    Real.norm_of_nonneg h2jn.le, htr, iteratedFDeriv_comp_const_smul ((2 : ℝ) ^ j) hcd0,
-    norm_smul, norm_pow, Real.norm_of_nonneg h2j.le]
-  have hMu : ‖iteratedFDeriv ℝ m (dyadicWavelet V) ((2 : ℝ) ^ j • (u - x))‖ ≤ max M 0 := by
-    have := hM ((2 : ℝ) ^ j • (u - x)); simp only [pow_zero, one_mul] at this
-    exact this.trans (le_max_left _ _)
-  have hpow : (2 : ℝ) ^ (j * (Module.finrank ℝ V : ℤ)) * ((2 : ℝ) ^ j) ^ m =
-      (2 : ℝ) ^ (j * (Module.finrank ℝ V + m : ℤ)) := by
-    rw [← zpow_natCast ((2 : ℝ) ^ j), ← zpow_mul, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
-    congr 1; ring
-  calc (2 : ℝ) ^ (j * (Module.finrank ℝ V : ℤ)) *
-        (((2 : ℝ) ^ j) ^ m * ‖iteratedFDeriv ℝ m (dyadicWavelet V) ((2 : ℝ) ^ j • (u - x))‖)
-      = (2 : ℝ) ^ (j * (Module.finrank ℝ V + m : ℤ)) *
-        ‖iteratedFDeriv ℝ m (dyadicWavelet V) ((2 : ℝ) ^ j • (u - x))‖ := by
-        rw [← mul_assoc, hpow]
-    _ ≤ (2 : ℝ) ^ (j * (Module.finrank ℝ V + m : ℤ)) * max M 0 :=
-        mul_le_mul_of_nonneg_left hMu (zpow_nonneg (by norm_num) _)
-    _ = max M 0 * (2 : ℝ) ^ (j * (Module.finrank ℝ V + m : ℤ)) := mul_comm _ _
+/-! ### Lipschitz bound on `dyadicWaveletAt` -/
 
 /-- Mean-value Lipschitz bound for `dyadicWaveletAt j x`:
 `‖ψ_j^x(u) - ψ_j^x(y)‖ ≤ L * 2 ^ (j * (n + 1)) * dist u y`. -/
