@@ -12,6 +12,8 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Analysis.InnerProductSpace.Projection.Singleton
+import TauCeti.Data.ENNReal.Absorption
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
@@ -52,8 +54,9 @@ velocity as `ξ = α v + ξ_T`, with the amplitude `α = ⟪v, ξ⟫ / ‖v‖²
   (`TauCeti.eLpNorm_longitudinal_tailWeight_le`), and the derivative term `(σ^{1/2} ξ)'` costs the
   weighted term and `‖σ^{1/2} η‖_{Lᵠ}`, since the weight varies slowly and `ξ' = η - B ξ`.
 
-The sections are compactly supported `C¹` sections supported in the tail, the dense subspace from
-which `W_u` is completed. The dichotomy is read on a Banach space `X` identified with the
+The estimate is proved for compactly supported `C¹` sections supported in the tail, which include
+the test functions supported there; its extension to `W_u` by density is not done here. The
+dichotomy is read on a Banach space `X` identified with the
 orthogonal complement of `e` by a linear isometric equivalence. An estimate on a tail is one of the
 three pieces of the semi-Fredholm estimate of the linearized operator `∂_s + B : W_u → L_u`; the
 estimates on a compact piece of the line and at the other end are not treated here.
@@ -109,9 +112,7 @@ private theorem abs_le_of_hasDerivAt_amplitude {v ξ : ℝ → E} {v' ξ' : E} {
   set w := ξ s - (⟪v s, ξ s⟫_ℝ / ‖v s‖ ^ 2) • v s
   have hproj : ‖‖v s‖⁻¹ • (ℝ ∙ v s).starProjection (ξ' + T (ξ s))‖ =
       |⟪v s, ξ' + T (ξ s)⟫_ℝ| / ‖v s‖ ^ 2 := by
-    rw [Submodule.starProjection_singleton, RCLike.ofReal_real_eq_id, id_eq, smul_smul,
-      norm_smul, Real.norm_eq_abs,
-      abs_mul, abs_inv, abs_div, abs_norm, abs_of_pos (pow_pos hn 2)]
+    simp [Submodule.starProjection_singleton, norm_smul]
     field_simp
   rw [hproj, abs_div, abs_of_pos (pow_pos hn 2)]
   have h2 : |2 * ⟪v', w⟫_ℝ| ≤ 2 * (‖v'‖ * ‖w‖) := by
@@ -221,39 +222,6 @@ private theorem eLpNorm_deriv_amplitude_le {v ξ : ℝ → E} {B : ℝ → E →
     rw [h0, norm_zero]
     positivity
 
-/-- A vector orthogonal to a unit vector `u` within `1/2` of the unit vector `e` is at most twice
-its component orthogonal to `e`. -/
-private theorem norm_le_two_mul_norm_orthogonalProjectionOnto {u e w : E} (he : ‖e‖ = 1)
-    (hue : ‖u - e‖ ≤ 2⁻¹) (huw : ⟪u, w⟫_ℝ = 0) :
-    ‖w‖ ≤ 2 * ‖(ℝ ∙ e)ᗮ.orthogonalProjectionOnto w‖ := by
-  have hsplit : ((ℝ ∙ e)ᗮ.orthogonalProjectionOnto w : E) = w - ⟪e, w⟫_ℝ • e := by
-    rw [← Submodule.starProjection_apply, Submodule.starProjection_orthogonal_val,
-      Submodule.starProjection_unit_singleton ℝ he]
-  have h1 : ‖⟪e, w⟫_ℝ • e‖ ≤ 2⁻¹ * ‖w‖ := by
-    have : ⟪e, w⟫_ℝ = -⟪u - e, w⟫_ℝ := by rw [inner_sub_left, huw]; ring
-    rw [norm_smul, he, mul_one, Real.norm_eq_abs, this, abs_neg]
-    exact (abs_real_inner_le_norm _ _).trans (by gcongr)
-  have h2 := norm_sub_norm_le w (⟪e, w⟫_ℝ • e)
-  have h3 : ‖(ℝ ∙ e)ᗮ.orthogonalProjectionOnto w‖ = ‖w - ⟪e, w⟫_ℝ • e‖ := by
-    rw [← hsplit, Submodule.norm_coe]
-  rw [h3]
-  linarith
-
-/-- The component of `v` orthogonal to `e` is at most `‖v‖ ‖v / ‖v‖ - e‖`. -/
-private theorem norm_orthogonalProjectionOnto_le (v e : E) :
-    ‖(ℝ ∙ e)ᗮ.orthogonalProjectionOnto v‖ ≤ ‖v‖ * ‖‖v‖⁻¹ • v - e‖ := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have hPe : (ℝ ∙ e)ᗮ.orthogonalProjectionOnto e = 0 :=
-    Submodule.orthogonalProjectionOnto_orthogonalComplement_singleton_eq_zero e
-  have hv' : v = ‖v‖ • (‖v‖⁻¹ • v - e) + ‖v‖ • e := by
-    rw [smul_sub, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.2 hv), one_smul,
-      sub_add_cancel]
-  conv_lhs => rw [hv']
-  rw [map_add, map_smul, map_smul, hPe, smul_zero, add_zero, norm_smul, norm_norm]
-  gcongr
-  exact (ℝ ∙ e)ᗮ.norm_orthogonalProjectionOnto_apply_le _
-
 /-- Let `v' = -T v` at `s`, let `B₀ e = 0` and let `A` be `-B₀` on the orthogonal complement of
 `e`, with orthogonal projection `P`. Then the component `ζ = P ξ_T` of `ξ_T = ξ - α v` solves
 `ζ' - A ζ - r = P (η - α' v)` at `s`, for `η = ξ' + T ξ` and the perturbation
@@ -272,9 +240,8 @@ private theorem deriv_orthogonalProjectionOnto_sub_sub_eq {v ξ : ℝ → E}
     P.hasFDerivAt.comp_hasDerivAt s (hξ.hasDerivAt.sub (hα.hasDerivAt.smul hv.hasDerivAt))
   -- `A ζ = P (-B₀ ξ_T)`, since `ζ` differs from `ξ_T` by a multiple of `e ∈ ker B₀`.
   have hAζ (w : E) : A (P w) = P (-B₀ w) := by
-    rw [← Submodule.orthogonalProjectionOnto_mem_subspace_eq_self (A (P w)), hA,
-      ← Submodule.starProjection_apply, Submodule.starProjection_orthogonal_val,
-      Submodule.starProjection_singleton, map_sub, map_smul, hBe, smul_zero, sub_zero]
+    rw [← Submodule.orthogonalProjectionOnto_mem_subspace_eq_self (A (P w)), hA]
+    simp [P, Submodule.starProjection_orthogonal_val, Submodule.starProjection_singleton, hBe]
   rw [hd.deriv, hAζ, ← map_sub, ← map_sub, hvT]
   congr 1
   simp only [sub_apply, map_sub, map_smul, smul_neg, smul_sub]
@@ -286,7 +253,7 @@ the equation of `ζ` has norm at most `‖σ^{1/2} η‖ + ε |α'|`, for `σ = 
 private theorem norm_sqrt_smul_orthogonalProjectionOnto_le {v η : E} {e : E} {d ε : ℝ}
     (hv1 : ‖v‖ ≤ 1) (hve : ‖‖v‖⁻¹ • v - e‖ ≤ ε) :
     ‖√‖v‖⁻¹ • (ℝ ∙ e)ᗮ.orthogonalProjectionOnto (η - d • v)‖ ≤ ‖√‖v‖⁻¹ • η‖ + ε * ‖d‖ := by
-  have hPv := norm_orthogonalProjectionOnto_le v e
+  have hPv := Submodule.norm_orthogonalProjectionOnto_orthogonalComplement_singleton_le v e
   have hsq : √‖v‖⁻¹ * ‖v‖ ≤ 1 := by
     rw [Real.sqrt_inv, inv_mul_eq_div, Real.div_sqrt]
     exact Real.sqrt_le_one.2 hv1
@@ -311,7 +278,8 @@ private theorem norm_sub_smul_le_two_mul_norm_orthogonalProjectionOnto {v ξ e :
     (he : ‖e‖ = 1) (hve : ‖‖v‖⁻¹ • v - e‖ ≤ 2⁻¹) :
     ‖ξ - (⟪v, ξ⟫_ℝ / ‖v‖ ^ 2) • v‖ ≤
       2 * ‖(ℝ ∙ e)ᗮ.orthogonalProjectionOnto (ξ - (⟪v, ξ⟫_ℝ / ‖v‖ ^ 2) • v)‖ := by
-  refine norm_le_two_mul_norm_orthogonalProjectionOnto he hve ?_
+  refine Submodule.norm_le_two_mul_norm_orthogonalProjectionOnto_orthogonalComplement_singleton
+    he hve ?_
   rw [real_inner_smul_left, inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq]
   field_simp [norm_ne_zero_iff.2 hv]
   ring
@@ -440,40 +408,6 @@ private theorem eLpNorm_transverse_le {v ξ : ℝ → E} {B : ℝ → E →L[ℝ
     exact mul_le_mul_of_nonneg_left (h2ζ s) (norm_nonneg _)
   calc _ ≤ 2 * eLpNorm (fun t ↦ √(tailWeight v c a t) • ζ t) q volume := h1
     _ ≤ _ := by gcongr; exact hT'.trans (by gcongr)
-
-/-- Absorbing a small multiple of a finite quantity: if `x ≤ L + κ T`, `T ≤ c (N + ε x)` and
-`κ c ε ≤ 1/2`, then `x ≤ 2 (L + κ c N)`. -/
-private theorem le_two_mul_of_le_add_mul {x T L N κ c ε : ℝ≥0∞} (hx : x ≠ ∞)
-    (h₁ : x ≤ L + κ * T) (h₂ : T ≤ c * (N + ε * x)) (hκ : κ * c * ε ≤ 2⁻¹) :
-    x ≤ 2 * (L + κ * c * N) := by
-  have h : 2⁻¹ * x + 2⁻¹ * x ≤ L + κ * c * N + 2⁻¹ * x := by
-    calc 2⁻¹ * x + 2⁻¹ * x = x := by rw [← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
-      _ ≤ L + κ * (c * (N + ε * x)) := h₁.trans (by gcongr)
-      _ = L + κ * c * N + κ * c * ε * x := by ring
-      _ ≤ L + κ * c * N + 2⁻¹ * x := by gcongr
-  have h' := ENNReal.le_of_add_le_add_right (ENNReal.mul_ne_top (by simp) hx) h
-  calc x = 2 * (2⁻¹ * x) := by
-        rw [← mul_assoc, ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
-    _ ≤ _ := by gcongr
-
-/-- The two bounds of the absorption: if `x ≤ L + κ T`, `T ≤ c (N + ε x)` and `κ c ε ≤ 1/2` with
-`x` finite, then `x ≤ D (N + L)` and `T ≤ c (1 + ε D) (N + L)` for `D = 2 (1 + κ c)`. -/
-private theorem le_mul_add_and_le_mul_add_of_le_add_mul {x T L N κ c ε : ℝ≥0∞} (hx : x ≠ ∞)
-    (h₁ : x ≤ L + κ * T) (h₂ : T ≤ c * (N + ε * x)) (hκ : κ * c * ε ≤ 2⁻¹) :
-    x ≤ 2 * (1 + κ * c) * (N + L) ∧ T ≤ c * (1 + ε * (2 * (1 + κ * c))) * (N + L) := by
-  have hx' : x ≤ 2 * (1 + κ * c) * (N + L) := (le_two_mul_of_le_add_mul hx h₁ h₂ hκ).trans (by
-    rw [mul_assoc 2]
-    gcongr
-    calc L + κ * c * N ≤ (1 + κ * c) * L + (1 + κ * c) * N := by
-          gcongr
-          · exact le_mul_of_one_le_left' le_self_add
-          · exact le_add_self
-      _ = (1 + κ * c) * (N + L) := by ring)
-  refine ⟨hx', h₂.trans ?_⟩
-  rw [mul_assoc c]
-  gcongr
-  calc N + ε * x ≤ (N + L) + ε * (2 * (1 + κ * c) * (N + L)) := by gcongr; exact le_self_add
-    _ = (1 + ε * (2 * (1 + κ * c))) * (N + L) := by ring
 
 /-- **The longitudinal terms.** On a tail `(b, ∞)` with the decay bound `s ‖v‖^{1/2} ≤ K` and the
 relative-velocity bound `s ‖v'‖ ≤ K ‖v‖`, the terms `σ^{1/2} α v`, `(σ^{1/2} α v)'` and
@@ -631,7 +565,7 @@ private theorem exists_eLpNorm_add_le_of_forall_mem_Ioi [CompleteSpace E] {v : �
     hne hab hξb hvB he hBe hA hε hve hv1 hBδ hT).trans_eq (mul_assoc _ _ _).symm
   have hαfin : Nα ≠ ∞ := ((hα.continuous_deriv le_rfl).memLp_of_hasCompactSupport
     (hξc.mono fun t ht h ↦ ht (by simp [α, h])).deriv).eLpNorm_ne_top
-  obtain ⟨hNα, hNT⟩ := le_mul_add_and_le_mul_add_of_le_add_mul hαfin h₂ h₃ hεC
+  obtain ⟨hNα, hNT⟩ := ENNReal.le_mul_add_and_le_mul_add_of_le_add_mul hαfin h₂ h₃ hεC
   -- The longitudinal part `α v` and the derivative term.
   have hL := eLpNorm_longitudinal_le (c := c) hq hq' hv hξ hne hab hb hξb hK hK'
   have hT₁ : eLpNorm (fun s ↦ √(tailWeight v c a s) • ξ s) q volume ≤
@@ -714,6 +648,24 @@ private theorem norm_eq_one_and_apply_eq_zero {v : ℝ → E} {B : ℝ → E →
     rw [map_smul, ← neg_neg (B s (v s)), ← hsB, norm_smul, norm_neg, norm_inv, norm_norm,
       inv_mul_eq_div]
 
+/-- For nonnegative `κ` and `C` there is a tolerance `0 < ε ≤ 1/2` small enough for the
+absorption, `κ (2 C) ε ≤ 1/2` in `ℝ≥0∞`. -/
+private theorem exists_pos_le_inv_two_and_mul_le {κ C : ℝ} (hκ : 0 ≤ κ) (hC : 0 ≤ C) :
+    ∃ ε : ℝ, 0 < ε ∧ ε ≤ 2⁻¹ ∧
+      ENNReal.ofReal κ * (2 * ENNReal.ofReal C) * ENNReal.ofReal ε ≤ 2⁻¹ := by
+  set x := κ * (2 * C)
+  have hx : 0 ≤ x := by positivity
+  refine ⟨(2 * x + 2)⁻¹, by positivity, inv_anti₀ two_pos (by linarith), ?_⟩
+  calc ENNReal.ofReal κ * (2 * ENNReal.ofReal C) * ENNReal.ofReal (2 * x + 2)⁻¹
+      = ENNReal.ofReal (x * (2 * x + 2)⁻¹) := by
+        rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_mul hκ,
+          ← ENNReal.ofReal_mul hx]
+    _ ≤ ENNReal.ofReal 2⁻¹ := by
+        refine ENNReal.ofReal_le_ofReal ?_
+        rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]
+        linarith
+    _ = 2⁻¹ := by rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+
 /-- A weighted estimate for `ζ' - A ζ - r` on a Banach space `X` transports along a linear isometric
 equivalence `ι : X ≃ U` to the same estimate for `ζ' - A' ζ - r` on `U`, with
 `A' = ι ∘ A ∘ ι⁻¹`. -/
@@ -770,8 +722,8 @@ a constant `C` such that every compactly supported `C¹` section `ξ` supported 
 
 `‖σ^{1/2} ξ‖_{Lᵠ} + ‖(σ^{1/2} ξ)'‖_{Lᵠ} + ‖σ (Π_L ξ)'‖_{Lᵠ} ≤ C (‖σ^{1/2} η‖_{Lᵠ} + ‖σ Π_L η‖_{Lᵠ})`
 
-for `η = ξ' + B ξ` and the projection `Π_L` onto the line of the velocity: the `W_u` norm of `ξ` is
-bounded by the `L_u` norm of its image under the linearized operator `∂_s + B`. -/
+for `η = ξ' + B ξ` and the projection `Π_L` onto the line of the velocity: the `W_u` terms of `ξ`
+are bounded by the `L_u` terms of `η`. -/
 theorem exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy [CompleteSpace E]
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {v : ℝ → E}
     {B : ℝ → E →L[ℝ] E} {B₀ : E →L[ℝ] E} {e : E} {ι : X ≃ₗᵢ[ℝ] (ℝ ∙ e)ᗮ} {A P : X →L[ℝ] X}
@@ -811,37 +763,29 @@ theorem exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy [Complete
   obtain ⟨he1, hBe⟩ := norm_eq_one_and_apply_eq_zero hne hvB
     ((isBigO_norm_div_norm_inv hfold.2 hfold').trans_tendsto tendsto_inv_atTop_zero) hBlim he
   -- The smallness of the direction that absorbs the transverse error.
-  set x := 2 * (max K₁ 0 / k) * (2 * max C 0)
-  have hx : 0 ≤ x := by positivity
-  set ε := (2 * x + 2)⁻¹
-  have hε0 : 0 < ε := by positivity
-  have hε : ε ≤ 2⁻¹ := inv_anti₀ two_pos (by linarith)
-  have hεC : ENNReal.ofReal (2 * (max K₁ 0 / k)) * (2 * ENNReal.ofReal (max C 0)) *
-      ENNReal.ofReal ε ≤ 2⁻¹ := by
-    calc ENNReal.ofReal (2 * (max K₁ 0 / k)) * (2 * ENNReal.ofReal (max C 0)) *
-          ENNReal.ofReal ε = ENNReal.ofReal (x * ε) := by
-          rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two,
-            ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-      _ ≤ ENNReal.ofReal 2⁻¹ := by
-          refine ENNReal.ofReal_le_ofReal ?_
-          rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-          nlinarith
-      _ = 2⁻¹ := by rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
-  -- Choose the tail.
+  obtain ⟨ε, hε0, hε, hεC⟩ := exists_pos_le_inv_two_and_mul_le (κ := 2 * (max K₁ 0 / k))
+    (by positivity) (le_max_right C 0)
+  -- Choose the tail, and name the bounds that hold on it.
   obtain ⟨b₀, hb₀⟩ := eventually_atTop.1 (hev.and (hvB.and (hBsymm.and
     ((hBlim.norm.eventually (gt_mem_nhds (lt_add_one ‖B₀‖))).and
     (((tendsto_iff_norm_sub_tendsto_zero.1 hBlim).eventually (gt_mem_nhds (half_pos hδ))).and
     ((tendsto_iff_norm_sub_tendsto_zero.1 he).eventually (ge_mem_nhds hε0)))))))
   set b := max b₀ (max (a + 1) 1)
-  have hb (s : ℝ) (hs : s ∈ Ioi b) := hb₀ s (le_trans (le_max_left _ _) hs.out.le)
+  obtain ⟨hk, hK, hK', hv1, hvB', hsymm, hβ, hδ', hve⟩ :
+      (∀ s ∈ Ioi b, k ≤ s * √‖v s‖) ∧ (∀ s ∈ Ioi b, s * √‖v s‖ ≤ K₁) ∧
+      (∀ s ∈ Ioi b, s * ‖deriv v s‖ ≤ K₁ * ‖v s‖) ∧ (∀ s ∈ Ioi b, ‖v s‖ ≤ 1) ∧
+      (∀ s ∈ Ioi b, deriv v s = -B s (v s)) ∧
+      (∀ s ∈ Ioi b, ∀ x y, ⟪B s x, y⟫_ℝ = ⟪x, B s y⟫_ℝ) ∧ (∀ s ∈ Ioi b, ‖B s‖ < ‖B₀‖ + 1) ∧
+      (∀ s ∈ Ioi b, ‖B s - B₀‖ < δ / 2) ∧ (∀ s ∈ Ioi b, ‖‖v s‖⁻¹ • v s - e‖ ≤ ε) := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intro s hs <;>
+      obtain ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩ := hb₀ s (le_trans (le_max_left _ _) hs.out.le) <;>
+      assumption
   obtain ⟨M, hM, hcore⟩ := exists_eLpNorm_add_le_of_forall_mem_Ioi (K := max K₁ 0)
     (β := ‖B₀‖ + 1) hq hq' hv hB hne hc ((le_max_left _ _).trans (le_max_right _ _))
-    (zero_lt_one.trans_le ((le_max_right _ _).trans (le_max_right _ _))) hk0
-    (fun s hs ↦ (hb s hs).1.1) (fun s hs ↦ (hb s hs).1.2.1.trans (le_max_left _ _))
-    (fun s hs ↦ (hb s hs).1.2.2.1.trans (by gcongr; exact le_max_left _ _))
-    (fun s hs ↦ (hb s hs).1.2.2.2) (fun s hs ↦ (hb s hs).2.1) (fun s hs ↦ (hb s hs).2.2.1)
-    (fun s hs ↦ (hb s hs).2.2.2.1.le) (fun s hs ↦ by linarith [(hb s hs).2.2.2.2.1]) he1 hBe hA'
-    (fun s hs ↦ (hb s hs).2.2.2.2.2) hε hεC hK₀ hT
+    (zero_lt_one.trans_le ((le_max_right _ _).trans (le_max_right _ _))) hk0 hk
+    (fun s hs ↦ (hK s hs).trans (le_max_left _ _))
+    (fun s hs ↦ (hK' s hs).trans (by gcongr; exact le_max_left _ _)) hv1 hvB' hsymm
+    (fun s hs ↦ (hβ s hs).le) (fun s hs ↦ by linarith [hδ' s hs]) he1 hBe hA' hve hε hεC hK₀ hT
   exact ⟨b, M.toReal, (le_max_left _ _).trans (le_max_right _ _),
     fun ξ hξ hξc hξb ↦ (ENNReal.ofReal_toReal hM).symm ▸ hcore ξ hξ hξc hξb⟩
 
