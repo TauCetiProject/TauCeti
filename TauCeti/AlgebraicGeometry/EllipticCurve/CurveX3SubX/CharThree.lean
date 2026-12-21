@@ -338,22 +338,31 @@ theorem card_autGroup_curve_galoisField_three_two :
   rw [← Nat.card_eq_fintype_card, GaloisField.card 3 2 (by norm_num)]
   norm_num
 
+/-! ### Ellipticity and the `j`-invariant -/
+
+section CommRing
+
+variable {R : Type*} [CommRing R] [CharP R 3]
+
+/-- In characteristic three `y² = x³ - x` is elliptic, since its discriminant is
+`64 = 1 + 21 · 3 = 1`. -/
+instance isElliptic_curve_of_char_three : (curve R).IsElliptic := by
+  have h3 : (3 : R) = 0 := CharP.ofNat_eq_zero R 3
+  rw [isElliptic_iff, Δ_curve, show (64 : R) = 1 by linear_combination 21 * h3]
+  exact isUnit_one
+
+/-- In characteristic three `y² = x³ - x` has `j = 0`, since `b₂ = a₁² + 4a₂ = 0`. -/
+@[simp]
+theorem j_curve_of_char_three : (curve R).j = 0 :=
+  (curve R).j_eq_zero_of_char_three (by simp [b₂])
+
+end CommRing
+
 /-! ### Supersingularity -/
 
 section Field
 
 variable {K : Type*} [Field K] [CharP K 3]
-
-/-- In characteristic three `y² = x³ - x` is elliptic, since `2 ≠ 0`. -/
-instance isElliptic_curve_of_char_three : (curve K).IsElliptic := by
-  have : NeZero (2 : K) := ⟨fun h ↦ absurd ((CharP.cast_eq_zero_iff K 3 2).mp
-    (by exact_mod_cast h)) (by norm_num)⟩
-  infer_instance
-
-/-- In characteristic three `y² = x³ - x` has `j = 0`, since `b₂ = a₁² + 4a₂ = 0`. -/
-@[simp]
-theorem j_curve_of_char_three : (curve K).j = 0 :=
-  (curve K).j_eq_zero_of_char_three (by simp [b₂])
 
 /-- **In characteristic three `y² = x³ - x` is supersingular**: it has no nonzero geometric point
 of order three. -/
