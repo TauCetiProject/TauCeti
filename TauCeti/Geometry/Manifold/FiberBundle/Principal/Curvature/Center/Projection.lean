@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.CenterProjection
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
-import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.MapCoeff
 

@@ -39,6 +39,9 @@ top-degree duality for the central local system `𝔷_P`
   (`TauCeti.PrincipalBundle.exists_forall_apply_baseFormSMul_eq`). Two such local formulas for
   sections agreeing on the fibres near a point have the same coefficient
   (`TauCeti.PrincipalBundle.eq_of_forall_apply_baseFormSMul_eq`).
+* **Representation.** Such a functional is, on the forms expanding in the frames,
+  `c ↦ ∫_B κ(c, ξ)` for the section `ξ` glued from the local forms
+  (`TauCeti.PrincipalBundle.apply_eq_integralTopFormₗ_adPairing`).
 
 ## References
 
@@ -275,5 +278,63 @@ theorem eq_of_forall_apply_baseFormSMul_eq {n : ℕ} (o : Manifold.Orientation I
   have hθa := (h θ.val fun b hb ↦ (hθU hb).2.1).symm.trans
     ((congrArg l heq).trans (h' θ.val fun b hb ↦ (hθU hb).2.2))
   rwa [hθ, one_mul, one_mul] at hθa
+
+/-! ### Representation by a glued section -/
+
+section Representation
+
+variable [CompactSpace B] [IB.Boundaryless] [IG.Boundaryless]
+  (hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
+    (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)
+
+omit [T2Space B] in
+/-- **A functional with local forms is integration against the glued section.** Let `ρ_i` be a
+partition of unity subordinate to sets `U_i` of the base, with frames `v ↦ ζ^i_v` of sections of
+`ad P`, and let `λ` be a linear functional on the tensorial top forms with local forms
+`λ((π^* f) ζ^i_v) = (∫_B f) κ(w_i, v)` for top forms `f` supported in `U_i`. Let `e` be a basis of
+the Lie algebra and `e'` its dual basis for a nondegenerate `κ`. If a section `ξ` of `ad P` is
+`ζ^i_{w_i}` over every `U_i`, then `λ(c) = ∫_B κ(c, ξ)` for every tensorial top form `c` whose
+values expand over each `U_i` as `c = Σ_j κ(c, ζ^i_{e'_j}) ζ^i_{e_j}`: decompose `c` in the frames
+(`TauCeti.PrincipalBundle.eq_sum_sum_baseFormSMul`) and compare with
+`TauCeti.PrincipalBundle.adPairing_eq_sum_sum`. -/
+theorem apply_eq_integralTopFormₗ_adPairing {n : ℕ} (o : Manifold.Orientation IB B (Fin (n + 1)))
+    {ι : Type*} [Finite ι] {U : ι → Set B} (ρ : SmoothPartitionOfUnity ι IB B)
+    (hρ : ρ.IsSubordinate U) (Z : ι → EG →ₗ[ℝ] adTensorialForms G P IB IG 0)
+    (hN : κ.toBilinForm.Nondegenerate) {m : Type*} [Fintype m] [DecidableEq m]
+    (e : Basis m ℝ EG) (w : ι → EG) {ξ : adTensorialForms G P IB IG 0}
+    (hξ : ∀ i x, proj G P x ∈ U i →
+      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
+        (Z i (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0)
+    (l : Module.Dual ℝ (adTensorialForms G P IB IG (n + 1)))
+    (hw : ∀ i (v : EG) (f : SmoothForm IB B ℝ (n + 1)),
+      tsupport (α := EB [⋀^Fin (n + 1)]→L[ℝ] ℝ) f.val ⊆ U i →
+        l (baseFormSMul f (Z i v)) = integralTopForm o f.val * κ (w i) v)
+    (c : adTensorialForms G P IB IG (n + 1))
+    (hc : ∀ i x, proj G P x ∈ U i → ∀ v : Fin (n + 1) → TangentSpace (IB.prod IG) x,
+      ∑ j, κ ((c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG (n + 1)).val x v)
+          ((Z i (κ.toBilinForm.dualBasis hN e j) :
+            SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) •
+        (Z i (e j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
+        (c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG (n + 1)).val x v) :
+    l c = SmoothForm.integralTopFormₗ o (adPairing κ hκ c ξ) := by
+  have := Fintype.ofFinite ι
+  set e' := κ.toBilinForm.dualBasis hN e
+  have hdec := eq_sum_sum_baseFormSMul hκ ρ hρ Z e e' c hc
+  calc l c
+      = ∑ i, ∑ j, l (baseFormSMul (SmoothForm.funSMulₗ (ρ i)
+          (adPairing κ hκ c (Z i (e' j)))) (Z i (e j))) := by
+        conv_lhs => rw [hdec]
+        simp only [map_sum]
+    _ = ∑ i, ∑ j, κ (w i) (e j) * integralTopForm o (SmoothForm.funSMulₗ (ρ i)
+          (adPairing κ hκ c (Z i (e' j)))).val :=
+        Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
+          (hw i (e j) _ ((SmoothForm.tsupport_funSMulₗ_subset_left _ _).trans (hρ i))).trans
+            (mul_comm _ _)
+    _ = SmoothForm.integralTopFormₗ o (adPairing κ hκ c ξ) := by
+        rw [adPairing_eq_sum_sum hκ ρ hρ Z e (e' := e')
+          (fun z j ↦ LinearMap.BilinForm.dualBasis_repr_apply hN e z j) w hξ c]
+        simp only [map_sum, map_smul, SmoothForm.integralTopFormₗ_apply, smul_eq_mul]
+
+end Representation
 
 end TauCeti.PrincipalBundle

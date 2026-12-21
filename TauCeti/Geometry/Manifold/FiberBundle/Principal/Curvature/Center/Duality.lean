@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Integration
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
-import TauCeti.Algebra.Lie.CenterProjection
-import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Localization
@@ -103,36 +101,6 @@ variable {B G : Type*}
   [CompactSpace B] [IB.Boundaryless] [IG.Boundaryless] {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
   (hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
     (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)
-
-/-! ### The centre of the Lie algebra -/
-
-omit [FiniteDimensional ℝ EB] [IG.Boundaryless] in
-include hκ in
-/-- **Central frame expansion.** In the frame `Ad(g) (p_𝔷 e_j)` of the centre, with `κ(e'_j, ·)` the
-coordinate functionals of a basis `e`, a central vector `y` is
-`Σ_j κ(y, Ad(g) (p_𝔷 e'_j)) Ad(g) (p_𝔷 e_j)`. -/
-private theorem sum_apply_smul_adjoint_centerProjection_eq (hκs : ∀ u v, κ u v = κ v u) {m : ℕ}
-    (e : Basis (Fin m) ℝ EG) {e' : Fin m → EG} (he' : ∀ j z, κ (e' j) z = e.coord j z) (g : G)
-    {y : EG} (hy : (y : GroupLieAlgebra IG G) ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G)) :
-    ∑ j, κ y (Lie.adjointContinuousLinearMap (I := IG) g (Lie.centerProjection IG G (e' j))) •
-      Lie.adjointContinuousLinearMap (I := IG) g (Lie.centerProjection IG G (e j)) = y := by
-  set y' : EG := Lie.adjointContinuousLinearMap (I := IG) g⁻¹ y
-  have hcoef (j : Fin m) : κ y (Lie.adjointContinuousLinearMap (I := IG) g
-      (Lie.centerProjection IG G (e' j))) = e.repr y' j := by
-    refine (hκs _ _).trans
-      ((Lie.apply_adjointContinuousLinearMap_centerProjection_left hκ hκs g (e' j) y).trans ?_)
-    exact (he' j _).trans ((e.coord_apply j _).trans
-      (congrArg (fun z : EG ↦ e.repr (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ z) j)
-        (Lie.centerProjection_apply_eq_self_iff.2 hy)))
-  simp_rw [hcoef]
-  set A : EG →L[ℝ] EG := (Lie.adjointContinuousLinearMap (I := IG) g).comp
-    (Lie.centerProjection IG G)
-  have key : ∑ j, e.repr y' j • A (e j) = A y' := by
-    conv_rhs => rw [← e.sum_repr y']
-    rw [map_sum]
-    simp only [map_smul]
-  exact key.trans
-    (Lie.adjointContinuousLinearMap_centerProjection_adjointContinuousLinearMap_inv g hy)
 
 /-! ### Central charts -/
 
@@ -338,7 +306,6 @@ theorem exists_mem_adCenterClosedForms_forall_apply_eq [T2Space B] {n : ℕ}
     ∃ ξ ∈ adCenterClosedForms G P IB IG 0, ∀ c : adTensorialForms G P IB IG (n + 1),
       adCenterProjection G P IB IG (n + 1) c = c →
         l c = SmoothForm.integralTopFormₗ o (adPairing κ hκ c ξ) := by
-  classical
   -- Finitely many central charts cover the base; a subordinate partition of unity.
   have hC (b : B) : ∃ C : CentralChart G IB IG P, b ∈ C.U :=
     (exists_centralChart b univ_mem).imp fun _ h ↦ h.1
@@ -359,35 +326,14 @@ theorem exists_mem_adCenterClosedForms_forall_apply_eq [T2Space B] {n : ℕ}
     (fun i : t ↦ C i) hcover ρ hρ w
     fun i j x hi hj ↦ (C i).apply_eq_apply hκ o hκs hκ' (C j) l (hw i) (hw j) hi hj
   refine ⟨ξ, hξ, fun c hc ↦ ?_⟩
-  -- Decompose `c` in the central frames, with a basis `e` and its `κ`-dual vectors `e'`.
-  let e := Module.finBasis ℝ EG
+  -- Over each chart `c` expands in the central frame, with a basis and its `κ`-dual basis.
   have hN : κ.toBilinForm.Nondegenerate := .ofSeparatingLeft hκ'
-  let e' := κ.toBilinForm.dualBasis hN e
-  have he' (j : Fin (finrank ℝ EG)) (z : EG) : κ (e' j) z = e.coord j z := by
-    have h : κ.toBilinForm (e' j) = e.coord j := e.ext fun k ↦ by
-      rw [LinearMap.BilinForm.apply_dualBasis_left, Basis.coord_apply, Basis.repr_self,
-        Finsupp.single_apply]
-      exact if_congr eq_comm rfl rfl
-    exact LinearMap.congr_fun h z
-  have hdec := eq_sum_sum_baseFormSMul hκ ρ hρ (fun i : t ↦ (C i).Z) e e' c fun i x hx v ↦ by
-    obtain ⟨g, hg⟩ := (C i).frame x hx
-    simp only [hg]
-    exact sum_apply_smul_adjoint_centerProjection_eq hκ hκs e he' g
-      (adCenterProjection_eq_self_iff.1 hc x v)
-  have hpair := adPairing_eq_sum_sum hκ ρ hρ (fun i : t ↦ (C i).Z) e
-    (fun z j ↦ LinearMap.BilinForm.dualBasis_repr_apply hN e z j) w hξU c
-  calc l c
-      = ∑ i : t, ∑ j, l (baseFormSMul (SmoothForm.funSMulₗ (ρ i)
-          (adPairing κ hκ c ((C i).Z (e' j)))) ((C i).Z (e j))) := by
-        conv_lhs => rw [hdec]
-        simp only [map_sum]
-    _ = ∑ i : t, ∑ j, integralTopForm o (SmoothForm.funSMulₗ (ρ i)
-          (adPairing κ hκ c ((C i).Z (e' j)))).val * κ (w i) (e j) :=
-        Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
-          hw i (e j) _ ((SmoothForm.tsupport_funSMulₗ_subset_left _ _).trans (hρ i))
-    _ = SmoothForm.integralTopFormₗ o (adPairing κ hκ c ξ) := by
-        rw [hpair]
-        simp only [map_sum, map_smul, SmoothForm.integralTopFormₗ_apply, smul_eq_mul, mul_comm, e']
+  refine apply_eq_integralTopFormₗ_adPairing hκ o ρ hρ (fun i : t ↦ (C i).Z) hN
+    (Module.finBasis ℝ EG) w hξU l hw c fun i x hx v ↦ ?_
+  obtain ⟨g, hg⟩ := (C i).frame x hx
+  simp only [hg]
+  exact Lie.sum_apply_adjointContinuousLinearMap_centerProjection_dualBasis_smul_eq hκ hκs hN _ g
+    (adCenterProjection_eq_self_iff.1 hc x v)
 
 /-- **Top-degree duality for the central local system.** On a closed oriented manifold `B` of
 dimension `n + 1`, for a symmetric nondegenerate invariant `κ`, a tensorial `(n + 1)`-form `η` with

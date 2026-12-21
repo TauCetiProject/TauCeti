@@ -60,6 +60,9 @@ instance the holonomy of a flat bundle, `p_𝔷` maps vectors fixed by `Ad ∘ �
   `TauCeti.Lie.apply_adjointContinuousLinearMap_centerProjection_left`: an `Ad`-invariant form
   pairs a vector with a central vector through its central part, so
   `b (Ad(g) (p_𝔷 X)) Y = b X (Ad(g⁻¹) (p_𝔷 Y))` when `b` is also symmetric.
+* `TauCeti.Lie.sum_apply_adjointContinuousLinearMap_centerProjection_dualBasis_smul_eq`: for a
+  symmetric nondegenerate invariant form, a central vector expands in the frame `Ad(g) (p_𝔷 e_j)`
+  of the centre, with coefficients given by the dual basis.
 * `TauCeti.Lie.invariants_adjointRepresentation_comp_eq_sup`,
   `TauCeti.Lie.finrank_invariants_adjointRepresentation_comp`: for a homomorphism `ρ : Γ → G`, the
   vectors fixed by `Ad ∘ ρ` are the sum of the fixed vectors in `𝔷` and in `[𝔤, 𝔤]`, so
@@ -199,6 +202,26 @@ theorem apply_adjointContinuousLinearMap_centerProjection_left (hbs : ∀ Y Z, b
     _ = b X (adjointContinuousLinearMap (I := I) g⁻¹ (centerProjection I G Y)) :=
         (hb _ _ _).trans
           ((hbs _ _).trans (apply_centerProjection_left_of_mem_center hb X (hc Y g⁻¹)))
+
+/-- **Expansion of a central vector in a central adjoint frame.** Let `b` be a symmetric
+nondegenerate `Ad`-invariant bilinear form, `e` a basis of the Lie algebra and `e'` its `b`-dual
+basis. For `g ∈ G`, a central vector `z` expands in the frame `Ad(g) (p_𝔷 e_j)` of the centre as
+`z = Σ_j b(z, Ad(g) (p_𝔷 e'_j)) Ad(g) (p_𝔷 e_j)`: apply `p_𝔷` to the expansion of `z` in the frame
+`Ad(g) e_j` (`TauCeti.Lie.sum_apply_adjointContinuousLinearMap_dualBasis_smul_eq`). -/
+theorem sum_apply_adjointContinuousLinearMap_centerProjection_dualBasis_smul_eq
+    (hbs : ∀ Y Z, b Y Z = b Z Y) (hN : b.toBilinForm.Nondegenerate) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (e : Basis ι ℝ (GroupLieAlgebra I G)) (g : G) {z : GroupLieAlgebra I G}
+    (hz : z ∈ center ℝ (GroupLieAlgebra I G)) :
+    ∑ j, b z (adjointContinuousLinearMap (I := I) g
+        (centerProjection I G (b.toBilinForm.dualBasis hN e j))) •
+      adjointContinuousLinearMap (I := I) g (centerProjection I G (e j)) = z := by
+  have h := congrArg (centerProjection I G)
+    (sum_apply_adjointContinuousLinearMap_dualBasis_smul_eq hb hbs hN e g z)
+  rw [centerProjection_apply_eq_self_iff.2 hz, map_sum] at h
+  refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans h
+  rw [map_smul, centerProjection_adjointContinuousLinearMap,
+    ← centerProjection_adjointContinuousLinearMap, hbs,
+    apply_centerProjection_left_of_mem_center hb _ hz, hbs]
 
 end InvariantForm
 
