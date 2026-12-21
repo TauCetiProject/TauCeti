@@ -31,8 +31,8 @@ evaluating at it forces `a + b = 0`.
 
 The same maximality argument shows that a maximal monotone set is sequentially closed in
 `E_weak × E`: a limit of points `(x n, u n) ∈ Γ` with `x n` converging weakly and `u n` converging
-in norm lies in `Γ`. This is how the limits of the proximal-point and splitting iterations are
-identified as zeros. Weak convergence of `x` to `z` is convergence of `toWeakSpace ℝ E ∘ x` to
+in norm lies in `Γ`. This is how the weak sequential cluster points of the proximal-point iterates
+are identified as zeros. Weak convergence of `x` to `z` is convergence of `toWeakSpace ℝ E ∘ x` to
 `toWeakSpace ℝ E z` in Mathlib's weak topology `WeakSpace ℝ E`.
 
 ## Main results

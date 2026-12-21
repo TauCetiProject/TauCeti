@@ -70,8 +70,9 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   `f i - c i` sum to `∑' i, f i - ∑' i, min (f i) (c i)`.
 * `Antitone.tendsto_zero_of_summable_mul`: an antitone sequence `b` with `∑ a n * b n`
   convergent and `∑ a n` divergent tends to zero.
-* `Antitone.tendsto_zero_of_add_mul_le`: an antitone nonnegative sequence `b` tends to zero when
-  some nonnegative `d` satisfies `d (n + 1) + a n * b n ≤ d n` and `∑ a n` diverges.
+* `Antitone.tendsto_zero_of_add_mul_le`: for nonnegative `a`, an antitone nonnegative sequence
+  `b` tends to zero when some nonnegative `d` satisfies `d (n + 1) + a n * b n ≤ d n` and `∑ a n`
+  diverges.
 * `Summable.prod_mul_of_hasSum_one`, `HasSum.tsum_mul_of_hasSum_one`: mixing nonnegative
   families `ν i` summing to one with nonnegative summable weights `a i` gives a summable family
   on the product, and the mixture `∑' i, a i * ν i m` sums to `∑' i, a i`.
