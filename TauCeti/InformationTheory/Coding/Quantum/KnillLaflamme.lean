@@ -124,6 +124,13 @@ theorem IsDetectable.smul {E : Matrix ι ι ℂ} (hE : Q.IsDetectable E) (a : �
     Q.IsDetectable (a • E) :=
   Q.detectableOperators.smul_mem a hE
 
+/-- Multiplication by a nonzero scalar does not change whether an error is detectable. -/
+theorem IsDetectable.smul_iff {E : Matrix ι ι ℂ} {c : ℂ} (hc : c ≠ 0) :
+    Q.IsDetectable (c • E) ↔ Q.IsDetectable E := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.smul c⟩
+  have h' := h.smul c⁻¹
+  rwa [smul_smul, inv_mul_cancel₀ hc, one_smul] at h'
+
 /-- The adjoint of a detectable error is detectable. -/
 theorem IsDetectable.conjTranspose {E : Matrix ι ι ℂ} (hE : Q.IsDetectable E) :
     Q.IsDetectable Eᴴ := by
