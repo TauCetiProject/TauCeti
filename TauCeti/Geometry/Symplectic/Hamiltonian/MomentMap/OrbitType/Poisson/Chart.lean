@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Poisson
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Chart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Symplectic.Hamiltonian.CanonicalTransformation
 import TauCeti.Logic.Equiv.PartialEquiv
 
@@ -21,12 +20,14 @@ nondegenerate, with stabilizer `K = G_p` and momentum value `ν = μ(p)` fixed b
 action of `G`. When `σ` is symplectic, the smooth functions on the singular reduced space
 `μ⁻¹(ν) / G` are the `G`-invariant smooth functions on `M` modulo those vanishing on the level,
 with the Poisson bracket of `σ` (`TauCeti.SmoothTwoForm.IsMomentMap.levelVanishingLieIdeal`).
-Locally it is enough that `σ` be nondegenerate on a `G`-invariant open neighbourhood `U` of `p`,
-with the invariant smooth functions on `U` in place of those on `M`. Near `G · p` the
-reduced space is homeomorphic to the reduced space `μ_V⁻¹(0) / K` of the symplectic slice `V`
+Near `G · p` the reduced space is homeomorphic to the reduced space `μ_V⁻¹(0) / K` of the
+symplectic slice `V`
 (`TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`).
-This file shows that this chart identifies the two reduced spaces as spaces with Poisson algebras
-of smooth functions (Bates–Lerman, Theorem 15): the chart is a Poisson isomorphism onto its image.
+This file proves the statements from which Bates–Lerman (Theorem 15) deduce that this chart is
+compatible with the Poisson structures: restricting invariant functions along the slice map that
+induces the chart matches the vanishing ideals, is onto, and matches Poisson brackets at the points
+of the level. The local Poisson algebras of the two reduced spaces, and the isomorphism between
+them, are not constructed here.
 
 **The slice map.** The chart `χ` is induced by a Marle–Guillemin–Sternberg normal form `Φ`, a
 `G`-equivariant symplectic partial diffeomorphism from a `G`-invariant open neighbourhood `U` of
@@ -37,8 +38,7 @@ in the namespace `TauCeti.CotangentBundle`). On the open `K`-invariant neighbour
 `V` where `[1, 0, v]` lies in the image of `Φ`, the slice map `ψ(v) = Φ⁻¹[1, 0, v]` is smooth and
 `K`-equivariant, and `χ` sends the orbit of `ψ(v)` to `K · v` for `v ∈ μ_V⁻¹(0)`. So a
 `G`-invariant function `f` on `U` induces on the reduced space the function that `χ` carries to
-the one induced by `f ∘ ψ`, and the three statements below say that `f ↦ f ∘ ψ` induces an
-isomorphism of Poisson algebras.
+the one induced by `f ∘ ψ`. The three statements below are about the restriction `f ↦ f ∘ ψ`.
 
 * **The vanishing ideals correspond.** Two invariant functions agree on the level `μ⁻¹(ν) ∩ U`
   exactly when their restrictions along `ψ` agree on `μ_V⁻¹(0) ∩ S`. This is set-theoretic: it
@@ -54,9 +54,10 @@ isomorphism of Poisson algebras.
   `TauCeti.CotangentBundle.poissonBracket_balancedProductInducedForm_mk_one_zero`, which assumes
   the induced form `τ` of `Y` nondegenerate at `[1, 0, v]`. Here that hypothesis is discharged by
   the nondegeneracy of `σ` on `U`, because `Φ` pulls `τ` back to `σ` and has invertible
-  differential. The bracket is transported along `Φ` by
-  `TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp`, after extending `f ∘ Φ⁻¹` by `0`
-  off the `G`-invariant image of `Φ` to a `G`-invariant function on `Y`.
+  differential (`TauCeti.SmoothTwoForm.IsSymplecticMapOn.nondegenerate_bilinFormAt_iff`). The
+  bracket is transported along `Φ` by `TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp`,
+  after extending `f ∘ Φ⁻¹` by `0` off the `G`-invariant image of `Φ` to a `G`-invariant function
+  on `Y` (`PartialEquiv.indicator_target_comp_symm_smul`).
 
 ## Main results
 
@@ -66,7 +67,8 @@ isomorphism of Poisson algebras.
 * `exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_poissonBracket`, in the
   namespace `TauCeti.CotangentBundle`: the chart of the singular reduced space at `G · p` with
   values in `μ_V⁻¹(0) / K`, with the slice map inducing it, along which restriction of invariant
-  functions identifies the vanishing ideals, is onto and preserves Poisson brackets.
+  functions matches the vanishing ideals, is onto and matches Poisson brackets at the points of the
+  level.
 
 ## References
 
@@ -88,21 +90,6 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 namespace TauCeti.CotangentBundle
 
 /-! ### Invariant functions through an equivariant partial equivalence into the model -/
-
-/-- If `Φ` is equivariant on its invariant source and `f` is invariant there, the extension of
-`f ∘ Φ⁻¹` by `0` off the target of `Φ` is invariant. -/
-private theorem indicator_target_comp_symm_smul {G X Y β : Type*} [Group G] [MulAction G X]
-    [MulAction G Y] [Zero β] {Φ : PartialEquiv X Y}
-    (hΦ : ∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) {f : X → β}
-    (hf : ∀ g : G, ∀ x ∈ Φ.source, f (g • x) = f x) (g : G) (y : Y) :
-    Φ.target.indicator (f ∘ Φ.symm) (g • y) = Φ.target.indicator (f ∘ Φ.symm) y := by
-  by_cases hy : y ∈ Φ.target
-  · obtain ⟨hgy, hsymm⟩ := Φ.symm_map_of_intertwines (hΦ g) hy
-    rw [indicator_of_mem hgy, indicator_of_mem hy, comp_apply, comp_apply, hsymm]
-    exact hf g _ (Φ.map_target hy)
-  · have hgy : g • y ∉ Φ.target := fun hgy ↦
-      hy (inv_smul_smul g y ▸ (Φ.symm_map_of_intertwines (hΦ g⁻¹) hgy).1)
-    rw [indicator_of_notMem hgy, indicator_of_notMem hy]
 
 section Transport
 
@@ -230,8 +217,7 @@ private theorem poissonBracket_symm_mk_one_zero (hj : ∀ m, P (j m) = m)
     Filter.eventuallyEq_of_mem (Φ.open_target.mem_nhds hT) fun y hy ↦ indicator_of_mem hy _
   have hιc : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
       ∞ ι :=
-    (BalancedProduct.contMDiff_mk_rightTranslation (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
-      (F := F) (1 : G)).comp (contDiff_const.prodMk contDiff_id).contMDiff
+    contMDiff_mk_one_zero (I := I) (F := F)
   have hext_slice (f : M → ℝ) :
       (fun u ↦ ext f (ι u)) =ᶠ[𝓝 v] fun u ↦ f (Φ.symm (ι u)) :=
     Filter.eventuallyEq_of_mem (hιc.continuous.continuousAt.preimage_mem_nhds
@@ -245,10 +231,9 @@ private theorem poissonBracket_symm_mk_one_zero (hj : ∀ m, P (j m) = m)
   -- `Φ` pulls `τ` back to `σ` and has invertible differential, so `τ` is nondegenerate at `ι v`.
   have hτ : ((balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).bilinFormAt
       (ι v)).Nondegenerate := by
-    have hinv := Φ.isInvertible_mfderiv (by simp) hx
     rw [← hΦx]
-    exact (SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq
-      ⟨hinv.injective, hinv.surjective⟩ (hΦσ.apply hx)).1 hnd
+    exact (hΦσ.nondegenerate_bilinFormAt_iff hx (Φ.isInvertible_mfderiv (by simp) hx).bijective).1
+      hnd
   calc σ.poissonBracket f₁ f₂ (Φ.symm (ι v))
       = (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).poissonBracket
           (f₁ ∘ Φ.symm) (f₂ ∘ Φ.symm) (ι v) := by
@@ -258,8 +243,8 @@ private theorem poissonBracket_symm_mk_one_zero (hj : ∀ m, P (j m) = m)
         (hext_target f₁).symm.poissonBracket_eq _ (hext_target f₂).symm
     _ = ωV.constSmooth.poissonBracket (fun u ↦ ext f₁ (ι u)) (fun u ↦ ext f₂ (ι u)) v :=
         poissonBracket_balancedProductInducedForm_mk_one_zero hj hjν
-          (indicator_target_comp_symm_smul (Φ := Φ.toPartialEquiv) hΦG hf₁)
-          (indicator_target_comp_symm_smul (Φ := Φ.toPartialEquiv) hΦG hf₂) hv
+          (Φ.toPartialEquiv.indicator_target_comp_symm_smul hΦG hf₁)
+          (Φ.toPartialEquiv.indicator_target_comp_symm_smul hΦG hf₂) hv
           (hdext f₁ hd₁) (hdext f₂ hd₂) hτ
     _ = _ := (hext_slice f₁).poissonBracket_eq _ (hext_slice f₂)
 
@@ -297,14 +282,11 @@ private theorem exists_eq_comp_symm_mk_one_zero :
   set S : Set V :=
     {v | BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈ Φ.target}
     with hS
-  have hSo : IsOpen S := Φ.open_target.preimage
-    ((BalancedProduct.contMDiff_mk_rightTranslation (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
-      (F := F) (1 : G)).continuous.comp (continuous_const.prodMk continuous_id))
+  have hSo : IsOpen S :=
+    Φ.open_target.preimage (contMDiff_mk_one_zero (I := I) (F := F)).continuous
   -- `S` is `K`-invariant, as the target of `Φ` is `G`-invariant and `[1, 0, k v] = k [1, 0, v]`.
   have hSK (k : K) {v : V} (hv : v ∈ S) : k • v ∈ S := by
-    have hkv : ((0 : StrongDual ℝ 𝔪), k • v) = k • ((0 : StrongDual ℝ 𝔪), v) := by
-      rw [Prod.smul_mk, smul_zero]
-    rw [hS, mem_ofPred_eq, hkv, BalancedProduct.mk_toRightTranslation_one_smul]
+    rw [hS, mem_ofPred_eq, mk_one_zero_smul]
     exact (Φ.toPartialEquiv.symm_map_of_intertwines (hΦG k) hv).1
   -- Extended by `0` off `S`, `h` is `K`-invariant on all of `V`, and its extension
   -- `[g, a, v] ↦ h v` is smooth on the classes with `v ∈ S`, which contain the target of `Φ`.
@@ -356,10 +338,8 @@ with `ψ 0 = p`, where `σ` is nondegenerate on `U`, such that:
 * for functions `f₁`, `f₂` invariant on `U` and differentiable at `ψ v`, where `v ∈ S` has
   `μ_V(v) = 0`, `{f₁, f₂}_σ (ψ v) = {f₁ ∘ ψ, f₂ ∘ ψ}_(ω_V) (v)`;
 * whenever `χ` sends `G · x` to `K · v`, the stabilizer `G_x` is conjugate in `G` to `K_v`.
-So restriction along `ψ` induces an isomorphism from the algebra of invariant smooth functions on
-`U` modulo those vanishing on the level onto the algebra of `K`-invariant smooth functions on `S`
-modulo those vanishing on `μ_V⁻¹(0)` which preserves the Poisson brackets, and `χ` is the map of
-reduced spaces it induces. -/
+Bates–Lerman deduce from these statements that restriction along `ψ` induces an isomorphism of
+the local Poisson algebras of the two reduced spaces; that isomorphism is not constructed here. -/
 theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_poissonBracket
     {σ : SmoothTwoForm IM M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (hσc : σ.IsClosed)
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -431,10 +411,8 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
     fun u ↦ BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), u) with hι
   have hιc : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
       ∞ ι :=
-    (BalancedProduct.contMDiff_mk_rightTranslation (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
-      (F := F) (1 : G)).comp (contDiff_const.prodMk contDiff_id).contMDiff
-  have hιK (k : K) (v : V) : ι (k • v) = (k : G) • ι v := by
-    rw [hι, ← BalancedProduct.mk_toRightTranslation_one_smul, Prod.smul_mk, smul_zero]
+    contMDiff_mk_one_zero (I := I) (F := F)
+  have hιK (k : K) (v : V) : ι (k • v) = (k : G) • ι v := mk_one_zero_smul k v
   have hι0 : ι 0 = Φ p := by rw [hΦp, hι, Prod.zero_eq_mk]
   -- Near `p`, the normal form carries the level `μ = ν` onto `G ×_K ({0} × μ_V⁻¹(0))`.
   have hlev (x : M) (hx : x ∈ Φ.source) : x ∈ {x | μ x = (ν : E →ₗ[ℝ] ℝ)} ↔

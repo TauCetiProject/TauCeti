@@ -47,7 +47,8 @@ of the model. At a coadjoint-fixed value the level of `μ_Y` is `G ×_K ({0} × 
 `(𝔪* × V) / K` (`TauCeti.BalancedProduct.orbitRelQuotientHomeomorphRightTranslation`), and
 `v ↦ (0, v)` embeds `μ_V⁻¹(0) / K` into it (`MulActionHom.isEmbedding_orbitRelQuotientMap`). So
 `[v] ↦ G · [1, 0, v]` embeds `μ_V⁻¹(0) / K` into `Y / G`, with image the orbits in the level of
-`μ_Y`.
+`μ_Y`. The inclusion `v ↦ [1, 0, v]` of the slice into `Y` is smooth and `K`-equivariant
+(`TauCeti.CotangentBundle.contMDiff_mk_one_zero`, `TauCeti.CotangentBundle.mk_one_zero_smul`).
 
 **The chart.** The `G`-invariant set `μ⁻¹(ν) ∩ U` maps into `Y / G` by `x ↦ G · Φ(x)`. This induces
 an embedding of `(μ⁻¹(ν) ∩ U) / G` (`MulActionHom.isEmbedding_orbitRelQuotientMap`), whose image is
@@ -109,6 +110,21 @@ open scoped ContDiff Manifold
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 namespace TauCeti.CotangentBundle
+
+/-! ### The slice inside the model -/
+
+section Slice
+
+variable {G : Type*} [Group G] {K : Subgroup G} {A V : Type*} [AddMonoid A]
+  [DistribMulAction K A] [MulAction K V]
+
+/-- The inclusion `v ↦ [1, 0, v]` of the slice `V` into `G ×_K (A × V)` is `K`-equivariant. -/
+theorem mk_one_zero_smul (k : K) (v : V) :
+    BalancedProduct.mk K (K.toRightTranslation 1) ((0 : A), k • v) =
+      (k : G) • BalancedProduct.mk K (K.toRightTranslation 1) ((0 : A), v) := by
+  rw [← BalancedProduct.mk_toRightTranslation_one_smul, Prod.smul_mk, smul_zero]
+
+end Slice
 
 /-! ### The reduced space of the slice inside the orbit space of the model -/
 
@@ -371,6 +387,19 @@ variable
     fun z ↦ (localModelMap ωV ν P R z : E →ₗ[ℝ] ℝ) ∘ₗ
       (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
 
+omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
+/-- The inclusion `v ↦ [1, 0, v]` of the slice `V` into the local model `G ×_K (𝔪* × V)` is
+smooth. -/
+theorem contMDiff_mk_one_zero :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) ∞
+      fun v : V ↦ BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+    𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+  exact (BalancedProduct.contMDiff_mk_rightTranslation (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+    (F := F) (1 : G)).comp (contDiff_const.prodMk contDiff_id).contMDiff
+
 omit [CompleteSpace EM] [IM.Boundaryless] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M] in
 include hf hfK hσK hμ in
 /-- **Shrinking a normal form to where `σ` is nondegenerate.** A `G`-equivariant partial
@@ -406,27 +435,17 @@ private theorem exists_restrOpen_nondegenerate {σ : SmoothTwoForm IM M}
   -- `Φ₀` pulls `τ` back to `σ` with invertible differential, so `σ` is nondegenerate at `x` in the
   -- source exactly when `τ` is at `Φ₀ x`. Restrict `Φ₀` to the preimage of the open `G`-invariant
   -- set `W` where `τ` is nondegenerate, which contains `Φ₀ p`.
-  have hnd_iff (x : M) (hx : x ∈ Φ₀.source) : (σ.bilinFormAt x).Nondegenerate ↔
-      ((balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).bilinFormAt
-        (Φ₀ x)).Nondegenerate :=
-    have hinv := Φ₀.isInvertible_mfderiv (by simp) hx
-    SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq
-      ⟨hinv.injective, hinv.surjective⟩ (hΦσ₀.apply hx)
+  have hnd_iff (x : M) (hx : x ∈ Φ₀.source) :=
+    hΦσ₀.nondegenerate_bilinFormAt_iff hx (Φ₀.isInvertible_mfderiv (by simp) hx).bijective
   obtain ⟨W, hWo, hWG, hW1, hWτ⟩ :=
     exists_isOpen_nondegenerate_bilinFormAt_balancedProductInducedForm (n := 0)
       (hΦp ▸ (hnd_iff p hp₀).1 hnd)
-  have hs : IsOpen (Φ₀.source ∩ Φ₀ ⁻¹' W) :=
-    Φ₀.toOpenPartialHomeomorph.continuousOn.isOpen_inter_preimage Φ₀.open_source hWo
-  have hsrc (x : M) : x ∈ (Φ₀.restrOpen _ hs).source ↔ x ∈ Φ₀.source ∧ Φ₀ x ∈ W := by
-    rw [Φ₀.restrOpen_source, mem_inter_iff, mem_inter_iff, mem_preimage, and_self_left]
-  have hΦ : ⇑(Φ₀.restrOpen _ hs) = Φ₀ := Φ₀.coe_restrOpen hs
-  refine ⟨Φ₀.restrOpen _ hs, hΦ, fun x hx ↦ ((hsrc x).1 hx).1, (hsrc p).2 ⟨hp₀, hΦp ▸ hW1 1⟩,
-    fun g x hx ↦ ?_, ?_, fun x hx ↦ ?_⟩
-  · obtain ⟨hx₀, hxW⟩ := (hsrc x).1 hx
-    obtain ⟨hgx, hgΦ⟩ := hΦG₀ g x hx₀
-    rw [hsrc, hΦ, hgΦ]
-    exact ⟨⟨hgx, hWG g _ hxW⟩, rfl⟩
-  · rw [hΦ]
+  have hs := Φ₀.contMDiffOn.continuousOn.isOpen_inter_preimage Φ₀.open_source hWo
+  have hsrc (x : M) := Φ₀.mem_restrOpen_inter_preimage_source hs (x := x)
+  refine ⟨Φ₀.restrOpen _ hs, Φ₀.coe_restrOpen hs, fun x hx ↦ ((hsrc x).1 hx).1,
+    (hsrc p).2 ⟨hp₀, hΦp ▸ hW1 1⟩, Φ₀.restrOpen_inter_preimage_smul hΦG₀ hWG hs, ?_,
+    fun x hx ↦ ?_⟩
+  · rw [Φ₀.coe_restrOpen]
     exact hΦσ₀.mono fun x hx ↦ ((hsrc x).1 hx).1
   · obtain ⟨hx₀, hxW⟩ := (hsrc x).1 hx
     exact (hnd_iff x hx₀).2 (hWτ _ hxW)
@@ -461,11 +480,9 @@ private theorem exists_isOpen_mk_mem_iff_mk_one_zero_mem_target :
     ⟨_, fun _ ↦ rfl⟩
   have hιc : Continuous ι := by
     simp only [funext hι]
-    exact (BalancedProduct.contMDiff_mk_rightTranslation (I := I)
-      (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) (1 : G)).continuous.comp
-      (continuous_const.prodMk continuous_id)
+    exact (contMDiff_mk_one_zero (I := I) (F := F)).continuous
   have hιK (k : K) (v : V) : ι (k • v) = (k : G) • ι v := by
-    rw [hι, hι, ← BalancedProduct.mk_toRightTranslation_one_smul, Prod.smul_mk, smul_zero]
+    rw [hι, hι, mk_one_zero_smul]
   refine ⟨BalancedProduct.orbitProj ⁻¹'
       (Quotient.mk (orbitRel K (StrongDual ℝ 𝔪 × V)) '' (univ ×ˢ (ι ⁻¹' Φ₀.target))),
     BalancedProduct.continuous_orbitProj.isOpen_preimage _
@@ -477,7 +494,7 @@ private theorem exists_isOpen_mk_mem_iff_mk_one_zero_mem_target :
   simp only [mem_preimage, BalancedProduct.orbitProj_mk, mem_image, mem_prod, mem_univ, true_and]
   rw [← hι]
   refine ⟨fun ⟨z, hz, hz'⟩ ↦ ?_, fun hv ↦ ⟨(a, v), hv, rfl⟩⟩
-  obtain ⟨k, rfl⟩ := Quotient.exact hz'
+  obtain ⟨k, rfl⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.exact hz'))
   rw [Prod.smul_snd, hιK] at hz
   simpa using (Φ₀.toPartialEquiv.symm_map_of_intertwines (hΦG₀ (k : G)⁻¹) hz).1
 
@@ -512,19 +529,13 @@ private theorem exists_restrOpen_mk_one_zero_mem_target :
     𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
   intro Φ₀ hΦG₀
   obtain ⟨W, hWo, hWG, hW⟩ := exists_isOpen_mk_mem_iff_mk_one_zero_mem_target Φ₀ hΦG₀
-  have hs : IsOpen (Φ₀.source ∩ Φ₀ ⁻¹' W) :=
-    Φ₀.toOpenPartialHomeomorph.continuousOn.isOpen_inter_preimage Φ₀.open_source hWo
-  have hsrc (x : M) : x ∈ (Φ₀.restrOpen _ hs).source ↔ x ∈ Φ₀.source ∧ Φ₀ x ∈ W := by
-    rw [Φ₀.restrOpen_source, mem_inter_iff, mem_inter_iff, mem_preimage, and_self_left]
+  have hs := Φ₀.contMDiffOn.continuousOn.isOpen_inter_preimage Φ₀.open_source hWo
+  have hsrc (x : M) := Φ₀.mem_restrOpen_inter_preimage_source hs (x := x)
   have hΦ : ⇑(Φ₀.restrOpen _ hs) = Φ₀ := Φ₀.coe_restrOpen hs
   refine ⟨Φ₀.restrOpen _ hs, hΦ, fun x hx ↦ ((hsrc x).1 hx).1, fun x hx v hxv ↦
-    (hsrc x).2 ⟨hx, ?_⟩, fun g x hx ↦ ?_, fun g a v hy ↦ ?_⟩
+    (hsrc x).2 ⟨hx, ?_⟩, Φ₀.restrOpen_inter_preimage_smul hΦG₀ hWG hs, fun g a v hy ↦ ?_⟩
   · rw [hxv, hW, ← hxv]
     exact Φ₀.map_source hx
-  · obtain ⟨hx₀, hxW⟩ := (hsrc x).1 hx
-    obtain ⟨hgx, hgΦ⟩ := hΦG₀ g x hx₀
-    rw [hsrc, hΦ, hgΦ]
-    exact ⟨⟨hgx, hWG g _ hxW⟩, rfl⟩
   -- `[g, a, v]` is the image of a point of the source, so it lies in `W`; so does `[1, 0, v]`.
   have hy' := (Φ₀.restrOpen _ hs).right_inv hy
   rw [hΦ] at hy'

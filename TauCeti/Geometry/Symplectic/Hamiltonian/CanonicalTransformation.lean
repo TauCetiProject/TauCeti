@@ -34,9 +34,10 @@ at `φ x`:
   and for all times
   (`TauCeti.SmoothTwoForm.IsSymplecticMap.isMIntegralCurve_comp_hamiltonianVectorField`).
 
-These three statements only use the forms at `x`, so they hold at the points of a set `s` on which
-`φ` is a symplectic map (`TauCeti.SmoothTwoForm.IsSymplecticMapOn`), such as a partial
-diffeomorphism pulling `σ'` back to `σ` on its source
+The inverse-flat identity and the first two of these statements only use the forms at `x`, so they
+hold at the points of a set `s` on which `φ` is a symplectic map
+(`TauCeti.SmoothTwoForm.IsSymplecticMapOn`), such as a partial diffeomorphism pulling `σ'` back to
+`σ` on its source
 (`TauCeti.SmoothTwoForm.IsSymplecticMapOn.mfderiv_inverse_flat_comp`,
 `TauCeti.SmoothTwoForm.IsSymplecticMapOn.mfderiv_hamiltonianVectorField_comp`,
 `TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp`). For a partial diffeomorphism

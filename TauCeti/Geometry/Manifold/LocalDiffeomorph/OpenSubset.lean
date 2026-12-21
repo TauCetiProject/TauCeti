@@ -48,6 +48,9 @@ diffeomorphism onto an open subset wherever the first map lands in the source of
   property; `OpenPartialHomeomorph.mfderiv_subtypeRestr_symm_apply`: the inverse of the restriction
   has the differential of the original inverse.
 * `PartialDiffeomorph.restrOpen`: the restriction of a partial diffeomorphism to an open set.
+  Restricted to the points of its source that it sends into a set `t`, a partial diffeomorphism
+  equivariant on its invariant source stays so when `t` is invariant
+  (`PartialDiffeomorph.restrOpen_inter_preimage_smul`).
 * `PartialDiffeomorph.subtypeRestr`: the restriction of a partial diffeomorphism to a nonempty open
   subset, as a partial diffeomorphism of that subset.
 * `PartialDiffeomorph.toDiffeomorphSourceTarget`: a partial diffeomorphism as a diffeomorphism
@@ -187,6 +190,27 @@ theorem coe_restrOpen (hs : IsOpen s) : ⇑(Φ.restrOpen s hs) = Φ :=
 theorem coe_restrOpen_symm (hs : IsOpen s) :
     ⇑(Φ.restrOpen s hs).toPartialEquiv.symm = Φ.toPartialEquiv.symm :=
   (rfl)
+
+/-- A point lies in the source of the restriction of `Φ` to the points of its source that it sends
+into `t` exactly when it lies in the source of `Φ` and `Φ` sends it into `t`. -/
+theorem mem_restrOpen_inter_preimage_source {t : Set N} (hs : IsOpen (Φ.source ∩ Φ ⁻¹' t))
+    {x : M} : x ∈ (Φ.restrOpen _ hs).source ↔ x ∈ Φ.source ∧ Φ x ∈ t := by
+  rw [restrOpen_source, mem_inter_iff, mem_inter_iff, mem_preimage, and_self_left]
+
+/-- **Restricting an equivariant partial diffeomorphism to an invariant set of values.** If a
+group `G` acts on `M` and `N`, `Φ` is equivariant on its `G`-invariant source and `t` is a
+`G`-invariant subset of `N`, then the restriction of `Φ` to the points of its source that it sends
+into `t` is again equivariant on its `G`-invariant source. -/
+theorem restrOpen_inter_preimage_smul {G : Type*} [SMul G M] [SMul G N]
+    (hΦ : ∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) {t : Set N}
+    (ht : ∀ (g : G) (y), y ∈ t → g • y ∈ t) (hs : IsOpen (Φ.source ∩ Φ ⁻¹' t)) :
+    ∀ g : G, ∀ x ∈ (Φ.restrOpen _ hs).source,
+      g • x ∈ (Φ.restrOpen _ hs).source ∧ Φ.restrOpen _ hs (g • x) = g • Φ.restrOpen _ hs x := by
+  intro g x hx
+  rw [mem_restrOpen_inter_preimage_source] at hx
+  obtain ⟨hgx, hgΦ⟩ := hΦ g x hx.1
+  rw [mem_restrOpen_inter_preimage_source, coe_restrOpen, hgΦ]
+  exact ⟨⟨hgx, ht g _ hx.2⟩, rfl⟩
 
 /-- The open partial homeomorphism of a partial diffeomorphism has its source. -/
 theorem toOpenPartialHomeomorph_source :

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Data.Set.Lattice.Indexed
 public import Mathlib.Logic.Equiv.PartialEquiv
 
@@ -16,7 +18,10 @@ This file supplements `PartialEquiv.image_source_inter_eq'` and `PartialEquiv.im
 compositions `e.trans e'`, source restrictions `e.restr u`, and coordinate transitions
 `e.symm.trans e'` (with or without restriction to a subset `u` of the intermediate space). It also
 shows that if `e` intertwines a self-map of its source with a map `A`, then `e.symm` intertwines
-them in the other direction, and that two partial equivalences which agree on a subset of both
+them in the other direction. In particular, through a partial equivalence equivariant for group
+actions on its invariant source, an invariant function on the source, read in coordinates and
+extended by `0` off the target, is invariant. It also shows that two partial equivalences which
+agree on a subset of both
 sources differ there by their comparison `e₂⁻¹ ∘ e₁`, which fixes that subset pointwise. Finally,
 it defines the plaques of a partial equivalence into a product: the slices of its source on which
 the second coordinate is constant.
@@ -41,6 +46,8 @@ the second coordinate is constant.
   `f x`.
 * `PartialEquiv.symm_map_of_intertwines`: if `e` intertwines a self-map `f` of its source with a
   map `A`, then `A` preserves the target and `e.symm` intertwines `A` with `f`.
+* `PartialEquiv.indicator_target_comp_symm_smul`: if `e` is equivariant on its invariant source
+  and `f` is invariant there, the extension of `f ∘ e.symm` by `0` off the target is invariant.
 * `PartialEquiv.eqOn_symm_invFunOn`: on the target, `e.symm` is `Function.invFunOn e e.source`.
 * `PartialEquiv.subset_trans_symm_source`, `PartialEquiv.trans_symm_apply_eq_self` and
   `PartialEquiv.apply_trans_symm_apply`: if `e₁` and `e₂` agree on a subset `S` of both sources,
@@ -144,6 +151,24 @@ theorem symm_map_of_intertwines (e : PartialEquiv α β) {f : α → α} {A : β
   rw [e.right_inv hz] at hfe
   rw [← hfe]
   exact ⟨e.map_source hfs, e.left_inv hfs⟩
+
+/-- **Invariant functions extended by zero through an equivariant partial equivalence.** Let a
+group `G` act on `α` and `β`, and let `e` be equivariant on its `G`-invariant source. If `f` is
+invariant on the source of `e`, the extension of `f ∘ e.symm` by `0` off the target of `e` is
+invariant. -/
+theorem indicator_target_comp_symm_smul {G : Type*} [Group G] [MulAction G α] [MulAction G β]
+    [Zero γ] {e : PartialEquiv α β}
+    (he : ∀ g : G, ∀ x ∈ e.source, g • x ∈ e.source ∧ e (g • x) = g • e x) {f : α → γ}
+    (hf : ∀ g : G, ∀ x ∈ e.source, f (g • x) = f x) (g : G) (y : β) :
+    e.target.indicator (f ∘ e.symm) (g • y) = e.target.indicator (f ∘ e.symm) y := by
+  by_cases hy : y ∈ e.target
+  · obtain ⟨hgy, hsymm⟩ := e.symm_map_of_intertwines (he g) hy
+    rw [Set.indicator_of_mem hgy, Set.indicator_of_mem hy, Function.comp_apply,
+      Function.comp_apply, hsymm]
+    exact hf g _ (e.map_target hy)
+  · have hgy : g • y ∉ e.target := fun hgy ↦
+      hy (inv_smul_smul g y ▸ (e.symm_map_of_intertwines (he g⁻¹) hgy).1)
+    rw [Set.indicator_of_notMem hgy, Set.indicator_of_notMem hy]
 
 /-- On its target, the inverse of a partial equivalence is the inverse `Function.invFunOn` of the
 map on its source. -/
