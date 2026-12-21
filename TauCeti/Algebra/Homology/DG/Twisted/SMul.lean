@@ -15,9 +15,7 @@ equation of a continuation cocycle `ν` between twisting cocycles on finite gene
 `R`-linear in its entries, so multiplying every entry by a scalar `r ∈ R` gives a continuation
 cocycle `r • ν` (`TauCeti.ContinuationCocycle.smul_ν`). Its continuation map, with coefficients in
 any DG right module, is `r` times that of `ν`
-(`TauCeti.ContinuationCocycle.continuationHom_smul`). In particular the scalar multiple `r • refl`
-of the identity cocycle has continuation map `r • 𝟙`
-(`TauCeti.ContinuationCocycle.continuationHom_smul_refl`).
+(`TauCeti.ContinuationCocycle.continuationHom_smul`).
 
 This is the finite form of `TauCeti.RowFiniteContinuationCocycle.instSMul`: a continuation cocycle
 joined by a parametrized cocycle to `r • refl` induces multiplication by `r` up to homotopy.
@@ -31,12 +29,11 @@ joined by a parametrized cocycle to `r • refl` induces multiplication by `r` u
 ## Main results
 
 * `TauCeti.ContinuationCocycle.continuationHom_smul`: `(r • ν)_* = r • ν_*` on twisted complexes.
-* `TauCeti.ContinuationCocycle.continuationHom_smul_refl`: `(r • refl)_* = r • 𝟙`.
 -/
 
 public noncomputable section
 
-open CategoryTheory MulOpposite
+open MulOpposite
 
 namespace TauCeti
 
@@ -93,12 +90,6 @@ theorem continuationHom_smul (r : R) (ν : ContinuationCocycle mP mQ)
   -- `smul_ν` gives the scalar action on functions and `continuationMap_smul` the one on
   -- matrices; they agree definitionally, so `exact` matches where `rw` cannot.
   exact LinearMap.congr_fun (continuationMap_smul r ν.ν) _
-
-/-- The scalar multiple `r • refl` of the Kronecker continuation cocycle induces `r • 𝟙`. -/
-theorem continuationHom_smul_refl [DecidableEq P] (r : R) (hM : IsDGRightModule h ℳ dM) :
-    (r • refl h.map_one_eq_zero mP).continuationHom hM =
-      r • 𝟙 (mP.twistedCochainComplex dM hM) := by
-  rw [continuationHom_smul, continuationHom_refl]
 
 end Hom
 

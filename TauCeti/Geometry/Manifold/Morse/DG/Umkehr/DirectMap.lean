@@ -446,7 +446,8 @@ theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_s
   rw [dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuationHom hX₀ φ hX₁ h₀ h₁ hf₀
     hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' hn 𝓕]
   exact ⟨((η'.homotopy 𝓕.isDGRightModule).symm.trans
-    (Homotopy.ofEq (ContinuationCocycle.continuationHom_smul_refl r 𝓕.isDGRightModule)))⟩
+    (Homotopy.ofEq ((ContinuationCocycle.continuationHom_smul _ _ _).trans
+      (congrArg (r • ·) (ContinuationCocycle.continuationHom_refl _)))))⟩
 
 include K hε in
 /-- **The Umkehr map followed by the direct map is multiplication by a scalar in DG Morse
