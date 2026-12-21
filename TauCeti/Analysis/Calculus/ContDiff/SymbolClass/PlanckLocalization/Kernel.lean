@@ -49,10 +49,10 @@ because the profiles are. Hence, for every order `m` and moment `r`, there is a 
 
 for every type `δ ≥ 0`, every set of parameters `h ∈ (0, 1]`, every family `a` whose seminorms of
 order `m` and degree at most `r + n + 1` are bounded by `M`, and every index `p`
-(`TauCeti.exists_integrable_and_integral_norm_pow_mul_norm_fourier_planckPiece_le`). The summand
-`⟨ω_p⟩ ^ m a_p` of the Planck decomposition carries the extra factor `⟨ω_p⟩ ^ m`
-(`TauCeti.exists_integrable_and_integral_norm_pow_mul_norm_fourier_smul_planckPiece_le`). At
-`r = 0` these are uniform `L¹` bounds on the kernels, which control the quantizations of the
+(`TauCeti.exists_integrable_and_integral_norm_pow_mul_norm_fourier_planckPiece_comp_smul_le`).
+The summand `⟨ω_p⟩ ^ m a_p` of the Planck decomposition carries the extra factor `⟨ω_p⟩ ^ m`
+(`TauCeti.exists_integrable_and_integral_norm_pow_mul_norm_fourier_smul_planckPiece_comp_smul_le`).
+At `r = 0` these are uniform `L¹` bounds on the kernels, which control the quantizations of the
 pieces on unitary representations.
 
 ## References
@@ -247,7 +247,8 @@ most `r + n + 1` in `S^m_δ` over `I` are at most `M ≥ 0`. Then for every inde
 piece is integrable and
 
 `∫ ‖x‖ ^ r ‖𝓕 (a_p(h ·)) x‖ dx ≤ C M A ^ (-r)`. -/
-theorem exists_integrable_and_integral_norm_pow_mul_norm_fourier_planckPiece_le (m : ℝ) (r : ℕ) :
+theorem exists_integrable_and_integral_norm_pow_mul_norm_fourier_planckPiece_comp_smul_le (m : ℝ)
+    (r : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ ⦃δ : ℝ⦄, 0 ≤ δ → ∀ ⦃I : Set ℝ⦄, I ⊆ Ioc 0 1 → ∀ (a : ℝ → E → F),
       (∀ h ∈ I, ContDiff ℝ (r + finrank ℝ E + 1) (a h)) → ∀ ⦃M : ℝ⦄, 0 ≤ M →
       (∀ l ≤ r + finrank ℝ E + 1, semiclassicalSymbolSeminorm I δ m l a ≤ ENNReal.ofReal M) →
@@ -284,13 +285,13 @@ theorem exists_integrable_and_integral_norm_pow_mul_norm_fourier_planckPiece_le 
 /-- **Moment bounds for the kernels of the weighted Planck summands.** The summand
 `⟨ω_p⟩ ^ m a_p` of the Planck decomposition `TauCeti.hasSum_planckPiece` carries the extra
 factor `⟨ω_p⟩ ^ m`: under the hypotheses of
-`TauCeti.exists_integrable_and_integral_norm_pow_mul_norm_fourier_planckPiece_le`, with
+`TauCeti.exists_integrable_and_integral_norm_pow_mul_norm_fourier_planckPiece_comp_smul_le`, with
 `A = h ^ (δ - 1) ⟨ω_p⟩`, the moment of order `r` of the kernel of the weighted summand is
 integrable and
 
 `∫ ‖x‖ ^ r ‖𝓕 (⟨ω_p⟩ ^ m a_p(h ·)) x‖ dx ≤ C M ⟨ω_p⟩ ^ m A ^ (-r)`. -/
-theorem exists_integrable_and_integral_norm_pow_mul_norm_fourier_smul_planckPiece_le (m : ℝ)
-    (r : ℕ) :
+theorem exists_integrable_and_integral_norm_pow_mul_norm_fourier_smul_planckPiece_comp_smul_le
+    (m : ℝ) (r : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ ⦃δ : ℝ⦄, 0 ≤ δ → ∀ ⦃I : Set ℝ⦄, I ⊆ Ioc 0 1 → ∀ (a : ℝ → E → F),
       (∀ h ∈ I, ContDiff ℝ (r + finrank ℝ E + 1) (a h)) → ∀ ⦃M : ℝ⦄, 0 ≤ M →
       (∀ l ≤ r + finrank ℝ E + 1, semiclassicalSymbolSeminorm I δ m l a ≤ ENNReal.ofReal M) →
@@ -302,7 +303,8 @@ theorem exists_integrable_and_integral_norm_pow_mul_norm_fourier_smul_planckPiec
           C * M * (1 + ‖planckCenter δ p h‖ ^ 2) ^ (m / 2) /
             (h ^ (δ - 1) * √(1 + ‖planckCenter δ p h‖ ^ 2)) ^ r := by
   obtain ⟨C, hC0, hC⟩ :=
-    exists_integrable_and_integral_norm_pow_mul_norm_fourier_planckPiece_le (E := E) (F := F) m r
+    exists_integrable_and_integral_norm_pow_mul_norm_fourier_planckPiece_comp_smul_le
+      (E := E) (F := F) m r
   refine ⟨C, hC0, fun δ hδ I hI a ha M hM0 hM p h hh ↦ ?_⟩
   set c := (1 + ‖planckCenter δ p h‖ ^ 2) ^ (m / 2)
   have hc : 0 ≤ c := by positivity
