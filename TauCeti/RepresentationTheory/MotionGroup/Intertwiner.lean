@@ -35,8 +35,9 @@ Conversely, the half-turn `f ↦ f(· + π)` intertwines `T_R` and `T_{-R}`.
   from `T_R` to `T_{R'}` forces `R'² = R²`.
 * `TauCeti.MotionGroup.IsCircleRealization.translateLp_pi_apply`: the half-turn intertwines
   `T_R` and `T_{-R}`.
-* `TauCeti.MotionGroup.IsCircleRealization.exists_intertwiner_iff`: realizations of `T_R` and
-  `T_{R'}` are equivalent by a bounded operator with bounded inverse exactly when `R'² = R²`.
+* `TauCeti.MotionGroup.IsCircleRealization.exists_continuousLinearEquiv_iff`: realizations of
+  `T_R` and `T_{R'}` are equivalent by a bounded operator with bounded inverse exactly when
+  `R'² = R²`.
 
 None of the statements assumes `R` or `R'` nonzero, or the realizations unitary.
 
@@ -168,7 +169,7 @@ theorem translateLp_pi_apply (hU : IsCircleRealization R U)
 
 /-- **Equivalence classes of the circle models.** Realizations of `T_R` and `T_{R'}` are
 intertwined by a bounded operator with bounded inverse exactly when `R'² = R²`. -/
-theorem exists_intertwiner_iff (hU : IsCircleRealization R U)
+theorem exists_continuousLinearEquiv_iff (hU : IsCircleRealization R U)
     (hU' : IsCircleRealization R' U') :
     (∃ A : H ≃L[ℂ] H, ∀ g v, A (U g v) = U' g (A v)) ↔ R' ^ 2 = R ^ 2 := by
   constructor
