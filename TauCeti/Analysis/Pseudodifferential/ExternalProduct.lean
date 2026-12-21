@@ -126,13 +126,16 @@ In finite dimensions, positivity relative to the invertible `A` implies invertib
 * `TauCeti.ConicCutoff`: smooth cutoffs `ℝ → [0, 1]` vanishing on `t ≤ 1/4` and equal to `1` on
   `t ≥ 1/2`; `TauCeti.ConicCutoff.ofSmoothTransition` shows they exist.
 * `TauCeti.ConicCutoff.apply_div_add_eq_one_or`: one of `χ(a / (a + b))` and `χ(b / (a + b))` is
-  `1`.
+  `1`; for the small-cone cutoffs, `χ(a / (ε² (a + b))) + χ(b / (ε² (a + b))) ≥ 1` when
+  `0 < |ε| ≤ 1` (`TauCeti.ConicCutoff.one_le_apply_div_add_apply_div`).
 * `TauCeti.ConicCutoff.add_le_two_mul` and `TauCeti.ConicCutoff.sq_mul_add_sq_mul_le`: the
   scalar `χ(a / (a + b))² a + χ(b / (a + b))² b` lies between `(a + b) / 2` and `a + b`.
 * `TauCeti.ConicCutoff.le_abs_mul_sqrt_of_apply_ne_one` and
   `TauCeti.ConicCutoff.norm_apply_sub_one_smul_le`: where a small-cone cutoff `χ(u² / (d ε²))` is
   not `1`, `u ≤ |ε| √d`, so cutting off changes `A` with `‖A‖ ≤ C u ^ m` by at most
   `C (|ε| √d) ^ m`.
+* `TauCeti.ConicCutoff.apply_div_eq_one_of_rpow_le`: if `b ^ k ≤ D a ^ k` and `ε` is small in
+  terms of `D`, then `χ(a² / (ε² (a² + b²))) = 1`.
 * `TauCeti.HomogeneousSymbol.conicCutoffFst`, `TauCeti.HomogeneousSymbol.conicCutoffSnd`: a
   homogeneous symbol on one factor, cut off near the axis where it may be singular, as a homogeneous
   symbol on the product.
@@ -289,6 +292,29 @@ theorem norm_apply_sub_one_smul_le {G : Type*} [SeminormedAddCommGroup G] [Norme
         gcongr
         exact χ.le_abs_mul_sqrt_of_apply_ne_one hε hu hd hud h1
 
+/-- **A conic cutoff is `1` on a cone given by a power bound.** If `b ^ k ≤ D a ^ k` for some
+`k > 0`, with `a > 0`, and `|ε| (1 + D ^ (1 / k)) ≤ 1`, then `a² / (ε² (a² + b²))` is at least
+`1 / 2`, so `χ` is `1` there. -/
+theorem apply_div_eq_one_of_rpow_le {k D a b ε : ℝ} (hk : 0 < k) (hD : 0 ≤ D) (ha : 0 < a)
+    (hb : 0 ≤ b) (hab : b ^ k ≤ D * a ^ k) (hε : ε ≠ 0) (hεD : |ε| ≤ (1 + D ^ k⁻¹)⁻¹) :
+    χ (a ^ 2 / (ε ^ 2 * (a ^ 2 + b ^ 2))) = 1 := by
+  set L := D ^ k⁻¹
+  have hL : 0 ≤ L := Real.rpow_nonneg hD _
+  -- `b ≤ L a`, taking `k`-th roots.
+  have hbL : b ≤ L * a := by
+    have h : (L * a) ^ k = D * a ^ k := by
+      rw [Real.mul_rpow hL ha.le, Real.rpow_inv_rpow hD hk.ne']
+    exact (Real.rpow_le_rpow_iff hb (by positivity) hk).1 (h ▸ hab)
+  -- `ε² (1 + L)² ≤ 1`.
+  have hε1 : |ε| * (1 + L) ≤ 1 := (le_div_iff₀ (by positivity)).1 (by rwa [one_div])
+  have hε2 : ε ^ 2 * (1 + L) ^ 2 ≤ 1 := by
+    rw [← sq_abs ε, ← mul_pow]
+    exact pow_le_one₀ (by positivity) hε1
+  apply χ.apply_eq_one_of_one_div_two_le
+  rw [le_div_iff₀ (by positivity)]
+  have hb2 : b ^ 2 ≤ (L * a) ^ 2 := pow_le_pow_left₀ hb hbL 2
+  nlinarith [sq_nonneg ε, sq_nonneg a, mul_nonneg hL (sq_nonneg a)]
+
 /-- `t ↦ smoothTransition (4 t - 1)` is a conic cutoff. -/
 def ofSmoothTransition : ConicCutoff where
   toFun t := Real.smoothTransition (4 * t - 1)
@@ -315,6 +341,22 @@ theorem apply_div_add_eq_one_or {a b : ℝ} (hab : a + b ≠ 0) :
   rcases le_total (1 / 2) (a / (a + b)) with h' | h'
   · exact .inl (χ.apply_eq_one_of_one_div_two_le h')
   · exact .inr (χ.apply_eq_one_of_one_div_two_le (by linarith))
+
+/-- **Two small-cone cutoffs add up to at least `1`.** For `a + b ≠ 0` and `0 < |ε| ≤ 1`,
+`χ(a / (ε² (a + b))) + χ(b / (ε² (a + b))) ≥ 1`. This is the small-cone form of
+`apply_div_add_eq_one_or`. -/
+theorem one_le_apply_div_add_apply_div {a b ε : ℝ} (hab : a + b ≠ 0) (hε : ε ≠ 0)
+    (hε1 : |ε| ≤ 1) :
+    1 ≤ χ (a / (ε ^ 2 * (a + b))) + χ (b / (ε ^ 2 * (a + b))) := by
+  have h : a / (ε ^ 2 * (a + b)) + b / (ε ^ 2 * (a + b)) = 1 / ε ^ 2 := by
+    rw [← add_div, div_mul_cancel_right₀ hab, one_div]
+  have h1 : 1 ≤ 1 / ε ^ 2 :=
+    one_le_one_div (by positivity) (by rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg ε) hε1)
+  rcases le_total (1 / 2) (a / (ε ^ 2 * (a + b))) with h' | h'
+  · rw [χ.apply_eq_one_of_one_div_two_le h']
+    linarith [χ.nonneg (b / (ε ^ 2 * (a + b)))]
+  · rw [χ.apply_eq_one_of_one_div_two_le (t := b / _) (by linarith)]
+    linarith [χ.nonneg (a / (ε ^ 2 * (a + b)))]
 
 /-- Since `a / (a + b) + b / (a + b) = 1`, one of the two cutoffs is `1`, so the weighted sum
 `χ(a / (a + b))² a + χ(b / (a + b))² b` is at least `(a + b) / 2`. -/

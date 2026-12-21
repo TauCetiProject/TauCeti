@@ -13,10 +13,9 @@ import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 
 Pulling back a finite locally free sheaf along the identity is naturally isomorphic to the
 original sheaf. Pullback along a composite is naturally isomorphic to successive pullback. The
-pullback of the structure sheaf is the structure sheaf. These comparisons are the restrictions of
-the corresponding comparisons for all modules on a scheme. The same restriction gives the
-comparison of composite pullbacks around a commutative square. These comparisons are the data needed
-for base-change naturality of the vector-bundle equivalence.
+pullback of the structure sheaf is the structure sheaf.
+Comparison around a commutative square gives the data needed for base-change naturality
+of the vector-bundle equivalence.
 
 The construction follows the full-subcategory comparisons for invertible sheaves in
 `TauCeti/AlgebraicGeometry/LineBundle/Functoriality.lean`; finite local freeness replaces
@@ -25,7 +24,7 @@ invertibility throughout.
 
 public section
 
-open CategoryTheory Limits MonoidalCategory
+open CategoryTheory Limits MonoidalCategory Functor.OplaxMonoidal
 
 namespace TauCeti
 

@@ -32,6 +32,8 @@ valued in the closed unit ball.
 ## Main declarations
 
 * `ContinuousLinearEquiv.unitBallHomeomorph`: the rescaled homeomorphism.
+* `ContinuousLinearEquiv.exists_nonneg_unitBallHomeomorph_eq_smul`: it keeps directions, sending
+  `x` to a nonnegative multiple of `L x`.
 * `ContinuousLinearEquiv.unitBallHomeomorph_apply_of_norm_map`: for a norm-preserving `L` it is `L`
   itself.
 * `ContinuousLinearEquiv.image_unitBallHomeomorph_closedBall`,
@@ -121,6 +123,14 @@ def unitBallHomeomorph : E ≃ₜ F :=
 lemma unitBallHomeomorph_apply (x : E) :
     L.unitBallHomeomorph x = gaugeRescale (L '' closedBall 0 1) (closedBall 0 1) (L x) :=
   (rfl)
+
+/-- `ContinuousLinearEquiv.unitBallHomeomorph L` keeps directions: it sends `x` to a nonnegative
+multiple of `L x`, the ratio of the gauges of the two convex bodies at `L x`. -/
+theorem exists_nonneg_unitBallHomeomorph_eq_smul (x : E) :
+    ∃ r : ℝ, 0 ≤ r ∧ L.unitBallHomeomorph x = r • L x :=
+  ⟨gauge (L '' closedBall 0 1) (L x) / gauge (closedBall 0 1) (L x),
+    div_nonneg (gauge_nonneg _) (gauge_nonneg _),
+    by rw [unitBallHomeomorph_apply, gaugeRescale_def]⟩
 
 /-- If `L` preserves norms, it already carries the closed unit ball onto the closed unit ball, so no
 rescaling is needed: `ContinuousLinearEquiv.unitBallHomeomorph L` is `L` itself. -/

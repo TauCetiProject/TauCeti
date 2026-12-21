@@ -166,6 +166,11 @@ theorem signMatrix_eq_diagonal : signMatrix ε = diagonal fun i ↦ ((ε i : ℤ
 theorem signMatrix_one : signMatrix (1 : ι → ℤˣ) = 1 := by
   simp [signMatrix_eq_diagonal]
 
+/-- Negating the signs negates the sign matrix. -/
+@[simp]
+theorem signMatrix_neg : signMatrix (-ε) = -signMatrix ε := by
+  simp only [signMatrix_eq_diagonal, Pi.neg_apply, Units.val_neg, Int.cast_neg, diagonal_neg]
+
 variable {ε}
 
 @[simp]
@@ -493,6 +498,13 @@ def heisenbergDatum : HeisenbergDatum (ι → ℂ) where
 theorem heisenbergDatum_apply (x y : ι → ℂ) :
     heisenbergDatum ε x y =
       cexp ((star y ⬝ᵥ signMatrix ε *ᵥ x - star x ⬝ᵥ signMatrix ε *ᵥ y) / 2) := (rfl)
+
+/-- Negating the signs conjugates the Heisenberg datum: `conj β_ε(x, y) = β_{-ε}(x, y)`. -/
+theorem conj_heisenbergDatum (x y : ι → ℂ) :
+    conj (heisenbergDatum ε x y) = heisenbergDatum (-ε) x y := by
+  -- Conjugation swaps the arguments, and negating `ε` swaps the two terms of the exponent back.
+  rw [HeisenbergDatum.conj_apply, heisenbergDatum_apply, heisenbergDatum_apply, signMatrix_neg]
+  simp only [neg_mulVec, dotProduct_neg, neg_sub_neg]
 
 end HeisenbergDatum
 

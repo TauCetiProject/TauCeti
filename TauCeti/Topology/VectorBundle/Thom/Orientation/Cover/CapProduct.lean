@@ -223,8 +223,8 @@ private theorem extendXIso_hom_singularChainsRepCap_f_singularChainsRepπ (s : �
     ((((tensorLeft (Rep.of (Representation.ofLinearCharacter
       (uliftIntUnitsSign k)))).mapHomologicalComplex (ComplexShape.down ℕ)).obj
         (singularChainsRep k (TopCat.of (VectorBundleOrientationCover F E ι))
-        (ULift.{w} ℤˣ))).extendXIso (ComplexShape.embeddingDownNatAdd (finrank ℝ F))
-          (ComplexShape.embeddingDownNatAdd_f _ s)).hom.hom
+        (ULift.{w} ℤˣ))).extendXIso (ComplexShape.embeddingDownAdd (finrank ℝ F))
+          (ComplexShape.embeddingDownAdd_f _ s)).hom.hom
       ((((thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
         |>.singularChainsRepCap
         (p₀ := thomPairProj F _) (fun _ ↦ thomPairProj_smul _) (uliftIntUnitsSign k) hφ
@@ -235,8 +235,8 @@ private theorem extendXIso_hom_singularChainsRepCap_f_singularChainsRepπ (s : �
           (simplexChain σ 1))) =
       (1 : k) ⊗ₜ[k] ((HomologicalComplex.extendXIso
         ((TopCat.toSSet.obj (TopCat.of (VectorBundleOrientationCover F E ι))).chainComplex
-          (ModuleCat.of k k)) (ComplexShape.embeddingDownNatAdd (finrank ℝ F))
-            (ComplexShape.embeddingDownNatAdd_f _ s)).hom.hom
+          (ModuleCat.of k k)) (ComplexShape.embeddingDownAdd (finrank ℝ F))
+            (ComplexShape.embeddingDownAdd_f _ s)).hom.hom
         ((((thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
           |>.pushforwardCapChainMap
           (thomPairProj F _) (ModuleCat.of k k) (finrank ℝ F)
@@ -271,8 +271,8 @@ private theorem extendXIso_hom_singularChainsRepCap_f_singularChainsRepπ (s : �
   rw [singularChainsRepTwistForget₂Iso_hom_f] at hF
   have hz := congrArg (HomologicalComplex.extendXIso
     ((TopCat.toSSet.obj (TopCat.of (VectorBundleOrientationCover F E ι))).chainComplex
-      (ModuleCat.of k k)) (ComplexShape.embeddingDownNatAdd (finrank ℝ F))
-        (ComplexShape.embeddingDownNatAdd_f _ s)).hom.hom hF
+      (ModuleCat.of k k)) (ComplexShape.embeddingDownAdd (finrank ℝ F))
+        (ComplexShape.embeddingDownAdd_f _ s)).hom.hom hF
   rw [ModuleCat.hom_inv_apply] at hz
   refine (TensorProduct.lid k _).injective ?_
   -- `erw`: the carrier of the tensor product of representations is only definitionally the
@@ -302,10 +302,10 @@ theorem singularChainComplexMap_comp_thomPairTwistedChainMap
             (ModuleCat.of k k) k (ModuleCat.of k k)).iCycles (finrank ℝ F) φ)
           (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles _ _ φ) ≫
         HomologicalComplex.extendMap (coverSignChainMap F E ι hι k)
-          (ComplexShape.embeddingDownNatAdd (finrank ℝ F)) := by
+          (ComplexShape.embeddingDownAdd (finrank ℝ F)) := by
   ext m : 1
   rcases lt_or_ge m (finrank ℝ F) with hm | hm
-  · exact (HomologicalComplex.isZero_extend_embeddingDownNatAdd_X _ hm).eq_of_tgt _ _
+  · exact (HomologicalComplex.isZero_extend_embeddingDownAdd_X _ hm.not_ge).eq_of_tgt _ _
   obtain ⟨s, rfl⟩ : ∃ s, m = s + finrank ℝ F := ⟨m - finrank ℝ F, by omega⟩
   have : Epi (((thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
       |>.singularChainComplexπ (ModuleCat.of k k)).f (s + finrank ℝ F)) :=
@@ -330,11 +330,11 @@ theorem singularChainComplexMap_comp_thomPairTwistedChainMap
   -- `erw`: the inverse and forward components of the relative identification meet only after
   -- unfolding `twistedChainComplexCoefficientIso` to `HomologicalComplex.Hom.isoApp`
   erw [ModuleCat.inv_hom_apply (HomologicalComplex.Hom.isoApp _ _)]
-  rw [HomologicalComplex.mapExtendIso_hom_f _ _ _ (ComplexShape.embeddingDownNatAdd_f _ s),
+  rw [HomologicalComplex.mapExtendIso_hom_f _ _ _ (ComplexShape.embeddingDownAdd_f _ s),
     ComplexShape.Embedding.extendFunctor_map, ComplexShape.Embedding.extendFunctor_map,
-    HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownNatAdd_f _ s),
-    HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownNatAdd_f _ s),
-    HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownNatAdd_f _ s)]
+    HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownAdd_f _ s),
+    HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownAdd_f _ s),
+    HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownAdd_f _ s)]
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_inv_apply]
   congr 1
   rw [Functor.mapHomologicalComplex_map_f, Rep.coinvariantsTensor_obj_map_coinvariantsTensorMk,

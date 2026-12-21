@@ -76,21 +76,21 @@ identifies `H¹(G(p), 𝔽_p)` with `H¹(G, 𝔽_p)`. -/
 noncomputable def inflH1MaximalProP :
     cohomFp p (maximalProPQuotient p G) 1 ≃ₗ[ZMod p] cohomFp p G 1 :=
   LinearEquiv.ofBijective
-    (cohomFpMap p (Subgroup.quotientMkContinuousMonoidHom (proPKernel p G)) 1).hom.toLinearMap <| by
+    (cohomFpMap p (QuotientTopGroup.mk (proPKernel p G)) 1).hom.toLinearMap <| by
     -- Read through the identifications of `H¹` with continuous characters, the map is the
     -- pullback of characters along the quotient map, which the universal property makes bijective.
-    have h : ⇑(cohomFpMap p (Subgroup.quotientMkContinuousMonoidHom (proPKernel p G))
+    have h : ⇑(cohomFpMap p (QuotientTopGroup.mk (proPKernel p G))
       1).hom.toLinearMap =
         (cohomFpLinearEquivContinuousZModDual p G).symm ∘
-          (Subgroup.quotientMkContinuousMonoidHom (proPKernel p G)).continuousZModDualMap (n := p) ∘
+          (QuotientTopGroup.mk (proPKernel p G)).continuousZModDualMap (n := p) ∘
             cohomFpLinearEquivContinuousZModDual p (maximalProPQuotient p G) :=
       funext fun x ↦ (LinearEquiv.eq_symm_apply _).2
         (cohomFpLinearEquivContinuousZModDual_cohomFpMap p _ x)
-    have hq : Subgroup.quotientMkContinuousMonoidHom (proPKernel p G) =
+    have hq : QuotientTopGroup.mk (proPKernel p G) =
         (⟨maximalProPQuotient.mk p G, maximalProPQuotient.continuous_mk p G⟩ :
           G →ₜ* maximalProPQuotient p G) := by
       ext x
-      exact (Subgroup.quotientMkContinuousMonoidHom_apply (proPKernel p G) x).trans
+      exact (QuotientTopGroup.mk_apply (proPKernel p G) x).trans
         (maximalProPQuotient.mk_apply p G x).symm
     rw [h, hq]
     exact (cohomFpLinearEquivContinuousZModDual p G).symm.bijective.comp
@@ -102,7 +102,7 @@ omit [CompactSpace G] [TotallyDisconnectedSpace G] in
 @[simp]
 theorem inflH1MaximalProP_apply (x : cohomFp p (maximalProPQuotient p G) 1) :
     inflH1MaximalProP p G x =
-      cohomFpMap p (Subgroup.quotientMkContinuousMonoidHom (proPKernel p G)) 1 x :=
+      cohomFpMap p (QuotientTopGroup.mk (proPKernel p G)) 1 x :=
   LinearEquiv.ofBijective_apply _ x
 
 omit [CompactSpace G] [TotallyDisconnectedSpace G] in
@@ -121,7 +121,7 @@ omit [Fact p.Prime] in
 `H²(G(p), 𝔽_p) → H²(G, 𝔽_p)` is injective. -/
 theorem inflH2MaximalProP_injective :
     Function.Injective
-      (cohomFpMap p (Subgroup.quotientMkContinuousMonoidHom (proPKernel p G)) 2) := by
+      (cohomFpMap p (QuotientTopGroup.mk (proPKernel p G)) 2) := by
   -- Transport to the explicit models and apply `explicitInfl2_proPKernel_injective`.
   let R : Subgroup G := proPKernel p G
   -- The explicit models need actions on `ZMod p`; the trivial ones are installed for the proof.
@@ -161,11 +161,11 @@ since degree-one inflation is bijective and inflation commutes with the cup prod
 theorem inflH2MaximalProP_surjective_of_map₂_cupFp_eq_top
     (h : Submodule.map₂ (cupFp p G) ⊤ ⊤ = ⊤) :
     Function.Surjective
-      (cohomFpMap p (Subgroup.quotientMkContinuousMonoidHom (proPKernel p G)) 2) := by
+      (cohomFpMap p (QuotientTopGroup.mk (proPKernel p G)) 2) := by
   have hle : Submodule.map₂ (cupFp p G) ⊤ ⊤ ≤
       LinearMap.range
         (cohomFpMap p
-          (Subgroup.quotientMkContinuousMonoidHom (proPKernel p G)) 2).hom.toLinearMap := by
+          (QuotientTopGroup.mk (proPKernel p G)) 2).hom.toLinearMap := by
     rw [Submodule.map₂_le]
     rintro a - b -
     obtain ⟨a, rfl⟩ := (inflH1MaximalProP p G).surjective a

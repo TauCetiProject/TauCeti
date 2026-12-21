@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.MinimalGenus
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.HolomorphicSphere
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Map
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Projectivization
 import TauCeti.Topology.Algebra.Projectivization.Homotopy
 
@@ -24,7 +26,9 @@ any two of them are homotopic
 the Riemann sphere to the same class of `H₂(CPⁿ⁺¹; ℤ)`
 (`TauCeti.ComplexProjectiveSpace.mapFundamentalClass_eq_of_eq_map`): every line lies in the line
 class `L`, the class of the coordinate line `TauCeti.ComplexProjectiveSpace.coordinateLine`, which
-is itself a line (`TauCeti.ComplexProjectiveSpace.exists_eq_map_coordinateLine`).
+is itself a line (`TauCeti.ComplexProjectiveSpace.exists_eq_map_coordinateLine`). This file names
+that class `TauCeti.ComplexProjectiveSpace.lineHomologyClass`, the class of the line of every
+injective linear map (`TauCeti.ComplexProjectiveSpace.mapFundamentalClass_line`).
 
 Through these identifications a line is the map `Projectivization.map A` of projective spaces, and
 any two such maps are homotopic (`Projectivization.homotopic_of_forall_eq_map`): a path in the
@@ -41,6 +45,9 @@ line.
 * `TauCeti.ComplexProjectiveSpace.mapFundamentalClass_eq_of_eq_map`: any two lines of `CPⁿ⁺¹`
   have the same class.
 * `TauCeti.ComplexProjectiveSpace.exists_eq_map_coordinateLine`: the coordinate line is a line.
+* `TauCeti.ComplexProjectiveSpace.lineHomologyClass`: the line class `L ∈ H₂(CPⁿ⁺¹; ℤ)`, the class
+  of the coordinate line.
+* `TauCeti.ComplexProjectiveSpace.mapFundamentalClass_line`: every line has the line class.
 
 ## References
 
@@ -123,5 +130,31 @@ theorem exists_eq_map_coordinateLine :
     (contMDiff_coordinateLine.mdifferentiable (by decide)))).1 (harea _ coordinateLine_infty ?_)
   rw [← mk_lineSquare_eq_map]
   exact sphereIntegral_fubiniStudyForm_lineSquare
+
+variable (n) in
+/-- **The line class** `L ∈ H₂(CPⁿ⁺¹; ℤ)`: the image of the fundamental class of the Riemann
+sphere, with its complex orientation, under the coordinate line
+`TauCeti.ComplexProjectiveSpace.coordinateLine`. Every line has this class
+(`TauCeti.ComplexProjectiveSpace.mapFundamentalClass_line`). -/
+noncomputable def lineHomologyClass : secondHomology (ComplexProjectiveSpace (n + 1)) :=
+  (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass Complex.finrank_real_complex
+    (coordinateLine n)
+
+variable (n) in
+/-- Unfolding `TauCeti.ComplexProjectiveSpace.lineHomologyClass`. -/
+theorem lineHomologyClass_def :
+    lineHomologyClass n = (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+      Complex.finrank_real_complex (coordinateLine n) :=
+  (rfl)
+
+/-- **Every line of `CPⁿ⁺¹` has the line class**: the line of an injective linear map
+`A : ℂ² → ℂⁿ⁺²` is homotopic to the coordinate line. -/
+@[simp]
+theorem mapFundamentalClass_line {A : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ} (hA : Injective A) :
+    (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass Complex.finrank_real_complex
+        (line A hA) =
+      lineHomologyClass n := by
+  obtain ⟨B, hB, hcoord⟩ := exists_eq_map_coordinateLine (n := n)
+  exact mapFundamentalClass_eq_of_eq_map hA hB (homeomorphProjectivization_line hA) hcoord
 
 end TauCeti.ComplexProjectiveSpace

@@ -711,7 +711,7 @@ theorem infl_comp_universeCast_hom (N : Subgroup G) [N.Normal] (X : TopRep.{max 
     infl.{u, v, max v w} N X n ≫ (universeCast.{w} X n).hom =
       (universeCast.{w} (TopRep.quotientToInvariants X N) n).hom ≫ infl.{u, v, w} N X n := by
   rw [infl_def, infl_def]
-  exact map_comp_universeCast_hom.{w} (Subgroup.quotientMkContinuousMonoidHom N) _ n
+  exact map_comp_universeCast_hom.{w} (QuotientTopGroup.mk N) _ n
 
 /-- Inflation commutes with the inverse of `universeCast`. -/
 @[reassoc]

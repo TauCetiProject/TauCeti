@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Category.CommAlgCat.BaseChange
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Henselization.IndEtale
 
 /-!
@@ -45,12 +45,7 @@ example :
   infer_instance
 
 -- The preceding change of base is not flat.
-example : ¬ Module.Flat ℤ (ZMod 5) := by
-  intro _
-  have h := Module.Flat.isSMulRegular_of_nonZeroDivisors (M := ZMod 5)
-    (mem_nonZeroDivisors_of_ne_zero (by decide : (5 : ℤ) ≠ 0))
-  have hn : (1 : ZMod 5) ≠ 0 := by decide
-  exact hn (h (show (5 : ℤ) • (1 : ZMod 5) = (5 : ℤ) • 0 by decide))
+example : ¬ Module.Flat ℤ (ZMod 5) := not_flat_int_zmod (by decide)
 
 -- The zero ring is allowed as a new base, and as the original ring.
 example (R : Type u) [CommRing R] (I : Ideal R) :

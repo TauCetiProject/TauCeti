@@ -23,7 +23,7 @@ finite index such that `φ` restricts to `ψ : V → U`, and suppose that `φ` i
 for every `x ∈ Hⁿ(U, 𝔽₂)` (`OpenSubgroup.trivialF2Map_evensNorm`). The main case is inflation:
 for a normal subgroup `N ≤ U`, the quotient map `G → G ⧸ N` identifies `G ⧸ U` with the cosets of
 the image of `U`, so inflating the norm from `G ⧸ N` is the norm of the inflated class
-(`OpenSubgroup.trivialF2Map_quotientMkContinuousMonoidHom_evensNorm`). No closedness of `N` is
+(`OpenSubgroup.trivialF2Map_quotientTopGroupMk_evensNorm`). No closedness of `N` is
 needed.
 
 The same holds for the norm in characteristic two with coefficients in a discrete commutative ring
@@ -44,7 +44,7 @@ product along the original one.
 ## Main results
 
 * `OpenSubgroup.trivialF2Map_evensNorm`: the Evens norm is natural in the group.
-* `OpenSubgroup.trivialF2Map_quotientMkContinuousMonoidHom_evensNorm`: the Evens norm commutes
+* `OpenSubgroup.trivialF2Map_quotientTopGroupMk_evensNorm`: the Evens norm commutes
   with inflation.
 * `OpenSubgroup.map_evensNormCharTwo`: the Evens norm in characteristic two is natural in the
   group and in the coefficient ring.
@@ -336,11 +336,11 @@ variable [U.toSubgroup.FiniteIndex] [CompactSpace U.toSubgroup] [Fintype (G ⧸ 
 inflating to `G` the norm from the image `U / N` of `U` in `G ⧸ N` gives the norm from `U` of the
 inflated class: `infl (N_{U/N}^{G/N} x) = N_U^G (infl x)`, after transporting the degree along
 `[G ⧸ N : U / N] = [G : U]`. -/
-theorem trivialF2Map_quotientMkContinuousMonoidHom_evensNorm {N : Subgroup G} [N.Normal]
+theorem trivialF2Map_quotientTopGroupMk_evensNorm {N : Subgroup G} [N.Normal]
     (hNU : N ≤ U.toSubgroup)
     [Fintype ((G ⧸ N) ⧸ (Subgroup.quotientOpenSubgroup N U).toSubgroup)] {n : ℕ}
     (x : continuousCohomology n (trivialF2 (Subgroup.quotientOpenSubgroup N U).toSubgroup)) :
-    trivialF2Map (Subgroup.quotientMkContinuousMonoidHom N)
+    trivialF2Map (QuotientTopGroup.mk N)
         (Fintype.card ((G ⧸ N) ⧸ (Subgroup.quotientOpenSubgroup N U).toSubgroup) * n)
         ((Subgroup.quotientOpenSubgroup N U).evensNorm x) =
       (ContinuousCohomology.degreeCast (trivialF2 G)
@@ -350,14 +350,14 @@ theorem trivialF2Map_quotientMkContinuousMonoidHom_evensNorm {N : Subgroup G} [N
         (U.evensNorm (trivialF2Map ⟨Subgroup.quotientOpenSubgroupMap N U,
           Subgroup.continuous_quotientOpenSubgroupMap N U⟩ n x)) :=
   trivialF2Map_evensNorm (U := Subgroup.quotientOpenSubgroup N U) (V := U)
-    (Subgroup.quotientMkContinuousMonoidHom N)
+    (QuotientTopGroup.mk N)
     ⟨Subgroup.quotientOpenSubgroupMap N U, Subgroup.continuous_quotientOpenSubgroupMap N U⟩
     (fun u ↦ (Subgroup.coe_quotientOpenSubgroupMap N U u).trans
-      (Subgroup.quotientMkContinuousMonoidHom_apply N u).symm)
+      (QuotientTopGroup.mk_apply N u).symm)
     (e := (QuotientGroup.quotientEquivQuotientMapOfLE hNU).trans
       (Subgroup.quotientEquivOfEq (Subgroup.toSubgroup_quotientOpenSubgroup N U).symm))
     (fun g ↦ by
       rw [Equiv.trans_apply, QuotientGroup.quotientEquivQuotientMapOfLE_mk,
-        Subgroup.quotientEquivOfEq_mk, Subgroup.quotientMkContinuousMonoidHom_apply]) x
+        Subgroup.quotientEquivOfEq_mk, QuotientTopGroup.mk_apply]) x
 
 end OpenSubgroup

@@ -5,11 +5,15 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Congr
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Normed.Operator.Bilinear
+public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+import Mathlib.Topology.MetricSpace.Algebra
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Uniform derivative convergence after composition
@@ -19,7 +23,9 @@ map whose derivative is bounded on the set in question. A right inverse gives th
 as limiting derivative. Uniform convergence of the derivatives also survives multiplication
 by a fixed scalar function bounded with bounded derivative on the set, provided the values also
 converge uniformly, by the product rule (`TendstoUniformlyOn.fderiv_smul`). No completeness is
-required.
+required. On an open subset of a locally compact space, multiplication by a fixed `C¹` scalar
+function therefore preserves locally uniform convergence of values and derivatives together
+(`TendstoLocallyUniformlyOn.smul_and_fderiv_smul_of_contDiffOn`).
 
 ## References
 
@@ -114,6 +120,36 @@ theorem TendstoUniformlyOn.fderiv_smul
         exact add_le_add_left
           (norm_smul_le (c x) (fderiv 𝕜 (fseq k) x - fderiv 𝕜 f x)) _
     _ < ε := by linarith [half_lt_self hε, h₂, h₃, h₄]
+
+/-- If differentiable maps and their derivatives converge locally uniformly on an open set `U` of a
+locally compact space, then after multiplying by a fixed scalar function `c`, `C¹` on `U`, the
+values and the derivatives still converge locally uniformly, to `c • f` and its derivative. -/
+theorem TendstoLocallyUniformlyOn.smul_and_fderiv_smul_of_contDiffOn
+    {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [LocallyCompactSpace E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {ι : Type*} {l : Filter ι} {U : Set E} {f : E → F} {fseq : ι → E → F} {c : E → 𝕜}
+    (h : TendstoLocallyUniformlyOn fseq f l U)
+    (hd : TendstoLocallyUniformlyOn (fun k ↦ fderiv 𝕜 (fseq k)) (fderiv 𝕜 f) l U)
+    (hU : IsOpen U) (hc : ContDiffOn 𝕜 1 c U) (hf : DifferentiableOn 𝕜 f U)
+    (hs : ∀ᶠ k in l, DifferentiableOn 𝕜 (fseq k) U) :
+    TendstoLocallyUniformlyOn (fun k x ↦ c x • fseq k x) (fun x ↦ c x • f x) l U ∧
+      TendstoLocallyUniformlyOn (fun k ↦ fderiv 𝕜 fun x ↦ c x • fseq k x)
+        (fderiv 𝕜 fun x ↦ c x • f x) l U := by
+  have hd' {g : E → F} (hg : DifferentiableOn 𝕜 g U) {x : E} (hx : x ∈ U) :
+      DifferentiableAt 𝕜 g x :=
+    hg.differentiableAt (hU.mem_nhds hx)
+  refine ⟨(TauCeti.tendstoLocallyUniformly_const c).tendstoLocallyUniformlyOn.smul₀ h
+    hc.continuousOn hf.continuousOn, ?_⟩
+  rw [tendstoLocallyUniformlyOn_iff_forall_isCompact hU] at h hd ⊢
+  intro K hKU hK
+  obtain ⟨B₀, hB₀⟩ := hK.exists_bound_of_continuousOn (hc.continuousOn.mono hKU)
+  obtain ⟨B₁, hB₁⟩ := hK.exists_bound_of_continuousOn
+    ((hc.continuousOn_fderiv_of_isOpen hU le_rfl).mono hKU)
+  exact (h K hKU hK).fderiv_smul (hd K hKU hK)
+    (fun x hx ↦ ((hc.differentiableOn one_ne_zero).differentiableAt (hU.mem_nhds (hKU hx))))
+    (fun x hx ↦ hd' hf (hKU hx)) (hs.mono fun k hk x hx ↦ hd' hk (hKU hx)) (B := max B₀ B₁)
+    fun x hx ↦ ⟨(hB₀ x hx).trans (le_max_left _ _), (hB₁ x hx).trans (le_max_right _ _)⟩
 
 /-- Composing with a right inverse makes the composite derivatives converge uniformly
 to the identity when the derivative of the right inverse is bounded. -/
