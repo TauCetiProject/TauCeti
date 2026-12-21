@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
+public import Mathlib.Algebra.Module.TransferInstance
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 
 /-!
 # Ext with an action on the source
 
 An action of a semiring on the source through its opposite endomorphism ring acts by
-precomposition on Ext. The resulting module is covariant in the target.
+precomposition on Ext. The resulting module is covariant in the target. Its source action
+commutes with postcomposition by target endomorphisms and with the ordinary base-ring action. The explicit
+`targetModule` and `baseModule` structures retain these other actions on the same carrier, so
+Ext can serve as a bimodule without discarding its source action.
 -/
 
 public noncomputable section
@@ -131,6 +135,73 @@ theorem toExt_linearEquivOfCompat {V : Type*} [AddCommGroup V] [Module A V] (e :
       e (a • x) = (Ext.mk₀ (ρ a).unop.asHom).comp (e x) (zero_add n)) (x : V) :
     toExt ρ (linearEquivOfCompat ρ e he x) = e x :=
   (toExt ρ).apply_symm_apply _
+
+section TargetAction
+
+variable {B : Type*} [Semiring B] (σ : B →+* End Y)
+
+/-- The target action on Ext, transported to the carrier with a source action. It is explicit
+because the source and target actions can have the same scalar ring. -/
+@[instance_reducible]
+def targetModule : Module B (ExtWithSourceAction ρ Y n) := by
+  letI : Module B (Ext X Y n) := Module.compHom _ σ
+  exact (toExt ρ).module B
+
+/-- The transported target action is Yoneda postcomposition. -/
+@[simp]
+theorem toExt_target_smul (b : B) (x : ExtWithSourceAction ρ Y n) :
+    letI := targetModule (Y := Y) (n := n) ρ σ
+    toExt ρ (b • x) = (toExt ρ x).comp (Ext.mk₀ (σ b).asHom) (add_zero n) :=
+  (rfl)
+
+/-- Actions on the source and target of Ext commute. -/
+theorem targetSMulCommClass :
+    letI := targetModule (Y := Y) (n := n) ρ σ
+    SMulCommClass A B (ExtWithSourceAction ρ Y n) := by
+  let := targetModule (Y := Y) (n := n) ρ σ
+  refine ⟨fun a b x ↦ (toExt ρ).injective ?_⟩
+  simp only [toExt_smul, toExt_target_smul, Ext.comp_assoc_of_third_deg_zero]
+
+end TargetAction
+
+section BaseAction
+
+variable (R : Type*) [CommRing R] [Linear R C]
+
+/-- The ordinary base-ring action on Ext, transported to the carrier with a source action.
+It is explicit to distinguish it from the specified source action. -/
+@[instance_reducible]
+def baseModule : Module R (ExtWithSourceAction ρ Y n) :=
+  (toExt ρ).module R
+
+/-- Forgetting the source action preserves the transported base-ring scalar multiplication. -/
+@[simp]
+theorem toExt_base_smul (r : R) (x : ExtWithSourceAction ρ Y n) :
+    letI := baseModule (Y := Y) (n := n) ρ R
+    toExt ρ (r • x) = r • toExt ρ x :=
+  (rfl)
+
+/-- Forgetting the source action as a linear equivalence for the ordinary base-ring action. -/
+def toExtBaseLinearEquiv :
+    letI := baseModule (Y := Y) (n := n) ρ R
+    ExtWithSourceAction ρ Y n ≃ₗ[R] Ext X Y n := by
+  letI := baseModule (Y := Y) (n := n) ρ R
+  exact { toExt ρ with map_smul' := toExt_base_smul ρ R }
+
+/-- The base-linear forgetful equivalence preserves the extension class. -/
+@[simp]
+theorem toExtBaseLinearEquiv_apply (x : ExtWithSourceAction ρ Y n) :
+    toExtBaseLinearEquiv ρ R x = toExt ρ x := (rfl)
+
+/-- The source action commutes with the ordinary base-ring action on Ext. -/
+theorem baseSMulCommClass :
+    letI := baseModule (Y := Y) (n := n) ρ R
+    SMulCommClass A R (ExtWithSourceAction ρ Y n) := by
+  let := baseModule (Y := Y) (n := n) ρ R
+  refine ⟨fun a r x ↦ (toExt ρ).injective ?_⟩
+  simp only [toExt_smul, toExt_base_smul, Ext.comp_smul]
+
+end BaseAction
 
 end ExtWithSourceAction
 

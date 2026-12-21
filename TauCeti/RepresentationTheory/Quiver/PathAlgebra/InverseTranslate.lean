@@ -26,7 +26,9 @@ where `Tr (D(kQ))` is the Auslander–Reiten transpose of the resolution
 Without a choice of resolution, `τ⁻ M ≃ Ext¹_{kQ}(D(kQ), kQ) ⊗_{kQ} M`, where `kQ` acts on the
 right of `Ext¹_{kQ}(D(kQ), kQ)` through right multiplication on the regular module
 (`TauCeti.PathAlgebra.nonempty_linearEquiv_arInverseTranslate_regularExtTensor`).
-These are `k`-linear equivalences constructed for each `M` separately. They are a step towards the
+The resolution-free equivalence is left `kQ`-linear, using the source action on Ext dual to
+left multiplication on the right regular module. The transpose comparison is `k`-linear.
+Both are constructed for each `M` separately. They are a step towards the
 hereditary description `τ⁻ ≅ Ext¹_{kQ}(D(kQ), kQ) ⊗_{kQ} -` of the inverse translate as a functor,
 through which the preprojective algebra of `Q` is the tensor algebra of the bimodule
 `Ext¹_{kQ}(D(kQ), kQ)`.
@@ -46,7 +48,7 @@ public section
 namespace TauCeti.PathAlgebra
 
 open CategoryTheory CategoryTheory.Abelian ModuleCat
-open scoped ModuleCat.Algebra
+open scoped ModuleCat.Algebra ModuleCat.SourceActionExt
 
 universe u v w t
 
@@ -74,15 +76,15 @@ theorem exists_forall_nonempty_linearEquiv_arInverseTranslate_balancedTensorProd
 open scoped ModuleCat.LeftRegularExt in
 /-- **The inverse Auslander–Reiten translate of a path algebra is tensoring with
 `Ext¹_{kQ}(D(kQ), kQ)`.** For a quiver `Q` with finitely many paths and a field `k`, the inverse
-translate `τ⁻ M` of every finitely generated `kQ`-module `M` is `k`-linearly equivalent to
-`Ext¹_{kQ}(D(kQ), kQ) ⊗_{kQ} M`, where `kQ` acts on the right of `Ext¹_{kQ}(D(kQ), kQ)` through
-right multiplication on the regular module. -/
+translate `τ⁻ M` of every finitely generated `kQ`-module `M` is left `kQ`-linearly equivalent to
+`Ext¹_{kQ}(D(kQ), kQ) ⊗_{kQ} M`. The left source action is dual to left multiplication on the
+right regular module, and the right coefficient action is right multiplication. -/
 theorem nonempty_linearEquiv_arInverseTranslate_regularExtTensor
     (M : ModuleCat.{max u v w t} (pathAlgebra k Q)) [Module.Finite (pathAlgebra k Q) M] :
-    Nonempty (ModuleCat.arInverseTranslate.{u, max u v w, max u v w t} k k M ≃ₗ[k]
+    Nonempty (ModuleCat.arInverseTranslate.{u, max u v w, max u v w t} k k M ≃ₗ[pathAlgebra k Q]
       BalancedTensorProduct k (pathAlgebra k Q)
-        (Ext (ModuleCat.matlisDualOpObj k k
-            (ModuleCat.of (pathAlgebra k Q)ᵐᵒᵖ (ULift.{max u v w t} (pathAlgebra k Q))))
+        (Abelian.ExtWithSourceAction
+          (matlisDualRightRegularEnd.{max u v w t, u, u, max u v w} k k)
           (ModuleCat.of (pathAlgebra k Q) (ULift.{max u v w t} (pathAlgebra k Q))) 1) M) := by
   have (N : ModuleCat.{max u v w t} (pathAlgebra k Q)) : HasProjectiveDimensionLE N 1 :=
     hasProjectiveDimensionLT_two_pathAlgebra N
