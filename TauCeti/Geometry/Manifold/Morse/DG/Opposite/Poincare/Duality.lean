@@ -98,6 +98,23 @@ variable (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(
   (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
     (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
 
+/-- **The Barraud–Cornea cocycle of the backward chain system** has, between critical points of
+`-f`, the entries of the Barraud–Cornea cochain cocycle between the same points, read as critical
+points of `f`. -/
+theorem barraudCorneaCocycle_negMorseTwistingChainSystem_m (x y : criticalPoints 𝓘(ℝ, E) (-f)) :
+    ((hX.neg hf).barraudCorneaCocycle hf.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc) (hX.negMorseTwistingChainSystem hf hc S)).m
+        x y =
+      (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).m (Set.equivOfEq criticalPoints_neg x)
+        (Set.equivOfEq criticalPoints_neg y) := by
+  rw [hX.barraudCorneaCocycle_negMorseTwistingChainSystem hf hdense hθ hc S,
+    TwistingCocycle.regrade_m, barraudCorneaCochainCocycle_def, TwistingCocycle.map_m,
+    hX.barraudCorneaCocycle_negTwistingChainSystem_m hf hdense hθ hc S x y]
+
 /-- **Chain-level Poincaré duality for DG Morse homology.** For a twisting chain system `S` on the
 trajectory spaces of `X`, graded by the Morse index of `f`, and a DG local system `𝓕`, the DG Morse
 complex of `-f` of the backward reading `negMorseTwistingChainSystem S` is isomorphic to the DG
