@@ -50,6 +50,7 @@ here.
 * `TauCeti.HyperbolicBasis.isHermitian`: a matrix with a hyperbolic basis is hermitian.
 * `Fin.floorPairIncl_injective`, `Fin.mem_range_floorPairIncl`: `a.floorPairIncl` enumerates the
   indices of `V_a` without repetition.
+* `Fin.extend_floorPairIncl`: extension by zero along `a.floorPairIncl`, coordinate by coordinate.
 * `Matrix.splitGram_submatrix_floorPairIncl`: in the order `a.floorPairIncl`, the split form on
   `V_a` is a hyperbolic plane plus the form on `V_{a+1}`.
 
@@ -428,6 +429,35 @@ theorem floorPairIncl_injective (a : Fin ϱ) : Injective (a.floorPairIncl (μ :=
 theorem mem_range_floorPairIncl (a : Fin ϱ) (i : SplitIndex ϱ μ) :
     i ∈ Set.range a.floorPairIncl ↔ (a : ℕ) ≤ splitFloor i := by
   rcases i with c | j | c <;> simp [floorPairIncl, Fin.ext_iff] <;> omega
+
+/-- Extension by zero along `a.floorPairIncl`: the coordinate at `e*_a`, the extension of the
+coordinates of `V_{a+1}`, and the coordinate at `e_a`. -/
+theorem extend_floorPairIncl {A : Type*} [Semiring A] [DecidableEq μ] (a : Fin ϱ)
+    (x : SplitIndex 1 {i : SplitIndex ϱ μ // (a : ℕ) + 1 ≤ splitFloor i} → A) :
+    Function.extend a.floorPairIncl x 0 = x (.inr (.inr 0)) • Pi.single (.inr (.inr a)) 1 +
+      Function.extend Subtype.val (fun i ↦ x (.inr (.inl i))) 0 +
+        x (.inl 0) • Pi.single (.inl a) 1 := by
+  ext i
+  by_cases hi : i ∈ Set.range a.floorPairIncl
+  · obtain ⟨k, rfl⟩ := hi
+    rw [a.floorPairIncl_injective.extend_apply]
+    rcases k with c | ⟨j, hj⟩ | c
+    · rw [Subsingleton.elim c 0]
+      simp
+    · rw [floorPairIncl_inr_inl, Pi.add_apply, Pi.add_apply,
+        Subtype.val_injective.extend_apply _ _ ⟨j, hj⟩]
+      have h1 : (Pi.single (.inr (.inr a)) 1 : SplitIndex ϱ μ → A) j = 0 :=
+        Pi.single_eq_of_ne (by rintro rfl; simp at hj) _
+      have h2 : (Pi.single (.inl a) 1 : SplitIndex ϱ μ → A) j = 0 :=
+        Pi.single_eq_of_ne (by rintro rfl; simp at hj) _
+      simp [h1, h2]
+    · rw [Subsingleton.elim c 0]
+      simp
+  · rw [Function.extend_apply' _ _ _ hi]
+    rw [mem_range_floorPairIncl] at hi
+    rw [Pi.add_apply, Pi.add_apply,
+      Function.extend_val_apply' (p := fun j ↦ (a : ℕ) + 1 ≤ splitFloor j) (by omega)]
+    rcases i with c | j | c <;> simp_all [Pi.single_apply, Fin.ext_iff] <;> omega
 
 end Fin
 
