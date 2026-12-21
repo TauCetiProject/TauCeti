@@ -80,6 +80,8 @@ and so on).
 * `Subgroup.norm_quotientMean_le`: a mean of a function bounded in norm by `C` is bounded by `C`.
 * `Subgroup.quotientMean_comp_mul_left`: for `F` invariant under `H`, the mean of `x ↦ F (a x)` is
   the mean of `F`.
+* `Subgroup.continuous_uncurry_apply_out`: for `F` continuous on `X × G` and invariant under `H` in
+  its second variable, `(x, q) ↦ F x q.out` is continuous on `X × G ⧸ H`.
 * `Subgroup.continuous_quotientMean`: for `F` continuous on `X × G` and invariant under `H` in its
   second variable, `x ↦ mean of F x` is continuous.
 * `Subgroup.hasSum_quotientMean`: means of continuous invariant functions dominated by a summable
@@ -428,6 +430,23 @@ theorem quotientMean_comp_mul_left {F : G → E} (hF : ∀ x, ∀ h ∈ H, F (x 
   induction q using QuotientGroup.induction_on with | H x => ?_
   rw [QuotientGroup.liftPeriodic_mk, ← QuotientGroup.mk_mul, QuotientGroup.liftPeriodic_mk]
 
+omit [H.Normal] [CompactSpace (G ⧸ H)] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- **Representatives with a parameter.** If `F` is continuous on `X × G` and each `F x` is
+invariant under right multiplication by `H`, then `(x, q) ↦ F x q.out` is continuous on
+`X × G ⧸ H`. -/
+@[to_additive /-- **Representatives with a parameter.** If `F` is continuous on `X × G` and each
+`F x` is invariant under addition of elements of `H`, then `(x, q) ↦ F x q.out` is continuous on
+`X × G ⧸ H`. -/]
+theorem continuous_uncurry_apply_out {X α : Type*} [TopologicalSpace X] [TopologicalSpace α]
+    {F : X → G → α} (hF : ∀ x g, ∀ h ∈ H, F x (g * h) = F x g)
+    (hc : Continuous (Function.uncurry F)) :
+    Continuous fun p : X × G ⧸ H ↦ F p.1 p.2.out := by
+  rw [← (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk).continuous_comp_iff]
+  refine hc.congr fun ⟨x, g⟩ ↦ ?_
+  simp only [Function.comp_apply, Prod.map_apply, id_eq, Function.uncurry_apply_pair,
+    QuotientGroup.apply_out_mk (hF x)]
+
 omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
 /-- **Continuity of a mean depending on a parameter.** If `F` is continuous on `X × G` and each
 `F x` is invariant under right multiplication by `H`, then the mean over `G ⧸ H` of `F x` is
@@ -440,16 +459,9 @@ theorem continuous_quotientMean {X : Type*} [TopologicalSpace X] {F : X → G �
     Continuous fun x ↦ H.quotientMean (F x) := by
   let : MeasurableSpace (G ⧸ H) := borel _
   have : BorelSpace (G ⧸ H) := ⟨rfl⟩
-  -- the integrand descends to a continuous function on `X × G ⧸ H`
-  let Φ : X × G ⧸ H → E := fun q ↦ QuotientGroup.liftPeriodic H (F q.1) (hF q.1) q.2
-  have hΦ : Continuous Φ := by
-    rw [← (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk).continuous_comp_iff]
-    refine hc.congr fun ⟨x, g⟩ ↦ ?_
-    simp only [Function.comp_apply, Prod.map_apply, id_eq, Function.uncurry_apply_pair, Φ,
-      QuotientGroup.liftPeriodic_mk]
-  simp only [quotientMean_eq_integral_lift H (haarMeasure ⊤) (hF _)]
+  simp only [quotientMean_eq_integral_out H (haarMeasure ⊤)]
   exact TauCeti.continuous_parametric_integral_of_compactSpace (haarMeasure ⊤)
-    (f := fun x q ↦ Φ (x, q)) hΦ
+    (f := fun x (q : G ⧸ H) ↦ F x q.out) (H.continuous_uncurry_apply_out hF hc)
 
 omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
 /-- The mean over `G ⧸ H` commutes with subtraction of continuous functions invariant under
@@ -513,39 +525,27 @@ theorem hasSum_quotientMean [CompleteSpace E] {ι : Type*} {A : ι → G → E}
 omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
 /-- **Fubini for a mean over a compact quotient.** Let `F` be a bounded continuous function on
 `G × Y`, invariant under right multiplication by `H` in its first variable, and `ν` a finite
-measure on a second-countable space `Y`. Then the mean over `G ⧸ H` of `x ↦ ∫ F x y dν` is the
-integral of the means over `G ⧸ H` of the functions `F · y`. -/
+measure on `Y`. Then the mean over `G ⧸ H` of `x ↦ ∫ F x y dν` is the integral of the means over
+`G ⧸ H` of the functions `F · y`. -/
 @[to_additive /-- **Fubini for a mean over a compact quotient.** Let `F` be a bounded continuous
 function on `G × Y`, invariant under addition of elements of `H` in its first variable, and `ν` a
-finite measure on a second-countable space `Y`. Then the mean over `G ⧸ H` of `x ↦ ∫ F x y dν` is
-the integral of the means over `G ⧸ H` of the functions `F · y`. -/]
-theorem quotientMean_integral [SecondCountableTopology E] {Y : Type*}
-    [TopologicalSpace Y] [SecondCountableTopology Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
-    (ν : Measure Y) [IsFiniteMeasure ν] {F : G → Y → E} (hc : Continuous (Function.uncurry F))
+finite measure on `Y`. Then the mean over `G ⧸ H` of `x ↦ ∫ F x y dν` is the integral of the means
+over `G ⧸ H` of the functions `F · y`. -/]
+theorem quotientMean_integral {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y]
+    [OpensMeasurableSpace Y] [SecondCountableTopologyEither (G ⧸ H) Y]
+    [SecondCountableTopologyEither ((G ⧸ H) × Y) E] (ν : Measure Y) [IsFiniteMeasure ν]
+    {F : G → Y → E} (hc : Continuous (Function.uncurry F))
     (h_per : ∀ x y, ∀ h ∈ H, F (x * h) y = F x y) {C : ℝ} (h_le : ∀ x y, ‖F x y‖ ≤ C) :
     H.quotientMean (fun x ↦ ∫ y, F x y ∂ν) = ∫ y, H.quotientMean (fun x ↦ F x y) ∂ν := by
   let : MeasurableSpace (G ⧸ H) := borel _
   have : BorelSpace (G ⧸ H) := ⟨rfl⟩
-  -- The integrand descends to a bounded continuous function on `G ⧸ H × Y`.
-  let Φ : (G ⧸ H) × Y → E := fun q ↦
-    QuotientGroup.liftPeriodic H (fun x ↦ F x q.2) (fun x h hh ↦ h_per x q.2 h hh) q.1
-  have hΦ : Continuous Φ := by
-    rw [← (QuotientGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).continuous_comp_iff]
-    refine hc.congr fun ⟨x, y⟩ ↦ ?_
-    simp only [Function.comp_apply, Prod.map_apply, id_eq, Function.uncurry_apply_pair, Φ,
-      QuotientGroup.liftPeriodic_mk]
-  have h_int : Integrable Φ ((haarMeasure ⊤).prod ν) := .of_bound hΦ.aestronglyMeasurable C
-    (.of_forall fun ⟨q, y⟩ ↦ by
-      induction q using QuotientGroup.induction_on with
-      | H x => simpa only [Φ, QuotientGroup.liftPeriodic_mk] using h_le x y)
-  have h_per' (x : G) (h : G) (hh : h ∈ H) : ∫ y, F (x * h) y ∂ν = ∫ y, F x y ∂ν :=
-    integral_congr_ae (.of_forall fun y ↦ h_per x y h hh)
-  rw [quotientMean_eq_integral_lift H (haarMeasure ⊤) h_per']
-  rw [integral_congr_ae (.of_forall fun y ↦
-    quotientMean_eq_integral_lift H (haarMeasure ⊤) (fun x h hh ↦ h_per x y h hh))]
-  rw [← integral_integral_swap (f := fun q y ↦ Φ (q, y)) h_int]
-  congr with q
-  induction q using QuotientGroup.induction_on with
-  | H x => simp only [Φ, QuotientGroup.liftPeriodic_mk]
+  -- At the representatives, the integrand is a bounded continuous function on `G ⧸ H × Y`.
+  have hcont : Continuous fun p : (G ⧸ H) × Y ↦ F p.1.out p.2 :=
+    (H.continuous_uncurry_apply_out (F := fun y x ↦ F x y) (fun y x h hh ↦ h_per x y h hh)
+      (hc.comp continuous_swap)).comp continuous_swap
+  rw [quotientMean_eq_integral_out H (haarMeasure ⊤),
+    integral_congr_ae (.of_forall fun y ↦ quotientMean_eq_integral_out H (haarMeasure ⊤) _)]
+  exact integral_integral_swap (f := fun (q : G ⧸ H) y ↦ F q.out y)
+    (.of_bound hcont.aestronglyMeasurable C (.of_forall fun p ↦ h_le _ _))
 
 end Subgroup

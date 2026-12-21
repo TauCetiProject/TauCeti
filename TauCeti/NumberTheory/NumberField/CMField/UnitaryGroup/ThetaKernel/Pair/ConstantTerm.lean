@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Integral
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.ConstantTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.CenterCoeff
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
@@ -55,8 +55,6 @@ modulo its centre and its rational points.
   radical are continuous and bounded by `‖θ₀‖ ‖f[x_T⁻¹ ξ]‖`.
 * `TauCeti.IsotropicSplitting.hasSum_radicalThetaTerm`: the constant term of the theta kernel at
   `1` is `∑_ξ CT_ξ(f)`.
-* `TauCeti.IsotropicSplitting.exists_norm_le_adelicUnipotent_mul`: the kernel of a target-bounded
-  datum is bounded on `n(c, b) g`, uniformly in `c`, `b` and the second variable.
 * `TauCeti.IsotropicSplitting.quotientMean_centerCoeff_thetaIntegral`: for a target-bounded datum
   `f` and a finite measure `ν`, the constant term at `g` of the theta integral
   `k ↦ ∫ θ(ω_{a,b}(k, h) f) dν(h)` is `∫ ∑_ξ CT_ξ(ω_{a,b}(g, h) f) dν(h)`.
@@ -90,7 +88,8 @@ terms of anisotropic vectors comes from the mean of a character over the centre;
 finite type, the means are the iterated means over the two compact quotients, and the mean over
 the centre is the Fourier coefficient at `0` (`TauCeti.IsotropicSplitting.centerCoeff`). For the
 theta integral, the measure on the second group is any finite measure, and the exchange of the
-means with the integral is `AddSubgroup.quotientMean_integral`.
+means with the integral is `TauCeti.IsotropicSplitting.quotientMean_centerCoeff_zero_thetaIntegral`,
+for any theta kernel.
 -/
 
 public section
@@ -320,28 +319,6 @@ theorem radicalThetaTerm_zero (f : W.spaceOfData (pairSigns s' s)) :
 
 end Radical
 
-section Bound
-
-open FramedHermitianSpace in
-/-- **Kernels of target-bounded data are bounded along the unipotent radical.** For a theta kernel
-`Θ` of `V` and a target-bounded datum `φ`, and for `g ∈ G(s)`, the kernel
-`θ(ω(n(c, b) g, h) φ)` is bounded uniformly in the adelic matrices `c`, `b` and in `h`. -/
-theorem exists_norm_le_adelicUnipotent_mul (j : Eˣ) (hj : star (j : E) = -j) {t : Type*}
-    [Fintype t] [DecidableEq t] {σ : t → ℤˣ} {S : FramedHermitianSpace E σ} {X : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℂ X] {Θ : ThetaKernel V S X} {φ : X}
-    (hφ : Θ.IsTargetBounded φ) (g : adelicUnitaryGroup E s) :
-    ∃ C : ℝ, ∀ (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
-      (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (h : adelicUnitaryGroup E σ),
-      ‖Θ.θ (Θ.ω (D.adelicUnipotent hj c b * g, h) φ)‖ ≤ C := by
-  -- A rational point moves `n(c, b)` into a fixed compact set.
-  obtain ⟨K, hK, hcover⟩ := D.exists_isCompact_adelicUnipotent_mul_mem hj
-  obtain ⟨C, hC⟩ := hφ.exists_norm_le_of_isCompact (hK.image (continuous_mul_const g))
-  refine ⟨C, fun c b h ↦ ?_⟩
-  obtain ⟨y, z, hγ, hmem⟩ := hcover c b
-  exact hC _ hγ _ ⟨_, hmem, mul_assoc _ _ g⟩ h
-
-end Bound
-
 section Center
 
 variable {θ θ₀} [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
@@ -410,7 +387,8 @@ growth. Then for every finite measure `ν` on `G(s′)` and every `g ∈ G(s)`, 
 `c ∈ M_{n₀ × p}(𝔸) / M_{n₀ × p}(E)` of its Fourier coefficient at `0` along the centre at
 `n(x₀⁻¹ c, 0) g`, is `∫ ∑_ξ CT_ξ(ω_{a,b}(g, h) f) dν(h)`. The hypotheses on `θ`, `θ₀` and `μ` are
 those of `TauCeti.IsotropicSplitting.hasSum_radicalThetaTerm`. -/
-theorem quotientMean_centerCoeff_thetaIntegral (ν : Measure (adelicUnitaryGroup E s'))
+theorem quotientMean_centerCoeff_thetaIntegral [MeasurableSpace (adelicUnitaryGroup E s')]
+    [OpensMeasurableSpace (adelicUnitaryGroup E s')] (ν : Measure (adelicUnitaryGroup E s'))
     [IsFiniteMeasure ν] {f : W.spaceOfData (pairSigns s' s)}
     (hf : (W.pairThetaKernel a b h₄ h₇ hθ).IsTargetBounded f) (g : adelicUnitaryGroup E s) :
     (principalMatrixProdSubgroup E n₀ p).quotientMean (fun c ↦
@@ -420,80 +398,15 @@ theorem quotientMean_centerCoeff_thetaIntegral (ν : Measure (adelicUnitaryGroup
               ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) 0 * g)) =
       ∫ h, ∑' ξ, D.radicalThetaTerm T W μ θ θ₀ a b h₄ h₇ ξ
         (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) ∂ν := by
-  -- `N c = n(x₀⁻¹ c, 0)`, kept opaque.
-  obtain ⟨N, hN_def⟩ : ∃ N : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E] →
-      adelicUnitaryGroup E s, ∀ c, N c =
-        D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j
-          (((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.1,
-            ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) 0 := ⟨_, fun _ ↦ rfl⟩
-  simp only [← hN_def]
-  have hN : Continuous N := by
-    simp only [funext hN_def]
-    exact (D.continuous_adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j).comp
-      (((continuous_const.matrix_mul continuous_fst).prodMk
-        (continuous_const.matrix_mul continuous_snd)).prodMk continuous_const)
-  -- The kernel `K M c h = θ(ω_{a,b}(z_D(M) n(x₀⁻¹ c, 0) g, h) f)`: continuous, invariant under
-  -- the rational points of the centre, and bounded, since `z_D(M) n(x₀⁻¹ c, 0)` is a unipotent
-  -- element.
-  obtain ⟨K, hK_def⟩ : ∃ K : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] →
-      Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E] → adelicUnitaryGroup E s' → ℂ,
-      ∀ M c h, K M c h = θ (W.pairWeilRep s s' a b h₄ h₇ (D.adelicCenter M * (N c * g), h) f) :=
-    ⟨_, fun _ _ _ ↦ rfl⟩
-  have hK : Continuous fun x : (Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) ×
-      (Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) × adelicUnitaryGroup E s' ↦
-      K x.1 x.2.1 x.2.2 := by
-    simp only [hK_def]
-    fun_prop
-  have hK_per (c h M) : ∀ γ ∈ principalMatrixProdSubgroup E p p, K (M + γ) c h = K M c h := by
-    intro γ hγ
-    obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hγ
-    rw [hK_def, hK_def, add_comm M, D.adelicCenter_add, mul_assoc]
-    simpa only [one_mul] using W.apply_pairWeilRep_mul_of_mem_rationalPoints hθ
-      (D.adelicCenter_mem_rationalPoints q) (one_mem _) _ h f
-  obtain ⟨C, hC⟩ := D.exists_norm_le_adelicUnipotent_mul (Units.mk0 W.j W.j_ne_zero) W.star_j
-    hf g
-  have hK_le (M c h) : ‖K M c h‖ ≤ C := by
-    obtain ⟨c', b', hcb⟩ : ∃ c' b', D.adelicCenter M * N c =
-        D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j c' b' :=
-      ⟨_, _, by
-        rw [D.adelicCenter_eq_adelicUnipotent_smul (j := Units.mk0 W.j W.j_ne_zero) W.star_j,
-          hN_def]
-        exact D.adelicUnipotent_mul_adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j
-          _ _ _ _⟩
-    rw [hK_def, ← mul_assoc, hcb]
-    simpa only [WeilData.pairThetaKernel_omega, WeilData.pairThetaKernel_theta] using hC c' b' h
-  -- The kernel of `ω_{a,b}(g, h) f` at `k` is the kernel of `f` at `(k g, h)`.
-  have hG (c h) : D.centerCoeff 0
-      (fun k ↦ θ (W.pairWeilRep s s' a b h₄ h₇ (k, 1) (W.pairWeilRep s s' a b h₄ h₇ (g, h) f)))
-        (N c) = (principalMatrixProdSubgroup E p p).quotientMean fun M ↦ K M c h := by
-    simp only [centerCoeff_zero, ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul,
-      hK_def, mul_assoc]
-  -- Exchange the mean over the centre with the integral over `h`.
-  have h_inner (c) : D.centerCoeff 0 ((W.pairThetaKernel a b h₄ h₇ hθ).thetaIntegral ν f)
-      (N c * g) = ∫ h, D.centerCoeff 0 (fun k ↦ θ (W.pairWeilRep s s' a b h₄ h₇ (k, 1)
-        (W.pairWeilRep s s' a b h₄ h₇ (g, h) f))) (N c) ∂ν := by
-    simp only [centerCoeff_zero, hG, ThetaKernel.thetaIntegral_def,
-      WeilData.pairThetaKernel_omega, WeilData.pairThetaKernel_theta, ← hK_def]
-    exact AddSubgroup.quotientMean_integral _ ν (F := fun M h ↦ K M c h)
-      (hK.comp ((continuous_fst.prodMk (continuous_const.prodMk continuous_snd))))
-      (fun M h γ hγ ↦ hK_per c h M γ hγ) (fun M h ↦ hK_le M c h)
-  -- Exchange the mean over `c` with the integral over `h`, and expand each constant term.
-  simp only [h_inner]
-  rw [AddSubgroup.quotientMean_integral _ ν (C := C)
-    (by
-      simp only [Function.uncurry_def, hG]
-      exact AddSubgroup.continuous_quotientMean _ (fun x M γ hγ ↦ hK_per x.1 x.2 M γ hγ)
-        (hK.comp (continuous_snd.prodMk continuous_fst)))
-    (fun c h γ hγ ↦ by
-      simp only [hN_def, coe_units_inv]
-      simpa only [mul_one] using D.centerCoeff_zero_adelicUnipotent_add
-        (j := Units.mk0 W.j W.j_ne_zero) W.star_j (fun γ hγ k ↦ by
-          simpa only [one_mul] using W.apply_pairWeilRep_mul_of_mem_rationalPoints hθ hγ
-            (one_mem _) k 1 _) c hγ 1)
-    fun c h ↦ (hG c h).symm ▸ AddSubgroup.norm_quotientMean_le _ fun M ↦ hK_le M c h]
+  simp only [coe_units_inv]
+  rw [D.quotientMean_centerCoeff_zero_thetaIntegral (j := Units.mk0 W.j W.j_ne_zero) W.star_j ν
+    hf g]
   refine integral_congr_ae (.of_forall fun h ↦ ?_)
-  simp only [hN_def]
-  exact (D.hasSum_radicalThetaTerm T W μ a b h₄ h₇ hθ hθ₀ _).tsum_eq.symm
+  dsimp only
+  -- The kernel of `f` at `(k g, h)` is the kernel of `ω_{a,b}(g, h) f` at `(k, 1)`.
+  rw [(D.hasSum_radicalThetaTerm T W μ a b h₄ h₇ hθ hθ₀ _).tsum_eq]
+  simp only [centerCoeff_zero, WeilData.pairThetaKernel_omega, WeilData.pairThetaKernel_theta,
+    coe_units_inv, ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul, mul_assoc]
 
 end Center
 

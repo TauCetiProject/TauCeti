@@ -53,14 +53,16 @@ Let `f` be continuous and left invariant under the rational points `Γ_V`.
 * `TauCeti.IsotropicSplitting.centerCoeff_mul_of_mem_rationalPoints`: rational points commuting with
   the centre, for instance the line shifts by rows over `E`
   (`TauCeti.IsotropicSplitting.centerCoeff_adelicLineShift_mul`), do not change `f_{D,T}`.
+* `TauCeti.IsotropicSplitting.apply_adelicCenter_add_mul`: `f(z_D(M + γ) g) = f(z_D(M) g)` for `γ`
+  over `E`.
+* `TauCeti.IsotropicSplitting.centerCoeff_zero_adelicUnipotent_add`: `f_{D,0}(n(x₀⁻¹ c, 0) g)` is
+  periodic in `c` under the matrices over `E`.
 
 Let moreover `u`, `v` be isotropic with `u* J₀ v = 1`, and `det T ≠ 0`.
 
 * `TauCeti.IsotropicSplitting.centerCoeff_eq_mul_of_shiftedMean_eq_smul`: if
   `φ⁺_{g'} = c φ⁺_g`, then `f_{D,T}(n_u(b) n_v(a) g') = c f_{D,T}(n_u(b) n_v(a) g)` for all adelic
   rows `a`, `b`, and `TauCeti.IsotropicSplitting.shiftedMean_symm_eq_smul`: `φ⁻_{g'} = c φ⁻_g`.
-* `TauCeti.IsotropicSplitting.centerCoeff_zero_adelicUnipotent_add`: for `f` invariant under the
-  rational points, `f_{D,0}(n(x₀⁻¹ c, 0) g)` is periodic in `c` under the matrices over `E`.
 * `TauCeti.IsotropicSplitting.centerCoeff_eq_zero_of_shiftedMean_eq_zero`,
   `TauCeti.IsotropicSplitting.shiftedMean_symm_eq_zero`: if `φ⁺_g = 0`, then `f_{D,T}(g) = 0` and
   `φ⁻_g = 0`.
@@ -188,6 +190,16 @@ open GlobalNumberFields
 variable {f : adelicUnitaryGroup E s → ℂ} (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g)
 include hΓ
 
+/-- **Rational central translations.** For `f` left invariant under the rational points,
+`f(z_D(M + γ) g) = f(z_D(M) g)` for every matrix `γ` over `E`. -/
+theorem apply_adelicCenter_add_mul (g : adelicUnitaryGroup E s)
+    (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
+    {γ : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]}
+    (hγ : γ ∈ principalMatrixProdSubgroup E p p) :
+    f (D.adelicCenter (M + γ) * g) = f (D.adelicCenter M * g) := by
+  obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hγ
+  rw [add_comm, adelicCenter_add, mul_assoc, hΓ _ (D.adelicCenter_mem_rationalPoints q)]
+
 /-- The integrand `M ↦ ψ(T, M) f(z_D(M) g)` of the coefficient `f_{D,T}(g)` is invariant under the
 matrices over `E`. -/
 private theorem centerCoeff_integrand_add (T : Matrix p p E) (g : adelicUnitaryGroup E s)
@@ -195,9 +207,7 @@ private theorem centerCoeff_integrand_add (T : Matrix p p E) (g : adelicUnitaryG
     (hh : h ∈ principalMatrixProdSubgroup E p p) :
     (adeleAddChar E (matrixProdTracePairing T (M + h)) : ℂ) * f (D.adelicCenter (M + h) * g) =
       adeleAddChar E (matrixProdTracePairing T M) * f (D.adelicCenter M * g) := by
-  rw [adeleAddChar_matrixProdTracePairing_add_of_mem T M hh]
-  obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hh
-  rw [add_comm, adelicCenter_add, mul_assoc, hΓ _ (D.adelicCenter_mem_rationalPoints q)]
+  rw [adeleAddChar_matrixProdTracePairing_add_of_mem T M hh, D.apply_adelicCenter_add_mul hΓ g M hh]
 
 /-- **Translation by the centre.** `f_{D,T}(z_D(N) g) = ψ(-T, N) f_{D,T}(g)`. -/
 theorem centerCoeff_adelicCenter_mul (T : Matrix p p E)
@@ -280,8 +290,8 @@ theorem centerCoeff_zero_adelicUnipotent_add
   rw [← D.centerCoeff_mul_of_mem_rationalPoints hΓ hrat
     (fun M ↦ D.commute_adelicCenter_adelicUnipotent hj ..) 0
     (D.adelicUnipotent hj (X₁ * c.1, X₂ * c.2) 0 * g), ← mul_assoc, hmul, mul_assoc,
-    D.centerCoeff_adelicCenter_mul hΓ, neg_zero, matrixProdTracePairing_zero,
-    zero_apply, AddChar.map_zero_eq_one, Circle.coe_one, one_mul]
+    D.centerCoeff_adelicCenter_mul hΓ]
+  simp [matrixProdTracePairing_zero]
 
 variable (hf : Continuous f)
 include hf
