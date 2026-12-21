@@ -18,14 +18,15 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 /-!
 # The bulk scaling limit of the GUE
 
-The GUE of size `N = n + 1`, normalized so that its spectrum fills `[-2, 2]`, has semicircle
-density `ρ_sc(E) = √(4 - E²) / (2π)` at a point `E` of the bulk `|E| < 2`. Rescaled about `E` by
-`N ρ_sc(E)`, its eigenvalues `N ρ_sc(E) (λ - E)` form a determinantal point process with kernel
-`h K_N(E + h x, E + h y)`, `h = 2π / (N √(4 - E²))`, where `K_N` is the Hermite kernel
-`TauCeti.Probability.hermiteKernel` (see
-`TauCeti.Probability.isDeterminantal_ofTuple_mul_sub_orderedEigenvalues_gueMeasure`). This file
-proves that these kernels converge to the sine kernel `TauCeti.sineKernel`,
-`sin (π (x - y)) / (π (x - y))`, uniformly on compact subsets of `ℝ²`, and deduces the bulk limits
+The GUE of size `N = n + 1` is normalized so that its empirical spectral distribution converges
+to the semicircle law, with density `ρ_sc(E) = √(4 - E²) / (2π)` on its support `[-2, 2]`. At a
+point `E` of the bulk `|E| < 2`, the eigenvalues rescaled about `E` by `N ρ_sc(E)`, that is
+`N ρ_sc(E) (λ - E)`, form a determinantal point process with kernel `h K_N(E + h x, E + h y)`,
+`h = 2π / (N √(4 - E²))`, where `K_N` is the Hermite kernel `TauCeti.Probability.hermiteKernel`
+(see `TauCeti.Probability.isDeterminantal_ofTuple_mul_sub_orderedEigenvalues_gueMeasure`). This
+file proves that these kernels converge to the sine kernel `TauCeti.sineKernel`,
+`Real.sinc (π (x - y))`, which is `sin (π (x - y)) / (π (x - y))` off the diagonal and `1` on it,
+uniformly on compact subsets of `ℝ²`, and deduces the bulk limits
 of the local statistics: for every bounded measurable window `A`, the probability that no
 rescaled eigenvalue lies in `A` tends to the Fredholm determinant `det (I - K_sine)` on `L²(A)`,
 both for the GUE measure and for the GUE matrices `gaussianEnsemble 2 N` built from independent
@@ -216,20 +217,10 @@ private theorem abs_bulkDeriv_deriv_add_le (n : ℕ) {T t : ℝ} (ht : t ∈ Icc
   have hε := abs_two_mul_add_one_sub_add_div_sq_div_sq_sub_one_le (k := n) (c := bulkCentre E n)
     (s := bulkScale E n) ht
   rw [← bulkDelta] at hε
-  have h1 := (abs_bulk_sub_le (E := E) n ht).1
-  have h2 := abs_bulkFn_le (E := E) n ht
   set ε := (2 * (n : ℝ) + 1 - (bulkCentre E n + t / bulkScale E n) ^ 2) / bulkScale E n ^ 2 - 1
-  calc |-(1 + ε) * bulkFn E n t + bulkF E n t| =
-        |-(bulkFn E n t - bulkF E n t) - ε * bulkFn E n t| := by
-        congr 1
-        ring
-    _ ≤ |bulkFn E n t - bulkF E n t| + |ε| * |bulkFn E n t| := by
-        rw [← abs_mul, ← abs_neg (bulkFn E n t - bulkF E n t)]
-        exact abs_sub _ _
-    _ ≤ bulkEta' E n T := by
-        rw [bulkEta']
-        exact add_le_add h1 (mul_le_mul hε h2 (abs_nonneg _)
-          (bulkDelta_nonneg n (by linarith [ht.1, ht.2])))
+  rw [show -(1 + ε) * bulkFn E n t + bulkF E n t =
+      -((bulkFn E n t - bulkF E n t) + ε * bulkFn E n t) by ring, abs_neg, bulkEta']
+  exact abs_add_mul_le (abs_bulk_sub_le (E := E) n ht).1 hε (abs_bulkFn_le (E := E) n ht)
 
 /-! ### The Christoffel–Darboux form of the rescaled kernel -/
 
@@ -473,23 +464,15 @@ private theorem eventually_abs_bulkCentre_le (hE : |E| < 2) :
 /-- `Ω / √(2n + 1 - ξ²) → 1`. -/
 private theorem tendsto_bulkScale_div (hE : |E| < 2) :
     Tendsto (fun n : ℕ ↦ bulkScale E n / √(2 * n + 1 - bulkCentre E n ^ 2)) atTop (𝓝 1) := by
-  have hβ : 0 < 4 - E ^ 2 := by nlinarith [abs_nonneg E, sq_abs E]
-  -- `y = Ω² - 1 → ∞` and `Ω / √(Ω² - 1) = √(1 + 1 / y)`
-  have hy : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) / 2 * (4 - E ^ 2) - 1) atTop atTop := by
-    have h1 : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) / 2 * (4 - E ^ 2)) atTop atTop :=
-      ((tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).atTop_div_const
-        two_pos).atTop_mul_const hβ
-    simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right _ (-1) h1
-  have hinv : Tendsto (fun n : ℕ ↦ 1 + (((n : ℝ) + 1) / 2 * (4 - E ^ 2) - 1)⁻¹) atTop (𝓝 1) := by
-    simpa using hy.inv_tendsto_atTop.const_add 1
-  have h := (continuous_sqrt.tendsto 1).comp hinv
-  rw [sqrt_one] at h
-  refine h.congr' ?_
-  filter_upwards [hy.eventually_gt_atTop 0] with n hn
-  rw [Function.comp_apply, two_mul_add_one_sub_bulkCentre_sq hE, bulkScale_sq hE,
-    ← sqrt_sq (bulkScale_pos hE n).le, bulkScale_sq hE, ← sqrt_div' _ (by linarith)]
+  have hD : (4 - E ^ 2) / 2 ≠ 0 := (half_pos (by nlinarith [abs_nonneg E, sq_abs E])).ne'
+  -- `Ω² = D + D n` and `2n + 1 - ξ² = Ω² - 1 = (D - 1) + D n`, with `D = (4 - E²) / 2`
+  have h := (tendsto_add_mul_div_add_mul_atTop_nhds ((4 - E ^ 2) / 2) ((4 - E ^ 2) / 2 - 1)
+    ((4 - E ^ 2) / 2) hD).sqrt
+  rw [div_self hD, sqrt_one] at h
+  refine h.congr fun n ↦ ?_
+  rw [two_mul_add_one_sub_bulkCentre_sq hE, bulkScale_sq hE, ← sqrt_sq (bulkScale_pos hE n).le,
+    ← sqrt_div (sq_nonneg _), bulkScale_sq hE]
   congr 1
-  rw [eq_div_iff hn.ne', add_mul, inv_mul_cancel₀ hn.ne']
   ring
 
 /-- The coefficients satisfy `a² + b² = Ω ψₙ(ξ)² + ψₙ'(ξ)² / Ω`, which tends to `2 / π`. -/
@@ -537,7 +520,7 @@ private theorem isBoundedUnder_abs_bulkA_add_abs_bulkB (hE : |E| < 2) :
   -- `|a| + |b| ≤ (a² + b²) / 2 + 1`, a convergent bound
   refine (((tendsto_bulkA_sq_add_bulkB_sq hE).div_const 2).add_const 1).isBoundedUnder_le.mono_le
     (Eventually.of_forall fun n ↦ ?_)
-  change ‖|bulkA E n| + |bulkB E n|‖ ≤ (bulkA E n ^ 2 + bulkB E n ^ 2) / 2 + 1
+  dsimp only [Function.comp_apply]
   rw [Real.norm_of_nonneg (by positivity)]
   nlinarith [sq_nonneg (|bulkA E n| - 1), sq_nonneg (|bulkB E n| - 1), sq_abs (bulkA E n),
     sq_abs (bulkB E n)]
@@ -583,15 +566,15 @@ private theorem tendsto_bulk_errors (hE : |E| < 2) (T : ℝ) :
 and Exercise 3.7.5): for `|E| < 2`, the Hermite kernels `K_N` of the GUE of size `N = n + 1`,
 rescaled about `E` by the semicircle density, with step
 `h = 2π / (N √(4 - E²)) = (N ρ_sc(E))⁻¹`, converge to the sine kernel uniformly on compact
-subsets of `ℝ²`: `h K_N(E + h x, E + h y) → sin (π (x - y)) / (π (x - y))`. -/
+subsets of `ℝ²`: `h K_N(E + h x, E + h y) → Real.sinc (π (x - y))`, the quotient
+`sin (π (x - y)) / (π (x - y))` extended by `1` on the diagonal. -/
 theorem tendstoLocallyUniformly_hermiteKernel_bulk (hE : |E| < 2) :
     TendstoLocallyUniformly (fun n : ℕ ↦ uncurry fun x y ↦
       2 * π / ((n + 1) * √(4 - E ^ 2)) * hermiteKernel (n + 1)
         (E + 2 * π / ((n + 1) * √(4 - E ^ 2)) * x) (E + 2 * π / ((n + 1) * √(4 - E ^ 2)) * y))
       (uncurry sineKernel) atTop := by
-  change TendstoLocallyUniformly (fun n : ℕ ↦ uncurry fun x y ↦
-    bulkStep E n * hermiteKernel (n + 1) (E + bulkStep E n * x) (E + bulkStep E n * y))
-    (uncurry sineKernel) atTop
+  -- fold the step `2π / ((n + 1) √(4 - E²))` into `bulkStep E n`
+  simp only [← bulkStep.eq_1]
   rw [tendstoLocallyUniformly_iff_forall_isCompact]
   intro K hK
   obtain ⟨T, -, hT⟩ := hK.isBounded.exists_pos_norm_le
@@ -612,9 +595,8 @@ theorem tendstoLocallyUniformly_hermiteKernel_bulk (hE : |E| < 2) :
   rw [sub_zero] at h2
   have hH : |π / 2 * (bulkA E n ^ 2 + bulkB E n ^ 2) * sineKernel x y - sineKernel x y| <
       ε / 2 := by
-    rw [← sub_one_mul, abs_mul]
-    calc _ ≤ |π / 2 * (bulkA E n ^ 2 + bulkB E n ^ 2) - 1| * 1 := by gcongr
-      _ < ε / 2 := by rwa [mul_one]
+    rw [← sub_one_mul, mul_comm]
+    exact abs_mul_lt_of_abs_le_one hs h1
   have hC' := (le_abs_self _).trans_lt h2
   simp only [uncurry_apply_pair, Real.dist_eq]
   rw [abs_sub_comm]

@@ -112,9 +112,12 @@ theorem isDeterminantal_ofTuple_mul_sub_orderedEigenvalues_gueMeasure {c : ℝ} 
     RCLike.ofReal_real_eq_id, id, smul_eq_mul] using
     (isDeterminantal_ofTuple_orderedEigenvalues_gueMeasure (n := n)).map_smul_sub hc a
 
-/-- The kernel `|c|⁻¹ Kₙ(a + c⁻¹ y, a + c⁻¹ z)` of the rescaled GUE eigenvalues has positive
-semidefinite kernel matrices at every tuple of points, so it is almost everywhere positive
-semidefinite with respect to every reference measure `μ`. -/
+/-- For all `c` and `a`, the kernel `|c|⁻¹ Kₙ(a + c⁻¹ y, a + c⁻¹ z)` has positive semidefinite
+kernel matrices at every tuple of points, so it is almost everywhere positive semidefinite with
+respect to every reference measure `μ`. For `c ≠ 0` it is the kernel of the rescaled GUE
+eigenvalues `c (λᵢ - a)`
+(`TauCeti.Probability.isDeterminantal_ofTuple_mul_sub_orderedEigenvalues_gueMeasure`); for
+`c = 0` it is the zero kernel. -/
 theorem isAEPSDKernel_mul_hermiteKernel {μ : Measure ℝ} (c a : ℝ) :
     IsAEPSDKernel (fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z)) μ := by
   refine isAEPSDKernel_iff.2 fun k ↦ Filter.Eventually.of_forall fun x ↦ ?_

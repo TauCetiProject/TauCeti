@@ -314,15 +314,12 @@ private theorem tendsto_hermiteAmplitude_zero :
     Tendsto (fun k ↦ hermiteAmplitude k 0) atTop (𝓝 (2 / π)) := by
   -- with `r = √(2k + 1) / √(2(k + 1))`, `A(0) = r a + r⁻¹ b`, where `a = √(2(k + 1)) ψₖ(0)²`
   -- and `b = √(2(k + 1)) ψ_{k+1}(0)²` have sum tending to `2 / π` by Wallis' product
-  have h : Tendsto (fun k : ℕ ↦ 1 - 1 / 2 * (1 / ((k : ℝ) + 1))) atTop (𝓝 1) := by
-    simpa using (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul (1 / 2 : ℝ)).const_sub (1 : ℝ)
   have hr : Tendsto (fun k : ℕ ↦ √(2 * (k : ℝ) + 1) / √(2 * ((k : ℝ) + 1))) atTop (𝓝 1) := by
-    have := (continuous_sqrt.tendsto 1).comp h
-    rw [sqrt_one] at this
-    refine this.congr fun k ↦ ?_
-    rw [Function.comp_apply, ← sqrt_div' _ (by positivity)]
+    have h := (tendsto_add_mul_div_add_mul_atTop_nhds (1 : ℝ) 2 2 two_ne_zero).sqrt
+    rw [div_self two_ne_zero, sqrt_one] at h
+    refine h.congr fun k ↦ ?_
+    rw [← sqrt_div (by positivity)]
     congr 1
-    field_simp
     ring
   refine (tendsto_mul_add_inv_mul hr
     (a := fun k : ℕ ↦ √(2 * ((k : ℝ) + 1)) * hermiteFunction k 0 ^ 2)
