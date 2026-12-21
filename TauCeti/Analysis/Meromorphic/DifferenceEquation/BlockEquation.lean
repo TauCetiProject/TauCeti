@@ -35,7 +35,7 @@ For `q : ℂˣ` and square matrices `A` and `B`, this file solves the single-blo
 
 The recurrence `a k = q ^ (k + d) • T (a (k + d))` forces every coefficient of a bilateral sequence
 with summable weights at all sufficiently large radii to vanish when `d > 0` and `‖q‖ ≤ 1`.
-Applying `eq_zero_of_summable_norm_mul_zpow_of_backward_recurrence` to Laurent coefficients gives
+Applying `eq_zero_of_summable_norm_mul_pow_of_backward_recurrence` to Laurent coefficients gives
 `eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul`.
 
 The solver's proof expands `Y` in a bilateral Laurent series on `ℂˣ`, represents the `k`-th Laurent
@@ -273,7 +273,7 @@ theorem eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul {m n : Type*} [Fin
   have hmap := hL.map (A.mulLeftCLM n)
   have hL2 : HasLaurentSeriesOnAnnulus (fun z i j ↦ (Matrix.of (Xf ((q : ℂ) * z)) * B) i j)
       (fun k ↦ A.mulLeftCLM n (a (k - d))) 0 0 ⊤ := by
-    refine (hmap.sub_pow_smul d).congr fun z hz ↦ ?_
+    refine (hmap.pow_smul d).congr fun z hz ↦ ?_
     have hz0 : z ≠ 0 := by simpa using hz
     ext i j
     have hXof (w : ℂ) : Matrix.of (Xf w) = X w := by ext; rfl
@@ -291,7 +291,7 @@ theorem eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul {m n : Type*} [Fin
     rw [hinv, map_smul] at hmul
     exact hmul.symm
   have hzero : ∀ k, circleLaurentCoeff Xf 0 1 k = 0 :=
-    eq_zero_of_summable_norm_mul_zpow_of_backward_recurrence hq hd
+    eq_zero_of_summable_norm_mul_pow_of_backward_recurrence (q := (q : ℂ)) hq hd
       ⟨max 1 ‖T‖, le_rfl, hL.summable_norm_mul_pow
         (zero_lt_one.trans_le (le_max_left _ _)) (by simp)⟩ hrec
   intro z hz

@@ -340,7 +340,7 @@ theorem zpow_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ�
     rw [← zpow_add₀ hz0, add_sub_cancel]
 
 /-- Multiplication by a natural power of `z - c` shifts the Laurent coefficients. -/
-theorem sub_pow_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+theorem pow_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
     (h : HasLaurentSeriesOnAnnulus f a c r R) (d : ℕ) :
     HasLaurentSeriesOnAnnulus (fun z ↦ (z - c) ^ d • f z) (fun k ↦ a (k - d)) c r R := by
   simpa only [zpow_natCast] using h.zpow_smul (d : ℤ)
@@ -356,13 +356,12 @@ theorem rescale {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0
   · rw [ENNReal.ofReal_div_of_pos hp]
     exact ENNReal.div_lt_div_right hn ENNReal.ofReal_ne_top h.r_lt
   have hz' : c + q * (z - c) ∈ eball c R \ closedBall c r := by
-    refine ⟨?_, ?_⟩
-    · rw [mem_eball, edist_dist, dist_eq_norm, add_sub_cancel_left, norm_mul,
-        mul_comm, ENNReal.ofReal_mul (norm_nonneg _)]
-      exact (ENNReal.lt_div_iff_mul_lt (Or.inl hn) (Or.inl ENNReal.ofReal_ne_top)).mp
-        (by simpa only [mem_eball, edist_dist, dist_eq_norm] using hz.1)
-    · rw [mem_closedBall, not_le, dist_eq_norm, add_sub_cancel_left, norm_mul, mul_comm]
-      exact (div_lt_iff₀ hp).mp (by simpa only [mem_closedBall, not_le, dist_eq_norm] using hz.2)
+    simp only [Set.mem_sdiff, mem_eball, edist_dist, mem_closedBall, not_le, dist_eq_norm,
+      add_sub_cancel_left, norm_mul, ENNReal.ofReal_mul (norm_nonneg _)] at hz ⊢
+    constructor
+    · simpa only [mul_comm (ENNReal.ofReal ‖q‖)] using
+        (ENNReal.lt_div_iff_mul_lt (Or.inl hn) (Or.inl ENNReal.ofReal_ne_top)).mp hz.1
+    · simpa only [mul_comm ‖q‖] using (div_lt_iff₀ hp).mp hz.2
   exact (h.hasSum hz').congr_fun fun k ↦ by
     simp only [add_sub_cancel_left, mul_zpow, smul_smul, mul_comm (q ^ k)]
 

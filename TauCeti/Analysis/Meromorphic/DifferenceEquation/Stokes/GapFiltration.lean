@@ -249,13 +249,19 @@ def stokesFiltrationIncl (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι
       Subgroup.inclusion (StokesSection.gapSubgroup_anti h)
         (stokesFiltrationSheafObjEquiv q μ B d₂ U S) := (rfl)
 
+/-- The filtration inclusion is injective on sections over each open. -/
+theorem stokesFiltrationIncl_hom_app_injective (q : ℂˣ) (μ : ι → ℤ)
+    (B : ℂ → Matrix ι ι ℂ) {d₁ d₂ : ℕ} (h : d₁ ≤ d₂)
+    (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
+    Function.Injective ((stokesFiltrationIncl q μ B h).hom.app U) := fun _ _ hST ↦
+  (stokesFiltrationSheafObjEquiv q μ B d₂ U).injective <|
+    Subgroup.inclusion_injective (StokesSection.gapSubgroup_anti h) <| by
+      simpa only [stokesFiltrationIncl_hom_app_apply] using
+        congrArg (stokesFiltrationSheafObjEquiv q μ B d₁ U) hST
+
 instance (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) {d₁ d₂ : ℕ} (h : d₁ ≤ d₂) :
     Mono (stokesFiltrationIncl q μ B h) :=
-  Sheaf.mono_of_injective _ fun U _ _ hST ↦
-    (stokesFiltrationSheafObjEquiv q μ B d₂ U).injective <|
-      Subgroup.inclusion_injective (StokesSection.gapSubgroup_anti h) <| by
-        simpa only [stokesFiltrationIncl_hom_app_apply] using
-          congrArg (stokesFiltrationSheafObjEquiv q μ B d₁ U) hST
+  Sheaf.mono_of_injective _ (stokesFiltrationIncl_hom_app_injective q μ B h)
 
 /-- The filtration inclusion at equal gaps is the identity. -/
 @[simp, reassoc] theorem stokesFiltrationIncl_refl (q : ℂˣ) (μ : ι → ℤ)
@@ -448,11 +454,9 @@ def restrict (h : V ≤ U) :
     (fun i j ↦ (X.analytic i j).mono (stokesDomain_mono h))
     (fun z hz ↦ X.horizontal z (stokesDomain_mono h hz))
   map_zero' := ext fun _ hz ↦ by
-    classical exact Set.indicator_of_mem hz (0 : StokesHorizontalSection B₁ B₂ P U).val
+    simp only [val_ofLocal _ _ _ _ hz, val_zero]
   map_add' X Y := ext fun _ hz ↦ by
-    classical refine (Set.indicator_of_mem hz (X + Y).val).trans ?_
-    rw [val_add, val_add]; exact congrArg₂ (· + ·) (Set.indicator_of_mem hz X.val).symm
-      (Set.indicator_of_mem hz Y.val).symm
+    simp only [val_ofLocal _ _ _ _ hz, val_add]
 
 @[simp] theorem val_restrict (h : V ≤ U) (X : StokesHorizontalSection B₁ B₂ P U)
     (hz : z ∈ stokesDomain V) :
@@ -676,13 +680,11 @@ def toBlocks :
     StokesGapSection μ B U d →+ ∀ a : ℤ, StokesBlockSection μ B U a (a + d) where
   toFun := toBlock
   map_zero' := funext fun a ↦ StokesHorizontalSection.ext fun z hz ↦ by
-    rw [toBlock_val _ a hz, Pi.zero_apply, StokesHorizontalSection.val_zero,
-      StokesHorizontalSection.val_zero]
-    rfl
+    simp only [toBlock_val _ a hz, Pi.zero_apply, StokesHorizontalSection.val_zero,
+      Matrix.toBlock_def, Matrix.submatrix_zero]
   map_add' X Y := funext fun a ↦ StokesHorizontalSection.ext fun z hz ↦ by
-    rw [Pi.add_apply, StokesHorizontalSection.val_add, toBlock_val _ a hz, toBlock_val X a hz,
-      toBlock_val Y a hz, StokesHorizontalSection.val_add]
-    rfl
+    simp only [Pi.add_apply, StokesHorizontalSection.val_add, toBlock_val _ a hz,
+      Matrix.toBlock_def, Matrix.submatrix_add]
 
 @[simp] theorem toBlocks_val (X : StokesGapSection μ B U d) (a : ℤ) (hz : z ∈ stokesDomain U) :
     (toBlocks X a).val z = (X.val z).toBlock (fun i ↦ μ i = a) (fun j ↦ μ j = a + d) :=
@@ -740,8 +742,8 @@ def StokesGapSection.blockEquiv {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ}
   left_inv X := StokesHorizontalSection.ext fun z hz ↦ by
     rw [ofBlocks_val hB _ hz]; ext i j
     by_cases h : μ j - μ i = d
-    · rw [Matrix.ofGradeBlocks_apply_of_eq μ μ d _ h, StokesGapSection.toBlocks_val X (μ i) hz]
-      rfl
+    · rw [Matrix.ofGradeBlocks_apply_of_eq μ μ d _ h, StokesGapSection.toBlocks_val X (μ i) hz,
+        Matrix.toBlock_apply]
     · rw [Matrix.ofGradeBlocks_apply_of_ne μ μ d _ h, X.support z hz i j h]
   right_inv Y := funext fun a ↦ StokesHorizontalSection.ext fun z hz ↦ by
     rw [StokesGapSection.toBlocks_val _ a hz, ofBlocks_val hB Y hz, Matrix.ofGradeBlocks_toBlock]
@@ -1043,11 +1045,7 @@ theorem isGroupExtension_stokesFiltration_toGap (q : ℂˣ) (μ : ι → ℤ) (B
     (hB : ∀ z ≠ 0, ∀ i j, μ i ≠ μ j → B z i j = 0) (d : ℕ) (hd : 0 < d) :
     CategoryTheory.Sheaf.IsGroupExtension (stokesFiltrationIncl q μ B (Nat.le_succ d))
       (stokesFiltrationToGap q μ B hB d) where
-  injective U S T h := by
-    apply (stokesFiltrationSheafObjEquiv q μ B (d + 1) U).injective
-    have he := congrArg (stokesFiltrationSheafObjEquiv q μ B d U) h
-    simp only [stokesFiltrationIncl_hom_app_apply] at he
-    exact Subgroup.inclusion_injective (StokesSection.gapSubgroup_anti (Nat.le_succ d)) he
+  injective := stokesFiltrationIncl_hom_app_injective q μ B (Nat.le_succ d)
   range_eq_ker U := by
     let e := stokesGapSheafGroupObjEquiv q μ B d U
     let eD := stokesFiltrationSheafObjEquiv q μ B d U
