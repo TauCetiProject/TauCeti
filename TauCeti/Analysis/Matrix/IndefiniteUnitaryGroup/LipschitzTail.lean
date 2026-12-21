@@ -14,7 +14,7 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 Let `J : Matrix n n 𝕜` be a unitary matrix (`J ∈ unitary (Matrix n n 𝕜)`), `ν` a left- or
 right-invariant measure on a measurable group `S`, and `j : S →* unitaryGroupOf J` a homomorphism.
 Suppose `f : unitaryGroupOf J → E` is a function into a seminormed group satisfying `1 ≤ ‖f 1‖`
-and a Lipschitz estimate `‖f g - f 1‖ ≤ M * ‖g - 1‖` at the identity (`0 < M`), with
+and a Lipschitz estimate `‖f g - f 1‖ ≤ M * ‖g - 1‖` at the identity (`0 ≤ M`), with
 `s ↦ ‖f (j s)‖ ^ 2` integrable against `ν`. On the ball `{s | ‖j s - 1‖ ≤ (2 * M)⁻¹}` we have
 `2⁻¹ ≤ ‖f (j s)‖`, so `1 ≤ 4 * ‖f (j s)‖ ^ 2` and the measure of this small ball is bounded by
 `∫ s, 4 * ‖f (j s)‖ ^ 2 ∂ν`.
@@ -61,18 +61,25 @@ variable {𝕜 n S E : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
   [MeasurableSpace S] [SeminormedAddCommGroup E] {J : Matrix n n 𝕜}
 
 /-- **Small-ball measure bound from a Lipschitz estimate at `1`.** If `f : unitaryGroupOf J → E`
-satisfies `1 ≤ ‖f 1‖` and `‖f g - f 1‖ ≤ M * ‖g - 1‖` (`0 < M`), then `2⁻¹ ≤ ‖f g‖` on the ball
+satisfies `1 ≤ ‖f 1‖` and `‖f g - f 1‖ ≤ M * ‖g - 1‖`, then `2⁻¹ ≤ ‖f g‖` on the ball
 `‖g - 1‖ ≤ (2 * M)⁻¹`, so `ν {s | ‖j s - 1‖ ≤ (2 * M)⁻¹} ≤ ∫ s, 4 * ‖f (j s)‖ ^ 2 ∂ν` whenever
 `s ↦ ‖f (j s)‖ ^ 2` is `ν`-integrable. -/
 theorem measure_setOf_norm_sub_one_le_integral_sq (ν : Measure S) (j : S → unitaryGroupOf J)
-    {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 < M) (hf1 : 1 ≤ ‖f 1‖)
+    {f : unitaryGroupOf J → E} {M : ℝ} (hf1 : 1 ≤ ‖f 1‖)
     (hlip : ∀ g : unitaryGroupOf J, ‖f g - f 1‖ ≤ M * ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖)
     (hint : Integrable (fun s : S ↦ ‖f (j s)‖ ^ 2) ν) :
     ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ (2 * M)⁻¹} ≤
       ENNReal.ofReal (∫ s : S, 4 * ‖f (j s)‖ ^ 2 ∂ν) := by
   refine (hint.const_mul 4).measure_le_integral (.of_forall fun s ↦ by positivity) fun s hs ↦ ?_
-  have hsub : ‖f (j s) - f 1‖ ≤ 2⁻¹ :=
-    (hlip (j s)).trans <| (mul_le_mul_of_nonneg_left hs hM.le).trans_eq (by field_simp)
+  have hsub : ‖f (j s) - f 1‖ ≤ 2⁻¹ := by
+    rcases lt_trichotomy M 0 with hneg | rfl | hpos
+    · exfalso
+      simp only [Set.mem_ofPred_eq] at hs
+      have h1 : (2 * M)⁻¹ < 0 := inv_lt_zero.2 (by linarith)
+      have h2 : 0 ≤ ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ := norm_nonneg _
+      linarith
+    · simpa only [zero_mul] using (hlip (j s)).trans (by norm_num)
+    · exact (hlip (j s)).trans <| (mul_le_mul_of_nonneg_left hs hpos.le).trans_eq (by field_simp)
   have hhalf : (2 : ℝ)⁻¹ ≤ ‖f (j s)‖ := by
     have htri : ‖f 1‖ - ‖f (j s)‖ ≤ ‖f (j s) - f 1‖ := by
       simpa only [norm_sub_rev (f 1) (f (j s))] using norm_sub_norm_le (f 1) (f (j s))
@@ -82,7 +89,7 @@ theorem measure_setOf_norm_sub_one_le_integral_sq (ν : Measure S) (j : S → un
 /-- Deduce the formal-degree-weighted inverse-norm tail bound from a radius-`2` ball bound and an
 unweighted inverse-norm integral bound. -/
 theorem integral_inv_integral_sq_mul_div_norm_pow_le_of_bounds
-    (ν : Measure S) (j : S → unitaryGroupOf J) {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 < M)
+    (ν : Measure S) (j : S → unitaryGroupOf J) {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 ≤ M)
     {c : ℕ} (hc : 2 * finrank ℝ (Matrix n n 𝕜) < c)
     (hball : ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ 2} ≤
       ENNReal.ofReal ((1 + 4 * M * (2 : ℝ) ^ 2) ^ finrank ℝ (Matrix n n 𝕜)) *
@@ -143,52 +150,70 @@ variable {𝕜 n S E : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
 /-- **Ball-measure bound from a Lipschitz matrix coefficient (left-invariant).** Let `J` be a
 unitary matrix, `ν` a left-invariant measure on `S`, and `j : S →* unitaryGroupOf J`. If
-`f : unitaryGroupOf J → E` satisfies `1 ≤ ‖f 1‖` and `‖f g - f 1‖ ≤ M * ‖g - 1‖` (`0 < M`) and
+`f : unitaryGroupOf J → E` satisfies `1 ≤ ‖f 1‖` and `‖f g - f 1‖ ≤ M * ‖g - 1‖` (`0 ≤ M`) and
 `s ↦ ‖f (j s)‖ ^ 2` is `ν`-integrable, then for every `R : ℝ`,
 `ν {s | ‖j s‖ ≤ R} ≤ (1 + 4 * M * R ^ 2) ^ d * ∫ s, 4 * ‖f (j s)‖ ^ 2 ∂ν`, where
 `d = finrank ℝ (Matrix n n 𝕜)`. -/
 theorem measure_setOf_norm_le_mul_integral_sq (ν : Measure S) [ν.IsMulLeftInvariant]
     (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J)
-    {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 < M) (hf1 : 1 ≤ ‖f 1‖)
+    {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 ≤ M) (hf1 : 1 ≤ ‖f 1‖)
     (hlip : ∀ g : unitaryGroupOf J, ‖f g - f 1‖ ≤ M * ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖)
     (hint : Integrable (fun s : S ↦ ‖f (j s)‖ ^ 2) ν) (R : ℝ) :
     ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ R} ≤
       ENNReal.ofReal ((1 + 4 * M * R ^ 2) ^ finrank ℝ (Matrix n n 𝕜)) *
         ENNReal.ofReal (∫ s : S, 4 * ‖f (j s)‖ ^ 2 ∂ν) := by
-  have hcov := measure_setOf_norm_mul_le_le ν hJ j 1 (R := R)
-    (inv_pos.2 (by positivity : 0 < 2 * M))
-  simp only [one_mul] at hcov
-  rw [show 1 + 2 * R ^ 2 / (2 * M)⁻¹ = 1 + 4 * M * R ^ 2 by rw [div_inv_eq_mul]; ring] at hcov
-  exact hcov.trans (mul_le_mul_right
-    (measure_setOf_norm_sub_one_le_integral_sq ν j hM hf1 hlip hint) _)
+  rcases hM.eq_or_lt with rfl | hMpos
+  · simp only [mul_zero, zero_mul, add_zero, one_pow, ENNReal.ofReal_one, one_mul]
+    refine (hint.const_mul 4).measure_le_integral (.of_forall fun s ↦ by positivity) fun s _ ↦ ?_
+    have hsub : ‖f (j s) - f 1‖ ≤ 0 := by simpa only [zero_mul] using hlip (j s)
+    have h1 : 1 ≤ ‖f (j s)‖ := by
+      have htri : ‖f 1‖ - ‖f (j s)‖ ≤ ‖f (j s) - f 1‖ := by
+        simpa only [norm_sub_rev (f 1) (f (j s))] using norm_sub_norm_le (f 1) (f (j s))
+      linarith
+    nlinarith
+  · have hcov := measure_setOf_norm_mul_le_le ν hJ j 1 (R := R)
+      (inv_pos.2 (by positivity : 0 < 2 * M))
+    simp only [one_mul] at hcov
+    rw [show 1 + 2 * R ^ 2 / (2 * M)⁻¹ = 1 + 4 * M * R ^ 2 by rw [div_inv_eq_mul]; ring] at hcov
+    exact hcov.trans (mul_le_mul_right
+      (measure_setOf_norm_sub_one_le_integral_sq ν j hf1 hlip hint) _)
 
 /-- **Ball-measure bound from a Lipschitz matrix coefficient (right-invariant).** Right-invariant
 counterpart of `Matrix.unitaryGroupOf.measure_setOf_norm_le_mul_integral_sq`. -/
 theorem measure_setOf_norm_le_mul_integral_sq_of_isMulRightInvariant
     (ν : Measure S) [ν.IsMulRightInvariant]
     (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J)
-    {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 < M) (hf1 : 1 ≤ ‖f 1‖)
+    {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 ≤ M) (hf1 : 1 ≤ ‖f 1‖)
     (hlip : ∀ g : unitaryGroupOf J, ‖f g - f 1‖ ≤ M * ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖)
     (hint : Integrable (fun s : S ↦ ‖f (j s)‖ ^ 2) ν) (R : ℝ) :
     ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ R} ≤
       ENNReal.ofReal ((1 + 4 * M * R ^ 2) ^ finrank ℝ (Matrix n n 𝕜)) *
         ENNReal.ofReal (∫ s : S, 4 * ‖f (j s)‖ ^ 2 ∂ν) := by
-  have hcov := measure_setOf_norm_mul_le_le_of_isMulRightInvariant ν hJ j 1 (R := R)
-    (inv_pos.2 (by positivity : 0 < 2 * M))
-  simp only [mul_one] at hcov
-  rw [show 1 + 2 * R ^ 2 / (2 * M)⁻¹ = 1 + 4 * M * R ^ 2 by rw [div_inv_eq_mul]; ring] at hcov
-  exact hcov.trans (mul_le_mul_right
-    (measure_setOf_norm_sub_one_le_integral_sq ν j hM hf1 hlip hint) _)
+  rcases hM.eq_or_lt with rfl | hMpos
+  · simp only [mul_zero, zero_mul, add_zero, one_pow, ENNReal.ofReal_one, one_mul]
+    refine (hint.const_mul 4).measure_le_integral (.of_forall fun s ↦ by positivity) fun s _ ↦ ?_
+    have hsub : ‖f (j s) - f 1‖ ≤ 0 := by simpa only [zero_mul] using hlip (j s)
+    have h1 : 1 ≤ ‖f (j s)‖ := by
+      have htri : ‖f 1‖ - ‖f (j s)‖ ≤ ‖f (j s) - f 1‖ := by
+        simpa only [norm_sub_rev (f 1) (f (j s))] using norm_sub_norm_le (f 1) (f (j s))
+      linarith
+    nlinarith
+  · have hcov := measure_setOf_norm_mul_le_le_of_isMulRightInvariant ν hJ j 1 (R := R)
+      (inv_pos.2 (by positivity : 0 < 2 * M))
+    simp only [mul_one] at hcov
+    rw [show 1 + 2 * R ^ 2 / (2 * M)⁻¹ = 1 + 4 * M * R ^ 2 by rw [div_inv_eq_mul]; ring] at hcov
+    exact hcov.trans (mul_le_mul_right
+      (measure_setOf_norm_sub_one_le_integral_sq ν j hf1 hlip hint) _)
 
 /-- **Formal-degree-weighted inverse-norm tail bound (left-invariant).** Let `J` be a unitary
 matrix, `ν` a left-invariant measure on `S`, `j : S →* unitaryGroupOf J`, and
-`f : unitaryGroupOf J → E` satisfy `1 ≤ ‖f 1‖` and `‖f g - f 1‖ ≤ M * ‖g - 1‖` (`0 < M`) with
+`f : unitaryGroupOf J → E` satisfy `1 ≤ ‖f 1‖` and `‖f g - f 1‖ ≤ M * ‖g - 1‖` (`0 ≤ M`) with
 `s ↦ ‖f (j s)‖ ^ 2` integrable. Then for every integer `c > 2 * finrank ℝ (Matrix n n 𝕜)`,
 `∫ s, (∫ t, ‖f (j t)‖ ^ 2 ∂ν)⁻¹ * (2 / ‖j s‖) ^ c ∂ν ≤`
 `4 * 2 ^ c * (3 * (1 + 16 * M)) ^ d * (c / (c - 2 * d))`. -/
 theorem integral_inv_integral_sq_mul_div_norm_pow_le (ν : Measure S) [ν.IsMulLeftInvariant]
     (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J)
-    {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 < M) (hf1 : 1 ≤ ‖f 1‖)
+    {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 ≤ M) (hf1 : 1 ≤ ‖f 1‖)
     (hlip : ∀ g : unitaryGroupOf J, ‖f g - f 1‖ ≤ M * ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖)
     (hint : Integrable (fun s : S ↦ ‖f (j s)‖ ^ 2) ν)
     {c : ℕ} (hc : 2 * finrank ℝ (Matrix n n 𝕜) < c) :
@@ -205,7 +230,7 @@ counterpart of `Matrix.unitaryGroupOf.integral_inv_integral_sq_mul_div_norm_pow_
 theorem integral_inv_integral_sq_mul_div_norm_pow_le_of_isMulRightInvariant
     (ν : Measure S) [ν.IsMulRightInvariant]
     (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J)
-    {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 < M) (hf1 : 1 ≤ ‖f 1‖)
+    {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 ≤ M) (hf1 : 1 ≤ ‖f 1‖)
     (hlip : ∀ g : unitaryGroupOf J, ‖f g - f 1‖ ≤ M * ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖)
     (hint : Integrable (fun s : S ↦ ‖f (j s)‖ ^ 2) ν)
     {c : ℕ} (hc : 2 * finrank ℝ (Matrix n n 𝕜) < c) :
