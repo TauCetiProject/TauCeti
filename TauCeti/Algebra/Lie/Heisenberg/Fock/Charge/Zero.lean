@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.ChargeCarrier
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charge.Carrier
 public import TauCeti.Algebra.MonoidAlgebra.WeightDerivation
 
 /-!

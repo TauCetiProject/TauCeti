@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.ChargedMode
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.Mode
 
 /-!
 # Charge sectors of the canonical Fock tensor carrier
