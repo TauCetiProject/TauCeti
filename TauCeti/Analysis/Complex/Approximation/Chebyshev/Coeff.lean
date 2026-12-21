@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.Approximation.BernsteinEllipse
 public import TauCeti.Analysis.Complex.Laurent.Basic
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series
-import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Basic
+import TauCeti.Analysis.Complex.Laurent.Darboux
+import TauCeti.Analysis.Fourier.FourierCoeffOn
 
 /-!
 # Chebyshev coefficients of functions analytic on a Bernstein ellipse
@@ -49,18 +50,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- On the unit circle, the Laurent coefficient of degree `n` of `w ↦ g (Re w)` is the mean of
-`e^{-inθ} g (cos θ)` over `[0, 2π]`. -/
-private theorem circleLaurentCoeff_re_eq_integral (g : ℝ → E) (n : ℤ) :
-    circleLaurentCoeff (fun w ↦ g w.re) 0 1 n =
-      (((2 * π)⁻¹ : ℝ) : ℂ) • ∫ θ in (0 : ℝ)..2 * π,
-        circleMap 0 1 ((-n : ℤ) * θ) • g (Real.cos θ) := by
-  rw [circleLaurentCoeff_def, circleIntegral_sub_zpow_sub_one_smul _ _ one_ne_zero, smul_smul]
-  simp only [circleMap_zero_zpow, one_zpow, circleMap_zero_re, one_mul]
-  congr 1
-  push_cast
-  field_simp [I_ne_zero]
-
 /-- **Chebyshev coefficients as Laurent coefficients.** If `θ ↦ g (cos θ)` is integrable on
 `[0, π]` (for instance, if `g` is continuous on `[-1, 1]`) and `k ≠ 0`, the Chebyshev
 coefficient `a_k` of `g` is the sum of the Laurent coefficients of degrees `k` and `-k` of
@@ -70,47 +59,15 @@ theorem chebyshevCoeff_eq_circleLaurentCoeff_add {g : ℝ → E}
     (hk : k ≠ 0) :
     chebyshevCoeff g k =
       circleLaurentCoeff (fun w ↦ g w.re) 0 1 k + circleLaurentCoeff (fun w ↦ g w.re) 0 1 (-k) := by
-  -- By the symmetry `cos (2π - θ) = cos θ`, `θ ↦ g (cos θ)` is integrable on `[π, 2π]` too.
-  have hgπ : IntervalIntegrable (fun θ ↦ g (Real.cos θ)) MeasureTheory.volume π (2 * π) := by
-    have h := (hg.comp_sub_left (2 * π)).symm
-    simp only [Real.cos_two_pi_sub, sub_zero, show 2 * π - π = π by ring] at h
-    exact h
-  have hg2 := hg.trans hgπ
-  set φ : ℝ → E := fun θ ↦ Real.cos (k * θ) • g (Real.cos θ) with hφ
-  have hcos : Continuous fun θ : ℝ ↦ Real.cos (k * θ) := by fun_prop
-  -- `φ` is symmetric about `π`, so its integral over `[0, 2π]` is twice that over `[0, π]`.
-  have hrefl : ∫ θ in (0 : ℝ)..2 * π, φ θ = (2 : ℝ) • ∫ θ in (0 : ℝ)..π, φ θ := by
-    rw [← intervalIntegral.integral_add_adjacent_intervals (b := π)
-      (hg.continuousOn_smul hcos.continuousOn) (hgπ.continuousOn_smul hcos.continuousOn),
-      two_smul]
-    congr 1
-    calc
-      ∫ θ in π..2 * π, φ θ = ∫ θ in π..2 * π, φ (2 * π - θ) :=
-        intervalIntegral.integral_congr fun θ _ ↦ by
-          simp only [hφ, Real.cos_two_pi_sub, mul_sub, Real.cos_nat_mul_two_pi_sub]
-      _ = ∫ θ in (0 : ℝ)..π, φ θ := by
-        rw [intervalIntegral.integral_comp_sub_left]
-        congr 1 <;> ring
-  -- The two characters `e^{∓ikθ}` add up to `2 cos kθ`.
-  have hpt (θ : ℝ) :
-      circleMap 0 1 ((-(k : ℤ) : ℤ) * θ) • g (Real.cos θ) +
-        circleMap 0 1 ((-(-(k : ℤ)) : ℤ) * θ) • g (Real.cos θ) = (2 : ℝ) • φ θ := by
-    rw [← add_smul, hφ, smul_smul, ← Complex.coe_smul]
-    congr 1
-    simp only [circleMap_zero, ofReal_one, one_mul]
-    push_cast
-    rw [Complex.two_cos]
-    ring_nf
-  have hint (n : ℤ) : IntervalIntegrable
-      (fun θ : ℝ ↦ circleMap 0 1 ((n : ℤ) * θ) • g (Real.cos θ)) MeasureTheory.volume 0 (2 * π) :=
-    hg2.continuousOn_smul
-      ((continuous_circleMap 0 1).comp (continuous_const.mul continuous_id)).continuousOn
-  rw [circleLaurentCoeff_re_eq_integral, circleLaurentCoeff_re_eq_integral, ← smul_add,
-    ← intervalIntegral.integral_add (hint _) (hint _)]
-  simp only [hpt, intervalIntegral.integral_smul, hrefl, Complex.coe_smul, smul_smul,
-    chebyshevCoeff_of_ne_zero g hk]
+  have h (n : ℤ) : circleLaurentCoeff (fun w ↦ g w.re) 0 1 n =
+      π⁻¹ • ∫ θ in (0 : ℝ)..π, Real.cos (n * θ) • g (Real.cos θ) := by
+    rw [← hg.fourierCoeffOn_comp_cos]
+    simpa only [one_zpow, one_smul, circleMap_zero_re, one_mul] using
+      zpow_smul_circleLaurentCoeff_eq_fourierCoeffOn (fun w ↦ g w.re) 0 one_ne_zero n
+  rw [chebyshevCoeff_of_ne_zero g hk, h, h]
+  simp only [Int.cast_neg, Int.cast_natCast, neg_mul, Real.cos_neg, ← add_smul]
   congr 1
-  field_simp
+  ring
 
 /-- If `f` is complex differentiable and bounded by `M` on `bernsteinEllipse ρ`, then each Laurent
 coefficient of `w ↦ f ((w + w⁻¹) / 2)` on the unit circle obeys the Cauchy estimate on every
