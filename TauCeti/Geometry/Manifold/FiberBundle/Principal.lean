@@ -71,7 +71,9 @@ set of that trivialization when `P` is a `C^n` bundle
 (`TauCeti.PrincipalBundle.contMDiffOn_preferredSection`), where it is a section of the projection
 also on tangent vectors (`TauCeti.PrincipalBundle.mfderiv_proj_mfderiv_preferredSection`);
 near `b₀` every local section `s` is the preferred section acted on by the fibre coordinate of `s`
-(`TauCeti.PrincipalBundle.eventuallyEq_op_smul_preferredSection`).
+(`TauCeti.PrincipalBundle.eventuallyEq_op_smul_preferredSection`). Through every point of a `C^n`
+principal bundle passes a `C^n` local section
+(`TauCeti.PrincipalBundle.exists_contMDiffOn_section_apply_eq`).
 
 The vertical tangent space at a point `p` of the total space, the kernel of the derivative of the
 projection, is the image of the derivative at the identity of the orbit map `g ↦ p • g`
@@ -480,6 +482,24 @@ theorem eventuallyEq_op_smul_preferredSection (s : ∀ y, P y) (x : B) :
   congr 2
   rw [← (trivializationAt G P x).symm_apply_mul hy, one_mul,
     (trivializationAt G P x).symm_apply_apply_mk hy]
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- **A `C^n` local section passes through every point** of a `C^n` principal bundle: the section
+of the preferred trivialization at `b` with the constant fibre coordinate of `p`. -/
+theorem exists_contMDiffOn_section_apply_eq [ContMDiffFiberBundle n G P IB IG] (b : B)
+    (p : P b) :
+    ∃ (U : Set B) (s : ∀ y, P y), IsOpen U ∧ b ∈ U ∧
+      ContMDiffOn IB (IB.prod IG) n (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) U ∧
+        s b = p := by
+  have := fun y ↦ nonempty_fiber_of_nonempty G P y
+  let e := trivializationAt G P b
+  have hb : b ∈ e.baseSet := mem_baseSet_trivializationAt G P b
+  refine ⟨e.baseSet, fun y ↦ e.symm y (e ⟨b, p⟩).2, e.open_baseSet, hb, ?_,
+    e.symm_apply_apply_mk hb p⟩
+  refine ((ManifoldTotalSpace.contMDiffOn_trivialization_symm e).comp
+    (contMDiffOn_id.prodMk (contMDiffOn_const (c := (e ⟨b, p⟩).2))) fun y hy ↦
+      e.mem_target.2 hy).congr fun y hy ↦ ?_
+  rw [Function.comp_apply, id, e.mk_symm hy]
 
 end PreferredSection
 

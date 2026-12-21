@@ -145,23 +145,16 @@ private theorem mpullback_comp_apply (η : SmoothForm (IB.prod IH) (ManifoldTota
   rw [hfun, mpullback_comp_at hs ((hf _).mdifferentiableAt (by simp)),
     SmoothForm.coe_mpullback]
 
-omit [IsManifold IB ∞ B] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] [LieGroup IH ∞ H]
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
+  [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] [LieGroup IH ∞ H]
   [ContMDiffFiberBundle ∞ H Q IB IH] in
-/-- Through every point `p` of `P` passes a smooth local section: a right translate of the
-preferred section of the trivialization at the base point of `p`. -/
+/-- Through every point `p` of `P` passes a smooth local section
+(`TauCeti.PrincipalBundle.exists_contMDiffOn_section_apply_eq`), as an index of the gluing. -/
 private theorem exists_smoothLocalSection (b : B) (p : P b) :
     ∃ i : SmoothLocalSection IB IG G P, b ∈ i.val.1 ∧ i.val.2 b = p := by
-  have := fun y ↦ nonempty_fiber_of_nonempty G P y
-  let σ : ∀ y, P y := fun y ↦ (trivializationAt G P b).symm y 1
-  let c : G := division G (σ b) p
-  refine ⟨⟨((trivializationAt G P b).baseSet, fun y ↦ op c • σ y),
-    (trivializationAt G P b).open_baseSet, ?_⟩, mem_baseSet_trivializationAt G P b,
-    smul_division _ _⟩
-  have h := (contMDiff_const_smul (I := IB.prod IG) (n := ∞)
-    (M := ManifoldTotalSpace G P) (op c)).comp_contMDiffOn
-    (contMDiffOn_preferredSection (IB := IB) (IG := IG) (n := ∞) (P := P) b)
-  refine h.congr fun y _ ↦ ?_
-  rw [Function.comp_apply, preferredSection_def, ManifoldTotalSpace.smul_homeomorph]
+  obtain ⟨U, s, hU, hb, hs, rfl⟩ :=
+    exists_contMDiffOn_section_apply_eq (IB := IB) (IG := IG) (G := G) (n := ∞) b p
+  exact ⟨⟨(U, s), hU, hs⟩, hb, rfl⟩
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [∀ b, MulAction Hᵐᵒᵖ (Q b)]
   [PrincipalBundle H Q] [LieGroup IH ∞ H] [ContMDiffFiberBundle ∞ H Q IB IH] in
@@ -246,12 +239,8 @@ private theorem mpullback_eq_mapCoeff_of_forall_mpullback_eq (hA : IsConnectionF
     simp only [mpullback_comp_apply (hf := hf) A' hs, TauCeti.mpullback_apply_one] at h
     exact h _
   · -- On vertical vectors both forms take the value `dφ ξ`.
-    have hfφ' (g : G) (x : ManifoldTotalSpace G P) :
-        fiberwiseMap (F := G) (F' := H) f (op g • x) =
-          op (φ g) • fiberwiseMap (F := G) (F' := H) f x := by
-      obtain ⟨⟨b, p⟩, rfl⟩ := (homeomorph G P).surjective x
-      simp only [ManifoldTotalSpace.smul_homeomorph, fiberwiseMap_homeomorph, hfφ]
-    rw [hA'.mpullback_apply_rightFundamentalVectorField φ hf hfφ'
+    rw [hA'.mpullback_apply_rightFundamentalVectorField φ hf
+      (fun g ↦ ManifoldTotalSpace.fiberwiseMap_smul (fun b p a ↦ hfφ b p a.unop) (op g))
       ((hφ 1).mdifferentiableAt (by simp)),
       SmoothForm.coe_mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A]
     exact (congrArg _ (hA.apply_rightFundamentalVectorField _ ξ)).symm.trans
