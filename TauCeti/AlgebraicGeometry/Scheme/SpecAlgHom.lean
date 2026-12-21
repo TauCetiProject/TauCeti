@@ -28,7 +28,7 @@ A map to an affine scheme is determined by the induced map to global sections.
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.specHomRingHom`: pullback from the affine coordinate ring.
-* `AlgebraicGeometry.Scheme.Hom.ext_of_specHomRingHom_eq`: equality detected on global sections.
+* `AlgebraicGeometry.Scheme.Hom.specHomRingHom_comp`: composition on global sections.
 
 * `AlgebraicGeometry.Spec.map_appTop`: `(Spec.map f).appTop` is `f` conjugated by `ΓSpecIso`.
 * `AlgebraicGeometry.Spec.map_appTop_ΓSpecIso_inv`: this map evaluates on the section
@@ -152,20 +152,9 @@ theorem specHomRingHom_def {A : Type u} [CommRing A] {P : Scheme.{u}}
     specHomRingHom f = ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop).hom := (rfl)
 
 /-- The canonical map to the spectrum of global sections pulls back by the identity. -/
-@[simp] theorem specHomRingHom_toSpecΓ (P : Scheme.{u}) :
+@[simp] theorem _root_.AlgebraicGeometry.Scheme.specHomRingHom_toSpecΓ (P : Scheme.{u}) :
     P.toSpecΓ.specHomRingHom = RingHom.id _ := by
   rw [specHomRingHom_def, Scheme.toSpecΓ_appTop, Iso.inv_hom_id, CommRingCat.hom_id]
-
-/-- Morphisms to an affine scheme agree if they pull back functions identically. -/
-theorem ext_of_specHomRingHom_eq {A : Type u} [CommRing A] {P : Scheme.{u}}
-    {f g : P ⟶ Spec (.of A)} (h : specHomRingHom f = specHomRingHom g) : f = g := by
-  rw [specHomRingHom_def, specHomRingHom_def] at h
-  exact ext_to_Spec (CommRingCat.hom_ext h)
-
-/-- Pullback of global functions determines the morphism to the affine scheme. -/
-theorem specHomRingHom_injective {A : Type u} [CommRing A] {P : Scheme.{u}} :
-    Function.Injective (specHomRingHom (P := P) (A := A)) :=
-  fun _ _ h ↦ ext_of_specHomRingHom_eq h
 
 /-- Pullback along a composite acts on global sections in reverse order. -/
 @[simp] theorem specHomRingHom_comp {A : Type u} [CommRing A] {P Q : Scheme.{u}}
@@ -184,28 +173,5 @@ theorem specHomRingHom_injective {A : Type u} [CommRing A] {P : Scheme.{u}} :
     change (Scheme.ΓSpecIso (.of A)).inv ≫ (f ≫ Spec.map (CommRingCat.ofHom φ)).appTop =
       CommRingCat.ofHom φ ≫ (Scheme.ΓSpecIso (.of B)).inv ≫ f.appTop
     rw [Scheme.Hom.comp_appTop, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality, Category.assoc]
-
-/-- The canonical map to the spectrum of global sections pulls back functions by `β`
-after composing with `Spec.map β`. -/
-theorem specHomRingHom_toSpecΓ_comp_SpecMap {A : Type u} [CommRing A] {P : Scheme.{u}}
-    (β : A →+* Γ(P, ⊤)) :
-    specHomRingHom (P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β)) = β := by
-  rw [specHomRingHom_comp_SpecMap, specHomRingHom_toSpecΓ, RingHom.id_comp]
-
-/-- A morphism to a spectrum is recovered from its pullback of global functions. -/
-@[simp] theorem toSpecΓ_comp_SpecMap_specHomRingHom {A : Type u} [CommRing A] {P : Scheme.{u}}
-    (f : P ⟶ Spec (.of A)) : P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom f.specHomRingHom) = f :=
-  ext_of_specHomRingHom_eq (specHomRingHom_toSpecΓ_comp_SpecMap f.specHomRingHom)
-
-variable {R : Type*} [CommSemiring R]
-
--- The ring homomorphism simp lemma already proves this specialization.
-theorem specHomRingHom_comp_SpecMap_algHom {A B : Type u} [CommRing A] [CommRing B]
-    [Algebra R A] [Algebra R B] {P : Scheme.{u}} (f : P ⟶ Spec (.of B))
-    (φ : A →ₐ[R] B) (x : A) :
-    specHomRingHom (f ≫ Spec.map (CommRingCat.ofHom φ.toRingHom)) x =
-      specHomRingHom f (φ x) := by
-  rw [specHomRingHom_comp_SpecMap, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
-    AlgHom.coe_toRingHom]
 
 end AlgebraicGeometry.Scheme.Hom

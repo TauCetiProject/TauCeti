@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Convex.Cone.Dual
+public import TauCeti.Algebra.Group.Hom.Int
 public import TauCeti.Algebra.Group.Submonoid.Units
 public import TauCeti.Geometry.Convex.Cone.Saturation
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
@@ -30,7 +31,7 @@ A splitting character projects the dual semigroups of opposite rays onto common 
 ## Main declarations
 
 * `TauCeti.Toric.characterProjection`: projection along a splitting character.
-* `TauCeti.Toric.rayShift` projects characters from any cone to the ray semigroup.
+* `TauCeti.Toric.rayProjection` projects characters from any cone to the ray semigroup.
 
 * `TauCeti.Toric.dualSemigroup`: integral characters nonnegative on a cone.
 * `TauCeti.Toric.nsmulSaturated_dualSemigroup`: the dual semigroup of any cone is saturated under
@@ -290,61 +291,36 @@ section Shifts
 
 variable (hi : IsIntegralLattice i) {v : N} {e : N →+ ℤ}
 
-/-- Project characters onto the annihilator of `v` along `e` when `e v = 1`. -/
-def characterProjection (v : N) (e : N →+ ℤ) : (N →+ ℤ) →+ (N →+ ℤ) where
-  toFun a := a - a v • e
-  map_zero' := by simp
-  map_add' a b := by simp only [add_apply, add_smul]; abel
-
-@[simp] theorem characterProjection_apply (v : N) (e a : N →+ ℤ) :
-    characterProjection v e a = a - a v • e := (rfl)
-
-@[simp↓] theorem characterProjection_apply_self (he : e v = 1) (a : N →+ ℤ) :
-    characterProjection v e a v = 0 := by
-  simp [characterProjection, he]
-
-theorem characterProjection_eq_self (e : N →+ ℤ) {a : N →+ ℤ} (ha : a v = 0) :
-    characterProjection v e a = a := by simp [characterProjection, ha]
-
-theorem characterProjection_of_nonneg (e : N →+ ℤ) (a : N →+ ℤ) (ha : 0 ≤ a v) :
-    characterProjection v e a = a - (a v).toNat • e := by
-  rw [← natCast_zsmul, Int.toNat_of_nonneg ha]
-  exact characterProjection_apply v e a
-
-theorem characterProjection_of_nonpos (e : N →+ ℤ) (a : N →+ ℤ) (ha : a v ≤ 0) :
-    characterProjection v e a = a + (-a v).toNat • e := by
-  rw [← natCast_zsmul, Int.toNat_of_nonneg (neg_nonneg.mpr ha), neg_smul, ← sub_eq_add_neg]
-  exact characterProjection_apply v e a
-
 /-- Send characters of `σ` to characters annihilating `v` by `a ↦ a - a(v)e`. -/
-def rayShift (σ : PointedCone ℝ V) (he : e v = 1) :
-    dualSemigroup hi σ →+ dualSemigroup hi (rayCone i v) where
-  toFun a := ⟨characterProjection v e a.val,
-    (mem_dualSemigroup_rayCone_iff hi v _).mpr (characterProjection_apply_self he a.val).ge⟩
-  map_zero' := Subtype.ext (map_zero (characterProjection v e))
-  map_add' a b := Subtype.ext (map_add (characterProjection v e) a.val b.val)
+noncomputable def rayProjection (σ : PointedCone ℝ V) (he : e v = 1) :
+    dualSemigroup hi σ →+ dualSemigroup hi (rayCone i v) :=
+  ((AddMonoidHom.characterProjection v e).comp (dualSemigroup hi σ).subtype).codRestrict
+    (dualSemigroup hi (rayCone i v)) fun a ↦
+      (mem_dualSemigroup_rayCone_iff hi v _).mpr
+        (AddMonoidHom.characterProjection_apply_self he a.val).ge
 
-@[simp] theorem rayShift_val (σ : PointedCone ℝ V) (he : e v = 1) (a : dualSemigroup hi σ) :
-    (rayShift hi σ he a).val = characterProjection v e a.val := (rfl)
+@[simp] theorem rayProjection_val (σ : PointedCone ℝ V) (he : e v = 1) (a : dualSemigroup hi σ) :
+    (rayProjection hi σ he a).val = AddMonoidHom.characterProjection v e a.val := (rfl)
 
-theorem rayShift_rayCone_neg_val (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
-    (rayShift hi (rayCone i (-v)) he a).val = a.val + (-a.val v).toNat • e :=
-  characterProjection_of_nonpos e a.val ((mem_dualSemigroup_rayCone_neg_iff hi v _).mp a.property)
+theorem rayProjection_rayCone_neg_val (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
+    (rayProjection hi (rayCone i (-v)) he a).val = a.val + (-a.val v).toNat • e :=
+  AddMonoidHom.characterProjection_of_nonpos e a.val
+    ((mem_dualSemigroup_rayCone_neg_iff hi v _).mp a.property)
 
-theorem rayShift_rayCone_neg_val_add_nsmul_neg (he : e v = 1)
+theorem rayProjection_rayCone_neg_val_add_nsmul_neg (he : e v = 1)
     (a : dualSemigroup hi (rayCone i (-v))) :
-    (rayShift hi (rayCone i (-v)) he a).val + (-a.val v).toNat • (-e) = a.val := by
-  rw [rayShift_rayCone_neg_val]
+    (rayProjection hi (rayCone i (-v)) he a).val + (-a.val v).toNat • (-e) = a.val := by
+  rw [rayProjection_rayCone_neg_val]
   simp
 
 /-- The ray shift fixes characters whose value on the ray is zero. -/
-theorem rayShift_val_of_eq_zero (σ : PointedCone ℝ V) (he : e v = 1)
-    {a : dualSemigroup hi σ} (ha : a.val v = 0) : (rayShift hi σ he a).val = a.val :=
-  characterProjection_eq_self e ha
+theorem rayProjection_val_of_eq_zero (σ : PointedCone ℝ V) (he : e v = 1)
+    {a : dualSemigroup hi σ} (ha : a.val v = 0) : (rayProjection hi σ he a).val = a.val :=
+  AddMonoidHom.characterProjection_eq_self e ha
 
-theorem rayShift_rayCone_of_eq_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i v)}
-    (ha : a.val v = 0) : rayShift hi (rayCone i v) he a = a :=
-  Subtype.ext (rayShift_val_of_eq_zero hi (rayCone i v) he ha)
+theorem rayProjection_rayCone_of_eq_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i v)}
+    (ha : a.val v = 0) : rayProjection hi (rayCone i v) he a = a :=
+  Subtype.ext (rayProjection_val_of_eq_zero hi (rayCone i v) he ha)
 
 /-- Nonnegative degree on the positive ray. -/
 def posDegree (v : N) : dualSemigroup hi (rayCone i v) →+ ℕ where

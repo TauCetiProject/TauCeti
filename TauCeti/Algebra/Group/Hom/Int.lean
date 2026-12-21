@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Algebra.Group.Hom.Instances
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
@@ -238,5 +239,35 @@ theorem finite_quotient_zmultiples_of_finite_ker {G : Type*} [AddGroup G]
   · have hneg : 0 < f (-p) := by rw [map_neg, neg_pos]; exact hp
     simpa only [AddSubgroup.zmultiples_neg] using finite_of_pos (-p) hneg
   · exact finite_of_pos p hp
+
+end AddMonoidHom
+
+namespace AddMonoidHom
+
+variable {N : Type*} [AddZeroClass N] {v : N} {e : N →+ ℤ}
+
+/-- Project characters onto the annihilator of `v` along `e` when `e v = 1`. -/
+noncomputable def characterProjection (v : N) (e : N →+ ℤ) : (N →+ ℤ) →+ (N →+ ℤ) :=
+  AddMonoidHom.id _ - (zmultiplesHom _ e).comp (AddMonoidHom.eval v)
+
+@[simp] theorem characterProjection_apply (v : N) (e a : N →+ ℤ) :
+    characterProjection v e a = a - a v • e := (rfl)
+
+@[simp↓] theorem characterProjection_apply_self (he : e v = 1) (a : N →+ ℤ) :
+    characterProjection v e a v = 0 := by
+  simp [he]
+
+theorem characterProjection_eq_self (e : N →+ ℤ) {a : N →+ ℤ} (ha : a v = 0) :
+    characterProjection v e a = a := by simp [ha]
+
+theorem characterProjection_of_nonneg (e : N →+ ℤ) (a : N →+ ℤ) (ha : 0 ≤ a v) :
+    characterProjection v e a = a - (a v).toNat • e := by
+  rw [← natCast_zsmul, Int.toNat_of_nonneg ha]
+  exact characterProjection_apply v e a
+
+theorem characterProjection_of_nonpos (e : N →+ ℤ) (a : N →+ ℤ) (ha : a v ≤ 0) :
+    characterProjection v e a = a + (-a v).toNat • e := by
+  rw [← natCast_zsmul, Int.toNat_of_nonneg (neg_nonneg.mpr ha), neg_smul, ← sub_eq_add_neg]
+  exact characterProjection_apply v e a
 
 end AddMonoidHom

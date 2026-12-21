@@ -117,12 +117,13 @@ end MonoidHom
 namespace MonoidHom
 
 /-- Twist a multiplicative character along `k` by powers of `u` with additive degree `d`. -/
-def shiftedMonomial {A B C : Type*} [AddMonoid A] [AddMonoid B] [CommMonoid C]
+def shiftedMonomial {A B C : Type*} [AddZeroClass A] [AddZeroClass B] [CommMonoid C]
     (χ : Multiplicative B →* C) (k : A →+ B) (d : A →+ ℕ) (u : C) :
     Multiplicative A →* C :=
   χ.comp k.toMultiplicative * (powersHom C u).comp d.toMultiplicative
 
-@[simp] theorem shiftedMonomial_apply {A B C : Type*} [AddMonoid A] [AddMonoid B] [CommMonoid C]
+@[simp] theorem shiftedMonomial_apply {A B C : Type*}
+    [AddZeroClass A] [AddZeroClass B] [CommMonoid C]
     (χ : Multiplicative B →* C) (k : A →+ B) (d : A →+ ℕ) (u : C) (a : Multiplicative A) :
     shiftedMonomial χ k d u a =
       χ (Multiplicative.ofAdd (k a.toAdd)) * u ^ d a.toAdd := (rfl)

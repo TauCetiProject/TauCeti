@@ -68,33 +68,69 @@ theorem comp_affineChartι_pos_eq_comp_affineChartι_neg
     (rayMonomial R hi e he) u₀ x
   have hβ₁ (x) := IsLocalization.Away.lift_eq (S := affineChartRing R hi ⊥)
     (rayMonomial R hi (v := -v) (-e) he') u₁ x
-  have hβ : β₀ = β₁ := bot_hom_eq_of_common_and_inv R hi he
+  have hβ : β₀ = β₁ := ringHom_ext_bot_of_map_single_mul_map_single_neg R hi he
     (fun r ↦ by
       have h0 := hβ₀ (algebraMap R _ r); have h1 := hβ₁ (algebraMap R _ r)
-      rw [algebraMap_rayToBot] at h0 h1
+      rw [algebraMap_rayToBotAlgebra] at h0 h1
       rw [AlgHom.commutes] at h0 h1; exact h0.trans ((hR r).trans h1.symm))
     (fun a₀ ha₀ ↦ by
       have h0 := hβ₀ (single ⟨a₀, (mem_dualSemigroup_rayCone_iff hi v _).mpr (by omega)⟩ 1)
       have h1 := hβ₁ (single ⟨a₀, (mem_dualSemigroup_rayCone_neg_iff hi v _).mpr (by omega)⟩ 1)
-      rw [algebraMap_rayToBot, faceAffineChartRingMap_bot_single] at h0 h1
+      rw [algebraMap_rayToBotAlgebra, faceAffineChartRingMap_bot_single] at h0 h1
       exact h0.trans ((hcommon a₀ ha₀).trans h1.symm))
     (by
       have h0 := hβ₀ (rayMonomial R hi e he); have h1 := hβ₁ (rayMonomial R hi (v := -v) (-e) he')
-      rw [algebraMap_rayToBot] at h0 h1
+      rw [algebraMap_rayToBotAlgebra] at h0 h1
       rw [faceAffineChartRingMap_rayMonomial] at h0 h1; exact (congrArg₂ (· * ·) h0 h1).trans hinv)
   have hf₀ : f₀ = P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β₀) ≫
       faceAffineChartMap R hi (bot_isFaceOf_rayCone i v) := by
-    apply Scheme.Hom.ext_of_specHomRingHom_eq
-    exact (RingHom.ext hβ₀).symm.trans
-      (specHomRingHom_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap R hi
-        (bot_isFaceOf_rayCone i v) β₀).symm
+    apply ext_to_Spec
+    apply CommRingCat.hom_ext
+    erw [Scheme.Γ_map_op, Scheme.Γ_map_op, ← Scheme.Hom.specHomRingHom_def,
+      ← Scheme.Hom.specHomRingHom_def]
+    rw [← Category.assoc, specHomRingHom_comp_faceAffineChartMap,
+      Scheme.Hom.specHomRingHom_comp_SpecMap, Scheme.specHomRingHom_toSpecΓ, RingHom.id_comp]
+    exact (RingHom.ext hβ₀).symm
   have hf₁ : f₁ = P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β₁) ≫
       faceAffineChartMap R hi (bot_isFaceOf_rayCone i (-v)) := by
-    apply Scheme.Hom.ext_of_specHomRingHom_eq
-    exact (RingHom.ext hβ₁).symm.trans
-      (specHomRingHom_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap R hi
-        (bot_isFaceOf_rayCone i (-v)) β₁).symm
+    apply ext_to_Spec
+    apply CommRingCat.hom_ext
+    erw [Scheme.Γ_map_op, Scheme.Γ_map_op, ← Scheme.Hom.specHomRingHom_def,
+      ← Scheme.Hom.specHomRingHom_def]
+    rw [← Category.assoc, specHomRingHom_comp_faceAffineChartMap,
+      Scheme.Hom.specHomRingHom_comp_SpecMap, Scheme.specHomRingHom_toSpecΓ, RingHom.id_comp]
+    exact (RingHom.ext hβ₁).symm
   rw [hf₀, hf₁, hβ, Category.assoc, Category.assoc, Category.assoc, Category.assoc,
     (isPullback_affineChartι_pos_neg R hi hv).w]
+
+/-- The opposite-ray gluing criterion after precomposing maps of affine charts. -/
+theorem comp_chartAlgHom_pos_eq_comp_chartAlgHom_neg (e : N →+ ℤ) (he : e v = 1)
+    {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] {P : Scheme.{u}}
+    (p₀ : P ⟶ Spec (.of A)) (p₁ : P ⟶ Spec (.of B))
+    (φ₀ : affineChartRing R hi (rayCone i v) →ₐ[R] A)
+    (φ₁ : affineChartRing R hi (rayCone i (-v)) →ₐ[R] B)
+    (hR : ∀ r : R, p₀.specHomRingHom (φ₀ (algebraMap R _ r)) =
+      p₁.specHomRingHom (φ₁ (algebraMap R _ r)))
+    (hcommon : ∀ (a₀ : N →+ ℤ) (ha₀ : a₀ v = 0),
+      p₀.specHomRingHom (φ₀ (single ⟨a₀, (mem_dualSemigroup_rayCone_iff hi v _).mpr ha₀.ge⟩ 1)) =
+      p₁.specHomRingHom
+        (φ₁ (single ⟨a₀, (mem_dualSemigroup_rayCone_neg_iff hi v _).mpr ha₀.le⟩ 1)))
+    (hinv : p₀.specHomRingHom (φ₀ (rayMonomial R hi e he)) *
+      p₁.specHomRingHom (φ₁ (rayMonomial R hi (v := -v) (-e) (by simp [he]))) = 1) :
+    p₀ ≫ Spec.map (CommRingCat.ofHom φ₀.toRingHom) ≫
+        (oppositeRays hi hv).affineChartι R ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩ =
+      p₁ ≫ Spec.map (CommRingCat.ofHom φ₁.toRingHom) ≫
+        (oppositeRays hi hv).affineChartι R
+          ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩ := by
+  rw [← Category.assoc, ← Category.assoc]
+  refine comp_affineChartι_pos_eq_comp_affineChartι_neg R hi hv he _ _ ?_ ?_ ?_
+  · intro r
+    simpa only [Scheme.Hom.specHomRingHom_comp_SpecMap, RingHom.comp_apply,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hR r
+  · intro a₀ ha₀
+    simpa only [Scheme.Hom.specHomRingHom_comp_SpecMap, RingHom.comp_apply,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hcommon a₀ ha₀
+  · simpa only [Scheme.Hom.specHomRingHom_comp_SpecMap, RingHom.comp_apply,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hinv
 
 end TauCeti.Toric.Fan

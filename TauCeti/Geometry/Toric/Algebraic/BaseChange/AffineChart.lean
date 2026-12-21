@@ -11,7 +11,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.Algebra.MonoidAlgebra.Localization
 public import TauCeti.AlgebraicGeometry.MonoidAlgebra.BaseChange
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Separation
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.Algebra.MonoidAlgebra.UniqueFactorization
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -200,7 +199,7 @@ noncomputable abbrev rayToBotAlgebra (v : N) :
       (affineChartRing R hi (⊥ : PointedCone ℝ V)) :=
   (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v)).toRingHom.toAlgebra
 
-@[simp] theorem algebraMap_rayToBot {v : N} (x : affineChartRing R hi (rayCone i v)) :
+@[simp] theorem algebraMap_rayToBotAlgebra {v : N} (x : affineChartRing R hi (rayCone i v)) :
     letI := rayToBotAlgebra R hi v
     algebraMap _ (affineChartRing R hi (⊥ : PointedCone ℝ V)) x =
       faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) x := (rfl)
@@ -287,14 +286,16 @@ theorem faceAffineChartRingMap_bot_single (h : (⊥ : PointedCone ℝ V).IsFaceO
   exact congrArg (single · r) (Subtype.ext (AddSubmonoid.coe_inclusion ..))
 
 /-- The ray monomial restricts to its character on the torus. -/
-theorem faceAffineChartRingMap_rayMonomial {v : N} (e : N →+ ℤ) (he : e v = 1) :
+@[simp↓] theorem faceAffineChartRingMap_rayMonomial {v : N} (e : N →+ ℤ) (he : e v = 1) :
     faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) (rayMonomial R hi e he) =
       single ⟨e, by simp⟩ (1 : R) := by
   rw [rayMonomial, faceAffineChartRingMap_single]
   exact congrArg (single · (1 : R)) (Subtype.ext (rayCharacter_val ..))
 
 /-- The images of opposite torus monomials multiply to one. -/
-theorem bot_monomial_mul_neg {B : Type*} [Semiring B] (β : affineChartRing R hi ⊥ →+* B)
+theorem map_single_mul_map_single_neg_eq_one {B F : Type*} [Monoid B]
+    [FunLike F (affineChartRing R hi ⊥) B] [MonoidHomClass F (affineChartRing R hi ⊥) B]
+    (β : F)
     (e : N →+ ℤ) :
     β (single ⟨e, by simp⟩ (1 : R)) * β (single ⟨-e, by simp⟩ (1 : R)) = 1 := by
   rw [← map_mul, single_mul_single, one_mul,
@@ -302,17 +303,18 @@ theorem bot_monomial_mul_neg {B : Type*} [Semiring B] (β : affineChartRing R hi
     ← AddMonoidAlgebra.one_def, map_one]
 
 /-- Solve a product equation by multiplying by the opposite torus monomial. -/
-theorem eq_bot_monomial_neg_mul_of_mul_eq {B : Type*} [Semiring B]
-    (β : affineChartRing R hi ⊥ →+* B) (e : N →+ ℤ) {y b : B}
+theorem eq_map_single_neg_mul_of_map_single_mul_eq {B F : Type*} [Monoid B]
+    [FunLike F (affineChartRing R hi ⊥) B] [MonoidHomClass F (affineChartRing R hi ⊥) B]
+    (β : F) (e : N →+ ℤ) {y b : B}
     (h : β (single ⟨e, by simp⟩ (1 : R)) * y = b) :
     y = β (single ⟨-e, by simp⟩ (1 : R)) * b := by
-  have hneg := bot_monomial_mul_neg R hi β (-e)
+  have hneg := map_single_mul_map_single_neg_eq_one R hi β (-e)
   simp only [neg_neg] at hneg
   rw [← h, ← mul_assoc, hneg, one_mul]
 
 /-- Torus ring maps agreeing on scalars and characters vanishing on `v` agree everywhere
 if the images of the opposite splitting monomials multiply to one. -/
-theorem bot_hom_eq_of_common_and_inv
+theorem ringHom_ext_bot_of_map_single_mul_map_single_neg
     {B : Type*} [Semiring B] {e : N →+ ℤ} (he : e v = 1)
     {β₀ β₁ : affineChartRing R hi ⊥ →+* B}
     (hR : ∀ r : R, β₀ (algebraMap R _ r) = β₁ (algebraMap R _ r))
@@ -322,29 +324,26 @@ theorem bot_hom_eq_of_common_and_inv
     β₀ = β₁ := by
   have hneg (β : affineChartRing R hi ⊥ →+* B) :
       β (single ⟨-e, by simp⟩ (1 : R)) * β (single ⟨e, by simp⟩ (1 : R)) = 1 := by
-    simpa only [neg_neg] using bot_monomial_mul_neg R hi β (-e)
+    simpa only [neg_neg] using map_single_mul_map_single_neg_eq_one R hi β (-e)
   have heq_e := (left_inv_eq_right_inv hinv (hneg β₁)).symm
-  have heq_nege := left_inv_eq_right_inv (hneg β₀) hinv
-  refine AddMonoidAlgebra.ringHom_ext
-    (fun r ↦ by simpa [AddMonoidAlgebra.coe_algebraMap] using hR r) (fun a ↦ ?_)
-  rcases le_total 0 (a.val v) with h | h
-  · let k := (a.val v).toNat
-    have hsp : single a (1 : R) =
-        single ⟨a.val - k • e, by simp⟩ 1 * (single ⟨e, by simp⟩ 1) ^ k := by
-      rw [single_pow, one_pow, single_mul_single, one_mul]; congr 1; ext x; simp
-    rw [hsp, map_mul, map_mul, map_pow, map_pow,
-      hcommon _ (by rw [← characterProjection_of_nonneg e a.val h,
-        characterProjection_apply_self he]),
-      heq_e]
-  · let k := (-a.val v).toNat
-    have hsp : single a (1 : R) =
-        single ⟨a.val + k • e, by simp⟩ 1 * (single ⟨-e, by simp⟩ 1) ^ k := by
-      rw [single_pow, one_pow, single_mul_single, one_mul]
-      congr 1; ext x; simp
-    rw [hsp, map_mul, map_mul, map_pow, map_pow,
-      hcommon _ (by rw [← characterProjection_of_nonpos e a.val h,
-        characterProjection_apply_self he]),
-      heq_nege]
+  let := rayToBotAlgebra R hi v
+  let := instIsLocalizationAwayRayMonomial R hi e he
+  apply IsLocalization.ringHom_ext (Submonoid.powers (rayMonomial R hi e he))
+  refine AddMonoidAlgebra.ringHom_ext (fun r ↦ ?_) (fun a ↦ ?_)
+  · simp only [RingHom.comp_apply, algebraMap_rayToBotAlgebra, faceAffineChartRingMap_bot_single]
+    have hs := hR r
+    simp only [AddMonoidAlgebra.coe_algebraMap] at hs
+    exact hs
+  simp only [RingHom.comp_apply, algebraMap_rayToBotAlgebra, faceAffineChartRingMap_bot_single]
+  have h := (mem_dualSemigroup_rayCone_iff hi v _).mp a.property
+  let k := (a.val v).toNat
+  have hsp : single (⟨a.val, by simp⟩ : dualSemigroup hi ⊥) (1 : R) =
+      single ⟨a.val - k • e, by simp⟩ 1 * (single ⟨e, by simp⟩ 1) ^ k := by
+    rw [single_pow, one_pow, single_mul_single, one_mul]; congr 1; ext x; simp
+  rw [hsp, map_mul, map_mul, map_pow, map_pow,
+    hcommon _ (by rw [← AddMonoidHom.characterProjection_of_nonneg e a.val h,
+      AddMonoidHom.characterProjection_apply_self he]),
+    heq_e]
 
 end Ring
 
@@ -488,15 +487,6 @@ theorem isPullback_faceAffineChartMap (hτσ : τ.IsFaceOf σ) :
     (f ≫ faceAffineChartMap R hi h).specHomRingHom =
       f.specHomRingHom.comp (faceAffineChartRingMap R hi h).toRingHom := by
   rw [faceAffineChartMap_def, Scheme.Hom.specHomRingHom_comp_SpecMap]
-
-/-- A map into a face chart restricts functions along the face map before evaluating them. -/
-theorem specHomRingHom_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap
-    {P : Scheme.{u}} (h : τ.IsFaceOf σ) (β : affineChartRing R hi τ →+* Γ(P, ⊤)) :
-      (P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β) ≫
-        faceAffineChartMap R hi h).specHomRingHom =
-        β.comp (faceAffineChartRingMap R hi h).toRingHom := by
-    rw [← Category.assoc, specHomRingHom_comp_faceAffineChartMap]
-    rw [Scheme.Hom.specHomRingHom_toSpecΓ_comp_SpecMap]
 
 end Scheme
 
