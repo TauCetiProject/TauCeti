@@ -171,6 +171,9 @@ variable [Ring R]
 instance (priority := 100) isFlasque_of_injective_moduleCat
     (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) [Injective F] :
     TopCat.Presheaf.IsFlasque F.obj := by
+  -- The equivalence sends F to F.toLocallyConstantModule. Its construction uses
+  -- PresheafOfModules.ofPresheaf, so (E.functor.obj F).val.presheaf is definitionally
+  -- F.obj ⋙ forget₂ (ModuleCat R) AddCommGrpCat.
   let E := TopCat.sheafModuleCatEquivLocallyConstant X R
   have : Injective (E.functor.obj F) := (E.map_injective_iff F).mpr inferInstance
   exact (TopCat.Presheaf.isFlasque_comp_iff F.obj
