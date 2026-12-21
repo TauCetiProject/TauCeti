@@ -491,6 +491,7 @@ theorem mapIso_mapRightDualIso_fst :
         (_hFX := inferInstanceAs (HasRightDual (K.obj z).fst)) := by
   refine Eq.trans ?_ (K.mapRightDualIso_comp (π₁ F G) z
     (hGFX := inferInstanceAs (HasRightDual (K.obj z).fst))).symm
+  -- The dual of the projected object reduces to the projection of the componentwise dual.
   erw [π₁_mapRightDualIso (K.obj z), Iso.trans_refl]
 
 theorem mapIso_mapRightDualIso_snd :
@@ -499,6 +500,7 @@ theorem mapIso_mapRightDualIso_snd :
         (_hFX := inferInstanceAs (HasRightDual (K.obj z).snd)) := by
   refine Eq.trans ?_ (K.mapRightDualIso_comp (π₂ F G) z
     (hGFX := inferInstanceAs (HasRightDual (K.obj z).snd))).symm
+  -- The dual of the projected object reduces to the projection of the componentwise dual.
   erw [π₂_mapRightDualIso (K.obj z), Iso.trans_refl]
 
 end

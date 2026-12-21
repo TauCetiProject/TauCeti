@@ -185,38 +185,57 @@ noncomputable instance baseChangeMonoidal (hsq : f'.comp i = j.comp f) :
     (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y).trans
       (π₂_comp_δ _ x y)
 
+/-- The first projection of the right-dual comparison is scalar extension’s comparison. -/
+theorem baseChange_mapRightDualIso_fst (hsq : f'.comp i = j.comp f)
+    (x : ScalarExtensionModel f hf) :
+    (π₁ _ _).mapIso ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x) =
+      (extendScalarsFiniteProjective i hi).mapRightDualIso x.fst := by
+  have he := liftMonoidal_mapRightDualIso_fst _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x
+  rw [Functor.mapRightDualIso_comp] at he
+  -- The projection of the base-changed dual reduces to the dual of the scalar-extended component.
+  erw [π₁_mapRightDualIso, Functor.mapIso_refl, Iso.refl_trans] at he
+  exact he
+
+/-- The second projection of the right-dual comparison is scalar extension’s comparison. -/
+theorem baseChange_mapRightDualIso_snd (hsq : f'.comp i = j.comp f)
+    (x : ScalarExtensionModel f hf) :
+    (π₂ _ _).mapIso ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x) =
+      (extendScalarsFiniteProjective j hj).mapRightDualIso x.snd := by
+  have he := liftMonoidal_mapRightDualIso_snd _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x
+  rw [Functor.mapRightDualIso_comp] at he
+  -- The projection of the base-changed dual reduces to the dual of the scalar-extended component.
+  erw [π₂_mapRightDualIso, Functor.mapIso_refl, Iso.refl_trans] at he
+  exact he
+
 /-- The first component of the forward dual comparison is scalar extension’s dual map. -/
 @[simp] theorem baseChange_mapRightDualIso_hom_fst (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :
     ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x).hom.fst =
-      ((extendScalarsFiniteProjective i hi).mapRightDualIso x.fst).hom := by
-  have he := liftMonoidal_mapRightDualIso_fst _ _
-    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x
-  erw [Functor.mapRightDualIso_comp, π₁_mapRightDualIso, Functor.mapIso_refl,
-    Iso.refl_trans] at he
-  exact congrArg Iso.hom he
+      ((extendScalarsFiniteProjective i hi).mapRightDualIso x.fst).hom :=
+  congrArg Iso.hom (baseChange_mapRightDualIso_fst (hf' := hf') (hi := hi) (hj := hj) hsq x)
 
 /-- The second component of the forward dual comparison is scalar extension’s dual map. -/
 @[simp] theorem baseChange_mapRightDualIso_hom_snd (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :
     ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x).hom.snd =
-      ((extendScalarsFiniteProjective j hj).mapRightDualIso x.snd).hom := by
-  have he := liftMonoidal_mapRightDualIso_snd _ _
-    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x
-  erw [Functor.mapRightDualIso_comp, π₂_mapRightDualIso, Functor.mapIso_refl,
-    Iso.refl_trans] at he
-  exact congrArg Iso.hom he
+      ((extendScalarsFiniteProjective j hj).mapRightDualIso x.snd).hom :=
+  congrArg Iso.hom (baseChange_mapRightDualIso_snd (hf' := hf') (hi := hi) (hj := hj) hsq x)
 
 /-- The first component of the inverse dual comparison is scalar extension’s dual map. -/
 @[simp] theorem baseChange_mapRightDualIso_inv_fst (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :
     ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x).inv.fst =
-      ((extendScalarsFiniteProjective i hi).mapRightDualIso x.fst).inv := by
-  have he := liftMonoidal_mapRightDualIso_fst _ _
-    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x
-  erw [Functor.mapRightDualIso_comp, π₁_mapRightDualIso, Functor.mapIso_refl,
-    Iso.refl_trans] at he
-  exact congrArg Iso.inv he
+      ((extendScalarsFiniteProjective i hi).mapRightDualIso x.fst).inv :=
+  congrArg Iso.inv (baseChange_mapRightDualIso_fst (hf' := hf') (hi := hi) (hj := hj) hsq x)
+
+/-- The second component of the inverse dual comparison is scalar extension’s dual map. -/
+@[simp] theorem baseChange_mapRightDualIso_inv_snd (hsq : f'.comp i = j.comp f)
+    (x : ScalarExtensionModel f hf) :
+    ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x).inv.snd =
+      ((extendScalarsFiniteProjective j hj).mapRightDualIso x.snd).inv :=
+  congrArg Iso.inv (baseChange_mapRightDualIso_snd (hf' := hf') (hi := hi) (hj := hj) hsq x)
 
 -- The endpoints of the comparison depend on the functor, so transport both at once.
 private theorem mapBiprod_congr {C D : Type*} [Category* C] [Category* D]
@@ -242,17 +261,6 @@ theorem baseChange_mapBiprod_π₁ (hsq : f'.comp i = j.comp f)
   refine Eq.trans ?_ ((π₁ _ _).mapBiprod_comp (extendScalarsFiniteProjective i hi) x y)
   exact eq_of_heq (mapBiprod_congr
     (baseChange_comp_π₁ (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y)
-
-/-- The second component of the inverse dual comparison is scalar extension’s dual map. -/
-@[simp] theorem baseChange_mapRightDualIso_inv_snd (hsq : f'.comp i = j.comp f)
-    (x : ScalarExtensionModel f hf) :
-    ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x).inv.snd =
-      ((extendScalarsFiniteProjective j hj).mapRightDualIso x.snd).inv := by
-  have he := liftMonoidal_mapRightDualIso_snd _ _
-    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x
-  erw [Functor.mapRightDualIso_comp, π₂_mapRightDualIso, Functor.mapIso_refl,
-    Iso.refl_trans] at he
-  exact congrArg Iso.inv he
 
 /-- The projection π₂ carries the biproduct comparison to scalar extension. -/
 theorem baseChange_mapBiprod_π₂ (hsq : f'.comp i = j.comp f)
