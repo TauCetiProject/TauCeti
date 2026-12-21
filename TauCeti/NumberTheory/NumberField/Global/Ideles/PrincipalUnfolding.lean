@@ -31,7 +31,7 @@ of `K`; for the complex conjugation of a CM field the second is `a′ = ā⁻¹`
 
 * `TauCeti.GlobalNumberFields.integral_cutoffMeasure_tsum_unitEmbedding_mul`: the unfolding for
   an automorphism `j` of the ideles that preserves the principal ideles, `j(x) ∈ Kˣ ↔ x ∈ Kˣ`.
-* `TauCeti.GlobalNumberFields.integral_cutoffMeasure_tsum_unitEmbedding_mul_inv_smul`:
+* `TauCeti.GlobalNumberFields.integral_cutoffMeasure_tsum_unitEmbedding_mul_smul_inv`:
   the case `a′ = (τ • a)⁻¹` for `τ ∈ Aut(K/F)`.
 
 ## References
@@ -149,7 +149,7 @@ and `ζ` integrable for `ρ`, and let `c` be an idele. Then
 `Θ(a, y₁, y₂) = ∑_{ξ ∈ Kˣ} Z(y₁, y₂, (ξ (τ • a)⁻¹ c)_∞) ζ((ξ (τ • a)⁻¹ c)_f)` is integrable over
 the idele classes times `Y₁ × Y₂` and its integral is `(∫ Z) (∫ ζ dρ)`. For the complex
 conjugation of a CM field, `(τ • a)⁻¹` is `ā⁻¹`. -/
-theorem integral_cutoffMeasure_tsum_unitEmbedding_mul_inv_smul {F : Type*}
+theorem integral_cutoffMeasure_tsum_unitEmbedding_mul_smul_inv {F : Type*}
     [Field F] [Algebra F K] (τ : K ≃ₐ[F] K) {𝕜 : Type*} [RCLike 𝕜]
     {μ : Measure (IdeleGroup (𝓞 K) K)} [μ.IsHaarMeasure] {ν : Measure (InfiniteAdeleRing K)ˣ}
     [SFinite ν] {ρ : Measure 𝔸ᶠ[K]ˣ} [SFinite ρ]
