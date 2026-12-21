@@ -102,11 +102,8 @@ theorem totalDegree_map_of_injective {σ R S : Type*} [CommSemiring R] [CommSemi
 theorem totalDegree_rename_of_injective {σ τ R : Type*} [CommSemiring R] {f : σ → τ}
     (hf : Function.Injective f) (p : MvPolynomial σ R) :
     (rename f p).totalDegree = p.totalDegree := by
-  classical
-  simp only [totalDegree, support_rename_of_injective hf, Finset.sup_image]
-  congr 1
-  funext d
-  simp [Finsupp.sum_mapDomain_index]
+  rw [← weightedTotalDegree_one, weightedTotalDegree_rename_of_injective hf, Pi.one_comp,
+    weightedTotalDegree_one]
 
 /-- Every element in the `R`-linear span of a family `x : σ → S` is the value at `x` of a
 multivariate polynomial over `R` of total degree at most `1`. -/

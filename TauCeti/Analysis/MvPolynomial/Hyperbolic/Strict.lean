@@ -33,7 +33,7 @@ hyperbolic `P_m` with multiple characteristics: `ξ₀² + iξ₁` is not hyperb
 `(1, 0)`, although `ξ₀²` is.
 
 The proof goes through the lower bound
-(`MvPolynomial.IsStrictlyHyperbolicWrt.exists_pos_mul_abs_mul_pow_le_norm_eval`)
+(`IsStrictlyHyperbolicWrt.exists_pos_mul_abs_mul_pow_le_norm_eval_homogeneousComponent`)
 
 `c |τ| ρ^(m - 1) ≤ |P_m(ξ + iτθ)|`, `ρ = max ‖ξ‖ |τ|`,
 
@@ -57,8 +57,8 @@ double root of `f` by strict hyperbolicity, and so has a positive minimum there.
   terms of lower degree.
 * `MvPolynomial.isStrictlyHyperbolicWrt_neg_X_sq_add_sum_X_sq`: the wave polynomial
   `-ξ₀² + |ξ'|²` is strictly hyperbolic with respect to `(1, 0, …, 0)`.
-* `MvPolynomial.IsStrictlyHyperbolicWrt.exists_pos_mul_abs_mul_pow_le_norm_eval`: the lower bound
-  `c |τ| max(‖ξ‖, |τ|)^(m - 1) ≤ |P_m(ξ + iτθ)|`.
+* `IsStrictlyHyperbolicWrt.exists_pos_mul_abs_mul_pow_le_norm_eval_homogeneousComponent`: the lower
+  bound `c |τ| max(‖ξ‖, |τ|)^(m - 1) ≤ |P_m(ξ + iτθ)|`.
 * `MvPolynomial.IsStrictlyHyperbolicWrt.isHyperbolicWrt`: a strictly hyperbolic polynomial is
   hyperbolic.
 * `MvPolynomial.IsStrictlyHyperbolicWrt.isHyperbolicWrt_add`: if `P` is strictly hyperbolic,
@@ -90,7 +90,7 @@ structure IsStrictlyHyperbolicWrt (P : MvPolynomial ι ℂ) (θ : ι → ℝ) : 
     eval (fun i ↦ (θ i : ℂ)) (homogeneousComponent P.totalDegree P) ≠ 0
   /-- On every real line in the direction `θ` that does not pass through the origin, the principal
   part has as many distinct real roots as its degree. -/
-  exists_injective_eval_eq_zero (ξ : ι → ℝ) (hξ : ∀ c : ℝ, ξ ≠ c • θ) :
+  exists_injective_eval_homogeneousComponent_eq_zero (ξ : ι → ℝ) (hξ : ∀ c : ℝ, ξ ≠ c • θ) :
     ∃ s : Fin P.totalDegree → ℝ, Function.Injective s ∧
       ∀ k, eval (fun i ↦ (ξ i : ℂ) + s k * θ i) (homogeneousComponent P.totalDegree P) = 0
 
@@ -167,12 +167,9 @@ private theorem natDegree_restrict (hP : IsStrictlyHyperbolicWrt P θ) (η : ι 
     hP.eval_homogeneousComponent_ne_zero
 
 private theorem restrict_ne_zero (hP : IsStrictlyHyperbolicWrt P θ) (η : ι → ℝ) :
-    restrict P θ η ≠ 0 := by
-  intro h
-  have h' := congrArg (fun f ↦ f.coeff P.totalDegree) h
-  simp only [restrict, coeff_aeval_C_add_C_mul_X_of_isHomogeneous
-    (homogeneousComponent_isHomogeneous _ _), Polynomial.coeff_zero] at h'
-  exact hP.eval_homogeneousComponent_ne_zero h'
+    restrict P θ η ≠ 0 :=
+  aeval_C_add_C_mul_X_ne_zero_of_isHomogeneous (homogeneousComponent_isHomogeneous _ _) _
+    hP.eval_homogeneousComponent_ne_zero
 
 /-- On the line through a multiple of `θ`, `P_m(cθ + zθ) = (c + z)^m P_m(θ)`. -/
 private theorem eval_smul_add_mul (P : MvPolynomial ι ℂ) (θ : ι → ℝ) (c : ℝ) (z : ℂ) :
@@ -199,7 +196,7 @@ private theorem roots_restrict_eq (hP : IsStrictlyHyperbolicWrt P θ) {η : ι �
     (hη : ∀ c : ℝ, η ≠ c • θ) :
     ∃ s : Fin P.totalDegree → ℝ, Function.Injective s ∧
       (restrict P θ η).roots = Finset.univ.val.map fun k ↦ (s k : ℂ) := by
-  obtain ⟨s, hs, hroot⟩ := hP.exists_injective_eval_eq_zero η hη
+  obtain ⟨s, hs, hroot⟩ := hP.exists_injective_eval_homogeneousComponent_eq_zero η hη
   refine ⟨s, hs, (Multiset.eq_of_le_of_card_le ?_ ?_).symm⟩
   · have hnd : (Finset.univ.val.map fun k ↦ (s k : ℂ)).Nodup :=
       Finset.univ.nodup.map (ofReal_injective.comp hs)
@@ -295,8 +292,8 @@ private theorem pos_of_max_eq_one (hP : IsStrictlyHyperbolicWrt P θ) {η : ι �
 /-- **The lower bound for strictly hyperbolic polynomials.** If `P`, of total degree `m ≠ 0`, is
 strictly hyperbolic with respect to `θ`, then for some `c > 0` its principal part satisfies
 `c |τ| max(‖ξ‖, |τ|)^(m - 1) ≤ |P_m(ξ + iτθ)|` for all real `ξ` and `τ`. -/
-theorem exists_pos_mul_abs_mul_pow_le_norm_eval (hP : IsStrictlyHyperbolicWrt P θ)
-    (hm : P.totalDegree ≠ 0) :
+theorem exists_pos_mul_abs_mul_pow_le_norm_eval_homogeneousComponent
+    (hP : IsStrictlyHyperbolicWrt P θ) (hm : P.totalDegree ≠ 0) :
     ∃ c > 0, ∀ (ξ : ι → ℝ) (τ : ℝ), c * |τ| * max ‖ξ‖ |τ| ^ (P.totalDegree - 1) ≤
       ‖eval (fun i ↦ (ξ i : ℂ) + τ * I * θ i) (homogeneousComponent P.totalDegree P)‖ := by
   -- The minimum of `|f(0)| + |f'(0)| + |f(iσ)|` on the unit sphere of `(η, σ)` is positive.
@@ -371,7 +368,7 @@ private theorem isHyperbolicWrt_of_finite [Finite ι] (hP : IsStrictlyHyperbolic
     rw [hm, homogeneousComponent_zero, eval_C] at h
     refine ⟨0, fun ξ τ _ ↦ ?_⟩
     rwa [totalDegree_eq_zero_iff_eq_C.1 hm, eval_C]
-  obtain ⟨c, hc, hlow⟩ := hP.exists_pos_mul_abs_mul_pow_le_norm_eval hm
+  obtain ⟨c, hc, hlow⟩ := hP.exists_pos_mul_abs_mul_pow_le_norm_eval_homogeneousComponent hm
   -- `P = P_m + R` with `R` of degree at most `m - 1`.
   set R := ∑ k ∈ Finset.range P.totalDegree, homogeneousComponent k P
   have hPR : P = homogeneousComponent P.totalDegree P + R := by
@@ -426,8 +423,9 @@ private theorem of_rename (hf : Function.Injective f) {P : MvPolynomial κ ℂ}
   refine ⟨?_, fun ξ hξ ↦ ?_⟩
   · simpa [hcomp, eval_rename, Function.comp_def] using hP.eval_homogeneousComponent_ne_zero
   have hξ' : Function.extend f ξ 0 ∘ f = ξ := _root_.funext (hf.extend_apply ξ 0)
-  obtain ⟨s, hs, hroot⟩ := hP.exists_injective_eval_eq_zero (Function.extend f ξ 0)
-    fun c hc ↦ hξ c (by rw [← hξ', hc]; funext i; simp)
+  obtain ⟨s, hs, hroot⟩ :=
+    hP.exists_injective_eval_homogeneousComponent_eq_zero (Function.extend f ξ 0)
+      fun c hc ↦ hξ c (by rw [← hξ', hc]; funext i; simp)
   refine ⟨s ∘ Fin.cast hdeg.symm, hs.comp (Fin.cast_injective _), fun k ↦ ?_⟩
   have h := hroot (Fin.cast hdeg.symm k)
   rw [hcomp, eval_rename] at h
