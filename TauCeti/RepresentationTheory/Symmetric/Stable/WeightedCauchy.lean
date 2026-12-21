@@ -63,6 +63,8 @@ self-adjoint for `⟨·, ·⟩_(q,t)`.
   kernel criterion for adjoint maps**.
 * `TauCeti.SymmetricFunction.map_lof_weightedCauchy`: `Kₙ(d)`, placed in `Λ_R ⊗ Λ_R`, is the image
   of `hₙ` under the internal coproduct followed by the scaling `pᵣ ↦ d(r) pᵣ` of the first factor.
+* `TauCeti.SymmetricFunction.map_lof_weightedCauchy_eq_rTensor`: `Kₙ(d)`, placed in `Λ_R ⊗ Λ_R`, is
+  the image of the Cauchy element `Cₙ` under the scaling `pᵣ ↦ d(r) pᵣ` of the first factor.
 * `TauCeti.SymmetricFunction.mk_map_lof_weightedCauchy_eq_subst_exp`: **the exponential formula**.
 * `TauCeti.SymmetricFunction.lid_rTensor_macdonaldHallInner_macdonaldCauchy`,
   `TauCeti.SymmetricFunction.forall_lid_rTensor_macdonaldHallInner_eq_iff`: the reproducing
@@ -239,6 +241,19 @@ theorem map_lof_weightedCauchy (d : ℕ → R) (n : ℕ) :
     Algebra.TensorProduct.map_tmul, psumScale_of_stablePsumPart, AlgHom.id_apply, ← smul_tmul',
     smul_smul]
 
+/-- **The weighted Cauchy element is the Cauchy element with its first factor scaled**: placed in
+`Λ_R ⊗ Λ_R`, `Kₙ(d)` is the image of the Cauchy element `Cₙ` under the scaling `pᵣ ↦ d(r) pᵣ` of
+the first factor. -/
+theorem map_lof_weightedCauchy_eq_rTensor (d : ℕ → R) (n : ℕ) :
+    TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (weightedCauchy R d n) =
+      (psumScale d).toLinearMap.rTensor _
+        (TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+          (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)) := by
+  rw [weightedCauchy_def, stableCauchy_eq_sum_smul_stablePsumPart_tmul]
+  simp only [map_sum, map_smul, TensorProduct.map_tmul, LinearMap.rTensor_tmul, lof_eq_of,
+    AlgHom.toLinearMap_apply, psumScale_of_stablePsumPart, ← smul_tmul', smul_smul]
+
 /-- **The exponential formula for the weighted Cauchy kernel**: the elements `Kₙ(d)`, placed in
 `Λ_R ⊗ Λ_R`, have the generating series
 `∑ₙ Kₙ(d) Xⁿ = exp (∑_{r ≥ 1} d(r) (pᵣ ⊗ pᵣ) Xʳ / r)`. The term `r = 0` of the sum vanishes, since
@@ -333,8 +348,10 @@ variable {q t : F} (hq : ∀ r, 0 < r → q ^ r ≠ 1) (ht : ∀ r, 0 < r → t 
 include hq ht
 
 omit [CharZero F] in
-/-- The weights of the `(q, t)`-scalar product and of Macdonald's kernel are inverse. -/
-private theorem macdonald_weight_mul_weight (r : ℕ) (hr : 0 < r) :
+/-- **The weights of the `(q, t)`-scalar product and of Macdonald's kernel are inverse**:
+`(1 - qʳ)/(1 - tʳ) · (1 - tʳ)/(1 - qʳ) = 1` for `r ≥ 1` when neither `q` nor `t` is a root of
+unity. -/
+theorem macdonald_weight_mul_weight (r : ℕ) (hr : 0 < r) :
     (1 - q ^ r) / (1 - t ^ r) * ((1 - t ^ r) / (1 - q ^ r)) = 1 :=
   div_mul_div_cancel₀ (sub_ne_zero.mpr (ht r hr).symm) |>.trans
     (div_self (sub_ne_zero.mpr (hq r hr).symm))
