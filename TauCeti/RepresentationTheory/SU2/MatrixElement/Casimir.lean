@@ -94,15 +94,6 @@ theorem leftCasimir_const (c : ℂ) (g : SU2) : leftCasimir (fun _ ↦ c) g = 0 
 
 variable (d : ℕ) {Y : ℝ → SU2} {L : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ}
 
-/-- Differentiating the group law with the curve in the first factor gives `L D(g)`. -/
-theorem hasDerivAt_matrixElement_mul_left_of_hasDerivAt {x : ℝ}
-    (h : ∀ i k, HasDerivAt (fun t ↦ matrixElement d i k (Y t)) (L i k) x)
-    (i k : Fin (d + 1)) (g : SU2) :
-    HasDerivAt (fun t ↦ matrixElement d i k (Y t * g))
-      (∑ μ, L i μ * matrixElement d μ k g) x := by
-  simp only [matrixElement_mul]
-  exact HasDerivAt.fun_sum fun μ _ ↦ (h i μ).mul_const _
-
 /-- A right field acts on each row of matrix elements by right multiplication by `L`. -/
 theorem rightField_matrixElement
     (h : ∀ i k, HasDerivAt (fun t ↦ matrixElement d i k (Y t)) (L i k) 0)
