@@ -11,12 +11,13 @@ public import TauCeti.AlgebraicGeometry.Surfaces.Hirzebruch.Fiber
 /-!
 # Fibres and restriction degrees on Hirzebruch surfaces
 
-Let `F_n = ℙ(𝒪 ⊕ 𝒪(n))` over a field `k`, with projection `π : F_n ⟶ ℙ¹_k`. Write
+Let `F_n = ℙ(𝒪 ⊕ 𝒪(n))` over a commutative ring `R`, with projection `π : F_n ⟶ ℙ¹_R`. Write
 `f = π^* [𝒪_{ℙ¹}(1)]` and `s = [𝒪(1)] - n f` in the Picard group. The parametrization is
 constructed in `Hirzebruch/Fiber.lean`. The fibre map is a closed immersion when `p` is one.
 
-For each class `a s + b f`, the degree of the pullback is `b - n a` along the zero section,
-`b` along the infinity section and `a` along each parametrized fibre. These computations give
+Over a field, the restriction of `a s + b f` has degree `b - n a` on the zero section and
+`b` on the infinity section. The fibre over a `k`-valued point has degree `a` for any
+field `k` over `R`. These computations give
 a retraction of `hirzebruchSurface.picardHom : ℤ × ℤ →+ Additive (LineBundleClass F_n)`.
 For a nontrivial base ring, restriction to a residue-field fibre and to the infinity section
 after base change to the same field detects both coefficients, proving injectivity.
@@ -164,7 +165,7 @@ end IntersectionNumbers
 section PicardSplitInjection
 
 /-- Restricting to the infinity section and then to a field detects the fibre coefficient. -/
-theorem intersectionNumber_baseChangeProjection_pullback_infinitySection
+theorem intersectionNumber_baseChangeProjection_pullback_infinitySection_zpow_mul_zpow
     (R k : Type u) [CommRing R] [Field k] [Algebra R k] (n : ℕ) (a b : ℤ) :
     LineBundleClass.intersectionNumber k (projectiveLine.baseChangeProjection R k)
       (LineBundleClass.pullback (infinitySection R n)
@@ -201,15 +202,14 @@ def picardRetract : Additive (LineBundleClass (hirzebruchSurface R n)) →+ ℤ 
   obtain ⟨a, b⟩ := p
   simp only [picardRetract_apply, picardHom_apply, toMul_ofMul,
     intersectionNumber_fiberToTotalSpace_zpow_mul_zpow,
-    intersectionNumber_baseChangeProjection_pullback_infinitySection]
+    intersectionNumber_baseChangeProjection_pullback_infinitySection_zpow_mul_zpow]
 
 /-- The restriction map splits the Picard coordinate homomorphism. -/
 @[simp] theorem picardRetract_comp_picardHom :
     (picardRetract R k n).comp (picardHom R n) = AddMonoidHom.id (ℤ × ℤ) :=
   AddMonoidHom.ext (picardRetract_apply_picardHom R k n)
 
-/-- Over any nontrivial ring the two classes generate a free abelian subgroup of rank two.
-The two coefficients are detected over a single residue field. -/
+/-- Over any nontrivial ring the two classes generate a free abelian subgroup of rank two. -/
 theorem picardHom_injective (R : Type u) [CommRing R] [Nontrivial R] (n : ℕ) :
     Function.Injective (picardHom R n) := by
   obtain ⟨𝔪, h𝔪⟩ := Ideal.exists_maximal R

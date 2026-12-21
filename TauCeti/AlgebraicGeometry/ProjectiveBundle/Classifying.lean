@@ -107,6 +107,8 @@ power of the quotient line bundle in the Picard group. -/
 theorem pullback_sectionOfQuotient_twistingSheaf (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback (sectionOfQuotient L q)).obj
       (twistingSheaf T F.obj m)) = LineBundleClass.mk L ^ m := by
+  -- The bundled pullback here and the underlying sheaf in the class formula agree
+  -- after unfolding the pullback of invertible sheaves.
   erw [← LineBundleClass.pullback_mk,
     lineBundleClass_twistingSheaf_eq_zpow T F.obj m,
     LineBundleClass.pullback_zpow, LineBundleClass.pullback_mk]

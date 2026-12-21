@@ -8,9 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 
 /-!
-# Affine sections of projective bundles
+# Affine charts of projective bundles via module sections
 
-The chart over an affine open uses the symmetric algebra of the sections of the module.
+`sectionsProjIso` identifies the affine chart with the Proj of the symmetric algebra
+of the sections of the module.
 -/
 
 public section

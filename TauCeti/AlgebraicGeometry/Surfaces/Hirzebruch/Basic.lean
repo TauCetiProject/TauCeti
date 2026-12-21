@@ -262,71 +262,23 @@ instance isClosedImmersion_infinitySection :
   (infinitySection R n).isClosedImmersion_of_comp_eq_id
     (infinitySection_projection R n)
 
-/-- The comparison of the pullback of `𝒪(1)` along `σ₀` with the corresponding twist
-on the projective line. -/
-def zeroSectionTwistingSheafOneIso :
-    ((InvertibleSheaf.pullback (zeroSection R n)).obj (twistingSheaf R n 1)).obj ≅
-      (ℒ 0).obj :=
-  eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
-    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R)
-      ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
-      (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n)
-
-/-- The zero comparison is induced by its coordinate quotient. -/
-theorem zeroSectionTwistingSheafOneIso_def :
-    zeroSectionTwistingSheafOneIso R n =
-      eqToIso (by
-        rw [InvertibleSheaf.pullback_obj_obj, zeroSection_def, twistingSheaf_def]
-        rfl) ≪≫
-        @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R)
-          ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
-          (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n) :=
-  (rfl)
-
-/-- Pulling back `𝒪(1)` along `σ₀` gives the twist defining its quotient. -/
-theorem pullback_zeroSection_twistingSheaf_one :
-    LineBundleClass.mk ((InvertibleSheaf.pullback (zeroSection R n)).obj
-        (twistingSheaf R n 1)) = projectiveLine.twistingSheafClass R 0 := by
-  rw [projectiveLine.twistingSheafClass_eq_mk, LineBundleClass.mk_eq_mk_iff]
-  exact ⟨zeroSectionTwistingSheafOneIso R n⟩
-
-/-- The comparison of the pullback of `𝒪(1)` along `σ_∞` with the corresponding twist
-on the projective line. -/
-def infinitySectionTwistingSheafOneIso :
-    ((InvertibleSheaf.pullback (infinitySection R n)).obj (twistingSheaf R n 1)).obj ≅
-      (ℒ (n : ℤ)).obj :=
-  eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
-    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R)
-      ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
-      (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n)
-
-/-- The infinity comparison is induced by its coordinate quotient. -/
-theorem infinitySectionTwistingSheafOneIso_def :
-    infinitySectionTwistingSheafOneIso R n =
-      eqToIso (by
-        rw [InvertibleSheaf.pullback_obj_obj, infinitySection_def, twistingSheaf_def]
-        rfl) ≪≫
-        @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R)
-          ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
-          (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n) :=
-  (rfl)
-
-/-- Pulling back `𝒪(1)` along `σ_∞` gives the twist defining its quotient. -/
-theorem pullback_infinitySection_twistingSheaf_one :
-    LineBundleClass.mk ((InvertibleSheaf.pullback (infinitySection R n)).obj
-        (twistingSheaf R n 1)) = projectiveLine.twistingSheafClass R (n : ℤ) := by
-  rw [projectiveLine.twistingSheafClass_eq_mk, LineBundleClass.mk_eq_mk_iff]
-  exact ⟨infinitySectionTwistingSheafOneIso R n⟩
+/-- The pullback of a relative twist along any line quotient of the defining bundle. -/
+theorem pullback_sectionOfQuotient_twistingSheaf (L : InvertibleSheaf (projectiveLine R))
+    (q : (bundle R n).obj.obj ⟶ L.obj) [hq : Epi q] (m : ℤ) :
+    LineBundleClass.mk ((InvertibleSheaf.pullback
+      (@projectiveBundle.sectionOfQuotient (projectiveLine R)
+        ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj) L q hq)).obj
+          (twistingSheaf R n m)) = LineBundleClass.mk L ^ m :=
+  @projectiveBundle.pullback_sectionOfQuotient_twistingSheaf (projectiveLine R)
+    ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj) L q hq m
 
 /-- The infinity section pulls each twist back to the corresponding power of its quotient. -/
 @[simp]
 theorem pullback_infinitySection_twistingSheaf (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback (infinitySection R n)).obj
         (twistingSheaf R n m)) = projectiveLine.twistingSheafClass R (m * n) := by
-  erw [infinitySection_def, twistingSheaf_def,
-    @projectiveBundle.pullback_sectionOfQuotient_twistingSheaf (projectiveLine R)
-      ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
-      (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n) m]
+  rw [infinitySection_def, pullback_sectionOfQuotient_twistingSheaf R n (ℒ (n : ℤ))
+    (infinityQuotient R n)]
   simp only [projectiveLine.twistingSheafClass_eq_mk,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n : ℤ),
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n * m), mul_comm m, zpow_mul]
@@ -336,10 +288,7 @@ theorem pullback_infinitySection_twistingSheaf (m : ℤ) :
 theorem pullback_zeroSection_twistingSheaf (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback (zeroSection R n)).obj
         (twistingSheaf R n m)) = projectiveLine.twistingSheafClass R 0 := by
-  erw [zeroSection_def, twistingSheaf_def,
-    @projectiveBundle.pullback_sectionOfQuotient_twistingSheaf (projectiveLine R)
-      ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
-      (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n) m]
+  rw [zeroSection_def, pullback_sectionOfQuotient_twistingSheaf R n (ℒ 0) (zeroQuotient R n)]
   simp only [projectiveLine.twistingSheafClass_eq_mk,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0, zpow_zero, one_zpow]
 
@@ -372,7 +321,7 @@ theorem pullback_negativeSectionClass {Y : Scheme.{u}} (g : Y ⟶ hirzebruchSurf
 theorem pullback_zeroSection_negativeSectionClass :
     LineBundleClass.pullback (zeroSection R n) (negativeSectionClass R n) =
       projectiveLine.twistingSheafClass R (-(n : ℤ)) := by
-  simp only [pullback_negativeSectionClass, pullback_zeroSection_twistingSheaf_one,
+  simp only [pullback_negativeSectionClass, pullback_zeroSection_twistingSheaf,
     pullback_zeroSection_fiberClass, projectiveLine.twistingSheafClass_eq_mk,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (-(n : ℤ)), zpow_zero, one_mul, inv_pow]
@@ -383,7 +332,7 @@ theorem pullback_zeroSection_negativeSectionClass :
 theorem pullback_infinitySection_negativeSectionClass :
     LineBundleClass.pullback (infinitySection R n) (negativeSectionClass R n) =
       projectiveLine.twistingSheafClass R 0 := by
-  simp only [pullback_negativeSectionClass, pullback_infinitySection_twistingSheaf_one,
+  simp only [pullback_negativeSectionClass, pullback_infinitySection_twistingSheaf, one_mul,
     pullback_infinitySection_fiberClass, projectiveLine.twistingSheafClass_eq_mk,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n : ℤ),
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0, zpow_zero, inv_pow]

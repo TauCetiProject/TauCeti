@@ -118,7 +118,9 @@ theorem comp_hom_eq_algebraMap_of_comp_eq {R A B : Type u} [CommRing R] [CommRin
 
 end AlgebraicGeometry.Spec
 
-namespace AlgebraicGeometry.Scheme
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
 
 universe u
 
@@ -127,8 +129,15 @@ section
 variable (k : Type u) [CommRing k]
 
 /-- Global functions on the spectrum identify with the coefficient ring. -/
-noncomputable abbrev ΓSpecRingEquiv : Γ(Spec (.of k), ⊤) ≃+* k :=
+noncomputable def ΓSpecRingEquiv : Γ(Spec (.of k), ⊤) ≃+* k :=
   (Scheme.ΓSpecIso (.of k)).commRingCatIsoToRingEquiv
+
+@[simp] theorem ofHom_ΓSpecRingEquiv :
+    CommRingCat.ofHom (ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k) =
+      (Scheme.ΓSpecIso (.of k)).hom := by
+  exact (congrArg CommRingCat.ofHom
+    (Iso.commRingCatIsoToRingEquiv_toRingHom (Scheme.ΓSpecIso (.of k)))).trans
+      (CommRingCat.ofHom_hom _)
 
 instance :
     RingHomInvPair (ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)
@@ -141,6 +150,12 @@ instance :
   RingHomInvPair.of_ringEquiv_symm (ΓSpecRingEquiv k)
 
 end
+
+end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme
+
+universe u
 
 /-- Pullback of a section obtained from the algebra map is pullback from the base spectrum. -/
 theorem Hom.appTop_ΓSpecIso_inv_algebraMap {X : Scheme.{u}} {A B : Type u}
