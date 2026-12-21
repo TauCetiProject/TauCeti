@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Process.HittingTime
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import TauCeti.Probability.Process.HittingTime.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # First entry under history-dependent tests
@@ -52,6 +52,12 @@ theorem time_le_iff (n : ℕ) :
   rw [time_def, Nat.cast_withTop, Function.hittingAfter_le_iff]
   simp
 
+/-- A hit strictly before the horizon is equivalent to acceptance of an earlier prefix. -/
+theorem time_lt_iff (n : ℕ) :
+    B.time x < n ↔ ∃ k < n, (fun j : Fin (k + 1) ↦ x j) ∈ B.test k := by
+  rw [time_def, Nat.cast_withTop, Function.hittingAfter_lt_iff]
+  simp
+
 /-- No prefix through the horizon is accepted. -/
 theorem lt_time_iff (n : ℕ) :
     (n : WithTop ℕ) < B.time x ↔ ∀ k ≤ n, (fun j : Fin (k + 1) ↦ x j) ∉ B.test k := by
@@ -66,14 +72,8 @@ theorem time_eq_top_iff :
 theorem time_eq_iff (n : ℕ) :
     B.time x = n ↔ (fun j : Fin (n + 1) ↦ x j) ∈ B.test n ∧
       ∀ k < n, (fun j : Fin (k + 1) ↦ x j) ∉ B.test k := by
-  rw [le_antisymm_iff, time_le_iff, ← not_lt, time_def, Nat.cast_withTop,
-    Function.hittingAfter_lt_iff]
-  simp only [mem_Ico, Nat.zero_le, true_and, mem_singleton_iff, eq_iff_iff, iff_true]
-  constructor
-  · rintro ⟨⟨k, hk, ha⟩, h⟩
-    obtain rfl := hk.eq_or_lt.resolve_right fun hl ↦ h ⟨k, hl, ha⟩
-    exact ⟨ha, fun j hj hj' ↦ h ⟨j, hj, hj'⟩⟩
-  · exact fun ⟨hn, h⟩ ↦ ⟨⟨n, le_rfl, hn⟩, fun ⟨k, hk, ha⟩ ↦ h k hk ha⟩
+  rw [time_def, Nat.cast_withTop, Function.hittingAfter_eq_iff]
+  simp
 
 @[simp] theorem time_eq_zero_iff :
     B.time x = 0 ↔ (fun _ ↦ x 0) ∈ B.test 0 := by
@@ -98,7 +98,7 @@ theorem isStoppingTime {Ω : Type*} {m : MeasurableSpace Ω} {f : Filtration ℕ
     let _ : MeasurableSpace Ω := f n
     have hp : Measurable[f n] (fun ω (j : Fin (n + 1)) ↦ X j ω) :=
       Measurable.of_eval fun j ↦ hX.measurable_le (Nat.le_of_lt_succ j.isLt)
-    exact measurableSet_setOfPred.mp (hp (B.measurableSet_test n))
+    exact (B.measurableSet_test n).mem.comp hp
   simp only [time_def]
   exact ha.isStoppingTime_hittingAfter (measurableSet_singleton True)
 
@@ -142,31 +142,54 @@ def endpoint (s : Set E) (hs : MeasurableSet s) : FirstEntryRule E where
 theorem time_endpoint (s : Set E) (hs : MeasurableSet s) :
     (endpoint s hs).time x = Function.hittingAfter x s 0 := by
   simp only [time_def, mem_endpoint_test, Fin.val_last]
-  simpa [Function.comp_def, Set.preimage] using
-    Function.hittingAfter_comp x (fun y ↦ y ∈ s) {True} 0
+  have h : (fun y ↦ y ∈ s) ⁻¹' {True} = s := by ext; simp
+  simpa only [Function.comp_def, h] using Function.hittingAfter_comp x (fun y ↦ y ∈ s) {True} 0
+
+variable [TopologicalSpace E] [OpensMeasurableSpace E]
+  {a b : E} {n : ℕ} {p : Fin (n + 1) → E}
+
+section Preorder
+
+variable [Preorder E] [ClosedIciTopology E]
 
 /-- Closed ascent to a level. -/
-def upper (b : ℝ) : FirstEntryRule ℝ := endpoint (Ici b) measurableSet_Ici
+def upper (b : E) : FirstEntryRule E := endpoint (Ici b) measurableSet_Ici
 
-/-- Strict descent below a level. -/
-def lower (b : ℝ) : FirstEntryRule ℝ := endpoint (Iio b) measurableSet_Iio
+theorem upper_eq_endpoint (b : E) : upper b = endpoint (Ici b) measurableSet_Ici := (rfl)
+
+@[simp] theorem mem_upper_test : p ∈ (upper b).test n ↔ b ≤ p (Fin.last n) := by
+  rw [upper_eq_endpoint, mem_endpoint_test, mem_Ici]
+
+variable [ClosedIicTopology E]
 
 /-- Exit from a closed interval, including immediate exit if it is empty. -/
-def exit (a b : ℝ) : FirstEntryRule ℝ := endpoint (Icc a b)ᶜ measurableSet_Icc.compl
+def exit (a b : E) : FirstEntryRule E :=
+  endpoint (Icc a b)ᶜ (by
+    rw [← Ici_inter_Iic]
+    exact (measurableSet_Ici.inter measurableSet_Iic).compl)
 
-variable {a b : ℝ} {n : ℕ} {p : Fin (n + 1) → ℝ}
-
-@[simp] theorem mem_upper_test : p ∈ (upper b).test n ↔ b ≤ p (Fin.last n) :=
-  mem_endpoint_test
-
-@[simp] theorem mem_lower_test : p ∈ (lower b).test n ↔ p (Fin.last n) < b :=
-  mem_endpoint_test
+theorem exit_eq_endpoint (a b : E) :
+    exit a b = endpoint (Icc a b)ᶜ (by
+      rw [← Ici_inter_Iic]
+      exact (measurableSet_Ici.inter measurableSet_Iic).compl) := (rfl)
 
 @[simp] theorem mem_exit_test :
-    p ∈ (exit a b).test n ↔ ¬ (a ≤ p (Fin.last n) ∧ p (Fin.last n) ≤ b) :=
-  mem_endpoint_test
+    p ∈ (exit a b).test n ↔ ¬ (a ≤ p (Fin.last n) ∧ p (Fin.last n) ≤ b) := by
+  rw [exit_eq_endpoint, mem_endpoint_test, mem_compl_iff, mem_Icc]
 
-variable (y : ℕ → ℝ)
+end Preorder
+
+variable [LinearOrder E] [ClosedIciTopology E]
+
+/-- Strict descent below a level. -/
+def lower (b : E) : FirstEntryRule E := endpoint (Iio b) measurableSet_Iio
+
+theorem lower_eq_endpoint (b : E) : lower b = endpoint (Iio b) measurableSet_Iio := (rfl)
+
+@[simp] theorem mem_lower_test : p ∈ (lower b).test n ↔ p (Fin.last n) < b := by
+  rw [lower_eq_endpoint, mem_endpoint_test, mem_Iio]
+
+variable (y : ℕ → E)
 
 theorem time_upper_eq_iff :
     (upper b).time y = n ↔ b ≤ y n ∧ ∀ k < n, y k < b := by
@@ -176,7 +199,7 @@ theorem time_lower_eq_iff :
     (lower b).time y = n ↔ y n < b ∧ ∀ k < n, b ≤ y k := by
   simp [time_eq_iff]
 
-theorem time_exit_eq_iff :
+theorem time_exit_eq_iff [ClosedIicTopology E] :
     (exit a b).time y = n ↔ (y n < a ∨ b < y n) ∧ ∀ k < n, a ≤ y k ∧ y k ≤ b := by
   simp only [time_eq_iff, mem_exit_test, Fin.val_last, not_not]
   grind
