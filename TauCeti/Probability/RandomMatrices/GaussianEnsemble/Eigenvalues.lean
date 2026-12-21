@@ -112,27 +112,16 @@ private theorem eq_map_prod_haarProb_of_eq_withDensity
         fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
   set β : ℝ := (finrank ℝ 𝕜 : ℝ) with hβdef
   have hβ : 0 < β := Nat.cast_pos.mpr finrank_pos
-  have hZ : 0 < hermiteBetaPartition β n := hermiteBetaPartition_pos hβ n
-  -- The density is a function of the ordered eigenvalues.
-  let h (d : Fin n → ℝ) : ℝ≥0∞ := ENNReal.ofReal (K * rexp (-(β * n / 4) * ∑ i, d i ^ 2))
-  have hh : Measurable h := by fun_prop
-  -- Weighting the chamber by the density gives a multiple of the Hermite ensemble there.
-  have hchamber : ((volume.restrict {x | StrictAnti x}).withDensity fun d ↦
-      ENNReal.ofReal (|(vandermonde d).det| ^ finrank ℝ 𝕜) * h d) =
-        ENNReal.ofReal (K * hermiteBetaPartition β n) •
-          (hermiteBetaEnsemble β n).restrict {x | StrictAnti x} := by
-    rw [hermiteBetaEnsemble_def, restrict_withDensity isOpen_setOf_strictAnti.measurableSet,
-      ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
-    refine withDensity_congr_ae (ae_of_all _ fun d ↦ ?_)
-    simp only [Pi.smul_apply, smul_eq_mul, h, hermiteBetaPDF_def, hermiteBetaPDFReal_def,
-      hermiteBetaWeight_eq, ← Real.rpow_natCast, ← hβdef]
-    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  -- The density is `K` times a function of the ordered eigenvalues.
+  refine eq_map_prod_haarProb_of_withDensity_ofReal_mul
+    (w := fun d ↦ rexp (-(β * n / 4) * ∑ i, d i ^ 2)) (by fun_prop) hK
+    (hermiteBetaPartition_pos hβ n) ?_ ?_ (hermiteBetaEnsemble_setOf_strictAnti hβ n)
+  · rw [hμ]
+    simp only [sum_orderedEigenvalues_sq]
+  · rw [hermiteBetaEnsemble_def]
     congr 1
-    field_simp
-  refine eq_map_prod_haarProb_of_withDensity_eq_smul_restrict hh ?_
-    (hermiteBetaEnsemble_setOf_strictAnti hβ n) hchamber
-  rw [hμ]
-  simp only [h, sum_orderedEigenvalues_sq]
+    funext d
+    rw [hermiteBetaPDF_def, hermiteBetaPDFReal_def, hermiteBetaWeight_eq, hβdef, Real.rpow_natCast]
 
 /-- The ordered eigenvalues of `U diag(λ) U⋆`, with `λ` distributed as `n!` times the Hermite
 beta ensemble on the strictly decreasing chamber, have that law. -/

@@ -35,25 +35,28 @@ frame `U` with Haar probability law. For a natural degree `ν ≥ p` the Wishart
 the Gram matrix `X Xᵀ` of a real `p × ν` matrix `X` with independent standard Gaussian entries,
 so these are the eigenvalue laws of Gaussian Gram matrices.
 
-For a natural degree `ν ≤ p` the Gram matrix `X Xᵀ` is singular. Its nonzero eigenvalues are
-those of the companion `ν × ν` Gram matrix `Xᵀ X`, and `Xᵀ` is again a matrix of independent
-standard Gaussian entries, with the dimensions exchanged. So the decreasing eigenvalue vector of
-`X Xᵀ` is a decreasing vector of `ν` eigenvalues, whose law is `ν!` times the Laguerre ensemble at
-`β = 1` with parameter `(p - ν - 1) / 2` on the strictly decreasing chamber, followed by `p - ν`
-deterministic zeros.
+For a natural degree `ν ≤ p` the eigenvalues of `X Xᵀ` can be read off the companion `ν × ν` Gram
+matrix `Xᵀ X`, and `Xᵀ` is again a matrix of independent standard Gaussian entries, with the
+dimensions exchanged. So the decreasing eigenvalue vector of `X Xᵀ` is the decreasing eigenvalue
+vector of `Xᵀ X`, whose law is `ν!` times the Laguerre ensemble at `β = 1` with parameter
+`(p - ν - 1) / 2` on the strictly decreasing chamber, followed by `p - ν` deterministic zeros. For
+`ν < p` this makes `X Xᵀ` singular; for `ν = p` there are no zeros and the two descriptions agree.
 
-Every statistic of the eigenvalues that does not depend on their order therefore has the law of
-the same statistic of the Laguerre ensemble. For `p = 1` the single eigenvalue has the `χ²` law
-`TauCeti.Probability.chiSquaredMeasure ν` with `ν` degrees of freedom.
+In the nonsingular case `ν > p - 1`, every statistic of the eigenvalues that does not depend on
+their order has the law of the same statistic of the Laguerre ensemble on `p` particles. In the
+companion description for `ν ≤ p`, such a statistic is evaluated at the padded vector above: the
+`ν` companion eigenvalues followed by `p - ν` zeros. For `p = 1` the single eigenvalue has the `χ²`
+law `TauCeti.Probability.chiSquaredMeasure ν` with `ν` degrees of freedom.
 
 The proof weights the spectral decomposition of Frobenius volume,
 `TauCeti.exists_withDensity_comp_orderedEigenvalues_eq_smul_map`, by the Wishart density. The
 determinant and the trace are the product and the sum of the eigenvalues, and positive definiteness
 is the positivity of all of them, so the density is a function of the ordered eigenvalues, equal
-to a constant times the one-particle Laguerre weights. The unknown constants of the decomposition
-and of the Wishart density combine to `p!`, because both sides are probability measures and the
-Laguerre ensemble, being invariant under permutations of the coordinates, gives the decreasing
-chamber mass `1 / p!`.
+to a constant times the one-particle Laguerre weights. The unknown constant of the decomposition,
+times that constant factor of the Wishart density against Frobenius volume and the partition
+function `Z`, is `p!` (`TauCeti.eq_map_prod_haarProb_of_withDensity_ofReal_mul`), because both
+sides are probability measures and the Laguerre ensemble, being invariant under permutations of the
+coordinates, gives the decreasing chamber mass `1 / p!`.
 
 ## Main results
 
@@ -134,41 +137,29 @@ theorem nonsingularWishartMeasure_one_eq_map_prod_haarProb {ν : ℝ} (hν : (p 
           fun q ↦ selfAdjointConj q.2 (selfAdjointDiagonal q.1) := by
   have := isProbabilityMeasure_nonsingularWishartMeasure PosDef.one hν
   have ha : -1 < (ν - p - 1) / 2 := by linarith
-  have hZ := laguerreBetaPartition_pos one_pos ha p
-  -- The Wishart density against Frobenius volume is `h` of the ordered eigenvalues.
+  -- The constant factor of the Wishart density against Frobenius volume.
   set K : ℝ := (2 : ℝ) ^ (-((p : ℝ) * ((p : ℝ) - 1) / 4)) *
     ((2 : ℝ) ^ (ν * p / 2) * multivariateGamma p (ν / 2))⁻¹ with hK
   have hK0 : 0 ≤ K := by
     have : 0 < multivariateGamma p (ν / 2) := multivariateGamma_pos (by linarith)
     positivity
   let g := (Ioi (0 : ℝ)).indicator fun t ↦ t ^ ((ν - p - 1) / 2) * rexp (-(1 / 2) * t)
-  let h (d : Fin p → ℝ) : ℝ≥0∞ := ENNReal.ofReal (K * ∏ i, g (d i))
   have hg : Measurable g :=
     (by fun_prop : Measurable fun t : ℝ ↦ t ^ ((ν - p - 1) / 2) * rexp (-(1 / 2) * t)).indicator
       measurableSet_Ioi
-  have hh : Measurable h := (measurable_const.mul (Finset.measurable_prod _ fun i _ ↦
-    hg.comp (measurable_pi_apply i))).ennreal_ofReal
-  -- Weighting the chamber by `h` gives a multiple of the Laguerre ensemble there.
-  have hchamber : ((volume.restrict {x | StrictAnti x}).withDensity fun d ↦
-      ENNReal.ofReal (|(vandermonde d).det| ^ finrank ℝ ℝ) * h d) =
-        ENNReal.ofReal (K * laguerreBetaPartition 1 ((ν - p - 1) / 2) p) •
-          (laguerreBetaEnsemble 1 ((ν - p - 1) / 2) p).restrict {x | StrictAnti x} := by
-    rw [laguerreBetaEnsemble_def, restrict_withDensity isOpen_setOf_strictAnti.measurableSet,
-      ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
-    refine withDensity_congr_ae (ae_of_all _ fun d ↦ ?_)
-    simp only [Pi.smul_apply, smul_eq_mul, h, g, laguerreBetaPDFReal_def, laguerreBetaWeight_def,
-      finrank_self, pow_one, rpow_one]
-    rw [← ENNReal.ofReal_mul (abs_nonneg _), ← ENNReal.ofReal_mul (mul_nonneg hK0 hZ.le)]
-    congr 1
-    field_simp
-  refine eq_map_prod_haarProb_of_withDensity_eq_smul_restrict hh ?_
-    (laguerreBetaEnsemble_setOf_strictAnti one_pos ha p) hchamber
-  rw [nonsingularWishartMeasure_of_posDef PosDef.one hν, symmetricLebesgue_eq_smul_volume,
-    withDensity_smul_measure, ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
-  refine withDensity_congr_ae (ae_of_all _ fun A ↦ ?_)
-  rw [Pi.smul_apply, smul_eq_mul, nonsingularWishartPDF_def, nonsingularWishartPDFReal_one_eq_prod,
-    ← ENNReal.ofReal_mul (by positivity)]
-  simp only [h, g, hK, mul_assoc]
+  -- The Wishart density is `K` times the product of the one-particle weights `g`.
+  refine eq_map_prod_haarProb_of_withDensity_ofReal_mul (w := fun d ↦ ∏ i, g (d i))
+    (Finset.measurable_prod _ fun i _ ↦ hg.comp (measurable_pi_apply i)) hK0
+    (laguerreBetaPartition_pos one_pos ha p) ?_ ?_
+    (laguerreBetaEnsemble_setOf_strictAnti one_pos ha p)
+  · rw [nonsingularWishartMeasure_of_posDef PosDef.one hν, symmetricLebesgue_eq_smul_volume,
+      withDensity_smul_measure, ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+    refine withDensity_congr_ae (ae_of_all _ fun A ↦ ?_)
+    rw [Pi.smul_apply, smul_eq_mul, nonsingularWishartPDF_def,
+      nonsingularWishartPDFReal_one_eq_prod, ← ENNReal.ofReal_mul (by positivity)]
+    simp only [g, hK, mul_assoc]
+  · rw [laguerreBetaEnsemble_def]
+    simp only [laguerreBetaPDFReal_def, laguerreBetaWeight_def, finrank_self, pow_one, rpow_one, g]
 
 /-- **Ordered eigenvalue law of a Wishart matrix**. For `ν > p - 1`, the decreasing eigenvalue
 vector of the Wishart law of degree `ν` and scale `1` has `p!` times the Laguerre ensemble at
@@ -186,7 +177,7 @@ theorem map_orderedEigenvalues_nonsingularWishartMeasure_one {ν : ℝ} (hν : (
 /-- **Symmetric statistics of the eigenvalues of a Wishart matrix**. For `ν > p - 1`, a statistic
 of the eigenvalues that does not depend on their order has, under the Wishart law of degree `ν`
 and scale `1`, the law of the same statistic of the Laguerre ensemble at `β = 1` with parameter
-`(ν - p - 1) / 2`: the eigenvalues in uniformly random order form that ensemble. -/
+`(ν - p - 1) / 2`. -/
 theorem map_comp_orderedEigenvalues_nonsingularWishartMeasure_one {ν : ℝ} (hν : (p : ℝ) - 1 < ν)
     {X : Type*} [MeasurableSpace X] {F : (Fin p → ℝ) → X} (hF : Measurable F)
     (hFσ : ∀ (σ : Equiv.Perm (Fin p)) (x : Fin p → ℝ), F (x ∘ σ) = F x) :
@@ -220,8 +211,10 @@ theorem map_orderedEigenvalues_wishartGram_columns_ginibreReal {ν : ℕ} (hp : 
     Measure.map_map continuous_orderedEigenvalues.measurable measurable_wishartGram_columns]
   rfl
 
-/-- The decreasing eigenvalues of `X Xᵀ` for a real `p × ν` matrix `X`, read off the Gram sum of
-its columns, are those of `Xᵀ X` followed by zeros. -/
+/-- The `k`-th decreasing eigenvalue of `X Xᵀ` for a real `p × ν` matrix `X`, read off the Gram sum
+of its columns, is the `k`-th decreasing eigenvalue of `Xᵀ X` for `k < ν` and zero otherwise. So
+for `ν ≤ p` the eigenvalues of `X Xᵀ` are those of `Xᵀ X` followed by `p - ν` zeros, and for
+`p ≤ ν` they are the first `p` eigenvalues of `Xᵀ X`. -/
 private theorem orderedEigenvalues_wishartGram_columns_eq_dite {ν : ℕ}
     (X : Matrix (Fin p) (Fin ν) ℝ) (k : Fin p) :
     orderedEigenvalues (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) k =
@@ -239,11 +232,12 @@ private theorem orderedEigenvalues_wishartGram_columns_eq_dite {ν : ℕ}
   simp only [Fin.val_cast, Fintype.card_fin, orderedEigenvalues, Function.comp_apply, hH,
     Fin.cast_mk]
 
-/-- **Ordered eigenvalue law of a singular Gaussian Gram matrix**. For `ν ≤ p`, if the `p × ν`
-matrix `X` has independent standard Gaussian entries, then the decreasing eigenvalue vector of
-`X Xᵀ` is the decreasing eigenvalue vector of the companion `ν × ν` Gram matrix `Xᵀ X`, which has
-`ν!` times the Laguerre ensemble at `β = 1` with parameter `(p - ν - 1) / 2` on the strictly
-decreasing chamber as its law, followed by `p - ν` deterministic zeros. -/
+/-- **Ordered eigenvalue law of a Gaussian Gram matrix with at most as many columns as rows**. For
+`ν ≤ p`, if the `p × ν` matrix `X` has independent standard Gaussian entries, then the decreasing
+eigenvalue vector of `X Xᵀ` is the decreasing eigenvalue vector of the companion `ν × ν` Gram
+matrix `Xᵀ X`, which has `ν!` times the Laguerre ensemble at `β = 1` with parameter
+`(p - ν - 1) / 2` on the strictly decreasing chamber as its law, followed by `p - ν` deterministic
+zeros. For `ν < p` the matrix `X Xᵀ` is singular. -/
 theorem map_orderedEigenvalues_wishartGram_columns_ginibreReal_of_le {ν : ℕ} (hν : ν ≤ p) :
     (ginibreReal p ν).map (fun X ↦ orderedEigenvalues (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦
       X i j)) =
@@ -264,11 +258,11 @@ theorem map_orderedEigenvalues_wishartGram_columns_ginibreReal_of_le {ν : ℕ} 
   exact congrArg (fun f ↦ Measure.map f _)
     (funext fun X ↦ funext (orderedEigenvalues_wishartGram_columns_eq_dite X))
 
-/-- **Ordered eigenvalue law of a singular Wishart matrix**. For a natural degree `ν ≤ p`, the
-decreasing eigenvalue vector of the Gram sum of `ν` independent standard Gaussian vectors of
-`ℝᵖ` is `ν!` times the Laguerre ensemble at `β = 1` with parameter `(p - ν - 1) / 2` on the strictly
-decreasing chamber, the law of the nonzero eigenvalues, followed by `p - ν` deterministic
-zeros. -/
+/-- **Ordered eigenvalue law of a Wishart matrix of degree at most the dimension**. For a natural
+degree `ν ≤ p`, the decreasing eigenvalue vector of the Gram sum of `ν` independent standard
+Gaussian vectors of `ℝᵖ` is `ν!` times the Laguerre ensemble at `β = 1` with parameter
+`(p - ν - 1) / 2` on the strictly decreasing chamber, the law of its first `ν` eigenvalues,
+followed by `p - ν` deterministic zeros. For `ν < p` the matrix is singular. -/
 theorem map_orderedEigenvalues_wishartGramMeasure_one_of_le {ν : ℕ} (hν : ν ≤ p) :
     (wishartGramMeasure ν (1 : Matrix (Fin p) (Fin p) ℝ)).map orderedEigenvalues =
       ((ν ! : ℝ≥0∞) • (laguerreBetaEnsemble 1 ((p - ν - 1) / 2) ν).restrict

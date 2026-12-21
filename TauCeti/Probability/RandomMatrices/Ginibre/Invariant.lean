@@ -147,12 +147,6 @@ open TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {m n : ℕ}
 
-/-- Transposing a real Ginibre random matrix swaps its row and column dimensions. -/
-theorem HasLaw.transpose_ginibreReal {X : Ω → Matrix (Fin m) (Fin n) ℝ}
-    (hX : HasLaw X (ginibreReal m n) P) :
-    HasLaw (fun ω ↦ (X ω)ᵀ) (ginibreReal n m) P :=
-  (HasLaw.mk (by fun_prop) (map_transpose_ginibreReal m n)).comp hX
-
 /-- Transposing a complex Ginibre random matrix swaps its row and column dimensions. -/
 theorem HasLaw.transpose_ginibreComplex {X : Ω → Matrix (Fin m) (Fin n) ℂ}
     (hX : HasLaw X (ginibreComplex m n) P) :

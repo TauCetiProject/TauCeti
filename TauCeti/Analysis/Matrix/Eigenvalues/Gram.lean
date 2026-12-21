@@ -83,9 +83,12 @@ theorem sq_singularValues_eq_eigenvalues₀ (A : Matrix m n 𝕜) :
   ⟨fun i ↦ (eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues A i).symm,
     fun i ↦ (eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues A i).symm⟩
 
-/-- **Row and column Gram eigenvalues.** The decreasing eigenvalues of the row Gram matrix `A Aᴴ`
-are those of the column Gram matrix `Aᴴ A`, followed by zeros: below `card n` both are the squared
-singular values of `A`, and the singular values of index at least `card n` vanish. -/
+/-- **Row and column Gram eigenvalues.** The `i`-th decreasing eigenvalue of the row Gram matrix
+`A Aᴴ` is the `i`-th decreasing eigenvalue of the column Gram matrix `Aᴴ A` for `i < card n`, and
+zero otherwise: below `card n` both are the squared singular values of `A`, and the singular values
+of index at least `card n` vanish. So for `card n ≤ card m` the eigenvalues of `A Aᴴ` are those of
+`Aᴴ A` followed by `card m - card n` zeros, and for `card m ≤ card n` they are the first `card m`
+eigenvalues of `Aᴴ A`. -/
 theorem eigenvalues₀_mul_conjTranspose_self_eq_dite (A : Matrix m n 𝕜)
     (i : Fin (Fintype.card m)) :
     (isHermitian_mul_conjTranspose_self A).eigenvalues₀ i =

@@ -10,10 +10,12 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Distributions.Gamma
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Data.Fin.StrictAnti
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Distributions.BetaGas.Normalizability
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Topology.Constructions.Pi
@@ -35,10 +37,12 @@ eigenvalues of `X Xᵀ` form the ensemble with `β = 1` and `α = (ν - p - 1) /
 complex analogue gives `β = 2` and `α = ν - p`, which is not proved here. Its particles live on
 the half-line `(0, ∞)`, which is why it is not a beta gas with a real-valued potential.
 
-The weight is integrable: the pair interaction grows at most exponentially with a small rate in
-`∑ᵢ xᵢ`, so the weight is dominated by a product of one-particle Gamma weights. It is continuous
-and positive on the open set of positive configurations without collisions, so its integral, the
-partition function, is positive. Dividing by it gives a probability density, without the explicit
+The weight is integrable: the pair interaction is at most the product of the one-coordinate powers
+`(1 + xᵢ) ^ (β (n - 1))`, so the weight is dominated by a product of the integrable one-particle
+functions `1_{t > 0} t ^ α (1 + t) ^ (β (n - 1)) e^{-β t / 2}`. It vanishes exactly at
+configurations with a nonpositive coordinate or a collision, and it is continuous and positive on
+the open set of positive configurations without collisions, so its integral, the partition
+function, is positive. Dividing by it gives a probability density, without the explicit
 value of the partition function (the Laguerre–Selberg integral). The weight is invariant under
 permutations of the coordinates, so the strictly decreasing chamber has mass `1 / n!` and every
 permutation-invariant statistic has the same law under the ensemble and under `n!` times its
@@ -54,6 +58,8 @@ restriction to the chamber. For `n = 1` the ensemble is the Gamma law of shape `
 
 ## Main results
 
+* `TauCeti.Probability.laguerreBetaWeight_eq_zero_iff`: for `β ≠ 0` the weight vanishes exactly at
+  configurations with a nonpositive coordinate or a collision.
 * `TauCeti.Probability.integrable_laguerreBetaWeight` and
   `TauCeti.Probability.laguerreBetaPartition_pos`: the partition function is finite and positive.
 * `TauCeti.Probability.integrable_laguerreBetaPDFReal` and
@@ -137,6 +143,20 @@ theorem laguerreBetaWeight_pos {x : Fin n → ℝ} (hx : ∀ i, 0 < x i) (hinj :
     (rpow_pos_of_pos (abs_pos.2 ?_) β)
   exact Matrix.det_vandermonde_ne_zero_iff.2 hinj
 
+/-- For `β ≠ 0` the Laguerre beta weight vanishes exactly at configurations with a nonpositive
+coordinate or a collision. -/
+theorem laguerreBetaWeight_eq_zero_iff (hβ : β ≠ 0) {x : Fin n → ℝ} :
+    laguerreBetaWeight β α n x = 0 ↔ (∃ i, x i ≤ 0) ∨ ¬Function.Injective x := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_contra hx
+    simp only [not_or, not_exists, not_le, not_not] at hx
+    exact (laguerreBetaWeight_pos hx.1 hx.2).ne' h
+  · rintro (hx | hx)
+    · exact laguerreBetaWeight_of_exists_nonpos hx
+    · have hdet : (Matrix.vandermonde x).det = 0 :=
+        by_contra fun h ↦ hx (Matrix.det_vandermonde_ne_zero_iff.1 h)
+      rw [laguerreBetaWeight_def, hdet, abs_zero, Real.zero_rpow hβ, mul_zero]
+
 /-- The Laguerre beta weight is invariant under permutations of the coordinates. -/
 @[simp]
 theorem laguerreBetaWeight_comp_perm (β α : ℝ) (n : ℕ) (σ : Equiv.Perm (Fin n))
@@ -157,96 +177,40 @@ theorem measurable_laguerreBetaWeight (β α : ℝ) (n : ℕ) :
     fun_prop
   exact hdet.abs.measurable.pow_const β
 
-/-- The pair interaction of positive particles grows at most exponentially in their sum: with
-`S = ∑ᵢ xᵢ` and `c ≥ 1`, `|det V(x)| ≤ exp (n² (log c + S / c))`. -/
-private theorem abs_det_vandermonde_le_exp {x : Fin n → ℝ} (hx : ∀ i, 0 ≤ x i) {c : ℝ}
-    (hc : 1 ≤ c) :
-    |(Matrix.vandermonde x).det| ≤ rexp (n * (n * (Real.log c + (∑ i, x i) / c))) := by
-  set S := ∑ i, x i
-  have hS : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ hx i
-  have hc0 : 0 < c := one_pos.trans_le hc
-  have hL : 0 ≤ Real.log c + S / c := add_nonneg (Real.log_nonneg hc) (by positivity)
-  -- Every pair distance is at most `S ≤ c exp (S / c) = exp (log c + S / c)`.
-  have hpair (i j : Fin n) : |x j - x i| ≤ rexp (Real.log c + S / c) := by
-    have hxi : x i ≤ S := Finset.single_le_sum (fun k _ ↦ hx k) (Finset.mem_univ i)
-    have hxj : x j ≤ S := Finset.single_le_sum (fun k _ ↦ hx k) (Finset.mem_univ j)
-    have hSc : S ≤ c * rexp (S / c) := by
-      have := Real.add_one_le_exp (S / c)
-      rw [div_add_one hc0.ne', div_le_iff₀ hc0] at this
-      nlinarith [Real.exp_pos (S / c)]
-    rw [Real.exp_add, Real.exp_log hc0]
-    exact (abs_sub_le_iff.2 ⟨by linarith [hx i], by linarith [hx j]⟩).trans hSc
-  calc |(Matrix.vandermonde x).det|
-      = ∏ i, ∏ j ∈ Finset.Ioi i, |x j - x i| := by
-        simp only [Matrix.det_vandermonde, Finset.abs_prod]
-    _ ≤ ∏ i : Fin n, ∏ _j ∈ Finset.Ioi i, rexp (Real.log c + S / c) :=
-        Finset.prod_le_prod₀ (fun _ _ ↦ Finset.prod_nonneg fun _ _ ↦ abs_nonneg _)
-          fun i _ ↦ Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun j _ ↦ hpair i j
-    _ = rexp (∑ i : Fin n, (Finset.Ioi i).card * (Real.log c + S / c)) := by
-        simp only [Finset.prod_const, ← Real.exp_natCast_mul, ← Real.exp_sum]
-    _ ≤ rexp (n * (n * (Real.log c + S / c))) := by
-        refine Real.exp_le_exp.2 ?_
-        calc ∑ i : Fin n, ((Finset.Ioi i).card : ℝ) * (Real.log c + S / c)
-            ≤ ∑ _i : Fin n, (n : ℝ) * (Real.log c + S / c) :=
-              Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right (by
-                exact_mod_cast (Finset.card_le_univ _).trans_eq (Fintype.card_fin n)) hL
-          _ = n * (n * (Real.log c + S / c)) := by simp
-
-/-- With the rate `c = 4 n² + 1`, the interaction `|det V(x)| ^ β` of positive particles is at
-most a constant times `exp ((β / 4) ∑ᵢ xᵢ)`, half of the confinement rate. -/
-private theorem abs_det_vandermonde_rpow_le {x : Fin n → ℝ} (hx : ∀ i, 0 ≤ x i) (hβ : 0 ≤ β) :
-    |(Matrix.vandermonde x).det| ^ β ≤
-      rexp (n * (n * Real.log (4 * (n * n) + 1)) * β) * rexp (β / 4 * ∑ i, x i) := by
-  set c : ℝ := 4 * (n * n) + 1 with hc
-  have hc1 : 1 ≤ c := by rw [hc]; nlinarith [sq_nonneg (n : ℝ)]
-  have hS : 0 ≤ ∑ i, x i := Finset.sum_nonneg fun i _ ↦ hx i
-  refine (rpow_le_rpow (abs_nonneg _) (abs_det_vandermonde_le_exp hx hc1) hβ).trans ?_
-  rw [← Real.exp_mul, ← Real.exp_add]
-  refine Real.exp_le_exp.2 ?_
-  -- The excess rate `n² / c` is at most `1 / 4`.
-  have hn : (n : ℝ) * (n * ((∑ i, x i) / c)) * β ≤ β / 4 * ∑ i, x i := by
-    rw [show (n : ℝ) * (n * ((∑ i, x i) / c)) * β = β * (∑ i, x i) * (n * n / c) by field_simp,
-      show β / 4 * ∑ i, x i = β * (∑ i, x i) * (1 / 4) by ring]
-    refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg hβ hS)
-    rw [div_le_div_iff₀ (one_pos.trans_le hc1) (by norm_num)]
-    linarith
-  nlinarith
-
-/-- For `β > 0` and `α > -1` the Laguerre beta weight is integrable: it is dominated by a constant
-times the product of the one-particle weights `1_{t > 0} t ^ α exp (-(β / 4) t)`. -/
+/-- For `β > 0` and `α > -1` the Laguerre beta weight is integrable: the pair interaction is at
+most `∏ᵢ (1 + xᵢ) ^ (β (n - 1))` (`TauCeti.Probability.prod_abs_sub_rpow_le_coord_prod`), so the
+weight is dominated by the product of the one-particle functions
+`1_{t > 0} t ^ α (1 + t) ^ (β (n - 1)) exp (-(β / 2) t)`. -/
 theorem integrable_laguerreBetaWeight (hβ : 0 < β) (hα : -1 < α) (n : ℕ) :
     Integrable (laguerreBetaWeight β α n) := by
-  let f : ℝ → ℝ := (Ioi (0 : ℝ)).indicator fun t ↦ t ^ α * rexp (-(β / 4) * t)
+  set r : ℝ := β * ((n - 1 : ℕ) : ℝ)
+  let f : ℝ → ℝ := (Ioi (0 : ℝ)).indicator fun t ↦ t ^ α * (1 + t) ^ r * rexp (-(β / 2 * t))
   have hf : Integrable f := by
     rw [integrable_indicator_iff measurableSet_Ioi]
-    simpa only [rpow_one] using
-      integrableOn_rpow_mul_exp_neg_mul_rpow hα one_pos (by positivity : 0 < β / 4)
-  have hf0 (t : ℝ) : 0 ≤ f t := by
-    by_cases ht : 0 < t
-    · simp only [f, indicator_of_mem (mem_Ioi.2 ht)]
-      positivity
-    · simp [f, indicator_of_notMem (notMem_Ioi.2 (not_lt.1 ht))]
-  let K := rexp (n * (n * Real.log (4 * (n * n) + 1)) * β)
-  refine ((Integrable.fintype_prod (fun _ : Fin n ↦ hf)).const_mul K).mono'
+    simpa only [add_sub_cancel_right] using
+      TauCeti.integrableOn_rpow_mul_one_add_rpow_mul_exp r (σ := α + 1) (by linarith)
+        (half_pos hβ)
+  refine (Integrable.fintype_prod fun _ : Fin n ↦ hf).mono'
     (measurable_laguerreBetaWeight β α n).aestronglyMeasurable (.of_forall fun x ↦ ?_)
   rw [Real.norm_of_nonneg (laguerreBetaWeight_nonneg β α n x)]
   by_cases hx : ∀ i, 0 < x i
-  · have hP : 0 ≤ ∏ i, x i ^ α * rexp (-(β / 2) * x i) :=
-      Finset.prod_nonneg fun i _ ↦ by have := hx i; positivity
-    rw [laguerreBetaWeight_of_forall_pos hx]
-    calc (∏ i, x i ^ α * rexp (-(β / 2) * x i)) * |(Matrix.vandermonde x).det| ^ β
-        ≤ (∏ i, x i ^ α * rexp (-(β / 2) * x i)) * (K * rexp (β / 4 * ∑ i, x i)) :=
-          mul_le_mul_of_nonneg_left (abs_det_vandermonde_rpow_le (fun i ↦ (hx i).le) hβ.le) hP
-      _ = K * ∏ i, f (x i) := by
-          rw [mul_comm, mul_assoc, Finset.mul_sum, Real.exp_sum, ← Finset.prod_mul_distrib]
-          congr 1
+  · -- The interaction is the beta-gas interaction at zero potential.
+    have hV : |(Matrix.vandermonde x).det| ^ β = ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β := by
+      simpa only [Finset.sum_const_zero, mul_zero, Real.exp_zero, one_mul] using
+        (betaGasWeight_eq n β (fun _ ↦ 0) x).symm.trans (betaGasWeight_def n β (fun _ ↦ 0) x)
+    rw [laguerreBetaWeight_of_forall_pos hx, hV]
+    calc (∏ i, x i ^ α * rexp (-(β / 2) * x i)) * ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β
+        ≤ (∏ i, x i ^ α * rexp (-(β / 2) * x i)) * ∏ i, (1 + |x i|) ^ r :=
+          mul_le_mul_of_nonneg_left (prod_abs_sub_rpow_le_coord_prod n hβ.le x)
+            (Finset.prod_nonneg fun i _ ↦ by have := hx i; positivity)
+      _ = ∏ i, f (x i) := by
+          rw [← Finset.prod_mul_distrib]
           refine Finset.prod_congr rfl fun i _ ↦ ?_
-          simp only [f, indicator_of_mem (mem_Ioi.2 (hx i))]
-          rw [mul_comm, mul_assoc, ← Real.exp_add]
-          ring_nf
+          simp only [f, indicator_of_mem (mem_Ioi.2 (hx i)), abs_of_pos (hx i)]
+          rw [neg_mul, mul_right_comm]
   · simp only [not_forall, not_lt] at hx
     rw [laguerreBetaWeight_of_exists_nonpos hx]
-    exact mul_nonneg (Real.exp_pos _).le (Finset.prod_nonneg fun i _ ↦ hf0 _)
+    exact Finset.prod_nonneg fun i _ ↦ indicator_nonneg (fun t (ht : 0 < t) ↦ by positivity) _
 
 /-! ### The partition function and the normalized density -/
 
@@ -340,11 +304,9 @@ theorem laguerreBetaEnsemble_def (β α : ℝ) (n : ℕ) :
 /-- For `β > 0` and `α > -1` the Laguerre beta ensemble is a probability measure. -/
 theorem isProbabilityMeasure_laguerreBetaEnsemble (hβ : 0 < β) (hα : -1 < α) (n : ℕ) :
     IsProbabilityMeasure (laguerreBetaEnsemble β α n) := by
-  constructor
-  rw [laguerreBetaEnsemble_def, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    ← ofReal_integral_eq_lintegral_ofReal (integrable_laguerreBetaPDFReal β α n)
-      (.of_forall (laguerreBetaPDFReal_nonneg β α n)),
-    integral_laguerreBetaPDFReal hβ hα n, ENNReal.ofReal_one]
+  rw [laguerreBetaEnsemble_def]
+  exact TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
+    (.of_forall (laguerreBetaPDFReal_nonneg β α n)) (integral_laguerreBetaPDFReal hβ hα n)
 
 /-- Integrating against the Laguerre beta ensemble is integrating against its real density with
 respect to Lebesgue measure. -/
