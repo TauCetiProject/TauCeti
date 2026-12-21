@@ -88,7 +88,8 @@ theorem IsParabolicPoint.smul_of_continuous {p : Y} (hp : IsParabolicPoint G p)
 @[simp]
 theorem isParabolicPoint_smul_iff [ContinuousConstSMul G Y] (g : G) (p : Y) :
     IsParabolicPoint G (g • p) ↔ IsParabolicPoint G p :=
-  ⟨fun h ↦ inv_smul_smul g p ▸ h.smul_of_continuous (by simpa only [inv_inv] using continuous_const_smul g),
+  ⟨fun h ↦ inv_smul_smul g p ▸ h.smul_of_continuous
+      (by simpa only [inv_inv] using continuous_const_smul g),
     fun h ↦ h.smul_of_continuous (continuous_const_smul g⁻¹)⟩
 
 end TauCeti
