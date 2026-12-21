@@ -775,15 +775,14 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_self
   have hA := hθd q (fun u ↦ Ring.inverse (correctedNormalMap α i s u q))
     (fun u ↦ hasDerivAt_ringInverse_correctedNormalMap hc hx s u q)
     (by rw [correctedNormalMap_self, Ring.inverse_one])
-  have hΦd : mfderiv I I (grayPartialDiffeomorph hc s t) (θ (i q)) = grayNormalMap α i s t q := by
-    rw [hθfix q, coe_grayPartialDiffeomorph hc]
-    rfl
-  have key : mfderiv I I (grayPartialDiffeomorph hc s t) (θ (i q)) (mfderiv I I θ (i q) v) = v := by
-    rw [hA, hΦd]
-    exact grayNormalMap_ringInverse_correctedNormalMap hc hx
-      ((formAt_apply s q v).trans (RoughForm.mem_ker.1 hv))
-  rw [PartialDiffeomorph.mfderiv_trans θ _ (by simp) (hsrc ⟨q, rfl⟩)]
-  exact key
+  have hd := grayPartialDiffeomorph_eq_timeDependentFlowPartialDiffeomorph hc s t ▸
+    mfderiv_trans_timeDependentFlowPartialDiffeomorph_apply_of_forall_eq_zero le_top
+      (contMDiff_grayVectorField hc) (hθs ⟨q, rfl⟩) (hθfix q)
+      (grayVectorField_apply_eq_zero hc hx q) s t v
+  rw [hd, hA]
+  -- `grayNormalMap α i s t q` is by definition the differential of the Gray flow at `i q`.
+  exact grayNormalMap_ringInverse_correctedNormalMap hc hx
+    ((formAt_apply s q v).trans (RoughForm.mem_ker.1 hv))
 
 end Main
 

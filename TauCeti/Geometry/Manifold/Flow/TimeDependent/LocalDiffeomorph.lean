@@ -25,9 +25,11 @@ Consequently, every time map of a time-dependent flow
 and the differential `dφ_{s, t}` is injective wherever the flow is defined
 (`TauCeti.injective_mfderiv_timeDependentFlowOf`).
 
-A partial diffeomorphism `Γ` followed by a time map `φ_{s, t}` keeps every point that `Γ` fixes and
-at which the field vanishes at all times in its source and target, fixes it, and has differential
-`dφ_{s, t} ∘ dΓ` there. This is the composite step of the corrected Gray isotopies.
+A partial diffeomorphism `Γ` followed by a time map `φ_{s, t}` keeps every point of the source of
+`Γ` that `Γ` fixes and at which the field vanishes at all times in its source, and every point of
+the target of `Γ` at which the field vanishes at all times in its target. It fixes every point that
+`Γ` fixes and at which the field vanishes at all times, and has differential `dφ_{s, t} ∘ dΓ` at
+such a point of the source of `Γ`. This is the composite step of the corrected Gray isotopies.
 
 ## Main definitions
 
