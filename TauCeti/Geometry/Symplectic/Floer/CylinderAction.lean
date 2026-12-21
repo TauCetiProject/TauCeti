@@ -400,7 +400,7 @@ theorem setIntegral_abs_fderiv_linearHomotopy_le {H₀ H₁ : ℝ → M → ℝ}
   simp only [fun z : ℝ × ℝ ↦
     fderiv_linearHomotopy_stdComplexLineReal_of_contMDiff hH₀ hH₁ β z (u z)]
   have hp : Continuous fun z : ℝ × ℝ ↦ (z.2, u z) := continuous_snd.prodMk hu
-  exact setIntegral_abs_deriv_mul_le hβ
+  exact setIntegral_abs_mul_le (hβ.continuous_deriv le_rfl).continuousOn
     ((hH₁.continuous.comp hp).sub (hH₀.continuous.comp hp)).continuousOn hB hHB
 
 /-- **The integrated curvature of a linear homotopy with any profile, signed.** Under the

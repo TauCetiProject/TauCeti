@@ -70,8 +70,8 @@ a doubly (twisted) periodic map are used.
   segments `[a₁, b₁] × {t}`.
 * `TauCeti.neg_mul_setIntegral_le_setIntegral_deriv_mul`: for a monotone `C¹` profile `β` and
   `-B(t) ≤ f`, the lower bound `-(β(b₁) - β(a₁)) ∫ B ≤ ∫∫ β'(s) f`.
-* `TauCeti.setIntegral_abs_deriv_mul_le`: for any `C¹` profile `β` and `|f| ≤ B(t)`, the bound
-  `∫∫ |β'(s) f| ≤ (∫ |β'|) ∫ B` by the total variation of `β`.
+* `TauCeti.setIntegral_abs_mul_le`: for a continuous weight `g` and `|f| ≤ B(t)`, the bound
+  `∫∫ |g(s) f| ≤ (∫ |g|) ∫ B`; for `g = β'` this is the total variation of a `C¹` profile `β`.
 * `TauCeti.setLIntegral_univ_prod_Icc_add_one_eq`,
   `TauCeti.setLIntegral_univ_prod_Icc_add_one_eq_of_periodic`,
   `TauCeti.setLIntegral_univ_prod_Icc_neg_one_two_le`,
@@ -375,32 +375,32 @@ theorem neg_mul_setIntegral_le_setIntegral_deriv_mul {β : ℝ → ℝ} (hβ : C
         (hβ'.intervalIntegrable _ _)]
   rwa [integral_neg, hvol, setIntegral_prod_mul (deriv β) B, ← hvol, hftc] at hle
 
-/-- **The integrated curvature bound of a profile of bounded variation.** Let `β` be a `C¹` profile
-and `f` a function continuous on `[a₁, b₁] × [a₂, b₂]` with `|f| ≤ B(t)` there, for a function `B`
-integrable on `[a₂, b₂]`. Then `∫∫ |β'(s) f(s, t)| ≤ (∫_{[a₁, b₁]} |β'|) ∫ B`. The total variation
-of `β` over `[a₁, b₁]` takes the place of the increment `β(b₁) - β(a₁)` of a monotone profile in
+/-- **The integrated bound of a weighted product.** Let `g` be continuous on `[a₁, b₁]` and `f` a
+function continuous on `[a₁, b₁] × [a₂, b₂]` with `|f| ≤ B(t)` there, for a function `B`
+integrable on `[a₂, b₂]`. Then `∫∫ |g(s) f(s, t)| ≤ (∫_{[a₁, b₁]} |g|) ∫ B`. For `g = β'` the
+derivative of a `C¹` profile, the total variation of `β` over `[a₁, b₁]` takes the place of the
+increment `β(b₁) - β(a₁)` of a monotone profile in
 `TauCeti.neg_mul_setIntegral_le_setIntegral_deriv_mul`. Applied to `f = (H₁ - H₀)(t, u)` with
 `|H₁ - H₀| ≤ B`, this bounds the integrated curvature `∫∫ |∂_s H|` of a linear homotopy
 `H = H₀ + β(s) (H₁ - H₀)` along a map `u`, whatever the profile. -/
-theorem setIntegral_abs_deriv_mul_le {β : ℝ → ℝ} (hβ : ContDiff ℝ 1 β) {f : ℝ × ℝ → ℝ}
+theorem setIntegral_abs_mul_le {g : ℝ → ℝ} (hg : ContinuousOn g (Icc a₁ b₁)) {f : ℝ × ℝ → ℝ}
     (hf : ContinuousOn f (Icc a₁ b₁ ×ˢ Icc a₂ b₂)) {B : ℝ → ℝ} (hB : IntegrableOn B (Icc a₂ b₂))
     (hfB : ∀ z ∈ Icc a₁ b₁ ×ˢ Icc a₂ b₂, |f z| ≤ B z.2) :
-    ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, |deriv β z.1 * f z| ≤
-      (∫ s in Icc a₁ b₁, |deriv β s|) * ∫ t in Icc a₂ b₂, B t := by
-  have hβ' : Continuous (deriv β) := hβ.continuous_deriv le_rfl
+    ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, |g z.1 * f z| ≤
+      (∫ s in Icc a₁ b₁, |g s|) * ∫ t in Icc a₂ b₂, B t := by
   have hvol : (volume : Measure (ℝ × ℝ)) = volume.prod volume := Measure.volume_eq_prod ℝ ℝ
-  have hfi : IntegrableOn (fun z : ℝ × ℝ ↦ |deriv β z.1 * f z|) (Icc a₁ b₁ ×ˢ Icc a₂ b₂) :=
-    ((hβ'.comp continuous_fst).continuousOn.mul hf).abs.integrableOn_compact
+  have hfi : IntegrableOn (fun z : ℝ × ℝ ↦ |g z.1 * f z|) (Icc a₁ b₁ ×ˢ Icc a₂ b₂) :=
+    ((hg.comp continuousOn_fst fun _ hz ↦ (mem_prod.1 hz).1).mul hf).abs.integrableOn_compact
       (isCompact_Icc.prod isCompact_Icc)
-  have hgi : IntegrableOn (fun z : ℝ × ℝ ↦ |deriv β z.1| * B z.2) (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := by
+  have hgi : IntegrableOn (fun z : ℝ × ℝ ↦ |g z.1| * B z.2) (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := by
     rw [IntegrableOn, hvol, ← Measure.prod_restrict]
-    exact hβ'.abs.continuousOn.integrableOn_Icc.mul_prod hB
-  have hle : ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, |deriv β z.1 * f z| ≤
-      ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, |deriv β z.1| * B z.2 :=
+    exact hg.abs.integrableOn_Icc.mul_prod hB
+  have hle : ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, |g z.1 * f z| ≤
+      ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, |g z.1| * B z.2 :=
     setIntegral_mono_on hfi hgi (measurableSet_Icc.prod measurableSet_Icc) fun z hz ↦ by
       rw [abs_mul]
       exact mul_le_mul_of_nonneg_left (hfB z hz) (abs_nonneg _)
-  rwa [hvol, setIntegral_prod_mul (fun s ↦ |deriv β s|) B, ← hvol] at hle
+  rwa [hvol, setIntegral_prod_mul (fun s ↦ |g s|) B, ← hvol] at hle
 
 /-! ### Periodicity in the second coordinate -/
 
