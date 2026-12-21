@@ -22,8 +22,6 @@ of degree `n` in each letter via `blockLetterRep` produces the substitution oper
 
 ## Main definitions
 
-* `TauCeti.FrobeniusCycle.blockLetterRep`: the matrix on forms of degree `n` in each letter of
-  acting by a family of `k × k` matrices `M : ZMod N → Matrix (Fin k) (Fin k) S`, one per letter.
 * `TauCeti.FrobeniusCycle.substitutionLetterMatrix`: the letter matrix of `ψ` at `(r, ℓ, s)`.
 * `TauCeti.FrobeniusCycle.substitutionOperator`: the operator `𝒯_{r,ℓ,n}(ψ)` on forms of degree
   `n` in each letter.
@@ -32,11 +30,6 @@ of degree `n` in each letter via `blockLetterRep` produces the substitution oper
 
 ## Main results
 
-* `TauCeti.FrobeniusCycle.blockLetterRep_one`, `TauCeti.FrobeniusCycle.blockLetterRep_mul`,
-  `TauCeti.FrobeniusCycle.blockLetterRep_map`,
-  `TauCeti.FrobeniusCycle.blockLetterRep_letterMatrix`,
-  `TauCeti.FrobeniusCycle.totalDegree_blockLetterRep_le`: monoid, base-change, compatibility,
-  and degree-bound properties of `blockLetterRep`.
 * `TauCeti.FrobeniusCycle.substitutionOperator_one`,
   `TauCeti.FrobeniusCycle.substitutionOperator_map`: identity and base-change properties.
 * `TauCeti.FrobeniusCycle.substitutionOperator_conj`: conjugating each factor `ψ s d` by a
@@ -66,157 +59,12 @@ open Matrix MvPolynomial TauCeti.GeneralLinear IsLocalRing
 
 namespace TauCeti.FrobeniusCycle
 
-/-! ### Letterwise matrix action on forms -/
-
-section BlockLetterRep
-
-variable {N k : ℕ} [NeZero N] {S : Type*} [CommSemiring S]
-
-/-- The matrix on forms of degree `n` in each letter of acting by a family of `k × k` matrices
-`M : ZMod N → Matrix (Fin k) (Fin k) S`, one for each letter. Its `(α, β)` entry is the
-coefficient of `x ^ α` in the image of `x ^ β` under `polynomialAction (blockDiagonal M)`. -/
-def blockLetterRep (n : ℕ) (M : ZMod N → Matrix (Fin k) (Fin k) S) :
-    Matrix (Exponent N k n) (Exponent N k n) S :=
-  Matrix.of fun α β ↦ (polynomialAction (blockDiagonal M) (monomial β.val 1)).coeff α.val
-
-/-- The `(α, β)` entry of `blockLetterRep n M` is the coefficient of `x ^ α` in the image of
-`x ^ β`. -/
-@[simp]
-theorem blockLetterRep_apply (n : ℕ) (M : ZMod N → Matrix (Fin k) (Fin k) S)
-    (α β : Exponent N k n) :
-    blockLetterRep n M α β =
-      (polynomialAction (blockDiagonal M) (monomial β.val 1)).coeff α.val :=
-  (rfl)
-
-/-- The identity family acts as the identity matrix on forms. -/
-@[simp]
-theorem blockLetterRep_one (n : ℕ) :
-    blockLetterRep n (fun _ : ZMod N ↦ (1 : Matrix (Fin k) (Fin k) S)) = 1 := by
-  classical
-  ext α β
-  rw [blockLetterRep_apply, ← Pi.one_def, blockDiagonal_one, polynomialAction_one]
-  simp [coeff_monomial, Matrix.one_apply, Subtype.val_inj]
-
-/-- `blockLetterRep` turns letterwise matrix multiplication into matrix multiplication on forms. -/
-theorem blockLetterRep_mul (n : ℕ) (M M' : ZMod N → Matrix (Fin k) (Fin k) S) :
-    blockLetterRep n (fun s ↦ M s * M' s) = blockLetterRep n M * blockLetterRep n M' := by
-  classical
-  have hX (x : Fin k × ZMod N) :
-      IsWeightedHomogeneous letterDegree (polynomialAction (blockDiagonal M') (X x))
-        (letterDegree x) := by
-    rw [polynomialAction_X]
-    refine IsWeightedHomogeneous.sum _ _ _ fun y _ ↦ ?_
-    by_cases hy : y.2 = x.2
-    · have hld : letterDegree y = letterDegree x := by
-        have h1 := weight_letterDegree (Finsupp.single y 1)
-        have h2 := weight_letterDegree (Finsupp.single x 1)
-        simp only [Finsupp.weight_single, one_smul] at h1 h2
-        rw [h1, h2]
-        ext s
-        by_cases hs : s = x.2 <;> simp [Finsupp.single_apply, Prod.ext_iff, hy, hs]
-      rw [← hld]; exact (isWeightedHomogeneous_X S letterDegree y).C_mul _
-    · simp only [blockDiagonal_apply, hy, ↓reduceIte, map_zero, zero_mul]
-      exact isWeightedHomogeneous_zero S _ _
-  have hmon (β : Fin k × ZMod N →₀ ℕ) :
-      IsWeightedHomogeneous letterDegree (polynomialAction (blockDiagonal M') (monomial β 1))
-        (Finsupp.weight letterDegree β) := by
-    induction β using Finsupp.induction with
-    | zero => simpa using isWeightedHomogeneous_one S letterDegree
-    | single_add x m β _ _ ih =>
-      rw [monomial_single_add, map_mul, map_pow, map_add, Finsupp.weight_single]
-      exact ((hX x).pow m).mul ih
-  ext α γ
-  rw [blockLetterRep_apply, blockDiagonal_mul, polynomialAction_mul_apply, Matrix.mul_apply]
-  set p := polynomialAction (blockDiagonal M') (monomial γ.val 1)
-  have hp_eq : p = ∑ β : Exponent N k n, p.coeff β.val • monomial β.val (1 : S) := by
-    conv_lhs => rw [p.as_sum]
-    rw [Finset.sum_subset (s₂ := Finset.univ.image (fun β : Exponent N k n ↦ β.val))]
-    · rw [Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)]
-      exact Finset.sum_congr rfl fun β _ ↦ by rw [smul_monomial, smul_eq_mul, mul_one]
-    · intro δ hδ
-      have hdeg := hmon γ.val (mem_support_iff.mp hδ)
-      rw [weight_letterDegree, weight_letterDegree] at hdeg
-      exact Finset.mem_image.mpr ⟨⟨δ, fun s ↦ (congrFun hdeg s).trans (γ.property s)⟩,
-        Finset.mem_univ _, rfl⟩
-    · intro δ _ hδ
-      rw [notMem_support_iff.mp hδ, map_zero]
-  rw [hp_eq, map_sum, coeff_sum]
-  refine Finset.sum_congr rfl fun β _ ↦ ?_
-  rw [map_smul, smul_eq_C_mul, coeff_C_mul, mul_comm, blockLetterRep_apply, blockLetterRep_apply]
-
-/-- Applying a ring homomorphism commutes with `blockLetterRep`. -/
-theorem blockLetterRep_map {S' : Type*} [CommSemiring S'] (f : S →+* S') (n : ℕ)
-    (M : ZMod N → Matrix (Fin k) (Fin k) S) :
-    (blockLetterRep n M).map f = blockLetterRep n (fun s ↦ (M s).map f) := by
-  ext α β
-  have hbd : (blockDiagonal M).map f = blockDiagonal (fun s ↦ (M s).map f) := by
-    ext ⟨i, s⟩ ⟨j, t⟩
-    by_cases hst : s = t <;> simp [blockDiagonal_apply, hst]
-  rw [Matrix.map_apply, blockLetterRep_apply, blockLetterRep_apply, ← coeff_map,
-    map_polynomialAction, map_monomial, map_one, hbd]
-
-/-- If every entry of each `M s` is a polynomial of total degree at most `D`, then every entry of
-`blockLetterRep n M` has total degree at most `N * n * D`. -/
-theorem totalDegree_blockLetterRep_le {σ : Type*} {D : ℕ} (n : ℕ)
-    (M : ZMod N → Matrix (Fin k) (Fin k) (MvPolynomial σ S))
-    (hM : ∀ s b c, (M s b c).totalDegree ≤ D) (α β : Exponent N k n) :
-    (blockLetterRep n M α β).totalDegree ≤ N * n * D := by
-  have haux (γ : Fin k × ZMod N →₀ ℕ) :
-      ∀ δ, ((polynomialAction (blockDiagonal M) (monomial γ 1)).coeff δ).totalDegree ≤
-        γ.sum (fun _ e ↦ e) * D := by
-    induction γ using Finsupp.induction with
-    | zero => intro δ; by_cases hδ : δ = 0 <;> simp [hδ, coeff_one]
-    | single_add x e γ _ _ ih =>
-      intro δ
-      rw [monomial_single_add, map_mul, map_pow,
-        Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl),
-        Finsupp.sum_single_index rfl, Nat.add_mul]
-      have hX (η : Fin k × ZMod N →₀ ℕ) :
-          ((polynomialAction (blockDiagonal M) (X x)).coeff η).totalDegree ≤ D := by
-        rw [polynomialAction_X, coeff_sum]
-        refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun y _ ↦ ?_)
-        rw [coeff_C_mul, X, coeff_monomial]
-        split_ifs
-        · rcases y with ⟨yb, ys⟩; rcases x with ⟨xb, xs⟩
-          by_cases hy : ys = xs
-          · subst hy; simpa [blockDiagonal_apply] using hM ys yb xb
-          · simp [blockDiagonal_apply, hy]
-        · simp
-      have hpow : ∀ m : ℕ, ∀ η,
-          ((polynomialAction (blockDiagonal M) (X x) ^ m).coeff η).totalDegree ≤ m * D := by
-        intro m
-        induction m with
-        | zero => intro η; by_cases hη : η = 0 <;> simp [hη, coeff_one]
-        | succ m ihm =>
-          intro η
-          rw [pow_succ, coeff_mul, Nat.succ_mul]
-          refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun p _ ↦ ?_)
-          exact (totalDegree_mul _ _).trans (Nat.add_le_add (ihm p.1) (hX p.2))
-      rw [coeff_mul]
-      refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun p _ ↦ ?_)
-      exact (totalDegree_mul _ _).trans (Nat.add_le_add (hpow e p.1) (ih p.2))
-  have hsum : β.val.sum (fun _ e ↦ e) = N * n := by
-    rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fintype.sum_prod_type_right]
-    simp [β.property, ZMod.card]
-  simpa only [blockLetterRep_apply, hsum] using haux β.val α.val
-
-end BlockLetterRep
-
 /-! ### The substitution operator and Levi conjugation -/
 
 section Substitution
 
 variable {W R S : Type*} [CommRing W] [IsLocalRing W] [CommRing R] [CommRing S]
   {N k : ℕ} (T : FrobeniusCycle W R N)
-
-/-- `blockLetterRep` of the letter matrices of `g` is `T.letterRep n g`. -/
-@[simp]
-theorem blockLetterRep_letterMatrix (n : ℕ) (g : GL (Fin k) W) :
-    letI := T.neZero
-    blockLetterRep n (fun s ↦ T.letterMatrix s g) = T.letterRep n g := by
-  let := T.neZero
-  ext α β
-  rw [blockLetterRep_apply, T.letterRep_apply, T.twistedAction_apply]
 
 /-- The letter matrix at `s` of the Frobenius substitution with factors `ψ`: row `b` is row `b` of
 `ψ s (m - 1) * ⋯ * ψ s 0` when `s` is even and of its transposed adjugate when `s` is odd, where
