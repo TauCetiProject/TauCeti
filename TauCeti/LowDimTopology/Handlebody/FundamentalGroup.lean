@@ -46,6 +46,8 @@ fundamental group of either handlebody of a Heegaard splitting surjects onto tha
 * `TauCeti.nonempty_fundamentalGroup_handlebody_mulEquiv_freeGroup`: the fundamental group of the
   standard handlebody of genus `g` is free of rank `g`.
 * `TauCeti.rank_fundamentalGroup_handlebody`: its rank is `g`.
+* `TauCeti.mem_frontier_handlebody_iff`: a point of the handlebody lies on its boundary surface
+  exactly when it lies over the boundary of the closed disc with `g` holes or at height `±1`.
 * `TauCeti.isPathConnected_frontier_handlebody`: the boundary surface is path connected.
 * `TauCeti.exists_deformation_frontier_handlebody`: the boundary surface is a deformation retract
   of an open, path connected neighbourhood of it in the handlebody.
@@ -342,29 +344,31 @@ private theorem notMem_interior_planarSurface {z : ℂ} (h : 1 ≤ boundaryWeigh
   replace h : boundaryWeight g z = 1 := le_antisymm (boundaryWeight_le_one (interior_subset hz)) h
   -- If `max 0 a = 1` then `1 ≤ a`.
   have key {a : ℝ} (ha : max 0 a = 1) : 1 ≤ a := not_lt.1 fun h ↦ (max_lt zero_lt_one h).ne ha
+  have hF := mem_planarSurface.1 (interior_subset hz)
   rcases boundaryWeight_cases (g := g) z with ⟨k, hk⟩ | hout | ⟨hk, hout⟩
   · have hr := key ((boundaryWeight_hole hk).1 ▸ h : holeWeight g k z = 1)
-    have hsub : planarSurface g ⊆ (ball (holeCenter g k : ℂ) 2⁻¹)ᶜ := fun w hw ↦ by
-      rw [mem_compl_iff, mem_ball, dist_eq_norm, not_lt]
-      exact (mem_planarSurface.1 hw).2 k
-    have := interior_mono hsub hz
-    rw [interior_compl, closure_ball _ (by norm_num), mem_compl_iff, mem_closedBall,
-      dist_eq_norm] at this
-    exact this (by linarith)
+    exact notMem_interior_planarSurface_of_norm_sub_eq
+      (le_antisymm (by linarith) (hF.2 k)) hz
   · have hr := key ((boundaryWeight_outer hout).1 ▸ h : outerWeight g z = 1)
-    have hsub : planarSurface g ⊆ closedBall 0 (g + 1) := fun w hw ↦
-      mem_closedBall_zero_iff.2 (mem_planarSurface.1 hw).1
-    have := interior_mono hsub hz
-    rw [interior_closedBall _ (by positivity), mem_ball_zero_iff] at this
-    linarith
+    exact notMem_interior_planarSurface_of_norm_eq (le_antisymm hF.1 (by linarith)) hz
   · rw [(boundaryWeight_core hk hout).1] at h
     exact zero_ne_one h
+
+/-- **The boundary surface of the handlebody.** A point of the handlebody lies on its boundary
+surface exactly when its first coordinate is not an interior point of the closed disc with `g`
+holes, or its height is `±1`. -/
+theorem mem_frontier_handlebody_iff {p : ℂ × ℝ} (hp : p ∈ handlebody g) :
+    p ∈ frontier (handlebody g) ↔ p.1 ∉ interior (planarSurface g) ∨ 1 ≤ |p.2| := by
+  have hH : handlebody g = planarSurface g ×ˢ Icc (-1) 1 :=
+    Set.ext fun _ ↦ mem_handlebody.trans mem_prod.symm
+  rw [(isClosed_handlebody g).frontier_eq, mem_sdiff, and_iff_right hp, hH, interior_prod_eq,
+    interior_Icc, mem_prod, mem_Ioo, ← abs_lt, not_and_or, not_lt]
 
 variable (g) in
 /-- The boundary level of a point of `ℂ × ℝ`: the larger of the boundary weight of its first
 coordinate and the absolute value of its second. On the handlebody it is `1` exactly on the
-boundary surface (`mem_frontier_handlebody_iff`) and `0` exactly on the core, the points of
-height `0` at distance at least `1 / 4` from the boundary circles. -/
+boundary surface (`mem_frontier_handlebody_iff_boundaryLevel_eq_one`) and `0` exactly on the
+core, the points of height `0` at distance at least `1 / 4` from the boundary circles. -/
 private def boundaryLevel (p : ℂ × ℝ) : ℝ := max (boundaryWeight g p.1) |p.2|
 
 @[fun_prop]
@@ -377,24 +381,20 @@ private theorem boundaryLevel_le_one {p : ℂ × ℝ} (hp : p ∈ handlebody g) 
 
 /-- A point of the handlebody lies on its boundary surface exactly when its boundary level is
 `1`. -/
-private theorem mem_frontier_handlebody_iff {p : ℂ × ℝ} (hp : p ∈ handlebody g) :
-    p ∈ frontier (handlebody g) ↔ boundaryLevel g p = 1 := by
+private theorem mem_frontier_handlebody_iff_boundaryLevel_eq_one {p : ℂ × ℝ}
+    (hp : p ∈ handlebody g) : p ∈ frontier (handlebody g) ↔ boundaryLevel g p = 1 := by
   have hw := boundaryWeight_le_one (mem_handlebody.1 hp).1
   have ht : |p.2| ≤ 1 := abs_le.2 (mem_handlebody.1 hp).2
-  have hH : handlebody g = planarSurface g ×ˢ Icc (-1) 1 :=
-    Set.ext fun _ ↦ mem_handlebody.trans mem_prod.symm
-  rw [(isClosed_handlebody g).frontier_eq, mem_sdiff, and_iff_right hp, hH, interior_prod_eq,
-    interior_Icc, mem_prod, mem_Ioo, ← abs_lt, boundaryLevel]
+  rw [mem_frontier_handlebody_iff hp, boundaryLevel]
   constructor
+  · rintro (hint | ht')
+    · refine le_antisymm (max_le hw ht) (le_max_of_le_left (not_lt.1 fun hlt ↦ hint ?_))
+      exact mem_interior_planarSurface hlt
+    · exact le_antisymm (max_le hw ht) (le_max_of_le_right ht')
   · intro h
     by_contra hne
-    have hlt := lt_of_le_of_ne (max_le hw ht) hne
-    exact h ⟨mem_interior_planarSurface (lt_of_le_of_lt (le_max_left _ _) hlt),
-      lt_of_le_of_lt (le_max_right _ _) hlt⟩
-  · rintro h ⟨hint, ht'⟩
-    have : boundaryWeight g p.1 = 1 :=
-      le_antisymm hw (not_lt.1 fun hlt ↦ (max_lt hlt ht').ne h)
-    exact notMem_interior_planarSurface this.ge hint
+    push Not at hne
+    exact (max_lt (not_le.1 fun h' ↦ notMem_interior_planarSurface h' hne.1) hne.2).ne h
 
 variable (g) in
 /-- The deformation of the handlebody minus its core onto its boundary surface: at time `τ` a
@@ -489,7 +489,7 @@ private theorem boundaryDeformMap_apply_coe (q : unitInterval × boundaryNhd g) 
 
 private theorem mem_frontier_boundaryDeformMap_one (x : boundaryNhd g) :
     ((boundaryDeformMap (1, x) : handlebody g) : ℂ × ℝ) ∈ frontier (handlebody g) := by
-  rw [mem_frontier_handlebody_iff (boundaryDeformMap (1, x)).val.property,
+  rw [mem_frontier_handlebody_iff_boundaryLevel_eq_one (boundaryDeformMap (1, x)).val.property,
       boundaryDeformMap_apply_coe]
   have h := (boundaryDeform_spec (τ := 1) x.val.property zero_le_one le_rfl).2
   rwa [one_mul, add_sub_cancel, inv_mul_cancel₀ x.property.ne'] at h
@@ -515,16 +515,56 @@ private theorem boundaryWeight_outer_point : boundaryWeight g ((g + 1 : ℝ) : �
 /-- A point of the handlebody at height `1` or `-1`, on its top or bottom face, lies on its boundary
 surface. -/
 theorem mem_frontier_handlebody_of_abs_eq_one {z : ℂ} (hz : z ∈ planarSurface g) {t : ℝ}
-    (ht : |t| = 1) : (z, t) ∈ frontier (handlebody g) := by
-  have hp : (z, t) ∈ handlebody g := mem_handlebody.2 ⟨hz, abs_le.1 ht.le⟩
-  rw [mem_frontier_handlebody_iff hp, boundaryLevel, ht]
-  exact max_eq_right (boundaryWeight_le_one hz)
+    (ht : |t| = 1) : (z, t) ∈ frontier (handlebody g) :=
+  (mem_frontier_handlebody_iff (mem_handlebody.2 ⟨hz, abs_le.1 ht.le⟩)).2 (.inr ht.ge)
+
+/-- A point on one of the boundary circles of the closed disc with `g` holes, at any height in
+`[-1, 1]`, lies on the boundary surface of the handlebody. -/
+theorem mem_frontier_handlebody_of_wall {z : ℂ}
+    (hw : ‖z‖ = g + 1 ∨ ∃ k : Fin g, ‖z - holeCenter g k‖ = 2⁻¹) {s : ℝ}
+    (hs : s ∈ Icc (-1 : ℝ) 1) : (z, s) ∈ frontier (handlebody g) := by
+  have hz : z ∈ planarSurface g := by
+    rcases hw with hw | ⟨k, hk⟩
+    · exact mem_planarSurface.2 ⟨hw.le, fun k ↦ by
+        linarith [two_le_norm_sub_holeCenter_of_le_norm hw.ge k]⟩
+    · simpa using holeCenter_add_mem_planarSurface k (u := z - holeCenter g k)
+        (by rw [hk]; norm_num) hk.ge
+  refine (mem_frontier_handlebody_iff (mem_handlebody.2 ⟨hz, hs⟩)).2 (.inl ?_)
+  rcases hw with hw | ⟨k, hk⟩
+  · exact notMem_interior_planarSurface_of_norm_eq hw
+  · exact notMem_interior_planarSurface_of_norm_sub_eq hk
+
+/-- A point of the boundary surface of height in `(-1, 1)` lies on the outer boundary circle or on
+the boundary circle of a hole of the closed disc with `g` holes. -/
+theorem norm_eq_or_exists_norm_sub_holeCenter_eq_of_mem_frontier {p : ℂ × ℝ}
+    (hp : p ∈ frontier (handlebody g)) (hs : |p.2| < 1) :
+    ‖p.1‖ = g + 1 ∨ ∃ k : Fin g, ‖p.1 - holeCenter g k‖ = 2⁻¹ := by
+  have hpH := (isClosed_handlebody g).frontier_subset hp
+  have hF := mem_planarSurface.1 (mem_handlebody.1 hpH).1
+  have hint : p.1 ∉ interior (planarSurface g) :=
+    ((mem_frontier_handlebody_iff hpH).1 hp).resolve_right (not_le.2 hs)
+  by_contra h
+  push Not at h
+  exact hint (mem_interior_planarSurface_of_norm_lt (lt_of_le_of_ne hF.1 h.1)
+    fun k ↦ lt_of_le_of_ne (hF.2 k) (Ne.symm (h.2 k)))
+
+/-- A point of the boundary surface of height in `(-1, 1)` lies on one of the boundary circles of
+the closed disc with `g` holes: it is at distance `1 / 2` from the centre of the `k`-th hole, or at
+distance at least `3 / 2` from it. -/
+theorem norm_sub_holeCenter_eq_or_le_of_mem_frontier {p : ℂ × ℝ}
+    (hp : p ∈ frontier (handlebody g)) (hs : |p.2| < 1) (k : Fin g) :
+    ‖p.1 - holeCenter g k‖ = 2⁻¹ ∨ 3 / 2 ≤ ‖p.1 - holeCenter g k‖ := by
+  rcases norm_eq_or_exists_norm_sub_holeCenter_eq_of_mem_frontier hp hs with h | ⟨j, hj⟩
+  · exact .inr (by linarith [two_le_norm_sub_holeCenter_of_le_norm h.ge k])
+  · rcases eq_or_ne j k with rfl | hjk
+    · exact .inl hj
+    · exact .inr (three_halves_le_norm_sub_holeCenter_of_ne hjk hj.le)
 
 private theorem mem_frontier_of_boundaryWeight_eq_one {z : ℂ} (hz : z ∈ planarSurface g)
     (hw : boundaryWeight g z = 1) {t : ℝ} (ht : t ∈ Icc (-1 : ℝ) 1) :
-    (z, t) ∈ frontier (handlebody g) := by
-  rw [mem_frontier_handlebody_iff (mem_handlebody.2 ⟨hz, ht⟩), boundaryLevel, hw]
-  exact max_eq_left (abs_le.2 ht)
+    (z, t) ∈ frontier (handlebody g) :=
+  (mem_frontier_handlebody_iff (mem_handlebody.2 ⟨hz, ht⟩)).2
+    (.inl (notMem_interior_planarSurface hw.ge))
 
 /-- A vertical segment of the boundary surface. -/
 private theorem joinedIn_frontier_vertical {z : ℂ} (hz : z ∈ planarSurface g)
@@ -555,7 +595,7 @@ theorem isPathConnected_frontier_handlebody (g : ℕ) :
   obtain ⟨z, t⟩ := p
   have hpH : (z, t) ∈ handlebody g := (isClosed_handlebody g).frontier_subset hp
   obtain ⟨hz, ht⟩ := mem_handlebody.1 hpH
-  have hlevel := (mem_frontier_handlebody_iff hpH).1 hp
+  have hlevel := (mem_frontier_handlebody_iff_boundaryLevel_eq_one hpH).1 hp
   have hone : (1 : ℝ) ∈ Icc (-1 : ℝ) 1 := ⟨by norm_num, le_rfl⟩
   -- Every point of the boundary surface is joined to the top face, through a vertical segment
   -- over the outer circle for the bottom face and over its own position otherwise.
@@ -588,12 +628,13 @@ theorem exists_deformation_frontier_handlebody (g : ℕ) :
         ∀ t (x : V), ((x : handlebody g) : ℂ × ℝ) ∈ frontier (handlebody g) → F (t, x) = x := by
   have hsub : {x : handlebody g | (x : ℂ × ℝ) ∈ frontier (handlebody g)} ⊆ boundaryNhd g :=
     fun x hx ↦ by
-      rw [mem_boundaryNhd, (mem_frontier_handlebody_iff x.property).1 hx]
+      rw [mem_boundaryNhd, (mem_frontier_handlebody_iff_boundaryLevel_eq_one x.property).1 hx]
       exact zero_lt_one
   have hfix : ∀ t (x : boundaryNhd g), ((x : handlebody g) : ℂ × ℝ) ∈ frontier (handlebody g) →
       boundaryDeformMap (t, x) = x := fun t x hx ↦ Subtype.ext <| Subtype.ext <| by
     rw [boundaryDeformMap_apply_coe]
-    exact boundaryDeform_of_boundaryLevel_eq_one ((mem_frontier_handlebody_iff x.val.property).1 hx)
+    exact boundaryDeform_of_boundaryLevel_eq_one
+      ((mem_frontier_handlebody_iff_boundaryLevel_eq_one x.val.property).1 hx)
         _
   have hconn : IsPathConnected {x : handlebody g | (x : ℂ × ℝ) ∈ frontier (handlebody g)} :=
     (isPathConnected_frontier_handlebody g).preimage_coe (isClosed_handlebody g).frontier_subset

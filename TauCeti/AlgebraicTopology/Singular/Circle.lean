@@ -10,6 +10,9 @@ public import TauCeti.AlgebraicTopology.Singular.IntervalGenerator
 public import TauCeti.AlgebraicTopology.Singular.Sphere
 public import TauCeti.Geometry.Sphere.Circle
 public import TauCeti.Topology.Sphere.StandardCircle
+public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Naturality
+public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
+public import TauCeti.Topology.Circle.Degree
 
 /-!
 # The fundamental class of the circle
@@ -25,7 +28,10 @@ from `1` to `0` (`TauCeti.singularHomologyCubeBoundaryPairIso_one_inv`), while t
 class reads the standard loop along the simplex running from `0` to `1`.
 
 For Mathlib's complex unit circle `Circle`, the first homology `H₁(S¹; A)` is identified with `A`
-through the standard generator of the homology of `TopCat.sphere 1`.
+through the standard generator of the homology of `TopCat.sphere 1`. A map `f` out of `Circle`
+has the class `ContinuousMap.circleClass R f` in first homology, that of the loop
+`t ↦ f (exp (2πit))`; it is natural in the target (`ContinuousMap.singularHomologyMap_circleClass`)
+and invariant under homotopy (`ContinuousMap.circleClass_eq_of_homotopic`).
 
 ## Main declarations
 
@@ -38,6 +44,8 @@ through the standard generator of the homology of `TopCat.sphere 1`.
   `TauCeti.circleFundamentalClass` in the smallest universe.
 * `Circle.singularHomologyOneIso`: `H₁(S¹; A) ≅ A` for the complex unit circle `Circle`;
   `Circle.singularHomologyOneIso_inv`: its inverse is the standard generator of the sphere.
+* `ContinuousMap.circleClass`: the class in first homology of the loop traced by a map out of
+  `Circle`.
 -/
 
 public section
@@ -174,3 +182,31 @@ theorem singularHomologyOneIso_inv :
     reducedSingularHomologySuccIso_hom, Category.assoc]
 
 end Circle
+
+namespace ContinuousMap
+
+open TauCeti TauCeti.HurewiczOne
+
+variable (R : Type) [Ring R] {Y Z : Type} [TopologicalSpace Y] [TopologicalSpace Z]
+
+/-- The class in first singular homology, with coefficients in `R`, of the loop
+`t ↦ f (exp (2πit))` traced by a map `f` out of the unit circle `Circle`. -/
+abbrev circleClass (f : C(Circle, Y)) : ((singularChains R).obj (TopCat.of Y)).homology 1 :=
+  H₁AddEquivHomology R (TopCat.of Y) (loopClass R (Circle.expLoop.map f.continuous))
+
+/-- A continuous map `h` sends the class of a map `f` out of the circle to the class of `h ∘ f`. -/
+theorem singularHomologyMap_circleClass (h : C(Y, Z)) (f : C(Circle, Y)) :
+    singularHomologyMap R 1 h (circleClass R f) = circleClass R (h.comp f) := by
+  rw [singularHomologyMap_loopClass]
+  exact congrArg _ (loopClass_eq_of_apply_eq _ _ fun _ ↦ rfl)
+
+variable {R} in
+/-- Homotopic maps out of the circle have the same class in first homology. -/
+theorem circleClass_eq_of_homotopic {f f' : C(Circle, Y)} (H : f.Homotopic f') :
+    circleClass R f = circleClass R f' := by
+  have h (f : C(Circle, Y)) :
+      circleClass R f = singularHomologyMap R 1 f (circleClass R (.id _)) := by
+    rw [singularHomologyMap_circleClass, ContinuousMap.comp_id]
+  rw [h f, h f', singularHomologyMap_eq_of_homotopic R 1 H]
+
+end ContinuousMap

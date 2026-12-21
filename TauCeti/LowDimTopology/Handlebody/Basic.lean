@@ -124,6 +124,22 @@ theorem ne_holeCenter_of_mem_planarSurface {g : ℕ} {z : ℂ} (hz : z ∈ plana
   rw [hzk, sub_self, norm_zero] at this
   norm_num at this
 
+/-- A point at distance at most `1 / 2` from the centre of a hole is at distance at least `3 / 2`
+from the centre of every other hole. -/
+theorem three_halves_le_norm_sub_holeCenter_of_ne {g : ℕ} {z : ℂ} {j k : Fin g} (hjk : j ≠ k)
+    (h : ‖z - holeCenter g j‖ ≤ 2⁻¹) : 3 / 2 ≤ ‖z - holeCenter g k‖ := by
+  have h2 := two_le_norm_holeCenter_sub hjk
+  have := norm_sub_le_norm_sub_add_norm_sub (holeCenter g j : ℂ) z (holeCenter g k)
+  rw [norm_sub_rev (holeCenter g j : ℂ) z] at this
+  linarith
+
+/-- A point at distance at least `g + 1` from the origin, outside the outer boundary circle or on
+it, is at distance at least `2` from the centre of every hole. -/
+theorem two_le_norm_sub_holeCenter_of_le_norm {g : ℕ} {z : ℂ} (h : g + 1 ≤ ‖z‖) (k : Fin g) :
+    2 ≤ ‖z - holeCenter g k‖ := by
+  have := norm_sub_norm_le z (holeCenter g k : ℂ)
+  linarith [norm_holeCenter_le k]
+
 /-- A point at distance between `1 / 2` and `1` from the centre of a hole lies in the closed disc
 with `g` holes. -/
 theorem holeCenter_add_mem_planarSurface {g : ℕ} (k : Fin g) {u : ℂ} (hu₁ : ‖u‖ ≤ 1)
@@ -191,6 +207,28 @@ theorem mem_interior_planarSurface_of_norm_lt {g : ℕ} {z : ℂ} (h₁ : ‖z�
   · simp only [mem_inter_iff, mem_ball_zero_iff, mem_iInter, mem_compl_iff, mem_closedBall,
       dist_eq_norm, not_le]
     exact ⟨h₁, h₂⟩
+
+/-- A point of the closed disc with `g` holes on its outer boundary circle is not an interior
+point. -/
+theorem notMem_interior_planarSurface_of_norm_eq {g : ℕ} {z : ℂ} (hz : ‖z‖ = g + 1) :
+    z ∉ interior (planarSurface g) := fun h ↦ by
+  have hsub : planarSurface g ⊆ closedBall 0 (g + 1) := fun w hw ↦
+    mem_closedBall_zero_iff.2 (mem_planarSurface.1 hw).1
+  have := interior_mono hsub h
+  rw [interior_closedBall _ (by positivity), mem_ball_zero_iff] at this
+  linarith
+
+/-- A point of the closed disc with `g` holes on the boundary circle of a hole is not an interior
+point. -/
+theorem notMem_interior_planarSurface_of_norm_sub_eq {g : ℕ} {z : ℂ} {k : Fin g}
+    (hz : ‖z - holeCenter g k‖ = 2⁻¹) : z ∉ interior (planarSurface g) := fun h ↦ by
+  have hsub : planarSurface g ⊆ (ball (holeCenter g k : ℂ) 2⁻¹)ᶜ := fun w hw ↦ by
+    rw [mem_compl_iff, mem_ball, dist_eq_norm, not_lt]
+    exact (mem_planarSurface.1 hw).2 k
+  have := interior_mono hsub h
+  rw [interior_compl, closure_ball _ (by norm_num), mem_compl_iff, mem_closedBall,
+    dist_eq_norm] at this
+  exact this hz.le
 
 /-- Points moved radially off the boundary circle of a hole, away from its centre, are interior
 points of the closed disc with `g` holes. -/

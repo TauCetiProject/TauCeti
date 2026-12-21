@@ -13,6 +13,7 @@ import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Basic
 import TauCeti.AlgebraicTopology.Singular.Reduced
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Convex.Contractible
+import TauCeti.AlgebraicTopology.Singular.Circle
 import TauCeti.AlgebraicTopology.Singular.Contractible
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 
@@ -26,11 +27,13 @@ here the rectangle `{c + y i : 1 / 2 ≤ y ≤ Y} × [-1, 1]` in the vertical ha
 `c` of the hole, from the wall of the hole to the outer wall, and its boundary is the meridian
 `TauCeti.handlebodyMeridian g k`. The kernel of the map `H₁(∂H; ℤ) → H₁(H; ℤ)` induced by the
 inclusion is spanned by the classes of the `g` meridians
-(`TauCeti.ker_singularHomologyMap_subtypeVal_frontier_handlebody`). For a Heegaard splitting this
-says that the attaching curves of a handlebody span the kernel of the map from the first homology of
-the Heegaard surface to that of the handlebody, which together with
-`TauCeti.HeegaardSplitting.firstHomologyEquiv` presents the first homology of the manifold as
-`H₁(Σ) ⧸ ⟨[α_i], [β_j]⟩`.
+(`TauCeti.ker_singularHomologyMap_subtypeVal_frontier_handlebody`). This is proved here only for
+the standard handlebody and its meridians `TauCeti.handlebodyMeridian g k`. For a Heegaard
+splitting, transporting it along a parametrization of each handlebody by `TauCeti.handlebody g`
+would show that the attaching curves span the kernel of the map from the first homology of the
+Heegaard surface to that of the handlebody; together with
+`TauCeti.HeegaardSplitting.firstHomologyEquiv`, that transport would present the first homology of
+the manifold as `H₁(Σ) ⧸ ⟨[α_i], [β_j]⟩`.
 
 **Meridional angles.** Seen in the half-plane through the vertical axis of the `k`-th hole, a point
 `(z, s)` of `∂H` sits at distance `‖z - c‖` from the axis and at height `s`. Its meridional angle
@@ -96,7 +99,8 @@ public section
 noncomputable section
 
 open CategoryTheory Limits Complex Set Topology TauCeti.HurewiczOne
-open ContinuousMap (singularHomologyMap)
+open ContinuousMap (singularHomologyMap circleClass singularHomologyMap_circleClass
+  circleClass_eq_of_homotopic)
 open scoped Real
 
 namespace TauCeti
@@ -108,89 +112,6 @@ open planarSurface
 variable (g) in
 /-- The boundary surface of the handlebody, as a subset of it. -/
 private abbrev Bd : Set (handlebody g) := {y | (y : ℂ × ℝ) ∈ frontier (handlebody g)}
-
-/-! ### The walls of the boundary surface -/
-
-/-- A point of the closed disc with `g` holes on its outer boundary circle is not an interior
-point. -/
-private theorem notMem_interior_planarSurface_of_norm_eq {z : ℂ} (hz : ‖z‖ = g + 1) :
-    z ∉ interior (planarSurface g) := fun h ↦ by
-  have hsub : planarSurface g ⊆ Metric.closedBall 0 (g + 1) := fun w hw ↦
-    mem_closedBall_zero_iff.2 (mem_planarSurface.1 hw).1
-  have := interior_mono hsub h
-  rw [interior_closedBall _ (by positivity), mem_ball_zero_iff] at this
-  linarith
-
-/-- A point of the closed disc with `g` holes on the boundary circle of a hole is not an interior
-point. -/
-private theorem notMem_interior_planarSurface_of_norm_sub_eq {z : ℂ} {k : Fin g}
-    (hz : ‖z - holeCenter g k‖ = 2⁻¹) : z ∉ interior (planarSurface g) := fun h ↦ by
-  have hsub : planarSurface g ⊆ (Metric.ball (holeCenter g k : ℂ) 2⁻¹)ᶜ := fun w hw ↦ by
-    rw [mem_compl_iff, Metric.mem_ball, dist_eq_norm, not_lt]
-    exact (mem_planarSurface.1 hw).2 k
-  have := interior_mono hsub h
-  rw [interior_compl, closure_ball _ (by norm_num), mem_compl_iff, Metric.mem_closedBall,
-    dist_eq_norm] at this
-  exact this hz.le
-
-/-- A point of the handlebody lies on its boundary surface exactly when its first coordinate is not
-an interior point of the closed disc with `g` holes, or its height is `±1`. -/
-private theorem mem_frontier_handlebody_iff_of_mem {p : ℂ × ℝ} (hp : p ∈ handlebody g) :
-    p ∈ frontier (handlebody g) ↔ p.1 ∉ interior (planarSurface g) ∨ 1 ≤ |p.2| := by
-  have hH : handlebody g = planarSurface g ×ˢ Icc (-1) 1 :=
-    Set.ext fun _ ↦ mem_handlebody.trans mem_prod.symm
-  rw [(isClosed_handlebody g).frontier_eq, mem_sdiff, and_iff_right hp, hH, interior_prod_eq,
-    interior_Icc, mem_prod, mem_Ioo, ← abs_lt, not_and_or, not_lt]
-
-/-- A point of the closed disc with `g` holes on one of its boundary circles, at any height in
-`[-1, 1]`, lies on the boundary surface of the handlebody. -/
-private theorem mem_frontier_handlebody_of_wall {z : ℂ} (hz : z ∈ planarSurface g)
-    (hw : ‖z‖ = g + 1 ∨ ∃ k : Fin g, ‖z - holeCenter g k‖ = 2⁻¹) {s : ℝ}
-    (hs : s ∈ Icc (-1 : ℝ) 1) : (z, s) ∈ frontier (handlebody g) := by
-  refine (mem_frontier_handlebody_iff_of_mem (mem_handlebody.2 ⟨hz, hs⟩)).2 (.inl ?_)
-  rcases hw with hw | ⟨k, hk⟩
-  · exact notMem_interior_planarSurface_of_norm_eq hw
-  · exact notMem_interior_planarSurface_of_norm_sub_eq hk
-
-/-- A point of the boundary surface of height in `(-1, 1)` lies on the outer boundary circle or on
-the boundary circle of a hole of the closed disc with `g` holes. -/
-private theorem wall_of_mem_frontier {p : ℂ × ℝ} (hp : p ∈ frontier (handlebody g))
-    (hs : |p.2| < 1) : ‖p.1‖ = g + 1 ∨ ∃ k : Fin g, ‖p.1 - holeCenter g k‖ = 2⁻¹ := by
-  have hpH := (isClosed_handlebody g).frontier_subset hp
-  have hF := mem_planarSurface.1 (mem_handlebody.1 hpH).1
-  have hint : p.1 ∉ interior (planarSurface g) :=
-    ((mem_frontier_handlebody_iff_of_mem hpH).1 hp).resolve_right (not_le.2 hs)
-  by_contra h
-  push Not at h
-  exact hint (mem_interior_planarSurface_of_norm_lt (lt_of_le_of_ne hF.1 h.1)
-    fun k ↦ lt_of_le_of_ne (hF.2 k) (Ne.symm (h.2 k)))
-
-/-- A point of the boundary surface of height in `(-1, 1)` lies on one of the boundary circles of
-the closed disc with `g` holes: it is at distance `1 / 2` from the centre of the `k`-th hole, or at
-distance at least `3 / 2` from it. -/
-private theorem norm_sub_holeCenter_of_mem_frontier {p : ℂ × ℝ} (hp : p ∈ frontier (handlebody g))
-    (hs : |p.2| < 1) (k : Fin g) :
-    ‖p.1 - holeCenter g k‖ = 2⁻¹ ∨ 3 / 2 ≤ ‖p.1 - holeCenter g k‖ := by
-  have hpH := (isClosed_handlebody g).frontier_subset hp
-  have hF := (mem_handlebody.1 hpH).1
-  have hint : p.1 ∉ interior (planarSurface g) :=
-    ((mem_frontier_handlebody_iff_of_mem hpH).1 hp).resolve_right (not_le.2 hs)
-  by_contra hne
-  push Not at hne
-  obtain ⟨hk, hk'⟩ := hne
-  refine hint (mem_interior_planarSurface_of_norm_lt ?_ fun j ↦ ?_)
-  · -- On the outer circle the distance to the centre of the `k`-th hole would be at least `2`.
-    refine lt_of_le_of_ne (mem_planarSurface.1 hF).1 fun h ↦ ?_
-    have := norm_sub_norm_le p.1 (holeCenter g k : ℂ)
-    linarith [norm_holeCenter_le k]
-  · rcases eq_or_ne j k with rfl | hjk
-    · exact lt_of_le_of_ne ((mem_planarSurface.1 hF).2 j) (Ne.symm hk)
-    · -- On the circle of another hole the distance to the centre of the `k`-th would be `≥ 3/2`.
-      refine lt_of_le_of_ne ((mem_planarSurface.1 hF).2 j) fun h ↦ ?_
-      have h2 := two_le_norm_holeCenter_sub hjk
-      have := norm_sub_le_norm_sub_add_norm_sub (holeCenter g j : ℂ) p.1 (holeCenter g k)
-      rw [norm_sub_rev (holeCenter g j : ℂ) p.1] at this
-      linarith
 
 /-! ### The meridional angle about a hole -/
 
@@ -217,8 +138,8 @@ private theorem meridianWeight_ne_zero (k : Fin g) {p : ℂ × ℝ} (hp : p ∈ 
   have him := meridianWeight_im k p
   rw [h, zero_re] at hre
   rw [h, zero_im] at him
-  rcases norm_sub_holeCenter_of_mem_frontier hp (by rw [← him]; norm_num) k with h' | h' <;>
-    linarith
+  rcases norm_sub_holeCenter_eq_or_le_of_mem_frontier hp (by rw [← him]; norm_num) k with
+    h' | h' <;> linarith
 
 variable (g) in
 /-- **The meridional angle about the `k`-th hole** of the handlebody of genus `g`, on its boundary
@@ -240,6 +161,11 @@ theorem handlebodyMeridianAngle_apply (k : Fin g)
     handlebodyMeridianAngle g k x =
       (arg (((‖(x : ℂ × ℝ).1 - holeCenter g k‖ - 1 : ℝ) : ℂ) + ((x : ℂ × ℝ).2 : ℂ) * I) :
         Real.Angle) :=
+  (rfl)
+
+/-- The meridional angle about the `k`-th hole is the argument of the meridional weight. -/
+private theorem handlebodyMeridianAngle_eq_arg (k : Fin g) (x : Bd g) :
+    handlebodyMeridianAngle g k x = (arg (meridianWeight k (x : ℂ × ℝ)) : Real.Angle) :=
   (rfl)
 
 /-! ### The meridians -/
@@ -340,11 +266,27 @@ private theorem meridianProfile_spec (k : Fin g) (θ : Real.Angle) :
     · exact .inl (by linarith)
   · exact .inr (.inr h1)
 
-/-- The norm of `c + y i`, for `c` the centre of the `k`-th hole and `y ∈ [0, Y]`, is at most
-`g + 1`, with equality at `y = Y`. -/
+/-- The squared norm of `c + y i`, for `c` the centre of the `k`-th hole, is `c ^ 2 + y ^ 2`. -/
 private theorem norm_holeCenter_add_mul_I_sq (k : Fin g) (y : ℝ) :
     ‖(holeCenter g k : ℂ) + y * I‖ ^ 2 = holeCenter g k ^ 2 + y ^ 2 := by
   rw [Complex.sq_norm, Complex.normSq_add_mul_I]
+
+/-- The point `c + y i`, for `c` the centre of the `k`-th hole and `y ≥ 0`, is at distance `y` from
+`c`. -/
+private theorem norm_holeCenter_add_mul_I_sub_holeCenter (k : Fin g) {y : ℝ} (hy : 0 ≤ y) :
+    ‖(holeCenter g k : ℂ) + y * I - holeCenter g k‖ = y := by
+  rw [add_sub_cancel_left, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_nonneg hy]
+
+/-- The point `c + y i` above the centre `c` of the `j`-th hole is at distance at least `2` from the
+centre of any other hole: the real parts already differ by at least `2`. -/
+private theorem two_le_norm_holeCenter_add_mul_I_sub {j k : Fin g} (hjk : j ≠ k) (y : ℝ) :
+    2 ≤ ‖(holeCenter g j : ℂ) + y * I - holeCenter g k‖ := by
+  have h2 := two_le_abs_holeCenter_sub hjk
+  have := Complex.abs_re_le_norm ((holeCenter g j : ℂ) + y * I - holeCenter g k)
+  simp only [sub_re, add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one,
+    sub_self, add_zero] at this
+  linarith
 
 /-- The point `c + y i` above the centre `c` of the `k`-th hole, for `y ∈ [1 / 2, Y]`, lies in the
 closed disc with `g` holes. -/
@@ -355,14 +297,9 @@ private theorem holeCenter_add_mul_I_mem_planarSurface (k : Fin g) {y : ℝ} (hy
     rw [norm_holeCenter_add_mul_I_sq]
     nlinarith [meridianTop_sq k]
   · rcases eq_or_ne j k with rfl | hjk
-    · rw [add_sub_cancel_left, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
-        Real.norm_eq_abs, abs_of_pos (by linarith)]
+    · rw [norm_holeCenter_add_mul_I_sub_holeCenter j (by linarith)]
       exact hy₁
-    · have h2 := two_le_abs_holeCenter_sub hjk.symm
-      have := Complex.abs_re_le_norm ((holeCenter g k : ℂ) + y * I - holeCenter g j)
-      simp only [sub_re, add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one,
-        sub_self, add_zero] at this
-      linarith
+    · linarith [two_le_norm_holeCenter_add_mul_I_sub hjk.symm y]
 
 /-- The point of the meridian of the `k`-th hole at angle `θ`, as a point of `ℂ × ℝ`. -/
 private def meridianPoint (k : Fin g) (θ : Real.Angle) : ℂ × ℝ :=
@@ -373,10 +310,9 @@ private theorem meridianPoint_mem_frontier (k : Fin g) (θ : Real.Angle) :
   obtain ⟨h₁, h₂, h₃, h₄⟩ := meridianProfile_spec k θ
   have hz := holeCenter_add_mul_I_mem_planarSurface k h₁ h₂
   rcases h₄ with h | h | h
-  · refine mem_frontier_handlebody_of_wall hz (.inr ⟨k, ?_⟩) (abs_le.1 h₃)
-    rw [add_sub_cancel_left, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
-      Real.norm_eq_abs, h, abs_of_pos (by norm_num)]
-  · refine mem_frontier_handlebody_of_wall hz (.inl ?_) (abs_le.1 h₃)
+  · refine mem_frontier_handlebody_of_wall (.inr ⟨k, ?_⟩) (abs_le.1 h₃)
+    rw [norm_holeCenter_add_mul_I_sub_holeCenter k (by linarith), h]
+  · refine mem_frontier_handlebody_of_wall (.inl ?_) (abs_le.1 h₃)
     refine (pow_left_inj₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
     rw [norm_holeCenter_add_mul_I_sq, h, meridianTop_sq]
     ring
@@ -420,8 +356,7 @@ private theorem coe_arg_meridianWeight_meridianPoint (k : Fin g) (θ : Real.Angl
   have hG := meridianGauge_pos k θ
   have hy := (meridianProfile_spec k θ).1
   have hn : ‖(meridianPoint k θ).1 - holeCenter g k‖ = (meridianProfile k θ).1 := by
-    rw [meridianPoint, add_sub_cancel_left, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
-      Real.norm_eq_abs, abs_of_pos (by linarith)]
+    rw [meridianPoint, norm_holeCenter_add_mul_I_sub_holeCenter k (by linarith)]
   have hw : meridianWeight k (meridianPoint k θ) =
       ((meridianGauge k θ)⁻¹ : ℝ) * (Real.cos θ.toReal + Real.sin θ.toReal * I) := by
     rw [Real.Angle.cos_toReal, Real.Angle.sin_toReal]
@@ -440,21 +375,6 @@ theorem handlebodyMeridianAngle_handlebodyMeridian (k : Fin g) (θ : AddCircle (
   coe_arg_meridianWeight_meridianPoint k θ
 
 /-! ### The classes of the meridians -/
-
-/-- A class of degree one carried by a contractible space vanishes: the first singular homology of
-a convex nonempty set is zero. -/
-private theorem singularHomologyMap_comp_eq_zero_of_convex {X Y : Type} [TopologicalSpace X]
-    [TopologicalSpace Y] {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {D : Set E}
-    (hD : Convex ℝ D) (hne : D.Nonempty) (a : C(X, D)) (b : C(D, Y))
-    (c : ((singularChains ℤ).obj (TopCat.of X)).homology 1) :
-    singularHomologyMap ℤ 1 (b.comp a) c = 0 := by
-  have := hD.contractibleSpace hne
-  have hZ := isZero_singularHomologyFunctor_of_contractibleSpace (ModuleCat.of ℤ ℤ) (TopCat.of D)
-    one_ne_zero
-  have : Subsingleton (((singularChains ℤ).obj (TopCat.of D)).homology 1) :=
-    ModuleCat.isZero_iff_subsingleton.1 hZ
-  rw [ContinuousMap.singularHomologyMap_comp, Subsingleton.elim (singularHomologyMap ℤ 1 a c) 0,
-    map_zero]
 
 /-- The meridian disc `{c + y i : 1 / 2 ≤ y ≤ Y} × [-1, 1]` of the `k`-th hole, a rectangle in a
 vertical plane of `ℂ × ℝ`. -/
@@ -494,9 +414,12 @@ theorem singularHomologyMap_subtypeVal_handlebodyMeridian_eq_zero (k : Fin g) :
       ((handlebodyMeridian g k).continuous.subtypeVal.subtypeVal).subtype_mk _⟩
   have hfac : (ContinuousMap.subtypeVal (Bd g)).comp (handlebodyMeridian g k) =
       (ContinuousMap.inclusion (meridianDisc_subset_handlebody k)).comp a := (rfl)
-  rw [← ContinuousMap.singularHomologyMap_comp, hfac]
-  exact singularHomologyMap_comp_eq_zero_of_convex (convex_meridianDisc k)
-    ⟨_, meridianPoint_mem_meridianDisc k 0⟩ a _ _
+  have := (convex_meridianDisc k).contractibleSpace ⟨_, meridianPoint_mem_meridianDisc k 0⟩
+  have : Subsingleton (((singularChains ℤ).obj (TopCat.of (meridianDisc k))).homology 1) :=
+    ModuleCat.subsingleton_singularHomology_of_contractibleSpace (ModuleCat.of ℤ ℤ)
+      (TopCat.of (meridianDisc k)) 0
+  rw [← ContinuousMap.singularHomologyMap_comp, hfac, ContinuousMap.singularHomologyMap_comp,
+    Subsingleton.elim (singularHomologyMap ℤ 1 a _) 0, map_zero]
 
 /-- **The meridional angle about a hole winds once along its meridian.** The meridional angle about
 the `k`-th hole sends the class of the meridian of that hole to the class of the circle
@@ -521,12 +444,8 @@ theorem singularHomologyMap_handlebodyMeridianAngle_handlebodyMeridian_eq_zero_o
   -- The meridional weight about the `k`-th hole along the meridian of the `j`-th has positive real
   -- part, so the meridional angle factors through the right half-plane.
   have hre (θ : Real.Angle) : 0 < (meridianWeight k (meridianPoint j θ)).re := by
-    rw [meridianWeight_re]
-    have h2 := two_le_abs_holeCenter_sub hjk
-    have := Complex.abs_re_le_norm ((meridianPoint j θ).1 - holeCenter g k)
-    simp only [meridianPoint, sub_re, add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im,
-      mul_one, sub_self, add_zero] at this ⊢
-    linarith
+    rw [meridianWeight_re, meridianPoint]
+    linarith [two_le_norm_holeCenter_add_mul_I_sub hjk (meridianProfile j θ).1]
   let a : C(AddCircle (2 * π), {w : ℂ | 0 < w.re}) :=
     ⟨fun θ ↦ ⟨meridianWeight k (meridianPoint j θ), hre θ⟩, by
       refine Continuous.subtype_mk ?_ _
@@ -537,29 +456,14 @@ theorem singularHomologyMap_handlebodyMeridianAngle_handlebodyMeridian_eq_zero_o
       (continuousAt_arg_coe_angle (fun h ↦ by simpa [h] using w.property)).comp
         continuous_subtypeVal.continuousAt⟩
   have hfac : (handlebodyMeridianAngle g k).comp (handlebodyMeridian g j) = b.comp a := (rfl)
-  rw [← ContinuousMap.singularHomologyMap_comp, hfac]
-  exact singularHomologyMap_comp_eq_zero_of_convex (convex_halfSpace_re_gt 0) ⟨1, by simp⟩ a b _
+  have := (convex_halfSpace_re_gt (0 : ℝ)).contractibleSpace ⟨1, by simp⟩
+  have : Subsingleton (((singularChains ℤ).obj (TopCat.of {w : ℂ | 0 < w.re})).homology 1) :=
+    ModuleCat.subsingleton_singularHomology_of_contractibleSpace (ModuleCat.of ℤ ℤ)
+      (TopCat.of {w : ℂ | 0 < w.re}) 0
+  rw [← ContinuousMap.singularHomologyMap_comp, hfac, ContinuousMap.singularHomologyMap_comp,
+    Subsingleton.elim (singularHomologyMap ℤ 1 a _) 0, map_zero]
 
 /-! ### The halves of the boundary surface carry only longitudes -/
-
-/-- The class in first homology of the loop `t ↦ f (exp (2πit))` traced by a map out of the circle.
--/
-private abbrev circleClass {Y : Type} [TopologicalSpace Y] (f : C(Circle, Y)) :
-    ((singularChains ℤ).obj (TopCat.of Y)).homology 1 :=
-  H₁AddEquivHomology ℤ (TopCat.of Y) (loopClass ℤ (Circle.expLoop.map f.continuous))
-
-private theorem singularHomologyMap_circleClass {Y Z : Type} [TopologicalSpace Y]
-    [TopologicalSpace Z] (h : C(Y, Z)) (f : C(Circle, Y)) :
-    singularHomologyMap ℤ 1 h (circleClass f) = circleClass (h.comp f) := by
-  rw [ContinuousMap.singularHomologyMap_loopClass]
-  exact congrArg _ (loopClass_eq_of_apply_eq _ _ fun _ ↦ rfl)
-
-/-- Homotopic maps out of the circle trace homologous loops. -/
-private theorem circleClass_eq_of_homotopic {Y : Type} [TopologicalSpace Y] {f f' : C(Circle, Y)}
-    (H : f.Homotopic f') : circleClass f = circleClass f' := by
-  have h (f : C(Circle, Y)) : circleClass f = singularHomologyMap ℤ 1 f (circleClass (.id _)) := by
-    rw [singularHomologyMap_circleClass, ContinuousMap.comp_id]
-  rw [h f, h f', ContinuousMap.singularHomologyMap_eq_of_homotopic ℤ 1 H]
 
 /-- The circle of radius `1` about the centre of the `k`-th hole, in the closed disc with `g`
 holes. -/
@@ -568,27 +472,25 @@ private def planarHoleCircle (k : Fin g) : C(Circle, planarSurface g) :=
     by fun_prop⟩
 
 /-- **The loops around the holes span the first homology of the closed disc with `g` holes**: its
-inclusion at height `0` into the handlebody is injective on first homology, and sends them to the
-basis `TauCeti.handlebodyFirstHomologyBasis`. -/
+inclusion at height `1` into the handlebody, the homotopy inverse of
+`TauCeti.handlebodyHomotopyEquiv`, is injective on first homology, and sends them to the basis
+`TauCeti.handlebodyFirstHomologyBasis`. -/
 private theorem mem_span_planarHoleCircle (c : ((singularChains ℤ).obj
     (TopCat.of (planarSurface g))).homology 1) :
-    c ∈ Submodule.span ℤ (range fun k ↦ circleClass (planarHoleCircle (g := g) k)) := by
-  let h₀ : Icc (-1 : ℝ) 1 := ⟨0, by norm_num, by norm_num⟩
-  let ι : C(planarSurface g, handlebody g) :=
-    ⟨fun z ↦ ⟨(z, h₀), mem_handlebody.2 ⟨z.property, h₀.property⟩⟩, by fun_prop⟩
-  let π' : C(handlebody g, planarSurface g) :=
-    ⟨fun x ↦ ⟨(x : ℂ × ℝ).1, (mem_handlebody.1 x.property).1⟩, by fun_prop⟩
+    c ∈ Submodule.span ℤ (range fun k ↦ circleClass ℤ (planarHoleCircle (g := g) k)) := by
+  let ι : C(planarSurface g, handlebody g) := (handlebodyHomotopyEquiv g).symm.toFun
   have hinj : Function.Injective (singularHomologyMap ℤ 1 ι) :=
-    ContinuousMap.injective_singularHomologyMap_of_homotopic_comp_id ℤ 1
-      (r := π') (ContinuousMap.Homotopic.refl _)
+    (ContinuousMap.HomotopyEquiv.bijective_singularHomologyMap ℤ 1
+      (handlebodyHomotopyEquiv g).symm).injective
   have hb (k : Fin g) : handlebodyFirstHomologyBasis g k =
-      singularHomologyMap ℤ 1 ι (circleClass (planarHoleCircle k)) := by
-    rw [handlebodyFirstHomologyBasis_apply k h₀, singularHomologyMap_circleClass]
+      singularHomologyMap ℤ 1 ι (circleClass ℤ (planarHoleCircle k)) := by
+    rw [handlebodyFirstHomologyBasis_apply k ⟨1, by norm_num, le_rfl⟩,
+      singularHomologyMap_circleClass]
     refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ Subtype.ext ?_)
     rw [Path.map_coe, Function.comp_apply, coe_handlebodyHoleLoop_apply]
-    simp [ι, planarHoleCircle, h₀, Circle.coe_exp]
+    simp [ι, coe_handlebodyHomotopyEquiv_symm_apply, planarHoleCircle, Circle.coe_exp]
   have hc : singularHomologyMap ℤ 1 ι c ∈ Submodule.map (singularHomologyMap ℤ 1 ι)
-      (Submodule.span ℤ (range fun k ↦ circleClass (planarHoleCircle (g := g) k))) := by
+      (Submodule.span ℤ (range fun k ↦ circleClass ℤ (planarHoleCircle (g := g) k))) := by
     rw [← Submodule.span_image, ← range_comp]
     simp [Function.comp_def, ← hb]
   obtain ⟨d, hd, hdc⟩ := hc
@@ -597,6 +499,9 @@ private theorem mem_span_planarHoleCircle (c : ((singularChains ℤ).obj
 /-- The half of the boundary surface on the side of the face of height `ε = ±1`: the points
 `(z, s)` with `ε s > -1 / 2`. -/
 private def half (ε : ℝ) : Set (Bd g) := {x | -2⁻¹ < ε * (x : ℂ × ℝ).2}
+
+private theorem mem_half {ε : ℝ} {x : Bd g} : x ∈ half ε ↔ -2⁻¹ < ε * (x : ℂ × ℝ).2 :=
+  Iff.rfl
 
 private theorem isOpen_half (ε : ℝ) : IsOpen (half (g := g) ε) :=
   isOpen_lt continuous_const (by fun_prop)
@@ -614,8 +519,8 @@ private theorem half_deform_mem {ε : ℝ} (hε : |ε| = 1) {p : ℂ × ℝ}
   have hεε : ε * ε = 1 := by rw [← abs_mul_abs_self, hε, one_mul]
   have hs' : |p.2| ≤ 1 := abs_le.2 hs
   refine ⟨?_, ?_⟩
-  · rcases (mem_frontier_handlebody_iff_of_mem hpH).1 hp with h | h
-    · refine (mem_frontier_handlebody_iff_of_mem (p := (p.1, (1 - t) * ε + t * p.2))
+  · rcases (mem_frontier_handlebody_iff hpH).1 hp with h | h
+    · refine (mem_frontier_handlebody_iff (p := (p.1, (1 - t) * ε + t * p.2))
         (mem_handlebody.2 ⟨hz, abs_le.1 ?_⟩)).2 (.inl h)
       calc |(1 - t) * ε + t * p.2| ≤ |(1 - t) * ε| + |t * p.2| := abs_add_le _ _
         _ ≤ (1 - t) * 1 + t * 1 := by
@@ -642,8 +547,7 @@ private theorem half_deform_mem {ε : ℝ} (hε : |ε| = 1) {p : ℂ × ℝ}
 private def halfFace {ε : ℝ} (hε : |ε| = 1) : C(planarSurface g, half (g := g) ε) :=
   ⟨fun z ↦ ⟨⟨⟨(z, ε), mem_handlebody.2 ⟨z.property, abs_le.1 hε.le⟩⟩,
     mem_frontier_handlebody_of_abs_eq_one z.property hε⟩, by
-      change -2⁻¹ < ε * ε
-      rw [← abs_mul_abs_self, hε]
+      rw [mem_half, ← abs_mul_abs_self, hε]
       norm_num⟩, by fun_prop⟩
 
 /-- The vertical projection of a half of the boundary surface to the closed disc with `g`
@@ -672,15 +576,15 @@ holes on its face.** -/
 private theorem singularHomologyMap_subtypeVal_half_mem_span {ε : ℝ} (hε : |ε| = 1)
     (a : ((singularChains ℤ).obj (TopCat.of (half (g := g) ε))).homology 1) :
     singularHomologyMap ℤ 1 (ContinuousMap.subtypeVal _) a ∈
-      Submodule.span ℤ (range fun k ↦ circleClass (faceHoleCircle (g := g) hε k)) := by
+      Submodule.span ℤ (range fun k ↦ circleClass ℤ (faceHoleCircle (g := g) hε k)) := by
   have ha : a = singularHomologyMap ℤ 1 ((halfFace hε).comp (halfProj ε)) a := by
     rw [ContinuousMap.singularHomologyMap_eq_of_homotopic ℤ 1 ⟨halfHomotopy hε⟩,
       ContinuousMap.singularHomologyMap_id]
   rw [ha, ← ContinuousMap.singularHomologyMap_comp, ← ContinuousMap.comp_assoc,
     ContinuousMap.singularHomologyMap_comp]
-  have key : (fun k ↦ circleClass (faceHoleCircle (g := g) hε k)) =
+  have key : (fun k ↦ circleClass ℤ (faceHoleCircle (g := g) hε k)) =
       singularHomologyMap ℤ 1 ((ContinuousMap.subtypeVal _).comp (halfFace hε)) ∘
-        fun k ↦ circleClass (planarHoleCircle k) :=
+        fun k ↦ circleClass ℤ (planarHoleCircle k) :=
     funext fun k ↦ by
       rw [Function.comp_apply, singularHomologyMap_circleClass]
       rfl
@@ -718,7 +622,7 @@ private theorem wallPoint_mem_frontier (k : Fin g) (u : Circle) {t : ℝ} (ht₀
   · refine mem_frontier_handlebody_of_abs_eq_one hz ?_
     rw [wallHeight, min_eq_left (by linarith), max_eq_right (by norm_num)]
     norm_num
-  · refine mem_frontier_handlebody_of_wall hz (.inr ⟨k, ?_⟩) hh
+  · refine mem_frontier_handlebody_of_wall (.inr ⟨k, ?_⟩) hh
     rw [add_sub_cancel_left, hnorm, wallRadius, max_eq_left (max_le (by linarith) (by linarith))]
     norm_num
 
@@ -748,8 +652,9 @@ private abbrev longitudeClass (k : Fin g) :
 
 /-- The loop around the `k`-th hole on either face is homologous to the `k`-th longitude. -/
 private theorem circleClass_faceHoleCircle {ε : ℝ} (hε : |ε| = 1) (k : Fin g) :
-    circleClass (faceHoleCircle (g := g) hε k) = longitudeClass k := by
-  have h₁ : circleClass (faceHoleCircle (g := g) (ε := 1) (by norm_num) k) = longitudeClass k := by
+    circleClass ℤ (faceHoleCircle (g := g) hε k) = longitudeClass k := by
+  have h₁ :
+      circleClass ℤ (faceHoleCircle (g := g) (ε := 1) (by norm_num) k) = longitudeClass k := by
     refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ Subtype.ext (Subtype.ext ?_))
     rw [coe_handlebodyLongitude_apply, Path.map_coe, Function.comp_apply]
     simp [faceHoleCircle, halfFace, planarHoleCircle, Circle.coe_exp]
@@ -773,21 +678,24 @@ the centre of the `k`-th hole. -/
 private theorem meridianWeight_re_ne_zero (k : Fin g) {p : ℂ × ℝ}
     (hp : p ∈ frontier (handlebody g)) (hs : |p.2| < 1) : (meridianWeight k p).re ≠ 0 := by
   rw [meridianWeight_re]
-  rcases norm_sub_holeCenter_of_mem_frontier hp hs k with h | h
+  rcases norm_sub_holeCenter_eq_or_le_of_mem_frontier hp hs k with h | h
   · rw [h]
     norm_num
   · linarith
-
-private theorem abs_sin_arg_lt_one {w : ℂ} (hw : w.re ≠ 0) : |Real.sin (arg w)| < 1 := by
-  have hw0 : w ≠ 0 := fun h ↦ hw (by simp [h])
-  rw [sin_arg, abs_div, abs_norm, div_lt_one (norm_pos_iff.2 hw0)]
-  exact Complex.abs_im_lt_norm.2 hw
 
 /-- The circle `ℝ / 2πℤ` without the angle `-π / 2`. -/
 private def angleLower : Set (AddCircle (2 * π)) := {θ | -1 < Real.Angle.sin θ}
 
 /-- The circle `ℝ / 2πℤ` without the angle `π / 2`. -/
 private def angleUpper : Set (AddCircle (2 * π)) := {θ | Real.Angle.sin θ < 1}
+
+private theorem mem_angleLower {θ : AddCircle (2 * π)} :
+    θ ∈ angleLower ↔ -1 < Real.Angle.sin θ :=
+  Iff.rfl
+
+private theorem mem_angleUpper {θ : AddCircle (2 * π)} :
+    θ ∈ angleUpper ↔ Real.Angle.sin θ < 1 :=
+  Iff.rfl
 
 private theorem isOpen_angleLower : IsOpen angleLower :=
   isOpen_lt continuous_const Real.Angle.continuous_sin
@@ -801,36 +709,40 @@ private theorem angleLower_union_angleUpper : angleLower ∪ angleUpper = univ :
     · exact .inl h
     · exact .inr (show Real.Angle.sin θ < 1 by linarith)
 
+/-- On the half of the boundary surface on the side of the face of height `ε = ±1`, the sine of the
+meridional angle about a hole, times `ε`, is greater than `-1`: either `ε s ≥ 0`, `s` the height,
+and the sine has the sign of `s`, or the point is on a wall, where the meridional weight has nonzero
+real part, so the sine has absolute value less than `1`. -/
+private theorem neg_one_lt_mul_sin_arg_meridianWeight (k : Fin g) {ε : ℝ} (hε : |ε| = 1)
+    {x : Bd g} (hx : x ∈ half ε) : -1 < ε * Real.sin (arg (meridianWeight k (x : ℂ × ℝ))) := by
+  rw [mem_half] at hx
+  by_cases h : 0 ≤ ε * (x : ℂ × ℝ).2
+  · rw [sin_arg, meridianWeight_im, ← mul_div_assoc]
+    linarith [div_nonneg h (norm_nonneg (meridianWeight k (x : ℂ × ℝ)))]
+  · have hs : |(x : ℂ × ℝ).2| < 1 := by
+      have : |ε * (x : ℂ × ℝ).2| < 2⁻¹ := abs_lt.2 ⟨hx, by linarith⟩
+      rw [abs_mul, hε, one_mul] at this
+      linarith
+    have hre := meridianWeight_re_ne_zero k x.property hs
+    have hw0 : meridianWeight k (x : ℂ × ℝ) ≠ 0 := fun h0 ↦ hre (by rw [h0, zero_re])
+    have hsin : |ε * Real.sin (arg (meridianWeight k (x : ℂ × ℝ)))| < 1 := by
+      rw [abs_mul, hε, one_mul, sin_arg, abs_div, abs_norm, div_lt_one (norm_pos_iff.2 hw0)]
+      exact Complex.abs_im_lt_norm.2 hre
+    linarith [neg_abs_le (ε * Real.sin (arg (meridianWeight k (x : ℂ × ℝ))))]
+
 /-- The meridional angle about a hole sends the half of the boundary surface on the side of the
 top face away from the angle `-π / 2`. -/
 private theorem mapsTo_half_one (k : Fin g) :
     MapsTo (handlebodyMeridianAngle g k) (half 1) angleLower := fun x hx ↦ by
-  have hs : -2⁻¹ < (x : ℂ × ℝ).2 := by simpa [half] using hx
-  change -1 < Real.Angle.sin (arg (meridianWeight k (x : ℂ × ℝ)) : Real.Angle)
-  rw [Real.Angle.sin_coe]
-  by_cases h : 0 ≤ (x : ℂ × ℝ).2
-  · rw [sin_arg, meridianWeight_im]
-    linarith [div_nonneg h (norm_nonneg (meridianWeight k (x : ℂ × ℝ)))]
-  · have := abs_sin_arg_lt_one
-      (meridianWeight_re_ne_zero k x.property (abs_lt.2 ⟨by linarith, by linarith⟩))
-    linarith [neg_abs_le (Real.sin (arg (meridianWeight k (x : ℂ × ℝ))))]
+  rw [mem_angleLower, handlebodyMeridianAngle_eq_arg, Real.Angle.sin_coe]
+  linarith [neg_one_lt_mul_sin_arg_meridianWeight k (by norm_num) hx]
 
 /-- The meridional angle about a hole sends the half of the boundary surface on the side of the
 bottom face away from the angle `π / 2`. -/
 private theorem mapsTo_half_neg_one (k : Fin g) :
     MapsTo (handlebodyMeridianAngle g k) (half (-1)) angleUpper := fun x hx ↦ by
-  have hs : (x : ℂ × ℝ).2 < 2⁻¹ := by
-    have := hx
-    simp only [half, mem_ofPred_eq] at this
-    linarith
-  change Real.Angle.sin (arg (meridianWeight k (x : ℂ × ℝ)) : Real.Angle) < 1
-  rw [Real.Angle.sin_coe]
-  by_cases h : (x : ℂ × ℝ).2 ≤ 0
-  · rw [sin_arg, meridianWeight_im]
-    linarith [div_nonpos_of_nonpos_of_nonneg h (norm_nonneg (meridianWeight k (x : ℂ × ℝ)))]
-  · have := abs_sin_arg_lt_one
-      (meridianWeight_re_ne_zero k x.property (abs_lt.2 ⟨by linarith, by linarith⟩))
-    linarith [le_abs_self (Real.sin (arg (meridianWeight k (x : ℂ × ℝ))))]
+  rw [mem_angleUpper, handlebodyMeridianAngle_eq_arg, Real.Angle.sin_coe]
+  linarith [neg_one_lt_mul_sin_arg_meridianWeight k (by norm_num) hx]
 
 /-! ### Zeroth homology of the walls -/
 
@@ -881,21 +793,14 @@ private theorem holeWall_spec (k : Fin g) :
     ∀ q ∈ holeWall k, q ∈ frontier (handlebody g) ∧ |q.2| < 2⁻¹ := by
   rintro ⟨z, s⟩ ⟨hz, hs⟩
   rw [mem_sphere_iff_norm] at hz
-  have hzF : z ∈ planarSurface g := by
-    simpa using holeCenter_add_mem_planarSurface k (u := z - holeCenter g k) (by rw [hz]; norm_num)
-      hz.ge
-  exact ⟨mem_frontier_handlebody_of_wall hzF (.inr ⟨k, hz⟩)
-    ⟨by linarith [hs.1], by linarith [hs.2]⟩, abs_lt.2 hs⟩
+  exact ⟨mem_frontier_handlebody_of_wall (.inr ⟨k, hz⟩) ⟨by linarith [hs.1], by linarith [hs.2]⟩,
+    abs_lt.2 hs⟩
 
 private theorem outerWall_spec :
     ∀ q ∈ outerWall g, q ∈ frontier (handlebody g) ∧ |q.2| < 2⁻¹ := by
   rintro ⟨z, s⟩ ⟨hz, hs⟩
   rw [mem_sphere_zero_iff_norm] at hz
-  have hzF : z ∈ planarSurface g := by
-    refine mem_planarSurface.2 ⟨hz.le, fun k ↦ ?_⟩
-    have := norm_sub_norm_le z (holeCenter g k : ℂ)
-    linarith [norm_holeCenter_le k]
-  exact ⟨mem_frontier_handlebody_of_wall hzF (.inl hz) ⟨by linarith [hs.1], by linarith [hs.2]⟩,
+  exact ⟨mem_frontier_handlebody_of_wall (.inl hz) ⟨by linarith [hs.1], by linarith [hs.2]⟩,
     abs_lt.2 hs⟩
 
 /-- A base point on the wall of the `k`-th hole. -/
@@ -920,7 +825,8 @@ private def outerWallBase : Wall g :=
 private theorem mem_holeWall_or_mem_outerWall (x : Wall g) :
     (∃ k : Fin g, ((x : Bd g) : ℂ × ℝ) ∈ holeWall k) ∨ ((x : Bd g) : ℂ × ℝ) ∈ outerWall g := by
   have hs := abs_lt_of_wall x
-  rcases wall_of_mem_frontier (x : Bd g).property (by linarith) with h | ⟨k, h⟩
+  rcases norm_eq_or_exists_norm_sub_holeCenter_eq_of_mem_frontier (x : Bd g).property
+    (by linarith) with h | ⟨k, h⟩
   · exact .inr ⟨mem_sphere_zero_iff_norm.2 h, abs_lt.1 hs⟩
   · exact .inl ⟨k, mem_sphere_iff_norm.2 h, abs_lt.1 hs⟩
 
@@ -972,8 +878,8 @@ the meridional weight. -/
 private theorem cos_handlebodyMeridianAngle (k : Fin g) (x : Bd g) :
     Real.Angle.cos (handlebodyMeridianAngle g k x) =
       (meridianWeight k (x : ℂ × ℝ)).re / ‖meridianWeight k (x : ℂ × ℝ)‖ := by
-  change Real.Angle.cos (arg (meridianWeight k (x : ℂ × ℝ)) : Real.Angle) = _
-  rw [Real.Angle.cos_coe, cos_arg (meridianWeight_ne_zero k x.property)]
+  rw [handlebodyMeridianAngle_eq_arg, Real.Angle.cos_coe,
+    cos_arg (meridianWeight_ne_zero k x.property)]
 
 open scoped Classical in
 /-- On the walls, the meridional angle about the `k`-th hole has negative cosine exactly on the wall
@@ -991,7 +897,7 @@ private theorem negCos_wallAngle (k : Fin g) (x : Wall g) :
     simp [holeWall, mem_sphere_iff_norm, abs_lt.1 (abs_lt_of_wall x)]
   simp only [negCos, hcos, div_neg_iff, hpos, and_true, not_lt.2 hpos.le, and_false, false_or,
     meridianWeight_re, sub_neg, ← hdist]
-  rcases norm_sub_holeCenter_of_mem_frontier (x : Bd g).property
+  rcases norm_sub_holeCenter_eq_or_le_of_mem_frontier (x : Bd g).property
     (by linarith [abs_lt_of_wall x]) k with h | h
   · simp only [h, ↓reduceIte]
     norm_num
@@ -1020,10 +926,9 @@ private theorem wallCount_singularHomology₀Section (k : Fin g) (x : Wall g) :
     simp only [singularHomology₀Section_naturality_assoc, negCosDesc,
       singularHomology₀Section_singularHomology₀Desc, TopCat.hom_ofHom]
   have h1 := ConcreteCategory.congr_hom h 1
-  rw [negCos_wallAngle] at h1
-  split_ifs at h1 ⊢
-  · exact h1
-  · exact h1
+  rw [negCos_wallAngle, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at h1
+  rw [wallCount, LinearMap.comp_apply, h1]
+  split_ifs <;> simp
 
 /-- The class of the base point of the outer wall, plus the differences of the classes of the base
 points of the walls of the holes and of the outer wall, weighted by the counts on those walls. -/
@@ -1050,11 +955,7 @@ private theorem wallSum_eq_id : wallSum (g := g) = LinearMap.id := by
         refine ⟨fun hk ↦ by_contra fun hkj ↦ ?_, fun h ↦ h ▸ hj⟩
         have h₁ := mem_sphere_iff_norm.1 hk.1
         have h₂ := mem_sphere_iff_norm.1 hj.1
-        have h2 := two_le_norm_holeCenter_sub hkj
-        have := norm_sub_le_norm_sub_add_norm_sub (holeCenter g k : ℂ) ((x : Bd g) : ℂ × ℝ).1
-          (holeCenter g j)
-        rw [norm_sub_rev (holeCenter g k : ℂ) ((x : Bd g) : ℂ × ℝ).1] at this
-        linarith
+        linarith [three_halves_le_norm_sub_holeCenter_of_ne hkj h₁.le]
       simp only [hk]
       rw [Finset.sum_eq_single j (fun k _ hkj ↦ by simp [hkj]) (by simp)]
       simp only [↓reduceIte, sub_add_cancel]
@@ -1066,8 +967,7 @@ private theorem wallSum_eq_id : wallSum (g := g) = LinearMap.id := by
     · have hk (k : Fin g) : ((x : Bd g) : ℂ × ℝ) ∉ holeWall k := fun hk ↦ by
         have h₁ := mem_sphere_iff_norm.1 hk.1
         have h₂ := mem_sphere_zero_iff_norm.1 ho.1
-        have := norm_sub_norm_le ((x : Bd g) : ℂ × ℝ).1 (holeCenter g k : ℂ)
-        linarith [norm_holeCenter_le k]
+        linarith [two_le_norm_sub_holeCenter_of_le_norm h₂.ge k]
       simp only [hk, ↓reduceIte, map_zero, sub_self, Finset.sum_const_zero, zero_add]
       exact congrArg (fun f : ModuleCat.of ℤ ℤ ⟶ _ ↦ f.hom 1)
         (singularHomology₀Section_eq_of_joined _ (joined_wallPoint
@@ -1096,8 +996,7 @@ private theorem eq_zero_of_mem_span_longitudeClass
   -- Pushing the boundary surface vertically onto the top face of the handlebody kills `y`, since it
   -- factors through the inclusion into the handlebody, and fixes the longitudes, which lie on the
   -- top face.
-  let π' : C(handlebody g, planarSurface g) :=
-    ⟨fun x ↦ ⟨(x : ℂ × ℝ).1, (mem_handlebody.1 x.property).1⟩, by fun_prop⟩
+  let π' : C(handlebody g, planarSurface g) := (handlebodyHomotopyEquiv g).toFun
   let r : C(Bd g, Bd g) := (ContinuousMap.subtypeVal _).comp
     ((halfFace (ε := 1) (by norm_num)).comp (π'.comp (ContinuousMap.subtypeVal (Bd g))))
   have hr : EqOn (singularHomologyMap ℤ 1 r) LinearMap.id
@@ -1107,7 +1006,7 @@ private theorem eq_zero_of_mem_span_longitudeClass
       rw [LinearMap.id_apply, ContinuousMap.singularHomologyMap_loopClass]
       refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ Subtype.ext (Subtype.ext ?_))
       rw [Path.map_coe, Function.comp_apply]
-      simp [r, π', halfFace, coe_handlebodyLongitude_apply]
+      simp [r, π', halfFace, coe_handlebodyHomotopyEquiv_apply, coe_handlebodyLongitude_apply]
   have hry : singularHomologyMap ℤ 1 r y = 0 := by
     rw [show r = ((ContinuousMap.subtypeVal _).comp
         ((halfFace (ε := 1) (by norm_num)).comp π')).comp (ContinuousMap.subtypeVal (Bd g)) from
@@ -1121,7 +1020,7 @@ private theorem singularHomologyMap_subtypeVal_half_mem_span_longitudeClass {ε 
     singularHomologyMap ℤ 1 (ContinuousMap.subtypeVal (half (g := g) ε)) a ∈
       Submodule.span ℤ (range (longitudeClass (g := g))) := by
   have := singularHomologyMap_subtypeVal_half_mem_span hε a
-  rwa [show (fun k ↦ circleClass (faceHoleCircle (g := g) hε k)) = longitudeClass from
+  rwa [show (fun k ↦ circleClass ℤ (faceHoleCircle (g := g) hε k)) = longitudeClass from
     funext (circleClass_faceHoleCircle hε)] at this
 
 /-- **The Mayer–Vietoris boundary of a class along which no meridional angle winds vanishes.** The
@@ -1206,7 +1105,10 @@ private theorem eq_zero_of_forall_singularHomologyMap_handlebodyMeridianAngle_eq
     rw [ConcreteCategory.comp_apply] at e₁ e₂
     rw [← hb]
     conv_lhs => rw [← ModuleCat.biprod_inl_fst_add_inr_snd_apply b]
-    rw [map_add, e₁, e₂]
+    rw [map_add, e₁, e₂, ContinuousMap.singularHomologyMap_eq_homologyMap_toSSet_map,
+      ContinuousMap.singularHomologyMap_eq_homologyMap_toSSet_map]
+    -- The sides agree up to the `let`-bound names `f₁`, `f₂` and `R`, and the application of
+    -- morphisms of `ModuleCat` through `ConcreteCategory.hom` rather than `ModuleCat.Hom.hom`.
     rfl
   rw [hy]
   exact add_mem (singularHomologyMap_subtypeVal_half_mem_span_longitudeClass (by norm_num) _)
