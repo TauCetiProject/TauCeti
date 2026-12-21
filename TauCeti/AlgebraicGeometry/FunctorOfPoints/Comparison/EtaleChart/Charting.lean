@@ -52,36 +52,27 @@ variable {k : Type u} [CommRing k] {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type 
 
 namespace EtaleChart
 
-/-- A point lies in the locus of `(c.addConst s).awayProd` exactly when it comes from a map out
-of the algebra of `c` that sends every shifted coordinate to a unit. -/
-lemma mem_locus_addConst_awayProd_obj_iff (c : EtaleChart F d) (s : Fin d → k)
-    {A : CommAlgCat.{u} k} {x : F.obj (op (op A))} :
-    x ∈ (c.addConst s).awayProd.locus.obj (op (op A)) ↔
-      ∃ φ : c.R ⟶ A, (∀ i, IsUnit (φ (c.coord i + algebraMap k c.R (s i)))) ∧
-        F.map φ.op.op c.pt = x := by
-  rw [mem_locus_awayProd_obj_iff]
-  simp only [addConst_coord, addConst_pt]
-  -- `(c.addConst s).R` is `c.R` by definition (`addConst_R`).
-  rfl
-
 /-- **Field points of a chart.** A point `x` of the locus of a chart `c` with values in a field
 lies in the locus of the chart obtained by shifting by `1` the coordinates in some set `s` and
-inverting the product of all coordinates of the resulting chart: take for `s` the coordinates
-that vanish at `x`. -/
+inverting the product of all coordinates of the resulting chart. -/
 lemma exists_mem_locus_addConst_awayProd (c : EtaleChart F d) {K : CommAlgCat.{u} k}
     (hK : IsField K) {x : F.obj (op (op K))} (hx : x ∈ c.locus.obj (op (op K))) :
     ∃ s : Set (Fin d), x ∈ (c.addConst (s.indicator 1)).awayProd.locus.obj (op (op K)) := by
   obtain ⟨φ, rfl⟩ := c.mem_locus_obj_iff.1 hx
   let := hK.toField
+  -- Shift exactly the coordinates that vanish at `x`. `(c.addConst _).R` is `c.R` and its point
+  -- is `c.pt` by definition (`addConst_R`, `addConst_pt`), so `φ` still applies.
   refine ⟨{j | φ (c.coord j) = 0},
-    (c.mem_locus_addConst_awayProd_obj_iff _).2 ⟨φ, fun j ↦ ?_, rfl⟩⟩
+    (c.addConst _).mem_locus_awayProd_obj_iff.2 ⟨φ, fun j ↦ ?_, rfl⟩⟩
+  rw [addConst_coord]
+  -- Read the sum in `c.R` rather than in `(c.addConst _).R`, which is `c.R` by definition.
+  change IsUnit (φ (c.coord j + algebraMap k c.R _))
   rw [map_add, AlgHom.commutes, isUnit_iff_ne_zero]
   by_cases hj : φ (c.coord j) = 0 <;> simp [hj]
 
 /-- For a separated presheaf `F`, the free abelian functor on the union of the loci of finitely
 many charts whose coordinates are units lies in every closed class containing the free abelian
-functor on the locus of every chart whose coordinates are units: the loci of such charts
-are closed under intersection (`TauCeti.FunctorOfPoints.EtaleChart.exists_locus_eq_inf`). -/
+functor on the locus of every chart whose coordinates are units. -/
 lemma prop_free_iSup_locus
     (hF : (opOp (CommAlgCat.{u} k) ⋙ F).IsSeparated (forget₂ (CommAlgCat.{u} k) CommRingCat))
     {P : ObjectProperty (CommAlgCat.{u} k ⥤ AddCommGrpCat.{u})} [P.IsClosedClass]
@@ -93,7 +84,8 @@ lemma prop_free_iSup_locus
   refine ObjectProperty.IsClosedClass.prop_free_iSup (S := {W | ∃ c : EtaleChart F d,
     (∀ i, IsUnit (c.coord i)) ∧ c.locus.whiskerLeft (opOp _) = W}) ?_ ?_
     fun p ↦ ⟨u p, hu p, rfl⟩
-  · rintro _ ⟨a, -, rfl⟩ _ ⟨b, hb, rfl⟩
+  · -- The loci of such charts are closed under intersection (`exists_locus_eq_inf`).
+    rintro _ ⟨a, -, rfl⟩ _ ⟨b, hb, rfl⟩
     obtain ⟨R', g, hg, h⟩ := exists_locus_eq_inf hF a b
     refine ⟨b.restrict g hg, fun i ↦ ?_, by rw [h, Subfunctor.whiskerLeft_inf]⟩
     rw [restrict_coord]
@@ -104,12 +96,11 @@ lemma prop_free_iSup_locus
 end EtaleChart
 
 /-- **A presheaf with an atlas has a charting subfunctor.** If `F` has an atlas of dimension `d`,
-shift by `1` the coordinates in `s` of each chart `c` of the atlas, for every set `s ⊆ Fin d`, and
-invert the product of all coordinates of the resulting chart. The union of the loci of these
-finitely many charts étale over a torus is a charting subfunctor of `F`. No hypothesis on `k` is
-needed. -/
+then `F` has a charting subfunctor. No hypothesis on `k` is needed. -/
 theorem HasAtlas.exists_isChartingSubfunctor (h : HasAtlas F d) :
     ∃ V : Subfunctor F, IsChartingSubfunctor V := by
+  -- The union of the loci of the charts `(c.addConst (s.indicator 1)).awayProd`, for `c` in a
+  -- finite atlas and `s ⊆ Fin d`; these are étale over a torus.
   obtain ⟨S, hS, hcov⟩ := h.exists_finite_charts
   have := hS.to_subtype
   let u (p : S × Set (Fin d)) : EtaleChart F d := (p.1.val.addConst (p.2.indicator 1)).awayProd
