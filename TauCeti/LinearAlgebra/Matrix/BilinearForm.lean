@@ -130,6 +130,8 @@ by a Gram matrix.
   the Gram determinant under a linear map and under a change of basis.
 * `LinearMap.BilinForm.toMatrix_reindex`, `LinearMap.BilinForm.det_toMatrix_reindex`: reindexing
   a basis reindexes the Gram matrix and keeps its determinant.
+* `LinearMap.BilinForm.toMatrix_mulVec_repr_apply`: the Gram matrix applied to the coordinates of
+  `x` has `i`-th entry `B (b i) x`.
 * `LinearMap.BilinForm.Equivalent.exists_det_eq_unit_sq_mul_det`: equivalent forms have Gram
   determinants differing by a unit square, in any finite bases.
 * `LinearMap.BilinForm.Equivalent.isSquare_det_mul_det`: hence the product of their Gram
@@ -637,6 +639,13 @@ theorem toMatrix_reindex {R M ι κ : Type*} [CommSemiring R] [AddCommMonoid M] 
     B.toMatrix (b.reindex e) = Matrix.reindex e e (B.toMatrix b) := by
   ext i j
   simp [toMatrix_apply]
+
+/-- The Gram matrix applied to the coordinates of `x` has `i`-th entry `B (b i) x`. -/
+theorem toMatrix_mulVec_repr_apply {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Basis ι R M) (B : BilinForm R M) (x : M)
+    (i : ι) : (BilinForm.toMatrix b B *ᵥ b.repr x) i = B (b i) x := by
+  rw [apply_eq_dotProduct_toMatrix_mulVec b, Basis.repr_self, Finsupp.coe_single,
+    _root_.single_one_dotProduct]
 
 variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M] {B : BilinForm R M}
 

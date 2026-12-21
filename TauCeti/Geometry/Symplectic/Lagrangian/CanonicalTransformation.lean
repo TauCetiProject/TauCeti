@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-public import TauCeti.Geometry.Symplectic.Lagrangian.Graph
+public import TauCeti.Geometry.Symplectic.Lagrangian.Graph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import all Mathlib.Geometry.Manifold.LocalDiffeomorph
 

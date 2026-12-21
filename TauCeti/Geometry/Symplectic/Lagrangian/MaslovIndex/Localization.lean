@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
-public import TauCeti.Geometry.Symplectic.Lagrangian.GraphForm
+public import TauCeti.Geometry.Symplectic.Lagrangian.Graph.Form
 public import TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex
 import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.GraphPair
 import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Localization
 import TauCeti.Geometry.Symplectic.Darboux.Lagrangian
-import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Signature
 
 /-!
@@ -100,12 +100,8 @@ private theorem shear_apply_apply (hW : ω.IsIsotropic W)
     (hLW : IsCompl L W) (R : L →L[ℝ] W) (hR : (ω.graphForm (R : L →ₗ[ℝ] W)).IsSymm)
     (u v : V) : ω (shear hLW R u) (shear hLW R v) = ω u v := by
   -- Split `u = a + c` and `v = a' + c'` along `L ⊕ W`.
-  obtain ⟨a, c, rfl⟩ : ∃ (a : L) (c : W), (a : V) + c = u :=
-    ⟨_, ⟨_, Submodule.projection_apply_mem hLW.symm u⟩,
-      Submodule.projection_add_projection_eq_self hLW u⟩
-  obtain ⟨a', c', rfl⟩ : ∃ (a : L) (c : W), (a : V) + c = v :=
-    ⟨_, ⟨_, Submodule.projection_apply_mem hLW.symm v⟩,
-      Submodule.projection_add_projection_eq_self hLW v⟩
+  obtain ⟨a, c, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl hLW u
+  obtain ⟨a', c', rfl, -⟩ := Submodule.existsUnique_add_of_isCompl hLW v
   have hπ (a : L) (c : W) : L.projectionOnto W hLW ((a : V) + c) = a := by simp
   -- The terms of `ω` between vectors of `W` vanish, and the symmetry of the form cancels the
   -- two mixed terms between `L` and `R L`.
@@ -136,12 +132,6 @@ def graph (hL : ω.IsLagrangian L) (hW : ω.IsIsotropic W) (hLW : IsCompl L W)
     exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, x.property, by simpa using hx⟩, fun ⟨x, hx, h⟩ ↦ ⟨⟨x, hx⟩, by
       simpa [Submodule.projectionOnto_apply_of_mem_left hLW hx] using h⟩⟩
 
-@[simp]
-theorem mem_graph {hL : ω.IsLagrangian L} {hW : ω.IsIsotropic W} {hLW : IsCompl L W}
-    {S : I → L →L[ℝ] W} {hSc : Continuous S} {hS : ∀ t, (ω.graphForm (S t : L →ₗ[ℝ] W)).IsSymm}
-    {t : I} {v : V} : v ∈ graph hL hW hLW S hSc hS t ↔ ∃ x : L, (x : V) + S t x = v :=
-  Iff.rfl
-
 /-- The path of graphs at time `t` is the graph `{x + S t x}` of `S t`. -/
 theorem graph_apply (hL : ω.IsLagrangian L) (hW : ω.IsIsotropic W) (hLW : IsCompl L W)
     (S : I → L →L[ℝ] W) (hSc : Continuous S) (hS : ∀ t, (ω.graphForm (S t : L →ₗ[ℝ] W)).IsSymm)
@@ -149,18 +139,14 @@ theorem graph_apply (hL : ω.IsLagrangian L) (hW : ω.IsIsotropic W) (hLW : IsCo
     graph hL hW hLW S hSc hS t = LinearMap.range (L.subtype + W.subtype ∘ₗ (S t : L →ₗ[ℝ] W)) :=
   (rfl)
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+@[simp]
+theorem mem_graph {hL : ω.IsLagrangian L} {hW : ω.IsIsotropic W} {hLW : IsCompl L W}
+    {S : I → L →L[ℝ] W} {hSc : Continuous S} {hS : ∀ t, (ω.graphForm (S t : L →ₗ[ℝ] W)).IsSymm}
+    {t : I} {v : V} : v ∈ graph hL hW hLW S hSc hS t ↔ ∃ x : L, (x : V) + S t x = v := by
+  rw [graph_apply, LinearMap.mem_range]
+  simp
 
-omit [FiniteDimensional ℝ V] in
-/-- The Gram matrix `ω(b i, R (b j))` of the form of `R : L → W` in the basis `b`. -/
-private theorem mulVec_toMatrix_graphForm (b : Basis ι ℝ L) (R : L →ₗ[ℝ] W) (x : L) (i : ι) :
-    (LinearMap.BilinForm.toMatrix b (ω.graphForm R) *ᵥ b.repr x) i = ω (b i) (R x) := by
-  calc (LinearMap.BilinForm.toMatrix b (ω.graphForm R) *ᵥ b.repr x) i
-      = ∑ j, b.repr x j * ((ω.toBilinForm (b i)) ∘ₗ W.subtype ∘ₗ R) (b j) := by
-        simp only [mulVec, dotProduct, LinearMap.BilinForm.toMatrix_apply, graphForm_apply]
-        exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
-    -- The functional `ω.toBilinForm (b i) ∘ₗ W.subtype ∘ₗ R` evaluates to `ω (b i) (R x)`.
-    _ = ω (b i) (R x) := b.sum_repr_mul_apply _ _
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 omit [FiniteDimensional ℝ V] in
 /-- In the adapted coordinates the graph of `R : L → W` is the graph `{u + i A u}` of the Gram
@@ -179,7 +165,7 @@ private theorem map_range_eq_realImage {e : V ≃ₗ[ℝ] EuclideanSpace ℂ ι}
     refine PiLp.ext fun j ↦ ?_
     simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.add_apply,
       Submodule.subtype_apply, LinearEquiv.coe_toLinearMap, he, complexFrame_apply, one_mulVec,
-      mulVec_toMatrix_graphForm, Basis.equivFun_apply]
+      Basis.equivFun_apply, LinearMap.BilinForm.toMatrix_mulVec_repr_apply, graphForm_apply]
   rw [h, LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)]
 
 /-- The Gram matrices of a continuous path of maps `L → W` form a continuous path. -/

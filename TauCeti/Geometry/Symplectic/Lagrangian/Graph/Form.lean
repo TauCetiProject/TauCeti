@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
+import TauCeti.Geometry.Symplectic.Lagrangian.Constructions
 
 /-!
 # Graphs over a Lagrangian splitting
@@ -15,7 +16,10 @@ map `R : L → W` has the bilinear form `(x, y) ↦ ω(x, R y)` on `L`
 (`TauCeti.SymplecticForm.graphForm`). When `V = L ⊕ W` with `L` Lagrangian and `W` isotropic,
 the graph `{x + R x | x ∈ L}` of `R` is Lagrangian exactly when this form is symmetric
 (`TauCeti.SymplecticForm.isLagrangian_range_iff_isSymm`): `ω` restricted to the graph is
-`ω(x + R x, y + R y) = ω(x, R y) - ω(y, R x)`. No finite dimension is needed.
+`ω(x + R x, y + R y) = ω(x, R y) - ω(y, R x)`
+(`TauCeti.SymplecticForm.apply_add_apply_add_eq_graphForm_sub`). No finite dimension is needed.
+The proof reads `ω` on `L × W` through the splitting `L × W ≃ V`, where the graph of `R` is a graph
+in a product, and applies `TauCeti.SymplecticForm.isLagrangian_graph_iff_of_pairing`.
 
 ## Main definitions
 
@@ -23,6 +27,10 @@ the graph `{x + R x | x ∈ L}` of `R` is Lagrangian exactly when this form is s
 
 ## Main results
 
+* `TauCeti.SymplecticForm.graphForm_add`, `graphForm_neg`, `graphForm_sub`, `graphForm_smul`: the
+  form of `R` is linear in `R`.
+* `TauCeti.SymplecticForm.apply_add_apply_add_eq_graphForm_sub`: `ω` on the graph of `R` is the
+  antisymmetrization of the form of `R`.
 * `TauCeti.SymplecticForm.isLagrangian_range_iff_isSymm`: the graph of `R` over a Lagrangian `L`
   with an isotropic complement `W` is Lagrangian exactly when the form of `R` is symmetric.
 
@@ -54,8 +62,25 @@ theorem graphForm_zero : ω.graphForm (0 : L →ₗ[ℝ] W) = 0 := by
   ext x y
   simp [graphForm]
 
+@[simp]
+theorem graphForm_add (R R' : L →ₗ[ℝ] W) :
+    ω.graphForm (R + R') = ω.graphForm R + ω.graphForm R' := by
+  ext x y
+  simp [graphForm]
+
+@[simp]
+theorem graphForm_neg (R : L →ₗ[ℝ] W) : ω.graphForm (-R) = -ω.graphForm R := by
+  ext x y
+  simp [graphForm]
+
+@[simp]
 theorem graphForm_sub (R R' : L →ₗ[ℝ] W) :
     ω.graphForm (R - R') = ω.graphForm R - ω.graphForm R' := by
+  ext x y
+  simp [graphForm]
+
+@[simp]
+theorem graphForm_smul (c : ℝ) (R : L →ₗ[ℝ] W) : ω.graphForm (c • R) = c • ω.graphForm R := by
   ext x y
   simp [graphForm]
 
@@ -63,7 +88,7 @@ variable {ω}
 
 /-- On the graph of `R : L → W`, for `L` and `W` isotropic, `ω` is the antisymmetrization of the
 form of `R`: `ω(x + R x, y + R y) = ω(x, R y) - ω(y, R x)`. -/
-private theorem apply_add_apply_add (hL : ω.IsIsotropic L) (hW : ω.IsIsotropic W)
+theorem apply_add_apply_add_eq_graphForm_sub (hL : ω.IsIsotropic L) (hW : ω.IsIsotropic W)
     (R : L →ₗ[ℝ] W) (x y : L) :
     ω ((x : V) + R x) ((y : V) + R y) = ω.graphForm R x y - ω.graphForm R y x := by
   have h₁ : ω x y = 0 := isIsotropic_iff.1 hL _ x.property _ y.property
@@ -78,30 +103,25 @@ form `ω(·, R ·)` of `R` is symmetric. -/
 theorem isLagrangian_range_iff_isSymm (hL : ω.IsLagrangian L) (hW : ω.IsIsotropic W)
     (hLW : IsCompl L W) (R : L →ₗ[ℝ] W) :
     ω.IsLagrangian (LinearMap.range (L.subtype + W.subtype ∘ₗ R)) ↔ (ω.graphForm R).IsSymm := by
-  have hiso : ω.IsIsotropic (LinearMap.range (L.subtype + W.subtype ∘ₗ R)) ↔
-      (ω.graphForm R).IsSymm := by
-    simp only [isIsotropic_iff, LinearMap.mem_range, forall_exists_index, forall_apply_eq_imp_iff,
-      LinearMap.add_apply, Submodule.subtype_apply, LinearMap.coe_comp, Function.comp_apply,
-      apply_add_apply_add hL.isIsotropic hW, sub_eq_zero, LinearMap.BilinForm.isSymm_def]
-  refine ⟨fun h ↦ hiso.1 h.isIsotropic, fun hR ↦
-    isLagrangian_iff.2 ⟨hiso.2 hR, isCoisotropic_iff.2 fun v hv ↦ ?_⟩⟩
-  -- Split `v = a + c` along `L ⊕ W`. Then `c - R a ∈ W` is `ω`-orthogonal to `L`, so it lies in
-  -- `L^ω = L`, hence in `L ∩ W = 0`, and `v = a + R a` is on the graph.
-  obtain ⟨a, c, rfl⟩ : ∃ (a : L) (c : W), (a : V) + c = v :=
-    ⟨_, ⟨_, Submodule.projection_apply_mem hLW.symm v⟩,
-      Submodule.projection_add_projection_eq_self hLW v⟩
-  have hd : ((c - R a : W) : V) ∈ L := by
-    refine isCoisotropic_iff.1 hL.isCoisotropic _ (mem_orthogonal_iff.2 fun y hy ↦ ?_)
-    have h₁ : ω ((y : V) + R ⟨y, hy⟩) ((a : V) + c) = 0 :=
-      mem_orthogonal_iff.1 hv _ ⟨⟨y, hy⟩, rfl⟩
-    have h₂ : ω ((y : V) + R ⟨y, hy⟩) ((a : V) + R a) = 0 :=
-      isIsotropic_iff.1 (hiso.2 hR) _ ⟨⟨y, hy⟩, rfl⟩ _ ⟨a, rfl⟩
-    have h₃ : ω (R ⟨y, hy⟩) c = 0 := isIsotropic_iff.1 hW _ (R _).property _ c.property
-    have h₄ : ω (R ⟨y, hy⟩) (R a) = 0 := isIsotropic_iff.1 hW _ (R _).property _ (R a).property
-    simp only [map_add, map_sub, LinearMap.add_apply, Submodule.coe_sub] at h₁ h₂ h₃ h₄ ⊢
-    linear_combination h₁ - h₂ - h₃ + h₄
-  have hc : c = R a := sub_eq_zero.1 <|
-    Subtype.ext ((Submodule.disjoint_def.1 hLW.disjoint) _ hd (c - R a).property)
-  exact ⟨a, by simp [hc]⟩
+  -- Through the splitting `e : L × W ≃ V`, the range is the image of the graph of `R` in `L × W`,
+  -- and `ω` is read on `L × W` as the pairing `ω(x, d)` of `L` with `W`.
+  let e := Submodule.prodEquivOfIsCompl L W hLW
+  have hrange : LinearMap.range (L.subtype + W.subtype ∘ₗ R) = R.graph.map e.toLinearMap := by
+    rw [LinearMap.graph_eq_range_prod, ← LinearMap.range_comp]
+    exact congrArg LinearMap.range (LinearMap.ext fun x ↦ by simp [e])
+  have hω (p q : L × W) :
+      ω.transport e.symm p q = ω (p.1 : V) (q.2 : V) - ω (q.1 : V) (p.2 : V) := by
+    have h₁ : ω (p.1 : V) q.1 = 0 := isIsotropic_iff.1 hL.isIsotropic _ p.1.property _ q.1.property
+    have h₂ : ω (p.2 : V) q.2 = 0 := isIsotropic_iff.1 hW _ p.2.property _ q.2.property
+    have h₃ : ω (p.2 : V) q.1 = -ω (q.1 : V) p.2 := (ω.neg_eq _ _).symm
+    simp only [transport_apply, LinearEquiv.symm_symm, e, Submodule.coe_prodEquivOfIsCompl',
+      map_add, LinearMap.add_apply] at h₁ h₂ h₃ ⊢
+    linear_combination h₁ + h₂ + h₃
+  have hmap := isLagrangian_map_transport_iff (ω := ω.transport e.symm) (e := e) (L := R.graph)
+  rw [transport_transport_symm] at hmap
+  rw [hrange, hmap, isLagrangian_graph_iff_of_pairing _ (fun (d : W) (x : L) ↦ ω x d) hω R,
+    LinearMap.BilinForm.isSymm_def]
+  simp only [graphForm_apply]
+  exact ⟨fun h x y ↦ (h x y).symm, fun h x y ↦ (h x y).symm⟩
 
 end TauCeti.SymplecticForm
