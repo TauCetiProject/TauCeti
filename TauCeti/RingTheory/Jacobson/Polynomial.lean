@@ -32,8 +32,9 @@ is a unit multiple of `b - a`, and therefore lies in an ideal `K` exactly when `
   the Jacobson radical detects unit constant coefficients when the scalar map is local.
 * `Polynomial.eval_sub_eval_mem_iff_sub_mem`: if `b - a` lies in the Jacobson radical and `f'(a)`
   is a unit, then `f(b) - f(a) ∈ K ↔ b - a ∈ K` for every ideal `K`.
-* `Ideal.pow_sub_pow_mem_iff_of_sub_mem_jacobson`: a unit exponent reflects congruences
-  near a unit modulo the Jacobson radical.
+* `Ideal.pow_sub_pow_mem_iff_of_sub_mem_jacobson`: if `x - y` lies in the Jacobson radical
+  and `y` is a unit, raising to a unit exponent preserves and reflects congruence of `x` and `y`
+  modulo any ideal.
 -/
 
 public section

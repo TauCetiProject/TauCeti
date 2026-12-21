@@ -100,9 +100,10 @@ theorem existsUnique_pow_eq_of_mem_principalUnitGroup (χ : G →ₜ* Rˣ)
 
 open IsLocalRing
 
-/-- Change of determinant by a residually trivial twist. For two continuous characters
-with equal reduction, there is a unique continuous character reducing to one whose
-`n`-th power times the first character is the second. -/
+/-- Change of determinant by a residually trivial twist. Suppose `n` is a unit in the
+Henselian local ring `R` with its linear topology. For two continuous characters with equal
+reduction, there is a unique continuous character reducing to one whose `n`-th power times
+the first character is the second. -/
 theorem existsUnique_pow_mul_eq_of_residue_eq [IsLocalRing R]
     [HenselianRing R (maximalIdeal R)] (χ χ' : G →ₜ* Rˣ)
     (hn : IsUnit (n : R)) (he : ∀ g, residue R (χ' g) = residue R (χ g)) :
@@ -117,8 +118,7 @@ theorem existsUnique_pow_mul_eq_of_residue_eq [IsLocalRing R]
     simp only [← TauCeti.IsLocalRing.unitFiltration_one R,
       TauCeti.IsLocalRing.mem_unitFiltration_one_iff_residue_eq_one,
       MonoidHom.ext_iff, mul_apply, pow_apply,
-      div_apply, eq_div_iff_mul_eq']
-    rfl
+      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, div_apply, eq_div_iff_mul_eq']
   simp_rw [heq]
   exact (χ' / χ).existsUnique_pow_eq_of_mem_principalUnitGroup hn hdiv
 
