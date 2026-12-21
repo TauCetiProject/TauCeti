@@ -265,9 +265,9 @@ compatible-pair pullback along the quotient homomorphism `G → G ⧸ U` and the
 `M^U → M`. -/
 theorem continuousFiniteQuotientComparisonApp_eq_map (U : OpenNormalSubgroup G) (n : ℕ) :
     continuousFiniteQuotientComparisonApp G M U n =
-      _root_.ContinuousCohomology.resMap (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup)
+      _root_.ContinuousCohomology.resMap (QuotientTopGroup.mk U.toSubgroup)
         (ofDiscreteModulePair
-          (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup : G →* G ⧸ U.toSubgroup)
+          (QuotientTopGroup.mk U.toSubgroup : G →* G ⧸ U.toSubgroup)
           (FixedPoints.addSubgroup U.toSubgroup M).subtype.toIntLinearMap
           U.toSubgroup.fixedPoints_subtype_quotientMk_smul) n :=
   coeffMap_ofDiscreteModuleQuotient_comp_infl G M U.toSubgroup n
@@ -290,13 +290,13 @@ theorem continuousFiniteQuotientTransition_comp_comparisonApp (hVU : V ≤ U) (n
   intro m
   -- `change`: the same definitional composition as in `continuousFiniteQuotientPair_comp`.
   change (ofDiscreteModulePair
-      (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup : G →* G ⧸ V.toSubgroup)
+      (QuotientTopGroup.mk V.toSubgroup : G →* G ⧸ V.toSubgroup)
       (FixedPoints.addSubgroup V.toSubgroup M).subtype.toIntLinearMap
       V.toSubgroup.fixedPoints_subtype_quotientMk_smul).hom
       ((continuousFiniteQuotientPair G M hVU).hom m) = (m : M)
   rw [continuousFiniteQuotientPair_hom_apply (G := G) (M := M) hVU m,
     ofDiscreteModulePair_hom_apply
-      (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup : G →* G ⧸ V.toSubgroup)
+      (QuotientTopGroup.mk V.toSubgroup : G →* G ⧸ V.toSubgroup)
       (FixedPoints.addSubgroup V.toSubgroup M).subtype.toIntLinearMap
       V.toSubgroup.fixedPoints_subtype_quotientMk_smul (fixedPointsInclusion hVU m)]
   exact coe_fixedPointsInclusion hVU m

@@ -77,8 +77,11 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
   (`Matrix.lagrangianChart_mul_mul_transpose`).
 * `Matrix.realImage_one_add_I_smul_eq_lagrangianChart_inv`: the graph `{x + i A x}` of an
   invertible real matrix `A` is the chart subspace of `A⁻¹`.
+* `Matrix.realImage_fromBlocks_diagonal`: the image of the real points under a block-diagonal
+  matrix is the direct sum of their images under the blocks.
 * `Matrix.lagrangianChart_fromBlocks_diagonal`: the chart subspace of a block-diagonal matrix is the
-  direct sum of the chart subspaces of its blocks.
+  direct sum of the chart subspaces of its blocks, as its matrix `S + i` is block diagonal
+  (`Matrix.lagrangianChartFrame_fromBlocks_diagonal`).
 * `Matrix.complexFrame`: the real linear map `x ↦ X x + i Y x` from `ℝⁿ` to `ℂⁿ` of two real
   matrices, on which `Im ⟪·, ·⟫` reads `⟨X u, Y' u'⟩ - ⟨Y u, X' u'⟩`
   (`Matrix.im_inner_complexFrame`). The frame `x ↦ X x + i Y x` sends exactly the kernel of `Y`
@@ -756,6 +759,41 @@ section Sum
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
+/-- **The real image of a block-diagonal matrix is the product of the real images.** Under the
+splitting `ℂ^{n ⊕ m} ≃ ℂⁿ × ℂᵐ`, the image of `ℝ^{n ⊕ m}` under the block-diagonal matrix with
+blocks `A` and `B` is the product of the images of `ℝⁿ` under `A` and of `ℝᵐ` under `B`. -/
+theorem realImage_fromBlocks_diagonal (A : Matrix n n ℂ) (B : Matrix m m ℂ) :
+    (fromBlocks A 0 0 B).realImage =
+      (A.realImage.prod B.realImage).map
+        (((EuclideanSpace.sumEquivProd (𝕜 := ℂ) (ι := n) (κ := m)).symm.toLinearEquiv :
+          (EuclideanSpace ℂ n × EuclideanSpace ℂ m) →ₗ[ℂ] EuclideanSpace ℂ (n ⊕ m)).restrictScalars
+            ℝ) := by
+  ext v
+  simp only [Submodule.mem_map, Submodule.mem_prod, mem_realImage_iff_exists_mulVec]
+  constructor
+  · rintro ⟨x, rfl⟩
+    refine ⟨EuclideanSpace.sumEquivProd (WithLp.toLp 2 (fromBlocks A 0 0 B *ᵥ fun k ↦ (x k : ℂ))),
+      ⟨⟨fun i ↦ x (.inl i), ?_⟩, ⟨fun i ↦ x (.inr i), ?_⟩⟩,
+      EuclideanSpace.sumEquivProd.symm_apply_apply _⟩
+    · ext i
+      simp [fromBlocks_mulVec, Function.comp_def]
+    · ext i
+      simp [fromBlocks_mulVec, Function.comp_def]
+  · rintro ⟨w, ⟨⟨x₁, hx₁⟩, ⟨x₂, hx₂⟩⟩, rfl⟩
+    refine ⟨Sum.elim x₁ x₂, ?_⟩
+    ext (i | i)
+    · simp [fromBlocks_mulVec, Function.comp_def, ← hx₁]
+    · simp [fromBlocks_mulVec, Function.comp_def, ← hx₂]
+
+omit [Fintype n] [Fintype m] in
+/-- The matrix `S + i` of a block-diagonal real matrix is block diagonal, with blocks the
+matrices `S + i` and `T + i` of its blocks. -/
+theorem lagrangianChartFrame_fromBlocks_diagonal (S : Matrix n n ℝ) (T : Matrix m m ℝ) :
+    (fromBlocks S 0 0 T).lagrangianChartFrame =
+      fromBlocks S.lagrangianChartFrame 0 0 T.lagrangianChartFrame := by
+  simp [lagrangianChartFrame_def, fromBlocks_map, ← fromBlocks_one, fromBlocks_smul,
+    fromBlocks_add]
+
 /-- **The chart of a block-diagonal matrix is the direct sum of the charts.** Under the splitting
 `ℂ^{n ⊕ m} ≃ ℂⁿ × ℂᵐ`, the subspace `{S y + i y}` of the block-diagonal matrix with blocks `S`
 and `T` is the product of the subspaces of `S` and of `T`. -/
@@ -765,17 +803,8 @@ theorem lagrangianChart_fromBlocks_diagonal (S : Matrix n n ℝ) (T : Matrix m m
         (((EuclideanSpace.sumEquivProd (𝕜 := ℂ) (ι := n) (κ := m)).symm.toLinearEquiv :
           (EuclideanSpace ℂ n × EuclideanSpace ℂ m) →ₗ[ℂ] EuclideanSpace ℂ (n ⊕ m)).restrictScalars
             ℝ) := by
-  ext v
-  simp only [Submodule.mem_map, Submodule.mem_prod, mem_lagrangianChart]
-  constructor
-  · intro hv
-    refine ⟨EuclideanSpace.sumEquivProd v, ⟨fun i ↦ ?_, fun i ↦ ?_⟩,
-      EuclideanSpace.sumEquivProd.symm_apply_apply v⟩
-    · simpa [Fintype.sum_sum_type] using hv (.inl i)
-    · simpa [Fintype.sum_sum_type] using hv (.inr i)
-  · rintro ⟨w, ⟨h₁, h₂⟩, rfl⟩ (i | i)
-    · simpa [Fintype.sum_sum_type] using h₁ i
-    · simpa [Fintype.sum_sum_type] using h₂ i
+  rw [lagrangianChart_def, lagrangianChartFrame_fromBlocks_diagonal, realImage_fromBlocks_diagonal,
+    lagrangianChart_def, lagrangianChart_def]
 
 end Sum
 

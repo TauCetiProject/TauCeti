@@ -215,10 +215,7 @@ private noncomputable def morseDirectCochainParametrizedCocycleId
     (loopChainOpReversal Y y₀ R)).copy (barraudCorneaCochainCocycle_def ..).symm
     -- After the rewrites, the Barraud–Cornea cocycles for `id ∘ θ` and `θ` agree by definition.
     (by rw [loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def]; rfl)
-    (fun z x ↦ by
-      simp only [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, map_zsmul_unit,
-        loopChainOpReversal_op]
-      exact (morseDirectCochainCocycle_ν ..).symm)
+    (fun z x ↦ congr_fun₂ (morseDirectCochainCocycle_ν_eq_map_transpose ..).symm z x)
     (fun z x ↦ by
       -- The identity cocycle is read from the Barraud–Cornea cocycle for `θ`, which the one for
       -- `id ∘ θ` is by definition.

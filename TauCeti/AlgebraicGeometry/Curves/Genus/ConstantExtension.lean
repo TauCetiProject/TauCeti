@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.SerreDuality
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Genus.Change
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
-import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 
 /-!
 # The genus of a smooth curve under every constant field extension

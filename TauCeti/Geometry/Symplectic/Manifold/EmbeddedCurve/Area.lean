@@ -67,7 +67,10 @@ relation and every set of candidate embedded images:
   `TauCeti.embeddedCurveConfigurations_eq_empty_of_isOfFinAddOrder`), so its count vanishes
   (`TauCeti.configurationCount_embeddedCurveClass_eq_zero_of_isOfFinAddOrder`). A torsion class is
   not identified with the zero class here: its real periods vanish, but the empty configuration
-  lies only in class `0`.
+  lies only in class `0`;
+* a class `A` with a multiple `m • A`, `m : ℤ`, that is the class of an embedded image is not
+  torsion: the multiples `n • A`, `n : ℕ`, are pairwise distinct
+  (`TauCeti.SmoothTwoForm.Tames.injective_nsmul_of_embeddedCurveClass_eq_zsmul`).
 
 ## References
 
@@ -233,6 +236,18 @@ theorem exists_addMonoidHom_forall_pos_embeddedCurveClass (hσ : SmoothTwoForm.T
   · rw [areaHom_apply, hA, neg_zero]
   · rw [areaHom_apply, neg_pos]
     exact closedFormHomologyPeriod_embeddedCurveClass_neg hσ hS
+
+/-- **A class with a multiple carrying an embedded curve is not torsion.** If a closed two-form
+`σ` tames `J` and `m • A`, `m : ℤ`, is the class of an embedded pseudoholomorphic image, then the
+multiples `n • A`, `n : ℕ`, are pairwise distinct. -/
+theorem SmoothTwoForm.Tames.injective_nsmul_of_embeddedCurveClass_eq_zsmul
+    (hσ : SmoothTwoForm.Tames σ.val J) {S : Set X} (hS : IsEmbeddedPseudoholomorphicImage J S)
+    {m : ℤ} (hcls : embeddedCurveClass J S = m • A) :
+    Function.Injective fun n : ℕ ↦ n • A := by
+  obtain ⟨area, -, hpos⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass hσ
+  -- A torsion class has area zero, while the class of `S` has positive area.
+  refine injective_nsmul_iff_not_isOfFinAddOrder.2 fun h ↦ (hpos S hS).ne' ?_
+  rw [hcls, map_zsmul, (area.isOfFinAddOrder h).eq_zero', smul_zero]
 
 /-- **The empty configuration is the only one in class zero.** If a closed two-form tames `J`, a
 configuration of embedded pseudoholomorphic images, for any compatibility relation, in class `0`
