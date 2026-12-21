@@ -339,7 +339,7 @@ theorem hasStandardKernel_rieszTransform_real_iff (v : ℝ) {C : ℝ≥0} :
     intro x y y'
     norm_num [Real.dist_eq]
   refine ⟨fun h ↦ le_of_forall_norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub_le v
-    fun x y y' hy ↦ ?_, fun hC ↦ ⟨one_pos, fun x y _ ↦ ?_, fun x y y' hy ↦ ?_,
+    fun x y y' hy ↦ ?_, fun hC ↦ ⟨⟨one_pos, fun x y _ ↦ ?_, fun x y y' hy ↦ ?_⟩,
       (hasStandardKernel_rieszTransform (F := F) v).ae_apply_eq_integral⟩⟩
   · rw [← hdim]
     exact h.norm_sub_add_norm_sub_le x y y' (by rwa [Real.dist_eq, Real.dist_eq])
