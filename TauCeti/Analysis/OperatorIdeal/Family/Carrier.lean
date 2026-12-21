@@ -26,6 +26,9 @@ This holds as soon as every gauge is lower semicontinuous for the operator-norm 
 * `TauCeti.OperatorIdealFamily.comp_left_mem_finiteSubmodule`,
   `TauCeti.OperatorIdealFamily.comp_right_mem_finiteSubmodule`: the ideal is stable under
   composition.
+* `TauCeti.OperatorIdealFamily.compLeft`,
+  `TauCeti.OperatorIdealFamily.toContinuousLinearMap_compLeft` and
+  `TauCeti.OperatorIdealFamily.norm_compLeft_le`: bounded postcomposition on the normed carriers.
 * `TauCeti.OperatorIdealFamily.mul_left_mem_finiteSubmodule`,
   `TauCeti.OperatorIdealFamily.mul_right_mem_finiteSubmodule`: on a single Hilbert space, the
   ideal is a two-sided ideal of the bounded operators.
@@ -76,6 +79,33 @@ theorem comp_left_mem_finiteSubmodule {G : Type w}
     L ∘L A ∈ (Φ.operatorGauge E G).finiteSubmodule := by
   simp only [OperatorGauge.mem_finiteSubmodule, operatorGauge_apply] at hA ⊢
   exact (Φ.gauge_comp_left_le L A).trans_lt (ENNReal.mul_lt_top eNorm_lt_top hA)
+
+section CompLeft
+
+variable (Φ) {G : Type w} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G] [CompleteSpace G]
+
+/-- Postcomposition by a bounded operator on the normed carriers of an operator ideal. -/
+noncomputable def compLeft (L : F →L[𝕜] G) :
+    (Φ.operatorGauge E F).Carrier →L[𝕜] (Φ.operatorGauge E G).Carrier :=
+  let f := (ContinuousLinearMap.compL 𝕜 E F G L ∘L OperatorGauge.Carrier.toContinuousLinearMapL
+    (Φ.operatorGauge E F)).toLinearMap.liftOperatorGaugeCarrier
+    (g := Φ.operatorGauge E G) fun A ↦ by
+      simpa using comp_left_mem_finiteSubmodule L A.mem_finiteSubmodule
+  f.mkContinuous ‖L‖ fun A ↦ by
+    rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_mul (norm_nonneg L)]
+    simpa [f, ofReal_norm] using Φ.gauge_comp_left_le L A.toContinuousLinearMap
+
+@[simp] theorem toContinuousLinearMap_compLeft (L : F →L[𝕜] G)
+    (A : (Φ.operatorGauge E F).Carrier) :
+    (Φ.compLeft L A).toContinuousLinearMap = L ∘L A.toContinuousLinearMap := by
+  simp [compLeft, LinearMap.mkContinuous_apply]
+
+theorem norm_compLeft_le (L : F →L[𝕜] G) :
+    ‖Φ.compLeft (E := E) L‖ ≤ ‖L‖ := by
+  unfold compLeft
+  exact LinearMap.mkContinuous_norm_le _ (norm_nonneg _) _
+
+end CompLeft
 
 /-- The ideal of a family is stable under composition on the right with a bounded operator. -/
 theorem comp_right_mem_finiteSubmodule {H : Type v}

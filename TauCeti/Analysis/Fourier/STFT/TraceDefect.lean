@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.Berezin
 public import TauCeti.Analysis.Fourier.STFT.Concentration
-public import TauCeti.Topology.Algebra.InfiniteSum.Card
+import TauCeti.Topology.Algebra.InfiniteSum.Order
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Trace defect and transition eigenvalues
@@ -45,12 +46,9 @@ over the region. -/
 theorem trace_comp_concentration (g : H) (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞)
     (T : H →L[ℂ] H) :
     (T ∘L concentration g hΩ).trace = ∫ z in Ω, berezin g T z := by
-  rw [concentration_eq_localizationL1 g hΩ hfin, trace_comp_localizationL1,
-    ← integral_indicator hΩ]
-  apply integral_congr_ae
-  filter_upwards [indicatorConstLp_coeFn (p := 1) (hs := hΩ) (hμs := hfin) (c := (1 : ℂ))]
-    with z hz
-  by_cases h : z ∈ Ω <;> simp [h, hz]
+  rw [concentration_eq_localizationL1 g hΩ hfin, trace_comp_localizationL1]
+  simpa only [smul_eq_mul, berezin_apply] using
+    integral_indicatorConstLp_one_smul (𝕜 := ℂ) (p := 1) (f := ⇑(berezin g T)) hΩ hfin
 
 /-- The second trace is the integral of the Berezin transform of the operator itself. -/
 theorem trace_concentration_sq (g : H) (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞) :
@@ -83,15 +81,13 @@ theorem hasSum_concentration_defect (hΩ : MeasurableSet Ω) (hfin : volume Ω �
     (he : ∀ i, concentration g hΩ (b i) = (μ i : ℂ) • b i) :
     HasSum (fun i ↦ μ i * (1 - μ i)) (concentration g hΩ - concentration g hΩ ^ 2).trace.re := by
   have ht := concentration_mem_traceClass g hΩ hfin
-  have hd := ContinuousLinearMap.hasSum_inner_apply_trace b
-    (Submodule.sub_mem _ ht (mul_left_mem_finiteSubmodule (concentration g hΩ) ht))
   rw [sq]
   have hi (i : ι) :
       (concentration g hΩ - concentration g hΩ * concentration g hΩ) (b i) =
         ((μ i * (1 - μ i) : ℝ) : ℂ) • b i := by
     simp [ContinuousLinearMap.mul_def, he, -Complex.coe_smul, mul_smul, mul_sub, sub_smul]
-  simp_rw [hi, inner_smul_right] at hd
-  simpa [inner_self_eq_norm_sq_to_K, b.orthonormal.norm_eq_one] using Complex.hasSum_re hd
+  exact ContinuousLinearMap.hasSum_eigenvalues_re_trace b
+    (Submodule.sub_mem _ ht (mul_left_mem_finiteSubmodule (concentration g hΩ) ht)) hi
 
 /-- Count transition eigenvalues by basis index, so repeated eigenvalues count
 with multiplicity. For `δ = 1/2` this bounds the multiplicity of `1/2` by four

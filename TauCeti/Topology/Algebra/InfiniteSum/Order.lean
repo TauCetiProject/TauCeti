@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
+public import Mathlib.Topology.Algebra.Order.Field
+import TauCeti.Topology.Order.DecreasingRearrangement
 
 /-!
 # Order lemmas for infinite sums and products
@@ -25,12 +28,29 @@ positive), and with the bound of a factor (or summand) that is at most each of `
   `f j ^ (#s + 1) ≤ ∏' i, f i` (or `(#s + 1) • f j ≤ ∑' i, f i`) when the factors off `s` and
   `j` are at least `1` (or nonnegative). For a nonnegative summable family this bounds `n + 1`
   times a summand off a set of `n` largest summands by the sum.
+* `HasSum.finite_and_ncard_le_of_le`: a set of summands bounded below by a positive constant
+  has cardinality at most the sum divided by that constant if the remaining terms are nonnegative.
 * `HasSum.sum_indicator_compl_lt`: if a finite set `s` carries all but `η` of a sum whose
   summands off `s` are nonnegative, then the summands off `s` add up to less than `η` on every
   finite set.
 -/
 
 public section
+
+/-- A positive lower bound on a set of summands bounds its cardinality, provided the
+remaining summands are nonnegative. -/
+theorem HasSum.finite_and_ncard_le_of_le {ι K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [TopologicalSpace K] [OrderTopology K]
+    {f : ι → K} {a c : K} {s : Set ι} (hf : HasSum f a) (hc : 0 < c)
+    (hs : ∀ i ∈ s, c ≤ f i) (h : ∀ i ∉ s, 0 ≤ f i) :
+    s.Finite ∧ (s.ncard : K) ≤ a / c := by
+  have hfin : s.Finite :=
+    (TauCeti.finite_setOf_le_of_tendsto_cofinite_zero hf.summable.tendsto_cofinite_zero hc).subset
+      fun i hi ↦ hs i hi
+  refine ⟨hfin, (le_div_iff₀ hc).mpr ?_⟩
+  rw [Set.ncard_eq_toFinset_card s hfin, ← nsmul_eq_mul]
+  exact (hfin.toFinset.card_nsmul_le_sum f c fun i hi ↦ hs i (by simpa using hi)).trans
+    (sum_le_hasSum _ (fun i hi ↦ h i (by simpa using hi)) hf)
 
 /-- In a linearly ordered commutative monoid with closed downward rays and left-monotone
 multiplication, an infinite product strictly greater than `1` along a nontrivial summation filter

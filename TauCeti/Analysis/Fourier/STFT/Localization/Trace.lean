@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.STFT.Localization.Basic
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.RankOne
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
-import TauCeti.Analysis.OperatorIdeal.Family.Composition
 import TauCeti.MeasureTheory.Function.L1Space.RepresentableOperator
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
