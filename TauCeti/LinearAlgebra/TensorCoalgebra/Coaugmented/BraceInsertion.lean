@@ -24,7 +24,8 @@ half being twisted by the twist parameters of the operations that pass it.  For 
 this is the co-Leibniz rule, so inserting one operation is its graded Taylor expansion.
 
 The multi-brace built from these insertions is in
-`TauCeti.LinearAlgebra.TensorCoalgebra.MultiBrace`.
+`TauCeti.LinearAlgebra.TensorCoalgebra.MultiBrace.Basic`, and the composition of two insertions,
+which gives the brace relation, is in `TauCeti.LinearAlgebra.TensorCoalgebra.MultiBrace.Relation`.
 
 ## Main definitions
 

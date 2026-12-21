@@ -56,8 +56,9 @@ constraint `d ≤ c` as an explicit `if`.  Coassociativity is then `Finset.sum_c
   `TauCeti.TensorWords.deconcatenation_natural` and `TauCeti.TensorWords.counit_comp_map`: the
   letterwise maps are homomorphisms, and deconcatenation and the counit are natural with respect to
   them.
-* `TauCeti.TensorWords.map_comp_reducedInclusion`: on the words of positive length a letterwise map
-  is the inclusion of the corresponding reduced one.
+* `TauCeti.TensorWords.map_comp_reducedInclusion` and
+  `TauCeti.TensorWords.reducedProjection_comp_map`: on the words of positive length a letterwise
+  map is the corresponding reduced one.
 
 ## References
 
@@ -996,6 +997,18 @@ theorem map_comp_reducedInclusion (f : M →ₗ[R] N) :
   refine ReducedTensorWords.linearMap_ext R M fun n z => ?_
   simp only [LinearMap.coe_comp, Function.comp_apply, reducedInclusion_of, map_of,
     ReducedTensorWords.map_of]
+
+/-- Projecting onto the words of positive length commutes with letterwise maps: the projection of
+the image of a word is the reduced letterwise map of its projection. -/
+theorem reducedProjection_comp_map (f : M →ₗ[R] N) :
+    reducedProjection R N ∘ₗ map f =
+      ReducedTensorWords.map (R := R) f ∘ₗ reducedProjection R M := by
+  refine LinearMap.ext fun w ↦ ?_
+  conv_lhs => rw [← reducedInclusion_reducedProjection_add_algebraMap_counit R M w]
+  simp only [Algebra.algebraMap_eq_smul_one, LinearMap.comp_apply, map_add, map_smul, map_one,
+    reducedProjection_one, smul_zero, add_zero]
+  rw [← LinearMap.comp_apply (map f), map_comp_reducedInclusion, LinearMap.comp_apply,
+    reducedProjection_reducedInclusion]
 
 end Map
 

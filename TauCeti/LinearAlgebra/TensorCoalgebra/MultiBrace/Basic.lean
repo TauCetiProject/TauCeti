@@ -20,7 +20,9 @@ the Koszul sign of passing the inputs before its block.  For one operation it is
 
 The insertions themselves are the endomorphism of words `TauCeti.TensorWords.braceInsertion G L`
 of `TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.BraceInsertion`; inserting one operation is
-its graded Taylor expansion, which identifies the one-operation multi-brace with the brace.
+its graded Taylor expansion, which identifies the one-operation multi-brace with the brace.  The
+brace relation, expressing a multi-brace of a multi-brace as a signed sum of multi-braces, is in
+`TauCeti.LinearAlgebra.TensorCoalgebra.MultiBrace.Relation`.
 
 ## Main definitions
 
