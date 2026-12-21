@@ -376,8 +376,8 @@ theorem iSup_irreducibleComponentOpen_eq_top {Z : Scheme.{u}} [IsLocallyNoetheri
     (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x))) :
     ⨆ c, irreducibleComponentOpen hStalks c = ⊤ :=
   eq_top_iff.mpr fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
-    ⟨⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩,
-      (mem_irreducibleComponentOpen _ _).mpr mem_irreducibleComponent⟩
+    ⟨irreducibleComponentOf x, (mem_irreducibleComponentOpen hStalks _).mpr
+      (mem_irreducibleComponentOf x)⟩
 
 /-- Distinct component opens are disjoint because each stalk has a unique minimal prime. -/
 theorem pairwise_disjoint_irreducibleComponentOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
