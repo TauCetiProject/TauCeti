@@ -421,7 +421,8 @@ theorem stalkIdeal_comap {Y : Scheme.{u}} (I : Y.IdealSheafData) (g : X ⟶ Y) (
 
 /-- Equality of stalk ideals can be checked after pullback along a morphism that induces
 a stalk isomorphism at the given point. -/
-theorem stalkIdeal_eq_of_comap_stalkIdeal_eq {U Y : Scheme.{u}}
+theorem _root_.AlgebraicGeometry.Scheme.Hom.stalkIdeal_eq_of_stalkIdeal_comap_eq
+    {U Y : Scheme.{u}}
     (j : U ⟶ Y) (q : U) [IsIso (j.stalkMap q)] {K : Y.IdealSheafData}
     {L : Ideal (Y.presheaf.stalk (j q))}
     (h : (K.comap j).stalkIdeal q = L.map (j.stalkMap q).hom) :

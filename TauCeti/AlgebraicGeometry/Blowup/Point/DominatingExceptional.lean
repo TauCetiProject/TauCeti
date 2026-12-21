@@ -369,7 +369,7 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
       ← vanishingIdeal_closure_singleton_eq_ofIdealTop]
     exact stalkIdeal_vanishingIdeal_closure_singleton_self (c.Q 0)
   rw [← hηeq]
-  apply stalkIdeal_eq_of_comap_stalkIdeal_eq (c.j 0) (c.Q 0)
+  apply (c.j 0).stalkIdeal_eq_of_stalkIdeal_comap_eq (c.Q 0)
   rw [hst]
   simpa only [RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom, asIso_hom]
     using (IsLocalRing.map_ringEquiv_maximalIdeal
@@ -405,7 +405,7 @@ theorem stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint
     R hU (c₀.hI 0) (c₀.hreg 0)
   rw [hcm, Nat.add_sub_cancel, ← hηeq]
   have hst := congrArg (fun K : (Spec (.of (c₀.B 0))).IdealSheafData ↦ K.stalkIdeal (c₀.Q 0)) hchart
-  apply stalkIdeal_eq_of_comap_stalkIdeal_eq (c₀.j 0) (c₀.Q 0)
+  apply (c₀.j 0).stalkIdeal_eq_of_stalkIdeal_comap_eq (c₀.Q 0)
   exact hst.trans (stalkIdeal_comap _ (c₀.j 0) (c₀.Q 0))
 
 /-- **The ramification order at `η_Z` is `c - 1`.** Under the hypotheses of
