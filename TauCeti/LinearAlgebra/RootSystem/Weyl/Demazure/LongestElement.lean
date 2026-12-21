@@ -47,6 +47,14 @@ The longest element is described by the property used, that every simple reflect
 descent; a reduced word with this property exists
 (`RootPairing.exists_isReduced_forall_isLeftDescent`).
 
+Since `Δ` is not a zero divisor, `D_{w₀}(e^λ)` is the unique element of `ℤ[M]` whose product with
+`Δ` is `∑_w sgn(w) e^{w ⬝ λ}`. This element is the **Weyl character** `χ(λ)` of the weight `λ`
+(`RootPairing.weylCharacter`), defined for every weight of the root datum, dominant or not.
+
+## Main definitions
+
+* `RootPairing.weylCharacter`: the Weyl character `χ(λ) = D_{w₀}(e^λ)`.
+
 ## Main results
 
 * `RootPairing.dotAlternatization_demazureOperator`: `J(Dᵢ f) = J(f)`.
@@ -56,6 +64,12 @@ descent; a reduced word with this property exists
 * `RootPairing.weylDenominator_mul_prod_map_demazureOperator`: **Demazure's formula**
   `Δ · D_{w₀}(f) = J(f)`, and `RootPairing.weylDenominator_mul_prod_map_demazureOperator_single`,
   its value on `e^λ`.
+* `RootPairing.weylDenominator_mul_weylCharacter` and `RootPairing.eq_weylCharacter_iff`: **Weyl's
+  character formula** `Δ · χ(λ) = ∑_w sgn(w) e^{w ⬝ λ}`, which characterizes `χ(λ)`.
+* `RootPairing.weylCharacter_eq_prod_map_demazureOperator`: `χ(λ) = D_{w₀}(e^λ)` along every
+  reduced word of `w₀`.
+* `RootPairing.weylCharacter_add_of_mem_corootKer`: `χ(λ + z) = e^z χ(λ)` for a weight `z` killed by
+  every coroot.
 
 ## References
 
@@ -156,5 +170,75 @@ theorem weylDenominator_mul_prod_map_demazureOperator_single {ω : List b.suppor
       ∑ w : P.weylGroup, (weylSign P b w : ℤ) •
         single (w • lam - ∑ i ∈ inversionsFinset P b w⁻¹, P.root i) 1 := by
   rw [weylDenominator_mul_prod_map_demazureOperator P b hω hdesc, dotAlternatization_single]
+
+/-! ### The Weyl character -/
+
+/-- **The Weyl character** `χ(λ) = D_{w₀}(e^λ)` of a weight `λ`: the product of the Demazure
+operators along a reduced word of the longest element `w₀`, applied to `e^λ`. It is the unique
+element of `ℤ[M]` whose product with the Weyl denominator is the alternating sum
+`∑_{w ∈ W} sgn(w) e^{w ⬝ λ}` over the dot orbit of `λ`
+(`RootPairing.weylDenominator_mul_weylCharacter`, `RootPairing.eq_weylCharacter_iff`), so it does
+not depend on the reduced word (`RootPairing.weylCharacter_eq_prod_map_demazureOperator`). It is
+defined for every weight, dominant or not. -/
+def weylCharacter (lam : M) : AddMonoidAlgebra ℤ M :=
+  ((P.exists_isReduced_forall_isLeftDescent b).choose.map
+    fun m : b.support ↦ P.demazureOperator m).prod (single lam 1)
+
+/-- **Weyl's character formula for a root datum**: `Δ · χ(λ) = ∑_{w ∈ W} sgn(w) e^{w ⬝ λ}`, the dot
+alternatization of `e^λ`. -/
+theorem weylDenominator_mul_weylCharacter (lam : M) :
+    weylDenominator P b * weylCharacter P b lam = dotAlternatization P b (single lam 1) :=
+  weylDenominator_mul_prod_map_demazureOperator P b
+    (P.exists_isReduced_forall_isLeftDescent b).choose_spec.1
+    (P.exists_isReduced_forall_isLeftDescent b).choose_spec.2 _
+
+/-- **The Weyl character is characterized by the character formula**: an element `f` of `ℤ[M]` is
+`χ(λ)` exactly when `Δ · f = ∑_{w ∈ W} sgn(w) e^{w ⬝ λ}`, because `Δ` is not a zero divisor. -/
+theorem eq_weylCharacter_iff {f : AddMonoidAlgebra ℤ M} {lam : M} :
+    f = weylCharacter P b lam ↔ weylDenominator P b * f = dotAlternatization P b (single lam 1) :=
+  ⟨fun h ↦ h ▸ weylDenominator_mul_weylCharacter P b lam, fun h ↦
+    (isRegular_weylDenominator P b).left (h.trans (weylDenominator_mul_weylCharacter P b lam).symm)⟩
+
+omit [Fintype P.weylGroup] in
+/-- **The Weyl character along any reduced word**: for every reduced word `ω` of the longest
+element, `χ(λ) = D_{w₀}(e^λ)` with `D_{w₀}` the product of the Demazure operators along `ω`. -/
+theorem weylCharacter_eq_prod_map_demazureOperator {ω : List b.support}
+    (hω : (weylCoxeterSystem P b).IsReduced ω)
+    (hdesc : ∀ i, (weylCoxeterSystem P b).IsLeftDescent ((weylCoxeterSystem P b).wordProd ω) i)
+    (lam : M) :
+    weylCharacter P b lam =
+      (ω.map fun m : b.support ↦ P.demazureOperator m).prod (single lam 1) :=
+  have := P.finite_weylGroup_of_base b
+  let _ := Fintype.ofFinite P.weylGroup
+  ((eq_weylCharacter_iff P b).mpr
+    (weylDenominator_mul_prod_map_demazureOperator P b hω hdesc _)).symm
+
+omit [Fintype P.weylGroup] in
+/-- The Weyl character of the zero weight is `1`: `Δ · 1 = J(1)` is the Weyl denominator
+identity. -/
+@[simp]
+theorem weylCharacter_zero : weylCharacter P b 0 = 1 := by
+  have := P.finite_weylGroup_of_base b
+  let _ := Fintype.ofFinite P.weylGroup
+  refine ((eq_weylCharacter_iff P b).mpr ?_).symm
+  rw [mul_one, ← one_def, dotAlternatization_one]
+
+omit [Fintype P.weylGroup] in
+/-- **Translating by a central weight multiplies the Weyl character by it**:
+`χ(λ + z) = e^z χ(λ)` for a weight `z` killed by every coroot, which the Weyl group fixes. -/
+theorem weylCharacter_add_of_mem_corootKer {z : M} (hz : z ∈ P.corootKer) (lam : M) :
+    weylCharacter P b (lam + z) = single z 1 * weylCharacter P b lam := by
+  have := P.finite_weylGroup_of_base b
+  let _ := Fintype.ofFinite P.weylGroup
+  have hinv : IsWeylInvariant P (single z (1 : ℤ)) := by
+    classical
+    refine (isWeylInvariant_iff P _).mpr fun w x ↦ ?_
+    have hw : w • x = z ↔ x = z := by
+      conv_lhs => rw [← weylGroup_smul_eq_self_of_mem_corootKer hz w]
+      exact (MulAction.injective w).eq_iff
+    simp only [coeff_single, Finsupp.single_apply, hw]
+  refine ((eq_weylCharacter_iff P b).mpr ?_).symm
+  rw [mul_left_comm, weylDenominator_mul_weylCharacter,
+    ← dotAlternatization_mul_of_isWeylInvariant P b hinv, single_mul_single, one_mul, add_comm]
 
 end RootPairing
