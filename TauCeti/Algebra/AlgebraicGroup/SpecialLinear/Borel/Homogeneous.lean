@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Homogeneous
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Iso
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
 
 /-!
 # Classification of proper homogeneous `SL₂`-schemes
@@ -39,7 +41,7 @@ All declarations below are in the `TauCeti.SpecialLinear.Borel` namespace.
   the stabilizer of `x` is `SL₂` or a conjugate of `B`.
 * `isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine`: `X` is proper exactly when it is
   the point or equivariantly isomorphic to the projective line.
-* `not_isIso_of_nonempty_iso_projectiveLine`: the two cases exclude each other.
+* `not_isIso_of_nonempty_iso_projectiveLine`: the two cases exclude each other, over any field.
 * `isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine_of_charZero`: the classification in
   characteristic zero, with no smoothness hypothesis.
 
@@ -129,15 +131,13 @@ theorem isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine
             (Spec (CommRingCat.of k))) e.hom := by
   rw [isProper_iff_stabilizerHopfIdeal_eq_bot_or_exists_conjugate_eq x htrans hsmooth,
     exists_iso_isModHom_projectiveLine_iff_exists_conjugate_eq x htrans]
-  refine or_congr ⟨fun h ↦ ?_, fun h ↦ ?_⟩ Iff.rfl
-  · let : IsReduced (X.asOver (Spec (CommRingCat.of k))).left := inferInstanceAs (IsReduced X)
-    exact CommHopfAlgCat.isIso_hom_of_stabilizerHopfIdeal_eq_bot _ x htrans h
-  · have : IsIso (X.asOver (Spec (CommRingCat.of k))).hom := h
-    exact CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_of_isIso_hom _ x
+  let : IsReduced (X.asOver (Spec (CommRingCat.of k))).left := inferInstanceAs (IsReduced X)
+  exact or_congr (CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_iff_isIso_hom _ x htrans) Iff.rfl
 
-omit htrans in
+omit [IsAlgClosed k] htrans in
 /-- A scheme isomorphic over the base to the projective line is not the base point.
-No action or homogeneity assumptions on the scheme are needed. -/
+This holds over every field, and no action or homogeneity assumptions on the scheme are
+needed. -/
 theorem not_isIso_of_nonempty_iso_projectiveLine
     {Y : Over (Spec (CommRingCat.of k))}
     (h : Nonempty (Y ≅
@@ -150,22 +150,11 @@ theorem not_isIso_of_nonempty_iso_projectiveLine
     change IsIso (Over.mk (SymmetricAlgebra.projToSpec k (Module.Dual k (Fin 2 → k)))).hom
     rw [← Over.w e.inv]
     infer_instance
-  let H := SpecialLinear.coordinateHopfAlgebra k 2
-  let eL := fppfHomogeneousQuotientIsoProjectiveLine k
-  have hmem := (CommHopfAlgCat.mapMulEquiv_comp_representedQuotientProjection_eq_iff
-    H (definingHopfIdeal k) eL (A := CommAlgCat.of k H) (1 : WithConv (H →ₐ[k] H))
-      (WithConv.toConv (AlgHom.id k H))).mp (by
-        ext1
-        rw [← cancel_mono (SymmetricAlgebra.projToSpec k (Module.Dual k (Fin 2 → k)))]
-        exact (Over.w (Spec.mapMulEquiv (1 : WithConv (H →ₐ[k] H)) ≫
-          CommHopfAlgCat.representedQuotientProjection H _ eL)).trans
-            (Over.w (Spec.mapMulEquiv (WithConv.toConv (AlgHom.id k H)) ≫
-              CommHopfAlgCat.representedQuotientProjection H _ eL)).symm)
-  simp only [inv_one, one_mul] at hmem
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker] at hmem
-  exact definingHopfIdeal_ne_bot k
-    ((HopfIdeal.toIdeal_le_ker_iff_of_injective (f := AlgHom.id k H)
-      Function.injective_id).mp hmem)
+  -- Transport along the identification of `k²` with its dual.
+  apply TauCeti.AlgebraicGeometry.projectiveLine.not_isIso_projToSpec k
+  rw [← (Iso.inv_comp_eq _).mpr (Proj.symmetricAlgebraMapIso_hom_projToSpec k
+    (Pi.basisFun k (Fin 2)).toDualEquiv).symm]
+  infer_instance
 
 /-- **The proper homogeneous `SL₂`-schemes in characteristic zero.** Over an algebraically closed
 field of characteristic zero, a reduced homogeneous `SL₂`-scheme is proper exactly when it is the

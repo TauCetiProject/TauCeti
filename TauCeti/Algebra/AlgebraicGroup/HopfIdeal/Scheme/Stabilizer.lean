@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Classification
 public import TauCeti.AlgebraicGeometry.GroupAction.Stabilizer
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # The Hopf ideal of a scheme-theoretic stabilizer
@@ -167,16 +168,13 @@ an isomorphism, so that `X` is the base scheme itself, then every point of `Spec
 the scheme-theoretic stabilizer of `x` is the whole group. -/
 @[simp]
 theorem _root_.CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_of_isIso_hom [IsIso X.hom] :
-    stabilizerHopfIdeal H x = ⊥ := by
-  -- Test the stabilizer condition on the universal point, the identity of `H`.
-  have hmem := (mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x (CommAlgCat.of R H)
-    (WithConv.toConv (AlgHom.id R H))).mpr <| (mem_stabilizerPoints_iff _ x _).mpr <| by
-      ext1
-      rw [← cancel_mono X.hom]
-      simp only [Over.comp_left, Category.assoc, Over.w]
-  rw [mem_quotientPointsSubgroup_iff_toIdeal_le_ker] at hmem
-  exact (HopfIdeal.toIdeal_le_ker_iff_of_injective (f := AlgHom.id R H) Function.injective_id).mp
-    hmem
+    stabilizerHopfIdeal H x = ⊥ :=
+  le_bot_iff.mp <| (HopfIdeal.le_iff_forall_quotientPointsSubgroup_le _ _).mpr fun A g _ ↦
+    (mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x A g).mpr <|
+      (mem_stabilizerPoints_iff _ x _).mpr <| by
+        ext1
+        rw [← cancel_mono X.hom]
+        simp only [Over.comp_left, Category.assoc, Over.w]
 
 end SchemeAction
 

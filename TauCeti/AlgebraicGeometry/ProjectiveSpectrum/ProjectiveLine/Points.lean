@@ -23,6 +23,8 @@ of the projective line and of its base changes. An endomorphism of `ℙ¹_S` ove
 fixes the universal point of the second chart of the special fibre fixes the special fibre.
 Over a domain `R`, identifying `k(ℙ¹_R)` with `R(X)` turns the generic point into the universal
 point `X` of the first chart (`SpecMap_functionFieldEquiv_fromSpecStalk`).
+Over a nontrivial ring, two distinct chart points show that `ℙ¹_R ⟶ Spec R` is not an
+isomorphism (`not_isIso_projToSpec`).
 -/
 
 public section
@@ -224,6 +226,14 @@ lemma polynomialPoint_over (f : R →+* A) (i : Fin 2) (a : A) :
   congr 1
   ext r
   simp
+
+/-- **The projective line is not the base.** Over a nontrivial ring `R`, the structure morphism
+`ℙ¹_R ⟶ Spec R` is not an isomorphism: the chart points `0` and `1` are two distinct sections. -/
+theorem not_isIso_projToSpec [Nontrivial R] : ¬ IsIso (projToSpec R (Fin 2 → R)) := fun _ ↦ by
+  have h : polynomialPoint R (RingHom.id R) 0 0 = polynomialPoint R (RingHom.id R) 0 1 := by
+    rw [← cancel_mono (projToSpec R (Fin 2 → R)), ← over_eq_projToSpec, polynomialPoint_over,
+      polynomialPoint_over]
+  exact zero_ne_one ((polynomialPoint_injective R (RingHom.id R) 0) h)
 
 /-- Polynomial chart points are natural under a homomorphism of target rings. -/
 @[reassoc]
