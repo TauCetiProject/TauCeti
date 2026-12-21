@@ -273,12 +273,16 @@ def gPrimeRevChain : ↥(gPrime (α := Fin n)) ≃* (↥(gPrime (α := Fin n)))�
 @[simp]
 theorem coe_unop_gPrimeRevChain {n : ℕ} (g : ↥(gPrime (α := Fin n))) :
     ((gPrimeRevChain n g).unop : StrandGradingGroup (Fin n)) = (revChain n g).unop := by
-  simp only [gPrimeRevChain, MulEquiv.trans_apply]
-  exact congrArg unop (Subgroup.coe_congrOfMapEq_apply _ _ g)
+  -- The `simps` lemmas of `Subgroup.mopMulEquivOp` remove the passage to the opposite subgroup.
+  -- The remaining goal is `Subgroup.coe_congrOfMapEq_apply`, whose map is the coercion of
+  -- `revChain n` to a homomorphism rather than its `toMonoidHom`, so `simp` cannot use it.
+  simp only [gPrimeRevChain, MulEquiv.trans_apply, Subgroup.mopMulEquivOp_symm_apply, unop_op,
+    Subgroup.equivOp_symm_apply_coe, unop_inj]
+  exact Subgroup.coe_congrOfMapEq_apply _ _ g
 
 @[simp]
 theorem gPrimeRevChain_lambda {n : ℕ} :
-    gPrimeRevChain n ⟨lambda, lambda_mem_gPrime⟩ = op ⟨lambda, lambda_mem_gPrime⟩ :=
+    gPrimeRevChain n lambdaGPrime = op lambdaGPrime :=
   unop_injective <| Subtype.ext <| by simp
 
 end StrandGradingGroup

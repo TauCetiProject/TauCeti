@@ -26,6 +26,9 @@ coset of `g` to `g • f [1]`, so its range is the orbit of `f [1]`. In particul
 `G ⧸ H` commuting with the left action of `G` is determined by where it sends the base coset: if it
 sends `[1]` to `[a]`, it is right multiplication by `a`.
 
+A central element of `H` acts trivially on `G ⧸ H`, since it moves to the right of every
+representative.
+
 Let `r : G →* H` be a surjective group homomorphism and `M` a `G`-module on which the kernel of `r`
 acts trivially. Then `H` acts on `M` by `r g • m = g • m` (`MonoidHom.distribMulActionOfSurjective`,
 assembled by Mathlib's `Function.Surjective.distribMulActionLeft`): the action of `G` descends to
@@ -53,6 +56,9 @@ subgroups carries `L` into `L'`.
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
 * `TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one`: an operator on `G ⧸ H` commuting with the left action
   of `G` and sending `[1]` to `[a]` is right multiplication by `a`.
+* `QuotientGroup.smul_eq_self_of_mem_center`: a central element of `H` acts trivially on
+  `G ⧸ H`, so two elements whose quotient is a central element of `H` act alike
+  (`QuotientGroup.smul_eq_smul_of_mul_inv_mem_center`).
 * `MonoidHom.distribMulActionOfSurjective`: the action of `H` on `M` through a surjection
   `r : G →* H` whose kernel acts trivially, characterised by
   `MonoidHom.smul_distribMulActionOfSurjective`: `r g • m = g • m`.
@@ -160,6 +166,25 @@ theorem smul_mk_eq_mk_mul_of_smul_mk_one {M : Type*} [SMul M (G ⧸ H)] [SMulCom
     MulAction.Quotient.smul_mk, smul_eq_mul]
 
 end TauCeti
+
+namespace QuotientGroup
+
+variable {G : Type*} [Group G] {H : Subgroup G}
+
+/-- A central element of `H` acts trivially on the left cosets `G ⧸ H`: `g x H = x g H = x H`. -/
+theorem smul_eq_self_of_mem_center {g : G} (hH : g ∈ H) (hc : g ∈ Subgroup.center G)
+    (q : G ⧸ H) : g • q = q := by
+  induction q using QuotientGroup.induction_on with | H x => ?_
+  rw [MulAction.Quotient.smul_mk, smul_eq_mul, ← Subgroup.mem_center_iff.1 hc x]
+  exact QuotientGroup.mk_mul_of_mem x hH
+
+/-- Two elements whose quotient `a * b⁻¹` is a central element of `H` act in the same way on the
+left cosets `G ⧸ H`. -/
+theorem smul_eq_smul_of_mul_inv_mem_center {a b : G} (hH : a * b⁻¹ ∈ H)
+    (hc : a * b⁻¹ ∈ Subgroup.center G) (q : G ⧸ H) : a • q = b • q := by
+  rw [← smul_eq_self_of_mem_center hH hc (b • q), smul_smul, inv_mul_cancel_right]
+
+end QuotientGroup
 
 namespace MonoidHom
 

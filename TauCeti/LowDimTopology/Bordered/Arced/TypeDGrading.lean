@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.Arced.Grading
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Opposite.RefinedGrading
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
 # The gradings of the type `D` sides of arced bordered Heegaard diagrams
@@ -195,15 +196,8 @@ theorem mem_arcedTypeDPeriodicGradings_iff {k : K} :
   exact exists_congr fun p ↦ and_congr_right fun _ ↦ ⟨fun h ↦ by rw [h, unop_op],
     fun h ↦ by rw [← h, op_unop]⟩
 
-/-- The images of the pairs `(λᵏ, λ⁻ᵏ)` are periodic gradings of the type `D` sides. -/
-theorem unop_apply_mem_arcedTypeDPeriodicGradings_of_mem_ker
-    {p : ↥(gPrime (α := Fin l)) × ↥(gPrime (α := Fin r))} (hp : p ∈ (append l r).ker) :
-    (Θ p).unop ∈ H.arcedTypeDPeriodicGradings χ Θ x :=
-  (mem_arcedTypeDPeriodicGradings_iff χ Θ).2
-    ⟨p, ker_append_le_arcedPeriodicGradingPairs χ hp, rfl⟩
-
-/-- Pairs differing by a periodic grading on the right have the same image modulo the periodic
-gradings of a type `D` side, which acts on the left. -/
+/-- Pairs `p` and `q = s p` differing by a periodic grading `s ∈ Q(x)`, that is, in the same right
+coset `Q(x) p`, have the same image in `K ⧸ Θ(Q(x))`, because `Θ(q) = Θ(p) Θ(s)`. -/
 theorem mk_unop_apply_eq_of_mul_inv_mem
     {p q : ↥(gPrime (α := Fin l)) × ↥(gPrime (α := Fin r))}
     (h : q * p⁻¹ ∈ H.arcedPeriodicGradingPairs χ x) :
@@ -318,16 +312,15 @@ theorem IsDomainBetween.arcedTypeDGeneratorGrading_eq_smul (hB : H.IsDomainBetwe
       (p := q * p) (by rw [map_mul, hq, hp, hE.domainGrading_add χ hB]),
     map_mul, unop_mul, smul_eq_mul]
 
-/-- The images of the pairs `(λᵏ, λ⁻ᵏ)`, when central, act trivially on the gradings of a type `D`
-side. -/
-theorem unop_apply_smul_eq_of_mem_ker {p : ↥(gPrime (α := Fin l)) × ↥(gPrime (α := Fin r))}
-    (hp : p ∈ (append l r).ker) (hc : (Θ p).unop ∈ Subgroup.center K)
-    (u : K ⧸ H.arcedTypeDPeriodicGradings χ Θ x₀) :
-    (Θ p).unop • u = u := by
-  induction u using QuotientGroup.induction_on with | H k => ?_
-  rw [MulAction.Quotient.smul_mk, smul_eq_mul, QuotientGroup.eq,
-    ← Subgroup.mem_center_iff.1 hc k, mul_inv_rev, inv_mul_cancel_right]
-  exact inv_mem (unop_apply_mem_arcedTypeDPeriodicGradings_of_mem_ker χ Θ hp)
+/-- Two elements of `K` whose quotient `a * b⁻¹` is the central image `Θ(p)` of a periodic grading
+`p ∈ Q(x₀)` act in the same way on the gradings of a type `D` side. -/
+theorem smul_eq_smul_of_mul_inv_eq_unop_apply
+    {p : ↥(gPrime (α := Fin l)) × ↥(gPrime (α := Fin r))}
+    (hp : p ∈ H.arcedPeriodicGradingPairs χ x₀) {a b : K} (hab : a * b⁻¹ = (Θ p).unop)
+    (hc : a * b⁻¹ ∈ Subgroup.center K) (u : K ⧸ H.arcedTypeDPeriodicGradings χ Θ x₀) :
+    a • u = b • u :=
+  QuotientGroup.smul_eq_smul_of_mul_inv_mem_center
+    ((mem_arcedTypeDPeriodicGradings_iff χ Θ).2 ⟨p, hp, hab.symm⟩) hc u
 
 end Generator
 
@@ -337,37 +330,20 @@ section Lambda
 
 variable {x₀ : H.Generator}
 
-/-- `λ` as an element of `G'(n)`. -/
-private abbrev lambdaG (n : ℕ) : ↥(gPrime (α := Fin n)) := ⟨lambda, lambda_mem_gPrime⟩
-
-private theorem lambdaG_mem_center (n : ℕ) : lambdaG n ∈ Subgroup.center ↥(gPrime (α := Fin n)) :=
-  Subgroup.mem_center_iff.2 fun a ↦ Subtype.ext
-    ((Subgroup.mem_center_iff.1 (lambda_mem_center (α := Fin n))) a)
-
-private theorem lambdaG_mem_ker_append :
-    (lambdaG l, (lambdaG r)⁻¹) ∈ (append l r).ker := by
-  rw [ker_append]
-  exact Subgroup.mem_zpowers _
-
 /-- **The two central elements act alike on the type `DD` gradings.** On the grading set of
 the type `DD` side of an arced diagram, `(λ, 1)` and `(1, λ)` act in the same way, so it is a set
 with an action of `G'(-Z_L) ×_λ G'(-Z_R)`. -/
 theorem lambda_one_smul_eq_one_lambda_smul_typeDD
     (u : (↥(gPrime (α := Fin l)) × ↥(gPrime (α := Fin r))) ⧸
       H.arcedTypeDPeriodicGradings χ (typeDDRevChain l r) x₀) :
-    ((⟨lambda, lambda_mem_gPrime⟩, 1) : ↥(gPrime (α := Fin l)) × ↥(gPrime (α := Fin r))) • u =
-      ((1, ⟨lambda, lambda_mem_gPrime⟩) : ↥(gPrime (α := Fin l)) × ↥(gPrime (α := Fin r))) •
-        u := by
-  have hval :
-      (typeDDRevChain l r (lambdaG l, (lambdaG r)⁻¹)).unop = (lambdaG l, (lambdaG r)⁻¹) := by
-    simp [lambdaG]
-  have h := unop_apply_smul_eq_of_mem_ker χ (typeDDRevChain l r) lambdaG_mem_ker_append
-    (by rw [hval, Subgroup.center_prod]
-        exact Subgroup.mem_prod.2 ⟨lambdaG_mem_center l,
-          Subgroup.inv_mem _ (lambdaG_mem_center r)⟩) u
-  rw [hval] at h
-  conv_rhs => rw [← h]
-  rw [smul_smul, Prod.mk_mul_mk, one_mul, mul_inv_cancel]
+    ((lambdaGPrime, 1) : ↥(gPrime (α := Fin l)) × ↥(gPrime (α := Fin r))) • u =
+      ((1, lambdaGPrime) : ↥(gPrime (α := Fin l)) × ↥(gPrime (α := Fin r))) • u :=
+  smul_eq_smul_of_mul_inv_eq_unop_apply χ (typeDDRevChain l r)
+    (ker_append_le_arcedPeriodicGradingPairs χ mk_lambdaGPrime_inv_mem_ker_append)
+    (by simp) (by
+      rw [Subgroup.center_prod]
+      exact Subgroup.mem_prod.2 ⟨by simpa using lambdaGPrime_mem_center,
+        by simpa using inv_mem lambdaGPrime_mem_center⟩) u
 
 /-- **The two central elements act alike on the type `DA` gradings.** On the grading set of the
 type `DA` side of an arced diagram, `λ` acting on the left through `G'(-Z_L)` and on the right
@@ -375,20 +351,15 @@ through `G'(Z_R)` act in the same way. -/
 theorem lambda_one_smul_eq_one_op_lambda_smul_typeDA
     (u : (↥(gPrime (α := Fin l)) × (↥(gPrime (α := Fin r)))ᵐᵒᵖ) ⧸
       H.arcedTypeDPeriodicGradings χ (typeDARevChain l r) x₀) :
-    ((⟨lambda, lambda_mem_gPrime⟩, 1) :
-        ↥(gPrime (α := Fin l)) × (↥(gPrime (α := Fin r)))ᵐᵒᵖ) • u =
-      ((1, op ⟨lambda, lambda_mem_gPrime⟩) :
-        ↥(gPrime (α := Fin l)) × (↥(gPrime (α := Fin r)))ᵐᵒᵖ) • u := by
-  have hval : (typeDARevChain l r (lambdaG l, (lambdaG r)⁻¹)).unop =
-      (lambdaG l, (op (lambdaG r))⁻¹) := by
-    simp [lambdaG]
-  have h := unop_apply_smul_eq_of_mem_ker χ (typeDARevChain l r) lambdaG_mem_ker_append
-    (by rw [hval, Subgroup.center_prod]
-        exact Subgroup.mem_prod.2 ⟨lambdaG_mem_center l,
-          Subgroup.inv_mem _ (MulOpposite.op_mem_center_iff.2 (lambdaG_mem_center r))⟩) u
-  rw [hval] at h
-  conv_rhs => rw [← h]
-  rw [smul_smul, Prod.mk_mul_mk, one_mul, mul_inv_cancel]
+    ((lambdaGPrime, 1) : ↥(gPrime (α := Fin l)) × (↥(gPrime (α := Fin r)))ᵐᵒᵖ) • u =
+      ((1, op lambdaGPrime) : ↥(gPrime (α := Fin l)) × (↥(gPrime (α := Fin r)))ᵐᵒᵖ) • u :=
+  smul_eq_smul_of_mul_inv_eq_unop_apply χ (typeDARevChain l r)
+    (ker_append_le_arcedPeriodicGradingPairs χ mk_lambdaGPrime_inv_mem_ker_append)
+    (by simp) (by
+      rw [Subgroup.center_prod]
+      exact Subgroup.mem_prod.2 ⟨by simpa using lambdaGPrime_mem_center,
+        by simpa using inv_mem (show op (lambdaGPrime : ↥(gPrime (α := Fin r))) ∈
+          Subgroup.center _ from op_mem_center_iff.2 lambdaGPrime_mem_center)⟩) u
 
 end Lambda
 
