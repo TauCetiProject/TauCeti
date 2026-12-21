@@ -19,7 +19,7 @@ import TauCeti.Data.Matrix.Basic
 
 For polynomial families `p(z, s)` and `P(z, s)` in a spectral variable `z`, this file gives a
 rational formula for the right Maurer–Cartan form of `p(z, s)⁻¹ • P(z, s)`. By
-`differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq`, evaluation agrees with
+`map_eval_rationalRightMaurerCartan_eq`, evaluation agrees with
 the analytic form when the coefficients are differentiable at `s` and `p` and `det P` are
 nonzero at `z`. Evaluation of the polynomial fractions at such points is described by
 `RingHom.eval_algebraMap_div_algebraMap` in `TauCeti.FieldTheory.RatFunc.NumDenom`.
@@ -116,7 +116,7 @@ end Denominator
 
 /-- Rational matrix `Ω_v(z, s) ∈ Matrix ι ι (RatFunc 𝕜)` for the family
 `B(z, s) = p(z, s)⁻¹ • P(z, s)`. The theorem
-`differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq` identifies its evaluation
+`map_eval_rationalRightMaurerCartan_eq` identifies its evaluation
 with the right Maurer–Cartan form where the coefficients are differentiable at `s` and
 `p(z, s)` and `det P(z, s)` are nonzero. -/
 def rationalRightMaurerCartan {d m : ℕ} (p_c : Fin d → E → 𝕜)
@@ -136,21 +136,22 @@ def rationalRightMaurerCartan {d m : ℕ} (p_c : Fin d → E → 𝕜)
 theorem _root_.RingHom.map_rationalRightMaurerCartanUnreducedNum {R : Type*} [CommRing R]
     (φ : Polynomial 𝕜 →+* R) {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) (s v : E) :
-    let P := (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map φ
-    let dP := (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ Matrix.of fun i j ↦
-      fderiv 𝕜 (fun t ↦ P_c k t i j) s v))).map φ
     (rationalRightMaurerCartanUnreducedNum p_c P_c s v).map φ =
-      φ (Polynomial.ofFn d (fun k ↦ p_c k s)) • (dP * P.adjugate) -
-        (φ (Polynomial.ofFn d (fun k ↦ fderiv 𝕜 (p_c k) s v)) * P.det) • 1 := by
-  intro P dP
+      φ (Polynomial.ofFn d (fun k ↦ p_c k s)) •
+        ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ Matrix.of fun i j ↦
+          fderiv 𝕜 (fun t ↦ P_c k t i j) s v))).map φ *
+          ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map φ).adjugate) -
+        (φ (Polynomial.ofFn d (fun k ↦ fderiv 𝕜 (p_c k) s v)) *
+          ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map φ).det) • 1 := by
   have hadj : (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).adjugate.map φ =
-      P.adjugate := by
+      ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map φ).adjugate := by
     simpa only [RingHom.mapMatrix_apply] using
       φ.map_adjugate (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s)))
-  have hdet : φ (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det = P.det :=
+  have hdet : φ (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det =
+      ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map φ).det :=
     φ.map_det _
   simp only [rationalRightMaurerCartanUnreducedNum_def, Matrix.map_sub_smul_one,
-    Matrix.map_smul' φ _ _ (map_mul φ), Matrix.map_mul, map_mul, hadj, hdet, dP]
+    Matrix.map_smul' φ _ _ (map_mul φ), Matrix.map_mul, map_mul, hadj, hdet]
 
 /-- Matrix identity in `Matrix ι ι (RatFunc 𝕜)`: whenever `p` and `det P` are nonzero
 polynomials, `rationalRightMaurerCartan` equals `(∂ᵥP) * P⁻¹ - (∂ᵥp / p) • 1`. -/
@@ -158,15 +159,15 @@ theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E 
     (P_c : Fin m → E → Matrix ι ι 𝕜) (s v : E)
     (hp : Polynomial.ofFn d (fun k ↦ p_c k s) ≠ 0)
     (hP : (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det ≠ 0) :
-    let ιR := algebraMap (Polynomial 𝕜) (RatFunc 𝕜)
-    let dP : Matrix ι ι (Polynomial 𝕜) :=
-      matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ Matrix.of fun i j ↦
-        fderiv 𝕜 (fun t ↦ P_c k t i j) s v))
     rationalRightMaurerCartan p_c P_c s v =
-      dP.map ιR * ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map ιR)⁻¹ -
-        (ιR (Polynomial.ofFn d (fun k ↦ fderiv 𝕜 (p_c k) s v)) /
-          ιR (Polynomial.ofFn d (fun k ↦ p_c k s))) • 1 := by
-  intro ιR dP
+      (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ Matrix.of fun i j ↦
+        fderiv 𝕜 (fun t ↦ P_c k t i j) s v))).map (algebraMap (Polynomial 𝕜) (RatFunc 𝕜)) *
+        ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map
+          (algebraMap (Polynomial 𝕜) (RatFunc 𝕜)))⁻¹ -
+        (algebraMap (Polynomial 𝕜) (RatFunc 𝕜)
+          (Polynomial.ofFn d (fun k ↦ fderiv 𝕜 (p_c k) s v)) /
+          algebraMap (Polynomial 𝕜) (RatFunc 𝕜) (Polynomial.ofFn d (fun k ↦ p_c k s))) • 1 := by
+  let ιR := algebraMap (Polynomial 𝕜) (RatFunc 𝕜)
   have hpR : ιR (Polynomial.ofFn d (fun k ↦ p_c k s)) ≠ 0 := RatFunc.algebraMap_ne_zero hp
   have hPR : ιR (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det ≠ 0 :=
     RatFunc.algebraMap_ne_zero hP
@@ -180,11 +181,57 @@ theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E 
   rw [rationalRightMaurerCartan_apply, hm, rationalRightMaurerCartanCommonDenom_def, map_mul,
     Matrix.smul_apply, smul_eq_mul, hdet, div_eq_inv_mul]
 
-/-- **Rationality of the right Maurer–Cartan form**: for `B(z, t) = p(z, t)⁻¹ • P(z, t)` with
-polynomial `p, P` in `z` whose coefficients are differentiable at `s`, at every `z` where
-`p(z, s) ≠ 0` and `det P(z, s) ≠ 0`, `B z` is differentiable and invertible at `s`, and its
-right Maurer–Cartan form equals the evaluation of `rationalRightMaurerCartan` at `z`. -/
-theorem differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq
+section Frame
+
+variable {F T : Type*} [Field F] [DecidableEq F] {d m : ℕ}
+  (p_c : Fin d → T → F) (P_c : Fin m → T → Matrix ι ι F)
+
+/-- The matrix family obtained by evaluating the quotient of a matrix polynomial by
+a scalar polynomial at the spectral parameter `z`. -/
+def rationalFrame (z : F) (t : T) : Matrix ι ι F :=
+  ((Polynomial.ofFn d (fun k ↦ p_c k t)).eval z)⁻¹ •
+    (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k t))).map (Polynomial.eval z)
+
+@[simp]
+theorem rationalFrame_apply (z : F) (t : T) :
+    rationalFrame p_c P_c z t =
+      ((Polynomial.ofFn d (fun k ↦ p_c k t)).eval z)⁻¹ •
+        (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k t))).map (Polynomial.eval z) :=
+  (rfl)
+
+/-- The evaluated frame as a function of the coefficient parameter. -/
+theorem rationalFrame_eq_inv_smul_sum (z : F) :
+    rationalFrame p_c P_c z = fun t ↦
+      (∑ k : Fin d, p_c k t * z ^ (k : ℕ))⁻¹ • ∑ k : Fin m, z ^ (k : ℕ) • P_c k t := by
+  funext t
+  rw [rationalFrame_apply, Polynomial.eval_ofFn, matPolyEquiv_symm_ofFn_map_eval]
+
+/-- The evaluated matrix is a unit wherever the scalar denominator and determinant
+of the matrix numerator are nonzero. -/
+theorem isUnit_rationalFrame {s : T} {z : F}
+    (hp_ne : (Polynomial.ofFn d (fun k ↦ p_c k s)).eval z ≠ 0)
+    (hP_det : ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map
+      (Polynomial.eval z)).det ≠ 0) : IsUnit (rationalFrame p_c P_c z s) := by
+  rw [rationalFrame_apply, Matrix.isUnit_iff_isUnit_det, Matrix.det_smul, isUnit_iff_ne_zero]
+  exact mul_ne_zero (pow_ne_zero _ (inv_ne_zero hp_ne)) hP_det
+
+end Frame
+
+/-- At fixed spectral parameter the evaluated frame is differentiable wherever the scalar
+denominator is nonzero, even for a singular matrix numerator. -/
+theorem differentiableAt_rationalFrame {d m : ℕ} (p_c : Fin d → E → 𝕜)
+    (P_c : Fin m → E → Matrix ι ι 𝕜) {s : E} {z : 𝕜}
+    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
+    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
+    (hp_ne : (Polynomial.ofFn d (fun k ↦ p_c k s)).eval z ≠ 0) :
+    DifferentiableAt 𝕜 (rationalFrame p_c P_c z) s := by
+  rw [Polynomial.eval_ofFn] at hp_ne
+  rw [rationalFrame_eq_inv_smul_sum]
+  exact (rightMaurerCartan_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne 0).1
+
+/-- Evaluation of the rational right Maurer–Cartan form agrees with the analytic form
+at points where the denominator and the determinant of the numerator are nonzero. -/
+theorem map_eval_rationalRightMaurerCartan_eq
     {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) {s : E} {z : 𝕜}
     (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
@@ -193,29 +240,18 @@ theorem differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq
     (hP_det : ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map
       (Polynomial.eval z)).det ≠ 0)
     (v : E) :
-    let B (w : 𝕜) (t : E) : Matrix ι ι 𝕜 :=
-      ((Polynomial.ofFn d (fun k ↦ p_c k t)).eval w)⁻¹ •
-        (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k t))).map (Polynomial.eval w)
-    DifferentiableAt 𝕜 (B z) s ∧ IsUnit (B z s) ∧
-      (rationalRightMaurerCartan p_c P_c s v).map (RatFunc.eval (RingHom.id 𝕜) z) =
-        rightMaurerCartan 𝕜 (B z) s v := by
-  intro B
+    (rationalRightMaurerCartan p_c P_c s v).map (RatFunc.eval (RingHom.id 𝕜) z) =
+      rightMaurerCartan 𝕜 (rationalFrame p_c P_c z) s v := by
   let p (t : E) : 𝕜 := ∑ k : Fin d, p_c k t * z ^ (k : ℕ)
   let P (t : E) : Matrix ι ι 𝕜 := ∑ k : Fin m, z ^ (k : ℕ) • P_c k t
-  have hB_eq : B z = fun t ↦ (p t)⁻¹ • P t := funext fun t ↦ by
-    simp [B, p, P, Polynomial.eval_ofFn]
   have hp_eval : (Polynomial.ofFn d (fun k ↦ p_c k s)).eval z = p s := by
     simp [p, Polynomial.eval_ofFn]
   have hp_ne' : p s ≠ 0 := hp_eval ▸ hp_ne
   have hP_det' : (P s).det ≠ 0 := by simpa [P] using hP_det
-  have huB : IsUnit ((p s)⁻¹ • P s) := by
-    rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_smul, isUnit_iff_ne_zero]
-    exact mul_ne_zero (pow_ne_zero _ (inv_ne_zero hp_ne')) hP_det'
   have hinvB : ((p s)⁻¹ • P s)⁻¹ʳ = p s • (P s)⁻¹ := by
     rw [← Matrix.nonsing_inv_eq_ringInverse, Matrix.nonsing_inv_smul, inv_inv]
-  obtain ⟨hdiff, hmc⟩ := rightMaurerCartan_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne' v
-  refine ⟨by rwa [hB_eq], by rwa [hB_eq], ?_⟩
-  rw [hB_eq, hmc, hinvB]
+  obtain ⟨-, hmc⟩ := rightMaurerCartan_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne' v
+  rw [rationalFrame_eq_inv_smul_sum, hmc, hinvB]
   have hden_ev : (rationalRightMaurerCartanCommonDenom p_c P_c s).eval z = p s * (P s).det := by
     rw [rationalRightMaurerCartanCommonDenom, Polynomial.eval_mul, ← Polynomial.coe_evalRingHom,
       RingHom.map_det]
