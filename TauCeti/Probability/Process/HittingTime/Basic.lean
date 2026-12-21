@@ -73,8 +73,9 @@ It is a stopping time once the entrance events after `n` are measurable at their
   strictly before entering `A` after `n` decomposes by the first entrance time into `B`.
 * `Directed.exists_lt_hittingAfter_compl`: a discrete-time path covered by a directed family
   `S` stays inside some `S i` after time `l` beyond any given time `k`.
-* `Directed.iInter_hittingAfter_compl_le_subset_eq_top`: a discrete-time path that exits every
-  member of a directed cover no later than it hits `A` after time `m` never hits `A` after `m`.
+* `Directed.hittingAfter_eq_top_of_hittingAfter_compl_le`: a discrete-time path covered by a
+  directed family `S` that exits every `S i` after time `l` no later than it hits `A` after
+  time `m` never hits `A` after time `m`.
 -/
 
 public section
@@ -366,14 +367,15 @@ theorem Directed.exists_lt_hittingAfter_compl {ι α : Type*} {S : ι → Set α
   obtain ⟨j, ⟨-, hjk⟩, hjS⟩ := hle
   exact hjS (hi _ (Finset.mem_image_of_mem f (Finset.mem_range_succ_iff.2 hjk)) (hf j))
 
-/-- If `S` is a directed family of sets covering `α`, then any discrete-time path that exits every
-`S i` after time `l` no later than it hits `A` after time `m` never hits `A` after time `m`. -/
-theorem Directed.iInter_hittingAfter_compl_le_subset_eq_top {ι α : Type*} {S : ι → Set α}
-    (hdir : Directed (· ⊆ ·) S) (hcov : ∀ x, ∃ i, x ∈ S i) (A : Set α) (l m : ℕ) :
-    (⋂ i, {ω : ℕ → α | Function.hittingAfter ω (S i)ᶜ l ≤ Function.hittingAfter ω A m}) ⊆
-      {ω | Function.hittingAfter ω A m = ⊤} := by
-  intro ω hω
+/-- If `S` is a directed family of sets covering the values of a discrete-time path `ω`, and `ω`
+exits every `S i` after time `l` no later than it hits `A` after time `m`, then `ω` never hits
+`A` after time `m`. -/
+theorem Directed.hittingAfter_eq_top_of_hittingAfter_compl_le {ι α : Type*} {S : ι → Set α}
+    (hdir : Directed (· ⊆ ·) S) {ω : ℕ → α} (hcov : ∀ n, ∃ i, ω n ∈ S i)
+    {A : Set α} {l m : ℕ}
+    (h : ∀ i, Function.hittingAfter ω (S i)ᶜ l ≤ Function.hittingAfter ω A m) :
+    Function.hittingAfter ω A m = ⊤ := by
   by_contra hne
   obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 hne
-  obtain ⟨i, hi⟩ := hdir.exists_lt_hittingAfter_compl (fun n ↦ hcov (ω n)) l k
-  exact (hi.trans_le (Set.mem_iInter.1 hω i)).ne hk
+  obtain ⟨i, hi⟩ := hdir.exists_lt_hittingAfter_compl hcov l k
+  exact (hi.trans_le (h i)).ne hk
