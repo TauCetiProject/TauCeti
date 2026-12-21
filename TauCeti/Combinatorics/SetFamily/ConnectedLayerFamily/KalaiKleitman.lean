@@ -22,9 +22,10 @@ Kalai and Kleitman on the diameter of a polyhedron. For `d = 2` it reads `N + 1 
 The proof is by strong induction on `n`, after Santos. For `d ≥ 2` put `a = ⌊(n - 1) / 2⌋` and
 `b = ⌊n / 2⌋`. The longest initial run of layers whose members use at most `a` elements and the
 longest final run using at most `b` elements are families on fewer points. If they do not cover
-all the layers, the layers right after the initial run and right before the final run together use
-more than `n` elements, so that some element `e` lies in a member of each layer between them; the
-link at `e` of these middle layers is a family of rank `d - 1` on `n - 1` points. This gives the
+all the layers, the initial run together with the next layer uses more than `a` elements and the
+final run together with the preceding layer more than `b`, so, as `n ≤ a + b + 1`, these two
+unions share an element `e`, which then lies in a member of each layer between them; the link at
+`e` of these middle layers is a family of rank `d - 1` on `n - 1` points. This gives the
 recursion `N + 1 ≤ F(a, d) + F(b, d) + F(n, d - 1)` for `F(m, r) = m ^ (log₂ r + 1)`, and
 `F(a, d) + F(b, d) ≤ F(n, d) / d` and `F(n, d - 1) ≤ F(n, d) (d - 1) / d` close it.
 
@@ -118,14 +119,13 @@ private theorem length_add_one_le_add_add
   obtain ⟨p, hpN, hpx, hpa⟩ := hL.exists_initial_run hx hA
   obtain ⟨q, hqN, hqy, hqb⟩ := hL.reverse.exists_initial_run hy hB
   by_cases hpq : N + 1 ≤ p + q
-  · -- a member of `L 0` minus a point is a family of rank `d` and length `0`, so `1 ≤ z`
+  · -- the link of `L 0` at a point of one of its members has rank `d` and length `0`, so `1 ≤ z`
     obtain ⟨A, hA⟩ := hL.layer_nonempty 0 (Nat.zero_le N)
     have hAd := hL.card_eq_of_mem (Nat.zero_le N) hA
     obtain ⟨u, hu⟩ := card_pos.1 (by omega : 0 < #A)
-    have hz := hC (A.erase u) 0 (fun _ ↦ {A.erase u})
-      ((card_erase_lt_of_mem hu).trans_le (card_le_card (hL.subset_of_mem (Nat.zero_le N) hA)))
-      (isConnectedLayerFamily_zero_iff.2 ⟨singleton_nonempty _, singleton_subset_iff.2
-        (mem_powersetCard.2 ⟨subset_rfl, by rw [card_erase_of_mem hu, hAd]; omega⟩)⟩)
+    have hz := hC (V.erase u) 0 _ (card_erase_lt_of_mem (hL.subset_of_mem (Nat.zero_le N) hA hu))
+      ((hL.of_le (M := 0) (Nat.zero_le N)).memberSubfamily fun i hi ↦
+        ⟨A, by rwa [Nat.le_zero.1 hi], hu⟩)
     have : ((N + 1 : ℕ) : ℝ) ≤ p + q := by exact_mod_cast hpq
     push_cast at this hz
     linarith
