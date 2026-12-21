@@ -1,0 +1,165 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Period
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Framed
+
+/-!
+# Periods of the framed deformation space along loops
+
+Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, with Lie algebra `𝔤`, and fix
+a point `x₀` of the total space. Its framed deformation space
+`T_fr = ker (d_A : Ω¹ → Ω²) / d_A {ξ ∈ Ω⁰ | ξ(x₀) = 0}`
+(`TauCeti.PrincipalBundle.adFramedDeformationSpace`) is, for a flat connection, the first-order
+deformation space of the framed moduli of flat connections at `A`. On the group side, the
+first-order deformations of the holonomy representation `ρ` are the group cocycles of `𝔤` with
+the adjoint action of `ρ`. This file constructs the map from the de Rham side to the group side
+on each loop: the **period** of a class along a `C²` loop `γ` at the base point of `x₀`
+
+`[b] ↦ ∫_{L} b`,
+
+the line integral of `b` along the horizontal lift `L` of `γ` through `x₀`
+(`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod`), a linear map
+`T_fr → 𝔤`. It is well defined because the based exact forms have zero periods along loops: by
+the fundamental theorem of calculus along the horizontal lift, the period of `d_A ξ` is
+`Ad(hol⁻¹) ξ(x₀) - ξ(x₀)`, which vanishes when `ξ(x₀) = 0`
+(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_gaugeCovariantDeriv_eq_adjoint_sub`).
+
+* **The cocycle law.** For a path through the base point of `x₀` at times `s`, `t` and `u`, the
+  periods satisfy `c_[s,u] - c_[s,t] = Ad(hol_[s,t]⁻¹) c_[t,u]`
+  (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_sub_horizontalPeriod`),
+  while the holonomies multiply as `hol_[s,u] = hol_[t,u] hol_[s,t]`.
+* **Coboundaries.** For a flat connection the coboundary `𝔤 → T_fr`,
+  `v ↦ [d_A ξ]` with `ξ(x₀) = v` (`TauCeti.PrincipalBundle.adFramedDeformationSpace.coboundary`),
+  is carried to the group coboundary `Ad(hol⁻¹) v - v`
+  (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_coboundary`). So the periods
+  match the exact sequence `0 → 𝔤 / ev(H⁰_A) → T_fr → H¹_A → 0` with the sequence
+  `0 → 𝔤 / 𝔤^ρ → Z¹ → H¹ → 0` of group cohomology on the first map.
+
+That the periods of a class depend on the loop only through its homotopy class, so that they define
+a group cocycle of the fundamental group, and that the resulting map from `T_fr` to the group
+cocycles is an isomorphism, are not proved here.
+
+## Main definitions
+
+* `TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod`: the period of a class of the
+  framed deformation space along a `C²` loop.
+
+## References
+
+* W. M. Goldman, *The symplectic nature of fundamental groups of surfaces*, Adv. Math. 54 (1984),
+  200–225, §1 (the tangent space of the representation variety as group cocycles, and its
+  identification with the de Rham cohomology of the flat adjoint bundle).
+* J. Huebschmann, *Symplectic and Poisson structures of certain moduli spaces*, Duke Math. J. 80
+  (1995), 737–756, §2 (the based gauge group and the framed moduli space).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Function Manifold MulOpposite
+open scoped ContDiff Manifold
+open TauCeti.ManifoldTotalSpace (proj)
+
+namespace TauCeti.PrincipalBundle.adFramedDeformationSpace
+
+variable {B G : Type*}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  [TopologicalSpace B] [ChartedSpace HB B]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G]
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+  [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
+  [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
+  {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+  {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
+  (x₀ : ManifoldTotalSpace G P) {γ : ℝ → B} {s t u : ℝ}
+
+/-- The periods along a loop at the base point of `x₀` of the closed tensorial one-forms, as a
+linear map. -/
+private def horizontalPeriodKer (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hx₀ : proj G P x₀ = γ s) (t : ℝ) :
+    LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ] EG :=
+  pathIntegralₗ (hA.contMDiff_horizontalLift le_rfl (by exact hγ) hx₀) s t ∘ₗ
+    (adTensorialForms G P IB IG 1).subtype ∘ₗ (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype
+
+private theorem horizontalPeriodKer_apply (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hx₀ : proj G P x₀ = γ s) (t : ℝ) (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    horizontalPeriodKer hβ hA x₀ hγ hx₀ t b =
+      horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
+  rw [horizontalPeriodKer, LinearMap.comp_apply, LinearMap.comp_apply, pathIntegralₗ_apply,
+    Submodule.subtype_apply, Submodule.subtype_apply, horizontalPeriod_def]
+
+/-- The based exact forms `d_A ξ`, `ξ(x₀) = 0`, have zero periods along loops at the base point of
+`x₀`. -/
+private theorem le_ker_horizontalPeriodKer (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hx₀ : proj G P x₀ = γ s) (hts : γ t = γ s) :
+    ((LinearMap.ker (evalAdTensorialForms IB IG x₀)).map (adCovariantDeriv hβ hA)).comap
+        (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype ≤
+      LinearMap.ker (horizontalPeriodKer hβ hA x₀ hγ hx₀ t) := by
+  rintro b ⟨ξ, hξ, hξb⟩
+  have hb : (b : adTensorialForms G P IB IG 1) = adCovariantDeriv hβ hA ξ := hξb.symm
+  have hξ0 : evalAdTensorialForms IB IG x₀ ξ = 0 := hξ
+  rw [evalAdTensorialForms_apply] at hξ0
+  rw [LinearMap.mem_ker, horizontalPeriodKer_apply, hb, coe_adCovariantDeriv,
+    hA.horizontalPeriod_gaugeCovariantDeriv_eq_adjoint_sub hγ hx₀ hts β
+      (mem_adTensorialForms.1 ξ.property), hξ0]
+  exact map_zero _
+
+/-- The **period** of a class of the framed deformation space along a `C²` loop `γ` at the base
+point of `x₀`, from time `s` to a time `t` with `γ t = γ s`: the line integral of a representing
+closed tensorial one-form `b` along the horizontal lift of `γ` through `x₀`
+(`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_mk`). It does not depend on
+the representative, since the based exact forms have zero periods along loops. -/
+def horizontalPeriod (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hx₀ : proj G P x₀ = γ s)
+    (hts : γ t = γ s) : adFramedDeformationSpace hβ hA x₀ →ₗ[ℝ] EG :=
+  Submodule.liftQ _ (horizontalPeriodKer hβ hA x₀ hγ hx₀ t)
+    (le_ker_horizontalPeriodKer hβ hA x₀ hγ hx₀ hts)
+
+/-- The period of the class of a closed tensorial one-form `b` is the period of `b` along the
+horizontal lift of the loop through `x₀`. -/
+@[simp]
+theorem horizontalPeriod_mk (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hx₀ : proj G P x₀ = γ s)
+    (hts : γ t = γ s) (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    horizontalPeriod hβ hA x₀ hγ hx₀ hts (mk hβ hA x₀ b) =
+      PrincipalBundle.horizontalPeriod A
+        (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
+  rw [mk_apply, horizontalPeriod, Submodule.liftQ_apply, horizontalPeriodKer_apply]
+
+/-- **The cocycle law of periods.** For a `C²` path through the base point of `x₀` at times `s`,
+`t` and `u`, the periods of a class `c` of the framed deformation space satisfy
+`c_[s,u] - c_[s,t] = Ad(hol_[s,t]⁻¹) c_[t,u]`, the holonomies being based at `x₀`. -/
+theorem horizontalPeriod_sub_horizontalPeriod (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hx₀ : proj G P x₀ = γ s) (hts : γ t = γ s) (hus : γ u = γ s)
+    (c : adFramedDeformationSpace hβ hA x₀) :
+    horizontalPeriod hβ hA x₀ hγ hx₀ hus c - horizontalPeriod hβ hA x₀ hγ hx₀ hts c =
+      Lie.adjointContinuousLinearMap (I := IG) (holonomy A γ s t x₀)⁻¹
+        (horizontalPeriod hβ hA x₀ hγ (hx₀.trans hts.symm) (hus.trans hts.symm) c : EG) := by
+  obtain ⟨b, rfl⟩ := mk_surjective hβ hA x₀ c
+  rw [horizontalPeriod_mk, horizontalPeriod_mk, horizontalPeriod_mk]
+  exact hA.horizontalPeriod_trans hγ hx₀ hts
+    (mem_adTensorialForms.1 (b : adTensorialForms G P IB IG 1).property) u
+
+/-- **The periods of coboundaries are group coboundaries.** For a flat connection, the period
+along a loop of the coboundary `[d_A ξ]` of `v = ξ(x₀) ∈ 𝔤` is `Ad(hol⁻¹) v - v`, the holonomy
+being based at `x₀`. -/
+theorem horizontalPeriod_coboundary [FiniteDimensional ℝ EB] [T2Space B]
+    (hF : gaugeCurvature β A = 0) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hx₀ : proj G P x₀ = γ s)
+    (hts : γ t = γ s) (v : EG) :
+    horizontalPeriod hβ hA x₀ hγ hx₀ hts (coboundary hβ hA x₀ hF v) =
+      (Lie.adjointContinuousLinearMap (I := IG) (holonomy A γ s t x₀)⁻¹ -
+        ContinuousLinearMap.id ℝ (GroupLieAlgebra IG G)) v := by
+  obtain ⟨ξ, rfl⟩ := evalAdTensorialForms_surjective (IB := IB) (IG := IG) x₀ v
+  rw [evalAdTensorialForms_apply, coboundary_eval, horizontalPeriod_mk]
+  simp only [coe_adCovariantDeriv]
+  exact hA.horizontalPeriod_gaugeCovariantDeriv_eq_adjoint_sub hγ hx₀ hts β
+    (mem_adTensorialForms.1 ξ.property)
+
+end TauCeti.PrincipalBundle.adFramedDeformationSpace
