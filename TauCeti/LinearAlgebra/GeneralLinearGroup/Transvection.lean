@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.Generation
 
 /-!
@@ -63,10 +64,11 @@ theorem exists_transvectionUnit_of_fixed_basis
     all_goals
       ext k l
       fin_cases k <;> fin_cases l <;> simp [hcol, hdet]
-  refine ⟨A i j, ?_, heq⟩
-  intro hz
-  rw [hz, transvectionUnit_zero] at heq
-  exact hne (e.map_eq_one_iff.mp heq)
+  refine ⟨A i j, ?_, ?_⟩
+  · intro hz
+    rw [hz, transvectionUnit_zero] at heq
+    exact hne (e.map_eq_one_iff.mp heq)
+  · simpa only [e, MulEquiv.trans_apply, generalLinearEquiv_apply] using heq
 
 variable {V : Type*} [AddCommGroup V] [Module (ZMod p) V]
 
@@ -84,16 +86,12 @@ theorem closure_pair_eq_range_toGeneralLinearGroup_of_orderOf_eq
     (by simpa [B] using hv)
   obtain ⟨b, hb, hhb⟩ := h.exists_transvectionUnit_of_fixed_basis B one_ne_zero hh
     (by simpa [B] using hw)
-  -- The basis map is the chosen coordinate equivalence on general linear group elements.
-  change e g = _ at hga
-  change e h = _ at hhb
   ext x
   rw [← Subgroup.mem_map_iff_mem (f := e.toMonoidHom) e.injective, MonoidHom.map_closure,
-    Set.image_pair, MulEquiv.coe_toMonoidHom, hga, hhb]
+    Set.image_pair, MulEquiv.coe_toMonoidHom]
+  simp only [e, MulEquiv.trans_apply, generalLinearEquiv_apply, hga, hhb]
   rw [closure_pair_transvectionUnit_eq_ker_det ha hb, MonoidHom.mem_ker, MonoidHom.mem_range',
     _root_.SpecialLinearGroup.mem_range_toGeneralLinearGroup_iff]
-  -- The coordinate equivalence sends `x` to the matrix of its linear equivalence.
-  change (B.toGL x.toLinearEquiv).det = 1 ↔ x.toLinearEquiv.det = 1
   rw [B.det_toGL]
 
 end LinearMap.GeneralLinearGroup
