@@ -387,12 +387,16 @@ theorem _root_.IsOpen.ringInverse_mul_eq_of_rightMaurerCartan_eq [IsRCLikeNormed
     (hO_unit : ∀ y ∈ U, IsUnit (O y)) (hO'_unit : ∀ y ∈ U, IsUnit (O' y))
     (h : ∀ y ∈ U, rightMaurerCartan 𝕜 O y = rightMaurerCartan 𝕜 O' y)
     {x y : E} (hx : x ∈ U) (hy : y ∈ U) : (O' x)⁻¹ʳ * O x = (O' y)⁻¹ʳ * O y := by
-  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
-  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
-  exact hU.is_const_of_fderiv_eq_zero hUc ((hO'.inverse hO'_unit).mul hO)
-    (fun z hz ↦ DifferentiableAt.fderiv_ringInverse_mul_eq_zero_of_rightMaurerCartan_eq
-      (hO.differentiableAt (hU.mem_nhds hz)) (hO'.differentiableAt (hU.mem_nhds hz))
-      (hO_unit z hz) (hO'_unit z hz) (h z hz)) hx hy
+  have h₁ (z : E) (hz : z ∈ U) (v : E) :
+      fderiv 𝕜 O z v = rightMaurerCartan 𝕜 O z v * O z := by
+    rw [rightMaurerCartan_apply, mul_assoc, Ring.inverse_mul_cancel _ (hO_unit z hz), mul_one]
+  have h₂ (z : E) (hz : z ∈ U) (v : E) :
+      fderiv 𝕜 O' z v = rightMaurerCartan 𝕜 O z v * O' z := by
+    rw [h z hz, rightMaurerCartan_apply, mul_assoc, Ring.inverse_mul_cancel _ (hO'_unit z hz),
+      mul_one]
+  simpa only [mul_one] using hU.ringInverse_mul_mul_eq_of_fderiv_eq
+    (A := fun _ ↦ (1 : 𝔸)) hUc (differentiableOn_const _) hO hO' hO'_unit h₁ h₂
+    (fun z _ v ↦ by simp) hx hy
 
 /-- **Uniqueness from the right Maurer–Cartan form**: two differentiable unit-valued maps on a
 connected open set with the same right Maurer–Cartan form and the same value at a point agree on

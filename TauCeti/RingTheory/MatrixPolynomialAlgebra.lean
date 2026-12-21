@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MatrixPolynomialAlgebra
+public import TauCeti.Algebra.Polynomial.OfFn
 public import TauCeti.RingTheory.Polynomial.MulRightAction
 import Mathlib.LinearAlgebra.Matrix.ToLin
 
@@ -28,6 +29,18 @@ grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthro
 public section
 
 open Polynomial Matrix
+
+attribute [local instance] Classical.decEq in
+/-- Evaluating a finite polynomial of coefficient matrices after converting it to a
+matrix of polynomials gives the corresponding sum of scalar multiples. -/
+@[simp] theorem matPolyEquiv_symm_ofFn_map_eval {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommSemiring R] {m : ℕ} (C : Fin m → Matrix ι ι R) (z : R) :
+    (matPolyEquiv.symm (Polynomial.ofFn m C)).map (Polynomial.eval z) =
+      ∑ k : Fin m, z ^ (k : ℕ) • C k := by
+  rw [matPolyEquiv_symm_map_eval, Polynomial.eval_ofFn]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [← map_pow]
+  rw [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal]
 
 namespace AlgHom
 

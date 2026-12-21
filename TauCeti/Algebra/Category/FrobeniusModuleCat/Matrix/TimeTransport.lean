@@ -261,7 +261,8 @@ theorem exists_commonPathDomain_timeTransport {ι τ : Type*} [TopologicalSpace 
 
 section GaugeAndReversal
 
-/-- Time-dependent gauge transformation `σ(γ t) * A t * (γ t)⁻¹` of a system family `A`. -/
+/-- Time-dependent gauge transformation `σ(γ t) * A t * (γ t)⁻¹` of a system family `A`.
+The definition is exposed so downstream gauge isomorphisms have definitionally equal endpoints. -/
 @[expose] def gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
     (t : τ) : GL (Fin n) R :=
   ((⟨n, A t⟩ : MatrixDifferenceSystem σ).gauge (γ t)).matrix
@@ -287,8 +288,9 @@ theorem gaugeFamily_horizontal {s t : τ} {B : Matrix (Fin n) (Fin n) R}
   let f : (⟨n, A s⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, A t⟩ := homMk B h
   have hc := (((⟨n, A s⟩ : MatrixDifferenceSystem σ).gaugeIso (γ s)).inv ≫ f ≫
     ((⟨n, A t⟩ : MatrixDifferenceSystem σ).gaugeIso (γ t)).hom).property
-  -- Both size indices reduce to Fin n and gaugeFamily is the pointwise gauge matrix.
-  simpa only [f, comp_val, homMk_val, gaugeIso_inv_val, gaugeIso_hom_val] using! hc
+  -- The source and target size indices of the composite both reduce to `Fin n`.
+  simpa only [f, comp_val, homMk_val, gaugeIso_inv_val, gaugeIso_hom_val, gauge_matrix,
+    gaugeFamily_apply] using! hc
 
 end GaugeFamily
 
@@ -355,6 +357,7 @@ def IsTimeTransport.gaugeNatIso {G τ : Type*} [Monoid G] [MulAction G τ] {n : 
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) :
     hB.toFunctor ≅ (hB.gauge γ).toFunctor :=
   NatIso.ofComponents
+    -- Each object is the rank-`n` system at `a.back`; `gaugeFamily` is the matrix of its gauge.
     (fun a ↦ (⟨n, A a.back⟩ : MatrixDifferenceSystem σ).gaugeIso (γ a.back))
     fun {a b} f ↦ hom_ext <| by
       have hf : f.hom • a.back = b.back := f.map_val
@@ -371,6 +374,9 @@ theorem IsTimeTransport.gaugeNatIso_hom_app_val {G τ : Type*} [Monoid G] [MulAc
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
     ((hB.gaugeNatIso γ).hom.app a).val = (γ a.back).val :=
+  -- The component is `gaugeIso (γ a.back)` at the rank-`n` system of `a.back`, by definition of
+  -- `NatIso.ofComponents`; rewriting with `NatIso.ofComponents_hom_app` fails because the objects
+  -- are not syntactically in `toFunctor_obj` form.
   gaugeIso_hom_val (⟨n, A a.back⟩ : MatrixDifferenceSystem σ) (γ a.back)
 
 /-- The inverse component of `IsTimeTransport.gaugeNatIso` at `a` is `(γ a.back)⁻¹`. -/
@@ -379,6 +385,7 @@ theorem IsTimeTransport.gaugeNatIso_inv_app_val {G τ : Type*} [Monoid G] [MulAc
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
     ((hB.gaugeNatIso γ).inv.app a).val = ((γ a.back)⁻¹).val :=
+  -- The component is the inverse of `gaugeIso (γ a.back)`, as above.
   gaugeIso_inv_val (⟨n, A a.back⟩ : MatrixDifferenceSystem σ) (γ a.back)
 
 /-- Over `RatFunc K` with `q`-rescaling, `reverseFamily` sends `A(t)` to `A(q⁻¹ z, t)⁻¹`. -/

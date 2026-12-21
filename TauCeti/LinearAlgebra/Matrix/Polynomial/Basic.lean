@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.MatrixPolynomialAlgebra
-public import TauCeti.Algebra.Polynomial.OfFn
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Derivative
@@ -251,15 +249,3 @@ theorem reflect_det_X_smul_transpose_add (S : Matrix n n R) :
   simp [hP, reflect_C_mul, add_comm]
 
 end Matrix
-
-attribute [local instance] Classical.decEq in
-/-- Evaluating a finite polynomial of coefficient matrices after converting it to a
-matrix of polynomials gives the corresponding sum of scalar multiples. -/
-@[simp] theorem matPolyEquiv_symm_ofFn_map_eval {ι R : Type*} [Fintype ι] [DecidableEq ι]
-    [CommSemiring R] {m : ℕ} (C : Fin m → Matrix ι ι R) (z : R) :
-    (matPolyEquiv.symm (Polynomial.ofFn m C)).map (Polynomial.eval z) =
-      ∑ k : Fin m, z ^ (k : ℕ) • C k := by
-  rw [matPolyEquiv_symm_map_eval, Polynomial.eval_ofFn]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← map_pow]
-  rw [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal]

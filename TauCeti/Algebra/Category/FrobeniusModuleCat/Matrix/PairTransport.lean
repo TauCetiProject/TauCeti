@@ -171,6 +171,9 @@ def IsPairTrivialized.gaugeNatIso {σ : R →+* R} {A B : S → GL (Fin n) R} {s
 theorem IsPairTrivialized.gaugeNatIso_hom_app_val {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (G : S → GL (Fin n) R) (a : Codiscrete S) :
     ((h.gaugeNatIso G).hom.app a).val = (G a.as).val :=
+  -- Unfolding `NatIso.ofComponents` reduces this component to `gaugeIso` at `a.as`.
+  -- A rewrite with `NatIso.ofComponents_hom_app` would need the functor objects
+  -- in `toFunctor_obj` form first.
   gaugeIso_hom_val (⟨n, A a.as⟩ : MatrixDifferenceSystem σ) (G a.as)
 
 /-- The inverse component of `IsPairTrivialized.gaugeNatIso` at `a` is `(G a.as)⁻¹`. -/
@@ -178,6 +181,8 @@ theorem IsPairTrivialized.gaugeNatIso_hom_app_val {σ : R →+* R} {A B : S → 
 theorem IsPairTrivialized.gaugeNatIso_inv_app_val {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (G : S → GL (Fin n) R) (a : Codiscrete S) :
     ((h.gaugeNatIso G).inv.app a).val = ((G a.as)⁻¹).val :=
+  -- The inverse component reduces to the inverse of `gaugeIso` at `a.as`
+  -- by the same definitional reduction of the functor objects.
   gaugeIso_inv_val (⟨n, A a.as⟩ : MatrixDifferenceSystem σ) (G a.as)
 
 /-- Spatial reversal preserves `IsPairTrivialized` with the exact same trivialization `B`. -/

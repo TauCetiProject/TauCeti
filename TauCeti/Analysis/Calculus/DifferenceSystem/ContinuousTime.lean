@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
+public import TauCeti.RingTheory.MatrixPolynomialAlgebra
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.PDE.YangMills.GaugeIdentities
 public import TauCeti.Analysis.Calculus.FDeriv.InverseProduct
@@ -313,6 +313,17 @@ private theorem eval_matPolyEquiv_symm_ofFn_fderiv {m : ℕ} (P_c : Fin m → E 
   simpa [L, Function.comp_def] using
     congrArg (fun T : E →L[𝕜] 𝕜 ↦ T v) (L.hasFDerivAt.comp s (hP k).hasFDerivAt).fderiv
 
+private theorem rationalRightMaurerCartan_eval_entry (p dp : 𝕜) (P dP : Matrix ι ι 𝕜)
+    (hp : p ≠ 0) (hP : P.det ≠ 0) (i j : ι) :
+    (p • (dP * P.adjugate) - (dp * P.det) • 1) i j / (p * P.det) =
+      ((p⁻¹ • dP + (-(p ^ 2)⁻¹ * dp) • P) * (p • P⁻¹)) i j := by
+  simp only [Matrix.add_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.inv_def,
+    Matrix.mul_adjugate, Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul,
+    Ring.inverse_eq_inv']
+  -- Treat the identity-matrix entry as a scalar in both terms.
+  field_simp [hp, hP]
+  ring
+
 /-- **Rationality of the right Maurer–Cartan form**: for `B(z, t) = p(z, t)⁻¹ • P(z, t)` with
 polynomial `p, P` in `z` whose coefficients are differentiable at `s`, at every `z` where
 `p(z, s) ≠ 0` and `det P(z, s) ≠ 0`, `B z` is differentiable and invertible at `s`, and its
@@ -370,12 +381,7 @@ theorem map_eval_rationalRightMaurerCartan {d m : ℕ} (p_c : Fin d → E → �
   rw [Matrix.map_apply] at hm
   rw [Matrix.map_apply, rationalRightMaurerCartan_apply, hrat, Polynomial.eval₂_id,
     Polynomial.eval₂_id, hm, hden_ev]
-  dsimp only [p, P, dp, dP] at hp_ne' hP_det' ⊢
-  simp only [Matrix.add_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.inv_def,
-    Matrix.mul_adjugate, Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply,
-    smul_eq_mul, Ring.inverse_eq_inv']
-  by_cases hij : i = j <;> simp [hij, sub_eq_add_neg] <;>
-    field_simp [hp_ne', hP_det'] <;> congr 1
+  exact rationalRightMaurerCartan_eval_entry (p s) dp (P s) dP hp_ne' hP_det' i j
 
 end RationalMaurerCartan
 
