@@ -16,8 +16,8 @@ Let `A` split a framed hermitian space `S′` over `S` along `p` and `X` split `
 `q`. The constant term along `A` of the theta kernel of the pair `(S′, T′)` is a sum of terms
 `CT_ξ(f)` over the rational matrices `ξ` with `|p|` columns in `T′`
 (`TauCeti.IsotropicSplitting.radicalThetaTerm`). When the columns of `ξ` span the isotropic subspace
-spanned by the frame `k_X` of `X`, so that `ξ = k_X c` for a rational `q × p` matrix `c` with a right
-inverse, `CT_ξ(f)` is the theta value `θ₀(λ₊(c) f)` of the term along the line
+spanned by the frame `k_X` of `X`, so that `ξ = k_X c` for a rational `q × p` matrix `c` with a
+right inverse, `CT_ξ(f)` is the theta value `θ₀(λ₊(c) f)` of the term along the line
 (`TauCeti.IsotropicSplitting.lineTerm`). For `p = q = Unit` the matrix `c` is a nonzero scalar, and
 these are the terms of the nonzero vectors on the isotropic line of `X`.
 
