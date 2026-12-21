@@ -39,9 +39,12 @@ All declarations below are in the `TauCeti.SpecialLinear.Borel` namespace.
   the stabilizer of `x` is `SL₂` or a conjugate of `B`.
 * `isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine`: `X` is proper exactly when it is
   the point or equivariantly isomorphic to the projective line.
-* `not_isIso_of_exists_iso_isModHom_projectiveLine`: the two cases exclude each other.
+* `not_isIso_of_nonempty_iso_projectiveLine`: the two cases exclude each other.
 * `isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine_of_charZero`: the classification in
   characteristic zero, with no smoothness hypothesis.
+
+The formalization follows the pattern of
+`TauCeti.GeneralLinear.isProper_iff_exists_unique_iso_isModHom_flagScheme`.
 
 ## References
 
@@ -104,22 +107,14 @@ theorem exists_iso_isModHom_projectiveLine_iff_exists_conjugate_eq :
       ∃ g : WithConv (SpecialLinear.coordinateHopfAlgebra k 2 →ₐ[k] k),
         (definingHopfIdeal k).conjugate g =
           SchemeAction.stabilizerHopfIdeal (SpecialLinear.coordinateHopfAlgebra k 2) x := by
-  let H := SpecialLinear.coordinateHopfAlgebra k 2
   let : IsReduced (X.asOver (Spec (CommRingCat.of k))).left := inferInstanceAs (IsReduced X)
-  let eX := SchemeAction.fppfHomogeneousQuotientStabilizerIso H x htrans
-  have : IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)))
-      (CommHopfAlgCat.representedQuotientProjection H _ eX) := by
-    rw [SchemeAction.representedQuotientProjection_fppfHomogeneousQuotientStabilizerIso]
-    exact isModHom_orbitMap _ rfl x
-  let eL := fppfHomogeneousQuotientIsoProjectiveLine k
-  let := CommHopfAlgCat.representedQuotientModObj H _ eL
-  have := CommHopfAlgCat.isModHom_representedQuotientProjection H _ eL
-  exact CommHopfAlgCat.exists_iso_isModHom_iff_exists_conjugate_eq eX eL
+  exact CommHopfAlgCat.exists_iso_isModHom_iff_exists_conjugate_eq_stabilizerHopfIdeal
+    _ x htrans (fppfHomogeneousQuotientIsoProjectiveLine k)
 
 /-- **The proper homogeneous `SL₂`-schemes.** A reduced homogeneous `SL₂`-scheme with smooth
 scheme-theoretic stabilizer is proper exactly when it is the point, or it is equivariantly
 isomorphic to the projective line `ℙ¹ = SL₂/B` with its quotient action. The two cases exclude
-each other by `not_isIso_of_exists_iso_isModHom_projectiveLine`. -/
+each other by `not_isIso_of_nonempty_iso_projectiveLine`. -/
 theorem isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine
     (hsmooth : smoothCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient
       (FiniteTypeCommHopfAlgCat.of k (SpecialLinear.coordinateHopfAlgebra k 2))
@@ -138,25 +133,39 @@ theorem isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine
   · let : IsReduced (X.asOver (Spec (CommRingCat.of k))).left := inferInstanceAs (IsReduced X)
     exact CommHopfAlgCat.isIso_hom_of_stabilizerHopfIdeal_eq_bot _ x htrans h
   · have : IsIso (X.asOver (Spec (CommRingCat.of k))).hom := h
-    exact SchemeAction.stabilizerHopfIdeal_eq_bot_of_isIso_hom _ x
+    exact CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_of_isIso_hom _ x
 
-/-- A homogeneous `SL₂`-scheme equivariantly isomorphic to the projective line is not the point:
-the stabilizer of a point of `ℙ¹` is a conjugate of `B`, not the whole group. -/
-theorem not_isIso_of_exists_iso_isModHom_projectiveLine
-    (h :
-      let := CommHopfAlgCat.representedQuotientModObj _ _
-        (fppfHomogeneousQuotientIsoProjectiveLine k)
-      ∃ e : X.asOver (Spec (CommRingCat.of k)) ≅
-          Over.mk (SymmetricAlgebra.projToSpec k (Module.Dual k (Fin 2 → k))),
-        IsModHom ((Spec (CommRingCat.of (SpecialLinear.coordinateHopfAlgebra k 2))).asOver
-          (Spec (CommRingCat.of k))) e.hom) :
-    ¬ IsIso (X ↘ Spec (CommRingCat.of k)) := by
+omit htrans in
+/-- A scheme isomorphic over the base to the projective line is not the base point.
+No action or homogeneity assumptions on the scheme are needed. -/
+theorem not_isIso_of_nonempty_iso_projectiveLine
+    {Y : Over (Spec (CommRingCat.of k))}
+    (h : Nonempty (Y ≅
+      Over.mk (SymmetricAlgebra.projToSpec k (Module.Dual k (Fin 2 → k))))) :
+    ¬ IsIso Y.hom := by
   intro hiso
-  have : IsIso (X.asOver (Spec (CommRingCat.of k))).hom := hiso
-  obtain ⟨g, hg⟩ := (exists_iso_isModHom_projectiveLine_iff_exists_conjugate_eq x htrans).mp h
-  rw [SchemeAction.stabilizerHopfIdeal_eq_bot_of_isIso_hom _ x,
-    HopfIdeal.conjugate_eq_bot_iff] at hg
-  exact definingHopfIdeal_ne_bot k hg
+  obtain ⟨e⟩ := h
+  have hline : IsIso (SymmetricAlgebra.projToSpec k (Module.Dual k (Fin 2 → k))) := by
+    -- Expose the structure map of the over-category object to use the triangle identity.
+    change IsIso (Over.mk (SymmetricAlgebra.projToSpec k (Module.Dual k (Fin 2 → k)))).hom
+    rw [← Over.w e.inv]
+    infer_instance
+  let H := SpecialLinear.coordinateHopfAlgebra k 2
+  let eL := fppfHomogeneousQuotientIsoProjectiveLine k
+  have hmem := (CommHopfAlgCat.mapMulEquiv_comp_representedQuotientProjection_eq_iff
+    H (definingHopfIdeal k) eL (A := CommAlgCat.of k H) (1 : WithConv (H →ₐ[k] H))
+      (WithConv.toConv (AlgHom.id k H))).mp (by
+        ext1
+        rw [← cancel_mono (SymmetricAlgebra.projToSpec k (Module.Dual k (Fin 2 → k)))]
+        exact (Over.w (Spec.mapMulEquiv (1 : WithConv (H →ₐ[k] H)) ≫
+          CommHopfAlgCat.representedQuotientProjection H _ eL)).trans
+            (Over.w (Spec.mapMulEquiv (WithConv.toConv (AlgHom.id k H)) ≫
+              CommHopfAlgCat.representedQuotientProjection H _ eL)).symm)
+  simp only [inv_one, one_mul] at hmem
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker] at hmem
+  exact definingHopfIdeal_ne_bot k
+    ((HopfIdeal.toIdeal_le_ker_iff_of_injective (f := AlgHom.id k H)
+      Function.injective_id).mp hmem)
 
 /-- **The proper homogeneous `SL₂`-schemes in characteristic zero.** Over an algebraically closed
 field of characteristic zero, a reduced homogeneous `SL₂`-scheme is proper exactly when it is the
