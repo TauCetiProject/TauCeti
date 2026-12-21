@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Symmetry
 
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.Probability.Independence.PhaseContraction
 
 /-!
 # Random norms after multiplication by independent units
@@ -29,7 +30,8 @@ sign or a uniform phase for `u`. The identity lets estimates for unit coefficien
 each fixed value of the `zᵢ`, be integrated into estimates for Gaussian coefficients.
 
 The same conditioning identity holds for independent field-symmetric vector summands with
-different laws (`ProbabilityTheory.iIndepFun.eLpNorm_lawNorm_eq_eLpNorm_sum`). It transfers
+different laws, with one arbitrary reference summand
+(`ProbabilityTheory.iIndepFun.eLpNorm_lawNorm_eq_eLpNorm_sum_of_ne`). It transfers
 deterministic unit-coefficient estimates to sums of independent symmetric vectors.
 
 ## References
@@ -93,12 +95,12 @@ variable {𝕜 Ω E ι : Type*} [RCLike 𝕜] [MeasurableSpace Ω]
   [Fintype ι] {μ : Measure Ω} {Z : ι → Ω → E}
   {u : Measure 𝕜} [IsProbabilityMeasure u] {p : ℝ≥0∞}
 
-/-- Independent field-symmetric summands have the same extended seminorm after inserting
-fresh unimodular coefficients and conditioning on the summands. This includes the essential
-supremum; the coefficients need not themselves have a symmetric law. -/
-theorem eLpNorm_lawNorm_eq_eLpNorm_sum (hi : iIndepFun Z μ)
-    (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
-    (hs : ∀ i, TauCeti.SymmetricLaw 𝕜 (Z i) μ) (hu : ∀ᵐ a ∂u, ‖a‖ = 1) :
+/-- Independent summands, field-symmetric except possibly at `j`, have the same extended
+seminorm after inserting fresh unimodular coefficients and conditioning on the summands.
+This includes the essential supremum; the coefficient law need not be symmetric. -/
+theorem eLpNorm_lawNorm_eq_eLpNorm_sum_of_ne (hi : iIndepFun Z μ)
+    (hZ : ∀ i, AEStronglyMeasurable (Z i) μ) (j : ι)
+    (hs : ∀ i, i ≠ j → TauCeti.SymmetricLaw 𝕜 (Z i) μ) (hu : ∀ᵐ a ∂u, ‖a‖ = 1) :
     eLpNorm (fun ω ↦ u.lawNorm p (fun i ↦ Z i ω)) p μ =
       eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
   have := hi.isProbabilityMeasure
@@ -115,21 +117,26 @@ theorem eLpNorm_lawNorm_eq_eLpNorm_sum (hi : iIndepFun Z μ)
   simp_rw [Measure.lawNorm_def]
   rw [← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hF,
     TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hF]
-  -- Strong measurability of the marginals makes summation measurable for their joint law,
-  -- even when the ambient vector space is not second countable.
-  have hsum_map : AEStronglyMeasurable (fun x : ι → E ↦ ∑ i, x i)
-      (μ.map fun ω i ↦ Z i ω) := by
-    rw [hi.map_fun_eq_pi_map (fun i ↦ (hZ i).aemeasurable)]
-    exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (hZ i).aestronglyMeasurable_id_map.comp_quasiMeasurePreserving
-        (measurePreserving_eval (fun i ↦ μ.map (Z i)) i).quasiMeasurePreserving
   have heq : (fun a : ι → 𝕜 ↦ eLpNorm (fun ω ↦ ∑ i, a i • Z i ω) p μ) =ᵐ[
       Measure.pi fun _ : ι ↦ u] fun _ ↦ eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
     filter_upwards [hunit] with a ha
-    exact ((hi.identDistrib_smul_of_symmetricLaw hs a ha).symm.comp_of_aemeasurable
-      hsum_map.aemeasurable).symm.eLpNorm_eq p
+    exact hi.eLpNorm_sum_smul_eq_of_phase_invariant_except_one hZ j
+      (fun i hij ↦ TauCeti.symmetricLaw_iff.mp (hs i hij)) ha p
   rw [eLpNorm_congr_ae heq]
   simpa using eLpNorm_const (eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ) hp
     (IsProbabilityMeasure.ne_zero (Measure.pi fun _ : ι ↦ u))
+
+/-- Independent field-symmetric summands have the same extended seminorm after inserting
+fresh unimodular coefficients and conditioning on the summands. This includes the essential
+supremum and empty families; the coefficient law need not be symmetric. -/
+theorem eLpNorm_lawNorm_eq_eLpNorm_sum (hi : iIndepFun Z μ)
+    (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
+    (hs : ∀ i, TauCeti.SymmetricLaw 𝕜 (Z i) μ) (hu : ∀ᵐ a ∂u, ‖a‖ = 1) :
+    eLpNorm (fun ω ↦ u.lawNorm p (fun i ↦ Z i ω)) p μ =
+      eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp
+  · obtain ⟨j⟩ := hι
+    exact hi.eLpNorm_lawNorm_eq_eLpNorm_sum_of_ne hZ j (fun i _ ↦ hs i) hu
 
 end ProbabilityTheory.iIndepFun
