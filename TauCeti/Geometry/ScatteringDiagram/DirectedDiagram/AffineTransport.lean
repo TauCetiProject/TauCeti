@@ -151,9 +151,9 @@ private theorem realCharacter_comp_continuousLinear (k : ℕ) {a : ℕ}
     ((D.image e E hE).levelNormal k j).comp
         e.toContinuousAffineEquiv.toAffineEquiv.linear.toLinearMap =
       D.levelNormal a (Set.inclusion (D.active_image_subset e E hE k ha) j) := by
-  have he : e.toContinuousAffineEquiv.toAffineEquiv = e.toAffineEquiv :=
-    AffineEquiv.ext fun x => congrFun e.coe_toContinuousAffineEquiv x
-  rw [he]; ext v; exact (D.wall j).realCharacter_image_normal e E hE v
+  rw [e.toContinuousAffineEquiv_toAffineEquiv]
+  ext v
+  exact (D.wall j).realCharacter_image_normal e E hE v
 /-- Finite-order path products commute with coordinate changes through the truncated BCH map. -/
 @[simp] theorem levelPathProduct_image (k : ℕ) {a : ℕ} (ha : E.degreeMap.modulus k ≤ a)
     {x y : WallComplement (D.levelSupport a)} (p : AdmissiblePLPath x y) :
@@ -327,18 +327,25 @@ private theorem exists_levelShift (F : DirectedDiagram (d := d) h H κ) (k : ℕ
       exact AffineSubspace.ne_top_of_finrank_direction_add_one_eq _
         (DirectedWall.finrank_direction_add_one _)
   obtain ⟨z, u', v', p, q, hu, hv, hp, hq⟩ := D'.exists_levelTransportShift S hne F' k x x' hx
-  let u : WallComplement (D.levelSupport a) := ⟨e.symm z.val, fun j hzj => z.notMem (.inl j) (by
-    simp only [S, Sum.elim_inl]
-    rw [image_wall, DirectedWall.image_support]
-    exact ⟨e.symm z.val, hzj, by simp [Toric.IntegralAffineEquiv.symm_toAffineEquiv]⟩)⟩
-  let v : WallComplement (F.levelSupport a) := ⟨e.symm z.val, fun j hzj => z.notMem (.inr j) (by
-    simp only [S, Sum.elim_inr]
-    rw [image_wall, DirectedWall.image_support]
-    exact ⟨e.symm z.val, hzj, by simp [Toric.IntegralAffineEquiv.symm_toAffineEquiv]⟩)⟩
+  have he : e (e.symm z.val) = z.val := by simp [Toric.IntegralAffineEquiv.symm_toAffineEquiv]
+  have hS (s : D.active a ⊕ F.active a) :
+      S s = e '' Sum.elim (D.levelSupport a) (F.levelSupport a) s := by
+    cases s <;> simp only [S, D', F', Sum.elim_inl, Sum.elim_inr, levelSupport, image_wall,
+      DirectedWall.image_support]
+  have hz (s : D.active a ⊕ F.active a) :
+      e.symm z.val ∉ Sum.elim (D.levelSupport a) (F.levelSupport a) s := by
+    intro hs
+    apply z.notMem s
+    rw [← he, hS]
+    exact Set.mem_image_of_mem e hs
+  let u : WallComplement (D.levelSupport a) := ⟨e.symm z.val, fun j ↦ hz (.inl j)⟩
+  let v : WallComplement (F.levelSupport a) := ⟨e.symm z.val, fun j ↦ hz (.inr j)⟩
   have hu' : u' = (D.imageLevelPath e E hE k ha).obj u := WallComplement.ext (by
-    simp [hu, u, Toric.IntegralAffineEquiv.symm_toAffineEquiv])
+    rw [imageLevelPath_obj_val]
+    exact hu.trans he.symm)
   have hv' : v' = (F.imageLevelPath e E hE k ha).obj v := WallComplement.ext (by
-    simp [← hv, v, Toric.IntegralAffineEquiv.symm_toAffineEquiv])
+    rw [imageLevelPath_obj_val]
+    exact hv.symm.trans he.symm)
   subst u' v'
   exact ⟨u, v, p, q, rfl, hp, hq⟩
 

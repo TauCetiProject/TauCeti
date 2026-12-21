@@ -347,8 +347,8 @@ variable {S : Type*} [CommRing S] [SMul S R] [LieAlgebra S L] [IsScalarTower S R
     (E.restrictScalars S).tangentEquiv = E.tangentEquiv := (rfl)
 @[simp] theorem restrictScalars_lieEquiv_apply (E : CoordinateChange d e H H') (x : L) :
     (E.restrictScalars S).lieEquiv x = E.lieEquiv x := by
-  rw [restrictScalars, LieEquiv.ofLieHoms_apply, LieHom.restrictScalars_apply]
-  rfl
+  simp only [restrictScalars, LieEquiv.ofLieHoms_apply, LieHom.restrictScalars_apply,
+    LieEquiv.coe_toLieHom]
 @[simp] theorem restrictScalars_refl :
     (refl d H).restrictScalars S = refl d (H.restrictScalars S) := by
   apply ext <;> ext x <;> simp
@@ -358,9 +358,8 @@ variable {S : Type*} [CommRing S] [SMul S R] [LieAlgebra S L] [IsScalarTower S R
   · simp
   · simp
   simp only [restrictScalars_lieEquiv_apply, symm_lieEquiv]
-  rw [restrictScalars, LieEquiv.symm_ofLieHoms, LieEquiv.ofLieHoms_apply,
-    LieHom.restrictScalars_apply]
-  rfl
+  simp only [restrictScalars, LieEquiv.symm_ofLieHoms, LieEquiv.ofLieHoms_apply,
+    LieHom.restrictScalars_apply, LieEquiv.coe_toLieHom]
 @[simp] theorem restrictScalars_trans (E : CoordinateChange d e H H')
     (F : CoordinateChange e p H' H'') :
     (E.trans F).restrictScalars S = (E.restrictScalars S).trans (F.restrictScalars S) := by

@@ -78,8 +78,9 @@ def image : DirectedWall (d := d') h' H' where
         (affineSpan ℝ W.support).direction.map e.toAffineEquiv.linear.toLinearMap := by
       have himg : e.toAffineEquiv.toAffineMap '' W.support =
           e.toContinuousAffineEquiv '' W.support := by
-        rw [Toric.IntegralAffineEquiv.coe_toContinuousAffineEquiv]; rfl
-      rw [← himg, ← AffineSubspace.map_span, AffineSubspace.map_direction]; rfl
+        rw [AffineEquiv.coe_toAffineMap, Toric.IntegralAffineEquiv.coe_toContinuousAffineEquiv]
+      rw [← himg, ← AffineSubspace.map_span, AffineSubspace.map_direction,
+        AffineEquiv.linear_toAffineMap]
     rw [hd, W.direction_support, E.realCharacter_comp_tangentEquiv_symm e hE,
       LinearMap.ker_comp, Submodule.map_equiv_eq_comap_symm]
   label := (E.restrictScalars ℚ).completedEquiv W.label
