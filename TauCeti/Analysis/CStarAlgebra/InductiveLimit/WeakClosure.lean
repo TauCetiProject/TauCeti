@@ -11,8 +11,8 @@ public import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 /-!
 # Weak closure of a represented C⋆-inductive limit
 
-In a representation of a sequential unital C⋆-inductive limit, every tail of the system
-generates the same von Neumann algebra.
+The represented stages of a directed unital C⋆-inductive limit generate the same von Neumann
+algebra as the representation of the limit. For a sequence, any tail suffices.
 -/
 
 public section
@@ -20,7 +20,38 @@ public section
 open scoped CStarAlgebra
 open VonNeumannAlgebra ContinuousLinearMapWOT
 
-namespace TauCeti.CStarInductiveLimit
+open TauCeti TauCeti.CStarInductiveLimit
+
+namespace StarAlgHom
+
+section
+
+variable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι]
+  {A : ι → Type*} [∀ i, CStarAlgebra (A i)]
+  {T : ∀ ⦃i j : ι⦄, i ≤ j → Type*} {f : ∀ _ _ h, T h}
+  [∀ i j (h : i ≤ j), FunLike (T h) (A i) (A j)]
+  [∀ i j (h : i ≤ j), AlgHomClass (T h) ℂ (A i) (A j)]
+  [∀ i j (h : i ≤ j), StarHomClass (T h) (A i) (A j)] [DirectedSystem A (f · · ·)]
+  {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- The represented stages of a directed system generate the von Neumann algebra
+of the represented limit. -/
+theorem image_ofCLM_adjoin_range_eq_closure_iUnion_of_directedSystem
+    (π : CStarInductiveLimit A f →⋆ₐ[ℂ] (H →L[ℂ] H)) :
+    ofCLM '' (adjoin (Set.range π) : Set (H →L[ℂ] H)) =
+      closure (ofCLM '' (⋃ n, Set.range (π.comp (ofStarAlgHom A f n)))) := by
+  have hr : Set.range π = closure (⋃ n, Set.range (π.comp (ofStarAlgHom A f n))) := by
+    exact (congrArg (fun φ : CStarInductiveLimit A f →⋆ₐ[ℂ] (H →L[ℂ] H) =>
+      Set.range φ) (liftStarAlgHom_unique π)).symm.trans
+      (range_liftStarAlgHom _ _)
+  rw [image_ofCLM_adjoin_eq_closure]
+  change closure (ofCLM '' (StarAlgebra.adjoin ℂ (π.range : Set (H →L[ℂ] H)) :
+    Set (H →L[ℂ] H))) = _
+  rw [StarAlgebra.adjoin_eq]
+  change closure (ofCLM '' Set.range π) = _
+  rw [hr, closure_image_closure continuous_ofCLM]
+
+end
 
 variable {A : ℕ → Type*} [∀ i, CStarAlgebra (A i)]
   {T : ∀ ⦃i j : ℕ⦄, i ≤ j → Type*} {f : ∀ _ _ h, T h}
@@ -38,15 +69,6 @@ theorem image_ofCLM_adjoin_range_eq_closure_iUnion
   have hm : Monotone fun n => Set.range (π.comp (ofStarAlgHom A f n)) := by
     simp only [StarAlgHom.coe_comp, coe_ofStarAlgHom, Set.range_comp]
     exact fun _ _ h => Set.image_mono (range_of_mono (A := A) (f := f) h)
-  have hr : Set.range π = closure (⋃ n, Set.range (π.comp (ofStarAlgHom A f n))) := by
-    exact (congrArg (fun φ : CStarInductiveLimit A f →⋆ₐ[ℂ] (H →L[ℂ] H) =>
-      Set.range φ) (liftStarAlgHom_unique π)).symm.trans
-      (range_liftStarAlgHom _ _)
-  rw [hm.iUnion_nat_add k, image_ofCLM_adjoin_eq_closure]
-  change closure (ofCLM '' (StarAlgebra.adjoin ℂ (π.range : Set (H →L[ℂ] H)) :
-    Set (H →L[ℂ] H))) = _
-  rw [StarAlgebra.adjoin_eq]
-  change closure (ofCLM '' Set.range π) = _
-  rw [hr, closure_image_closure continuous_ofCLM]
+  rw [hm.iUnion_nat_add k, π.image_ofCLM_adjoin_range_eq_closure_iUnion_of_directedSystem]
 
-end TauCeti.CStarInductiveLimit
+end StarAlgHom

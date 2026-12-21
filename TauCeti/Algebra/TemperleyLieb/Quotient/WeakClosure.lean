@@ -48,8 +48,18 @@ theorem jonesShiftClosure_def :
     htr.jonesShiftClosure = adjoin (Set.range (htr.jonesTrace.gnsStarAlgHom.comp htr.jonesShift)) :=
   (rfl)
 
+/-- An operator lies in the shifted closure exactly when it commutes with every operator
+commuting with the represented shifts. -/
+theorem mem_jonesShiftClosure_iff {x : htr.jonesTrace.GNS →L[ℂ] htr.jonesTrace.GNS} :
+    x ∈ htr.jonesShiftClosure ↔
+      x ∈
+        (Set.range (htr.jonesTrace.gnsStarAlgHom.comp htr.jonesShift)).centralizer.centralizer := by
+  rw [jonesShiftClosure_def]
+  exact Set.ext_iff.mp (coe_adjoin_coe (htr.jonesTrace.gnsStarAlgHom.comp htr.jonesShift).range) x
+
 /-- A von Neumann algebra contains the shifted row exactly when it contains every
 represented shift. -/
+@[simp]
 theorem jonesShiftClosure_le_iff {M : VonNeumannAlgebra htr.jonesTrace.GNS} :
     htr.jonesShiftClosure ≤ M ↔
       ∀ x, htr.jonesTrace.gnsStarAlgHom (htr.jonesShift x) ∈ M := by
@@ -79,7 +89,7 @@ theorem image_ofCLM_gnsVonNeumannAlgebra_eq_closure_iUnion (k : ℕ) :
         (htr.toJonesAlgebra (n + k))))) := by
   rw [PositiveLinearMap.gnsVonNeumannAlgebra_eq_adjoin_range_gnsStarAlgHom]
   simpa only [StarAlgHom.coe_comp, CStarInductiveLimit.coe_ofStarAlgHom, coe_toJonesAlgebra] using
-    CStarInductiveLimit.image_ofCLM_adjoin_range_eq_closure_iUnion htr.jonesTrace.gnsStarAlgHom k
+    htr.jonesTrace.gnsStarAlgHom.image_ofCLM_adjoin_range_eq_closure_iUnion k
 
 /-- The shifted row starting at level `k` is weakly dense in the shifted closure. -/
 theorem image_ofCLM_jonesShiftClosure_eq_closure_iUnion (k : ℕ) :
@@ -87,7 +97,7 @@ theorem image_ofCLM_jonesShiftClosure_eq_closure_iUnion (k : ℕ) :
       closure (ofCLM '' (⋃ n, Set.range fun x =>
         htr.jonesTrace.gnsStarAlgHom
           (htr.toJonesAlgebra (n + k + 1) (htr.quotientShift (n + k) x)))) := by
-  rw [jonesShiftClosure_def, CStarInductiveLimit.image_ofCLM_adjoin_range_eq_closure_iUnion _ k]
+  rw [jonesShiftClosure_def, StarAlgHom.image_ofCLM_adjoin_range_eq_closure_iUnion _ k]
   simp only [StarAlgHom.coe_comp, Function.comp_def, CStarInductiveLimit.coe_ofStarAlgHom,
     ← coe_toJonesAlgebra, jonesShift_toJonesAlgebra]
 
