@@ -104,9 +104,8 @@ theorem layerGaloisEquiv_restrictNormalHom_inclusion {m n : ℕ} (h : m ≤ n)
 /-- The uniform layers of a finite-rank multivariate extension are finite over the base. -/
 instance finiteDimensional_layer [Finite ι] (n : ℕ) : FiniteDimensional K (E.layer n) := by
   have := E.isGalois
-  apply (InfiniteGalois.isOpen_iff_finite (E.layer n)).mp
-  rw [E.fixingSubgroup_layer, ← E.layerOpenSubgroup_toSubgroup]
-  exact (E.layerOpenSubgroup n).isOpen
+  rw [layer_def, ← layerOpenSubgroup_toSubgroup]
+  exact finiteDimensional_fixedField_of_isOpen (E.layerOpenSubgroup n).isOpen
 
 /-- The degree of a uniform layer in finite rank is `p ^ (n * Nat.card ι)`. -/
 @[simp]
