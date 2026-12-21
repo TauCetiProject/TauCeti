@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Parametrization
 import TauCeti.Geometry.Manifold.Measure
 import TauCeti.Geometry.Manifold.Morse.Boundary.OneDimensional
+import TauCeti.LinearAlgebra.Finsupp.LSum
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -386,19 +387,6 @@ section Comparison
 variable {hf : IsMorse 𝓘(ℝ, E) f} (hE : finrank ℝ E = 1)
   (oM : Manifold.Orientation 𝓘(ℝ, E) M (Fin 1))
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- A linear form on the integral chains of index `1` is the sum of its values on the critical
-points weighted by the coefficients of the chain. -/
-private theorem apply_eq_sum_mul_single
-    [Fintype {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1}]
-    (b : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1} →₀ ℤ) →ₗ[ℤ] ℝ)
-    (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1} →₀ ℤ) :
-    b c = ∑ p, (c p : ℝ) * b (Finsupp.single p 1) := by
-  conv_lhs => rw [← Finsupp.sum_single c]
-  rw [map_finsuppSum, Finsupp.sum_fintype _ _ (by simp)]
-  refine Finset.sum_congr rfl fun p _ ↦ ?_
-  rw [← Finsupp.smul_single_one, map_zsmul, zsmul_eq_mul]
-
 /-- **The Witten integral on the fundamental chain is the integral over `M`.** On a compact
 manifold of dimension `1` oriented by `oM`, the Witten integration map in degree one, evaluated on
 the fundamental chain `[M]` of the integral Morse complex, gives `∫_M e^{t f} α`. -/
@@ -423,12 +411,12 @@ theorem wittenIntegralOne_subtypeDomain_signedMorseFundamentalChain_of_finrank_e
       {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}) :
       Fintype ↥(hX.morseTrajectorySlice pq.1.val.val pq.2.val.val) :=
     (hS pq.1 pq.2).fintype
-  rw [apply_eq_sum_mul_single, integralTopForm_eq_sum_orbitIntegral hf hE (𝔬 := 𝔬) oM,
+  rw [LinearMap.apply_eq_sum_smul, integralTopForm_eq_sum_orbitIntegral hf hE (𝔬 := 𝔬) oM,
     Fintype.sum_sigma, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   -- The term of `p` is the signed sum of the orbit integrals along the trajectories leaving `p`.
-  rw [wittenIntegralOne_single hMS, Int.cast_one, one_mul, finsum_eq_sum_of_fintype, mul_neg,
-    Finset.mul_sum, ← Finset.sum_neg_distrib]
+  rw [RingHom.id_apply, zsmul_eq_mul, wittenIntegralOne_single hMS, Int.cast_one, one_mul,
+    finsum_eq_sum_of_fintype, mul_neg, Finset.mul_sum, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   rw [← finsum_eq_sum_of_fintype]
   dsimp only
@@ -502,10 +490,10 @@ private theorem wittenIntegralOne_single_eq_of_support_subset {t : ℝ}
   have hchain : integralTopForm oM (expSMulEquiv 1 f t α).val =
       ε * hX.wittenIntegralOne 𝔬 hf t α (Finsupp.single p 1) := by
     rw [← wittenIntegralOne_subtypeDomain_signedMorseFundamentalChain_of_finrank_eq_one (hX := hX)
-        (𝔬 := 𝔬) (hf := hf) hE oM, apply_eq_sum_mul_single,
+        (𝔬 := 𝔬) (hf := hf) hE oM, LinearMap.apply_eq_sum_smul,
       Finset.sum_eq_single p (fun p' _ hpp ↦ by
         rw [wittenIntegralOne_single_eq_zero_of_support_subset
-          (hX.isMorseSmale_of_finrank_eq_one hf hE) hpp hα, mul_zero]) (by simp)]
+          (hX.isMorseSmale_of_finrank_eq_one hf hE) hpp hα, smul_zero]) (by simp)]
     simp [signedMorseFundamentalChain_apply, ε]
   rw [hchain, ← mul_assoc, hε, one_mul]
 

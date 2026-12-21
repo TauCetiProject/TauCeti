@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Witten
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Circle
 public import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral
-import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.DegreeOne
 import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.DegreeZero
 
 /-!
@@ -27,11 +26,14 @@ function `f = δ cos (2 (θ - r))` (`TauCeti.circleCosTwo`), every adapted pseud
 orientation data: for every `t`, `I_t` induces an isomorphism from the cohomology of `d_t` onto
 real Morse cohomology.
 
-* **Degree one.** A `1`-form `α` is `d_t g` for some `g` exactly when `I_t α` is a coboundary
-  (`exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp_circleCosTwo`), and every
-  cochain of degree one is `I_t α` for some `α` (`wittenIntegralOne_surjective_circleCosTwo`).
-  These are the case of the circle of the general one-dimensional statements of
-  `TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.DegreeOne`.
+* **Degree one.** For the bundled `TauCeti.circleCosTwoSmooth δ r`, whose coercion is
+  `TauCeti.circleCosTwo δ r`, a `1`-form `α` is `d_t g` for some `g` exactly when `I_t α` is a
+  coboundary, and every cochain of degree one is `I_t α` for some `α`. These are the general
+  one-dimensional theorems, in the namespace `TauCeti.IsAdaptedPseudoGradient`,
+  `exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp_of_finrank_eq_one` and
+  `wittenIntegralOne_surjective_of_finrank_eq_one` of
+  `TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.DegreeOne`, applied to
+  `finrank_self ℝ`; instance search supplies the connectedness and orientability of the circle.
 * **Degree zero.** The integral of a function `g` with `d_t g = 0` is a cocycle, by the general
   `TauCeti.IsAdaptedPseudoGradient.wittenIntegralZero_comp_signedMorseBoundaryAt_eq_zero`, since
   every adapted pseudo-gradient on the circle is Morse–Smale
@@ -75,37 +77,6 @@ namespace TauCeti
 local instance circleWittenIntegralTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
 variable {δ r : ℝ} {X : (x : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) x}
-
-/-! ### Comparison in degree one -/
-
-namespace IsAdaptedPseudoGradient
-
-/- The Witten integration map in degree one is defined for bundled smooth functions, so these
-statements are about the bundled `TauCeti.circleCosTwoSmooth δ r`, whose coercion is
-`TauCeti.circleCosTwo δ r` (`TauCeti.coe_circleCosTwoSmooth`). -/
-variable {hX : IsAdaptedPseudoGradient (⇑(circleCosTwoSmooth δ r)) X}
-  {𝔬 : MorseOrientation (⇑(circleCosTwoSmooth δ r)) X}
-
-/-- **Comparison in degree one: exactness.** For every adapted pseudo-gradient of
-`f = δ cos (2 (θ - r))` and all orientation data, a `1`-form `α` on the circle is exact for the
-Witten differential, `α = d_t g`, exactly when its Witten integral `I_t α` is a Morse coboundary
-`a ∘ ∂`. -/
-theorem exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp_circleCosTwo
-    (hf : IsMorse 𝓘(ℝ) (circleCosTwoSmooth δ r)) (t : ℝ)
-    (α : SmoothForm 𝓘(ℝ) (AddCircle (2 * π)) ℝ 1) :
-    (∃ g, wittenExtDerivₗ (circleCosTwoSmooth δ r) t 0 g = α) ↔
-      ∃ a, hX.wittenIntegralOne 𝔬 hf t α = a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ 0 :=
-  exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp_of_finrank_eq_one
-    (finrank_self ℝ) t α
-
-/-- **Comparison in degree one: surjectivity.** For every adapted pseudo-gradient of
-`f = δ cos (2 (θ - r))` and all orientation data, every Morse cochain of degree one is the Witten
-integral `I_t α` of some `1`-form `α`. -/
-theorem wittenIntegralOne_surjective_circleCosTwo (hf : IsMorse 𝓘(ℝ) (circleCosTwoSmooth δ r))
-    (t : ℝ) : Surjective (hX.wittenIntegralOne 𝔬 hf t) :=
-  wittenIntegralOne_surjective_of_finrank_eq_one (finrank_self ℝ) t
-
-end IsAdaptedPseudoGradient
 
 /-! ### Comparison in degree zero -/
 
