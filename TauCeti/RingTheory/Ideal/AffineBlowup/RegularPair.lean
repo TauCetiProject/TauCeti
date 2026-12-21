@@ -165,7 +165,12 @@ theorem affineBlowupQuotEquivPolynomial_mk_divBy (hag : IsWeaklyRegular R [a, g]
           (subset_span (Set.mem_insert_of_mem a rfl))⟩) = X := by
   rw [affineBlowupQuotEquivPolynomial, AlgEquiv.trans_apply, Ideal.quotientEquivAlg_mk,
     AlgEquiv.trans_apply]
-  erw [TauCeti.affineBlowupQuotEquivMvPolynomial_mk_divBy S
+  have hI : ofList (a :: List.ofFn fun _ : Fin 1 ↦ g) = span {a, g} := ofList_pair a g
+  have he : Subalgebra.equivOfEq _ _ (congrArg (fun I : Ideal R ↦ I.affineBlowup a S) hI.symm)
+      ⟨divBy g a, divBy_mem_affineBlowup (subset_span (Set.mem_insert_of_mem a rfl))⟩ =
+      ⟨divBy g a, divBy_mem_affineBlowup (hI.symm ▸ subset_span (Set.mem_insert_of_mem a rfl))⟩ :=
+    Subalgebra.equivOfEq_apply _ _ _ _
+  rw [he, TauCeti.affineBlowupQuotEquivMvPolynomial_mk_divBy S
       (g := fun _ : Fin 1 ↦ g) hag 0]
   simp [Polynomial.mapAlgEquiv]
 

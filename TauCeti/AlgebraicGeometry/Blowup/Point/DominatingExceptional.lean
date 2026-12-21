@@ -55,7 +55,7 @@ divisor has stalk order `1`. Over any base ring `R` the ramification ideal of `�
 * `stalkIdeal_exceptional_dominatingExceptionalPoint` and
   `stalkOrder_exceptional_dominatingExceptionalPoint`: at `η` the exceptional ideal is the
   maximal ideal and has stalk order `1`.
-* `stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint` and
+* `stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq` and
   `stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint`: the ramification ideal of `π`
   agrees with `E ^ (c - 1)` at `η` and has stalk order `c - 1` there.
 
@@ -132,13 +132,13 @@ private noncomputable abbrev j (c : ChartSetup ξ) (i : Fin (c.m + 1)) : Spec (.
   affineBlowupι (Localization.Away (c.s i)) (c.hs i) ≫
     (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowupChart c.U.property
 
-
-private instance isOpenImmersion_j (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
+-- Instance search cannot recover the affine-open proof from the composite chart map.
+omit [IsLocallyNoetherian X] in
+private theorem isOpenImmersion_j (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
     IsOpenImmersion (c.j i) := by
-  let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
   have hU : IsAffineOpen c.U.val := c.U.property
   exact IsOpenImmersion.comp (affineBlowupι (Localization.Away (c.s i)) (c.hs i))
-    (I.blowupChart hU)
+    ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowupChart hU)
 
 private noncomputable abbrev Q (c : ChartSetup ξ) (i : Fin (c.m + 1)) : Spec (.of (c.B i)) :=
   haveI := c.isPrime
@@ -198,6 +198,7 @@ private theorem coheight_and_regular (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
       (Ideal.span {algebraMap Γ(X, c.U) (c.B i) (c.s i)}).minimalPrimes := by
     rw [← Q_asIdeal, Ideal.minimalPrimes_eq_subsingleton_self]
     exact Set.mem_singleton _
+  have := c.isOpenImmersion_j i
   have hco : Order.coheight (c.j i (c.Q i)) = 1 := by
     simpa only [CodimensionOnePoint.coe_mapOfIsOpenImmersion,
       CodimensionOnePoint.coe_ofMemMinimalPrimes] using
@@ -372,6 +373,7 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
       ← vanishingIdeal_closure_singleton_eq_ofIdealTop]
     exact stalkIdeal_vanishingIdeal_closure_singleton_self (c.Q 0)
   rw [← hηeq]
+  have := c.isOpenImmersion_j 0
   apply (c.j 0).stalkIdeal_eq_of_stalkIdeal_comap_eq (c.Q 0) (Flat.stalkMap _ _)
   rw [hst]
   exact ((c.j 0).map_maximalIdeal_stalkMap_of_formallyUnramified (c.Q 0)).symm
@@ -385,22 +387,8 @@ theorem stalkOrder_exceptional_dominatingExceptionalPoint :
   rw [stalkOrder_def, stalkIdeal_exceptional_dominatingExceptionalPoint hξ]
   exact Ideal.localOrder_maximalIdeal_eq_one
 
-/-- **The ramification ideal equals `E ^ (c - 1)` at `η_Z`.** For a blowup over `Spec R` along the
-reduced closure of a regular point `ξ` of codimension `c ≥ 1`, the stalk of the ramification ideal
-sheaf at the dominating exceptional point agrees with that of `(c - 1) E`. -/
-theorem stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint
-    (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
-    [(vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowup.Over (Spec (.of R))]
-    [(vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowupToBase.IsOver (Spec (.of R))]
-    {c : ℕ} (hdim : ringKrullDim (X.presheaf.stalk ξ) = (c : WithBot ℕ∞)) :
-    let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
-    (ramificationIdealSheaf R I.blowupToBase).stalkIdeal (dominatingExceptionalPoint ξ hξ) =
-      ((I.comap I.blowupToBase) ^ (c - 1)).stalkIdeal (dominatingExceptionalPoint ξ hξ) :=
-  stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq R hdim
-    (blowupToBase_dominatingExceptionalPoint hξ)
-
 /-- **The ramification order at `η_Z` is `c - 1`.** Under the hypotheses of
-`stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint`, the stalk order of the ramification
+`stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq`, the stalk order of the ramification
 ideal sheaf at the dominating exceptional point is `c - 1`. -/
 theorem stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint
     (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
@@ -411,7 +399,8 @@ theorem stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint
     (ramificationIdealSheaf R I.blowupToBase).stalkOrder (dominatingExceptionalPoint ξ hξ) =
       ((c - 1 : ℕ) : ℕ∞) := by
   intro I
-  rw [stalkOrder_def, stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint hξ R hdim,
+  rw [stalkOrder_def, stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq R hdim
+    (blowupToBase_dominatingExceptionalPoint hξ),
     stalkIdeal_pow, stalkIdeal_exceptional_dominatingExceptionalPoint hξ]
   exact Ideal.localOrder_maximalIdeal_pow _
 
