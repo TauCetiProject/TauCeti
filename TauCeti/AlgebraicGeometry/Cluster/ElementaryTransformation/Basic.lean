@@ -804,10 +804,10 @@ theorem comap_centerIdealNeg_specMap {B : Type u} [CommRing B] [Algebra R B]
         (Ideal.span {φ (rayMonomial R hi (v := -v) (-e) (by simp [he])),
           φ (binomial R hi hv m hmv c ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩)}) := by
   rw [Scheme.IdealSheafData.comap_comp,
-    comap_centerIdealNeg_neg R hi hv m hmv c (-e) (by simp [he]),
-    Scheme.IdealSheafData.comap_ofIdealSpec, CommRingCat.hom_ofHom, centerChartIdeal,
-    Ideal.map_span, Set.image_pair, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    binomial_opposite R hi hv m hmv c]
+    comap_centerIdealNeg_neg R hi hv m hmv c (-e) (by simp [he])]
+  simp only [Scheme.IdealSheafData.comap_ofIdealSpec, CommRingCat.hom_ofHom, centerChartIdeal,
+    Ideal.map_span, Set.image_pair, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  rw [binomial_opposite R hi hv m hmv c]
 
 /-- The two positive charts agree on functions pulled back from the base on their overlap. -/
 theorem chartHX_agree_on_base {P : Scheme.{u}}

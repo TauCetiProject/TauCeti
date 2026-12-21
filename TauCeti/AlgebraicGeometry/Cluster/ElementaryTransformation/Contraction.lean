@@ -414,6 +414,11 @@ private theorem contraction_compat_02 :
           rw [hhu]
           simpa only [neg_neg] using bot_monomial_mul_neg R hi q.specHomRingHom (-e))
 
+private theorem map_single_mul_pow {A B : Type*} [AddMonoid A] [Semiring B]
+    (q : R[A] →+* B) (a b : A) (k : ℕ) :
+    q (single a 1) * q (single b 1) ^ k = q (single (a + k • b) 1) := by
+  rw [← map_pow, ← map_mul, single_pow, single_mul_single, one_pow, mul_one]
+
 private theorem contraction_compat_12 :
     pullback.fst (chartX R hi hv m hmv c e he) (chartNeg R hi hv m hmv c) ≫
         contractionPiece R hi hv m hmv c e he 1 =
@@ -440,11 +445,11 @@ private theorem contraction_compat_12 :
   simp only [Scheme.Hom.specHomRingHom_comp_SpecMap_algHom,
     contractionChartXRingHom_single, contractionChartNegRingHom_single, one_smul,
     map_mul, map_pow, overlap.positive_apply, overlap.negative_apply (single a 1)]
-  rw [hS, mul_pow, ← mul_assoc, ← map_pow, faceAffineChartRingMap_bot_single,
-    faceAffineChartRingMap_bot_single, single_pow, one_pow, ← map_mul, single_mul_single, one_mul]
-  have hchar := rayShift_rayCone_neg_val_add_nsmul_neg hi he a
-  exact congrArg (· * _) (congrArg q.specHomRingHom
-    (congrArg (single · (1 : R)) (Subtype.ext hchar)))
+  rw [hS, mul_pow, ← mul_assoc]
+  dsimp only [q]
+  simp only [faceAffineChartRingMap_bot_single, map_single_mul_pow]
+  exact congrArg (fun x ↦ q.specHomRingHom (single x (1 : R)) * _)
+    (Subtype.ext (rayShift_rayCone_neg_val_add_nsmul_neg hi he a))
 
 /-- The **contraction morphism** `Bl_Z P ⟶ P`, glued on `elemTransCover` from the three chart
 homomorphisms `contractionChartHRingHom`, `contractionChartXRingHom`, and
@@ -534,7 +539,8 @@ theorem isEffectiveCartier_comap_contraction (hm : m ≠ 0) :
   refine ⟨_, (elemTransCover R hi hv m hmv c e he).f k, inferInstance, ⟨y, hy⟩, ?_⟩
   rw [← Scheme.IdealSheafData.comap_comp]
   clear hy y
-  -- Expose the chart objects of the cover before rewriting the pullbacks.
+  -- The `elemTransCover_f_*` rewrites leave the domain expressed as a cover object.
+  -- Expose the concrete chart domain so that the comap rewrites can match it.
   match k with
   | (0 : Fin 3) =>
     change ((centerIdealNeg R hi hv m hmv c).comap
