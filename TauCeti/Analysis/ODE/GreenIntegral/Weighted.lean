@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.GreenIntegral
--- Private: the measurability of derivatives and the exponential-kernel Schur test are used only
--- inside the proofs below.
+-- Private: the measurability of derivatives, the exponential-kernel Schur test and the absorption
+-- step for extended reals are used only inside the proofs below.
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -159,7 +160,7 @@ theorem eLpNorm_smul_le_of_dichotomy_of_norm_le_mul (hρ : Continuous ρ) (hAP :
       (fun t ↦ ρ t • (deriv u t - A (u t) - r t)) + fun t ↦ ρ t • r t := by
     funext t
     simp [← smul_add]
-  have h₁ : N ≤ ENNReal.ofReal c * Y + 2⁻¹ * N := by
+  have h₁ : N ≤ ENNReal.ofReal c * Y + N / 2 := by
     calc N ≤ ENNReal.ofReal c * eLpNorm (fun t ↦ ρ t • (deriv u t - A (u t))) p volume :=
           eLpNorm_smul_le_of_dichotomy hs hu hβα hρ0 hρC hρ.aestronglyMeasurable hAP hu₁ huc hp
       _ ≤ ENNReal.ofReal c * (Y + ENNReal.ofReal δ * N) := by
@@ -168,20 +169,14 @@ theorem eLpNorm_smul_le_of_dichotomy_of_norm_le_mul (hρ : Continuous ρ) (hAP :
           exact (eLpNorm_add_le hp).trans (by gcongr)
       _ = ENNReal.ofReal c * Y + ENNReal.ofReal (c * δ) * N := by
           rw [mul_add, ENNReal.ofReal_mul hc, mul_assoc]
-      _ ≤ ENNReal.ofReal c * Y + 2⁻¹ * N := by
+      _ ≤ ENNReal.ofReal c * Y + N / 2 := by
+          rw [ENNReal.div_eq_inv_mul]
           gcongr
           calc ENNReal.ofReal (c * δ) ≤ ENNReal.ofReal 2⁻¹ := ENNReal.ofReal_le_ofReal hδ
             _ = 2⁻¹ := by rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
   -- absorb `N / 2` into the left-hand side, which is finite
-  have h₂ : 2⁻¹ * N ≤ ENNReal.ofReal c * Y := by
-    refine (ENNReal.add_le_add_iff_right
-      (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 two_ne_zero) hN)).1 ?_
-    rwa [← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
-  calc N = 2 * (2⁻¹ * N) := by
-        rw [← mul_assoc, ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
-    _ ≤ 2 * (ENNReal.ofReal c * Y) := by gcongr
-    _ = ENNReal.ofReal (2 * c) * Y := by
-        rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, mul_assoc]
+  refine (ENNReal.le_mul_two_of_le_add_div_two hN h₁).trans_eq ?_
+  rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, mul_comm _ (2 : ℝ≥0∞), mul_assoc]
 
 end TauCeti
 

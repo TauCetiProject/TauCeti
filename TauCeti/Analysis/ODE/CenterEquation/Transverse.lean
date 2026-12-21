@@ -112,12 +112,12 @@ theorem exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_le_of_dicho
           eLpNorm (deriv fun t ↦ √(tailWeight γ c a t) • ξ t) p volume ≤
         ENNReal.ofReal C *
           eLpNorm (fun t ↦ √(tailWeight γ c a t) • (deriv ξ t - A (ξ t) - r t)) p volume := by
-  set ρ : ℝ → ℝ := fun s ↦ √(tailWeight γ c a s)
-  have hpos (s : ℝ) : 0 < ρ s := Real.sqrt_pos.2 (tailWeight_pos hc (fun s hs ↦ hne s hs.le) s)
-  have hρd : Differentiable ℝ ρ :=
+  have hpos (s : ℝ) : 0 < √(tailWeight γ c a s) :=
+    Real.sqrt_pos.2 (tailWeight_pos hc (fun s hs ↦ hne s hs.le) s)
+  have hρd : Differentiable ℝ fun s ↦ √(tailWeight γ c a s) :=
     ((contDiff_tailWeight hγ hne).sqrt fun s ↦ (Real.sqrt_pos.1 (hpos s)).ne').differentiable
       one_ne_zero
-  have hα' : (0 : ℝ) < α := hα
+  have hα' : (0 : ℝ) < α := NNReal.coe_pos.2 hα
   -- the weight grows at most like `exp (α |t - s| / 2)`, and varies slowly
   obtain ⟨C₀, hC₀⟩ := exists_forall_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul hγ hne hc hfold
     hfold' (half_pos hα')
@@ -127,8 +127,7 @@ theorem exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_le_of_dicho
     simp only [sub_self, abs_zero, mul_zero, Real.exp_zero, mul_one] at h
     nlinarith [hpos 0]
   have hK₀0 : 0 ≤ K₀ := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hK₀ 0)) (hpos 0)
-  set C : ℝ≥0 := ⟨C₀, hC₀0⟩
-  set κ : ℝ := 2 * (K * C) / (α - α / 2)
+  set κ : ℝ := 2 * (K * C₀) / (α - α / 2) with hκ_def
   have hκ : 0 ≤ κ := div_nonneg (by positivity) (by linarith)
   set δ : ℝ := (2 * (κ + 1))⁻¹
   have hδ0 : 0 < δ := by positivity
@@ -136,8 +135,14 @@ theorem exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_le_of_dicho
     rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]
     nlinarith
   refine ⟨1 + 2 * κ * (1 + K₀ + ‖A‖ + δ), δ, hδ0, fun ξ r hξ hξc hr hrδ ↦ ?_⟩
-  exact eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy (C := C)
-    (K' := ⟨K₀, hK₀0⟩) (δ := ⟨δ, hδ0.le⟩) hs hu hAP (by linarith) hρd (fun s ↦ (hpos s).le) hC₀
-    hK₀ hξ hξc hr hrδ hδ hp
+  -- pass to `ℝ≥0`-valued constants and back
+  have hCe : (C₀.toNNReal : ℝ) = C₀ := Real.coe_toNNReal _ hC₀0
+  have hKe : (K₀.toNNReal : ℝ) = K₀ := Real.coe_toNNReal _ hK₀0
+  have hδe : (δ.toNNReal : ℝ) = δ := Real.coe_toNNReal _ hδ0.le
+  have key := eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy (C := C₀.toNNReal)
+    (K' := K₀.toNNReal) (δ := δ.toNNReal) hs hu hAP (half_lt_self hα') hρd
+    (fun s ↦ (hpos s).le) (by rwa [hCe]) (by rwa [hKe]) hξ hξc hr (by rwa [hδe])
+    (by rwa [hCe, hδe, ← hκ_def]) hp
+  rwa [hCe, hKe, hδe, ← hκ_def] at key
 
 end TauCeti
