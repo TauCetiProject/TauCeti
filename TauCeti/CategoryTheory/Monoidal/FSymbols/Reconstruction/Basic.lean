@@ -13,25 +13,18 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Basic
 
 The category underlying an F-symbol model is linearly equivalent to any category with the
 corresponding split simple family. An object is realized as the biproduct of its basis vectors,
-and a matrix entry acts by the corresponding scalar endomorphism. The entry formulas give the
-linear functor's action on the summands used to build its tensor structure from fusion bases.
+and a matrix entry acts by the corresponding scalar endomorphism.
 
-We use Mathlib's `biproduct.map`, `biproduct.lift`, `biproduct.desc`, `biproduct.lift_desc`, and
-`biproductBiproductIso`. These give the same block decomposition as
-`CategoryTheory.HomOrthogonal.matrixDecompositionLinearEquiv`, while retaining the model's native
-basis types in arbitrary universes.
-
-The public coordinate equivalence is a `def`, characterized by its forward and inverse equations.
-These identify the realization of native matrices, while its component criterion determines
-equality by scalar entries.
+We use Mathlib's biproduct maps, lifts, and descents to retain the model's native basis carriers
+in arbitrary universes. The public coordinate equivalence is characterized by its forward and
+inverse equations, and its component criterion determines equality by scalar entries.
 
 ## References
 
 * A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Physics 321 (2006),
   Appendix E, §E.7.1, Definition E.17 and equation (257), for the graded model and multiplicity
-  spaces. See §E.7.3, Definition E.25, for the tensor functor.
+  spaces.
 -/
-
 public section
 
 noncomputable section
@@ -184,6 +177,17 @@ theorem sum_proj_comp_incl (X : Model P) :
       simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
     _ = _ := by simp
 
+/-- An additive functor preserves the joint detection by realized native summands. -/
+theorem mapped_incl_hom_ext {D : Type*} [Category D] [Preadditive D]
+    (F : C ⥤ D) [F.Additive]
+    {X : Model P} {Z : D} {f g : F.obj ((functor P S).obj X) ⟶ Z}
+    (h : ∀ a (x : X.basis a), F.map (incl P S X a x) ≫ f =
+      F.map (incl P S X a x) ≫ g) : f = g := by
+  have hh : F.map (∑ a, ∑ x : X.basis a, proj P S X a x ≫ incl P S X a x) ≫ f =
+      F.map (∑ a, ∑ x : X.basis a, proj P S X a x ≫ incl P S X a x) ≫ g := by
+    simp only [Functor.map_sum, Functor.map_comp, Preadditive.sum_comp, Category.assoc, h]
+  simpa only [sum_proj_comp_incl, F.map_id, Category.id_comp] using hh
+
 /-- Realization acts on a basis inclusion by the corresponding row of its matrix. -/
 @[reassoc]
 theorem incl_comp_functor_map {X Y : Model P} (f : X ⟶ Y) (a : ι) (x : X.basis a) :
@@ -241,6 +245,22 @@ theorem simpleIso_hom (a : ι) :
 @[simp]
 theorem simpleIso_inv (a : ι) :
     (simpleIso P S a).inv = incl P S (Model.simple P a) a default := (rfl)
+
+/-- Native simple summands jointly determine maps out of a realized object. -/
+theorem functor_incl_hom_ext {X : Model P} {Z : C}
+    {f g : (functor P S).obj X ⟶ Z}
+    (h : ∀ p : Σ a, X.basis a,
+      (functor P S).map (Model.incl X p) ≫ f =
+        (functor P S).map (Model.incl X p) ≫ g) : f = g := by
+  classical
+  apply mapped_incl_hom_ext P S (𝟭 C)
+  intro a x
+  have hi : (simpleIso P S a).inv ≫ (functor P S).map (Model.incl X ⟨a, x⟩) =
+      incl P S X a x := by
+    rw [simpleIso_inv, incl_comp_functor_map]
+    simp [Model.incl_apply]
+  have hh := congrArg (fun k => (simpleIso P S a).inv ≫ k) (h ⟨a, x⟩)
+  simpa only [← Category.assoc, hi, Functor.id_map] using hh
 
 variable (hEnd : ∀ a, Function.Bijective (algebraMap R (End (S a))))
 variable (hOrth : HomOrthogonal S)
@@ -349,7 +369,6 @@ theorem coordinatesLinearEquiv_eq_iff {X Y : Model P}
 variable (hS : IsSplitSimpleFamily R S)
 
 include hS in
-/-- The split simple family realizes every object as a finite biproduct. -/
 private theorem essSurj : (functor P S).EssSurj where
   mem_essImage Y := by
     classical
@@ -363,12 +382,13 @@ private theorem essSurj : (functor P S).EssSurj where
 
 /-- The `R`-linear equivalence realizing the F-symbol model in a category with a split simple
 family. Its underlying functor sends each basis vector in grade `a` to a copy of `S a`. -/
-def equivalence : Model P ≌ C := by
+@[expose] def equivalence : Model P ≌ C :=
   letI := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).full
   letI := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).faithful
-  letI := essSurj P S hS
+  letI : (functor P S).EssSurj := by
+    exact essSurj P S hS
   letI : (functor P S).IsEquivalence := {}
-  exact (functor P S).asEquivalence
+  (functor P S).asEquivalence
 
 @[simp]
 theorem equivalence_functor : (equivalence P S hS).functor = functor P S := (rfl)
