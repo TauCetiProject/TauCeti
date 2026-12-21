@@ -8,19 +8,16 @@ module
 public import TauCeti.NumericalAnalysis.ConservationLaws.RankineHugoniot
 
 /-!
-# Constant states and jumps of Burgers' equation
+# Jumps of Burgers' equation
 
-Two consequences of the Rankine–Hugoniot condition
-`TauCeti.isWeakConservationLaw_singleJump_iff`. A constant state is a weak solution of every
-conservation law, with itself as datum: it is the jump from `a` to `a`, for which the condition
-holds at every speed. For Burgers' equation `∂ₜu + ∂ₓ(u² / 2) = 0`, a jump from `a` to `b ≠ a`
-is a weak solution exactly when its speed is the mean `(a + b) / 2` of the two states, since
-`b² / 2 - a² / 2 = ((a + b) / 2) (b - a)`. So the jump from `1` to `0` is a weak solution with
-speed `1 / 2` and not with speed `0`.
+A consequence of the Rankine–Hugoniot condition
+`TauCeti.isWeakConservationLaw_singleJump_iff`: for Burgers' equation `∂ₜu + ∂ₓ(u² / 2) = 0`, a
+jump from `a` to `b ≠ a` is a weak solution with Riemann datum exactly when its speed is the mean
+`(a + b) / 2` of the two states, since `b² / 2 - a² / 2 = ((a + b) / 2) (b - a)`. So the jump from
+`1` to `0` is a weak solution with speed `1 / 2` and not with speed `0`.
 
 ## Main statements
 
-* `TauCeti.isWeakConservationLaw_const`: constant states are weak solutions.
 * `TauCeti.isWeakConservationLaw_burgers_singleJump_iff`: the shock speed of Burgers' equation.
 
 ## References
@@ -34,15 +31,6 @@ public section
 noncomputable section
 
 namespace TauCeti
-
-/-- **A constant state is a weak solution** of every conservation law, with itself as datum. -/
-theorem isWeakConservationLaw_const {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (f : E → E) (a : E) : IsWeakConservationLaw f (fun _ ↦ a) (fun _ _ ↦ a) := by
-  by_cases hE : CompleteSpace E
-  · simpa [riemannData_self] using (isWeakConservationLaw_singleJump_iff f a a 0).2 (by simp)
-  · exact isWeakConservationLaw_iff.2 ⟨MeasureTheory.locallyIntegrable_const a,
-      MeasureTheory.aestronglyMeasurable_const, ⟨‖a‖, .of_forall fun _ ↦ le_rfl⟩, fun _ _ _ ↦ by
-        simp [MeasureTheory.integral_of_not_completeSpace hE]⟩
 
 /-- **The shock speed of Burgers' equation.** For `∂ₜu + ∂ₓ(u² / 2) = 0`, the jump from `a` to
 `b ≠ a` with speed `s` is a weak solution with Riemann data exactly when `s = (a + b) / 2`. -/
