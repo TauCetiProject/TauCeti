@@ -17,8 +17,8 @@ Let `E` be a three-dimensional real inner product space with unit sphere `S²`, 
 `f [t, p, w] = ⟪p, u⟫ + ε Re w` (`TauCeti.sphereCircleTorusHeight`), with critical circles
 `C = {[t, u, -1]}` and `D = {[t, -u, -1]}` of Morse indices `2` and `0`. For the metric `dt² + g`
 descended from the product of the round metrics, the space `𝓜(C, D)` of negative gradient
-trajectories from `C` to `D` up to time translation is homeomorphic to the Klein bottle
-(`TauCeti.sphereCircleTrajectoryHomeomorph`).
+trajectories from `C` to `D` up to time translation is homeomorphic to the Klein bottle when
+`v ≠ 0` (`TauCeti.nonempty_sphereCircleTrajectory_homeomorph`).
 
 So `𝓜(C, D)` is not orientable: whatever charts it is given, modelled on a two-dimensional real
 normed space, it has no homological orientation
@@ -32,15 +32,8 @@ adapted to the gradient. The four-manifold `X`, on the other hand, is orientable
 monodromy `-1` around `C`
 (`TauCeti.isEmpty_vectorBundleOrientation_negativeNormalSpace_sphereCircleCriticalCircle`).
 
-The identification of `𝓜(C, D)` with the Klein bottle uses a linear isometry `j : ℂ → u^⊥` with
-`ρ ∘ j = j ∘ conj`, which exists because `v ≠ 0`
-(`TauCeti.exists_linearIsometry_reflection_apply_eq_and_inner_eq_zero`).
-
 ## Main results
 
-* `TauCeti.nonempty_sphereCircleTrajectory_homeomorph`: `𝓜(C, D)` is homeomorphic to the Klein
-  bottle.
-* `TauCeti.t2Space_sphereCircleTrajectory`: `𝓜(C, D)` is Hausdorff.
 * `TauCeti.isEmpty_homologicalOrientation_sphereCircleTrajectory`: `𝓜(C, D)` has no homological
   orientation for any charts.
 * `TauCeti.not_orientable_sphereCircleTrajectory`: `𝓜(C, D)` is not orientable for any smooth
@@ -81,25 +74,6 @@ variable {v : E} {u : sphere (0 : E) 1} {ε : ℝ}
       (SmoothMappingTorus.mk (sphereCircleReflection v))))
 
 include hY
-
-/-- **The space of trajectories from `(N, π)` to `(S, π)` is a Klein bottle.** For `v ≠ 0`,
-`⟪v, u⟫ = 0` and `ε > 0`, the quotient `𝓜(C, D)` of the set of points on negative gradient
-trajectories of `f [t, p, w] = ⟪p, u⟫ + ε Re w` from `C = {[t, u, -1]}` to `D = {[t, -u, -1]}` by
-time translation is homeomorphic to the Klein bottle. -/
-theorem nonempty_sphereCircleTrajectory_homeomorph (hv : v ≠ 0) (hε : 0 < ε)
-    (huv : ⟪v, (u : E)⟫ = 0) :
-    Nonempty (Quotient ((sphereCircleTorusFlow huv ε).orbitRelOn
-      (sphereCircleConnectingSet huv ε)) ≃ₜ KleinBottle) :=
-  have ⟨j, hj, hju⟩ := exists_linearIsometry_reflection_apply_eq_and_inner_eq_zero hv huv
-  ⟨sphereCircleTrajectoryHomeomorph hY j hj hε huv hju⟩
-
-/-- The space `𝓜(C, D)` of trajectories from `(N, π)` to `(S, π)` is Hausdorff, being homeomorphic
-to the Klein bottle. -/
-theorem t2Space_sphereCircleTrajectory (hv : v ≠ 0) (hε : 0 < ε) (huv : ⟪v, (u : E)⟫ = 0) :
-    T2Space (Quotient ((sphereCircleTorusFlow huv ε).orbitRelOn
-      (sphereCircleConnectingSet huv ε))) :=
-  have ⟨e⟩ := nonempty_sphereCircleTrajectory_homeomorph hY hv hε huv
-  e.isEmbedding.t2Space
 
 variable {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
