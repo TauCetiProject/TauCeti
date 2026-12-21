@@ -20,10 +20,11 @@ system along `φ` from `S_i` to `S_j` gives the DG Morse Umkehr map `φ_!`
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexUmkehrHom`) from the DG Morse complex of `-f_j`
 with coefficients in `𝓕` to that of `-f_i` with coefficients in `g^* 𝓕`, shifted by `n' - n`. A
 continuation chain system along the identity of `M` or of `M'` gives, read backwards, the
-continuation map `Ψ` (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom`), the
-isomorphism of DG Morse homology for a change of Morse function. This file shows that Umkehr maps
-commute with continuation maps in DG Morse homology: the Umkehr map does not depend on the Morse
-data of the source and the target, up to the continuation isomorphisms.
+continuation map `Ψ` (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom`) for a
+change of Morse function. This file shows that Umkehr maps commute with continuation maps on the
+source and on the target in DG Morse homology, under the degree-zero conditions below and as soon
+as some continuation chain system `T''` along `φ` from `S₀` to `S₃` exists. This file does not
+show that continuation maps are isomorphisms in homology.
 
 For continuation chain systems `T`, `T'` and `T''` along `φ` from `S₀` to `S₂`, from `S₁` to
 `S₃` and from `S₀` to `S₃`, and `C`, `C'` along the identities from `S₀` to `S₁` and from `S₂` to
@@ -83,6 +84,13 @@ namespace TauCeti
 namespace IsAdaptedPseudoGradient
 
 namespace IsMorseSmale
+
+/-- Two maps of cochain complexes agree in homology once they agree after composition with an
+isomorphism. -/
+private theorem homologyMap_eq_of_homologyMap_comp_eq {R : Type} [CommRing R]
+    {A B C : CochainComplex (ModuleCat.{uM} R) ℤ} {f f' : A ⟶ B} (e : B ⟶ C) [he : IsIso e] {k : ℤ}
+    (h : homologyMap (f ≫ e) k = homologyMap (f' ≫ e) k) : homologyMap f k = homologyMap f' k := by
+  simpa only [homologyMap_comp, cancel_mono] using h
 
 variable {E E' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
@@ -286,23 +294,22 @@ theorem homologyMap_dgMorseComplexUmkehrHom_eq_dgMorseComplexContinuationHom_com
           (X⟦(Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E⟧) := by
     rintro b rfl h X
     rw [shiftFunctorAdd'_add_zero_hom_app, shiftFunctorZero'_eq_shiftFunctorZero]
-  have key : ∀ {A B C D : CochainComplex (ModuleCat.{uM} R) ℤ} (f f' : A ⟶ B) (e : B ⟶ C)
-      (e' : C ⟶ D) (_ : IsIso e) (_ : IsIso e'),
-      homologyMap (f ≫ e ≫ e') k = homologyMap (f' ≫ e ≫ e') k →
-        homologyMap f k = homologyMap f' k := by
-    intro A B C D f f' e e' _ _ h
-    simpa only [homologyMap_comp, ← Category.assoc, cancel_mono] using h
   -- Compose both sides with the identifications of coefficients and shifts of the composition law;
   -- `id ∘ φ` and `id ∘ g` are `φ` and `g` by definition.
-  refine key _ _ _ _ ?_ inferInstance (hcomp.trans ?_)
-  · exact @Functor.map_isIso _ _ _ _ _ _ _ _ (@Functor.map_isIso _ _ _ _ _ _ _ _
-      ((DGLocalSystem.pullbackComp R (ContinuousMap.id Y) g rfl hg).app 𝓕).isIso_hom)
+  refine homologyMap_eq_of_homologyMap_comp_eq _ (he := ?_) (hcomp.trans ?_)
+  · refine IsIso.comp_isIso' ?_ inferInstance
+    -- Instance search does not unfold the DG Morse complex functor to match the shifted
+    -- complex, so the instance for the unshifted map is left as a goal.
+    apply (config := { allowSynthFailures := true }) Functor.map_isIso
+    exact Functor.map_isIso _ _
   -- `erw`: the identification lands in `g^* id^* 𝓕` from `(id ∘ g)^* 𝓕`, read as `g^* 𝓕`.
   erw [DGLocalSystem.pullbackComp_id_left_hom_app]
   rw [hshift _ (sub_self _), homologyMap_comp, hid]
   -- Move the identification of the shift by `n' - n'` to the end and the identification
   -- `𝓕 ≅ id^* 𝓕` past the Umkehr map of `T`, by naturality.
   refine (homologyMap_comp _ _ k).symm.trans (congrArg (fun f ↦ homologyMap f k) ?_)
+  -- `simp` and `rw` cannot reassociate here: adjacent maps only match after unfolding the DG Morse
+  -- complex functor, so the associativity steps are terms.
   refine (Category.assoc _ _ _).trans (Eq.trans ?_ (Category.assoc _ _ _).symm)
   refine whisker_eq _ ((Category.assoc _ _ _).trans ?_)
   refine (whisker_eq _ ((shiftFunctorZero' (CochainComplex (ModuleCat.{uM} R) ℤ) _
@@ -379,24 +386,20 @@ theorem homologyMap_dgMorseComplexUmkehrHom_eq_comp_dgMorseComplexContinuationHo
         (((HomologicalComplex.homologyFunctor _ _ 0).shiftIso n k (n + k) rfl).hom.app B),
       CochainComplex.homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app,
       CochainComplex.homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app, h]
-  have key : ∀ {A B C D : CochainComplex (ModuleCat.{uM} R) ℤ} (f f' : A ⟶ B) (e : B ⟶ C)
-      (e' : C ⟶ D) (_ : IsIso e) (_ : IsIso e'),
-      homologyMap (f ≫ e ≫ e') k = homologyMap (f' ≫ e ≫ e') k →
-        homologyMap f k = homologyMap f' k := by
-    intro A B C D f f' e e' _ _ h
-    simpa only [homologyMap_comp, ← Category.assoc, cancel_mono] using h
   -- Compose both sides with the identifications of coefficients and shifts of the composition law;
   -- `φ ∘ id` and `g ∘ id` are `φ` and `g` by definition.
-  refine key _ _ _ _ ?_ inferInstance (hcomp.trans ?_)
-  · exact @Functor.map_isIso _ _ _ _ _ _ _ _ (@Functor.map_isIso _ _ _ _ _ _ _ _
-      ((DGLocalSystem.pullbackComp R g (ContinuousMap.id Y₀) hg rfl).app 𝓕).isIso_hom)
+  refine homologyMap_eq_of_homologyMap_comp_eq _ (he := ?_) (hcomp.trans ?_)
+  · refine IsIso.comp_isIso' ?_ inferInstance
+    -- Instance search does not unfold the DG Morse complex functor to match the shifted
+    -- complex, so the instance for the unshifted map is left as a goal.
+    apply (config := { allowSynthFailures := true }) Functor.map_isIso
+    exact Functor.map_isIso _ _
   -- `erw`: the identification lands in `id^* g^* 𝓕` from `(g ∘ id)^* 𝓕`, read as `g^* 𝓕`.
   erw [DGLocalSystem.pullbackComp_id_right_hom_app]
   rw [hshift _ (sub_self _), homologyMap_comp, hshiftMap _ _ _ hid]
   refine (homologyMap_comp _ _ k).symm.trans (congrArg (fun f ↦ homologyMap f k) ?_)
-  refine (whisker_eq _ ((Functor.map_comp _ _ _).trans
-    (whisker_eq _ (Functor.map_comp _ _ _)))).trans ?_
-  exact (Category.assoc _ _ _).symm
+  exact (whisker_eq _ ((Functor.map_comp _ _ _).trans
+    (whisker_eq _ (Functor.map_comp _ _ _)))).trans (Category.assoc _ _ _).symm
 
 include K Γ₀ Γ₁ Γ₂ Γ₃ hε₀ hε₁ hε₂ hε₃ T'' in
 /-- **DG Morse Umkehr maps commute with continuation maps, over any ring.** Let `T` and `T'` be
