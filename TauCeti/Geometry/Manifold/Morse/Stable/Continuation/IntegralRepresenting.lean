@@ -502,9 +502,8 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
         (hIoo₀ x) fun w ↦ hIoo₁ w y).isOpen_compl
   have hcol (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E) f₁)
       (_ : (manifoldMorseIndex 𝓘(ℝ, E) f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x) :=
-    (hjB x y).symm ▸ h.isCollared_morseContinuationSpaceBoundary_of_le_add_two (hf₁ := hf₁) h₀ h₁
-      hf₀ hc₀ hc₁ hdense₀ hdense₁ ((hind x y).trans (Nat.le_succ _))
-      fun _ ↦ absurd (hind x y) (by omega)
+    (hjB x y).symm ▸ hid.isCollared_morseContinuationSpaceBoundary_of_le_add_one (hf₁ := hf₁) h₀
+      h₁ hf₀ contMDiff_id hc₀ hc₁ (hdense₀ x) (hdense₁ y) (hind x y)
   -- The unbroken trajectories and configurations are manifolds of dimensions `ind x - ind y - 1`
   -- and `ind x - ind y`, and the boundaries of the continuation spaces of dimension
   -- `ind x - ind y - 1`.
@@ -533,8 +532,8 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
       ↥(range (Subtype.val :
         ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)ᶜ →
           TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)))ᶜ :=
-    (h.nonempty_chartedSpace_compl_range_subtypeVal_compl_morseContinuationSpaceBoundary h₀ h₁ hf₀
-      hc₀ hc₁ hdense₀ hdense₁ ((hind x y).trans (by omega))).some
+    (hid.nonempty_chartedSpace_compl_range_subtypeVal_compl_morseContinuationSpaceBoundary h₀ h₁
+      hf₀ contMDiff_id hc₀ hc₁ hdense₀ hdense₁ ((hind x y).trans (by omega))).some
   -- The rigid trajectories are oriented by their signs, and the twisting chain systems represent
   -- their fundamental classes.
   obtain ⟨hj₀, hcolO₀, σ₀, hσ₀, hS₀'⟩ := h₀.exists_isRepresenting_rigidTrajectoryOrientation hf₀
