@@ -77,7 +77,7 @@ lemma moduleSpecΓPullback_app (M : (Spec R).Modules) :
         (moduleSpecΓFunctor (R := S)).map
           ((pullback (Spec.map φ)).map ((tilde.adjunction (R := R)).counit.app M)) := by
   simp only [Functor.comp_obj, moduleSpecΓPullback, mateEquiv_apply, NatTrans.comp_app,
-    Functor.id_obj, Functor.rightUnitor_inv_app, Functor.whiskerLeft_app, tilde.adjunction_unit_app,
+    Functor.id_obj, Functor.rightUnitor_inv_app, Functor.whiskerLeft_app, tilde_adjunction_unit_app,
     Functor.associator_hom_app, Functor.associator_inv_app, Functor.whiskerRight_app,
     Functor.comp_map, Functor.leftUnitor_hom_app, Category.comp_id, Category.id_comp]
 

@@ -872,19 +872,19 @@ theorem isUnit_intCast_ΓSpec_iff (R : CommRingCat.{u}) (m : ℤ) :
   simpa only [map_intCast] using
     (MulEquiv.isUnit_map (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv.symm (x := (m : R)))
 
-/-- A commutative square in `CommRingCat` commutes on the underlying ring homomorphisms. -/
-lemma hom_comp_eq_of_comp_eq {R S T U : CommRingCat.{u}} {a : R ⟶ S} {b : S ⟶ T}
-    {c : R ⟶ U} {d : U ⟶ T} (h : a ≫ b = c ≫ d) : b.hom.comp a.hom = d.hom.comp c.hom := by
-  simpa only [hom_comp] using congrArg Hom.hom h
-
 end CommRingCat
 
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 
+/-- A commutative square in `CommRingCat` commutes on the underlying ring homomorphisms. -/
+lemma ringHom_comp_eq_of_comp_eq {R S T U : CommRingCat.{u}} {a : R ⟶ S} {b : S ⟶ T}
+    {c : R ⟶ U} {d : U ⟶ T} (h : a ≫ b = c ≫ d) : b.hom.comp a.hom = d.hom.comp c.hom := by
+  simpa only [CommRingCat.hom_comp] using congrArg CommRingCat.Hom.hom h
+
 /-- Taking spectra preserves the commutativity of a square of commutative rings. -/
-lemma _root_.AlgebraicGeometry.Spec.map_comp_comm_of_comp_eq
+lemma SpecMap_comp_eq_SpecMap_comp_of_comp_eq
     {R S T U : CommRingCat.{u}} {a : R ⟶ S} {b : S ⟶ T} {c : R ⟶ U} {d : U ⟶ T}
     (h : a ≫ b = c ≫ d) : Spec.map b ≫ Spec.map a = Spec.map d ≫ Spec.map c := by
   simpa only [Spec.map_comp] using congrArg Spec.map h

@@ -234,6 +234,13 @@ theorem finiteProjectiveEquiv_counitIso_hom_app_hom (E : FiniteLocallyFreeSheaf 
     ((finiteProjectiveEquiv R).counitIso.hom.app E).hom = Scheme.Modules.fromTildeΓ E.obj :=
   rfl
 
+/-- The inverse counit of `finiteProjectiveEquiv` is the inverse of `Scheme.Modules.fromTildeΓ`. -/
+@[simp]
+theorem finiteProjectiveEquiv_counitIso_inv_app_hom (E : FiniteLocallyFreeSheaf (Spec R)) :
+    ((finiteProjectiveEquiv R).counitIso.inv.app E).hom =
+      @inv _ _ _ _ E.obj.fromTildeΓ (Scheme.Modules.isIso_fromTildeΓ_of_isQuasicoherent E.obj) :=
+  (rfl)
+
 /-- The rank of the sheaf `M~` associated with a finitely generated projective `R`-module `M` at
 a prime `p` is the rank of the free `R_p`-module `M_p`. -/
 @[simp]

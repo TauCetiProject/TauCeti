@@ -23,7 +23,7 @@ Over an affine scheme `Spec R` with `σ : R ⟶ R`, we construct the equivalence
 `affineEquivalence σ` between pole-free relative difference connections on `(Spec R, Spec σ)` and
 finite projective linearized Frobenius modules over `(R, σ)`, sending `A` to the inverse of the
 linearization `L`, together with its base-change compatibility along any intertwining ring map
-`f : R ⟶ S` (`affineEquivalencePullbackIso`).
+`f : R ⟶ S` (`affineToFrobeniusModulePullbackIso`).
 
 ## References
 
@@ -241,11 +241,11 @@ private lemma affineEquivalence_unitIso_comm
         (Scheme.Modules.pullback (Spec.map σ)).map E.sheaf.obj.fromTildeΓ ≫ eqToHom e.symm =
       E.sheaf.obj.fromTildeΓ ≫ E.globalIso.hom.hom
   rw [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
-    ← tilde.adjunction_counit_app]
+    ← tilde_adjunction_counit_app]
   rw [← reassoc_of% hm, ← Functor.map_comp_assoc, Category.assoc, Iso.inv_hom_id,
     Category.comp_id, (tilde.adjunction (R := R)).counit_naturality_assoc]
   rw [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-  exact congrArg (· ≫ E.globalIso.hom.hom) (tilde.adjunction_counit_app E.sheaf.obj)
+  exact congrArg (· ≫ E.globalIso.hom.hom) (tilde_adjunction_counit_app E.sheaf.obj)
 
 /-- Compatibility of `tilde.toTildeΓNatIso` with Frobenius module linearizations. -/
 private lemma affineEquivalence_counitIso_comm
@@ -314,21 +314,22 @@ def affineCounitIso :
 lemma affineUnitIso_inv_app_hom_hom_hom
     (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
     ((affineUnitIso σ).inv.app E).hom.hom.hom =
-        (tilde.adjunction (R := R)).counit.app E.sheaf.obj := by
-  simp only [affineUnitIso, NatIso.ofComponents_inv_app, Iso.symm_inv,
-    isoMk_hom_hom_hom]
+      E.sheaf.obj.fromTildeΓ := by
+  simp only [affineUnitIso, NatIso.ofComponents_inv_app, Iso.symm_inv, isoMk_hom_hom_hom]
   exact finiteProjectiveEquiv_counitIso_hom_app_hom E.sheaf
 
 @[simp]
 lemma affineUnitIso_hom_app_hom_hom_hom
     (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
     ((affineUnitIso σ).hom.app E).hom.hom.hom =
-      ((finiteProjectiveEquiv R).counitIso.inv.app E.sheaf).hom := by
+      @inv _ _ _ _ E.sheaf.obj.fromTildeΓ
+        (Scheme.Modules.isIso_fromTildeΓ_of_isQuasicoherent E.sheaf.obj) := by
   simp only [affineUnitIso, NatIso.ofComponents_hom_app, Iso.symm_hom]
   have hproj := isoMk_inv_hom_hom (affineEquivalenceUnitSymmSheafIso σ E)
     ((comm_globalIso_iff _).mp (affineEquivalence_unitIso_comm σ E))
   exact (congrArg (fun k ↦ k.hom) hproj).trans
-    (congrArg (fun k ↦ k.hom) (Iso.app_inv (finiteProjectiveEquiv R).counitIso E.sheaf))
+    ((congrArg (fun k ↦ k.hom) (Iso.app_inv (finiteProjectiveEquiv R).counitIso E.sheaf)).trans
+      (finiteProjectiveEquiv_counitIso_inv_app_hom E.sheaf))
 
 @[simp]
 lemma affineCounitIso_hom_app_hom_hom_f
@@ -349,8 +350,6 @@ lemma affineCounitIso_inv_app_hom_hom_f
 /-- **Affine equivalence for pole-free relative difference connections.** Over `Spec R` with an
 endomorphism `σ : R ⟶ R`, pole-free relative difference connections are equivalent to finite
 projective linearized Frobenius modules over `(R, σ)`. -/
--- The types of the four unit and counit projection lemmas reduce through both functors.
-@[expose]
 def affineEquivalence :
     RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData) ≌
       (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory where
@@ -366,7 +365,8 @@ def affineEquivalence :
     have htriangle := congrArg (fun k ↦ k.hom)
       ((finiteProjectiveEquiv R).inverse_counitInv_comp E.sheaf)
     simp only [ObjectProperty.FullSubcategory.comp_hom, finiteProjectiveEquiv_inverse_map_hom,
-      finiteProjectiveEquiv_unitIso_inv_app_hom] at htriangle
+      finiteProjectiveEquiv_counitIso_inv_app_hom, finiteProjectiveEquiv_unitIso_inv_app_hom]
+      at htriangle
     exact htriangle
 
 @[simp]
@@ -377,11 +377,23 @@ lemma affineEquivalence_functor :
 lemma affineEquivalence_inverse :
     (affineEquivalence σ).inverse = frobeniusModuleToAffine σ := (rfl)
 
+/-- The unit of the affine equivalence, with its target identified by the functor projections. -/
 @[simp]
-lemma affineEquivalence_unitIso : (affineEquivalence σ).unitIso = affineUnitIso σ := (rfl)
+lemma affineEquivalence_unitIso :
+    (affineEquivalence σ).unitIso =
+      affineUnitIso σ ≪≫ eqToIso (congrArg₂ (· ⋙ ·)
+        (affineEquivalence_functor σ).symm (affineEquivalence_inverse σ).symm) := by
+  change affineUnitIso σ = affineUnitIso σ ≪≫ eqToIso rfl
+  rw [eqToIso_refl, Iso.trans_refl]
 
+/-- The counit of the affine equivalence, with its source identified by the functor projections. -/
 @[simp]
-lemma affineEquivalence_counitIso : (affineEquivalence σ).counitIso = affineCounitIso σ := (rfl)
+lemma affineEquivalence_counitIso :
+    (affineEquivalence σ).counitIso =
+      eqToIso (congrArg₂ (· ⋙ ·) (affineEquivalence_inverse σ)
+        (affineEquivalence_functor σ)) ≪≫ affineCounitIso σ := by
+  change affineCounitIso σ = eqToIso rfl ≪≫ affineCounitIso σ
+  rw [eqToIso_refl, Iso.refl_trans]
 
 end Affine
 
@@ -393,7 +405,7 @@ variable {R S : CommRingCat.{u}} (f : R ⟶ S) (σ : R ⟶ R) (τ : S ⟶ S) (h 
 private lemma pullbackTop_globalIso_inv_comm
     (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
     (Scheme.Modules.pullbackCompIsoOfCommSq
-      (CommSq.mk (Spec.map_comp_comm_of_comp_eq h))).inv.app E.sheaf.obj ≫
+      (CommSq.mk (SpecMap_comp_eq_SpecMap_comp_of_comp_eq h))).inv.app E.sheaf.obj ≫
         (Scheme.Modules.pullback (Spec.map f)).map
           (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) E.sheaf).symm ≫
             E.globalIso.inv.hom) ≫
@@ -402,7 +414,7 @@ private lemma pullbackTop_globalIso_inv_comm
           (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map f) E.sheaf).symm) ≫
         eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map τ)
           ((FiniteLocallyFreeSheaf.pullback (Spec.map f)).obj E.sheaf)).symm ≫
-        ((pullbackTop (Spec.map f) (Spec.map_comp_comm_of_comp_eq h)).obj
+        ((pullbackTop (Spec.map f) (SpecMap_comp_eq_SpecMap_comp_of_comp_eq h)).obj
           E).globalIso.inv.hom := by
   have htransport : (Scheme.Modules.pullback (Spec.map τ)).map
       (eqToHom (pullback_obj_obj (Spec.map f) E.sheaf).symm) ≫
@@ -424,7 +436,7 @@ private lemma pullbackSections_commSq_step
     (u : (Scheme.Modules.pullback (Spec.map σ)).obj E.obj ⟶ E.obj) :
     let p := FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map f) E
     let hsq : CommSq (Spec.map f) (Spec.map τ) (Spec.map σ) (Spec.map f) :=
-      CommSq.mk (Spec.map_comp_comm_of_comp_eq h)
+      CommSq.mk (SpecMap_comp_eq_SpecMap_comp_of_comp_eq h)
     let s₀ := (Spec.map τ).pullbackSections
       ((Scheme.Modules.pullback (Spec.map f)).obj E.obj) ⊤
       ((Spec.map f).pullbackSections E.obj ⊤ m)
@@ -459,7 +471,7 @@ private lemma affineToFrobeniusModulePullbackIso_frobenius
         (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map f) E.sheaf).symm)).hom
       ((1 : S) ⊗ₜ[R, f.hom] ((affineToFrobeniusModule σ).obj E).obj.frobenius m) =
     ((affineToFrobeniusModule τ).obj
-      ((pullbackTop (Spec.map f) (Spec.map_comp_comm_of_comp_eq h)).obj
+      ((pullbackTop (Spec.map f) (SpecMap_comp_eq_SpecMap_comp_of_comp_eq h)).obj
         E)).obj.frobenius
       ((f.moduleSpecΓPullbackIso E.sheaf.obj ≪≫
         moduleSpecΓFunctor.mapIso (eqToIso
@@ -471,7 +483,7 @@ private lemma affineToFrobeniusModulePullbackIso_frobenius
     E.globalIso.inv.hom
   let y : moduleSpecΓFunctor.obj E.sheaf.obj := ((affineToFrobeniusModule σ).obj E).obj.frobenius m
   let m' : Γ(E.sheaf.obj, ⊤) := m
-  let E' := (pullbackTop (Spec.map f) (Spec.map_comp_comm_of_comp_eq h)).obj E
+  let E' := (pullbackTop (Spec.map f) (SpecMap_comp_eq_SpecMap_comp_of_comp_eq h)).obj E
   let v := eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map τ) E'.sheaf).symm ≫
     E'.globalIso.inv.hom
   let s₀ := (Spec.map τ).pullbackSections
@@ -514,13 +526,13 @@ private lemma affineToFrobeniusModulePullbackIso_frobenius
       (e ((Spec.map f).pullbackSections E.sheaf.obj ⊤ m'))).symm.trans
       (congrArg ((affineToFrobeniusModule τ).obj E').obj.frobenius (htmul m).symm)
 
-/-- Base-change compatibility of `affineEquivalence` along an intertwining ring homomorphism
+/-- Base-change compatibility of `affineToFrobeniusModule` along an intertwining ring homomorphism
 `f : R ⟶ S` with `σ ≫ f = f ≫ τ`. -/
-def affineEquivalencePullbackIso :
+def affineToFrobeniusModulePullbackIso :
     affineToFrobeniusModule σ ⋙
         FrobeniusModuleCat.extendScalarsFiniteProjective f.hom
-          (CommRingCat.hom_comp_eq_of_comp_eq h) ≅
-      pullbackTop (Spec.map f) (Spec.map_comp_comm_of_comp_eq h) ⋙
+          (ringHom_comp_eq_of_comp_eq h) ≅
+      pullbackTop (Spec.map f) (SpecMap_comp_eq_SpecMap_comp_of_comp_eq h) ⋙
         affineToFrobeniusModule τ :=
   NatIso.ofComponents
     (fun E ↦ ObjectProperty.isoMk _ <| FrobeniusModuleCat.isoMkOfFrobenius
@@ -540,25 +552,25 @@ def affineEquivalencePullbackIso :
       exact hnat
 
 @[simp]
-lemma affineEquivalencePullbackIso_hom_app_hom_hom_f
+lemma affineToFrobeniusModulePullbackIso_hom_app_hom_hom_f
     (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
-    ((affineEquivalencePullbackIso f σ τ h).hom.app E).hom.hom.f =
+    ((affineToFrobeniusModulePullbackIso f σ τ h).hom.app E).hom.hom.f =
       (f.moduleSpecΓPullbackIso E.sheaf.obj).hom ≫
         moduleSpecΓFunctor.map (eqToHom
           (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map f) E.sheaf).symm) := by
-  simp only [affineEquivalencePullbackIso, NatIso.ofComponents_hom_app,
+  simp only [affineToFrobeniusModulePullbackIso, NatIso.ofComponents_hom_app,
     ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom]
   exact (FrobeniusModuleCat.isoMkOfFrobenius_hom_hom_f _ _).trans
     (moduleSpecΓPullbackFiniteLocallyFreeIso_hom_app f E.sheaf)
 
 @[simp]
-lemma affineEquivalencePullbackIso_inv_app_hom_hom_f
+lemma affineToFrobeniusModulePullbackIso_inv_app_hom_hom_f
     (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
-    ((affineEquivalencePullbackIso f σ τ h).inv.app E).hom.hom.f =
+    ((affineToFrobeniusModulePullbackIso f σ τ h).inv.app E).hom.hom.f =
       moduleSpecΓFunctor.map (eqToHom
         (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map f) E.sheaf)) ≫
         (f.moduleSpecΓPullbackIso E.sheaf.obj).inv := by
-  simp only [affineEquivalencePullbackIso, NatIso.ofComponents_inv_app,
+  simp only [affineToFrobeniusModulePullbackIso, NatIso.ofComponents_inv_app,
     ObjectProperty.isoMk_inv, ObjectProperty.homMk_hom]
   exact (FrobeniusModuleCat.isoMkOfFrobenius_inv_hom_f _ _).trans
     (moduleSpecΓPullbackFiniteLocallyFreeIso_inv_app f E.sheaf)

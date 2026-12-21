@@ -339,7 +339,7 @@ lemma pullbackTopCompIsoId_inv_app_hom_hom {Y : Scheme.{u}} {τ : Y ⟶ Y} {f : 
 isomorphism `e : X' ≅ X`. -/
 -- Reduce the source and target sheaves of the unit and counit components.
 @[expose]
-def equivOfIsoTop {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (e : X' ≅ X)
+def pullbackTopEquivOfIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (e : X' ≅ X)
     (hcomm : e.hom ≫ σ = σ' ≫ e.hom) :
     RelativeDifferenceConnection σ (⊤ : X.IdealSheafData) ≌
       RelativeDifferenceConnection σ' (⊤ : X'.IdealSheafData) := by
@@ -355,46 +355,47 @@ def equivOfIsoTop {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (e : X' �
   exact (FiniteLocallyFreeSheaf.pullbackEquivOfIso e).functor_unitIso_comp E.sheaf
 
 @[simp]
-lemma equivOfIsoTop_functor {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (e : X' ≅ X)
+lemma pullbackTopEquivOfIso_functor {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (e : X' ≅ X)
     (hcomm : e.hom ≫ σ = σ' ≫ e.hom) :
-    (equivOfIsoTop e hcomm).functor = pullbackTop e.hom hcomm := (rfl)
+    (pullbackTopEquivOfIso e hcomm).functor = pullbackTop e.hom hcomm := (rfl)
 
 @[simp]
-lemma equivOfIsoTop_inverse {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (e : X' ≅ X)
+lemma pullbackTopEquivOfIso_inverse {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (e : X' ≅ X)
     (hcomm : e.hom ≫ σ = σ' ≫ e.hom) :
-    (equivOfIsoTop e hcomm).inverse = pullbackTop e.inv (CommSq.mk hcomm).horiz_inv.w := (rfl)
+    (pullbackTopEquivOfIso e hcomm).inverse = pullbackTop e.inv (CommSq.mk hcomm).horiz_inv.w :=
+  (rfl)
 
 @[simp]
-lemma equivOfIsoTop_counitIso_hom_app_hom_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (e : X' ≅ X)
+lemma pullbackTopEquivOfIso_counitIso_hom_app_hom_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (e : X' ≅ X)
     (hcomm : e.hom ≫ σ = σ' ≫ e.hom)
     (E : RelativeDifferenceConnection σ' (⊤ : X'.IdealSheafData)) :
-    ((equivOfIsoTop e hcomm).counitIso.hom.app E).hom.hom =
+    ((pullbackTopEquivOfIso e hcomm).counitIso.hom.app E).hom.hom =
       (FiniteLocallyFreeSheaf.pullbackCompIsoId e.hom_inv_id).hom.app E.sheaf := by
   exact pullbackTopCompIsoId_hom_app_hom_hom hcomm (CommSq.mk hcomm).horiz_inv.w
     e.hom_inv_id E
 
 @[simp]
-lemma equivOfIsoTop_unitIso_hom_app_hom_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (e : X' ≅ X)
+lemma pullbackTopEquivOfIso_unitIso_hom_app_hom_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (e : X' ≅ X)
     (hcomm : e.hom ≫ σ = σ' ≫ e.hom)
     (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
-    ((equivOfIsoTop e hcomm).unitIso.hom.app E).hom.hom =
+    ((pullbackTopEquivOfIso e hcomm).unitIso.hom.app E).hom.hom =
       (FiniteLocallyFreeSheaf.pullbackCompIsoId e.inv_hom_id).inv.app E.sheaf :=
   pullbackTopCompIsoId_inv_app_hom_hom (CommSq.mk hcomm).horiz_inv.w hcomm e.inv_hom_id E
 
 @[simp]
-lemma equivOfIsoTop_counitIso_inv_app_hom_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (e : X' ≅ X)
+lemma pullbackTopEquivOfIso_counitIso_inv_app_hom_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (e : X' ≅ X)
     (hcomm : e.hom ≫ σ = σ' ≫ e.hom)
     (E : RelativeDifferenceConnection σ' (⊤ : X'.IdealSheafData)) :
-    ((equivOfIsoTop e hcomm).counitIso.inv.app E).hom.hom =
+    ((pullbackTopEquivOfIso e hcomm).counitIso.inv.app E).hom.hom =
       (FiniteLocallyFreeSheaf.pullbackCompIsoId e.hom_inv_id).inv.app E.sheaf := by
   exact pullbackTopCompIsoId_inv_app_hom_hom hcomm (CommSq.mk hcomm).horiz_inv.w
     e.hom_inv_id E
 
 @[simp]
-lemma equivOfIsoTop_unitIso_inv_app_hom_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (e : X' ≅ X)
+lemma pullbackTopEquivOfIso_unitIso_inv_app_hom_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (e : X' ≅ X)
     (hcomm : e.hom ≫ σ = σ' ≫ e.hom)
     (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
-    ((equivOfIsoTop e hcomm).unitIso.inv.app E).hom.hom =
+    ((pullbackTopEquivOfIso e hcomm).unitIso.inv.app E).hom.hom =
       (FiniteLocallyFreeSheaf.pullbackCompIsoId e.inv_hom_id).hom.app E.sheaf :=
   pullbackTopCompIsoId_hom_app_hom_hom (CommSq.mk hcomm).horiz_inv.w hcomm e.inv_hom_id E
 
