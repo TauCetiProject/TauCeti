@@ -76,7 +76,7 @@ theorem integratedDecreasingRearrangement_add_le_two_mul_of_ae_disjoint
       _ = C * ENNReal.ofReal d + ENNReal.ofReal r * (C * ENNReal.ofReal k) := by ring
   calc μ.integratedDecreasingRearrangement (f + g) t
       ≤ C * ENNReal.ofReal d + C * ENNReal.ofReal d + ENNReal.ofReal t * (C * ENNReal.ofReal k) :=
-        μ.integratedDecreasingRearrangement_add_le_of_disjoint_of_affine_bound hf hg hfg
+        μ.integratedDecreasingRearrangement_add_le_of_ae_disjoint_of_affine_bound hf hg hfg
           (fun r hr ↦ (hfC r hr).trans (haff r hr)) (fun r hr ↦ (hgC r hr).trans (haff r hr)) t
     _ = C * ENNReal.ofReal (t * k + 2 * d) := by
         rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul ht.le,

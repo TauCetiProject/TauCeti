@@ -1005,7 +1005,7 @@ theorem integratedDecreasingRearrangement_add_le_of_ae_disjoint (hf : AEMeasurab
 
 /-- For a.e. disjoint functions whose integrated rearrangements admit affine upper bounds
 with a common slope, the intercepts add. -/
-theorem integratedDecreasingRearrangement_add_le_of_disjoint_of_affine_bound
+theorem integratedDecreasingRearrangement_add_le_of_ae_disjoint_of_affine_bound
     (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (hfg : ∀ᵐ y ∂μ, f y = 0 ∨ g y = 0)
     {a b ℓ : ℝ≥0∞}
     (hfa : ∀ r : ℝ, 0 < r → μ.integratedDecreasingRearrangement f r ≤ a + ENNReal.ofReal r * ℓ)
