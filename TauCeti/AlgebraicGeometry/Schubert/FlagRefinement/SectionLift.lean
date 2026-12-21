@@ -48,40 +48,6 @@ variable {X : Scheme.{u}} {E : X.Modules} [E.IsQuasicoherent]
 
 local notation "Q" => E.flagIntervalSheaf U V hU hV
 
--- A section of the interval sheaf over the larger open gives the same class
--- whether we restrict before or after identifying sections with the interval module.
-private theorem flagBundleChartMap_interval {W W' : X.affineOpens} (i : W'.val ≤ W.val)
-    (h : (U W).toSubmodule ≤ (V W).toSubmodule) (r : Fin k → ℕ) :
-    letI := restrictionAlgebra i
-    letI := restrictionModule E i
-    haveI := isScalarTower_restriction E i
-    let h' := hU.toSubmodule_le hV i h
-    let hc := isBaseChange_flagIntervalRestrict h h' (hU.eq_span i (fun _ ↦ rfl)).ge
-      (hV.eq_span i (fun _ ↦ rfl))
-    (Q).flagBundleChartMap r i ≫
-        (IsBaseChange.ofEquiv (E.flagIntervalSectionsEquiv U V hU hV W h).symm).flagSchemeHom r =
-      (IsBaseChange.ofEquiv (E.flagIntervalSectionsEquiv U V hU hV W' h').symm).flagSchemeHom r ≫
-        hc.flagSchemeHom r := by
-  let _ := restrictionAlgebra i
-  let _ := restrictionModule E i
-  have _ := isScalarTower_restriction E i
-  let _ := restrictionModule (Q) i
-  have _ := isScalarTower_restriction (Q) i
-  let h' := hU.toSubmodule_le hV i h
-  have hc := isBaseChange_flagIntervalRestrict h h' (hU.eq_span i (fun _ ↦ rfl)).ge
-    (hV.eq_span i (fun _ ↦ rfl))
-  have hq := (Q).isBaseChange_sectionsRestrictionLinearMap W.property W'.property i (fun _ ↦ rfl)
-  have he := IsBaseChange.ofEquiv (E.flagIntervalSectionsEquiv U V hU hV W h).symm
-  rw [flagBundleChartMap_eq, he.flagSchemeHom_comp hq (he.comp hq) r (fun _ ↦ rfl)]
-  dsimp only
-  symm
-  apply hc.flagSchemeHom_comp
-  intro s
-  simp only [LinearEquiv.coe_toLinearMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    sectionsRestrictionLinearMap_apply, LinearEquiv.symm_apply_eq,
-    E.flagIntervalSectionsEquiv_map U V hU hV i (fun _ ↦ rfl) h,
-    LinearEquiv.apply_symm_apply]
-
 section Chart
 
 variable {j : Fin k → Fin n}
@@ -111,9 +77,10 @@ private theorem flagBundleChartMap_intervalLift {W W' : X.affineOpens} (i : W'.v
           ((F.sectionsFlag hF W').val l).toSubmodule := by
     rw [funext (sectionsRestrictionLinearMap_apply E i (fun _ ↦ rfl)),
       F.toSubmodule_sectionsFlag_eq_span hF i l]
-  rw [intervalLift, intervalLift, ← Category.assoc, flagBundleChartMap_interval hU hV i]
+  rw [intervalLift, intervalLift,
+    E.flagBundleChartMap_flagSchemeHom_flagIntervalSectionsEquiv_assoc U V hU hV i]
   -- The transferred gap and g W' are proofs of the same condition.
-  rw [Category.assoc, (g W).flagSchemeHom_comp_intrinsicFamilyEquiv_lift hf hs
+  rw [(g W).flagSchemeHom_comp_intrinsicFamilyEquiv_lift hf hs
       (hU.eq_span i (fun _ ↦ rfl)).ge (hV.eq_span i (fun _ ↦ rfl)).ge,
     Category.assoc, flagBundleChartMap_eq]
 
