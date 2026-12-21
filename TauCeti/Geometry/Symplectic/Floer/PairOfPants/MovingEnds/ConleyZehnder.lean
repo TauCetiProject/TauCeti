@@ -79,9 +79,10 @@ is essentially bounded
 (`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_movingEnds`). Far out on an end, the
 coefficient fields along `u` and along `w` are read in the chart of the end, where the datum is the
 cylinder datum `H_e(t) dt` and, the structure being constant, the coefficient field on conformal
-jets is controlled by that of the cylinder datum along `u ∘ ψ`; along both maps the latter is close
-to the stationary model at the orbit
-(`TauCeti.SymplecticForm.eventually_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt`). So the
+jets is controlled by that of the cylinder datum along `u ∘ ψ`
+(`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_sub_le_of_perturbationPullback`); along both
+maps the latter is close to the stationary model at the orbit, so the two are close
+(`TauCeti.SymplecticForm.eventually_forall_norm_floerJetCoeff_sub_floerJetCoeff_lt`). So the
 two coefficient fields are within any `ε > 0` of each other off a truncation, the two operators
 differ by a compact operator, and `D_u` is Fredholm with the index of `D_w`
 (`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_iff_of_tendsto_zero`,
@@ -500,73 +501,6 @@ private abbrev endCoeff (He : ℝ → F → ℝ) (v : ℝ × ℝ → F) :=
     (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
     (fun _ _ ↦ 0) (fun w ↦ He w.2) v
 
-omit [Fintype ι] in
-/-- **Two maps in a holomorphic chart of an end, for the structure `i`.** Let `ψ` be holomorphic
-at `ζ` with Jacobian `r²`, `r > 0`, and let the pulled-back perturbation `ψ^*K` at `ζ` be the
-cylindrical datum `H_e(t) dt`, with `K_s` and `K_t` of class `C²` at `ψ ζ`. For two maps `u` and
-`w` differentiable at `ψ ζ`, if `ρ(ψ ζ)^(-1/2) ≤ κ r`, then the coefficient fields on conformal
-jets along `u` and `w` of the data `(i, K_s, K_t)` differ at `ψ ζ` by at most `κ (1 + ‖i‖)` times
-the difference of the coefficient fields on jets of the end datum `(i, 0, H_e(t))` along `u ∘ ψ`
-and `w ∘ ψ` at `ζ`. Since the structure is constant, no Floer equation is needed. -/
-private theorem norm_floerConformalJetCoeff_sub_le_of_perturbationPullback {ρ : ℝ × ℝ → ℝ}
-    {Ks Kt : ℝ × ℝ → F → ℝ} {He : ℝ → F → ℝ} {u w : ℝ × ℝ → F} {ψ : ℝ × ℝ → ℝ × ℝ}
-    {ζ : ℝ × ℝ} {r κ : ℝ} (hψ : DifferentiableAt ℝ ψ ζ)
-    (hψJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
-    (hdet : (fderiv ℝ ψ ζ).det = r ^ 2) (hr : 0 < r)
-    (hKs : ContDiff ℝ 2 (Ks (ψ ζ))) (hKt : ContDiff ℝ 2 (Kt (ψ ζ)))
-    (hKs₀ : perturbationPullback ψ Ks Kt stdComplexLineReal ζ = 0)
-    (hKtH : perturbationPullback ψ Ks Kt stdComplexLineImag ζ = He ζ.2)
-    (hu : DifferentiableAt ℝ u (ψ ζ)) (hw : DifferentiableAt ℝ w (ψ ζ))
-    (hρ : (√(ρ (ψ ζ)))⁻¹ ≤ κ * r) (hκ : 0 ≤ κ) :
-    ‖(imInnerSymplecticForm F).floerConformalJetCoeff ρ
-        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        Ks Kt u (ψ ζ) -
-      (imInnerSymplecticForm F).floerConformalJetCoeff ρ
-        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        Ks Kt w (ψ ζ)‖ ≤
-      κ * ((1 + ‖(AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap‖) *
-        ‖endCoeff He (u ∘ ψ) ζ - endCoeff He (w ∘ ψ) ζ‖) := by
-  set ω := imInnerSymplecticForm F
-  set J₀ := AlmostComplexStructure.ofComplexModule F
-  set C := fun v ↦ ω.floerLinearizationCoeff (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap)
-    Ks Kt v (ψ ζ)
-  set Ce := fun v ↦ ω.floerLinearizationCoeff (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap)
-    (fun _ _ ↦ 0) (fun w ↦ He w.2) (v ∘ ψ) ζ
-  -- The zeroth-order part of the pulled-back data is `a C - b J₀ C`: the target derivative of the
-  -- constant structure vanishes.
-  have hcoef (v : ℝ × ℝ → F) (hv : DifferentiableAt ℝ v (ψ ζ)) : ∀ x, Ce v x =
-      (fderiv ℝ ψ ζ stdComplexLineReal).1 • C v x -
-        (fderiv ℝ ψ ζ stdComplexLineReal).2 • J₀ (C v x) := fun x ↦ by
-    have h := ω.floerLinearizationCoeff_perturbationPullback_eq_sub (J := fun _ _ ↦ J₀) hψ hψJ hv
-      (.of_forall fun y ↦ hKs.differentiable two_ne_zero y)
-      (.of_forall fun y ↦ hKt.differentiable two_ne_zero y)
-      (((ω.contDiff_hamiltonianVectorField (n := 1) hKs).differentiable one_ne_zero) _)
-      (((ω.contDiff_hamiltonianVectorField (n := 1) hKt).differentiable one_ne_zero) _)
-    rw [ω.floerLinearizationCoeff_congr_data (v ∘ ψ) (Ks' := fun _ _ ↦ 0)
-      (Kt' := fun w ↦ He w.2) rfl hKs₀ hKtH] at h
-    simpa [Ce, C] using congrArg (fun L : F →L[ℝ] F ↦ L x) h
-  have hab : (fderiv ℝ ψ ζ stdComplexLineReal).1 ^ 2 + (fderiv ℝ ψ ζ stdComplexLineReal).2 ^ 2 =
-      r ^ 2 := by
-    rw [← hdet, ContinuousLinearMap.det, hψJ.det_eq_sq_add_sq, ContinuousLinearMap.coe_coe]
-  -- So `r ‖C u - C w‖ ≤ (1 + ‖J₀‖) ‖Ce u - Ce w‖`.
-  have hr' := J₀.mul_opNorm_le_of_eq_smul_sub_smul (A := C u - C w) (B := Ce u - Ce w)
-    (fun x ↦ by simp only [sub_apply, hcoef u hu, hcoef w hw, map_sub,
-      smul_sub]; abel) hab hr
-  -- The zeroth-order parts are components of the coefficient fields on jets.
-  have hCe : ‖Ce u - Ce w‖ ≤ ‖endCoeff He (u ∘ ψ) ζ - endCoeff He (w ∘ ψ) ζ‖ :=
-    ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ by
-      simpa [Prod.norm_def, floerJetCoeff_def, firstOrderJetCoeff_apply, Ce] using
-        (endCoeff He (u ∘ ψ) ζ - endCoeff He (w ∘ ψ) ζ).le_opNorm (x, 0, 0)
-  rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def]
-  refine (norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le _ _ _).trans ?_
-  rw [← smul_sub, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_nonneg (Real.sqrt_nonneg _)]
-  calc (√(ρ (ψ ζ)))⁻¹ * ‖C u - C w‖ ≤ κ * (r * ‖C u - C w‖) := by
-        rw [← mul_assoc]
-        exact mul_le_mul_of_nonneg_right hρ (norm_nonneg _)
-    _ ≤ _ := mul_le_mul_of_nonneg_left (hr'.trans (mul_le_mul_of_nonneg_left hCe
-        (by positivity))) hκ
-
 /-- **Two maps on an input end.** On the part `s ≥ 2` of the input end `i`, read in the chart
 `ψ_i = realChart (z ↦ c i + a i φ₀(z))`, where the datum of a sphere with moving input ends is
 `H_i(t) dt`, the coefficient fields on conformal jets along two maps `u` and `w` of the datum with
@@ -586,33 +520,11 @@ private theorem norm_movingEndsCoeff_realChart_sub_le {H : ι → ℝ → F → 
         ((1 + ‖(AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap‖) *
           ‖endCoeff (H i) (u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ -
             endCoeff (H i) (w ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ‖) := by
-  set ψ := realChart fun z ↦ c i + a i * zero.cylindricalEndLift z
-  have hf := hasDerivAt_add_mul_cylindricalEndLift (c i) (a i) (equivRealProdCLM.symm ζ)
-  set d := ‖equivRealProdCLM.symm (ψ ζ) - c i‖
-  have hd : d = ‖a i‖ * Real.exp (-(2 * π * ζ.1)) / 2 :=
-    norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub (c i) (a i) ζ
-  have hd0 : 0 < d := by
-    have := norm_pos_iff.2 (ha i)
-    rw [hd]
-    positivity
-  have hne : ∀ j, equivRealProdCLM.symm (ψ ζ) ≠ c j := by
-    rw [equivRealProdCLM_symm_realChart]
-    exact add_mul_cylindricalEndLift_ne hsep (ha i) (by simp; linarith)
-  have hK (v : ℂ) : ContDiff ℝ 2 fun x ↦
-      puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm (ψ ζ)) x v :=
-    contDiff_iff_contDiffAt.2 fun x ↦
-      (contDiffAt_uncurry_puncturedSpherePerturbation hH hHs hHout hHouts ha hne x v).comp x
-        (contDiffAt_const.prodMk contDiffAt_id)
-  have hpb := perturbationPullback_realChart_puncturedSpherePerturbation_of_two_le (Hout := Hout)
-    hH ha hsep hout i hζ
-  refine norm_floerConformalJetCoeff_sub_le_of_perturbationPullback (r := 2 * π * d) (He := H i)
-    (TauCeti.Complex.hasFDerivAt_realChart hf).differentiableAt
-    (isComplexLinearMap_fderiv_realChart hf)
-    (by rw [det_fderiv_realChart_add_mul_cylindricalEndLift]; ring) (by positivity) (hK 1) (hK I)
-    (by rw [hpb]; funext x; simp [stdComplexLineReal_eq])
-    (by rw [hpb]; funext x; simp [stdComplexLineImag_eq]) hu hw ?_ (by positivity)
-  rw [← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
-  exact inv_sqrt_movingEndsWeight_le_norm_sub i (hne i)
+  obtain ⟨r, hr, hψ, hψJ, hdet, hK, hKs₀, hKtH, hρ⟩ :=
+    exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le hH hHs hHout hHouts ha
+      hsep hout i hζ
+  exact (imInnerSymplecticForm F).norm_floerConformalJetCoeff_sub_le_of_perturbationPullback
+    (He := H i) hψ hψJ hdet hr (hK 1) (hK I) hKs₀ hKtH hu hw hρ (by positivity)
 
 /-- **Two maps on the output end.** On the part `s ≥ 2` of the output end, read in the positive end
 chart `φ'_∞`, where the datum of a sphere with moving input ends is `H'(t) dt` for
@@ -631,62 +543,12 @@ private theorem norm_movingEndsCoeff_positiveEndChart_inf_sub_le {H : ι → ℝ
       π⁻¹ * ((1 + ‖(AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap‖) *
         ‖endCoeff (fun t y ↦ -Hout (-t) y) (u ∘ positiveEndChart inf) ζ -
           endCoeff (fun t y ↦ -Hout (-t) y) (w ∘ positiveEndChart inf) ζ‖) := by
-  set p := equivRealProdCLM.symm (positiveEndChart inf ζ)
-  have hnorm : ‖p‖ = 2 * Real.exp (2 * π * ζ.1) := by
-    simpa using norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
-  have hp1 : 1 ≤ ‖p‖ := by
-    rw [hnorm]
-    nlinarith [Real.one_le_exp (by nlinarith [pi_pos] : 0 ≤ 2 * π * ζ.1)]
-  have hne : ∀ j, p ≠ c j := equivRealProdCLM_symm_positiveEndChart_inf_ne
-    (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) (by linarith)
-  have hK (v : ℂ) : ContDiff ℝ 2 fun x ↦ puncturedSpherePerturbation c a H Hout p x v :=
-    contDiff_iff_contDiffAt.2 fun x ↦
-      (contDiffAt_uncurry_puncturedSpherePerturbation hH hHs hHout hHouts ha hne x v).comp x
-        (contDiffAt_const.prodMk contDiffAt_id)
-  have hpb (v : ℝ × ℝ) := perturbationPullback_positiveEndChart_inf_puncturedSpherePerturbation
-    (H := H) (c := c) (a := a) hHout hout hζ v
-  refine norm_floerConformalJetCoeff_sub_le_of_perturbationPullback (r := 2 * π * ‖p‖)
-    (He := fun t y ↦ -Hout (-t) y) ((contDiff_positiveEndChart inf 1).differentiable one_ne_zero ζ)
-    (isComplexLinearMap_fderiv_positiveEndChart inf ζ)
-    (by rw [det_fderiv_positiveEndChart, endCenter_inf, sub_zero]; ring) (by positivity) (hK 1)
-    (hK I) (funext fun x ↦ by rw [hpb]; simp [stdComplexLineReal_eq])
-    (funext fun x ↦ by rw [hpb]; simp [stdComplexLineImag_eq]) hu hw ?_ (by positivity)
-  have h2 : π⁻¹ * (2 * π * ‖p‖) = 2 * ‖p‖ := by field_simp
-  rw [h2]
-  exact (inv_sqrt_movingEndsWeight_le c _).trans (by linarith)
-
-omit [Fintype ι] in
-/-- **Two maps converging to the same orbit along an end.** If the loops of `v₁` and of `v₂`
-converge uniformly on `[0, 1]` to a loop `x` continuous there, with slice defects for the `C²`
-cylinder datum `H_e(t) dt` tending uniformly to zero, then for every `ε > 0`, eventually, at every
-`t ∈ [0, 1]`, the coefficient fields on jets of that datum with the structure `i` along `v₁` and
-along `v₂` are within `ε` of each other: both are close to the stationary model at `x`
-(`eventually_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt`). -/
-private theorem eventually_forall_norm_endCoeff_sub_lt {He : ℝ → F → ℝ}
-    (hHe : ContDiff ℝ 2 (uncurry He)) {x : ℝ → F} (hx : ContinuousOn x (Icc 0 1))
-    {v₁ v₂ : ℝ × ℝ → F} (hv₁ : TendstoUniformlyOn (fun s t ↦ v₁ (s, t)) x atTop (Icc 0 1))
-    (hδ₁ : TendstoUniformlyOn (fun s t ↦ sliceDefect
-      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (He t)) v₁ (s, t)) 0 atTop
-      (Icc 0 1))
-    (hv₂ : TendstoUniformlyOn (fun s t ↦ v₂ (s, t)) x atTop (Icc 0 1))
-    (hδ₂ : TendstoUniformlyOn (fun s t ↦ sliceDefect
-      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (He t)) v₂ (s, t)) 0 atTop
-      (Icc 0 1))
-    {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖endCoeff He v₁ (s, t) - endCoeff He v₂ (s, t)‖ < ε := by
-  filter_upwards [
-    (imInnerSymplecticForm F).eventually_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt
-      (Je := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const hHe isCompact_Icc
-      hx hv₁ hδ₁ (half_pos hε),
-    (imInnerSymplecticForm F).eventually_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt
-      (Je := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const hHe isCompact_Icc
-      hx hv₂ hδ₂ (half_pos hε)] with s h₁ h₂ t ht
-  have h := norm_sub_le_norm_sub_add_norm_sub (endCoeff He v₁ (s, t))
-    (Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
-      (fun t ↦ fderiv ℝ ((imInnerSymplecticForm F).hamiltonianVectorField (He t)) (x t)) (s, t))
-    (endCoeff He v₂ (s, t))
-  rw [norm_sub_rev (Floer.stationaryJetCoeff _ _ _)] at h
-  linarith [h₁ t ht, h₂ t ht]
+  obtain ⟨r, hr, hψ, hψJ, hdet, hK, hKs₀, hKtH, hρ⟩ :=
+    exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf hH hHs hHout hHouts ha
+      hout hζ
+  exact (imInnerSymplecticForm F).norm_floerConformalJetCoeff_sub_le_of_perturbationPullback
+    (He := fun t y ↦ -Hout (-t) y) hψ hψJ hdet hr (hK 1) (hK I) hKs₀ hKtH hu hw hρ
+    (by positivity)
 
 /-- **Two maps converging to the same orbits have close coefficients far out.** Let `u` and `w` be
 `C¹` on the plane minus the centers, with loops converging uniformly to the same loops on every
@@ -698,7 +560,7 @@ of `(i, puncturedSpherePerturbation c a H Hout)` along `w` off a compact subset 
 the centers, a truncation `Σ_S`. Far out on each end both are compared in the end chart
 (`norm_movingEndsCoeff_realChart_sub_le`, `norm_movingEndsCoeff_positiveEndChart_inf_sub_le`),
 where the coefficient fields of the end datum along `u` and `w` are close
-(`eventually_forall_norm_endCoeff_sub_lt`). -/
+(`TauCeti.SymplecticForm.eventually_forall_norm_floerJetCoeff_sub_floerJetCoeff_lt`). -/
 private theorem exists_isCompact_forall_norm_floerConformalJetCoeff_sub_movingEndsCoeff_le
     {H : ι → ℝ → F → ℝ} {Hout : ℝ → F → ℝ} (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i))) (hHout : Periodic Hout 1)
@@ -755,10 +617,13 @@ private theorem exists_isCompact_forall_norm_floerConformalJetCoeff_sub_movingEn
   have hA : 0 < A := by positivity
   -- Far out on every end, the coefficient fields of the end data along `u` and `w` are close.
   obtain ⟨S, hS⟩ := eventually_atTop.1 (((eventually_all.2 fun i ↦
-    eventually_forall_norm_endCoeff_sub_lt (hHs i) (hy i) (hux i) (hδu i) (hwx i) (hδw i)
-      (div_pos hε hA)).and
-    (eventually_forall_norm_endCoeff_sub_lt hHouts.uncurry_neg_comp_neg hyout huxout hδuout
-      hwxout hδwout (div_pos hε hA))).and (eventually_ge_atTop (max R 2)))
+    (imInnerSymplecticForm F).eventually_forall_norm_floerJetCoeff_sub_floerJetCoeff_lt
+      (Je := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (hHs i)
+      isCompact_Icc (hy i) (hux i) (hδu i) (hwx i) (hδw i) (div_pos hε hA)).and
+    ((imInnerSymplecticForm F).eventually_forall_norm_floerJetCoeff_sub_floerJetCoeff_lt
+      (Je := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const
+      hHouts.uncurry_neg_comp_neg isCompact_Icc hyout huxout hδuout hwxout hδwout
+      (div_pos hε hA))).and (eventually_ge_atTop (max R 2)))
   have hSR := (hS S le_rfl).2
   refine ⟨equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a S,
     isCompact_preimage_puncturedSphereTruncation c a S,
