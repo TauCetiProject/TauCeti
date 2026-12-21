@@ -29,6 +29,8 @@ unique endomorphism with `ψ(p, q) = ⟪L p, q⟫`.
 
 * `ContinuousAlternatingMap.skewEndomorphism`: the endomorphism metric-dual to a two-form.
 * `ContinuousAlternatingMap.inner_skewEndomorphism_apply`: `⟪ψ.skewEndomorphism u, w⟫ = ψ(u, w)`;
+  `ContinuousAlternatingMap.inner_apply_skewEndomorphism` is the same in the right slot,
+  `⟪u, ψ.skewEndomorphism w⟫ = ψ(w, u)`;
   `ContinuousAlternatingMap.eq_skewEndomorphism_iff` says it is the unique such endomorphism.
 * `ContinuousAlternatingMap.inner_skewEndomorphism_apply_eq_neg_inner`: it is skew-adjoint.
 * `ContinuousAlternatingMap.norm_skewEndomorphism_le`: a bound `|ψ(a, c)| ≤ C |a| |c|` bounds
@@ -83,6 +85,13 @@ theorem inner_skewEndomorphism_apply [CompleteSpace W] (ψ : W [⋀^Fin 2]→L[�
   rw [← innerSL_apply_apply ℝ, skewEndomorphism_def, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.IsInvertible.self_apply_inverse InnerProductSpace.isInvertible_innerSL,
     flatL_apply_apply]
+
+/-- The skew endomorphism represents the two-form through the metric, in the right slot:
+`⟪u, K w⟫ = ψ(w, u)`. -/
+@[simp]
+theorem inner_apply_skewEndomorphism [CompleteSpace W] (ψ : W [⋀^Fin 2]→L[ℝ] ℝ) (u w : W) :
+    ⟪u, ψ.skewEndomorphism w⟫ = ψ ![w, u] := by
+  rw [real_inner_comm, inner_skewEndomorphism_apply]
 
 /-- The skew endomorphism is the unique endomorphism representing the two-form through the
 metric: `L = K` exactly when `ψ(u, w) = ⟪L u, w⟫` for all `u` and `w`. -/
