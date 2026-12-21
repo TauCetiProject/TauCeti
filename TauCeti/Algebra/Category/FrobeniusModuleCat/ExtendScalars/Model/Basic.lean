@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Core
 public import Mathlib.CategoryTheory.PUnit
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Coherence
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcategory
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Groupoid
 

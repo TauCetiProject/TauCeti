@@ -471,9 +471,9 @@ theorem extendScalarsDetIso_hom_naturality (g : M ⟶ N)
       (extendScalarsDetIso f hf M).hom ≫ detMap ((extendScalars f hf).map g)
         (Module.rankAtStalk_extendScalars_obj_eq f M.carrier N.carrier h) := by
   apply hom_ext
-  erw [comp_hom_f, comp_hom_f, extendScalars_map_hom_f, detMap_hom_f,
-    extendScalarsDetIso_hom_hom_f, extendScalarsDetIso_hom_hom_f, detMap_hom_f,
-    extendScalars_map_hom_f]
+  simp only [comp_hom_f, extendScalars_map_hom_f, detMap_hom_f, extendScalarsDetIso_hom_hom_f]
+  -- The target rank equality is transported through the extended module carrier.
+  erw [detMap_hom_f, extendScalars_map_hom_f]
   exact TauCeti.extendScalarsProjectiveDeterminantIso_hom_naturality f g.hom.f h
 
 /-- Determinant base change is natural in isomorphisms. -/

@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
-public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 /-!
 # Monoidal, braided, symmetric, and rigid structures on categorical pullbacks
@@ -84,9 +82,9 @@ private lemma leftUnitor_w (x : F ⊡ G) :
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_hom,
     Functor.Monoidal.μIso_inv, Functor.Monoidal.εIso_hom, Functor.Monoidal.εIso_inv,
     tensorIso_hom, Category.assoc]
-  rw [← Functor.OplaxMonoidal.left_unitality_hom_assoc, ← leftUnitor_naturality,
-    tensorHom_def', comp_whiskerRight, Category.assoc, Category.assoc,
-      ← Functor.LaxMonoidal.left_unitality]
+  rw [← Functor.OplaxMonoidal.left_unitality_hom_assoc, ← leftUnitor_naturality]
+  simp only [tensorHom_def', comp_whiskerRight, Category.assoc]
+  rw [← Functor.LaxMonoidal.left_unitality]
   rw [whisker_exchange_assoc]
 
 private lemma rightUnitor_w (x : F ⊡ G) :
@@ -98,9 +96,9 @@ private lemma rightUnitor_w (x : F ⊡ G) :
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_hom,
     Functor.Monoidal.μIso_inv, Functor.Monoidal.εIso_hom, Functor.Monoidal.εIso_inv,
     tensorIso_hom, Category.assoc]
-  rw [← Functor.OplaxMonoidal.right_unitality_hom_assoc, ← rightUnitor_naturality,
-    tensorHom_def, MonoidalCategory.whiskerLeft_comp, Category.assoc, Category.assoc,
-      ← Functor.LaxMonoidal.right_unitality]
+  rw [← Functor.OplaxMonoidal.right_unitality_hom_assoc, ← rightUnitor_naturality]
+  simp only [tensorHom_def, MonoidalCategory.whiskerLeft_comp, Category.assoc]
+  rw [← Functor.LaxMonoidal.right_unitality]
   rw [whisker_exchange_assoc]
 
 private lemma tensor_w {x₁ x₂ y₁ y₂ : F ⊡ G} (f : x₁ ⟶ x₂) (g : y₁ ⟶ y₂) :
@@ -195,6 +193,14 @@ variable {F G}
 @[simp] lemma leftUnitor_hom_snd (x : F ⊡ G) : (λ_ x).hom.snd = (λ_ x.snd).hom := rfl
 @[simp] lemma rightUnitor_hom_fst (x : F ⊡ G) : (ρ_ x).hom.fst = (ρ_ x.fst).hom := rfl
 @[simp] lemma rightUnitor_hom_snd (x : F ⊡ G) : (ρ_ x).hom.snd = (ρ_ x.snd).hom := rfl
+@[simp] lemma associator_inv_fst (x y z : F ⊡ G) :
+    (α_ x y z).inv.fst = (α_ x.fst y.fst z.fst).inv := rfl
+@[simp] lemma associator_inv_snd (x y z : F ⊡ G) :
+    (α_ x y z).inv.snd = (α_ x.snd y.snd z.snd).inv := rfl
+@[simp] lemma leftUnitor_inv_fst (x : F ⊡ G) : (λ_ x).inv.fst = (λ_ x.fst).inv := rfl
+@[simp] lemma leftUnitor_inv_snd (x : F ⊡ G) : (λ_ x).inv.snd = (λ_ x.snd).inv := rfl
+@[simp] lemma rightUnitor_inv_fst (x : F ⊡ G) : (ρ_ x).inv.fst = (ρ_ x.fst).inv := rfl
+@[simp] lemma rightUnitor_inv_snd (x : F ⊡ G) : (ρ_ x).inv.snd = (ρ_ x.snd).inv := rfl
 
 variable (F G)
 
@@ -249,7 +255,7 @@ section RightRigid
 variable {F G} (x : F ⊡ G) [HasRightDual x.fst] [HasRightDual x.snd]
 
 /-- The comparison of component duals uses the mate for the two mapped pairings. -/
-@[expose] noncomputable def dualIso : F.obj (x.fstᘁ) ≅ G.obj (x.sndᘁ) :=
+private noncomputable def dualIso : F.obj (x.fstᘁ) ≅ G.obj (x.sndᘁ) :=
   letI := F.mapHasRightDual x.fst
   letI := G.mapHasRightDual x.snd
   x.iso.rightAdjointMate.symm
@@ -303,7 +309,10 @@ noncomputable instance instHasRightDual : HasRightDual x where
   rightDual :=
     { fst := x.fstᘁ
       snd := x.sndᘁ
-      iso := dualIso x }
+      iso := by
+        letI := F.mapHasRightDual x.fst
+        letI := G.mapHasRightDual x.snd
+        exact x.iso.rightAdjointMate.symm }
   exact :=
     { coevaluation' := ⟨η_ x.fst x.fstᘁ, η_ x.snd x.sndᘁ, by exact coevaluation_w x⟩
       evaluation' := ⟨ε_ x.fst x.fstᘁ, ε_ x.snd x.sndᘁ, by exact evaluation_w x⟩
@@ -318,7 +327,7 @@ noncomputable instance instHasRightDual : HasRightDual x where
 @[simp] lemma rightDual_iso :
     xᘁ.iso = (letI := F.mapHasRightDual x.fst
               letI := G.mapHasRightDual x.snd
-              x.iso.rightAdjointMate.symm) := rfl
+              x.iso.rightAdjointMate.symm) := (rfl)
 
 @[simp] lemma coevaluation_fst :
     (η_ x xᘁ).fst = η_ x.fst x.fstᘁ := rfl
@@ -367,6 +376,8 @@ noncomputable instance instBraidedCategory : BraidedCategory (F ⊡ G) where
 
 @[simp] lemma braiding_hom_fst (x y : F ⊡ G) : (β_ x y).hom.fst = (β_ x.fst y.fst).hom := rfl
 @[simp] lemma braiding_hom_snd (x y : F ⊡ G) : (β_ x y).hom.snd = (β_ x.snd y.snd).hom := rfl
+@[simp] lemma braiding_inv_fst (x y : F ⊡ G) : (β_ x y).inv.fst = (β_ x.fst y.fst).inv := rfl
+@[simp] lemma braiding_inv_snd (x y : F ⊡ G) : (β_ x y).inv.snd = (β_ x.snd y.snd).inv := rfl
 
 /-- The first projection from `F ⊡ G` is braided monoidal. -/
 noncomputable instance instBraidedπ₁ : (π₁ F G).Braided where
