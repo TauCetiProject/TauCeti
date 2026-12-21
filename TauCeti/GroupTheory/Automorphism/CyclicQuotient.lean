@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
-public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.Abel
 
@@ -86,8 +85,8 @@ theorem injective_eval_of_quotient_zpowers (W : Subgroup (MulAut G)) [Finite W] 
     apply MulAut.eq_one_of_isOfFinOrder_of_quotient_zpowers
       (a := a) (W.subtype.isOfFinOrder (isOfFinOrder_of_finite (u⁻¹ * v)))
       (hW (u⁻¹ * v))
-    exact (show (u : MulAut G)⁻¹ ((v : MulAut G) a) = a by
-      rw [← huv, MulAut.inv_apply_self])
+    rw [Subgroup.subtype_apply, Subgroup.coe_mul, Subgroup.coe_inv, MulAut.mul_apply,
+      ← huv, MulAut.inv_apply_self]
   exact inv_mul_eq_one.mp hw
 
 /-- A finite group of automorphisms of a torsion-free abelian group acting trivially on the

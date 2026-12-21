@@ -48,6 +48,20 @@ abbrev centralizerKerNormalizerPoints (α : ULift.{u} (Fin r) →₀ ℤ) :
   (CommHopfAlgCat.quotientPointsSubgroup H (T.centralizerKerHopfIdeal α)
     (CommAlgCat.of R R)).subgroupOf (BialgHom.normalizerPoints T.coordinateMap.hom T.surjective)
 
+/-- A normalizer point centralizes the character kernel exactly when its conjugation
+fixes the coordinate map of the kernel. -/
+theorem mem_centralizerKerNormalizerPoints_iff (α : ULift.{u} (Fin r) →₀ ℤ)
+    (g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective) :
+    g ∈ T.centralizerKerNormalizerPoints α ↔
+      (T.kerCoordinateMap α).toAlgHom.comp
+        (HopfAlgebra.pointConjugationAlgHom (g : WithConv (H →ₐ[R] R))) =
+          (T.kerCoordinateMap α).toAlgHom := by
+  rw [centralizerKerNormalizerPoints, Subgroup.mem_subgroupOf,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+    T.centralizerKerHopfIdeal_def]
+  exact BialgHom.centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq
+    (T.kerCoordinateMap α) _
+
 variable [ConnectedSpace (PrimeSpectrum R)]
 
 /-- The image of the normalizer points in the character-kernel centralizer under the
@@ -71,8 +85,8 @@ theorem mem_centralizerKerWeylGroup_iff (α : ULift.{u} (Fin r) →₀ ℤ)
 theorem centralizerKerWeylGroup_le_weylGroup (α : ULift.{u} (Fin r) →₀ ℤ) :
     T.centralizerKerWeylGroup α ≤ BialgHom.weylGroup T.coordinateMap.hom T.surjective := by
   rintro w ⟨g, _, rfl⟩
-  exact (BialgHom.mem_weylGroup_iff _ _).2
-    ⟨g, BialgHom.normalizerCharacterHom_comp _ _ g⟩
+  rw [← BialgHom.coe_normalizerQuotientCentralizerEquiv_mk T.coordinateMap.hom T.surjective g]
+  exact Subtype.property _
 
 omit [ConnectedSpace (PrimeSpectrum R)] in
 /-- The torus centralizer lies in the normalizer of the torus inside every character-kernel
@@ -104,18 +118,19 @@ def centralizerKerNormalizerQuotientEquiv (α : ULift.{u} (Fin r) →₀ ℤ) :
   exact (QuotientGroup.quotientMulEquivOfEq hk.symm).trans
     (QuotientGroup.quotientKerEquivOfSurjective f (MonoidHom.subgroupMap_surjective _ _))
 
-/-- The restricted quotient isomorphism agrees with the ambient normalizer quotient
-isomorphism on the rational normalizer representatives. -/
+/-- The restricted quotient isomorphism sends a rational normalizer representative to
+its character automorphism. -/
 @[simp]
 theorem coe_centralizerKerNormalizerQuotientEquiv_mk (α : ULift.{u} (Fin r) →₀ ℤ)
     (g : T.centralizerKerNormalizerPoints α) :
     (T.centralizerKerNormalizerQuotientEquiv α g :
       MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) =
-      (BialgHom.normalizerQuotientCentralizerEquiv T.coordinateMap.hom T.surjective
-        (g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective) :
-        MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) := by
-  rw [BialgHom.coe_normalizerQuotientCentralizerEquiv_mk]
-  rfl
+      BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective
+        (g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective) := by
+  -- The quotient equivalence first preserves the representative and then applies the
+  -- kernel lift of the restricted character homomorphism. This reduces to its subgroup map;
+  -- the coercion of the image subgroup reduces to the value of the original homomorphism.
+  exact MonoidHom.subgroupMap_apply_coe _ _ g
 
 /-- Each element of the Weyl image fixes the restriction of every character to the
 scheme-theoretic character kernel. -/
@@ -124,13 +139,8 @@ theorem quotient_mk_apply_of_mem_centralizerKerWeylGroup (α : ULift.{u} (Fin r)
     (hw : w ∈ T.centralizerKerWeylGroup α)
     (χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) : (w χ : KerCharacterGroup α) = χ := by
   obtain ⟨g, hg, rfl⟩ := (T.mem_centralizerKerWeylGroup_iff α w).1 hw
-  have hcentral :=
-    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker H
-      (T.centralizerKerHopfIdeal α) (CommAlgCat.of R R) _).1
-      ((T.centralizerKerNormalizerPoints α).inv_mem hg)
-  rw [T.centralizerKerHopfIdeal_def] at hcentral
-  have hk := (BialgHom.centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq
-    (T.kerCoordinateMap α) _).1 hcentral
+  have hk := (T.mem_centralizerKerNormalizerPoints_iff α g⁻¹).1
+    ((T.centralizerKerNormalizerPoints α).inv_mem hg)
   have hn := BialgHom.normalizerCharacterHom_comp T.coordinateMap.hom T.surjective g
   obtain ⟨x, hx⟩ := T.surjective (MonoidAlgebra.single χ 1)
   have hkx := AlgHom.congr_fun hk x
@@ -138,7 +148,7 @@ theorem quotient_mk_apply_of_mem_centralizerKerWeylGroup (α : ULift.{u} (Fin r)
   simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom, hx,
     MonoidAlgebra.domCongr_single] at hnx
   simp only [T.kerCoordinateMap_def, BialgHom.coe_toAlgHom, BialgHom.comp_apply,
-    AlgHom.comp_apply, Subgroup.subtype_apply, Subgroup.coe_inv, hx, hnx,
+    AlgHom.comp_apply, Subgroup.coe_inv, hx, hnx,
     MonoidAlgebra.mapDomainBialgHom_single] at hkx
   let : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   exact MonoidAlgebra.single_left_injective (R := R) one_ne_zero hkx
@@ -216,13 +226,21 @@ theorem existsUnique_reflection_of_mem_centralizerKerWeylGroup (α : ULift.{u} (
     intro h
     apply hne (T.eq_one_of_apply_eq_self_of_mem_centralizerKerWeylGroup α hw _)
     simp [h]
-  apply AddMonoidHom.existsUnique_reflection_of_sub_mem_zmultiples
-    (AddEquiv.toMultiplicative.symm w).toAddMonoidHom ha _ (congrArg Multiplicative.toAdd hneg)
-  intro χ
-  have h := QuotientGroup.eq_iff_div_mem.mp
-    (T.quotient_mk_apply_of_mem_centralizerKerWeylGroup α hw (ofAdd χ)).symm
-  obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp h
-  exact AddSubgroup.mem_zmultiples_iff.mpr ⟨n, congrArg Multiplicative.toAdd hn⟩
+  have hneg' : (AddEquiv.toMultiplicative.symm w).toAddMonoidHom α = -α := by
+    simpa only [AddEquiv.coe_toAddMonoidHom, AddEquiv.toMultiplicative_symm_apply_apply,
+      toAdd_ofAdd] using
+      congrArg toAdd hneg
+  have hmem (χ : ULift.{u} (Fin r) →₀ ℤ) :
+      χ - (AddEquiv.toMultiplicative.symm w).toAddMonoidHom χ ∈ AddSubgroup.zmultiples α := by
+    have h := QuotientGroup.eq_iff_div_mem.mp
+      (T.quotient_mk_apply_of_mem_centralizerKerWeylGroup α hw (ofAdd χ)).symm
+    obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp h
+    rw [AddEquiv.coe_toAddMonoidHom, AddEquiv.toMultiplicative_symm_apply_apply]
+    exact AddSubgroup.mem_zmultiples_iff.mpr
+      ⟨n, by simpa only [toAdd_zpow, toAdd_div, toAdd_ofAdd] using congrArg toAdd hn⟩
+  simpa only [AddEquiv.coe_toAddMonoidHom, AddEquiv.toMultiplicative_symm_apply_apply] using
+    AddMonoidHom.existsUnique_reflection_of_sub_mem_zmultiples
+      (AddEquiv.toMultiplicative.symm w).toAddMonoidHom ha hmem hneg'
 
 end
 
