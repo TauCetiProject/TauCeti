@@ -16,6 +16,7 @@ import Mathlib.Algebra.Group.Pointwise.Set.SelfInv
 import TauCeti.Algebra.Group.Bool
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Data.List.Lex
+import TauCeti.GroupTheory.FreeGroup.StartsWith
 
 /-!
 # Nielsen reduction of tuples in free groups
@@ -51,6 +52,10 @@ of the moves `u ↦ u * v` and `w ↦ v * w` keeps the length of the entry and i
 replaces the left half of its inverse by a smaller word. This is Lyndon–Schupp's argument, with
 their well-order on sets of left halves replaced by this entrywise order.
 
+Tuples of nonzero powers of distinct basis elements are Nielsen reduced. The file ends with
+examples in rank two: `(g₀ g₁, g₁)` is not Nielsen reduced and three transformations carry it to
+the basis, while `(g₀ ^ 2, g₁)` is Nielsen reduced and generates a proper subgroup.
+
 Nielsen's theorem, deduced from Nielsen reduction, is in
 `TauCeti.GroupTheory.FreeGroup.Nielsen.Theorem`.
 
@@ -78,6 +83,8 @@ Nielsen's theorem, deduced from Nielsen reduction, is in
   length at least `m`.
 * `TauCeti.FreeGroup.IsNielsenReduced.exists_perm_of_closure_eq_top`: a Nielsen-reduced tuple of
   `|α|` elements generating `F(α)` is the basis up to permutation and inversion.
+* `TauCeti.FreeGroup.isNielsenReduced_of_zpow`, `TauCeti.FreeGroup.isNielsenReduced_of`: nonzero
+  powers of distinct basis elements, in particular the basis itself, form a Nielsen-reduced tuple.
 
 ## References
 
@@ -459,6 +466,83 @@ theorem IsNielsenReduced.exists_perm_of_closure_eq_top [Finite α] {t : α → F
     · exact of_injective (inv_injective h₂)
   exact ⟨Equiv.ofBijective f (Finite.injective_iff_bijective.1 hinj), hf⟩
 
+section Powers
+
+variable {f : ι → α} {n : ι → ℤ}
+
+omit [DecidableEq α] in
+/-- The entries of the tuple `i ↦ of (f i) ^ n i` and their inverses are the powers
+`of (f i) ^ e` with `|e| = |n i|`. -/
+private theorem exists_of_mem_signedEntries_of_zpow {u : FreeGroup α}
+    (hu : u ∈ Set.range (fun i => of (f i) ^ n i) ∪ (Set.range fun i => of (f i) ^ n i)⁻¹) :
+    ∃ (i : ι) (e : ℤ), e.natAbs = (n i).natAbs ∧ u = of (f i) ^ e := by
+  rcases hu with ⟨i, rfl⟩ | ⟨i, hi⟩
+  · exact ⟨i, n i, rfl, rfl⟩
+  · refine ⟨i, -n i, Int.natAbs_neg _, ?_⟩
+    rw [zpow_neg, ← inv_inv u, ← hi]
+
+omit [DecidableEq α] in
+/-- Two signed entries of the tuple `i ↦ of (f i) ^ n i`, for `f` injective, that are powers of
+the same generator and do not cancel are equal. -/
+private theorem eq_of_of_zpow_mul_of_zpow_ne_one (hf : Function.Injective f) {i j : ι} {e e' : ℤ}
+    (he : e.natAbs = (n i).natAbs) (he' : e'.natAbs = (n j).natAbs) (hij : f i = f j)
+    (h : of (f i) ^ e * of (f j) ^ e' ≠ 1) : e' = e := by
+  obtain rfl := hf hij
+  rcases Int.natAbs_eq_natAbs_iff.1 (he'.trans he.symm) with h' | rfl
+  · exact h'
+  · exact absurd (by rw [zpow_neg, mul_inv_cancel]) h
+
+/-- Nothing cancels in the product of two signed entries of the tuple `i ↦ of (f i) ^ n i`, for
+`f` injective, unless the product is trivial. -/
+private theorem cancelLength_eq_zero_of_mem_signedEntries_of_zpow (hf : Function.Injective f)
+    {u v : FreeGroup α}
+    (hu : u ∈ Set.range (fun i => of (f i) ^ n i) ∪ (Set.range fun i => of (f i) ^ n i)⁻¹)
+    (hv : v ∈ Set.range (fun i => of (f i) ^ n i) ∪ (Set.range fun i => of (f i) ^ n i)⁻¹)
+    (huv : u * v ≠ 1) : cancelLength u v = 0 := by
+  have h := norm_mul_add_two_mul_cancelLength u v
+  obtain ⟨i, e, he, rfl⟩ := exists_of_mem_signedEntries_of_zpow hu
+  obtain ⟨j, e', he', rfl⟩ := exists_of_mem_signedEntries_of_zpow hv
+  by_cases hij : f i = f j
+  · obtain rfl := eq_of_of_zpow_mul_of_zpow_ne_one hf he he' hij huv
+    rw [hij] at h ⊢
+    rw [← zpow_add] at h
+    simp only [norm_of_zpow] at h
+    lia
+  · rw [norm_of_zpow_mul_of_zpow hij] at h
+    simp only [norm_of_zpow] at h
+    lia
+
+/-- **Powers of distinct generators are Nielsen reduced**: for an injective `f : ι → α` and
+nonzero exponents `n i`, the tuple `i ↦ of (f i) ^ n i` is Nielsen reduced. For instance
+`(g₀ ^ 2, g₁)` is Nielsen reduced, although it does not generate `FreeGroup (Fin 2)`. -/
+theorem isNielsenReduced_of_zpow (hf : Function.Injective f) (hn : ∀ i, n i ≠ 0) :
+    IsNielsenReduced fun i => of (f i) ^ n i := by
+  -- Nothing cancels between signed entries whose product is nontrivial, so norms add up.
+  refine IsNielsenReduced.mk' (fun i => ?_) (fun u v hu hv huv => ?_)
+    (fun u v w hu hv hw huv hvw => ?_)
+  · rw [Ne, ← norm_eq_zero, norm_of_zpow, Int.natAbs_eq_zero]
+    exact hn i
+  · have h := norm_mul_add_two_mul_cancelLength u v
+    rw [cancelLength_eq_zero_of_mem_signedEntries_of_zpow hf hu hv huv] at h
+    lia
+  · have h₁ := cancelLength_eq_zero_of_mem_signedEntries_of_zpow hf hu hv huv
+    have h₂ := cancelLength_eq_zero_of_mem_signedEntries_of_zpow hf hv hw hvw
+    have hv₀ : 0 < norm v := by
+      obtain ⟨j, e, he, rfl⟩ := exists_of_mem_signedEntries_of_zpow hv
+      have := hn j
+      rw [norm_of_zpow]
+      lia
+    have h := norm_mul_mul_of_cancelLength_add_lt (x := u) (y := v) (z := w) (by lia)
+    lia
+
+/-- The basis of a free group is Nielsen reduced. -/
+@[simp]
+theorem isNielsenReduced_of : IsNielsenReduced (of : α → FreeGroup α) := by
+  simpa using isNielsenReduced_of_zpow (f := id) (n := fun _ => 1) Function.injective_id
+    fun _ => one_ne_zero
+
+end Powers
+
 end Reduced
 
 /-! ### Nielsen reduction -/
@@ -597,5 +681,40 @@ theorem exists_reflTransGen_nielsenStep_isNielsenReduced [Finite ι] (t : ι →
     exact ⟨t', hstep.trans ht', hred⟩
 
 end Reduction
+
+/-! ### Examples in rank two -/
+
+/-- The pair `(g₀ g₁, g₁)` is not Nielsen reduced: N1 fails for `u = g₀ g₁` and `v = g₁⁻¹`, since
+`u * v = g₀` is shorter than `u`. -/
+example : ¬IsNielsenReduced ![(of 0 * of 1 : FreeGroup (Fin 2)), of 1] := fun h =>
+  absurd (h.norm_le_norm_mul_left (u := of 0 * of 1) (v := (of 1)⁻¹) (.inl ⟨0, rfl⟩)
+    (.inr ⟨1, rfl⟩) (by decide)) (by decide)
+
+/-- Three elementary Nielsen transformations (invert the second entry, multiply the first entry by
+it, invert it back) carry `(g₀ g₁, g₁)` to the basis `(g₀, g₁)`, which is Nielsen reduced by
+`TauCeti.FreeGroup.isNielsenReduced_of`. -/
+example : Relation.ReflTransGen NielsenStep ![(of 0 * of 1 : FreeGroup (Fin 2)), of 1]
+    ![of 0, of 1] := by
+  convert NielsenStep.reflTransGen_update_mul_inv ![(of 0 * of 1 : FreeGroup (Fin 2)), of 1]
+    (i := 0) (j := 1) (by decide) using 1
+  ext k
+  fin_cases k <;> simp
+
+/-- The pair `(g₀ ^ 2, g₁)` is Nielsen reduced but is not the basis up to permutation and
+inversion, so by `TauCeti.FreeGroup.IsNielsenReduced.exists_perm_of_closure_eq_top` it generates
+a proper subgroup: that theorem needs its hypothesis that the tuple generates. -/
+example : IsNielsenReduced ![(of 0 : FreeGroup (Fin 2)) ^ 2, of 1] ∧
+    Subgroup.closure (Set.range ![(of 0 : FreeGroup (Fin 2)) ^ 2, of 1]) ≠ ⊤ := by
+  have ht : IsNielsenReduced ![(of 0 : FreeGroup (Fin 2)) ^ 2, of 1] := by
+    convert isNielsenReduced_of_zpow (f := id) (n := ![2, 1]) Function.injective_id (by decide)
+      using 1
+    ext k
+    fin_cases k <;> simp
+  refine ⟨ht, fun h => ?_⟩
+  have hperm : ¬∃ σ : Equiv.Perm (Fin 2), ∀ i,
+      ![(of 0 : FreeGroup (Fin 2)) ^ 2, of 1] (σ i) = of i ∨
+        ![(of 0 : FreeGroup (Fin 2)) ^ 2, of 1] (σ i) = (of i)⁻¹ := by
+    decide
+  exact hperm (ht.exists_perm_of_closure_eq_top h)
 
 end TauCeti.FreeGroup
