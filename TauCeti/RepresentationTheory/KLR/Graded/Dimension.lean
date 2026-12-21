@@ -26,10 +26,10 @@ parameters, a homogeneous basis restricts to a basis of each piece, so:
   `∑_(w, i) q ^ deg(w, i) * ∏ r, (1 - q ^ (2 d_(i_r)))⁻¹`
   (`QuiverHeckeAlgebra.gradedDimensionSeries_gradedPiece_eq_sum`).
 
-Together with the finiteness and lower bound of `TauCeti.RepresentationTheory.KLR.Graded.Finite`,
-the pieces form a family with Laurent-series support
-(`QuiverHeckeAlgebra.hasLaurentSeriesSupport_gradedPiece`). The Laurent-series computation is
-shared with the fixed-content algebras through
+The same basis shows that the pieces form a family with Laurent-series support
+(`QuiverHeckeAlgebra.hasLaurentSeriesSupport_gradedPiece`). The support and Laurent-series
+computations are shared with the fixed-content algebras through
+`QuiverHeckeAlgebra.hasLaurentSeriesSupport_of_normalFormBasis` and
 `QuiverHeckeAlgebra.gradedDimensionSeries_eq_sum_of_normalFormBasis`, for any homogeneous basis
 indexed by normal forms over a finite family of sequences.
 
@@ -86,18 +86,34 @@ theorem gradedDimensionSeries_eq_sum_of_normalFormBasis {M J : Type*} [AddCommGr
     (fun x => by rw [Module.Basis.reindex_apply]; exact hb (e.symm x)) h, Fintype.sum_prod_type]
   simp only [Nat.cast_mul, Nat.cast_ofNat]
 
+omit [Fintype I] [DecidableEq I] in
+/-- **Laurent-series support from a normal-form basis.** A graded module with a basis indexed by
+triples `(w, a, j)` of a permutation, a dot exponent and a label `j` in a finite type, whose vector
+at `(w, a, j)` has the degree `deg(w, ι j) + ∑ r, 2 a_r d_(ι j r)` of the normal form
+`ψ_w y^a e(ι j)`, has finite free pieces that vanish in sufficiently negative degree. -/
+theorem hasLaurentSeriesSupport_of_normalFormBasis {M J : Type*} [AddCommGroup M] [Module k M]
+    [Finite J] (ℳ : ℤ → Submodule k M) [DirectSum.Decomposition ℳ] (ι : J → Fin n → I)
+    (b : Module.Basis (Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × J) k M)
+    (hb : ∀ x, b x ∈ ℳ (A.permutationDegree x.1 (ι x.2.2) +
+      Finsupp.weight (fun r => 2 * A.symmetrizer (ι x.2.2 r)) x.2.1)) :
+    HasLaurentSeriesSupport k (fun d => ℳ d) := by
+  -- Regroup the basis index `(w, a, j)` as `((w, j), a)`.
+  let e : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × J ≃ (Equiv.Perm (Fin n) × J) × (Fin n →₀ ℕ) :=
+    ((Equiv.refl _).prodCongr (Equiv.prodComm _ _)).trans (Equiv.prodAssoc _ _ _).symm
+  exact hasLaurentSeriesSupport_of_basis ℳ (b.reindex e)
+    (fun x => A.permutationDegree x.1 (ι x.2)) (fun x r => 2 * A.symmetrizer (ι x.2 r))
+    (fun _ _ => Nat.mul_pos two_pos (A.symmetrizer_pos _))
+    (fun x => by rw [Module.Basis.reindex_apply]; exact hb (e.symm x))
+
 variable [DirectSum.Decomposition (gradedPiece P n)]
 
 /-- When the word spans form a decomposition, every homogeneous piece of the quiver Hecke algebra
 is free over the coefficient ring. -/
-instance instFreeGradedPiece (d : ℤ) : Module.Free k (gradedPiece P n d) := by
+instance instFreeGradedPiece (d : ℤ) : Module.Free k (gradedPiece P n d) :=
   let cs := permCoxeterSystem n
-  have h := Module.Free.of_basis ((InternalGrading.ofDecomposition (gradedPiece P n)).basisPiece
-    (basisOfReducedWords P n cs.reducedWord cs.isReduced_reducedWord cs.wordProd_reducedWord)
-    _ (fun x => by
-      rw [InternalGrading.ofDecomposition_piece]
-      exact basisOfReducedWords_mem_gradedPiece P n _ _ _ x) d)
-  rwa [InternalGrading.ofDecomposition_piece] at h
+  .of_basis (InternalGrading.basisDecompositionPiece
+    (basisOfReducedWords P n cs.reducedWord cs.isReduced_reducedWord cs.wordProd_reducedWord) _ _
+    (basisOfReducedWords_mem_gradedPiece P n _ _ _) d)
 
 /-- When the word spans form a decomposition, the rank of the piece of degree `d` over a nonzero
 coefficient ring is the number of triples `(w, a, i)` whose normal form `ψ_w y^a e(i)` has
@@ -106,23 +122,20 @@ theorem finrank_gradedPiece [Nontrivial k] (d : ℤ) :
     Module.finrank k (gradedPiece P n d) =
       Nat.card {x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I) //
         A.permutationDegree x.1 x.2.2 +
-          Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.2 r)) x.2.1 = d} := by
+          Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.2 r)) x.2.1 = d} :=
   let cs := permCoxeterSystem n
-  have h := (InternalGrading.ofDecomposition (gradedPiece P n)).finrank_piece_eq_card_basis
-    (basisOfReducedWords P n cs.reducedWord cs.isReduced_reducedWord cs.wordProd_reducedWord)
-    _ (fun x => by
-      rw [InternalGrading.ofDecomposition_piece]
-      exact basisOfReducedWords_mem_gradedPiece P n _ _ _ x) d
-  rwa [InternalGrading.ofDecomposition_piece] at h
+  Module.finrank_eq_nat_card_basis (InternalGrading.basisDecompositionPiece
+    (basisOfReducedWords P n cs.reducedWord cs.isReduced_reducedWord cs.wordProd_reducedWord) _ _
+    (basisOfReducedWords_mem_gradedPiece P n _ _ _) d)
 
 /-- When the word spans form a decomposition, the homogeneous pieces of the quiver Hecke algebra
 are finite free and vanish in sufficiently negative degree. -/
 theorem hasLaurentSeriesSupport_gradedPiece :
-    HasLaurentSeriesSupport k (fun d => gradedPiece P n d) := by
-  obtain ⟨N, hN⟩ := exists_forall_lt_gradedPiece_eq_bot P (n := n)
-  refine ⟨fun d => inferInstance, fun d => inferInstance, N, fun d hd => ?_⟩
-  rw [hN d hd]
-  infer_instance
+    HasLaurentSeriesSupport k (fun d => gradedPiece P n d) :=
+  let cs := permCoxeterSystem n
+  hasLaurentSeriesSupport_of_normalFormBasis _ _ id
+    (basisOfReducedWords P n cs.reducedWord cs.isReduced_reducedWord cs.wordProd_reducedWord)
+    (basisOfReducedWords_mem_gradedPiece P n _ _ _)
 
 /-- **Graded dimension of the quiver Hecke algebra.** When the word spans form a decomposition,
 in particular for homogeneous parameters, the Laurent-series graded dimension over a nonzero

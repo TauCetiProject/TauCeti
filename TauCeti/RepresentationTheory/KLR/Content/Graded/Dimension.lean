@@ -25,7 +25,7 @@ direct-sum decomposition, in particular for homogeneous parameters:
   `∑_(w, i ∈ Seq(ν)) q ^ deg(w, i) * ∏ r, (1 - q ^ (2 d_(i_r)))⁻¹`
   (`QuiverHeckeAlgebra.gradedDimensionSeries_contentGradedPiece_eq_sum`).
 
-For homogeneous parameters the pieces also have Laurent-series support
+The pieces then also have Laurent-series support
 (`QuiverHeckeAlgebra.hasLaurentSeriesSupport_contentGradedPiece`).
 
 ## References
@@ -65,15 +65,12 @@ variable [DirectSum.Decomposition (contentGradedPiece P (n := n) ν)]
 /-- When its homogeneous spans form a decomposition, every homogeneous piece of a fixed-content
 algebra `R(ν)` is free over the coefficient ring. -/
 instance instFreeContentGradedPiece (d : ℤ) :
-    Module.Free k (contentGradedPiece P (n := n) ν d) := by
+    Module.Free k (contentGradedPiece P (n := n) ν d) :=
   let cs := permCoxeterSystem n
-  have h := Module.Free.of_basis
-    ((InternalGrading.ofDecomposition (contentGradedPiece P (n := n) ν)).basisPiece
-      (contentBasisOfReducedWords P n ν cs.reducedWord cs.isReduced_reducedWord
-        cs.wordProd_reducedWord) _ (fun x => by
-          rw [InternalGrading.ofDecomposition_piece]
-          exact contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _ x) d)
-  rwa [InternalGrading.ofDecomposition_piece] at h
+  .of_basis (InternalGrading.basisDecompositionPiece
+    (contentBasisOfReducedWords P n ν cs.reducedWord cs.isReduced_reducedWord
+      cs.wordProd_reducedWord) _ _
+    (contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _) d)
 
 /-- When its homogeneous spans form a decomposition, the rank of the piece of degree `d` of a
 fixed-content algebra `R(ν)` over a nonzero coefficient ring is the number of triples `(w, a, i)`,
@@ -82,15 +79,22 @@ theorem finrank_contentGradedPiece [Nontrivial k] (d : ℤ) :
     Module.finrank k (contentGradedPiece P (n := n) ν d) =
       Nat.card {x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × {i : Fin n → I // content i = ν} //
         A.permutationDegree x.1 x.2.2 +
-          Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.2.val r)) x.2.1 = d} := by
+          Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.2.val r)) x.2.1 = d} :=
   let cs := permCoxeterSystem n
-  have h := (InternalGrading.ofDecomposition
-    (contentGradedPiece P (n := n) ν)).finrank_piece_eq_card_basis
+  Module.finrank_eq_nat_card_basis (InternalGrading.basisDecompositionPiece
     (contentBasisOfReducedWords P n ν cs.reducedWord cs.isReduced_reducedWord
-      cs.wordProd_reducedWord) _ (fun x => by
-        rw [InternalGrading.ofDecomposition_piece]
-        exact contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _ x) d
-  rwa [InternalGrading.ofDecomposition_piece] at h
+      cs.wordProd_reducedWord) _ _
+    (contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _) d)
+
+/-- When its homogeneous spans form a decomposition, the homogeneous pieces of a fixed-content
+algebra `R(ν)` are finite free and vanish in sufficiently negative degree. -/
+theorem hasLaurentSeriesSupport_contentGradedPiece :
+    HasLaurentSeriesSupport k (fun d => contentGradedPiece P (n := n) ν d) :=
+  let cs := permCoxeterSystem n
+  hasLaurentSeriesSupport_of_normalFormBasis _ _ Subtype.val
+    (contentBasisOfReducedWords P n ν cs.reducedWord cs.isReduced_reducedWord
+      cs.wordProd_reducedWord)
+    (contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _)
 
 /-- **Graded dimension of a fixed-content quiver Hecke algebra.** When the homogeneous spans of
 `R(ν)` form a decomposition, its Laurent-series graded dimension over a nonzero coefficient ring is
@@ -109,16 +113,5 @@ theorem gradedDimensionSeries_contentGradedPiece_eq_sum [Nontrivial k]
     (contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _) h
 
 end Decomposition
-
-variable [Fact P.IsHomogeneous]
-
-/-- For homogeneous parameters, the homogeneous pieces of a fixed-content algebra `R(ν)` are
-finite free and vanish in sufficiently negative degree. -/
-theorem hasLaurentSeriesSupport_contentGradedPiece :
-    HasLaurentSeriesSupport k (fun d => contentGradedPiece P (n := n) ν d) := by
-  obtain ⟨N, hN⟩ := exists_forall_lt_contentGradedPiece_eq_bot P (n := n) ν
-  refine ⟨fun d => inferInstance, fun d => inferInstance, N, fun d hd => ?_⟩
-  rw [hN d hd]
-  infer_instance
 
 end TauCeti.KLR.QuiverHeckeAlgebra
