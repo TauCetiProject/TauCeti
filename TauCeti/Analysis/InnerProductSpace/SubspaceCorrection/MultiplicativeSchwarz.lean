@@ -217,27 +217,11 @@ theorem norm_sweep_schwarzOp_apply_sq_le {C₀ : ℝ} (h₀ : IsStableDecomposit
       (1 - (2 - ω) / ((2 * max 1 ω ^ 2 * ‖ε‖ ^ 2 + 1) * C₀ ^ 2)) * ‖u‖ ^ 2 := by
   have hdec := hω.mul_sum_inner_partialSweep_le u
   have hcmp := inner_sum_schwarzOp_le_mul_sum_inner_partialSweep hε hω u
-  have hstab := h₀.norm_sq_le u
-  set K := 2 * max 1 ω ^ 2 * ‖ε‖ ^ 2 + 1
-  set S := ∑ i, ⟪schwarzOp Rt i (partialSweep (schwarzOp Rt) i u),
-    partialSweep (schwarzOp Rt) i u⟫_ℝ
-  have hS0 : 0 ≤ S := sum_nonneg fun i _ => by
-    rw [inner_schwarzOp_apply_self]
-    positivity
-  have h2ω : 0 ≤ 2 - ω := by linarith
-  rcases eq_or_ne C₀ 0 with rfl | hC
-  · rw [zero_pow two_ne_zero, mul_zero, div_zero, sub_zero, one_mul]
-    nlinarith
-  · have hD : 0 < K * C₀ ^ 2 := by positivity
-    have hu : ‖u‖ ^ 2 ≤ K * C₀ ^ 2 * S := by
-      calc ‖u‖ ^ 2 ≤ C₀ ^ 2 * ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ := hstab
-        _ ≤ C₀ ^ 2 * (K * S) := mul_le_mul_of_nonneg_left hcmp (sq_nonneg C₀)
-        _ = K * C₀ ^ 2 * S := by ring
-    have h : (2 - ω) / (K * C₀ ^ 2) * ‖u‖ ^ 2 ≤ (2 - ω) * S := by
-      rw [div_mul_eq_mul_div, div_le_iff₀ hD]
-      calc (2 - ω) * ‖u‖ ^ 2 ≤ (2 - ω) * (K * C₀ ^ 2 * S) := mul_le_mul_of_nonneg_left hu h2ω
-        _ = (2 - ω) * S * (K * C₀ ^ 2) := by ring
-    linarith
+  have hK : 0 < 2 * max 1 ω ^ 2 * ‖ε‖ ^ 2 + 1 := by positivity
+  have hu := (inv_mul_le_iff₀ hK).2 ((h₀.inv_mul_norm_sq_le u).trans hcmp)
+  have h := (mul_le_mul_of_nonneg_left hu (sub_nonneg.mpr hω2)).trans hdec
+  rw [div_eq_mul_inv, mul_inv]
+  linarith
 
 /-- **The multiplicative Schwarz bound** (Toselli–Widlund, Theorem 2.9). On a nontrivial space,
 under a stable decomposition with constant `C₀`, the strengthened Cauchy–Schwarz inequalities and
