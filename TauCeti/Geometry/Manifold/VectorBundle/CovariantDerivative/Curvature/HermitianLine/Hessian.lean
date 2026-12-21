@@ -82,6 +82,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {J : Π x : M, V x →L[ℝ] V x} (j : TauCeti.SmoothAlmostComplexStructure I M)
   {α : Π x : M, V x}
 
+omit [T2Space M] in
+/-- If `∂bar_∇ α = 0` near `x`, for a smooth section `α` of a Hermitian line, then its covariant
+derivative `∇θ` with `θ = ∂bar_∇ α`, for any connection on the tangent bundle, vanishes at `x`. -/
+theorem hom_covariantDBar_eq_zero_of_eventually_eq_zero (hL : cov.IsHermitianLine J)
+    {covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _)} (hα : CMDiff ∞ (T% α))
+    {x : M} (hdbar : ∀ᶠ y in 𝓝 x, cov.covariantDBar J j α y = 0) :
+    covT.hom cov (cov.covariantDBar J j α) x = 0 := by
+  rw [(covT.hom cov).isCovariantDerivativeOnUniv.congr_of_eventuallyEq_of_mem
+    ((cov.contMDiff_covariantDBar j hL.contMDiff hα x).mdifferentiableAt (by simp))
+    (σ' := 0) hdbar]
+  simp
+
 /-- **Second derivatives of a section along a complex line.** For a smooth section `α` of a
 Hermitian line with curvature form `f` and a torsion-free connection `∇ᵀ` on the tangent bundle,
 with `θ = ∂bar_∇ α`,
@@ -178,13 +190,8 @@ theorem hessian_norm_sq_add_hessian_norm_sq_eq_of_covariantDBar_eq_zero
     TauCeti.Manifold.hessian I (fun y ↦ ‖α y‖ ^ 2) x v v +
         TauCeti.Manifold.hessian I (fun y ↦ ‖α y‖ ^ 2) x (j x v) (j x v) =
       4 * ‖cov α x v‖ ^ 2 + 2 * cov.lineCurvatureForm J x ![v, j x v] * ‖α x‖ ^ 2 := by
-  set covT := leviCivitaConnection I M
-  have h₀ : covT.hom cov (cov.covariantDBar J j α) x = 0 := by
-    rw [(covT.hom cov).isCovariantDerivativeOnUniv.congr_of_eventuallyEq_of_mem
-      ((cov.contMDiff_covariantDBar j hL.contMDiff hα x).mdifferentiableAt (by simp))
-      (σ' := 0) hdbar]
-    simp
-  rw [hessian_norm_sq_add_hessian_norm_sq_eq j hL hj hω hα x v, h₀, hdbar.self_of_nhds]
+  rw [hessian_norm_sq_add_hessian_norm_sq_eq j hL hj hω hα x v,
+    hom_covariantDBar_eq_zero_of_eventually_eq_zero j hL hα hdbar, hdbar.self_of_nhds]
   simp
 
 end AlmostKahler

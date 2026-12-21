@@ -55,8 +55,8 @@ flat: the derivative of `j` enters only through the term `J θ((∇_v j) v)`, wh
 `θ`. Its analogue on flat space with a constant complex structure, where the curvature term
 vanishes and the Laplacian has the opposite sign, is
 `TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_hermitianBarrierRemainder`.
-The term `-(r / 2) |α|² B(v, v)` is the potential of Taubes's barrier: at a unit vector with
-`B(v, v) < 0` it is nonnegative, as is `r |∇_v α|²`.
+The term `-(r / 2) |α|² B(v, v)` is the potential of Taubes's barrier: for `0 ≤ r`, at a unit
+vector with `B(v, v) < 0` it is nonnegative, as is `r |∇_v α|²`.
 
 ## Main results
 
@@ -212,15 +212,9 @@ theorem roughLaplacian_apply_self_eq_of_add_hodgeStar_eq_sub_norm_sq_of_covarian
           Φ.val x ![b i, (leviCivitaConnection I M).curvatureTensor x (b i) v (j x v)] -
           Φ.val x ![(leviCivitaConnection I M).curvatureTensor x (b i) (j x v) (b i), v] -
           Φ.val x ![b i, (leviCivitaConnection I M).curvatureTensor x (b i) (j x v) v]) := by
-  set covT := leviCivitaConnection I M
-  -- `θ` vanishes near `x`, so its covariant derivative vanishes at `x`.
-  have hθ : covT.hom cov (cov.covariantDBar J j α) x = 0 := by
-    rw [(covT.hom cov).isCovariantDerivativeOnUniv.congr_of_eventuallyEq_of_mem
-      ((cov.contMDiff_covariantDBar j hL.contMDiff hα x).mdifferentiableAt (by simp))
-      (σ' := 0) hdbar]
-    simp
   rw [roughLaplacian_apply_self_eq_of_add_hodgeStar_eq_sub_norm_sq hjo hω hL hα hf hΦ hΦη x hΦL
-    b v, hθ, hdbar.self_of_nhds]
+    b v, IsHermitianLine.hom_covariantDBar_eq_zero_of_eventually_eq_zero j hL hα hdbar,
+    hdbar.self_of_nhds]
   simp
 
 /-- **The Hermitian barrier identity up to a bounded term.** Under the hypotheses of
