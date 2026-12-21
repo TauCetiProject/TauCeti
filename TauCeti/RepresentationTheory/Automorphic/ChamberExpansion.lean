@@ -134,16 +134,14 @@ theorem comp_faceProjection
   · rw [← h.proj (s.map e) (faceProjection ℝ w s x), ← ContinuousLinearMap.comp_apply,
       hp s, h.proj]
   · have hz : ∀ j ∉ t, ⟪v j, faceProjection ℝ v t x⟫ = 0 := by
-      rw [← faceProjection_eq_self_iff, faceProjection_def, starProjection_eq_self_iff]
-      simp
+      rw [← faceProjection_eq_self_iff, faceProjection_faceProjection_of_subset v Subset.rfl]
     have hs : t.powerset = univ.map (mapEmbedding e).toEmbedding := by
       ext s
       simp [t, subset_map_iff, eq_comm]
     rw [Function.comp_apply, h.eq_sum_powerset hz, hs, sum_map]
     refine sum_congr rfl fun s _ ↦ ?_
     have hq : q (s.map e) (faceProjection ℝ v t x) = q (s.map e) x := by
-      rw [← h.proj, ← ContinuousLinearMap.comp_apply, faceProjection_comp_of_subset v (hsub s),
-        h.proj]
+      rw [← h.proj, faceProjection_faceProjection_of_subset v (hsub s), h.proj]
     simp only [RelEmbedding.coe_toEmbedding, mapEmbedding_apply, theta_def,
       innerSL_apply_apply, prod_map, hi, hq, smul_smul]
     congr 1

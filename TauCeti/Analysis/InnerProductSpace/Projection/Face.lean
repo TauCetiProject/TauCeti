@@ -54,6 +54,12 @@ theorem faceProjection_comp_of_subset (v : ι → E) {s t : Finset ι} (h : s �
   exact starProjection_comp_starProjection_of_le
     (orthogonal_le (span_mono (Set.image_mono (coe_subset.mpr (compl_subset_compl.mpr h)))))
 
+/-- Projecting a vector to a larger face first leaves its smaller face projection unchanged. -/
+@[simp] theorem faceProjection_faceProjection_of_subset (v : ι → E) {s t : Finset ι}
+    (h : s ⊆ t) (x : E) :
+    faceProjection 𝕜 v s (faceProjection 𝕜 v t x) = faceProjection 𝕜 v s x := by
+  rw [← ContinuousLinearMap.comp_apply, faceProjection_comp_of_subset v h]
+
 /-- Projection fixes exactly the vectors orthogonal to the omitted vectors. -/
 @[simp] theorem faceProjection_eq_self_iff (v : ι → E) (t : Finset ι) (x : E) :
     faceProjection 𝕜 v t x = x ↔ ∀ i ∉ t, inner 𝕜 (v i) x = 0 := by

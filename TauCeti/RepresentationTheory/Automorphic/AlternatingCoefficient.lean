@@ -46,9 +46,9 @@ namespace LinearIsometry
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-/-- Evaluating a projected coroot amounts to projecting the parameter to the face
+/-- Evaluating the functional on a projected vector amounts to projecting the parameter to the face
 with free coordinates `Iᶜ`. The isometry need not be onto. -/
-theorem arthurImagFunctional_apply_projected_coroot [InnerProductSpace ℝ E]
+theorem arthurImagFunctional_apply_starProjection [InnerProductSpace ℝ E]
     {ι : Type*} [Fintype ι] [DecidableEq ι] (e : E →ₗᵢ[ℝ] H) (v : ι → E)
     (I : Finset ι) (x : H) (y : E) :
     e.arthurImagFunctional x ((span ℝ (v '' (I : Set ι)))ᗮ.starProjection y) =
@@ -83,12 +83,12 @@ private theorem arthurInvTheta_smul_eq_sum_of_isChamberExpansion
     b.arthurInvTheta (e.arthurImagFunctional x) I univ • d (faceProjection ℝ (e ∘ b) Iᶜ x) =
       ∑ J ∈ Icc I univ, b.arthurInvTheta (e.arthurImagFunctional x) I J • g J := by
   have hq (J : Finset ι) (hIJ : I ⊆ J) : q Jᶜ (faceProjection ℝ (e ∘ b) Iᶜ x) = q Jᶜ x := by
-    rw [← h.proj Jᶜ (faceProjection ℝ (e ∘ b) Iᶜ x), ← ContinuousLinearMap.comp_apply,
-      faceProjection_comp_of_subset _ (compl_subset_compl.mpr hIJ), h.proj]
+    rw [← h.proj Jᶜ (faceProjection ℝ (e ∘ b) Iᶜ x),
+      faceProjection_faceProjection_of_subset _ (compl_subset_compl.mpr hIJ), h.proj]
   have hz : ∀ i ∉ Iᶜ, _root_.innerSL ℝ (e (b i)) (faceProjection ℝ (e ∘ b) Iᶜ x) = 0 := by
     simp only [innerSL_apply_apply]
     apply (faceProjection_eq_self_iff (𝕜 := ℝ) (e ∘ b) Iᶜ _).mp
-    rw [← ContinuousLinearMap.comp_apply, faceProjection_comp_of_subset _ Subset.rfl]
+    exact faceProjection_faceProjection_of_subset _ Subset.rfl x
   rw [h.eq_sum_powerset hz, smul_sum]
   symm
   refine sum_bijective compl compl_bijective ?_ ?_
@@ -102,7 +102,7 @@ private theorem arthurInvTheta_smul_eq_sum_of_isChamberExpansion
   have hn := (b.arthurInvTheta_ne_zero_iff (e.arthurImagFunctional x) (subset_univ I)).mp hx
   rw [← b.arthurInvTheta_mul_prod_div_covolume (e.arthurImagFunctional x) (I := I) hJU
     (fun i hi ↦ hn i (sdiff_subset_sdiff Subset.rfl hIJ hi)), mul_comm _ (Complex.I ^ #Jᶜ / _)]
-  simp only [innerSL_apply_apply, e.arthurImagFunctional_apply_projected_coroot b I x,
+  simp only [innerSL_apply_apply, e.arthurImagFunctional_apply_starProjection b I x,
     prod_mul_distrib, prod_const, ← compl_eq_univ_sdiff, div_mul_eq_mul_div, Complex.coe_algebraMap]
 
 variable (hd : ContDiff ℝ ∞ d)
@@ -255,25 +255,28 @@ attribute [local instance] Module.Finite.span_range in
 the splitting coefficient is the full Haar covolume divided by the Haar covolume
 on the Levi and the Euclidean covolume of the projected lattice. -/
 theorem eq_smul_arthurFaceCoefficient_of_isCorootExpansion [MeasurableSpace H] [BorelSpace H]
+    {hv : LinearIndependent ℝ (e ∘ b)}
     (μ : ∀ s : Finset ι, Measure (span ℝ (Set.range ((e ∘ b) ∘ (Subtype.val : ↥s → ι)))))
-    [∀ s, (μ s).IsAddHaarMeasure] {q : Finset ι → H → F} (I : Finset ι) :
-    let hv : LinearIndependent ℝ (e ∘ b) :=
-      b.linearIndependent.map' e.toLinearMap (LinearMap.ker_eq_bot.mpr e.injective)
-    let vol := fun s : Finset ι ↦ covolume (span ℤ (Set.range (Basis.span
-      (hv.comp (Subtype.val : ↥s → ι) Subtype.val_injective)))) (μ s)
-    hv.IsCorootExpansion μ d q →
-      q Iᶜ = (vol univ / (vol I * covolume (span ℤ (Set.range
-        (b.relativeBasis (subset_univ I)))))) • b.arthurFaceCoefficient e hd I := by
-  intro hv vol h
+    [∀ s, (μ s).IsAddHaarMeasure] {q : Finset ι → H → F} (I : Finset ι)
+    (h : hv.IsCorootExpansion μ d q) :
+    q Iᶜ = (covolume (span ℤ (Set.range (Basis.span
+      (hv.comp (Subtype.val : ↥(univ : Finset ι) → ι) Subtype.val_injective)))) (μ univ) /
+      (covolume (span ℤ (Set.range (Basis.span
+        (hv.comp (Subtype.val : ↥I → ι) Subtype.val_injective)))) (μ I) *
+        covolume (span ℤ (Set.range (b.relativeBasis (subset_univ I)))))) •
+      b.arthurFaceCoefficient e hd I := by
   rw [b.eq_smul_arthurFaceCoefficient_of_isChamberExpansion e hd I h, ← Complex.coe_smul]
   congr 1
+  let vol := fun s : Finset ι ↦ covolume (span ℤ (Set.range (Basis.span
+    (hv.comp (Subtype.val : ↥s → ι) Subtype.val_injective)))) (μ s)
   have hn (s : Finset ι) :
       ((hv.comp (Subtype.val : ↥s → ι) Subtype.val_injective).arthurNormalization (μ s) : ℂ) =
         Complex.I ^ #s / (vol s : ℂ) :=
     LinearIndependent.coe_arthurNormalization _ _
   rw [hn, hn, compl_empty, compl_compl, card_univ, ← card_compl_add_card I, pow_add,
     Complex.ofReal_div, Complex.ofReal_mul]
-  field_simp [Complex.I_ne_zero, vol, covolume_ne_zero]
+  dsimp only [vol]
+  field_simp [Complex.I_ne_zero, covolume_ne_zero]
 
 open Filter Topology in
 /-- Limit of the alternating sum at an arbitrary parameter, in particular at zero,
