@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
-import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Eigenvector
-import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
+import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow
-import TauCeti.Topology.Algebra.GroupWithZero.DifferenceQuotient
 
 /-!
 # Complex negative powers of a strictly positive operator
@@ -117,30 +115,17 @@ theorem negCpow_add_natCast {s : ℂ} (hs : 0 < s.re) (n : ℕ) :
   · rw [Nat.cast_zero, add_zero, pow_zero, mul_one]
   rw [negCpow_add hpos hs (by simpa using hn), negCpow_natCast]
 
-open Filter Topology in
 /-- On an eigenvector of `A` for the eigenvalue `λ > 0`, the complex negative power `A^{-s}`, for
 `0 < re s`, acts as multiplication by `λ ^ (-s)`. -/
 theorem negCpow_apply_of_apply_eq_smul {s : ℂ} (hs : 0 < s.re) (u : A.domain) {lam : ℝ}
     (hlam : 0 < lam) (hu : A u = (lam : ℂ) • (u : H)) :
     A.negCpow hA h s u = (lam : ℂ) ^ (-s) • (u : H) := by
   have hG := greenOperator_nonneg hA h hpos
-  have hμ : (lam : ℂ)⁻¹ ≠ 0 := inv_ne_zero (Complex.ofReal_ne_zero.2 hlam.ne')
-  have hGu : A.greenOperator hA h u = (lam : ℂ)⁻¹ • (u : H) :=
-    A.greenOperator_apply_of_apply_eq_smul hA h u (Complex.ofReal_ne_zero.2 hlam.ne') hu
-  -- The nonzero eigenvalue `λ⁻¹` is an isolated point of the spectrum of the compact operator `G`.
-  have hiso : ∀ᶠ z in 𝓝 (lam : ℂ)⁻¹,
-      z ∈ _root_.spectrum ℂ (A.greenOperator hA h) → z = (lam : ℂ)⁻¹ :=
-    (not_frequently.1 fun hacc ↦ hμ (IsCompactOperator.eq_zero_of_accPt_spectrum
-      (A.isCompactOperator_greenOperator hA h) (accPt_iff_frequently.2 hacc))).mono
-      fun _ hz hmem ↦ not_not.1 fun hne ↦ hz ⟨hne, hmem⟩
-  have halg (c : ℂ) : algebraMap ℂ (H →L[ℂ] H) c • (u : H) = c • (u : H) := by
-    rw [Algebra.algebraMap_eq_smul_one, ContinuousLinearMap.smul_def, _root_.smul_apply,
-      one_apply_eq_self]
-  have hm : A.greenOperator hA h • (u : H) = algebraMap ℂ (H →L[ℂ] H) (lam : ℂ)⁻¹ • (u : H) := by
-    rw [ContinuousLinearMap.smul_def, hGu, halg]
-  rw [negCpow_def, ← ContinuousLinearMap.smul_def, TauCeti.cfc_smul_of_smul_eq_algebraMap_smul _ hm
-    ((TauCeti.continuousOn_cpow_const_spectrum hG hs).sub_div_sub_of_eventually_imp_eq hiso)
-    hG.isSelfAdjoint.isStarNormal, halg, Complex.inv_cpow _ _ ?_, Complex.cpow_neg]
+  have hlam' : (lam : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hlam.ne'
+  rw [negCpow_def, (A.isCompactOperator_greenOperator hA h).cfc_complex_apply_of_apply_eq_smul _
+    (inv_ne_zero hlam') (A.greenOperator_apply_of_apply_eq_smul hA h u hlam' hu)
+    (TauCeti.continuousOn_cpow_const_spectrum hG hs) hG.isSelfAdjoint.isStarNormal,
+    Complex.inv_cpow _ _ ?_, Complex.cpow_neg]
   rw [Complex.arg_ofReal_of_nonneg hlam.le]
   exact Real.pi_ne_zero.symm
 
