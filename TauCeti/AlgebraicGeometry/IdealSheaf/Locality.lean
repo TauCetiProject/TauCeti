@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
-import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -187,21 +186,5 @@ theorem IdealSheafData.comap_le_ker_of_le_ker {X' Y Y' : Scheme.{u}} {D : Y.Idea
     (hD : D ≤ φ.ker) : D.comap g ≤ φ'.ker := by
   rw [← le_map_iff_comap_le, map_ker, w]
   exact hD.trans (Hom.le_ker_comp _ _)
-
-/-- The kernel of a morphism out of a coproduct of schemes is the intersection of the
-kernels on the summands. -/
-theorem Hom.ker_sigmaDesc {ι : Type*} [Small.{u} ι] {Y : ι → Scheme.{u}} {Z : Scheme.{u}}
-    (f : ∀ i, Y i ⟶ Z) : (Sigma.desc f).ker = ⨅ i, (f i).ker := by
-  refine le_antisymm (le_iInf fun i ↦ ?_) ?_
-  · simpa only [Sigma.ι_comp_desc] using (Sigma.ι Y i).le_ker_comp (Sigma.desc f)
-  · let I : Z.IdealSheafData := ⨅ i, (f i).ker
-    let l (i : ι) := IsClosedImmersion.lift I.subschemeι (f i)
-      (by rw [IdealSheafData.ker_subschemeι]; exact iInf_le _ i)
-    have hl : Sigma.desc l ≫ I.subschemeι = Sigma.desc f :=
-      Sigma.hom_ext _ _ fun i ↦ by simp [l]
-    calc
-      I = I.subschemeι.ker := I.ker_subschemeι.symm
-      _ ≤ (Sigma.desc l ≫ I.subschemeι).ker := (Sigma.desc l).le_ker_comp I.subschemeι
-      _ = (Sigma.desc f).ker := congrArg Scheme.Hom.ker hl
 
 end AlgebraicGeometry.Scheme

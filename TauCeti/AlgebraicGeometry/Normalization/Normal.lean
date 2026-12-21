@@ -36,6 +36,13 @@ Conversely, a normal integral scheme is its own normalization in its function fi
 (`AlgebraicGeometry.Scheme.isIso_fromNormalization_fromSpecStalk_genericPoint`), since the
 normalization is an isomorphism over each affine open with integrally closed ring of sections.
 
+A dominant generic section of a morphism with reduced source identifies its normalization
+with the normal integral target (`Hom.isIso_fromNormalization_of_isDominant_section`).
+For a locally Noetherian normal scheme, normalization in a dense open is likewise trivial
+(`Opens.isIso_fromNormalization_of_dense`). An integral morphism from such a scheme realizes the
+relative normalization in an open when it is an isomorphism there and the preimage is dense
+(`Hom.isIso_normalizationDesc_of_isIso_morphismRestrict`).
+
 ## References
 
 * The Stacks Project, Definition 29.54.3 (035H), relative normalization.
@@ -44,8 +51,7 @@ normalization is an isomorphism over each affine open with integrally closed rin
 * `AlgebraicGeometry.Scheme.isIso_fromNormalization_fromSpecStalk_genericPoint` adapts
   `QPainleve/AlgebraicGeometry/Normalization/Lift.lean` of
   [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
-* `AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_of_dominant_section` was extracted
-  from `isIso_fromNormalization_of_isModification`, adapted from
+* `AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_of_isDominant_section` adapts
   `QPainleve/AlgebraicGeometry/Morphisms/Modification/IsoLocus.lean` (Apache-2.0).
 -/
 
@@ -116,7 +122,7 @@ instance isIso_fromNormalization_fromSpecStalk_genericPoint
 
 /-- A dominant generic section over a normal integral scheme identifies the relative
 normalization with the target when the source is reduced. -/
-theorem Hom.isIso_fromNormalization_of_dominant_section {X Y : Scheme.{u}}
+theorem Hom.isIso_fromNormalization_of_isDominant_section {X Y : Scheme.{u}}
     [IsReduced X] [IsIntegral Y] [IsNormalScheme Y] (f : X ⟶ Y)
     [QuasiCompact f] [QuasiSeparated f] (s : Spec Y.functionField ⟶ X)
     (hs : s ≫ f = Y.fromSpecStalk (genericPoint Y)) [IsDominant s] :
@@ -149,18 +155,19 @@ theorem Hom.isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIntegral Z
   have : IsDominant (s ≫ f) := hs.symm ▸ inferInstance
   have : IsDominant s := IsDominant.of_comp_of_isOpenImmersion s f
   have : IsReduced W := isReduced_of_isOpenImmersion f
-  exact f.isIso_fromNormalization_of_dominant_section s hs
+  exact f.isIso_fromNormalization_of_isDominant_section s hs
+
+private def componentOpen {Y : Scheme.{u}} [IsLocallyNoetherian Y] [IsNormalScheme Y]
+    (c : irreducibleComponents (Y : Type u)) : Y.Opens :=
+  ⟨c.val, isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk
+    (fun _ ↦ inferInstance) c.property⟩
 
 private lemma isIso_morphismRestrict_fromNormalization_of_irreducibleComponent
     {Y : Scheme.{u}} [IsLocallyNoetherian Y] [IsNormalScheme Y]
     (U : Y.Opens) (hU : Dense (U : Set Y))
     (c : irreducibleComponents (Y : Type u)) :
-    IsIso (U.ι.fromNormalization ∣_ (⟨c.val,
-      isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk
-        (fun _ ↦ inferInstance) c.property⟩ : Y.Opens)) := by
-  let V : Y.Opens := ⟨c.val,
-    isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk
-      (fun _ ↦ inferInstance) c.property⟩
+    IsIso (U.ι.fromNormalization ∣_ componentOpen c) := by
+  let V := componentOpen c
   have : IrreducibleSpace V.toScheme := Subtype.irreducibleSpace c.property.1
   have : IsIntegral V.toScheme := isIntegral_of_irreducibleSpace_of_isReduced _
   have : IsNormalScheme V.toScheme := IsNormalScheme.of_isOpenImmersion V.ι
@@ -184,10 +191,7 @@ subscheme. -/
 theorem Opens.isIso_fromNormalization_of_dense {Y : Scheme.{u}} [IsLocallyNoetherian Y]
     [IsNormalScheme Y] (U : Y.Opens)
     (hU : Dense (U : Set Y)) : IsIso U.ι.fromNormalization := by
-  let V (c : irreducibleComponents (Y : Type u)) : Y.Opens :=
-    ⟨c.val, isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk
-      (fun _ ↦ inferInstance) c.property⟩
-  have hcov : ⨆ c, V c = ⊤ := eq_top_iff.mpr fun y _ ↦ by
+  have hcov : ⨆ c, componentOpen (Y := Y) c = ⊤ := eq_top_iff.mpr fun y _ ↦ by
     obtain ⟨c, hc, hyc⟩ := exists_mem_irreducibleComponents_subset_of_isIrreducible {y}
       isIrreducible_singleton
     exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨c, hc⟩, hyc rfl⟩
@@ -211,6 +215,8 @@ theorem Hom.isIso_normalizationDesc_of_isIso_morphismRestrict
   have := (f₂ ⁻¹ᵁ U).isIso_fromNormalization_of_dense hpre
   have : IsIso a.fromNormalization :=
     Hom.isIso_fromNormalization_of_sourceIso (f₂ ⁻¹ᵁ U).ι a (asIso (f₂ ∣_ U)) (by simp [a])
+  -- The integral-composition comparison applies when the base map is literally `a ≫ f₂`.
+  -- A variable for the base map lets substitution put the normalization in that form.
   have aux (b : U.toScheme ⟶ Y) [QuasiCompact b] [QuasiSeparated b] (hb : b = a ≫ f₂) :
       IsIso (b.normalizationDesc a f₂ hb) := by
     subst b

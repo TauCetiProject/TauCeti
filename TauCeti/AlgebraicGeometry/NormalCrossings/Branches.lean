@@ -33,6 +33,10 @@ as the disjoint union, over all injections `a : Fin m ↪ C.ι`, of the intersec
 relatively transverse along a morphism `f : X ⟶ S` smooth of relative dimension `n`, this scheme
 is smooth of relative dimension `n - m` over `S` for `m ≤ n`, and empty for `m > n`.
 
+The branch scheme and the ordered distinct fibre powers commute with base change
+(`branchesBaseChangeIso` and `distinctFiberPowerBaseChangeIso`). On each summand the latter
+isomorphism restricts to base change of the corresponding stratum.
+
 The file closes with the empty-divisor check (`isEmpty_distinctFiberPower_of_isEmpty`) and the
 coordinate-axes check `V(xy) ⊂ 𝔸²_k`
 (`card_two_and_isEmpty_three_distinctFiberPower_coordHyperplaneSNCData`).
@@ -78,8 +82,13 @@ instance unramified_branchMap : Unramified C.branchMap where
 
 /-- The kernel of `C.branchMap` is the intersection of the component ideal sheaves. -/
 theorem ker_branchMap_eq_iInf : C.branchMap.ker = ⨅ i : C.ι, C.comp i := by
-  rw [branchMap, Scheme.Hom.ker_sigmaDesc]
-  exact iInf_congr fun i ↦ IdealSheafData.ker_subschemeι (C.comp i)
+  refine (C.branchMap.iInf_ker_openCover_map_comp
+    (sigmaOpenCover fun i : C.ι ↦ (C.comp i).subscheme)).symm.trans ?_
+  have h (i : C.ι) :
+      (Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i ≫ C.branchMap).ker = C.comp i := by
+    rw [C.sigmaι_branchMap, IdealSheafData.ker_subschemeι]
+  -- The cover is indexed by the summands, with `Sigma.ι` as its structure maps.
+  exact iInf_congr h
 
 /-- The finite unramified morphism from the branch scheme `C.branches` to the closed subscheme
 cut out by `C.divisor`. -/
@@ -516,7 +525,9 @@ section BaseChange
 
 variable {X' : Scheme.{u}} (g : X' ⟶ X)
 
-private lemma isPullback_branchMap :
+/-- The branch scheme of the pulled-back datum, with its maps to the original branch scheme
+and the new base, is a pullback. -/
+theorem isPullback_comap_branchMap :
     IsPullback
       (Sigma.desc fun i : C.ι ↦
         IdealSheafData.subschemeMap ((C.comp i).comap g) (C.comp i) g
@@ -533,12 +544,12 @@ private lemma isPullback_branchMap :
 `C.comap g` is canonically isomorphic over `X'` to `C.branches ×_X X'`. -/
 noncomputable def branchesBaseChangeIso :
     (C.comap g).branches ≅ pullback C.branchMap g :=
-  (C.isPullback_branchMap g).isoPullback
+  (C.isPullback_comap_branchMap g).isoPullback
 
 /-- The second projection of `branchesBaseChangeIso` is the branch map of `C.comap g`. -/
 @[reassoc (attr := simp)] theorem branchesBaseChangeIso_hom_snd :
     (C.branchesBaseChangeIso g).hom ≫ pullback.snd C.branchMap g = (C.comap g).branchMap :=
-  (C.isPullback_branchMap g).isoPullback_hom_snd
+  (C.isPullback_comap_branchMap g).isoPullback_hom_snd
 
 /-- On each summand the first projection is the induced map followed by inclusion. -/
 @[reassoc (attr := simp)] theorem sigmaι_branchesBaseChangeIso_hom_fst (i : C.ι) :
@@ -548,6 +559,12 @@ noncomputable def branchesBaseChangeIso :
           ((C.comp i).le_map_comap g) ≫
         Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i := by
   rw [branchesBaseChangeIso, IsPullback.isoPullback_hom_fst, Sigma.ι_comp_desc]
+
+/-- On each summand the base-changed branch map is the corresponding component inclusion. -/
+@[reassoc (attr := simp)] theorem sigmaι_branchMap_comap (i : C.ι) :
+    Sigma.ι (fun j : C.ι ↦ ((C.comp j).comap g).subscheme) i ≫ (C.comap g).branchMap =
+      ((C.comp i).comap g).subschemeι :=
+  (C.comap g).sigmaι_branchMap i
 
 /-- The inverse of `branchesBaseChangeIso` lies over `X'`. -/
 @[reassoc (attr := simp)] theorem branchesBaseChangeIso_inv_branchMap :
@@ -611,9 +628,21 @@ noncomputable def distinctFiberPowerBaseChangeIso (m : ℕ) :
   simpa only [distinctFiberPower.forgetLast_def] using
     C.mapEmb_distinctFiberPowerBaseChangeIso_hom g (k := m) Fin.castSuccEmb
 
+@[reassoc]
+private theorem stratum_subschemeMap_inclusion_comp {m : ℕ} (a : Fin m ↪ C.ι) (k : Fin m) :
+    IdealSheafData.inclusion ((C.comap g).comp_le_stratum_map a k) ≫
+        IdealSheafData.subschemeMap ((C.comp (a k)).comap g) (C.comp (a k)) g
+          ((C.comp (a k)).le_map_comap g) =
+      IdealSheafData.subschemeMap ((C.comap g).stratum (Finset.univ.map a))
+          (C.stratum (Finset.univ.map a)) g
+          (by rw [SNCData.stratum_comap]; exact (C.stratum _).le_map_comap g) ≫
+        IdealSheafData.inclusion (C.comp_le_stratum_map a k) := by
+  rw [← cancel_mono (C.comp (a k)).subschemeι]
+  simp
+
 /-- On each summand `a`, `distinctFiberPowerBaseChangeIso` restricts to the base change of the
 stratum `C.stratum (Finset.univ.map a)`. -/
-@[reassoc] theorem stratumToDistinctFiberPower_comap_distinctFiberPowerBaseChangeIso_hom
+@[reassoc] theorem stratumToDistinctFiberPower_comap_distinctFiberPowerBaseChangeIso_hom_fst
     {m : ℕ} (a : Fin m ↪ C.ι) :
     (C.comap g).stratumToDistinctFiberPower a ≫
         (C.distinctFiberPowerBaseChangeIso g m).hom ≫
@@ -623,16 +652,12 @@ stratum `C.stratum (Finset.univ.map a)`. -/
           (by rw [SNCData.stratum_comap]; exact (C.stratum _).le_map_comap g) ≫
         C.stratumToDistinctFiberPower a := by
   apply distinctFiberPower.hom_ext C.branchMap m
-  · rw [Category.assoc, Category.assoc, pullback.condition,
-      distinctFiberPowerBaseChangeIso_hom_snd_assoc, stratumToDistinctFiberPower_toBase_assoc,
-      Category.assoc, stratumToDistinctFiberPower_toBase, IdealSheafData.subschemeMap_subschemeι]
+  · simp [pullback.condition]
   · intro k
     simp only [Category.assoc, distinctFiberPowerBaseChangeIso_hom_fst_proj,
       stratumToDistinctFiberPower_proj_assoc, stratumToDistinctFiberPower_proj]
-    rw [C.sigmaι_branchesBaseChangeIso_hom_fst g (a k), ← Category.assoc, ← Category.assoc]
-    congr 1
-    rw [← cancel_mono (C.comp (a k)).subschemeι]
-    simp
+    rw [C.sigmaι_branchesBaseChangeIso_hom_fst g (a k),
+      C.stratum_subschemeMap_inclusion_comp_assoc g a k]
 
 end BaseChange
 

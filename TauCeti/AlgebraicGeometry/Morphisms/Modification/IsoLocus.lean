@@ -131,7 +131,7 @@ modification `f : X ⟶ Y` with reduced source and normal integral target, the n
 in `X` is an isomorphism onto `Y`. -/
 theorem isIso_fromNormalization_of_isModification : IsIso f.fromNormalization := by
   obtain ⟨s, hs, hdom⟩ := f.exists_isDominant_section_genericPoint
-  exact f.isIso_fromNormalization_of_dominant_section s hs
+  exact f.isIso_fromNormalization_of_isDominant_section s hs
 
 /-- A modification with reduced source and normal integral target is an isomorphism over a
 neighbourhood of the image of any point at which it is quasi-finite. -/

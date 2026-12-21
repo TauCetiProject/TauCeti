@@ -39,6 +39,8 @@ commutes with arbitrary base change `g : X' ⟶ X` (`distinctFiberPower.baseChan
   `permAction`: contravariant functoriality along injections, forgetful maps, and the free
   `Equiv.Perm (Fin m)` action.
 * `TauCeti.AlgebraicGeometry.distinctFiberPower.baseChangeIso`: arbitrary base change.
+* `TauCeti.AlgebraicGeometry.distinctFiberPower.congrIso`: transport along an isomorphism
+  of the source over the base.
 
 ## References
 
@@ -404,8 +406,8 @@ noncomputable def congrIso {Y' : Scheme.{u}} {f' : Y' ⟶ X} [IsSeparated f']
 /-- `congrIso` commutes with `forgetLast`. -/
 @[reassoc (attr := simp)] theorem forgetLast_congrIso_hom {Y' : Scheme.{u}} {f' : Y' ⟶ X}
     [IsSeparated f'] (e : Y ≅ Y') (he : e.hom ≫ f' = f) (m : ℕ) :
-    forgetLast f m ≫ (congrIso f e he m).hom = (congrIso f e he (m + 1)).hom ≫ forgetLast f' m :=
-  mapEmb_congrIso_hom f e he Fin.castSuccEmb
+    forgetLast f m ≫ (congrIso f e he m).hom = (congrIso f e he (m + 1)).hom ≫ forgetLast f' m := by
+  simpa only [forgetLast_def] using mapEmb_congrIso_hom f e he Fin.castSuccEmb
 
 end Congr
 
@@ -615,8 +617,8 @@ noncomputable def baseChangeIso (m : ℕ) :
     forgetLast (pullback.snd f g) m ≫ (baseChangeIso f g m).hom =
       (baseChangeIso f g (m + 1)).hom ≫
         pullback.map (toBase f (m + 1)) g (toBase f m) g (forgetLast f m) (𝟙 _) (𝟙 _)
-          (by simp) (by simp) :=
-  mapEmb_baseChangeIso_hom f g Fin.castSuccEmb
+          (by simp) (by simp) := by
+  simpa only [forgetLast_def] using mapEmb_baseChangeIso_hom f g Fin.castSuccEmb
 
 end BaseChange
 

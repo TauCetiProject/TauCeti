@@ -128,6 +128,20 @@ theorem ker_eq_comap_of_isPullback {P Y Z : Scheme.{u}} {i' : P ⟶ X} {g : P �
     (i : Z ⟶ Y) [IsClosedImmersion i] (h : IsPullback i' g f i) : i'.ker = i.ker.comap f := by
   rw [← h.isoPullback_hom_fst, Scheme.Hom.ker_comp_of_isIso, ker_fst_of_isClosedImmersion]
 
+/-- A morphism factoring a closed immersion through a closed subscheme restricts to an
+isomorphism over an open where their ideal sheaves agree. -/
+theorem isIso_morphismRestrict_of_comap_eq {Y : Scheme.{u}} {I J : X.IdealSheafData}
+    (f : Y ⟶ I.subscheme) (g : Y ⟶ X) [IsClosedImmersion g]
+    (he : f ≫ I.subschemeι = g) (hker : g.ker = J) (U : X.Opens)
+    (hU : I.comap U.ι = J.comap U.ι) :
+    IsIso (f ∣_ I.subschemeι ⁻¹ᵁ U) := by
+  have hc : IsClosedImmersion (f ≫ I.subschemeι) := by rw [he]; infer_instance
+  refine IsClosedImmersion.isIso_of_ker_eq ((f ≫ I.subschemeι) ∣_ U)
+    (I.subschemeι ∣_ U) _ (morphismRestrict_comp f I.subschemeι U).symm ?_
+  rw [he, ker_eq_comap_of_isPullback _ (isPullback_morphismRestrict g U),
+    ker_eq_comap_of_isPullback _ (isPullback_morphismRestrict I.subschemeι U),
+    hker, IdealSheafData.ker_subschemeι, hU]
+
 /-- The defining ideal of a nilpotent closed immersion remains nilpotent after base change. -/
 theorem isNilpotent_ker_of_isPullback {P Y Z : Scheme.{u}} {i' : P ⟶ X} {g : P ⟶ Z}
     {f : X ⟶ Y} (i : Z ⟶ Y) [IsClosedImmersion i] (h : IsPullback i' g f i)

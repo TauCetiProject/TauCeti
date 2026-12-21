@@ -27,10 +27,9 @@ identifies `C.branches` with the relative normalization of `C.divisor.subscheme`
 non-crossing open locus `C.nonCrossingOpen` for transverse data, provided the inclusion of that
 locus is quasi-compact.
 
-Specifically:
-* `ker_branchMap_eq_iInf` identifies the scheme-theoretic image of `C.branchMap` with the
-  intersection of the components. For transverse data with regular ambient stalks along the
-  divisor, `IsTransverse.ker_branchMap` identifies that image with `C.divisor`.
+* `nonCrossingOpen` is the open locus where at most one component passes through each point.
+  `IsTransverse.dense_nonCrossingOpen` proves its density for transverse data.
+* `nonCrossingToBranches` is the section of `C.branchToDivisor` over this open.
 * `isIso_morphismRestrict_branchToDivisor_nonCrossingOpen`: `C.branchToDivisor` restricts to an
   isomorphism over `C.nonCrossingOpen`.
 * `IsTransverse.isModification_branchToDivisor` and
@@ -70,8 +69,7 @@ theorem mem_nonCrossingOpen_iff (y : C.divisor.subscheme) :
         ¬ (C.divisor.subschemeι y ∈ (C.comp i).support ∧
             C.divisor.subschemeι y ∈ (C.comp j).support) := by
   simp only [nonCrossingOpen, TopologicalSpace.Opens.mem_mk, Set.mem_compl_iff,
-    Set.mem_iUnion, Set.mem_preimage, Set.mem_inter_iff, not_exists]
-  rfl
+    Set.mem_iUnion, Set.mem_preimage, Set.mem_inter_iff, not_exists, SetLike.mem_coe, Ne]
 
 private noncomputable def nonCrossingAmbientOpen (i : C.ι) : X.Opens :=
   ⟨(⋃ (j : C.ι) (_ : j ≠ i), ((C.comp j).support : Set X))ᶜ,
@@ -114,20 +112,13 @@ private lemma comap_divisor_nonCrossingAmbientOpen (i : C.ι) :
     rw [IdealSheafData.one_eq_top, ← IdealSheafData.support_eq_bot_iff,
       IdealSheafData.support_comap]
     ext z
-    exact ⟨fun hz ↦ (z.property (Set.mem_iUnion₂.mpr ⟨j, hji, hz⟩)).elim, False.elim⟩
+    simp only [TopologicalSpace.Closeds.preimage, TopologicalSpace.Closeds.coe_mk,
+      Set.mem_preimage, TopologicalSpace.Closeds.coe_bot, Set.mem_empty_iff_false, iff_false]
+    intro hz
+    have hz' := z.property
+    simp only [nonCrossingAmbientOpen, TopologicalSpace.Opens.mem_mk, Set.mem_compl_iff] at hz'
+    exact hz' (Set.mem_iUnion₂.mpr ⟨j, hji, hz⟩)
   · intro hi; exact (hi (Finset.mem_univ i)).elim
-
-private lemma isIso_restrict_of_comap_eq {Y : Scheme.{u}} {I J : X.IdealSheafData}
-    (f : Y ⟶ I.subscheme) (g : Y ⟶ X) [IsClosedImmersion g]
-    (he : f ≫ I.subschemeι = g) (hker : g.ker = J) (U : X.Opens)
-    (hU : I.comap U.ι = J.comap U.ι) :
-    IsIso (f ∣_ I.subschemeι ⁻¹ᵁ U) := by
-  have hc : IsClosedImmersion (f ≫ I.subschemeι) := by rw [he]; infer_instance
-  refine IsClosedImmersion.isIso_of_ker_eq ((f ≫ I.subschemeι) ∣_ U)
-    (I.subschemeι ∣_ U) _ (morphismRestrict_comp f I.subschemeι U).symm ?_
-  rw [he, IdealSheafData.ker_eq_comap_of_isPullback _ (isPullback_morphismRestrict g U),
-    IdealSheafData.ker_eq_comap_of_isPullback _ (isPullback_morphismRestrict I.subschemeι U),
-    hker, IdealSheafData.ker_subschemeι, hU]
 
 private lemma isIso_morphismRestrict_branchToDivisor_nonCrossingCompOpen (i : C.ι) :
     IsIso (C.branchToDivisor ∣_ C.nonCrossingCompOpen i) := by
@@ -144,7 +135,8 @@ private lemma isIso_morphismRestrict_branchToDivisor_nonCrossingCompOpen (i : C.
       exact (C.comp j).range_subschemeι.le ⟨w, rfl⟩
     subst j
     exact ⟨w, rfl⟩
-  exact isIso_restrict_of_comap_eq (ιi ≫ C.branchToDivisor) (C.comp i).subschemeι
+  exact IdealSheafData.isIso_morphismRestrict_of_comap_eq
+    (ιi ≫ C.branchToDivisor) (C.comp i).subschemeι
     (by rw [Category.assoc, C.branchToDivisor_subschemeι, C.sigmaι_branchMap])
     (C.comp i).ker_subschemeι _ (C.comap_divisor_nonCrossingAmbientOpen i)
 
