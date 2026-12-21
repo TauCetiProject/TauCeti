@@ -35,7 +35,9 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
 * `TauCeti.exists_pow_smul_smul_eq_zero_of_qCommString_eq_zero`: for `A` acting on `M`, if
   `qCommString q a z w N = 0` and `[N]_q! ≠ 0`, then `w` maps vectors killed by a power of `z` to
   vectors killed by a power of `z`. In a quantized enveloping algebra, the quantum Serre relation
-  for `i ≠ j` is such a vanishing string, with `z = Fᵢ`, `w = Fⱼ` and `N = 1 - aᵢⱼ`.
+  for `i ≠ j` gives such a string: with parameter `qᵢ = q^dᵢ`, `a = aᵢⱼ`, `z = Fᵢ`, `w = Fⱼ` and
+  `N = 1 - aᵢⱼ`, it vanishes when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` (`qCommString_serreLength`,
+  `serreF_eq_zero`).
 -/
 
 public section
