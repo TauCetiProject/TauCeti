@@ -95,7 +95,8 @@ theorem invert_W_pow (k : ℕ) : invert (W ^ k) = single ((k : ℤ), (k : ℤ)) 
 `(m, a)` contributes `(-1)^m T^a`, and its inverse `(-1)^(-m) T^(-a) = (-1)^m T^(-a)`. -/
 @[simp]
 theorem euler_invert (P : Series) : euler (invert P) = LaurentPolynomial.invert (euler P) :=
-  euler_reindex _ (fun g => Int.negOnePow_neg g.1) (fun _ => rfl) P
+  euler_reindex _ (fun g => by rw [AddEquiv.neg_apply, Prod.fst_neg, Int.negOnePow_neg])
+    (fun g => by rw [AddEquiv.neg_apply, Prod.snd_neg]) P
 
 end Bigraded
 

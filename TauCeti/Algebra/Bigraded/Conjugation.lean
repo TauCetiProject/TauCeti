@@ -125,7 +125,7 @@ theorem conjugate_W_pow (k : ℕ) : conjugate (W ^ k) = single ((k : ℤ), (k : 
 theorem euler_conjugate (P : Series) : euler (conjugate P) = invert (euler P) :=
   euler_reindex _ (fun g => by
     rw [conjugationEquiv_apply, Int.negOnePow_sub, Int.negOnePow_two_mul, mul_one])
-    (fun _ => rfl) P
+    (fun g => by rw [conjugationEquiv_apply]) P
 
 end Bigraded
 
