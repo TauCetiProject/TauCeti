@@ -268,9 +268,10 @@ theorem pullback_infinitySection_twistingSheaf (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback (infinitySection R n)).obj
         (twistingSheaf R n m)) = projectiveLine.twistingSheafClass R (m * n) := by
   rw [infinitySection_def, twistingSheaf_def]
-  -- The quotient uses the bundle via toQuasicoherent, while the twist uses its
-  -- underlying module directly. These agree after unfolding the forgetful functor.
-  erw [projectiveBundle.pullback_sectionOfQuotient_twistingSheaf]
+  -- Supplying the quasicoherent bundle fixes the instance on its underlying module.
+  refine Eq.trans (@projectiveBundle.pullback_sectionOfQuotient_twistingSheaf
+    (projectiveLine R) ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
+    (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n) m) ?_
   simp only [projectiveLine.twistingSheafClass_eq_mk,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n : ℤ),
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n * m), mul_comm m, zpow_mul]
@@ -281,9 +282,10 @@ theorem pullback_zeroSection_twistingSheaf (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback (zeroSection R n)).obj
         (twistingSheaf R n m)) = 1 := by
   rw [zeroSection_def, twistingSheaf_def]
-  -- The quotient uses the bundle via toQuasicoherent, while the twist uses its
-  -- underlying module directly. These agree after unfolding the forgetful functor.
-  erw [projectiveBundle.pullback_sectionOfQuotient_twistingSheaf]
+  -- Supplying the quasicoherent bundle fixes the instance on its underlying module.
+  refine Eq.trans (@projectiveBundle.pullback_sectionOfQuotient_twistingSheaf
+    (projectiveLine R) ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
+    (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n) m) ?_
   rw [← projectiveLine.twistingSheafClass_eq_mk R 0, projectiveLine.twistingSheafClass_zero,
     one_zpow]
 

@@ -114,8 +114,7 @@ theorem isPullback_fiberToTotalSpace :
   rw [fiberToTotalSpace_def]
   have h := hp.paste_horiz (projectiveBundle.isPullback p ((toQuasicoherent X).obj E)).flip
   rw [Category.id_comp] at h
-  -- The inclusion into quasicoherent sheaves preserves the underlying module.
-  exact h
+  simpa only [toQuasicoherent_obj_obj] using h
 
 /-- The map from the fiber to the total space lies above the given point. -/
 @[reassoc (attr := simp)]
