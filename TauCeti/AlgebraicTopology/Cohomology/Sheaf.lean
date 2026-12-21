@@ -347,6 +347,7 @@ theorem singularCochainPresheafComplex_X_exists_extension {U : Opens X}
     ((TauCeti.cochainComponentsLinearEquiv k (toSSet.obj ((Opens.toTopCat X).obj U)) R M n).symm v)
   refine ⟨φ, fun Y i hi ↦ ?_⟩
   let I : (Σ Y : Opens X, {f : Y ⟶ U // S f}) := ⟨Y, i, hi⟩
+  -- Forgetting modules sends each restriction morphism to its underlying function.
   change ((X.singularCochainPresheafComplex R k M).X n).map i.op φ = x i hi
   apply (X.singularCochainPresheafSectionEquiv R k M Y n).injective
   apply (TauCeti.cochainComponentsLinearEquiv k
@@ -371,6 +372,7 @@ private theorem singularCochainPresheafComplex_X_meq_exists_extension {U : Opens
     fun Y f hf ↦ x ⟨Y, f, hf⟩
   have hfamily : family.Compatible := by
     intro Y₁ Y₂ Z g₁ g₂ f₁ f₂ h₁ h₂ h
+    -- Expand the local family and the forgetful composite to module restriction maps.
     change ((X.singularCochainPresheafComplex R k M).X n).map g₁.op (x ⟨Y₁, f₁, h₁⟩) =
       ((X.singularCochainPresheafComplex R k M).X n).map g₂.op (x ⟨Y₂, f₂, h₂⟩)
     let rel : S.Relation := GrothendieckTopology.Cover.Relation.mk'
