@@ -276,18 +276,22 @@ variable (e : ℤ × ℤ ≃+ ℤ × ℤ)
 
 /-- The coefficient of the reindexed series in bidegree `g` is the coefficient of the original
 series in bidegree `e.symm g`. -/
+@[simp]
 theorem coeff_reindex (P : Series) (g : ℤ × ℤ) : (reindex e P).coeff g = P.coeff (e.symm g) :=
   coeff_domCongr _ _ _
 
 /-- Reindexing moves a series concentrated in bidegree `g` to bidegree `e g`. -/
+@[simp]
 theorem reindex_single (g : ℤ × ℤ) (r : ℕ) : reindex e (single g r) = single (e g) r :=
   domCongr_single _ _ _
 
 /-- The inverse of reindexing along `e` is reindexing along `e.symm`. -/
+@[simp]
 theorem reindex_symm : (reindex e).symm = reindex e.symm :=
   domCongr_symm _
 
 /-- Reindexing preserves the total dimension. -/
+@[simp]
 theorem totalDim_reindex (P : Series) : totalDim (reindex e P) = totalDim P := by
   induction P using AddMonoidAlgebra.induction_linear with
   | zero => simp
