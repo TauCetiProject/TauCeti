@@ -110,8 +110,8 @@ theorem isLeast_image_neg_mul_log_enorm_closedBall {c ρ : ℝ} (hc : 0 ≤ c) (
 /-- `-(c log ‖y‖)` is nonnegative on the closed unit disc. -/
 theorem neg_mul_log_enorm_nonneg {c : ℝ} (hc : 0 ≤ c) {y : ℂ} (hy : ‖y‖ ≤ 1) :
     0 ≤ -((c : EReal) * ENNReal.log ‖y‖ₑ) := by
-  simpa using (isLeast_image_neg_mul_log_enorm_closedBall hc one_pos).2
-    ⟨y, mem_closedBall_zero_iff.2 hy, rfl⟩
+  simpa using EReal.neg_nonneg.2 (coe_mul_log_eNorm_sub_nonpos (a := (0 : ℂ)) hc
+    (mem_closedBall_zero_iff.2 hy))
 
 /-- **The first alternative of Hartogs' lemma.** The superharmonic functions
 `s_k(y) = -(k log ‖y‖)` tend to `⊤` uniformly on each compact subset of the unit disc. In the sign

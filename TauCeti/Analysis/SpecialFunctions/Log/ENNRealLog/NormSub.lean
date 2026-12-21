@@ -15,13 +15,16 @@ import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 # Multiples of the logarithm of the distance to a point
 
 For `c ≥ 0` and a point `a` of a normed group, this file bounds the extended-real functions
-`x ↦ c * log ‖x - a‖ₑ`, read with the value `-∞` at `a` (`ENNReal.log`). On the closed ball of
+`x ↦ c * log ‖x - a‖ₑ`, read with the value `-∞` at `a` (`ENNReal.log`), whose real parts are
+`c * log ‖x - a‖`. On the closed ball of
 radius `ρ` about `a` they are at most `c * log ρ`, and for `ρ > 0` this bound is their supremum,
 attained on the sphere. Hence `k * log ‖x - a‖ₑ` tends to `-∞` uniformly on each compact subset
 of the open unit ball about `a`.
 
 ## Main results
 
+* `TauCeti.toReal_coe_mul_log_eNorm_sub`: the real part of `c * log ‖x - a‖ₑ` is
+  `c * log ‖x - a‖`.
 * `TauCeti.coe_mul_log_eNorm_sub_le`: the bound `c * log ρ` on the closed ball of radius `ρ`,
   and `TauCeti.coe_mul_log_eNorm_sub_nonpos`: the bound `0` on the closed unit ball.
 * `TauCeti.iSup_closedBall_coe_mul_log_eNorm_sub`: for `ρ > 0` the supremum over the closed ball
@@ -37,6 +40,12 @@ namespace TauCeti
 open Metric Set Filter
 
 variable {E : Type*} [NormedAddCommGroup E] {a x : E} {c ρ : ℝ}
+
+/-- The real part of `c * log ‖x - a‖ₑ` is `c * log ‖x - a‖`, also at `x = a`, where both
+vanish. -/
+theorem toReal_coe_mul_log_eNorm_sub (c : ℝ) :
+    ((c : EReal) * ENNReal.log ‖x - a‖ₑ).toReal = c * Real.log ‖x - a‖ := by
+  rw [EReal.toReal_mul, EReal.toReal_coe, ENNReal.toReal_log, toReal_eNorm]
 
 /-- On the sphere of radius `ρ > 0` about `a`, the function `c * log ‖x - a‖ₑ` is the constant
 `c * log ρ`. -/
@@ -98,11 +107,8 @@ theorem forall_eventually_natCast_mul_log_eNorm_sub_lt :
   have hρ1 : ρ < 1 := max_lt (mem_ball.1 (hKU hyK)) one_half_lt_one
   have hKρ : K ⊆ closedBall a ρ := fun x hx ↦ (hy hx).trans (le_max_left _ _)
   have hlog : Real.log ρ < 0 := Real.log_neg hρ hρ1
-  obtain ⟨N, hN⟩ := exists_nat_gt (M / Real.log ρ)
-  filter_upwards [eventually_ge_atTop N] with k hk x hx
-  refine (coe_mul_log_eNorm_sub_le k.cast_nonneg (hKρ hx)).trans_lt (EReal.coe_lt_coe_iff.2 ?_)
-  calc (k : ℝ) * Real.log ρ ≤ N * Real.log ρ :=
-        mul_le_mul_of_nonpos_right (by exact_mod_cast hk) hlog.le
-    _ < M := (div_lt_iff_of_neg hlog).1 hN
+  filter_upwards [(tendsto_natCast_atTop_atTop.atTop_mul_const_of_neg hlog).eventually_lt_atBot M]
+    with k hk x hx
+  exact (coe_mul_log_eNorm_sub_le k.cast_nonneg (hKρ hx)).trans_lt (EReal.coe_lt_coe_iff.2 hk)
 
 end TauCeti

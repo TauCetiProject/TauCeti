@@ -64,18 +64,6 @@ namespace TauCeti.Examples.HartogsLogNorm
 
 open MeasureTheory Metric Set Filter Topology
 
-section ToReal
-
-variable {E : Type*} [NormedAddCommGroup E] {a x : E}
-
-/-- The real part of `c * log ‖x - a‖ₑ` is `c * log ‖x - a‖`, also at `x = a`, where both
-vanish. -/
-theorem toReal_coe_mul_log_eNorm_sub (c : ℝ) :
-    ((c : EReal) * ENNReal.log ‖x - a‖ₑ).toReal = c * Real.log ‖x - a‖ := by
-  rw [EReal.toReal_mul, EReal.toReal_coe, ENNReal.toReal_log, toReal_eNorm]
-
-end ToReal
-
 section InvNatCast
 
 variable {E : Type*} [NormedAddCommGroup E] {a x : E}
@@ -92,8 +80,7 @@ theorem tendsto_inv_natCast_mul_log_eNorm_sub (hx : x ≠ a) :
   simp_rw [TauCeti.ENNReal.log_enorm_of_ne_zero (sub_ne_zero.2 hx), ← EReal.coe_mul,
     ← EReal.coe_zero]
   refine continuous_coe_real_ereal.continuousAt.tendsto.comp ?_
-  simpa using (tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop).mul_const
-    (Real.log ‖x - a‖)
+  simpa using tendsto_inv_atTop_nhds_zero_nat.mul_const (Real.log ‖x - a‖)
 
 /-- At the pole, the upper limit of `k⁻¹ * log ‖x - a‖ₑ` is `-∞`, although the sequence tends to
 `0` at every other point and in `L¹_loc`. -/
@@ -126,10 +113,10 @@ theorem tendsto_setLIntegral_inv_natCast_mul_log_eNorm_sub (μ : Measure E) [μ.
   have hint : IntegrableOn (fun x ↦ Real.log ‖x - a‖) K μ := by
     simp_rw [norm_sub_rev _ a]
     exact (TauCeti.locallyIntegrable_log_norm_sub a).integrableOn_isCompact hK
-  simp_rw [toReal_coe_mul_log_eNorm_sub, eNorm_mul]
+  simp_rw [TauCeti.toReal_coe_mul_log_eNorm_sub, eNorm_mul]
   simp_rw [lintegral_const_mul' _ _ eNorm_ne_top]
   have hinv : Tendsto (fun k : ℕ ↦ ‖(k : ℝ)⁻¹‖ₑ) atTop (𝓝 0) := by
-    simpa using (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R := ℝ))).eNorm
+    simpa using (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).eNorm
   simpa using ENNReal.Tendsto.mul_const hinv (.inr hint.hasFiniteIntegral.ne)
 
 end InvNatCast
