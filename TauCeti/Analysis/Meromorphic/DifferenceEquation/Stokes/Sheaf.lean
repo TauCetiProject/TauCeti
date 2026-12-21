@@ -237,6 +237,47 @@ theorem stokesPresheaf_map_apply (q : ℂˣ) (μ : ι → α) (B : ℂ → Matri
   simp only [stokesDomain, Opens.coe_inf, Set.preimage_inter, Set.image_inter Units.val_injective,
     Set.mem_inter_iff]
 
+@[simp] theorem stokesDomain_top (q : ℂˣ) :
+    stokesDomain (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) = {0}ᶜ := by
+  ext z; simp [mem_stokesDomain_iff]
+
+/-- Matrix functions agreeing on overlaps of lifted opens glue, with prescribed values outside
+those opens. -/
+theorem glue_matrix_on_stokesDomain {κ r s : Type*} {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)}
+    (F : κ → ℂ → Matrix r s ℂ) (outside : ℂ → Matrix r s ℂ)
+    (hagree : ∀ i j z, z ∈ stokesDomain (W i) → z ∈ stokesDomain (W j) → F i z = F j z) :
+    ∃ G : ℂ → Matrix r s ℂ, (∀ i z, z ∈ stokesDomain (W i) → G z = F i z) ∧
+      ∀ z ∉ stokesDomain (iSup W), G z = outside z := by
+  let G₀ := Set.iUnionLift (fun i ↦ stokesDomain (W i)) (fun i z ↦ F i z) hagree _ Set.Subset.rfl
+  refine ⟨Function.extend Subtype.val G₀ outside, fun i z hz ↦ ?_, fun z hz ↦ ?_⟩
+  · let x : ⋃ i, stokesDomain (W i) := ⟨z, Set.mem_iUnion.mpr ⟨i, hz⟩⟩
+    exact (Subtype.val_injective.extend_apply G₀ outside x).trans
+      (Set.iUnionLift_of_mem x (i := i) hz)
+  · apply Function.extend_apply'
+    rintro ⟨x, rfl⟩
+    exact hz (mem_stokesDomain_iSup.mpr (Set.mem_iUnion.mp x.property))
+
+/-- Analyticity on lifted opens passes from the local matrix functions to their gluing. -/
+theorem analyticOnNhd_glue_matrix_on_stokesDomain {κ r s : Type*}
+    {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)} {F : κ → ℂ → Matrix r s ℂ} {G : ℂ → Matrix r s ℂ}
+    (hG : ∀ i z, z ∈ stokesDomain (W i) → G z = F i z)
+    (hF : ∀ i a b, AnalyticOnNhd ℂ (fun z ↦ F i z a b) (stokesDomain (W i))) (a : r) (b : s) :
+    AnalyticOnNhd ℂ (fun z ↦ G z a b) (stokesDomain (iSup W)) := by
+  intro z hz
+  obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
+  exact ((hF i a b).congr (isOpen_stokesDomain _) (g := fun w ↦ G w a b)
+    fun w hw ↦ congrArg (fun M ↦ M a b) (hG i w hw).symm) z hi
+
+/-- Horizontality between two matrix models passes to a gluing over lifted opens. -/
+theorem horizontal_glue_matrix_on_stokesDomain {κ r s : Type*} [Fintype r] [Fintype s]
+    {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)} {F : κ → ℂ → Matrix r s ℂ} {G : ℂ → Matrix r s ℂ}
+    {A : ℂ → Matrix r r ℂ} {B : ℂ → Matrix s s ℂ}
+    (hG : ∀ i z, z ∈ stokesDomain (W i) → G z = F i z)
+    (hF : ∀ i z, z ∈ stokesDomain (W i) → F i ((q : ℂ) * z) * B z = A z * F i z)
+    (z : ℂ) (hz : z ∈ stokesDomain (iSup W)) : G ((q : ℂ) * z) * B z = A z * G z := by
+  obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
+  rw [hG i z hi, hG i _ (mul_mem_stokesDomain hi), hF i z hi]
+
 open StokesSection in
 /-- Horizontal holomorphic block unitriangular sections glue uniquely over open covers. -/
 theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ) :
@@ -253,24 +294,12 @@ theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix 
       stokesPresheaf_map_apply q μ B ((W i).infLERight (W j)).op (S j)] at e
     exact (val_restrict inf_le_left (S i) hz).symm.trans <|
       (congrArg (fun T ↦ T.val z) e).trans (val_restrict inf_le_right (S j) hz)
-  let D := fun i ↦ stokesDomain (W i)
-  let G := Set.iUnionLift D (fun i z ↦ (S i).val z) agree (⋃ i, D i) (Set.Subset.refl _)
-  let F := Function.extend Subtype.val G (fun _ ↦ 1)
-  have he (i : κ) (z : ℂ) (hz : z ∈ stokesDomain (W i)) : F z = (S i).val z := by
-    let x : ⋃ i, D i := ⟨z, Set.mem_iUnion.mpr ⟨i, hz⟩⟩
-    exact (Subtype.val_injective.extend_apply G (fun _ ↦ 1) x).trans
-      (Set.iUnionLift_of_mem x (i := i) hz)
+  obtain ⟨F, he, _⟩ := glue_matrix_on_stokesDomain (fun i ↦ (S i).val) (fun _ ↦ 1) agree
   have ht (z : ℂ) (hz : z ∈ stokesDomain (iSup W)) : (F z).BlockUnitriangular μ := by
     obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
     rw [he i z hi]; exact (S i).triangular z hi
-  have ha (a b : ι) : AnalyticOnNhd ℂ (fun z ↦ F z a b) (stokesDomain (iSup W)) := by
-    intro z hz
-    obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
-    exact ((S i).analytic a b |>.congr (isOpen_stokesDomain _) (g := fun w ↦ F w a b)
-      fun w hw ↦ congrArg (fun M ↦ M a b) (he i w hw).symm) z hi
-  have hh (z : ℂ) (hz : z ∈ stokesDomain (iSup W)) : F ((q : ℂ) * z) * B z = B z * F z := by
-    obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
-    rw [he i z hi, he i _ (mul_mem_stokesDomain hi), (S i).horizontal z hi]
+  have ha := analyticOnNhd_glue_matrix_on_stokesDomain he fun i ↦ (S i).analytic
+  have hh := horizontal_glue_matrix_on_stokesDomain he fun i ↦ (S i).horizontal
   refine ⟨ofLocal F ht ha hh, fun i ↦ StokesSection.ext fun z hz ↦ ?_,
     fun T hT ↦ StokesSection.ext fun z hz ↦ ?_⟩
   · exact (val_restrict (le_iSup W i) (ofLocal F ht ha hh) hz).trans <|

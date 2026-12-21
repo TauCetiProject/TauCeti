@@ -331,15 +331,17 @@ theorem RaisesDegree.det_eq_one_of_sub_one [CommRing A] [Fintype η] [DecidableE
     {X : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) (hd : 0 < d) : X.det = 1 := by
   simpa only [one_smul, add_sub_cancel, one_pow] using hX.det_smul_one_add hd 1
 
-/-- If `X - 1` raises the degree by at least `d > 0`, so does `X⁻¹ - 1`. -/
+/-- If `X - 1` raises the degree by at least `d ≥ 0`, so does `X⁻¹ - 1`. -/
 theorem RaisesDegree.inv_sub_one [CommRing A] [Fintype η] [DecidableEq η]
-    {X : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) (hd : 0 < d) :
+    {X : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) (hd : 0 ≤ d) :
     RaisesDegree deg d (X⁻¹ - 1) := by
-  have hunit : IsUnit X.det := by rw [hX.det_eq_one_of_sub_one hd]; exact isUnit_one
+  rcases hd.eq_or_lt with rfl | hd'
+  · exact hX.of_sub_one.inv.sub (raisesDegree_one deg le_rfl)
+  have hunit : IsUnit X.det := by rw [hX.det_eq_one_of_sub_one hd']; exact isUnit_one
   have heq : X⁻¹ - 1 = -((X - 1) * X⁻¹) := by
     rw [Matrix.sub_mul, Matrix.one_mul, mul_nonsing_inv X hunit, neg_sub]
   rw [heq]
-  simpa only [add_zero] using (hX.mul ((hX.mono hd.le).of_sub_one.inv)).neg
+  simpa only [add_zero] using (hX.mul ((hX.mono hd'.le).of_sub_one.inv)).neg
 
 /-- If `X - 1` raises the degree by `d > 0` and `Y - 1` by `d' > 0`, then their group commutator
 `X * Y * X⁻¹ * Y⁻¹` differs from `1` by a matrix raising the degree by `d + d'`. -/
