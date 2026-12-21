@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic.Basic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic
 public import TauCeti.NumberTheory.Padics.Cohomology.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic

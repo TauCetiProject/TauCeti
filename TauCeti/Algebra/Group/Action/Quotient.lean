@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Data.Set.Function
 public import Mathlib.GroupTheory.GroupAction.Hom
 import Mathlib.Algebra.FiveLemma
-import Mathlib.Tactic.Abel
 import TauCeti.Algebra.Exact.Basic
 import TauCeti.Algebra.Group.Subgroup.Ker
 
@@ -21,6 +20,15 @@ action of an element and the identity is injective on the full group if it is in
 both the kernel and target, by the additive four lemma. For a surjective homomorphism,
 surjectivity on the target and containment of the kernel in the image of the difference
 imply surjectivity on the full group.
+
+These criteria apply to the nontrivial-twist case of the normalized-trace reduction in
+Tate's cyclotomic Banach calculation, together with the scalar criterion
+`TauCeti.bijective_smul_sub_of_smul_eq`.
+
+## References
+
+* J. Tate, *p-divisible groups*, Proceedings of a Conference on Local Fields (1967), §3.3.
+* O. Brinon and B. Conrad, *CMI summer school notes on p-adic Hodge theory* (2009), §14.3.
 -/
 
 public section
@@ -74,6 +82,28 @@ theorem injective_smul_sub_of_quotient (g : G) (f : M →+[G] N)
     0 K.subtype F 0 K.subtype F (AddMonoidHom.id Unit) Dker D E
     (by ext; simp) hcommKer hcomm hleft hmiddle hleft Function.surjective_id hDker hN
 
+/-- If the image of the action difference contains the kernel of an equivariant map,
+a solution of the difference equation modulo the kernel can be corrected to a solution. -/
+theorem exists_smul_sub_eq_of_quotient (g : G) (f : M →+[G] N)
+    (hker : (f.toAddMonoidHom.ker : Set M) ⊆ Set.range (fun m : M ↦ g • m - m))
+    {x m : M} (hm : g • f m - f m = f x) : ∃ y : M, g • y - y = x := by
+  let D : M →+ M := DistribSMul.toAddMonoidHom M g - AddMonoidHom.id M
+  have hD (z : M) : D z = g • z - z := by simp [D]
+  have hK : f.toAddMonoidHom.ker ≤ D.range := by
+    intro z hz
+    obtain ⟨y, hy⟩ := hker hz
+    exact AddMonoidHom.mem_range.mpr ⟨y, (hD y).trans hy⟩
+  have hx : x ∈ (D.range.map f.toAddMonoidHom).comap f.toAddMonoidHom := by
+    apply AddSubgroup.mem_comap.mpr
+    refine AddSubgroup.mem_map.mpr ⟨D m, AddMonoidHom.mem_range.mpr ⟨m, rfl⟩, ?_⟩
+    -- The additive projection and the equivariant map have the same underlying function.
+    change f (D m) = f x
+    have hfm : f (g • m) = g • f m := f.map_smul g m
+    rw [hD, map_sub, hfm, hm]
+  rw [AddSubgroup.comap_map_eq_self hK] at hx
+  obtain ⟨y, hy⟩ := AddMonoidHom.mem_range.mp hx
+  exact ⟨y, (hD y).symm.trans hy⟩
+
 /-- If the generator difference is surjective on the quotient of a surjective equivariant map
 and its image contains the kernel, it is surjective on the full coefficient group. -/
 theorem surjective_smul_sub_of_quotient (g : G) (f : M →+[G] N)
@@ -83,21 +113,8 @@ theorem surjective_smul_sub_of_quotient (g : G) (f : M →+[G] N)
     Function.Surjective fun m : M ↦ g • m - m := by
   intro x
   obtain ⟨n, hn⟩ := hN (f x)
-  dsimp only at hn
-  obtain ⟨m, hm⟩ := hf n
-  have hfm : f (g • m) = g • f m := f.map_smul g m
-  have hz : x - (g • m - m) ∈ f.toAddMonoidHom.ker := by
-    rw [AddMonoidHom.mem_ker]
-    -- Use the equivariant map for the equivariance rewrite. Its underlying function is the same
-    -- as that of the additive projection used to define the kernel.
-    change f (x - (g • m - m)) = 0
-    rw [map_sub, map_sub, hfm, hm, hn, sub_self]
-  obtain ⟨y, hy⟩ := hker hz
-  dsimp only at hy
-  refine ⟨m + y, ?_⟩
-  calc
-    g • (m + y) - (m + y) = (g • m - m) + (g • y - y) := by rw [smul_add]; abel
-    _ = x := by rw [hy]; abel
+  obtain ⟨m, rfl⟩ := hf n
+  exact exists_smul_sub_eq_of_quotient g f hker (m := m) hn
 
 /-- If the generator difference is bijective on the quotient and the kernel of a
 surjective equivariant map, it is bijective on the full coefficient group. -/

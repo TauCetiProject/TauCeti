@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Basic
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic
 import TauCeti.Topology.Algebra.GroupAction.FixedPoints
 
 /-!
