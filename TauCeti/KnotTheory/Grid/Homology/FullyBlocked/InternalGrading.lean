@@ -30,10 +30,6 @@ complexes in `TauCeti.Algebra.Module.GradedModule.Transpose`, available for `GH~
 
 ## Main results
 
-* `TauCeti.OddComponentGridDiagram.range_bigradedChainInclusion`: the homogeneous piece of
-  bidegree `g` of the grid chains is the degree-`g` piece of the free grading.
-* `TauCeti.OddComponentGridDiagram.isHomogeneous_fullyBlockedDifferential`: the fully blocked
-  differential lowers the bidegree by `(1, 0)`.
 * `TauCeti.OddComponentGridDiagram.map_bigradedFullyBlockedHomologyPiece_eq_homology_piece`: the
   bidegree-`g` piece of `GH~` is the degree-`g` piece of the graded homology of the differential.
 * `TauCeti.OddComponentGridDiagram.finrank_bigradedFullyBlockedHomologyPiece_eq`: the two pieces
@@ -52,44 +48,6 @@ namespace TauCeti.OddComponentGridDiagram
 variable {n : ℕ} (G : OddComponentGridDiagram n)
 
 local notation "F" => ZMod 2
-
-/-- The image of the homogeneous piece of bidegree `g` in the grid chains is the degree-`g` piece
-of the free grading of the grid chains by bidegree: the chains supported on the states of
-bidegree `g`. -/
-theorem range_bigradedChainInclusion (R : Type*) [Ring R] (g : ℤ × ℤ) :
-    LinearMap.range (G.bigradedChainInclusion R g) =
-      (InternalGrading.finsupp R G.bidegree).piece g := by
-  ext c
-  rw [LinearMap.mem_range, InternalGrading.mem_finsupp_piece_iff]
-  constructor
-  · rintro ⟨c, rfl⟩ x hx
-    rw [bigradedChainInclusion_apply] at hx
-    split_ifs at hx with h
-    · exact h
-    · exact absurd rfl hx
-  · intro hc
-    refine ⟨G.bigradedChainProjection R g c, Finsupp.ext fun x => ?_⟩
-    rw [bigradedChainInclusion_apply]
-    split_ifs with h
-    · rw [bigradedChainProjection_apply]
-    · by_contra hx
-      exact h (hc x fun h₀ => hx h₀.symm)
-
-/-- The fully blocked differential is homogeneous of degree `(-1, 0)` for the free grading of the
-grid chains by bidegree: it lowers the `O`-Maslov grading by one and preserves the Alexander
-grading. -/
-theorem isHomogeneous_fullyBlockedDifferential :
-    LinearMap.IsHomogeneous G.val.fullyBlockedDifferential
-      (InternalGrading.finsupp F G.bidegree).piece (InternalGrading.finsupp F G.bidegree).piece
-      (-1, 0) := by
-  refine LinearMap.isHomogeneous_def.2 fun g c hc => ?_
-  rw [← G.range_bigradedChainInclusion] at hc ⊢
-  obtain ⟨c, rfl⟩ := hc
-  have h := G.fullyBlockedDifferential_bigradedChainInclusion_bigradedChainProjection g
-    (G.bigradedChainInclusion F g c)
-  rw [bigradedChainProjection_bigradedChainInclusion] at h
-  rw [h, show g + (-1, 0) = g - (1, 0) by rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]]
-  exact LinearMap.mem_range_self _ _
 
 /-- **`GH~` as a graded homology.** The identification of fully blocked grid homology with the
 homology of the fully blocked differential carries the bidegree-`g` piece of `GH~` onto the
