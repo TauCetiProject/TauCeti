@@ -385,16 +385,18 @@ theorem algEquivSelf_dualNumberTangentEquiv_apply
 theorem mapValue_fstHom_dualNumberTangentEquiv
     (p : Derivation R H (Bialgebra.CounitAlgebra R H B) ×
       Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    mapValue (fstHom R B B) (dualNumberTangentEquiv p) = p.1 :=
-  congrArg Prod.fst (dualNumberTangentEquiv.symm_apply_apply p)
+    mapValue (fstHom R B B) (dualNumberTangentEquiv p) = p.1 := by
+  simpa only [dualNumberTangentEquiv_symm_apply] using
+    congrArg Prod.fst (dualNumberTangentEquiv.symm_apply_apply p)
 
 /-- The first-order part of `A + ε C` is `C`. -/
 @[simp]
 theorem mapValueLinear_sndHom_dualNumberTangentEquiv
     (p : Derivation R H (Bialgebra.CounitAlgebra R H B) ×
       Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    mapValueLinear ((sndHom B B).restrictScalars R) (dualNumberTangentEquiv p) = p.2 :=
-  congrArg Prod.snd (dualNumberTangentEquiv.symm_apply_apply p)
+    mapValueLinear ((sndHom B B).restrictScalars R) (dualNumberTangentEquiv p) = p.2 := by
+  simpa only [dualNumberTangentEquiv_symm_apply] using
+    congrArg Prod.snd (dualNumberTangentEquiv.symm_apply_apply p)
 
 end DualNumberTangent
 
