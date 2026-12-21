@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Subharmonic
+public import TauCeti.Analysis.PDE.GreenFunction.Representation.Pointwise
 public import TauCeti.Analysis.PDE.GreenFunction.Superharmonic
 public import TauCeti.Analysis.PDE.PoissonIntegral.Subharmonic
 
@@ -44,11 +45,10 @@ in `B`, where the Green potential is infinite because `G(x, x) = ⊤`.
 ## Dimension one
 
 On the line the Green kernel `G_{c,R}` of the interval `B(c, R)` is continuous, the diagonal
-included, so the Green potential `x ↦ ∫_B G_{c,R}(x, y) dν(y)` is a continuous real function,
-superharmonic on `B` (`TauCeti.isSuperharmonicOn_setIntegral_rescaledBallGreenKernel_of_le_two`).
-The same argument then gives the real representation at every point of `B`, with no polar set:
-`TauCeti.ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_of_ae_eq_one`. Combined with
-the almost-everywhere representation on the unit ball
+included, so the almost-everywhere representation holds at every point of `B` with the real
+Green potential and no polar set
+(`TauCeti.ESubharmonicOn.eqOn_coe_sub_setIntegral_rescaledBallGreenKernel_one_of_ae_eq`).
+Combined with the almost-everywhere representation on the unit ball
 (`TauCeti.ESubharmonicOn.ae_eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel`), this proves
 the Riesz representation `u(x) = P[u](x) - ∫_B G(x, t) dν(t)` at every point `x` of the unit ball
 of `ℝ¹`, for `ν` the Riesz measure of `u`
@@ -152,42 +152,6 @@ theorem ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_of_ae_eq
 
 /-! ### Dimension one -/
 
-/-- **The Riesz representation on an interval holds at every point.** Let `u` be subharmonic on
-the ball `B = B(c, R)` of `ℝ¹` in the sense of functions with values in `[-∞, ∞)`, and let
-`ν(B) < ∞`. If `u(y) = P[u](y) - ∫_B G_{c,R}(y, z) dν(z)` for almost every `y ∈ B`, with
-`G_{c,R}` the Green kernel of the interval `B`, then this identity holds at every `x ∈ B`. In
-particular `u` is finite on `B`. -/
-theorem ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_of_ae_eq_one
-    {u : EuclideanSpace ℝ (Fin 1) → EReal} {c x : EuclideanSpace ℝ (Fin 1)}
-    {ν : Measure (EuclideanSpace ℝ (Fin 1))} (hu : ESubharmonicOn u (ball c R))
-    (hν : ν (ball c R) ≠ ∞)
-    (hae : ∀ᵐ y, y ∈ ball c R → u y =
-      ((rescaledBallPoissonIntegral c R (fun z ↦ (u z).toReal) y -
-        ∫ z in ball c R, rescaledBallGreenKernel 1 c R y z ∂ν : ℝ) : EReal))
-    (hx : x ∈ ball c R) :
-    u x = ((rescaledBallPoissonIntegral c R (fun z ↦ (u z).toReal) x -
-      ∫ z in ball c R, rescaledBallGreenKernel 1 c R x z ∂ν : ℝ) : EReal) := by
-  set P := rescaledBallPoissonIntegral c R fun z ↦ (u z).toReal
-  have hae' := (ae_restrict_iff' measurableSet_ball).2 hae
-  -- The identity at a single point of the ball shows that `u` is finite somewhere on it.
-  have : (ae (volume.restrict (ball c R))).NeBot :=
-    ae_restrict_neBot.2 (measure_ball_pos volume c (pos_of_mem_ball hx)).ne'
-  obtain ⟨y, hy, hyu⟩ := ((ae_restrict_mem measurableSet_ball).and hae').exists
-  have hs := hu.isSuperharmonicOn_rescaledBallPoissonIntegral_sub ⟨y, hy, hyu ▸ EReal.coe_ne_bot _⟩
-  -- `P[u] - u` and the real Green potential are superharmonic and agree almost everywhere.
-  have heq := hs.eqOn_of_ae_eq
-    (isSuperharmonicOn_setIntegral_rescaledBallGreenKernel_of_le_two (by norm_num) hν)
-    isOpen_ball <| by
-      filter_upwards [hae'] with y hyu
-      rw [hyu, ← EReal.coe_sub, sub_sub_cancel]
-  -- Solve `P[u](x) - u(x) = ∫_B G_{c,R}(x, z) dν(z)` for `u(x)`, which is neither `⊥` nor `⊤`.
-  have hx' : (P x : EReal) - u x =
-      ((∫ z in ball c R, rescaledBallGreenKernel 1 c R x z ∂ν : ℝ) : EReal) := heq hx
-  induction hux : u x using EReal.rec with
-  | bot => rw [hux, EReal.coe_sub_bot] at hx'; exact absurd hx'.symm (EReal.coe_ne_top _)
-  | coe r => rw [hux, ← EReal.coe_sub, EReal.coe_eq_coe_iff] at hx'; rw [← hx', sub_sub_cancel]
-  | top => exact absurd hux (hu.ne_top x hx)
-
 /-- **The Riesz representation on the unit interval.** Let `u` be subharmonic on an open
 `Ω ⊆ ℝ¹` containing the closed unit ball, in the sense of functions with values in `[-∞, ∞)`, and
 finite somewhere on each connected component of `Ω`. Let `ν` be a measure on `Ω`, finite on
@@ -228,7 +192,9 @@ theorem ESubharmonicOn.eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_on
     rescaledBallPoissonIntegral_zero_one _
   rw [← hG, ← hP]
   refine (hu.mono (ball_subset_closedBall.trans hΩ))
-    |>.eq_rescaledBallPoissonIntegral_sub_setIntegral_of_ae_eq_one hν ?_ hx
+    |>.eqOn_coe_sub_setIntegral_rescaledBallGreenKernel_one_of_ae_eq
+      (fun y hy ↦ harmonicOnNhd_rescaledBallPoissonIntegral 0 (pos_of_mem_ball hy).le _ y
+        (mem_ball.1 hy).ne) hν ?_ hx
   rw [← ae_restrict_iff' measurableSet_ball]
   filter_upwards [hae] with y hy
   rw [hy, hG, hP]

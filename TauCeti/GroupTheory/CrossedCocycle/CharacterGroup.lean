@@ -119,7 +119,7 @@ def universal : CrossedCocycle (β.dualAction (CharacterGroup β)) where
   toFun := mk β
   map_mul' γ δ := by
     ext m
-    rw [mul_apply, MonoidHom.dualAction_apply, mk_mul]
+    rw [_root_.mul_apply, MonoidHom.dualAction_apply, mk_mul]
 
 @[simp]
 theorem universal_apply (γ : Γ) : universal β γ = mk β γ :=

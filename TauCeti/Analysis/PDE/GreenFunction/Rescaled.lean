@@ -61,6 +61,8 @@ with the Green function of the ball in
   `TauCeti.harmonicOnNhd_rescaledBallGreenKernel`: the corrector is harmonic in the ball in each
   variable, the kernel off its pole.
 * `TauCeti.exists_abs_rescaledBallGreenKernel_le`: `|G_{c,R}(x, y)| ≤ |Φ(x - y)| + C` on the ball.
+* `TauCeti.continuous_rescaledBallGreenKernel_one`: in dimension one the kernel is jointly
+  continuous, also on the diagonal.
 * `TauCeti.integrableOn_ball_rescaledBallGreenKernel`,
   `TauCeti.setIntegral_ball_rescaledBallGreenKernel_le`: on a ball `B(z, r)` with closure in
   `B(c, R)` the kernel is integrable and satisfies the super-mean-value inequality.
@@ -392,16 +394,16 @@ theorem setIntegral_ball_rescaledBallGreenKernel_le {c x z : EuclideanSpace ℝ 
     rescaledBallGreenKernel_def, mul_sub]
   linarith
 
-/-- For `n ≤ 2` the Green kernel of `B(c, R)` is jointly continuous, also across the diagonal:
-the Newtonian kernel is bounded near its pole in these dimensions. -/
-theorem continuous_rescaledBallGreenKernel_of_le_two (hn : n ≤ 2) (c : EuclideanSpace ℝ (Fin n))
-    (R : ℝ) : Continuous (Function.uncurry (rescaledBallGreenKernel n c R)) := by
+/-- **The Green kernel of an interval is continuous.** In dimension one the Green kernel
+`TauCeti.rescaledBallGreenKernel 1 c R` is jointly continuous, also on the diagonal: its
+Newtonian part is `-|x - y| / 2`, and its corrector is the square root of a square. -/
+@[fun_prop]
+theorem continuous_rescaledBallGreenKernel_one (c : EuclideanSpace ℝ (Fin 1)) (R : ℝ) :
+    Continuous (Function.uncurry (rescaledBallGreenKernel 1 c R)) := by
   unfold Function.uncurry
-  simp_rw [rescaledBallGreenKernel_def, rescaledBallGreenCorrector_def]
-  exact ((continuous_newtonianKernel_of_le_two hn).comp (by fun_prop)).sub
-    (continuous_const.mul ((continuous_ballGreenCorrector_of_le_two hn).comp
-      (f := fun p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) ↦
-        (R⁻¹ • (p.1 - c), R⁻¹ • (p.2 - c))) (by fun_prop)))
+  simp_rw [rescaledBallGreenKernel_def, newtonianKernel_one, rescaledBallGreenCorrector_def,
+    ballGreenCorrector_def]
+  fun_prop (disch := norm_num)
 
 /-- The Green kernel of `B(c, R)` is jointly measurable. -/
 @[fun_prop]

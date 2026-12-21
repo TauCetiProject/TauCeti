@@ -344,6 +344,6 @@ theorem algebraMap_laurentQuantumBinomial {K : Type*} [Field K] [Algebra ℤ[T;T
     algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial n r) =
       quantumBinomial (laurentParameter K) n r := by
   rw [algebraMap_eq_laurentEval_laurentParameter, laurentEval_laurentQuantumBinomial,
-    Units.val_mk0]
+    val_laurentParameterUnit]
 
 end TauCeti

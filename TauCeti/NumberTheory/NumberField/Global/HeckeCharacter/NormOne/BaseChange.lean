@@ -36,8 +36,9 @@ change takes the values `ν(x)` at `y` and `ν(x)⁻¹` at `conj y`, which have 
   base change from `U(1)` iff it is trivial on the ideles fixed by conjugation.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.mem_range_ofNormOneHom_iff`: the same for the bundled
   map `ofNormOneHom`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.norm_val_apply_normOneAutomorphicCharacters`:
-  automorphic characters of `U(1)` are unitary.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.norm_val_apply_normOneAutomorphicCharacters`,
+  `TauCeti.GlobalNumberFields.HeckeCharacter.conj_val_apply_normOneAutomorphicCharacters`:
+  automorphic characters of `U(1)` are unitary, so conjugation inverts their values.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.shift_ofNormOne`: the base change of an automorphic
   character of `U(1)` is unitary (`shift = 0`).
 
@@ -164,6 +165,15 @@ theorem norm_val_apply_normOneAutomorphicCharacters (ν : normOneAutomorphicChar
   have hsq := inv_mul_cancel₀ hpos.ne'
   rw [h] at hsq
   exact (mul_self_eq_one_iff.1 hsq).resolve_right (neg_one_lt_zero.trans hpos).ne'
+
+open scoped ComplexConjugate in
+/-- The values of an automorphic character of `U(1)` have modulus one, so their complex conjugates
+are their inverses. -/
+@[simp]
+theorem conj_val_apply_normOneAutomorphicCharacters (ν : normOneAutomorphicCharacters E)
+    (x : normOneIdeles (maximalRealSubfield E) E) :
+    conj ((ν.val x : ℂˣ) : ℂ) = ((ν.val x : ℂˣ) : ℂ)⁻¹ :=
+  (Complex.inv_eq_conj (norm_val_apply_normOneAutomorphicCharacters ν x)).symm
 
 /-- **The base change of an automorphic character of `U(1)` is unitary**, so its shift vanishes. -/
 @[simp]
