@@ -19,9 +19,10 @@ on the cut plane as a power times an ordinary Gauss function. This gives the pro
 for solutions of the Gauss equation when the exponents at zero differ by a positive integer.
 
 `Complex.tendsto_gaussHypergeometric_div_Gamma` recovers the regularized value at every lower
-parameter as a punctured limit of the quotient by Gamma. When the upper parameter varies
-with the lower one and forces the regularized value to vanish, the ordinary function
-itself has a finite limit given by a derivative.
+parameter as a punctured limit of the quotient by Gamma.
+For `m, ℓ : ℕ`, `Complex.tendsto_gaussHypergeometric_sub_natCast` gives the finite limit
+of the ordinary Gauss function as `a → -m` along `c = a - ℓ` in terms of the derivative
+of the regularized function along this line.
 
 ## References
 
