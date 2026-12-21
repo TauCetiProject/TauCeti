@@ -66,9 +66,9 @@ the trivializations.
   `TauCeti.Manifold.mdifferentiableAt_symm_of_mem_baseSet` are the special cases for a constant
   model vector, and `Bundle.Trivialization.contMDiff_section_symmL` extends a family supported in
   the base set by zero to a global `C^n` section.
-* `Bundle.Trivialization.contMDiffOn_symmL_comp`: along a `C^n` map `f`, a fixed linear map
-  `C` into the model fibre read through an atlas trivialization, `(y, v) ↦ e.symmL (f y) (C v)`,
-  is `C^n` into the total space over the preimage of the base set.
+* `Bundle.Trivialization.contMDiffOn_symmL_comp`: along a `C^n` map `b` into the base set of an
+  atlas trivialization, a `C^n` family `u` of model-fibre vectors read through it,
+  `p ↦ e.symmL (b p) (u p)`, is `C^n` into the total space.
 * `Bundle.Trivialization.contDiffOn_coordChangeL_comp_symm`: the bundle transition operator
   composed with an inverse extended chart is `C^n` on subsets of the chart target whose
   inverse-chart images lie in both trivialization base sets.
@@ -418,13 +418,26 @@ theorem contMDiffOn_section_symm {U : Set B} (hUe : U ⊆ e.baseSet) {u : B → 
   (e.contMDiffOn_iff (fun _ hx ↦ e.mem_source.mpr (hUe hx))).mpr
     ⟨contMDiffOn_id, hu.congr fun x hx ↦ by rw [e.apply_mk_symm (hUe hx)]⟩
 
+/-- **A `C^n` family of model-fibre vectors read along a map through a trivialization.** For a
+map `b : P → B` and a family `u : P → F` of model-fibre vectors, both `C^n` on `s`, with `b`
+mapping `s` into the base set of an atlas trivialization `e`, the family
+`p ↦ e.symmL (b p) (u p)` is `C^n` into the total space on `s`. -/
+theorem contMDiffOn_symmL_comp {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP]
+    [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P]
+    [ChartedSpace HP P] {b : P → B} {u : P → F} {s : Set P} (hb : ContMDiffOn IP IB n b s)
+    (hu : ContMDiffOn IP 𝓘(𝕜, F) n u s) (hs : Set.MapsTo b s e.baseSet) :
+    ContMDiffOn IP (IB.prod 𝓘(𝕜, F)) n
+      (fun p ↦ TotalSpace.mk' F (b p) (e.symmL 𝕜 (b p) (u p))) s :=
+  (e.contMDiffOn_symm.comp (hb.prodMk hu) fun p hp ↦ e.mem_target.2 (hs hp)).congr fun p hp ↦ by
+    rw [Function.comp_apply, e.symmL_apply (hs hp)]
+    exact e.mk_symm (hs hp) (u p)
+
 /-- A `C^n` family of model-fibre vectors, read through the linear inverse of an atlas
 trivialization, is a `C^n` section on any subset of its base set. -/
 theorem contMDiffOn_section_symmL {U : Set B} (hUe : U ⊆ e.baseSet)
     {u : B → F} (hu : ContMDiffOn IB 𝓘(𝕜, F) n u U) :
     ContMDiffOn IB (IB.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (e.symmL 𝕜 x (u x))) U :=
-  (e.contMDiffOn_section_symm hUe hu).congr fun x hx ↦ by
-    rw [e.symmL_apply (hUe hx)]
+  e.contMDiffOn_symmL_comp contMDiffOn_id hu hUe
 
 /-- **A `C^n` family of vectors of the model fibre supported in the base set of a trivialization is
 a global `C^n` section.** If the topological support of `u` lies in the base set of an atlas
@@ -441,23 +454,6 @@ theorem contMDiff_section_symmL {u : B → F} (hu : ContMDiff IB 𝓘(𝕜, F) n
     refine ⟨(tsupport u)ᶜ, (isClosed_tsupport u).isOpen_compl, fun h ↦ hx (hue h), ?_⟩
     refine (Bundle.contMDiff_zeroSection 𝕜 E).contMDiffOn.congr fun y hy ↦ ?_
     rw [image_eq_zero_of_notMem_tsupport hy, map_zero, zeroSection]
-
-/-- **A fixed linear map read along a map through a trivialization.** For a `C^n` map `f : M → B`
-and a continuous linear map `C : G →L F` into the model fibre, the family
-`(y, v) ↦ e.symmL (f y) (C v)` is `C^n` into the total space over `f ⁻¹' e.baseSet ×ˢ univ`. -/
-theorem contMDiffOn_symmL_comp {EM HM M G : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM]
-    [TopologicalSpace HM] {IM : ModelWithCorners 𝕜 EM HM} [TopologicalSpace M]
-    [ChartedSpace HM M] [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f : M → B}
-    (hf : ContMDiff IM IB n f) (C : G →L[𝕜] F) :
-    ContMDiffOn (IM.prod 𝓘(𝕜, G)) (IB.prod 𝓘(𝕜, F)) n
-      (fun q : M × G ↦ TotalSpace.mk' F (f q.1) (e.symmL 𝕜 (f q.1) (C q.2)))
-      ((f ⁻¹' e.baseSet) ×ˢ Set.univ) := by
-  have hg : ContMDiff (IM.prod 𝓘(𝕜, G)) (IB.prod 𝓘(𝕜, F)) n (fun q : M × G ↦ (f q.1, C q.2)) :=
-    (hf.comp contMDiff_fst).prodMk (C.contDiff.contMDiff.comp contMDiff_snd)
-  refine (e.contMDiffOn_symm.comp hg.contMDiffOn
-    fun q (hq : q ∈ (f ⁻¹' e.baseSet) ×ˢ Set.univ) ↦ e.mem_target.2 hq.1).congr fun q hq ↦ ?_
-  rw [Function.comp_apply, e.symmL_apply hq.1]
-  exact e.mk_symm hq.1 (C q.2)
 
 end Bundle.Trivialization
 

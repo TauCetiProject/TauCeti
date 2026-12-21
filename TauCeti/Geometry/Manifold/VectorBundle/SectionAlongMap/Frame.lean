@@ -139,8 +139,8 @@ private theorem exists_mem_nhds_contMDiffOn_frame (hf : ContMDiff IY IB n f)
   refine ⟨f ⁻¹' e.baseSet ∩ {y | ‖Ring.inverse (K y) - 1‖ < δ},
     inter_mem (hf.continuous.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds hy₀))
       ((hinv.sub_const 1).norm.eventually (gt_mem_nhds (by simpa using hδ))), A,
-    (e.contMDiffOn_symmL_comp hf (C : G →L[ℝ] F)).mono
-      (prod_mono inter_subset_left subset_rfl),
+    e.contMDiffOn_symmL_comp (hf.comp contMDiff_fst).contMDiffOn
+      ((C : G →L[ℝ] F).contDiff.contMDiff.comp contMDiff_snd).contMDiffOn fun q hq ↦ hq.1.1,
     fun y hy ↦ by rw [← hKA hy.1]; exact hy.2⟩
 
 /-- **Smoothing a frame along a map.** Let `E` be a `C^n` vector bundle over `B`, `f : Y → B` a
