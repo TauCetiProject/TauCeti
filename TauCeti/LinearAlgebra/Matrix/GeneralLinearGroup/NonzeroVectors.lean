@@ -36,9 +36,10 @@ An invertible matrix carries a nonzero vector to a nonzero vector, because it ha
 `Matrix n n R` acting through the `Matrix.mulVec` action of `Mathlib.LinearAlgebra.Matrix.Action`,
 and the permutation representation it carries is Mathlib's `MulAction.toPermHom`.
 
-That representation is faithful by combining `Matrix.instFaithfulSMul` (matrices act faithfully on
-`n → R`), `Units.instFaithfulSMul`, and `Units.nonZeroSubMul.faithfulSMul` (a faithful action of
-units stays faithful on the nonzero elements). Over a finite semiring the set being permuted has
+Faithfulness of that representation follows from `Matrix.instFaithfulSMul` (in
+`TauCeti.LinearAlgebra.Matrix.Action`), `Units.instFaithfulSMul`, and
+`Units.nonZeroSubMul.faithfulSMul` (in `TauCeti.GroupTheory.GroupAction.SubMulAction`); import
+those modules to obtain it. Over a finite semiring the set being permuted has
 `|R| ^ |n| - 1` elements, which can make the representation surjective in small cases; the
 two-dimensional worked case, `GL₂(𝔽₂) ≅ S₃`, is in
 `TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/FieldCardTwo.lean`.
