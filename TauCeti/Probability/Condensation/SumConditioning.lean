@@ -33,6 +33,8 @@ letter.
 
 * `TauCeti.Condensation.sumMass_eq_wordLaw_real`: `sumMass μ n k` is the real mass of the words
   of sum `k`.
+* `TauCeti.Condensation.wordLaw_setOf_sum_eq_ne_top`: for σ-finite `μ`, the words of sum `k` have
+  finite mass.
 * `TauCeti.Condensation.sumCond_real_singleton`: at a word `w` of sum `k`, the atom of
   `sumCond μ n k` is `(∏ i, μ.real {w i}) / sumMass μ n k`, and it is `0` at the other words.
 * `TauCeti.Condensation.isProbabilityMeasure_sumCond` and
@@ -126,8 +128,9 @@ theorem sumCond_map_piCongrLeft [SigmaFinite μ] (n k : ℕ) (σ : Equiv.Perm (F
 
 /-! ### Sums of two blocks and prefixes -/
 
-/-- The set of words of a given sum has finite mass. -/
-private theorem wordLaw_setOf_sum_eq_ne_top [SigmaFinite μ] (n k : ℕ) :
+/-- For σ-finite `μ`, the set of words of sum `k` has finite mass, since it is finite. So
+`sumMass μ n k`, the `toReal` of this mass, is positive exactly when the mass is nonzero. -/
+theorem wordLaw_setOf_sum_eq_ne_top [SigmaFinite μ] (n k : ℕ) :
     wordLaw μ n {w | ∑ i, w i = k} ≠ ∞ :=
   ((Finset.Nat.antidiagonalTuple n k).finite_toSet.subset fun _ hw ↦
     Finset.Nat.mem_antidiagonalTuple.2 hw).measure_lt_top_of_sigmaFinite.ne
