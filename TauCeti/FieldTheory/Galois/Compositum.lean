@@ -36,9 +36,7 @@ theorem restrictRestrictAlgEquivMapHom_injective_of_sup_eq_top
   refine TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top
     ((AlgHom.adjoin_range_eq_top_iff_fieldRange_sup_fieldRange_eq_top _).mpr hs) ?_
   rintro _ ⟨x, rfl⟩
-  have h := (σ.restrictScalars F).restrictNormal_commutes H x
-  rw [hσ, AlgEquiv.one_apply, AlgEquiv.restrictScalars_apply] at h
-  exact h.symm
+  exact (AlgEquiv.restrictNormal_eq_one_iff_algebraMap F H L _).mp hσ x
 
 /-- The subfield of `H` fixed by the restrictions of `Gal(L/K)` consists of exactly those
 elements whose images in `L` come from `K`. -/

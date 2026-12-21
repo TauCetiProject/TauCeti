@@ -97,8 +97,7 @@ theorem _root_.AlgHom.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm
   have hj : M.val.comp j = H.val := rfl
   have hs : i.fieldRange ⊔ j.fieldRange = ⊤ := by
     apply map_injective M.val
-    rw [IntermediateField.map_sup, AlgHom.fieldRange_eq_map i, AlgHom.fieldRange_eq_map j]
-    rw [map_map, map_map, hi, hj]
+    rw [IntermediateField.map_sup, AlgHom.map_fieldRange, AlgHom.map_fieldRange, hi, hj]
     simp only [IntermediateField.map_top, fieldRange_val, M]
   have : IsGalois K j.fieldRange := IsGalois.of_algEquiv j.equivFieldRange
   have : IsGalois i.fieldRange M := IsGalois.sup_right _ _ (sup_comm .. |>.trans hs)
@@ -133,7 +132,7 @@ theorem _root_.AlgHom.index_range_narrowClassGroup_relNorm
   have h := he.toLinearEquiv.finrank_eq
   have h' := he'.toLinearEquiv.finrank_eq
   rw [map_comap_eq] at h
-  rw [map_comap_eq, fieldRange_val, inf_comm] at h'
+  rw [map_comap_val] at h'
   rw [h, ← h', ← ι.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm,
     finrank_eq_fixingSubgroup_index, _root_.IntermediateField.fixingSubgroup_fixedField,
     MonoidHom.range_comp,
@@ -147,7 +146,7 @@ theorem _root_.AlgHom.range_narrowClassGroup_relNorm_eq_ker [Normal K L]
       (j.restrictNormalHom.comp (narrowHilbertClassArtinEquiv K).toMonoidHom).ker := by
   have h := AlgHom.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm
     ((narrowHilbertClassField K).val.comp j)
-  rw [AlgHom.fieldRange_eq_map, ← map_map, comap_map, IntermediateField.map_top] at h
+  rw [← AlgHom.map_fieldRange, comap_map] at h
   have he := congrArg fixingSubgroup h
   rw [_root_.IntermediateField.fixingSubgroup_fixedField, MonoidHom.range_comp,
     ← AlgHom.ker_restrictNormalHom] at he
