@@ -70,7 +70,8 @@ section exactly when `⟨c₁(E), [X]⟩ = 0`
 and over a lattice torus a `C^n` line has a `C^n` frame exactly then
 (`TauCeti.evalFundamentalClass_lineFirstChernClass_eq_zero_iff_exists_contMDiffSection_forall_ne_zero`).
 This is the form in which the normal line of an embedded square-zero torus, whose Chern number
-the adjunction formula identifies with the self-intersection up to sign, receives a frame.
+the adjunction formula identifies with the self-intersection up to sign, receives a continuous
+frame; the smooth frame of that normal line is not constructed here.
 
 ## Main definitions
 

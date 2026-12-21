@@ -18,7 +18,8 @@ identifies exactly the points whose coordinates differ by integers (such as a la
 structure induced by `J`, is a complex line bundle over `Σ`. In Taubes's count of
 pseudoholomorphic curves a square-zero torus is labelled by the determinant signs of its normal
 Cauchy–Riemann operator twisted by the four real sign lines of `Σ`, and these operators are read in
-a frame of `N_C`. This file shows that such a frame exists exactly for the square-zero tori.
+a smooth frame of `N_C`. This file shows that `N_C` has a continuous frame exactly for the
+square-zero tori; upgrading it to the smooth frame the operators need is not done here.
 
 * **Frames and the normal Chern number.** On a torus a complex line has a continuous nowhere
   vanishing section exactly when its first Chern number vanishes
@@ -27,7 +28,9 @@ a frame of `N_C`. This file shows that such a frame exists exactly for the squar
   (`TauCeti.EmbeddedPseudoholomorphicCurve.normalChernNumber_eq_zero_iff_exists_continuous_forall_ne_zero`).
 * **Frames and the self-intersection.** The self-intersection `A · A` of the class of the curve is
   the normal Chern number up to sign
-  (`TauCeti.EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_zero_iff`), so
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_or_eq_neg`), so
+  it vanishes exactly when the normal Chern number does
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_zero_iff`), and
   `N_C` has a continuous frame exactly when `A · A = 0`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.`
   `intersectionForm_homologyClass_self_eq_zero_iff_exists_continuous_forall_ne_zero`).
