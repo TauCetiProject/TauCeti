@@ -68,7 +68,8 @@ into a lower bound `B ≥ -C`
 enough to check that at each unit vector minimizing `B(w, w)` over the unit tangent vectors of
 `M`, with value below `-C`, the barrier terms exceed the derivatives of `j` and the curvature of
 the metric. The rough Laplacian of `Φ` is that of its skew endomorphism `K`
-(`TauCeti.Manifold.skewEndomorphism`), which is smooth because `Φ` is.
+(`ContinuousAlternatingMap.skewEndomorphism`), which is smooth because `Φ` is
+(`TauCeti.Manifold.contMDiff_skewEndomorphism`).
 
 ## Main results
 
@@ -80,8 +81,8 @@ the metric. The rough Laplacian of `Φ` is that of its skew endomorphism `K`
 * `TauCeti.SeibergWitten.abs_roughLaplacian_apply_self_sub_le_of_add_hodgeStar_eq_sub_norm_sq`:
   the curvature term of the metric is of order zero in `Φ`.
 * `TauCeti.SeibergWitten.neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq`: the
-  Hermitian part of `Φ` is bounded below wherever the barrier terms dominate at its minimizing
-  unit vectors.
+  Hermitian part of `Φ` is bounded below by `-C` on all of `M`, provided the barrier terms
+  dominate at every global minimizing unit vector with value below `-C`.
 
 ## References
 
@@ -277,7 +278,7 @@ theorem abs_roughLaplacian_apply_self_sub_le_of_add_hodgeStar_eq_sub_norm_sq
 boundaryless, and assume the hypotheses of
 `TauCeti.SeibergWitten.abs_roughLaplacian_apply_self_sub_le_of_add_hodgeStar_eq_sub_norm_sq` at
 every point, with `Φ = -f_L` everywhere. Let `K` be the skew endomorphism of `Φ`,
-`Φ(a, c) = ⟪K a, c⟫` (`TauCeti.Manifold.skewEndomorphism`), and bound `∇j` and `∇K` by
+`Φ(a, c) = ⟪K a, c⟫` (`ContinuousAlternatingMap.skewEndomorphism`), and bound `∇j` and `∇K` by
 `|(∇_a j) u| ≤ C_j |a| |u|` and `|(∇_a K) u| ≤ C_K |a| |u|`. Let `v ∈ T_x M` be a unit vector
 minimizing `Φ(w, j w)` over all unit tangent vectors `w` of `M`, with value below `-C`. Suppose
 that at every such `v` the barrier terms dominate the derivatives of `j` and the curvature of the
@@ -305,13 +306,13 @@ theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq [I.Boundar
         C_j * ‖a‖ * ‖u‖)
     (hK : ∀ x (a u : TangentSpace I x),
       ‖(leviCivitaConnection I M).hom (leviCivitaConnection I M)
-          (TauCeti.Manifold.skewEndomorphism Φ.val) x a u‖ ≤ C_K * ‖a‖ * ‖u‖)
+          (fun y ↦ (Φ.val y).skewEndomorphism) x a u‖ ≤ C_K * ‖a‖ * ‖u‖)
     (hΔ : ∀ x (v : TangentSpace I x), ‖v‖ = 1 →
       (∀ y (w : TangentSpace I y), ‖w‖ = 1 → Φ.val x ![v, j x v] ≤ Φ.val y ![w, j y w]) →
       Φ.val x ![v, j x v] < -C →
       ‖((leviCivitaConnection I M).hom (leviCivitaConnection I M)).roughLaplacian
             (leviCivitaConnection I M) j.toEndomorphism x‖ *
-          ‖TauCeti.Manifold.skewEndomorphism Φ.val x‖ +
+          ‖(Φ.val x).skewEndomorphism‖ +
         2 * finrank ℝ E * C_j * C_K + 16 * C_R * C_F <
       -(r / 2) * ‖α x‖ ^ 2 * Φ.val x ![v, j x v] + r * ‖cov α x v‖ ^ 2 +
         r * (⟪(leviCivitaConnection I M).hom cov (cov.covariantDBar J j α) x v v -
@@ -327,7 +328,7 @@ theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq [I.Boundar
           ![v, j x v])
     (x : M) (u : TangentSpace I x) : -C * ‖u‖ ^ 2 ≤ Φ.val x ![u, j x u] := by
   refine (isMetricCompatible_leviCivitaConnection I).forall_le_apply_vecCons_self_apply
-    (fun y a c ↦ (TauCeti.Manifold.inner_skewEndomorphism_apply Φ.val y a c).symm) Φ.contMDiff
+    (fun y a c ↦ ((Φ.val y).inner_skewEndomorphism_apply a c).symm) Φ.contMDiff
     j.toEndomorphism.contMDiff (TauCeti.Manifold.contMDiff_skewEndomorphism Φ.contMDiff)
     (fun y a c ↦ ?_) TauCeti.Manifold.exists_contMDiff_apply_eq_and_leviCivitaConnection_eq_zero
     (fun y v hv hmin hlt ↦ ?_) x u
@@ -341,20 +342,17 @@ theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq [I.Boundar
     rw [hv, one_pow, mul_one] at h
     have hlt' := hΔ y v hv hmin hlt
     -- The bounds on `∇j` and `∇K` are bounds on their operator norms; at the unit vector `v`
-    -- they are nonnegative.
-    have hCj : 0 ≤ C_j := by
-      have := hj y v v
-      rw [hv, mul_one, mul_one] at this
-      exact (norm_nonneg _).trans this
-    have hCK : 0 ≤ C_K := by
-      have := hK y v v
-      rw [hv, mul_one, mul_one] at this
-      exact (norm_nonneg _).trans this
-    refine lt_of_le_of_lt (add_le_add_right (mul_le_mul
-      (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_le_bound₂ _ hCj (hj y))
-        (by positivity))
-      (ContinuousLinearMap.opNorm_le_bound₂ _ hCK (hK y)) (ContinuousLinearMap.opNorm_nonneg _)
-      (by positivity)) _) ?_
-    linarith [(abs_le.1 h).1]
+    -- such a bound `N ≤ C |v| |v|` on a norm `N` shows `0 ≤ C`.
+    have hnn : ∀ {N C : ℝ}, 0 ≤ N → N ≤ C * ‖v‖ * ‖v‖ → 0 ≤ C := fun hN hNC ↦ by
+      rw [hv, mul_one, mul_one] at hNC
+      exact hN.trans hNC
+    have hj' := ContinuousLinearMap.opNorm_le_bound₂ _ (hnn (norm_nonneg _) (hj y v v)) (hj y)
+    have hK' := ContinuousLinearMap.opNorm_le_bound₂ _ (hnn (norm_nonneg _) (hK y v v)) (hK y)
+    calc _ ≤ ‖((leviCivitaConnection I M).hom (leviCivitaConnection I M)).roughLaplacian
+              (leviCivitaConnection I M) j.toEndomorphism y‖ *
+            ‖(Φ.val y).skewEndomorphism‖ + 2 * finrank ℝ E * C_j * C_K := by
+          gcongr
+          exact mul_nonneg (by positivity) ((ContinuousLinearMap.opNorm_nonneg _).trans hj')
+      _ < _ := by linarith [(abs_le.1 h).1]
 
 end TauCeti.SeibergWitten
