@@ -183,7 +183,7 @@ theorem twistedNorm_mul (τ : Monoid.End M) (m n : ℕ) (δ : M) :
           exact twistedNorm_add τ m (m * n) δ
       _ = twistedNorm τ m δ *
             (τ ^ m : Monoid.End M) (twistedNorm (τ ^ m : Monoid.End M) n (twistedNorm τ m δ)) := by
-          rw [ih, Monoid.End.coe_pow]
+          rw [ih, FunLike.coe_pow_eq_iterate]
       _ = twistedNorm (τ ^ m : Monoid.End M) (n + 1) (twistedNorm τ m δ) :=
           (twistedNorm_succ _ n _).symm
 

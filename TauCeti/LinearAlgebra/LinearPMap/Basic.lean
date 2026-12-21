@@ -151,7 +151,7 @@ theorem eq_of_le_of_smul_sub_surjective_of_injective {A B : E →ₗ.[R] E} {lam
 `A + T` with `T` read as a partial map on `⊤`. -/
 theorem vadd_eq_add_toPMap_top (T : E →ₛₗ[σ] F) (A : E →ₛₗ.[σ] F) :
     T +ᵥ A = A + T.toPMap ⊤ :=
-  ext (inf_top_eq _).symm fun _ _ _ ↦ by simp [add_apply, add_comm]
+  ext (inf_top_eq _).symm fun _ _ _ ↦ by simp [LinearPMap.add_apply, add_comm]
 
 section supSpanSingleton
 
@@ -227,9 +227,9 @@ theorem mem_graph_add_iff {M : Type*} [AddCommGroup M] [Module R M] (f g : E →
   simp only [← exists_apply_eq_iff_mem_graph]
   constructor
   · rintro ⟨hx, rfl⟩
-    exact ⟨_, _, ⟨hx.1, rfl⟩, ⟨hx.2, rfl⟩, (add_apply f g ⟨x, hx⟩).symm⟩
+    exact ⟨_, _, ⟨hx.1, rfl⟩, ⟨hx.2, rfl⟩, (LinearPMap.add_apply f g ⟨x, hx⟩).symm⟩
   · rintro ⟨_, _, ⟨hf, rfl⟩, ⟨hg, rfl⟩, rfl⟩
-    exact ⟨⟨hf, hg⟩, add_apply f g ⟨x, _⟩⟩
+    exact ⟨⟨hf, hg⟩, LinearPMap.add_apply f g ⟨x, _⟩⟩
 
 /-- An operator `D` anticommuting with `Γ`, in the sense that `(Γ x, -Γ y)` lies on the graph of
 `D` whenever `(x, y)` does, has `Γ`-invariant domain. -/

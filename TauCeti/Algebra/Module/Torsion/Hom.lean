@@ -35,7 +35,7 @@ instance instModuleIsTorsionFree {R A B : Type*} [Semiring R] [AddMonoid A] [Add
 numbers have unique division, since they are determined by their values. -/
 instance instHasUniqueDiv {A B : Type*} [AddMonoid A] [AddCommMonoid B] [HasUniqueDiv B] :
     HasUniqueDiv (A →+ B) :=
-  DFunLike.coe_injective.hasUniqueDiv (AddMonoidHom.coeFn A B)
+  FunLike.hasUniqueDiv
 
 end TauCeti.AddMonoidHom
 

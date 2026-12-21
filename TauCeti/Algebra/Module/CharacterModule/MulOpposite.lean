@@ -183,7 +183,7 @@ private theorem exists_comp_subtype_eq_id_of_section {n : ℕ} {L : Submodule A 
         rw [Finset.univ_sum_single]
         funext i
         simp [Φ, Pi.single_apply, smul_ite]
-      refine (AddMonoidHom.finsetSum_apply _ _ _).trans <|
+      refine (map_sum (AddMonoidHom.eval y) _ _).trans <|
         Eq.trans ?_ ((congrArg χ hΦ).trans (hχ _))
       rw [map_sum]
       rfl
@@ -199,7 +199,7 @@ private theorem exists_comp_subtype_eq_id_of_section {n : ℕ} {L : Submodule A 
       _ = ∑ j, σ (∑ i, op (r i j) • c i) (Pi.single j 1) := by
           simp_rw [hsum, map_sum]
           exact Finset.sum_comm.trans
-            (Finset.sum_congr rfl fun _ _ ↦ (AddMonoidHom.finsetSum_apply _ _ _).symm)
+            (Finset.sum_congr rfl fun _ _ ↦ (map_sum (AddMonoidHom.eval _) _ _).symm)
       _ = 0 := Finset.sum_eq_zero fun j _ ↦ by
           rw [hc, map_zero]
           rfl

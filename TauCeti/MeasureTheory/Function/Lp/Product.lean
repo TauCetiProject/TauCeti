@@ -276,8 +276,8 @@ one of its factors does. -/
 
 /-- The product of the indicator classes of `s` and `t` with values `c` and `d` is the indicator
 class of the rectangle `s ×ˢ t` with value `c * d`. -/
-theorem prodMul_indicatorConstLp {s : Set α} {t : Set β} (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
-    (ht : MeasurableSet t) (hνt : ν t ≠ ∞) (c d : A) :
+theorem prodMul_indicatorConstLp {s : Set α} {t : Set β} (hs : NullMeasurableSet s μ)
+    (hμs : μ s ≠ ∞) (ht : NullMeasurableSet t ν) (hνt : ν t ≠ ∞) (c d : A) :
     prodMul (indicatorConstLp p hs hμs c) (indicatorConstLp p ht hνt d) =
       indicatorConstLp p (hs.prod ht) (Measure.prod_prod_ne_top hμs hνt) (c * d) := by
   ext

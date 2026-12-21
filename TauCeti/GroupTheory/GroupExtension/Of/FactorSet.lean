@@ -798,7 +798,7 @@ that is multiplicative in each variable, both sides of the cocycle identity are 
 def ofBimultiplicative (β : G →* G →* M) (h : ∀ (g : G) (a : M), g • a = a) : FactorSet G M where
   toFun p := β p.1 p.2
   isMulCocycle₂' g k j := by
-    simp only [map_mul, MonoidHom.mul_apply, h, mul_comm, mul_left_comm]
+    simp only [map_mul, _root_.mul_apply, h, mul_comm, mul_left_comm]
   map_one_one' := by simp
 
 @[simp]

@@ -267,16 +267,16 @@ theorem AnalyticAt.meromorphicOrderAt_fun_sub_nonneg_iff {P F : 𝕜 → E} {x :
   · intro h
     by_contra! hp
     have hlt : meromorphicOrderAt (fun z ↦ -F z) x < meromorphicOrderAt P x := by
-      rw [← meromorphicOrderAt_fun_neg]
+      rw [meromorphicOrderAt_fun_neg]
       exact hp.trans_le hP.meromorphicOrderAt_nonneg
     rw [meromorphicOrderAt_add_eq_right_of_lt hP.meromorphicAt hlt,
-      ← meromorphicOrderAt_fun_neg] at h
+      meromorphicOrderAt_fun_neg] at h
     exact h.not_gt hp
   · intro h
     by_cases hF : MeromorphicAt F x
     · refine (le_min hP.meromorphicOrderAt_nonneg ?_).trans
         (meromorphicOrderAt_add hP.meromorphicAt hF.fun_neg)
-      rwa [← meromorphicOrderAt_fun_neg]
+      rwa [meromorphicOrderAt_fun_neg]
     · rw [meromorphicOrderAt_of_not_meromorphicAt fun hm ↦ hF ?_]
       convert hP.meromorphicAt.sub hm using 1
       funext z

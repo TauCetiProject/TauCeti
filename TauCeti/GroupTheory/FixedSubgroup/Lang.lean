@@ -166,7 +166,7 @@ theorem map_mul_inv_eq_self_iff_map_inv_mul_eq_self {G : Type*} [Group G]
     (F D : Monoid.End G) (h : Commute F D) (x : G) :
     F (D x * x⁻¹) = D x * x⁻¹ ↔ D (x⁻¹ * F x) = x⁻¹ * F x := by
   have hc : F (D x) = D (F x) := by
-    simpa only [coe_mul, Function.comp_apply] using DFunLike.congr_fun h.eq x
+    simpa only [FunLike.coe_mul_eq_comp, Function.comp_apply] using DFunLike.congr_fun h.eq x
   simp only [map_mul, map_inv, ← hc]
   exact TauCeti.inv_mul_eq_inv_mul_iff_mul_inv_eq_mul_inv.symm
 

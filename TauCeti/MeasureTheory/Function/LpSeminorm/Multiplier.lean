@@ -173,13 +173,13 @@ theorem eLpNorm_top_le_of_dense_of_eLpNorm_mul_le [SigmaFinite μ] [Fact (1 ≤ 
   have key (s : Set α) (hs : MeasurableSet s) (hμs : μ s < ∞) :
       AEStronglyMeasurable (s.indicator a) μ ∧
         eLpNorm (s.indicator a) p μ ≤ C * μ s ^ (1 / p.toReal) := by
-    set g := indicatorConstLp p hs hμs.ne (1 : 𝕜)
+    set g := indicatorConstLp p hs.nullMeasurableSet hμs.ne (1 : 𝕜)
     obtain ⟨f, hfD, hfg⟩ := mem_closure_iff_seq_limit.1 (hD.closure_eq ▸ Set.mem_univ g)
     obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_eLpNorm hp
       ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' f g).1 hfg)).exists_seq_tendsto_ae
     have hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ (a * ⇑(f (ns n))) x) atTop (𝓝 (s.indicator a x)) := by
-      filter_upwards [hae, indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs.ne)
-        (c := (1 : 𝕜))] with x hx hgx
+      filter_upwards [hae, indicatorConstLp_coeFn (p := p) (hs := hs.nullMeasurableSet)
+        (hμs := hμs.ne) (c := (1 : 𝕜))] with x hx hgx
       have hax : s.indicator a x = a x * g x := by
         rw [hgx]
         by_cases hxs : x ∈ s <;> simp [hxs]

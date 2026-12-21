@@ -101,7 +101,7 @@ theorem torsionByZModLinearMap_add (f g : A →+ B) (n : ℕ)
     (f + g).torsionByZModLinearMap n =
       f.torsionByZModLinearMap n + g.torsionByZModLinearMap n := by
   ext x
-  rw [coe_torsionByZModLinearMap_apply, AddMonoidHom.add_apply, LinearMap.add_apply,
+  rw [coe_torsionByZModLinearMap_apply, add_apply, LinearMap.add_apply,
     AddSubgroup.coe_add, coe_torsionByZModLinearMap_apply, coe_torsionByZModLinearMap_apply]
 
 /-- Restriction to `n`-torsion preserves negation of additive homomorphisms. -/
@@ -111,7 +111,7 @@ theorem torsionByZModLinearMap_neg (f : A →+ B) (n : ℕ)
     [Module (ZMod n) (AddSubgroup.torsionBy B (n : ℤ))] :
     (-f).torsionByZModLinearMap n = -(f.torsionByZModLinearMap n) := by
   ext x
-  rw [coe_torsionByZModLinearMap_apply, AddMonoidHom.neg_apply, LinearMap.neg_apply,
+  rw [coe_torsionByZModLinearMap_apply, neg_apply, LinearMap.neg_apply,
     AddSubgroup.coe_neg, coe_torsionByZModLinearMap_apply]
 
 /-- If `f : A →+ B` is injective, then its `ZMod n`-linear restriction to `n`-torsion is

@@ -458,11 +458,11 @@ integrating over that set: `∫ 𝟙_s • f = ∫_s f`. -/
 theorem integral_indicatorConstLp_one_smul {α 𝕜 E : Type*} [MeasurableSpace α]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedRing 𝕜] [Module 𝕜 E] {μ : Measure α}
     {p : ℝ≥0∞} {f : α → E} {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) :
-    ∫ x, indicatorConstLp p hs hμs (1 : 𝕜) x • f x ∂μ = ∫ x in s, f x ∂μ := by
+    ∫ x, indicatorConstLp p hs.nullMeasurableSet hμs (1 : 𝕜) x • f x ∂μ = ∫ x in s, f x ∂μ := by
   rw [← integral_indicator_one_smul (𝕜 := 𝕜) hs]
   refine integral_congr_ae ?_
-  filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := (1 : 𝕜))]
-    with x hx
+  filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hs.nullMeasurableSet) (hμs := hμs)
+    (c := (1 : 𝕜))] with x hx
   rw [hx]
 
 /-- If `h` vanishes off `B` and has integral zero, its pairing with `φ` only sees `φ - c` on `B`,

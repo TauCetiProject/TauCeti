@@ -45,7 +45,7 @@ theorem isCyclicVector_iff : IsCyclicVector R D n v ↔
 theorem isCyclicVector_iff_iterate : IsCyclicVector R D n v ↔
     LinearIndependent R (fun i : Fin n ↦ (⇑D)^[i] v) ∧
       Submodule.span R (Set.range fun i : Fin n ↦ (⇑D)^[i] v) = ⊤ := by
-  simp only [isCyclicVector_iff, AddMonoid.End.coe_pow]
+  simp only [isCyclicVector_iff, FunLike.coe_pow_eq_iterate]
 
 /-- A vector whose first `n` iterates form a basis is cyclic of rank `n`. -/
 theorem IsCyclicVector.of_basis (b : Basis (Fin n) R M) (hb : ∀ i, b i = (D ^ (i : ℕ)) v) :
@@ -71,7 +71,7 @@ theorem IsCyclicVector.coe_basis (h : IsCyclicVector R D n v) :
 /-- The `i`-th cyclic basis vector is the `i`-th iterate of the endomorphism on `v`. -/
 theorem IsCyclicVector.basis_apply (h : IsCyclicVector R D n v) (i : Fin n) :
     h.basis i = (D^[i.val]) v := by
-  simpa only [AddMonoid.End.coe_pow] using congrFun h.coe_basis i
+  simpa only [FunLike.coe_pow_eq_iterate] using congrFun h.coe_basis i
 
 /-- Summing the iterates of a cyclic vector with the cyclic coordinates of `x` recovers `x`. -/
 theorem IsCyclicVector.sum_repr_iterate (h : IsCyclicVector R D n v) (x : M) :
@@ -81,7 +81,7 @@ theorem IsCyclicVector.sum_repr_iterate (h : IsCyclicVector R D n v) (x : M) :
 /-- The basis given by a cyclic vector consists of the function iterates `(⇑D)^[i] v`. -/
 theorem IsCyclicVector.coe_basis_eq_iterate (h : IsCyclicVector R D n v) :
     ⇑h.basis = fun i : Fin n ↦ (⇑D)^[i] v := by
-  simp only [h.coe_basis, AddMonoid.End.coe_pow]
+  simp only [h.coe_basis, FunLike.coe_pow_eq_iterate]
 
 section Field
 

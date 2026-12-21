@@ -221,8 +221,9 @@ instance sigmaUniv [∀ i, CWComplex (univ : Set (X i))] :
     closed' A _ hA := S.closed' A (by simp) hA
     union' := by simpa using S.union' }
 
-omit C [∀ i, CWComplex (C i)] in
 section
+
+omit C [∀ i, CWComplex (C i)]
 
 variable [∀ i, CWComplex (univ : Set (X i))]
 

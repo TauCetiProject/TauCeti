@@ -161,7 +161,7 @@ theorem eq_zero_of_mulSub_pow_eq_zero_of_antidiagonal_tail
 @[simp]
 theorem residue_iterate_mulSub_deltaTerm (k j : ℕ) (A : ℤ → M) :
     residue (mulSub^[k] (deltaTerm j A)) = if k = j then A else 0 := by
-  simp only [← AddMonoid.End.coe_pow]
+  simp only [← FunLike.coe_pow_eq_iterate]
   induction k generalizing j with
   | zero =>
     cases j <;> simp
@@ -203,7 +203,7 @@ theorem eq_sum_deltaTerm {c : FormalDistribution M} {N : ℕ}
 theorem residue_mulSub_pow_sum_deltaTerm (N k : ℕ) (A : ℕ → ℤ → M) (hk : k < N) :
     residue ((mulSub ^ k) (∑ j ∈ Finset.range N, deltaTerm j (A j))) = A k := by
   rw [map_sum, map_sum]
-  simp only [AddMonoid.End.coe_pow, residue_iterate_mulSub_deltaTerm]
+  simp only [FunLike.coe_pow_eq_iterate, residue_iterate_mulSub_deltaTerm]
   simp only [Finset.sum_ite_eq, Finset.mem_range, hk, ite_true]
 
 /-- **Uniqueness of delta expansion.** Two finite delta expansions agree exactly when all
@@ -231,7 +231,7 @@ theorem mulSub_pow_apply (N : ℕ) (c : FormalDistribution M) (m n : ℤ) :
   induction N generalizing m n with
   | zero => simp
   | succ N ih =>
-    rw [pow_succ', AddMonoid.End.coe_mul, Function.comp_apply, mulSub_apply, ih, ih,
+    rw [pow_succ', FunLike.coe_mul_eq_comp, Function.comp_apply, mulSub_apply, ih, ih,
       Finset.sum_antidiagonal_choose_succ_nsmul
         (fun i j ↦ (-1 : ℤ) ^ j • c (m + i) (n + j)) N]
     have h₁ : ∀ ij ∈ Finset.HasAntidiagonal.antidiagonal N, N.choose ij.1 • (-1 : ℤ) ^ (ij.2 + 1) •
@@ -258,7 +258,7 @@ theorem mulSub_pow_comp {M' : Type*} [AddCommGroup M'] (φ : M →+ M')
   induction N generalizing m n with
   | zero => rfl
   | succ N ih =>
-    rw [pow_succ', pow_succ', AddMonoid.End.coe_mul, AddMonoid.End.coe_mul,
+    rw [pow_succ', pow_succ', FunLike.coe_mul_eq_comp, FunLike.coe_mul_eq_comp,
       Function.comp_apply, Function.comp_apply, mulSub_apply, mulSub_apply, ih, ih, map_sub]
 
 /-- Reindex a binomial `(z - w)^N` sum over `antidiagonal N` to `Finset.range (N + 1)` by the

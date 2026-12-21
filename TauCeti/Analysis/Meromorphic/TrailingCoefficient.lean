@@ -106,7 +106,7 @@ theorem _root_.AnalyticAt.meromorphicTrailingCoeffAt_fun_sub_of_neg {P F : 𝕜 
     (hP : AnalyticAt 𝕜 P x) (hF : meromorphicOrderAt F x < 0) :
     meromorphicTrailingCoeffAt (fun z ↦ P z - F z) x = -meromorphicTrailingCoeffAt F x := by
   have hlt : meromorphicOrderAt (fun z ↦ -F z) x < meromorphicOrderAt P x := by
-    rw [← meromorphicOrderAt_fun_neg]
+    rw [meromorphicOrderAt_fun_neg]
     exact hF.trans_le hP.meromorphicOrderAt_nonneg
   simpa only [meromorphicTrailingCoeffAt_fun_neg, sub_eq_add_neg, add_comm (P _)] using
     hP.meromorphicAt.meromorphicTrailingCoeffAt_fun_add_eq_left_of_lt hlt

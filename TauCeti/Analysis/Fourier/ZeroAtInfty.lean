@@ -130,7 +130,7 @@ theorem norm_fourierL1ToC0 [CompleteSpace E] [Nontrivial E] : ‖fourierL1ToC0 V
   have hs : MeasurableSet s := Metric.isOpen_ball.measurableSet
   have hμs : volume s ≠ ⊤ := measure_ball_lt_top.ne
   have hμs₀ : volume s ≠ 0 := (Metric.measure_ball_pos volume 0 one_pos).ne'
-  set f : Lp E 1 (volume : Measure V) := indicatorConstLp 1 hs hμs e
+  set f : Lp E 1 (volume : Measure V) := indicatorConstLp 1 hs.nullMeasurableSet hμs e
   have hf : ‖f‖ = ‖e‖ * volume.real s := by
     simp [f, norm_indicatorConstLp one_ne_zero ENNReal.one_ne_top]
   have hpos : 0 < ‖f‖ := by

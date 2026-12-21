@@ -120,7 +120,7 @@ theorem forall_eq_zero_and_exists_eq_of_bijective_of_addEquiv {X Y X₀ Y₀ Z :
   refine ⟨fun y hy => ?_, fun ψ => ?_⟩
   · have hα0 : α (eY.symm y) = α 0 := by
       ext x
-      rw [← h, eY.apply_symm_apply, map_zero, AddMonoidHom.zero_apply]
+      rw [← h, eY.apply_symm_apply, map_zero, zero_apply]
       exact hy _
     rw [← eY.apply_symm_apply y, hα.1 hα0, map_zero]
   · obtain ⟨y, hy⟩ := hα.2 (ψ.comp eX.toAddMonoidHom)
@@ -153,14 +153,14 @@ each element and its inverse. -/
 takes the same value at each element and its negative. -/]
 theorem MonoidHom.inv_eq_self_iff_forall_apply_inv_eq {G H : Type*} [Group G] [CommGroup H]
     (f : G →* H) : f⁻¹ = f ↔ ∀ x, f x⁻¹ = f x := by
-  simp only [MonoidHom.ext_iff, MonoidHom.inv_apply, map_inv]
+  simp only [MonoidHom.ext_iff, inv_apply, map_inv]
 
 /-- Homomorphisms into a torsion-free commutative monoid form a torsion-free monoid. -/
 @[to_additive /-- Homomorphisms into a torsion-free commutative additive monoid form a torsion-free
 additive monoid. -/]
 instance MonoidHom.instIsMulTorsionFree {M N : Type*} [MulOneClass M] [CommMonoid N]
     [IsMulTorsionFree N] : IsMulTorsionFree (M →* N) :=
-  DFunLike.coe_injective.isMulTorsionFree (MonoidHom.coeFn M N)
+  FunLike.isMulTorsionFree
 
 namespace AddMonoidHom
 
