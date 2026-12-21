@@ -45,6 +45,8 @@ need no structure beyond continuity of the action.
 
 * `TauCeti.MulAction.isOpen_principalPoints`: the principal points form an open set.
 * `TauCeti.MulAction.smul_mem_principalPoints_iff`: it is invariant under the action.
+* `TauCeti.MulAction.mk_mem_image_principalPoints_iff`: an orbit is principal exactly when its
+  points are.
 * `TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected`: on a preconnected set of
   principal points all stabilizers are conjugate.
 
@@ -105,6 +107,16 @@ theorem smul_mem_principalPoints_iff [ContinuousConstSMul G M] (g : G) {x : M} :
   refine ⟨g * h * g⁻¹, ?_⟩
   rw [mul_smul, mul_smul, stabilizer_smul_eq_stabilizer_map_conj g, hh,
     ← stabilizer_smul_eq_stabilizer_map_conj]
+
+/-- **Principal orbits.** For an action by homeomorphisms, the orbit of `x` is the orbit of a
+principal point exactly when `x` itself is a principal point. -/
+theorem mk_mem_image_principalPoints_iff [ContinuousConstSMul G M] {x : M} :
+    Quotient.mk (orbitRel G M) x ∈ Quotient.mk (orbitRel G M) '' principalPoints G M ↔
+      x ∈ principalPoints G M := by
+  refine ⟨?_, fun hx ↦ mem_image_of_mem _ hx⟩
+  rintro ⟨y, hy, hyx⟩
+  obtain ⟨g, rfl⟩ := orbitRel_apply.1 (Quotient.exact hyx)
+  exact (smul_mem_principalPoints_iff g).1 hy
 
 /-- **The orbit type is constant on connected sets of principal points.** If `s` is a preconnected
 set of principal points, then any two points `x, y ∈ s` have conjugate stabilizers: some

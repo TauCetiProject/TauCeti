@@ -28,6 +28,9 @@ On an open subset of the affine space itself, applying `TauCeti.isPreconnected_c
 to the open subtype shows that removing a set relatively closed and discrete in `U` from a
 preconnected open set `U` keeps it preconnected
 (`IsPreconnected.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank`), without manifold machinery.
+Likewise an open ball about the origin with a linear subspace of codimension greater than one
+removed is path connected, the local form of Mathlib's `isPathConnected_compl_of_one_lt_codim`
+(`Submodule.isPathConnected_ball_zero_sdiff_of_one_lt_codim`).
 
 In any real seminormed space, the `δ`-thickening of a preconnected set is again preconnected
 (`IsPreconnected.thickening`), because `thickening δ s = s + ball 0 δ` is the continuous sum image
@@ -39,6 +42,8 @@ of the product of two preconnected sets.
   connected.
 * `TauCeti.isPathConnected_ball_sdiff_singleton`, `TauCeti.isConnected_ball_sdiff_singleton`: a
   punctured open ball is path connected, hence connected.
+* `Submodule.isPathConnected_ball_zero_sdiff_of_one_lt_codim`: an open ball about the origin with a
+  subspace of codimension greater than one removed is path connected.
 * `TauCeti.isPreconnected_setOf_le_norm_sub_le`: closed annuli in real normed spaces of dimension
   at least two are preconnected.
 * `TauCeti.exists_mem_nhds_subset_isConnected_sdiff_singleton_of_mem_source`: every point in the
@@ -89,6 +94,39 @@ positive radius with its centre removed is connected. -/
 theorem isConnected_ball_sdiff_singleton (h : 1 < Module.rank ℝ E) (x : P) {r : ℝ}
     (hr : 0 < r) : IsConnected (ball x r \ {x}) :=
   (isPathConnected_ball_sdiff_singleton h x hr).isConnected
+
+/-- In a real seminormed space, an open ball about the origin with a subspace of codimension
+greater than one removed is path connected. -/
+theorem _root_.Submodule.isPathConnected_ball_zero_sdiff_of_one_lt_codim {F : Submodule ℝ E}
+    (hcodim : 1 < Module.rank ℝ (E ⧸ F)) {r : ℝ} (hr : 0 < r) :
+    IsPathConnected (ball (0 : E) r \ F) := by
+  -- The radial contraction `v ↦ (r / (1 + ‖v‖)) • v` maps the complement of `F` onto the ball
+  -- with `F` removed, since it rescales each vector by a positive factor.
+  have himage : (fun v : E ↦ (r / (1 + ‖v‖)) • v) '' (F : Set E)ᶜ = ball 0 r \ F := by
+    ext b
+    simp only [mem_image, mem_compl_iff, SetLike.mem_coe, mem_sdiff, mem_ball_zero_iff]
+    constructor
+    · rintro ⟨v, hv, rfl⟩
+      have hpos : 0 < 1 + ‖v‖ := by positivity
+      refine ⟨?_, fun h ↦ hv ?_⟩
+      · rw [norm_smul, Real.norm_of_nonneg (by positivity), div_mul_eq_mul_div,
+          div_lt_iff₀ hpos]
+        nlinarith [norm_nonneg v]
+      · exact (F.smul_mem_iff (by positivity : r / (1 + ‖v‖) ≠ 0)).1 h
+    · rintro ⟨hb, hbF⟩
+      have hrb : 0 < r - ‖b‖ := sub_pos.2 hb
+      refine ⟨(r - ‖b‖)⁻¹ • b, fun h ↦ hbF ?_, ?_⟩
+      · exact (F.smul_mem_iff (inv_ne_zero hrb.ne')).1 h
+      · have hnorm : 1 + ‖(r - ‖b‖)⁻¹ • b‖ = r / (r - ‖b‖) := by
+          rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hrb.le)]
+          field_simp
+          ring
+        rw [hnorm, div_div_cancel₀ hr.ne', smul_inv_smul₀ hrb.ne']
+  rw [← himage]
+  exact (isPathConnected_compl_of_one_lt_codim hcodim).image
+    ((continuous_const.div (continuous_const.add continuous_norm) fun v ↦
+      (by positivity : (0 : ℝ) < 1 + ‖v‖).ne').smul
+      continuous_id)
 
 /-- If `P` is an affine space over a real seminormed space of dimension greater than one, every
 point `x` in the source of a partial homeomorphism `φ : X → P` has arbitrarily small neighbourhoods
