@@ -196,21 +196,8 @@ theorem isClosed_lpSectionExternalProductBlock
     (hΓ'c : ∀ j l, ⟪c l, (ContinuousLinearMap.id 𝕜 (LpSection 𝕜 G₀ W₀ 2 ν)).withLpProdMap 2
       (-ContinuousLinearMap.id 𝕜 (LpSection 𝕜 G₁ W₁ 2 ν)) (c j)⟫_𝕜 ≠ 0 → mu l = -mu j) :
     (b.lpSectionExternalProductBlock c lam mu).IsClosed := by
-  have h : ((b.lpSectionExternalProductBlock c lam mu).graph : Set _) =
-      (fun p : WithLp 2
-            (LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₀) (ExternalTensor 𝕜 V₀ W₀) 2 (μ.prod ν) ×
-              LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₁) (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν)) ×
-          WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₀) (ExternalTensor 𝕜 V₁ W₀) 2 (μ.prod ν) ×
-            LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₁) (ExternalTensor 𝕜 V₀ W₁) 2 (μ.prod ν)) ↦
-        (WithLp.toLp 2 (completedTensorProdEquiv.symm p.1.fst,
-            completedTensorProdEquiv.symm p.1.snd),
-          WithLp.toLp 2 (completedTensorProdEquiv.symm p.2.fst,
-            completedTensorProdEquiv.symm p.2.snd))) ⁻¹'
-        (b.externalProductBlock c lam mu).graph := by
-    ext p
-    exact mem_graph_lpSectionExternalProductBlock_iff
-  rw [LinearPMap.IsClosed, h]
-  exact (isClosed_externalProductBlock hΓb hΓ'c).preimage (by fun_prop)
+  rw [lpSectionExternalProductBlock_eq_arrowCongr, isClosed_arrowCongr_iff]
+  exact isClosed_externalProductBlock hΓb hΓ'c
 
 /-- **The adjoint of the external product block on `L²` sections** is the adjoint of the abstract
 external product block, read on the `L²` sections through the same four unitaries

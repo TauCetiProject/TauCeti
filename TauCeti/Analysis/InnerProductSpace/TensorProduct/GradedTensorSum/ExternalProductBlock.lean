@@ -179,28 +179,18 @@ theorem dense_externalProductBlock_domain
     ((dense_conj_domain_iff (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).toContinuousLinearEquiv).2
       (dense_gradedTensorSum_domain b c lam mu _))
 
-/-- **The external product block is closed.** By
-`HilbertBasis.mem_graph_externalProductBlock_iff`, its graph is the preimage of the graph of the
-self-adjoint, hence closed, graded tensor sum `D` under the continuous map
-`(x, y) ↦ (e⁻¹ (x, 0), e⁻¹ (0, y))`. -/
+/-- **The external product block is closed**, as the even-to-odd block of the self-adjoint, hence
+closed, split graded tensor sum (`LinearPMap.isClosed_evenToOddBlock`). -/
 theorem isClosed_externalProductBlock [CompleteSpace V₀] [CompleteSpace V₁]
     (hΓb : ∀ i k, ⟪b k, (ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
       (-ContinuousLinearMap.id 𝕜 V₁) (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
     (hΓ'c : ∀ j l, ⟪c l, (ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2
       (-ContinuousLinearMap.id 𝕜 W₁) (c j)⟫_𝕜 ≠ 0 → mu l = -mu j) :
-    (b.externalProductBlock c lam mu).IsClosed := by
-  have h : ((b.externalProductBlock c lam mu).graph : Set _) =
-      (fun p : WithLp 2 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁)) ×
-          WithLp 2 (Completion (V₁ ⊗[𝕜] W₀) × Completion (V₀ ⊗[𝕜] W₁)) ↦
-        ((evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).symm (WithLp.toLp 2 (p.1, 0)),
-          (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).symm (WithLp.toLp 2 (0, p.2)))) ⁻¹'
-        (b.gradedTensorSum c lam mu ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
-          (-ContinuousLinearMap.id 𝕜 V₁))).graph := by
-    ext p
-    exact mem_graph_externalProductBlock_iff hΓb hΓ'c
-  rw [LinearPMap.IsClosed, h]
-  exact (isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
-    ContinuousLinearMap.withLpProdMap_id_neg_mul_self hΓb).isClosed.preimage (by fun_prop)
+    (b.externalProductBlock c lam mu).IsClosed :=
+  isClosed_evenToOddBlock (withLpProdMap_id_neg_mem_graph_conj_gradedTensorSum hΓb hΓ'c)
+    ((isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
+      ContinuousLinearMap.withLpProdMap_id_neg_mul_self hΓb).isClosed.conj
+        (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).toContinuousLinearEquiv)
 
 /-- **The graded tensor sum is the Hermitian dilation of the external product block.** Let the
 gradings `Γ = 1 ⊕ -1` only pair basis vectors `b i`, `b k` (and `c j`, `c l`) with opposite

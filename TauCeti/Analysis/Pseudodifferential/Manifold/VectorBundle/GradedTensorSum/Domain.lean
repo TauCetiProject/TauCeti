@@ -35,15 +35,17 @@ read with product charts, and is bounded there: there is a continuous linear map
 
 `T : H^r(M × N; E ⊠ E₂) × H^r(M × N; F ⊠ F₂) → L²(F ⊠ E₂) ⊕ L²(E ⊠ F₂)`
 
-with `K (x, y) = T (x, y)` for the classes `(x, y)` in `L²` of every pair of Sobolev sections
-(`TauCeti.exists_continuousLinearMap_toLp_mem_graph_lpSectionExternalProductBlock`). Its entries are
-the amplifications `P ⊗ 1`, `1 ⊗ Q`, `1 ⊗ Q'` and `P' ⊗ 1` from `H^r(M × N)` to `L²(M × N)`
-(`TauCeti.exists_continuousLinearMap_toLp_eq_apply_tmul`,
+with `K (x, y) = T (x, y)` for the classes `(x, y)` in `L²` of every pair of Sobolev sections, and
+with `T` the block `[[P ⊗ 1, -(1 ⊗ Q')], [1 ⊗ Q, P' ⊗ 1]]` on pure tensors of smooth sections
+(`TauCeti.exists_continuousLinearMap_sectionChartSobolevToLpSection_mem_graph_lpSectionExternalProductBlock`).
+Its entries are the amplifications `P ⊗ 1`, `1 ⊗ Q`, `1 ⊗ Q'` and `P' ⊗ 1` from `H^r(M × N)` to
+`L²(M × N)` (`TauCeti.exists_continuousLinearMap_toLp_eq_apply_tmul`,
 `TauCeti.exists_continuousLinearMap_toLp_eq_tmul_apply`). More generally, `K` acts on the image of
 `H^r(M × N; E ⊠ E₂)` by any pair of continuous linear maps from `H^r` into `L²` that send every pure
 tensor `u ⊠ u'` of smooth sections to `(P u ⊠ u', u ⊠ Q u')`
-(`TauCeti.toLp_inl_mem_graph_lpSectionExternalProductBlock`), and likewise on the image of
-`H^r(M × N; F ⊠ F₂)` (`TauCeti.toLp_inr_mem_graph_lpSectionExternalProductBlock`).
+(`TauCeti.sectionChartSobolevToLpSection_inl_mem_graph_lpSectionExternalProductBlock`), and likewise
+on the image of `H^r(M × N; F ⊠ F₂)`
+(`TauCeti.sectionChartSobolevToLpSection_inr_mem_graph_lpSectionExternalProductBlock`).
 
 For operators of order `1` this is the inclusion of `H¹(M × N)` in the graph domain of the
 even-to-odd block `D⁺` of Atiyah and Singer, with `D⁺` equal on `H¹(M × N)` to the bounded block of
@@ -261,7 +263,7 @@ let `r ≥ 0`. If continuous linear maps `A : H^r(M × N; E ⊠ E₂) → L²(F 
 `C : H^r(M × N; E ⊠ E₂) → L²(E ⊠ F₂)` send every pure tensor `u ⊠ u'` of smooth sections to the
 classes of `P u ⊠ u'` and `u ⊠ Q u'`, then for every `x` in `H^r(M × N; E ⊠ E₂)`, with class
 `[x]` in `L²`, `K ([x], 0) = (A x, C x)`. -/
-theorem toLp_inl_mem_graph_lpSectionExternalProductBlock
+theorem sectionChartSobolevToLpSection_inl_mem_graph_lpSectionExternalProductBlock
     [∀ x, FiniteDimensional ℂ (E x)] [∀ x, FiniteDimensional ℂ (F x)]
     [∀ y, FiniteDimensional ℂ (E₂ y)] [∀ y, FiniteDimensional ℂ (F₂ y)]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
@@ -314,13 +316,13 @@ theorem toLp_inl_mem_graph_lpSectionExternalProductBlock
   exact prodTmul_toLp_inl_mem_graph_lpSectionExternalProductBlock hv hw hP hP' hPP' hQ hQ' hQQ' u u'
 
 /-- **`H^r(M × N; F ⊠ F₂)` lies in the domain of the external product block.** In the setting of
-`TauCeti.toLp_inl_mem_graph_lpSectionExternalProductBlock`, read the sections of `F ⊠ F₂` with chart
-and frame data of `M × N` whose cutoffs add up to `1` and whose frame cutoffs are `1` over them, and
-let `r ≥ 0`. If continuous linear maps `B : H^r(M × N; F ⊠ F₂) → L²(F ⊠ E₂)` and
-`D : H^r(M × N; F ⊠ F₂) → L²(E ⊠ F₂)` send every pure tensor `u ⊠ u'` of smooth sections to the
-classes of `u ⊠ Q' u'` and `P' u ⊠ u'`, then for every `y` in `H^r(M × N; F ⊠ F₂)`, with class
-`[y]` in `L²`, `K (0, [y]) = (-B y, D y)`. -/
-theorem toLp_inr_mem_graph_lpSectionExternalProductBlock
+`TauCeti.sectionChartSobolevToLpSection_inl_mem_graph_lpSectionExternalProductBlock`, read the
+sections of `F ⊠ F₂` with chart and frame data of `M × N` whose cutoffs add up to `1` and whose
+frame cutoffs are `1` over them, and let `r ≥ 0`. If continuous linear maps
+`B : H^r(M × N; F ⊠ F₂) → L²(F ⊠ E₂)` and `D : H^r(M × N; F ⊠ F₂) → L²(E ⊠ F₂)` send every pure
+tensor `u ⊠ u'` of smooth sections to the classes of `u ⊠ Q' u'` and `P' u ⊠ u'`, then for every
+`y` in `H^r(M × N; F ⊠ F₂)`, with class `[y]` in `L²`, `K (0, [y]) = (-B y, D y)`. -/
+theorem sectionChartSobolevToLpSection_inr_mem_graph_lpSectionExternalProductBlock
     [∀ x, FiniteDimensional ℂ (E x)] [∀ x, FiniteDimensional ℂ (F x)]
     [∀ y, FiniteDimensional ℂ (E₂ y)] [∀ y, FiniteDimensional ℂ (F₂ y)]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
@@ -429,66 +431,9 @@ private theorem exists_continuousLinearMap_eq_prodTmul_apply_and_eq_prodTmul_app
   · rw [hC σ (u.externalTensorComplex (Q u')).prodEuclideanChartedSpace u u' hσ fun _ ↦ by simp,
       ContMDiffSection.toLp_eq_prodTmul u (Q u') _ fun _ ↦ by simp]
 
-omit hv hw in
-include hμ hν in
-/-- The amplifications `1 ⊗ Q'` and `P' ⊗ 1` from `H^r(M × N; F ⊠ F₂)` to `L²`, on pure tensors. -/
-private theorem exists_continuousLinearMap_eq_prodTmul_apply_and_eq_prodTmul_apply_snd
-    [∀ x, FiniteDimensional ℂ (E x)] [∀ x, FiniteDimensional ℂ (F x)]
-    [∀ y, FiniteDimensional ℂ (E₂ y)] [∀ y, FiniteDimensional ℂ (F₂ y)]
-    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m₂) {r : ℝ} (hm₀ : 0 ≤ m) (hmr : m ≤ r)
-    (hm₂₀ : 0 ≤ m₂) (hm₂r : m₂ ≤ r) (hψ₁ : ∀ p, ∑ k, (c₁ k).cutoffPullback (hc₁ k) (ψ₁ k) 1 p = 1)
-    (hρψ₁ : ∀ k, ∀ z ∈ tsupport (ψ₁ k), ρ₁ k ((c₁ k).symm z) = 1) :
-    letI : ∀ p, Module ℝ (ExternalTensor ℂ F F₂ p) := fun _ ↦ NormedSpace.toModule
-    haveI : VectorBundle ℝ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂) :=
-      VectorBundle.restrictScalars ℝ ℂ _ _
-    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂)
-        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-    ∃ (B : sectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ r →L[ℂ]
-        LpSection ℂ (ProjectiveTensor ℂ W V₂) (ExternalTensor ℂ F E₂) 2 (μ.prod ν))
-      (D : sectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ r →L[ℂ]
-        LpSection ℂ (ProjectiveTensor ℂ V W₂) (ExternalTensor ℂ E F₂) 2 (μ.prod ν)),
-      ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ W W₂,
-          ExternalTensor ℂ F F₂⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
-          (u' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯),
-        (∀ p, σ p = (u p.1 ⊗ₜ[ℂ] u' p.2 : ExternalTensor ℂ F F₂ p)) →
-        B (toSectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ r σ) =
-          LpSection.prodTmul (ContMDiffSection.toLp 2 μ u) (ContMDiffSection.toLp 2 ν (Q' u')) ∧
-        D (toSectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ r σ) =
-          LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P' u)) (ContMDiffSection.toLp 2 ν u') := by
-  let : ∀ p, Module ℝ (ExternalTensor ℂ F F₂ p) := fun _ ↦ NormedSpace.toModule
-  let : VectorBundle ℝ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂)
-      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  let : ∀ p, Module ℝ (ExternalTensor ℂ F E₂ p) := fun _ ↦ NormedSpace.toModule
-  let : VectorBundle ℝ (ProjectiveTensor ℂ W V₂) (ExternalTensor ℂ F E₂) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W V₂) (ExternalTensor ℂ F E₂)
-      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  let : ∀ p, Module ℝ (ExternalTensor ℂ E F₂ p) := fun _ ↦ NormedSpace.toModule
-  let : VectorBundle ℝ (ProjectiveTensor ℂ V W₂) (ExternalTensor ℂ E F₂) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V W₂) (ExternalTensor ℂ E F₂)
-      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n₂) (M := M) (N := N) ∞
-  obtain ⟨B, hB⟩ := exists_continuousLinearMap_toLp_eq_tmul_apply (hc₀ := hc₁) (ψ₀ := ψ₁)
-    (T₀ := T₁) (ρ₀ := ρ₁) (hρ₀ := hρ₁) (b₀ := b₁) (E₀ := F) hμ hν hm₂₀ hm₂r hQ' hψ₁ hρψ₁
-  obtain ⟨D, hD⟩ := exists_continuousLinearMap_toLp_eq_apply_tmul (hc₀ := hc₁) (ψ₀ := ψ₁)
-    (T₀ := T₁) (ρ₀ := ρ₁) (hρ₀ := hρ₁) (b₀ := b₁) (F₀ := F₂) hμ hν hm₀ hmr hP' hψ₁ hρψ₁
-  refine ⟨B, D, fun σ u u' hσ ↦ ⟨?_, ?_⟩⟩
-  · rw [hB σ (u.externalTensorComplex (Q' u')).prodEuclideanChartedSpace u u' hσ fun _ ↦ by simp,
-      ContMDiffSection.toLp_eq_prodTmul u (Q' u') _ fun _ ↦ by simp]
-  · rw [hD σ ((P' u).externalTensorComplex u').prodEuclideanChartedSpace u u' hσ fun _ ↦ by simp,
-      ContMDiffSection.toLp_eq_prodTmul (P' u) u' _ fun _ ↦ by simp]
-
 /-- `H^r(M × N; E ⊠ E₂) × 0` lies in the domain of the external product block, on which it acts by a
-continuous linear map. -/
-private theorem exists_continuousLinearMap_toLp_inl_mem_graph_lpSectionExternalProductBlock
+continuous linear map, equal to `(P ⊗ 1, 1 ⊗ Q)` on pure tensors of smooth sections. -/
+private theorem exists_continuousLinearMap_sectionChartSobolevToLpSection_inl_mem_graph
     [∀ x, FiniteDimensional ℂ (E x)] [∀ x, FiniteDimensional ℂ (F x)]
     [∀ y, FiniteDimensional ℂ (E₂ y)] [∀ y, FiniteDimensional ℂ (F₂ y)]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
@@ -511,18 +456,28 @@ private theorem exists_continuousLinearMap_toLp_inl_mem_graph_lpSectionExternalP
     ∃ T : sectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r →L[ℂ]
       WithLp 2 (LpSection ℂ (ProjectiveTensor ℂ W V₂) (ExternalTensor ℂ F E₂) 2 (μ.prod ν) ×
         LpSection ℂ (ProjectiveTensor ℂ V W₂) (ExternalTensor ℂ E F₂) 2 (μ.prod ν)),
-      ∀ x, (WithLp.toLp 2
+      (∀ x, (WithLp.toLp 2
           (sectionChartSobolevToLpSection (μ.prod ν) hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ (hμ.prod hν) hψ₀ hρψ₀
-            (hm.trans hmr) x, 0), T x) ∈ (v.lpSectionExternalProductBlock w lam mu).graph := by
+            (hm.trans hmr) x, 0), T x) ∈ (v.lpSectionExternalProductBlock w lam mu).graph) ∧
+      ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V V₂,
+          ExternalTensor ℂ E E₂⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+          (u' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯),
+        (∀ p, σ p = (u p.1 ⊗ₜ[ℂ] u' p.2 : ExternalTensor ℂ E E₂ p)) →
+        T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) = WithLp.toLp 2
+          (LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P u)) (ContMDiffSection.toLp 2 ν u'),
+            LpSection.prodTmul (ContMDiffSection.toLp 2 μ u)
+              (ContMDiffSection.toLp 2 ν (Q u'))) := by
   obtain ⟨A, C, hAC⟩ := exists_continuousLinearMap_eq_prodTmul_apply_and_eq_prodTmul_apply
     (hμ := hμ) (hν := hν) (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀) hP hQ hm hmr hm₂ hm₂r hψ₀ hρψ₀
-  exact ⟨(WithLp.prodContinuousLinearEquiv 2 ℂ _ _).symm.toContinuousLinearMap ∘L A.prod C,
-    toLp_inl_mem_graph_lpSectionExternalProductBlock hv hw hP hP' hPP' hQ hQ' hQQ' (hm.trans hmr)
-      hψ₀ hρψ₀ A C hAC⟩
+  refine ⟨(WithLp.prodContinuousLinearEquiv 2 ℂ _ _).symm.toContinuousLinearMap ∘L A.prod C,
+    sectionChartSobolevToLpSection_inl_mem_graph_lpSectionExternalProductBlock hv hw hP hP' hPP'
+      hQ hQ' hQQ' (hm.trans hmr) hψ₀ hρψ₀ A C hAC, fun σ u u' hσ ↦ ?_⟩
+  obtain ⟨hA, hC⟩ := hAC σ u u' hσ
+  simp [hA, hC]
 
 /-- `0 × H^r(M × N; F ⊠ F₂)` lies in the domain of the external product block, on which it acts by a
-continuous linear map. -/
-private theorem exists_continuousLinearMap_toLp_inr_mem_graph_lpSectionExternalProductBlock
+continuous linear map, equal to `(-(1 ⊗ Q'), P' ⊗ 1)` on pure tensors of smooth sections. -/
+private theorem exists_continuousLinearMap_sectionChartSobolevToLpSection_inr_mem_graph
     [∀ x, FiniteDimensional ℂ (E x)] [∀ x, FiniteDimensional ℂ (F x)]
     [∀ y, FiniteDimensional ℂ (E₂ y)] [∀ y, FiniteDimensional ℂ (F₂ y)]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
@@ -545,14 +500,27 @@ private theorem exists_continuousLinearMap_toLp_inr_mem_graph_lpSectionExternalP
     ∃ T : sectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ r →L[ℂ]
       WithLp 2 (LpSection ℂ (ProjectiveTensor ℂ W V₂) (ExternalTensor ℂ F E₂) 2 (μ.prod ν) ×
         LpSection ℂ (ProjectiveTensor ℂ V W₂) (ExternalTensor ℂ E F₂) 2 (μ.prod ν)),
-      ∀ y, (WithLp.toLp 2 (0,
+      (∀ y, (WithLp.toLp 2 (0,
           sectionChartSobolevToLpSection (μ.prod ν) hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ (hμ.prod hν) hψ₁ hρψ₁
-            (hm.trans hmr) y), T y) ∈ (v.lpSectionExternalProductBlock w lam mu).graph := by
-  obtain ⟨B, D, hBD⟩ := exists_continuousLinearMap_eq_prodTmul_apply_and_eq_prodTmul_apply_snd
-    (hμ := hμ) (hν := hν) (T₁ := T₁) (hρ₁ := hρ₁) (b₁ := b₁) hP' hQ' hm hmr hm₂ hm₂r hψ₁ hρψ₁
-  exact ⟨(WithLp.prodContinuousLinearEquiv 2 ℂ _ _).symm.toContinuousLinearMap ∘L (-B).prod D,
-    toLp_inr_mem_graph_lpSectionExternalProductBlock hv hw hP hP' hPP' hQ hQ' hQQ' (hm.trans hmr)
-      hψ₁ hρψ₁ B D hBD⟩
+            (hm.trans hmr) y), T y) ∈ (v.lpSectionExternalProductBlock w lam mu).graph) ∧
+      ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ W W₂,
+          ExternalTensor ℂ F F₂⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+          (u' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯),
+        (∀ p, σ p = (u p.1 ⊗ₜ[ℂ] u' p.2 : ExternalTensor ℂ F F₂ p)) →
+        T (toSectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ r σ) = WithLp.toLp 2
+          (-LpSection.prodTmul (ContMDiffSection.toLp 2 μ u) (ContMDiffSection.toLp 2 ν (Q' u')),
+            LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P' u))
+              (ContMDiffSection.toLp 2 ν u')) := by
+  -- The amplifications `P' ⊗ 1` and `1 ⊗ Q'`, with the roles of the bundles exchanged.
+  obtain ⟨D, B, hDB⟩ := exists_continuousLinearMap_eq_prodTmul_apply_and_eq_prodTmul_apply
+    (E := F) (F := E) (E₂ := F₂) (F₂ := E₂) (P := P') (Q := Q') (hμ := hμ) (hν := hν) (T₀ := T₁)
+    (hρ₀ := hρ₁) (b₀ := b₁) hP' hQ' hm hmr hm₂ hm₂r hψ₁ hρψ₁
+  have hBD := fun σ u u' hσ ↦ (hDB σ u u' hσ).symm
+  refine ⟨(WithLp.prodContinuousLinearEquiv 2 ℂ _ _).symm.toContinuousLinearMap ∘L (-B).prod D,
+    sectionChartSobolevToLpSection_inr_mem_graph_lpSectionExternalProductBlock hv hw hP hP' hPP'
+      hQ hQ' hQQ' (hm.trans hmr) hψ₁ hρψ₁ B D hBD, fun σ u u' hσ ↦ ?_⟩
+  obtain ⟨hB, hD⟩ := hBD σ u u' hσ
+  simp [hB, hD]
 
 /-- **The external product block of `D_P ⊗ 1 + Γ ⊗ D_Q` is bounded on `H^r(M × N)`.** Let `P'` and
 `Q'` be classical formal adjoints of the classical pseudodifferential operators `P : Γ(E) → Γ(F)`
@@ -565,8 +533,10 @@ are `1` over them, and let `r ≥ m` and `r ≥ m₂`. Then there is a continuou
 
 such that for all `x` and `y`, with classes `[x]` and `[y]` in `L²`, the pair `([x], [y])` lies in
 the domain of `K` and `K ([x], [y]) = T (x, y)`. On pure tensors of smooth sections `T` is
-`[[P ⊗ 1, -(1 ⊗ Q')], [1 ⊗ Q, P' ⊗ 1]]`. -/
-theorem exists_continuousLinearMap_toLp_mem_graph_lpSectionExternalProductBlock
+`[[P ⊗ 1, -(1 ⊗ Q')], [1 ⊗ Q, P' ⊗ 1]]`: it sends `(u ⊠ u', 0)` to `(P u ⊠ u', u ⊠ Q u')`, and
+`(0, u ⊠ u')` to `(-(u ⊠ Q' u'), P' u ⊠ u')`. -/
+theorem
+  exists_continuousLinearMap_sectionChartSobolevToLpSection_mem_graph_lpSectionExternalProductBlock
     [∀ x, FiniteDimensional ℂ (E x)] [∀ x, FiniteDimensional ℂ (F x)]
     [∀ y, FiniteDimensional ℂ (E₂ y)] [∀ y, FiniteDimensional ℂ (F₂ y)]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
@@ -598,16 +568,34 @@ theorem exists_continuousLinearMap_toLp_mem_graph_lpSectionExternalProductBlock
         sectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ r →L[ℂ]
       WithLp 2 (LpSection ℂ (ProjectiveTensor ℂ W V₂) (ExternalTensor ℂ F E₂) 2 (μ.prod ν) ×
         LpSection ℂ (ProjectiveTensor ℂ V W₂) (ExternalTensor ℂ E F₂) 2 (μ.prod ν)),
-      ∀ x y, (WithLp.toLp 2
+      (∀ x y, (WithLp.toLp 2
           (sectionChartSobolevToLpSection (μ.prod ν) hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ (hμ.prod hν) hψ₀ hρψ₀
             (hm.trans hmr) x,
           sectionChartSobolevToLpSection (μ.prod ν) hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ (hμ.prod hν) hψ₁ hρψ₁
-            (hm.trans hmr) y), T (x, y)) ∈ (v.lpSectionExternalProductBlock w lam mu).graph := by
-  obtain ⟨L₀, hL₀⟩ := exists_continuousLinearMap_toLp_inl_mem_graph_lpSectionExternalProductBlock hv
-    hw hP hP' hPP' hQ hQ' hQQ' hmr hm₂r hψ₀ hρψ₀ (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀)
-  obtain ⟨L₁, hL₁⟩ := exists_continuousLinearMap_toLp_inr_mem_graph_lpSectionExternalProductBlock hv
-    hw hP hP' hPP' hQ hQ' hQQ' hmr hm₂r hψ₁ hρψ₁ (T₁ := T₁) (hρ₁ := hρ₁) (b₁ := b₁)
-  refine ⟨L₀ ∘L .fst _ _ _ + L₁ ∘L .snd _ _ _, fun x y ↦ ?_⟩
+            (hm.trans hmr) y), T (x, y)) ∈ (v.lpSectionExternalProductBlock w lam mu).graph) ∧
+      (∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V V₂,
+          ExternalTensor ℂ E E₂⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+          (u' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯),
+        (∀ p, σ p = (u p.1 ⊗ₜ[ℂ] u' p.2 : ExternalTensor ℂ E E₂ p)) →
+        T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ, 0) = WithLp.toLp 2
+          (LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P u)) (ContMDiffSection.toLp 2 ν u'),
+            LpSection.prodTmul (ContMDiffSection.toLp 2 μ u) (ContMDiffSection.toLp 2 ν (Q u')))) ∧
+      ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ W W₂,
+          ExternalTensor ℂ F F₂⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+          (u' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯),
+        (∀ p, σ p = (u p.1 ⊗ₜ[ℂ] u' p.2 : ExternalTensor ℂ F F₂ p)) →
+        T (0, toSectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ r σ) = WithLp.toLp 2
+          (-LpSection.prodTmul (ContMDiffSection.toLp 2 μ u) (ContMDiffSection.toLp 2 ν (Q' u')),
+            LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P' u))
+              (ContMDiffSection.toLp 2 ν u')) := by
+  obtain ⟨L₀, hL₀, hL₀σ⟩ :=
+    exists_continuousLinearMap_sectionChartSobolevToLpSection_inl_mem_graph hv hw hP hP' hPP' hQ
+      hQ' hQQ' hmr hm₂r hψ₀ hρψ₀ (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀)
+  obtain ⟨L₁, hL₁, hL₁σ⟩ :=
+    exists_continuousLinearMap_sectionChartSobolevToLpSection_inr_mem_graph hv hw hP hP' hPP' hQ
+      hQ' hQQ' hmr hm₂r hψ₁ hρψ₁ (T₁ := T₁) (hρ₁ := hρ₁) (b₁ := b₁)
+  refine ⟨L₀ ∘L .fst _ _ _ + L₁ ∘L .snd _ _ _, fun x y ↦ ?_, fun σ u u' hσ ↦ by
+    simp [hL₀σ σ u u' hσ], fun σ u u' hσ ↦ by simp [hL₁σ σ u u' hσ]⟩
   have h := (v.lpSectionExternalProductBlock w lam mu).graph.add_mem (hL₀ x) (hL₁ y)
   rwa [Prod.mk_add_mk, ← WithLp.toLp_add, Prod.mk_add_mk, add_zero, zero_add] at h
 
