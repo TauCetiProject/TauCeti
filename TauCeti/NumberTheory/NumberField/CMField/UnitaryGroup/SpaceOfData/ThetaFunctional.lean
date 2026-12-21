@@ -49,6 +49,7 @@ splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` carries `Λ_{V₁} × 0` and `
   for some right-invariant probability measure on `𝔸^ι / Λ_V`.
 * `TauCeti.ReproducingModel.IsThetaFunctional.exists_apply_boxProd`,
   `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd`,
+  `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd_of_blocks`,
   `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd_sum`: theta
   functionals factor over products of data.
 * `TauCeti.WeilData.CoordChange.isThetaFunctional_comp_map`: theta functionals are transported
@@ -155,6 +156,22 @@ theorem exists_norm_eq_one_apply_boxProd {I : Type*} [AddCommGroup I]
   simpa only [boxProd_eq] using hθ.exists_norm_eq_one_apply_tmul (W.splitOrthogonalSum hs) ψ hψ
     (W.isSelfDualLattice_rationalVectors V₁) (W.isSelfDualLattice_rationalVectors V₂) hθ₁ hθ₂
 
+/-- **Theta functionals factor along a splitting of the frame**, with a unit constant: if the frame
+of `V` is that of `V₁ ⊕ V₂` reindexed along `e : n₁ ⊕ n₂ ≃ n`, theta functionals `θ`, `θ₁`, `θ₂` of
+the rational vectors of `V`, `V₁`, `V₂` satisfy `θ(f₁ ⊠ f₂) = c · θ₁(f₁) · θ₂(f₂)` with
+`‖c‖ = 1`. -/
+theorem exists_norm_eq_one_apply_boxProd_of_blocks {V : FramedHermitianSpace E s}
+    {ν : Measure (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ V.rationalVectors.range)}
+    [IsProbabilityMeasure ν] [ν.IsAddRightInvariant] {θ : W.spaceOfData s →L[ℂ] ℂ}
+    (hθ : IsThetaFunctional V.rationalVectors ν θ) (hs : s ∘ e = Sum.elim s₁ s₂)
+    (hV : V.frame = ((V₁.sum V₂).reindex e).frame)
+    (hθ₁ : IsThetaFunctional V₁.rationalVectors ν₁ θ₁)
+    (hθ₂ : IsThetaFunctional V₂.rationalVectors ν₂ θ₂) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ f₁ f₂, θ (W.boxProd hs f₁ f₂) = c * θ₁ f₁ * θ₂ f₂ :=
+  hθ.exists_norm_eq_one_apply_boxProd hs
+    ((Equiv.sumArrowEquivProdArrow _ _ _).symm.trans (e.arrowCongr (.refl E)))
+    (fun p ↦ FramedHermitianSpace.rationalVectors_of_blocks hV p.1 p.2) hθ₁ hθ₂
+
 /-- **Theta functionals factor over the orthogonal sum of spaces**, with a unit constant: for
 theta functionals `θ`, `θ₁`, `θ₂` of the rational vectors of `V₁ ⊕ V₂`, `V₁`, `V₂`,
 `θ(f₁ ⊠ f₂) = c · θ₁(f₁) · θ₂(f₂)` with `‖c‖ = 1`. -/
@@ -167,8 +184,7 @@ theorem exists_norm_eq_one_apply_boxProd_sum
     (hθ₂ : IsThetaFunctional V₂.rationalVectors ν₂ θ₂) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ f₁ f₂,
       θ (W.boxProd (s := Sum.elim s₁ s₂) (e := Equiv.refl _) rfl f₁ f₂) = c * θ₁ f₁ * θ₂ f₂ :=
-  hθ.exists_norm_eq_one_apply_boxProd (e := Equiv.refl _) rfl
-    (Equiv.sumArrowEquivProdArrow _ _ _).symm (fun p ↦ V₁.rationalVectors_sum V₂ p.1 p.2) hθ₁ hθ₂
+  hθ.exists_norm_eq_one_apply_boxProd_of_blocks (e := Equiv.refl _) rfl (by simp) hθ₁ hθ₂
 
 end TauCeti.ReproducingModel.IsThetaFunctional
 

@@ -34,6 +34,7 @@ invertible matrices so they act independently on the two summands.
   with the block diagonal subgroup.
 * `TauCeti.det_fromBlocksGL` computes the determinant as the product of the block determinants.
 * `TauCeti.exists_fromBlocksGL_one_eq` recovers the second unit when the first block is one.
+* `Matrix.GeneralLinearGroup.det_fromBlocksGL` is the same formula for the determinant as a unit.
 * `Matrix.GeneralLinearGroup.toLin_fromBlocksGL` gives the induced action on pairs of vectors.
 -/
 
@@ -186,6 +187,14 @@ namespace Matrix.GeneralLinearGroup
 
 variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 variable {m : Type*} [Fintype m] [DecidableEq m]
+
+/-- The determinant, as a unit, of a block-diagonal invertible matrix is the product of the
+determinants of the blocks. -/
+@[simp]
+theorem det_fromBlocksGL (u : GL n R × GL m R) :
+    GeneralLinearGroup.det (TauCeti.fromBlocksGL u) =
+      GeneralLinearGroup.det u.1 * GeneralLinearGroup.det u.2 :=
+  Units.ext (by simp [val_det_apply])
 
 /-- Under `Matrix.GeneralLinearGroup.toLin`, a block-diagonal invertible matrix is the product
 automorphism of the blocks, transported along `(n → R) × (m → R) ≃ (n ⊕ m → R)`. -/
