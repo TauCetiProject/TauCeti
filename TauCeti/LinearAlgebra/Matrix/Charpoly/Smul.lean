@@ -72,7 +72,7 @@ theorem charpoly_smul_congr {A B : Matrix n n R} (h : A.charpoly = B.charpoly) (
   rw [charpoly_smul_eq_scaleRoots, charpoly_smul_eq_scaleRoots, h]
 
 /-- Scaling by a unit preserves and reflects equality of characteristic polynomials. -/
-@[simp] theorem _root_.Units.charpoly_units_smul_eq_iff (q : Rˣ) (A B : Matrix n n R) :
+@[simp] theorem _root_.Units.charpoly_smul_inj (q : Rˣ) (A B : Matrix n n R) :
     ((q : R) • A).charpoly = ((q : R) • B).charpoly ↔ A.charpoly = B.charpoly := by
   refine ⟨fun h ↦ ?_, fun h ↦ charpoly_smul_congr h q⟩
   simpa only [smul_smul, Units.inv_mul, one_smul] using charpoly_smul_congr h ((q⁻¹ : Rˣ) : R)

@@ -70,10 +70,10 @@ theorem charmatrixProd_succ_last {d : ℕ} (X : Fin (d + 1) → Matrix n n R) :
 theorem charmatrixProd_append {d₁ d₂ : ℕ} (X : Fin d₁ → Matrix n n R)
     (Y : Fin d₂ → Matrix n n R) :
     charmatrixProd (Fin.append X Y) = charmatrixProd X * charmatrixProd Y := by
-  unfold charmatrixProd
-  rw [List.ofFn_comp' (Fin.append X Y) Matrix.charmatrix, List.ofFn_fin_append,
+  rw [charmatrixProd_def, charmatrixProd_def X, charmatrixProd_def Y,
+    List.ofFn_comp' (Fin.append X Y) Matrix.charmatrix, List.ofFn_fin_append,
     List.map_append, List.map_ofFn, List.map_ofFn, List.prod_append]
-  rfl
+  simp only [Function.comp_def]
 
 /-- The determinant of `charmatrixProd X` is the product of the characteristic polynomials. -/
 @[simp] theorem det_charmatrixProd {d : ℕ} (X : Fin d → Matrix n n R) :
@@ -119,8 +119,8 @@ theorem _root_.Units.charmatrixProd_map_comp_C_mul_X {d : ℕ} (q : Rˣ)
       charmatrixProd (fun i ↦ (q : R) • X i) := by
   have h := charmatrixProd_smul_map_comp_C_mul_X (fun i ↦ (q : R) • X i) ((q⁻¹ : Rˣ) : R)
   simp only [smul_smul, Units.inv_mul, one_smul] at h
-  rw [← RingHom.mapMatrix_apply, h, ← smul_assoc, Polynomial.smul_eq_C_mul, ← C_mul,
-    ← mul_pow, Units.mul_inv, one_pow, C_1, one_smul]
+  rw [← RingHom.mapMatrix_apply, h, ← smul_assoc, Polynomial.smul_eq_C_mul]
+  simp [← C_mul, ← mul_pow]
 
 /-- The ordered product of block-diagonal linear factors is block diagonal. -/
 theorem charmatrixProd_fromBlocks {d : ℕ} {m : Type*} [Fintype m] [DecidableEq m]
