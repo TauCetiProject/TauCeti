@@ -63,7 +63,7 @@ theorem exists_gauss_remainder (hμ : IsOrthogonalityMeasure μ) {a b : ℝ}
     (hf : ContDiffOn ℝ (2 * n : ℕ) f (Icc a b)) :
     ∃ ξ ∈ Ioo a b, (∫ x, f x ∂μ) - ∑ i, christoffelNumber μ n i * f (zeros μ n i) =
       iteratedDerivWithin (2 * n) f (Icc a b) ξ / (2 * n)! * normSq μ (monic μ) n := by
-  have hab' := lt_of_ae_mem_Icc hμ.not_ae_mem_finset hab
+  have hab' := lt_of_ae_mem_Icc (by simpa using hμ.not_ae_mem_finset {a}) hab
   have := hμ.isFiniteMeasure
   have hxIn (i : Fin n) : zeros μ n i ∈ Ioo a b := hμ.zeros_mem_Ioo hab n i
   obtain ⟨H, hH, hHvd⟩ := Polynomial.exists_degree_lt_eval_eq_and_derivative_eval_eq f

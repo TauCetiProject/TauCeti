@@ -24,12 +24,12 @@ namespace TauCeti
 
 variable {μ : Measure ℝ}
 
-/-- An interval carrying a measure that is carried by no finite set is nondegenerate. -/
-theorem lt_of_ae_mem_Icc (hμ : ∀ S : Finset ℝ, ¬ ∀ᵐ x ∂μ, x ∈ S) {a b : ℝ}
+/-- An interval carrying a measure is nondegenerate if the measure is not concentrated at
+its left endpoint. -/
+theorem lt_of_ae_mem_Icc {a b : ℝ} (hμ : ¬ ∀ᵐ x ∂μ, x = a)
     (hab : ∀ᵐ x ∂μ, x ∈ Icc a b) : a < b := by
   by_contra h
-  refine hμ {a} (hab.mono fun x hx ↦ ?_)
-  simpa using le_antisymm (hx.2.trans (not_lt.1 h)) hx.1
+  exact hμ (hab.mono fun _ hx ↦ le_antisymm (hx.2.trans (not_lt.1 h)) hx.1)
 
 /-- If `F = D(ξ_t) W` with `ξ_t ∈ [a, b]`, interior when `t` is, `W ≥ 0` vanishing only on a finite
 set, and `D < c` on `(a, b)` with `D` continuous on `[a, b]`, then `∫ F dμ < c ∫ W dμ`. -/
@@ -73,7 +73,7 @@ theorem exists_mem_Ioo_eq_integral_div_integral
     (hD : ContinuousOn D (Icc a b))
     (hrep : ∀ t ∈ Icc a b, ∃ ξ ∈ Icc a b, (t ∈ Ioo a b → ξ ∈ Ioo a b) ∧ F t = D ξ * W t) :
     ∃ ξ ∈ Ioo a b, D ξ = (∫ t, F t ∂μ) / ∫ t, W t ∂μ := by
-  have hab' := lt_of_ae_mem_Icc hμ hab
+  have hab' := lt_of_ae_mem_Icc (by simpa using hμ {a}) hab
   have hWpos : 0 < ∫ t, W t ∂μ := by
     refine (integral_nonneg hW0).lt_of_ne fun h ↦ hμ S ?_
     filter_upwards [(integral_eq_zero_iff_of_nonneg hW0 hW).1 h.symm] with t ht
