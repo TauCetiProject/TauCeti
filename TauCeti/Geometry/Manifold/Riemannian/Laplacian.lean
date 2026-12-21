@@ -845,6 +845,18 @@ theorem laplaceBeltrami_add {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
     laplaceBeltrami I (f + g) x = laplaceBeltrami I f x + laplaceBeltrami I g x :=
   laplaceBeltrami_add_of_contMDiffAt I (hf x) (hg x)
 
+/-- The Laplace–Beltrami operator commutes with finite sums of `C²` functions. -/
+theorem laplaceBeltrami_sum {ι : Type*} (s : Finset ι) {f : ι → M → ℝ}
+    (hf : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (f i)) (x : M) :
+    laplaceBeltrami I (∑ i ∈ s, f i) x = ∑ i ∈ s, laplaceBeltrami I (f i) x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty, laplaceBeltrami_zero]
+  | insert a s ha ih =>
+    have hs (i : ι) (hi : i ∈ s) := hf i (Finset.mem_insert_of_mem hi)
+    rw [Finset.sum_insert ha, Finset.sum_insert ha,
+      laplaceBeltrami_add I (hf a (Finset.mem_insert_self a s)) (contMDiff_finsetSum' hs), ih hs]
+
 /-- Adding a constant leaves the Laplace–Beltrami operator unchanged. -/
 @[simp]
 theorem _root_.ModelWithCorners.laplaceBeltrami_add_const (a : M → ℝ) (c : ℝ) (x : M) :
