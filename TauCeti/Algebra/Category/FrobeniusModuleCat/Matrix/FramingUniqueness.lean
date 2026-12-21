@@ -146,7 +146,7 @@ theorem mem_matrix_regularSubring_zpow_mul_of_horizontal [DecidableEq m] {q z₀
     have hqt : (q : K) * t = ((q ^ (-(k : ℤ)) * z₀ : Kˣ) : K) := by
       have : q * (q ^ (-(k : ℤ) - 1) * z₀) = q ^ (-(k : ℤ)) * z₀ := by
         rw [← mul_assoc, ← zpow_one_add, show (1 : ℤ) + (-(k : ℤ) - 1) = -(k : ℤ) by omega]
-      exact congrArg Units.val this
+      simpa only [t, Units.val_mul] using congrArg Units.val this
     have hA : A.val ∈ (regularSubring t : Set _).matrix :=
       (notMem_singularSupport_iff.mp (fun h ↦ horbit (-(k : ℤ) - 1) (Or.inl h))).1
     have hBinv : (B⁻¹ : GL m (RatFunc K)).val ∈ (regularSubring t : Set _).matrix :=

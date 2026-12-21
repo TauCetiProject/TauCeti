@@ -168,8 +168,8 @@ theorem notMem_singularSupport_iff_isUnit_map_eval {n : Type*} [Fintype n] [Deci
   · rintro ⟨hA, hu⟩
     let A₀ : Matrix n n (regularSubring t) := fun i j ↦ ⟨A.val i j, hA i j⟩
     have hmap : A₀.map (regularEval t) = A.val.map (_root_.RatFunc.eval (RingHom.id K) t) := by
-      rw [← eval_comp_subtype_regularSubring, ← Matrix.map_map]
-      rfl
+      ext i j
+      rw [Matrix.map_apply, Matrix.map_apply, regularEval_apply]
     let := IsLocalHom.of_surjective (regularEval t) (regularEval_surjective t)
     rw [← hmap] at hu
     obtain ⟨U, hU⟩ := (Matrix.isUnit_map_iff (regularEval t) A₀).mp hu

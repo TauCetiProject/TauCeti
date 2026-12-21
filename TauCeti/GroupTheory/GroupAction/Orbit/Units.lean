@@ -27,7 +27,8 @@ namespace Units
 theorem injective_pow_mul_of_not_isOfFinOrder {M : Type*} [Monoid M] (q : Mˣ) {z₀ : Mˣ}
     (hq : ¬ IsOfFinOrder q) :
     Function.Injective fun k : ℕ ↦ (q : M) ^ k * (z₀ : M) := fun _ _ hjk ↦
-  (injective_pow_iff_not_isOfFinOrder.mpr hq) (mul_right_cancel (b := z₀) (Units.ext hjk))
+  (injective_pow_iff_not_isOfFinOrder.mpr hq) (mul_right_cancel (b := z₀) (Units.ext (by
+    simpa only [Units.val_mul, Units.val_pow_eq_pow_val] using hjk)))
 
 variable {K : Type*}
 
