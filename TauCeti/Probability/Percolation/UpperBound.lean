@@ -63,9 +63,8 @@ theorem pow_mul_one_sub_bondPercolation_real_closedDualCycleEvent_le_percolation
   have hA : MeasurableSet A :=
     measurableSet_setOfPred.2 (measurable_const.subset measurable_edgeSet)
   have hu : IsUpperSet A := by
-    intro G H h hG
-    simp only [A, Set.mem_ofPred_eq] at hG ⊢
-    exact hG.trans (edgeSet_mono h)
+    simpa only [A, edgeSet, Set.Ici, Set.preimage_ofPred_eq] using
+      (IsUpperSet.Ici (F : Set (Sym2 (Fin 2 → ℤ)))).preimage (edgeSetEmbedding (Fin 2 → ℤ)).monotone
   have hB := measurableSet_closedDualCycleEvent m
   have hmono : Monotone (fromEdgeSet (V := Fin 2 → ℤ)) := fun _ _ => fromEdgeSet_mono
   -- At most m distinct primal edges were specified, which suffices since p ≤ 1.

@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Percolation.Basic
+import TauCeti.Probability.Percolation.Dimension
 import TauCeti.Probability.Percolation.UpperBound
 import TauCeti.Probability.Percolation.SelfAvoidingWalk
-import TauCeti.Combinatorics.SimpleGraph.LatticeGraph.Surrounds
 import TauCeti.Combinatorics.SimpleGraph.Paths
+import Mathlib.Combinatorics.SimpleGraph.Walk.Counting
 
 /-!
 # Small contours and numerical bounds for bond percolation
@@ -52,30 +53,26 @@ private def walksToZero : ℕ → Point → Multiset (List Point)
 private theorem mem_walksToZero (n : ℕ) (x y : Point) (l : List Point) :
     l ∈ walksToZero n (x - y) ↔
       ∃ p : (latticeGraph 2).Walk x y, p.length = n ∧ p.support.map (· - y) = l := by
+  suffices l ∈ walksToZero n (x - y) ↔
+      l ∈ (fun p : (latticeGraph 2).Walk x y => p.support.map (· - y)) '' {p | p.length = n} by
+    simpa only [Set.mem_image, Set.mem_ofPred_eq] using this
   induction n generalizing x l with
   | zero =>
-    simp only [walksToZero, sub_eq_zero]
-    constructor
-    · intro h
-      split at h
-      · subst x
-        exact ⟨.nil, by simp, by simpa using (Multiset.mem_singleton.mp h).symm⟩
-      · simp at h
-    · rintro ⟨p, hp, rfl⟩
-      cases p <;> simp_all
+    by_cases h : x = y
+    · subst x
+      rw [setOfPred_length_eq_zero]
+      simp [walksToZero]
+    · rw [setOfPred_length_eq_zero_of_ne _ h]
+      simp [walksToZero, sub_eq_zero, h]
   | succ n ih =>
-    -- Index the first step by its untranslated endpoint before splitting the equivalence.
-    rw [walksToZero, Multiset.mem_bind, (Equiv.subRight y).surjective.exists]
+    -- Index the first step by its untranslated endpoint.
+    rw [walksToZero, Multiset.mem_bind, (Equiv.subRight y).surjective.exists,
+      setOfPred_length_eq_add_one]
     simp only [Equiv.subRight_apply, Finset.mem_val, SimpleGraph.mem_neighborFinset,
-      latticeGraph_adj, Pi.sub_apply, sub_sub_sub_cancel_right, Multiset.mem_map, ih]
-    constructor
-    · rintro ⟨z, hz, _, ⟨p, hp, rfl⟩, rfl⟩
-      exact ⟨p.cons (latticeGraph_adj.mpr hz), by simp [hp], by simp⟩
-    · rintro ⟨p, hp, rfl⟩
-      cases p with
-      | nil => simp at hp
-      | cons h p =>
-        exact ⟨_, latticeGraph_adj.mp h, _, ⟨p, by simpa using hp, rfl⟩, by simp⟩
+      latticeGraph_adj, Pi.sub_apply, sub_sub_sub_cancel_right, Multiset.mem_map, ih,
+      Set.image_iUnion, Set.image_image, Set.mem_iUnion, Set.mem_image, Set.mem_ofPred_eq,
+      support_cons, List.map_cons, exists_prop]
+    grind
 
 -- With the prescribed first step, a cycle consists of that step followed by a path
 -- back to the start. The tail must have no repeated vertices, including the endpoint.
@@ -118,13 +115,10 @@ private theorem mem_rooted (n k : ℕ) (l : List Point) :
       rw [isPath_def, support_tail_of_not_nil _ not_nil_cons, support_cons, List.tail_cons]
       exact (List.nodup_map_iff sub_left_injective).mp hd
     · rintro ⟨c, hc, hlen, hs, rfl⟩
-      cases c with
-      | nil => simp at hc
-      | cons h p =>
-        rw [snd_cons] at hs
-        subst hs
-        refine ⟨_, ⟨⟨p, by simp [← hlen], rfl⟩, ?_⟩, (relativeSupport_cons _ _ _).symm⟩
-        exact (cons_isCycle_iff _ _ |>.mp hc).1.support_nodup.map sub_left_injective
+      rw [← hs]
+      refine ⟨_, ⟨⟨c.tail, by rw [length_tail, hlen], rfl⟩, ?_⟩, ?_⟩
+      · exact hc.isPath_tail.support_nodup.map sub_left_injective
+      · rw [← relativeSupport_cons k (c.adj_snd hc.not_nil), cons_tail_eq _ hc.not_nil]
   · simp only [Finset.notMem_empty, false_iff, not_exists]
     rintro c ⟨hc, rfl, -⟩
     exact ‹¬_› hc.three_le_length
@@ -178,22 +172,21 @@ private def contourSets (n : ℕ) : Set (Finset (Sym2 Point)) :=
 private theorem mem_contours (n : ℕ) (s : Finset (Sym2 Point)) :
     s ∈ contours n ↔ s ∈ contourSets n := by
   simp only [contours, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image, mem_surrounding,
-    Set.mem_image, mem_cyclesAt, contourSets, Set.mem_ofPred_eq, and_assoc]
+    Set.mem_image, contourSets, Set.mem_ofPred_eq]
   constructor
-  · rintro ⟨k, -, _, ⟨c, hc, ho, hn, -, rfl⟩, rfl⟩
+  · rintro ⟨k, -, _, ⟨c, hmem, rfl⟩, rfl⟩
+    obtain ⟨hc, ho, hn, -⟩ := mem_cyclesAt.mp hmem
     exact ⟨_, c, hc, ho, hn, by rw [edgeList_relativeSupport]⟩
   · rintro ⟨u, c, hc, ho, rfl, rfl⟩
     obtain ⟨k, he⟩ := ho.exists_mem_edges
-    have hv := c.snd_mem_support_of_mem_edges he
-    have hlen := ho.two_mul_add_four_le_length hv
-    simp only [Matrix.cons_val_zero] at hlen
-    refine ⟨k, by omega, ?_⟩
     rw [Sym2.eq_swap] at he
     obtain ⟨d, hd, hsnd, hp⟩ := hc.exists_isCycle_snd_eq_edges_perm he
-    have hs := (surrounds_iff_of_edges_perm hp).mpr ho
-    refine ⟨_, ⟨d, hd, hs, ?_, hsnd, rfl⟩, ?_⟩
-    · simpa only [length_edges] using hp.length_eq
-    · rw [edgeList_relativeSupport, List.toFinset_eq_of_perm _ _ hp]
+    have hdmem : d ∈ cyclesAt k c.length := by
+      refine mem_cyclesAt.mpr ⟨hd, (surrounds_iff_of_edges_perm hp).mpr ho, ?_, hsnd⟩
+      simpa only [length_edges] using hp.length_eq
+    have hlen := two_mul_add_four_le_of_mem_cyclesAt hdmem
+    refine ⟨k, by omega, _, ⟨d, hdmem, rfl⟩, ?_⟩
+    rw [edgeList_relativeSupport, List.toFinset_eq_of_perm _ _ hp]
 
 private theorem ncard_contourSets (n : ℕ) : (contourSets n).ncard = (contours n).card := by
   rw [← Set.ncard_coe_finset]
@@ -269,8 +262,8 @@ example : ¬Summable (fun j : ℕ => (3 : ℝ) ^ (j + 2) * (1 - 2 / 3) ^ (j + 4)
 example : criticalProb 0 = 1 ∧ 2 / 3 < criticalProb 0 := by norm_num
 example : criticalProb 1 = 1 ∧ 2 / 3 < criticalProb 1 := by norm_num
 
-example (d : ℕ) (p : I) : percolationProb 0 p ≤ percolationProb d p := by
-  simpa only [percolationProb_zero_left] using percolationProb_nonneg d p
+example (d : ℕ) (p : I) : percolationProb 0 p ≤ percolationProb d p :=
+  percolationProb_le_of_le (Nat.zero_le d) p
 
 private theorem criticalProb_mem_Icc {d : ℕ} (hd : 2 ≤ d) :
     criticalProb d ∈ Set.Icc (1 / (2 * (d : ℝ) - 1)) (2 / 3) :=

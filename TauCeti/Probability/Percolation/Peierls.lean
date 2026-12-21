@@ -150,13 +150,14 @@ def cyclesAt (k n : ℕ) : Set ((latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ
   {c | c.IsCycle ∧ c.Surrounds ∧ c.length = n ∧ c.snd = ![(k : ℤ), -1]}
 
 /-- Membership in `cyclesAt k n` specifies the cycle, its crossing parity, length and first step. -/
+@[simp]
 theorem mem_cyclesAt {k n : ℕ} {c : (latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ), 0]} :
     c ∈ cyclesAt k n ↔ c.IsCycle ∧ c.Surrounds ∧ c.length = n ∧ c.snd = ![(k : ℤ), -1] :=
   Iff.rfl
 
-/-- A cycle starting at `(k, 0)` is determined by its first `n` vertices, a path of length `n - 1`
-with a prescribed first step to `(k, -1)`; there are at most `3 ^ (n - 2)` of them. -/
-private theorem encard_cyclesAt_le (k n : ℕ) : (cyclesAt k n).encard ≤ (3 ^ (n - 2) : ℕ) := by
+/-- At most `3 ^ (n - 2)` cycles of length `n` surround the origin and start with the step
+from `(k, 0)` to `(k, -1)`. -/
+theorem encard_cyclesAt_le (k n : ℕ) : (cyclesAt k n).encard ≤ (3 ^ (n - 2) : ℕ) := by
   have h : {q : Σ z, (latticeGraph 2).Walk ![(k : ℤ), 0] z |
       q.2.IsPath ∧ q.2.length = n - 1 ∧ q.2.snd = ![(k : ℤ), -1]}.encard ≤ (3 ^ (n - 2) : ℕ) := by
     simpa [Nat.sub_sub] using latticeGraph_encard_setOfPred_isPath_length_getVert_one_le
@@ -174,8 +175,8 @@ private theorem encard_cyclesAt_le (k n : ℕ) : (cyclesAt k n).encard ≤ (3 ^ 
     exact support_injective <| by
       rw [← support_dropLast_concat hc₁.not_nil, ← support_dropLast_concat hc₂.not_nil, h']
 
-/-- A cycle that starts at `(k, 0)` and surrounds the origin has length at least `2k + 4`. -/
-private theorem two_mul_add_four_le_of_mem_cyclesAt {k n : ℕ}
+/-- Every cycle in `cyclesAt k n` has length at least `2k + 4`. -/
+theorem two_mul_add_four_le_of_mem_cyclesAt {k n : ℕ}
     {c : (latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ), 0]} (hc : c ∈ cyclesAt k n) :
     2 * k + 4 ≤ n := by
   have h := hc.2.1.two_mul_add_four_le_length c.start_mem_support
