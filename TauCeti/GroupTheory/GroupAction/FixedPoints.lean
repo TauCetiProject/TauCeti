@@ -50,9 +50,13 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   quotient action of `G ⧸ H` exactly when it is fixed by `G`.
 * `TauCeti.mem_fixedPoints_iff_of_coe_eq_image`: for a subgroup `K` given as an image `f '' S`,
   fixed points only need to be tested against the elements `f a` with `a ∈ S`.
-* `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`:
-  points fixed by a monoid are fixed by any monoid acting through it, and the fixed points of a
-  componentwise action on a product are the pairs of fixed points.
+* `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq`,
+  `TauCeti.fixedPoints_eq_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`: points
+  fixed by a monoid are fixed by any monoid acting through it, with equality when it acts through
+  a surjection, and the fixed points of a componentwise action on a product are the pairs of fixed
+  points.
+* `FixedPoints.subMulAction`: the points fixed by the whole action, as a `SubMulAction` on which
+  the monoid acts trivially.
 * `TauCeti.distribMulActionFixedPointsAddSubmonoid`: the distributive `G`-action on the fixed
   points of a normal `H`, with its `AddSubgroup` form; the coercion lemmas
   `TauCeti.coe_smul_fixedPoints_addSubgroup` and `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`
@@ -188,6 +192,15 @@ by `G` is fixed by `K`. This applies to a subgroup, or a group acting through a 
 theorem fixedPoints_subset_fixedPoints_of_smul_eq [MulAction G α] [MulAction K α] (f : K → G)
     (h : ∀ (k : K) (a : α), k • a = f k • a) : fixedPoints G α ⊆ fixedPoints K α :=
   fun a ha k ↦ (h k a).trans (ha (f k))
+
+/-- If `K` acts on `α` through a surjective map `f : K → G`, that is `k • a = f k • a`, then `G`
+and `K` have the same fixed points. -/
+theorem fixedPoints_eq_fixedPoints_of_smul_eq [MulAction G α] [MulAction K α] {f : K → G}
+    (hf : Function.Surjective f) (h : ∀ (k : K) (a : α), k • a = f k • a) :
+    fixedPoints G α = fixedPoints K α := by
+  refine (fixedPoints_subset_fixedPoints_of_smul_eq f h).antisymm fun a ha g ↦ ?_
+  obtain ⟨k, rfl⟩ := hf g
+  exact (h k a).symm.trans (ha k)
 
 /-- **Fixed points of a product action.** If `G × K` acts on `α × β` componentwise,
 `(g, k) • (a, b) = (g • a, k • b)`, then its fixed points are the pairs of fixed points. -/
@@ -591,6 +604,36 @@ theorem fixedPointsInclusion_comp_fixedPointsInclusion {L : Subgroup G} (h : K �
   AddMonoidHom.ext fun _ ↦ Subtype.ext <| by simp
 
 end Functoriality
+
+section SubMulAction
+
+variable (M α : Type*) [Monoid M] [MulAction M α]
+
+/-- The points fixed by the whole action, as a `SubMulAction`; `M` acts trivially on it
+(`FixedPoints.smul_subMulAction`). It is the `SubMulAction` analogue of `FixedPoints.submonoid`. -/
+def _root_.FixedPoints.subMulAction : SubMulAction M α where
+  carrier := fixedPoints M α
+  smul_mem' m _ ha := by rwa [ha m]
+
+variable {M α}
+
+@[simp]
+theorem _root_.FixedPoints.mem_subMulAction {a : α} :
+    a ∈ FixedPoints.subMulAction M α ↔ ∀ m : M, m • a = a :=
+  Iff.rfl
+
+@[simp]
+theorem _root_.FixedPoints.coe_subMulAction :
+    (FixedPoints.subMulAction M α : Set α) = fixedPoints M α :=
+  (rfl)
+
+/-- `M` acts trivially on the points it fixes. -/
+@[simp]
+theorem _root_.FixedPoints.smul_subMulAction (m : M) (a : FixedPoints.subMulAction M α) :
+    m • a = a :=
+  Subtype.ext (a.property m)
+
+end SubMulAction
 
 end TauCeti
 
