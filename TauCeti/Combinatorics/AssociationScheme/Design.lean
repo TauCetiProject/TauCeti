@@ -233,7 +233,9 @@ theorem isDesign_iff_forall_sum_eq {rel : X → X → Fin (d + 1)} (h : IsAssocS
 
 /-- **Designs in the Johnson scheme.** For `2k ≤ n`, `t ≤ k` and the idempotents of the Johnson
 scheme in their standard order, a family `Y` of `k`-subsets of `Fin n` is a Delsarte
-`t`-design exactly when every `t`-subset lies in the same number of members of `Y`. -/
+`t`-design exactly when every `t`-subset lies in the same number of members of `Y`. The
+hypothesis `2 * k ≤ n` makes the Johnson relations an association scheme, and `t ≤ k` is
+needed to index the primitive idempotents in `Fin (k + 1)`. -/
 theorem isDesign_johnson_iff {n k t : ℕ} (hn : 2 * k ≤ n) (ht : t ≤ k)
     {E : Fin (k + 1) → Matrix (Set.powersetCard (Fin n) k)
       (Set.powersetCard (Fin n) k) ℝ}
