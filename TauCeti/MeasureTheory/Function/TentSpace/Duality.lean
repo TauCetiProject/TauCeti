@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.TentSpace.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
@@ -43,61 +42,36 @@ section Duality
 variable {X E₁ E₂ : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [ENorm E₁] [ENorm E₂] {μ : Measure X} {D : ℝ≥0}
 
-private theorem two_zpow_eq_ofReal (k : ℤ) :
-    (2 : ℝ≥0∞) ^ k = ENNReal.ofReal ((2 : ℝ) ^ k) := by
-  cases k with
-  | ofNat n =>
-    simp [ENNReal.ofReal_pow]
-  | negSucc n =>
-    simp [zpow_negSucc, ENNReal.ofReal_inv_of_pos (by positivity : (0 : ℝ) < 2 ^ (n + 1)),
-      ENNReal.ofReal_pow]
-
-private theorem exists_zpow_two_lt_le {x : ℝ} (hx : 0 < x) :
-    ∃ m : ℤ, (2 : ℝ) ^ m < x ∧ x ≤ (2 : ℝ) ^ (m + 1) := by
-  refine ⟨Int.ceil (Real.logb 2 x) - 1, ?_, ?_⟩
-  · have hlt : ((Int.ceil (Real.logb 2 x) - 1 : ℤ) : ℝ) < Real.logb 2 x := by
-      push_cast; linarith [Int.ceil_lt_add_one (Real.logb 2 x)]
-    calc (2 : ℝ) ^ (Int.ceil (Real.logb 2 x) - 1 : ℤ)
-        = (2 : ℝ) ^ ((Int.ceil (Real.logb 2 x) - 1 : ℤ) : ℝ) := (Real.rpow_intCast 2 _).symm
-      _ < (2 : ℝ) ^ (Real.logb 2 x) := Real.rpow_lt_rpow_of_exponent_lt one_lt_two hlt
-      _ = x := Real.rpow_logb zero_lt_two (by norm_num) hx
-  · have hle : Real.logb 2 x ≤ ((Int.ceil (Real.logb 2 x) - 1 + 1 : ℤ) : ℝ) := by
-      push_cast; linarith [Int.le_ceil (Real.logb 2 x)]
-    calc x = (2 : ℝ) ^ (Real.logb 2 x) := (Real.rpow_logb zero_lt_two (by norm_num) hx).symm
-      _ ≤ (2 : ℝ) ^ ((Int.ceil (Real.logb 2 x) - 1 + 1 : ℤ) : ℝ) :=
-          Real.rpow_le_rpow_of_exponent_le one_le_two hle
-      _ = (2 : ℝ) ^ (Int.ceil (Real.logb 2 x) - 1 + 1 : ℤ) := Real.rpow_intCast 2 _
+omit [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] in
+private theorem antitone_zpow_two_level (f : X → ℝ≥0∞) :
+    Antitone fun k : ℤ => {x : X | (2 : ℝ≥0∞) ^ k < f x} :=
+  fun _ _ hk _ hx => (ENNReal.zpow_le_of_le one_le_two hk).trans_lt hx
 
 private theorem tsum_zpow_two_sub_nat (m : ℤ) :
     ∑' n : ℕ, (2 : ℝ≥0∞) ^ (m - (n : ℤ)) = (2 : ℝ≥0∞) ^ (m + 1) := by
   have hfac : ∀ n : ℕ, (2 : ℝ≥0∞) ^ (m - (n : ℤ)) =
       (2 : ℝ≥0∞) ^ m * ((2 : ℝ≥0∞)⁻¹) ^ n := fun n => by
-    rw [two_zpow_eq_ofReal, two_zpow_eq_ofReal, zpow_sub₀ (by norm_num : (2 : ℝ) ≠ 0),
-      div_eq_mul_inv, zpow_natCast, ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num),
-      ENNReal.ofReal_ofNat, ENNReal.inv_pow]
+    rw [ENNReal.zpow_sub (m := m) (n := (n : ℤ)) two_ne_zero ENNReal.ofNat_ne_top,
+      zpow_natCast, ENNReal.inv_pow]
   simp_rw [hfac, ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
   have hsub : (1 : ℝ≥0∞) - (2 : ℝ≥0∞)⁻¹ = (2 : ℝ≥0∞)⁻¹ :=
     ENNReal.sub_eq_of_eq_add (ENNReal.inv_ne_top.2 (by norm_num))
       ENNReal.inv_two_add_inv_two.symm
-  rw [hsub, inv_inv, two_zpow_eq_ofReal, two_zpow_eq_ofReal,
-    zpow_add_one₀ (by norm_num : (2 : ℝ) ≠ 0), ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_ofNat]
+  rw [hsub, inv_inv, ENNReal.zpow_add two_ne_zero ENNReal.ofNat_ne_top, zpow_one]
 
 private theorem tsum_zpow_two_mul_indicator_le (a : ℝ≥0∞) :
     ∑' k : ℤ, (2 : ℝ≥0∞) ^ k * (if (2 : ℝ≥0∞) ^ k < a then 1 else 0) ≤ 2 * a := by
   rcases eq_or_ne a 0 with rfl | ha0; · simp
   rcases eq_or_ne a ∞ with rfl | hatop; · simp
-  obtain ⟨m, hm1, hm2⟩ := exists_zpow_two_lt_le (ENNReal.toReal_pos ha0 hatop)
+  obtain ⟨m, hm1, hm2⟩ := ENNReal.exists_mem_Ioc_zpow ha0 hatop (by norm_num : (1 : ℝ≥0∞) < 2)
   have hle_sum : ∑' k : ℤ, (2 : ℝ≥0∞) ^ k * (if (2 : ℝ≥0∞) ^ k < a then 1 else 0) ≤
       ∑' n : ℕ, (2 : ℝ≥0∞) ^ (m - (n : ℤ)) := by
     have hsplit : ∑' k : ℤ, (2 : ℝ≥0∞) ^ k * (if (2 : ℝ≥0∞) ^ k < a then 1 else 0) ≤
         ∑' k : ℤ, if k ≤ m then (2 : ℝ≥0∞) ^ k else 0 := tsum_le_tsum fun k => by
       by_cases hk : k ≤ m
       · split_ifs <;> simp
-      · have hnot : ¬ ((2 : ℝ≥0∞) ^ k < a) := not_lt_of_ge <| by
-          rw [two_zpow_eq_ofReal, ← ENNReal.ofReal_toReal hatop]
-          exact ENNReal.ofReal_le_ofReal (hm2.trans (zpow_le_zpow_right₀ one_le_two (not_le.1 hk)))
+      · have hnot : ¬ ((2 : ℝ≥0∞) ^ k < a) := not_lt_of_ge <|
+          hm2.trans (ENNReal.zpow_le_of_le one_le_two (by omega))
         simp [hk, hnot]
     refine hsplit.trans_eq ?_
     have heq : (fun n : ℕ => (2 : ℝ≥0∞) ^ (m - (n : ℤ))) =
@@ -111,10 +85,7 @@ private theorem tsum_zpow_two_mul_indicator_le (a : ℝ≥0∞) :
     · exact ⟨(m - k).toNat, by dsimp; omega⟩
     · exfalso; simp [hkm] at hk
   refine hle_sum.trans ?_
-  rw [tsum_zpow_two_sub_nat, two_zpow_eq_ofReal, zpow_add_one₀ (by norm_num : (2 : ℝ) ≠ 0),
-    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_ofNat, mul_comm]
-  have hm1' : ENNReal.ofReal ((2 : ℝ) ^ m) ≤ a := by
-    rw [← ENNReal.ofReal_toReal hatop]; exact ENNReal.ofReal_le_ofReal hm1.le
+  rw [tsum_zpow_two_sub_nat, ENNReal.zpow_add two_ne_zero ENNReal.ofNat_ne_top, zpow_one, mul_comm]
   gcongr
 
 omit [PseudoMetricSpace X] [OpensMeasurableSpace X] in
@@ -187,60 +158,6 @@ private theorem measure_ball_le_two_mul_diff_of_not_mem_tent
       _ ≤ μ (ball p.1 p.2) + 2 * μ (ball p.1 p.2 \ O) := by gcongr
   exact (ENNReal.add_le_add_iff_left hfin).1 hcancel
 
-/-- `L²` bound for `F` on a measurable set `S ⊆ X × ℝ` where every point `p ∈ S` with
-`0 < p.2` satisfies `μ(B(p.1, p.2)) ≤ 2 * μ(B(p.1, p.2) ∩ E)`. -/
-private theorem setLIntegral_sq_le_two_mul_setLIntegral_lusinAreaFunctional_sq
-    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D)
-    {F : X × ℝ → E₁} (hF : AEMeasurable (fun p => ‖F p‖ₑ) (tentMeasure μ))
-    {S : Set (X × ℝ)} (hS : MeasurableSet S) {E : Set X}
-    (hdens : ∀ p ∈ S, 0 < p.2 → μ (ball p.1 p.2) ≤ 2 * μ (ball p.1 p.2 ∩ E)) :
-    ∫⁻ p in S, ‖F p‖ₑ ^ 2 ∂tentMeasure μ ≤
-      2 * ∫⁻ x in E, lusinAreaFunctional μ F x ^ 2 ∂μ := by
-  -- Use the density hypothesis `μ(B) ≤ 2 μ(B ∩ E)` pointwise and swap the integrals by Tonelli.
-  have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
-  have : SFinite μ := inferInstance
-  obtain ⟨g, hg_meas, hFg⟩ := hF
-  have hopen : IsOpen {q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2} :=
-    isOpen_lt ((continuous_fst.comp continuous_snd).dist continuous_fst)
-      (continuous_snd.comp continuous_snd)
-  let K : X × (X × ℝ) → ℝ≥0∞ :=
-    ({q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2}).indicator
-      (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2))
-  have hK_meas : Measurable K :=
-    ((hg_meas.comp measurable_snd).pow_const 2 |>.div
-      ((measurable_measure_ball μ).comp measurable_snd)).indicator hopen.measurableSet
-  have hpos : ∀ᵐ p ∂(tentMeasure μ).restrict S, 0 < p.2 := by
-    rw [ae_restrict_iff' hS]
-    have h0 : ∀ᵐ p ∂tentMeasure μ, 0 < p.2 := by
-      rw [ae_iff]; simpa [not_lt] using tentMeasure_snd_nonpos (μ := μ)
-    filter_upwards [h0] with p hp _ using hp
-  have hstep1 : ∫⁻ p in S, ‖F p‖ₑ ^ 2 ∂tentMeasure μ ≤
-      2 * ∫⁻ p in S, (∫⁻ x in E, K (x, p) ∂μ) ∂tentMeasure μ := by
-    rw [← lintegral_const_mul 2 (hK_meas.lintegral_prod_left')]
-    refine lintegral_mono_ae ?_
-    filter_upwards [hpos, ae_restrict_of_ae hFg, ae_restrict_mem hS] with p hp hgp hpS
-    have hInd : (fun x : X => K (x, p)) =
-        (ball p.1 p.2).indicator (fun _ => g p ^ 2 / μ (ball p.1 p.2)) := by
-      ext x
-      have hiff : dist p.1 x < p.2 ↔ x ∈ ball p.1 p.2 := by rw [mem_ball, dist_comm]
-      by_cases hx : x ∈ ball p.1 p.2 <;> simp [K, hx, hiff.mpr, mt hiff.mp]
-    rw [hInd, lintegral_indicator measurableSet_ball, Measure.restrict_restrict measurableSet_ball,
-      setLIntegral_const, hgp]
-    calc g p ^ 2 = g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2) :=
-          (ENNReal.div_mul_cancel (measure_ball_pos μ p.1 hp).ne'
-            (hD.measure_ball_ne_top p.1 p.2)).symm
-      _ ≤ g p ^ 2 / μ (ball p.1 p.2) * (2 * μ (ball p.1 p.2 ∩ E)) := by
-          gcongr; exact hdens p hpS hp
-      _ = 2 * (g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E)) := by ring
-  refine hstep1.trans ?_
-  rw [lintegral_lintegral_swap (f := fun p x => K (x, p))
-    (hK_meas.comp measurable_swap).aemeasurable]
-  gcongr with x
-  rw [lusinAreaFunctional_sq, ← lintegral_indicator (measurableSet_nontangentialCone x)]
-  refine (setLIntegral_le_lintegral S _).trans_eq (lintegral_congr_ae ?_)
-  filter_upwards [hFg] with p hp
-  by_cases hxp : dist p.1 x < p.2 <;> simp [K, hxp, hp]
-
 private theorem tentSpace_duality_layer_F_bound {X E₁ : Type*} [PseudoMetricSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] [ENorm E₁]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
@@ -275,8 +192,7 @@ private theorem tentSpace_duality_layer_F_bound {X E₁ : Type*} [PseudoMetricSp
       _ = ((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k \ O (k + 1)) := by rw [setLIntegral_const]
       _ ≤ ((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k) := by gcongr; exact sdiff_subset
   have h2k1 : (2 : ℝ≥0∞) ^ (k + 1) = (2 : ℝ≥0∞) ^ k * 2 := by
-    rw [two_zpow_eq_ofReal, two_zpow_eq_ofReal, zpow_add_one₀ (by norm_num : (2 : ℝ) ≠ 0),
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_ofNat]
+    rw [ENNReal.zpow_add two_ne_zero ENNReal.ofNat_ne_top, zpow_one]
   calc ∫⁻ p in tent (Ω k) \ tent (Ω (k + 1)), ‖F p‖ₑ ^ 2 ∂tentMeasure μ
       ≤ 2 * ∫⁻ x in Ω k \ O (k + 1), lusinAreaFunctional μ F x ^ 2 ∂μ := h1
     _ ≤ 2 * (((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k)) := by gcongr
@@ -300,6 +216,7 @@ private theorem tentSpace_duality_layer_bound {X E₁ E₂ : Type*} [PseudoMetri
       4 * (D : ℝ≥0∞) * carlesonNorm (tentL2Measure μ G) μ ^ (1 / 2 : ℝ) *
         ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
   intro O Ω T R
+  -- Apply Cauchy–Schwarz on `R k`, combining the `F`-layer bound with the Carleson bound on `G`.
   have hR_meas : MeasurableSet (R k) :=
     (measurableSet_tent (Ω k)).diff (measurableSet_tent (Ω (k + 1)))
   have hF_Rk := tentSpace_duality_layer_F_bound hD hF k
@@ -330,20 +247,6 @@ private theorem tentSpace_duality_layer_bound {X E₁ E₂ : Type*} [PseudoMetri
         rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← sq, hsq]
     _ ≤ 4 * (D : ℝ≥0∞) * carlesonNorm (tentL2Measure μ G) μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by gcongr
-
-private theorem exists_two_pow_mul_ge {M : ℝ≥0∞} (hM : M ≠ ∞) {ε : ℝ≥0} (hε : 0 < ε) :
-    ∃ k : ℕ, M ≤ (2 : ℝ≥0∞) ^ k * (ε : ℝ≥0∞) := by
-  obtain ⟨k, hk⟩ := exists_nat_gt (M.toReal / (ε : ℝ))
-  refine ⟨k, ?_⟩
-  have hε' : (0 : ℝ) < (ε : ℝ) := NNReal.coe_pos.2 hε
-  have h1 : M.toReal ≤ (k : ℝ) * (ε : ℝ) := ((div_lt_iff₀ hε').1 hk).le
-  have h2 : (k : ℝ) ≤ (2 : ℝ) ^ k := by exact_mod_cast Nat.le_of_lt Nat.lt_two_pow_self
-  rw [← ENNReal.ofReal_toReal hM]
-  calc ENNReal.ofReal M.toReal ≤ ENNReal.ofReal ((2 : ℝ) ^ k * (ε : ℝ)) :=
-        ENNReal.ofReal_le_ofReal (h1.trans (by gcongr))
-    _ = (2 : ℝ≥0∞) ^ k * (ε : ℝ≥0∞) := by
-        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by norm_num),
-          ENNReal.ofReal_ofNat, ENNReal.ofReal_coe_nnreal]
 
 private theorem tentSpace_duality_iInter_zero {X E₁ E₂ : Type*} [PseudoMetricSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] [ENorm E₁] [ENorm E₂]
@@ -376,7 +279,10 @@ private theorem tentSpace_duality_iInter_zero {X E₁ E₂ : Type*} [PseudoMetri
     have hC_fin : M ≠ ∞ :=
       ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top (by norm_num)
         (ENNReal.pow_ne_top ENNReal.coe_ne_top)) hGtop) hFtop
-    obtain ⟨k, hk⟩ := exists_two_pow_mul_ge hC_fin hε
+    -- Choose `k` with `M ≤ 2 ^ k * ε` via the Archimedean property in `ℝ≥0∞`.
+    obtain ⟨k, hk_nat⟩ := ENNReal.exists_nat_mul_gt (ENNReal.coe_ne_zero.2 hε.ne') hC_fin
+    have hk : M ≤ (2 : ℝ≥0∞) ^ k * (ε : ℝ≥0∞) :=
+      hk_nat.le.trans (by gcongr; exact_mod_cast Nat.le_of_lt Nat.lt_two_pow_self)
     have hmarkov : (2 : ℝ≥0∞) ^ (k : ℤ) * μ (O k) ≤ ∫⁻ x, lusinAreaFunctional μ F x ∂μ := by
       calc (2 : ℝ≥0∞) ^ (k : ℤ) * μ (O k)
           = ∫⁻ _ in O k, (2 : ℝ≥0∞) ^ (k : ℤ) ∂μ := by rw [setLIntegral_const]
@@ -409,15 +315,10 @@ private theorem iInter_sdiff_level_eq_inter_zero {f : X → ℝ≥0∞} (s : Set
   refine ⟨fun hx => ⟨(hx 0).1, le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_)
     zero_le⟩, fun ⟨hx1, hx2⟩ n => ⟨hx1, by simp [hx2]⟩⟩
   rw [zero_add]
-  obtain ⟨n, hn⟩ := exists_nat_gt ((ε : ℝ)⁻¹)
-  have hε' : (0 : ℝ) < (ε : ℝ) := NNReal.coe_pos.2 hε
-  have hpow : ((2 : ℝ) ^ n)⁻¹ ≤ (ε : ℝ) := by
-    have h2n : (n : ℝ) ≤ (2 : ℝ) ^ n := by exact_mod_cast Nat.le_of_lt Nat.lt_two_pow_self
-    exact (inv_anti₀ (by linarith [inv_pos.2 hε']) h2n).trans
-      ((inv_le_comm₀ (by linarith [inv_pos.2 hε']) hε').2 hn.le)
+  obtain ⟨n, hn⟩ := ENNReal.exists_inv_two_pow_lt (ENNReal.coe_ne_zero.2 hε.ne')
   refine (not_lt.1 (hx n).2).trans ?_
-  rw [two_zpow_eq_ofReal, zpow_neg, zpow_natCast, ← ENNReal.ofReal_coe_nnreal]
-  exact ENNReal.ofReal_le_ofReal hpow
+  rw [ENNReal.zpow_neg, zpow_natCast, ENNReal.inv_pow]
+  exact hn.le
 
 private theorem tentSpace_duality_compl_iUnion_zero {X E₁ E₂ : Type*} [PseudoMetricSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] [ENorm E₁] [ENorm E₂]
@@ -436,11 +337,7 @@ private theorem tentSpace_duality_compl_iUnion_zero {X E₁ E₂ : Type*} [Pseud
   have hO_meas : ∀ j : ℤ, MeasurableSet (O j) := fun j =>
     measurableSet_lt measurable_const (measurable_lusinAreaFunctional hF)
   have hT_meas : ∀ j : ℤ, MeasurableSet (T j) := fun j => measurableSet_tent (Ω j)
-  have hO_anti : Antitone O := fun k₁ k₂ hk x hx => by
-    have h2 : (2 : ℝ≥0∞) ^ k₁ ≤ (2 : ℝ≥0∞) ^ k₂ := by
-      rw [two_zpow_eq_ofReal, two_zpow_eq_ofReal]
-      exact ENNReal.ofReal_le_ofReal (zpow_le_zpow_right₀ one_le_two hk)
-    exact h2.trans_lt hx
+  have hO_anti : Antitone O := antitone_zpow_two_level (lusinAreaFunctional μ F)
   -- On `(⋃ k, T k)ᶜ`, `A(F) = 0` on at least half of every ball `B(p.1, p.2)`, forcing `F = 0`.
   let Z : Set X := {x : X | lusinAreaFunctional μ F x = 0}
   have hZ_meas : MeasurableSet Z :=
@@ -580,11 +477,8 @@ private theorem antitone_tent_enlarged_level {f : X → ℝ≥0∞} :
     Antitone fun k : ℤ => tent {x : X | (1 / 2 : ℝ≥0∞) <
       uncenteredMaximalFunction μ (({y : X | (2 : ℝ≥0∞) ^ k < f y}).indicator
         (fun _ => (1 : ℝ≥0∞))) x} := fun k₁ k₂ hk => tent_mono fun x hx => by
-  have hO : {y : X | (2 : ℝ≥0∞) ^ k₂ < f y} ⊆ {y : X | (2 : ℝ≥0∞) ^ k₁ < f y} := fun y hy => by
-    have h2 : (2 : ℝ≥0∞) ^ k₁ ≤ (2 : ℝ≥0∞) ^ k₂ := by
-      rw [two_zpow_eq_ofReal, two_zpow_eq_ofReal]
-      exact ENNReal.ofReal_le_ofReal (zpow_le_zpow_right₀ one_le_two hk)
-    exact h2.trans_lt hy
+  have hO : {y : X | (2 : ℝ≥0∞) ^ k₂ < f y} ⊆ {y : X | (2 : ℝ≥0∞) ^ k₁ < f y} :=
+    antitone_zpow_two_level f hk
   have hx' : (1 / 2 : ℝ≥0∞) < uncenteredMaximalFunction μ
       (({y : X | (2 : ℝ≥0∞) ^ k₂ < f y}).indicator (fun _ => (1 : ℝ≥0∞))) x := hx
   refine lt_of_lt_of_le hx' ?_

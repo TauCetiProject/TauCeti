@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling.Basic
+import TauCeti.MeasureTheory.Measure.InterBall
 
 /-!
 # Tent spaces and Coifman–Meyer–Stein duality
@@ -79,38 +80,18 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
 /-- The map `(y, t) ↦ μ(B(y, t))` is lower semicontinuous for every measure `μ`. -/
 theorem lowerSemicontinuous_measure_ball (μ : Measure X) :
     LowerSemicontinuous (fun p : X × ℝ => μ (ball p.1 p.2)) := by
-  rw [lowerSemicontinuous_iff_isOpen_preimage]
-  intro s
-  rw [isOpen_iff_mem_nhds]
-  intro p hp
-  simp only [mem_preimage, mem_Ioi] at hp
-  have ht : 0 < p.2 := by
-    by_contra h
-    push Not at h
-    simp [ball_eq_empty.2 h] at hp
-  have hmono : Monotone fun k : ℕ => ball p.1 (p.2 - 1 / ((k : ℝ) + 1)) := by
-    intro m n hmn
-    refine ball_subset_ball ?_
-    have : (1 : ℝ) / ((n : ℝ) + 1) ≤ 1 / ((m : ℝ) + 1) := by gcongr
-    linarith
-  have hunion : (⋃ k : ℕ, ball p.1 (p.2 - 1 / ((k : ℝ) + 1))) = ball p.1 p.2 := by
-    refine Subset.antisymm (iUnion_subset fun k => ball_subset_ball (by
-      have : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
-      linarith)) fun z hz => ?_
-    rw [mem_ball] at hz
-    obtain ⟨k, hk⟩ := exists_nat_one_div_lt (sub_pos.2 hz)
-    refine mem_iUnion.2 ⟨k, ?_⟩
-    rw [mem_ball]
-    linarith
-  rw [← hunion, hmono.measure_iUnion, lt_iSup_iff] at hp
-  obtain ⟨k, hk⟩ := hp
-  set ε : ℝ := 1 / ((k : ℝ) + 1)
-  have hε : 0 < ε := by positivity
-  have hnhds : ball p.1 (ε / 2) ×ˢ ball p.2 (ε / 2) ∈ 𝓝 p :=
-    prod_mem_nhds (ball_mem_nhds p.1 (half_pos hε)) (ball_mem_nhds p.2 (half_pos hε))
-  refine Filter.mem_of_superset hnhds fun q hq => ?_
-  simp only [mem_preimage, mem_Ioi]
-  refine hk.trans_le (measure_mono fun z hz => ?_)
+  intro p s hs
+  beta_reduce at hs ⊢
+  rw [← eball_ofReal, Measure.measure_eball_eq_iSup_lt] at hs
+  obtain ⟨r', hr'⟩ := lt_iSup_iff.1 hs
+  obtain ⟨hr'_lt, hsr'⟩ := lt_iSup_iff.1 hr'
+  have hr'_real : r'.toReal < p.2 := ENNReal.toReal_lt_of_lt_ofReal hr'_lt
+  rw [← ENNReal.ofReal_toReal hr'_lt.ne_top, eball_ofReal] at hsr'
+  set ε : ℝ := p.2 - r'.toReal
+  have hε : 0 < ε := sub_pos.2 hr'_real
+  filter_upwards [prod_mem_nhds (ball_mem_nhds p.1 (half_pos hε))
+    (ball_mem_nhds p.2 (half_pos hε))] with q hq
+  refine hsr'.trans_le (measure_mono fun z hz => ?_)
   rw [mem_ball] at hz ⊢
   have hq1 : dist q.1 p.1 < ε / 2 := hq.1
   have hq2 : |q.2 - p.2| < ε / 2 := by simpa [Real.dist_eq] using hq.2
@@ -309,30 +290,49 @@ instance [SFinite μ] : SFinite (tentMeasure μ) := by
   rw [tentMeasure_def]
   infer_instance
 
+private noncomputable def lusinAreaKernel (μ : Measure X) (g : X × ℝ → ℝ≥0∞) :
+    X × (X × ℝ) → ℝ≥0∞ :=
+  ({q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2}).indicator
+    (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2))
+
+private theorem measurable_lusinAreaKernel [SecondCountableTopology X] (μ : Measure X)
+    {g : X × ℝ → ℝ≥0∞} (hg : Measurable g) :
+    Measurable (lusinAreaKernel μ g) :=
+  ((hg.comp measurable_snd).pow_const 2 |>.div
+    ((measurable_measure_ball μ).comp measurable_snd)).indicator
+    (isOpen_lt ((continuous_fst.comp continuous_snd).dist continuous_fst)
+      (continuous_snd.comp continuous_snd)).measurableSet
+
+private theorem lusinAreaFunctional_sq_eq_lintegral_lusinAreaKernel
+    {F : X × ℝ → E} {g : X × ℝ → ℝ≥0∞}
+    (hFg : (fun p => ‖F p‖ₑ) =ᵐ[tentMeasure μ] g) (x : X) :
+    lusinAreaFunctional μ F x ^ 2 = ∫⁻ p, lusinAreaKernel μ g (x, p) ∂tentMeasure μ := by
+  rw [lusinAreaFunctional_sq, ← lintegral_indicator (measurableSet_nontangentialCone x)]
+  refine lintegral_congr_ae ?_
+  filter_upwards [hFg] with p hp
+  by_cases hxp : dist p.1 x < p.2 <;> simp [lusinAreaKernel, hxp, hp]
+
+omit [OpensMeasurableSpace X] in
+private theorem lusinAreaKernel_section_eq_indicator (μ : Measure X) (g : X × ℝ → ℝ≥0∞)
+    (p : X × ℝ) :
+    (fun x : X => lusinAreaKernel μ g (x, p)) =
+      (ball p.1 p.2).indicator (fun _ => g p ^ 2 / μ (ball p.1 p.2)) := by
+  ext x
+  have hiff : dist p.1 x < p.2 ↔ x ∈ ball p.1 p.2 := by rw [mem_ball, dist_comm]
+  by_cases hx : x ∈ ball p.1 p.2 <;> simp [lusinAreaKernel, hx, hiff.mpr, mt hiff.mp]
+
 /-- **Measurability of the Lusin area functional** when `‖F ·‖ₑ` is a.e. measurable. -/
 theorem measurable_lusinAreaFunctional [SFinite μ] [SecondCountableTopology X]
     {F : X × ℝ → E} (hF : AEMeasurable (fun p => ‖F p‖ₑ) (tentMeasure μ)) :
     Measurable (lusinAreaFunctional μ F) := by
-  have hopen : IsOpen {q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2} :=
-    isOpen_lt ((continuous_fst.comp continuous_snd).dist continuous_fst)
-      (continuous_snd.comp continuous_snd)
   obtain ⟨g, hg_meas, hFg⟩ := hF
   have hEq : lusinAreaFunctional μ F =
-      fun x => (∫⁻ p, ({q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2}).indicator
-        (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p) ∂tentMeasure μ) ^ (1 / 2 : ℝ) := by
+      fun x => (∫⁻ p, lusinAreaKernel μ g (x, p) ∂tentMeasure μ) ^ (1 / 2 : ℝ) := by
     ext x
-    rw [lusinAreaFunctional_def]
-    congr 1
-    rw [← lintegral_indicator (measurableSet_nontangentialCone x)]
-    refine lintegral_congr_ae ?_
-    filter_upwards [hFg] with p hp
-    by_cases hxp : dist p.1 x < p.2
-    · simp [hxp, hp]
-    · simp [hxp]
+    rw [← lusinAreaFunctional_sq_eq_lintegral_lusinAreaKernel hFg x, lusinAreaFunctional_sq,
+      lusinAreaFunctional_def]
   rw [hEq]
-  refine (Measurable.lintegral_prod_right' ?_).pow_const (1 / 2 : ℝ)
-  exact ((hg_meas.comp measurable_snd).pow_const 2 |>.div
-    ((measurable_measure_ball μ).comp measurable_snd)).indicator hopen.measurableSet
+  exact (measurable_lusinAreaKernel μ hg_meas).lintegral_prod_right'.pow_const (1 / 2 : ℝ)
 
 /-- **Exact `T²₂` isometry.** On a space of homogeneous type,
 `∫⁻ x, A(F)(x)² ∂μ = ∫⁻ p, ‖F p‖ₑ² ∂(tentMeasure μ)`. -/
@@ -343,48 +343,64 @@ theorem lintegral_lusinAreaFunctional_sq [IsLocallyFiniteMeasure μ] [μ.IsOpenP
   -- Apply Tonelli's theorem to swap the `x`-integral with the `(y, t)`-integral over `Γ(x)`.
   have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
   have : SFinite μ := inferInstance
-  have hopen : IsOpen {q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2} :=
-    isOpen_lt ((continuous_fst.comp continuous_snd).dist continuous_fst)
-      (continuous_snd.comp continuous_snd)
   obtain ⟨g, hg_meas, hFg⟩ := hF
-  have hswap : ∫⁻ x, ∫⁻ p, ({q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2}).indicator
-        (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p) ∂tentMeasure μ ∂μ =
-      ∫⁻ p, ∫⁻ x, ({q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2}).indicator
-        (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p) ∂μ ∂tentMeasure μ := by
-    refine lintegral_lintegral_swap ?_
-    exact (((hg_meas.comp measurable_snd).pow_const 2 |>.div
-      ((measurable_measure_ball μ).comp measurable_snd)).indicator hopen.measurableSet).aemeasurable
   calc ∫⁻ x, lusinAreaFunctional μ F x ^ 2 ∂μ
-      = ∫⁻ x, ∫⁻ p, ({q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2}).indicator
-          (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p) ∂tentMeasure μ ∂μ := by
-        refine lintegral_congr fun x => ?_
-        rw [lusinAreaFunctional_sq, ← lintegral_indicator (measurableSet_nontangentialCone x)]
-        refine lintegral_congr_ae ?_
-        filter_upwards [hFg] with p hp
-        by_cases hxp : dist p.1 x < p.2 <;> simp [hxp, hp]
-    _ = ∫⁻ p, ∫⁻ x, ({q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2}).indicator
-          (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p) ∂μ ∂tentMeasure μ := hswap
+      = ∫⁻ x, ∫⁻ p, lusinAreaKernel μ g (x, p) ∂tentMeasure μ ∂μ :=
+        lintegral_congr (lusinAreaFunctional_sq_eq_lintegral_lusinAreaKernel hFg)
+    _ = ∫⁻ p, ∫⁻ x, lusinAreaKernel μ g (x, p) ∂μ ∂tentMeasure μ :=
+        lintegral_lintegral_swap (measurable_lusinAreaKernel μ hg_meas).aemeasurable
     _ = ∫⁻ p, g p ^ 2 ∂tentMeasure μ := by
         refine lintegral_congr_ae ?_
         have hpos : ∀ᵐ p ∂tentMeasure μ, 0 < p.2 := by
           rw [ae_iff]
           simpa [not_lt] using tentMeasure_snd_nonpos (μ := μ)
         filter_upwards [hpos] with p hp
-        have hInd : (fun x : X => ({q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2}).indicator
-            (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p)) =
-            (ball p.1 p.2).indicator (fun _ => g p ^ 2 / μ (ball p.1 p.2)) := by
-          ext x
-          by_cases hx : x ∈ ball p.1 p.2
-          · have hxp : dist p.1 x < p.2 := by rwa [mem_ball, dist_comm] at hx
-            simp [hx, hxp]
-          · have hxp : ¬ dist p.1 x < p.2 := by rwa [mem_ball, dist_comm] at hx
-            simp [hx, hxp]
-        rw [hInd, lintegral_indicator measurableSet_ball, setLIntegral_const,
+        rw [lusinAreaKernel_section_eq_indicator, lintegral_indicator measurableSet_ball,
+          setLIntegral_const,
           ENNReal.div_mul_cancel (measure_ball_pos μ p.1 hp).ne' (hD.measure_ball_ne_top p.1 p.2)]
     _ = ∫⁻ p, ‖F p‖ₑ ^ 2 ∂tentMeasure μ := by
         refine lintegral_congr_ae ?_
         filter_upwards [hFg] with p hp
         rw [hp]
+
+/-- Localized `L²` bound for `F` on a measurable set `S ⊆ X × ℝ` where every point `p ∈ S`
+with `0 < p.2` satisfies the density condition `μ(B(p.1, p.2)) ≤ 2 * μ(B(p.1, p.2) ∩ E')`. -/
+theorem setLIntegral_sq_le_two_mul_setLIntegral_lusinAreaFunctional_sq
+    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D)
+    {F : X × ℝ → E} (hF : AEMeasurable (fun p => ‖F p‖ₑ) (tentMeasure μ))
+    {S : Set (X × ℝ)} (hS : MeasurableSet S) {E' : Set X}
+    (hdens : ∀ p ∈ S, 0 < p.2 → μ (ball p.1 p.2) ≤ 2 * μ (ball p.1 p.2 ∩ E')) :
+    ∫⁻ p in S, ‖F p‖ₑ ^ 2 ∂tentMeasure μ ≤
+      2 * ∫⁻ x in E', lusinAreaFunctional μ F x ^ 2 ∂μ := by
+  -- Use the density hypothesis `μ(B) ≤ 2 μ(B ∩ E')` pointwise and swap the integrals by Tonelli.
+  have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
+  have : SFinite μ := inferInstance
+  obtain ⟨g, hg_meas, hFg⟩ := hF
+  have hK_meas := measurable_lusinAreaKernel μ hg_meas
+  have hpos : ∀ᵐ p ∂(tentMeasure μ).restrict S, 0 < p.2 := by
+    rw [ae_restrict_iff' hS]
+    have h0 : ∀ᵐ p ∂tentMeasure μ, 0 < p.2 := by
+      rw [ae_iff]; simpa [not_lt] using tentMeasure_snd_nonpos (μ := μ)
+    filter_upwards [h0] with p hp _ using hp
+  have hstep1 : ∫⁻ p in S, ‖F p‖ₑ ^ 2 ∂tentMeasure μ ≤
+      2 * ∫⁻ p in S, (∫⁻ x in E', lusinAreaKernel μ g (x, p) ∂μ) ∂tentMeasure μ := by
+    rw [← lintegral_const_mul 2 (hK_meas.lintegral_prod_left')]
+    refine lintegral_mono_ae ?_
+    filter_upwards [hpos, ae_restrict_of_ae hFg, ae_restrict_mem hS] with p hp hgp hpS
+    rw [lusinAreaKernel_section_eq_indicator, lintegral_indicator measurableSet_ball,
+      Measure.restrict_restrict measurableSet_ball, setLIntegral_const, hgp]
+    calc g p ^ 2 = g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2) :=
+          (ENNReal.div_mul_cancel (measure_ball_pos μ p.1 hp).ne'
+            (hD.measure_ball_ne_top p.1 p.2)).symm
+      _ ≤ g p ^ 2 / μ (ball p.1 p.2) * (2 * μ (ball p.1 p.2 ∩ E')) := by
+          gcongr; exact hdens p hpS hp
+      _ = 2 * (g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E')) := by ring
+  refine hstep1.trans ?_
+  rw [lintegral_lintegral_swap (f := fun p x => lusinAreaKernel μ g (x, p))
+    (hK_meas.comp measurable_swap).aemeasurable]
+  gcongr with x
+  rw [lusinAreaFunctional_sq_eq_lintegral_lusinAreaKernel hFg x]
+  exact setLIntegral_le_lintegral S _
 
 private theorem lusinAreaFunctional_eq_zero_of_not_mem_ball {E' : Type*}
     [SeminormedAddCommGroup E'] {α : X × ℝ → E'} {c : X} {r : ℝ}
@@ -460,6 +476,7 @@ theorem memTentInfty_indicator_strip {E' : Type*} [SeminormedAddCommGroup E']
     (μ : Measure X) (c : E') :
     MemTentInfty μ (((univ : Set X) ×ˢ Ioo (1 : ℝ) 2).indicator (fun _ => c)) := by
   set S : Set (X × ℝ) := (univ : Set X) ×ˢ Ioo (1 : ℝ) 2
+  -- Verify a.e. measurability and bound the Carleson norm on every Carleson box `S(B(x, r))`.
   have hS : MeasurableSet S := MeasurableSet.univ.prod measurableSet_Ioo
   have hmeas : Measurable (fun p => ‖S.indicator (fun _ => c) p‖ₑ) := by
     have hEq : (fun p => ‖S.indicator (fun _ => c) p‖ₑ) = S.indicator (fun _ => ‖c‖ₑ) := by
