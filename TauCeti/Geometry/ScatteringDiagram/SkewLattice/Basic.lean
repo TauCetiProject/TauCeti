@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.PID
+public import TauCeti.Algebra.Module.Submodule.FiniteIndex
 public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.LinearAlgebra.Dual.FiniteIndex
 public import TauCeti.LinearAlgebra.Submodule.Primitive

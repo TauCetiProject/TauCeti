@@ -32,13 +32,6 @@ public section
 
 namespace Submodule
 
-/-- A finite-index submodule inclusion has finite-index additive range. -/
-instance {R A : Type*} [Ring R] [AddCommGroup A]
-    [Module R A] (p : Submodule R A) [p.toAddSubgroup.FiniteIndex] :
-    p.subtype.toAddMonoidHom.range.FiniteIndex := by
-  rw [← LinearMap.range_toAddSubgroup, Submodule.range_subtype]
-  infer_instance
-
 /-- Restricting integer-valued linear functionals to a finite-index submodule is injective. -/
 theorem dualRestrict_injective_of_finiteIndex {N : Type*} [AddCommGroup N]
     (P : Submodule ℤ N) [P.toAddSubgroup.FiniteIndex] : Function.Injective P.dualRestrict := by
@@ -97,14 +90,19 @@ theorem rationalDualExtendEquiv_symm_apply (f : M →+ N) (hf : Function.Injecti
     [f.range.FiniteIndex] (m : N →+ R) :
     (f.rationalDualExtendEquiv S hf).symm m = m.comp f := (rfl)
 
+/-- Restricting the extension along the embedding recovers the original character. -/
+@[simp]
+theorem comp_rationalDualExtendEquiv_apply (f : M →+ N) (hf : Function.Injective f)
+    [f.range.FiniteIndex] (m : M →+ R) :
+    (f.rationalDualExtendEquiv S hf m).comp f = m := by
+  rw [← rationalDualExtendEquiv_symm_apply (S := S) f hf, LinearEquiv.symm_apply_apply]
+
 /-- Restricting the extended character recovers the original character. -/
 @[simp]
 theorem rationalDualExtendEquiv_apply_apply_self (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) (x : M) :
     f.rationalDualExtendEquiv S hf m (f x) = m x := by
-  have h := (f.rationalDualExtendEquiv S hf).symm_apply_apply m
-  rw [rationalDualExtendEquiv_symm_apply] at h
-  exact congrArg (fun a : M →+ R ↦ a x) h
+  exact DFunLike.congr_fun (f.comp_rationalDualExtendEquiv_apply (S := S) hf m) x
 
 /-- An extension is characterized by its restriction to the source. -/
 theorem rationalDualExtendEquiv_eq_iff (f : M →+ N) (hf : Function.Injective f)

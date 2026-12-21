@@ -40,97 +40,6 @@ namespace TauCeti.TropicalPairing
 
 open TropicalVertex
 
-section Data
-
-variable {R Γ Λ Γ' Λ' Γ'' Λ'' : Type*} [CommSemiring R]
-  [AddCommMonoid Γ] [AddCommMonoid Λ] [AddCommMonoid Γ'] [AddCommMonoid Λ']
-  [AddCommMonoid Γ''] [AddCommMonoid Λ'']
-  {d : PositiveDegrees Γ} {e : PositiveDegrees Γ'} {f : PositiveDegrees Γ''}
-  {ρ : Γ →+ Λ} {ρ' : Γ' →+ Λ'} {ρ'' : Γ'' →+ Λ''}
-  {U : Submodule R (Λ →+ R)} {V : Submodule R (Λ' →+ R)}
-
-/-- The identity pairing on a selected character submodule. -/
-def id (d : PositiveDegrees Γ) (ρ : Γ →+ Λ) (U : Submodule R (Λ →+ R)) :
-    TropicalPairing d d ρ ρ U where
-  degreeMap := PositiveDegreeMap.id d
-  characterMap := U.subtype
-  eval_eq m n _ := by simp
-
-/-- The identity pairing has the identity positive degree map. -/
-@[simp]
-theorem id_degreeMap : (id d ρ U).degreeMap = PositiveDegreeMap.id d := (rfl)
-
-/-- The identity pairing leaves selected characters unchanged. -/
-@[simp]
-theorem id_characterMap (m : U) : (id d ρ U).characterMap m = m.val := (rfl)
-
-/-- The identity pairing keeps characters in its selected submodule. -/
-theorem id_characterMap_mem (m : U) : (id d ρ U).characterMap m ∈ U := m.property
-
-variable (p : TropicalPairing d e ρ ρ' U) (q : TropicalPairing e f ρ' ρ'' V)
-
-/-- Compose pairings on their character domains. The cutoff modulus is
-`p.degreeMap.modulus ∘ q.degreeMap.modulus`. -/
--- Expose the degree map so graded composition has the index of the composed pairing.
-@[expose] def comp (q : TropicalPairing e f ρ' ρ'' V) (p : TropicalPairing d e ρ ρ' U)
-    (h : ∀ m, p.characterMap m ∈ V) : TropicalPairing d f ρ ρ'' U where
-  degreeMap := q.degreeMap.comp p.degreeMap
-  characterMap := q.characterMap.comp (p.characterMap.codRestrict V h)
-  eval_eq m n hn := by
-    simpa only [LinearMap.comp_apply, LinearMap.codRestrict_apply,
-      PositiveDegreeMap.comp_apply] using
-      (q.eval_eq ((p.characterMap.codRestrict V h) m) (p.degreeMap.map_mem hn)).trans
-        (by simpa only [LinearMap.codRestrict_apply] using p.eval_eq m hn)
-
-/-- The degree map of a composite pairing is the composite degree map. -/
-@[simp]
-theorem comp_degreeMap (h : ∀ m, p.characterMap m ∈ V) :
-    (q.comp p h).degreeMap = q.degreeMap.comp p.degreeMap := (rfl)
-
-/-- The character map of a composite pairing composes the underlying character maps. -/
-@[simp]
-theorem comp_characterMap (h : ∀ m, p.characterMap m ∈ V) (m : U) :
-    (q.comp p h).characterMap m = q.characterMap ⟨p.characterMap m, h m⟩ := (rfl)
-
-/-- A composite pairing keeps characters in any submodule containing the second character image. -/
-theorem comp_characterMap_mem {W : Submodule R (Λ'' →+ R)}
-    (hp : ∀ m, p.characterMap m ∈ V) (hq : ∀ m, q.characterMap m ∈ W) (m : U) :
-    (q.comp p hp).characterMap m ∈ W :=
-  hq ⟨p.characterMap m, hp m⟩
-
-/-- Left identity for pairing composition. -/
-@[simp]
-theorem id_comp (h : ∀ m, p.characterMap m ∈ V) : (id e ρ' V).comp p h = p := by
-  apply TropicalPairing.ext
-  · simp only [comp_degreeMap, id_degreeMap, PositiveDegreeMap.id_comp]
-  · apply LinearMap.ext
-    intro m
-    simp only [comp_characterMap, id_characterMap]
-
-/-- Right identity for pairing composition. -/
-@[simp]
-theorem comp_id : p.comp (id d ρ U) id_characterMap_mem = p := by
-  apply TropicalPairing.ext
-  · simp only [comp_degreeMap, id_degreeMap, PositiveDegreeMap.comp_id]
-  · apply LinearMap.ext
-    intro m
-    simp only [comp_characterMap, id_characterMap]
-
-/-- Composition of pairings is associative on compatible character domains, including cutoff
-moduli. -/
-theorem comp_assoc {Γ''' Λ''' : Type*} [AddCommMonoid Γ'''] [AddCommMonoid Λ''']
-    {g : PositiveDegrees Γ'''} {ρ''' : Γ''' →+ Λ'''} {W : Submodule R (Λ'' →+ R)}
-    (r : TropicalPairing f g ρ'' ρ''' W)
-    (hp : ∀ m, p.characterMap m ∈ V) (hq : ∀ m, q.characterMap m ∈ W) :
-    (r.comp q hq).comp p hp = r.comp (q.comp p hp) (p.comp_characterMap_mem q hp hq) := by
-  apply TropicalPairing.ext
-  · simp only [comp_degreeMap, PositiveDegreeMap.comp_assoc]
-  · apply LinearMap.ext
-    intro m
-    simp only [comp_characterMap]
-
-end Data
-
 section LieHom
 
 variable {R Γ Λ Γ' Λ' Γ'' Λ'' : Type*} [CommRing R]
@@ -211,6 +120,19 @@ theorem codRestrictGradedLieHom_comp [DecidableEq Γ] [DecidableEq Γ']
       (q.coe_codRestrictGradedLieHom hq _).symm
     _ = _ := congrArg Subtype.val
       (GradedLieHom.comp_apply (q.codRestrictGradedLieHom hq) (p.codRestrictGradedLieHom hp) x).symm
+
+/-- Applying the restricted map of a composite transports the element in two steps.
+Use `simp [hq]` to supply the second character restriction, which is not determined by the
+composite restriction alone. -/
+@[simp]
+theorem codRestrictGradedLieHom_comp_apply [DecidableEq Γ] [DecidableEq Γ']
+    {W : Submodule R (Λ'' →+ R)}
+    (hp : ∀ m, p.characterMap m ∈ V) (hq : ∀ m, q.characterMap m ∈ W)
+    (x : characterSubalgebra d ρ U) :
+    (q.comp p hp).codRestrictGradedLieHom (p.comp_characterMap_mem q hp hq) x =
+      q.codRestrictGradedLieHom hq (p.codRestrictGradedLieHom hp x) := by
+  rw [codRestrictGradedLieHom_comp p q hp hq]
+  exact GradedLieHom.comp_apply (q.codRestrictGradedLieHom hq) (p.codRestrictGradedLieHom hp) x
 
 /-- Restricting the underlying Lie homomorphism of a composite pairing commutes with composition. -/
 @[simp]

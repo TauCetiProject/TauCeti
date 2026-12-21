@@ -53,39 +53,6 @@ variable {R Γ Γ' Λ Λ' : Type*} [AddCommMonoid Γ] [AddCommMonoid Γ']
   (h : d.monoid.map T ≤ e.monoid) (hP : d.monoid.map T = e.monoid)
   (hρ : ∀ n ∈ d.monoid, ρ' (T n) = S (ρ n))
 
-section Data
-
-variable [CommSemiring R] {U : Submodule R (Λ →+ R)} {V : Submodule R (Λ' →+ R)}
-  (hUV : ∀ m ∈ U, m.comp S.symm.toAddMonoidHom ∈ V)
-
-/-- The pairing induced by compatible isomorphisms of the degree and tangent lattices. -/
-def ofCoordinateEquiv (h : d.monoid.map T ≤ e.monoid)
-    (hρ : ∀ n ∈ d.monoid, ρ' (T n) = S (ρ n))
-    (U : Submodule R (Λ →+ R)) : TropicalPairing d e ρ ρ' U :=
-  ofSpatialEquiv (PositiveDegreeMap.ofAddEquiv T h) S
-    (by simpa only [PositiveDegreeMap.ofAddEquiv_apply] using hρ) U
-
-/-- The degree map is `PositiveDegreeMap.ofAddEquiv T h` with its canonical cutoff modulus. -/
-@[simp]
-theorem ofCoordinateEquiv_degreeMap (U : Submodule R (Λ →+ R)) :
-    (ofCoordinateEquiv T S h hρ U).degreeMap = PositiveDegreeMap.ofAddEquiv T h := by
-  rw [ofCoordinateEquiv, ofSpatialEquiv_degreeMap]
-
-/-- The transported character evaluates at `v` as `m (S.symm v)`. -/
-@[simp]
-theorem ofCoordinateEquiv_characterMap_apply (m : U) (v : Λ') :
-    (ofCoordinateEquiv T S h hρ U).characterMap m v = m.val (S.symm v) := by
-  rw [ofCoordinateEquiv, ofSpatialEquiv_characterMap_apply]
-
-include hUV in
-/-- Transport along inverse tangent coordinates preserves a compatible character submodule. -/
-theorem ofCoordinateEquiv_characterMap_mem (m : U) :
-    (ofCoordinateEquiv T S h hρ U).characterMap m ∈ V := by
-  unfold ofCoordinateEquiv
-  exact ofSpatialEquiv_characterMap_mem _ S _ hUV m
-
-end Data
-
 section LieHom
 
 variable [CommRing R] {U : Submodule R (Λ →+ R)} {V : Submodule R (Λ' →+ R)}

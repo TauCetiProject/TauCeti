@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.Algebra.Group.Hom.Lift
 
 /-!
 # Inverting an additive embedding up to its index
@@ -29,14 +30,13 @@ variable {M N : Type*} [AddGroup M] [AddCommGroup N]
 `y ↦ f⁻¹(c • y)`. It inverts `f` up to the factor `c` on both sides; for an image of infinite
 index, `c = 0` and the map is zero. -/
 def indexInverse (f : M →+ N) (hf : Function.Injective f) : N →+ M :=
-  (ofInjective hf).symm.toAddMonoidHom.comp
-    ((nsmulAddMonoidHom f.range.index).codRestrict f.range (fun y ↦ f.range.nsmul_index_mem y))
+  (nsmulAddMonoidHom f.range.index).codLift f hf f.range.nsmul_index_mem
 
 /-- `f` sends `f⁻¹(c • y)` back to `c • y`. -/
 @[simp]
 theorem apply_indexInverse (f : M →+ N) (hf : Function.Injective f) (y : N) :
     f (f.indexInverse hf y) = f.range.index • y :=
-  apply_ofInjective_symm hf _
+  comp_codLift_apply (nsmulAddMonoidHom f.range.index) f hf f.range.nsmul_index_mem y
 
 /-- On the image of `f`, the index inverse is multiplication by the index. -/
 @[simp]
