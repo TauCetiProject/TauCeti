@@ -74,8 +74,18 @@ This needs the structures `J_τ` tamed, and uniformly tame, at all pairs of `W` 
 rather than only at the parameters of `C`, since the rescalings at a bubbling point read the data
 at parameters near the limit, and every frozen structure smooth.
 
-The bubble trees at the bubbling points of the levels, the energy carried by the necks between the
-limit and its levels, and the long-neck ends `L → ∞` of the family are not treated here.
+The levels carry bubble trees too. Their chains are extracted with the masses of the bubbling points
+of every level and a bubble tree at each of them
+(`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_associativityPerturbation`,
+in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Levels`), for the end
+structures frozen at the bubbling point, `J_i(t)` on the input end `i` and `J_∞(-t)` on the output
+end. These are smooth almost complex structures, being frozen structures of the family far out on
+the ends. So the same subsequence carries the limit on the domain with its trees and the chains of
+levels with theirs: one broken configuration with a bubble tree at every bubbling point, of the
+limit and of every level.
+
+The energy carried by the necks between the limit and its levels and inside the trees, and the
+long-neck ends `L → ∞` of the family, are not treated here.
 
 ## Main results
 
@@ -84,7 +94,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `exists_pos_forall_exists_strictMono_levels_and_tendsto_associativityPerturbation`: solutions of
   the associativity family converge to a broken configuration.
 * `exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_associativityPerturbation`: they
-  converge to a broken configuration with a bubble tree at every bubbling point of the limit.
+  converge to a broken configuration with a bubble tree at every bubbling point of the limit and of
+  every level.
 
 ## References
 
@@ -188,6 +199,44 @@ private theorem contDiffOn_and_tames_and_periodic_associativity (hω : ω.IsNond
     (fun t ↦ endChart_add_one _ _ t) fun t x ↦ hJe' τ₁ hτ₁ _ t x (le_max_left T₀ (b + 1))
   exact ⟨fun i ↦ (hin i).1, fun i ↦ (hin i).2.1, fun i ↦ (hin i).2.2, hout⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
+/-- The end structures `J_i(t)` and `J_∞(t)` of a family `J_τ` of structures over a window `C` of
+parameters of the associativity family, equal beyond `T₀` to `J_i(t)` on the end lift
+`z ↦ c τ i + a τ i φ₀(z)` of every input end `i` and to `J_∞(t)` on the output end read through
+`(s, t) ↦ φ_∞(-s, t)`, are smooth almost complex structures when the frozen structures
+`J_τ(z, ·)`, `τ ∈ C`, `z` off the punctures of `τ`, are: each is the structure of `J_{τ₁}`, for any
+`τ₁ ∈ C`, at a point far out on its end. The points far out on the output end are assumed to avoid
+the punctures of `τ₁`. -/
+private theorem exists_smoothAlmostComplexStructure_eq_associativity (hL : 0 ≤ L)
+    {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {C : Set ℝ}
+    (hJ₀ : ∀ τ ∈ C, ∀ z ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
+      ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J τ z x v = J₀ x v)
+    {T₀ : ℝ} {Jin : Fin 3 → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ τ ∈ C, ∀ i s t x, T₀ ≤ s →
+      J τ (realChart (fun z ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) (s, t))
+          x = Jin i t x)
+    (hJe' : ∀ τ ∈ C, ∀ s t x, T₀ ≤ s → J τ (endChart .inf (-s, t)) x = Jout t x)
+    {τ₁ : ℝ} (hτ₁ : τ₁ ∈ C) {b : ℝ}
+    (hSout : ∀ s t, b < s → endChart .inf (-s, t) ∈ {z : ℝ × ℝ | ∀ i,
+      equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₁ i}) :
+    (∀ i t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, Jin i t x v = J₀ x v) ∧
+      ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, Jout t x v = J₀ x v := by
+  obtain ⟨ha, hsep, -⟩ :=
+    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L) hL τ₁
+  refine ⟨fun i t ↦ ?_, fun t ↦ ?_⟩
+  · -- The point at the height `max T₀ 1` of the input end `i` lies off the punctures.
+    obtain ⟨J₀, hJ₀'⟩ := hJ₀ τ₁ hτ₁ _ (equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne
+      hsep (ha i) (ζ := (max T₀ 1, t)) (lt_max_of_lt_right one_pos))
+    exact ⟨J₀, fun x v ↦ by rw [← hJe τ₁ hτ₁ i _ t x (le_max_left T₀ 1)]; exact hJ₀' x v⟩
+  · -- So does the point at the height `max T₀ (b + 1)` of the output end.
+    obtain ⟨J₀, hJ₀'⟩ :=
+      hJ₀ τ₁ hτ₁ _ (hSout (max T₀ (b + 1)) t (by linarith [le_max_right T₀ (b + 1)]))
+    exact ⟨J₀, fun x v ↦ by rw [← hJe' τ₁ hτ₁ _ t x (le_max_left T₀ (b + 1))]; exact hJ₀' x v⟩
+
 omit [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
 /-- **The energy of a member of the associativity family with converging end loops.** Let `u` be a
 `C¹` solution of the Floer equation of `K_τ`, `L > 4`, off the punctures of `τ`, for structures
@@ -273,169 +322,20 @@ private theorem zero_le_and_lintegral_le_and_tendsto_associativity (hω : ω.IsN
       (he.tendsto _).comp (hxout 0)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [IsManifold I (⊤ : ℕ∞) M]
-  [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
-/-- **The ends of the solutions at moving end lifts converge to the limit.** Let parameters `τₙ`
-converge to `τ₀`, and let maps `uₙ` converge to `v`, locally uniformly after applying `e`, on the
-plane minus the punctures of `τ₀` and a finite set `Z` of points off those punctures, with `v`
-continuous there. Then for every large `s` the points `uₙ(c τₙ i + a τₙ i φ₀(s))` of the input end
-`i` at the parameters `τₙ` converge, after applying `e`, to the point `v(c τ₀ i + a τ₀ i φ₀(s))` of
-the input end `i` at `τ₀`: those points of the end at `τ₀` lie off the punctures and off `Z`, and
-the points at `τₙ` converge to them. -/
-private theorem eventually_tendsto_realChart_associativity (hL : 0 ≤ L) (he : Continuous e)
-    {τ : ℕ → ℝ} {τ₀ : ℝ} (hτ : Tendsto τ atTop (𝓝 τ₀)) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
-    {Z : Finset (ℝ × ℝ)}
-    (hZ : ↑Z ⊆ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i})
-    (hv : ContinuousOn v ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z))
-    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop
-      ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z)) (i : Fin 3) :
-    ∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (realChart (fun z ↦
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ n) i +
-        associativityScale (Real.exp (-(2 * π * L)) / 4) (τ n) i * zero.cylindricalEndLift z)
-          (s, 0)))) atTop (𝓝 (e (v (realChart (fun z ↦
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
-        associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i * zero.cylindricalEndLift z)
-          (s, 0))))) := by
-  set f := Real.exp (-(2 * π * L)) / 4
-  set S := {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ associativityCenter f τ₀ i}
-  have hSZ : IsOpen (S \ ↑Z) :=
-    (isOpen_forall_ne equivRealProdCLM.symm.continuous).sdiff Z.finite_toSet.isClosed
-  obtain ⟨ha, hsep, -⟩ :=
-    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L) hL τ₀
-  -- As `s → ∞`, the point of the end at `τ₀` tends to the center `c τ₀ i`, which is not in `Z`.
-  have hc : Tendsto (fun s : ℝ ↦ realChart (fun w ↦ associativityCenter f τ₀ i +
-      associativityScale f τ₀ i * w) (endChart .zero (s, 0))) atTop
-      (𝓝 (equivRealProdCLM (associativityCenter f τ₀ i))) := by
-    have h := ((TauCeti.Complex.contDiff_realChart (n := 0)
-      (f := fun w ↦ associativityCenter f τ₀ i + associativityScale f τ₀ i * w)
-      (by fun_prop)).continuous.tendsto _).comp
-        ((tendsto_endChart_atTop_prod_top zero).comp
-          (tendsto_id.prodMk (tendsto_top (f := fun _ : ℝ ↦ (0 : ℝ)))))
-    rwa [endCenter_zero, TauCeti.Complex.realChart_apply, equivRealProdCLM.symm_apply_apply,
-      mul_zero, add_zero] at h
-  have hcZ : equivRealProdCLM (associativityCenter f τ₀ i) ∉ (Z : Set (ℝ × ℝ)) := fun h ↦
-    hZ h i (equivRealProdCLM.symm_apply_apply _)
-  have hcτ := ((continuous_apply i).comp
-    (contDiff_associativityCenter (n := 0) f).continuous).tendsto τ₀
-  have haτ := ((continuous_apply i).comp
-    (contDiff_associativityScale (n := 0) f).continuous).tendsto τ₀
-  filter_upwards [eventually_gt_atTop 0,
-    hc.eventually (Z.finite_toSet.isClosed.isOpen_compl.mem_nhds hcZ)] with s hs hsZ
-  rw [realChart_add_mul_endChart_zero] at hsZ
-  have hp : realChart (fun z ↦ associativityCenter f τ₀ i +
-      associativityScale f τ₀ i * zero.cylindricalEndLift z) (s, 0) ∈ S \ ↑Z :=
-    ⟨equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i) hs, hsZ⟩
-  -- The points of the ends at `τₙ` converge to the point at `τ₀`, since the centers and scales
-  -- of the end lifts converge.
-  have h := (TauCeti.Complex.tendsto_realChart_add_mul (hcτ.comp hτ) (haτ.comp hτ)
-    (endChart .zero (s, 0))).comp (tendsto_id.prodMk tendsto_const_nhds)
-  simp only [comp_def, id, realChart_add_mul_endChart_zero] at h
-  refine hconv.tendsto_comp ((he.comp_continuousOn hv) _ hp) hp ?_
-  rwa [hSZ.nhdsWithin_eq hp]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] in
-/-- **The chain along an input end starts at the end orbit of the limit.** Let parameters `τₙ`
-converge to `τ₀`, and let maps `uₙ` converge to `v`, locally uniformly after applying `e`, off the
-punctures of `τ₀` and a finite set `Z` of points off those punctures, with `v` continuous there.
-Let the loops `t ↦ v(c τ₀ i + a τ₀ i φ₀(s + i t))` converge to some one-periodic orbit of `H_i`,
-pointwise in `M` and uniformly after applying `e`. Let `γ₀` be equal to every one-periodic orbit of
-`H_i` that is the end orbit of a limit `g` of the `uₙ` at the points `c τₙ i + a τₙ i φ₀(s)` of the
-input end `i` at the parameters `τₙ`, measured through `e`, as the first orbit of the chain of
-levels along the input end `i` is. Then the loops of `v` along the input end `i` at `τ₀` converge
-to `γ₀`. -/
-private theorem tendstoUniformly_and_tendsto_realChart_of_forall_eq (hL : 0 ≤ L)
-    (he : Continuous e) {τ : ℕ → ℝ} {τ₀ : ℝ} (hτ : Tendsto τ atTop (𝓝 τ₀))
-    {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)}
-    (hZ : ↑Z ⊆ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i})
-    (hv : ContinuousOn v ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z))
-    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop
-      ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z)) (i : Fin 3)
-    (hend : ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H i t)) 1,
-      TendstoUniformly (fun s t ↦ e (v (realChart (fun z ↦
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
-          associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i * zero.cylindricalEndLift z)
-            (s, t)))) (e ∘ y) atTop ∧
-      ∀ t, Tendsto (fun s ↦ v (realChart (fun z ↦
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
-          associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i * zero.cylindricalEndLift z)
-            (s, t))) atTop (𝓝 (y t)))
-    {γ₀ : ℝ → M} (hbase : ∀ ⦃g : ℝ × ℝ → M⦄,
-      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (realChart (fun w ↦
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ n) i +
-          associativityScale (Real.exp (-(2 * π * L)) / 4) (τ n) i * zero.cylindricalEndLift w)
-            (s, 0)))) atTop (𝓝 (e (g (s, 0))))) →
-      ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H i t)) 1 →
-      Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ₀ = x) :
-    TendstoUniformly (fun s t ↦ e (v (realChart (fun z ↦
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
-        associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i * zero.cylindricalEndLift z)
-          (s, t)))) (e ∘ γ₀) atTop ∧
-      ∀ t, Tendsto (fun s ↦ v (realChart (fun z ↦
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
-          associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i * zero.cylindricalEndLift z)
-            (s, t))) atTop (𝓝 (γ₀ t)) := by
-  obtain ⟨y, hy, hyu, hyp⟩ := hend
-  -- The limit `v`, read along the end at `τ₀`, is a limit of the `uₙ` along the ends at `τₙ`.
-  obtain rfl : γ₀ = y := hbase (g := fun z ↦ v (realChart (fun w ↦
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
-        associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i * zero.cylindricalEndLift w) z))
-    (eventually_tendsto_realChart_associativity hL he hτ hZ hv hconv i) hy
-    ((he.tendsto _).comp (hyp 0))
-  exact ⟨hyu, hyp⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] in
-/-- **The chain along the output end starts at the end orbit of the limit, run backwards.** Let
-maps `uₙ` converge to `v` pointwise off the punctures of `τ₀` and a finite set `Z`, and let the
-points `φ_∞(-s, t)` far out on the output end lie off the punctures of `τ₀`. Let the loops
-`t ↦ v(φ_∞(-s, t))` converge to some one-periodic orbit `y` of `Hout`, pointwise in `M` and
-uniformly after applying `e`. Let `γ₀` be equal to every one-periodic orbit of `-Hout(-t)` that
-is the end orbit of a limit `g` of the `uₙ` at the points `φ_∞(-s, 0)`, measured through `e`, as
-the first orbit of the chain of levels along the output end is. Then the loops
-`t ↦ v(φ_∞(-s, -t))` converge to `γ₀`, which is `t ↦ y(-t)`. -/
-private theorem tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq (he : Continuous e)
-    {τ₀ : ℝ} {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)}
-    (hpt : ∀ z ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z,
-      Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
-    {b : ℝ} (hS : ∀ s t, b < s → endChart .inf (-s, t) ∈ {z : ℝ × ℝ | ∀ i,
-      equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i})
-    (hend : ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hout t)) 1,
-      TendstoUniformly (fun s t ↦ e (v (endChart .inf (-s, t)))) (e ∘ y) atTop ∧
-      ∀ t, Tendsto (fun s ↦ v (endChart .inf (-s, t))) atTop (𝓝 (y t)))
-    {γ₀ : ℝ → M} (hbase : ∀ ⦃g : ℝ × ℝ → M⦄,
-      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (endChart .inf (-(s, 0))))) atTop
-        (𝓝 (e (g (s, 0))))) →
-      ∀ ⦃x : ℝ → M⦄,
-      x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1 →
-      Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ₀ = x) :
-    TendstoUniformly (fun s t ↦ e (v (endChart .inf (-(s, t))))) (e ∘ γ₀) atTop ∧
-      ∀ t, Tendsto (fun s ↦ v (endChart .inf (-(s, t)))) atTop (𝓝 (γ₀ t)) := by
-  obtain ⟨y, hy, hyu, hyp⟩ := hend
-  -- Run backwards, `y` is an orbit of `-Hout(-t)`.
-  have hyr : (fun t ↦ y (-t)) ∈
-      periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1 :=
-    (comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω fun t y ↦ -Hout (-t) y).2
-      (by simpa only [neg_neg] using hy)
-  -- Far out along the output end, the points lie off the punctures of `τ₀` and off `Z`, where the
-  -- `uₙ` converge to `v`.
-  obtain ⟨a, ha, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt inf Z b
-  obtain rfl : γ₀ = fun t ↦ y (-t) := by
-    refine hbase (g := fun ζ ↦ v (endChart .inf (-ζ))) ?_ hyr ?_
-    · filter_upwards [eventually_gt_atTop a] with s hs
-      have hsZ := (hUZ (hU (s, 0) hs)).2
-      rw [positiveEndChart_inf] at hsZ
-      rw [Prod.neg_mk]
-      exact (he.tendsto _).comp (hpt _ ⟨hS s _ (by linarith), hsZ⟩)
-    · simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using (he.tendsto _).comp (hyp 0)
-  exact ⟨by simpa only [Prod.neg_mk, Function.comp_def] using hyu.comp fun t : ℝ ↦ -t,
-    fun t ↦ by simpa only [Prod.neg_mk] using hyp (-t)⟩
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
+/-- Far out on the output end of the associativity family, beyond the height `max T₀ 2`, the
+points `φ_∞(-s, t)` lie off the punctures of the parameter `τ`. The structures `J`, equal to
+`J_∞(t)` there, only serve to apply `outputEnd_associativityPerturbation`. -/
+private theorem endChart_inf_mem_associativity (hL : 2 < L) (τ : ℝ)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
+    {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe' : ∀ s t x, T₀ ≤ s → J (endChart .inf (-s, t)) x = Jout t x) (s t : ℝ)
+    (hs : max T₀ 2 < s) :
+    endChart .inf (-s, t) ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} := by
+  simpa only [TauCeti.Complex.realChart_zero_add_one_mul, positiveEndChart_inf, neg_neg] using
+    (outputEnd_associativityPerturbation (H := fun _ _ _ ↦ (0 : ℝ)) (Hout := fun _ _ ↦ 0)
+      (G := fun _ _ ↦ 0) (G' := fun _ _ ↦ 0) (L := L) (fun _ ↦ rfl) hL τ hJe').2.2 (s, -t) hs
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ F] in
 /-- **At most `A / δ` bubbling points.** Let `v` solve the Floer equation of `K_τ` off the punctures
@@ -673,12 +573,8 @@ private theorem exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_ass
   · exact ⟨fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ ⟨one_pos, one_pos, one_pos⟩, 1, one_pos, 1,
       one_pos, 1, one_pos, fun τ _ _ _ _ hτC ↦ absurd (hτC 0) (notMem_empty _)⟩
   -- Far out on the output end, the points lie off the punctures of every parameter.
-  have hSout (τ' : ℝ) (hτ' : τ' ∈ C) (s t : ℝ) (hs : max T₀ 2 < s) :
-      endChart .inf (-s, t) ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ' i} := by
-    simpa only [TauCeti.Complex.realChart_zero_add_one_mul, positiveEndChart_inf, neg_neg] using
-      (outputEnd_associativityPerturbation (H := H) (G := G) (G' := G') (L := L) hHout
-        (by linarith) τ' (hJe' τ' hτ')).2.2 (s, -t) hs
+  have hSout (τ' : ℝ) (hτ' : τ' ∈ C) :=
+    endChart_inf_mem_associativity (by linarith) τ' (hJe' τ' hτ')
   obtain ⟨hJin, hJint, hJinp, hJout, hJoutt, hJoutp⟩ :=
     contDiffOn_and_tames_and_periodic_associativity hω (by linarith) hCW hJ hJt hJe hJe' hτ₁
       (hSout τ₁ hτ₁)
@@ -706,12 +602,12 @@ private theorem exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_ass
   refine ⟨φ, hφ, fun ψ hψ τ₀ hτ₀ hτψ Z v hZ hv hconv hpt hendin hendout ↦ ⟨fun i ↦ ?_, ?_⟩⟩
   · obtain ⟨mi, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, hbase⟩ := hin i hψ
     exact ⟨mi, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw,
-      tendstoUniformly_and_tendsto_realChart_of_forall_eq (by linarith) he.continuous hτψ hZ hv
-        hconv i (hendin i) fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
+      tendstoUniformly_and_tendsto_realChart_of_forall_eq_associativity (by linarith) he.continuous
+        hτψ hZ hv hconv i (hendin i) fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
   · obtain ⟨mo, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, hbase⟩ := hout hψ
     exact ⟨mo, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw,
-      tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq he.continuous hpt (hSout τ₀ hτ₀)
-        hendout fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
+      tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq_associativity he.continuous hpt
+        (hSout τ₀ hτ₀) hendout fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
 
 /-- **Solutions of the associativity family converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed smooth manifold `M`, let the Hamiltonians `H_i` and `Hout` be
@@ -1024,6 +920,221 @@ private theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_
     (by rintro ⟨τ', z⟩ ⟨rfl, hz⟩; exact (hQS hz).1)
   exact ⟨κ, hκ, fun z hz ↦ hκQ (τ₀, z) ⟨rfl, hz⟩⟩
 
+include hω hH hHs hHout hHouts hG hGs hG' hG's hB hBout hBG hBG' hL hCW hJ hJt hJ₀ hJe hJe' he
+  he_inj hde hnd hndout' in
+/-- **The chains of levels along the ends with their bubble trees, attached to every limit.**
+Under the hypotheses of
+`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_associativityPerturbation`, without
+the compactness of `C`, the openness of `W`, the uniform tameness of the structures and the
+nondegeneracy of the orbits of `Hout`, the conclusion of
+`exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_associativity` holds with masses `μ j`
+at the bubbling points of every level and a bubble tree at each of them, as in
+`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_associativityPerturbation`:
+the chains with their trees are extracted first, survive every further subsequence, and each starts
+at the end orbit of every limit `v` off the punctures of the limit parameter and a finite set. -/
+private theorem exists_forall_levels_and_isBubbleTree_of_tendsto_associativity :
+    ∃ δ ℓ κ : Fin 3 → ℝ, (∀ i, 0 < δ i ∧ 0 < ℓ i ∧ 0 < κ i) ∧ ∃ δ' > 0, ∃ ℓ' > 0, ∃ κ' > 0,
+      ∀ ⦃τ : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃x : Fin 3 → ℝ → M⦄ ⦃xout : ℝ → M⦄ ⦃A : ℝ⦄,
+      (∀ k, τ k ∈ C) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)
+        (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k)))) →
+      (∀ k, ∀ z ∈ movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k)),
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (τ k) z (u k z))
+          (ω.perturbedMFDeriv
+            (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x
+              Complex.I) (u k) z).toLinearMap) →
+      (∀ i, x i ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H i t)) 1) →
+      xout ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hout t)) 1 →
+      (∀ k i (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
+        (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i +
+          associativityScale (Real.exp (-(2 * π * L)) / 4) (τ k) i *
+            zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x i t))) →
+      (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
+        (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xout t))) →
+      (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ))
+        (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k)))) →
+      (∀ k, (∫ z in movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k)),
+          (SmoothBundleForm.eval₂ ω (u k z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) ≤ A) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → ∀ ⦃τ₀ : ℝ⦄, τ₀ ∈ C →
+        Tendsto (fun n ↦ τ (φ (ψ n))) atTop (𝓝 τ₀) → ∀ ⦃Z : Finset (ℝ × ℝ)⦄ ⦃v : ℝ × ℝ → M⦄,
+        ↑Z ⊆ movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀) →
+        ContinuousOn v
+          (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀) \ ↑Z) →
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ (ψ n))) (e ∘ v) atTop
+          (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀) \ ↑Z) →
+        (∀ z ∈ movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀) \ ↑Z,
+          Tendsto (fun n ↦ u (φ (ψ n)) z) atTop (𝓝 (v z))) →
+        (∀ i, ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H i t)) 1,
+          TendstoUniformly (fun s t ↦ e (v (movingEndChart
+            (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀)
+            (associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀) (some i) (s, t)))) (e ∘ y) atTop ∧
+          ∀ t, Tendsto (fun s ↦ v (movingEndChart
+            (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀)
+            (associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀) (some i) (s, t))) atTop
+            (𝓝 (y t))) →
+        (∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hout t)) 1,
+          TendstoUniformly (fun s t ↦ e (v (endChart .inf (-s, t)))) (e ∘ y) atTop ∧
+          ∀ t, Tendsto (fun s ↦ v (endChart .inf (-s, t))) atTop (𝓝 (y t))) →
+        (∀ i, ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+          (∀ i' j', i' < j' → Tendsto (fun n ↦ σ j' n - σ i' n) atTop atTop) ∧
+          (∀ i', Tendsto (σ i') atTop atTop) ∧ (∀ i' n, max T₀ 2 + 1 < σ i' n) ∧
+          (∀ i' n, ENNReal.ofReal (δ i) ≤ ∫⁻ z in Ioo (σ i' n) (σ i' n + ℓ i) ×ˢ Icc 0 1,
+            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2)
+              (fun z ↦ u (φ (ψ n)) (movingEndChart
+                (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ (ψ n))))
+                (associativityScale (Real.exp (-(2 * π * L)) / 4) (τ (φ (ψ n)))) (some i) z)) z)) ∧
+          (∃ D : ℝ, ∀ n s, max T₀ 2 + 1 + D ≤ s → (∀ i', D < |s - σ i' n|) →
+            ∫⁻ z in Ioo s (s + ℓ i) ×ˢ Icc 0 1,
+              ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2)
+                (fun z ↦ u (φ (ψ n)) (movingEndChart
+                  (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ (ψ n))))
+                  (associativityScale (Real.exp (-(2 * π * L)) / 4) (τ (φ (ψ n)))) (some i) z))
+                z) < ENNReal.ofReal (δ i)) ∧
+          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M)
+            (μ : Fin m → ℝ × ℝ → ℝ),
+            γ (Fin.last m) = x i ∧
+            (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H i t)) 1) ∧
+            (∀ i', (Zq i' : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
+              (Zq i').card * κ i ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
+              ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (w i') {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i'} ∧
+              (∀ s t, w i' (s, t + 1) = w i' (s, t)) ∧
+              TendstoLocallyUniformlyOn
+                (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (movingEndChart
+                  (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ (ψ n))))
+                  (associativityScale (Real.exp (-(2 * π * L)) / 4) (τ (φ (ψ n)))) (some i)
+                  (z + (σ i' n, 0))))
+                (e ∘ w i') atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i'} ∧
+              (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i'},
+                IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jin i y.2 (w i' y))
+                  (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H i w.2) (w i') y).toLinearMap) ∧
+              IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2) (w i'))
+                (univ ×ˢ Ico 0 1) ∧ (∀ z ∈ Zq i', κ i ≤ μ i' z) ∧
+              (∀ z ∈ Zq i', ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                  ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2)
+                    (fun w ↦ u (φ (ψ n)) (movingEndChart
+                      (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ (ψ n))))
+                      (associativityScale (Real.exp (-(2 * π * L)) / 4) (τ (φ (ψ n)))) (some i)
+                      (w + (σ i' n, 0)))) y) atTop
+                (𝓝 (μ i' z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                  (fun w ↦ H i w.2) (w i') y))) ∧
+              (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2)
+                (w i') y) + ∑ z ∈ Zq i', μ i' z ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
+              (∀ z ∈ Zq i', ∃ J₀ : SmoothAlmostComplexStructure I M,
+                (∀ x v, Jin i z.2 x v = J₀ x v) ∧
+                ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ H i w.2) J₀ e η
+                  (fun n w ↦ u (φ (ψ n)) (movingEndChart
+                    (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ (ψ n))))
+                    (associativityScale (Real.exp (-(2 * π * L)) / 4) (τ (φ (ψ n)))) (some i)
+                    (w + (σ i' n, 0)))) (fun _ ↦ 0) (fun _ ↦ 1) z (μ i' z)) ∧
+              TendstoUniformly (fun s t ↦ e (w i' (s, t))) (e ∘ γ i'.castSucc) atBot ∧
+              (∀ t, Tendsto (fun s ↦ w i' (s, t)) atBot (𝓝 (γ i'.castSucc t))) ∧
+              TendstoUniformly (fun s t ↦ e (w i' (s, t))) (e ∘ γ i'.succ) atTop ∧
+              ∀ t, Tendsto (fun s ↦ w i' (s, t)) atTop (𝓝 (γ i'.succ t))) ∧
+            TendstoUniformly (fun s t ↦ e (v (movingEndChart
+              (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀)
+              (associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀) (some i) (s, t)))) (e ∘ γ 0)
+              atTop ∧
+            ∀ t, Tendsto (fun s ↦ v (movingEndChart
+              (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀)
+              (associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀) (some i) (s, t))) atTop
+              (𝓝 (γ 0 t))) ∧
+        ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+          (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+          (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T₀ 2 + 1 < σ i n) ∧
+          (∀ i n, ENNReal.ofReal δ' ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ') ×ˢ Icc 0 1,
+            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
+              (fun ζ ↦ u (φ (ψ n)) (endChart .inf (-ζ))) z)) ∧
+          (∃ D : ℝ, ∀ n s, max T₀ 2 + 1 + D ≤ s → (∀ i, D < |s - σ i n|) →
+            ∫⁻ z in Ioo s (s + ℓ') ×ˢ Icc 0 1,
+              ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
+                (fun ζ ↦ u (φ (ψ n)) (endChart .inf (-ζ))) z) < ENNReal.ofReal δ') ∧
+          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M)
+            (μ : Fin m → ℝ × ℝ → ℝ),
+            γ (Fin.last m) = (fun t ↦ xout (-t)) ∧
+            (∀ j, γ j ∈ periodicSolutions
+              (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1) ∧
+            (∀ i, (Zq i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
+              (Zq i).card * κ' ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
+              ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (w i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
+              (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
+              TendstoLocallyUniformlyOn
+                (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (endChart .inf (-(z + (σ i n, 0)))))
+                (e ∘ w i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
+              (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i},
+                IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jout (-y.2) (w i y))
+                  (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
+                    (w i) y).toLinearMap) ∧
+              IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x) (w i))
+                (univ ×ˢ Ico 0 1) ∧ (∀ z ∈ Zq i, κ' ≤ μ i z) ∧
+              (∀ z ∈ Zq i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                  ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
+                    (fun w ↦ u (φ (ψ n)) (endChart .inf (-(w + (σ i n, 0))))) y) atTop
+                (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                  (fun w x ↦ -Hout (-w.2) x) (w i) y))) ∧
+              (∫ y in univ ×ˢ Ico 0 1,
+                ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x) (w i) y) +
+                  ∑ z ∈ Zq i, μ i z ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
+              (∀ z ∈ Zq i, ∃ J₀ : SmoothAlmostComplexStructure I M,
+                (∀ x v, Jout (-z.2) x v = J₀ x v) ∧
+                ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w x ↦ -Hout (-w.2) x) J₀ e η
+                  (fun n w ↦ u (φ (ψ n)) (endChart .inf (-(w + (σ i n, 0))))) (fun _ ↦ 0)
+                  (fun _ ↦ 1) z (μ i z)) ∧
+              TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.castSucc) atBot ∧
+              (∀ t, Tendsto (fun s ↦ w i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
+              TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.succ) atTop ∧
+              ∀ t, Tendsto (fun s ↦ w i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
+            TendstoUniformly (fun s t ↦ e (v (endChart .inf (-(s, t))))) (e ∘ γ 0) atTop ∧
+            ∀ t, Tendsto (fun s ↦ v (endChart .inf (-(s, t)))) atTop (𝓝 (γ 0 t)) := by
+  simp only [movingEndChart_some]
+  -- With no parameter there is no solution; else the end structures are those of some `J_{τ₁}`.
+  rcases C.eq_empty_or_nonempty with rfl | ⟨τ₁, hτ₁⟩
+  · exact ⟨fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ ⟨one_pos, one_pos, one_pos⟩, 1, one_pos, 1,
+      one_pos, 1, one_pos, fun τ _ _ _ _ hτC ↦ absurd (hτC 0) (notMem_empty _)⟩
+  have hJtC (τ : ℝ) (hτ : τ ∈ C) z hz := hJt (τ, z) (hCW τ hτ z hz) hz
+  -- Far out on the output end, the points lie off the punctures of every parameter.
+  have hSout (τ' : ℝ) (hτ' : τ' ∈ C) :=
+    endChart_inf_mem_associativity (by linarith) τ' (hJe' τ' hτ')
+  obtain ⟨hJin, hJint, hJinp, hJout, hJoutt, hJoutp⟩ :=
+    contDiffOn_and_tames_and_periodic_associativity hω (by linarith) hCW hJ hJtC hJe hJe' hτ₁
+      (hSout τ₁ hτ₁)
+  obtain ⟨hJin₀, hJout₀⟩ := exists_smoothAlmostComplexStructure_eq_associativity (by linarith) hJ₀
+    hJe hJe' hτ₁ (hSout τ₁ hτ₁)
+  -- The chains of levels along the four ends, with their masses and trees.
+  obtain ⟨δ, ℓ, κ, hpos, δ', hδ', ℓ', hℓ', κ', hκ', hlev⟩ :=
+    hω.exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_associativityPerturbation
+      (G := G) (G' := G') hH hHs hJin hJint hJinp hJin₀ hHout hHouts hJout hJoutt hJoutp hJout₀ he
+      he_inj hde hnd hndout'
+  refine ⟨δ, ℓ, κ, hpos, δ', hδ', ℓ', hℓ', κ', hκ',
+    fun τ u x xout A hτC hu hfl hxo hxouto hx hxout harea htop ↦ ?_⟩
+  -- Each solution's energy bound and end loops, and the output orbit run backwards, for the
+  -- chains.
+  have hen (k : ℕ) := zero_le_and_lintegral_le_and_tendsto_associativity hω hH
+    (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+    (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL hB hBout hBG hBG'
+    ((hu k).of_le (by norm_cast)) (hJtC _ (hτC k)) (hfl k) (hx k) (hxout k) (harea k) (htop k)
+    he.continuous
+  obtain ⟨φ, hφ, hin, hout⟩ := hlev (L := fun _ ↦ L) (τ := τ) (u := u) (J := fun k ↦ J (τ k))
+    (fun _ ↦ by linarith) (fun i k ↦ hJe (τ k) (hτC k) i) (fun k ↦ hJe' (τ k) (hτC k)) hu hfl
+    (hen 0).1 (fun k ↦ (hen k).2.1) hxo
+    ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω fun t y ↦ -Hout (-t) y).2
+      (by simpa only [neg_neg] using hxouto))
+    (fun i k ↦ (hen k).2.2.1 i) fun k ↦ by simpa only [neg_zero] using (hen k).2.2.2
+  -- Each chain starts at the end orbit of the limit `v`.
+  refine ⟨φ, hφ, fun ψ hψ τ₀ hτ₀ hτψ Z v hZ hv hconv hpt hendin hendout ↦ ⟨fun i ↦ ?_, ?_⟩⟩
+  · obtain ⟨mi, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw, hbase⟩ := hin i hψ
+    exact ⟨mi, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw,
+      tendstoUniformly_and_tendsto_realChart_of_forall_eq_associativity (by linarith) he.continuous
+        hτψ hZ hv hconv i (hendin i) fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
+  · obtain ⟨mo, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw, hbase⟩ := hout hψ
+    exact ⟨mo, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw,
+      tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq_associativity he.continuous hpt
+        (hSout τ₀ hτ₀) hendout fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
+
 include hω hH hHs hHout hHouts hG hGs hG' hG's hB hBout hBG hBG' hL hC hW hCW hJ hJt hJc hJ₀ hJe
   hJe' he he_inj hde hnd hndout hndout' in
 /-- **Solutions of the associativity family converge to a broken configuration with bubble
@@ -1044,17 +1155,25 @@ bound on small discs, and moreover every bubbling point carries a bubble tree:
   `u ∘ φ`, for the energies of the data at the parameters `τ_(φ n)` and the smooth structure
   `J_{τ₀}(z, ·)` frozen at the limit parameter and at `z`, with a mass gap `η > 0`.
 
-The rescalings at a bubbling point read the data at parameters near `τ₀`, possibly outside `C`,
-which is why taming is assumed on `W`. -/
+* along every end, every bubbling point `z = (s, t)` of every level `w j` of its chain carries a
+  mass `μ j z`, at least the constant `κ_i` of the input end `i` or `κ'` of the output end, the
+  limit of the energies of the translated end readings over small discs about `z` minus that of
+  `w j`; the energy of `w j` and the masses of its bubbling points together are at most
+  `A + ∑ i, B_i + Bout + 2 (BG + BG')`, and `z` carries a bubble tree of mass `μ j z` along the
+  translated end readings, for the smooth structure frozen at `z`, `J_i(t)` on the input end `i`
+  and `J_∞(-t)` on the output end, with a mass gap `η > 0`.
+
+The domain of `K_τ` is written `TauCeti.Floer.movingEndsDomain (c τ)`, the plane minus the
+punctures, and the end lift of the input end `i` is written
+`TauCeti.Floer.movingEndChart (c τ) (a τ) (some i)`. The rescalings at a bubbling point read the
+data at parameters near `τ₀`, possibly outside `C`, which is why taming is assumed on `W`. -/
 theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_associativityPerturbation :
     ∃ δ₀ > 0, ∃ δ ℓ κ : Fin 3 → ℝ, (∀ i, 0 < δ i ∧ 0 < ℓ i ∧ 0 < κ i) ∧
       ∃ δ' > 0, ∃ ℓ' > 0, ∃ κ' > 0,
-      ∀ ⦃τ : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃x : Fin 3 → ℝ → M⦄ ⦃xout : ℝ → M⦄ ⦃A : ℝ⦄,
-      (∀ k, τ k ∈ C) →
-      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z : ℝ × ℝ | ∀ i,
-        equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
-      (∀ k, ∀ z ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i},
+      ∀ ⦃τ : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃x : Fin 3 → ℝ → M⦄ ⦃xout : ℝ → M⦄ ⦃A : ℝ⦄, (∀ k, τ k ∈ C) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)
+        (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k)))) →
+      (∀ k, ∀ z ∈ movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k)),
         IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (τ k) z (u k z))
           (ω.perturbedMFDeriv
             (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x 1)
@@ -1071,46 +1190,32 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_associativit
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ))
-        {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
-      (∀ k, (∫ z in {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-            associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i},
+        (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k)))) →
+      (∀ k, (∫ z in movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k)),
           (SmoothBundleForm.eval₂ ω (u k z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
-          ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) ≤
-        A) →
+          ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ τ₀ ∈ C, Tendsto (fun n ↦ τ (φ n)) atTop (𝓝 τ₀) ∧
         ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ),
-        ↑Z ⊆ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} ∧
-        Z.card * δ₀ ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
-        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z) ∧
+        ↑Z ⊆ movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀) ∧
+        Z.card * δ₀ ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧ ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v
+          (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀) \ ↑Z) ∧
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
-          ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-            associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z) ∧
-        (∀ z ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-            associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z,
+          (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀) \ ↑Z) ∧
+        (∀ z ∈ movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀) \ ↑Z,
           Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
-        (∀ y ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-            associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z,
-          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J τ₀ y (v y))
-            (ω.perturbedMFDeriv
+        (∀ y ∈ movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀) \ ↑Z,
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J τ₀ y (v y)) (ω.perturbedMFDeriv
               (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x 1)
               (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x
-                Complex.I) v y).toLinearMap) ∧
-        IntegrableOn (ω.floerEnergyDensity
+                Complex.I) v y).toLinearMap) ∧ IntegrableOn (ω.floerEnergyDensity
           (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x
             Complex.I) v)
-          ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-            associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z) ∧
-        (∀ z ∈ Z, δ₀ ≤ m z) ∧
-        (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε ∩
-            {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-              associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ n)) i},
-            ω.floerEnergyDensity
-              (fun z x ↦ associativityPerturbation H Hout G G' L (τ (φ n))
+          (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀) \ ↑Z) ∧
+        (∀ z ∈ Z, δ₀ ≤ m z) ∧ (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε ∩
+            movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ n))),
+            ω.floerEnergyDensity (fun z x ↦ associativityPerturbation H Hout G G' L (τ (φ n))
                 (equivRealProdCLM.symm z) x 1)
               (fun z x ↦ associativityPerturbation H Hout G G' L (τ (φ n))
                 (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y) atTop
@@ -1118,66 +1223,76 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_associativit
             (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x
               Complex.I) v y))) ∧
-        (∫ y in {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-            associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z, ω.floerEnergyDensity
-          (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x
-            Complex.I) v y) + ∑ z ∈ Z, m z ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
+        (∫ y in movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀) \ ↑Z,
+          ω.floerEnergyDensity
+            (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x
+              Complex.I) v y) + ∑ z ∈ Z, m z ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
         (∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J τ₀ z x v = J₀ x v) ∧
-          ∃ η > 0, IsBubbleTree ω
-            (fun n z x ↦ associativityPerturbation H Hout G G' L (τ (φ n))
+          ∃ η > 0, IsBubbleTree ω (fun n z x ↦ associativityPerturbation H Hout G G' L (τ (φ n))
               (equivRealProdCLM.symm z) x 1)
             (fun n z x ↦ associativityPerturbation H Hout G G' L (τ (φ n))
               (equivRealProdCLM.symm z) x Complex.I) J₀ e η (u ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z
-            (m z)) ∧
-        (∀ i, ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+            (m z)) ∧ (∀ i, ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
           (∀ i' j', i' < j' → Tendsto (fun n ↦ σ j' n - σ i' n) atTop atTop) ∧
           (∀ i', Tendsto (σ i') atTop atTop) ∧ (∀ i' n, max T₀ 2 + 1 < σ i' n) ∧
           (∀ i' n, ENNReal.ofReal (δ i) ≤ ∫⁻ z in Ioo (σ i' n) (σ i' n + ℓ i) ×ˢ Icc 0 1,
             ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2)
-              (fun z ↦ u (φ n) (realChart (fun w ↦
-                associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ n)) i +
-                  associativityScale (Real.exp (-(2 * π * L)) / 4) (τ (φ n)) i *
-                    zero.cylindricalEndLift w) z)) z)) ∧
+              (fun z ↦ u (φ n) (movingEndChart
+                (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ n)))
+                (associativityScale (Real.exp (-(2 * π * L)) / 4) (τ (φ n))) (some i) z)) z)) ∧
           (∃ D : ℝ, ∀ n s, max T₀ 2 + 1 + D ≤ s → (∀ i', D < |s - σ i' n|) →
             ∫⁻ z in Ioo s (s + ℓ i) ×ˢ Icc 0 1,
               ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2)
-                (fun z ↦ u (φ n) (realChart (fun w ↦
-                  associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ n)) i +
-                    associativityScale (Real.exp (-(2 * π * L)) / 4) (τ (φ n)) i *
-                      zero.cylindricalEndLift w) z)) z) < ENNReal.ofReal (δ i)) ∧
-          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M),
-            γ (Fin.last m) = x i ∧
+                (fun z ↦ u (φ n) (movingEndChart
+                  (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ n)))
+                  (associativityScale (Real.exp (-(2 * π * L)) / 4) (τ (φ n))) (some i) z)) z) <
+              ENNReal.ofReal (δ i)) ∧
+          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M)
+            (μ : Fin m → ℝ × ℝ → ℝ), γ (Fin.last m) = x i ∧
             (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H i t)) 1) ∧
             (∀ i', (Zq i' : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
               (Zq i').card * κ i ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
               ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (w i') {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i'} ∧
-              (∀ s t, w i' (s, t + 1) = w i' (s, t)) ∧
-              TendstoLocallyUniformlyOn
-                (fun n ↦ e ∘ fun z ↦ u (φ n) (realChart (fun w ↦
-                  associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ n)) i +
-                    associativityScale (Real.exp (-(2 * π * L)) / 4) (τ (φ n)) i *
-                      zero.cylindricalEndLift w) (z + (σ i' n, 0))))
-                (e ∘ w i') atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i'} ∧
+              (∀ s t, w i' (s, t + 1) = w i' (s, t)) ∧ TendstoLocallyUniformlyOn
+                (fun n ↦ e ∘ fun z ↦ u (φ n) (movingEndChart
+                  (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ n)))
+                  (associativityScale (Real.exp (-(2 * π * L)) / 4) (τ (φ n))) (some i)
+                  (z + (σ i' n, 0)))) (e ∘ w i') atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i'} ∧
               (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i'},
                 IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jin i y.2 (w i' y))
                   (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H i w.2) (w i') y).toLinearMap) ∧
               IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2) (w i'))
-                (univ ×ˢ Ico 0 1) ∧
-              ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2)
-                (w i') y ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
+                (univ ×ˢ Ico 0 1) ∧ (∀ z ∈ Zq i', κ i ≤ μ i' z) ∧
+              (∀ z ∈ Zq i', ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                  ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2)
+                    (fun w ↦ u (φ n) (movingEndChart
+                      (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ n)))
+                      (associativityScale (Real.exp (-(2 * π * L)) / 4) (τ (φ n))) (some i)
+                      (w + (σ i' n, 0)))) y) atTop
+                (𝓝 (μ i' z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                  (fun w ↦ H i w.2) (w i') y))) ∧
+              (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H i w.2)
+                (w i') y) + ∑ z ∈ Zq i', μ i' z ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
+              (∀ z ∈ Zq i', ∃ J₀ : SmoothAlmostComplexStructure I M,
+                (∀ x v, Jin i z.2 x v = J₀ x v) ∧
+                ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ H i w.2) J₀ e η
+                  (fun n w ↦ u (φ n) (movingEndChart
+                    (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ n)))
+                    (associativityScale (Real.exp (-(2 * π * L)) / 4) (τ (φ n))) (some i)
+                    (w + (σ i' n, 0)))) (fun _ ↦ 0) (fun _ ↦ 1) z (μ i' z)) ∧
               TendstoUniformly (fun s t ↦ e (w i' (s, t))) (e ∘ γ i'.castSucc) atBot ∧
               (∀ t, Tendsto (fun s ↦ w i' (s, t)) atBot (𝓝 (γ i'.castSucc t))) ∧
               TendstoUniformly (fun s t ↦ e (w i' (s, t))) (e ∘ γ i'.succ) atTop ∧
               ∀ t, Tendsto (fun s ↦ w i' (s, t)) atTop (𝓝 (γ i'.succ t))) ∧
-            TendstoUniformly (fun s t ↦ e (v (realChart (fun z ↦
-              associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
-                associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i *
-                  zero.cylindricalEndLift z) (s, t)))) (e ∘ γ 0) atTop ∧
-            ∀ t, Tendsto (fun s ↦ v (realChart (fun z ↦
-              associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
-                associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i *
-                  zero.cylindricalEndLift z) (s, t))) atTop (𝓝 (γ 0 t))) ∧
+            TendstoUniformly (fun s t ↦ e (v (movingEndChart
+              (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀)
+              (associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀) (some i) (s, t)))) (e ∘ γ 0)
+              atTop ∧
+            ∀ t, Tendsto (fun s ↦ v (movingEndChart
+              (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀)
+              (associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀) (some i) (s, t))) atTop
+              (𝓝 (γ 0 t))) ∧
         ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
           (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
           (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T₀ 2 + 1 < σ i n) ∧
@@ -1188,15 +1303,14 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_associativit
             ∫⁻ z in Ioo s (s + ℓ') ×ˢ Icc 0 1,
               ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
                 (fun ζ ↦ u (φ n) (endChart .inf (-ζ))) z) < ENNReal.ofReal δ') ∧
-          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M),
-            γ (Fin.last m) = (fun t ↦ xout (-t)) ∧
+          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M)
+            (μ : Fin m → ℝ × ℝ → ℝ), γ (Fin.last m) = (fun t ↦ xout (-t)) ∧
             (∀ j, γ j ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1) ∧
             (∀ i, (Zq i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
               (Zq i).card * κ' ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
               ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (w i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
-              (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
-              TendstoLocallyUniformlyOn
+              (∀ s t, w i (s, t + 1) = w i (s, t)) ∧ TendstoLocallyUniformlyOn
                 (fun n ↦ e ∘ fun z ↦ u (φ n) (endChart .inf (-(z + (σ i n, 0)))))
                 (e ∘ w i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
               (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i},
@@ -1204,19 +1318,27 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_associativit
                   (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
                     (w i) y).toLinearMap) ∧
               IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x) (w i))
-                (univ ×ˢ Ico 0 1) ∧
-              ∫ y in univ ×ˢ Ico 0 1,
-                ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x) (w i) y ≤
-                  A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
+                (univ ×ˢ Ico 0 1) ∧ (∀ z ∈ Zq i, κ' ≤ μ i z) ∧
+              (∀ z ∈ Zq i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                  ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
+                    (fun w ↦ u (φ n) (endChart .inf (-(w + (σ i n, 0))))) y) atTop
+                (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                  (fun w x ↦ -Hout (-w.2) x) (w i) y))) ∧
+              (∫ y in univ ×ˢ Ico 0 1,
+                ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x) (w i) y) +
+                  ∑ z ∈ Zq i, μ i z ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
+              (∀ z ∈ Zq i, ∃ J₀ : SmoothAlmostComplexStructure I M,
+                (∀ x v, Jout (-z.2) x v = J₀ x v) ∧
+                ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w x ↦ -Hout (-w.2) x) J₀ e η
+                  (fun n w ↦ u (φ n) (endChart .inf (-(w + (σ i n, 0))))) (fun _ ↦ 0)
+                  (fun _ ↦ 1) z (μ i z)) ∧
               TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.castSucc) atBot ∧
               (∀ t, Tendsto (fun s ↦ w i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
               TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.succ) atTop ∧
               ∀ t, Tendsto (fun s ↦ w i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
             TendstoUniformly (fun s t ↦ e (v (endChart .inf (-(s, t))))) (e ∘ γ 0) atTop ∧
             ∀ t, Tendsto (fun s ↦ v (endChart .inf (-(s, t)))) atTop (𝓝 (γ 0 t)) := by
-  have hJtC (τ : ℝ) (hτ : τ ∈ C) (z : ℝ × ℝ) (hz : z ∈ {z : ℝ × ℝ | ∀ i,
-      equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}) :=
-    hJt (τ, z) (hCW τ hτ z hz) hz
+  have hJtC (τ : ℝ) (hτ : τ ∈ C) z hz := hJt (τ, z) (hCW τ hτ z hz) hz
   -- The limit off the bubbling points, with the masses of the bubbling points and a bubble tree
   -- at each of them.
   obtain ⟨δ₀, hδ₀, hlim⟩ :=
@@ -1224,10 +1346,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_associativit
       (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG hGs hG' hG's
       hB hBout hBG hBG' hL hC hW hCW (fun α ↦ (hJ α).of_le (by norm_num)) hJt hJc hJ₀ hJe hJe'
       he he_inj
-  -- The chains of levels along the four ends.
+  -- The chains of levels along the four ends, with the masses and bubble trees of their levels.
   obtain ⟨δ, ℓ, κ, hpos, δ', hδ', ℓ', hℓ', κ', hκ', hlev⟩ :=
-    exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_associativity hω hH hHs hHout
-      hHouts hG hGs hG' hG's hB hBout hBG hBG' hL hCW hJ hJtC hJe hJe' he he_inj hde hnd hndout'
+    exists_forall_levels_and_isBubbleTree_of_tendsto_associativity hω hH hHs hHout hHouts hG hGs
+      hG' hG's hB hBout hBG hBG' hL hCW hJ hJt hJ₀ hJe hJe' he he_inj hde hnd hndout'
   refine ⟨δ₀, hδ₀, δ, ℓ, κ, hpos, δ', hδ', ℓ', hℓ', κ', hκ',
     fun τ u x xout A hτC hu hfl hxo hxouto hx hxout harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, hends⟩ := hlev hτC hu hfl hxo hxouto hx hxout harea htop
@@ -1246,7 +1368,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_associativit
   exact ⟨φ ∘ ψ, hφ.comp hψ, τ₀, hτ₀, hτψ, Z, v, m, hZ,
     card_mul_le_of_setIntegral_floerEnergyDensity_add_sum_le_associativity hω (hJtC τ₀ hτ₀) hvfl
       hδm hmE, hv, hconv, hpt, hvfl, hint_v, hδm, hm, hmE, htree,
-    hends hψ hτ₀ hτψ hZ hv.continuousOn hconv hpt hendin hendout⟩
+    hends hψ hτ₀ hτψ hZ hv.continuousOn hconv hpt (by simpa only [movingEndChart_some] using hendin)
+      hendout⟩
 
 end BubbleTree
 

@@ -8,6 +8,10 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds.Closed
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Orbit
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Center
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
+import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # The limit of the associativity family breaks off a periodic orbit at each end
@@ -48,6 +52,17 @@ charts of `M`. Then the whole-end theorem for spheres with moving input ends
 (`exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_movingEnds`, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds.Closed`) applies.
 
+**The chains of levels start at the end orbits of the limit.** Along each end, the solutions also
+break into a chain of Floer cylinders, whose first orbit is the end orbit of every limit of the
+solutions along the end. The limit `v` is such a limit. On the output end this is because the
+solutions converge to `v` pointwise off `Z` and the punctures, which the far part of the end
+avoids. On an input end the end lift moves with the parameter, and the points
+`c τₙ i + a τₙ i φ₀(s)` converge to `c τ₀ i + a τ₀ i φ₀(s)`, which for large `s` lies off `Z` and
+the punctures, so the locally uniform convergence and the continuity of `v` there give the limit at
+these points. So the chain starts at the orbit to which the end loops of `v` converge
+(`tendstoUniformly_and_tendsto_realChart_of_forall_eq_associativity`,
+`tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq_associativity`).
+
 The bubbles at the points of `Z` are in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Bubble`, and the
 convergence of the ends of the sequence to the Floer cylinders breaking off there in
@@ -71,6 +86,10 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `exists_pos_forall_mem_periodicSolutions_tendstoUniformly_atTop_subseq_associativityPerturbation`:
   the conclusions of the energy theorem for limits of the associativity family, together with the
   convergence of the limit along each whole end to a nondegenerate orbit.
+* `tendstoUniformly_and_tendsto_realChart_of_forall_eq_associativity`,
+  `tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq_associativity`: the chain of levels
+  along an input end, respectively along the output end, of a sequence converging to such a limit
+  starts at the end orbit of the limit.
 
 ## References
 
@@ -601,5 +620,170 @@ theorem
     hHs hHout hHouts hnd hndout (by linarith) τ₀ hJ₀ (hJe τ₀ hτ₀) (hJe' τ₀ hτ₀)
     (fun Q hQS hQ ↦ exists_pos_forall_mul_norm_mvfderiv_sq_le_of_mem hω hJc hτ₀ hQ fun _ hz ↦
       (hQS hz).1) he he_inj hde hv hvfl hvint
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [IsManifold I (⊤ : ℕ∞) M]
+  [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
+/-- **The ends of the solutions at moving end lifts converge to the limit.** Let parameters `τₙ`
+converge to `τ₀`, and let maps `uₙ` converge to `v`, locally uniformly after applying `e`, on the
+plane minus the punctures of `τ₀` and a finite set `Z` of points off those punctures, with `v`
+continuous there. Then for every large `s` the points `uₙ(c τₙ i + a τₙ i φ₀(s))` of the input end
+`i` at the parameters `τₙ` converge, after applying `e`, to the point `v(c τ₀ i + a τ₀ i φ₀(s))` of
+the input end `i` at `τ₀`: those points of the end at `τ₀` lie off the punctures and off `Z`, and
+the points at `τₙ` converge to them. -/
+private theorem eventually_tendsto_realChart_associativity (hL : 0 ≤ L) (he : Continuous e)
+    {τ : ℕ → ℝ} {τ₀ : ℝ} (hτ : Tendsto τ atTop (𝓝 τ₀)) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    {Z : Finset (ℝ × ℝ)}
+    (hZ : ↑Z ⊆ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i})
+    (hv : ContinuousOn v ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z))
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop
+      ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z)) (i : Fin 3) :
+    ∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (realChart (fun z ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ n) i +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) (τ n) i * zero.cylindricalEndLift z)
+          (s, 0)))) atTop (𝓝 (e (v (realChart (fun z ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i * zero.cylindricalEndLift z)
+          (s, 0))))) := by
+  set f := Real.exp (-(2 * π * L)) / 4
+  set S := {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ associativityCenter f τ₀ i}
+  have hSZ : IsOpen (S \ ↑Z) :=
+    (isOpen_forall_ne equivRealProdCLM.symm.continuous).sdiff Z.finite_toSet.isClosed
+  obtain ⟨ha, hsep, -⟩ :=
+    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L) hL τ₀
+  -- As `s → ∞`, the point of the end at `τ₀` tends to the center `c τ₀ i`, which is not in `Z`.
+  have hc : Tendsto (fun s : ℝ ↦ realChart (fun w ↦ associativityCenter f τ₀ i +
+      associativityScale f τ₀ i * w) (endChart .zero (s, 0))) atTop
+      (𝓝 (equivRealProdCLM (associativityCenter f τ₀ i))) := by
+    have h := ((TauCeti.Complex.contDiff_realChart (n := 0)
+      (f := fun w ↦ associativityCenter f τ₀ i + associativityScale f τ₀ i * w)
+      (by fun_prop)).continuous.tendsto _).comp
+        ((tendsto_endChart_atTop_prod_top zero).comp
+          (tendsto_id.prodMk (tendsto_top (f := fun _ : ℝ ↦ (0 : ℝ)))))
+    rwa [endCenter_zero, TauCeti.Complex.realChart_apply, equivRealProdCLM.symm_apply_apply,
+      mul_zero, add_zero] at h
+  have hcZ : equivRealProdCLM (associativityCenter f τ₀ i) ∉ (Z : Set (ℝ × ℝ)) := fun h ↦
+    hZ h i (equivRealProdCLM.symm_apply_apply _)
+  have hcτ := ((continuous_apply i).comp
+    (contDiff_associativityCenter (n := 0) f).continuous).tendsto τ₀
+  have haτ := ((continuous_apply i).comp
+    (contDiff_associativityScale (n := 0) f).continuous).tendsto τ₀
+  filter_upwards [eventually_gt_atTop 0,
+    hc.eventually (Z.finite_toSet.isClosed.isOpen_compl.mem_nhds hcZ)] with s hs hsZ
+  rw [realChart_add_mul_endChart_zero] at hsZ
+  have hp : realChart (fun z ↦ associativityCenter f τ₀ i +
+      associativityScale f τ₀ i * zero.cylindricalEndLift z) (s, 0) ∈ S \ ↑Z :=
+    ⟨equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i) hs, hsZ⟩
+  -- The points of the ends at `τₙ` converge to the point at `τ₀`, since the centers and scales
+  -- of the end lifts converge.
+  have h := (TauCeti.Complex.tendsto_realChart_add_mul (hcτ.comp hτ) (haτ.comp hτ)
+    (endChart .zero (s, 0))).comp (tendsto_id.prodMk tendsto_const_nhds)
+  simp only [comp_def, id, realChart_add_mul_endChart_zero] at h
+  refine hconv.tendsto_comp ((he.comp_continuousOn hv) _ hp) hp ?_
+  rwa [hSZ.nhdsWithin_eq hp]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- **The chain along an input end starts at the end orbit of the limit.** Let parameters `τₙ`
+converge to `τ₀`, and let maps `uₙ` converge to `v`, locally uniformly after applying `e`, off the
+punctures of `τ₀` and a finite set `Z` of points off those punctures, with `v` continuous there.
+Let the loops `t ↦ v(c τ₀ i + a τ₀ i φ₀(s + i t))` converge to some one-periodic orbit of `H_i`,
+pointwise in `M` and uniformly after applying `e`. Let `γ₀` be equal to every one-periodic orbit of
+`H_i` that is the end orbit of a limit `g` of the `uₙ` at the points `c τₙ i + a τₙ i φ₀(s)` of the
+input end `i` at the parameters `τₙ`, measured through `e`, as the first orbit of the chain of
+levels along the input end `i` is. Then the loops of `v` along the input end `i` at `τ₀` converge
+to `γ₀`. -/
+theorem tendstoUniformly_and_tendsto_realChart_of_forall_eq_associativity (hL : 0 ≤ L)
+    (he : Continuous e) {τ : ℕ → ℝ} {τ₀ : ℝ} (hτ : Tendsto τ atTop (𝓝 τ₀))
+    {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)}
+    (hZ : ↑Z ⊆ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i})
+    (hv : ContinuousOn v ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z))
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop
+      ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z)) (i : Fin 3)
+    (hend : ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H i t)) 1,
+      TendstoUniformly (fun s t ↦ e (v (realChart (fun z ↦
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
+          associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i * zero.cylindricalEndLift z)
+            (s, t)))) (e ∘ y) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v (realChart (fun z ↦
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
+          associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i * zero.cylindricalEndLift z)
+            (s, t))) atTop (𝓝 (y t)))
+    {γ₀ : ℝ → M} (hbase : ∀ ⦃g : ℝ × ℝ → M⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (realChart (fun w ↦
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ n) i +
+          associativityScale (Real.exp (-(2 * π * L)) / 4) (τ n) i * zero.cylindricalEndLift w)
+            (s, 0)))) atTop (𝓝 (e (g (s, 0))))) →
+      ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H i t)) 1 →
+      Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ₀ = x) :
+    TendstoUniformly (fun s t ↦ e (v (realChart (fun z ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i * zero.cylindricalEndLift z)
+          (s, t)))) (e ∘ γ₀) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v (realChart (fun z ↦
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
+          associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i * zero.cylindricalEndLift z)
+            (s, t))) atTop (𝓝 (γ₀ t)) := by
+  obtain ⟨y, hy, hyu, hyp⟩ := hend
+  -- The limit `v`, read along the end at `τ₀`, is a limit of the `uₙ` along the ends at `τₙ`.
+  obtain rfl : γ₀ = y := hbase (g := fun z ↦ v (realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ₀ i * zero.cylindricalEndLift w) z))
+    (eventually_tendsto_realChart_associativity hL he hτ hZ hv hconv i) hy
+    ((he.tendsto _).comp (hyp 0))
+  exact ⟨hyu, hyp⟩
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- **The chain along the output end starts at the end orbit of the limit, run backwards.** Let
+maps `uₙ` converge to `v` pointwise off the punctures of `τ₀` and a finite set `Z`, and let the
+points `φ_∞(-s, t)` far out on the output end lie off the punctures of `τ₀`. Let the loops
+`t ↦ v(φ_∞(-s, t))` converge to some one-periodic orbit `y` of `Hout`, pointwise in `M` and
+uniformly after applying `e`. Let `γ₀` be equal to every one-periodic orbit of `-Hout(-t)` that
+is the end orbit of a limit `g` of the `uₙ` at the points `φ_∞(-s, 0)`, measured through `e`, as
+the first orbit of the chain of levels along the output end is. Then the loops
+`t ↦ v(φ_∞(-s, -t))` converge to `γ₀`, which is `t ↦ y(-t)`. -/
+theorem tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq_associativity (he : Continuous e)
+    {τ₀ : ℝ} {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)}
+    (hpt : ∀ z ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z,
+      Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
+    {b : ℝ} (hS : ∀ s t, b < s → endChart .inf (-s, t) ∈ {z : ℝ × ℝ | ∀ i,
+      equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i})
+    (hend : ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hout t)) 1,
+      TendstoUniformly (fun s t ↦ e (v (endChart .inf (-s, t)))) (e ∘ y) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v (endChart .inf (-s, t))) atTop (𝓝 (y t)))
+    {γ₀ : ℝ → M} (hbase : ∀ ⦃g : ℝ × ℝ → M⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (endChart .inf (-(s, 0))))) atTop
+        (𝓝 (e (g (s, 0))))) →
+      ∀ ⦃x : ℝ → M⦄,
+      x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1 →
+      Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ₀ = x) :
+    TendstoUniformly (fun s t ↦ e (v (endChart .inf (-(s, t))))) (e ∘ γ₀) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v (endChart .inf (-(s, t)))) atTop (𝓝 (γ₀ t)) := by
+  obtain ⟨y, hy, hyu, hyp⟩ := hend
+  -- Run backwards, `y` is an orbit of `-Hout(-t)`.
+  have hyr : (fun t ↦ y (-t)) ∈
+      periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1 :=
+    (comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω fun t y ↦ -Hout (-t) y).2
+      (by simpa only [neg_neg] using hy)
+  -- Far out along the output end, the points lie off the punctures of `τ₀` and off `Z`, where the
+  -- `uₙ` converge to `v`.
+  obtain ⟨a, ha, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt inf Z b
+  obtain rfl : γ₀ = fun t ↦ y (-t) := by
+    refine hbase (g := fun ζ ↦ v (endChart .inf (-ζ))) ?_ hyr ?_
+    · filter_upwards [eventually_gt_atTop a] with s hs
+      have hsZ := (hUZ (hU (s, 0) hs)).2
+      rw [positiveEndChart_inf] at hsZ
+      rw [Prod.neg_mk]
+      exact (he.tendsto _).comp (hpt _ ⟨hS s _ (by linarith), hsZ⟩)
+    · simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using (he.tendsto _).comp (hyp 0)
+  exact ⟨by simpa only [Prod.neg_mk, Function.comp_def] using hyu.comp fun t : ℝ ↦ -t,
+    fun t ↦ by simpa only [Prod.neg_mk] using hyp (-t)⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
