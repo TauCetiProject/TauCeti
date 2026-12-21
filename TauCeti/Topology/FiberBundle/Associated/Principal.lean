@@ -58,19 +58,11 @@ variable [SMulCommClass G Hᵐᵒᵖ H]
 
 /-- **An associated bundle with a group fibre is principal** whenever the left action of `G` on `H`
 commutes with right multiplication on `H`. -/
-instance instPrincipalBundle : PrincipalBundle H (AssociatedBundle G P H) where
-  isEquivariant_trivialization' e he := by
-    obtain ⟨b', rfl⟩ := he.out
-    refine ⟨fun b _ v h' ↦ ?_⟩
-    let vH : H := v
-    have hcomm : (trivializationAt G P b).coordChange (trivializationAt G P b') b 1 • (vH * h') =
-        ((trivializationAt G P b).coordChange (trivializationAt G P b') b 1 • vH) * h' := by
-      simpa only [op_smul_eq_mul] using
-        smul_comm ((trivializationAt G P b).coordChange (trivializationAt G P b') b 1) (op h') vH
-    rw [FiberBundleCore.localTriv_apply, FiberBundleCore.localTriv_apply]
-    dsimp only; rw [associatedBundleCore_indexAt]
-    exact (associatedBundleCore_coordChange (F := H) b b' b (vH * h')).trans <|
-      hcomm.trans (congrArg (· * h') (associatedBundleCore_coordChange (F := H) b b' b vH).symm)
+instance instPrincipalBundle : PrincipalBundle H (AssociatedBundle G P H) :=
+  Eq.ndrec (motive := fun Z : FiberBundleCore B B H ↦
+      @PrincipalBundle H B _ _ _ Z.Fiber _ _ _ fun _ ↦ inferInstanceAs (MulAction Hᵐᵒᵖ H))
+    (principalBundle_fiberBundleCoreOfGroupCocycle _ _ _ _ _ _ _)
+    (associatedBundleCore_def G P H).symm
 
 /-- The principal `H`-division from `[p, h₁]` to `[q, h₂]` is `h₁⁻¹ * (division G p q • h₂)`. -/
 theorem division_mk {b : B} (p q : P b) (h₁ h₂ : H) :
