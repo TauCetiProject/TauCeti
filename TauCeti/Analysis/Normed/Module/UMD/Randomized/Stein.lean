@@ -20,6 +20,7 @@ import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.Probability.Process.Filtration.Comap
+import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Probability.Process.Filtration.Interleave
 import TauCeti.Probability.Process.Filtration.TruncTop
 
@@ -425,24 +426,13 @@ theorem RandomBound.rademacherELpNorm_le_of_isRelativeCondExp [SigmaFiniteFiltra
 
 section Extrapolation
 
-/-- The coefficients keeping the differences at odd times and discarding the others. Read along
-`Int.toNat`, the odd times are the sign steps of the sign-revealing path. -/
-private def oddSelection (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] {α : Type*}
-    (j : ℤ) (_ : α) : E →L[ℝ] E :=
-  if Odd j then ContinuousLinearMap.id ℝ E else 0
-
-omit [CompleteSpace E] in
-private theorem oddSelection_apply {α : Type*} (j : ℤ) (a : α) (x : E) :
-    oddSelection E j a x = if Odd j then x else 0 := by
-  unfold oddSelection
-  split_ifs <;> simp
-
 /-- A cube bound controls the selection of the differences at odd times on every window. -/
 private theorem CubeBound.eLpNorm_sum_oddSelection_le {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
     {α : Type*} {mα : MeasurableSpace α} {ν : Measure α} {ℱ : Filtration ℤ mα}
     [SigmaFiniteFiltration ν ℱ] {q : ℝ≥0∞} {C : ℝ≥0} (hC : CubeBound 𝕜 E q C) (hq : 1 ≤ q)
     (hq_top : q ≠ ∞) {a b : ℤ} (hab : a ≤ b) {u : ℤ → α → E} (hu : MartingaleOnCover u ℱ ν) :
-    eLpNorm (fun x ↦ ∑ j ∈ Finset.Ioc a b, oddSelection E j x (u j x - u (j - 1) x)) q ν ≤
+    eLpNorm (fun x ↦ ∑ j ∈ Finset.Ioc a b,
+      ContinuousLinearMap.lsmulReal ℝ E (if Odd j then 1 else 0) (u j x - u (j - 1) x)) q ν ≤
       C * eLpNorm (u b) q ν := by
   -- Constant coefficients bounded by one are predictable contractions.
   have hle (c : 𝕜) (hc : ‖c‖ ≤ 1) : eLpNorm (fun _ : α ↦ c) ∞ ν ≤ 1 := by
@@ -454,9 +444,7 @@ private theorem CubeBound.eLpNorm_sum_oddSelection_le {𝕜 : Type*} [RCLike �
     (fun j _ ↦ if Odd j then (1 : 𝕜) else 0) aestronglyMeasurable_const (hle 0 (by simp))
     (fun _ _ ↦ aestronglyMeasurable_const) fun j _ ↦ hle _ (by split_ifs <;> simp)
   refine le_of_eq_of_le (congrArg (eLpNorm · q ν) (funext fun x ↦ ?_)) h
-  simp only [zero_smul, zero_add, oddSelection_apply]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  split_ifs <;> simp
+  simp only [zero_smul, zero_add, ContinuousLinearMap.lsmulReal_apply, ite_smul, one_smul]
 
 /-- The sign-revealing path read along `Int.toNat` is a martingale on a cover. It vanishes up to
 time `0` and is constant from time `2 n` on, with terminal value the randomized family, and the
@@ -470,7 +458,8 @@ private theorem exists_steinMartingale [SigmaFiniteFiltration μ F] (hp : 1 ≤ 
       (∀ j ≤ 0, Z j = 0) ∧ (∀ j, 2 * (n : ℤ) ≤ j → Z j = Z (2 * n)) ∧
       MemLp (Z (2 * n)) p ((uniformOn univ).prod μ) ∧
       Z (2 * n) =ᵐ[(uniformOn univ).prod μ] (fun z ↦ ∑ i, z.1 i • f i z.2) ∧
-      ∀ m : ℤ, martingaleTransform (fun _ ↦ 0) (oddSelection E) 0 Z m =ᵐ[(uniformOn univ).prod μ]
+      ∀ m : ℤ, martingaleTransform (fun _ ↦ 0) (fun j _ ↦ ContinuousLinearMap.lsmulReal ℝ E
+        (if Odd j then 1 else 0)) 0 Z m =ᵐ[(uniformOn univ).prod μ]
         fun z ↦ prefixSum ((m.toNat + 1) / 2) fun i ↦ z.1 i • g i z.2 := by
   obtain ⟨G, hG, hGg, hGf⟩ := exists_isRelativeCondExp_truncTop hp hf hg
   obtain ⟨Y, hY, hY0, hYL, hYn, hdY, hsum⟩ :=
@@ -500,7 +489,8 @@ private theorem exists_steinMartingale [SigmaFiniteFiltration μ F] (hp : 1 ≤ 
     prefixSum_eq_sum_range_dite, ← Finset.sum_range_ite_even]
   simp only [zero_apply, zero_add]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [oddSelection_apply, show ((k : ℤ) + 1).toNat = k + 1 by omega,
+  rw [ContinuousLinearMap.lsmulReal_apply, ite_smul, one_smul, zero_smul,
+    show ((k : ℤ) + 1).toNat = k + 1 by omega,
     show ((k : ℤ) + 1 - 1).toNat = k by omega]
   by_cases hk : Even k
   · obtain ⟨i, rfl⟩ := hk
@@ -513,10 +503,12 @@ omit [CompleteSpace E] in
 time `2 n` is the maximal partial randomized sum of the conditional expectations. -/
 private theorem ae_iSup_eNorm_prefixSum_smul_eq {ν : Measure ((Fin n → ℤˣ) × Ω)}
     {Z : ℤ → (Fin n → ℤˣ) × Ω → E} {g : Fin n → Ω → E}
-    (hZT : ∀ m : ℤ, martingaleTransform (fun _ ↦ 0) (oddSelection E) 0 Z m =ᵐ[ν]
+    (hZT : ∀ m : ℤ, martingaleTransform (fun _ ↦ 0)
+      (fun j _ ↦ ContinuousLinearMap.lsmulReal ℝ E (if Odd j then 1 else 0)) 0 Z m =ᵐ[ν]
       fun z ↦ prefixSum ((m.toNat + 1) / 2) fun i ↦ z.1 i • g i z.2) :
     (fun z : (Fin n → ℤˣ) × Ω ↦ ⨆ k ≤ n, ‖prefixSum k fun i ↦ z.1 i • g i z.2‖ₑ) =ᵐ[ν]
-      fun z ↦ ⨆ j ≤ 2 * (n : ℤ), ‖martingaleTransform (fun _ ↦ 0) (oddSelection E) 0 Z j z‖ₑ := by
+      fun z ↦ ⨆ j ≤ 2 * (n : ℤ), ‖martingaleTransform (fun _ ↦ 0)
+        (fun j _ ↦ ContinuousLinearMap.lsmulReal ℝ E (if Odd j then 1 else 0)) 0 Z j z‖ₑ := by
   filter_upwards [ae_all_iff.2 hZT] with z hz
   simp only [hz]
   exact (iSup_le_two_mul_toNat_add_one_div_two fun k ↦
@@ -531,7 +523,8 @@ private theorem CubeBound.eLorentzNorm_sum_oddSelection_le {α : Type*} {mα : M
     {ν : Measure α} {ℱ : Filtration ℤ mα} [SigmaFiniteFiltration ν ℱ]
     (hC : CubeBound 𝕜 E q C) (hq : 1 ≤ q) (hq_top : q ≠ ∞) {a b : ℤ} (hab : a ≤ b)
     {u : ℤ → α → E} (hu : MartingaleOnCover u ℱ ν) :
-    eLorentzNorm (fun x ↦ ∑ j ∈ Finset.Ioc a b, oddSelection E j x (u j x - u (j - 1) x)) q ∞ ν ≤
+    eLorentzNorm (fun x ↦ ∑ j ∈ Finset.Ioc a b,
+      ContinuousLinearMap.lsmulReal ℝ E (if Odd j then 1 else 0) (u j x - u (j - 1) x)) q ∞ ν ≤
       C * eLpNorm (u b) q ν :=
   eLorentzNorm_top_le_eLpNorm.trans (hC.eLpNorm_sum_oddSelection_le hq hq_top hab hu)
 
@@ -541,7 +534,8 @@ private theorem CubeBound.eLorentzNorm_sum_oddSelection_le_runningMax {α : Type
     {mα : MeasurableSpace α} {ν : Measure α} {ℱ : Filtration ℤ mα} [SigmaFiniteFiltration ν ℱ]
     (hC : CubeBound 𝕜 E q C) (hq : 1 ≤ q) (hq_top : q ≠ ∞) {a b : ℤ} (hab : a ≤ b)
     {u : ℤ → α → E} (hu : MartingaleOnCover u ℱ ν) :
-    eLorentzNorm (fun x ↦ ∑ j ∈ Finset.Ioc a b, oddSelection E j x (u j x - u (j - 1) x)) q ∞ ν ≤
+    eLorentzNorm (fun x ↦ ∑ j ∈ Finset.Ioc a b,
+      ContinuousLinearMap.lsmulReal ℝ E (if Odd j then 1 else 0) (u j x - u (j - 1) x)) q ∞ ν ≤
       C * eLpNorm (runningMax u b) q ν := by
   refine (hC.eLorentzNorm_sum_oddSelection_le hq hq_top hab hu).trans ?_
   gcongr
@@ -570,9 +564,10 @@ theorem CubeBound.eLpNorm_iSup_eNorm_prefixSum_smul_le_of_isRelativeCondExp
     exists_steinMartingale (ENNReal.one_le_ofReal.2 hr.le) hf hg
   -- Extrapolate the weak Hardy bound on all windows, and apply Doob's inequality.
   have hmax := hZ.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_terminal_of_weak_hardy
-    (z := fun _ ↦ 0) (v := oddSelection E) (K := C) hq hq_top hr
+    (z := fun _ ↦ 0) (v := fun j _ ↦ ContinuousLinearMap.lsmulReal ℝ E (if Odd j then 1 else 0))
+    (K := C) hq hq_top hr
     (fun _ ↦ stronglyMeasurable_const)
-    (fun j x ↦ by simp only [oddSelection_apply]; exact stronglyMeasurable_const)
+    (fun _ _ ↦ stronglyMeasurable_const)
     (fun a b hab u hu _ _ _ ↦ le_of_eq_of_le
       (congrArg (eLorentzNorm · q ∞ _) (funext fun x ↦ by
         rw [martingaleTransform_apply, zero_apply, zero_add]))
@@ -606,10 +601,11 @@ theorem CubeBound.eLorentzNorm_iSup_eNorm_prefixSum_smul_le_of_isRelativeCondExp
   obtain ⟨Z, hZ, hZ0, -, hZL, hZf, hZT⟩ := exists_steinMartingale le_rfl hf1 hg
   have hqr : ENNReal.ofReal q.toReal = q := ENNReal.ofReal_toReal hq_top
   have hZi : Integrable (Z (2 * n)) ((uniformOn univ).prod μ) := memLp_one_iff_integrable.1 hZL
-  have h := hZ.eLorentzNorm_iSup_transform_le (z := fun _ ↦ 0) (v := oddSelection E)
+  have h := hZ.eLorentzNorm_iSup_transform_le (z := fun _ ↦ 0)
+    (v := fun j _ ↦ ContinuousLinearMap.lsmulReal ℝ E (if Odd j then 1 else 0))
     (by positivity : (0 : ℤ) ≤ 2 * n) (fun j hj ↦ by rw [hZ0 j hj, hZ0 0 le_rfl]) hZi
     (fun _ ↦ stronglyMeasurable_const)
-    (fun k x ↦ by simp only [oddSelection_apply]; exact stronglyMeasurable_const)
+    (fun _ _ ↦ stronglyMeasurable_const)
     (q := q.toReal) (by simpa [hqr] using ENNReal.toReal_mono hq_top hq) (K := C)
     (fun a b hab u hu _ _ _ ↦ by
       simpa only [hqr, zero_apply, zero_add] using
