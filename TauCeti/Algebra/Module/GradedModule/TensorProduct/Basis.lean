@@ -59,10 +59,8 @@ theorem gradedDimension_tensorProduct :
   let c := H.isInternal.collectedBasis fun p ↦ Module.Free.chooseBasis K (H.piece p)
   have hb := G.isInternal.collectedBasis_mem fun p ↦ Module.Free.chooseBasis K (G.piece p)
   have hc := H.isInternal.collectedBasis_mem fun p ↦ Module.Free.chooseBasis K (H.piece p)
-  have : Finite _ := Module.Finite.finite_basis b
-  have := Fintype.ofFinite (Σ p, Module.Free.ChooseBasisIndex K (G.piece p))
-  have : Finite _ := Module.Finite.finite_basis c
-  have := Fintype.ofFinite (Σ p, Module.Free.ChooseBasisIndex K (H.piece p))
+  let := FiniteDimensional.fintypeBasisIndex b
+  let := FiniteDimensional.fintypeBasisIndex c
   rw [(G.tensorProduct H).gradedDimension_eq_sum_basis (b.tensorProduct c)
       (fun ab ↦ ab.1.1 + ab.2.1) (basis_tensorProduct_mem_tensorProduct G H hb hc),
     G.gradedDimension_eq_sum_basis b Sigma.fst hb, H.gradedDimension_eq_sum_basis c Sigma.fst hc,
