@@ -47,7 +47,8 @@ which is the identity of `E`. So the truncation triangles of
   to `a + 1` moves the aisles and coaisles by one degree; `TauCeti.Slicing.tStructure_shift`
   relates moving `a` to moving the phases of `s`.
 * `TauCeti.Slicing.P_le_heart_tStructure`: each slice `P(φ)` with `a < φ ≤ a + 1` lies in the
-  heart.
+  heart; `TauCeti.Slicing.P_le_heart_tStructure_sub_one`: `P(φ)` is the top slice of the heart
+  `P((φ - 1, φ])`.
 * `TauCeti.Slicing.isClosedUnderQuotients_inverseImage_heart_ι`: the top slice `P(φ)` of the
   heart `P((φ - 1, φ])` is closed under quotients there (Bridgeland, proof of Lemma 5.2).
 * `TauCeti.Slicing.interval_Ioi_truncLE_obj`, `TauCeti.Slicing.interval_Iic_truncGE_obj`,
@@ -58,8 +59,8 @@ which is the identity of `E`. So the truncation triangles of
 ## References
 
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
-  §3, the paragraph after Lemma 3.4, and §5, the proof of Proposition 5.3, which shows that
-  `P((0, ∞))` gives a bounded t-structure, and the proof of Lemma 5.2.
+  §3, the paragraph after Lemma 3.4; §5, proof of Proposition 5.3, which shows that
+  `P((0, ∞))` gives a bounded t-structure; and §5, proof of Lemma 5.2.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
   `0f72cbc2`, file `PhaseTruncation.lean` of the folder
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Foundation/Slicing/`
@@ -197,6 +198,11 @@ theorem P_le_heart_tStructure {φ : ℝ} (hφ : φ ∈ Ioc a (a + 1)) :
     s.P φ ≤ (s.tStructure a).heart := by
   rw [heart_tStructure]
   exact s.P_le_interval hφ
+
+/-- The slice `P(φ)` lies in the heart `P((φ - 1, φ])` of `s.tStructure (φ - 1)`, as its top
+slice. -/
+theorem P_le_heart_tStructure_sub_one (φ : ℝ) : s.P φ ≤ (s.tStructure (φ - 1)).heart :=
+  s.P_le_heart_tStructure (φ - 1) (mem_Ioc.2 ⟨sub_one_lt φ, (sub_add_cancel φ 1).ge⟩)
 
 /-- The top slice `P(φ)` of the heart `P((φ - 1, φ])` of `s.tStructure (φ - 1)` is closed under
 quotients there (Bridgeland, proof of Lemma 5.2): an object of the heart which is a quotient of an

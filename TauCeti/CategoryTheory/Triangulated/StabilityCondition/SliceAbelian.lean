@@ -182,8 +182,7 @@ structure of a full subcategory of `C`. -/
 noncomputable instance instAbelianFullSubcategoryP (φ : ℝ) :
     Abelian (σ.slicing.P φ).FullSubcategory :=
   have h : σ.slicing.P φ ≤ (σ.slicing.tStructure (φ - 1)).heart ⊓ σ.slicing.P φ :=
-    le_inf (σ.slicing.P_le_heart_tStructure (φ - 1)
-      (mem_Ioc.2 ⟨sub_one_lt φ, (sub_add_cancel φ 1).ge⟩)) le_rfl
+    le_inf (σ.slicing.P_le_heart_tStructure_sub_one φ) le_rfl
   have := (isEquivalence_ιOfLE_iff h).2 (inf_le_right.trans (σ.slicing.P φ).le_isoClosure)
   abelianOfEquivalence (ιOfLE h ⋙
     ((σ.slicing.tStructure (φ - 1)).heart.iteratedFullSubcategoryEquivalence _).inverse)
@@ -200,13 +199,14 @@ exact, and short exact sequences of the heart are distinguished triangles. -/
 theorem exists_distTriang_of_shortExact (S : ShortComplex (σ.slicing.P φ).FullSubcategory)
     (hS : S.ShortExact) : ∃ δ, Triangle.mk S.f.hom S.g.hom δ ∈ distTriang C := by
   let t := σ.slicing.tStructure (φ - 1)
-  have hle : σ.slicing.P φ ≤ t.heart := σ.slicing.P_le_heart_tStructure (φ - 1)
-    (mem_Ioc.2 ⟨sub_one_lt φ, (sub_add_cancel φ 1).ge⟩)
+  have hle : σ.slicing.P φ ≤ t.heart := σ.slicing.P_le_heart_tStructure_sub_one φ
   have := preservesFiniteLimits_ιOfLE hle
   have := preservesFiniteColimits_ιOfLE hle
   let := t.hasHeartFullSubcategory
-  -- For the heart structure `hasHeartFullSubcategory`, `ιHeart` is `heart.ι` by definition, and
-  -- `ιOfLE` keeps the underlying morphisms.
-  exact t.exists_distTriang_of_shortExact (hS.map_of_exact (ιOfLE hle))
+  obtain ⟨δ, hT⟩ := t.exists_distTriang_of_shortExact (hS.map_of_exact (ιOfLE hle))
+  simp only [ShortComplex.map_f, ShortComplex.map_g, ιOfLE_map] at hT
+  -- For the heart structure `hasHeartFullSubcategory`, `ιHeart` is `heart.ι` by definition, so
+  -- the vertices of `hT` are `S.X₁.obj`, `S.X₂.obj` and `S.X₃.obj`.
+  exact ⟨δ, hT⟩
 
 end TauCeti.PreStabilityCondition
