@@ -17,12 +17,18 @@ import Mathlib.Tactic.Ring
 /-!
 # Euler cancellation at a cochain cutoff
 
-In a lower half of a cochain complex, each internal differential contributes its rank in two
-degrees with opposite signs. The outgoing differential at the cutoff contributes only once.
-Thus the parity of the semicharacteristic agrees with that of the lower term sum exactly when
-this differential has even rank. For a strict symmetric complex of dimension one in
-characteristic different from two, the middle pairing identifies the differential with an
-alternating form, giving this parity agreement.
+In degrees up to a cutoff `m`, each internal differential contributes its rank in two degrees
+with opposite signs. The outgoing differential `d` at the cutoff contributes only once.
+Thus the truncated Euler characteristic `C.homologyEulerCharLE m` has the same parity as the
+unsigned sum of term ranks through degree `m` exactly when `d` has even rank.
+
+Over a field, parity agrees if an alternating form on `C.X m` has radical `ker d`. In
+characteristic different from two, it also suffices to have a pairing `P` of `C.X (m + 1)`
+with `C.X m` that separates boundaries and makes `(x, y) ↦ P (d x) y` skew-symmetric.
+
+For a Poincaré complex of dimension `2m + 1`, this truncated Euler characteristic is the
+semicharacteristic. The intended application at `m = 0` is to strict symmetric complexes
+of dimension one.
 
 See A. Abdurrahman and A. Venkatesh, *Symplectic L-functions and symplectic Reidemeister
 torsion (mod squares)*, arXiv:2303.13436v1, Appendix A.6, (A.11)–(A.12).
@@ -68,8 +74,8 @@ theorem sum_Icc_finrank_X_eq_homologyEulerCharLE_add (a m : ℤ) [C.IsStrictlyGE
     push_cast
     ring
 
-/-- The semicharacteristic has the parity of the unsigned term sum precisely when the
-differential across the cutoff has even rank. -/
+/-- The truncated Euler characteristic through degree `m` has the same parity as the unsigned
+sum of term ranks through that degree precisely when the outgoing differential has even rank. -/
 theorem homologyEulerCharLE_modEq_sum_finrank_iff (a m : ℤ) [C.IsStrictlyGE a]
     (hfin : ∀ q ∈ Finset.Icc a m, Module.Finite R (C.X q)) :
     C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank R (C.X q) : ℤ) [ZMOD 2] ↔
@@ -110,10 +116,9 @@ theorem homologyEulerCharLE_modEq_sum_finrank_of_isAlt
   rw [Nat.even_iff]
   omega
 
-/-- A pairing separating the boundaries and making the middle differential skew gives
-semicharacteristic parity in characteristic different from two. For a strict symmetric
-dimension-one complex take `m = 0` and `P x y = T(x,y)` on degrees one and zero. The skew
-identity is closedness followed by symmetry. -/
+/-- In characteristic different from two, the truncated Euler characteristic through degree
+`m` has the same parity as the unsigned sum of term ranks through that degree if `P` separates
+boundaries and `(x, y) ↦ P (d x) y` is skew-symmetric for the outgoing differential `d`. -/
 theorem homologyEulerCharLE_modEq_sum_finrank_of_skew [NeZero (2 : K)]
     (P : C.X (m + 1) →ₗ[K] C.X m →ₗ[K] K)
     (hP : Set.InjOn P (LinearMap.range (C.d m (m + 1)).hom))
