@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.SymplecticGroup
--- Non-public: `Matrix.trace_reindex_self` proves `Matrix.trace_symplecticSum`.
+-- Non-public: `Matrix.trace_reindex_self` proves `Matrix.trace_symplecticSum`, and
+-- `Equiv.sumSumSumComm_apply_inl`/`_inr` evaluate `Equiv.sumSumSumComm` on each summand.
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Direct sums of symplectic matrices
@@ -132,14 +134,6 @@ theorem symplecticSum_map {S : Type*} [Zero R] [Zero S] (f : R → S) (hf : f 0 
   rw [symplecticSum, symplecticSum, ← submatrix_map, fromBlocks_map, Matrix.map_zero f hf,
     Matrix.map_zero f hf]
 
-private theorem sumSumSumComm_inl (x : n ⊕ n) :
-    Equiv.sumSumSumComm n n m m (Sum.inl x) = Sum.map Sum.inl Sum.inl x := by
-  cases x <;> rfl
-
-private theorem sumSumSumComm_inr (x : m ⊕ m) :
-    Equiv.sumSumSumComm n n m m (Sum.inr x) = Sum.map Sum.inr Sum.inr x := by
-  cases x <;> rfl
-
 /-- On the coordinates of the first summand `n ⊕ n`, the symplectic direct sum acts by `A`. -/
 @[simp]
 theorem symplecticSum_mulVec_sumMap_inl [Fintype n] [Fintype m] [NonUnitalNonAssocSemiring R]
@@ -147,10 +141,8 @@ theorem symplecticSum_mulVec_sumMap_inl [Fintype n] [Fintype m] [NonUnitalNonAss
     (v : (n ⊕ m) ⊕ (n ⊕ m) → R) (x : n ⊕ n) :
     (symplecticSum A B *ᵥ v) (Sum.map Sum.inl Sum.inl x) =
       (A *ᵥ fun y ↦ v (Sum.map Sum.inl Sum.inl y)) x := by
-  rw [← sumSumSumComm_inl, ← Equiv.sumSumSumComm_symm, symplecticSum_def, submatrix_mulVec_equiv,
-    Function.comp_apply, Equiv.apply_symm_apply, fromBlocks_mulVec, Sum.elim_inl]
-  simp only [Matrix.zero_mulVec, add_zero, Function.comp_def, Equiv.sumSumSumComm_symm,
-    sumSumSumComm_inl]
+  simp [-Equiv.sumSumSumComm_apply, symplecticSum_def, submatrix_mulVec_equiv, fromBlocks_mulVec,
+    Function.comp_def, Equiv.sumSumSumComm_apply_inl, Equiv.sumSumSumComm_apply_sumMap_inl]
 
 /-- On the coordinates of the second summand `m ⊕ m`, the symplectic direct sum acts by `B`. -/
 @[simp]
@@ -159,10 +151,8 @@ theorem symplecticSum_mulVec_sumMap_inr [Fintype n] [Fintype m] [NonUnitalNonAss
     (v : (n ⊕ m) ⊕ (n ⊕ m) → R) (x : m ⊕ m) :
     (symplecticSum A B *ᵥ v) (Sum.map Sum.inr Sum.inr x) =
       (B *ᵥ fun y ↦ v (Sum.map Sum.inr Sum.inr y)) x := by
-  rw [← sumSumSumComm_inr, ← Equiv.sumSumSumComm_symm, symplecticSum_def, submatrix_mulVec_equiv,
-    Function.comp_apply, Equiv.apply_symm_apply, fromBlocks_mulVec, Sum.elim_inr]
-  simp only [Matrix.zero_mulVec, zero_add, Function.comp_def, Equiv.sumSumSumComm_symm,
-    sumSumSumComm_inr]
+  simp [-Equiv.sumSumSumComm_apply, symplecticSum_def, submatrix_mulVec_equiv, fromBlocks_mulVec,
+    Function.comp_def, Equiv.sumSumSumComm_apply_inr, Equiv.sumSumSumComm_apply_sumMap_inr]
 
 /-- The trace of a symplectic direct sum is the sum of the traces. -/
 @[simp]
@@ -181,6 +171,7 @@ theorem det_symplecticSum [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq m
 
 /-- The standard symplectic form on `R^{2(n + m)}` is the direct sum of the standard symplectic
 forms on `R^{2n}` and `R^{2m}`. -/
+@[simp]
 theorem symplecticSum_J [DecidableEq n] [DecidableEq m] [CommRing R] :
     symplecticSum (J n R) (J m R) = J (n ⊕ m) R := by
   ext i j
@@ -254,6 +245,11 @@ theorem exists_sum_eq_iff_toBlocks₁₂_eq_zero (g : symplecticGroup (n ⊕ m) 
   · rintro ⟨⟨a, b⟩, rfl⟩
     simp
   · intro h12
+    -- In the split coordinates `(n ⊕ n) ⊕ (m ⊕ m)`, the matrix has block form `fromBlocks A 0 C D`.
+    -- The symplectic condition `Xᵀ * fromBlocks J 0 0 J * X = fromBlocks J 0 0 J` gives:
+    -- lower-right block `Dᵀ * J * D = J` (so `D` is symplectic), lower-left block `Dᵀ * J * C = 0`
+    -- (which forces `C = 0` by left-multiplying by `D * J` and using `D * J * Dᵀ = J`, `J² = -1`),
+    -- and then upper-left block `Aᵀ * J * A = J` (so `A` is symplectic).
     set e := Equiv.sumSumSumComm n m n m
     set X := (g : Matrix ((n ⊕ m) ⊕ (n ⊕ m)) ((n ⊕ m) ⊕ (n ⊕ m)) R).submatrix e.symm e.symm
     have hX : X = fromBlocks X.toBlocks₁₁ 0 X.toBlocks₂₁ X.toBlocks₂₂ := by
@@ -267,6 +263,8 @@ theorem exists_sum_eq_iff_toBlocks₁₂_eq_zero (g : symplecticGroup (n ⊕ m) 
       Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add] at hmem
     obtain ⟨h11, -, h21, h22⟩ := hmem
     have hD : X.toBlocks₂₂ ∈ symplecticGroup m R := mem_iff'.2 h22
+    -- Left-multiplying `Dᵀ * J * C = 0` by `D * J` uses `D * J * Dᵀ = J` and `J * J = -1` to
+    -- force `C = 0`.
     have hC0 : X.toBlocks₂₁ = 0 := by
       have h1 : (X.toBlocks₂₂ * J m R * X.toBlocks₂₂ᵀ) * J m R * X.toBlocks₂₁ = 0 := by
         calc (X.toBlocks₂₂ * J m R * X.toBlocks₂₂ᵀ) * J m R * X.toBlocks₂₁
@@ -289,8 +287,6 @@ theorem exists_sum_one_eq_iff_mulVec_single (g : symplecticGroup (n ⊕ m) R) :
             Pi.single (Sum.map Sum.inr Sum.inr z) 1 =
           Pi.single (Sum.map Sum.inr Sum.inr z) 1 := by
   set e := Equiv.sumSumSumComm n m n m
-  have hinl (x : n ⊕ n) : e.symm (Sum.inl x) = Sum.map Sum.inl Sum.inl x := by cases x <;> rfl
-  have hinr (z : m ⊕ m) : e.symm (Sum.inr z) = Sum.map Sum.inr Sum.inr z := by cases z <;> rfl
   constructor
   · rintro ⟨h, rfl⟩ z
     ext x
@@ -300,16 +296,20 @@ theorem exists_sum_one_eq_iff_mulVec_single (g : symplecticGroup (n ⊕ m) R) :
           (Pi.single (Sum.map Sum.inr Sum.inr z) (1 : R) : (n ⊕ m) ⊕ (n ⊕ m) → R)
             (Sum.map Sum.inl Sum.inl w)) = 0 := by
         ext w
-        rw [← hinl, ← hinr]
-        simp [e.symm.injective.eq_iff]
-      rw [hinl, coe_sum, symplecticSum_mulVec_sumMap_inl, hzero, mulVec_zero, Pi.zero_apply,
-        ← hinl, ← hinr, Pi.single_eq_of_ne (e.symm.injective.ne Sum.inl_ne_inr)]
-    · rw [hinr, coe_sum, symplecticSum_mulVec_sumMap_inr, Submonoid.coe_one, one_mulVec]
+        rw [← Equiv.sumSumSumComm_apply_inl n n m m, ← Equiv.sumSumSumComm_apply_inr n n m m]
+        simp [-Equiv.sumSumSumComm_apply, (Equiv.sumSumSumComm n n m m).injective.eq_iff]
+      rw [Equiv.sumSumSumComm_symm, Equiv.sumSumSumComm_apply_inl, coe_sum,
+        symplecticSum_mulVec_sumMap_inl, hzero, mulVec_zero, Pi.zero_apply,
+        ← Equiv.sumSumSumComm_apply_inl n n m m, ← Equiv.sumSumSumComm_apply_inr n n m m,
+        Pi.single_eq_of_ne ((Equiv.sumSumSumComm n n m m).injective.ne Sum.inl_ne_inr)]
+    · rw [Equiv.sumSumSumComm_symm, Equiv.sumSumSumComm_apply_inr, coe_sum,
+        symplecticSum_mulVec_sumMap_inr, Submonoid.coe_one, one_mulVec]
   · intro hfix
     set G := (g : Matrix ((n ⊕ m) ⊕ (n ⊕ m)) ((n ⊕ m) ⊕ (n ⊕ m)) R)
     have hcol (x : (n ⊕ m) ⊕ (n ⊕ m)) (z : m ⊕ m) :
         G x (e.symm (Sum.inr z)) = (Pi.single (e.symm (Sum.inr z)) 1 : _ → R) x := by
-      simpa [hinr, mulVec_single_one] using congrFun (hfix z) x
+      simpa [-Equiv.sumSumSumComm_apply, e, Equiv.sumSumSumComm_apply_inr, mulVec_single_one] using
+        congrFun (hfix z) x
     have h12 : (G.submatrix e.symm e.symm).toBlocks₁₂ = 0 := by
       ext i j
       simp [toBlocks₁₂, hcol, e.symm.injective.eq_iff]

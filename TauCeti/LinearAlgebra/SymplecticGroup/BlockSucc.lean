@@ -276,7 +276,7 @@ theorem exists_symplecticBlockSucc_eq_iff_mulVec_single (g : symplecticGroup (Fi
       ∃ h : symplecticGroup (Fin n) R, SymplecticGroup.sum (h, 1) = g' :=
     exists_congr fun h ↦ by
       simp only [Subtype.ext_iff, coe_symplecticBlockSucc, sumBlockSucc_eq_reindex_symplecticSum,
-        SymplecticGroup.coe_sum, Submonoid.coe_one, g']
+        SymplecticGroup.coe_sum, Submonoid.coe_one, g', ← reindex_symm]
       exact (reindex e e).eq_symm_apply.symm
   rw [hiff, SymplecticGroup.exists_sum_one_eq_iff_mulVec_single]
   have hsingle (z : Fin 1 ⊕ Fin 1) :

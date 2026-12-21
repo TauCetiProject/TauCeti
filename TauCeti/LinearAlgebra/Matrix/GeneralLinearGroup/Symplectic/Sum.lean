@@ -84,24 +84,19 @@ open Matrix
 
 variable {n m R : Type*} [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq m] [CommRing R]
 
-/-- The direct sum `Sp(2n, R) × Sp(2m, R) →* Sp(2(n + m), R)` of symplectic matrices, by
-`Matrix.symplecticSum`. -/
-def sum : GLSymplectic n R × GLSymplectic m R →* GLSymplectic (n ⊕ m) R where
-  toFun p :=
-    ⟨⟨symplecticSum (p.1 : GL (n ⊕ n) R) (p.2 : GL (m ⊕ m) R),
-      symplecticSum ((p.1 : GL (n ⊕ n) R)⁻¹ : GL (n ⊕ n) R) ((p.2 : GL (m ⊕ m) R)⁻¹ : GL _ R),
-      by rw [← symplecticSum_mul, Units.mul_inv, Units.mul_inv, symplecticSum_one],
-      by rw [← symplecticSum_mul, Units.inv_mul, Units.inv_mul, symplecticSum_one]⟩,
-      mem_iff_mem_symplecticGroup.2 (symplecticSum_mem_symplecticGroup_iff.2
-        ⟨mem_iff_mem_symplecticGroup.1 p.1.property, mem_iff_mem_symplecticGroup.1 p.2.property⟩)⟩
-  map_one' := Subtype.ext (Units.ext (by simp))
-  map_mul' p q := Subtype.ext (Units.ext (by simp))
+/-- The direct sum `Sp(2n, R) × Sp(2m, R) →* Sp(2(n + m), R)` of symplectic matrices, obtained
+from `SymplecticGroup.sum` through `TauCeti.GLSymplectic.mulEquivSymplecticGroup`. -/
+def sum : GLSymplectic n R × GLSymplectic m R →* GLSymplectic (n ⊕ m) R :=
+  (mulEquivSymplecticGroup (n ⊕ m) R).symm.toMonoidHom.comp
+    (SymplecticGroup.sum.comp
+      ((mulEquivSymplecticGroup n R).toMonoidHom.prodMap
+        (mulEquivSymplecticGroup m R).toMonoidHom))
 
 /-- The direct sum of symplectic matrices is their symplectic direct sum as matrices. -/
 @[simp]
 theorem coe_sum (A : GLSymplectic n R) (B : GLSymplectic m R) :
     ((sum (A, B) : GL ((n ⊕ m) ⊕ (n ⊕ m)) R) : Matrix ((n ⊕ m) ⊕ (n ⊕ m)) _ R) =
-      symplecticSum (A : GL (n ⊕ n) R) (B : GL (m ⊕ m) R) :=
-  (rfl)
+      symplecticSum (A : GL (n ⊕ n) R) (B : GL (m ⊕ m) R) := by
+  simp [sum]
 
 end TauCeti.GLSymplectic
