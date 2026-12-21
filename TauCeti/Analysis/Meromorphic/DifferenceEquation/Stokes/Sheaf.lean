@@ -250,7 +250,8 @@ variable {F : Opens (ℂˣ ⧸ Subgroup.zpowers q) → Type*} {M : Type*}
 
 include hres in
 /-- Sections agreeing upon restriction agree pointwise on the lifted overlap. -/
-theorem eqOn_of_restrict_eq {U V : Opens (ℂˣ ⧸ Subgroup.zpowers q)} {x : F U} {y : F V}
+theorem val_eq_val_of_restrict_eq_of_mem_stokesDomain {U V : Opens (ℂˣ ⧸ Subgroup.zpowers q)}
+    {x : F U} {y : F V}
     (h : res (inf_le_left (b := V)) x = res inf_le_right y) {z}
     (hu : z ∈ stokesDomain U) (hv : z ∈ stokesDomain V) : val x z = val y z := by
   have hz := mem_stokesDomain_inf.mpr ⟨hu, hv⟩
@@ -258,7 +259,8 @@ theorem eqOn_of_restrict_eq {U V : Opens (ℂˣ ⧸ Subgroup.zpowers q)} {x : F 
 
 include hres in
 /-- The value of a gluing is determined by the prescribed values on the lifted opens. -/
-theorem eqOn_iSup_of_restrict_eq {κ : Type*} {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)}
+theorem val_eq_of_restrict_eq_of_mem_stokesDomain_iSup {κ : Type*}
+    {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)}
     {x : F (iSup W)} {y : ∀ i, F (W i)} {G : ℂ → M}
     (h : ∀ i, res (le_iSup W i) x = y i)
     (hg : ∀ i z, z ∈ stokesDomain (W i) → G z = val (y i) z)
@@ -315,7 +317,8 @@ theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix 
   let S : ∀ i, StokesSection μ B (W i) := sf
   have agree (i j : κ) (z : ℂ) (hi : z ∈ stokesDomain (W i)) (hj : z ∈ stokesDomain (W j)) :
       (S i).val z = (S j).val z := by
-    exact eqOn_of_restrict_eq (F := StokesSection μ B) val (fun h x ↦ restrict h x)
+    exact val_eq_val_of_restrict_eq_of_mem_stokesDomain (F := StokesSection μ B) val
+      (fun h x ↦ restrict h x)
       val_restrict (x := S i) (y := S j) (hc i j) hi hj
   obtain ⟨F, he, _⟩ := exists_gluing_stokesDomain (fun i ↦ (S i).val) (fun _ ↦ 1) agree
   have ht (z : ℂ) (hz : z ∈ stokesDomain (iSup W)) : (F z).BlockUnitriangular μ := by
@@ -327,7 +330,8 @@ theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix 
     fun T hT ↦ StokesSection.ext fun z hz ↦ ?_⟩
   · exact (val_restrict (le_iSup W i) (ofLocal F ht ha hh) hz).trans <|
       (val_ofLocal F ht ha hh (stokesDomain_mono (le_iSup W i) hz)).trans (he i z hz)
-  · exact (eqOn_iSup_of_restrict_eq (F := StokesSection μ B) val (fun h x ↦ restrict h x)
+  · exact (val_eq_of_restrict_eq_of_mem_stokesDomain_iSup (F := StokesSection μ B) val
+      (fun h x ↦ restrict h x)
       val_restrict (x := T) (y := S) hT he hz).trans (val_ofLocal F ht ha hh hz).symm
 
 /-- The group sheaf of holomorphic `B`-horizontal matrices on lifted opens, block

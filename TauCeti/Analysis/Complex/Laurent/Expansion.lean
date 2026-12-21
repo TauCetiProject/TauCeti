@@ -78,6 +78,20 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
+/-- Multiplication by a natural power of the variable shifts the Laurent coefficients. -/
+theorem HasLaurentSeriesOnAnnulus.pow_smul {f : ℂ → E} {a : ℤ → E} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a 0 r R) (d : ℕ) :
+    HasLaurentSeriesOnAnnulus (fun z ↦ z ^ d • f z) (fun k ↦ a (k - d)) 0 r R where
+  r_nonneg := h.r_nonneg
+  r_lt := h.r_lt
+  hasSum {z} hz := by
+    have hz0 : z ≠ 0 := fun he ↦ hz.2 (he.symm ▸ mem_closedBall_self h.r_nonneg)
+    refine ((Equiv.subRight (d : ℤ)).hasSum_iff.mpr
+      ((h.hasSum hz).const_smul (z ^ d))).congr_fun fun k ↦ ?_
+    simp only [Function.comp_apply, Equiv.subRight_apply, sub_zero, smul_smul]
+    congr 2
+    rw [← zpow_natCast z d, ← zpow_add₀ hz0, add_sub_cancel]
+
 /-! ### Geometric series expansions of outer and inner Cauchy integrals -/
 
 /-- For any circle-integrable function `f` on `C(c, R)` and any `w ∈ Metric.ball c R`, the
