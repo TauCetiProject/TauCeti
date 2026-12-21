@@ -74,8 +74,11 @@ homologies of the two diagrams, are not treated here.
   Theorem 9.4).
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
-  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §7.3 (isotopy invariance) and §8
-  (twisted coefficients).
+  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §7.3 (isotopy invariance).
+* P. Ozsváth and Z. Szabó, *Holomorphic disks and three-manifold invariants: properties and
+  applications*, Ann. of Math. **159** (2004),
+  [arXiv:math/0105202](https://arxiv.org/abs/math/0105202), §8 (Floer homology with twisted
+  coefficients).
 -/
 
 public section

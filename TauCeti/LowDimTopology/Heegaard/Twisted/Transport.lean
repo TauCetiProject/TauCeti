@@ -72,8 +72,11 @@ differentials on the coefficients of old generators
   §§7 and 9 (invariance under nice moves, and the twisted complex in Theorem 9.4).
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
-  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.4 (domains and periodic domains)
-  and §8 (twisted coefficients).
+  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.4 (domains and periodic domains).
+* P. Ozsváth and Z. Szabó, *Holomorphic disks and three-manifold invariants: properties and
+  applications*, Ann. of Math. **159** (2004),
+  [arXiv:math/0105202](https://arxiv.org/abs/math/0105202), §8 (Floer homology with twisted
+  coefficients).
 -/
 
 public section
@@ -117,6 +120,8 @@ structure DomainTransport where
 
 namespace DomainTransport
 
+attribute [simp] domain_basepoint
+
 variable {H H'} (T : H.DomainTransport H')
 
 section Domain
@@ -159,6 +164,11 @@ theorem twistedRingHom_single (P : H.periodicDomains) (a : ZMod 2) :
     T.twistedRingHom (single (Multiplicative.ofAdd P) a) =
       single (Multiplicative.ofAdd (T.periodicDomainsHom P)) a := by
   simp [twistedRingHom]
+
+/-- The map of the group rings of the periodic domains induced by the transport is injective. -/
+theorem twistedRingHom_injective : Injective T.twistedRingHom :=
+  mapDomain_injective fun _ _ h => Multiplicative.toAdd.injective <| Subtype.ext <|
+    T.domain_injective congr(((Multiplicative.toAdd $h : H'.periodicDomains) : Region' → ℤ))
 
 end Domain
 
@@ -224,7 +234,7 @@ noncomputable def referenceDomains (r : H.ReferenceDomains) : H'.ReferenceDomain
   domain_basepoint g z := by
     rcases h : T.anchor g with _ | ⟨x, E⟩
     · exact ReferenceDomains.domain_basepoint _ g z
-    · simp [T.domain_basepoint, r.domain_basepoint, (T.anchor_spec h).2 z]
+    · simp [r.domain_basepoint, (T.anchor_spec h).2 z]
   base_eq_base {g g' D} hD hz := by
     rcases h : T.anchor g with _ | ⟨x, E⟩ <;> rcases h' : T.anchor g' with _ | ⟨x', E'⟩
     · exact ReferenceDomains.base_eq_base _ hD hz
@@ -297,13 +307,7 @@ theorem twistedHatCoefficient_generator
     congr 2
     exact Subtype.ext (T.label_generator hr x y D)
   simp_rw [hterm]
-  rcases S.finite_or_infinite with hfin | hinf
-  · have := hfin.fintype
-    rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, map_sum]
-  · have := hinf.to_subtype
-    rw [finsum_of_infinite_support, finsum_of_infinite_support, map_zero]
-    · simp [Function.support, Set.infinite_univ]
-    · simp [Function.support, Set.infinite_univ]
+  exact (T.twistedRingHom.toAddMonoidHom.map_finsum_of_injective T.twistedRingHom_injective _).symm
 
 /-- When the domains counted by the hat differential of the new diagram between two old
 generators are the transports of all the domains counted between them in the old diagram, the
@@ -343,6 +347,12 @@ theorem twistedChainMap_apply_generator
     (c : H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains))
     (x : H.Generator) : T.twistedChainMap c (T.generator x) = T.twistedRingHom (c x) := by
   simp [twistedChainMap, Finsupp.mapDomain_apply_of_injective T.generator.injective]
+
+/-- The coefficient of a generator outside the old ones in the image of a chain is zero. -/
+theorem twistedChainMap_apply_of_notMem_range {g : H'.Generator} (hg : g ∉ Set.range T.generator)
+    (c : H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
+    T.twistedChainMap c g = 0 := by
+  simp [twistedChainMap, Finsupp.mapDomain_of_notMem_range _ _ hg]
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Point']
   [DecidableEq Region'] [Fintype Region'] {r : H.ReferenceDomains} {r' : H'.ReferenceDomains}
