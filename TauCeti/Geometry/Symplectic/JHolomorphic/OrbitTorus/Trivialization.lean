@@ -47,7 +47,7 @@ the structures satisfy the seam identity `P K(t + d) = K(t) P`.
 
 This file compares `D` with the model operator `∂s + J₀ ∂t + S(t)` of
 `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.NormalOperator`, whose kernel is governed by
-the return map of the loop equation `w' = J₀ S(t) w`. A *unitary frame* is a `C²` path of
+the return map of the loop equation `w' = J₀ S(t) w`. A *unitary frame* is a `C¹` path of
 isomorphisms `Φ(t) : W → V` from a model space `W` with an orthogonal complex structure `J₀`,
 such that
 

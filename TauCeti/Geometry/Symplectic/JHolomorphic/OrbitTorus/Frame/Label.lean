@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Trivialization
 import TauCeti.Analysis.Complex.Inner
 
 /-!
-# The twisted signs of an orbit torus in a unitary frame of its orbit
+# The twisted signs of the model operator of a unitary frame of an orbit
 
 Let `x` be a periodic point of period `d` of a map preserving a symplectic form, with linearized
 return map `P : V → V` on the plane `V = T_x M` and symplectic form `σ` on `V`, and let `K(t)` be
@@ -42,13 +42,17 @@ nontrivial on the circle, `sgn det (1 - P)` for the trivial character when `det 
   whose sign prescribed by `P` is nonzero
   (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_frame`).
 * For a smooth loop `K` there is a smooth unitary frame, and its connection has smooth coefficients
-  on the orbit torus, so the label of the orbit torus read in such a frame is the one its return
-  map prescribes, wherever that sign is nonzero
+  on the orbit torus, so the model operator of the connection of such a frame carries the signs
+  of `P`, wherever that sign is nonzero
   (`TauCeti.exists_unitary_frame_forall_torusTwistSign_eq_orbitTorusTwistSign`).
 
-The frame lives on the cover `(ℝ × ℝ) × M` of the suspension. Reading the normal operator of the
-embedded orbit torus of the suspension in a frame of its normal line, as Taubes's count does,
-needs the frame to descend to the torus, which is not done here.
+These are statements about the model operator of the connection, not yet about the normal operator
+of the orbit torus itself. The frame lives on the cover `(ℝ × ℝ) × M` of the suspension. Reading
+the normal operator of the embedded orbit torus of the suspension in a frame of its normal line, as
+Taubes's count does, needs the frame to descend to the torus, which is not done here. Moreover, the
+slice formula is a pointwise identity for classical sections over the cover, and its identification
+with the Sobolev realization of the model operator used by `TauCeti.torusTwistSign` is not done
+here either.
 
 ## Main results
 
@@ -104,7 +108,7 @@ variable {ℓ : ℝ} {Λ : AddSubgroup ℂ} [DiscreteTopology Λ] [IsZLattice �
   (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Bundle.Trivial (ℂ ⧸ Λ) ℂ)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {e : ℤ × ℤ ≃+ Λ} {σ : V →L[ℝ] V →L[ℝ] ℝ}
 
-/-- **The twisted signs of an orbit torus in a unitary frame are the signs of its return map.**
+/-- **The model operator of the connection of a unitary frame carries the signs of `P`.**
 Let `ℂ ⧸ Λ` be the orbit torus with periods `e (1, 0) = ℓ` and `e (0, 1) = d i`, and let
 `Φ(t) : ℂ → V` be a `C¹` path of isomorphisms that pull a bilinear form `σ` of `V` back to the form
 `⟪i x, y⟫`, and are compatible with the seam, `P Φ(t + d) = Φ(t)`. Let the model operator
@@ -133,7 +137,7 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_of_frame (b : Module.Basis (Fin 2)
   rw [← orbitTorusTwistSign_toMatrix_dysonSeriesLeft_frameConnection b hΦ1 hΦ hseam] at hχ ⊢
   exact torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hsym hν hμ hνμ hχ
 
-/-- **A smooth unitary frame, in which the orbit torus carries the signs of its return map.**
+/-- **A smooth unitary frame, whose connection's model operator carries the signs of `P`.**
 Let `V` be a real plane with basis `b`, carrying a smooth loop `K(t)` of complex structures that
 preserve an antisymmetric form `σ`, which tames `K(0)`, and let `P` preserve `σ` and satisfy the
 seam identity `P K(t + d) = K(t) P`, with `d > 0`. Then there is a smooth unitary frame

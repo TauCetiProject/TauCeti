@@ -78,9 +78,10 @@ untwisted sign of `S₁` (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_rota
 both sides (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero`).
 
 The finite covers of the orbit torus, whose return maps are the iterates of `P`, are not treated
-here. For the connection of a unitary frame along an orbit, whose return map is conjugate to the
-linearized return map of the orbit, the signs are those of the latter
-(`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Frame.Label`).
+here, and neither is the identification of the normal operator of an actual embedded orbit torus
+of a symplectic suspension with such a loop. For the connection of a unitary frame along an orbit,
+whose return map is conjugate to the linearized return map of the orbit, the signs are those of
+the latter (`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Frame.Label`).
 
 ## References
 
