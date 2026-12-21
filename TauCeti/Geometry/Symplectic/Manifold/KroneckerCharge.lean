@@ -427,6 +427,59 @@ theorem relativeCharge_coe_eq_singularKronecker_localOrientation
       (complexHomologicalOrientation ℂ) Complex.finrank_real_complex _ h,
     hdeg, one_smul, complexHomologicalOrientation_complex_zero]
 
+/-- **The charge of the unit disc of a map from `ℂ` meeting `Z` only at the origin.** Let
+`g : ℂ → Y` send the origin, and no other point, into `Z`. The charge of its restriction to the
+unit disc, for a class `c ∈ H²(Y, Y ∖ Z; ℤ)`, is the pairing of the pull-back
+`g^* c ∈ H²(ℂ, ℂ ∖ {0}; ℤ)` with the local orientation of `ℂ` at the origin. -/
+theorem relativeCharge_comp_coe_eq_singularKronecker
+    (c : (TopPair.ofSubset (Zᶜ : Set (TopCat.of Y))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (g : C(ℂ, Y)) (hg : MapsTo g {0}ᶜ Zᶜ) (hg₀ : g 0 ∈ Z)
+    (h : IsCompact ((g.comp (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ))) ⁻¹' Z)) :
+    relativeCharge c (g.comp (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ))) h =
+      (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ))).singularKronecker ℤ 2
+        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (TopCat.ofHom g) hg) 2 c)).hom
+        (Complex.orientation.localOrientation Complex.finrank_real_complex).val).down := by
+  -- The disc meets `Z` exactly at its centre.
+  have hA : (g.comp (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ))) ⁻¹' Z =
+      (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ)) ⁻¹' {0} := by
+    ext z
+    simp only [mem_preimage, ContinuousMap.comp_apply, ContinuousMap.coe_mk, mem_singleton_iff]
+    exact ⟨fun hz ↦ by_contra fun h0 ↦ hg h0 hz, fun h0 ↦ h0 ▸ hg₀⟩
+  have hmaps : MapsTo (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩)
+      ((g.comp (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ))) ⁻¹' Z)ᶜ
+      ({0}ᶜ : Set (TopCat.of ℂ)) := by
+    rw [hA, ← preimage_compl, ConcreteCategory.hom_ofHom]
+    exact mapsTo_preimage _ _
+  -- The disc, as a map of pairs, is the inclusion of the unit disc into `ℂ` followed by `g`.
+  have hfac : TopPair.ofSubsetMap
+      (TopCat.ofHom (g.comp (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ))))
+      ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 (subset_refl _))) =
+      TopPair.ofSubsetMap (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩) hmaps ≫
+        TopPair.ofSubsetMap (TopCat.ofHom g) hg :=
+    TopPair.hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun _ ↦ by
+      simp [TopPair.Hom.fst_comp])
+  -- The preimage of the origin under the unit disc is its centre only propositionally, so the
+  -- charge of the inclusion of the unit disc is read along any set equal to it.
+  have key (A : Set 𝔻) (hA : A = (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ)) ⁻¹' {0})
+      (hAc : IsCompact A)
+      (hmaps : MapsTo (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩) Aᶜ
+        ({0}ᶜ : Set (TopCat.of ℂ)))
+      (β : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ))).singularCohomology
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2) :
+      (((TopPair.ofSubset (Aᶜ : Set (TopCat.of 𝔻))).singularKronecker ℤ 2
+          (TopPair.singularCohomologyMap (TopPair.ofSubsetMap
+            (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩) hmaps) 2 β)).hom
+          (((complexHomologicalOrientation ℂ).comap
+            Complex.UnitDisc.isOpenEmbedding_coe).fundamentalClassOn
+            Complex.finrank_real_complex hAc)).down =
+        relativeCharge β ⟨(↑), Complex.UnitDisc.continuous_coe⟩ (hA ▸ hAc) := by
+    subst hA
+    exact (relativeCharge_eq_singularKronecker_singularCohomologyMap _ _ _).symm
+  rw [relativeCharge_eq_singularKronecker_singularCohomologyMap, hfac,
+    TopPair.singularCohomologyMap_comp_apply, key _ hA,
+    relativeCharge_coe_eq_singularKronecker_localOrientation]
+
 section Assignment
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
