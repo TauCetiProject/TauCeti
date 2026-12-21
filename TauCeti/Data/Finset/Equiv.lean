@@ -37,16 +37,6 @@ theorem image_coe_map {α β γ : Type*} (s : Finset α) (e : α ↪ β) (f : β
     f '' (s.map e : Set β) = Set.range ((f ∘ e) ∘ (Subtype.val : ↥s → α)) := by
   rw [coe_map, ← Set.image_comp, Set.range_comp, Subtype.range_coe]
 
-/-- A finite type is equivalent to its image under an embedding. -/
-noncomputable def equivMapUniv {α β : Type*} [Fintype α] (a : α ↪ β) :
-    α ≃ (Finset.univ.map a : Finset β) :=
-  (Equiv.subtypeUnivEquiv Finset.mem_univ).symm.trans (Finset.univ.equivMap a)
-
-@[simp]
-theorem equivMapUniv_val {α β : Type*} [Fintype α] (a : α ↪ β) (i : α) :
-    (equivMapUniv a i).val = a i := by
-  simp [equivMapUniv]
-
 /-- Enumerate a nonempty finset by a positive finite ordinal. -/
 noncomputable def embeddingOfNonempty {α : Type*} (s : Finset α) (hne : s.Nonempty) :
     Σ k : ℕ, {a : Fin (k + 1) ↪ α // Finset.univ.map a = s} :=

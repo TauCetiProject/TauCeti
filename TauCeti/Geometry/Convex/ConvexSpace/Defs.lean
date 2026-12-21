@@ -564,11 +564,11 @@ theorem exists_strictMono_map_eq [LinearOrder X] (w : StdSimplex R X) :
   exact Finsupp.mem_support_iff.1 (w.weights.support.orderEmbOfFin_mem hk j)
 
 /-- A representation of a standard simplex point as an interior point on an embedded face. -/
-structure InteriorSimplex {n : ℕ} (w : StdSimplex R (Fin n)) where
+structure InteriorRepresentative (w : StdSimplex R X) where
   /-- The dimension of the face containing the point in its relative interior. -/
   rankPred : ℕ
   /-- The inclusion of the enumerated vertices of the face into the ambient simplex. -/
-  embedding : Fin (rankPred + 1) ↪ Fin n
+  embedding : Fin (rankPred + 1) ↪ X
   /-- The point expressed in the barycentric coordinates of the face. -/
   weights : StdSimplex R (Fin (rankPred + 1))
   /-- Every barycentric coordinate within this face is nonzero. -/
@@ -577,7 +577,8 @@ structure InteriorSimplex {n : ℕ} (w : StdSimplex R (Fin n)) where
   map_eq : w = weights.map embedding
 
 /-- Choose an interior representative on the face containing a standard simplex point. -/
-noncomputable def interiorSimplex {n : ℕ} (w : StdSimplex R (Fin n)) : InteriorSimplex w :=
+noncomputable def interiorRepresentative [LinearOrder X] (w : StdSimplex R X) :
+    InteriorRepresentative w :=
   Classical.choice (by
     obtain ⟨k, f, w₀, hf, hw₀, hmap⟩ := w.exists_strictMono_map_eq
     exact ⟨⟨k, ⟨f, hf.injective⟩, w₀, hw₀, hmap⟩⟩)

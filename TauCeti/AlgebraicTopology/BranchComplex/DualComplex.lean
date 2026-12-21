@@ -64,6 +64,7 @@ private noncomputable abbrev simplexDiagram : FinInj ⥤ Type u where
     rw [show (FinInj.toEmbedding (f ≫ g) : _ → _) =
       FinInj.toEmbedding g ∘ FinInj.toEmbedding f from _root_.funext (FinInj.comp_apply f g),
       StdSimplex.map_comp]
+    -- TypeCat.ofHom and ULift evaluate the composite as nested simplex maps.
     rfl
 
 private noncomputable abbrev dualDiagram (B : BranchComplex.{u}) : FinInjᵒᵖ ⥤ FinInj ⥤ Type u :=
@@ -83,6 +84,7 @@ private theorem dualDiagram_obj_map (B : BranchComplex.{u}) (k : FinInj) {m n : 
       (c, ULift.up (w.down.map (FinInj.toEmbedding f))) := by
   unfold dualDiagram
   rw [MonoidalCategory.externalProductBifunctorCurried_obj_obj_obj_map, whiskerLeft_apply]
+  -- The product map evaluates TypeCat.ofHom on the ULift coordinate.
   rfl
 
 /-- The **dual complex** `𝒟(B)` of a branch complex `B`: the coend of `J ↦ B(J) × Δ^J` over
@@ -121,7 +123,7 @@ theorem mk_smul {n : ℕ} (σ : Equiv.Perm (Fin n)) (c : B.cell n)
 
 /-- Induction principle for points of `B.DualComplex`. -/
 @[elab_as_elim]
-theorem ind {p : DualComplex B → Prop}
+theorem induction {p : DualComplex B → Prop}
     (h : ∀ {n : ℕ} (c : B.cell n) (w : StdSimplex ℝ (Fin n)), p (mk c w))
     (x : DualComplex B) : p x :=
   Quot.ind (fun q ↦ h q.2.1 q.2.2.down) x
@@ -152,7 +154,7 @@ theorem lift_mk {α : Type*}
 theorem hom_ext {α : Type*} {f g : DualComplex B → α}
     (h : ∀ {n : ℕ} (c : B.cell n) (w : StdSimplex ℝ (Fin n)), f (mk c w) = g (mk c w)) :
     f = g :=
-  _root_.funext fun x ↦ ind (fun c w ↦ h c w) x
+  _root_.funext fun x ↦ induction (fun c w ↦ h c w) x
 
 /-- Uniqueness part of the universal property of `B.DualComplex`. -/
 theorem lift_unique {α : Type*}
@@ -171,7 +173,7 @@ theorem lift_unique {α : Type*}
 theorem exists_mk_weights_ne_zero (x : DualComplex B) :
     ∃ (n : ℕ) (c : B.cell (n + 1)) (w : StdSimplex ℝ (Fin (n + 1))),
       (∀ i, w.weights i ≠ 0) ∧ x = mk c w := by
-  refine ind (fun c w ↦ ?_) x
+  refine induction (fun c w ↦ ?_) x
   obtain ⟨k, f, w₀, hf, hw₀, rfl⟩ := w.exists_strictMono_map_eq
   exact ⟨k, B.restrict ⟨f, hf.injective⟩ c, w₀, hw₀, (mk_restrict ⟨f, hf.injective⟩ c w₀).symm⟩
 
@@ -182,7 +184,8 @@ private def interiorSetoid (B : BranchComplex.{u}) : Setoid (InteriorPoint B) wh
   r p q := ∃ e : Fin p.1 ≃ Fin q.1,
     B.restrict e.toEmbedding q.2.1 = p.2.1 ∧ p.2.2.val.map e = q.2.2.val
   iseqv :=
-    { refl := fun p ↦ ⟨Equiv.refl _, B.restrict_id p.2.1, StdSimplex.map_id p.2.2.val⟩
+    { refl := fun p ↦ ⟨Equiv.refl _, by rw [Equiv.refl_toEmbedding, B.restrict_id],
+        by rw [Equiv.coe_refl, StdSimplex.map_id]⟩
       symm := fun ⟨e, hc, hw⟩ ↦ ⟨e.symm, by
           rw [← hc]; exact B.restrict_equiv_symm_restrict_equiv e _, by
           rw [← hw, ← StdSimplex.map_comp, Equiv.symm_comp_self, StdSimplex.map_id]⟩
@@ -192,7 +195,7 @@ private def interiorSetoid (B : BranchComplex.{u}) : Setoid (InteriorPoint B) wh
 
 private noncomputable def stripToInterior {n : ℕ} (c : B.cell n) (w : StdSimplex ℝ (Fin n)) :
     Quotient (interiorSetoid B) :=
-  let w₀ := w.interiorSimplex
+  let w₀ := w.interiorRepresentative
   Quotient.mk (interiorSetoid B)
     ⟨w₀.rankPred + 1, B.restrict w₀.embedding c, ⟨w₀.weights, w₀.weights_ne_zero⟩⟩
 
@@ -217,8 +220,8 @@ private lemma interiorQuot_eq_of_map_eq {n k₁ k₂ : ℕ} (c : B.cell n)
 
 private noncomputable def toInteriorQuot : DualComplex B → Quotient (interiorSetoid B) :=
   lift (fun c w ↦ stripToInterior c w) fun g c w ↦ by
-    let w₁ := w.interiorSimplex
-    let w₂ := (w.map g).interiorSimplex
+    let w₁ := w.interiorRepresentative
+    let w₂ := (w.map g).interiorRepresentative
     have hmap : w₁.weights.map (w₁.embedding.trans g) = w₂.weights.map w₂.embedding := by
       rw [Function.Embedding.coe_trans, StdSimplex.map_comp, ← w₁.map_eq]
       exact w₂.map_eq
@@ -229,7 +232,7 @@ private noncomputable def toInteriorQuot : DualComplex B → Quotient (interiorS
 private lemma toInteriorQuot_mk_of_weights_ne_zero {n : ℕ} (c : B.cell n)
     (w : StdSimplex ℝ (Fin n)) (hw : ∀ i, w.weights i ≠ 0) :
     toInteriorQuot (mk c w) = Quotient.mk (interiorSetoid B) ⟨n, c, ⟨w, hw⟩⟩ := by
-  let w₀ := w.interiorSimplex
+  let w₀ := w.interiorRepresentative
   have hmap : w₀.weights.map w₀.embedding = w.map (Function.Embedding.refl _) := by
     rw [Function.Embedding.coe_refl, StdSimplex.map_id, ← w₀.map_eq]
   -- Evaluating the lift on the cell generator gives its chosen interior representative.
@@ -281,7 +284,7 @@ theorem mk_single_injective :
   have hw : ∀ i : Fin 1, (StdSimplex.single (R := ℝ) (0 : Fin 1)).weights i ≠ 0 := fun i ↦ by
     rw [Subsingleton.elim i 0]; simp
   obtain ⟨σ, hσ, -⟩ := (mk_eq_mk_iff_of_weights_ne_zero c₁ _ hw c₂ _ hw).mp h
-  rw [Subsingleton.elim σ 1] at hσ
+  rw [Subsingleton.elim σ 1, Equiv.Perm.one_def, Equiv.refl_toEmbedding] at hσ
   exact hσ.symm.trans (B.restrict_id c₂)
 
 /-! ### Emptiness and zero-dimensional complexes -/

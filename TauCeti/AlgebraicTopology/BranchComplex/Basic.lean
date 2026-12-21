@@ -158,7 +158,7 @@ theorem isEmpty_cell_of_le (B : BranchComplex.{u}) {m n : ℕ} (h : m ≤ n)
 
 /-- If `B` has finitely many cells of ranks `1, …, N` and none of rank `N + 1`, then the total
 type of positive-rank cells is finite. -/
-theorem finite_sigma_cell_succ_of_bdd (B : BranchComplex.{u}) {N : ℕ}
+theorem finite_sigma_cell_succ_of_isEmpty_cell (B : BranchComplex.{u}) {N : ℕ}
     (hfin : ∀ n < N, Finite (B.cell (n + 1))) [IsEmpty (B.cell (N + 1))] :
     Finite (Σ n : ℕ, B.cell (n + 1)) := by
   have hlt (n : ℕ) (c : B.cell (n + 1)) : n < N :=
