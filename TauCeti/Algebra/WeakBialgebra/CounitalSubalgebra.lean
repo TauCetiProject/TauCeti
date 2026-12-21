@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.WeakBialgebra.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.Projection
 
 /-!
@@ -36,8 +37,8 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [WeakBialgebra R A]
 private theorem comul_targetCounit_both (a : A) :
     comul (R := R) (targetCounit R a) = (targetCounit R a ⊗ₜ[R] 1) * comul 1 ∧
     comul (R := R) (targetCounit R a) = comul 1 * (targetCounit R a ⊗ₜ[R] 1) := by
-  let f := TensorProduct.lift (LinearMap.lsmul R (A ⊗[R] A) ∘ₗ
-    (counit ∘ₗ LinearMap.mulRight R a))
+  let f := LinearMap.tensorComponent (M := A ⊗[R] A) (counit ∘ₗ LinearMap.mulRight R a) ∘ₗ
+    (TensorProduct.comm R A (A ⊗[R] A)).toLinearMap
   have h := And.intro (congrArg f (lTensor_comul_comul_one (R := R) (A := A)))
     (congrArg f (lTensor_comul_comul_one_swap (R := R) (A := A)))
   simpa [f, targetCounit_apply, ← (ℛ R (1 : A)).eq, map_sum, sum_tmul, tmul_sum,
@@ -58,8 +59,8 @@ theorem comul_targetCounit' (a : A) :
 private theorem comul_sourceCounit_both (a : A) :
     comul (R := R) (sourceCounit R a) = comul 1 * (1 ⊗ₜ[R] sourceCounit R a) ∧
     comul (R := R) (sourceCounit R a) = (1 ⊗ₜ[R] sourceCounit R a) * comul 1 := by
-  let f := TensorProduct.lift (LinearMap.lsmul R (A ⊗[R] A) ∘ₗ
-    (counit ∘ₗ LinearMap.mulLeft R a)).flip ∘ₗ (TensorProduct.assoc R A A A).symm.toLinearMap
+  let f := LinearMap.tensorComponent (M := A ⊗[R] A) (counit ∘ₗ LinearMap.mulLeft R a) ∘ₗ
+    (TensorProduct.assoc R A A A).symm.toLinearMap
   have h := And.intro (congrArg f (lTensor_comul_comul_one (R := R) (A := A)))
     (congrArg f (lTensor_comul_comul_one_swap (R := R) (A := A)))
   simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coassoc_symm_apply] at h
@@ -127,12 +128,16 @@ def sourceSubalgebra : Subalgebra R A :=
 /-- The underlying submodule of the target base is the range of its counital map. -/
 @[simp]
 theorem targetSubalgebra_toSubmodule :
-    (targetSubalgebra R A).toSubmodule = LinearMap.range (targetCounit R) := (rfl)
+    (targetSubalgebra R A).toSubmodule = LinearMap.range (targetCounit R) := by
+  unfold targetSubalgebra
+  exact Submodule.toSubalgebra_toSubmodule _ _ _
 
 /-- The underlying submodule of the source base is the range of its counital map. -/
 @[simp]
 theorem sourceSubalgebra_toSubmodule :
-    (sourceSubalgebra R A).toSubmodule = LinearMap.range (sourceCounit R) := (rfl)
+    (sourceSubalgebra R A).toSubmodule = LinearMap.range (sourceCounit R) := by
+  unfold sourceSubalgebra
+  exact Submodule.toSubalgebra_toSubmodule _ _ _
 
 @[simp]
 theorem mem_targetSubalgebra_iff {x : A} :
@@ -158,7 +163,7 @@ theorem sourceCounit_coe (x : sourceSubalgebra R A) :
 theorem commute_sourceCounit_targetCounit (a b : A) :
     Commute (sourceCounit R a) (targetCounit R b) := by
   -- Contract the second leg of the two expressions for the target coproduct.
-  let f := TensorProduct.lift (LinearMap.lsmul R A ∘ₗ (counit ∘ₗ LinearMap.mulLeft R a)).flip
+  let f := LinearMap.tensorComponent (M := A) (counit ∘ₗ LinearMap.mulLeft R a)
   have h := congrArg f ((comul_targetCounit' (R := R) b).symm.trans (comul_targetCounit b))
   rw [commute_iff_eq]
   simpa [f, sourceCounit_apply, ← (ℛ R (1 : A)).eq, map_sum, Finset.sum_mul,
