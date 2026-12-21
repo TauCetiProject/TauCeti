@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.ReesAlgebra.Extended
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Basic
 
 /-!
 # Maps of extended Rees algebras
@@ -47,26 +49,55 @@ theorem coe_map (f : R →+* S) (h : I ≤ J.comap f) (g : I.extendedReesAlgebra
     (map f h g : S[T;T⁻¹]) = AddMonoidAlgebra.mapRingHom ℤ f (g : R[T;T⁻¹]) :=
   (rfl)
 
+/-- The comparison for the identity ring homomorphism is the identity. -/
+@[simp]
+theorem map_id (h : I ≤ I.comap (RingHom.id R)) :
+    map (RingHom.id R) h = RingHom.id I.extendedReesAlgebra := by
+  ext x : 1
+  apply Subtype.ext
+  rw [coe_map, AddMonoidAlgebra.mapRingHom_id]
+  rfl
+
+/-- Comparison maps compose according to the underlying coefficient homomorphisms. -/
+theorem map_comp {U : Type*} [CommRing U] {K : Ideal U}
+    (g : S →+* U) (f : R →+* S) (hJK : J ≤ K.comap g) (hIJ : I ≤ J.comap f)
+    (hIK : I ≤ K.comap (g.comp f)) :
+    (map g hJK).comp (map f hIJ) = map (g.comp f) hIK := by
+  ext x : 1
+  apply Subtype.ext
+  simp only [RingHom.comp_apply, coe_map, AddMonoidAlgebra.mapRingHom_comp]
+
+/-- Comparison maps preserve the embedded coefficient rings. -/
+@[simp]
+theorem map_algebraMap (f : R →+* S) (h : I ≤ J.comap f) (r : R) :
+    map f h (algebraMap R I.extendedReesAlgebra r) =
+      algebraMap S J.extendedReesAlgebra (f r) := by
+  apply Subtype.ext
+  rw [coe_map, Subalgebra.coe_algebraMap, Subalgebra.coe_algebraMap,
+    ← C_eq_algebraMap, ← C_eq_algebraMap, LaurentPolynomial.mapRingHom_C]
+
+/-- The symbol map to the special fibre commutes with coefficient comparison. -/
+@[simp]
+theorem toAssociatedGraded_map (f : R →+* S) (h : I ≤ J.comap f)
+    (x : I.extendedReesAlgebra) :
+    toAssociatedGraded J (map f h x) = AssociatedGraded.map f h (toAssociatedGraded I x) := by
+  ext n
+  rw [toAssociatedGraded_apply, AssociatedGraded.map_apply, toAssociatedGraded_apply,
+    gradedPieceMap_mk]
+  congr 2
+
 /-- The comparison preserves the deformation parameter. -/
 @[simp]
 theorem map_tInv (f : R →+* S) (h : I ≤ J.comap f) :
     map f h (tInv I) = tInv J := by
-  apply Subtype.ext
-  rw [coe_map, coe_tInv, coe_tInv]
-  change AddMonoidAlgebra.mapRingHom ℤ f (AddMonoidAlgebra.single (-1) 1) =
-    AddMonoidAlgebra.single (-1) 1
-  rw [AddMonoidAlgebra.mapRingHom_single, map_one]
+  exact Subtype.ext (by rw [coe_map, coe_tInv, coe_tInv, LaurentPolynomial.mapRingHom_T])
 
 /-- An extended Rees element belongs to the kernel precisely when all of its
 coefficients belong to the kernel of the underlying ring map. -/
 theorem mem_ker_map_iff (f : R →+* S) (h : I ≤ J.comap f) (g : I.extendedReesAlgebra) :
     g ∈ RingHom.ker (map f h) ↔ ∀ n : ℤ, (g : R[T;T⁻¹]).coeff n ∈ RingHom.ker f := by
-  rw [RingHom.mem_ker]
-  change map f h g = 0 ↔ _
-  rw [← Subtype.coe_inj, coe_map, ZeroMemClass.coe_zero, AddMonoidAlgebra.ext_iff]
-  rw [Finsupp.ext_iff]
-  simp only [AddMonoidAlgebra.coeff_mapRingHom, AddMonoidAlgebra.coeff_zero, zero_apply,
-    RingHom.mem_ker]
+  rw [RingHom.mem_ker, ← Subtype.coe_inj, coe_map, ZeroMemClass.coe_zero,
+    AddMonoidAlgebra.mapRingHom_eq_zero_iff, AddMonoidAlgebra.mem_ideal_smul_top_iff]
 
 /-- When `J = I.map f` and the ring map `f` is surjective, the induced map on extended
 Rees algebras is surjective. -/
