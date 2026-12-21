@@ -48,6 +48,9 @@ This also supplies the exponential moments used to identify noncentral Gaussian-
   `TauCeti.Probability.mgf_mul_sq_gaussianReal` — the exponential moments of `w * x ^ 2` are
   finite exactly when `2 * t * w < 1`, where the moment-generating function is
   `(1 - 2 * t * w) ^ (-1 / 2)`;
+* `ProbabilityTheory.HasLaw.integrable_exp_mul_sq_gaussianReal_iff` and
+  `ProbabilityTheory.HasLaw.integral_exp_mul_sq_gaussianReal` — the same for `exp (t * Y ^ 2)`,
+  where `Y` is a centred Gaussian variable of variance `v`, with `w = v`;
 * `TauCeti.Probability.mem_integrableExpSet_sum_mul_sq_pi_gaussianReal_iff` and
   `TauCeti.Probability.mgf_sum_mul_sq_pi_gaussianReal` — the same for a weighted sum of squares of
   independent standard Gaussian coordinates, with the product of the one-dimensional values.
@@ -186,7 +189,50 @@ theorem variance_sq_gaussianReal_zero_one : Var[fun x : ℝ ↦ x ^ 2; gaussianR
   rw [← variance_id_map (by fun_prop), gaussianReal_map_sq,
     variance_id_chiSquaredMeasure zero_le_one, mul_one]
 
+/-- A centred Gaussian law of variance `v` is the image of the standard Gaussian law under
+multiplication by `√v`. -/
+theorem gaussianReal_zero_eq_map_sqrt_mul (v : ℝ≥0) :
+    gaussianReal 0 v = (gaussianReal (0 : ℝ) 1).map (√(v : ℝ) * ·) := by
+  rw [gaussianReal_map_const_mul, mul_zero, mul_one]
+  congr 1
+  exact NNReal.coe_injective (Real.sq_sqrt v.coe_nonneg).symm
+
 end scalar
+
+section HasLaw
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Y : Ω → ℝ} {v : ℝ≥0}
+
+/-- **Exponential square integrability of a centred Gaussian variable.** If `Y` has law
+`gaussianReal 0 v`, then `exp (t * Y ^ 2)` is integrable exactly when `2 * t * v < 1`. -/
+theorem _root_.ProbabilityTheory.HasLaw.integrable_exp_mul_sq_gaussianReal_iff
+    (hY : HasLaw Y (gaussianReal 0 v) P) (t : ℝ) :
+    Integrable (fun ω ↦ exp (t * Y ω ^ 2)) P ↔ 2 * t * v < 1 := by
+  have hc : Continuous fun y : ℝ ↦ exp (t * y ^ 2) := by fun_prop
+  have hcomp : (fun y : ℝ ↦ exp (t * y ^ 2)) ∘ (√(v : ℝ) * ·) =
+      fun x ↦ exp (t * ((v : ℝ) * x ^ 2)) := by
+    ext x
+    simp [mul_pow]
+  rw [← mem_integrableExpSet_mul_sq_gaussianReal_iff, integrableExpSet, Set.mem_ofPred_eq,
+    ← hcomp, ← integrable_map_measure hc.aestronglyMeasurable (by fun_prop),
+    ← gaussianReal_zero_eq_map_sqrt_mul, ← hY.map_eq,
+    integrable_map_measure (hY.map_eq ▸ hc.aestronglyMeasurable) hY.aemeasurable,
+    Function.comp_def]
+
+/-- **Exponential square moments of a centred Gaussian variable.** If `Y` has law
+`gaussianReal 0 v` and `2 * t * v < 1`, then `𝔼 exp (t * Y ^ 2) = (1 - 2 * t * v) ^ (-1 / 2)`. -/
+theorem _root_.ProbabilityTheory.HasLaw.integral_exp_mul_sq_gaussianReal
+    (hY : HasLaw Y (gaussianReal 0 v) P) {t : ℝ} (ht : 2 * t * v < 1) :
+    ∫ ω, exp (t * Y ω ^ 2) ∂P = (1 - 2 * t * v) ^ (-1 / 2 : ℝ) := by
+  have hc : Continuous fun y : ℝ ↦ exp (t * y ^ 2) := by fun_prop
+  calc ∫ ω, exp (t * Y ω ^ 2) ∂P = ∫ y, exp (t * y ^ 2) ∂(gaussianReal 0 v) := by
+        rw [← hY.map_eq, integral_map hY.aemeasurable (hY.map_eq ▸ hc.aestronglyMeasurable)]
+    _ = ∫ x, exp (t * ((v : ℝ) * x ^ 2)) ∂(gaussianReal 0 1) := by
+        rw [gaussianReal_zero_eq_map_sqrt_mul v, integral_map (by fun_prop) hc.aestronglyMeasurable]
+        simp [mul_pow]
+    _ = (1 - 2 * t * v) ^ (-1 / 2 : ℝ) := mgf_mul_sq_gaussianReal ht
+
+end HasLaw
 
 section pi
 
@@ -323,10 +369,7 @@ theorem map_sum_sq_pi_gaussianReal {ι : Type*} [Fintype ι] (v : ℝ≥0) :
       iIndepFun_pi (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id
     exact (iIndepFun.hasLaw_sum_sq_gaussian hindep fun i ↦
       ⟨(measurable_pi_apply i).aemeasurable, (measurePreserving_eval _ i).map_eq⟩).map_eq
-  have hv : gaussianReal 0 v = (gaussianReal (0 : ℝ) 1).map (√(v : ℝ) * ·) := by
-    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
-    congr 1
-    exact NNReal.coe_injective (Real.sq_sqrt v.coe_nonneg).symm
+  have hv := gaussianReal_zero_eq_map_sqrt_mul v
   have hpi : (Measure.pi fun _ : ι ↦ gaussianReal (0 : ℝ) v) =
       (Measure.pi fun _ : ι ↦ gaussianReal (0 : ℝ) 1).map (fun y i ↦ √(v : ℝ) * y i) := by
     -- `Measure.pi_map_pi` asks for σ-finiteness of the pushed-forward factors.
