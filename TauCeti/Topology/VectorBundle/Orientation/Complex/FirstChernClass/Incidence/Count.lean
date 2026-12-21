@@ -49,7 +49,7 @@ For loops `γ : ℝ / aℤ → X` and `δ : ℝ / bℤ → Y` with the classes `
 `t ↦ [t a]` (`AddCircle.fundamentalClass`), the loop class `c₁(D) / γ_*[ℝ / aℤ]` evaluated on
 `δ_*[ℝ / bℤ]` is the sum of the local indices of `(s, t) ↦ α (γ s, δ t)` on the torus with the
 product of the positive orientations of the circles
-(`TauCeti.singularKronecker_singularSlant_addCircle_fundamentalClass_firstChernClass_eq_sum_sectionIndex`):
+(`TauCeti.singularKronecker_singularSlant_addCircleFundamentalClass_firstChernClass_eq_sum_sectionIndex`):
 the circuit classes are the fundamental classes of the reversed orientations
 (`AddCircle.intFundamentalClass_toHomologicalOrientation_neg_orientation`), and reversing both
 factors does not change the product orientation.
@@ -65,7 +65,7 @@ the weighted incidence counts; the classes themselves are supported on the incid
 * `TauCeti.singularKronecker_singularSlant_firstChernClass_eq_sum_sectionIndex`:
   `⟨c₁(D) / f_*[K], g_*[N]⟩` is the sum of the local indices of `(k, n) ↦ α (f k, g n)` at its
   finitely many zeros.
-* `TauCeti.singularKronecker_singularSlant_addCircle_fundamentalClass_firstChernClass_eq_sum_sectionIndex`:
+* `TauCeti.singularKronecker_singularSlant_addCircleFundamentalClass_firstChernClass_eq_sum_sectionIndex`:
   the same for the loop class of a loop of `X` evaluated on a loop of parameters.
 
 ## References
@@ -169,7 +169,7 @@ line and the product of the positive orientations of the two circles, for any ch
 structure on the torus modelled on `ℝ × ℝ`. Here `[ℝ / aℤ]` is the class of the loop `t ↦ [t a]`
 (`AddCircle.fundamentalClass`). -/
 theorem
-    singularKronecker_singularSlant_addCircle_fundamentalClass_firstChernClass_eq_sum_sectionIndex
+    singularKronecker_singularSlant_addCircleFundamentalClass_firstChernClass_eq_sum_sectionIndex
     (hF : finrank ℂ F = 1) (a b : ℝ) [Fact (0 < a)] [Fact (0 < b)]
     [ChartedSpace (ℝ × ℝ) (AddCircle a × AddCircle b)] (γ : C(AddCircle a, X))
     (δ : C(AddCircle b, Y)) {α : ∀ z, D z} (hα : Continuous fun z ↦ TotalSpace.mk' F z (α z))
