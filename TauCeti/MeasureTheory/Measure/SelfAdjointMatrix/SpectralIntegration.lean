@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SimpleSpectrum
+import TauCeti.MeasureTheory.Integral.Lebesgue.PositiveDensity
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.Instances.Matrix
@@ -60,27 +61,6 @@ local notation "chamber" => Set.ofPred (fun d : Fin n → ℝ ↦ StrictAnti d)
 section Measure
 
 variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
-
-private theorem lintegral_angularDet_pos_lt_top (ν : Measure Angles) [ν.IsAddHaarMeasure]
-    {r : ℝ} (hr : 0 < r) :
-    (∫⁻ a in Metric.ball 0 r, ENNReal.ofReal |(spectralAngularFDeriv a).det| ∂ν) ∈
-      Ioo 0 ⊤ := by
-  let j : Angles → ℝ := fun a ↦ |(spectralAngularFDeriv a).det|
-  have hj : Continuous j := continuous_abs_det_spectralAngularFDeriv
-  have hj₀ : 0 < j 0 := by simp [j, spectralAngularFDeriv_zero, ContinuousLinearMap.det_id]
-  have hball : 0 ∈ Metric.ball (0 : Angles) r := Metric.mem_ball_self hr
-  let s := Metric.ball (0 : Angles) r ∩ {a | 0 < j a}
-  have hs : IsOpen s := Metric.isOpen_ball.inter (isOpen_lt continuous_const hj)
-  have hspos : 0 < ν s := hs.measure_pos ν ⟨0, hball, hj₀⟩
-  refine ⟨?_, ?_⟩
-  · rw [setLIntegral_pos_iff hj.measurable.ennreal_ofReal]
-    exact hspos.trans_le (measure_mono fun a ha ↦
-      ⟨(ENNReal.ofReal_pos.mpr ha.2).ne', ha.1⟩)
-  · have hi : IntegrableOn j (Metric.ball 0 r) ν :=
-      (hj.continuousOn.integrableOn_compact (isCompact_closedBall (0 : Angles) r)).mono_set
-        Metric.ball_subset_closedBall
-    exact (hasFiniteIntegral_iff_ofReal (Filter.Eventually.of_forall fun _ ↦ abs_nonneg _)).mp
-      hi.hasFiniteIntegral
 
 private theorem lintegral_haarProb_conj_conj {f : Herm → ℝ≥0∞} (hf : Measurable f)
     (V : Frames) (A : Herm) :
@@ -230,7 +210,9 @@ theorem exists_lintegral_orderedEigenvalues_eq :
   have hc₀ : μ = (c₀ : ℝ≥0∞) • volume.prod ν := isAddLeftInvariant_eq_smul _ _
   have hc₀pos : 0 < c₀ := addHaarScalarFactor_pos_of_isAddHaarMeasure _ _
   let k := ∫⁻ a in B, ENNReal.ofReal |(spectralAngularFDeriv a).det| ∂ν
-  have hk : k ∈ Ioo 0 ⊤ := lintegral_angularDet_pos_lt_top ν hr
+  have hk : k ∈ Ioo 0 ⊤ := setLIntegral_ball_ofReal_mem_Ioo ν
+    continuous_abs_det_spectralAngularFDeriv
+    (by simp [spectralAngularFDeriv_zero, ContinuousLinearMap.det_id]) hr
   refine ⟨q⁻¹ * (c₀ * k), ⟨ENNReal.mul_pos (ENNReal.inv_ne_zero.mpr hqfin)
     (ENNReal.mul_pos (ENNReal.coe_pos.mpr hc₀pos).ne' hk.1.ne').ne',
       ENNReal.mul_lt_top (ENNReal.inv_lt_top.mpr hq)
