@@ -10,6 +10,7 @@ public import TauCeti.Analysis.HeisenbergModel.OrthogonalSum
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.Topology.Algebra.Module.Multilinear.Basic
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
 import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
@@ -108,10 +109,13 @@ larger of the norms of the two parts of `x`. -/
 @[simp]
 theorem norm_coordSumEquiv (e : ι₁ ⊕ ι₂ ≃ ι) (x : (ι₁ → ℂ) × (ι₂ → ℂ)) :
     ‖coordSumEquiv ι₁ ι₂ e x‖ = ‖x‖ := by
-  refine eq_of_forall_ge_iff fun r ↦ ?_
-  by_cases hr : 0 ≤ r
-  · simp [pi_norm_le_iff_of_nonneg hr, norm_prod_le_iff, ← e.forall_congr_right]
-  · exact iff_of_false (fun h ↦ hr ((norm_nonneg _).trans h)) fun h ↦ hr ((norm_nonneg _).trans h)
+  have h_comp : coordSumEquiv ι₁ ι₂ e x ∘ e =
+      (ContinuousLinearEquiv.sumPiEquivProdPi ℂ ι₁ ι₂ fun _ ↦ ℂ).symm x := by
+    ext j
+    rw [Function.comp_apply, coordSumEquiv_apply]
+    cases j <;> simp
+  rw [← e.surjective.pi_norm_comp, h_comp,
+    ContinuousLinearEquiv.norm_sumPiEquivProdPi_symm_apply]
 
 omit [DecidableEq ι] [DecidableEq ι₁] [DecidableEq ι₂] in
 /-- A sum over `ι` of a function of the coordinates of `coordSumEquiv e x` splits along `e`. -/
