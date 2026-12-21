@@ -33,23 +33,23 @@ it. Polynomial weights satisfy this hypothesis for every `β > 0`, with a consta
 Since the Green integral inverts `d/ds - A` on compactly supported paths
 (`ContinuousLinearMap.greenIntegral_deriv_sub_eq`), this gives the weighted a priori estimate
 `‖ρ u‖_{Lᵖ} ≤ 2 K C / (α - β) ‖ρ (u' - A u)‖_{Lᵖ}` for every compactly supported `C¹` path `u`
-(`ContinuousLinearMap.eLpNorm_smul_le_of_dichotomy`). It survives a perturbation `r` of the
+(`TauCeti.eLpNorm_smul_le_of_dichotomy`). It survives a perturbation `r` of the
 equation with `‖r‖ ≤ δ ‖u‖` pointwise, for `δ` small compared with the constant
-(`ContinuousLinearMap.eLpNorm_smul_le_of_dichotomy_of_norm_le_mul`), as for a time-dependent
+(`TauCeti.eLpNorm_smul_le_of_dichotomy_of_norm_le_mul`), as for a time-dependent
 coefficient `A + R(s)` with `‖R(s)‖ ≤ δ` on the support of `u`. When the weight is differentiable
 with `|ρ'| ≤ K' ρ`, the product rule adds the derivative of the weighted path to the left-hand side
-(`ContinuousLinearMap.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`): this is the estimate
+(`TauCeti.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`): this is the estimate
 of the weighted `W^{1,p}` norm of `u` by the weighted `Lᵖ` norm of `u' - A u - r`.
 
 ## Main results
 
 * `ContinuousLinearMap.eLpNorm_smul_greenIntegral_le`: the weighted `Lᵖ` bound for the Green
   integral.
-* `ContinuousLinearMap.eLpNorm_smul_le_of_dichotomy`: the weighted a priori estimate for
+* `TauCeti.eLpNorm_smul_le_of_dichotomy`: the weighted a priori estimate for
   `d/ds - A`.
-* `ContinuousLinearMap.eLpNorm_smul_le_of_dichotomy_of_norm_le_mul`: the same, for a small
+* `TauCeti.eLpNorm_smul_le_of_dichotomy_of_norm_le_mul`: the same, for a small
   perturbation of the equation.
-* `ContinuousLinearMap.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`: the weighted
+* `TauCeti.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`: the weighted
   `W^{1,p}` estimate.
 
 ## References
@@ -65,8 +65,6 @@ noncomputable section
 open Filter MeasureTheory NormedSpace Set Topology
 open scoped NNReal ENNReal
 
-namespace ContinuousLinearMap
-
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
   {A P : X →L[ℝ] X} {K α C : ℝ≥0} {ρ : ℝ → ℝ} {β : ℝ} {p : ℝ≥0∞}
 
@@ -76,6 +74,8 @@ variable (hs : ∀ t : ℝ, 0 ≤ t → ∀ v : X, ‖exp (t • A) (P v)‖ ≤
   (hu : ∀ t : ℝ, t ≤ 0 → ∀ v : X, ‖exp (t • A) (v - P v)‖ ≤ K * Real.exp (α * t) * ‖v‖)
   (hβα : β < α) (hρ0 : ∀ t, 0 ≤ ρ t) (hρC : ∀ t s, ρ t ≤ C * Real.exp (β * |t - s|) * ρ s)
 include hs hu hβα hρ0 hρC
+
+namespace ContinuousLinearMap
 
 /-- **The Green integral is bounded on weighted `Lᵖ`.** Under an exponential dichotomy with
 constant `K` and rate `α`, for an a.e.-strongly measurable weight `ρ ≥ 0` with
@@ -109,6 +109,10 @@ theorem eLpNorm_smul_greenIntegral_le (hρ : AEStronglyMeasurable ρ) {g : ℝ �
         ← ENNReal.ofReal_mul' (hρ0 s)]
       gcongr
 
+end ContinuousLinearMap
+
+namespace TauCeti
+
 /-- **The weighted a priori estimate for `d/ds - A`.** Under an exponential dichotomy for
 `exp (t A)` with constant `K`, rate `α` and a projection commuting with `A`, for an
 a.e.-strongly measurable weight `ρ ≥ 0` with `ρ t ≤ C exp (β |t - s|) ρ s` and `β < α`, every
@@ -121,11 +125,12 @@ theorem eLpNorm_smul_le_of_dichotomy (hρ : AEStronglyMeasurable ρ) (hAP : Comm
         eLpNorm (fun t ↦ ρ t • (deriv u t - A (u t))) p volume := by
   have hgc : Continuous fun s ↦ deriv u s - A (u s) :=
     (hu₁.continuous_deriv le_rfl).sub (A.continuous.comp hu₁.continuous)
-  have key := eLpNorm_smul_greenIntegral_le hs hu hβα hρ0 hρC hρ hgc.aestronglyMeasurable hp
-  rwa [funext (greenIntegral_deriv_sub_eq hAP hu₁ huc)] at key
+  have key := ContinuousLinearMap.eLpNorm_smul_greenIntegral_le hs hu hβα hρ0 hρC hρ
+    hgc.aestronglyMeasurable hp
+  rwa [funext (ContinuousLinearMap.greenIntegral_deriv_sub_eq hAP hu₁ huc)] at key
 
 /-- **The weighted a priori estimate survives small perturbations.** Under the hypotheses of
-`ContinuousLinearMap.eLpNorm_smul_le_of_dichotomy`, with a continuous weight, write
+`TauCeti.eLpNorm_smul_le_of_dichotomy`, with a continuous weight, write
 `c = 2 K C / (α - β)` for its constant. If `‖r t‖ ≤ δ ‖u t‖` for all `t`, with `c δ ≤ 1 / 2`, then
 `‖ρ u‖_{Lᵖ} ≤ 2 c ‖ρ (u' - A u - r)‖_{Lᵖ}`. For `r = R u` this is the estimate for the
 coefficient `A + R(s)` with `‖R(s)‖ ≤ δ`. -/
@@ -178,7 +183,11 @@ theorem eLpNorm_smul_le_of_dichotomy_of_norm_le_mul (hρ : Continuous ρ) (hAP :
     _ = ENNReal.ofReal (2 * c) * Y := by
         rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, mul_assoc]
 
+end TauCeti
+
 end Dichotomy
+
+namespace TauCeti
 
 omit [CompleteSpace X] in
 /-- **The product rule in weighted norms.** For a differentiable weight `ρ ≥ 0` with
@@ -254,4 +263,4 @@ theorem eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy
           ENNReal.ofReal_mul hc, ENNReal.ofReal_add zero_le_one hL, ENNReal.ofReal_one]
         ring
 
-end ContinuousLinearMap
+end TauCeti

@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.Compactness.Compact
--- Private: the derivative of `log`, the monotonicity criterion and the boundedness of continuous
+-- Private: the derivative of `log`, the mean value inequality and the boundedness of continuous
 -- functions on compact intervals are used only inside the proofs below.
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Topology.Order.Compact
@@ -53,69 +53,6 @@ open Filter Set Topology
 
 namespace TauCeti
 
-/-- If `|f'| ≤ β` on `|x| ≥ R` and `|f| ≤ B` on `[-R, R]`, then
-`σ (f t - f s) ≤ β (t - s) + 2 B` for `s ≤ t` and a sign `σ = ±1`. The pieces of `[s, t]` outside
-`[-R, R]` cost at most `β` times their lengths, and the piece inside at most `2 B`. -/
-private theorem mul_sub_le_mul_sub_add {f : ℝ → ℝ} (hf : Differentiable ℝ f) {β R B : ℝ}
-    (hβ0 : 0 ≤ β) (hR0 : 0 ≤ R) (hβ : ∀ x, R ≤ |x| → |deriv f x| ≤ β)
-    (hB : ∀ x ∈ Icc (-R) R, |f x| ≤ B) {σ : ℝ} (hσ : |σ| = 1) {s t : ℝ} (hst : s ≤ t) :
-    σ * (f t - f s) ≤ β * (t - s) + 2 * B := by
-  -- `σ f - β x` is antitone on both outer half-lines
-  have hanti {D : Set ℝ} (hD : Convex ℝ D) (hDR : ∀ x ∈ interior D, R ≤ |x|) :
-      AntitoneOn (fun x ↦ σ * f x - β * x) D := by
-    have hd (x : ℝ) : HasDerivAt (fun x ↦ σ * f x - β * x) (σ * deriv f x - β * 1) x :=
-      ((hf x).hasDerivAt.const_mul σ).sub ((hasDerivAt_id x).const_mul β)
-    refine antitoneOn_of_deriv_nonpos hD
-      ((continuous_const.mul hf.continuous).sub (continuous_const.mul continuous_id)).continuousOn
-      (fun x _ ↦ (hd x).differentiableAt.differentiableWithinAt) fun x hx ↦ ?_
-    rw [(hd x).deriv, mul_one]
-    have h₁ : σ * deriv f x ≤ |deriv f x| :=
-      (le_abs_self _).trans (by rw [abs_mul, hσ, one_mul])
-    linarith [hβ x (hDR x hx)]
-  have hL := hanti (convex_Iic (-R)) fun x hx ↦ by
-    rw [interior_Iic, mem_Iio] at hx
-    exact le_abs.2 (Or.inr (by linarith))
-  have hR := hanti (convex_Ici R) fun x hx ↦ by
-    rw [interior_Ici, mem_Ioi] at hx
-    exact hx.le.trans (le_abs_self x)
-  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0 ⟨by linarith, hR0⟩)
-  by_cases h₁ : t ≤ -R
-  · have := hL (show s ∈ Iic (-R) from hst.trans h₁) (show t ∈ Iic (-R) from h₁) hst
-    simp only at this
-    linarith
-  by_cases h₂ : R ≤ s
-  · have := hR (show s ∈ Ici R from h₂) (show t ∈ Ici R from h₂.trans hst) hst
-    simp only at this
-    linarith
-  push Not at h₁ h₂
-  -- cut `[s, t]` at `s' = max s (-R)` and `t' = min t R`
-  set s' := max s (-R)
-  set t' := min t R
-  have hs' : s' ∈ Icc (-R) R := ⟨le_max_right _ _, max_le h₂.le (by linarith)⟩
-  have ht' : t' ∈ Icc (-R) R := ⟨le_min h₁.le (by linarith), min_le_right _ _⟩
-  have hst' : s' ≤ t' := max_le (le_min hst h₂.le) (le_min h₁.le (by linarith))
-  have e₁ : σ * (f t - f t') ≤ β * (t - t') := by
-    rcases le_total R t with h | h
-    · have := hR (show t' ∈ Ici R from le_min h le_rfl) (show t ∈ Ici R from h) (min_le_left _ _)
-      simp only at this
-      linarith
-    · simp [t', min_eq_left h]
-  have e₂ : σ * (f s' - f s) ≤ β * (s' - s) := by
-    rcases le_total s (-R) with h | h
-    · have := hL (show s ∈ Iic (-R) from h) (show s' ∈ Iic (-R) from max_le h le_rfl)
-        (le_max_left _ _)
-      simp only at this
-      linarith
-    · simp [s', max_eq_left h]
-  have ht'' := abs_le.1 (hB t' ht')
-  have hs'' := abs_le.1 (hB s' hs')
-  have e₃ : σ * (f t' - f s') ≤ 2 * B :=
-    calc σ * (f t' - f s') ≤ |σ * (f t' - f s')| := le_abs_self _
-      _ = |f t' - f s'| := by rw [abs_mul, hσ, one_mul]
-      _ ≤ 2 * B := abs_le.2 ⟨by linarith, by linarith⟩
-  have e₄ : 0 ≤ β * (t' - s') := mul_nonneg hβ0 (sub_nonneg.2 hst')
-  linarith
-
 /-- **Lipschitz up to a constant.** If `f` is differentiable and `|f'| ≤ β` wherever `|x| ≥ R`,
 then `|f t - f s| ≤ β |t - s| + B` for some constant `B` and all `t`, `s`. -/
 theorem exists_forall_abs_sub_le_mul_abs_sub_add {f : ℝ → ℝ} (hf : Differentiable ℝ f) {β R : ℝ}
@@ -124,18 +61,49 @@ theorem exists_forall_abs_sub_le_mul_abs_sub_add {f : ℝ → ℝ} (hf : Differe
   have hR' : 0 ≤ R' := le_max_right R 0
   have hβ' (x : ℝ) (hx : R' ≤ |x|) : |deriv f x| ≤ β := hβ x ((le_max_left R 0).trans hx)
   have hβ0 : 0 ≤ β := (abs_nonneg _).trans (hβ' R' (abs_of_nonneg hR').ge)
+  -- the mean value inequality on the two outer half-lines
+  have hmvt {D : Set ℝ} (hD : Convex ℝ D) (hDR : ∀ x ∈ D, R' ≤ |x|) {x y : ℝ} (hx : x ∈ D)
+      (hy : y ∈ D) (hxy : x ≤ y) : |f y - f x| ≤ β * (y - x) := by
+    simpa only [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 hxy)] using
+      hD.norm_image_sub_le_of_norm_deriv_le (fun z _ ↦ hf z) (fun z hz ↦ hβ' z (hDR z hz)) hx hy
+  have hL {x y : ℝ} (hx : x ≤ -R') (hy : y ≤ -R') : x ≤ y → |f y - f x| ≤ β * (y - x) :=
+    hmvt (convex_Iic (-R')) (fun z hz ↦ le_abs.2 (Or.inr (by linarith [mem_Iic.1 hz]))) hx hy
+  have hR {x y : ℝ} (hx : R' ≤ x) (hy : R' ≤ y) : x ≤ y → |f y - f x| ≤ β * (y - x) :=
+    hmvt (convex_Ici R') (fun z hz ↦ (mem_Ici.1 hz).trans (le_abs_self z)) hx hy
   obtain ⟨B, hB⟩ := (isCompact_Icc (a := -R') (b := R')).exists_bound_of_continuousOn
     hf.continuous.continuousOn
+  have hB' (x : ℝ) (hx : x ∈ Icc (-R') R') : |f x| ≤ B := by
+    simpa only [Real.norm_eq_abs] using hB x hx
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB' 0 ⟨by linarith, hR'⟩)
   refine ⟨2 * B, fun t s ↦ ?_⟩
   wlog hst : s ≤ t generalizing t s
   · rw [abs_sub_comm, abs_sub_comm t s]
     exact this s t (le_of_not_ge hst)
-  have hB' (x : ℝ) (hx : x ∈ Icc (-R') R') : |f x| ≤ B := by
-    simpa only [Real.norm_eq_abs] using hB x hx
-  have h₁ := mul_sub_le_mul_sub_add hf hβ0 hR' hβ' hB' abs_one hst
-  have h₂ := mul_sub_le_mul_sub_add hf hβ0 hR' hβ' hB' (σ := -1) (by simp) hst
-  rw [abs_of_nonneg (sub_nonneg.2 hst), abs_le]
-  constructor <;> linarith
+  rw [abs_of_nonneg (sub_nonneg.2 hst)]
+  by_cases h₁ : t ≤ -R'
+  · linarith [hL (hst.trans h₁) h₁ hst]
+  by_cases h₂ : R' ≤ s
+  · linarith [hR h₂ (h₂.trans hst) hst]
+  push Not at h₁ h₂
+  -- cut `[s, t]` at `s' = max s (-R')` and `t' = min t R'`; the middle piece costs at most `2 B`
+  set s' := max s (-R')
+  set t' := min t R'
+  have e₁ : |f t - f t'| ≤ β * (t - t') := by
+    rcases le_total R' t with h | h
+    · exact hR (le_min h le_rfl) h (min_le_left _ _)
+    · simp [t', min_eq_left h]
+  have e₂ : |f s' - f s| ≤ β * (s' - s) := by
+    rcases le_total s (-R') with h | h
+    · exact hL h (max_le h le_rfl) (le_max_left _ _)
+    · simp [s', max_eq_left h]
+  have ht' := abs_le.1 (hB' t' ⟨le_min h₁.le (by linarith), min_le_right _ _⟩)
+  have hs' := abs_le.1 (hB' s' ⟨le_max_right _ _, max_le h₂.le (by linarith)⟩)
+  have e₃ : 0 ≤ β * (t' - s') :=
+    mul_nonneg hβ0 (sub_nonneg.2 (max_le (le_min hst h₂.le) (le_min h₁.le (by linarith))))
+  have e₄ := abs_sub_le (f t) (f t') (f s)
+  have e₅ := abs_sub_le (f t') (f s') (f s)
+  have e₆ : |f t' - f s'| ≤ 2 * B := abs_le.2 ⟨by linarith, by linarith⟩
+  linarith
 
 /-- **Subexponential growth.** A positive differentiable weight `ρ` whose logarithmic derivative
 `ρ' / ρ` tends to `0` at infinity satisfies, for every `β > 0`,

@@ -35,9 +35,9 @@ Banach space `X`, there are constants `C` and `δ > 0` such that
 `‖σ^{1/2} ξ‖_{L^q} + ‖(σ^{1/2} ξ)'‖_{L^q} ≤ C ‖σ^{1/2} (ξ' - A ξ - r)‖_{L^q}`
 
 for every compactly supported `C¹` section `ξ : ℝ → X` and every `r` with `‖r‖ ≤ δ ‖ξ‖` pointwise
-(`TauCeti.exists_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy`). The perturbation `r` absorbs
-`(B(s) - B) ξ` on a tail where `‖B(s) - B‖ ≤ δ`. So the transverse part of `ξ` costs only the
-`σ^{1/2}`-weighted term of the `L_u` norm of its image.
+(`TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_le_of_dichotomy`). The
+perturbation `r` absorbs `(B(s) - B) ξ` on a tail where `‖B(s) - B‖ ≤ δ`. So the transverse part
+of `ξ` costs only the `σ^{1/2}`-weighted term of the `L_u` norm of its image.
 
 The weight `σ^{1/2}` grows like `s` (`TauCeti.isTheta_sqrt_tailWeight`), so it is not bounded and
 the estimate is not the unweighted one of
@@ -45,16 +45,16 @@ the estimate is not the unweighted one of
 But it grows subexponentially: its logarithmic derivative tends to `0` at both ends
 (`TauCeti.tendsto_deriv_sqrt_tailWeight_div_sqrt_cocompact`), so for every `β > 0`,
 `σ^{1/2}(t) ≤ C exp (β |t - s|) σ^{1/2}(s)`
-(`TauCeti.exists_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul`). With `β` below the rate of the
-dichotomy, the Green integral of the dichotomy is bounded in the weighted norms
-(`ContinuousLinearMap.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`).
+(`TauCeti.exists_forall_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul`). With `β` below the rate of
+the dichotomy, the Green integral of the dichotomy is bounded in the weighted norms
+(`TauCeti.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`).
 
 ## Main results
 
-* `TauCeti.exists_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul`: the square root of the tail weight
-  grows subexponentially.
-* `TauCeti.exists_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy`: the transverse estimate in
-  the weights of a degenerate end.
+* `TauCeti.exists_forall_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul`: the square root of the tail
+  weight grows subexponentially.
+* `TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_le_of_dichotomy`: the
+  transverse estimate in the weights of a degenerate end.
 
 ## References
 
@@ -76,7 +76,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {γ : ℝ 
 /-- **The square root of the tail weight grows subexponentially.** If `γ` is `C¹` and does not
 vanish on `[a, ∞)`, `c > 0`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then for every
 `β > 0` there is `C` with `σ^{1/2}(t) ≤ C exp (β |t - s|) σ^{1/2}(s)` for all `t`, `s`. -/
-theorem exists_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul (hγ : ContDiff ℝ 1 γ)
+theorem exists_forall_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul (hγ : ContDiff ℝ 1 γ)
     (hne : ∀ s ≥ a, γ s ≠ 0) (hc : 0 < c) (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
     (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) {β : ℝ} (hβ : 0 < β) :
     ∃ C, ∀ t s, √(tailWeight γ c a t) ≤ C * Real.exp (β * |t - s|) * √(tailWeight γ c a s) := by
@@ -99,8 +99,9 @@ constants `C` and `δ > 0` such that every compactly supported `C¹` section `ξ
 `r` with `‖r‖ ≤ δ ‖ξ‖` pointwise satisfy
 
 `‖σ^{1/2} ξ‖_{Lᵖ} + ‖(σ^{1/2} ξ)'‖_{Lᵖ} ≤ C ‖σ^{1/2} (ξ' - A ξ - r)‖_{Lᵖ}`. -/
-theorem exists_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy (hγ : ContDiff ℝ 1 γ)
-    (hne : ∀ s ≥ a, γ s ≠ 0) (hc : 0 < c) (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
+theorem exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_le_of_dichotomy
+    (hγ : ContDiff ℝ 1 γ) (hne : ∀ s ≥ a, γ s ≠ 0) (hc : 0 < c)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
     (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
     (hs : ∀ t : ℝ, 0 ≤ t → ∀ v : X, ‖exp (t • A) (P v)‖ ≤ K * Real.exp (-α * t) * ‖v‖)
     (hu : ∀ t : ℝ, t ≤ 0 → ∀ v : X, ‖exp (t • A) (v - P v)‖ ≤ K * Real.exp (α * t) * ‖v‖)
@@ -118,8 +119,8 @@ theorem exists_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy (hγ : ContDiff 
       one_ne_zero
   have hα' : (0 : ℝ) < α := hα
   -- the weight grows at most like `exp (α |t - s| / 2)`, and varies slowly
-  obtain ⟨C₀, hC₀⟩ := exists_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul hγ hne hc hfold hfold'
-    (half_pos hα')
+  obtain ⟨C₀, hC₀⟩ := exists_forall_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul hγ hne hc hfold
+    hfold' (half_pos hα')
   obtain ⟨K₀, hK₀⟩ := exists_forall_abs_deriv_sqrt_tailWeight_le hγ hne hc hfold hfold'
   have hC₀0 : 0 ≤ C₀ := by
     have h := hC₀ 0 0
@@ -135,7 +136,7 @@ theorem exists_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy (hγ : ContDiff 
     rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]
     nlinarith
   refine ⟨1 + 2 * κ * (1 + K₀ + ‖A‖ + δ), δ, hδ0, fun ξ r hξ hξc hr hrδ ↦ ?_⟩
-  exact ContinuousLinearMap.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy (C := C)
+  exact eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy (C := C)
     (K' := ⟨K₀, hK₀0⟩) (δ := ⟨δ, hδ0.le⟩) hs hu hAP (by linarith) hρd (fun s ↦ (hpos s).le) hC₀
     hK₀ hξ hξc hr hrδ hδ hp
 
