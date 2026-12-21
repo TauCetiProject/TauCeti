@@ -233,8 +233,7 @@ private theorem lower_endpoint_of_window
     (ha : v (P.coeff (ofAdd a)) ≠ ⊤) :
     P.laurentInfDegree = a ∧ v (shiftPoly P).trailingCoeff ≠ ⊤ := by
   have ha₀ : P.coeff (ofAdd a) ≠ 0 := fun h ↦ ha (h ▸ v.map_zero)
-  have hP : P ≠ 0 := ne_of_apply_ne (fun Q ↦ Q.coeff (ofAdd a))
-    (by simpa only [coeff_zero, zero_apply] using ha₀)
+  have hP : P ≠ 0 := ne_zero_of_coeff_ne_zero ha₀
   have hm := (laurentInfDegree_eq_iff hP).mpr ⟨ha₀, hlo⟩
   exact ⟨hm, by rwa [trailingCoeff_shiftPoly, hm]⟩
 
@@ -244,8 +243,7 @@ private theorem upper_endpoint_of_window
     (hb : v (P.coeff (ofAdd b)) ≠ ⊤) :
     P.laurentSupDegree = b ∧ v (shiftPoly P).leadingCoeff ≠ ⊤ := by
   have hb₀ : P.coeff (ofAdd b) ≠ 0 := fun h ↦ hb (h ▸ v.map_zero)
-  have hP : P ≠ 0 := ne_of_apply_ne (fun Q ↦ Q.coeff (ofAdd b))
-    (by simpa only [coeff_zero, zero_apply] using hb₀)
+  have hP : P ≠ 0 := ne_zero_of_coeff_ne_zero hb₀
   have hm := (laurentSupDegree_eq_iff hP).mpr ⟨hb₀, hhi⟩
   exact ⟨hm, by rwa [leadingCoeff_shiftPoly, hm]⟩
 

@@ -251,6 +251,11 @@ theorem degWidth_one {S : Type*} [AddCommMonoidWithOne S] :
     (1 : SkewMonoidAlgebra S (Multiplicative ℤ)).degWidth = 0 := by
   rw [one_def, degWidth_single]
 
+/-- A nonzero coefficient witnesses a nonzero skew monoid algebra element. -/
+theorem ne_zero_of_coeff_ne_zero {K G : Type*} [AddCommMonoid K] {P : SkewMonoidAlgebra K G}
+    {a : G} (h : P.coeff a ≠ 0) : P ≠ 0 :=
+  fun hp ↦ h (by rw [hp, coeff_zero]; rfl)
+
 /-- The coefficient at the least exponent of a nonzero operator is nonzero. -/
 theorem coeff_laurentInfDegree_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
     P.coeff (ofAdd P.laurentInfDegree) ≠ 0 := by
@@ -437,15 +442,13 @@ local notation "D" => SkewMonoidAlgebra R (Multiplicative ℤ)
 
 private theorem laurentInfDegree_witness {P : D} {i : ℤ} (hi : P.coeff (ofAdd i) ≠ 0) :
     P.laurentInfDegree ≤ i ∧ P.coeff (ofAdd P.laurentInfDegree) ≠ 0 := by
-  have hP : P ≠ 0 := ne_of_apply_ne (fun Q : D ↦ Q.coeff (ofAdd i))
-    (by simpa only [coeff_zero, zero_apply] using hi)
+  have hP : P ≠ 0 := ne_zero_of_coeff_ne_zero hi
   exact ⟨(laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hi).1,
     coeff_laurentInfDegree_ne_zero hP⟩
 
 private theorem laurentSupDegree_witness {P : D} {i : ℤ} (hi : P.coeff (ofAdd i) ≠ 0) :
     i ≤ P.laurentSupDegree ∧ P.coeff (ofAdd P.laurentSupDegree) ≠ 0 := by
-  have hP : P ≠ 0 := ne_of_apply_ne (fun Q : D ↦ Q.coeff (ofAdd i))
-    (by simpa only [coeff_zero, zero_apply] using hi)
+  have hP : P ≠ 0 := ne_zero_of_coeff_ne_zero hi
   exact ⟨(laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hi).2,
     coeff_laurentSupDegree_ne_zero hP⟩
 

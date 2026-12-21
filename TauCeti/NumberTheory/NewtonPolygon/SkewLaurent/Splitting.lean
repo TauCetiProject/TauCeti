@@ -89,8 +89,7 @@ private theorem subsingleton_quotient_span_of_monic
       (card_newtonSlopes_of_monic hmonic₂ hP₂0 hP₂) ha hdisj
       (B := P₁) (C := b) fun hane ↦ by
       have hbne : b ≠ 0 := fun h0 ↦ mul_ne_zero hP₁ hane (by rw [← hb, h0, zero_mul])
-      have hP₂ne : P₂ ≠ 0 := ne_of_apply_ne (fun Q ↦ Q.coeff (ofAdd 0))
-        (by simpa only [coeff_zero, zero_apply] using hP₂0)
+      have hP₂ne : P₂ ≠ 0 := ne_zero_of_coeff_ne_zero hP₂0
       rw [add_comm, ← newtonSlopes_mul hv hP₁ hane, ← hb, newtonSlopes_mul hv hbne hP₂ne]
     exact Submodule.linearMap_qext _ (LinearMap.ext_ring (by simp [hmk, ha0]))
 
@@ -158,7 +157,10 @@ def quotientSpanProdEquiv {v : AddValuation K (WithTop ℝ)}
     rw [LinearMap.ker_prod, Submodule.ker_mkQ, Submodule.ker_mkQ]
     exact inf_span_singleton_eq_of_disjoint_newtonSlopes hv hQR hR'Q' hP hwidth hdisj
   LinearEquiv.ofBijective (Submodule.liftQ (Ideal.span {P}) ψ hker.ge)
-    (liftQ_prod_mkQ_bijective hQR hP hwidth hker)
+    (liftQ_prod_mkQ_bijective hP (by
+      have hne : Q * R ≠ 0 := hQR.symm ▸ hP
+      rw [← hQR, degWidth_mul (left_ne_zero_of_mul hne) (right_ne_zero_of_mul hne),
+        hwidth, add_comm]) hker)
 
 /-- Evaluation formula for `quotientSpanProdEquiv` on representatives. -/
 @[simp]
@@ -205,12 +207,9 @@ private theorem exists_linearEquiv_quotient_span_prod_of_monic {P : D} {n : ℕ}
     exists_monic_left_mul_of_notMem_newtonSlopes hcomplete hv hmonic hP0 hP hγ hd
   have hdisj : Disjoint (R.newtonSlopes v) (Q'.newtonSlopes v) :=
     Multiset.disjoint_left.mpr fun h1 h2 ↦ (hRsl _ h1).not_gt (hQ'sl _ h2)
-  have hQne : Q ≠ 0 := ne_of_apply_ne (fun T ↦ T.coeff (ofAdd 0))
-    (by simpa only [coeff_zero, zero_apply] using hQ0)
-  have hR'ne : R' ≠ 0 := ne_of_apply_ne (fun T ↦ T.coeff (ofAdd (d : ℤ)))
-    (by simpa only [coeff_zero, zero_apply] using hR'd.trans_ne one_ne_zero)
-  have hPne : P ≠ 0 := ne_of_apply_ne (fun T ↦ T.coeff (ofAdd 0))
-    (by simpa only [coeff_zero, zero_apply] using hP0)
+  have hQne : Q ≠ 0 := ne_zero_of_coeff_ne_zero hQ0
+  have hR'ne : R' ≠ 0 := ne_zero_of_coeff_ne_zero (hR'd.trans_ne one_ne_zero)
+  have hPne : P ≠ 0 := ne_zero_of_coeff_ne_zero hP0
   have hR_eq : R.newtonSlopes v = (P.newtonSlopes v).filter (· < γ) := by
     exact newtonSlopes_eq_filter_newtonSlopes_of_mul_eq hv hQR
       (exists_valuation_coeff_ne_top hQne v)

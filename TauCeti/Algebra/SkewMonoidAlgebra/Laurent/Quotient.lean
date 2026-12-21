@@ -43,6 +43,8 @@ difference module presented by a cyclic vector this width is the rank.
 * `SkewMonoidAlgebra.finite_quotient_span_of_ne_zero` gives finiteness for any nonzero
   operator over a division ring.
 * `SkewMonoidAlgebra.finrank_quotient_span_eq_degWidth`: `finrank L (D ⧸ D P) = P.degWidth`.
+* `SkewMonoidAlgebra.liftQ_prod_mkQ_bijective`: the kernel and width identities give a
+  bijection by comparing the dimensions of the cyclic quotient and the product of quotients.
 * `SkewMonoidAlgebra.degWidth_eq_of_linearEquiv`: an isomorphism `D ⧸ D P ≃ D ⧸ D Q` of left
   `D`-modules forces `P.degWidth = Q.degWidth`.
 
@@ -232,27 +234,18 @@ theorem finrank_quotient_span_eq_degWidth (P : D) :
   rw [← Ideal.span_singleton_mul_left_unit u.isUnit P,
     finrank_quotient_span (hhi.symm ▸ isUnit_one) h₀.isUnit hwin]
 
-/-- The dimensions of the two cyclic quotients add to the dimension of the product quotient
-when the first left factor has the width of the second right factor. -/
-theorem finrank_quotient_span_prod {P Q R Q' : D}
-    (hQR : Q * R = P) (hP : P ≠ 0) (hQ' : Q' ≠ 0) (hwidth : Q.degWidth = Q'.degWidth) :
-    Module.finrank L (D ⧸ Ideal.span {P}) =
-      Module.finrank L ((D ⧸ Ideal.span {R}) × (D ⧸ Ideal.span {Q'})) := by
-  have hQ : Q ≠ 0 := left_ne_zero_of_mul (hQR.symm ▸ hP)
-  have hR : R ≠ 0 := right_ne_zero_of_mul (hQR.symm ▸ hP)
-  have := finite_quotient_span_of_ne_zero hR
-  have := finite_quotient_span_of_ne_zero hQ'
-  rw [Module.finrank_prod, finrank_quotient_span_eq_degWidth,
-    finrank_quotient_span_eq_degWidth, finrank_quotient_span_eq_degWidth,
-    ← hQR, degWidth_mul hQ hR, hwidth, add_comm]
-
-/-- The map to two right-factor quotients is bijective when the kernel is the product
-relation ideal and the widths give matching dimensions. -/
-theorem liftQ_prod_mkQ_bijective {P Q R Q' : D}
-    (hQR : Q * R = P) (hP : P ≠ 0) (hwidth : Q.degWidth = Q'.degWidth)
+/-- The diagonal map to two cyclic quotients is bijective when the kernel is the
+relation ideal and the support widths add. No factorization is required. -/
+theorem liftQ_prod_mkQ_bijective {P R Q' : D}
+    (hP : P ≠ 0) (hwidth : P.degWidth = R.degWidth + Q'.degWidth)
     (hker : ((Ideal.span {R}).mkQ.prod (Ideal.span {Q'}).mkQ).ker = Ideal.span {P}) :
     Function.Bijective (Submodule.liftQ (Ideal.span {P})
       ((Ideal.span {R}).mkQ.prod (Ideal.span {Q'}).mkQ) hker.ge) := by
+  have hR : R ≠ 0 := by
+    rintro rfl
+    rw [LinearMap.ker_prod, Submodule.ker_mkQ, Submodule.ker_mkQ,
+      Ideal.span_singleton_eq_bot.mpr rfl, bot_inf_eq] at hker
+    exact hP (Ideal.span_singleton_eq_bot.mp hker.symm)
   have hQ' : Q' ≠ 0 := by
     rintro rfl
     rw [LinearMap.ker_prod, Submodule.ker_mkQ, Submodule.ker_mkQ,
@@ -262,13 +255,13 @@ theorem liftQ_prod_mkQ_bijective {P Q R Q' : D}
   let φ := Submodule.liftQ (Ideal.span {P}) ψ hker.ge
   have hinj : Function.Injective φ :=
     LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ hker.le)
-  have hR : R ≠ 0 := right_ne_zero_of_mul (hQR.symm ▸ hP)
   have := finite_quotient_span_of_ne_zero hP
   have := finite_quotient_span_of_ne_zero hR
   have := finite_quotient_span_of_ne_zero hQ'
   exact ⟨hinj,
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := φ.restrictScalars L)
-      (finrank_quotient_span_prod hQR hP hQ' hwidth)).mp hinj⟩
+      (by rw [Module.finrank_prod, finrank_quotient_span_eq_degWidth,
+        finrank_quotient_span_eq_degWidth, finrank_quotient_span_eq_degWidth, hwidth])).mp hinj⟩
 
 /-- Isomorphic cyclic modules over the skew Laurent operator ring have generators of equal
 support width. -/
