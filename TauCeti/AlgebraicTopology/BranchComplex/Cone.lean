@@ -148,6 +148,21 @@ theorem map_ι {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₁}} (φ :
     map φ (ι B₁ W n c w) = ι B₂ W n (φ.app (op ⟨n⟩) c) w := by
   rfl
 
+/-- The identity on a branch complex induces the identity on the coend. -/
+@[simp] theorem map_id (B : BranchComplex.{u₁}) :
+    map (𝟙 B) = (id : Coend B W → Coend B W) :=
+  hom_ext B W fun _ _ _ ↦ by simp
+
+/-- The map induced on the coend by a composite is the composite of the induced maps. -/
+theorem map_comp {B₁ B₂ B₃ : BranchComplex.{u₁}} (φ : B₁ ⟶ B₂) (ψ : B₂ ⟶ B₃) :
+    map (φ ≫ ψ) = map ψ ∘ (map φ : Coend B₁ W → Coend B₂ W) :=
+  hom_ext B₁ W fun _ _ _ ↦ by simp
+
+/-- Applying the induced maps in succession applies the map of the composite. -/
+@[simp] theorem map_map {B₁ B₂ B₃ : BranchComplex.{u₁}} (φ : B₁ ⟶ B₂) (ψ : B₂ ⟶ B₃)
+    (x : Coend B₁ W) : map ψ (map φ x) = map (φ ≫ ψ) x :=
+  (congrFun (map_comp φ ψ) x).symm
+
 end Coend
 
 universe u v w
@@ -424,18 +439,18 @@ theorem map_mk {B₁ B₂ : BranchComplex.{u}} {M : Type v} [Zero M] (φ : B₁ 
 @[simp]
 theorem map_id (B : BranchComplex.{u}) {M : Type v} [Zero M] :
     map (𝟙 B) = (id : B.Cone M → B.Cone M) :=
-  Cone.hom_ext fun _ _ ↦ by simp
+  Coend.map_id B
 
 theorem map_comp {B₁ B₂ B₃ : BranchComplex.{u}} {M : Type v} [Zero M]
     (φ : B₁ ⟶ B₂) (ψ : B₂ ⟶ B₃) :
     map (φ ≫ ψ) = map ψ ∘ map (M := M) φ :=
-  Cone.hom_ext fun _ _ ↦ by simp
+  Coend.map_comp φ ψ
 
 @[simp]
 theorem map_map {B₁ B₂ B₃ : BranchComplex.{u}} {M : Type v} [Zero M]
     (φ : B₁ ⟶ B₂) (ψ : B₂ ⟶ B₃) (x : B₁.Cone M) :
     map ψ (map φ x) = map (φ ≫ ψ) x :=
-  (congrFun (map_comp φ ψ) x).symm
+  Coend.map_map φ ψ x
 
 /-- A zero-preserving map on weights induces a map on weighted cones. -/
 def mapWeight {B : BranchComplex.{u}} {M₁ : Type v} {M₂ : Type w} [Zero M₁] [Zero M₂]

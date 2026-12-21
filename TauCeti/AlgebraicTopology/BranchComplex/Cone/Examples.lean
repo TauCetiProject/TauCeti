@@ -24,11 +24,11 @@ namespace TauCeti.BranchComplex
 universe u v
 
 /-- Every weighted cone of the empty-divisor model consists of one point. -/
-theorem nonempty_unique_cone_emptyDivisor (M : Type v) [Zero M] :
-    Nonempty (Unique (emptyDivisor.{u}.Cone M)) :=
-  haveI : Subsingleton (emptyDivisor.{u}.Cone M) :=
+instance (M : Type v) [Zero M] : Unique (emptyDivisor.{u}.Cone M) :=
+  letI : Subsingleton (emptyDivisor.{u}.Cone M) :=
     Cone.subsingleton_of_isEmpty_succ fun n ↦ isEmpty_truncatedUnit_cell 0 (n + 1) (Nat.succ_pos n)
-  ⟨⟨⟨Cone.mk (truncatedUnitCell 0 0 le_rfl) Fin.elim0⟩, fun _ ↦ Subsingleton.elim _ _⟩⟩
+  { default := Cone.mk (truncatedUnitCell 0 0 le_rfl) Fin.elim0
+    uniq := fun _ ↦ Subsingleton.elim _ _ }
 
 /-- Every point of the smooth connected divisor cone is the rank-one cell weighted by
 the point's total weight. -/
