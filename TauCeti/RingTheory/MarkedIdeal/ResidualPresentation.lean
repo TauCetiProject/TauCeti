@@ -20,10 +20,11 @@ Let `(h i)` be a finite family in a commutative ring `R` with common mark `d`, t
 finitely many boundary equations `x H`. Its normalized order `μ`, exceptional orders `μ_H` and
 residual order `ν = μ - ∑_H μ_H` are those of `TauCeti.normalizedOrder`,
 `TauCeti.exceptionalOrder` and `TauCeti.residualOrder`. Bierstone and Milman factor out of the
-family the *exceptional monomial* `M = ∏_H x H ^ (d * μ_H)` (`TauCeti.exceptionalMonomial`),
-writing `h i = M * g i`, and replace the family by its *residual presentation*: the pairs
-`(g i, d * ν)` together with the guard `(M, d * (1 - ν))`, where `ν` is the residual order at the
-distinguished point `a`.
+family the *exceptional monomial* `M = ∏_H x H ^ e_H` (`TauCeti.exceptionalMonomial`), where
+the exceptional exponent `e_H` (`TauCeti.exceptionalExponent`) equals `d * μ_H` when `x H` has
+finite multiplicity in some member of the family, writing `h i = M * g i`, and replace the
+family by its *residual presentation*: the pairs `(g i, d * ν)` together with the guard
+`(M, d * (1 - ν))`, where `ν` is the residual order at the distinguished point `a`.
 
 When `ν` is finite, `n = d * ν` is a natural number, and the residual presentation is the
 weighted family on `Option ι` given by `TauCeti.residualPresentation M g` with marks
@@ -41,7 +42,8 @@ prime has order one there, as the equation of a smooth hypersurface through the 
 * `TauCeti.exceptionalMonomial_dvd`: if the boundary equations are left-regular prime elements,
   none dividing another, the exceptional monomial divides every member of the family.
 * `TauCeti.orderAt_span_singleton_exceptionalMonomial`: the order of `M` at `p` is the sum of
-  the exceptional exponents `d * μ_H` along the boundary equations lying in `p`.
+  the exceptional exponents `e_H` along the boundary equations lying in `p`, where `e_H` equals
+  `d * μ_H` when `x H` has finite multiplicity in some member of the family.
 * `TauCeti.residualOrder_eq_normalizedOrder`: if `h i = M * g i`, the residual order of `h` is the
   normalized order of `g`, at every such prime.
 * `TauCeti.one_le_normalizedOrder_residualPresentation_iff`: a prime `p` lies in the cosupport
