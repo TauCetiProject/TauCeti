@@ -33,12 +33,12 @@ strictly coarser when `C` is not locally compact.
 
 ## Main declarations
 
-* `TauCeti.kelleyProdDiag`: the diagonal of `C` as a map into the Kelley product `k(C × C)`.
 * `TauCeti.exists_isCellular_homotopic_kelleyProdDiag`: the diagonal is homotopic to a cellular
   map.
-* `TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton`: a cellular map into a Kelley product
-  sends the `(< n)`-skeleton into the union of the products of skeleta of dimensions summing to
-  less than `n`.
+
+The diagonal `TauCeti.kelleyProdDiag` and the filtration lemma
+`TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton` are stated with the Kelley product, in
+`TauCeti.Topology.Category.CompactlyGenerated.CWComplex`.
 
 ## References
 
@@ -56,28 +56,7 @@ universe u w
 
 namespace TauCeti
 
-variable {X : Type w} [TopologicalSpace X]
-
-/-- The diagonal `x ↦ (x, x)` of a subset `C` of `X`, as a map into the product `C ×ˢ C` in the
-compactly generated product `k(X × X)` (`TauCeti.kelleyProd`). It is continuous for the finer
-topology of `k(X × X)` because `C` is compactly generated, as every Hausdorff CW complex is. -/
-def kelleyProdDiag (C : Set X) [UCompactlyGeneratedSpace.{u} C] : C(C, kelleyProd.{u} C C) where
-  toFun x := ⟨((x : X), (x : X)), mem_kelleyProd.2 ⟨x.property, x.property⟩⟩
-  continuous_toFun := by
-    -- The carrier of `k(X × X)` is `X × X` with the topology `compactlyGenerated (X × X)`.
-    have h : Continuous[_, TopologicalSpace.compactlyGenerated.{u} (X × X)]
-        fun x : C ↦ ((x : X), (x : X)) :=
-      TopologicalSpace.continuous_to_compactlyGenerated_of_uCompactlyGeneratedSpace.{u}
-        (by fun_prop)
-    exact continuous_induced_rng.2 h
-
-/-- The diagonal sends `x` to `(x, x)`. -/
-@[simp]
-theorem coe_kelleyProdDiag_apply (C : Set X) [UCompactlyGeneratedSpace.{u} C] (x : C) :
-    (kelleyProdDiag.{u} C x).val = ((x : X), (x : X)) :=
-  (rfl)
-
-variable [T2Space X]
+variable {X : Type w} [TopologicalSpace X] [T2Space X]
 
 /-- **Cellular approximation of the diagonal.** For a CW complex `C` in a Hausdorff space `X`, the
 diagonal `C → k(C × C)` into the Kelley product, with its product CW structure, is homotopic to a
@@ -86,22 +65,5 @@ theorem exists_isCellular_homotopic_kelleyProdDiag (C : Set X) [CWComplex C] :
     ∃ g : TopCat.of C ⟶ TopCat.of (kelleyProd.{u} C C), IsCellular C (kelleyProd.{u} C C) g ∧
       (kelleyProdDiag.{u} C).Homotopic g.hom :=
   exists_isCellular_homotopic (TopCat.ofHom (kelleyProdDiag.{u} C))
-
-/-- **A cellular map into a Kelley product respects the product-cell filtration.** Let `g` be a
-cellular map from a relative CW complex `C` to the Kelley product `k(C₁ × C₂)` of two CW complexes,
-with its product CW structure. Then `g` sends the `(< n)`-skeleton of `C` into the union of the
-products `skeleton C₁ p ×ˢ skeleton C₂ q` with `p + q < n`. -/
-theorem IsCellular.mapsTo_iUnion_kelleyProd_skeleton {D C : Set X} [RelCWComplex C D] {Y Z : Type w}
-    [TopologicalSpace Y] [T2Space Y] [TopologicalSpace Z] [T2Space Z] {C₁ : Set Y} {C₂ : Set Z}
-    [CWComplex C₁] [CWComplex C₂] {g : TopCat.of C ⟶ TopCat.of (kelleyProd.{u} C₁ C₂)}
-    (hg : IsCellular C (kelleyProd.{u} C₁ C₂) g) (n : ℕ) :
-    MapsTo g {x : C | (x : X) ∈ skeletonLT C n}
-      {y : kelleyProd.{u} C₁ C₂ | y.val ∈ ⋃ (p : ℕ) (q : ℕ) (_ : p + q < n),
-        kelleyProd.{u} (skeleton C₁ p : Set Y) (skeleton C₂ q : Set Z)} := by
-  intro x hx
-  have h : (g x).val ∈ (skeletonLT (kelleyProd.{u} C₁ C₂) n : Set _) := hg n hx
-  rw [skeletonLT_cwComplexKelleyProd] at h
-  simp only [Nat.cast_lt] at h
-  exact h
 
 end TauCeti
