@@ -227,6 +227,16 @@ noncomputable instance baseChangeMonoidal (hsq : f'.comp i = j.comp f) :
     Iso.ext (baseChange_mapRightDualIso_hom_fst (hf' := hf') (hi := hi) (hj := hj) hsq x)
   exact congrArg Iso.inv he
 
+-- The endpoints of the comparison depend on the functor, so transport both at once.
+private theorem mapBiprod_congr {C D : Type*} [Category* C] [Category* D]
+    [HasZeroMorphisms C] [HasZeroMorphisms D] {F G : C ⥤ D}
+    [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms] (h : F = G)
+    (x y : C) [HasBinaryBiproduct x y]
+    [PreservesBinaryBiproduct x y F] [PreservesBinaryBiproduct x y G] :
+    HEq (F.mapBiprod x y) (G.mapBiprod x y) := by
+  subst G
+  exact HEq.rfl
+
 /-- The projection π₁ carries the biproduct comparison to scalar extension. -/
 theorem baseChange_mapBiprod_π₁ (hsq : f'.comp i = j.comp f)
     (x y : ScalarExtensionModel f hf) :
@@ -239,11 +249,8 @@ theorem baseChange_mapBiprod_π₁ (hsq : f'.comp i = j.comp f)
   let B := baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
   refine (B.mapBiprod_comp (π₁ _ _) x y).symm.trans ?_
   refine Eq.trans ?_ ((π₁ _ _).mapBiprod_comp (extendScalarsFiniteProjective i hi) x y)
-  apply Iso.ext
-  rw [Functor.mapBiprod_hom, Functor.mapBiprod_hom]
-  apply biprod.hom_ext
-  · erw [biprod.lift_fst]
-  · erw [biprod.lift_snd]
+  exact eq_of_heq (mapBiprod_congr
+    (baseChange_comp_π₁ (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y)
 
 /-- The second component of the inverse dual comparison is scalar extension’s dual map. -/
 @[simp] theorem baseChange_mapRightDualIso_inv_snd (hsq : f'.comp i = j.comp f)
@@ -268,11 +275,8 @@ theorem baseChange_mapBiprod_π₂ (hsq : f'.comp i = j.comp f)
   let B := baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
   refine (B.mapBiprod_comp (π₂ _ _) x y).symm.trans ?_
   refine Eq.trans ?_ ((π₂ _ _).mapBiprod_comp (extendScalarsFiniteProjective j hj) x y)
-  apply Iso.ext
-  rw [Functor.mapBiprod_hom, Functor.mapBiprod_hom]
-  apply biprod.hom_ext
-  · erw [biprod.lift_fst]
-  · erw [biprod.lift_snd]
+  exact eq_of_heq (mapBiprod_congr
+    (baseChange_comp_π₂ (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y)
 
 /-- Base change of scalar extension models is braided monoidal. -/
 noncomputable instance baseChangeBraided (hsq : f'.comp i = j.comp f) :
@@ -343,6 +347,7 @@ namespace ScalarExtensionModel
           (isFiniteProjective τ).ι.mapIso x.of.comparison) :=
   by
     rw [comparison_eq_iso, comparison_eq_iso]
+    -- The inclusion forgets the projectivity witnesses added by isoMk, retaining its hom.
     exact Iso.ext rfl
 
 @[simp] theorem detCore_map_fst (f : R →+* S) (hf : f.comp σ = τ.comp f)

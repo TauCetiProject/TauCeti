@@ -14,7 +14,8 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 This module provides binary biproduct preservation instances for composition and functors
 preserving biproducts of shape `WalkingPair`. The latter instance also supplies preservation for
-identities and equivalences.
+identities and equivalences. Preservation can be checked on a single bilimit bicone for each
+pair, and `Functor.mapBiprod` respects composition and identities.
 -/
 
 public section
