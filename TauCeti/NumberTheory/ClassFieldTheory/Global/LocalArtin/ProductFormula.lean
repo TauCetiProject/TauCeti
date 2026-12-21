@@ -36,7 +36,7 @@ variable (K : Type) [Field K] [NumberField K] (L : Type) [Field L] [NumberField 
 theorem hasFiniteMulSupport_localArtinAt (x : IdeleGroup (𝓞 K) K) :
     Function.HasFiniteMulSupport fun v : HeightOneSpectrum (𝓞 K) ↦
       localArtinAt K L v (v.ideleFiniteCoord x) := by
-  refine Filter.eventually_cofinite.mp ?_
+  refine hasFiniteMulSupport_iff_eventually_eq_one.mpr ?_
   have hx := FiniteAdeleRing.eventually_valued_coe_units_apply_eq_one
     (IdeleGroup.toFiniteIdele (𝓞 K) K x)
   filter_upwards [hx,
@@ -60,10 +60,10 @@ theorem globalArtinMap_eq_ofMul_finprod_mul_prod (ι : L →ₐ[K] SeparableClos
   have hf := hasFiniteMulSupport_localArtinAt K L x
   have h := apply_globalArtinMap_eq_finsum K L ι ψ x
   -- Evaluate both finite-place expressions on the support before applying the character.
-  rw [finsum_eq_sum_of_support_subset_of_finite _ (by
-    intro v hv
-    simp only [Function.mem_support, Function.mem_mulSupport] at hv ⊢
-    exact fun he ↦ hv (by rw [he, ofMul_one, map_zero])) hf] at h
+  have hs := Function.support_comp_subset (map_zero ψ) fun v : HeightOneSpectrum (𝓞 K) ↦
+    Additive.ofMul (localArtinAt K L v (v.ideleFiniteCoord x))
+  rw [Function.comp_def] at hs
+  rw [finsum_eq_sum_of_support_subset_of_finite _ hs hf] at h
   rw [map_sub, sub_eq_zero, finprod_eq_prod _ hf]
   simp only [ofMul_mul, ofMul_prod, map_add, map_sum]
   exact h
