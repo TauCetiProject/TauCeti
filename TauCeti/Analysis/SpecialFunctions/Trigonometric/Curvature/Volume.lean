@@ -358,34 +358,19 @@ theorem setLIntegral_ball_curvatureSine_pow {F : Type*} [NormedAddCommGroup F]
   have hmeas : Measurable
       (fun x : F ↦ ENNReal.ofReal (curvatureSine (κ * ‖x‖ ^ 2) 1 ^ (n - 1))) :=
     ((measurable_curvatureSine_mul_norm_sq κ).pow_const _).ennreal_ofReal
-  rw [← lintegral_indicator measurableSet_ball,
-    lintegral_eq_lintegral_toSphere_lintegral_Ioi (hmeas.indicator measurableSet_ball)]
+  rw [setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo
+    (hmeas.indicator measurableSet_ball)]
   have hray (u : Metric.sphere (0 : F) 1) :
-      ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (n - 1)) *
-          (Metric.ball (0 : F) r).indicator
-            (fun x ↦ ENNReal.ofReal (curvatureSine (κ * ‖x‖ ^ 2) 1 ^ (n - 1))) (t • (u : F)) =
+      ∫⁻ t in Ioo (0 : ℝ) r, ENNReal.ofReal (t ^ (n - 1)) *
+          ENNReal.ofReal (curvatureSine (κ * ‖t • (u : F)‖ ^ 2) 1 ^ (n - 1)) =
         ENNReal.ofReal (modelBallVolume κ n r) := by
-    have hcongr : ∀ t ∈ Ioi (0 : ℝ),
-        ENNReal.ofReal (t ^ (n - 1)) *
-          (Metric.ball (0 : F) r).indicator
-            (fun x ↦ ENNReal.ofReal (curvatureSine (κ * ‖x‖ ^ 2) 1 ^ (n - 1))) (t • (u : F)) =
-        (Iio r).indicator (fun t ↦ ENNReal.ofReal (curvatureSine κ t ^ (n - 1))) t := by
-      intro t ht
-      have hnorm : ‖t • (u : F)‖ = t := norm_smul_of_mem_sphere (le_of_lt ht) u
-      by_cases htr : t < r
-      · have hmem : t • (u : F) ∈ Metric.ball (0 : F) r := by
-          rw [mem_ball_zero_iff, hnorm]
-          exact htr
-        rw [indicator_of_mem hmem, indicator_of_mem htr, hnorm,
-          ← ENNReal.ofReal_mul (pow_nonneg (le_of_lt ht) _), ← mul_pow,
-          mul_curvatureSine_mul_sq, mul_one]
-      · have hnmem : t • (u : F) ∉ Metric.ball (0 : F) r := by
-          rw [mem_ball_zero_iff, hnorm]
-          exact htr
-        rw [indicator_of_notMem hnmem, indicator_of_notMem htr, mul_zero]
-    rw [setLIntegral_congr_fun measurableSet_Ioi hcongr,
-      lintegral_indicator measurableSet_Iio, Measure.restrict_restrict measurableSet_Iio,
-      inter_comm, Ioi_inter_Iio, ofReal_modelBallVolume_eq_lintegral_Ioo n hr hbound]
+    rw [ofReal_modelBallVolume_eq_lintegral_Ioo n hr hbound]
+    apply setLIntegral_congr_fun measurableSet_Ioo
+    intro t ht
+    dsimp only
+    rw [norm_smul_of_mem_sphere ht.1.le u,
+      ← ENNReal.ofReal_mul (pow_nonneg ht.1.le _), ← mul_pow,
+      mul_curvatureSine_mul_sq, mul_one]
   rw [lintegral_congr hray, lintegral_const, Measure.toSphere_apply_univ,
     ← ENNReal.ofReal_natCast n, mul_comm, mul_assoc, mul_comm (μ _), ← mul_assoc,
     ← ENNReal.ofReal_mul (Nat.cast_nonneg n)]

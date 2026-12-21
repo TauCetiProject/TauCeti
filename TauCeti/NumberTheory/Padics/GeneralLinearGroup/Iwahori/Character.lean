@@ -117,7 +117,7 @@ theorem iwahoriCharacter_eq_of_modEq {m₁ m₂ m₁' m₂' : ℤ} (h₁ : m₁ 
     (h₂ : m₂ ≡ m₂' [ZMOD (ℓ - 1 : ℕ)]) :
     iwahoriCharacter ℓ k m₁ m₂ = iwahoriCharacter ℓ k m₁' m₂' := by
   refine MonoidHom.ext fun g ↦ ?_
-  simp only [iwahoriCharacter, MonoidHom.mul_apply, MonoidHom.comp_apply, zpowGroupHom_apply]
+  simp only [iwahoriCharacter, mul_apply, MonoidHom.comp_apply, zpowGroupHom_apply]
   have hu := unitsMap_residue_pow_sub_one (k := k)
   rw [zpow_eq_zpow_emod' m₁ (hu _), zpow_eq_zpow_emod' m₂ (hu _), h₁.eq, h₂.eq,
     ← zpow_eq_zpow_emod' m₁' (hu _), ← zpow_eq_zpow_emod' m₂' (hu _)]

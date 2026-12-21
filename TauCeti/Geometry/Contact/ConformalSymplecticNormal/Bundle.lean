@@ -69,6 +69,8 @@ the proof that local frames exist.
   quotient prebundle of the bundle of Levi orthogonals by the tangent images.
 * `TauCeti.contMDiffVectorBundle_conformalSymplecticNormalPrebundle`: the conformal symplectic
   normal bundle is a smooth vector bundle of rank `dim M - 2 dim N - 1`.
+* `TauCeti.contMDiffAt_totalSpace_conformalSymplecticNormal_iff`: smooth maps into the conformal
+  symplectic normal bundle are local classes of smooth maps into the Levi orthogonals.
 
 ## References
 
@@ -547,6 +549,59 @@ theorem contMDiffVectorBundle_conformalSymplecticNormalPrebundle [Nonempty N]
   rw [conformalSymplecticNormalPrebundle_eq hD hf hfD hinj]
   exact (hasLocalContMDiffSubbundleFrames_comap_range hD hf hfD hinj
     ).contMDiffVectorBundle_quotientPrebundle (hfD.card_add_card_eq_finrank hD hf hinj)
+
+/-- **Smooth maps into the conformal symplectic normal bundle.** For a smooth isotropic immersion
+`f : N → M` into a smooth contact manifold `(M, D)`, a map `g` into the conformal symplectic normal
+bundle of `f` is smooth at `x₀` exactly when its base map is smooth at `x₀` and, near `x₀`, its
+values are the classes of vectors `σ x` of the Levi orthogonals which, read in `TM`, form a map
+smooth at `x₀`. -/
+theorem contMDiffAt_totalSpace_conformalSymplecticNormal_iff [Nonempty N] {EX HX X : Type*}
+    [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
+    {IX : ModelWithCorners ℝ EX HX} [TopologicalSpace X] [ChartedSpace HX X]
+    (hD : IsContactDistribution I ∞ D) {f : K} (hf : ContMDiff J I ∞ f)
+    (hfD : IsHorizontalMap J D f) (hinj : ∀ y, Injective (mfderiv J I f y))
+    {g : X → TotalSpace (Fin (finrank ℝ E - 2 * finrank ℝ E' - 1) → ℝ)
+      (fun y ↦ ConformalSymplecticNormal J D f y)} {x₀ : X} :
+    (letI := (conformalSymplecticNormalPrebundle hD hf hfD hinj).totalSpaceTopology;
+      letI := (conformalSymplecticNormalPrebundle hD hf hfD hinj).toFiberBundle;
+      ContMDiffAt IX (J.prod 𝓘(ℝ, Fin (finrank ℝ E - 2 * finrank ℝ E' - 1) → ℝ)) ∞ g x₀) ↔
+      ContMDiffAt IX J ∞ (fun x ↦ (g x).proj) x₀ ∧
+        ∃ σ : Π x, ((LinearMap.range (mfderiv J I f (g x).proj).toLinearMap).comap
+            (D (f (g x).proj)).subtype).orthogonalBilin (distributionLeviForm D (f (g x).proj)),
+          ContMDiffAt IX (I.prod 𝓘(ℝ, E)) ∞
+            (fun x ↦ (⟨f (g x).proj, ((σ x : D (f (g x).proj)) : TangentSpace I (f (g x).proj))⟩ :
+              TangentBundle I M)) x₀ ∧
+          ∀ᶠ x in 𝓝 x₀, Submodule.Quotient.mk (σ x) = (g x).snd := by
+  let := hD.isContMDiffDistribution.fiberBundle
+  let := hD.isContMDiffDistribution.vectorBundle
+  have := hD.isContMDiffDistribution.contMDiffVectorBundle
+  have := Bundle.Pullback.contMDiffVectorBundle (n := ∞) (F := Fin (finrank ℝ E - 1) → ℝ)
+    (E := fun x ↦ D x) (IB := I) (IB' := J) hf
+  let := subbundleTopology (Fin (finrank ℝ E - 1) → ℝ) (E := (f : N → M) *ᵖ fun x ↦ D x)
+    (F' := Fin (finrank ℝ E - (finrank ℝ E' + 1)) → ℝ) (leviOrthogonalPullback J D f)
+  let := (hasLocalContMDiffSubbundleFrames_orthogonalBilin hD hf hfD hinj).fiberBundle
+  let := (hasLocalContMDiffSubbundleFrames_orthogonalBilin hD hf hfD hinj).vectorBundle
+  have := contMDiffVectorBundle_leviOrthogonalPullback hD hf hfD hinj
+  rw [conformalSymplecticNormalPrebundle_eq hD hf hfD hinj]
+  have hT := hasLocalContMDiffSubbundleFrames_comap_range hD hf hfD hinj
+  have hκ := hfD.card_add_card_eq_finrank hD hf hinj
+  have hO := hasLocalContMDiffSubbundleFrames_orthogonalBilin hD hf hfD hinj
+  refine ⟨fun hg ↦ ?_, fun ⟨hproj, σ, hσ, hσg⟩ ↦ ?_⟩
+  · obtain ⟨σ, hσ, hσg⟩ := (hT.contMDiffAt_totalSpace_iff_exists_mk_eq hκ).1 hg
+    -- The representatives, read in `f^* D` and then in `TM`.
+    refine ⟨(contMDiffAt_totalSpace_iff.1 hσ).1, σ, ?_, hσg⟩
+    exact hD.isContMDiffDistribution.contMDiff_totalSpace_inclusion.contMDiffAt.comp x₀
+      ((Bundle.Pullback.contMDiffAt_iff f hf.contMDiffAt).1
+        (hO.contMDiff_totalSpace_inclusion.contMDiffAt.comp x₀ hσ)).2
+  · -- The representatives, read in `D`, then in `f^* D` and then in the Levi orthogonals.
+    have h₁ := hD.isContMDiffDistribution.contMDiffAt_totalSpace_mk hσ
+      fun x ↦ (σ x : D (f (g x).proj)).property
+    have h₂ : ContMDiffAt IX (J.prod 𝓘(ℝ, Fin (finrank ℝ E - 1) → ℝ)) ∞
+        (fun x ↦ TotalSpace.mk' (Fin (finrank ℝ E - 1) → ℝ) (E := (f : N → M) *ᵖ fun x ↦ D x)
+          (g x).proj (σ x : D (f (g x).proj))) x₀ :=
+      (Bundle.Pullback.contMDiffAt_iff f hf.contMDiffAt).2 ⟨hproj, h₁⟩
+    exact (hT.contMDiffAt_totalSpace_iff_exists_mk_eq hκ).2
+      ⟨σ, hO.contMDiffAt_totalSpace_mk le_rfl h₂ fun x ↦ (σ x).property, hσg⟩
 
 end Bundle
 

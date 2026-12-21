@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
@@ -63,6 +64,10 @@ at `f x`.
 * `PartialDiffeomorph.mfderivWithin_source`: the differential within the source is the differential.
 * `PartialDiffeomorph.mfderiv_symm_apply_mfderiv_apply`: the differential of the inverse undoes the
   differential.
+* `PartialDiffeomorph.isInteriorPoint_of_mem_source`: the source of a partial diffeomorphism
+  of positive order into a boundaryless manifold consists of interior points.
+* `PartialDiffeomorph.tangentMap_symm_apply` and `PartialDiffeomorph.tangentMap_apply_symm`:
+  the tangent maps of a partial diffeomorphism and its inverse cancel over the source and target.
 * `PartialDiffeomorph.mfderiv_apply_mfderiv_symm_apply`: the differential undoes the differential of
   the inverse.
 * `PartialDiffeomorph.isInvertible_mfderiv`: the differential at a point of the source is a
@@ -339,6 +344,33 @@ theorem mfderiv_symm_apply_mfderiv_apply (Φ : PartialDiffeomorph I J M N n) (hn
     mfderiv J I Φ.symm (Φ x) (mfderiv I J Φ x v) = v :=
   Φ.toOpenPartialHomeomorph.mfderiv_symm_apply_mfderiv_apply hx (Φ.mdifferentiableAt hn hx)
     (Φ.symm.mdifferentiableAt hn (Φ.map_source hx)) v
+
+/-- A partial diffeomorphism of positive order into a boundaryless manifold has only
+interior points in its source. -/
+theorem isInteriorPoint_of_mem_source [BoundarylessManifold J N]
+    (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {x : M} (hx : x ∈ Φ.source) :
+    I.IsInteriorPoint x :=
+  ((Φ.isLocalDiffeomorphAt I J n hx).isInteriorPoint_iff hn).mpr
+    BoundarylessManifold.isInteriorPoint
+
+-- Apply both cancellations before `symm_toPartialEquiv` rewrites the inverse.
+/-- The tangent map of the inverse recovers every tangent vector over the source. -/
+@[simp↓]
+theorem tangentMap_symm_apply (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
+    (z : TangentBundle I M) (hΦ : z.proj ∈ Φ.source) :
+    tangentMap J I Φ.symm (tangentMap I J Φ z) = z := by
+  rcases z with ⟨x, v⟩
+  unfold tangentMap
+  congr 1
+  · exact Φ.left_inv hΦ
+  · exact Φ.mfderiv_symm_apply_mfderiv_apply hn hΦ v
+
+/-- Applying the tangent map after that of the inverse recovers a vector over the target. -/
+@[simp↓]
+theorem tangentMap_apply_symm (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
+    (z : TangentBundle J N) (hΦ : z.proj ∈ Φ.target) :
+    tangentMap I J Φ (tangentMap J I Φ.symm z) = z :=
+  Φ.symm.tangentMap_symm_apply hn z hΦ
 
 /-- The differential of a partial diffeomorphism undoes the differential of its inverse. -/
 theorem mfderiv_apply_mfderiv_symm_apply (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {y : N}

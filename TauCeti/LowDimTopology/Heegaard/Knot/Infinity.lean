@@ -232,6 +232,15 @@ theorem knotInfinityDifferential_single (x : H.Generator) (i j : ℤ) (a : ZMod 
       a • H.knotInfinityLift i j (H.knotDifferential χ w z (Finsupp.single x 1)) :=
   Finsupp.linearCombination_single _ _ _
 
+/-- The coefficient of the cell `g'` in the infinity knot differential of a chain `v`: the sum over
+the cells `[x, i, j]` of `v` of the coefficient of `g'` in the knot differential of `x` placed at
+the level `(i, j)`. -/
+theorem knotInfinityDifferential_apply (v : H.Generator × ℤ × ℤ →₀ ZMod 2)
+    (g' : H.Generator × ℤ × ℤ) :
+    H.knotInfinityDifferential χ w z v g' = v.sum fun g a =>
+      a * H.knotInfinityLift g.2.1 g.2.2 (H.knotDifferential χ w z (Finsupp.single g.1 1)) g' := by
+  simp [knotInfinityDifferential, Finsupp.linearCombination_apply, Finsupp.sum_apply]
+
 /-- **The infinity knot differential extends the knot differential.** Placing the chains of the
 knot complex over `𝔽₂[U, V]` at any level intertwines the knot differential with the infinity knot
 differential. -/

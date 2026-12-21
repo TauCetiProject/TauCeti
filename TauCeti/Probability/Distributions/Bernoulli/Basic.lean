@@ -39,10 +39,10 @@ This file computes the elementary moments and transforms of the real-valued Bern
   Bernoulli variables to their real casts;
 * `measureReal_bernoulliMeasure_sigmoid_singleton`: the Boolean Bernoulli law with success
   probability `sigmoid x` gives `b` the mass `sigmoid (±x)`, with sign `+` when `b` is true;
-* `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`
-  and `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate marginals, the point
-  masses and the independence of the coordinate indicators under a product of Boolean Bernoulli
-  laws;
+* `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`,
+  `map_pi_bernoulliMeasure` and `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate
+  marginals, the point masses, coordinatewise pushforwards and the independence of the coordinate
+  indicators under a product of Bernoulli laws;
 * `eq_pi_bernoulliMeasure_of_ae_forall_ne_eq`: a law on `α → Bool` concentrated on an edge of
   the cube is the product of its marginals;
 * `pgf_bernoulliMeasure` computes the probability-generating function on the native carrier;
@@ -176,6 +176,16 @@ theorem measureReal_pi_bernoulliMeasure_singleton {α : Type*} [Fintype α]
   refine Finset.prod_congr rfl fun a _ ↦ ?_
   rw [← measureReal_def]
   cases x a <;> simp
+
+/-- Pushing a product of Bernoulli laws forward coordinatewise by measurable maps `f i`
+gives the product of the mapped Bernoulli laws. -/
+theorem map_pi_bernoulliMeasure {ι : Type*} {α β : ι → Type*} [Fintype ι]
+    [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSpace (β i)]
+    (a b : ∀ i, α i) (q : ι → unitInterval) {f : ∀ i, α i → β i} (hf : ∀ i, Measurable (f i)) :
+    (Measure.pi fun i ↦ Ber(a i, b i, q i)).map (fun x i ↦ f i (x i)) =
+      Measure.pi fun i ↦ Ber(f i (a i), f i (b i), q i) :=
+  (measurePreserving_pi _ _ (f := f) fun i ↦
+    ⟨hf i, map_bernoulliMeasure' (a i) (b i) (hf i) (q i)⟩).map_eq
 
 /-- A probability measure on `α → Bool` concentrated on an edge of the cube, the set of `x` that
 agree with `y` at every coordinate other than `b`, is the product of its one-dimensional

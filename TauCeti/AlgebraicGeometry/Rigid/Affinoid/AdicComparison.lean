@@ -490,12 +490,13 @@ theorem quasiIso_cechAugmentation_ofSpaRationalOpen_iff {ι : Type u}
     subst e
     rw [Subsingleton.elim hT hT']
   refine (hterm htop.symm isTerminalTop (isTerminalTop.ofIso (eqToIso htop.symm))).trans ?_
-  refine (quasiIso_cechAugmentation_op_comp_iff
+  refine (CategoryTheory.Functor.quasiIso_cechAugmentation_op_comp_iff
     (OrderHom.ofClass (traceHom K (A := A))).toFunctor U (presheaf ⋙ Ab)
     (fun _ _ ↦ inferInstance) isTerminalTop _).symm.trans ?_
   refine (quasiIso_cechAugmentation_iff_of_iso U isTerminalTop _
     (addCommGrpIso (K := K) P)).trans ?_
-  exact quasiIso_cechAugmentation_op_comp_iff (OrderHom.ofClass (inclHom (A := A))).toFunctor U
+  exact CategoryTheory.Functor.quasiIso_cechAugmentation_op_comp_iff (OrderHom.ofClass (inclHom
+    (A := A))).toFunctor U
     _ (fun _ _ ↦ inferInstance) isTerminalTop isTerminalTop
 
 end AffinoidSubdomain

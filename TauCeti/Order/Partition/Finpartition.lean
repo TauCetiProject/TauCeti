@@ -537,6 +537,12 @@ theorem sum_card_subtype {R : Type*} [AddCommMonoidWithOne R] (P : Finpartition 
   rw [Finset.sum_coe_sort P.parts fun A => (#A : R)]
   rw [← Nat.cast_sum, P.sum_card_parts]
 
+/-- The parts of a finite partition of `s` are nonempty, so their sizes less one add up to the size
+of `s` less the number of parts. -/
+theorem sum_card_sub_one (P : Finpartition s) : ∑ A ∈ P.parts, (#A - 1) = #s - #P.parts := by
+  rw [Finset.sum_tsub_distrib _ fun A hA => (P.nonempty_of_mem_parts hA).card_pos,
+    P.sum_card_parts, ← P.parts.card_eq_sum_ones]
+
 /-- The weights `|A||B| / |s|²` of the ordered pairs of parts sum to at most one.
 No compatibility between the preorder and arithmetic is needed beyond `0 ≤ 1`. -/
 theorem sum_sum_weight_le_one {K : Type*} [DivisionSemiring K] [Preorder K] [ZeroLEOneClass K]

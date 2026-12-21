@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -92,11 +93,9 @@ theorem ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff (ω : Sy
           Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker =
       (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) Hv v).ker := by
-  obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq hv hvB
-  rw [floerSobolevOperator_def]
-  exact ker_jetOperator_comp_comp hRot hFv
-    (.of_forall fun ζ ↦ Function.LeftInverse.injective
-      (DFunLike.congr_fun (endModelRotation_neg_comp_endModelRotation q _ ζ))) _
+  simpa only [endModelRotation_eq, Prod.mk.eta] using
+    ker_jetOperator_rotation_comp_floerJetCoeff ω hHv hJq hv (continuous_endUnitTangent q)
+      (fst_endUnitTangent_sq_add_snd_sq q) hvB
 
 /-- Read in the end chart, the operator of the cylinder piece is `D_v` followed by the invertible
 multiplication by the rotation `a' + b' J_t(v)` of the end chart, so it has the kernel of `D_v`. -/

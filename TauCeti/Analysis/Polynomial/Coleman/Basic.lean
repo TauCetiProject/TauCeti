@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Resultant.Coleman
 public import TauCeti.RingTheory.PowerSeries.Entire.Majorant
-import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.GapCrossing
 import TauCeti.RingTheory.PowerSeries.TateAlgebra
@@ -156,7 +155,7 @@ private theorem norm_prod_colemanDBounded_term_le {ρ : ℕ → ℝ} (hρ₀ : �
       simp [hx, hn, this]
     · rw [ite_eq_right hx, ite_eq_right hn, ite_eq_right hx, one_mul]
       exact hP _ (by have := (hband x).2 (not_lt.1 hn); omega)
-  calc ‖∏ x : Fin (n + m), c x‖ ≤ ∏ x : Fin (n + m), ‖c x‖ := TauCeti.norm_prod_le_prod_norm _ _
+  calc ‖∏ x : Fin (n + m), c x‖ ≤ ∏ x : Fin (n + m), ‖c x‖ := Finset.norm_prod_le _ _
     _ ≤ ∏ x : Fin (n + m), (w x * ∏ i ∈ range ((x : ℕ) - σ x), ρ i) :=
         prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun x _ ↦ hc x
     _ = (∏ x : Fin (n + m), w x) * ∏ x : Fin (n + m), ∏ i ∈ range ((x : ℕ) - σ x), ρ i :=
