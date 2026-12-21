@@ -38,7 +38,11 @@ For `0 < α < 1` the Stieltjes transform of `t ^ (-α)` is
 `∫₀^∞ t ^ (-α) (t + z)⁻¹ dt = π / sin (π α) * z ^ (-α)` for every `z` in the slit plane
 (`Complex.integral_cpow_neg_mul_inv_add`). For positive real `z` this is Euler's integral
 `B(1 - α, α) = π / sin (π α)` after scaling; both sides are holomorphic in `z` on the slit plane,
-so the identity theorem extends it there.
+so the identity theorem extends it there. At the points `x⁻¹`, `x > 0`, the same transform with a
+complex exponent `0 < re s < 1`, written
+`∫₀^∞ t ^ (-s) x / (1 + t x) dt = π / sin (π s) * x ^ s`, is the shifted beta integral with
+parameters `1 - s` and `s` (`Complex.integral_cpow_neg_mul_div_one_add_mul`). It is the scalar case
+of Balakrishnan's integral for the complex powers of a positive operator.
 
 ## Main results
 
@@ -52,6 +56,8 @@ so the identity theorem extends it there.
   `t ^ (u y - 1) * (1 - t) ^ (v y - 1) * g y` when `Re (u y) = u₀ > 0`, `Re (v y) = v₀ > 0`,
   and `g` is integrable on `ℝ`.
 * `Complex.integral_cpow_neg_mul_inv_add`: the Stieltjes transform of `t ^ (-α)` on the slit plane.
+* `Complex.integral_cpow_neg_mul_div_one_add_mul`: for `0 < re s < 1` and `x ≥ 0`,
+  `∫₀^∞ t ^ (-s) x / (1 + t x) dt = π / sin (π s) * x ^ s`.
 * `Complex.integral_pow_mul_one_sub_pow`: Euler's beta integral at natural exponents,
   `∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`.
 
@@ -279,6 +285,57 @@ theorem integral_cpow_neg_mul_inv_add (hα₀ : 0 < α) (hα₁ : α < 1) {z : �
     (fun x hx ↦ hreal hx) hz
 
 end Stieltjes
+
+/-! ### The Mellin transform of `x / (1 + t x)` at a complex exponent -/
+
+section FractionalLinear
+
+variable {s : ℂ}
+
+/-- For `x > 0` and `t ≥ 0`, the shifted beta kernel with parameters `1 - s` and `s` at the shift
+`x⁻¹` is `t ^ (-s) x / (1 + t x)`. -/
+private theorem cpow_sub_one_mul_inv_add_cpow_eq {x t : ℝ} (hx : 0 < x) (ht : 0 ≤ t) :
+    (t : ℂ) ^ (1 - s - 1) * ((x⁻¹ + t : ℝ) : ℂ) ^ (-(1 - s + s)) =
+      (t : ℂ) ^ (-s) * (x / (1 + t * x)) := by
+  have : (1 + t * x : ℂ) ≠ 0 := by exact_mod_cast (by positivity : (0 : ℝ) < 1 + t * x).ne'
+  rw [sub_sub_cancel_left, sub_add_cancel, cpow_neg_one]
+  push_cast
+  field_simp
+
+/-- For `0 < re s < 1` and `x ≥ 0`, `t ↦ t ^ (-s) x / (1 + t x)` is integrable on the positive
+half-line. -/
+theorem integrableOn_cpow_neg_mul_div_one_add_mul (hs : 0 < s.re) (hs1 : s.re < 1) {x : ℝ}
+    (hx : 0 ≤ x) : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (-s) * (x / (1 + t * x))) (Ioi 0) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  exact (integrableOn_cpow_mul_add_cpow (a := 1 - s) (b := s) (by simpa using hs1) hs
+    (inv_pos.2 hx)).congr_fun (fun t (ht : 0 < t) ↦ cpow_sub_one_mul_inv_add_cpow_eq hx ht.le)
+    measurableSet_Ioi
+
+/-- **The Mellin transform of `x / (1 + t x)` in `t`, at a complex exponent.** For
+`0 < re s < 1` and `x ≥ 0`,
+`∫₀^∞ t ^ (-s) x / (1 + t x) dt = π / sin (π s) * x ^ s`. This is the shifted beta integral
+`Complex.integral_cpow_mul_add_cpow` with parameters `1 - s` and `s`, since
+`x / (1 + t x) = (x⁻¹ + t)⁻¹`, together with the reflection formula `Γ(s) Γ(1 - s) = π / sin (π s)`.
+Both sides vanish at `x = 0`. -/
+theorem integral_cpow_neg_mul_div_one_add_mul (hs : 0 < s.re) (hs1 : s.re < 1) {x : ℝ}
+    (hx : 0 ≤ x) :
+    ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (-s) * (x / (1 + t * x)) =
+      Real.pi / sin (Real.pi * s) * (x : ℂ) ^ s := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp [zero_cpow (ne_of_apply_ne re hs.ne')]
+  -- The beta factor `Γ(1 - s) Γ(s) / Γ(1)` is `π / sin (π s)` by the reflection formula.
+  have hbeta : Gamma (1 - s) * Gamma s / Gamma (1 - s + s) = Real.pi / sin (Real.pi * s) := by
+    rw [sub_add_cancel, Gamma_one, div_one, mul_comm, Gamma_mul_Gamma_one_sub]
+  -- The power of the shift `x⁻¹` is `(x⁻¹) ^ (-s) = x ^ s`, since `x > 0` is off the cut.
+  have hshift : ((x⁻¹ : ℝ) : ℂ) ^ (-s) = (x : ℂ) ^ s := by
+    rw [ofReal_inv, inv_cpow _ _ (by simp [arg_ofReal_of_nonneg hx.le, Real.pi_ne_zero.symm]),
+      cpow_neg, inv_inv]
+  rw [← setIntegral_congr_fun measurableSet_Ioi
+    (fun t (ht : 0 < t) ↦ cpow_sub_one_mul_inv_add_cpow_eq hx ht.le),
+    integral_cpow_mul_add_cpow (by simpa using hs1) hs (inv_pos.2 hx), hbeta, hshift]
+
+end FractionalLinear
 
 /-- Euler's beta integral at natural exponents:
 `∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`. -/
