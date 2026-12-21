@@ -50,10 +50,10 @@ possible oriented tangent planes of special Lagrangian submanifolds of phase `θ
 * `TauCeti.unitaryToOrientedLagrangian n`: the map `A ↦ A ℝⁿ` from `U(n)` to the oriented
   Lagrangian planes, and `TauCeti.specialUnitaryToOrientedLagrangian n` its restriction to
   `SU(n)`, onto the planes of phase one.
-* `TauCeti.unitaryQuotientHomeomorph n`: the homeomorphism `[A] ↦ A ℝⁿ` from `U(n)/SO(n)` onto
-  the oriented Lagrangian Grassmannian.
-* `TauCeti.specialUnitaryQuotientHomeomorph n`: the homeomorphism from `SU(n)/SO(n)` onto the
-  oriented Lagrangian planes of phase one.
+* `TauCeti.unitaryQuotientHomeomorphOrientedLagrangian n`: the homeomorphism `[A] ↦ A ℝⁿ` from
+  `U(n)/SO(n)` onto the oriented Lagrangian Grassmannian.
+* `TauCeti.specialUnitaryQuotientHomeomorphOrientedLagrangian n`: the homeomorphism from
+  `SU(n)/SO(n)` onto the oriented Lagrangian planes of phase one.
 
 ## Main results
 
@@ -368,7 +368,7 @@ matrix goes to the oriented Lagrangian plane `A ℝⁿ` spanned by its columns, 
 homeomorphism from the orbit space of `U(n)` under right multiplication by `SO(n)`. Under it the
 phase of the plane of `A SO(n)` is `det A`
 (`TauCeti.coe_lagrangianPhase_unitaryToOrientedLagrangian`). -/
-def unitaryQuotientHomeomorph [NeZero n] :
+def unitaryQuotientHomeomorphOrientedLagrangian [NeZero n] :
     Matrix.unitaryGroup (Fin n) ℂ ⧸
         (Matrix.specialOrthogonalGroup.toUnitaryGroup (n := Fin n)).range ≃ₜ
       orientedLagrangianGrassmannian n :=
@@ -377,17 +377,18 @@ def unitaryQuotientHomeomorph [NeZero n] :
 
 /-- The coset `A SO(n)` corresponds to the oriented Lagrangian plane `A ℝⁿ`. -/
 @[simp]
-theorem unitaryQuotientHomeomorph_mk [NeZero n] (A : Matrix.unitaryGroup (Fin n) ℂ) :
-    unitaryQuotientHomeomorph n (A : Matrix.unitaryGroup (Fin n) ℂ ⧸
+theorem unitaryQuotientHomeomorphOrientedLagrangian_mk [NeZero n]
+    (A : Matrix.unitaryGroup (Fin n) ℂ) :
+    unitaryQuotientHomeomorphOrientedLagrangian n (A : Matrix.unitaryGroup (Fin n) ℂ ⧸
         (Matrix.specialOrthogonalGroup.toUnitaryGroup (n := Fin n)).range) =
       unitaryToOrientedLagrangian n A :=
   isQuotientMap_unitaryToOrientedLagrangian.quotientGroupHomeomorph_mk _ A
 
 /-- The oriented Lagrangian plane `A ℝⁿ` corresponds to the coset `A SO(n)`. -/
 @[simp]
-theorem unitaryQuotientHomeomorph_symm_unitaryToOrientedLagrangian [NeZero n]
+theorem unitaryQuotientHomeomorphOrientedLagrangian_symm_unitaryToOrientedLagrangian [NeZero n]
     (A : Matrix.unitaryGroup (Fin n) ℂ) :
-    (unitaryQuotientHomeomorph n).symm (unitaryToOrientedLagrangian n A) =
+    (unitaryQuotientHomeomorphOrientedLagrangian n).symm (unitaryToOrientedLagrangian n A) =
       (A : Matrix.unitaryGroup (Fin n) ℂ ⧸
         (Matrix.specialOrthogonalGroup.toUnitaryGroup (n := Fin n)).range) :=
   isQuotientMap_unitaryToOrientedLagrangian.quotientGroupHomeomorph_symm_apply _ A
@@ -448,7 +449,7 @@ variable (n) in
 /-- **The oriented Lagrangian planes of phase one form `SU(n)/SO(n)`**: the coset `A SO(n)` of a
 special unitary matrix goes to the plane `A ℝⁿ`, and this is a homeomorphism from the orbit space
 of `SU(n)` under right multiplication by `SO(n)` onto the fibre of the phase over `1`. -/
-def specialUnitaryQuotientHomeomorph [NeZero n] :
+def specialUnitaryQuotientHomeomorphOrientedLagrangian [NeZero n] :
     Matrix.specialUnitaryGroup (Fin n) ℂ ⧸
         (Matrix.specialOrthogonalGroup.toSpecialUnitaryGroup (n := Fin n)).range ≃ₜ
       {p : orientedLagrangianGrassmannian n // lagrangianPhase p = 1} :=
@@ -457,18 +458,19 @@ def specialUnitaryQuotientHomeomorph [NeZero n] :
 
 /-- The coset `A SO(n)` of a special unitary matrix corresponds to the plane `A ℝⁿ`. -/
 @[simp]
-theorem specialUnitaryQuotientHomeomorph_mk [NeZero n]
+theorem specialUnitaryQuotientHomeomorphOrientedLagrangian_mk [NeZero n]
     (A : Matrix.specialUnitaryGroup (Fin n) ℂ) :
-    specialUnitaryQuotientHomeomorph n (A : Matrix.specialUnitaryGroup (Fin n) ℂ ⧸
+    specialUnitaryQuotientHomeomorphOrientedLagrangian n (A : Matrix.specialUnitaryGroup (Fin n) ℂ ⧸
         (Matrix.specialOrthogonalGroup.toSpecialUnitaryGroup (n := Fin n)).range) =
       specialUnitaryToOrientedLagrangian n A :=
   isQuotientMap_specialUnitaryToOrientedLagrangian.quotientGroupHomeomorph_mk _ A
 
 /-- The plane `A ℝⁿ` of phase one corresponds to the coset `A SO(n)`. -/
 @[simp]
-theorem specialUnitaryQuotientHomeomorph_symm_specialUnitaryToOrientedLagrangian [NeZero n]
-    (A : Matrix.specialUnitaryGroup (Fin n) ℂ) :
-    (specialUnitaryQuotientHomeomorph n).symm (specialUnitaryToOrientedLagrangian n A) =
+theorem specialUnitaryQuotientHomeomorphOrientedLagrangian_symm_specialUnitaryToOrientedLagrangian
+    [NeZero n] (A : Matrix.specialUnitaryGroup (Fin n) ℂ) :
+    (specialUnitaryQuotientHomeomorphOrientedLagrangian n).symm
+        (specialUnitaryToOrientedLagrangian n A) =
       (A : Matrix.specialUnitaryGroup (Fin n) ℂ ⧸
         (Matrix.specialOrthogonalGroup.toSpecialUnitaryGroup (n := Fin n)).range) :=
   isQuotientMap_specialUnitaryToOrientedLagrangian.quotientGroupHomeomorph_symm_apply _ A
