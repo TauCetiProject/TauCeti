@@ -32,11 +32,16 @@ factor is the Hilbert space `TauCeti.LpSection`: there is `C > 0` such that
 for `x = ∑ₐ uₐ ⊗ [vₐ]` and `y = ∑ₐ [uₐ] ⊗ vₐ`
 (`TauCeti.exists_pos_forall_norm_sectionChartReading_one_sq_le_and_le_of_forall_apply_eq_tmul`).
 
-The intersection of these partial Sobolev spaces is the domain of an external product
-`D_P ⊗ 1 + Γ ⊗ D_Q` of first-order elliptic operators, and their norms are equivalent to its graph
-norm (`exists_pos_forall_norm_sq_add_norm_sq_le_and_le_gradedTensorSum_hermitianDilation` in the
-namespace `TauCeti.IsSectionClassicalElliptic`), so the comparison is the step from that graph
-norm to the chart norm of `H¹(M × N)` on finite sums of products of smooth sections.
+These spaces are algebraic tensor products for one pair of bundles. For an external product
+`D = D_P ⊗ 1 + Γ ⊗ D_Q` of elliptic operators of orders `m` and `m₂`, the domain of `D` is the
+intersection of the completed tensor products `(H^m(M; E) ⊕ H^m(M; F)) ⊗̂ (L²(E₂) ⊕ L²(F₂))` and
+`(L²(E) ⊕ L²(F)) ⊗̂ (H^{m₂}(N; E₂) ⊕ H^{m₂}(N; F₂))`, whose norm is equivalent to the graph norm
+of `D` (`exists_pos_forall_norm_sq_add_norm_sq_le_and_le_gradedTensorSum_hermitianDilation` in the
+namespace `TauCeti.IsSectionClassicalElliptic`). For `m = m₂ = 1` and bundles `V` and `W` among
+`E`, `F` and `E₂`, `F₂`, the completions of the spaces of this file are summands of these partial
+Sobolev spaces, and the comparison here is the ingredient, summand by summand, for bounding the
+chart norm of `H¹(M × N)` by that graph norm on finite sums of products of smooth sections; the
+splitting into the summands `V ⊠ W` and the passage to the completions are not made here.
 
 The identity `‖w‖²_{H¹} + ‖w‖²_{L²} = ‖x'‖² + ‖y'‖²` of
 `TauCeti.norm_sectionChartReading_one_sq_add_norm_zero_sq_of_forall_apply_eq_tmul` holds for the
