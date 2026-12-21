@@ -187,11 +187,10 @@ theorem exists_setIntegral_inv_mulChar_subring_mul_addChar_eq [IsLocalHom π]
       ∀ g : F → ℂ, (∀ x : O, g x = (χ x)⁻¹) → ∀ t : F,
         ∫ x in (O : Set F), g x * ψ (t * x) ∂μ =
           if h : (ϖ : F) * t ∈ O then γ * χ ⟨_, h⟩ else 0 := by
-  -- On `O`, `η ∘ π` is `χ⁻¹`: both vanish off the units, as `π` is a local homomorphism.
+  -- On `O`, `η ∘ π` is `χ⁻¹`, as two characters of `O` that agree on the units.
   have hηπ (x : O) : η (π x) = (χ x)⁻¹ := by
-    by_cases hx : IsUnit x
-    · rw [hχ x hx, MulChar.inv_apply_eq_inv']
-    · rw [η.map_nonunit (mt (isUnit_of_map_unit π x) hx), χ.map_nonunit hx, inv_zero]
+    rw [← MulChar.inv_apply_eq_inv', ← η.compLocalHom_apply π,
+      MulChar.ext (χ := η.compLocalHom π) (χ' := χ⁻¹) (fun u ↦ hχ u u.isUnit)]
   obtain ⟨γ, hγ, hint⟩ := exists_setIntegral_mul_addChar_eq (μ := μ) hO hμO hϖ hπ hker hη hψ
   refine ⟨γ, hγ, fun g hg t ↦ ?_⟩
   rw [hint g (fun x ↦ by rw [hg, hηπ]) t]
