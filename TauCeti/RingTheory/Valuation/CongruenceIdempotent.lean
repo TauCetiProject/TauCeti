@@ -28,7 +28,7 @@ idempotent in `𝕋`.
 
 ## Main results
 
-* `TauCeti.Valuation.exists_indicator_of_forall_mem_subalgebra`: existence of the congruence-class
+* `Valuation.exists_indicator_of_forall_mem_subalgebra`: existence of the congruence-class
   indicator idempotent in `𝕋`.
 
 ## Provenance
@@ -43,7 +43,7 @@ polynomial coefficients of Galois representations to an arbitrary field valuatio
 
 public section
 
-namespace TauCeti.Valuation
+namespace Valuation
 
 /-- **Congruence-class indicator idempotent.** Let `v : Valuation K Γ₀` be a valuation on a field
 `K`, let `X` be a finite type, and let `𝕋 : Subalgebra v.integer (X → K)`. Given a family
@@ -110,4 +110,4 @@ theorem exists_indicator_of_forall_mem_subalgebra
   · simp [hA_one x hx]
   · simp [hA_zero x hx]
 
-end TauCeti.Valuation
+end Valuation
