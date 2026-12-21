@@ -23,9 +23,9 @@ with coefficients in `𝓕` to that of `-f_i` with coefficients in `g^* 𝓕`, s
 continuation chain system along the identity of `M` or of `M'` gives, read backwards, the
 continuation map `Ψ` (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom`) for a
 change of Morse function. This file shows that Umkehr maps commute with continuation maps on the
-source and on the target in DG Morse homology, under the degree-zero conditions below and as soon
-as some continuation chain system `T''` along `φ` from `S₀` to `S₃` exists. This file does not
-show that continuation maps are isomorphisms in homology.
+source and on the target in DG Morse homology, under the Brown-model and degree-zero conditions
+below and as soon as some continuation chain system `T''` along `φ` from `S₀` to `S₃` exists. This
+file does not show that continuation maps are isomorphisms in homology.
 
 For continuation chain systems `T`, `T'` and `T''` along `φ` from `S₀` to `S₂`, from `S₁` to
 `S₃` and from `S₀` to `S₃`, and `C`, `C'` along the identities from `S₀` to `S₁` and from `S₂` to
@@ -38,12 +38,16 @@ For continuation chain systems `T`, `T'` and `T''` along `φ` from `S₀` to `S�
 * hence the square `Ψ_{C'} ≫ φ_!^T = φ_!^{T'} ≫ Ψ_C⟦n' - n⟧` commutes, as soon as some
   continuation chain system `T''` along `φ` from `S₀` to `S₃` exists.
 
-These hold over any coefficient ring under the degree-zero conditions on the chains at the minima
+These hold over any coefficient ring when the DG Morse complexes of `f₀`, `f₁`, `f₂` and `f₃`
+with coefficients in the loop chains are Brown models
+(`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`), through cell chain systems `Γ₀`, `Γ₁`, `Γ₂`
+and `Γ₃` on the Latour cells, and under the degree-zero conditions on the chains at the minima
 taken by the composition law of Umkehr maps (in the namespace
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`,
-`homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq`). Over a ring whose only unit is `1`,
-such as `ZMod 2`, they hold when `φ` and the identities of `M` and `M'` are Morse–Smale maps for
-the respective pseudo-gradients (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`) and the chain
+`homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq`). The Brown-model conditions are
+hypotheses over every ring. Over a ring whose only unit is `1`, such as `ZMod 2`, the degree-zero
+conditions hold when `φ` and the identities of `M` and `M'` are Morse–Smale maps for the
+respective pseudo-gradients (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`) and the chain
 systems represent fundamental classes (in the namespace
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`,
 `augment_chain_eq_sum_augment_mul_of_isRepresenting`); over `ℤ` they are a compatibility of the
