@@ -30,8 +30,9 @@ remainder on test functions, in the two weighted `L^q` norms that define `L_u`:
 `‖σ^{1/2} (N(ξ₁) - N(ξ₂))‖_{L^q} + ‖σ P (N(ξ₁) - N(ξ₂))‖_{L^q} ≤ (L' / 2) (‖ξ₁‖_{W_u} + ‖ξ₂‖_{W_u}) ‖ξ₁ - ξ₂‖_{W_u}`
 
 for the test functions `ξ₁, ξ₂` in a ball of `W_u`, which form a dense subset of that ball. When
-`N s 0 = 0`, the remainder `s ↦ N s (ξ s)` of such a test function is an element of `L_u`, and the
-estimate is a quadratic estimate for the remainder as a map from these test functions into `L_u`.
+`N s 0 = 0`, `q < ∞` and `E` is complete, the remainder `s ↦ N s (ξ s)` of such a test function is
+an element of `L_u`, and the estimate is a quadratic estimate for the remainder as a map from these
+test functions into `L_u`.
 This file does not extend `N` to a map on the whole ball of `W_u`, as a quadratic correction
 argument (`TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Basic`) requires; the estimate here
 is the analytic input for that extension.
@@ -64,11 +65,11 @@ term supplies the missing factor `σ^{1/2}`: `W_u` controls `σ^{1/2} ξ` unifor
   (`TauCeti.DegenerateEndWeight.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_remainder_sub_le`),
   by the quadratic mean value inequality
   (`Convex.norm_image_sub_sub_le_of_norm_fderiv_sub_le`).
-* **The remainder in `L_u`.** If moreover `N s 0 = 0` and `E` is complete, the quadratic estimate
-  against `0` puts `σ^{1/2} N(ξ)` and `σ P N(ξ)` in `L^q`
+* **The remainder in `L_u`.** If moreover `N s 0 = 0`, the quadratic estimate against `0` puts
+  `σ^{1/2} N(ξ)` and `σ P N(ξ)` in `L^q`
   (`TauCeti.DegenerateEndWeight.memLp_sqrt_weight_smul_apply`,
-  `TauCeti.DegenerateEndWeight.memLp_weight_smul_proj_apply`), so `N(ξ)` is an element of `L_u`
-  (`TauCeti.DegenerateEndWeight.ofMemLp`), and
+  `TauCeti.DegenerateEndWeight.memLp_weight_smul_proj_apply`). So for `q < ∞` and `E` complete,
+  `N(ξ)` is an element of `L_u` (`TauCeti.DegenerateEndWeight.ofMemLp`), and
   `‖N(ξ₁) - N(ξ₂)‖_{L_u} ≤ (L' / 2) (‖ξ₁‖_{W_u} + ‖ξ₂‖_{W_u}) ‖ξ₁ - ξ₂‖_{W_u}`
   (`TauCeti.DegenerateEndWeight.norm_ofMemLp_apply_sub_ofMemLp_apply_le`).
 
@@ -220,9 +221,7 @@ theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_le {σ₀ M K : �
     w.contDiff_sqrt_weight.continuous.aestronglyMeasurable
   have hm₁ : AEStronglyMeasurable (fun s ↦ √(w.weight s) • g s) volume := hsq.smul hg
   have hm₂ : AEStronglyMeasurable (fun s ↦ w.weight s • w.proj s (g s)) volume :=
-    w.contDiff_weight.continuous.aestronglyMeasurable.smul <| by
-      simpa using (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).aestronglyMeasurable_comp₂
-        w.contDiff_proj.continuous.aestronglyMeasurable hg
+    w.aestronglyMeasurable_weight_smul_proj hg
   have hη := w.eLpNorm_sqrt_weight_smul_le q η
   have hc₁ : 0 ≤ K * (√σ₀)⁻¹ * (W₁ + W₂) := by positivity
   have hc₂ : 0 ≤ K * M * (W₁ + W₂) := by positivity
@@ -373,7 +372,7 @@ private theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_apply_ne_t
   simp only [FunLike.coe_zero, Pi.zero_apply, hN0, sub_zero] at h
   exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top h
 
-/-- **The transverse component of the remainder lies in `L^q`.** Under the hypotheses of
+/-- **The remainder weighted by `σ^{1/2}` lies in `L^q`.** Under the hypotheses of
 `TauCeti.DegenerateEndWeight.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_sub_le`, if
 moreover `N s 0 = 0`, then `σ^{1/2} N(ξ)` lies in `L^q` for every test function `ξ` in the ball of
 radius `σ₀^{1/2} r` of `W_u`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.CenterEquation.WeightedSpace
 import TauCeti.Analysis.Distribution.TestFunction.Lp
+import TauCeti.MeasureTheory.Function.Lp.BoundedFactor
 import TauCeti.MeasureTheory.Function.Lp.Exhaustion
 
 /-!
@@ -24,12 +25,14 @@ supported. This file shows that, for `q < ∞` and `E` complete, `L_u` is the wh
 every section `η` with `σ^{1/2} η` and `σ P η` in `L^q` defines an element of `L_u`
 (`TauCeti.DegenerateEndWeight.mem_weightedLp_of_ae_eq`,
 `TauCeti.DegenerateEndWeight.ofMemLp`), whose norm is the weighted expression above
-(`TauCeti.DegenerateEndWeight.norm_ofMemLp`).
+(`TauCeti.DegenerateEndWeight.norm_ofMemLp`), and every element of `L_u` arises this way
+(`TauCeti.DegenerateEndWeight.exists_eq_ofMemLp`).
 
 The proof approximates in two steps. A section vanishing outside a compact interval `[-a, a]` lies
 in `L^q`, since `σ^{-1/2}` is bounded there, so test functions supported in `(-a - 1, a + 1)`
 approximate it in `L^q` (`TestFunction.exists_seq_tendsto_eLpNorm_sub`); since `σ^{1/2}`
-and `σ P` are bounded on `[-a - 1, a + 1]`, they approximate it in `L_u` too. A general section is
+and `σ P` are bounded on `[-a - 1, a + 1]`, they approximate it in `L_u` too
+(`MeasureTheory.eLpNorm_apply_sub_apply_le_mul_eLpNorm_restrict`). A general section is
 the `L_u`-limit of its truncations to `[-n, n]`
 (`TauCeti.tendsto_eLpNorm_indicator_closedBall_sub`).
 
@@ -42,6 +45,12 @@ the `L_u`-limit of its truncations to `[-n, n]`
 
 * `TauCeti.DegenerateEndWeight.mem_weightedLp_of_ae_eq`: a pair of classes of the weighted
   components of a section lies in `L_u`.
+* `TauCeti.DegenerateEndWeight.exists_eq_ofMemLp`: conversely, every element of `L_u` is
+  `TauCeti.DegenerateEndWeight.ofMemLp` of a section.
+* `TauCeti.DegenerateEndWeight.ofMemLp_congr_ae`, `TauCeti.DegenerateEndWeight.ofMemLp_zero`,
+  `TauCeti.DegenerateEndWeight.ofMemLp_add`, `TauCeti.DegenerateEndWeight.ofMemLp_sub`,
+  `TauCeti.DegenerateEndWeight.ofMemLp_smul`: `ofMemLp` only depends on the almost everywhere
+  class of the section, and is linear.
 * `TauCeti.DegenerateEndWeight.norm_ofMemLp`, `TauCeti.DegenerateEndWeight.norm_ofMemLp_sub`: the
   norm of `L_u` on such sections and their differences.
 * `TauCeti.DegenerateEndWeight.ofMemLp_eq_toWeightedLp`: on test functions, `ofMemLp` is the
@@ -69,13 +78,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (w : DegenerateE
 
 /-- The test functions on the line. -/
 local notation:max "𝓓ℝ" => 𝓓((⊤ : Opens ℝ), E)
-
-omit [NormedSpace ℝ E] in
-/-- The distance in `L^q` between two classes is the `L^q` norm of the difference of any of their
-representatives. -/
-private theorem norm_Lp_sub_of_ae_eq {f g : Lp E q (volume : Measure ℝ)} {F G : ℝ → E}
-    (hf : f =ᵐ[volume] F) (hg : g =ᵐ[volume] G) : ‖f - g‖ = (eLpNorm (F - G) q volume).toReal := by
-  rw [← dist_eq_norm, Lp.dist_def, eLpNorm_congr_ae (hf.sub hg)]
 
 /-- The section `σ P η` is almost everywhere strongly measurable when `η` is. -/
 theorem aestronglyMeasurable_weight_smul_proj {η : ℝ → E}
@@ -112,28 +114,6 @@ private theorem memLp_of_sqrt_weight_smul {η : ℝ → E} {a : ℝ} (hηa : ∀
   · rw [hηa s hs, norm_zero]
     positivity
 
-omit [Fact (1 ≤ q)] in
-/-- Multiplication by a continuous family of operators `T` is bounded on the sections that differ
-only on a bounded interval `(a, b)`: the `L^q` norm of `T f - T g` is at most a constant times the
-`L^q((a, b))` norm of `f - g`. -/
-private theorem exists_eLpNorm_apply_sub_apply_le {T : ℝ → E →L[ℝ] E} (hT : Continuous T)
-    (a b : ℝ) : ∃ C : ℝ, ∀ f g : ℝ → E, AEStronglyMeasurable f volume →
-      AEStronglyMeasurable g volume → (∀ s ∉ Ioo a b, f s = g s) →
-      eLpNorm (fun s ↦ T s (f s) - T s (g s)) q volume ≤
-        ENNReal.ofReal C * eLpNorm (f - g) q (volume.restrict (Ioo a b)) := by
-  obtain ⟨C, hC⟩ := (isCompact_Icc (a := a) (b := b)).exists_bound_of_continuousOn hT.continuousOn
-  refine ⟨C, fun f g hf hg hfg ↦ ?_⟩
-  have hm : AEStronglyMeasurable (fun s ↦ T s (f s) - T s (g s)) volume := by
-    simpa using (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).aestronglyMeasurable_comp₂
-      hT.aestronglyMeasurable (hf.sub hg)
-  rw [← eLpNorm_restrict_eq_of_support_subset hm fun s hs ↦ by_contra fun h ↦ hs (by
-    simp [hfg s h])]
-  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul hm.restrict
-    ((ae_restrict_mem measurableSet_Ioo).mono fun s hs ↦ ?_) q
-  rw [← map_sub]
-  exact ((T s).le_opNorm _).trans
-    (mul_le_mul_of_nonneg_right (hC s (Ioo_subset_Icc_self hs)) (norm_nonneg _))
-
 /-- **Sections of bounded support.** If `η` vanishes outside `[-a, a]`, the pair of classes of its
 weighted components `σ^{1/2} η` and `σ P η` lies in `L_u`: test functions supported in
 `(-a - 1, a + 1)` approximate `η` in `L^q`, and the weights are bounded on `[-a - 1, a + 1]`. -/
@@ -148,24 +128,31 @@ private theorem mem_weightedLp_of_ae_eq_of_eq_zero [CompleteSpace E] (hq : q ≠
   set Ω : Opens ℝ := ⟨Ioo (-a - 1) (a + 1), isOpen_Ioo⟩
   obtain ⟨φ, hφ⟩ := TestFunction.exists_seq_tendsto_eLpNorm_sub (n := ⊤) (Ω := Ω)
     (μ := (volume : Measure ℝ)) hq (MemLp.restrict _ hη)
-  let ψ : ℕ → 𝓓ℝ := fun k ↦ ⟨φ k, (φ k).contDiff, (φ k).hasCompactSupport, by simp⟩
+  let ψ : ℕ → 𝓓ℝ := fun k ↦ TestFunction.monoCLM ℝ (φ k)
+  have hψ (k : ℕ) : ⇑(ψ k) = φ k := by simp [ψ, TestFunction.monoCLM_apply]
   have hφη (k : ℕ) (s : ℝ) (hs : s ∉ Ioo (-a - 1) (a + 1)) : φ k s = η s := by
     rw [image_eq_zero_of_notMem_tsupport fun h ↦ hs ((φ k).tsupport_subset h),
       hηa s fun h ↦ hs (Icc_subset_Ioo (by linarith) (by linarith) h)]
-  -- the errors of the weighted components are controlled by the error in `L^q(Ω)`
-  obtain ⟨C₀, hC₀⟩ := exists_eLpNorm_apply_sub_apply_le q
-    (w.contDiff_sqrt_weight.continuous.smul continuous_const (g := fun _ ↦
-      ContinuousLinearMap.id ℝ E)) (-a - 1) (a + 1)
-  obtain ⟨C₁, hC₁⟩ := exists_eLpNorm_apply_sub_apply_le q
-    (w.contDiff_weight.continuous.smul w.contDiff_proj.continuous) (-a - 1) (a + 1)
+  -- the weights are bounded on `[-a - 1, a + 1]`, so the error in `L^q(Ω)` controls `L_u`
+  have hb {T : ℝ → E →L[ℝ] E} (hT : Continuous T) : ∃ C : ℝ, ∀ k,
+      eLpNorm (fun s ↦ T s (φ k s) - T s (η s)) q volume ≤
+        ENNReal.ofReal C * eLpNorm (⇑(φ k) - η) q (volume.restrict Ω) := by
+    obtain ⟨C, hC⟩ := (isCompact_Icc (a := -a - 1) (b := a + 1)).exists_bound_of_continuousOn
+      hT.continuousOn
+    exact ⟨C, fun k ↦ eLpNorm_apply_sub_apply_le_mul_eLpNorm_restrict hT.aestronglyMeasurable
+      (φ k).continuous.aestronglyMeasurable hη.aestronglyMeasurable (hφη k)
+      fun s hs ↦ hC s (Ioo_subset_Icc_self hs)⟩
+  obtain ⟨C₀, hC₀⟩ := hb (T := fun s ↦ √(w.weight s) • ContinuousLinearMap.id ℝ E)
+    (w.contDiff_sqrt_weight.continuous.smul continuous_const)
+  obtain ⟨C₁, hC₁⟩ := hb (T := fun s ↦ w.weight s • w.proj s)
+    (w.contDiff_weight.continuous.smul w.contDiff_proj.continuous)
   have hlim (C : ℝ) : Tendsto (fun k ↦ (ENNReal.ofReal C *
       eLpNorm (⇑(φ k) - η) q (volume.restrict Ω)).toReal) atTop (𝓝 0) := by
     have h := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal C) hφ (Or.inr ENNReal.ofReal_ne_top)
     rw [mul_zero] at h
     exact (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h
   -- the embeddings of the test functions converge to `x`
-  rw [mem_weightedLp_iff]
-  refine mem_closure_of_tendsto (b := (atTop : Filter ℕ))
+  refine (w.mem_weightedLp_iff q).2 <| mem_closure_of_tendsto (b := (atTop : Filter ℕ))
     (f := fun k ↦ w.weightedLpEmbedding q (ψ k)) ?_ (Eventually.of_forall fun k ↦ mem_range_self _)
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (g := fun k ↦
@@ -176,15 +163,14 @@ private theorem mem_weightedLp_of_ae_eq_of_eq_zero [CompleteSpace E] (hq : q ≠
     weightedLpEmbedding_apply_zero, weightedLpEmbedding_apply_one,
     TestFunction.norm_ambientToLp_sub_of_ae_eq (.of_eq (w.coe_sqrtWeightSMul (ψ k))) h₀,
     TestFunction.norm_ambientToLp_sub_of_ae_eq (.of_eq (funext fun s ↦ by
-      rw [weightSMul_apply, projApply_apply])) h₁]
+      rw [weightSMul_apply, projApply_apply])) h₁, hψ]
   have hfin : eLpNorm (⇑(φ k) - η) q (volume.restrict Ω) ≠ ⊤ :=
     ((((φ k).continuous.memLp_of_hasCompactSupport (φ k).hasCompactSupport).restrict _).sub
       (MemLp.restrict _ hη)).eLpNorm_ne_top
-  have hφm := (φ k).continuous.aestronglyMeasurable (μ := volume)
   refine add_le_add (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) ?_)
     (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) ?_)
-  · simpa [ψ, Ω, Pi.sub_def] using hC₀ _ _ hφm hη.aestronglyMeasurable (hφη k)
-  · simpa [ψ, Ω, Pi.sub_def] using hC₁ _ _ hφm hη.aestronglyMeasurable (hφη k)
+  · simpa only [Pi.sub_def, smul_apply, ContinuousLinearMap.id_apply] using hC₀ k
+  · simpa only [Pi.sub_def, smul_apply] using hC₁ k
 
 variable [CompleteSpace E]
 
@@ -220,7 +206,8 @@ theorem mem_weightedLp_of_ae_eq (hq : q ≠ ⊤) {η : ℝ → E}
   refine ((hto hg₀).add (hto hg₁)).congr' (Eventually.of_forall fun n ↦ ?_) |>.trans_eq (by simp)
   rw [PiLp.norm_eq_of_L1, Fin.sum_univ_two, PiLp.sub_apply, PiLp.sub_apply]
   simp only [y, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  rw [norm_Lp_sub_of_ae_eq q (hm₀ n).coeFn_toLp h₀, norm_Lp_sub_of_ae_eq q (hm₁ n).coeFn_toLp h₁]
+  rw [← dist_eq_norm, Lp.dist_def, eLpNorm_congr_ae ((hm₀ n).coeFn_toLp.sub h₀), ← dist_eq_norm,
+    Lp.dist_def, eLpNorm_congr_ae ((hm₁ n).coeFn_toLp.sub h₁)]
   rfl
 
 /-- **A section of `L_u`.** For `q < ∞` and `E` complete, a section `η` whose weighted components
@@ -262,6 +249,82 @@ theorem norm_ofMemLp (hq : q ≠ ⊤) {η : ℝ → E}
   rw [← Submodule.norm_coe, PiLp.norm_eq_of_L1, Fin.sum_univ_two, ofMemLp_apply_zero,
     ofMemLp_apply_one, Lp.norm_toLp, Lp.norm_toLp]
 
+/-- Sections that agree almost everywhere define the same element of `L_u`. -/
+theorem ofMemLp_congr_ae (hq : q ≠ ⊤) {η η' : ℝ → E}
+    (h₀ : MemLp (fun s ↦ √(w.weight s) • η s) q volume)
+    (h₁ : MemLp (fun s ↦ w.weight s • w.proj s (η s)) q volume)
+    (h₀' : MemLp (fun s ↦ √(w.weight s) • η' s) q volume)
+    (h₁' : MemLp (fun s ↦ w.weight s • w.proj s (η' s)) q volume) (h : η =ᵐ[volume] η') :
+    w.ofMemLp q hq h₀ h₁ = w.ofMemLp q hq h₀' h₁' := by
+  refine Subtype.ext (PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)) <;>
+    simp only [ofMemLp_apply_zero, ofMemLp_apply_one]
+  · exact MemLp.toLp_congr _ _ (h.mono fun s hs ↦ by simp only [hs])
+  · exact MemLp.toLp_congr _ _ (h.mono fun s hs ↦ by simp only [hs])
+
+/-- The zero section is the zero of `L_u`. -/
+@[simp]
+theorem ofMemLp_zero (hq : q ≠ ⊤) (h₀ : MemLp (fun s ↦ √(w.weight s) • (0 : ℝ → E) s) q volume)
+    (h₁ : MemLp (fun s ↦ w.weight s • w.proj s ((0 : ℝ → E) s)) q volume) :
+    w.ofMemLp q hq h₀ h₁ = 0 := by
+  refine Subtype.ext (PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)) <;>
+    simp only [ofMemLp_apply_zero, ofMemLp_apply_one, ZeroMemClass.coe_zero, PiLp.zero_apply]
+  · exact (MemLp.toLp_congr _ MemLp.zero (.of_eq (funext fun s ↦ by simp))).trans
+      (MemLp.toLp_zero _)
+  · exact (MemLp.toLp_congr _ MemLp.zero (.of_eq (funext fun s ↦ by simp))).trans
+      (MemLp.toLp_zero _)
+
+/-- `TauCeti.DegenerateEndWeight.ofMemLp` is additive. -/
+theorem ofMemLp_add (hq : q ≠ ⊤) {η η' : ℝ → E}
+    (h₀ : MemLp (fun s ↦ √(w.weight s) • η s) q volume)
+    (h₁ : MemLp (fun s ↦ w.weight s • w.proj s (η s)) q volume)
+    (h₀' : MemLp (fun s ↦ √(w.weight s) • η' s) q volume)
+    (h₁' : MemLp (fun s ↦ w.weight s • w.proj s (η' s)) q volume) :
+    w.ofMemLp q hq h₀ h₁ + w.ofMemLp q hq h₀' h₁' =
+      w.ofMemLp q hq (η := η + η')
+        ((h₀.add h₀').ae_eq (.of_eq (funext fun s ↦ (smul_add _ _ _).symm)))
+        ((h₁.add h₁').ae_eq (.of_eq (funext fun s ↦ by
+          simp only [Pi.add_apply, map_add, smul_add]))) := by
+  refine Subtype.ext (PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)) <;>
+    simp only [Submodule.coe_add, PiLp.add_apply, ofMemLp_apply_zero, ofMemLp_apply_one]
+  · exact (MemLp.toLp_add _ _).symm.trans (MemLp.toLp_congr _ _ (.of_eq (funext fun s ↦ by
+      simp only [Pi.add_apply, smul_add])))
+  · exact (MemLp.toLp_add _ _).symm.trans (MemLp.toLp_congr _ _ (.of_eq (funext fun s ↦ by
+      simp only [Pi.add_apply, map_add, smul_add])))
+
+/-- `TauCeti.DegenerateEndWeight.ofMemLp` commutes with subtraction. -/
+theorem ofMemLp_sub (hq : q ≠ ⊤) {η η' : ℝ → E}
+    (h₀ : MemLp (fun s ↦ √(w.weight s) • η s) q volume)
+    (h₁ : MemLp (fun s ↦ w.weight s • w.proj s (η s)) q volume)
+    (h₀' : MemLp (fun s ↦ √(w.weight s) • η' s) q volume)
+    (h₁' : MemLp (fun s ↦ w.weight s • w.proj s (η' s)) q volume) :
+    w.ofMemLp q hq h₀ h₁ - w.ofMemLp q hq h₀' h₁' =
+      w.ofMemLp q hq (η := η - η')
+        ((h₀.sub h₀').ae_eq (.of_eq (funext fun s ↦ (smul_sub _ _ _).symm)))
+        ((h₁.sub h₁').ae_eq (.of_eq (funext fun s ↦ by
+          simp only [Pi.sub_apply, map_sub, smul_sub]))) := by
+  refine Subtype.ext (PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)) <;>
+    simp only [Submodule.coe_sub, PiLp.sub_apply, ofMemLp_apply_zero, ofMemLp_apply_one]
+  · exact (MemLp.toLp_sub _ _).symm.trans (MemLp.toLp_congr _ _ (.of_eq (funext fun s ↦ by
+      simp only [Pi.sub_apply, smul_sub])))
+  · exact (MemLp.toLp_sub _ _).symm.trans (MemLp.toLp_congr _ _ (.of_eq (funext fun s ↦ by
+      simp only [Pi.sub_apply, map_sub, smul_sub])))
+
+/-- `TauCeti.DegenerateEndWeight.ofMemLp` commutes with real scalar multiplication. -/
+theorem ofMemLp_smul (hq : q ≠ ⊤) (c : ℝ) {η : ℝ → E}
+    (h₀ : MemLp (fun s ↦ √(w.weight s) • η s) q volume)
+    (h₁ : MemLp (fun s ↦ w.weight s • w.proj s (η s)) q volume) :
+    c • w.ofMemLp q hq h₀ h₁ =
+      w.ofMemLp q hq (η := c • η) ((h₀.const_smul c).ae_eq
+        (.of_eq (funext fun s ↦ smul_comm c _ _)))
+        ((h₁.const_smul c).ae_eq (.of_eq (funext fun s ↦ by
+          simp only [Pi.smul_apply, map_smul, smul_comm c]))) := by
+  refine Subtype.ext (PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)) <;>
+    simp only [Submodule.coe_smul, PiLp.smul_apply, ofMemLp_apply_zero, ofMemLp_apply_one]
+  · exact (MemLp.toLp_const_smul _ _).symm.trans (MemLp.toLp_congr _ _ (.of_eq (funext fun s ↦ by
+      simp only [Pi.smul_apply, smul_comm c])))
+  · exact (MemLp.toLp_const_smul _ _).symm.trans (MemLp.toLp_congr _ _ (.of_eq (funext fun s ↦ by
+      simp only [Pi.smul_apply, map_smul, smul_comm c])))
+
 /-- **The distance between two sections of `L_u`.** The norm of the difference of `η` and `η'` in
 `L_u` is `‖σ^{1/2} (η - η')‖_{L^q} + ‖σ P (η - η')‖_{L^q}`. -/
 theorem norm_ofMemLp_sub (hq : q ≠ ⊤) {η η' : ℝ → E}
@@ -272,11 +335,55 @@ theorem norm_ofMemLp_sub (hq : q ≠ ⊤) {η η' : ℝ → E}
     ‖w.ofMemLp q hq h₀ h₁ - w.ofMemLp q hq h₀' h₁'‖ =
       (eLpNorm (fun s ↦ √(w.weight s) • (η s - η' s)) q volume).toReal +
         (eLpNorm (fun s ↦ w.weight s • w.proj s (η s - η' s)) q volume).toReal := by
-  rw [← Submodule.norm_coe, Submodule.coe_sub, PiLp.norm_eq_of_L1, Fin.sum_univ_two,
-    PiLp.sub_apply, PiLp.sub_apply, ofMemLp_apply_zero, ofMemLp_apply_one, ofMemLp_apply_zero,
-    ofMemLp_apply_one, norm_Lp_sub_of_ae_eq q h₀.coeFn_toLp h₀'.coeFn_toLp,
-    norm_Lp_sub_of_ae_eq q h₁.coeFn_toLp h₁'.coeFn_toLp]
-  congr 3 <;> ext s <;> simp [smul_sub]
+  rw [ofMemLp_sub, norm_ofMemLp]
+  rfl
+
+/-- **Every element of `L_u` is a section.** For `q < ∞` and `E` complete, every element `x` of
+`L_u` is `TauCeti.DegenerateEndWeight.ofMemLp` of a section `η`, the converse of
+`TauCeti.DegenerateEndWeight.mem_weightedLp_of_ae_eq`. Along a subsequence, both components of the
+embedded test functions converging to `x` converge almost everywhere, so `σ P` of the limit
+`η = σ^{-1/2} x₀` of the test functions is `x₁`. -/
+theorem exists_eq_ofMemLp (hq : q ≠ ⊤) (x : w.weightedLp q) :
+    ∃ (η : ℝ → E) (h₀ : MemLp (fun s ↦ √(w.weight s) • η s) q volume)
+      (h₁ : MemLp (fun s ↦ w.weight s • w.proj s (η s)) q volume), x = w.ofMemLp q hq h₀ h₁ := by
+  obtain ⟨x, hx⟩ := x
+  set η : ℝ → E := fun s ↦ (√(w.weight s))⁻¹ • (x 0 : ℝ → E) s
+  have hη₀ : (fun s ↦ √(w.weight s) • η s) = x 0 := funext fun s ↦ by
+    simp [η, smul_smul, mul_inv_cancel₀ (w.sqrt_weight_pos s).ne']
+  -- test functions `φ k` whose embeddings converge to `x`
+  obtain ⟨y, hy, hyx⟩ := mem_closure_iff_seq_limit.1 ((w.mem_weightedLp_iff q).1 hx)
+  choose φ hφ using hy
+  have hc (i : Fin 2) : Tendsto (fun k ↦ y k i) atTop (𝓝 (x i)) :=
+    ((PiLp.continuous_apply 1 _ i).tendsto x).comp hyx
+  -- a subsequence along which both components converge almost everywhere
+  obtain ⟨n₀, hn₀, hae₀⟩ := (tendstoInMeasure_of_tendsto_Lp (hc 0)).exists_seq_tendsto_ae
+  obtain ⟨n₁, hn₁, hae₁⟩ :=
+    (tendstoInMeasure_of_tendsto_Lp ((hc 1).comp hn₀.tendsto_atTop)).exists_seq_tendsto_ae
+  have hrep : ∀ᵐ s ∂volume, ∀ k, (y k 0 : ℝ → E) s = √(w.weight s) • φ k s ∧
+      (y k 1 : ℝ → E) s = w.weight s • w.proj s (φ k s) := by
+    refine ae_all_iff.2 fun k ↦ ?_
+    rw [← hφ k, weightedLpEmbedding_apply_zero, weightedLpEmbedding_apply_one]
+    filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
+        (w.sqrtWeightSMul (φ k)),
+      TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
+        (w.weightSMul (w.projApply (φ k)))] with s hs₀ hs₁
+    exact ⟨hs₀.trans (w.sqrtWeightSMul_apply _ s), by rw [hs₁, weightSMul_apply, projApply_apply]⟩
+  -- the limit of the second components is `σ P η`
+  have hx₁ : (x 1 : ℝ → E) =ᵐ[volume] fun s ↦ w.weight s • w.proj s (η s) := by
+    filter_upwards [hrep, hae₀, hae₁] with s hs hs₀ hs₁
+    have hφs : Tendsto (fun k ↦ φ (n₀ (n₁ k)) s) atTop (𝓝 (η s)) := by
+      refine ((hs₀.comp hn₁.tendsto_atTop).const_smul (√(w.weight s))⁻¹).congr fun k ↦ ?_
+      simp [(hs (n₀ (n₁ k))).1, smul_smul, inv_mul_cancel₀ (w.sqrt_weight_pos s).ne']
+    refine tendsto_nhds_unique hs₁ ((((w.proj s).continuous.const_smul (w.weight s)).tendsto
+      _).comp hφs |>.congr fun k ↦ ?_)
+    exact ((hs (n₀ (n₁ k))).2).symm
+  have hm₀ : MemLp (fun s ↦ √(w.weight s) • η s) q volume := by
+    rw [hη₀]
+    exact Lp.memLp _
+  have hm₁ : MemLp (fun s ↦ w.weight s • w.proj s (η s)) q volume := (Lp.memLp (x 1)).ae_eq hx₁
+  refine ⟨η, hm₀, hm₁, Subtype.ext (PiLp.ext (Fin.forall_fin_two.2 ⟨Lp.ext ?_, Lp.ext ?_⟩))⟩
+  · exact (EventuallyEq.of_eq hη₀.symm).trans hm₀.coeFn_toLp.symm
+  · exact hx₁.trans hm₁.coeFn_toLp.symm
 
 /-- **Test functions as sections of `L_u`.** For a test function `η`, the element
 `TauCeti.DegenerateEndWeight.ofMemLp` of `L_u` is its inclusion
