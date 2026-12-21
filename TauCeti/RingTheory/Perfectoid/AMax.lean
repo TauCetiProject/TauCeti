@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.AffineBlowup.RegularPair
-import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # Colmez's period rings `A_max` and `B⁺_max`
@@ -72,7 +71,8 @@ of it.
   `TauCeti.Perfectoid.AMax.frobenius_algebraMap`,
   `TauCeti.Perfectoid.AMax.natCast_mul_frobenius_xiDivP`,
   `TauCeti.Perfectoid.AMax.frobenius_xiDivP_of_eq`: canonical Frobenius endomorphism on `A_max`.
-* `TauCeti.Perfectoid.AMax.divP`, `TauCeti.Perfectoid.AMax.natCast_mul_divP`,
+* `TauCeti.Perfectoid.AMax.divP`, `TauCeti.Perfectoid.AMax.divP_def`,
+  `TauCeti.Perfectoid.AMax.natCast_mul_divP`,
   `TauCeti.Perfectoid.AMax.eq_divP_iff`, `TauCeti.Perfectoid.AMax.divP_xi`,
   `TauCeti.Perfectoid.AMax.natCast_mul_frobenius_divP`,
   `TauCeti.Perfectoid.AMax.frobenius_divP_teichmuller`: the element `a / p` of `A_max` for
@@ -496,20 +496,21 @@ noncomputable def divP (ε : S) (a : WittVector p S)
   algebraMap (AMaxPre p ε) (AMax p ε)
     ⟨TauCeti.Localization.divBy a (p : WittVector p S), Ideal.divBy_mem_affineBlowup ha⟩
 
+/-- `AMax.divP` is the image in `A_max` of the fraction `a / p` of the blowup `W(S)[ξ/p]`. -/
+theorem divP_def (ε : S) (a : WittVector p S)
+    (ha : a ∈ Ideal.span {(p : WittVector p S), xi p ε}) :
+    divP p ε a ha = algebraMap (AMaxPre p ε) (AMax p ε)
+      ⟨TauCeti.Localization.divBy a (p : WittVector p S), Ideal.divBy_mem_affineBlowup ha⟩ :=
+  (rfl)
+
 /-- The defining relation `p * (a / p) = a` in `A_max`. -/
 @[simp]
 theorem natCast_mul_divP (ε : S) (a : WittVector p S)
     (ha : a ∈ Ideal.span {(p : WittVector p S), xi p ε}) :
     (p : AMax p ε) * divP p ε a ha = algebraMap (WittVector p S) (AMax p ε) a := by
-  have h : (p : AMaxPre p ε) *
-      ⟨TauCeti.Localization.divBy a (p : WittVector p S), Ideal.divBy_mem_affineBlowup ha⟩ =
-        algebraMap (WittVector p S) (AMaxPre p ε) a := by
-    ext
-    rw [Subalgebra.coe_mul, ← map_natCast (algebraMap (WittVector p S) (AMaxPre p ε)) p,
-      Subalgebra.coe_algebraMap, Subalgebra.coe_algebraMap,
-      TauCeti.Localization.algebraMap_mul_divBy]
-  have h' := congrArg (algebraMap (AMaxPre p ε) (AMax p ε)) h
-  rwa [map_mul, map_natCast, ← IsScalarTower.algebraMap_apply] at h'
+  simpa only [map_natCast, IsScalarTower.toAlgHom_apply, divP] using
+    Ideal.algebraMap_mul_algHom_divBy
+      (IsScalarTower.toAlgHom (WittVector p S) (AMaxPre p ε) (AMax p ε)) ha
 
 /-- Since `A_max` is `p`-torsion-free, `a / p` is the unique `y` with `p * y = a`. -/
 theorem eq_divP_iff (ε : S) (a : WittVector p S)
@@ -519,6 +520,7 @@ theorem eq_divP_iff (ε : S) (a : WittVector p S)
   simp only [smul_eq_mul, h, natCast_mul_divP]
 
 /-- `AMax.divP` at `a = ξ` is `ξ / p`. -/
+@[simp]
 theorem divP_xi (ε : S) :
     divP p ε (xi p ε) (Ideal.subset_span (by simp)) = xiDivP p ε :=
   ((eq_divP_iff p ε _ _ _).mpr (natCast_mul_xiDivP p ε)).symm
