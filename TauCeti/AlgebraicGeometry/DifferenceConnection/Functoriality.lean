@@ -202,15 +202,19 @@ variable {X : Scheme.{u}} (σ : X ⟶ X)
     (Scheme.Opens.ι I.support.compl) (X.homOfLE (le_refl I.support.compl))
       (Scheme.homOfLE_rfl X I.support.compl) (X.homOfLE_ι (le_refl I.support.compl)) _
 
-/-- Enlargement across equal pole ideals transports the original connection map. -/
-lemma enlargeIso_eq_of_eq {I J : X.IdealSheafData}
-    (h : I = J) (E : RelativeDifferenceConnection σ J) :
-    (enlargeIso σ (I' := I) (by rw [h]) E).hom =
-      (eqToHom (congrArg (fun K : X.IdealSheafData ↦
-        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι K.support.compl)).obj E.sheaf ⟶
-        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι K.support.compl)).obj
+/-- Enlargement across equal pole complements transports the original connection map. -/
+lemma enlargeIso_hom_eq_of_eq {I J : X.IdealSheafData}
+    (h : I.support.compl = J.support.compl) (E : RelativeDifferenceConnection σ J) :
+    (enlargeIso σ h.le E).hom =
+      (eqToHom (congrArg (fun U : X.Opens ↦
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι U)).obj E.sheaf ⟶
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι U)).obj
           ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf)) h.symm)) E.iso.hom := by
-  subst I
+  rw [enlargeIso_hom]
+  dsimp only
+  generalize I.support.compl = U at h ⊢
+  subst U
+  rw [← enlargeIso_hom σ (le_refl J.support.compl) E]
   exact enlargeIso_hom_eq_self σ J E
 
 /-- Enlarging along the identity inclusion of pole complements is naturally isomorphic to the

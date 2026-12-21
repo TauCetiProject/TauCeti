@@ -171,8 +171,9 @@ theorem Flat.of_comp_surjective {X' : Scheme.{u}} (g : X' ⟶ X) (f : X ⟶ Y) [
     obtain ⟨x', rfl⟩ := g.surjective x
     exact g.flat_stalkMap_of_comp f x' (Flat.stalkMap g x') (Flat.stalkMap (g ≫ f) x')
 
-instance Flat.pow_asHom {X : Scheme} (σ : X ⟶ X) [Flat σ] (n : ℕ) :
-    Flat ((End.of σ) ^ n).asHom :=
-  MorphismProperty.pow_asHom_mem @Flat (σ := σ) inferInstance n
+/-- Every power of a flat endomorphism is flat. -/
+instance Flat.pow_asHom {X : Scheme} (f : End X) [Flat f.asHom] (n : ℕ) :
+    Flat (f ^ n).asHom :=
+  MorphismProperty.pow_asHom_mem @Flat f inferInstance n
 
 end AlgebraicGeometry

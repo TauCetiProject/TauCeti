@@ -176,25 +176,3 @@ theorem comp_asHom_comp_eq_asHom_mul_inv_mul_of_diagonal {C : Type*} [Category* 
   simp only [hσ, hρ, Category.assoc, hp, reassoc_of% (hi b c), reassoc_of% h]
 
 end TauCeti
-
-namespace CategoryTheory.End
-
-variable {C : Type*} [Category* C] {X X' : C}
-
-lemma pow_zero_asHom (σ : X ⟶ X) : ((End.of σ) ^ 0).asHom = 𝟙 X := by
-  simp
-
-lemma pow_succ_asHom (σ : X ⟶ X) (n : ℕ) :
-    ((End.of σ) ^ (n + 1)).asHom = σ ≫ ((End.of σ) ^ n).asHom := by
-  rw [pow_succ, End.mul_asHom]
-
-lemma pow_asHom_comm_of_comp_eq {σ : X ⟶ X} {σ' : X' ⟶ X'} {h : X' ⟶ X}
-    (hcomm : h ≫ σ = σ' ≫ h) (n : ℕ) :
-    h ≫ ((End.of σ) ^ n).asHom = ((End.of σ') ^ n).asHom ≫ h := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ_asHom, pow_succ_asHom, ← Category.assoc, hcomm, Category.assoc, ih,
-      ← Category.assoc]
-
-end CategoryTheory.End

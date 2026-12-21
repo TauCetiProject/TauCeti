@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
-public import TauCeti.CategoryTheory.Endomorphism
+public import TauCeti.CategoryTheory.Endomorphism.Power
 
 /-!
 # Products of successive pullbacks of an ideal sheaf
@@ -20,7 +20,6 @@ For positive `n`, an invariant open complement of `I` is also the complement of 
 public noncomputable section
 
 open CategoryTheory
-open CategoryTheory.End (pow_zero_asHom pow_succ_asHom)
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
@@ -28,16 +27,9 @@ universe u
 
 variable {X X' : Scheme.{u}}
 
-/-- The nonvanishing locus of a product with a pullback maps into the nonvanishing locus
-of the second factor. -/
-theorem compl_support_mul_comap_le_preimage_right {X Y : Scheme} {σ₁ : X ⟶ Y}
-    (I₁ : X.IdealSheafData) (I₂ : Y.IdealSheafData) :
-    (I₁ * I₂.comap σ₁).support.compl ≤ σ₁ ⁻¹ᵁ I₂.support.compl :=
-  (compl_support_mul_le_right I₁ (I₂.comap σ₁)).trans (compl_support_comap I₂ σ₁).le
-
 /-- The product of the ideals obtained by pulling back `I` along the first `n` powers of `σ`.
 If each factor defines an effective Cartier divisor, this product defines the sum
-`D + σ^* D + ⋯ + (σ^{n - 1})^* D`, where `D` is defined by `I`. -/
+`∑ k < n, (σ^k)^* D`, where `D` is defined by `I`. For `n = 0` this is the zero divisor. -/
 def iterIdeal (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) : X.IdealSheafData :=
   ∏ k ∈ Finset.range n, I.comap ((End.of σ) ^ k).asHom
 
@@ -52,41 +44,53 @@ theorem iterIdeal_zero (I : X.IdealSheafData) (σ : X ⟶ X) : iterIdeal I σ 0 
 theorem iterIdeal_one (I : X.IdealSheafData) (σ : X ⟶ X) : iterIdeal I σ 1 = I := by
   simp [iterIdeal]
 
-theorem iterIdeal_succ' (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
-    iterIdeal I σ (n + 1) = I * (iterIdeal I σ n).comap σ := by
-  rw [iterIdeal, Finset.prod_range_succ', pow_zero_asHom, Scheme.IdealSheafData.comap_id, mul_comm]
-  congr 1
-  rw [iterIdeal, Scheme.IdealSheafData.comap_prod]
-  refine Finset.prod_congr rfl fun k _ ↦ ?_
-  rw [← Scheme.IdealSheafData.comap_comp, ← pow_succ_asHom]
-
+/-- Split the product after the first `m` factors and pull back the remaining product by `σ^m`. -/
 theorem iterIdeal_add (I : X.IdealSheafData) (σ : X ⟶ X) (m n : ℕ) :
     iterIdeal I σ (m + n) = iterIdeal I σ m * (iterIdeal I σ n).comap ((End.of σ) ^ m).asHom := by
-  rw [iterIdeal, Finset.prod_range_add, iterIdeal, iterIdeal, Scheme.IdealSheafData.comap_prod]
+  simp only [iterIdeal_def, Finset.prod_range_add, Scheme.IdealSheafData.comap_prod]
   congr 1
   refine Finset.prod_congr rfl fun k _ ↦ ?_
   rw [Nat.add_comm m k, pow_add, End.mul_asHom, Scheme.IdealSheafData.comap_comp]
+
+/-- Prepend the first factor to the product pulled back along `σ`. -/
+theorem iterIdeal_succ' (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
+    iterIdeal I σ (n + 1) = I * (iterIdeal I σ n).comap σ := by
+  simpa only [Nat.add_comm 1 n, iterIdeal_one, pow_one] using iterIdeal_add I σ 1 n
 
 /-- Append the last pullback factor. -/
 theorem iterIdeal_succ (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
     iterIdeal I σ (n + 1) = iterIdeal I σ n * I.comap ((End.of σ) ^ n).asHom := by
   rw [iterIdeal_add, iterIdeal_one]
 
-/-- The support of `iterIdeal I σ n` is the supremum of the supports of its pullback factors. -/
-theorem support_iterIdeal (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
-    (iterIdeal I σ n).support =
-      (Finset.range n).sup fun k ↦ (I.comap ((End.of σ) ^ k).asHom).support := by
-  rw [iterIdeal, Scheme.IdealSheafData.support_finset_prod]
-
+/-- The successor pole complement intersects the previous one with the pullback of the
+original complement along `σ^n`. -/
 theorem compl_support_iterIdeal_succ (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
     (iterIdeal I σ (n + 1)).support.compl =
       (iterIdeal I σ n).support.compl ⊓ ((End.of σ) ^ n).asHom ⁻¹ᵁ I.support.compl := by
   rw [iterIdeal_succ, compl_support_mul, compl_support_comap]
 
+/-- The successor pole complement intersects the original one with the pullback of the
+previous complement along `σ`. -/
 theorem compl_support_iterIdeal_succ' (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
     (iterIdeal I σ (n + 1)).support.compl =
       I.support.compl ⊓ σ ⁻¹ᵁ (iterIdeal I σ n).support.compl := by
   rw [iterIdeal_succ', compl_support_mul, compl_support_comap]
+
+/-- A point belongs to the iterated pole complement if its images under the powers
+`σ^k` for `0 ≤ k < n` all belong to the original pole complement. -/
+@[simp]
+theorem mem_compl_support_iterIdeal (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) (x : X) :
+    x ∈ (iterIdeal I σ n).support.compl ↔
+      ∀ k < n, ((End.of σ) ^ k).asHom x ∈ I.support.compl := by
+  induction n with
+  | zero =>
+    simp only [iterIdeal_zero, support_top]
+    have h : (⊥ : TopologicalSpace.Closeds X).compl = ⊤ :=
+      (TopologicalSpace.Closeds.complOrderIso X).map_bot
+    simp [h]
+  | succ n ih =>
+    rw [compl_support_iterIdeal_succ, TopologicalSpace.Opens.mem_inf, ih, Nat.forall_lt_succ_right]
+    rfl
 
 /-- Enlarging the open complement is preserved by `iterIdeal`. -/
 theorem compl_support_iterIdeal_mono (σ : X ⟶ X) {I' I : X.IdealSheafData}
@@ -102,10 +106,10 @@ theorem compl_support_iterIdeal_mono (σ : X ⟶ X) {I' I : X.IdealSheafData}
 theorem comap_iterIdeal {σ : X ⟶ X} {σ' : X' ⟶ X'} {h : X' ⟶ X}
     (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData) (n : ℕ) :
     (iterIdeal I σ n).comap h = iterIdeal (I.comap h) σ' n := by
-  rw [iterIdeal, iterIdeal, Scheme.IdealSheafData.comap_prod]
+  simp only [iterIdeal_def, Scheme.IdealSheafData.comap_prod]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
-  rw [← Scheme.IdealSheafData.comap_comp, End.pow_asHom_comm_of_comp_eq hcomm k,
-    Scheme.IdealSheafData.comap_comp]
+  rw [← Scheme.IdealSheafData.comap_comp,
+    End.pow_asHom_comm_of_comp_eq (End.of σ) (End.of σ') hcomm k, Scheme.IdealSheafData.comap_comp]
 
 /-- If the complement of `V(I)` is forward-invariant under `σ`, then it is contained in the
 complement of `V(iterIdeal I σ n)` for every `n`. -/
@@ -115,7 +119,7 @@ theorem compl_support_le_compl_support_iterIdeal_of_invariant {σ : X ⟶ X} {I 
   induction n with
   | zero =>
     simp only [iterIdeal_zero, support_top]
-    exact fun x _ ↦ Set.mem_compl_iff _ _ |>.mpr (by simp)
+    exact le_top.trans_eq ((TopologicalSpace.Closeds.complOrderIso X).map_bot).symm
   | succ n ih =>
     rw [compl_support_iterIdeal_succ']
     exact le_inf le_rfl (hinv.trans (σ.preimage_mono ih))

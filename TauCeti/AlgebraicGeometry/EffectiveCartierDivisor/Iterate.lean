@@ -26,14 +26,16 @@ universe u
 variable {X : Scheme.{u}}
 
 /-- The iterated divisor is effective Cartier precisely when each factor is. -/
+@[simp]
 theorem isEffectiveCartier_iterIdeal_iff (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
     (I.iterIdeal σ n).IsEffectiveCartier ↔
       ∀ k < n, (I.comap ((End.of σ) ^ k).asHom).IsEffectiveCartier := by
   simp only [iterIdeal_def, TauCeti.isEffectiveCartier_prod_iff, Finset.mem_range]
 
 /-- If `I` is effective Cartier and `σ` is flat, each `I.iterIdeal σ n` is effective Cartier. -/
-theorem isEffectiveCartier_iterIdeal_of_flat {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
-    (σ : X ⟶ X) [Flat σ] (n : ℕ) : (I.iterIdeal σ n).IsEffectiveCartier :=
-  (I.isEffectiveCartier_iterIdeal_iff σ n).mpr fun k _ ↦ hI.comap ((End.of σ) ^ k).asHom
+theorem IsEffectiveCartier.iterIdeal {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
+    (σ : X ⟶ X) [Flat σ] (n : ℕ) : (I.iterIdeal σ n).IsEffectiveCartier := by
+  rw [iterIdeal_def]
+  exact TauCeti.isEffectiveCartier_prod (fun k _ ↦ hI.comap ((End.of σ) ^ k).asHom)
 
 end AlgebraicGeometry.Scheme.IdealSheafData
