@@ -338,18 +338,13 @@ theorem potentialEnergy_const (c : ℝ) : N.potentialEnergy (fun _ => c) = 0 := 
 theorem potentialEnergy_zero : N.potentialEnergy 0 = 0 :=
   N.potentialEnergy_const 0
 
-/-- Factoring a nonnegative constant `r` out of a double `ENNReal.ofReal` series divided by `2`. -/
-theorem tsum_ofReal_mul_div_two {r : ℝ} (hr : 0 ≤ r) (g : V → V → ℝ) :
-    (∑' x, ∑' y, ENNReal.ofReal (r * g x y)) / 2 =
-      ENNReal.ofReal r * ((∑' x, ∑' y, ENNReal.ofReal (g x y)) / 2) := by
-  simp only [ENNReal.ofReal_mul hr, ENNReal.tsum_mul_left, div_eq_mul_inv, mul_assoc]
-
 /-- Scaling a potential by `c` scales its Dirichlet energy by `ENNReal.ofReal (c ^ 2)`. -/
 @[simp]
 theorem potentialEnergy_smul (c : ℝ) (f : V → ℝ) :
     N.potentialEnergy (c • f) = ENNReal.ofReal (c ^ 2) * N.potentialEnergy f := by
-  rw [potentialEnergy_def, potentialEnergy_def, ← tsum_ofReal_mul_div_two (sq_nonneg c)]
-  simp_rw [Pi.smul_apply, smul_eq_mul, ← mul_sub, mul_pow, mul_left_comm (N.cond _ _)]
+  simp_rw [potentialEnergy_def, Pi.smul_apply, smul_eq_mul, ← mul_sub, mul_pow,
+    mul_left_comm (N.cond _ _), ENNReal.ofReal_mul (sq_nonneg c), ENNReal.tsum_mul_left,
+    mul_div_assoc]
 
 /-- Adding a constant to a potential does not change its Dirichlet energy. -/
 @[simp]

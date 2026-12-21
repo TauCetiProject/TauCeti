@@ -100,8 +100,8 @@ theorem flowEnergyToInfty_neg (θ : V → V → ℝ) :
 @[simp]
 theorem flowEnergyToInfty_smul (c : ℝ) (θ : V → V → ℝ) :
     N.flowEnergyToInfty (c • θ) = ENNReal.ofReal (c ^ 2) * N.flowEnergyToInfty θ := by
-  rw [flowEnergyToInfty_def, flowEnergyToInfty_def, ← tsum_ofReal_mul_div_two (sq_nonneg c)]
-  simp_rw [Pi.smul_apply, smul_eq_mul, mul_pow, mul_div_assoc]
+  simp_rw [flowEnergyToInfty_def, Pi.smul_apply, smul_eq_mul, mul_pow, mul_div_assoc,
+    ENNReal.ofReal_mul (sq_nonneg c), ENNReal.tsum_mul_left, mul_div_assoc]
 
 /-- A flow vanishing on zero-conductance pairs has zero energy if and only if it is zero. -/
 theorem flowEnergyToInfty_eq_zero_iff {N : ElectricalNetwork V} {θ : V → V → ℝ}
