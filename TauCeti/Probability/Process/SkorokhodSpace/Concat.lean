@@ -129,6 +129,26 @@ theorem concat_apply (s : ℝ≥0) (x y : Cadlag E) (t : ℝ≥0) :
 theorem stop_stop_self (s : ℝ≥0) (x : Cadlag E) : stop s (stop s x) = stop s x := by
   rw [stop_stop, min_self]
 
+/-- Shifting a constant path leaves it unchanged. -/
+@[simp] theorem shift_const (s : ℝ≥0) (e : E) : shift s (const e) = const e := by
+  ext t
+  simp
+
+/-- Stopping a constant path leaves it unchanged. -/
+@[simp] theorem stop_const (s : ℝ≥0) (e : E) : stop s (const e) = const e := by
+  ext t
+  simp
+
+/-- After its stopping time, a stopped path is constant at its value at that time. -/
+@[simp] theorem shift_stop_self (s : ℝ≥0) (x : Cadlag E) : shift s (stop s x) = const (x s) := by
+  ext t
+  simp
+
+/-- Stopping at time `0` gives the constant path at the initial value. -/
+@[simp] theorem stop_zero (x : Cadlag E) : stop 0 x = const (x 0) := by
+  ext t
+  simp
+
 /-- Concatenation at time `0` is the second path. -/
 @[simp] theorem concat_zero (x y : Cadlag E) : concat 0 x y = y := by
   ext t
