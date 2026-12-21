@@ -42,8 +42,9 @@ namespace `TauCeti.PrincipalBundle`). For `G = U(1)`, `H⁰_A` and `H²_A` are l
 a closed connected oriented surface, of any degree. So the full second cohomology of the
 deformation complex does not vanish, even at the flat connections of the degree-zero bundles; it
 is dual to the Lie algebra `H⁰_A` of the constant gauge transformations, which act trivially on
-the connections (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairingEquivOfIsMulCommutative`
-in `TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology`).
+the connections
+(`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative` in
+`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Flat`).
 
 ## Main definitions
 

@@ -58,6 +58,8 @@ are needed to test tensorial forms against each other.
 ## Main results
 
 * `TauCeti.PrincipalBundle.baseFormSMul_apply`: `(π^* c) ξ` evaluates as `c(dπ v) ξ(x)`.
+* `TauCeti.PrincipalBundle.baseFormSMul_eq_of_forall_mem_tsupport`: `(π^* c) ξ` only depends on
+  the values of `ξ` over the support of `c`.
 * `TauCeti.PrincipalBundle.baseFormSMul_add_left`,
   `TauCeti.PrincipalBundle.baseFormSMul_smul_left`,
   `TauCeti.PrincipalBundle.baseFormSMul_add_right`,
@@ -160,6 +162,25 @@ theorem baseFormSMul_apply (c : SmoothForm IB B ℝ l) (ξ : adTensorialForms G 
         (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
   rw [coe_baseFormSMul, SmoothForm.wedgeWith_apply_zero_right, SmoothForm.mpullback_apply,
     ContinuousLinearMap.lsmul_apply]
+
+/-- Two sections of `ad P` that agree over the support of a form `c` on the base have the same
+products `(π^* c) ξ = (π^* c) ξ'`. -/
+theorem baseFormSMul_eq_of_forall_mem_tsupport {c : SmoothForm IB B ℝ l}
+    {ξ ξ' : adTensorialForms G P IB IG 0}
+    (h : ∀ x, proj G P x ∈ tsupport (α := EB [⋀^Fin l]→L[ℝ] ℝ) c.val →
+      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
+        (ξ' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) :
+    baseFormSMul c ξ = baseFormSMul c ξ' :=
+  adTensorialForms_ext fun x v ↦ by
+    rw [baseFormSMul_apply, baseFormSMul_apply]
+    by_cases hx : proj G P x ∈ tsupport (α := EB [⋀^Fin l]→L[ℝ] ℝ) c.val
+    · rw [h x hx]
+    · have h0 : c.val (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) = 0 := by
+        rw [image_eq_zero_of_notMem_tsupport hx]
+        -- The zero map at `π x` is applied to images of tangent vectors at `x`, through the
+        -- identification of both tangent spaces with `EB`, so `zero_apply` does not match.
+        rfl
+      rw [h0, zero_smul, zero_smul]
 
 /-- The product `(π^* c) ξ` is additive in the form `c`. -/
 theorem baseFormSMul_add_left (c c' : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0) :

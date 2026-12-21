@@ -7,15 +7,13 @@ module
 
 public import TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Frame
-import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Localization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
-import TauCeti.Geometry.Manifold.DifferentialForm.Poincare
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Basic
 
 /-!
-# Duality `H²_A ≃ (H⁰_A)*` at a central curvature over a closed connected surface
+# Duality `H²_A ≃ (H⁰_A)*` for a curvature fixed by the adjoint action over a closed surface
 
 Let `P → Σ` be a smooth principal `G`-bundle over a closed oriented surface, `κ` a symmetric
 nondegenerate bilinear form on the Lie algebra `𝔤` invariant under the adjoint action, and `A` a
@@ -30,8 +28,9 @@ further hypothesis on the structure group
 (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_injective`,
 `TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective`).
 The curvature of the connection that `A` induces on `ad P` is `[F_A, ·] = 0`, so this is twisted
-Poincaré duality in top degree for the flat local system `ad P`; for a commutative structure group
-it is `TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative`.
+Poincaré duality in top degree for the flat local system `ad P`. For a commutative structure group
+the adjoint action is trivial, so it holds for every connection
+(`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative`).
 
 Surjectivity holds for every connection once `H⁰_A` is finite-dimensional, as it is over a
 preconnected base (`adCohomologyTwo.poincarePairing_surjective`). Injectivity follows from a
@@ -43,10 +42,12 @@ local parallel frames of `ad P`, and reduces to real forms through them:
 
 * **Local flattening.** The curvature is the pullback `π^* c` of a two-form `c` on the surface
   with fixed values. Near each point `c = dα` for a one-form `α` with fixed values, and the
-  connection `A - π^* α` is flat there. Its local parallel frames of `ad P`
-  (`TauCeti.PrincipalBundle.IsConnectionForm.exists_parallelFrame`) are parallel for `A`, because
-  adding a one-form with central values does not change the covariant derivative of sections of
-  `ad P` (`TauCeti.gaugeCovariantDeriv_add_of_apply_eq_zero`).
+  connection `A - π^* α` is flat there
+  (`IsConnectionForm.exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint`, in the
+  namespace `TauCeti.PrincipalBundle`). Its local parallel frames of `ad P` are parallel for `A`,
+  because adding a one-form with central values does not change the covariant derivative of
+  sections of `ad P`
+  (`TauCeti.PrincipalBundle.IsConnectionForm.exists_parallelFrame_of_forall_adjoint`).
 * **Parallel charts.** So every point has arbitrarily small open neighbourhoods `U` diffeomorphic
   to the plane, with a frame `v ↦ ζ_v` of `ad P` parallel over `U`.
 * **Local exactness.** For a real two-form `f` supported in such a `U`, `d_A ((π^* b) ζ_v)` is
@@ -76,6 +77,8 @@ curvature takes values fixed by the adjoint action.
 * `poincarePairing_injective`: the pairing `H²_A → (H⁰_A)*` is injective.
 * `poincarePairing_bijective`, `poincarePairingEquiv`: over a closed preconnected oriented surface
   it is a linear isomorphism.
+* `poincarePairing_bijective_of_isMulCommutative`: for a commutative structure group it is
+  bijective for every connection form.
 
 ## References
 
@@ -136,179 +139,24 @@ private structure ParallelChart (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace
     (gaugeCovariantDeriv β A (Z v : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)).val
       x = 0
 
-/-! ### Flattening by central one-forms -/
-
-/-- A connection form `A` is **flat up to central one-forms near every point** when every point of
-the base has a neighbourhood over which `A + a` is flat, for some tensorial one-form `a` all of
-whose brackets `[a(v), z]` vanish. Such an `a` does not change the covariant derivative of sections
-of `ad P` (`TauCeti.gaugeCovariantDeriv_add_of_apply_eq_zero`): the connection that `A` induces on
-`ad P` is flat. -/
-private def IsFlatModCenter (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
-    (β : EG →L[ℝ] EG →L[ℝ] EG) : Prop :=
-  ∀ b : B, ∃ a : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1, IsAdTensorialForm a ∧
-    (∀ x v z, β (a.val x v) z = 0) ∧
-    ∀ᶠ b' in 𝓝 b, ∀ x, proj G P x = b' → (gaugeCurvature β (A + a)).val x = 0
-
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] [IB.Boundaryless] [IG.Boundaryless]
-  [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] in
-include hβ in
-/-- A vector fixed by the adjoint action has vanishing brackets: it is central. -/
-private theorem apply_eq_zero_of_forall_adjoint {y : EG}
-    (hy : ∀ g : G, Lie.adjointContinuousLinearMap (I := IG) g y = y) (z : EG) : β y z = 0 := by
-  have := IG.t2Space_of_lieGroup (G := G) ∞
-  have hz := (LieModule.mem_maxTrivSubmodule ℝ (GroupLieAlgebra IG G) (GroupLieAlgebra IG G)
-    _).1 (Lie.mem_center_of_forall_adjointContinuousLinearMap_eq hy) z
-  exact (hβ _ _).trans ((lie_skew (L := GroupLieAlgebra IG G) _ _).symm.trans
-    (by rw [hz, neg_zero]; rfl))
-
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] [IB.Boundaryless] [IG.Boundaryless]
-  [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] in
-/-- The vectors fixed by the adjoint action are the image of a continuous linear projection. -/
-private theorem exists_projection_forall_adjoint :
-    ∃ p : EG →L[ℝ] EG, (∀ y (g : G), Lie.adjointContinuousLinearMap (I := IG) g (p y) = p y) ∧
-      ∀ y, (∀ g : G, Lie.adjointContinuousLinearMap (I := IG) g y = y) → p y = y := by
-  let Ad (g : G) : EG →L[ℝ] EG := Lie.adjointContinuousLinearMap (I := IG) g
-  let W : Submodule ℝ EG :=
-    ⨅ g : G, LinearMap.ker ((Ad g - ContinuousLinearMap.id ℝ EG : EG →L[ℝ] EG) : EG →ₗ[ℝ] EG)
-  have hW {y : EG} : y ∈ W ↔ ∀ g : G, Lie.adjointContinuousLinearMap (I := IG) g y = y := by
-    simp only [W, Submodule.mem_iInf, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
-    exact forall_congr' fun g ↦ sub_eq_zero
-  obtain ⟨W', hW'⟩ := W.exists_isCompl
-  exact ⟨LinearMap.toContinuousLinearMap (W.subtype ∘ₗ W.projectionOnto W' hW'),
-    fun y ↦ hW.1 (W.projectionOnto W' hW' y).property,
-    fun y hy ↦ congrArg Subtype.val (W.projectionOnto_apply_left hW' ⟨y, hW.2 hy⟩)⟩
-
-omit [CompactSpace B] [FiniteDimensional ℝ EB] [T2Space B] in
-include hβ in
-/-- A curvature with values fixed by the adjoint action is the pullback `π^* c` of a two-form `c`
-on the base with fixed values: it is tensorial and its values are invariant, so it is basic. -/
-private theorem exists_mpullback_eq_gaugeCurvature (hA : IsConnectionForm A)
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v) :
-    ∃ c : SmoothForm IB B EG 2,
-      SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) c =
-        gaugeCurvature β A ∧
-      ∀ (g : G) b u, Lie.adjointContinuousLinearMap (I := IG) g (c.val b u) = c.val b u := by
-  have hπ := ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG
-  have hFt := hA.isAdTensorialForm_gaugeCurvature hβ
-  have hbasic : RoughForm.IsBasic (V := EG) IB (proj G P) (gaugeCurvature β A).val :=
-    isBasic_proj_of_mpullback_eq (fun x v j hj ↦ hFt.apply_eq_zero_of_mfderiv_proj_eq_zero v hj)
-      fun g ↦ funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
-        rw [mpullback_apply, hFt.apply_mfderiv_op_smul, hF]
-  refine ⟨SmoothForm.descendedForm hπ (ManifoldTotalSpace.proj_surjective G P) _ hbasic,
-    SmoothForm.mpullback_descendedForm, fun g b u ↦ ?_⟩
-  -- Every tangent vector of the base is the image of one of the total space.
-  obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
-  choose v hv using fun k ↦ hπ.surjective_mfderiv (by simp) x (u k)
-  rw [show u = fun k ↦ mfderiv (IB.prod IG) IB (proj G P) x (v k) from
-    funext fun k ↦ (hv k).symm, SmoothForm.descendedForm_apply_mfderiv]
-  exact hF g x v
-
-omit [CompactSpace B] in
-include hβ in
-/-- **Local flattening.** Over a base of dimension at most two, a connection form whose curvature
-takes values fixed by the adjoint action is flat up to central one-forms near every point. The
-curvature is the pullback `π^* c` of a two-form `c` on the base with fixed values, closed for
-dimension reasons. A primitive of `c` near a point, projected onto the fixed vectors, is a one-form
-`α` with fixed values and `dα = c` there, and `a = -π^* α` is tensorial with central values, so
-that `F_(A + a) = F_A + da = π^* (c - dα)` vanishes there. -/
-private theorem isFlatModCenter_of_forall_adjoint (hA : IsConnectionForm A)
-    (hdim : finrank ℝ EB ≤ 2)
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v) :
-    IsFlatModCenter A β := by
-  intro b₀
-  obtain ⟨c, hcF, hc⟩ := exists_mpullback_eq_gaugeCurvature hβ hA hF
-  obtain ⟨p, hpW, hp⟩ := exists_projection_forall_adjoint (G := G) (IG := IG)
-  -- A primitive `ψ` of `c` near `b₀`, projected onto the fixed vectors.
-  obtain ⟨U, hU, ψ, hψ, hdψ⟩ := exists_mextDeriv_eq_nhds (I := IB) (r := ⊤) le_top
-    c.isSmoothForm (x := b₀) (.of_forall fun _ ↦ by
-      rw [mextDeriv_eq_zero_of_finrank_le hdim]; rfl)
-  set α : SmoothForm IB B EG 1 := SmoothForm.mapCoeff p ⟨ψ, hψ.mem_smoothBundleForms⟩
-  have hαc : ∀ b ∈ U, (mextDerivₗ IB 1 α).val b = c.val b := fun b hb ↦
-    ContinuousAlternatingMap.ext fun u ↦ by
-      rw [SmoothForm.mextDerivₗ_mapCoeff, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
-        mextDerivₗ_apply, hdψ b hb, hp _ (fun g ↦ hc g b u)]
-  have hα (g : G) (b : B) (u : Fin 1 → TangentSpace IB b) :
-      Lie.adjointContinuousLinearMap (I := IG) g ((-α).val b u) = (-α).val b u := by
-    simp only [α, Submodule.coe_neg, Pi.neg_apply, neg_apply, SmoothForm.coe_mapCoeff,
-      RoughForm.mapCoeff_apply]
-    exact (map_neg (Lie.adjointContinuousLinearMap (I := IG) g : EG →L[ℝ] EG) _).trans
-      (congrArg Neg.neg (hpW _ g))
-  -- The one-form `a = -π^* α` is tensorial with central values.
-  set a := SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) (-α)
-  have hcent (x : ManifoldTotalSpace G P) (v : Fin 1 → TangentSpace (IB.prod IG) x) (z : EG) :
-      β (a.val x v) z = 0 := by
-    rw [SmoothForm.coe_mpullback, mpullback_apply]
-    exact apply_eq_zero_of_forall_adjoint hβ (fun g ↦ hα g _ _) z
-  refine ⟨a, isAdTensorialForm_mpullback_proj_of_forall_adjoint (-α) hα, hcent,
-    Filter.mem_of_superset hU fun b hb x hx ↦ ?_⟩
-  -- `F_(A + a) = F_A + da = π^* (c - dα)`, and `dα = c` over `U`.
-  have hskew (u w : EG) : β u w = -β w u :=
-    (hβ u w).trans ((lie_skew (L := GroupLieAlgebra IG G) u w).symm.trans
-      (congrArg Neg.neg (hβ w u).symm))
-  rw [gaugeCurvature_add_of_apply_eq_zero β hskew hcent, ← hcF, SmoothForm.mextDerivₗ_mpullback,
-    ← map_add, SmoothForm.coe_mpullback]
-  refine mpullback_apply_eq_zero ?_
-  rw [hx, map_neg,
-    Submodule.coe_add, Pi.add_apply, Submodule.coe_neg, Pi.neg_apply, hαc b hb, add_neg_cancel]
-
 /-! ### Parallel charts -/
 
 omit [CompactSpace B] in
 include hβ in
-/-- **Parallel charts exist.** For a connection form flat up to central one-forms near every
-point, every point has parallel charts inside any of its neighbourhoods. -/
-private theorem exists_parallelChart (hA : IsConnectionForm A) (hF : IsFlatModCenter A β)
+/-- **Parallel charts exist.** Over a base of dimension at most two, for a connection form whose
+curvature takes values fixed by the adjoint action, every point has parallel charts inside any of
+its neighbourhoods. -/
+private theorem exists_parallelChart (hA : IsConnectionForm A) (hdim : finrank ℝ EB ≤ 2)
+    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
+      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v)
     (b : B) {N : Set B} (hN : N ∈ 𝓝 b) :
     ∃ C : ParallelChart A β, b ∈ C.U ∧ (C.U : Set B) ⊆ N := by
-  obtain ⟨a, ha, hcent, hflat⟩ := hF b
   obtain ⟨U, hU, hbU, hUN, Z, hframe, hpar⟩ :=
-    (hA.add_isAdTensorialForm ha).exists_parallelFrame hβ hflat hN
+    hA.exists_parallelFrame_of_forall_adjoint hβ hdim hF hN
   obtain ⟨W, hbW, hWU, ⟨Ψ⟩⟩ := exists_opens_subset_diffeomorph_euclideanSpace (n := ⊤)
     (BoundarylessManifold.isInteriorPoint (I := IB) (x := b)) (hU.mem_nhds hbU)
   exact ⟨⟨W, (toEuclidean (E := EB)).toDiffeomorph.trans Ψ.symm, Z,
-    fun x hx ↦ hframe x (hWU hx), fun v x hx ↦ by
-      rw [← gaugeCovariantDeriv_add_of_apply_eq_zero β hcent]
-      exact hpar v x (hWU hx)⟩, hbW, hWU.trans hUN⟩
-
-omit [CompactSpace B] [T2Space B] in
-/-- **Uniqueness of parallel sections.** For a connection form flat up to central one-forms near
-every point, a section of `ad P` parallel over an open set `W` and vanishing at a point `x` over
-`W` vanishes over a neighbourhood of `π x`. -/
-private theorem eventually_apply_eq_zero_of_isFlatModCenter (hA : IsConnectionForm A)
-    (hF : IsFlatModCenter A β) {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
-    (hξ : IsAdTensorialForm ξ) {W : Set B} (hW : IsOpen W)
-    (hd : ∀ x, proj G P x ∈ W → (gaugeCovariantDeriv β A ξ).val x = 0)
-    {x : ManifoldTotalSpace G P} (hx : proj G P x ∈ W) (h0 : ξ.val x 0 = 0) :
-    ∀ᶠ b in 𝓝 (proj G P x), ∀ x', proj G P x' = b → ξ.val x' 0 = 0 := by
-  -- Near `π x`, `A + a` is flat for a central `a`, which does not change `d_A ξ`.
-  obtain ⟨a, ha, hcent, hflat⟩ := hF (proj G P x)
-  exact (hA.add_isAdTensorialForm ha).eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero hξ
-    hW (fun x' hx' ↦ by rw [gaugeCovariantDeriv_add_of_apply_eq_zero β hcent, hd x' hx'])
-    ((((ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous.tendsto x).eventually
-      hflat).mono fun _ h ↦ h _ rfl) hx h0
-
-omit [IB.Boundaryless] [IG.Boundaryless] [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B]
-  [FiniteDimensional ℝ EG] in
-/-- Two sections of `ad P` that agree over the support of a two-form `f` on the base have the
-same products `(π^* f) ζ = (π^* f) ζ'`. -/
-private theorem baseFormSMul_eq_of_forall_mem_tsupport {f : SmoothForm IB B ℝ 2}
-    {ζ ζ' : adTensorialForms G P IB IG 0}
-    (h : ∀ x, proj G P x ∈ tsupport (α := EB [⋀^Fin 2]→L[ℝ] ℝ) f.val →
-      (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
-        (ζ' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) :
-    baseFormSMul f ζ = baseFormSMul f ζ' :=
-  adTensorialForms_ext fun x v ↦ by
-    rw [baseFormSMul_apply, baseFormSMul_apply]
-    by_cases hx : proj G P x ∈ tsupport (α := EB [⋀^Fin 2]→L[ℝ] ℝ) f.val
-    · rw [h x hx]
-    · have h0 : f.val (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) = 0 := by
-        rw [image_eq_zero_of_notMem_tsupport hx]
-        -- The zero map at `π x` is applied to images of tangent vectors at `x`, through the
-        -- identification of both tangent spaces with `EB`, so `zero_apply` does not match.
-        rfl
-      rw [h0, zero_smul, zero_smul]
+    fun x hx ↦ hframe x (hWU hx), fun v x hx ↦ hpar v x (hWU hx)⟩, hbW, hWU.trans hUN⟩
 
 namespace ParallelChart
 
@@ -364,12 +212,14 @@ private theorem exists_forall_apply_mk_baseFormSMul_eq (hκ' : ∀ u, (∀ z, κ
 omit [CompactSpace B] in
 include hκ in
 /-- **Compatibility of the local forms.** On the overlap of two parallel charts of a connection
-flat up to central one-forms, the sections `ζ_w` and `ζ'_{w'}` attached to a functional on `H²_A`
-by the local formula agree. Comparing `ζ_v` with `ζ'_u` for `ζ_v(x) = ζ'_u(x)`, which agree near
-`x` as both are parallel, through a form of integral one concentrated near `x` gives
-`κ(w, v) = κ(w', u)`. -/
+whose curvature takes values fixed by the adjoint action, the sections `ζ_w` and `ζ'_{w'}` attached
+to a functional on `H²_A` by the local formula agree. Comparing `ζ_v` with `ζ'_u` for
+`ζ_v(x) = ζ'_u(x)`, which agree near `x` as both are parallel, through a form of integral one
+concentrated near `x` gives `κ(w, v) = κ(w', u)`. -/
 private theorem apply_eq_apply (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
-    (hF : IsFlatModCenter A β) (C C' : ParallelChart A β)
+    (hdim : finrank ℝ EB ≤ 2)
+    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
+      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v) (C C' : ParallelChart A β)
     (l : Module.Dual ℝ (adCohomologyTwo hβ hA)) {w w' : EG}
     (hw : ∀ (v : EG) (f : SmoothForm IB B ℝ 2), tsupport (α := EB [⋀^Fin 2]→L[ℝ] ℝ) f.val ⊆ C.U →
       l (adCohomologyTwo.mk hβ hA (baseFormSMul f (C.Z v))) = integralTopForm o f.val * κ w v)
@@ -405,9 +255,10 @@ private theorem apply_eq_apply (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA
         x' = 0 := by
     rw [Submodule.coe_sub, map_sub, Submodule.coe_sub, Pi.sub_apply, C.parallel v x' hx'.1,
       C'.parallel u x' hx'.2, sub_self]
-  obtain ⟨O, hO, hOζ⟩ := (eventually_apply_eq_zero_of_isFlatModCenter hA hF
-    (mem_adTensorialForms.1 ζ.property) (C.U ⊓ C'.U).isOpen hζd ⟨hx, hx'⟩
-    (by rw [hζval, hv, hu, sub_self])).exists_mem
+  obtain ⟨O, hO, hOζ⟩ :=
+    (hA.eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_forall_adjoint hβ hdim hF
+      (mem_adTensorialForms.1 ζ.property) (C.U ⊓ C'.U).isOpen hζd ⟨hx, hx'⟩
+      (by rw [hζval, hv, hu, sub_self])).exists_mem
   -- A form `θ` of integral one supported near `π x`, in both charts.
   obtain ⟨θ, hθU, hθ⟩ := exists_compactlySupportedClosedForms_integralTopForm_eq_one o (proj G P x)
     (inter_mem hO (inter_mem (C.U.isOpen.mem_nhds hx) (C'.U.isOpen.mem_nhds hx')))
@@ -608,10 +459,10 @@ theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
     ∃ ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA), ∀ c : adTensorialForms G P IB IG 2,
       l (mk hβ hA c) = integralTopForm o (adPairing κ hκ c ξ).val := by
   classical
-  have hF' := isFlatModCenter_of_forall_adjoint hβ hA (by rw [← o.card_eq, Fintype.card_fin]) hF
+  have hdim : finrank ℝ EB ≤ 2 := by rw [← o.card_eq, Fintype.card_fin]
   -- Finitely many parallel charts cover the base; a subordinate partition of unity.
   have hC (b : B) : ∃ C : ParallelChart A β, b ∈ C.U :=
-    (exists_parallelChart hβ hA hF' b univ_mem).imp fun _ h ↦ h.1
+    (exists_parallelChart hβ hA hdim hF b univ_mem).imp fun _ h ↦ h.1
   choose C hbC using hC
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun b ↦ ((C b).U : Set B))
     (fun b ↦ (C b).U.isOpen) (fun b _ ↦ mem_iUnion.2 ⟨b, hbC b⟩)
@@ -624,7 +475,7 @@ theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
   -- The local forms of `l`, and the parallel section they glue to.
   choose w hw using fun i : t ↦ (C i).exists_forall_apply_mk_baseFormSMul_eq o hβ hκ' hA l
   obtain ⟨ξ, hξ, hξU⟩ := exists_mem_ker_forall_apply_eq hβ hA (fun i : t ↦ C i) hcover ρ hρ w
-    fun i j x hi hj ↦ (C i).apply_eq_apply hκ o hβ hκ' hA hF' (C j) l (hw i) (hw j) hi hj
+    fun i j x hi hj ↦ (C i).apply_eq_apply hκ o hβ hκ' hA hdim hF (C j) l (hw i) (hw j) hi hj
   refine ⟨ξ, hξ, fun c ↦ ?_⟩
   -- Decompose `c` in the parallel frames, with a basis `e` and its `κ`-dual vectors `e'`.
   let e := Module.finBasis ℝ EG
@@ -652,10 +503,10 @@ theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
         rw [← SmoothForm.integralTopFormₗ_apply, hpair]
         simp only [map_sum, map_smul, SmoothForm.integralTopFormₗ_apply, smul_eq_mul, mul_comm, e']
 
-/-- **Injectivity of the pairing at a central curvature.** For a connection form over a closed
-oriented surface whose curvature takes values fixed by the adjoint action, for instance a flat
-connection, and for a symmetric nondegenerate invariant `κ`, a class of `H²_A(Σ; ad P)` pairing
-to zero with every parallel section is zero. -/
+/-- **Injectivity of the pairing for a curvature fixed by the adjoint action.** For a connection
+form over a closed oriented surface whose curvature takes values fixed by the adjoint action, for
+instance a flat connection, and for a symmetric nondegenerate invariant `κ`, a class of
+`H²_A(Σ; ad P)` pairing to zero with every parallel section is zero. -/
 theorem poincarePairing_injective (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
     (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
@@ -670,10 +521,10 @@ theorem poincarePairing_injective (hκs : ∀ u v, κ u v = κ v u)
   obtain ⟨ξ, hξ, hl⟩ := exists_mem_ker_forall_apply_mk_eq hκ o hβ hκs hκ' hA hF l
   rw [hl, ← poincarePairing_mk_apply hκ o hβ hκs hA c ⟨ξ, hξ⟩, hx, LinearMap.zero_apply]
 
-/-- **Duality `H²_A ≃ (H⁰_A)*` at a central curvature**: over a closed preconnected oriented
-surface, for a connection form whose curvature takes values fixed by the adjoint action, for
-instance a flat connection, and for a symmetric nondegenerate invariant `κ`, the pairing
-`H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*`, `[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))`, is bijective. -/
+/-- **Duality `H²_A ≃ (H⁰_A)*` for a curvature fixed by the adjoint action**: over a closed
+preconnected oriented surface, for a connection form whose curvature takes values fixed by the
+adjoint action, for instance a flat connection, and for a symmetric nondegenerate invariant `κ`,
+the pairing `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*`, `[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))`, is bijective. -/
 theorem poincarePairing_bijective [PreconnectedSpace B]
     (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
     (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
@@ -685,10 +536,10 @@ theorem poincarePairing_bijective [PreconnectedSpace B]
   exact ⟨poincarePairing_injective hκ o hβ hκs hκ' hA hF,
     poincarePairing_surjective hκ o hβ hκs hκ' hA⟩
 
-/-- The **duality isomorphism `H²_A ≃ (H⁰_A)*` at a central curvature**, given by the pairing
-`[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))` over a closed preconnected oriented surface, for a connection form
-whose curvature takes values fixed by the adjoint action and a symmetric nondegenerate invariant
-`κ`. -/
+/-- The **duality isomorphism `H²_A ≃ (H⁰_A)*` for a curvature fixed by the adjoint action**,
+given by the pairing `[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))` over a closed preconnected oriented surface, for a
+connection form whose curvature takes values fixed by the adjoint action and a symmetric
+nondegenerate invariant `κ`. -/
 def poincarePairingEquiv [PreconnectedSpace B] (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
     (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
@@ -704,6 +555,15 @@ theorem poincarePairingEquiv_apply [PreconnectedSpace B]
     (x : adCohomologyTwo hβ hA) :
     poincarePairingEquiv hκ o hβ hκs hκ' hA hF x = poincarePairing hκ o hβ hκs hA x :=
   (rfl)
+
+/-- **Duality `H²_A ≃ (H⁰_A)*` for a commutative structure group**: its adjoint action is trivial,
+so the curvature of every connection form takes fixed values, and over a closed preconnected
+oriented surface the pairing `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*` is bijective. -/
+theorem poincarePairing_bijective_of_isMulCommutative [PreconnectedSpace B] [IsMulCommutative G]
+    (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A) :
+    Bijective (poincarePairing hκ o hβ hκs hA) :=
+  poincarePairing_bijective hκ o hβ hκs hκ' hA fun g _ _ ↦
+    Lie.adjointContinuousLinearMap_apply_of_isMulCommutative g _
 
 end adCohomologyTwo
 

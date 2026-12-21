@@ -227,19 +227,6 @@ theorem gaugeCovariantDeriv_add_of_apply_eq_zero {A a : SmoothForm I M 𝔨 1}
     rw [gaugeCovariantDeriv_val, gaugeCovariantDeriv_val, Submodule.coe_add, Pi.add_apply,
       _root_.add_apply, map_add, _root_.add_apply, ha, add_zero]
 
-/-- **The curvature after adding a central one-form.** For a skew-symmetric bracket, if every
-bracket `[a(v), z]` vanishes, for instance when `a` takes values in the centre of `𝔨`, then
-`F_(A + a) = F_A + da`: the bracket terms `[A ∧ a]` and `½ [a ∧ a]` vanish. -/
-theorem gaugeCurvature_add_of_apply_eq_zero (hβ : ∀ a b, β a b = -β b a)
-    {A a : SmoothForm I M 𝔨 1} (ha : ∀ x v z, β (a.val x v) z = 0) :
-    gaugeCurvature β (A + a) = gaugeCurvature β A + mextDerivₗ I 1 a := by
-  rw [← one_smul ℝ a, gaugeCurvature_add_smul β hβ, one_smul, one_smul]
-  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  simp only [SmoothBundleForm.eval₂_apply, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply,
-    Pi.smul_apply, _root_.add_apply, _root_.smul_apply, gaugeCovariantExtDeriv_val,
-    SmoothForm.wedgeWith_apply_one_one, mextDerivₗ_apply, hβ (A.val x _) (a.val x _), ha,
-    neg_zero, sub_zero, smul_zero, add_zero]
-
 /-- The trivial connection `d` is flat: `F_0 = 0`. -/
 @[simp]
 theorem gaugeCurvature_zero : gaugeCurvature β (0 : SmoothForm I M 𝔨 1) = 0 := by
@@ -300,6 +287,19 @@ theorem gaugeCovariantExtDeriv_eq_mextDerivₗ (A : SmoothForm I M 𝔨 1) {b : 
   SmoothBundleForm.ext_eval₂ fun x v w ↦ by
     simp only [SmoothBundleForm.eval₂_apply, gaugeCovariantExtDeriv_val, hb, sub_zero, add_zero,
       mextDerivₗ_apply]
+
+/-- **The curvature after adding a central one-form.** For a skew-symmetric bracket, if every
+bracket `[a(v), z]` vanishes, for instance when `a` takes values in the centre of `𝔨`, then
+`F_(A + a) = F_A + da`: the bracket terms `[A ∧ a]` and `½ [a ∧ a]` vanish. -/
+theorem gaugeCurvature_add_of_apply_eq_zero (hβ : ∀ a b, β a b = -β b a)
+    {A a : SmoothForm I M 𝔨 1} (ha : ∀ x v z, β (a.val x v) z = 0) :
+    gaugeCurvature β (A + a) = gaugeCurvature β A + mextDerivₗ I 1 a := by
+  have haa : SmoothForm.wedgeWith β a a = 0 := SmoothBundleForm.ext_eval₂ fun x v w ↦ by
+    simp only [SmoothBundleForm.eval₂_apply, SmoothForm.wedgeWith_apply_one_one, ha, sub_zero,
+      Submodule.coe_zero, Pi.zero_apply, _root_.zero_apply]
+  rw [← one_smul ℝ a, gaugeCurvature_add_smul β hβ, one_smul, one_smul,
+    gaugeCovariantExtDeriv_eq_mextDerivₗ β A fun x v z ↦ by rw [hβ, ha, neg_zero], haa, smul_zero,
+    add_zero]
 
 /-- **A coefficient map killing all brackets turns the covariant exterior derivative into the
 exterior derivative**: if `L` vanishes on every bracket `[a, b]`, then `L ∘ d_A b = d(L ∘ b)`. -/

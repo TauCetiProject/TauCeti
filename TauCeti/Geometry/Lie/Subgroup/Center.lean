@@ -84,8 +84,8 @@ nontrivial monodromy.
   `TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne`.
 * `TauCeti.Lie.center_le_invariants_adjointRepresentation_comp`: for connected `G`, every central
   vector is fixed by `Ad ∘ ρ` for any homomorphism `ρ : Γ → G`.
-* `TauCeti.Lie.mem_center_of_forall_adjointContinuousLinearMap_eq`: conversely, for any `G`, a
-  vector fixed by the adjoint action is central.
+* `TauCeti.Lie.mem_center_of_forall_adjointContinuousLinearMap_apply_eq_self`: conversely, for any
+  `G`, a vector fixed by the adjoint action is central.
 * `TauCeti.Lie.centerSubrepresentation` and `TauCeti.Lie.componentGroupCenterRepresentation`: the
   centre as a subrepresentation of the adjoint representation, and the induced representation of
   the component group `G ⧸ G⁰` on it.
@@ -489,8 +489,8 @@ theorem center_le_invariants_adjointRepresentation_comp [PreconnectedSpace G] {�
 `Ad_g Y = Y` for every `g ∈ G`, then differentiating `Ad_(exp (s X)) Y = Y` at `s = 0` gives
 `⁅X, Y⁆ = 0`. For a connected group this is the converse of
 `TauCeti.Lie.center_le_invariants_adjointRepresentation_comp`. -/
-theorem mem_center_of_forall_adjointContinuousLinearMap_eq {Y : GroupLieAlgebra I G}
-    (hY : ∀ g : G, adjointContinuousLinearMap (I := I) g Y = Y) :
+theorem mem_center_of_forall_adjointContinuousLinearMap_apply_eq_self
+    {Y : GroupLieAlgebra I G} (hY : ∀ g : G, adjointContinuousLinearMap (I := I) g Y = Y) :
     Y ∈ center ℝ (GroupLieAlgebra I G) := by
   let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
