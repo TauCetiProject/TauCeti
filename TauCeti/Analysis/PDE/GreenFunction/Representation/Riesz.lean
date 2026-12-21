@@ -73,8 +73,11 @@ Green potential and no polar set
 Combined with the almost-everywhere representation on `B(c, R)`
 (`ESubharmonicOn.ae_eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel`), this
 proves the Riesz representation `u(x) = P[u](x) - ∫_B G_{c,R}(x, t) dν(t)` at every point `x` of
-every interval `B(c, R)` whose closure lies in the domain of `u`, for `ν` the Riesz measure of `u`
-(`ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one`).
+every interval `B(c, R)` whose closure lies in the domain of `u`, for every measure `ν` representing
+the distributional Laplacian of `u`
+(`ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one`), in
+particular for the Riesz measure `μ_u` of `u`
+(`ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rieszMeasure_one`).
 
 ## References
 
@@ -334,5 +337,28 @@ theorem ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBa
   rw [← ae_restrict_iff' measurableSet_ball]
   filter_upwards [hae] with y hy
   rw [hy, hG]
+
+/-- **The Riesz representation on an interval with the Riesz measure.** Let `u` be subharmonic on
+an open `Ω ⊆ ℝ¹` containing the closed ball `closedBall c R`, in the sense of functions with values
+in `[-∞, ∞)`, and finite somewhere on each connected component of `Ω` (for instance, `Ω` connected
+and `u ≢ -∞`). Then for every `x` in the interval `B = B(c, R)`,
+
+`u(x) = P_{c,R}[u](x) - ∫_B G_{c,R}(x, t) dμ_u(t)`,
+
+with `P_{c,R}[u]` the Poisson integral of the values of `u` at the two endpoints, `G_{c,R}` the
+Green kernel of `B` and `μ_u = TauCeti.rieszMeasure volume Ω (fun y ↦ (u y).toReal)` the Riesz
+measure of `u`, its distributional Laplacian on `Ω`. In particular `u` is finite on `B`. -/
+theorem ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rieszMeasure_one
+    {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin 1))} {u : EuclideanSpace ℝ (Fin 1) → EReal}
+    (hu : ESubharmonicOn u Ω) (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, u y ≠ ⊥)
+    {c : EuclideanSpace ℝ (Fin 1)} {R : ℝ} (hΩ : closedBall c R ⊆ Ω)
+    {x : EuclideanSpace ℝ (Fin 1)} (hx : x ∈ ball c R) :
+    u x = ((rescaledBallPoissonIntegral c R (fun y ↦ (u y).toReal) x -
+        ∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin 1)) ⁻¹' ball c R,
+          rescaledBallGreenKernel 1 c R x t ∂rieszMeasure volume Ω (fun y ↦ (u y).toReal) : ℝ) :
+        EReal) :=
+  hu.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one hfin
+    (fun φ ↦ by simpa only [smul_eq_mul] using
+      hu.weaklySubharmonicOn_toReal.integral_laplacian_mul_eq_integral_rieszMeasure φ) hΩ hx
 
 end TauCeti
