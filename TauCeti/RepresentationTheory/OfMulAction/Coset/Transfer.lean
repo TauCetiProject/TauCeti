@@ -142,34 +142,6 @@ theorem cosetTransfer_single (g : G) (c : A) :
   simp [cosetTransfer, cosetSum, relNorm_apply, ofMulAction_single, Finset.smul_sum,
     Subgroup.smul_def]
 
-/-- A sum over `U ⧸ U''` is the double sum over `U ⧸ U'` and `U' ⧸ U''` of the cosets of the
-products `q.out * r.out` of the chosen representatives, for a tower `U'' ≤ U' ≤ U`. -/
-theorem sum_quotient_eq_sum_sum_out_mul {M : Type*} [AddCommMonoid M]
-    [Fintype (U' ⧸ U''.subgroupOf U')] [Fintype (U ⧸ U''.subgroupOf U)]
-    (h' : U'' ≤ U') (h : U' ≤ U) (F : U ⧸ U''.subgroupOf U → M) :
-    ∑ s, F s = ∑ q : U ⧸ U'.subgroupOf U, ∑ r : U' ⧸ U''.subgroupOf U',
-      F ((q.out * Subgroup.inclusion h r.out : U) : U ⧸ U''.subgroupOf U) := by
-  have hmap : (U''.subgroupOf U').map (Subgroup.inclusion h) = U''.subgroupOf U := by
-    rw [← Subgroup.comap_inclusion_subgroupOf h U'', Subgroup.map_comap_eq_self]
-    rw [Subgroup.inclusion_range]
-    exact Subgroup.comap_mono h'
-  have hb := Subgroup.mk_out_mul_map_out_bijective (Subgroup.inclusion_injective h)
-    (U''.subgroupOf U')
-  -- Generalize the two subgroups of `U`, so that the equalities above can be substituted.
-  have key : ∀ R K : Subgroup U, (Subgroup.inclusion h).range = R →
-      (U''.subgroupOf U').map (Subgroup.inclusion h) = K →
-      ∀ [Fintype (U ⧸ R)] [Fintype (U ⧸ K)] (F : U ⧸ K → M),
-      ∑ s, F s = ∑ q : U ⧸ R, ∑ r : U' ⧸ U''.subgroupOf U',
-        F ((q.out * Subgroup.inclusion h r.out : U) : U ⧸ K) := by
-    intro R K hR hK _ _ F
-    subst hR hK
-    exact (Fintype.sum_bijective _ hb
-      (fun i : (U ⧸ (Subgroup.inclusion h).range) × (U' ⧸ U''.subgroupOf U') ↦
-        F ((i.1.out * Subgroup.inclusion h i.2.out : U) :
-          U ⧸ (U''.subgroupOf U').map (Subgroup.inclusion h))) F fun _ ↦ rfl).symm.trans
-      (Fintype.sum_prod_type _)
-  exact key _ _ (Subgroup.inclusion_range h) hmap F
-
 /-- **Projection after transfer is the index**: `A[G ⧸ U] → A[G ⧸ U'] → A[G ⧸ U]` is
 multiplication by `[U : U']`. -/
 theorem cosetProjection_comp_cosetTransfer (hU : U' ≤ U) :
@@ -189,17 +161,25 @@ theorem cosetTransfer_comp_cosetTransfer [Fintype (U' ⧸ U''.subgroupOf U')]
     [Fintype (U ⧸ U''.subgroupOf U)] (h' : U'' ≤ U') (h : U' ≤ U) :
     (cosetTransfer A U'' (U := U')).comp (cosetTransfer A U' (U := U)) =
       cosetTransfer A U'' (U := U) := by
-  -- The coset of a representative `x.out` in `G ⧸ U''` is the coset of `x`.
-  have hout (x : U) :
-      ((((x : U ⧸ U''.subgroupOf U).out : U) : G) : G ⧸ U'') = ((x : G) : G ⧸ U'') := by
-    have hx := Subgroup.mem_subgroupOf.1
-      (QuotientGroup.eq.1 (QuotientGroup.out_eq' (x : U ⧸ U''.subgroupOf U)))
-    exact QuotientGroup.eq.2 (by simpa using hx)
+  have hmap : (U''.subgroupOf U').map (Subgroup.inclusion h) = U''.subgroupOf U := by
+    rw [← Subgroup.comap_inclusion_subgroupOf h U'', Subgroup.map_comap_eq_self]
+    rw [Subgroup.inclusion_range]
+    exact Subgroup.comap_mono h'
+  -- The products `q.out * r.out` of representatives form a transversal of `U''` in `U`.
+  have hb := Subgroup.mk_out_mul_map_out_bijective (Subgroup.inclusion_injective h)
+    (U''.subgroupOf U')
+  rw [hmap, Subgroup.inclusion_range h] at hb
+  have hfix (k : U''.subgroupOf U) : ((ofMulAction A G (G ⧸ U'')).comp U.subtype) k
+      (MonoidAlgebra.single ((1 : G) : G ⧸ U'') 1) = MonoidAlgebra.single ((1 : G) : G ⧸ U'') 1 :=
+    mem_stabilizer.1
+      (le_stabilizer_ofMulAction_single_one A U'' (Subgroup.mem_subgroupOf.1 k.property))
   ext1
-  simp only [IntertwiningMap.comp_apply, cosetTransfer_single, map_sum, one_mul]
-  refine Eq.trans ?_ (sum_quotient_eq_sum_sum_out_mul h' h
-    fun s ↦ MonoidAlgebra.single ((s.out : G) : G ⧸ U'') (1 : A)).symm
-  exact Finset.sum_congr rfl fun q _ ↦ Finset.sum_congr rfl fun r _ ↦ by simp [hout]
+  rw [cosetTransfer_single_one_eq_cosetSum (U' := U'') (U := U), cosetSum,
+    relNorm_apply_eq_sum_of_bijective _
+      (fun i : (U ⧸ U'.subgroupOf U) × (U' ⧸ U''.subgroupOf U') ↦
+        i.1.out * Subgroup.inclusion h i.2.out) hb hfix,
+    Fintype.sum_prod_type]
+  simp [ofMulAction_single, Subgroup.smul_def]
 
 end Semiring
 
