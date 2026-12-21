@@ -96,9 +96,13 @@ theorem newtonDegree_def (v : ShiftInvariantValuation K) (M : Diff)
 /-- Only finitely many slopes of a cyclically presented module have positive multiplicity. -/
 theorem finite_support_slopeMultiplicity (v : ShiftInvariantValuation K) (M : Diff)
     (hM : M.HasCyclicPresentation) :
-    (Function.support (M.slopeMultiplicity v hM)).Finite :=
-  (finite_support_newtonSlopeMultiplicity (Exists.choose hM) v.val).preimage
-    (Equiv.neg ℝ).injective.injOn
+    (Function.support (M.slopeMultiplicity v hM)).Finite := by
+  rw [show M.slopeMultiplicity v hM =
+    (Exists.choose hM).newtonSlopeMultiplicity v.val ∘ Neg.neg from
+      funext (slopeMultiplicity_def v M hM),
+    Function.support_comp_eq_preimage]
+  exact (finite_support_newtonSlopeMultiplicity (Exists.choose hM) v.val).preimage
+    neg_injective.injOn
 
 /-- For an integer-valued valuation, every slope of positive multiplicity is rational and its
 reduced denominator divides its multiplicity. -/
@@ -228,9 +232,12 @@ private noncomputable def restrictCyclicPresentation {P : D} {M : Diff}
 
 omit [MulSemiringAction (Multiplicative ℤ) K] in
 private theorem finsum_newtonSlopeMultiplicity_neg (P : D) (v : AddValuation K (WithTop ℝ)) :
-    ∑ᶠ μ : ℝ, P.newtonSlopeMultiplicity v (-μ) = P.degWidth :=
-  (finsum_comp_equiv (Equiv.neg ℝ) (f := P.newtonSlopeMultiplicity v)).trans
-    (finsum_newtonSlopeMultiplicity_eq_degWidth P v)
+    ∑ᶠ μ : ℝ, P.newtonSlopeMultiplicity v (-μ) = P.degWidth := by
+  calc
+    (∑ᶠ μ : ℝ, P.newtonSlopeMultiplicity v (-μ)) = ∑ᶠ μ : ℝ, P.newtonSlopeMultiplicity v μ := by
+      simpa only [Equiv.neg_apply] using
+        finsum_comp_equiv (Equiv.neg ℝ) (f := P.newtonSlopeMultiplicity v)
+    _ = P.degWidth := finsum_newtonSlopeMultiplicity_eq_degWidth P v
 
 /-- The sum of the multiplicities of a cyclically presented module equals its rank. -/
 theorem finsum_slopeMultiplicity_eq_finrank
