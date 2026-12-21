@@ -24,7 +24,8 @@ spectral powers `LinearPMap.negPow`:
 * at real exponents they are the spectral powers, `A^{-σ} = LinearPMap.negPow` for `σ ≥ 0`
   (`LinearPMap.negCpow_ofReal`), and `A^{-0} = 1` (`LinearPMap.negCpow_zero`);
 * the adjoint of `A^{-s}` is `A^{-conj s}` (`LinearPMap.star_negCpow`), and the natural powers are
-  the powers of the Green operator, `A^{-n} = G ^ n` (`LinearPMap.negCpow_natCast`);
+  the powers of the Green operator, `A^{-n} = G ^ n` (`LinearPMap.negCpow_natCast`), in particular
+  `A^{-1} = G` (`LinearPMap.negCpow_one`);
 * they satisfy the semigroup law `A^{-(s + t)} = A^{-s} A^{-t}` for `0 < re s` and `0 < re t`
   (`LinearPMap.negCpow_add`), so every complex negative power is a power in the strip
   `0 < re s ≤ 1` composed with an integer power of the Green operator,
@@ -78,6 +79,10 @@ theorem negCpow_zero : A.negCpow hA h 0 = 1 := by
 theorem negCpow_natCast (n : ℕ) : A.negCpow hA h n = A.greenOperator hA h ^ n := by
   simp only [negCpow_def, Complex.cpow_natCast]
   exact cfc_pow_id _ n (isSelfAdjoint_greenOperator hA h).isStarNormal
+
+/-- **The first power.** `A^{-1} = G`. -/
+theorem negCpow_one : A.negCpow hA h 1 = A.greenOperator hA h := by
+  simpa using negCpow_natCast (hA := hA) (h := h) 1
 
 variable (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
 include hpos

@@ -324,11 +324,16 @@ theorem integral_cpow_neg_mul_div_one_add_mul (hs : 0 < s.re) (hs1 : s.re < 1) {
       Real.pi / sin (Real.pi * s) * (x : ℂ) ^ s := by
   rcases hx.eq_or_lt with rfl | hx
   · simp [zero_cpow (ne_of_apply_ne re hs.ne')]
+  -- The beta factor `Γ(1 - s) Γ(s) / Γ(1)` is `π / sin (π s)` by the reflection formula.
+  have hbeta : Gamma (1 - s) * Gamma s / Gamma (1 - s + s) = Real.pi / sin (Real.pi * s) := by
+    rw [sub_add_cancel, Gamma_one, div_one, mul_comm, Gamma_mul_Gamma_one_sub]
+  -- The power of the shift `x⁻¹` is `(x⁻¹) ^ (-s) = x ^ s`, since `x > 0` is off the cut.
+  have hshift : ((x⁻¹ : ℝ) : ℂ) ^ (-s) = (x : ℂ) ^ s := by
+    rw [ofReal_inv, inv_cpow _ _ (by simp [arg_ofReal_of_nonneg hx.le, Real.pi_ne_zero.symm]),
+      cpow_neg, inv_inv]
   rw [← setIntegral_congr_fun measurableSet_Ioi
     (fun t (ht : 0 < t) ↦ cpow_sub_one_mul_inv_add_cpow_eq hx ht.le),
-    integral_cpow_mul_add_cpow (by simpa using hs1) hs (inv_pos.2 hx), sub_add_cancel, Gamma_one,
-    div_one, mul_comm (Gamma (1 - s)), Gamma_mul_Gamma_one_sub, ofReal_inv,
-    inv_cpow _ _ (by simp [arg_ofReal_of_nonneg hx.le, Real.pi_ne_zero.symm]), cpow_neg, inv_inv]
+    integral_cpow_mul_add_cpow (by simpa using hs1) hs (inv_pos.2 hx), hbeta, hshift]
 
 end FractionalLinear
 

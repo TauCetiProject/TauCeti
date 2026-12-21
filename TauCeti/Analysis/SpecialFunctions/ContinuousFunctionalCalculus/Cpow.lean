@@ -13,8 +13,8 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Integral
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
+import TauCeti.Analysis.Complex.Annulus.SeeleyContour
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
-import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ContourIntegral
 import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
@@ -41,7 +41,8 @@ along the lower edge. For `r = 0` it is Balakrishnan's formula
 `b ^ s = (sin (π s) / π) ∫₀^∞ t ^ (-s) b (1 + t b)⁻¹ dt`, which follows from its scalar case
 `Complex.integral_cpow_neg_mul_div_one_add_mul` because the functional calculus commutes with the
 integral (`cfc_setIntegral`). The contour form for `r > 0` is its deformation
-`TauCeti.smul_integral_Ioi_zero_eq_smul_integral_Ioi_sub_circleIntegral`. The real exponents are
+`TauCeti.smul_integral_Ioi_zero_eq_smul_integral_Ioi_sub_circleIntegral`, whose integrability
+hypothesis is `TauCeti.integrableOn_cpow_neg_smul_mul_ringInverse`. The real exponents are
 `CFC.rpow_eq_integral_Ioi_sub_circleIntegral`, which holds in every Banach algebra with a real
 continuous functional calculus.
 
@@ -89,7 +90,7 @@ theorem star_cfc_cpow (hb : 0 ≤ b) (s : ℂ) :
 
 /-- For `0 < re s`, the power `z ↦ z ^ s` is continuous on the spectrum of a nonnegative
 element. -/
-theorem continuousOn_cpow_spectrum (hb : 0 ≤ b) (hs : 0 < s.re) :
+theorem continuousOn_cpow_const_spectrum (hb : 0 ≤ b) (hs : 0 < s.re) :
     ContinuousOn (fun z : ℂ ↦ z ^ s) (spectrum ℂ b) := fun _ hz ↦
   (continuousAt_cpow_const_of_re_pos (Or.inl (re_nonneg_and_eq_re_of_mem_spectrum hb hz).1)
     hs).continuousWithinAt
@@ -98,11 +99,12 @@ theorem continuousOn_cpow_spectrum (hb : 0 ≤ b) (hs : 0 < s.re) :
 `b ^ (s + t) = b ^ s b ^ t` for `0 < re s` and `0 < re t`. -/
 theorem cfc_cpow_add (hb : 0 ≤ b) {t : ℂ} (hs : 0 < s.re) (ht : 0 < t.re) :
     cfc (fun z : ℂ ↦ z ^ (s + t)) b = cfc (fun z : ℂ ↦ z ^ s) b * cfc (fun z : ℂ ↦ z ^ t) b := by
-  rw [← cfc_mul _ _ b (continuousOn_cpow_spectrum hb hs) (continuousOn_cpow_spectrum hb ht)]
+  rw [← cfc_mul _ _ b (continuousOn_cpow_const_spectrum hb hs)
+    (continuousOn_cpow_const_spectrum hb ht)]
   refine cfc_congr fun z _ ↦ ?_
   rcases eq_or_ne z 0 with rfl | hz
-  · rw [zero_cpow (ne_of_apply_ne re (by simp; linarith)), zero_cpow (ne_of_apply_ne re hs.ne'),
-      zero_mul]
+  · have hst : (s + t).re ≠ (0 : ℂ).re := by rw [add_re, zero_re]; linarith
+    rw [zero_cpow (ne_of_apply_ne re hst), zero_cpow (ne_of_apply_ne re hs.ne'), zero_mul]
   · exact cpow_add _ _ hz
 
 /-- On the spectrum of a nonnegative element, whose points have norm at most `R`, the integrand
@@ -112,31 +114,29 @@ private theorem norm_cpow_neg_mul_div_one_add_mul_le (hb : 0 ≤ b) {R : ℝ}
     ‖(t : ℂ) ^ (-s) * (z / (1 + t * z))‖ ≤ t ^ (-s.re) * (R / (1 + t * R)) := by
   obtain ⟨hx, hzre⟩ := re_nonneg_and_eq_re_of_mem_spectrum hb hz
   have hxR : z.re ≤ R := (re_le_norm z).trans (hR z hz)
-  have hcast : (z.re : ℂ) / (1 + t * z.re) = ((z.re / (1 + t * z.re) : ℝ) : ℂ) := by push_cast; rfl
+  have hcast : (z.re : ℂ) / (1 + t * z.re) = ((z.re / (1 + t * z.re) : ℝ) : ℂ) := by
+    rw [ofReal_div, ofReal_add, ofReal_one, ofReal_mul]
   rw [hzre, norm_mul, norm_cpow_eq_rpow_re_of_pos ht, neg_re, hcast, norm_real,
     Real.norm_of_nonneg (by positivity)]
   gcongr t ^ (-s.re) * ?_
   rw [div_le_div_iff₀ (by positivity) (by nlinarith)]
   nlinarith
 
-/-- For `t ≥ 0`, `1 + t z` does not vanish on the spectrum of a nonnegative element. -/
-private theorem one_add_mul_ne_zero_of_mem_spectrum (hb : 0 ≤ b) {t : ℝ} (ht : 0 ≤ t) {z : ℂ}
-    (hz : z ∈ spectrum ℂ b) : 1 + (t : ℂ) * z ≠ 0 := by
-  obtain ⟨hx, hzre⟩ := re_nonneg_and_eq_re_of_mem_spectrum hb hz
-  rw [hzre]
-  exact_mod_cast (by positivity : (0 : ℝ) < 1 + t * z.re).ne'
+/-- For a nonnegative `b` and `t ≥ 0`, the complex element `1 + t b` is invertible. -/
+private theorem isUnit_one_add_ofReal_smul (hb : 0 ≤ b) {t : ℝ} (ht : 0 ≤ t) :
+    IsUnit (1 + (t : ℂ) • b) := by
+  rw [Complex.coe_smul]
+  exact spectrum.isUnit_one_add_smul_of_nonneg hb ht
 
 /-- For `t ≥ 0`, the functional calculus of `z ↦ t ^ (-s) z / (1 + t z)` at a nonnegative `b` is
 `t ^ (-s) b (1 + t b)⁻¹`. -/
 private theorem cfc_cpow_neg_mul_div_one_add_mul (hb : 0 ≤ b) {t : ℝ} (ht : 0 ≤ t) :
     cfc (fun z : ℂ ↦ (t : ℂ) ^ (-s) * (z / (1 + t * z))) b =
       (t : ℂ) ^ (-s) • (b * Ring.inverse (1 + (t : ℂ) • b)) := by
-  have hu : IsUnit (1 + (t : ℂ) • b) := by
-    rw [Complex.coe_smul]
-    exact spectrum.isUnit_one_add_smul_of_nonneg hb ht
+  have hu := isUnit_one_add_ofReal_smul hb ht
   rw [cfc_const_mul ((t : ℂ) ^ (-s)) (fun z : ℂ ↦ z / (1 + t * z)) b
     (continuousOn_id.div (continuousOn_const.add (continuousOn_const.mul continuousOn_id))
-      fun z hz ↦ one_add_mul_ne_zero_of_mem_spectrum hb ht hz), cfc_div_one_add_mul hu]
+      (spectrum.isUnit_one_add_smul_iff.1 hu)), cfc_div_one_add_mul hu]
 
 /-- **Balakrishnan's formula for the complex powers.** For a nonnegative `b` and `0 < re s < 1`,
 `t ↦ t ^ (-s) b (1 + t b)⁻¹` is integrable on `(0, ∞)`, and
@@ -157,7 +157,7 @@ private theorem integrableOn_and_cfc_cpow_eq_integral (hb : 0 ≤ b) (hs : 0 < s
     refine ((continuous_ofReal.comp continuous_fst).continuousAt.cpow continuousAt_const
       (ofReal_mem_slitPlane.2 ht)).mul (continuousAt_snd.div (continuousAt_const.add
         ((continuous_ofReal.comp continuous_fst).continuousAt.mul continuousAt_snd))
-      (one_add_mul_ne_zero_of_mem_spectrum hb ht.le hz))
+      (spectrum.isUnit_one_add_smul_iff.1 (isUnit_one_add_ofReal_smul hb ht.le) z hz))
   have hbound : ∀ᵐ (t : ℝ) ∂(volume.restrict (Ioi 0)), ∀ z ∈ spectrum ℂ b,
       ‖(t : ℂ) ^ (-s) * (z / (1 + t * z))‖ ≤ t ^ (-s.re) * (max R 0 / (1 + t * max R 0)) :=
     ae_restrict_of_forall_mem measurableSet_Ioi fun t ht z hz ↦
@@ -175,10 +175,18 @@ private theorem integrableOn_and_cfc_cpow_eq_integral (hb : 0 ≤ b) (hs : 0 < s
       obtain ⟨hx, hzre⟩ := re_nonneg_and_eq_re_of_mem_spectrum hb hz
       rw [hzre]
       exact integral_cpow_neg_mul_div_one_add_mul hs hs1 hx,
-    cfc_const_mul _ _ b (continuousOn_cpow_spectrum hb hs),
+    cfc_const_mul _ _ b (continuousOn_cpow_const_spectrum hb hs),
     setIntegral_congr_fun measurableSet_Ioi hcfc] at key
   rw [← key, smul_smul, div_mul_div_cancel₀ (ofReal_ne_zero.2 Real.pi_ne_zero), div_self hsin,
     one_smul]
+
+/-- For a nonnegative `b` and `0 < re s < 1`, the integrand `t ↦ t ^ (-s) b (1 + t b)⁻¹` of
+Balakrishnan's integral is integrable on `(0, ∞)`. This is the integrability hypothesis of the
+contour deformation `TauCeti.smul_integral_Ioi_zero_eq_smul_integral_Ioi_sub_circleIntegral`. -/
+theorem integrableOn_cpow_neg_smul_mul_ringInverse (hb : 0 ≤ b) (hs : 0 < s.re)
+    (hs1 : s.re < 1) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (-s) • (b * Ring.inverse (1 + (t : ℂ) • b))) (Ioi 0) :=
+  (integrableOn_and_cfc_cpow_eq_integral hb hs hs1).1
 
 /-- **Seeley's contour integral for the complex powers.** For a nonnegative element `b`,
 `0 < re s < 1` and `r ≥ 0` such that `1 - z b` is invertible for `|z| ≤ r`, the complex power
@@ -195,8 +203,8 @@ theorem cfc_cpow_eq_integral_Ioi_sub_circleIntegral (hb : 0 ≤ b) (hs : 0 < s.r
     cfc (fun z : ℂ ↦ z ^ s) b =
       (sin (π * s) / π) • (∫ t in Ioi r, (t : ℂ) ^ (-s) • (b * Ring.inverse (1 + (t : ℂ) • b))) -
         (I / (2 * π)) • ∮ z in C(0, r), z ^ (-s) • (b * Ring.inverse (1 - z • b)) := by
-  obtain ⟨hint, hbal⟩ := integrableOn_and_cfc_cpow_eq_integral hb hs hs1
-  rw [hbal]
-  exact smul_integral_Ioi_zero_eq_smul_integral_Ioi_sub_circleIntegral hs1 hr hrb hint
+  rw [(integrableOn_and_cfc_cpow_eq_integral hb hs hs1).2]
+  exact smul_integral_Ioi_zero_eq_smul_integral_Ioi_sub_circleIntegral hs1 hr hrb
+    (integrableOn_cpow_neg_smul_mul_ringInverse hb hs hs1)
 
 end TauCeti

@@ -124,8 +124,7 @@ theorem negPow_eq_integral_Ioi_add_circleIntegral_resolvent {σ : ℝ≥0} (hσ 
     setIntegral_congr_fun measurableSet_Ioi fun t (ht : r < t) ↦ by
       rw [← ofReal_neg (σ : ℝ), ← ofReal_cpow (hr.trans ht.le), Complex.coe_smul]
   have hsin : (Real.sin (π * σ) / π : ℝ) = (sin (π * (σ : ℝ)) / π : ℂ) := by
-    push_cast
-    rfl
+    rw [ofReal_div, ofReal_sin, ofReal_mul]
   rw [← negCpow_ofReal hpos, hray, ← Complex.coe_smul, hsin,
     negCpow_eq_integral_Ioi_add_circleIntegral_resolvent hpos hker (by simpa using hσ)
       (by simpa using hσ1) hr hrG]
