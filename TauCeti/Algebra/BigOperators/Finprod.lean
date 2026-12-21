@@ -640,6 +640,33 @@ theorem finprod_mem_comp_eq_multiset_prod_map {α β M : Type*} [CommMonoid M] {
   rw [finprod_mem_eq_finite_toFinset_prod _ hs, Finset.prod_eq_multiset_prod, Multiset.map_map]
   rfl
 
+/-- If `s` is finite and for every `t ∈ s` the value `F (ψ t)` divided by the cardinality of its
+fibre `{u ∈ s | ψ u = ψ t}` equals `H t`, then `∑ᶠ c ∈ ψ '' s, F c = ∑ᶠ t ∈ s, H t`.
+
+Adapted from `New.Variety.finsum_image_eq_zero_of_fibers` in
+`grh/src/Lib/General/Combinatorics.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
+revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem finsum_image_eq_of_div_card_fiber {α β K : Type*} [DivisionSemiring K] [CharZero K]
+    {s : Set α} (hs : s.Finite) (ψ : α → β) {H : α → K} {F : β → K}
+    (hratio : ∀ t ∈ s, F (ψ t) / (Nat.card {u ∈ s | ψ u = ψ t} : K) = H t) :
+    ∑ᶠ c ∈ ψ '' s, F c = ∑ᶠ t ∈ s, H t := by
+  classical
+  lift s to Finset α using hs
+  rw [← Finset.coe_image, finsum_mem_coe_finset, finsum_mem_coe_finset]
+  have hfiber (t : α) (ht : t ∈ s) : F (ψ t) = ∑ u ∈ s with ψ u = ψ t, H u := by
+    have hconst : ∀ u ∈ s.filter (fun u ↦ ψ u = ψ t),
+        H u = F (ψ t) / ((s.filter fun u ↦ ψ u = ψ t).card : K) := by
+      intro u hu
+      obtain ⟨hu_s, hu_eq⟩ := Finset.mem_filter.mp hu
+      have hset : {v ∈ (s : Set α) | ψ v = ψ u} = (s.filter fun v ↦ ψ v = ψ t : Set α) := by
+        ext v
+        simp [hu_eq]
+      rw [← hratio u hu_s, hset, hu_eq, Nat.card_coe_set_eq, Set.ncard_coe_finset]
+    have hne : (s.filter fun u ↦ ψ u = ψ t).Nonempty := ⟨t, Finset.mem_filter.mpr ⟨ht, rfl⟩⟩
+    rw [Finset.sum_eq_card_nsmul hconst, nsmul_eq_mul, (Nat.cast_commute _ _).eq,
+      div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr (Finset.card_ne_zero.mpr hne))]
+  exact Finset.sum_image' H hfiber
+
 end Set.Finite
 
 namespace Set
