@@ -262,7 +262,7 @@ theorem exists_commonPathDomain_timeTransport {ι τ : Type*} [TopologicalSpace 
 section GaugeAndReversal
 
 /-- Time-dependent gauge transformation `σ(γ t) * A t * (γ t)⁻¹` of a system family `A`. -/
-def gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
+@[expose] def gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
     (t : τ) : GL (Fin n) R :=
   ((⟨n, A t⟩ : MatrixDifferenceSystem σ).gauge (γ t)).matrix
 
@@ -278,19 +278,6 @@ section GaugeFamily
 
 variable {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
 
-/-- The gauge isomorphism from `⟨n, A t⟩` to `⟨n, gaugeFamily σ γ A t⟩` given by `γ t`. -/
-def gaugeFamilyIso (t : τ) :
-    (⟨n, A t⟩ : MatrixDifferenceSystem σ) ≅ ⟨n, gaugeFamily σ γ A t⟩ :=
-  (⟨n, A t⟩ : MatrixDifferenceSystem σ).gaugeIso (γ t)
-
-@[simp] theorem gaugeFamilyIso_hom_val (t : τ) :
-    (gaugeFamilyIso σ γ A t).hom.val = (γ t).val :=
-  gaugeIso_hom_val _ _
-
-@[simp] theorem gaugeFamilyIso_inv_val (t : τ) :
-    (gaugeFamilyIso σ γ A t).inv.val = ((γ t)⁻¹).val :=
-  gaugeIso_inv_val _ _
-
 /-- If `B` is horizontal from `A s` to `A t`, then `γ t * B * (γ s)⁻¹` is horizontal
 between the gauged systems at `s` and `t`. -/
 theorem gaugeFamily_horizontal {s t : τ} {B : Matrix (Fin n) (Fin n) R}
@@ -298,8 +285,10 @@ theorem gaugeFamily_horizontal {s t : τ} {B : Matrix (Fin n) (Fin n) R}
     ((γ t).val * B * ((γ s)⁻¹).val).map σ * (gaugeFamily σ γ A s).val =
       (gaugeFamily σ γ A t).val * ((γ t).val * B * ((γ s)⁻¹).val) := by
   let f : (⟨n, A s⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, A t⟩ := homMk B h
-  have hc := ((gaugeFamilyIso σ γ A s).inv ≫ f ≫ (gaugeFamilyIso σ γ A t).hom).property
-  simpa only [f, comp_val, homMk_val, gaugeFamilyIso_inv_val, gaugeFamilyIso_hom_val] using! hc
+  have hc := (((⟨n, A s⟩ : MatrixDifferenceSystem σ).gaugeIso (γ s)).inv ≫ f ≫
+    ((⟨n, A t⟩ : MatrixDifferenceSystem σ).gaugeIso (γ t)).hom).property
+  -- Both size indices reduce to Fin n and gaugeFamily is the pointwise gauge matrix.
+  simpa only [f, comp_val, homMk_val, gaugeIso_inv_val, gaugeIso_hom_val] using! hc
 
 end GaugeFamily
 
@@ -366,10 +355,10 @@ def IsTimeTransport.gaugeNatIso {G τ : Type*} [Monoid G] [MulAction G τ] {n : 
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) :
     hB.toFunctor ≅ (hB.gauge γ).toFunctor :=
   NatIso.ofComponents
-    (fun a ↦ gaugeFamilyIso σ γ A a.back)
+    (fun a ↦ (⟨n, A a.back⟩ : MatrixDifferenceSystem σ).gaugeIso (γ a.back))
     fun {a b} f ↦ hom_ext <| by
       have hf : f.hom • a.back = b.back := f.map_val
-      simp only [comp_val, IsTimeTransport.toFunctor_map_val, gaugeFamilyIso_hom_val]
+      simp only [comp_val, IsTimeTransport.toFunctor_map_val, gaugeIso_hom_val]
       -- Both coordinates are matrices over `Fin n` by the definition of `toFunctor`.
       change (γ b.back * B f.hom a.back).val =
         (B.changeFrame γ f.hom a.back * γ a.back).val
@@ -382,7 +371,7 @@ theorem IsTimeTransport.gaugeNatIso_hom_app_val {G τ : Type*} [Monoid G] [MulAc
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
     ((hB.gaugeNatIso γ).hom.app a).val = (γ a.back).val :=
-  gaugeFamilyIso_hom_val σ γ A a.back
+  gaugeIso_hom_val (⟨n, A a.back⟩ : MatrixDifferenceSystem σ) (γ a.back)
 
 /-- The inverse component of `IsTimeTransport.gaugeNatIso` at `a` is `(γ a.back)⁻¹`. -/
 @[simp]
@@ -390,7 +379,7 @@ theorem IsTimeTransport.gaugeNatIso_inv_app_val {G τ : Type*} [Monoid G] [MulAc
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
     ((hB.gaugeNatIso γ).inv.app a).val = ((γ a.back)⁻¹).val :=
-  gaugeFamilyIso_inv_val σ γ A a.back
+  gaugeIso_inv_val (⟨n, A a.back⟩ : MatrixDifferenceSystem σ) (γ a.back)
 
 /-- Over `RatFunc K` with `q`-rescaling, `reverseFamily` sends `A(t)` to `A(q⁻¹ z, t)⁻¹`. -/
 theorem reverseFamily_rescale {K : Type u} [Field K] (q : Kˣ) {τ : Type*} {n : ℕ}

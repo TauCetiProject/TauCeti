@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MatrixPolynomialAlgebra
 public import TauCeti.Algebra.Polynomial.OfFn
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Algebra.Polynomial.AlgebraMap
@@ -251,29 +252,15 @@ theorem reflect_det_X_smul_transpose_add (S : Matrix n n R) :
 
 end Matrix
 
-namespace TauCeti
-
-variable {ι κ : Type*}
-
-attribute [local instance] Classical.decEq
-
-/-- A rectangular matrix of polynomials assembled from its coefficient matrices. -/
-noncomputable def matrixPolyOfCoeff {R : Type*} [Semiring R] {m : ℕ}
-    (C : Fin m → Matrix ι κ R) : Matrix ι κ (Polynomial R) :=
-  Matrix.of fun i j ↦ Polynomial.ofFn m (fun k ↦ C k i j)
-
-@[simp] theorem matrixPolyOfCoeff_apply {R : Type*} [Semiring R] {m : ℕ}
-    (C : Fin m → Matrix ι κ R) (i : ι) (j : κ) :
-    matrixPolyOfCoeff C i j = Polynomial.ofFn m (fun k ↦ C k i j) := by rfl
-
-variable {𝕜 : Type*} [CommSemiring 𝕜]
-
-/-- Evaluating `matrixPolyOfCoeff C` entrywise at `z`. -/
-@[simp]
-theorem map_eval_matrixPolyOfCoeff {m : ℕ} (C : Fin m → Matrix ι κ 𝕜) (z : 𝕜) :
-    (matrixPolyOfCoeff C).map (Polynomial.eval z) = ∑ k : Fin m, z ^ (k : ℕ) • C k := by
-  ext i j
-  rw [Matrix.map_apply, matrixPolyOfCoeff_apply, Polynomial.eval_ofFn, Matrix.sum_apply]
-  simp [mul_comm]
-
-end TauCeti
+attribute [local instance] Classical.decEq in
+/-- Evaluating a finite polynomial of coefficient matrices after converting it to a
+matrix of polynomials gives the corresponding sum of scalar multiples. -/
+@[simp] theorem matPolyEquiv_symm_ofFn_map_eval {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommSemiring R] {m : ℕ} (C : Fin m → Matrix ι ι R) (z : R) :
+    (matPolyEquiv.symm (Polynomial.ofFn m C)).map (Polynomial.eval z) =
+      ∑ k : Fin m, z ^ (k : ℕ) • C k := by
+  rw [matPolyEquiv_symm_map_eval, Polynomial.eval_ofFn]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [← map_pow]
+  change C k * algebraMap R (Matrix ι ι R) (z ^ (k : ℕ)) = _
+  rw [Algebra.algebraMap_eq_smul_one, Algebra.mul_smul_comm, mul_one]

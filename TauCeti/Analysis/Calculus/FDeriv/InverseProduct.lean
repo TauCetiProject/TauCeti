@@ -43,19 +43,3 @@ theorem DifferentiableAt.fderiv_ringInverse_mul_mul_eq_zero {A B₁ B₂ : E →
   simp [Ring.mul_inverse_cancel_left _ _ hB₂u, hdB v, hdB₂ v, hlax v, mul_sub, sub_mul, mul_assoc,
     MulOpposite.smul_eq_mul_unop, mulLeftRight_apply]
   abel
-
-/-- The inverse product of two differentiable families on a preconnected open set
-is constant if its derivative vanishes throughout the set and the first family is unit-valued. -/
-theorem IsOpen.ringInverse_mul_eq_of_fderiv_eq_zero [IsRCLikeNormedField 𝕜]
-    {F G : E → 𝔸} {U : Set E} (hU : IsOpen U) (hUc : IsPreconnected U)
-    (hF : DifferentiableOn 𝕜 F U) (hG : DifferentiableOn 𝕜 G U)
-    (hFu : ∀ t ∈ U, IsUnit (F t))
-    (hzero : ∀ t ∈ U, fderiv 𝕜 (fun u ↦ (F u)⁻¹ʳ * G u) t = 0)
-    {s t : E} (hs : s ∈ U) (ht : t ∈ U) :
-    (F s)⁻¹ʳ * G s = (F t)⁻¹ʳ * G t := by
-  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
-  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
-  have hdiff : DifferentiableOn 𝕜 (fun u ↦ (F u)⁻¹ʳ * G u) U := fun u hu ↦
-    (((hF.differentiableAt (hU.mem_nhds hu)).inverse (hFu u hu)).mul
-      (hG.differentiableAt (hU.mem_nhds hu))).differentiableWithinAt
-  exact hU.is_const_of_fderiv_eq_zero hUc hdiff hzero hs ht

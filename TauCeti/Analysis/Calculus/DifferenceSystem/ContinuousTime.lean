@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
 import TauCeti.Data.Matrix.Basic
-import TauCeti.Algebra.Ring.SquareZero
+import TauCeti.Algebra.Ring.Commutator
 
 /-!
 # Continuous-time q-Lax and zero-curvature equations
@@ -162,8 +162,10 @@ theorem _root_.IsOpen.ringInverse_mul_mul_eq_of_fderiv_eq [IsRCLikeNormedField �
       (hA.differentiableAt (hU.mem_nhds hx)).fderiv_ringInverse_mul_mul_eq_zero
         (hB.differentiableAt (hU.mem_nhds hx)) (hB₂.differentiableAt (hU.mem_nhds hx))
         (hB₂u x hx) (hdB x hx) (hdB₂ x hx) (hlax x hx)
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
   simpa only [Pi.mul_apply, mul_assoc] using
-    hU.ringInverse_mul_eq_of_fderiv_eq_zero hUc hB₂ (hA.mul hB) hB₂u hz hs ht
+    hU.is_const_of_fderiv_eq_zero hUc ((hB₂.inverse hB₂u).mul (hA.mul hB)) hz hs ht
 
 /-- Frames satisfying the Maurer–Cartan equations with identity initial values intertwine
 the solution of the Lax equation with its initial value on a preconnected open set. -/
@@ -219,19 +221,21 @@ attribute [local instance] Classical.decEq
 def rationalRightMaurerCartanNum {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) (s v : E) : Matrix ι ι (Polynomial 𝕜) :=
   Polynomial.ofFn d (fun k ↦ p_c k s) •
-    (matrixPolyOfCoeff (fun k ↦ Matrix.of fun i j ↦ fderiv 𝕜 (fun t ↦ P_c k t i j) s v) *
-      (matrixPolyOfCoeff (fun k ↦ P_c k s)).adjugate) -
+    (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ Matrix.of fun i j ↦
+      fderiv 𝕜 (fun t ↦ P_c k t i j) s v)) *
+      (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).adjugate) -
     (Polynomial.ofFn d (fun k ↦ fderiv 𝕜 (p_c k) s v) *
-      (matrixPolyOfCoeff (fun k ↦ P_c k s)).det) • 1
+      (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det) • 1
 
 theorem rationalRightMaurerCartanNum_def {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) (s v : E) :
     rationalRightMaurerCartanNum p_c P_c s v =
       Polynomial.ofFn d (fun k ↦ p_c k s) •
-        (matrixPolyOfCoeff (fun k ↦ Matrix.of fun i j ↦ fderiv 𝕜 (fun t ↦ P_c k t i j) s v) *
-          (matrixPolyOfCoeff (fun k ↦ P_c k s)).adjugate) -
+        (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ Matrix.of fun i j ↦
+          fderiv 𝕜 (fun t ↦ P_c k t i j) s v)) *
+          (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).adjugate) -
         (Polynomial.ofFn d (fun k ↦ fderiv 𝕜 (p_c k) s v) *
-          (matrixPolyOfCoeff (fun k ↦ P_c k s)).det) • 1 := by rfl
+          (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det) • 1 := by rfl
 
 section Denominator
 
@@ -241,12 +245,14 @@ variable {R T : Type*} [CommRing R]
 `p * det P`. -/
 def rationalRightMaurerCartanDenom {d m : ℕ} (p_c : Fin d → T → R)
     (P_c : Fin m → T → Matrix ι ι R) (s : T) : Polynomial R :=
-  Polynomial.ofFn d (fun k ↦ p_c k s) * (matrixPolyOfCoeff (fun k ↦ P_c k s)).det
+  Polynomial.ofFn d (fun k ↦ p_c k s) *
+    (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det
 
 theorem rationalRightMaurerCartanDenom_def {d m : ℕ} (p_c : Fin d → T → R)
     (P_c : Fin m → T → Matrix ι ι R) (s : T) :
     rationalRightMaurerCartanDenom p_c P_c s =
-      Polynomial.ofFn d (fun k ↦ p_c k s) * (matrixPolyOfCoeff (fun k ↦ P_c k s)).det := by rfl
+      Polynomial.ofFn d (fun k ↦ p_c k s) *
+        (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det := by rfl
 
 end Denominator
 
@@ -268,16 +274,18 @@ def rationalRightMaurerCartan {d m : ℕ} (p_c : Fin d → E → 𝕜)
 theorem _root_.RingHom.map_rationalRightMaurerCartanNum {R : Type*} [CommRing R]
     (φ : Polynomial 𝕜 →+* R) {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) (s v : E) :
-    let P := (matrixPolyOfCoeff fun k ↦ P_c k s).map φ
-    let dP := (matrixPolyOfCoeff (fun k ↦ Matrix.of fun i j ↦
-      fderiv 𝕜 (fun t ↦ P_c k t i j) s v)).map φ
+    let P := (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map φ
+    let dP := (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ Matrix.of fun i j ↦
+      fderiv 𝕜 (fun t ↦ P_c k t i j) s v))).map φ
     (rationalRightMaurerCartanNum p_c P_c s v).map φ =
       φ (Polynomial.ofFn d (fun k ↦ p_c k s)) • (dP * P.adjugate) -
         (φ (Polynomial.ofFn d (fun k ↦ fderiv 𝕜 (p_c k) s v)) * P.det) • 1 := by
   intro P dP
-  have hadj : (matrixPolyOfCoeff fun k ↦ P_c k s).adjugate.map φ = P.adjugate := by
-    simpa only [RingHom.mapMatrix_apply] using φ.map_adjugate (matrixPolyOfCoeff fun k ↦ P_c k s)
-  have hdet : φ (matrixPolyOfCoeff fun k ↦ P_c k s).det = P.det :=
+  have hadj : (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).adjugate.map φ =
+      P.adjugate := by
+    simpa only [RingHom.mapMatrix_apply] using
+      φ.map_adjugate (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s)))
+  have hdet : φ (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det = P.det :=
     φ.map_det _
   simp only [rationalRightMaurerCartanNum_def, Matrix.map_sub_smul_one,
     Matrix.map_smul' φ _ _ (map_mul φ), Matrix.map_mul, map_mul, hadj, hdet, dP]
@@ -287,20 +295,22 @@ polynomials, `rationalRightMaurerCartan` equals `(∂ᵥP) * P⁻¹ - (∂ᵥp /
 theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) (s v : E)
     (hp : Polynomial.ofFn d (fun k ↦ p_c k s) ≠ 0)
-    (hP : (matrixPolyOfCoeff (fun k ↦ P_c k s)).det ≠ 0) :
+    (hP : (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det ≠ 0) :
     let ιR := algebraMap (Polynomial 𝕜) (RatFunc 𝕜)
     let dP : Matrix ι ι (Polynomial 𝕜) :=
-      matrixPolyOfCoeff (fun k ↦ Matrix.of fun i j ↦ fderiv 𝕜 (fun t ↦ P_c k t i j) s v)
+      matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ Matrix.of fun i j ↦
+        fderiv 𝕜 (fun t ↦ P_c k t i j) s v))
     rationalRightMaurerCartan p_c P_c s v =
-      dP.map ιR * ((matrixPolyOfCoeff (fun k ↦ P_c k s)).map ιR)⁻¹ -
+      dP.map ιR * ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map ιR)⁻¹ -
         (ιR (Polynomial.ofFn d (fun k ↦ fderiv 𝕜 (p_c k) s v)) /
           ιR (Polynomial.ofFn d (fun k ↦ p_c k s))) • 1 := by
   intro ιR dP
   have hinj := IsFractionRing.injective (Polynomial 𝕜) (RatFunc 𝕜)
   have hpR : ιR (Polynomial.ofFn d (fun k ↦ p_c k s)) ≠ 0 := (map_ne_zero_iff ιR hinj).mpr hp
-  have hPR : ιR (matrixPolyOfCoeff (fun k ↦ P_c k s)).det ≠ 0 := (map_ne_zero_iff ιR hinj).mpr hP
-  have hdet : ((matrixPolyOfCoeff fun k ↦ P_c k s).map ιR).det =
-      ιR (matrixPolyOfCoeff fun k ↦ P_c k s).det := by
+  have hPR : ιR (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det ≠ 0 :=
+    (map_ne_zero_iff ιR hinj).mpr hP
+  have hdet : ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map ιR).det =
+      ιR (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det := by
     rw [← RingHom.mapMatrix_apply, RingHom.map_det]
   rw [Matrix.inv_def, hdet]
   ext i j
@@ -312,13 +322,12 @@ theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E 
   dsimp only [ιR, dP] at hpR hPR ⊢
   field_simp [hpR, hPR]
 
-omit [Fintype ι] [DecidableEq ι] in
-private theorem eval_matrixPolyOfCoeff_fderiv {m : ℕ} (P_c : Fin m → E → Matrix ι ι 𝕜)
+private theorem eval_matPolyEquiv_symm_ofFn_fderiv {m : ℕ} (P_c : Fin m → E → Matrix ι ι 𝕜)
     {s : E} (hP : ∀ k, DifferentiableAt 𝕜 (P_c k) s) (z : 𝕜) (v : E) :
-    (matrixPolyOfCoeff fun k ↦ Matrix.of fun i j ↦
-      fderiv 𝕜 (fun t ↦ P_c k t i j) s v).map (Polynomial.eval z) =
+    (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ Matrix.of fun i j ↦
+      fderiv 𝕜 (fun t ↦ P_c k t i j) s v))).map (Polynomial.eval z) =
         ∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s v := by
-  rw [map_eval_matrixPolyOfCoeff]
+  rw [matPolyEquiv_symm_ofFn_map_eval]
   refine Finset.sum_congr rfl fun k _ ↦ congrArg _ <| Matrix.ext fun i j ↦ ?_
   let L := Matrix.entryContinuousLinearMap 𝕜 𝕜 i j
   simpa [L, Function.comp_def] using
@@ -333,10 +342,12 @@ theorem map_eval_rationalRightMaurerCartan {d m : ℕ} (p_c : Fin d → E → �
     (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
     (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
     (hp_ne : (Polynomial.ofFn d (fun k ↦ p_c k s)).eval z ≠ 0)
-    (hP_det : ((matrixPolyOfCoeff (fun k ↦ P_c k s)).map (Polynomial.eval z)).det ≠ 0) (v : E) :
+    (hP_det : ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map
+      (Polynomial.eval z)).det ≠ 0)
+    (v : E) :
     let B (w : 𝕜) (t : E) : Matrix ι ι 𝕜 :=
       ((Polynomial.ofFn d (fun k ↦ p_c k t)).eval w)⁻¹ •
-        (matrixPolyOfCoeff (fun k ↦ P_c k t)).map (Polynomial.eval w)
+        (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k t))).map (Polynomial.eval w)
     DifferentiableAt 𝕜 (B z) s ∧ IsUnit (B z s) ∧
       (rationalRightMaurerCartan p_c P_c s v).map (RatFunc.eval (RingHom.id 𝕜) z) =
         rightMaurerCartan 𝕜 (B z) s v := by
@@ -368,7 +379,7 @@ theorem map_eval_rationalRightMaurerCartan {d m : ℕ} (p_c : Fin d → E → �
   have hnum : (rationalRightMaurerCartanNum p_c P_c s v).map (Polynomial.eval z) =
       p s • (dP * (P s).adjugate) - (dp * (P s).det) • 1 := by
     simpa only [Polynomial.coe_evalRingHom, hp_eval, hdp_eval,
-      eval_matrixPolyOfCoeff_fderiv P_c hP_diff, map_eval_matrixPolyOfCoeff]
+      eval_matPolyEquiv_symm_ofFn_fderiv P_c hP_diff, matPolyEquiv_symm_ofFn_map_eval]
       using (Polynomial.evalRingHom z).map_rationalRightMaurerCartanNum p_c P_c s v
   ext i j
   have hrat := RingHom.eval_algebraMap_div_algebraMap (RingHom.id 𝕜) (a := z)
@@ -383,9 +394,8 @@ theorem map_eval_rationalRightMaurerCartan {d m : ℕ} (p_c : Fin d → E → �
   simp only [Matrix.add_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.inv_def,
     Matrix.mul_adjugate, Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply,
     smul_eq_mul, Ring.inverse_eq_inv']
-  -- After the diagonal split, field simplification puts both sides in the same fraction
-  -- form. Reflexivity closes any residual equality of identical fractions.
-  by_cases hij : i = j <;> simp [hij, sub_eq_add_neg] <;> field_simp [hp_ne', hP_det'] <;> rfl
+  by_cases hij : i = j <;> simp [hij, sub_eq_add_neg] <;>
+    field_simp [hp_ne', hP_det'] <;> congr 1
 
 end RationalMaurerCartan
 
@@ -456,9 +466,8 @@ example (p : ℂ × ℂ) :
       (h2.contDiffAt.differentiableAt two_ne_zero) hu2,
       differentiableAt_fst.rightMaurerCartan_one_add_smul_const hE₁₂,
       differentiableAt_snd.rightMaurerCartan_one_add_smul_const hE₂₁,
-      ringInverse_one_add_of_mul_self_eq_zero hz,
-      (hasFDerivAt_fst (𝕜 := ℂ) (E := ℂ) (F := ℂ)).fderiv,
-      (hasFDerivAt_snd (𝕜 := ℂ) (E := ℂ) (F := ℂ)).fderiv]
+      Ring.inverse_of_isUnit hu1, Units.val_inv_eq_one_sub hu1.unit _ hu1.unit_spec hz,
+      fderiv_fst, fderiv_snd]
     simp only [add_apply, ContinuousLinearMap.comp_apply, mulLeftRight_apply, smulRight_apply,
       ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd']
   have hωs : rightMaurerCartan ℂ B p (1, 0) = E₁₂ := by simp [hω_formula]

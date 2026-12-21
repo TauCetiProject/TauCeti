@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import TauCeti.Algebra.Ring.SquareZero
+import TauCeti.Algebra.Ring.Commutator
 import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.InverseProduct
@@ -231,10 +231,12 @@ theorem _root_.DifferentiableAt.rightMaurerCartan_one_add_smul_const {φ : E →
     (hφ : DifferentiableAt 𝕜 φ p) (hN : N * N = 0) :
     rightMaurerCartan 𝕜 (fun q ↦ 1 + φ q • N) p = (fderiv 𝕜 φ p).smulRight N := by
   have hz : (φ p • N) * (φ p • N) = 0 := by simp [hN]
+  have hu := (show IsNilpotent (φ p • N) from ⟨2, by rw [sq, hz]⟩).isUnit_one_add
   have hf : HasFDerivAt (fun q ↦ 1 + φ q • N) (fderiv 𝕜 φ p |>.smulRight N) p := by
     simpa using (hasFDerivAt_const (1 : 𝔸) p).fun_add (hφ.hasFDerivAt.smul_const N)
   ext v
-  rw [rightMaurerCartan_apply, hf.fderiv, ringInverse_one_add_of_mul_self_eq_zero hz,
+  rw [rightMaurerCartan_apply, hf.fderiv, Ring.inverse_of_isUnit hu,
+    Units.val_inv_eq_one_sub hu.unit _ hu.unit_spec hz,
     smulRight_apply]
   simp [mul_sub, hN]
 
@@ -385,7 +387,9 @@ theorem _root_.IsOpen.ringInverse_mul_eq_of_rightMaurerCartan_eq [IsRCLikeNormed
     (hO_unit : ∀ y ∈ U, IsUnit (O y)) (hO'_unit : ∀ y ∈ U, IsUnit (O' y))
     (h : ∀ y ∈ U, rightMaurerCartan 𝕜 O y = rightMaurerCartan 𝕜 O' y)
     {x y : E} (hx : x ∈ U) (hy : y ∈ U) : (O' x)⁻¹ʳ * O x = (O' y)⁻¹ʳ * O y := by
-  exact hU.ringInverse_mul_eq_of_fderiv_eq_zero hUc hO' hO hO'_unit
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  exact hU.is_const_of_fderiv_eq_zero hUc ((hO'.inverse hO'_unit).mul hO)
     (fun z hz ↦ DifferentiableAt.fderiv_ringInverse_mul_eq_zero_of_rightMaurerCartan_eq
       (hO.differentiableAt (hU.mem_nhds hz)) (hO'.differentiableAt (hU.mem_nhds hz))
       (hO_unit z hz) (hO'_unit z hz) (h z hz)) hx hy

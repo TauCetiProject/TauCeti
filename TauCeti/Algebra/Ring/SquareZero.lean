@@ -90,13 +90,6 @@ theorem one_add_mul_one_sub_of_mul_self_eq_zero [Ring A] {x : A} (hx : x * x = 0
     (1 + x) * (1 - x) = 1 := by
   rw [← (Commute.one_left x).mul_self_sub_mul_self_eq, one_mul, hx, sub_zero]
 
-open scoped Ring in
-/-- The ring inverse of `1 + x` is `1 - x` when `x * x = 0`. -/
-theorem ringInverse_one_add_of_mul_self_eq_zero [Ring A] {x : A} (hx : x * x = 0) :
-    (1 + x)⁻¹ʳ = 1 - x :=
-  Ring.inverse_unit ⟨1 + x, 1 - x, one_add_mul_one_sub_of_mul_self_eq_zero hx,
-    one_sub_mul_one_add_of_mul_self_eq_zero hx⟩
-
 /-- If a unit `u` is `1 + x` with `x ^ 2 = 0`, then `u ^ n = 1 + n • x` for every integer `n`. -/
 theorem val_zpow_of_val_eq_one_add_of_sq_eq_zero [Ring A] {u : Aˣ} {x : A}
     (hu : (u : A) = 1 + x) (hx : x ^ 2 = 0) (n : ℤ) : ((u ^ n : Aˣ) : A) = 1 + n • x := by
