@@ -64,7 +64,9 @@ public section
 open AlgebraicGeometry CategoryTheory Limits
 open scoped AlgebraMonoidAlgebra
 
-namespace TauCeti.Toric.Fan
+namespace TauCeti.Toric
+
+namespace Fan
 
 universe u
 
@@ -512,9 +514,7 @@ theorem isPullback_finiteFanSchemeMap :
   · exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 
-end TauCeti.Toric.Fan
-
-namespace TauCeti.Toric
+end Fan
 
 open _root_.AddMonoidAlgebra
 
