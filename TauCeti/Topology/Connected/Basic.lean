@@ -444,7 +444,7 @@ theorem IsOpenMap.isPreconnected_preimage {β : Type*} [TopologicalSpace β] {f 
     ⟨f a, has, mem_image_of_mem f hau⟩ ⟨f b, hbs, mem_image_of_mem f hbv⟩
   -- The fibre over `f c` meets both `u` and `v`, so it meets their intersection.
   have hfs {z : α} (hz : z ∈ f ⁻¹' {f c}) : z ∈ f ⁻¹' s :=
-    show f z ∈ s from (mem_singleton_iff.1 hz).symm ▸ hcs
+    preimage_mono (singleton_subset_iff.2 hcs) hz
   obtain ⟨z, hz, hzuv⟩ := hfib _ hcs u v hu hv (fun z hz ↦ hsuv (hfs hz))
     ⟨c, rfl, hcu⟩ ⟨d, hdc, hdv⟩
   exact hne ⟨z, hfs hz, hzuv⟩

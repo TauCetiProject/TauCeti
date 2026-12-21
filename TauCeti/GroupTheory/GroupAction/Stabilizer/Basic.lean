@@ -54,7 +54,9 @@ Over a single point the stabiliser also counts the group elements carrying a bas
 subset of its orbit: each target point is reached by exactly one coset of the stabiliser.
 
 The stabilizer of a point for the action of a subgroup `H` is, inside the ambient group, the
-intersection of `H` with the ambient stabilizer (`Subgroup.map_subtype_stabilizer`).
+intersection of `H` with the ambient stabilizer (`Subgroup.map_subtype_stabilizer`). For an action
+of a subgroup `K` on another space, the stabilizer of a point, viewed in the ambient group, is all
+of `K` exactly when `K` fixes the point (`Subgroup.map_subtype_stabilizer_eq_self_iff`).
 
 A set is stabilized by a group element exactly when the element and its inverse both map the set
 into itself; this is how stabilizers of sets are compared with monoids of maps preserving a set.
@@ -95,6 +97,11 @@ normality of it is equivalent to freeness of the action of the image.
   stabilizer of `g • a` is `K` exactly when `g` normalizes `K`.
 * `MulAction.stabilizer_mul_smul_eq`, `MulAction.stabilizer_inv_smul_eq`: having conjugate
   stabilizers, witnessed by a translate, is transitive and symmetric.
+* `MulAction.exists_stabilizer_smul_lt_smul_iff`: whether a translate of `y` has a stabilizer
+  strictly contained in that of `x` only depends on the orbit of `x`.
+* `Subgroup.map_subtype_stabilizer_eq_self_iff`, `Subgroup.map_subtype_stabilizer_lt_self_iff`:
+  for an action of a subgroup `K`, the stabilizer of a point is all of `K` exactly when `K` fixes
+  the point, and a proper subgroup of `K` otherwise.
 * `TauCeti.conj_smul_eq_conj_smul_of_smul_eq`: if the stabilizer of `a` normalizes `T`, then the
   conjugate `g T g⁻¹` depends only on `g • a`.
 * `TauCeti.mem_stabilizer_set_iff_mapsTo`: an element stabilizes a set if and only if it and its
@@ -232,6 +239,22 @@ the point. -/]
 theorem map_subtype_stabilizer (H : Subgroup G) (x : X) :
     (stabilizer H x).map H.subtype = H ⊓ stabilizer G x := by
   rw [← stabilizer_subgroupOf, subgroupOf_map_subtype, inf_comm]
+
+/-- For an action of a subgroup `K` on `Z`, the stabilizer of `z`, viewed as a subgroup of the
+ambient group, is all of `K` exactly when `K` fixes `z`. -/
+theorem map_subtype_stabilizer_eq_self_iff {Z : Type*} {K : Subgroup G} [MulAction K Z] {z : Z} :
+    (stabilizer K z).map K.subtype = K ↔ ∀ k : K, k • z = z := by
+  refine ⟨fun h k ↦ ?_, fun hz ↦ le_antisymm (map_subtype_le _) fun k hk ↦ ⟨⟨k, hk⟩, hz _, rfl⟩⟩
+  obtain ⟨k', hk', hkk'⟩ : (k : G) ∈ (stabilizer K z).map K.subtype := by
+    rw [h]
+    exact k.property
+  exact Subtype.ext hkk' ▸ hk'
+
+/-- For an action of a subgroup `K` on `Z`, the stabilizer of `z`, viewed as a subgroup of the
+ambient group, is a proper subgroup of `K` exactly when `K` does not fix `z`. -/
+theorem map_subtype_stabilizer_lt_self_iff {Z : Type*} {K : Subgroup G} [MulAction K Z] {z : Z} :
+    (stabilizer K z).map K.subtype < K ↔ ∃ k : K, k • z ≠ z := by
+  rw [(map_subtype_le _).lt_iff_ne, Ne, map_subtype_stabilizer_eq_self_iff, not_forall]
 
 end Subgroup
 
@@ -413,6 +436,20 @@ theorem stabilizer_inv_smul_eq {x y : α} {g : G}
     (hg : stabilizer G (g • y) = stabilizer G x) : stabilizer G (g⁻¹ • x) = stabilizer G y := by
   rw [stabilizer_smul_eq_stabilizer_map_conj, ← hg, ← stabilizer_smul_eq_stabilizer_map_conj,
     inv_smul_smul]
+
+/-- **Strict subconjugacy of stabilizers only depends on orbits.** Some translate of `y` has a
+stabilizer strictly contained in `G_(g • x)` exactly when some translate of `y` has a stabilizer
+strictly contained in `G_x`. -/
+theorem exists_stabilizer_smul_lt_smul_iff {x y : α} (g : G) :
+    (∃ h : G, stabilizer G (h • y) < stabilizer G (g • x)) ↔
+      ∃ h : G, stabilizer G (h • y) < stabilizer G x := by
+  have hc (h : G) : stabilizer G ((g * h) • y) < stabilizer G (g • x) ↔
+      stabilizer G (h • y) < stabilizer G x := by
+    rw [mul_smul, stabilizer_smul_eq_stabilizer_map_conj (g := g),
+      stabilizer_smul_eq_stabilizer_map_conj (g := g),
+      Subgroup.map_lt_map_iff_of_injective (MulAut.conj g).injective]
+  refine ⟨fun ⟨h, hh⟩ ↦ ⟨g⁻¹ * h, (hc _).1 (by rwa [mul_inv_cancel_left])⟩,
+    fun ⟨h, hh⟩ ↦ ⟨g * h, (hc h).2 hh⟩⟩
 
 /-- A point stabilizer `stabilizer G a` is self-normalizing if and only if no translate `g • a`
 distinct from `a` has the same stabilizer as `a`. -/

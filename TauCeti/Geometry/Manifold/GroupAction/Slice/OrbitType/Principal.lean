@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.OrbitType
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType
 public import TauCeti.Topology.Algebra.GroupAction.PrincipalPoints
 
 import TauCeti.Geometry.Lie.Subgroup.Conjugate
 import TauCeti.Geometry.Lie.Subgroup.DescendingChain
+import TauCeti.Geometry.Lie.Subgroup.Stabilizer.Compact
 
 /-!
 # Principal points of proper actions are open and dense
@@ -38,6 +40,12 @@ theorem: the principal points form a dense open `G`-invariant subset of `M`
   neighbourhood of every point `x` contains a principal point whose stabilizer is contained in
   `G_x`
   (`ProperSMul.exists_mem_principalPoints_stabilizer_le`).
+* **The principal orbit type is open.** For a principal stabilizer `H`
+  (`TauCeti.MulAction.IsPrincipalStabilizer`), the points whose stabilizer is conjugate to `H` form
+  an open set (`TauCeti.MulAction.IsPrincipalStabilizer.isOpen_setOf_exists_stabilizer_smul_eq`):
+  near such a point `x` every stabilizer is subconjugate to `G_x`, hence to `H`, and a compact
+  principal stabilizer is the stabilizer of every point whose stabilizer it contains
+  (`TauCeti.MulAction.IsPrincipalStabilizer.stabilizer_eq_of_le`).
 
 The second half of the principal orbit type theorem, that on a manifold with connected orbit space
 all principal points have conjugate stabilizers and the principal points have connected orbit
@@ -52,6 +60,8 @@ On a connected set of principal points the stabilizers are all conjugate
 * `ProperSMul.dense_principalPoints`: the principal points are dense.
 * `ProperSMul.exists_mem_principalPoints_stabilizer_le`: every point `x` has principal points
   with stabilizers contained in `G_x` arbitrarily close to it.
+* `TauCeti.MulAction.IsPrincipalStabilizer.isOpen_setOf_exists_stabilizer_smul_eq`: the points
+  whose stabilizer is conjugate to a principal stabilizer form an open set.
 
 ## References
 
@@ -135,5 +145,24 @@ theorem _root_.ProperSMul.exists_mem_principalPoints_stabilizer_le (x : M) {N : 
     (ProperSMul.dense_principalPoints I I' (G := G)).inter_open_nonempty U hU ⟨x, hxU⟩
   obtain ⟨g, hgN, hle⟩ := hstab z hzU
   exact ⟨g • z, hgN, (smul_mem_principalPoints_iff g).mpr hzP, hle⟩
+
+include I I' in
+/-- **The principal orbit type is open.** For a proper smooth action of a finite-dimensional real
+Lie group on a manifold without boundary, the points whose stabilizer is conjugate to a principal
+stabilizer `H` form an open set. Near such a point `x`, the stabilizer of every point is
+subconjugate to `G_x`, hence to `H`, so it is conjugate to `H`. -/
+theorem MulAction.IsPrincipalStabilizer.isOpen_setOf_exists_stabilizer_smul_eq {H : Subgroup G}
+    (hH : IsPrincipalStabilizer G M H) :
+    IsOpen {x : M | ∃ g : G, stabilizer G (g • x) = H} := by
+  obtain ⟨x₁, hx₁⟩ := hH.exists_stabilizer_eq
+  have hHc : IsCompact (H : Set G) := hx₁ ▸ ProperSMul.isCompact_stabilizer x₁
+  refine isOpen_iff_mem_nhds.2 fun x ⟨g, hg⟩ ↦ ?_
+  filter_upwards [ProperSMul.eventually_exists_stabilizer_smul_le I I' (G := G) x]
+    with y ⟨a, ha⟩
+  -- `G_((g * a) • y) = g G_(a • y) g⁻¹ ≤ g G_x g⁻¹ = H`.
+  refine ⟨g * a, hH.stabilizer_eq_of_le I hHc ?_⟩
+  rw [← hg, mul_smul, stabilizer_smul_eq_stabilizer_map_conj,
+    stabilizer_smul_eq_stabilizer_map_conj g x]
+  exact Subgroup.map_mono ha
 
 end TauCeti

@@ -79,8 +79,10 @@ a conjugate of itself equals that conjugate (`TauCeti.Lie.map_conj_eq_of_map_con
   `G_x`.
 * `ProperSMul.isOpen_preimage_setOf_stabilizer_eq`: the points with stabilizer `K` form an open
   subset of the fixed-point set of `K`.
-* `TauCeti.isOpen_setOf_exists_eq_smul_of_tube`: inside a tube of the slice theorem, the tube over
-  an open subset of the slice is open.
+* `ProperSMul.exists_openPartialHomeomorph_liftRightTranslation`: the tube around an orbit given
+  by the slice theorem, as an open partial homeomorphism from `G ×_K W` onto `G • ι(W)`.
+* `MulActionHom.isOpen_setOf_exists_eq_smul_of_tube`: inside a tube of the slice theorem, the tube
+  over an open subset of the slice is open.
 * `SubMulAction.isEmbedding_orbitRelQuotientMap_stabilizerEq`: for a `G`-invariant subset `S`, the
   map `S_K / N(K) → M / G` is a topological embedding onto the piece of orbit type `(K)` of `S / G`.
 
@@ -111,30 +113,31 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {K : 
   {Z : Type*} [MulAction K Z] [TopologicalSpace Z] [ContinuousConstSMul K Z]
   {M : Type*} [TopologicalSpace M] [MulAction G M]
 
-/-- **Smaller tubes are open.** Let `e` be an open partial homeomorphism from `G ×_K Z` into `M`
-acting as `[g, z] ↦ g • ι z` on its source `G ×_K W`, as on the tube of the slice theorem. For an
-open subset `W'` of `W`, the tube `G • ι(W')` is open: it is the image under `e` of the open subset
+/-- **Smaller tubes are open.** Let `e` be an open partial homeomorphism from `G ×_K Z` into `M`,
+and let `W'` be an open subset of `Z` such that the tube `G ×_K W'` lies in the source of `e` and
+`e` acts on it as `[g, z] ↦ g • ι z`, as for the tube of the slice theorem and an open subset `W'`
+of its slice. Then the tube `G • ι(W')` is open: it is the image under `e` of the open subset
 `G ×_K W'` of its source. -/
-theorem isOpen_setOf_exists_eq_smul_of_tube (ι : Z →ₑ[((↑) : K → G)] M)
-    (e : OpenPartialHomeomorph (BalancedProduct K K.RightTranslation Z) M)
-    (he : ⇑e = BalancedProduct.liftRightTranslation ι) {W : Set Z}
-    (hsource : e.source = {y | ∃ g, ∃ z ∈ W, y = BalancedProduct.mk K (K.toRightTranslation g) z})
-    {W' : Set Z} (hW' : IsOpen W') (hW'W : W' ⊆ W) :
+theorem _root_.MulActionHom.isOpen_setOf_exists_eq_smul_of_tube (ι : Z →ₑ[((↑) : K → G)] M)
+    (e : OpenPartialHomeomorph (BalancedProduct K K.RightTranslation Z) M) {W' : Set Z}
+    (hW' : IsOpen W')
+    (hsource : {y | ∃ g, ∃ z ∈ W', y = BalancedProduct.mk K (K.toRightTranslation g) z} ⊆
+      e.source)
+    (he : EqOn e (BalancedProduct.liftRightTranslation ι)
+      {y | ∃ g, ∃ z ∈ W', y = BalancedProduct.mk K (K.toRightTranslation g) z}) :
     IsOpen {y : M | ∃ g : G, ∃ z ∈ W', y = g • ι z} := by
   have himage : {y : M | ∃ g : G, ∃ z ∈ W', y = g • ι z} =
       e '' {y | ∃ g, ∃ z ∈ W', y = BalancedProduct.mk K (K.toRightTranslation g) z} := by
     ext y
     constructor
     · rintro ⟨g, z, hz, rfl⟩
-      exact ⟨_, ⟨g, z, hz, rfl⟩, by rw [he, BalancedProduct.liftRightTranslation_mk]⟩
+      exact ⟨_, ⟨g, z, hz, rfl⟩, by
+        rw [he ⟨g, z, hz, rfl⟩, BalancedProduct.liftRightTranslation_mk]⟩
     · rintro ⟨_, ⟨g, z, hz, rfl⟩, rfl⟩
-      exact ⟨g, z, hz, by rw [he, BalancedProduct.liftRightTranslation_mk]⟩
+      exact ⟨g, z, hz, by rw [he ⟨g, z, hz, rfl⟩, BalancedProduct.liftRightTranslation_mk]⟩
   rw [himage]
-  refine e.isOpen_image_of_subset_source
-    (BalancedProduct.isOpen_setOf_exists_mk_toRightTranslation hW') ?_
-  rw [hsource]
-  rintro _ ⟨g, z, hz, rfl⟩
-  exact ⟨g, z, hW'W hz, rfl⟩
+  exact e.isOpen_image_of_subset_source
+    (BalancedProduct.isOpen_setOf_exists_mk_toRightTranslation hW') hsource
 
 /-- **Small tubes inside a tube.** Let `e` be an open partial homeomorphism from `G ×_K Z` into
 `M` acting as `[g, z] ↦ g • ι z` on its source `G ×_K W`, for an open set `W`, as on the tube of
@@ -155,8 +158,9 @@ private theorem exists_isOpen_forall_exists_smul_mem_stabilizer_le_of_tube
   -- Shrink the slice to the points `z` with `ι z` in the interior of `N`, and take the tube
   -- `G • ι(W')`.
   set W' := W ∩ ι ⁻¹' interior N
-  refine ⟨{y | ∃ g : G, ∃ z ∈ W', y = g • ι z}, isOpen_setOf_exists_eq_smul_of_tube ι e he hsource
-    (hW.inter (isOpen_interior.preimage hι)) inter_subset_left,
+  refine ⟨{y | ∃ g : G, ∃ z ∈ W', y = g • ι z}, ι.isOpen_setOf_exists_eq_smul_of_tube e
+    (hW.inter (isOpen_interior.preimage hι))
+    (by rw [hsource]; exact fun _ ⟨g, z, hz, hy⟩ ↦ ⟨g, z, hz.1, hy⟩) fun _ _ ↦ congrFun he _,
     ⟨1, z₀, ⟨hz₀, mem_interior_iff_mem_nhds.mpr hN⟩, (one_smul _ _).symm⟩,
     fun g' _ ⟨g, z, hz, hy⟩ ↦ ⟨g' * g, z, hz, by rw [hy, mul_smul]⟩, ?_⟩
   -- A point `g • ι z` of the tube is carried by `g⁻¹` to `ι z ∈ N`, whose stabilizer lies in `K`.
@@ -181,6 +185,45 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 variable (I I')
 
 include I I' in
+/-- **The tube around an orbit, topologically.** Let `x` be a point of a proper smooth action of a
+finite-dimensional real Lie group on a manifold without boundary, with stabilizer `K = G_x`. There
+are a subspace `V` of the model space of `M` on which `K` acts continuously and linearly, a
+continuous `K`-equivariant map `ι : V → M` with `ι 0 = x`, an open `K`-invariant neighbourhood `W`
+of `0` in `V`, and an open partial homeomorphism from `G ×_K V` to `M` acting as
+`[g, v] ↦ g • ι v`, with source `G ×_K W` and target `G • ι(W)`. This is the slice theorem
+`ProperSMul.exists_partialDiffeomorph_liftRightTranslation` for the Lie group structure of `K`
+given by the closed-subgroup theorem, with the smooth structures forgotten. -/
+theorem _root_.ProperSMul.exists_openPartialHomeomorph_liftRightTranslation (x : M) :
+    ∃ (V : Submodule ℝ E') (_ : DistribMulAction (stabilizer G x) V)
+      (_ : ContinuousSMul (stabilizer G x) V) (ι : V →ₑ[((↑) : stabilizer G x → G)] M) (W : Set V)
+      (e : OpenPartialHomeomorph
+        (BalancedProduct (stabilizer G x) (stabilizer G x).RightTranslation V) M),
+      Continuous ι ∧ ι 0 = x ∧ IsOpen W ∧ (0 : V) ∈ W ∧
+      (∀ k : stabilizer G x, ∀ v ∈ W, k • v ∈ W) ∧ ⇑e = BalancedProduct.liftRightTranslation ι ∧
+      e.source = {y | ∃ g, ∃ v ∈ W,
+        y = BalancedProduct.mk (stabilizer G x) ((stabilizer G x).toRightTranslation g) v} ∧
+      e.target = {y | ∃ g : G, ∃ v ∈ W, y = g • ι v} := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : IsClosed (stabilizer G x : Set G) := (ProperSMul.isCompact_stabilizer x).isClosed
+  -- The stabilizer is a compact Lie group, with the structure of the closed-subgroup theorem.
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) (K := stabilizer G x) this
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule)
+      I ∞ (stabilizer G x) G :=
+    d.contMDiffSMul
+  obtain ⟨V, _, _, -, -, ι, W, Φ, hι, hι0, -, hW, h0W, hWK, hΦ, hsource, htarget, -⟩ :=
+    ProperSMul.exists_partialDiffeomorph_liftRightTranslation I I' (G := G) x
+      (F := (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule)
+  -- The charts of `G ×_K V` for which `Φ` is a partial diffeomorphism.
+  let _ := BalancedProduct.rightTranslationChartedSpace (stabilizer G x) V I 𝓘(ℝ, V)
+    (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule
+  exact ⟨V, _, ContMDiffSMul.continuousSMul
+    (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule))
+    (I' := 𝓘(ℝ, V)) ∞, ι, W, Φ.toOpenPartialHomeomorph, hι.continuous, hι0, hW, h0W, hWK, hΦ,
+    hsource, htarget⟩
+
+include I I' in
 /-- **Stabilizers of a proper action near a point are subconjugate to its stabilizer, through
 nearby points.** Let `N` be a neighbourhood of a point `x` of a proper smooth action of a
 finite-dimensional real Lie group. Then `x` has an open `G`-invariant neighbourhood `U` such that
@@ -191,27 +234,11 @@ theorem _root_.ProperSMul.exists_isOpen_forall_exists_smul_mem_stabilizer_smul_l
     {N : Set M} (hN : N ∈ 𝓝 x) :
     ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ (∀ g : G, ∀ y ∈ U, g • y ∈ U) ∧
       ∀ y ∈ U, ∃ g : G, g • y ∈ N ∧ stabilizer G (g • y) ≤ stabilizer G x := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : IsClosed (stabilizer G x : Set G) := (ProperSMul.isCompact_stabilizer x).isClosed
-  -- The stabilizer is a compact Lie group, with the structure of the closed-subgroup theorem.
-  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) (K := stabilizer G x) this
-  let _ := d.chartedSpace
-  have := d.lieGroup
-  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule)
-      I ∞ (stabilizer G x) G :=
-    d.contMDiffSMul
-  obtain ⟨V, _, _, -, -, ι, W, Φ, hι, hι0, -, hW, h0W, -, hΦ, hsource, -⟩ :=
-    ProperSMul.exists_partialDiffeomorph_liftRightTranslation I I' (G := G) x
-      (F := (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule)
-  -- The charts of `G ×_K V` for which `Φ` is a partial diffeomorphism.
-  let _ := BalancedProduct.rightTranslationChartedSpace (stabilizer G x) V I 𝓘(ℝ, V)
-    (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule
-  have : ContinuousSMul (stabilizer G x) V := ContMDiffSMul.continuousSMul
-    (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule))
-    (I' := 𝓘(ℝ, V)) ∞
+  obtain ⟨V, _, _, ι, W, e, hι, hι0, hW, h0W, -, he, hsource, -⟩ :=
+    ProperSMul.exists_openPartialHomeomorph_liftRightTranslation I I' (G := G) x
   obtain ⟨U, hU, hxU, hUG, hstab⟩ := exists_isOpen_forall_exists_smul_mem_stabilizer_le_of_tube ι
-    hι.continuous hW Φ.toOpenPartialHomeomorph hΦ hsource h0W (hι0.symm ▸ hN)
+    hι hW e he hsource h0W (hι0.symm ▸ hN)
   exact ⟨U, hU, hι0 ▸ hxU, hUG, hstab⟩
 
 include I I' in
