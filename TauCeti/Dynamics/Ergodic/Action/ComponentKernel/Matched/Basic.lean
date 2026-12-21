@@ -10,11 +10,10 @@ public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Domain
 /-!
 # Limits of two orbit segments
 
-Allow endpoints in translates of the component domain by elements of `V`.
-For compact `V`, `isClosed_matched` gives closedness of the relation.
-If the two starting points tend to a common point and the relative
-displacement tends to a normalizing element, that element preserves the
-component probability of the common point.
+The matched pairs record visits to translates of a component domain by
+elements of `V`. For compact `V`, `isClosed_matched` gives a closed relation.
+A match at a common starting point gives a symmetry of its component law.
+The limit theorem in `Matched.Limit` applies this criterion to sequences.
 
 ## References
 
@@ -28,7 +27,7 @@ public section
 open MeasureTheory Set Filter TauCeti
 open scoped Pointwise Topology
 
-namespace TauCeti.ComponentDomain
+namespace TauCeti.IsComponentDomain
 
 variable {G X : Type*} [Group G]
   [MulAction G X] [TopologicalSpace X] [MeasurableSpace X] [StandardBorelSpace X]
@@ -57,19 +56,20 @@ theorem matched_iff :
 
 end
 
-variable (h : ComponentDomain U μ C)
+variable (h : IsComponentDomain U μ C)
 
 include h
 
 /-- Two points on one subgroup orbit in the domain have the same component law. -/
-theorem actionComponentKernel_eq_smul [MeasurableConstSMul U X] (hx : x ∈ C) (u : U)
+theorem actionComponentKernel_smul [MeasurableConstSMul U X] (hx : x ∈ C) (u : U)
     (hu : u • x ∈ C) :
-    actionComponentKernel U μ x = actionComponentKernel U μ (u • x) := by
+    actionComponentKernel U μ (u • x) = actionComponentKernel U μ x := by
+  symm
   have := h.invariant x hx
   exact (measurePreserving_smul u (actionComponentKernel U μ x)).map_eq.symm.trans
     (h.covariant x hx u.val (Subgroup.le_normalizer u.property) hu)
 
-/-- Visits to a compact union of translates give matched pairs. -/
+/-- If `b` takes the visit `r • x` to `s • x`'` and both visits lie in `V • C`, the pair matches. -/
 theorem matched_of_visits [MeasurableConstSMul U X] (hx : x ∈ C) (hx' : x' ∈ C) {r s : U}
     (hr : r • x ∈ V • C) (hs : s • x' ∈ V • C) (he : b • r • x = s • x') :
     Matched U μ C V x x' b := by
@@ -82,9 +82,9 @@ theorem matched_of_visits [MeasurableConstSMul U X] (hx : x ∈ C) (hx' : x' ∈
       inv_smul_smul]
   apply matched_iff.mpr
   refine ⟨u, hu, v, hv, z, hz, hx, ?_, hx', he' ▸ hw, ?_⟩
-  · simpa only [hz'] using h.actionComponentKernel_eq_smul hx (u⁻¹ * r) (hz'.symm ▸ hz)
+  · simpa only [hz'] using (h.actionComponentKernel_smul hx (u⁻¹ * r) (hz'.symm ▸ hz)).symm
   · rw [he']
-    simpa only [hw'] using h.actionComponentKernel_eq_smul hx' (v⁻¹ * s) (hw'.symm ▸ hw)
+    simpa only [hw'] using (h.actionComponentKernel_smul hx' (v⁻¹ * s) (hw'.symm ▸ hw)).symm
 
 /-- For compact `V`, the triples `(x, x', b)` that match form a closed set in `X × X × G`. -/
 theorem isClosed_matched [TopologicalSpace G] [IsTopologicalGroup G] [ContinuousSMul G X]
@@ -124,4 +124,4 @@ theorem mem_smulStabilizer_of_matched [MeasurableConstSMul G X] (hm : Matched U 
     ((L.mul_mem_cancel_right (hU u.property)).mp
       (Measure.mem_smulStabilizer_iff_map_eq.mpr hm))
 
-end TauCeti.ComponentDomain
+end TauCeti.IsComponentDomain

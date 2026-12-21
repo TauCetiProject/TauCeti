@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.NormalizedTrace
-public import Mathlib.NumberTheory.Padics.Complex
-public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Basic
+public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Generator.Basic
 
 import TauCeti.Analysis.Normed.Field.NormalizedTrace.KernelInverse
 import TauCeti.Analysis.Normed.Field.Ultra
@@ -86,7 +85,7 @@ theorem normalizedTrace_compatibleCyclotomicRoot_succ_pow_eq_zero (m : ℕ) {k :
     (isPrimitiveRoot_root p Ω m).pow (pow_pos (Fact.out : p.Prime).pos _) (by ring)
   -- Some `K m`-automorphism `τ` of `Ω` sends `ζ` to `ζ ξ`, a root of `X ^ p - ζ m`.
   obtain ⟨τ, hτ⟩ : ∃ τ : Ω ≃ₐ[K m] Ω, τ ζ = ζ * ξ := minpoly.exists_algEquiv_of_root'
-    (Algebra.IsAlgebraic.isAlgebraic ζ) (by
+    (by
       rw [minpoly_compatibleCyclotomicRoot_succ]
       simp [ζ, mul_pow, ← SubmonoidClass.coe_pow, hξ.pow_eq_one])
   have h := normalizedTrace_map (K m) Ω (τ : Ω →ₐ[K m] Ω) (ζ ^ k)
@@ -279,6 +278,15 @@ private theorem orderOf_restrictSucc (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
     simp only [h, AlgEquiv.one_apply, coe_root] at hh
     exact hh.symm
 
+/-- A `ℚ_p`-automorphism of `Ω` fixing the root at level `n` preserves the
+normalized trace to that level. -/
+theorem normalizedTrace_apply_eq_of_apply_compatibleCyclotomicRoot_eq_self
+    (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hfix : σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n) (x : Ω) :
+    normalizedTrace (K n) Ω (σ x) = normalizedTrace (K n) Ω x := by
+  exact TauCeti.Algebra.normalizedTrace_apply_eq_of_fix_intermediateField (K n) σ
+    (fun a ↦ apply_eq_self_of_mem p Ω hfix a.property) x
+
 /-- If a `ℚ_p`-automorphism `τ` of `Ω` fixes `ρ m` but not `ρ (m + 1)`, then on
 `ℚ_p(ρ (m + 1))` the sum of its first `p` powers is `p` times the normalized trace to
 `ℚ_p(ρ m)`: `τ` generates `Gal(ℚ_p(ρ (m + 1)) / ℚ_p(ρ m))`, a group of order `p`. -/
@@ -360,10 +368,7 @@ that it generates `Gal(ℚ_p(ρ (n + k + 1)) / ℚ_p(ρ (n + k)))`. Then every `
 is injective on the kernel of `R_n`, with inverse bounded by `p ^ 2` independently of `n`. (For
 `p = 2` and `n = 0` no such `σ` exists: `Gal(ℚ_2(μ_{2^∞}) / ℚ_2)` is not procyclic.) -/
 theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
-    (hσ : ∀ k, (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k)) =
-        compatibleCyclotomicRoot p Ω (n + k) ∧
-      (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k + 1)) ≠
-        compatibleCyclotomicRoot p Ω (n + k + 1))
+    (hσ : IsSuccessiveGenerator p n σ)
     {x : Ω} (hx : x ∈ cyclotomicTower p ℚ_[p] Ω) (h0 : normalizedTrace (K n) Ω x = 0) :
     ‖x‖ ≤ (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖σ x - x‖ := by
   let E (k : ℕ) := K (n + k)

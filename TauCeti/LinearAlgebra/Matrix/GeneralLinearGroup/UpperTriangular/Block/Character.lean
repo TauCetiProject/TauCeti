@@ -83,7 +83,7 @@ def detProdCharOn [DecidableEq m] (b : m → α) (s : Finset α) (χ : s → Rˣ
 @[simp] theorem detProdCharOn_apply [DecidableEq m] (b : m → α) (s : Finset α) (χ : s → Rˣ →* A)
     (g : blockTriangularGroup R b) :
     detProdCharOn b s χ g = ∏ a : s, χ a (diagBlock b a.val g).det := by
-  simp only [detProdCharOn, MonoidHom.finsetProd_apply, MonoidHom.comp_apply]
+  simp only [detProdCharOn, prod_apply, MonoidHom.comp_apply]
 
 /-- The selected-block character of the trivial characters is trivial. -/
 @[simp] theorem detProdCharOn_one [DecidableEq m] (b : m → α) (s : Finset α) :

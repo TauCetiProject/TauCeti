@@ -26,7 +26,7 @@ public section
 open MeasureTheory Set Filter TauCeti
 open scoped Topology
 
-namespace TauCeti.ComponentDomain
+namespace TauCeti.IsComponentDomain
 
 variable {G X Y : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [FirstCountableTopology G] [MulAction G X] [TopologicalSpace X]
@@ -34,7 +34,7 @@ variable {G X Y : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [HasOuterApproxClosed X] [MetricSpace Y]
   {U : Subgroup G} {μ : Measure X} [IsFiniteMeasure μ]
   {C : Set X} {K : Set G} {x : X} {b : G} {q : G → Y}
-  (h : ComponentDomain U μ C)
+  (h : IsComponentDomain U μ C)
 
 include h
 
@@ -78,4 +78,4 @@ theorem exists_mem_smulStabilizer_of_frequently_matched (hU : IsClosed (U : Set 
   exact lt_of_le_of_lt (le_of_tendsto (tendsto_const_nhds.dist hqg)
     (Eventually.of_forall fun i ↦ hdist (φ i))) (half_lt_self hε)
 
-end TauCeti.ComponentDomain
+end TauCeti.IsComponentDomain

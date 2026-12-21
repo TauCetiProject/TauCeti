@@ -38,7 +38,7 @@ variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X]
 
 /-- On this set the component law is invariant, transforms exactly under
 the normalizer, and has a closed equality relation. -/
-structure ComponentDomain (U : Subgroup G) (μ : Measure X) [IsFiniteMeasure μ]
+structure IsComponentDomain (U : Subgroup G) (μ : Measure X) [IsFiniteMeasure μ]
     (C : Set X) : Prop where
   compact : IsCompact C
   invariant : ∀ x ∈ C, SMulInvariantMeasure U X (actionComponentKernel U μ x)
@@ -53,9 +53,9 @@ variable [TopologicalSpace G] [IsTopologicalGroup G]
   {U : Subgroup G} {μ : Measure X} [IsFiniteMeasure μ]
 
 /-- The compact domain may have arbitrarily small complement. -/
-theorem _root_.IsClosed.exists_componentDomain (hU : IsClosed (U : Set G)) (μ : Measure X)
+theorem _root_.IsClosed.exists_isComponentDomain (hU : IsClosed (U : Set G)) (μ : Measure X)
     [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ] {ε : ℝ≥0∞} (hε : ε ≠ 0) :
-    ∃ C : Set X, ComponentDomain U μ C ∧ μ Cᶜ < ε := by
+    ∃ C : Set X, IsComponentDomain U μ C ∧ μ Cᶜ < ε := by
   obtain ⟨Q, hQ, he⟩ := hU.exists_conull_normalizer_covariant μ
   have : SecondCountableTopology U := Topology.IsEmbedding.subtypeVal.secondCountableTopology
   have hi := ae_ergodicSMul_actionComponentKernel_of_continuousSMul (G := U) (μ := μ)

@@ -127,7 +127,7 @@ theorem exists_finite_affine_cover_dense_iInter [CompactSpace X]
     obtain ⟨y, hys, hxy⟩ := Set.mem_iUnion₂.mp (hs (Set.mem_univ x))
     exact Opens.mem_iSup.mpr ⟨⟨U y, hU y⟩,
       Opens.mem_iSup.mpr ⟨Finset.mem_image.mpr ⟨y, hys, rfl⟩, hxy⟩⟩
-  · apply (dense_iff_closure_eq.mpr (genericPoints.closure (α := X))).mono
+  · apply (dense_iff_closure_eq.mpr (genericPoints.closure (X := X))).mono
     intro η hη
     simp only [Set.mem_iInter]
     intro A hA
