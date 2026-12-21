@@ -148,6 +148,7 @@ theorem prod_prefix_pow_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n →
   congr 1
   have hbij : (Finset.univ.filter (fun k : Fin (n + 1) => j.val < k.val)) =
       Finset.Ioi j.castSucc := by
+    -- `castSucc` preserves the value, and the `Fin` order compares values.
     change (Finset.univ.filter (fun k : Fin (n + 1) => j.castSucc < k)) = _
     exact Finset.filter_lt_eq_Ioi
   rw [hbij, Fin.card_Ioi]

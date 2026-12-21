@@ -656,6 +656,8 @@ theorem setLIntegral_jacobiDomain_eq_setLIntegral_jacobiSpectralDomain (n : ℕ)
           ∏ j : Fin n, p.2 j) * h (jacobiSpectralChart n p) ∂(volume.prod volume) =
       ∫⁻ s in jacobiSpectralDomain n, h s ∂(volume.prod volume) := by
   classical
+  -- Move both sides to moment space using measure-preserving coordinate equivalences,
+  -- then compare their Jacobian-weighted integrals using the common image.
   let eJ := jacobiCoordEquiv n
   let eS := jacobiSpectralCoordEquiv n
   let UJ := eJ '' jacobiDomain n
