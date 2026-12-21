@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.Scheffe
@@ -524,13 +525,9 @@ theorem coeFn_integral_ballGreenKernelL1_subtype
     measurable_subtypeVal.aemeasurable
   have hmap : ∫ t, ballGreenKernelL1 n t ∂ν = ∫ x, ballGreenKernelL1 n x ∂(ν.map (↑)) :=
     (integral_map hval (continuous_ballGreenKernelL1 n).aestronglyMeasurable).symm
-  have hK : IsCompact (((↑) : Ω → EuclideanSpace ℝ (Fin n)) ⁻¹' closedBall 0 1) := by
-    rw [Subtype.isCompact_iff, image_preimage_eq_of_subset fun x hx => ⟨⟨x, hΩ hx⟩, rfl⟩]
-    exact isCompact_closedBall 0 1
-  have hfin : ν.map (↑) (ball (0 : EuclideanSpace ℝ (Fin n)) 1) ≠ ⊤ := by
-    rw [Measure.map_apply measurable_subtypeVal measurableSet_ball]
-    exact ((measure_mono (preimage_mono ball_subset_closedBall)).trans_lt
-      hK.measure_lt_top).ne
+  have hfin : ν.map (↑) (ball (0 : EuclideanSpace ℝ (Fin n)) 1) ≠ ⊤ :=
+    ((measure_mono ball_subset_closedBall).trans_lt
+      ((isCompact_closedBall _ _).measure_map_subtypeVal_lt_top hΩ ν)).ne
   rw [hmap]
   filter_upwards [coeFn_integral_ballGreenKernelL1 hfin] with x hx
   rw [hx, setIntegral_map measurableSet_ball

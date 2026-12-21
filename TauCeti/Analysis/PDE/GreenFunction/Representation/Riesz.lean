@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Subharmonic
 public import TauCeti.Analysis.PDE.GreenFunction.Representation.Pointwise
 public import TauCeti.Analysis.PDE.GreenFunction.Superharmonic
 public import TauCeti.Analysis.PDE.PoissonIntegral.Subharmonic
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # The Riesz representation on a ball holds at every point
@@ -178,13 +179,9 @@ theorem ESubharmonicOn.eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_on
         ∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin 1)) ⁻¹' ball 0 1, ballGreenKernel 1 y t ∂ν := by
     rw [he.setIntegral_map]
     simp only [rescaledBallGreenKernel_zero_one]
-  have hν : ν.map ((↑) : Ω → EuclideanSpace ℝ (Fin 1)) (ball 0 1) ≠ ∞ := by
-    have hK : IsCompact (((↑) : Ω → EuclideanSpace ℝ (Fin 1)) ⁻¹' closedBall 0 1) := by
-      rw [Subtype.isCompact_iff, image_preimage_eq_of_subset fun y hy ↦ ⟨⟨y, hΩ hy⟩, rfl⟩]
-      exact isCompact_closedBall 0 1
-    rw [Measure.map_apply he.measurable measurableSet_ball]
-    exact ne_top_of_le_ne_top hK.measure_lt_top.ne
-      (measure_mono (preimage_mono ball_subset_closedBall))
+  have hν : ν.map ((↑) : Ω → EuclideanSpace ℝ (Fin 1)) (ball 0 1) ≠ ∞ :=
+    ((measure_mono ball_subset_closedBall).trans_lt
+      ((isCompact_closedBall _ _).measure_map_subtypeVal_lt_top hΩ ν)).ne
   have hae := hu.ae_eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel (by norm_num)
     (by norm_num) hfin huν hΩ
   have hP : rescaledBallPoissonIntegral 0 1 (fun z ↦ (u z).toReal) =
