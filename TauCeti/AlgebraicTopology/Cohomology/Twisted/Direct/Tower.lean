@@ -146,17 +146,18 @@ lemma cochainComplexPullback_comp_cochainComplexTower_map {m n : ℕ} (f : op m 
       cochainComplexPullback (c.ι.app n) L :=
   (cochainComplexCone c L).w f
 
-/-- Pulling cohomology back from `X` to `F (n + 1)` and then along the transition of the tower is
-pulling it back to `F n`. -/
-lemma cohomologyPullback_comp_homologyMap_cochainComplexTower_map_succ (n k : ℕ) :
-    cohomologyPullback (c.ι.app (n + 1)) L k ≫
-        HomologicalComplex.homologyMap
-          ((cochainComplexTower c L).map (homOfLE (Nat.le_succ n)).op) k =
+/-- Pulling cohomology back from `X` to a stage and then along a map of the tower is pulling it
+back to the target stage. -/
+@[reassoc, simp]
+lemma cohomologyPullback_comp_homologyMap_cochainComplexTower_map {m n : ℕ} (f : op m ⟶ op n)
+    (k : ℕ) :
+    cohomologyPullback (c.ι.app m) L k ≫
+        HomologicalComplex.homologyMap ((cochainComplexTower c L).map f) k =
       cohomologyPullback (c.ι.app n) L k := by
   rw [cohomologyPullback_eq, cohomologyPullback_eq]
   exact (HomologicalComplex.homologyMap_comp _ _ k).symm.trans
     (congrArg (HomologicalComplex.homologyMap · k)
-      (cochainComplexPullback_comp_cochainComplexTower_map_succ c L n))
+      (cochainComplexPullback_comp_cochainComplexTower_map c L f))
 
 end Tower
 

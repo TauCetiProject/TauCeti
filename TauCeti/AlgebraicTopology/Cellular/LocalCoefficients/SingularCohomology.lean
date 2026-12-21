@@ -189,8 +189,8 @@ theorem mono_cohomologyPullback_skeletonCocone_ι_app {k j : ℕ} (hkj : k < j) 
       isIso_cohomologyPullback_skeletonCocone_ι_app C L (k := k) (j := k + 1 + 1) (by lia)
     have h := injective_transition_skeletonCocone C L (k := k) (j := k + 1) (by lia)
     rw [ComplexTower.homology_transition] at h
-    rw [← cohomologyPullback_comp_homologyMap_cochainComplexTower_map_succ (skeletonCocone C) L
-      (k + 1)]
+    rw [← cohomologyPullback_comp_homologyMap_cochainComplexTower_map (skeletonCocone C) L
+      (homOfLE (Nat.le_succ (k + 1))).op]
     exact mono_comp' inferInstance ((ModuleCat.mono_iff_injective _).2 h)
   · have := isIso_cohomologyPullback_skeletonCocone_ι_app C L hkj
     infer_instance
