@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.Binomial
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Powers of the norm of `1 + t z` for small real `t`
@@ -47,9 +48,7 @@ theorem exists_abs_norm_one_add_ofReal_mul_rpow_sub_sum_le (p : ℝ) (K : ℕ) :
       nlinarith [abs_nonneg t, ht.1, sq_nonneg ‖z‖, sq_nonneg |t|]
     linarith [abs_add_le (2 * t * z.re) (t ^ 2 * ‖z‖ ^ 2)]
   have hpow : ‖1 + (t : ℂ) * z‖ ^ p = (1 + u) ^ (p / 2) := by
-    rw [hu, ← add_assoc, ← norm_one_add_ofReal_mul_sq, ← Real.rpow_natCast,
-      ← Real.rpow_mul (norm_nonneg _)]
-    norm_num [mul_div_cancel₀]
+    rw [hu, ← add_assoc, ← norm_one_add_ofReal_mul_sq, Real.sq_rpow_div_two (norm_nonneg _)]
   rw [hpow]
   calc _ ≤ A * |u| ^ K := hA u (by linarith)
     _ ≤ |A| * (3 * |t|) ^ K := by gcongr; exact le_abs_self A
