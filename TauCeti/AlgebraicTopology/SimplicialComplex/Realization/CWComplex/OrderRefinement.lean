@@ -21,10 +21,10 @@ This file uses the refinement of `o` to a linear order on `ι`, `TauCeti.refineL
 `TauCeti.Order.Extension.Refine`. On a face where `o` is injective the refined order is the order
 of `o`, so the increasing enumeration of the face in the refined order is its increasing
 enumeration in `o` (`AbstractSimplicialComplex.RealizationCell.strictMono_comp_vertexEmbedding`,
-with `TauCeti.refineLinearOrder_lt_of_lt`). The characteristic maps of the resulting CW structure
-`AbstractSimplicialComplex.orderedRealizationCWComplex`, which is `realizationCWComplex` for the
-refined order (`AbstractSimplicialComplex.orderedRealizationCWComplex_def`), therefore do not
-depend on the order chosen on the fibres
+with `TauCeti.refineLinearOrder_lt_iff_of_injOn`). The characteristic maps of the resulting CW
+structure `AbstractSimplicialComplex.orderedRealizationCWComplex`, which is `realizationCWComplex`
+for the refined order (`AbstractSimplicialComplex.orderedRealizationCWComplex_def`), therefore do
+not depend on the order chosen on the fibres
 (`AbstractSimplicialComplex.RealizationCell.characteristicMap_refineLinearOrder`).
 
 Every statement about `realizationCWComplex` for a linearly ordered vertex type holds for this

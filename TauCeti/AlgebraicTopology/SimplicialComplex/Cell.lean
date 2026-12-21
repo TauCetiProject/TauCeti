@@ -120,14 +120,12 @@ theorem vertexEmbedding_last (c : RealizationCell K n) :
     c.vertexEmbedding (Fin.last n) = c.val.val.max' ⟨_, c.vertexEmbedding_mem 0⟩ :=
   Finset.orderEmbOfFin_last c.property n.succ_pos
 
-/-- The increasing enumeration of a face is increasing in a map `o` to a linear order which is
-injective on the face, as soon as the order of `ι` extends the order of `o`. -/
-theorem strictMono_comp_vertexEmbedding {α : Type*} [LinearOrder α] {o : ι → α}
-    (c : RealizationCell K n) (ho : Set.InjOn o (c.val.val : Set ι))
-    (hext : ∀ i j, o i < o j → i < j) : StrictMono (o ∘ c.vertexEmbedding) := fun i j hij => by
-  have hlt := c.strictMono_vertexEmbedding hij
-  refine lt_of_le_of_ne (not_lt.1 fun h => lt_asymm hlt (hext _ _ h)) fun h => hlt.ne ?_
-  exact ho (c.vertexEmbedding_mem i) (c.vertexEmbedding_mem j) h
+/-- The increasing enumeration of a face is increasing in a map `o` to a preorder which is strictly
+increasing on the face. -/
+theorem strictMono_comp_vertexEmbedding {α : Type*} [Preorder α] {o : ι → α}
+    (c : RealizationCell K n) (ho : StrictMonoOn o (c.val.val : Set ι)) :
+    StrictMono (o ∘ c.vertexEmbedding) := fun _ _ hij =>
+  ho (c.vertexEmbedding_mem _) (c.vertexEmbedding_mem _) (c.strictMono_vertexEmbedding hij)
 
 /-- The only enumerated vertex of the `0`-cell of a vertex is that vertex. -/
 @[simp]

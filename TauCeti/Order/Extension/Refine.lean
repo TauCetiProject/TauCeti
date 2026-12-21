@@ -12,7 +12,9 @@ public import Mathlib.SetTheory.Cardinal.Order
 
 A map `o : ι → α` into a linear order induces only a preorder on `ι`. This file refines it to a
 linear order on `ι`, `TauCeti.refineLinearOrder o`: lexicographic in `o`, and within a fibre of
-`o` the well-order of `ι` pulled back along `embeddingToCardinal`. The refined order extends the
+`o` the well-order of `ι` pulled back along `embeddingToCardinal`. This is the construction of
+Mathlib's `WellFounded.wellOrderExtension` (`Mathlib.Order.Extension.Well`), with the map `o`
+in place of the ordinal rank of a well-founded relation. The refined order extends the
 order of `o` (`TauCeti.refineLinearOrder_lt_of_lt`), and on a set where `o` is injective it is the
 order of `o` (`TauCeti.refineLinearOrder_lt_iff_of_injOn`). A map increasing when read in two such
 maps is strictly increasing for the refined orders (`TauCeti.strictMonoOn_refineLinearOrder`).
