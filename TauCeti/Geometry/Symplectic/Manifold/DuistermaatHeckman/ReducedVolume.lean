@@ -187,7 +187,7 @@ omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [FiniteDimensional ℝ F] [IsM
   [IsCancelSMul G P₀] in
 /-- A space embedded onto a level `μ⁻¹(c₀)` of a moment map that is proper when read in a basis of
 `𝔤` is compact. -/
-private theorem compactSpace_of_isProperMap {ι : Type*} {b : Module.Basis ι ℝ (GroupLieAlgebra I G)}
+theorem compactSpace_of_isProperMap {ι : Type*} {b : Module.Basis ι ℝ (GroupLieAlgebra I G)}
     (hμp : IsProperMap fun x i ↦ μ x (b i)) {i₀ : P₀ → M}
     (hi₀ : Manifold.IsSmoothEmbedding I' J ∞ i₀) (hi₀μ : range i₀ = μ ⁻¹' {c₀}) :
     CompactSpace P₀ := by

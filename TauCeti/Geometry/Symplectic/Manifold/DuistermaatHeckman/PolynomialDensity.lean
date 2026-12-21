@@ -87,17 +87,6 @@ namespace SmoothTwoForm.HamiltonianTorusData
 
 variable {σ : SmoothTwoForm 𝓘(ℝ, E') M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
-/-- A torus whose exponential map is onto and kills the vectors `2π Rᵢ` dual to a basis of `𝔤*` is
-compact. -/
-private theorem compactSpace_of_dual (B : Basis (Fin n) ℝ (StrongDual ℝ E))
-    (hexp : ∀ g : G, ∃ ξ : E, mulInvariantExp (I := I) (G := G) ξ = g)
-    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0)
-    (hper : ∀ i, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : E) = 1) :
-    CompactSpace G :=
-  compactSpace_of_span_eq_top_of_mulInvariantExp_eq_one hexp (v := fun i ↦ (2 * Real.pi) • R i)
-    (by rw [← smul_set_range, Submodule.span_smul_eq_of_isUnit _ _ Real.two_pi_pos.ne'.isUnit,
-      ← (B.dualBases_of_dual hRB).basis.span_eq, Module.DualBases.coe_basis]) hper
-
 omit [I.Boundaryless] [LieGroup I ∞ G] [T2Space G] [MulAction G M] in
 /-- A moment map proper when read in `𝔤*` is proper when read in the coordinates `c ↦ (c (Rᵢ))ᵢ`
 of the basis `Rᵢ` of `𝔤` dual to a basis `B` of `𝔤*`. -/
@@ -112,26 +101,22 @@ private theorem isProperMap_apply_dualBases_basis (B : Basis (Fin n) ℝ (Strong
 
 omit [I.Boundaryless] [T2Space G] [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M]
   [MulAction G M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
-/-- A space embedded onto a level of a moment map that is proper when read in `𝔤*` has a reduced
-space of finite volume. -/
+/-- A space embedded onto a level of a moment map that is proper when read in a basis of `𝔤` has a
+reduced space of finite volume. -/
 private theorem liouvilleMeasure_univ_ne_top {r : ℕ}
-    [Fact (finrank ℝ (QuotientModelSpace E EP) = 2 * r)]
-    (hμp : IsProperMap fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E))
-    {c : StrongDual ℝ E} {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
+    [Fact (finrank ℝ (QuotientModelSpace E EP) = 2 * r)] {ι : Type*}
+    {b : Basis ι ℝ (GroupLieAlgebra I G)} (hμp : IsProperMap fun x i ↦ μ x (b i))
+    {c : Module.Dual ℝ (GroupLieAlgebra I G)} {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
     [IsManifold IP ∞ P] [MulAction G P] [ContMDiffSMul I IP ∞ G P] [ProperSMul G P]
     [IsCancelSMul G P] [MeasurableSpace (MulAction.orbitRel.Quotient G P)]
     [BorelSpace (MulAction.orbitRel.Quotient G P)] [LindelofSpace (MulAction.orbitRel.Quotient G P)]
-    {i : P → M}
-    (hi : Manifold.IsSmoothEmbedding IP 𝓘(ℝ, E') ∞ i)
-    (hiμ : range i = (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' {c})
+    {i : P → M} (hi : Manifold.IsSmoothEmbedding IP 𝓘(ℝ, E') ∞ i) (hiμ : range i = μ ⁻¹' {c})
     (τ : letI := orbitRelQuotientChartedSpace I G IP P
       SmoothTwoForm 𝓘(ℝ, QuotientModelSpace E EP) (MulAction.orbitRel.Quotient G P)) :
     letI := orbitRelQuotientChartedSpace I G IP P
     τ.liouvilleMeasure r univ ≠ ⊤ := by
   let _ := orbitRelQuotientChartedSpace I G IP P
-  have : CompactSpace P := by
-    rw [← isCompact_univ_iff, hi.isEmbedding.isInducing.isCompact_iff, image_univ, hiμ]
-    exact hμp.isCompact_preimage isCompact_singleton
+  have : CompactSpace P := IsMomentMap.compactSpace_of_isProperMap hμp hi hiμ
   exact isCompact_univ.measure_lt_top.ne
 
 /-- **The Duistermaat–Heckman density is polynomial over a star-shaped set of free values.** Let
@@ -217,22 +202,25 @@ theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity
   let b := (B.dualBases_of_dual hRB).basis
   have hcoord (j : Fin n) : LinearMap.toContinuousLinearMap (b.coord j) = B j :=
     ContinuousLinearMap.ext fun ξ ↦ by simp [b]
-  have := compactSpace_of_dual B hexp hRB hper
+  have := compactSpace_of_dual_of_mulInvariantExp_two_pi_smul_eq_one B hexp hRB hper
+  have hμb := isProperMap_apply_dualBases_basis B hRB hμp
   -- Reduced volumes are polynomial in the `c (Rᵢ)`; the density is `(2π)ⁿ` times them.
   have := ChartedSpace.secondCountable_of_lindelof E' M
   have := ChartedSpace.locallyCompactSpace E' M
   obtain ⟨Q, hQ, hQc⟩ := h.toIsMomentMap.exists_totalDegree_le_liouvilleMeasure_real_univ_eq_eval
-    hσ.isClosed h.mpullback_smul h.apply_smul_eq b
-    (isProperMap_apply_dualBases_basis B hRB hμp) (U := T ⁻¹' C) (c₀ := T.symm c₀)
+    hσ.isClosed h.mpullback_smul h.apply_smul_eq b hμb (U := T ⁻¹' C) (c₀ := T.symm c₀)
     ((by simpa using hCc₀ : StarConvex ℝ (T (T.symm c₀)) C).linear_preimage T.toLinearMap)
     (fun x hx ↦ (h.differential_surjective_iff (hσ.isNondegenerate.nondegenerate_bilinFormAt x)).2
       (Lie.isotropy_eq_bot_of_stabilizer_eq_bot (hfree x hx)))
-    (fun c _ g ↦ by rw [Lie.coadjointRepresentation_eq_one]; rfl) (hi c₀ hc₀) (hiG c₀ hc₀)
+    (fun c _ g ↦ by rw [Lie.coadjointRepresentation_eq_one, one_apply_eq_self])
+    (hi c₀ hc₀) (hiG c₀ hc₀)
     (by rw [hiμ c₀ hc₀, hlev, T.apply_symm_apply]) (by rwa [hlev, T.apply_symm_apply]) hA hβ
     (P := fun d ↦ P (T d)) (i := fun d ↦ i (T d)) (fun d hd ↦ hi (T d) hd)
     (fun d hd ↦ hiG (T d) hd) (fun d hd ↦ by rw [hiμ (T d) hd, hlev])
     (n := r) (τ := fun d ↦ τ (T d))
     (SmoothForm.mem_closedForms_iff_isClosed.2 (hτ c₀ hc₀).isClosed) (hτ c₀ hc₀).isNondegenerate
+    -- `b` is a basis of `E`, while the callee reads `b.coord j` on `𝔤 = TangentSpace I 1`, which
+    -- is `E` by definition; the closing `rfl` crosses that unfolding of `TangentSpace`.
     hF (hτσ c₀ hc₀) (fun j ↦ by rw [hFA j, ← hcoord j]; rfl)
     (fun d hd ↦ SmoothForm.mem_closedForms_iff_isClosed.2 (hτ (T d) hd).isClosed)
     (fun d hd ↦ (hτ (T d) hd).isNondegenerate) fun d hd ↦ hτσ (T d) hd
@@ -248,7 +236,8 @@ theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity
   refine congrArg _ (congrArg _ (congrArg _ (funext fun a ↦ ?_)))
   by_cases ha : ∑ j, a j • B j ∈ C
   · rw [indicator_of_mem ha, indicator_of_mem (show a ∈ {a | ∑ j, a j • B j ∈ C} from ha),
-      ← ofReal_measureReal (liouvilleMeasure_univ_ne_top hμp (hi _ ha) (hiμ _ ha) _)]
+      ← ofReal_measureReal (liouvilleMeasure_univ_ne_top hμb (hi _ ha)
+        (by rw [hiμ _ ha, hlev, T.apply_symm_apply]) _)]
     -- Write the value as `T d`; the coordinates of `d` in the basis `R` are the `aᵢ`.
     obtain ⟨d, hd⟩ : ∃ d, T d = ∑ j, a j • B j := ⟨_, T.apply_symm_apply _⟩
     have hda : (fun i ↦ d (b i)) = a := funext fun i ↦

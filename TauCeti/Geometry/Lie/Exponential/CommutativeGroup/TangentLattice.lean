@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
+import TauCeti.Analysis.LocallyConvex.SeparatingDual
 
 /-!
 # The period lattice in the tangent space of a compact commutative Lie group
@@ -30,6 +31,8 @@ a complex torus `E ⧸ Λ` is attached to a compact connected commutative comple
   vectors in its kernel.
 * `TauCeti.compactSpace_of_span_eq_top_of_mulInvariantExp_eq_one`: a commutative Lie group whose
   elements are exponentials, with a spanning family of periods, is compact.
+* `TauCeti.compactSpace_of_dual_of_mulInvariantExp_two_pi_smul_eq_one`: the same, with periods
+  `2π Rᵢ` for vectors `Rᵢ` dual to a basis of the continuous dual.
 * `TauCeti.discreteTopology_ker_mulInvariantExpAddMonoidHom`: its kernel is discrete.
 * `TauCeti.isZLattice_ker_mulInvariantExpAddMonoidHom`: for compact `G` its kernel is a full
   lattice.
@@ -134,6 +137,20 @@ theorem compactSpace_of_span_eq_top_of_mulInvariantExp_eq_one {ι : Type*} [Fini
   refine ⟨fun i ↦ Int.fract (a i), fun i _ ↦ ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩, ?_⟩
   rw [← toMul_ofMul (mulInvariantExp (I := I) (G := G) (ξ : GroupLieAlgebra I G)),
     ← mulInvariantExpAddMonoidHom_apply, hξ, map_add, AddMonoidHom.mem_ker.1 hk, add_zero]
+
+/-- **A commutative Lie group swept out by exponentials, with periods `2π Rᵢ` for vectors `Rᵢ` dual
+to a basis of the continuous dual, is compact.** The `Rᵢ` form a basis of `E`
+(`Module.Basis.dualBases_of_dual`), so the periods `2π Rᵢ` span `E`. -/
+theorem compactSpace_of_dual_of_mulInvariantExp_two_pi_smul_eq_one {ι : Type*} [Finite ι]
+    [DecidableEq ι] (B : Module.Basis ι ℝ (StrongDual ℝ E)) {R : ι → E}
+    (hexp : ∀ g : G, ∃ ξ : E, mulInvariantExp (I := I) (G := G) (ξ : GroupLieAlgebra I G) = g)
+    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0)
+    (hper : ∀ i,
+      mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : GroupLieAlgebra I G) = 1) :
+    CompactSpace G :=
+  compactSpace_of_span_eq_top_of_mulInvariantExp_eq_one hexp (v := fun i ↦ (2 * Real.pi) • R i)
+    (by rw [← Set.smul_set_range, Submodule.span_smul_eq_of_isUnit _ _ Real.two_pi_pos.ne'.isUnit,
+      ← (B.dualBases_of_dual hRB).basis.span_eq, Module.DualBases.coe_basis]) hper
 
 /-- The kernel of `mulInvariantExp` is the pullback of the kernel of `lieExpAddMonoidHom` along
 the identification of `E` with left-invariant derivations. -/
