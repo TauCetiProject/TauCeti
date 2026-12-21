@@ -13,8 +13,8 @@ import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 # Pure states are characters, and the representation theorem
 
 Let `A` be a commutative real algebra and `Q` an Archimedean quadratic module or preprime of `A`.
-The extreme points of the states of `Q` (its *pure states*) are multiplicative, so they are the
-characters of `A` nonnegative on `Q` (`TauCeti.map_mul_of_mem_extremePoints_states`). With the
+The extreme points of the states of `Q` (its *pure states*) are multiplicative, so each of them
+is a character of `A` nonnegative on `Q` (`TauCeti.map_mul_of_mem_extremePoints_states`). With the
 separation of an element outside `Q` by a pure state
 (`TauCeti.exists_mem_extremePoints_states_nonpos`), this gives the **representation theorem** of
 Stone, Kadison, Krivine and Jacobi: an element of `A` that is positive under every character
@@ -24,7 +24,8 @@ algebra this is the algebraic core of Putinar's and Handelman's Positivstellens�
 A pure state `φ` is multiplicative because, for `s` with `0 ≤ φ (s * q)` and
 `0 ≤ φ ((r - s) * q)` on `Q`, the functional `b ↦ φ (s * b)` lies between `0` and `r • φ` on
 `Q`, and a functional squeezed in this way below a pure state is a multiple of it
-(`TauCeti.eq_smul_of_mem_extremePoints_states`). For a preprime this applies to every `s ∈ Q`,
+(`TauCeti.eq_smul_of_mem_extremePoints_states`); this is
+`TauCeti.apply_mul_eq_of_mem_extremePoints_states`. For a preprime this applies to every `s ∈ Q`,
 since `Q` is closed under multiplication. For a quadratic module it applies to every square
 `s = c ^ 2`, since `φ ((r - c ^ 2) * q) ≥ 0` whenever `r - c ^ 2 ∈ Q`, `q ∈ Q` and `q` is bounded
 above (`TauCeti.IsQuadraticModule.apply_algebraMap_sub_sq_mul_nonneg`). Schmüdgen derives this
@@ -40,7 +41,7 @@ log-convex (`TauCeti.IsQuadraticModule.apply_sq_mul_pow_mul_le`), so they grow a
   `(x, y) ↦ φ (x * y * q)`.
 * `TauCeti.IsQuadraticModule.apply_sq_mul_pow_mul_le`: log-convexity of `m ↦ φ (c ^ (2 * m) * q)`.
 * `TauCeti.IsQuadraticModule.apply_pow_mul_le`: the bound `φ (c ^ (2 * m) * q) ≤ s * φ 1 * r ^ m`
-  when `s - q ∈ Q` and `r - c ^ 2 ∈ Q`.
+  when `0 ≤ s`, `s - q ∈ Q` and `r - c ^ 2 ∈ Q`.
 * `TauCeti.IsQuadraticModule.apply_algebraMap_sub_sq_mul_nonneg`: `0 ≤ φ ((r - c ^ 2) * q)`.
 * `TauCeti.map_mul_of_mem_extremePoints_states`,
   `TauCeti.exists_mem_charactersOn_toLinearMap_eq_of_mem_extremePoints_states`: pure states of an
@@ -111,17 +112,6 @@ theorem apply_sq_mul_pow_mul_le (hQ : IsQuadraticModule Q) (hφ : ∀ q ∈ Q, 0
         _ = a 0 ^ (m + 1) * a (m + 1) := by ring
   simpa [a] using key m
 
-/-- A quadratic module containing `r - c ^ 2` for some `r < 0` is the whole algebra: it contains
-`r = (r - c ^ 2) + c ^ 2`, hence `-1`. -/
-private theorem eq_univ_of_algebraMap_sub_sq_mem (hQ : IsQuadraticModule Q) {c : A} {r : ℝ}
-    (hc : algebraMap ℝ A r - c ^ 2 ∈ Q) (hr : r < 0) : Q = univ := by
-  have hrQ : algebraMap ℝ A r ∈ Q := by
-    simpa [sq] using hQ.add_mem hc (hQ.mul_self_mul_mem c hQ.one_mem)
-  have hneg := hQ.smul_mem (inv_nonneg.2 (neg_nonneg.2 hr.le)) hrQ
-  rw [Algebra.smul_def, ← map_mul, inv_neg, neg_mul, inv_mul_cancel₀ hr.ne, map_neg,
-    map_one] at hneg
-  exact hQ.eq_univ_of_neg_one_mem hneg
-
 /-- **Growth of the moments of a localizing functional.** If `φ` is nonnegative on a quadratic
 module `Q`, `s - q ∈ Q` with `0 ≤ s` and `r - c ^ 2 ∈ Q`, then
 `φ (c ^ (2 * m) * q) ≤ s * φ 1 * r ^ m`. -/
@@ -130,7 +120,7 @@ theorem apply_pow_mul_le (hQ : IsQuadraticModule Q) (hφ : ∀ q ∈ Q, 0 ≤ φ
     (m : ℕ) : φ (c ^ (2 * m) * q) ≤ s * φ 1 * r ^ m := by
   rcases lt_or_ge r 0 with hr | hr
   · -- For `r < 0`, `Q` is the whole algebra, so `φ = 0`.
-    have hQu := eq_univ_of_algebraMap_sub_sq_mem hQ hc hr
+    have hQu := hQ.eq_univ_of_algebraMap_sub_sq_mem hc hr
     have h0 (x : A) : φ x = 0 := le_antisymm
       (by simpa using hφ (-x) (hQu ▸ mem_univ _)) (hφ x (hQu ▸ mem_univ _))
     simp [h0]
@@ -140,16 +130,16 @@ theorem apply_pow_mul_le (hQ : IsQuadraticModule Q) (hφ : ∀ q ∈ Q, 0 ≤ φ
     | succ m ih =>
       have h := hφ _ (hQ.mul_self_mul_mem (c ^ m) hc)
       have h' : c ^ m * c ^ m * (algebraMap ℝ A r - c ^ 2) =
-          r • c ^ (2 * m) - c ^ (2 * (m + 1)) := by
-        rw [Algebra.smul_def]; ring
-      rw [h', map_sub, map_smul, smul_eq_mul, sub_nonneg] at h
+          algebraMap ℝ A r * c ^ (2 * m) - c ^ (2 * (m + 1)) := by ring
+      rw [h', map_sub, LinearMap.map_algebraMap_mul, Algebra.algebraMap_self_apply,
+        sub_nonneg] at h
       calc φ (c ^ (2 * (m + 1))) ≤ r * φ (c ^ (2 * m)) := h
         _ ≤ r * (r ^ m * φ 1) := mul_le_mul_of_nonneg_left ih hr
         _ = r ^ (m + 1) * φ 1 := by ring
   have h := hφ _ (hQ.mul_self_mul_mem (c ^ m) hqs)
-  have h' : c ^ m * c ^ m * (algebraMap ℝ A s - q) = s • c ^ (2 * m) - c ^ (2 * m) * q := by
-    rw [Algebra.smul_def]; ring
-  rw [h', map_sub, map_smul, smul_eq_mul, sub_nonneg] at h
+  have h' : c ^ m * c ^ m * (algebraMap ℝ A s - q) =
+      algebraMap ℝ A s * c ^ (2 * m) - c ^ (2 * m) * q := by ring
+  rw [h', map_sub, LinearMap.map_algebraMap_mul, Algebra.algebraMap_self_apply, sub_nonneg] at h
   calc φ (c ^ (2 * m) * q) ≤ s * φ (c ^ (2 * m)) := h
     _ ≤ s * (r ^ m * φ 1) := mul_le_mul_of_nonneg_left (hpow m) hs
     _ = s * φ 1 * r ^ m := by ring
@@ -161,12 +151,12 @@ theorem apply_algebraMap_sub_sq_mul_nonneg (hQ : IsQuadraticModule Q) (hφ : ∀
     (hq : q ∈ Q) {s : ℝ} (hqs : algebraMap ℝ A s - q ∈ Q) {c : A} {r : ℝ}
     (hc : algebraMap ℝ A r - c ^ 2 ∈ Q) : 0 ≤ φ ((algebraMap ℝ A r - c ^ 2) * q) := by
   rcases lt_or_ge r 0 with hr | hr
-  · exact hφ _ (eq_univ_of_algebraMap_sub_sq_mem hQ hc hr ▸ mem_univ _)
+  · exact hφ _ (hQ.eq_univ_of_algebraMap_sub_sq_mem hc hr ▸ mem_univ _)
   -- Raise the bound `s` of `q` to a nonnegative one.
   obtain ⟨s, hs, hqs⟩ : ∃ s : ℝ, 0 ≤ s ∧ algebraMap ℝ A s - q ∈ Q :=
     ⟨max s 0, le_max_right _ _, algebraMap_sub_mem_of_le (fun _ h ↦ hQ.algebraMap_mem h)
       (fun _ _ ↦ hQ.add_mem) hqs (le_max_left _ _)⟩
-  rw [sub_mul, ← Algebra.smul_def, map_sub, map_smul, smul_eq_mul, sub_nonneg]
+  rw [sub_mul, map_sub, LinearMap.map_algebraMap_mul, Algebra.algebraMap_self_apply, sub_nonneg]
   -- Suppose `r * v < u` for `u = φ (c ^ 2 * q)` and `v = φ q`.
   by_contra! hlt
   set u := φ (c ^ 2 * q)
@@ -203,33 +193,6 @@ theorem apply_algebraMap_sub_sq_mul_nonneg (hQ : IsQuadraticModule Q) (hφ : ∀
 
 end IsQuadraticModule
 
-/-- A pure state `φ` of `Q` is multiplicative at `s` if `0 ≤ φ (s * q)` and
-`0 ≤ φ ((r - s) * q)` for all `q ∈ Q`, for some real `r`. -/
-private theorem apply_mul_eq_of_mem_extremePoints_states {φ : A →ₗ[ℝ] ℝ}
-    (hφ : φ ∈ (states Q).extremePoints ℝ) {s : A} (hs : ∀ q ∈ Q, 0 ≤ φ (s * q)) {r : ℝ}
-    (hr : ∀ q ∈ Q, 0 ≤ φ ((algebraMap ℝ A r - s) * q)) (b : A) : φ (s * b) = φ s * φ b := by
-  have hφQ : ∀ q ∈ Q, 0 ≤ φ q := (mem_states.1 hφ.1).2
-  -- Raise `r` to be positive.
-  obtain ⟨r, hr0, hr⟩ : ∃ r : ℝ, 0 < r ∧ ∀ q ∈ Q, 0 ≤ φ ((algebraMap ℝ A r - s) * q) := by
-    refine ⟨max r 1, by positivity, fun q hq ↦ ?_⟩
-    have h : (algebraMap ℝ A (max r 1) - s) * q =
-        (algebraMap ℝ A r - s) * q + (max r 1 - r) • q := by
-      rw [Algebra.smul_def, map_sub]; ring
-    rw [h, map_add, map_smul, smul_eq_mul]
-    exact add_nonneg (hr q hq) (mul_nonneg (sub_nonneg.2 (le_max_left _ _)) (hφQ q hq))
-  -- `ψ = r⁻¹ • φ (s * ·)` lies between `0` and `φ` on `Q`, since
-  -- `φ q - ψ q = r⁻¹ * φ ((r - s) * q)`.
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : A →ₗ[ℝ] ℝ, ∀ x, ψ x = r⁻¹ * φ (s * x) :=
-    ⟨r⁻¹ • (φ ∘ₗ LinearMap.mulLeft ℝ s), fun x ↦ by simp⟩
-  have hψφ (q : A) (hq : q ∈ Q) : ψ q ≤ φ q := by
-    have h' := mul_nonneg (inv_nonneg.2 hr0.le) (hr q hq)
-    rwa [sub_mul, ← Algebra.smul_def, map_sub, map_smul, smul_eq_mul, mul_sub, ← mul_assoc,
-      inv_mul_cancel₀ hr0.ne', one_mul, sub_nonneg, ← hψ] at h'
-  have h := LinearMap.congr_fun (eq_smul_of_mem_extremePoints_states hφ
-    (fun q hq ↦ by rw [hψ]; exact mul_nonneg (inv_nonneg.2 hr0.le) (hs q hq)) hψφ) b
-  rw [LinearMap.smul_apply, hψ, hψ, mul_one, smul_eq_mul, mul_assoc] at h
-  exact mul_left_cancel₀ (inv_ne_zero hr0.ne') h
-
 /-- **Pure states are characters** (Schmüdgen, Proposition 12.33): a pure state of an Archimedean
 quadratic module or preprime `Q`, an extreme point of the states of `Q`, is multiplicative. -/
 theorem map_mul_of_mem_extremePoints_states (hQ : IsQuadraticModule Q ∨ IsPreprime Q)
@@ -245,13 +208,8 @@ theorem map_mul_of_mem_extremePoints_states (hQ : IsQuadraticModule Q ∨ IsPrep
         (fun q hq ↦ ?_) b
       obtain ⟨s, hs⟩ := isArchimedeanCone_def.1 hA q
       simpa [sq] using hQ.apply_algebraMap_sub_sq_mul_nonneg hφQ hq hs hr
-    have h2 : algebraMap ℝ A 2⁻¹ * 2 = 1 := by
-      rw [← map_ofNat (algebraMap ℝ A) 2, ← map_mul, inv_mul_cancel₀ two_ne_zero, map_one]
-    set x := algebraMap ℝ A 2⁻¹ * (a + 1)
-    set y := algebraMap ℝ A 2⁻¹ * (a - 1)
-    have ha : a = x * x - y * y := by
-      linear_combination (-(a * (2 * algebraMap ℝ A 2⁻¹ + 1))) * h2
-    rw [ha, sub_mul, map_sub, map_sub, hsq, hsq, sub_mul]
+    rw [← half_add_one_mul_self_sub_half_sub_one_mul_self a, sub_mul, map_sub, map_sub, hsq, hsq,
+      sub_mul]
   · -- Elements of `Q` are multiplicative for `φ`, and `a = (c + a) - c` with `c + a, c ∈ Q`.
     have hmem (p b : A) (hp : p ∈ Q) : φ (p * b) = φ p * φ b := by
       obtain ⟨r, hr⟩ := isArchimedeanCone_def.1 hA p

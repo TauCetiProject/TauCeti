@@ -12,6 +12,7 @@ public import Mathlib.Geometry.Convex.Cone.Pointed
 import Mathlib.Algebra.Order.Nonneg.Module
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Algebra.NatCast
 
 /-!
 # Quadratic modules, preprimes and bounded elements
@@ -62,8 +63,12 @@ a real algebra are pointed convex cones (`TauCeti.IsQuadraticModule.toPointedCon
   exactly when `c - a² ∈ Q` for some `c`.
 * `TauCeti.isArchimedeanCone_iff_boundedElements_eq_univ`: Archimedean means every element is
   bounded.
+* `TauCeti.half_add_one_mul_self_sub_half_sub_one_mul_self`: every element is a difference of
+  two squares, `a = ((a + 1) / 2)² - ((a - 1) / 2)²`.
 * `TauCeti.IsQuadraticModule.eq_univ_of_neg_one_mem`: a quadratic module containing `-1` is the
   whole algebra.
+* `TauCeti.IsQuadraticModule.eq_univ_of_algebraMap_sub_sq_mem`: a quadratic module containing
+  `r - c²` for some real `r < 0` is the whole algebra.
 * `TauCeti.isPreprime_iff`: preprimes are the carriers of `ℝ≥0`-subalgebras.
 * `TauCeti.IsQuadraticModule.isArchimedeanCone_iff_forall_sub_sq_mem`,
   `TauCeti.IsQuadraticModule.isArchimedeanCone_iff_exists_sub_sum_sq_mem`: the Archimedean
@@ -177,6 +182,14 @@ theorem neg_mem_boundedElements_iff {Q : Set A} {a : A} :
     -a ∈ boundedElements Q ↔ a ∈ boundedElements Q :=
   ⟨fun h ↦ neg_neg a ▸ neg_mem_boundedElements h, neg_mem_boundedElements⟩
 
+/-- Every element of a real algebra is a difference of two squares:
+`((a + 1) / 2)² - ((a - 1) / 2)² = a`, where `/ 2` is multiplication by `algebraMap ℝ A 2⁻¹`. -/
+theorem half_add_one_mul_self_sub_half_sub_one_mul_self (a : A) :
+    algebraMap ℝ A 2⁻¹ * (a + 1) * (algebraMap ℝ A 2⁻¹ * (a + 1)) -
+      algebraMap ℝ A 2⁻¹ * (a - 1) * (algebraMap ℝ A 2⁻¹ * (a - 1)) = a := by
+  linear_combination a * (2 * algebraMap ℝ A 2⁻¹ + 1) *
+    algebraMap_inv_mul_ofNat (A := A) (two_ne_zero : (2 : ℝ) ≠ 0)
+
 section Cone
 
 variable {Q : Set A} (h₀ : ∀ c : ℝ, 0 ≤ c → algebraMap ℝ A c ∈ Q)
@@ -238,11 +251,19 @@ theorem algebraMap_mem {c : ℝ} (hc : 0 ≤ c) : algebraMap ℝ A c ∈ Q := by
 `a = ((a + 1) / 2)² - ((a - 1) / 2)²`. -/
 theorem eq_univ_of_neg_one_mem (h : (-1 : A) ∈ Q) : Q = Set.univ := by
   refine Set.eq_univ_of_forall fun a ↦ ?_
-  have h2 : algebraMap ℝ A 2⁻¹ * 2 = 1 := by
-    rw [← map_ofNat (algebraMap ℝ A) 2, ← map_mul, inv_mul_cancel₀ two_ne_zero, map_one]
   convert hQ.add_mem (hQ.mul_self_mul_mem (algebraMap ℝ A 2⁻¹ * (a + 1)) hQ.one_mem)
     (hQ.mul_self_mul_mem (algebraMap ℝ A 2⁻¹ * (a - 1)) h) using 1
-  linear_combination (-(a * (2 * algebraMap ℝ A 2⁻¹ + 1))) * h2
+  rw [mul_one, mul_neg_one, ← sub_eq_add_neg, half_add_one_mul_self_sub_half_sub_one_mul_self]
+
+/-- A quadratic module containing `r - c ^ 2` for some real `r < 0` is the whole algebra: it
+contains `r = (r - c ^ 2) + c ^ 2`, hence `-1`. -/
+theorem eq_univ_of_algebraMap_sub_sq_mem {c : A} {r : ℝ} (hc : algebraMap ℝ A r - c ^ 2 ∈ Q)
+    (hr : r < 0) : Q = Set.univ := by
+  have hrQ : algebraMap ℝ A r ∈ Q := by
+    simpa [sq] using hQ.add_mem hc (hQ.mul_self_mul_mem c hQ.one_mem)
+  refine hQ.eq_univ_of_neg_one_mem ?_
+  simpa [Algebra.smul_def, ← map_mul, hr.ne] using
+    hQ.smul_mem (inv_nonneg.2 (neg_nonneg.2 hr.le)) hrQ
 
 /-- A quadratic module of a real algebra, as a pointed convex cone. -/
 def toPointedCone : PointedCone ℝ A where

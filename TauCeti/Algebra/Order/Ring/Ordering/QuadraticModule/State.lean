@@ -47,6 +47,8 @@ extreme points pass back along the injective coercion `(A →ₗ[ℝ] ℝ) → (
 * `TauCeti.toLinearMap_mem_states_of_mem_charactersOn`: a character nonnegative on `Q` is a state
   of `Q`.
 * `TauCeti.apply_le_of_mem_states`: a state of `Q` is at most `c` at `b` when `c - b ∈ Q`.
+* `TauCeti.apply_mul_eq_of_mem_extremePoints_states`: a pure state `φ` of `Q` is multiplicative
+  at `s` when `0 ≤ φ (s * q)` and `0 ≤ φ ((r - s) * q)` for all `q ∈ Q`.
 * `TauCeti.eq_univ_of_neg_one_mem`: an Archimedean convex cone containing `1` and `-1` is the
   whole algebra.
 * `TauCeti.exists_mem_states_nonpos`: for an Archimedean convex cone `Q` containing `1`, an
@@ -179,6 +181,28 @@ variable {A : Type*} [Ring A] [Algebra ℝ A]
 theorem apply_le_of_mem_states {Q : Set A} {φ : A →ₗ[ℝ] ℝ} (hφ : φ ∈ states Q) {b : A} {c : ℝ}
     (h : algebraMap ℝ A c - b ∈ Q) : φ b ≤ c := by
   simpa [Algebra.algebraMap_eq_smul_one, hφ.1] using hφ.2 _ h
+
+/-- A pure state `φ` of `Q` is multiplicative at `s` if `0 ≤ φ (s * q)` and
+`0 ≤ φ ((r - s) * q)` for all `q ∈ Q`, for some real `r`: then `b ↦ φ (s * b)` lies between `0`
+and `r • φ` on `Q`, so it is a multiple of `φ` (`TauCeti.eq_smul_of_mem_extremePoints_states`). -/
+theorem apply_mul_eq_of_mem_extremePoints_states {Q : Set A} {φ : A →ₗ[ℝ] ℝ}
+    (hφ : φ ∈ (states Q).extremePoints ℝ) {s : A} (hs : ∀ q ∈ Q, 0 ≤ φ (s * q)) {r : ℝ}
+    (hr : ∀ q ∈ Q, 0 ≤ φ ((algebraMap ℝ A r - s) * q)) (b : A) : φ (s * b) = φ s * φ b := by
+  have hφQ : ∀ q ∈ Q, 0 ≤ φ q := (mem_states.1 hφ.1).2
+  simp only [sub_mul, map_sub, LinearMap.map_algebraMap_mul, Algebra.algebraMap_self_apply,
+    sub_nonneg] at hr
+  -- Raise `r` to be positive.
+  obtain ⟨r, hr0, hr⟩ : ∃ r : ℝ, 0 < r ∧ ∀ q ∈ Q, φ (s * q) ≤ r * φ q :=
+    ⟨max r 1, by positivity, fun q hq ↦
+      (hr q hq).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (hφQ q hq))⟩
+  -- `ψ = r⁻¹ • φ (s * ·)` lies between `0` and `φ` on `Q`.
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : A →ₗ[ℝ] ℝ, ∀ x, ψ x = r⁻¹ * φ (s * x) :=
+    ⟨r⁻¹ • (φ ∘ₗ LinearMap.mulLeft ℝ s), fun x ↦ by simp⟩
+  have h := LinearMap.congr_fun (eq_smul_of_mem_extremePoints_states hφ
+    (fun q hq ↦ by rw [hψ]; exact mul_nonneg (inv_nonneg.2 hr0.le) (hs q hq))
+    (fun q hq ↦ by rw [hψ, inv_mul_le_iff₀ hr0]; exact hr q hq)) b
+  rw [LinearMap.smul_apply, hψ, hψ, mul_one, smul_eq_mul, mul_assoc] at h
+  exact mul_left_cancel₀ (inv_ne_zero hr0.ne') h
 
 end Ring
 
