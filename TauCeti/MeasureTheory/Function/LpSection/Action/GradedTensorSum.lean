@@ -34,7 +34,8 @@ which is `ind_G A ⊠ ind_H B`
 `K` is Fredholm on its graph space when `D` is
 (`HilbertBasis.isFredholm_graphSnd_lpSectionExternalProductBlock`). Both statements are those of
 `HilbertBasis.isEquivariant_arrowCongr_externalProductBlock` and
-`HilbertBasis.equivariantIndex_graphSndIntertwiningMap_arrowCongr_externalProductBlock`, for the
+`HilbertBasis.equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr_externalProductBlock`, for
+the
 unitaries `L²(V) ⊗̂ L²(W) ≃ L²(V ⊠ W)` (`TauCeti.LpSection.completedTensorProdEquiv`), which carry
 the external tensor products of the representations to the representations of `G × H`
 (`TauCeti.IsometricBundleAction.lpSectionExternalTensorEquiv`).
@@ -106,45 +107,49 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   (hAπ : A.IsEquivariant (Φ₀.lpSectionRepresentation hμ 2) (Φ₁.lpSectionRepresentation hμ 2))
   (hBρ : B.IsEquivariant (Ψ₀.lpSectionRepresentation hν 2) (Ψ₁.lpSectionRepresentation hν 2))
 
-/-- The unitaries `L²(V) ⊗̂ L²(W) ≃ L²(V ⊠ W)` on the two summands of the even part carry the
-external tensor products of the representations to the representations of `G × H`. -/
-private theorem withLpProdCongr_completedTensorProdEquiv_even (g : G × H)
-    (x : WithLp 2 (Completion (LpSection 𝕜 F₀ V₀ 2 μ ⊗[𝕜] LpSection 𝕜 F₀' W₀ 2 ν) ×
-      Completion (LpSection 𝕜 F₁ V₁ 2 μ ⊗[𝕜] LpSection 𝕜 F₁' W₁ 2 ν))) :
-    LinearIsometryEquiv.withLpProdCongr 2 LpSection.completedTensorProdEquiv
-        LpSection.completedTensorProdEquiv
-        ((((Φ₀.lpSectionRepresentation hμ 2).externalTensorCompletion
-          (Ψ₀.lpSectionRepresentation hν 2)).withLpProd 2
-          ((Φ₁.lpSectionRepresentation hμ 2).externalTensorCompletion
-            (Ψ₁.lpSectionRepresentation hν 2))) g x) =
-      (((Φ₀.externalTensor Ψ₀).lpSectionRepresentation
-          (IndependentProd.measurePreserving_smul hμ hν) 2).withLpProd 2
-        ((Φ₁.externalTensor Ψ₁).lpSectionRepresentation
-          (IndependentProd.measurePreserving_smul hμ hν) 2)) g
-        (LinearIsometryEquiv.withLpProdCongr 2 LpSection.completedTensorProdEquiv
-          LpSection.completedTensorProdEquiv x) := by
-  simpa using ((lpSectionExternalTensorEquiv hμ hν Φ₀ Ψ₀).withLpProd 2
-    (lpSectionExternalTensorEquiv hμ hν Φ₁ Ψ₁)).toContIntertwiningMap.isIntertwining g x
+section Transport
 
-/-- The unitaries `L²(V) ⊗̂ L²(W) ≃ L²(V ⊠ W)` on the two summands of the odd part carry the
-external tensor products of the representations to the representations of `G × H`. -/
-private theorem withLpProdCongr_completedTensorProdEquiv_odd (g : G × H)
-    (x : WithLp 2 (Completion (LpSection 𝕜 F₁ V₁ 2 μ ⊗[𝕜] LpSection 𝕜 F₀' W₀ 2 ν) ×
-      Completion (LpSection 𝕜 F₀ V₀ 2 μ ⊗[𝕜] LpSection 𝕜 F₁' W₁ 2 ν))) :
+variable {Fa : Type*} [NormedAddCommGroup Fa] [NormedSpace 𝕜 Fa] [FiniteDimensional 𝕜 Fa]
+  {Va : M → Type*} [∀ x, NormedAddCommGroup (Va x)] [∀ x, InnerProductSpace 𝕜 (Va x)]
+  [∀ x, FiniteDimensional 𝕜 (Va x)] [TopologicalSpace (TotalSpace Fa Va)] [FiberBundle Fa Va]
+  [VectorBundle 𝕜 Fa Va] [ContinuousFiberNorm Fa Va]
+  {Fb : Type*} [NormedAddCommGroup Fb] [NormedSpace 𝕜 Fb] [FiniteDimensional 𝕜 Fb]
+  {Vb : M → Type*} [∀ x, NormedAddCommGroup (Vb x)] [∀ x, InnerProductSpace 𝕜 (Vb x)]
+  [∀ x, FiniteDimensional 𝕜 (Vb x)] [TopologicalSpace (TotalSpace Fb Vb)] [FiberBundle Fb Vb]
+  [VectorBundle 𝕜 Fb Vb] [ContinuousFiberNorm Fb Vb]
+  {Fa' : Type*} [NormedAddCommGroup Fa'] [NormedSpace 𝕜 Fa'] [FiniteDimensional 𝕜 Fa']
+  {Wa : N → Type*} [∀ y, NormedAddCommGroup (Wa y)] [∀ y, InnerProductSpace 𝕜 (Wa y)]
+  [∀ y, FiniteDimensional 𝕜 (Wa y)] [TopologicalSpace (TotalSpace Fa' Wa)] [FiberBundle Fa' Wa]
+  [VectorBundle 𝕜 Fa' Wa] [ContinuousFiberNorm Fa' Wa]
+  {Fb' : Type*} [NormedAddCommGroup Fb'] [NormedSpace 𝕜 Fb'] [FiniteDimensional 𝕜 Fb']
+  {Wb : N → Type*} [∀ y, NormedAddCommGroup (Wb y)] [∀ y, InnerProductSpace 𝕜 (Wb y)]
+  [∀ y, FiniteDimensional 𝕜 (Wb y)] [TopologicalSpace (TotalSpace Fb' Wb)] [FiberBundle Fb' Wb]
+  [VectorBundle 𝕜 Fb' Wb] [ContinuousFiberNorm Fb' Wb]
+
+/-- The unitaries `L²(V) ⊗̂ L²(W) ≃ L²(V ⊠ W)` on the two summands `L²(Va) ⊗̂ L²(Wa)` and
+`L²(Vb) ⊗̂ L²(Wb)` carry the external tensor products of the representations to the representations
+of `G × H`. -/
+private theorem withLpProdCongr_completedTensorProdEquiv (Φa : IsometricBundleAction 𝕜 Fa Va G)
+    (Ψa : IsometricBundleAction 𝕜 Fa' Wa H) (Φb : IsometricBundleAction 𝕜 Fb Vb G)
+    (Ψb : IsometricBundleAction 𝕜 Fb' Wb H) (g : G × H)
+    (x : WithLp 2 (Completion (LpSection 𝕜 Fa Va 2 μ ⊗[𝕜] LpSection 𝕜 Fa' Wa 2 ν) ×
+      Completion (LpSection 𝕜 Fb Vb 2 μ ⊗[𝕜] LpSection 𝕜 Fb' Wb 2 ν))) :
     LinearIsometryEquiv.withLpProdCongr 2 LpSection.completedTensorProdEquiv
         LpSection.completedTensorProdEquiv
-        ((((Φ₁.lpSectionRepresentation hμ 2).externalTensorCompletion
-          (Ψ₀.lpSectionRepresentation hν 2)).withLpProd 2
-          ((Φ₀.lpSectionRepresentation hμ 2).externalTensorCompletion
-            (Ψ₁.lpSectionRepresentation hν 2))) g x) =
-      (((Φ₁.externalTensor Ψ₀).lpSectionRepresentation
+        ((((Φa.lpSectionRepresentation hμ 2).externalTensorCompletion
+          (Ψa.lpSectionRepresentation hν 2)).withLpProd 2
+          ((Φb.lpSectionRepresentation hμ 2).externalTensorCompletion
+            (Ψb.lpSectionRepresentation hν 2))) g x) =
+      (((Φa.externalTensor Ψa).lpSectionRepresentation
           (IndependentProd.measurePreserving_smul hμ hν) 2).withLpProd 2
-        ((Φ₀.externalTensor Ψ₁).lpSectionRepresentation
+        ((Φb.externalTensor Ψb).lpSectionRepresentation
           (IndependentProd.measurePreserving_smul hμ hν) 2)) g
         (LinearIsometryEquiv.withLpProdCongr 2 LpSection.completedTensorProdEquiv
           LpSection.completedTensorProdEquiv x) := by
-  simpa using ((lpSectionExternalTensorEquiv hμ hν Φ₁ Ψ₀).withLpProd 2
-    (lpSectionExternalTensorEquiv hμ hν Φ₀ Ψ₁)).toContIntertwiningMap.isIntertwining g x
+  simpa using ((lpSectionExternalTensorEquiv hμ hν Φa Ψa).withLpProd 2
+    (lpSectionExternalTensorEquiv hμ hν Φb Ψb)).toContIntertwiningMap.isIntertwining g x
+
+end Transport
 
 include hA hAd hB hBd hb hc hAπ hBρ in
 /-- **The external product block on `L²` sections is equivariant.** For closed densely defined
@@ -169,7 +174,8 @@ theorem isEquivariant_lpSectionExternalProductBlock :
   exact isEquivariant_arrowCongr_externalProductBlock hA hAd hB hBd hb hc hAπ hBρ
     (Φ₀.isUnitary_lpSectionRepresentation hμ) (Φ₁.isUnitary_lpSectionRepresentation hμ)
     (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
-    withLpProdCongr_completedTensorProdEquiv_even withLpProdCongr_completedTensorProdEquiv_odd
+    (withLpProdCongr_completedTensorProdEquiv Φ₀ Ψ₀ Φ₁ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv Φ₁ Ψ₀ Φ₀ Ψ₁)
 
 include hA hAd hB hBd hb hc hAπ hBρ in
 /-- **The external product block on `L²` sections has the equivariant index of `D⁺`.** Under the
@@ -178,8 +184,10 @@ of `G` and `H` on the `L²` sections be strongly continuous and the graded tenso
 `D = D_A ⊗ 1 + Γ ⊗ D_B` be Fredholm on its graph space. Then the external product block `K`, an
 intertwining map on its graph space for the actions of `G × H` on the `L²` sections over `M × N`,
 has the equivariant index of the even-to-odd part `D⁺` of `D`
-(`LinearPMap.evenToOddEquivariantIndex`). `K` is Fredholm on its graph space by
-`HilbertBasis.isFredholm_graphSnd_lpSectionExternalProductBlock`. -/
+(`LinearPMap.evenToOddEquivariantIndex`). The equivariance `hK` and the Fredholm property `hKF` of
+`K` are hypotheses, supplied by `HilbertBasis.isEquivariant_lpSectionExternalProductBlock` and by
+`HilbertBasis.isFredholm_graphSnd_lpSectionExternalProductBlock` (through
+`LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap`); any proofs give the same index. -/
 theorem equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock
     [TopologicalSpace G] [TopologicalSpace H]
     (hF : (b.gradedTensorSum c lam mu
@@ -223,17 +231,23 @@ theorem equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock
         (continuous_externalTensorCompletion_withLpProd_apply hΦ₀ hΦ₁ hΨ₀ hΨ₁
           (Φ₀.isUnitary_lpSectionRepresentation hμ) (Φ₁.isUnitary_lpSectionRepresentation hμ)
           (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν)) := by
-  exact equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr_externalProductBlock hA hAd hB hBd
-    hb hc hAπ hBρ (Φ₀.isUnitary_lpSectionRepresentation hμ)
-    (Φ₁.isUnitary_lpSectionRepresentation hμ)
-    (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
-    withLpProdCongr_completedTensorProdEquiv_even withLpProdCongr_completedTensorProdEquiv_odd
-    lpSectionExternalProductBlock_eq_arrowCongr hF hΦ₀ hΦ₁ hΨ₀ hΨ₁
-    (continuous_withLpProd_apply
+  -- Matching the conclusion with the goal first fixes the implicit arguments by unification, and
+  -- `simpa` then reads the intertwining hypotheses in the instances of the goal; elaborating the
+  -- hypotheses first unifies differently found instances by unfolding, which is far slower.
+  apply equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr_externalProductBlock
+  case hKeq => exact lpSectionExternalProductBlock_eq_arrowCongr
+  case hU =>
+    exact fun g x ↦ by simpa using withLpProdCongr_completedTensorProdEquiv Φ₀ Ψ₀ Φ₁ Ψ₁ g x
+  case hU' =>
+    exact fun g x ↦ by simpa using withLpProdCongr_completedTensorProdEquiv Φ₁ Ψ₀ Φ₀ Ψ₁ g x
+  case hπ₀u => exact Φ₀.isUnitary_lpSectionRepresentation hμ
+  case hπ₁u => exact Φ₁.isUnitary_lpSectionRepresentation hμ
+  case hρ₀u => exact Ψ₀.isUnitary_lpSectionRepresentation hν
+  case hρ₁u => exact Ψ₁.isUnitary_lpSectionRepresentation hν
+  case hσ =>
+    exact continuous_withLpProd_apply
       (continuous_lpSectionRepresentation_externalTensor_apply hμ hν Φ₀ Ψ₀ hΦ₀ hΨ₀)
-      (continuous_lpSectionRepresentation_externalTensor_apply hμ hν Φ₁ Ψ₁ hΦ₁ hΨ₁))
-    (continuous_withLpProd_apply
-      (continuous_lpSectionRepresentation_externalTensor_apply hμ hν Φ₁ Ψ₀ hΦ₁ hΨ₀)
-      (continuous_lpSectionRepresentation_externalTensor_apply hμ hν Φ₀ Ψ₁ hΦ₀ hΨ₁)) hK hKF
+      (continuous_lpSectionRepresentation_externalTensor_apply hμ hν Φ₁ Ψ₁ hΦ₁ hΨ₁)
+  all_goals assumption
 
 end HilbertBasis

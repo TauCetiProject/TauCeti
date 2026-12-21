@@ -280,8 +280,8 @@ include heπ in
 /-- `e⁻¹` carries `σ ⊕ τ` to `π`. -/
 private theorem symm_toLp_apply_eq_apply_symm (g : G) (x : E₀) (y : E₁) :
     e.symm (WithLp.toLp 2 (σ g x, τ g y)) = π g (e.symm (WithLp.toLp 2 (x, y))) := by
-  rw [LinearIsometryEquiv.symm_apply_eq, heπ, LinearIsometryEquiv.apply_symm_apply]
-  rfl
+  rw [LinearIsometryEquiv.symm_apply_eq, heπ, LinearIsometryEquiv.apply_symm_apply,
+    WithLp.toLp_fst, WithLp.toLp_snd]
 
 include heπ in
 /-- Following a splitting `e` carrying `π` to `σ ⊕ τ` by unitaries `U ⊕ U'` carrying `σ` to `σ'` and
@@ -308,100 +308,8 @@ theorem IsEquivariant.of_forall_mem_graph_iff (hD : D.IsEquivariant π π) : K.I
     ContinuousLinearMap.map_zero, ContinuousLinearMap.map_zero] at h
 
 variable (he : ∀ x, e (Γ x) = WithLp.toLp 2 ((e x).fst, -(e x).snd))
-
-include he in
-/-- A vector of the even part `E⁺` is carried by `e` into `E₀`. -/
-private theorem toLp_fst_zero_eq_of_mem_eigenspace_one {z : E}
-    (hz : z ∈ eigenspace (Γ : End 𝕜 E) 1) : WithLp.toLp 2 ((e z).fst, (0 : E₁)) = e z := by
-  have h := congrArg (fun v ↦ (e v).snd) (mem_eigenspace_iff.1 hz)
-  simp only [ContinuousLinearMap.coe_coe, one_smul, he] at h
-  -- `-(e z)₂ = (e z)₂`, so `(e z)₂ = 0`.
-  have h2 : (2 : 𝕜) • (e z).snd = 0 := by
-    rw [two_smul]
-    nth_rewrite 1 [← h]
-    exact neg_add_cancel _
-  rw [← (smul_eq_zero.1 h2).resolve_left two_ne_zero]
-  rfl
-
-include he in
-/-- A vector of the odd part `E⁻` is carried by `e` into `E₁`. -/
-private theorem toLp_zero_snd_eq_of_mem_eigenspace_neg_one {z : E}
-    (hz : z ∈ eigenspace (Γ : End 𝕜 E) (-1)) : WithLp.toLp 2 ((0 : E₀), (e z).snd) = e z := by
-  have h : e (Γ z) = e ((-1 : 𝕜) • z) := congrArg e (mem_eigenspace_iff.1 hz)
-  rw [he, LinearIsometryEquiv.map_smul] at h
-  replace h : (e z).fst = -(e z).fst := by simpa using congrArg WithLp.fst h
-  -- `(e z)₁ = -(e z)₁`, so `(e z)₁ = 0`.
-  have h2 : (2 : 𝕜) • (e z).fst = 0 := by
-    rw [two_smul]
-    nth_rewrite 2 [h]
-    exact add_neg_cancel _
-  rw [← (smul_eq_zero.1 h2).resolve_left two_ne_zero]
-  rfl
-
-include he hK in
-/-- `x ↦ e⁻¹ (x, 0)` identifies `ker K` with the even part `ker D ∩ E⁺` of `ker D`. -/
-private noncomputable def kerEquivKerInfEigenspaceOne :
-    K.ker ≃ₗ[𝕜] ↥(D.ker ⊓ eigenspace (Γ : End 𝕜 E) 1) where
-  toFun x := ⟨e.symm (WithLp.toLp 2 ((x : E₀), 0)), Submodule.mem_inf.2
-    ⟨(mem_ker_iff_of_forall_mem_graph_iff hK).1 x.property, mem_eigenspace_iff.2 <| by
-      rw [one_smul, ← LinearIsometryEquiv.map_eq_iff e]
-      simp [he]⟩⟩
-  invFun z := ⟨(e z).fst, (mem_ker_iff_of_forall_mem_graph_iff hK).2 <| by
-    rw [toLp_fst_zero_eq_of_mem_eigenspace_one he (Submodule.mem_inf.1 z.property).2,
-      LinearIsometryEquiv.symm_apply_apply]
-    exact (Submodule.mem_inf.1 z.property).1⟩
-  map_add' x x' := Subtype.ext <| by
-    simp only [Submodule.coe_add]
-    rw [← LinearIsometryEquiv.map_add, ← WithLp.toLp_add, Prod.mk_add_mk, add_zero]
-  map_smul' c x := Subtype.ext <| by
-    simp only [Submodule.coe_smul, RingHom.id_apply]
-    rw [← LinearIsometryEquiv.map_smul, ← WithLp.toLp_smul, Prod.smul_mk, smul_zero]
-  left_inv x := Subtype.ext (by simp)
-  right_inv z := Subtype.ext <| by
-    simp only
-    rw [toLp_fst_zero_eq_of_mem_eigenspace_one he (Submodule.mem_inf.1 z.property).2,
-      LinearIsometryEquiv.symm_apply_apply]
-
-omit [Group G] in
-private theorem coe_kerEquivKerInfEigenspaceOne_apply (x : K.ker) :
-    (kerEquivKerInfEigenspaceOne hK he x : E) = e.symm (WithLp.toLp 2 ((x : E₀), 0)) :=
-  (rfl)
-
-variable [CompleteSpace E] [CompleteSpace E₀] [CompleteSpace E₁]
+  [CompleteSpace E] [CompleteSpace E₀] [CompleteSpace E₁]
   (hΓ : ∀ x y, (x, y) ∈ D.graph → (Γ x, -Γ y) ∈ D.graph)
-
-include hΓ he hK in
-/-- `y ↦ e⁻¹ (0, y)` identifies `ker K†` with the odd part `ker D ∩ E⁻` of `ker D`, for
-self-adjoint `D`. -/
-private noncomputable def kerAdjointEquivKerInfEigenspaceNegOne (hD : IsSelfAdjoint D) :
-    K†.ker ≃ₗ[𝕜] ↥(D.ker ⊓ eigenspace (Γ : End 𝕜 E) (-1)) where
-  toFun y := ⟨e.symm (WithLp.toLp 2 (0, (y : E₁))), Submodule.mem_inf.2
-    ⟨(mem_ker_adjoint_iff_of_forall_mem_graph_iff hΓ he hK hD).1 y.property,
-      mem_eigenspace_iff.2 <| by
-        rw [neg_one_smul, ← LinearIsometryEquiv.map_eq_iff e]
-        simp [he, ← WithLp.toLp_neg]⟩⟩
-  invFun z := ⟨(e z).snd, (mem_ker_adjoint_iff_of_forall_mem_graph_iff hΓ he hK hD).2 <| by
-    rw [toLp_zero_snd_eq_of_mem_eigenspace_neg_one he (Submodule.mem_inf.1 z.property).2,
-      LinearIsometryEquiv.symm_apply_apply]
-    exact (Submodule.mem_inf.1 z.property).1⟩
-  map_add' y y' := Subtype.ext <| by
-    simp only [Submodule.coe_add]
-    rw [← LinearIsometryEquiv.map_add, ← WithLp.toLp_add, Prod.mk_add_mk, add_zero]
-  map_smul' c y := Subtype.ext <| by
-    simp only [Submodule.coe_smul, RingHom.id_apply]
-    rw [← LinearIsometryEquiv.map_smul, ← WithLp.toLp_smul, Prod.smul_mk, smul_zero]
-  left_inv y := Subtype.ext (by simp)
-  right_inv z := Subtype.ext <| by
-    simp only
-    rw [toLp_zero_snd_eq_of_mem_eigenspace_neg_one he (Submodule.mem_inf.1 z.property).2,
-      LinearIsometryEquiv.symm_apply_apply]
-
-omit [Group G] in
-private theorem coe_kerAdjointEquivKerInfEigenspaceNegOne_apply (hD : IsSelfAdjoint D)
-    (y : K†.ker) :
-    (kerAdjointEquivKerInfEigenspaceNegOne hK he hΓ hD y : E) =
-      e.symm (WithLp.toLp 2 (0, (y : E₁))) :=
-  (rfl)
 
 include hΓ he heπ hK in
 /-- **The operator read through a splitting has the equivariant index of the even-to-odd part.**
@@ -410,40 +318,41 @@ with a strongly continuous representation `π` and anticommuting with an involut
 commutes with `π`. Let a unitary `e : E ≃ₗᵢ E₀ ⊕ E₁` carry `Γ` to `1 ⊕ -1` and `π` to `σ ⊕ τ`, for
 strongly continuous unitary representations `σ` and `τ`, and let `K : E₀ → E₁` send `x` to `y`
 exactly when `D` sends `e⁻¹ (x, 0)` to `e⁻¹ (0, y)`. Then `K`, as an intertwining map on its graph
-space, has the equivariant index of the even-to-odd part `D⁺`:
+space, is Fredholm (`LinearPMap.isFredholm_graphSnd_of_forall_mem_graph_iff`) and has the
+equivariant index of the even-to-odd part `D⁺`:
 
-`ind_G K = ind_G D⁺ = [ker D ∩ E⁺] - [ker D ∩ E⁻]`.
-
-`K` is Fredholm on its graph space by `LinearPMap.isFredholm_graphSnd_of_forall_mem_graph_iff`. -/
+`ind_G K = ind_G D⁺ = [ker D ∩ E⁺] - [ker D ∩ E⁻]`. -/
 theorem equivariantIndex_graphSndIntertwiningMap_eq_evenToOddEquivariantIndex
     [TopologicalSpace G] (hD : D.IsEquivariant π π) (hΓπ : ∀ g, Commute Γ (π g))
     (hΓinv : Function.Involutive Γ) (hDs : IsSelfAdjoint D) (hF : D.graphSnd.IsFredholm)
     (hπ : ∀ v, Continuous fun g ↦ π g v) (hσ : ∀ v, Continuous fun g ↦ σ g v)
-    (hτ : ∀ v, Continuous fun g ↦ τ g v) (hσu : σ.IsUnitary) (hτu : τ.IsUnitary)
-    (hKF : (graphSndIntertwiningMap
-      (IsEquivariant.of_forall_mem_graph_iff heπ hK hD)).toContinuousLinearMap.IsFredholm) :
+    (hτ : ∀ v, Continuous fun g ↦ τ g v) (hσu : σ.IsUnitary) (hτu : τ.IsUnitary) :
     (graphSndIntertwiningMap (IsEquivariant.of_forall_mem_graph_iff heπ hK hD)).equivariantIndex
-        hKF (continuous_graphSpaceRepresentation_apply _ hσ hτ) hτ =
+        (toContinuousLinearMap_graphSndIntertwiningMap
+            (IsEquivariant.of_forall_mem_graph_iff heπ hK hD) ▸
+          isFredholm_graphSnd_of_forall_mem_graph_iff hΓ he hK hDs hF)
+        (continuous_graphSpaceRepresentation_apply _ hσ hτ) hτ =
       evenToOddEquivariantIndex hΓ hD hΓπ hΓinv hF hπ := by
   have hK' := IsEquivariant.of_forall_mem_graph_iff heπ hK hD
   have : FiniteDimensional 𝕜 D.ker := (hDs.isFredholm_graphSnd_iff.1 hF).1
-  have : FiniteDimensional 𝕜 K.ker := (kerEquivKerInfEigenspaceOne hK he).symm.finiteDimensional
-  have : FiniteDimensional 𝕜 K†.ker :=
-    (kerAdjointEquivKerInfEigenspaceNegOne hK he hΓ hDs).symm.finiteDimensional
+  have := (kerEquivKerInfEigenspaceOne hΓ he hK hDs).symm.finiteDimensional
+  have := (kerAdjointEquivKerInfEigenspaceNegOne hΓ he hK hDs).symm.finiteDimensional
   rw [equivariantIndex_graphSndIntertwiningMap hK'
       (isClosed_of_forall_mem_graph_iff hK hDs.isClosed)
-      (dense_domain_of_forall_mem_graph_iff hΓ he hK hDs) hσu hτu hKF hσ hτ,
+      (dense_domain_of_forall_mem_graph_iff hΓ he hK hDs) hσu hτu
+      (toContinuousLinearMap_graphSndIntertwiningMap hK' ▸
+        isFredholm_graphSnd_of_forall_mem_graph_iff hΓ he hK hDs hF) hσ hτ,
     evenToOddEquivariantIndex_eq_sub hΓ hD hΓπ hΓinv hDs hF hπ]
   -- `x ↦ e⁻¹ (x, 0)` and `y ↦ e⁻¹ (0, y)` commute with the actions, since `e` carries `π` to
   -- `σ ⊕ τ`.
   congr 1
-  · refine SplitK0.of_congr (ContFDRep.ofContRepresentationIso (kerEquivKerInfEigenspaceOne hK he)
-      (fun g x ↦ Subtype.ext ?_) _ _)
+  · refine SplitK0.of_congr (ContFDRep.ofContRepresentationIso
+      (kerEquivKerInfEigenspaceOne hΓ he hK hDs) (fun g x ↦ Subtype.ext ?_) _ _)
     rw [coe_kerEquivKerInfEigenspaceOne_apply, coe_kerInfEigenspaceRepresentation_apply,
       coe_kerEquivKerInfEigenspaceOne_apply, IsEquivariant.coe_kerRepresentation_apply]
     simpa using symm_toLp_apply_eq_apply_symm heπ g (x : E₀) 0
   · refine SplitK0.of_congr (ContFDRep.ofContRepresentationIso
-      (kerAdjointEquivKerInfEigenspaceNegOne hK he hΓ hDs) (fun g y ↦ Subtype.ext ?_) _ _)
+      (kerAdjointEquivKerInfEigenspaceNegOne hΓ he hK hDs) (fun g y ↦ Subtype.ext ?_) _ _)
     rw [coe_kerAdjointEquivKerInfEigenspaceNegOne_apply, coe_kerInfEigenspaceRepresentation_apply,
       coe_kerAdjointEquivKerInfEigenspaceNegOne_apply, IsEquivariant.coe_kerRepresentation_apply]
     simpa using symm_toLp_apply_eq_apply_symm heπ g 0 (y : E₁)

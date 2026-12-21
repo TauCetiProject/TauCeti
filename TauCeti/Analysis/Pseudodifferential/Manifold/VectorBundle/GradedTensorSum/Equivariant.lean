@@ -56,9 +56,11 @@ The bounded counterpart, for the external product block of the order-zero normal
 The even-to-odd block of `D`, read on the `L²` sections over `M × N` of the even bundles
 `E ⊠ E₂ ⊕ F ⊠ F₂` and the odd bundles `F ⊠ E₂ ⊕ E ⊠ F₂`, is the external product block
 `K = [[P ⊗ 1, -(1 ⊗ Q')], [1 ⊗ Q, P' ⊗ 1]]` (`HilbertBasis.lpSectionExternalProductBlock`). It
-commutes with the representations of `G × H` on these sections, is Fredholm on its graph space, and
-has the same equivariant index
-(`TauCeti.IsSectionClassicalElliptic.equivariantIndex_lpSectionExternalProductBlock`):
+commutes with the representations of `G × H` on these sections
+(`HilbertBasis.isEquivariant_lpSectionExternalProductBlock`), is Fredholm on its graph space
+(`HilbertBasis.isFredholm_graphSnd_lpSectionExternalProductBlock`), and has the same equivariant
+index
+(`TauCeti.IsSectionClassicalElliptic.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock`):
 `ind_{G × H} K = ind_G P ⊠ ind_H Q`. These are the representations on which the equivariant index
 of a classical operator between the even and odd bundles is taken.
 
@@ -66,7 +68,7 @@ of a classical operator between the even and odd bundles is taken.
 
 * `TauCeti.IsSectionClassicalElliptic.evenToOddEquivariantIndex_gradedTensorSum_hermitianDilation`:
   `ind_{G × H} D⁺ = ind_G P ⊠ ind_H Q`.
-* `TauCeti.IsSectionClassicalElliptic.equivariantIndex_lpSectionExternalProductBlock`:
+* `TauCeti.IsSectionClassicalElliptic.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock`:
   `ind_{G × H} K = ind_G P ⊠ ind_H Q` for the external product block on `L²` sections.
 
 ## References
@@ -307,18 +309,20 @@ products over `M × N`, is the operator
 
 `K = [[P ⊗ 1, -(1 ⊗ Q')], [1 ⊗ Q, P' ⊗ 1]] : L²(E ⊠ E₂) ⊕ L²(F ⊠ F₂) → L²(F ⊠ E₂) ⊕ L²(E ⊠ F₂)`
 
-(`HilbertBasis.lpSectionExternalProductBlock`). It commutes with the actions of `G × H` on these
-sections (`HilbertBasis.isEquivariant_lpSectionExternalProductBlock`) and is Fredholm on its graph
-space (`HilbertBasis.isFredholm_graphSnd_lpSectionExternalProductBlock`, from
-`TauCeti.IsSectionClassicalElliptic.isFredholm_graphSnd_gradedTensorSum_hermitianDilation`). As an
-intertwining map on its graph space, its equivariant index is the external product of the
-equivariant indices of `P` and `Q`:
+(`HilbertBasis.lpSectionExternalProductBlock`). Given that it commutes with the actions of `G × H`
+on these sections (the hypothesis `hK`, proved by
+`HilbertBasis.isEquivariant_lpSectionExternalProductBlock`) and is Fredholm on its graph space (the
+hypothesis `hKF`, proved by `HilbertBasis.isFredholm_graphSnd_lpSectionExternalProductBlock` from
+`TauCeti.IsSectionClassicalElliptic.isFredholm_graphSnd_gradedTensorSum_hermitianDilation`), its
+equivariant index as an intertwining map on its graph space, which does not depend on these proofs,
+is the external product of the equivariant indices of `P` and `Q`:
 
 `ind_{G × H} K = ind_G P ⊠ ind_H Q`.
 
 These are the representations of `G × H` on the `L²` sections of the even and odd bundles over
 `M × N` on which the equivariant index of a classical operator between these bundles is taken. -/
-theorem IsSectionClassicalElliptic.equivariantIndex_lpSectionExternalProductBlock
+theorem
+  IsSectionClassicalElliptic.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock
     [∀ x, FiniteDimensional ℂ (E x)] [∀ x, FiniteDimensional ℂ (F x)]
     [∀ y, FiniteDimensional ℂ (E₂ y)] [∀ y, FiniteDimensional ℂ (F₂ y)]
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)

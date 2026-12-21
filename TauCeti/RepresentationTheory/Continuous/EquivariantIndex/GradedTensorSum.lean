@@ -282,16 +282,6 @@ variable {X₀ X₁ : Type*} [NormedAddCommGroup X₀] [InnerProductSpace 𝕜 X
   (hU' : ∀ g y, U' (((π₁.externalTensorCompletion ρ₀).withLpProd 2
     (π₀.externalTensorCompletion ρ₁)) g y) = τ g (U' y))
 
-/-- A representation carried by a unitary from a unitary representation is unitary. -/
-private theorem isUnitary_of_apply_eq {X Y : Type*} [NormedAddCommGroup X] [InnerProductSpace 𝕜 X]
-    [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y] {ρ : ContRepresentation 𝕜 (G × H) X}
-    {ρ' : ContRepresentation 𝕜 (G × H) Y} (e : X ≃ₗᵢ[𝕜] Y) (he : ∀ g x, e (ρ g x) = ρ' g (e x))
-    (hρ : ρ.IsUnitary) : ρ'.IsUnitary := by
-  refine (isUnitary_iff_norm_map _).2 fun g y ↦ ?_
-  obtain ⟨x, rfl⟩ := e.surjective y
-  rw [← he, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map,
-    (isUnitary_iff_norm_map _).1 hρ]
-
 omit [FiniteDimensional 𝕜 A.hermitianDilation.ker] [FiniteDimensional 𝕜 B.hermitianDilation.ker]
   [CompleteSpace X₀] [CompleteSpace X₁] in
 include hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u hU hU' in
@@ -323,7 +313,11 @@ continuous. Then an operator `K` equal to the transport `U' K₀ U⁻¹` of the 
 `K₀`, as an intertwining map on its graph space, has the equivariant index of the even-to-odd part
 `D⁺` of `D` (`LinearPMap.evenToOddEquivariantIndex`), which is `ind_G A ⊠ ind_H B` by
 `HilbertBasis.equivariantIndex_evenToOddIntertwiningMap_gradedTensorSum_of_hermitianDilation`. The
-Fredholm property of `K` is `HilbertBasis.isFredholm_graphSnd_arrowCongr_externalProductBlock`. -/
+equivariance `hK` and the Fredholm property `hKF` of `K` are taken as hypotheses, so that a caller
+on a concrete model passes its own proofs, such as
+`HilbertBasis.isEquivariant_arrowCongr_externalProductBlock` and
+`HilbertBasis.isFredholm_graphSnd_arrowCongr_externalProductBlock` read through `hKeq`; any proofs
+give the same index. -/
 theorem equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr_externalProductBlock
     [TopologicalSpace G] [TopologicalSpace H] {K : X₀ →ₗ.[𝕜] X₁}
     (hKeq : K = (b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
@@ -361,10 +355,10 @@ theorem equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr_externalProduc
     (isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
       ContinuousLinearMap.withLpProdMap_id_neg_mul_self
       (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)) hF _ hσ hτ
-    (isUnitary_of_apply_eq U hU
-      ((hπ₀u.externalTensorCompletion hρ₀u).withLpProd (hπ₁u.externalTensorCompletion hρ₁u)))
-    (isUnitary_of_apply_eq U' hU'
-      ((hπ₁u.externalTensorCompletion hρ₀u).withLpProd (hπ₀u.externalTensorCompletion hρ₁u))) hKF
+    (((hπ₀u.externalTensorCompletion hρ₀u).withLpProd
+      (hπ₁u.externalTensorCompletion hρ₁u)).of_linearIsometryEquiv_apply_eq U hU)
+    (((hπ₁u.externalTensorCompletion hρ₀u).withLpProd
+      (hπ₀u.externalTensorCompletion hρ₁u)).of_linearIsometryEquiv_apply_eq U' hU')
 
 end ArrowCongr
 

@@ -40,9 +40,11 @@ The same operator can be read as an operator between the two parts. Let
 and `E⁻` with `E₁`, and let `K : E₀ → E₁` send `x` to `y` exactly when `D` sends `e⁻¹ (x, 0)` to
 `e⁻¹ (0, y)`. Then `e D e⁻¹` is the Hermitian dilation `[[0, K†], [K, 0]]`
 (`LinearPMap.eq_hermitianDilation_evenToOddBlock`), so `ker K` is the even and `ker K†` the odd
-part of `ker D` (`LinearPMap.mem_ker_iff_of_forall_mem_graph_iff`,
-`LinearPMap.mem_ker_adjoint_iff_of_forall_mem_graph_iff`). When `D` is self-adjoint and Fredholm
-on its graph space, so is `K`, which is closed with closed range
+part of `ker D` (`LinearPMap.kerEquivKerInfEigenspaceOne`,
+`LinearPMap.kerAdjointEquivKerInfEigenspaceNegOne`, read off from
+`LinearPMap.kerHermitianDilationEvenEquiv` and `LinearPMap.kerHermitianDilationOddEquiv` through
+`LinearPMap.map_ker_inf_eigenspace_eq_ker_conj_inf_eigenspace`). When `D` is self-adjoint and
+Fredholm on its graph space, `K` is Fredholm on its graph space: it is closed with closed range
 (`LinearPMap.isFredholm_graphSnd_of_forall_mem_graph_iff`). This is how the external product
 block of Atiyah and Singer, an operator between the sections of the even and the odd bundle, is
 read off from the graded tensor sum.
@@ -51,8 +53,9 @@ read off from the graded tensor sum.
 
 * `LinearPMap.cokerEvenToOddPartEquiv`: the cokernel of `D⁺` is `ker D ∩ E⁻`.
 * `LinearPMap.index_evenToOddPart`: `index D⁺ = dim (ker D ∩ E⁺) - dim (ker D ∩ E⁻)`.
-* `LinearPMap.mem_ker_adjoint_iff_of_forall_mem_graph_iff`: for the operator `K : E₀ → E₁` read
-  from `D` through a splitting, `ker K†` is the odd part of `ker D`.
+* `LinearPMap.kerEquivKerInfEigenspaceOne`,
+  `LinearPMap.kerAdjointEquivKerInfEigenspaceNegOne`: for the operator `K : E₀ → E₁` read from `D`
+  through a splitting, `ker K` and `ker K†` are the even and odd parts of `ker D`.
 * `LinearPMap.isFredholm_graphSnd_of_forall_mem_graph_iff`: `K` is Fredholm on its graph space
   when `D` is.
 
@@ -255,6 +258,20 @@ theorem mem_graph_arrowCongr_iff_of_forall_mem_graph_iff {E₀' E₁' : Type*}
   rw [mem_graph_arrowCongr_iff, hK]
   simp
 
+include he in
+/-- **A splitting carries the graded parts of a kernel to those of the conjugate.** If `e` carries
+`Γ` to `1 ⊕ -1`, it carries the vectors of `ker A` in the `r`-eigenspace of `Γ` onto the vectors
+of `ker (e A e⁻¹)` in the `r`-eigenspace of `1 ⊕ -1`. -/
+theorem map_ker_inf_eigenspace_eq_ker_conj_inf_eigenspace (A : E →ₗ.[𝕜] E) (r : 𝕜) :
+    (A.ker ⊓ eigenspace (Γ : End 𝕜 E) r).map (e.toLinearEquiv : E →ₗ[𝕜] WithLp 2 (E₀ × E₁)) =
+      (A.conj e.toLinearEquiv).ker ⊓ eigenspace ((ContinuousLinearMap.id 𝕜 E₀).withLpProdMap 2
+        (-ContinuousLinearMap.id 𝕜 E₁) : End 𝕜 (WithLp 2 (E₀ × E₁))) r := by
+  rw [Submodule.map_inf _ e.injective, ← ker_conj]
+  congr 1
+  ext y
+  rw [Submodule.mem_map_equiv, mem_eigenspace_iff, mem_eigenspace_iff, ← e.injective.eq_iff]
+  simp [he]
+
 variable [CompleteSpace E] [CompleteSpace E₀] [CompleteSpace E₁]
 
 include hΓ he hK in
@@ -268,18 +285,62 @@ theorem dense_domain_of_forall_mem_graph_iff (hD : IsSelfAdjoint D) :
     (hD.conj e).dense_domain
 
 include hΓ he hK in
+/-- For self-adjoint `D`, the conjugate `e D e⁻¹` is the Hermitian dilation `[[0, K†], [K, 0]]` of
+the operator `K` read from `D` through the splitting `e`. -/
+private theorem conj_eq_hermitianDilation (hD : IsSelfAdjoint D) :
+    D.conj e.toContinuousLinearEquiv.toLinearEquiv = K.hermitianDilation := by
+  rw [eq_evenToOddBlock_conj hΓ he hK]
+  exact eq_hermitianDilation_evenToOddBlock (hD.conj e) (withLpProdMap_id_neg_mem_graph_conj hΓ he)
+
+include hΓ he hK in
 /-- **The kernel of the adjoint of an operator read through a splitting.** Let `D` be self-adjoint
 and anticommute with `Γ`, let `e` carry `Γ` to `1 ⊕ -1`, and let `K` send `x` to `y` exactly when
 `D` sends `e⁻¹ (x, 0)` to `e⁻¹ (0, y)`. Then `y ∈ ker K†` exactly when `e⁻¹ (0, y) ∈ ker D`: the
 conjugate `e D e⁻¹` is the Hermitian dilation `[[0, K†], [K, 0]]`. -/
 theorem mem_ker_adjoint_iff_of_forall_mem_graph_iff (hD : IsSelfAdjoint D) {y : E₁} :
     y ∈ K†.ker ↔ e.symm (WithLp.toLp 2 (0, y)) ∈ D.ker := by
-  have hdil := eq_hermitianDilation_evenToOddBlock (hD.conj e)
-    (withLpProdMap_id_neg_mem_graph_conj hΓ he)
-  rw [← eq_evenToOddBlock_conj hΓ he hK] at hdil
   have h := (mem_ker_hermitianDilation (T := K) (u := WithLp.toLp 2 (0, y)))
-  rw [← hdil, ker_conj, Submodule.mem_map_equiv] at h
+  rw [← conj_eq_hermitianDilation hΓ he hK hD, ker_conj, Submodule.mem_map_equiv] at h
   simpa using h.symm
+
+include hΓ he hK in
+/-- **The kernel of an operator read through a splitting is the even part of `ker D`.** For
+self-adjoint `D`, `x ↦ e⁻¹ (x, 0)` identifies `ker K` with `ker D ∩ E⁺`
+(`LinearPMap.coe_kerEquivKerInfEigenspaceOne_apply`): `e` carries `ker D ∩ E⁺` onto the even part
+of the kernel of `e D e⁻¹ = [[0, K†], [K, 0]]`, which is `ker K`
+(`LinearPMap.kerHermitianDilationEvenEquiv`). -/
+noncomputable def kerEquivKerInfEigenspaceOne (hD : IsSelfAdjoint D) :
+    K.ker ≃ₗ[𝕜] ↥(D.ker ⊓ eigenspace (Γ : End 𝕜 E) 1) :=
+  K.kerHermitianDilationEvenEquiv.trans ((LinearEquiv.ofEq _ _ (by
+      rw [← conj_eq_hermitianDilation hΓ he hK hD]
+      exact (map_ker_inf_eigenspace_eq_ker_conj_inf_eigenspace he D 1).symm)).trans
+    (e.toLinearEquiv.submoduleMap _).symm)
+
+/-- `LinearPMap.kerEquivKerInfEigenspaceOne` sends `x ∈ ker K` to `e⁻¹ (x, 0)`. -/
+@[simp]
+theorem coe_kerEquivKerInfEigenspaceOne_apply (hD : IsSelfAdjoint D) (x : K.ker) :
+    (kerEquivKerInfEigenspaceOne hΓ he hK hD x : E) = e.symm (WithLp.toLp 2 ((x : E₀), 0)) := by
+  simp [kerEquivKerInfEigenspaceOne]
+
+include hΓ he hK in
+/-- **The kernel of the adjoint of an operator read through a splitting is the odd part of
+`ker D`.** For self-adjoint `D`, `y ↦ e⁻¹ (0, y)` identifies `ker K†` with `ker D ∩ E⁻`
+(`LinearPMap.coe_kerAdjointEquivKerInfEigenspaceNegOne_apply`): `e` carries `ker D ∩ E⁻` onto the
+odd part of the kernel of `e D e⁻¹ = [[0, K†], [K, 0]]`, which is `ker K†`
+(`LinearPMap.kerHermitianDilationOddEquiv`). -/
+noncomputable def kerAdjointEquivKerInfEigenspaceNegOne (hD : IsSelfAdjoint D) :
+    K†.ker ≃ₗ[𝕜] ↥(D.ker ⊓ eigenspace (Γ : End 𝕜 E) (-1)) :=
+  K.kerHermitianDilationOddEquiv.trans ((LinearEquiv.ofEq _ _ (by
+      rw [← conj_eq_hermitianDilation hΓ he hK hD]
+      exact (map_ker_inf_eigenspace_eq_ker_conj_inf_eigenspace he D (-1)).symm)).trans
+    (e.toLinearEquiv.submoduleMap _).symm)
+
+/-- `LinearPMap.kerAdjointEquivKerInfEigenspaceNegOne` sends `y ∈ ker K†` to `e⁻¹ (0, y)`. -/
+@[simp]
+theorem coe_kerAdjointEquivKerInfEigenspaceNegOne_apply (hD : IsSelfAdjoint D) (y : K†.ker) :
+    (kerAdjointEquivKerInfEigenspaceNegOne hΓ he hK hD y : E) =
+      e.symm (WithLp.toLp 2 (0, (y : E₁))) := by
+  simp [kerAdjointEquivKerInfEigenspaceNegOne]
 
 include hΓ he hK in
 /-- **An operator read through a splitting is Fredholm when `D` is.** Let `D` be self-adjoint,
@@ -291,17 +352,9 @@ theorem isFredholm_graphSnd_of_forall_mem_graph_iff (hD : IsSelfAdjoint D)
     (hF : D.graphSnd.IsFredholm) : K.graphSnd.IsFredholm := by
   obtain ⟨hker, hR⟩ := hD.isFredholm_graphSnd_iff.1 hF
   have := (isClosed_of_forall_mem_graph_iff hK hD.isClosed).completeSpace_graphSpace
-  -- The kernels of `K` and `K†` embed in `ker D` through `x ↦ e⁻¹ (x, 0)` and `y ↦ e⁻¹ (0, y)`.
-  have hKker : FiniteDimensional 𝕜 K.ker := .of_injective
-    (LinearMap.codRestrict D.ker ((e.symm.toLinearEquiv.toLinearMap ∘ₗ
-      (WithLp.inlL2 𝕜 E₀ E₁ : E₀ →ₗ[𝕜] WithLp 2 (E₀ × E₁))) ∘ₗ K.ker.subtype)
-      fun x ↦ by simpa using (mem_ker_iff_of_forall_mem_graph_iff hK).1 x.property)
-    fun x x' h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)
-  have hKker' : FiniteDimensional 𝕜 K†.ker := .of_injective
-    (LinearMap.codRestrict D.ker ((e.symm.toLinearEquiv.toLinearMap ∘ₗ
-      (WithLp.inrL2 𝕜 E₀ E₁ : E₁ →ₗ[𝕜] WithLp 2 (E₀ × E₁))) ∘ₗ K†.ker.subtype)
-      fun y ↦ by simpa using (mem_ker_adjoint_iff_of_forall_mem_graph_iff hΓ he hK hD).1 y.property)
-    fun y y' h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)
+  -- `ker K` and `ker K†` are the even and odd parts of the finite-dimensional `ker D`.
+  have := (kerEquivKerInfEigenspaceOne hΓ he hK hD).symm.finiteDimensional
+  have := (kerAdjointEquivKerInfEigenspaceNegOne hΓ he hK hD).symm.finiteDimensional
   -- `y ∈ range K` exactly when `e⁻¹ (0, y) ∈ range D`, by the oddness of `e D e⁻¹`.
   have hrange : (LinearMap.range K.toFun : Set E₁) =
       (fun y ↦ e.symm (WithLp.toLp 2 (0, y))) ⁻¹' LinearMap.range D.toFun := by
