@@ -18,9 +18,9 @@ boundedness when applying the uniform boundedness principle to finite projection
 
 An integer-indexed sequence tending to zero along the cofinite filter vanishes at the start of
 any arithmetic progression with nonzero step along which its norms are nondecreasing
-(`eq_zero_of_tendsto_cofinite_of_norm_le_step`). It vanishes along an arithmetic-step subsequence
-if each norm is bounded by a geometrically decaying multiple of a later norm
-(`eq_zero_of_tendsto_cofinite_of_contracting_step`).
+(`TauCeti.eq_zero_of_tendsto_cofinite_of_norm_le_step`). It vanishes along an arithmetic-step
+subsequence if each norm is bounded by a geometrically decaying multiple of a later norm
+(`TauCeti.eq_zero_of_tendsto_cofinite_of_contracting_step`).
 
 If a family `u` in a seminormed group has at most one nonzero term, then every finite partial sum
 is either the whole sum or zero, so it differs from `∑' i, u i` by at most `‖∑' i, u i‖ₑ`
@@ -152,7 +152,7 @@ theorem exists_pairwise_disjoint_le_norm_sum_of_not_cauchySeq {ι E : Type*}
 open Filter Topology in
 /-- A sequence tending to zero along the cofinite filter vanishes at the start of an arithmetic
 progression with nonzero step along which its norms are nondecreasing. -/
-lemma _root_.eq_zero_of_tendsto_cofinite_of_norm_le_step {E : Type*} [NormedAddCommGroup E]
+lemma eq_zero_of_tendsto_cofinite_of_norm_le_step {E : Type*} [NormedAddCommGroup E]
     {a : ℤ → E} (ha : Tendsto a cofinite (𝓝 0)) {n s : ℤ} (hs : s ≠ 0)
     (hle : ∀ k : ℕ, ‖a (n + (k : ℤ) * s)‖ ≤ ‖a (n + ((k : ℤ) + 1) * s)‖) : a n = 0 := by
   have hmono : Monotone (fun k : ℕ ↦ ‖a (n + (k : ℤ) * s)‖) :=
@@ -169,7 +169,7 @@ open Filter Topology in
 /-- A sequence tending to zero along the cofinite filter vanishes along an arithmetic-step
 subsequence if each norm is bounded by the norm a step later times a geometrically decaying
 factor. -/
-lemma _root_.eq_zero_of_tendsto_cofinite_of_contracting_step {E : Type*} [NormedAddCommGroup E]
+lemma eq_zero_of_tendsto_cofinite_of_contracting_step {E : Type*} [NormedAddCommGroup E]
     {a : ℤ → E} (ha : Tendsto a cofinite (𝓝 0)) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
     {C : ℝ} {d : ℕ} {s : ℤ} (hs : s ≠ 0) {f : ℕ → ℤ}
     (hf_step : ∀ k, f (k + d) = f k + s)
