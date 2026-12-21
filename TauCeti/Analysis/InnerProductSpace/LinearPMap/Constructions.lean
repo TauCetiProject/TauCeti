@@ -83,7 +83,7 @@ theorem isSelfAdjoint_toPMap_top {T : H →L[𝕜] H} (hT : IsSelfAdjoint T) :
 operator `0` as a partial map on `⊤`. -/
 theorem isSelfAdjoint_zero : IsSelfAdjoint (0 : H →ₗ.[𝕜] H) := by
   have h : (0 : H →ₗ.[𝕜] H) = ((0 : H →L[𝕜] H) : H →ₗ[𝕜] H).toPMap ⊤ := by
-    ext <;> simp [zero_apply]
+    ext <;> simp
   rw [h]
   exact isSelfAdjoint_toPMap_top (IsSelfAdjoint.zero _)
 

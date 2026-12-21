@@ -109,7 +109,7 @@ theorem posSemidef_anchoredEta (c : ℝ) : Matrix.PosSemidef (anchoredEta c) := 
     ext x y
     exact anchoredEta_eq_volume_real c x y
   rw [h]
-  exact posSemidef_matrix_measure_inter (fun _ ↦ measurableSet_uIoc) hfin
+  exact posSemidef_matrix_measure_inter (fun _ ↦ measurableSet_uIoc.nullMeasurableSet) hfin
 
 /-- The unit cube `[0, 1]^s`, as a type. -/
 abbrev Cube (s : ℕ) : Type := Fin s → unitInterval

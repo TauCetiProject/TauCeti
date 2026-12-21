@@ -185,9 +185,11 @@ on the vector `r ↦ 𝟙_t(r) ρ(b) w` when `t` is compact: there `π(e)` acts 
 private theorem tendsto_regular_coefficient_indicatorConstLp [PartialOrder A] {l : Filter A}
     (hl : l.IsIncreasingApproximateUnit) {t : Set G} (ht : MeasurableSet t) (htc : IsCompact t)
     (hμt : μ t ≠ ∞) (b : A) (w : H) :
-    Tendsto (fun e => (regular α ρ μ).coefficient e (indicatorConstLp 2 ht hμt (ρ b w))) l
-      (𝓝 (indicatorConstLp 2 ht hμt (ρ b w))) := by
-  set ξ := indicatorConstLp 2 ht hμt (ρ b w)
+    Tendsto
+      (fun e => (regular α ρ μ).coefficient e (indicatorConstLp 2 ht.nullMeasurableSet hμt (ρ b w)))
+      l
+      (𝓝 (indicatorConstLp 2 ht.nullMeasurableSet hμt (ρ b w))) := by
+  set ξ := indicatorConstLp 2 ht.nullMeasurableSet hμt (ρ b w)
   set C := μ.real t ^ (1 / (2 : ℝ≥0∞).toReal) * ‖w‖
   have hunif := Metric.tendstoUniformlyOn_iff.1 <|
     hl.tendstoUniformlyOn_mul_right (htc.image (α.continuous_orbit b))
@@ -195,12 +197,13 @@ private theorem tendsto_regular_coefficient_indicatorConstLp [PartialOrder A] {l
   filter_upwards [hunif (ε / (C + 1)) (by positivity)] with e he
   rw [dist_eq_norm]
   calc ‖(regular α ρ μ).coefficient e ξ - ξ‖
-      ≤ ‖indicatorConstLp 2 ht hμt (ε / (C + 1) * ‖w‖)‖ := by
+      ≤ ‖indicatorConstLp 2 ht.nullMeasurableSet hμt (ε / (C + 1) * ‖w‖)‖ := by
         refine Lp.norm_le_norm_of_ae_le ?_
         filter_upwards [Lp.coeFn_sub ((regular α ρ μ).coefficient e ξ) ξ,
           coeFn_regular_coefficient α ρ μ e ξ,
-          indicatorConstLp_coeFn (p := 2) (hs := ht) (hμs := hμt) (c := ρ b w),
-          indicatorConstLp_coeFn (p := 2) (hs := ht) (hμs := hμt) (c := ε / (C + 1) * ‖w‖)]
+          indicatorConstLp_coeFn (p := 2) (hs := ht.nullMeasurableSet) (hμs := hμt) (c := ρ b w),
+          indicatorConstLp_coeFn (p := 2) (hs := ht.nullMeasurableSet) (hμs := hμt)
+            (c := ε / (C + 1) * ‖w‖)]
           with r h₁ h₂ h₃ h₄
         rw [h₁, Pi.sub_apply, h₂, h₃, h₄]
         by_cases hr : r ∈ t
@@ -222,7 +225,7 @@ private theorem tendsto_regular_coefficient_indicatorConstLp [PartialOrder A] {l
 regular coefficient operators of a nondegenerate representation. -/
 private theorem indicatorConstLp_mem_topologicalClosure_span (hρ : ρ.IsNondegenerate)
     {t : Set G} (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (v : H) :
-    indicatorConstLp 2 ht hμt v ∈
+    indicatorConstLp 2 ht.nullMeasurableSet hμt v ∈
       (Submodule.span ℂ (⋃ a, Set.range ((regular α ρ μ).coefficient a))).topologicalClosure := by
   let := CStarAlgebra.spectralOrder A
   have := CStarAlgebra.spectralOrderedRing A
@@ -231,7 +234,7 @@ private theorem indicatorConstLp_mem_topologicalClosure_span (hρ : ρ.IsNondege
   -- For compact `K`: first for `v = ρ(b) w`, then for all `v` by density of the span of the
   -- vectors `ρ(b) w`.
   have hcompact {K : Set G} (hK : MeasurableSet K) (hKc : IsCompact K) (hμK : μ K ≠ ∞) :
-      indicatorConstLp 2 hK hμK v ∈ M := by
+      indicatorConstLp 2 hK.nullMeasurableSet hμK v ∈ M := by
     let L : H →L[ℂ] Lp H 2 μ := indicatorConstLpL ℂ 2 hK hμK
     have hspan : Submodule.span ℂ (⋃ a, Set.range (ρ a)) ≤ M.comap (L : H →ₗ[ℂ] Lp H 2 μ) := by
       refine Submodule.span_le.2 fun _ hv => ?_
@@ -240,7 +243,7 @@ private theorem indicatorConstLp_mem_topologicalClosure_span (hρ : ρ.IsNondege
         indicatorConstLpL_apply]
       have := (CStarAlgebra.increasingApproximateUnit A).neBot
       have hmem (e : A) :
-          (regular α ρ μ).coefficient e (indicatorConstLp 2 hK hμK (ρ b w)) ∈ M :=
+          (regular α ρ μ).coefficient e (indicatorConstLp 2 hK.nullMeasurableSet hμK (ρ b w)) ∈ M :=
         Submodule.le_topologicalClosure _ <| Submodule.subset_span <| Set.mem_iUnion.2 ⟨e, _, rfl⟩
       exact hM.mem_of_tendsto (tendsto_regular_coefficient_indicatorConstLp
         (CStarAlgebra.increasingApproximateUnit A) hK hKc hμK b w) (.of_forall hmem)
@@ -251,8 +254,8 @@ private theorem indicatorConstLp_mem_topologicalClosure_span (hρ : ρ.IsNondege
     ht.exists_isCompact_isClosed_sdiff_lt hμt (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top n))
   have hμK (n : ℕ) : μ (K n) ≠ ∞ := ne_top_of_le_ne_top hμt (measure_mono (hKs n))
   refine hM.mem_of_tendsto (tendsto_indicatorConstLp_set (l := atTop)
-    (ht := fun n => (hKcl n).measurableSet) (hμt := hμK) ENNReal.ofNat_ne_top ?_)
-    (.of_forall fun n => hcompact _ (hKc n) (hμK n))
+    (ht := fun n => (hKcl n).measurableSet.nullMeasurableSet) (hμt := hμK) ENNReal.ofNat_ne_top ?_)
+    (.of_forall fun n => hcompact (hKcl n).measurableSet (hKc n) (hμK n))
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     ENNReal.tendsto_inv_nat_nhds_zero (fun _ => zero_le) fun n => ?_
   rw [symmDiff_of_le (hKs n)]
@@ -281,10 +284,10 @@ theorem isNondegenerate_regular_coefficient_iff [μ.IsOpenPosMeasure] :
   -- If `ρ` kills `v`, then `π` kills `r ↦ 𝟙_U(r) v` for an open `U` of finite positive measure.
   intro v hv
   obtain ⟨U, hU, hUo, hμU⟩ := μ.exists_isOpen_measure_lt_top (1 : G)
-  have hzero := hπ (indicatorConstLp 2 hUo.measurableSet hμU.ne v) fun a =>
+  have hzero := hπ (indicatorConstLp 2 hUo.measurableSet.nullMeasurableSet hμU.ne v) fun a =>
     regular_coefficient_eq_iff.2 <| by
-      filter_upwards [indicatorConstLp_coeFn (p := 2) (hs := hUo.measurableSet) (hμs := hμU.ne)
-        (c := v), Lp.coeFn_zero H 2 μ] with r h₁ h₂
+      filter_upwards [indicatorConstLp_coeFn (p := 2) (hs := hUo.measurableSet.nullMeasurableSet)
+        (hμs := hμU.ne) (c := v), Lp.coeFn_zero H 2 μ] with r h₁ h₂
       rw [h₁, h₂]
       by_cases hr : r ∈ U <;> simp [hr, hv]
   have hpos : 0 < μ.real U :=

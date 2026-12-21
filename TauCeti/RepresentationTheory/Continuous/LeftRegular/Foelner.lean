@@ -35,8 +35,8 @@ variable {G 𝕜 : Type*} [Group G] [MeasurableSpace G] [MeasurableSingletonClas
 translation boundary. -/
 theorem _root_.Finset.norm_count_leftRegular_sub_indicatorConstLp (F : Finset G) (g : G) :
     ‖(count : Measure G).leftRegular 𝕜 𝕜 2 g
-        (indicatorConstLp 2 F.measurableSet (by simp) (1 : 𝕜)) -
-      indicatorConstLp 2 F.measurableSet (by simp) (1 : 𝕜)‖ =
+        (indicatorConstLp 2 F.measurableSet.nullMeasurableSet (by simp) (1 : 𝕜)) -
+      indicatorConstLp 2 F.measurableSet.nullMeasurableSet (by simp) (1 : 𝕜)‖ =
         Real.sqrt (#((g • F) ∆ F) : ℝ) := by
   classical
   have hpre : (fun x : G ↦ g⁻¹ * x) ⁻¹' (F : Set G) = (g • F : Finset G) := by
@@ -58,7 +58,7 @@ theorem hasAlmostInvariantVectors_count_leftRegular (hG : TauCeti.HasFoelnerSets
   intro K ε hε
   obtain ⟨F, hF, hboundary⟩ := TauCeti.hasFoelnerSets_iff.mp hG K (ε ^ 2) (sq_pos_of_pos hε)
   let ξ : Lp 𝕜 2 (count : Measure G) :=
-    indicatorConstLp 2 F.measurableSet (by simp) (1 : 𝕜)
+    indicatorConstLp 2 F.measurableSet.nullMeasurableSet (by simp) (1 : 𝕜)
   have hnorm : ‖ξ‖ = Real.sqrt (#F : ℝ) := by
     rw [norm_indicatorConstLp (by simp) (by simp)]
     simp [measureReal_def, Real.sqrt_eq_rpow]

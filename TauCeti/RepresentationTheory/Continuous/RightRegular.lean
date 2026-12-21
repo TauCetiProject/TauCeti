@@ -125,12 +125,12 @@ theorem commute_leftRegular_rightRegular [μ.IsMulLeftInvariant] (g h : G) :
 `h * g⁻¹`. -/
 @[simp]
 theorem rightRegular_indicatorConstLp_singleton (g h : G)
-    (hs : MeasurableSet ({h} : Set G)) (hμ : μ {h} ≠ ∞) (c : E) :
+    (hs : NullMeasurableSet ({h} : Set G) μ) (hμ : μ {h} ≠ ∞) (c : E) :
     μ.rightRegular 𝕜 E p g (indicatorConstLp p hs hμ c) =
       indicatorConstLp (s := ({h * g⁻¹} : Set G)) p
-        (by simpa using hs.preimage (measurable_mul_const g))
+        (by simpa using hs.preimage (measurePreserving_mul_right μ g).quasiMeasurePreserving)
         (by simpa using
-          ((measurePreserving_mul_right μ g).measure_preimage hs.nullMeasurableSet).trans_ne hμ)
+          ((measurePreserving_mul_right μ g).measure_preimage hs).trans_ne hμ)
         c := by
   rw [rightRegular_apply, Lp.indicatorConstLp_compMeasurePreserving]; congr! 1; simp
 
