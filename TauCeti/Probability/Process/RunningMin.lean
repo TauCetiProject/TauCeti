@@ -6,31 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
-public import Mathlib.MeasureTheory.Group.LIntegral
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.ContinuousMap.Algebra
-import TauCeti.Basic.NNReal.ToNNReal
 import TauCeti.Topology.Order.Compact
 
 /-!
 # Running minima and excursion intervals of real-valued paths on `ℝ≥0`
 
-For a path `k : ℝ≥0 → ℝ`, the running minimum `TauCeti.runMin k t = inf_{[0, t]} k` is antitone
-and continuous whenever `k` is continuous. The open set `{r | runMin k r < k r}` decomposes into
-countably many pairwise disjoint open excursion intervals `TauCeti.IsExcursionInterval k a b`,
+For a path `k : ℝ≥0 → ℝ`, the running minimum `TauCeti.runMin k t = sInf (k '' Set.Iic t)` is
+antitone and continuous whenever `k` is continuous. The open set `{r | runMin k r < k r}` decomposes
+into countably many pairwise disjoint open excursion intervals `TauCeti.IsExcursionInterval k a b`,
 carrying normalized continuous excursions `TauCeti.excursionAbove k a b`.
-
-We package these excursions as the point measure `TauCeti.graftPointMeasure k` on
-`ℝ × C(ℝ≥0, ℝ)` (Duquesne–Le Gall, *Probabilistic and fractal aspects of Lévy trees*, Probab.
-Theory Relat. Fields 131 (2005), §4.2, (31)), and prove
-`TauCeti.lintegral_graftPointMeasure_excursion`, identifying the Lebesgue integral over all
-excursions with the integral of `(runMin k r, k r - runMin k r)` over
-`{r ∈ (0, T) | runMin k r < k r}`.
 
 ## Main definitions and results
 
 * `TauCeti.runMin`, `TauCeti.runMin_def`, `TauCeti.runMin_zero`, `TauCeti.runMin_le`,
-  `TauCeti.runMin_le_self`, `TauCeti.le_runMin`, `TauCeti.eq_runMin_of_eq_zero`,
+  `TauCeti.runMin_le_self`, `TauCeti.le_runMin`, `TauCeti.eq_runMin_of_forall_le`,
   `TauCeti.exists_eq_runMin`, `TauCeti.antitone_runMin`, `TauCeti.continuous_runMin`,
   `TauCeti.measurableSet_runMin_lt`: the running minimum `inf_{[0, t]} k` and its basic properties.
 * `TauCeti.IsExcursionInterval`, `TauCeti.isExcursionInterval_iff`,
@@ -40,17 +30,14 @@ excursions with the integral of `(runMin k r, k r - runMin k r)` over
   `TauCeti.iUnion_isExcursionInterval`: excursion intervals `(a, b)` above `runMin k`.
 * `TauCeti.excursionAbove`, `TauCeti.excursionAbove_apply_of_continuous`,
   `TauCeti.IsExcursionInterval.setOf_excursionAbove_pos_eq_Ioo`: shifted excursion paths.
-* `TauCeti.graftPointMeasure`, `TauCeti.graftPointMeasure_def`,
-  `TauCeti.lintegral_graftPointMeasure`, `TauCeti.lintegral_graftPointMeasure_excursion`:
-  the excursion point measure `∑ δ_{(k a, excursionAbove k a b)}` and its integration identity.
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory Set Filter Topology
-open scoped NNReal ENNReal
+open Set Filter Topology
+open scoped NNReal
 
 namespace TauCeti
 
@@ -58,17 +45,17 @@ namespace TauCeti
 
 /-- The running minimum `inf_{[0, t]} k` of a path `k : ℝ≥0 → ℝ`. -/
 def runMin (k : ℝ≥0 → ℝ) (t : ℝ≥0) : ℝ :=
-  ⨅ r : Iic t, k r.val
+  sInf (k '' Iic t)
 
 /-- Defining equation for `runMin`. -/
 theorem runMin_def (k : ℝ≥0 → ℝ) (t : ℝ≥0) :
-    runMin k t = ⨅ r : Iic t, k r.val := by
+    runMin k t = sInf (k '' Iic t) := by
   rfl
 
 /-- `runMin k t ≤ k r` for every `r ≤ t` when `k` is continuous. -/
 theorem runMin_le {k : ℝ≥0 → ℝ} (hk : Continuous k) {r t : ℝ≥0} (hrt : r ≤ t) :
     runMin k t ≤ k r :=
-  ciInf_le (bddBelow_range_Iic_of_continuous hk t) ⟨r, hrt⟩
+  csInf_le ((isCompact_Iic t).bddBelow_image hk.continuousOn) ⟨r, hrt, rfl⟩
 
 /-- `runMin k t ≤ k t` for a continuous path `k`. -/
 theorem runMin_le_self {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
@@ -78,32 +65,26 @@ theorem runMin_le_self {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
 /-- Every lower bound on `k` on `[0, t]` is a lower bound on `runMin k t`. -/
 theorem le_runMin {k : ℝ≥0 → ℝ} {t : ℝ≥0} {c : ℝ} (hc : ∀ r ≤ t, c ≤ k r) :
     c ≤ runMin k t :=
-  le_ciInf fun r ↦ hc r.val r.property
+  le_csInf ⟨k t, t, le_rfl, rfl⟩ (by rintro _ ⟨r, hr, rfl⟩; exact hc r hr)
 
-/-- A nonnegative path achieves its running minimum wherever it vanishes. -/
-theorem eq_runMin_of_eq_zero {k : ℝ≥0 → ℝ} (hnn : ∀ r, 0 ≤ k r)
-    {r : ℝ≥0} (h : k r = 0) : k r = runMin k r := by
-  have hbdd : BddBelow (range fun x : Iic r ↦ k x.val) :=
-    ⟨0, by rintro _ ⟨x, rfl⟩; exact hnn x.val⟩
-  rw [runMin_def]
-  exact le_antisymm (h ▸ le_ciInf fun x ↦ hnn x.val) (ciInf_le hbdd ⟨r, le_rfl⟩)
+/-- If `k r` is a minimum of `k` on `[0, r]`, then `k r = runMin k r`. -/
+theorem eq_runMin_of_forall_le {k : ℝ≥0 → ℝ} {r : ℝ≥0}
+    (h : ∀ x ≤ r, k r ≤ k x) : k r = runMin k r := by
+  have hbdd : BddBelow (k '' Iic r) := ⟨k r, by rintro _ ⟨x, hx, rfl⟩; exact h x hx⟩
+  exact le_antisymm (le_runMin h) (csInf_le hbdd ⟨r, le_rfl, rfl⟩)
 
 /-- A continuous path attains its running minimum on `[0, t]`. -/
 theorem exists_eq_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
     ∃ r ≤ t, k r = runMin k t := by
   obtain ⟨r, hr, hmin⟩ :=
     (isCompact_Iic t).exists_isMinOn ⟨0, by simp⟩ hk.continuousOn
-  refine ⟨r, hr, le_antisymm ?_ (runMin_le hk hr)⟩
-  exact le_runMin fun x hx ↦ hmin hx
+  exact ⟨r, hr, le_antisymm (le_runMin fun x hx ↦ hmin hx) (runMin_le hk hr)⟩
 
 /-- `runMin k 0 = k 0`. -/
 @[simp]
 theorem runMin_zero (k : ℝ≥0 → ℝ) : runMin k 0 = k 0 := by
-  rw [runMin_def]
-  let : Unique (Iic (0 : ℝ≥0)) :=
-    { default := ⟨0, le_rfl⟩
-      uniq := fun ⟨x, hx⟩ ↦ Subtype.ext (le_antisymm hx bot_le) }
-  exact ciInf_unique
+  rw [runMin_def, show Iic (0 : ℝ≥0) = {0} from Set.Iic_bot]
+  simp
 
 /-- The running minimum of a continuous path is antitone. -/
 theorem antitone_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) : Antitone (runMin k) :=
@@ -320,78 +301,19 @@ theorem IsExcursionInterval.setOf_excursionAbove_pos_eq_Ioo {k : ℝ≥0 → ℝ
       simp [min_eq_left (le_of_lt h.lt)] at hgt
     have hv_lt : v < (b : ℝ) - (a : ℝ) := by
       by_contra hge
-      have hmin : min (a + v.toNNReal) b = b := min_eq_right <|
-        (Real.le_add_toNNReal_iff hv0).mpr (by linarith)
+      have hmin : min (a + v.toNNReal) b = b := min_eq_right <| by
+        rw [← Real.toNNReal_coe (r := a), ← Real.toNNReal_add a.coe_nonneg hv0]
+        exact (Real.le_toNNReal_iff_coe_le (by positivity)).mpr (by linarith)
       rw [hmin, h.apply_right hk] at hgt
       exact lt_irrefl _ hgt
     exact ⟨hv_pos, hv_lt⟩
   · rintro ⟨hv0, hvlt⟩
     refine ⟨le_of_lt hv0, ?_⟩
     have hav : a < a + v.toNNReal := lt_add_of_pos_right a (Real.toNNReal_pos.mpr hv0)
-    have havb : a + v.toNNReal < b := (Real.add_toNNReal_lt_iff hv0.le).mpr (by linarith)
+    have havb : a + v.toNNReal < b := by
+      rw [← Real.toNNReal_coe (r := a), ← Real.toNNReal_add a.coe_nonneg hv0.le]
+      exact (Real.toNNReal_lt_iff_lt_coe (by positivity)).mpr (by linarith)
     rw [min_eq_left (le_of_lt havb), ← h.runMin_eq hk (le_of_lt hav) (le_of_lt havb)]
     exact h.runMin_lt _ hav havb
-
-/-! ### Graft point measure -/
-
-/-- The point measure `P^k = ∑ δ_{(k a, excursionAbove k a b)}` on `ℝ × C(ℝ≥0, ℝ)` over the
-excursion intervals `(a, b)` of `k` above its running minimum (Duquesne–Le Gall 2005, §4.2,
-(31)). -/
-def graftPointMeasure (k : ℝ≥0 → ℝ) : Measure (ℝ × C(ℝ≥0, ℝ)) :=
-  Measure.sum fun i : {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2} ↦
-    Measure.dirac (k i.val.1, excursionAbove k i.val.1 i.val.2)
-
-/-- Defining equation for `graftPointMeasure`. -/
-theorem graftPointMeasure_def (k : ℝ≥0 → ℝ) :
-    graftPointMeasure k =
-      Measure.sum fun i : {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2} ↦
-        Measure.dirac (k i.val.1, excursionAbove k i.val.1 i.val.2) := by
-  rfl
-
-/-- Integration against `graftPointMeasure k` sums over all excursion intervals of `k`. -/
-theorem lintegral_graftPointMeasure (k : ℝ≥0 → ℝ) (F : ℝ × C(ℝ≥0, ℝ) → ℝ≥0∞) :
-    ∫⁻ p, F p ∂graftPointMeasure k =
-      ∑' i : {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2},
-        F (k i.val.1, excursionAbove k i.val.1 i.val.2) := by
-  rw [graftPointMeasure_def, lintegral_sum_measure]
-  exact tsum_congr fun i ↦ lintegral_dirac _ F
-
-/-- Integrating a functional of `(height, excursion value)` against `graftPointMeasure k` equals
-the Lebesgue integral of `(runMin k r, k r - runMin k r)` over `{r ∈ (0, T) | runMin k r < k r}`,
-for any continuous `k` that coincides with `runMin k` on `[T, ∞)`. -/
-theorem lintegral_graftPointMeasure_excursion {k : ℝ≥0 → ℝ} (hk : Continuous k)
-    {T : ℝ≥0} (hT : ∀ u, T ≤ u → k u = runMin k u) (G : ℝ × ℝ → ℝ≥0∞) :
-    ∫⁻ p : ℝ × C(ℝ≥0, ℝ),
-        (∫⁻ v in {v : ℝ | 0 ≤ v ∧ 0 < p.2 v.toNNReal}, G (p.1, p.2 v.toNNReal) ∂volume)
-        ∂graftPointMeasure k =
-      ∫⁻ r in {r : ℝ | r ∈ Ioo 0 (T : ℝ) ∧ runMin k r.toNNReal < k r.toNNReal},
-        G (runMin k r.toNNReal, k r.toNNReal - runMin k r.toNNReal) := by
-  rw [lintegral_graftPointMeasure]
-  have hterm : ∀ i : {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2},
-      (∫⁻ v in {v : ℝ | 0 ≤ v ∧ 0 < excursionAbove k i.val.1 i.val.2 v.toNNReal},
-        G (k i.val.1, excursionAbove k i.val.1 i.val.2 v.toNNReal) ∂volume) =
-      ∫⁻ r in Ioo (i.val.1 : ℝ) (i.val.2 : ℝ),
-        G (runMin k r.toNNReal, k r.toNNReal - runMin k r.toNNReal) := by
-    intro ⟨⟨a, b⟩, hi⟩
-    rw [hi.setOf_excursionAbove_pos_eq_Ioo hk, ← lintegral_indicator measurableSet_Ioo,
-      ← lintegral_indicator measurableSet_Ioo]
-    conv_rhs => rw [← lintegral_add_left_eq_self _ (a : ℝ)]
-    refine lintegral_congr fun v ↦ ?_
-    by_cases hv : v ∈ Ioo (0 : ℝ) ((b : ℝ) - (a : ℝ))
-    · have hmem : (a : ℝ) + v ∈ Ioo (a : ℝ) (b : ℝ) := ⟨by linarith [hv.1], by linarith [hv.2]⟩
-      have hnn : ((a : ℝ) + v).toNNReal = a + v.toNNReal := by
-        rw [Real.toNNReal_add a.coe_nonneg hv.1.le, Real.toNNReal_coe]
-      have hav : a < a + v.toNNReal := lt_add_of_pos_right a (Real.toNNReal_pos.mpr hv.1)
-      have havb : a + v.toNNReal < b := (Real.add_toNNReal_lt_iff hv.1.le).mpr hmem.2
-      simp only [indicator_of_mem hv, indicator_of_mem hmem,
-        excursionAbove_apply_of_continuous hk, min_eq_left (le_of_lt havb), hnn,
-        hi.runMin_eq hk (le_of_lt hav) (le_of_lt havb)]
-    · have hnot : (a : ℝ) + v ∉ Ioo (a : ℝ) (b : ℝ) := fun hm ↦
-        hv ⟨by linarith [hm.1], by linarith [hm.2]⟩
-      rw [indicator_of_notMem hv, indicator_of_notMem hnot]
-  simp_rw [hterm]
-  rw [← lintegral_iUnion (fun _ ↦ measurableSet_Ioo)
-    (fun i j hij ↦ i.property.disjoint j.property (fun h ↦ hij (Subtype.ext h))),
-    iUnion_isExcursionInterval hk hT]
 
 end TauCeti
