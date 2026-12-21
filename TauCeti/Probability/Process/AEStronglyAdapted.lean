@@ -35,7 +35,7 @@ stochastic integrals) are stated for this weaker notion.
 * `TauCeti.aestronglyAdapted_iff_forall_aestronglyMeasurable`: on a countable index, `X` is a.e.
   strongly adapted iff every `X t` is a.e. equal to an `𝓕 t`-strongly measurable function.
 * `TauCeti.aestronglyAdapted_iff_stronglyAdapted`: for a complete filtration and values in a
-  second-countable space, a.e. strongly adapted processes are strongly adapted.
+  second-countable pseudometrizable space, a.e. strongly adapted processes are strongly adapted.
 
 ## Provenance
 
@@ -160,7 +160,7 @@ theorem aestronglyAdapted_iff_forall_aestronglyMeasurable [Countable ι] :
     fun t ↦ (hX t).stronglyMeasurable_mk, ae_all_iff.2 fun t ↦ (hX t).ae_eq_mk⟩⟩
 
 /-- On a complete filtration, an a.e. strongly adapted process with values in a second-countable
-space is strongly adapted. -/
+pseudometrizable space is strongly adapted. -/
 theorem AEStronglyAdapted.stronglyAdapted [PseudoMetrizableSpace E] [SecondCountableTopology E]
     [𝓕.IsComplete P] (hX : AEStronglyAdapted X 𝓕 P) : StronglyAdapted 𝓕 X := by
   borelize E
@@ -170,8 +170,8 @@ theorem AEStronglyAdapted.stronglyAdapted [PseudoMetrizableSpace E] [SecondCount
   exact Filtration.IsComplete.measurableSet_of_ae_eq (hY hs)
     ((hX.indist_mk.ae_eq_eval t).preimage s)
 
-/-- For a complete filtration and values in a second-countable space, being a.e. strongly adapted
-and being strongly adapted are the same. -/
+/-- For a complete filtration and values in a second-countable pseudometrizable space, being a.e.
+strongly adapted and being strongly adapted are the same. -/
 theorem aestronglyAdapted_iff_stronglyAdapted [PseudoMetrizableSpace E]
     [SecondCountableTopology E] [𝓕.IsComplete P] :
     AEStronglyAdapted X 𝓕 P ↔ StronglyAdapted 𝓕 X :=
