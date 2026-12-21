@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Sign.Defs
@@ -72,6 +73,8 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
   bound `1 - δ re (trace H) - P δ² ≤ ‖det (1 - δ H)‖` for `0 ≤ δ ≤ 1`.
 * `ContinuousLinearMap.det_one_add_ne_zero`: `det (1 + T) ≠ 0` when `‖T‖ < 1`, over a
   nontrivially normed field.
+* `ContinuousLinearMap.det_piMap_lsmul_ne_zero`: multiplying each coordinate of a finite product
+  of finite-dimensional spaces by a nonzero scalar has nonzero determinant.
 * `ContinuousLinearMap.normalizeDet`, `ContinuousLinearMap.det_normalizeDet`: on an
   `n`-dimensional real space, the rescaling `(det A)^(-1/n) A`, of determinant one when
   `det A > 0`; it fixes the maps of determinant one and is continuous on the maps of positive
@@ -276,6 +279,26 @@ theorem isInvertible_iff_isUnit_det [CompleteSpace 𝕜] (f : E →L[𝕜] E) :
   isInvertible_iff_isUnit.trans f.isUnit_iff_isUnit_det
 
 end NormLtOne
+
+section PiMapLsmul
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {𝕜' : Type*} [NormedRing 𝕜']
+  [NormedAlgebra 𝕜 𝕜'] [IsCancelMulZero 𝕜'] {κ : Type*} [Finite κ] {F : κ → Type*}
+  [∀ k, NormedAddCommGroup (F k)] [∀ k, NormedSpace 𝕜 (F k)] [∀ k, FiniteDimensional 𝕜 (F k)]
+  [∀ k, Module 𝕜' (F k)] [∀ k, IsBoundedSMul 𝕜' (F k)] [∀ k, IsScalarTower 𝕜 𝕜' (F k)]
+  [∀ k, Module.IsTorsionFree 𝕜' (F k)]
+
+/-- Multiplying each coordinate of a finite product of finite-dimensional spaces by a nonzero
+scalar is a linear map of nonzero determinant. -/
+theorem det_piMap_lsmul_ne_zero {a : κ → 𝕜'} (ha : ∀ k, a k ≠ 0) :
+    (piMap fun k ↦ lsmul 𝕜 𝕜' (a k) : (∀ k, F k) →L[𝕜] ∀ k, F k).det ≠ 0 := by
+  -- The map multiplies the coordinates by nonzero scalars, so it is injective.
+  refine ((LinearMap.isUnit_iff_isUnit_det _).1 ((LinearMap.isUnit_iff_ker_eq_bot _).2
+    (LinearMap.ker_eq_bot.2 ?_))).ne_zero
+  rw [coe_coe, coe_piMap']
+  exact Function.Injective.piMap fun k ↦ smul_right_injective _ (ha k)
+
+end PiMapLsmul
 
 section NormalizeDet
 
