@@ -58,6 +58,9 @@ positivity for positive-definite `U` and `V` and nonzero `T`
   with `L` lower unitriangular and `0 ≤ d`.
 * `Matrix.posSemidef_iff_exists_LDL`: positive semidefiniteness is equivalent to the existence of
   such a factorization.
+* `Matrix.PosDef.isUnit_and_pos_of_eq_LDL`: in a congruence factorization `U = L * diagonal d * Lᴴ`
+  of a positive-definite matrix over a partially ordered star field, `L` is a unit and every
+  diagonal pivot is strictly positive.
 * `Matrix.PosSemidef.map`, `Matrix.PosSemidef.map_ratCast`: monotone star-preserving ring
   homomorphisms, and in particular casts from `ℚ`, preserve positive semidefiniteness.
 * `Matrix.posSemidef_map_iff`, `Matrix.posSemidef_map_ratCast_iff`: star-commuting ring
@@ -278,17 +281,19 @@ private theorem trace_conjTranspose_mul_ldl_mul_ldl {R m n : Type*} [NonUnitalCo
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
   ac_rfl
 
+omit [StarOrderedRing K] in
 /-- In a congruence factorization `U = L * diagonal d * Lᴴ` of a positive definite matrix over a
-star-ordered field, `L` is a unit and every diagonal pivot is strictly positive. -/
-private theorem isUnit_and_pos_of_posDef_eq_ldl {ι : Type*} [Fintype ι] [DecidableEq ι]
+partially ordered star field, `L` is a unit and every diagonal pivot is strictly positive. -/
+theorem PosDef.isUnit_and_pos_of_eq_LDL {ι : Type*} [Fintype ι] [DecidableEq ι]
     {U L : Matrix ι ι K} {d : ι → K} (hU : U.PosDef) (h : U = L * diagonal d * Lᴴ) :
     IsUnit L ∧ ∀ i, 0 < d i := by
   have hLu : IsUnit L := (isUnit_iff_isUnit_det _).2 <| by
     have hdet : IsUnit U.det := (isUnit_iff_isUnit_det _).1 hU.isUnit
     rw [h, Matrix.mul_assoc, det_mul] at hdet
     exact isUnit_of_mul_isUnit_left hdet
-  refine ⟨hLu, posDef_diagonal_iff.1 <| (IsUnit.posDef_star_right_conjugate_iff hLu).1 ?_⟩
-  rwa [star_eq_conjTranspose, ← h]
+  have hdiag : (diagonal d).PosDef := (IsUnit.posDef_star_right_conjugate_iff hLu).1 <| by
+    rwa [star_eq_conjTranspose, ← h]
+  exact ⟨hLu, fun i ↦ by simpa only [diagonal_apply_eq] using hdiag.diag_pos (i := i)⟩
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 
@@ -324,14 +329,14 @@ theorem PosDef.trace_conjTranspose_mul_mul_mul_pos {U : Matrix m m K}
   let _ : LinearOrder n := LinearOrder.lift' (Fintype.equivFin n) (Fintype.equivFin n).injective
   obtain ⟨L₁, d₁, -, -, -, hUeq⟩ := hU.posSemidef.exists_LDL
   obtain ⟨L₂, d₂, -, -, -, hVeq⟩ := hV.posSemidef.exists_LDL
-  obtain ⟨hL₁u, hd₁⟩ := isUnit_and_pos_of_posDef_eq_ldl hU hUeq
-  obtain ⟨hL₂u, hd₂⟩ := isUnit_and_pos_of_posDef_eq_ldl hV hVeq
+  obtain ⟨hL₁u, hd₁⟩ := hU.isUnit_and_pos_of_eq_LDL hUeq
+  obtain ⟨hL₂u, hd₂⟩ := hV.isUnit_and_pos_of_eq_LDL hVeq
   set S := L₁ᴴ * T * L₂
-  obtain ⟨u₁, hu₁⟩ := star_eq_conjTranspose L₁ ▸ hL₁u.star
-  obtain ⟨u₂, hu₂⟩ := hL₂u
+  let _ : Invertible L₁ᴴ := (star_eq_conjTranspose L₁ ▸ hL₁u.star).invertible
+  let _ : Invertible L₂ := hL₂u.invertible
   have hS : S ≠ 0 := fun h0 ↦ hT <| by
-    have h1 := congrArg (fun M ↦ (u₁⁻¹ : Matrix m m K) * M * (u₂⁻¹ : Matrix n n K)) h0
-    simpa [S, ← hu₁, ← hu₂, Matrix.mul_assoc] using h1
+    rwa [← Matrix.zero_mul L₂, Matrix.mul_left_inj_of_invertible,
+      ← Matrix.mul_zero L₁ᴴ, Matrix.mul_right_inj_of_invertible] at h0
   obtain ⟨i₀, j₀, hij₀⟩ : ∃ i j, S i j ≠ 0 := by
     by_contra h
     push Not at h
