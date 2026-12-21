@@ -13,6 +13,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Char
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Bubble.Tree
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Congr
 
 /-!
 # Bubble trees on the four pieces at the long-neck end of the capped comparison family
@@ -70,9 +71,11 @@ Given instead the `C¹` limit `v` of the solutions on the whole pair of pants `S
 `Z` of energy concentration points, along a subsequence every point of `Z` carries a mass, and the
 energy of `v` and the masses together are at most `A + 2 (B₀ + B₁ + B_∞)`; every point of `Z` then
 carries a bubble tree of its mass for the pair-of-pants structure frozen there
-(`exists_strictMono_mass_and_isBubbleTree_cappedComparison_pants`). The masses come from the
-energies of the comparison family on `S`, whose densities converge to that of `v` on `S \ Z`, since
-near every point of `S` they are the pair-of-pants densities once the necks are long; the trees come
+(`exists_strictMono_isBubbleTree_and_setIntegral_add_sum_le_cappedComparison_pants`). The masses
+come from the energies of the comparison family on `S`, whose densities converge to that of `v` on
+`S \ Z`, since near every point of `S` they are the pair-of-pants densities once the necks are long
+(in the namespace `TauCeti.SmoothTwoForm`,
+`eventually_eqOn_floerEnergyDensity_cappedComparisonPerturbation_truncation`); the trees come
 from the trees on the pair of pants above, on the interior of a truncation `S_T` containing `Z`.
 
 This is the long-neck counterpart of the bubble trees of the capped comparison family over compact
@@ -486,11 +489,11 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedAddCommG
   [NormedSpace ℝ F] in
 /-- Where the energy densities of maps `uₖ` for the pair-of-pants perturbation converge locally
 uniformly on a subset `s` of `S`, so do their energy densities for the comparison data at
-parameters `2 ≤ Rₖ → ∞`, to the same limit: every point of `S` has a neighbourhood in a truncation
-`S_T`, on which the two densities agree once `T ≤ Rₖ + 1`. -/
+parameters `Rₖ → ∞`, to the same limit: every point of `S` has a neighbourhood in a truncation
+`S_T`, on which the two densities eventually agree. -/
 private theorem tendstoLocallyUniformlyOn_floerEnergyDensity_cappedComparison_of_pairOfPants
     {R : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} {f : ℝ × ℝ → ℝ} {s : Set (ℝ × ℝ)}
-    (hR : Tendsto R atTop atTop) (hR2 : ∀ k, 2 ≤ R k) (hs : s ⊆ thricePuncturedSphereReal)
+    (hR : Tendsto R atTop atTop) (hs : s ⊆ thricePuncturedSphereReal)
     (h : TendstoLocallyUniformlyOn (fun n ↦ ω.floerEnergyDensity
       (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u n))
@@ -499,18 +502,13 @@ private theorem tendstoLocallyUniformlyOn_floerEnergyDensity_cappedComparison_of
       (fun z x ↦ cappedComparisonPerturbation H (R n) (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ cappedComparisonPerturbation H (R n) (equivRealProdCLM.symm z) x Complex.I)
       (u n)) f atTop s := by
-  intro U hU y hy
-  obtain ⟨t, ht, hev⟩ := h U hU y hy
+  refine h.congr_eventually_eqOn fun y hy ↦ ?_
   obtain ⟨T, hT⟩ := exists_subset_interior_truncation isCompact_singleton
     (singleton_subset_iff.2 (mem_thricePuncturedSphereReal_iff.1 (hs hy)))
-  have hN : equivRealProdCLM.symm ⁻¹' interior (truncation T) ∈ 𝓝 y :=
-    (isOpen_interior.preimage equivRealProdCLM.symm.continuous).mem_nhds (hT rfl)
-  refine ⟨t ∩ equivRealProdCLM.symm ⁻¹' interior (truncation T),
-    inter_mem ht (mem_nhdsWithin_of_mem_nhds hN), ?_⟩
-  filter_upwards [hev, hR.eventually_ge_atTop (T - 1)] with n hn hRn w hw
-  rw [ω.floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation (hR2 n) (by linarith)
-    (interior_subset hw.2)]
-  exact hn w hw.1
+  exact ⟨_, mem_nhdsWithin_of_mem_nhds
+      ((isOpen_interior.preimage equivRealProdCLM.symm.continuous).mem_nhds (hT rfl)),
+    (ω.eventually_eqOn_floerEnergyDensity_cappedComparisonPerturbation_truncation hR T u).mono
+      fun _ hn _ hw ↦ (hn (interior_subset (s := truncation T) hw)).symm⟩
 
 /-- **Bubble trees at masses of the comparison family.** Let `uₖ` be smooth solutions of the
 comparison family at parameters `2 ≤ Rₖ → ∞`, let `Z ⊆ S` be finite, and let every `z ∈ Z` carry a
@@ -519,7 +517,7 @@ Then along a subsequence `χ`, `m z` is a mass of the energies of the pair-of-pa
 `f`, and `z` carries a bubble tree of mass `m z` for the pair-of-pants structure frozen at `z`. The
 points of `Z` lie in the interior of a truncation `S_T`, on which the comparison data are the
 pair-of-pants data, with the capped structure of neck length `T`, once `T ≤ Rₖ + 1`. -/
-private theorem exists_strictMono_isBubbleTree_of_mass_cappedComparison_pants
+private theorem exists_strictMono_isBubbleTree_of_tendsto_setIntegral_ball_cappedComparison_pants
     (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀) (hJ : ∀ q t, ω.Tames (J q t))
     (hJp : ∀ q, Periodic (J q) 1)
     (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
@@ -577,8 +575,9 @@ private theorem exists_strictMono_isBubbleTree_of_mass_cappedComparison_pants
   have hD₀ : IsCompact (equivRealProdCLM.symm ⁻¹' truncation T) :=
     equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_truncation T)
   have hD₀S := preimage_truncation_subset_thricePuncturedSphereReal T
-  obtain ⟨N, hN⟩ : ∃ N, ∀ n ≥ N, T ≤ R n + 1 :=
-    eventually_atTop.1 ((hR.eventually_ge_atTop (T - 1)).mono fun n hn ↦ by linarith)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 ((hR.eventually_ge_atTop (T - 1)).and
+    (ω.eventually_eqOn_floerEnergyDensity_cappedComparisonPerturbation_truncation (H := H) hR T u))
+  have hRN (n : ℕ) : T ≤ R (n + N) + 1 := by linarith [(hN _ (Nat.le_add_left N n)).1]
   -- Along `(· + N)` the masses are those of the pair-of-pants densities, which on `Ω` are the
   -- comparison densities.
   have hmP (z : ℝ × ℝ) (hz : z ∈ Z) := eventually_tendsto_setIntegral_ball_congr (μ := volume)
@@ -586,8 +585,7 @@ private theorem exists_strictMono_isBubbleTree_of_mass_cappedComparison_pants
       (fun z x ↦ cappedComparisonPerturbation H (R (n + N)) (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ cappedComparisonPerturbation H (R (n + N)) (equivRealProdCLM.symm z) x
         Complex.I) (u (n + N))) hΩ (hZΩ hz)
-    (fun n y hy ↦ (ω.floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation (hR2 _)
-      (hN _ (Nat.le_add_left N n)) (interior_subset hy) _).symm) (fun _ _ ↦ rfl)
+    (fun n _ hy ↦ ((hN _ (Nat.le_add_left N n)).2 (hΩD hy)).symm) (fun _ _ ↦ rfl)
     ((hm z hz).mono fun _ h ↦ h.comp (tendsto_add_atTop_nat N))
   -- The trees, along a further subsequence `χ`, for the capped structure of neck length `T`, which
   -- is the pair-of-pants structure on `S_T`.
@@ -602,7 +600,7 @@ private theorem exists_strictMono_isBubbleTree_of_mass_cappedComparison_pants
     hH hHs T hD₀ subset_rfl he he_inj hc (fun z hz x w ↦ hJT z hz (hD₀S hz) ▸ hJcT z hz x w)
     (fun z hz x ↦ (hLT z hz x).1) (fun z hz x ↦ (hLT z hz x).2) hΩ hΩD
     (R := fun n ↦ R (n + N)) (u := fun n ↦ u (n + N)) (fun _ ↦ hR2 _)
-    (fun n ↦ hN _ (Nat.le_add_left N n)) (fun _ ↦ hu _) (fun _ ↦ hfl _) hZΩ
+    hRN (fun _ ↦ hu _) (fun _ ↦ hfl _) hZΩ
     (hf.mono_set (sdiff_subset_sdiff_left (hΩD.trans hD₀S))) hmP hm₀
   refine ⟨(· + N) ∘ χ, StrictMono.comp (fun _ _ h ↦ Nat.add_lt_add_right h N) hχ,
     fun z hz ↦ (hmP z hz).mono fun _ h ↦ h.comp hχ.tendsto_atTop, fun z hz hzS ↦ ?_⟩
@@ -628,7 +626,7 @@ mass `m z ≥ δ`, and:
 * `z` carries a bubble tree (`TauCeti.SmoothTwoForm.IsBubbleTree`, for the trivial rescaling
   `y ↦ (0 + 1 • y)`) of mass `m z` along `u ∘ χ`, for the pair-of-pants perturbation and the
   pair-of-pants structure frozen at `z`, with a mass gap `η > 0`. -/
-theorem exists_strictMono_mass_and_isBubbleTree_cappedComparison_pants
+theorem exists_strictMono_isBubbleTree_and_setIntegral_add_sum_le_cappedComparison_pants
     (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀) (hJ : ∀ q t, ω.Tames (J q t))
     (hJp : ∀ q, Periodic (J q) 1)
     (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
@@ -709,7 +707,7 @@ theorem exists_strictMono_mass_and_isBubbleTree_cappedComparison_pants
         (by linarith [hR2 n]) (hu1 n)
         (fun _ ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _)
         (hfl n) (hA n) (harea n) _)
-      (tendstoLocallyUniformlyOn_floerEnergyDensity_cappedComparison_of_pairOfPants hR hR2
+      (tendstoLocallyUniformlyOn_floerEnergyDensity_cappedComparison_of_pairOfPants hR
         sdiff_subset (hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
           (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs1 hz x 1)
           (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs1 hz x Complex.I)
@@ -717,10 +715,11 @@ theorem exists_strictMono_mass_and_isBubbleTree_cappedComparison_pants
           (fun n ↦ ((hu n).mdifferentiable (by simp)).mdifferentiableOn) hv hconv hdconv))
       hconc
   -- Along a further subsequence `χ`, the masses for the pair-of-pants perturbation and the trees.
-  obtain ⟨χ, hχ, hmP, htree⟩ := exists_strictMono_isBubbleTree_of_mass_cappedComparison_pants hω
-    h₀ hJ hJp hJs hH hHs he he_inj hJc hL (R := fun n ↦ R (ψ n)) (u := fun n ↦ u (ψ n))
-    (hR.comp hψ.tendsto_atTop) (fun _ ↦ hR2 _) (fun _ ↦ hu _) (fun _ ↦ hfl _) hZ hvint hmC
-    fun z hz ↦ hδ.trans_le (hδm z hz)
+  obtain ⟨χ, hχ, hmP, htree⟩ :=
+    exists_strictMono_isBubbleTree_of_tendsto_setIntegral_ball_cappedComparison_pants hω h₀ hJ
+      hJp hJs hH hHs he he_inj hJc hL (R := fun n ↦ R (ψ n)) (u := fun n ↦ u (ψ n))
+      (hR.comp hψ.tendsto_atTop) (fun _ ↦ hR2 _) (fun _ ↦ hu _) (fun _ ↦ hfl _) hZ hvint hmC
+      fun z hz ↦ hδ.trans_le (hδm z hz)
   exact ⟨ψ ∘ χ, hψ.comp hχ, m, hδm, hmP, hsum, htree⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

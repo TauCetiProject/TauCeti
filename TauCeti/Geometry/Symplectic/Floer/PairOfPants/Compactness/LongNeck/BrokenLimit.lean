@@ -38,7 +38,7 @@ subsequence, with the energy bound `E₀ = A + 2 (B₀ + B₁ + B_∞)`:
 * **The bubbling points of the pair of pants.** Every `z ∈ Z` carries a mass `m z`, the energy lost
   there, and a bubble tree of that mass for the pair-of-pants structure frozen at `z`; the energy of
   `v` and the masses together are at most `E₀`
-  (`exists_strictMono_mass_and_isBubbleTree_cappedComparison_pants`).
+  (`exists_strictMono_isBubbleTree_and_setIntegral_add_sum_le_cappedComparison_pants`).
 * **The PSS planes.** At each end `q`, the solutions read in the positive end chart `φ'_q`
   translated by `Rₖ + 3` converge, off the translates of a finite set `Z_q` of the strip, to a
   `C¹` solution `w_q` of the negative PSS plane data of the end Hamiltonian
@@ -434,7 +434,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedCompar
       (fun _ ↦ hA _) (fun _ ↦ harea _)
   -- Last the masses and bubble trees at its bubbling points, along a further subsequence `χ`.
   obtain ⟨χ, hχ, m, hδm, hm, hsum, htree⟩ :=
-    exists_strictMono_mass_and_isBubbleTree_cappedComparison_pants hω h₀ hJ hJp
+    exists_strictMono_isBubbleTree_and_setIntegral_add_sum_le_cappedComparison_pants hω h₀ hJ hJp
       (fun q ↦ (hJs q).of_le (by norm_num)) hH (fun q ↦ (hHs q).of_le (by norm_num)) hB
       (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hJc hL
       (R := fun n ↦ R (φ₀ (ψ₁ (ψ₂ n)))) (u := fun n ↦ u (φ₀ (ψ₁ (ψ₂ n))))
