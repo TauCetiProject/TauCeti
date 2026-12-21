@@ -52,9 +52,10 @@ residue field is required.
 * `TauCeti.norm_normalizedTrace_cyclotomicTower_le_of_isUniformizer`: the intrinsic bound on the
   algebraic tower for the generic completed normalized-trace construction
 
-The corresponding estimates over `ℚ_p` in
-`TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level` are instances of these
-results. The intrinsic bound supplies `Algebra.normalizedTraceCompletion` from
+The corresponding level estimates over `ℚ_p` in
+`TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level.Basic` and the bound to the base
+in `TauCeti.NumberTheory.Padics.AlgebraicClosure.NormalizedTrace` are instances of these results.
+The intrinsic bound supplies `Algebra.normalizedTraceCompletion` from
 `TauCeti.Analysis.Normed.Field.NormalizedTrace.Basic` over a complete base with uniformizer `p`.
 
 ## References
