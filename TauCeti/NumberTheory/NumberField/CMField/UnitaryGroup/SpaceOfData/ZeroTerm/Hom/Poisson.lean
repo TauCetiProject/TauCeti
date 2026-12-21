@@ -28,11 +28,11 @@ the same sum over the rational matrices. Applied to the translates of a datum `f
 for all characters `a`, `b` of `U(1)`. For one hyperbolic plane on each side, `p = q = Unit`, the
 points of the line are adeles, and the formula in the idele `x` is
 
-  `|x| ∑_{ξ ∈ E} ϑ₊(ξ x) = ∑_{ξ ∈ E} ϑ₋(ξ x̄⁻¹)`.
+  `|x| ∑_{ξ ∈ E} ϑ₊(ξ x) = ∑_{ξ ∈ E} ϑ₋(ξ (conj x)⁻¹)`.
 
 If `ϑ₊` and `ϑ₋` vanish at `0`, both sums run over `Eˣ`. The integrand
-`ν̃(x) |x|^r ∑_{ξ ∈ Eˣ} ϑ₊(ξ x)` of Tate's integral, for the base change `ν̃` of a character of
-`U(1)`, is then at `1 - r` the sum over `Eˣ` of `ν̃(y) |y|^r ϑ₋(y)` at `y = ξ x̄⁻¹`.
+`ν_E(x) |x|^r ∑_{ξ ∈ Eˣ} ϑ₊(ξ x)` of Tate's integral, for the base change `ν_E` of a character of
+`U(1)`, is then at `1 - r` the sum over `Eˣ` of `ν_E(y) |y|^r ϑ₋(y)` at `y = ξ (conj x)⁻¹`.
 
 ## Main definitions
 
@@ -51,7 +51,7 @@ If `ϑ₊` and `ϑ₋` vanish at `0`, both sums run over `Eˣ`. The integrand
 * `TauCeti.IsotropicSplitting.ideleNorm_pow_mul_apply_lineTerm_adelicLevi`,
   `TauCeti.IsotropicSplitting.ideleNorm_pow_mul_apply_dualLineTerm_adelicLevi`: on translates by
   Levi elements `m_A(u, g)` and `m_X(x⁻¹, h)` the theta values at `α` are those at `α x u`,
-  respectively at `α` times the inverse of the conjugate of `x u`, times `ν̃(x u)` and a power of
+  respectively at `α` times the inverse of the conjugate of `x u`, times `ν_E(x u)` and a power of
   `|x u|`.
 
 ## References
@@ -304,7 +304,7 @@ private theorem pow_mul_sqrt_pow_mul_sqrt_inv_pow {x u : ℝ} (hx : 0 < x) (hu :
 
 /-- The scalars of the Levi equivariance on both sides of Poisson's formula, for `e = 1` and
 `e = 0`: with `c = ν⁻¹ υ_1^{k/2}` for `k` even, and `u = 1` or `r = k`, the product of
-`|x|^{r + 1}`, `c_r(u)⁻¹ |u|^{i/2}` and `c_k(x⁻¹) |x⁻¹|^{j/2}` is `ν̃(x u) |x u|^{r - k/2 + e}`. -/
+`|x|^{r + 1}`, `c_r(u)⁻¹ |u|^{i/2}` and `c_k(x⁻¹) |x⁻¹|^{j/2}` is `ν_E(x u) |x u|^{r - k/2 + e}`. -/
 private theorem ideleNorm_pow_mul_levi_scalars (ν : normOneAutomorphicCharacters E)
     {x u : IdeleGroup (𝓞 E) E} {k r i j : ℕ} (hk : Even k) (hu : u = 1 ∨ r = k) {e : ℝ}
     (hi : (i : ℝ) = r + 2 * e) (hj : (j : ℝ) = k + 2 * (1 - e)) :
@@ -353,8 +353,8 @@ include hθ hθ₁ hθ₀ in
 `c = ν⁻¹ υ_1^{|n|/2}` for an automorphic character `ν` of `U(1)`, and let `x` and `u` be ideles with
 `u = 1` or `|m| = |n|`. For the Levi elements `m_A(u, g)` and `m_X(x⁻¹, h)`,
 `|x|^{|m| + 1} θ₀(λ₊(α)(ω_{c υ_1, c υ_1}(m_A(u, g), m_X(x⁻¹, h)) f))` is
-`ν̃(x u) |x u|^{|m| - |n|/2 + 1}` times the theta value of `f` along the line at `α x u`, for the
-characters `c`, `c`. Here `ν̃` is the base change of `ν` and `|x|` the idele norm. The conditions
+`ν_E(x u) |x u|^{|m| - |n|/2 + 1}` times the theta value of `f` along the line at `α x u`, for the
+characters `c`, `c`. Here `ν_E` is the base change of `ν` and `|x|` the idele norm. The conditions
 on `E`, on the forms and on the measures are those of `lineTerm_pairWeilRep_adelicLevi`. -/
 theorem ideleNorm_pow_mul_apply_lineTerm_adelicLevi (hn : Even (Fintype.card n))
     {x u : IdeleGroup (𝓞 E) E} (hu : u = 1 ∨ Fintype.card m = Fintype.card n)
@@ -393,8 +393,8 @@ include hθ hθ₂ hθ₀ in
 let `c = ν⁻¹ υ_1^{|n|/2}` for an automorphic character `ν` of `U(1)`, and let `x` and `u` be ideles
 with `u = 1` or `|m| = |n|`. For the Levi elements `m_A(u, g)` and `m_X(x⁻¹, h)`,
 `|x|^{|m| + 1} θ₀(λ₋(α)(ω_{c υ_1, c υ_1}(m_A(u, g), m_X(x⁻¹, h)) f))` is
-`ν̃(x u) |x u|^{|m| - |n|/2}` times the dual theta value of `f` along the line at `α conj(x u)⁻¹`,
-for the characters `c`, `c`. Here `ν̃` is the base change of `ν` and `|x|` the idele norm. The
+`ν_E(x u) |x u|^{|m| - |n|/2}` times the dual theta value of `f` along the line at `α conj(x u)⁻¹`,
+for the characters `c`, `c`. Here `ν_E` is the base change of `ν` and `|x|` the idele norm. The
 conditions on `E`, on the forms and on the measures are those of
 `dualLineTerm_pairWeilRep_adelicLevi`. -/
 theorem ideleNorm_pow_mul_apply_dualLineTerm_adelicLevi (hn : Even (Fintype.card n))
@@ -514,10 +514,10 @@ theorem ideleNorm_mul_tsum_units_lineValue
 include hθ hθ₁ hθ₂ hθ₀ in
 /-- **Tate's integrand on the two sides of Poisson's formula.** Let `ϑ₊` and `ϑ₋` be the theta value
 and the dual theta value of `f` along the line at the points `g`, `h`, let both vanish at `0`, and
-let `ν̃` be the base change of an automorphic character `ν` of `U(1)`. For an idele `x`, with
+let `ν_E` be the base change of an automorphic character `ν` of `U(1)`. For an idele `x`, with
 `y = (conj x)⁻¹`, and every real `r`,
-`ν̃(x) |x|^{1 - r} ∑_{ξ ∈ Eˣ} ϑ₊(ξ x) = ∑_{ξ ∈ Eˣ} ν̃(ξ y) |ξ y|^r ϑ₋(ξ y)`. The conditions on `E`,
-on the forms and on the measures are those of `ideleNorm_mul_tsum_lineValue`. -/
+`ν_E(x) |x|^{1 - r} ∑_{ξ ∈ Eˣ} ϑ₊(ξ x) = ∑_{ξ ∈ Eˣ} ν_E(ξ y) |ξ y|^r ϑ₋(ξ y)`. The conditions on
+`E`, on the forms and on the measures are those of `ideleNorm_mul_tsum_lineValue`. -/
 theorem ofNormOneHom_mul_ideleNorm_rpow_mul_tsum_units_lineValue
     (h_zero : A.lineValue X W μ μ' θ θ₁ θ₀ h₄ h₇ a b f g h 0 = 0)
     (h_zero' : A.dualLineValue X W μ₂ μ₂' θ θ₂ θ₀ h₄ h₇ a b f g h 0 = 0)
