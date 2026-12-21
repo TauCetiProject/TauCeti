@@ -475,11 +475,11 @@ theorem quasiFiniteAt_of_map_maximalIdeal_eq {f : X ⟶ Y} [LocallyOfFiniteType 
       have hw := CommRingCat.hom_ext_iff.mp e.hom.w
       simp only [Arrow.mk_hom, CommRingCat.hom_comp, CommRingCat.hom_ofHom] at hw
       exact hw.symm
-  obtain ⟨hmap, hfin'⟩ := Localization.map_maximalIdeal_and_finite_residueField_of_comm
+  obtain ⟨hmap, hfin'⟩ := Localization.map_eq_maximalIdeal_and_finite_residueFieldMap_of_comm
     p q hqp
     (f.stalkMap x).hom _ _ hcomm hmax hfin
   exact quasiFiniteAt_of_appLE hV' hU' hVU hxV
-    (Algebra.QuasiFiniteAt.of_map_maximalIdeal_eq p q hqp hmap hfin')
+    (Algebra.QuasiFiniteAt.of_map_eq_maximalIdeal p q hqp hmap hfin')
 
 /-- The morphism `Spec S ⟶ Spec R` is quasi-finite at `q` iff `S` is quasi-finite over `R` at
 `q` in Mathlib's sense `Algebra.QuasiFiniteAt`. -/

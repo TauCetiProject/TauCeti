@@ -19,10 +19,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.Ideal.AffineBlowup.RegularPair
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
 import TauCeti.Topology.KrullDimension.Basic
@@ -63,21 +62,11 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-/-- Identifying the image of a closed point with another representative preserves
-finiteness of its residue field extension. -/
-private theorem finite_residueFieldMap_stalkCongr {X Y : Scheme.{u}}
-    (h : X ⟶ Y) [LocallyOfFiniteType h] {p : X} (hp : IsClosed ({p} : Set X))
-    {y : Y} (hhp : h p = y) :
-    (ResidueField.map ((Y.presheaf.stalkCongr (.of_eq hhp.symm)).hom ≫
-      h.stalkMap p).hom).Finite := by
-  subst y
-  simpa using! h.finite_residueFieldMap_of_isClosed hp
-
 open Scheme.IdealSheafData in
 /-- If the generic point of the exceptional curve of a point blowup of `W'` maps onto
 the generic point of the exceptional curve over `y ∈ h.centre`, Nakayama's lemma makes `h`
 quasi-finite at `p`, contradicting `y ∈ h.centre`. -/
-private theorem notMem_centre_of_apply_exceptionalGenericPoint_eq
+private theorem notMem_centre_of_apply_blowupPoint_eq
     {W' Y : Scheme.{u}} [IsIntegral W'] [IsIntegral Y]
     [IsRegular W'] [IsRegular Y] (hY : topologicalKrullDim Y ≤ 2)
     (h : W' ⟶ Y) [IsModification h] {y : Y}
@@ -113,7 +102,7 @@ private theorem notMem_centre_of_apply_exceptionalGenericPoint_eq
   have : IsIso (g.stalkMap ηp) :=
     g.isIso_stalkMap_of_mem_isoLocus (hgη ▸ g.mem_isoLocus_of_coheight_eq_one hηy_co)
   obtain ⟨a, g_el, t, hgen, hspan_a, hrel, htrans⟩ :=
-    exists_regularPair_transcendental_at_exceptionalGenericPoint hycl hdimy hηy_p hηy_co hηy_uniq
+    exists_regularPair_transcendental_at_blowupPoint hycl hdimy hηy_p hηy_co hηy_uniq
   let eg := (asIso ((Py.blowup.presheaf.stalkCongr (.of_eq hgη.symm)).hom ≫
     g.stalkMap ηp)).commRingCatIsoToRingEquiv
   have hhp : h p = y := by
@@ -125,11 +114,11 @@ private theorem notMem_centre_of_apply_exceptionalGenericPoint_eq
   have hψφ : ψ.comp φ = eg.toRingHom.comp b₀ := congrArg CommRingCat.Hom.hom
     (stalkMap_comp_congr Pp.blowupToBase h g Py.blowupToBase hcomm.symm hηp_p hgη hhp hηy_p)
   have hdimV : ringKrullDim (Pp.blowup.presheaf.stalk ηp) ≠ 0 := by
-    rw [ringKrullDim_stalk_eq_coheight, Scheme.Hom.coheight_eq_of_isIso_stalkMap g, hgη, hηy_co]
+    rw [← ringKrullDim_eq_of_ringEquiv eg, ringKrullDim_stalk_eq_coheight, hηy_co]
     norm_num
   let ey := (Y.presheaf.stalkCongr (.of_eq hhp.symm)).commRingCatIsoToRingEquiv
   have : IsLocalHom ey.toRingHom := isLocalHom_toRingHom ey
-  have hfin_φ := finite_residueFieldMap_stalkCongr h hp hhp
+  have hfin_φ := h.finite_residueFieldMap_stalkCongr_of_isClosed hp hhp
   have hmax_φ := TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_transcendental_ratio
     hdimp hdimV φ ψ b₀ eg hψφ
     hfin_φ hgen hspan_a hrel htrans
@@ -188,7 +177,7 @@ theorem exists_comp_blowupToBase_eq_of_mem_centre
   have hdimy : ringKrullDim (Y.presheaf.stalk y) = 2 :=
     ringKrullDim_stalk_eq_two_of_mem_centre hY f hy
   obtain ⟨ηy, hηy_p, hηy_co, -, hηy_uniq⟩ :=
-    Scheme.IdealSheafData.exists_exceptionalGenericPoint hycl hdimy
+    Scheme.IdealSheafData.exists_coheight_one_closure_eq_fiber_blowupToBase hycl hdimy
   have hne := exists_blowupTower_lift_of_mem_centre hX hY f hy
   classical
   obtain ⟨W, T, g, hT, hg⟩ := Nat.find_spec hne
@@ -201,10 +190,10 @@ theorem exists_comp_blowupToBase_eq_of_mem_centre
     have := hT'.isIntegral; have := hT'.isRegular; have := hT'.isModification_toBase
     have := isNoetherian_of_finiteType T'.toBase
     obtain ⟨ηp, hηp_p, -, hηp_cl, -⟩ :=
-      Scheme.IdealSheafData.exists_exceptionalGenericPoint hp hdimp
+      Scheme.IdealSheafData.exists_coheight_one_closure_eq_fiber_blowupToBase hp hdimp
     by_cases hcl : IsClosed ({g ηp} : Set P.blowup)
     · obtain ⟨g', -, hg'⟩ :=
-        Scheme.IdealSheafData.exists_factor_blowup_of_isClosed_apply_exceptionalGenericPoint
+        Scheme.IdealSheafData.exists_factor_blowup_of_isClosed_apply_of_closure_eq_fiber
           hp hdimp hηp_cl g hcl P.blowupToBase (T'.toBase ≫ f) hg
       exact (Nat.find_min hne (hm ▸ Nat.lt_succ_self n) ⟨W', T', g', hT', hg'⟩).elim
     · have hg_ηp : P.blowupToBase (g ηp) = (T'.toBase ≫ f) p := by
@@ -222,7 +211,7 @@ theorem exists_comp_blowupToBase_eq_of_mem_centre
         exact hcl (hEq ▸ hcl_hp.preimage P.blowupToBase.continuous)
       have hy' : y ∈ (T'.toBase ≫ f).centre :=
         centre_comp T'.toBase f ▸ Or.inl hy
-      exact (notMem_centre_of_apply_exceptionalGenericPoint_eq hY (T'.toBase ≫ f)
+      exact (notMem_centre_of_apply_blowupPoint_eq hY (T'.toBase ≫ f)
         hp hdimp hηp_p hηy_co hηy_p hηy_uniq g hg (hηy_uniq _ (hg_ηp.trans hpy) hcl) hy').elim
 
 end AlgebraicGeometry.Scheme.Hom

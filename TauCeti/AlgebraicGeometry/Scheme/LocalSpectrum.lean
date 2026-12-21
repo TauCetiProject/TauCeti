@@ -205,18 +205,15 @@ theorem stalkMap_comp_fromSpecStalk_apply {B : Type u} [CommRing B]
       exact (Y.presheaf.stalkCongr (.of_eq Y.fromSpecStalk_closedPoint)).inv_hom_id
   have hst := Scheme.Hom.stalkMap_comp_congr c b (Spec.map fB) (Y.fromSpecStalk y) hc hcη hpt hby
     Y.fromSpecStalk_closedPoint
-  have hts : ∀ (q₁ q₂ : PrimeSpectrum R) (hq : q₁ = q₂),
-      StructureSheaf.toStalk R q₂ ≫
-        ((Spec R).presheaf.stalkCongr (.of_eq hq.symm)).hom = StructureSheaf.toStalk R q₁ := by
-    rintro q _ rfl; exact (congrArg (StructureSheaf.toStalk R q ≫ ·)
-      ((Spec R).presheaf.stalkSpecializes_refl q)).trans (Category.comp_id _)
   have hlin : (Y.presheaf.stalkCongr (.of_eq hby.symm)).hom ≫ b.stalkMap η ≫
       (Z.presheaf.stalkCongr (.of_eq hcη.symm)).hom ≫ c.stalkMap ⟨𝔭, inferInstance⟩ =
       fB ≫ StructureSheaf.toStalk (CommRingCat.of B) ⟨𝔭, inferInstance⟩ :=
     by
       rw [hst, ← Category.assoc, hres, stalkClosedPointIso_inv]
-      exact (Category.assoc _ _ _).symm.trans <|
-        (congrArg (· ≫ _) (hts _ _ hpt)).trans (stalkMap_toStalk fB ⟨𝔭, inferInstance⟩)
+      refine (Category.assoc _ _ _).symm.trans ?_
+      -- Identify points of `Spec` with prime ideals when rewriting the stalk congruence.
+      erw [TopCat.Presheaf.stalkCongr_hom,
+        StructureSheaf.toStalk_stalkSpecializes, stalkMap_toStalk]
   exact congrArg (fun k : R ⟶ _ ↦ k.hom x) hlin
 
 end Hom

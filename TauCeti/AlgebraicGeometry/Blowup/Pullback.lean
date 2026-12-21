@@ -281,8 +281,6 @@ theorem eq_of_blowupMap_fromSpecStalk_eq {Y : Scheme.{u}} {y : Y}
       IsLocalRing.closedPoint (Y.presheaf.stalk y)) :
     x₁ = x₂ := by
   let ψ := Y.fromSpecStalk y; let m := P.blowupMap ψ; let q := Spec.map (Y.residue y)
-  have : Flat ψ := Flat.of_stalkMap ψ fun z ↦
-    RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso (ψ.stalkMap z))
   have : IsClosedImmersion (Y.fromSpecResidueField y) :=
     isClosed_singleton_iff_isClosedImmersion.mp hy
   have hq_pt : q (IsLocalRing.closedPoint (Y.residueField y)) =

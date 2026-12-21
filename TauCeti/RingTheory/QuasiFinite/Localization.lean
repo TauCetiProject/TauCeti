@@ -22,8 +22,8 @@ point is read off from a stalk.
 
 ## Main results
 
-* `Algebra.QuasiFiniteAt.of_map_maximalIdeal_eq`: a local maximal ideal equality and finiteness
-  of the residue-field extension imply quasi-finiteness at the corresponding prime.
+* `Localization.map_eq_maximalIdeal_and_finite_residueFieldMap_of_comm`: transport a local
+  maximal-ideal equality and a finite residue field map to the localization at a prime.
 
 * `Localization.quasiFinite_localRingHom_iff`: the local homomorphism `R_p → S_q` is
   quasi-finite iff `S` is quasi-finite over `R` at `q`.
@@ -47,7 +47,7 @@ theorem quasiFinite_localRingHom_iff (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.
 
 /-- A commutative square with vertical local ring isomorphisms transports the maximal ideal equality
 and finiteness of the residue-field map to the corresponding prime localizations. -/
-theorem map_maximalIdeal_and_finite_residueField_of_comm
+theorem map_eq_maximalIdeal_and_finite_residueFieldMap_of_comm
     {R S A B : Type*} [CommRing R] [CommRing S] [Algebra R S]
     [CommRing A] [CommRing B] [IsLocalRing A] [IsLocalRing B]
     (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime]

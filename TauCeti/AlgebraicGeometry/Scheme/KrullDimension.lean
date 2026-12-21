@@ -504,18 +504,3 @@ theorem topologicalKrullDim_closure_sdiff_lt_of_isLocallyClosed {K : Type u} [Fi
 end AlgebraicGeometry
 
 end TauCeti
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-open Order TopologicalSpace
-attribute [local instance] specializationOrder
-
-/-- An isomorphism on stalks preserves the coheight of the point. -/
-lemma coheight_eq_of_isIso_stalkMap {X Y : Scheme.{u}}
-    (f : X ⟶ Y) {x : X} [IsIso (f.stalkMap x)] :
-    coheight x = coheight (f x) := by
-  have h := ringKrullDim_eq_of_ringEquiv (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv
-  rw [ringKrullDim_stalk_eq_coheight, ringKrullDim_stalk_eq_coheight] at h
-  exact_mod_cast h.symm
-
-end AlgebraicGeometry.Scheme.Hom

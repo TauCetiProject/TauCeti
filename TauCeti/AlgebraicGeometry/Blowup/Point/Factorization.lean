@@ -38,7 +38,8 @@ universe u
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 variable {Y : Scheme.{u}}
 
-/-- The affine blowup chart of a regular pair at `y` contains the exceptional generic point `η`. -/
+/-- If `a, g` generate `𝔪_y` and the exceptional chart ideal is a non-maximal prime over
+`𝔪_y`, there is a chart morphism `Spec B ⟶ Bl_y Y` over `Y` sending that prime to `η`. -/
 theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowupChart
     {y : Y} (hy : IsClosed ({y} : Set Y))
     {η : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup}
@@ -108,7 +109,7 @@ theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowupChart
 /-- At the generic point `η` of the exceptional projective line over a closed regular surface point
 `y`, there is a regular system of parameters `(a, g)` of `𝒪_{Y,y}` such that `a` generates `𝔪_η`
 and the ratio `t = g / a` in `𝒪_η` has residue transcendental over `κ(y)`. -/
-theorem exists_regularPair_transcendental_at_exceptionalGenericPoint
+theorem exists_regularPair_transcendental_at_blowupPoint
     [IsLocallyNoetherian Y] {y : Y} (hy : IsClosed ({y} : Set Y))
     [IsRegularLocalRing (Y.presheaf.stalk y)] (hdim : ringKrullDim (Y.presheaf.stalk y) = 2)
     {η : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup}
@@ -129,9 +130,9 @@ theorem exists_regularPair_transcendental_at_exceptionalGenericPoint
   let P := vanishingIdeal ⟨closure {y}, isClosed_closure⟩; let R := Y.presheaf.stalk y
   obtain ⟨a, g, hgen, hreg, -⟩ := TauCeti.IsRegularLocalRing.exists_regular_pair_maximalIdeal hdim
   have : (Ideal.span {a, g}).IsMaximal := hgen.symm ▸ maximalIdeal.isMaximal R
-  have h𝔭 := Ideal.isPrime_affineBlowupChartExceptionalIdeal (Localization.Away a) hreg
+  have h𝔭 := TauCeti.isPrime_affineBlowupChartExceptionalIdeal hreg
   let := h𝔭
-  have h𝔭_nmax := Ideal.not_isMaximal_affineBlowupChartExceptionalIdeal (Localization.Away a) hreg
+  have h𝔭_nmax := TauCeti.not_isMaximal_affineBlowupChartExceptionalIdeal hreg
   have hunder := (TauCeti.comap_affineBlowupChartExceptionalIdeal_eq_maximalIdeal hgen).symm
   have ha0 := TauCeti.algebraMap_affineBlowupChart_ne_zero (a := a) (g := g)
   obtain ⟨c, hc_base, hc_η⟩ :=
@@ -168,7 +169,7 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 /-- A morphism that sends the exceptional generic point to a closed point descends along the
 projection of the regular point blowup. -/
-theorem exists_factor_blowup_of_isClosed_apply_exceptionalGenericPoint
+theorem exists_factor_blowup_of_isClosed_apply_of_closure_eq_fiber
     {W' Z Y : Scheme.{u}} [IsLocallyNoetherian W'] {p : W'} (hp : IsClosed ({p} : Set W'))
     [IsRegularLocalRing (W'.presheaf.stalk p)] (hdim : ringKrullDim (W'.presheaf.stalk p) = 2)
     {η : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowup}

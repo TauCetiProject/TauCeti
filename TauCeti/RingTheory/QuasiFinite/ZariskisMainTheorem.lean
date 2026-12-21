@@ -30,6 +30,9 @@ finite type `R`-algebra from quasi-finiteness at `q` modulo the extension of `q.
 ## Main results
 
 * `Algebra.QuasiFiniteAt.of_quasiFinite_quotient`: quasi-finiteness from a quasi-finite quotient.
+* `Algebra.WeaklyQuasiFiniteAt.of_map_eq_maximalIdeal` and
+  `Algebra.QuasiFiniteAt.of_map_eq_maximalIdeal`: local quasi-finiteness from a maximal-ideal
+  equality and a finite residue field extension.
 
 * `Ideal.exists_fg_subalgebra_and_span_sup_eq_top`: the global form of Zariski's main theorem
   over the closed subset `V(I)`, for an algebra of finite type that is quasi-finite at every prime
@@ -129,9 +132,9 @@ theorem of_quasiFinite_quotient [Algebra.FiniteType R A] (q : Ideal A) [q.IsPrim
 
 end Algebra.QuasiFiniteAt
 
-/-- If `p S_q = 𝔪_{S_q}` and the residue field extension is finite, then the fibre
-ring `S_q ⧸ p S_q` is quasi-finite over `R`. -/
-private lemma quasiFinite_quotient_of_map_maximalIdeal_eq
+/-- If `p S_q = 𝔪_{S_q}` and the residue field extension is finite, then `S` is weakly
+quasi-finite over `R` at `q`. -/
+theorem Algebra.WeaklyQuasiFiniteAt.of_map_eq_maximalIdeal
     {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
     (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime]
     (hqp : p = q.comap (algebraMap R S))
@@ -139,8 +142,9 @@ private lemma quasiFinite_quotient_of_map_maximalIdeal_eq
       IsLocalRing.maximalIdeal (Localization.AtPrime q))
     (hfin : (IsLocalRing.ResidueField.map
       (Localization.localRingHom p q (algebraMap R S) hqp)).Finite) :
-    Algebra.QuasiFinite R (Localization.AtPrime q ⧸
-      p.map (algebraMap R (Localization.AtPrime q))) := by
+    Algebra.WeaklyQuasiFiniteAt R q := by
+  have hunder : q.under R = p := hqp.symm
+  rw [Algebra.weaklyQuasiFiniteAt_iff, hunder]
   let eqQ : (Localization.AtPrime q ⧸ p.map (algebraMap R (Localization.AtPrime q))) ≃+*
       IsLocalRing.ResidueField (Localization.AtPrime q) :=
     Ideal.quotEquivOfEq hmap
@@ -170,7 +174,7 @@ private lemma quasiFinite_quotient_of_map_maximalIdeal_eq
 
 /-- A finite type algebra is quasi-finite at a prime if the extended prime generates
 the local maximal ideal and the residue field extension is finite. -/
-theorem Algebra.QuasiFiniteAt.of_map_maximalIdeal_eq
+theorem Algebra.QuasiFiniteAt.of_map_eq_maximalIdeal
     {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Algebra.FiniteType R S]
     (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime]
     (hqp : p = q.comap (algebraMap R S))
@@ -179,8 +183,5 @@ theorem Algebra.QuasiFiniteAt.of_map_maximalIdeal_eq
     (hfin : (IsLocalRing.ResidueField.map
       (Localization.localRingHom p q (algebraMap R S) hqp)).Finite) :
     Algebra.QuasiFiniteAt R q := by
-  have : Algebra.WeaklyQuasiFiniteAt R q := by
-    have hunder : q.under R = p := hqp.symm
-    rw [Algebra.weaklyQuasiFiniteAt_iff, hunder]
-    exact quasiFinite_quotient_of_map_maximalIdeal_eq p q hqp hmap hfin
+  have := Algebra.WeaklyQuasiFiniteAt.of_map_eq_maximalIdeal p q hqp hmap hfin
   exact Algebra.QuasiFiniteAt.of_weaklyQuasiFiniteAt q
