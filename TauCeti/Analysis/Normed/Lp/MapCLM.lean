@@ -222,6 +222,18 @@ theorem filterCLM_eq_mapCLM :
   rw [filterCLM_eq_mapCLM, mapCLM_single]
   by_cases hi : s i <;> simp [hi]
 
+/-- A filter selecting no coordinates is zero. -/
+@[simp] theorem filterCLM_false :
+    filterCLM (𝕜 := 𝕜) (F := F) (q := q) (fun _ ↦ False) = 0 := by
+  ext x i
+  simp
+
+/-- A filter selecting every coordinate is the identity. -/
+@[simp] theorem filterCLM_true :
+    filterCLM (𝕜 := 𝕜) (F := F) (q := q) (fun _ ↦ True) = 1 := by
+  ext x i
+  simp
+
 /-- Filtering coordinates has operator norm at most one. -/
 theorem norm_filterCLM_le : ‖(filterCLM s : lp F q →L[𝕜] lp F q)‖ ≤ 1 :=
   lp.norm_mapCLM_le _ _ _ _
