@@ -101,7 +101,7 @@ theorem mem_reducedElements_mk_iff {I : O.invertibleProperFractionalIdeals} :
   simp only [eq_comm (b := mk O I)]
   simp only [mk_eq_mk_iff, O.mem_narrowPrincipal_iff, exists_exists_and_eq_and]
   refine exists_congr fun a ↦ and_congr_right fun _ ↦ ?_
-  rw [mul_comm I, a.coeToSubmodule_toPrincipalIdeal_mul I]
+  rw [mul_comm I, coeToSubmodule_toPrincipalIdeal_mul a I]
   simp only [← SetLike.coe_set_eq, coe_restrictScalars, coe_pointwise_smul]
 
 /-- Every narrow class of a real quadratic order has a reduced representative. -/
