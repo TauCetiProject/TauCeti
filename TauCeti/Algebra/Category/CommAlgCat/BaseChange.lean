@@ -34,9 +34,6 @@ section TensorCoefficients
 
 variable {k : Type u} {K : Type v} [CommRing k] [Semiring K] [Algebra k K]
 
-local notation "includeRight(" A₀ ")" =>
-  Algebra.TensorProduct.includeRightRingHom (R := k) (A := A₀) (B := K)
-
 namespace CommAlgCat.Hom
 
 variable (K) in
@@ -52,7 +49,9 @@ def rTensorRingHom {R S : CommAlgCat.{w} k} (f : R ⟶ S) : R ⊗[k] K →+* S �
 variable (K) in
 /-- Tensoring on the right commutes with the right tensor inclusions. -/
 @[simp] theorem rTensorRingHom_comp_includeRightRingHom {R S : CommAlgCat.{w} k} (f : R ⟶ S) :
-    (rTensorRingHom K f).comp (includeRight(R)) = includeRight(S) :=
+    (rTensorRingHom K f).comp
+      (Algebra.TensorProduct.includeRightRingHom (R := k) (A := R) (B := K)) =
+      Algebra.TensorProduct.includeRightRingHom (R := k) (A := S) (B := K) :=
   congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_comp_includeRight f.hom (AlgHom.id k K))
 
 variable (K) in

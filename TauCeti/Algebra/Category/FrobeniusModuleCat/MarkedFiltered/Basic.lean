@@ -623,7 +623,7 @@ theorem stepCarrierIsoProd_hom_apply (M : MarkedFilteredModule P) (i : Fin n)
   rw [stepCarrierIsoProd_inv_apply, map_zero, add_zero]
 
 /-- Projecting after the inverse product comparison recovers the second coordinate. -/
-@[simp] theorem stepCarrierIsoProd_proj_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
+@[simp] theorem proj_stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) (y : (P i).carrier) :
     (M.proj i).hom.f ((stepCarrierIsoProd M i).inv (x, y)) = y := by
   rw [← stepCarrierIsoProd_hom_apply_snd, ← ConcreteCategory.comp_apply, Iso.inv_hom_id,

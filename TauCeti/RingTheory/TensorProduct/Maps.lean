@@ -801,9 +801,6 @@ section LTensorRingEquiv
 
 variable {k K : Type*} [CommSemiring k] [Semiring K] [Algebra k K]
 
-local notation "includeRight(" R ")" =>
-  Algebra.TensorProduct.includeRightRingHom (R := k) (A := R) (B := K)
-
 /-- The ring equivalence `id_R ⊗ σ` on `R ⊗[k] K`. -/
 def lTensorRingEquiv (σ : K ≃ₐ[k] K) (R : Type*) [Semiring R] [Algebra k R] :
     R ⊗[k] K ≃+* R ⊗[k] K :=
@@ -817,8 +814,10 @@ def lTensorRingEquiv (σ : K ≃ₐ[k] K) (R : Type*) [Semiring R] [Algebra k R]
 /-- The right tensor inclusion intertwines `σ` with `lTensorRingEquiv σ R`. -/
 theorem includeRightRingHom_comp_eq_lTensorRingEquiv_comp (σ : K ≃ₐ[k] K) (R : Type*)
     [Semiring R] [Algebra k R] :
-    (includeRight(R)).comp σ.toRingEquiv.toRingHom =
-      (lTensorRingEquiv σ R).toRingHom.comp (includeRight(R)) := by
+    (Algebra.TensorProduct.includeRightRingHom (R := k) (A := R) (B := K)).comp
+      σ.toRingEquiv.toRingHom =
+      (lTensorRingEquiv σ R).toRingHom.comp
+        (Algebra.TensorProduct.includeRightRingHom (R := k) (A := R) (B := K)) := by
   ext x
   simp only [RingHom.comp_apply, Algebra.TensorProduct.includeRightRingHom_apply]
   exact (lTensorRingEquiv_tmul σ R 1 x).symm

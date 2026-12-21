@@ -167,7 +167,7 @@ whose diagonal blocks are the system matrices of `P i` in the bases `b i`. -/
     (A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S) (hA : A.BlockTriangular Sigma.fst)
     (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂) :
     MarkedFilteredModule P :=
-  let hu := hA.isUnit_iff_blockDiag'.mpr fun i ↦ by
+  let hu := hA.isUnit_iff_forall_isUnit_blockDiag'.mpr fun i ↦ by
     rw [show A.blockDiag' i = ((P i).systemMatrix (b i)).val from Matrix.ext (hdiag i)]
     exact ((P i).systemMatrix (b i)).isUnit
   let G : blockTriangularGroup S (@Sigma.fst (Fin n) α) :=
@@ -701,7 +701,7 @@ private lemma extendLeadingBasis_proj (M : MarkedFilteredModule P) (i : Fin n)
   simp only [extendLeadingBasis, Module.Basis.reindex_apply, leadingSumEquiv_symm_apply_last,
     Module.Basis.map_apply, Module.Basis.prod_apply, Sum.elim_inr, Function.comp_apply,
     LinearMap.inr_apply]
-  exact M.stepCarrierIsoProd_proj_inv_apply i 0 (b i a)
+  exact M.proj_stepCarrierIsoProd_inv_apply i 0 (b i a)
 
 omit [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] in
 /-- A marked filtered module with bases on the graded pieces admits leading bases compatible
