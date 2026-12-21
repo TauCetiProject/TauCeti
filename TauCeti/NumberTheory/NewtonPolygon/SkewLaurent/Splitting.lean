@@ -93,7 +93,8 @@ private theorem subsingleton_quotient_span_of_monic
       rw [add_comm, ← newtonSlopes_mul hv hP₁ hane, ← hb, newtonSlopes_mul hv hbne hP₂ne]
     exact Submodule.linearMap_qext _ (LinearMap.ext_ring (by simp [hmk, ha0]))
 
-/-- With a nonzero source relation, disjoint slopes force every cyclic quotient map to vanish. -/
+/-- If the action preserves the valuation, disjoint Newton slopes and a nonzero source relation
+force every linear map between the cyclic quotients to vanish. -/
 theorem subsingleton_linearMap_quotient_span_of_disjoint_newtonSlopes
     {v : AddValuation K (WithTop ℝ)} (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
     {P₁ P₂ : D} (hP₁ : P₁ ≠ 0)
@@ -111,9 +112,9 @@ theorem subsingleton_linearMap_quotient_span_of_disjoint_newtonSlopes
   exact subsingleton_quotient_span_of_monic hv hP₁ hm h0 hs
     (by rw [newtonSlopes_mul_left_of_isUnit hv u.isUnit]; exact hdisj)
 
-/-- Suppose `P = Q * R = R' * Q'`. If the right factors `R` and `Q'` have disjoint slopes and
-the left factor `Q` has the same width as `Q'`, the common left multiples of `R` and `Q'` are
-exactly the left multiples of `P`. -/
+/-- Suppose `P = Q * R = R' * Q'` is nonzero and the action preserves the valuation. If the
+right factors `R` and `Q'` have disjoint Newton slopes and `Q` and `Q'` have equal widths, the
+common left multiples of `R` and `Q'` are exactly the left multiples of `P`. -/
 theorem inf_span_singleton_eq_of_disjoint_newtonSlopes {v : AddValuation K (WithTop ℝ)}
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x) {P Q R R' Q' : D}
     (hQR : Q * R = P) (hR'Q' : R' * Q' = P)
@@ -144,8 +145,9 @@ theorem inf_span_singleton_eq_of_disjoint_newtonSlopes {v : AddValuation K (With
     rw [← newtonSlopes_mul hv hrne hR, hrQ', newtonSlopes_mul hv hcne hQ']
   exact Ideal.mem_span_singleton'.mpr ⟨s * u.val, by rw [h1, hr0, zero_mul, add_zero]⟩
 
-/-- Two factorizations of a nonzero operator split its cyclic quotient if the right factors
-have disjoint Newton slopes and the first left factor has the width of the second right factor. -/
+/-- If the action preserves the valuation, two factorizations of a nonzero operator split its
+cyclic quotient when the right factors have disjoint Newton slopes and the first left factor
+has the width of the second right factor. -/
 def quotientSpanProdEquiv {v : AddValuation K (WithTop ℝ)}
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x) {P Q R R' Q' : D}
     (hQR : Q * R = P) (hR'Q' : R' * Q' = P)
@@ -185,9 +187,9 @@ variable {v : AddValuation K (WithTop ℝ)}
 
 include hcomplete hv
 
-/-- Threshold direct-sum splitting of `D ⧸ Ideal.span {P}` at any real non-slope `γ` into a
-summand with Newton slopes strictly below `γ` and a summand with Newton slopes strictly above
-`γ`. -/
+/-- Suppose the action preserves a sequentially complete valuation and `P` is monic with support
+in `[0, n]` and nonzero constant coefficient. A real threshold `γ` outside its Newton slopes
+splits the cyclic quotient into summands with slopes strictly below and strictly above `γ`. -/
 private theorem exists_linearEquiv_quotient_span_prod_of_monic {P : D} {n : ℕ} {γ : ℝ}
     (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : P.coeff (ofAdd 0) ≠ 0)
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0)
@@ -226,9 +228,10 @@ private theorem exists_linearEquiv_quotient_span_prod_of_monic {P : D} {n : ℕ}
         card_newtonSlopes_of_monic hQt hQ0 hQs, card_newtonSlopes_of_monic hQ't hQ'0 hQ's])
       hdisj, fun f ↦ quotientSpanProdEquiv_apply_mk ..⟩⟩
 
-/-- At a threshold outside the Newton slopes, the cyclic quotient is linearly equivalent
- to the product of the quotients by two normalized operators. Their geometric Newton slopes
- are respectively those strictly below and strictly above the threshold. -/
+/-- Suppose the action preserves a sequentially complete valuation and `P` is nonzero. A
+threshold outside its Newton slopes splits the cyclic quotient as a product of the quotients
+by two normalized operators. Their Newton slopes are respectively those strictly below and
+strictly above the threshold. -/
 theorem exists_linearEquiv_quotient_span_prod_of_notMem_newtonSlopes {P : D} {γ : ℝ} (hP : P ≠ 0)
     (hγ : γ ∉ P.newtonSlopes v) {d : ℕ} (hd : d = ((P.newtonSlopes v).filter (· < γ)).card) :
     ∃ R Q' : D,
