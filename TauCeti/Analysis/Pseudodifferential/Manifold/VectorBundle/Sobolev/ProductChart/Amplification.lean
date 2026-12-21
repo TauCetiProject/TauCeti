@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.Measure.SmoothDensity.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.ExternalTensor
 
 /-!
-# The chart terms of `P ⊗ 1` and `1 ⊗ Q` on the Sobolev spaces of `M × N`
+# The amplifications `P ⊗ 1` and `1 ⊗ Q` on the Sobolev spaces of `M × N`
 
 Let `M` and `N` be compact manifolds modelled on `ℝⁿ` and `ℝⁿ'`, charted together on `ℝⁿ⁺ⁿ'` by
 the product charts (`TauCeti.prodEuclideanChartedSpace`), and let `E₀`, `E₁` be smooth complex
@@ -51,10 +51,10 @@ fixed `ε` suffices; the estimate as `ε → 0` is the comparison of `P ⊗ 1` w
 approximations.
 
 **Classical operators.** A classical operator `P` of order `m ≥ 0` is the sum of its chart terms
-and of an operator `S` of order `-∞`, which is not a sum of chart terms. For Hermitian bundles and
-finite measures `μ` on `M` and `ν` on `N` with smooth positive densities, `S` is bounded on
-`L²(E₀, μ)` (`TauCeti.sectionLpExtension`), so its amplification
-`S ⊗ 1` acts on `L²(E₀, μ) ⊗̂ L²(F, ν)`, which is `L²(E₀ ⊠ F, μ ⊗ ν)`
+and of an operator `S` of order `-∞`, which need not be a sum of chart terms. For Hermitian
+bundles and finite measures `μ` on `M` and `ν` on `N` with smooth positive densities, `S` is
+bounded on `L²(E₀, μ)` (`TauCeti.sectionLpExtension`), so its amplification `S ⊗ 1` acts on
+`L²(E₀, μ) ⊗̂ L²(F, ν)`, which is `L²(E₀ ⊠ F, μ ⊗ ν)`
 (`TauCeti.LpSection.completedTensorProdEquiv`). Adding the chart terms, read in
 `H⁰(M × N) = L²(M × N)`, gives for every `r ≥ m` a continuous linear map
 
@@ -471,6 +471,36 @@ variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
   {hρ₀ : ∀ k, tsupport (ρ₀ k) ⊆ (T₀ k).baseSet}
   {b₀ : Module.Basis ι₀ ℂ (ProjectiveTensor ℂ V₀ G₀)}
 
+omit [T2Space M] [CompactSpace M] [T2Space N] [CompactSpace N] [VectorBundle ℝ V₀ E₀]
+  [VectorBundle ℝ V₁ E₁] [VectorBundle ℝ G₀ F₀] in
+/-- The amplification `A ⊗ 1` of an operator `A` on `L²(E₀, μ)`, carried to
+`L²(E₀ ⊠ F₀, μ ⊗ ν)` by `TauCeti.LpSection.completedTensorProdEquiv`, sends the pointwise tensor
+`[f ⊠ g]` to `[A f ⊠ g]`. -/
+private theorem completedTensorProdEquiv_comp_rTensorCompletion_prodTmul
+    (A : LpSection ℂ V₀ E₀ 2 μ →L[ℂ] LpSection ℂ V₁ E₁ 2 μ) (f : LpSection ℂ V₀ E₀ 2 μ)
+    (g : LpSection ℂ G₀ F₀ 2 ν) :
+    ((LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₁) (V := E₁) (G := G₀) (W := F₀)
+      (μ := μ) (ν := ν)).toContinuousLinearEquiv.toContinuousLinearMap ∘L
+      A.rTensorCompletion (LpSection ℂ G₀ F₀ 2 ν) ∘L
+      LpSection.completedTensorProdEquiv.symm.toContinuousLinearEquiv.toContinuousLinearMap)
+      (LpSection.prodTmul f g) = LpSection.prodTmul (A f) g := by
+  simp
+
+omit [T2Space M] [CompactSpace M] [T2Space N] [CompactSpace N] [VectorBundle ℝ V₀ E₀]
+  [VectorBundle ℝ G₀ F₀] [VectorBundle ℝ G₁ F₁] in
+/-- The amplification `1 ⊗ A` of an operator `A` on `L²(F₀, ν)`, carried to
+`L²(E₀ ⊠ F₀, μ ⊗ ν)` by `TauCeti.LpSection.completedTensorProdEquiv`, sends the pointwise tensor
+`[f ⊠ g]` to `[f ⊠ A g]`. -/
+private theorem completedTensorProdEquiv_comp_lTensorCompletion_prodTmul
+    (A : LpSection ℂ G₀ F₀ 2 ν →L[ℂ] LpSection ℂ G₁ F₁ 2 ν) (f : LpSection ℂ V₀ E₀ 2 μ)
+    (g : LpSection ℂ G₀ F₀ 2 ν) :
+    ((LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₀) (V := E₀) (G := G₁) (W := F₁)
+      (μ := μ) (ν := ν)).toContinuousLinearEquiv.toContinuousLinearMap ∘L
+      A.lTensorCompletion (LpSection ℂ V₀ E₀ 2 μ) ∘L
+      LpSection.completedTensorProdEquiv.symm.toContinuousLinearEquiv.toContinuousLinearMap)
+      (LpSection.prodTmul f g) = LpSection.prodTmul f (A g) := by
+  simp
+
 omit [ContinuousFiberNorm V₀ E₀] in
 /-- The chart terms `∑ᵢ Op_{eᵢ}(aᵢ)` of an operator `Γ(E₀) → Γ(E₁)` amplified to
 `H^r(M × N; E₀ ⊠ F₀) → L²(E₁ ⊠ F₀, μ ⊗ ν)`: the map of
@@ -676,23 +706,18 @@ theorem exists_continuousLinearMap_toLp_eq_apply_tmul
       hS) le_rfl ENNReal.one_lt_two ENNReal.ofNat_ne_top
   -- `T = (P - S) ⊗ 1 + U (A ⊗ 1) U⁻¹`, with `A` the extension of `S` to `L²` and `U` the
   -- identification of `L²` of an external tensor product with the completed tensor product.
-  refine ⟨T₁ + (LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₁) (V := E₁) (G := G₀)
+  refine ⟨T₁ + ((LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₁) (V := E₁) (G := G₀)
       (W := F₀) (μ := μ) (ν := ν)).toContinuousLinearEquiv.toContinuousLinearMap ∘L
       A.rTensorCompletion (LpSection ℂ G₀ F₀ 2 ν) ∘L
-      (LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₀) (V := E₀) (G := G₀) (W := F₀)
-        (μ := μ) (ν := ν)).symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L
+      LpSection.completedTensorProdEquiv.symm.toContinuousLinearEquiv.toContinuousLinearMap) ∘L
       sectionChartSobolevToLpSection (μ.prod ν) hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ (hμ.prod hν) hψ₀ hρψ₀
         (hm.trans hmr), fun σ σ' s u hσ hσ' ↦ ?_⟩
   -- The two terms send `s ⊠ u` to `[(P - S) s ⊠ u]` and `[S s ⊠ u]`.
   rw [_root_.add_apply, hT₁ σ (((P - S) s).externalTensorComplex u).prodEuclideanChartedSpace s u hσ
       fun _ ↦ by simp,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    sectionChartSobolevToLpSection_toSectionChartSobolevSpace,
-    ContMDiffSection.toLp_eq_prodTmul s u σ hσ, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    LpSection.completedTensorProdEquiv_symm_prodTmul, ContinuousLinearMap.rTensorCompletion_tmul,
-    LpSection.completedTensorProdEquiv_coe_tmul, hA,
+    ContinuousLinearMap.comp_apply, sectionChartSobolevToLpSection_toSectionChartSobolevSpace,
+    ContMDiffSection.toLp_eq_prodTmul s u σ hσ,
+    completedTensorProdEquiv_comp_rTensorCompletion_prodTmul, hA,
     ContMDiffSection.toLp_eq_prodTmul ((P - S) s) u _ fun _ ↦ by simp,
     ← LpSection.prodTmul_add_left, ← map_add, LinearMap.sub_apply, sub_add_cancel,
     ContMDiffSection.toLp_eq_prodTmul (P s) u σ' hσ']
@@ -899,23 +924,18 @@ theorem exists_continuousLinearMap_toLp_eq_tmul_apply
       hS) le_rfl ENNReal.one_lt_two ENNReal.ofNat_ne_top
   -- `T = 1 ⊗ (Q - S) + U (1 ⊗ A) U⁻¹`, with `A` the extension of `S` to `L²` and `U` the
   -- identification of `L²` of an external tensor product with the completed tensor product.
-  refine ⟨T₁ + (LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₀) (V := E₀) (G := G₁)
+  refine ⟨T₁ + ((LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₀) (V := E₀) (G := G₁)
       (W := F₁) (μ := μ) (ν := ν)).toContinuousLinearEquiv.toContinuousLinearMap ∘L
       A.lTensorCompletion (LpSection ℂ V₀ E₀ 2 μ) ∘L
-      (LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₀) (V := E₀) (G := G₀) (W := F₀)
-        (μ := μ) (ν := ν)).symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L
+      LpSection.completedTensorProdEquiv.symm.toContinuousLinearEquiv.toContinuousLinearMap) ∘L
       sectionChartSobolevToLpSection (μ.prod ν) hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ (hμ.prod hν) hψ₀ hρψ₀
         (hm.trans hmr), fun σ σ' s u hσ hσ' ↦ ?_⟩
   -- The two terms send `s ⊠ u` to `[s ⊠ (Q - S) u]` and `[s ⊠ S u]`.
   rw [_root_.add_apply, hT₁ σ (s.externalTensorComplex ((Q - S) u)).prodEuclideanChartedSpace s u hσ
       fun _ ↦ by simp,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    sectionChartSobolevToLpSection_toSectionChartSobolevSpace,
-    ContMDiffSection.toLp_eq_prodTmul s u σ hσ, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    LpSection.completedTensorProdEquiv_symm_prodTmul, ContinuousLinearMap.lTensorCompletion_tmul,
-    LpSection.completedTensorProdEquiv_coe_tmul, hA,
+    ContinuousLinearMap.comp_apply, sectionChartSobolevToLpSection_toSectionChartSobolevSpace,
+    ContMDiffSection.toLp_eq_prodTmul s u σ hσ,
+    completedTensorProdEquiv_comp_lTensorCompletion_prodTmul, hA,
     ContMDiffSection.toLp_eq_prodTmul s ((Q - S) u) _ fun _ ↦ by simp,
     ← LpSection.prodTmul_add_right, ← map_add, LinearMap.sub_apply, sub_add_cancel,
     ContMDiffSection.toLp_eq_prodTmul s (Q u) σ' hσ']
