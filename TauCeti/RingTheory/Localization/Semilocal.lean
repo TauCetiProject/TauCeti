@@ -23,62 +23,53 @@ Adapted and generalized from Paul-Lez/GromovWitten,
 
 public section
 
-variable {R S ι : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    [Finite ι] (q : ι → Ideal R) [∀ i, (q i).IsPrime]
-    [IsLocalization (⨅ i, (q i).primeCompl) S]
-
-omit [Finite ι] in
-/-- Each prime misses the intersection of all the prime complements in the family. -/
-theorem Ideal.disjoint_iInf_primeCompl (i : ι) :
-    Disjoint ((⨅ j, (q j).primeCompl : Submonoid R) : Set R) (q i : Set R) :=
-  Set.disjoint_left.mpr fun _ hx hy ↦
-    (Ideal.mem_primeCompl_iff.mp (Submonoid.mem_iInf.mp hx i)) hy
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    (P : Set (Ideal R)) (hP : ∀ p ∈ P, p.IsPrime)
+    [loc : IsLocalization (Ideal.sInfPrimeCompl P hP) A]
 
 namespace IsLocalization
 
-omit [Finite ι] in
+include hP loc
+
 /-- Each prime in the family contracts back to itself after extension. -/
-theorem under_map_iInf_primeCompl (i : ι) :
-    ((q i).map (algebraMap R S)).under R = q i :=
-  under_map_of_isPrime_disjoint (⨅ j, (q j).primeCompl) S inferInstance
-    (Ideal.disjoint_iInf_primeCompl q i)
+theorem under_map_sInfPrimeCompl {p : Ideal R} (hp : p ∈ P) :
+    (p.map (algebraMap R A)).under R = p :=
+  under_map_of_isPrime_disjoint (Ideal.sInfPrimeCompl P hP) A (hP p hp)
+    (Set.disjoint_left.mpr fun _ hx ↦ (Ideal.mem_sInfPrimeCompl_iff P hP).mp hx p hp)
 
 /-- Every maximal ideal of a localization at the complement of a finite union of prime ideals
 is the extension of one of these prime ideals. -/
-theorem exists_eq_map_of_isMaximal_iInf_primeCompl {m : Ideal S} (hm : m.IsMaximal) :
-    ∃ i, m = (q i).map (algebraMap R S) := by
+theorem exists_eq_map_of_isMaximal_sInfPrimeCompl (hfin : P.Finite)
+    {m : Ideal A} (hm : m.IsMaximal) :
+    ∃ p ∈ P, m = p.map (algebraMap R A) := by
   classical
-  have hd := (disjoint_under_iff (⨅ i, (q i).primeCompl) S m).2 hm.ne_top
-  have hsub : (m.under R : Set R) ⊆ ⋃ i, (q i : Set R) := by
+  have hd := (disjoint_under_iff (Ideal.sInfPrimeCompl P hP) A m).2 hm.ne_top
+  have hsub : (m.under R : Set R) ⊆ ⋃ p ∈ P, (p : Set R) := by
     intro x hx
     by_contra hn
-    simp only [Set.mem_iUnion, not_exists] at hn
-    exact Set.disjoint_left.mp hd (Submonoid.mem_iInf.mpr fun i ↦
-      Ideal.mem_primeCompl_iff.mpr (hn i)) hx
-  obtain ⟨i, -⟩ := Set.mem_iUnion.mp (hsub (m.under R).zero_mem)
-  have hsub' : (m.under R : Set R) ⊆ ⋃ j ∈ (Set.univ : Set ι), (q j : Set R) := by
-    simpa using hsub
-  obtain ⟨j, -, hj⟩ := (Ideal.subset_union_prime_finite Set.finite_univ i i
-    (fun k _ _ _ ↦ inferInstance)).mp hsub'
-  have hq := isPrime_of_isPrime_disjoint (⨅ i, (q i).primeCompl) S (q j)
-    inferInstance (Ideal.disjoint_iInf_primeCompl q j)
-  refine ⟨j, hm.eq_of_le hq.ne_top ?_⟩
-  simpa only [map_under (⨅ i, (q i).primeCompl) S m] using
-    Ideal.map_mono (f := algebraMap R S) hj
+    exact Set.disjoint_left.mp hd ((Ideal.mem_sInfPrimeCompl_iff P hP).mpr
+      fun p hp hp' ↦ hn (Set.mem_iUnion₂.mpr ⟨p, hp, hp'⟩)) hx
+  obtain ⟨p, hp, hle⟩ := (Ideal.subset_union_prime_finite hfin (⊥ : Ideal R) ⊥
+    (fun k hk _ _ ↦ hP k hk)).mp hsub
+  have hprime := isPrime_of_isPrime_disjoint (Ideal.sInfPrimeCompl P hP) A p (hP p hp)
+    (Set.disjoint_left.mpr fun _ hx ↦ (Ideal.mem_sInfPrimeCompl_iff P hP).mp hx p hp)
+  refine ⟨p, hp, hm.eq_of_le hprime.ne_top ?_⟩
+  simpa only [map_under (Ideal.sInfPrimeCompl P hP) A m] using
+    Ideal.map_mono (f := algebraMap R A) hle
 
 /-- A prime in a finite family which is maximal under inclusion within that family extends to
 a maximal ideal after localizing at the complement of their union. -/
-theorem isMaximal_map_iInf_primeCompl (i : ι) (hi : ∀ j, q i ≤ q j → q i = q j) :
-    ((q i).map (algebraMap R S)).IsMaximal := by
-  have hp := isPrime_of_isPrime_disjoint (⨅ i, (q i).primeCompl) S (q i)
-    inferInstance (Ideal.disjoint_iInf_primeCompl q i)
-  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hp.ne_top
-  obtain ⟨j, hj⟩ := exists_eq_map_of_isMaximal_iInf_primeCompl q hm
-  have hq : q i ≤ q j := by
-    rw [← under_map_iInf_primeCompl (S := S) q i,
-      ← under_map_iInf_primeCompl (S := S) q j, ← hj]
+theorem isMaximal_map_sInfPrimeCompl (hfin : P.Finite) {p : Ideal R} (hp : p ∈ P)
+    (hmax : ∀ q ∈ P, p ≤ q → p = q) : (p.map (algebraMap R A)).IsMaximal := by
+  have hprime := isPrime_of_isPrime_disjoint (Ideal.sInfPrimeCompl P hP) A p (hP p hp)
+    (Set.disjoint_left.mpr fun _ hx ↦ (Ideal.mem_sInfPrimeCompl_iff P hP).mp hx p hp)
+  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hprime.ne_top
+  obtain ⟨q, hq, heq⟩ := exists_eq_map_of_isMaximal_sInfPrimeCompl P hP hfin hm
+  have hpq : p ≤ q := by
+    rw [← under_map_sInfPrimeCompl (A := A) P hP hp,
+      ← under_map_sInfPrimeCompl (A := A) P hP hq, ← heq]
     exact Ideal.comap_mono hle
-  rw [hi j hq, ← hj]
+  rw [hmax q hq hpq, ← heq]
   exact hm
 
 end IsLocalization
