@@ -22,13 +22,14 @@ orientation when every frame `(v, J v)` with `v ≠ 0` is positive.
 
 ## Main declarations
 
-* `TauCeti.MarkedRiemannSurface.ofAlmostComplexStructure` constructs the marked isothermal surface.
-* `TauCeti.MarkedRiemannSurface.ofAlmostComplexStructure_marking_apply` identifies its marking
+* `TauCeti.MarkedRiemannSurface.ofSmoothAlmostComplexStructure` constructs the marked
+  isothermal surface.
+* `TauCeti.MarkedRiemannSurface.ofSmoothAlmostComplexStructure_marking_apply` identifies its marking
   with `ULift.up`.
-* `TauCeti.MarkedRiemannSurface.ofAlmostComplexStructure_marking_symm_apply` identifies the inverse
-  with `ULift.down`.
-* `TauCeti.MarkedRiemannSurface.pullbackComplexStructure_ofAlmostComplexStructure` recovers the
-  original smooth almost complex structure by pullback.
+* `TauCeti.MarkedRiemannSurface.ofSmoothAlmostComplexStructure_marking_symm_apply` identifies
+  the inverse with `ULift.down`.
+* `TauCeti.MarkedRiemannSurface.pullbackComplexStructure_ofSmoothAlmostComplexStructure` recovers
+  the original smooth almost complex structure by pullback.
 
 ## References
 
@@ -157,7 +158,7 @@ private theorem isOrientationPreservingAt_liftedDiffeomorph (R : RealComplexMode
 /-- The marked isothermal surface of `J` on `ULift S`, when every `J`-adapted tangent frame
 is positive for the reference orientation. -/
 @[expose]
-def ofAlmostComplexStructure : MarkedRiemannSurface.{u} o :=
+def ofSmoothAlmostComplexStructure : MarkedRiemannSurface.{u} o :=
   -- Keep the lifted atlas data private while exposing the carrier `ULift S`.
   let R := private_decl% (realComplexModel o)
   letI : ChartedSpace ℂ (ULift.{0} S) := private_decl% (liftedChartedSpace R J)
@@ -174,17 +175,17 @@ def ofAlmostComplexStructure : MarkedRiemannSurface.{u} o :=
       exact isOrientationPreservingAt_liftedDiffeomorph J hJ R }
 
 /-- The marking uses the same lifted charted space as the real diffeomorphism. -/
-private theorem ofAlmostComplexStructure_marking_eq :
+private theorem ofSmoothAlmostComplexStructure_marking_eq :
     letI := liftedChartedSpace (realComplexModel o) J
-    (ofAlmostComplexStructure J hJ).marking =
+    (ofSmoothAlmostComplexStructure J hJ).marking =
       (liftedDiffeomorph (realComplexModel o) J).ofRestrictScalarsSelfModel ℂ :=
   rfl
 
 /-- The marking sends a point to the corresponding point on the lifted carrier. -/
 @[simp]
-theorem ofAlmostComplexStructure_marking_apply (x : S) :
-    (ofAlmostComplexStructure J hJ).marking x = (ULift.up x : ULift.{0} S) := by
-  rw [ofAlmostComplexStructure_marking_eq]
+theorem ofSmoothAlmostComplexStructure_marking_apply (x : S) :
+    (ofSmoothAlmostComplexStructure J hJ).marking x = (ULift.up x : ULift.{0} S) := by
+  rw [ofSmoothAlmostComplexStructure_marking_eq]
   -- The coercion now uses the lifted carrier and its charted space explicitly.
   let : ChartedSpace ℂ (ULift.{0} S) := liftedChartedSpace (realComplexModel o) J
   change (liftedDiffeomorph (realComplexModel o) J).ofRestrictScalarsSelfModel ℂ x = ULift.up x
@@ -192,20 +193,20 @@ theorem ofAlmostComplexStructure_marking_apply (x : S) :
 
 /-- The inverse marking sends a lifted point back to the corresponding reference point. -/
 @[simp]
-theorem ofAlmostComplexStructure_marking_symm_apply (y : ULift.{0} S) :
-    (ofAlmostComplexStructure J hJ).marking.symm y = y.down := by
-  simpa only [ofAlmostComplexStructure_marking_apply, ULift.up_down] using
-    (ofAlmostComplexStructure J hJ).marking.symm_apply_apply y.down
+theorem ofSmoothAlmostComplexStructure_marking_symm_apply (y : ULift.{0} S) :
+    (ofSmoothAlmostComplexStructure J hJ).marking.symm y = y.down := by
+  simpa only [ofSmoothAlmostComplexStructure_marking_apply, ULift.up_down] using
+    (ofSmoothAlmostComplexStructure J hJ).marking.symm_apply_apply y.down
 
 /-- The marking pulls the canonical complex structure back to `J`. -/
 @[simp]
-theorem pullbackComplexStructure_ofAlmostComplexStructure :
-    (ofAlmostComplexStructure J hJ).pullbackComplexStructure = J := by
-  rw [pullbackComplexStructure_def, ofAlmostComplexStructure_marking_eq]
+theorem pullbackComplexStructure_ofSmoothAlmostComplexStructure :
+    (ofSmoothAlmostComplexStructure J hJ).pullbackComplexStructure = J := by
+  rw [pullbackComplexStructure_def, ofSmoothAlmostComplexStructure_marking_eq]
   let R := realComplexModel o
   let : ChartedSpace ℂ (ULift.{0} S) := liftedChartedSpace R J
   have : IsManifold 𝓘(ℂ, ℂ) ∞ (ULift.{0} S) := liftedIsManifold R J
-  -- The carrier and charted-space projections of `ofAlmostComplexStructure J hJ` reduce to
+  -- The carrier and charted-space projections of `ofSmoothAlmostComplexStructure J hJ` reduce to
   -- `ULift S` and `liftedChartedSpace R J`, so both arguments of the pullback use that atlas.
   change pullback
     ((liftedDiffeomorph R J).ofRestrictScalarsSelfModel ℂ |>.toRestrictScalarsSelfModel ℝ)
