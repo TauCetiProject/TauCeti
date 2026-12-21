@@ -178,15 +178,11 @@ theorem monotoneOn_of_lowerDini_nonneg {f : ℝ → ℝ} {a b : ℝ}
       filter_upwards [eventually_lt_of_lt_liminf hx', self_mem_nhdsWithin] with y hy hyx
       have hs : (y - x) * slope f x y = f y - f x := sub_smul_slope f x y
       nlinarith [EReal.coe_lt_coe_iff.1 hy, sub_pos.2 (mem_Iio.1 hyx)]
-  -- Let the tilt `ε = δ / (y - x + 1)` tend to `0`.
-  intro x hx y hy hxy
-  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
-  have hyx : 0 < y - x + 1 := by linarith
-  have h : f x + δ / (y - x + 1) * x ≤ f y + δ / (y - x + 1) * y :=
-    htilt (δ / (y - x + 1)) (div_pos hδ hyx) hx hy hxy
-  have hεδ : δ / (y - x + 1) * (y - x) ≤ δ := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ hyx]
-    nlinarith
-  nlinarith
+  -- Let the tilt `ε` tend to `0`.
+  refine monotoneOn_of_frequently_monotoneOn_of_tendsto (l := 𝓝[>] (0 : ℝ))
+    (F := fun ε t ↦ f t + ε * t)
+    (eventually_mem_nhdsWithin.mono fun ε hε ↦ htilt ε hε).frequently fun x _ ↦ ?_
+  simpa using ((tendsto_const_nhds (x := f x)).add
+    ((tendsto_id (x := 𝓝 (0 : ℝ))).mul_const x)).mono_left nhdsWithin_le_nhds
 
 end TauCeti.Real
