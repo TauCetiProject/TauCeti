@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Defs
+public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Function
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Green
 import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.FormalAdjoint
 import TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative.Complexification
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
@@ -50,6 +52,23 @@ cohomology in degree `m` is the quotient `Γ(ℂ ⊗ Λᵐ T*M) ⧸ range d_ℂ`
   `m`-forms (`TauCeti.mem_ker_complexifyLinearMap_codifferentialSection_iff`), so these forms have
   complex dimension the real dimension of the harmonic `m`-forms
   (`TauCeti.finrank_ker_complexifyLinearMap_codifferentialSection_eq_finrank_harmonicForms`).
+
+At both ends the Green operator of the real Hodge theory, read on sections
+(`TauCeti.greenOperatorZeroSection`, `TauCeti.greenOperatorTopSection`), is the group inverse of
+`Δ`, so its complexification `G_ℂ` is the group inverse `Δ_ℂ^#`
+(`TauCeti.groupInverse_complexifyLinearMap_hodgeLaplacianSection_zero`,
+`TauCeti.groupInverse_complexifyLinearMap_hodgeLaplacianSection_top`). The group inverse of the
+elliptic Laplacian of an elliptic complex of order `1` is a classical pseudodifferential operator of
+order `-2`, hence so is `G_ℂ` in degree `0` and in the top degree
+(`complexifyLinearMap_greenOperatorZeroSection_mem_sectionClassicalPseudodifferentialOperators`,
+`complexifyLinearMap_greenOperatorTopSection_mem_sectionClassicalPseudodifferentialOperators`, in
+the namespace `TauCeti`), and the complexified primitive selector `S_ℂ = d*_ℂ G_ℂ` of top forms
+(`TauCeti.primitiveSelectorTopSection`) has order `-1`
+(`complexifyLinearMap_primitiveSelectorTopSection_mem_sectionClassicalPseudodifferentialOperators`,
+in the namespace `TauCeti`). Together with the intermediate degrees, treated in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Green`, the
+complexified Green operator is classical of order `-2` in every degree when `m` and `n` are
+positive.
 
 ## References
 
@@ -404,6 +423,164 @@ theorem finrank_ker_complexifyLinearMap_codifferentialSection_eq_finrank_harmoni
       finrank ℝ (harmonicForms o hkl) :=
   finrank_eq_finrank_of_forall_mem_iff_ofContMDiffSection
     (mem_ker_complexifyLinearMap_codifferentialSection_iff o hkl)
+
+/-! #### The Green operators at the ends -/
+
+/-- The range and the kernel of the complexified Hodge Laplacian on `ℂ ⊗ Λ⁰ T*M` are
+complementary. -/
+theorem isCompl_range_ker_complexifyLinearMap_hodgeLaplacianSection_zero
+    (hkl : 0 + (l + 1) = m) :
+    IsCompl (LinearMap.range (complexifyLinearMap (hodgeLaplacianSection o hkl)))
+      (LinearMap.ker (complexifyLinearMap (hodgeLaplacianSection o hkl))) :=
+  LinearMap.isCompl_range_ker_of_commute
+    (commute_hodgeLaplacianSection_greenOperatorZeroSection o hkl).complexifyLinearMap
+    (by rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp,
+      hodgeLaplacianSection_comp_greenOperatorZeroSection_comp_hodgeLaplacianSection])
+
+/-- **The complexified Green operator of functions is the group inverse of the complexified Hodge
+Laplacian.** On a compact oriented Riemannian manifold of positive dimension `m`, the
+complexification `G_ℂ` of the Green operator of smooth functions
+(`TauCeti.greenOperatorZeroSection`) is the group inverse `Δ_ℂ^#` of the complexified Hodge
+Laplacian on `ℂ ⊗ Λ⁰ T*M`. -/
+theorem groupInverse_complexifyLinearMap_hodgeLaplacianSection_zero (hkl : 0 + (l + 1) = m)
+    (h : IsCompl (LinearMap.range (complexifyLinearMap (hodgeLaplacianSection o hkl)))
+      (LinearMap.ker (complexifyLinearMap (hodgeLaplacianSection o hkl)))) :
+    (complexifyLinearMap (hodgeLaplacianSection o hkl)).groupInverse h =
+      complexifyLinearMap (greenOperatorZeroSection o hkl) := by
+  refine LinearMap.groupInverse_eq_of_commute h
+    (commute_hodgeLaplacianSection_greenOperatorZeroSection o hkl).complexifyLinearMap ?_ ?_ <;>
+  rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp]
+  · rw [hodgeLaplacianSection_comp_greenOperatorZeroSection_comp_hodgeLaplacianSection]
+  · rw [greenOperatorZeroSection_comp_hodgeLaplacianSection_comp_greenOperatorZeroSection]
+
+/-- **The complexified Green operator of functions is pseudodifferential of order `-2`.** On a
+compact oriented Riemannian manifold of positive dimension `m`, the complexification of the Green
+operator of smooth functions is a classical pseudodifferential operator of order `-2` on the
+sections of `ℂ ⊗ Λ⁰ T*M`. -/
+theorem complexifyLinearMap_greenOperatorZeroSection_mem_sectionClassicalPseudodifferentialOperators
+    [NeZero n] (hkl : 0 + (l + 1) = m) :
+    complexifyLinearMap (greenOperatorZeroSection o hkl) ∈
+      sectionClassicalPseudodifferentialOperators (-2) := by
+  have hkl' : 0 + 1 + l = m := by omega
+  rw [← groupInverse_complexifyLinearMap_hodgeLaplacianSection_zero o hkl
+    (isCompl_range_ker_complexifyLinearMap_hodgeLaplacianSection_zero o hkl)]
+  generalize isCompl_range_ker_complexifyLinearMap_hodgeLaplacianSection_zero o hkl = h
+  have hΔ := isSectionClassicalElliptic_zero_add_comp o hkl hkl'
+  have h0 : (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+      Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯) ∈
+      sectionClassicalPseudodifferentialOperators 1 := zero_mem _
+  -- The elliptic theory states the result for `Δ_ℂ` written as `0 ∘ 0 + d*_ℂ d_ℂ`; the
+  -- complementarity `h` mentions `Δ_ℂ`, so it is rewritten along with the goal.
+  have hΔ_eq : complexifyLinearMap (hodgeLaplacianSection o hkl) =
+      (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+          Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯) ∘ₗ 0 +
+        complexifyLinearMap (codifferentialSection o hkl') ∘ₗ
+          complexifyLinearMap (mextDerivSection I₀ M 0) := by
+    rw [LinearMap.zero_comp, zero_add,
+      complexifyLinearMap_hodgeLaplacianSection_zero_add_one_eq_comp o hkl hkl']
+  revert h
+  rw [hΔ_eq]
+  intro h
+  complexified_gram_metrics n M
+  have hG := hΔ.groupInverse_comp_add_comp_mem_sectionClassicalPseudodifferentialOperators
+    hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M 0).isContMDiffRiemannianBundle_rclikeToReal_complexification h0 h0
+    (complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M 0)
+    (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o
+      hkl') (integral_inner_zero_complexifiedGramMetric _ 0)
+    (integral_inner_complexifyLinearMap_mextDerivSection o hkl') h
+  rwa [mul_one] at hG
+
+/-- The range and the kernel of the complexified Hodge Laplacian on `ℂ ⊗ Λᵐ T*M` are
+complementary. -/
+theorem isCompl_range_ker_complexifyLinearMap_hodgeLaplacianSection_top (hkl : k + 1 + 0 = m) :
+    IsCompl (LinearMap.range (complexifyLinearMap (hodgeLaplacianSection o hkl)))
+      (LinearMap.ker (complexifyLinearMap (hodgeLaplacianSection o hkl))) :=
+  LinearMap.isCompl_range_ker_of_commute
+    (commute_hodgeLaplacianSection_greenOperatorTopSection o hkl).complexifyLinearMap
+    (by rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp,
+      hodgeLaplacianSection_comp_greenOperatorTopSection_comp_hodgeLaplacianSection])
+
+/-- **The complexified Green operator of top forms is the group inverse of the complexified Hodge
+Laplacian.** On a compact oriented Riemannian manifold of dimension `m = k + 1`, the
+complexification `G_ℂ` of the Green operator of smooth top forms
+(`TauCeti.greenOperatorTopSection`) is the group inverse `Δ_ℂ^#` of the complexified Hodge
+Laplacian on `ℂ ⊗ Λᵐ T*M`. -/
+theorem groupInverse_complexifyLinearMap_hodgeLaplacianSection_top (hkl : k + 1 + 0 = m)
+    (h : IsCompl (LinearMap.range (complexifyLinearMap (hodgeLaplacianSection o hkl)))
+      (LinearMap.ker (complexifyLinearMap (hodgeLaplacianSection o hkl)))) :
+    (complexifyLinearMap (hodgeLaplacianSection o hkl)).groupInverse h =
+      complexifyLinearMap (greenOperatorTopSection o hkl) := by
+  refine LinearMap.groupInverse_eq_of_commute h
+    (commute_hodgeLaplacianSection_greenOperatorTopSection o hkl).complexifyLinearMap ?_ ?_ <;>
+  rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp]
+  · rw [hodgeLaplacianSection_comp_greenOperatorTopSection_comp_hodgeLaplacianSection]
+  · rw [greenOperatorTopSection_comp_hodgeLaplacianSection_comp_greenOperatorTopSection]
+
+/-- **The complexified Green operator of top forms is pseudodifferential of order `-2`.** On a
+compact oriented Riemannian manifold of dimension `m = k + 1`, the complexification of the Green
+operator of smooth top forms is a classical pseudodifferential operator of order `-2` on the
+sections of `ℂ ⊗ Λᵐ T*M`. -/
+theorem complexifyLinearMap_greenOperatorTopSection_mem_sectionClassicalPseudodifferentialOperators
+    [NeZero n] (hkl : k + 1 + 0 = m) :
+    complexifyLinearMap (greenOperatorTopSection o hkl) ∈
+      sectionClassicalPseudodifferentialOperators (-2) := by
+  rw [← groupInverse_complexifyLinearMap_hodgeLaplacianSection_top o hkl
+    (isCompl_range_ker_complexifyLinearMap_hodgeLaplacianSection_top o hkl)]
+  generalize isCompl_range_ker_complexifyLinearMap_hodgeLaplacianSection_top o hkl = h
+  have hΔ := isSectionClassicalElliptic_comp_add_zero o hkl
+  have h0 : (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+      Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) ∈
+      sectionClassicalPseudodifferentialOperators 1 := zero_mem _
+  -- The elliptic theory states the result for `Δ_ℂ` written as `d_ℂ d*_ℂ + 0 ∘ 0`; the
+  -- complementarity `h` mentions `Δ_ℂ`, so it is rewritten along with the goal.
+  have hΔ_eq : complexifyLinearMap (hodgeLaplacianSection o hkl) =
+      complexifyLinearMap (mextDerivSection I₀ M k) ∘ₗ
+          complexifyLinearMap (codifferentialSection o hkl) +
+        (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+            Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+              fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) ∘ₗ
+          0 := by
+    rw [LinearMap.zero_comp, add_zero,
+      complexifyLinearMap_hodgeLaplacianSection_add_one_zero_eq_comp o hkl]
+  revert h
+  rw [hΔ_eq]
+  intro h
+  complexified_gram_metrics n M
+  have hG := hΔ.groupInverse_comp_add_comp_mem_sectionClassicalPseudodifferentialOperators
+    hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    (complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M k)
+    (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o
+      hkl) h0 h0 (integral_inner_complexifyLinearMap_mextDerivSection o hkl)
+    (integral_inner_zero_complexifiedGramMetric _ (k + 1)) h
+  rwa [mul_one] at hG
+
+/-- **The complexified primitive selector of top forms is pseudodifferential of order `-1`.** On
+a compact oriented Riemannian manifold of dimension `m = k + 1`, the complexification of the
+primitive selector `S = d* ∘ G` from smooth `m`-forms to `k`-forms is a classical
+pseudodifferential operator of order `-1`, from the sections of `ℂ ⊗ Λᵐ T*M` to those of
+`ℂ ⊗ Λᵏ T*M`. -/
+theorem
+  complexifyLinearMap_primitiveSelectorTopSection_mem_sectionClassicalPseudodifferentialOperators
+    [NeZero n] (hkl : k + 1 + 0 = m) :
+    complexifyLinearMap (primitiveSelectorTopSection o hkl) ∈
+      sectionClassicalPseudodifferentialOperators (-1) := by
+  have hS := comp_mem_sectionClassicalPseudodifferentialOperators
+    (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o
+      hkl)
+    (complexifyLinearMap_greenOperatorTopSection_mem_sectionClassicalPseudodifferentialOperators o
+      hkl)
+  rw [← complexifyLinearMap_comp, ← primitiveSelectorTopSection_def] at hS
+  norm_num at hS
+  exact hS
 
 end Ends
 
