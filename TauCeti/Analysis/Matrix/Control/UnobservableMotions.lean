@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Control.Stabilizability
+import TauCeti.Analysis.Complex.PiBall
 import TauCeti.LinearAlgebra.Matrix.Control.DiscreteTime
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.OfReal
@@ -59,9 +60,14 @@ theorem isSchurDetectable_iff_tendsto (A : Matrix n n ℝ) (C : Matrix p n ℝ) 
     have hout (k : ℕ) : (C * A ^ k).map Complex.ofReal *ᵥ v = 0 := by
       rw [← Complex.coe_algebraMap, Matrix.map_mul, Matrix.map_pow]
       exact mem_unobservableSubspace.mp (mem_unobservableSubspace_of_mulVec_eq_smul hA hC) k
-    have hlim := tendsto_map_ofReal_mulVec_of_tendsto_re_im (fun k : ℕ ↦ A ^ k) (v := v)
-      (h _ fun k ↦ by rw [mulVec_mulVec, mulVec_re, hout]; simp [Pi.zero_def])
-      (h _ fun k ↦ by rw [mulVec_mulVec, mulVec_im, hout]; simp [Pi.zero_def])
+    have hlim : Tendsto (fun k : ℕ ↦ (A ^ k).map Complex.ofReal *ᵥ v) atTop (𝓝 0) := by
+      apply Tendsto.pi_nhds_of_re_im
+      · simpa only [mulVec_re, Pi.zero_def, Complex.zero_re] using h (fun j ↦ (v j).re) fun k ↦ by
+          rw [mulVec_mulVec, mulVec_re, hout]
+          simp [Pi.zero_def]
+      · simpa only [mulVec_im, Pi.zero_def, Complex.zero_im] using h (fun j ↦ (v j).im) fun k ↦ by
+          rw [mulVec_mulVec, mulVec_im, hout]
+          simp [Pi.zero_def]
     apply hμ.not_gt
     rw [← tendsto_pow_atTop_nhds_zero_iff_norm_lt_one,
       (isClosedEmbedding_smul_left (𝕜 := ℂ) hv).tendsto_nhds_iff]

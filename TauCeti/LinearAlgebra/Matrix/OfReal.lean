@@ -54,8 +54,6 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
   preserves the identity and commutes with the trace.
 * `Matrix.mulVec_re`, `Matrix.mulVec_im`: a real matrix acts on the real and imaginary parts of a
   complex vector separately.
-* `Matrix.tendsto_map_ofReal_mulVec_of_tendsto_re_im` gives convergence to zero on a complex
-  vector from convergence to zero on its real and imaginary parts.
 * `Matrix.norm_re_map_ofReal_mulVec_le`: for the `L∞` operator norm, a real matrix `A` scales the
   sup norm of the real parts of a complex vector by at most `‖A‖`.
 * `Matrix.im_dotProduct_map_ofReal_mulVec_star`: the imaginary part of `zᵀ X (conj w)` for a real
@@ -214,20 +212,6 @@ theorem mulVec_im [Fintype n] (X : Matrix m n ℝ) (z : n → ℂ) :
     X *ᵥ (fun j ↦ (z j).im) = fun i ↦ ((X.map ((↑) : ℝ → ℂ) *ᵥ z) i).im := by
   ext i
   simp [mulVec, dotProduct, Complex.im_sum]
-
-open Filter Topology in
-/-- If a family of real matrices sends the real and imaginary parts of a complex vector to
-vectors tending to zero, its complexification sends the vector itself to a limit of zero. -/
-theorem tendsto_map_ofReal_mulVec_of_tendsto_re_im {ι : Type*} [Fintype n] {l : Filter ι}
-    (M : ι → Matrix m n ℝ) {v : n → ℂ}
-    (hre : Tendsto (fun i ↦ M i *ᵥ fun j ↦ (v j).re) l (𝓝 0))
-    (him : Tendsto (fun i ↦ M i *ᵥ fun j ↦ (v j).im) l (𝓝 0)) :
-    Tendsto (fun i ↦ (M i).map ((↑) : ℝ → ℂ) *ᵥ v) l (𝓝 0) := by
-  simp only [mulVec_re, mulVec_im] at hre him
-  refine tendsto_pi_nhds.mpr fun j ↦ ?_
-  have h := (tendsto_pi_nhds.mp hre j).ofReal.add
-    ((tendsto_pi_nhds.mp him j).ofReal.mul_const Complex.I)
-  simpa only [Pi.zero_apply, Complex.ofReal_zero, zero_mul, add_zero, Complex.re_add_im] using h
 
 section linftyOp
 
