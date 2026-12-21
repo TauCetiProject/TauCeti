@@ -531,15 +531,9 @@ variable [I.Boundaryless]
 expression of `f` in the preferred extended chart at `x` has zero Fréchet derivative there. No
 regularity of `f` is needed: where `f` is not differentiable, neither derivative is. -/
 theorem mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero :
-    x ∈ criticalPoints I f ↔ fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x) = 0 := by
-  by_cases hf : MDifferentiableAt I 𝓘(ℝ) f x
-  · rw [mem_criticalPoints, TauCeti.mvfderiv_eq_fderiv_comp_extChartAt_symm]
-    -- The two sides differ only in reading the zero map on the tangent space or on `E`.
-    exact Iff.rfl
-  · rw [mem_criticalPoints_iff_mfderiv_eq_zero, mfderiv_zero_of_not_mdifferentiableAt hf,
-      fderiv_zero_of_not_differentiableAt
-        (mt mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm.2 hf)]
-    simp only
+    x ∈ criticalPoints I f ↔ fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x) = 0 :=
+  mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_isInteriorPoint
+    BoundarylessManifold.isInteriorPoint
 
 /-- On a boundaryless `C¹` manifold, a point `y` of the source of the extended chart at `x` is a
 critical point of `f` exactly when the coordinate expression of `f` in that chart has zero Fréchet
@@ -573,8 +567,8 @@ theorem criticalPoints_inter_extChartAt_source_inter_preimage [IsManifold I 1 M]
 theorem isMorseOn_iff_criticalPoints :
     IsMorseOn I f s ↔
       ContMDiffOn I 𝓘(ℝ) ∞ f s ∧
-        ∀ x ∈ s, x ∈ criticalPoints I f → IsManifoldNondegenerateCriticalPoint I f x := by
-  simp only [isMorseOn_iff, mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero]
+        ∀ x ∈ s, x ∈ criticalPoints I f → IsManifoldNondegenerateCriticalPoint I f x :=
+  isMorseOn_iff_criticalPoints_of_subset_interior fun _ _ ↦ BoundarylessManifold.isInteriorPoint
 
 /-- If the only critical points of `f` are a global minimum `x₀` and a point `x₁` with a larger
 value, then `x₀` is the only point at which `f` attains its minimum: any other such point would be
