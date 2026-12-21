@@ -5,24 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
-public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
+public import TauCeti.Topology.Category.BasedTopologicalSpace.HomotopyGroup
 
 /-!
 # Homotopy groups of pointed simplicial sets
 
-The homotopy groups of a pointed simplicial set `X` are the homotopy groups of its geometric
-realization `|X|` at the point of the basepoint vertex. They need no Kan condition on `X`.
-This file packages them as functors on pointed simplicial sets: `π_{n+1}` as a functor to groups
-(`TauCeti.PointedSSet.homotopyGroupFunctor`) and `π_{n+2}` as a functor to commutative groups
-(`TauCeti.PointedSSet.homotopyCommGroupFunctor`).
+The geometric realization `|X|` of a pointed simplicial set `X` is a based space, based at the
+point of the basepoint vertex (`TauCeti.PointedSSet.toBasedTopologicalSpace`). The homotopy groups
+of `X` are the homotopy groups of this based space, so they need no Kan condition on `X`. Composing
+with the homotopy-group functors of based spaces gives them as functors on pointed simplicial sets,
+indexed as in Mathlib by the type `N` of cube directions: `π_N` as a functor to groups
+(`TauCeti.PointedSSet.homotopyGroupFunctor`) and, when `N` has two distinct directions, to
+commutative groups (`TauCeti.PointedSSet.homotopyCommGroupFunctor`).
 
 Weak equivalences of simplicial sets are the maps whose realization is a weak homotopy
-equivalence, so a based map whose underlying map is a weak equivalence induces isomorphisms of
-all these groups. These functors are the levelwise invariants that prolong to the homotopy
-pro-groups of pointed pro-simplicial sets.
+equivalence, so for finite `N` a based map whose underlying map is a weak equivalence induces
+isomorphisms of all these groups. These functors are the levelwise invariants that prolong to the
+homotopy pro-groups of pointed pro-simplicial sets.
 
 ## References
 
@@ -39,7 +40,7 @@ noncomputable section
 open CategoryTheory Opposite HomotopicalAlgebra
 open scoped Simplicial
 
-universe u
+universe u v
 
 namespace TauCeti.PointedSSet
 
@@ -48,87 +49,63 @@ vertex. -/
 def realizationPoint (X : PointedSSet.{u}) : |X.right| :=
   SSet.toTopPoint (X.point (op ⦋0⦌))
 
+/-- The point of the realization is the point of the basepoint vertex. -/
+theorem realizationPoint_def (X : PointedSSet.{u}) :
+    X.realizationPoint = SSet.toTopPoint (X.point (op ⦋0⦌)) := (rfl)
+
 /-- The realization of a based map preserves the points of the basepoints. -/
 @[simp]
 theorem toTop_map_right_realizationPoint {X Y : PointedSSet.{u}} (f : X ⟶ Y) :
     SSet.toTop.map f.right X.realizationPoint = Y.realizationPoint := by
-  rw [realizationPoint, SSet.toTop_map_toTopPoint, app_point, realizationPoint]
+  rw [realizationPoint_def, SSet.toTop_map_toTopPoint, app_point, realizationPoint_def]
 
-/-- The `(n + 1)`-st homotopy group `π_{n+1}(|X|, x)` of a pointed simplicial set, the homotopy
-group of its geometric realization at the point of the basepoint, as a functor to groups. -/
+/-- The geometric realization of a pointed simplicial set, as a based space at the point of the
+basepoint vertex. -/
+-- Exposed so that the homotopy groups of the realization can be read off as the homotopy groups
+-- of `|X.right|` at `X.realizationPoint`.
 @[expose]
-def homotopyGroupFunctor (n : ℕ) : PointedSSet.{u} ⥤ GrpCat.{u} where
-  obj X := GrpCat.of (HomotopyGroup (Fin (n + 1)) |X.right| X.realizationPoint)
-  map f := GrpCat.ofHom (HomotopyGroup.mapHom (SSet.toTop.map f.right).hom
-    (toTop_map_right_realizationPoint f))
-  map_id X := GrpCat.hom_ext <| MonoidHom.ext fun a ↦ by
-    simpa using HomotopyGroup.map_id_apply a
-  map_comp f g := GrpCat.hom_ext <| MonoidHom.ext fun a ↦ by
-    simp [HomotopyGroup.mapHom_apply]
+def toBasedTopologicalSpace : PointedSSet.{u} ⥤ BasedTopologicalSpace.{u} where
+  obj X := ⟨|X.right|, X.realizationPoint⟩
+  map f := ⟨(SSet.toTop.map f.right).hom, toTop_map_right_realizationPoint f⟩
+  map_id X := BasedTopologicalSpace.Hom.ext (by simp)
+  map_comp f g := BasedTopologicalSpace.Hom.ext (by simp)
 
-/-- The group `π_{n+1}` of a pointed simplicial set is the homotopy group of its realization. -/
+/-- The realization of a pointed simplicial set is `|X.right|`, based at `X.realizationPoint`. -/
 @[simp]
-theorem homotopyGroupFunctor_obj (n : ℕ) (X : PointedSSet.{u}) :
-    (homotopyGroupFunctor n).obj X =
-      GrpCat.of (HomotopyGroup (Fin (n + 1)) |X.right| X.realizationPoint) := (rfl)
+theorem toBasedTopologicalSpace_obj (X : PointedSSet.{u}) :
+    toBasedTopologicalSpace.obj X = ⟨|X.right|, X.realizationPoint⟩ := (rfl)
 
-/-- A based map acts on `π_{n+1}` by the map its realization induces on homotopy groups. -/
+/-- The realization of a based map is the realization of its underlying map. -/
 @[simp]
-theorem homotopyGroupFunctor_map_hom_apply (n : ℕ) {X Y : PointedSSet.{u}} (f : X ⟶ Y)
-    (a : HomotopyGroup (Fin (n + 1)) |X.right| X.realizationPoint) :
-    ((homotopyGroupFunctor n).map f).hom a =
-      HomotopyGroup.map (SSet.toTop.map f.right).hom (toTop_map_right_realizationPoint f) a :=
-  (rfl)
+theorem toBasedTopologicalSpace_map_toContinuousMap {X Y : PointedSSet.{u}} (f : X ⟶ Y) :
+    (toBasedTopologicalSpace.map f).toContinuousMap = (SSet.toTop.map f.right).hom := (rfl)
 
-/-- The `(n + 2)`-nd homotopy group `π_{n+2}(|X|, x)` of a pointed simplicial set, as a functor to
-commutative groups. -/
-@[expose]
-def homotopyCommGroupFunctor (n : ℕ) : PointedSSet.{u} ⥤ CommGrpCat.{u} where
-  obj X := CommGrpCat.of (HomotopyGroup (Fin (n + 2)) |X.right| X.realizationPoint)
-  map f := CommGrpCat.ofHom (HomotopyGroup.mapHom (SSet.toTop.map f.right).hom
-    (toTop_map_right_realizationPoint f))
-  map_id X := CommGrpCat.hom_ext <| MonoidHom.ext fun a ↦ by
-    simpa using HomotopyGroup.map_id_apply a
-  map_comp f g := CommGrpCat.hom_ext <| MonoidHom.ext fun a ↦ by
-    simp [HomotopyGroup.mapHom_apply]
+variable (N : Type v) [DecidableEq N]
 
-/-- The commutative group `π_{n+2}` of a pointed simplicial set is the homotopy group of its
-realization. -/
-@[simp]
-theorem homotopyCommGroupFunctor_obj (n : ℕ) (X : PointedSSet.{u}) :
-    (homotopyCommGroupFunctor n).obj X =
-      CommGrpCat.of (HomotopyGroup (Fin (n + 2)) |X.right| X.realizationPoint) := (rfl)
+/-- The homotopy group `π_N(|X|, x)` of a pointed simplicial set, the homotopy group of its
+geometric realization at the point of the basepoint, as a functor to groups. -/
+abbrev homotopyGroupFunctor [Nonempty N] : PointedSSet.{u} ⥤ GrpCat.{max u v} :=
+  toBasedTopologicalSpace ⋙ BasedTopologicalSpace.homotopyGroupFunctor N
 
-/-- A based map acts on `π_{n+2}` by the map its realization induces on homotopy groups. -/
-@[simp]
-theorem homotopyCommGroupFunctor_map_hom_apply (n : ℕ) {X Y : PointedSSet.{u}} (f : X ⟶ Y)
-    (a : HomotopyGroup (Fin (n + 2)) |X.right| X.realizationPoint) :
-    ((homotopyCommGroupFunctor n).map f).hom a =
-      HomotopyGroup.map (SSet.toTop.map f.right).hom (toTop_map_right_realizationPoint f) a :=
-  (rfl)
+/-- The homotopy group `π_N(|X|, x)` of a pointed simplicial set, as a functor to commutative
+groups when `N` has two distinct directions. -/
+abbrev homotopyCommGroupFunctor [Nontrivial N] : PointedSSet.{u} ⥤ CommGrpCat.{max u v} :=
+  toBasedTopologicalSpace ⋙ BasedTopologicalSpace.homotopyCommGroupFunctor N
 
 open SSet.modelCategoryQuillen
 
-/-- A based map whose realization is a weak homotopy equivalence induces bijections of the
-homotopy groups of the realizations at the basepoints, in every degree. -/
-theorem bijective_homotopyGroup_map_of_weakEquivalence (N : Type*) [Finite N]
+/-- **Weak equivalences induce isomorphisms on `π_N`.** -/
+instance isIso_homotopyGroupFunctor_map_of_weakEquivalence [Finite N] [Nonempty N]
     {X Y : PointedSSet.{u}} (f : X ⟶ Y) [WeakEquivalence f.right] :
-    Function.Bijective (HomotopyGroup.map (N := N) (SSet.toTop.map f.right).hom
-      (toTop_map_right_realizationPoint f)) :=
-  (HomotopyGroup.bijective_map_congr rfl rfl _).1
-    (((SSet.modelCategoryQuillen.weakEquivalence_iff f.right).1 ‹_›).map_bijective N
-      X.realizationPoint)
+    IsIso ((homotopyGroupFunctor N).map f) :=
+  BasedTopologicalSpace.isIso_homotopyGroupFunctor_map_of_isWeakHomotopyEquivalence _
+    ((SSet.modelCategoryQuillen.weakEquivalence_iff f.right).1 ‹_›)
 
-/-- **Weak equivalences induce isomorphisms on `π_{n+1}`.** -/
-instance isIso_homotopyGroupFunctor_map_of_weakEquivalence (n : ℕ) {X Y : PointedSSet.{u}}
-    (f : X ⟶ Y) [WeakEquivalence f.right] : IsIso ((homotopyGroupFunctor n).map f) :=
-  (ConcreteCategory.isIso_iff_bijective _).2
-    (bijective_homotopyGroup_map_of_weakEquivalence (Fin (n + 1)) f)
-
-/-- **Weak equivalences induce isomorphisms on `π_{n+2}`.** -/
-instance isIso_homotopyCommGroupFunctor_map_of_weakEquivalence (n : ℕ) {X Y : PointedSSet.{u}}
-    (f : X ⟶ Y) [WeakEquivalence f.right] : IsIso ((homotopyCommGroupFunctor n).map f) :=
-  (ConcreteCategory.isIso_iff_bijective _).2
-    (bijective_homotopyGroup_map_of_weakEquivalence (Fin (n + 2)) f)
+/-- **Weak equivalences induce isomorphisms on the commutative groups `π_N`.** -/
+instance isIso_homotopyCommGroupFunctor_map_of_weakEquivalence [Finite N] [Nontrivial N]
+    {X Y : PointedSSet.{u}} (f : X ⟶ Y) [WeakEquivalence f.right] :
+    IsIso ((homotopyCommGroupFunctor N).map f) :=
+  BasedTopologicalSpace.isIso_homotopyCommGroupFunctor_map_of_isWeakHomotopyEquivalence _
+    ((SSet.modelCategoryQuillen.weakEquivalence_iff f.right).1 ‹_›)
 
 end TauCeti.PointedSSet
