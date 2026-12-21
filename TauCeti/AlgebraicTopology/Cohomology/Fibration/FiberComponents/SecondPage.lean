@@ -163,23 +163,6 @@ theorem serreFiberEvaluationFirstPageXIso_inv_comp_d (n : ℕ) (st st' : ℤ × 
 
 /-! ### The second page -/
 
-/-- **The fibre-evaluation image of a cellular cocycle is a cycle of the first page.** A cellular
-cocycle of `C` with values in `H⁰(F)`, sent to `E₁^{n,0}` through the fibre-evaluation map, is
-killed by the first differential. -/
-@[reassoc]
-lemma iCycles_comp_serreFiberEvaluationFirstPageXIso_inv_comp_d (n : ℕ) (st : ℤ × ℤ)
-    (hs : st.1 = n) (ht : st.2 = 0) :
-    (directCellularCochainComplex C (serreFiberCohomologyLocalSystemOn C R hp M 0)).iCycles n ≫
-        eqToHom (directCellularCochainComplex_X C _ n) ≫
-        (serreFiberEvaluationFirstPageXIso C hp M n st hs ht).inv ≫
-        ((serreCohomologySpectralSequence C p R R M).page 1).d st (st.1 + 1, st.2) = 0 := by
-  have h := (directCellularCochainComplex C
-    (serreFiberCohomologyLocalSystemOn C R hp M 0)).iCycles_d n (n + 1)
-  rw [directCellularCochainComplex_d, ← Category.assoc, ← Category.assoc] at h
-  rw [serreFiberEvaluationFirstPageXIso_inv_comp_d C hp M n st (st.1 + 1, st.2) hs ht
-    (by dsimp only; lia) ht, ← Category.assoc, ← Category.assoc,
-    (cancel_mono (eqToHom _)).1 (h.trans zero_comp.symm), zero_comp]
-
 /-- The identification of the term of degree `n` of the cellular cochain complex of `C` with values
 in `H⁰(F)` with `E₁^{n,0}`. -/
 private def rowXIso (n : ℕ) (st : ℤ × ℤ) (hs : st.1 = n) (ht : st.2 = 0) :
@@ -264,6 +247,19 @@ private instance (n : ℕ) (st : ℤ × ℤ) (hs : st.1 = n) (ht : st.2 = 0) :
 private instance (n : ℕ) (st : ℤ × ℤ) (hs : st.1 = n) (ht : st.2 = 0) :
     Mono (shortComplexHom C hp M n st hs ht).τ₃ :=
   inferInstanceAs (Mono (Iso.hom _))
+
+/-- **The fibre-evaluation image of a cellular cocycle is a cycle of the first page.** A cellular
+cocycle of `C` with values in `H⁰(F)`, sent to `E₁^{n,0}` through the fibre-evaluation map, is
+killed by the first differential. -/
+@[reassoc]
+lemma iCycles_comp_serreFiberEvaluationFirstPageXIso_inv_comp_d (n : ℕ) (st : ℤ × ℤ)
+    (hs : st.1 = n) (ht : st.2 = 0) :
+    (directCellularCochainComplex C (serreFiberCohomologyLocalSystemOn C R hp M 0)).iCycles n ≫
+        eqToHom (directCellularCochainComplex_X C _ n) ≫
+        (serreFiberEvaluationFirstPageXIso C hp M n st hs ht).inv ≫
+        ((serreCohomologySpectralSequence C p R R M).page 1).d st (st.1 + 1, st.2) = 0 := by
+  simpa [shortComplexHom, rowXIso] using
+    HomologicalComplex.iCycles_comp_τ₂_comp_d _ _ (shortComplexHom C hp M n st hs ht)
 
 /-- **The row `t = 0` of the second page is cellular cohomology with values in `H⁰(F)`.** For a
 Serre fibration `p` over a relative CW complex `C`, the object `E₂^{n,0}` of the second page of the
