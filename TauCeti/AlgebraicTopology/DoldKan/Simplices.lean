@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Basic
 public import TauCeti.Algebra.Homology.Embedding.TruncLE
 public import TauCeti.AlgebraicTopology.DoldKan.Normalized
-public import TauCeti.AlgebraicTopology.DoldKan.SimplexChainMap.Basic
+public import TauCeti.AlgebraicTopology.DoldKan.SimplexChainMap.Functor
 import Mathlib.CategoryTheory.Adjunction.Whiskering
 import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
@@ -98,6 +98,31 @@ lemma homΓObjEquiv_naturality (R : C) (L : ChainComplex C ℕ) {m n : ℕ} (θ 
   refine (congrArg (fun y ↦ (normalizedMooreComplexHomEquiv _ L y).val)
       (Adjunction.homEquiv_naturality_left_symm _ _ _)).trans ?_
   exact normalizedMooreComplexHomEquiv_naturality _ _
+
+/-- The comparison with chain maps out of the normalized simplex is natural in the coefficient
+chain complex. -/
+lemma homΓObjEquiv_postcomp (R : C) {L M : ChainComplex C ℕ} (f : L ⟶ M) (n : ℕ)
+    (x : R ⟶ (Idempotents.DoldKan.Γ.obj L) _⦋n⦌) :
+    (homΓObjEquiv R M n (x ≫ (Idempotents.DoldKan.Γ.map f).app _)).val =
+      (homΓObjEquiv R L n x).val ≫ f := by
+  have h : (SSet.yonedaEquiv (X := Idempotents.DoldKan.Γ.obj M ⋙ coyoneda.obj (op R))).symm
+      (x ≫ (Idempotents.DoldKan.Γ.map f).app _) =
+        SSet.yonedaEquiv.symm x ≫ Functor.whiskerRight (Idempotents.DoldKan.Γ.map f)
+          (coyoneda.obj (op R)) :=
+    (SSet.yonedaEquiv_symm_comp (X := Idempotents.DoldKan.Γ.obj L ⋙ coyoneda.obj (op R))
+      (Y := Idempotents.DoldKan.Γ.obj M ⋙ coyoneda.obj (op R)) x
+      (Functor.whiskerRight (Idempotents.DoldKan.Γ.map f) (coyoneda.obj (op R)))).symm
+  refine (congrArg (fun y ↦ (normalizedMooreComplexHomEquiv _ M
+    ((equivalence.toAdjunction.homEquiv _ M).symm
+      ((((sigmaConstAdj R).whiskerRight SimplexCategoryᵒᵖ).homEquiv _ _).symm y))).val) h).trans ?_
+  refine (congrArg (fun y ↦ (normalizedMooreComplexHomEquiv _ M
+    ((equivalence.toAdjunction.homEquiv _ M).symm y)).val)
+      (Adjunction.homEquiv_naturality_right_symm _ _ _)).trans ?_
+  refine (congrArg (fun y ↦ (normalizedMooreComplexHomEquiv _ M y).val)
+      (Adjunction.homEquiv_naturality_right_symm _ _ _)).trans ?_
+  exact (normalizedMooreComplexHomEquiv_apply_coe _ _ _).trans
+    ((Category.assoc _ _ _).symm.trans
+      (congrArg (· ≫ f) (normalizedMooreComplexHomEquiv_apply_coe _ _ _).symm))
 
 end CategoryTheory.Abelian.DoldKan
 
@@ -425,6 +450,25 @@ lemma chainComplexHomEquiv_map (g : K.SimplexChainMap n) {m : ℕ} (θ : ⦋m⦌
     -- The vertices of the image of `α` under `Δ[m] ⟶ Δ[n]` are the images under `θ`.
     rfl
 
+/-- Postcomposition by a cochain map corresponds to postcomposition by the morphism of
+good truncations in the normalized-chain description. -/
+lemma chainComplexHomEquiv_postcomp {L : CochainComplex (ModuleCat.{u} R) ℤ}
+    (g : K.SimplexChainMap n) (f : K ⟶ L) :
+    (chainComplexHomEquiv (g.postcomp f)).val =
+      (chainComplexHomEquiv g).val ≫ truncLE'Map f embeddingDownNat := by
+  apply coeff_injective
+  intro m α
+  have h : coeff ((chainComplexHomEquiv g).val ≫ truncLE'Map f embeddingDownNat) m α =
+      (f.f (-(m : ℤ))).hom (coeff (chainComplexHomEquiv g).val m α) := by
+    simp only [coeff, comp_f, Category.assoc, truncLE'Map_f_truncLE'ToX,
+      ModuleCat.hom_comp, LinearMap.comp_apply]
+  rw [h]
+  -- The forward equivalence is defined by the normalized chain map of the simplex.
+  change coeff (g.postcomp f).toChainComplexHom m α =
+    (f.f (-(m : ℤ))).hom (coeff g.toChainComplexHom m α)
+  rw [coeff_toChainComplexHom, coeff_toChainComplexHom, simplexVal, simplexVal,
+    ← postcomp_map, postcomp_val]
+
 end SimplexChainMap
 
 /-! ### The simplicial set of simplex chain maps -/
@@ -460,6 +504,24 @@ lemma simplexChainMapEquiv_map (g : K.SimplexChainMap n) {m : ℕ} (θ : ⦋m⦌
     refine Subtype.ext ?_
     rw [CategoryTheory.Abelian.DoldKan.homΓObjEquiv_naturality, Equiv.apply_symm_apply]
     exact SimplexChainMap.chainComplexHomEquiv_map g θ
+  rw [simplexChainMapEquiv_apply, simplexChainMapEquiv_apply, h, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
+
+/-- The simplexwise Dold–Kan comparison is natural in the coefficient cochain complex. -/
+lemma simplexChainMapEquiv_postcomp {L : CochainComplex (ModuleCat.{u} R) ℤ}
+    (g : K.SimplexChainMap n) (f : K ⟶ L) :
+    L.simplexChainMapEquiv n (g.postcomp f) =
+      ((Idempotents.DoldKan.Γ.map (truncLE'Map f embeddingDownNat)).app _).hom
+        (K.simplexChainMapEquiv n g) := by
+  have h : (CategoryTheory.Abelian.DoldKan.homΓObjEquiv _ _ n).symm
+      (SimplexChainMap.chainComplexHomEquiv (g.postcomp f)) =
+      (CategoryTheory.Abelian.DoldKan.homΓObjEquiv _ _ n).symm
+        (SimplexChainMap.chainComplexHomEquiv g) ≫
+          (Idempotents.DoldKan.Γ.map (truncLE'Map f embeddingDownNat)).app _ := by
+    rw [Equiv.symm_apply_eq]
+    refine Subtype.ext ?_
+    rw [CategoryTheory.Abelian.DoldKan.homΓObjEquiv_postcomp, Equiv.apply_symm_apply]
+    exact SimplexChainMap.chainComplexHomEquiv_postcomp g f
   rw [simplexChainMapEquiv_apply, simplexChainMapEquiv_apply, h, ModuleCat.hom_comp,
     LinearMap.comp_apply]
 

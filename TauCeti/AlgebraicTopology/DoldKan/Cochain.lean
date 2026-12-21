@@ -65,6 +65,18 @@ theorem cochainToSSet_map {K L : CochainComplex (ModuleCat.{u} R) ℤ} (f : K �
         (forget (ModuleCat.{u} R))) :=
   (rfl)
 
+/-- Under the object identifications of the connective Dold–Kan functor, its map is the map
+on the underlying simplicial sets of the two Dold–Kan modules. -/
+theorem cochainToSSet_map_comp_eqToHom {K L : CochainComplex (ModuleCat.{u} R) ℤ} (f : K ⟶ L) :
+    (cochainToSSet R).map f ≫ eqToHom (cochainToSSet_obj R L) =
+      eqToHom (cochainToSSet_obj R K) ≫ Functor.whiskerRight
+        (Idempotents.DoldKan.Γ.map
+          ((ComplexShape.embeddingDownNat.truncLE'Functor (ModuleCat.{u} R)).map f))
+        (forget (ModuleCat.{u} R)) := by
+  -- The object identifications are reflexive in the defining module of the functor.
+  change (cochainToSSet R).map f ≫ 𝟙 _ = 𝟙 _ ≫ _
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
+
 /-- The functor to simplicial sets uses the Alexander–Whitney lax monoidal structure
 on Dold–Kan and the lax monoidal good truncation. -/
 instance cochainToSSetLaxMonoidal : (cochainToSSet R).LaxMonoidal :=

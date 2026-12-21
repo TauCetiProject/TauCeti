@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGNerve.Basic
+public import TauCeti.CategoryTheory.DG.Transport
 public import TauCeti.AlgebraicTopology.DoldKan.Cochain
 public import TauCeti.AlgebraicTopology.DoldKan.Simplices
 public import TauCeti.AlgebraicTopology.Quasicategory.RightMappingSpace
@@ -65,50 +66,9 @@ variable {R : Type v} [CommRing R] {C : Type u} [DGCategory R C]
 
 /-! ### Transport of homogeneous morphisms -/
 
-/-- Transport of a homogeneous morphism along equalities of its source, target and degree. -/
-private noncomputable def dgCast {X X' Y Y' : C} {d d' : ℤ} (hX : X = X') (hY : Y = Y')
-    (hd : d = d') : DGHom R d X Y →ₗ[R] DGHom R d' X' Y' := by
-  subst hX hY hd
-  exact LinearMap.id
-
-private theorem dgCast_eq_iff_heq {X X' Y Y' : C} {d d' : ℤ} (hX : X = X') (hY : Y = Y')
-    (hd : d = d') (f : DGHom R d X Y) (g : DGHom R d' X' Y') :
-    dgCast hX hY hd f = g ↔ f ≍ g := by
-  subst hX hY hd
-  exact heq_iff_eq.symm
-
-private theorem dgCast_heq {X X' Y Y' : C} {d d' : ℤ} (hX : X = X') (hY : Y = Y') (hd : d = d')
-    (f : DGHom R d X Y) : dgCast hX hY hd f ≍ f :=
-  ((dgCast_eq_iff_heq hX hY hd f _).1 rfl).symm
-
-private theorem dgCast_dgCast {X X' X'' Y Y' Y'' : C} {d d' d'' : ℤ} (hX : X = X')
-    (hY : Y = Y') (hd : d = d') (hX' : X' = X'') (hY' : Y' = Y'') (hd' : d' = d'')
-    (f : DGHom R d X Y) :
-    dgCast hX' hY' hd' (dgCast hX hY hd f) =
-      dgCast (hX.trans hX') (hY.trans hY') (hd.trans hd') f := by
-  subst hX hY hd hX' hY' hd'
-  rfl
-
-private theorem dgCast_units_smul {X X' Y Y' : C} {d d' : ℤ} (hX : X = X') (hY : Y = Y')
-    (hd : d = d') (u : ℤˣ) (f : DGHom R d X Y) :
-    dgCast hX hY hd (u • f) = u • dgCast hX hY hd f := by
-  subst hX hY hd
-  rfl
-
 private theorem dgDifferential_units_smul {X Y : C} {d : ℤ} (u : ℤˣ) (f : DGHom R d X Y) :
     dgDifferential R d (u • f) = u • dgDifferential R d f := by
   rw [Units.smul_def, Units.smul_def, map_zsmul]
-
-private theorem dgDifferential_dgCast {X X' Y Y' : C} {d : ℤ} (hX : X = X') (hY : Y = Y')
-    (f : DGHom R d X Y) :
-    dgDifferential R d (dgCast hX hY rfl f) = dgCast hX hY rfl (dgDifferential R d f) := by
-  subst hX hY
-  rfl
-
-private theorem dgCast_injective {X X' Y Y' : C} {d d' : ℤ} (hX : X = X') (hY : Y = Y')
-    (hd : d = d') : Function.Injective (dgCast (R := R) hX hY hd) := by
-  subst hX hY hd
-  exact fun _ _ h ↦ h
 
 private theorem dgId_heq {X X' : C} (h : X = X') : dgId R X ≍ dgId R X' := by
   subst h
@@ -141,7 +101,7 @@ private theorem dgCast_dgComp_of_heq_dgId {A B Z X Z' : C} {p q r r' : ℤ}
     dgCast hA hZ hr (dgComp R a g e) = dgCast hB hZ hq g := by
   subst hA hB hZ hp hr hq
   obtain rfl := eq_of_heq ha
-  exact (dgId_dgComp R g)
+  simpa only [dgCast_rfl] using dgId_dgComp R g
 
 /-! ### Last-column coherences -/
 
@@ -285,7 +245,7 @@ private theorem dgCast_boundary_term (f : Coherences R obj) (hf : IsConstInit f 
       Fin.castSuccEmb := by
     rw [filter_map]
     simp [Function.comp_def]
-  rw [dgCast_units_smul, map_sub, hle, lastCol_eq hX hY f ((erase_subset _ _).trans hS)
+  rw [map_zsmul_unit, map_sub, hle, lastCol_eq hX hY f ((erase_subset _ _).trans hS)
     (by rw [map_erase]; rfl) _ _ _ rfl]
   congr 2
   by_cases hmin : {s ∈ S | s < t} = ∅
@@ -586,14 +546,13 @@ private theorem dgCast_psiCoh_castSucc_last (g : (dgHomComplex R X Y).SimplexCha
     dgCast (psiObj_castSucc i) psiObj_last rfl
         (psiCoh g i.castSucc (Fin.last (n + 1)) (S.map Fin.castSuccEmb) d hij hS hd) =
       twist #S • g.val (insert i S) d := by
-  rw [psiCoh, dite_eq_left rfl, dite_eq_right (Fin.castSucc_ne_last i), dgCast_units_smul,
+  rw [psiCoh, dite_eq_left rfl, dite_eq_right (Fin.castSucc_ne_last i), map_zsmul_unit,
     dgCast_dgCast, card_map]
   have hpre : (insert i.castSucc (S.map Fin.castSuccEmb)).preimage Fin.castSucc
       (Fin.castSucc_injective _).injOn = insert i S := by
     rw [← Fin.castSuccEmb_apply, ← map_insert]
     exact preimage_map Fin.castSuccEmb _
-  rw [hpre]
-  rfl
+  rw [hpre, dgCast_rfl]
 
 private theorem isConstInit_psiCoh (g : (dgHomComplex R X Y).SimplexChainMap n) :
     IsConstInit (psiCoh g) X :=
