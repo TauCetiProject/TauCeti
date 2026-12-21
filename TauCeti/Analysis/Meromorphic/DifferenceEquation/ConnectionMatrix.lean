@@ -31,7 +31,8 @@ The module proves existence of annulus-normalized endpoint data, the freedom `Y�
 giving `P ↦ DInfty⁻¹ P D₀`, endpoint conjugation, shearing at `0` and `∞`, comparison of two
 choices of endpoint data, compatibility with block direct sums, Kronecker products, and inverse
 transpose. It also proves that the constant pair `1, 3` at `q = 1/2` has the same connection matrix
-but admits no rational gauge equivalence, using `RatFunc.exists_rescale_mul_eq_mul_iff_mem_zpowers`.
+but admits no rational gauge equivalence, using
+`TauCeti.RatFunc.exists_rescale_mul_eq_mul_iff_mem_zpowers`.
 
 ## References
 
@@ -492,7 +493,8 @@ def shearZero : BirkhoffEndpointData q A where
   C₀ := GeneralLinearGroup.scalar n q * d.C₀
   F₀ := d.F₀ * GeneralLinearGroup.scalar n
     (Units.mk0 (restrictRatFuncPlane RatFunc.X) restrictRatFuncPlane_X_ne_zero)⁻¹
-  hF₀ := shear_gauge_by_scalar_inv (rescalePlane q).toAlgHom.toRingHom
+  hF₀ := map_mul_scalar_inv_mul_map_algebraMap_scalar_mul_eq_mul
+    (rescalePlane q).toAlgHom.toRingHom
     (c := Units.mk0 (restrictRatFuncPlane RatFunc.X) restrictRatFuncPlane_X_ne_zero)
     (by simpa only [Units.val_mk0, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
       AlgEquiv.coe_toAlgHom, RatFunc.rescale_X, map_mul, ← _root_.RatFunc.algebraMap_eq_C,
@@ -526,7 +528,8 @@ def shearInfty : BirkhoffEndpointData q A where
   CInfty := GeneralLinearGroup.scalar n q * d.CInfty
   FInfty := d.FInfty * GeneralLinearGroup.scalar n
     (Units.mk0 (restrictRatFuncComplZero RatFunc.X) restrictRatFuncComplZero_X_ne_zero)⁻¹
-  hFInfty := shear_gauge_by_scalar_inv (rescaleComplZero q).toAlgHom.toRingHom
+  hFInfty := map_mul_scalar_inv_mul_map_algebraMap_scalar_mul_eq_mul
+    (rescaleComplZero q).toAlgHom.toRingHom
     (c := Units.mk0 (restrictRatFuncComplZero RatFunc.X) restrictRatFuncComplZero_X_ne_zero)
     (by simpa only [Units.val_mk0, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
       AlgEquiv.coe_toAlgHom, RatFunc.rescale_X, map_mul, ← _root_.RatFunc.algebraMap_eq_C,
@@ -934,7 +937,7 @@ theorem connectionMatrix_ofConstant_one_eq_three_and_not_exists_gauge_half :
   have hd := congrArg GeneralLinearGroup.det hB
   simp only [map_mul, GeneralLinearGroup.map_det] at hd
   have hc : c₃.det * c₁.det⁻¹ ∈ Subgroup.zpowers q :=
-    (RatFunc.exists_rescale_mul_eq_mul_iff_mem_zpowers q c₁.det c₃.det).mp
+    (TauCeti.RatFunc.exists_rescale_mul_eq_mul_iff_mem_zpowers q c₁.det c₃.det).mp
       ⟨B.det, by
         simpa only [Units.val_mul, Units.coe_map, ← RingHom.toMonoidHom_eq_coe,
           RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]

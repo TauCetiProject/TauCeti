@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
-import TauCeti.LinearAlgebra.Eigenspace.Smul
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
@@ -63,22 +63,6 @@ namespace Matrix.GeneralLinearGroup
 
 variable {K : Type*} [Field K] {n m : Type*} [Fintype n] [DecidableEq n]
   [Fintype m] [DecidableEq m]
-
-/-- Multiplication by a scalar matrix scales the associated linear endomorphism. -/
-theorem mulVecLin_scalar_mul {R : Type*} [CommRing R] (c : Rˣ) (C : GL n R) :
-    ((scalar n c * C : GL n R) : Matrix n n R).mulVecLin =
-      (c : R) • (C : Matrix n n R).mulVecLin := by
-  ext x i
-  simp
-
-open Module.End in
-/-- After multiplication by a unit scalar, the maximal generalized eigenspace at `μ` is the
-original maximal generalized eigenspace at `μ / c`. -/
-theorem maxGenEigenspace_scalar_mul (c : Kˣ) (C : GL n K) (μ : K) :
-    maxGenEigenspace ((scalar n c * C : GL n K) : Matrix n n K).mulVecLin μ =
-      maxGenEigenspace (C : Matrix n n K).mulVecLin (μ / (c : K)) := by
-  simp only [mulVecLin_scalar_mul, maxGenEigenspace,
-    Module.End.genEigenspace_smul_eq_div _ c.ne_zero]
 
 variable [PerfectField K]
 

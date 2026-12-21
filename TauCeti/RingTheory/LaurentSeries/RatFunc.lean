@@ -53,8 +53,8 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
   with applying `LaurentSeries.expand K N` to `r`.
 * `TauCeti.LaurentSeries.rescale_algebraMap_ratFunc`: Laurent expansion commutes with rescaling.
 * `RatFunc.rescale_eq_self_iff_mem_range_C`: an infinite-order shift fixes exactly the constants.
-* `RatFunc.exists_rescale_mul_eq_mul_iff_mem_zpowers` characterizes rational gauge equivalence of
-  constant rank-one systems `c` and `c'` by `c' c⁻¹ ∈ q^ℤ`.
+* `TauCeti.RatFunc.exists_rescale_mul_eq_mul_iff_mem_zpowers` characterizes
+  rational gauge equivalence of constant rank-one systems `c` and `c'` by `c' c⁻¹ ∈ q^ℤ`.
 * `TauCeti.LaurentSeries.isAlgebraic_powerSeriesPart`: `g.powerSeriesPart` is algebraic over `K(X)`
   whenever `g` is.
 -/
@@ -254,16 +254,22 @@ theorem rescale_eq_self_iff_mem_range_C {q : Kˣ} (hq : ¬ IsOfFinOrder q) (f : 
   · rintro ⟨c, rfl⟩
     simp
 
+end RatFunc
+
+namespace TauCeti.RatFunc
+
+variable {K : Type*} [Field K]
+
 /-- Two rank-one constant rational `q`-difference systems `c, c' ∈ Kˣ` are rationally gauge
 equivalent if and only if `c' c⁻¹ ∈ q^ℤ`. -/
 theorem exists_rescale_mul_eq_mul_iff_mem_zpowers (q c c' : Kˣ) :
-    (∃ g : (RatFunc K)ˣ, TauCeti.RatFunc.rescale q g.val * algebraMap K (RatFunc K) (c : K) =
+    (∃ g : (RatFunc K)ˣ, rescale q g.val * algebraMap K (RatFunc K) (c : K) =
         algebraMap K (RatFunc K) (c' : K) * g.val) ↔
       c' * c⁻¹ ∈ Subgroup.zpowers q := by
   constructor
   · rintro ⟨g, hg⟩
     have hc0 : algebraMap K (RatFunc K) (c : K) ≠ 0 := (map_ne_zero _).mpr c.ne_zero
-    have hgr : TauCeti.RatFunc.rescale q g.val =
+    have hgr : rescale q g.val =
         algebraMap K (RatFunc K) ((c' * c⁻¹ : Kˣ) : K) * g.val := by
       rw [Units.val_mul, Units.val_inv_eq_inv_val, map_mul, map_inv₀]
       field_simp [hc0]; linear_combination hg
@@ -282,8 +288,8 @@ theorem exists_rescale_mul_eq_mul_iff_mem_zpowers (q c c' : Kˣ) :
         congrArg Units.val hm
     have hmapped := congrArg (algebraMap K (RatFunc K)) hm'
     simp only [map_zpow₀, map_mul, map_inv₀] at hmapped
-    simp only [Units.val_mk0, map_zpow₀, TauCeti.RatFunc.rescale_X, mul_zpow,
+    simp only [Units.val_mk0, map_zpow₀, rescale_X, mul_zpow,
       ← _root_.RatFunc.algebraMap_eq_C, hmapped]
     field_simp [(map_ne_zero (algebraMap K (RatFunc K))).mpr c.ne_zero]
 
-end RatFunc
+end TauCeti.RatFunc

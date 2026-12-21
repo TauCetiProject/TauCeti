@@ -409,7 +409,8 @@ theorem scalar_map_inv_mul_scalar_mul_eq_mul_scalar_inv {K R n : Type*} [CommRin
 
 /-- If `σ c = q c` for a unit scalar `c`, right multiplication of the gauge by `c⁻¹` changes the
 constant matrix from `C` to `q C`. -/
-theorem shear_gauge_by_scalar_inv {K R n : Type*} [CommRing K] [CommRing R] [Algebra K R]
+theorem map_mul_scalar_inv_mul_map_algebraMap_scalar_mul_eq_mul
+    {K R n : Type*} [CommRing K] [CommRing R] [Algebra K R]
     [Fintype n] [DecidableEq n] (σ : R →+* R) {q : Kˣ} {c : Rˣ}
     (hq : σ c = algebraMap K R (q : K) * (c : R)) {F A : GL n R} {C : GL n K}
     (hF : map σ F * map (algebraMap K R) C = A * F) :
