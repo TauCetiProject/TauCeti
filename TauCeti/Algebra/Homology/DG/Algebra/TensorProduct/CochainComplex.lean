@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Homology.DG.Algebra.ULift
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.GradedObject
 public import TauCeti.Algebra.Homology.ModuleCat.Tensor
 public import TauCeti.Algebra.Homology.Bifunctor.Homotopy
-public import TauCeti.Algebra.TensorProduct.ULift
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Cochain comparison for the signed DG tensor product
@@ -226,6 +226,34 @@ theorem rawTensorIso_natural {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB
     degreeIso_hom_tmul, dgTensorMap_tmul]
   -- Both sides now coerce the same graded pure tensor.
 
+section TensorLower
+universe uS uM uN uLift
+variable {S : Type uS} {M : Type uM} {N : Type uN}
+  [CommSemiring S] [AddCommMonoid M] [AddCommMonoid N] [Module S M] [Module S N]
+
+/-- Mathlib's `ULift` tensor comparison, lowered and viewed over the lifted scalar ring. -/
+private noncomputable def tensorULiftLower :
+    ULift.{uLift} M ⊗[ULift.{uLift} S] ULift.{uLift} N ≃ₗ[ULift.{uLift} S] M ⊗[S] N :=
+  let e₁ : ULift.{uLift} M ⊗[ULift.{uLift} S] ULift.{uLift} N ≃ₗ[S] ULift.{uLift} (M ⊗[S] N) :=
+    (TensorProduct.AlgebraTensorModule.uliftEquiv S S M N).symm
+  let e : ULift.{uLift} M ⊗[ULift.{uLift} S] ULift.{uLift} N ≃ₗ[S] M ⊗[S] N :=
+    e₁.trans ULift.moduleEquiv
+  { e.toAddEquiv with
+    map_smul' := fun r x ↦ by
+      -- A lifted scalar acts on both sides through `ULift.down`.
+      change e (r • x) = r.down • e x
+      rw [show r • x = r.down • x from rfl, map_smul] }
+
+/-- The lowered `ULift` tensor comparison sends a pure tensor to the tensor of the lowered
+factors. -/
+private theorem tensorULiftLower_tmul (a : ULift.{uLift} M) (b : ULift.{uLift} N) :
+    tensorULiftLower.{uS, uM, uN, uLift} (S := S) (a ⊗ₜ[ULift.{uLift} S] b) =
+      a.down ⊗ₜ[S] b.down :=
+  TensorProduct.AlgebraTensorModule.down_uliftEquiv_symm_tmul.{uS, uS, uM, uN,
+    uLift, uLift, uLift, uLift} S S a b
+
+end TensorLower
+
 section UniverseBridge
 universe uR uA uB uLift
 variable {S : Type uR} {M : Type uA} {N : Type uB}
@@ -268,7 +296,7 @@ private noncomputable def gradedTensorLiftEquiv :
       ULift.{uLift} (𝓜 ᵍ⊗[S] 𝓝) :=
   (GradedTensorProduct.of (ULift.{uLift} S) (liftGrading.{uR, uA, uLift} 𝓜)
     (liftGrading.{uR, uB, uLift} 𝓝)).symm |>.trans
-    (tensorProductULiftEquiv (S := S) (M := M) (N := N)) |>.trans
+    (tensorULiftLower (S := S) (M := M) (N := N)) |>.trans
     (scalarGradedTensorOf.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)) |>.trans
     (ULift.moduleEquiv : ULift.{uLift} (𝓜 ᵍ⊗[S] 𝓝) ≃ₗ[ULift.{uLift} S] 𝓜 ᵍ⊗[S] 𝓝).symm
 
@@ -279,10 +307,10 @@ private noncomputable def gradedTensorLiftEquiv :
       (a ᵍ⊗ₜ[ULift.{uLift} S] b)).down = a.down ᵍ⊗ₜ[S] b.down := by
   change (ULift.moduleEquiv.symm
       (scalarGradedTensorOf.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)
-        (tensorProductULiftEquiv (S := S) (M := M) (N := N)
+        (tensorULiftLower (S := S) (M := M) (N := N)
           (a ⊗ₜ[ULift.{uLift} S] b)))).down =
     GradedTensorProduct.of S 𝓜 𝓝 (a.down ⊗ₜ[S] b.down)
-  rw [tensorProductULiftEquiv_tmul]
+  rw [tensorULiftLower_tmul]
   -- Scalar restriction does not change the map, and `ULift.moduleEquiv.symm` is `ULift.up`.
   rfl
 
