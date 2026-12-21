@@ -37,7 +37,7 @@ universe u v
 
 variable {A : Type u} [Ring A] [IsNoetherianRing A]
 
-/-- The stalk of a classical tilting module has no maps to its nonzero shifts. -/
+/-- The stalk of a classical tilting module has only zero maps to its nonzero shifts. -/
 theorem IsClassicalTilting.subsingleton_singleFunctor_shift
     [HasDerivedCategory.{v} (ModuleCat.{u} A)] {T : FGModuleCat.{u} A}
     (hT : T.IsClassicalTilting) (n : ℤ) (hn : n ≠ 0) :
