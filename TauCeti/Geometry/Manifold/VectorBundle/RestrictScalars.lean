@@ -184,14 +184,13 @@ end ContMDiffSection
 bundle. -/
 theorem MDifferentiable.contMDiff_section_real {E M F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] [FiniteDimensional ℂ E] [TopologicalSpace M] [ChartedSpace E M]
-    [IsManifold 𝓘(ℂ, E) 1 M] [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+    [IsManifold 𝓘(ℂ, E) 1 M] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
     {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
     [∀ x, AddCommMonoid (V x)] [∀ x, Module ℂ (V x)] [FiberBundle F V] [VectorBundle ℂ F V]
     [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)]
     {σ : Π x : M, V x} (hσ : MDifferentiable 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ))
     {n : ℕ∞ω} : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n (T% σ) := by
   have := FiniteDimensional.completeSpace ℂ E
-  have := FiniteDimensional.completeSpace ℂ F
   simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
     (MDifferentiable.contMDiff (n := n) hσ).restrictScalars ℝ
 
