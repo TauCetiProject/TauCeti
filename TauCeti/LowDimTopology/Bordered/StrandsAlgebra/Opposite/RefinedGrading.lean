@@ -55,6 +55,9 @@ Reversing twice gives back the original data up to the identification `α ≃o �
   `TauCeti.Subgroup.congrOfMapEq` applied to the identification of the image
   (`TauCeti.StrandGradingGroup.map_gPrime_inf_matchedSubgroup`,
   `TauCeti.StrandGradingGroup.map_reverse_gPrime_inf_matchedSubgroup`).
+* `TauCeti.StrandGradingGroup.gPrimeRevChain`: the restriction of the reversal `R_ch` keeping
+  classes as chains to an anti-automorphism of `G'(n)`, the anti-isomorphism `G'(Z) ≃ G'(-Z)ᵒᵖ`
+  through which domains grade type `D` sides.
 * `TauCeti.MatchedGradingRefinement.map`, `TauCeti.MatchedGradingRefinement.reverse`,
   `TauCeti.MatchedGradingRefinement.rev`: grading refinement data transported along a relabelling,
   along the reversal of the order, and to the reversed pointed matched circle.
@@ -249,6 +252,34 @@ theorem coe_unop_matchedRev {n : ℕ} (M : Fin n → β) (g : ↥(gPrime ⊓ mat
     ((matchedRev M g).unop : StrandGradingGroup (Fin n)) =
       (rev n (g : StrandGradingGroup (Fin n))).unop := by
   simp [matchedRev, MulEquiv.op, unop_rev_apply]
+
+/-- The reversal keeping classes as chains maps `G'(n)` onto the opposite of `G'(n)`. -/
+theorem map_revChain_gPrime {n : ℕ} :
+    (gPrime (α := Fin n)).map (revChain n).toMonoidHom = gPrime.op := by
+  ext g
+  rw [Subgroup.mem_map_equiv, Subgroup.mem_op, ← unop_revChain_mem_gPrime_iff,
+    MulEquiv.apply_symm_apply]
+
+variable (n : ℕ) in
+/-- **`G'(Z) ≃ G'(-Z)ᵒᵖ` keeping classes as chains.** The reversal `R_ch` keeping the boundary of a
+class as a `0`-chain (`TauCeti.StrandGradingGroup.revChain`) restricts to an anti-automorphism of
+`G'(n)`. The group `G'(n)` does not see the matching, so it is the grading group `G'(Z)` of every
+pointed matched circle `Z` on `n` points and also that of `-Z`, and this is Lipshitz, Ozsváth and
+Thurston's anti-isomorphism `R : G'(Z) → G'(-Z)` through which the gradings of domains of a bordered
+Heegaard diagram grade its type `D` side. -/
+def gPrimeRevChain : ↥(gPrime (α := Fin n)) ≃* (↥(gPrime (α := Fin n)))ᵐᵒᵖ :=
+  (Subgroup.congrOfMapEq (revChain n) map_revChain_gPrime).trans (Subgroup.mopMulEquivOp _).symm
+
+@[simp]
+theorem coe_unop_gPrimeRevChain {n : ℕ} (g : ↥(gPrime (α := Fin n))) :
+    ((gPrimeRevChain n g).unop : StrandGradingGroup (Fin n)) = (revChain n g).unop := by
+  simp only [gPrimeRevChain, MulEquiv.trans_apply]
+  exact congrArg unop (Subgroup.coe_congrOfMapEq_apply _ _ g)
+
+@[simp]
+theorem gPrimeRevChain_lambda {n : ℕ} :
+    gPrimeRevChain n ⟨lambda, lambda_mem_gPrime⟩ = op ⟨lambda, lambda_mem_gPrime⟩ :=
+  unop_injective <| Subtype.ext <| by simp
 
 end StrandGradingGroup
 
