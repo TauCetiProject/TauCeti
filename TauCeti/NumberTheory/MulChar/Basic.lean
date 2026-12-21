@@ -436,6 +436,8 @@ variable {R S R' R'' F : Type*} [CommMonoid R] [CommMonoid S] [CommMonoidWithZer
 `f (χ⁻¹ a) = χ'⁻¹ b`. -/
 theorem map_inv_apply_of_map_apply {a : R} {b : S} (h : f (χ a) = χ' b) :
     f (χ⁻¹ a) = χ'⁻¹ b := by
+  -- `χ' b = f (χ a)` and `f (χ⁻¹ a)` satisfy the regular-inverse identities `h1` and `h2`,
+  -- pinning `f (χ⁻¹ a)` to `χ'⁻¹ b` at a unit `b` and forcing both to `0` at a nonunit `b`.
   have h1 : χ' b * f (χ⁻¹ a) * χ' b = χ' b := by
     rw [← h, ← map_mul, ← map_mul, ← mul_apply, ← mul_apply, mul_inv_cancel, one_mul]
   have h2 : f (χ⁻¹ a) * χ' b * f (χ⁻¹ a) = f (χ⁻¹ a) := by
@@ -443,10 +445,8 @@ theorem map_inv_apply_of_map_apply {a : R} {b : S} (h : f (χ a) = χ' b) :
   by_cases hb : IsUnit b
   · have hxy : χ' b * f (χ⁻¹ a) = 1 :=
       (hb.map χ').mul_right_cancel (by rwa [one_mul])
-    calc f (χ⁻¹ a) = f (χ⁻¹ a) * (χ' b * χ'⁻¹ b) := by
-          rw [← mul_apply, mul_inv_cancel, one_apply hb, mul_one]
-      _ = (χ' b * f (χ⁻¹ a)) * χ'⁻¹ b := by ac_rfl
-      _ = χ'⁻¹ b := by rw [hxy, one_mul]
+    rw [inv_apply_eq_inv χ', ← Ring.inverse_mul_cancel_left _ (f (χ⁻¹ a)) (hb.map χ'), hxy,
+      mul_one]
   · rw [map_nonunit _ hb, mul_zero, zero_mul] at h2
     rw [← h2, map_nonunit _ hb]
 
