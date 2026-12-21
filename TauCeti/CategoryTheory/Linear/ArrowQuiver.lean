@@ -190,13 +190,11 @@ theorem homLinearEquiv_apply {X Y : ArrowQuiverCat k} (h : X.vertex ≤ Y.vertex
   (rfl)
 
 /-- The endomorphism ring of a vertex is `k`, by the coefficient. -/
-noncomputable def endRingEquiv (X : ArrowQuiverCat k) : End X ≃+* k where
-  toFun f := f.asHom.val
-  invFun r := End.of ⟨r, mem_homSubmodule_of_le le_rfl r⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-  map_add' _ _ := rfl
+noncomputable def endRingEquiv (X : ArrowQuiverCat k) : End X ≃+* k :=
+  AddEquiv.toRingEquiv (End.addEquiv.trans (homLinearEquiv (X := X) (Y := X) le_rfl).toAddEquiv)
+    fun f g ↦ by
+      simp only [AddEquiv.trans_apply, End.addEquiv_apply, LinearEquiv.coe_toAddEquiv,
+        AddEquiv.coe_toAddEquiv, homLinearEquiv_apply, End.mul_asHom, val_comp]
 
 @[simp]
 theorem endRingEquiv_apply (X : ArrowQuiverCat k) (f : End X) : endRingEquiv X f = f.asHom.val :=

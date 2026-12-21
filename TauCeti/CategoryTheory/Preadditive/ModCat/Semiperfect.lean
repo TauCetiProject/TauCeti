@@ -122,8 +122,7 @@ theorem proj_eq_isFiniteFree (hC : ∀ X : C, IsLocalRing (End X)) : proj C = is
   obtain ⟨U, hU, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.1 hF
   obtain ⟨m, Y, ⟨e⟩⟩ := isFiniteFree_iff_exists_iso_biproduct.1 hU
   have hY (j : Fin m) : IsLocalRing (End ((yoneda C).obj (Y j))) :=
-    have := hC (Y j)
-    ((Functor.FullyFaithful.ofFullyFaithful (yoneda C)).ringEquivEnd (Y j)).isLocalRing
+    ((yoneda C).isLocalRing_end_obj_iff (Y j)).2 (hC (Y j))
   let r' := r.trans (Retract.ofIso e)
   obtain ⟨n, P, hP, ⟨φ⟩⟩ := exists_iso_biproduct_of_retract _ hY r'
   -- Each summand `P i` is a retract of `⨁ⱼ Hom(-, Yⱼ)` with local endomorphism ring, so it is

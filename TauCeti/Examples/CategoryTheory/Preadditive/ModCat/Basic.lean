@@ -50,8 +50,9 @@ The two representable modules, which are projective, are `Hom(-, 1) = (0 → k)`
 `TauCeti.ArrowQuiverCat.yoneda_two_map_arrow_bijective`).
 When `k` is local, both vertices have local endomorphism ring `k`, so every finitely generated
 projective module is a finite sum of these two representables
-(`TauCeti.ArrowQuiverCat.isFiniteFree_of_proj`), and the finitely generated projective modules
-form a Krull-Schmidt category (`TauCeti.ArrowQuiverCat.isKrullSchmidt_proj`).
+(`TauCeti.ArrowQuiverCat.isFiniteFree_of_proj`). More generally, when `k` is semiperfect, the
+finitely generated projective modules form a Krull-Schmidt category
+(`TauCeti.ArrowQuiverCat.isKrullSchmidt_proj`).
 
 **The ring `ℤ`.** The module docstring of `TauCeti.CategoryTheory.FinitelyPresentedFunctor.Basic`
 cites the free module `ℤ²` over the ring `ℤ`, seen as a preadditive category with one object. This
@@ -493,7 +494,7 @@ theorem yoneda_two_map_arrow_bijective :
   rw [h]
   exact (homLinearEquiv _).symm.bijective.comp (homLinearEquiv _).bijective
 
-/-! ### Finitely generated projective modules over a local ring -/
+/-! ### Finitely generated projective modules over a local or semiperfect ring -/
 
 /-- Over a local ring `k`, every finitely generated projective module over the quiver `1 → 2` is
 a finite sum of the representable modules `Hom(-, 1)` and `Hom(-, 2)`. -/
@@ -501,12 +502,12 @@ theorem isFiniteFree_of_proj [IsLocalRing k] {F : ModCat.{u} (ArrowQuiverCat k)}
     (hF : ModCat.proj (ArrowQuiverCat k) F) : ModCat.isFiniteFree (ArrowQuiverCat k) F :=
   (ModCat.proj_eq_isFiniteFree (C := ArrowQuiverCat k) fun _ ↦ inferInstance).le F hF
 
-/-- Over a local ring `k`, the finitely generated projective modules over the quiver `1 → 2` form
-a Krull-Schmidt category. -/
-theorem isKrullSchmidt_proj [IsLocalRing k] :
+/-- Over a semiperfect ring `k` (for instance a local ring), the finitely generated projective
+modules over the quiver `1 → 2` form a Krull-Schmidt category. -/
+theorem isKrullSchmidt_proj [IsSemiperfectRing k] :
     IsKrullSchmidt (ModCat.proj (ArrowQuiverCat k)).FullSubcategory :=
   (ModCat.isSemiperfectCategory_iff_isKrullSchmidt_proj (C := ArrowQuiverCat k)).1
-    ⟨fun _ ↦ inferInstance⟩
+    ⟨fun X ↦ (endRingEquiv X).symm.isSemiperfectRing⟩
 
 end TauCeti.ArrowQuiverCat
 
