@@ -88,6 +88,13 @@ of the two cutoffs is `1`. Hence if the weights have positive sum, `c₁ > 0` wi
 `c₂ > 0` with `η ≠ 0`
 (`TauCeti.pos_and_prodCotangentFst_ne_zero_or_pos_and_prodCotangentSnd_ne_zero`).
 
+With possibly different nonnegative weights for the two sums, positive on a common pair of charts
+around `p`, the same case split holds
+(`TauCeti.prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and_sum_sum_pos`,
+in the module `PrincipalSymbol.ProductChart.Positivity` next to this one),
+which makes blocks of these sums positive relative to the uncut block
+(`TauCeti.re_inner_sectionClassicalPrincipalSymbol_blockLinearMap_pos`).
+
 The frequencies of a covector in a product chart are the blocks of its frequency in `c`
 (`TauCeti.finAddEquivProd_toDual_symm_comp_inverse_mvfderiv_prodEuclidean`), so the conic cutoff
 of `TauCeti.HomogeneousSymbol.conicLift` reads `χ(‖ξₑ‖² / (ε² (‖ξₑ‖² + ‖ηₑ'‖²)))`, and the frames
