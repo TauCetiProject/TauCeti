@@ -17,6 +17,9 @@ This applies to terminal densities, including conditioning at a bounded stopping
 If nonnegative functions `D N` have integrals tending to `0`, then by Markov's inequality almost
 everywhere some conditional expectation `μ[D N | m]` is below any given `ε > 0`
 (`MeasureTheory.ae_exists_condExp_lt_of_tendsto_integral`).
+
+For values in an ordered Banach space, an upper bound `f n ≤ μ[g n | m]` passes to the limit under
+dominated convergence of `g n` (`MeasureTheory.ae_le_condExp_of_dominated_convergence`).
 -/
 
 public section
@@ -65,5 +68,35 @@ theorem ae_exists_condExp_lt_of_tendsto_integral {Ω : Type*} {mΩ : MeasurableS
   have h0 : μ.real {x | ∀ N, ε ≤ μ[D N | m] x} ≤ 0 :=
     ge_of_tendsto' (by simpa using hD.div_const ε) hbound
   exact (measureReal_eq_zero_iff (measure_ne_top _ _)).1 (le_antisymm h0 measureReal_nonneg)
+
+/-- An almost everywhere upper bound of `f n` by the conditional expectation of `g n` passes to the
+limit when `f n` converges to `f` almost everywhere and `g n` converges to `g` almost everywhere
+with an integrable bound. -/
+theorem ae_le_condExp_of_dominated_convergence {Ω E : Type*} {m mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Preorder E]
+    [AddLeftMono E] [ClosedIciTopology E] {f g : ℕ → Ω → E} {f₀ g₀ : Ω → E} (bound : Ω → ℝ)
+    (hg : ∀ n, AEStronglyMeasurable (g n) μ) (hbound : Integrable bound μ)
+    (hg_bound : ∀ n, ∀ᵐ ω ∂μ, ‖g n ω‖ ≤ bound ω)
+    (hf_lim : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atTop (𝓝 (f₀ ω)))
+    (hg_lim : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ g n ω) atTop (𝓝 (g₀ ω)))
+    (hle : ∀ n, f n ≤ᵐ[μ] μ[g n | m]) : f₀ ≤ᵐ[μ] μ[g₀ | m] := by
+  -- It suffices that the conditional expectations converge almost everywhere along a subsequence.
+  suffices h : ∃ ns : ℕ → ℕ, StrictMono ns ∧
+      ∀ᵐ ω ∂μ, Tendsto (fun k ↦ μ[g (ns k) | m] ω) atTop (𝓝 (μ[g₀ | m] ω)) by
+    obtain ⟨ns, hns, hlim⟩ := h
+    filter_upwards [hf_lim, hlim, ae_all_iff.2 hle] with ω hfω hgω hleω
+    exact sub_nonneg.1 (ge_of_tendsto' (hgω.sub (hfω.comp hns.tendsto_atTop))
+      fun k ↦ sub_nonneg.2 (hleω (ns k)))
+  by_cases hm : m ≤ mΩ
+  swap; · exact ⟨id, strictMono_id, by simp [condExp_of_not_le hm]⟩
+  by_cases hμm : SigmaFinite (μ.trim hm)
+  swap; · exact ⟨id, strictMono_id, by simp [condExp_of_not_sigmaFinite hm hμm]⟩
+  obtain ⟨ns, hns, hlim⟩ := (tendstoInMeasure_of_tendsto_Lp
+    (tendsto_condExpL1_of_dominated_convergence hm bound hg hbound hg_bound
+      hg_lim)).exists_seq_tendsto_ae
+  refine ⟨ns, hns, ?_⟩
+  filter_upwards [hlim, condExp_ae_eq_condExpL1 hm g₀,
+    ae_all_iff.2 fun n ↦ condExp_ae_eq_condExpL1 hm (g n)] with ω hω h₀ hn
+  simpa only [h₀, hn] using hω
 
 end MeasureTheory

@@ -31,8 +31,9 @@ integral:
   martingale property when the products are integrable, in particular for bounded scalars
   (`MeasureTheory.Martingale.smul_of_stronglyMeasurable`, `MeasureTheory.Martingale.bdd_smul`);
 * restricting a martingale to an event measurable at every time preserves the martingale
-  property (`MeasureTheory.Martingale.indicator`), and so does restricting the measure to such an
-  event when the measure is σ-finite on every level (`MeasureTheory.Martingale.restrict`);
+  property (`MeasureTheory.Martingale.indicator`; `MeasureTheory.Submartingale.indicator` for
+  submartingales), and so does restricting the measure to such an event when the measure is
+  σ-finite on every level (`MeasureTheory.Martingale.restrict`);
 * a martingale `X` with values in a Banach space, frozen at a fixed date `w`, `t ↦ X (min w t)`,
   is a martingale (`MeasureTheory.Martingale.const_min`);
 * if a real martingale `Y` vanishes up to a date `r`, then multiplying it by a random variable
@@ -391,6 +392,20 @@ theorem Martingale.indicator {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Me
     Martingale (fun t ↦ s.indicator (X t)) ℱ μ := by
   refine ⟨fun t ↦ (hX.stronglyMeasurable t).indicator (hs t), fun {i j} hij ↦ ?_⟩
   exact (condExp_indicator (hX.integrable j) (hs i)).trans (hX.condExp_ae_eq hij).indicator
+
+/-- Restricting a submartingale to an event measurable at every time preserves the submartingale
+property. In particular, for an index with a bottom element it suffices that the event be
+measurable at the bottom time. -/
+theorem Submartingale.indicator {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+    [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Preorder E]
+    {ℱ : Filtration ι m} {X : ι → Ω → E} (hX : Submartingale X ℱ μ) {s : Set Ω}
+    (hs : ∀ t, MeasurableSet[ℱ t] s) :
+    Submartingale (fun t ↦ s.indicator (X t)) ℱ μ := by
+  refine ⟨fun t ↦ (hX.stronglyMeasurable t).indicator (hs t), fun {i j} hij ↦ ?_,
+    fun t ↦ (hX.integrable t).indicator (ℱ.le t _ (hs t))⟩
+  filter_upwards [condExp_indicator (hX.integrable j) (hs i), hX.ae_le_condExp hij] with ω h h'
+  rw [h]
+  exact Set.indicator_le_indicator h'
 
 /-- Restricting the measure to an event measurable at every time preserves the martingale
 property, when the measure is σ-finite on every level of the filtration. In particular, for an

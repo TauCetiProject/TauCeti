@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.MeasureTheory.Function.Piecewise
 public import TauCeti.Data.Set.Countable
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Measurability of stopped values
@@ -63,6 +64,11 @@ on the disjoint `ℱ_{k+i}`-measurable sets `A ∩ {τ = k + i}`, `i : ℕ`
 `MeasureTheory.pairwise_disjoint_inter_setOf_eq_add`,
 `MeasureTheory.IsStoppingTime.measurableSet_inter_eq_add`), and the integral decomposition is
 indexed by these pieces (`MeasureTheory.setLIntegral_stoppedValue_eq_tsum_add`).
+
+A countable-range stopping time bounded by `T` is the pointwise stationary limit of stopping times
+with finitely many values (`MeasureTheory.IsStoppingTime.exists_seq_mem_finset_of_countable_range`).
+This reduces statements about countable-range stopping times to inductions over a finite set of
+times.
 
 For an `ℕ∞`-valued random time `τ`, a sequence `g` stopped at `min τ n` is `g 0` plus the sum of
 the increments `g (m + 1) - g m` over the times `m < n` with `m < τ`
@@ -242,6 +248,61 @@ theorem IsStoppingTime.measurableSet_stopping_eq_of_countable_range [PartialOrde
   | coe i =>
     rw [← Set.univ_inter {ω | τ ω = i}, hτ.measurableSet_inter_eq_iff, Set.univ_inter]
     exact hτ.measurableSet_eq_of_countable_range hc i
+
+omit [Nonempty ι] in
+/-- Every event described by the value of a countable-range stopping time `τ` is known at `τ`. -/
+theorem IsStoppingTime.measurableSet_preimage_of_countable_range [PartialOrder ι]
+    {ℱ : Filtration ι m} (hτ : IsStoppingTime ℱ τ) (hc : (Set.range τ).Countable)
+    (s : Set (WithTop ι)) : MeasurableSet[hτ.measurableSpace] (τ ⁻¹' s) := by
+  rw [← Set.preimage_inter_range, ← Set.biUnion_preimage_singleton]
+  exact MeasurableSet.biUnion (hc.mono Set.inter_subset_right) fun v _ ↦
+    hτ.measurableSet_stopping_eq_of_countable_range hc v
+
+omit [Nonempty ι] in
+/-- Let `τ` be a countable-range stopping time bounded by `T`. The time equal to `τ` where `τ`
+takes a value in a given set `s`, and to `T` elsewhere, is a stopping time. -/
+theorem IsStoppingTime.piecewise_preimage_const_of_countable_range [PartialOrder ι]
+    {ℱ : Filtration ι m} (hτ : IsStoppingTime ℱ τ) (hc : (Set.range τ).Countable) {T : ι}
+    (hb : ∀ ω, τ ω ≤ T) (s : Set (WithTop ι)) [DecidablePred (· ∈ τ ⁻¹' s)] :
+    IsStoppingTime ℱ ((τ ⁻¹' s).piecewise τ fun _ ↦ (T : WithTop ι)) :=
+  have hs := hτ.measurableSet_preimage_of_countable_range hc s
+  hτ.piecewise (isStoppingTime_const ℱ T) hs
+    (hτ.measurableSpace_mono (isStoppingTime_const ℱ T) hb _ hs)
+
+omit [Nonempty ι] in
+/-- A countable-range stopping time `τ` bounded by `T` is the limit of stopping times `ρ n` with
+finitely many values, each equal at every point to `τ` or to `T`. The limit is stationary: at each
+point `ρ n` is equal to `τ` for `n` large. -/
+theorem IsStoppingTime.exists_seq_mem_finset_of_countable_range [PartialOrder ι]
+    {ℱ : Filtration ι m} (hτ : IsStoppingTime ℱ τ) (hc : (Set.range τ).Countable) {T : ι}
+    (hb : ∀ ω, τ ω ≤ T) :
+    ∃ (ρ : ℕ → Ω → WithTop ι) (s : ℕ → Finset ι), (∀ n, IsStoppingTime ℱ (ρ n)) ∧
+      (∀ n ω, ρ n ω ∈ WithTop.some '' (s n : Set ι)) ∧ (∀ n ω, ρ n ω = τ ω ∨ ρ n ω = T) ∧
+      ∀ ω, ∀ᶠ n in atTop, ρ n ω = τ ω := by
+  classical
+  rcases isEmpty_or_nonempty Ω with hΩ | hΩ
+  · exact ⟨fun _ ↦ τ, fun _ ↦ ∅, fun _ ↦ hτ, fun _ ω ↦ isEmptyElim ω, fun _ ω ↦ isEmptyElim ω,
+      fun ω ↦ isEmptyElim ω⟩
+  obtain ⟨v, hv⟩ := hc.exists_eq_range (Set.range_nonempty τ)
+  have hvT (k : ℕ) : v k ≠ ⊤ := by
+    obtain ⟨ω, hω⟩ : v k ∈ Set.range τ := hv ▸ Set.mem_range_self k
+    exact hω ▸ ne_top_of_le_ne_top WithTop.coe_ne_top (hb ω)
+  choose u hu using fun k ↦ WithTop.ne_top_iff_exists.1 (hvT k)
+  refine ⟨fun n ↦ (τ ⁻¹' (v '' Set.Iio n)).piecewise τ fun _ ↦ (T : WithTop ι),
+    fun n ↦ insert T ((Finset.range n).image u),
+    fun n ↦ hτ.piecewise_preimage_const_of_countable_range hc hb _, fun n ω ↦ ?_, fun n ω ↦ ?_,
+    fun ω ↦ ?_⟩
+  · by_cases h : ω ∈ τ ⁻¹' (v '' Set.Iio n)
+    · obtain ⟨k, hk, hkω⟩ := id h
+      exact ⟨u k, by simpa using Or.inr ⟨k, hk, rfl⟩,
+        ((hu k).trans hkω).trans (Set.piecewise_eq_of_mem _ _ _ h).symm⟩
+    · exact ⟨T, by simp, (Set.piecewise_eq_of_notMem _ τ (fun _ ↦ (T : WithTop ι)) h).symm⟩
+  · by_cases h : ω ∈ τ ⁻¹' (v '' Set.Iio n)
+    · exact .inl (Set.piecewise_eq_of_mem _ _ _ h)
+    · exact .inr (Set.piecewise_eq_of_notMem _ _ _ h)
+  · obtain ⟨k, hk⟩ : τ ω ∈ Set.range v := hv ▸ Set.mem_range_self ω
+    filter_upwards [eventually_gt_atTop k] with n hn
+    exact Set.piecewise_eq_of_mem _ _ _ ⟨k, hn, hk⟩
 
 section CountableTime
 
