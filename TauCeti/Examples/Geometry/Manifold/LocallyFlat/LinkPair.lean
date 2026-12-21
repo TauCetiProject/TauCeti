@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.LocallyFlat.LinkPair
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
+import TauCeti.Analysis.Normed.Module.Normalize
 
 /-!
 # A straight edge through a triangulated disk
@@ -22,7 +22,8 @@ and at the centre the link pair is the square with its two opposite corners `1` 
 with model `ℝ × ℝ` (`TauCeti.LinkPairExamples.isLocallyFlat_edge_openStar`).
 
 The endpoints `1` and `3` of the edge lie on the boundary of the disk, where the link pair is an
-arc with one end point marked, not a sphere pair; so the criterion is applied only at the centre.
+arc with its interior vertex `0` marked, not a sphere pair; so the criterion is applied only at
+the centre.
 -/
 
 public section
@@ -35,6 +36,11 @@ namespace TauCeti.LinkPairExamples
 
 /-- The four triangles of the disk, coned from `0` on the square `1 2 3 4`. -/
 def triangles : Finset (Finset (Fin 5)) := {{0, 1, 2}, {0, 2, 3}, {0, 3, 4}, {0, 4, 1}}
+
+/-- The four triangles of the disk, listed. -/
+theorem mem_triangles {t : Finset (Fin 5)} :
+    t ∈ triangles ↔ t = {0, 1, 2} ∨ t = {0, 2, 3} ∨ t = {0, 3, 4} ∨ t = {0, 4, 1} := by
+  simp [triangles]
 
 /-- The triangulated disk: the cone from `0` on the square `1 2 3 4`. -/
 def disk : _root_.AbstractSimplicialComplex (Fin 5) :=
@@ -56,13 +62,11 @@ theorem mem_edge {σ : Finset (Fin 5)} :
   simp only [edge, TauCeti.PreAbstractSimplicialComplex.mem_ofGenerators, Finset.mem_coe]
 
 /-- The edge is a subcomplex of the disk. -/
-theorem edge_le : edge ≤ disk.toPreAbstractSimplicialComplex := fun σ hσ => by
-  change σ ∈ edge at hσ
-  rw [mem_edge] at hσ
-  change σ ∈ disk
-  rw [mem_disk]
-  revert hσ
-  revert σ
+theorem edge_le : edge ≤ disk.toPreAbstractSimplicialComplex := by
+  rw [edge, TauCeti.PreAbstractSimplicialComplex.ofGenerators_le_iff]
+  intro t ht _
+  rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex, mem_disk]
+  revert t
   decide
 
 /-- The centre is a vertex of the edge. -/
@@ -72,8 +76,8 @@ theorem singleton_zero_mem_edge : ({0} : Finset (Fin 5)) ∈ edge := mem_edge.mp
 vertices of the edge. -/
 theorem isFullAt_edge : edge.IsFullAt disk.toPreAbstractSimplicialComplex 0 := by
   rw [isFullAt_iff]
-  intro τ (hτ : τ ∈ disk) h0 hτv
-  rw [mem_disk] at hτ
+  intro τ hτ h0 hτv
+  rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex, mem_disk] at hτ
   simp only [mem_edge] at hτv ⊢
   revert hτ h0 hτv
   revert τ
@@ -87,7 +91,8 @@ private theorem not_opposite {σ : Finset (Fin 5)} (hσ : σ ∈ disk) :
   revert σ
   decide
 
-/-- A set of corners with at most one of each opposite pair spans a triangle with the centre. -/
+/-- Adjoining the centre to a set of corners with at most one of each opposite pair gives a face of
+the disk. -/
 private theorem union_zero_mem {σ : Finset (Fin 5)} (h13 : ¬(1 ∈ σ ∧ 3 ∈ σ))
     (h24 : ¬(2 ∈ σ ∧ 4 ∈ σ)) : σ ∪ {0} ∈ disk := by
   rw [mem_disk]
@@ -115,14 +120,6 @@ private theorem coord_mul_eq_zero (x : Realization disk) :
   · rcases h.1 with h | h <;> simp [h]
   · rcases h.2 with h | h <;> simp [h]
 
-private theorem abs_sub_eq_add {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (h : p * q = 0) :
-    |p - q| = p + q := by
-  rcases mul_eq_zero.mp h with h | h <;> simp [h, abs_of_nonneg, hp, hq]
-
-private theorem max_sub_eq {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (h : p * q = 0) :
-    max (p - q) 0 = p ∧ max (-(p - q)) 0 = q := by
-  rcases mul_eq_zero.mp h with h | h <;> simp [h, hp, hq]
-
 private theorem link_sum (y : geometricLink disk 0) :
     y.val.val 1 + y.val.val 2 + y.val.val 3 + y.val.val 4 = 1 := by
   have h := Realization.sum_eq_one_of_support_subset disk y.val (Finset.subset_univ _)
@@ -132,37 +129,39 @@ private theorem link_sum (y : geometricLink disk 0) :
 private theorem abs_planar (y : geometricLink disk 0) :
     |(planar y.val.val).1| + |(planar y.val.val).2| = 1 := by
   obtain ⟨h13, h24⟩ := coord_mul_eq_zero y.val
-  simp only [planar, abs_sub_eq_add (Realization.nonneg disk _ _) (Realization.nonneg disk _ _) h13,
-    abs_sub_eq_add (Realization.nonneg disk _ _) (Realization.nonneg disk _ _) h24]
-  linarith [link_sum y]
+  have hn (i : Fin 5) := Realization.nonneg disk y.val i
+  have hs := link_sum y
+  rcases mul_eq_zero.mp h13 with h1 | h1 <;> rcases mul_eq_zero.mp h24 with h2 | h2 <;>
+    simp only [planar, h1, h2, zero_sub, sub_zero, abs_neg, abs_of_nonneg (hn _)] <;> linarith
 
 private theorem planar_ne_zero (y : geometricLink disk 0) : planar y.val.val ≠ 0 := by
   intro h
   have := abs_planar y
   simp [h] at this
 
+private theorem continuous_planar :
+    Continuous fun y : geometricLink disk 0 => planar y.val.val := by
+  have hc (i : Fin 5) : Continuous fun y : geometricLink disk 0 => y.val.val i :=
+    (continuous_apply i).comp ((continuous_realization_coe disk).comp continuous_subtypeVal)
+  exact ((hc 1).sub (hc 3)).prodMk ((hc 2).sub (hc 4))
+
 /-- The link of the centre, mapped to the unit sphere of `ℝ × ℝ` by normalized planar
 coordinates. -/
-private def toSphere (y : geometricLink disk 0) : sphere (0 : ℝ × ℝ) 1 :=
-  ⟨‖planar y.val.val‖⁻¹ • planar y.val.val, by
-    simpa using norm_smul_inv_norm (𝕜 := ℝ) (planar_ne_zero y)⟩
+private def toSphere : C(geometricLink disk 0, sphere (0 : ℝ × ℝ) 1) :=
+  normalizeToSphere _ continuous_planar planar_ne_zero
 
 /-- Barycentric coordinates of the link point over a sphere point. -/
 private def linkCoords (z : ℝ × ℝ) : Fin 5 → ℝ :=
   (|z.1| + |z.2|)⁻¹ • ![0, max z.1 0, max z.2 0, max (-z.1) 0, max (-z.2) 0]
 
-private theorem abs_add_pos (z : sphere (0 : ℝ × ℝ) 1) : 0 < |z.val.1| + |z.val.2| := by
-  have hz : (z : ℝ × ℝ) ≠ 0 := ne_zero_of_mem_unit_sphere z
-  by_contra h
-  apply hz
-  have h1 := abs_nonneg z.val.1
-  have h2 := abs_nonneg z.val.2
-  exact Prod.ext (abs_eq_zero.mp (by linarith)) (abs_eq_zero.mp (by linarith))
-
-private theorem max_eq_zero_or (r : ℝ) : max r 0 = 0 ∨ max (-r) 0 = 0 := by
-  rcases le_total r 0 with h | h
-  · exact Or.inl (max_eq_right h)
-  · exact Or.inr (max_eq_right (neg_nonpos.mpr h))
+/-- On the unit sphere of `ℝ × ℝ` (sup norm) the sum of the absolute coordinates is at least
+`1`, so the barycentric normalization below is defined. -/
+private theorem abs_add_abs_pos (z : sphere (0 : ℝ × ℝ) 1) : 0 < |z.val.1| + |z.val.2| := by
+  have h := mem_sphere_zero_iff_norm.mp z.property
+  rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs] at h
+  have := max_le (le_add_of_nonneg_right (abs_nonneg z.val.2))
+    (le_add_of_nonneg_left (abs_nonneg z.val.1))
+  linarith
 
 private theorem support_linkCoords (z : ℝ × ℝ) :
     ¬(1 ∈ (Finsupp.equivFunOnFinite.symm (linkCoords z)).support ∧
@@ -171,14 +170,14 @@ private theorem support_linkCoords (z : ℝ × ℝ) :
         4 ∈ (Finsupp.equivFunOnFinite.symm (linkCoords z)).support) ∧
       0 ∉ (Finsupp.equivFunOnFinite.symm (linkCoords z)).support := by
   refine ⟨?_, ?_, by simp [linkCoords]⟩
-  · rcases max_eq_zero_or z.1 with h | h <;> simp [linkCoords, h]
-  · rcases max_eq_zero_or z.2 with h | h <;> simp [linkCoords, h]
+  · rcases le_total z.1 0 with h | h <;> simp [linkCoords, h]
+  · rcases le_total z.2 0 with h | h <;> simp [linkCoords, h]
 
 /-- The link point over a sphere point. -/
 private def ofSphere (z : sphere (0 : ℝ × ℝ) 1) : geometricLink disk 0 := by
   let a := Finsupp.equivFunOnFinite.symm (linkCoords z.val)
   obtain ⟨h13, h24, -⟩ := support_linkCoords z.val
-  have hpos := abs_add_pos z
+  have hpos := abs_add_abs_pos z
   have hface := union_zero_mem h13 h24
   have hsum : a.sum (fun _ r => r) = 1 := by
     rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_five]
@@ -205,7 +204,8 @@ private theorem ofSphere_apply (z : sphere (0 : ℝ × ℝ) 1) (i : Fin 5) :
     (ofSphere z).val.val i = linkCoords z.val i := rfl
 
 private theorem toSphere_apply (y : geometricLink disk 0) :
-    (toSphere y : ℝ × ℝ) = ‖planar y.val.val‖⁻¹ • planar y.val.val := rfl
+    (toSphere y : ℝ × ℝ) = NormedSpace.normalize (planar y.val.val) :=
+  coe_normalizeToSphere_apply _ _ _ y
 
 private theorem linkCoords_smul {c : ℝ} (hc : 0 < c) {p : ℝ × ℝ} (hp : |p.1| + |p.2| = 1) :
     linkCoords (c • p) = ![0, max p.1 0, max p.2 0, max (-p.1) 0, max (-p.2) 0] := by
@@ -213,64 +213,69 @@ private theorem linkCoords_smul {c : ℝ} (hc : 0 < c) {p : ℝ × ℝ} (hp : |p
     rw [mul_max_of_nonneg _ _ hc.le, mul_zero]
   have habs : |c * p.1| + |c * p.2| = c := by
     rw [abs_mul, abs_mul, abs_of_pos hc, ← mul_add, hp, mul_one]
-  rw [linkCoords, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, smul_eq_mul, habs, ← mul_neg,
-    ← mul_neg, hmax, hmax, hmax, hmax]
+  rw [linkCoords, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, smul_eq_mul, habs]
   ext i
-  fin_cases i <;> simp [inv_mul_cancel_left₀ hc.ne']
+  fin_cases i <;> simp [← mul_neg, hmax, inv_mul_cancel_left₀ hc.ne']
 
 private theorem ofSphere_toSphere (y : geometricLink disk 0) : ofSphere (toSphere y) = y := by
   have hc0 : 0 < ‖planar y.val.val‖⁻¹ := inv_pos.mpr (norm_pos_iff.mpr (planar_ne_zero y))
   obtain ⟨h13, h24⟩ := coord_mul_eq_zero y.val
   have hn (i : Fin 5) := Realization.nonneg disk y.val i
-  obtain ⟨h1, h3⟩ := max_sub_eq (hn 1) (hn 3) h13
-  obtain ⟨h2, h4⟩ := max_sub_eq (hn 2) (hn 4) h24
   refine Subtype.ext (Subtype.ext (Finsupp.ext fun i => ?_))
-  rw [ofSphere_apply, toSphere_apply, linkCoords_smul hc0 (abs_planar y)]
-  fin_cases i
-  · simp
-  · simpa [planar] using h1
-  · simpa [planar] using h2
-  · simpa [planar] using h3
-  · simpa [planar] using h4
+  rw [ofSphere_apply, toSphere_apply, NormedSpace.normalize, linkCoords_smul hc0 (abs_planar y)]
+  rcases mul_eq_zero.mp h13 with h1 | h1 <;> rcases mul_eq_zero.mp h24 with h2 | h2 <;>
+    fin_cases i <;> simp [planar, h1, h2, hn]
 
 private theorem toSphere_ofSphere (z : sphere (0 : ℝ × ℝ) 1) : toSphere (ofSphere z) = z := by
-  have hpos := abs_add_pos z
+  have hpos := abs_add_abs_pos z
   have hp : planar (ofSphere z).val.val = (|z.val.1| + |z.val.2|)⁻¹ • z.val := by
     simp only [planar, ofSphere_apply, linkCoords]
     ext <;> simp [← mul_sub]
   refine Subtype.ext ?_
-  rw [toSphere_apply, hp, norm_smul, norm_inv, Real.norm_eq_abs, abs_of_pos hpos,
-    mem_sphere_zero_iff_norm.mp z.property, mul_one, inv_inv, smul_smul,
-    mul_inv_cancel₀ hpos.ne', one_smul]
-
-private theorem continuous_toSphere : Continuous toSphere := by
-  have hc (i : Fin 5) : Continuous fun y : geometricLink disk 0 => y.val.val i :=
-    (continuous_apply i).comp ((continuous_realization_coe disk).comp continuous_subtypeVal)
-  have hp : Continuous fun y : geometricLink disk 0 => planar y.val.val :=
-    ((hc 1).sub (hc 3)).prodMk ((hc 2).sub (hc 4))
-  exact ((hp.norm.inv₀ fun y => norm_ne_zero_iff.mpr (planar_ne_zero y)).smul hp).subtype_mk _
+  rw [toSphere_apply, hp, NormedSpace.normalize_smul_of_pos (inv_pos.mpr hpos),
+    NormedSpace.normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp z.property)]
 
 /-- The link of the centre of the disk is homeomorphic to the unit circle of `ℝ × ℝ`, the
 boundary of the square `[-1, 1]²`, by normalized planar coordinates. -/
 def linkHomeomorph : geometricLink disk 0 ≃ₜ sphere (0 : ℝ × ℝ) 1 :=
   letI := isCompact_iff_compactSpace.mp (disk.isCompact_geometricLink_of_finite 0 (Set.toFinite _))
-  continuous_toSphere.homeoOfEquivCompactToT2
+  toSphere.continuous.homeoOfEquivCompactToT2
     (f := ⟨toSphere, ofSphere, ofSphere_toSphere, toSphere_ofSphere⟩)
 
+/-- By construction, the inverse of the link homeomorphism is `ofSphere`. -/
+private theorem linkHomeomorph_symm_eq (z : sphere (0 : ℝ × ℝ) 1) :
+    linkHomeomorph.symm z = ofSphere z :=
+  rfl
+
+/-- The link homeomorphism is the normalized planar coordinate map
+`y ↦ (y₁ - y₃, y₂ - y₄) / ‖(y₁ - y₃, y₂ - y₄)‖`. -/
+theorem linkHomeomorph_apply (y : geometricLink disk 0) :
+    (linkHomeomorph y : ℝ × ℝ) =
+      NormedSpace.normalize (y.val.val 1 - y.val.val 3, y.val.val 2 - y.val.val 4) :=
+  toSphere_apply y
+
+/-- The inverse of the link homeomorphism: the link point with barycentric coordinates
+proportional to the positive and negative parts of the two planar coordinates. -/
+theorem linkHomeomorph_symm_apply (z : sphere (0 : ℝ × ℝ) 1) (i : Fin 5) :
+    (linkHomeomorph.symm z).val.val i = (|z.val.1| + |z.val.2|)⁻¹ *
+      ![0, max z.val.1 0, max z.val.2 0, max (-z.val.1) 0, max (-z.val.2) 0] i := by
+  simp [linkHomeomorph_symm_eq, ofSphere_apply, linkCoords]
+
 /-- The link homeomorphism carries the two link points of the edge, the corners `1` and `3`,
-exactly onto the slice `ℝ × {0}`: it is a homeomorphism of link pairs onto `(S¹, S⁰)`. -/
+exactly onto the points `(±1, 0)` of the circle in the slice `ℝ × {0}`: it is a homeomorphism of
+link pairs onto `(S¹, S⁰)`. -/
 theorem linkHomeomorph_snd_eq_zero_iff (y : geometricLink disk 0) :
     (linkHomeomorph y : ℝ × ℝ).2 = 0 ↔ y.val.val.support ∈ edge := by
-  have hc0 : ‖planar y.val.val‖⁻¹ ≠ 0 :=
+  have hc0 : ‖(y.val.val 1 - y.val.val 3, y.val.val 2 - y.val.val 4)‖⁻¹ ≠ 0 :=
     inv_ne_zero (norm_ne_zero_iff.mpr (planar_ne_zero y))
   obtain ⟨-, h24⟩ := coord_mul_eq_zero y.val
   rw [edge_iff (support_nonempty disk y.val)
     (Finsupp.notMem_support_iff.mpr (geometricLink_apex disk 0 y))
     (not_opposite (support_mem disk y.val)).1, Finsupp.notMem_support_iff,
     Finsupp.notMem_support_iff]
-  change (‖planar y.val.val‖⁻¹ • planar y.val.val).2 = 0 ↔ _
-  rw [Prod.smul_snd, smul_eq_mul, mul_eq_zero, or_iff_right hc0]
-  simp only [planar, sub_eq_zero]
+  rw [linkHomeomorph_apply, NormedSpace.normalize, Prod.smul_snd, smul_eq_mul, mul_eq_zero,
+    or_iff_right hc0]
+  simp only [sub_eq_zero]
   constructor
   · intro h
     rw [h] at h24 ⊢
@@ -281,19 +286,19 @@ theorem linkHomeomorph_snd_eq_zero_iff (y : geometricLink disk 0) :
 /-- **A straight edge through a triangulated disk is locally flat at the centre.** The part of
 the edge `1 0 3` in the open star of the centre `0` is a locally flat subspace of the disk, with
 model `ℝ × ℝ`. The slice chart is the open-star ball model of the link-pair homeomorphism
-`linkHomeomorph`. -/
+`linkHomeomorph`, from `exists_isSliceChart_openStarRealization`. -/
 theorem isLocallyFlat_edge_openStar :
     IsLocallyFlat ℝ ℝ (Subtype.val : {x : Realization disk //
       x.val.support ∈ edge ∧ x ∈ disk.openStarRealization 0} → Realization disk) := by
   have hK : IsCompact (closedStarRealization disk {0}) :=
     disk.isCompact_closedStarRealization (Set.toFinite _)
-  have hφ := isSliceChart_iff.mp (isSliceChart_openStarBallChart hK isFullAt_edge
-    singleton_zero_mem_edge linkHomeomorph_snd_eq_zero_iff)
+  obtain ⟨c, hs, -, hc⟩ := exists_isSliceChart_openStarRealization hK isFullAt_edge
+    singleton_zero_mem_edge (W := LinearMap.ker (LinearMap.snd ℝ ℝ ℝ))
+    (by simpa using linkHomeomorph_snd_eq_zero_iff)
   rw [isLocallyFlat_iff]
-  refine ⟨IsEmbedding.subtypeVal, fun x => ⟨openStarBallChart hK linkHomeomorph,
-    by simpa using x.property.2, fun y hy => ?_⟩⟩
-  rw [openStarBallChart_source] at hy
+  refine ⟨IsEmbedding.subtypeVal, fun x => ⟨c, by rw [hs]; exact x.property.2, fun y hy => ?_⟩⟩
+  rw [hs] at hy
   rw [Subtype.range_coe_subtype, mem_ofPred_eq, and_iff_left hy]
-  simpa using hφ y (by simpa using hy)
+  simpa using isSliceChart_iff.mp hc y (by rw [hs]; exact hy)
 
 end TauCeti.LinkPairExamples
