@@ -19,7 +19,10 @@ This file defines the abstract **Rubio de Francia iteration operator** associate
 It establishes the basic pointwise, measurability, and eigenfunction (`A₁`) properties of this
 majorant:
 
-1. `h ≤ rubioDeFrancia M C h` pointwise (`TauCeti.le_rubioDeFrancia`);
+1. the characteristic recursion
+   `rubioDeFrancia M C h x = h x + (2 * C)⁻¹ * rubioDeFrancia M C (M h) x`
+   (`TauCeti.rubioDeFrancia_eq_add`) and `h ≤ rubioDeFrancia M C h` pointwise
+   (`TauCeti.le_rubioDeFrancia`);
 2. monotonicity, vanishing at `0`, positive homogeneity, and (a.e.) measurability;
 3. `M (rubioDeFrancia M C h) ≤ (2 * C) * rubioDeFrancia M C h` pointwise when `0 < C < ∞` and `M`
    is countably subadditive and sub-homogeneous for finite scalars
@@ -55,21 +58,32 @@ theorem rubioDeFrancia_apply (M : (X → ℝ≥0∞) → (X → ℝ≥0∞)) (C 
     rubioDeFrancia M C h x = ∑' k : ℕ, (2 * C)⁻¹ ^ k * M^[k] h x :=
   (rfl)
 
+/-- Characteristic recursion for `rubioDeFrancia`: separating the `k = 0` term gives
+`rubioDeFrancia M C h x = h x + (2 * C)⁻¹ * rubioDeFrancia M C (M h) x`. -/
+theorem rubioDeFrancia_eq_add (M : (X → ℝ≥0∞) → (X → ℝ≥0∞)) (C : ℝ≥0∞)
+    (h : X → ℝ≥0∞) (x : X) :
+    rubioDeFrancia M C h x = h x + (2 * C)⁻¹ * rubioDeFrancia M C (M h) x := by
+  rw [rubioDeFrancia_apply, tsum_eq_zero_add' CompleteLattice.summable, pow_zero, one_mul,
+    Function.iterate_zero_apply, rubioDeFrancia_apply, ← ENNReal.tsum_mul_left]
+  congr 1
+  exact tsum_congr fun k ↦ by rw [pow_succ', mul_assoc, Function.iterate_succ_apply]
+
 /-- The Rubio de Francia majorant dominates the input function pointwise. -/
 theorem le_rubioDeFrancia (M : (X → ℝ≥0∞) → (X → ℝ≥0∞)) (C : ℝ≥0∞) (h : X → ℝ≥0∞) (x : X) :
     h x ≤ rubioDeFrancia M C h x := by
-  simpa [rubioDeFrancia_apply] using
-    le_tsum (f := fun k : ℕ ↦ (2 * C)⁻¹ ^ k * M^[k] h x) 0
+  rw [rubioDeFrancia_eq_add]
+  exact le_self_add
 
 /-- Monotonicity of `rubioDeFrancia` in the input function when `M` is monotone. -/
-theorem rubioDeFrancia_mono {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)} (hM : Monotone M) (C : ℝ≥0∞)
-    {h₁ h₂ : X → ℝ≥0∞} (hle : h₁ ≤ h₂) :
-    rubioDeFrancia M C h₁ ≤ rubioDeFrancia M C h₂ := fun x ↦
+theorem rubioDeFrancia_mono {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)} (hM : Monotone M) (C : ℝ≥0∞) :
+    Monotone (rubioDeFrancia M C) := fun _ _ hle x ↦
   tsum_le_tsum fun k ↦ by gcongr; exact hM.iterate k hle x
 
-/-- If `M 0 = 0`, then `rubioDeFrancia M C 0 x = 0`. -/
-theorem rubioDeFrancia_zero {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)} (hM : M 0 = 0) (C : ℝ≥0∞) (x : X) :
-    rubioDeFrancia M C 0 x = 0 := by
+/-- If `M 0 = 0`, then `rubioDeFrancia M C 0 = 0`. -/
+@[simp]
+theorem rubioDeFrancia_zero {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)} (hM : M 0 = 0) (C : ℝ≥0∞) :
+    rubioDeFrancia M C 0 = 0 := by
+  ext x
   have hiter (k : ℕ) : M^[k] 0 = 0 := Function.IsFixedPt.iterate hM k
   simp [rubioDeFrancia_apply, hiter]
 
@@ -88,10 +102,8 @@ theorem rubioDeFrancia_const_mul {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)}
 theorem measurable_rubioDeFrancia [MeasurableSpace X] {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)}
     (hM : ∀ u, Measurable u → Measurable (M u)) (C : ℝ≥0∞) {h : X → ℝ≥0∞} (hh : Measurable h) :
     Measurable (rubioDeFrancia M C h) := by
-  have hiter : ∀ k : ℕ, Measurable (M^[k] h) := fun k ↦ by
-    induction k with
-    | zero => exact hh
-    | succ k ih => rw [Function.iterate_succ_apply']; exact hM _ ih
+  have hiter : ∀ k : ℕ, Measurable (M^[k] h) :=
+    fun k ↦ Function.Iterate.rec (fun u ↦ Measurable u) hh hM k
   rw [funext (rubioDeFrancia_apply M C h)]
   exact Measurable.tsum fun k ↦ (hiter k).const_mul _
 
@@ -101,10 +113,8 @@ theorem aemeasurable_rubioDeFrancia [MeasurableSpace X] {ν : Measure X}
     {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)} (hM : ∀ u, AEMeasurable u ν → AEMeasurable (M u) ν)
     (C : ℝ≥0∞) {h : X → ℝ≥0∞} (hh : AEMeasurable h ν) :
     AEMeasurable (rubioDeFrancia M C h) ν := by
-  have hiter : ∀ k : ℕ, AEMeasurable (M^[k] h) ν := fun k ↦ by
-    induction k with
-    | zero => exact hh
-    | succ k ih => rw [Function.iterate_succ_apply']; exact hM _ ih
+  have hiter : ∀ k : ℕ, AEMeasurable (M^[k] h) ν :=
+    fun k ↦ Function.Iterate.rec (fun u ↦ AEMeasurable u ν) hh hM k
   rw [funext (rubioDeFrancia_apply M C h)]
   exact AEMeasurable.tsum fun k ↦ (hiter k).const_mul _
 
@@ -123,18 +133,15 @@ theorem apply_rubioDeFrancia_le {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)}
       = M (fun y ↦ ∑' k : ℕ, (2 * C)⁻¹ ^ k * M^[k] h y) x := by
         rw [funext (rubioDeFrancia_apply M C h)]
     _ ≤ ∑' k : ℕ, M (fun y ↦ (2 * C)⁻¹ ^ k * M^[k] h y) x := hsub _ x
-    _ ≤ ∑' k : ℕ, (2 * C)⁻¹ ^ k * M^[k + 1] h x := by
+    _ ≤ ∑' k : ℕ, (2 * C)⁻¹ ^ k * M^[k] (M h) x := by
         refine tsum_le_tsum fun k ↦ ?_
-        rw [Function.iterate_succ_apply']
+        rw [← Function.iterate_succ_apply, Function.iterate_succ_apply']
         exact hhom ((2 * C)⁻¹ ^ k) (M^[k] h) x (ENNReal.pow_ne_top hinv_ne_top)
-    _ = (2 * C) * ∑' k : ℕ, (2 * C)⁻¹ ^ (k + 1) * M^[k + 1] h x := by
-        rw [← ENNReal.tsum_mul_left]
-        congr 1; ext k
-        rw [pow_succ', ← mul_assoc, ← mul_assoc, ENNReal.mul_inv_cancel h2C0 h2Ctop, one_mul]
+    _ = rubioDeFrancia M C (M h) x := (rubioDeFrancia_apply M C (M h) x).symm
+    _ = (2 * C) * ((2 * C)⁻¹ * rubioDeFrancia M C (M h) x) := by
+        rw [← mul_assoc, ENNReal.mul_inv_cancel h2C0 h2Ctop, one_mul]
     _ ≤ (2 * C) * rubioDeFrancia M C h x := by
         gcongr
-        rw [rubioDeFrancia_apply]
-        exact le_add_self.trans_eq (tsum_eq_zero_add'
-          (f := fun k : ℕ ↦ (2 * C)⁻¹ ^ k * M^[k] h x) CompleteLattice.summable).symm
+        exact le_add_self.trans_eq (rubioDeFrancia_eq_add M C h x).symm
 
 end TauCeti
