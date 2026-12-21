@@ -398,9 +398,7 @@ theorem exists_coheight_one_closure_eq_preimage_blowupToBase [IsLocallyNoetheria
   have hwncl : ¬ IsClosed ({w} : Set E.subscheme) := fun hw ↦
     hqncl (by simpa only [Set.image_singleton] using
       E.subschemeι.isClosedEmbedding.isClosedMap _ hw)
-  refine congrArg E.subschemeι (by_contra fun hne ↦ hwncl ?_)
-  have hge : 1 ≤ coheight w := Order.one_le_iff_pos.mpr
-    (coheight_pos.mpr (not_isMax_iff.mpr ⟨η₀, lt_of_le_of_ne (genericPoint_specializes w) hne⟩))
-  exact TauCeti.isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight hEdim.le hge
+  exact congrArg E.subschemeι
+    (TauCeti.eq_genericPoint_of_not_isClosed_of_topologicalKrullDim_le_one hEdim.le hwncl)
 
 end AlgebraicGeometry.Scheme.IdealSheafData

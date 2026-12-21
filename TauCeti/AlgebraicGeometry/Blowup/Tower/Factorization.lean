@@ -150,6 +150,17 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
   have hqf := h.quasiFiniteAt_of_map_maximalIdeal_eq hmax hfin
   exact (h.mem_isoLocus_iff_notMem_centre.mp (h.mem_isoLocus_of_quasiFiniteAt hqf)) hy
 
+/-- A non-closed point of the blowup at `y` whose image is closed lies over `y`. -/
+private theorem blowupToBase_eq_of_not_isClosed {Y : Scheme.{u}} {y : Y}
+    (hy : IsClosed ({y} : Set Y)) {q : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup}
+    (hq : IsClosed ({(vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase q} : Set Y))
+    (hqncl : ¬ IsClosed ({q} : Set _)) :
+    (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase q = y := by
+  by_contra hne
+  have hsub :=
+    subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton_of_ne hy hne
+  exact hqncl (hsub.eq_singleton_of_mem rfl ▸ hq.preimage (Scheme.Hom.continuous _))
+
 open Scheme.IdealSheafData in
 /-- Principalization yields a regular point tower over `X` mapping to `Bl_y Y`. -/
 private theorem exists_blowupTower_lift_of_mem_centre
@@ -218,19 +229,13 @@ theorem exists_comp_blowupToBase_eq_of_mem_centre
     · have hg_ηp : P.blowupToBase (g ηp) = (T'.toBase ≫ f) p := by
         have := congrArg (fun k ↦ k ηp) hg
         rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hηp_p] at this; exact this
-      have hpy : (T'.toBase ≫ f) p = y := by
-        by_contra hne_y
-        have hcl_hp : IsClosed ({(T'.toBase ≫ f) p} : Set Y) := by
-          simpa only [Set.image_singleton] using (T'.toBase ≫ f).isClosedMap _ hp
-        have hsub :=
-          subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton_of_ne hycl hne_y
-        have hEq : ({g ηp} : Set P.blowup) = P.blowupToBase ⁻¹' {(T'.toBase ≫ f) p} := by
-          ext z; exact ⟨fun hz ↦ by rw [hz, Set.mem_preimage, Set.mem_singleton_iff, hg_ηp],
-            fun hz ↦ hsub hz hg_ηp⟩
-        exact hcl (hEq ▸ hcl_hp.preimage P.blowupToBase.continuous)
+      have hcl_hp : IsClosed ({(T'.toBase ≫ f) p} : Set Y) := by
+        simpa only [Set.image_singleton] using (T'.toBase ≫ f).isClosedMap _ hp
+      have hpy : P.blowupToBase (g ηp) = y :=
+        blowupToBase_eq_of_not_isClosed hycl (hg_ηp.symm ▸ hcl_hp) hcl
       have hy' : y ∈ (T'.toBase ≫ f).centre :=
         centre_comp T'.toBase f ▸ Or.inl hy
       exact (notMem_centre_of_coheight_eq_one_of_apply_eq hY (T'.toBase ≫ f)
-        hp hdimp hηp_p hηy_co hηy_p g hg (hηy_uniq _ (hg_ηp.trans hpy) hcl) hy').elim
+        hp hdimp hηp_p hηy_co hηy_p g hg (hηy_uniq _ hpy hcl) hy').elim
 
 end AlgebraicGeometry.Scheme.Hom
