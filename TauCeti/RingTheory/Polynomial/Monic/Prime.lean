@@ -19,6 +19,11 @@ gives a nonzero `c ∈ D` and a polynomial `H` with `F ∣ G * H - C c`.
 This is the algebraic step behind the principle that a polynomial in `(y, x)` which vanishes on
 enough points of the hypersurface `F(y, x) = 0` is divisible by `F`: evaluating `G * H - C c` at
 such points shows that `c` vanishes on their projections, which is a condition on `c` alone.
+
+Primality of a monic polynomial also descends along an injective map of coefficient rings
+(`Polynomial.Monic.prime_of_prime_map`), because divisibility by a monic polynomial does
+(`Polynomial.map_dvd_map`). Applied to the inclusion of a domain into its fraction field, this
+proves a monic polynomial prime from its primality over a field.
 -/
 
 public section
@@ -40,5 +45,14 @@ theorem Monic.exists_ne_zero_dvd_mul_sub_C {F G : D[X]} (hF : F.Monic) (hFp : Pr
   obtain ⟨H, rfl⟩ := AdjoinRoot.mk_surjective h
   refine ⟨c, hc0, H, ?_⟩
   rw [← AdjoinRoot.mk_eq_mk, map_mul, ← hh, AdjoinRoot.mk_C, AdjoinRoot.algebraMap_eq]
+
+/-- A monic polynomial is prime if its image under an injective map of coefficient rings is prime:
+divisibility by a monic polynomial descends along such a map (`Polynomial.map_dvd_map`). -/
+theorem Monic.prime_of_prime_map {S : Type*} [CommRing S] {φ : D →+* S}
+    (hφ : Function.Injective φ) {f : D[X]} (hf : f.Monic) (h : Prime (f.map φ)) : Prime f :=
+  ⟨fun hf0 ↦ h.ne_zero (by rw [hf0, Polynomial.map_zero]),
+    fun hu ↦ h.not_isUnit (hu.map (mapRingHom φ)), fun a b hab ↦
+      (h.dvd_or_dvd (by simpa only [Polynomial.map_mul] using map_dvd φ hab)).imp
+        (map_dvd_map φ hφ hf).mp (map_dvd_map φ hφ hf).mp⟩
 
 end Polynomial

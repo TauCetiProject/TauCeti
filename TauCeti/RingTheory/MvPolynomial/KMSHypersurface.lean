@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.RingTheory.Polynomial.Eisenstein.Basic
+import TauCeti.RingTheory.Polynomial.Monic.Prime
 
 /-!
 # The coordinate algebra of the Kashaev–Mangazeev–Stroganov hypersurface
@@ -33,9 +34,9 @@ Irreducibility is checked after the specialization `y = 0`, which preserves the 
 `x`-degree: over `D[z]` the polynomial `xⁿ - (1 - zⁿ)` is Eisenstein at the prime `z - 1`,
 because `1 - zⁿ` vanishes simply at `z = 1` when `n ≠ 0` in `D`. Primality follows over the
 fraction field of `D`, a unique factorization domain, and descends to `D` because the relation is
-monic in `x`. The hypothesis cannot be dropped: when the characteristic `p` of a field `k` divides
-`n = p m` with `m > 0`, the polynomial is the `p`-th power of `xᵐ - 1 + zᵐ - yᵐ zᵐ` and the
-coordinate algebra is not reduced.
+monic in `x` (`Polynomial.Monic.prime_of_prime_map`). The hypothesis cannot be dropped: when the
+characteristic `p` of a field `k` divides `n = p m` with `m > 0`, the polynomial is the `p`-th
+power of `xᵐ - 1 + zᵐ - yᵐ zᵐ` and the coordinate algebra is not reduced.
 
 The domain property is the algebraic half of the density argument that turns an identity proved
 on an analytic neighbourhood of one point of the complex hypersurface into an identity in the
@@ -143,19 +144,10 @@ theorem prime_kmsRelation (hn : (n : D) ≠ 0) : Prime (kmsRelation D n) := by
     UniqueFactorizationMonoid.irreducible_iff_prime.mp <| irreducible_kmsRelation <| by
       rw [← map_natCast (algebraMap D (FractionRing D))]
       exact (map_ne_zero_iff _ hinj).mpr hn
-  have hmap : map (algebraMap D (FractionRing D)) (kmsRelation D n) =
-      kmsRelation (FractionRing D) n := map_kmsRelation _ n
-  have hdvd {g : MvPolynomial (Fin 3) D}
-      (h : kmsRelation (FractionRing D) n ∣ map (algebraMap D (FractionRing D)) g) :
-      kmsRelation D n ∣ g := by
-    rwa [← hmap, ← map_dvd_iff (finSuccEquiv (FractionRing D) 2), finSuccEquiv_map,
-      finSuccEquiv_map,
-      Polynomial.map_dvd_map _ (map_injective _ hinj) (monic_finSuccEquiv_kmsRelation hn0),
-      map_dvd_iff (finSuccEquiv D 2)] at h
-  refine ⟨fun h ↦ hK.ne_zero (by rw [← hmap, h, map_zero]),
-    fun h ↦ hK.not_isUnit (hmap ▸ h.map _), fun a b hab ↦ (hK.dvd_or_dvd ?_).imp hdvd hdvd⟩
-  rw [← map_mul, ← hmap]
-  exact map_dvd _ hab
+  rw [← MulEquiv.prime_iff (finSuccEquiv D 2).toMulEquiv]
+  refine (monic_finSuccEquiv_kmsRelation hn0).prime_of_prime_map (map_injective _ hinj) ?_
+  rw [← finSuccEquiv_map, map_kmsRelation]
+  exact (MulEquiv.prime_iff (finSuccEquiv (FractionRing D) 2).toMulEquiv).mpr hK
 
 /-- Over a domain in which `n ≠ 0`, the coordinate algebra `D[x, y, z] ⧸ (xⁿ - 1 + zⁿ - yⁿ zⁿ)` of
 the hypersurface is a domain. -/
