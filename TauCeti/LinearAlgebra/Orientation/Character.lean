@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Ring.Units
 public import TauCeti.GroupTheory.Index.Indicator
 public import TauCeti.LinearAlgebra.Orientation.Line
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Orientation.Basic
 
 /-!
@@ -25,7 +26,9 @@ open Module TauCeti
 
 namespace LinearEquiv
 
-variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+section CommRing
+
+variable {K V : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
   [AddCommGroup V] [Module K V]
 
 variable (K V) in
@@ -52,6 +55,11 @@ theorem orientationCharacter_eq_neg_one_iff (e : V ≃ₗ[K] V) :
   rw [orientationCharacter_apply, Subgroup.signIndicator_eq_neg_one_iff, Units.mem_posSubgroup,
     not_lt, (LinearEquiv.det e).ne_zero.le_iff_lt, coe_det]
 
+end CommRing
+
+variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+  [AddCommGroup V] [Module K V]
+
 /-- Transport of the orientation line by an automorphism is multiplication by its
 orientation character, over any coefficient ring. -/
 theorem orientationLineCongr_apply_eq_orientationCharacter_smul (e : V ≃ₗ[K] V)
@@ -71,3 +79,16 @@ theorem orientationLineCongr_apply_eq_orientationCharacter_smul (e : V ≃ₗ[K]
     simp
 
 end LinearEquiv
+
+/-- Every representation of a group of odd order acts trivially on the orientation line
+over any coefficient ring. -/
+theorem MonoidHom.orientationLineCongr_apply_of_odd {G K V ι R : Type*} [Group G] [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup V] [Module K V] [Fintype ι] [Ring R]
+    (τ : G →* (V ≃ₗ[K] V)) (hG : Odd (Nat.card G)) (hι : Fintype.card ι = finrank K V)
+    (g : G) (x : orientationLine R K V ι) :
+    (τ g).orientationLineCongr R x = x := by
+  have := hG.coprime_two_left.subsingleton_monoidHom Int.units_sq
+  have he : (LinearEquiv.orientationCharacter K V).comp τ = 1 := Subsingleton.elim _ _
+  rw [LinearEquiv.orientationLineCongr_apply_eq_orientationCharacter_smul _ hι,
+    ← MonoidHom.comp_apply, he]
+  simp
