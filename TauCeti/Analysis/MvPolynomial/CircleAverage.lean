@@ -39,7 +39,7 @@ namespace MvPolynomial
 average over the circle of radius `r` around `0` of `L P_s`, where `P_s` is `P` with each `X x`
 replaced by `s ^ w x • X x`, is `L P_0`. -/
 theorem circleAverage_map_aeval_pow_smul_X {σ V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [CompleteSpace V] (L : MvPolynomial σ ℂ →ₗ[ℂ] V) (w : σ → ℕ) (P : MvPolynomial σ ℂ) (r : ℝ) :
+    [CompleteSpace V] (P : MvPolynomial σ ℂ) (L : MvPolynomial σ ℂ →ₗ[ℂ] V) (w : σ → ℕ) (r : ℝ) :
     Real.circleAverage (fun s ↦ L (aeval (fun x ↦ s ^ w x • X (R := ℂ) x) P)) 0 r =
       L (aeval (fun x ↦ (0 : ℂ) ^ w x • X (R := ℂ) x) P) := by
   have h_diff : Differentiable ℂ fun s : ℂ ↦ L (aeval (fun x ↦ s ^ w x • X (R := ℂ) x) P) := by

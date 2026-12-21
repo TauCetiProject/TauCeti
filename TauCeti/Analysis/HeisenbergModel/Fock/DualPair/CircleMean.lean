@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.PlaceProduct
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MatchedPoly
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Algebra.MvPolynomial.Variables
 import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.DiagTorus
 import TauCeti.Analysis.HeisenbergModel.Fock.Fischer
 import TauCeti.Analysis.MvPolynomial.CircleAverage
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.HaarAverage
 
 /-!
@@ -52,24 +54,6 @@ open scoped MatrixGroups Real
 
 namespace TauCeti.Fock
 
-/-- Extending a constant function along any map gives the constant on the range of the map. -/
-private theorem extend_const_apply {α β δ : Type*} (f : α → β) (a : δ) (g : β → δ) (x : α) :
-    extend f (fun _ ↦ a) g (f x) = a := by
-  classical
-  rw [extend_def, dite_eq_left ⟨x, rfl⟩]
-
-/-- For the constant sign `1`, the product over the signs `σ` of the powers `e σ` of the
-determinants of the diagonal blocks of `A` is `det A ^ e 1`. -/
-private theorem prod_det_toSquareBlock_one {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι ℂ) (e : ℤˣ → ℤ) :
-    ∏ σ : ℤˣ, (A.toSquareBlock (1 : ι → ℤˣ) σ).det ^ e σ = A.det ^ e 1 := by
-  have h_empty : IsEmpty {i : ι // (1 : ι → ℤˣ) i = -1} :=
-    ⟨fun i ↦ (show (1 : ℤˣ) ≠ -1 by decide) i.property⟩
-  have h_one : (A.toSquareBlock (1 : ι → ℤˣ) 1).det = A.det :=
-    det_submatrix_equiv_self (Equiv.subtypeUnivEquiv fun _ ↦ rfl) A
-  have h_neg : (A.toSquareBlock (1 : ι → ℤˣ) (-1)).det = 1 := det_isEmpty
-  rw [UnitsInt.univ, Finset.prod_pair (by decide), h_one, h_neg, _root_.one_zpow, mul_one]
-
 variable {T R C : Type*} [Fintype T] [DecidableEq T] [Fintype R] [DecidableEq R]
   [Fintype C] [DecidableEq C]
 
@@ -90,17 +74,16 @@ private theorem exists_forall_map_polyVector_rename_eq_mul (ε' : C → ℤˣ) (
   have h_minor : place (∏ τ, (Matrix.of fun i i' ↦ X (R := ℂ) (τ, i, i')).det ^ d τ) =
       ∏ τ, variableMinor τ id c ^ d τ := by
     simp only [map_prod, map_pow, variableMinor_def, mvPolynomialMinor_eq_rename, AlgHom.map_det]
-    refine Finset.prod_congr rfl fun τ _ ↦ 
+    refine Finset.prod_congr rfl fun τ _ ↦
       congrArg (fun M : Matrix R R (MvPolynomial (T × R × C) ℂ) ↦ M.det ^ d τ) ?_
     ext i i'
     simp [place, mvPolynomialX_apply]
   rw [← h_minor]
   refine hκ (ℓ.toLinearMap ∘ₗ polyVector _ ∘ₗ place.toLinearMap) _ fun u ↦ ?_
   let u' (τ : T) : unitaryGroup (1 : R → ℤˣ) :=
-    unitaryGroupOf.ofMatrix isUnit_signMatrix (u τ : Matrix R R ℂ) (by
-      rw [signMatrix_one, Matrix.mul_one]
-      exact Matrix.mem_unitaryGroup_iff'.1 (u τ).property)
-  have hu' (τ : T) : ((u' τ : GL R ℂ) : Matrix R R ℂ) = u τ := unitaryGroupOf.val_ofMatrix _ _ _
+    (unitaryEquivOfEq (unitaryGroup_one (ι := R))).symm (u τ)
+  have hu' (τ : T) : ((u' τ : GL R ℂ) : Matrix R R ℂ) = u τ :=
+    coe_unitaryEquivOfEq_symm _ _
   have h_act : piPairWeil 1 ε' T γ 0 (u', 1) (polyVector _ (place P)) =
       (∏ τ, (u τ : Matrix R R ℂ).det ^ d τ)⁻¹ • polyVector _ (place (aeval (fun y : T × R × R ↦
         ∑ i, (u y.1 : Matrix R R ℂ) i y.2.1 • X (y.1, i, y.2.2)) P)) := by
@@ -109,7 +92,7 @@ private theorem exists_forall_map_polyVector_rename_eq_mul (ε' : C → ℤˣ) (
       · rw [← Finset.prod_inv_distrib]
         refine Finset.prod_congr rfl fun τ _ ↦ ?_
         rw [Finset.prod_mul_distrib]
-        refine (congrArg₂ (· * ·) (prod_det_toSquareBlock_one _
+        refine (congrArg₂ (· * ·) (prod_det_toSquareBlock_zpow_of_forall_eq _ (ε := 1) (fun _ ↦ rfl)
           fun σ ↦ γ τ - Fintype.card {i // ε' i = -σ})
           (Finset.prod_eq_one fun σ _ ↦ by simp)).trans ?_
         simp [hu', hγ]
@@ -158,8 +141,7 @@ private theorem circle_smul_piPairWeil_polyVector (ε' : C → ℤˣ) (c : R →
           ∏ i, (t i : ℂ) ^ ((0 : T → ℤ) τ + Fintype.card {r // (1 : R → ℤˣ) r = -ε' i}) = 1 := by
     have h_row (τ : T) (r : R) : ((z⁻¹ : Circle) : ℂ) ^
         (γ τ - Fintype.card {i // ε' i = -(1 : R → ℤˣ) r}) = (z : ℂ) ^ d τ := by
-      rw [hγ, Pi.one_apply, sub_sub_cancel_left, Circle.coe_inv, _root_.zpow_neg, _root_.inv_zpow,
-        inv_inv, zpow_natCast]
+      simp [hγ]
     simp only [h_row, Pi.zero_apply, zero_add, h_col, Finset.prod_const, Finset.card_univ, one_pow,
       mul_one, ← pow_mul']
     rw [Finset.prod_pow_eq_pow_sum, ← Finset.mul_sum, inv_pow, inv_mul_cancel₀ (pow_ne_zero _ hz)]
@@ -169,8 +151,8 @@ private theorem circle_smul_piPairWeil_polyVector (ε' : C → ℤˣ) (c : R →
   congr 1
   by_cases hx : ∃ k, c k = x.2.2
   · obtain ⟨k, hk⟩ := hx
-    have h_zero : (extend c 0 1 (c k) : ℕ) = 0 := extend_const_apply c 0 1 k
-    rw [← hk, extend_const_apply, h_zero]
+    rw [← hk, FactorsThrough.extend_apply (fun _ _ _ ↦ rfl),
+      FactorsThrough.extend_apply (fun _ _ _ ↦ rfl)]
     simp [hc]
   · rw [extend_apply' _ _ _ hx, extend_apply' _ _ _ hx]
     by_cases hi : ε' x.2.2 = 1
@@ -194,7 +176,8 @@ private theorem continuous_circle_mean_piPairWeil (ε' : C → ℤˣ) (c : R →
     refine continuous_pi fun i ↦ ?_
     by_cases hi : ∃ k, c k = i
     · obtain ⟨k, rfl⟩ := hi
-      simpa only [extend_const_apply] using continuous_inv
+      simpa only [FactorsThrough.extend_apply (f := c) (g := fun _ ↦ (_ : Circle)) fun _ _ _ ↦ rfl]
+        using continuous_inv
     · simp only [extend_apply' _ _ _ hi]
       split_ifs <;> fun_prop
   have h_orbit : Continuous fun q : V × Circle ↦ orbit q.1 q.2 := by
@@ -255,25 +238,21 @@ theorem exists_forall_mul_map_polyVector_eq_circle_mean (ε' : C → ℤˣ) (c :
     continuous_circle_mean_piPairWeil ε' c γ (Fintype.card R * ∑ τ, d τ) ℓ.val
   refine isClosed_property denseRange_polyVector
     ((isClosedMap_smul_left _).isClosed_range.preimage h_cont) (fun P ↦ ?_) y
-  let P₀ : MvPolynomial (T × R × R) ℂ :=
-    aeval (fun x : T × R × C ↦ extend c (fun k ↦ X (x.1, x.2.1, k)) 0 x.2.2) P
-  have h_place : rename (Prod.map id (Prod.map id c)) P₀ = aeval (fun x : T × R × C ↦
-      (0 : ℂ) ^ (extend c 0 1 x.2.2 : ℕ) • X (R := ℂ) x) P := by
-    rw [← AlgHom.comp_apply]
-    refine AlgHom.congr_fun (algHom_ext fun ⟨τ, r, i⟩ ↦ ?_) P
-    by_cases hi : ∃ k, c k = i
-    · -- The value of `extend` at `i` is taken at some `k` with `c k = i`.
-      have h_zero : (extend c 0 1 i : ℕ) = 0 := by
-        obtain ⟨k, rfl⟩ := hi
-        exact extend_const_apply c 0 1 k
-      simp only [AlgHom.comp_apply, aeval_X, h_zero, pow_zero, one_smul]
-      rw [extend_def, dite_eq_left hi, rename_X]
-      simp only [Prod.map, id, hi.choose_spec]
-    · simp [extend_apply' _ _ _ hi]
+  -- Setting the variables outside the columns `c` to zero leaves a polynomial in the others.
+  obtain ⟨P₀, h_place⟩ := exists_rename_eq_of_vars_subset_range'
+    (aeval (fun x : T × R × C ↦ (0 : ℂ) ^ (extend c 0 1 x.2.2 : ℕ) • X (R := ℂ) x) P)
+    (Prod.map id (Prod.map id c)) fun x hx ↦ by
+      obtain ⟨y, -, hy⟩ := mem_vars_aeval _ _ hx
+      by_cases hi : ∃ k, c k = y.2.2
+      · obtain ⟨k, hk⟩ := hi
+        rw [← hk, FactorsThrough.extend_apply (fun _ _ _ ↦ rfl), Pi.zero_apply, pow_zero, one_smul,
+          vars_X, Finset.mem_singleton] at hy
+        exact ⟨(x.1, x.2.1, k), by simp [hk, hy]⟩
+      · simp [extend_apply' _ _ _ hi] at hy
   obtain ⟨κ, hκ⟩ := exists_forall_map_polyVector_rename_eq_mul ε' c hc d hγ P₀
   refine ⟨κ, funext fun ⟨ℓ, hℓ⟩ ↦ ?_⟩
-  have h_mean := circleAverage_map_aeval_pow_smul_X (ℓ.toLinearMap ∘ₗ polyVector _)
-    (fun x : T × R × C ↦ (extend c 0 1 x.2.2 : ℕ)) P 1
+  have h_mean := circleAverage_map_aeval_pow_smul_X P (ℓ.toLinearMap ∘ₗ polyVector _)
+    (fun x : T × R × C ↦ (extend c 0 1 x.2.2 : ℕ)) 1
   rw [← h_place, Real.circleAverage_def] at h_mean
   refine (hκ ℓ hℓ).symm.trans (h_mean.symm.trans ?_)
   refine congrArg _ (intervalIntegral.integral_congr fun θ _ ↦ ?_)

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.PlaceProduct
+import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The unitary pair action of the diagonal tori on polynomial vectors
@@ -38,22 +40,6 @@ open scoped MatrixGroups
 
 namespace TauCeti.Fock
 
-/-- The inverse of a diagonal matrix with entries of modulus one. -/
-private theorem inv_diagonal_circle {ι : Type*} [Fintype ι] [DecidableEq ι] (v : ι → Circle) :
-    (diagonal fun i ↦ (v i : ℂ))⁻¹ = diagonal fun i ↦ (v i : ℂ)⁻¹ :=
-  inv_eq_right_inv (by simp [diagonal_mul_diagonal, Circle.coe_ne_zero])
-
-/-- For a sign function `δ` and a diagonal point `diag v`, the product over the signs `σ` of the
-powers `e σ` of the determinants of its diagonal blocks is `∏ i, v i ^ e (δ i)`. -/
-private theorem prod_det_toSquareBlock_diagTorus {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (δ : ι → ℤˣ) (v : ι → Circle) (e : ℤˣ → ℤ) :
-    ∏ σ : ℤˣ, (((diagTorus δ v : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock δ σ).det ^ e σ =
-      ∏ i, (v i : ℂ) ^ e (δ i) := by
-  rw [← Fintype.prod_fiberwise δ]
-  refine Finset.prod_congr rfl fun σ _ ↦ ?_
-  rw [val_diagTorus, toSquareBlock_def, toBlock_diagonal_self, det_diagonal, ← Finset.prod_zpow]
-  exact Finset.prod_congr rfl fun i _ ↦ by rw [i.property]
-
 variable {T R C : Type*} [Fintype T] [DecidableEq T] [Fintype R] [DecidableEq R]
   [Fintype C] [DecidableEq C]
 
@@ -74,20 +60,24 @@ theorem piPairWeil_diagTorus_polyVector (ε : R → ℤˣ) (ε' : C → ℤˣ) (
   rw [piPairWeil_polyVector_of_signBlocks]
   · congr 1
     · refine Finset.prod_congr rfl fun τ _ ↦ ?_
-      rw [Finset.prod_mul_distrib]
+      simp only [val_diagTorus, Finset.prod_mul_distrib]
       exact congrArg₂ (· * ·)
-        (prod_det_toSquareBlock_diagTorus ε (s τ) fun σ ↦ γ τ - Fintype.card {c // ε' c = -σ})
-        (prod_det_toSquareBlock_diagTorus ε' (t τ) fun σ ↦ γ' τ + Fintype.card {r // ε r = -σ})
-    · congr 1
+        (prod_det_toSquareBlock_diagonal_zpow ε (fun r ↦ (s τ r : ℂ))
+          fun σ ↦ γ τ - Fintype.card {c // ε' c = -σ})
+        (prod_det_toSquareBlock_diagonal_zpow ε' (fun c ↦ (t τ c : ℂ))
+          fun σ ↦ γ' τ + Fintype.card {r // ε r = -σ})
+    · have hs (τ : T) := inv_diagonal_of_ne_zero fun r ↦ Circle.coe_ne_zero (s τ r)
+      have ht (τ : T) := inv_diagonal_of_ne_zero fun c ↦ Circle.coe_ne_zero (t τ c)
+      congr 1
       refine AlgHom.congr_fun (algHom_ext fun x ↦ ?_) P
       rw [linearSubst_X, aeval_X, Finset.sum_eq_single x]
-      · split_ifs <;> simp_all [inv_diagonal_circle, smul_eq_C_mul]
+      · split_ifs <;> simp_all [smul_eq_C_mul]
       · intro x' _ hx
         by_cases h₁ : x.1 = x'.1
         · by_cases h₂ : x.2.1 = x'.2.1
           · have h₃ : x.2.2 ≠ x'.2.2 := fun h₃ ↦ hx (Prod.ext h₁ (Prod.ext h₂ h₃)).symm
-            simp [inv_diagonal_circle, h₃, h₃.symm]
-          · simp [inv_diagonal_circle, h₂, Ne.symm h₂]
+            simp [hs, ht, h₃, h₃.symm]
+          · simp [hs, ht, h₂, Ne.symm h₂]
         · simp [h₁]
       · simp
   · intro τ i i' h
