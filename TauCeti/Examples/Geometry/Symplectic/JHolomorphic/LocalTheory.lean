@@ -131,7 +131,7 @@ def squaredLineDisc (ζ : ℂ) : ℂ × ℂ := (ζ ^ 2, 0)
 
 /-- The value of `TauCeti.Examples.JHolomorphicLocalTheory.lineDisc` at `z` is `(z, 0)`. -/
 @[simp]
-theorem lineDisc_apply (z : ℂ) : lineDisc z = (z, 0) := (rfl)
+theorem lineDisc_apply (z : ℂ) : lineDisc z = (z, 0) := ContinuousLinearMap.inl_apply z
 
 /-- The value of `TauCeti.Examples.JHolomorphicLocalTheory.squaredLineDisc` at `ζ` is
 `(ζ², 0)`. -/
