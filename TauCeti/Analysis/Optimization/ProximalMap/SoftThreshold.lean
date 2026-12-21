@@ -14,10 +14,10 @@ import TauCeti.Analysis.InnerProductSpace.Euclidean.Sparsity
 # Soft thresholding is the proximal map of the `ℓ¹` norm
 
 For `λ ≥ 0` the proximal map of `u ↦ λ ∑ i, |u i|` on `EuclideanSpace ℝ ι` with step `η > 0`
-applies the soft threshold `y ↦ sign y · (|y| - η λ)₊` to each coordinate
-(`TauCeti.prox_mul_sum_abs_apply`). On `ℝ` this is the proximal map of `λ |·|`
-(`TauCeti.prox_mul_abs`). It is what makes proximal gradient descent explicit on the lasso, where
-it is the iterative shrinkage-thresholding algorithm.
+applies the soft threshold `y ↦ sign y · (|y| - η λ)₊` to each coordinate: it is
+`TauCeti.softThresholdVec (η * λ)` (`TauCeti.prox_mul_sum_abs`). On `ℝ` this is the proximal map
+of `λ |·|` (`TauCeti.prox_mul_abs`). It is what makes proximal gradient descent explicit on the
+lasso, where it is the iterative shrinkage-thresholding algorithm.
 
 Both follow from the characterization of soft thresholding by subgradients,
 `TauCeti.eq_softThreshold_iff`, and the subdifferentials of `λ |·|` and `λ ‖·‖₁`
@@ -37,13 +37,13 @@ open scoped RealInnerProductSpace
 namespace TauCeti
 
 /-- **The proximal map of the `ℓ¹` norm is soft thresholding.** For `λ ≥ 0` and `η > 0`, the
-`i`-th coordinate of the proximal map of `u ↦ λ ∑ j, |u j|` with step `η` at `x` is the soft
-threshold of `x i` at level `η λ`. -/
-theorem prox_mul_sum_abs_apply {ι : Type*} [Fintype ι] {lam η : ℝ} (hlam : 0 ≤ lam) (hη : 0 < η)
-    (x : EuclideanSpace ℝ ι) (i : ι) :
-    prox (fun u : EuclideanSpace ℝ ι ↦ ((lam * ∑ j, |u j| : ℝ) : EReal)) η x i =
-      softThreshold (η * lam) (x i) := by
-  rw [prox_eq_of_mem_subdifferential (p := WithLp.toLp 2 fun j ↦ softThreshold (η * lam) (x j)) hη]
+proximal map of `u ↦ λ ∑ j, |u j|` with step `η` is coordinatewise soft thresholding at level
+`η λ`. -/
+theorem prox_mul_sum_abs {ι : Type*} [Fintype ι] {lam η : ℝ} (hlam : 0 ≤ lam) (hη : 0 < η)
+    (x : EuclideanSpace ℝ ι) :
+    prox (fun u : EuclideanSpace ℝ ι ↦ ((lam * ∑ j, |u j| : ℝ) : EReal)) η x =
+      softThresholdVec (η * lam) x := by
+  refine prox_eq_of_mem_subdifferential hη ?_
   rw [← Set.mem_smul_set_iff_inv_smul_mem₀ hη.ne',
     ← subdifferential_coe_const_mul _ hη fun u : EuclideanSpace ℝ ι ↦ lam * ∑ j, |u j|]
   simp_rw [← mul_assoc, ← EuclideanSpace.restrictedL1Norm_def]

@@ -175,11 +175,16 @@ private theorem minimizer_spec_of_mem_subdifferential (hη : 0 < η)
     exact le_add_of_nonneg_right (sq_nonneg _)
   · -- `q` has at most the penalized value of `p`, which is finite, so its growth term vanishes.
     have h := (hgrow q).trans (hq p)
-    rw [← EReal.coe_toReal (ne_top_of_mem_subdifferential _ hp)
-        (ne_bot_of_mem_subdifferential _ hp),
-      ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff, add_le_add_iff_left,
-      div_le_div_iff_of_pos_right (by positivity), add_le_iff_nonpos_right] at h
-    exact sub_eq_zero.1 (norm_eq_zero.1 (sq_nonpos_iff _ |>.1 h))
+    obtain ⟨r, hr⟩ : ∃ r : ℝ, g p = r := ⟨_, (EReal.coe_toReal
+      (ne_top_of_mem_subdifferential _ hp) (ne_bot_of_mem_subdifferential _ hp)).symm⟩
+    rw [hr] at h
+    norm_cast at h
+    have hqp : ‖q - p‖ ^ 2 / (2 * η) ≤ 0 := by
+      rw [add_div] at h
+      linarith
+    have hqp' : ‖q - p‖ ^ 2 ≤ 0 := by
+      simpa using (div_le_iff₀ (by positivity : (0 : ℝ) < 2 * η)).1 hqp
+    exact sub_eq_zero.1 (norm_eq_zero.1 (sq_nonpos_iff _ |>.1 hqp'))
 
 /-- For `η > 0` and any function `g`, a point `p` with `η⁻¹ • (x - p) ∈ ∂g(p)` is
 `prox g η x`. -/

@@ -27,6 +27,7 @@ Wavelet Models*, §8.2).
 ## Main definitions
 
 * `TauCeti.softThreshold λ y`: soft thresholding `sign y · max (|y| - λ) 0`.
+* `TauCeti.softThresholdVec λ y`: coordinatewise soft thresholding of a Euclidean vector.
 * `TauCeti.softThresholdRisk λ θ`: the risk `∫ (η_λ(θ + z) - θ)² dΦ(z)`.
 
 ## Main results
@@ -211,6 +212,31 @@ theorem eq_softThreshold_iff {lam z b : ℝ} (hlam : 0 ≤ lam) :
       rw [Real.sign_of_pos hb] at hz
       rw [softThreshold_of_le hlam (by linarith)]
       linarith
+
+/-! ### Vector soft thresholding -/
+
+/-- **Vector soft thresholding**: soft thresholding of each coordinate at level `l`. -/
+def softThresholdVec {ι : Type*} (l : ℝ) (y : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
+  WithLp.toLp 2 (fun j ↦ softThreshold l (y j))
+
+@[simp]
+theorem softThresholdVec_apply {ι : Type*} (l : ℝ) (y : EuclideanSpace ℝ ι) (j : ι) :
+    softThresholdVec l y j = softThreshold l (y j) := by
+  simp only [softThresholdVec, PiLp.toLp_apply]
+
+/-- Coordinatewise soft thresholding is measurable at every threshold. -/
+@[fun_prop]
+theorem measurable_softThresholdVec {ι : Type*} (l : ℝ) :
+    Measurable (softThresholdVec (ι := ι) l) := by
+  exact (WithLp.measurable_toLp 2 _).comp
+    (measurable_pi_iff.2 fun j ↦ (measurable_softThreshold l).comp (by fun_prop))
+
+/-- Coordinatewise soft thresholding is continuous at nonnegative thresholds. -/
+@[fun_prop]
+theorem continuous_softThresholdVec {ι : Type*} {l : ℝ} (hl : 0 ≤ l) :
+    Continuous (softThresholdVec (ι := ι) l) := by
+  exact (PiLp.continuous_toLp 2 _).comp
+    (continuous_pi fun j ↦ (continuous_softThreshold hl).comp (PiLp.continuous_apply 2 _ j))
 
 /-! ### The risk -/
 
