@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Witten
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.NullSet
 public import TauCeti.Geometry.Manifold.Morse.Boundary.FundamentalChain
+public import TauCeti.Geometry.Manifold.Morse.Boundary.TopDegree
 import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
@@ -49,9 +50,19 @@ Stokes' theorem the right-hand side vanishes when `e^{t f} ω` is exact, that is
 `d_t`-exact (`TauCeti.exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms`); on a connected
 manifold this characterizes the `d_t`-exact top forms, since there top-degree de Rham cohomology is
 detected by integration. So `ω ↦ I_t(ω)([M])` induces an injective map from the top cohomology of
-`d_t` to `ℝ`, for every `t`. This is the pairing of the top-degree comparison with the
-fundamental cycle; the cochain identity of `I_t` with the Morse coboundary into the top degree,
-which needs Stokes' theorem on the compactified unstable manifolds of index `n`, is not proved here.
+`d_t` to `ℝ`, for every `t`.
+
+**The comparison in top degree.** With real coefficients, a Morse cochain of top degree is a
+coboundary exactly when it vanishes on `[M]`, on a connected manifold
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.mem_range_signedMorseCochainComplex_d_finrank_iff`).
+So a top form `φ` is `d_t`-exact exactly when `I_t φ` is a Morse coboundary
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegralTop_mem_range_signedMorseCochainComplex_d_iff`),
+and every Morse cochain of top degree is `I_t φ` up to a coboundary
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_sub_wittenIntegralTop_mem_range_signedMorseCochainComplex_d`).
+Hence `I_t` induces an isomorphism from the top cohomology of `d_t` onto the Morse cohomology of top
+degree, for every `t`, and not only for large `t`. This compares the two cohomology groups without
+the cochain identity of `I_t` with the Morse coboundary into the top degree, which needs Stokes'
+theorem on the compactified unstable manifolds of index `n` and is not proved here.
 
 ## Main definitions
 
@@ -68,6 +79,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   manifold, `I_t(ω)([M]) = 0` exactly when `e^{t f} ω` is exact.
 * `wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain_surjective`: on a nonempty
   manifold, `ω ↦ I_t(ω)([M])` is onto `ℝ`.
+* `IsMorseSmale.wittenIntegralTop_mem_range_signedMorseCochainComplex_d_iff`: on a connected
+  manifold, `ω` is `d_t`-exact exactly when `I_t ω` is a Morse coboundary.
+* `IsMorseSmale.exists_sub_wittenIntegralTop_mem_range_signedMorseCochainComplex_d`: on a connected
+  manifold, every Morse cochain of top degree is `I_t ω` up to a coboundary.
 
 ## References
 
@@ -273,6 +288,42 @@ theorem wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain_surjective [
   beta_reduce
   rw [wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain, map_smul, ← expSMulEquiv_symm,
     LinearEquiv.apply_symm_apply, Submodule.coe_smul, integralTopForm_smul, hψ, mul_one]
+
+/-- **The Witten comparison in top degree: exactness.** On a compact connected manifold oriented
+by `oM`, for a Morse–Smale pseudo-gradient adapted to a Morse function `f` and orientation data
+`𝔬`, a top form `φ` is `d_t`-exact, that is `e^{t f} φ` is exact, exactly when its Witten integral
+`I_t φ` is a coboundary of the real Morse cochain complex. So `I_t` induces an injective map from
+the top cohomology of `d_t` to the Morse cohomology of top degree, for every `t`. -/
+theorem IsMorseSmale.wittenIntegralTop_mem_range_signedMorseCochainComplex_d_iff
+    [ConnectedSpace M] (h : hX.IsMorseSmale) {t : ℝ} {φ : SmoothForm 𝓘(ℝ, E) M ℝ (finrank ℝ E)} :
+    hX.wittenIntegralTop 𝔬 oM hf t φ ∈ LinearMap.range
+        ((h.signedMorseCochainComplex 𝔬 hf ℝ).d (finrank ℝ E - 1) (finrank ℝ E)).hom ↔
+      expSMulEquiv _ f t φ ∈ exactForms 𝓘(ℝ, E) M (finrank ℝ E) := by
+  rw [h.mem_range_signedMorseCochainComplex_d_finrank_iff hf 𝔬 oM,
+    signedMorseCochainExtension_signedMorseFundamentalChain,
+    wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain_eq_zero_iff]
+
+/-- **The Witten comparison in top degree: surjectivity.** On a compact connected manifold
+oriented by `oM`, for a Morse–Smale pseudo-gradient adapted to a Morse function and orientation
+data, every real Morse cochain `b` of top degree differs from the Witten integral `I_t φ` of some
+top form `φ` by a coboundary. Together with
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegralTop_mem_range_signedMorseCochainComplex_d_iff`,
+`I_t` induces an isomorphism from the top cohomology of `d_t` onto the Morse cohomology of top
+degree, for every `t`. -/
+theorem IsMorseSmale.exists_sub_wittenIntegralTop_mem_range_signedMorseCochainComplex_d
+    [ConnectedSpace M] (h : hX.IsMorseSmale) (t : ℝ)
+    (b : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E} →₀ ℤ) →ₗ[ℤ]
+      ℝ) :
+    ∃ φ : SmoothForm 𝓘(ℝ, E) M ℝ (finrank ℝ E), b - hX.wittenIntegralTop 𝔬 oM hf t φ ∈
+      LinearMap.range
+        ((h.signedMorseCochainComplex 𝔬 hf ℝ).d (finrank ℝ E - 1) (finrank ℝ E)).hom := by
+  obtain ⟨φ, hφ⟩ := hX.wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain_surjective 𝔬 oM
+    hf t (b ((hX.signedMorseFundamentalChain 𝔬 oM hf ℤ).subtypeDomain
+      fun p : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E))
+  refine ⟨φ, ?_⟩
+  rw [h.mem_range_signedMorseCochainComplex_d_finrank_iff hf 𝔬 oM,
+    signedMorseCochainExtension_signedMorseFundamentalChain, LinearMap.sub_apply, sub_eq_zero]
+  exact hφ.symm
 
 end Top
 

@@ -16,6 +16,7 @@ import TauCeti.Analysis.Normed.Field.WithAbs
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 import TauCeti.RingTheory.Artinian.EquivPi
 import TauCeti.RingTheory.NormTrace.BaseChange
+import TauCeti.FieldTheory.Minpoly.Lifts
 import TauCeti.FieldTheory.Separable.GeometricallyReduced
 
 /-!
@@ -308,12 +309,9 @@ theorem extension_apply_le_one_of_coeff_minpoly (y : L)
   have hlifts : minpoly K y ∈ Polynomial.lifts (algebraMap R K) :=
     (Polynomial.lifts_iff_coeff_lifts _).mpr fun n ↦
       ⟨⟨_, (mem_valuationSubring_iff hv).mpr (h n)⟩, rfl⟩
-  obtain ⟨q, hq, -, hqm⟩ := Polynomial.lifts_and_natDegree_eq_and_monic hlifts
-    (minpoly.monic (Algebra.IsIntegral.isIntegral y))
-  have hint : IsIntegral R y := ⟨q, hqm, by
-    rw [← Polynomial.aeval_def, ← Polynomial.aeval_map_algebraMap K, hq, minpoly.aeval]⟩
-  refine (extension hv P).apply_le_one_of_isIntegral (isNonarchimedean_extension hv P)
-    (fun r ↦ ?_) hint
+  have hint : IsIntegral R y :=
+    (Algebra.IsIntegral.isIntegral (R := K) y).of_minpoly_mem_lifts hlifts
+  refine (isNonarchimedean_extension hv P).apply_le_one_of_isIntegral (fun r ↦ ?_) hint
   rw [IsScalarTower.algebraMap_apply R K L, extension_algebraMap]
   exact (mem_valuationSubring_iff hv).mp r.property
 

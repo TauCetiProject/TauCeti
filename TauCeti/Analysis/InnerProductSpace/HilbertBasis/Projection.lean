@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 public import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Coordinate projections in a Hilbert basis
@@ -40,10 +42,14 @@ built from finitely many eigenvectors.
 * `HilbertBasis.repr_projection`, `HilbertBasis.projection_apply_self`,
   `HilbertBasis.hasSum_projection`, `HilbertBasis.projection_eq_sum`: its coordinates, its values
   on the basis and its expansion in the basis.
+* `HilbertBasis.projection_mapₗᵢ_apply`: the coordinate projection of a basis transported along a
+  linear isometric equivalence `e` is the conjugate of the original one by `e`.
 * `HilbertBasis.mem_span_image_iff`: for finite `s`, the span of the `b i` with `i ∈ s` consists
   of the vectors whose coordinates off `s` vanish.
 * `HilbertBasis.tendsto_projection_apply`: the projections onto growing finite sets of indices
   converge pointwise to the identity.
+* `HilbertBasis.tendstoUniformlyOn_projection_comp`: these projections converge uniformly on
+  the image of a compact set under a continuous map.
 * `HilbertBasis.projection_mul_projection`, `HilbertBasis.commute_projection`,
   `HilbertBasis.isIdempotentElem_projection`, `HilbertBasis.isSymmetric_projection`,
   `HilbertBasis.projection_compl`: it is an orthogonal projection, and these projections form a
@@ -140,6 +146,16 @@ theorem projection_eq_sum (s : Finset ι) (x : E) :
     Set.indicator_of_mem (Finset.mem_coe.2 hi) (fun i ↦ ⟪b i, x⟫_𝕜 • b i)]
   exact (b.hasSum_projection s x).unique
     (hasSum_sum_of_ne_finset_zero fun i hi ↦ Set.indicator_of_notMem (by simpa using hi) _)
+
+/-- The coordinate projection of a Hilbert basis transported along a linear isometric equivalence
+`e` is the conjugate by `e` of the coordinate projection of the original basis. -/
+@[simp]
+theorem projection_mapₗᵢ_apply {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    (e : E ≃ₗᵢ[𝕜] F) (x : F) : (b.mapₗᵢ e).projection s x = e (b.projection s (e.symm x)) := by
+  apply (b.mapₗᵢ e).repr.injective
+  ext i
+  rw [repr_projection]
+  simp
 
 variable {s} in
 /-- A vector lies in the span of the basis vectors `b i` with `i` in a finite set `s` exactly when
@@ -247,6 +263,18 @@ theorem norm_projection_le : ‖b.projection s‖ ≤ 1 :=
     rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
     refine hasSum_le (fun i ↦ ?_) (b.hasSum_norm_projection_sq s x) (b.hasSum_norm_inner_sq x)
     by_cases hi : i ∈ s <;> simp [hi]
+
+/-- The coordinate projections converge uniformly along the image of a compact set under
+a continuous map as the projected index sets exhaust the basis. -/
+theorem tendstoUniformlyOn_projection_comp {α X : Type*} [TopologicalSpace X]
+    {l : Filter α} {K : α → Finset ι} (hK : Filter.Tendsto K l Filter.atTop)
+    {S : Set X} (hS : IsCompact S) {w : X → E} (hw : ContinuousOn w S) :
+    TendstoUniformlyOn (fun a x ↦ b.projection (K a) (w x)) w l S :=
+  ((TauCeti.tendstoUniformlyOn_of_lipschitzWith (K := 1)
+    (Filter.Eventually.of_forall fun a ↦ (b.projection (K a)).lipschitzWith.weaken
+      (by exact_mod_cast b.norm_projection_le _))
+    (hS.image_of_continuousOn hw).totallyBounded
+    fun x _ ↦ b.tendsto_projection_apply hK x).comp w).mono (Set.subset_preimage_image w S)
 
 /-- The coordinate projection onto a nonempty set of indices has norm exactly one: it is a
 contraction, and it fixes the basis vectors `b i` with `i ∈ s`. -/

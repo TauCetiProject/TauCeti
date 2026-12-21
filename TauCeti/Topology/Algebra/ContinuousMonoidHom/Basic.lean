@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.Algebra.GroupAction.TypeTags
@@ -19,15 +18,16 @@ import TauCeti.Topology.Compactness.Compact
 /-!
 # Continuity of homomorphisms and maps involving subgroups and quotients
 
-Mathlib's `Subgroup.subtype` and `QuotientGroup.mk'` are bare `MonoidHom`s, and its coercion
+Mathlib's `Subgroup.subtype` is a bare `MonoidHom`, and its coercion
 `ContinuousMonoidHom.ofClass` applies only to bundled types that already carry a
-`ContinuousMapClass` instance, so neither map is available as a `ContinuousMonoidHom`. This file
-packages those maps for a topological group and the subspace and quotient topologies. It also
+`ContinuousMapClass` instance, so the inclusion is not available as a `ContinuousMonoidHom`. This
+file packages it, and inclusions between subgroups, for the subspace topology. It also
 provides inverse conjugation `n ↦ g⁻¹ * n * g` on a normal subgroup, together with its evaluation,
 identity, and composition laws, and the continuous lift through a quotient by a normal subgroup.
-`Subgroup.quotientMkContinuousMonoidHom` is the quotient projection, and
-`Subgroup.quotientContinuousMonoidHomEquiv` identifies continuous homomorphisms out of the quotient
-with those whose kernels contain the normal subgroup.
+Mathlib's `QuotientTopGroup.mk` is the quotient projection; this file adds its evaluation
+(`QuotientTopGroup.mk_apply`, with its additive form `QuotientTopAddGroup.mk_apply`), and
+`Subgroup.quotientContinuousMonoidHomEquiv` identifies continuous homomorphisms out of the
+quotient with those whose kernels contain the normal subgroup.
 Named compatibility proofs describe subgroup inclusions and composition of scalar/coefficient maps
 for pullbacks of cochains; composition uses Mathlib's semiconjugacy API. A continuous homomorphism
 compatible with actions on a monoid `M` is likewise compatible with the identity of `Additive M`
@@ -38,7 +38,9 @@ Values of a continuous homomorphism from a compact monoid to a discrete left-can
 have finite order, so such a homomorphism into a torsion-free target is trivial.
 A homomorphism, multiplicative or additive, from a group with continuous left translations and open
 kernel is continuous for every topology on the target; for a multiplicative homomorphism into a
-discrete target, continuity is equivalent to openness of the kernel. The projections of a product of
+discrete target, continuity is equivalent to openness of the kernel. In particular a continuous
+homomorphism into a discrete monoid is trivial on an open subgroup
+(`ContinuousMonoidHom.exists_openSubgroup_map_eq_one`). The projections of a product of
 topological monoids onto its factors are packaged as `ContinuousMonoidHom.proj`, next to Mathlib's
 `ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`. Continuous homomorphisms into a commutative
 topological monoid carry the `IsOneApply` and `IsMulApply` instances, so Mathlib's generic `FunLike`
@@ -420,42 +422,29 @@ theorem _root_.Subgroup.inverseConjugationHom_smul [SeparatelyContinuousMul G]
 
 end TauCeti
 
-namespace Subgroup
+namespace QuotientTopGroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
-/-- The projection onto the quotient by a normal subgroup, carrying the quotient topology, as a
-continuous homomorphism. -/
-def quotientMkContinuousMonoidHom (N : Subgroup G) [N.Normal] : G →ₜ* G ⧸ N where
-  __ := QuotientGroup.mk' N
-  continuous_toFun := continuous_quot_mk
-
-@[simp]
-theorem coe_quotientMkContinuousMonoidHom (N : Subgroup G) [N.Normal] :
-    (quotientMkContinuousMonoidHom N : G →* G ⧸ N) = QuotientGroup.mk' N :=
+/-- Evaluation of Mathlib's continuous quotient projection at `g` is the class of `g`. -/
+@[to_additive (attr := simp) QuotientTopAddGroup.mk_apply]
+theorem mk_apply (N : Subgroup G) [N.Normal] (g : G) : mk N g = (g : G ⧸ N) :=
   (rfl)
 
-@[simp]
-theorem quotientMkContinuousMonoidHom_apply (N : Subgroup G) [N.Normal] (g : G) :
-    quotientMkContinuousMonoidHom N g = (g : G ⧸ N) :=
-  (rfl)
+end QuotientTopGroup
 
-/-- The kernel of the projection onto the quotient by a normal subgroup is that subgroup. Not
-tagged `@[simp]`: simp proves it from `coe_quotientMkContinuousMonoidHom` and
-`QuotientGroup.ker_mk'`. -/
-theorem ker_quotientMkContinuousMonoidHom (N : Subgroup G) [N.Normal] :
-    (quotientMkContinuousMonoidHom N).ker = N := by
-  ext
-  simp
+namespace Subgroup
+
+variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- The inclusion of the fixed-point additive subgroup is equivariant along the continuous
 quotient map. This is the compatible-pair form of the quotient action on fixed points. -/
 theorem fixedPoints_subtype_quotientMk_smul (N : Subgroup G) [N.Normal]
     {M : Type*} [AddGroup M] [DistribMulAction G M] (g : G)
     (m : FixedPoints.addSubgroup N M) :
-    (FixedPoints.addSubgroup N M).subtype (quotientMkContinuousMonoidHom N g • m) =
+    (FixedPoints.addSubgroup N M).subtype (QuotientTopGroup.mk N g • m) =
       g • (FixedPoints.addSubgroup N M).subtype m := by
-  simpa only [quotientMkContinuousMonoidHom_apply, QuotientGroup.mk'_apply] using
+  simpa only [QuotientTopGroup.mk_apply, QuotientGroup.mk'_apply] using
     N.fixedPoints_subtype_mk'_smul g m
 
 end Subgroup
@@ -487,7 +476,7 @@ theorem quotientLift_mk {H : Type*} [Monoid H] [TopologicalSpace H] (f : G →�
 @[simp]
 theorem quotientLift_comp_quotientMk {H : Type*} [Monoid H] [TopologicalSpace H]
     (f : G →ₜ* H) (N : Subgroup G) [N.Normal] (hf : N ≤ f.ker) :
-    (quotientLift f N hf).comp (Subgroup.quotientMkContinuousMonoidHom N) = f := by
+    (quotientLift f N hf).comp (QuotientTopGroup.mk N) = f := by
   ext x
   simp
 
@@ -526,11 +515,16 @@ theorem subgroupComap_smul {H : Type*} [Group H] [TopologicalSpace H] (f : H →
 /-- The kernel of precomposition with the quotient projection contains the subgroup. -/
 theorem le_ker_comp_quotientMk {H : Type*} [Monoid H] [TopologicalSpace H]
     {N : Subgroup G} [N.Normal] (g : (G ⧸ N) →ₜ* H) :
-    N ≤ ((g.comp (Subgroup.quotientMkContinuousMonoidHom N) : G →* H)).ker := by
-  have hcomp : (g.comp (Subgroup.quotientMkContinuousMonoidHom N) : G →* H) =
+    N ≤ ((g.comp (QuotientTopGroup.mk N) : G →* H)).ker := by
+  have hcomp : (g.comp (QuotientTopGroup.mk N) : G →* H) =
       (g : (G ⧸ N) →* H).comp (QuotientGroup.mk' N) := MonoidHom.ext fun _ => by simp
   rw [hcomp, ← MonoidHom.comap_ker]
   exact QuotientGroup.le_comap_mk' N _
+
+/-- A continuous homomorphism into a discrete monoid is trivial on an open subgroup. -/
+theorem exists_openSubgroup_map_eq_one {H : Type*} [Monoid H] [TopologicalSpace H]
+    [DiscreteTopology H] (φ : G →ₜ* H) : ∃ U : OpenSubgroup G, ∀ g ∈ U, φ g = 1 :=
+  ⟨⟨φ.toMonoidHom.ker, (isOpen_discrete {1}).preimage φ.continuous_toFun⟩, fun _ hg ↦ hg⟩
 
 end ContinuousMonoidHom
 
@@ -545,9 +539,9 @@ quotient with continuous homomorphisms whose kernels contain the normal subgroup
 def quotientContinuousMonoidHomEquiv {H : Type*} [Monoid H] [TopologicalSpace H] (N : Subgroup G)
     [N.Normal] :
     ((G ⧸ N) →ₜ* H) ≃ {f : G →ₜ* H // N ≤ (f : G →* H).ker} where
-  toFun g := ⟨g.comp (Subgroup.quotientMkContinuousMonoidHom N), le_ker_comp_quotientMk g⟩
+  toFun g := ⟨g.comp (QuotientTopGroup.mk N), le_ker_comp_quotientMk g⟩
   invFun f := quotientLift f.val N f.property
-  left_inv g := (quotientLift_unique (g.comp (Subgroup.quotientMkContinuousMonoidHom N)) N
+  left_inv g := (quotientLift_unique (g.comp (QuotientTopGroup.mk N)) N
     (le_ker_comp_quotientMk g) g (by intro x; simp)).symm
   right_inv f := by
     apply Subtype.ext
@@ -560,7 +554,7 @@ theorem quotientContinuousMonoidHomEquiv_apply_coe
     (N : Subgroup G) [N.Normal] (g : (G ⧸ N) →ₜ* H) :
     ((quotientContinuousMonoidHomEquiv N g :
       {f : G →ₜ* H // N ≤ (f : G →* H).ker}) : G →ₜ* H) =
-      g.comp (Subgroup.quotientMkContinuousMonoidHom N) := (rfl)
+      g.comp (QuotientTopGroup.mk N) := (rfl)
 
 /-- Evaluation of the inverse quotient homomorphism equivalence. -/
 @[simp]

@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors, Codex
+-/
+module
+
+public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Action.Basic
+public import TauCeti.Geometry.ScatteringDiagram.WallSpace.TropicalVertex
+public import TauCeti.Algebra.Lie.TropicalVertex.Completion
+
+/-!
+# Tropical vertex wall actions on coefficients
+
+The graded bracket on `R[Q]` for `d.monoid ≤ Q` comes from
+`TauCeti.Algebra.Lie.TropicalVertex.Action` over a commutative ring `R`. For a `ℚ`-algebra `R`,
+this module proves wall annihilation (`TauCeti.IsWallAnnihilating`) for
+`TauCeti.TropicalVertex.wallSpaces` with respect to `AddMonoidAlgebra.gradeBy R Q.subtype`.
+Consequently, tropical vertex wall-group elements fix the completion images of tangent
+homogeneous coefficients and monomials under `TauCeti.TropicalVertex.completedAction`.
+
+Use `open scoped TauCeti.TropicalVertex` with `[Fact (d.monoid ≤ Q)]` to select these scoped
+instances alongside the coefficient Lie action.
+
+## References
+
+* T. Mandel, *Scattering diagrams, theta functions, and refined tropical curve counts*,
+  arXiv:1503.06183v5, §2.1, Definition 2.10, and Example 2.1(i), for the tropical vertex action
+  and tangent annihilation.
+
+## Attribution
+
+Adapted from `Mei/Geometry/ScatteringDiagram/WallSpace/Logarithmic/Action.lean` and
+`Mei/Algebra/Lie/Logarithmic/Coefficient.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
+Original notice: Copyright (c) 2026 Mei contributors. All rights reserved. Authors: Codex.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.TropicalVertex
+
+open AddMonoidAlgebra
+open scoped TauCeti.TropicalVertex
+
+variable {R Γ Λ : Type*} [CommRing R] [AddCommMonoid Λ]
+
+section GradedAndAnnihilation
+
+variable [AddCommMonoid Γ] (d : PositiveDegrees Γ) (ρ : Γ →+ Λ) (Q : AddSubmonoid Γ)
+  [Fact (d.monoid ≤ Q)]
+
+/-- Tropical vertex wall fields annihilate every homogeneous coefficient in `R[Q]` tangent to
+their integral normal, including when the coefficient action is not faithful. -/
+scoped instance instIsWallAnnihilating [Algebra ℚ R] :
+    IsWallAnnihilating (wallSpaces (R := R) d ρ) (gradeBy R Q.subtype) where
+  lie_eq_zero {n p m x a} hx ha hp := by
+    by_cases h : (n ∈ d.monoid ∧ n ≠ 0) ∧ m (ρ n) = 0
+    · obtain ⟨⟨hn, hn₀⟩, hm⟩ := h
+      rw [wallSpaces_wall_eq_span d ρ hn hn₀ m hm, Submodule.mem_span_singleton] at hx
+      obtain ⟨c, rfl⟩ := hx
+      rw [smul_lie, lie_eq_action, action_single_apply_of_mem_gradeBy d ρ Q Fact.out
+        ((Fact.out : d.monoid ≤ Q) hn) _ ha, integralCharacter_apply, hp, Int.cast_zero,
+        zero_smul, smul_zero]
+    · by_cases hn : n ∈ d.monoid ∧ n ≠ 0
+      · rw [(wallSpaces (R := R) d ρ).nontangent n m (fun hm => h ⟨hn, hm⟩),
+          Submodule.mem_bot] at hx
+        simp [hx]
+      · have hmem := (wallSpaces (R := R) d ρ).wall_le_piece n m hx
+        have hor : n ∉ d.monoid ∨ n = 0 := by simpa only [not_not] using not_and_or.mp hn
+        rw [IsPositiveGrading.eq_bot (d := d) (ℒ := grading (R := R) d ρ) n hor,
+          Submodule.mem_bot] at hmem
+        simp [hmem]
+
+end GradedAndAnnihilation
+
+section Completed
+
+variable [AddCommGroup Γ] [DecidableEq Γ] [Algebra ℚ R]
+  (d : PositiveDegrees Γ) (ρ : Γ →+ Λ) (Q : AddSubmonoid Γ) (hQ : d.monoid ≤ Q)
+
+/-- Completed tropical vertex wall-group elements fix the completion image of every homogeneous
+coefficient in `R[Q]` tangent to their normal. -/
+theorem completedAction_toCompletion_eq_self_of_normal_apply_eq_zero
+    {w : SupportedRay d} {m : Λ →+ ℤ} {g : tropicalVertexGroup (R := R) d ρ}
+    (hg : g ∈ ((wallSpaces (R := R) d ρ).restrictScalars ℚ).wallGroup d w m)
+    {p : Γ} {a : R[Q]} (ha : a ∈ gradeBy R Q.subtype p) (hm : m (ρ p) = 0) :
+    completedAction d ρ Q hQ g ((d.coefficientFiltration Q R).toCompletion a) =
+      (d.coefficientFiltration Q R).toCompletion a := by
+  let : Fact (d.monoid ≤ Q) := ⟨hQ⟩
+  rw [completedAction_eq_completedBCHAction]
+  exact (wallSpaces (R := R) d ρ).completedBCHAction_toCompletion_eq_self_of_normal_apply_eq_zero
+    (gradeBy R Q.subtype) (d.coefficientFiltration Q R) hg ha hm
+
+/-- Completed tropical vertex wall-group elements fix the completion image of every monomial
+whose geometric direction is annihilated by the wall normal. -/
+theorem completedAction_toCompletion_single_eq_self_of_normal_apply_eq_zero
+    {w : SupportedRay d} {m : Λ →+ ℤ} {g : tropicalVertexGroup (R := R) d ρ}
+    (hg : g ∈ ((wallSpaces (R := R) d ρ).restrictScalars ℚ).wallGroup d w m)
+    {q : Q} (r : R) (hm : m (ρ q.val) = 0) :
+    completedAction d ρ Q hQ g
+        ((d.coefficientFiltration Q R).toCompletion (AddMonoidAlgebra.single q r)) =
+      (d.coefficientFiltration Q R).toCompletion (AddMonoidAlgebra.single q r) :=
+  completedAction_toCompletion_eq_self_of_normal_apply_eq_zero d ρ Q hQ hg
+    (single_mem_gradeBy (R := R) Q.subtype q r) hm
+
+end Completed
+
+end TauCeti.TropicalVertex

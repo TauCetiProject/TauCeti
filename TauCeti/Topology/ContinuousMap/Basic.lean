@@ -16,6 +16,10 @@ topological ring `R`, the ring `C(X, R)` is the zero ring exactly when `X` is em
 
 The iterates `φ^[n]` of a continuous self-map `φ`, as continuous maps, compose by adding the
 numbers of iterations (`ContinuousMap.mk_iterate_comp_mk_iterate`).
+
+The inclusion `s → t` of subsets, as a continuous map, takes only `a` to `a`
+(`ContinuousMap.preimage_inclusion_singleton`): this is the hypothesis under which it induces a map
+of local homology at a point.
 -/
 
 public section
@@ -40,5 +44,10 @@ theorem mk_iterate_comp_mk_iterate {X : Type*} [TopologicalSpace X] (φ : C(X, X
     (⟨φ^[m], φ.continuous.iterate m⟩ : C(X, X)).comp ⟨φ^[n], φ.continuous.iterate n⟩ =
       ⟨φ^[m + n], φ.continuous.iterate (m + n)⟩ :=
   ext fun z ↦ (Function.iterate_add_apply φ m n z).symm
+
+/-- The inclusion `s → t` of subsets, as a continuous map, takes only `a` to `a`. -/
+theorem preimage_inclusion_singleton {X : Type*} [TopologicalSpace X] {s t : Set X} (h : s ⊆ t)
+    (a : s) : inclusion h ⁻¹' {Set.inclusion h a} = {a} :=
+  Set.ext fun _ ↦ (Set.inclusion_injective h).eq_iff
 
 end ContinuousMap

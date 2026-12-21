@@ -38,6 +38,7 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `ZMod.add_one_eq_iff_ne`: two residues in `ZMod 2` differ if and only if `a + 1 = b`.
 * `ZMod.val_eq_ite_mod_two`: `a.val = if a ≠ 0 then 1 else 0` for `a : ZMod 2`.
 * `ZMod.sum_univ_two`: a sum over `ZMod 2` is the sum of the values at `0` and at `1`.
+* `ZMod.isUnit_two_iff`: `2` is a unit modulo `n` exactly when `n` is odd.
 * `ZMod.isUnit_two_mul_add`: `2c + u` is a unit in `ℤ/2^n` when `u` is.
 * `ZMod.not_isUnit_two_mul`: `2c` is not a unit in `ℤ/2^{k+1}`.
 * `ZMod.eq_two_mul_or_eq_two_mul_add_one`: every element of `ℤ/n` is even or odd.
@@ -94,6 +95,10 @@ theorem sum_univ_two {M : Type*} [AddCommMonoid M] (f : ZMod 2 → M) :
     rcases a.eq_zero_or_eq_one with rfl | rfl <;> simp at ha
 
 variable {n : ℕ}
+
+/-- `2` is a unit modulo `n` exactly when `n` is odd; for `n = 0` neither holds. -/
+theorem isUnit_two_iff : IsUnit (2 : ZMod n) ↔ Odd n := by
+  simpa using isUnit_iff_coprime 2 n
 
 /-- An even element plus a unit is a unit in `ℤ/2^n`. -/
 theorem isUnit_two_mul_add {c u : ZMod (2 ^ n)} (hu : IsUnit u) : IsUnit (2 * c + u) :=

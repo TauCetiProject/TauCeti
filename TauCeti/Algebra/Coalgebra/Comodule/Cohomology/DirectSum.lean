@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.DirectSum
+public import TauCeti.Algebra.Coalgebra.Comodule.DirectSum.Basic
 
 /-!
 # Cohomology of direct sums of comodules

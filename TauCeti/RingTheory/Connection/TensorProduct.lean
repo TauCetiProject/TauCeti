@@ -87,7 +87,7 @@ private def tensorPair (c : ModuleConnection d M) (c' : ModuleConnection d N) :
   map_add' m m' := by
     ext n
     simp only [map_add, LinearMap.rTensor_add, LinearMap.add_apply, AddMonoidHom.coe_mk,
-      ZeroHom.coe_mk, AddMonoidHom.add_apply]
+      ZeroHom.coe_mk, add_apply]
     abel
 
 private theorem tensorPair_apply (c : ModuleConnection d M) (c' : ModuleConnection d N) (m : M)

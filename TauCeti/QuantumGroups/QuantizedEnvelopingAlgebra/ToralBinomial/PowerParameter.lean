@@ -117,7 +117,7 @@ theorem toralParityFamily_mem_toralBinomialSpan (q : ZMod 2) (n : ℕ) :
 root of unity; it vanishes for `k < n` and is a power of `v` for `k = n`. -/
 theorem laurentEval_pow_toralParityFamily (hv : IsGenericQuantumParameter (laurentParameter K))
     (q : ZMod 2) (n k : ℕ) :
-    laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ k)
+    laurentEval (laurentParameterUnit K ^ k)
         (toralParityFamily K q n) =
       (if (n : ZMod 2) = q then 1 else laurentParameter K ^ k) *
         algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial k n) := by
@@ -126,7 +126,7 @@ theorem laurentEval_pow_toralParityFamily (hv : IsGenericQuantumParameter (laure
   by_cases hq : (n : ZMod 2) = q
   · simp only [toralParityFamily_of_eq hq, hq, ↓reduceIte, h, one_mul]
   · simp only [toralParityFamily_of_ne hq, hq, ↓reduceIte, map_mul, h, laurentEval_T_one,
-      Units.val_pow_eq_pow_val, Units.val_mk0]
+      Units.val_pow_eq_pow_val, val_laurentParameterUnit]
 
 end Family
 
@@ -139,7 +139,7 @@ include hv
 private theorem laurentEval_pow_eq_zero_of_mem_span {q : ZMod 2} {s : Set ℕ} {f : K[T;T⁻¹]}
     (hf : f ∈ Submodule.span K (toralParityFamily K q '' s)) {k : ℕ}
     (hk : ∀ n ∈ s, k < n) :
-    laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ k) f = 0 := by
+    laurentEval (laurentParameterUnit K ^ k) f = 0 := by
   induction hf using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨n, hn, rfl⟩ := hx
@@ -154,12 +154,12 @@ private theorem laurentEval_pow_eq_zero_of_mem_span {q : ZMod 2} {s : Set ℕ} {
 `ℤ[v, v⁻¹]` is an `ℤ[v, v⁻¹]`-combination of the `T^ε [T; 0 choose n]`. -/
 theorem mem_toralBinomialSpan_of_mem_span_toralParityFamily {q : ZMod 2} (N : ℕ) :
     ∀ (j : ℕ) {f : K[T;T⁻¹]}, f ∈ Submodule.span K (toralParityFamily K q '' Set.Ico j N) →
-      (∀ k : ℕ, laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ k) f ∈
+      (∀ k : ℕ, laurentEval (laurentParameterUnit K ^ k) f ∈
         (algebraMap ℤ[T;T⁻¹] K).range) → f ∈ toralBinomialSpan K 0 := by
-  set w := Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)
-  have hT (k : ℕ) (a : ℤ[T;T⁻¹]) : (w : K) ^ k * algebraMap ℤ[T;T⁻¹] K a ∈
+  set w := laurentParameterUnit K
+  have hT (k : ℕ) (a : ℤ[T;T⁻¹]) : laurentParameter K ^ k * algebraMap ℤ[T;T⁻¹] K a ∈
       (algebraMap ℤ[T;T⁻¹] K).range :=
-    ⟨T k * a, by simp [w, mul_comm]⟩
+    ⟨T k * a, by simp [mul_comm]⟩
   intro j
   induction h : N - j generalizing j with
   | zero =>
@@ -262,7 +262,7 @@ theorem mapDomainAlgHom_mulRight_toralBinomialPolynomial_mem_toralBinomialSubalg
     | succ m =>
       rw [toralBinomialPolynomial_eq_zero_of_lt (s := 0) (by omega) (by simp), map_zero]
       exact zero_mem _
-  set w := Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)
+  set w := laurentParameterUnit K
   have hcomp (u : Kˣ) (p : K[T;T⁻¹]) : laurentEval u (AddMonoidAlgebra.mapDomainAlgHom K K
       (AddMonoidHom.mulRight (d : ℤ)) p) = laurentEval (u ^ (d : ℤ)) p := by
     rw [← AlgHom.comp_apply, laurentEval_comp_mapDomainAlgHom_mulRight]

@@ -50,7 +50,11 @@ equivariant index of `P`
 
 These are the equivariant forms of the index statements of
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Index`. They do not show that the
-composites are classical pseudodifferential operators.
+composites are classical pseudodifferential operators. For the second normalization
+`P (1 + P' P)^{-1/2} A^τ` this, and its principal symbol, are in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Normalization`
+(`exists_mem_sectionClassicalPseudodifferentialOperators_comp_negPow_id_add_comp_comp_posPow` in
+the namespace `TauCeti.IsSectionClassicalElliptic`).
 
 ## Main results
 

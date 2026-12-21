@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.CategoryTheory.Preadditive.Mat
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Restriction
@@ -38,9 +39,9 @@ corresponding equivalence for contravariant additive functors.
 ## Main declarations
 
 * The instance `HasBinaryBiproducts (Mat_ C)`, from finite biproducts.
-* `CategoryTheory.Mat_.singleObjHomEquiv`: a morphism of `Mat_ (SingleObj R)` is a matrix over
-  `R`; composition is matrix multiplication when `R` is commutative
-  (`CategoryTheory.Mat_.singleObjHomEquiv_comp`).
+* `CategoryTheory.Mat_.singleObjHomEquiv`: a morphism of `Mat_ (SingleObj R)` corresponds to a
+  matrix over `R` in the column-vector convention, with composition corresponding to matrix
+  multiplication in function-composition order (`CategoryTheory.Mat_.singleObjHomEquiv_comp`).
 * `CategoryTheory.Mat_.single i j f`: the matrix unit whose only nonzero entry is
   `f : M.X i ⟶ N.X j`, in position `(i, j)`; a matrix is a matrix unit exactly when its entries
   outside row `i` and column `j` vanish (`CategoryTheory.Mat_.eq_single_iff`). Matrix units
@@ -62,6 +63,9 @@ corresponding equivalence for contravariant additive functors.
   additive functor is fully faithful.
 * `CategoryTheory.Functor.liftToBiproductsUnique`: comparison with any additive extension
   equipped with a restriction isomorphism.
+* `CategoryTheory.Functor.retractClosure_essImage_liftToBiproducts_eq_top`: if every object of
+  `C` is a retract of a finite sum of objects `F.obj (Y i)`, then every object of `Mat_ C` is a
+  retract of an object in the essential image of the extension of `F ⋙ Mat_.embedding C`.
 * `CategoryTheory.Mat_.objIsoBiproductEmbedding`: the biproduct decomposition of the image
   of a matrix object under an additive functor.
 * `CategoryTheory.Mat_.opFunctor`: transposition gives an equivalence from the opposite
@@ -694,6 +698,44 @@ theorem eq_liftToBiproductsUnique (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) 
   simpa only [Iso.trans_hom, NatTrans.comp_app, isoWhiskerLeft_hom, whiskerLeft_app] using
     congrArg (fun e ↦ e.hom.app X) (h.trans (F.liftToBiproductsUnique_restrict L α).symm)
 
+section Retract
+
+variable {D : Type*} [Category* D] [Preadditive D] {F : D ⥤ C} [F.Additive]
+
+/-- If every object `X` of `C` is a retract of a finite sum of objects `F.obj (Y i)`, then every
+object of `Mat_ C` is a retract of an object in the essential image of the extension of
+`F ⋙ Mat_.embedding C` to matrix categories. -/
+theorem retractClosure_essImage_liftToBiproducts_eq_top
+    (h : ∀ X : C, ∃ (ι : Type) (_ : Fintype ι) (Y : ι → D) (p : ∀ i, X ⟶ F.obj (Y i))
+      (q : ∀ i, F.obj (Y i) ⟶ X), ∑ i, p i ≫ q i = 𝟙 X) :
+    (F ⋙ Mat_.embedding C).liftToBiproducts.essImage.retractClosure = ⊤ := by
+  choose ι _ Y p q hpq using h
+  refine top_le_iff.1 fun X _ ↦ ?_
+  let G := F ⋙ Mat_.embedding C
+  let A (a : X.ι) := (Mat_.embedding C).obj (X.X a)
+  let e : X ≅ ⨁ A := Mat_.isoBiproductEmbedding X
+  -- Write `X` as the biproduct of its summands `X.X a`, and each summand as a retract of the
+  -- finite sum of the `F.obj (Y (X.X a) i)`; together `X` is a retract of the image of `Z`.
+  let Z : Mat_ D := ⟨Σ a, ι (X.X a), fun s ↦ Y (X.X s.1) s.2⟩
+  let P (s : Z.ι) : X ⟶ G.obj (Z.X s) :=
+    e.hom ≫ biproduct.π A s.1 ≫ (Mat_.embedding C).map (p (X.X s.1) s.2)
+  let Q (s : Z.ι) : G.obj (Z.X s) ⟶ X :=
+    (Mat_.embedding C).map (q (X.X s.1) s.2) ≫ biproduct.ι A s.1 ≫ e.inv
+  have hsum (a : X.ι) : ∑ i, (Mat_.embedding C).map (p (X.X a) i) ≫
+      (Mat_.embedding C).map (q (X.X a) i) = 𝟙 (A a) := by
+    simp_rw [← Functor.map_comp, ← Functor.map_sum, hpq, Functor.map_id]
+    rfl
+  refine ⟨_, ⟨Z, ⟨G.liftToBiproductsObjIso Z⟩⟩,
+    ⟨Retract.mk (biproduct.lift P) (biproduct.desc Q) ?_⟩⟩
+  rw [biproduct.lift_desc, Fintype.sum_sigma]
+  calc ∑ a, ∑ i, P ⟨a, i⟩ ≫ Q ⟨a, i⟩
+      = e.hom ≫ (∑ a, biproduct.π A a ≫ (∑ i, (Mat_.embedding C).map (p (X.X a) i) ≫
+          (Mat_.embedding C).map (q (X.X a) i)) ≫ biproduct.ι A a) ≫ e.inv := by
+        simp only [P, Q, Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
+    _ = 𝟙 X := by simp only [hsum, Category.id_comp, biproduct.total, Iso.hom_inv_id]
+
+end Retract
+
 end CategoryTheory.Functor
 
 namespace CategoryTheory.Mat_
@@ -795,31 +837,131 @@ theorem embeddingOpCompOpFunctorIso_inv_app (X : Cᵒᵖ) :
     (embeddingOpCompOpFunctorIso (C := C)).inv.app X = 𝟙 ((embedding Cᵒᵖ).obj X) :=
   (rfl)
 
-variable {E : Type*} [Category* E] [Preadditive E] [HasFiniteBiproducts E]
+variable {E : Type*} [Category* E] [Preadditive E]
 
 /-- Extend a natural transformation between the restrictions of two additive functors
 from one-term families to all matrix objects. -/
 def natTransOfEmbedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
-    (α : embedding C ⋙ F ⟶ embedding C ⋙ G) : F ⟶ G :=
-  let H := embedding C ⋙ G
-  H.liftToBiproductsNatTrans F α ≫ (H.liftToBiproductsUnique G (Iso.refl H)).inv
+    (α : embedding C ⋙ F ⟶ embedding C ⋙ G) : F ⟶ G where
+  app X := (X.objIsoBiproductEmbedding F).hom ≫
+    biproduct.map (f := fun i ↦ F.obj ((embedding C).obj (X.X i)))
+      (g := fun i ↦ G.obj ((embedding C).obj (X.X i)))
+      (fun i ↦ α.app (X.X i)) ≫ (X.objIsoBiproductEmbedding G).inv
+  naturality X Y f := by
+    apply (cancel_epi (X.objIsoBiproductEmbedding F).inv).1
+    apply (cancel_mono (Y.objIsoBiproductEmbedding G).hom).1
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id,
+      Iso.inv_hom_id_assoc]
+    refine biproduct.hom_ext _ _ (fun j ↦ biproduct.hom_ext' _ _ fun i ↦ ?_)
+    simp only [Category.assoc, biproduct.map_π, biproduct.ι_map_assoc,
+      ι_objIsoBiproductEmbedding_inv_assoc, objIsoBiproductEmbedding_hom_π_assoc,
+      objIsoBiproductEmbedding_hom_π]
+    simp only [← F.map_comp_assoc, ← G.map_comp]
+    rw [ι_isoBiproductEmbedding_inv_comp_hom_π]
+    exact α.naturality (f i j)
 
 /-- The extended natural transformation agrees with the given one on one-term families. -/
 @[simp]
 theorem natTransOfEmbedding_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
     (α : embedding C ⋙ F ⟶ embedding C ⋙ G) (X : C) :
     (natTransOfEmbedding α).app ((embedding C).obj X) = α.app X := by
-  let H := embedding C ⋙ G
-  let e := H.liftToBiproductsUnique G (Iso.refl H)
-  have h : e.hom.app ((embedding C).obj X) ≫ H.embeddingLiftToBiproductsIso.hom.app X = 𝟙 _ :=
-    H.liftToBiproductsNatTrans_app_embedding G (𝟙 H) X
-  have he : e.inv.app ((embedding C).obj X) = H.embeddingLiftToBiproductsIso.hom.app X :=
-    ((e.app ((embedding C).obj X)).hom_comp_eq_id.mp h).symm
-  -- Name the comparison at the target so its inverse can be rewritten by `he`.
-  change (H.liftToBiproductsNatTrans F α).app ((embedding C).obj X) ≫
-    e.inv.app ((embedding C).obj X) = α.app X
-  rw [he]
-  exact H.liftToBiproductsNatTrans_app_embedding F α X
+  dsimp only [natTransOfEmbedding]
+  rw [Iso.inv_ext (objIsoBiproductEmbedding_hom_π_default X G)]
+  -- The default entry of the one-term family is definitionally X.
+  erw [biproduct.map_π]
+  erw [← Category.assoc (((embedding C).obj X).objIsoBiproductEmbedding F).hom
+      (biproduct.π _ default) (α.app X),
+    objIsoBiproductEmbedding_hom_π_default X F, Category.id_comp]
+
+/-- Extend an isomorphism between restrictions of additive functors to all finite families. -/
+def natIsoOfEmbedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
+    (α : embedding C ⋙ F ≅ embedding C ⋙ G) : F ≅ G :=
+  NatIso.ofComponents
+    (fun X ↦ X.objIsoBiproductEmbedding F ≪≫
+      biproduct.mapIso (f := fun i ↦ F.obj ((embedding C).obj (X.X i)))
+        (g := fun i ↦ G.obj ((embedding C).obj (X.X i)))
+        (fun i ↦ α.app (X.X i)) ≪≫ (X.objIsoBiproductEmbedding G).symm)
+    (fun f ↦ by
+      simpa only [NatIso.ofComponents_hom_app, Iso.trans_hom, Iso.symm_hom,
+        biproduct.mapIso_hom, Iso.app_hom, natTransOfEmbedding]
+        using (natTransOfEmbedding α.hom).naturality f)
+
+@[simp]
+theorem natIsoOfEmbedding_hom_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
+    (α : embedding C ⋙ F ≅ embedding C ⋙ G) (X : C) :
+    (natIsoOfEmbedding α).hom.app ((embedding C).obj X) = α.hom.app X :=
+  by
+    simpa only [natIsoOfEmbedding, NatIso.ofComponents_hom_app, Iso.trans_hom,
+      Iso.symm_hom, biproduct.mapIso_hom, Iso.app_hom, natTransOfEmbedding]
+      using natTransOfEmbedding_app_embedding α.hom X
+
+/-- The inverse extension agrees with its prescribed component on one-term families. -/
+@[simp]
+theorem natIsoOfEmbedding_inv_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
+    (α : embedding C ⋙ F ≅ embedding C ⋙ G) (X : C) :
+    (natIsoOfEmbedding α).inv.app ((embedding C).obj X) = α.inv.app X :=
+  by
+    simpa only [natIsoOfEmbedding, NatIso.ofComponents_inv_app, Iso.trans_inv,
+      Iso.symm_inv, biproduct.mapIso_inv, Iso.app_inv, natTransOfEmbedding, Category.assoc]
+      using natTransOfEmbedding_app_embedding α.inv X
+
+section Bifunctor
+
+variable {D : Type*} [Category* D] [Preadditive D]
+
+/-- Extend a separately additive bifunctor isomorphism from pairs of one-term families.
+The resulting comparison is natural in arbitrary matrix morphisms in both variables. -/
+def natIsoOfEmbeddingBifunctor {F G : Mat_ C ⥤ Mat_ D ⥤ E}
+    [F.Additive] [G.Additive] [∀ X, (F.obj ((embedding C).obj X)).Additive]
+    [∀ X, (G.obj ((embedding C).obj X)).Additive]
+    (α : embedding C ⋙ F ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D) ≅
+      embedding C ⋙ G ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D)) :
+    F ≅ G := by
+  have (X : C) : ((embedding C ⋙ F).obj X).Additive := by
+    dsimp only [Functor.comp_obj]
+    infer_instance
+  have (X : C) : ((embedding C ⋙ G).obj X).Additive := by
+    dsimp only [Functor.comp_obj]
+    infer_instance
+  refine natIsoOfEmbedding (NatIso.ofComponents
+    (fun X ↦ natIsoOfEmbedding (α.app X)) ?_)
+  intro X Y f
+  apply natTrans_ext_on_embedding
+  intro Z
+  simpa only [NatTrans.comp_app, natIsoOfEmbedding_hom_app_embedding, Iso.app_hom,
+    Functor.comp_map, Functor.whiskeringLeft_obj_map, Functor.whiskerLeft_app] using
+    congrArg (fun t ↦ t.app Z) (α.hom.naturality f)
+
+@[simp]
+theorem natIsoOfEmbeddingBifunctor_hom_app_embedding_embedding
+    {F G : Mat_ C ⥤ Mat_ D ⥤ E}
+    [F.Additive] [G.Additive] [∀ X, (F.obj ((embedding C).obj X)).Additive]
+    [∀ X, (G.obj ((embedding C).obj X)).Additive]
+    (α : embedding C ⋙ F ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D) ≅
+      embedding C ⋙ G ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D))
+    (X : C) (Y : D) :
+    ((natIsoOfEmbeddingBifunctor α).hom.app ((embedding C).obj X)).app
+      ((embedding D).obj Y) = (α.hom.app X).app Y := by
+  simp only [natIsoOfEmbeddingBifunctor, natIsoOfEmbedding_hom_app_embedding,
+    NatIso.ofComponents_hom_app, Iso.app_hom]
+
+/-- The inverse bifunctor extension agrees with its prescribed one-term components. -/
+@[simp]
+theorem natIsoOfEmbeddingBifunctor_inv_app_embedding_embedding
+    {F G : Mat_ C ⥤ Mat_ D ⥤ E}
+    [F.Additive] [G.Additive] [∀ X, (F.obj ((embedding C).obj X)).Additive]
+    [∀ X, (G.obj ((embedding C).obj X)).Additive]
+    (α : embedding C ⋙ F ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D) ≅
+      embedding C ⋙ G ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D))
+    (X : C) (Y : D) :
+    ((natIsoOfEmbeddingBifunctor α).inv.app ((embedding C).obj X)).app
+      ((embedding D).obj Y) = (α.inv.app X).app Y := by
+  simp only [natIsoOfEmbeddingBifunctor, natIsoOfEmbedding_inv_app_embedding,
+    NatIso.ofComponents_inv_app, Iso.app_inv]
+
+end Bifunctor
+
+variable [HasFiniteBiproducts E]
 
 /-- An additive functor on the matrix category is determined by its restriction to the one-term
 families, and every additive functor into a category with finite biproducts extends. -/
@@ -855,59 +997,61 @@ namespace CategoryTheory.Mat_
 
 section SingleObj
 
-variable {R : Type*}
+variable {R : Type*} [Ring R]
 
-section Ring
-
-variable [Ring R]
-
-/-- A morphism of `Mat_ (SingleObj R)` is a matrix over `R`: the morphisms of `SingleObj R` are
-the elements of `R`. -/
-def singleObjHomEquiv {X Y : Mat_ (SingleObj R)} : (X ⟶ Y) ≃ Matrix X.ι Y.ι R :=
-  Equiv.refl _
+/-- A morphism `f : X ⟶ Y` of `Mat_ (SingleObj R)` corresponds to the matrix over `R` with
+`(j, i)`-entry `f i j`. With this column-vector convention, composition in `Mat_ (SingleObj R)`
+corresponds to matrix multiplication in function-composition order
+(`CategoryTheory.Mat_.singleObjHomEquiv_comp`). -/
+def singleObjHomEquiv {X Y : Mat_ (SingleObj R)} : (X ⟶ Y) ≃+ Matrix Y.ι X.ι R where
+  toFun f j i := f i j
+  invFun x i j := x j i
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
 
 @[simp]
-theorem singleObjHomEquiv_apply {X Y : Mat_ (SingleObj R)} (f : X ⟶ Y) (i : X.ι) (j : Y.ι) :
-    singleObjHomEquiv f i j = f i j :=
+theorem singleObjHomEquiv_apply {X Y : Mat_ (SingleObj R)} (f : X ⟶ Y) (j : Y.ι) (i : X.ι) :
+    singleObjHomEquiv f j i = f i j :=
   (rfl)
 
 @[simp]
-theorem singleObjHomEquiv_symm_apply {X Y : Mat_ (SingleObj R)} (x : Matrix X.ι Y.ι R)
-    (i : X.ι) (j : Y.ι) : singleObjHomEquiv.symm x i j = x i j :=
-  (rfl)
-
-@[simp]
-theorem singleObjHomEquiv_add {X Y : Mat_ (SingleObj R)} (f g : X ⟶ Y) :
-    singleObjHomEquiv (f + g) = singleObjHomEquiv f + singleObjHomEquiv g :=
-  (rfl)
-
-@[simp]
-theorem singleObjHomEquiv_zero {X Y : Mat_ (SingleObj R)} :
-    singleObjHomEquiv (0 : X ⟶ Y) = 0 :=
+theorem singleObjHomEquiv_symm_apply {X Y : Mat_ (SingleObj R)} (x : Matrix Y.ι X.ι R)
+    (i : X.ι) (j : Y.ι) : singleObjHomEquiv.symm x i j = x j i :=
   (rfl)
 
 /-- The identity of `Mat_ (SingleObj R)` is the identity matrix. -/
 @[simp]
 theorem singleObjHomEquiv_id (X : Mat_ (SingleObj R)) [DecidableEq X.ι] :
     singleObjHomEquiv (𝟙 X) = 1 := by
-  ext i j
+  ext j i
   rw [singleObjHomEquiv_apply, Matrix.one_apply]
-  by_cases h : i = j
+  by_cases h : j = i
   · subst h
     rw [id_apply_self, ite_eq_left rfl]
-    rfl
-  · rw [id_apply_of_ne _ _ _ h, ite_eq_right h]
+    exact SingleObj.id_as_one R _
+  · rw [id_apply_of_ne _ _ _ (Ne.symm h), ite_eq_right h]
 
-end Ring
-
-/-- Composition in `Mat_ (SingleObj R)` is matrix multiplication, since `R` is commutative. -/
+/-- The inverse of `singleObjHomEquiv` sends the identity matrix to the identity morphism. -/
 @[simp]
-theorem singleObjHomEquiv_comp [CommRing R] {X Y Z : Mat_ (SingleObj R)} (f : X ⟶ Y)
-    (g : Y ⟶ Z) : singleObjHomEquiv (f ≫ g) = singleObjHomEquiv f * singleObjHomEquiv g := by
-  ext i k
-  -- In `SingleObj R`, `a ≫ b = b * a`.
-  change ∑ j, g j k * f i j = ∑ j, f i j * g j k
-  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+theorem singleObjHomEquiv_symm_one {X : Mat_ (SingleObj R)} [DecidableEq X.ι] :
+    singleObjHomEquiv.symm (1 : Matrix X.ι X.ι R) = 𝟙 X :=
+  singleObjHomEquiv.injective (by simp)
+
+/-- Composition in `Mat_ (SingleObj R)` is matrix multiplication in function-composition order. -/
+@[simp]
+theorem singleObjHomEquiv_comp {X Y Z : Mat_ (SingleObj R)} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    singleObjHomEquiv (f ≫ g) = singleObjHomEquiv g * singleObjHomEquiv f := by
+  ext k i
+  simp [Matrix.mul_apply, SingleObj.comp_as_mul]
+
+/-- The inverse of `singleObjHomEquiv` sends a matrix product to the composite in
+function-composition order. -/
+@[simp]
+theorem singleObjHomEquiv_symm_mul {X Y Z : Mat_ (SingleObj R)} (x : Matrix Z.ι Y.ι R)
+    (y : Matrix Y.ι X.ι R) :
+    singleObjHomEquiv.symm (x * y) = singleObjHomEquiv.symm y ≫ singleObjHomEquiv.symm x :=
+  singleObjHomEquiv.injective (by simp)
 
 end SingleObj
 

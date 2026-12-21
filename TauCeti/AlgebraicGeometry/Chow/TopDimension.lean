@@ -291,7 +291,7 @@ variable {X : Scheme.{u}} {n : ℕ}
 of dimension `n`, being generic points of its finitely many irreducible components. -/
 lemma finite_pointsOfDimension_of_topologicalKrullDim_le [NoetherianSpace X]
     (hX : topologicalKrullDim X ≤ n) : (pointsOfDimension X n).Finite :=
-  (genericPoints.finite (NoetherianSpace.finite_irreducibleComponents (α := X))).subset
+  (genericPoints.finite (NoetherianSpace.finite_irreducibleComponents (X := X))).subset
     fun _ hx ↦ ((mem_pointsOfDimension_iff_of_topologicalKrullDim_le hX).mp hx).1
 
 variable [IsNoetherian X]

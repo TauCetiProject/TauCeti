@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.Algebra.Homology.ConcreteCategory
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
@@ -297,6 +298,17 @@ theorem cochainsMap_add (f f' : Hom R H M N) (n : ℕ) :
   | succ n ih =>
     rw [cochainsMap_succ, cochainsMap_succ, cochainsMap_succ, ih, LinearMap.rTensor_add]
 
+/-- The map induced on cochains by a scalar multiple of a comodule morphism is the scalar
+multiple of the induced map. -/
+@[simp]
+theorem cochainsMap_smul (r : R) (f : Hom R H M N) (n : ℕ) :
+    cochainsMap (r • f) n = r • cochainsMap f n := by
+  induction n with
+  | zero =>
+    rw [cochainsMap_zero, cochainsMap_zero]
+    exact Hom.smul_toLinearMap r f
+  | succ n ih => rw [cochainsMap_succ, cochainsMap_succ, ih, LinearMap.rTensor_smul]
+
 /-- The map induced by a comodule morphism commutes with the Hochschild differential. -/
 theorem hochschildDifferential_comp_cochainsMap (f : Hom R H M N) (n : ℕ) :
     hochschildDifferential.{u, v, max v w} R H N n ∘ₗ cochainsMap f n =
@@ -377,6 +389,17 @@ theorem cochainComplexMap_add (f f' : Hom R H M N) :
   -- `ModuleCat.of R (hochschildCochains _ _ _ n)` only by unfolding the complex
   -- (`hochschildComplex_X`).
   exact ModuleCat.ofHom_add _ _
+
+/-- The cochain map induced by a scalar multiple of a comodule morphism is the scalar multiple of
+the induced cochain map. -/
+@[simp]
+theorem cochainComplexMap_smul (r : R) (f : Hom R H M N) :
+    cochainComplexMap (r • f) = r • cochainComplexMap f := by
+  ext n : 1
+  rw [cochainComplexMap_f, cochainsMap_smul, HomologicalComplex.smul_f_apply, cochainComplexMap_f]
+  -- As in `cochainComplexMap_add`, the objects are the modules
+  -- `ModuleCat.of R (hochschildCochains _ _ _ n)` only by unfolding the complex.
+  exact ModuleCat.hom_ext (ModuleCat.hom_smul r (ModuleCat.ofHom (cochainsMap f n))).symm
 
 /-- The identification of degree-zero cohomology with the invariants is natural in the
 coefficients: a comodule morphism acts on invariant vectors by restriction. -/

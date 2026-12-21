@@ -439,8 +439,9 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (φ : ∀ x : criticalPoints 𝓘(ℝ, CoordinateSpace n) f, MorseChart (CoordinateSpace n) f x)
   (hφ : ∀ x, IsLocalRiemannianIsometry
     𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ (CoordinateSpace n)))) 𝓘(ℝ, CoordinateSpace n)
-    (φ x).euclideanChart)
-  (hdisj : Pairwise fun x y ↦ Disjoint (range (φ x).euclideanChart) (range (φ y).euclideanChart))
+    ((φ x).euclideanChart (φ x).euclideanCoord))
+  (hdisj : Pairwise fun x y ↦ Disjoint (range ((φ x).euclideanChart (φ x).euclideanCoord))
+    (range ((φ y).euclideanChart (φ y).euclideanCoord)))
 
 include hfin hφ hdisj
 

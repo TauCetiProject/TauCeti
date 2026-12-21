@@ -95,14 +95,14 @@ theorem toAddMonoidEnd_one_apply (x : M) :
   rw [map_one]
   exact AddMonoid.End.one_apply x
 
--- `AddMonoid.End M` is `M →+ M` with pointwise `+` and `-`, whose evaluation lemmas Mathlib
--- states as `AddMonoidHom.add_apply` and `AddMonoidHom.neg_apply`; this lemma and
--- `SkewMonoidAlgebra.toAddMonoidEnd_neg_apply` apply them through the definition.
+-- `AddMonoid.End M` is `M →+ M` with pointwise `+` and `-`, so this lemma and
+-- `SkewMonoidAlgebra.toAddMonoidEnd_neg_apply` are the generic `add_apply` and `neg_apply` at
+-- `F := M →+ M`.
 /-- The action is additive in the operator. -/
 theorem toAddMonoidEnd_add_apply (D D' : SkewMonoidAlgebra k G) (x : M) :
     toAddMonoidEnd M (D + D') x = toAddMonoidEnd M D x + toAddMonoidEnd M D' x := by
   rw [map_add]
-  exact AddMonoidHom.add_apply _ _ x
+  exact add_apply (F := M →+ M) _ _ x
 
 /-- The action of a product is the composition of the actions. -/
 theorem toAddMonoidEnd_mul_apply (D D' : SkewMonoidAlgebra k G) (x : M) :
@@ -114,7 +114,7 @@ theorem toAddMonoidEnd_apply (D : SkewMonoidAlgebra k G) (x : M) :
     toAddMonoidEnd M D x = D.coeff.sum fun g a ↦ a • g • x := by
   conv_lhs => rw [← sum_coeff_single D]
   rw [Finsupp.sum, _root_.map_sum]
-  exact (AddMonoidHom.finsetSum_apply _ _ x).trans
+  exact (sum_apply (F := M →+ M) _ _ x).trans
     (Finset.sum_congr rfl fun g _ ↦ toAddMonoidEnd_single g _ x)
 
 end Module
@@ -130,7 +130,7 @@ theorem toAddMonoidEnd_neg_apply {M : Type*} [AddCommGroup M] [Module k M] [Dist
     [SMulDistribClass G k M] (D : SkewMonoidAlgebra k G) (x : M) :
     toAddMonoidEnd M (-D) x = -toAddMonoidEnd M D x := by
   rw [map_neg]
-  exact AddMonoidHom.neg_apply _ x
+  exact neg_apply (F := M →+ M) _ x
 
 /-- The difference of two operators acts by the difference of their actions. -/
 theorem toAddMonoidEnd_sub_apply {M : Type*} [AddCommGroup M] [Module k M] [DistribMulAction G M]
