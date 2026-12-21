@@ -116,8 +116,8 @@ theorem laplaceBeltrami_monomial (α r : R) (a : σ →₀ ℕ) :
   · refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
     split_ifs
     · rfl
-    · rw [(X_pow_succ_mul_pderiv_monomial i 1 a r : X i ^ 2 * _ = _), smul_monomial,
-        nsmul_eq_mul, add_comm, mul_comm]
+    · rw [← one_add_one_eq_two, X_pow_succ_mul_pderiv_monomial, smul_monomial, nsmul_eq_mul,
+        add_comm, mul_comm]
 
 /-- The coefficient of `D(α) (r xᵃ)` at `xᵉ`: the diagonal term `α ∑ᵢ (aᵢ choose 2) r` when
 `e = a`, plus, for each pair `i < j` such that `e` agrees with `a` away from `i` and `j` and

@@ -226,6 +226,7 @@ theorem weightPartition_dominates_of_min_le {a e : σ →₀ ℕ} (ha : a.degree
   refine Nat.Partition.dominates_iff_forall_sum_map_min_le.2 fun k ↦ ?_
   have := sum_map_weightPartition_parts_add (Nat.min_zero k) ha he hij hl
   simp only [id] at hs
+  -- For a fixed sum `x + y`, the value `min k x + min k y` can only grow with `min x y`.
   omega
 
 omit [Fintype σ] in
@@ -239,9 +240,16 @@ theorem sym2_eq_of_weightPartition_eq {a b : σ →₀ ℕ} (ha : a.degree = n) 
     have := sum_map_weightPartition_parts_add (Nat.min_zero k) ha hb hij hl
     rw [h] at this
     omega
-  have := hcol (min (a i) (a j))
-  have := hcol (min (b i) (b j))
-  have := hcol (a i + a j + b i + b j)
+  -- For `k` at least all four exponents, the contributions are the sums of the two pairs.
+  have hsum : a i + a j = b i + b j := by
+    have := hcol (a i + a j + b i + b j)
+    omega
+  -- Taking `k` to be the minimum of one pair shows that it is at most the minimum of the other.
+  have hmin : min (a i) (a j) = min (b i) (b j) := by
+    have := hcol (min (a i) (a j))
+    have := hcol (min (b i) (b j))
+    omega
+  -- A pair of numbers is determined by its sum and its minimum, up to exchange.
   rw [Sym2.eq_iff]
   omega
 
