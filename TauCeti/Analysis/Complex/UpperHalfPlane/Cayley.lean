@@ -805,4 +805,20 @@ theorem inverseCayleyCoord_eq_neg_im_div {w : ℂ} (hw : ‖w‖ = 1) :
   · field_simp
     linear_combination w.im * hre
 
+
+/-- The Cayley map `ζ ↦ (ζ - 1) / (ζ + 1)` sends the closed unit disc into the closed left
+half-plane `{z : ℂ | z.re ≤ 0}` (with the junk value `0` at `ζ = -1`). -/
+theorem re_sub_one_div_add_one_nonpos_of_norm_le_one {ζ : ℂ} (hζ : ‖ζ‖ ≤ 1) :
+    ((ζ - 1) / (ζ + 1)).re ≤ 0 := by
+  by_cases hζ1 : ζ + 1 = 0
+  · simp [hζ1]
+  rw [Complex.div_re]
+  have hnum : (ζ - 1).re * (ζ + 1).re + (ζ - 1).im * (ζ + 1).im = ‖ζ‖ ^ 2 - 1 := by
+    simp only [Complex.sub_re, Complex.add_re, Complex.one_re, Complex.sub_im, Complex.add_im,
+      Complex.one_im, sub_zero, add_zero, Complex.sq_norm, Complex.normSq_apply]
+    ring
+  have hden : 0 < Complex.normSq (ζ + 1) := Complex.normSq_pos.mpr hζ1
+  rw [← add_div, hnum]
+  exact div_nonpos_of_nonpos_of_nonneg (by nlinarith [norm_nonneg ζ]) hden.le
+
 end Complex

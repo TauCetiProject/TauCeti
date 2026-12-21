@@ -5,12 +5,14 @@ Authors: Jon Crall, Claude Fable 5, OpenAI GPT-5.6 Thinking, Claude Opus 5, Open
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Bounds
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.Algebra.QuadraticDiscriminant
+import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.Normed.Operator.Basic
@@ -132,6 +134,57 @@ theorem norm_ringInverse_apply_le_of_coercive [CompleteSpace E] (N : E →L[𝕜
   have h := N.mul_norm_le_norm_apply_of_coercive hcoer (Ring.inverse N f)
   rw [hNf] at h
   rwa [le_div_iff₀ hc, mul_comm]
+
+/-- If `A` has nonpositive numerical range (`∀ x, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0`), then `z • 1 - A`
+satisfies the quadratic-form coercivity bound
+`RCLike.re z * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • 1 - A) x, x⟫_𝕜`. -/
+theorem re_mul_norm_sq_le_re_inner_smul_sub_apply {A : E →L[𝕜] E}
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) (z : 𝕜) (x : E) :
+    RCLike.re z * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • (1 : E →L[𝕜] E) - A) x, x⟫_𝕜 := by
+  simp only [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, inner_smul_left, map_sub,
+    inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, RCLike.re_mul_ofReal, RCLike.conj_re]
+  linarith [hA x]
+
+/-- Lower bound `RCLike.re z * ‖x‖ ≤ ‖(z • 1 - A) x‖` when `RCLike.re ⟪A x, x⟫_𝕜 ≤ 0`. -/
+theorem re_mul_norm_le_norm_smul_sub_apply {A : E →L[𝕜] E}
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) (z : 𝕜) (x : E) :
+    RCLike.re z * ‖x‖ ≤ ‖(z • (1 : E →L[𝕜] E) - A) x‖ :=
+  mul_norm_le_norm_apply_of_coercive _ (re_mul_norm_sq_le_re_inner_smul_sub_apply hA z) x
+
+/-- If `A` has nonpositive numerical range, so does its adjoint `adjoint A`. -/
+theorem re_inner_adjoint_nonpos [CompleteSpace E] {A : E →L[𝕜] E}
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) (x : E) :
+    RCLike.re ⟪adjoint A x, x⟫_𝕜 ≤ 0 := by
+  rw [adjoint_inner_left, ← inner_conj_symm, RCLike.conj_re]
+  exact hA x
+
+/-- If `A` has nonpositive numerical range on a Hilbert space, then `z • 1 - A` is invertible
+for every `z : 𝕜` with `0 < RCLike.re z`. -/
+theorem isUnit_smul_sub_of_re_inner_nonpos_of_re_pos [CompleteSpace E] {A : E →L[𝕜] E}
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) {z : 𝕜} (hz : 0 < RCLike.re z) :
+    IsUnit (z • (1 : E →L[𝕜] E) - A) :=
+  isUnit_of_coercive _ hz (re_mul_norm_sq_le_re_inner_smul_sub_apply hA z)
+
+/-- Resolvent bound `‖Ring.inverse (z • 1 - A)‖ ≤ (RCLike.re z)⁻¹` for an operator `A` with
+nonpositive numerical range and `0 < RCLike.re z`. -/
+theorem norm_ringInverse_smul_sub_le_of_re_inner_nonpos_of_re_pos {A : E →L[𝕜] E}
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) {z : 𝕜} (hz : 0 < RCLike.re z) :
+    ‖Ring.inverse (z • (1 : E →L[𝕜] E) - A)‖ ≤ (RCLike.re z)⁻¹ := by
+  by_cases hu : IsUnit (z • (1 : E →L[𝕜] E) - A)
+  · refine opNorm_le_bound _ (inv_nonneg.mpr hz.le) fun x ↦ ?_
+    have hmul : (z • (1 : E →L[𝕜] E) - A) (Ring.inverse (z • (1 : E →L[𝕜] E) - A) x) = x := by
+      rw [← comp_apply, ← mul_def, Ring.mul_inverse_cancel _ hu, one_def, id_apply]
+    have hle := re_mul_norm_le_norm_smul_sub_apply hA z (Ring.inverse (z • (1 : E →L[𝕜] E) - A) x)
+    rw [hmul] at hle
+    exact (le_inv_mul_iff₀ hz).mpr hle
+  · rw [Ring.inverse_non_unit _ hu, norm_zero]
+    exact inv_nonneg.mpr hz.le
+
+/-- If `A` has nonpositive numerical range on a Hilbert space, then `1 - A` is invertible. -/
+theorem isUnit_one_sub_of_re_inner_nonpos [CompleteSpace E] {A : E →L[𝕜] E}
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) :
+    IsUnit ((1 : E →L[𝕜] E) - A) := by
+  simpa using isUnit_smul_sub_of_re_inner_nonpos_of_re_pos hA (z := (1 : 𝕜)) (by simp)
 
 /-- **Lax–Milgram on a complete subspace.** If `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0` and `K` is a
 complete subspace, then every `v` has some `x ∈ K` with `N x - v` orthogonal to `K`. For `K = ⊤`
@@ -390,6 +443,26 @@ theorem le_re_of_mem_spectrum_of_coercive (N : E →L[ℂ] E) {c : ℝ}
     nlinarith
   rw [spectrum.mem_iff] at hz
   exact hz (by simpa [Algebra.algebraMap_eq_smul_one] using hunit.neg)
+
+/-- If `A` has nonpositive numerical range on a complex Hilbert space, its spectrum lies in the
+closed left half-plane `{z : ℂ | z.re ≤ 0}`. -/
+theorem spectrum_subset_re_nonpos_of_re_inner_nonpos {A : E →L[ℂ] E}
+    (hA : ∀ x : E, (⟪A x, x⟫_ℂ).re ≤ 0) :
+    spectrum ℂ A ⊆ {z : ℂ | z.re ≤ 0} := by
+  intro z hz
+  by_contra hlt
+  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one] at hz
+  exact hz (isUnit_smul_sub_of_re_inner_nonpos_of_re_pos hA (not_le.mp hlt))
+
+/-- If `A` has nonpositive numerical range on a complex Hilbert space and `q : Polynomial ℂ` has
+no roots in `{z : ℂ | z.re ≤ 0}`, then `Polynomial.aeval A q` is invertible. -/
+theorem isUnit_aeval_of_re_inner_nonpos {A : E →L[ℂ] E}
+    (hA : ∀ x : E, (⟪A x, x⟫_ℂ).re ≤ 0) (q : Polynomial ℂ)
+    (hq : ∀ z : ℂ, z.re ≤ 0 → q.eval z ≠ 0) :
+    IsUnit (Polynomial.aeval (R := ℂ) A q) := by
+  rw [← spectrum.zero_notMem_iff ℂ, spectrum.map_polynomial_aeval]
+  rintro ⟨z, hz, hqz⟩
+  exact hq z (spectrum_subset_re_nonpos_of_re_inner_nonpos hA hz) hqz
 
 /-- A positive invertible Lyapunov weight transports a coercive form bound to a spectral
 half-plane bound, with the square-root similarity made explicit in the constant. -/

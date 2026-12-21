@@ -7,20 +7,22 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.DiscAlgebra
-import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Complex.PowerSeries.Approximation
 
 /-!
 # Polynomial density in the disc algebra
 
-Complex polynomials embed into the disc algebra `TauCeti.discAlgebra c R` via
+Complex polynomials map into the disc algebra `TauCeti.discAlgebra c R` via
 `Polynomial.aeval (R := ℂ) (TauCeti.DiscAlgebra.coord c R)`, sending `p : ℂ[X]` to the
-restriction of `p.eval` to `Metric.closedBall c R`.
+restriction of `p.eval` to `Metric.closedBall c R` (an embedding when `0 < R`, and
+non-injective for `R ≤ 0`).
 
-We prove that the range of this embedding is dense in `TauCeti.discAlgebra c R` for every centre
-`c : ℂ` and radius `R : ℝ`: dilating a disc-algebra element slightly inward by `0 < r < 1` yields
-a function holomorphic on an open disc strictly containing `Metric.closedBall c R`, whose Taylor
-partial sums around `c` converge uniformly on `Metric.closedBall c R`.
+We prove that the range of this map is dense in `TauCeti.discAlgebra c R` for every centre
+`c : ℂ` and radius `R : ℝ`: for `0 < R`, dilating a disc-algebra element slightly inward by
+`0 < r < 1` yields a function holomorphic on an open disc strictly containing
+`Metric.closedBall c R`, which is uniformly approximated by polynomials on
+`Metric.closedBall c R` via `DifferentiableOn.exists_polynomial_norm_sub_lt`.
 
 ## Main statements
 
@@ -83,22 +85,6 @@ theorem norm_aeval_coord_eq_sSup (p : ℂ[X]) :
       DiscAlgebra.ext fun z hz => absurd (hempty ▸ hz) (Set.notMem_empty z)
     simp [h0, hempty]
 
-/-- A formal power series partial sum evaluated at `z - c` is the evaluation of a complex
-polynomial. -/
-private theorem exists_polynomial_eval_eq_partialSum (p : FormalMultilinearSeries ℂ ℂ ℂ)
-    (c : ℂ) (n : ℕ) :
-    ∃ P : ℂ[X], ∀ z : ℂ, P.eval z = p.partialSum n (z - c) := by
-  refine ⟨∑ k ∈ Finset.range n,
-      Polynomial.C (p k fun _ => 1) * (Polynomial.X - Polynomial.C c) ^ k, fun z => ?_⟩
-  rw [← Polynomial.coe_evalRingHom, map_sum]
-  simp only [Polynomial.coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C,
-    Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_X, FormalMultilinearSeries.partialSum]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  have hsmul : (fun _ : Fin k => z - c) = fun _ : Fin k => (z - c) • (1 : ℂ) := by
-    ext; simp
-  rw [hsmul, ContinuousMultilinearMap.map_smul_univ, Finset.prod_const, Finset.card_univ,
-    Fintype.card_fin, smul_eq_mul, mul_comm]
-
 /-- Distance from `c` after radially scaling `z - c` by `0 ≤ r`. -/
 private theorem dist_radialScale_center {r : ℝ} (hr : 0 ≤ r) (c z : ℂ) :
     dist (c + (r : ℂ) * (z - c)) c = r * ‖z - c‖ := by
@@ -111,7 +97,7 @@ an open disc strictly containing `closedBall c R` and uniformly within `ε / 2` 
 on `closedBall c R`. -/
 private theorem exists_radial_approx {c : ℂ} {R : ℝ} (hR : 0 < R) (f : discAlgebra c R)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ (R₁ : NNReal) (g : ℂ → ℂ), 0 < R₁ ∧ R < (R₁ : ℝ) ∧ DiffContOnCl ℂ g (ball c R₁) ∧
+    ∃ (R₁ : ℝ) (g : ℂ → ℂ), R < R₁ ∧ DifferentiableOn ℂ g (ball c R₁) ∧
       ∀ z ∈ closedBall c R, dist (g z) (extend f z) < ε / 2 := by
   have huc : UniformContinuousOn (extend f) (closedBall c R) :=
     (isCompact_closedBall c R).uniformContinuousOn_of_continuous (continuousOn_extend f)
@@ -122,27 +108,16 @@ private theorem exists_radial_approx {c : ℂ} {R : ℝ} (hR : 0 < R) (f : discA
   have ht_le_δ : t ≤ δ / (2 * R) := min_le_right _ _
   set r : ℝ := 1 - t
   have hr_pos : 0 < r := by linarith
-  set R₁ : NNReal := ⟨R / r, div_nonneg hR.le hr_pos.le⟩
-  have hR₁_coe : (R₁ : ℝ) = R / r := rfl
-  refine ⟨R₁, fun z => extend f (c + (r : ℂ) * (z - c)),
-    by exact_mod_cast div_pos hR hr_pos,
-    by rw [hR₁_coe]; exact (lt_div_iff₀ hr_pos).mpr (by nlinarith), ?_, ?_⟩
-  · -- Show the inward dilation is differentiable on `ball c R₁` and continuous on its closure.
-    refine ⟨(differentiableOn_extend f).comp
-      (by fun_prop : DifferentiableOn ℂ (fun z : ℂ => c + (r : ℂ) * (z - c)) (ball c R₁))
-      fun z hz => ?_,
-      ((continuousOn_extend f).comp
-        (by fun_prop : ContinuousOn (fun z : ℂ => c + (r : ℂ) * (z - c)) (closedBall c R₁))
-        fun z hz => ?_).mono closure_ball_subset_closedBall⟩
-    · rw [mem_ball, dist_radialScale_center hr_pos.le]
-      have hmul : r * ‖z - c‖ < r * (R / r) :=
-        mul_lt_mul_of_pos_left (by simpa [mem_ball, dist_eq_norm, hR₁_coe] using hz) hr_pos
-      rwa [mul_div_cancel₀ R hr_pos.ne'] at hmul
-    · rw [mem_closedBall, dist_radialScale_center hr_pos.le]
-      have hmul : r * ‖z - c‖ ≤ r * (R / r) :=
-        mul_le_mul_of_nonneg_left (by simpa [mem_closedBall, dist_eq_norm, hR₁_coe] using hz)
-          hr_pos.le
-      rwa [mul_div_cancel₀ R hr_pos.ne'] at hmul
+  refine ⟨R / r, fun z => extend f (c + (r : ℂ) * (z - c)),
+    (lt_div_iff₀ hr_pos).mpr (by nlinarith), ?_, ?_⟩
+  · -- Show the inward dilation is differentiable on `ball c (R / r)`.
+    refine (differentiableOn_extend f).comp
+      (by fun_prop : DifferentiableOn ℂ (fun z : ℂ => c + (r : ℂ) * (z - c)) (ball c (R / r)))
+      fun z hz => ?_
+    rw [mem_ball, dist_radialScale_center hr_pos.le]
+    have hmul : r * ‖z - c‖ < r * (R / r) :=
+      mul_lt_mul_of_pos_left (by simpa [mem_ball, dist_eq_norm] using hz) hr_pos
+    rwa [mul_div_cancel₀ R hr_pos.ne'] at hmul
   · -- Uniform closeness on `closedBall c R` from uniform continuity of `extend f`.
     intro z hz
     have hz_norm : ‖z - c‖ ≤ R := by simpa [mem_closedBall, dist_eq_norm] using hz
@@ -176,26 +151,15 @@ theorem denseRange_aeval_coord (c : ℂ) (R : ℝ) :
       have hzc : z = c := by simpa [closedBall_zero] using hz
       subst hzc; simp
     simpa [hEq] using hε
-  · -- Combine inward radial dilation with uniform Taylor convergence on `closedBall c R`.
-    obtain ⟨R₁, g, hR₁_pos, hR_lt_R₁, hg_diffCont, hg_close⟩ := exists_radial_approx hR f hε
-    have hfps : HasFPowerSeriesOnBall g (cauchyPowerSeries g c R₁) c R₁ :=
-      hg_diffCont.hasFPowerSeriesOnBall hR₁_pos
-    set R' : NNReal := ⟨(R + (R₁ : ℝ)) / 2, by positivity⟩
-    have hR'_coe : (R' : ℝ) = (R + (R₁ : ℝ)) / 2 := rfl
-    have hR_lt_R' : R < (R' : ℝ) := by rw [hR'_coe]; linarith
-    have hR'_lt_R₁ : (R' : ENNReal) < (R₁ : ENNReal) := by
-      have hlt : (R' : ℝ) < (R₁ : ℝ) := by rw [hR'_coe]; linarith
-      exact_mod_cast hlt
-    obtain ⟨n, hn⟩ :=
-      (Metric.tendstoUniformlyOn_iff.mp (hfps.tendstoUniformlyOn' hR'_lt_R₁)
-        (ε / 2) (half_pos hε)).exists
-    obtain ⟨P, hP⟩ := exists_polynomial_eval_eq_partialSum (cauchyPowerSeries g c R₁) c n
+  · -- Combine inward radial dilation with uniform polynomial approximation on `closedBall c R`.
+    obtain ⟨R₁, g, hR_lt_R₁, hg_diff, hg_close⟩ := exists_radial_approx hR f hε
+    obtain ⟨P, hP⟩ := hg_diff.exists_polynomial_norm_sub_lt hR_lt_R₁ (half_pos hε)
     refine ⟨P, ?_⟩
     rw [dist_eq_norm, AddSubgroupClass.coe_norm, ContinuousMap.norm_lt_iff _ hε]
     intro z
     have h1 : dist (g (z : ℂ)) (P.eval (z : ℂ)) < ε / 2 := by
-      rw [hP]
-      exact hn (z : ℂ) (closedBall_subset_ball hR_lt_R' z.property)
+      rw [dist_eq_norm]
+      exact hP (z : ℂ) z.property
     have h2 : dist (g (z : ℂ)) (extend f (z : ℂ)) < ε / 2 := hg_close (z : ℂ) z.property
     have h3 : ‖((f - Polynomial.aeval (R := ℂ) (coord c R) P : discAlgebra c R) :
         C(closedBall c R, ℂ)) z‖ = dist (extend f (z : ℂ)) (P.eval (z : ℂ)) := by

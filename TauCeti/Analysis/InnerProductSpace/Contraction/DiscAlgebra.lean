@@ -99,12 +99,16 @@ noncomputable def discAlgebraCalculus (V : H →L[ℂ] H) (hV : ‖V‖ ≤ 1) :
         Polynomial.aeval (R := ℂ) (coord 0 1) (Polynomial.C c) := by simp
     rw [hc, discAlgebraCalculusCLM_aeval_coord hV, Polynomial.aeval_C]
 
+private theorem coe_discAlgebraCalculus {V : H →L[ℂ] H} (hV : ‖V‖ ≤ 1) :
+    ⇑(discAlgebraCalculus V hV) = discAlgebraCalculusCLM V := rfl
+
 /-- The disc-algebra functional calculus agrees with `Polynomial.aeval V` on polynomials. -/
 @[simp]
 theorem discAlgebraCalculus_aeval_coord {V : H →L[ℂ] H} (hV : ‖V‖ ≤ 1) (p : ℂ[X]) :
     discAlgebraCalculus V hV (Polynomial.aeval (R := ℂ) (coord 0 1) p) =
-      Polynomial.aeval (R := ℂ) V p :=
-  discAlgebraCalculusCLM_aeval_coord hV p
+      Polynomial.aeval (R := ℂ) V p := by
+  rw [coe_discAlgebraCalculus]
+  exact discAlgebraCalculusCLM_aeval_coord hV p
 
 /-- The disc-algebra functional calculus sends the coordinate function `coord 0 1` to `V`. -/
 @[simp]
@@ -115,16 +119,17 @@ theorem discAlgebraCalculus_coord {V : H →L[ℂ] H} (hV : ‖V‖ ≤ 1) :
 /-- The disc-algebra functional calculus of a contraction is continuous. -/
 @[fun_prop]
 theorem continuous_discAlgebraCalculus {V : H →L[ℂ] H} (hV : ‖V‖ ≤ 1) :
-    Continuous (discAlgebraCalculus V hV) :=
-  (discAlgebraCalculusCLM V).continuous
+    Continuous (discAlgebraCalculus V hV) := by
+  rw [coe_discAlgebraCalculus]
+  exact (discAlgebraCalculusCLM V).continuous
 
 /-- **Von Neumann's inequality for the disc algebra.** For a contraction `V` on a complex Hilbert
 space and any `f ∈ TauCeti.discAlgebra 0 1`, `‖f(V)‖ ≤ ‖f‖`. -/
 theorem norm_discAlgebraCalculus_le {V : H →L[ℂ] H} (hV : ‖V‖ ≤ 1) (f : discAlgebra 0 1) :
     ‖discAlgebraCalculus V hV f‖ ≤ ‖f‖ := by
-  simpa [discAlgebraCalculus, discAlgebraCalculusCLM] using
-    LinearMap.norm_extendOfNorm_apply_le (denseRange_aeval_coord 0 1) 1
-      (norm_aeval_le_one_mul_norm_aeval_coord hV) f
+  rw [coe_discAlgebraCalculus, discAlgebraCalculusCLM]
+  exact (LinearMap.norm_extendOfNorm_apply_le (denseRange_aeval_coord 0 1) 1
+    (norm_aeval_le_one_mul_norm_aeval_coord hV) f).trans_eq (one_mul _)
 
 /-- **Von Neumann's inequality for the disc algebra, pointwise bound form.** If `‖extend f z‖ ≤ c`
 for all `z ∈ closedBall 0 1`, then `‖discAlgebraCalculus V hV f‖ ≤ c`. -/
