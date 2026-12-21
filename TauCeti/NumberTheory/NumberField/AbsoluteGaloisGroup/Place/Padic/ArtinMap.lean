@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Basic
-import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
@@ -99,10 +98,6 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
 * `TauCeti.PadicAlgCl.restrictMaximalUnramifiedHom_eq_frobenius_pow_of_residue_smul_eq_pow`: an
   element of `G_{K_v}` acting at `A` as `y ↦ y ^ (q_v ^ n)` is an `n`-th Frobenius power on the
   maximal unramified extension.
-* `TauCeti.ClassFieldTheory.exists_normalizedValuation_eq_and_geometricArtinMap_eq`: for a
-  nonarchimedean local field `F`, if `σ⁻¹ ∈ G_F` acts on the maximal unramified extension as the
-  `n`-th power of Frobenius, the class of `σ` is the geometric Artin symbol of an element of
-  normalized additive valuation `n`.
 * `TauCeti.PadicAlgCl.exists_normalizedValuation_eq_and_geometricArtinMapAt_eq`,
   `TauCeti.PadicAlgCl.exists_valuation_eq_one_and_geometricArtinMapAt_eq`,
   `TauCeti.PadicAlgCl.exists_isUniformizer_and_geometricArtinMapAt_eq`: if `g⁻¹` acts at `A` as
@@ -134,29 +129,6 @@ public section
 noncomputable section
 
 open IsDedekindDomain IntermediateField NumberField PadicAlgCl
-
-namespace TauCeti.ClassFieldTheory
-
-variable (F : Type) [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
-
-/-- **Geometric Frobenius powers are geometric Artin symbols.** If `σ⁻¹ ∈ G_F` acts on the maximal
-unramified extension of `F` as the `n`-th power of its arithmetic Frobenius, the class of `σ` is
-the geometric Artin symbol of some `x ∈ Fˣ` of normalized additive valuation `n`. -/
-theorem exists_normalizedValuation_eq_and_geometricArtinMap_eq {σ : Field.absoluteGaloisGroup F}
-    {n : ℤ} (hσ : restrictMaximalUnramifiedHom F σ⁻¹ =
-      maximalUnramifiedFrobenius F (AlgebraicClosure F) ^ n) :
-    ∃ x : Fˣ, normalizedValuation F x = Multiplicative.ofAdd n ∧
-      geometricArtinMap F x = (σ : Field.absoluteGaloisGroupAbelianization F) := by
-  have hc := (unramifiedCoordinate_mk_eq_gen_zpow_iff σ⁻¹ n).mpr hσ
-  obtain ⟨x, hx⟩ : ((σ⁻¹ : Field.absoluteGaloisGroup F) :
-      Field.absoluteGaloisGroupAbelianization F) ∈ (artinMap F).range := by
-    rw [range_artinMap, mem_integralUnramifiedSubgroup_iff, hc, ← zHat.ofInt_ofAdd]
-    exact ⟨_, rfl⟩
-  refine ⟨x, zHat.ofInt_injective ?_, ?_⟩
-  · rw [← unramifiedCoordinate_artinMap, hx, hc, zHat.ofInt_ofAdd]
-  · rw [geometricArtinMap_apply, hx, QuotientGroup.mk_inv, inv_inv]
-
-end TauCeti.ClassFieldTheory
 
 namespace TauCeti.PadicAlgCl
 
