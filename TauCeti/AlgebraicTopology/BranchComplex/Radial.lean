@@ -336,12 +336,12 @@ theorem height_coneHomeomorph_symm (x : B.ConeComplex) :
   rw [← totalWeight_coneHomeomorph, Homeomorph.apply_symm_apply]
 
 /-- The radial identification commutes with maps of branch complexes. -/
+@[simp]
 theorem map_coneHomeomorph {D : BranchComplex.{u}} [Unique (D.cell 0)] (φ : B ⟶ D)
     (x : OpenCone B.DualComplex) :
     map φ (coneHomeomorph B x) = coneHomeomorph D (OpenCone.map (DualComplex.map φ) x) := by
   refine OpenCone.induction ?_ (fun q r ↦ ?_) x
-  · rw [coneHomeomorph_apex, map_mk, OpenCone.map_apex, coneHomeomorph_apex]
-    exact congrArg (fun c : D.cell 0 ↦ mk c Fin.elim0) (Subsingleton.elim _ _)
+  · simp only [coneHomeomorph_apex, map_mk, OpenCone.map_apex, mk_rankZero_eq_mk_default]
   · rw [coneHomeomorph_mk, OpenCone.map_mk, coneHomeomorph_mk, Cone.map_smul,
       DualComplex.map_toConeComplex]
 
