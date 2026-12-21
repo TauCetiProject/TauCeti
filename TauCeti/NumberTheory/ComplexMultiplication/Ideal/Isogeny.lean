@@ -27,8 +27,8 @@ The kernel on complex Weierstrass points is canonically parametrized by `J / �
 When `J` is invertible, reduction of an invertible module over the finite ring `O / 𝔫`
 identifies the kernel noncanonically with `O / 𝔫`. Thus the level condition tests the
 additive structure of the residue ring, even at nonsquarefree levels.
-`isAddCyclic_ker_idealIsogeny_and_natCard_eq_iff` gives the criterion in both directions and
-`exists_idealIsogeny_ker_eq_zmultiples` realizes the pair for every invertible source ideal.
+`isAddCyclic_ker_idealPointHom_and_natCard_eq_iff` gives the criterion in both directions and
+`exists_idealPointHom_ker_eq_zmultiples` realizes the pair for every invertible source ideal.
 The annihilator of the subgroup recovers the level ideal, which distinguishes the two
 orientations at a split prime.
 
@@ -52,13 +52,13 @@ variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K}
 
 /-- The analytic ideal isogeny on complex points for `I = 𝔫 J`, induced by the identity
 on the common universal cover. -/
-def idealIsogeny : L.weierstrassCurve.toAffine.Point →+ M.weierstrassCurve.toAffine.Point :=
+def idealPointHom : L.weierstrassCurve.toAffine.Point →+ M.weierstrassCurve.toAffine.Point :=
   PeriodPair.scalarPointHom 1 fun _ hz ↦ by
     simpa using lattice_le_of_le hL hM (hIJ.le.trans (mul_le_of_le_one_left' coeIdeal_le_one)) hz
 
 /-- The analytic ideal isogeny is the scalar map with scalar one. -/
-theorem idealIsogeny_def :
-    idealIsogeny hL hM hIJ = PeriodPair.scalarPointHom 1
+theorem idealPointHom_def :
+    idealPointHom hL hM hIJ = PeriodPair.scalarPointHom 1
       (fun _ hz ↦ by
         simpa using lattice_le_of_le hL hM
           (hIJ.le.trans (mul_le_of_le_one_left' coeIdeal_le_one)) hz) :=
@@ -66,42 +66,42 @@ theorem idealIsogeny_def :
 
 /-- The ideal isogeny preserves the uniformizing parameter. -/
 @[simp]
-theorem idealIsogeny_weierstrassPoint (z : ℂ) :
-    idealIsogeny hL hM hIJ (L.weierstrassPoint z) = M.weierstrassPoint z := by
-  simp [idealIsogeny]
+theorem idealPointHom_weierstrassPoint (z : ℂ) :
+    idealPointHom hL hM hIJ (L.weierstrassPoint z) = M.weierstrassPoint z := by
+  simp [idealPointHom]
 
 /-- The ideal isogeny is surjective on complex points. -/
-theorem idealIsogeny_surjective : Function.Surjective (idealIsogeny hL hM hIJ) := by
-  rw [idealIsogeny]
+theorem idealPointHom_surjective : Function.Surjective (idealPointHom hL hM hIJ) := by
+  rw [idealPointHom]
   exact PeriodPair.scalarPointHom_surjective one_ne_zero _
 
 /-- At level one, taking the same periods at both ends gives the identity. -/
 @[simp]
-theorem idealIsogeny_top :
-    idealIsogeny hL hL (𝔫 := ⊤) (by rw [coeIdeal_top, one_mul]) = AddMonoidHom.id _ := by
-  rw [idealIsogeny, PeriodPair.scalarPointHom_one]
+theorem idealPointHom_top :
+    idealPointHom hL hL (𝔫 := ⊤) (by rw [coeIdeal_top, one_mul]) = AddMonoidHom.id _ := by
+  rw [idealPointHom, PeriodPair.scalarPointHom_one]
 
 /-- The ideal isogeny intertwines the two actions of the order. -/
 @[simp]
-theorem idealIsogeny_orderEndRingHom (a : O.toSubalgebra)
+theorem idealPointHom_orderEndRingHom (a : O.toSubalgebra)
     (P : L.weierstrassCurve.toAffine.Point) :
-    idealIsogeny hL hM hIJ (orderEndRingHom hL a P) =
-      orderEndRingHom hM a (idealIsogeny hL hM hIJ P) := by
+    idealPointHom hL hM hIJ (orderEndRingHom hL a P) =
+      orderEndRingHom hM a (idealPointHom hL hM hIJ P) := by
   obtain ⟨z, rfl⟩ := L.weierstrassPoint_surjective P
   simp
 
 /-- A point is in the kernel exactly when its parameter comes from the target ideal. -/
-theorem weierstrassPoint_mem_ker_idealIsogeny_iff (z : ℂ) :
-    L.weierstrassPoint z ∈ (idealIsogeny hL hM hIJ).ker ↔ z ∈ σ '' J := by
-  rw [AddMonoidHom.mem_ker, idealIsogeny_weierstrassPoint,
+theorem weierstrassPoint_mem_ker_idealPointHom_iff (z : ℂ) :
+    L.weierstrassPoint z ∈ (idealPointHom hL hM hIJ).ker ↔ z ∈ σ '' J := by
+  rw [AddMonoidHom.mem_ker, idealPointHom_weierstrassPoint,
     PeriodPair.weierstrassPoint_eq_zero_iff, ← SetLike.mem_coe, hM]
 
 /-- Parametrize the kernel before quotienting by the source ideal. -/
-private def kerParam : J →+ (idealIsogeny hL hM hIJ).ker :=
+private def kerParam : J →+ (idealPointHom hL hM hIJ).ker :=
   (L.weierstrassPointHom.comp (σ.toAddMonoidHom.comp
     J.coeToSubmodule.subtype.toAddMonoidHom)).codRestrict _ fun x ↦ by
       simp only [AddMonoidHom.comp_apply, PeriodPair.weierstrassPointHom_apply,
-        weierstrassPoint_mem_ker_idealIsogeny_iff]
+        weierstrassPoint_mem_ker_idealPointHom_iff]
       exact ⟨x, x.property, rfl⟩
 
 private theorem coe_kerParam (x : J) :
@@ -112,7 +112,7 @@ private theorem coe_kerParam (x : J) :
 private theorem kerParam_surjective : Function.Surjective (kerParam hL hM hIJ) := by
   rintro ⟨P, hP⟩
   obtain ⟨z, rfl⟩ := L.weierstrassPoint_surjective P
-  obtain ⟨x, hx, rfl⟩ := (weierstrassPoint_mem_ker_idealIsogeny_iff hL hM hIJ z).mp hP
+  obtain ⟨x, hx, rfl⟩ := (weierstrassPoint_mem_ker_idealPointHom_iff hL hM hIJ z).mp hP
   exact ⟨⟨x, hx⟩, Subtype.ext (coe_kerParam hL hM hIJ _)⟩
 
 private theorem ker_kerParam :
@@ -126,14 +126,14 @@ private theorem ker_kerParam :
   rw [← SetLike.mem_coe, hL, σ.injective.mem_set_image, SetLike.mem_coe]
 
 /-- The canonical parametrization of the kernel by the target ideal modulo the source ideal. -/
-def idealIsogenyKerEquiv :
-    (J ⧸ 𝔫 • (⊤ : Submodule O.toSubalgebra J)) ≃+ (idealIsogeny hL hM hIJ).ker :=
+def idealPointHomKerEquiv :
+    (J ⧸ 𝔫 • (⊤ : Submodule O.toSubalgebra J)) ≃+ (idealPointHom hL hM hIJ).ker :=
   QuotientAddGroup.liftEquiv _ (kerParam_surjective hL hM hIJ) (ker_kerParam hL hM hIJ).symm
 
 /-- The class of `x` parametrizes the point with uniformizing parameter `σ x`. -/
 @[simp]
-theorem coe_idealIsogenyKerEquiv_mk (x : J) :
-    (idealIsogenyKerEquiv hL hM hIJ (Submodule.Quotient.mk x) :
+theorem coe_idealPointHomKerEquiv_mk (x : J) :
+    (idealPointHomKerEquiv hL hM hIJ (Submodule.Quotient.mk x) :
       L.weierstrassCurve.toAffine.Point) = L.weierstrassPoint (σ x) := by
   rw [← Submodule.Quotient.quotientAddGroupMk_eq_mk]
   exact (congrArg Subtype.val (QuotientAddGroup.liftEquiv_mk _
@@ -142,13 +142,13 @@ theorem coe_idealIsogenyKerEquiv_mk (x : J) :
 
 /-- Multiplication on the ideal quotient gives the action of the order on kernel points.
 Use this explicitly to pass from module scalars to the endomorphism presentation. -/
-theorem coe_idealIsogenyKerEquiv_smul (a : O.toSubalgebra)
+theorem coe_idealPointHomKerEquiv_smul (a : O.toSubalgebra)
     (x : J ⧸ 𝔫 • (⊤ : Submodule O.toSubalgebra J)) :
-    (idealIsogenyKerEquiv hL hM hIJ (a • x) : L.weierstrassCurve.toAffine.Point) =
-      orderEndRingHom hL a (idealIsogenyKerEquiv hL hM hIJ x) := by
+    (idealPointHomKerEquiv hL hM hIJ (a • x) : L.weierstrassCurve.toAffine.Point) =
+      orderEndRingHom hL a (idealPointHomKerEquiv hL hM hIJ x) := by
   induction x using Submodule.Quotient.induction_on with
   | _ x =>
-    simp only [← Submodule.Quotient.mk_smul, coe_idealIsogenyKerEquiv_mk,
+    simp only [← Submodule.Quotient.mk_smul, coe_idealPointHomKerEquiv_mk,
       orderEndRingHom_weierstrassPoint, Submodule.coe_smul, Subalgebra.smul_def, smul_eq_mul,
       map_mul]
 
@@ -166,30 +166,30 @@ private theorem finite_quotient_level : Finite (O.toSubalgebra ⧸ 𝔫) :=
 
 /-- For an invertible target ideal, the kernel is a free rank-one module over the residue
 ring. The choice of generator is not canonical. -/
-theorem exists_quotient_addEquiv_ker_idealIsogeny (hJ : IsUnit J) :
-    ∃ e : (O.toSubalgebra ⧸ 𝔫) ≃+ (idealIsogeny hL hM hIJ).ker,
+theorem exists_quotient_addEquiv_ker_idealPointHom (hJ : IsUnit J) :
+    ∃ e : (O.toSubalgebra ⧸ 𝔫) ≃+ (idealPointHom hL hM hIJ).ker,
       ∀ (a : O.toSubalgebra) (x : O.toSubalgebra ⧸ 𝔫),
         (e (a • x) : L.weierstrassCurve.toAffine.Point) = orderEndRingHom hL a (e x) := by
   have := finite_quotient_level hL hIJ
   obtain ⟨J, rfl⟩ := hJ
   obtain ⟨e⟩ := Module.Invertible.nonempty_quotientEquiv J.val 𝔫
-  refine ⟨e.symm.toAddEquiv.trans (idealIsogenyKerEquiv hL hM hIJ), fun a x ↦ ?_⟩
+  refine ⟨e.symm.toAddEquiv.trans (idealPointHomKerEquiv hL hM hIJ), fun a x ↦ ?_⟩
   simp only [AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
-    map_smul e.symm, coe_idealIsogenyKerEquiv_smul]
+    map_smul e.symm, coe_idealPointHomKerEquiv_smul]
 
 /-- The analytic degree of the ideal isogeny is the index of the level ideal. -/
-theorem natCard_ker_idealIsogeny (hJ : IsUnit J) :
-    Nat.card (idealIsogeny hL hM hIJ).ker = Nat.card (O.toSubalgebra ⧸ 𝔫) := by
-  obtain ⟨e, -⟩ := exists_quotient_addEquiv_ker_idealIsogeny hL hM hIJ hJ
+theorem natCard_ker_idealPointHom (hJ : IsUnit J) :
+    Nat.card (idealPointHom hL hM hIJ).ker = Nat.card (O.toSubalgebra ⧸ 𝔫) := by
+  obtain ⟨e, -⟩ := exists_quotient_addEquiv_ker_idealPointHom hL hM hIJ hJ
   exact Nat.card_congr e.symm.toEquiv
 
 /-- **Cyclic level criterion.** The isogeny has cyclic kernel of order `N` exactly when the
 residue ring of the level ideal is isomorphic to `ℤ/N`. -/
-theorem isAddCyclic_ker_idealIsogeny_and_natCard_eq_iff (hJ : IsUnit J) (N : ℕ) :
-    IsAddCyclic (idealIsogeny hL hM hIJ).ker ∧ Nat.card (idealIsogeny hL hM hIJ).ker = N ↔
+theorem isAddCyclic_ker_idealPointHom_and_natCard_eq_iff (hJ : IsUnit J) (N : ℕ) :
+    IsAddCyclic (idealPointHom hL hM hIJ).ker ∧ Nat.card (idealPointHom hL hM hIJ).ker = N ↔
       Nonempty (O.toSubalgebra ⧸ 𝔫 ≃+* ZMod N) := by
-  obtain ⟨e, -⟩ := exists_quotient_addEquiv_ker_idealIsogeny hL hM hIJ hJ
-  rw [← e.isAddCyclic, natCard_ker_idealIsogeny hL hM hIJ hJ]
+  obtain ⟨e, -⟩ := exists_quotient_addEquiv_ker_idealPointHom hL hM hIJ hJ
+  rw [← e.isAddCyclic, natCard_ker_idealPointHom hL hM hIJ hJ]
   have := finite_quotient_level hL hIJ
   exact isAddCyclic_and_natCard_eq_iff_nonempty_ringEquiv_zmod _ N
 
@@ -197,10 +197,10 @@ theorem isAddCyclic_ker_idealIsogeny_and_natCard_eq_iff (hJ : IsUnit J) (N : ℕ
 
 /-- The order elements annihilating the kernel recover the level ideal, so distinct oriented
 level ideals with invertible targets give distinct subgroups on the same source. -/
-theorem forall_mem_ker_idealIsogeny_orderEndRingHom_eq_zero_iff
+theorem forall_mem_ker_idealPointHom_orderEndRingHom_eq_zero_iff
     (hJ : IsUnit J) (a : O.toSubalgebra) :
-    (∀ P ∈ (idealIsogeny hL hM hIJ).ker, orderEndRingHom hL a P = 0) ↔ a ∈ 𝔫 := by
-  obtain ⟨e, he⟩ := exists_quotient_addEquiv_ker_idealIsogeny hL hM hIJ hJ
+    (∀ P ∈ (idealPointHom hL hM hIJ).ker, orderEndRingHom hL a P = 0) ↔ a ∈ 𝔫 := by
+  obtain ⟨e, he⟩ := exists_quotient_addEquiv_ker_idealPointHom hL hM hIJ hJ
   have ha : a ∈ 𝔫 ↔ ∀ x : O.toSubalgebra ⧸ 𝔫, a • x = 0 := by
     rw [← Module.mem_annihilator, Ideal.annihilator_quotient]
   rw [ha]
@@ -229,12 +229,12 @@ private theorem mem_iff_forall_mul_mem_lattice
       simp [mem_coeIdeal, ← map_mul, hmem, mul_comm x]
 
 /-- For invertible `𝔫`, the kernel is exactly the full `𝔫`-torsion of the source curve. -/
-theorem mem_ker_idealIsogeny_iff
+theorem mem_ker_idealPointHom_iff
     (hn : IsUnit (𝔫 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K))
     (P : L.weierstrassCurve.toAffine.Point) :
-    P ∈ (idealIsogeny hL hM hIJ).ker ↔ ∀ a ∈ 𝔫, orderEndRingHom hL a P = 0 := by
+    P ∈ (idealPointHom hL hM hIJ).ker ↔ ∀ a ∈ 𝔫, orderEndRingHom hL a P = 0 := by
   obtain ⟨z, rfl⟩ := L.weierstrassPoint_surjective P
-  rw [weierstrassPoint_mem_ker_idealIsogeny_iff]
+  rw [weierstrassPoint_mem_ker_idealPointHom_iff]
   simp only [orderEndRingHom_weierstrassPoint, PeriodPair.weierstrassPoint_eq_zero_iff]
   constructor
   · rintro ⟨x, hx, rfl⟩
@@ -252,7 +252,7 @@ theorem mem_ker_idealIsogeny_iff
 /-- **The analytic Heegner pair.** For any invertible source `I` and invertible level ideal
 `𝔫` with residue ring `ℤ/N`, realize the two lattices of `I → 𝔫⁻¹ I` and a generator of
 exact order `N` for the isogeny kernel. This includes `N = 1`. -/
-theorem exists_idealIsogeny_ker_eq_zmultiples (hK : Module.finrank ℚ K = 2)
+theorem exists_idealPointHom_ker_eq_zmultiples (hK : Module.finrank ℚ K = 2)
     (hσ : ¬ NumberField.ComplexEmbedding.IsReal σ) (hI : IsUnit I)
     (hn : IsUnit (𝔫 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K))
     {N : ℕ} (e : O.toSubalgebra ⧸ 𝔫 ≃+* ZMod N) :
@@ -260,13 +260,13 @@ theorem exists_idealIsogeny_ker_eq_zmultiples (hK : Module.finrank ℚ K = 2)
       (hL : (L.lattice : Set ℂ) = σ '' I)
       (hM : (M.lattice : Set ℂ) = σ '' J)
       (hIJ : I = ↑𝔫 * J) (P : L.weierstrassCurve.toAffine.Point),
-      addOrderOf P = N ∧ (idealIsogeny hL hM hIJ).ker = AddSubgroup.zmultiples P := by
+      addOrderOf P = N ∧ (idealPointHom hL hM hIJ).ker = AddSubgroup.zmultiples P := by
   have hJ := (hn.unit⁻¹).isUnit.mul hI
   obtain ⟨L, hL⟩ := exists_periodPair_lattice_eq hK hσ hI.ne_zero
   obtain ⟨M, hM⟩ := exists_periodPair_lattice_eq hK hσ hJ.ne_zero
   have hIJ : I = ↑𝔫 * (↑hn.unit⁻¹ * I) := (hn.unit.mul_inv_cancel_left I).symm
   obtain ⟨hc, hcard⟩ :=
-    (isAddCyclic_ker_idealIsogeny_and_natCard_eq_iff hL hM hIJ hJ N).mpr ⟨e⟩
+    (isAddCyclic_ker_idealPointHom_and_natCard_eq_iff hL hM hIJ hJ N).mpr ⟨e⟩
   obtain ⟨P, hP⟩ := AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq _ |>.mp hc
   rw [← hP, Nat.card_zmultiples] at hcard
   exact ⟨_, L, M, hL, hM, hIJ, P, hcard, hP.symm⟩
@@ -298,7 +298,7 @@ theorem natCard_ker_scalarPointHom_one_of_lattice_eq_mul
     obtain ⟨w, hw, rfl⟩ := hz
     rw [one_mul, PeriodPair.mul_mem_lattice_smul_iff]
     simpa using h w hw
-  have he : idealIsogeny hP hJ rfl = PeriodPair.scalarPointHom 1 h₁ :=
+  have he : idealPointHom hP hJ rfl = PeriodPair.scalarPointHom 1 h₁ :=
     PeriodPair.pointHom_ext _ fun z ↦ by simp
   -- The scalar `1` is read as the unit `1 : ℂˣ` in `PeriodPair.natCard_ker_scalarPointHom`.
   calc Nat.card (PeriodPair.scalarPointHom 1 h).ker
@@ -310,6 +310,6 @@ theorem natCard_ker_scalarPointHom_one_of_lattice_eq_mul
         ((PeriodPair.natCard_ker_scalarPointHom 1 h₁).trans (by rw [one_smul])).symm
     _ = Nat.card (O.toSubalgebra ⧸ 𝔫) := by
         rw [← he]
-        exact natCard_ker_idealIsogeny hP hJ rfl hJu
+        exact natCard_ker_idealPointHom hP hJ rfl hJu
 
 end TauCeti.GlobalNumberFields.NumberFieldOrder
