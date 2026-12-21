@@ -361,22 +361,35 @@ section DiscExtension
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
 
+/-- The time `(t - ε) / (1 - 2 ε)` clamped to `[0, 1]`, which is `0` for `t ≤ ε` and `1` for
+`1 - ε ≤ t`. -/
+private def ramp (ε t : ℝ) : unitInterval :=
+  projIcc 0 1 zero_le_one ((t - ε) / (1 - 2 * ε))
+
+private theorem continuous_ramp (ε : ℝ) : Continuous (ramp ε) :=
+  continuous_projIcc.comp (by fun_prop)
+
+private theorem ramp_eq_zero {ε t : ℝ} (hε : ε ≤ 1 / 2) (ht : t ≤ ε) : ramp ε t = 0 := by
+  have h : (t - ε) / (1 - 2 * ε) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
+  exact Subtype.ext <| by simp [ramp, projIcc_of_le_left _ h]
+
+private theorem ramp_eq_one {ε t : ℝ} (hε : ε < 1 / 2) (ht : 1 - ε ≤ t) : ramp ε t = 1 := by
+  have h : 1 ≤ (t - ε) / (1 - 2 * ε) := by
+    rw [le_div_iff₀ (by linarith)]
+    linarith
+  exact Subtype.ext <| by simp [ramp, projIcc_of_right_le _ h]
+
 /-- The time which is `1` on the disc `‖z - 1‖ ≤ ε` and `0` off the disc `‖z - 1‖ < 1 - ε`. -/
 private def freezeWeight (ε : ℝ) (z : ℂ) : unitInterval :=
-  projIcc 0 1 zero_le_one ((1 - ε - ‖z - 1‖) / (1 - 2 * ε))
+  unitInterval.symm (ramp ε ‖z - 1‖)
 
-private theorem freezeWeight_eq_zero {ε : ℝ} (hε : ε ≤ 1 / 2) {z : ℂ} (hz : 1 - ε ≤ ‖z - 1‖) :
+private theorem freezeWeight_eq_zero {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ} (hz : 1 - ε ≤ ‖z - 1‖) :
     (freezeWeight ε z : ℝ) = 0 := by
-  have h : (1 - ε - ‖z - 1‖) / (1 - 2 * ε) ≤ 0 :=
-    div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
-  simp [freezeWeight, projIcc_of_le_left _ h]
+  simp [freezeWeight, ramp_eq_one hε hz]
 
 private theorem freezeWeight_eq_one {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ} (hz : ‖z - 1‖ ≤ ε) :
     (freezeWeight ε z : ℝ) = 1 := by
-  have h : 1 ≤ (1 - ε - ‖z - 1‖) / (1 - 2 * ε) := by
-    rw [le_div_iff₀ (by linarith)]
-    linarith
-  simp [freezeWeight, projIcc_of_right_le _ h]
+  simp [freezeWeight, ramp_eq_zero hε.le hz]
 
 /-- The direction `(1 - λ) z + λ ‖z‖` for the weight `λ = freezeWeight ε z`, which turns the
 direction of `z` to the positive real axis near `1`. -/
@@ -385,7 +398,8 @@ private def frozenDir (ε : ℝ) (z : ℂ) : ℂ :=
 
 private theorem continuous_frozenDir (ε : ℝ) : Continuous (frozenDir ε) := by
   have : Continuous fun z ↦ (freezeWeight ε z : ℝ) :=
-    continuous_subtypeVal.comp (continuous_projIcc.comp (by fun_prop))
+    continuous_subtypeVal.comp (unitInterval.continuous_symm.comp
+      ((continuous_ramp ε).comp (by fun_prop)))
   unfold frozenDir
   fun_prop
 
@@ -403,7 +417,7 @@ private theorem frozenDir_ne_zero {ε : ℝ} (hε₀ : 0 ≤ ε) (hε : ε < 1 /
     simp only [frozenDir, Complex.add_re, Complex.re_ofReal_mul, Complex.ofReal_re,
       Complex.zero_re] at this
     nlinarith [unitInterval.nonneg (freezeWeight ε z), unitInterval.le_one (freezeWeight ε z)]
-  · simpa [frozenDir, freezeWeight_eq_zero hε.le (not_lt.1 h)] using hz
+  · simpa [frozenDir, freezeWeight_eq_zero hε (not_lt.1 h)] using hz
 
 /-- The retraction `z ↦ min ‖z‖ ε · d / ‖d‖` of `ℂ ∖ {0}` onto the punctured disc `‖z‖ ≤ ε`, with
 `d = frozenDir ε z`. It fixes that disc and sends the disc `‖z - 1‖ ≤ ε` to the point `ε`. -/
@@ -420,19 +434,15 @@ private theorem norm_frozenRetraction {ε : ℝ} (hε₀ : 0 < ε) (hε : ε < 1
 private theorem frozenRetraction_of_norm_le {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ} (hz : z ≠ 0)
     (hzε : ‖z‖ ≤ ε) : frozenRetraction ε z = z := by
   have h₁ : 1 - ε ≤ ‖z - 1‖ := by
-    have := norm_sub_norm_le (1 : ℂ) z
-    rw [norm_one, norm_sub_rev] at this
-    linarith
-  have hd : frozenDir ε z = z := by simp [frozenDir, freezeWeight_eq_zero hε.le h₁]
+    linarith [norm_sub_norm_le (1 : ℂ) z, norm_sub_rev (1 : ℂ) z, norm_one (α := ℂ)]
+  have hd : frozenDir ε z = z := by simp [frozenDir, freezeWeight_eq_zero hε h₁]
   rw [frozenRetraction, hd, min_eq_left hzε, div_self (norm_ne_zero_iff.2 hz), Complex.ofReal_one,
     one_mul]
 
 private theorem frozenRetraction_of_norm_sub_one_le {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ}
     (hz : ‖z - 1‖ ≤ ε) : frozenRetraction ε z = ε := by
   have h₁ : 1 - ε ≤ ‖z‖ := by
-    have := norm_sub_norm_le (1 : ℂ) (1 - z)
-    rw [norm_one, sub_sub_cancel, norm_sub_rev] at this
-    linarith
+    linarith [norm_le_norm_sub_add (1 : ℂ) z, norm_sub_rev (1 : ℂ) z, norm_one (α := ℂ)]
   have hz₀ : 0 < ‖z‖ := by linarith
   have hd : frozenDir ε z = (‖z‖ : ℂ) := by simp [frozenDir, freezeWeight_eq_one hε hz]
   rw [frozenRetraction, hd, min_eq_right (by linarith), Complex.norm_real, Real.norm_eq_abs,
@@ -473,28 +483,17 @@ private theorem exists_continuous_eq_of_norm_le {g : ThricePuncturedSphere → F
     ∃ A : ThricePuncturedSphere → F ≃L[ℂ] F, Continuous (fun z ↦ (A z : F →L[ℂ] F)) ∧
       (∀ z : ThricePuncturedSphere, ‖(z : ℂ)‖ ≤ ε → A z = g z) ∧
         ∀ z : ThricePuncturedSphere, ‖(z : ℂ) - 1‖ ≤ ε → A z = ContinuousLinearEquiv.refl ℂ F := by
-  have hε₁ : 0 < 1 - 2 * ε := by linarith
   obtain ⟨p, hpc, hpε, hp₀, hp₁⟩ := exists_continuous_retraction hε₀ hε
   -- The image `ε` of the disc about `1`.
   let c : ThricePuncturedSphere :=
     ⟨(ε : ℂ), by exact_mod_cast hε₀.ne', by exact_mod_cast (show ε ≠ 1 by linarith)⟩
   -- The time which is `0` on the disc about `0` and `1` on the disc about `1`.
-  let τ : ThricePuncturedSphere → unitInterval := fun z ↦
-    projIcc 0 1 zero_le_one ((‖(z : ℂ)‖ - ε) / (1 - 2 * ε))
-  have hτ : Continuous τ := continuous_projIcc.comp (by fun_prop)
+  let τ : ThricePuncturedSphere → unitInterval := fun z ↦ ramp ε ‖(z : ℂ)‖
+  have hτ : Continuous τ := (continuous_ramp ε).comp (by fun_prop)
   obtain ⟨A, hAc, hA₀, hA₁⟩ := exists_continuous_eq_and_eq_refl hg hpc hpε c hτ
-  refine ⟨A, hAc, fun z hz ↦ hA₀ z ?_ (hp₀ z hz), fun z hz ↦ hA₁ z ?_ (Subtype.ext (hp₁ z hz))⟩
-  · have hle : (‖(z : ℂ)‖ - ε) / (1 - 2 * ε) ≤ 0 :=
-      div_nonpos_of_nonpos_of_nonneg (by linarith) hε₁.le
-    exact Subtype.ext <| by simp [τ, projIcc_of_le_left _ hle]
-  · have h₁ : 1 - ε ≤ ‖(z : ℂ)‖ := by
-      have := norm_sub_norm_le (1 : ℂ) (1 - z)
-      rw [norm_one, sub_sub_cancel, norm_sub_rev] at this
-      linarith
-    have hle : 1 ≤ (‖(z : ℂ)‖ - ε) / (1 - 2 * ε) := by
-      rw [le_div_iff₀ hε₁]
-      linarith
-    exact Subtype.ext <| by simp [τ, projIcc_of_right_le _ hle]
+  refine ⟨A, hAc, fun z hz ↦ hA₀ z (ramp_eq_zero hε.le hz) (hp₀ z hz),
+    fun z hz ↦ hA₁ z (ramp_eq_one hε ?_) (Subtype.ext (hp₁ z hz))⟩
+  linarith [norm_le_norm_sub_add (1 : ℂ) z, norm_sub_rev (1 : ℂ) (z : ℂ), norm_one (α := ℂ)]
 
 /-- **Extension from the discs about `0` and `1`.** Continuous families of automorphisms of `F` on
 the points `‖z‖ ≤ ε` and on the points `‖z - 1‖ ≤ ε` of `ℂ ∖ {0, 1}`, for `ε < 1 / 2`, are the
