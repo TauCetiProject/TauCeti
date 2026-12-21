@@ -100,18 +100,18 @@ theorem exists_linearIndependent_span_inf_sup (U W : Submodule k V)
   refine ⟨_, _, _, (fun i ↦ (bX i : V)), (fun i ↦ (bY i : V)), (fun i ↦ (bZ i : V)),
     ?_, bX.span_range_coe, ?_, ?_, ?_⟩
   · have hxy := linearIndependent_fin_append.2
-      ⟨bX.linearIndependent_coe_basis, bY.linearIndependent_coe_basis,
-        by rw [bX.span_range_coe, bY.span_range_coe]; exact hIY⟩
+      ⟨bX.linearIndependent_coe_basis, bY.linearIndependent_coe_basis, by
+        simp only [Module.Basis.span_range_coe]; exact hIY⟩
     have hxyz := linearIndependent_fin_append.2
-      ⟨hxy, bZ.linearIndependent_coe_basis,
-        by rw [span_range_fin_append, bX.span_range_coe, bY.span_range_coe, bZ.span_range_coe,
-          hU]; exact hUZ⟩
+      ⟨hxy, bZ.linearIndependent_coe_basis, by
+        simp only [span_range_fin_append, Module.Basis.span_range_coe, hU]; exact hUZ⟩
     rw [Fin.append_assoc] at hxyz
     exact (linearIndependent_equiv (finCongr (Nat.add_assoc _ _ _))).1 hxyz
-  · rw [span_range_fin_append, bX.span_range_coe, bY.span_range_coe, hU]
-  · rw [span_range_fin_append, bX.span_range_coe, bZ.span_range_coe, hW]
-  · rw [span_range_fin_append, span_range_fin_append, bX.span_range_coe, bY.span_range_coe,
-      bZ.span_range_coe, ← sup_assoc, hU, ← hW, ← sup_assoc, sup_inf_self]
+  · simp only [span_range_fin_append, Module.Basis.span_range_coe, hU]
+  · simp only [span_range_fin_append, Module.Basis.span_range_coe, hW]
+  · simp only [span_range_fin_append, Module.Basis.span_range_coe, ← sup_assoc, hU]
+    calc U ⊔ Z = U ⊔ ((U ⊓ W) ⊔ Z) := by rw [← sup_assoc, sup_inf_self]
+      _ = U ⊔ W := by rw [hW]
 
 end Submodule
 
@@ -125,12 +125,11 @@ theorem span_image {R R' S M N α F : Type*} [Semiring R] [Semiring R'] [Semirin
     [SMul R' S] [IsScalarTower R' S N] [FunLike F M N] [SemilinearMapClass F σ M N]
     {U : Submodule R M} (b : Basis α R U) (f : F) :
     Submodule.span S (f '' (U : Set M)) = Submodule.span S (Set.range fun i ↦ f (b i)) := by
-  let g : M →ₛₗ[σ] N := ⟨⟨f, map_add f⟩, map_smulₛₗ f⟩
-  have hrange : Set.range (g.domRestrict U) = f '' (U : Set M) := by
+  have hrange : Set.range ((LinearMap.ofClass f).domRestrict U) = f '' (U : Set M) := by
     ext x
-    simp [g]
-  simpa only [hrange, Function.comp_def, LinearMap.domRestrict_apply, g, LinearMap.coe_mk,
-    AddHom.coe_mk] using
-    Submodule.span_range_eq_span_range_comp_of_span_eq_top b.span_eq (g.domRestrict U)
+    simp
+  simpa only [hrange, Function.comp_def, LinearMap.domRestrict_apply, LinearMap.coe_ofClass] using
+    Submodule.span_range_eq_span_range_comp_of_span_eq_top b.span_eq
+      ((LinearMap.ofClass f).domRestrict U)
 
 end Module.Basis
