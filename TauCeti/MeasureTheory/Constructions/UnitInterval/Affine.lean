@@ -18,6 +18,9 @@ The affine map `s ↦ b + L s`, `L > 0`, carries the unit interval `I` onto the 
 forward to `L⁻¹` times Lebesgue measure on the half-open cell `[b, b + L)`. Since the right
 endpoint of `I` is a null set, almost every point of `I` lies in `[0, 1)`.
 
+Pullback to `I` preserves `Lᵖ` membership and the constant in an `Lᵖ` estimate because it
+rescales both seminorms by the same factor.
+
 ## Main results
 
 * `TauCeti.unitInterval.ae_coe_lt_one`: almost every point of `I` is below `1`.
@@ -25,6 +28,10 @@ endpoint of `I` is a null set, almost every point of `I` lies in `[0, 1)`.
   `s ↦ b + L s` is `L⁻¹` times Lebesgue measure on `[b, b + L)`.
 * `TauCeti.measurableEmbedding_unitInterval_add_mul`: `s ↦ b + L s` is a measurable embedding
   of `I` into the line.
+* `TauCeti.memLp_comp_unitInterval_add_mul_iff`: a function belongs to `Lᵖ` on `[b, b + L)`
+  if and only if its pullback belongs to `Lᵖ` on `I`.
+* `TauCeti.eLpNorm_comp_unitInterval_add_mul_le_mul_iff`: the bound `‖f‖ₚ ≤ C ‖g‖ₚ` on the cell
+  is equivalent to the same bound on `I` for the two pullbacks.
 -/
 
 public section
