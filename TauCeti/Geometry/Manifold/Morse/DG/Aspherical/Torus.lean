@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Aspherical.Prod
 public import TauCeti.Geometry.Manifold.Morse.DG.Circle.GroupAlgebra
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.HigherHomotopy
-import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Levels
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IndexTwo
 
 /-!
@@ -540,17 +540,13 @@ theorem exists_twistingChainSystem_forall_exists_coefficientDifferential_eq_circ
     h.exists_cellChainSystem_isRepresenting_of_le_two hf hc hdense k hind hμ hS
   refine ⟨S, Γ, fun hW τ Z _ p u w hu hw ↦ ?_⟩
   -- The class of the Latour cell of the minimum `(π, π)`, of index `0`, has degree `0`.
-  set q := (criticalPointsCompFstAddCompSndEquiv circleCos circleCos hX₁.mdifferentiable
-    hX₂.mdifferentiable).symm (circleCosMinCrit, circleCosMinCrit)
-  have hΓq := (CellChainSystem.isRepresenting_iff Γ ν).1 hΓ q (Int.natCast_nonneg _)
-  have hνq := hν q
-  generalize ν q = ν' at hΓq hνq
-  generalize hn : ((manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
-    (q : AddCircle (2 * π) × AddCircle (2 * π)) : ℤ)).toNat = n at ν' hΓq hνq
-  obtain rfl : n = 0 := by
-    rw [← hn, manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm contMDiff_circleCos
-      contMDiff_circleCos]
-    simp
+  obtain ⟨μ', hνq, hΓq⟩ := hΓ.exists_isFundamentalClassRel_isRepresentingChain_of_eq_zero
+    (x := (criticalPointsCompFstAddCompSndEquiv circleCos circleCos hX₁.mdifferentiable
+      hX₂.mdifferentiable).symm (circleCosMinCrit, circleCosMinCrit))
+    (by
+      rw [manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm contMDiff_circleCos
+        contMDiff_circleCos]
+      simp) (hν _)
   exact
     exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_circleCos_prod_circleCos
       hX₁ hX₂ 𝔬₁ 𝔬₂ hdense hθ₁ hθ₂ hθ hc (fun _ ↦ rfl) S K Γ hθ₁' hθ₂'
