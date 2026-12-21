@@ -465,9 +465,9 @@ theorem isStatisticalTest_intervalTest {T c₁ c₂ γ₁ γ₂ : X → ℝ} (hT
     exacts [⟨zero_le_one, le_rfl⟩, hγ₁ x, hγ₂ x, ⟨le_rfl, zero_le_one⟩]
 
 /-- The two-sided **two-tail test** in a real statistic value `t`: for `c₁ ≤ c₂`, the complement
-`1 - intervalTest t c₁ c₂ (1 - γ₁) (1 - γ₂)` (rejecting when `t < c₁` or `c₂ < t`, accepting when
-`c₁ < t < c₂`, and randomizing with `γ₁` at `c₁` and `γ₂` at `c₂`); for `c₂ < c₁`, identically
-`1`. -/
+`1 - intervalTest t c₁ c₂ (1 - γ₁) (1 - γ₂)` — rejecting when `t < c₁` or `c₂ < t`, accepting when
+`c₁ < t < c₂`, randomizing with `γ₁` at `c₁` and `γ₂` at `c₂` when `c₁ < c₂`, and randomizing with
+only `γ₁` at `c₁` when `c₁ = c₂`; for `c₂ < c₁`, it always rejects (identically `1`). -/
 def twoTailTest (t c₁ c₂ γ₁ γ₂ : ℝ) : ℝ :=
   if c₁ ≤ c₂ then 1 - intervalTest t c₁ c₂ (1 - γ₁) (1 - γ₂) else 1
 
