@@ -47,6 +47,9 @@ like a length under constant rescaling of the metric.
 * `Bundle.ContMDiffRiemannianMetric.curvatureScale_eq_top_iff`: `ρ = ∞` exactly at flat points.
 * `Bundle.ContMDiffRiemannianMetric.ofReal_scalarCurvature_le_inv_curvatureScale_sq`:
   `R ≤ ρ⁻²`.
+* `Bundle.ContMDiffRiemannianMetric.le_curvatureScale_iff` and
+  `Bundle.ContMDiffRiemannianMetric.lt_curvatureScale_iff`: `r ≤ ρ` (resp. `r < ρ`) exactly when
+  `R` and `c₀ |Rm|` are at most (resp. below) `r⁻²`.
 * `Bundle.ContMDiffRiemannianMetric.ofReal_curvatureScaleConstant_mul_riemannCurvatureNorm_le_inv_curvatureScale_sq`
   and `Bundle.ContMDiffRiemannianMetric.inv_curvatureScale_sq_le`: the two-sided comparison
   `c₀ |Rm| ≤ ρ⁻² ≤ n² |Rm|`.
@@ -190,6 +193,24 @@ theorem ofReal_curvatureScaleConstant_mul_riemannCurvatureNorm_le_inv_curvatureS
       (g.curvatureScale x ^ 2)⁻¹ := by
   rw [inv_curvatureScale_sq]
   exact ENNReal.ofReal_le_ofReal (le_max_right _ _)
+
+/-- **Comparison with a scale.** The curvature scale is at least `r` exactly when both `R` and
+`c₀ |Rm|` are at most `r⁻²`. -/
+theorem le_curvatureScale_iff {r : ENNReal} :
+    r ≤ g.curvatureScale x ↔
+      ENNReal.ofReal (g.scalarCurvature x) ≤ (r ^ 2)⁻¹ ∧
+        ENNReal.ofReal (curvatureScaleConstant * g.riemannCurvatureNorm x) ≤ (r ^ 2)⁻¹ := by
+  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, ← ENNReal.inv_le_inv, inv_curvatureScale_sq,
+    ENNReal.ofReal_mono.map_max, max_le_iff]
+
+/-- **Strict comparison with a scale.** The curvature scale exceeds `r` exactly when both `R` and
+`c₀ |Rm|` are below `r⁻²`. -/
+theorem lt_curvatureScale_iff {r : ENNReal} :
+    r < g.curvatureScale x ↔
+      ENNReal.ofReal (g.scalarCurvature x) < (r ^ 2)⁻¹ ∧
+        ENNReal.ofReal (curvatureScaleConstant * g.riemannCurvatureNorm x) < (r ^ 2)⁻¹ := by
+  rw [← ENNReal.pow_lt_pow_left_iff two_ne_zero, ← ENNReal.inv_lt_inv, inv_curvatureScale_sq,
+    ENNReal.ofReal_mono.map_max, max_lt_iff]
 
 /-- **Lower comparison with the curvature norm.** `ρ⁻² ≤ n² |Rm|` in dimension `n`. -/
 theorem inv_curvatureScale_sq_le :
