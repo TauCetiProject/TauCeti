@@ -24,6 +24,9 @@ level `m ≥ 1`.
 
 ## Main results
 
+* `Finset.prod_filter_eq_prod_subtype_of_injective`,
+  `Finset.sum_filter_eq_sum_subtype_of_injective`: reindexing along an injective map from a
+  subtype onto the filtered indices.
 * `Finset.prod_filter_or_eq_of_not`, `Finset.sum_filter_or_eq_of_not`: adjoining one point to
   the condition of a filtered product or sum.
 * `Finset.prod_filter_eq_one_of_ne`, `Finset.sum_filter_eq_zero_of_ne`: a filtered product or sum
@@ -49,6 +52,27 @@ level `m ≥ 1`.
 public section
 
 namespace Finset
+
+/-- Reindex a filtered product by an injective dependent map whose image is exactly the
+set of indices satisfying `q`. Only the subtype satisfying `p` needs a finite enumeration
+on the source side. -/
+@[to_additive /-- Reindex a filtered sum by an injective dependent map whose image is exactly
+the set of indices satisfying `q`. Only the subtype satisfying `p` needs a finite enumeration
+on the source side. -/]
+theorem prod_filter_eq_prod_subtype_of_injective {ι κ M : Type*} [Fintype κ] [CommMonoid M]
+    (p : ι → Prop) [Fintype (Subtype p)] (q : κ → Prop) [DecidablePred q]
+    (op : ∀ r, p r → κ)
+    (inj : ∀ {r s} {hr : p r} {hs : p s}, op r hr = op s hs → r = s)
+    (image : ∀ y, q y ↔ ∃ r h, op r h = y)
+    (f : κ → M) :
+    ∏ y with q y, f y = ∏ r : {r // p r}, f (op r.val r.property) := by
+  symm
+  refine prod_bij (fun r _ ↦ op r.val r.property)
+    (fun r _ ↦ mem_filter.mpr ⟨mem_univ _, (image _).mpr ⟨r, _, rfl⟩⟩)
+    (fun _ _ _ _ h ↦ Subtype.ext (inj h)) ?_ (fun _ _ ↦ rfl)
+  intro y hy
+  obtain ⟨r, hr, he⟩ := (image y).mp (mem_filter.mp hy).2
+  exact ⟨⟨r, hr⟩, mem_univ _, he⟩
 
 /-- Multiplying `if p i then a else 1` over `s` raises `a` to the number of elements of `s`
 satisfying `p`. -/

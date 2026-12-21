@@ -1138,27 +1138,27 @@ theorem tendsto_upperLevelPoint_of_apply_eq {p y : M} {c : ℝ}
 
 /-- **Upper level points along orbits passing near a trajectory.** Let `z` lie on a trajectory from
 `q` to `r` whose orbit meets the level `c`, with `f r < c < f q` and `c < f p`, at the point `w`.
-If points `u a` of `W^u(p)` eventually lie below the level and their orbits pass, at the times
+If points `u a` eventually lie on `W^u(p)` below the level and their orbits pass, at the times
 `s a`, through points tending to `z`, then their upper level points at `c` tend to `w`. -/
 theorem tendsto_upperLevelPoint_of_tendsto_flow {p q r z w : M} {c : ℝ}
     (hz : z ∈ hX.flow.unstableSet q ∩ hX.flow.stableSet r) (hrc : f r < c) (hcq : c < f q)
     (hcp : c < f p) {t : ℝ} (ht : hX.flow t z = w) (hw : f w = c) {α : Type*} {l : Filter α}
-    {u : α → M} (hu : ∀ a, u a ∈ hX.flow.unstableSet p) {s : α → ℝ}
+    {u : α → M} (hu : ∀ᶠ a in l, u a ∈ hX.flow.unstableSet p) {s : α → ℝ}
     (hlim : Tendsto (fun a ↦ hX.flow (s a) (u a)) l (𝓝 z)) (hbelow : ∀ᶠ a in l, f (u a) < c) :
     Tendsto (fun a ↦ hX.upperLevelPoint c (u a)) l (𝓝 w) := by
   have hqr : q ≠ r := by rintro rfl; exact (hrc.trans hcq).false
   -- The level points of the shifted points tend to the level point `w` of `z`.
-  have h1 := hX.tendsto_levelPoint hz hrc hcq hlim (hbelow.mono fun a ha ↦ by
-    obtain ⟨τ, hτ⟩ := hX.exists_flow_eq_of_mem_unstableSet (hu a) hcp ha
+  have h1 := hX.tendsto_levelPoint hz hrc hcq hlim ((hbelow.and hu).mono fun a ha ↦ by
+    obtain ⟨τ, hτ⟩ := hX.exists_flow_eq_of_mem_unstableSet ha.2 hcp ha.1
     exact ⟨τ - s a, by rwa [← Flow.map_add, sub_add_cancel]⟩)
   rw [hX.levelPoint_eq hqr hz (ht ▸ hw), ht] at h1
   -- Shifting a point along its orbit does not move its level point.
-  refine h1.congr' (hbelow.mono fun a ha ↦ ?_)
+  refine h1.congr' ((hbelow.and hu).mono fun a ha ↦ ?_)
   beta_reduce
-  rw [hX.upperLevelPoint_of_lt ha]
-  obtain ⟨b', hpb', hub'⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet (hu a)
-    (ne_of_apply_ne f (ha.trans hcp).ne)
-  exact hX.levelPoint_flow hpb' hub' (hX.exists_flow_eq_of_mem_unstableSet (hu a) hcp ha) _
+  rw [hX.upperLevelPoint_of_lt ha.1]
+  obtain ⟨b', hpb', hub'⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet ha.2
+    (ne_of_apply_ne f (ha.1.trans hcp).ne)
+  exact hX.levelPoint_flow hpb' hub' (hX.exists_flow_eq_of_mem_unstableSet ha.2 hcp ha.1) _
 
 /-- **The lower level point is continuous on a stable manifold.** For `f r < c`, the point of
 the orbit of `x` on the level `min (f x) c` depends continuously on the point `x` of `W^s(r)`. -/

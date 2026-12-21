@@ -252,7 +252,7 @@ theorem hasEnoughRootsOfUnity_of_cyclotomicTowerCharacter_ne_one
     have hroots : ∀ n, ∃ ζ : cyclotomicTower p K L, IsPrimitiveRoot ζ (p ^ n) := by
       by_contra hn
       refine h (MonoidHom.ext fun σ ↦ ?_)
-      rw [cyclotomicTowerCharacter_apply, MonoidHom.one_apply,
+      rw [cyclotomicTowerCharacter_apply, one_apply,
         cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot p hn]
     obtain ⟨ζ, hζ⟩ := hroots i
     exact ⟨_, hζ.map_of_injective (cyclotomicTower p K L).val.injective⟩

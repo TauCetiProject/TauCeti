@@ -110,6 +110,10 @@ none of the further theory built on it.
   coefficients.
 * `MonoidAlgebra.single_one_add_single_eq_single_inv_add_single_one_iff`: in a group ring, for
   `t² ≠ 1`, `a + t b = t⁻¹ a + b` holds only for `a = b = 0`.
+* `MonoidAlgebra.commute_single_sub_one`: if `g` commutes with every element of the monoid, for
+  instance a generator of a cyclic group (`Subgroup.commute_of_zpowers_eq_top`), the basis
+  difference `single g 1 - 1` is central, so that `(1 - single g 1) x = -x (single g 1 - 1)`
+  (`MonoidAlgebra.one_sub_single_mul_eq_neg_mul_single_sub_one`).
 
 ## References
 
@@ -788,6 +792,26 @@ theorem coeff_coeffFunLinearEquiv_symm_apply (f : M → S) (m : M) :
   (rfl)
 
 end CoeffFun
+
+section Centrality
+
+variable {R : Type*} [Ring R]
+
+/-- If `g` commutes with every element of the monoid, for instance a generator of a cyclic group,
+the basis difference `single g 1 - 1` is central in the monoid algebra. -/
+theorem commute_single_sub_one {M : Type*} [Monoid M] {g : M} (hg : ∀ h, Commute g h)
+    (x : MonoidAlgebra R M) : Commute (single g (1 : R) - 1) x :=
+  (single_commute hg Commute.one_left x).sub_left (Commute.one_left x)
+
+/-- If `g` commutes with every element of the monoid, for instance a generator of a cyclic group,
+then `(1 - single g 1) x = -x (single g 1 - 1)`, since `single g 1 - 1` is central
+(`MonoidAlgebra.commute_single_sub_one`). -/
+theorem one_sub_single_mul_eq_neg_mul_single_sub_one {M : Type*} [Monoid M] {g : M}
+    (hg : ∀ h, Commute g h) (x : MonoidAlgebra R M) :
+    (1 - single g (1 : R)) * x = -x * (single g (1 : R) - 1) := by
+  rw [← neg_sub, neg_mul, (commute_single_sub_one hg x).eq, neg_mul]
+
+end Centrality
 
 end MonoidAlgebra
 

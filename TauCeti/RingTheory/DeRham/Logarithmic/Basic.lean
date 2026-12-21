@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.DeRham.Pullback
 import TauCeti.Algebra.BigOperators.Associated
-import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.LinearAlgebra.ExteriorPower.RestrictScalars
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.DeRham.FormallyEtale
@@ -421,12 +420,10 @@ private theorem d_logBasisVec (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
   rw [coe_d, ZeroMemClass.coe_zero, Submodule.coe_smul_of_tower]
   rw [← prod_logFactor_eq_logBasisCoeff (T := T) x s I, exteriorPower.basis_apply,
     exteriorPower.ιMulti_family, exteriorPower.ιMulti_apply_coe,
-    ← (_root_.ExteriorAlgebra.ιMulti T n).map_smul_univ, _root_.ExteriorAlgebra.ιMulti_apply]
+    ← (_root_.ExteriorAlgebra.ιMulti T n).map_smul_univ]
+  apply KaehlerDeRham.extDeriv_ιMulti_eq_zero
+  intro k
   simp only [Function.comp_apply, map_smul, localizedKaehlerBasis_apply b x s hs]
-  refine (TauCeti.KaehlerDeRham.isDGAlgebra A T).mem_cycles.mp
-    (Subalgebra.list_prod_mem _ fun v hv ↦ ?_)
-  obtain ⟨k, rfl⟩ := List.mem_ofFn.mp hv
-  rw [IsDGAlgebra.mem_cycles]
   by_cases hk : Set.powersetCard.ofFinEmbEquiv.symm I k ∈ s
   · let h := IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
       (Finset.dvd_prod_of_mem x hk)

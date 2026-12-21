@@ -366,7 +366,7 @@ theorem coeff_aeval_single {M : Type*} [AddCommMonoid M] {A : Type*} [CommSemiri
     aeval_weightedHomogeneousComponent (AddMonoidAlgebra.grade A)
       (fun i ↦ AddMonoidAlgebra.single_mem_grade (w i) (x i)) φ n
   rw [← AlgHom.comp_apply, comp_aeval, AddMonoidAlgebra.grade.decompose_apply] at h
-  simpa only [AlgHom.coe_restrictScalars', AddMonoidAlgebra.lift_single, MonoidHom.one_apply,
+  simpa only [AlgHom.coe_restrictScalars', AddMonoidAlgebra.lift_single, one_apply,
     smul_eq_mul, mul_one] using h.symm
 
 /-- For weights `w` in an additive commutative monoid `M`, the substitution
