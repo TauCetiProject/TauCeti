@@ -14,7 +14,6 @@ import TauCeti.AlgebraicTopology.FundamentalGroup.FrontierProduct
 import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 import TauCeti.AlgebraicTopology.FundamentalGroup.PlaneMinusPoints
 import TauCeti.GroupTheory.FreeGroup.Rank
-import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # The fundamental group of a handlebody
