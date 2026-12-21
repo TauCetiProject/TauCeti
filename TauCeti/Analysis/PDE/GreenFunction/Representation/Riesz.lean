@@ -73,12 +73,14 @@ Green potential and no polar set
 Combined with the almost-everywhere representation on `B(c, R)`
 (`ESubharmonicOn.ae_eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel`), this
 proves the Riesz representation `u(x) = P[u](x) - ∫_B G_{c,R}(x, t) dν(t)` at every point `x` of
-every interval `B(c, R)` whose closure lies in the domain of `u`, for every measure `ν` representing
-the distributional Laplacian of `u`
+every interval `B(c, R)` whose closure lies in the domain `Ω` of `u`, for every measure `ν` on `Ω`,
+finite on compact sets, representing the distributional Laplacian of `u`
 (`ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one`;
 on the unit ball, with the kernels of the unit ball,
-`TauCeti.ESubharmonicOn.eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_one`), in
-particular for the Riesz measure `μ_u` of `u` (the variant `..._one_rieszMeasure` of the former).
+`TauCeti.ESubharmonicOn.eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_one`). In
+particular it holds for the Riesz measure `μ_u` of `u`, by the last theorem of this file, named
+`ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one`
+followed by the suffix `_rieszMeasure` (the full name is longer than a line).
 
 ## References
 
