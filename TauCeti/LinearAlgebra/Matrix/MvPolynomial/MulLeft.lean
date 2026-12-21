@@ -51,6 +51,9 @@ This is the action of matrices on the rows of the polynomial model of the dual W
   of a multi-place polynomial ring.
 * `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_eq_sum`: by the Cauchy–Binet formula, a
   rectangular `g` sends a minor to a combination of minors, with the minors of `g` as coefficients.
+* `Matrix.coeff_mvPolynomialMulLeft_eq_of_support_subset`: if `g` agrees with the identity matrix
+  on columns in `S` and `δ` is supported on rows in `S`, then `Matrix.mvPolynomialMulLeft g`
+  preserves the `δ`-coefficient of every polynomial.
 * `Matrix.prodMvPolynomialMulLeft_def`, `Matrix.prodMvPolynomialMulLeft_X`,
   `Matrix.prodMvPolynomialMulLeft_one`, `Matrix.prodMvPolynomialMulLeft_mul`, and
   `Matrix.prodMvPolynomialMulLeft_rename`: definition, identity, composition, and evaluation of
@@ -291,5 +294,41 @@ theorem prodMvPolynomialMulLeft_rename {Φ : Type*} {m m' n : Φ → Type*} [∀
     intro ⟨b, i⟩
     simp [mvPolynomialMulLeft_X, map_sum, map_mul]
   exact AlgHom.congr_fun h f
+
+/-- If `g : Matrix m m R` agrees with the identity matrix on columns in `S` and `δ : m × n →₀ ℕ`
+is supported on rows in `S`, then `Matrix.mvPolynomialMulLeft g` preserves the `δ`-coefficient of
+every polynomial `P`. -/
+theorem coeff_mvPolynomialMulLeft_eq_of_support_subset {m n : Type*} [Fintype m] [DecidableEq m]
+    {S : Set m} {g : Matrix m m R} (hg : ∀ a ∈ S, ∀ b : m, g b a = if b = a then 1 else 0)
+    {δ : m × n →₀ ℕ} (hδ : ∀ p ∈ δ.support, p.1 ∈ S) (P : MvPolynomial (m × n) R) :
+    (mvPolynomialMulLeft g P).coeff δ = P.coeff δ := by
+  classical
+  let ι : {p : m × n // p.1 ∈ S} → m × n := Subtype.val
+  have hι : Function.Injective ι := Subtype.val_injective
+  have hcomp : (killCompl hι).comp (mvPolynomialMulLeft g) = killCompl hι := by
+    apply MvPolynomial.algHom_ext
+    rintro ⟨b, j⟩
+    simp only [AlgHom.comp_apply, mvPolynomialMulLeft_X, map_sum, map_mul, killCompl, aeval_X,
+      algHom_C, algebraMap_eq]
+    have hmem (x : m) : (x, j) ∈ Set.range ι ↔ x ∈ S :=
+      ⟨fun ⟨⟨⟨_, _⟩, h⟩, heq⟩ ↦ (Prod.mk.inj heq).1 ▸ h, fun h ↦ ⟨⟨(x, j), h⟩, rfl⟩⟩
+    by_cases hb : b ∈ S
+    · rw [dite_eq_left ((hmem b).2 hb), Finset.sum_eq_single b]
+      · simp [hg b hb b, (hmem b).2 hb]
+      · intro c _ hcb
+        by_cases hc : c ∈ S
+        · simp [hg c hc b, Ne.symm hcb]
+        · simp [mt (hmem c).1 hc]
+      · intro h; exact absurd (Finset.mem_univ b) h
+    · rw [dite_eq_right (mt (hmem b).1 hb)]
+      refine Finset.sum_eq_zero fun c _ ↦ ?_
+      by_cases hc : c ∈ S
+      · have hne : b ≠ c := fun h ↦ hb (h ▸ hc)
+        simp [hg c hc b, hne]
+      · simp [mt (hmem c).1 hc]
+  have hsub : (δ.support : Set (m × n)) ⊆ Set.range ι := fun p hp ↦ ⟨⟨p, hδ p hp⟩, rfl⟩
+  have hmap : (δ.comapDomain ι hι.injOn).mapDomain ι = δ := δ.mapDomain_comapDomain ι hι hsub
+  rw [← hmap, ← coeff_killCompl (hf := hι), ← coeff_killCompl (hf := hι)]
+  exact congrArg (fun Q ↦ Q.coeff (δ.comapDomain ι hι.injOn)) (DFunLike.congr_fun hcomp P)
 
 end Matrix
