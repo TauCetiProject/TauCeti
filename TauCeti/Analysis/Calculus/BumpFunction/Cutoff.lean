@@ -91,7 +91,10 @@ support (`TauCeti.exists_forall_contDiff_cutoff_ball`). With such a cutoff of sm
 angle `θ` rising from `0` to `π / 2` across an annulus gives the IMS-type partition
 `cos² θ + sin² θ = 1` with gradients at most a prescribed `ε`
 (`TauCeti.exists_contDiff_angle_cutoff`). On the line, a smooth cutoff of the identity equals `s` on
-`[-r, r]` and vanishes outside `(-R, R)` (`TauCeti.exists_contDiff_cutoff_id`); in any normed space
+`[-r, r]` and vanishes outside `(-R, R)` (`TauCeti.exists_contDiff_cutoff_id`), and complementing a
+bump gives a smooth Lipschitz function `ℝ → [0, 1]` vanishing on `[-a, a]` and only inside
+`(-2 a, 2 a)` (`TauCeti.exists_contDiff_eq_zero_of_abs_le_and_abs_lt_of_eq_zero`); in any normed
+space
 with smooth bumps, a smooth map into `ball x ε` is the identity on `closedBall x r` and constant
 outside `ball x ε` (`TauCeti.exists_contDiff_cutoff_self`). On an inner product
 space, a smooth, even, compactly supported cutoff equals one on the annulus `r ≤ ‖ξ‖ ≤ R` and
@@ -121,6 +124,13 @@ at `q` applied to `(1, w)` is `χ (s • q.2) * φ' (1, w) + φ q * χ' (s • w
 which is defined without any differentiability, has norm at most `(C + B * D) * (1 + ‖w‖)`
 (`ContDiffBump.norm_cutoff_fderiv_le`). With `φ' (1, w)` and `φ q` replaced by arbitrary reals
 `c` and `d`, it tends to `c` as `s → 0` (`ContDiffBump.tendsto_cutoff_fderiv_add`).
+
+## Provenance
+
+`TauCeti.exists_contDiff_eq_zero_of_abs_le_and_abs_lt_of_eq_zero` is adapted from
+`HamiltonJacobi.Weak.exists_smooth_difference_cutoff` of PDEAtlas
+(https://github.com/lean-dojo/PDEAtlas), commit `3109340`,
+`PDE/Hyperbolic/HamiltonJacobi/Weak/Cutoff.lean`, Apache-2.0.
 
 ## References
 
@@ -1062,6 +1072,27 @@ theorem exists_contDiff_cutoff_id {r R : ℝ} (hrR : r < R) :
   · refine (hasDerivAt_id s).congr_of_eventuallyEq ?_
     filter_upwards [(isOpen_lt continuous_abs continuous_const).mem_nhds hs] with x hx
     exact hsmall x hx.le
+
+/-- **A smooth function vanishing near zero.** For `a > 0` there is a smooth Lipschitz function
+`χ : ℝ → [0, 1]` that vanishes on `[-a, a]` and only inside `(-2 a, 2 a)`: namely `1 - ψ` for a
+smooth bump `ψ` equal to `1` on `[-a, a]` and supported in `[-2 a, 2 a]`. -/
+theorem exists_contDiff_eq_zero_of_abs_le_and_abs_lt_of_eq_zero {a : ℝ} (ha : 0 < a) :
+    ∃ χ : ℝ → ℝ, ContDiff ℝ ∞ χ ∧ (∃ K, LipschitzWith K χ) ∧ (∀ s, 0 ≤ χ s ∧ χ s ≤ 1) ∧
+      (∀ s, |s| ≤ a → χ s = 0) ∧ ∀ s, χ s = 0 → |s| < 2 * a := by
+  let ψ : ContDiffBump (0 : ℝ) := ⟨a, 2 * a, ha, by linarith⟩
+  obtain ⟨K, hK⟩ := ψ.contDiff.lipschitzWith_of_hasCompactSupport ψ.hasCompactSupport
+    (n := 1) one_ne_zero
+  refine ⟨fun s ↦ 1 - ψ s, contDiff_const.sub ψ.contDiff,
+    ⟨K, LipschitzWith.of_dist_le_mul fun x y ↦ by
+      rw [dist_sub_left]
+      exact hK.dist_le_mul x y⟩,
+    fun s ↦ ⟨sub_nonneg.2 ψ.le_one, sub_le_self _ ψ.nonneg⟩, fun s hs ↦ ?_, fun s hs ↦ ?_⟩
+  · change 1 - ψ s = 0
+    rw [ψ.one_of_mem_closedBall (by simpa [ψ, Real.dist_eq] using hs), sub_self]
+  · change 1 - ψ s = 0 at hs
+    by_contra h
+    rw [ψ.zero_of_le_dist (by simpa [ψ, Real.dist_eq] using le_of_not_gt h), sub_zero] at hs
+    exact one_ne_zero hs
 
 open Metric in
 /-- **A smooth cutoff of the identity into a ball.** For `0 < r < ε`, some smooth `c : E → E` maps
