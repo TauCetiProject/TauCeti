@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.TopComplement
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Functoriality
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 
 /-!
 # Pole-free relative difference connections
@@ -256,9 +255,9 @@ def pullbackTopComp {X₁ X₂ X₃ : Scheme.{u}} {σ₁ : X₁ ⟶ X₁} {σ₂
       generalize_proofs
       simp only [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
       have hcoh :=
-        Scheme.Modules.pullbackCompIsoOfCommSq_horiz_comp_hom_app_comp_pullbackComp_hom_app
+        Scheme.Modules.pullbackComp_hom_app_comp_pullbackCompIsoOfCommSq_horiz_comp_hom_app
           (CommSq.mk hc₁) (CommSq.mk hc₂) E.sheaf.obj
-      rw [reassoc_of% hcoh, reassoc_of% hnat]
+      rw [← reassoc_of% hcoh, reassoc_of% hnat]
       rw [eqToHom_trans])
     fun f ↦ comp_isoMk_hom _ _ _ _ _ _
       ((FiniteLocallyFreeSheaf.pullbackComp h₁ h₂).hom.naturality f.hom.hom)
