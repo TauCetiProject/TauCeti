@@ -11,7 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
-import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
+import TauCeti.AlgebraicGeometry.Descent.Diagonal
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 
 /-!
@@ -27,7 +27,7 @@ from `MorphismProperty.HasOfPrecompProperty` and `MorphismProperty.RespectsRight
 Quasi-separatedness is quasi-compactness of the diagonal, and Mathlib's diagonal descent instance in
 `Mathlib.CategoryTheory.MorphismProperty.Descent` transfers the first statement to diagonals; it
 is applied through `AlgebraicGeometry.descendsAlong_diagonal` from
-`TauCeti.AlgebraicGeometry.Descent.MorphismProperty`, which states it for an explicit property of
+`TauCeti.AlgebraicGeometry.Descent.Diagonal`, which states it for an explicit property of
 morphisms of schemes, because instance search cannot apply it to `@QuasiCompact`.
 
 Combined with Mathlib's descent of local finite type along fpqc morphisms

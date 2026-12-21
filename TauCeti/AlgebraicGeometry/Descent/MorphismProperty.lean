@@ -53,8 +53,6 @@ one on a finite `S'`-scheme descends to a finite `S`-scheme.
   immersions and finite morphisms satisfy fpqc descent.
 * `AlgebraicGeometry.IsFinite.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation`:
   finite morphisms satisfy fppf descent.
-* `AlgebraicGeometry.descendsAlong_diagonal`: Mathlib's descent of diagonals, stated for an
-  explicit property of morphisms of schemes, which instance search cannot otherwise supply.
 * `TauCeti.DescentDatum.Hom.mem_of_descendsAlong`: for `p` surjective, flat and quasi-compact,
   if a descent datum on `X` is isomorphic to the canonical descent datum on `X₀ ×_S S'`, then
   `X₀ ⟶ S` has every property of `X ⟶ S'` satisfying fpqc descent.
@@ -192,16 +190,6 @@ instance IsFinite.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentat
   have : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
     IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact
   exact (inferInstance : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation))
-
-/-- **Diagonals descend.** If `P` descends along `Q`, then so does its diagonal. This is Mathlib's
-diagonal descent instance from `Mathlib.CategoryTheory.MorphismProperty.Descent`, stated for
-schemes with `P` and `Q` explicit. Instance search cannot apply that instance to a concrete
-property such as `@QuasiCompact` or `@IsClosedImmersion`: their type
-`{X Y : Scheme} → (X ⟶ Y) → Prop` is `MorphismProperty Scheme` only after unfolding
-`MorphismProperty`, which it does not do when assigning the instance's argument `P`. -/
-theorem descendsAlong_diagonal (P Q : MorphismProperty Scheme.{u}) [DescendsAlong P Q]
-    [P.RespectsIso] [Q.IsStableUnderBaseChange] : DescendsAlong (diagonal P) Q :=
-  inferInstance
 
 section
 variable {S S' X Y : Scheme.{u}} {p : S' ⟶ S} {π : Y ⟶ X}
