@@ -9,11 +9,9 @@ public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Orbit
 import Mathlib.MeasureTheory.Function.FactorsThrough
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
-import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Disintegration
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
