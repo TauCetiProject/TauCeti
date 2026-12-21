@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.Topology.Algebra.RestrictedProduct.Away.Decomposition
 
 /-!
@@ -44,6 +45,11 @@ coordinate, and whose inverse is continuous because the local integers are open.
 * `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits hS`: the finite idele with given components
   at the places of a finite set `S` and `1` elsewhere.
 
+## Main results
+
+* `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits_mem_integralUnits`: if the components of `t`
+  are units of the local integers, `extendByOneUnits hS t` is an everywhere-integral finite idele.
+
 ## References
 
 `piIntegers`, `restrictAt` and `extendByZeroAt` play the roles of `New.evalPlaces` and
@@ -51,7 +57,9 @@ coordinate, and whose inverse is continuous because the local integers are open.
 `src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean); here they come from the decomposition
-`awayEquiv`.
+`awayEquiv`. The coordinate lemmas for `extendByOneUnits` are adapted from the factorisation
+`u = x · ext(u_S) · conj ext((conj u)_S)` in `New.Exchange.lineFinFactor_mul_finPart`, in
+`src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of the same repository and commit.
 
 * A. Borel, *Some finiteness properties of adele groups over number fields*, Publ. Math. IHÉS 16
   (1963), §1.2, p. 7.
@@ -445,6 +453,57 @@ theorem extendByOneUnits_apply_of_notMem (t : (∀ v : S, v.val.adicCompletion K
 theorem restrictAt_extendByOneUnits (t : (∀ v : S, v.val.adicCompletion K)ˣ) :
     restrictAt K S (extendByOneUnits hS t : FiniteAdeleRing R K) = t :=
   funext fun v ↦ by rw [restrictAt_apply, extendByOneUnits_apply_of_mem hS t v.property]
+
+/-- The restriction to `S` of a finite idele, as a unit of `∏_{v ∈ S} K_v`, has the components of
+the finite idele. -/
+@[simp]
+theorem coe_map_restrictAt (y : (FiniteAdeleRing R K)ˣ) :
+    (Units.map (restrictAt K S).toMonoidHom y : ∀ v : S, v.val.adicCompletion K) =
+      restrictAt K S (y : FiniteAdeleRing R K) := by
+  rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+
+/-- The coordinate of `extendByOneUnits hS t` at a place `v ∉ S` is `1`. -/
+@[simp]
+theorem unitsProj_extendByOneUnits_of_notMem (t : (∀ v : S, v.val.adicCompletion K)ˣ)
+    {v : HeightOneSpectrum R} (hv : v ∉ S) : unitsProj K v (extendByOneUnits hS t) = 1 :=
+  Units.ext (by rw [coe_unitsProj_apply, extendByOneUnits_apply_of_notMem hS t hv, Units.val_one])
+
+/-- The coordinate of `extendByOneUnits hS t` at a place `v ∈ S` is the component of `t` at `v`. -/
+theorem coe_unitsProj_extendByOneUnits_of_mem (t : (∀ v : S, v.val.adicCompletion K)ˣ)
+    {v : HeightOneSpectrum R} (hv : v ∈ S) :
+    (unitsProj K v (extendByOneUnits hS t) : v.adicCompletion K) =
+      (t : ∀ v : S, v.val.adicCompletion K) ⟨v, hv⟩ := by
+  rw [coe_unitsProj_apply, extendByOneUnits_apply_of_mem hS t hv]
+
+/-- At a place `v ∈ S`, the finite idele with the components of `y` at `S` and `1` elsewhere has
+the coordinate of `y`. -/
+theorem unitsProj_extendByOneUnits_map_restrictAt_of_mem (y : (FiniteAdeleRing R K)ˣ)
+    {v : HeightOneSpectrum R} (hv : v ∈ S) :
+    unitsProj K v (extendByOneUnits hS (Units.map (restrictAt K S).toMonoidHom y)) =
+      unitsProj K v y :=
+  Units.ext (by
+    rw [coe_unitsProj_extendByOneUnits_of_mem hS _ hv, coe_map_restrictAt, restrictAt_apply,
+      coe_unitsProj_apply])
+
+/-- If every component of `t` is a unit of the local integers, the finite idele
+`extendByOneUnits hS t` is everywhere integral. -/
+theorem extendByOneUnits_mem_integralUnits {t : (∀ v : S, v.val.adicCompletion K)ˣ}
+    (ht : ∀ v : S, Valued.v ((t : ∀ v : S, v.val.adicCompletion K) v) = 1) :
+    extendByOneUnits hS t ∈ integralUnits R K := by
+  refine mem_integralUnits_iff.2 fun v ↦ ?_
+  by_cases hv : v ∈ S
+  · rw [extendByOneUnits_apply_of_mem hS t hv]
+    exact ht ⟨v, hv⟩
+  · rw [extendByOneUnits_apply_of_notMem hS t hv, map_one]
+
+/-- The finite idele with the components of an everywhere-integral finite idele `y` at `S` and `1`
+elsewhere is everywhere integral. -/
+theorem extendByOneUnits_map_restrictAt_mem_integralUnits {y : (FiniteAdeleRing R K)ˣ}
+    (hy : y ∈ integralUnits R K) :
+    extendByOneUnits hS (Units.map (restrictAt K S).toMonoidHom y) ∈ integralUnits R K :=
+  extendByOneUnits_mem_integralUnits hS fun v ↦ by
+    rw [coe_map_restrictAt, restrictAt_apply]
+    exact mem_integralUnits_iff.1 hy v.val
 
 end restrictAt
 

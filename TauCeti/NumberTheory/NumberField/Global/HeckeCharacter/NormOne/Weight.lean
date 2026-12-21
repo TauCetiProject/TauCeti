@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.Topology.Algebra.Group.CharacterExtension
@@ -39,6 +42,9 @@ predicate.
 * `TauCeti.CMType.exists_hasWeightTamePart`: existence of an automorphic character of given
   weight and tame part.
 * `TauCeti.CMType.HasWeightTamePart.mul`: weights add and tame parts multiply (also `pow`, `zpow`).
+* `TauCeti.CMType.HasWeightTamePart.apply_ideleDivConj_ofFiniteIdele_eq_one`: a character with a
+  weight and a tame part on `Q` is trivial at `x / conj x` for every everywhere-integral finite
+  idele `x` with components `1` at `Q` and at the conjugates of `Q`.
 
 ## References
 
@@ -49,6 +55,9 @@ predicate.
 * `TauCeti.CMType.HasWeightTamePart.zpow` has the statement of `New.AutChar.HasWeight.zpow` in
   `grh/src/Lib/ClassField/HeckeCharacter/Basic.lean` of
   [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`; the proof is independent.
+* `TauCeti.CMType.HasWeightTamePart.apply_ideleDivConj_ofFiniteIdele_eq_one` is adapted from the
+  unramifiedness step of `New.Exchange.lineFinFactor_mul_finPart` in
+  `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of the same repository and commit.
 * A. Raghuram, *Notes on the Arithmetic of Hecke L-Functions*, arXiv:2207.03399, §4.
 -/
 
@@ -206,5 +215,44 @@ theorem exists_hasWeightTamePart (Φ : CMType E) (e : InfinitePlace E → ℤ)
   -- On `H` the extension is `χ₀`; `χ.domRestrict H` and `g` evaluate definitionally to `χ x`
   -- and to the finite idele of `x`.
   exact (DFunLike.congr_fun hχH ⟨x, hx⟩).trans (hχ₀ ⟨x, hx⟩)
+
+end TauCeti.CMType
+
+namespace TauCeti.CMType
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Q : Finset (HeightOneSpectrum (𝓞 E))}
+  {Φ : CMType E} {e : InfinitePlace E → ℤ}
+  {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+
+/-- A character `χ` with a weight and a tame part on `Q` is unramified away from `Q`: it is trivial
+at `x / conj x` for every everywhere-integral finite idele `x` whose components at the places of
+`Q` and at their conjugates are `1`. -/
+theorem HasWeightTamePart.apply_ideleDivConj_ofFiniteIdele_eq_one
+    {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+    (h : Φ.HasWeightTamePart e ψ χ) {x : (FiniteAdeleRing (𝓞 E) E)ˣ}
+    (hx : x ∈ integralUnits (𝓞 E) E) (h₁ : ∀ v ∈ Q, FiniteAdeleRing.unitsProj E v x = 1)
+    (h₂ : ∀ v ∈ Q, FiniteAdeleRing.unitsProj E v.conjPlace x = 1) :
+    χ (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E x)) = 1 := by
+  have hval : (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E x)).val =
+      IdeleGroup.ofFiniteIdele (𝓞 E) E (x / star x) := by
+    rw [coe_ideleDivConj_apply, map_div, ofFiniteIdele_star]
+  have hfin : IdeleGroup.toFiniteIdele (𝓞 E) E
+      (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E x)).val ∈ integralUnits (𝓞 E) E := by
+    rw [hval, IdeleGroup.toFiniteIdele_ofFiniteIdele]
+    exact div_mem hx (FiniteAdeleRing.star_mem_integralUnits_iff.2 hx)
+  rw [h.apply_of_integralUnitsReduction_eq_one _ hfin fun v ↦ ?_]
+  · rw [normOneWeightCharacter_def, normOneWeightCharacter_apply]
+    refine Finset.prod_eq_one fun w _ ↦ ?_
+    have hw : InfinitePlace.normOneCircleCoord w
+        (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E x)) = 1 := Circle.ext (by
+      rw [InfinitePlace.coe_normOneCircleCoord, hval,
+        InfinitePlace.ideleInfiniteCoord_ofFiniteIdele]
+      simp)
+    rw [hw, one_zpow]
+  · have hv : FiniteAdeleRing.unitsProj E v.val (IdeleGroup.toFiniteIdele (𝓞 E) E
+        (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E x)).val) = 1 := by
+      rw [hval, IdeleGroup.toFiniteIdele_ofFiniteIdele, map_div, h₁ v v.property,
+        FiniteAdeleRing.unitsProj_star_eq_one_iff.2 (h₂ v v.property), div_one]
+    exact v.val.integralUnitsReduction_eq_one_of_unitsProj_eq_one _ hv
 
 end TauCeti.CMType
