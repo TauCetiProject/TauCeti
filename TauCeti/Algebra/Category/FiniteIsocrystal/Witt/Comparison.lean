@@ -36,10 +36,9 @@ isomorphisms of the two notions agree.
 * `TauCeti.FiniteIsocrystal.homEquivWittHom` and
   `TauCeti.FiniteIsocrystal.isoEquivWittEquiv` compare arbitrary finite objects.
 
-* `TauCeti.FiniteIsocrystal.ofWittHom_bijective`: `ofWittHom` is a bijection, so the
-  comparison is fully faithful.
-* `TauCeti.FiniteIsocrystal.nonempty_equiv_iff_nonempty_iso`: two Witt isocrystals are
-  isomorphic as `WittVector.Isocrystal`s iff they are isomorphic as finite isocrystals.
+* `TauCeti.FiniteIsocrystal.ofWittHomEquiv` gives a bijection on each hom-set.
+* `TauCeti.FiniteIsocrystal.ofWittIsoEquiv` identifies Witt isocrystal equivalences with
+  isomorphisms of the associated finite isocrystals.
 
 ## References
 
@@ -154,12 +153,6 @@ theorem ofWittHomEquiv_apply (f : V →ᶠⁱ[p, k] V') :
 theorem ofWittHomEquiv_symm_apply (g : ofWitt σ hσ V ⟶ ofWitt σ hσ V') :
     (ofWittHomEquiv σ hσ).symm g = toWittHom σ hσ g := (rfl)
 
-/-- The comparison from `WittVector.IsocrystalHom` to morphisms of finite isocrystals is a
-bijection. -/
-theorem ofWittHom_bijective :
-    Function.Bijective (ofWittHom σ hσ (V := V) (V' := V')) :=
-  (ofWittHomEquiv σ hσ (V := V) (V' := V')).bijective
-
 /-- An isomorphism of `WittVector.Isocrystal`s is an isomorphism of the associated finite
 isocrystals. -/
 noncomputable def ofWittIso (e : V ≃ᶠⁱ[p, k] V') : ofWitt σ hσ V ≅ ofWitt σ hσ V' :=
@@ -245,12 +238,6 @@ theorem ofWittIsoEquiv_apply (f : V ≃ᶠⁱ[p, k] V') :
 theorem ofWittIsoEquiv_symm_apply (g : ofWitt σ hσ V ≅ ofWitt σ hσ V') :
     (ofWittIsoEquiv σ hσ).symm g = toWittEquiv σ hσ g := (rfl)
 
-/-- Two finite-dimensional `WittVector.Isocrystal`s are isomorphic as `WittVector.Isocrystal`s
-iff the associated finite isocrystals are isomorphic. -/
-theorem nonempty_equiv_iff_nonempty_iso :
-    Nonempty (V ≃ᶠⁱ[p, k] V') ↔ Nonempty (ofWitt σ hσ V ≅ ofWitt σ hσ V') :=
-  Nonempty.congr (ofWittIso σ hσ) (toWittEquiv σ hσ)
-
 /-- Morphisms of finite isocrystals correspond to morphisms of their Witt isocrystals. -/
 noncomputable def homEquivWittHom (D D' : FiniteIsocrystal.{u} σ) :
     letI := toWitt σ hσ D
@@ -296,14 +283,6 @@ theorem homEquivWittHom_symm_apply :
     ∀ e : D →ᶠⁱ[p, k] D', (homEquivWittHom σ hσ D D').symm e =
       ofWittHom σ hσ (V := D) (V' := D') e :=
   fun _ ↦ (rfl)
-
--- The two simp lemmas homEquivWittHom_apply and toLinearMap_toWittHom already reduce this.
-theorem toLinearMap_homEquivWittHom_apply (f : D ⟶ D') :
-    letI := toWitt σ hσ D
-    letI := toWitt σ hσ D'
-    letI : Module.Finite K(p, k) D := D.finite
-    letI : Module.Finite K(p, k) D' := D'.finite
-    (homEquivWittHom σ hσ D D' f).toLinearMap = f.hom := (rfl)
 
 @[simp]
 theorem isoEquivWittEquiv_apply (i : D ≅ D') :
