@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Model.Ba
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.FiniteExact
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Monoidal
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Preadditive
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Equivalence
 import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
@@ -282,28 +283,18 @@ section Determinant
 
 variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
 
-/-- The comparison after forgetting the finite projectivity witnesses. The source of the
-restricted scalar extension reduces to the ordinary scalar extension of the underlying object. -/
-noncomputable def ScalarExtensionModel.underlyingComparison {f : R →+* S}
-    {hf : f.comp σ = τ.comp f} (x : ScalarExtensionModel f hf) :
-    (extendScalars f hf).obj x.fst.obj ≅ x.snd.obj :=
-  (isFiniteProjective τ).ι.mapIso x.iso
-
-@[simp] theorem ScalarExtensionModel.underlyingComparison_eq {f : R →+* S}
-    {hf : f.comp σ = τ.comp f} (x : ScalarExtensionModel f hf) :
-    x.underlyingComparison = (isFiniteProjective τ).ι.mapIso x.comparison := by
-  rw [underlyingComparison, comparison_eq_iso]
-
 private theorem detCore_map_w (f : R →+* S) (hf : f.comp σ = τ.comp f)
     {x y : Core (ScalarExtensionModel f hf)} (a : x ⟶ y) :
     let u : x.of.fst.obj ≅ y.of.fst.obj := (π₁ _ _ ⋙ (isFiniteProjective σ).ι).mapIso a.iso
     let v : x.of.snd.obj ≅ y.of.snd.obj := (π₂ _ _ ⋙ (isFiniteProjective τ).ι).mapIso a.iso
     (extendScalars f hf).map (detIso u).hom ≫ (extendScalarsDetIso f hf y.of.fst.obj).hom ≫
-        (detIso y.of.underlyingComparison).hom =
+        (detIso (M := (extendScalars f hf).obj y.of.fst.obj) (N := y.of.snd.obj)
+          ((isFiniteProjective τ).ι.mapIso y.of.comparison)).hom =
       ((extendScalarsDetIso f hf x.of.fst.obj).hom ≫
-        (detIso x.of.underlyingComparison).hom) ≫ (detIso v).hom := by
+        (detIso (M := (extendScalars f hf).obj x.of.fst.obj) (N := x.of.snd.obj)
+          ((isFiniteProjective τ).ι.mapIso x.of.comparison)).hom) ≫ (detIso v).hom := by
   intro u v
-  unfold ScalarExtensionModel.underlyingComparison
+  simp only [ScalarExtensionModel.comparison_eq_iso]
   have hw : (extendScalars f hf).mapIso u ≪≫
       (isFiniteProjective τ).ι.mapIso y.of.iso =
       (isFiniteProjective τ).ι.mapIso x.of.iso ≪≫ v := by
@@ -344,7 +335,8 @@ private theorem detCore_map_w (f : R →+* S) (hf : f.comp σ = τ.comp f)
           simp only [ScalarExtensionModel.mk, ObjectProperty.FullSubcategory.comp_hom,
             extendScalarsFiniteProjective_map_hom, ObjectProperty.isoMk_hom,
             ObjectProperty.homMk_hom, Iso.trans_hom, Functor.id_map]
-          exact detCore_map_w f hf a)⟩
+          simpa only [ScalarExtensionModel.comparison_eq_iso] using
+            detCore_map_w f hf a)⟩
     map_id _ := CoreHom.ext <| Iso.ext <| CategoricalPullback.hom_ext
       (ObjectProperty.hom_ext _ (congrArg Iso.hom (detIso_refl _)))
       (ObjectProperty.hom_ext _ (congrArg Iso.hom (detIso_refl _)))
@@ -366,9 +358,10 @@ namespace ScalarExtensionModel
     (x : Core (ScalarExtensionModel f hf)) :
     (isFiniteProjective τ).ι.mapIso ((detCore f hf).obj x).of.comparison =
       extendScalarsDetIso f hf x.of.fst.obj ≪≫
-        detIso x.of.underlyingComparison :=
+        detIso (M := (extendScalars f hf).obj x.of.fst.obj) (N := x.of.snd.obj)
+          ((isFiniteProjective τ).ι.mapIso x.of.comparison) :=
   by
-    simp only [underlyingComparison_eq, comparison_eq_iso]
+    simp only [comparison_eq_iso]
     -- The inclusion forgets the projectivity witnesses added by isoMk, retaining its hom.
     exact Iso.ext rfl
 
@@ -393,7 +386,8 @@ namespace ScalarExtensionModel
     (x : Core (ScalarExtensionModel f hf)) :
     ((detCore f hf).obj x).of.comparison.hom.hom =
       (extendScalarsDetIso f hf x.of.fst.obj).hom ≫
-        (detIso x.of.underlyingComparison).hom := by
+        (detIso (M := (extendScalars f hf).obj x.of.fst.obj) (N := x.of.snd.obj)
+          ((isFiniteProjective τ).ι.mapIso x.of.comparison)).hom := by
   exact congrArg Iso.hom (detCore_obj_comparison f hf x)
 
 /-- The first component of the induced forward map is the determinant of that component. -/
@@ -415,7 +409,8 @@ namespace ScalarExtensionModel
 @[simp] theorem detCore_obj_comparison_inv (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (x : Core (ScalarExtensionModel f hf)) :
     ((detCore f hf).obj x).of.comparison.inv.hom =
-      (detIso x.of.underlyingComparison).inv ≫
+      (detIso (M := (extendScalars f hf).obj x.of.fst.obj) (N := x.of.snd.obj)
+          ((isFiniteProjective τ).ι.mapIso x.of.comparison)).inv ≫
         (extendScalarsDetIso f hf x.of.fst.obj).inv := by
   exact congrArg Iso.inv (detCore_obj_comparison f hf x)
 
@@ -481,7 +476,7 @@ private theorem detCoreBaseChange_comparison (hsq : f'.comp i = j.comp f)
   simp only [Functor.mapIso_hom, ObjectProperty.ι_map, Iso.trans_hom, Iso.app_hom] at hb
   rw [detCore_obj_comparison_hom, hb, detCore_obj_comparison_hom]
   dsimp only [B]
-  rw [underlyingComparison_eq, underlyingComparison_eq, baseChange_comparison_mapIso]
+  rw [baseChange_comparison_mapIso]
   exact detCoreBaseChange_w (hf := hf) (hf' := hf')
     (hi := hi) (hj := hj) hsq (M := x.of.fst.obj) (N := x.of.snd.obj)
     ((isFiniteProjective τ).ι.mapIso x.of.comparison)
@@ -502,12 +497,10 @@ noncomputable def detCoreBaseChangeIso (hsq : f'.comp i = j.comp f) :
       exact h))) fun {x y} a ↦ by
       apply CoreHom.ext
       apply Iso.ext
-      apply hom_ext_of_faithful
-      simp only [coreCategory_comp_iso, Iso.trans_hom, comp_fst, Core.isoMk_hom_iso,
-        mkIso_hom_fst]
+      apply (π₁ _ _).map_injective
+      simp only [coreCategory_comp_iso, Iso.trans_hom, Core.isoMk_hom_iso]
       apply ObjectProperty.hom_ext
-      simp only [ObjectProperty.FullSubcategory.comp_hom, Functor.comp_map,
-        Functor.core_map_iso_hom, baseChange_map_fst, detCore_map_hom_fst]
+      simp only [Functor.comp_map, Functor.core_map_iso_hom]
       -- The projected core map is the extended first isomorphism. The two isoMk components
       -- and the composite under the full-subcategory projection reduce to the underlying maps.
       exact extendScalarsDetIso_hom_naturality_iso (M := x.of.fst.obj) (N := y.of.fst.obj) i hi
