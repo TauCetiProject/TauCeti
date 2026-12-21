@@ -127,9 +127,7 @@ theorem isSemistable_of_simple (Z : StabilityFunction C) (X : C) [Simple X] :
     Z.IsSemistable X where
   not_isZero := Simple.not_isZero X
   phase_le_of_mono Y i _ hY := by
-    have : IsIso i := isIso_of_mono_of_ne_zero fun h => hY (by
-      subst h
-      exact IsZero.of_mono_zero Y X)
+    have : IsIso i := isIso_of_mono_of_ne_zero fun h => hY (IsZero.of_mono_eq_zero i h)
     exact (Z.phase_eq_of_iso (asIso i)).le
 
 /-- In a short exact sequence with nonzero quotient, the subobject has phase at most that of

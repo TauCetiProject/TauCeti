@@ -19,10 +19,11 @@ import TauCeti.Algebra.Module.Torsion.Basic
 * The zero charge is a weak stability function on any essentially small abelian category. Its
   zero-charge subcategory is everything (`zeroCharge_zero`), and every nonzero object is semistable
   of slope `+∞` (`isSemistable_zero`).
+* On finitely generated modules over a nontrivial Noetherian ring `R`, in particular on
+  finite-dimensional vector spaces, no weak stability function has charge `dim`
+  (`not_exists_centralCharge_eq_finrank`): the charge `1` of `R` has argument `0`.
 * On finitely generated `k[x]`-modules, `Z = i·rank` is a weak stability function (`rank`) whose
-  zero-charge subcategory is the torsion modules (`zeroCharge_rank_iff`). On finite-dimensional
-  vector spaces no weak stability function has charge `dim` (`not_exists_centralCharge_eq_finrank`):
-  the charge `1` of `k` has argument `0`.
+  zero-charge subcategory is the torsion modules (`zeroCharge_rank_iff`).
 * With `Z = i·rank`, the short exact sequence `0 → x·k[x] → k[x] → k → 0` (`xSequence`) has slopes
   `0, 0, +∞` (`slope_xSequence`). So `μ(A) < μ(B)` holds while `μ(A) < μ(E)` fails
   (`slope_X₁_lt_slope_X₃_xSequence`): the strict see-saw holds only in the form of
@@ -69,6 +70,25 @@ theorem isSemistable_zero {X : C} (hX : ¬ IsZero X) :
     (zero C).slope_eq_top_of_zeroCharge h⟩
 
 end Zero
+
+/-! ### `Z = dim` on finitely generated modules -/
+
+section Ring
+
+variable (R : Type u) [Ring R] [IsNoetherianRing R] [Nontrivial R]
+
+/-- **`Z = dim` is not a weak stability function** on finitely generated modules over a nontrivial
+Noetherian ring, in particular on finite-dimensional vector spaces: the charge of `R` would be `1`,
+of argument `0`. -/
+theorem not_exists_centralCharge_eq_finrank :
+    ¬ ∃ W : WeakStabilityFunction.{u} (FGModuleCat.{u} R),
+      ∀ V : FGModuleCat.{u} R, W.centralCharge (AbelianK0.of V) = Module.finrank R V := by
+  rintro ⟨W, hW⟩
+  have h := W.arg_pos (FGModuleCat.of R R)
+  rw [hW, Module.finrank_self, Nat.cast_one, Complex.arg_one] at h
+  exact lt_irrefl 0 (h one_ne_zero)
+
+end Ring
 
 /-! ### `Z = i·rank` on finitely generated `k[x]`-modules -/
 
@@ -133,16 +153,6 @@ theorem finrank_eq_add_of_eq {M N P : FGModuleCat.{u} k[X]}
 theorem zeroCharge_rank_iff {M : FGModuleCat.{u} k[X]} :
     (rank k).zeroCharge M ↔ Module.IsTorsion k[X] M := by
   simp [rank_centralCharge_of, Complex.I_ne_zero, ← Module.finrank_eq_zero_iff_isTorsion]
-
-/-- **`Z = dim` is not a weak stability function** on finite-dimensional vector spaces: the charge
-of `k` would be `1`, of argument `0`. -/
-theorem not_exists_centralCharge_eq_finrank :
-    ¬ ∃ W : WeakStabilityFunction.{u} (FGModuleCat.{u} k),
-      ∀ V : FGModuleCat.{u} k, W.centralCharge (AbelianK0.of V) = Module.finrank k V := by
-  rintro ⟨W, hW⟩
-  have h := W.arg_pos (FGModuleCat.of k k)
-  rw [hW, Module.finrank_self, Nat.cast_one, Complex.arg_one] at h
-  exact lt_irrefl 0 (h one_ne_zero)
 
 /-! ### The sequence `0 → x·k[x] → k[x] → k → 0` -/
 
