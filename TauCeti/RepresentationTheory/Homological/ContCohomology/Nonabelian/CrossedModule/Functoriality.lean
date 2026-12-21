@@ -54,6 +54,8 @@ morphism between them.
   `TauCeti.CrossedModule.map_continuousBoundary_map`, `TauCeti.CrossedModule.H1.map_ofH1`: the
   induced maps commute with the maps `Hᴳ → H⁰(G, T → H)`, `H⁰(G, T → H) → H¹(G, T)`,
   `H¹(G, T) → H¹(G, H)` and `H¹(G, H) → H¹(G, T → H)`.
+* `TauCeti.CrossedModule.OneCocycle.map_twist`: the map induced on `1`-cocycles sends the twist by
+  `a` to the twist by `f.right a`.
 
 ## References
 
@@ -248,6 +250,14 @@ module. -/
 theorem map_ofCocycle (c : Cocycle G H) :
     map ψ f hl hr hc (ofCocycle c) = ofCocycle (c.map ψ ⟨f.right, hc⟩ hr) := by
   ext <;> simp
+
+/-- A compatible pair sends the twist of a `1`-cocycle by `a` to the twist of its image by
+`f.right a`. -/
+@[simp]
+theorem map_twist [DiscreteTopology T'] [M.IsEquivariant G] [M'.IsEquivariant G'] [ContinuousMul H]
+    [ContinuousSMul G H] [ContinuousMul H'] [ContinuousSMul G' H'] (z : OneCocycle G M) (a : H) :
+    (z.twist a).map ψ f hl hr hc = (z.map ψ f hl hr hc).twist (f.right a) := by
+  ext <;> simp [hr]
 
 /-- The identity pair induces the identity on `1`-cocycles. -/
 @[simp]
