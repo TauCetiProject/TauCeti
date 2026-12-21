@@ -1,0 +1,196 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Subobject.ArtinianObject
+public import Mathlib.CategoryTheory.Subobject.NoetherianObject
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
+public import TauCeti.RingTheory.Nilpotent.Annihilator
+
+import Mathlib.Order.OrderIsoNat
+import TauCeti.CategoryTheory.Preadditive.ModCat.Artinian
+import TauCeti.CategoryTheory.Preadditive.ModCat.Noetherian
+import TauCeti.Data.List.ProdOfFn
+import TauCeti.Order.ModularLattice.ChainCondition
+
+/-!
+# Nil subsets of endomorphism rings of Artinian and Noetherian modules
+
+Let `F : ModCat C` be a module over a preadditive category `C`, and let `I` be a subset of the
+endomorphism ring `End F` that is closed under multiplication and consists of nilpotent elements.
+If `F` is Artinian or Noetherian, then `I` is nilpotent: all products of some fixed number of
+members of `I` vanish (`TauCeti.ModCat.exists_prod_eq_zero_of_isNilpotent`). For a nil subring
+`I` this is Fisher's theorem for Artinian modules and Small's theorem for Noetherian modules
+[Fisher 1972, Thms. 1.5 and 2.1]; it covers nil one-sided ideals of `End F` [AF, Thm. 29.2].
+
+The proof splits into a ring-theoretic and a module-theoretic half. For the ring-theoretic half,
+see `TauCeti.IsLeftTNilpotent.exists_prod_eq_zero` and
+`TauCeti.exists_seq_of_not_isLeftTNilpotent`, which need the ascending chain condition on left
+annihilators of the ring. Here we supply that chain condition and rule out the sequences of
+Fisher's selection lemma:
+
+* If `F` is Artinian, the left annihilators of `End F` satisfy the ascending chain condition, since
+  a left annihilator `L` is determined by the submodule `⋂_{a ∈ L} ker a`
+  [Fisher 1972, Lemma 1.1]. A sequence `x` as in the selection lemma cannot exist: writing
+  `sₙ = x 0 * ⋯ * x (n - 1)`, the images `sₙ F` stabilize from some `k` on, so
+  `ker sᵢ ⊔ x i F = F` for `i ≥ k`, while `x i F ⊆ ker sₙ` for `n > i`. By the modular law the
+  intersections `ker s_k ∩ ⋯ ∩ ker s_j` then decrease strictly, contradicting the descending chain
+  condition [Fisher 1972, proof of Thm. 1.5]. Hence `I` is left T-nilpotent.
+* If `F` is Noetherian, the right annihilators of `End F` satisfy the ascending chain condition,
+  since a right annihilator `R` consists of the endomorphisms with image in `⨆_{y ∈ R} y F`. A
+  sequence as in the selection lemma for the opposite ring, with `pₙ = x (n - 1) * ⋯ * x 0` and
+  `x i * pₙ = 0` for `i < n`, cannot exist: once the kernels of the `pₙ` stabilize, each `x i` is
+  injective on `pᵢ F` and kills the later `pₙ F`, so the images `pᵢ F` form an independent family
+  of nonzero submodules, contradicting the ascending chain condition. Formally this is the order
+  dual of the lattice argument for the Artinian case
+  (`TauCeti/Order/ModularLattice/ChainCondition.lean`). Hence `I` is right T-nilpotent, and the
+  ring-theoretic half applies in `(End F)ᵐᵒᵖ`.
+
+Fisher states his theorems for nil subrings; the selection lemma and both module arguments only
+multiply members of `I`, so they apply to multiplicatively closed nil subsets.
+
+## Main results
+
+* `TauCeti.ModCat.wellFoundedGT_leftAnnihilator_end`: the left annihilators of `End F` satisfy
+  the ascending chain condition when `F` is Artinian.
+* `TauCeti.ModCat.wellFoundedGT_leftAnnihilator_end_mulOpposite`: the right annihilators of
+  `End F`, that is, the left annihilators of `(End F)ᵐᵒᵖ`, satisfy the ascending chain condition
+  when `F` is Noetherian.
+* `TauCeti.ModCat.exists_prod_eq_zero_of_isNilpotent`: multiplicatively closed nil subsets of the
+  endomorphism ring of an Artinian or Noetherian module are nilpotent.
+
+## References
+
+* J. W. Fisher, *Nil subrings of endomorphism rings of modules*, Proc. Amer. Math. Soc. 34
+  (1972), 75–78, Lemma 1.1, Theorems 1.5 and 2.1.
+* [AF] F. W. Anderson, K. R. Fuller, *Rings and Categories of Modules*, 2nd ed., Graduate Texts in
+  Mathematics 13, Springer (1992), §29, Theorem 29.2.
+-/
+
+public section
+
+open CategoryTheory
+
+universe w v u
+
+namespace TauCeti.ModCat
+
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+variable {F : ModCat.{w} C}
+
+open _root_.TauCeti.ModCat.Submodule (range ker)
+
+/-- A product `a * b` of endomorphisms vanishes exactly when the range of `b` lies in the kernel
+of `a`. -/
+private theorem mul_eq_zero_iff_range_le_ker {a b : End F} :
+    a * b = 0 ↔ range b.asHom ≤ ker a.asHom := by
+  rw [Submodule.range_le_ker_iff, End.ext_iff, End.mul_asHom, End.zero_asHom]
+
+/-- **The left annihilators of the endomorphism ring of an Artinian module satisfy the ascending
+chain condition** [Fisher 1972, Lemma 1.1]: a left annihilator `L` consists of the endomorphisms
+whose kernel contains `⋂_{a ∈ L} ker a`, and this intersection shrinks strictly as `L` grows. -/
+theorem wellFoundedGT_leftAnnihilator_end [IsArtinianObject F] :
+    WellFoundedGT (Set.range (Set.leftAnnihilator (S := End F))) := by
+  have := (isArtinianObject_iff_wellFoundedLT_submodule F).1 inferInstance
+  exact Set.wellFoundedGT_range_leftAnnihilator (fun a ↦ ker a.asHom) (fun a ↦ range a.asHom)
+    fun _ _ ↦ mul_eq_zero_iff_range_le_ker
+
+/-- **The right annihilators of the endomorphism ring of a Noetherian module satisfy the ascending
+chain condition**, stated for the left annihilators of the opposite ring: a right annihilator `R`
+consists of the endomorphisms whose range lies in `⨆_{y ∈ R} y F`, and this supremum grows
+strictly with `R`. -/
+theorem wellFoundedGT_leftAnnihilator_end_mulOpposite [IsNoetherianObject F] :
+    WellFoundedGT (Set.range (Set.leftAnnihilator (S := (End F)ᵐᵒᵖ))) := by
+  have := (isNoetherianObject_iff_wellFoundedGT_submodule F).1 inferInstance
+  -- This is the previous argument in the order dual, with kernels and ranges interchanged.
+  refine Set.wellFoundedGT_range_leftAnnihilator (L := (Submodule F)ᵒᵈ)
+    (fun a ↦ OrderDual.toDual (range a.unop.asHom)) (fun a ↦ OrderDual.toDual (ker a.unop.asHom))
+    fun a b ↦ ?_
+  rw [← MulOpposite.unop_inj, MulOpposite.unop_mul, MulOpposite.unop_zero,
+    mul_eq_zero_iff_range_le_ker, OrderDual.toDual_le_toDual]
+
+/-- **Fisher's descending chain** [Fisher 1972, proof of Thm. 1.5]. Over a module with the
+descending chain condition on submodules, no sequence of endomorphisms `x` has nonzero initial
+products `sₙ = x 0 * ⋯ * x (n - 1)` with `sₙ * x i = 0` for all `i < n`. -/
+private theorem false_of_seq_of_wellFoundedLT [WellFoundedLT (Submodule F)] (x : ℕ → End F)
+    (hne : ∀ n, ((List.range n).map x).prod ≠ 0)
+    (hx : ∀ i n, i < n → ((List.range n).map x).prod * x i = 0) : False := by
+  let s (n : ℕ) : End F := ((List.range n).map x).prod
+  have hs (n : ℕ) : s (n + 1) = s n * x n := List.prod_range_succ _ _
+  -- The images `sₙ F` decrease, so they are constant from some `k` on.
+  obtain ⟨k, hk⟩ := WellFoundedLT.antitone_chain_condition (f := fun n ↦ range (s n).asHom)
+    (antitone_nat_of_succ_le fun n ↦ by
+      simp only [hs, End.mul_asHom]
+      exact Submodule.range_comp_le _ _)
+  -- Hence `ker sᵢ ⊔ x i F = F` for `i ≥ k`.
+  have hsup (i : ℕ) (hi : k ≤ i) : ker (s i).asHom ⊔ range (x i).asHom = ⊤ := by
+    rw [sup_comm, ← codisjoint_iff, ← Submodule.range_comp_eq_range_iff, ← End.mul_asHom, ← hs]
+    exact (hk (i + 1) (by omega)).symm.trans (hk i hi)
+  obtain ⟨j, hj⟩ := IsModularLattice.exists_eq_top_of_sup_eq_top
+    (fun n ↦ ker (s (k + n)).asHom) (fun i ↦ range (x (k + i)).asHom)
+    (fun i ↦ hsup _ (Nat.le_add_right k i))
+    fun i n h ↦ mul_eq_zero_iff_range_le_ker.1 (hx _ _ (Nat.add_lt_add_left h k))
+  exact hne (k + j) (End.ext (by rw [(Submodule.ker_eq_top_iff _).1 hj, End.zero_asHom]))
+
+/-- **The dual of Fisher's descending chain**, for Small's theorem. Over a module with the
+ascending chain condition on submodules, no sequence of endomorphisms `x i` has nonzero products
+`pₙ = x (n - 1) * ⋯ * x 0` with `x i * pₙ = 0` for all `i < n`. The sequence is given in the
+opposite ring, where `pₙ` is an initial product. -/
+private theorem false_of_seq_of_wellFoundedGT [WellFoundedGT (Submodule F)] (x : ℕ → (End F)ᵐᵒᵖ)
+    (hne : ∀ n, ((List.range n).map x).prod ≠ 0)
+    (hx : ∀ i n, i < n → ((List.range n).map x).prod * x i = 0) : False := by
+  let p (n : ℕ) : End F := (((List.range n).map x).prod).unop
+  have hp (n : ℕ) : p (n + 1) = (x n).unop * p n := by
+    simp only [p, List.prod_range_succ, MulOpposite.unop_mul]
+  have hkill (i n : ℕ) (h : i < n) : range (p n).asHom ≤ ker (x i).unop.asHom := by
+    rw [← mul_eq_zero_iff_range_le_ker, ← MulOpposite.unop_mul, hx i n h, MulOpposite.unop_zero]
+  -- The kernels of the `pₙ` increase, so they are constant from some `k` on.
+  obtain ⟨k, hk⟩ := WellFoundedGT.monotone_chain_condition
+    ⟨fun n ↦ ker (p n).asHom, monotone_nat_of_le_succ fun n ↦ by
+      rw [hp, End.mul_asHom]
+      exact Submodule.ker_le_ker_comp _ _⟩
+  -- Hence `x i` is injective on `pᵢ F` for `i ≥ k`.
+  have hinj (i : ℕ) (hi : k ≤ i) : range (p i).asHom ⊓ ker (x i).unop.asHom = ⊥ := by
+    rw [inf_comm, ← disjoint_iff, ← Submodule.ker_comp_eq_ker_iff, ← End.mul_asHom, ← hp]
+    exact (hk (i + 1) (by omega)).symm.trans (hk i hi)
+  obtain ⟨j, hj⟩ := IsModularLattice.exists_eq_bot_of_inf_eq_bot
+    (fun n ↦ range (p (k + n)).asHom) (fun i ↦ ker (x (k + i)).unop.asHom)
+    (fun i ↦ hinj _ (Nat.le_add_right k i)) fun i n h ↦ hkill _ _ (Nat.add_lt_add_left h k)
+  refine hne (k + j) (MulOpposite.unop_injective (End.ext ?_))
+  rw [MulOpposite.unop_zero, End.zero_asHom]
+  exact (Submodule.range_eq_bot_iff _).1 hj
+
+/-- **Multiplicatively closed nil sets of endomorphisms of an Artinian or Noetherian module are
+nilpotent.** If `F` is Artinian or Noetherian and `I ⊆ End F` is closed under multiplication and
+consists of nilpotent elements, then all products of some fixed number of members of `I` vanish.
+For nil subrings this is due to Fisher (Artinian case) and Small (Noetherian case)
+[Fisher 1972, Thms. 1.5 and 2.1]. -/
+theorem exists_prod_eq_zero_of_isNilpotent (hF : IsArtinianObject F ∨ IsNoetherianObject F)
+    (I : Set (End F)) (hI : ∀ a ∈ I, ∀ b ∈ I, a * b ∈ I) (hnil : ∀ a ∈ I, IsNilpotent a) :
+    ∃ n : ℕ, ∀ a : Fin n → End F, (∀ i, a i ∈ I) → (List.ofFn a).prod = 0 := by
+  rcases hF with hF | hF
+  · have := wellFoundedGT_leftAnnihilator_end (F := F)
+    have := (isArtinianObject_iff_wellFoundedLT_submodule F).1 hF
+    refine IsLeftTNilpotent.exists_prod_eq_zero (by_contra fun h ↦ ?_)
+    obtain ⟨x, -, hne, hx⟩ := exists_seq_of_not_isLeftTNilpotent hI hnil h
+    exact false_of_seq_of_wellFoundedLT x hne hx
+  · have := wellFoundedGT_leftAnnihilator_end_mulOpposite (F := F)
+    have := (isNoetherianObject_iff_wellFoundedGT_submodule F).1 hF
+    -- In the opposite ring, the same set is multiplicatively closed and nil.
+    let I' : Set (End F)ᵐᵒᵖ := MulOpposite.unop ⁻¹' I
+    have hI' : ∀ a ∈ I', ∀ b ∈ I', a * b ∈ I' := fun a ha b hb ↦ hI _ hb _ ha
+    have hnil' : ∀ a ∈ I', IsNilpotent a := fun a ha ↦ isNilpotent_unop.1 (hnil _ ha)
+    obtain ⟨n, hn⟩ := IsLeftTNilpotent.exists_prod_eq_zero (I := I') (by_contra fun h ↦ by
+      obtain ⟨x, -, hne, hx⟩ := exists_seq_of_not_isLeftTNilpotent hI' hnil' h
+      exact false_of_seq_of_wellFoundedGT x hne hx)
+    refine ⟨n, fun a ha ↦ MulOpposite.op_injective ?_⟩
+    have hrev := List.op_prod_ofFn_unop_rev fun i ↦ MulOpposite.op (a i.rev)
+    simp only [Fin.rev_rev, MulOpposite.unop_op] at hrev
+    rw [hrev, MulOpposite.op_zero]
+    exact hn _ fun i ↦ ha _
+
+end TauCeti.ModCat
