@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Map
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 
 /-!
 # Polynomial chart points of the projective line
@@ -24,7 +25,8 @@ fixes the universal point of the second chart of the special fibre fixes the spe
 Over a domain `R`, identifying `k(ℙ¹_R)` with `R(X)` turns the generic point into the universal
 point `X` of the first chart (`SpecMap_functionFieldEquiv_fromSpecStalk`).
 Over a nontrivial ring, two distinct chart points show that `ℙ¹_R ⟶ Spec R` is not an
-isomorphism (`not_isIso_projToSpec`).
+isomorphism (`not_isIso_projToSpec`), so no scheme isomorphic over the base to the projective line
+on the dual of `R²` is the base (`not_isIso_of_nonempty_iso_projectiveLine`).
 -/
 
 public section
@@ -234,6 +236,26 @@ theorem not_isIso_projToSpec [Nontrivial R] : ¬ IsIso (projToSpec R (Fin 2 → 
     rw [← cancel_mono (projToSpec R (Fin 2 → R)), ← over_eq_projToSpec, polynomialPoint_over,
       polynomialPoint_over]
   exact zero_ne_one ((polynomialPoint_injective R (RingHom.id R) 0) h)
+
+/-- A scheme isomorphic over the base to the projective line is not the base point.
+This holds over every nontrivial commutative ring, and no action or homogeneity assumptions
+on the scheme are needed. -/
+theorem not_isIso_of_nonempty_iso_projectiveLine [Nontrivial R]
+    {Y : Over (Spec (CommRingCat.of R))}
+    (h : Nonempty (Y ≅ Over.mk (projToSpec R (Module.Dual R (Fin 2 → R))))) :
+    ¬ IsIso Y.hom := by
+  intro hiso
+  obtain ⟨e⟩ := h
+  have hline : IsIso (projToSpec R (Module.Dual R (Fin 2 → R))) := by
+    -- Expose the structure map of the over-category object to use the triangle identity.
+    change IsIso (Over.mk (projToSpec R (Module.Dual R (Fin 2 → R)))).hom
+    rw [← Over.w e.inv]
+    infer_instance
+  -- Transport along the identification of `R²` with its dual.
+  apply not_isIso_projToSpec R
+  rw [← (Iso.inv_comp_eq _).mpr (Proj.symmetricAlgebraMapIso_hom_projToSpec R
+    (Pi.basisFun R (Fin 2)).toDualEquiv).symm]
+  infer_instance
 
 /-- Polynomial chart points are natural under a homomorphism of target rings. -/
 @[reassoc]

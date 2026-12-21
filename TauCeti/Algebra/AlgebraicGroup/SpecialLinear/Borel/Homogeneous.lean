@@ -10,8 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Homogeneous
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Iso
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
 
 /-!
 # Classification of proper homogeneous `SL₂`-schemes
@@ -23,7 +21,9 @@ of the two flag varieties of `SL₂`: the point `SL₂/SL₂`, or the projective
 its quotient action. On the level of stabilizers, the stabilizer of `x` is then the whole group or
 a conjugate of the upper-triangular subgroup `B`.
 
-The two cases exclude each other: the stabilizer of a point of `ℙ¹` is a proper subgroup.
+The two cases exclude each other
+(`TauCeti.AlgebraicGeometry.projectiveLine.not_isIso_of_nonempty_iso_projectiveLine`): the
+stabilizer of a point of `ℙ¹` is a proper subgroup.
 In characteristic zero Cartier's theorem makes every stabilizer smooth, so the smoothness
 hypothesis can be dropped. In characteristic `p` it cannot: `SL₂` acting on `ℙ¹` through the
 Frobenius morphism is proper and homogeneous, but its stabilizer, the Frobenius preimage of `B`,
@@ -41,8 +41,6 @@ All declarations below are in the `TauCeti.SpecialLinear.Borel` namespace.
   the stabilizer of `x` is `SL₂` or a conjugate of `B`.
 * `isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine`: `X` is proper exactly when it is
   the point or equivariantly isomorphic to the projective line.
-* `not_isIso_of_nonempty_iso_projectiveLine`: the two cases exclude each other, over any
-  nontrivial commutative ring.
 * `isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine_of_charZero`: the classification in
   characteristic zero, with no smoothness hypothesis.
 
@@ -117,7 +115,8 @@ theorem exists_iso_isModHom_projectiveLine_iff_exists_conjugate_eq :
 /-- **The proper homogeneous `SL₂`-schemes.** A reduced homogeneous `SL₂`-scheme with smooth
 scheme-theoretic stabilizer is proper exactly when it is the point, or it is equivariantly
 isomorphic to the projective line `ℙ¹ = SL₂/B` with its quotient action. The two cases exclude
-each other by `not_isIso_of_nonempty_iso_projectiveLine`. -/
+each other by
+`TauCeti.AlgebraicGeometry.projectiveLine.not_isIso_of_nonempty_iso_projectiveLine`. -/
 theorem isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine
     (hsmooth : smoothCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient
       (FiniteTypeCommHopfAlgCat.of k (SpecialLinear.coordinateHopfAlgebra k 2))
@@ -134,29 +133,6 @@ theorem isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine
     exists_iso_isModHom_projectiveLine_iff_exists_conjugate_eq x htrans]
   let : IsReduced (X.asOver (Spec (CommRingCat.of k))).left := inferInstanceAs (IsReduced X)
   exact or_congr (CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_iff_isIso_hom _ x htrans) Iff.rfl
-
-omit htrans in
-/-- A scheme isomorphic over the base to the projective line is not the base point.
-This holds over every nontrivial commutative ring, and no action or homogeneity assumptions
-on the scheme are needed. -/
-theorem not_isIso_of_nonempty_iso_projectiveLine
-    {R : Type u} [CommRing R] [Nontrivial R]
-    {Y : Over (Spec (CommRingCat.of R))}
-    (h : Nonempty (Y ≅
-      Over.mk (SymmetricAlgebra.projToSpec R (Module.Dual R (Fin 2 → R))))) :
-    ¬ IsIso Y.hom := by
-  intro hiso
-  obtain ⟨e⟩ := h
-  have hline : IsIso (SymmetricAlgebra.projToSpec R (Module.Dual R (Fin 2 → R))) := by
-    -- Expose the structure map of the over-category object to use the triangle identity.
-    change IsIso (Over.mk (SymmetricAlgebra.projToSpec R (Module.Dual R (Fin 2 → R)))).hom
-    rw [← Over.w e.inv]
-    infer_instance
-  -- Transport along the identification of `k²` with its dual.
-  apply TauCeti.AlgebraicGeometry.projectiveLine.not_isIso_projToSpec R
-  rw [← (Iso.inv_comp_eq _).mpr (Proj.symmetricAlgebraMapIso_hom_projToSpec R
-    (Pi.basisFun R (Fin 2)).toDualEquiv).symm]
-  infer_instance
 
 /-- **The proper homogeneous `SL₂`-schemes in characteristic zero.** Over an algebraically closed
 field of characteristic zero, a reduced homogeneous `SL₂`-scheme is proper exactly when it is the
