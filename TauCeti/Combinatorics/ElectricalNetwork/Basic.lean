@@ -272,22 +272,24 @@ theorem totalWeight_pos_of_adj {x y : V} (h : N.graph.Adj x y) : 0 < N.totalWeig
 
 /-- The weight of a vertex in an induced network is at most its weight in the ambient network. -/
 theorem weight_induce_le (S : Set V) [Fintype S] (x : S) :
-    (N.induce S).weight x ≤ N.weight x.val :=
-  calc (N.induce S).weight x
-      = ∑ y : S, N.cond x.val y.val := (rfl)
-    _ = ∑ y ∈ Finset.univ.map (Function.Embedding.subtype (· ∈ S)), N.cond x.val y :=
-        (Finset.sum_map Finset.univ (Function.Embedding.subtype (· ∈ S)) (N.cond x.val)).symm
-    _ ≤ N.weight x.val := Finset.sum_le_univ_sum_of_nonneg (N.nonneg x.val)
+    (N.induce S).weight x ≤ N.weight x.val := by
+  rw [weight_def, weight_def]
+  calc ∑ y : S, (N.induce S).cond x y
+      = ∑ y ∈ Finset.univ.map (Function.Embedding.subtype (· ∈ S)), N.cond x.val y := by
+        rw [Finset.sum_map]
+        simp only [induce_cond, Function.Embedding.coe_subtype]
+    _ ≤ ∑ y : V, N.cond x.val y := Finset.sum_le_univ_sum_of_nonneg (N.nonneg x.val)
 
 /-- The total weight of an induced network is at most the total weight of the ambient network. -/
 theorem totalWeight_induce_le (S : Set V) [Fintype S] :
-    (N.induce S).totalWeight ≤ N.totalWeight :=
-  calc (N.induce S).totalWeight
-      = ∑ x : S, (N.induce S).weight x := (rfl)
-    _ ≤ ∑ x : S, N.weight x.val := Finset.sum_le_sum fun x _ => N.weight_induce_le S x
-    _ = ∑ x ∈ Finset.univ.map (Function.Embedding.subtype (· ∈ S)), N.weight x :=
-        (Finset.sum_map Finset.univ (Function.Embedding.subtype (· ∈ S)) N.weight).symm
-    _ ≤ N.totalWeight := Finset.sum_le_univ_sum_of_nonneg N.weight_nonneg
+    (N.induce S).totalWeight ≤ N.totalWeight := by
+  rw [totalWeight_def, totalWeight_def]
+  calc ∑ x : S, (N.induce S).weight x
+      ≤ ∑ x : S, N.weight x.val := Finset.sum_le_sum fun x _ => N.weight_induce_le S x
+    _ = ∑ x ∈ Finset.univ.map (Function.Embedding.subtype (· ∈ S)), N.weight x := by
+        rw [Finset.sum_map]
+        simp only [Function.Embedding.coe_subtype]
+    _ ≤ ∑ x : V, N.weight x := Finset.sum_le_univ_sum_of_nonneg N.weight_nonneg
 
 end ElectricalNetwork
 
@@ -317,10 +319,10 @@ theorem graph_unitNetwork : G.unitNetwork.graph = G := by
   · simp [h, h.ne]
   · simp [h]
 
-/-- The unit network of an induced subgraph is the induced network of the unit network. -/
+/-- The induced network of a unit network is the unit network of the induced subgraph. -/
 @[simp]
-theorem unitNetwork_induce (S : Set V) [DecidableRel (G.induce S).Adj] :
-    (G.induce S).unitNetwork = G.unitNetwork.induce S := by
+theorem induce_unitNetwork (S : Set V) :
+    G.unitNetwork.induce S = (G.induce S).unitNetwork := by
   ext u v
   simp only [TauCeti.ElectricalNetwork.induce_cond, unitNetwork_cond, SimpleGraph.induce_adj]
 
