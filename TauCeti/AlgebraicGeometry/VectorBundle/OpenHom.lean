@@ -12,9 +12,9 @@ import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 /-!
 # Morphisms of finite locally free sheaves on opens
 
-This file compares morphisms between pullbacks of finite locally free sheaves with their
-underlying module morphisms. It defines restriction to smaller opens and pullback along
-scheme morphisms, with computation rules for their interaction and for equivariant squares.
+This file defines restriction of morphisms of finite locally free sheaves to smaller opens
+and pullback along scheme morphisms, with computation rules for their interaction and for
+equivariant squares.
 -/
 
 public noncomputable section
@@ -24,6 +24,7 @@ open CategoryTheory
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
+open Scheme.Hom
 open Scheme.Opens (ι)
 
 universe u
@@ -33,52 +34,6 @@ namespace FiniteLocallyFreeSheaf
 section OpenHom
 
 variable {X : Scheme.{u}} {E F : FiniteLocallyFreeSheaf X}
-
-section ModuleHom
-
-variable {Y : Scheme.{u}} {j : Y ⟶ X}
-
-/-- View a morphism between pullbacks of finite locally free sheaves as a morphism of
-the corresponding pullbacks in the category of modules. -/
-def toModuleHom (f : (pullback j).obj E ⟶ (pullback j).obj F) :
-    (Scheme.Modules.pullback j).obj E.obj ⟶ (Scheme.Modules.pullback j).obj F.obj :=
-  eqToHom (pullback_obj_obj j E).symm ≫ f.hom ≫ eqToHom (pullback_obj_obj j F)
-
-theorem toModuleHom_def (f : (pullback j).obj E ⟶ (pullback j).obj F) :
-    toModuleHom f = eqToHom (pullback_obj_obj j E).symm ≫ f.hom ≫ eqToHom (pullback_obj_obj j F) :=
-  (rfl)
-
-/-- Morphisms between pullbacks agree if their underlying module morphisms agree. -/
-theorem hom_ext_of_toModuleHom_eq {f g : (pullback j).obj E ⟶ (pullback j).obj F}
-    (h : toModuleHom f = toModuleHom g) : f = g := ObjectProperty.hom_ext _ <| by
-  simpa [toModuleHom] using congrArg (fun k ↦ eqToHom (pullback_obj_obj j E)
-    ≫ k ≫ eqToHom (pullback_obj_obj j F).symm) h
-
-@[simp] theorem toModuleHom_id (E : FiniteLocallyFreeSheaf X) :
-    toModuleHom (𝟙 ((pullback j).obj E)) = 𝟙 _ := by
-  simp [toModuleHom]
-
-@[simp] theorem toModuleHom_comp {G : FiniteLocallyFreeSheaf X}
-    (f : (pullback j).obj E ⟶ (pullback j).obj F)
-    (g : (pullback j).obj F ⟶ (pullback j).obj G) :
-    toModuleHom (f ≫ g) = toModuleHom f ≫ toModuleHom g := by simp [toModuleHom]
-
-instance (f : (pullback j).obj E ⟶ (pullback j).obj F) [IsIso f] :
-    IsIso (toModuleHom f) := by
-  unfold toModuleHom
-  infer_instance
-
-/-- Passing to the underlying module morphism commutes with categorical inversion. -/
-@[simp] theorem toModuleHom_inv (f : (pullback j).obj E ⟶ (pullback j).obj F) [IsIso f] :
-    toModuleHom (inv f) = inv (toModuleHom f) := by
-  apply IsIso.eq_inv_of_hom_inv_id
-  rw [← toModuleHom_comp, IsIso.hom_inv_id, toModuleHom_id]
-
-@[simp] theorem toModuleHom_map (f : E ⟶ F) :
-    toModuleHom ((pullback j).map f) = (Scheme.Modules.pullback j).map f.hom := by
-  simp [toModuleHom, pullback_map_hom]
-
-end ModuleHom
 
 variable {U : X.Opens}
 
@@ -112,7 +67,7 @@ theorem toModuleHom_restrictOpenHom (h : V ≤ U)
         (Scheme.Modules.pullback (X.homOfLE h)).map (toModuleHom f) ≫
         (Scheme.Modules.pullbackComp (X.homOfLE h) (ι U)).hom.app F.obj ≫
         eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj F.obj) (X.homOfLE_ι h)) := by
-  simp [restrictOpenHom, restrictOpenIso, toModuleHom, pullback_map_hom, eqToHom_map,
+  simp [restrictOpenHom, restrictOpenIso, toModuleHom_def, pullback_map_hom, eqToHom_map,
     pullbackComp_app_hom_hom, pullbackComp_inv_app_hom]
 
 @[simp] lemma restrictOpenHom_rfl (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
@@ -173,25 +128,26 @@ section PullbackHom
 variable {X' : Scheme.{u}} (g : X' ⟶ X) {V : X'.Opens}
 
 /-- The pullback comparison on a restricted square of opens. -/
-abbrev pullbackOpenIso (hle : V ≤ g ⁻¹ᵁ U) :
+abbrev _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenIso (hle : V ≤ g ⁻¹ᵁ U) :
     pullback g ⋙ pullback (ι V) ≅ pullback (ι U) ⋙ pullback (g.resLE U V hle) :=
   (pullbackCompIsoOfCommSq ⟨Scheme.Hom.resLE_comp_ι g hle⟩).symm
 
 /-- Pull back a morphism of finite locally free sheaves on `U ⊆ X` along `g : X' ⟶ X` to an open
 `V ⊆ g⁻¹ U`. -/
-def pullbackOpenHom (hle : V ≤ g ⁻¹ᵁ U) (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+def _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom (hle : V ≤ g ⁻¹ᵁ U)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     (pullback (ι V)).obj ((pullback g).obj E) ⟶ (pullback (ι V)).obj ((pullback g).obj F) :=
   let c := pullbackOpenIso g hle
   c.hom.app E ≫ (pullback (g.resLE U V hle)).map f ≫ c.inv.app F
 
 /-- Pullback on opens is conjugation by the comparison for the restriction square. -/
-theorem pullbackOpenHom_def (hle : V ≤ g ⁻¹ᵁ U)
+theorem _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_def (hle : V ≤ g ⁻¹ᵁ U)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     pullbackOpenHom g hle f =
       let c := pullbackOpenIso g hle
       c.hom.app E ≫ (pullback (g.resLE U V hle)).map f ≫ c.inv.app F := (rfl)
 
-theorem toModuleHom_pullbackOpenHom (hle : V ≤ g ⁻¹ᵁ U)
+theorem _root_.AlgebraicGeometry.Scheme.Hom.toModuleHom_pullbackOpenHom (hle : V ≤ g ⁻¹ᵁ U)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     toModuleHom (pullbackOpenHom g hle f) =
       (Scheme.Modules.pullback (ι V)).map (eqToHom (pullback_obj_obj g E)) ≫
@@ -199,12 +155,14 @@ theorem toModuleHom_pullbackOpenHom (hle : V ≤ g ⁻¹ᵁ U)
         (Scheme.Modules.pullback (g.resLE U V hle)).map (toModuleHom f) ≫
         (Scheme.Modules.pullbackCompIsoOfCommSq ⟨Scheme.Hom.resLE_comp_ι g hle⟩).hom.app F.obj ≫
         (Scheme.Modules.pullback (ι V)).map (eqToHom (pullback_obj_obj g F).symm) := by
-  simp [pullbackOpenHom, pullbackOpenIso, toModuleHom, pullback_map_hom, eqToHom_map,
+  simp [pullbackOpenHom, pullbackOpenIso, toModuleHom_def, pullback_map_hom, eqToHom_map,
     pullbackCompIsoOfCommSq_inv_app_hom, pullbackCompIsoOfCommSq_hom_app_hom]
 
-@[simp] lemma pullbackOpenHom_id (hle : V ≤ g ⁻¹ᵁ U) (E : FiniteLocallyFreeSheaf X) :
+@[simp] lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_id
+    (hle : V ≤ g ⁻¹ᵁ U) (E : FiniteLocallyFreeSheaf X) :
     pullbackOpenHom g hle (𝟙 ((pullback (ι U)).obj E)) = 𝟙 _ := by simp [pullbackOpenHom]
-@[simp] lemma pullbackOpenHom_comp (hle : V ≤ g ⁻¹ᵁ U) {G : FiniteLocallyFreeSheaf X}
+@[simp] lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_comp
+    (hle : V ≤ g ⁻¹ᵁ U) {G : FiniteLocallyFreeSheaf X}
     (f₁ : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F)
     (f₂ : (pullback (ι U)).obj F ⟶ (pullback (ι U)).obj G) :
     pullbackOpenHom g hle (f₁ ≫ f₂) = pullbackOpenHom g hle f₁ ≫ pullbackOpenHom g hle f₂ := by
@@ -216,16 +174,18 @@ instance (hle : V ≤ g ⁻¹ᵁ U)
   unfold pullbackOpenHom
   infer_instance
 
-@[simp] lemma pullbackOpenHom_inv (hle : V ≤ g ⁻¹ᵁ U)
+@[simp] lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_inv (hle : V ≤ g ⁻¹ᵁ U)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) [IsIso f] :
     pullbackOpenHom g hle (inv f) = inv (pullbackOpenHom g hle f) := by
   apply IsIso.eq_inv_of_hom_inv_id
   rw [← pullbackOpenHom_comp, IsIso.hom_inv_id, pullbackOpenHom_id]
 
-@[simp] lemma pullbackOpenHom_map (hle : V ≤ g ⁻¹ᵁ U) (f : E ⟶ F) :
+@[simp] lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_map
+    (hle : V ≤ g ⁻¹ᵁ U) (f : E ⟶ F) :
     pullbackOpenHom g hle ((pullback (ι U)).map f) = (pullback (ι V)).map ((pullback g).map f) := by
   exact NatIso.naturality_2 (pullbackOpenIso g hle) f
-@[simp] lemma restrictOpenHom_pullbackOpenHom {V' : X'.Opens} (hV : V' ≤ V) (hle : V ≤ g ⁻¹ᵁ U)
+@[simp] lemma _root_.AlgebraicGeometry.Scheme.Hom.restrictOpenHom_pullbackOpenHom
+    {V' : X'.Opens} (hV : V' ≤ V) (hle : V ≤ g ⁻¹ᵁ U)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     restrictOpenHom hV (pullbackOpenHom g hle f) = pullbackOpenHom g (hV.trans hle) f :=
   hom_ext_of_toModuleHom_eq <| by
@@ -246,7 +206,8 @@ instance (hle : V ≤ g ⁻¹ᵁ U)
     simp only [← Functor.map_comp_assoc]
     rw [reassoc_of% hcore]
     simp only [Functor.map_comp, eqToHom_map, Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
-@[simp] lemma pullbackOpenHom_restrictOpenHom {U' : X.Opens} (hU : U' ≤ U) (hle' : V ≤ g ⁻¹ᵁ U')
+@[simp] lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_restrictOpenHom
+    {U' : X.Opens} (hU : U' ≤ U) (hle' : V ≤ g ⁻¹ᵁ U')
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     pullbackOpenHom g hle' (restrictOpenHom hU f) =
       pullbackOpenHom g (hle'.trans (Set.preimage_mono hU)) f :=
@@ -264,7 +225,8 @@ instance (hle : V ≤ g ⁻¹ᵁ U)
 end PullbackHom
 
 /-- Pulling a morphism back twice on opens agrees with pullback along the composite. -/
-lemma pullbackOpenHom_comp_base {Y Z : Scheme.{u}} (p : Y ⟶ X) (q : Z ⟶ Y)
+lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_comp_base
+    {Y Z : Scheme.{u}} (p : Y ⟶ X) (q : Z ⟶ Y)
     {V : Y.Opens} {W : Z.Opens} (hp : V ≤ p ⁻¹ᵁ U) (hq : W ≤ q ⁻¹ᵁ V)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     pullbackOpenHom q hq (pullbackOpenHom p hp f) ≫
@@ -293,10 +255,10 @@ lemma pullbackOpenHom_comp_base {Y Z : Scheme.{u}} (p : Y ⟶ X) (q : Z ⟶ Y)
         (pullbackCompIsoOfCommSq a).inv.app ((pullback p).obj K) ≫
           (pullback (q.resLE V W hq)).map ((pullbackCompIsoOfCommSq b).inv.app K) ≫
           (pullbackComp (q.resLE V W hq) (p.resLE U V hp)).hom.app ((pullback (ι U)).obj K) := by
-    have hh := pullbackCompIsoOfCommSq_vert_comp_hom_app a.flip b.flip K
-    rw [← pullbackCompIsoOfCommSq_inv_app_eq_flip a,
-      ← pullbackCompIsoOfCommSq_inv_app_eq_flip b] at hh
-    rw [pullbackCompIsoOfCommSq_inv_app_eq_flip c]
+    have hh := a.flip.pullbackCompIsoOfCommSq_vert_comp_hom_app b.flip K
+    rw [← a.pullbackCompIsoOfCommSq_inv_app_eq_flip,
+      ← b.pullbackCompIsoOfCommSq_inv_app_eq_flip] at hh
+    rw [c.pullbackCompIsoOfCommSq_inv_app_eq_flip]
     exact hh
   have hn := (pullbackComp (q.resLE V W hq) (p.resLE U V hp)).hom.naturality f
   dsimp only [Functor.comp_map] at hn
@@ -326,7 +288,7 @@ lemma pullbackOpenHom_id_base (f : (pullback (ι U)).obj E ⟶ (pullback (ι U))
 
 
 /-- Iterated pullback on opens commutes with the comparison for a square of schemes. -/
-lemma pullbackOpenHom_pullbackOpenHom_of_commSq {Y Z W : Scheme.{u}}
+lemma _root_.CategoryTheory.CommSq.pullbackOpenHom_pullbackOpenHom_of_commSq {Y Z W : Scheme.{u}}
     {p : Y ⟶ X} {q : W ⟶ Y} {r : Z ⟶ X} {s : W ⟶ Z} (sq : CommSq s q r p)
     {U' : Z.Opens} {V : Y.Opens} {V' : W.Opens}
     (hr : U' ≤ r ⁻¹ᵁ U) (hp : V ≤ p ⁻¹ᵁ U) (hq : V' ≤ q ⁻¹ᵁ V) (hs : V' ≤ s ⁻¹ᵁ U')

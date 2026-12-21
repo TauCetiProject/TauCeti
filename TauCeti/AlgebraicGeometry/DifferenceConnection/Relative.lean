@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.CategoryTheory.Inserter.Limits
-import TauCeti.AlgebraicGeometry.VectorBundle.DenseOpen
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import TauCeti.CategoryTheory.Functor.Basic
@@ -51,6 +50,7 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 open FiniteLocallyFreeSheaf
+open Scheme.Hom (pullbackOpenIso pullbackOpenHom pullbackOpenHom_def)
 open Scheme.IdealSheafData (compl_support_mul)
 
 universe u

@@ -188,7 +188,8 @@ theorem pullbackUnitIso_inv_hom (f : X ⟶ Y) :
 /-- The comparison around vertically pasted squares is the composite of the two comparisons,
 up to the pullback composition isomorphisms. -/
 @[reassoc]
-lemma pullbackCompIsoOfCommSq_vert_comp_hom_app {Y Z W W' Z' : Scheme.{u}}
+lemma _root_.CategoryTheory.CommSq.pullbackCompIsoOfCommSq_vert_comp_hom_app
+    {Y Z W W' Z' : Scheme.{u}}
     {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} {l' : W ⟶ W'} {r' : Z ⟶ Z'}
     {b' : W' ⟶ Z'} (sq : CommSq t l r b) (sq' : CommSq b l' r' b')
     (M : FiniteLocallyFreeSheaf Z') :
@@ -212,7 +213,8 @@ lemma pullbackCompIsoOfCommSq_vert_comp_hom_app {Y Z W W' Z' : Scheme.{u}}
   simp only [eqToHom_trans_assoc, eqToHom_trans]
 
 /-- The inverse comparisons for two pasted squares transport a composite pullback. -/
-lemma pullbackCompIsoOfCommSq_vert_comp_inv_app {Y Z W W' Z' : Scheme.{u}}
+lemma _root_.CategoryTheory.CommSq.pullbackCompIsoOfCommSq_vert_comp_inv_app
+    {Y Z W W' Z' : Scheme.{u}}
     {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} {l' : W ⟶ W'} {r' : Z ⟶ Z'}
     {b' : W' ⟶ Z'} (sq : CommSq t l r b) (sq' : CommSq b l' r' b')
     (M : FiniteLocallyFreeSheaf Z') :
@@ -222,11 +224,11 @@ lemma pullbackCompIsoOfCommSq_vert_comp_inv_app {Y Z W W' Z' : Scheme.{u}}
       (pullbackComp l l').hom.app ((pullback b').obj M) ≫
         (pullbackCompIsoOfCommSq (sq.vert_comp sq')).inv.app M := by
   rw [← cancel_mono ((pullbackCompIsoOfCommSq (sq.vert_comp sq')).hom.app M)]
-  simp only [Category.assoc, pullbackCompIsoOfCommSq_vert_comp_hom_app sq sq',
+  simp only [Category.assoc, sq.pullbackCompIsoOfCommSq_vert_comp_hom_app sq',
     Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app, ← Functor.map_comp_assoc]
   simp
 
-lemma pullbackCompIsoOfCommSq_inv_app_eq_flip {Y Z W : Scheme.{u}}
+lemma _root_.CategoryTheory.CommSq.pullbackCompIsoOfCommSq_inv_app_eq_flip {Y Z W : Scheme.{u}}
     {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
     (sq : CommSq t l r b) (M : FiniteLocallyFreeSheaf Z) :
     (pullbackCompIsoOfCommSq sq).inv.app M = (pullbackCompIsoOfCommSq sq.flip).hom.app M := by
@@ -235,7 +237,7 @@ lemma pullbackCompIsoOfCommSq_inv_app_eq_flip {Y Z W : Scheme.{u}}
     Scheme.Modules.pullbackCompIsoOfCommSq_inv_app_eq_flip]
 
 /-- The identity square acts by the two identity pullback comparisons. -/
-lemma pullbackCompIsoOfCommSq_id_inv_app (σ : X ⟶ Y)
+lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackCompIsoOfCommSq_id_inv_app (σ : X ⟶ Y)
     (hcomm : 𝟙 X ≫ σ = σ ≫ 𝟙 Y) (M : FiniteLocallyFreeSheaf Y) :
     (pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).inv.app M =
       (pullbackId X).hom.app ((pullback σ).obj M) ≫

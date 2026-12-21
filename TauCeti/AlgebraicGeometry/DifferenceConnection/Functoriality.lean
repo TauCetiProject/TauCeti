@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Relative
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 
 /-!
 # Functoriality and coherence for relative difference connections
@@ -250,8 +249,8 @@ private lemma enlargePullbackIso_hom_eq {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' 
   dsimp only [enlarge, pullback, mk_sheaf]
   simp only [
     FiniteLocallyFreeSheaf.restrictOpenHom_comp, FiniteLocallyFreeSheaf.restrictOpenHom_map,
-    FiniteLocallyFreeSheaf.restrictOpenHom_pullbackOpenHom,
-    FiniteLocallyFreeSheaf.pullbackOpenHom_restrictOpenHom]
+    Scheme.Hom.restrictOpenHom_pullbackOpenHom,
+    Scheme.Hom.pullbackOpenHom_restrictOpenHom]
 
 /-- Divisor enlargement commutes up to canonical natural isomorphism with equivariant pullback. -/
 def enlargePullbackIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
@@ -333,9 +332,9 @@ private lemma pullbackId_hom_eq {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealShea
   dsimp only [pullback, mk_sheaf]
   simp only [
     FiniteLocallyFreeSheaf.restrictOpenHom_comp,
-    FiniteLocallyFreeSheaf.restrictOpenHom_pullbackOpenHom,
+    Scheme.Hom.restrictOpenHom_pullbackOpenHom,
     FiniteLocallyFreeSheaf.pullbackOpenHom_id_base, FiniteLocallyFreeSheaf.restrictOpenHom_map,
-    FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_id_inv_app σ hcomm, Functor.map_comp,
+    σ.pullbackCompIsoOfCommSq_id_inv_app hcomm, Functor.map_comp,
     Category.assoc, ← Functor.map_comp_assoc, Iso.inv_hom_id_app, Functor.id_obj,
     CategoryTheory.Functor.map_id,
     Category.id_comp]
@@ -396,6 +395,7 @@ end PullbackCoherence
 section Composition
 
 open FiniteLocallyFreeSheaf
+open Scheme.Hom
 open Scheme.Opens (ι)
 
 /-- Restricting the two equivariant pullbacks to a smaller open and applying the composition
@@ -424,7 +424,7 @@ private theorem restrictOpenHom_pullbackOpenHom_equivariant_comp {X Y Z : Scheme
   simp only [pullbackOpenHom_comp, pullbackOpenHom_map, restrictOpenHom_comp,
     restrictOpenHom_map, restrictOpenHom_pullbackOpenHom, Category.assoc]
   have hcomparison := congrArg ((FiniteLocallyFreeSheaf.pullback (ι W')).map)
-    (pullbackCompIsoOfCommSq_vert_comp_inv_app sq' sq E)
+    (sq'.pullbackCompIsoOfCommSq_vert_comp_inv_app sq E)
   simp only [Functor.map_comp] at hcomparison
   rw [hcomparison, reassoc_of% (pullbackOpenHom_comp_base p q hp (hle.trans hq) f)]
 
