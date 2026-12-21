@@ -43,7 +43,7 @@ variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
 
 /-- In dimension two the square of every group element preserves each character space of a
 normal subgroup. No cyclicity or semisimplicity is needed here. -/
-theorem map_charEigenspace_comp_subtype_sq (ρ : Representation k G V) (hV : finrank k V = 2)
+theorem map_charEigenspace_comp_subtype_sq_eq_self (ρ : Representation k G V) (hV : finrank k V = 2)
     (χ : N →* kˣ) (g : G) :
     (charEigenspace (ρ.comp N.subtype) χ).map (ρ (g ^ 2)) =
       charEigenspace (ρ.comp N.subtype) χ := by
@@ -83,7 +83,7 @@ theorem IsIrreducible.comp_subtype_of_sup_zpowers_sq [IsAlgClosed k] (hV : finra
   have : Nontrivial E := Submodule.nontrivial_iff_ne_bot.mpr
     (E.ne_bot_iff.mpr ⟨v, hχ, hv0⟩)
   let T : End k E := (ρ (g ^ 2)).restrict
-    (Submodule.map_le_iff_le_comap.mp (ρ.map_charEigenspace_comp_subtype_sq hV χ g).le)
+    (Submodule.map_le_iff_le_comap.mp (ρ.map_charEigenspace_comp_subtype_sq_eq_self hV χ g).le)
   obtain ⟨a, ha⟩ := T.exists_eigenvalue
   obtain ⟨w, hw⟩ := ha.exists_hasEigenvector
   have hle : N ⊔ zpowers (g ^ 2) ≤ ρ.eigenSubgroup (w : V) := by
