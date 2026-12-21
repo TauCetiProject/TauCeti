@@ -18,9 +18,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 /-!
 # Strict normal crossings on the affine line
 
-Over an arbitrary field, the reduced closed subscheme supported at a closed point of the affine
-line is an absolute strict normal crossings divisor. Its local rings are fields, and the affine
-line is regular of dimension one at the closed point.
+Over an arbitrary field `k`, the reduced closed subscheme supported at a closed point of the
+affine line is an absolute strict normal crossings divisor. The origin `V(X) ⊂ 𝔸¹_k` is a
+relative strict normal crossings divisor over `Spec k` (`isRelativeStrictNormalCrossings_origin`).
 -/
 
 public section
