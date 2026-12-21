@@ -266,23 +266,19 @@ theorem range_hatSummandHomologyMap (c : H.EpsilonClass) :
 
 /-- **The homology of the summand complex of `c` is the summand `\widetilde{HF}(H, c)`** of the
 hat homology, by the map induced by the inclusion of the chains supported on `c`
-(`TauCeti.HeegaardRegionSystem.coe_hatSummandHomologyEquiv_apply`): this is
-`LinearMap.homologyEquivRange` for the projection onto these chains, which retracts the
-inclusion. -/
+(`TauCeti.HeegaardRegionSystem.coe_hatSummandHomologyEquiv_apply`), which is injective with that
+image. -/
 noncomputable def hatSummandHomologyEquiv (c : H.EpsilonClass) :
     H.hatSummandHomology χ hd c ≃ₗ[ZMod 2] H.hatHomologySummand hd c :=
-  (LinearMap.homologyEquivRange _ hd (subtype_comp_hatSummandDifferential c)
-    (summandRetraction_comp_hatDifferential (χ := χ) c) (summandRetraction_comp_subtype c)).trans
-    (LinearEquiv.ofEq _ _ ((LinearMap.range_homologyMap_eq_range_homologyMap_comp _ hd
-      (subtype_comp_hatSummandDifferential c) (summandRetraction_comp_hatDifferential (χ := χ) c)
-      (summandRetraction_comp_subtype c)).symm.trans (H.range_hatSummandHomologyMap hd c)))
+  (LinearEquiv.ofInjective _ (H.hatSummandHomologyMap_injective hd c)).trans
+    (LinearEquiv.ofEq _ _ (H.range_hatSummandHomologyMap hd c))
 
 /-- The identification of the homology of the summand complex of `c` with `\widetilde{HF}(H, c)`
 is the map induced by the inclusion of the chains supported on `c`. -/
 @[simp]
 theorem coe_hatSummandHomologyEquiv_apply (c : H.EpsilonClass) (a : H.hatSummandHomology χ hd c) :
     (H.hatSummandHomologyEquiv hd c a : H.hatHomology χ hd) = H.hatSummandHomologyMap χ hd c a :=
-  LinearMap.coe_homologyEquivRange_apply _ _ _ _ _ a
+  (rfl)
 
 /-- **The stable class of the stable object of an `ε`-class** is the stable class of the summand
 `\widetilde{HF}(H, c)` of the hat homology with the number of basepoints. -/
@@ -459,13 +455,13 @@ noncomputable def hatSummandStableHomotopyEquivAddBasepoint (hr₀ : r₀ ∈ Se
 theorem hatSummandStableHomotopyEquivAddBasepoint_sourceFactors
     (hr₀ : r₀ ∈ Set.range H.basepoint) (c : H.EpsilonClass) (b : ℕ) :
     (H.hatSummandStableHomotopyEquivAddBasepoint (χ := χ) hr₀ c b).sourceFactors = 0 :=
-  (rfl)
+  StableHomotopyEquiv.ofLinearEquivProd_sourceFactors _ _
 
 @[simp]
 theorem hatSummandStableHomotopyEquivAddBasepoint_targetFactors
     (hr₀ : r₀ ∈ Set.range H.basepoint) (c : H.EpsilonClass) (b : ℕ) :
     (H.hatSummandStableHomotopyEquivAddBasepoint (χ := χ) hr₀ c b).targetFactors = 1 :=
-  (rfl)
+  StableHomotopyEquiv.ofLinearEquivProd_targetFactors _ _
 
 variable [Fintype Basepoint]
 

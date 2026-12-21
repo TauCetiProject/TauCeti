@@ -345,6 +345,18 @@ theorem ofLinearEquivProd_targetFactors (f : M ≃ₗ[R] N ⊗[R] (R × R))
     (ofLinearEquivProd (b := b) f hf).targetFactors = 1 :=
   (rfl)
 
+/-- The chain homotopy equivalence of `ofLinearEquivProd f` is the isomorphism `M ⊗ W^{⊗ 0} ≅ M`
+followed by `f` and the isomorphism `N ⊗ W ≅ N ⊗ W^{⊗ 1}`, with zero homotopies. -/
+@[simp]
+theorem ofLinearEquivProd_toLinearHomotopyEquiv (f : M ≃ₗ[R] N ⊗[R] (R × R))
+    (hf : f.toLinearMap ∘ₗ d = e.rTensor _ ∘ₗ f.toLinearMap) :
+    (ofLinearEquivProd (b := b) f hf).toLinearHomotopyEquiv =
+      LinearHomotopyEquiv.ofLinearEquiv
+        (((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor M).trans (TensorProduct.rid R M) |>.trans
+          (f.trans ((TauCeti.TensorPower.oneEquiv R (R × R)).symm.lTensor N)))
+        (ofLinearEquivProd (b := b) f hf).toLinearHomotopyEquiv.hom_comm :=
+  (rfl)
+
 variable (d b) in
 /-- **The generating move** `(M ⊗ W, d ⊗ 1)` with `b + 1` points `~ (M, d)` with `b` points, for
 `W = R × R`. -/
@@ -620,12 +632,12 @@ noncomputable def hatStableHomotopyEquivAddBasepoint (hr₀ : r₀ ∈ Set.range
 @[simp]
 theorem hatStableHomotopyEquivAddBasepoint_sourceFactors (hr₀ : r₀ ∈ Set.range H.basepoint)
     (b : ℕ) : (H.hatStableHomotopyEquivAddBasepoint (χ := χ) hr₀ b).sourceFactors = 0 :=
-  (rfl)
+  StableHomotopyEquiv.ofLinearEquivProd_sourceFactors _ _
 
 @[simp]
 theorem hatStableHomotopyEquivAddBasepoint_targetFactors (hr₀ : r₀ ∈ Set.range H.basepoint)
     (b : ℕ) : (H.hatStableHomotopyEquivAddBasepoint (χ := χ) hr₀ b).targetFactors = 1 :=
-  (rfl)
+  StableHomotopyEquiv.ofLinearEquivProd_targetFactors _ _
 
 /-- **The stable object is unchanged by a stabilization of type `b`**: adding a basepoint in a
 region containing a basepoint. -/
