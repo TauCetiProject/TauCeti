@@ -455,6 +455,54 @@ right rigid. -/
 noncomputable instance instRightRigidCategory [RightRigidCategory A] [RightRigidCategory C] :
     RightRigidCategory (F ⊡ G) where
 
+@[simp] theorem π₁_mapRightDualIso :
+    (π₁ F G).mapRightDualIso x (_hFX := inferInstanceAs (HasRightDual x.fst)) =
+      Iso.refl x.fstᘁ := by
+  apply Iso.ext
+  refine ExactPairing.rightHom_ext (X := x.fst) (Y := x.fstᘁ) ?_
+  refine ((π₁ F G).mapRightDualIso_hom_whiskerRight_evaluation x
+    (_hFX := inferInstanceAs (HasRightDual x.fst))).trans ?_
+  -- The projected tensor and unit reduce to the corresponding objects by definition.
+  erw [π₁_μ, π₁_η, Category.id_comp, Category.comp_id, Iso.refl_hom, id_whiskerRight,
+    Category.id_comp]
+  exact evaluation_fst x
+
+@[simp] theorem π₂_mapRightDualIso :
+    (π₂ F G).mapRightDualIso x (_hFX := inferInstanceAs (HasRightDual x.snd)) =
+      Iso.refl x.sndᘁ := by
+  apply Iso.ext
+  refine ExactPairing.rightHom_ext (X := x.snd) (Y := x.sndᘁ) ?_
+  refine ((π₂ F G).mapRightDualIso_hom_whiskerRight_evaluation x
+    (_hFX := inferInstanceAs (HasRightDual x.snd))).trans ?_
+  -- The projected tensor and unit reduce to the corresponding objects by definition.
+  erw [π₂_μ, π₂_η, Category.id_comp, Category.comp_id, Iso.refl_hom, id_whiskerRight,
+    Category.id_comp]
+  exact evaluation_snd x
+
+
+section
+
+variable {X : Type*} [Category* X] [MonoidalCategory X] (K : X ⥤ F ⊡ G)
+  [K.Monoidal] (z : X) [HasRightDual z] [HasRightDual (K.obj z).fst] [HasRightDual (K.obj z).snd]
+
+theorem mapIso_mapRightDualIso_fst :
+    (π₁ F G).mapIso (K.mapRightDualIso z) =
+      (K ⋙ π₁ F G).mapRightDualIso z
+        (_hFX := inferInstanceAs (HasRightDual (K.obj z).fst)) := by
+  refine Eq.trans ?_ (K.mapRightDualIso_comp (π₁ F G) z
+    (hGFX := inferInstanceAs (HasRightDual (K.obj z).fst))).symm
+  erw [π₁_mapRightDualIso (K.obj z), Iso.trans_refl]
+
+theorem mapIso_mapRightDualIso_snd :
+    (π₂ F G).mapIso (K.mapRightDualIso z) =
+      (K ⋙ π₂ F G).mapRightDualIso z
+        (_hFX := inferInstanceAs (HasRightDual (K.obj z).snd)) := by
+  refine Eq.trans ?_ (K.mapRightDualIso_comp (π₂ F G) z
+    (hGFX := inferInstanceAs (HasRightDual (K.obj z).snd))).symm
+  erw [π₂_mapRightDualIso (K.obj z), Iso.trans_refl]
+
+end
+
 end RightRigid
 
 end Monoidal
@@ -558,6 +606,38 @@ private lemma lift_μ_w (x y : X) :
     (Functor.OplaxMonoidal.δ
       ((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩) x y).snd =
         Functor.OplaxMonoidal.δ R x y := (rfl)
+
+theorem liftMonoidal_mapRightDualIso_fst (x : X) [HasRightDual x]
+    [RightRigidCategory A] [RightRigidCategory C] :
+    let := liftMonoidal L R e
+    (π₁ F G).mapIso
+      (((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩).mapRightDualIso x
+        (_hFX := instHasRightDual _)) = L.mapRightDualIso x := by
+  let := liftMonoidal L R e
+  let K := (CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩
+  apply Iso.ext
+  refine ExactPairing.rightHom_ext (X := L.obj x) (Y := (L.obj x)ᘁ) ?_
+  refine Eq.trans ?_ (L.mapRightDualIso_hom_whiskerRight_evaluation x).symm
+  have h := congrArg (fun u ↦ u.fst)
+    (K.mapRightDualIso_hom_whiskerRight_evaluation x (_hFX := instHasRightDual _))
+  simp only [comp_fst, whiskerRight_fst, evaluation_fst] at h
+  exact h
+
+theorem liftMonoidal_mapRightDualIso_snd (x : X) [HasRightDual x]
+    [RightRigidCategory A] [RightRigidCategory C] :
+    let := liftMonoidal L R e
+    (π₂ F G).mapIso
+      (((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩).mapRightDualIso x
+        (_hFX := instHasRightDual _)) = R.mapRightDualIso x := by
+  let := liftMonoidal L R e
+  let K := (CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩
+  apply Iso.ext
+  refine ExactPairing.rightHom_ext (X := R.obj x) (Y := (R.obj x)ᘁ) ?_
+  refine Eq.trans ?_ (R.mapRightDualIso_hom_whiskerRight_evaluation x).symm
+  have h := congrArg (fun u ↦ u.snd)
+    (K.mapRightDualIso_hom_whiskerRight_evaluation x (_hFX := instHasRightDual _))
+  simp only [comp_snd, whiskerRight_snd, evaluation_snd] at h
+  exact h
 
 end Lift
 

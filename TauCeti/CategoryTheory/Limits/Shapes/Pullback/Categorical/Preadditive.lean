@@ -137,6 +137,8 @@ theorem map_inr_binaryBicone_pt_iso_hom :
 private noncomputable def binaryBiconeIsLimit : IsLimit (binaryBicone x y).toCone :=
   BinaryFan.isLimitMk
     (fun s ↦ ⟨biprod.lift s.fst.fst s.snd.fst, biprod.lift s.fst.snd s.snd.snd, by
+      -- Expose the mapped projections of the chosen bicone. The pullback points reduce
+      -- to biproducts only at default transparency, so reassociate with erw before simp.
       apply BinaryFan.IsLimit.hom_ext
         (isBinaryBilimitOfPreserves G (BinaryBiproduct.isBilimit x.snd y.snd)).isLimit
       · change (F.map (biprod.lift s.fst.fst s.snd.fst) ≫ (binaryBicone x y).pt.iso.hom) ≫
@@ -162,6 +164,8 @@ private noncomputable def binaryBiconeIsLimit : IsLimit (binaryBicone x y).toCon
 private noncomputable def binaryBiconeIsColimit : IsColimit (binaryBicone x y).toCocone :=
   BinaryCofan.isColimitMk
     (fun s ↦ ⟨biprod.desc s.inl.fst s.inr.fst, biprod.desc s.inl.snd s.inr.snd, by
+      -- As above, the injections have codomain the underlying biproduct only after
+      -- unfolding the point of the bicone. Reassociate just the right side at that type.
       apply BinaryCofan.IsColimit.hom_ext
         (isBinaryBilimitOfPreserves F (BinaryBiproduct.isBilimit x.fst y.fst)).isColimit
       · change F.map biprod.inl ≫ F.map (biprod.desc s.inl.fst s.inr.fst) ≫ s.pt.iso.hom =

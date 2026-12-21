@@ -103,7 +103,7 @@ instance baseChangeComparison_isMonoidal (hsq : f'.comp i = j.comp f) :
       baseChangeComparison_hom_app, comparison_eq_iso, tensorObj_fst, tensorObj_iso, Iso.trans_hom,
       Iso.symm_hom, Functor.Monoidal.μIso_inv, Functor.Monoidal.μIso_hom, tensorIso_hom]
     -- Reduce both projections so the tensor comparison has source objects x.fst and y.fst.
-    simp only [π₁, π₂, Functor.id_obj] at *
+    dsimp only [π₁, π₂, Functor.id_obj] at h ⊢
     rw [Category.assoc, reassoc_of% h, ← CategoryTheory.Functor.map_comp,
       Functor.Monoidal.μ_δ_assoc]
     -- Naturality uses the underlying target objects of the two comparison arrows.
@@ -190,40 +190,32 @@ noncomputable instance baseChangeMonoidal (hsq : f'.comp i = j.comp f) :
     (x : ScalarExtensionModel f hf) :
     ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x).hom.fst =
       ((extendScalarsFiniteProjective i hi).mapRightDualIso x.fst).hom := by
-  let F := extendScalarsFiniteProjective i hi
-  refine ExactPairing.rightHom_ext (X := F.obj x.fst) (Y := (F.obj x.fst)ᘁ) ?_
-  refine Eq.trans ?_ (F.mapRightDualIso_hom_whiskerRight_evaluation x.fst).symm
-  have h := congrArg (fun u ↦ u.fst)
-    (Functor.mapRightDualIso_hom_whiskerRight_evaluation
-      (F := baseChange (hf' := hf') (hi := hi) (hj := hj) hsq) x)
-  simp only [comp_fst, whiskerRight_fst, evaluation_fst, baseChange_μ_fst,
-    baseChange_map_fst, baseChange_η_fst] at h
-  exact h
+  have he := liftMonoidal_mapRightDualIso_fst _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x
+  erw [Functor.mapRightDualIso_comp, π₁_mapRightDualIso, Functor.mapIso_refl,
+    Iso.refl_trans] at he
+  exact congrArg Iso.hom he
 
 /-- The second component of the forward dual comparison is scalar extension’s dual map. -/
 @[simp] theorem baseChange_mapRightDualIso_hom_snd (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :
     ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x).hom.snd =
       ((extendScalarsFiniteProjective j hj).mapRightDualIso x.snd).hom := by
-  let F := extendScalarsFiniteProjective j hj
-  refine ExactPairing.rightHom_ext (X := F.obj x.snd) (Y := (F.obj x.snd)ᘁ) ?_
-  refine Eq.trans ?_ (F.mapRightDualIso_hom_whiskerRight_evaluation x.snd).symm
-  have h := congrArg (fun u ↦ u.snd)
-    (Functor.mapRightDualIso_hom_whiskerRight_evaluation
-      (F := baseChange (hf' := hf') (hi := hi) (hj := hj) hsq) x)
-  simp only [comp_snd, whiskerRight_snd, evaluation_snd, baseChange_μ_snd,
-    baseChange_map_snd, baseChange_η_snd] at h
-  exact h
+  have he := liftMonoidal_mapRightDualIso_snd _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x
+  erw [Functor.mapRightDualIso_comp, π₂_mapRightDualIso, Functor.mapIso_refl,
+    Iso.refl_trans] at he
+  exact congrArg Iso.hom he
 
 /-- The first component of the inverse dual comparison is scalar extension’s dual map. -/
 @[simp] theorem baseChange_mapRightDualIso_inv_fst (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :
     ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x).inv.fst =
       ((extendScalarsFiniteProjective i hi).mapRightDualIso x.fst).inv := by
-  let B := baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
-  have he : (π₁ _ _).mapIso (B.mapRightDualIso x) =
-      (extendScalarsFiniteProjective i hi).mapRightDualIso x.fst :=
-    Iso.ext (baseChange_mapRightDualIso_hom_fst (hf' := hf') (hi := hi) (hj := hj) hsq x)
+  have he := liftMonoidal_mapRightDualIso_fst _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x
+  erw [Functor.mapRightDualIso_comp, π₁_mapRightDualIso, Functor.mapIso_refl,
+    Iso.refl_trans] at he
   exact congrArg Iso.inv he
 
 -- The endpoints of the comparison depend on the functor, so transport both at once.
@@ -256,10 +248,10 @@ theorem baseChange_mapBiprod_π₁ (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :
     ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).mapRightDualIso x).inv.snd =
       ((extendScalarsFiniteProjective j hj).mapRightDualIso x.snd).inv := by
-  let B := baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
-  have he : (π₂ _ _).mapIso (B.mapRightDualIso x) =
-      (extendScalarsFiniteProjective j hj).mapRightDualIso x.snd :=
-    Iso.ext (baseChange_mapRightDualIso_hom_snd (hf' := hf') (hi := hi) (hj := hj) hsq x)
+  have he := liftMonoidal_mapRightDualIso_snd _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x
+  erw [Functor.mapRightDualIso_comp, π₂_mapRightDualIso, Functor.mapIso_refl,
+    Iso.refl_trans] at he
   exact congrArg Iso.inv he
 
 /-- The projection π₂ carries the biproduct comparison to scalar extension. -/
