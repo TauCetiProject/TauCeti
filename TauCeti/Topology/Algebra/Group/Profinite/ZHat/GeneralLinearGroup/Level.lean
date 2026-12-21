@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.PNat.Find
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.GeneralLinearGroup.Basic
 
 /-!
@@ -148,7 +149,7 @@ theorem congruenceSubgroup_le_iff_level_dvd (N : ℕ+) :
     (congruenceSubgroup_le_congruenceSubgroup ι (PNat.dvd_iff.mp h) hg)⟩
   -- `H` contains `Γ(level H) ⊔ Γ(N) = Γ(gcd (level H) N)`, so by minimality the level is this gcd.
   have hgcd : (congruenceSubgroup.{u} ι ((level H).gcd N)).toSubgroup ≤ H.toSubgroup := by
-    rw [← congruenceSubgroup_sup_congruenceSubgroup]
+    rw [← congruenceSubgroup_sup_congruenceSubgroup, OpenNormalSubgroup.toSubgroup_sup]
     exact sup_le (congruenceSubgroup_level_le H) h
   have heq : (level H).gcd N = level H :=
     le_antisymm (PNat.le_of_dvd (PNat.gcd_dvd_left _ _)) (level_le_of_congruenceSubgroup_le hgcd)
@@ -175,7 +176,7 @@ theorem level_inf (H K : OpenSubgroup (GL ι (Additive zHat.{u}))) :
     level (H ⊓ K) = (level H).lcm (level K) := by
   refine PNat.eq <| Nat.dvd_antisymm ?_ ?_
   · rw [← PNat.dvd_iff, ← congruenceSubgroup_le_iff_level_dvd, OpenSubgroup.toSubgroup_inf,
-      ← congruenceSubgroup_inf_congruenceSubgroup]
+      ← congruenceSubgroup_inf_congruenceSubgroup, OpenNormalSubgroup.toSubgroup_inf]
     exact inf_le_inf (congruenceSubgroup_level_le H) (congruenceSubgroup_level_le K)
   · rw [PNat.lcm_coe]
     exact Nat.lcm_dvd (PNat.dvd_iff.mp (level_dvd_level_of_le inf_le_left))
@@ -195,20 +196,20 @@ theorem level_top : level (⊤ : OpenSubgroup (GL ι (Additive zHat.{u}))) = 1 :
 
 /-- **The level is invariant under conjugation:** the preimage of `H` under conjugation by `g`,
 that is `g⁻¹ H g`, has the same level as `H`. -/
+@[simp]
 theorem level_comap_conj (H : OpenSubgroup (GL ι (Additive zHat.{u})))
     (g : GL ι (Additive zHat.{u})) :
-    level (H.comap (MulAut.conj g).toMonoidHom (IsTopologicalGroup.continuous_conj g)) =
-      level H := by
+    level (H.comap (MulAut.conj g : GL ι (Additive zHat.{u}) →* GL ι (Additive zHat.{u}))
+      (IsTopologicalGroup.continuous_conj g)) = level H := by
   -- `H` and `g⁻¹ H g` contain the same principal congruence subgroups, since these are normal.
   refine level_eq_of_forall_congruenceSubgroup_le_iff fun N ↦ ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
   · -- `x = g (g⁻¹ x g) g⁻¹` with `g⁻¹ x g ∈ Γ(N)`.
     have hx' := OpenSubgroup.mem_comap.mp (OpenSubgroup.mem_toSubgroup.mp
       (h ((congruenceSubgroup ι N).isNormal'.conj_mem x hx g⁻¹)))
-    rw [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv, mul_assoc, mul_assoc,
-      mul_inv_cancel, mul_one, mul_inv_cancel_left] at hx'
-    exact OpenSubgroup.mem_toSubgroup.mpr hx'
+    rw [MonoidHom.coe_ofClass, MulAut.conj_apply] at hx'
+    exact OpenSubgroup.mem_toSubgroup.mpr (by simpa [mul_assoc] using hx')
   · refine OpenSubgroup.mem_toSubgroup.mpr (OpenSubgroup.mem_comap.mpr ?_)
-    rw [MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+    rw [MonoidHom.coe_ofClass, MulAut.conj_apply]
     exact OpenSubgroup.mem_toSubgroup.mp (h ((congruenceSubgroup ι N).isNormal'.conj_mem x hx g))
 
 /-! ### Comparison with a finite level -/

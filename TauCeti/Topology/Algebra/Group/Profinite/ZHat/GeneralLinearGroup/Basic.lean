@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Units
 import TauCeti.Data.ZMod.Divisibility
+import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Multiples
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
@@ -333,11 +334,14 @@ theorem exists_generalLinearGroupMap_toZMod_eq_and_eq {m n : ℕ+}
     exact congrArg A.map (funext (cast_toZMod hl))
   -- `A` is invertible modulo `m n`, by `ZMod.isUnit_iff_isUnit_castHom_and_isUnit_castHom` on its
   -- determinant, and reduction modulo `m n` is surjective.
+  -- The determinant modulo `m n`, reduced modulo a divisor `l`, is the determinant modulo `l`.
+  have hdet {l : ℕ+} (hl : (l : ℕ) ∣ (m * n : ℕ+)) :
+      IsUnit (ZMod.castHom hl (ZMod l) (A.map (toZMod (m * n))).det) ↔
+        IsUnit (A.map (toZMod l)) := by
+    rw [RingHom.map_det, RingHom.mapMatrix_apply, hcast hl, ← Matrix.isUnit_iff_isUnit_det]
   have hunit : IsUnit (A.map (toZMod (m * n))) := by
     rw [Matrix.isUnit_iff_isUnit_det, ZMod.isUnit_iff_isUnit_castHom_and_isUnit_castHom hmk hnk
-      (by rw [PNat.mul_coe]), RingHom.map_det, RingHom.map_det, RingHom.mapMatrix_apply,
-      RingHom.mapMatrix_apply, hcast, hcast, ← Matrix.isUnit_iff_isUnit_det,
-      ← Matrix.isUnit_iff_isUnit_det]
+      (by rw [PNat.mul_coe]), hdet hmk, hdet hnk]
     exact ⟨hm, hn⟩
   obtain ⟨g, hg⟩ := generalLinearGroupMap_toZMod_surjective.{u} ι (m * n) hunit.unit
   -- Both reductions of `g` factor through its reduction modulo `m n`, which is `A` modulo `m n`.
@@ -351,7 +355,7 @@ theorem exists_generalLinearGroupMap_toZMod_eq_and_eq {m n : ℕ+}
 
 variable {ι} in
 /-- **An element of `Γ(gcd m n)` agrees modulo `n` with an element of `Γ(m)`.** -/
-theorem exists_mem_congruenceSubgroup_generalLinearGroupMap_toZMod_eq {m n : ℕ+}
+private theorem exists_mem_congruenceSubgroup_generalLinearGroupMap_toZMod_eq {m n : ℕ+}
     {g : GL ι (Additive zHat.{u})} (hg : g ∈ congruenceSubgroup ι (m.gcd n)) :
     ∃ a ∈ congruenceSubgroup.{u} ι m,
       GeneralLinearGroup.map (toZMod n) a = GeneralLinearGroup.map (toZMod n) g := by
@@ -401,13 +405,15 @@ product of one that is the identity modulo `m` and one that is the identity modu
 theorem congruenceSubgroup_sup_congruenceSubgroup (m n : ℕ+) :
     congruenceSubgroup.{u} ι m ⊔ congruenceSubgroup ι n = congruenceSubgroup ι (m.gcd n) := by
   refine le_antisymm (sup_le (congruenceSubgroup_le_congruenceSubgroup ι ?_)
-    (congruenceSubgroup_le_congruenceSubgroup ι ?_)) fun g hg ↦ ?_
+    (congruenceSubgroup_le_congruenceSubgroup ι ?_)) ?_
   · rw [PNat.gcd_coe]; exact Nat.gcd_dvd_left _ _
   · rw [PNat.gcd_coe]; exact Nat.gcd_dvd_right _ _
+  -- Membership in the supremum of open normal subgroups is membership in the subgroup supremum.
+  rw [← OpenNormalSubgroup.toSubgroup_le, OpenNormalSubgroup.toSubgroup_sup]
+  intro g hg
   obtain ⟨a, ha, han⟩ := exists_mem_congruenceSubgroup_generalLinearGroupMap_toZMod_eq hg
   have hag : a⁻¹ * g ∈ congruenceSubgroup ι n := by
     rw [mem_congruenceSubgroup, map_mul, map_inv, han, inv_mul_cancel]
-  -- Membership in the supremum of open normal subgroups is membership in the subgroup supremum.
   have hsup := Subgroup.mul_mem_sup (S := (congruenceSubgroup ι m).toSubgroup) ha hag
   rw [mul_inv_cancel_left] at hsup
   exact hsup
