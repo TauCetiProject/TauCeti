@@ -51,9 +51,6 @@ without finite-dimensionality, completeness, or smoothness of the atlas. Consequ
 
 * `TauCeti.mem_criticalPoints_of_mem_interior_setOf_le`: an interior point of the manifold in the
   interior of the sublevel through it is critical.
-* `TauCeti.IsRegularPoint.not_isLocalExtr`, `TauCeti.IsRegularPoint.not_isLocalMax` and
-  `TauCeti.IsRegularPoint.not_isLocalMin`: an interior regular point of a scalar function is not a
-  local extremum, maximum or minimum.
 * `TauCeti.IsRegularValue.interior_setOfPred_le`, `TauCeti.IsRegularValue.closure_setOfPred_lt`,
   `TauCeti.IsRegularValue.closure_setOfPred_gt` and
   `TauCeti.IsRegularValue.frontier_setOfPred_le`: the interior, closure and frontier of the
@@ -88,21 +85,6 @@ through it is a critical point of `f`: it is a local maximum. -/
 theorem mem_criticalPoints_of_mem_interior_setOf_le {f : M → ℝ} {x : M}
     (hx : x ∈ interior {y | f y ≤ f x}) (hxI : I.IsInteriorPoint x) : x ∈ criticalPoints I f :=
   IsLocalMax.mem_criticalPoints (mem_interior_iff_mem_nhds.1 hx) hxI
-
-/-- An interior regular point of `f : M → ℝ` is not a local extremum of `f`. -/
-theorem IsRegularPoint.not_isLocalExtr {f : M → ℝ} {x : M} (hx : IsRegularPoint I 𝓘(ℝ) f x)
-    (hxI : I.IsInteriorPoint x) : ¬ IsLocalExtr f x :=
-  fun hex ↦ isRegularPoint_iff_notMem_criticalPoints.1 hx (hex.mem_criticalPoints hxI)
-
-/-- An interior regular point of `f : M → ℝ` is not a local maximum of `f`. -/
-theorem IsRegularPoint.not_isLocalMax {f : M → ℝ} {x : M} (hx : IsRegularPoint I 𝓘(ℝ) f x)
-    (hxI : I.IsInteriorPoint x) : ¬ IsLocalMax f x :=
-  fun hmax ↦ hx.not_isLocalExtr hxI (.inr hmax)
-
-/-- An interior regular point of `f : M → ℝ` is not a local minimum of `f`. -/
-theorem IsRegularPoint.not_isLocalMin {f : M → ℝ} {x : M} (hx : IsRegularPoint I 𝓘(ℝ) f x)
-    (hxI : I.IsInteriorPoint x) : ¬ IsLocalMin f x :=
-  fun hmin ↦ hx.not_isLocalExtr hxI (.inl hmin)
 
 section Topology
 
@@ -176,12 +158,11 @@ private theorem exists_isOpen_isPathConnected_inter_setOfPred_le_and_lt {x : M}
   have hfe : (f ∘ e.symm) (e x) = f x := congrArg f hexx
   have himage : ∀ {P : ℝ → Prop},
       e.symm '' (V ∩ {z | P ((f ∘ e.symm) z)}) = U ∩ {y | P (f y)} := fun {P} ↦ by
-    ext y
-    refine ⟨?_, fun ⟨⟨hys, hyV⟩, hyP⟩ ↦ ⟨e y, ⟨hyV, ?_⟩, e.left_inv hys⟩⟩
-    · rintro ⟨z, ⟨hzV, hzP⟩, rfl⟩
-      have hzt : z ∈ e.target := (hVW hzV).1
-      exact ⟨⟨e.map_target hzt, by simpa only [mem_preimage, e.right_inv hzt] using hzV⟩, hzP⟩
-    · simpa only [mem_ofPred_eq, Function.comp_apply, e.left_inv hys] using hyP
+    have hV : V ∩ {z | P ((f ∘ e.symm) z)} = e.target ∩ (V ∩ e.symm ⁻¹' {y | P (f y)}) := by
+      rw [← inter_assoc, inter_eq_right.2 (hVW.trans inter_subset_left)]
+      rfl
+    rw [hV, e.symm_image_target_inter_eq', preimage_inter, inter_left_comm,
+      e.source_inter_preimage_inv_preimage, inter_left_comm, ← inter_assoc]
   refine ⟨U, hUopen, ⟨mem_extChartAt_source x, hpV⟩, fun y ⟨hys, hyV⟩ ↦ ?_, ?_, ?_⟩
   · simpa only [mem_preimage, e.left_inv hys] using (hVW hyV).2
   · rw [← himage (P := (· ≤ f x))]
