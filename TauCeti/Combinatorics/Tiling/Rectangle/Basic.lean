@@ -18,9 +18,8 @@ classes of sides linked by chains of such meetings.
 
 By `TauCeti.RectTiling.existsUnique_apply_segment_eq`, any function on sides that agrees
 on meeting sides descends uniquely to segments. Meeting sides have equal heights, so
-each segment has a well-defined level.
-`TauCeti.RectTiling.level_topOf_sub_level_bottomOf` shows that the difference between
-the levels of a tile's top and bottom segments is its positive height.
+each segment has a well-defined level. A tile's top and bottom segments are distinct
+because their levels differ by the tile's positive height.
 
 ## References
 
@@ -111,7 +110,7 @@ theorem segment_eq_segment_iff {σ τ : Bool × ι} :
     D.segment σ = D.segment τ ↔ Relation.EqvGen D.SidesMeet σ τ := Quot.eq
 
 /-- Meeting horizontal sides lie on the same segment. -/
-theorem segment_eq_of_sidesMeet {σ τ : Bool × ι} (h : D.SidesMeet σ τ) :
+@[grind →] theorem segment_eq_of_sidesMeet {σ τ : Bool × ι} (h : D.SidesMeet σ τ) :
     D.segment σ = D.segment τ := Quot.sound h
 
 /-- A function on horizontal sides that agrees on meeting sides descends uniquely to segments. -/
@@ -148,16 +147,15 @@ def level : D.SmithVertex → ℝ := Quot.lift D.sideHeight fun _ _ h => h.1
 @[simp] theorem level_bottomOf (i : ι) : D.level (D.bottomOf i) = D.y i := by
   rw [← segment_false, level_segment, sideHeight_false]
 
-/-- The drop in level across a tile is its height. -/
-theorem level_topOf_sub_level_bottomOf (i : ι) :
-    D.level (D.topOf i) - D.level (D.bottomOf i) = D.b i := by
-  rw [level_topOf, level_bottomOf, add_sub_cancel_left]
-
 /-- No tile joins a segment to itself. -/
 @[simp] theorem topOf_ne_bottomOf (i : ι) : D.topOf i ≠ D.bottomOf i := by
   apply ne_of_apply_ne D.level
-  rw [← sub_ne_zero, level_topOf_sub_level_bottomOf]
+  rw [← sub_ne_zero, level_topOf, level_bottomOf, add_sub_cancel_left]
   exact (D.b_pos i).ne'
+
+/-- A tile's bottom segment is distinct from its top segment. -/
+@[simp] theorem bottomOf_ne_topOf (i : ι) : D.bottomOf i ≠ D.topOf i :=
+  (D.topOf_ne_bottomOf i).symm
 
 /-- A finite tiling has finitely many segments. -/
 instance [Finite ι] : Finite D.SmithVertex := Quot.finite _

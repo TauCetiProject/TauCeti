@@ -98,13 +98,19 @@ theorem div_le_smithNetwork_cond (i : ι) :
   rw [downwardCond_def]
   exact Finset.single_le_sum (fun j _ => (D.aspectRatio_pos j).le) (by simp)
 
-/-- Every tile gives an edge of the Smith network. -/
-theorem smithNetwork_adj_topOf_bottomOf (i : ι) :
+/-- Every tile gives an edge of the Smith network. Both orientations take priority
+over `ElectricalNetwork.graph_adj` so that `simp` settles adjacency before expanding it. -/
+@[simp high] theorem smithNetwork_adj_topOf_bottomOf (i : ι) :
     D.smithNetwork.graph.Adj (D.topOf i) (D.bottomOf i) := by
   refine D.smithNetwork.graph_adj.mpr ⟨D.topOf_ne_bottomOf i, ?_⟩
   refine lt_of_lt_of_le ?_ (D.div_le_smithNetwork_cond i)
   rw [← aspectRatio_apply]
   exact D.aspectRatio_pos i
+
+/-- A tile's bottom segment is adjacent to its top segment. -/
+@[simp high] theorem smithNetwork_adj_bottomOf_topOf (i : ι) :
+    D.smithNetwork.graph.Adj (D.bottomOf i) (D.topOf i) :=
+  (D.smithNetwork_adj_topOf_bottomOf i).symm
 
 end RectTiling
 
