@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.NormalForm.Abstract
 public import TauCeti.Analysis.Calculus.NormalForm.LyapunovSchmidt
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Topology.Algebra.Module.Complement
 
 /-!
 # The normal form theorem on Banach spaces
@@ -60,8 +61,9 @@ chart fixed and do not give a singular part vanishing on the coimage [DR, Remark
 ## Main results
 
 * `HasStrictFDerivAt.normalFormTargetChart_symm_apply`: the explicit inverse of the target chart.
-* `HasStrictFDerivAt.hasStrictFDerivAt_normalFormTargetChart`: the strict derivative of the target
-  chart at `f a` is the identity.
+* `HasStrictFDerivAt.hasStrictFDerivAt_normalFormTargetChart`,
+  `HasStrictFDerivAt.hasStrictFDerivAt_normalFormTargetChart_symm`: the strict derivatives of the
+  target chart at `f a` and of its inverse at `0` are the identity.
 * `HasStrictFDerivAt.normalFormTargetChart_apply_lyapunovSchmidtChart_symm`: in the two charts,
   `f` reads `y ↦ T y + s y`.
 * `HasStrictFDerivAt.exists_normalForm`: the normal form theorem for a map with a strict
@@ -149,6 +151,8 @@ theorem continuousOn_shear {g : E → F} {V : Set E} (hg : ContinuousOn g V) :
 preimage of `V` under the generalized inverse. -/
 theorem continuousOn_shear_symm {g : E → F} {V : Set E} (hg : ContinuousOn g V) :
     ContinuousOn (hT.shear hC hQ g).symm (hT.generalizedInverse hC hQ ⁻¹' V) := by
+  -- `w + p` is written as `w - (0 - p)`, so that `ContinuousSub F` suffices without
+  -- `ContinuousAdd F`.
   refine (continuousOn_id.sub (continuousOn_const (c := (0 : F)).sub
     ((Q.projectionL T.range hQ).continuous.comp_continuousOn (hg.comp
       (hT.generalizedInverse hC hQ).continuous.continuousOn (mapsTo_preimage _ _))))).congr
@@ -197,6 +201,17 @@ theorem hasStrictFDerivAt_shear {G : E →L[𝕜] F} {w : F}
     (.of_forall fun w ↦ ?_)
   simp only [shear_apply, Pi.sub_apply, id_eq]
 
+/-- If `g` has strict derivative `G` at the image of `w` under the generalized inverse `S`, the
+inverse of the shear along `Q` of `g` has strict derivative `1 + pr_Q ∘ G ∘ S` at `w`. -/
+theorem hasStrictFDerivAt_shear_symm {G : E →L[𝕜] F} {w : F}
+    (hg : HasStrictFDerivAt g G (hT.generalizedInverse hC hQ w)) :
+    HasStrictFDerivAt (hT.shear hC hQ g).symm
+      (.id 𝕜 F + Q.projectionL T.range hQ ∘L G ∘L hT.generalizedInverse hC hQ) w := by
+  refine ((hasStrictFDerivAt_id w).add ((Q.projectionL T.range hQ).hasStrictFDerivAt.comp w
+    (hg.comp w (hT.generalizedInverse hC hQ).hasStrictFDerivAt))).congr_of_eventuallyEq
+    (.of_forall fun w ↦ ?_)
+  simp only [shear_symm_apply, Pi.add_apply, id_eq]
+
 end Normed
 
 end ContinuousLinearMap.HasGeneralizedInverse
@@ -223,6 +238,12 @@ private theorem continuousOn_sub_lyapunovSchmidtChart_symm (hfU : ContinuousOn f
         (hf.lyapunovSchmidtChart hT hC hQ).symm ⁻¹' U) :=
   (hfU.comp ((hf.lyapunovSchmidtChart hT hC hQ).continuousOn_symm.mono inter_subset_left)
     fun _ hy ↦ hy.2).sub continuousOn_const
+
+/-- `y ↦ f (φ.symm y) - f a` has strict derivative `T` at `0`, where `φ` is the Lyapunov–Schmidt
+chart. -/
+private theorem hasStrictFDerivAt_sub_lyapunovSchmidtChart_symm :
+    HasStrictFDerivAt (fun y ↦ f ((hf.lyapunovSchmidtChart hT hC hQ).symm y) - f a) T 0 :=
+  (hasStrictFDerivAt_comp_lyapunovSchmidtChart_symm hf hT hC hQ).sub_const (f a)
 
 variable (hU : IsOpen U) (hfU : ContinuousOn f U)
 
@@ -327,15 +348,41 @@ theorem hasStrictFDerivAt_normalFormTargetChart :
   have hg : HasStrictFDerivAt (fun y ↦ f ((hf.lyapunovSchmidtChart hT hC hQ).symm y) - f a) T
       (hT.generalizedInverse hC hQ (f a - f a)) := by
     rw [sub_self, map_zero]
-    exact (hasStrictFDerivAt_comp_lyapunovSchmidtChart_symm hf hT hC hQ).sub_const (f a)
-  have hQT : Q.projectionL T.range hQ ∘L T = 0 := ext fun x ↦
-    Submodule.projectionL_apply_eq_zero_of_mem_right hQ (LinearMap.mem_range_self _ x)
+    exact hasStrictFDerivAt_sub_lyapunovSchmidtChart_symm hf hT hC hQ
   have hsub : HasStrictFDerivAt (fun z : F ↦ z - f a) (.id 𝕜 F) (f a) :=
     (hasStrictFDerivAt_id _).sub_const _
   have h := HasStrictFDerivAt.comp (f := fun z : F ↦ z - f a) (f a)
     (hasStrictFDerivAt_shear hT hC hQ hg) hsub
-  rwa [← ContinuousLinearMap.comp_assoc, hQT, ContinuousLinearMap.zero_comp, sub_zero,
-    ContinuousLinearMap.comp_id] at h
+  rwa [← ContinuousLinearMap.comp_assoc, T.projectionL_range_comp hQ,
+    ContinuousLinearMap.zero_comp, sub_zero, ContinuousLinearMap.comp_id] at h
+
+/-- The target of the target chart of the normal form contains `0` when `a ∈ U`. -/
+theorem zero_mem_normalFormTargetChart_target (ha : a ∈ U) :
+    0 ∈ (hf.normalFormTargetChart hT hC hQ hU hfU).target := by
+  rw [normalFormTargetChart_target, mem_preimage, map_zero]
+  refine ⟨zero_mem_lyapunovSchmidtChart_target hf hT hC hQ, ?_⟩
+  rwa [mem_preimage, lyapunovSchmidtChart_symm_zero]
+
+/-- The inverse of the target chart of the normal form sends `0` to `f a`. -/
+@[simp]
+theorem normalFormTargetChart_symm_zero :
+    (hf.normalFormTargetChart hT hC hQ hU hfU).symm 0 = f a := by
+  rw [normalFormTargetChart_symm_apply, map_zero, lyapunovSchmidtChart_symm_zero, sub_self,
+    map_zero, add_zero, add_zero]
+
+/-- The strict derivative of the inverse of the target chart of the normal form at `0` is the
+identity. -/
+theorem hasStrictFDerivAt_normalFormTargetChart_symm :
+    HasStrictFDerivAt (hf.normalFormTargetChart hT hC hQ hU hfU).symm (.id 𝕜 F) 0 := by
+  have hg : HasStrictFDerivAt (fun y ↦ f ((hf.lyapunovSchmidtChart hT hC hQ).symm y) - f a) T
+      (hT.generalizedInverse hC hQ 0) := by
+    rw [map_zero]
+    exact hasStrictFDerivAt_sub_lyapunovSchmidtChart_symm hf hT hC hQ
+  have h := (hasStrictFDerivAt_shear_symm hT hC hQ hg).const_add (f a)
+  rw [← ContinuousLinearMap.comp_assoc, T.projectionL_range_comp hQ,
+    ContinuousLinearMap.zero_comp, add_zero] at h
+  rw [coe_normalFormTargetChart_symm]
+  exact h
 
 /-- The target chart of the normal form is `C^n` on its source if `f` is `C^n` on `U`. -/
 theorem contDiffOn_normalFormTargetChart {n : WithTop ℕ∞} (hcont : ContDiffOn 𝕜 n f U) :
@@ -401,9 +448,7 @@ theorem hasStrictFDerivAt_normalFormSingular :
     rwa [map_zero]
   have h := (Q.projectionL T.range hQ).hasStrictFDerivAt.comp 0
     (hg.sub (hgC.comp 0 (C.projectionL T.ker hC.symm).hasStrictFDerivAt))
-  have hQT : Q.projectionL T.range hQ ∘L T = 0 := ext fun x ↦
-    Submodule.projectionL_apply_eq_zero_of_mem_right hQ (LinearMap.mem_range_self _ x)
-  rw [ContinuousLinearMap.comp_sub, ← ContinuousLinearMap.comp_assoc, hQT,
+  rw [ContinuousLinearMap.comp_sub, ← ContinuousLinearMap.comp_assoc, T.projectionL_range_comp hQ,
     ContinuousLinearMap.zero_comp, sub_zero] at h
   refine h.congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
   simp only [normalFormSingular_apply, Pi.sub_apply, Function.comp_apply]
@@ -471,7 +516,7 @@ the map `y ↦ T y + s y` with coimage `C`, cokernel `Q` and singular part `s`
 (`HasStrictFDerivAt.normalFormSingular`). Its source consists of the points `y` such that `y` and
 its projection `pr_C y` onto `C` lie in the target of the Lyapunov–Schmidt chart `φ` and are sent
 into `U` by `φ.symm`. On its source it is `f` read in the Lyapunov–Schmidt chart and the target
-chart (`HasStrictFDerivAt.eqOn_normalFormTargetChart_comp_abstractNormalForm`). -/
+chart (`HasStrictFDerivAt.eqOn_normalFormTargetChart_comp_comp_lyapunovSchmidtChart_symm`). -/
 def abstractNormalForm : TauCeti.AbstractNormalForm 𝕜 E F n where
   linear := T
   coimage := C
@@ -547,7 +592,7 @@ theorem abstractNormalForm_apply_of_mem {y : E}
 /-- **The normal form theorem in the explicit charts.** On the source of the abstract normal form,
 `f` read in the Lyapunov–Schmidt chart `φ` and the target chart `ρ` is the abstract normal form:
 `ρ (f (φ.symm y)) = T y + s y`. -/
-theorem eqOn_normalFormTargetChart_comp_abstractNormalForm :
+theorem eqOn_normalFormTargetChart_comp_comp_lyapunovSchmidtChart_symm :
     EqOn (hf.normalFormTargetChart hT hC hQ hU hcont.continuousOn ∘ f ∘
         (hf.lyapunovSchmidtChart hT hC hQ).symm)
       (hf.abstractNormalForm hT hC hQ hU ha hcont)
@@ -573,14 +618,10 @@ private theorem exists_restr_lyapunovSchmidtChart {n : WithTop ℕ∞} (hU : IsO
   set A := hf.abstractNormalForm hT hC hQ hU ha hcont with hA
   set κ := (φ.symm.restrOpen A.source A.isOpen_source).symm
   have hκsource : κ.source = φ.source ∩ φ ⁻¹' A.source := by
-    simp only [OpenPartialHomeomorph.symm_toPartialEquiv,
-      OpenPartialHomeomorph.restrOpen_toPartialEquiv, PartialEquiv.symm_source,
-      PartialEquiv.restr_target, PartialEquiv.symm_target, PartialEquiv.symm_symm,
-      PartialHomeomorph.toFun_eq_coe, OpenPartialHomeomorph.coe_toPartialHomeomorph, κ]
+    simp only [κ, mfld_simps]
   have hκtarget : κ.target = φ.target ∩ A.source := by
-    simp only [OpenPartialHomeomorph.symm_toPartialEquiv,
-      OpenPartialHomeomorph.restrOpen_toPartialEquiv, PartialEquiv.symm_target,
-      PartialEquiv.restr_source, PartialEquiv.symm_source, κ]
+    rw [OpenPartialHomeomorph.symm_target, OpenPartialHomeomorph.restrOpen_source,
+      OpenPartialHomeomorph.symm_source]
   have hκcoe : ⇑κ = φ := by
     simp only [OpenPartialHomeomorph.coe_restrOpen_symm, OpenPartialHomeomorph.symm_symm, κ]
   have hκsymm : ⇑κ.symm = φ.symm := by
@@ -636,7 +677,8 @@ theorem exists_normalForm {n : WithTop ℕ∞} (hU : IsOpen U) (ha : a ∈ U)
     abstractNormalForm_linear hf hT hC hQ hU ha hcont,
     abstractNormalForm_coimage hf hT hC hQ hU ha hcont,
     abstractNormalForm_cokernel hf hT hC hQ hU ha hcont, fun x hx ↦ ?_, hκtarget,
-    (eqOn_normalFormTargetChart_comp_abstractNormalForm hf hT hC hQ hU ha hcont).mono hκtarget⟩
+    (eqOn_normalFormTargetChart_comp_comp_lyapunovSchmidtChart_symm hf hT hC hQ hU ha
+      hcont).mono hκtarget⟩
   · rw [hκsource]
     refine ⟨mem_lyapunovSchmidtChart_source hf hT hC hQ, ?_⟩
     rw [mem_preimage, lyapunovSchmidtChart_self]
