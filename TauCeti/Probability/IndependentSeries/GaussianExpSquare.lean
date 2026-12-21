@@ -7,13 +7,11 @@ module
 
 public import TauCeti.Probability.IndependentSeries.ChaosMoments
 public import TauCeti.Probability.RandomSums.ExpSquare
-import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
-import TauCeti.Probability.Distributions.Gaussian.Limit
 import TauCeti.Probability.Distributions.Gaussian.Moments
-import TauCeti.Probability.Distributions.Gaussian.Sum.Real
+import TauCeti.Probability.Distributions.Gaussian.Series
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -30,10 +28,6 @@ variances of the scalar projections of `S`. The finite case is
 
 ## Main results
 
-* `ProbabilityTheory.iIndepFun.hasLaw_apply_of_tendstoInMeasure` and
-  `ProbabilityTheory.iIndepFun.hasSum_sq_apply_of_tendstoInMeasure`: if `f(Sₙ) → f(S)` in measure,
-  then the scalar projection `f(S)` is a centred real Gaussian variable whose variance `𝔼 f(S)²` is
-  the sum of the series `∑ i, f(xᵢ)²`.
 * `ProbabilityTheory.iIndepFun.eLpNorm_sub_partialSum_le_sqrt_mul`: every tail `S - Sₙ` satisfies
   the hypercontractive moment comparison `‖S - Sₙ‖_q ≤ √((q - 1) / (p - 1)) ‖S - Sₙ‖_p` for
   `1 < p ≤ q`.
@@ -49,9 +43,11 @@ of the head are at most `σ²`, so the finite threshold applies to it at an expo
 than `δ`; the tail has an arbitrarily small second moment and hypercontractive moments, so it
 satisfies the exponential square bound at any prescribed exponent once `n` is large. Convexity of
 `t ↦ exp t` and of the square then combines the two bounds. For necessity, `f(S)` has the law of
-a centred Gaussian with variance `v`, whose exponential square moment is `(1 - 2 δ v) ^ (-1/2)`.
-Bounding these moments by `𝔼 exp (δ ‖S‖²)` keeps `2 δ v` uniformly below one, so the argument
-does not need the supremum `σ²` to be attained. Neither direction needs completeness of `E`.
+a centred Gaussian with variance `v`
+(`ProbabilityTheory.iIndepFun.hasLaw_apply_of_tendstoInMeasure`), whose exponential square
+moment is `(1 - 2 δ v) ^ (-1/2)`. Bounding these moments by `𝔼 exp (δ ‖S‖²)` keeps `2 δ v`
+uniformly below one, so the argument does not need the supremum `σ²` to be attained. Neither
+direction needs completeness of `E`.
 
 ## References
 
@@ -71,62 +67,6 @@ namespace ProbabilityTheory.iIndepFun
 
 variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
   {μ : Measure Ω} {g : ℕ → Ω → ℝ} {S : Ω → E} {r : ℝ}
-
-section Law
-
-/-- If the centred Gaussian variables `f(Sₙ)`, of variances `∑ i < n, f(xᵢ)²`, converge in
-measure to `f(S)`, then `f(S)` is centred Gaussian and these variances converge to its
-variance. -/
-private theorem exists_tendsto_sum_sq_apply_and_hasLaw (hi : iIndepFun g μ)
-    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (f : StrongDual ℝ E)
-    (hS : TendstoInMeasure μ (fun n ω ↦ f (partialSum (fun i ω ↦ g i ω • x i) n ω)) atTop
-      fun ω ↦ f (S ω)) :
-    ∃ v : ℝ≥0, Tendsto (fun n ↦ ∑ i ∈ Finset.range n, f (x i) ^ 2) atTop (𝓝 (v : ℝ)) ∧
-      HasLaw (fun ω ↦ f (S ω)) (gaussianReal 0 v) μ := by
-  have := hi.isProbabilityMeasure
-  set Z : ℕ → Ω → E := fun i ω ↦ g i ω • x i
-  have hfS (n : ℕ) (ω : Ω) :
-      f (partialSum Z n ω) = ∑ i ∈ Finset.range n, f (x i) * g i ω := by
-    simp [Z, partialSum_apply, map_sum, mul_comm]
-  have hlaw (n : ℕ) : HasLaw (fun ω ↦ f (partialSum Z n ω))
-      (gaussianReal 0 (∑ i ∈ Finset.range n, ‖f (x i)‖₊ ^ 2)) μ := by
-    simp_rw [hfS]
-    simpa using (hi.restrict (Finset.range n)).hasLaw_sum_mul_gaussianReal (fun i _ ↦ hg i)
-      fun i ↦ f (x i)
-  have hdist := hS.tendstoInDistribution fun n ↦ (hlaw n).aemeasurable
-  obtain ⟨m₀, v₀, hm, hv, heq⟩ := exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun
-    (l := atTop) (μ := μ.map fun ω ↦ f (S ω)) (m := fun _ ↦ 0)
-    (v := fun n ↦ ∑ i ∈ Finset.range n, ‖f (x i)‖₊ ^ 2) fun u ↦ by
-      simpa only [(hlaw _).map_eq] using hdist.tendsto_charFun u
-  obtain rfl : m₀ = 0 := tendsto_nhds_unique hm tendsto_const_nhds
-  refine ⟨v₀, ?_, ⟨hdist.aemeasurable_limit, heq⟩⟩
-  simpa [NNReal.coe_sum] using NNReal.tendsto_coe.2 hv
-
-/-- **Scalar projections of Gaussian series are Gaussian.** Let `Sₙ` be the partial sums of
-`∑ i, gᵢ xᵢ`, with independent real standard Gaussian coefficients, and let `f` be a continuous
-linear functional. If `f(Sₙ) → f(S)` in measure, then `f(S)` is a centred real Gaussian variable
-with variance `𝔼 f(S)²`. -/
-theorem hasLaw_apply_of_tendstoInMeasure (hi : iIndepFun g μ)
-    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (f : StrongDual ℝ E)
-    (hS : TendstoInMeasure μ (fun n ω ↦ f (partialSum (fun i ω ↦ g i ω • x i) n ω)) atTop
-      fun ω ↦ f (S ω)) :
-    HasLaw (fun ω ↦ f (S ω)) (gaussianReal 0 (∫ ω, f (S ω) ^ 2 ∂μ).toNNReal) μ := by
-  obtain ⟨v, -, hlaw⟩ := exists_tendsto_sum_sq_apply_and_hasLaw hi hg x f hS
-  rwa [hlaw.integral_sq_gaussianReal, zero_pow two_ne_zero, add_zero, Real.toNNReal_coe]
-
-/-- **Variances of scalar projections of Gaussian series.** Let `Sₙ` be the partial sums of
-`∑ i, gᵢ xᵢ`, with independent real standard Gaussian coefficients, and let `f` be a continuous
-linear functional. If `f(Sₙ) → f(S)` in measure, then `∑ i, f(xᵢ)² = 𝔼 f(S)²`. -/
-theorem hasSum_sq_apply_of_tendstoInMeasure (hi : iIndepFun g μ)
-    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (f : StrongDual ℝ E)
-    (hS : TendstoInMeasure μ (fun n ω ↦ f (partialSum (fun i ω ↦ g i ω • x i) n ω)) atTop
-      fun ω ↦ f (S ω)) :
-    HasSum (fun i ↦ f (x i) ^ 2) (∫ ω, f (S ω) ^ 2 ∂μ) := by
-  obtain ⟨v, hv, hlaw⟩ := exists_tendsto_sum_sq_apply_and_hasLaw hi hg x f hS
-  rw [hlaw.integral_sq_gaussianReal, zero_pow two_ne_zero, add_zero]
-  exact (hasSum_iff_tendsto_nat_of_nonneg (fun i ↦ sq_nonneg _) _).2 hv
-
-end Law
 
 section Tail
 
