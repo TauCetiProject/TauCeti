@@ -59,8 +59,6 @@ saying `P ∈ {2, 3, 5, 7, 13}` (`TauCeti.subsingleton_cuspFormCharSpace_iff_cus
   exactly when it contains the kernel of the action and the operator generators.
 * `TauCeti.eisensteinIdealGamma0_eq_top_of_subsingleton`: if `S₂(Γ₀(P)) = 0`, the Eisenstein
   ideal is the whole ring.
-* `TauCeti.subsingleton_cuspFormCharSpace_iff_genus_eq_zero`: `S₂(Γ₀(P)) = 0` exactly when
-  `X₀(P)` has genus `0`, by `TauCeti.finrank_cuspFormCharSpace_two_one`.
 * `TauCeti.subsingleton_cuspFormCharSpace_of_cuspidalIndex_eq_one`: `S₂(Γ₀(P)) = 0` when `n = 1`,
   and `TauCeti.subsingleton_cuspFormCharSpace_iff_cuspidalIndex_eq_one` the converse at a prime
   level.
@@ -144,13 +142,6 @@ theorem eisensteinIdealGamma0_eq_top_of_subsingleton
     [Subsingleton (cuspFormCharSpace (N := P) 2 1)] : eisensteinIdealGamma0 P = ⊤ :=
   eq_top_iff.2 fun _ _ ↦ ker_heckeRingHomCuspCharSpace_le_eisensteinIdealGamma0 P <|
     (RingHom.mem_ker).2 <| LinearMap.ext fun _ ↦ Subsingleton.elim _ _
-
-/-- **`S₂(Γ₀(P)) = 0` exactly when `X₀(P)` has genus `0`**: the dimension of `S₂(Γ₀(P))` is the
-genus of `X₀(P)` (`TauCeti.finrank_cuspFormCharSpace_two_one`). -/
-theorem subsingleton_cuspFormCharSpace_iff_genus_eq_zero :
-    Subsingleton (cuspFormCharSpace (N := P) 2 1) ↔
-      genus ((Gamma0 P).map sl2zToPSL2R).CompactifiedQuotient = 0 := by
-  rw [← finrank_cuspFormCharSpace_two_one, Module.finrank_zero_iff]
 
 /-- **There are no cusp forms when the cuspidal index is `1`.** If `n = 1`, that is
 `P - 1 ∣ 12`, then `P ∈ {2, 3, 4, 5, 7, 13}`, at each of which `X₀(P)` has genus `0`, so
