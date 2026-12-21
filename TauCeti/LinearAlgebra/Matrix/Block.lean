@@ -437,12 +437,12 @@ public theorem BlockTriangular.isUnit_det_iff [Fintype m] [DecidableEq m] [CommR
   exact IsUnit.prod_iff.mpr (fun a _ ↦ h a)
 
 /-- A block triangular matrix with invertible diagonal blocks is invertible. -/
-public theorem isUnit_of_blockTriangular_of_blockDiag'_eq {ι : Type*} [Fintype ι]
+public theorem BlockTriangular.isUnit_of_blockDiag'_eq {ι : Type*} [Fintype ι]
     [LinearOrder ι]
     {β : ι → Type*}
-    [∀ i, Fintype (β i)] [∀ i, DecidableEq (β i)] [CommRing R] (D : ∀ i, GL (β i) R)
+    [∀ i, Fintype (β i)] [∀ i, DecidableEq (β i)] [CommRing R]
     {A : Matrix (Σ i, β i) (Σ i, β i) R} (hA : A.BlockTriangular Sigma.fst)
-    (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = (D i).val a₁ a₂) : IsUnit A := by
+    (D : ∀ i, GL (β i) R) (hdiag : ∀ i, A.blockDiag' i = (D i).val) : IsUnit A := by
   apply (Matrix.isUnit_iff_isUnit_det A).mpr
   refine hA.isUnit_det_iff.mpr fun i ↦ ?_
   let e : {p : Σ j, β j // p.fst = i} ≃ β i := Equiv.sigmaSubtype i
@@ -451,7 +451,7 @@ public theorem isUnit_of_blockTriangular_of_blockDiag'_eq {ι : Type*} [Fintype 
     rw [Matrix.submatrix_apply, Matrix.toSquareBlock_def, Matrix.toBlock_def,
       Matrix.submatrix_apply]
     -- The inverse sigma-fibre equivalence sends each index `a` to `⟨i, a⟩`.
-    exact hdiag i a₁ a₂
+    exact congr_fun₂ (hdiag i) a₁ a₂
   rw [← Matrix.det_submatrix_equiv_self e.symm, hsub]
   exact (Matrix.isUnit_iff_isUnit_det _).mp (D i).isUnit
 

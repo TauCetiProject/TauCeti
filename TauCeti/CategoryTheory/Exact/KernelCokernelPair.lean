@@ -435,4 +435,15 @@ theorem isKernelCokernelPair_iff_shortExact [Balanced C] (S : ShortComplex C) [S
 
 end Preadditive
 
+/-- A zero-preserving functor to a balanced preadditive category reflects short exactness
+when it reflects the kernel and cokernel diagrams of the complex. -/
+theorem IsKernelCokernelPair.shortExact_of_map [HasZeroMorphisms C] [HasZeroObject C]
+    {S : ShortComplex C}
+    {D : Type u'} [Category.{v'} D] [Preadditive D] [Balanced D] (F : C ⥤ D)
+    [F.PreservesZeroMorphisms] [ReflectsLimit (parallelPair S.g 0) F]
+    [ReflectsColimit (parallelPair S.f 0) F] (h : (S.map F).ShortExact) : S.ShortExact := by
+  have hp := IsKernelCokernelPair.of_map F (IsKernelCokernelPair.of_shortExact h)
+  have := hp.hasHomology
+  exact hp.shortExact
+
 end TauCeti

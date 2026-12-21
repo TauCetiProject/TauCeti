@@ -177,7 +177,9 @@ private theorem mapGrading_gradedExtendMapIso_comp
     (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     [∀ i, Module.Projective K (P i).carrier] (R : CommAlgCat.{u} k) :
     (markedFormalTypeFunctor P).obj R = MarkedFormalTypeClasses (gradedExtend P R) := (rfl)
-theorem markedFormalTypeFunctor_map_apply
+
+/-- The coefficient functor maps by extending scalars and transporting the marking. -/
+@[simp] theorem markedFormalTypeFunctor_map_apply
     (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     [∀ i, Module.Projective K (P i).carrier] {R S : CommAlgCat.{u} k} (f : R ⟶ S)
     (x : MarkedFormalTypeClasses (gradedExtend P R)) :
@@ -215,6 +217,7 @@ theorem markedFormalTypeFunctor_map_smul (P : Fin n → FrobeniusModuleCat σ.to
     (h : (i : Fin n) → Aut (P i)) (x : MarkedFormalTypeClasses (gradedExtend P R)) :
     (markedFormalTypeFunctor P).map f (markingAction P R h • x) =
       markingAction P S h •
+        -- The functor object at `S` reduces to marked formal type classes over `gradedExtend P S`.
         (show MarkedFormalTypeClasses (gradedExtend P S) from
           (markedFormalTypeFunctor P).map f x) := by
   rw [markedFormalTypeFunctor_map_apply, markedFormalTypeFunctor_map_apply,

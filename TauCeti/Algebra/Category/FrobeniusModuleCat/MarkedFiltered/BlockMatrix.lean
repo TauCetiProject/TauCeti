@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.LeadingBlocks
 public import TauCeti.LinearAlgebra.Matrix.Block.Leading
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 public import TauCeti.Order.Fin.Basic
 
 /-!
@@ -145,7 +146,7 @@ private theorem leadingStep_shortExact (G : blockTriangularGroup S (@Sigma.fst (
     (hf : f.hom.f = ModuleCat.ofHom (Function.ExtendByZero.linearMap S S (LeadingIdx.old i)))
     (hg : g.hom.f = ModuleCat.ofHom (lastBlockLinearMap P b i)) :
     (ShortComplex.mk f g hfg).ShortExact := by
-  apply ShortComplex.shortExact_of_map_frobeniusModuleCat_forget
+  apply IsKernelCokernelPair.shortExact_of_map (forget τ)
   let L := ShortComplex.mk
     (ModuleCat.ofHom (Function.ExtendByZero.linearMap S S (LeadingIdx.old i)))
     (ModuleCat.ofHom (lastBlockLinearMap P b i)) (incl_comp_lastBlockLinearMap P b i)
@@ -166,7 +167,8 @@ whose diagonal blocks are the system matrices of `P i` in the bases `b i`. -/
     (A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S) (hA : A.BlockTriangular Sigma.fst)
     (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂) :
     MarkedFilteredModule P :=
-  let hu := isUnit_of_blockTriangular_of_blockDiag'_eq (fun i ↦ (P i).systemMatrix (b i)) hA hdiag
+  let hu := hA.isUnit_of_blockDiag'_eq (fun i ↦ (P i).systemMatrix (b i))
+    (fun i ↦ Matrix.ext (hdiag i))
   let G : blockTriangularGroup S (@Sigma.fst (Fin n) α) :=
     ⟨hu.unit, mem_blockTriangularGroup_iff.mpr hA⟩
   let inclHom (i : Fin n) := homMk
@@ -589,7 +591,7 @@ private lemma compatibleLeadingBasis_proj_repr (M : MarkedFilteredModule P)
 
 /-- Compatible leading bases whose step matrices come from one block upper triangular matrix
 identify the block-matrix model with the marked filtered module. -/
-def isoOfCompatibleLeadingBases
+def MarkedFilteredModule.isoOfCompatibleLeadingBases
     {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S} (hA : A.BlockTriangular Sigma.fst)
     (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂)
     (M : MarkedFilteredModule P)
@@ -615,35 +617,37 @@ def isoOfCompatibleLeadingBases
     have h := isoOfSystemMatrixEq_hom_hom_f (M := M₀.step k)
       (Pi.basisFun S (LeadingIdx α k)) (e k) (hstepMatrix k)
     exact congrArg (fun f : (M₀.step k).carrier ⟶ (M.step k).carrier ↦ f v) h
-  refine MarkedFilteredModule.isoMk isoStep (fun i ↦ hom_ext <| ModuleCat.hom_ext <|
+  refine MarkedFilteredModule.isoMk isoStep
+    (fun i ↦ FrobeniusModuleCat.hom_ext <| ModuleCat.hom_ext <|
       (Pi.basisFun S (LeadingIdx α i.castSucc)).ext fun p ↦ by
-    let w : LeadingIdx α i.succ → S := (M₀.incl i).hom.f (Pi.basisFun S _ p)
-    have h1 := hiso_apply i.succ w
-    have h2 := congrArg (M.incl i).hom.f (hiso_apply i.castSucc (Pi.basisFun S _ p))
-    -- Evaluate the composite of the step isomorphism and inclusion on the basis vector.
-    change (isoStep i.succ).hom.hom.f w =
-      (M.incl i).hom.f ((isoStep i.castSucc).hom.hom.f (Pi.basisFun S _ p))
-    rw [h1, h2, Module.Basis.equiv_apply, Equiv.refl_apply, hincl i p]
-    have hw : w = Pi.basisFun S (LeadingIdx α i.succ) (LeadingIdx.old i p) := by
-      dsimp only [w, M₀]
-      rw [Pi.basisFun_apply, Pi.basisFun_apply]
-      exact MarkedFilteredModule.ofBlockTriangular_incl_single P b hA hdiag i p 1
-    rw [hw, Module.Basis.equiv_apply, Equiv.refl_apply])
-    (fun i ↦ hom_ext <| ModuleCat.hom_ext <| (Pi.basisFun S (LeadingIdx α i.succ)).ext fun p ↦ by
-      -- Evaluate the composites of the projection square on a basis vector.
-      change (M.proj i).hom.f ((isoStep i.succ).hom.hom.f (Pi.basisFun S _ p)) =
-        (M₀.proj i).hom.f (Pi.basisFun S _ p)
-      rw [hiso_apply i.succ, Module.Basis.equiv_apply, Equiv.refl_apply]
-      apply (b i).repr.injective
-      ext a
-      rw [compatibleLeadingBasis_proj_repr P b M e hincl hproj,
-        MarkedFilteredModule.ofBlockTriangular_proj_apply]
-      simp only [Matrix.submatrix_apply, Matrix.one_apply, Pi.basisFun_apply,
-        Pi.single_apply, id_eq, eq_comm])
+      let w : LeadingIdx α i.succ → S := (M₀.incl i).hom.f (Pi.basisFun S _ p)
+      have h1 := hiso_apply i.succ w
+      have h2 := congrArg (M.incl i).hom.f (hiso_apply i.castSucc (Pi.basisFun S _ p))
+      -- Evaluate the composite of the step isomorphism and inclusion on the basis vector.
+      change (isoStep i.succ).hom.hom.f w =
+        (M.incl i).hom.f ((isoStep i.castSucc).hom.hom.f (Pi.basisFun S _ p))
+      rw [h1, h2, Module.Basis.equiv_apply, Equiv.refl_apply, hincl i p]
+      have hw : w = Pi.basisFun S (LeadingIdx α i.succ) (LeadingIdx.old i p) := by
+        dsimp only [w, M₀]
+        rw [Pi.basisFun_apply, Pi.basisFun_apply]
+        exact MarkedFilteredModule.ofBlockTriangular_incl_single P b hA hdiag i p 1
+      rw [hw, Module.Basis.equiv_apply, Equiv.refl_apply])
+    (fun i ↦ FrobeniusModuleCat.hom_ext <| ModuleCat.hom_ext <|
+      (Pi.basisFun S (LeadingIdx α i.succ)).ext fun p ↦ by
+        -- Evaluate the composites of the projection square on a basis vector.
+        change (M.proj i).hom.f ((isoStep i.succ).hom.hom.f (Pi.basisFun S _ p)) =
+          (M₀.proj i).hom.f (Pi.basisFun S _ p)
+        rw [hiso_apply i.succ, Module.Basis.equiv_apply, Equiv.refl_apply]
+        apply (b i).repr.injective
+        ext a
+        rw [compatibleLeadingBasis_proj_repr P b M e hincl hproj,
+          MarkedFilteredModule.ofBlockTriangular_proj_apply]
+        simp only [Matrix.submatrix_apply, Matrix.one_apply, Pi.basisFun_apply,
+          Pi.single_apply, id_eq, eq_comm])
 
 /-- The realization associated to compatible leading bases sends a coordinate basis vector
 at each step to the corresponding vector of the chosen basis. -/
-@[simp↓] theorem isoOfCompatibleLeadingBases_hom_stepMap_apply_basis
+@[simp↓] theorem MarkedFilteredModule.isoOfCompatibleLeadingBases_hom_stepMap_apply_basis
     {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S} (hA : A.BlockTriangular Sigma.fst)
     (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂)
     (M : MarkedFilteredModule P)
@@ -655,10 +659,11 @@ at each step to the corresponding vector of the chosen basis. -/
     (hproj : ∀ (i : Fin n) (a : α i),
       (M.proj i).hom.f (e i.succ (LeadingIdx.last i a)) = b i a)
     (k : Fin (n + 1)) (p : LeadingIdx α k) :
-    ((isoOfCompatibleLeadingBases P b hA hdiag M e hmat hincl hproj).hom.stepMap k).hom.f
+    ((M.isoOfCompatibleLeadingBases P b hA hdiag e hmat hincl hproj).hom.stepMap k).hom.f
         (Pi.single p 1) =
       e k p := by
-  simp only [isoOfCompatibleLeadingBases, MarkedFilteredModule.isoMk_hom_stepMap]
+  simp only [MarkedFilteredModule.isoOfCompatibleLeadingBases,
+    MarkedFilteredModule.isoMk_hom_stepMap]
   rw [isoOfSystemMatrixEq_hom_hom_f
     (M := (MarkedFilteredModule.ofBlockTriangular P b A hA hdiag).step k)
     (Pi.basisFun S (LeadingIdx α k)) (e k)]
@@ -722,7 +727,7 @@ theorem MarkedFilteredModule.exists_compatible_leadingBases (M : MarkedFilteredM
 omit [PreservesFiniteLimits (ModuleCat.extendScalars τ)] in
 /-- Compatible leading bases determine a block upper triangular matrix whose leading submatrices
 are the step matrices and whose diagonal blocks are the matrices of the marked graded pieces. -/
-theorem blockTriangular_of_compatible_leadingBases (M : MarkedFilteredModule P)
+theorem MarkedFilteredModule.blockTriangular_of_compatible_leadingBases (M : MarkedFilteredModule P)
     (e : ∀ k : Fin (n + 1), Module.Basis (LeadingIdx α k) S (M.step k).carrier)
     (hincl : ∀ (i : Fin n) (p : LeadingIdx α i.castSucc),
       (M.incl i).hom.f (e i.castSucc p) = e i.succ (LeadingIdx.old i p))
@@ -775,8 +780,8 @@ theorem MarkedFilteredModule.exists_iso_ofBlockTriangular (M : MarkedFilteredMod
       (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂),
       Nonempty (MarkedFilteredModule.ofBlockTriangular P b A hA hdiag ≅ M) := by
   obtain ⟨e, hincl, hproj⟩ := MarkedFilteredModule.exists_compatible_leadingBases P b M
-  obtain ⟨hstep_mat, hA, hdiag⟩ := blockTriangular_of_compatible_leadingBases P b M e hincl hproj
-  exact ⟨_, hA, hdiag, ⟨isoOfCompatibleLeadingBases P b hA hdiag M e hstep_mat hincl hproj⟩⟩
+  obtain ⟨hstep_mat, hA, hdiag⟩ := M.blockTriangular_of_compatible_leadingBases P b e hincl hproj
+  exact ⟨_, hA, hdiag, ⟨M.isoOfCompatibleLeadingBases P b hA hdiag e hstep_mat hincl hproj⟩⟩
 
 end BlockMatrix
 
