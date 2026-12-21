@@ -74,7 +74,7 @@ theorem dyadicExpectation_const [CompleteSpace E] (k : ℤ) (c : E) (x : ι → 
 theorem dyadicExpectation_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
     (k : ℤ) (c : 𝕜) (f : (ι → ℝ) → E) (x : ι → ℝ) :
     dyadicExpectation k (fun y ↦ c • f y) x = c • dyadicExpectation k f x := by
-  haveI : SMulCommClass ℝ 𝕜 E :=
+  have : SMulCommClass ℝ 𝕜 E :=
     ⟨fun r c x ↦ (map_real_smul (DistribSMul.toAddMonoidHom E c)
       (continuous_const_smul c) r x).symm⟩
   rw [dyadicExpectation_def, dyadicExpectation_def, setAverage_eq, setAverage_eq, integral_smul,
