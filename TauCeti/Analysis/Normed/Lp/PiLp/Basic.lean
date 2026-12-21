@@ -59,6 +59,8 @@ in the slot `f i`, and the vectors so obtained are those whose coordinates outsi
 coordinates of `Lᵖ(Fin n, E)`, for `k ≤ n`, places its coordinates in the slots `j < k`; the
 vectors so obtained are those whose coordinates `j ≥ k` vanish.
 The finite sum against a zero-extended vector reduces to the sum over its original coordinates.
+Consequently, a finite supremum-norm product embeds linearly isometrically into any such product
+with at least as many coordinates (`TauCeti.nonempty_linearIsometry_pi_of_card_le`).
 Over an index type with at most one element and for `p ≠ 0`, the `Lᵖ` norm is the norm of the
 coordinate.
 Reindexing the coordinates along the identity bijection is the identity.
@@ -689,6 +691,20 @@ theorem sum_comp_piLpSingleCLM {ι : Type*} [Fintype ι] [DecidableEq ι] {p : �
   rw [← map_sum, PiLp.univ_sum_single]
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- A finite supremum-norm product embeds linearly isometrically into a product with at least
+as many coordinates. -/
+theorem nonempty_linearIsometry_pi_of_card_le {𝕜 E ι ι' : Type*} [Semiring 𝕜]
+    [SeminormedAddCommGroup E] [Module 𝕜 E] [Fintype ι] [Fintype ι']
+    (h : Fintype.card ι ≤ Fintype.card ι') : Nonempty ((ι → E) →ₗᵢ[𝕜] (ι' → E)) := by
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le h
+  exact ⟨(PiLp.equivₗᵢ (𝕜 := 𝕜) _).toLinearIsometry.comp
+    ((LinearIsometry.piLpExtendByZero ∞ 𝕜 E e).comp
+      (PiLp.equivₗᵢ (𝕜 := 𝕜) _).symm.toLinearIsometry)⟩
+
+end TauCeti
 
 namespace LinearIsometry
 

@@ -41,11 +41,9 @@ theorem ofReal_rpow_le_typeAt_pi {κ : Type*} [Fintype κ] {n : ℕ}
     ENNReal.ofReal ((n + 1 : ℝ) ^ (1 - 1 / p)) ≤
       typeAt (κ → ℝ) rademacherMeasure (.ofReal p) (.ofReal s) (n + 1) := by
   obtain ⟨J⟩ := nonempty_linearIsometry_piLp_one_fin n
-  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le
+  obtain ⟨S⟩ := nonempty_linearIsometry_pi_of_card_le (𝕜 := ℝ) (E := ℝ)
     (show Fintype.card (Fin (2 ^ n)) ≤ Fintype.card κ by simpa using hκ)
-  let T := ((PiLp.equivₗᵢ (𝕜 := ℝ) _).toLinearIsometry.comp
-    ((LinearIsometry.piLpExtendByZero ∞ ℝ ℝ e).comp
-      (PiLp.equivₗᵢ (𝕜 := ℝ) _).symm.toLinearIsometry)).comp J
+  let T := S.comp J
   simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
     (ofReal_rpow_le_typeAt_piLp_one (κ := Fin (n + 1)) (𝕜 := ℝ) hp hs).trans
       T.typeAt_le
