@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.QuadraticForm.FreeBaseChange
+public import TauCeti.LinearAlgebra.QuadraticForm.ProjectiveBaseChange
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 /-!
@@ -32,9 +32,10 @@ variable (L : Type*) [Field L] [Algebra K L]
 
 /-- A quadratic form is nondegenerate exactly when its radical vanishes over a
 perfect extension, in particular over an algebraic closure. -/
-theorem nondegenerate_iff_radical_freeBaseChange_eq_bot [PerfectField L] (Q : QuadraticForm K V) :
-    Q.Nondegenerate ↔ (Q.freeBaseChange L).radical = ⊥ :=
-  (Q.nondegenerate_freeBaseChange_iff L).symm.trans
+theorem nondegenerate_iff_radical_projectiveBaseChange_eq_bot [PerfectField L]
+    (Q : QuadraticForm K V) :
+    Q.Nondegenerate ↔ (Q.projectiveBaseChange L).radical = ⊥ :=
+  (Q.nondegenerate_projectiveBaseChange_iff L).symm.trans
     (nondegenerate_iff_radical_eq_bot_of_perfectField _)
 
 end QuadraticForm
