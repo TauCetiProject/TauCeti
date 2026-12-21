@@ -67,9 +67,9 @@ namespace). It extracts its limit on `S₁` from the compactness theorem with bu
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.Bubble.Tree`, whose
 rescalings read the data at parameters near the limit parameter, so there the structures are
 assumed tamed on the whole open set `W` off the puncture `1`. The end orbits of that limit come
-from its convergence along the whole ends
-(`exists_mem_periodicSolutions_tendstoUniformly_endChart_one_atTop_cappedExchange`,
-`exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_cappedExchange`). Both
+from its convergence along both whole ends
+(`exists_mem_periodicSolutions_tendstoUniformly_endChart_one_and_inf_add_atTop_cappedExchange`,
+in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.LimitOrbit`). Both
 theorems extract the chains of levels first, which then hold along every further subsequence whose
 solutions converge on `S₁`.
 
@@ -814,26 +814,16 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedExchan
       (fun _ t ↦ by simpa only [endChart_mk] using hux₁ _ t)
       (fun _ ↦ Floer.tendsto_ofReal_add_cylindricalEndLift_inf (huxinf _)) (fun _ ↦ harea _)
       fun _ ↦ htop _
-  -- The limit converges to an orbit along each whole end. The structures `J_{c₀}` are uniformly
-  -- tame over the compact parts of `S₁`, and the end structures are `C³`, being those of `J_{c₀}`
-  -- along one circle of each end.
+  -- The limit converges to an orbit along each whole end, since the structures `J_{c₀}` are
+  -- uniformly tame over the compact parts of `S₁`.
   have hJc₀ (D : Set (ℝ × ℝ)) (hD : IsCompact D) (hDS : ∀ z ∈ D, equivRealProdCLM.symm z ≠ 1) :
       ∃ κ > 0, ∀ z ∈ D, ∀ x w, κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (J c₀ z x w) :=
     (hJc _ (isCompact_singleton.prod hD)
       ((Set.prod_mono (singleton_subset_iff.2 hc₀) fun z hz ↦ hDS z hz).trans hCW)
       fun q hq ↦ hDS _ hq.2).imp fun _ h ↦ ⟨h.1, fun z hz ↦ h.2 (c₀, z) ⟨rfl, hz⟩⟩
-  have hE := hint_v.setLIntegral_lt_top.ne
-  have hJq (q : Puncture) (hq : q ≠ zero) :=
-    (contDiffOn_and_tames_and_periodic_cappedExchange hω hC₀₁ hCW hJ hJtC hJe hJe' hc₀ q hq).1
-  obtain ⟨y₁, hy₁, hy₁u, hy₁p⟩ :=
-    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_one_atTop_cappedExchange (hH one)
-      (hHs₄ one (by decide)) (hnd one (by decide)) (by linarith) (hC₀₁ hc₀).1 (hC₀₁ hc₀).2 he
-      he_inj hde hJc₀ (fun s t x hs ↦ by simpa using hJe c₀ hc₀ one (by decide) s t x hs)
-      (hJq one (by decide)) hv hvfl hE
-  obtain ⟨yinf, hyinf, hyinfu, hyinfp⟩ :=
-    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_cappedExchange
-      (hH inf) (hHs₄ inf (by decide)) (hnd inf (by decide)) (by linarith) (hC₀₁ hc₀).1
-      (hC₀₁ hc₀).2 he he_inj hde hJc₀ (hJe' c₀ hc₀) (hJq inf (by decide)) hv hvfl hE
+  obtain ⟨⟨y₁, hy₁, hy₁u, hy₁p⟩, yinf, hyinf, hyinfu, hyinfp⟩ :=
+    exists_mem_periodicSolutions_tendstoUniformly_endChart_one_and_inf_add_atTop_cappedExchange hω
+      hH hHs₄ hnd (by linarith) hC₀₁ hCW hJ hJtC hJe hJe' he he_inj hde hc₀ hJc₀ hv hvfl hint_v
   -- Each chain starts at the end orbit of `v`.
   exact ⟨φ ∘ ψ, hφ.comp hψ, c₀, hc₀, hcψ, Z, v, m, hZ, hcard, hv, hconv, hpt, hvfl, hint_v, hδm,
     hm, hmE, htree,
