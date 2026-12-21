@@ -102,7 +102,7 @@ theorem exists_isPositiveDefiniteSub_of_posSemidef_toeplitzSection {φ : ℤ →
       simp only [hinner, Fin.val_castSucc, Fin.val_succ, Nat.cast_add, Nat.cast_one,
         add_sub_add_right_eq_sub]
   set X : ℤ → EuclideanSpace ℂ (Fin (n + 1)) := fun t ↦ (U ^ t) (v 0)
-  have hX : IsInnerStationary ℂ X := isInnerStationary_zpow_apply U (v 0)
+  have hX : IsInnerStationary ℂ X := U.isInnerStationary_zpow_apply (v 0)
   have hXv (j : Fin (n + 1)) : X j = v j := by
     induction j using Fin.induction with
     | zero => simp [X]
