@@ -79,9 +79,17 @@ symplectically isotopic to the identity (`TauCeti.SmoothTwoForm.IsSymplectic.`
 * `Diffeomorph.fluxForm_add_mem_exactCompactlySupportedForms_of_symm_section_smul_eq_graph`,
   `Diffeomorph.compactFlux_eq_neg_of_symm_section_smul_eq_graph`: the path of graphs of `t θ`, for
   a compactly supported closed one-form `θ`, has compactly supported flux `-[θ]_c`.
+* `Diffeomorph.compactFlux_eq_neg_of_symm_section_smul_eq_graph_of_isCompact` and its flux-form
+  version `Diffeomorph.`
+  `fluxForm_add_mem_exactCompactlySupportedForms_of_symm_section_smul_eq_graph_of_isCompact`: the
+  same, for any chart pulling `ω` back to `pr₂^* σ - pr₁^* σ`, when the parametrizing diffeotopy
+  is the identity outside a compact set.
 * `Diffeomorph.eventually_exists_diffeotopy_compactFlux_eq_neg`: for small multiples `c θ` of a
   compactly supported closed one-form, the path of graphs exists, with common compact support and
   compactly supported flux `-c [θ]_c`.
+* `Diffeomorph.eventually_exists_diffeotopy_final_eq_of_isCompact`: in a smooth family through the
+  identity with common compact support `K`, a symplectic map near the identity is the end of the
+  path of graphs of a closed one-form vanishing outside `K`.
 * `Diffeomorph.eventually_exists_diffeotopy_final_eq_and_compactFlux_eq_neg`,
   `Diffeomorph.eventually_exists_compactEndpointFlux_eq_neg`: in a smooth family through the
   identity with common compact support, a symplectic map near the identity is the end of a
@@ -186,6 +194,66 @@ theorem compactFlux_eq_neg_of_symm_section_smul_eq_graph
     ((SmoothForm.isClosed_def _).mpr ((mem_closedForms I σ).mp hσ))
     ((SmoothForm.isClosed_def _).mpr ((mem_closedForms I θ.val).mp hθ)) hθc hV hgraph
 
+/-- **The compactly supported flux form of a path of graphs with compactly supported
+parametrization.** Let `φ : U ≃ V` pull the canonical form `ω` of `T*M` back to
+`pr₂^* σ - pr₁^* σ` for a closed two-form `σ`, let `θ` be a closed one-form whose multiples `t θ`,
+`t ∈ [0, 1]`, have graphs in `V`, and let `f_t`, `h_t` be diffeotopies with
+`φ⁻¹(t θ_x) = (f_t x, h_t (f_t x))`, where every `f_t` is the identity outside a compact set `K`.
+Then the flux form of `h` is `-θ` up to the differential of a compactly supported function. Unlike
+`Diffeomorph.fluxForm_add_mem_exactCompactlySupportedForms_of_symm_section_smul_eq_graph`, this
+does not ask `φ` to send the diagonal to the zero section, nor `θ` to be compactly supported. -/
+theorem fluxForm_add_mem_exactCompactlySupportedForms_of_symm_section_smul_eq_graph_of_isCompact
+    [R1Space M]
+    (hφσ : SmoothForm.mpullback φ φ.contMDiff
+        (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
+          (CotangentBundle.symplecticForm I M)) =
+      SmoothForm.mpullback (Subtype.val : U → M × M) contMDiff_subtypeVal (-σ.twistedProd σ))
+    (hσ : σ.IsClosed) {θ : SmoothForm I M ℝ 1} (hθ : θ.IsClosed)
+    (hV : ∀ (t : unitInterval) x, TotalSpace.mk' (E →L[ℝ] ℝ) x
+      (SmoothForm.degreeOneEquiv ((t : ℝ) • θ) x) ∈ V)
+    {F G : TauCeti.Diffeotopy I ∞ M}
+    (hgraph : ∀ t x, (φ.symm ⟨_, hV t x⟩ : M × M) = (F (t, x), G (t, F (t, x))))
+    {K : Set M} (hK : IsCompact K) (hFK : ∀ t, EqOn (fun x ↦ F (t, x)) id Kᶜ) :
+    G.fluxForm σ + θ ∈ exactCompactlySupportedForms I M 1 := by
+  obtain ⟨g, hg0, hg⟩ :=
+    φ.exists_fluxForm_add_eq_mextDerivₗ_of_symm_section_smul_eq_graph hφσ hσ hθ hV hgraph
+  -- No `f_t` moves a point outside `K`, so `g` vanishes there.
+  have hgc : g ∈ compactlySupportedForms I M 0 :=
+    (mem_compactlySupportedForms I).mpr
+      (HasCompactSupport.intro hK fun x hx ↦ hg0 x fun t ↦ hFK t hx)
+  rw [hg, exactCompactlySupportedForms_succ]
+  exact Submodule.mem_map_of_mem hgc
+
+/-- **The compactly supported flux of a path of graphs with compactly supported
+parametrization.** Let `φ : U ≃ V` pull the canonical form `ω` of `T*M` back to
+`pr₂^* σ - pr₁^* σ` for a closed two-form `σ`, let `θ` be a compactly supported closed one-form
+whose multiples `t θ`, `t ∈ [0, 1]`, have graphs in `V`, and let `f_t`, `h_t` be diffeotopies with
+`φ⁻¹(t θ_x) = (f_t x, h_t (f_t x))`, where every `f_t` is the identity outside a compact set. Then
+the compactly supported flux of the path `h` is `-[θ]_c`. Unlike
+`Diffeomorph.compactFlux_eq_neg_of_symm_section_smul_eq_graph`, this does not ask `φ` to send the
+diagonal to the zero section. -/
+theorem compactFlux_eq_neg_of_symm_section_smul_eq_graph_of_isCompact [R1Space M]
+    (hφσ : SmoothForm.mpullback φ φ.contMDiff
+        (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
+          (CotangentBundle.symplecticForm I M)) =
+      SmoothForm.mpullback (Subtype.val : U → M × M) contMDiff_subtypeVal (-σ.twistedProd σ))
+    (hσ : σ ∈ closedForms I M 2) {θ : compactlySupportedClosedForms I M 1}
+    (hV : ∀ (t : unitInterval) x, TotalSpace.mk' (E →L[ℝ] ℝ) x
+      (SmoothForm.degreeOneEquiv ((t : ℝ) • θ.val) x) ∈ V)
+    {F G : TauCeti.Diffeotopy I ∞ M}
+    (hgraph : ∀ t x, (φ.symm ⟨_, hV t x⟩ : M × M) = (F (t, x), G (t, F (t, x))))
+    {K : Set M} (hK : IsCompact K) (hFK : ∀ t, EqOn (fun x ↦ F (t, x)) id Kᶜ)
+    (hG : G.final ∈ SmoothForm.diffeomorphStabilizer σ)
+    (hc : G.fluxForm σ ∈ compactlySupportedForms I M 1) :
+    G.compactFlux ⟨σ, hσ⟩ hG hc = -compactlySupportedDeRhamCohomology.mk I 1 θ := by
+  rw [TauCeti.Diffeotopy.compactFlux_def, ← map_neg,
+    compactlySupportedDeRhamCohomology.mk_eq_mk_iff, NegMemClass.coe_neg, sub_neg_eq_add]
+  exact φ.fluxForm_add_mem_exactCompactlySupportedForms_of_symm_section_smul_eq_graph_of_isCompact
+    hφσ ((SmoothForm.isClosed_def _).mpr ((mem_closedForms I σ).mp hσ))
+    ((SmoothForm.isClosed_def _).mpr
+      ((mem_closedForms I θ.val).mp ((mem_compactlySupportedClosedForms I).mp θ.property).2))
+    hV hgraph hK hFK
+
 /-- **The path of graphs of a small multiple of a compactly supported form.** Let `φ : U ≃ V` be a
 Weinstein chart of the diagonal for a closed two-form `σ`, sending `(x, x)` to the zero covector
 at `x` and pulling `ω` back to `pr₂^* σ - pr₁^* σ`, and let `θ` be a closed one-form vanishing
@@ -261,6 +329,61 @@ variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [Complet
   [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
   [IsManifold IP ∞ P] [BoundarylessManifold IP P]
 
+/-- **Symplectic maps near the identity are ends of paths of graphs.** Let `φ : U ≃ V` be a
+Weinstein chart of the diagonal for a two-form `σ`, sending `(x, x)` to the zero covector at `x` and
+pulling `ω` back to `pr₂^* σ - pr₁^* σ`. Let `k_p`, `p ∈ P`, be a smooth family of maps of `M` with
+`k_{p₀} = id`, which for `p` near `p₀` are the identity outside a fixed compact set `K`. For every
+`p` near `p₀` such that `k_p` preserves `σ`, there are a closed one-form `θ` vanishing outside `K`
+and a diffeomorphism `f` with `φ⁻¹(θ_x) = (f x, k_p (f x))`, and diffeotopies `f_t`, `h_t`, each
+map the identity outside `K`, with `φ⁻¹(t θ_x) = (f_t x, h_t (f_t x))`, every `h_t` preserving `σ`
+and `h_1 = k_p`. The manifold `M` need not be compact. -/
+theorem eventually_exists_diffeotopy_final_eq_of_isCompact [FiniteDimensional ℝ E]
+    [I.Boundaryless] [T2Space M]
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    (hφσ : SmoothForm.mpullback φ φ.contMDiff
+        (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
+          (CotangentBundle.symplecticForm I M)) =
+      SmoothForm.mpullback (Subtype.val : U → M × M) contMDiff_subtypeVal (-σ.twistedProd σ))
+    {k : P → M → M} (hk : ContMDiff (IP.prod I) I ∞ fun q : P × M ↦ k q.1 q.2) {p₀ : P}
+    (hk₀ : ∀ x, k p₀ x = x) {K : Set M} (hK : IsCompact K)
+    (hkK : ∀ᶠ p in 𝓝 p₀, ∀ x ∉ K, k p x = x) :
+    ∀ᶠ p in 𝓝 p₀,
+      SmoothForm.mpullback (k p) (hk.comp (contMDiff_const.prodMk contMDiff_id)) σ = σ →
+      ∃ (θ : SmoothForm I M ℝ 1) (hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x
+          (SmoothForm.degreeOneEquiv θ x) ∈ V) (f : M ≃ₘ⟮I, I⟯ M),
+        θ.IsClosed ∧ (∀ x ∉ K, θ.val x = 0) ∧
+        (∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, k p (f x))) ∧
+        ∃ (hV' : ∀ (t : unitInterval) x, TotalSpace.mk' (E →L[ℝ] ℝ) x
+            (SmoothForm.degreeOneEquiv ((t : ℝ) • θ) x) ∈ V) (F G : TauCeti.Diffeotopy I ∞ M),
+          (∀ t x, (φ.symm ⟨_, hV' t x⟩ : M × M) = (F (t, x), G (t, F (t, x)))) ∧
+          (∀ t, EqOn (fun x ↦ F (t, x)) id Kᶜ) ∧ (∀ t, EqOn (fun x ↦ G (t, x)) id Kᶜ) ∧
+          (∀ t, G.timeSlice t ∈ SmoothForm.diffeomorphStabilizer σ) ∧ ⇑G.final = k p := by
+  obtain ⟨W, hp₀, θ, hθ, hθ₀, hθK, hV, f, -, hgraph⟩ :=
+    φ.exists_contMDiff_symm_section_eq_graph_of_isCompact hφ₀ hk hk₀ hK hkK
+  -- For `p` near `p₀`, the images of the graphs of `t θ_p` are the graphs of a path `h_t`, and
+  -- both this path and its parametrization are the identity outside `K`.
+  have hpath : ∀ᶠ p in 𝓝 p₀, ∃ hp : p ∈ W, ∃ (hV' : ∀ (t : unitInterval) x,
+      TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv ((t : ℝ) • θ ⟨p, hp⟩) x) ∈ V)
+      (F G : TauCeti.Diffeotopy I ∞ M),
+      (∀ t x, (φ.symm ⟨_, hV' t x⟩ : M × M) = (F (t, x), G (t, F (t, x)))) ∧
+      (∀ t, EqOn (fun x ↦ F (t, x)) id Kᶜ) ∧ ∀ t, EqOn (fun x ↦ G (t, x)) id Kᶜ := by
+    rw [← map_nhds_subtypeVal_eq_nhds hp₀ (W.isOpen.mem_nhds hp₀)]
+    exact Filter.eventually_map.2
+      ((φ.eventually_exists_diffeotopy_symm_section_smul_eq_graph_of_isCompact hφ₀ hφσ hθ hθ₀ hK
+        (.of_forall hθK)).mono fun q hq ↦ ⟨q.property, hq⟩)
+  filter_upwards [hpath] with p ⟨hp, hV', F, G, hgr, hFK, hGK⟩ hkσ
+  set q : W := ⟨p, hp⟩
+  have hfin : ⇑G.final = k p := φ.final_eq_of_symm_section_smul_eq_graph (hV q) (hgraph q) hV' hgr
+  -- Since `h_1 = k_p` preserves `σ`, the one-form `θ_p` is closed.
+  have hθc : (θ q).IsClosed := by
+    refine (φ.mpullback_eq_iff_isClosed_of_symm_section_eq_graph hφσ (hV q) (f := f q)
+      (h := G.final) fun x ↦ by rw [hgraph q x, hfin]).1 ?_
+    exact (SmoothForm.mpullback_congr _ _ hfin σ).trans hkσ
+  exact ⟨θ q, hV q, f q, hθc, hθK q, hgraph q, hV', F, G, hgr, hFK, hGK, fun t ↦
+    SmoothForm.mem_diffeomorphStabilizer.2
+      (φ.mpullback_timeSlice_eq_of_symm_section_smul_eq_graph hφσ hθc hV' hgr t), hfin⟩
+
 /-- **Compactly supported symplectic maps near the identity are endpoints of compactly supported
 symplectic isotopies.** Let `φ : U ≃ V` be a Weinstein chart of the diagonal for a closed two-form
 `σ`, sending `(x, x)` to the zero covector at `x` and pulling `ω` back to `pr₂^* σ - pr₁^* σ`. Let
@@ -292,35 +415,15 @@ theorem eventually_exists_diffeotopy_final_eq_and_compactFlux_eq_neg [FiniteDime
           ∃ (hG : G.final ∈ SmoothForm.diffeomorphStabilizer σ)
             (hc : G.fluxForm σ ∈ compactlySupportedForms I M 1),
             G.compactFlux ⟨σ, hσ⟩ hG hc = -compactlySupportedDeRhamCohomology.mk I 1 θ := by
-  obtain ⟨W, hp₀, θ, hθ, hθ₀, hθK, hV, f, -, hgraph⟩ :=
-    φ.exists_contMDiff_symm_section_eq_graph_of_isCompact hφ₀ hk hk₀ hK hkK
-  -- For `p` near `p₀`, the images of the graphs of `t θ_p` are the graphs of a path `h_t`, each
-  -- map of which is the identity outside `K`.
-  have hpath : ∀ᶠ p in 𝓝 p₀, ∃ hp : p ∈ W, ∃ (hV' : ∀ (t : unitInterval) x,
-      TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv ((t : ℝ) • θ ⟨p, hp⟩) x) ∈ V)
-      (F G : TauCeti.Diffeotopy I ∞ M),
-      (∀ t x, (φ.symm ⟨_, hV' t x⟩ : M × M) = (F (t, x), G (t, F (t, x)))) ∧
-        ∀ t, EqOn (fun x ↦ G (t, x)) id Kᶜ := by
-    rw [← map_nhds_subtypeVal_eq_nhds hp₀ (W.isOpen.mem_nhds hp₀)]
-    exact Filter.eventually_map.2
-      ((φ.eventually_exists_diffeotopy_symm_section_smul_eq_graph_of_isCompact hφ₀ hφσ hθ hθ₀ hK
-        (.of_forall hθK)).mono fun q ⟨hV', F, G, hgr, _, hGK⟩ ↦ ⟨q.property, hV', F, G, hgr, hGK⟩)
-  filter_upwards [hpath] with p ⟨hp, hV', F, G, hgr, hGK⟩ hkσ
-  set q : W := ⟨p, hp⟩
-  have hfin : ⇑G.final = k p := φ.final_eq_of_symm_section_smul_eq_graph (hV q) (hgraph q) hV' hgr
-  -- Since `h_1 = k_p` preserves `σ`, the one-form `θ_p` is closed; it vanishes outside `K`.
-  have hθc : (θ q).IsClosed := by
-    refine (φ.mpullback_eq_iff_isClosed_of_symm_section_eq_graph hφσ (hV q) (f := f q)
-      (h := G.final) fun x ↦ by rw [hgraph q x, hfin]).1 ?_
-    exact (SmoothForm.mpullback_congr _ _ hfin σ).trans hkσ
+  filter_upwards [φ.eventually_exists_diffeotopy_final_eq_of_isCompact hφ₀ hφσ hk hk₀ hK hkK]
+    with p hp hkσ
+  obtain ⟨θ, hV, f, hθc, hθK, hgraph, hV', F, G, hgr, -, hGK, hslice, hfin⟩ := hp hkσ
   let θc : compactlySupportedClosedForms I M 1 :=
-    ⟨θ q, (mem_compactlySupportedClosedForms I).mpr ⟨(mem_compactlySupportedForms I).mpr
-      (HasCompactSupport.intro hK (hθK q)), hθc.mem_closedForms⟩⟩
-  have hslice (t : unitInterval) : G.timeSlice t ∈ SmoothForm.diffeomorphStabilizer σ :=
-    SmoothForm.mem_diffeomorphStabilizer.2
-      (φ.mpullback_timeSlice_eq_of_symm_section_smul_eq_graph hφσ hθc hV' hgr t)
+    ⟨θ, (mem_compactlySupportedClosedForms I).mpr
+      ⟨(mem_compactlySupportedForms I).mpr (HasCompactSupport.intro hK hθK),
+        hθc.mem_closedForms⟩⟩
   have hG := SmoothForm.final_mem_diffeomorphStabilizer hslice
-  exact ⟨θc, hV q, f q, hgraph q, hθK q, G, hGK, hslice, hfin, hG,
+  exact ⟨θc, hV, f, hgraph, hθK, G, hGK, hslice, hfin, hG,
     G.fluxForm_mem_compactlySupportedForms σ hK hGK,
     φ.compactFlux_eq_neg_of_symm_section_smul_eq_graph hφ₀ hφσ hσ (θ := θc) hV' hgr hG _⟩
 
