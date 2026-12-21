@@ -90,6 +90,9 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.norm_mul_exp_arctan_natCast_add_one_add_mul_I`: the polar form of `n + 1 + iη`.
 * `Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos`: in the open upper half-plane,
   `arg w = π / 2 - arctan (re w / im w)`.
+* `Complex.arg_one_add_I_div_pi`, `Complex.arg_neg_one_add_I_div_pi`,
+  `Complex.arg_div_pi_of_re_eq_zero`: `arg z / π` is `1 / 4` at `1 + i`, `3 / 4` at `-1 + i` and
+  `1 / 2` on the positive imaginary axis.
 * `Complex.pi_div_two_sub_arg_le_div`: for `0 ≤ z.re` and `0 < z.im`,
   `π / 2 - arg z ≤ re z / im z`.
 * `Complex.abs_arg_div_comm`: swapping numerator and denominator preserves `|arg (x / y)|`.
@@ -437,6 +440,23 @@ theorem arg_eq_pi_div_two_sub_arctan_of_im_pos {w : ℂ} (hw : 0 < w.im) :
   rw [Real.arctan_eq_of_tan_eq (x := π / 2 - w.arg) ?_ ⟨by linarith, by linarith⟩]
   · ring
   · rw [Real.tan_pi_div_two_sub, tan_arg, inv_div]
+
+/-- The argument of `1 + i` is `π / 4`, stated as a multiple of `π`. -/
+theorem arg_one_add_I_div_pi : arg (1 + I) / π = 1 / 4 := by
+  rw [div_eq_iff pi_ne_zero, arg_eq_arctan_of_re_pos (by simp)]
+  simp [div_eq_inv_mul]
+
+/-- The argument of `-1 + i` is `3π / 4`, stated as a multiple of `π`. -/
+theorem arg_neg_one_add_I_div_pi : arg (-1 + I) / π = 3 / 4 := by
+  have h : Real.arctan ((-1 + I).re / (-1 + I).im) = -(π / 4) := by simp [Real.arctan_neg]
+  rw [div_eq_iff pi_ne_zero, arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp), h]
+  ring
+
+/-- The argument of a point of the positive imaginary axis is `π / 2`, stated as a multiple
+of `π`. -/
+theorem arg_div_pi_of_re_eq_zero {z : ℂ} (hre : z.re = 0) (him : 0 < z.im) :
+    arg z / π = 1 / 2 := by
+  rw [arg_eq_pi_div_two_iff.2 ⟨hre, him⟩, div_right_comm, div_self pi_ne_zero]
 
 /-- If `0 ≤ z.re` and `0 < z.im`, then `arg z` falls short of `π / 2` by at most
 `re z / im z`. -/

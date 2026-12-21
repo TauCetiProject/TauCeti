@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Simple
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
 import Mathlib.CategoryTheory.Preadditive.Schur
 import Mathlib.Order.Preorder.Finite
+import TauCeti.Algebra.Category.ModuleCat.Finrank
 
 /-!
 # The vertex simple representations of a quiver
@@ -132,16 +133,13 @@ instance finiteDimensional_simpleRep_obj (i a : Q) :
 /-- At `i`, the vertex simple `Sᵢ` is one-dimensional. -/
 @[simp]
 theorem finrank_simpleRep_obj_self (i : Q) : Module.finrank k ((simpleRep k Q i).obj i) = 1 := by
-  rw [simpleRep_obj_self]
-  exact Module.finrank_self k
+  rw [simpleRep_obj_self, ModuleCat.finrank_of_self]
 
 /-- Away from `i`, the vertex simple `Sᵢ` has dimension zero. -/
 @[simp]
 theorem finrank_simpleRep_obj_of_ne {i a : Q} (h : a ≠ i) :
     Module.finrank k ((simpleRep k Q i).obj a) = 0 :=
-  have : Subsingleton ((simpleRep k Q i).obj a) :=
-    ModuleCat.subsingleton_of_isZero (isZero_simpleRep_obj h)
-  Module.finrank_zero_of_subsingleton
+  ModuleCat.finrank_eq_zero_of_isZero (isZero_simpleRep_obj h)
 
 /-! ### The vertex simple is a line at its vertex -/
 

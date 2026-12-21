@@ -211,33 +211,14 @@ theorem exchangedCharge_def :
     exchangedCharge k = a2Charge k (1 + Complex.I) (-1 + Complex.I)
       (Complex.arg_pos_of_im_pos (by simp)) (Complex.arg_pos_of_im_pos (by simp)) := (rfl)
 
-/-- `1 + i` has argument `π/4`. -/
-private theorem arg_one_add_I_div_pi : (1 + Complex.I).arg / Real.pi = 1 / 4 := by
-  rw [Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp)]
-  norm_num [Real.arctan_one]
-  field_simp
-  ring
-
-/-- `-1 + i` has argument `3π/4`. -/
-private theorem arg_neg_one_add_I_div_pi : (-1 + Complex.I).arg / Real.pi = 3 / 4 := by
-  rw [Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp)]
-  norm_num [Real.arctan_one]
-  field_simp
-  ring
-
-/-- A number on the positive imaginary axis has argument `π/2`. -/
-private theorem arg_div_pi_of_re_eq_zero {z : ℂ} (h0 : z.re = 0) (h1 : 0 < z.im) :
-    z.arg / Real.pi = 1 / 2 := by
-  rw [Complex.arg_eq_pi_div_two_iff.2 ⟨h0, h1⟩]
-  field_simp
-
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `φ(S₂) = 1/4`, `φ(P₁) = 1/2`, `φ(S₁) = 3/4`.** -/
 theorem phase_stableCharge :
     (stableCharge k).phase (simpleTgt k) = 1 / 4 ∧
       (stableCharge k).phase (projSrc k) = 1 / 2 ∧
       (stableCharge k).phase (simpleSrc k) = 3 / 4 := by
   -- the charges are `1 + i`, `2i` and `-1 + i`
-  simp [arg_one_add_I_div_pi, arg_neg_one_add_I_div_pi, arg_div_pi_of_re_eq_zero]
+  simp [Complex.arg_one_add_I_div_pi, Complex.arg_neg_one_add_I_div_pi,
+    Complex.arg_div_pi_of_re_eq_zero]
 
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: `φ(S₁) = 1/4`, `φ(P₁) = 1/2`, `φ(S₂) = 3/4`.** -/
 theorem phase_exchangedCharge :
@@ -245,7 +226,8 @@ theorem phase_exchangedCharge :
       (exchangedCharge k).phase (projSrc k) = 1 / 2 ∧
       (exchangedCharge k).phase (simpleTgt k) = 3 / 4 := by
   -- the charges are `1 + i`, `2i` and `-1 + i`
-  simp [arg_one_add_I_div_pi, arg_neg_one_add_I_div_pi, arg_div_pi_of_re_eq_zero]
+  simp [Complex.arg_one_add_I_div_pi, Complex.arg_neg_one_add_I_div_pi,
+    Complex.arg_div_pi_of_re_eq_zero]
 
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `P₁` is semistable.** -/
 theorem isSemistable_stableCharge_projSrc : (stableCharge k).IsSemistable (projSrc k) := by
