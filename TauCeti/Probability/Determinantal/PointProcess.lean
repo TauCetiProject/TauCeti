@@ -194,13 +194,9 @@ theorem measure_count_ne_zero_le [SigmaFinite μ] [R1Space S] [SigmaCompactSpace
   have hN : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
     (PointMeasure.measurable_toMeasure.comp h.measurable).aemeasurable
   rw [← withDensity_apply _ hB, ← h.intensity_eq_withDensity, Measure.intensity_apply hN hB]
-  calc P {ω | (N ω).count B ≠ 0} ≤ 1 * P {ω | 1 ≤ (N ω : Measure S) B} := by
-        rw [one_mul]
-        refine measure_mono fun ω hω ↦ ?_
-        rw [mem_ofPred_eq, ← PointMeasure.coe_count]
-        exact_mod_cast Order.one_le_iff_ne_zero.2 hω
-    _ ≤ ∫⁻ ω, (N ω : Measure S) B ∂P :=
-        mul_meas_ge_le_lintegral₀ ((Measure.measurable_coe hB).comp_aemeasurable hN) 1
+  refine meas_le_lintegral₀ ((Measure.measurable_coe hB).comp_aemeasurable hN) fun ω hω ↦ ?_
+  rw [Function.comp_apply, ← PointMeasure.coe_count]
+  exact_mod_cast Order.one_le_iff_ne_zero.2 hω
 
 /-- **The mean of a linear statistic** (Campbell's formula): for measurable `f ≥ 0`,
 `𝔼 ∫ f dN = ∫ f(x) K x x dμ`, an identity in `ℝ≥0∞` with no integrability assumption. -/

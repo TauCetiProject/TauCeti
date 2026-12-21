@@ -23,8 +23,9 @@ formulas for bounded windows `B` and `B'` with integrable diagonal:
 
 So the counts of a determinantal process are sub-Poissonian, `Var N(B) ≤ 𝔼 N(B)`, and the counts
 of disjoint windows are negatively correlated. With Chebyshev's inequality, sub-Poissonian
-variance bounds gap probabilities: `P(N(B) = 0) ≤ 1 / 𝔼 N(B)`. The mean count and the mixed
-moment `𝔼 N(B) N(B')` in `ℝ≥0∞` are in `TauCeti.Probability.Determinantal.PointProcess`.
+variance bounds gap probabilities: `P(N(B) = 0) 𝔼 N(B) ≤ 1`, so `P(N(B) = 0) ≤ 1 / 𝔼 N(B)` when
+the mean count is positive. The mean count and the mixed moment `𝔼 N(B) N(B')` in `ℝ≥0∞` are in
+`TauCeti.Probability.Determinantal.PointProcess`.
 
 ## Main results
 
@@ -37,7 +38,7 @@ moment `𝔼 N(B) N(B')` in `ℝ≥0∞` are in `TauCeti.Probability.Determinant
   `TauCeti.IsDeterminantal.covariance_count_nonpos`: sub-Poissonian variance and negative
   correlation.
 * `TauCeti.IsDeterminantal.measureReal_count_eq_zero_mul_integral_le_one`: by Chebyshev's
-  inequality, a bounded window is empty with probability at most `1 / 𝔼 N(B)`.
+  inequality, `P(N(B) = 0) 𝔼 N(B) ≤ 1` for a bounded window `B`.
 
 ## References
 
@@ -197,10 +198,11 @@ theorem variance_count_le_integral_count [SigmaFinite μ] (h : IsDeterminantal P
   rw [h.variance_count hK hB hBc hBi, h.integral_count hB hBc, sub_le_self_iff]
   exact integral_nonneg fun x ↦ integral_nonneg fun y ↦ by positivity
 
-/-- **A bounded window is empty with probability at most the inverse of its mean count**: for an
-almost everywhere positive semidefinite kernel with integrable diagonal on the bounded window `B`,
-`P(N(B) = 0) · 𝔼 N(B) ≤ 1`, where `𝔼 N(B) = ∫_B K x x dμ`. This is Chebyshev's inequality for the
-sub-Poissonian count, `P(N(B) = 0) ≤ Var N(B) / (𝔼 N(B))² ≤ 1 / 𝔼 N(B)`. -/
+/-- **The probability that a bounded window is empty, times its mean count, is at most `1`**: for
+an almost everywhere positive semidefinite kernel with integrable diagonal on the bounded window
+`B`, `P(N(B) = 0) · 𝔼 N(B) ≤ 1`, where `𝔼 N(B) = ∫_B K x x dμ`. When the mean count is positive,
+this is Chebyshev's inequality for the sub-Poissonian count,
+`P(N(B) = 0) ≤ Var N(B) / (𝔼 N(B))² ≤ 1 / 𝔼 N(B)`; when it is `0`, the product is `0`. -/
 theorem measureReal_count_eq_zero_mul_integral_le_one [SigmaFinite μ]
     (h : IsDeterminantal P N K μ) (hK : IsAEPSDKernel K μ) (hB : MeasurableSet B)
     (hBc : IsCompact (closure B)) (hBi : IntegrableOn (fun x ↦ RCLike.re (K x x)) B μ) :

@@ -41,8 +41,9 @@ The limit identifies `F₂` as a distribution function (Anderson–Guionnet–Ze
 Being a limit of distribution functions, `F₂` is nondecreasing with values in `[0, 1]`, and it is
 continuous with `F₂(s) → 1` as `s → ∞` (`TauCeti.continuous_tracyWidomTwo`,
 `TauCeti.tendsto_tracyWidomTwo_atTop`). For `F₂(s) → 0` as `s → -∞`, the counts of a
-determinantal process are sub-Poissonian, so by Chebyshev's inequality a bounded window `B` is
-empty with probability at most `1 / 𝔼 N(B)`
+determinantal process with an almost everywhere positive semidefinite kernel, such as the
+edge-rescaled GUE eigenvalues, are sub-Poissonian, so by Chebyshev's inequality a bounded window
+`B` satisfies `P(N(B) = 0) 𝔼 N(B) ≤ 1`
 (`TauCeti.IsDeterminantal.measureReal_count_eq_zero_mul_integral_le_one`). An eigenvalue-free
 `(s, ∞)` leaves every window `B ⊆ (s, ∞)` empty, and the mean counts converge to
 `∫_B K_Ai(x, x) dx`, so `F₂(s) ∫_B K_Ai(x, x) dx ≤ 1`. Since `K_Ai(x, x)` is positive and
@@ -165,7 +166,7 @@ private theorem tendsto_fredholmDet_edgeKernel {B : Set ℝ} (hB : MeasurableSet
   obtain ⟨C, N, hC⟩ := exists_abs_edgeKernel_le s
   have hw2 : ∫⁻ x in B, ((Real.exp (-(1 / 2) * x)).toNNReal : ℝ≥0∞) ^ 2 ≠ ∞ :=
     ne_top_of_le_ne_top (lintegral_Ioi_toNNReal_exp_neg_mul_sq_ne_top one_half_pos (s - 1))
-      (lintegral_mono_set fun x hx ↦ show s - 1 < x by linarith [hs hx])
+      (lintegral_mono_set fun x hx ↦ mem_Ioi.mpr (by linarith [hs hx]))
   have he (t : ℝ) : ((Real.exp (-(1 / 2) * t)).toNNReal : ℝ) = Real.exp (-(t / 2)) := by
     rw [Real.coe_toNNReal _ (Real.exp_pos _).le, neg_mul, one_div_mul_eq_div]
   refine tendsto_fredholmDet_of_norm_le_mul (c := C) (s := Ici s)
@@ -237,7 +238,7 @@ private theorem tendsto_setIntegral_edgeKernel_self {B : Set ℝ} (hB : Measurab
     (.of_forall fun n ↦ ((continuous_edgeKernel n).comp
       (continuous_id.prodMk continuous_id)).aestronglyMeasurable)
     ((eventually_ge_atTop N).mono fun n hn ↦ ae_restrict_of_forall_mem hB fun x hx ↦ ?_)
-    (hint.mono_set fun x hx ↦ show s - 1 < x by linarith [hs hx])
+    (hint.mono_set fun x hx ↦ mem_Ioi.mpr (by linarith [hs hx]))
     (ae_of_all _ fun x ↦ tendsto_edgeKernel x x)
   have h := hC n hn x x (hs hx) (hs hx)
   rwa [mul_assoc, ← Real.exp_add, ← neg_add, add_halves, ← neg_one_mul, ← Real.norm_eq_abs] at h
@@ -276,8 +277,8 @@ private theorem one_sub_measureReal_forall_edge_le (n : ℕ) (s : ℝ) :
   exact (sub_le_iff_le_add'.2 hA).trans (ENNReal.toReal_mono
     (integrable_edgeKernel_self n).restrict.lintegral_lt_top.ne hle)
 
-/-- At finite `n`, a bounded window holds no edge-rescaled eigenvalue with probability at most
-the inverse of the mean count `∫_B K'ₙ(x, x) dx`. -/
+/-- At finite `n`, the probability that a bounded window holds no edge-rescaled eigenvalue, times
+the mean count `∫_B K'ₙ(x, x) dx`, is at most `1`. -/
 private theorem measureReal_particleCount_edge_eq_zero_mul_le_one (n : ℕ) {B : Set ℝ}
     (hB : MeasurableSet B) (hBb : Bornology.IsBounded B) :
     (gueMeasure (n + 1)).real {H | particleCount
@@ -286,8 +287,7 @@ private theorem measureReal_particleCount_edge_eq_zero_mul_le_one (n : ℕ) {B :
   classical
   have h := (isDeterminantal_edgeKernel n).measureReal_count_eq_zero_mul_integral_le_one
     (isAEPSDKernel_edgeKernel n) hB hBb.isCompact_closure
-    (((continuous_edgeKernel n).comp (continuous_id.prodMk continuous_id)).continuousOn
-      |>.integrableOn_compact hBb.isCompact_closure |>.mono_set subset_closure)
+    (integrable_edgeKernel_self n).integrableOn
   simpa only [RCLike.re_to_real, PointMeasure.count_ofTuple _ hB, Nat.cast_eq_zero,
     particleCount_def] using h
 
@@ -296,7 +296,9 @@ and §3.7; Soshnikov, Theorem 2). For pairwise disjoint bounded measurable windo
 `B 0, …, B (m - 1)`, the Airy kernel has a joint count law `Q` on the windows
 (`TauCeti.IsJointCountLaw`), and the probability that the numbers of eigenvalues of the GUE of size
 `N = n + 1`, rescaled at the edge by `λ ↦ N^{2/3} (λ - 2)`, in the windows are
-`a 0, …, a (m - 1)` tends to `Q {a}`, for every count vector `a`. -/
+`a 0, …, a (m - 1)` tends to `Q {a}`, for every count vector `a`. The proof adapts that of the
+bulk counterpart `TauCeti.Probability.exists_isJointCountLaw_sineKernel_tendsto_gueMeasure` in
+`TauCeti.Probability.RandomMatrices.GaussianEnsemble.BulkLimit`. -/
 theorem exists_isJointCountLaw_airyKernel_tendsto_gueMeasure {m : ℕ} {B : Fin m → Set ℝ}
     (hB : ∀ j, MeasurableSet (B j)) (hBb : ∀ j, Bornology.IsBounded (B j))
     (hd : Pairwise (Disjoint on B)) :
@@ -312,12 +314,7 @@ theorem exists_isJointCountLaw_airyKernel_tendsto_gueMeasure {m : ℕ} {B : Fin 
   -- The kernel limit is uniform on the compact square, also along the sizes `N = n + 1`.
   have hu := (tendstoLocallyUniformly_iff_forall_isCompact.1
     tendstoLocallyUniformly_hermiteKernel_edge) _ (hs.prod hs)
-  -- Uniform convergence is eventual in the size, so it transfers along `n ↦ n + 1`.
-  have hu₁ : TendstoUniformlyOn (fun n : ℕ ↦ uncurry fun σ σ' : ℝ ↦
-      ((n + 1 : ℕ) : ℝ) ^ (-(2 / 3 : ℝ)) * hermiteKernel (n + 1)
-        (2 + σ * ((n + 1 : ℕ) : ℝ) ^ (-(2 / 3 : ℝ))) (2 + σ' * ((n + 1 : ℕ) : ℝ) ^ (-(2 / 3 : ℝ))))
-      (uncurry airyKernel) atTop (closure (⋃ j, B j) ×ˢ closure (⋃ j, B j)) :=
-    fun u hu₀ ↦ (tendsto_add_atTop_nat 1).eventually (hu u hu₀)
+  have hu₁ := hu.seq_tendstoUniformlyOn (fun n ↦ n + 1) (tendsto_add_atTop_nat 1)
   have hu' : TendstoUniformlyOn (fun n ↦ uncurry (edgeKernel n)) (uncurry airyKernel) atTop
       (closure (⋃ j, B j) ×ˢ closure (⋃ j, B j)) :=
     hu₁.congr (.of_forall fun n p _ ↦ (edgeKernel_eq n p.1 p.2).symm)
@@ -365,8 +362,8 @@ private theorem tracyWidomTwo_mul_setIntegral_le_one_of_isBounded {s : ℝ} {B :
   exact (particleCount_eq_zero_iff _ _).2 fun i hi ↦ not_lt.2 (hH i) (hBs hi)
 
 /-- **The lower tail of `F₂` is controlled by the Airy kernel**: for a measurable `B ⊆ (s, ∞)`,
-`F₂(s) ∫_B K_Ai(x, x) dx ≤ 1`, so `F₂(s)` is at most the inverse of the mean number of points of
-the Airy process in `B`. -/
+`F₂(s) ∫_B K_Ai(x, x) dx ≤ 1`, so when the mean number of points of the Airy process in `B` is
+positive, `F₂(s)` is at most its inverse. -/
 theorem tracyWidomTwo_mul_setIntegral_airyKernel_self_le_one {s : ℝ} {B : Set ℝ}
     (hB : MeasurableSet B) (hBs : B ⊆ Ioi s) :
     tracyWidomTwo s * ∫ x in B, airyKernel x x ≤ 1 := by
@@ -401,12 +398,11 @@ theorem tendsto_tracyWidomTwo_atBot : Tendsto tracyWidomTwo atBot (𝓝 0) := by
     have hpos : 0 < -s * airyKernel 0 0 := mul_pos (neg_pos.2 hs) hK0
     -- Since `K_Ai(x, x)` decreases, its integral over `(s, 0]` is at least `-s K_Ai(0, 0)`.
     have hint : -s * airyKernel 0 0 ≤ ∫ x in Ioc s 0, airyKernel x x := by
-      have h0 : ∫ _ in Ioc s 0, airyKernel 0 0 = -s * airyKernel 0 0 := by
-        rw [setIntegral_const, Real.volume_real_Ioc_of_le hs.le, smul_eq_mul, zero_sub]
-      rw [← h0]
-      exact setIntegral_mono_on (integrableOn_const (by simp)) ((continuous_airyKernel.comp
-        (continuous_id.prodMk continuous_id)).integrableOn_Icc.mono_set Ioc_subset_Icc_self)
-        measurableSet_Ioc fun x hx ↦ antitone_airyKernel_self hx.2
+      have h : airyKernel 0 0 * volume.real (Ioc s 0) ≤ ∫ x in Ioc s 0, airyKernel x x :=
+        setIntegral_ge_of_const_le_real measurableSet_Ioc measure_Ioc_lt_top.ne
+          (fun x hx ↦ antitone_airyKernel_self hx.2)
+          ((integrableOn_airyKernel_self_Ioi s).mono_set Ioc_subset_Ioi_self)
+      rwa [Real.volume_real_Ioc_of_le hs.le, zero_sub, mul_comm] at h
     have h := tracyWidomTwo_mul_setIntegral_airyKernel_self_le_one (B := Ioc s 0)
       measurableSet_Ioc Ioc_subset_Ioi_self
     rw [← one_div, le_div_iff₀ hpos]
@@ -429,8 +425,7 @@ theorem cdf_tracyWidomTwoMeasure (s : ℝ) : cdf tracyWidomTwoMeasure s = tracyW
     tendsto_tracyWidomTwo_atTop)) s
 
 instance isProbabilityMeasure_tracyWidomTwoMeasure : IsProbabilityMeasure tracyWidomTwoMeasure :=
-  ⟨by rw [tracyWidomTwoMeasure, StieltjesFunction.measure_univ _ tendsto_tracyWidomTwo_atBot
-    tendsto_tracyWidomTwo_atTop, sub_zero, ENNReal.ofReal_one]⟩
+  StieltjesFunction.isProbabilityMeasure _ tendsto_tracyWidomTwo_atBot tendsto_tracyWidomTwo_atTop
 
 end TauCeti
 
@@ -452,14 +447,9 @@ theorem tendstoInDistribution_mul_iSup_eigenvalues_gaussianEnsemble_sub_tracyWid
       ((⨆ i, (isHermitian_gaussianEnsemble 2 (n + 1) (G n ω)).eigenvalues i) - 2)) (P n) :=
     ((measurable_iSup_eigenvalues_gaussianEnsemble.comp_aemeasurable
       (hG n).aemeasurable).sub_const 2).const_mul _
-  refine (tendstoInDistribution_iff_forall_continuousAt_tendsto_cdf hX aemeasurable_id).2
-    fun s _ ↦ ?_
+  refine TendstoInDistribution.of_tendsto_cdf hX aemeasurable_id fun s ↦ ?_
   rw [Measure.map_id, cdf_tracyWidomTwoMeasure]
-  refine (tendsto_measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_tracyWidomTwo hG
-    s).congr fun n ↦ ?_
-  rw [cdf_eq_real, measureReal_def, measureReal_def,
-    Measure.map_apply_of_aemeasurable (hX n) measurableSet_Iic]
-  -- The preimage of `Iic s` is the sublevel set `{ω | X ω ≤ s}` by definition.
-  rfl
+  exact (tendsto_measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_tracyWidomTwo hG
+    s).congr fun n ↦ (Measure.cdf_map (P n) _ (hX n) s).symm
 
 end TauCeti.Probability
