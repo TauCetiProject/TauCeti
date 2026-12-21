@@ -323,7 +323,7 @@ natural parameters, let `p₀ ∈ U`. If an observable `f` is integrable with co
 every parameter of `U` with the same first coordinate as `p₀`, then its conditional expectation
 given `S` under the law at `p₀` is `α` almost surely. -/
 theorem condExp_comap_ae_eq_const_of_forall_integral_eq [SecondCountableTopology F]
-    [CompleteSpace F] {ν : Measure X} {T : X → ℝ} {S : X → F} (hS : Measurable S)
+    {ν : Measure X} {T : X → ℝ} {S : X → F} (hS : Measurable S)
     {U : Set (WithLp 2 (ℝ × F))} (hU : IsOpen U)
     (hUN : U ⊆ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))
     {p₀ : U} {f : X → ℝ} {α : ℝ}

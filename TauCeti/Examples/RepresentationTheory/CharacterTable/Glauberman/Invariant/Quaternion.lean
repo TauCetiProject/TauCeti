@@ -101,7 +101,7 @@ theorem quaternionLinearChar_ne_one (t : ZMod 3) : quaternionLinearChar t ≠ 1 
     simp only [quaternionLinearChar_apply_a_one, quaternionLinearChar_apply_xa_zero]
     decide
   intro h
-  rcases key t with h' | h' <;> exact h' (by rw [h, MonoidHom.one_apply])
+  rcases key t with h' | h' <;> exact h' (by rw [h, one_apply])
 
 /-- The complex linear character attached to a `ℤˣ`-valued one. -/
 def toComplex (χ : QuaternionGroup 2 →* ℤˣ) : QuaternionGroup 2 →* ℂˣ :=
@@ -143,7 +143,7 @@ theorem eq_one_or_exists_eq_quaternionLinearChar (χ : QuaternionGroup 2 →* �
       (Units.ext <| by
         rw [h₂, toComplex_apply, quaternionLinearChar_apply_xa_zero]; split_ifs <;> simp)
   rcases hsq (a 1) (by decide) with hx | hx <;> rcases hsq (xa 0) (by decide) with hy | hy
-  · exact Or.inl (monoidHom_ext (by rw [hx, MonoidHom.one_apply]) (by rw [hy, MonoidHom.one_apply]))
+  · exact Or.inl (monoidHom_ext (by rw [hx, one_apply]) (by rw [hy, one_apply]))
   · exact Or.inr ⟨0, hext 0 (by simp [hx]) (by simp +decide [hy])⟩
   · exact Or.inr ⟨2, hext 2 (by simp +decide [hx]) (by simp [hy])⟩
   · exact Or.inr ⟨1, hext 1 (by simp +decide [hx]) (by simp +decide [hy])⟩

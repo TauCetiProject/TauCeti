@@ -171,21 +171,21 @@ theorem map_fixedSubmodule_algebraicModularFormsOfLevelCentralizerAction
     refine ⟨hV.1, fun u g ↦ ?_⟩
     have hstab : K ⊔ Subgroup.zpowers z.val ≤ rightTranslationStabilizer v.val.val := by
       refine sup_le (fun a ha ↦ mem_rightTranslationStabilizer.mpr fun g ↦ ?_) ?_
-      · simpa only [MonoidHom.one_apply, one_smul] using hV.2 ⟨a, ha⟩ g
+      · simpa only [one_apply, one_smul] using hV.2 ⟨a, ha⟩ g
       · refine Subgroup.zpowers_le.mpr (mem_rightTranslationStabilizer.mpr fun g ↦ ?_)
         have h := LinearMap.mem_fixedSubmodule_iff.mp hv
         rw [← algebraicModularFormsOfLevelCentralizerAction_apply]
         exact congrArg (fun w : V.algebraicModularFormsOfLevel ρ K 1 ↦ w.val.val g) h
-    simpa only [Submodule.subtype_apply, MonoidHom.one_apply, one_smul] using
+    simpa only [Submodule.subtype_apply, one_apply, one_smul] using
       mem_rightTranslationStabilizer.mp (hstab u.property) g
   · rintro ⟨hf, hu⟩
     refine ⟨⟨f, (V.mem_algebraicModularFormsOfLevel_iff ρ).mpr ⟨hf, fun u g ↦ ?_⟩⟩, ?_, rfl⟩
     · have hle : K ≤ K ⊔ Subgroup.zpowers z.val := le_sup_left
-      simpa only [MonoidHom.one_apply, one_smul] using hu ⟨u, hle u.property⟩ g
+      simpa only [one_apply, one_smul] using hu ⟨u, hle u.property⟩ g
     · refine LinearMap.mem_fixedSubmodule_iff.mpr (Subtype.ext (Subtype.ext (funext fun g ↦ ?_)))
       rw [algebraicModularFormsOfLevelCentralizerAction_apply]
       have hle : Subgroup.zpowers z.val ≤ K ⊔ Subgroup.zpowers z.val := le_sup_right
-      simpa only [MonoidHom.one_apply, one_smul] using
+      simpa only [one_apply, one_smul] using
         hu ⟨z.val, hle (Subgroup.mem_zpowers z.val)⟩ g
 
 /-- At a free cyclic enlargement `J` of an open level `K`, the fixed-space dimension of its

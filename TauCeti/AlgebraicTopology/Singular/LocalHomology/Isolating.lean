@@ -174,7 +174,7 @@ theorem localDegree_restrict_eq_localDegree {U : Opens M} {f : C(M, N)} {y : N}
     (h : f ⁻¹' {y} ⊆ U) :
     (o.comap U.isOpenEmbedding').localDegree o' hE (f.restrict U) y =
       o.localDegree o' hE f y :=
-  o.localDegree_comap_comp o' hE hF (j := ⟨Subtype.val, continuous_subtypeVal⟩)
+  o.localDegree_comap o' hE hF (j := ⟨Subtype.val, continuous_subtypeVal⟩)
     U.isOpenEmbedding' f (by simpa using h)
 
 include hF in
@@ -191,7 +191,7 @@ theorem localDegree_restrict_eq_of_le {U V : Opens M} (hVU : V ≤ U) {f : C(M, 
   -- `ContinuousMap.restrict`.
   have hy : f.restrict U ⁻¹' {y} ⊆ range ι := fun z hz ↦
     ⟨⟨z, h ⟨hz, z.property⟩⟩, rfl⟩
-  have key := (o.comap U.isOpenEmbedding').localDegree_comap_comp o' hE hF hι (f.restrict U) hy
+  have key := (o.comap U.isOpenEmbedding').localDegree_comap o' hE hF hι (f.restrict U) hy
   rwa [comap_comap_of_comp_eq _ _ hι V.isOpenEmbedding' rfl] at key
 
 include hF in

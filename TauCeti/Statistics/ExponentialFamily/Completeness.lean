@@ -68,7 +68,7 @@ open scoped RealInnerProductSpace Topology
 namespace TauCeti
 
 variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E]
+  [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 
 /-- **Completeness of natural exponential families.** The natural statistic `T` is complete for
 the family laws `exponentialFamilyMeasure ν T η` with natural parameter `η` in a subset `U` of the
@@ -112,7 +112,7 @@ theorem isCompleteStatistic_exponentialFamilyMeasure {ν : Measure X} (T : X →
 
 /-! ### Neyman structure -/
 
-omit [SecondCountableTopology E] [CompleteSpace E] in
+omit [SecondCountableTopology E] in
 /-- Pulling `exp ⟪ξ, S⟫` out of the conditional expectation given `S`. -/
 private lemma condExp_exp_inner_mul_comap {μ : Measure X}
     {S : X → E} {f : X → ℝ} (hf : Integrable f μ) {ξ : E}
@@ -128,7 +128,7 @@ private lemma condExp_exp_inner_mul_comap {μ : Measure X}
     simpa only [Pi.mul_def, smul_eq_mul] using (integrable_exponentialFamilyMeasure_iff hξ).mp hfξ
   simpa only [Pi.mul_def] using condExp_mul_of_aestronglyMeasurable_left hw hwf hf
 
-omit [SecondCountableTopology E] [CompleteSpace E] in
+omit [SecondCountableTopology E] in
 /-- If `f` is integrable under both `μ` and the tilted law `exponentialFamilyMeasure μ S ξ`,
 then `μ[f | σ(S)]` is integrable under the tilted law. -/
 theorem integrable_condExp_exponentialFamilyMeasure {μ : Measure X}
@@ -140,7 +140,7 @@ theorem integrable_condExp_exponentialFamilyMeasure {μ : Measure X}
   (integrable_exponentialFamilyMeasure_iff hξ).mpr
     (integrable_condExp.congr (condExp_exp_inner_mul_comap hf hξ hfξ))
 
-omit [SecondCountableTopology E] [CompleteSpace E] in
+omit [SecondCountableTopology E] in
 /-- If `f` is integrable under both `μ` and the tilted law `exponentialFamilyMeasure μ S ξ`,
 and `μ` trimmed to `σ(S)` is σ-finite (for instance when `μ` is finite), then `μ[f | σ(S)]` has
 the same mean as `f` under the tilted law, since the tilting density is a function of `S`. -/
