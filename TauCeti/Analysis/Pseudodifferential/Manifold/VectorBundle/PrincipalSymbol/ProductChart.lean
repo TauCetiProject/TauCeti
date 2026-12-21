@@ -78,15 +78,16 @@ When the `θ'ⱼ` are `1` on the supports of the `θⱼ` and the `θⱼ` add up 
 the `θᵢ`, the scalars are `1` on these cones, as are the two cutoffs of the cut-off external
 product.
 
-That positivity needs, at every nonzero covector, one positive scalar on a factor where the
-covector is nonzero. When the weights of the two sums are the same, `wᵢⱼ = ρᵢ(x) ρ'ⱼ(y)` on pairs
-of charts of `M` and `N`, the two scalars `c₁` of `P ⊗ 1` and `c₂` of `1 ⊗ Q` add up to at least
-`∑ᵢ ∑ⱼ wᵢⱼ` for `0 < |ε| ≤ 1`
-(`TauCeti.sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff`): for each pair, the
-larger of the squared chart frequencies `‖ξₑᵢ‖²` and `‖ηₑ'ⱼ‖²` is at least half their sum, so one
-of the two cutoffs is `1`. Hence if the weights have positive sum, `c₁ > 0` with `ξ ≠ 0` or
-`c₂ > 0` with `η ≠ 0`
-(`TauCeti.pos_and_prodCotangentFst_ne_zero_or_pos_and_prodCotangentSnd_ne_zero`).
+For `0 < |ε| ≤ 1`, in each pair of charts the larger of `‖ξₑᵢ‖²` and `‖ηₑ'ⱼ‖²` is at least half
+their sum, so one of the two cutoffs is `1`. So at a nonzero covector `c₁ > 0` with `ξ ≠ 0` or
+`c₂ > 0` with `η ≠ 0`, for weights `uᵢⱼ`, `vᵢⱼ ≥ 0` positive on one pair of charts around `p`
+(`TauCeti.prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and_sum_sum_pos`).
+For common weights `wᵢⱼ`, `c₁ + c₂ ≥ ∑ᵢ ∑ⱼ wᵢⱼ`
+(`TauCeti.sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff`). For `σ_P`, `σ_Q`
+bijective off zero, a block of these sums with principal symbols `c₁ σ_P ⊗ 1`, `-c₂ 1 ⊗ σ_Q†`,
+`c₂ 1 ⊗ σ_Q`, `c₁ σ_P† ⊗ 1` at `ζ` is positive relative to the uncut block there
+(`TauCeti.re_inner_sectionClassicalPrincipalSymbol_blockLinearMap_pos`, in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Block`).
 
 The frequencies of a covector in a product chart are the blocks of its frequency in `c`
 (`TauCeti.finAddEquivProd_toDual_symm_comp_inverse_mvfderiv_prodEuclidean`), so the conic cutoff
@@ -111,10 +112,10 @@ of `TauCeti.HomogeneousSymbol.conicLift` reads `χ(‖ξₑ‖² / (ε² (‖ξ�
   `exists_pos_sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_lTensor`:
   for small `ε`, on the cones `q₂ ≤ q₁` and `q₁ ≤ q₂` of weights on the cotangent bundles, these
   sums have the uncut lifted principal symbols.
-* `TauCeti.sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff`,
-  `TauCeti.pos_and_prodCotangentFst_ne_zero_or_pos_and_prodCotangentSnd_ne_zero`: the scalars of
-  `P ⊗ 1` and `1 ⊗ Q` with common weights add up to at least the weights, so at a nonzero covector
-  one of them is positive, on a nonzero component.
+* `TauCeti.prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and_sum_sum_pos`,
+  `TauCeti.pos_and_prodCotangentFst_ne_zero_or_pos_and_prodCotangentSnd_ne_zero`: for `|ε| ≤ 1`,
+  at a nonzero covector one of the scalars of `P ⊗ 1` and `1 ⊗ Q` is positive, on a nonzero
+  component (`TauCeti.sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff`).
 
 ## References
 
@@ -1346,16 +1347,12 @@ variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
 be weights on pairs of charts `eᵢ` of `M` and `e'ⱼ` of `N`, nonzero only when `p = (x, y)` lies in
 both chart sources, and let `ξᵢ` and `ηⱼ` be the frequencies in `eᵢ` and `e'ⱼ` of the components
 on `M` and `N` of a nonzero covector `ζ` at `p`. For `0 < |ε| ≤ 1` and every conic cutoff `χ`,
-
-`∑ᵢ ∑ⱼ wᵢⱼ ≤ c₁ + c₂`, `c₁ = ∑ᵢ ∑ⱼ wᵢⱼ χ(‖ξᵢ‖² / (ε² (‖ξᵢ‖² + ‖ηⱼ‖²)))`,
-`c₂ = ∑ᵢ ∑ⱼ wᵢⱼ χ(‖ηⱼ‖² / (ε² (‖ξᵢ‖² + ‖ηⱼ‖²)))`.
-
-With `wᵢⱼ = ρᵢ(x) ρ'ⱼ(y)` for the weights `ρᵢ`, `ρ'ⱼ` of chart decompositions of `P` and `Q`,
-when the products `θ θ'` of the localizing cutoffs are `ρ'ⱼ` on `N` and `ρᵢ` on `M`, `c₁` and `c₂`
-are the scalars by which the principal symbols of the product-chart approximations of `P ⊗ 1`
-and `1 ⊗ Q` are multiples of the lifts of `σ_P` and `σ_Q`
-(`TauCeti.sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_rTensor`,
-`TauCeti.sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_lTensor`).
+`∑ᵢ ∑ⱼ wᵢⱼ ≤ c₁ + c₂`, with `c₁ = ∑ᵢ ∑ⱼ wᵢⱼ χ(‖ξᵢ‖² / (ε² (‖ξᵢ‖² + ‖ηⱼ‖²)))` and
+`c₂ = ∑ᵢ ∑ⱼ wᵢⱼ χ(‖ηⱼ‖² / (ε² (‖ξᵢ‖² + ‖ηⱼ‖²)))`. With `wᵢⱼ = ρᵢ(x) ρ'ⱼ(y)` for the weights of chart
+decompositions of `P` and `Q`, when the products `θ θ'` of the localizing cutoffs are `ρ'ⱼ` on `N`
+and `ρᵢ` on `M`, these are the scalars of the sums of the product-chart approximations of `P ⊗ 1`
+and `1 ⊗ Q`
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_rTensor`).
 For partitions of unity the weights add up to `1`, so `c₁ + c₂ ≥ 1`. -/
 theorem sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
@@ -1364,27 +1361,23 @@ theorem sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff
     (hw : ∀ i j, 0 ≤ w i j)
     (hwe : ∀ i j, w i j ≠ 0 → p.1 ∈ (e i).source ∧ p.2 ∈ (e' j).source)
     {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ} (hζ : ζ ≠ 0) :
-    ∑ i, ∑ j, w i j ≤
+    ∑ i, ∑ j, w i j ≤ ∑ i, ∑ j, w i j *
+      χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+          ((prodCotangentFst p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 /
+        (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+          ((prodCotangentFst p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
+          ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+            ((prodCotangentSnd p ζ).comp
+              (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2))) +
       ∑ i, ∑ j, w i j *
-          χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-              ((prodCotangentFst p ζ).comp
-                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 /
-            (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-              ((prodCotangentFst p ζ).comp
-                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
-              ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
-                ((prodCotangentSnd p ζ).comp
-                  (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2))) +
-        ∑ i, ∑ j, w i j *
-          χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
-              ((prodCotangentSnd p ζ).comp
-                (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2 /
-            (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-              ((prodCotangentFst p ζ).comp
-                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
-              ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
-                ((prodCotangentSnd p ζ).comp
-                  (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2))) := by
+      χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+          ((prodCotangentSnd p ζ).comp
+            (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2 /
+        (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+          ((prodCotangentFst p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
+          ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+            ((prodCotangentSnd p ζ).comp
+              (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2))) := by
   simp only [← Finset.sum_add_distrib, ← mul_add]
   refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
   rcases (hw i j).eq_or_lt with h | h
@@ -1407,15 +1400,67 @@ theorem sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff
   exact le_mul_of_one_le_right h.le
     (χ.one_le_apply_div_add_apply_div hpos.ne' hε hε1)
 
-/-- **One of the two cut-off scalars is positive, on a nonzero component.** In the setting of
-`TauCeti.sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff`, if the weights `wᵢⱼ`
-have positive sum, then at every nonzero covector `ζ` either the scalar `c₁` of `P ⊗ 1` is positive
-and the component `ξ` of `ζ` on `M` is nonzero, or the scalar `c₂` of `1 ⊗ Q` is positive and the
-component `η` on `N` is nonzero. So where `c₁ > 0` the principal symbol of an elliptic `P` is
-invertible at `ξ`, and where `c₂ > 0` that of an elliptic `Q` is invertible at `η`: the rescaled
-external product block of `c₁ σ_P` and `c₂ σ_Q` is then positive relative to the uncut block
-(`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left`,
-`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_right`). -/
+/-- **One of the two cut-off scalars is positive, on a nonzero component.** Let `uᵢⱼ`, `vᵢⱼ ≥ 0`
+be weights on pairs of charts `eᵢ` of `M` and `e'ⱼ` of `N`, and `ξᵢ`, `ηⱼ` the frequencies in
+`eᵢ`, `e'ⱼ` of the components `ξ`, `η` of a nonzero covector `ζ` at `p`. If `0 < |ε| ≤ 1` and some
+pair of charts around `p` carries positive weights `uᵢⱼ` and `vᵢⱼ`, then either `ξ ≠ 0` and
+`c₁ = ∑ᵢ ∑ⱼ uᵢⱼ χ(‖ξᵢ‖² / (ε² (‖ξᵢ‖² + ‖ηⱼ‖²))) > 0`, or `η ≠ 0` and
+`c₂ = ∑ᵢ ∑ⱼ vᵢⱼ χ(‖ηⱼ‖² / (ε² (‖ξᵢ‖² + ‖ηⱼ‖²))) > 0`. These are the scalars of the sums of the
+product-chart approximations of `P ⊗ 1` and `1 ⊗ Q`, with `uᵢⱼ = ρᵢ(p.1) θⱼ(p.2) θ'ⱼ(p.2)` and
+`vᵢⱼ = θᵢ(p.1) θ'ᵢ(p.1) ρⱼ(p.2)`
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_rTensor`,
+`TauCeti.sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_lTensor`). -/
+theorem prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and_sum_sum_pos
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
+    (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') 1 N)
+    (χ : ConicCutoff) {ε : ℝ} (hε : ε ≠ 0) (hε₁ : |ε| ≤ 1) {u v : ι → κ → ℝ}
+    (hu : ∀ i j, 0 ≤ u i j) (hv : ∀ i j, 0 ≤ v i j) {p : M × N}
+    (hp : ∃ i j, 0 < u i j ∧ 0 < v i j ∧ p.1 ∈ (e i).source ∧ p.2 ∈ (e' j).source)
+    {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ} (hζ : ζ ≠ 0) :
+    (prodCotangentFst p ζ ≠ 0 ∧ 0 < ∑ i, ∑ j, u i j *
+      χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+          ((prodCotangentFst p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 /
+        (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+          ((prodCotangentFst p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
+          ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+            ((prodCotangentSnd p ζ).comp
+              (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2)))) ∨
+    (prodCotangentSnd p ζ ≠ 0 ∧ 0 < ∑ i, ∑ j, v i j *
+      χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+          ((prodCotangentSnd p ζ).comp
+            (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2 /
+        (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+          ((prodCotangentFst p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
+          ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+            ((prodCotangentSnd p ζ).comp
+              (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2)))) := by
+  obtain ⟨i, j, hui, hvj, hx, hy⟩ := hp
+  set ξ' := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+    ((prodCotangentFst p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)
+  set η' := (InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+    ((prodCotangentSnd p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)
+  have hone {r d : ℝ} (h : 1 / 2 ≤ r / d) : χ (r / (ε ^ 2 * d)) = 1 :=
+    mul_comm d (ε ^ 2) ▸ χ.apply_div_mul_sq_eq_one hε hε₁ h
+  -- In the charts `eᵢ` and `e'ⱼ`, the frequency `(ξ', η')` of `ζ` is nonzero.
+  have hne : (ξ', η') ≠ 0 := fun h ↦ by
+    obtain ⟨h₁, h₂⟩ := Prod.mk_eq_zero.1 h
+    exact hζ (prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff.1
+      ⟨of_not_not fun hξ ↦ toDual_symm_comp_inverse_mvfderiv_ne_zero (he i) hx hξ h₁,
+        of_not_not fun hη ↦ toDual_symm_comp_inverse_mvfderiv_ne_zero (he' j) hy hη h₂⟩)
+  rcases ne_zero_and_one_half_le_norm_fst_sq_div_or hne with ⟨h0, h⟩ | ⟨h0, h⟩
+  · refine .inl ⟨fun hξ ↦ h0 (by simp [ξ', hξ]), ?_⟩
+    exact sum_sum_pos (i₀ := i) (j₀ := j) (fun i j ↦ mul_nonneg (hu i j) (χ.nonneg _))
+      (mul_pos hui ((hone h).symm ▸ one_pos))
+  · refine .inr ⟨fun hη ↦ h0 (by simp [η', hη]), ?_⟩
+    exact sum_sum_pos (i₀ := i) (j₀ := j) (fun i j ↦ mul_nonneg (hv i j) (χ.nonneg _))
+      (mul_pos hvj ((hone h).symm ▸ one_pos))
+
+/-- **One of the two cut-off scalars is positive, on a nonzero component, for common weights.**
+The case `u = v = w` of
+`TauCeti.prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and_sum_sum_pos`
+for weights `wᵢⱼ` of positive sum, nonzero only on pairs of charts around `p`. The rescaled external
+product block of `c₁ σ_P` and `c₂ σ_Q` is then positive relative to the uncut block
+(`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left`). -/
 theorem pos_and_prodCotangentFst_ne_zero_or_pos_and_prodCotangentSnd_ne_zero
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
     (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') 1 N)
@@ -1424,34 +1469,29 @@ theorem pos_and_prodCotangentFst_ne_zero_or_pos_and_prodCotangentSnd_ne_zero
     (hwe : ∀ i j, w i j ≠ 0 → p.1 ∈ (e i).source ∧ p.2 ∈ (e' j).source)
     {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ} (hζ : ζ ≠ 0) :
     (0 < ∑ i, ∑ j, w i j *
-          χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-              ((prodCotangentFst p ζ).comp
-                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 /
-            (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-              ((prodCotangentFst p ζ).comp
-                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
-              ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
-                ((prodCotangentSnd p ζ).comp
-                  (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2))) ∧
-        prodCotangentFst p ζ ≠ 0) ∨
-      (0 < ∑ i, ∑ j, w i j *
-          χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
-              ((prodCotangentSnd p ζ).comp
-                (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2 /
-            (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-              ((prodCotangentFst p ζ).comp
-                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
-              ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
-                ((prodCotangentSnd p ζ).comp
-                  (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2))) ∧
-        prodCotangentSnd p ζ ≠ 0) := by
-  have hle := sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff he he' χ hε hε1 hw
-    hwe hζ
-  -- One of the two scalars is positive, and it vanishes if the component of `ζ` that its cutoffs
-  -- measure does, as `χ 0 = 0`.
-  obtain h | h := lt_or_lt_of_add_lt_add ((add_zero (0 : ℝ)).trans_lt (hw0.trans_le hle))
-  · exact .inl ⟨h, fun hξ ↦ h.ne' (by simp [hξ])⟩
-  · exact .inr ⟨h, fun hη ↦ h.ne' (by simp [hη])⟩
+      χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+          ((prodCotangentFst p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 /
+        (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+          ((prodCotangentFst p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
+          ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+            ((prodCotangentSnd p ζ).comp
+              (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2))) ∧
+      prodCotangentFst p ζ ≠ 0) ∨
+    (0 < ∑ i, ∑ j, w i j *
+      χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+          ((prodCotangentSnd p ζ).comp
+            (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2 /
+        (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+          ((prodCotangentFst p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
+          ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+            ((prodCotangentSnd p ζ).comp
+              (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2))) ∧
+      prodCotangentSnd p ζ ≠ 0) := by
+  obtain ⟨i, j, h⟩ : ∃ i j, 0 < w i j := by
+    by_contra! h
+    exact hw0.not_ge (Finset.sum_nonpos fun i _ ↦ Finset.sum_nonpos fun j _ ↦ h i j)
+  exact (prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and_sum_sum_pos he
+    he' χ hε hε1 hw hw ⟨i, j, h, h, hwe i j h.ne'⟩ hζ).imp And.symm And.symm
 
 end CutoffScalars
 
