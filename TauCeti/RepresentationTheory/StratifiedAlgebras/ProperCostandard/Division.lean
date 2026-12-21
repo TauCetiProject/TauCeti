@@ -11,10 +11,11 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Hom
 /-!
 # When the costandard is proper
 
-For a partial order the comparison is invertible exactly when the costandard
-has division endomorphisms. For a preorder, assume that no other label in the
-stratum represents the given simple. Then maps to costandards at those other
-labels must also vanish. Neither assertion requires finite length.
+At a singleton stratum the comparison is invertible exactly when the costandard
+has division endomorphisms. This applies in particular to partial orders. For a
+larger stratum, assume that no other label there represents the given simple.
+Then maps to costandards at those other labels must also vanish. Neither
+assertion requires finite length.
 
 ## References
 
@@ -62,21 +63,32 @@ theorem isIso_properCostandardToCostandard_iff_forall_isIso_of_ne_zero_and_foral
       exact ha f hf
     · exact hb j hji hij hj f
 
-/-- For partial orders only the division condition survives. -/
-theorem isIso_properCostandardToCostandard_iff_forall_isIso_of_ne_zero [PartialOrder I]
+/-- At a singleton stratum, the comparison is invertible exactly when every nonzero
+endomorphism of the costandard is invertible. -/
+theorem isIso_properCostandardToCostandard_iff_forall_isIso_of_ne_zero_of_singleton_stratum
+    [Preorder I] (hsingle : ∀ j, j ≤ i → i ≤ j → j = i)
     (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
     (ei : IsEssentialMono (ι i)) [Injective (E i)] :
     IsIso (properCostandardToCostandard h) ↔
       ∀ f : costandard E i ⟶ costandard E i, f ≠ 0 → IsIso f := by
   have hE (j : I) (hji : j ≤ i) (hij : i ≤ j) : Injective (E j) := by
-    obtain rfl := le_antisymm hji hij
+    obtain rfl := hsingle j hji hij
     infer_instance
   rw [isIso_properCostandardToCostandard_iff_forall_eq_zero_of_costandardLift_comp_eq_zero
       h hE,
     ← forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso_of_ne_zero h ei]
   refine ⟨fun ht ↦ ht i le_rfl le_rfl, ?_⟩
   intro ht j hji hij
-  obtain rfl := le_antisymm hji hij
+  obtain rfl := hsingle j hji hij
   exact ht
+
+/-- For partial orders only the division condition survives. -/
+theorem isIso_properCostandardToCostandard_iff_forall_isIso_of_ne_zero [PartialOrder I]
+    (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
+    (ei : IsEssentialMono (ι i)) [Injective (E i)] :
+    IsIso (properCostandardToCostandard h) ↔
+      ∀ f : costandard E i ⟶ costandard E i, f ≠ 0 → IsIso f :=
+  isIso_properCostandardToCostandard_iff_forall_isIso_of_ne_zero_of_singleton_stratum
+    (fun _ hji hij ↦ le_antisymm hji hij) h ei
 
 end TauCeti.StratifiedAlgebras

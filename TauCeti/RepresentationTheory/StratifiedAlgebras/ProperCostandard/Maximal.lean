@@ -15,8 +15,8 @@ For any finite-length submodule, maps killing its intersection with the marked i
 detect the additional composition factors. If the image is an essential simple socle,
 every nonzero submodule contains it.
 When the labels form a preorder, the test includes all labels in the same stratum.
-For a partial order and a submodule already supported below or at the given label,
-only the diagonal multiplicity remains to be tested.
+At a singleton stratum, a submodule already supported below or at the given label
+needs only the diagonal multiplicity test. This applies in particular to partial orders.
 
 ## References
 
@@ -93,9 +93,10 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_ite
     rw [jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _ h]
 
 include hi hp in
-/-- Inside the ordinary costandard, a partial order leaves only the diagonal test.
-No distinctness of the representatives is required. -/
-theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one [PartialOrder I]
+/-- At a singleton stratum, a nonzero submodule of the ordinary costandard lies in
+the proper costandard exactly when the marked simple occurs once. -/
+theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one_of_singleton_stratum
+    [Preorder I] (hsingle : ∀ j, j ≤ i → i ≤ j → j = i)
     (hs : p ≤ LinearMap.range (costandardι E i).hom) :
     p ≤ properCostandardSubmodule ι i ↔ jordanHolderMultiplicity R p (L i) = 1 := by
   have := hi.injective_obj
@@ -111,7 +112,7 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one [Partia
   intro h x hx
   refine (mem_properCostandardSubmodule_iff ι i x).mpr fun j hj f hf ↦ ?_
   by_cases hji : j ≤ i
-  · obtain rfl := eq_of_le_of_not_lt hji hj
+  · obtain rfl := hsingle j hji (not_lt_iff_le_imp_ge.mp hj hji)
     have he : f.hom.comp p.subtype = 0 := by
       apply h
       rintro y ⟨z, hz⟩
@@ -120,5 +121,14 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one [Partia
     exact DFunLike.congr_fun he (⟨x, hx⟩ : p)
   · obtain ⟨y, rfl⟩ := hs hx
     exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (costandardι_comp_eq_zero E i hji f)) y
+
+include hi hp in
+/-- Inside the ordinary costandard, a partial order leaves only the diagonal test.
+No distinctness of the representatives is required. -/
+theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one [PartialOrder I]
+    (hs : p ≤ LinearMap.range (costandardι E i).hom) :
+    p ≤ properCostandardSubmodule ι i ↔ jordanHolderMultiplicity R p (L i) = 1 :=
+  le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one_of_singleton_stratum
+    i p hp hi (fun _ hji hij ↦ le_antisymm hji hij) hs
 
 end TauCeti.StratifiedAlgebras
