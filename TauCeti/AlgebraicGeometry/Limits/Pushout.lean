@@ -247,7 +247,8 @@ theorem CategoryTheory.CommSq.unitsDivHom_unitsPullbackProdHom_appTop
       (unitsPullbackProdHom f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom u) = 1 := by
   have sq : CommSq f.appTop g.appTop i.appTop j.appTop :=
     ⟨by rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, h.w]⟩
-  simpa only [CommRingCat.hom_forget₂_map] using
+  simpa only [CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom,
+    RingHom.toMonoidHom_eq_coe] using
     (sq.map F).unitsDivHom_unitsPullbackProdHom u
 
 namespace CategoryTheory.IsPushout
@@ -261,7 +262,8 @@ theorem isPullback_appTop (h : IsPushout i j f g) :
 theorem unitsPullbackProdHom_injective (h : IsPushout i j f g) :
     Function.Injective
       (unitsPullbackProdHom f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom) := by
-  simpa only [Functor.comp_map, CommMonCat.hom_forget₂_map, CommRingCat.hom_forget₂_map] using
+  simpa only [Functor.comp_map, CommMonCat.hom_forget₂_map,
+    CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom, RingHom.toMonoidHom_eq_coe] using
     ((G).map_isPullback h.isPullback_appTop).unitsPullbackProdHom_injective
 
 /-- A pair of units descends to the pushout precisely when its restrictions agree. -/
@@ -269,14 +271,16 @@ theorem mem_range_unitsPullbackProdHom_iff (h : IsPushout i j f g)
     (p : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ) :
     p ∈ Set.range (unitsPullbackProdHom f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom) ↔
       unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom p = 1 := by
-  simpa only [CommRingCat.hom_forget₂_map] using
+  simpa only [CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom,
+    RingHom.toMonoidHom_eq_coe] using
     ((F).map_isPullback h.isPullback_appTop).mem_range_unitsPullbackProdHom_iff p
 
 /-- The global units sequence of a pushout is exact at the pair of units. -/
 theorem mulExact_unitsPullbackProdHom_unitsDivHom (h : IsPushout i j f g) :
     Function.MulExact (unitsPullbackProdHom f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom)
       (unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom) := by
-  simpa only [CommRingCat.hom_forget₂_map] using
+  simpa only [CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom,
+    RingHom.toMonoidHom_eq_coe] using
     ((F).map_isPullback h.isPullback_appTop).mulExact_unitsPullbackProdHom_unitsDivHom
 
 end CategoryTheory.IsPushout

@@ -45,10 +45,6 @@ universe u
 
 namespace CommRingCat
 
-/-- Forgetting a commutative ring homomorphism to a multiplicative homomorphism. -/
-@[simp] theorem hom_forget₂_map {R S : CommRingCat.{u}} (f : R ⟶ S) :
-    ((forget₂ CommRingCat CommMonCat).map f).hom = f.hom.toMonoidHom := rfl
-
 /-- The functor from commutative rings to their groups of units, written additively. -/
 abbrev additiveUnits : CommRingCat.{u} ⥤ AddCommGrpCat.{u} :=
   forget₂ CommRingCat CommMonCat ⋙ CommMonCat.units ⋙ commGroupAddCommGroupEquivalence.functor
@@ -93,6 +89,6 @@ theorem CategoryTheory.IsPullback.existsUnique_unit_of_commRingCat {A B C D : Co
     ∃! u : Aˣ, f u.val = x.val ∧ g u.val = y.val := by
   have H := (forget₂ CommRingCat.{u} CommMonCat ⋙ forget₂ CommMonCat MonCat).map_isPullback h
   have hu := H.existsUnique_unit x y
-  simp only [Functor.comp_map, CommMonCat.hom_forget₂_map, CommRingCat.hom_forget₂_map,
-    RingHom.coe_toMonoidHom] at hu
+  simp only [Functor.comp_map, CommMonCat.hom_forget₂_map, CommRingCat.commMon_forget₂_map,
+    ConcreteCategory.hom_ofHom] at hu
   exact hu hxy
