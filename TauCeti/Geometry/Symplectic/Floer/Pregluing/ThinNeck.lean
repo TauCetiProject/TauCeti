@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.APriori
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Congr
 
 /-!
 # Thin necks of Floer cylinders converging to a broken trajectory
@@ -725,17 +724,15 @@ theorem eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity
       s ∈ Ioi R₁ ∩ Ioi (R k + S₀) :=
     ⟨mem_Ioi.2 (by linarith [mem_Ioi.1 hs, le_max_right (R k) (R₁ - S₀)]),
       mem_Ioi.2 (by linarith [mem_Ioi.1 hs, le_max_left (R k) (R₁ - S₀)])⟩
-  rw [← tendstoLocallyUniformlyOn_univ] at hwv hdwv
   intro δ hδ
   filter_upwards
     [eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd_of_Ioi
       hH hHper hW hJ hJper hK hKW hJt hL hnd hxpper hxp hxpK hv hvp hAvp
       (R := fun k ↦ max (R k) (R₁ - S₀)) hw hwper (fun k s hs t ↦ hwK k s (hmax k s hs) t)
       (fun k z hz ↦ hwF k z ⟨hmax k z.1 hz.1, hz.2⟩) hAwp
-      (tendstoLocallyUniformlyOn_univ.1 (hwv.congr_eventually_eqOn fun _ _ ↦
-        ⟨univ, univ_mem, hR'.mono fun k hk z _ ↦ by simp only [hk]⟩))
-      (tendstoLocallyUniformlyOn_univ.1 (hdwv.congr_eventually_eqOn fun _ _ ↦
-        ⟨univ, univ_mem, hR'.mono fun k hk z _ ↦ by simp only [hk]⟩)) δ hδ] with T hT
+      (hwv.congr_inseparable (hR'.mono fun k hk z ↦ .of_eq (by simp only [hk])))
+      (hdwv.congr_inseparable (hR'.mono fun k hk z ↦ .of_eq (by simp only [hk]))) δ hδ]
+    with T hT
   filter_upwards [hT, hR'] with k hk hk'
   simpa only [hk'] using hk
 

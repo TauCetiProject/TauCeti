@@ -198,7 +198,8 @@ theorem exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRi
     hxp (by simpa using hxpper 0) (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hLp
       (hHp.of_le (by norm_num)) hxp (hndp xp hxpper hxp hxpK))
     (Um := fun k ↦ Ioo R₁ (2 * R k - S₀)) (Up := fun k ↦ Ioi R₁ ∩ Ioi (2 * R k + S₀))
-    (fun _ ↦ isOpen_Ioo) (fun _ ↦ isOpen_Ioi.inter isOpen_Ioi) hr hrper
+    (fun _ ↦ isOpen_Ioo) (fun _ ↦ isOpen_Ioi.inter isOpen_Ioi) (fun k ↦ (hr k).contDiffOn)
+    (fun k s _ ↦ hrper k s)
     (fun k s hs t ↦ hwKm k (s, t) hs.1 hs.2) (fun k s hs t ↦ hwKp k (s, t) hs.1 hs.2)
     (fun k z hz ↦ hwFm k z hz.1.1 hz.1.2) (fun k z hz ↦ hwFp k z hz.1.1 hz.1.2)
     (fun δ hδ ↦ ?_) (fun δ hδ ↦ ?_)

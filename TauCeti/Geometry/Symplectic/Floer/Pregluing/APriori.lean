@@ -90,9 +90,9 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- The decay of Floer necks of small energy near an orbit `y`
 (`exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min`) for a family of
-cylinders `w_k` which solve the Floer equation on `U_k × ℝ` for open sets `U_k` of heights, on
-every window `[a, b] ⊆ U_k` and read at any `d` at most the distance `min (s - a) (b - s)` to its
-ends. -/
+cylinders `w_k` which are `C³` with loops of period one and solve the Floer equation on `U_k × ℝ`
+for open sets `U_k` of heights, on every window `[a, b] ⊆ U_k` and read at any `d` at most the
+distance `min (s - a) (b - s)` to its ends. -/
 private theorem exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min
     {ι : Type*} (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
     (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
@@ -101,8 +101,10 @@ private theorem exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_
     (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) (hy1 : y 1 = y 0)
     (hnd : ∀ v, dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (y t)) 1 v = v →
       v = 0)
-    {w : ι → ℝ × ℝ → V} {U : ι → Set ℝ} (hU : ∀ k, IsOpen (U k)) (hw : ∀ k, ContDiff ℝ 3 (w k))
-    (hwper : ∀ k s, Periodic (fun t ↦ w k (s, t)) 1) (hwK : ∀ k, ∀ s ∈ U k, ∀ t, w k (s, t) ∈ K)
+    {w : ι → ℝ × ℝ → V} {U : ι → Set ℝ} (hU : ∀ k, IsOpen (U k))
+    (hw : ∀ k, ContDiffOn ℝ 3 (w k) (U k ×ˢ univ))
+    (hwper : ∀ k, ∀ s ∈ U k, Periodic (fun t ↦ w k (s, t)) 1)
+    (hwK : ∀ k, ∀ s ∈ U k, ∀ t, w k (s, t) ∈ K)
     (hwF : ∀ k, ∀ z ∈ U k ×ˢ Icc 0 1, IsComplexLinearMap
       (AlmostComplexStructure.product ℝ) (J z.2 (w k z))
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z : ℝ × ℝ →ₗ[ℝ] V)) :
@@ -117,8 +119,8 @@ private theorem exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min hH hHper hW hJ hJper
       hK hKW hJt hy hy1 hnd
   refine ⟨δ, hδ, ρ, κ, hκ, max C 0, fun k a b hab hclose hE s hs d hd t ht ↦ ?_⟩
-  exact (hdec ((hU k).prod isOpen_univ) (hw k).contDiffOn (prod_mono hab le_rfl)
-    (fun s _ ↦ hwper k s) (fun s hs t ↦ hwK k s (hab hs) t)
+  exact (hdec ((hU k).prod isOpen_univ) (hw k) (prod_mono hab le_rfl)
+    (fun s hs ↦ hwper k s (hab hs)) (fun s hs t ↦ hwK k s (hab hs) t)
     (fun z hz ↦ hwF k z ⟨hab hz.1, hz.2⟩) hclose hE s hs t ht).trans
     (mul_exp_neg_mul_le_max_mul_exp_neg_mul hκ.le hd)
 
@@ -205,13 +207,16 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck_
   -- The decay of necks of small energy near each orbit, on windows `δ`-close to it.
   obtain ⟨δx, hδx, ρx, κx, hκx, Cx, hdx⟩ :=
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHm hHmper hWm
-      hJm hJmper hK hKWm hJmt hx hx1 hnd hUm hw hwper hwKm hwFm
+      hJm hJmper hK hKWm hJmt hx hx1 hnd hUm (fun k ↦ (hw k).contDiffOn)
+      (fun k s _ ↦ hwper k s) hwKm hwFm
   obtain ⟨δm, hδm, ρm, κm, hκm, Cm, hdm⟩ :=
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHm hHmper hWm
-      hJm hJmper hK hKWm hJmt hxm hxm1 hndm hUm hw hwper hwKm hwFm
+      hJm hJmper hK hKWm hJmt hxm hxm1 hndm hUm (fun k ↦ (hw k).contDiffOn)
+      (fun k s _ ↦ hwper k s) hwKm hwFm
   obtain ⟨δp, hδp, ρp, κp, hκp, Cp, hdp⟩ :=
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHp hHpper hWp
-      hJp hJpper hK hKWp hJpt hxp hxp1 hndp hUp hw hwper hwKp hwFp
+      hJp hJpper hK hKWp hJpt hxp hxp1 hndp hUp (fun k ↦ (hw k).contDiffOn)
+      (fun k s _ ↦ hwper k s) hwKp hwFp
   obtain ⟨⟨Tx, hTx⟩, ⟨Tm, hTm⟩, ⟨Tp, hTp⟩⟩ := And.intro (hneck δx hδx) (And.intro (hendm δm hδm)
     (hendp δp hδp))
   obtain ⟨ρ, hρx, hρm, hρp, hρ⟩ : ∃ ρ, Tx + ρx ≤ ρ ∧ Tm + ρm ≤ ρ ∧ Tp + ρp ≤ ρ ∧ 0 ≤ ρ :=
@@ -244,10 +249,10 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck_
 uniformly.** Let `H₋`, `H₊`, `J₋`, `J₊`, `K` be as in
 `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck_of_isOpen`, and let `x`
 be an orbit of `H₋` and `x₊` one of `H₊`, with `y(1) = y(0)` and linearized return maps without
-fixed vector. Let `w_k` be `C³` cylinders with loops of period one, and `U₋_k`, `U₊_k` open sets
-of heights, such that `w_k` solves the Floer equation of `(J₋, H₋)` on `U₋_k × ℝ` and that of
-`(J₊, H₊)` on `U₊_k × ℝ`, with loops in `K` there, and `R_k` gluing parameters, such that for every
-`δ > 0` there is `T` for which, for all large `k`:
+fixed vector. Let `U₋_k`, `U₊_k` be open sets of heights and `w_k` cylinders, `C³` with loops of
+period one on `(U₋_k ∪ U₊_k) × ℝ`, such that `w_k` solves the Floer equation of `(J₋, H₋)` on
+`U₋_k × ℝ` and that of `(J₊, H₊)` on `U₊_k × ℝ`, with loops in `K` there, and `R_k` gluing
+parameters, such that for every `δ > 0` there is `T` for which, for all large `k`:
 
 * the neck `[T, 2 R_k - T]` lies in `U₋_k`, and there `w_k` is `δ`-close to `x` and has energy at
   most `δ` for `H₋`;
@@ -279,8 +284,8 @@ theorem
     (hndp : ∀ v,
       dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (Hp t)) (xp t)) 1 v = v → v = 0)
     {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {Um Up : ι → Set ℝ} (hUm : ∀ k, IsOpen (Um k))
-    (hUp : ∀ k, IsOpen (Up k)) (hw : ∀ k, ContDiff ℝ 3 (w k))
-    (hwper : ∀ k s, Periodic (fun t ↦ w k (s, t)) 1)
+    (hUp : ∀ k, IsOpen (Up k)) (hw : ∀ k, ContDiffOn ℝ 3 (w k) ((Um k ∪ Up k) ×ˢ univ))
+    (hwper : ∀ k, ∀ s ∈ Um k ∪ Up k, Periodic (fun t ↦ w k (s, t)) 1)
     (hwKm : ∀ k, ∀ s ∈ Um k, ∀ t, w k (s, t) ∈ K) (hwKp : ∀ k, ∀ s ∈ Up k, ∀ t, w k (s, t) ∈ K)
     (hwFm : ∀ k, ∀ z ∈ Um k ×ˢ Icc 0 1, IsComplexLinearMap
       (AlmostComplexStructure.product ℝ) (Jm z.2 (w k z))
@@ -308,10 +313,14 @@ theorem
   -- The decay of necks of small energy near each orbit, on windows `δ`-close to it.
   obtain ⟨δx, hδx, ρx, κx, hκx, Cx, hdx⟩ :=
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHm hHmper hWm
-      hJm hJmper hK hKWm hJmt hx hx1 hnd hUm hw hwper hwKm hwFm
+      hJm hJmper hK hKWm hJmt hx hx1 hnd hUm
+      (fun k ↦ (hw k).mono (prod_mono subset_union_left le_rfl)) (fun k s hs ↦ hwper k s (.inl hs))
+      hwKm hwFm
   obtain ⟨δp, hδp, ρp, κp, hκp, Cp, hdp⟩ :=
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHp hHpper hWp
-      hJp hJpper hK hKWp hJpt hxp hxp1 hndp hUp hw hwper hwKp hwFp
+      hJp hJpper hK hKWp hJpt hxp hxp1 hndp hUp
+      (fun k ↦ (hw k).mono (prod_mono subset_union_right le_rfl)) (fun k s hs ↦ hwper k s (.inr hs))
+      hwKp hwFp
   obtain ⟨⟨Tx, hTx⟩, ⟨Tp, hTp⟩⟩ := And.intro (hneck δx hδx) (hendp δp hδp)
   obtain ⟨ρ, hρx, hρp, hρ⟩ : ∃ ρ, Tx + ρx ≤ ρ ∧ Tp + ρp ≤ ρ ∧ 0 ≤ ρ :=
     ⟨max (max (Tx + ρx) (Tp + ρp)) 0, by simp⟩

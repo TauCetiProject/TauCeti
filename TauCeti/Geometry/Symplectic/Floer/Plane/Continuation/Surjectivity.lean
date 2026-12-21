@@ -27,9 +27,9 @@ says that solutions `w_k` of `K_(R_k)` whose differences from the pre-glued plan
 `w_(R_k) = TauCeti.Floer.PSSPlane.preglueEnd x u v R_k` have orthonormal jets tending to zero in
 `Lᵖ(ℂ, ρ ds dt)` are eventually the solutions that the gluing construction attaches to small
 kernel elements. This file derives that convergence of the jets from the convergence of the `w_k`
-to the broken configuration, so that such solutions are glued solutions, in the namespace
-`TauCeti.Floer.PSSPlane`:
-`exists_pos_eventually_exists_rightInverse_eq_orthonormalJet_sub_preglueEnd_continuation_of_tendsto`
+to the broken configuration, so that such solutions are glued solutions
+(`TauCeti.Floer.PSSPlane.Continuation.`
+`exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto`).
 
 * **The end is a cylinder of `G` and then of `H`.** Read in the end lift `φ` of the plane, beyond
   the height where the structures are those `J_e(t)` of the end, a solution of `K_R` solves the
@@ -61,9 +61,12 @@ In the namespace `TauCeti.Floer.PSSPlane`:
 * `eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_continuation`: near a broken
   configuration, the orthonormal jets of the differences from the pre-glued planes tend to zero in
   `Lᵖ(ℂ, ρ ds dt)`.
-* PSS planes with a continuation neck converging to a broken configuration are eventually glued
-  solutions:
-`exists_pos_eventually_exists_rightInverse_eq_orthonormalJet_sub_preglueEnd_continuation_of_tendsto`
+
+In the namespace `TauCeti.Floer.PSSPlane.Continuation`:
+
+* `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto`:
+  PSS planes with a continuation neck converging to a broken configuration are eventually glued
+  solutions.
 
 ## References
 
@@ -124,7 +127,8 @@ private theorem isComplexLinearMap_comp_realChart_of_floerOperator_continuationP
 /-- **Near a broken configuration, the orthonormal jets of PSS planes with a continuation neck
 tend to zero.** Let `G`, `H`, `J_e`, `W`, `K`, `J`, `r`, `x` and `x₊` be as in the surjectivity of
 gluing from convergence,
-`exists_pos_eventually_exists_rightInverse_eq_orthonormalJet_sub_preglueEnd_continuation_of_tendsto`
+`TauCeti.Floer.PSSPlane.Continuation.`
+`exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto`
 below. Let `u` be a `C¹` map on the plane and `v` a `C¹` cylinder of period one in `t` such that
 in `C¹`, at the rate `C e^{-κ |s|}`, the reading of `u` in the end lift `φ` converges to `x` as
 `s → ∞` and `v` converges to `x` as `s → -∞` and to `x₊` as `s → ∞`. Let `R_k → ∞` and `w_k` be
@@ -250,6 +254,8 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_conti
       (hk s hs t ht).trans
         (mul_exp_neg_mul_le_mul_exp_neg_mul hC' hC₁ (min_le_right _ _) (by linarith)))
 
+namespace Continuation
+
 /-- **PSS planes with a continuation neck converging to a broken configuration are glued
 solutions.** Let `2 < p < ∞`. Let `G` and `H` be `C³` Hamiltonians of period one in time whose
 Hamiltonian vector fields have globally Lipschitz suspensions, `J_e(t)` a family of almost complex
@@ -278,8 +284,7 @@ orthonormal jet of `w_k - w_(R_k)` has norm at most `ε`, its kernel component
 in the orthonormal frame, and `ξ` is the only such solution of norm at most `δ` with that kernel
 component. For `ε ≤ δ / 2`, `w_k` is thus the solution that the gluing construction attaches to a
 kernel element of norm at most `δ / 2`. -/
-theorem
-exists_pos_eventually_exists_rightInverse_eq_orthonormalJet_sub_preglueEnd_continuation_of_tendsto
+theorem exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto
     (ω : SymplecticForm V) (hG : Periodic G 1) (hH : Periodic H 1)
     (hGs : ContDiff ℝ 3 (uncurry G)) (hHs : ContDiff ℝ 3 (uncurry H))
     {ΛG ΛH : ℝ≥0} (hΛG : LipschitzWith ΛG (ω.timeDependentHamiltonianSuspension G))
@@ -441,5 +446,7 @@ exists_pos_eventually_exists_rightInverse_eq_orthonormalJet_sub_preglueEnd_conti
     (hvx.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
     huB hvB hp hpt hJ1 hJC hJ hJ'K hJ'L hG' hG'K hG'L hQ hR (fun k ↦ (hw k).of_le (by norm_num))
     hwF hwj hwlim
+
+end Continuation
 
 end TauCeti.Floer.PSSPlane
