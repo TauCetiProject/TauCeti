@@ -30,6 +30,11 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `Scheme.germToFunctionField_baseRingToStructurePresheaf_app`: a scalar, seen as a section over a
   nonempty open, has germ the scalar in the function field.
 * `Scheme.baseRingToStalk`: the canonical map from the base ring to a stalk.
+* `TauCeti.AlgebraicGeometry.Scheme.stalkBaseAlgebra_genericPoint`: the canonical base algebra
+  on the generic stalk agrees with that on the function field.
+* `TauCeti.AlgebraicGeometry.Scheme.baseRingToStalk_eq_stalkMap_comp`: the map from the base
+  ring to a stalk factors through the localization at the image point and the stalk map of the
+  structure morphism.
 * `Scheme.functionFieldBaseAlgebra_toSpecΓ`: the function-field algebra induced by the
   canonical map to the spectrum of global functions is induced by taking the generic germ.
 * `Scheme.isSeparable_globalSections_of_isSeparable_residueField`: when the global
@@ -195,6 +200,17 @@ lemma algebraMap_stalk_eq_baseRingToStalk (x : X) :
     algebraMap k (X.presheaf.stalk x) = Scheme.baseRingToStalk k X x :=
   rfl
 
+/-- The canonical base algebra on the generic stalk is the canonical base algebra on the
+function field. -/
+lemma _root_.TauCeti.AlgebraicGeometry.Scheme.stalkBaseAlgebra_genericPoint [IsIntegral X] :
+    stalkBaseAlgebra k X (genericPoint X) = functionFieldBaseAlgebra k X := by
+  let _ : Nonempty (⊤ : X.Opens) := ⟨⟨genericPoint X, trivial⟩⟩
+  apply Algebra.algebra_ext
+  intro r
+  -- `germToFunctionField ⊤` is the germ at the generic point, by definition.
+  rw [algebraMap_stalk_eq_baseRingToStalk, algebraMap_functionField_eq_baseRingToFunctionField,
+    baseRingToStalk, baseRingToFunctionField]
+
 /-- The algebra map to a residue field is the residue of the canonical composite from the base
 ring. -/
 @[simp]
@@ -297,13 +313,8 @@ of the function field over the affine base. -/
 theorem fromSpecStalk_genericPoint_comp_over [IsIntegral X] :
     X.fromSpecStalk (genericPoint X) ≫ (X ↘ Spec (.of k)) =
       Spec.map (CommRingCat.ofHom (algebraMap k X.functionField)) := by
-  let _ : Nonempty (⊤ : X.Opens) := ⟨⟨genericPoint X, trivial⟩⟩
-  -- Both base-ring maps are the global-sections map followed by a germ at the generic point:
-  -- `Scheme.germToFunctionField ⊤` is by definition that germ.
-  rw [X.fromSpecStalk_comp_over (k := k), Spec.map_inj,
-    Scheme.algebraMap_stalk_eq_baseRingToStalk,
-    Scheme.algebraMap_functionField_eq_baseRingToFunctionField, Scheme.baseRingToStalk,
-    Scheme.baseRingToFunctionField]
+  rw [X.fromSpecStalk_comp_over (k := k),
+    TauCeti.AlgebraicGeometry.Scheme.stalkBaseAlgebra_genericPoint]
 
 /-- Through the generic points of integral schemes over `Spec k`, `Spec` of a map of function
 fields is compatible with the structure morphisms to `Spec k` exactly when the map is compatible
@@ -710,5 +721,25 @@ instance essFiniteType_stalk [LocallyOfFiniteType (X ↘ Spec (.of k))] (x : X) 
 end FiniteType
 
 end TauCeti.AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry.Scheme
+
+variable (k : Type u) [CommRing k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+
+/-- The canonical map `k → 𝒪_{X,x}` factors as the localization `k → k_p` at the image `p` of
+`x`, the identification `k_p ≅ 𝒪_{Spec k, p}`, and the stalk map of the structure morphism. -/
+theorem baseRingToStalk_eq_stalkMap_comp (x : X) :
+    X.baseRingToStalk k x = (Scheme.Hom.stalkMap (X ↘ Spec (.of k)) x).hom.comp
+      ((Spec.stalkIso (.of k) ((X ↘ Spec (.of k)) x)).inv.hom.comp
+        (algebraMap k _)) := by
+  ext r
+  have h₀ := ConcreteCategory.congr_hom
+    (Spec.algebraMap_stalkIso_inv (R := .of k) ((X ↘ Spec (.of k)) x)) r
+  simp only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom] at h₀
+  rw [RingHom.comp_apply, RingHom.comp_apply, h₀, Scheme.baseRingToStalk_apply,
+    Scheme.Modules.baseRingToGlobalSections_apply]
+  exact ((X ↘ Spec (.of k)).germ_stalkMap_apply ⊤ x trivial _).symm
+
+end TauCeti.AlgebraicGeometry.Scheme
 
 end

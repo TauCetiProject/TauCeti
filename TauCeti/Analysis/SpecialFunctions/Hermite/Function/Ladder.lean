@@ -43,6 +43,9 @@ Summed over `k < n`, the position relation telescopes to the **Christoffel–Dar
 Eliminating `ψ_{n+1}` through the creation identity writes the kernel `∑_{k≤n} ψₖ(x) ψₖ(y)` through
 `ψₙ` and its derivative alone (`TauCeti.two_mul_sub_mul_sum_range_succ_hermiteFunction_mul`):
 `2 (x - y) ∑_{k≤n} ψₖ(x) ψₖ(y) = (x - y) ψₙ(x) ψₙ(y) + ψₙ(x) ψₙ'(y) - ψₙ'(x) ψₙ(y)`.
+Summed over `k < n` as well, the derivative relation telescopes along the diagonal
+(`TauCeti.hasDerivAt_sum_hermiteFunction_add_mul`):
+`d/dz ∑_{k<n} ψₖ(x + z) ψₖ(y + z) = -√(n/2) (ψ_{n-1}(x + z) ψₙ(y + z) + ψₙ(x + z) ψ_{n-1}(y + z))`.
 -/
 
 public section
@@ -237,5 +240,28 @@ theorem two_mul_sub_mul_sum_range_succ_hermiteFunction_mul (n : ℕ) (x y : ℝ)
     ring
   rw [sub_mul_sum_hermiteFunction_mul, Nat.add_sub_cancel]
   linear_combination hermiteFunction n y * hc x - hermiteFunction n x * hc y
+
+/-- **Derivative of the Hermite kernel along the diagonal.** The derivative of
+`z ↦ ∑_{k<n} ψₖ(x + z) ψₖ(y + z)` telescopes by the ladder relation
+`TauCeti.hasDerivAt_hermiteFunction` to
+`-√(n/2) (ψₙ₋₁(x + z) ψₙ(y + z) + ψₙ(x + z) ψₙ₋₁(y + z))`. -/
+theorem hasDerivAt_sum_hermiteFunction_add_mul (n : ℕ) (x y z : ℝ) :
+    HasDerivAt
+      (fun z => ∑ k ∈ Finset.range n, hermiteFunction k (x + z) * hermiteFunction k (y + z))
+      (-(Real.sqrt ((n : ℝ) / 2) * (hermiteFunction (n - 1) (x + z) * hermiteFunction n (y + z) +
+        hermiteFunction n (x + z) * hermiteFunction (n - 1) (y + z)))) z := by
+  have hd (k : ℕ) := ((hasDerivAt_hermiteFunction k (x + z)).comp_const_add x z).mul
+    ((hasDerivAt_hermiteFunction k (y + z)).comp_const_add y z)
+  refine (HasDerivAt.fun_sum fun k _ => hd k).congr_deriv ?_
+  set T : ℕ → ℝ := fun k => Real.sqrt ((k : ℝ) / 2) * (hermiteFunction (k - 1) (x + z) *
+    hermiteFunction k (y + z) + hermiteFunction k (x + z) * hermiteFunction (k - 1) (y + z))
+  have hT (k : ℕ) : (Real.sqrt ((k : ℝ) / 2) * hermiteFunction (k - 1) (x + z) -
+      Real.sqrt (((k : ℝ) + 1) / 2) * hermiteFunction (k + 1) (x + z)) * hermiteFunction k (y + z) +
+      hermiteFunction k (x + z) * (Real.sqrt ((k : ℝ) / 2) * hermiteFunction (k - 1) (y + z) -
+      Real.sqrt (((k : ℝ) + 1) / 2) * hermiteFunction (k + 1) (y + z)) = T k - T (k + 1) := by
+    simp only [T, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
+    ring
+  rw [Finset.sum_congr rfl fun k _ => hT k, Finset.sum_range_sub']
+  simp [T]
 
 end TauCeti
