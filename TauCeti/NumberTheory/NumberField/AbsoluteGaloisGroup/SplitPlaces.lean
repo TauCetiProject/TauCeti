@@ -280,9 +280,9 @@ theorem SplitPlaces.subset (s : SplitPlaces K Ω m N I U ι) : I ⊆ U := fun g 
 action of `G` by `K`-algebra automorphisms, the set `I` (the union of the inertia groups above the
 primes that are not chosen and do not divide `N`) is stable under conjugation. -/
 theorem SplitPlaces.conj_mem [SMulCommClass G K Ω] (s : SplitPlaces K Ω m N I U ι)
-    {g : G} (hg : g ∈ I) (t : G) : t⁻¹ * g * t ∈ I := by
+    {g : G} (hg : g ∈ I) (t : G) : t * g * t⁻¹ ∈ I := by
   obtain ⟨w, hN, hw, A, hA, hgA⟩ := (s.mem_iff g).1 hg
-  refine (s.mem_iff _).2 ⟨w, hN, hw, t⁻¹ • A, ?_, ?_⟩
+  refine (s.mem_iff _).2 ⟨w, hN, hw, t • A, ?_, ?_⟩
   · -- `G` fixes the integers of `K`, so the translate of `A` lies over the same prime
     refine hA.smul_of_forall_smul_algebraMap fun b ↦ ?_
     rw [IsScalarTower.algebraMap_apply (𝓞 K) K Ω, smul_algebraMap]
