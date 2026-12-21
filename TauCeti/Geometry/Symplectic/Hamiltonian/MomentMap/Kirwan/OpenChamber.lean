@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.LocalToGlobal.Operations
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Rational
 
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Invariance
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Face
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Saturation
 
 /-!
@@ -66,11 +67,12 @@ the period lattice of `T` into its image `{ξ ∈ t | exp (2π ξ) = 1}` under `
 are the local input for the rationality of the Kirwan polytope, whose facet normals lie in this
 lattice.
 
-The global step is the local-to-global principle for the proper map `μ₊` on a connected component
-of the preimage of the convex open set `C°`
-(`IsProperMap.convex_image_connectedComponentIn_of_isConvexChart`). Whether `μ₊⁻¹(C°)` is itself
-connected, and the behaviour of `μ₊` over the walls of `C`, are not treated here: they need the
-principal face of the image and the cross-sections over the other faces of the chamber.
+The global statements, convexity and preconnected fibres of a proper `μ₊` on each connected
+component of `μ₊⁻¹(C°)`, are the case `p = X` of convexity over the open star of a face
+(`TauCeti.IsRootPlaneDecomposition.convex_image_connectedComponentIn_chamberMap_of_apply_eq_zero`
+in `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Face`), where the face condition is
+empty. Whether `μ₊⁻¹(C°)` is itself connected is not treated here: it needs the principal face of
+the image.
 
 ## Main results
 
@@ -429,10 +431,11 @@ theorem convex_image_connectedComponentIn_chamberMap_of_isProperMap
     (x₀ : M) :
     Convex ℝ ((fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)) ''
       connectedComponentIn {y | ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) :
-        t) ∈ openChamber α X} x₀) :=
-  hproper.convex_image_connectedComponentIn_of_isConvexChart
-    (isOpen_openChamber fun i ↦ LinearMap.continuous_of_finiteDimensional (α i)) convex_openChamber
-    (fun _ hx ↦ hD.exists_isConvexChart_coe_chamberMap hT hB hsep hF ht hX h hσ hx) x₀
+        t) ∈ openChamber α X} x₀) := by
+  -- No root vanishes at `X`, so this is the face theorem at `p = X`, with an empty face condition.
+  rw [← openChamber_subtype_of_forall hX]
+  exact hD.convex_image_connectedComponentIn_chamberMap_of_apply_eq_zero hT hB hsep hF ht hX h hσ
+    hproper (p := X) (fun _ _ i hi ↦ absurd hi (hX i)) x₀
 
 /-- **Preconnected fibres of a proper chamber map.** If the chamber map into the Lie algebra of
 the maximal torus is proper, its fibres within each connected component over the open chamber
@@ -444,10 +447,11 @@ theorem isPreconnected_connectedComponentIn_inter_preimage_chamberMap_singleton_
     (x₀ : M) (p : t) :
     IsPreconnected (connectedComponentIn {y | ((hD.chamberMap hT hB hsep hF ht hX μ y :
         closedChamber α X) : t) ∈ openChamber α X} x₀ ∩
-      (fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)) ⁻¹' {p}) :=
-  hproper.isPreconnected_connectedComponentIn_inter_preimage_singleton_of_isConvexChart
-    (isOpen_openChamber fun i ↦ LinearMap.continuous_of_finiteDimensional (α i)) convex_openChamber
-    (fun _ hx ↦ hD.exists_isConvexChart_coe_chamberMap hT hB hsep hF ht hX h hσ hx) x₀ p
+      (fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)) ⁻¹' {p}) := by
+  -- No root vanishes at `X`, so this is the face theorem at `p = X`, with an empty face condition.
+  rw [← openChamber_subtype_of_forall hX]
+  exact hD.isPreconnected_connectedComponentIn_inter_preimage_chamberMap_singleton_of_apply_eq_zero
+    hT hB hsep hF ht hX h hσ hproper (p := X) (fun _ _ i hi ↦ absurd hi (hX i)) x₀ p
 
 /-- **Kirwan convexity over the open Weyl chamber.** Let a compact connected Lie group `G` act
 smoothly on a compact symplectic manifold `(M, σ)`, with equivariant moment map `μ`, and

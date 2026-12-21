@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Wall
 
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.Subgroup.Torus.OrbitType
-import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Invariance
@@ -36,10 +35,10 @@ out by the roots vanishing at `p`.
   For `μ₊ x` in the open chamber the condition is empty.
 * **Convexity over the open star of a face.** For `p ∈ t` let `W_p` be the open chamber of the
   roots not vanishing at `p`: the points of `t` at which each of these roots has its sign at `X`.
-  Its trace on `C` is the open star of the face of `p`, the union of the faces whose closure
-  contains it. Suppose that the roots vanishing at `p` vanish at every value of `μ₊` in `W_p`. If
-  `μ₊` is proper, as it is for compact `M`, it maps each connected component of `μ₊⁻¹(W_p)` onto
-  a convex subset of `t`, and its fibres in such a component are preconnected.
+  For `p ∈ C` its trace on `C` is the open star of the face of `p`, the union of the faces whose
+  closure contains it. Suppose that the roots vanishing at `p` vanish at every value of `μ₊` in
+  `W_p`. If `μ₊` is proper, as it is for compact `M`, it maps each connected component of
+  `μ₊⁻¹(W_p)` onto a convex subset of `t`, and its fibres in such a component are preconnected.
 
 For `p` in the open chamber, `W_p` is the open chamber and the condition is empty. The condition
 holds for every `p` in the relative interior of the principal face, the smallest face of `C`
@@ -80,7 +79,7 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * `exists_isConvexChart_coe_chamberMap_of_eventually_apply_eq_zero`: local convexity of the
   chamber map at a point near which it stays on the face of its value.
 * `convex_image_connectedComponentIn_chamberMap_of_apply_eq_zero`: a proper chamber map whose
-  values in the open star of `p` lie on the face of `p` has convex image on every connected
+  values in `W_p` are killed by the roots vanishing at `p` has convex image on every connected
   component of `μ₊⁻¹(W_p)`.
 * `isPreconnected_connectedComponentIn_inter_preimage_chamberMap_singleton_of_apply_eq_zero`: its
   fibres there are preconnected.
@@ -371,10 +370,10 @@ include hD hT hB hsep hF ht hX in
 /-- **Convexity over the open star of a face.** Let a compact connected Lie group `G` act smoothly
 on a symplectic manifold `(M, σ)`, with equivariant momentum map `μ`, and let `μ₊` be its chamber
 map for a maximal torus `T`, proper as a map into `t`, as it is for compact `M`. Let `p ∈ t`, and
-let `W_p` be the open chamber of the roots not vanishing at `p`, whose trace on the closed Weyl
-chamber is the open star of the face of `p`. If the roots vanishing at `p` vanish at every value of
-`μ₊` in `W_p`, then `μ₊` maps every connected component of `μ₊⁻¹(W_p)` onto a convex subset of
-`t`. -/
+let `W_p` be the open chamber of the roots not vanishing at `p`; for `p` in the closed Weyl chamber,
+its trace on the chamber is the open star of the face of `p`. If the roots vanishing at `p` vanish
+at every value of `μ₊` in `W_p`, then `μ₊` maps every connected component of `μ₊⁻¹(W_p)` onto a
+convex subset of `t`. -/
 theorem convex_image_connectedComponentIn_chamberMap_of_apply_eq_zero
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hproper : IsProperMap fun y ↦
