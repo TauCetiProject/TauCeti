@@ -44,8 +44,9 @@ does not construct the operators or prove their naturality.
   `LinearMap.SemiInvariantPairing.pairing_eq_of_matrixCoefficient_eq`: the value depends only on the
   matrix coefficient if `C` is flat and `P` contains every finite comodule that embeds into
   the regular comodule `C`.
-* `LinearMap.SemiInvariantPairing.pairing_eq_pairing_range`: the value is that of the matrix
-  coefficient itself, in the regular comodule, for flat `C`.
+* `LinearMap.SemiInvariantPairing.pairing_eq_pairing_range`: for flat `C` and `w = v`,
+  the value at `(m, φ)` equals the value at the matrix coefficient and the counit on the finite
+  range of `matrixCoefficientHom φ` when this subcomodule of `C` belongs to `P`.
 
 ## References
 
@@ -87,9 +88,10 @@ namespace SemiInvariantPairing
 
 variable {f : C →ₗ[R] D} {g h : D}
 
-/-- **The value of a natural pairing in the regular comodule.** The value at `(m, φ)` is the value
-at the matrix coefficient `c(φ, m)` and the counit, on the range of the matrix coefficient morphism
-of `φ`. This range is a finite subcomodule of `C`. -/
+/-- **Evaluation on the finite range of the matrix coefficient morphism.** Suppose `C` is flat
+and the finite comodules have the same universe as `C` (`w = v`). If the range of
+`matrixCoefficientHom φ` belongs to `P`, the pairing at `(m, φ)` equals the pairing at
+`c(φ, m)` and the counit restricted to this finite subcomodule of `C`. -/
 theorem pairing_eq_pairing_range [Module.Flat R C]
     {P : FGComoduleCat.{u, v, v} R C → Prop} (Φ : f.SemiInvariantPairing g h M P)
     {V : FGComoduleCat.{u, v, v} R C} (hV : P V)
