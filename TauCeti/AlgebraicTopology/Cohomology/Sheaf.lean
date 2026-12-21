@@ -35,8 +35,8 @@ flasqueness of the sheafification on arbitrary spaces.
 
 ## References
 
-The presheaf complex, sheafification and surjectivity of restrictions are adapted from
-Paul-Lez/HodgeConjecture:
+The presheaf complex, its constant-coefficient augmentation, sheafification and surjectivity
+of restrictions are adapted from Paul-Lez/HodgeConjecture:
 
 * [Cochain.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicTopology/Singular/Sheaf/Cochain.lean)
 * [CochainFlasque.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/CochainFlasque.lean)
@@ -104,47 +104,32 @@ used in the singular-cochain sheaf resolution. -/
 def singularCochainPresheafAugmentation :
     (Functor.const (Opens X)ᵒᵖ).obj (ModuleCat.of k (R ⟶ M)) ⟶
       (X.singularCochainPresheafComplex R k M).X 0 where
-  app U := ModuleCat.ofHom
-    { toFun := fun e ↦ (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain e
-      map_add' := by
-        intro e f
-        -- Degree-zero cochains carry the Hom-module operations via linear Yoneda.
-        change (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain (e + f) =
-          (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain e +
-            (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain f
-        apply SSet.chainComplex_hom_ext
-        intro x
-        simp
-      map_smul' := by
-        intro a e
-        -- The scalar action is likewise the native action on the Hom module.
-        change (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain (a • e) =
-          a • (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain e
-        apply SSet.chainComplex_hom_ext
-        intro x
-        simp }
+  app U := ModuleCat.ofHom <|
+    (X.singularCochainPresheafSectionEquiv R k M U.unop 0).symm.toLinearMap.comp
+      ({ toFun := (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain
+         map_add' := SSet.constCochain_add _
+         map_smul' := SSet.constCochain_smul _ } : (R ⟶ M) →ₗ[k] _)
   naturality U V i := by
-    ext e
-    -- Evaluate the just-constructed app fields and express restriction via the section API.
-    change (toSSet.obj ((Opens.toTopCat X).obj V.unop)).constCochain e =
-      (X.singularCochainPresheafSectionEquiv R k M V.unop 0)
-        (((X.singularCochainPresheafComplex R k M).X 0).map i
-          ((X.singularCochainPresheafSectionEquiv R k M U.unop 0).symm
-            ((toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain e)))
-    rw [← Quiver.Hom.op_unop i,
-      singularCochainPresheafComplex_X_map_apply, LinearEquiv.apply_symm_apply]
-    apply SSet.chainComplex_hom_ext
-    intro x
-    simp [SSet.ι_chainComplexMap_f_assoc]
+    -- Unfold the module carriers of the constant presheaf and linear Yoneda for rewriting.
+    erw [Functor.const_obj_map, Category.id_comp]
+    apply ConcreteCategory.hom_ext
+    intro e
+    apply (X.singularCochainPresheafSectionEquiv R k M V.unop 0).injective
+    erw [ConcreteCategory.comp_apply, ← Quiver.Hom.op_unop i,
+      singularCochainPresheafComplex_X_map_apply]
+    erw [ModuleCat.ofHom_apply, ModuleCat.ofHom_apply, LinearMap.comp_apply,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+    exact (SSet.chainComplexMap_f_comp_constCochain _ _).symm
 
 /-- The degree-zero augmentation evaluates to the constant singular cochain. -/
 @[simp]
-theorem singularCochainPresheafAugmentation_app (U : Opens X) (e : R ⟶ M) :
+theorem singularCochainPresheafAugmentation_app_apply (U : Opens X) (e : R ⟶ M) :
     dsimp% only [Functor.const_obj_obj]
     (X.singularCochainPresheafSectionEquiv R k M U 0)
         ((X.singularCochainPresheafAugmentation R k M).app (op U) e) =
-      (toSSet.obj ((Opens.toTopCat X).obj U)).constCochain e := by
-  rfl
+      (toSSet.obj ((Opens.toTopCat X).obj U)).constCochain e :=
+  LinearEquiv.apply_symm_apply _ _
 
 /-- Constant singular zero-cochains have zero coboundary. -/
 @[reassoc (attr := simp)]
@@ -156,7 +141,7 @@ theorem singularCochainPresheafAugmentation_comp_d :
     NatTrans.app_zero, ModuleCat.hom_zero, LinearMap.zero_apply]
   apply (X.singularCochainPresheafSectionEquiv R k M U.unop 1).injective
   rw [map_zero, singularCochainPresheafComplex_d_app_apply,
-    singularCochainPresheafAugmentation_app]
+    singularCochainPresheafAugmentation_app_apply]
   exact (toSSet.obj ((Opens.toTopCat X).obj U.unop)).d_comp_constCochain e
 
 
