@@ -116,11 +116,6 @@ private theorem edgeKernel_eq (n : ℕ) (x y : ℝ) :
       (2 + y * ((n + 1 : ℕ) : ℝ) ^ (-(2 / 3 : ℝ))) := by
   rw [edgeKernel, Nat.cast_succ, ← Real.rpow_neg (by positivity), mul_comm x, mul_comm y]
 
-private theorem continuous_edgeKernel (n : ℕ) : Continuous (uncurry (edgeKernel n)) := by
-  unfold edgeKernel
-  simp only [hermiteKernel_eq_sum]
-  fun_prop
-
 private theorem edgeKernel_self_nonneg (n : ℕ) (x : ℝ) : 0 ≤ edgeKernel n x x :=
   mul_nonneg (inv_nonneg.2 (edgeRate_pos n).le) (hermiteKernel_self_nonneg _ _)
 
@@ -172,7 +167,7 @@ private theorem tendsto_fredholmDet_edgeKernel {B : Set ℝ} (hB : MeasurableSet
   refine tendsto_fredholmDet_of_norm_le_mul (c := C) (s := Ici s)
     (w := fun x ↦ (Real.exp (-(1 / 2) * x)).toNNReal) (by fun_prop) hw2
     (ae_restrict_of_forall_mem hB fun x hx ↦ hs hx)
-    (.of_forall fun n ↦ (continuous_edgeKernel n).measurable)
+    (.of_forall fun n ↦ (isDeterminantal_edgeKernel n).measurable_kernel)
     ((eventually_ge_atTop N).mono fun n hn x hx y hy ↦ ?_) fun x _ y _ ↦ tendsto_edgeKernel x y
   rw [Real.norm_eq_abs, he, he]
   exact hC n hn x y hx hy
@@ -235,8 +230,8 @@ private theorem tendsto_setIntegral_edgeKernel_self {B : Set ℝ} (hB : Measurab
   have hint : IntegrableOn (fun x ↦ C * Real.exp (-1 * x)) (Ioi (s - 1)) :=
     (exp_neg_integrableOn_Ioi (s - 1) one_pos).const_mul C
   refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ C * Real.exp (-1 * x))
-    (.of_forall fun n ↦ ((continuous_edgeKernel n).comp
-      (continuous_id.prodMk continuous_id)).aestronglyMeasurable)
+    (.of_forall fun n ↦ ((isDeterminantal_edgeKernel n).measurable_kernel.comp
+      measurable_diag).aestronglyMeasurable)
     ((eventually_ge_atTop N).mono fun n hn ↦ ae_restrict_of_forall_mem hB fun x hx ↦ ?_)
     (hint.mono_set fun x hx ↦ mem_Ioi.mpr (by linarith [hs hx]))
     (ae_of_all _ fun x ↦ tendsto_edgeKernel x x)
