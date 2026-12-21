@@ -74,6 +74,8 @@ linear maps.
   additively equivalent to the product of the orbit spaces of `p` and `q`.
 * `Submodule.orbitRelQuotientProdAddEquiv_orbitRelQuotientMap_prodMap`: through this
   equivalence, the map induced by `f.prodMap g` is the product of the maps induced by `f` and `g`.
+* `Submodule.le_of_mem_orbit_orbitRelQuotient_mk_iff`: if the orbits of a group acting on `M / p`
+  are the classes of the cosets of `L'`, then `p ≤ L'`.
 
 ## References
 
@@ -483,3 +485,19 @@ theorem Submodule.orbitRelQuotientProdAddEquiv_orbitRelQuotientMap_prodMap {N N�
   simp
 
 end Prod
+
+section OrbitOfCosets
+
+variable {L' : Submodule R M} {Γ : Type*} [Group Γ] [MulAction Γ (AddAction.orbitRel.Quotient p M)]
+
+/-- If the orbits of a group `Γ` acting on the orbit space `M / p` are the classes of the cosets of
+`L'`, then `p ≤ L'`: the class of `v` lies in its own orbit. -/
+theorem Submodule.le_of_mem_orbit_orbitRelQuotient_mk_iff
+    (h : ∀ v w : M, (_root_.Quotient.mk _ w : AddAction.orbitRel.Quotient p M) ∈
+      MulAction.orbit Γ (_root_.Quotient.mk _ v) ↔ w - v ∈ L') :
+    p ≤ L' := fun x hx ↦ by
+  have hx' : (_root_.Quotient.mk _ x : AddAction.orbitRel.Quotient p M) = _root_.Quotient.mk _ 0 :=
+    p.orbitRelQuotient_mk_eq_mk_iff.2 (by simpa using hx)
+  simpa [hx'] using (h 0 x).1 (by rw [hx']; exact MulAction.mem_orbit_self _)
+
+end OrbitOfCosets

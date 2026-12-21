@@ -18,16 +18,17 @@ Let `P : D_t → (Λ →ₗ[ℤ] E)` be a family of periods over the disc of rad
 on `X` by the normalized pure translation action `TauCeti.logTranslationMulAction`, the rotation by
 `ζ` translating by `(log ζ / 2πi) • P (z ^ m) l`. The centre `u₀` of the disc is fixed by every
 rotation, so the roots of unity act on the central torus `T₀ = E / L₀`, `L₀ = P₀ Λ` with `P₀`
-the periods at `u₀` (`TauCeti.torusFamilyFiberMulAction`). The rotation by `ζ = exp (2πik/m)`
+the periods at `u₀` (`TauCeti.logTranslationFiberMulAction`, a special case of
+`TauCeti.torusFamilyFiberMulAction`). The rotation by `ζ = exp (2πik/m)`
 acts on `T₀` as translation by `(k / m) • P₀ l`
-(`TauCeti.torusFamilyFiberMulAction_logTranslation_smul_mk`).
+(`TauCeti.logTranslationFiberMulAction_smul_mk`).
 
 So the orbits of the roots of unity on `T₀` are the classes of the cosets of the lattice
 `L' = L₀ ⊔ ℤ ∙ (1 / m) • P₀ l`, that is `P₀ Λ + ℤ · P₀ l / m`
-(`TauCeti.mk_mem_orbit_torusFamilyFiberMulAction_logTranslation_iff`). This lattice is discrete
+(`TauCeti.mk_mem_orbit_logTranslationFiberMulAction_iff`). This lattice is discrete
 because `m` times its new generator lies in `L₀`
 (`LinearMap.instDiscreteTopologyRangeSupSpanInvNatCastSMul`), and it is full when `L₀` is
-(`IsZLattice.of_le`).
+(`LinearMap.instIsZLatticeRangeSupSpanInvNatCastSMul`).
 Consequently the quotient `T₀ / C_m`, which is the multiple fibre `F` of the cyclic quotient
 `Q = X / C_m` (`TauCeti.torusFamilyMultipleFiberEmbedding`), is the torus of `L'`: for a free
 action and `C^n` periods, `T₀ / C_m` with its quotient atlas
@@ -38,14 +39,15 @@ homology, is that of the torus of the lattice `P₀ Λ + ℤ · P₀ l / m`.
 
 ## Main definitions
 
+* `TauCeti.logTranslationFiberMulAction`: the action of the `m`-th roots of unity on `T₀`.
 * `TauCeti.torusFamilyLogMultipleFiberChartedSpace`: the quotient atlas of `T₀ / C_m`.
 * `TauCeti.torusFamilyLogMultipleFiberDiffeomorph`: the diffeomorphism `T₀ / C_m ≃ E / L'`.
 
 ## Main results
 
-* `TauCeti.torusFamilyFiberMulAction_logTranslation_smul_mk`: on the central torus, the rotation by
+* `TauCeti.logTranslationFiberMulAction_smul_mk`: on the central torus, the rotation by
   `ζ = exp (2πik/m)` translates by `(k / m) • P₀ l`.
-* `TauCeti.mk_mem_orbit_torusFamilyFiberMulAction_logTranslation_iff`: two points `[v]` and `[w]`
+* `TauCeti.mk_mem_orbit_logTranslationFiberMulAction_iff`: two points `[v]` and `[w]`
   of the central torus lie in one orbit exactly when `w - v ∈ P₀ Λ + ℤ · P₀ l / m`.
 
 ## References
@@ -69,17 +71,26 @@ variable {m : ℕ} [NeZero m] {r : ℝ} {Λ : Type*} [AddCommGroup Λ] {E : Type
   [Module ℂ E] (P : Metric.ball (0 : ℂ) (r ^ m) → Λ →ₗ[ℤ] E) (l : Λ)
   {u₀ : rootsOfUnityBall m r} (hu₀ : (u₀ : ℂ) = 0)
 
-include hu₀ in
+/-- **The action of the roots of unity on the central torus.** The centre `u₀` of the disc is fixed
+by every rotation, so the normalized pure translation action `TauCeti.logTranslationMulAction`
+restricts to an action of the `m`-th roots of unity on the central torus `E / P₀ Λ`: the action
+`TauCeti.torusFamilyFiberMulAction` on the fibre over `u₀`. -/
+@[expose, instance_reducible]
+noncomputable def logTranslationFiberMulAction :
+    MulAction (rootsOfUnity m ℂ)
+      (AddAction.orbitRel.Quotient (LinearMap.range (powPullbackPeriod m r P u₀)) E) :=
+  torusFamilyFiberMulAction (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
+    (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
+    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
+    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
+    (logTranslationSection_mul P l) (smul_rootsOfUnityBall_of_coe_eq_zero hu₀)
+
 /-- **The rotations on the central torus.** At the centre `u₀` of the disc, the rotation by
 `ζ = exp (2πik/m)` acts on the central torus `E / P₀ Λ` of the normalized pure translation action
 as translation by `k • (1 / m) • P₀ l`. -/
-theorem torusFamilyFiberMulAction_logTranslation_smul_mk {ζ : rootsOfUnity m ℂ} {k : ℤ}
+theorem logTranslationFiberMulAction_smul_mk {ζ : rootsOfUnity m ℂ} {k : ℤ}
     (hζ : exp (k * (2 * π * I / m)) = ((ζ : ℂˣ) : ℂ)) (v : E) :
-    letI := torusFamilyFiberMulAction (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
-      (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (logTranslationSection_mul P l) (smul_rootsOfUnityBall_of_coe_eq_zero hu₀)
+    letI := logTranslationFiberMulAction P l hu₀
     ζ • (Quotient.mk _ v :
         AddAction.orbitRel.Quotient (LinearMap.range (powPullbackPeriod m r P u₀)) E) =
       Quotient.mk _ (v + k • ((m : ℂ)⁻¹ • powPullbackPeriod m r P u₀ l)) := by
@@ -92,25 +103,16 @@ theorem torusFamilyFiberMulAction_logTranslation_smul_mk {ζ : rootsOfUnity m �
     torusFamilyFiberTranslationPart_eq_mk _ _ _ _ hβ, ← Submodule.orbitRelQuotient_mk_add, mul_smul,
     Int.cast_smul_eq_zsmul]
 
-include hu₀ in
 /-- **The orbits on the central torus.** For the normalized pure translation action, two points
 `[v]` and `[w]` of the central torus `E / P₀ Λ` lie in one orbit of the `m`-th roots of unity
 exactly when `w - v` lies in the lattice `P₀ Λ + ℤ · P₀ l / m`. -/
-theorem mk_mem_orbit_torusFamilyFiberMulAction_logTranslation_iff (v w : E) :
-    letI := torusFamilyFiberMulAction (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
-      (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (logTranslationSection_mul P l) (smul_rootsOfUnityBall_of_coe_eq_zero hu₀)
+theorem mk_mem_orbit_logTranslationFiberMulAction_iff (v w : E) :
+    letI := logTranslationFiberMulAction P l hu₀
     (Quotient.mk _ w : AddAction.orbitRel.Quotient (LinearMap.range (powPullbackPeriod m r P u₀))
         E) ∈ orbit (rootsOfUnity m ℂ) (Quotient.mk _ v) ↔
       w - v ∈ LinearMap.range (powPullbackPeriod m r P u₀) ⊔
         ℤ ∙ ((m : ℂ)⁻¹ • powPullbackPeriod m r P u₀ l) := by
-  let _ := torusFamilyFiberMulAction (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
-      (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (logTranslationSection_mul P l) (smul_rootsOfUnityBall_of_coe_eq_zero hu₀)
+  let _ := logTranslationFiberMulAction P l hu₀
   set u := (m : ℂ)⁻¹ • powPullbackPeriod m r P u₀ l
   constructor
   · intro hw
@@ -123,7 +125,7 @@ theorem mk_mem_orbit_torusFamilyFiberMulAction_logTranslation_iff (v w : E) :
       push_cast
       ring
     generalize (i : ℤ) = k at hk
-    rw [torusFamilyFiberMulAction_logTranslation_smul_mk P l hu₀ hk,
+    rw [logTranslationFiberMulAction_smul_mk P l hu₀ hk,
       Submodule.orbitRelQuotient_mk_eq_mk_iff] at hζw
     rw [show w - v = -(v + k • u - w) + k • u by abel]
     exact Submodule.add_mem _ (Submodule.mem_sup_left (Submodule.neg_mem _ hζw))
@@ -137,7 +139,7 @@ theorem mk_mem_orbit_torusFamilyFiberMulAction_logTranslation_iff (v w : E) :
       rw [exp_intCast_mul, Subgroup.coe_zpow, Units.val_zpow_eq_zpow_val,
         IsPrimitiveRoot.val_toRootsOfUnity_coe]
     refine mem_orbit_iff.2 ⟨(isPrimitiveRoot_exp m (NeZero.ne m)).toRootsOfUnity ^ k, ?_⟩
-    rw [torusFamilyFiberMulAction_logTranslation_smul_mk P l hu₀ hζ,
+    rw [logTranslationFiberMulAction_smul_mk P l hu₀ hζ,
       Submodule.orbitRelQuotient_mk_eq_mk_iff,
       show v + k • u - w = -a by
         rw [← sub_eq_zero, show v + k • u - w - -a = a + k • u - (w - v) by abel, hab, sub_self]]
@@ -166,11 +168,7 @@ free, this is the quotient atlas `TauCeti.torusFamilyFiberQuotientChartedSpace` 
 `TauCeti.torusFamilyMultipleFiberEmbedding`. It does not depend on the proofs of the hypotheses. -/
 @[instance_reducible]
 noncomputable def torusFamilyLogMultipleFiberChartedSpace :
-    letI := torusFamilyFiberMulAction (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
-      (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (logTranslationSection_mul P l) (smul_rootsOfUnityBall_of_coe_eq_zero hu₀)
+    letI := logTranslationFiberMulAction P l hu₀
     ChartedSpace E (orbitRel.Quotient (rootsOfUnity m ℂ)
       (AddAction.orbitRel.Quotient (LinearMap.range (powPullbackPeriod m r P u₀)) E)) :=
   letI := periodAddAction (powPullbackPeriod m r P)
@@ -193,11 +191,7 @@ quotient (`TauCeti.torusFamilyMultipleFiberEmbedding`), is `C^n` diffeomorphic t
 `E / (P₀ Λ + ℤ · P₀ l / m)` by the map sending the orbit of `[v]` to the class of `v`. For
 holomorphic periods and `n = ω` this is a biholomorphism of complex tori. -/
 noncomputable def torusFamilyLogMultipleFiberDiffeomorph :
-    letI := torusFamilyFiberMulAction (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
-      (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (logTranslationSection_mul P l) (smul_rootsOfUnityBall_of_coe_eq_zero hu₀)
+    letI := logTranslationFiberMulAction P l hu₀
     letI := torusFamilyLogMultipleFiberChartedSpace P l hP hinj hfree hu₀
     Diffeomorph 𝓘(ℂ, E) 𝓘(ℂ, E)
       (orbitRel.Quotient (rootsOfUnity m ℂ)
@@ -208,14 +202,10 @@ noncomputable def torusFamilyLogMultipleFiberDiffeomorph :
   letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
     (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
     (fun z ↦ powPullbackPeriod_injective P z (hinj _))
-  letI := torusFamilyFiberMulAction (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
-    (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (logTranslationSection_mul P l) (smul_rootsOfUnityBall_of_coe_eq_zero hu₀)
+  letI := logTranslationFiberMulAction P l hu₀
   letI := torusFamilyLogMultipleFiberChartedSpace P l hP hinj hfree hu₀
   Submodule.orbitRelQuotientOrbitRelQuotientDiffeomorph _ _ (rootsOfUnity m ℂ)
-    (mk_mem_orbit_torusFamilyFiberMulAction_logTranslation_iff P l hu₀)
+    (mk_mem_orbit_logTranslationFiberMulAction_iff P l hu₀)
     (isLocalDiffeomorph_torusFamilyFiberQuotient_mk (powPullbackPeriod m r P)
       (fun z ↦ powPullbackPeriod_injective P z (hinj _))
       (fun l ↦ contMDiff_powPullbackPeriod P (hP l)) (fun _ _ ↦ AddMonoidHom.id E)
@@ -229,11 +219,7 @@ noncomputable def torusFamilyLogMultipleFiberDiffeomorph :
 orbit of the class of `v` to the class of `v`. -/
 @[simp]
 theorem torusFamilyLogMultipleFiberDiffeomorph_mk (v : E) :
-    letI := torusFamilyFiberMulAction (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
-      (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (logTranslationSection_mul P l) (smul_rootsOfUnityBall_of_coe_eq_zero hu₀)
+    letI := logTranslationFiberMulAction P l hu₀
     letI := torusFamilyLogMultipleFiberChartedSpace P l hP hinj hfree hu₀
     torusFamilyLogMultipleFiberDiffeomorph P l hP hinj hfree hu₀
         (Quotient.mk _ (Quotient.mk _ v :
@@ -246,11 +232,7 @@ theorem torusFamilyLogMultipleFiberDiffeomorph_mk (v : E) :
 `E / (P₀ Λ + ℤ · P₀ l / m)` sends the class of `v` to the orbit of the class of `v`. -/
 @[simp]
 theorem torusFamilyLogMultipleFiberDiffeomorph_symm_mk (v : E) :
-    letI := torusFamilyFiberMulAction (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
-      (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (logTranslationSection_mul P l) (smul_rootsOfUnityBall_of_coe_eq_zero hu₀)
+    letI := logTranslationFiberMulAction P l hu₀
     letI := torusFamilyLogMultipleFiberChartedSpace P l hP hinj hfree hu₀
     (torusFamilyLogMultipleFiberDiffeomorph P l hP hinj hfree hu₀).symm
         (Quotient.mk _ v : AddAction.orbitRel.Quotient
