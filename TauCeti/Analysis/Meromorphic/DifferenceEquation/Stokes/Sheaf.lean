@@ -338,7 +338,7 @@ theorem stokesPresheaf_map_apply (q : ℂˣ) (μ : ι → α) (B : ℂ → Matri
     Set.mem_inter_iff]
 
 
-@[simp] theorem _root_.Units.stokesDomain_top (q : ℂˣ) :
+@[simp] theorem stokesDomain_top (q : ℂˣ) :
     stokesDomain (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) = {0}ᶜ := by
   ext z; simp [mem_stokesDomain_iff]
 

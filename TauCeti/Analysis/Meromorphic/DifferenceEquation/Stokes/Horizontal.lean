@@ -25,7 +25,6 @@ open TopologicalSpace.Opens (stokesDomain isOpen_stokesDomain)
 
 namespace TauCeti
 
-open Units
 
 variable {q : ℂˣ} {U V : Opens (ℂˣ ⧸ Subgroup.zpowers q)} {z : ℂ}
 
@@ -67,8 +66,16 @@ def stokesHorizontalSubmodule (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Ma
     rw [he, he, Matrix.smul_mul, Matrix.mul_smul, (hX z hz).2]
     exact ⟨fun i j h ↦ by rw [Matrix.smul_apply, (hX z hz).1 i j h, smul_zero], rfl⟩
 
+theorem mem_stokesHorizontalSubmodule_iff {B₁ : ℂ → Matrix r r ℂ} {B₂ : ℂ → Matrix s s ℂ}
+    {P : r → s → Prop} {X : Matrix r s ((𝓞).obj.obj (op U.stokesDomainOpen))} :
+    X ∈ stokesHorizontalSubmodule B₁ B₂ P U ↔ ∀ z (hz : z ∈ stokesDomain U),
+      (∀ i j, P i j → X i j ⟨z, hz⟩ = 0) ∧
+      (Matrix.of fun i j ↦ X i j ⟨(q : ℂ) * z, mul_mem_stokesDomain hz⟩) * B₂ z =
+        B₁ z * (Matrix.of fun i j ↦ X i j ⟨z, hz⟩) :=
+  Iff.rfl
+
 /-- The space of holomorphic horizontal matrices from `B₂` to `B₁` vanishing on `P`. -/
-def StokesHorizontalSection (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ)
+abbrev StokesHorizontalSection (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ)
     (P : r → s → Prop) (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) :=
   ↥(stokesHorizontalSubmodule B₁ B₂ P U)
 
@@ -76,16 +83,10 @@ namespace StokesHorizontalSection
 
 variable {B₁ : ℂ → Matrix r r ℂ} {B₂ : ℂ → Matrix s s ℂ} {P : r → s → Prop}
 
-instance : AddCommGroup (StokesHorizontalSection B₁ B₂ P U) :=
-  inferInstanceAs (AddCommGroup ↥(stokesHorizontalSubmodule B₁ B₂ P U))
-
-instance : Module ℂ (StokesHorizontalSection B₁ B₂ P U) :=
-  inferInstanceAs (Module ℂ ↥(stokesHorizontalSubmodule B₁ B₂ P U))
-
 /-- The underlying matrix of holomorphic sections. -/
 def entries (X : StokesHorizontalSection B₁ B₂ P U) :
     Matrix r s ((𝓞).obj.obj (op U.stokesDomainOpen)) :=
-  (show ↥(stokesHorizontalSubmodule B₁ B₂ P U) from X).val
+  X.val
 
 /-- Evaluate a horizontal section, extending by zero outside the lifted open. -/
 def val (X : StokesHorizontalSection B₁ B₂ P U) (z : ℂ) : Matrix r s ℂ :=
@@ -113,7 +114,7 @@ private theorem equations (X : StokesHorizontalSection B₁ B₂ P U) (z) (hz : 
   have he (w) (hw : w ∈ stokesDomain U) : X.val w = evalMatrix X.entries w hw :=
     Matrix.ext (X.val_apply hw)
   rw [he z hz, he _ (mul_mem_stokesDomain hz)]
-  exact (show ↥(stokesHorizontalSubmodule B₁ B₂ P U) from X).property z hz
+  exact X.property z hz
 
 theorem support (X : StokesHorizontalSection B₁ B₂ P U) (z) (hz : z ∈ stokesDomain U) :
     ∀ i j, P i j → X.val z i j = 0 := (X.equations z hz).1
@@ -127,44 +128,56 @@ theorem horizontal (X : StokesHorizontalSection B₁ B₂ P U) (z) (hz : z ∈ s
   exact (X.val_apply z.property i j).symm.trans
     ((congrArg (fun M ↦ M i j) (h z z.property)).trans (Y.val_apply z.property i j))
 
-@[simp] theorem val_zero (z : ℂ) : (0 : StokesHorizontalSection B₁ B₂ P U).val z = 0 := by
-  by_cases hz : z ∈ stokesDomain U
-  · refine Matrix.ext fun i j ↦ ?_
-    simp only [Matrix.zero_apply, val_apply _ hz]
-    exact holomorphicStructureSheafModules.zero_apply _
-  · simp [outside _ _ hz]
+/-- Evaluation at a point as a linear map, with value zero outside the lifted open. -/
+def evalₗ (z : ℂ) : StokesHorizontalSection B₁ B₂ P U →ₗ[ℂ] Matrix r s ℂ :=
+  have h : (∀ X Y : StokesHorizontalSection B₁ B₂ P U,
+      (X + Y).val z = X.val z + Y.val z) ∧
+      (∀ (c : ℂ) (X : StokesHorizontalSection B₁ B₂ P U), (c • X).val z = c • X.val z) := by
+    by_cases hz : z ∈ stokesDomain U
+    · constructor
+      · intro X Y
+        refine Matrix.ext fun i j ↦ ?_
+        simp only [Matrix.add_apply, val_apply _ hz]
+        exact holomorphicStructureSheafModules.add_apply _ _ _
+      · intro c X
+        refine Matrix.ext fun i j ↦ ?_
+        simp only [Matrix.smul_apply, val_apply _ hz]
+        exact holomorphicStructureSheafModules.smul_apply _ _ _
+    · exact ⟨fun X Y ↦ by simp [outside _ _ hz], fun c X ↦ by simp [outside _ _ hz]⟩
+  { toFun := (·.val z)
+    map_add' := h.1
+    map_smul' := h.2 }
+
+@[simp] theorem evalₗ_apply (z : ℂ) (X : StokesHorizontalSection B₁ B₂ P U) :
+    evalₗ z X = X.val z :=
+  (rfl)
+
+@[simp] theorem val_zero (z : ℂ) : (0 : StokesHorizontalSection B₁ B₂ P U).val z = 0 :=
+  (evalₗ (B₁ := B₁) (B₂ := B₂) (P := P) (U := U) z).map_zero
+
 @[simp] theorem val_add (X Y : StokesHorizontalSection B₁ B₂ P U) (z : ℂ) :
-    (X + Y).val z = X.val z + Y.val z := by
-  by_cases hz : z ∈ stokesDomain U
-  · refine Matrix.ext fun i j ↦ ?_
-    simp only [Matrix.add_apply, val_apply _ hz]
-    exact holomorphicStructureSheafModules.add_apply _ _ _
-  · simp [outside _ _ hz]
+    (X + Y).val z = X.val z + Y.val z :=
+  (evalₗ z).map_add X Y
+
 @[simp] theorem val_neg (X : StokesHorizontalSection B₁ B₂ P U) (z : ℂ) :
-    (-X).val z = -X.val z := by
-  by_cases hz : z ∈ stokesDomain U
-  · refine Matrix.ext fun i j ↦ ?_
-    simp only [Matrix.neg_apply, val_apply _ hz]
-    exact holomorphicStructureSheafModules.neg_apply _ _
-  · simp [outside _ _ hz]
+    (-X).val z = -X.val z :=
+  (evalₗ z).map_neg X
+
 @[simp] theorem val_sub (X Y : StokesHorizontalSection B₁ B₂ P U) (z : ℂ) :
-    (X - Y).val z = X.val z - Y.val z := by rw [sub_eq_add_neg, val_add, val_neg, sub_eq_add_neg]
+    (X - Y).val z = X.val z - Y.val z :=
+  (evalₗ z).map_sub X Y
 
 @[simp] theorem val_smul (c : ℂ) (X : StokesHorizontalSection B₁ B₂ P U) (z : ℂ) :
-    (c • X).val z = c • X.val z := by
-  by_cases hz : z ∈ stokesDomain U
-  · refine Matrix.ext fun i j ↦ ?_
-    simp only [Matrix.smul_apply, val_apply _ hz]
-    exact holomorphicStructureSheafModules.smul_apply _ _ _
-  · simp [outside _ _ hz]
+    (c • X).val z = c • X.val z :=
+  (evalₗ z).map_smul c X
 
 @[simp] theorem val_nsmul (n : ℕ) (X : StokesHorizontalSection B₁ B₂ P U) (z : ℂ) :
-    (n • X).val z = n • X.val z := by
-  rw [← Nat.cast_smul_eq_nsmul ℂ, val_smul, Nat.cast_smul_eq_nsmul]
+    (n • X).val z = n • X.val z :=
+  map_nsmul (evalₗ z) n X
 
 @[simp] theorem val_zsmul (n : ℤ) (X : StokesHorizontalSection B₁ B₂ P U) (z : ℂ) :
-    (n • X).val z = n • X.val z := by
-  rw [← Int.cast_smul_eq_zsmul ℂ, val_smul, Int.cast_smul_eq_zsmul]
+    (n • X).val z = n • X.val z :=
+  map_zsmul (evalₗ z) n X
 
 private def ofEntries (Y : Matrix r s ((𝓞).obj.obj (op U.stokesDomainOpen)))
     (X : ℂ → Matrix r s ℂ) (he : ∀ z (hz : z ∈ stokesDomain U), evalMatrix Y z hz = X z)
@@ -238,7 +251,7 @@ end StokesHorizontalSection
 
 The definition is exposed so the restriction lemmas can take
 `StokesHorizontalSection` arguments directly. -/
-@[expose] def _root_.Units.stokesHorizontalPresheaf
+@[expose] def stokesHorizontalPresheaf
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop) :
     TopCat.Presheaf AddCommGrpCat (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)) where
   obj U :=
@@ -249,20 +262,20 @@ The definition is exposed so the restriction lemmas can take
   map_comp f g := AddCommGrpCat.ext fun X ↦
     (StokesHorizontalSection.restrict_restrict f.unop.le g.unop.le X).symm
 
-@[simp] theorem _root_.Units.stokesHorizontalPresheaf_obj
+@[simp] theorem stokesHorizontalPresheaf_obj
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
     (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
     (stokesHorizontalPresheaf q B₁ B₂ P).obj U =
       AddCommGrpCat.of (StokesHorizontalSection B₁ B₂ P U.unop) := (rfl)
 
-@[simp] theorem _root_.Units.stokesHorizontalPresheaf_map
+@[simp] theorem stokesHorizontalPresheaf_map
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
     {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (h : U ⟶ V) :
     (stokesHorizontalPresheaf q B₁ B₂ P).map h =
       AddCommGrpCat.ofHom (StokesHorizontalSection.restrict h.unop.le).toAddMonoidHom :=
   (rfl)
 
-theorem _root_.Units.stokesHorizontalPresheaf_map_apply
+theorem stokesHorizontalPresheaf_map_apply
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
     {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (h : U ⟶ V)
     (X : StokesHorizontalSection B₁ B₂ P U.unop) :
@@ -272,7 +285,7 @@ theorem _root_.Units.stokesHorizontalPresheaf_map_apply
   exact AddCommGrpCat.ofHom_apply _ _
 
 /-- The horizontal presheaf is a sheaf. -/
-theorem _root_.Units.stokesHorizontalPresheaf_isSheaf
+theorem stokesHorizontalPresheaf_isSheaf
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop) :
     (stokesHorizontalPresheaf q B₁ B₂ P).IsSheaf :=
   (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing _).2 fun _ O sf hc ↦ by
@@ -324,29 +337,29 @@ theorem _root_.Units.stokesHorizontalPresheaf_isSheaf
       exact (StokesHorizontalSection.val_restrict (le_iSup O k) T hk).symm
 
 /-- The abelian sheaf of horizontal matrices on `ℂˣ ⧸ ⟨q⟩`. -/
-def _root_.Units.stokesHorizontalSheaf
+def stokesHorizontalSheaf
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop) :
     TopCat.Sheaf AddCommGrpCat (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)) :=
   ⟨stokesHorizontalPresheaf q B₁ B₂ P, stokesHorizontalPresheaf_isSheaf q B₁ B₂ P⟩
 
-@[simp] theorem _root_.Units.stokesHorizontalSheaf_obj
+@[simp] theorem stokesHorizontalSheaf_obj
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop) :
     (stokesHorizontalSheaf q B₁ B₂ P).obj = stokesHorizontalPresheaf q B₁ B₂ P := (rfl)
 
 /-- Sections of the bundled horizontal sheaf in horizontal matrix coordinates. -/
-def _root_.Units.stokesHorizontalSheafObjEquiv (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
+def stokesHorizontalSheafObjAddEquiv (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
     (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
     (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
     (stokesHorizontalSheaf q B₁ B₂ P).obj.obj U ≃+ StokesHorizontalSection B₁ B₂ P U.unop :=
   AddEquiv.refl _
 
 /-- Restriction in the horizontal sheaf agrees with restriction in section coordinates. -/
-@[simp] theorem _root_.Units.stokesHorizontalSheafObjEquiv_map (q : ℂˣ)
+@[simp] theorem stokesHorizontalSheafObjAddEquiv_map (q : ℂˣ)
     (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
     {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (f : U ⟶ V)
     (X : (stokesHorizontalSheaf q B₁ B₂ P).obj.obj U) :
-    stokesHorizontalSheafObjEquiv q B₁ B₂ P V ((stokesHorizontalSheaf q B₁ B₂ P).obj.map f X) =
+    stokesHorizontalSheafObjAddEquiv q B₁ B₂ P V ((stokesHorizontalSheaf q B₁ B₂ P).obj.map f X) =
       StokesHorizontalSection.restrict f.unop.le
-        (stokesHorizontalSheafObjEquiv q B₁ B₂ P U X) := (rfl)
+        (stokesHorizontalSheafObjAddEquiv q B₁ B₂ P U X) := (rfl)
 
 end TauCeti
