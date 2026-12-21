@@ -276,8 +276,9 @@ theorem dgMorseComplexUmkehrHom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R} 
 degree `k` to degree `k' = k + n' - n`, commutes with the map induced by `ψ` on the DG Morse
 homology of `-f₁` and with the map induced by its pullback `g^* ψ` on that of `-f₀`:
 `φ_! ∘ ψ_* = (g^* ψ)_* ∘ φ_!`. For the inclusion of a point and the morphism of DG local systems of
-chains on the fibres induced by a map of fibrations, this is the naturality of the shriek map under
-maps of fibrations (Barraud–Damian–Humilière–Oancea, Proposition 2.12). -/
+chains on the fibres induced by a map of fibrations, this is the Morse form of (the DG Morse input
+to) the naturality of the shriek map under maps of fibrations (Barraud–Damian–Humilière–Oancea,
+Proposition 2.12). -/
 @[reassoc]
 theorem shiftMap_dgMorseComplexUmkehrHom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R} (ψ : 𝓕 ⟶ 𝓖)
     (k k' : ℤ) (hk : (Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E + k = k') :

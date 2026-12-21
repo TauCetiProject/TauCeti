@@ -178,11 +178,12 @@ include h hxmax hzmax in
 /-- **The shriek map of a point on the image under a morphism of coefficients** (the Morse form
 of Barraud–Damian–Humilière–Oancea, Corollary 2.13). Let `x_max` be the only critical point of
 `-f₀`, so that the Umkehr map along the Morse–Smale map `φ` is the shriek map `i_!` of the
-inclusion of a point, and let `z_max` be the critical point of `-f₁` of top index, a minimum of
-`f₁`, whose stable manifold contains `φ x_max`. For a morphism `ψ : 𝓕 ⟶ 𝓖` of DG local systems,
-`i_!` vanishes on the image `ψ_* α` of a class exactly when `ψ` kills the component of `α` at the
-maximum `z_max`: `ψ_* α` lives over the fundamental class of `M'` exactly when `ψ` keeps that
-component nonzero. -/
+inclusion of a point, and let `z_max` be a critical point of `-f₁` of top index, a minimum of
+`f₁`, whose stable manifold contains `φ x_max`. For a continuation chain system `T` representing
+classes `μ`, with `μ` fundamental on the continuation space from `x_max` to `z_max`, and a morphism
+`ψ : 𝓕 ⟶ 𝓖` of DG local systems, `i_!` vanishes on the image `ψ_* α` of a class exactly when `ψ`
+kills the component of `α` at the maximum `z_max`: `ψ_* α` lives over the fundamental class of
+`M'` exactly when `ψ` keeps that component nonzero. -/
 theorem shiftMap_dgMorseComplexUmkehrHom_homologyMap_eq_zero_iff {𝓖 : DGLocalSystem Y y₀ R}
     (ψ : 𝓕 ⟶ 𝓖) (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
     (hT : T.IsRepresenting
