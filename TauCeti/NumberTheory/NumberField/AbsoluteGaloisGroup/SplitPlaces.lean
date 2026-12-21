@@ -55,6 +55,10 @@ stable under conjugation (`TauCeti.GaloisRep.SplitPlaces.mem_and_conj_mem`).
 * `TauCeti.GaloisRep.mem_sUnits_of_pow_mem`: `m`-th roots of `N`-units are `N`-units.
 * `TauCeti.GaloisRep.SplitPlaces.mem_and_conj_mem`: `I ⊆ U`, and `I` is stable under
   conjugation.
+* `TauCeti.GaloisRep.SplitPlaces.FrobeniiDetectRoots.le_stabilizer`: root detection descends to
+  divisors `ℓ ∣ m` and to subgroups `O ≥ U`.
+* `TauCeti.GaloisRep.SplitPlaces.frobeniiDetectRoots_of_closure_range_eq`: Frobenius elements that
+  generate `U` detect roots.
 
 ## Implementation notes
 
@@ -71,7 +75,9 @@ The definitions and statements follow `New.IsLargeLevel.sUnits`, `New.IsLargeLev
 `New.IsLargeLevel.fixedSUnits`, `New.IsLargeLevel.SplitPlaces`,
 `New.IsLargeLevel.ofBase_mem_sUnits`, `New.IsLargeLevel.SplitPlaces.FrobeniiDetectRoots`,
 `New.IsLargeLevel.mem_sUnits_of_nsmul_mem` and `New.IsLargeLevel.SplitPlaces.mem_and_conj_mem` in
-`grh/src/Lib/ClassField/GreenbergWiles/SelmerLevels.lean` of grh-lean
+`grh/src/Lib/ClassField/GreenbergWiles/SelmerLevels.lean`, and
+`SplitPlaces.FrobeniiDetectRoots.le_stabilizer` follows `New.IsLargeLevel.SplitPlaces.le_stabilizer`
+in `grh/src/Lib/ClassField/GreenbergWiles/RelationsModL.lean`, of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), restated with Tau Ceti's places of `Ω` above a prime
 (`ValuationSubring.LiesOver`), Frobenius elements and inertia groups
@@ -231,6 +237,29 @@ structure SplitPlaces.FrobeniiDetectRoots (s : SplitPlaces K Ω m N I U ι) : Pr
   is fixed by every element of `U`. -/
   smul_eq_self (y : Ωˣ) (hy : y ^ m ∈ fixedSUnits Ω N U) (hφ : ∀ i, s.φ i • (y : Ω) = y)
     (g : G) (hg : g ∈ U) : g • (y : Ω) = y
+
+/-- **Descent of root detection.** If the Frobenius elements of split places `s` detect `m`-th
+roots, `ℓ ∣ m` and `U ≤ O`, then `U` fixes every `y ∈ Ωˣ` whose `ℓ`-th power is an `N`-unit fixed
+by `O` and which every `s.φ i` fixes. -/
+theorem SplitPlaces.FrobeniiDetectRoots.le_stabilizer {s : SplitPlaces K Ω m N I U ι}
+    (h : s.FrobeniiDetectRoots) {ℓ : ℕ} (hℓ : ℓ ∣ m) {O : Subgroup G} (hUO : U ≤ O) {y : Ωˣ}
+    (hy : y ^ ℓ ∈ fixedSUnits Ω N O) (hφ : ∀ i, s.φ i • (y : Ω) = y) :
+    U ≤ MulAction.stabilizer G (y : Ω) := by
+  obtain ⟨k, rfl⟩ := hℓ
+  have hyU : y ^ ℓ ∈ fixedSUnits Ω N U := ⟨hy.1, fun g hg ↦ hy.2 g (hUO hg)⟩
+  have hym : y ^ (ℓ * k) ∈ fixedSUnits Ω N U := by
+    rw [pow_mul]
+    exact pow_mem hyU k
+  exact fun g hg ↦ h.smul_eq_self y hym hφ g hg
+
+/-- **Frobenius elements generating `U` detect roots.** If the elements `s.φ i` generate `U`, then
+they detect `m`-th roots: the stabilizer of any `y` they all fix contains `U`. -/
+theorem SplitPlaces.frobeniiDetectRoots_of_closure_range_eq (s : SplitPlaces K Ω m N I U ι)
+    (h : Subgroup.closure (Set.range s.φ) = U) : s.FrobeniiDetectRoots where
+  smul_eq_self y _ hφ g hg := by
+    have hle : Subgroup.closure (Set.range s.φ) ≤ MulAction.stabilizer G (y : Ω) :=
+      (Subgroup.closure_le _).2 (Set.range_subset_iff.2 hφ)
+    exact hle (by rwa [h])
 
 /-- For split places `s`, the set `I` lies in `U`. -/
 theorem SplitPlaces.subset (s : SplitPlaces K Ω m N I U ι) : I ⊆ U := fun g hg ↦ by
