@@ -529,6 +529,23 @@ theorem differentialFormsToPushforwardPresheaf_comp {V : Scheme.{u}} [V.Over (Sp
     differentialFormsToPushforwardPresheaf_app_apply R f p]
   rfl
 
+/-- Pullback of the de Rham complex along the identity is the identity. -/
+@[simp] theorem deRhamComplexToPushforward_id :
+    deRhamComplexToPushforward R (𝟙 X) = 𝟙 (deRhamComplex R X) := by
+  ext p : 1
+  exact differentialFormsToPushforwardPresheaf_id R p
+
+/-- Pullback of the de Rham complex along a composite is successive pullback. -/
+theorem deRhamComplexToPushforward_comp {V : Scheme.{u}} [V.Over (Spec (.of R))]
+    (f : U ⟶ V) (g : V ⟶ X) [f.IsOver (Spec (.of R))] [g.IsOver (Spec (.of R))] :
+    deRhamComplexToPushforward R (f ≫ g) =
+      deRhamComplexToPushforward R g ≫
+        (Functor.mapHomologicalComplex
+          ((Functor.whiskeringLeft _ _ (ModuleCat.{u} R)).obj (Opens.map g.base).op)
+          (ComplexShape.up ℕ)).map (deRhamComplexToPushforward R f) := by
+  ext p : 1
+  exact differentialFormsToPushforwardPresheaf_comp R f g p
+
 end OpenImmersion
 
 end

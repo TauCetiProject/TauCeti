@@ -107,6 +107,7 @@ lemma differentialFormsOneIso_hom :
   -- `differentialForms_def` holds by definition, so its `eqToHom` is the identity.
   (Category.id_comp _).symm
 
+@[simp↓]
 theorem differentialFormsZeroIso_hom_app_exteriorPowerSections_mk (U : X.Opens)
     (m : Fin 0 → Γ(X.relativeDifferentials R, U)) :
     (differentialFormsZeroIso R (X ↘ Spec (.of R))).hom.app U
@@ -127,6 +128,7 @@ theorem differentialFormsZeroIso_hom_app_exteriorPowerSections_mk (U : X.Opens)
     ModuleCat.exteriorPower.iso₀_hom_apply] at he
   exact he
 
+@[simp↓]
 theorem differentialFormsOneIso_hom_app_exteriorPowerSections_mk (U : X.Opens)
     (m : Fin 1 → Γ(X.relativeDifferentials R, U)) :
     (differentialFormsOneIso R X).hom.app U
