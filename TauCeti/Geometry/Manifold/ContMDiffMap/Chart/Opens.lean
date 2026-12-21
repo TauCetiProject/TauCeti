@@ -28,9 +28,9 @@ source, the maps with values in an open set form an open set
 other maps is continuous at the maps with values in the open set
 (`ContMDiffMap.continuousAt_manifoldWeakWhitney_of_apply_eq`), for instance the composite
 `ContMDiffMap.compOpens g d`, equal to `g ∘ f` on these maps and to a fixed map `d` elsewhere
-(`ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney`). For any source, this composite is
-continuous on the maps with values in the open set
-(`ContMDiffMap.continuousOn_compOpens_manifoldWeakWhitney`). This is the
+(`ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney`). For a source that need not be
+compact, but whose model is locally compact, this composite is continuous on the maps with values
+in the open set (`ContMDiffMap.continuousOn_compOpens_manifoldWeakWhitney`). This is the
 continuity of Nemytskii operators in the compact `C^n` topology. It applies for instance to
 inversion, which is analytic on the open set of units of a complete normed algebra, acting on the
 `C^n` maps with invertible values.
@@ -50,8 +50,9 @@ inversion, which is analytic on the open set of units of a complete normed algeb
 * `ContMDiffMap.compOpens`, `ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney`: composition
   with a `C^n` map on an open subset, extended by a fixed map, and its continuity at the maps with
   values in the open subset.
-* `ContMDiffMap.continuousOn_compOpens_manifoldWeakWhitney`: for any source, the same composite is
-  continuous on the maps with values in the open subset.
+* `ContMDiffMap.continuousOn_compOpens_manifoldWeakWhitney`: for a source that need not be compact,
+  but whose model is locally compact, the same composite is continuous on the maps with values in
+  the open subset.
 * `ContMDiffMap.continuous_manifoldWeakWhitney_of_apply_eq_of_contDiffOn`: the same for a map of
   normed spaces that is `C^n` on an open set, in the form of a continuous family of maps.
 
