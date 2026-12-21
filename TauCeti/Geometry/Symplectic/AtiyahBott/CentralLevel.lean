@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Integration
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Duality
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Level
 public import TauCeti.Geometry.Symplectic.AtiyahBott.PrincipalBundle
 
@@ -32,7 +32,13 @@ pairs with `ξ` as the curvature does, `∫_Σ κ(η, ξ) = ⟨μ(A), ξ⟩`
 when the central curvature class does
 (`TauCeti.PrincipalBundle.atiyahBottMoment_apply_eq_zero_of_adCenterCurvatureClass_eq_zero`), in
 particular when `P` carries a flat connection
-(`TauCeti.PrincipalBundle.atiyahBottMoment_apply_eq_zero_of_gaugeCurvature_eq_zero`).
+(`TauCeti.PrincipalBundle.atiyahBottMoment_apply_eq_zero_of_gaugeCurvature_eq_zero`). Conversely,
+for a symmetric nondegenerate `κ`, the vanishing of `⟨μ(A), ·⟩` on `H⁰(Σ; 𝔷_P)` forces the central
+curvature class to vanish, by the top-degree duality of `𝔷_P`
+(`TauCeti.PrincipalBundle.mem_adCenterExactForms_iff_forall_integralTopFormₗ_adPairing_eq_zero`):
+`[F^𝔷_A] = 0` exactly when `⟨μ(A), ξ⟩ = 0` for every `ξ ∈ H⁰(Σ; 𝔷_P)`
+(`adCenterCurvatureClass_eq_zero_iff_forall_atiyahBottMoment_apply_eq_zero` in
+`TauCeti.PrincipalBundle`).
 
 The choice of the harmonic representative of the central class, which needs a metric on `Σ`, is
 not made here.
@@ -43,6 +49,9 @@ not made here.
   `H⁰(Σ; 𝔷_P)` the Atiyah–Bott momentum map does not depend on the connection.
 * `TauCeti.PrincipalBundle.atiyahBottMoment_apply_eq_zero_of_gaugeCurvature_eq_zero`: if `P`
   carries a flat connection, the Atiyah–Bott momentum map vanishes on `H⁰(Σ; 𝔷_P)`.
+* `adCenterCurvatureClass_eq_zero_iff_forall_atiyahBottMoment_apply_eq_zero` (in the namespace
+  `TauCeti.PrincipalBundle`): the central curvature class vanishes exactly when the Atiyah–Bott
+  momentum map vanishes on `H⁰(Σ; 𝔷_P)`.
 
 ## References
 
@@ -127,5 +136,24 @@ theorem atiyahBottMoment_apply_eq_zero_of_gaugeCurvature_eq_zero (hA : IsConnect
     atiyahBottMoment hκ o hβ hA ξ = 0 :=
   atiyahBottMoment_apply_eq_zero_of_adCenterCurvatureClass_eq_zero hκ o hβ hA
     (adCenterCurvatureClass_eq_zero_of_gaugeCurvature_eq_zero hβ hA hA' hflat) hξ
+
+/-- **The central curvature class is detected by the Atiyah–Bott momentum map on `H⁰(Σ; 𝔷_P)`**:
+over a closed oriented surface, for a symmetric nondegenerate invariant `κ`, the class `[F^𝔷_A]`
+vanishes in `H²(Σ; 𝔷_P)` exactly when `⟨μ(A), ξ⟩ = 0` for every parallel section `ξ` of `𝔷_P`. By
+`TauCeti.PrincipalBundle.adCenterCurvatureClass_eq_zero_iff`, this is also exactly when `P`
+carries a connection whose curvature has zero central part. -/
+theorem adCenterCurvatureClass_eq_zero_iff_forall_atiyahBottMoment_apply_eq_zero
+    (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A) :
+    adCenterCurvatureClass hβ hA = 0 ↔
+      ∀ ξ ∈ adCenterClosedForms G P IB IG 0, atiyahBottMoment hκ o hβ hA ξ = 0 := by
+  refine ⟨fun hc ξ hξ ↦
+    atiyahBottMoment_apply_eq_zero_of_adCenterCurvatureClass_eq_zero hκ o hβ hA hc hξ,
+    fun h ↦ ?_⟩
+  rw [adCenterCurvatureClass_def, adCenterCohomology.mk_eq_zero_iff]
+  refine (mem_adCenterExactForms_iff_forall_integralTopFormₗ_adPairing_eq_zero hκ (n := 1) o hκs
+    hκ' (adCenterProjection_adCenterProjection _)).2 fun ξ hξ ↦ ?_
+  rw [adPairing_adCenterProjection_left _ (mem_adCenterClosedForms.1 hξ).1,
+    SmoothForm.integralTopFormₗ_apply, ← atiyahBottMoment_apply]
+  exact h ξ hξ
 
 end TauCeti.PrincipalBundle

@@ -82,6 +82,8 @@ nontrivial monodromy.
   the connected component. On the tangent space at the identity, the identity component acts
   trivially on `𝔷(𝔤)` by
   `TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne`.
+* `TauCeti.Lie.finite_range_adjointContinuousLinearMap_apply_of_mem_center`: for `G` with finitely
+  many components, for instance compact, the adjoint orbit of a central vector is finite.
 * `TauCeti.Lie.center_le_invariants_adjointRepresentation_comp`: for connected `G`, every central
   vector is fixed by `Ad ∘ ρ` for any homomorphism `ρ : Γ → G`.
 * `TauCeti.Lie.centerSubrepresentation` and `TauCeti.Lie.componentGroupCenterRepresentation`: the
@@ -469,6 +471,24 @@ theorem Ad_apply_eq_Ad_apply_of_mk_eq_mk_of_mem_center {g g' : G}
   rw [QuotientGroup.eq] at h
   rw [← mul_inv_cancel_left g g', map_mul, mul_apply_eq_comp,
     Ad_apply_eq_self_of_mem_connectedComponentOfOne h hY]
+
+/-- **The adjoint orbit of a central vector is finite** for a Lie group with finitely many
+connected components, for instance a compact one
+(`Subgroup.finite_quotient_connectedComponentOfOne`): the identity component acts trivially on the
+centre (`TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne`). -/
+theorem finite_range_adjointContinuousLinearMap_apply_of_mem_center
+    [Finite (G ⧸ Subgroup.connectedComponentOfOne G)] {X : GroupLieAlgebra I G}
+    (hX : X ∈ center ℝ (GroupLieAlgebra I G)) :
+    (Set.range fun g : G ↦ adjointContinuousLinearMap (I := I) g X).Finite := by
+  refine (Set.finite_range fun q : G ⧸ Subgroup.connectedComponentOfOne G ↦
+    adjointContinuousLinearMap (I := I) q.out X).subset ?_
+  rintro _ ⟨g, rfl⟩
+  obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul (Subgroup.connectedComponentOfOne G) g
+  refine ⟨(g : G ⧸ Subgroup.connectedComponentOfOne G), ?_⟩
+  dsimp only
+  rw [hh, adjointContinuousLinearMap_mul]
+  exact congrArg (adjointContinuousLinearMap (I := I) g)
+    (adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne h.property hX)
 
 end IdentityComponent
 
