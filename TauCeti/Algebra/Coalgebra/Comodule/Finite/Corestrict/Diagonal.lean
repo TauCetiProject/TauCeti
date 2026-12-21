@@ -66,19 +66,19 @@ noncomputable def diagonalFusion (M N : FGComoduleCat.{u, v, x} R H) :
 @[simp]
 theorem diagonalFusion_hom_toLinearMap (M N : FGComoduleCat.{u, v, x} R H) :
     (diagonalFusion R H M N).hom.hom.toLinearMap = LinearMap.id := by
-  unfold diagonalFusion
-  exact isoOfLinearEquiv_hom_toLinearMap
-    (M := (corestrict (Bialgebra.mulCoalgHom R H)).obj (externalTensor R H H M N))
-    (N := tensor R H M N) (LinearEquiv.refl R (M ⊗[R] N)) _
+  -- The identity equivalence acts on the tensor product underlying both bundled objects.
+  -- Rewriting its projection needs transparency through their carrier coercions.
+  erw [diagonalFusion, isoOfLinearEquiv_hom_toLinearMap,
+    LinearEquiv.refl_toLinearMap]
 
 /-- The inverse fusion map is the identity on the underlying module. -/
 @[simp]
 theorem diagonalFusion_inv_toLinearMap (M N : FGComoduleCat.{u, v, x} R H) :
     (diagonalFusion R H M N).inv.hom.toLinearMap = LinearMap.id := by
-  unfold diagonalFusion
-  exact isoOfLinearEquiv_inv_toLinearMap
-    (M := (corestrict (Bialgebra.mulCoalgHom R H)).obj (externalTensor R H H M N))
-    (N := tensor R H M N) (LinearEquiv.refl R (M ⊗[R] N)) _
+  -- The identity equivalence acts on the tensor product underlying both bundled objects.
+  -- Rewriting its projection needs transparency through their carrier coercions.
+  erw [diagonalFusion, isoOfLinearEquiv_inv_toLinearMap,
+    LinearEquiv.refl_symm, LinearEquiv.refl_toLinearMap]
 
 @[simp↓]
 theorem diagonalFusion_hom_apply (M N : FGComoduleCat.{u, v, x} R H) (x : M ⊗[R] N) :
