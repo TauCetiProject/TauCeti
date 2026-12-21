@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.Prod
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
@@ -122,7 +123,7 @@ private theorem hasDerivAt_energyDensity (hw : ContDiff ℝ 2 (uncurry w)) (t : 
         w t x * deriv (fun s ↦ w s x) t) t := by
   have hc := hw.uncurry_right x
   have hd : HasDerivAt (fun s ↦ deriv (fun r ↦ w r x) s) (deriv (deriv fun s ↦ w s x) t) t :=
-    ((contDiff_succ_iff_deriv.1 hc).2.2.differentiable one_ne_zero t).hasDerivAt
+    (hc.differentiable_deriv_two t).hasDerivAt
   have hb : HasDerivAt (fun s ↦ w s x) (deriv (fun s ↦ w s x) t) t :=
     (hc.differentiable two_ne_zero t).hasDerivAt
   have hg : HasDerivAt (fun s ↦ ∇ (w s) x) (∇ (fun y ↦ deriv (fun s ↦ w s y) t) x) t := by
@@ -271,8 +272,7 @@ private theorem integral_fderiv_coneEnergyDensity_le [MeasurableSpace E] [BorelS
   set φ := coneWeight ε 1 R x₀ t
   set a : E → ℝ := fun y ↦ deriv (fun s ↦ w s y) t
   have hφ : ContDiff ℝ 1 φ := (contDiff_coneWeight hε).comp (contDiff_const.prodMk contDiff_id)
-  have ha : ContDiff ℝ 1 a :=
-    (hw.deriv_fst (m := 1) (by norm_num)).comp (contDiff_const.prodMk contDiff_id)
+  have ha : ContDiff ℝ 1 a := contDiff_deriv_slice_left (n := 1) hw t
   have hwt := hw.uncurry_left t
   have hv : ContDiff ℝ 1 (fun y ↦ φ y * a y) := hφ.mul ha
   have hvc : HasCompactSupport (fun y ↦ φ y * a y) := (hasCompactSupport_coneWeight t).mul_right
@@ -436,7 +436,9 @@ private theorem exists_abs_wave_sub_le (hu : ContDiff ℝ 2 (uncurry u))
   have h1 := abs_nonneg (u t x - v t x)
   have h2 := abs_nonneg (deriv (fun s ↦ u s x) t - deriv (fun s ↦ v s x) t)
   have h3 := norm_nonneg (fderiv ℝ (u t) x - fderiv ℝ (v t) x)
-  exact max_le (by linarith) (max_le (by linarith) (by linarith))
+  rw [add_assoc]
+  exact (max_le_add_of_nonneg h1 (le_max_of_le_left h2)).trans
+    (add_le_add le_rfl (max_le_add_of_nonneg h2 h3))
 
 /-- **Finite speed of propagation for semilinear wave equations.** Let `u` and `v` be jointly
 `C²` solutions of `∂ₜ²u - Δu = F(u, ∂ₜu, Du)` on the backward cone
