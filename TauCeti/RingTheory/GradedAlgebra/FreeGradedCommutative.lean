@@ -1100,7 +1100,7 @@ theorem sub_algebraMap_augmentation_mem_positivePart (hx : IsFreeGradedCommutati
 that `A = K ⊕ A⁺`. -/
 theorem ker_augmentation (hx : IsFreeGradedCommutative 𝒜 x deg) (hdeg : ∀ i, 0 < deg i) :
     LinearMap.ker hx.augmentation.toLinearMap = positivePart 𝒜 :=
-  (TauCeti.splitting_iff_ker_eq_positivePart hx.augmentation).1
+  hx.augmentation.forall_sub_algebraMap_mem_positivePart_iff_ker_eq.1
     (hx.sub_algebraMap_augmentation_mem_positivePart hdeg)
 
 /-- The classes of the generators in the indecomposables are linearly independent: the
