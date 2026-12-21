@@ -13,8 +13,8 @@ public import Mathlib.RingTheory.Coalgebra.Hom
 A linear map is a coalgebra homomorphism if its composite with a coalgebra homomorphism
 is one and the latter map has injective tensor square.
 
-For a coalgebra morphism `f` and a linear map `g`, `CoalgHom.mapComul` applies `f ⊗ g`
-after comultiplication.
+For linear maps `f` and `g` on a coalgebra, `LinearMap.mapComul` applies `f ⊗ g` after
+comultiplication.
 -/
 
 public section
@@ -62,47 +62,42 @@ end CoalgHom
 
 open scoped TensorProduct
 
-namespace CoalgHom
-
-section
+namespace LinearMap
 
 variable {R C D W : Type*} [CommSemiring R]
 variable [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
-variable [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
-variable [AddCommMonoid W] [Module R W]
+variable [AddCommMonoid D] [Module R D] [AddCommMonoid W] [Module R W]
 
-/-- The map `(f ⊗ g) ∘ Δ : C → D ⊗ W`, `c ↦ ∑ f c₁ ⊗ g c₂`, for a morphism of coalgebras
-`f : C → D` and a linear map `g : C → W`. -/
-noncomputable def mapComul (f : C →ₗc[R] D) (g : C →ₗ[R] W) : C →ₗ[R] D ⊗[R] W :=
-  TensorProduct.map (f : C →ₗ[R] D) g ∘ₗ Coalgebra.comul
+/-- The map `(f ⊗ g) ∘ Δ : C → D ⊗ W`, `c ↦ ∑ f c₁ ⊗ g c₂`, for linear maps `f : C → D` and
+`g : C → W`. -/
+noncomputable def mapComul (f : C →ₗ[R] D) (g : C →ₗ[R] W) : C →ₗ[R] D ⊗[R] W :=
+  TensorProduct.map f g ∘ₗ Coalgebra.comul
 
 /-- The linear map defining the product coordinates. -/
-theorem mapComul_def (f : C →ₗc[R] D) (g : C →ₗ[R] W) :
-    mapComul f g = TensorProduct.map (f : C →ₗ[R] D) g ∘ₗ Coalgebra.comul := (rfl)
+theorem mapComul_def (f : C →ₗ[R] D) (g : C →ₗ[R] W) :
+    f.mapComul g = TensorProduct.map f g ∘ₗ Coalgebra.comul := (rfl)
 
 /-- The value of `(f ⊗ g) ∘ Δ`. -/
-theorem mapComul_apply (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
-    mapComul f g c = TensorProduct.map (f : C →ₗ[R] D) g (Coalgebra.comul (R := R) c) :=
+theorem mapComul_apply (f : C →ₗ[R] D) (g : C →ₗ[R] W) (c : C) :
+    f.mapComul g c = TensorProduct.map f g (Coalgebra.comul (R := R) c) :=
   (rfl)
 
-end
+end LinearMap
 
-section
+namespace CoalgHom
 
 variable {R C D W : Type*} [CommSemiring R]
 variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
 variable [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
 variable [AddCommMonoid W] [Module R W]
 
-/-- The counit of `D` recovers `g` from `(f ⊗ g) ∘ Δ`. -/
+/-- For a coalgebra morphism `f`, the counit of `D` recovers `g` from `(f ⊗ g) ∘ Δ`. -/
 @[simp]
 theorem lid_rTensor_counit_mapComul (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
-    TensorProduct.lid R W ((Coalgebra.counit (R := R) (A := D)).rTensor W (mapComul f g c)) =
-      g c := by
-  rw [mapComul_apply, LinearMap.rTensor_map, CoalgHomClass.counit_comp,
+    TensorProduct.lid R W ((Coalgebra.counit (R := R) (A := D)).rTensor W
+      ((f : C →ₗ[R] D).mapComul g c)) = g c := by
+  rw [LinearMap.mapComul_apply, LinearMap.rTensor_map, CoalgHomClass.counit_comp,
     ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul]
   simp
-
-end
 
 end CoalgHom

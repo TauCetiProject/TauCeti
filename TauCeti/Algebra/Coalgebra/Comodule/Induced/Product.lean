@@ -17,7 +17,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 Let `f : C → D` be a coalgebra morphism over a commutative ring `R`, with `C` flat over `R`.
 If `g : C → W` gives a bijection `(f ⊗ g) ∘ Δ : C → D ⊗ W`, induction is naturally
 isomorphic on underlying modules to `V ↦ V ⊗ W`. It preserves epimorphisms and, when `W` is
-finite, finite comodules. The map `(f ⊗ g) ∘ Δ` is `CoalgHom.mapComul` from
+finite, finite comodules. The map `(f ⊗ g) ∘ Δ` is `LinearMap.mapComul` from
 `TauCeti.Algebra.Coalgebra.Hom`.
 
 Together with `TauCeti.ComoduleCat.inducedAdjunction` (target universe `max v x`), which gives
@@ -61,9 +61,9 @@ open CoalgHom
 
 variable {f : C →ₗc[R] D} {g : C →ₗ[R] W}
 
-private theorem bijective_lTensor_mapComul (hg : Function.Bijective (mapComul f g))
+private theorem bijective_lTensor_mapComul (hg : Function.Bijective ((f : C →ₗ[R] D).mapComul g))
     (X : Type*) [AddCommMonoid X] [Module R X] :
-    Function.Bijective ((mapComul f g).lTensor X) := by
+    Function.Bijective (((f : C →ₗ[R] D).mapComul g).lTensor X) := by
   exact TensorProduct.map_bijective
     (Function.bijective_id : Function.Bijective (LinearMap.id : X →ₗ[R] X)) hg
 
@@ -71,7 +71,7 @@ variable [Module.Flat R C]
 
 /-- On the induced comodule, `id ⊗ (f ⊗ g) ∘ Δ` is the coaction applied to `id ⊗ g`. -/
 private theorem lTensor_mapComul_of_mem {t : V ⊗[R] C} (ht : t ∈ induced f V) :
-    (mapComul f g).lTensor V t = TensorProduct.assoc R V D W
+    ((f : C →ₗ[R] D).mapComul g).lTensor V t = TensorProduct.assoc R V D W
       ((coact (R := R) (C := D) (M := V)).rTensor W (g.lTensor V t)) := by
   have h := congrArg (g.lTensor (V ⊗[R] D)) ((mem_induced_iff f).mp ht)
   rw [LinearMap.lTensor_rTensor_comm, LinearMap.lTensor_tensor] at h
@@ -80,11 +80,12 @@ private theorem lTensor_mapComul_of_mem {t : V ⊗[R] C} (ht : t ∈ induced f V
   rw [← LinearMap.lTensor_comp_apply] at h
   rw [h, LinearEquiv.apply_symm_apply]
   refine congrArg (fun e : C →ₗ[R] D ⊗[R] W ↦ e.lTensor V t) ?_
-  rw [← LinearMap.comp_assoc, LinearMap.lTensor_comp_rTensor, mapComul_def]
+  rw [← LinearMap.comp_assoc, LinearMap.lTensor_comp_rTensor, LinearMap.mapComul_def]
 
-private theorem mem_induced_of_lTensor_mapComul (hg : Function.Bijective (mapComul f g))
+private theorem mem_induced_of_lTensor_mapComul
+    (hg : Function.Bijective ((f : C →ₗ[R] D).mapComul g))
     {t : V ⊗[R] C} {x : V ⊗[R] W}
-    (ht : (mapComul f g).lTensor V t =
+    (ht : ((f : C →ₗ[R] D).mapComul g).lTensor V t =
       TensorProduct.assoc R V D W ((coact (R := R) (C := D) (M := V)).rTensor W x)) :
     t ∈ induced f V := by
   rw [mem_induced_iff]
@@ -99,11 +100,11 @@ private theorem mem_induced_of_lTensor_mapComul (hg : Function.Bijective (mapCom
 
 omit [Module.Flat R C] in
 private theorem lTensor_eq_of_lTensor_mapComul {t : V ⊗[R] C} {x : V ⊗[R] W}
-    (ht : (mapComul f g).lTensor V t =
+    (ht : ((f : C →ₗ[R] D).mapComul g).lTensor V t =
       TensorProduct.assoc R V D W ((coact (R := R) (C := D) (M := V)).rTensor W x)) :
     g.lTensor V t = x := by
   have hg : g = ((TensorProduct.lid R W).toLinearMap ∘ₗ
-      (Coalgebra.counit (R := R) (A := D)).rTensor W) ∘ₗ mapComul f g :=
+      (Coalgebra.counit (R := R) (A := D)).rTensor W) ∘ₗ (f : C →ₗ[R] D).mapComul g :=
     LinearMap.ext fun c ↦ (lid_rTensor_counit_mapComul f g c).symm
   rw [hg, LinearMap.lTensor_comp_apply, ht]
   have hc : LinearMap.tensorComponent (Coalgebra.counit (R := R) (A := D)) ∘ₗ
@@ -119,10 +120,10 @@ private theorem lTensor_eq_of_lTensor_mapComul {t : V ⊗[R] C} {x : V ⊗[R] W}
 /-- **Induction along a product decomposition.** Let `f : C → D` be a morphism of coalgebras and
 let `g : C → W` be a linear map such that `(f ⊗ g) ∘ Δ : C → D ⊗ W` is bijective. Then
 `v ⊗ c ↦ v ⊗ g c` is an isomorphism `Ind_f V ≃ V ⊗ W`. -/
-noncomputable def inducedEquivOfBijective (hg : Function.Bijective (mapComul f g)) :
+noncomputable def inducedEquivOfBijective (hg : Function.Bijective ((f : C →ₗ[R] D).mapComul g)) :
     induced f V ≃ₗ[R] V ⊗[R] W :=
   LinearEquiv.ofBijective (g.lTensor V ∘ₗ SMulMemClass.subtype (induced f V)) <| by
-    have hinj : Function.Injective ((mapComul f g).lTensor V) :=
+    have hinj : Function.Injective (((f : C →ₗ[R] D).mapComul g).lTensor V) :=
       (bijective_lTensor_mapComul hg V).injective
     refine ⟨fun s t hst ↦ Subtype.ext (hinj ?_), fun x ↦ ?_⟩
     · have he : g.lTensor V (s : V ⊗[R] C) = g.lTensor V (t : V ⊗[R] C) := by
@@ -136,21 +137,22 @@ noncomputable def inducedEquivOfBijective (hg : Function.Bijective (mapComul f g
 
 /-- The equivalence is `v ⊗ c ↦ v ⊗ g c`. -/
 @[simp]
-theorem inducedEquivOfBijective_apply (hg : Function.Bijective (mapComul f g)) (t : induced f V) :
+theorem inducedEquivOfBijective_apply (hg : Function.Bijective ((f : C →ₗ[R] D).mapComul g))
+    (t : induced f V) :
     inducedEquivOfBijective hg t = g.lTensor V (t : V ⊗[R] C) :=
   (rfl)
 
 /-- The inverse is characterized by its image under the product coordinates. -/
 @[simp]
 theorem lTensor_mapComul_inducedEquivOfBijective_symm_apply
-    (hg : Function.Bijective (mapComul f g)) (x : V ⊗[R] W) :
-    (mapComul f g).lTensor V ((inducedEquivOfBijective hg).symm x : V ⊗[R] C) =
+    (hg : Function.Bijective ((f : C →ₗ[R] D).mapComul g)) (x : V ⊗[R] W) :
+    ((f : C →ₗ[R] D).mapComul g).lTensor V ((inducedEquivOfBijective hg).symm x : V ⊗[R] C) =
       TensorProduct.assoc R V D W ((coact (R := R) (C := D) (M := V)).rTensor W x) := by
   rw [lTensor_mapComul_of_mem ((inducedEquivOfBijective hg).symm x).property,
     ← inducedEquivOfBijective_apply hg, LinearEquiv.apply_symm_apply]
 
 /-- The equivalence `Ind_f V ≃ V ⊗ W` is natural in `V`. -/
-theorem inducedEquivOfBijective_inducedMap (hg : Function.Bijective (mapComul f g))
+theorem inducedEquivOfBijective_inducedMap (hg : Function.Bijective ((f : C →ₗ[R] D).mapComul g))
     (h : Hom R D V V') (t : induced f V) :
     inducedEquivOfBijective hg (inducedMap f h t) =
       h.toLinearMap.rTensor W (inducedEquivOfBijective hg t) := by
@@ -158,7 +160,7 @@ theorem inducedEquivOfBijective_inducedMap (hg : Function.Bijective (mapComul f 
     LinearMap.lTensor_rTensor_comm]
 
 /-- If `(f ⊗ g) ∘ Δ` is bijective, then induction along `f` preserves surjective morphisms. -/
-theorem inducedMap_surjective_of_bijective (hg : Function.Bijective (mapComul f g))
+theorem inducedMap_surjective_of_bijective (hg : Function.Bijective ((f : C →ₗ[R] D).mapComul g))
     {h : Hom R D V V'} (hh : Function.Surjective h) : Function.Surjective (inducedMap f h) := by
   intro t
   obtain ⟨x, hx⟩ := LinearMap.rTensor_surjective W (g := h.toLinearMap) hh
@@ -169,7 +171,7 @@ theorem inducedMap_surjective_of_bijective (hg : Function.Bijective (mapComul f 
 /-- If `(f ⊗ g) ∘ Δ : C → D ⊗ W` is bijective and `W` is finite, then induction along `f`
 preserves finite comodules. -/
 theorem finite_induced_of_bijective [Module.Finite R V] [Module.Finite R W]
-    (hg : Function.Bijective (mapComul f g)) : Module.Finite R (induced f V) :=
+    (hg : Function.Bijective ((f : C →ₗ[R] D).mapComul g)) : Module.Finite R (induced f V) :=
   Module.Finite.equiv (inducedEquivOfBijective (V := V) hg).symm
 
 end Comodule
@@ -181,7 +183,7 @@ theorem ComoduleCat.preservesEpimorphisms_inducedFunctor_of_bijective {R : Type 
     {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
     {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D]
     {W : Type*} [AddCommMonoid W] [Module R W] {f : C →ₗc[R] D} {g : C →ₗ[R] W}
-    (hg : Function.Bijective (CoalgHom.mapComul f g)) :
+    (hg : Function.Bijective ((f : C →ₗ[R] D).mapComul g)) :
     (inducedFunctor.{u, v, w, y} f).PreservesEpimorphisms where
   preserves {X Y} h _ := by
     have hh : Function.Surjective h :=

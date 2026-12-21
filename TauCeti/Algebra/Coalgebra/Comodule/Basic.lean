@@ -488,15 +488,15 @@ variable [AddCommMonoid W] [Module R W]
 coalgebra, this makes it a morphism of left `D`-comodules. -/
 theorem lTensor_mapComul {C : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
     (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
-    (mapComul f g).lTensor D ((f : C →ₗ[R] D).rTensor C (Coalgebra.comul c)) =
+    ((f : C →ₗ[R] D).mapComul g).lTensor D ((f : C →ₗ[R] D).rTensor C (Coalgebra.comul c)) =
       TensorProduct.assoc R D D W
-        ((Coalgebra.comul (R := R) (A := D)).rTensor W (mapComul f g c)) := by
+        ((Coalgebra.comul (R := R) (A := D)).rTensor W ((f : C →ₗ[R] D).mapComul g c)) := by
   have h := TauCeti.Comodule.lTensor_map_comp_comul_rTensor_coact
     (C := C) (f : C →ₗ[R] D) (f : C →ₗ[R] D) g c
   rw [TauCeti.Comodule.instSelf_coact, CoalgHomClass.map_comp_comul,
     LinearMap.rTensor_comp_apply, ← LinearMap.comp_apply (g := g.lTensor C),
     LinearMap.rTensor_comp_lTensor] at h
-  rw [mapComul_def]
+  rw [LinearMap.mapComul_def]
   exact h
 
 end CoalgHom

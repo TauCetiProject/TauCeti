@@ -93,10 +93,11 @@ theorem sectionProductAlgHom_def (i : G ⟶ N) (s : G →ₐ[R] Q) :
 /-- On underlying modules the product coordinates map is the comultiplication followed by
 the tensor product of the kernel map and the section. -/
 theorem sectionProductAlgHom_toLinearMap (i : G ⟶ N) (s : G →ₐ[R] Q) :
-    (sectionProductAlgHom i s).toLinearMap = CoalgHom.mapComul i.hom.toCoalgHom s.toLinearMap := by
+    (sectionProductAlgHom i s).toLinearMap =
+      (i.hom.toCoalgHom : G →ₗ[R] N).mapComul s.toLinearMap := by
   apply LinearMap.ext
   intro x
-  simp [sectionProductAlgHom_def, CoalgHom.mapComul_apply,
+  simp [sectionProductAlgHom_def, LinearMap.mapComul_apply,
     TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_eq_coe i.hom.toAlgHom,
     BialgHom.toAlgHom_toLinearMap, BialgHom.toCoalgHom_toLinearMap]
 
