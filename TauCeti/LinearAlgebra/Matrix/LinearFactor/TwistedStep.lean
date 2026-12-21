@@ -32,8 +32,9 @@ An admissible forward step is determined by its step equation and shifted spectr
 coprimality in the output window or separated input orbits. Diagonal tuples satisfying the
 separation hypothesis belong to the forward domain when `L` commutes with each factor.
 The simultaneous shift identity `T_{d - 1} ∘ ⋯ ∘ T_0 = twistMatrix q⁻¹ L⁻¹` holds when every
-intermediate step is admissible and the input characteristic polynomials are pairwise coprime,
-in particular when the input has separated orbits.
+intermediate step is admissible and the input characteristic polynomials are pairwise coprime.
+Separated input orbits imply pairwise coprimality. Each intermediate step still requires
+admissibility.
 
 ## References
 
@@ -519,8 +520,8 @@ private lemma eval_windowStepPresentation (q : Kˣ) (L : (Matrix n n K)ˣ)
   simp only [eval_twistedReindexPresentation, ← twistedWindow_eq_twistMatrix_addFinMod,
     List.eval_wordFactorSwapPresentation _ h, untwistWindow_def]
 
-/-- The forward step is admissible when every adjacent refactorization in `List.finRange (d - 1)`
-is solvable on the window `[i - d, i - 1]` and its successive refactorizations. -/
+/-- Starting with the window `[i - d, i - 1]`, the forward step requires each adjacent pair
+to satisfy `Matrix.CanSwap` when its swap in `List.finRange (d - 1)` is applied. -/
 def CanSchlesingerStep (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
     (X : Fin d → Matrix n n K) : Prop :=
   List.CanWordFactorSwap (List.finRange (d - 1)) (twistedWindow q L X ((i : ℤ) - d) d)
@@ -557,8 +558,8 @@ theorem schlesingerStepPresentation_def {R : Type*} [CommRing R]
           (twistedReindexPresentation q L (addFinDiv ((i : ℤ) - d))
             (addFinMod ((i : ℤ) - d)))) := (rfl)
 
-/-- The backward step is admissible when every adjacent refactorization in the reversed word
-is solvable on the window `[i + 1 - d, i]` and its successive refactorizations. -/
+/-- Starting with the window `[i + 1 - d, i]`, the backward step requires each adjacent pair
+to satisfy `Matrix.CanSwap` when its swap in the reversed word is applied. -/
 def CanSchlesingerStepInv (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
     (X : Fin d → Matrix n n K) : Prop :=
   List.CanWordFactorSwap (List.finRange (d - 1)).reverse (twistedWindow q L X ((i : ℤ) + 1 - d) d)
