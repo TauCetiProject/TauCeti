@@ -94,6 +94,16 @@ theorem exists_lt_lt_measure_setOf_lt [DenselyOrdered β] {c : ℝ≥0∞} (h : 
     (t := t))).tendsto.eventually_const_lt h
   exact (hc.and self_mem_nhdsWithin).exists.imp fun s hs ↦ ⟨hs.2, hs.1⟩
 
+/-- The outer measure of a strict superlevel set is at most `δ` at and above the infimum
+of the positive levels whose superlevel sets have outer measure at most `δ`. -/
+theorem measure_lt_le_of_sInf_le {A : α → ℝ≥0∞} {δ T : ℝ≥0∞}
+    (hT : sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ δ} ≤ T) :
+    μ {ω | T < A ω} ≤ δ := by
+  by_contra! h
+  obtain ⟨u, hTu, hu⟩ := μ.exists_lt_lt_measure_setOf_lt h
+  obtain ⟨t, ⟨-, ht⟩, htu⟩ := sInf_lt_iff.1 (hT.trans_lt hTu)
+  exact hu.not_ge ((measure_mono fun ω hω ↦ htu.trans hω).trans ht)
+
 /-- **Continuity from above at a strict lower bound.** If `t < f` on a set `s` of finite measure
 and the sets `s ∩ {y | f y < r}`, `r > t`, are null measurable, then their measure tends to `0` as
 `r` decreases to `t`. -/

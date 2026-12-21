@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Probability.Independence.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Integral.LayerCake
-import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.MeasureTheory.Order.Lattice
 import TauCeti.Probability.Independence.Basic
@@ -30,8 +28,8 @@ Hoffmann-Jørgensen inequalities that use only the triangle inequality:
   `t₀ = inf {t > 0 | P(M > t) ≤ (2 · 4 ^ p)⁻¹}` (an element of `ℝ≥0∞`),
   `E M ^ p ≤ 2 · 4 ^ p · E Y ^ p + 2 (4 t₀) ^ p`.
 
-Both are stated with the outer measure of the events, as lower integrals in `ℝ≥0∞`, and with no
-integrability hypothesis: the right side of the moment form is `∞` when `t₀ = ∞` or `E Y ^ p = ∞`.
+Event probabilities are outer measures. Expectations in the moment form are lower integrals
+in `ℝ≥0∞`. No integrability is assumed. The bound is `∞` when `t₀ = ∞` or `E Y ^ p = ∞`.
 Only the summands `X i` with `i < N` need to be (almost everywhere) measurable.
 
 The tail form splits the event `M > t` at the first time `j ≤ N` with `‖S j‖ > t` (Mathlib's
@@ -149,13 +147,12 @@ private theorem lt_sup_or_exists_two_mul_lt_norm_sum_Ico {N : ℕ} {s t : ℝ≥
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableAdd₂ E]
 
-/-- The tail form of the Hoffmann-Jørgensen inequality for a family of measurable summands. The
-public form `hoffmannJorgensen` needs only almost everywhere measurability of `X i` for `i < N`. -/
-private theorem hoffmannJorgensen_of_measurable (hX : ∀ i, Measurable (X i))
+/-- The good-λ estimate on the event `Y ≤ s` for measurable summands. -/
+private theorem hoffmannJorgensen_goodLambda_of_measurable (hX : ∀ i, Measurable (X i))
     (h_indep : iIndepFun X μ) (N : ℕ) (s t : ℝ≥0) :
-    μ {ω | 3 * t + s < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊} ≤
-      μ {ω | t < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊} ^ 2 +
-        μ {ω | s < (Finset.range N).sup fun i ↦ ‖X i ω‖₊} := by
+    μ {ω | 3 * t + s < ((Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊) ∧
+      ((Finset.range N).sup fun i ↦ ‖X i ω‖₊) ≤ s} ≤
+      μ {ω | t < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊} ^ 2 := by
   -- `D j = disjointed F j`: the norm of the partial sums exceeds `t` for the first time at `j`.
   set F : ℕ → Set Ω := fun j ↦ {ω | (t : ℝ) < ‖partialSum X j ω‖}
   -- `B j`: some increment after time `j` has norm greater than `2 t`.
@@ -183,21 +180,13 @@ private theorem hoffmannJorgensen_of_measurable (hX : ∀ i, Measurable (X i))
     obtain ⟨hjk, hkN⟩ := Finset.mem_Icc.1 hk
     exact lt_sup_of_two_mul_lt_norm_sub hjk hkN
       (by rwa [partialSum_sub_partialSum X hjk ω])
-  have hcover : {ω | 3 * t + s <
-      (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊} ⊆
-      (⋃ j ∈ Finset.range (N + 1), disjointed F j ∩ B j) ∪
-        {ω | s < (Finset.range N).sup fun i ↦ ‖X i ω‖₊} := by
-    intro ω hω
-    rcases lt_sup_or_exists_two_mul_lt_norm_sum_Ico hω with hY | ⟨j, hj, hDj, k, hk, hlt⟩
-    · exact Or.inr hY
-    · simp only [Set.mem_union, Set.mem_iUnion, exists_prop]
-      exact Or.inl ⟨j, hj, hDj, Set.mem_biUnion hk hlt⟩
-  calc _ ≤ μ (⋃ j ∈ Finset.range (N + 1), disjointed F j ∩ B j) +
-        μ {ω | s < (Finset.range N).sup fun i ↦ ‖X i ω‖₊} :=
-        (measure_mono hcover).trans (measure_union_le _ _)
-    _ ≤ ∑ j ∈ Finset.range (N + 1), μ (disjointed F j) * μ M +
-        μ {ω | s < (Finset.range N).sup fun i ↦ ‖X i ω‖₊} := by
-        gcongr
+  calc
+    _ ≤ μ (⋃ j ∈ Finset.range (N + 1), disjointed F j ∩ B j) := by
+        refine measure_mono fun ω hω ↦ ?_
+        obtain ⟨j, hj, hDj, k, hk, hlt⟩ :=
+          (lt_sup_or_exists_two_mul_lt_norm_sum_Ico hω.1).resolve_left (not_lt.2 hω.2)
+        exact Set.mem_biUnion hj ⟨hDj, Set.mem_biUnion hk hlt⟩
+    _ ≤ ∑ j ∈ Finset.range (N + 1), μ (disjointed F j) * μ M := by
         refine (measure_biUnion_finset_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
         rw [hprod j]
         gcongr
@@ -205,6 +194,31 @@ private theorem hoffmannJorgensen_of_measurable (hX : ∀ i, Measurable (X i))
     _ = _ := by
         rw [← Finset.sum_mul, ← measure_biUnion_finset ((disjoint_disjointed F).set_pairwise _)
           fun j _ ↦ blockSigma_le _ (fun i _ ↦ hX i) _ (hD j), ← hM, sq]
+
+/-- Restricting to `Y ≤ s` removes the large-summand term in the tail bound. -/
+private theorem hoffmannJorgensen_goodLambda {N : ℕ} (hX : ∀ i < N, AEMeasurable (X i) μ)
+    (h_indep : iIndepFun X μ) (s t : ℝ≥0) :
+    μ {ω | 3 * t + s < ((Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊) ∧
+      ((Finset.range N).sup fun i ↦ ‖X i ω‖₊) ≤ s} ≤
+      μ {ω | t < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊} ^ 2 := by
+  -- Replace the summands by a measurable independent family agreeing with them before `N`.
+  obtain ⟨Y, hYm, hXY, -, hindY⟩ := h_indep.exists_measurable_ae_eq (s := {i | i < N}) hX 0
+  have hS := ae_forall_le_partialSum_eq (n := N) hXY
+  have hT : ∀ᵐ ω ∂μ, ∀ i < N, X i ω = Y i ω :=
+    (ae_ball_iff (Set.to_countable {i | i < N})).2 hXY
+  have hM : (fun ω ↦ (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊) =ᵐ[μ]
+      fun ω ↦ (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, Y i ω‖₊ :=
+    hS.mono fun ω hω ↦ Finset.sup_congr rfl fun k hk ↦ by
+      have := hω k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
+      rw [partialSum_apply, partialSum_apply] at this
+      rw [this]
+  have hY : (fun ω ↦ (Finset.range N).sup fun i ↦ ‖X i ω‖₊) =ᵐ[μ]
+      fun ω ↦ (Finset.range N).sup fun i ↦ ‖Y i ω‖₊ :=
+    hT.mono fun ω hω ↦ Finset.sup_congr rfl fun i hi ↦ by rw [hω i (Finset.mem_range.1 hi)]
+  have hboth := (hM.preimage (Set.Ioi (3 * t + s))).inter (hY.preimage (Set.Iic s))
+  refine (measure_congr hboth).le.trans ?_
+  refine (hoffmannJorgensen_goodLambda_of_measurable hYm hindY N s t).trans_eq ?_
+  exact congrArg (· ^ 2) (measure_congr (hM.preimage (Set.Ioi t))).symm
 
 /-- **The Hoffmann-Jørgensen inequality**, tail form. Let `X` be an independent family with
 values in a seminormed group, `N : ℕ`, and let `X i` be almost everywhere measurable for `i < N`.
@@ -215,121 +229,59 @@ theorem hoffmannJorgensen {N : ℕ} (hX : ∀ i < N, AEMeasurable (X i) μ)
     μ {ω | 3 * t + s < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊} ≤
       μ {ω | t < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊} ^ 2 +
         μ {ω | s < (Finset.range N).sup fun i ↦ ‖X i ω‖₊} := by
-  -- Replace the summands by a measurable independent family agreeing with them before `N`.
-  obtain ⟨Y, hYm, hXY, -, hindY⟩ := h_indep.exists_measurable_ae_eq (s := {i | i < N}) hX 0
-  have hS := ae_forall_le_partialSum_eq (n := N) hXY
-  have hT : ∀ᵐ ω ∂μ, ∀ i < N, X i ω = Y i ω :=
-    (ae_ball_iff (Set.to_countable {i | i < N})).2 hXY
-  -- Superlevel sets of almost everywhere equal functions have the same outer measure.
-  have hcongr {f g : Ω → ℝ≥0} (hfg : f =ᵐ[μ] g) (u : ℝ≥0) :
-      μ {ω | u < f ω} = μ {ω | u < g ω} :=
-    measure_congr (hfg.preimage (Set.Ioi u))
-  have hM : (fun ω ↦ (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊) =ᵐ[μ]
-      fun ω ↦ (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, Y i ω‖₊ :=
-    hS.mono fun ω hω ↦ Finset.sup_congr rfl fun k hk ↦ by
-      have := hω k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
-      rw [partialSum_apply, partialSum_apply] at this
-      rw [this]
-  have hY : (fun ω ↦ (Finset.range N).sup fun i ↦ ‖X i ω‖₊) =ᵐ[μ]
-      fun ω ↦ (Finset.range N).sup fun i ↦ ‖Y i ω‖₊ :=
-    hT.mono fun ω hω ↦ Finset.sup_congr rfl fun i hi ↦ by rw [hω i (Finset.mem_range.1 hi)]
-  rw [hcongr hM, hcongr hM, hcongr hY]
-  exact hoffmannJorgensen_of_measurable hYm hindY N s t
+  refine (measure_le_inter_add_sdiff μ _ {ω | ((Finset.range N).sup fun i ↦ ‖X i ω‖₊) ≤ s}).trans
+    (add_le_add (hoffmannJorgensen_goodLambda hX h_indep s t) ?_)
+  exact measure_mono fun ω hω ↦ lt_of_not_ge hω.2
 
 end Tail
 
 section Moment
 
-/-- If `T` bounds `inf {t > 0 | μ {t < A} ≤ δ}`, then `μ {T < A} ≤ δ`: the outer measure of
-`{t < A}` is continuous from the right in `t`. -/
-private theorem measure_lt_le_of_sInf_le {A : Ω → ℝ≥0∞} {δ : ℝ≥0∞} {T : ℝ≥0}
-    (hT : sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ δ} ≤ T) :
-    μ {ω | (T : ℝ≥0∞) < A ω} ≤ δ := by
-  by_contra! h
-  obtain ⟨u, hTu, hu⟩ := μ.exists_lt_lt_measure_setOf_lt h
-  obtain ⟨t, ⟨-, ht⟩, htu⟩ := sInf_lt_iff.1 (hT.trans_lt hTu)
-  exact hu.not_ge ((measure_mono fun ω hω ↦ htu.trans hω).trans ht)
-
-/-- The integration step of the moment form. Let `A`, `Y` be almost everywhere measurable with
-`μ {4 v < A} ≤ μ {v < A} ^ 2 + μ {v < Y}` for every level `v`, let `p ≥ 0`, and let `T` bound
-`inf {t > 0 | μ {t < A} ≤ (2 · 4 ^ p)⁻¹}`. Then
-`E A ^ p / 4 ^ p ≤ (2 · 4 ^ p)⁻¹ E A ^ p + E Y ^ p + T ^ p μ(Ω)`. -/
-private theorem lintegral_rpow_div_le_of_measure_four_mul_lt_le {A Y : Ω → ℝ≥0∞}
-    (hA : AEMeasurable A μ) (hY : AEMeasurable Y μ) {p : ℝ} (hp : 0 ≤ p)
-    (htail : ∀ v : ℝ≥0, μ {ω | 4 * (v : ℝ≥0∞) < A ω} ≤
-      μ {ω | (v : ℝ≥0∞) < A ω} ^ 2 + μ {ω | (v : ℝ≥0∞) < Y ω})
-    {T : ℝ≥0} (hT : sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ (2 * 4 ^ p)⁻¹} ≤ T) :
-    (∫⁻ ω, A ω ^ p ∂μ) / 4 ^ p ≤
-      (2 * 4 ^ p)⁻¹ * ∫⁻ ω, A ω ^ p ∂μ + ∫⁻ ω, Y ω ^ p ∂μ + (T : ℝ≥0∞) ^ p * μ Set.univ := by
-  set δ : ℝ≥0∞ := (2 * 4 ^ p)⁻¹
-  -- The tail inequality with `B = max Y T`: below `T` the event `{v < B}` is everything, and
-  -- from `T` on `μ {v < A} ≤ δ`.
-  have hdom (v : ℝ≥0) (_ : 0 < v) : μ {ω | 4 * (v : ℝ≥0∞) < A ω} ≤
-      δ * μ {ω | (v : ℝ≥0∞) < A ω} + μ {ω | 1 * (v : ℝ≥0∞) < max (Y ω) T} := by
-    simp only [one_mul]
-    by_cases hvT : (v : ℝ≥0∞) < T
-    · refine le_add_left (measure_mono fun ω _ ↦ ?_)
-      exact Set.mem_ofPred.2 (lt_max_of_lt_right hvT)
-    have hδ : μ {ω | (v : ℝ≥0∞) < A ω} ≤ δ :=
-      (measure_mono fun ω hω ↦ (not_lt.1 hvT).trans_lt hω).trans (measure_lt_le_of_sInf_le hT)
-    refine (htail v).trans (add_le_add ?_ (measure_mono fun ω hω ↦
-      Set.mem_ofPred.2 (lt_max_of_lt_left (Set.mem_ofPred.1 hω))))
-    rw [sq]
-    exact mul_le_mul_left hδ _
-  have hB : ∫⁻ ω, (max (Y ω) T / 1) ^ p ∂μ ≤ ∫⁻ ω, Y ω ^ p ∂μ + (T : ℝ≥0∞) ^ p * μ Set.univ := by
-    rw [← lintegral_const, ← lintegral_add_right _ measurable_const]
+/-- Apply the good-λ inequality with majorant `max Y t₀` and coefficient `(2 · 4 ^ p)⁻¹`. -/
+private theorem lintegral_rpow_le_of_quadratic_tail [IsProbabilityMeasure μ]
+    {A Y : Ω → ℝ≥0∞} (hA : AEMeasurable A μ) (hY : AEMeasurable Y μ) {p : ℝ} (hp : 0 < p)
+    (htail : ∀ v : ℝ≥0, μ {ω | 4 * (v : ℝ≥0∞) < A ω ∧ Y ω ≤ v} ≤
+      μ {ω | (v : ℝ≥0∞) < A ω} ^ 2)
+    (hfin : ∫⁻ ω, Y ω ^ p ∂μ ≠ ∞ → ∫⁻ ω, A ω ^ p ∂μ ≠ ∞) :
+    ∫⁻ ω, A ω ^ p ∂μ ≤ 2 * 4 ^ p * ∫⁻ ω, Y ω ^ p ∂μ +
+      2 * (4 * sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ (2 * 4 ^ p)⁻¹}) ^ p := by
+  set t₀ := sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ (2 * 4 ^ p)⁻¹}
+  set c : ℝ≥0∞ := 4 ^ p
+  have hc0 : c ≠ 0 := (ENNReal.rpow_pos (by norm_num) (by norm_num)).ne'
+  have hct : c ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp.le (by norm_num)
+  rcases eq_or_ne (∫⁻ ω, Y ω ^ p ∂μ) ∞ with hy | hy
+  · simp [hy, hc0]
+  have hgood (v : ℝ≥0) (_ : 0 < v) :
+      μ {ω | 4 * (v : ℝ≥0∞) < A ω ∧ max (Y ω) t₀ ≤ 1 * (v : ℝ≥0∞)} ≤
+        (2 * c)⁻¹ * μ {ω | (v : ℝ≥0∞) < A ω} := by
+    rw [one_mul]
+    by_cases hv : t₀ ≤ v
+    · refine (measure_mono ?_).trans ((htail v).trans ?_)
+      · exact fun ω hω ↦ ⟨hω.1, (max_le_iff.1 hω.2).1⟩
+      rw [sq]
+      exact mul_le_mul_left (μ.measure_lt_le_of_sInf_le hv) _
+    · simp [max_le_iff, hv]
+  have hδc : (2 * c)⁻¹ * c = 2⁻¹ := by
+    rw [ENNReal.mul_inv (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top), mul_assoc,
+      ENNReal.inv_mul_cancel hc0 hct, mul_one]
+  have hhalf : (1 - (2 : ℝ≥0∞)⁻¹)⁻¹ = 2 := by
+    rw [← one_div (2 : ℝ≥0∞), ENNReal.sub_half ENNReal.one_ne_top, one_div, inv_inv]
+  have key := lintegral_rpow_le_of_goodLambda hA (hY.max (aemeasurable_const (b := t₀)))
+    hp.le (by norm_num) (by norm_num) hgood
+    (by rw [hδc]; exact ENNReal.inv_lt_one.2 ENNReal.one_lt_two)
+    (hfin hy)
+  rw [hδc, hhalf, div_one] at key
+  have hB : ∫⁻ ω, (max (Y ω) t₀) ^ p ∂μ ≤ ∫⁻ ω, Y ω ^ p ∂μ + t₀ ^ p := by
+    rw [← mul_one (t₀ ^ p), ← measure_univ (μ := μ), ← lintegral_const,
+      ← lintegral_add_right _ measurable_const]
     refine lintegral_mono fun ω ↦ ?_
-    rw [div_one]
-    rcases le_total (Y ω) T with h | h
+    rcases le_total (Y ω) t₀ with h | h
     · rw [max_eq_right h]
       exact le_add_self
     · rw [max_eq_left h]
       exact le_self_add
-  have hdiv : (∫⁻ ω, A ω ^ p ∂μ) / 4 ^ p = ∫⁻ ω, (A ω / 4) ^ p ∂μ := by
-    rw [lintegral_div_const_rpow A (by norm_num) hp, ENNReal.div_eq_inv_mul]
-  rw [hdiv, add_assoc]
-  exact (lintegral_div_rpow_le_of_measure_lt_le hA (hY.max aemeasurable_const) hp hdom).trans
-    (add_le_add le_rfl hB)
-
-/-- The moment form for a pair of functions satisfying the tail form with `s = t`, under a
-probability measure. The term `E A ^ p / 2` is absorbed, so `E A ^ p` is assumed finite as soon
-as `E Y ^ p` is. -/
-private theorem lintegral_rpow_le_of_measure_four_mul_lt_le [IsProbabilityMeasure μ]
-    {A Y : Ω → ℝ≥0∞} (hA : AEMeasurable A μ) (hY : AEMeasurable Y μ) {p : ℝ} (hp : 0 < p)
-    (htail : ∀ v : ℝ≥0, μ {ω | 4 * (v : ℝ≥0∞) < A ω} ≤
-      μ {ω | (v : ℝ≥0∞) < A ω} ^ 2 + μ {ω | (v : ℝ≥0∞) < Y ω})
-    (hfin : ∫⁻ ω, Y ω ^ p ∂μ ≠ ∞ → ∫⁻ ω, A ω ^ p ∂μ ≠ ∞) :
-    ∫⁻ ω, A ω ^ p ∂μ ≤ 2 * 4 ^ p * ∫⁻ ω, Y ω ^ p ∂μ +
-      2 * (4 * sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ (2 * 4 ^ p)⁻¹}) ^ p := by
-  set t₀ := sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ (2 * 4 ^ p)⁻¹} with ht₀
-  set c : ℝ≥0∞ := 4 ^ p
-  have hc0 : c ≠ 0 := (ENNReal.rpow_pos (by norm_num) (by norm_num)).ne'
-  have hct : c ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp.le (by norm_num)
-  rcases eq_or_ne t₀ ∞ with h0 | h0
-  · simp [h0, ENNReal.top_rpow_of_pos hp]
-  rcases eq_or_ne (∫⁻ ω, Y ω ^ p ∂μ) ∞ with hy | hy
-  · simp [hy, hc0]
-  lift t₀ to ℝ≥0 using h0 with T hT
-  set a := ∫⁻ ω, A ω ^ p ∂μ
-  set R := (∫⁻ ω, Y ω ^ p ∂μ) * c + (T : ℝ≥0∞) ^ p * c
-  have key := lintegral_rpow_div_le_of_measure_four_mul_lt_le hA hY hp.le htail hT.symm.le
-  rw [measure_univ, mul_one, ENNReal.div_le_iff hc0 hct] at key
-  -- Multiplying by `c = 4 ^ p` turns the coefficient `(2 c)⁻¹` of `a` into `1 / 2`.
-  have hδc : (2 * c)⁻¹ * c = 2⁻¹ := by
-    rw [ENNReal.mul_inv (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top), mul_assoc,
-      ENNReal.inv_mul_cancel hc0 hct, mul_one]
-  have hR : ((2 * c)⁻¹ * a + ∫⁻ ω, Y ω ^ p ∂μ + (T : ℝ≥0∞) ^ p) * c = a / 2 + R := by
-    rw [add_mul, add_mul, mul_right_comm (2 * c)⁻¹ a c, hδc, add_assoc, mul_comm (2⁻¹ : ℝ≥0∞) a,
-      ← div_eq_mul_inv]
-  have key' : a ≤ a / 2 + R := key.trans_eq hR
-  -- Absorb `a / 2`, which is finite.
-  have half : a / 2 ≤ R :=
-    (ENNReal.add_le_add_iff_left (ENNReal.div_ne_top (hfin hy) two_ne_zero)).1
-      (by rwa [ENNReal.add_halves])
-  rw [ENNReal.div_le_iff two_ne_zero ENNReal.ofNat_ne_top] at half
-  refine half.trans_eq ?_
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le]
-  ring
+  refine key.trans ((mul_le_mul_right hB _).trans_eq ?_)
+  rw [mul_add, ENNReal.mul_rpow_of_nonneg _ _ hp.le, mul_assoc 2 (4 ^ p) (t₀ ^ p)]
 
 variable [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
   [MeasurableAdd₂ E] {X : ℕ → Ω → E}
@@ -353,13 +305,13 @@ theorem hoffmannJorgensen_lintegral_rpow_le {N : ℕ} (hX : ∀ i < N, AEMeasura
       AEMeasurable (fun ω ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊) μ :=
     continuous_nnNorm.measurable.comp_aemeasurable (Finset.aemeasurable_fun_sum _ fun i hi ↦
       hX i ((Finset.mem_range.1 hi).trans_le (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))))
-  refine lintegral_rpow_le_of_measure_four_mul_lt_le
+  refine lintegral_rpow_le_of_quadratic_tail
     (Finset.aemeasurable_sup_apply _ hS).coe_nnreal_ennreal
     (Finset.aemeasurable_sup_apply _ fun i hi ↦ continuous_nnNorm.measurable.comp_aemeasurable
       (hX i (Finset.mem_range.1 hi))).coe_nnreal_ennreal hp (fun v ↦ ?_) fun hy ↦ ?_
   · have h4 : (4 : ℝ≥0∞) * v = ↑(3 * v + v) := by push_cast; ring
-    simp only [h4, ENNReal.coe_lt_coe]
-    exact hoffmannJorgensen hX h_indep v v
+    simp only [h4, ENNReal.coe_lt_coe, ENNReal.coe_le_coe]
+    exact hoffmannJorgensen_goodLambda hX h_indep v v
   · -- `M ≤ N Y`, so `E M ^ p ≤ N ^ p E Y ^ p` is finite.
     have hN : (N : ℝ≥0∞) ^ p ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp.le (ENNReal.natCast_ne_top N)
     have hAY (ω : Ω) : (((Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊ :
