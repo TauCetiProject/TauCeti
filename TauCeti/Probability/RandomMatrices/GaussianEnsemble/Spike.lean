@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.IsotropicResol
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.Principle
 import TauCeti.Probability.LargeDeviations.RateFunction
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.Rate
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Rank-one spiked GOE and GUE
@@ -74,9 +75,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {β : ℕ}
 /-- **The largest eigenvalue of the GOE and GUE tends to `2` almost surely.** Let each array `G n`
 have independent standard Gaussian coordinates. Then almost surely the largest eigenvalue of
 `gaussianEnsemble β N (G n)`, `N = n + 1`, tends to `2`. No relation between the arrays for
-different `n` is assumed: by the large deviation principle at speed `N`, whose rate vanishes only
-at `2`, the probability of leaving a neighbourhood of `2` is eventually at most `exp (-c N)`, which
-is summable. -/
+different `n` is assumed. -/
 theorem ae_tendsto_iSup_eigenvalues_gaussianEnsemble
     {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
@@ -87,6 +86,8 @@ theorem ae_tendsto_iSup_eigenvalues_gaussianEnsemble
   · simpa only [gaussianEnsemble_eq_gaussianEnsemble_two_of_ne_one (not_or.1 hβ).1]
       using this (.inr rfl)
   have hβ' : (0 : ℝ) < β := by rcases hβ with rfl | rfl <;> norm_num
+  -- By the large deviation principle at speed `N`, whose rate vanishes only at `2`, the probability
+  -- of leaving a neighbourhood of `2` is eventually at most `exp (-c N)`, which is summable.
   refine (hasLDP_map_iSup_eigenvalues_gaussianEnsemble (Ω := fun _ ↦ Ω) (P := fun _ ↦ P) hβ
     hG).ae_tendsto_of_hasLaw (isGoodRateFunction_gaussianLargestEigenvalueRate hβ')
     (fun x hx ↦ (gaussianLargestEigenvalueRate_eq_zero_iff hβ').1 hx) (fun c hc ↦ ?_)
@@ -113,80 +114,54 @@ theorem ae_forall_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulV
     ∀ᵐ ω ∂P, ∀ z : ℂ, z.im ≠ 0 → Tendsto (fun n ↦
         star (u n) ⬝ᵥ (gaussianEnsemble β (n + 1) (G n ω) - z • 1)⁻¹ *ᵥ u n) atTop
       (𝓝 (resolventTransform (semicircleReal 0 1 : Measure ℝ) z)) := by
-  -- The law holds simultaneously at the countably many points `q + r i`, `q r : ℚ`, `r ≠ 0`.
-  have hD : ∀ᵐ ω ∂P, ∀ q r : ℚ, (r : ℝ) ≠ 0 → Tendsto (fun n ↦
-      star (u n) ⬝ᵥ (gaussianEnsemble β (n + 1) (G n ω) - ((q : ℂ) + (r : ℂ) * I) • 1)⁻¹ *ᵥ
-        u n) atTop (𝓝 (resolventTransform (semicircleReal 0 1 : Measure ℝ)
-          ((q : ℂ) + (r : ℂ) * I))) := by
-    refine ae_all_iff.2 fun q ↦ ae_all_iff.2 fun r ↦ ?_
-    by_cases hr : (r : ℝ) = 0
-    · exact Eventually.of_forall fun _ h ↦ absurd hr h
+  -- The law holds simultaneously at the non-real points of a countable dense set `D`.
+  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ℂ
+  have hD : ∀ᵐ ω ∂P, ∀ d ∈ D, d.im ≠ 0 → Tendsto (fun n ↦
+      star (u n) ⬝ᵥ (gaussianEnsemble β (n + 1) (G n ω) - d • 1)⁻¹ *ᵥ u n) atTop
+        (𝓝 (resolventTransform (semicircleReal 0 1 : Measure ℝ) d)) := by
+    refine (ae_ball_iff hDc).2 fun d _ ↦ ?_
+    by_cases hd : d.im = 0
+    · exact Eventually.of_forall fun _ h ↦ absurd hd h
     filter_upwards [ae_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec
-      (β := β) hG u hu (z := (q : ℂ) + (r : ℂ) * I) (by simpa using hr)] with ω hω _
+      (β := β) hG u hu hd] with ω hω _
     exact hω
   filter_upwards [hD] with ω hω z hz
   set y := |z.im|
   have hy : 0 < y := abs_pos.2 hz
-  -- Rational points `z l = q l + r l i` with `|q l - Re z| < 1 / (l + 1)` and
-  -- `|r l - Im z| < |Im z| / (2 (l + 1))`.
-  have hq (l : ℕ) : ∃ q : ℚ, |(q : ℝ) - z.re| < 1 / ((l : ℝ) + 1) := by
-    obtain ⟨q, hq₁, hq₂⟩ := exists_rat_btwn (show z.re < z.re + 1 / ((l : ℝ) + 1) by
-      simp only [lt_add_iff_pos_right]; positivity)
-    exact ⟨q, by rw [abs_lt]; constructor <;> linarith⟩
-  have hr (l : ℕ) : ∃ r : ℚ, |(r : ℝ) - z.im| < y / (2 * ((l : ℝ) + 1)) := by
-    obtain ⟨r, hr₁, hr₂⟩ := exists_rat_btwn (show z.im < z.im + y / (2 * ((l : ℝ) + 1)) by
-      simp only [lt_add_iff_pos_right]; positivity)
-    exact ⟨r, by rw [abs_lt]; constructor <;> linarith⟩
-  choose q hq using hq
-  choose r hr using hr
-  have hrl (l : ℕ) : y / 2 ≤ |(r l : ℝ)| := by
-    have h1 : y / (2 * ((l : ℝ) + 1)) ≤ y / 2 :=
-      div_le_div_of_nonneg_left hy.le (by positivity) (by nlinarith [l.cast_nonneg (α := ℝ)])
-    have := abs_sub_abs_le_abs_sub z.im (r l : ℝ)
-    rw [abs_sub_comm] at this
-    linarith [hr l]
-  set zl : ℕ → ℂ := fun l ↦ (q l : ℂ) + (r l : ℂ) * I
-  have hdist (l : ℕ) : ‖z - zl l‖ ≤ (1 + y) / ((l : ℝ) + 1) := by
-    have h1 : ‖z - zl l‖ ≤ |z.re - q l| + |z.im - r l| := by
-      simpa [zl] using norm_le_abs_re_add_abs_im (z - zl l)
-    rw [abs_sub_comm z.re, abs_sub_comm z.im] at h1
-    have h2 : y / (2 * ((l : ℝ) + 1)) ≤ y / ((l : ℝ) + 1) :=
-      div_le_div_of_nonneg_left hy.le (by positivity) (by nlinarith [l.cast_nonneg (α := ℝ)])
-    rw [add_div]
-    linarith [hq l, hr l]
-  have hzl : Tendsto zl atTop (𝓝 z) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero (g := fun l : ℕ ↦ (1 + y) / ((l : ℝ) + 1)) (fun _ ↦ norm_nonneg _)
-      (fun l ↦ (norm_sub_rev _ _).le.trans (hdist l)) ?_
-    simpa [div_eq_mul_inv] using
-      (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul (1 + y))
+  -- Points `d l ∈ D` with `dist z (d l) < min (y / 2) (1 / (l + 1))`, so `|Im (d l)| ≥ y / 2`.
+  choose d hdD hdz using fun l : ℕ ↦
+    hDd.exists_dist_lt z (show 0 < min (y / 2) (1 / ((l : ℝ) + 1)) by positivity)
+  have hdl (l : ℕ) : dist z (d l) ≤ 1 / ((l : ℝ) + 1) := ((hdz l).trans_le (min_le_right _ _)).le
+  have hdim (l : ℕ) : y / 2 ≤ |(d l).im| := by
+    have h1 : |(z - d l).im| ≤ dist z (d l) := by rw [dist_eq_norm]; exact abs_im_le_norm _
+    rw [sub_im] at h1
+    linarith [abs_sub_abs_le_abs_sub z.im (d l).im, (hdz l).trans_le (min_le_left _ _)]
+  have hd : Tendsto d atTop (𝓝 z) := tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero
+    (fun _ ↦ dist_nonneg) (fun l ↦ (dist_comm _ _).le.trans (hdl l))
+    tendsto_one_div_add_atTop_nhds_zero_nat
   have hcont : ContinuousAt (resolventTransform (semicircleReal 0 1 : Measure ℝ) : ℂ → ℂ) z := by
     refine (hasDerivAt_resolventTransform z ?_).continuousAt
     rintro ⟨t, -, rfl⟩
     exact hz (by simp)
-  -- Moore–Osgood: the quadratic forms at `z l` approximate the one at `z` uniformly in `n`.
-  have he : Tendsto (fun l : ℕ ↦ (1 + y) / ((l : ℝ) + 1) / (y / 2) ^ 2) atTop (𝓝 0) := by
-    simpa [div_eq_mul_inv] using
-      (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul (1 + y)).div_const ((y / 2) ^ 2)
-  refine TendstoUniformlyOnFilter.tendsto_of_eventually_tendsto
-    (F := fun l n ↦ star (u n) ⬝ᵥ (gaussianEnsemble β (n + 1) (G n ω) - zl l • 1)⁻¹ *ᵥ u n) ?_
-    (Eventually.of_forall fun l ↦ hω (q l) (r l) fun h ↦ (hrl l).not_gt (by simp [h, hy]))
-    (hcont.tendsto.comp hzl)
-  refine Metric.tendstoUniformlyOnFilter_iff.2 fun ε hε ↦ ?_
-  filter_upwards [(he.eventually (gt_mem_nhds hε)).prod_inl atTop] with ln hl
-  obtain ⟨l, n⟩ := ln
-  refine lt_of_le_of_lt ?_ hl
+  -- Moore–Osgood: by the Lipschitz bound with constant `(y / 2)⁻²`, the quadratic forms at `d l`
+  -- approximate the one at `z` uniformly in `n`.
+  refine tendsto_of_eventually_forall_dist_le
+    (F := fun l n ↦ star (u n) ⬝ᵥ (gaussianEnsemble β (n + 1) (G n ω) - d l • 1)⁻¹ *ᵥ u n)
+    (Eventually.of_forall fun l ↦ hω (d l) (hdD l) fun h ↦ (hdim l).not_gt (by simp [h, hy]))
+    (hcont.tendsto.comp hd) (u := fun l ↦ 1 / ((l : ℝ) + 1) / (y / 2) ^ 2)
+    (by rw [← zero_div ((y / 2) ^ 2)]; exact tendsto_one_div_add_atTop_nhds_zero_nat.div_const _)
+    (Eventually.of_forall fun n l ↦ ?_)
   have hH := isHermitian_gaussianEnsemble β (n + 1) (G n ω)
   rw [dist_eq_norm]
   refine (hH.norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le_parameter (half_pos hy)
     (fun j ↦ ?_) (fun j ↦ ?_) (u n)).trans ?_
   · refine (half_le_self hy.le).trans ?_
     simpa [y] using abs_im_le_norm ((hH.eigenvalues j : ℂ) - z)
-  · refine (hrl l).trans ?_
-    simpa [zl] using abs_im_le_norm ((hH.eigenvalues j : ℂ) - zl l)
-  · rw [hu n, one_mul]
+  · refine (hdim l).trans ?_
+    simpa using abs_im_le_norm ((hH.eigenvalues j : ℂ) - d l)
+  · rw [hu n, one_mul, ← dist_eq_norm]
     gcongr
-    exact hdist l
+    exact hdl l
 
 /-- **The largest eigenvalue of a rank-one spiked GOE or GUE** (Benaych-Georges–Nadakuditi,
 Theorem 2.1 and §3.1). Let each array `G n` have independent standard Gaussian coordinates, with
@@ -198,7 +173,7 @@ theorem ae_tendsto_iSup_eigenvalues_gaussianEnsemble_add_smul_vecMulVec
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
     (u : ∀ n : ℕ, Fin (n + 1) → ℂ) (hu : ∀ n, ∑ i, ‖u n i‖ ^ 2 = 1) {θ : ℝ} (hθ : 0 < θ) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ ⨆ i, ((isHermitian_gaussianEnsemble β (n + 1) (G n ω)).add
-        (isHermitian_ofReal_smul_vecMulVec θ (u n))).eigenvalues i) atTop
+        (isHermitian_ofReal_smul_vecMulVec_self_star θ (u n))).eigenvalues i) atTop
       (𝓝 (if 1 < θ then θ + θ⁻¹ else 2)) := by
   filter_upwards [ae_tendsto_iSup_eigenvalues_gaussianEnsemble (β := β) hG,
     ae_forall_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec (β := β) hG u hu]
@@ -219,7 +194,7 @@ theorem ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_one_lt
     ∀ᵐ ω ∂P, ∀ e : ∀ n : ℕ, Fin (n + 1) → ℂ,
       (∀ n, (gaussianEnsemble β (n + 1) (G n ω) + (θ : ℂ) • vecMulVec (u n) (star (u n))) *ᵥ
         e n = ((⨆ i, ((isHermitian_gaussianEnsemble β (n + 1) (G n ω)).add
-          (isHermitian_ofReal_smul_vecMulVec θ (u n))).eigenvalues i : ℝ) : ℂ) • e n) →
+          (isHermitian_ofReal_smul_vecMulVec_self_star θ (u n))).eigenvalues i : ℝ) : ℂ) • e n) →
       (∀ n, star (e n) ⬝ᵥ e n = 1) →
       Tendsto (fun n ↦ ‖star (u n) ⬝ᵥ e n‖ ^ 2) atTop (𝓝 (1 - 1 / θ ^ 2)) := by
   filter_upwards [ae_tendsto_iSup_eigenvalues_gaussianEnsemble (β := β) hG,
@@ -242,7 +217,7 @@ theorem ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_le_one
     ∀ᵐ ω ∂P, ∀ e : ∀ n : ℕ, Fin (n + 1) → ℂ,
       (∀ n, (gaussianEnsemble β (n + 1) (G n ω) + (θ : ℂ) • vecMulVec (u n) (star (u n))) *ᵥ
         e n = ((⨆ i, ((isHermitian_gaussianEnsemble β (n + 1) (G n ω)).add
-          (isHermitian_ofReal_smul_vecMulVec θ (u n))).eigenvalues i : ℝ) : ℂ) • e n) →
+          (isHermitian_ofReal_smul_vecMulVec_self_star θ (u n))).eigenvalues i : ℝ) : ℂ) • e n) →
       (∀ n, star (e n) ⬝ᵥ e n = 1) →
       Tendsto (fun n ↦ ‖star (u n) ⬝ᵥ e n‖ ^ 2) atTop (𝓝 0) := by
   filter_upwards [ae_tendsto_iSup_eigenvalues_gaussianEnsemble (β := β) hG,

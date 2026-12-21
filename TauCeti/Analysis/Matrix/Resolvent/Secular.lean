@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 public import TauCeti.Analysis.Matrix.DotProduct
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
 public import TauCeti.LinearAlgebra.Matrix.SecularEquation
-import TauCeti.Analysis.Matrix.Eigenvalues.Order
+import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 
 /-!
 # Outliers of rank-one perturbations of Hermitian matrices
@@ -192,30 +192,6 @@ theorem eq_of_mem_spectrum_add_smul_vecMulVec (c : ℝ) (u : n → 𝕜) {μ ν 
   · have := Finset.sum_div_sub_lt_sum_div_sub (fun j _ ↦ hw j) hw₀ (fun j _ ↦ hνA j) h
     nlinarith
 
-omit hA [Fintype n] [DecidableEq n] in
-open scoped ComplexOrder in
-/-- A real multiple `c • u uᴴ` of a rank-one projection is Hermitian. -/
-theorem _root_.Matrix.isHermitian_ofReal_smul_vecMulVec (c : ℝ) (u : n → 𝕜) :
-    ((c : 𝕜) • vecMulVec u (star u)).IsHermitian :=
-  (posSemidef_vecMulVec_self_star u).isHermitian.smul (RCLike.conj_ofReal c)
-
-omit hA [DecidableEq n] in
-/-- The squared norm `∑ i, ‖x i‖ ^ 2`, cast to `𝕜`, is the dot product `star x ⬝ᵥ x`. -/
-theorem _root_.Matrix.ofReal_sum_norm_sq_eq_star_dotProduct (x : n → 𝕜) :
-    ((∑ i, ‖x i‖ ^ 2 : ℝ) : 𝕜) = star x ⬝ᵥ x := by
-  simp only [dotProduct, Pi.star_apply, RCLike.star_def, RCLike.conj_mul]
-  push_cast
-  rfl
-
-/-- **Parseval's identity in the eigenbasis.** The coordinates `Uᴴ u` of `u` in the eigenbasis of a
-Hermitian matrix have the same squared norm as `u`. -/
-theorem sum_norm_conjTranspose_eigenvectorUnitary_mulVec_sq (u : n → 𝕜) :
-    ∑ j, ‖((hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ *ᵥ u) j‖ ^ 2 = ∑ i, ‖u i‖ ^ 2 := by
-  apply RCLike.ofReal_injective (K := 𝕜)
-  rw [ofReal_sum_norm_sq_eq_star_dotProduct, ofReal_sum_norm_sq_eq_star_dotProduct, star_mulVec,
-    ← dotProduct_mulVec, mulVec_mulVec, conjTranspose_conjTranspose, ← star_eq_conjTranspose,
-    mul_star_self_of_mem hA.eigenvectorUnitary.property, one_mulVec]
-
 /-- **The isotropic resolvent is Lipschitz in the spectral parameter away from the spectrum.**
 If `z` and `w` both lie at distance at least `δ > 0` from every eigenvalue of the Hermitian matrix
 `A`, then `‖uᴴ (A - z • 1)⁻¹ u - uᴴ (A - w • 1)⁻¹ u‖ ≤ (∑ i, ‖u i‖ ^ 2) * ‖z - w‖ / δ ^ 2`. -/
@@ -231,10 +207,12 @@ theorem norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le_parameter {z w : �
     rw [hA.spectrum_eq_image_range]
     rintro ⟨_, ⟨j, rfl⟩, rfl⟩
     exact ht j (sub_self _)
+  have hU : (hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ ∈ unitaryGroup n 𝕜 :=
+    Unitary.star_mem hA.eigenvectorUnitary.property
   set b := (hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ *ᵥ u
   rw [hA.star_dotProduct_inv_sub_smul_one_mulVec (hspec hz0),
     hA.star_dotProduct_inv_sub_smul_one_mulVec (hspec hw0), ← Finset.sum_sub_distrib,
-    ← hA.sum_norm_conjTranspose_eigenvectorUnitary_mulVec_sq, Finset.sum_mul, Finset.sum_div]
+    ← sum_norm_sq_mulVec_of_mem_unitaryGroup hU, Finset.sum_mul, Finset.sum_div]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
   -- Each term is `‖b j‖ ^ 2 ‖z - w‖ / (‖λ j - z‖ ‖λ j - w‖)`.
   calc ‖((‖b j‖ ^ 2 : ℝ) : 𝕜) / ((hA.eigenvalues j : 𝕜) - z) -
@@ -248,20 +226,6 @@ theorem norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le_parameter {z w : �
         div_le_div_of_nonneg_left (by positivity) (by positivity)
           (mul_le_mul (hz j) (hw j) hδ.le (norm_nonneg _))
     _ = ‖b j‖ ^ 2 * ‖z - w‖ / δ ^ 2 := by ring
-
-/-- **Weyl monotonicity for a rank-one perturbation.** Adding `c • u uᴴ` with `c ≥ 0` to a
-Hermitian matrix does not decrease any of its eigenvalues. -/
-theorem eigenvalues_le_eigenvalues_add_smul_vecMulVec {c : ℝ} (hc : 0 ≤ c) (u : n → 𝕜)
-    (hB : (A + (c : 𝕜) • vecMulVec u (star u)).IsHermitian) (i : n) :
-    hA.eigenvalues i ≤ hB.eigenvalues i := by
-  refine hA.eigenvalues₀_le_eigenvalues₀_of_forall_re_le hB (fun x ↦ ?_) _
-  -- The perturbation adds `c ‖uᴴ x‖ ^ 2 ≥ 0` to the quadratic form.
-  have hd : star x ⬝ᵥ u = (starRingEnd 𝕜) (star u ⬝ᵥ x) := by
-    simp [dotProduct, mul_comm]
-  rw [add_mulVec, dotProduct_add, map_add, le_add_iff_nonneg_right, smul_mulVec,
-    vecMulVec_mulVec, op_smul_eq_smul, dotProduct_smul, dotProduct_smul, hd, smul_eq_mul,
-    smul_eq_mul, RCLike.mul_conj, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul, RCLike.ofReal_re]
-  positivity
 
 /-- **No outlier beyond a positive value of the secular function.** If `x` exceeds every
 eigenvalue of the Hermitian matrix `A` and `1 + c * ∑ j, ‖(Uᴴ u) j‖ ^ 2 / (λ j - x) > 0`, then
@@ -367,9 +331,10 @@ theorem sq_mul_norm_star_dotProduct_sq_mul_sum_le_one (c : ℝ) {u x : n → �
     have h := congrArg (‖·‖ ^ 2) (hcoord j)
     simp only [norm_mul, mul_pow, ← RCLike.ofReal_sub, RCLike.norm_ofReal, sq_abs] at h
     linear_combination h
+  have hU : Uᴴ ∈ unitaryGroup n 𝕜 := Unitary.star_mem hA.eigenvectorUnitary.property
   have hnorm : ∑ j, ‖(Uᴴ *ᵥ x) j‖ ^ 2 = 1 := by
-    rw [hA.sum_norm_conjTranspose_eigenvectorUnitary_mulVec_sq, ← RCLike.ofReal_inj (K := 𝕜),
-      ofReal_sum_norm_sq_eq_star_dotProduct, hx₁, RCLike.ofReal_one]
+    rw [sum_norm_sq_mulVec_of_mem_unitaryGroup hU, ← RCLike.ofReal_inj (K := 𝕜),
+      ofReal_sum_norm_sq_eq_dotProduct_star_self, hx₁, RCLike.ofReal_one]
   rw [Finset.mul_sum, ← hnorm]
   refine Finset.sum_le_sum fun j _ ↦ ?_
   have hpos : 0 < (hA.eigenvalues j - y) ^ 2 := by nlinarith [hμA j]
