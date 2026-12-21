@@ -21,7 +21,7 @@ partial derivative `TauCeti.SignedSym.pderiv b i = ∂/∂q_i`.
 This file checks that these partial derivatives meet the hypotheses of the Poisson bracket
 `TauCeti.SuperMvPowerSeries.poissonBracket`: every polynomial has only finitely many nonzero
 partial derivatives (`TauCeti.SignedSym.finite_setOf_pderiv_ne_zero`) and `∂/∂q_i`
-has the parity `i.1` of `p_i` (`TauCeti.SuperMvPowerSeries.isHomogeneous_signedSym_pderiv`); the
+has the parity `i.1` of `p_i` (`TauCeti.SignedSym.isHomogeneous_pderiv_fst`); the
 Koszul-signed Leibniz rule is `TauCeti.SignedSym.pderiv_mul` and the supercommutativity of the
 coefficients is `TauCeti.SignedSym.mul_eq_uzpow_smul_mul`. With weights `κ`, the bracket satisfies
 the canonical relation `{p_i, q_j} = δ_ij κ_i`
@@ -48,11 +48,6 @@ namespace SuperMvPowerSeries
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {G : InternalGrading R V (ZMod 2)}
   {α : ZMod 2 → Type*} (b : (p : ZMod 2) → Module.Basis (α p) R (G.piece p))
-
-/-- The partial derivative `∂/∂q_i` has the parity `i.1` of `q_i`. -/
-theorem isHomogeneous_signedSym_pderiv (i : Σ p, α p) :
-    LinearMap.IsHomogeneous (SignedSym.pderiv b i) (signedSymPiece G) (signedSymPiece G) i.1 := by
-  simpa only [ZMod.neg_eq_self_mod_two] using SignedSym.isHomogeneous_pderiv b i
 
 variable [LinearOrder (Σ p, α p)] (κ : (Σ p, α p) → R)
 

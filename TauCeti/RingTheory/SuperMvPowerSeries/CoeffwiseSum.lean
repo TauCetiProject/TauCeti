@@ -43,6 +43,8 @@ sum: at each monomial only finitely many orbits contribute.
   a family with finitely many nonzero members sums to their ordinary sum.
 * `TauCeti.SuperMvPowerSeries.coeffwiseSum_mul`, `TauCeti.SuperMvPowerSeries.mul_coeffwiseSum`:
   coefficientwise sums distribute over products.
+* `TauCeti.SuperMvPowerSeries.pderiv_coeffwiseSum`, `TauCeti.SuperMvPowerSeries.twist_coeffwiseSum`:
+  coefficientwise sums commute with the derivatives in the variables and with the parity twist.
 * `TauCeti.SuperMvPowerSeries.coeffwiseSum_mem_parityPiece`: a sum of power series of parity `i`
   has parity `i`.
 
@@ -112,31 +114,38 @@ theorem const_smul {S : Type*} [SMulZeroClass S Q] (c : S) (hx : CoeffwiseSummab
 
 variable [LinearOrder Γ]
 
+/-- A coefficientwise summable family stays summable under the derivative in a variable. -/
+protected theorem pderiv (hx : CoeffwiseSummable x) (γ : Γ) :
+    CoeffwiseSummable fun i => pderiv par σ γ (x i) := fun J => by
+  simpa only [coeff_pderiv] using ((hx _).fun_smul_right fun _ => _).fun_mul_right fun _ => _
+
+/-- A coefficientwise summable family stays summable under the parity twist. -/
+protected theorem twist (hx : CoeffwiseSummable x) :
+    CoeffwiseSummable fun i => twist par σ (x i) := fun J => by
+  simpa only [coeff_twist] using ((hx J).fun_comp (map_zero σ)).fun_smul_right fun _ => _
+
+/-- The coefficient at `J` of a product of two families is summable as soon as the product of the
+coefficients of each splitting `(K, L)` of `J` is. -/
+private theorem hasFiniteSupport_coeff_mul (J : Γ →₀ ℕ)
+    (h : ∀ p : (Γ →₀ ℕ) × (Γ →₀ ℕ),
+      HasFiniteSupport fun i => (x i).coeff p.1 * (σ ^ oddDegree par p.1) ((y i).coeff p.2)) :
+    HasFiniteSupport fun i => (x i * y i).coeff J := by
+  by_cases hJ : OddSquarefree par J
+  · simpa only [coeff_mul _ _ hJ] using
+      HasFiniteSupport.sum (fun p => (h p).fun_smul_right fun _ => _) (antidiagonal J)
+  · simp [HasFiniteSupport, coeff_eq_zero_of_not_oddSquarefree _ hJ]
+
 /-- A coefficientwise summable family stays summable after multiplying it on the left by any
 family. -/
 theorem mul_left (hy : CoeffwiseSummable y) (x : ι → SuperMvPowerSeries par σ) :
-    CoeffwiseSummable fun i => x i * y i := fun J => by
-  by_cases hJ : OddSquarefree par J
-  · -- The coefficient at `J` of `x i * y i` vanishes unless `y i` has a nonzero coefficient below
-    -- `J`.
-    refine ((antidiagonal J).finite_toSet.biUnion fun p _ => hy p.2).subset fun i hi => ?_
-    rw [mem_support, coeff_mul _ _ hJ] at hi
-    obtain ⟨p, hp, hne⟩ := exists_ne_zero_of_sum_ne_zero hi
-    refine Set.mem_biUnion hp (mem_support.mpr fun h0 => hne ?_)
-    rw [h0, map_zero, mul_zero, smul_zero]
-  · simp [HasFiniteSupport, coeff_eq_zero_of_not_oddSquarefree _ hJ]
+    CoeffwiseSummable fun i => x i * y i := fun J =>
+  hasFiniteSupport_coeff_mul J fun p => ((hy p.2).fun_comp (map_zero _)).fun_mul_right fun _ => _
 
 /-- A coefficientwise summable family stays summable after multiplying it on the right by any
 family. -/
 theorem mul_right (hx : CoeffwiseSummable x) (y : ι → SuperMvPowerSeries par σ) :
-    CoeffwiseSummable fun i => x i * y i := fun J => by
-  by_cases hJ : OddSquarefree par J
-  · refine ((antidiagonal J).finite_toSet.biUnion fun p _ => hx p.1).subset fun i hi => ?_
-    rw [mem_support, coeff_mul _ _ hJ] at hi
-    obtain ⟨p, hp, hne⟩ := exists_ne_zero_of_sum_ne_zero hi
-    refine Set.mem_biUnion hp (mem_support.mpr fun h0 => hne ?_)
-    rw [h0, zero_mul, smul_zero]
-  · simp [HasFiniteSupport, coeff_eq_zero_of_not_oddSquarefree _ hJ]
+    CoeffwiseSummable fun i => x i * y i := fun J =>
+  hasFiniteSupport_coeff_mul J fun p => (hx p.1).fun_mul_left fun _ => _
 
 end CoeffwiseSummable
 
@@ -187,31 +196,50 @@ theorem coeffwiseSum_eq_single (i₀ : ι) (h : ∀ i, i ≠ i₀ → x i = 0) :
 
 variable [LinearOrder Γ]
 
+/-- **Coefficientwise sums commute with the derivatives in the variables.** -/
+theorem pderiv_coeffwiseSum (hx : CoeffwiseSummable x) (γ : Γ) :
+    pderiv par σ γ (coeffwiseSum x) = coeffwiseSum fun i => pderiv par σ γ (x i) := by
+  ext J
+  rw [coeff_pderiv, coeff_coeffwiseSum, coeff_coeffwiseSum, smul_finsum' _ (hx _),
+    mul_finsum' _ _ ((hx _).fun_smul_right fun _ => _)]
+  simp only [coeff_pderiv]
+
+/-- **Coefficientwise sums commute with the parity twist.** -/
+theorem twist_coeffwiseSum (hx : CoeffwiseSummable x) :
+    twist par σ (coeffwiseSum x) = coeffwiseSum fun i => twist par σ (x i) := by
+  ext J
+  rw [coeff_twist, coeff_coeffwiseSum, coeff_coeffwiseSum, map_finsum σ (hx J),
+    smul_finsum' _ ((hx J).fun_comp (map_zero σ))]
+  simp only [coeff_twist]
+
+/-- Additive maps of the coefficients, applied after a coefficientwise sum and summed over the
+splittings `p` of a monomial, can be applied to each member of the sum first. -/
+private theorem sum_antidiagonal_map_finsum (J : Γ →₀ ℕ)
+    (φ : (Γ →₀ ℕ) × (Γ →₀ ℕ) → Q →+ Q) {c : (Γ →₀ ℕ) × (Γ →₀ ℕ) → ι → Q}
+    (hc : ∀ p, HasFiniteSupport (c p)) :
+    ∑ p ∈ antidiagonal J, φ p (∑ᶠ i, c p i) = ∑ᶠ i, ∑ p ∈ antidiagonal J, φ p (c p i) :=
+  (sum_congr rfl fun p _ => (φ p).map_finsum (hc p)).trans
+    (sum_finsum_comm _ _ fun p _ => (hc p).fun_comp (map_zero (φ p)))
+
 /-- **Coefficientwise sums distribute over products on the right.** -/
 theorem coeffwiseSum_mul (hx : CoeffwiseSummable x) (y : SuperMvPowerSeries par σ) :
     coeffwiseSum x * y = coeffwiseSum fun i => x i * y := by
   refine ext_of_oddSquarefree fun J hJ => ?_
   simp only [coeff_mul _ _ hJ, coeff_coeffwiseSum]
-  -- Each summand of the product is additive in the coefficient of the sum.
-  let φ (p : (Γ →₀ ℕ) × (Γ →₀ ℕ)) : Q →+ Q :=
-    (DistribSMul.toAddMonoidHom Q ((-1 : ℤˣ) ^ koszulExponent par p.1 p.2)).comp
-      (AddMonoidHom.mulRight ((σ ^ oddDegree par p.1) (y.coeff p.2)))
-  calc _ = ∑ p ∈ antidiagonal J, ∑ᶠ i, φ p ((x i).coeff p.1) :=
-        sum_congr rfl fun p _ => (φ p).map_finsum (hx p.1)
-    _ = _ := sum_finsum_comm _ _ fun p _ => HasFiniteSupport.fun_comp (hx p.1) (map_zero (φ p))
+  exact sum_antidiagonal_map_finsum J
+    (fun p => (DistribSMul.toAddMonoidHom Q ((-1 : ℤˣ) ^ koszulExponent par p.1 p.2)).comp
+      (AddMonoidHom.mulRight ((σ ^ oddDegree par p.1) (y.coeff p.2))))
+    fun p => hx p.1
 
 /-- **Coefficientwise sums distribute over products on the left.** -/
 theorem mul_coeffwiseSum (hx : CoeffwiseSummable x) (y : SuperMvPowerSeries par σ) :
     y * coeffwiseSum x = coeffwiseSum fun i => y * x i := by
   refine ext_of_oddSquarefree fun J hJ => ?_
   simp only [coeff_mul _ _ hJ, coeff_coeffwiseSum]
-  -- Each summand of the product is additive in the coefficient of the sum.
-  let φ (p : (Γ →₀ ℕ) × (Γ →₀ ℕ)) : Q →+ Q :=
-    (DistribSMul.toAddMonoidHom Q ((-1 : ℤˣ) ^ koszulExponent par p.1 p.2)).comp
-      ((AddMonoidHom.mulLeft (y.coeff p.1)).comp ((σ ^ oddDegree par p.1 : Q →ₐ[R] Q) : Q →+ Q))
-  calc _ = ∑ p ∈ antidiagonal J, ∑ᶠ i, φ p ((x i).coeff p.2) :=
-        sum_congr rfl fun p _ => (φ p).map_finsum (hx p.2)
-    _ = _ := sum_finsum_comm _ _ fun p _ => HasFiniteSupport.fun_comp (hx p.2) (map_zero (φ p))
+  exact sum_antidiagonal_map_finsum J
+    (fun p => (DistribSMul.toAddMonoidHom Q ((-1 : ℤˣ) ^ koszulExponent par p.1 p.2)).comp
+      ((AddMonoidHom.mulLeft (y.coeff p.1)).comp ((σ ^ oddDegree par p.1 : Q →ₐ[R] Q) : Q →+ Q)))
+    fun p => hx p.2
 
 end Sum
 

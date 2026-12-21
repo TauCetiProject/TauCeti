@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.SuperMvPowerSeries.CoeffwiseSum
 public import TauCeti.RingTheory.SuperMvPowerSeries.MapCoeffs
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Data.ZMod.Two
@@ -99,8 +98,7 @@ variable {σ : Q →ₐ[R] Q} {κ : Γ → R} {D : Γ → Q →ₗ[R] Q}
 private theorem coeffwiseSummable_pqPairing_summand (hD : ∀ a, HasFiniteSupport fun γ => D γ a)
     (f g : SuperMvPowerSeries par σ) :
     CoeffwiseSummable fun γ => κ γ • (pderiv par σ γ f * mapCoeffs par σ (D γ) g) :=
-  (CoeffwiseSummable.mul_left (coeffwiseSummable_iff.mpr fun J => by
-    simpa only [coeff_mapCoeffs] using hD (g.coeff J)) _).smul κ
+  ((coeffwiseSummable_mapCoeffs hD g).mul_left _).smul κ
 
 variable (par σ κ D) in
 /-- The **pairing** `⟨f, g⟩ = ∑_γ κ_γ (∂f/∂p_γ) (∂g/∂q_γ)` of the right derivatives in the
@@ -198,8 +196,9 @@ theorem pqPairing_mul_right
     have hsign : (-1 : ℤˣ) ^ (par γ * j) * (-1) ^ ((i + par γ) * j) = (-1) ^ (i * j) := by
       have key : ∀ a b c : ZMod 2, a * b + (c + a) * b = c * b := by decide
       rw [← uzpow_add, key]
-    rw [mapCoeffs_mul_of_mem (hdeg γ) (hleib γ) hg, mul_add, mul_smul_comm, hcomm, smul_smul,
-      hsign, ← mul_assoc, smul_add, smul_mul_assoc, mul_smul_comm, smul_comm (κ γ)]
+    rw [mapCoeffs_mul_of_mem (hdeg γ) (hleib γ) hg]
+    simp only [mul_add, smul_add, mul_smul_comm, smul_mul_assoc, mul_assoc, hcomm, smul_smul, hsign,
+      smul_comm (κ γ)]
   rw [pqPairing_apply, pqPairing_apply, pqPairing_apply, funext key,
     coeffwiseSum_add ((hs f g).mul_right fun _ => h) (((hs f h).mul_left fun _ => g).const_smul _),
     coeffwiseSum_mul (hs f g), coeffwiseSum_smul _ ((hs f h).mul_left fun _ => g),
@@ -224,15 +223,16 @@ theorem pqPairing_mul_left
       g * (κ γ • (pderiv par _ γ h * mapCoeffs par _ (D γ) f)) +
         ((-1 : ℤˣ) ^ (k * i)) • (κ γ • (pderiv par _ γ g * mapCoeffs par _ (D γ) f) * h) := by
     intro γ
-    have hcomm : pderiv par _ γ g * h * mapCoeffs par _ (D γ) f =
-        ((-1 : ℤˣ) ^ (k * (i + par γ))) • (pderiv par _ γ g * mapCoeffs par _ (D γ) f * h) := by
-      rw [mul_assoc, mul_eq_uzpow_smul_mul h𝒬 hh ((isHomogeneous_mapCoeffs (hdeg γ)).map_mem hf),
-        mul_smul_comm, mul_assoc]
+    have hcomm : pderiv par _ γ g * (h * mapCoeffs par _ (D γ) f) =
+        ((-1 : ℤˣ) ^ (k * (i + par γ))) • (pderiv par _ γ g * (mapCoeffs par _ (D γ) f * h)) := by
+      rw [mul_eq_uzpow_smul_mul h𝒬 hh ((isHomogeneous_mapCoeffs (hdeg γ)).map_mem hf),
+        mul_smul_comm]
     have hsign : (-1 : ℤˣ) ^ (par γ * k) * (-1) ^ (k * (i + par γ)) = (-1) ^ (k * i) := by
       have key : ∀ a b c : ZMod 2, a * b + b * (c + a) = b * c := by decide
       rw [← uzpow_add, key]
-    rw [pderiv_mul_of_mem γ g hh, add_mul, smul_mul_assoc, hcomm, smul_smul, hsign, mul_assoc g,
-      smul_add, mul_smul_comm, smul_mul_assoc, smul_comm (κ γ)]
+    rw [pderiv_mul_of_mem γ g hh]
+    simp only [add_mul, smul_add, mul_smul_comm, smul_mul_assoc, mul_assoc, hcomm, smul_smul, hsign,
+      smul_comm (κ γ)]
   rw [pqPairing_apply, pqPairing_apply, pqPairing_apply, funext key,
     coeffwiseSum_add ((hs h f).mul_left fun _ => g) (((hs g f).mul_right fun _ => h).const_smul _),
     mul_coeffwiseSum (hs h f), coeffwiseSum_smul _ ((hs g f).mul_right fun _ => h),
@@ -388,13 +388,11 @@ theorem poissonBracket_mul_left
     poissonBracket_mul_right hD h𝒬 hdeg hleib hh hf hg, poissonBracket_swap hD hf hh,
     poissonBracket_swap hD hg hh, mul_add, uzpow_add, mul_comm k i, mul_comm k j]
   -- Collect the two terms, using `((-1) ^ (i * k)) ^ 2 = ((-1) ^ (j * k)) ^ 2 = 1`.
+  have hsq : ∀ a b : ℤˣ, a * (a * b) = b := fun a b => by
+    rw [← mul_assoc, Int.units_mul_self, one_mul]
   simp only [neg_mul, mul_neg, smul_neg, neg_neg, smul_add, neg_add, smul_smul, smul_mul_assoc,
-    mul_smul_comm, mul_assoc]
-  have key : ∀ a b : ℤˣ, a * (b * a) = b ∧ a * (b * (a * b)) = 1 := by
-    intro a b
-    rcases Int.units_eq_one_or a with rfl | rfl <;> rcases Int.units_eq_one_or b with rfl | rfl <;>
-      decide
-  rw [(key _ _).1, (key _ _).2, one_smul, add_comm]
+    mul_smul_comm, mul_comm, mul_left_comm, hsq, Int.units_mul_self, one_smul]
+  abel
 
 end Bracket
 

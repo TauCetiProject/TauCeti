@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Graded.LinearMap
-public import TauCeti.RingTheory.SuperMvPowerSeries.Parity
+public import TauCeti.RingTheory.SuperMvPowerSeries.CoeffwiseSum
+import Mathlib.Algebra.FiniteSupport.Basic
 
 /-!
 # Coefficientwise linear maps of power series in supercommuting variables
@@ -44,6 +45,10 @@ follows Mathlib's coefficientwise extension `Derivation.mapCoeffs` of a derivati
   map on monomials and constants.
 * `TauCeti.SuperMvPowerSeries.pderiv_mapCoeffs`: coefficientwise maps commute with the derivatives
   in the variables.
+* `TauCeti.SuperMvPowerSeries.mapCoeffs_coeffwiseSum`: coefficientwise maps commute with
+  coefficientwise sums, and `TauCeti.SuperMvPowerSeries.coeffwiseSummable_mapCoeffs`: the maps of
+  a family `D i` with only finitely many nonzero images `D i a` of each coefficient form a summable
+  family.
 * `TauCeti.SuperMvPowerSeries.isHomogeneous_mapCoeffs`: a coefficient map of parity `k` has parity
   `k`, and `TauCeti.SuperMvPowerSeries.mapCoeffs_mul_of_mem` is the signed Leibniz rule of the
   coefficientwise map of a derivation.
@@ -103,6 +108,37 @@ theorem mapCoeffs_monomial (D : Q →ₗ[R] Q) (J : Γ →₀ ℕ) (a : Q) :
     · simp [coeff_eq_zero_of_not_oddSquarefree _ hsq]
   · simp [coeff_monomial_ne hK]
 
+/-! ### Coefficientwise sums -/
+
+section Sum
+
+variable {ι : Type*}
+
+/-- A coefficientwise summable family stays summable under a coefficientwise map. -/
+protected theorem CoeffwiseSummable.mapCoeffs {x : ι → SuperMvPowerSeries par σ}
+    (hx : CoeffwiseSummable x) (D : Q →ₗ[R] Q) :
+    CoeffwiseSummable fun i => mapCoeffs par σ D (x i) :=
+  coeffwiseSummable_iff.mpr fun J => by
+    simpa only [coeff_mapCoeffs] using
+      Function.HasFiniteSupport.fun_comp (coeffwiseSummable_iff.mp hx J) (map_zero D)
+
+/-- The coefficientwise maps of a family of linear maps `D i` form a coefficientwise summable
+family as soon as every coefficient has only finitely many nonzero images `D i a`. -/
+theorem coeffwiseSummable_mapCoeffs {D : ι → Q →ₗ[R] Q}
+    (hD : ∀ a, Function.HasFiniteSupport fun i => D i a) (x : SuperMvPowerSeries par σ) :
+    CoeffwiseSummable fun i => mapCoeffs par σ (D i) x :=
+  coeffwiseSummable_iff.mpr fun J => by simpa only [coeff_mapCoeffs] using hD (x.coeff J)
+
+/-- **Coefficientwise maps commute with coefficientwise sums.** -/
+theorem mapCoeffs_coeffwiseSum {x : ι → SuperMvPowerSeries par σ} (hx : CoeffwiseSummable x)
+    (D : Q →ₗ[R] Q) :
+    mapCoeffs par σ D (coeffwiseSum x) = coeffwiseSum fun i => mapCoeffs par σ D (x i) := by
+  ext J
+  simpa only [coeff_mapCoeffs, coeff_coeffwiseSum] using
+    map_finsum D (coeffwiseSummable_iff.mp hx J)
+
+end Sum
+
 variable [LinearOrder Γ]
 
 @[simp]
@@ -157,9 +193,13 @@ theorem mapCoeffs_mul_of_mem (hD : LinearMap.IsHomogeneous D 𝒬 𝒬 k)
   refine sum_congr rfl fun p _ => ?_
   -- The sign `(-1) ^ (k * (i - |K|₁))` of passing the coefficient `x_K` combines with the sign
   -- `(-1) ^ (k * |K|₁)` of passing the twist of `y_L` to `(-1) ^ (k * i)`.
+  have hsign : ((-1 : ℤˣ) ^ (k * (i - oddDegree par p.1))) * (-1) ^ (k * oddDegree par p.1) =
+      (-1) ^ (k * i) := by
+    rw [← uzpow_add, ← mul_add, sub_add_cancel]
   rw [map_zsmul_unit, hleib (mem_parityPiece_iff.mp hx p.1), coeff_mapCoeffs, coeff_mapCoeffs,
-    hD.apply_gradeInvolution_pow, mul_smul_comm, smul_smul, smul_add, smul_smul, smul_smul,
-    ← uzpow_add, mul_sub, sub_add_cancel, mul_comm ((-1 : ℤˣ) ^ (k * i))]
+    hD.apply_gradeInvolution_pow]
+  simp only [smul_add, mul_smul_comm, smul_smul, hsign]
+  rw [mul_comm ((-1 : ℤˣ) ^ (k * i))]
 
 end Parity
 
