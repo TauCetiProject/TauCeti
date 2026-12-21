@@ -246,9 +246,7 @@ lemma enlarge_comm_iff {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.sup
     let A := enlargeIso σ h
     (A E).hom ≫ V.map (S.map f) = V.map f ≫ (A F).hom ↔
       R.map (E.iso.hom ≫ U.map (S.map f)) = R.map (U.map f ≫ F.iso.hom) := by
-  let c := (eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
-    (X.homOfLE_ι h))).symm ≪≫
-      (FiniteLocallyFreeSheaf.pullbackComp (X.homOfLE h) (ι I.support.compl)).symm
+  let c := restrictOpenIso h
   simp only [enlargeIso_hom_eq_restrictOpenHom, restrictOpenHom_def,
     CategoryTheory.Functor.map_comp]
   exact NatIso.naturality_conj_iff c
@@ -362,8 +360,7 @@ lemma pullback_comm_iff {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h 
     let A := pullbackIso h hcomm I
     (A E).hom ≫ V.map (T.map (H.map f)) = V.map (H.map f) ≫ (A F).hom ↔
       R.map (E.iso.hom ≫ U.map (S.map f)) = R.map (U.map f ≫ F.iso.hom) := by
-  let c := (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
-    ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).symm
+  let c := pullbackOpenIso h (I.compl_support_comap h).le
   simp only [pullbackIso_hom_eq_pullbackOpenHom, pullbackOpenHom_def, Category.assoc,
     CategoryTheory.Functor.map_comp]
   exact (NatIso.naturality_conj_iff c
