@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Surjectivi
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.ThinNeck
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
-import TauCeti.Geometry.Symplectic.Floer.Pregluing.NeckBounds
+import TauCeti.Analysis.SpecialFunctions.Exp.NeckBounds
 
 /-!
 # Pairs of pants converging to a broken pair of pants are glued solutions
