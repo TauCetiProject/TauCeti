@@ -22,7 +22,7 @@ We maximize over unit directions `m` and concentrations `κ ≥ 0`.
   log-likelihood with the sum of the log densities for `κ ≥ 0`.
 * For `n > 0`, `TauCeti.Probability.isMaxOn_vmfLogLikelihood_iff_integral_eq`
   characterizes maximizers by equality of the fitted mean and the sample mean `S / n`.
-* For `d ≥ 2` and `0 < ‖S‖`, `TauCeti.Probability.isMax_vmfLogLikelihood_iff`
+* For `d ≥ 2` and `0 < ‖S‖`, `TauCeti.Probability.isMaxOn_vmfLogLikelihood_iff`
   splits this criterion into the direction `m = S / ‖S‖` and the concentration equation
   `A_d(κ) = ‖S‖ / n`, where `A_d` is `TauCeti.Probability.vmfMeanResultantLength d`.
   The criterion includes aligned samples and does not assert that a maximizer exists.
@@ -93,8 +93,8 @@ theorem vmfLogLikelihood_zero (x : ι → sphere (0 : E) 1) (m : sphere (0 : E) 
   simp
 
 /-- The sample enters the log-likelihood only through its size and resultant. -/
-theorem vmfLogLikelihood_eq (x : ι → sphere (0 : E) 1)
-    (m : sphere (0 : E) 1) (κ : ℝ) :
+theorem vmfLogLikelihood_eq_inner_sum_sub_card_mul_logPartition
+    (x : ι → sphere (0 : E) 1) (m : sphere (0 : E) 1) (κ : ℝ) :
     vmfLogLikelihood x m κ = ⟪κ • (m : E), ∑ i, (x i : E)⟫ -
       Fintype.card ι * logPartition (uniformSphereMeasure E) Subtype.val (κ • (m : E)) := by
   simp [vmfLogLikelihood_def, Finset.sum_sub_distrib, inner_sum]
@@ -117,8 +117,8 @@ theorem isMaxOn_vmfLogLikelihood_iff_integral_eq [Nonempty ι]
   conv_rhs =>
     enter [ζ]
     rw [← mul_le_mul_iff_right₀ hn]
-  simp only [Set.mem_ofPred_eq, vmfLogLikelihood_eq, real_inner_smul_right, mul_sub,
-    mul_inv_cancel_left₀ hn.ne']
+  simp only [Set.mem_ofPred_eq, vmfLogLikelihood_eq_inner_sum_sub_card_mul_logPartition,
+    real_inner_smul_right, mul_sub, mul_inv_cancel_left₀ hn.ne']
   -- The fallback direction p.1 also represents ζ = 0 at concentration zero.
   refine ⟨fun h ζ ↦ ?_, fun h q _ ↦ h (q.2 • (q.1 : E))⟩
   simpa only [norm_smul_sphereDirection] using h (sphereDirection p.1 ζ, ‖ζ‖) (norm_nonneg ζ)
@@ -126,7 +126,7 @@ theorem isMaxOn_vmfLogLikelihood_iff_integral_eq [Nonempty ι]
 /-- In dimension at least two, for a sample with nonzero resultant, a feasible
 pair maximizes the log-likelihood exactly when its direction and mean resultant length
 agree with those of the sample. -/
-theorem isMax_vmfLogLikelihood_iff (hd : 2 ≤ Module.finrank ℝ E)
+theorem isMaxOn_vmfLogLikelihood_iff (hd : 2 ≤ Module.finrank ℝ E)
     (x : ι → sphere (0 : E) 1) (hS : 0 < ‖∑ i, (x i : E)‖)
     (p : sphere (0 : E) 1 × ℝ) (hp : 0 ≤ p.2) :
     IsMaxOn (fun q : sphere (0 : E) 1 × ℝ ↦ vmfLogLikelihood x q.1 q.2) {q | 0 ≤ q.2} p ↔
