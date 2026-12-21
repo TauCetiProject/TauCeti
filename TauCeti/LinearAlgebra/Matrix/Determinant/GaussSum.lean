@@ -26,6 +26,8 @@ determinant-equivariant function everywhere from its value at the identity matri
 
 * `AddChar.traceFourier_eq_inv_det_mul`: for every additive character, the transform at `y` is
   `χ⁻¹ (det y)` times the transform at the identity, singular `y` included.
+* `AddChar.traceFourier_eq_zero_of_not_isUnit_det`: so the transform vanishes at `y` unless `det y`
+  is a unit.
 * `AddChar.IsPrimitive.exists_traceFourier_eq_mul_inv_det`: if moreover `ψ` is primitive and the
   characters are complex valued, the transform at `y` is `γ χ⁻¹ (det y) f 1` for a determinant
   Gauss sum `γ` with `‖γ‖ ^ 2` equal to the number of matrices. Without primitivity of `ψ` this
@@ -85,6 +87,16 @@ theorem traceFourier_eq_inv_det_mul {Λ : Type*} [CommRing Λ] [IsDomain Λ] (ψ
     have hzero : ψ.traceFourier f y = 0 :=
       (mul_left_eq_self₀.mp (by simpa [hdet, hfix] using h)).resolve_left hc'
     rw [hzero, χ⁻¹.map_nonunit (by rwa [← Matrix.isUnit_iff_isUnit_det]), zero_mul]
+
+/-- The transform of a determinant-equivariant function vanishes at every matrix whose determinant
+is not a unit, for every additive character. -/
+theorem traceFourier_eq_zero_of_not_isUnit_det {Λ : Type*} [CommRing Λ] [IsDomain Λ]
+    (ψ : AddChar R Λ) {χ : MulChar R Λ}
+    (hχ : ∀ a : R, a ≠ 0 → ∃ c : R, IsUnit (1 + c * a) ∧ χ (1 + c * a) ≠ 1)
+    (f : Matrix n n R → Λ)
+    (hf : ∀ (g : (Matrix n n R)ˣ) (x : Matrix n n R), f (g.val * x) = χ g.val.det * f x)
+    {y : Matrix n n R} (hy : ¬IsUnit y.det) : ψ.traceFourier f y = 0 := by
+  rw [traceFourier_eq_inv_det_mul ψ hχ f hf, χ⁻¹.map_nonunit hy, zero_mul]
 
 /-- Pairing the transform of a determinant-equivariant function with the transform of the
 determinant character recovers the value of the function at the identity. -/

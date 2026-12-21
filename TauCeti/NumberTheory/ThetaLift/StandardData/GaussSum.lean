@@ -33,16 +33,13 @@ for some integral `k`.
 
 ## Main results
 
-* `Subring.standardColDatum_add_mul`: the datum of `s` is invariant under `y ↦ y + v s y` for
-  integral `v` with `s v = 0`.
 * `Subring.standardColDatum_mul_sub_smul`: `Ψ_{s'} (u r s x - ϖ x) = η (det (π r)) Ψ_s(x)`.
 * `Subring.exists_mem_span_shear_standardColDatum`: the Gauss sum of the shears.
 
 ## References
 
-Adapted from `New.Exchange.IntegralFrame.stdColDatum_shear_of_isIntMatrix`,
-`New.Exchange.sum_mul_addChar_lift_eq_zero`, `New.Exchange.IntegralFrame.stdColDatum_mul_sub_smul`
-and `New.Exchange.IntegralFrame.match_mem_of_isPrimitiveMatrix_vanishing` in
+Adapted from `New.Exchange.sum_mul_addChar_lift_eq_zero`,
+`New.Exchange.IntegralFrame.stdColDatum_mul_sub_smul` and `New.Exchange.IntegralFrame.match_mem_of_isPrimitiveMatrix_vanishing` in
 `src/New/Determinant/Exchange/StableSpacesStandardData.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There `A` is a finite product of local fields,
@@ -61,38 +58,17 @@ variable {A C b a : Type*} [CommRing A] [Fintype b] [Fintype a] [DecidableEq b] 
 
 section Shear
 
-variable [CommGroupWithZero C] (χ : MulChar O C)
+variable [CommGroupWithZero C] {χ : MulChar O C} {R : Type*} [CommRing R] {π : O →+* R}
+  {η : MulChar R C}
 
-/-- If `s v = 0` with `v` integral, the standard column datum of `s` is invariant under the shear
-`y ↦ y + v s y`. -/
-theorem standardColDatum_add_mul {s : Matrix b (b ⊕ a) O} {v : Matrix (b ⊕ a) b O}
-    (hv : s * v = 0) (y : Matrix (b ⊕ a) b A) :
-    O.standardColDatum χ s (y + v.map Subtype.val * (s.map Subtype.val * y)) =
-      O.standardColDatum χ s y := by
-  -- the shear by `w` of an integral matrix is integral
-  have hmap (w : Matrix (b ⊕ a) b O) (y₀ : Matrix (b ⊕ a) b O) :
-      y₀.map Subtype.val + w.map Subtype.val * (s.map Subtype.val * y₀.map Subtype.val) =
-        (y₀ + w * (s * y₀)).map Subtype.val := by
-    ext i j
-    simp [Matrix.mul_apply]
-  by_cases hy : ∃ y₀ : Matrix (b ⊕ a) b O, y₀.map Subtype.val = y
-  · obtain ⟨y₀, rfl⟩ := hy
-    rw [hmap, standardColDatum_map, standardColDatum_map, Matrix.mul_add, ← Matrix.mul_assoc, hv,
-      Matrix.zero_mul, add_zero]
-  · rw [O.standardColDatum_eq_zero_of_not_integral χ s hy,
-      O.standardColDatum_eq_zero_of_not_integral χ s]
-    rintro ⟨y₁, hy₁⟩
-    -- the shear by `-v` recovers `y`
-    refine hy ⟨y₁ + -v * (s * y₁), ?_⟩
-    have hsv : s.map Subtype.val * v.map Subtype.val = (0 : Matrix b b A) := by
-      rw [← Matrix.map_val_mul, hv, Matrix.map_zero _ (ZeroMemClass.coe_zero O)]
-    have hneg : (-v).map Subtype.val = -(v.map Subtype.val : Matrix (b ⊕ a) b A) := by
-      ext
-      simp
-    rw [← hmap, hy₁, hneg, Matrix.mul_add (s.map Subtype.val), ← Matrix.mul_assoc (s.map _),
-      hsv, Matrix.zero_mul, add_zero, Matrix.neg_mul, add_neg_cancel_right]
-
-variable {χ} {R : Type*} [CommRing R] {π : O →+* R} {η : MulChar R C}
+/-- If `s' u = 1` and `ϖ` lies in the kernel of `π`, then `s' (u r s x - ϖ x)` is `r s x` modulo the
+kernel of `π`. -/
+private theorem map_mul_mul_sub_smul {ϖ : O} (hϖ : π ϖ = 0) {s s' : Matrix b (b ⊕ a) O}
+    {u : Matrix (b ⊕ a) b O} (hu : s' * u = 1) (r : Matrix b b O) (x : Matrix (b ⊕ a) b O) :
+    (s' * (u * (r * (s * x)) - ϖ • x)).map π = r.map π * (s * x).map π := by
+  rw [Matrix.mul_sub, ← Matrix.mul_assoc, hu, Matrix.one_mul, Matrix.mul_smul, ← Matrix.map_mul]
+  ext
+  simp [hϖ]
 
 /-- Let `χ⁻¹ = η ∘ π` for a ring homomorphism `π`, let `ϖ` lie in the kernel of `π`, and let
 `s' u = 1`. For integral `x` and `r`, the standard column datum of `s'` at `u r s x - ϖ x` is
@@ -104,13 +80,8 @@ theorem standardColDatum_mul_sub_smul (hη : ∀ x, η (π x) = (χ x)⁻¹) {ϖ
       η (r.map π).det * O.standardColDatum χ s (x.map Subtype.val) := by
   have hdet (M : Matrix b b O) : (χ M.det)⁻¹ = η (M.map π).det := by
     rw [← hη, RingHom.map_det, RingHom.mapMatrix_apply]
-  have hmul : s' * (u * (r * (s * x)) - ϖ • x) = r * (s * x) - ϖ • (s' * x) := by
-    rw [Matrix.mul_sub, ← Matrix.mul_assoc, hu, Matrix.one_mul, Matrix.mul_smul]
-  have hred : (r * (s * x) - ϖ • (s' * x)).map π = r.map π * (s * x).map π := by
-    rw [← Matrix.map_mul]
-    ext i j
-    simp [hϖ]
-  rw [standardColDatum_map, standardColDatum_map, hdet, hdet, hmul, hred, det_mul, map_mul]
+  rw [standardColDatum_map, standardColDatum_map, hdet, hdet,
+    map_mul_mul_sub_smul hϖ hu, det_mul, map_mul]
 
 end Shear
 
@@ -131,8 +102,9 @@ private theorem sum_mul_addChar_lift_eq_zero [Fintype R] {ϖ : Aˣ} (hϖ : (ϖ :
     ∑ r : Matrix b b R, η r.det *
       ψ (T.map Subtype.val * ((ϖ⁻¹ : Aˣ) : A) • (l r).map Subtype.val).trace = 0 := by
   obtain ⟨φ, -, hφ⟩ := TauCeti.exists_isPrimitive_addChar_apply_eq hϖ hπ hker hψ
-  have hdet : η (T.map π).det = 0 := by
-    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, hχ, χ.map_nonunit hT, _root_.inv_zero]
+  have hdet : ¬IsUnit (T.map π).det := by
+    rw [← MulChar.apply_ne_zero_iff (χ := η), not_not, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
+      hχ, χ.map_nonunit hT, _root_.inv_zero]
   calc
     _ = φ.traceFourier (fun r ↦ η r.det) (T.map π) := by
       rw [AddChar.traceFourier_apply]
@@ -143,9 +115,7 @@ private theorem sum_mul_addChar_lift_eq_zero [Fintype R] {ϖ : Aˣ} (hϖ : (ϖ :
       rw [htr, hφ]
       congr 1
       simp [trace, Matrix.mul_apply, Finset.mul_sum, mul_left_comm]
-    _ = 0 := by
-      rw [AddChar.traceFourier_eq_inv_det_mul φ hη _ (by simp), MulChar.inv_apply_eq_inv', hdet,
-        _root_.inv_zero, zero_mul]
+    _ = 0 := φ.traceFourier_eq_zero_of_not_isUnit_det hη _ (by simp) hdet
 
 /-- Let `Λ` be a linear functional that multiplies by `ψ (tr (T z))` under the shears
 `S_z(y) = Ψ_s (y + u z s y)` of the standard column datum `Ψ_s`, and that kills `Ψ_s` when
@@ -271,10 +241,7 @@ private theorem sum_shear_eq_standardColDatum_of_ne_zero [Fintype R] {ϖ : Aˣ}
     have hsxx : s * x' = s * x := hinj (hsx'.trans hsx.symm)
     have hred (r : Matrix b b R) (x : Matrix (b ⊕ a) b O) :
         (s' * (u * (l r * (s * x)) - (⟨ϖ, hϖ⟩ : O) • x)).map π = r * (s * x).map π := by
-      rw [Matrix.mul_sub, ← Matrix.mul_assoc, hs'u, Matrix.one_mul, Matrix.mul_smul]
-      conv_rhs => rw [← hl r, ← Matrix.map_mul]
-      ext
-      simp [hϖπ]
+      rw [map_mul_mul_sub_smul hϖπ hs'u, hl]
     have hyy := Matrix.map_injective (Subtype.val_injective (p := (· ∈ O))) (hy'.symm.trans hy)
     have hrr : r' * (s * x).map π = r * (s * x).map π := by
       rw [← hred r x, ← hyy, hred r' x', hsxx]
