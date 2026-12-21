@@ -240,6 +240,7 @@ private lemma sndHom_comp_dualNumberTangentEquiv
 with `D` extended coefficientwise, the point `1 + ε x` carries the connection `D + A + ε C` to
 `D + A + ε (C - ∇_ad x)`: it moves the first-order part `C` by `-∇_ad x` and fixes the classical
 part `A`. -/
+@[simp]
 theorem pointGauge_dualNumberPoint_dualNumberTangentEquiv
     (A C x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     D.mapCoeffsToDualNumber.pointGauge x.dualNumberPoint (dualNumberTangentEquiv (A, C)) =

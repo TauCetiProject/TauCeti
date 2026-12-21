@@ -51,8 +51,6 @@ cotangent space of `H` is finite projective, with dual `𝔤`, the tangent vecto
 
 ## Main definitions
 
-* `Derivation.dualNumberTangentEquiv`: tangent vectors over `B[ε]` are the sums `A + ε C` of
-  tangent vectors over `B`.
 * `Derivation.dualNumberLifts A`: the connections over `B[ε]` that reduce to `A` modulo `ε`.
 * `Derivation.deformationSetoid D A`: gauge equivalence of lifts by points over the identity.
 * `Derivation.deformationEquiv D A`: the first-order deformations of `D + A` are the cokernel of
