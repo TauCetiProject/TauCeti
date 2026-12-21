@@ -1,0 +1,108 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Normed.Group.Uniform
+public import Mathlib.Topology.MetricSpace.ProperSpace
+public import TauCeti.Geometry.Group.WordMetric.Basic
+
+/-!
+# Groups with their word metrics
+
+`P.WordMetric` places Mathlib's `Group.Generators.normedGroup` on a separate copy of the
+group for each generating family `P`. Thus two word metrics can be used simultaneously.
+The group equivalence `P.toWordMetric` identifies elements of the original group with
+points of this space. Mathlib's `isometry_mul_left` gives left invariance, and
+`dist_self_mul_right` with `norm_toWordMetric` computes the displacement of right
+multiplication.
+
+For finite families the spaces are proper and the change of generators is bi-Lipschitz
+(Drutu and Kapovich, *Geometric Group Theory*, §7.9 and Exercise 7.83).
+-/
+
+public section
+
+namespace Group.Generators
+
+variable {G H ι κ : Type*} [Group G] [Group H] (P : Group.Generators G ι)
+
+/-- A copy of the group carrying the word metric for `P`. -/
+@[to_additive /-- A copy of the additive group carrying the word metric for `P`. -/]
+def WordMetric (_P : Group.Generators G ι) := G
+
+/-- The norm on this copy is word length. -/
+@[no_expose, to_additive /-- The norm on this additive copy is word length. -/]
+noncomputable instance : NormedGroup P.WordMetric := P.normedGroup
+
+/-- Identify the original group with the copy carrying the word metric. -/
+@[to_additive /-- Identify the original additive group with its word metric copy. -/]
+noncomputable def toWordMetric : G ≃* P.WordMetric := MulEquiv.refl G
+
+/-- The norm of a group element in the word metric is its word length. -/
+@[to_additive (attr := simp) /-- The norm in the additive word metric is word length. -/]
+theorem norm_toWordMetric (g : G) : ‖P.toWordMetric g‖ = (P.wordLength g : ℝ) :=
+  -- The equivalence is the identity and the norm projection of P.normedGroup is P.groupNorm.
+  (rfl)
+
+/-- The word metric uses the quotient invariant under left translations. -/
+@[to_additive (attr := simp) /-- Distance in the additive word metric. -/]
+theorem dist_toWordMetric (g h : G) :
+    dist (P.toWordMetric g) (P.toWordMetric h) = (P.wordLength (g⁻¹ * h) : ℝ) := by
+  rw [dist_eq_norm_inv_mul, ← map_inv, ← map_mul, norm_toWordMetric]
+
+/-- Every closed ball for a finite generating family is finite, at any real radius. -/
+@[to_additive /-- Every closed ball for a finite additive generating family is finite. -/]
+theorem finite_closedBall [Finite ι] (x : P.WordMetric) (r : ℝ) :
+    (Metric.closedBall x r).Finite := by
+  obtain ⟨n, hn⟩ := exists_nat_gt r
+  obtain ⟨g, rfl⟩ := P.toWordMetric.surjective x
+  refine ((P.finite_setOf_wordLength_le n).image (fun a => P.toWordMetric (g * a))).subset ?_
+  intro y hy
+  obtain ⟨h, rfl⟩ := P.toWordMetric.surjective y
+  rw [Metric.mem_closedBall, dist_comm, dist_toWordMetric] at hy
+  exact ⟨g⁻¹ * h, Nat.cast_le.mp (hy.trans hn.le), by simp⟩
+
+/-- A word metric from a finite family is proper. -/
+@[to_additive /-- An additive word metric from a finite family is proper. -/]
+instance [Finite ι] : ProperSpace P.WordMetric where
+  isCompact_closedBall x r := (P.finite_closedBall x r).isCompact
+
+/-- A homomorphism is Lipschitz for the word metrics if the images of the source
+generators have uniformly bounded target word length. -/
+@[to_additive /-- Uniformly bounded images of additive generators give a Lipschitz map. -/]
+theorem lipschitzWith_map (Q : Group.Generators H κ) (f : G →* H) {M : ℕ}
+    (hf : ∀ i, Q.wordLength (f (P.val i)) ≤ M) :
+    LipschitzWith M (Q.toWordMetric ∘ f ∘ P.toWordMetric.symm) := by
+  let F := Q.toWordMetric.toMonoidHom.comp (f.comp P.toWordMetric.symm.toMonoidHom)
+  have hF : ∀ x, ‖F x‖ ≤ (M : ℝ) * ‖x‖ := by
+    intro x
+    obtain ⟨g, rfl⟩ := P.toWordMetric.surjective x
+    simp only [F, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      MulEquiv.symm_apply_apply, norm_toWordMetric]
+    exact_mod_cast P.wordLength_map_le_mul Q f hf g
+  simpa [F, MonoidHom.coe_comp] using MonoidHomClass.lipschitz_of_bound F M hF
+
+/-- The identity on the underlying group is Lipschitz from a finite generating family
+to any other family. -/
+@[to_additive /-- Change of additive generators is Lipschitz for a finite source family. -/]
+theorem lipschitzWith_changeGenerators [Finite ι] (Q : Group.Generators G κ) :
+    LipschitzWith (↑(⨆ i, Q.wordLength (P.val i)) : NNReal)
+      (P.toWordMetric.symm.trans Q.toWordMetric) :=
+  -- The composite for the identity is the underlying function of the transitive equivalence.
+  P.lipschitzWith_map Q (MonoidHom.id G)
+    (fun i => le_ciSup (Set.finite_range (fun j => Q.wordLength (P.val j))).bddAbove i)
+
+/-- The reverse bound needs only finiteness of the target family. Together the two
+bounds give a bi-Lipschitz equivalence for finite families. -/
+@[to_additive /-- The reverse bound for change of additive generators. -/]
+theorem antilipschitzWith_changeGenerators [Finite κ] (Q : Group.Generators G κ) :
+    AntilipschitzWith (↑(⨆ i, P.wordLength (Q.val i)) : NNReal)
+      (P.toWordMetric.symm.trans Q.toWordMetric) := by
+  intro x y
+  simpa using Q.lipschitzWith_changeGenerators P
+    (Q.toWordMetric (P.toWordMetric.symm x)) (Q.toWordMetric (P.toWordMetric.symm y))
+
+end Group.Generators
