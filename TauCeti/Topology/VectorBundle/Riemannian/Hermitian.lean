@@ -354,14 +354,14 @@ variable [SeparatelyContinuousAdd F] {X : Type*} [TopologicalSpace X] {b : X →
 
 /-- Given two maps into the same fibres of a bundle with a continuous fibre norm, both continuous
 within `s` at `x` with `b x` in the base set of a linear trivialization `e`, their inner product is
-continuous within `s` at `x`. Only separately continuous addition on the model fibre is needed:
-polarization is applied to the constant fibre coordinates at `x`, and the error terms vanish by
-Cauchy–Schwarz. -/
+continuous within `s` at `x`. Only separately continuous addition on the model fibre is needed. -/
 theorem continuousWithinAt_inner_of_continuousFiberNorm
     (e : Trivialization F (π F E)) [e.IsLinear 𝕜] (he : b x ∈ e.baseSet)
     (hv : ContinuousWithinAt (fun y ↦ (v y : TotalSpace F E)) s x)
     (hw : ContinuousWithinAt (fun y ↦ (w y : TotalSpace F E)) s x) :
     ContinuousWithinAt (fun y ↦ ⟪v y, w y⟫_𝕜) s x := by
+  -- Compare `v`, `w` with the constant-coordinate sections matching them at `x`: their inner
+  -- product is continuous by polarization, and the error terms vanish by Cauchy–Schwarz.
   obtain ⟨hb, hv'⟩ := (e.tendsto_nhds_iff (e.mem_source.2 he)).1 hv
   have hw' := ((e.tendsto_nhds_iff (e.mem_source.2 he)).1 hw).2
   have hmem : ∀ᶠ y in 𝓝[s] x, b y ∈ e.baseSet := hb (e.open_baseSet.mem_nhds he)
