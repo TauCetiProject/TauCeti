@@ -83,7 +83,8 @@ on `(x, ξ)`, so the matrix of `U` is smooth, and `U` is a smooth symbol
   `TauCeti.sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor`: `U† U = 1` where `s`
   is injective and `U U† = 1` where `s` is surjective.
 * `TauCeti.comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_neg_half_eq_sectionSymbolPolarFactor`:
-  `U = s (s† s) ^ (-1/2)` where `s` is injective, with the real powers of the Gram symbol.
+  `U = s (s† s) ^ (-1/2)` at nonzero covectors where `s` is injective, with the real powers of the
+  Gram symbol.
 * `TauCeti.sectionSymbolPolarFactor_mem_sectionHomogeneousCotangentSymbols`: the polar factor of a
   smooth homogeneous symbol that is injective at nonzero covectors is a smooth homogeneous symbol of
   degree `0`.
@@ -199,9 +200,9 @@ theorem sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor {x : M}
   ext v
   simp
 
-/-- **The polar factor through the Gram symbol.** Where `s(x, ξ)` is injective, the polar factor
-is `U = s (s† s) ^ (-1/2)`, with the real power `(s† s) ^ (-1/2)` of the Gram symbol
-(`TauCeti.sectionSymbolRpow`): the modulus `|s| = (s† s) ^ (1/2)` is inverted by
+/-- **The polar factor through the Gram symbol.** At a nonzero covector `ξ` where `s(x, ξ)` is
+injective, the polar factor is `U = s (s† s) ^ (-1/2)`, with the real power `(s† s) ^ (-1/2)` of
+the Gram symbol (`TauCeti.sectionSymbolRpow`): the modulus `|s| = (s† s) ^ (1/2)` is inverted by
 `(s† s) ^ (-1/2)`. This is how the polar factor arises as the principal symbol of the
 normalization `P (1 + P' P) ^ (-1/2)` of an elliptic operator `P`. -/
 theorem comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_neg_half_eq_sectionSymbolPolarFactor

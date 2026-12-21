@@ -74,8 +74,8 @@ operators of `ℂʳ` (`ContinuousLinearMap.contDiffOn_rpow`), and every factor d
 * `TauCeti.sectionSymbolRpow_apply_of_apply_eq_smul`, `TauCeti.eq_sectionSymbolRpow_iff`: at a
   nonzero covector `s(x, ξ) ^ z` acts by `μ ^ z` on the eigenvectors of `s(x, ξ)` with eigenvalue
   `μ`, and this determines it.
-* `TauCeti.sectionSymbolRpow_eq_smul_of_eq_smul`: the real powers of a scalar symbol `r • 1` are
-  `r ^ z • 1`.
+* `TauCeti.sectionSymbolRpow_eq_smul_of_eq_smul`: at a nonzero covector, the real powers of a
+  scalar symbol `r • 1` with `r ≥ 0` are `r ^ z • 1`.
 
 ## References
 
