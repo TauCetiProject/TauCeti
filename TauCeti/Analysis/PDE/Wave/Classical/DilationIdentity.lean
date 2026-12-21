@@ -10,8 +10,10 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.ParametricFDeriv
+import TauCeti.Analysis.InnerProductSpace.ExtremalRpow
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 
 /-!
@@ -113,21 +115,6 @@ section Identity
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {u : ℝ → E → ℝ} {t : ℝ} {x : E}
 
-/-- The trace of a rank-one map `h ↦ f h • v` is `f v`. -/
-private theorem trace_smulRight (f : E →L[ℝ] ℝ) (v : E) :
-    LinearMap.trace ℝ E ((f.smulRight v : E →L[ℝ] E) : E →ₗ[ℝ] E) = f v :=
-  LinearMap.trace_smulRight (f : E →ₗ[ℝ] ℝ) v
-
-omit [FiniteDimensional ℝ E] in
-/-- Near a point where `u` is jointly `C²`, the time derivative of `u` is jointly `C¹`. -/
-private theorem contDiffAt_deriv (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) :
-    ContDiffAt ℝ 1 (fun p : ℝ × E ↦ deriv (fun s ↦ u s p.2) p.1) (t, x) := by
-  have hT : ContDiffAt ℝ 1 (fun p ↦ fderiv ℝ (uncurry u) p (1, 0)) (t, x) :=
-    (hu.fderiv_right (m := 1) (by norm_num)).clm_apply contDiffAt_const
-  refine hT.congr_of_eventuallyEq ?_
-  filter_upwards [hu.eventually (by simp)] with p hp
-  exact (hasDerivAt_parameterCurve_uncurry (hp.differentiableAt two_ne_zero)).deriv
-
 /-- For a jointly `C²` function, the time derivative of the spatial gradient is the gradient of
 the time derivative. -/
 private theorem hasDerivAt_gradient (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) :
@@ -140,16 +127,6 @@ private theorem hasDerivAt_gradient (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) :
     (W := fun y ↦ deriv (fun s ↦ u s y) t)
     (by rw [minSmoothness_of_isRCLikeNormedField]; exact hu) hvel
   exact (toDual ℝ E).symm.toContinuousLinearEquiv.hasFDerivAt.comp_hasDerivAt t hG
-
-/-- **The Hessian is symmetric**, in the form `⟪v, D∇f w⟫ = ⟪w, D∇f v⟫`, at a point where `f` is
-`C²`. -/
-private theorem inner_fderiv_gradient_comm {f : E → ℝ} (hf : ContDiffAt ℝ 2 f x) (v w : E) :
-    ⟪v, fderiv ℝ (∇ f) x w⟫_ℝ = ⟪w, fderiv ℝ (∇ f) x v⟫_ℝ := by
-  have h := isSymmetric_of_hasFDerivAt_gradient
-    ((hf.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt two_ne_zero)
-    ((hf.gradient_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt w v
-  simp only [ContinuousLinearMap.coe_coe] at h
-  rw [real_inner_comm, h]
 
 /-- **The dilation identity.** Let `u` be jointly `C²` at `(t, x)` and `V` differentiable at
 `u(t, x)`. With `M` the dilation multiplier about `(t₀, x₀)` with weight `a`, the density `e` and
@@ -170,8 +147,10 @@ theorem deriv_dilationDensity_sub_trace_fderiv_dilationFlux {V : ℝ → ℝ} (a
   have hcurve : ContDiffAt ℝ 2 (fun s ↦ u s x) t := hu.comp t (contDiff_prodMk_left x).contDiffAt
   have h₁ : HasDerivAt (fun s ↦ u s x) (deriv (fun s ↦ u s x) t) t :=
     (hcurve.differentiableAt two_ne_zero).hasDerivAt
+  have hdt : ContDiffAt ℝ 1 (fun p : ℝ × E ↦ deriv (fun s ↦ u s p.2) p.1) (t, x) :=
+    hu.contDiffAt_deriv_fst (m := 1) (by norm_num)
   have h₂ : HasDerivAt (fun s ↦ deriv (fun r ↦ u r x) s) (deriv (deriv fun s ↦ u s x) t) t :=
-    (((contDiffAt_deriv hu).comp t (contDiff_prodMk_left x).contDiffAt).differentiableAt
+    ((hdt.comp t (contDiff_prodMk_left x).contDiffAt).differentiableAt
       one_ne_zero : DifferentiableAt ℝ (fun s ↦ deriv (fun r ↦ u r x) s) t).hasDerivAt
   have h₃ := hasDerivAt_gradient hu
   -- Derivatives in space at time `t`.
@@ -180,7 +159,7 @@ theorem deriv_dilationDensity_sub_trace_fderiv_dilationFlux {V : ℝ → ℝ} (a
     (hslice.differentiableAt two_ne_zero).hasFDerivAt
   have k₂ : HasFDerivAt (fun y ↦ deriv (fun s ↦ u s y) t)
       (fderiv ℝ (fun y ↦ deriv (fun s ↦ u s y) t) x) x :=
-    (((contDiffAt_deriv hu).comp x (contDiff_prodMk_right t).contDiffAt).differentiableAt
+    ((hdt.comp x (contDiff_prodMk_right t).contDiffAt).differentiableAt
       one_ne_zero : DifferentiableAt ℝ (fun y ↦ deriv (fun s ↦ u s y) t) x).hasFDerivAt
   have k₃ : HasFDerivAt (∇ (u t)) (fderiv ℝ (∇ (u t)) x) x :=
     ((hslice.gradient_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
@@ -199,18 +178,20 @@ theorem deriv_dilationDensity_sub_trace_fderiv_dilationFlux {V : ℝ → ℝ} (a
     (hMx.smul k₃).add (hLx.smul hy))
   rw [hE.deriv, hq.fderiv]
   simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul, map_add,
-    map_smul, trace_smulRight, ContinuousLinearMap.coe_id, LinearMap.trace_id,
-    ← laplacian_eq_trace_fderiv_gradient, smul_eq_mul]
+    map_smul, ContinuousLinearMap.coe_smulRight, LinearMap.trace_smulRight,
+    ContinuousLinearMap.coe_id, LinearMap.trace_id, ← laplacian_eq_trace_fderiv_gradient]
   simp only [one_mul, inner_gradient_right, map_sub, conj_trivial, map_zero, add_zero,
     Pi.add_apply, Pi.mul_apply, waveLagrangian, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, id_eq,
-    add_apply, smul_apply, smul_eq_mul, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.prod_apply, ContinuousLinearMap.id_apply, fderivInnerCLM_apply,
-    inner_self_eq_norm_sq_to_K, RCLike.ofReal_real_eq_id, Pi.sub_apply, comp_apply, nsmul_eq_mul,
-    sub_apply, coe_innerSL_apply, inner_gradient_left, dilationMultiplier]
+    LinearMap.add_apply, LinearMap.smul_apply, ContinuousLinearMap.coe_coe, smul_apply, smul_eq_mul,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply, ContinuousLinearMap.id_apply,
+    fderivInnerCLM_apply, inner_self_eq_norm_sq_to_K, RCLike.ofReal_real_eq_id, Pi.sub_apply,
+    comp_apply, nsmul_eq_mul, sub_apply, coe_innerSL_apply, inner_gradient_left, dilationMultiplier]
   simp only [← inner_gradient_left, real_inner_self_eq_norm_sq]
+  have hH := isSymmetric_of_hasFDerivAt_gradient
+    ((hslice.eventually (by simp)).mono fun _ hy ↦ hy.differentiableAt two_ne_zero) k₃
   have hsym : ⟪x - x₀, fderiv ℝ (∇ (u t)) x (∇ (u t) x)⟫_ℝ =
       ⟪∇ (u t) x, fderiv ℝ (∇ (u t)) x x⟫_ℝ - ⟪∇ (u t) x, fderiv ℝ (∇ (u t)) x x₀⟫_ℝ := by
-    rw [inner_fderiv_gradient_comm hslice, map_sub, inner_sub_right]
+    rw [real_inner_comm, hH.apply_clm, map_sub, inner_sub_right]
   linear_combination (-1 : ℝ) * hsym
 
 /-- **The dilation identity at the conformal weight.** For `a = (d - 1) / 2` the quadratic terms
@@ -249,13 +230,9 @@ theorem deriv_dilationDensity_sub_trace_fderiv_dilationFlux_abs_rpow {p : ℝ} (
     field_simp
   rw [deriv_dilationDensity_sub_trace_fderiv_dilationFlux_of_weight t₀ x₀ hu hV.differentiableAt,
     hV.deriv]
-  -- `u · |u|^(p - 1) u = |u|^(p + 1)`, also at `u = 0`.
-  have hpow : u t x * (|u t x| ^ (p - 1) * u t x) = |u t x| ^ (p + 1) := by
-    rcases eq_or_ne (u t x) 0 with h | h
-    · simp [h, Real.zero_rpow hp1]
-    · rw [show p + 1 = (p - 1) + 2 by ring, Real.rpow_add (abs_pos.2 h),
-        show (2 : ℝ) = (2 : ℕ) by norm_num, Real.rpow_natCast, sq_abs]
-      ring
+  have hpow := inner_ofReal_rpow_sub_two_smul (𝕜 := ℝ) hp1 (u t x)
+  simp only [Real.inner_apply, Real.norm_eq_abs, smul_eq_mul,
+    show p + 1 - 2 = p - 1 by ring] at hpow
   linear_combination (-(finrank ℝ E - 1) / 2 : ℝ) * hpow
 
 end Identity
