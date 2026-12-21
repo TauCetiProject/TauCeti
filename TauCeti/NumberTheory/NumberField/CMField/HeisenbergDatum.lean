@@ -9,6 +9,8 @@ public import TauCeti.Analysis.HeisenbergModel.SkewHermitian
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
 public import TauCeti.Algebra.Star.SelfAdjoint
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -67,6 +69,8 @@ is the datum `ψ_f (½ j α (conj α) · y* x)` on `𝔸_f^n`.
   `TauCeti.adelicHeisenbergDatum_adelicMulVec`: for adelic matrices `M`, `N` with
   `N_∞* diag(s) M_∞ = 0` and `N_f* M_f = 0`, the datum `β_s(M u, N v)` is `1`; if instead
   `N_∞* diag(s) M_∞ = diag(σ)` and `N_f* M_f = 1`, it is `β_σ(u, v)`.
+* `TauCeti.adelicHeisenbergDatum_adelicUncurry_mul_eq_one`: the datum of the signs
+  `(i, k) ↦ s′_i s₀_k` is trivial on adelic matrices `X a` and `X b` through an isotropic `X`.
 
 ## Provenance
 
@@ -74,7 +78,11 @@ The adelic Heisenberg datum corresponds to `New.adelicHeisenberg` in grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/Weil/Construction/WeilData.lean`. The construction here, through the Heisenberg datum of
 a skew-hermitian matrix and the conjugation invariance of the standard characters, was written
-independently.
+independently. The trivial datum along isotropic directions is used for the periodicity of the
+terms in `New.Exchange.hasSum_constTermAt` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the
+community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from grh-lean).
 
 ## References
 
@@ -306,5 +314,30 @@ theorem adelicHeisenbergDatum_adelicMulVec_conjTranspose_inv (c : E) (hc : c ∈
   · simp [← conjTranspose_mul]
 
 end MulVec
+
+section Uncurry
+
+open scoped Kronecker
+
+variable {n₀ n' p : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype n'] [DecidableEq n'] [Fintype p]
+  {s₀ : n₀ → ℤˣ} {s' : n' → ℤˣ}
+
+/-- The adelic Heisenberg datum of the signs `(i, k) ↦ s′_i s₀_k` is trivial on two adelic
+`n′ × n₀` matrices `X a` and `X b` through a common adelic `n′ × p` matrix `X` with
+`X* diag(s′) X = 0` at the infinite places and `X* X = 0` at the finite places. -/
+theorem adelicHeisenbergDatum_adelicUncurry_mul_eq_one (t : E) (ht : t ∈ skewAdjoint E)
+    {X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]}
+    (hX₁ : X.1ᴴ * diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) * X.1 = 0)
+    (hX₂ : X.2ᴴ * X.2 = 0) (a b : Matrix p n₀ (InfiniteAdeleRing E) × Matrix p n₀ 𝔸ᶠ[E]) :
+    adelicHeisenbergDatum (n' × n₀) t ht (pairSigns s' s₀)
+      (adelicUncurry E n' n₀ (X.1 * a.1, X.2 * a.2))
+      (adelicUncurry E n' n₀ (X.1 * b.1, X.2 * b.2)) = 1 := by
+  -- Left multiplication by `X` is the Kronecker product `X ⊗ 1`, which is isotropic.
+  rw [adelicUncurry_mul, adelicUncurry_mul]
+  refine adelicHeisenbergDatum_adelicMulVec_eq_one _ _ ?_ ?_ _ _
+  · simp [diagonal_pairSigns, conjTranspose_kronecker, ← mul_kronecker_mul, hX₁]
+  · simp [conjTranspose_kronecker, ← mul_kronecker_mul, hX₂]
+
+end Uncurry
 
 end TauCeti
