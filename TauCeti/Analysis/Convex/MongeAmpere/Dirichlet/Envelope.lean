@@ -37,7 +37,7 @@ in positive dimension and let `g` be bounded above on the frontier.
   compact sets.
 * A solution of the Dirichlet problem, if there is one, is the envelope
   (`TauCeti.eqOn_closure_dirichletSubsolutionEnvelope_of_mongeAmpereMeasure_eq`). Existence is
-  proved in `TauCeti.Analysis.Convex.MongeAmpere.DirichletProblem`.
+  proved in `TauCeti.Analysis.Convex.MongeAmpere.Dirichlet.Existence`.
 
 Quadratic subsolutions exist when
 `ν ≤ μ.restrict Ω` and `g` is bounded below on the frontier, in any dimension.

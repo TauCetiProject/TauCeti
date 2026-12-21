@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.MongeAmpere.DirichletEnvelope
+public import TauCeti.Analysis.Convex.MongeAmpere.Dirichlet.Envelope
 import TauCeti.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.Gauge.Basic
 import TauCeti.Analysis.Convex.Gauge.Translate
