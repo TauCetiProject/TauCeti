@@ -65,14 +65,14 @@ carrier the conical charts use. The bridge is that
 
 **Weights `(1, 1)`.** For the diagonal action, `μ(z) = -½ |z|² ψ₀`
 (`TauCeti.hamiltonianTorusData_circle`), the zero level is the origin
-(`TauCeti.Examples.SingularReduction.diagonal_mem_orbitPreimageSubMulAction_zero_iff`), a single
-orbit-type piece since the origin is fixed by the whole circle (`MulAction.stabilizer_zero`), and
-the reduced space at `0` (`TauCeti.Examples.SingularReduction.DiagonalReducedSpace`) is a point:
-it is nonempty and has at most one element
-(`TauCeti.Examples.SingularReduction.nonempty_diagonalReducedSpace`,
-`TauCeti.Examples.SingularReduction.subsingleton_diagonalReducedSpace`). At the regular values
-`-(r² / 2) ψ₀`, `r > 0`, the reduced space is instead `CP¹`
-(`TauCeti.circleReducedSpaceDiffeomorph`).
+(`TauCeti.mem_orbitPreimageSubMulAction_zero_circle_iff`), a single orbit-type piece since the
+origin is fixed by the whole circle (`MulAction.stabilizer_zero`), and the reduced space at `0`
+is a point: it is nonempty and has at most one element
+(`TauCeti.nonempty_orbitRel_quotient_orbitPreimageSubMulAction_zero_circle`,
+`TauCeti.subsingleton_orbitRel_quotient_orbitPreimageSubMulAction_zero_circle`). These hold for
+any finite-dimensional complex inner product space; the examples at the end of this file
+instantiate them at `ℂ²`. At the regular values `-(r² / 2) ψ₀`, `r > 0`, the reduced space is
+instead `CP¹` (`TauCeti.circleReducedSpaceDiffeomorph`).
 
 The action with weights `(1, -1)` is a local instance of this file
 (`TauCeti.Examples.SingularReduction.action`), since `ℂ²` carries other circle actions.
@@ -145,10 +145,11 @@ def weights : Fin 2 → StrongDual ℝ (EuclideanSpace ℝ (Fin 1)) :=
   ![(ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1),
     -(ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1)]
 
-/-- The second weight is `-ψ`. `weights 1 : StrongDual ℝ (EuclideanSpace ℝ (Fin 1))` is applied to
-`ξ : GroupLieAlgebra (𝓡 1) Circle` only through the definitional identification of the two
-types, so `ContinuousLinearMap.neg_apply` does not fire as a simp lemma there; it is applied here
-by term. -/
+-- `weights 1 : StrongDual ℝ (EuclideanSpace ℝ (Fin 1))` is applied to
+-- `ξ : GroupLieAlgebra (𝓡 1) Circle` only through the definitional identification of the two
+-- types, so `ContinuousLinearMap.neg_apply` does not fire as a simp lemma there; it is applied
+-- here by term.
+/-- The second weight is `-ψ`: `weights 1 ξ = -ψ ξ`. -/
 theorem weights_one_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) :
     weights 1 ξ = -(ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1) ξ :=
   neg_apply _ ξ
@@ -349,40 +350,27 @@ theorem image_setOf_stabilizer_eq_bot :
 
 /-! ### Weights `(1, 1)`: the zero level is the origin -/
 
-section Diagonal
+/-- For the diagonal circle action on `ℂ²` the zero level is the origin. -/
+example {z : EuclideanSpace ℂ (Fin 2)} :
+    z ∈ hamiltonianTorusData_circle.toIsEquivariantMomentMap.orbitPreimageSubMulAction 0 ↔
+      z = 0 :=
+  mem_orbitPreimageSubMulAction_zero_circle_iff
 
-variable
-  {h : (imInnerSymplecticForm (EuclideanSpace ℂ (Fin 2))).constSmooth.IsEquivariantMomentMap
-    fun z ↦ (-(‖z‖ ^ 2 / 2)) • imCircleLieAlgebra}
+/-- The zero level of the diagonal circle action on `ℂ²` is a single orbit-type piece: the origin
+is fixed by the whole circle. -/
+example : stabilizer Circle (0 : EuclideanSpace ℂ (Fin 2)) = ⊤ :=
+  stabilizer_zero
 
-/-- **For the diagonal circle action on `ℂ²` the zero level is the origin**: it is the level of
-`-(r² / 2) ψ₀` for `r = 0` (`TauCeti.mem_levelSubMulAction_circle_iff`). -/
-theorem diagonal_mem_orbitPreimageSubMulAction_zero_iff {z : EuclideanSpace ℂ (Fin 2)} :
-    z ∈ h.orbitPreimageSubMulAction 0 ↔ z = 0 := by
-  have h₀ := mem_levelSubMulAction_circle_iff (h := h) (r := 0) (z := z)
-  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, neg_zero,
-    zero_smul, sq_eq_zero_iff, norm_eq_zero, h.mem_levelSubMulAction] at h₀
-  rw [h.mem_orbitPreimageSubMulAction_zero, h₀]
+/-- For the diagonal circle action on `ℂ²` the reduced space at `0` has at most one point. -/
+example : Subsingleton (orbitRel.Quotient Circle
+    ((hamiltonianTorusData_circle (E := EuclideanSpace ℂ (Fin 2))).toIsEquivariantMomentMap
+      |>.orbitPreimageSubMulAction 0)) :=
+  subsingleton_orbitRel_quotient_orbitPreimageSubMulAction_zero_circle
 
-variable (h) in
-/-- The singular reduced space `μ⁻¹(0) / S¹` of the diagonal circle action on `ℂ²`, the orbit
-space of the preimage of the coadjoint orbit `{0}`. -/
-abbrev DiagonalReducedSpace : Type :=
-  orbitRel.Quotient Circle (h.orbitPreimageSubMulAction 0)
-
-/-- **For the diagonal circle action on `ℂ²` the reduced space at `0` is a point**: it has the
-orbit of the origin (`TauCeti.Examples.SingularReduction.nonempty_diagonalReducedSpace`) and no
-other. -/
-theorem subsingleton_diagonalReducedSpace : Subsingleton (DiagonalReducedSpace h) :=
-  ⟨Quotient.ind₂ fun x y ↦ congrArg (Quotient.mk _) <| Subtype.ext <| by
-    rw [diagonal_mem_orbitPreimageSubMulAction_zero_iff.1 x.property,
-      diagonal_mem_orbitPreimageSubMulAction_zero_iff.1 y.property]⟩
-
-/-- The reduced space at `0` of the diagonal circle action on `ℂ²` contains the orbit of the
-origin. -/
-theorem nonempty_diagonalReducedSpace : Nonempty (DiagonalReducedSpace h) :=
-  ⟨Quotient.mk _ ⟨0, diagonal_mem_orbitPreimageSubMulAction_zero_iff.2 rfl⟩⟩
-
-end Diagonal
+/-- For the diagonal circle action on `ℂ²` the reduced space at `0` is nonempty. -/
+example : Nonempty (orbitRel.Quotient Circle
+    ((hamiltonianTorusData_circle (E := EuclideanSpace ℂ (Fin 2))).toIsEquivariantMomentMap
+      |>.orbitPreimageSubMulAction 0)) :=
+  nonempty_orbitRel_quotient_orbitPreimageSubMulAction_zero_circle
 
 end TauCeti.Examples.SingularReduction
