@@ -151,13 +151,10 @@ theorem specHomRingHom_def {A : Type u} [CommRing A] {P : Scheme.{u}}
     (f : P ⟶ Spec (.of A)) :
     specHomRingHom f = ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop).hom := (rfl)
 
--- Evaluate the adjunction unit before the general composition formulas.
-@[simp↓ high] theorem specHomRingHom_toSpecΓ_comp_SpecMap {A : Type u} [CommRing A] {P : Scheme.{u}}
-    (β : A →+* Γ(P, ⊤)) :
-    specHomRingHom (P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β)) = β := by
-  rw [specHomRingHom_def]
-  exact congrArg CommRingCat.Hom.hom (ΓSpecIso_inv_ΓSpec_adjunction_homEquiv
-    (X := P) (CommRingCat.ofHom β))
+/-- The canonical map to the spectrum of global sections pulls back by the identity. -/
+@[simp] theorem specHomRingHom_toSpecΓ (P : Scheme.{u}) :
+    P.toSpecΓ.specHomRingHom = RingHom.id _ := by
+  rw [specHomRingHom_def, Scheme.toSpecΓ_appTop, Iso.inv_hom_id, CommRingCat.hom_id]
 
 /-- Morphisms to an affine scheme agree if they pull back functions identically. -/
 theorem ext_of_specHomRingHom_eq {A : Type u} [CommRing A] {P : Scheme.{u}}
@@ -187,6 +184,18 @@ theorem specHomRingHom_injective {A : Type u} [CommRing A] {P : Scheme.{u}} :
     change (Scheme.ΓSpecIso (.of A)).inv ≫ (f ≫ Spec.map (CommRingCat.ofHom φ)).appTop =
       CommRingCat.ofHom φ ≫ (Scheme.ΓSpecIso (.of B)).inv ≫ f.appTop
     rw [Scheme.Hom.comp_appTop, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality, Category.assoc]
+
+/-- The canonical map to the spectrum of global sections pulls back functions by `β`
+after composing with `Spec.map β`. -/
+theorem specHomRingHom_toSpecΓ_comp_SpecMap {A : Type u} [CommRing A] {P : Scheme.{u}}
+    (β : A →+* Γ(P, ⊤)) :
+    specHomRingHom (P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β)) = β := by
+  rw [specHomRingHom_comp_SpecMap, specHomRingHom_toSpecΓ, RingHom.id_comp]
+
+/-- A morphism to a spectrum is recovered from its pullback of global functions. -/
+@[simp] theorem toSpecΓ_comp_SpecMap_specHomRingHom {A : Type u} [CommRing A] {P : Scheme.{u}}
+    (f : P ⟶ Spec (.of A)) : P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom f.specHomRingHom) = f :=
+  ext_of_specHomRingHom_eq (specHomRingHom_toSpecΓ_comp_SpecMap f.specHomRingHom)
 
 variable {R : Type*} [CommSemiring R]
 

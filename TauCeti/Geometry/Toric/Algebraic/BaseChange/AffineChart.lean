@@ -448,7 +448,7 @@ theorem isPullback_faceAffineChartMap (hτσ : τ.IsFaceOf σ) :
   rw [faceAffineChartMap_def, Scheme.Hom.specHomRingHom_comp_SpecMap]
 
 /-- A map into a face chart restricts functions along the face map before evaluating them. -/
-@[simp↓ 1100] theorem specHomRingHom_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap
+theorem specHomRingHom_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap
     {P : Scheme.{u}} (h : τ.IsFaceOf σ) (β : affineChartRing R hi τ →+* Γ(P, ⊤)) :
       (P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β) ≫
         faceAffineChartMap R hi h).specHomRingHom =
