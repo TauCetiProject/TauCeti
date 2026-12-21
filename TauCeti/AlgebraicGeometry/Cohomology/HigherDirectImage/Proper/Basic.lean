@@ -47,15 +47,18 @@ theorem isFinitePresentation_higherDirectImage_of_isProper
   let g := f ∣_ U.val
   let N := M.restrict (f ⁻¹ᵁ U.val).ι
   let R := Γ(Y, U.val)
-  let : (f ⁻¹ᵁ U.val).toScheme.Over (Spec R) := ⟨g ≫ e.hom⟩
+  let := f.preimageOverAffineOpen U.property
   have : IsProper ((f ⁻¹ᵁ U.val).toScheme ↘ Spec R) :=
-    inferInstanceAs (IsProper (g ≫ e.hom))
+    f.property_preimageOverAffineOpen U.property @IsProper inferInstance
   have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian U
   have : N.IsFinitePresentation :=
     inferInstanceAs (M.restrict (f ⁻¹ᵁ U.val).ι).IsFinitePresentation
-  have : Module.Finite R (Cohomology N q) := finite_cohomology_of_isProper R N q
+  have := f.finite_cohomology_preimageOverAffineOpen M U.property q
+  have : Module.Finite R (Cohomology N q) := Module.Finite.equiv
+    (cohomologyBaseLinearEquivOfIso R ((restrictFunctorIsoPullback _).app M) q).symm
   have h := (N.isFinitePresentation_higherDirectImage_Spec_iff R q).mpr
     (Module.finitePresentation_of_finite R (Cohomology N q))
+  rw [f.preimageOverAffineOpen_over U.property] at h
   have hN : ((g.higherDirectImage q).obj N).IsFinitePresentation :=
     (isFinitePresentation_restrict_iff_of_isIso _ e.inv).mp
       ((SheafOfModules.isFinitePresentation (Spec R).ringCatSheaf).prop_of_iso
