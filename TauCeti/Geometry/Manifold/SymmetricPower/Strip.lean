@@ -57,6 +57,10 @@ a point outside both end tuples that no tuple `v t`, `t ∈ S`, contains, such a
 `Im (T q) → 1` (`TauCeti.tendsto_im_nhdsWithin_one_of_forall_notMem`). The parameters `T q` cannot
 escape to the ends, where the tuples are close to `a` and `b`, nor accumulate at a parameter of
 `S` or of the wrong boundary line, where the tuples stay away from `p₀`.
+When `v` has domain `Ω`, meeting `V_p` with multiplicity `1` if `p ∈ Ω` and `0` otherwise, with
+`interior (closure Ω) = Ω`, the frontier points of `Ω` lie in no tuple `v t`, `t ∈ S`, so the
+parameter map of `v` has these boundary values
+(`TauCeti.exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator`).
 
 ## Main results
 
@@ -70,6 +74,8 @@ escape to the ends, where the tuples are close to `a` and `b`, nor accumulate at
   `n_q(v) = 1`, the parameter map is holomorphic.
 * `TauCeti.tendsto_im_nhdsWithin_zero_of_forall_notMem`,
   `TauCeti.tendsto_im_nhdsWithin_one_of_forall_notMem`: the boundary values of its imaginary part.
+* `TauCeti.exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator`: the
+  parameter map of a strip with domain `Ω` and its boundary values on the frontier of `Ω`.
 
 ## References
 
@@ -211,36 +217,6 @@ theorem mem_of_forall_basepointIntersectionNumber_eq_zero {Ω : Set ℂ}
 
 /-! ### The parameter map -/
 
-/-- At a point `q` of multiplicity one, the strip meets `V_q` at a single parameter `t` of the
-open strip, with intersection order one there. -/
-private theorem exists_inter_preimage_eq_singleton_of_basepointIntersectionNumber_eq_one
-    (hvd : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
-      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin m → ℂ) v {z | z.im ∈ Ioo 0 1}) {q : ℂ}
-    (hq : basepointIntersectionNumber q v {z | z.im ∈ Ioo 0 1} = 1) :
-    ∃ t, {z : ℂ | z.im ∈ Ioo 0 1} ∩ v ⁻¹' Sym.basepointDivisor q = {t} ∧
-      basepointIntersectionOrder q v t = 1 := by
-  set S := {z : ℂ | z.im ∈ Ioo 0 1}
-  have hSo : IsOpen S := isOpen_Ioo.preimage continuous_im
-  have ha (t : ℂ) (ht : t ∈ S) := analyticAt_symChartAt_of_mdifferentiableOn hSo hvd ht
-  -- The intersections are in the support of the order, which is finite as the number is not `0`.
-  have hfin : (S ∩ v ⁻¹' Sym.basepointDivisor q).Finite := by
-    by_contra hinf
-    have hsupp : (S ∩ Function.support (basepointIntersectionOrder q v)).Infinite :=
-      fun hf => hinf (hf.subset fun t ht => ⟨ht.1, fun h0 =>
-        ((basepointIntersectionOrder_eq_zero_iff (ha t ht.1)).1 h0) ht.2⟩)
-    rw [basepointIntersectionNumber_def, finsum_mem_eq_zero_of_infinite hsupp] at hq
-    exact zero_ne_one hq
-  have hle := encard_le_basepointIntersectionNumber hfin fun w hw _ => ha w hw
-  rw [hq] at hle
-  obtain hemp | ⟨t, ht⟩ := encard_le_one_iff_eq.1 hle
-  · rw [basepointIntersectionNumber_eq_zero_of_forall_notMem fun w hw hwv =>
-      (hemp.subset ⟨hw, hwv⟩ : _)] at hq
-    exact absurd hq zero_ne_one
-  have htS : t ∈ S ∩ v ⁻¹' Sym.basepointDivisor q := ht ▸ mem_singleton t
-  refine ⟨t, ht, le_antisymm ?_ (Order.one_le_iff_ne_zero.2 fun h0 =>
-    ((basepointIntersectionOrder_eq_zero_iff (ha t htS.1)).1 h0) htS.2)⟩
-  exact hq ▸ basepointIntersectionOrder_le_basepointIntersectionNumber hfin htS.1
-
 /-- **The parameter of a simple intersection depends holomorphically on the point.** Let `v` be
 holomorphic on the open strip, and let `v` meet `V_{q₀}` with order one at a parameter `t₀` of the
 open strip. Then near `q₀` there is a holomorphic choice `ψ q` of a parameter of the open strip with
@@ -310,12 +286,13 @@ theorem exists_differentiableOn_of_basepointIntersectionNumber_eq_one {Ω : Set 
       ∀ q ∈ Ω, ∀ t ∈ {z : ℂ | z.im ∈ Ioo 0 1}, q ∈ v t ↔ T q = t := by
   classical
   set S := {z : ℂ | z.im ∈ Ioo 0 1}
+  have hSo : IsOpen S := isOpen_Ioo.preimage continuous_im
   set T : ℂ → ℂ := fun q => if h : ∃ t ∈ S, q ∈ v t then h.choose else 0
   -- Each `q ∈ Ω` lies in `v t` for exactly one `t ∈ S`, namely `T q`, with order one.
   have hT (q : ℂ) (hq : q ∈ Ω) : T q ∈ S ∧ (∀ t ∈ S, q ∈ v t ↔ T q = t) ∧
       basepointIntersectionOrder q v (T q) = 1 := by
-    obtain ⟨t, ht, hord⟩ :=
-      exists_inter_preimage_eq_singleton_of_basepointIntersectionNumber_eq_one hvd (hdom q hq)
+    obtain ⟨t, ht, hord⟩ := exists_inter_preimage_eq_singleton_of_basepointIntersectionNumber_eq_one
+      (fun w hw _ => analyticAt_symChartAt_of_mdifferentiableOn hSo hvd hw) (hdom q hq)
     have hmem (t' : ℂ) : t' ∈ S ∧ q ∈ v t' ↔ t' = t := by
       rw [← mem_singleton_iff, ← ht, mem_inter_iff, mem_preimage, Sym.mem_basepointDivisor]
     have hex : ∃ t ∈ S, q ∈ v t := ⟨t, ((hmem t).2 rfl)⟩
@@ -436,5 +413,43 @@ theorem tendsto_im_nhdsWithin_one_of_forall_notMem {Ω : Set ℂ} {T : ℂ → �
   filter_upwards [eventually_notMem_of_forall_notMem hvc hva hvb hT hp₀a hp₀b hK
     (fun t ht => ⟨ht.1, ht.2.trans hε.le⟩) hp₀K, self_mem_nhdsWithin] with q hq hqΩ
   exact lt_of_not_ge fun h => hq ⟨(hT q hqΩ).1.1.le, h⟩
+
+/-- **The parameter map of a holomorphic strip with domain `Ω`.** Let `Ω` be an open set with
+`interior (closure Ω) = Ω`, such as a Jordan domain, and let `v` be a holomorphic strip in
+`Sym^m ℂ` as in `TauCeti.mem_of_forall_basepointIntersectionNumber_eq_zero`, whose end tuples `a`
+and `b` have no common point and whose boundary curves `Tα i`, `Tβ i` have empty interior together.
+If `v` meets the basepoint divisor `V_p` with multiplicity `1` if `p ∈ Ω` and `0` otherwise, then
+there is a holomorphic map `T` from `Ω` to the open strip such that `q ∈ v t` exactly when
+`t = T q`, whose imaginary part tends to `0` at the frontier points of `Ω` off the ends and the
+curves `Tβ i`, and to `1` at those off the ends and the curves `Tα i`. -/
+theorem exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator
+    {Ω : Set ℂ} (hΩo : IsOpen Ω) (hΩ : interior (closure Ω) = Ω)
+    (hT : interior ((⋃ i, Tα i) ∪ ⋃ i, Tβ i) = ∅) (hab : ∀ p ∈ a, p ∉ b)
+    (hvc : ContinuousOn v {z | z.im ∈ Icc 0 1})
+    (hvd : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin m → ℂ) v {z | z.im ∈ Ioo 0 1})
+    (hvα : MapsTo v {z | z.im = 0} (Sym.pi Tα)) (hvβ : MapsTo v {z | z.im = 1} (Sym.pi Tβ))
+    (hva : Tendsto v (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 a))
+    (hvb : Tendsto v (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 b))
+    (hdom : ∀ p, basepointIntersectionNumber p v {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p) :
+    ∃ T : ℂ → ℂ, DifferentiableOn ℂ T Ω ∧ MapsTo T Ω {z | z.im ∈ Ioo 0 1} ∧
+      (∀ q ∈ Ω, ∀ t ∈ {z : ℂ | z.im ∈ Ioo 0 1}, q ∈ v t ↔ T q = t) ∧
+      (∀ p ∈ frontier Ω, p ∉ a → p ∉ b → (∀ i, p ∉ Tβ i) →
+        Tendsto (fun q => (T q).im) (𝓝[Ω] p) (𝓝 0)) ∧
+      (∀ p ∈ frontier Ω, p ∉ a → p ∉ b → (∀ i, p ∉ Tα i) →
+        Tendsto (fun q => (T q).im) (𝓝[Ω] p) (𝓝 1)) := by
+  obtain ⟨T, hTd, hTS, hTv⟩ := exists_differentiableOn_of_basepointIntersectionNumber_eq_one hΩo hvd
+    fun q hq => by rw [hdom q, indicator_of_mem hq, Pi.one_apply]
+  have hT' (q : ℂ) (hq : q ∈ Ω) : T q ∈ {z : ℂ | z.im ∈ Ioo 0 1} ∧ q ∈ v (T q) :=
+    ⟨hTS hq, (hTv q hq (T q) (hTS hq)).2 rfl⟩
+  -- The tuples `v t` on the open strip consist of points of `Ω`, so none contains a frontier point.
+  have hfr (p : ℂ) (hp : p ∈ frontier Ω) (t : ℂ) (ht : t ∈ {z : ℂ | z.im ∈ Ioo 0 1}) :
+      p ∉ v t := fun hpt => (hΩo.frontier_eq ▸ hp).2
+    (mem_of_forall_basepointIntersectionNumber_eq_zero hΩ hab hT hvc hvd hvα hvβ hva hvb
+      (fun p hp => by rw [hdom p, indicator_of_notMem fun h => hp (subset_closure h)]) ht hpt)
+  exact ⟨T, hTd, hTS, hTv, fun p hp hpa hpb hpβ =>
+    tendsto_im_nhdsWithin_zero_of_forall_notMem hvc hvβ hva hvb hT' (hfr p hp) hpa hpb hpβ,
+    fun p hp hpa hpb hpα =>
+    tendsto_im_nhdsWithin_one_of_forall_notMem hvc hvα hva hvb hT' (hfr p hp) hpa hpb hpα⟩
 
 end TauCeti

@@ -83,15 +83,18 @@ double cover `u` in `TauCeti.exists_mapsTo_frontier_diff_setOf_im_eq_of_isJordan
 The double cover `u` is unique up to translation among strip maps of `Ω` with the same side
 labelling and the same negative corner (`TauCeti.exists_eqOn_add_of_mapsTo_frontier_diff`).
 
-**Uniqueness.** The disc `v` is unique up to translation among all holomorphic discs in `Sym² ℂ`
-with its ends, its boundary conditions and its domain
-(`TauCeti.exists_eqOn_add_sym_two_of_basepointIntersectionNumber_eq_indicator`). Conversely to the
-construction, each such disc `w` defines a holomorphic map `T` from `Ω` to the strip with
-`q ∈ w t ↔ T q = t`, since `w` meets each `V_q`, `q ∈ Ω`, exactly once and with order one
-(`TauCeti.exists_differentiableOn_of_basepointIntersectionNumber_eq_one`). The points of the tuples
-of `w` lie in `Ω` (`TauCeti.mem_of_forall_basepointIntersectionNumber_eq_zero`), so the imaginary
-part of `T` tends to `0` along the sides on the curves of the lower line and to `1` along the
-others. Two such maps differ by a real constant by the maximum principle
+**Uniqueness.** When `interior (closure Ω) = Ω` and the curves `Tα i`, `Tβ i` have empty
+interior together and meet on the frontier of `Ω` at finitely many points, the disc `v` is unique
+up to translation among all holomorphic discs in `Sym² ℂ` with its ends, its boundary conditions
+and its domain (`TauCeti.exists_eqOn_add_sym_two_of_basepointIntersectionNumber_eq_indicator`).
+Conversely to the construction, each such disc `w` defines a holomorphic map `T` from `Ω` to the
+strip with `q ∈ w t ↔ T q = t`, since `w` meets each `V_q`, `q ∈ Ω`, exactly once and with order
+one (`TauCeti.exists_differentiableOn_of_basepointIntersectionNumber_eq_one`). The points of the
+tuples of `w` lie in `Ω` (`TauCeti.mem_of_forall_basepointIntersectionNumber_eq_zero`), so the
+imaginary part of `T` tends to `0` along the sides on the curves of the lower line and to `1` along
+the others
+(`TauCeti.exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator`). Two
+such maps differ by a real constant by the maximum principle
 (`Complex.exists_eqOn_add_ofReal_of_tendsto_im_sub_im`), and an unordered pair is determined by its
 points (`Sym.eq_iff_forall_mem_iff`). The surjectivity of the linearized operator at `v` is not
 addressed here.
@@ -509,42 +512,6 @@ theorem exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier {Ω A 
 
 /-! ### Uniqueness up to translation -/
 
-/-- The parameter map of a holomorphic strip in `Sym^m ℂ` with domain `Ω`, whose tuples on the open
-strip consist of points of `Ω`: a holomorphic map `T` from `Ω` to the open strip such that
-`q ∈ v t` exactly when `t = T q`, whose imaginary part tends to `0` at the frontier points of `Ω`
-off the ends and the curves `Tβ i`, and to `1` at those off the ends and the curves `Tα i`. -/
-private theorem exists_parameterMap {m : ℕ} {Ω : Set ℂ} (hΩo : IsOpen Ω)
-    (hΩ : interior (closure Ω) = Ω) {Tα Tβ : Fin m → Set ℂ}
-    (hT : interior ((⋃ i, Tα i) ∪ ⋃ i, Tβ i) = ∅) {a b : Sym ℂ m} (hab : ∀ p ∈ a, p ∉ b)
-    {v : ℂ → Sym ℂ m} (hvc : ContinuousOn v {z | z.im ∈ Icc 0 1})
-    (hvd : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
-      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin m → ℂ) v {z | z.im ∈ Ioo 0 1})
-    (hvα : MapsTo v {z | z.im = 0} (Sym.pi Tα)) (hvβ : MapsTo v {z | z.im = 1} (Sym.pi Tβ))
-    (hva : Tendsto v (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 a))
-    (hvb : Tendsto v (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 b))
-    (hdom : ∀ p, basepointIntersectionNumber p v {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p) :
-    (∀ t ∈ {z : ℂ | z.im ∈ Ioo 0 1}, ∀ w ∈ v t, w ∈ Ω) ∧
-    ∃ T : ℂ → ℂ, DifferentiableOn ℂ T Ω ∧ MapsTo T Ω {z | z.im ∈ Ioo 0 1} ∧
-      (∀ q ∈ Ω, ∀ t ∈ {z : ℂ | z.im ∈ Ioo 0 1}, q ∈ v t ↔ T q = t) ∧
-      (∀ p ∈ frontier Ω, p ∉ a → p ∉ b → (∀ i, p ∉ Tβ i) →
-        Tendsto (fun q => (T q).im) (𝓝[Ω] p) (𝓝 0)) ∧
-      (∀ p ∈ frontier Ω, p ∉ a → p ∉ b → (∀ i, p ∉ Tα i) →
-        Tendsto (fun q => (T q).im) (𝓝[Ω] p) (𝓝 1)) := by
-  obtain ⟨T, hTd, hTS, hTv⟩ := exists_differentiableOn_of_basepointIntersectionNumber_eq_one hΩo hvd
-    fun q hq => by rw [hdom q, indicator_of_mem hq, Pi.one_apply]
-  have hT' (q : ℂ) (hq : q ∈ Ω) : T q ∈ {z : ℂ | z.im ∈ Ioo 0 1} ∧ q ∈ v (T q) :=
-    ⟨hTS hq, (hTv q hq (T q) (hTS hq)).2 rfl⟩
-  -- The tuples `v t` on the open strip consist of points of `Ω`, so none contains a frontier point.
-  have hpts (t : ℂ) (ht : t ∈ {z : ℂ | z.im ∈ Ioo 0 1}) (w : ℂ) (hw : w ∈ v t) : w ∈ Ω :=
-    mem_of_forall_basepointIntersectionNumber_eq_zero hΩ hab hT hvc hvd hvα hvβ hva hvb
-      (fun p hp => by rw [hdom p, indicator_of_notMem fun h => hp (subset_closure h)]) ht hw
-  have hfr (p : ℂ) (hp : p ∈ frontier Ω) (t : ℂ) (ht : t ∈ {z : ℂ | z.im ∈ Ioo 0 1}) :
-      p ∉ v t := fun hpt => (hΩo.frontier_eq ▸ hp).2 (hpts t ht p hpt)
-  exact ⟨hpts, T, hTd, hTS, hTv, fun p hp hpa hpb hpβ =>
-    tendsto_im_nhdsWithin_zero_of_forall_notMem hvc hvβ hva hvb hT' (hfr p hp) hpa hpb hpβ,
-    fun p hp hpa hpb hpα =>
-    tendsto_im_nhdsWithin_one_of_forall_notMem hvc hvα hva hvb hT' (hfr p hp) hpa hpb hpα⟩
-
 /-- Two strips in `Sym² ℂ` whose tuples on the open strip consist of points of `Ω`, with parameter
 maps `T₁` and `T₂` differing by a real constant `c`, `T₁ = T₂ + c` on `Ω`, agree up to the
 translation by `-c` on the open strip: `v₁ t` and `v₂ (t - c)` have the same points, and an
@@ -583,12 +550,14 @@ end. If both meet the basepoint divisor `V_p` of each point `p` with multiplicit
 and `0` otherwise, then they differ by a real translation on the closed strip.
 
 This applies to the disc of
-`TauCeti.exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier`: every holomorphic disc
-in its class, with its ends, boundary conditions and domain, is a translate of it. Following
-Lipshitz's tautological correspondence, each `vᵢ` has a holomorphic parameter map
-`Tᵢ : Ω → {0 < Im z < 1}` with `q ∈ vᵢ t ↔ Tᵢ q = t`
-(`TauCeti.exists_differentiableOn_of_basepointIntersectionNumber_eq_one`), whose imaginary part
-tends to `0` along the sides on the `α`-curves and to `1` along those on the `β`-curves. By the
+`TauCeti.exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier` when, in addition to
+the hypotheses of that theorem, `interior (closure Ω) = Ω` and the curves `Tα i`, `Tβ i` have
+empty interior together and meet on the frontier of `Ω` at finitely many points: then every
+holomorphic disc in its class, with its ends, boundary conditions and domain, is a translate of it.
+Following Lipshitz's tautological correspondence, each `vᵢ` has a holomorphic parameter map
+`Tᵢ : Ω → {0 < Im z < 1}` with `q ∈ vᵢ t ↔ Tᵢ q = t`, whose imaginary part tends to `0` along the
+sides on the `α`-curves and to `1` along those on the `β`-curves
+(`TauCeti.exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator`). By the
 maximum principle `T₁ - T₂` is a real constant `c`
 (`Complex.exists_eqOn_add_ofReal_of_tendsto_im_sub_im`), so `v₁ t` and `v₂ (t - c)` have the same
 points, which determine an unordered pair. -/
@@ -614,10 +583,19 @@ theorem exists_eqOn_add_sym_two_of_basepointIntersectionNumber_eq_indicator {Ω 
     (hv₂ : ∀ p, basepointIntersectionNumber p v₂ {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p) :
     ∃ c : ℝ, EqOn v₁ (fun z => v₂ (z + c)) {z | z.im ∈ Icc 0 1} := by
   set S := {z : ℂ | z.im ∈ Ioo 0 1}
-  obtain ⟨hv₁Ω, T₁, hT₁d, hT₁S, hT₁v, hT₁0, hT₁1⟩ :=
-    exists_parameterMap hΩo hΩ hT hab hv₁c hv₁d hv₁α hv₁β hv₁a hv₁b hv₁
-  obtain ⟨hv₂Ω, T₂, hT₂d, hT₂S, hT₂v, hT₂0, hT₂1⟩ :=
-    exists_parameterMap hΩo hΩ hT hab hv₂c hv₂d hv₂α hv₂β hv₂a hv₂b hv₂
+  obtain ⟨T₁, hT₁d, hT₁S, hT₁v, hT₁0, hT₁1⟩ :=
+    exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator hΩo hΩ hT hab
+      hv₁c hv₁d hv₁α hv₁β hv₁a hv₁b hv₁
+  obtain ⟨T₂, hT₂d, hT₂S, hT₂v, hT₂0, hT₂1⟩ :=
+    exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator hΩo hΩ hT hab
+      hv₂c hv₂d hv₂α hv₂β hv₂a hv₂b hv₂
+  -- The tuples of both strips on the open strip consist of points of `Ω`.
+  have hv₁Ω (t : ℂ) (ht : t ∈ S) (w : ℂ) (hw : w ∈ v₁ t) : w ∈ Ω :=
+    mem_of_forall_basepointIntersectionNumber_eq_zero hΩ hab hT hv₁c hv₁d hv₁α hv₁β hv₁a hv₁b
+      (fun p hp => by rw [hv₁ p, indicator_of_notMem fun h => hp (subset_closure h)]) ht hw
+  have hv₂Ω (t : ℂ) (ht : t ∈ S) (w : ℂ) (hw : w ∈ v₂ t) : w ∈ Ω :=
+    mem_of_forall_basepointIntersectionNumber_eq_zero hΩ hab hT hv₂c hv₂d hv₂α hv₂β hv₂a hv₂b
+      (fun p hp => by rw [hv₂ p, indicator_of_notMem fun h => hp (subset_closure h)]) ht hw
   -- The parameter maps have the same boundary values away from the corners and the ends.
   set F : Set ℂ := (frontier Ω ∩ (⋃ i, Tα i) ∩ ⋃ i, Tβ i) ∪ ({p | p ∈ a} ∪ {p | p ∈ b})
   have hF : F.Finite := hαβ.union ((Multiset.finite_toSet (a : Multiset ℂ)).union
