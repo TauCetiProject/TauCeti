@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
+public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.CategoryTheory.Comma.Over
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -80,6 +81,10 @@ over the open lift along the same inclusion.
   and `φ` is an isomorphism over `U`, the base change `X ×_Y S' ⟶ X` is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.existsUnique_apply_eq_of_isIso_morphismRestrict`: if `f` restricts
   to an isomorphism over `U`, every point of `U` has a unique preimage under `f`.
+* `AlgebraicGeometry.Scheme.Hom.compactSpace_preimage_of_isCompact`: over a quasi-compact open
+  `V`, the preimage `f ⁻¹ᵁ V` is quasi-compact when `f` is.
+* `AlgebraicGeometry.Scheme.Hom.isSeparated_preimage`: over an open `V` that is a separated
+  scheme, the preimage `f ⁻¹ᵁ V` is a separated scheme when `f` is separated.
 * `AlgebraicGeometry.HasRingHomProperty.resLE_iff`: for affine opens `V ⊆ f ⁻¹ᵁ U`, a property
   attached to a ring-hom property `Q` holds for `f.resLE U V` iff `Q` holds for `f.appLE U V`.
 * `CategoryTheory.CommSq.appLE_app_topIso_hom`: in a commutative square over the inclusion of an
@@ -383,6 +388,18 @@ theorem Scheme.Hom.morphismRestrictArrowIso_hom_right_comp {U V : Scheme.{u}}
     (h : i ≫ f = g ≫ j) (he : f ⁻¹ᵁ j.opensRange = i.opensRange) :
     (f.morphismRestrictArrowIso g h he).hom.right ≫ j = j.opensRange.ι := by
   simp [morphismRestrictArrowIso, Arrow.isoMk']
+
+/-- Over a quasi-compact open `V` of `Y`, for instance an affine one, the preimage `f⁻¹ V` is
+quasi-compact when `f` is. -/
+theorem Scheme.Hom.compactSpace_preimage_of_isCompact [QuasiCompact f] {V : Y.Opens}
+    (hV : IsCompact (V : Set Y)) : CompactSpace (f ⁻¹ᵁ V) :=
+  isCompact_iff_compactSpace.1 (f.isCompact_preimage hV)
+
+/-- Over an open `V` of `Y` that is a separated scheme, for instance an affine one, the preimage
+`f⁻¹ V` is a separated scheme when `f` is separated. -/
+instance Scheme.Hom.isSeparated_preimage [IsSeparated f] (V : Y.Opens) [V.toScheme.IsSeparated] :
+    (f ⁻¹ᵁ V).toScheme.IsSeparated :=
+  ⟨by rw [← Limits.terminal.comp_from (f ∣_ V)]; infer_instance⟩
 
 end AlgebraicGeometry
 

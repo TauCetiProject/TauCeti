@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
+import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 
 /-!
@@ -101,7 +102,6 @@ private lemma isFiniteLocallyFree_higherDirectImage_of_forall_isAffineOpen (n : 
   have : IsNoetherianRing Γ(S, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have : IsAffine U := hU
   have := f.compactSpace_preimage_of_isCompact hU.isCompact
-  have := f.isSeparated_preimage U
   exact ⟨U, hsU, isFiniteLocallyFree_restrict_higherDirectImage_of_isAffineOpen_of_projective f M hU
     n (finite_cohomology_restrict_of_isAffineOpen f hU M n) (h U hU)⟩
 
@@ -205,7 +205,6 @@ theorem isZero_higherDirectImage_of_forall_subsingleton_cohomology_fiber (n : �
   have : IsNoetherianRing Γ(S, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have : IsAffine U := hU
   have := f.compactSpace_preimage_of_isCompact hU.isCompact
-  have := f.isSeparated_preimage U
   have : Subsingleton (Cohomology N n) :=
     subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber _
     (flat_stalk_restrict_of_isAffineOpen f hU M hM)

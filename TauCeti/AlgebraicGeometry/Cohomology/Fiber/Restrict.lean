@@ -38,10 +38,6 @@ cohomology over a ring, so that statements over a general base reduce to those o
 * If `f` is proper, `S` is locally Noetherian and `M` is coherent, the cohomology of the
   restriction is finitely generated over `Γ(S, U)`
   (`AlgebraicGeometry.Scheme.Hom.finite_cohomology_restrict_of_isAffineOpen`).
-* The preimage `f⁻¹ U` is quasi-compact when `f` is
-  (`AlgebraicGeometry.Scheme.Hom.compactSpace_preimage_of_isCompact`) and separated when `f` is
-  (`AlgebraicGeometry.Scheme.Hom.isSeparated_preimage`), as the theorems over a ring require of
-  the total space.
 -/
 
 public section
@@ -215,18 +211,6 @@ theorem subsingleton_cohomology_fiber_iff_cohomology_restrict_of_isAffineOpen (n
   exact Scheme.Modules.subsingleton_cohomology_fiber_iff_cohomology_pullback _ p n
 
 end QuasiCompact
-
-/-- Over a quasi-compact open `V` of `S`, for instance an affine one, the preimage `f⁻¹ V` is
-quasi-compact when `f` is. -/
-theorem compactSpace_preimage_of_isCompact [QuasiCompact f] {V : S.Opens}
-    (hV : IsCompact (V : Set S)) : CompactSpace (f ⁻¹ᵁ V) :=
-  isCompact_iff_compactSpace.1 (f.isCompact_preimage hV)
-
-/-- Over an open `V` of `S` that is a separated scheme, for instance an affine one, the preimage
-`f⁻¹ V` is a separated scheme when `f` is separated. -/
-theorem isSeparated_preimage [IsSeparated f] (V : S.Opens) [V.toScheme.IsSeparated] :
-    (f ⁻¹ᵁ V).toScheme.IsSeparated :=
-  ⟨by rw [← terminal.comp_from (f ∣_ V)]; infer_instance⟩
 
 include hU in
 /-- Over an affine open `U` of a locally Noetherian scheme `S`, the cohomology of the restriction
