@@ -51,48 +51,21 @@ abbrev dualRegular : (ModCat.{v} C)ᵒᵖ ⥤ ModCat.{v} Cᵒᵖ :=
 
 variable {C}
 
--- The left slice of the regular bimodule, typed as a value of `leftSlices` so that it composes
--- with the maps `(leftSlices _).map g` produced by `Bimod.homLeftObjObjEquiv_obj_map`.
-private def regularSliceIso (X : C) :
-    (Bimod.leftSlices (regularBimod C)).obj (op (op X)) ≅ (yoneda C).obj X :=
-  linearRegularBimodSliceLeftIso ℤ C X
-
-omit [EssentiallySmall.{v} C] in
-private theorem regularSliceIso_hom_hom_app (X : C) (Z : Cᵒᵖ) :
-    (regularSliceIso X).hom.hom.app Z = 𝟙 (AddCommGrpCat.of (Z.unop ⟶ X)) :=
-  linearRegularBimodSliceLeftIso_hom_hom_app ℤ C X Z
-
-omit [EssentiallySmall.{v} C] in
-private theorem leftSlices_map_comp_regularSliceIso_hom {X Y : C} (g : X ⟶ Y) :
-    (Bimod.leftSlices (regularBimod C)).map g.op.op ≫ (regularSliceIso Y).hom =
-      (regularSliceIso X).hom ≫ (yoneda C).map g := by
-  ext Z h
-  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-    regularSliceIso_hom_hom_app, Bimod.leftSlices_map_hom_app_eq_sliceRight_obj_map]
-  -- Both sides compose with identities of `AddCommGrpCat`, and `Hom(-, Y)` acts by
-  -- postcomposition; what remains is the right regular action `h ↦ h ≫ g`.
-  exact linearRegularBimod_sliceRight_obj_map_apply ℤ C Z.unop g.op.op h
-
 /-- The value of the regular dual of `F` at `X` is the group of maps from `F` to the
 representable `Hom(-, X)`. -/
 def dualRegularObjObjEquiv (F : (ModCat.{v} C)ᵒᵖ) (X : C) :
     ((dualRegular C).obj F).obj.obj (op (op X)) ≃+ (F.unop ⟶ (yoneda C).obj X) :=
   (Bimod.homLeftObjObjEquiv (regularBimod C) F (op (op X))).trans
-    -- Postcomposition with `regularSliceIso X`; its source is the left slice only up to
-    -- unfolding `leftSlices`, so the laws are written as terms instead of by `simp`.
-    { toFun x := x ≫ (regularSliceIso X).hom
-      invFun y := y ≫ (regularSliceIso X).inv
-      left_inv x := (Category.assoc _ _ _).trans
-        ((congrArg (x ≫ ·) (regularSliceIso X).hom_inv_id).trans (Category.comp_id x))
-      right_inv y := (Category.assoc _ _ _).trans
-        ((congrArg (y ≫ ·) (regularSliceIso X).inv_hom_id).trans (Category.comp_id y))
-      map_add' x y := Preadditive.add_comp _ _ _ x y _ }
+    (Linear.homCongr ℤ (Iso.refl _) ((regularBimodLeftSlicesIso C).app (op (op X)))).toAddEquiv
 
 private theorem dualRegularObjObjEquiv_apply (F : (ModCat.{v} C)ᵒᵖ) (X : C)
     (x : ((dualRegular C).obj F).obj.obj (op (op X))) :
     dualRegularObjObjEquiv F X x =
-      Bimod.homLeftObjObjEquiv (regularBimod C) F (op (op X)) x ≫ (regularSliceIso X).hom :=
-  (rfl)
+      Bimod.homLeftObjObjEquiv (regularBimod C) F (op (op X)) x ≫
+        ((regularBimodLeftSlicesIso C).app (op (op X))).hom :=
+  -- `Linear.homCongr_apply` first precomposes with the inverse of `Iso.refl _`, an identity.
+  congrArg (· ≫ ((regularBimodLeftSlicesIso C).app (op (op X))).hom)
+    (Category.id_comp (Bimod.homLeftObjObjEquiv (regularBimod C) F (op (op X)) x))
 
 /-- The right module action on the regular dual postcomposes with Yoneda. -/
 @[simp]
@@ -105,7 +78,7 @@ theorem dualRegularObjObjEquiv_obj_map (F : (ModCat.{v} C)ᵒᵖ) {X Y : C} (g :
   -- The source of `(leftSlices _).map g.op.op` is the left slice only up to unfolding
   -- `leftSlices`, so `Category.assoc` is applied as a term rather than by rewriting.
   exact (Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) (leftSlices_map_comp_regularSliceIso_hom g)).trans
+    ((congrArg (_ ≫ ·) ((regularBimodLeftSlicesIso C).hom.naturality g.op.op)).trans
       (Category.assoc _ _ _).symm)
 
 /-- The regular dual of a morphism of modules acts by precomposition. -/
