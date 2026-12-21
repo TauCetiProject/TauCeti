@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Topology.Homology
 public import TauCeti.RepresentationTheory.Continuous.TopRep.HomologicalComplex
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeZero
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Comparison
 
 /-!

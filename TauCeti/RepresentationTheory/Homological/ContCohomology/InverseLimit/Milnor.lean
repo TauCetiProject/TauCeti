@@ -93,9 +93,11 @@ after forgetting topologies. -/
 def cochainLimitIso :
     ((forget₂ (TopModuleCat R) (ModuleCat R)).mapHomologicalComplex (.up ℕ)).obj
         (homogeneousCochains (limit X)) ≅ (cochainTower X).limComplex :=
+  -- The module universes are pinned: the preservation instance is universe polymorphic, and
+  -- leaving them to unification fails to solve `max v ?w = v` before the limit is checked.
   IsLimit.conePointUniqueUpToIso
     (isLimitOfPreserves (homogeneousCochainsFunctor R G ⋙
-      (forget₂ (TopModuleCat R) (ModuleCat R)).mapHomologicalComplex (.up ℕ))
+      (forget₂ (TopModuleCat.{v} R) (ModuleCat.{v} R)).mapHomologicalComplex (.up ℕ))
       (limit.isLimit X)) (cochainTower X).isLimitLimComplexCone
 
 /-- The cochain comparison intertwines every coefficient projection. -/

@@ -389,11 +389,9 @@ theorem coeffMap_comp_res {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
     (continuousCohomologyFunctor R G n).map f ≫ res S Y n =
       res S X n ≫
         (continuousCohomologyFunctor R S n).map ((TopRep.resFunctor S.subtype).map f) := by
-  rw [continuousCohomologyFunctor_map, continuousCohomologyFunctor_map]
-  exact (_root_.ContinuousCohomology.resMap_comp (X := X) (ContinuousMonoidHom.id G)
-        (ContinuousMonoidHom.subgroupSubtype S) f (𝟙 _) n).symm.trans
-    (_root_.ContinuousCohomology.resMap_comp (X := X) (ContinuousMonoidHom.subgroupSubtype S)
-      (ContinuousMonoidHom.id S) (𝟙 _) ((TopRep.resFunctor S.subtype).map f) n)
+  have h := (resNatTrans R (ContinuousMonoidHom.subgroupSubtype S) n).naturality f
+  rw [resNatTrans_app_eq_resMap, resNatTrans_app_eq_resMap] at h
+  exact h
 
 /-- Restricting to `S` and then to a subgroup `T` of `S` is restriction along the composite
 inclusion. -/
@@ -463,13 +461,10 @@ theorem coeffMap_comp_resLE (h : H ≤ S) {X Y : TopRep R G} (f : X ⟶ Y)
       resLE h X n ≫
         (continuousCohomologyFunctor R H n).map
           ((TopRep.resFunctor (H.subtype : H →* G)).map f) := by
-  rw [continuousCohomologyFunctor_map, continuousCohomologyFunctor_map]
-  exact (_root_.ContinuousCohomology.resMap_comp (X := TopRep.res (S.subtype : S →* G) X)
-        (ContinuousMonoidHom.id S) (ContinuousMonoidHom.subgroupInclusion h)
-        ((TopRep.resFunctor (S.subtype : S →* G)).map f) (𝟙 _) n).symm.trans
-    (_root_.ContinuousCohomology.resMap_comp (X := TopRep.res (S.subtype : S →* G) X)
-      (ContinuousMonoidHom.subgroupInclusion h) (ContinuousMonoidHom.id H) (𝟙 _)
-      ((TopRep.resFunctor (H.subtype : H →* G)).map f) n)
+  have h' := (resNatTrans R (ContinuousMonoidHom.subgroupInclusion h) n).naturality
+    ((TopRep.resFunctor (S.subtype : S →* G)).map f)
+  rw [resNatTrans_app_eq_resMap, resNatTrans_app_eq_resMap] at h'
+  exact h'
 
 /-- Restricting to `S` and then to a subgroup `H ≤ S` is restriction to `H`. -/
 @[reassoc (attr := simp)]
@@ -539,24 +534,11 @@ theorem coeffMap_comp_infl {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
       -- Ascribed: otherwise an open `max v ?w` universe sends `=` into a slow coercion search.
       -- (This follows the ascription idiom of #8346.)
       (infl N X n ≫ (continuousCohomologyFunctor R G n).map f :) := by
-  rw [continuousCohomologyFunctor_map, continuousCohomologyFunctor_map]
-  -- Ascribed so the chain elaborates before it is unified with the goal; otherwise the goal is
-  -- propagated into both `Eq.trans` and checked repeatedly (0.15 s).
-  refine ((_root_.ContinuousCohomology.resMap_comp (X := TopRep.quotientToInvariants X N)
-      (Y := TopRep.quotientToInvariants Y N) (Z := Y) (ContinuousMonoidHom.id (G ⧸ N))
-      (QuotientTopGroup.mk N) (TopRep.quotientToInvariantsMap f N)
-      (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Y N))
-      (QuotientTopGroup.coe_mk N)) ≫ TopRep.quotientToInvariantsι Y N)
-        n).symm.trans (Eq.trans ?_
-    (_root_.ContinuousCohomology.resMap_comp (X := TopRep.quotientToInvariants X N) (Y := X)
-      (Z := Y)
-      (QuotientTopGroup.mk N) (ContinuousMonoidHom.id G)
-      (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-      (QuotientTopGroup.coe_mk N)) ≫ TopRep.quotientToInvariantsι X N) f n)) :)
-  -- Ascribed for the same reason (0.03 s).
-  apply map_congr rfl ?_ n
-  apply heq_of_eq
-  -- Make the restriction functor and its equality transports explicit after map_congr.
+  -- Inflation is a compatible-pair map, so this is the naturality of such maps for the
+  -- coefficient square below.
+  refine (map_comp_coeffMap (QuotientTopGroup.mk N) _ _ (TopRep.quotientToInvariantsMap f N) f
+    ?_ n).symm
+  -- Make the restriction functor and its equality transports explicit in the square.
   -- This aligns the source and target objects with eqToHom_naturality_assoc; rewriting the
   -- original coerced map expression does not expose that naturality pattern.
   change (TopRep.resFunctor (QuotientTopGroup.mk N : G →* G ⧸ N)).map

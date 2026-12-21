@@ -158,27 +158,13 @@ theorem shapiroMap_eq_res_comp_coeffMap (n : ℕ) :
         (continuousCohomologyFunctor _ _ n).map
           (ofDiscreteModuleMap (DiscreteCoind.eval G U A).toIntLinearMap
           fun u f => DiscreteCoind.eval_smul u f) := by
-  refine Eq.trans ?_ (congrArg (res U _ n ≫ ·) (continuousCohomologyFunctor_map _ n).symm)
-  rw [res_def]
-  -- The composite of the two compatible pairs is the pair of the inclusion and the counit: both
-  -- act on a coinduced function by evaluation at `1`.
-  refine (map_congr rfl (heq_of_eq (ofDiscreteModulePair_eq_of_hom_apply _ _ _ _
-    fun f => ?_)) n).trans
-    (_root_.ContinuousCohomology.resMap_comp (X := ofDiscreteModule ℤ G (DiscreteCoind G U A))
-      (ContinuousMonoidHom.subgroupSubtype U) (ContinuousMonoidHom.id U) (𝟙 _)
-      (ofDiscreteModuleMap (DiscreteCoind.eval G U A).toIntLinearMap
-        fun u f => DiscreteCoind.eval_smul u f) n)
-  -- Not `rfl`: unfolding the composite through `TopRep.resFunctor` exhausts the heartbeat
-  -- budget, and `simp` does not rewrite the composite either, its middle object being
-  -- `TopRep.res U.subtype (ofDiscreteModule ℤ G _)` on one side and `ofDiscreteModule ℤ U _` on
-  -- the other. The two evaluation lemmas need their morphisms spelled out for the same reason.
-  exact (TopRep.comp_apply ((TopRep.resFunctor (ContinuousMonoidHom.id U : U →* U)).map
-    (𝟙 (TopRep.res (ContinuousMonoidHom.subgroupSubtype U : U →* G)
-      (ofDiscreteModule ℤ G (DiscreteCoind G U A)))))
-    (ofDiscreteModuleMap (DiscreteCoind.eval G U A).toIntLinearMap
-      fun u f => DiscreteCoind.eval_smul u f) f).trans
-    (ofDiscreteModuleMap_hom_apply (G := U) (DiscreteCoind.eval G U A).toIntLinearMap
-      (fun u f => DiscreteCoind.eval_smul u f) f)
+  rw [shapiroMap_def, _root_.ContinuousCohomology.resMap_eq_comp,
+    _root_.ContinuousCohomology.resNatTrans_app_eq_resMap, res_def]
+  -- The counit is the compatible pair of the inclusion and evaluation at `1`.
+  exact congrArg (_ ≫ (continuousCohomologyFunctor _ _ n).map ·)
+    (ofDiscreteModulePair_eq_of_hom_apply (ContinuousMonoidHom.subgroupSubtype U : U →* G) _ _ _
+      fun f => ofDiscreteModuleMap_hom_apply (G := U) (DiscreteCoind.eval G U A).toIntLinearMap
+        (fun u f => DiscreteCoind.eval_smul u f) f)
 
 /-- **The Shapiro map is natural in the coefficient module**: for a `U`-equivariant homomorphism
 `f : A → B` of discrete `U`-modules, the coefficient map of its coinduction
