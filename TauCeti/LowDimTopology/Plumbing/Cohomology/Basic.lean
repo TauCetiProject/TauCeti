@@ -347,16 +347,6 @@ theorem latticeCochainComplexXEquiv_d {w : PlumbingCube V → ℤ} (hw : IsFaceM
       latticeCoboundary R w (latticeCochainComplexXEquiv hw q φ) :=
   gradedCochainComplexXEquiv_d q φ
 
-/-- The differential of the lattice cochain complex on a cochain `φ` of dimension `q` is `δ_w φ`. -/
-theorem latticeCochainComplexXEquiv_d_symm_apply {w : PlumbingCube V → ℤ} (hw : IsFaceMonotone w)
-    (q : ℤ) (φ : latticeCochains (V := V) R q) :
-    (latticeCochainComplexXEquiv hw (q + 1)
-        (((latticeCochainComplex R hw).d q (q + 1)).hom
-          ((latticeCochainComplexXEquiv hw q).symm φ)) :
-        PlumbingCube V → TowerPlus R) =
-      latticeCoboundary R w φ := by
-  rw [latticeCochainComplexXEquiv_d, LinearEquiv.apply_symm_apply]
-
 /-- The term of degree `q` of the lattice cochain complex vanishes when no cube has dimension
 `q`. -/
 theorem subsingleton_latticeCochainComplex_X {w : PlumbingCube V → ℤ} (hw : IsFaceMonotone w)
@@ -447,11 +437,7 @@ private noncomputable def latticeKerToZeroCocycles {w : PlumbingCube V → ℤ}
     LinearMap.ker ((latticeCochainComplex R hw).d 0 1).hom →ₗ[R[X]] latticeZeroCocycles R w where
   toFun z := ⟨(latticeCochainComplexXEquiv hw 0 z.val : PlumbingCube V → TowerPlus R),
     (latticeCochainComplexXEquiv hw 0 z.val).property, by
-    rw [SetLike.mem_coe, LinearMap.mem_ker, ← latticeCochainComplexXEquiv_d]
-    have hz : ((latticeCochainComplex R hw).d 0 (0 + 1)).hom z.val = 0 := by
-      rw [zero_add]
-      exact z.property
-    rw [hz, map_zero, Submodule.coe_zero]⟩
+    exact (gradedCochainComplex_d_eq_zero_iff (zero_add 1) z.val).1 z.property⟩
   map_add' _ _ := Subtype.ext (by simp)
   map_smul' _ _ := Subtype.ext (by simp)
 
@@ -472,11 +458,10 @@ noncomputable def latticeCohomologyZeroEquiv {w : PlumbingCube V → ℤ} (hw : 
     (fun φ => by
       let x : latticeCochains R 0 := ⟨(φ : PlumbingCube V → TowerPlus R), φ.property.left⟩
       refine ⟨⟨(latticeCochainComplexXEquiv hw 0).symm x, ?_⟩, Subtype.ext ?_⟩
-      · -- The equivalence in degree `0 + 1` applies to the target of `d 0 1`: the integer
-        -- `0 + 1` reduces to `1` by evaluation.
-        refine LinearMap.mem_ker.2 ((latticeCochainComplexXEquiv hw (0 + 1)).injective ?_)
-        rw [map_zero]
-        exact Subtype.ext ((latticeCochainComplexXEquiv_d_symm_apply hw 0 x).trans φ.property.2)
+      · refine LinearMap.mem_ker.2 ((gradedCochainComplex_d_eq_zero_iff (zero_add 1) _).2 ?_)
+        exact (congrArg (latticeCoboundary R w) (congrArg Subtype.val
+          ((latticeCochainComplexXEquiv hw 0).apply_symm_apply x))).trans
+          (LinearMap.mem_ker.1 φ.property.2)
       · rw [coe_latticeKerToZeroCocycles, LinearEquiv.apply_symm_apply])
     (fun z => by
       have := subsingleton_latticeCochainComplex_X (R := R) hw (q := -1) fun C => by omega

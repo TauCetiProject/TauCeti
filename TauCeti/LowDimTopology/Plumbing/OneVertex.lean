@@ -482,10 +482,8 @@ covector `k` with `|k₀| ≤ p`, where `k₀ = k 0`, is nonnegative:
 theorem characteristicWeight_oneVertexPlumbing_nonneg {p : ℤ}
     (k : (oneVertexPlumbing (-p)).characteristicVectors) (hk : |k.val 0| ≤ p) (x : Fin 1 → ℤ) :
     0 ≤ (oneVertexPlumbing (-p)).characteristicWeight k x := by
-  have h2 := (oneVertexPlumbing (-p)).two_mul_characteristicWeight k x
-  rw [PlumbingGraph.characteristicWeightNumerator_def, PlumbingGraph.intersectionForm_apply,
-    oneVertexPlumbing_intersectionMatrix] at h2
-  simp only [Fin.sum_univ_one, Matrix.of_apply, Matrix.cons_val_fin_one] at h2
+  rw [show x = fun _ => x 0 from funext fun i => by rw [Subsingleton.elim i 0]]
+  have h2 := two_mul_characteristicWeight_oneVertexPlumbing k (x 0)
   -- `k₀ x₀ ≤ p |x₀| ≤ p x₀²`, since `|k₀| ≤ p` and `|x₀| ≤ x₀²` for an integer `x₀`.
   have hkx : k.val 0 * x 0 ≤ p * |x 0| := by
     calc k.val 0 * x 0 ≤ |k.val 0 * x 0| := le_abs_self _

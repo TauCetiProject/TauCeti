@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
+import Mathlib.Algebra.Polynomial.Div
 
 /-!
 # Iterated division by `X`
@@ -204,8 +205,7 @@ theorem iterate_divX_sub [Ring R] (m : ℕ) (p q : R[X]) :
 theorem mk_span_X_C_coeff_zero [CommRing R] (p : R[X]) :
     Ideal.Quotient.mk (Ideal.span {(X : R[X])}) (C (p.coeff 0)) =
       Ideal.Quotient.mk (Ideal.span {(X : R[X])}) p :=
-  (Ideal.Quotient.eq.2 <|
-    Ideal.mem_span_singleton'.2 ⟨divX p, eq_sub_of_add_eq (divX_mul_X_add p)⟩).symm
+  (Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 X_dvd_sub_C)).symm
 
 /-- Multiplying `divX (p ^ a)` by `X` gives `p ^ a - p(0) ^ a`. -/
 theorem X_mul_divX_pow [Ring R] (p : R[X]) (a : ℕ) :

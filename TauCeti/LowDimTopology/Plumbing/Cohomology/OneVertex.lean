@@ -32,13 +32,14 @@ particular for every one-vertex plumbing graph of any framing and genus
 
 **Genus zero.** Take the vertex of framing `-p` with a characteristic covector `k` such that
 `|k(E)| ≤ p`. The characteristic weight `χ(n E) = (p n² - k(E) n) / 2` is nonnegative, vanishes at
-`0`, and does not decrease along the edge `[n, n + 1]` for `n ≥ 0` nor along `[n - 1, n]` for
-`n ≤ 0`. In genus zero the edge weighs the larger weight of its ends, so along every edge the end
-further from `0` carries no power of `U` in the coboundary and the value of a cocycle there is a
-multiple of its value at the end nearer to `0`. So a cocycle is determined by its value at `[0]`,
-and `H⁰`, the module of cocycles (`TauCeti.PlumbingGraph.genusLatticeCohomologyZeroEquiv`), is
-`T⁺` (`TauCeti.genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv`), the class of a cocycle going
-to its value `φ[0]`. The inverse is Némethi's augmentation `T⁺ → H⁰`
+`0`, and does not decrease away from `0`: from `[n]` to `[n + 1]` for `n ≥ 0` and from `[n]` to
+`[n - 1]` for `n ≤ 0`. In genus zero the edge weighs the larger weight of its ends, so along every
+edge the end further from `0` carries no power of `U` in the coboundary and the value of a cocycle
+there is a multiple of its value at the end nearer to `0`. So a cocycle is determined by its value
+at `[0]`, and `H⁰`, the module of cocycles
+(`TauCeti.PlumbingGraph.genusLatticeCohomologyZeroEquiv`), is `T⁺`
+(`TauCeti.genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv`), the class of a cocycle going to
+its value `φ[0]`. The inverse is Némethi's augmentation `T⁺ → H⁰`
 (`TauCeti.PlumbingCube.latticeCochainAugmentation` for the minimal weight `0`), so the reduced
 cohomology `H⁰_red` vanishes. For the `(-1)`-vertex this is the check of Némethi's genus-zero
 `(-1)`-vertex with the canonical covector `k(E) = -1`, whose weight `χ(n E) = n (n + 1) / 2` has the
@@ -221,8 +222,9 @@ theorem isZero_latticeCohomology_of_unique {w : PlumbingCube V → ℤ} (hw : Is
     -- reduces to `1` by evaluation.
     refine ⟨(latticeCochainComplexXEquiv hw 0).symm φ,
       (latticeCochainComplexXEquiv hw (0 + 1)).injective (Subtype.ext ?_)⟩
-    exact (latticeCochainComplexXEquiv_d_symm_apply hw 0 φ).trans
-      (latticeCoboundary_primitive w (latticeCochainComplexXEquiv hw 1 y).property)
+    refine (latticeCochainComplexXEquiv_d hw 0 _).trans ?_
+    rw [LinearEquiv.apply_symm_apply]
+    exact latticeCoboundary_primitive w (latticeCochainComplexXEquiv hw 1 y).property
   · have := hsub q hq hq1
     refine (HomologicalComplex.exactAt_iff_range_eq_ker _ (i := q - 1) (k := q + 1) (by simp)
       (by simp)).2 ?_
@@ -394,10 +396,10 @@ variable (k) in
 with `|k(E)| ≤ p`, is the tower `T⁺`. The weight `χ(n E) = (p n² - k(E) n) / 2` is nonnegative,
 vanishes at `0` and does not decrease away from `0`, so a cocycle is determined by its value at
 `[0]`, and its class goes to that value
-(`TauCeti.genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv_apply`). This covers both
-characteristic covectors `k(E) = ±1` of the `(-1)`-vertex: the canonical one `k(E) = -1`, with
-`χ(n E) = n (n + 1) / 2` and minima `[-1]` and `[0]`, and its conjugate `k(E) = 1`, with
-`χ(n E) = n (n - 1) / 2` and minima `[0]` and `[1]`. -/
+(`TauCeti.genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv_apply`). This covers the two
+characteristic covectors of the `(-1)`-vertex with `|k(E)| ≤ 1`, `k(E) = ±1`: the canonical one
+`k(E) = -1`, with `χ(n E) = n (n + 1) / 2` and minima `[-1]` and `[0]`, and its conjugate
+`k(E) = 1`, with `χ(n E) = n (n - 1) / 2` and minima `[0]` and `[1]`. -/
 noncomputable def genusLatticeCohomologyOneVertexPlumbingGenusZeroEquiv (hk : |k.val 0| ≤ p) :
     (oneVertexPlumbing (-p)).genusLatticeCohomology k 0 R 0 ≃ₗ[R[X]] TowerPlus R :=
   (oneVertexPlumbing (-p)).genusLatticeCohomologyZeroEquiv k 0 R ≪≫ₗ
