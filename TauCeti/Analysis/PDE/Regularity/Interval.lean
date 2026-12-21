@@ -56,7 +56,8 @@ is a primitive of `-F` plus an affine function, which is in general no better th
 * `TauCeti.PDE.ae_abs_gradient_le_of_forall_integral_eq`: the explicit pointwise bound for `u'`.
 * `TauCeti.PDE.abs_intervalRepresentativeL_sub_le_of_forall_integral_eq`: the explicit bound for
   the increments of `ū`.
-* `TauCeti.PDE.abs_intervalRepresentativeL_sub_le_of_forall_integral_eq_drift`: the same bound for
+* `TauCeti.PDE.ae_abs_gradient_le_of_forall_integral_eq_drift` and
+  `TauCeti.PDE.abs_intervalRepresentativeL_sub_le_of_forall_integral_eq_drift`: the same bounds for
   the equation `-(a u')' + b u' = f + F'` with a bounded drift `|b| ≤ β`. The flux `a u' + F`
   satisfies a linear integral inequality, and Grönwall's inequality bounds it by its least value
   on `[x₀, x₁]` times `exp (β (x₁ - x₀) / λ)`, plus the data; the least value is controlled by
@@ -277,89 +278,6 @@ theorem mul_setIntegral_inv_eq (hx : x₀ < x₁) {lam : ℝ} (hlam : 0 < lam)
       hx.le, integral_congr_ae hgrad, integral_sub h1 h2, integral_const_mul]
   ring
 
-/-- The constant `k` of the first integral `a u' + F = k - Φ`, where `|Φ| ≤ N` on `(x₀, x₁)`, is
-bounded by `M / (x₁ - x₀) * (|ū x₁ - ū x₀| + ((x₁ - x₀) N + ‖F‖₁) / λ)`, since `∫ a⁻¹` is at least
-`(x₁ - x₀) / M`. -/
-private theorem abs_le_of_ae_mul_gradient_add_eq (hx : x₀ < x₁) {lam M : ℝ} (hlam : 0 < lam)
-    (ha : AEStronglyMeasurable a (volume.restrict (Ioo x₀ x₁)))
-    (haM : ∀ᵐ t ∂volume.restrict (Ioo x₀ x₁), lam ≤ a t ∧ a t ≤ M)
-    (hF : IntegrableOn F (Ioo x₀ x₁)) {Φ : ℝ → ℝ} {N : ℝ} (hΦi : IntegrableOn Φ (Ioo x₀ x₁))
-    (hΦ : ∀ t ∈ Ioo x₀ x₁, |Φ t| ≤ N) {k : ℝ}
-    (hk : ∀ᵐ t ∂volume.restrict (Ioo x₀ x₁), a t * W1p.gradient u t + F t = k - Φ t) :
-    |k| ≤ M / (x₁ - x₀) * (|(W1p.intervalTraceL hx u).2 - (W1p.intervalTraceL hx u).1| +
-      ((x₁ - x₀) * N + ∫ t in Ioo x₀ x₁, |F t|) / lam) := by
-  have : IsFiniteMeasure (volume.restrict (Ioo x₀ x₁)) := Real.isFiniteMeasure_restrict_Ioo x₀ x₁
-  have hI0 : volume (Ioo x₀ x₁) ≠ 0 := by simp [hx]
-  have : (ae (volume.restrict (Ioo x₀ x₁))).NeBot := ae_restrict_neBot.2 hI0
-  have hM : 0 < M := hlam.trans_le (le_of_eventually_le_and_le haM)
-  have hkA := mul_setIntegral_inv_eq hx hlam ha (haM.mono fun _ ht => ht.1) hF hΦi hk
-  rw [← eq_div_iff (setIntegral_inv_pos hI0 measure_Ioo_lt_top.ne hlam ha
-    (haM.mono fun _ ht => ht.1)).ne'] at hkA
-  -- `∫ |Φ + F| ≤ (x₁ - x₀) N + ‖F‖₁`.
-  have hR : ∫ t in Ioo x₀ x₁, |Φ t + F t| ≤ (x₁ - x₀) * N + ∫ t in Ioo x₀ x₁, |F t| := by
-    calc ∫ t in Ioo x₀ x₁, |Φ t + F t| ≤ ∫ t in Ioo x₀ x₁, (N + |F t|) :=
-          setIntegral_mono_on (hΦi.add hF).abs ((integrable_const N).add hF.abs) measurableSet_Ioo
-            fun t ht => (abs_add_le _ _).trans (add_le_add_left (hΦ t ht) _)
-      _ = _ := by
-          rw [integral_add (integrable_const _) hF.abs, setIntegral_const,
-            Real.volume_real_Ioo_of_le hx.le, smul_eq_mul]
-  rw [hkA]
-  refine (abs_add_setIntegral_inv_mul_div_le hx hlam ha haM (G := fun t => Φ t + F t)
-    (hΦi.add hF) _).trans ?_
-  rw [inv_mul_eq_div]
-  have : 0 ≤ M / (x₁ - x₀) := (div_pos hM (sub_pos.2 hx)).le
-  gcongr
-
-/-- **The derivative of a solution is bounded by the data.** Let `λ ≤ a ≤ M` almost everywhere on
-`(x₀, x₁)`, with `λ > 0`, let `f` and `F` be integrable there, and let `u ∈ W^{1,p}(x₀, x₁)` solve
-`-(a u')' = f + F'` in the sense of distributions. Then, almost everywhere,
-`|u'(t)| ≤ K + |F t| / λ` with
-
-`K = (M / (x₁ - x₀) * (|u(x₁) - u(x₀)| + ((x₁ - x₀) ‖f‖₁ + ‖F‖₁) / λ) + ‖f‖₁) / λ`,
-
-where `u(x₀)` and `u(x₁)` are the endpoint values of the continuous representative and the `L¹`
-norms are over `(x₀, x₁)`. -/
-theorem ae_abs_gradient_le_of_forall_integral_eq (hx : x₀ < x₁) {lam M : ℝ} (hlam : 0 < lam)
-    (ha : AEStronglyMeasurable a (volume.restrict (Ioo x₀ x₁)))
-    (haM : ∀ᵐ t ∂volume.restrict (Ioo x₀ x₁), lam ≤ a t ∧ a t ≤ M)
-    (hf : IntegrableOn f (Ioo x₀ x₁)) (hF : IntegrableOn F (Ioo x₀ x₁))
-    (hu : ∀ φ : 𝓓(⟨Ioo x₀ x₁, isOpen_Ioo⟩, ℝ),
-      ∫ t in Ioo x₀ x₁, a t * W1p.gradient u t * deriv φ t =
-        (∫ t in Ioo x₀ x₁, f t * φ t) - ∫ t in Ioo x₀ x₁, F t * deriv φ t) :
-    ∀ᵐ t ∂volume.restrict (Ioo x₀ x₁), |W1p.gradient u t| ≤
-      (M / (x₁ - x₀) * (|(W1p.intervalTraceL hx u).2 - (W1p.intervalTraceL hx u).1| +
-          ((x₁ - x₀) * (∫ s in Ioo x₀ x₁, |f s|) + ∫ s in Ioo x₀ x₁, |F s|) / lam) +
-        ∫ s in Ioo x₀ x₁, |f s|) / lam + |F t| / lam := by
-  have : IsFiniteMeasure (volume.restrict (Ioo x₀ x₁)) := Real.isFiniteMeasure_restrict_Ioo x₀ x₁
-  obtain ⟨k, hk⟩ := exists_ae_mul_gradient_add_eq_sub_intervalIntegral ha
-    (haM.mono fun t ht => abs_le.2 ⟨by linarith [ht.1], ht.2⟩) hf hF hu
-  -- The primitive `Φ` of `f` from `x₀` is bounded by `‖f‖₁` on `(x₀, x₁)`, hence integrable there.
-  have hΦ : ∀ t ∈ Ioo x₀ x₁, |∫ s in x₀..t, f s| ≤ ∫ s in Ioo x₀ x₁, |f s| := fun t ht => by
-    refine (intervalIntegral.abs_integral_le_integral_abs ht.1.le).trans ?_
-    rw [intervalIntegral.integral_of_le ht.1.le]
-    exact setIntegral_mono_set hf.abs (ae_of_all _ fun _ => abs_nonneg _)
-      (Ioc_subset_Ioo_right ht.2).eventuallySubset
-  have hΦi : IntegrableOn (fun t => ∫ s in x₀..t, f s) (Ioo x₀ x₁) :=
-    TauCeti.intervalIntegral.integrableOn_primitive_of_integrableOn_Ioo hf (left_mem_Icc.2 hx.le)
-  have hkle := abs_le_of_ae_mul_gradient_add_eq hx hlam ha haM hF hΦi hΦ hk
-  -- Solving the first integral for `u'` gives the bound.
-  filter_upwards [hk, haM, ae_restrict_mem measurableSet_Ioo] with t ht hat htI
-  have hat0 : 0 < a t := hlam.trans_le hat.1
-  have hgt : W1p.gradient u t = (k - (∫ s in x₀..t, f s) - F t) / a t := by
-    rw [eq_div_iff hat0.ne']
-    linarith
-  have hnum : |k - (∫ s in x₀..t, f s) - F t| ≤
-      M / (x₁ - x₀) * (|(W1p.intervalTraceL hx u).2 - (W1p.intervalTraceL hx u).1| +
-        ((x₁ - x₀) * (∫ s in Ioo x₀ x₁, |f s|) + ∫ s in Ioo x₀ x₁, |F s|) / lam) +
-          (∫ s in Ioo x₀ x₁, |f s|) + |F t| :=
-    calc |k - (∫ s in x₀..t, f s) - F t| ≤ |k| + |∫ s in x₀..t, f s| + |F t| := by
-          refine (abs_sub _ _).trans ?_
-          gcongr
-          exact abs_sub _ _
-      _ ≤ _ := by gcongr; exact hΦ t htI
-  rw [hgt, abs_div, abs_of_pos hat0, ← add_div]
-  exact div_le_div₀ ((abs_nonneg _).trans hnum) hnum hlam hat.1
-
 /-- The increments of the continuous representative `ū` of `u` from a pointwise bound
 `|u'| ≤ K + |F| / λ` on `(x₀, x₁)` with `F ∈ Lˢ`, `1 ≤ s ≤ ∞`: for all `y, z ∈ [x₀, x₁]`,
 `|ū z - ū y| ≤ K |z - y| + ‖F‖ₛ / λ * |z - y| ^ (1 - 1 / s)`, by Hölder's inequality for `F` on
@@ -479,6 +397,16 @@ private theorem exists_mem_Icc_abs_le_of_ae_mul_gradient_add_eq (hx : x₀ < x�
   rw [div_mul_eq_mul_div, le_div_iff₀ (sub_pos.2 hx)]
   linarith
 
+/-- Solving `c d + e = w` for `d`, where `0 < λ ≤ c`: `|d| ≤ (|w| + |e|) / λ`. This bounds the
+derivative `u'` by the flux `V = a u' + F` and `F`. -/
+private theorem abs_le_add_abs_div_of_mul_add_eq {lam c d e w : ℝ} (hlam : 0 < lam)
+    (hc : lam ≤ c) (h : c * d + e = w) : |d| ≤ (|w| + |e|) / lam := by
+  rw [le_div_iff₀ hlam]
+  calc |d| * lam ≤ |d| * c := mul_le_mul_of_nonneg_left hc (abs_nonneg _)
+    _ = |w - e| := by
+        rw [← h, add_sub_cancel_right, abs_mul, abs_of_pos (hlam.trans_le hc), mul_comm]
+    _ ≤ |w| + |e| := abs_sub _ _
+
 /-- Where `a u' + F = V` and `λ ≤ a`, `|b| ≤ β` almost everywhere on `(x₀, x₁)`, the datum
 `f - b u'` satisfies `|f - b u'| ≤ |f| + β / λ |V| + β / λ |F|` almost everywhere on
 `[x₀, x₁]`, since `|u'| = |V - F| / a ≤ (|V| + |F|) / λ`. -/
@@ -490,13 +418,7 @@ private theorem ae_abs_sub_mul_gradient_le {lam beta : ℝ} (hlam : 0 < lam) (hb
       |f s - b s * W1p.gradient u s| ≤ |f s| + beta / lam * |V s| + beta / lam * |F s| := by
   rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc]
   filter_upwards [hk, hlama, hb] with s hs has hbs
-  have hgs : |W1p.gradient u s| ≤ (|V s| + |F s|) / lam := by
-    rw [le_div_iff₀ hlam]
-    calc |W1p.gradient u s| * lam ≤ |W1p.gradient u s| * a s :=
-          mul_le_mul_of_nonneg_left has (abs_nonneg _)
-      _ = |V s - F s| := by
-          rw [← hs, add_sub_cancel_right, abs_mul, abs_of_pos (hlam.trans_le has), mul_comm]
-      _ ≤ |V s| + |F s| := abs_sub _ _
+  have hgs := abs_le_add_abs_div_of_mul_add_eq hlam has hs
   calc |f s - b s * W1p.gradient u s| ≤ |f s| + |b s| * |W1p.gradient u s| := by
         rw [← abs_mul]; exact abs_sub _ _
     _ ≤ |f s| + beta * ((|V s| + |F s|) / lam) := by gcongr
@@ -600,6 +522,104 @@ private theorem abs_le_mul_exp_of_ae_mul_gradient_add_eq {lam beta : ℝ} (hlam 
           (div_nonneg hbeta hlam.le)
     _ = _ := by ring
 
+/-- **The derivative of a solution of an equation with a drift is bounded by the data.** Let
+`λ ≤ a ≤ M` and `|b| ≤ β` almost everywhere on `(x₀, x₁)`, with `λ > 0`, let `f` and `F` be
+integrable there, and let `u ∈ W^{1,p}(x₀, x₁)` solve `-(a u')' + b u' = f + F'` in the sense of
+distributions:
+
+`∫ a u' φ' = ∫ (f - b u') φ - ∫ F φ'` for every test function `φ ∈ C_c^∞(x₀, x₁)`.
+
+Then, almost everywhere, `|u'(t)| ≤ K + |F t| / λ` with
+
+`K = exp (β (x₁ - x₀) / λ) (M / (x₁ - x₀) * (|ū x₁ - ū x₀| + ‖F‖₁ / λ) + ‖f‖₁ + β ‖F‖₁ / λ) / λ`,
+
+where `ū x₀` and `ū x₁` are the endpoint values of the continuous representative and the `L¹`
+norms are over `(x₀, x₁)`. No smallness of `β (x₁ - x₀) / λ` is needed: the drift only enters
+through the factor `exp (β (x₁ - x₀) / λ)` of Grönwall's inequality for the flux `a u' + F`. -/
+theorem ae_abs_gradient_le_of_forall_integral_eq_drift (hx : x₀ < x₁)
+    {lam M beta : ℝ} (hlam : 0 < lam) (ha : AEStronglyMeasurable a (volume.restrict (Ioo x₀ x₁)))
+    (haM : ∀ᵐ t ∂volume.restrict (Ioo x₀ x₁), lam ≤ a t ∧ a t ≤ M) {b : ℝ → ℝ}
+    (hb : AEStronglyMeasurable b (volume.restrict (Ioo x₀ x₁)))
+    (hbβ : ∀ᵐ t ∂volume.restrict (Ioo x₀ x₁), |b t| ≤ beta)
+    (hf : IntegrableOn f (Ioo x₀ x₁)) (hF : IntegrableOn F (Ioo x₀ x₁))
+    (hu : ∀ φ : 𝓓(⟨Ioo x₀ x₁, isOpen_Ioo⟩, ℝ),
+      ∫ t in Ioo x₀ x₁, a t * W1p.gradient u t * deriv φ t =
+        (∫ t in Ioo x₀ x₁, (f t - b t * W1p.gradient u t) * φ t) -
+          ∫ t in Ioo x₀ x₁, F t * deriv φ t) :
+    ∀ᵐ t ∂volume.restrict (Ioo x₀ x₁), |W1p.gradient u t| ≤
+      Real.exp (beta * (x₁ - x₀) / lam) * (M / (x₁ - x₀) *
+          (|(W1p.intervalTraceL hx u).2 - (W1p.intervalTraceL hx u).1| +
+            (∫ s in Ioo x₀ x₁, |F s|) / lam) + (∫ s in Ioo x₀ x₁, |f s|) +
+          beta * (∫ s in Ioo x₀ x₁, |F s|) / lam) / lam + |F t| / lam := by
+  have : IsFiniteMeasure (volume.restrict (Ioo x₀ x₁)) := Real.isFiniteMeasure_restrict_Ioo x₀ x₁
+  have : (ae (volume.restrict (Ioo x₀ x₁))).NeBot := ae_restrict_neBot.2 (by simp [hx])
+  have hbeta : 0 ≤ beta := le_of_eventually_le_and_le (hbβ.mono fun t ht =>
+    ⟨abs_nonneg (b t), ht⟩)
+  have hgrad : IntegrableOn (W1p.gradient u) (Ioo x₀ x₁) :=
+    (Lp.memLp (W1p.gradient u)).integrable Fact.out
+  have hbu : IntegrableOn (fun t => b t * W1p.gradient u t) (Ioo x₀ x₁) :=
+    hgrad.bdd_mul hb (hbβ.mono fun t ht => by rwa [Real.norm_eq_abs])
+  -- The first integral `a u' + F = V`, `V t = k - ∫_{x₀}^t (f - b u')`.
+  have hfb : IntegrableOn (fun t => f t - b t * W1p.gradient u t) (Ioo x₀ x₁) := hf.sub hbu
+  obtain ⟨k, hk⟩ := exists_ae_mul_gradient_add_eq_sub_intervalIntegral
+    (f := fun t => f t - b t * W1p.gradient u t) ha
+    (haM.mono fun t ht => abs_le.2 ⟨by linarith [ht.1], ht.2⟩) hfb hF hu
+  have hfbI : IntegrableOn (fun t => f t - b t * W1p.gradient u t) (Icc x₀ x₁) := by
+    rw [integrableOn_Icc_iff_integrableOn_Ioo]
+    exact hfb
+  have hV : ContinuousOn (fun t => k - ∫ s in x₀..t, (f s - b s * W1p.gradient u s))
+      (Icc x₀ x₁) :=
+    continuousOn_const.sub (by
+      simpa [uIcc_of_le hx.le] using
+        intervalIntegral.continuousOn_primitive_interval (a := x₀) (b := x₁)
+          (by rwa [uIcc_of_le hx.le]))
+  obtain ⟨t₀, ht₀, hV₀⟩ := exists_mem_Icc_abs_le_of_ae_mul_gradient_add_eq hx hlam ha haM hF hV hk
+  have hdiff : ∀ s ∈ Icc x₀ x₁, (k - ∫ r in x₀..s, (f r - b r * W1p.gradient u r)) -
+      (k - ∫ r in x₀..t₀, (f r - b r * W1p.gradient u r)) =
+        -∫ r in t₀..s, (f r - b r * W1p.gradient u r) := fun s hs => by
+    rw [← intervalIntegral.integral_interval_sub_left
+      ((hfbI.mono_set (uIcc_subset_Icc (left_mem_Icc.2 hx.le) hs)).intervalIntegrable)
+      ((hfbI.mono_set (uIcc_subset_Icc (left_mem_Icc.2 hx.le) ht₀)).intervalIntegrable)]
+    ring
+  -- So `|u'| ≤ (|V| + |F|) / λ ≤ S / λ + |F| / λ`, `S` the bound for `|V|` from Grönwall's
+  -- inequality.
+  filter_upwards [hk, haM, ae_restrict_mem measurableSet_Ioo] with t ht hat htI
+  have hS : |k - ∫ s in x₀..t, (f s - b s * W1p.gradient u s)| ≤
+      (M / (x₁ - x₀) * (|(W1p.intervalTraceL hx u).2 - (W1p.intervalTraceL hx u).1| +
+          (∫ t in Ioo x₀ x₁, |F t|) / lam) + (∫ t in Ioo x₀ x₁, |f t|) +
+        beta * (∫ t in Ioo x₀ x₁, |F t|) / lam) * Real.exp (beta * (x₁ - x₀) / lam) :=
+    (abs_le_mul_exp_of_ae_mul_gradient_add_eq hlam hbeta (haM.mono fun _ ht => ht.1) hbβ hf
+      hF hbu hV hk ht₀ hdiff (Ioo_subset_Icc_self htI)).trans
+      (mul_le_mul_of_nonneg_right (by gcongr) (Real.exp_pos _).le)
+  refine (abs_le_add_abs_div_of_mul_add_eq hlam hat.1 ht).trans ?_
+  rw [add_div]
+  exact add_le_add (div_le_div_of_nonneg_right (hS.trans_eq (mul_comm _ _)) hlam.le) le_rfl
+
+/-- **The derivative of a solution is bounded by the data.** Let `λ ≤ a ≤ M` almost everywhere on
+`(x₀, x₁)`, with `λ > 0`, let `f` and `F` be integrable there, and let `u ∈ W^{1,p}(x₀, x₁)` solve
+`-(a u')' = f + F'` in the sense of distributions. Then, almost everywhere,
+`|u'(t)| ≤ K + |F t| / λ` with
+
+`K = (M / (x₁ - x₀) * (|ū x₁ - ū x₀| + ‖F‖₁ / λ) + ‖f‖₁) / λ`,
+
+where `ū x₀` and `ū x₁` are the endpoint values of the continuous representative and the `L¹`
+norms are over `(x₀, x₁)`. This is the case `b = 0` of
+`TauCeti.PDE.ae_abs_gradient_le_of_forall_integral_eq_drift`. -/
+theorem ae_abs_gradient_le_of_forall_integral_eq (hx : x₀ < x₁) {lam M : ℝ} (hlam : 0 < lam)
+    (ha : AEStronglyMeasurable a (volume.restrict (Ioo x₀ x₁)))
+    (haM : ∀ᵐ t ∂volume.restrict (Ioo x₀ x₁), lam ≤ a t ∧ a t ≤ M)
+    (hf : IntegrableOn f (Ioo x₀ x₁)) (hF : IntegrableOn F (Ioo x₀ x₁))
+    (hu : ∀ φ : 𝓓(⟨Ioo x₀ x₁, isOpen_Ioo⟩, ℝ),
+      ∫ t in Ioo x₀ x₁, a t * W1p.gradient u t * deriv φ t =
+        (∫ t in Ioo x₀ x₁, f t * φ t) - ∫ t in Ioo x₀ x₁, F t * deriv φ t) :
+    ∀ᵐ t ∂volume.restrict (Ioo x₀ x₁), |W1p.gradient u t| ≤
+      (M / (x₁ - x₀) * (|(W1p.intervalTraceL hx u).2 - (W1p.intervalTraceL hx u).1| +
+          (∫ s in Ioo x₀ x₁, |F s|) / lam) + ∫ s in Ioo x₀ x₁, |f s|) / lam + |F t| / lam := by
+  simpa only [zero_mul, zero_div, Real.exp_zero, one_mul, add_zero] using
+    ae_abs_gradient_le_of_forall_integral_eq_drift hx hlam ha haM (b := 0) (beta := 0)
+      aestronglyMeasurable_const (ae_of_all _ fun _ => by simp) hf hF
+      (fun φ => by simpa only [Pi.zero_apply, zero_mul, sub_zero] using hu φ)
+
 /-- **Hölder increments of a solution of an equation with a drift.** Let `λ ≤ a ≤ M` and
 `|b| ≤ β` almost everywhere on `(x₀, x₁)`, with `λ > 0`, let `f` be integrable and
 `F ∈ Lˢ(x₀, x₁)` for some `1 ≤ s ≤ ∞`, and let `u ∈ W^{1,p}(x₀, x₁)` solve
@@ -613,8 +633,9 @@ Then the continuous representative `ū` of `u` satisfies, for all `y, z ∈ [x�
 
 with `K = exp (β (x₁ - x₀) / λ) (M / (x₁ - x₀) * (|ū x₁ - ū x₀| + ‖F‖₁ / λ) + ‖f‖₁ +
 β ‖F‖₁ / λ) / λ`. No smallness of `β (x₁ - x₀) / λ` is needed: the drift only enters through the
-factor `exp (β (x₁ - x₀) / λ)` of Grönwall's inequality for the flux `a u' + F`. The case
-`b = 0` is `TauCeti.PDE.abs_intervalRepresentativeL_sub_le_of_forall_integral_eq`. -/
+factor `exp (β (x₁ - x₀) / λ)` of Grönwall's inequality for the flux `a u' + F`, through the
+pointwise bound `TauCeti.PDE.ae_abs_gradient_le_of_forall_integral_eq_drift`. The case `b = 0` is
+`TauCeti.PDE.abs_intervalRepresentativeL_sub_le_of_forall_integral_eq`. -/
 theorem abs_intervalRepresentativeL_sub_le_of_forall_integral_eq_drift (hx : x₀ < x₁)
     {lam M beta : ℝ} (hlam : 0 < lam) (ha : AEStronglyMeasurable a (volume.restrict (Ioo x₀ x₁)))
     (haM : ∀ᵐ t ∂volume.restrict (Ioo x₀ x₁), lam ≤ a t ∧ a t ≤ M) {b : ℝ → ℝ}
@@ -633,55 +654,10 @@ theorem abs_intervalRepresentativeL_sub_le_of_forall_integral_eq_drift (hx : x�
             (∫ t in Ioo x₀ x₁, |F t|) / lam) + (∫ t in Ioo x₀ x₁, |f t|) +
           beta * (∫ t in Ioo x₀ x₁, |F t|) / lam) / lam * |(z : ℝ) - y| +
       (eLpNorm F s (volume.restrict (Ioo x₀ x₁))).toReal / lam *
-        |(z : ℝ) - y| ^ (1 - 1 / s.toReal) := by
-  have : IsFiniteMeasure (volume.restrict (Ioo x₀ x₁)) := Real.isFiniteMeasure_restrict_Ioo x₀ x₁
-  have : (ae (volume.restrict (Ioo x₀ x₁))).NeBot := ae_restrict_neBot.2 (by simp [hx])
-  have hbeta : 0 ≤ beta := le_of_eventually_le_and_le (hbβ.mono fun t ht =>
-    ⟨abs_nonneg (b t), ht⟩)
-  have hFi : IntegrableOn F (Ioo x₀ x₁) := hF.integrable hs
-  have hgrad : IntegrableOn (W1p.gradient u) (Ioo x₀ x₁) :=
-    (Lp.memLp (W1p.gradient u)).integrable Fact.out
-  have hbu : IntegrableOn (fun t => b t * W1p.gradient u t) (Ioo x₀ x₁) :=
-    hgrad.bdd_mul hb (hbβ.mono fun t ht => by rwa [Real.norm_eq_abs])
-  -- The first integral `a u' + F = V`, `V t = k - ∫_{x₀}^t (f - b u')`.
-  have hfb : IntegrableOn (fun t => f t - b t * W1p.gradient u t) (Ioo x₀ x₁) := hf.sub hbu
-  obtain ⟨k, hk⟩ := exists_ae_mul_gradient_add_eq_sub_intervalIntegral
-    (f := fun t => f t - b t * W1p.gradient u t) ha
-    (haM.mono fun t ht => abs_le.2 ⟨by linarith [ht.1], ht.2⟩) hfb hFi hu
-  have hfbI : IntegrableOn (fun t => f t - b t * W1p.gradient u t) (Icc x₀ x₁) := by
-    rw [integrableOn_Icc_iff_integrableOn_Ioo]
-    exact hfb
-  have hV : ContinuousOn (fun t => k - ∫ s in x₀..t, (f s - b s * W1p.gradient u s))
-      (Icc x₀ x₁) :=
-    continuousOn_const.sub (by
-      simpa [uIcc_of_le hx.le] using
-        intervalIntegral.continuousOn_primitive_interval (a := x₀) (b := x₁)
-          (by rwa [uIcc_of_le hx.le]))
-  obtain ⟨t₀, ht₀, hV₀⟩ := exists_mem_Icc_abs_le_of_ae_mul_gradient_add_eq hx hlam ha haM hFi hV hk
-  have hdiff : ∀ s ∈ Icc x₀ x₁, (k - ∫ r in x₀..s, (f r - b r * W1p.gradient u r)) -
-      (k - ∫ r in x₀..t₀, (f r - b r * W1p.gradient u r)) =
-        -∫ r in t₀..s, (f r - b r * W1p.gradient u r) := fun s hs => by
-    rw [← intervalIntegral.integral_interval_sub_left
-      ((hfbI.mono_set (uIcc_subset_Icc (left_mem_Icc.2 hx.le) hs)).intervalIntegrable)
-      ((hfbI.mono_set (uIcc_subset_Icc (left_mem_Icc.2 hx.le) ht₀)).intervalIntegrable)]
-    ring
-  -- So `|u'| ≤ S / λ + |F| / λ`, `S` the bound for `|V|` from Grönwall's inequality.
-  refine abs_intervalRepresentativeL_sub_le_of_ae_abs_gradient_le hx hlam hs hF ?_ y z
-  filter_upwards [hk, haM, ae_restrict_mem measurableSet_Ioo] with t ht hat htI
-  have hS : |k - ∫ s in x₀..t, (f s - b s * W1p.gradient u s)| ≤
-      (M / (x₁ - x₀) * (|(W1p.intervalTraceL hx u).2 - (W1p.intervalTraceL hx u).1| +
-          (∫ t in Ioo x₀ x₁, |F t|) / lam) + (∫ t in Ioo x₀ x₁, |f t|) +
-        beta * (∫ t in Ioo x₀ x₁, |F t|) / lam) * Real.exp (beta * (x₁ - x₀) / lam) :=
-    (abs_le_mul_exp_of_ae_mul_gradient_add_eq hlam hbeta (haM.mono fun _ ht => ht.1) hbβ hf
-      hFi hbu hV hk ht₀ hdiff (Ioo_subset_Icc_self htI)).trans
-      (mul_le_mul_of_nonneg_right (by gcongr) (Real.exp_pos _).le)
-  have ha0 : 0 < a t := hlam.trans_le hat.1
-  rw [← add_div, le_div_iff₀ hlam]
-  calc |W1p.gradient u t| * lam ≤ |W1p.gradient u t| * a t :=
-        mul_le_mul_of_nonneg_left hat.1 (abs_nonneg _)
-    _ = |(k - ∫ s in x₀..t, (f s - b s * W1p.gradient u s)) - F t| := by
-        rw [← ht, add_sub_cancel_right, abs_mul, abs_of_pos ha0, mul_comm]
-    _ ≤ _ := (abs_sub _ _).trans (add_le_add (hS.trans_eq (mul_comm _ _)) le_rfl)
+        |(z : ℝ) - y| ^ (1 - 1 / s.toReal) :=
+  abs_intervalRepresentativeL_sub_le_of_ae_abs_gradient_le hx hlam hs hF
+    (ae_abs_gradient_le_of_forall_integral_eq_drift hx hlam ha haM hb hbβ hf (hF.integrable hs) hu)
+    y z
 
 /-- **Hölder increments of a solution.** Under the hypotheses of
 `TauCeti.PDE.ae_abs_gradient_le_of_forall_integral_eq`, with now `F ∈ Lˢ(x₀, x₁)` for some

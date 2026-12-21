@@ -229,6 +229,21 @@ theorem toReal_eLpNorm_comp_lineEquiv_le {s : Set (EuclideanSpace ℝ (Fin 1))}
   exact ENNReal.toReal_mono hf.eLpNorm_ne_top
     (eLpNorm_mono_measure _ (Measure.restrict_mono hs le_rfl))
 
+open scoped ENNReal in
+/-- If `f` is in `Lᵠ` on a set containing the interval domain `(a, b)`, then its component `f₀`
+read along `(a, b)` is in `Lᵠ(a, b)`. -/
+theorem memLp_comp_lineEquiv_apply_zero {s : Set (EuclideanSpace ℝ (Fin 1))}
+    (hs : (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))) ⊆ s)
+    {f : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)} {q : ℝ≥0∞}
+    (hf : MemLp f q (volume.restrict s)) :
+    MemLp (fun t => f (lineEquiv t) 0) q (volume.restrict (Ioo a b)) :=
+  have hfl := (hf.mono_measure (Measure.restrict_mono hs le_rfl)).comp_measurePreserving
+    measurePreserving_lineEquiv_restrict
+  hfl.of_le
+    ((by fun_prop : Continuous fun v : EuclideanSpace ℝ (Fin 1) => v 0).comp_aestronglyMeasurable
+      hfl.aestronglyMeasurable)
+    (ae_of_all _ fun _ => PiLp.norm_apply_le _ 0)
+
 /-- The interval domain `(a, b)` is bounded. -/
 theorem isBounded_intervalDomain :
     IsBounded (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))) := by

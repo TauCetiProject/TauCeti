@@ -462,20 +462,6 @@ private theorem exp_mul_div_mul_add_div_mul_rpow_le
         mul_le_mul_of_nonneg_left hfin (by positivity)
     _ = _ := by ring
 
-/-- On a subinterval `(y, z)` of a ball `B(x₀, R)` of the line, the first component `F₀` of
-`F ∈ Lˢ(B(x₀, R))` read along `(y, z)` lies in `Lˢ(y, z)`. -/
-private theorem memLp_comp_lineEquiv_apply_zero
-    {F : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)} {x₀ : EuclideanSpace ℝ (Fin 1)}
-    {R : ℝ} {s : ℝ≥0∞} (hF : MemLp F s (volume.restrict (ball x₀ R))) {y z : ℝ}
-    (hJB : (intervalDomain y z : Set (EuclideanSpace ℝ (Fin 1))) ⊆ ball x₀ R) :
-    MemLp (fun t => F (lineEquiv t) 0) s (volume.restrict (Ioo y z)) :=
-  have hFl := (hF.mono_measure (Measure.restrict_mono hJB le_rfl)).comp_measurePreserving
-    (measurePreserving_lineEquiv_restrict (a := y) (b := z))
-  hFl.of_le
-    ((by fun_prop : Continuous fun v : EuclideanSpace ℝ (Fin 1) => v 0).comp_aestronglyMeasurable
-      hFl.aestronglyMeasurable)
-    (ae_of_all _ fun t => PiLp.norm_apply_le _ 0)
-
 /-- The increment estimate on a subinterval `(y, z)` of a ball `B(x₀, R)` of the line, for a weak
 solution of `-(a u')' + b u' + c u = f + F'` with `a`, `b`, `c` bounded on the ball, `f ∈ L¹` and
 `F ∈ Lˢ` there: the drift estimate
@@ -535,7 +521,7 @@ private theorem abs_intervalRepresentativeL_sub_le_of_lowerOrder
     hmem.mono fun t ht => by rw [← Real.norm_eq_abs]; exact hcγ _ ht
   have hfJ : IntegrableOn (fun t => f (lineEquiv t)) (Ioo y z) :=
     (hmp.integrable_comp (hf.mono_set hJB).aestronglyMeasurable).2 (hf.mono_set hJB)
-  have hFJ := memLp_comp_lineEquiv_apply_zero hF hJB
+  have hFJ := memLp_comp_lineEquiv_apply_zero hJB hF
   have hcv : IntegrableOn (fun t => c (lineEquiv t) * W1p.value v t) (Ioo y z) :=
     ((Lp.memLp (W1p.value v)).integrable one_le_two).bdd_mul hcJ
       (hcB.mono fun t ht => by rwa [Real.norm_eq_abs])
@@ -558,7 +544,7 @@ private theorem setIntegral_abs_comp_lineEquiv_le_and_le
   have hmp := measurePreserving_lineEquiv_restrict (a := y) (b := z)
   have hres : volume.restrict (intervalDomain y z : Set (EuclideanSpace ℝ (Fin 1))) ≤
       volume.restrict (ball x₀ R) := Measure.restrict_mono hJB le_rfl
-  have hFJ := memLp_comp_lineEquiv_apply_zero hF hJB
+  have hFJ := memLp_comp_lineEquiv_apply_zero hJB hF
   have hSJ : (eLpNorm (fun t => F (lineEquiv t) 0) s (volume.restrict (Ioo y z))).toReal ≤
       (eLpNorm F s (volume.restrict (ball x₀ R))).toReal :=
     (ENNReal.toReal_mono ((hF.mono_measure hres).comp_measurePreserving hmp).eLpNorm_ne_top
@@ -728,7 +714,9 @@ theorem
     fun hx' => ⟨by linarith [hy.2, (hxJ hx').1], by linarith [hz.1, (hxJ hx').2]⟩
   have hxyz : ∀ {x : EuclideanSpace ℝ (Fin 1)}, x ∈ ball x₀ (R / 2) → x 0 ∈ Icc y z :=
     fun hx' => Ioo_subset_Icc_self (hxI hx')
-  obtain ⟨_, _⟩ := And.intro h.pos (h.pos.le.trans h.le)
+  -- `positivity` uses these to show the Hölder constant is nonnegative.
+  have hlam : 0 < lam := h.pos
+  have hLam : 0 ≤ Lam := h.pos.le.trans h.le
   refine HolderOnWith.of_dist_le fun x hx x' hx' => ?_
   rw [Real.coe_toNNReal _ (by positivity), ENNReal.coe_toNNReal_one_sub_div (by simpa using hs),
     ENNReal.toReal_one,
@@ -739,7 +727,7 @@ theorem
     ← lineEquiv.symm.dist_map x x', lineEquiv_symm_apply, lineEquiv_symm_apply, Real.dist_eq]
   refine (abs_intervalRepresentativeL_sub_le_of_lowerOrder hs h ha hb hc hbβ hcγ hf hF hu hyz hJB
     hJ ⟨x 0, hxyz hx⟩ ⟨x' 0, hxyz hx'⟩).trans ?_
-  exact exp_mul_div_mul_add_div_mul_rpow_le h.pos (h.pos.le.trans h.le) hbeta hgamma hR0
+  exact exp_mul_div_mul_add_div_mul_rpow_le hlam hLam hbeta hgamma hR0
     (by linarith [hy.2, hz.1]) hd (sub_le_self _ (one_div_nonneg.2 ENNReal.toReal_nonneg))
     (abs_nonneg _) hδ'
     (integral_nonneg fun _ => abs_nonneg _) hF1 (integral_nonneg fun _ => abs_nonneg _)
@@ -780,7 +768,7 @@ theorem holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isUniforml
             R ^ (1 - 1 / s.toReal) * (eLpNorm F s (volume.restrict (ball x₀ R))).toReal) /
               lam)).toNNReal
       (1 - 1 / s).toNNReal (preciseRepresentative volume (W1p.value u)) (ball x₀ (R / 2)) := by
-  simpa using
+  simpa only [zero_mul, zero_div, mul_zero, add_zero, Real.exp_zero, mul_one] using
     holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_isUniformlyEllipticAE
       (b := 0) (c := 0) (beta := 0) (gamma := 0) hs h ha aestronglyMeasurable_const
       aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => by simp) hR hf hF hu
