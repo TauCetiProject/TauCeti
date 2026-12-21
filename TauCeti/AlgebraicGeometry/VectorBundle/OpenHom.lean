@@ -184,26 +184,43 @@ instance (hle : V ≤ g ⁻¹ᵁ U)
     (hle : V ≤ g ⁻¹ᵁ U) (f : E ⟶ F) :
     pullbackOpenHom g hle ((pullback (ι U)).map f) = (pullback (ι V)).map ((pullback g).map f) := by
   exact NatIso.naturality_2 (pullbackOpenIso g hle) f
+-- Push the transports from the finite locally free pullback through a second comparison.
+private lemma conjugate_toModuleHom_pullbackOpenHom {Z : Scheme.{u}} (k : Z ⟶ (V : Scheme.{u}))
+    {G : X'.Modules ⥤ Z.Modules} (c : Scheme.Modules.pullback (ι V) ⋙
+      Scheme.Modules.pullback k ≅ G)
+    (hle : V ≤ g ⁻¹ᵁ U) (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    c.inv.app ((pullback g).obj E).obj ≫
+      (Scheme.Modules.pullback k).map (toModuleHom (pullbackOpenHom g hle f)) ≫
+      c.hom.app ((pullback g).obj F).obj =
+    G.map (eqToHom (pullback_obj_obj g E)) ≫
+      c.inv.app ((Scheme.Modules.pullback g).obj E.obj) ≫
+      (Scheme.Modules.pullback k).map
+        ((Scheme.Modules.pullbackCompIsoOfCommSq ⟨Scheme.Hom.resLE_comp_ι g hle⟩).inv.app E.obj ≫
+          (Scheme.Modules.pullback (g.resLE U V hle)).map (toModuleHom f) ≫
+          (Scheme.Modules.pullbackCompIsoOfCommSq ⟨Scheme.Hom.resLE_comp_ι g hle⟩).hom.app F.obj) ≫
+      c.hom.app ((Scheme.Modules.pullback g).obj F.obj) ≫
+      G.map (eqToHom (pullback_obj_obj g F).symm) := by
+  rw [toModuleHom_pullbackOpenHom]
+  have hL := c.inv.naturality (eqToHom (pullback_obj_obj g E))
+  have hR := c.hom.naturality (eqToHom (pullback_obj_obj g F).symm)
+  dsimp only [Functor.comp_obj, Functor.comp_map] at hL hR
+  simp only [Functor.map_comp, Category.assoc]
+  rw [← reassoc_of% hL, hR]
+
 @[simp] lemma _root_.AlgebraicGeometry.Scheme.Hom.restrictOpenHom_pullbackOpenHom
     {V' : X'.Opens} (hV : V' ≤ V) (hle : V ≤ g ⁻¹ᵁ U)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     restrictOpenHom hV (pullbackOpenHom g hle f) = pullbackOpenHom g (hV.trans hle) f :=
   hom_ext_of_toModuleHom_eq <| by
-    rw [toModuleHom_restrictOpenHom, toModuleHom_pullbackOpenHom, toModuleHom_pullbackOpenHom]
-    have hnat_l := (Scheme.Modules.pullbackComp (X'.homOfLE hV) (ι V)).inv.naturality
-      (eqToHom (pullback_obj_obj g E))
-    have hnat_r := (Scheme.Modules.pullbackComp (X'.homOfLE hV) (ι V)).hom.naturality
-      (eqToHom (pullback_obj_obj g F).symm)
-    dsimp only [Functor.comp_obj, Functor.comp_map] at hnat_l hnat_r
+    rw [toModuleHom_restrictOpenHom, toModuleHom_pullbackOpenHom g (hV.trans hle)]
+    rw [reassoc_of% (conjugate_toModuleHom_pullbackOpenHom g (X'.homOfLE hV)
+      (Scheme.Modules.pullbackComp (X'.homOfLE hV) (ι V)) hle f)]
     have hcore := Scheme.Modules.pullbackCompIsoOfCommSq_conjugate_paste g
       (X.homOfLE_ι (le_refl U)) (X'.homOfLE_ι hV)
       ⟨by rw [Scheme.homOfLE_rfl, Category.comp_id, Scheme.Hom.map_resLE]⟩
       ⟨Scheme.Hom.resLE_comp_ι g hle⟩ ⟨Scheme.Hom.resLE_comp_ι g (hV.trans hle)⟩ (toModuleHom f)
     rw [Scheme.Modules.pullbackComp_conjugate_id (ι U) (X.homOfLE (le_refl U))
       (Scheme.homOfLE_rfl X U) (X.homOfLE_ι (le_refl U)) (toModuleHom f)] at hcore
-    simp only [Category.assoc, Functor.map_comp] at hnat_l hnat_r ⊢
-    rw [← reassoc_of% hnat_l, reassoc_of% hnat_r]
-    simp only [← Functor.map_comp_assoc]
     rw [reassoc_of% hcore]
     simp only [Functor.map_comp, eqToHom_map, Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
 @[simp] lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_restrictOpenHom
@@ -330,19 +347,14 @@ lemma _root_.CategoryTheory.CommSq.pullbackOpenHom_pullbackOpenHom {Y Z W : Sche
   let sqV : CommSq (q.resLE V V' hq) (ι V') (ι V) q := ⟨Scheme.Hom.resLE_comp_ι q hq⟩
   let sqS : CommSq (s.resLE U' V' hs) (ι V') (ι U') s := ⟨Scheme.Hom.resLE_comp_ι s hs⟩
   apply hom_ext_of_toModuleHom_eq
-  simp only [toModuleHom_pullbackOpenHom, toModuleHom_comp, toModuleHom_map]
-  have hL := (Scheme.Modules.pullbackCompIsoOfCommSq sqV).inv.naturality
-    (eqToHom (pullback_obj_obj p E))
-  have hR := (Scheme.Modules.pullbackCompIsoOfCommSq sqV).hom.naturality
-    (eqToHom (pullback_obj_obj p F).symm)
-  have hL' := (Scheme.Modules.pullbackCompIsoOfCommSq sqS).inv.naturality
-    (eqToHom (pullback_obj_obj r E))
-  have hR' := (Scheme.Modules.pullbackCompIsoOfCommSq sqS).hom.naturality
-    (eqToHom (pullback_obj_obj r F).symm)
-  dsimp only [Functor.comp_obj, Functor.comp_map] at hL hR hL' hR'
+  simp only [toModuleHom_comp, toModuleHom_map]
+  rw [toModuleHom_pullbackOpenHom q hq, toModuleHom_pullbackOpenHom s hs]
+  rw [reassoc_of% (conjugate_toModuleHom_pullbackOpenHom p (q.resLE V V' hq)
+        (Scheme.Modules.pullbackCompIsoOfCommSq sqV) hp f),
+    reassoc_of% (conjugate_toModuleHom_pullbackOpenHom r (s.resLE U' V' hs)
+      (Scheme.Modules.pullbackCompIsoOfCommSq sqS) hr f)]
   simp only [pullbackCompIsoOfCommSq_hom_app_hom, pullbackCompIsoOfCommSq_inv_app_hom,
     Functor.map_comp, Category.assoc]
-  rw [← reassoc_of% hL, reassoc_of% hR, ← reassoc_of% hL', reassoc_of% hR']
   have hcube := Scheme.Modules.pullbackCompIsoOfCommSq_conjugate_cube sq hr hp hq hs (toModuleHom f)
   simp only [Functor.map_comp, Category.assoc] at hcube
   rw [reassoc_of% hcube]

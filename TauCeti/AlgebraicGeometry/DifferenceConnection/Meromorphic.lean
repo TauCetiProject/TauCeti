@@ -425,7 +425,8 @@ def toMeromorphic (𝒟 : PoleClass σ) (I : X.IdealSheafData) (hI : I ∈ 𝒟)
       ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom]
     exact restrictOpenHom_map ((compl_support_mul I I).le.trans inf_le_left) _
 
-theorem toMeromorphic_map {I : X.IdealSheafData} (hI : I ∈ 𝒟)
+/-- The functor represents a regular morphism by its restriction off the pole divisor. -/
+@[simp] theorem toMeromorphic_map {I : X.IdealSheafData} (hI : I ∈ 𝒟)
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
     (toMeromorphic 𝒟 I hI).map f = mkHom (HomRep.ofRegular hI f) := (rfl)
 
@@ -561,22 +562,26 @@ theorem isIso_mkHom_iff {E F : Meromorphic 𝒟} (r : HomRep E F) :
     (h : I'.support.compl ≤ I.support.compl) (E : RelativeDifferenceConnection σ I) :
     (enlarge hI hI' h E).hom = 𝟙 _ := (rfl)
 
+instance {I' I : X.IdealSheafData} (hI : I ∈ 𝒟) (hI' : I' ∈ 𝒟)
+    (h : I'.support.compl ≤ I.support.compl) (E : RelativeDifferenceConnection σ I) :
+    IsIso (HomRep.enlarge hI hI' h E).hom := by
+  rw [HomRep.enlarge_hom]
+  exact IsIso.id _
+
 /-- Enlarging the pole divisor commutes with `toMeromorphic` up to canonical natural
 isomorphism. -/
 def enlargeToMeromorphicIso {I' I : X.IdealSheafData} (hI : I ∈ 𝒟) (hI' : I' ∈ 𝒟)
     (h : I'.support.compl ≤ I.support.compl) :
     enlarge σ h ⋙ toMeromorphic 𝒟 I' hI' ≅ toMeromorphic 𝒟 I hI := NatIso.ofComponents
-  (fun E ↦ @isoOfRep X σ 𝒟 _ _ (HomRep.enlarge hI hI' h E)
-    (by rw [HomRep.enlarge_hom]; exact IsIso.id _))
+  (fun E ↦ by
+    have e := isoOfRep (HomRep.enlarge hI hI' h E)
+    exact e)
   (fun {E F} f ↦ by
-    have hIso (G : RelativeDifferenceConnection σ I) : IsIso (HomRep.enlarge hI hI' h G).hom := by
-      rw [HomRep.enlarge_hom]
-      exact IsIso.id _
     simp only [Functor.comp_map]
     calc
       _ = mkHom (HomRep.ofRegular hI' ((enlarge σ h).map f)) ≫
           mkHom (HomRep.enlarge hI hI' h F) :=
-        congrArg₂ (· ≫ ·) (toMeromorphic_map hI' _) (@isoOfRep_hom X σ 𝒟 _ _ _ (hIso F))
+        congrArg₂ (· ≫ ·) (toMeromorphic_map hI' _) (isoOfRep_hom _)
       _ = mkHom (HomRep.enlarge hI hI' h E) ≫ mkHom (HomRep.ofRegular hI f) := by
         simp only [← mkHom_comp, mkHom_eq_iff, HomRep.rel_iff_exists]
         have hle₁ : I'.support.compl ≤ (I' * I').support.compl := by
@@ -589,8 +594,7 @@ def enlargeToMeromorphicIso {I' I : X.IdealSheafData} (hI : I ∈ 𝒟) (hI' : I
         simp only [restrictOpenHom_id, Category.comp_id, Category.id_comp, restrictOpenHom_map,
           homMk_hom_hom]
         rw [restrictOpenHom_map hle₁, restrictOpenHom_map hle₂]
-      _ = _ := congrArg₂ (· ≫ ·) (@isoOfRep_hom X σ 𝒟 _ _ _ (hIso E)).symm
-        (toMeromorphic_map hI _).symm)
+      _ = _ := congrArg₂ (· ≫ ·) (isoOfRep_hom _).symm (toMeromorphic_map hI _).symm)
 
 @[simp] theorem enlargeToMeromorphicIso_hom_app {I' I : X.IdealSheafData}
     (hI : I ∈ 𝒟) (hI' : I' ∈ 𝒟) (h : I'.support.compl ≤ I.support.compl)
@@ -601,8 +605,7 @@ def enlargeToMeromorphicIso {I' I : X.IdealSheafData} (hI : I ∈ 𝒟) (hI' : I
     (hI : I ∈ 𝒟) (hI' : I' ∈ 𝒟) (h : I'.support.compl ≤ I.support.compl)
     (E : RelativeDifferenceConnection σ I) :
     (enlargeToMeromorphicIso hI hI' h).inv.app E =
-      mkHom (@HomRep.inv X σ 𝒟 _ _ (HomRep.enlarge hI hI' h E)
-        (by rw [HomRep.enlarge_hom]; exact IsIso.id _)) := (rfl)
+      mkHom (HomRep.enlarge hI hI' h E).inv := (rfl)
 
 /-- Every meromorphic isomorphism has an invertible representative on an allowed open. -/
 theorem exists_isoOfRep_eq {E F : Meromorphic 𝒟} (e : E ≅ F) :
@@ -675,6 +678,18 @@ theorem exists_regularHom_iff_image_range_subset {I : X.IdealSheafData} (hI : I 
         rw [restrictOpenHom_rfl]
         exact (restrictOpenHom_map hsrc f₁).trans hmap⟩⟩
 
+private lemma inv_app_image_subset_iff {M N : X.Modules}
+    (e : M ≅ N) (W : X.Opens) (A : Set Γ(M, W)) (B : Set Γ(N, W)) :
+    (e.inv.app W) '' B ⊆ A ↔ B ⊆ (e.hom.app W) '' A := by
+  rw [Set.image_subset_iff]
+  constructor
+  · intro h y hy
+    refine ⟨e.inv.app W y, h hy, ?_⟩
+    simp [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app]
+  · intro h y hy
+    obtain ⟨x, hx, rfl⟩ := h hy
+    simpa [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app] using hx
+
 /-- For a representative `r` invertible on the complement of its bound, `isoOfRep r` comes from
 a regular isomorphism iff it maps sections of the source sheaf onto sections of the target sheaf
 on every open. -/
@@ -701,14 +716,8 @@ theorem exists_regularIso_iff_image_range_eq {I : X.IdealSheafData} (hI : I ∈ 
         Set.range (uF.app W) ⊆
           ((Scheme.Modules.pushforward j).map (toModuleHom r.hom)).app W ''
             Set.range (uE.app W) := by
-    have hhom : ⇑(Scheme.Modules.sectionsLinearEquiv e W) = ⇑(e.hom.app W) :=
-      funext (Scheme.Modules.sectionsLinearEquiv_apply e W)
-    have hinv : ⇑(Scheme.Modules.sectionsLinearEquiv e W).symm = ⇑(e.inv.app W) :=
-      funext (Scheme.Modules.sectionsLinearEquiv_symm_apply e W)
-    simpa only [LinearEquiv.coe_symm_toEquiv, LinearEquiv.coe_toEquiv, hhom, hinv,
-      e, Functor.mapIso_hom, Functor.mapIso_inv, asIso_hom, asIso_inv, toModuleHom_inv] using!
-      (Scheme.Modules.sectionsLinearEquiv e W).toEquiv.symm_image_subset
-        (Set.range (uE.app W)) (Set.range (uF.app W))
+    rw [toModuleHom_inv]
+    exact inv_app_image_subset_iff e W (Set.range (uE.app W)) (Set.range (uF.app W))
   have hinv_iff : (∃ g : F ⟶ E, (toMeromorphic 𝒟 I hI).map g = mkHom r.inv) ↔
       ∀ W : X.Opens, ((Scheme.Modules.pushforward j).map
         (toModuleHom (CategoryTheory.inv r.hom))).app W '' Set.range (uF.app W) ⊆
@@ -976,7 +985,9 @@ def pullbackId : pullback (𝟙 X) (by simp) (PoleClass.comap_id_mem 𝒟) ≅ �
     · rw [HomRep.pullback_bound, Scheme.IdealSheafData.comap_id]
     rw [HomRep.pullback_hom, HomRep.pullbackId_hom, HomRep.pullbackId_hom]
     have hw : r.bound.support.compl ≤ (r.bound.comap (𝟙 X)).support.compl := by simp
-    -- Write the morphisms between the underlying pulled-back sheaves before restricting them.
+    -- The sheaf in `pullback_obj_conn_sheaf` is an index of the morphism type.
+    -- Rewriting it alone leaves the morphism and the restriction at the old indices, so
+    -- use definitional equality to unfold the sheaf and the open bound together.
     change restrictOpenHom hw (pullbackOpenHom (𝟙 X) (r.bound.compl_support_comap _).le r.hom) ≫
         restrictOpenHom r.le_tgt ((FiniteLocallyFreeSheaf.pullback (ι _)).map
           ((FiniteLocallyFreeSheaf.pullbackId X).hom.app F.conn.sheaf)) =
@@ -1051,7 +1062,9 @@ def pullbackComp : pullback p hp dp ⋙ pullback q hq dq ≅
       let W := (r.bound.comap (q ≫ p)).support.compl
       have hw : W ≤ ((r.bound.comap p).comap q).support.compl := by
         rw [← Scheme.IdealSheafData.comap_comp]
-      -- Express both paths on the same open with the underlying pullback sheaves explicit.
+      -- The sheaves and the open bounds occur in the types of the restricted morphisms.
+      -- Rewriting with `pullback_obj_conn_sheaf` alone would abstract the sheaf out of those
+      -- types without transporting the morphisms. Unfold the dependent indices together.
       change restrictOpenHom hw (pullbackOpenHom q ((r.bound.comap p).compl_support_comap q).le
           (pullbackOpenHom p (r.bound.compl_support_comap p).le r.hom)) ≫
           restrictOpenHom (Scheme.IdealSheafData.compl_support_comap_mono r.le_tgt (q ≫ p))
