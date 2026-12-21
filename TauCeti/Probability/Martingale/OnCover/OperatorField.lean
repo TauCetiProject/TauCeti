@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Apply
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
 /-!
@@ -20,7 +21,9 @@ integrable. Both rest on pulling such a field through a relative conditional exp
 (`TauCeti.IsRelativeCondExp.clm_apply_of_forall`). The same pull-out shows that applying
 predictable, essentially bounded operator fields to the increments of a martingale on a cover
 indexed by `ℤ` gives the increments of another martingale on a cover
-(`TauCeti.MartingaleOnCover.sum_Ioc_clm_apply_sub`).
+(`TauCeti.MartingaleOnCover.sum_Ioc_clm_apply_sub`). In particular, summing the increments of a
+martingale on a cover over predictable events gives a martingale on a cover
+(`TauCeti.MartingaleOnCover.sum_Ioc_indicator_sub`).
 
 ## References
 
@@ -90,12 +93,11 @@ theorem sum_Ioc_clm_apply_sub [CompleteSpace F] {ℱ : Filtration ℤ m} {f : �
     -- The cover on which the increment is integrable also works for its image.
     obtain ⟨A, hA, hAU, hAi⟩ := sigmaIntegrable_def.1
       ((hf.sigmaIntegrable_of_linearOrder i j).sub (hf.sigmaIntegrable_of_linearOrder i (j - 1)))
-    have hd := hf.aestronglyMeasurable_sub j (j - 1)
-    have hbd := hd.ae_norm_clm_apply_le_of_forall (c := fun _ ↦ L) (hvL j (Finset.mem_Ioc.1 hj).1)
-    refine sigmaIntegrable_def.2 ⟨A, hA, hAU, fun n ↦ ((hAi n).norm.const_mul L).mono'
-      ?_ (ae_restrict_of_ae hbd)⟩
-    exact (hd.clm_apply_of_forall fun x ↦ (((hv j (Finset.mem_Ioc.1 hj).1 x).mono
-      (ℱ.le _)).aestronglyMeasurable)).restrict
+    have hkj := (Finset.mem_Ioc.1 hj).1
+    exact sigmaIntegrable_def.2 ⟨A, hA, hAU, fun n ↦ memLp_one_iff_integrable.1 <|
+      (memLp_one_iff_integrable.2 (hAi n)).clm_apply_of_forall
+        (fun x ↦ ((hv j hkj x).mono (ℱ.le _)).aestronglyMeasurable.restrict)
+        fun x ↦ ae_restrict_of_ae (hvL j hkj x)⟩
   · rw [Order.succ_eq_add_one]
     rcases lt_or_ge i k with hik | hki
     · -- Before time `k` the process vanishes.
@@ -109,6 +111,28 @@ theorem sum_Ioc_clm_apply_sub [CompleteSpace F] {ℱ : Filtration ℤ m} {f : �
       have h := (hf.isRelativeCondExp_sub (Order.le_succ i)).clm_apply_of_forall
         ((hf.sigmaIntegrable (Order.le_succ i)).sub (hf.sigmaIntegrable le_rfl)) hvi
       convert h using 1 <;> ext ω <;> simp [Order.succ_eq_add_one]
+
+/-- **Transform by predictable events.** Let `f` be a martingale on a cover indexed by `ℤ` and let
+`k : ℤ`. If each event `C j` with `k < j` is `ℱ (j - 1)`-measurable, the sums
+`∑_{k < j ≤ n} 1_{C j} (f j - f (j - 1))` of the increments of `f` over these events, started at
+time `k`, form a martingale on a cover. Stopping and starting `f` at stopping times are special
+cases. -/
+theorem sum_Ioc_indicator_sub {ℱ : Filtration ℤ m} {f : ℤ → Ω → E}
+    (hf : MartingaleOnCover f ℱ μ) (k : ℤ) {C : ℤ → Set Ω}
+    (hC : ∀ j, k < j → MeasurableSet[ℱ (j - 1)] (C j)) :
+    MartingaleOnCover (fun n ↦ ∑ j ∈ Finset.Ioc k n, (C j).indicator (f j - f (j - 1))) ℱ μ := by
+  -- The indicator of `C j` acts as the operator field equal to the identity on `C j`.
+  have h := hf.sum_Ioc_clm_apply_sub k
+    (v := fun j ↦ (C j).indicator fun _ ↦ ContinuousLinearMap.id ℝ E) (L := 1)
+    (fun j hj x ↦ by
+      convert (stronglyMeasurable_const (b := x)).indicator (hC j hj) using 1
+      ext ω
+      by_cases hω : ω ∈ C j <;> simp [hω])
+    fun j _ x ↦ .of_forall fun ω ↦ by by_cases hω : ω ∈ C j <;> simp [hω]
+  convert h using 1
+  ext n ω
+  rw [Finset.sum_apply]
+  exact Finset.sum_congr rfl fun j _ ↦ by by_cases hω : ω ∈ C j <;> simp [hω]
 
 end MartingaleOnCover
 

@@ -72,12 +72,6 @@ coordinate of the initial value at nonpositive times, that of the `j`-th differe
 private def liftCoord (n : ℕ) (j : ℤ) : Fin (n + 1) :=
   ⟨min j.toNat n, Nat.lt_succ_of_le (min_le_right _ _)⟩
 
-/-- The coordinate projections of a finite `ℓ²` sum are contractions. -/
-private theorem norm_proj_apply_le {n : ℕ} (i : Fin (n + 1))
-    (x : PiLp 2 (fun _ : Fin (n + 1) ↦ E)) :
-    ‖PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin (n + 1) ↦ E) i x‖ ≤ ((1 : ℝ≥0) : ℝ) * ‖x‖ := by
-  simpa using PiLp.norm_apply_le x i
-
 /-- Applying the coordinate projections in turn to the increments of the square-function lift,
 stopped at its horizon and read along `Int.toNat`, rebuilds the original path up to the
 horizon. -/
@@ -169,11 +163,12 @@ theorem MeasureTheory.Martingale.eLpNorm_iSup_eNorm_le_jumpNorm_two (hf : Martin
     (fun _ _ _ _ hu' hua _ hmem ↦ by
       simpa [hv_def] using eLorentzNorm_sum_Ioc_clm_apply_sub_le
         (T := fun j ↦ PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin (n + 1) ↦ H) (liftCoord n j))
-        (fun j x ↦ by simpa using norm_proj_apply_le (liftCoord n j) x) hu' hua hmem)
+        (fun j x ↦ by simpa using PiLp.norm_apply_le x (liftCoord n j)) hu' hua hmem)
     (by norm_num; exact Real.one_le_rpow one_le_two (by norm_num))
-    (fun _ ↦ aestronglyMeasurable_const) (fun x ↦ .of_forall fun _ ↦ norm_proj_apply_le 0 x)
+    (fun _ ↦ aestronglyMeasurable_const)
+    (fun x ↦ .of_forall fun _ ↦ by simpa [z] using PiLp.norm_apply_le x 0)
     (fun _ _ _ ↦ stronglyMeasurable_const)
-    (fun j _ x ↦ .of_forall fun _ ↦ norm_proj_apply_le (liftCoord n j) x)
+    (fun j _ x ↦ .of_forall fun _ ↦ by simpa [v] using PiLp.norm_apply_le x (liftCoord n j))
     (Int.natCast_nonneg n) (fun j hj ↦ .of_eq (by simp [hu_def, Int.toNat_eq_zero.2 hj]))
     (fun j hj ↦ .of_eq (by
       simp only [hu_def]
@@ -192,8 +187,7 @@ theorem MeasureTheory.Martingale.eLpNorm_iSup_eNorm_le_jumpNorm_two (hf : Martin
           eLpNorm (fun ω ↦ ⨆ j ∈ Icc (0 : ℤ) n, ‖u j ω‖ₑ) (.ofReal p) μ := hext
     _ ≤ .ofReal (113 * p * (1 + p / 2)) * eLpNorm (jumpNorm f n 2) (.ofReal p) μ := by
         gcongr
-        refine eLpNorm_mono_eNorm (Measurable.iSup fun j ↦ Measurable.iSup fun _ ↦
-          ((hu.stronglyAdapted j).mono (F.compToNat.le j)).eNorm).aestronglyMeasurable
-          fun ω ↦ ?_
+        refine eLpNorm_mono_eNorm
+          (measurable_iSup_enorm fun j _ ↦ hu.stronglyAdapted j).aestronglyMeasurable fun ω ↦ ?_
         simp only [eNorm_eq_self]
         exact iSup₂_le fun j _ ↦ TauCeti.eNorm_hilbertSquareFunctionLift_le f n _ ω
