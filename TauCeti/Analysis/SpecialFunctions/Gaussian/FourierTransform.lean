@@ -51,6 +51,8 @@ covariance.
   the factor `((-i) ^ k * τ ^ k)⁻¹`.
 * `TauCeti.fourierInv_fourier_mul_gaussian`: Gaussian damping on the Fourier side is convolution
   with a Gaussian.
+* `TauCeti.tendsto_fourierInv_fourier_mul_gaussian`: as the damping is removed, these
+  convolutions converge to `f` at each point of continuity, with no integrability of `𝓕 f`.
 * `OrthonormalBasis.integrable_cexp_neg_sum_mul_inner_sq` and
   `OrthonormalBasis.fourier_cexp_neg_sum_mul_inner_sq`: the Gaussian `exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with
   complex rates `re βᵢ > 0` along an orthonormal basis `v` is integrable, and its Fourier transform
@@ -76,7 +78,7 @@ The damping identity and its proof follow `MSSS/RandomFields/SpaceTime.lean` of 
 
 public section
 
-open Complex Module MeasureTheory
+open Complex Filter Module MeasureTheory Topology
 open scoped Real FourierTransform RealInnerProductSpace SchwartzMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -160,6 +162,17 @@ theorem fourierInv_fourier_mul_gaussian {f : E → ℂ} (hf : Integrable f) {c :
       rw [fourier_gaussian_innerProductSpace' hb]
       simp only [ofReal_inv, div_inv_eq_mul, neg_mul]
       ring_nf
+
+/-- **Gaussian damping recovers `f` at its points of continuity**: for integrable `f` continuous
+at `v`, the inverse Fourier transform of `w ↦ 𝓕 f w · e^{−‖w‖²/c}` tends to `f v` as `c → ∞`.
+Unlike Mathlib's `Real.tendsto_integral_gaussian_smul`, this does not assume that `𝓕 f` is
+integrable. -/
+theorem tendsto_fourierInv_fourier_mul_gaussian {f : E → ℂ} (hf : Integrable f) {v : E}
+    (hv : ContinuousAt f v) :
+    Tendsto (fun c : ℝ ↦ 𝓕⁻ (fun w ↦ 𝓕 f w * cexp ((-c⁻¹ * ‖w‖ ^ 2 : ℝ) : ℂ)) v) atTop
+      (𝓝 (f v)) :=
+  (Real.tendsto_integral_gaussian_smul' hf hv).congr' <|
+    (eventually_gt_atTop 0).mono fun _ hc ↦ (fourierInv_fourier_mul_gaussian hf hc v).symm
 
 /-- **The Fourier transform of the Gaussian covariance**: for `α > 0`, the Fourier transform of
 the Gaussian covariance `ρ exp (-(‖x‖ / α)²)` on a real inner product space of dimension `n` is
