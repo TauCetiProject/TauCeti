@@ -40,6 +40,8 @@ closed, since a proper specialization of such a point would have codimension at 
   codimension one is closed.
 * `TauCeti.height_pos_of_not_isClosed_singleton`: on a T₀ space, a point that is not closed has
   positive height for the specialization order.
+* `TauCeti.eq_genericPoint_of_not_isClosed_of_topologicalKrullDim_le_one`: in a sober
+  irreducible space of dimension at most one, every non-closed point is the generic point.
 * `TauCeti.krullDim_le_topologicalKrullDim`: the Krull dimension of the specialization preorder
   is at most the topological Krull dimension.
 * `TauCeti.coheight_le_topologicalKrullDim` and `TauCeti.height_le_topologicalKrullDim`: the
@@ -185,6 +187,19 @@ theorem isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight {α : Type*}
   have h (y : α) : coheight y ≤ n :=
     WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim y).trans hdim)
   exact isClosed_singleton_of_forall_coheight_le_of_coheight_eq h (le_antisymm (h x) hx)
+
+attribute [local instance] specializationOrder in
+/-- In a sober irreducible space of dimension at most one, every non-closed point is the generic
+point. -/
+theorem eq_genericPoint_of_not_isClosed_of_topologicalKrullDim_le_one {α : Type*}
+    [TopologicalSpace α] [T0Space α] [QuasiSober α] [IrreducibleSpace α]
+    (hdim : topologicalKrullDim α ≤ 1) {x : α} (hx : ¬ IsClosed ({x} : Set α)) :
+    x = genericPoint α := by
+  by_contra hne
+  have hge : 1 ≤ coheight x := Order.one_le_iff_pos.mpr
+    (coheight_pos.mpr (not_isMax_iff.mpr ⟨genericPoint α,
+      lt_of_le_of_ne (genericPoint_specializes x) hne⟩))
+  exact hx (isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight hdim hge)
 
 attribute [local instance] specializationPreorder in
 /-- The height of a point for the specialization preorder is at most the Krull dimension of the

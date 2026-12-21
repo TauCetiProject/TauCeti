@@ -101,6 +101,8 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   `R'`-algebra `C` of the span of `f(P)` onto the extension of `P` to `C`.
 * `IsBaseChange.cancelBaseChange_trans_cancelBaseChange`: cancelling two successive base changes
   is cancelling the composite base change.
+* `Algebra.IsPushout.map_range_lTensor`: under `N ⊗[R] A ≃ B ⊗[S] N`, the image of
+  `N ⊗[R] range (algebraMap R A)` corresponds to the image of `n ↦ 1 ⊗ n`.
 * `IsBaseChange.restrictScalars_of_isPushout`: along a pushout `S' = S ⊗[R] R'`, a base change
   from `S` to `S'` is also a base change from `R` to `R'`.
 * `IsBaseChange.tensorEquivOfIsPushout`, `IsBaseChange.tensorEquivOfIsPushout_tmul`: along a
@@ -646,6 +648,32 @@ end LiftSemilinear
 end IsBaseChange
 
 open TensorProduct
+
+open LinearMap in
+/-- Under `N ⊗[R] A ≃ B ⊗[S] N`, the tensors with second factor in the image of `R`
+generate exactly the image of `N`. -/
+theorem Algebra.IsPushout.map_range_lTensor {R S A B N : Type*}
+    [CommSemiring R] [CommSemiring S] [CommSemiring A] [CommSemiring B]
+    [Algebra R A] [Algebra R S] [Algebra S B] [Algebra R B] [Algebra A B]
+    [IsScalarTower R S B] [IsScalarTower R A B]
+    [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N]
+    (h : Algebra.IsPushout R S A B) :
+    (range (AlgebraTensorModule.lTensor S N
+      ((range (Algebra.linearMap R A)).subtype.restrictScalars R))).map
+        ((h.out.cancelBaseChange S N).symm.trans (_root_.TensorProduct.comm S N B)).toLinearMap =
+      range (TensorProduct.mk S B N 1) := by
+  have hr : range (AlgebraTensorModule.lTensor S N
+      ((range (Algebra.linearMap R A)).subtype.restrictScalars R)) =
+      range (AlgebraTensorModule.lTensor S N (Algebra.linearMap R A)) := by
+    apply Submodule.restrictScalars_injective R
+    rw [← range_restrictScalars, ← range_restrictScalars,
+      AlgebraTensorModule.restrictScalars_lTensor, AlgebraTensorModule.restrictScalars_lTensor,
+      LinearMap.restrictScalars_self]
+    exact (LinearMap.lTensor_range (Q := N) (g := Algebra.linearMap R A)).symm
+  rw [hr, ← range_comp, ← (AlgebraTensorModule.rid R S N).symm.range_comp]
+  congr 1
+  ext n
+  simp
 
 namespace Algebra.TensorProduct
 

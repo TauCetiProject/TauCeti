@@ -70,6 +70,9 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   `f i - c i` sum to `∑' i, f i - ∑' i, min (f i) (c i)`.
 * `Antitone.tendsto_zero_of_summable_mul`: an antitone sequence `b` with `∑ a n * b n`
   convergent and `∑ a n` divergent tends to zero.
+* `Antitone.tendsto_zero_of_add_mul_le`: for nonnegative `a`, an antitone nonnegative sequence
+  `b` tends to zero when some nonnegative `d` satisfies `d (n + 1) + a n * b n ≤ d n` and `∑ a n`
+  diverges.
 * `Summable.prod_mul_of_hasSum_one`, `HasSum.tsum_mul_of_hasSum_one`: mixing nonnegative
   families `ν i` summing to one with nonnegative summable weights `a i` gives a summable family
   on the product, and the mixture `∑' i, a i * ν i m` sums to `∑' i, a i`.
@@ -110,6 +113,8 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   bounded by a summable sequence is Cauchy.
 * `TauCeti.summable_and_tsum_le_of_shell_bounds`: a nonnegative family whose shells have partial
   sums bounded by a summable sequence is summable, with total at most the sum of the bounds.
+* `TauCeti.summable_and_tsum_le_of_le_mul`: if `0 ≤ f ≤ M g` with `M ≥ 0`, `g` summable and
+  `∑ g ≤ b`, then `f` is summable and `∑ f ≤ M b`.
 
 ## References
 
@@ -250,6 +255,21 @@ theorem Antitone.tendsto_zero_of_summable_mul {a b : ℕ → ℝ} (hb : Antitone
   filter_upwards [hev] with n hn
   rw [Real.norm_eq_abs, abs_mul, le_inv_mul_iff₀ hc, mul_comm]
   exact mul_le_mul_of_nonneg_left hn (abs_nonneg _)
+
+/-- If a nonnegative sequence `d` decreases by at least `a n * b n` at each step, with `a n ≥ 0`,
+`b n ≥ 0`, `b` antitone and `∑ n, a n` divergent, then `b n → 0`: telescoping makes
+`∑ n, a n * b n ≤ d 0` summable. This is how the residuals of Fejér monotone iterations, with
+`d n` a squared distance to a fixed point, are shown to vanish. -/
+theorem Antitone.tendsto_zero_of_add_mul_le {a b d : ℕ → ℝ} (hb : Antitone b)
+    (ha : ∀ n, 0 ≤ a n) (hb₀ : ∀ n, 0 ≤ b n) (hd : ∀ n, 0 ≤ d n)
+    (hstep : ∀ n, d (n + 1) + a n * b n ≤ d n) (hdiv : ¬ Summable a) :
+    Tendsto b atTop (𝓝 0) := by
+  refine hb.tendsto_zero_of_summable_mul (summable_of_sum_range_le (c := d 0)
+    (fun n ↦ mul_nonneg (ha n) (hb₀ n)) fun n ↦ ?_) hdiv
+  calc ∑ k ∈ Finset.range n, a k * b k ≤ ∑ k ∈ Finset.range n, (d k - d (k + 1)) :=
+        Finset.sum_le_sum fun k _ ↦ by linarith [hstep k]
+    _ = d 0 - d n := Finset.sum_range_sub' d n
+    _ ≤ d 0 := sub_le_self _ (hd n)
 
 /-- Mixing nonnegative families `ν i`, each summing to one, with nonnegative summable weights
 `a i` gives a summable family `a i * ν i m` on the product. -/
@@ -505,6 +525,18 @@ theorem summable_and_tsum_le_of_shell_bounds {α : Type*} (shell : α → ℕ)
     rw [← Finset.sum_fiberwise_of_maps_to (t := J) (fun γ hγ ↦ Finset.mem_image_of_mem shell hγ) w]
     exact (Finset.sum_le_sum fun j _ ↦ hshell t j).trans (hsum.sum_le_tsum J (fun j _ ↦ hb j))
   exact ⟨summable_of_sum_le hw hpartial, Real.tsum_le_of_sum_le hw hpartial⟩
+
+/-- A nonnegative family dominated by `M` times a summable family with sum at most `b` is summable,
+with sum at most `M b`. -/
+theorem summable_and_tsum_le_of_le_mul {α : Type*} {f g : α → ℝ} {M b : ℝ}
+    (hf : ∀ a, 0 ≤ f a) (hle : ∀ a, f a ≤ M * g a) (hM : 0 ≤ M) (hg : Summable g)
+    (hsum : ∑' a, g a ≤ b) : Summable f ∧ ∑' a, f a ≤ M * b := by
+  have hMg := hg.mul_left M
+  have hfs : Summable f := .of_nonneg_of_le hf hle hMg
+  refine ⟨hfs, ?_⟩
+  calc ∑' a, f a ≤ ∑' a, M * g a := hfs.tsum_le_tsum hle hMg
+    _ = M * ∑' a, g a := tsum_mul_left
+    _ ≤ M * b := mul_le_mul_of_nonneg_left hsum hM
 
 /-- Countably many continuous real functions on a `σ`-compact space admit positive weights `c i`
 for which the series `∑' i, c i * F i x` is summable at every point `x`. -/

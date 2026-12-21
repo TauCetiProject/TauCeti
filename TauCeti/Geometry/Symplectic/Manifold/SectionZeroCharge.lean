@@ -6,11 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.VectorBundle.Basic
+public import TauCeti.Analysis.Complex.UnitDisc.Retraction
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.ZeroMultiplicity
+public import Mathlib.Topology.VectorBundle.Riemannian
+public import TauCeti.Analysis.InnerProductSpace.TwoDim
+import TauCeti.Topology.Circle.Normalize
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.VectorBundle.Contractible
+import TauCeti.Topology.VectorBundle.Riemannian.FrameCoord
+import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # The zero charges of discs for a section of a complex line bundle
@@ -37,6 +43,14 @@ winding number of `α ∘ σ` along a circle enclosing its zeros
 change when `α` is multiplied by a continuous function that vanishes nowhere along `σ`, for instance
 a unitary gauge transformation (`ContinuousMap.sectionZeroCharge_eq_of_eq_smul`).
 
+When the fibres carry inner products for which multiplication by `i` is skew-adjoint, the zero
+charge is a **framed charge**: if every zero of `α ∘ σ` lies in the open disc of radius `r < 1`, it
+is the degree of the loop `ζ ↦ ⟪e, α/|α|⟫ + i ⟪i e, α/|α|⟫` at `σ(r ζ)` of coordinates in the frame
+`(e, i e)` of any continuous unit section `e` along `σ`
+(`ContinuousMap.sectionZeroCharge_eq_degree_toBasedLoop`). In the complex-linear frame `t ↦ t e`
+(`TauCeti.unitFrameEquiv`) the coordinate of `α` is its frame coordinate, so this is the winding
+number of that coordinate.
+
 When `σ⁻¹(Z)` is compact, the zero charges obey, for every continuous `α`, the laws of a positive
 cohomology assignment (`TauCeti.PositiveCohomologyAssignment`) other than positivity:
 
@@ -50,6 +64,11 @@ cohomology assignment (`TauCeti.PositiveCohomologyAssignment`) other than positi
   `σ⁻¹(Z)`, parametrized by orientation-preserving open embeddings `𝔻 → 𝔻`
   (`ContinuousMap.sectionZeroCharge_eq_sum_of_isOpenEmbedding`), in particular of round subdiscs
   (`ContinuousMap.sectionZeroCharge_eq_sum`).
+
+In particular the zero charge only sees `σ` near the zeros of `α ∘ σ`: cutting `σ` off at a radius
+`r < 1` by the radial retraction of `𝔻` onto the closed disc of radius `r` does not change it when
+every zero of `α ∘ σ` has norm less than `r`
+(`ContinuousMap.sectionZeroCharge_comp_discRetraction`).
 
 Each law is the law of `ContinuousMap.zeroCharge` for the coordinate functions, read in a frame
 along the whole homotopy, reparametrization or disc. These are the integers that a framing section
@@ -83,6 +102,9 @@ the class `(α ∘ σ)^* U` is the pull-back along `σ` of the relative Euler cl
 * `ContinuousMap.sectionZeroCharge_eq_of_homotopy`, `ContinuousMap.sectionZeroCharge_comp`,
   `ContinuousMap.sectionZeroCharge_eq_sum_of_isOpenEmbedding`: the homotopy, degree and additivity
   laws; `ContinuousMap.sectionZeroCharge_eq_sum` is additivity over round subdiscs.
+* `ContinuousMap.sectionZeroCharge_comp_discRetraction`: cutting a disc off outside its zeros.
+* `ContinuousMap.sectionZeroCharge_eq_degree_toBasedLoop`: the zero charge is the degree of a
+  boundary loop of the section in a unit frame.
 * `ContinuousMap.exists_sectionZeroCharge_comp_eq_zeroCharge`: along a map from a contractible
   space, the zero charges are those of the coordinate function in a frame.
 * `ContinuousMap.sectionZeroCharge_eq_kronecker_thomClass`: the zero charge is the relative Euler
@@ -194,6 +216,19 @@ theorem sectionZeroCharge_eq_zero_of_forall_ne_zero {σ : C(𝔻, Y)}
   refine zeroCharge_eq_zero_of_forall_ne_zero fun z hz ↦ h z ?_
   rw [snd_eq_frame_apply α hC z, (Φ z).map_eq_zero_iff]
   exact hz
+
+/-- **Cutting a disc off outside its zeros.** If every zero of `α ∘ σ` has norm less than
+`r < 1`, the zero charge of `σ` for `α` is that of `σ ∘ D_r`, where `D_r` is the radial retraction
+of `𝔻` onto the closed disc of radius `r` (`TauCeti.Complex.UnitDisc.discRetraction`). -/
+theorem sectionZeroCharge_comp_discRetraction {σ : C(𝔻, Y)} {r : ℝ} (hr : 0 ≤ r) (hr₁ : r < 1)
+    (hσ : ∀ z, (α (σ z)).snd = 0 → ‖(z : ℂ)‖ < r) :
+    α.sectionZeroCharge (σ.comp (discRetraction r hr hr₁)) = α.sectionZeroCharge σ := by
+  obtain ⟨Φ, C, hΦ, hC⟩ := exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp σ)
+  rw [α.sectionZeroCharge_eq_comp hΦ hC (discRetraction r hr hr₁) fun _ ↦ rfl,
+    α.sectionZeroCharge_eq_comp hΦ hC (ContinuousMap.id 𝔻) fun _ ↦ rfl, C.comp_id]
+  -- The zeros of the coordinate of `σ` are those of `α ∘ σ`.
+  exact zeroCharge_comp_discRetraction hr hr₁ fun z hz ↦
+    hσ z (by rw [snd_eq_frame_apply α hC z, show C z = 0 from hz, map_zero])
 
 /-- **The zero charge in a local trivialization.** If `σ` lands in the base set of a linear
 trivialization `e` of `E` and `c` is the coordinate function `z ↦ (e (α (σ z))).2` of `α ∘ σ` in
@@ -309,6 +344,102 @@ theorem exists_sectionZeroCharge_comp_eq_zeroCharge {B : Type*} [TopologicalSpac
   refine ⟨C, fun τ ↦ ?_, fun b ↦ ?_⟩
   · rw [α.sectionZeroCharge_eq_comp hΦ hC τ fun _ ↦ rfl, id_zeroCharge_comp]
   · rw [snd_eq_frame_apply α hC b, (Φ b).map_eq_zero_iff]
+
+end ContinuousMap
+
+/-! ### Zero charges as framed charges -/
+
+namespace ContinuousMap
+
+variable {Y : Type*} [TopologicalSpace Y] {V : Y → Type*} [TopologicalSpace (TotalSpace ℂ V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle ℂ V] [VectorBundle ℝ ℂ V] [IsContinuousRiemannianBundle ℂ V]
+  [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
+  [VectorBundle ℂ ℂ V] {J : Π x : Y, V x →L[ℝ] V x}
+
+/-- **Framed charges are zero charges.** Let `V` be a complex line bundle with fibre inner products
+for which multiplication by `i`, written `J`, is skew-adjoint, `α` a continuous section and `σ` a
+disc. If every zero of `α ∘ σ` lies in the open disc of radius `r < 1`, then the zero charge of
+`σ` for `α` is the degree of the loop `ζ ↦ ⟪e, α / |α|⟫ + i ⟪J e, α / |α|⟫` at `σ(r ζ)`, for every
+continuous unit section `e` of `V` along `σ`. -/
+theorem sectionZeroCharge_eq_degree_toBasedLoop (hJ : ∀ x (v : V x), J x v = Complex.I • v)
+    (hJs : ∀ x (a b : V x), inner ℝ (J x a) b = -inner ℝ a (J x b)) {α : Π x : Y, V x}
+    (hα : Continuous fun x ↦ TotalSpace.mk' ℂ (E := V) x (α x)) {σ : C(𝔻, Y)}
+    {e : Π z : 𝔻, V (σ z)} (he : Continuous fun z ↦ TotalSpace.mk' ℂ (E := V) (σ z) (e z))
+    (he₁ : ∀ z, ‖e z‖ = 1) {r : ℝ} (hr : 0 < r) (hr₁ : r < 1)
+    (hzero : ∀ z : 𝔻, α (σ z) = 0 → ‖(z : ℂ)‖ < r) {d : C(Circle, Circle)}
+    (hd : ∀ (ζ : Circle) (hζ : ‖(r : ℂ) * ζ‖ < 1), (d ζ : ℂ) =
+      frameCoord (J (σ (Complex.UnitDisc.mk _ hζ))) (e (Complex.UnitDisc.mk _ hζ))
+        (‖α (σ (Complex.UnitDisc.mk _ hζ))‖⁻¹ • α (σ (Complex.UnitDisc.mk _ hζ)))) :
+    sectionZeroCharge ⟨_, hα⟩ σ = Circle.degree d.toBasedLoop := by
+  have hJJ (x : Y) (v : V x) : J x (J x v) = -v := by simp [hJ, smul_smul]
+  have hV (x : Y) : Module.finrank ℝ (V x) = 2 :=
+    (VectorBundle.finrank_eq ℝ ℂ V x).trans Complex.finrank_real_complex
+  -- In the complex-linear frame `t ↦ t e`, the coordinate of `α` is its frame coordinate `c`.
+  let c : C(𝔻, ℂ) := ⟨fun z ↦ frameCoord (J (σ z)) (e z) (α (σ z)),
+    he.frameCoord_bundle_of_eq_smul (fun z ↦ hJ (σ z)) (hα.comp σ.continuous)⟩
+  have hφ : Continuous fun q : 𝔻 × ℂ ↦
+      TotalSpace.mk' ℂ (E := V) (σ q.1) (unitFrameEquiv (hJ _) (hJs _) (hV _) (he₁ q.1) q.2) := by
+    simp only [unitFrameEquiv_apply]
+    exact Continuous.smul_totalSpace (𝕜 := ℂ) continuous_snd (he.comp continuous_fst)
+  have hc (z : 𝔻) :
+      TotalSpace.mk' ℂ (E := V) (σ z) (unitFrameEquiv (hJ _) (hJs _) (hV _) (he₁ z) (c z)) =
+        (⟨_, hα⟩ : C(Y, TotalSpace ℂ V)) (σ z) := by
+    have := (unitFrameEquiv (hJ _) (hJs _) (hV _) (he₁ z)).apply_symm_apply (α (σ z))
+    rw [unitFrameEquiv_symm_apply] at this
+    exact congrArg (TotalSpace.mk' ℂ (σ z)) this
+  rw [sectionZeroCharge_eq_zeroCharge _ hφ hc]
+  refine zeroCharge_eq_degree_toBasedLoop (z₀ := 0) hr (closedBall_subset_ball hr₁)
+    (fun z hz ↦ mem_ball_zero_iff.2 (hzero z ?_)) fun ζ hζ ↦ ?_
+  · by_contra hα₀
+    exact frameCoord_ne_zero (hJs _) (hJJ _) (hV _) (fun h ↦ by simpa [h] using he₁ z) hα₀ hz
+  · have hζ' : ‖(r : ℂ) * ζ‖ < 1 := by simpa using hζ
+    have hmk : Complex.UnitDisc.mk _ hζ = Complex.UnitDisc.mk _ hζ' := by
+      congr 1
+      exact zero_add _
+    rw [hmk, hd ζ hζ', frameCoord_inv_norm_smul_of_norm_eq_one (hJs _) (hJJ _) (hV _) (he₁ _)]
+    simp only [ContinuousMap.id_apply, ContinuousMap.coe_mk, c]
+
+/-- **Framed charges of a disc in `ℂ`.** If every zero of `α ∘ G` on `𝔻` lies in the open disc of
+radius `r < 1`, and every boundary loop at radius `r` of the coordinates of `α / |α|` in the unit
+frame `(e, J e)` has degree `n`, then the zero charge of the restriction of `G` to `𝔻` is `n`. -/
+theorem sectionZeroCharge_comp_coe_eq (hJ : ∀ x (v : V x), J x v = Complex.I • v)
+    (hJs : ∀ x (a b : V x), inner ℝ (J x a) b = -inner ℝ a (J x b)) {α : Π x : Y, V x}
+    (hα : Continuous fun x ↦ TotalSpace.mk' ℂ (E := V) x (α x)) (G : C(ℂ, Y))
+    {e : Π z, V (G z)} (he : Continuous fun z ↦ TotalSpace.mk' ℂ (E := V) (G z) (e z))
+    (he₁ : ∀ z, ‖e z‖ = 1) {r : ℝ} (hr : 0 < r) (hr₁ : r < 1)
+    (hzero : ∀ z : 𝔻, α (G z) = 0 → ‖(z : ℂ)‖ < r) {n : ℤ}
+    (hn : ∀ d : C(Circle, Circle), (∀ ζ : Circle, (d ζ : ℂ) =
+      frameCoord (J (G (r * ζ))) (e (r * ζ)) (‖α (G (r * ζ))‖⁻¹ • α (G (r * ζ)))) →
+      Circle.degree d.toBasedLoop = n) :
+    sectionZeroCharge ⟨_, hα⟩ (G.comp ⟨(↑), Complex.UnitDisc.continuous_coe⟩) = n := by
+  have hJJ (x : Y) (v : V x) : J x (J x v) = -v := by simp [hJ, smul_smul]
+  have hV (x : Y) : Module.finrank ℝ (V x) = 2 :=
+    (VectorBundle.finrank_eq ℝ ℂ V x).trans Complex.finrank_real_complex
+  have hcirc : Continuous fun ζ : Circle ↦ (r : ℂ) * ζ := continuous_const.mul continuous_subtypeVal
+  -- The section has no zero on the circle of radius `r`.
+  have hne (ζ : Circle) : α (G (r * ζ)) ≠ 0 := fun h ↦ by
+    have hζ : ‖(r : ℂ) * ζ‖ < 1 := by simpa [abs_of_pos hr] using hr₁
+    have := hzero (Complex.UnitDisc.mk _ hζ) (by rwa [Complex.UnitDisc.coe_mk])
+    simp [abs_of_pos hr] at this
+  -- The boundary loop of `α` at radius `r` in the frame `e`.
+  let f : C(Circle, ℂ) := ⟨fun ζ ↦ frameCoord (J (G (r * ζ))) (e (r * ζ)) (α (G (r * ζ))),
+    (he.comp hcirc).frameCoord_bundle_of_eq_smul (fun ζ ↦ hJ (G (r * ζ)))
+      (hα.comp (G.continuous.comp hcirc))⟩
+  have hf (ζ : Circle) : f ζ ≠ 0 :=
+    frameCoord_ne_zero (hJs _) (hJJ _) (hV _) (fun h ↦ by simpa [h] using he₁ (r * ζ)) (hne ζ)
+  have hd (ζ : Circle) : ((f.normalizeToCircle hf ζ : Circle) : ℂ) =
+      frameCoord (J (G (r * ζ))) (e (r * ζ)) (‖α (G (r * ζ))‖⁻¹ • α (G (r * ζ))) := by
+    rw [coe_normalizeToCircle_apply,
+      frameCoord_inv_norm_smul_of_norm_eq_one (hJs _) (hJJ _) (hV _) (he₁ _)]
+    simp only [ContinuousMap.coe_mk, f]
+  rw [← hn _ hd]
+  -- `(G.comp (↑)) z` is `G z` and `↑(UnitDisc.mk w _)` is `w` by definition, so `hzero` and `hd`
+  -- apply as they stand; `hd` cannot be rewritten into this form, because the fibre `V (G w)` of
+  -- the frame `e` depends on the point.
+  exact sectionZeroCharge_eq_degree_toBasedLoop hJ hJs hα
+    (σ := G.comp ⟨(↑), Complex.UnitDisc.continuous_coe⟩) (e := fun z : 𝔻 ↦ e z)
+    (he.comp Complex.UnitDisc.continuous_coe) (fun z ↦ he₁ z) hr hr₁ hzero fun ζ _ ↦ hd ζ
 
 end ContinuousMap
 

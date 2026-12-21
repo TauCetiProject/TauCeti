@@ -9,8 +9,12 @@ public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.BumpFunction.Radial
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Radial
+import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Integrability
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Radial mollifications of subharmonic functions
@@ -36,15 +40,23 @@ bounds the mollifications from above near `x`, and as the supports of the mollif
 mollifications `ρ n ⋆ v` by smooth kernels, lying above `u` and converging to it at every point
 of `U` (`TauCeti.ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal`).
 
-The hypotheses on `u` beyond subharmonicity, local integrability of `v` (which makes the
-convolutions exist) and `u ≠ -∞` almost everywhere, hold for every subharmonic function on a
-connected open set that is not identically `-∞` (Demailly, Theorem 4.17). The second cannot be
-dropped from the convergence: the constant `-∞` is subharmonic, its real part is `0`, and so are
-all its mollifications.
+The real part `v` is locally integrable on `U`
+(`TauCeti.ESubharmonicOn.locallyIntegrableOn`), which makes the convolutions exist. The
+remaining hypothesis, `u ≠ -∞` almost everywhere, holds for every subharmonic function on a
+connected open set that is not identically `-∞` (Demailly, Theorem 4.17;
+`TauCeti.ESubharmonicOn.ae_ne_bot`). It cannot be dropped from the convergence: the constant `-∞`
+is subharmonic, its real part is `0`, and so are all its mollifications.
 
 These facts let identities proved for the mollifications `ρ n ⋆ v`, which are smooth where they
 only see `v` inside `U`, pass to the limit; for instance Green's representation formula on a ball,
 whose limit is the Riesz representation of `u`.
+
+Near a closed ball `closedBall c R ⊆ U`, the mollifications are eventually `C²`, and upper
+semicontinuity bounds them above uniformly in `n`
+(`TauCeti.ESubharmonicOn.exists_eventually_contDiffAt_convolution_and_le`). When `u` is finite
+somewhere on each connected component of `U`, `-u` is superharmonic, so `v` is locally integrable
+and `u ≠ -∞` almost everywhere, and everything Green's representation needs on the ball is
+available (`TauCeti.ESubharmonicOn.exists_mollification`).
 
 ## Main declarations
 
@@ -54,6 +66,10 @@ whose limit is the Riesz representation of `u`.
   the supports of the mollifiers shrink to `0`.
 * `TauCeti.ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal`: the
   regularisation by a sequence of smooth radial mollifiers.
+* `TauCeti.ESubharmonicOn.exists_eventually_contDiffAt_convolution_and_le`: near a closed ball in
+  `U`, these mollifications are eventually `C²`, lie above `u` and are uniformly bounded above.
+* `TauCeti.ESubharmonicOn.exists_mollification`: the regularisation near a closed ball, for `u`
+  finite somewhere on each connected component of `U`.
 
 ## References
 
@@ -148,19 +164,20 @@ theorem ESubharmonicOn.tendsto_convolution_lsmul_toReal (hu : ESubharmonicOn u U
 
 /-- **Regularisation of a subharmonic function by smooth radial mollifiers.** Let `u` be
 subharmonic on an open set `U` in the sense of functions with values in `[-∞, ∞)`, with
-`u ≠ -∞` almost everywhere on `U` and real part `v = fun y ↦ (u y).toReal` locally integrable on
-`U`. There are smooth nonnegative radial kernels `ρ n` of integral `1` supported in
-`ball 0 (1 / (n + 1))` such that `u x ≤ (ρ n ⋆ v) x` whenever `closedBall x (1 / (n + 1)) ⊆ U`,
-and `(ρ n ⋆ v) x` tends to `u x` from above in `EReal` at every `x ∈ U`. -/
+`u ≠ -∞` almost everywhere on `U`, and let `v = fun y ↦ (u y).toReal` be its real part, which is
+locally integrable on `U` (`TauCeti.ESubharmonicOn.locallyIntegrableOn`). There are smooth
+nonnegative radial kernels `ρ n` of integral `1` supported in `ball 0 (1 / (n + 1))` such that
+`u x ≤ (ρ n ⋆ v) x` whenever `closedBall x (1 / (n + 1)) ⊆ U`, and `(ρ n ⋆ v) x` tends to `u x`
+from above in `EReal` at every `x ∈ U`. -/
 theorem ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal
-    (hu : ESubharmonicOn u U) (hU : IsOpen U) (hbot : ∀ᵐ y, y ∈ U → u y ≠ ⊥)
-    (hloc : LocallyIntegrableOn (fun y ↦ (u y).toReal) U) :
+    (hu : ESubharmonicOn u U) (hU : IsOpen U) (hbot : ∀ᵐ y, y ∈ U → u y ≠ ⊥) :
     ∃ ρ : ℕ → E → ℝ, (∀ n, ContDiff ℝ ∞ (ρ n) ∧ (ρ n).IsRadial ∧
         (∀ y, 0 ≤ ρ n y) ∧ ∫ y, ρ n y = 1 ∧ Function.support (ρ n) = ball 0 (1 / (n + 1))) ∧
       (∀ (n : ℕ) x, closedBall x (1 / (n + 1)) ⊆ U →
         u x ≤ ((ρ n ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal)) ∧
       ∀ x ∈ U, Tendsto (fun n ↦ ((ρ n ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal)) atTop
         (𝓝[≥] (u x)) := by
+  have hloc := hu.locallyIntegrableOn hU
   choose ρ hρc hρr hρ0 hρ1 hρs hρk using fun n : ℕ ↦
     (volume : Measure E).exists_contDiff_radial_mollifier (R := 1 / (n + 1)) Nat.one_div_pos_of_nat
   -- The kernel `ρ n` is continuous with compact support, and `v` is integrable on every closed
@@ -196,5 +213,94 @@ theorem ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal
     exact hex n x ((closedBall_subset_ball hn).trans hδU)
 
 end Subharmonic
+
+section Regularisation
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {Ω : TopologicalSpace.Opens E} {u : E → EReal}
+
+/-- **Mollifications near a closed ball.** The mollifications `ρ k ⋆ u` of a subharmonic function
+`u` by the radial kernels of
+`TauCeti.ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal` are eventually
+`C²` near a closed ball `closedBall c R ⊆ Ω`, lie above `u` there and are bounded above uniformly
+in `k`. -/
+theorem ESubharmonicOn.exists_eventually_contDiffAt_convolution_and_le
+    (hu : ESubharmonicOn u Ω) (hloc : LocallyIntegrableOn (fun y ↦ (u y).toReal) Ω) {c : E}
+    {R : ℝ} (hR : 0 ≤ R) (hΩ : closedBall c R ⊆ Ω) {ρ : ℕ → E → ℝ}
+    (hρd : ∀ k, ContDiff ℝ ∞ (ρ k)) (hρ0 : ∀ k y, 0 ≤ ρ k y) (hρ1 : ∀ k, ∫ y, ρ k y = 1)
+    (hρs : ∀ k : ℕ, Function.support (ρ k) ⊆ ball 0 (1 / (k + 1)))
+    (hρle : ∀ (k : ℕ) x, closedBall x (1 / (k + 1)) ⊆ Ω →
+      u x ≤ ((ρ k ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal)) :
+    ∃ M : ℝ, ∀ᶠ k : ℕ in atTop, ∀ y ∈ closedBall c R,
+      ContDiffAt ℝ 2 (ρ k ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) y ∧
+        u y ≤ ((ρ k ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) y : EReal) ∧
+          (ρ k ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) y ≤ M := by
+  obtain ⟨δ, hδ, hδΩ⟩ := exists_pos_closedBall_add_subset Ω.isOpen hR hΩ
+  -- `u` is bounded above on the compact neighbourhood `closedBall c (δ + R)` of the closed ball.
+  obtain ⟨b, hb⟩ := (hu.upperSemicontinuousOn.mono hδΩ).exists_forall_le_coe
+    (isCompact_closedBall c (δ + R)) fun y hy ↦ hu.ne_top y (hδΩ hy)
+  refine ⟨max b 0, ?_⟩
+  filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds hδ)] with k hk
+  intro y hy
+  have hyδ : closedBall y (1 / ((k : ℝ) + 1)) ⊆ closedBall c (δ + R) :=
+    closedBall_subset_closedBall' (by linarith [mem_closedBall.1 hy])
+  refine ⟨((hρd k).of_le (by simp)).contDiffAt_convolution_left_of_locallyIntegrableOn (n := 2)
+    ((hρs k).trans ball_subset_closedBall) Ω.isOpen hloc (hyδ.trans hδΩ),
+    hρle k y (hyδ.trans hδΩ), ?_⟩
+  -- Where the mollification exists it averages values of `(u ·).toReal ≤ max b 0`; elsewhere it
+  -- is `0`.
+  by_cases hex : ConvolutionExistsAt (ρ k) (fun y ↦ (u y).toReal) y (lsmul ℝ ℝ)
+  · refine convolution_lsmul_le_of_forall_le (hρs k) (hρ0 k) (hρ1 k) hex fun z hz ↦ ?_
+    have hzK := hyδ (ball_subset_closedBall hz)
+    by_cases hz' : u z = ⊥
+    · simp [hz']
+    have := hb z hzK
+    rw [← EReal.coe_toReal (hu.ne_top z (hδΩ hzK)) hz', EReal.coe_le_coe_iff] at this
+    exact this.trans (le_max_left _ _)
+  · rw [convolution_def, integral_undef hex]
+    exact le_max_right _ _
+
+/-- **Regularisation of a subharmonic function near a closed ball.** Let `u` be subharmonic on an
+open `Ω` containing `closedBall c R`, finite somewhere on each connected component of `Ω`. Then the
+real part of `u` is locally integrable on `Ω` and `u ≠ ⊥` almost everywhere there, and there are
+smooth nonnegative kernels `ρ k` of integral `1` with supports shrinking to `0` whose
+mollifications of the real part of `u` converge to `u` at every point of `Ω`, in `EReal`, and are
+eventually `C²` near the closed ball, above `u` and bounded above there. -/
+theorem ESubharmonicOn.exists_mollification (hu : ESubharmonicOn u Ω)
+    (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, u y ≠ ⊥) {c : E} {R : ℝ} (hR : 0 ≤ R)
+    (hΩ : closedBall c R ⊆ Ω) :
+    LocallyIntegrableOn (fun y ↦ (u y).toReal) Ω ∧ (∀ᵐ y, y ∈ (Ω : Set E) → u y ≠ ⊥) ∧
+      ∃ ρ : ℕ → E → ℝ, (∀ k, ContDiff ℝ ∞ (ρ k)) ∧ (∀ k y, 0 ≤ ρ k y) ∧
+        (∀ k, ∫ y, ρ k y = 1) ∧ Tendsto (fun k ↦ Function.support (ρ k)) atTop (𝓝 0).smallSets ∧
+        (∀ y ∈ Ω, Tendsto (fun k ↦ ((ρ k ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) y : EReal)) atTop
+          (𝓝 (u y))) ∧
+        ∃ M : ℝ, ∀ᶠ k : ℕ in atTop, ∀ y ∈ closedBall c R,
+          ContDiffAt ℝ 2 (ρ k ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) y ∧
+            u y ≤ ((ρ k ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) y : EReal) ∧
+              (ρ k ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) y ≤ M := by
+  -- `-u` is superharmonic, so the real part of `u` is locally integrable and `u ≠ ⊥` a.e.
+  have hs := hu.isSuperharmonicOn_neg hfin
+  have hloc : LocallyIntegrableOn (fun y ↦ (u y).toReal) Ω := by
+    convert (hs.locallyIntegrableOn Ω.isOpen).neg using 1
+    ext y
+    simp
+  have hbot : ∀ᵐ y, y ∈ (Ω : Set E) → u y ≠ ⊥ := by
+    filter_upwards [(ae_restrict_iff' Ω.isOpen.measurableSet).1 (hs.ae_ne_top Ω.isOpen)]
+      with y hy hyΩ
+    simpa [EReal.neg_eq_top_iff] using hy hyΩ
+  -- Smooth radial kernels `ρ k` supported in `ball 0 (1 / (k + 1))` mollify `u` from above, and
+  -- the mollifications converge to `u` at every point of `Ω`.
+  obtain ⟨ρ, hρ, hρle, hρlim⟩ :=
+    hu.exists_contDiff_radial_tendsto_convolution_lsmul_toReal Ω.isOpen hbot
+  simp only [forall_and] at hρ
+  obtain ⟨hρd, -, hρ0, hρ1, hρsupp⟩ := hρ
+  have hρb (k : ℕ) := (hρsupp k).subset
+  refine ⟨hloc, hbot, ρ, hρd, hρ0, hρ1, ?_, fun y hy ↦ (hρlim y hy).mono_right nhdsWithin_le_nhds,
+    hu.exists_eventually_contDiffAt_convolution_and_le hloc hR hΩ hρd hρ0 hρ1 hρb hρle⟩
+  exact ((tendsto_closedBall_smallSets 0).comp
+    tendsto_one_div_add_atTop_nhds_zero_nat).smallSets_mono
+      (.of_forall fun k ↦ (hρb k).trans ball_subset_closedBall)
+
+end Regularisation
 
 end TauCeti

@@ -157,6 +157,7 @@ resolvent-type functions, which are `O(1 / y)` there.
   `t → 0+` hold with one constant on one interval `(0, b]`.
 * `Asymptotics.isBigO_const_div_pow_rpow_neg_atTop`: `(c / x) ^ n = O(x ^ (-β))` as `x → +∞` for
   `β ≤ n`.
+* `Asymptotics.isBigO_pow_mul_inv_pow_atTop`: `sᵐ / sⁿ = O(s⁻¹)` as `s → +∞` for `m < n`.
 * `Asymptotics.IsBigO.comp_ofReal_of_norm_cexp_mul_rpow`: a bound `O(‖e^{s (z - a)}‖ ‖z‖ ^ p)`
   along a set containing all large positive reals, with `s` purely imaginary, restricts to
   `O(x ^ p)` as `x → +∞`.
@@ -580,6 +581,19 @@ theorem isBigO_const_div_pow_rpow_neg_atTop (c : ℂ) {β : ℝ} {n : ℕ} (hβn
 theorem isTheta_inv_sub_pow_atTop (s₁ : ℝ) (k : ℕ) :
     (fun s : ℝ ↦ ((s - s₁) ^ k)⁻¹) =Θ[atTop] fun s ↦ (s ^ k)⁻¹ :=
   ((IsEquivalent.refl.sub_isLittleO (isLittleO_const_id_atTop s₁)).pow k).inv.isTheta
+
+/-- For `m < n`, `sᵐ / sⁿ = O(s⁻¹)` as `s → +∞`. -/
+theorem isBigO_pow_mul_inv_pow_atTop {m n : ℕ} (h : m < n) :
+    (fun s : ℝ ↦ s ^ m * (s ^ n)⁻¹) =O[atTop] fun s ↦ s⁻¹ := by
+  have h₁ : (fun s : ℝ ↦ s ^ 1) =O[atTop] fun s ↦ s ^ (n - m) := by
+    rcases (show 1 ≤ n - m by omega).eq_or_lt with h' | h'
+    · rw [← h']
+    · exact (isLittleO_pow_pow_atTop_of_lt h').isBigO
+  refine (h₁.inv_rev ?_).congr' ?_ (by simp)
+  · filter_upwards [eventually_gt_atTop 0] with s hs h
+    exact absurd h (pow_ne_zero 1 hs.ne')
+  · filter_upwards [eventually_gt_atTop 0] with s hs
+    rw [pow_sub₀ _ hs.ne' h.le, mul_inv, inv_inv, mul_comm]
 
 /-- **Inverting a polynomial lower bound.** If `s⁻ⁿ = O(g s)` as `s → +∞`, then
 `(g s)⁻¹ = O(sⁿ)`: a function decaying no faster than `s⁻ⁿ` has an inverse growing no faster than

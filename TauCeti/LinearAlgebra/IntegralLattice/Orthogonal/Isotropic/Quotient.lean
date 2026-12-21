@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
@@ -18,6 +19,7 @@ import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isometry
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Basic
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # The isotropic quotient `δ^⊥ / ℤδ` of an integral lattice
@@ -35,7 +37,12 @@ When `L` is nondegenerate and `δ` is primitive and isotropic:
   cardinality as the torsion subgroup of `(L.isotropicQuotient δ) / Mbar`, where `Mbar` is the
   image of `M` in `L.isotropicQuotient δ`.
 
+For `S ≤ δ^⊥` with radical `ℤδ ∩ S`, the radical quotient of the restriction to `S`
+is isometric to the image of `S` in the isotropic quotient.
+
 ## Main declarations
+
+* `radicalQuotientIsometryIsotropicQuotientRestrict` gives this isometry.
 
 * `TauCeti.IntegralLattice.isotropicQuotient`: the radical quotient of `δ^⊥`, which identifies
   with `δ^⊥ / ℤδ` when `L` is nondegenerate and `δ` is primitive and isotropic.
@@ -89,6 +96,99 @@ theorem isEven_isotropicQuotient (L : IntegralLattice V) (δ : L)
     (L.isotropicQuotient δ).IsEven :=
   ((L.isEven_restrict_iff (L.integralForm.orthogonal (ℤ ∙ δ))).mpr
     fun x ↦ heven x x.property).radicalQuotient
+
+section Restriction
+
+variable (L : IntegralLattice V) {δ : L}
+
+local notation "P" => L.integralForm.orthogonal (ℤ ∙ δ)
+local notation "E" => L.isotropicQuotient δ
+
+/-- Restrict the projection along a vector to a submodule of its orthogonal and its image. -/
+noncomputable def restrictIsotropicQuotientMap {S : Submodule ℤ L} (hSP : S ≤ P)
+    {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ)) :
+    S →ₗ[ℤ] T :=
+  (LinearEquiv.ofEq _ _ hT.symm).toLinearMap ∘ₗ
+    (L.isotropicQuotientMap δ).submoduleMap (S.comap (P).subtype) ∘ₗ
+    (Submodule.comapSubtypeEquivOfLe hSP).symm.toLinearMap
+
+@[simp] theorem restrictIsotropicQuotientMap_apply {S : Submodule ℤ L} (hSP : S ≤ P)
+    {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ))
+    (x : S) : (L.restrictIsotropicQuotientMap hSP hT x : E) =
+      L.isotropicQuotientMap δ (Submodule.inclusion hSP x) := by
+  simp [restrictIsotropicQuotientMap, Submodule.inclusion_apply]
+
+/-- The restricted projection is onto the projected sublattice. -/
+theorem restrictIsotropicQuotientMap_surjective {S : Submodule ℤ L} (hSP : S ≤ P)
+    {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ)) :
+    Function.Surjective (L.restrictIsotropicQuotientMap hSP hT) := by
+  simpa only [restrictIsotropicQuotientMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] using
+    (LinearEquiv.ofEq _ _ hT.symm).surjective.comp
+      (((L.isotropicQuotientMap δ).submoduleMap_surjective (S.comap (P).subtype)).comp
+        (Submodule.comapSubtypeEquivOfLe hSP).symm.surjective)
+
+/-- If the radical of `S` is its intersection with the isotropic line, projection to the
+isotropic quotient has the same kernel as passage to the radical quotient. -/
+theorem ker_restrictIsotropicQuotientMap
+    {S : Submodule ℤ L} (hSP : S ≤ P)
+    {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ))
+    (hker : LinearMap.ker (L.restrictRadicalQuotientMap S) =
+      (ℤ ∙ δ).comap S.subtype) :
+    LinearMap.ker (L.restrictIsotropicQuotientMap hSP hT) =
+      LinearMap.ker (L.restrictRadicalQuotientMap S) := by
+  ext x
+  rw [LinearMap.mem_ker, LinearMap.mem_ker]
+  have h : L.restrictIsotropicQuotientMap hSP hT x = 0 ↔
+      L.isotropicQuotientMap δ (Submodule.inclusion hSP x) = 0 := by
+    rw [Subtype.ext_iff, L.restrictIsotropicQuotientMap_apply, Submodule.coe_zero]
+  rw [h, isotropicQuotientMap, L.restrictRadicalQuotientMap_eq_zero_iff_forall]
+  constructor
+  · intro hx
+    exact (L.restrictRadicalQuotientMap_eq_zero_iff_forall S x).mpr
+      fun y ↦ hx (Submodule.inclusion hSP y)
+  · intro hx y
+    have hx' : x ∈ LinearMap.ker (L.restrictRadicalQuotientMap S) := LinearMap.mem_ker.mpr hx
+    rw [hker] at hx'
+    exact (LinearMap.BilinForm.mem_orthogonal_iff.mp y.property) x.val hx'
+
+/-- Identify the radical quotient of a submodule with its projected image when its radical
+is the restriction of the line. -/
+noncomputable def radicalQuotientIsometryIsotropicQuotientRestrict
+    {S : Submodule ℤ L} (hSP : S ≤ P)
+    {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ))
+    (hker : LinearMap.ker (L.restrictRadicalQuotientMap S) =
+      (ℤ ∙ δ).comap S.subtype) :
+    Isometry (L.restrict S).radicalQuotient ((E).restrict T) :=
+  Isometry.ofCarrierEquiv
+    ((LinearMap.equivOfSurjectiveOfKerEq _ _ (L.restrictRadicalQuotientMap_surjective S)
+      (L.restrictIsotropicQuotientMap_surjective hSP hT)
+      (L.ker_restrictIsotropicQuotientMap hSP hT hker).symm).trans ((E).restrictCarrierEquiv T))
+    fun a b ↦ by
+      obtain ⟨x, rfl⟩ := L.restrictRadicalQuotientMap_surjective S a
+      obtain ⟨y, rfl⟩ := L.restrictRadicalQuotientMap_surjective S b
+      rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+        LinearMap.equivOfSurjectiveOfKerEq_apply, LinearMap.equivOfSurjectiveOfKerEq_apply,
+        integralForm_restrictCarrierEquiv, restrictIsotropicQuotientMap_apply,
+        restrictIsotropicQuotientMap_apply]
+      exact (L.integralForm_restrictRadicalQuotientMap P _ _).trans
+        (L.integralForm_restrictRadicalQuotientMap S x y).symm
+
+/-- On classes of elements of `S`, the isometry is induced by the isotropic projection. -/
+@[simp] theorem radicalQuotientIsometryIsotropicQuotientRestrict_apply
+    {S : Submodule ℤ L} (hSP : S ≤ P)
+    {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ))
+    (hker : LinearMap.ker (L.restrictRadicalQuotientMap S) =
+      (ℤ ∙ δ).comap S.subtype) (x : S) :
+    (((E).restrictCarrierEquiv T).symm
+      ((L.radicalQuotientIsometryIsotropicQuotientRestrict hSP hT hker).carrierEquiv
+        (L.restrictRadicalQuotientMap S x)) : E) =
+      L.isotropicQuotientMap δ (Submodule.inclusion hSP x) := by
+  unfold radicalQuotientIsometryIsotropicQuotientRestrict
+  rw [Isometry.carrierEquiv_ofCarrierEquiv,
+    LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
+    LinearMap.equivOfSurjectiveOfKerEq_apply, restrictIsotropicQuotientMap_apply]
+
+end Restriction
 
 /-- When `L` is nondegenerate and `δ` is primitive, the kernel of `isotropicQuotientMap` is
 `δ^⊥ ∩ ℤδ`, viewed as a submodule of `δ^⊥`. For isotropic `δ`, this is the whole line `ℤδ`. -/
@@ -304,13 +404,7 @@ theorem isUnimodular_isotropicQuotient (L : IntegralLattice V) (hL : L.IsUnimodu
   by_cases hδ : δ = 0
   · subst δ
     exact L.isUnimodular_isotropicQuotient_zero hL
-  obtain ⟨d, p, hd, hp, rfl⟩ := exists_eq_zsmul_isPrimitive hδ
-  have hp0 : L.integralForm p p = 0 := by
-    simpa [map_zsmul, smul_eq_mul, hd.ne'] using h0
-  have hperp : L.integralForm.orthogonal (ℤ ∙ d • p) = L.integralForm.orthogonal (ℤ ∙ p) := by
-    ext x
-    simp only [LinearMap.BilinForm.mem_orthogonal_iff, Submodule.mem_span_singleton]
-    simp [hd.ne']
+  obtain ⟨p, hp, hp0, hperp⟩ := L.exists_isPrimitive_isotropic_orthogonal_eq hδ h0
   -- The radical quotient depends only on the orthogonal submodule.
   rw [isotropicQuotient, hperp]
   have : L.IsNondegenerate := ⟨hL.nondegenerate⟩
@@ -360,5 +454,22 @@ theorem natCard_torsion_quotient_isotropicQuotient (L : IntegralLattice V) [L.Is
   exact ((Nat.card_congr e.toEquiv).trans
     ((Nat.card_congr (e1.submoduleMap _).toEquiv).trans
       (congrArg (fun S : Submodule ℤ _ ↦ Nat.card S) e1.map_torsion))).symm
+
+/-- The isotropic quotient of an even integral lattice is even. -/
+theorem isEven_isotropicQuotient_of_isEven {L : IntegralLattice V} (hL : L.IsEven) (δ : L) :
+    (L.isotropicQuotient δ).IsEven :=
+  (hL.restrict (L.integralForm.orthogonal (ℤ ∙ δ))).radicalQuotient
+
+/-- If `δ` is a characteristic vector of `L`, then every vector orthogonal to `δ` has even norm,
+so `L.isotropicQuotient δ` is even. -/
+theorem isEven_isotropicQuotient_of_isCharacteristicVector {L : IntegralLattice V} {δ : L}
+    (hδ : L.IsCharacteristicVector δ) : (L.isotropicQuotient δ).IsEven := by
+  refine L.isEven_isotropicQuotient δ fun x hx ↦ ?_
+  have h0 : L.integralForm δ x = 0 :=
+    (LinearMap.BilinForm.mem_orthogonal_iff.mp hx) δ (mem_span_singleton_self δ)
+  have hmod : L.integralForm δ x ≡ L.integralNorm x [ZMOD 2] :=
+    (L.isCharacteristicVector_iff δ).mp hδ x
+  rw [h0] at hmod
+  exact even_iff_two_dvd.mpr (by simpa only [Int.modEq_iff_dvd, sub_zero] using hmod)
 
 end TauCeti.IntegralLattice

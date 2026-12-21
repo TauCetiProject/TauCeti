@@ -74,7 +74,9 @@ noncomputable def linearMapEquivPiLinearMapLadderModule (hq : IsGenericQuantumPa
       (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) →ₗ[ℂ]
         (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W) :=
   have := isSemisimpleModule_of_isLocallyFiniteModule hq (V := V)
-  have (p : ℕ × ℤˣ) := LadderModule.isSimpleModule (m := p.1) (ε := p.2) hq
+  have (p : ℕ × ℤˣ) :=
+    LadderModule.isSimpleModule (m := p.1) (ε := p.2)
+      (quantumFactorial_ne_zero hq _)
   linearMapEquivPiLinearMap ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N))
@@ -99,7 +101,9 @@ theorem linearMapEquivPiLinearMapLadderModule_symm_apply_apply (hq : IsGenericQu
     (φ : LadderModule q m ε →ₗ[UqSl2 q] V) (v : LadderModule q m ε) :
     (linearMapEquivPiLinearMapLadderModule hq).symm T (φ v) = T (m, ε) φ v := by
   have := isSemisimpleModule_of_isLocallyFiniteModule hq (V := V)
-  have (p : ℕ × ℤˣ) := LadderModule.isSimpleModule (m := p.1) (ε := p.2) hq
+  have (p : ℕ × ℤˣ) :=
+    LadderModule.isSimpleModule (m := p.1) (ε := p.2)
+      (quantumFactorial_ne_zero hq _)
   exact linearMapEquivPiLinearMap_symm_apply_apply ℂ
     (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
@@ -152,7 +156,9 @@ theorem nonempty_end_algEquiv_pi_matrix_ladderModule (hq : IsGenericQuantumParam
       Matrix (Fin (Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V)))
         (Fin (Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V))) ℂ) := by
   have := isSemisimpleModule_of_isLocallyFiniteModule hq (V := V)
-  have (p : ℕ × ℤˣ) := LadderModule.isSimpleModule (m := p.1) (ε := p.2) hq
+  have (p : ℕ × ℤˣ) :=
+    LadderModule.isSimpleModule (m := p.1) (ε := p.2)
+      (quantumFactorial_ne_zero hq _)
   exact nonempty_end_algEquiv_pi_matrix ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N))
@@ -169,7 +175,9 @@ theorem finrank_linearMap_eq_finsum_ladderModule (hq : IsGenericQuantumParameter
       ∑ᶠ p : ℕ × ℤˣ, Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) *
         Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W) := by
   have := isSemisimpleModule_of_finiteDimensional hq (V := V)
-  have (p : ℕ × ℤˣ) := LadderModule.isSimpleModule (m := p.1) (ε := p.2) hq
+  have (p : ℕ × ℤˣ) :=
+    LadderModule.isSimpleModule (m := p.1) (ε := p.2)
+      (quantumFactorial_ne_zero hq _)
   exact finrank_linearMap_eq_finsum ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N)) hW

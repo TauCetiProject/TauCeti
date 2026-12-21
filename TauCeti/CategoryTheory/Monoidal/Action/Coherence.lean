@@ -4,8 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
 -/
 module
+/- AI assistance: aided by Muse Spark, Codex, Claude -/
 
-public import Mathlib.CategoryTheory.Monoidal.Action.Basic
+public import Mathlib.CategoryTheory.Monoidal.Action.End
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 
 /-!
@@ -48,6 +49,8 @@ noncomputable def actionTensorLeftIso (m : M) (Y : C) :
     (actionTensorLeftIso m Y).inv.app T = (αₗ Y T m).inv := by
   simp only [actionTensorLeftIso]
   rfl
+
+
 
 /-- The action pentagon with the first and last associators inverted. -/
 @[reassoc] theorem associator_actionHom_hom_inv (X Y Z : C) (m : M) :
@@ -108,3 +111,40 @@ variable (X Y : C) [ExactPairing X Y]
     simpa only [Category.assoc] using h')
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
+
+namespace CategoryTheory.Functor
+open MonoidalCategory
+open scoped MonoidalLeftAction
+universe v₁ v₂ v₃ u₁ u₂ u₃
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+  {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
+  {A : Type u₃} [Category.{v₃} A] [MonoidalCategory A]
+
+/-- An oplax tensor comparison followed by the action associator is jointly natural. -/
+theorem restrictedActionTensor_naturality (F : A ⥤ C) [F.OplaxMonoidal]
+    {a a₁ b b₁ : A} {m m₁ : M} (f : a ⟶ a₁) (g : b ⟶ b₁) (τ : m ⟶ m₁) :
+    (F.map (f ⊗ₘ g) ⊙ₗₘ τ) ≫
+      OplaxMonoidal.δ F a₁ b₁ ⊵ₗ m₁ ≫
+        (αₗ (F.obj a₁) (F.obj b₁) m₁).hom =
+    OplaxMonoidal.δ F a b ⊵ₗ m ≫ (αₗ (F.obj a) (F.obj b) m).hom ≫
+      (F.map f ⊙ₗₘ (F.map g ⊙ₗₘ τ)) := by
+  calc
+    _ = ((F.map (f ⊗ₘ g) ≫ OplaxMonoidal.δ F a₁ b₁) ⊙ₗₘ τ) ≫
+        (αₗ (F.obj a₁) (F.obj b₁) m₁).hom := by
+      simpa only [Category.comp_id, MonoidalLeftAction.actionHom_id, Category.assoc] using
+        (congrArg (fun k => k ≫ (αₗ (F.obj a₁) (F.obj b₁) m₁).hom)
+          (MonoidalLeftAction.actionHom_comp (F.map (f ⊗ₘ g))
+            (OplaxMonoidal.δ F a₁ b₁) τ (𝟙 m₁))).symm
+    _ = ((OplaxMonoidal.δ F a b ≫ (F.map f ⊗ₘ F.map g)) ⊙ₗₘ τ) ≫
+        (αₗ (F.obj a₁) (F.obj b₁) m₁).hom := by
+      rw [← OplaxMonoidal.δ_natural F f g]
+    _ = OplaxMonoidal.δ F a b ⊵ₗ m ≫
+        (((F.map f ⊗ₘ F.map g) ⊙ₗₘ τ) ≫
+          (αₗ (F.obj a₁) (F.obj b₁) m₁).hom) := by
+      simpa only [Category.id_comp, MonoidalLeftAction.actionHom_id, Category.assoc] using
+        congrArg (fun k => k ≫ (αₗ (F.obj a₁) (F.obj b₁) m₁).hom)
+          (MonoidalLeftAction.actionHom_comp (OplaxMonoidal.δ F a b)
+            (F.map f ⊗ₘ F.map g) (𝟙 m) τ)
+    _ = _ := by rw [MonoidalLeftAction.actionAssocIso_hom_naturality]
+
+end CategoryTheory.Functor

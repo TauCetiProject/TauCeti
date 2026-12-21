@@ -26,9 +26,9 @@ The scheme `Y` is *charted over `k`* (`TauCeti.FunctorOfPoints.IsCharted Y k`) i
 a charting subfunctor (`TauCeti.FunctorOfPoints.IsChartingSubfunctor`): a subfunctor that is
 Zariski-locally everything and whose free abelian functor lies in every closed class that contains
 the free functors on the charts étale over a torus. Charted schemes stand in for smooth schemes;
-no further property of smoothness is used. For a Noetherian ring `k`, a quasi-compact separated
-`k`-scheme that is smooth of some relative dimension over `k` is charted over `k`; that comparison
-is not treated here.
+no further property of smoothness is used. A quasi-compact separated `k`-scheme that is smooth
+of some relative dimension over `k` is charted over `k`, for any ring `k`; that comparison is
+`TauCeti.FunctorOfPoints.isCharted_of_smooth`.
 
 ## Main definitions
 
