@@ -112,8 +112,7 @@ principal circle bundle glued from such a cocycle has that class
 `H²(M; ℤ)` is the transition class of a principal circle bundle
 (`TauCeti.exists_circleBundleTransitionClass_fiberBundleCoreOfGroupCocycle_eq`): the transition
 class is a bijection from isomorphism classes of smooth principal circle bundles onto `H²(M; ℤ)`.
-Its zero is the class of the trivial bundles: a principal circle bundle has a global smooth section
-exactly when its transition class vanishes
+A principal circle bundle has a global smooth section exactly when its transition class vanishes
 (`TauCeti.circleBundleTransitionClass_eq_zero_iff_exists_section`). Restricting a
 cocycle to a refining good cover does not change its class
 (`TauCeti.SmoothGoodCover.`
@@ -750,10 +749,10 @@ theorem circleBundleTransitionClass_eq_iff_exists_equivariant
   exact (ConcreteCategory.bijective_of_isIso
     (C.cechHomologyLocallyConstantIsoSingularCohomology ℤ 2).hom).injective.eq_iff
 
-/-- **A principal circle bundle is trivial exactly when its transition class vanishes.** A smooth
-principal `Circle`-bundle `P` over a Hausdorff, second countable, finite-dimensional manifold
-without boundary has a global section which is smooth for the charts through the fibre exactly
-when its transition class in `H²(M; ℤ)` is zero. -/
+/-- **A principal circle bundle has a global smooth section exactly when its transition class
+vanishes.** A smooth principal `Circle`-bundle `P` over a Hausdorff, second countable,
+finite-dimensional manifold without boundary has a global section which is smooth for the charts
+through the fibre exactly when its transition class in `H²(M; ℤ)` is zero. -/
 theorem circleBundleTransitionClass_eq_zero_iff_exists_section :
     circleBundleTransitionClass P IM = 0 ↔
       ∃ s : ∀ x, P x, ContMDiff IM (IM.prod (𝓡 1)) ∞ fun x ↦ homeomorph Circle P ⟨x, s x⟩ := by
