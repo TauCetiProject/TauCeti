@@ -10,8 +10,7 @@ public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
-public import TauCeti.MeasureTheory.Function.LpSection.Dense
-public import TauCeti.MeasureTheory.Function.LpSection.InducedMetric
+public import TauCeti.Topology.VectorBundle.Riemannian.Induced.Metric
 
 /-!
 # Smooth Hermitian metrics induced by bundle isomorphisms
@@ -28,15 +27,12 @@ of `E`. This file records that structure and its consequences:
 * the smooth sections of `E` are those of the copy
   (`TauCeti.WithInducedMetric.contMDiffSectionEquiv`), by an identification that preserves
   supports and is a differential operator of order zero over the complex-valued functions, so that
-  operators on the sections of `E` act on the sections of the copy;
-* over a compact manifold, the isometry `Lᵖ(E, h_G, μ) ≃ₗᵢ Lᵖ(E', μ)` induced by `G`
-  (`TauCeti.LpSection.withInducedMetricEquiv`) sends the class of a smooth section `s` of `E` to
-  the class of the smooth section `x ↦ G x (s x)` of `E'`
-  (`TauCeti.LpSection.withInducedMetricEquiv_toLp`).
+  operators on the sections of `E` act on the sections of the copy.
 
 For `E = E'` with Hermitian metric `h`, these let an operator `P` on the sections of `E` be realized
-in `L²(E, h(G ·, G ·), μ)`, and identify the class of a smooth section there with the class of its
-image under `G` in `L²(E, h, μ)`, on which `G P G⁻¹` acts.
+in `L²(E, h(G ·, G ·), μ)`. The classes of smooth sections there are compared with the classes of
+their images under `G` in `L²(E, h, μ)` in
+`TauCeti.Geometry.Manifold.VectorBundle.Riemannian.InducedMetric.Lp`.
 
 The file follows the smooth companion of the Hermitian direct sum
 (`TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum`), whose proof that the metric is
@@ -55,16 +51,14 @@ and its lemmas follow those of `TauCeti.WithFiberMetric`
 * `TauCeti.WithInducedMetric.contMDiffSectionEquiv_mem_differentialOperators`,
   `TauCeti.WithInducedMetric.contMDiffSectionEquiv_symm_mem_differentialOperators`: the
   identification of sections and its inverse are differential operators of order zero.
-* `TauCeti.LpSection.withInducedMetricEquiv_toLp`: the isometry of `Lᵖ` sections on classes
-  of smooth sections.
 -/
 
 public section
 
 noncomputable section
 
-open Bundle MeasureTheory
-open scoped Manifold ContDiff InnerProductSpace ENNReal
+open Bundle
+open scoped Manifold ContDiff InnerProductSpace
 
 namespace TauCeti
 
@@ -165,35 +159,5 @@ theorem contMDiffSectionEquiv_symm_mem_differentialOperators :
   mem_differentialOperators_zero_iff.2 fun _ _ ↦ rfl
 
 end WithInducedMetric
-
-/-! ### Classes of smooth sections -/
-
-namespace LpSection
-
-open WithInducedMetric
-
-variable [VectorBundle ℂ V E] [VectorBundle ℂ V' E'] [T2Space B] [CompactSpace B]
-  [SecondCountableTopology B] [MeasurableSpace B] [BorelSpace B] (p : ℝ≥0∞) [Fact (1 ≤ p)]
-  (μ : Measure B) [IsFiniteMeasure μ] [ContinuousFiberNorm V' E']
-  [ContinuousFiberNorm V (WithInducedMetric G)] {G}
-
-/-- **Classes of smooth sections.** The isometry `Lᵖ(E, h_G, μ) ≃ₗᵢ Lᵖ(E', μ)` induced by `G` sends
-the class of a smooth section `s` of `E`, for the induced metric, to the class of the smooth section
-`t = G s` of `E'`. -/
-theorem withInducedMetricEquiv_toLp
-    (hG : Continuous fun z : TotalSpace V E ↦ TotalSpace.mk' V' z.proj (G z.proj z.snd))
-    (hG' : Continuous fun z : TotalSpace V' E' ↦ TotalSpace.mk' V z.proj ((G z.proj).symm z.snd))
-    (s : Cₛ^∞⟮IB; V, E⟯) (t : Cₛ^∞⟮IB; V', E'⟯) (hst : ∀ x, t x = G x (s x)) :
-    withInducedMetricEquiv p μ hG hG'
-        (ContMDiffSection.toLp p μ (contMDiffSectionEquiv IB G ∞ s)) =
-      ContMDiffSection.toLp p μ t := by
-  refine ext _ _ ?_
-  filter_upwards [coeFn_withInducedMetricEquiv hG hG'
-      (ContMDiffSection.toLp p μ (contMDiffSectionEquiv IB G ∞ s)),
-    ContMDiffSection.coeFn_toLp p μ (contMDiffSectionEquiv IB G ∞ s),
-    ContMDiffSection.coeFn_toLp p μ t] with x h₁ h₂ h₃
-  rw [h₁, h₂, h₃, hst, contMDiffSectionEquiv_apply, linearIsometryEquiv_toWithInducedMetric]
-
-end LpSection
 
 end TauCeti

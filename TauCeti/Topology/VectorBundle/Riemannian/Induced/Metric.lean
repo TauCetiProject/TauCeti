@@ -48,7 +48,9 @@ spaces, they are bundle maps continuous in charts
 (`TauCeti.WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv` and
 `TauCeti.WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv_symm`), and when `G` is
 continuous the fibre norm of the copy is continuous as soon as that of `E'` is
-(`TauCeti.WithInducedMetric.continuousFiberNorm`).
+(`TauCeti.WithInducedMetric.continuousFiberNorm`). A map into the total space of `E` is continuous
+exactly when it is continuous into that of the copy
+(`TauCeti.WithInducedMetric.continuous_totalSpaceMk_toWithInducedMetric_iff`).
 
 The construction of the copy, its topology and its fibre instances follows that of the Hermitian
 direct sum `TauCeti.HermitianSum` (`TauCeti.Topology.VectorBundle.Riemannian.DirectSum`).
@@ -267,6 +269,14 @@ theorem _root_.Bundle.Trivialization.baseSet_withInducedMetric (e : Trivializati
   (rfl)
 
 omit [NormedSpace 𝕜 V] in
+/-- The trivialization of the copy has the source of the original trivialization: both bundles
+have the same total space. -/
+@[simp]
+theorem _root_.Bundle.Trivialization.source_withInducedMetric (e : Trivialization V (π V E)) :
+    (e.withInducedMetric G).source = e.source :=
+  (rfl)
+
+omit [NormedSpace 𝕜 V] in
 /-- The trivialization of the copy reads a transported vector as the original trivialization reads
 the vector. -/
 @[simp]
@@ -293,6 +303,24 @@ atlas of `E`: both bundles have the same fibre bundle structure. -/
 instance [FiberBundle V E] (e : Trivialization V (π V E)) [MemTrivializationAtlas e] :
     MemTrivializationAtlas (e.withInducedMetric G) :=
   ⟨MemTrivializationAtlas.out (e := e)⟩
+
+omit [TopologicalSpace B] [NormedAddCommGroup V] [NormedSpace 𝕜 V] in
+/-- A map into the total space of `E` is continuous exactly when it is continuous into the total
+space of the copy: both total spaces carry the same topology. -/
+theorem continuous_totalSpaceMk_toWithInducedMetric_iff {X : Type*} [TopologicalSpace X]
+    {p : X → B} {s : ∀ x, E (p x)} :
+    Continuous (fun x ↦ TotalSpace.mk' V (E := WithInducedMetric G) (p x)
+        (toWithInducedMetric G (p x) (s x))) ↔
+      Continuous (fun x ↦ TotalSpace.mk' V (p x) (s x)) :=
+  Iff.rfl
+
+omit [TopologicalSpace B] [NormedAddCommGroup V] [NormedSpace 𝕜 V] in
+/-- The identity of total spaces, from the copy carrying the metric induced by `G` back to `E`, is
+continuous: both total spaces carry the same topology. -/
+theorem continuous_totalSpaceMk_toWithInducedMetric_symm :
+    Continuous fun v : TotalSpace V (WithInducedMetric G) ↦
+      TotalSpace.mk' V v.proj ((toWithInducedMetric G v.proj).symm v.snd) :=
+  continuous_id
 
 omit [TopologicalSpace B] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup V']
   [NormedSpace 𝕜 V'] in
