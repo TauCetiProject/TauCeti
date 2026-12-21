@@ -98,9 +98,7 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_unitar
       (Fin 2))
     (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ (AssociatedBundle (Matrix.unitaryGroup n ℂ) P
         (CharacterLine (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)))) x),
-      b.toBasis.orientation = o x ∧
-        continuousLinearMap (P := P) (ContinuousLinearMap.lsmul ℝ ℂ Complex.I)
-          (fun g w ↦ (smul_comm g Complex.I w).symm) x (b 0) = b 1)
+      b.toBasis.orientation = o x ∧ b 1 = Complex.I • b 0)
     (g : C^∞⟮𝓘(ℝ, X), N; IB, B⟯) :
     (oN.toHomologicalOrientation hX).evalFundamentalClass hX (ModuleCat.of ℤ (ULift.{0} ℤ))
       (ContinuousMap.ofClass g) (o.eulerClass (CharacterLine.finrank_real_eq_two _)) = 0 :=

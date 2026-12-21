@@ -146,7 +146,7 @@ theorem fundamentalLinearMap_apply [FiniteDimensional ℝ EG] [LieGroup IG ∞ G
   have hχ : MDifferentiableAt IG (𝓡 1) χ 1 :=
     (Lie.contMDiff_of_continuous_monoidHom χ (map_continuous χ)).mdifferentiableAt (by simp)
   rw [← MonoidHom.fundamentalLinearMap_groupLieAlgebraMap (χ : G →* Circle) hχ
-      (fun g w ↦ by rw [smul_def, Circle.smul_def, MonoidHom.coe_ofClass]),
+      (fun g w ↦ by rw [smul_eq_circle_smul, MonoidHom.coe_ofClass]),
     fundamentalLinearMap_circle_apply, mvfderiv_coe_circle_eq_smul_I, smul_assoc,
     ContinuousMonoidHom.groupLieAlgebraWeight_apply]
 

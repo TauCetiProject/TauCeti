@@ -146,6 +146,11 @@ variable {χ} in
 theorem smul_def (g : G) (w : CharacterLine χ) : g • w = (χ g : ℂ) • w :=
   (rfl)
 
+variable {χ} in
+/-- `g` acts on the line of `χ` as the unit complex number `χ g` does. -/
+theorem smul_eq_circle_smul (g : G) (w : CharacterLine χ) : g • w = χ g • w := by
+  rw [smul_def, Circle.smul_def]
+
 instance instSMulCommClass : SMulCommClass G ℂ (CharacterLine χ) where
   smul_comm g c w := by rw [smul_def, smul_def, smul_comm]
 
@@ -188,7 +193,8 @@ instance instSMulCommClassReal : SMulCommClass G ℝ (CharacterLine χ) where
 
 /-- `G` acts on the line of a character by isometries, through the unit circle. -/
 instance instIsIsometricSMul : IsIsometricSMul G (CharacterLine χ) where
-  isometry_smul g := isometry_smul (CharacterLine χ) (χ g)
+  isometry_smul g := by
+    simpa only [← smul_eq_circle_smul] using isometry_smul (CharacterLine χ) (χ g)
 
 end CharacterLine
 

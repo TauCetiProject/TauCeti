@@ -402,9 +402,7 @@ theorem integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_
     (hX : finrank ℝ X = 2) (oN : Manifold.Orientation 𝓘(ℝ, X) N (Fin 2))
     (o : VectorBundleOrientation (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ)) (Fin 2))
     (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ (AssociatedBundle G P (CharacterLine χ) x),
-      b.toBasis.orientation = o x ∧
-        continuousLinearMap (P := P) (ContinuousLinearMap.lsmul ℝ ℂ Complex.I)
-          (fun g w ↦ (smul_comm g Complex.I w).symm) x (b 0) = b 1)
+      b.toBasis.orientation = o x ∧ b 1 = Complex.I • b 0)
     (g : C^∞⟮𝓘(ℝ, X), N; IB, B⟯) :
     integralTopForm oN (mpullback 𝓘(ℝ, X) IB g (hA.curvaturePairing hβ
         (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG))).val) =
@@ -413,11 +411,18 @@ theorem integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_
         (o.eulerClass (CharacterLine.finrank_real_eq_two χ))).down) := by
   have : ContMDiffVectorBundle ∞ (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ)) IB :=
     contMDiffVectorBundle IG
-  exact integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass
-    (J₀ := ContinuousLinearMap.lsmul ℝ ℂ Complex.I) (fun g w ↦ (smul_comm g Complex.I w).symm)
+  have hJ₀ : ∀ (g : G) (w : CharacterLine χ), ContinuousLinearMap.lsmul ℝ ℂ Complex.I (g • w) =
+      g • ContinuousLinearMap.lsmul ℝ ℂ Complex.I w := fun g w ↦ (smul_comm g Complex.I w).symm
+  refine
+    integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass hJ₀
     (CharacterLine.finrank_real_eq_two χ) CharacterLine.real_inner_I_smul_left
     (fun a ↦ by simp [smul_smul])
-    hβ hA (fun ξ w ↦ CharacterLine.fundamentalLinearMap_apply ξ w) hX oN o hJo g
+    hβ hA (fun ξ w ↦ CharacterLine.fundamentalLinearMap_apply ξ w) hX oN o (fun x ↦ ?_) g
+  -- The model `J₀ = i` descends to multiplication by `i` on each fibre.
+  obtain ⟨b, hb, hb'⟩ := hJo x
+  obtain ⟨p, v, hv⟩ := exists_mk (b 0)
+  exact ⟨b, hb, by rw [hb', ← hv, continuousLinearMap_mk, ContinuousLinearMap.lsmul_apply,
+    mk_smul_scalar]⟩
 
 /-- **The line of a character of a flat bundle has degree zero on every closed surface.** Let
 `χ : G → U(1)` be a continuous character and `V = P ×_G ℂ_χ` its line, oriented as a complex line
@@ -431,19 +436,23 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_charac
     (oN : Manifold.Orientation 𝓘(ℝ, X) N (Fin 2))
     (o : VectorBundleOrientation (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ)) (Fin 2))
     (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ (AssociatedBundle G P (CharacterLine χ) x),
-      b.toBasis.orientation = o x ∧
-        continuousLinearMap (P := P) (ContinuousLinearMap.lsmul ℝ ℂ Complex.I)
-          (fun g w ↦ (smul_comm g Complex.I w).symm) x (b 0) = b 1)
+      b.toBasis.orientation = o x ∧ b 1 = Complex.I • b 0)
     (g : C^∞⟮𝓘(ℝ, X), N; IB, B⟯) :
     (oN.toHomologicalOrientation hX).evalFundamentalClass hX (ModuleCat.of ℤ (ULift.{0} ℤ))
       (ContinuousMap.ofClass g) (o.eulerClass (CharacterLine.finrank_real_eq_two χ)) = 0 := by
   have : ContMDiffVectorBundle ∞ (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ)) IB :=
     contMDiffVectorBundle IG
-  exact evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero
-    (J₀ := ContinuousLinearMap.lsmul ℝ ℂ Complex.I) (fun g w ↦ (smul_comm g Complex.I w).symm)
+  have hJ₀ : ∀ (g : G) (w : CharacterLine χ), ContinuousLinearMap.lsmul ℝ ℂ Complex.I (g • w) =
+      g • ContinuousLinearMap.lsmul ℝ ℂ Complex.I w := fun g w ↦ (smul_comm g Complex.I w).symm
+  refine evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero hJ₀
     (CharacterLine.finrank_real_eq_two χ) CharacterLine.real_inner_I_smul_left
     (fun a ↦ by simp [smul_smul])
-    hβ hA hflat (fun ξ w ↦ CharacterLine.fundamentalLinearMap_apply ξ w) hX oN o hJo g
+    hβ hA hflat (fun ξ w ↦ CharacterLine.fundamentalLinearMap_apply ξ w) hX oN o (fun x ↦ ?_) g
+  -- The model `J₀ = i` descends to multiplication by `i` on each fibre.
+  obtain ⟨b, hb, hb'⟩ := hJo x
+  obtain ⟨p, v, hv⟩ := exists_mk (b 0)
+  exact ⟨b, hb, by rw [hb', ← hv, continuousLinearMap_mk, ContinuousLinearMap.lsmul_apply,
+    mk_smul_scalar]⟩
 
 end Character
 
