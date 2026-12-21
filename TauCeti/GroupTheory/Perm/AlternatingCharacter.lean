@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SpecificGroups.Alternating.KleinFour
 public import TauCeti.GroupTheory.FiniteAbelian.Duality
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+import Mathlib.GroupTheory.Perm.Cycle.Basic
 
 /-!
 # An odd permutation inverts every linear character of the alternating group
@@ -54,6 +55,11 @@ vacuously about the trivial character.
 
 ## Main statements
 
+For a symmetric group on any type, `Equiv.Perm.exists_involution_mul_eq_inv_mul` gives
+a reflection reversing each permutation. Thus every homomorphism to a commutative monoid
+squares to one (`MonoidHom.perm_apply_sq_eq_one` and `MonoidHom.perm_sq_eq_one`).
+The remaining results concern alternating groups on finite types.
+
 * `MonoidHom.eq_one_of_map_conjNormal_eq_alternatingGroup`: **a linear character of the alternating
   group fixed by conjugation by an odd permutation is trivial.**
 * `MonoidHom.alternatingGroup_le_ker`: **every homomorphism from `Equiv.Perm α` to a commutative
@@ -96,6 +102,64 @@ the claim.
 public section
 
 open Equiv Equiv.Perm
+
+/-- Reflection in each cycle gives an involution conjugating a permutation to its inverse. -/
+theorem Equiv.Perm.exists_involution_mul_eq_inv_mul {α : Type*} (σ : Perm α) :
+    ∃ τ : Perm α, τ * τ = 1 ∧ τ * σ = σ⁻¹ * τ := by
+  classical
+  let q : α → Quotient (Equiv.Perm.SameCycle.setoid σ) := Quotient.mk _
+  let rep (x : α) := (q x).out
+  have hr (x : α) : σ.SameCycle (rep x) x := Quotient.exact (Quotient.out_eq (q x))
+  choose k hk using (show ∀ x, ∃ i : ℤ, (σ ^ i) (rep x) = x from hr)
+  -- Reflect each cycle about its chosen representative.
+  let r (x : α) := (σ ^ (-k x)) (rep x)
+  have shift (i j : ℤ) (x : α) : (σ ^ i) ((σ ^ j) x) = (σ ^ (i + j)) x := by
+    rw [zpow_add, Equiv.Perm.mul_apply]
+  have reflect (x y : α) (i : ℤ) (h : (σ ^ i) (rep x) = y) :
+      r y = (σ ^ (-i)) (rep x) := by
+    have hs : σ.SameCycle (rep x) y := ⟨i, h⟩
+    have he : q x = q y := Quotient.sound ((hr x).symm.trans hs)
+    have he' : rep x = rep y := congrArg Quotient.out he
+    unfold r
+    apply (σ ^ (i + k y)).injective
+    rw [shift, add_neg_cancel_right, ← he', h]
+    rw [shift, add_comm i, add_neg_cancel_right, he', hk]
+  have hi : Function.Involutive r := by
+    intro x
+    rw [reflect x (r x) (-k x) rfl, neg_neg, hk]
+  refine ⟨hi.toPerm r, ?_, ?_⟩
+  · ext x
+    rw [Equiv.Perm.mul_apply, Equiv.Perm.one_apply]
+    exact hi.toPerm_involutive x
+  · ext x
+    simp only [Equiv.Perm.mul_apply, Function.Involutive.coe_toPerm]
+    have hx : (σ ^ (1 + k x)) (rep x) = σ x := by
+      rw [← shift, zpow_one, hk]
+    rw [reflect x (σ x) (1 + k x) hx, neg_add, ← shift]
+    simp only [zpow_neg σ (1 : ℤ), zpow_one, r]
+
+namespace MonoidHom
+
+variable {α M : Type*} [CommMonoid M]
+
+/-- Every homomorphism from a symmetric group to a commutative monoid takes
+values whose squares are one. -/
+@[simp]
+theorem perm_apply_sq_eq_one (χ : Perm α →* M) (σ : Perm α) : χ σ ^ 2 = 1 := by
+  obtain ⟨τ, ht, hs⟩ := σ.exists_involution_mul_eq_inv_mul
+  have hu : (τ * σ) ^ 2 = 1 := by
+    rw [sq, ← mul_assoc, hs, mul_assoc σ⁻¹ τ τ, ht, mul_one, inv_mul_cancel]
+  have h := congrArg χ hu
+  rw [map_pow, map_mul, mul_pow, sq, ← map_mul, ht, map_one, one_mul] at h
+  exact h
+
+/-- Every homomorphism from a symmetric group to a commutative monoid squares to one. -/
+@[simp]
+theorem perm_sq_eq_one (χ : Perm α →* M) : χ ^ 2 = 1 := by
+  ext σ
+  rw [MonoidHom.pow_apply, MonoidHom.one_apply, χ.perm_apply_sq_eq_one]
+
+end MonoidHom
 
 variable {α : Type*} [DecidableEq α] [Fintype α]
 
