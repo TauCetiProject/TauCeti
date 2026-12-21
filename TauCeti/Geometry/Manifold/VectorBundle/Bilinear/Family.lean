@@ -27,6 +27,8 @@ forms may be arbitrary.
   jointly `C¹` family are differentiable.
 * `TauCeti.Manifold.hasDerivAt_mvfderiv_apply_apply`: for a jointly `C²` family, the parameter
   derivative commutes with the differential of the pairing with two vector fields.
+* `TauCeti.Manifold.hasDerivAt_mvfderiv_apply_apply_of_hasDerivAt_family`: the same
+  commutation identity with a prescribed parameter derivative near the base point.
 * `TauCeti.Manifold.contMDiffAt_of_hasDerivAt_family`: the parameter derivative of a jointly `C^n`
   family of fields of bilinear forms is a `C^m` field for `m + 1 ≤ n`.
 * `TauCeti.Manifold.mdifferentiableAt_apply_apply_of_hasDerivAt_family`: the parameter derivative
@@ -99,6 +101,24 @@ theorem hasDerivAt_mvfderiv_apply_apply
   refine hasDerivAt_mvfderiv_apply ?_ u
   rw [minSmoothness_of_isRCLikeNormedField]
   exact contMDiffAt_uncurry_apply_apply hb hV hW
+
+/-- The parameter derivative of the spatial differential of a paired bilinear family is
+the spatial differential of the pairing with its prescribed parameter derivative `h`,
+provided the velocity identity holds near `x`. -/
+theorem hasDerivAt_mvfderiv_apply_apply_of_hasDerivAt_family
+    (hb : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 2
+      (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) q.2 (b q.1 q.2))
+      (t, x))
+    (hh : ∀ᶠ y in 𝓝 x, ∀ v w, HasDerivAt (fun s ↦ b s y v w) (h y v w) t)
+    {V W : Π x : M, TangentSpace I x} (hV : CMDiffAt 2 (T% V) x) (hW : CMDiffAt 2 (T% W) x)
+    (u : TangentSpace I x) :
+    HasDerivAt (fun s ↦ mvfderiv I (fun y ↦ b s y (V y) (W y)) x u)
+      (mvfderiv I (fun y ↦ h y (V y) (W y)) x u) t := by
+  have hd := hasDerivAt_mvfderiv_apply_apply hb hV hW u
+  have heq : (fun y ↦ deriv (fun s ↦ b s y (V y) (W y)) t) =ᶠ[𝓝 x]
+      fun y ↦ h y (V y) (W y) := hh.mono fun y hy ↦ (hy _ _).deriv
+  rwa [heq.mvfderiv_eq] at hd
 
 /-- **Regularity of the parameter derivative of a family of bilinear forms.** Let `b_s` be a family
 of fields of bilinear forms on `TM`, jointly `C^n` in `(s, y)` at `(t, x)`, and let `h` be its
