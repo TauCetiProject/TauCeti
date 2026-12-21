@@ -17,10 +17,10 @@ import Mathlib.Data.Rat.Cast.CharZero
 /-!
 # Order properties of casts from `ℚ` into ordered fields
 
-This module complements `Mathlib.Data.Rat.Cast.Order` by generalizing `Rat.cast_pos_of_pos`,
-`Rat.cast_pos`, `Rat.cast_mono`, and `Rat.cast_strictMono` from linearly ordered fields to
-partially ordered strictly ordered fields with `PosMulReflectLT`, and to star-ordered division
-rings (such as `ℂ` with `ComplexOrder`).
+This module complements `Mathlib.Data.Rat.Cast.Order` by generalizing `Rat.cast_pos_of_pos` and
+`Rat.cast_mono` from linearly ordered fields to partially ordered strictly ordered fields with
+`PosMulReflectLT`, and generalizing `Rat.cast_strictMono` and `Rat.cast_pos` to star-ordered
+division rings (such as `ℂ` with `ComplexOrder`).
 
 In a partially ordered strictly ordered field with `PosMulReflectLT`, the rational cast is
 monotone (`Rat.cast_mono_of_partialOrder`) and additive, so it bundles as an order-preserving
