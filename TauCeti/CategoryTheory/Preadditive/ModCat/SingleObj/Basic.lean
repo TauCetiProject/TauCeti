@@ -74,6 +74,8 @@ copies of `Hom(-, ∗)`. In particular `A` is left Noetherian exactly when the r
   of `P` to `Hom(-, ∗)`.
 * `TauCeti.moduleCatMulOppositeEquivModCatOpSelfIso A`: the regular right module corresponds to
   `Hom(∗, -)`.
+* `TauCeti.moduleCatMulOppositeEquivModCatOpRegularIso A`: the same comparison for `A` as a right
+  module over itself, rather than for `Aᵐᵒᵖ` as a left module.
 * `ModuleCat.projective_moduleCatEquivModCat_functor_obj_iff`,
   `CategoryTheory.ShortComplex.exact_map_moduleCatEquivModCat_functor_iff`,
   `ModuleCat.isFinitelyGeneratedFunctor_moduleCatEquivModCat_iff`,
@@ -462,6 +464,46 @@ theorem moduleCatMulOppositeEquivModCatOpSelfIso_inv_hom_app_hom_apply
       (Y := AddCommGrpCat.of Aᵐᵒᵖ) ((moduleCatMulOppositeEquivModCatOpSelfIso A).inv.hom.app X) f =
         f.unop :=
   (rfl)
+
+/-- The regular right module `A` corresponds to the right representable `Hom(∗, -)` of
+`SingleObj Aᵐᵒᵖ`: an element `a` goes to the arrow `op a : ∗ ⟶ ∗`, viewed in the opposite
+category. -/
+def moduleCatMulOppositeEquivModCatOpRegularIso :
+    (moduleCatMulOppositeEquivModCatOp.{u} A).functor.obj (ModuleCat.of Aᵐᵒᵖ A) ≅
+      (ModCat.yoneda (SingleObj Aᵐᵒᵖ)ᵒᵖ).obj (op (SingleObj.star Aᵐᵒᵖ)) :=
+  (moduleCatMulOppositeEquivModCatOp.{u} A).functor.mapIso
+      (MulOpposite.opLinearEquiv Aᵐᵒᵖ).toModuleIso ≪≫
+    moduleCatMulOppositeEquivModCatOpSelfIso A
+
+/-- The comparison `moduleCatMulOppositeEquivModCatOpRegularIso A` sends `a` to the arrow `op a`,
+viewed in the opposite category. -/
+@[simp↓]
+theorem moduleCatMulOppositeEquivModCatOpRegularIso_hom_hom_app_hom_apply
+    (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ) (a : A) :
+    AddCommGrpCat.Hom.hom (X := AddCommGrpCat.of A)
+      (Y := AddCommGrpCat.of (X.unop ⟶ op (SingleObj.star Aᵐᵒᵖ)))
+      ((moduleCatMulOppositeEquivModCatOpRegularIso A).hom.hom.app X) a =
+        Quiver.Hom.op (X := SingleObj.star Aᵐᵒᵖ) (Y := X.unop.unop) (MulOpposite.op a) := by
+  rw [moduleCatMulOppositeEquivModCatOpRegularIso, Iso.trans_hom, Functor.mapIso_hom,
+    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    moduleCatMulOppositeEquivModCatOp_functor_map_hom_app]
+  -- The first factor is `MulOpposite.op`, and the self-isomorphism sends `op a` to its opposite.
+  exact moduleCatMulOppositeEquivModCatOpSelfIso_hom_hom_app_hom_apply A X (MulOpposite.op a)
+
+/-- The inverse of `moduleCatMulOppositeEquivModCatOpRegularIso A` sends an arrow `f` to the
+element `unop f.unop` of `A`. -/
+@[simp↓]
+theorem moduleCatMulOppositeEquivModCatOpRegularIso_inv_hom_app_hom_apply
+    (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ) (f : X.unop ⟶ op (SingleObj.star Aᵐᵒᵖ)) :
+    AddCommGrpCat.Hom.hom (X := AddCommGrpCat.of (X.unop ⟶ op (SingleObj.star Aᵐᵒᵖ)))
+      (Y := AddCommGrpCat.of A) ((moduleCatMulOppositeEquivModCatOpRegularIso A).inv.hom.app X) f =
+        MulOpposite.unop (f.unop : Aᵐᵒᵖ) := by
+  rw [moduleCatMulOppositeEquivModCatOpRegularIso, Iso.trans_inv, Functor.mapIso_inv,
+    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    moduleCatMulOppositeEquivModCatOp_functor_map_hom_app]
+  -- The self-isomorphism sends `f` to `f.unop`, and the second factor is `MulOpposite.unop`.
+  exact congrArg MulOpposite.unop
+    (moduleCatMulOppositeEquivModCatOpSelfIso_inv_hom_app_hom_apply A X f)
 
 end OneObject
 
