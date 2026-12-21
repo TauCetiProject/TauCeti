@@ -56,15 +56,15 @@ glued diagram has the two generators
 agreeing across the boundary. Solving the boundary conditions, the nonnegative domains with
 multiplicity zero at the basepoint are zero from a generator to itself, none from the generator
 `0` to the generator `1`, and two from the generator `1` to the generator `0`
-(`TauCeti.BorderedHeegaardRegionSystem.eq_zero_or_eq_glueFingerMirrorSolidTorusTip_or_eq_glueFingerMirrorSolidTorusBigon`):
-the tip `TauCeti.BorderedHeegaardRegionSystem.glueFingerMirrorSolidTorusTip`, and the region
-`TauCeti.BorderedHeegaardRegionSystem.glueFingerMirrorSolidTorusBigon` made of the two pieces of
-the region `1` and the region `1` of `solidTorus`, joined across the boundary into a disc with two
-corners. Their difference is the periodic domain. For the Euler characteristics of the glued regions
-when every region of both pieces is a disc, both have Maslov index one
-(`TauCeti.BorderedHeegaardRegionSystem.maslovIndex_glueFingerMirrorSolidTorusTip`,
-`TauCeti.BorderedHeegaardRegionSystem.maslovIndex_glueFingerMirrorSolidTorusBigon`), as for the two
-bigons of the genus-one diagram `TauCeti.HeegaardRegionSystem.circleTimesSphere`. So the
+(`TauCeti.BorderedHeegaardRegionSystem.eq_zero_or_eq_glueFingerMirrorSolidTorusTip_or_eq_glueFingerMirrorSolidTorusOuterBigon`):
+the tip `TauCeti.BorderedHeegaardRegionSystem.glueFingerMirrorSolidTorusTip`, and the outer bigon
+`TauCeti.BorderedHeegaardRegionSystem.glueFingerMirrorSolidTorusOuterBigon`, outside the finger,
+made of the two pieces of the region `1` and the region `1` of `solidTorus`, joined across the
+boundary into a disc with two corners. Their difference is the periodic domain. For the Euler
+characteristics of the glued regions when every region of both pieces is a disc, both have Maslov
+index one (`TauCeti.BorderedHeegaardRegionSystem.maslovIndex_glueFingerMirrorSolidTorusTip`,
+`TauCeti.BorderedHeegaardRegionSystem.maslovIndex_glueFingerMirrorSolidTorusOuterBigon`), as for
+the two bigons of the genus-one diagram `TauCeti.HeegaardRegionSystem.circleTimesSphere`. So the
 coefficient from the generator `1` to the generator `0` counts two domains and vanishes modulo
 two, the hat differential vanishes
 (`TauCeti.BorderedHeegaardRegionSystem.hatDifferential_glueFingerMirrorSolidTorus`), and the hat
@@ -86,7 +86,8 @@ the combinatorial count with holomorphic discs, are not part of this file.
   `S¹ × S²` glued from it and `solidTorus`.
 * `TauCeti.BorderedHeegaardRegionSystem.glueFingerMirrorSolidTorusGenerator`: its two generators.
 * `TauCeti.BorderedHeegaardRegionSystem.glueFingerMirrorSolidTorusTip`,
-  `TauCeti.BorderedHeegaardRegionSystem.glueFingerMirrorSolidTorusBigon`: the two counted domains.
+  `TauCeti.BorderedHeegaardRegionSystem.glueFingerMirrorSolidTorusOuterBigon`: the two counted
+  domains.
 
 ## Main results
 
@@ -491,7 +492,7 @@ def glueFingerMirrorSolidTorusGenerator (k : Fin 2) : glueFingerMirrorSolidTorus
 /-- The generator `k` of the glued diagram is the pair of the generator of `fingerMirrorSolidTorus`
 at the new point `Sum.inr k` and the generator of `solidTorus`. -/
 @[simp]
-theorem glueFingerMirrorSolidTorusGeneratorEquiv_glueFingerMirrorSolidTorusGenerator
+theorem coe_glueFingerMirrorSolidTorusGeneratorEquiv_glueFingerMirrorSolidTorusGenerator
     (k : Fin 2) :
     (glueFingerMirrorSolidTorusGeneratorEquiv (glueFingerMirrorSolidTorusGenerator k) :
       fingerMirrorSolidTorus.Generator × solidTorus.Generator) =
@@ -508,7 +509,7 @@ private theorem glueLeft_glueFingerMirrorSolidTorusGenerator (k : Fin 2) :
     (H₁ := fingerMirrorSolidTorus.toBorderedHeegaardIntersectionSystem)
     (H₂ := solidTorus.toBorderedHeegaardIntersectionSystem) _
     (glueFingerMirrorSolidTorusGenerator k))).symm.trans <| congrArg Prod.fst
-      (glueFingerMirrorSolidTorusGeneratorEquiv_glueFingerMirrorSolidTorusGenerator k)
+      (coe_glueFingerMirrorSolidTorusGeneratorEquiv_glueFingerMirrorSolidTorusGenerator k)
 
 /-- **Every generator of the glued diagram is one of the two**: the generator of `solidTorus`
 occupies the arc `0`, so the point of the first piece lies on the arc `1`. -/
@@ -543,6 +544,27 @@ theorem card_generator_glueFingerMirrorSolidTorus :
 
 /-! ### The counted domains -/
 
+/-- **The domains between the two generators of the glued diagram**: every domain restricts to one
+from the generator of `solidTorus` to itself, so the conditions are those of
+`TauCeti.BorderedHeegaardRegionSystem.isDomainBetween_fingerMirrorSolidTorusGenerator_iff` on the
+regions of `fingerMirrorSolidTorus`. -/
+private theorem isDomainBetween_glueFingerMirrorSolidTorusGenerator_iff {a b : Fin 2}
+    {D : GlueRegion fingerMirrorSolidTorus solidTorus → ℤ} :
+    glueFingerMirrorSolidTorus.IsDomainBetween (glueFingerMirrorSolidTorusGenerator a)
+        (glueFingerMirrorSolidTorusGenerator b) D ↔
+      D (glueRegionLeft _ _ (.inr 0)) = D (glueRegionLeft _ _ (.inl 1)) ∧
+        D (glueRegionLeft _ _ (.inr 0)) - 2 * D (glueRegionLeft _ _ (.inl 0)) +
+            D (glueRegionLeft _ _ (.inr 1)) =
+          (if b = 0 then 1 else 0) - (if a = 0 then 1 else 0) ∧
+        2 * D (glueRegionLeft _ _ (.inl 0)) - D (glueRegionLeft _ _ (.inr 1)) -
+            D (glueRegionLeft _ _ (.inl 1)) =
+          (if b = 1 then 1 else 0) - (if a = 1 then 1 else 0) := by
+  refine isDomainBetween_glue_iff.trans ?_
+  rw [and_iff_left (isDomainBetween_solidTorus _ _ _), glueLeft_glueFingerMirrorSolidTorusGenerator,
+    glueLeft_glueFingerMirrorSolidTorusGenerator,
+    isDomainBetween_fingerMirrorSolidTorusGenerator_iff]
+  simp only [Function.comp_apply]
+
 /-- **The tip of the finger** as a domain of the glued diagram: multiplicity one on the tip and
 zero elsewhere. -/
 def glueFingerMirrorSolidTorusTip : GlueRegion fingerMirrorSolidTorus solidTorus → ℤ :=
@@ -563,49 +585,45 @@ theorem glueFingerMirrorSolidTorusTip_glueRegionRight (r : Fin 2) :
     glueFingerMirrorSolidTorusTip (glueRegionRight _ _ r) = 0 :=
   GlueRegion.lift_glueRegionRight r
 
-/-- **The other bigon** as a domain of the glued diagram: multiplicity one on the two pieces of
-the old region `1` of the mirror solid torus and on the region `1` of `solidTorus`, which are
-joined across the boundary, and zero elsewhere. -/
-def glueFingerMirrorSolidTorusBigon : GlueRegion fingerMirrorSolidTorus solidTorus → ℤ :=
+/-- **The outer bigon**, outside the finger, as a domain of the glued diagram: multiplicity one on
+the two pieces of the old region `1` of the mirror solid torus and on the region `1` of
+`solidTorus`, which are joined across the boundary, and zero elsewhere. -/
+def glueFingerMirrorSolidTorusOuterBigon : GlueRegion fingerMirrorSolidTorus solidTorus → ℤ :=
   GlueRegion.lift _ _ (Pi.single (.inl 1) 1 + Pi.single (.inr 0) 1) (Pi.single 1 1) (by
     rw [fingerMirrorSolidTorus_borderRegion, solidTorus_borderRegion]
     decide)
 
-/-- On the regions of `fingerMirrorSolidTorus`, the other bigon is the indicator of the two pieces
+/-- On the regions of `fingerMirrorSolidTorus`, the outer bigon is the indicator of the two pieces
 of the old region `1`. -/
 @[simp]
-theorem glueFingerMirrorSolidTorusBigon_glueRegionLeft (r : Fin 2 ⊕ Fin 2) :
-    glueFingerMirrorSolidTorusBigon (glueRegionLeft _ _ r) =
+theorem glueFingerMirrorSolidTorusOuterBigon_glueRegionLeft (r : Fin 2 ⊕ Fin 2) :
+    glueFingerMirrorSolidTorusOuterBigon (glueRegionLeft _ _ r) =
       (Pi.single (.inl 1) 1 + Pi.single (.inr 0) 1 : Fin 2 ⊕ Fin 2 → ℤ) r :=
   GlueRegion.lift_glueRegionLeft r
 
-/-- On the regions of `solidTorus`, the other bigon is the indicator of the region `1`. -/
+/-- On the regions of `solidTorus`, the outer bigon is the indicator of the region `1`. -/
 @[simp]
-theorem glueFingerMirrorSolidTorusBigon_glueRegionRight (r : Fin 2) :
-    glueFingerMirrorSolidTorusBigon (glueRegionRight _ _ r) = (Pi.single 1 1 : Fin 2 → ℤ) r :=
+theorem glueFingerMirrorSolidTorusOuterBigon_glueRegionRight (r : Fin 2) :
+    glueFingerMirrorSolidTorusOuterBigon (glueRegionRight _ _ r) = (Pi.single 1 1 : Fin 2 → ℤ) r :=
   GlueRegion.lift_glueRegionRight r
 
 /-- The two counted domains are distinct: only the tip meets the tip region. -/
-theorem glueFingerMirrorSolidTorusTip_ne_glueFingerMirrorSolidTorusBigon :
-    glueFingerMirrorSolidTorusTip ≠ glueFingerMirrorSolidTorusBigon := fun h ↦ by
+theorem glueFingerMirrorSolidTorusTip_ne_glueFingerMirrorSolidTorusOuterBigon :
+    glueFingerMirrorSolidTorusTip ≠ glueFingerMirrorSolidTorusOuterBigon := fun h ↦ by
   simpa using congrFun h (glueRegionLeft _ _ (.inr 1))
 
 /-- The tip connects the generator `1` to the generator `0`. -/
 theorem isDomainBetween_glueFingerMirrorSolidTorusTip :
     glueFingerMirrorSolidTorus.IsDomainBetween (glueFingerMirrorSolidTorusGenerator 1)
       (glueFingerMirrorSolidTorusGenerator 0) glueFingerMirrorSolidTorusTip := by
-  refine isDomainBetween_glue_iff.2 ⟨?_, isDomainBetween_solidTorus _ _ _⟩
-  rw [glueLeft_glueFingerMirrorSolidTorusGenerator, glueLeft_glueFingerMirrorSolidTorusGenerator,
-    isDomainBetween_fingerMirrorSolidTorusGenerator_iff]
+  rw [isDomainBetween_glueFingerMirrorSolidTorusGenerator_iff]
   simp
 
-/-- The other bigon connects the generator `1` to the generator `0`. -/
-theorem isDomainBetween_glueFingerMirrorSolidTorusBigon :
+/-- The outer bigon connects the generator `1` to the generator `0`. -/
+theorem isDomainBetween_glueFingerMirrorSolidTorusOuterBigon :
     glueFingerMirrorSolidTorus.IsDomainBetween (glueFingerMirrorSolidTorusGenerator 1)
-      (glueFingerMirrorSolidTorusGenerator 0) glueFingerMirrorSolidTorusBigon := by
-  refine isDomainBetween_glue_iff.2 ⟨?_, isDomainBetween_solidTorus _ _ _⟩
-  rw [glueLeft_glueFingerMirrorSolidTorusGenerator, glueLeft_glueFingerMirrorSolidTorusGenerator,
-    isDomainBetween_fingerMirrorSolidTorusGenerator_iff]
+      (glueFingerMirrorSolidTorusGenerator 0) glueFingerMirrorSolidTorusOuterBigon := by
+  rw [isDomainBetween_glueFingerMirrorSolidTorusGenerator_iff]
   simp
 
 /-- **The tip has Maslov index one**, for the Euler characteristics of the glued regions when every
@@ -621,52 +639,46 @@ theorem maslovIndex_glueFingerMirrorSolidTorusTip :
     funext glueFingerMirrorSolidTorusTip_glueRegionLeft
   have h₂ : glueFingerMirrorSolidTorusTip ∘ glueRegionRight _ _ = 0 :=
     funext glueFingerMirrorSolidTorusTip_glueRegionRight
-  rw [glueLeft_glueFingerMirrorSolidTorusGenerator, glueLeft_glueFingerMirrorSolidTorusGenerator,
-    h₁, h₂, map_zero, map_zero, map_zero, eulerMeasure_single, cornerCount_fingerMirrorSolidTorus,
-    generatorPointMeasure_fingerMirrorSolidTorusGenerator_zero,
+  simp only [glueLeft_glueFingerMirrorSolidTorusGenerator, h₁, h₂, map_zero, eulerMeasure_single,
+    cornerCount_fingerMirrorSolidTorus, generatorPointMeasure_fingerMirrorSolidTorusGenerator_zero,
     generatorPointMeasure_fingerMirrorSolidTorusGenerator_one]
   norm_num
 
-/-- **The other bigon has Maslov index one**, for the Euler characteristics of the glued regions
+/-- **The outer bigon has Maslov index one**, for the Euler characteristics of the glued regions
 when every region of both pieces is a disc: `1/4 + 1/4` from the mirror solid torus, where both
 pieces of the old region `1` have Euler measure zero, and `-1/2 + 1/2 + 1/2` from the region `1`
 of `solidTorus`. -/
-theorem maslovIndex_glueFingerMirrorSolidTorusBigon :
+theorem maslovIndex_glueFingerMirrorSolidTorusOuterBigon :
     glueFingerMirrorSolidTorus.maslovIndex
         (glueEulerChar fingerMirrorSolidTorus solidTorus (fun _ ↦ 1) fun _ ↦ 1)
         (glueFingerMirrorSolidTorusGenerator 1) (glueFingerMirrorSolidTorusGenerator 0)
-        glueFingerMirrorSolidTorusBigon =
+        glueFingerMirrorSolidTorusOuterBigon =
       1 := by
   refine (glue_maslovIndex (H₁ := fingerMirrorSolidTorus) (H₂ := solidTorus) _ _ _ _ _).trans ?_
-  have h₁ : glueFingerMirrorSolidTorusBigon ∘ glueRegionLeft _ _ =
+  have h₁ : glueFingerMirrorSolidTorusOuterBigon ∘ glueRegionLeft _ _ =
       Pi.single (.inl 1) 1 + Pi.single (.inr 0) 1 :=
-    funext glueFingerMirrorSolidTorusBigon_glueRegionLeft
-  have h₂ : glueFingerMirrorSolidTorusBigon ∘ glueRegionRight _ _ = Pi.single 1 1 :=
-    funext glueFingerMirrorSolidTorusBigon_glueRegionRight
-  rw [glueLeft_glueFingerMirrorSolidTorusGenerator, glueLeft_glueFingerMirrorSolidTorusGenerator,
-    h₁, h₂, map_add, eulerMeasure_single, eulerMeasure_single, cornerCount_fingerMirrorSolidTorus,
+    funext glueFingerMirrorSolidTorusOuterBigon_glueRegionLeft
+  have h₂ : glueFingerMirrorSolidTorusOuterBigon ∘ glueRegionRight _ _ = Pi.single 1 1 :=
+    funext glueFingerMirrorSolidTorusOuterBigon_glueRegionRight
+  simp only [glueLeft_glueFingerMirrorSolidTorusGenerator, h₁, h₂,
     generatorPointMeasure_fingerMirrorSolidTorusGenerator_zero,
     generatorPointMeasure_fingerMirrorSolidTorusGenerator_one, eulerMeasure_solidTorus_single_one,
-    generatorPointMeasure_solidTorus_single_one, generatorPointMeasure_solidTorus_single_one]
-  norm_num
+    generatorPointMeasure_solidTorus_single_one]
+  norm_num [eulerMeasure_single, cornerCount_fingerMirrorSolidTorus]
 
 /-- **The nonnegative domains of the glued diagram avoiding the basepoint**: from a generator to
 itself only zero, from the generator `0` to the generator `1` none, and from the generator `1` to
-the generator `0` the tip and the other bigon. A domain is a pair of domains of the two pieces; the
+the generator `0` the tip and the outer bigon. A domain is a pair of domains of the two pieces; the
 basepoint and the boundary conditions at the new points leave one free multiplicity, that of the
 rest of the old region `1`, which nonnegativity confines to `0` or `1`. -/
-theorem eq_zero_or_eq_glueFingerMirrorSolidTorusTip_or_eq_glueFingerMirrorSolidTorusBigon
+theorem eq_zero_or_eq_glueFingerMirrorSolidTorusTip_or_eq_glueFingerMirrorSolidTorusOuterBigon
     {a b : Fin 2} {D : GlueRegion fingerMirrorSolidTorus solidTorus → ℤ}
     (hD : glueFingerMirrorSolidTorus.IsDomainBetween (glueFingerMirrorSolidTorusGenerator a)
       (glueFingerMirrorSolidTorusGenerator b) D)
     (hz : D (glueFingerMirrorSolidTorus.basepoint ()) = 0) (hnn : 0 ≤ D) :
     a = b ∧ D = 0 ∨ a = 1 ∧ b = 0 ∧
-      (D = glueFingerMirrorSolidTorusTip ∨ D = glueFingerMirrorSolidTorusBigon) := by
-  have hL := (isDomainBetween_glue_iff.1 hD).1
-  rw [glueLeft_glueFingerMirrorSolidTorusGenerator, glueLeft_glueFingerMirrorSolidTorusGenerator,
-    isDomainBetween_fingerMirrorSolidTorusGenerator_iff] at hL
-  simp only [Function.comp_apply] at hL
-  obtain ⟨h₁, h₂, h₃⟩ := hL
+      (D = glueFingerMirrorSolidTorusTip ∨ D = glueFingerMirrorSolidTorusOuterBigon) := by
+  obtain ⟨h₁, h₂, h₃⟩ := isDomainBetween_glueFingerMirrorSolidTorusGenerator_iff.1 hD
   have hA : D (glueRegionLeft _ _ (.inl 0)) = 0 := by
     rwa [glueFingerMirrorSolidTorus_basepoint] at hz
   have hB : 0 ≤ D (glueRegionLeft _ _ (.inl 1)) := hnn _
@@ -697,16 +709,16 @@ theorem eq_zero_or_eq_glueFingerMirrorSolidTorusTip_or_eq_glueFingerMirrorSolidT
     · exact .inr (key _ (by simp) (by simp) (by simp [h]) (by simp; omega))
 
 /-- **The two counted domains from the generator `1` to the generator `0`** are the tip and the
-other bigon. -/
+outer bigon. -/
 theorem hatDomains_glueFingerMirrorSolidTorus_one_zero :
     glueFingerMirrorSolidTorus.hatDomains
         (glueEulerChar fingerMirrorSolidTorus solidTorus (fun _ ↦ 1) fun _ ↦ 1)
         (glueFingerMirrorSolidTorusGenerator 1) (glueFingerMirrorSolidTorusGenerator 0) =
-      {glueFingerMirrorSolidTorusTip, glueFingerMirrorSolidTorusBigon} := by
+      {glueFingerMirrorSolidTorusTip, glueFingerMirrorSolidTorusOuterBigon} := by
   ext D
   rw [HeegaardRegionSystem.mem_hatDomains_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
   refine ⟨fun ⟨hD, hz, hnn, _⟩ ↦ ?_, ?_⟩
-  · rcases eq_zero_or_eq_glueFingerMirrorSolidTorusTip_or_eq_glueFingerMirrorSolidTorusBigon hD
+  · rcases eq_zero_or_eq_glueFingerMirrorSolidTorusTip_or_eq_glueFingerMirrorSolidTorusOuterBigon hD
       (hz ()) hnn with ⟨h, -⟩ | ⟨-, -, h⟩
     · exact absurd h (by decide)
     · exact h
@@ -718,8 +730,8 @@ theorem hatDomains_glueFingerMirrorSolidTorus_one_zero :
           ⟨fun r ↦ ?_, fun r ↦ ?_⟩
         · rcases r with r | r <;> fin_cases r <;> simp
         · simp
-    · refine ⟨isDomainBetween_glueFingerMirrorSolidTorusBigon, fun _ ↦ ?_, ?_,
-        maslovIndex_glueFingerMirrorSolidTorusBigon⟩
+    · refine ⟨isDomainBetween_glueFingerMirrorSolidTorusOuterBigon, fun _ ↦ ?_, ?_,
+        maslovIndex_glueFingerMirrorSolidTorusOuterBigon⟩
       · simp
       · refine (le_iff_comp_glueRegionLeft_le_and_comp_glueRegionRight_le _ _).2
           ⟨fun r ↦ ?_, fun r ↦ ?_⟩
@@ -734,7 +746,7 @@ theorem hatDomains_glueFingerMirrorSolidTorus_zero_one
       (glueFingerMirrorSolidTorusGenerator 1) = ∅ := by
   refine Set.eq_empty_of_forall_notMem fun D hD ↦ ?_
   obtain ⟨hD, hz, hnn, -⟩ := HeegaardRegionSystem.mem_hatDomains_iff.1 hD
-  rcases eq_zero_or_eq_glueFingerMirrorSolidTorusTip_or_eq_glueFingerMirrorSolidTorusBigon hD
+  rcases eq_zero_or_eq_glueFingerMirrorSolidTorusTip_or_eq_glueFingerMirrorSolidTorusOuterBigon hD
     (hz ()) hnn with ⟨h, -⟩ | ⟨h, -⟩ <;> exact absurd h (by decide)
 
 /-! ### The hat homology -/
@@ -742,6 +754,7 @@ theorem hatDomains_glueFingerMirrorSolidTorus_zero_one
 /-- **The hat differential of the glued diagram vanishes**: the two domains counted from the
 generator `1` to the generator `0` cancel modulo two, none is counted from the generator `0` to the
 generator `1`, and the diagram is weakly admissible, so none from a generator to itself. -/
+@[simp]
 theorem hatDifferential_glueFingerMirrorSolidTorus :
     glueFingerMirrorSolidTorus.hatDifferential
       (glueEulerChar fingerMirrorSolidTorus solidTorus (fun _ ↦ 1) fun _ ↦ 1) = 0 := by
@@ -754,7 +767,7 @@ theorem hatDifferential_glueFingerMirrorSolidTorus :
   obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : a = 0 ∧ b = 1 ∨ a = 1 ∧ b = 0 := by omega
   · simp [hatDomains_glueFingerMirrorSolidTorus_zero_one]
   · rw [hatDomains_glueFingerMirrorSolidTorus_one_zero,
-      Set.ncard_pair glueFingerMirrorSolidTorusTip_ne_glueFingerMirrorSolidTorusBigon,
+      Set.ncard_pair glueFingerMirrorSolidTorusTip_ne_glueFingerMirrorSolidTorusOuterBigon,
       ZMod.natCast_self]
 
 /-- The hat differential of the glued diagram squares to zero, since it vanishes. -/
