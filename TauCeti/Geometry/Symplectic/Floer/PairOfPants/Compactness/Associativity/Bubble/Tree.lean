@@ -36,7 +36,7 @@ attached there.
   `TauCeti.SmoothTwoForm.IsNondegenerate`: for solutions of the family at parameters `τₙ → τ₀`
   whose energies concentrate masses `m z > 0` at the points of a finite set `Z` off the punctures
   of `τ₀`, one subsequence carries a bubble tree of mass `m z` at every `z ∈ Z`.
-* `exists_pos_forall_exists_isBubbleTree_off_finset_associativityPerturbation`, in the same
+* `exists_pos_forall_exists_isBubbleTree_subseq_off_finset_associativityPerturbation`, in the same
   namespace: Gromov–Floer compactness along the associativity family in a closed manifold, with a
   bubble tree at every bubbling point.
 
@@ -274,7 +274,7 @@ map `v` and masses `m` such that, along `φ`,
   `J₀ = J_{τ₀}(z, ·)` frozen at the limit parameter and `z`, with a mass gap `η > 0`
   (`TauCeti.SmoothTwoForm.IsBubbleTree`, for the trivial rescaling `w ↦ u_{φ n}(0 + 1 • w)` and
   the data at the parameters `τ_{φ n}`). -/
-theorem exists_pos_forall_exists_isBubbleTree_off_finset_associativityPerturbation :
+theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_associativityPerturbation :
     ∃ δ > 0, ∀ ⦃τ : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃x : ℕ → Fin 3 → ℝ → M⦄
       ⦃xout : ℕ → ℝ → M⦄ ⦃A : ℝ⦄, (∀ k, τ k ∈ C) →
       (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z : ℝ × ℝ | ∀ i,
