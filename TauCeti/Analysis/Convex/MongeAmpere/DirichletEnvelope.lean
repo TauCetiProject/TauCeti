@@ -31,10 +31,10 @@ in positive dimension and let `g` be bounded above on the frontier.
   `TauCeti.eqOn_frontier_dirichletSubsolutionEnvelope`). The upper bound near the frontier comes
   from convexity along the rays from an interior point
   (`TauCeti.eventually_forall_convexOn_lt`).
-* If `ν` is finite, the class is nonempty and the envelope is continuous on the closure, then the
-  envelope is itself a subsolution (`TauCeti.dirichletSubsolutionEnvelope_mem`): by compactness it
-  is a uniform limit of subsolutions, and the bound `ν ≤ MA` passes to the limit on compact sets.
-
+* If `ν` is inner regular, the class is nonempty and the envelope is continuous on the closure,
+  then the envelope is itself a subsolution (`TauCeti.dirichletSubsolutionEnvelope_mem`): by
+  compactness it is a uniform limit of subsolutions, and the bound `ν ≤ MA` passes to the limit on
+  compact sets.
 * A solution of the Dirichlet problem, if there is one, is the envelope
   (`TauCeti.eqOn_closure_dirichletSubsolutionEnvelope_of_mongeAmpereMeasure_eq`). Existence is
   proved in `TauCeti.Analysis.Convex.MongeAmpere.DirichletProblem`.
@@ -293,9 +293,10 @@ theorem continuousOn_closure_dirichletSubsolutionEnvelope (hΩ : IsOpen Ω) (hΩ
       (le_of_mem_dirichletSubsolutions μ ν hΩ hΩc hb (fun y hy => hM (mem_image_of_mem g hy)) hw
         (subset_closure hp)) hw.2.2.1).le).trans_lt hcc'
 
-/-- **The envelope is a subsolution.** If the datum `ν` is finite, the class is nonempty and the
-envelope is continuous on the closure, then the envelope belongs to the subsolution class. -/
-theorem dirichletSubsolutionEnvelope_mem [IsFiniteMeasure ν] (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
+/-- **The envelope is a subsolution.** If the datum `ν` is inner regular, for instance finite, the
+class is nonempty and the envelope is continuous on the closure, then the envelope belongs to the
+subsolution class. -/
+theorem dirichletSubsolutionEnvelope_mem [ν.InnerRegular] (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
     (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω))
     (hne : (dirichletSubsolutions μ ν g Ω).Nonempty)
     (hc : ContinuousOn (dirichletSubsolutionEnvelope μ ν g Ω) (closure Ω)) :
