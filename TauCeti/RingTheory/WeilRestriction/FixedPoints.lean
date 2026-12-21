@@ -136,7 +136,7 @@ theorem fixedPointIdealOfInduced_eq_bot (hB : ρB = 1) (hC : ρC = 1) :
   rw [fixedPointIdealOfInduced_def, MulSemiringAction.fixedPointIdeal_eq_bot_iff]
   intro γ x
   rw [smul_mulSemiringActionOfInduced, inducedAction_eq_one ρB ρC h hB hC,
-    MonoidHom.one_apply, AlgEquiv.one_apply]
+    one_apply, AlgEquiv.one_apply]
 
 /-- **Trivial action equivalence.** When `ρB = 1` and `ρC = 1`, the fixed-point quotient is
 canonically isomorphic to `WeilRestriction A B C`. -/

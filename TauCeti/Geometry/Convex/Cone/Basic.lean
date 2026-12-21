@@ -95,7 +95,7 @@ theorem salient_hull_singleton (x : V) : (hull R {x} : ConvexCone R V).Salient :
   obtain ⟨t, ht0, ht⟩ := mem_hull_singleton.1 hny
   have hrt : (r + t) • x = 0 := by rw [add_smul, ht, add_neg_cancel]
   rcases eq_zero_or_eq_zero_of_smul_eq_zero hrt with h | rfl
-  · simp [((add_eq_zero_iff_of_nonneg hr0 ht0).1 h).1] at hy0
+  · simp [((add_eq_zero_iff_of_nonneg_left hr0 ht0).1 h).1] at hy0
   · simp at hy0
 
 end HullSalient
@@ -130,7 +130,7 @@ theorem eq_zero_of_mem_hull_of_apply_eq_zero (hs : ∀ y ∈ s, 0 < f y) (hx : x
   | zero => rfl
   | add x y hxs hys hx hy =>
     rw [map_add] at h
-    have := (add_eq_zero_iff_of_nonneg (apply_nonneg_of_mem_hull hs' hxs)
+    have := (add_eq_zero_iff_of_nonneg_left (apply_nonneg_of_mem_hull hs' hxs)
       (apply_nonneg_of_mem_hull hs' hys)).mp h
     rw [hx this.1, hy this.2, add_zero]
   | smul c x hxs hx =>

@@ -83,13 +83,13 @@ def cycleIntersectionNumber :
         intro x
         simp only [LinearMap.toAddMonoidHom_coe, AddMonoidHom.coe_toIntLinearMap,
           Module.Basis.constr_basis, toMul_zero, intersectionNumber_one,
-          AddMonoidHom.zero_apply]
+          zero_apply]
       map_add' a b := by
         apply AddMonoidHom.toIntLinearMap_injective
         apply (cyclesOfDimensionBasis X 1).ext
         intro x
         simp only [LinearMap.toAddMonoidHom_coe, AddMonoidHom.coe_toIntLinearMap,
-          Module.Basis.constr_basis, toMul_add, AddMonoidHom.add_apply]
+          Module.Basis.constr_basis, toMul_add, add_apply]
         exact intersectionNumber_mul_of_isClosedImmersion k _ (comp_over _ _)
           (topologicalKrullDim_subscheme_vanishingIdeal_closure_of_mem_pointsOfDimension
             (d := 1) x.property) _ _ }

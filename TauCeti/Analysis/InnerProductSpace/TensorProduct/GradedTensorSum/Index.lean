@@ -185,7 +185,7 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub (hΓ : IsSelfAdjoint Γ) 
       p ∈ s ×ˢ t ↔ ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜) = 0 := by
     rw [Finset.mem_product, hs, ht]
     norm_cast
-    simp [add_eq_zero_iff_of_nonneg (sq_nonneg (lam p.1)) (sq_nonneg (mu p.2))]
+    simp [add_eq_zero_iff_of_nonneg_left (sq_nonneg (lam p.1)) (sq_nonneg (mu p.2))]
   have hker := ker_gradedTensorSum_eq_ker_diagonalPMap hΓ hΓ2 hΓb (c := c) (mu := mu)
   have hD (u) (hu : u ∈ (d.diagonalPMap fun p ↦
       ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)).ker) :

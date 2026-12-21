@@ -134,6 +134,6 @@ theorem apply_self_eq_zero_of_odd_card (b : A →+ A →+ P) (hb : ∀ x y, b y 
   have h2 : 2 • b y y = 0 := by
     rw [two_nsmul]
     exact add_eq_zero_iff_eq_neg.mpr (hb y y)
-  rw [map_nsmul, map_nsmul, nsmul_apply, h2, nsmul_zero]
+  rw [map_nsmul, map_nsmul, _root_.smul_apply, h2, nsmul_zero]
 
 end AddMonoidHom

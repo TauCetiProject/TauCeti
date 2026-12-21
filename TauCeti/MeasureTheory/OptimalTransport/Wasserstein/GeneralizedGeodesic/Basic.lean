@@ -311,7 +311,7 @@ theorem wassersteinEDist_sq_add_le (hγ : IsGeneralizedGeodesicPlan 2 γ μ ν�
   have hL (π : Measure (E × E)) :
       eLpNorm (fun z : E × E ↦ edist z.1 z.2) 2 π ^ 2 = ∫⁻ z, edist z.1 z.2 ^ 2 ∂π := by
     simpa using eLpNorm_rpow_eq_lintegral two_ne_zero ENNReal.ofNat_ne_top
-      (measurable_edist (α := E)).aemeasurable (μ := π)
+      (measurable_edist (E := E)).aemeasurable (μ := π)
   have h₀ : ∫⁻ w, edist w.1 w.2.1 ^ 2 ∂γ = wassersteinEDist 2 μ ν₀ ^ 2 := by
     rw [← hγ.eLpNorm_left, hL,
       lintegral_map (by fun_prop) (measurable_id.prodMap measurable_fst)]
