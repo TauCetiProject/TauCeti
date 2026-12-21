@@ -101,6 +101,14 @@ theorem wedge_exteriorPowerIsoLinHom_symm_apply (ρ : ContinuousRep Γ A M)
     _root_.exteriorPower.wedge A M k l ((ρ.exteriorPowerIsoLinHom h).symm f) = f := by
   rw [← exteriorPowerIsoLinHom_apply ρ h, Iso.apply_symm_apply]
 
+/-- The inverse of `TauCeti.ContinuousRep.exteriorPowerIsoLinHom` sends the wedge product
+`y ↦ x ∧ y` back to `x`. -/
+@[simp]
+theorem exteriorPowerIsoLinHom_symm_wedge (ρ : ContinuousRep Γ A M)
+    (h : ∀ p, Module.rankAtStalk (R := A) M p = k + l) (x : ⋀[A]^k M) :
+    (ρ.exteriorPowerIsoLinHom h).symm (_root_.exteriorPower.wedge A M k l x) = x := by
+  rw [← exteriorPowerIsoLinHom_apply ρ h, Iso.symm_apply_apply]
+
 end Duality
 
 end TauCeti.ContinuousRep

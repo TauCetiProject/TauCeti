@@ -159,4 +159,11 @@ theorem wedge_wedgeEquiv_symm_apply [Module.Finite R M] [Module.Projective R M] 
     wedge R M k l ((wedgeEquiv h).symm f) = f :=
   (wedgeEquiv h).apply_symm_apply f
 
+/-- The inverse of `exteriorPower.wedgeEquiv` sends the wedge product `y ↦ x ∧ y` back to `x`. -/
+@[simp]
+theorem wedgeEquiv_symm_wedge [Module.Finite R M] [Module.Projective R M] {k l : ℕ}
+    (h : ∀ p, rankAtStalk (R := R) M p = k + l) (x : ⋀[R]^k M) :
+    (wedgeEquiv h).symm (wedge R M k l x) = x :=
+  (wedgeEquiv h).symm_apply_apply x
+
 end exteriorPower
