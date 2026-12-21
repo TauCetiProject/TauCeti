@@ -25,6 +25,10 @@ one basis in itself through the other. Here the rows of the normal vectors can h
 arbitrary signs. Their contributions to the free coordinates vanish because the faces agree.
 `Module.Basis.exists_equiv_of_dualFace_eq` extends any matching of the normal indices to
 a matching of the bases with positive diagonal entries on the free coordinates.
+
+If each facet lies in a facet of an opposite neighbour, distinct facets of a chamber
+lead to distinct neighbours (`TauCeti.injective_of_dualFacet_subset`). In a finite family
+each chamber therefore has finitely many facets (`TauCeti.finite_of_dualFacet_subset`).
 -/
 
 public section
