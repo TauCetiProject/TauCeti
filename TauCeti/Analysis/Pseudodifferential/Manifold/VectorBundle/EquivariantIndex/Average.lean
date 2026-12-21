@@ -270,8 +270,9 @@ theorem exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt
   refine ⟨δ, hδ, fun P Q hP hPA hQ hQe hQG hQP ↦ ?_⟩
   -- The equivariant index of `Q` is that of its realization, a partial operator with the same
   -- domain as `A`.
-  obtain ⟨hcl, hf, hF, hQidx⟩ := sectionChartSobolevEquivariantIndex_eq_domainOperator hμ he ψ t ρ
-    hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hQ hQe hΦ hQG hcE hcF
+  obtain ⟨hcl, hf, hF, hQidx⟩ :=
+    isClosed_and_exists_sectionChartSobolevEquivariantIndex_eq_equivariantIndex hμ he ψ t ρ
+      hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hQ hQe hΦ hQG hcE hcF
   obtain ⟨_, hidx⟩ := h _ _ hPA hcl hf
     (Φ.averageOperator_sectionChartSobolevExtension_comp_eq hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ
       b' hφ hχφ hm Ψ hμG hAcl hAf hcE hcont hσ hσΦ hP hQ hQP)
