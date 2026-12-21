@@ -414,14 +414,14 @@ theorem specialFiberMultiplicity_comp_pointBlowupCodimensionOnePointEquiv_symm_n
     coe_pointBlowupSpecialFiberComponentEquiv, Option.map_some, Option.map_none,
     specialFiberMultiplicity_comp_pointBlowupCodimensionOnePointEquiv_symm_some, Pi.zero_apply]
     at hrel
-  have hw : 0 < ((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase).specialFiberWeight
-      (x := ((X.pointBlowupCodimensionOnePointEquiv hp hdim).symm none : _))
-      (by simpa using hpc) :=
-    specialFiberWeight_pos _ _ (finiteDimensional_cohomology_zero_subscheme_closure_singleton _
-      (by simpa using hpc))
-  generalize ((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase).specialFiberWeight
-    (x := ((X.pointBlowupCodimensionOnePointEquiv hp hdim).symm none : _))
-    (by simpa using hpc) = w at hrel hw
+  have hpc' : ((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase)
+      ((X.pointBlowupCodimensionOnePointEquiv hp hdim).symm none : _) = closedPoint R := by
+    simpa using hpc
+  have hw : 0 < ((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase).specialFiberWeight hpc' :=
+    specialFiberWeight_pos _ _
+      (finiteDimensional_cohomology_zero_subscheme_closure_singleton _ hpc')
+  generalize ((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase).specialFiberWeight hpc' = w
+    at hrel hw
   -- The row of the exceptional curve reads `w (Σⱼ μⱼ mⱼ - m_E) = 0`, and `w > 0`.
   simp only [mul_right_comm _ (w : ℤ)] at hrel
   rw [← Finset.sum_mul] at hrel

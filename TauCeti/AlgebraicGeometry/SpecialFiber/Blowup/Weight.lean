@@ -120,6 +120,9 @@ theorem specialFiberWeight_pointBlowup_none
         (by simpa using hpc) =
       toBase.residueDegree p := by
   rw [specialFiberWeight_def]
+  -- Transport the helper along
+  -- `vanishingIdeal_closure_pointBlowupCodimensionOnePointEquiv_symm_none`: a direct `rw` fails
+  -- because the `Over` instance on the subscheme depends on the inclusion `h`.
   have key (J : (X.fromSpecResidueField p).ker.blowup.IdealSheafData)
       (hJ : J = (X.fromSpecResidueField p).ker.comap (X.fromSpecResidueField p).ker.blowupToBase)
       (h : (specialFiberι R ((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase)).ker ≤ J) :
