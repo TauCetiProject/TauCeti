@@ -213,7 +213,8 @@ theorem roughLaplacian_apply_self_eq_of_add_hodgeStar_eq_sub_norm_sq_of_covarian
           Φ.val x ![(leviCivitaConnection I M).curvatureTensor x (b i) (j x v) (b i), v] -
           Φ.val x ![b i, (leviCivitaConnection I M).curvatureTensor x (b i) (j x v) v]) := by
   rw [roughLaplacian_apply_self_eq_of_add_hodgeStar_eq_sub_norm_sq hjo hω hL hα hf hΦ hΦη x hΦL
-    b v, IsHermitianLine.hom_covariantDBar_eq_zero_of_eventually_eq_zero j hL hα hdbar,
+    b v, ((leviCivitaConnection I M).hom cov).apply_eq_zero_of_notMem_closure
+      fun h ↦ (mem_closure_iff_nhds.1 h _ hdbar).elim fun _ hy ↦ hy.2 hy.1,
     hdbar.self_of_nhds]
   simp
 
