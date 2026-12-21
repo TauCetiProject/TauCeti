@@ -251,9 +251,15 @@ theorem norm_filterCLM_le : ‖(filterCLM s : lp F q →L[𝕜] lp F q)‖ ≤ 1
     by_cases hs : s i <;> by_cases ht : t i <;>
       simp [hs, ht, ContinuousLinearMap.norm_id_le]
 
+/-- Successive filtering keeps the coordinates satisfying both predicates. -/
+@[simp] theorem filterCLM_filterCLM_apply (t : α → Prop) [DecidablePred t] (x : lp F q) :
+    filterCLM (𝕜 := 𝕜) s (filterCLM (𝕜 := 𝕜) t x) =
+      filterCLM (𝕜 := 𝕜) (fun i ↦ s i ∧ t i) x :=
+  DFunLike.congr_fun (filterCLM_comp_filterCLM s t) x
+
 /-- Keeping the same coordinates twice has the same effect as doing so once. -/
-theorem filterCLM_idem :
-    (filterCLM (𝕜 := 𝕜) (F := F) (q := q) s).comp (filterCLM s) = filterCLM s := by
+theorem filterCLM_idem_apply (x : lp F q) :
+    filterCLM (𝕜 := 𝕜) s (filterCLM (𝕜 := 𝕜) s x) = filterCLM (𝕜 := 𝕜) s x := by
   simp
 
 /-- Composition of filters for disjoint predicates vanishes. -/
@@ -262,6 +268,12 @@ theorem filterCLM_comp_eq_zero (t : α → Prop) [DecidablePred t] (hst : ∀ i,
   rw [filterCLM_comp_filterCLM]
   refine ContinuousLinearMap.ext fun x ↦ lp.ext (funext fun i ↦ ?_)
   simp [show ¬ (s i ∧ t i) from fun h ↦ hst i h.1 h.2]
+
+/-- Filtering an already filtered vector by a disjoint predicate yields zero. -/
+theorem filterCLM_apply_eq_zero_of_disjoint (t : α → Prop) [DecidablePred t]
+    (hst : ∀ i, s i → ¬ t i) (x : lp F q) :
+    filterCLM (𝕜 := 𝕜) s (filterCLM (𝕜 := 𝕜) t x) = 0 :=
+  DFunLike.congr_fun (filterCLM_comp_eq_zero s t hst) x
 
 /-- Pointwise equivalent predicates select the same coordinates. -/
 theorem filterCLM_congr (t : α → Prop) [DecidablePred t] (hst : ∀ i, s i ↔ t i) :

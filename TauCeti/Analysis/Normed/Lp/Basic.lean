@@ -110,7 +110,6 @@ uncurried sequence lies in `ℓᵖ` on the product index type (`lp.memℓp_prod`
 the `p`-th powers of the doubly indexed coordinate norms are summable
 (`lp.summable_norm_rpow_prod`).
 
-Membership in `ℓ¹` is summability of the coordinate norms (`TauCeti.memℓp_one_iff_summable_norm`).
 
 ## References
 
@@ -163,17 +162,6 @@ theorem Memℓp.countable_dsupport {ι : Type*} {E : ι → Type*} [∀ i, Norme
   · have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
     refine (hf.summable hpr).countable_support.mono fun i hi ↦ ?_
     exact (Real.rpow_pos_of_pos (norm_pos_iff.2 hi) p.toReal).ne'
-
-namespace TauCeti
-
-/-- Membership in ℓ¹ is summability of the coordinate norms. -/
-theorem memℓp_one_iff_summable_norm {ι : Type*} {E : ι → Type*}
-    [∀ i, NormedAddCommGroup (E i)] {f : ∀ i, E i} :
-    Memℓp f 1 ↔ Summable fun i ↦ ‖f i‖ := by
-  rw [memℓp_gen_iff (by norm_num : 0 < (1 : ℝ≥0∞).toReal)]
-  simp
-
-end TauCeti
 
 namespace lp
 

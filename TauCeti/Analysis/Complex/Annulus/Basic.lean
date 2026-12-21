@@ -148,28 +148,6 @@ theorem norm_zpow_mul_zpow_neg_abs_le_one {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
     rw [← mul_pow]
     exact one_le_pow₀ (by linarith [(inv_lt_iff_one_lt_mul₀ hρ'_pos).1 hz_gt])
 
-/-- A smaller concentric annulus can be written with reciprocal radii after rescaling, with
-room for a larger reciprocal annulus inside the original one. -/
-theorem exists_symmetric_radii {r r' R' R : ℝ} (hr : 0 < r)
-    (hrr' : r < r') (hr'R' : r' < R') (hR'R : R' < R) :
-    ∃ s q ρ : ℝ, 0 < s ∧ 1 < q ∧ q < ρ ∧ s * q = R' ∧ s / q = r' ∧
-      s * ρ ≤ R ∧ r * ρ ≤ s := by
-  have hr' := hr.trans hrr'
-  have hR' := hr'.trans hr'R'
-  let s := Real.sqrt (r' * R')
-  have hs : 0 < s := Real.sqrt_pos.2 (by positivity)
-  have he : s * s = r' * R' := Real.mul_self_sqrt (by positivity)
-  have hq : s / r' = R' / s := (div_eq_div_iff hr'.ne' hs.ne').mpr (he.trans (mul_comm _ _))
-  refine ⟨s, s / r', min (R / s) (s / r), hs, (one_lt_div hr').mpr ?_, lt_min ?_ ?_,
-    ?_, ?_, ?_, ?_⟩
-  · nlinarith
-  · rw [hq]; exact (div_lt_div_iff_of_pos_right hs).mpr hR'R
-  · exact div_lt_div_of_pos_left hs hr hrr'
-  · rw [hq, mul_div_cancel₀ _ hs.ne']
-  · field_simp
-  · rw [mul_comm]; exact (le_div_iff₀ hs).mp (min_le_left _ _)
-  · rw [mul_comm]; exact (le_div_iff₀ hr).mp (min_le_right _ _)
-
 /-- Positive real scaling sends a reciprocal annulus into an annulus whose radii bound the
 scaled radii. -/
 theorem mapsTo_scaled_annulus {r R s ρ : ℝ} (hs : 0 < s) (hρ : 0 < ρ)

@@ -13,6 +13,7 @@ public import Mathlib.Topology.MetricSpace.Basic
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -21,13 +22,11 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Algebra.InfiniteSum.Constructions
 import Mathlib.Topology.Algebra.InfiniteSum.Order
 import TauCeti.Analysis.Normed.Module.InfiniteSum
-import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.Annulus.Basic
-import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Analysis.Fredholm.CompactPerturbation
-import TauCeti.Analysis.Normed.Lp.WeightedConvolution
+import TauCeti.Analysis.Complex.Laurent.WeightedConvolution
 
 /-!
 # Weak left factorization of holomorphic matrices on an annulus
@@ -81,48 +80,6 @@ private abbrev negProjCLM (ι : Type*) [Fintype ι] : SeqSpace ι →L[ℂ] SeqS
 
 /-! ### Unweighting and evaluation on the annulus -/
 
-private def evalAnnulus (ρ' : ℝ) (x : SeqSpace ι) (z : ℂ) : ι → ℂ :=
-  ∑' k : ℤ, z ^ k • unweight ρ' x k
-
-private def evalAnnulusMapCLM {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
-    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
-    SeqSpace ι →L[ℂ] SeqSpace ι :=
-  lp.mapCLM 1
-    (fun k : ℤ ↦ z ^ k • (((ρ' ^ (-|k|) : ℝ) : ℂ) • ContinuousLinearMap.id ℂ (ι → ℂ)))
-    zero_le_one fun k ↦ by
-      have hρ'_pos : 0 < ρ' := zero_lt_one.trans hρ'
-      simp only [norm_smul, norm_zpow, Complex.norm_real,
-        Real.norm_of_nonneg (zpow_nonneg hρ'_pos.le _), ← mul_assoc]
-      exact (mul_le_of_le_one_right (by positivity)
-        (ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := ι → ℂ))).trans
-        (Complex.norm_zpow_mul_zpow_neg_abs_le_one hρ' hz k)
-
-private theorem evalAnnulusMapCLM_apply {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
-    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹)
-    (x : SeqSpace ι) (k : ℤ) :
-    evalAnnulusMapCLM hρ' hz x k = z ^ k • unweight ρ' x k := by
-  simp only [evalAnnulusMapCLM, lp.coe_mapCLM_apply, FunLike.coe_smul, Pi.smul_apply,
-    ContinuousLinearMap.id_apply, unweight]
-
-private theorem summable_zpow_smul_unweight {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι)
-    {z : ℂ} (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
-    Summable fun k : ℤ ↦ z ^ k • unweight ρ' x k := by
-  exact (evalAnnulusMapCLM hρ' hz x).memℓp.summable_of_one.congr (evalAnnulusMapCLM_apply hρ' hz x)
-
-private theorem hasLaurentSeriesOnAnnulus_evalAnnulus {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι) :
-    HasLaurentSeriesOnAnnulus (evalAnnulus ρ' x) (unweight ρ' x) 0 ρ'⁻¹ (ENNReal.ofReal ρ') where
-  r_nonneg := inv_nonneg.2 (zero_lt_one.trans hρ').le
-  r_lt := (ENNReal.ofReal_lt_ofReal_iff (zero_lt_one.trans hρ')).2
-    ((inv_lt_one_of_one_lt₀ hρ').trans hρ')
-  hasSum {z} hz := by
-    simpa only [sub_zero, evalAnnulus] using
-      (summable_zpow_smul_unweight hρ' x hz).hasSum
-
-private theorem evalAnnulus_coord {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι) {z : ℂ}
-    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) (i : ι) :
-    evalAnnulus ρ' x z i = ∑' k : ℤ, z ^ k * unweight ρ' x k i := by
-  exact Pi.tsum_apply (summable_zpow_smul_unweight hρ' x hz)
-
 private theorem evalAnnulus_posProj {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι) {z : ℂ}
     (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
     evalAnnulus ρ' (posProjCLM ι x) z = laurentPosPart (unweight ρ' (posProjCLM ι x)) 0 z := by
@@ -154,7 +111,7 @@ private theorem evalAnnulus_negBasisVec [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 <
     (i : ι) (k : ℕ) (z : ℂ) :
     evalAnnulus ρ' (negBasisVec ρ' i k) z = z ^ (-((k + 1 : ℕ) : ℤ)) • Pi.single i 1 := by
   have hρ'_pos : 0 < ρ' := zero_lt_one.trans hρ'
-  rw [evalAnnulus, negBasisVec, tsum_eq_single (-((k + 1 : ℕ) : ℤ))]
+  rw [evalAnnulus_def, negBasisVec, tsum_eq_single (-((k + 1 : ℕ) : ℤ))]
   · have habs : |-((k + 1 : ℕ) : ℤ)| = ((k + 1 : ℕ) : ℤ) := by
       rw [abs_neg, abs_of_nonneg (by positivity)]
     have h1 : ((ρ' ^ (-((k + 1 : ℕ) : ℤ)) : ℝ) : ℂ) * ((ρ' ^ (k + 1) : ℝ) : ℂ) = 1 := by
@@ -163,56 +120,6 @@ private theorem evalAnnulus_negBasisVec [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 <
       smul_smul, h1, mul_one]
   · intro r hr
     simp only [unweight, FunLike.coe_smul, Pi.smul_apply, lp.single_apply_ne _ _ _ hr, smul_zero]
-
-private theorem evalAnnulus_weightedVecMulCLM {ρ' : ℝ} (hρ' : 1 < ρ')
-    {A : ℤ → Matrix ι ι ℂ} (hA : Summable fun r : ℤ ↦ ‖A r‖ * ρ' ^ |r|)
-    {fA : ℂ → Matrix ι ι ℂ} (hfA : HasLaurentSeriesOnAnnulus fA A 0 ρ'⁻¹ (ENNReal.ofReal ρ'))
-    (x : SeqSpace ι) {z : ℂ}
-    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
-    evalAnnulus ρ' (weightedVecMulCLM ρ' hρ'.le A hA x) z = evalAnnulus ρ' x z ᵥ* fA z := by
-  have hz0 := Complex.ne_zero_of_mem_annulus (inv_nonneg.mpr (zero_lt_one.trans hρ').le) hz
-  ext j
-  have hx (i : ι) : Summable fun k : ℤ ↦ ‖z ^ k * unweight ρ' x k i‖ :=
-    (Pi.summable.mp (summable_zpow_smul_unweight hρ' x hz) i).norm
-  have ha (i : ι) : Summable fun r : ℤ ↦ ‖z ^ r * A r i j‖ := by
-    simpa only [sub_zero, Matrix.smul_apply, smul_eq_mul] using
-      (Matrix.hasSum_iff.mp (hfA.hasSum hz) i j).summable.norm
-  have hinner (m : ℤ) : z ^ m * (∑' k : ℤ, unweight ρ' x k ᵥ* A (m - k)) j =
-      ∑ i : ι, ∑' k : ℤ, (z ^ k * unweight ρ' x k i) * (z ^ (m - k) * A (m - k) i j) := by
-    rw [Pi.tsum_apply (summable_weightedVecMul_inner hρ'.le hA x m), ← tsum_mul_left,
-      ← (Summable.tsum_finsetSum fun i _ ↦ (hx i).mul_sub_of_summable_norm (ha i) m)]
-    refine tsum_congr fun k ↦ ?_
-    rw [vecMul_apply_eq_sum, Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [show z ^ m = z ^ k * z ^ (m - k) by rw [← zpow_add₀ hz0]; congr 1; ring]; ring
-  rw [evalAnnulus_coord hρ' _ hz j]; simp_rw [unweight_weightedVecMulCLM hρ'.le hA, hinner]
-  rw [Summable.tsum_finsetSum fun i _ ↦
-    (DiscreteConvolution.hasSum_tsum_mul_sub (hx i) (ha i)).summable, vecMul_apply_eq_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have ha_i : fA z i j = ∑' r : ℤ, z ^ r * A r i j := by
-    simpa only [sub_zero, Matrix.smul_apply, smul_eq_mul] using
-      (Matrix.hasSum_iff.mp (hfA.hasSum hz) i j).tsum_eq.symm
-  rw [evalAnnulus_coord hρ' x hz i, ha_i]
-  exact (DiscreteConvolution.hasSum_tsum_mul_sub (hx i) (ha i)).tsum_eq
-
-private theorem weightedVecMulCLM_comp_eq_one [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < ρ')
-    {A B : ℤ → Matrix ι ι ℂ}
-    (hA : Summable fun r : ℤ ↦ ‖A r‖ * ρ' ^ |r|) (hB : Summable fun r : ℤ ↦ ‖B r‖ * ρ' ^ |r|)
-    {fA fB : ℂ → Matrix ι ι ℂ}
-    (hfA : HasLaurentSeriesOnAnnulus fA A 0 ρ'⁻¹ (ENNReal.ofReal ρ'))
-    (hfB : HasLaurentSeriesOnAnnulus fB B 0 ρ'⁻¹ (ENNReal.ofReal ρ'))
-    (hBA : ∀ z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹, fB z * fA z = 1) :
-    (weightedVecMulCLM ρ' hρ'.le A hA).comp (weightedVecMulCLM ρ' hρ'.le B hB) = 1 := by
-  ext1 x
-  have heq : EqOn (evalAnnulus ρ' ((weightedVecMulCLM ρ' hρ'.le A hA)
-      ((weightedVecMulCLM ρ' hρ'.le B hB) x))) (evalAnnulus ρ' x)
-      (eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) := fun z hz ↦ by
-    rw [evalAnnulus_weightedVecMulCLM hρ' hA hfA _ hz,
-      evalAnnulus_weightedVecMulCLM hρ' hB hfB x hz, Matrix.vecMul_vecMul, hBA z hz,
-      Matrix.vecMul_one]
-  have hcoeff := ((hasLaurentSeriesOnAnnulus_evalAnnulus hρ' _).congr heq).coeff_unique
-    (hasLaurentSeriesOnAnnulus_evalAnnulus hρ' x)
-  exact lp.ext <| funext fun k ↦ smul_right_injective (ι → ℂ)
-    (by exact_mod_cast (zpow_pos (zero_lt_one.trans hρ') (-|k|)).ne') (congrFun hcoeff k)
 
 /-! ### Row construction from finite codimension -/
 
@@ -229,12 +136,12 @@ private theorem birkhoffOp_comp_parametrix {ρ' : ℝ} (hρ' : 1 ≤ ρ')
   set Q := negProjCLM ι
   set RM := weightedVecMulCLM ρ' hρ' aM haM
   set RN := weightedVecMulCLM ρ' hρ' aN haN
-  have hQP0 : Q.comp P = 0 := lp.filterCLM_comp_eq_zero _ _ fun k hk hp ↦ hk.not_ge hp
-  have hPQ0 : P.comp Q = 0 := lp.filterCLM_comp_eq_zero _ _ fun k hk hq ↦ hq.not_ge hk
-  have hQP (x) : Q (P x) = 0 := DFunLike.congr_fun hQP0 x
-  have hPQ (x) : P (Q x) = 0 := DFunLike.congr_fun hPQ0 x
-  have hPP (x) : P (P x) = P x := DFunLike.congr_fun (lp.filterCLM_idem _) x
-  have hQQ (x) : Q (Q x) = Q x := DFunLike.congr_fun (lp.filterCLM_idem _) x
+  have hQP (x) : Q (P x) = 0 :=
+    lp.filterCLM_apply_eq_zero_of_disjoint _ _ (fun k hk hp ↦ hk.not_ge hp) x
+  have hPQ (x) : P (Q x) = 0 :=
+    lp.filterCLM_apply_eq_zero_of_disjoint _ _ (fun k hk hq ↦ hq.not_ge hk) x
+  have hPP (x) : P (P x) = P x := lp.filterCLM_idem_apply _ x
+  have hQQ (x) : Q (Q x) = Q x := lp.filterCLM_idem_apply _ x
   have hpq₀ : P + Q = 1 := by
     have hQ : lp.filterCLM (𝕜 := ℂ) (F := fun _ : ℤ ↦ ι → ℂ) (q := 1)
         (fun k : ℤ ↦ ¬ 0 ≤ k) = Q :=
@@ -270,26 +177,18 @@ private theorem differentiableOn_negSeries {ρ' : ℝ} (hρ' : 1 < ρ') (y : Seq
   exact differentiableOn_tsum_of_summable_norm hsum_neg
     (fun n ↦ ((differentiable_pow (n + 1)).smul_const _).differentiableOn) isOpen_ball hbound
 
-private def evalAnnulusLinearMap {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
-    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
-    SeqSpace ι →ₗ[ℂ] (ι → ℂ) :=
-  ((lp.tsumCLM ℂ ℤ (ι → ℂ)).comp (evalAnnulusMapCLM hρ' hz)).toLinearMap
-
-private theorem evalAnnulusLinearMap_apply {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
-    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) (x : SeqSpace ι) :
-    evalAnnulusLinearMap hρ' hz x = evalAnnulus ρ' x z := by
-  simp only [evalAnnulusLinearMap, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-    lp.tsumCLM_apply, evalAnnulus, evalAnnulusMapCLM_apply]
-
 private theorem evalAnnulus_sum_smul_single_neg [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < ρ')
     {d : ℕ} (c : Fin (d + 1) → ℂ) (S : Finset (Fin (d + 1)))
     (hS : ∀ k, k ∉ S → c k = 0) (i : ι) {z : ℂ}
     (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
     evalAnnulus ρ' (∑ k : Fin (d + 1), c k • negBasisVec ρ' i k.val) z =
       (∑ k ∈ S, c k * z ^ (-((k.val + 1 : ℕ) : ℤ))) • Pi.single i 1 := by
-  have heval := map_sum (evalAnnulusLinearMap hρ' hz)
-    (fun k : Fin (d + 1) ↦ c k • negBasisVec ρ' i k.val) Finset.univ
-  simp only [map_smul, evalAnnulusLinearMap_apply] at heval
+  let ev := (lp.tsumCLM ℂ ℤ (ι → ℂ)).comp (evalAnnulusMapCLM hρ' hz)
+  have heval : evalAnnulus ρ' (∑ k : Fin (d + 1), c k • negBasisVec ρ' i k.val) z =
+      ∑ k : Fin (d + 1), c k • evalAnnulus ρ' (negBasisVec ρ' i k.val) z := by
+    simpa only [ev, map_smul, evalAnnulus_def, ContinuousLinearMap.comp_apply, lp.tsumCLM_apply,
+      evalAnnulusMapCLM_apply] using
+      map_sum ev (fun k : Fin (d + 1) ↦ c k • negBasisVec ρ' i k.val) Finset.univ
   rw [heval, ← Finset.sum_subset (Finset.subset_univ S) fun k _ hk ↦ by simp [hS k hk],
     Finset.sum_smul]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [evalAnnulus_negBasisVec hρ' i k.val z, smul_smul]
@@ -311,7 +210,8 @@ private theorem row_factorization_eq [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < ρ
   have hadd : evalAnnulus ρ' ((P + RM.comp Q) a) z =
       evalAnnulus ρ' (P a) z + evalAnnulus ρ' (RM (Q a)) z := by
     simpa only [ContinuousLinearMap.comp_apply, FunLike.coe_add, Pi.add_apply,
-      evalAnnulusLinearMap_apply] using map_add (evalAnnulusLinearMap hρ' hz) (P a) (RM (Q a))
+      lp.tsumCLM_apply, evalAnnulusMapCLM_apply, evalAnnulus_def] using
+      map_add ((lp.tsumCLM ℂ ℤ (ι → ℂ)).comp (evalAnnulusMapCLM hρ' hz)) (P a) (RM (Q a))
   have hLHS : evalAnnulus ρ' ((P + RM.comp Q) a) z =
       laurentPosPart (unweight ρ' (P a)) 0 z +
         (∑' n : ℕ, z⁻¹ ^ (n + 1) • unweight ρ' (Q a) (-((n : ℤ) + 1))) ᵥ* M z := by
@@ -390,8 +290,8 @@ private theorem finiteDimensional_quotient_range_birkhoffOp [DecidableEq ι] {ρ
     (weightedVecMulCLM_comp_eq_one hρ' haM haN hLM' hLN' hNM)
   have hK : IsCompactOperator ((weightedVecMulCLM ρ' hρ'.le aM haM).comp ((posProjCLM ι).comp
       ((weightedVecMulCLM ρ' hρ'.le aN haN).comp (negProjCLM ι)))) :=
-    (isCompactOperator_pos_weightedVecMul_neg hρ'.le haN).clm_comp
-      (weightedVecMulCLM ρ' hρ'.le aM haM)
+    (hankelCLM_def ρ' hρ'.le aN haN) ▸
+      (isCompactOperator_hankelCLM hρ'.le haN).clm_comp (weightedVecMulCLM ρ' hρ'.le aM haM)
   refine ContinuousLinearMap.cofg_range_of_isCompactOperator_comp_sub_one
     (T := posProjCLM ι + (weightedVecMulCLM ρ' hρ'.le aM haM).comp (negProjCLM ι))
     (S := posProjCLM ι + (negProjCLM ι).comp ((weightedVecMulCLM ρ' hρ'.le aN haN).comp
@@ -450,6 +350,29 @@ end Helpers
 
 /-! ### Main theorem -/
 
+/-- A smaller concentric annulus can be written with reciprocal radii after rescaling, with
+room for a larger reciprocal annulus inside the original one. -/
+private theorem exists_symmetric_radii {r r' R' R : ℝ} (hr : 0 < r)
+    (hrr' : r < r') (hr'R' : r' < R') (hR'R : R' < R) :
+    ∃ s q ρ : ℝ, 0 < s ∧ 1 < q ∧ q < ρ ∧ s * q = R' ∧ s / q = r' ∧
+      s * ρ ≤ R ∧ r * ρ ≤ s := by
+  have hr' := hr.trans hrr'
+  have hR' := hr'.trans hr'R'
+  let s := Real.sqrt (r' * R')
+  have hs : 0 < s := Real.sqrt_pos.2 (by positivity)
+  have he : s * s = r' * R' := Real.mul_self_sqrt (by positivity)
+  have hq : s / r' = R' / s := (div_eq_div_iff hr'.ne' hs.ne').mpr (he.trans (mul_comm _ _))
+  refine ⟨s, s / r', min (R / s) (s / r), hs, (one_lt_div hr').mpr ?_, lt_min ?_ ?_,
+    ?_, ?_, ?_, ?_⟩
+  · nlinarith
+  · rw [hq]; exact (div_lt_div_iff_of_pos_right hs).mpr hR'R
+  · exact div_lt_div_of_pos_left hs hr hrr'
+  · rw [hq, mul_div_cancel₀ _ hs.ne']
+  · field_simp
+  · rw [mul_comm]; exact (le_div_iff₀ hs).mp (min_le_left _ _)
+  · rw [mul_comm]; exact (le_div_iff₀ hr).mp (min_le_right _ _)
+
+
 /-- **Weak annulus left factorization (symmetric radii).** Let `1 < ρ' < ρ` and let
 `M : ℂ → Matrix ι ι ℂ` be an
 entrywise holomorphic matrix function on the open annulus `ρ⁻¹ < ‖z‖ < ρ` with invertible
@@ -507,7 +430,7 @@ theorem exists_annulus_weakLeftFactorization
   have hr₀ : 0 < r₀ := (half_pos hr').trans_le (le_max_right _ _)
   have hr₀' : r₀ < r' := max_lt hrr' (half_lt_self hr')
   obtain ⟨s, q, ρ, hs, hq, hρ, hu, hl, hR, hrr⟩ :=
-    Complex.exists_symmetric_radii hr₀ hr₀' hr'R' hR'R
+    exists_symmetric_radii hr₀ hr₀' hr'R' hR'R
   have hqpos := zero_lt_one.trans hq
   have hs0 : (s : ℂ) ≠ 0 := by exact_mod_cast hs.ne'
   have hmap := Complex.mapsTo_scaled_annulus hs (hqpos.trans hρ) hR

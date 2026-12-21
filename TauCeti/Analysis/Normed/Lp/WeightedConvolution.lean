@@ -130,7 +130,7 @@ def weightedVecMulCLM (ρ' : ℝ) (hρ' : 1 ≤ ρ')
     SeqSpace ι →L[ℂ] SeqSpace ι :=
   LinearMap.mkContinuous
     { toFun := fun x ↦ ⟨weightedVecMulFun ρ' A x,
-        TauCeti.memℓp_one_iff_summable_norm.mpr (tsum_norm_weightedVecMulFun_le hρ' hA x).1⟩
+        memℓp_gen (by simpa using (tsum_norm_weightedVecMulFun_le hρ' hA x).1)⟩
       map_add' := fun x y ↦ lp.ext (funext (weightedVecMulFun_add hρ' A hA x y))
       map_smul' := fun c x ↦ lp.ext (funext (weightedVecMulFun_smul A c x)) }
     ((Fintype.card ι : ℝ) * ∑' r : ℤ, ‖A r‖ * ρ' ^ |r|)
@@ -165,10 +165,17 @@ theorem unweight_weightedVecMulCLM {ρ' : ℝ} (hρ' : 1 ≤ ρ')
 /-! ### Compactness of the Hankel operator -/
 
 /-- The Hankel operator convolves negative degrees and retains the nonnegative output. -/
-abbrev hankelCLM (ρ' : ℝ) (hρ' : 1 ≤ ρ') (B : ℤ → Matrix ι ι ℂ)
+def hankelCLM (ρ' : ℝ) (hρ' : 1 ≤ ρ') (B : ℤ → Matrix ι ι ℂ)
     (hB : Summable fun r : ℤ ↦ ‖B r‖ * ρ' ^ |r|) : SeqSpace ι →L[ℂ] SeqSpace ι :=
   (lp.filterCLM (0 ≤ ·)).comp
     ((weightedVecMulCLM ρ' hρ' B hB).comp (lp.filterCLM (· < 0)))
+
+/-- The Hankel operator is convolution between the negative-input and nonnegative-output filters. -/
+theorem hankelCLM_def (ρ' : ℝ) (hρ' : 1 ≤ ρ') (B : ℤ → Matrix ι ι ℂ)
+    (hB : Summable fun r : ℤ ↦ ‖B r‖ * ρ' ^ |r|) :
+    hankelCLM ρ' hρ' B hB =
+      (lp.filterCLM (0 ≤ ·)).comp
+        ((weightedVecMulCLM ρ' hρ' B hB).comp (lp.filterCLM (· < 0))) := (rfl)
 
 /-- Evaluate the Hankel operator by restricting the input and output degrees of the convolution. -/
 theorem hankelCLM_apply {ρ' : ℝ} (hρ' : 1 ≤ ρ') {B : ℤ → Matrix ι ι ℂ}
@@ -176,7 +183,7 @@ theorem hankelCLM_apply {ρ' : ℝ} (hρ' : 1 ≤ ρ') {B : ℤ → Matrix ι ι
     hankelCLM ρ' hρ' B hB x m = if 0 ≤ m then
       ((ρ' ^ |m| : ℝ) : ℂ) • ∑' k : ℤ, if k < 0 then unweight ρ' x k ᵥ* B (m - k) else 0
       else 0 := by
-  simp only [hankelCLM, ContinuousLinearMap.comp_apply, lp.filterCLM_apply]
+  simp only [hankelCLM_def, ContinuousLinearMap.comp_apply, lp.filterCLM_apply]
   split
   · rw [weightedVecMulCLM_apply]
     congr 1
@@ -248,7 +255,7 @@ private theorem opNorm_hankel_sub_trunc_le {ρ' : ℝ} (hρ' : 1 ≤ ρ')
   have hdiff : hankelCLM ρ' hρ' _ hBpos - hankelCLM ρ' hρ' _ hBtr =
       hankelCLM ρ' hρ' Bdiff hBdiff :=
     ContinuousLinearMap.ext fun x ↦ lp.ext <| funext fun m ↦ by
-      simp only [hankelCLM, FunLike.coe_sub, Pi.sub_apply, ContinuousLinearMap.comp_apply,
+      simp only [hankelCLM_def, FunLike.coe_sub, Pi.sub_apply, ContinuousLinearMap.comp_apply,
         lp.filterCLM_apply]
       split_ifs with hm
       · simp only [weightedVecMulCLM_apply, ← smul_sub]; congr 1
@@ -256,7 +263,7 @@ private theorem opNorm_hankel_sub_trunc_le {ρ' : ℝ} (hρ' : 1 ≤ ρ')
           (summable_weightedVecMul_inner hρ' hBtr _ m)]
         exact tsum_congr fun k ↦ (vecMul_sub _ _ _).symm
       · simp
-  rw [norm_sub_rev, hdiff]
+  rw [norm_sub_rev, hdiff, hankelCLM_def]
   let P : SeqSpace ι →L[ℂ] SeqSpace ι := lp.filterCLM (0 ≤ ·)
   let Q : SeqSpace ι →L[ℂ] SeqSpace ι := lp.filterCLM (· < 0)
   have hp1 : ‖P‖ ≤ 1 := lp.norm_filterCLM_le _
@@ -274,7 +281,7 @@ private theorem opNorm_hankel_sub_trunc_le {ρ' : ℝ} (hρ' : 1 ≤ ρ')
     _ ≤ _ := hW.trans_eq (congrArg _ (tsum_hankel_diff_eq (B := B) (ρ' := ρ') L))
 
 /-- A weighted ℓ¹ matrix convolution from negative to nonnegative degrees is compact. -/
-theorem isCompactOperator_pos_weightedVecMul_neg {ρ' : ℝ} (hρ' : 1 ≤ ρ')
+theorem isCompactOperator_hankelCLM {ρ' : ℝ} (hρ' : 1 ≤ ρ')
     {B : ℤ → Matrix ι ι ℂ} (hB : Summable fun r : ℤ ↦ ‖B r‖ * ρ' ^ |r|) :
     IsCompactOperator (hankelCLM ρ' hρ' B hB) := by
   have hBpos := summable_weighted_ite hB (fun r ↦ 0 < r)
