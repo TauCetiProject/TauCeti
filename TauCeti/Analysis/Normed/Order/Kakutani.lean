@@ -66,7 +66,9 @@ private theorem boundedByNatSmul_isHereditary (p : E) :
 
 private theorem apply_eq_zero_or_apply_eq_zero_of_inf_eq_zero (he : IsOrderUnitNorm e)
     {φ : WeakDual ℝ E} (hφ : φ ∈ extremePoints ℝ (OrderUnit.stateSpace e))
-    {p q : E} (hp : 0 ≤ p) (hq : 0 ≤ q) (hpq : p ⊓ q = 0) : φ p = 0 ∨ φ q = 0 := by
+    {p q : E} (hpq : p ⊓ q = 0) : φ p = 0 ∨ φ q = 0 := by
+  have hp : 0 ≤ p := hpq.ge.trans inf_le_left
+  have hq : 0 ≤ q := hpq.ge.trans inf_le_right
   let : HasSolidNorm E := he.hasSolidNorm
   let I := boundedByNatSmul p
   have hI : IsHereditary I := boundedByNatSmul_isHereditary p
@@ -83,7 +85,7 @@ private theorem apply_eq_zero_or_apply_eq_zero_of_inf_eq_zero (he : IsOrderUnitN
     refine le_antisymm (AddMonoidHom.posPartSupOn_le (φ := (toStrongDual φ).toAddMonoidHom) hq
       (fun y hy hyq ⟨n, hn⟩ ↦ ?_))
       (StrongDual.posPartSupOn_nonneg hq)
-    rw [eq_zero_of_le_nsmul_of_le_disjoint hp hpq n hy hn hyq, map_zero]
+    rw [eq_zero_of_le_nsmul_of_le_disjoint hpq n hy hn hyq, map_zero]
   have hmul (x : E) : g x = g e * φ x :=
     he.apply_eq_mul_of_mem_extremePoints_stateSpace hφ
       (g := g.toContinuousLinearMap) g.monotone hle x
@@ -105,7 +107,7 @@ theorem map_sup_of_mem_extremePoints_stateSpace (he : IsOrderUnitNorm e)
   have hn := OrderUnit.map_nonneg_of_mem_stateSpace hstate (negPart_nonneg (a - b))
   rw [sup_eq_add_posPart_sub, map_add]
   rcases he.apply_eq_zero_or_apply_eq_zero_of_inf_eq_zero hφ
-      (posPart_nonneg (a - b)) (negPart_nonneg (a - b)) (posPart_inf_negPart_eq_zero _) with h | h
+      (posPart_inf_negPart_eq_zero (a - b)) with h | h
   · rw [h, add_zero, max_eq_right (by linarith)]
   · rw [max_eq_left (by linarith)]
     linarith

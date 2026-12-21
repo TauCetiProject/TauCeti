@@ -143,8 +143,9 @@ open Set in
 direction is scaled by a natural number. -/
 theorem TauCeti.eq_zero_of_le_nsmul_of_le_disjoint {E : Type*}
     [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] {p q : E}
-    (hp : 0 ≤ p) (hpq : p ⊓ q = 0) (n : ℕ) {y : E}
+    (hpq : p ⊓ q = 0) (n : ℕ) {y : E}
     (hy : 0 ≤ y) (hyp : y ≤ n • p) (hyq : y ≤ q) : y = 0 := by
+  have hp : 0 ≤ p := hpq.ge.trans inf_le_left
   induction n generalizing y with
   | zero =>
     exact le_antisymm (by simpa using hyp) hy
