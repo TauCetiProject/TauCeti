@@ -5,14 +5,18 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Algebra.AsymptoticCone
 public import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Analysis.Convex.Combination
+import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Linarith
+import TauCeti.Topology.Frontier
 
 /-!
 # Recession cones of sets
@@ -36,6 +40,8 @@ the empty set is the whole space by its universal definition.
 * `Set.isClosed_recessionCone`: closed sets have closed recession cones.
 * `Convex.recessionCone_eq_asymptoticCone`: agreement with asymptotic directions for
   nonempty closed convex sets.
+* `Convex.isOpen_inter_convexHull_frontier`: the part of an open convex set lying in the convex
+  hull of its frontier is open.
 * `AffineMap.eventually_mem_atBot_iff`: the backward-ray eventual-membership criterion.
 
 Adapted from `Mei/Geometry/Convex/Recession.lean` at Mei commit
@@ -197,10 +203,19 @@ end Topology
 
 section Asymptotic
 
-open Filter
+open Filter Topology
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
+
+/-- The direction of a ray contained in a set is an asymptotic direction of the set. -/
+theorem mem_asymptoticCone_of_forall_add_smul_mem {P : Set V} {p v : V}
+    (h : ∀ t : ℝ, 0 ≤ t → p + t • v ∈ P) : v ∈ asymptoticCone ℝ P := by
+  rw [mem_asymptoticCone_iff]
+  refine tendsto_id.atTop_smul_const_tendsto_asymptoticNhds v
+    |>.asymptoticNhds_vadd_const p |>.frequently (Eventually.frequently ?_)
+  filter_upwards [eventually_ge_atTop 0] with t ht
+  simpa [vadd_eq_add, add_comm] using h t ht
 
 /-- For a nonempty closed convex set, recession and asymptotic directions coincide. -/
 theorem _root_.Convex.recessionCone_eq_asymptoticCone {P : Set V}
@@ -210,16 +225,58 @@ theorem _root_.Convex.recessionCone_eq_asymptoticCone {P : Set V}
   constructor
   · intro hv
     obtain ⟨p, hp⟩ := hne
-    rw [mem_asymptoticCone_iff]
-    refine tendsto_id.atTop_smul_const_tendsto_asymptoticNhds v
-      |>.asymptoticNhds_vadd_const p |>.frequently (Eventually.frequently ?_)
-    filter_upwards [eventually_ge_atTop 0] with t ht
-    simpa [vadd_eq_add, add_comm] using (mem_recessionCone.mp hv) p hp t ht
+    exact mem_asymptoticCone_of_forall_add_smul_mem (mem_recessionCone.mp hv p hp)
   · intro hv
     rw [SetLike.mem_coe, mem_recessionCone]
     intro p hp t ht
     simpa [vadd_eq_add, add_comm] using
       hconvex.smul_vadd_mem_of_isClosed_of_mem_asymptoticCone hclosed ht hv hp
+
+/-- **The part of an open convex set in the convex hull of its frontier is open.** Let `x` in the
+open convex set `s` be a convex combination of frontier points `ξ j`, the weight of `ξ i` being
+positive. If a point `z ∈ s` near `x` were outside the hull, the ray from `z` away from each `ξ j`
+would never leave `s`, since otherwise `z` would lie between two frontier points. So every
+`z - ξ j` would be a recession direction of `s`, and `ξ i` would be the sum of a point of `s` near
+`x` and of a recession direction, hence a point of `s`. -/
+theorem _root_.Convex.isOpen_inter_convexHull_frontier {s : Set V} (hs : Convex ℝ s)
+    (hso : IsOpen s) : IsOpen (s ∩ convexHull ℝ (frontier s)) := by
+  classical
+  refine isOpen_iff_mem_nhds.2 fun x ⟨hx, hxP⟩ => ?_
+  obtain ⟨ι, _, w, ξ, hw, hw1, hξ, rfl⟩ := mem_convexHull_iff_exists_fintype.1 hxP
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hw1.trans_ne one_ne_zero)
+  replace hi := (hw i).lt_of_ne' hi
+  set x := ∑ i, w i • ξ i
+  have hcont : Tendsto (fun z => z + (w i)⁻¹ • (x - z)) (𝓝 x) (𝓝 x) :=
+    Continuous.tendsto' (by fun_prop) _ _ (by simp)
+  filter_upwards [hso.mem_nhds hx, hcont (hso.mem_nhds hx)] with z hz hy
+  refine ⟨hz, by_contra fun hzP => ?_⟩
+  have hrec (j : ι) : z - ξ j ∈ recessionCone ℝ s := by
+    have hray (t : ℝ) (ht : 0 ≤ t) : z + t • (z - ξ j) ∈ s := by
+      by_contra hout
+      obtain ⟨η, hη, hηf⟩ := (convex_segment (𝕜 := ℝ) z (z + t • (z - ξ j))).isPreconnected
+        |>.inter_frontier_nonempty ⟨z, left_mem_segment ℝ _ _, hz⟩
+          ⟨_, right_mem_segment ℝ _ _, hout⟩
+      rw [segment_eq_image'] at hη
+      obtain ⟨r, hr, rfl⟩ := hη
+      have hr0 : 0 ≤ r * t := mul_nonneg hr.1 ht
+      refine hzP ((convex_convexHull ℝ (frontier s)).segment_subset
+        (subset_convexHull ℝ _ (hξ j)) (subset_convexHull ℝ _ hηf)
+        ⟨r * t / (1 + r * t), 1 / (1 + r * t), by positivity, by positivity,
+          by field_simp; ring, ?_⟩)
+      simp only [add_sub_cancel_left]
+      match_scalars <;> field_simp
+      ring
+    refine mem_recessionCone.2 fun p hp t ht => ?_
+    simpa [vadd_eq_add, add_comm] using hs.smul_vadd_mem_of_mem_nhds_of_mem_asymptoticCone ht
+      (hso.mem_nhds hp) (mem_asymptoticCone_of_forall_add_smul_mem hray)
+  have hsum : ∑ j ∈ Finset.univ.erase i, w j • (z - ξ j) ∈ recessionCone ℝ s :=
+    _root_.sum_mem fun j _ => (recessionCone ℝ s).smul_mem (hw j) (hrec j)
+  have hsum_eq : ∑ j ∈ Finset.univ.erase i, w j • (z - ξ j) = z - x - w i • (z - ξ i) := by
+    rw [Finset.sum_erase_eq_sub (Finset.mem_univ i)]
+    simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hw1, one_smul, x]
+  have h := mem_recessionCone.1 hsum _ hy (w i)⁻¹ (inv_nonneg.2 hi.le)
+  rw [hsum_eq, smul_sub _ (z - x), inv_smul_smul₀ hi.ne'] at h
+  exact (hso.frontier_eq ▸ hξ i).2 (by convert h using 1; module)
 
 end Asymptotic
 

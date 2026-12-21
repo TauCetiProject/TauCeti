@@ -73,6 +73,55 @@ theorem ConvexOn.convex_contact {𝕜 E β : Type*} [Semiring 𝕜] [PartialOrde
   rw [h]
   exact (hu.sub (ℓ.concaveOn hu.1)).convex_le c
 
+/-- **Strict convexity from strictly supporting planes.** If at every point `x` of a convex set `s`
+some affine function equal to `f x` at `x` lies strictly below `f` at the other points of `s`, then
+`f` is strictly convex on `s`. -/
+theorem strictConvexOn_of_forall_exists_add_lt {𝕜 E β : Type*} [Ring 𝕜] [PartialOrder 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
+    [Module 𝕜 β] [PosSMulStrictMono 𝕜 β] {s : Set E} {f : E → β} (hs : Convex 𝕜 s)
+    (h : ∀ x ∈ s, ∃ ℓ : E →ₗ[𝕜] β, ∀ y ∈ s, y ≠ x → f x + ℓ (y - x) < f y) :
+    StrictConvexOn 𝕜 s f := by
+  refine ⟨hs, fun x hx y hy hxy a b ha hb hab => ?_⟩
+  set z := a • x + b • y with hz
+  obtain ⟨ℓ, hℓ⟩ := h z (hs hx hy ha.le hb.le hab)
+  have hle (w : E) (hw : w ∈ s) : f z + ℓ (w - z) ≤ f w := by
+    rcases eq_or_ne w z with rfl | hne
+    · simp
+    · exact (hℓ w hw hne).le
+  have h0 : a • (x - z) + b • (y - z) = 0 := by
+    rw [smul_sub, smul_sub, sub_add_sub_comm, ← add_smul, hab, one_smul, ← hz, sub_self]
+  -- The plane at `z = a x + b y` averages to `f z` over `x` and `y`, and one of them is not `z`.
+  have key : a • (f z + ℓ (x - z)) + b • (f z + ℓ (y - z)) = f z := by
+    rw [smul_add, smul_add, add_add_add_comm, ← add_smul, hab, one_smul, ← map_smul, ← map_smul,
+      ← map_add, h0, map_zero, add_zero]
+  rw [← key]
+  rcases eq_or_ne x z with hxz | hxz
+  · exact add_lt_add_of_le_of_lt (smul_le_smul_of_nonneg_left (hle x hx) ha.le)
+      (smul_lt_smul_of_pos_left (hℓ y hy (hxz ▸ hxy.symm)) hb)
+  · exact add_lt_add_of_lt_of_le (smul_lt_smul_of_pos_left (hℓ x hx hxz) ha)
+      (smul_le_smul_of_nonneg_left (hle y hy) hb.le)
+
+/-- **An affine minorant of a strictly convex function touches it at most once.** If `f` is strictly
+convex on `s` and an affine function equal to `f x` at `x ∈ s` lies below `f` on `s`, then it lies
+strictly below `f` at the other points of `s`. -/
+theorem StrictConvexOn.add_lt_of_forall_add_le {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] {s : Set E} {f : E → β}
+    (hf : StrictConvexOn 𝕜 s f) {ℓ : E →ₗ[𝕜] β} {x y : E} (hx : x ∈ s)
+    (hℓ : ∀ z ∈ s, f x + ℓ (z - x) ≤ f z) (hy : y ∈ s) (hne : y ≠ x) :
+    f x + ℓ (y - x) < f y := by
+  refine (hℓ y hy).lt_of_ne fun heq => hne ?_
+  -- Both `x` and `y` minimize the strictly convex function `f - ℓ` on `s`.
+  have hmin (z : E) (hz : z ∈ s) : (f - ℓ) x ≤ (f - ℓ) z := by
+    have h := hℓ z hz
+    rw [map_sub, add_sub_left_comm, ← le_sub_iff_add_le'] at h
+    exact h
+  have hxy : (f - ℓ) y = (f - ℓ) x := by
+    simp only [Pi.sub_apply, ← heq, map_sub]
+    abel
+  exact (hf.sub_concaveOn (ℓ.concaveOn hf.1)).eq_of_isMinOn
+    (fun z hz => hxy.trans_le (hmin z hz)) hmin hy hx
+
 /-- An injective affine change of variables preserves strict convexity on the preimage. -/
 theorem StrictConvexOn.comp_affineMap_of_injective
     {𝕜 E F β : Type*} [Field 𝕜] [LinearOrder 𝕜]
