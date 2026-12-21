@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Support
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Band-limited `Lᵖ` functions are smooth
@@ -29,7 +30,7 @@ Quantitative bounds for the derivatives of `f` are Bernstein's inequalities, in
 
 ## Main results
 
-* `MeasureTheory.Lp.ae_eq_schwartzConvolution_of_isVanishingOn_fourier`: an `Lᵖ` function is
+* `Distribution.IsVanishingOn.ae_eq_schwartzConvolution_of_fourier`: an `Lᵖ` function is
   reproduced by convolution with `𝓕⁻ χ` if `χ` is one near the support of its Fourier transform.
 * `MeasureTheory.MemLp.exists_hasTemperateGrowth_ae_eq_of_dsupport_fourier_subset`,
   `MeasureTheory.MemLp.exists_contDiff_ae_eq_of_dsupport_fourier_subset`: an `Lᵖ` function whose
@@ -40,6 +41,8 @@ Quantitative bounds for the derivatives of `f` are Bernstein's inequalities, in
 
 * L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Graduate Texts in Mathematics 249, Springer,
   2014, Exercise 2.3.11, p. 133.
+* B. Braams, `lean-SFIT`, `SFIT/Fourier/Distribution.lean`, uses the same convolution argument
+  for bounded complex-valued functions whose Fourier transform is supported in a closed ball.
 -/
 
 public section
@@ -55,7 +58,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 `f ∈ Lᵖ` vanishes on `s` and the Schwartz function `χ` equals one outside a closed subset of `s`
 (that is, `tsupport (χ - 1) ⊆ s`), then `f` agrees almost everywhere with its convolution with
 `𝓕⁻ χ`, which is defined at every point. -/
-theorem MeasureTheory.Lp.ae_eq_schwartzConvolution_of_isVanishingOn_fourier
+theorem Distribution.IsVanishingOn.ae_eq_schwartzConvolution_of_fourier
     {f : Lp F p (volume : Measure E)} {s : Set E}
     (hf : IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F)) s) {χ : 𝓢(E, ℂ)}
     (hχ : tsupport (⇑χ - 1) ⊆ s) :
@@ -76,12 +79,12 @@ theorem exists_hasTemperateGrowth_ae_eq_of_dsupport_fourier_subset (hf : MemLp f
     (hK : IsCompact K) (hs : dsupport (𝓕 (hf.toLp f : 𝓢'(E, F)) : 𝓢'(E, F)) ⊆ K) :
     ∃ g : E → F, g.HasTemperateGrowth ∧ f =ᵐ[volume] g := by
   obtain ⟨χ, -, -, hχ⟩ := hK.exists_schwartzMap_cutoff isOpen_univ (Set.subset_univ K)
-  have hχK : tsupport (⇑χ - 1) ⊆ Kᶜ := fun ξ hξ hξK ↦
-    notMem_tsupport_iff_eventuallyEq.2
-      ((eventually_nhdsSet_iff_forall.1 hχ ξ hξK).mono fun η hη ↦ by simp [hη]) hξ
+  have hχK : tsupport (⇑χ - 1) ⊆ Kᶜ :=
+    Disjoint.subset_compl_left
+      (TauCeti.disjoint_tsupport_iff_eventuallyEq.2 (hχ.mono fun η hη ↦ by simp [hη]))
+  have hv := isVanishingOn_compl_dsupport (𝓕 (hf.toLp f : 𝓢'(E, F)) : 𝓢'(E, F))
   exact ⟨_, hasTemperateGrowth_schwartzConvolution _ (𝓕⁻ χ), hf.coeFn_toLp.symm.trans <|
-    Lp.ae_eq_schwartzConvolution_of_isVanishingOn_fourier (isVanishingOn_compl_dsupport _)
-      (hχK.trans (Set.compl_subset_compl.2 hs))⟩
+    hv.ae_eq_schwartzConvolution_of_fourier (hχK.trans (Set.compl_subset_compl.2 hs))⟩
 
 /-- **Band-limited `Lᵖ` functions are smooth.** If `f ∈ Lᵖ` and its Fourier transform, as a tempered
 distribution, is supported in a compact set, then `f` agrees almost everywhere with a smooth
