@@ -32,8 +32,8 @@ The relative diagonal of a single morphism is treated in
 
 ## Main declarations
 
-* `TauCeti.Stack.twoFiberProduct.fstCompπIsoSnd`: for `z : L ⟶ H × H`, the `i`-th component
-  `fst ≫ z ≫ π i ≅ snd` of the `2`-cell of the 2-fibre product of `z` with the diagonal.
+* `TauCeti.Stack.twoFiberProduct.fstCompπIsoSnd`: for `z : L ⟶ pi (fun _ : I ↦ H)`, the `i`-th
+  component `fst ≫ z ≫ π i ≅ snd` of the `2`-cell of the 2-fibre product of `z` with the diagonal.
 * `TauCeti.Stack.twoFiberProduct.ofPiDiagonal`: the comparison
   `K ×_{H × H} H ⟶ F ×_H G`.
 * `TauCeti.Stack.twoFiberProduct.isEquivalence_ofPiDiagonal_app`: its components are equivalences
@@ -54,18 +54,18 @@ variable {C : Type u} [Category.{v} C]
 
 section fstCompπIsoSnd
 
-variable (z : L ⟶ pi.{v'} fun _ : ULift.{v'} (Fin 2) ↦ H)
+variable {I : Type v'} (z : L ⟶ pi.{v'} fun _ : I ↦ H)
 
-/-- For `z : L ⟶ H × H`, the `i`-th component `fst ≫ z ≫ π i ≅ snd` of the `2`-cell of the
-2-fibre product of `z` with the diagonal of `H`: over `X`, its component at `(l, h, ψ)` is
-`ψ i : (z l) i ≅ h` (`fstCompπIsoSnd_hom_as_app_toNatTrans_app`). -/
-def fstCompπIsoSnd (i : ULift.{v'} (Fin 2)) :
+/-- For `z : L ⟶ pi (fun _ : I ↦ H)`, the `i`-th component `fst ≫ z ≫ π i ≅ snd` of the
+`2`-cell of the 2-fibre product of `z` with the diagonal of `H`: over `X`, its component at
+`(l, h, ψ)` is `ψ i : (z l) i ≅ h` (`fstCompπIsoSnd_hom_as_app_toNatTrans_app`). -/
+def fstCompπIsoSnd (i : I) :
     fst z (pi.lift fun _ ↦ 𝟙 H) ≫ z ≫ pi.π _ i ≅ snd z (pi.lift fun _ ↦ 𝟙 H) :=
   (α_ _ _ _).symm ≪≫ whiskerRightIso (iso _ _) _ ≪≫ α_ _ _ _ ≪≫
     whiskerLeftIso _ (pi.liftCompπ _ i) ≪≫ ρ_ _
 
 @[simp]
-lemma fstCompπIsoSnd_hom_as_app_toNatTrans_app (i : ULift.{v'} (Fin 2))
+lemma fstCompπIsoSnd_hom_as_app_toNatTrans_app (i : I)
     (X : LocallyDiscrete Cᵒᵖ) (k : (twoFiberProduct z (pi.lift fun _ ↦ 𝟙 H)).obj X) :
     ((fstCompπIsoSnd z i).hom.as.app X).toNatTrans.app k = k.iso.hom i := by
   -- The associators and unitors of strong transformations, and the components of
@@ -74,7 +74,7 @@ lemma fstCompπIsoSnd_hom_as_app_toNatTrans_app (i : ULift.{v'} (Fin 2))
   simp
 
 @[simp]
-lemma fstCompπIsoSnd_inv_as_app_toNatTrans_app (i : ULift.{v'} (Fin 2))
+lemma fstCompπIsoSnd_inv_as_app_toNatTrans_app (i : I)
     (X : LocallyDiscrete Cᵒᵖ) (k : (twoFiberProduct z (pi.lift fun _ ↦ 𝟙 H)).obj X) :
     ((fstCompπIsoSnd z i).inv.as.app X).toNatTrans.app k = k.iso.inv i := by
   -- As for `fstCompπIsoSnd_hom_as_app_toNatTrans_app`, with the composite in the inverse order.
