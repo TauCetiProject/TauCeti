@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Normalization
-public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Normalization.Basic
@@ -160,43 +158,6 @@ theorem Hom.isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIntegral Z
   have : IsReduced W := isReduced_of_isOpenImmersion f
   exact f.isIso_fromNormalization_of_isDominant_section s hs
 
-private theorem isIso_of_isIso_pullback_stalk {X Y : Scheme.{u}} (p : X ⟶ Y)
-    [UniversallyClosed p] [Surjective p]
-    (h : ∀ y : Y, IsIso (pullback.snd p (Y.fromSpecStalk y))) : IsIso p := by
-  have lift (x : X) (y : Y) (he : p x = y) :
-      ∃ z, pullback.fst p (Y.fromSpecStalk y) z = x := by
-    rw [← Set.mem_range, Pullback.range_fst]
-    exact ⟨_, fromSpecStalk_closedPoint.trans he.symm⟩
-  have inj (y : Y) (z : (Limits.pullback p (Y.fromSpecStalk y) : Scheme.{u})) :
-      Y.fromSpecStalk y (pullback.snd p (Y.fromSpecStalk y) z) =
-        p (pullback.fst p (Y.fromSpecStalk y) z) :=
-    by rw [← Scheme.Hom.comp_apply, ← pullback.condition, Scheme.Hom.comp_apply]
-  refine (isIso_iff_isIso_stalkMap p).mpr ⟨(TopCat.isIso_iff_isHomeomorph _).mpr
-    (isHomeomorph_iff_continuous_isClosedMap_bijective.mpr
-      ⟨p.continuous, p.isClosedMap, ?_, p.surjective⟩), fun x ↦ ?_⟩
-  · intro x x' he
-    obtain ⟨z, hz⟩ := lift x (p x') he
-    obtain ⟨w, hw⟩ := lift x' (p x') rfl
-    have := h (p x')
-    have hzw := (pullback.snd p (Y.fromSpecStalk (p x'))).injective
-      ((Y.fromSpecStalk (p x')).injective ((inj _ z).trans (by rw [hz, he, inj, hw])))
-    exact hz.symm.trans ((congrArg _ hzw).trans hw)
-  · obtain ⟨z, hz⟩ := lift x (p x) rfl
-    let a := pullback.fst p (Y.fromSpecStalk (p x))
-    let b := pullback.snd p (Y.fromSpecStalk (p x))
-    have : IsIso b := h _
-    have : IsIso (a.stalkMap z) := (ConcreteCategory.isIso_iff_bijective _).mpr
-      ⟨(a.faithfullyFlat_stalkMap z (Flat.stalkMap a z)).injective, a.stalkMap_surjective z⟩
-    have hc : IsIso ((a ≫ p).stalkMap z) := by
-      rw [show a ≫ p = b ≫ Y.fromSpecStalk (p x) from pullback.condition, Hom.stalkMap_comp]
-      have hb : IsIso (b.stalkMap z) := (isIso_iff_isIso_stalkMap b).mp inferInstance |>.2 z
-      have hg := isIso_stalkMap_fromSpecStalk Y (p x) (b z)
-      exact @IsIso.comp_isIso _ _ _ _ _ _ _ hg hb
-    rw [Hom.stalkMap_comp] at hc
-    have : IsIso (p.stalkMap (a z) ≫ a.stalkMap z) := hc
-    have hi := IsIso.of_isIso_comp_right (p.stalkMap (a z)) (a.stalkMap z)
-    exact hz ▸ hi
-
 private theorem isIso_pullback_normalization {X Y S : Scheme.{u}}
     [IsReduced X] [IsIntegral S] [IsNormalScheme S]
     (f : X ⟶ Y) [QuasiCompact f] [IsOpenImmersion f] [IsSchemeTheoreticallyDominant f]
@@ -234,7 +195,7 @@ theorem Opens.isIso_fromNormalization_of_dense {Y : Scheme.{u}} [IsNormalScheme 
   have : Surjective U.ι.fromNormalization :=
     ⟨Set.range_eq_univ.mp <| U.ι.fromNormalization.isClosedMap.isClosed_range.closure_eq.symm.trans
       (dense_iff_closure_eq.mp U.ι.fromNormalization.denseRange)⟩
-  apply isIso_of_isIso_pullback_stalk
+  apply Hom.isIso_of_isIso_pullback_stalk
   intro y
   have := IsNormalScheme.isDomain_stalk y
   have : IsNormalScheme (Spec (Y.presheaf.stalk y)) :=

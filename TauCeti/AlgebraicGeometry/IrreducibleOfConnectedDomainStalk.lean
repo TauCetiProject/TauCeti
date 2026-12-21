@@ -26,7 +26,7 @@ stalk has a unique minimal prime lies on exactly one irreducible component
 (`existsUnique_mem_irreducibleComponents_of_unique_minimalPrime_stalk`), and if the scheme is
 locally noetherian and all its stalks have unique minimal primes, its irreducible components are
 open (`isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk`). The open subscheme on
-each component is given by `componentOpen`. The component containing such a point is
+each component is given by `irreducibleComponentOpen`. The component containing such a point is
 `TauCeti.irreducibleComponentOf x` (`irreducibleComponentOf_eq_iff`).
 Both apply to integral-domain stalks through the instance `IsDomain.uniqueMinimalPrimes`.
 Since regular local rings are domains (`TauCeti.IsRegularLocalRing.isDomain`), a locally
@@ -353,37 +353,37 @@ theorem isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk {Z : Sc
 
 /-- An irreducible component as an open subscheme of a locally Noetherian scheme whose stalks
 have unique minimal primes. -/
-def componentOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+def irreducibleComponentOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
     (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
     (c : irreducibleComponents Z.carrier) : Z.Opens :=
   ⟨c, isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk hStalks c.property⟩
 
 /-- The underlying set of a component open is the given irreducible component. -/
-@[simp] theorem coe_componentOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+@[simp] theorem coe_irreducibleComponentOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
     (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
-    (c : irreducibleComponents Z.carrier) : (componentOpen hStalks c : Set Z) = c :=
+    (c : irreducibleComponents Z.carrier) : (irreducibleComponentOpen hStalks c : Set Z) = c :=
   (rfl)
 
 /-- A point belongs to a component open exactly when it belongs to its underlying component. -/
-@[simp] theorem mem_componentOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+@[simp] theorem mem_irreducibleComponentOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
     (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
     (c : irreducibleComponents Z.carrier) {x : Z} :
-    x ∈ componentOpen hStalks c ↔ x ∈ (c : Set Z) :=
+    x ∈ irreducibleComponentOpen hStalks c ↔ x ∈ (c : Set Z) :=
   Iff.rfl
 
 /-- The irreducible component opens cover the scheme. -/
-theorem iSup_componentOpen_eq_top {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+theorem iSup_irreducibleComponentOpen_eq_top {Z : Scheme.{u}} [IsLocallyNoetherian Z]
     (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x))) :
-    ⨆ c, componentOpen hStalks c = ⊤ :=
+    ⨆ c, irreducibleComponentOpen hStalks c = ⊤ :=
   eq_top_iff.mpr fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
     ⟨⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩,
-      (mem_componentOpen _ _).mpr mem_irreducibleComponent⟩
+      (mem_irreducibleComponentOpen _ _).mpr mem_irreducibleComponent⟩
 
 /-- The open subscheme on an irreducible component is irreducible. -/
-theorem irreducibleSpace_componentOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+theorem irreducibleSpace_irreducibleComponentOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
     (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
-    (c : irreducibleComponents Z.carrier) : IrreducibleSpace (componentOpen hStalks c) :=
-  Subtype.irreducibleSpace ((coe_componentOpen hStalks c).symm ▸ c.property.1)
+    (c : irreducibleComponents Z.carrier) : IrreducibleSpace (irreducibleComponentOpen hStalks c) :=
+  Subtype.irreducibleSpace ((coe_irreducibleComponentOpen hStalks c).symm ▸ c.property.1)
 
 /-- A connected topological space with open irreducible components is irreducible. -/
 private lemma irreducibleSpace_of_connected_of_open_components {α : Type*} [TopologicalSpace α]
