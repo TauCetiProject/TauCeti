@@ -56,7 +56,11 @@ tree add up to `m z`, is not proved here. All names below are in the namespace
   bubbling point of every level, along one subsequence and between the same orbits.
 
 The convergence, the masses and the trees all pass to a further subsequence
-(`tendstoLocallyUniformlyOn_and_forall_tendsto_and_forall_isBubbleTree_comp`).
+(`tendstoLocallyUniformlyOn_and_forall_tendsto_and_forall_isBubbleTree_comp`), so finitely many
+levels read at heights, each extracted again with trees along every subsequence, are extracted
+again along one subsequence, between the same orbits
+(`exists_strictMono_forall_isBubbleTree_comp_add_of_forall_strictMono`, also used for the levels
+along long necks in `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Neck.Tree`).
 
 The trees are those of `exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff`, in the
 same namespace (in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree`), built on a bounded open set
@@ -284,6 +288,101 @@ theorem tendstoLocallyUniformlyOn_and_forall_tendsto_and_forall_isBubbleTree_com
     fun z hz ↦ (hball z hz).mono fun _ h ↦ h.comp hψ.tendsto_atTop,
     fun z hz ↦ (htree z hz).imp fun _ h ↦ ⟨h.1, h.2.imp fun _ h ↦ ⟨h.1, h.2.comp_strictMono hψ⟩⟩⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] in
+/-- **Levels read at heights, extracted again along one subsequence with a bubble tree at every
+bubbling point.** Let `e` be injective, and let levels `v i`, running from orbits `γ i` to
+`γ (i + 1)`, be the limits of the maps `uₖ` read at heights `σ i k`, off the translates of finite
+sets `Z i`. Suppose that along every subsequence `ψ`, the maps read at the heights of each level
+have along a further subsequence a limit `v'` off the translates of a finite set `Z'`, with masses
+`μ` and a bubble tree at every point of `Z'`, as the one-height theorems
+`exists_pos_forall_exists_isBubbleTree_subseq_off_finset_comp_add_cylindrical` and
+`exists_pos_forall_exists_isBubbleTree_off_translates_add_Ioo` give. Then this holds along one
+subsequence `ψ` at the heights of every level, and every new limit runs between the same orbits as
+its level: off the translates of `Z i` and `Z'` both are limits of the same maps, so they agree far
+out along both ends. -/
+theorem exists_strictMono_forall_isBubbleTree_comp_add_of_forall_strictMono (he_inj : Injective e)
+    {δ E₀ : ℝ} {u : ℕ → ℝ × ℝ → M} {m : ℕ} {σ : Fin m → ℕ → ℝ} {γ : Fin (m + 1) → ℝ → M}
+    {Z : Fin m → Finset (ℝ × ℝ)} {v : Fin m → ℝ × ℝ → M}
+    (hconv : ∀ i, TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u n (z + (σ i n, 0))) (e ∘ v i)
+      atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i})
+    (hends : ∀ i, TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.castSucc) atBot ∧
+      (∀ t, Tendsto (fun s ↦ v i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
+      TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.succ) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v i (s, t)) atTop (𝓝 (γ i.succ t)))
+    (h : ∀ i ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → ∃ (φ : ℕ → ℕ) (Z' : Finset (ℝ × ℝ)) (v' : ℝ × ℝ → M)
+      (μ : ℝ × ℝ → ℝ), StrictMono φ ∧
+      (Z' : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z'.card * δ ≤ E₀ ∧
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v' {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'} ∧
+      (∀ s t, v' (s, t + 1) = v' (s, t)) ∧
+      TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (ψ (φ n)) (z + (σ i (ψ (φ n)), 0)))
+        (e ∘ v') atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'} ∧
+      (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'},
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v' y))
+          (ω.perturbedMFDeriv Ks Kt v' y).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity Ks Kt v') (univ ×ˢ Ico 0 1) ∧
+      (∀ z ∈ Z', δ ≤ μ z) ∧
+      (∀ z ∈ Z', ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+          ω.floerEnergyDensity Ks Kt (fun w ↦ u (ψ (φ n)) (w + (σ i (ψ (φ n)), 0))) y) atTop
+        (𝓝 (μ z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity Ks Kt v' y))) ∧
+      (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt v' y) + ∑ z ∈ Z', μ z ≤ E₀ ∧
+      ∀ z ∈ Z', ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z x v = J₀ x v) ∧
+        ∃ η > 0, IsBubbleTree ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e η
+          (fun n w ↦ u (ψ (φ n)) (w + (σ i (ψ (φ n)), 0))) (fun _ ↦ 0) (fun _ ↦ 1) z (μ z)) :
+    ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∀ i, ∃ (Z' : Finset (ℝ × ℝ)) (v' : ℝ × ℝ → M)
+      (μ : ℝ × ℝ → ℝ),
+      (Z' : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z'.card * δ ≤ E₀ ∧
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v' {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'} ∧
+      (∀ s t, v' (s, t + 1) = v' (s, t)) ∧
+      TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (ψ n) (z + (σ i (ψ n), 0))) (e ∘ v')
+        atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'} ∧
+      (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'},
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v' y))
+          (ω.perturbedMFDeriv Ks Kt v' y).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity Ks Kt v') (univ ×ˢ Ico 0 1) ∧
+      (∀ z ∈ Z', δ ≤ μ z) ∧
+      (∀ z ∈ Z', ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+          ω.floerEnergyDensity Ks Kt (fun w ↦ u (ψ n) (w + (σ i (ψ n), 0))) y) atTop
+        (𝓝 (μ z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity Ks Kt v' y))) ∧
+      (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt v' y) + ∑ z ∈ Z', μ z ≤ E₀ ∧
+      (∀ z ∈ Z', ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z x v = J₀ x v) ∧
+        ∃ η > 0, IsBubbleTree ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e η
+          (fun n w ↦ u (ψ n) (w + (σ i (ψ n), 0))) (fun _ ↦ 0) (fun _ ↦ 1) z (μ z)) ∧
+      TendstoUniformly (fun s t ↦ e (v' (s, t))) (e ∘ γ i.castSucc) atBot ∧
+      (∀ t, Tendsto (fun s ↦ v' (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
+      TendstoUniformly (fun s t ↦ e (v' (s, t))) (e ∘ γ i.succ) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v' (s, t)) atTop (𝓝 (γ i.succ t)) := by
+  classical
+  refine (extraction_forall_mem_finset (s := Finset.univ) (fun i _ ψ hψ ↦ ?_)
+    fun i _ ψ ψ' hψ' hP ↦ ?_).imp fun _ hψ ↦ ⟨hψ.1, fun i ↦ hψ.2 i (Finset.mem_univ i)⟩
+  · -- The maps read at the heights of the level `i`, along `ψ`, converge with bubble trees.
+    obtain ⟨φ, Z', v', μ, hφ, hZ', hcard, hv', hv'per, hconv', hfl', hint', hμ, hball, hsum,
+      htree⟩ := h i hψ
+    -- Off the translates of `Z i` and `Z'` both are limits of the same maps, so they agree far
+    -- out along both ends, and the new limit runs between the orbits of the level.
+    have hagree {l : Filter ℝ} (hl : ∀ a, ∀ᶠ s in l, s ≠ a) :
+        ∀ᶠ s in l, ∀ t, v' (s, t) = v i (s, t) :=
+      (eventually_forall_eq_of_forall_fract_snd_notMem
+        (fun _ hz ↦ ((hconv i).tendsto_at hz).comp (hψ.comp hφ).tendsto_atTop)
+        (fun _ hz ↦ hconv'.tendsto_at hz) hl).mono fun _ h t ↦ he_inj (h t)
+    have htop := hagree fun a ↦ eventually_ne_atTop a
+    have hbot := hagree fun a ↦ eventually_ne_atBot a
+    obtain ⟨hbotu, hbotp, htopu, htopp⟩ := hends i
+    exact ⟨φ, hφ, Z', v', μ, hZ', hcard, hv', hv'per, hconv', hfl', hint', hμ, hball, hsum, htree,
+      tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 hbotu).congr
+        (hbot.mono fun s hs t _ ↦ congrArg e (hs t).symm)),
+      fun t ↦ (hbotp t).congr' (hbot.mono fun s hs ↦ (hs t).symm),
+      tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 htopu).congr
+        (htop.mono fun s hs t _ ↦ congrArg e (hs t).symm)),
+      fun t ↦ (htopp t).congr' (htop.mono fun s hs ↦ (hs t).symm)⟩
+  · -- Everything passes to a further subsequence.
+    obtain ⟨Z', v', μ, hZ', hcard, hv', hv'per, hconv', hfl', hint', hμ, hball, hsum, htree,
+      hends'⟩ := hP
+    obtain ⟨hconv'', hball', htree'⟩ :=
+      tendstoLocallyUniformlyOn_and_forall_tendsto_and_forall_isBubbleTree_comp hconv' hball htree
+        hψ'
+    exact ⟨Z', v', μ, hZ', hcard, hv', hv'per, hconv'', hfl', hint', hμ, hball', hsum, htree',
+      hends'⟩
+
 end OfEnds
 
 section Cylindrical
@@ -496,42 +595,14 @@ theorem exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_cylindr
         (∀ t, Tendsto (fun s ↦ v' (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
         TendstoUniformly (fun s t ↦ e (v' (s, t))) (e ∘ γ i.succ) atTop ∧
         ∀ t, Tendsto (fun s ↦ v' (s, t)) atTop (𝓝 (γ i.succ t)) := by
-  classical
   obtain ⟨δ, hδ, h⟩ :=
     hω.exists_pos_forall_exists_isBubbleTree_subseq_off_finset_comp_add_cylindrical hH hHper hJ
       hJper hJt hJ₀ he he_inj
-  refine ⟨δ, hδ, fun a E₀ u hu hper hfl hint hE m σ γ Z v hσ hconv hends ↦
-    (extraction_forall_mem_finset (s := Finset.univ) (fun i _ ψ hψ ↦ ?_)
-      fun i _ ψ ψ' hψ' hP ↦ ?_).imp fun _ hψ ↦ ⟨hψ.1, fun i ↦ hψ.2 i (Finset.mem_univ i)⟩⟩
-  · -- The cylinders read at the heights of the level `i`, along `ψ`, converge with bubble trees.
-    obtain ⟨φ, Z', v', μ, hφ, hZ', hcard, hv', hv'per, hconv', hfl', hint', hμ, hball, hsum,
-      htree⟩ := h (a := a) (σ := σ i ∘ ψ) (u := fun k ↦ u (ψ k)) ((hσ i).comp hψ.tendsto_atTop)
-        (fun _ ↦ hu _) (fun _ ↦ hper _) (fun _ ↦ hfl _) (fun _ ↦ hint _) fun _ ↦ hE _
-    -- Off the translates of `Z i` and `Z'` both are limits of the same cylinders, so they agree,
-    -- and the new limit runs between the orbits of the level.
-    have hagree {l : Filter ℝ} (hl : ∀ a, ∀ᶠ s in l, s ≠ a) :
-        ∀ᶠ s in l, ∀ t, v' (s, t) = v i (s, t) :=
-      (eventually_forall_eq_of_forall_fract_snd_notMem
-        (fun _ hz ↦ ((hconv i).tendsto_at hz).comp (hψ.comp hφ).tendsto_atTop)
-        (fun _ hz ↦ hconv'.tendsto_at hz) hl).mono fun _ h t ↦ he_inj (h t)
-    have htop := hagree fun a ↦ eventually_ne_atTop a
-    have hbot := hagree fun a ↦ eventually_ne_atBot a
-    obtain ⟨hbotu, hbotp, htopu, htopp⟩ := hends i
-    exact ⟨φ, hφ, Z', v', μ, hZ', hcard, hv', hv'per, hconv', hfl', hint', hμ, hball, hsum, htree,
-      tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 hbotu).congr
-        (hbot.mono fun s hs t _ ↦ congrArg e (hs t).symm)),
-      fun t ↦ (hbotp t).congr' (hbot.mono fun s hs ↦ (hs t).symm),
-      tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 htopu).congr
-        (htop.mono fun s hs t _ ↦ congrArg e (hs t).symm)),
-      fun t ↦ (htopp t).congr' (htop.mono fun s hs ↦ (hs t).symm)⟩
-  · -- Everything passes to a further subsequence.
-    obtain ⟨Z', v', μ, hZ', hcard, hv', hv'per, hconv', hfl', hint', hμ, hball, hsum, htree,
-      hends'⟩ := hP
-    obtain ⟨hconv'', hball', htree'⟩ :=
-      tendstoLocallyUniformlyOn_and_forall_tendsto_and_forall_isBubbleTree_comp hconv' hball htree
-        hψ'
-    exact ⟨Z', v', μ, hZ', hcard, hv', hv'per, hconv'', hfl', hint', hμ, hball', hsum, htree',
-      hends'⟩
+  exact ⟨δ, hδ, fun a E₀ u hu hper hfl hint hE m σ γ Z v hσ hconv hends ↦
+    exists_strictMono_forall_isBubbleTree_comp_add_of_forall_strictMono (Ks := fun _ _ ↦ 0)
+      (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2) he_inj hconv hends fun i ψ hψ ↦
+        h (a := a) (σ := σ i ∘ ψ) (u := fun k ↦ u (ψ k)) ((hσ i).comp hψ.tendsto_atTop)
+          (fun _ ↦ hu _) (fun _ ↦ hper _) (fun _ ↦ hfl _) (fun _ ↦ hint _) fun _ ↦ hE _⟩
 
 end Cylindrical
 
