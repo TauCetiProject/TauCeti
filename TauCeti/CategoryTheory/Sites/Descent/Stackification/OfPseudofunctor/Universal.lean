@@ -247,13 +247,21 @@ lemma stackificationOfPseudofunctorUniversal_inverse :
     (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).inverse =
       stackificationOfPseudofunctorLiftFunctor.{w, v', u'} J F G := (rfl)
 
+private lemma stackificationOfPseudofunctorUniversal_counit_source (ψ : F ⟶ G) :
+    ((stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).inverse ⋙
+      (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).functor).obj ψ =
+        toStackificationOfPseudofunctor.{w, v', u'} J F ≫
+          stackificationOfPseudofunctorLift.{w, v', u'} J ψ := by
+  simp only [Functor.comp_obj, stackificationOfPseudofunctorUniversal_inverse,
+    stackificationOfPseudofunctorUniversal_functor, precomp_obj,
+    stackificationOfPseudofunctorLiftFunctor_obj]
+
 /-- The counit restricts the canonical extension back to the original transformation. -/
 @[simp]
 lemma stackificationOfPseudofunctorUniversal_counitIso_app (ψ : F ⟶ G) :
     (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counitIso.app ψ =
-      eqToIso (by simp only [Functor.comp_obj, stackificationOfPseudofunctorUniversal_inverse,
-        stackificationOfPseudofunctorUniversal_functor, precomp_obj,
-        stackificationOfPseudofunctorLiftFunctor_obj]) ≪≫
+      eqToIso (by
+        exact stackificationOfPseudofunctorUniversal_counit_source.{w, v', u'} J ψ) ≪≫
         toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ := by
   -- In the symmetric equivalence, the counit is the given comparison. Its component
   -- is the corresponding component of NatIso.ofComponents. The composite evaluates to
@@ -265,9 +273,8 @@ lemma stackificationOfPseudofunctorUniversal_counitIso_app (ψ : F ⟶ G) :
 @[reassoc, simp]
 lemma stackificationOfPseudofunctorUniversal_counit_app (ψ : F ⟶ G) :
     (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counit.app ψ =
-      eqToHom (by simp only [Functor.comp_obj, stackificationOfPseudofunctorUniversal_inverse,
-        stackificationOfPseudofunctorUniversal_functor, precomp_obj,
-        stackificationOfPseudofunctorLiftFunctor_obj]) ≫
+      eqToHom (by
+        exact stackificationOfPseudofunctorUniversal_counit_source.{w, v', u'} J ψ) ≫
         (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).hom := by
   simpa only [Iso.app_hom, Iso.trans_hom, eqToIso.hom] using
     congrArg Iso.hom (stackificationOfPseudofunctorUniversal_counitIso_app.{w, v', u'} J ψ)
@@ -277,9 +284,8 @@ lemma stackificationOfPseudofunctorUniversal_counit_app (ψ : F ⟶ G) :
 lemma stackificationOfPseudofunctorUniversal_counitInv_app (ψ : F ⟶ G) :
     (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counitInv.app ψ =
       (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).inv ≫
-        eqToHom (by simp only [Functor.comp_obj, stackificationOfPseudofunctorUniversal_inverse,
-        stackificationOfPseudofunctorUniversal_functor, precomp_obj,
-        stackificationOfPseudofunctorLiftFunctor_obj]) := by
+        eqToHom (by
+        exact (stackificationOfPseudofunctorUniversal_counit_source.{w, v', u'} J ψ).symm) := by
   simpa only [Iso.app_inv, Iso.trans_inv, eqToIso.inv] using
     congrArg Iso.inv (stackificationOfPseudofunctorUniversal_counitIso_app.{w, v', u'} J ψ)
 

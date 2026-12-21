@@ -19,8 +19,9 @@ Both steps preserve groupoid fibres. Small refinements of fppf covers keep the r
 the universes of `SchPseudofunctor`.
 
 The underlying construction is `TauCeti.Stack.stackificationOfPseudofunctor`. Its unit is
-locally essentially surjective and induces sheafification on Isom presheaves. Precomposition
-with it gives an equivalence of groupoids of maps into any fppf stack in groupoids.
+locally fully faithful and locally essentially surjective, and induces sheafification on Isom
+presheaves. Precomposition with it gives an equivalence of groupoids of maps into any fppf stack
+in groupoids.
 The reducible fppf specializations use the site-level functor and its simp lemmas.
 
 * [Stacks Project, Lemma 02ZP](https://stacks.math.columbia.edu/tag/02ZP)
@@ -59,6 +60,14 @@ theorem toSchPseudofunctor_eq :
 /-- The unit into the associated fppf stack. -/
 abbrev η : F ⟶ (stackification F).toSchPseudofunctor :=
   Stack.toStackificationOfPseudofunctor.{u, u, u + 1} Scheme.fppfTopology F
+
+/-- The stackification unit is fppf-locally full. -/
+instance isLocallyFull_η : (η F).IsLocallyFull Scheme.fppfTopology :=
+  Stack.isLocallyFull_toStackificationOfPseudofunctor.{u, u, u + 1} _ F
+
+/-- The stackification unit is fppf-locally faithful. -/
+instance isLocallyFaithful_η : (η F).IsLocallyFaithful Scheme.fppfTopology :=
+  Stack.isLocallyFaithful_toStackificationOfPseudofunctor.{u, u, u + 1} _ F
 
 /-- Every object of the associated stack is fppf-locally in the image of the unit. -/
 instance isLocallyEssSurj_η : (η F).IsLocallyEssSurj Scheme.fppfTopology :=
