@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
 import Mathlib.Algebra.MvPolynomial.Coeff
 import Mathlib.Algebra.Ring.Divisibility.Lemmas
-import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
 
 /-!
@@ -225,17 +224,15 @@ theorem exists_eq_prodVandermonde_mul_leviBlockForm (h2 : IsLeftRegular (2 : R))
   have hreg : IsLeftRegular (prodVandermonde Φ N R) := isRegular_prodVandermonde.left
   -- Taking the degree `D + 1` component isolates the linear part of the quotient.
   have hQ : Q.IsHomogeneous 1 := by
-    let _ := MvPolynomial.gradedAlgebra (σ := Φ × Fin N) (R := R)
-    have hΔ : prodVandermonde Φ N R ∈ homogeneousSubmodule (Φ × Fin N) R
-        (Fintype.card Φ * (N * (N - 1) / 2)) :=
-      (mem_homogeneousSubmodule _ _).mpr isHomogeneous_prodVandermonde
-    have hΔQ : prodVandermonde Φ N R * Q ∈ homogeneousSubmodule (Φ × Fin N) R
-        (Fintype.card Φ * (N * (N - 1) / 2) + 1) :=
-      (mem_homogeneousSubmodule _ _).mpr hP
-    exact (mem_homogeneousSubmodule _ _).mp <|
-      TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft
-        (homogeneousSubmodule (Φ × Fin N) R) (i := Fintype.card Φ * (N * (N - 1) / 2))
-        (j := 1) hΔ hreg.mem_nonZeroDivisorsLeft hΔQ
+    let d := Fintype.card Φ * (N * (N - 1) / 2)
+    have hΔ : (prodVandermonde Φ N R).IsHomogeneous d := isHomogeneous_prodVandermonde
+    have h := hΔ.homogeneousComponent_mul_right Q (d + 1)
+    rw [mul_comm Q, homogeneousComponent_eq_self hP] at h
+    have hmul : prodVandermonde Φ N R * Q =
+        prodVandermonde Φ N R * homogeneousComponent 1 Q := by
+      simpa [mul_comm] using h
+    rw [hreg hmul]
+    exact homogeneousComponent_isHomogeneous 1 Q
   -- The quotient is invariant under the Levi Weyl group.
   have hQinv (w) (hw : w ∈ leviWeylGroup Φ N p) : rename w Q = Q := by
     have h := hanti w hw
