@@ -9,14 +9,11 @@ public import Mathlib.Algebra.Category.Grp.Biproducts
 public import Mathlib.RingTheory.Morita.Matrix
 public import TauCeti.CategoryTheory.Idempotents.Corner
 public import TauCeti.CategoryTheory.Idempotents.MatSingleObj
-public import TauCeti.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Cover
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Morita
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 public import TauCeti.RingTheory.Idempotents.Corner.Opposite
 public import TauCeti.RingTheory.Morita.Corner.Basic
-public import TauCeti.RingTheory.TwoSidedIdeal.Full
-public import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!
 # Morita equivalence of rings from modules over preadditive categories
@@ -39,11 +36,11 @@ Conversely, every algebra `B` Morita equivalent to `A` is a full corner `e Mₙ(
 algebra over `A`, with `n > 0` (`IsMoritaEquivalent.exists_matrix_corner`), which gives the
 characterization `TauCeti.isMoritaEquivalent_iff_exists_matrix_corner`. This is again a statement
 about the preadditive category `X = Karoubi (Mat_ (SingleObj Aᵐᵒᵖ))` of finitely generated
-projective `A`-modules (`TauCeti.exists_matrix_corner_of_retract_sum`): if
-`Ψ : SingleObj Bᵐᵒᵖ ⥤ X` is fully faithful with every object of `X` a retract of a finite sum of
-copies of `P = Ψ.obj ∗`, then `B` is the opposite of the endomorphism algebra of `P`, which is the
-corner of the matrix algebra `End P.X ≃ Mₙ(A)ᵐᵒᵖ` at the idempotent of `P`
-(`CategoryTheory.Idempotents.Karoubi.endAlgEquivCorner`), and this idempotent is full
+projective `A`-modules (`CategoryTheory.Functor.exists_matrix_corner_of_retract_sum`): if
+`Ψ : SingleObj Bᵐᵒᵖ ⥤ X` is fully faithful, additive and `R`-linear, with every object of `X` a
+retract of a finite sum of copies of `P = Ψ.obj ∗`, then `B` is the opposite of the endomorphism
+algebra of `P`, which is the corner of the matrix algebra `End P.X ≃ Mₙ(A)ᵐᵒᵖ` at the idempotent
+of `P` (`CategoryTheory.Idempotents.Karoubi.endAlgEquivCorner`), and this idempotent is full
 (`CategoryTheory.Idempotents.Karoubi.span_p_eq_top_iff`). For a Morita equivalence, such a `Ψ`
 comes from the `R`-linear Morita theorem for preadditive categories
 (`TauCeti.ModCat.linear_morita_tfae`), which makes `X` equivalent to the corresponding category
@@ -66,7 +63,11 @@ namespace TauCeti
 
 universe u₁ u₂
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*}
+
+section CommRing
+
+variable [CommRing R]
 
 /-- Let `J : SingleObj Aᵐᵒᵖ ⥤ X` be `R`-linear with restriction along `J` an equivalence of
 modules, and let `Φ : SingleObj Bᵐᵒᵖ ⥤ X` be fully faithful and `R`-linear, with every object of
@@ -89,13 +90,16 @@ theorem isMoritaEquivalent_of_retract_sum {A : Type u₁} {B : Type u₂} [Ring 
                 (e₂.symm.trans (e₃.trans (moduleCatEquivModCat.{max u₁ u₂} B).symm))
             linear := inferInstanceAs ((_ ⋙ _ ⋙ _ ⋙ _).Linear R) }⟩⟩
 
+end CommRing
+
 section Corner
 
 open Idempotents
 
 section RetractSum
 
-variable {A : Type u₁} {B : Type u₂} [Ring A] [Algebra R A] [Ring B] [Algebra R B]
+variable [CommSemiring R] {A : Type u₁} {B : Type u₂} [Ring A] [Algebra R A] [Ring B]
+  [Algebra R B]
 
 /-- Trivial algebras are corners of the full idempotent `1` of `M₁(A)`. -/
 private lemma exists_matrix_corner_of_subsingleton [Subsingleton A] [Subsingleton B] :
@@ -105,20 +109,15 @@ private lemma exists_matrix_corner_of_subsingleton [Subsingleton A] [Subsingleto
   have : Subsingleton he.Corner :=
     ⟨fun x y ↦ Subtype.ext (Subsingleton.elim (α := Matrix (Fin 1) (Fin 1) A) _ _)⟩
   exact ⟨1, one_pos, 1, he, (TwoSidedIdeal.one_mem_iff _).1 (TwoSidedIdeal.subset_span rfl),
-    ⟨{ toFun := 0
-       invFun := 0
-       left_inv _ := Subsingleton.elim _ _
-       right_inv _ := Subsingleton.elim _ _
-       map_mul' _ _ := Subsingleton.elim _ _
-       map_add' _ _ := Subsingleton.elim _ _
-       map_smul' _ _ := Subsingleton.elim _ _ }⟩⟩
+    ⟨default⟩⟩
 
-/-- Let `Ψ : SingleObj Bᵐᵒᵖ ⥤ Karoubi (Mat_ (SingleObj Aᵐᵒᵖ))` be fully faithful and `R`-linear,
-with every object of `Karoubi (Mat_ (SingleObj Aᵐᵒᵖ))` a retract of a finite sum of copies of
-`Ψ.obj ∗`. Then `B ≃ₐ[R] e Mₙ(A) e` for a full idempotent `e` of a matrix algebra `Mₙ(A)` with
-`n > 0`. -/
-theorem exists_matrix_corner_of_retract_sum (Ψ : SingleObj Bᵐᵒᵖ ⥤ Karoubi (Mat_ (SingleObj Aᵐᵒᵖ)))
-    [Ψ.Additive] [Ψ.Linear R] (hΨ : Ψ.FullyFaithful)
+/-- Let `Ψ : SingleObj Bᵐᵒᵖ ⥤ Karoubi (Mat_ (SingleObj Aᵐᵒᵖ))` be fully faithful, additive and
+`R`-linear, with every object of `Karoubi (Mat_ (SingleObj Aᵐᵒᵖ))` a retract of a finite sum of
+copies of `Ψ.obj ∗`. Then `B ≃ₐ[R] e Mₙ(A) e` for a full idempotent `e` of a matrix algebra
+`Mₙ(A)` with `n > 0`. -/
+theorem _root_.CategoryTheory.Functor.exists_matrix_corner_of_retract_sum
+    (Ψ : SingleObj Bᵐᵒᵖ ⥤ Karoubi (Mat_ (SingleObj Aᵐᵒᵖ))) [Ψ.Additive] [Ψ.Linear R]
+    (hΨ : Ψ.FullyFaithful)
     (h : ∀ Z, ∃ (ι : Type) (_ : Fintype ι) (p : ι → (Z ⟶ Ψ.obj (SingleObj.star _)))
       (q : ι → (Ψ.obj (SingleObj.star _) ⟶ Z)), ∑ i, p i ≫ q i = 𝟙 Z) :
     ∃ n, 0 < n ∧ ∃ (e : Matrix (Fin n) (Fin n) A) (he : IsIdempotentElem e),
@@ -143,9 +142,7 @@ theorem exists_matrix_corner_of_retract_sum (Ψ : SingleObj Bᵐᵒᵖ ⥤ Karou
     have h0 : 𝟙 (J.obj (SingleObj.star Aᵐᵒᵖ)) = 0 := by
       rw [← hpq]
       exact Finset.sum_eq_zero fun i _ ↦ by rw [hP (p i) 0, Limits.zero_comp]
-    have : Subsingleton (End (J.obj (SingleObj.star Aᵐᵒᵖ))) := ⟨fun f g ↦ End.ext <| by
-      rw [← Category.comp_id f.asHom, ← Category.comp_id g.asHom, h0, Limits.comp_zero,
-        Limits.comp_zero]⟩
+    have := ((Limits.IsZero.iff_id_eq_zero _).2 h0).subsingleton_end
     have : Subsingleton A := (((SingleObj.toEndAlgEquiv R Aᵐᵒᵖ).trans
       (hJ.algEquivEnd R _)).injective.comp MulOpposite.op_injective).subsingleton
     exact exists_matrix_corner_of_subsingleton
@@ -169,7 +166,7 @@ end RetractSum
 
 universe u
 
-variable {A B : Type u} [Ring A] [Algebra R A] [Ring B] [Algebra R B]
+variable [CommRing R] {A B : Type u} [Ring A] [Algebra R A] [Ring B] [Algebra R B]
 
 /-- **Morita equivalent algebras are full corners of matrix algebras** (Lam, Proposition (18.33)):
 if `A` and `B` are Morita equivalent over `R`, then `B ≃ₐ[R] e Mₙ(A) e` for a full idempotent `e`
@@ -190,9 +187,11 @@ theorem _root_.IsMoritaEquivalent.exists_matrix_corner (h : IsMoritaEquivalent R
   -- corresponding to `B∗ = (toKaroubi _).obj ((Mat_.embedding _).obj ∗)`, since this holds for
   -- every object on the side of `B`.
   let Ψ := Mat_.embedding (SingleObj Bᵐᵒᵖ) ⋙ toKaroubi _ ⋙ E.inverse
-  refine exists_matrix_corner_of_retract_sum Ψ ((Functor.FullyFaithful.ofFullyFaithful _).comp
+  refine Ψ.exists_matrix_corner_of_retract_sum ((Functor.FullyFaithful.ofFullyFaithful _).comp
     ((fullyFaithfulToKaroubi _).comp E.fullyFaithfulInverse)) fun Z ↦ ?_
   obtain ⟨ι, _, W, p, q, hpq⟩ := Karoubi.exists_sum_comp_eq_id_toKaroubi_embedding (E.functor.obj Z)
+  -- `SingleObj Bᵐᵒᵖ` has a single object, so `W` is constant at it.
+  obtain rfl : W = fun _ ↦ SingleObj.star Bᵐᵒᵖ := funext fun _ ↦ Quiver.SingleObj.ext
   refine ⟨ι, inferInstance, fun i ↦ E.unitIso.hom.app Z ≫ E.inverse.map (p i),
     fun i ↦ E.inverse.map (q i) ≫ E.unitIso.inv.app Z, ?_⟩
   calc _ = E.unitIso.hom.app Z ≫ E.inverse.map (∑ i, p i ≫ q i) ≫ E.unitIso.inv.app Z := by

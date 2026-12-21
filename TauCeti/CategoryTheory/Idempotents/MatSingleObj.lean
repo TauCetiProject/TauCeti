@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Idempotents.Karoubi
-public import TauCeti.CategoryTheory.Linear.Mat
 public import TauCeti.CategoryTheory.Preadditive.Mat
-public import TauCeti.CategoryTheory.Preadditive.SingleObj
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Monoid
 
 /-!
@@ -23,10 +21,6 @@ exactly when their idempotents are equivalent (`Matrix.IdempotentEquivalent`).
 Hence the class of the idempotent identifies the isomorphism classes of objects with the monoid
 `TauCeti.IdempotentMonoid R` of classes of idempotent matrices, and biproducts go to sums
 (block sums of matrices).
-
-For an algebra `R` over a commutative semiring `S`, the endomorphism algebra of an object `X` of
-`Mat_ (SingleObj R)` is the matrix algebra `Matrix X.ι X.ι R`
-(`CategoryTheory.Mat_.singleObjEndAlgEquiv`).
 
 ## Main results
 
@@ -47,38 +41,6 @@ open Limits Matrix TauCeti
 universe u
 
 variable {R : Type u} [Ring R]
-
-namespace Mat_
-
-variable (S : Type*) [CommSemiring S] [Algebra S R]
-
-/-- **The endomorphism algebra of an object `X` of `Mat_ (SingleObj R)` is the matrix algebra
-`Matrix X.ι X.ι R`**, through `Mat_.singleObjHomEquiv`. -/
-def singleObjEndAlgEquiv (X : Mat_ (SingleObj R)) :
-    End X ≃ₐ[S] Matrix X.ι X.ι R where
-  toFun f := singleObjHomEquiv f.asHom
-  invFun x := End.of (singleObjHomEquiv.symm x)
-  left_inv _ := by simp
-  right_inv _ := by simp
-  map_mul' _ _ := by simp
-  map_add' _ _ := by simp
-  -- Scalars act entrywise on `Mat_ (SingleObj R)`, and on its entries as on `R`.
-  map_smul' _ _ := by ext; simp
-
-/-- `Mat_.singleObjEndAlgEquiv` sends an endomorphism to the matrix of its underlying morphism. -/
-@[simp]
-theorem singleObjEndAlgEquiv_apply (X : Mat_ (SingleObj R)) (f : End X) :
-    singleObjEndAlgEquiv S X f = singleObjHomEquiv f.asHom :=
-  (rfl)
-
-/-- The inverse of `Mat_.singleObjEndAlgEquiv` sends a matrix to the endomorphism with that
-matrix. -/
-@[simp]
-theorem singleObjEndAlgEquiv_symm_apply (X : Mat_ (SingleObj R)) (x : Matrix X.ι X.ι R) :
-    (singleObjEndAlgEquiv S X).symm x = End.of (singleObjHomEquiv.symm x) :=
-  (rfl)
-
-end Mat_
 
 namespace Idempotents.Karoubi
 

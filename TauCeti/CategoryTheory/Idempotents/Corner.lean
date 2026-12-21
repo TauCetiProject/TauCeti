@@ -20,15 +20,18 @@ endomorphism `f` of `P.X` with `f = P.p ≫ f ≫ P.p`, so the endomorphism ring
 ring of `End P.X` at `P.p`, as an algebra when `C` is linear
 (`CategoryTheory.Idempotents.Karoubi.endAlgEquivCorner`).
 
-The idempotent `P.p` is full, i.e. generates `End P.X` as a two-sided ideal, exactly when `P.X` is
-a retract of a finite sum of copies of `P` in `Karoubi C`
+The idempotent `P.p` is full, i.e. generates `End P.X` as a two-sided ideal, exactly when the
+identity of `P.X` decomposes in `Karoubi C` as a finite sum `∑ i, p i ≫ q i` of composites of
+morphisms `p i : P.X ⟶ P` and `q i : P ⟶ P.X`
 (`CategoryTheory.Idempotents.Karoubi.span_p_eq_top_iff`): a decomposition
-`𝟙 = ∑ i, aᵢ ≫ P.p ≫ bᵢ` in `End P.X` is the same as a family of morphisms `aᵢ ≫ P.p` to `P` and
-`P.p ≫ bᵢ` from `P` whose composites sum to the identity.
+`𝟙 = ∑ i, aᵢ ≫ P.p ≫ bᵢ` in `End P.X` is the same as such a family, with `p i = aᵢ ≫ P.p` and
+`q i = P.p ≫ bᵢ`. When the finite biproducts of copies of `P` exist in `Karoubi C`, this says
+that `P.X` is a retract of a finite sum of copies of `P`.
 
-For modules over a ring `A`, these are the facts that the endomorphism ring of a direct summand
-`P` of `Aⁿ` is a corner of the matrix ring of `A`, cut out by the projection onto `P`, and that
-this projection is a full idempotent exactly when `P` is a generator.
+For right modules over a ring `A`, these are the facts that the endomorphism ring of a direct
+summand `P` of `Aⁿ` is a corner of the matrix ring `Mₙ(A)`, cut out by the projection onto `P`,
+and, for `n > 0`, that this projection is a full idempotent exactly when `P` is a generator. (For
+left modules, the endomorphism ring of `Aⁿ` is the opposite ring `Mₙ(A)ᵐᵒᵖ`.)
 
 ## References
 
@@ -59,13 +62,11 @@ variable (R : Type*) [CommSemiring R] [Linear R C]
 def endAlgEquivCorner (P : Karoubi C) : End P ≃ₐ[R] (isIdempotentElem_p P).Corner where
   toFun f := ⟨End.of f.asHom.f, (Subsemigroup.mem_corner_iff (isIdempotentElem_p P)).2
     ⟨End.ext (comp_p _), End.ext (p_comp _)⟩⟩
-  invFun x := End.of ⟨x.val.asHom, by
-    -- Multiplication in `End P.X` is composition in the reverse order.
-    have h₁ : x.val.asHom ≫ P.p = x.val.asHom :=
-      congrArg End.asHom ((isIdempotentElem_p P).mul_corner_val x)
-    have h₂ : P.p ≫ x.val.asHom = x.val.asHom :=
-      congrArg End.asHom ((isIdempotentElem_p P).corner_val_mul x)
-    rw [h₁, h₂]⟩
+  -- The compression `P.p * x * P.p` of `x` is `P.p ≫ x ≫ P.p`, as multiplication in `End P.X` is
+  -- composition in the reverse order.
+  invFun x := End.of ⟨x.val.asHom, congrArg End.asHom <|
+    ((isIdempotentElem_p P).val_compress _).symm.trans
+      (congrArg Subtype.val ((isIdempotentElem_p P).compress_val x))⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -87,9 +88,10 @@ theorem asHom_f_endAlgEquivCorner_symm_apply (P : Karoubi C) (x : (isIdempotentE
 
 end Corner
 
-/-- **The idempotent of `P` is full in `End P.X` exactly when `P.X` is a retract of a finite sum
-of copies of `P`**, that is, when there are morphisms `p i : P.X ⟶ P` and `q i : P ⟶ P.X` in
-`Karoubi C` with `∑ i, p i ≫ q i = 𝟙 P.X`. -/
+/-- **The idempotent of `P` is full in `End P.X` exactly when the identity of `P.X` factors
+finitely through `P`**: there are finitely many morphisms `p i : P.X ⟶ P` and `q i : P ⟶ P.X` in
+`Karoubi C` with `∑ i, p i ≫ q i = 𝟙 P.X`. When the finite biproducts of copies of `P` exist,
+this says that `P.X` is a retract of a finite sum of copies of `P`. -/
 theorem span_p_eq_top_iff (P : Karoubi C) :
     TwoSidedIdeal.span {End.of P.p} = ⊤ ↔
       ∃ (ι : Type) (_ : Fintype ι) (p : ι → ((toKaroubi C).obj P.X ⟶ P))

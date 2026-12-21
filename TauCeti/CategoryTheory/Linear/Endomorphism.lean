@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Group.Submonoid.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Endomorphism
+public import TauCeti.CategoryTheory.Functor.RingEquivEnd
 
 /-!
 # The constructor `End.of` and the algebraic structure of `End X`
@@ -250,25 +251,23 @@ theorem mapEndAlgHom_bijective_iff (X : C) :
 variable {F} (hF : F.FullyFaithful)
 
 /-- A fully faithful additive linear functor induces an isomorphism of endomorphism algebras: the
-algebra version of `CategoryTheory.Functor.FullyFaithful.mulEquivEnd`. -/
-def FullyFaithful.algEquivEnd (X : C) : End X ≃ₐ[R] End (F.obj X) where
-  __ := F.mapEndAlgHom R X
-  invFun f := End.of (hF.preimage f.asHom)
-  left_inv f := by ext; simp
-  right_inv f := by ext; simp
+algebra version of `CategoryTheory.Functor.FullyFaithful.ringEquivEnd`. -/
+noncomputable def FullyFaithful.algEquivEnd (X : C) : End X ≃ₐ[R] End (F.obj X) :=
+  AlgEquiv.ofCommutes (hF.ringEquivEnd X) fun r ↦ End.ext <|
+    (hF.ringEquivEnd_apply_asHom X _).trans (congrArg End.asHom ((F.mapEndAlgHom R X).commutes r))
 
 /-- The isomorphism `FullyFaithful.algEquivEnd` acts by the functor on underlying
 endomorphisms. -/
 @[simp]
 theorem FullyFaithful.algEquivEnd_apply_asHom (X : C) (f : End X) :
     (hF.algEquivEnd R X f).asHom = F.map f.asHom :=
-  (rfl)
+  hF.ringEquivEnd_apply_asHom X f
 
 /-- The inverse of `FullyFaithful.algEquivEnd` acts by the preimage under the functor on
 underlying endomorphisms. -/
 @[simp]
 theorem FullyFaithful.algEquivEnd_symm_apply_asHom (X : C) (f : End (F.obj X)) :
     ((hF.algEquivEnd R X).symm f).asHom = hF.preimage f.asHom :=
-  (rfl)
+  hF.ringEquivEnd_symm_apply_asHom X f
 
 end CategoryTheory.Functor
