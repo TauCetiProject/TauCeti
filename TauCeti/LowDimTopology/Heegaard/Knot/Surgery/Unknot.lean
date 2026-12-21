@@ -34,11 +34,12 @@ cone is the horizontal map itself.
 `v_s` multiplication by `U ^ max(0, -s)` and `h_s : A_s → B_{s + n}` multiplication by
 `U ^ max(0, s)`. The map `𝔻 = ∏ v_s + ∏ h_s` of the completed `n`-surgery mapping cone
 (`TauCeti.surgeryConeMap`) built from these multiplications is `TauCeti.unknotSurgeryConeMap R n`.
-It is defined directly by these multiplications: that they are the completions of
-`knotSurgeryVerticalMap` and `knotSurgeryHorizontalMap` is justified informally by
-`TauCeti.HeegaardRegionSystem.range_knotSurgeryMaps_genusZero`, and the completion of `A_s` itself
-is not formalized. The cone is identified with the completed lattice complex of the one-vertex
-plumbing in `TauCeti.LowDimTopology.Plumbing.Covector.UnknotSurgery`.
+It is defined directly by these multiplications. That they are the completed maps of the knot
+complexes of the genus-zero diagram, the completions `𝔄_s` of `A_s` being the completed generalized
+Floer complexes, is `TauCeti.HeegaardRegionSystem.completedKnotSurgeryConeMap_genusZero_apply` in
+`TauCeti.LowDimTopology.Heegaard.Knot.Surgery.Completed`. The cone is identified with the completed
+lattice complex of the one-vertex plumbing in
+`TauCeti.LowDimTopology.Plumbing.Covector.UnknotSurgery`.
 
 ## Main definitions
 
@@ -80,7 +81,8 @@ the unknot over `R[[U]]`: every `A_s` and `B_s` is `R[[U]]`, the vertical map `v
 multiplication by `U ^ max(0, -s)` and the horizontal map `h_s : A_s → B_{s + n}` is multiplication
 by `U ^ max(0, s)`. These multiplications are given directly; on the knot complex of the unknot
 they are the maps of `TauCeti.HeegaardRegionSystem.range_knotSurgeryMaps_genusZero`, before
-completion. -/
+completion, and the completed maps of the genus-zero diagram after it
+(`TauCeti.HeegaardRegionSystem.completedKnotSurgeryConeMap_genusZero_apply`). -/
 noncomputable def unknotSurgeryConeMap :
     (ℤ → PowerSeries R) →ₗ[PowerSeries R] ℤ → PowerSeries R :=
   surgeryConeMap (S := PowerSeries R) (A := fun _ : ℤ => PowerSeries R)
