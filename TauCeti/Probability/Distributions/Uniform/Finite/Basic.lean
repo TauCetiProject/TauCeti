@@ -386,10 +386,14 @@ left-invariant. -/
 @[to_additive /-- The uniform measure on a finite additive group, written with
 `Measure.uniformOfFinset`, is left-invariant. -/]
 instance isMulLeftInvariant_uniformOfFinset_univ {G : Type*} [Group G] [Fintype G]
-    [MeasurableSpace G] [MeasurableSingletonClass G] [MeasurableMul G] :
+    [MeasurableSpace G] [MeasurableMul G] :
     (Measure.uniformOfFinset (Finset.univ : Finset G)).IsMulLeftInvariant := by
-  rw [← Finset.uniformOn_coe_finset_eq_uniformOfFinset, Finset.coe_univ]
-  infer_instance
+  refine (forall_measure_preimage_mul_iff _).1 fun g A hA ↦ ?_
+  simp only [Measure.uniformOfFinset, sum_apply, smul_apply,
+    Measure.dirac_apply' _ hA, Measure.dirac_apply' _ (hA.preimage (measurable_const_mul g))]
+  -- Left multiplication by `g` permutes the atoms of the uniform law.
+  refine Fintype.sum_equiv (Equiv.mulLeft g) _ _ fun x ↦ ?_
+  rw [Equiv.coe_mulLeft, ← Set.indicator_comp_right, Pi.one_comp]
 
 /-- The uniform measure on all of a nonempty finite type is a probability measure. -/
 instance isProbabilityMeasure_uniformOfFinset_univ {α : Type*} [Fintype α] [Nonempty α]

@@ -46,7 +46,10 @@ its separate one-time marginals.
   measures are stationary.
 * `MeasureTheory.Measure.tvDist_multiplicativeWalk_pow_apply` and
   `MeasureTheory.Measure.tvToStationary_multiplicativeWalk`: against a left-invariant measure the
-  distance does not depend on the start, and `d(n) = tvDist (μ^{*n}) π / 2`.
+  distance does not depend on the start, and `d(n) = tvDist (μ^{*n}) π / 2`. The additive forms
+  `MeasureTheory.Measure.additiveWalk_pow_apply`,
+  `MeasureTheory.Measure.tvDist_additiveWalk_pow_apply` and
+  `MeasureTheory.Measure.tvToStationary_additiveWalk` are stated separately.
 * `TauCeti.Probability.hasLaw_markovChainLaw_partialSums`: the path law of partial sums.
 
 ## References
@@ -77,9 +80,9 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-section Monoid
+section Mul
 
-variable {α : Type*} [MeasurableSpace α] [Monoid α] [MeasurableMul₂ α]
+variable {α : Type*} [MeasurableSpace α] [Mul α] [MeasurableMul₂ α]
 
 /-- The transition kernel that multiplies the current state on the right by an independent
 increment with s-finite law `μ`: from `a` it moves to `a * b`, with `b` of law `μ`. -/
@@ -92,11 +95,8 @@ def multiplicativeWalk (μ : Measure α) : Kernel α α :=
 @[to_additive (attr := simp) additiveWalk_apply
   /-- The transition measure from `a` is the increment law translated by `a`. -/]
 theorem multiplicativeWalk_apply (μ : Measure α) [SFinite μ] (a : α) :
-    multiplicativeWalk μ a = μ.map (fun b => a * b) := by
-  rw [multiplicativeWalk, Kernel.map_apply _ (by fun_prop), Kernel.prod_apply, Kernel.id_apply,
-    Kernel.const_apply,
-    Measure.dirac_prod, Measure.map_map (by fun_prop) (by fun_prop)]
-  rfl
+    multiplicativeWalk μ a = μ.map (fun b => a * b) :=
+  Kernel.map_id_prod_const_apply μ (fun p : α × α => p.1 * p.2) (by fun_prop) a
 
 @[to_additive isSFiniteKernel_additiveWalk]
 instance isSFiniteKernel_multiplicativeWalk (μ : Measure α) :
@@ -124,14 +124,6 @@ theorem multiplicativeWalk_apply' (μ : Measure α) [SFinite μ] (a : α) {s : S
     (hs : MeasurableSet s) : multiplicativeWalk μ a s = μ ((fun b => a * b) ⁻¹' s) := by
   rw [multiplicativeWalk_apply, Measure.map_apply (by fun_prop) hs]
 
-/-- The unit increment gives the identity transition. -/
-@[to_additive (attr := simp) additiveWalk_dirac_zero
-  /-- The zero increment gives the identity transition. -/]
-theorem multiplicativeWalk_dirac_one :
-    multiplicativeWalk (Measure.dirac (1 : α)) = Kernel.id := by
-  ext a : 1
-  simp [Kernel.id_apply, Measure.map_dirac' (by fun_prop : Measurable (fun b : α => a * b))]
-
 /-- Integrating a test function against a random-walk step translates its argument. -/
 @[to_additive lintegral_additiveWalk
   /-- Integrating a test function against a random-walk step translates its argument. -/]
@@ -139,6 +131,20 @@ theorem lintegral_multiplicativeWalk (μ : Measure α) [SFinite μ] (a : α)
     {f : α → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ b, f b ∂multiplicativeWalk μ a = ∫⁻ b, f (a * b) ∂μ := by
   rw [multiplicativeWalk_apply, MeasureTheory.lintegral_map hf (by fun_prop)]
+
+end Mul
+
+/-- The unit increment gives the identity transition. -/
+@[to_additive (attr := simp) additiveWalk_dirac_zero
+  /-- The zero increment gives the identity transition. -/]
+theorem multiplicativeWalk_dirac_one {α : Type*} [MeasurableSpace α] [MulOneClass α]
+    [MeasurableMul₂ α] : multiplicativeWalk (Measure.dirac (1 : α)) = Kernel.id := by
+  ext a : 1
+  simp [Kernel.id_apply, Measure.map_dirac' (by fun_prop : Measurable (fun b : α => a * b))]
+
+section Monoid
+
+variable {α : Type*} [MeasurableSpace α] [Monoid α] [MeasurableMul₂ α]
 
 /-- Successive independent increments combine by convolution of their laws. -/
 @[to_additive additiveWalk_comp
@@ -201,7 +207,7 @@ theorem tvDist_multiplicativeWalk_pow_apply (μ π : Measure G) [SFinite μ]
     [π.IsMulLeftInvariant] (n : ℕ) (x : G) :
     tvDist ((multiplicativeWalk μ ^ n) x) π = tvDist (μ.mconvolutionPower n) π := by
   conv_lhs => rw [multiplicativeWalk_pow_apply, ← map_mul_left_eq_self π x]
-  exact (MeasurableEquiv.mulLeft x).tvDist_map _ _
+  exact (measurableEmbedding_mulLeft x).tvDist_map _ _
 
 /-- **Distance to stationarity of a random walk on a group.** Against a left-invariant measure
 `π`, the worst-case distance `d(n)` of the walk is `tvDist (μ^{*n}) π / 2`, where `μ^{*n}` is the
@@ -214,16 +220,55 @@ theorem tvToStationary_multiplicativeWalk (μ π : Measure G) [SFinite μ]
 
 end Group
 
+/-! The additive forms of the kernel-power results are proved separately, because `to_additive`
+would also translate the power of kernels into a multiple. -/
+
+section AddMonoid
+
+variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α]
+
 /-- Kernel powers of an additive random walk use convolution powers of the increment law. This is
-the additive form of `multiplicativeWalk_pow`, proved separately because `to_additive` would also
-translate the power of kernels into a multiple. -/
-theorem additiveWalk_pow {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α]
-    (μ : Measure α) [SFinite μ] (n : ℕ) :
+the additive form of `multiplicativeWalk_pow`. -/
+theorem additiveWalk_pow (μ : Measure α) [SFinite μ] (n : ℕ) :
     additiveWalk μ ^ n = additiveWalk (μ.convolutionPower n) := by
   induction n with
   | zero => rw [pow_zero, Measure.convolutionPower_zero, additiveWalk_dirac_zero, Kernel.one_def]
   | succ n ih =>
     rw [Kernel.pow_add, pow_one, ih, additiveWalk_comp, Measure.convolutionPower_succ']
+
+/-- After `n` steps from `a`, the additive walk has the law of `a` plus an `n`-fold sum of
+independent increments: the `n`-th convolution power of the increment law, translated by `a`. This
+is the additive form of `multiplicativeWalk_pow_apply`. -/
+theorem additiveWalk_pow_apply (μ : Measure α) [SFinite μ] (n : ℕ) (a : α) :
+    (additiveWalk μ ^ n) a = (μ.convolutionPower n).map (fun b => a + b) := by
+  rw [additiveWalk_pow, additiveWalk_apply]
+
+end AddMonoid
+
+section AddGroup
+
+variable {G : Type*} [MeasurableSpace G] [AddGroup G] [MeasurableAdd₂ G]
+
+/-- Against a left-invariant measure `π`, the distance of the `n`-step law of the additive walk to
+`π` does not depend on the starting point: it is the distance of the `n`-th convolution power of
+the increment law to `π`. This is the additive form of `tvDist_multiplicativeWalk_pow_apply`. -/
+theorem tvDist_additiveWalk_pow_apply (μ π : Measure G) [SFinite μ]
+    [π.IsAddLeftInvariant] (n : ℕ) (x : G) :
+    tvDist ((additiveWalk μ ^ n) x) π = tvDist (μ.convolutionPower n) π := by
+  conv_lhs => rw [additiveWalk_pow_apply, ← map_add_left_eq_self π x]
+  exact (measurableEmbedding_addLeft x).tvDist_map _ _
+
+/-- **Distance to stationarity of an additive random walk on a group.** Against a left-invariant
+measure `π`, the worst-case distance `d(n)` of the walk is `tvDist (μ^{*n}) π / 2`, where `μ^{*n}`
+is the `n`-th convolution power of the increment law. This is the additive form of
+`tvToStationary_multiplicativeWalk`. -/
+@[simp]
+theorem tvToStationary_additiveWalk (μ π : Measure G) [SFinite μ]
+    [π.IsAddLeftInvariant] (n : ℕ) :
+    (additiveWalk μ).tvToStationary π n = tvDist (μ.convolutionPower n) π / 2 := by
+  simp only [Kernel.tvToStationary_def, tvDist_additiveWalk_pow_apply, ciSup_const]
+
+end AddGroup
 
 /-- A walk with natural-valued increments cannot decrease its state; its singleton
 transition weights are shifted increment masses. -/
