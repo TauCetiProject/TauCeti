@@ -1,0 +1,105 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Module.GradedModule.FormalCharacter
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
+
+/-!
+# Characters of type-1 modules
+
+Let `U_k = k ⊗_A U_A` be the specialized integral form over a field `k`, at any `q ∈ kˣ` and in any
+characteristic, and let `M = ⊕_(μ ∈ X) M_μ` be a finite-dimensional type-1 `U_k`-module, with its
+given grading. The **character** of `M` is
+
+`ch M = ∑_μ dim M_μ · [μ] ∈ ℤ[X]`,
+
+the formal character of the grading. It is additive on short exact sequences of graded `U_k`-linear
+maps, which are the morphisms between type-1 modules.
+
+## Main definitions
+
+* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.formalCharacter`: the character of a
+  finite-dimensional type-1 module.
+
+## Main results
+
+* `SatisfiesWeightLaws.formalCharacter_eq_sum_of_basis`: the character is the sum of the weights of
+  a basis of weight vectors.
+* `SatisfiesWeightLaws.formalCharacter_eq_add_of_exact`: additivity on short exact sequences.
+* `SatisfiesWeightLaws.formalCharacter_submodule_add_quotient`: additivity for a homogeneous
+  `U_k`-submodule and the quotient by it.
+
+## References
+
+* G. Lusztig, *Introduction to quantum groups*, Birkhäuser (1993), Chapter 31.
+-/
+
+public section
+
+open LaurentPolynomial
+
+namespace TauCeti
+
+namespace QuantizedEnvelopingAlgebra
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] [DecidableEq X]
+  {D : CartanDatum ι X Y} {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k]
+  {M N P : Type*}
+  [AddCommGroup M] [Module k M] [Module (IntegralFormBaseChange D k) M]
+  [IsScalarTower k (IntegralFormBaseChange D k) M] [FiniteDimensional k M]
+  [AddCommGroup N] [Module k N] [Module (IntegralFormBaseChange D k) N]
+  [IsScalarTower k (IntegralFormBaseChange D k) N] [FiniteDimensional k N]
+  [AddCommGroup P] [Module k P] [Module (IntegralFormBaseChange D k) P]
+  [IsScalarTower k (IntegralFormBaseChange D k) P] [FiniteDimensional k P]
+  {G : InternalGrading k M X} {H : InternalGrading k N X} {L : InternalGrading k P X}
+
+/-- **The character** `∑_μ dim M_μ · [μ] ∈ ℤ[X]` of a finite-dimensional type-1 `U_k`-module `M`,
+for its given weight grading. -/
+noncomputable def SatisfiesWeightLaws.formalCharacter (_h : SatisfiesWeightLaws D M G.piece) :
+    AddMonoidAlgebra ℤ X :=
+  G.formalCharacter
+
+/-- The character of a type-1 module is the formal character of its grading. -/
+theorem SatisfiesWeightLaws.formalCharacter_def (h : SatisfiesWeightLaws D M G.piece) :
+    h.formalCharacter = G.formalCharacter :=
+  (rfl)
+
+/-- The coefficient of the character at `μ` is the dimension of the weight space `M_μ`. -/
+@[simp]
+theorem SatisfiesWeightLaws.formalCharacter_coeff (h : SatisfiesWeightLaws D M G.piece) (μ : X) :
+    h.formalCharacter.coeff μ = (Module.finrank k (G.piece μ) : ℤ) := by
+  rw [h.formalCharacter_def, InternalGrading.formalCharacter_coeff]
+
+/-- The character of a type-1 module is the sum of the weights of a basis of weight vectors. -/
+theorem SatisfiesWeightLaws.formalCharacter_eq_sum_of_basis (h : SatisfiesWeightLaws D M G.piece)
+    {α : Type*} [Fintype α] (b : Module.Basis α k M) (wt : α → X)
+    (hb : ∀ a, b a ∈ G.piece (wt a)) :
+    h.formalCharacter = ∑ a, AddMonoidAlgebra.single (wt a) 1 :=
+  G.formalCharacter_eq_sum_of_basis b wt hb
+
+/-- **The character is additive on short exact sequences** `0 → M → N → P → 0` of graded
+`U_k`-linear maps between type-1 modules: `ch N = ch M + ch P`. -/
+theorem SatisfiesWeightLaws.formalCharacter_eq_add_of_exact (hG : SatisfiesWeightLaws D M G.piece)
+    (hH : SatisfiesWeightLaws D N H.piece) (hL : SatisfiesWeightLaws D P L.piece)
+    {f : M →ₗ[IntegralFormBaseChange D k] N} {g : N →ₗ[IntegralFormBaseChange D k] P}
+    (hf : LinearMap.IsHomogeneous f G.piece H.piece 0)
+    (hg : LinearMap.IsHomogeneous g H.piece L.piece 0) (hinj : Function.Injective f)
+    (hex : Function.Exact f g) (hsurj : Function.Surjective g) :
+    hH.formalCharacter = hG.formalCharacter + hL.formalCharacter :=
+  InternalGrading.formalCharacter_eq_add_of_exact hf hg hinj hex hsurj
+
+/-- The character of a type-1 module is the sum of those of a homogeneous `U_k`-submodule and of
+the quotient by it. -/
+theorem SatisfiesWeightLaws.formalCharacter_submodule_add_quotient
+    (h : SatisfiesWeightLaws D M G.piece) (U : Submodule (IntegralFormBaseChange D k) M)
+    (hU : DirectSum.SetLike.IsHomogeneous G.piece U) [FiniteDimensional k U] :
+    (h.submodule U hU).formalCharacter + (h.quotient U hU).formalCharacter = h.formalCharacter :=
+  G.formalCharacter_submodule_add_quotient U hU
+
+end QuantizedEnvelopingAlgebra
+
+end TauCeti
