@@ -92,6 +92,12 @@ theorem hitBefore_def (A B : Set V) (x : V) :
 
 variable {N}
 
+/-- A walk cannot enter a set strictly before it enters the same set. -/
+@[simp]
+theorem hitBefore_self (A : Set V) : N.hitBefore A A = 0 := by
+  ext x
+  simp [hitBefore_def]
+
 /-- Hitting probabilities are nonnegative. -/
 theorem hitBefore_nonneg (A B : Set V) (x : V) : 0 ≤ N.hitBefore A B x :=
   measureReal_nonneg
@@ -166,7 +172,7 @@ of a unit current from `a` to `z`. For `a = z` both sides vanish. -/
 theorem hitBefore_singleton_eq_voltage_div (hN : N.graph.Preconnected) (x : V) :
     N.hitBefore {a} {z} x = N.voltage a z x / N.effResistance a z := by
   rcases eq_or_ne a z with rfl | ha
-  · simp [hitBefore_def]
+  · simp
   have hW (y : V) (hy : y ∉ ({a, z} : Set V)) : N.HarmonicAt (N.hitBefore {a} {z}) y := by
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hy
     exact harmonicAt_hitBefore (Set.mem_singleton_iff.not.2 hy.1)

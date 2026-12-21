@@ -25,6 +25,9 @@ This is how the Pfaffian transforms under congruence, in
 
 ## Main results
 
+* `Matrix.sum_apply_smul_mul_eq_sum_lt_sub_transpose`: a two-form given by an arbitrary coefficient
+  matrix `C` over all pairs has the coefficients `C - Cᵀ` over the increasing pairs.
+* `Matrix.sum_sub_transpose_apply_smul_mul`: replacing `C` by `C - Cᵀ` doubles the two-form.
 * `Matrix.sum_lt_mul_mul_transpose_apply_smul_mul`: a linear change of anticommuting generators
   transforms the coefficient matrix of a two-form by congruence.
 -/
@@ -36,6 +39,33 @@ open Finset
 namespace Matrix
 
 variable {α β R : Type*} [CommRing R]
+
+/-- Let `ν` be anticommuting elements of square zero in an `R`-algebra. The two-form
+`∑ i j, C i j • (ν i * ν j)` over all pairs of indices, for an arbitrary square matrix `C`, is the
+two-form over the pairs `i < j` with the antisymmetrized coefficients `C - Cᵀ`. -/
+theorem sum_apply_smul_mul_eq_sum_lt_sub_transpose [Fintype β] [LinearOrder β] {A : Type*} [Ring A]
+    [Algebra R A] (C : Matrix β β R) {ν : β → A} (hν : ∀ i j, ν i * ν j + ν j * ν i = 0)
+    (hν₀ : ∀ i, ν i * ν i = 0) :
+    ∑ p : β × β, C p.1 p.2 • (ν p.1 * ν p.2) =
+      ∑ p ∈ ({p | p.1 < p.2} : Finset (β × β)), (C - Cᵀ) p.1 p.2 • (ν p.1 * ν p.2) := by
+  rw [TauCeti.sum_univ_prod_eq_sum_lt_add_swap _ fun i ↦ by simp [hν₀]]
+  refine sum_congr rfl fun p _ ↦ ?_
+  rw [Prod.fst_swap, Prod.snd_swap, eq_neg_of_add_eq_zero_left (hν p.2 p.1), smul_neg,
+    ← sub_eq_add_neg, ← sub_smul, Matrix.sub_apply, Matrix.transpose_apply]
+
+/-- Let `ν` be anticommuting elements of an `R`-algebra. Antisymmetrizing the coefficient matrix of
+the two-form `∑ i j, C i j • (ν i * ν j)` doubles it. -/
+theorem sum_sub_transpose_apply_smul_mul [Fintype β] {A : Type*} [Ring A] [Algebra R A]
+    (C : Matrix β β R) {ν : β → A} (hν : ∀ i j, ν i * ν j + ν j * ν i = 0) :
+    ∑ p : β × β, (C - Cᵀ) p.1 p.2 • (ν p.1 * ν p.2) =
+      (2 : R) • ∑ p : β × β, C p.1 p.2 • (ν p.1 * ν p.2) := by
+  have h : ∑ p : β × β, Cᵀ p.1 p.2 • (ν p.1 * ν p.2) =
+      -∑ p : β × β, C p.1 p.2 • (ν p.1 * ν p.2) := by
+    rw [← (Equiv.prodComm _ _).sum_comp, ← sum_neg_distrib]
+    refine sum_congr rfl fun p _ ↦ ?_
+    rw [Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap, transpose_apply,
+      eq_neg_of_add_eq_zero_left (hν p.2 p.1), smul_neg]
+  simp only [Matrix.sub_apply, sub_smul, sum_sub_distrib, h, sub_neg_eq_add, two_smul]
 
 /-- **Two-forms under a linear change of generators.** Let `ν` be anticommuting elements of
 square zero in an `R`-algebra, such as the generators of an exterior algebra. The two-form with
@@ -78,10 +108,6 @@ theorem sum_lt_mul_mul_transpose_apply_smul_mul [Fintype α] [LinearOrder α] [F
     _ = ∑ ij : β × β, (B * U * Bᵀ) ij.1 ij.2 • (ν ij.1 * ν ij.2) := by
         rw [sum_comm]
         simp_rw [hBUB, sum_smul]
-    _ = _ := by
-        rw [TauCeti.sum_univ_prod_eq_sum_lt_add_swap _ fun i ↦ by simp [hν₀]]
-        refine sum_congr rfl fun p _ ↦ ?_
-        rw [Prod.fst_swap, Prod.snd_swap, eq_neg_of_add_eq_zero_left (hν p.2 p.1), smul_neg,
-          ← sub_eq_add_neg, ← sub_smul, hU, Matrix.sub_apply, Matrix.transpose_apply]
+    _ = _ := by rw [sum_apply_smul_mul_eq_sum_lt_sub_transpose _ hν hν₀, hU]
 
 end Matrix

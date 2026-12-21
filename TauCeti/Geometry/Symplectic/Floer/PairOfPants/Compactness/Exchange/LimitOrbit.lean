@@ -94,10 +94,10 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
-omit [FiniteDimensional ℝ E] [IsManifold I ⊤ M] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
 /-- An input end `q` of the exchange family, read through the identity `w ↦ 0 + 1 w` as an end read
 through an affine map: beyond some `T`, the datum `K_{c₀}` is `H_q(t) dt`, the end lies in `S \ Z`,
 and the structures are the end structures `J_q(t)`. -/
@@ -126,7 +126,7 @@ private theorem exists_inputEnd_exchangePerturbation {c₀ : ℝ} (hc₀ : 0 ≤
     rw [endChart_eq_positiveEndChart, hε, one_mul] at h
     rwa [realChart_zero_add_one_mul]
 
-omit [FiniteDimensional ℝ E] [IsManifold I ⊤ M] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
 /-- The output end of the exchange family recentred at `c₀`, read through the translation
 `w ↦ c₀ + 1 w` as an end read through an affine map: beyond some `T`, the datum `K_{c₀}` is
 `H_∞(t) dt`, the end lies in `S \ Z`, and the structures are the end structures `J_∞(-t)`, with

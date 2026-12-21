@@ -14,7 +14,9 @@ public import Mathlib.Topology.Separation.Basic
 The indicator of a set `s` of a function continuous on the interior of `s` is continuous at every
 point off the frontier of `s` (`ContinuousOn.continuousAt_indicator`), hence continuous on every
 set disjoint from the frontier. Applied to a spectrum, this is the continuity of the indicator
-that the continuous functional calculus needs to define a spectral projection.
+that the continuous functional calculus needs to define a spectral projection. At a point of the
+frontier, the indicator of a function continuous there is still continuous there if the function
+vanishes at that point (`ContinuousAt.indicator`).
 
 The frontier of `s` may also meet `t`, as long as `s` lies in a set `u` whose frontier avoids `t`
 and which meets `t` in finitely many points: then every point of `t ∩ u` is isolated in `t`, and
@@ -23,6 +25,9 @@ indicator of `[0, c]` when only finitely many spectral values lie in `[-c, c]`.
 
 ## Main results
 
+* `ContinuousAt.mulIndicator`, `ContinuousAt.indicator`: the indicator `s.indicator f` is
+  continuous at a point where `f` is continuous, provided `f` vanishes there if it lies on the
+  frontier of `s`.
 * `ContinuousOn.continuousOn_mulIndicator_of_disjoint_frontier`,
   `ContinuousOn.continuousOn_indicator_of_disjoint_frontier`: the indicator `s.indicator f` is
   continuous on every set disjoint from `frontier s`.
@@ -39,6 +44,27 @@ open Filter Topology
 
 variable {α β : Type*} [TopologicalSpace α] [TopologicalSpace β] [One β] {f : α → β}
   {s t : Set α}
+
+/-- The multiplicative indicator `s.mulIndicator f` of a function continuous at `x` is continuous
+at `x` if `f x = 1` when `x` lies on the frontier of `s`: off the frontier the indicator agrees near
+`x` with `f` or with `1`, and on the frontier both `f` and `1` tend to `1`. -/
+@[to_additive /-- The indicator `s.indicator f` of a function continuous at `x` is continuous at `x`
+if `f x = 0` when `x` lies on the frontier of `s`: off the frontier the indicator agrees near `x`
+with `f` or with `0`, and on the frontier both `f` and `0` tend to `0`. -/]
+protected theorem ContinuousAt.mulIndicator {x : α} (hs : x ∈ frontier s → f x = 1)
+    (hf : ContinuousAt f x) : ContinuousAt (s.mulIndicator f) x := by
+  by_cases hx : x ∈ frontier s
+  · classical
+    have hf1 : Tendsto f (𝓝 x) (𝓝 1) := hs hx ▸ hf
+    rw [ContinuousAt, Set.mulIndicator_apply_eq_one.2 fun _ ↦ hs hx,
+      ← Set.piecewise_eq_mulIndicator]
+    exact (tendsto_inf_left hf1).piecewise (tendsto_inf_left tendsto_const_nhds)
+  rw [← Set.mem_compl_iff, compl_frontier_eq_union_interior] at hx
+  obtain h | h := hx
+  · exact hf.congr (Filter.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 h)
+      fun y hy ↦ (Set.mulIndicator_of_mem hy f).symm)
+  · exact continuousAt_const.congr (Filter.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 h)
+      fun y hy ↦ (Set.mulIndicator_of_notMem hy f).symm)
 
 /-- The multiplicative indicator `s.mulIndicator f` of a function continuous on the interior of `s`
 is continuous on every set disjoint from the frontier of `s`. -/

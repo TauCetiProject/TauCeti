@@ -384,6 +384,19 @@ private theorem exists_symm_loop_ofReal_mul (hS : ∀ t x y, ⟪S t x, y⟫ = �
 
 end Characters
 
+/-- The exponential identity behind a rotating frame:
+`e^(2 k π i t / d) conj (e^(k π i t / d)) = e^(k π i t / d)`. -/
+theorem cexp_mul_conj_cexp {d : ℝ} (hd : d ≠ 0) (k : ℤ) (t : ℝ) :
+    cexp (2 * k * Real.pi * I * t / d) * conj (cexp ((k * Real.pi / d : ℝ) * t * I)) =
+      cexp ((k * Real.pi / d : ℝ) * t * I) := by
+  rw [← Complex.exp_conj, ← Complex.exp_add]
+  congr 1
+  simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
+  have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
+  push_cast
+  field_simp
+  ring
+
 /-! ### The twisted determinant signs of an orbit torus -/
 
 section Sobolev
@@ -700,7 +713,7 @@ private theorem cexp_sub_intCast_smul_imCLM {e : ℤ × ℤ ≃+ Λ} {q n : ℕ}
       (((-1 : ℤˣ) ^ ((k * n * n' : ℤ) : ZMod 2) : ℤˣ) : ℂ) := by
     rw [← Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, uzpow_intCast_eq_negOnePow,
       ← Int.negOnePow_neg, Int.cast_negOnePow]
-  rw [hexp, Complex.exp_add, hc, hsign, AddMonoidHom.add_apply, hι, uzpow_add, Units.val_mul]
+  rw [hexp, Complex.exp_add, hc, hsign, add_apply, hι, uzpow_add, Units.val_mul]
   exact (Int.cast_mul _ _).symm
 
 /-- **The twisted signs in a rotating frame.** Let `ℂ ⧸ Λ` be the cover with periods
@@ -772,16 +785,7 @@ private theorem apply_cexp_mul_of_rotate (hd : d ≠ 0) (k : ℤ) {ν' μ' : ℂ
   have h₀ := hνμ (t * I) w
   rw [hz] at h' h₀
   rw [h', h₀, hν'ν, hμ'μ, hz]
-  have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
-  -- `e^(2 θ t i)` times the conjugate of `e^(θ t i)` is `e^(θ t i)`.
-  have hkey : cexp (2 * k * Real.pi * I * t / d) * conj (cexp ((k * Real.pi / d : ℝ) * t * I)) =
-      cexp ((k * Real.pi / d : ℝ) * t * I) := by
-    rw [← Complex.exp_conj, ← Complex.exp_add]
-    congr 1
-    simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
-    push_cast
-    field_simp
-    ring
+  have hkey := cexp_mul_conj_cexp hd k t
   rw [map_mul]
   push_cast at hkey ⊢
   linear_combination (2 * μ (t * I : ℂ) * conj w) * hkey

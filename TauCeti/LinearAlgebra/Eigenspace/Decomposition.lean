@@ -11,7 +11,9 @@ public import TauCeti.LinearAlgebra.End.DiagonalAction
 
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
-import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.LinearAlgebra.Eigenspace.Aeval
+import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -38,8 +40,8 @@ characteristic (equivalently minimal) polynomial of the endomorphism splits over
   the generalized `μ`-eigenspace of `F` by a scalar `s μ`, with
   `Module.End.scalarOn_of_iSup_eq_top`, `Module.End.scalarOn_apply`, `Module.End.scalarOn_one`,
   `Module.End.scalarOn_mul` and `Module.End.commute_scalarOn`.
-* `Module.End.IsSemisimple.scalarOn_mem_adjoin_singleton`: for a semisimple `F`, `scalarOn F s` is
-  a polynomial in `F`.
+* `Module.End.scalarOn_mem_adjoin_singleton`: for an integral endomorphism `F`, the action by
+  prescribed scalars on the generalized eigenspaces is a polynomial in `F` when they span.
 * `Module.End.IsSemisimple.sum_smul_scalarOn_single`: a semisimple `F` whose eigenspaces span is
   the eigenvalue-weighted sum of its eigenspace projections.
 -/
@@ -139,6 +141,45 @@ theorem commute_scalarOn {F T : End K V} (hT : Commute F T) (s : K → K) :
   · rw [scalarOn_eq_zero hF]
     exact Commute.zero_left T
 
+open Polynomial in
+/-- If `F` satisfies a nonzero polynomial, then `scalarOn F s` is a polynomial in `F`.
+This applies to every endomorphism in finite dimension. When the generalized eigenspaces
+span, each projection onto one of them along the others is therefore a polynomial in `F`. -/
+theorem scalarOn_mem_adjoin_singleton (F : End K V) (hF : IsIntegral K F) (s : K → K) :
+    scalarOn F s ∈ Algebra.adjoin K {F} := by
+  classical
+  rcases ne_or_eq (⨆ μ, F.maxGenEigenspace μ) ⊤ with hspan | hspan
+  · rw [scalarOn_eq_zero hspan]
+    exact zero_mem _
+  -- Interpolate the constant residues modulo the primary factors of the minimal polynomial.
+  let I (μ : (minpoly K F).roots.toFinset) : Ideal K[X] :=
+    Ideal.span {(X - C μ.val) ^ (minpoly K F).rootMultiplicity μ.val}
+  have hI : Pairwise (IsCoprime on I) := fun _ _ h ↦
+    (Ideal.isCoprime_span_singleton_iff _ _).mpr
+      (pairwise_coprime_X_sub_C Subtype.val_injective h).pow
+  obtain ⟨p, hp⟩ := Ideal.exists_forall_sub_mem_ideal hI (fun μ ↦ C (s μ.val))
+  rw [Algebra.adjoin_singleton_eq_range_aeval]
+  refine ⟨p, Submodule.hom_ext_of_iSup_eq_top hspan fun μ v hv ↦ ?_⟩
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, scalarOn_apply hspan s hv]
+  have hdiv : (X - C μ) ^ (minpoly K F).rootMultiplicity μ ∣ p - C (s μ) := by
+    by_cases hμ : (minpoly K F).IsRoot μ
+    · exact Ideal.mem_span_singleton.mp
+        (hp ⟨μ, Multiset.mem_toFinset.mpr ((mem_roots (minpoly.ne_zero hF)).mpr hμ)⟩)
+    · rw [rootMultiplicity_eq_zero hμ, pow_zero]
+      exact one_dvd _
+  -- The complementary factor is coprime to every power of X - μ.
+  obtain ⟨q, hq, hn⟩ := (minpoly K F).exists_eq_pow_rootMultiplicity_mul_and_not_dvd
+    (minpoly.ne_zero hF) μ
+  have ha := minpoly.aeval K F
+  rw [hq] at ha
+  obtain ⟨k, _, hk⟩ := mem_genEigenspace.mp hv
+  rw [← genEigenspace_nat, genEigenspace_nat_eq_ker_aeval] at hk
+  have hz := ker_aeval_le_ker_aeval_of_isCoprime ha
+    ((irreducible_X_sub_C μ).coprime_iff_not_dvd.mpr hn).pow_left hk
+  have heq := aeval_apply_eq_zero_of_dvd hdiv (LinearMap.mem_ker.mp hz)
+  simpa only [map_sub, aeval_C, LinearMap.sub_apply, Module.algebraMap_end_apply, sub_eq_zero]
+    using heq
+
 /-- A nonzero vector in a generalized eigenspace of a semisimple endomorphism is an eigenvector,
 and its eigenvalue is a root of the minimal polynomial. -/
 private theorem IsSemisimple.hasEigenvector_and_mem_roots [FiniteDimensional K V] [DecidableEq K]
@@ -151,29 +192,6 @@ private theorem IsSemisimple.hasEigenvector_and_mem_roots [FiniteDimensional K V
   rw [Multiset.mem_toFinset,
     Polynomial.mem_roots (minpoly.ne_zero (Algebra.IsIntegral.isIntegral F))]
   exact hasEigenvalue_iff_isRoot.mp (hasEigenvalue_of_hasEigenvector hev)
-
-/-- For a semisimple endomorphism `F` of a finite-dimensional space, the endomorphism
-`scalarOn F s` is a polynomial in `F`. When the eigenspaces of `F` span, `scalarOn F s` acts by
-the scalar `s μ` on each of them, so in particular each projection onto an eigenspace of `F` along
-the others is a polynomial in `F`. -/
-theorem IsSemisimple.scalarOn_mem_adjoin_singleton [FiniteDimensional K V] {F : End K V}
-    (hF : F.IsSemisimple) (s : K → K) : scalarOn F s ∈ Algebra.adjoin K {F} := by
-  classical
-  by_cases hspan : ⨆ μ, F.maxGenEigenspace μ = ⊤
-  swap
-  · rw [scalarOn_eq_zero hspan]
-    exact zero_mem _
-  rw [Algebra.adjoin_singleton_eq_range_aeval]
-  -- the witness is the Lagrange interpolation of `s` on the eigenvalues of `F`
-  refine ⟨Lagrange.interpolate (minpoly K F).roots.toFinset id s, ?_⟩
-  refine Submodule.hom_ext_of_iSup_eq_top hspan fun μ v hv ↦ ?_
-  rcases eq_or_ne v 0 with rfl | hv₀
-  · simp
-  obtain ⟨hev, hμ⟩ := hF.hasEigenvector_and_mem_roots hv hv₀
-  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_apply_of_hasEigenvector hev,
-    scalarOn_apply hspan s hv]
-  -- the nodes of the interpolation are the eigenvalues themselves, so `id μ` is `μ`
-  exact congrArg (· • v) (Lagrange.eval_interpolate_at_node (v := id) s (Set.injOn_id _) hμ)
 
 /-- A semisimple endomorphism of a finite-dimensional space whose eigenspaces span is the sum,
 over its eigenvalues `α`, of `α` times the projection `scalarOn F (Pi.single α 1)` onto its

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.BaseChange
+import TauCeti.LinearAlgebra.Projection.BaseChange
 
 /-!
 # Scalar extension of smooth invariants at invertible pro-order
@@ -15,7 +16,8 @@ For a compact group `K` of invertible pro-order in `A`, taking `K`-fixed vectors
 representation commutes with extension to any commutative `A`-algebra `B`. In particular this
 identifies the fixed vectors after specialization along a quotient of the coefficient ring.
 The comparison is the base change of the inclusion of the invariant submodule, and its inverse
-is induced by `Representation.smoothAverage` with its codomain restricted to the invariants.
+is induced by `Representation.smoothAverage` with its codomain restricted to the invariants. Both
+come from `LinearMap.IsProj.baseChangeEquiv`.
 -/
 
 public section
@@ -52,28 +54,19 @@ theorem smoothAverage_baseChange :
 /-- For a compact group of invertible pro-order, scalar extension of the invariant submodule is
 canonically equivalent to the invariants of the base-changed representation. -/
 noncomputable def invariantsBaseChangeEquivOfHasUnitProOrder :
-    B ⊗[A] σ.invariants ≃ₗ[B] (σ.baseChange B).invariants := by
-  let proj := σ.isProj_smoothAverage hK
-  refine LinearEquiv.ofLinearMap σ.invariantsBaseChangeMap
-    (proj.codRestrict.baseChange B ∘ₗ (σ.baseChange B).invariants.subtype) ?_ ?_
-  · ext x : 1
-    apply Subtype.ext
-    simp only [LinearMap.comp_apply, LinearMap.id_apply, Submodule.subtype_apply,
-      coe_invariantsBaseChangeMap, ← LinearMap.baseChange_eq_lTensor]
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, proj.subtype_comp_codRestrict,
-      σ.smoothAverage_baseChange hK]
-    exact (σ.baseChange B).smoothAverage_apply_of_mem_invariants
-      (hK.map (algebraMap A B)) x.property
-  · apply AlgebraTensorModule.ext
-    intro b v
-    simp only [LinearMap.comp_apply, LinearMap.id_apply, Submodule.subtype_apply,
-      coe_invariantsBaseChangeMap_tmul, LinearMap.baseChange_tmul, proj.codRestrict_apply_cod]
+    B ⊗[A] σ.invariants ≃ₗ[B] (σ.baseChange B).invariants :=
+  (σ.isProj_smoothAverage hK).baseChangeEquiv <| by
+    rw [σ.smoothAverage_baseChange hK]
+    exact (σ.baseChange B).isProj_smoothAverage (hK.map (algebraMap A B))
 
 /-- The equivalence on invariants is the canonical comparison map. -/
 @[simp] theorem toLinearMap_invariantsBaseChangeEquivOfHasUnitProOrder :
     (σ.invariantsBaseChangeEquivOfHasUnitProOrder (B := B) hK).toLinearMap =
       σ.invariantsBaseChangeMap :=
-  (rfl)
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    rw [LinearEquiv.coe_toLinearMap, invariantsBaseChangeEquivOfHasUnitProOrder,
+      LinearMap.IsProj.coe_baseChangeEquiv_apply, LinearMap.baseChange_eq_lTensor,
+      coe_invariantsBaseChangeMap]
 
 /-- On a pure tensor the comparison takes the invariant vector to the same vector in the
 ambient tensor product. -/
@@ -94,7 +87,7 @@ theorem coe_invariantsBaseChangeEquivOfHasUnitProOrder_tmul (b : B) (v : σ.inva
 theorem invariantsBaseChangeEquivOfHasUnitProOrder_symm_apply (x : (σ.baseChange B).invariants) :
     (σ.invariantsBaseChangeEquivOfHasUnitProOrder hK).symm x =
       (σ.isProj_smoothAverage hK).codRestrict.baseChange B (x : B ⊗[A] V) :=
-  (rfl)
+  LinearMap.IsProj.baseChangeEquiv_symm_apply ..
 
 include hK in
 /-- Taking invariants under a compact group of invertible pro-order commutes with arbitrary

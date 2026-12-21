@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Basic
 public import TauCeti.Combinatorics.Enumerative.PPartition.GeneratingFunction
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Basic
 import Mathlib.Algebra.Polynomial.Coeff
+import TauCeti.RingTheory.MvPolynomial.PrincipalSpecialization
 
 /-!
 # The P-partition enumerator
@@ -282,33 +283,10 @@ theorem coeff_aeval_pow_pPartitionEnumerator [LT L] (γ : P → L) {d k : ℕ} (
         (pPartitionEnumerator (Fin d) R γ)).coeff k =
       PowerSeries.coeff k (pPartitionGenFun R γ) := by
   classical
-  simp only [pPartitionEnumerator_def, map_sum, map_prod, aeval_X, Finset.prod_pow_eq_pow_sum,
-    Polynomial.finsetSum_coeff, Polynomial.coeff_X_pow, Finset.sum_boole, Finset.filter_filter,
-    coeff_pPartitionGenFun]
-  congr 1
-  -- a function of size `k < d` takes its values in `Fin d`
-  have hlt (g : P → ℕ) (hg : ∑ s, g s = k) (s : P) : g s < d :=
-    (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ s)).trans_lt (hg ▸ hk)
-  have hval (g : P → ℕ) (hg : ∑ s, g s = k) :
-      Fin.val ∘ (fun s => (⟨g s % d, Nat.mod_lt _ (by omega)⟩ : Fin d)) = g :=
-    funext fun s => Nat.mod_eq_of_lt (hlt g hg s)
-  have hcomp (g : P → Fin d) : ⇑(Fin.valOrderEmb d) ∘ g = Fin.val ∘ g :=
-    funext fun s => Fin.valOrderEmb_apply d (g s)
-  refine Finset.card_nbij' (Fin.val ∘ ·) (fun g s => ⟨g s % d, Nat.mod_lt _ (by omega)⟩)
-    (fun f hf => ?_) (fun g hg => ?_) (fun f _ => ?_) (fun g hg => ?_)
-  · rw [Finset.mem_coe, Finset.mem_filter] at hf
-    rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_piAntidiag]
-    refine ⟨⟨hf.2.2.symm, by simp⟩, ?_⟩
-    simpa only [hcomp] using (isPPartition_comp_iff (Fin.valOrderEmb d)).mpr hf.2.1
-  · rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_piAntidiag] at hg
-    rw [Finset.mem_coe, Finset.mem_filter]
-    refine ⟨Finset.mem_univ _, (isPPartition_comp_iff (Fin.valOrderEmb d)).mp ?_, ?_⟩
-    · rw [hcomp, hval g hg.1.1]
-      exact hg.2
-    · exact hg.1.1.symm.trans (Finset.sum_congr rfl fun s _ => (congrFun (hval g hg.1.1) s).symm)
-  · exact funext fun s => Fin.ext (Nat.mod_eq_of_lt (f s).isLt)
-  · rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_piAntidiag] at hg
-    exact hval g hg.1.1
+  have hcomp (g : P → Fin d) : IsPPartition γ (Fin.val ∘ g) ↔ IsPPartition γ g :=
+    isPPartition_comp_iff (Fin.valOrderEmb d)
+  rw [coeff_pPartitionGenFun, ← coeff_aeval_pow_sum_prod_X _ hk, pPartitionEnumerator_def]
+  simp only [hcomp]
 
 /-- **The generating function of the dual poset**: if the P-partition enumerators `K_(P,γ)` in the
 alphabets `Fin d` are symmetric polynomials, then the generating function `∑_f q^|f|` of the

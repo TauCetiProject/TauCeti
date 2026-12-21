@@ -37,6 +37,8 @@ ring `R`, whose algebraic structure Mathlib provides in
 * `unitInterval.coe_mul_mem_Icc`: for `t` in the unit interval and `0 ≤ d`, `t d ∈ [0, d]`.
 * `unitInterval.mul_coe_pow_mem_Icc` bounds `a * t ^ n` in `[0, a]` for `0 ≤ a`, `t ∈ I` and
   `n : ℕ`.
+* `unitInterval.eq_or_of_sub_eq_intCast`: two points of the unit interval differing by an integer
+  are equal or are its two endpoints.
 * `Set.Icc.dist_convexComb_left`: the convex combination of `x` and `y` with parameter `s` lies
   at distance `s * dist x y` from `x`.
 
@@ -87,6 +89,22 @@ theorem unitInterval.mul_coe_pow_mem_Icc (t : I) {a : ℝ} (ha : 0 ≤ a) (n : �
     a * (t : ℝ) ^ n ∈ Icc 0 a := by
   rw [mul_comm, ← Set.Icc.coe_pow]
   exact unitInterval.coe_mul_mem_Icc (t ^ n) ha
+
+/-- Two points of the unit interval whose difference is an integer are equal, or they are the two
+endpoints `0` and `1`, in either order. -/
+theorem unitInterval.eq_or_of_sub_eq_intCast {a a' : I} {n : ℤ} (h : (a' : ℝ) - a = n) :
+    a' = a ∨ a = 0 ∧ a' = 1 ∨ a = 1 ∧ a' = 0 := by
+  obtain ⟨ha₀, ha₁⟩ := a.property
+  obtain ⟨ha₀', ha₁'⟩ := a'.property
+  have hn₁ : n ≤ 1 := by exact_mod_cast (show (n : ℝ) ≤ 1 by linarith)
+  have hn₂ : -1 ≤ n := by exact_mod_cast (show (-1 : ℝ) ≤ n by linarith)
+  obtain rfl | rfl | rfl : n = -1 ∨ n = 0 ∨ n = 1 := by omega
+  all_goals push_cast at h
+  · exact Or.inr <| Or.inr ⟨Subtype.ext (by rw [Icc.coe_one]; linarith),
+      Subtype.ext (by rw [Icc.coe_zero]; linarith)⟩
+  · exact Or.inl (Subtype.ext (by linarith))
+  · exact Or.inr <| Or.inl ⟨Subtype.ext (by rw [Icc.coe_zero]; linarith),
+      Subtype.ext (by rw [Icc.coe_one]; linarith)⟩
 
 /-- The convex combination of points `x` and `y` of a real closed interval with parameter `s` lies
 at distance `s * dist x y` from `x`. -/

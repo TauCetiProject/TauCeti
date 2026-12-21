@@ -28,14 +28,15 @@ with fibre `V` in the frame, `ξ ↦ (w ↦ Φ w (ξ w))`, acts on jets through 
 `TauCeti.StripSobolev.frameJetCoeff Φ`, and this file shows that it acts on the Sobolev spaces of
 the cylinder:
 
-* it maps `W^{1,p}(ℝ × S¹, V)` into `W^{1,p}(ℝ × S¹, W)` for every exponent `p ≥ 1`
-  (`TauCeti.CylinderSobolev.jetOperator_frameJetCoeff_mem_W1p`), giving the bounded operator
-  `TauCeti.CylinderSobolev.frameL`;
+* it maps test sections to test sections (`TauCeti.CylinderSobolev.frame_mem_testSection`), so it
+  maps `W^{1,p}(ℝ × S¹, V)` into `W^{1,p}(ℝ × S¹, W)` for every exponent `p ≥ 1`, through the
+  bounded operator `TauCeti.StripSobolev.frameL` of changes of frame on spaces of jets;
 * if `Ψ z` is a two-sided inverse of `Φ z` and `Ψ` is `C²` and bounded, then `Ψ` is a frame as
-  well, the two operators are mutually inverse
-  (`TauCeti.CylinderSobolev.frameL_comp_frameL_eq_id_of_comp_eq_id`), and reading in a frame is an
-  isomorphism of Sobolev spaces `W^{1,p}(ℝ × S¹, V) ≃ W^{1,p}(ℝ × S¹, W)`
-  (`TauCeti.CylinderSobolev.frameEquiv`).
+  well, and reading in a frame is an isomorphism of Sobolev spaces
+  `W^{1,p}(ℝ × S¹, V) ≃ W^{1,p}(ℝ × S¹, W)` (`TauCeti.StripSobolev.frameEquiv`). The inverse
+  frame `Ψ` has period one in `t` (`TauCeti.CylinderSobolev.periodic_of_comp_eq_id`) and a bounded
+  derivative automatically, so only `Φ` needs these hypotheses
+  (`TauCeti.CylinderSobolev.exists_frameEquiv_of_comp_eq_id`).
 
 Consequently Fredholmness and the index of first-order operators on the cylinder do not depend on
 the frame in which they are written, for any exponent `p ≥ 1`. If
@@ -111,102 +112,16 @@ theorem frame_mem_testSection (hΦ : ContDiff ℝ 2 Φ) (hΦp : ∀ s t, Φ (s, 
   exact mem_testSection_iff.2 ⟨hΦ.clm_apply hξ2, fun s t ↦ by simp only [hΦp, hξp],
     R, fun s t hs ↦ by simp only [hR s t hs, map_zero]⟩
 
-variable {B B' : ℝ} (hΦ : ContDiff ℝ 2 Φ) (hΦp : ∀ s t, Φ (s, t + 1) = Φ (s, t))
-  (hΦB : ∀ z, ‖Φ z‖ ≤ B) (hΦ'B : ∀ z, ‖fderiv ℝ Φ z‖ ≤ B')
-
-include hΦ in
-/-- On the `Lᵖ` jet of a test section `ξ`, the change of frame gives the `Lᵖ` jet of the test
-section `w ↦ Φ w (ξ w)`. -/
-theorem jetOperator_frameJetCoeff_jetLp (hN : MemLp (frameJetCoeff Φ) ∞ stripMeasure)
-    (ξ : testSection V) :
-    jetOperator p stripMeasure (frameJetCoeff Φ) (jetLp p (testSection V) ξ) =
-      jetLp p (testSection W) ⟨_, frame_mem_testSection hΦ hΦp ξ.property⟩ := by
-  have hξd : Differentiable ℝ (ξ : ℝ × ℝ → V) :=
-    (mem_testSection_iff.1 ξ.property).1.differentiable (by norm_num)
-  refine Lp.ext ?_
-  filter_upwards [coeFn_jetOperator hN (jetLp p (testSection V) ξ), coeFn_jetLp p ξ,
-    coeFn_jetLp p (S := testSection W) ⟨_, frame_mem_testSection hΦ hΦp ξ.property⟩]
-    with z h₁ h₂ h₃
-  rw [h₁, h₂, h₃, jet_frame_eq_frameJetCoeff ((hΦ.differentiable (by norm_num)) z) (hξd z)]
-
-include hΦ hΦp in
-/-- **Changes of frame preserve `W^{1,p}`.** For a `C²` frame `Φ` of period one in `t` whose
-coefficient field `frameJetCoeff Φ` is essentially bounded (for instance when `Φ` and `dΦ` are
-bounded, `TauCeti.StripSobolev.memLp_frameJetCoeff`), the operator of `frameJetCoeff Φ`, which reads
-a section in the frame `Φ`, maps `W1p V p` into `W1p W p`, for every exponent `p ≥ 1`. -/
-theorem jetOperator_frameJetCoeff_mem_W1p (hN : MemLp (frameJetCoeff Φ) ∞ stripMeasure)
-    {f : Lp (V × V × V) p stripMeasure} (hf : f ∈ W1p V p) :
-    jetOperator p stripMeasure (frameJetCoeff Φ) f ∈ W1p W p := by
-  refine jetClosure_subset_of_isClosed
-    (s := jetOperator p stripMeasure (frameJetCoeff Φ) ⁻¹'
-      (W1p W p : Set (Lp (W × W × W) p stripMeasure)))
-    ((isClosed_jetClosure p _).preimage (jetOperator p stripMeasure _).continuous) ?_ hf
-  rintro _ ⟨ξ, rfl⟩
-  simp only [Set.mem_preimage, SetLike.mem_coe, jetOperator_frameJetCoeff_jetLp hΦ hΦp hN ξ]
-  exact jetLp_mem_jetClosure _
-
-/-- Reading sections in a `C²` frame `Φ` of period one in `t`, with `Φ` and `dΦ` bounded, as an
-operator `W1p V p →L[ℝ] W1p W p`: the operator of the coefficient field `frameJetCoeff Φ`,
-restricted to `W1p V p` (`TauCeti.CylinderSobolev.coe_frameL`). -/
-def frameL : W1p V p →L[ℝ] W1p W p :=
-  ((jetOperator p stripMeasure (frameJetCoeff Φ)).comp (W1p V p).subtypeL).codRestrict (W1p W p)
-    fun x ↦ jetOperator_frameJetCoeff_mem_W1p hΦ hΦp
-      (memLp_frameJetCoeff (hΦ.of_le one_le_two) hΦB hΦ'B) x.property
-
-/-- As an `Lᵖ` jet, `frameL` is the operator of the coefficient field `frameJetCoeff Φ`. -/
-@[simp]
-theorem coe_frameL (x : W1p V p) :
-    (frameL hΦ hΦp hΦB hΦ'B x : Lp (W × W × W) p stripMeasure) =
-      jetOperator p stripMeasure (frameJetCoeff Φ) (x : Lp (V × V × V) p stripMeasure) :=
-  (rfl)
-
-/-- **First-order operators in a frame.** A first-order operator with coefficient field `M`,
-composed with the change of frame by `Φ`, is the first-order operator with coefficient field
-`M ∘ frameJetCoeff Φ`. -/
-theorem jetOperator_comp_subtypeL_comp_frameL {M : ℝ × ℝ → W × W × W →L[ℝ] U}
-    (hM : MemLp M ∞ stripMeasure) :
-    ((jetOperator p stripMeasure M).comp (W1p W p).subtypeL).comp (frameL hΦ hΦp hΦB hΦ'B) =
-      (jetOperator p stripMeasure fun z ↦ (M z).comp (frameJetCoeff Φ z)).comp
-        (W1p V p).subtypeL := by
-  ext1 x
-  simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, coe_frameL,
-    ← jetOperator_comp_jetOperator hM (memLp_frameJetCoeff (hΦ.of_le one_le_two) hΦB hΦ'B)]
-
 end Frame
 
 /-! ### Inverse frames -/
 
 section Inverse
 
-variable {Φ : ℝ × ℝ → V →L[ℝ] W} {Ψ : ℝ × ℝ → W →L[ℝ] V} {B B' D D' : ℝ}
-  (hΦ : ContDiff ℝ 2 Φ) (hΦp : ∀ s t, Φ (s, t + 1) = Φ (s, t))
-  (hΦB : ∀ z, ‖Φ z‖ ≤ B) (hΦ'B : ∀ z, ‖fderiv ℝ Φ z‖ ≤ B')
-  (hΨ : ContDiff ℝ 2 Ψ) (hΨp : ∀ s t, Ψ (s, t + 1) = Ψ (s, t))
-  (hΨB : ∀ z, ‖Ψ z‖ ≤ D) (hΨ'B : ∀ z, ‖fderiv ℝ Ψ z‖ ≤ D')
-
-include hΦ hΨ in
-/-- **Inverse frames give inverse operators.** If `Ψ z` is a left inverse of `Φ z` for every `z`,
-reading in the frame `Φ` and then in the frame `Ψ` is the identity of `W1p V p`. -/
-theorem frameL_comp_frameL_eq_id_of_comp_eq_id
-    (hΨΦ : ∀ z, (Ψ z).comp (Φ z) = ContinuousLinearMap.id ℝ V) :
-    (frameL hΨ hΨp hΨB hΨ'B).comp (frameL hΦ hΦp hΦB hΦ'B) =
-      ContinuousLinearMap.id ℝ (W1p V p) := by
-  -- The composite coefficient field is the change of frame by the identity frame.
-  have hcoeff : (fun z ↦ (frameJetCoeff Ψ z).comp (frameJetCoeff Φ z)) =
-      fun _ ↦ ContinuousLinearMap.id ℝ (V × V × V) := by
-    funext z
-    rw [frameJetCoeff_comp_frameJetCoeff ((hΨ.differentiable (by norm_num)) z)
-      ((hΦ.differentiable (by norm_num)) z), funext hΨΦ, frameJetCoeff_const_id]
-  ext1 x
-  refine Subtype.ext ?_
-  simp only [ContinuousLinearMap.comp_apply, coe_frameL, ContinuousLinearMap.id_apply]
-  rw [← ContinuousLinearMap.comp_apply,
-    jetOperator_comp_jetOperator (memLp_frameJetCoeff (hΨ.of_le one_le_two) hΨB hΨ'B)
-      (memLp_frameJetCoeff (hΦ.of_le one_le_two) hΦB hΦ'B), hcoeff, jetOperator_id,
-    ContinuousLinearMap.id_apply]
+variable {Φ : ℝ × ℝ → V →L[ℝ] W} {Ψ : ℝ × ℝ → W →L[ℝ] V} {B B' D : ℝ}
 
 /-- A pointwise two-sided inverse of a frame of period one in `t` has period one in `t`. -/
-private theorem periodic_of_comp_eq_id (hΦp : ∀ s t, Φ (s, t + 1) = Φ (s, t))
+theorem periodic_of_comp_eq_id (hΦp : ∀ s t, Φ (s, t + 1) = Φ (s, t))
     (hΨΦ : ∀ z, (Ψ z).comp (Φ z) = ContinuousLinearMap.id ℝ V)
     (hΦΨ : ∀ z, (Φ z).comp (Ψ z) = ContinuousLinearMap.id ℝ W) (s t : ℝ) :
     Ψ (s, t + 1) = Ψ (s, t) := by
@@ -215,42 +130,21 @@ private theorem periodic_of_comp_eq_id (hΦp : ∀ s t, Φ (s, t + 1) = Φ (s, t
 
 /-- **Reading in a frame is an isomorphism of Sobolev spaces.** For a `C²` frame `Φ` of period one
 in `t`, bounded together with its derivative, whose pointwise inverse `Ψ` is `C²` and bounded,
-reading sections in the frame `Φ` is an isomorphism `W^{1,p}(ℝ × S¹, V) ≃ W^{1,p}(ℝ × S¹, W)`, with
-inverse reading them in the frame `Ψ`. The inverse frame `Ψ` has period one in `t` and a bounded
-derivative `dΨ = -Ψ dΦ Ψ` automatically. -/
-def frameEquiv (hΨΦ : ∀ z, (Ψ z).comp (Φ z) = ContinuousLinearMap.id ℝ V)
-    (hΦΨ : ∀ z, (Φ z).comp (Ψ z) = ContinuousLinearMap.id ℝ W) : W1p V p ≃L[ℝ] W1p W p :=
+reading sections in the frame `Φ` (`TauCeti.StripSobolev.frameL`) is an isomorphism
+`W^{1,p}(ℝ × S¹, V) ≃ W^{1,p}(ℝ × S¹, W)` (`TauCeti.StripSobolev.frameEquiv`). The inverse frame
+`Ψ` has period one in `t` and a bounded derivative `dΨ = -Ψ dΦ Ψ` automatically. -/
+theorem exists_frameEquiv_of_comp_eq_id (hΦ : ContDiff ℝ 2 Φ) (hΦp : ∀ s t, Φ (s, t + 1) = Φ (s, t))
+    (hΦB : ∀ z, ‖Φ z‖ ≤ B) (hΦ'B : ∀ z, ‖fderiv ℝ Φ z‖ ≤ B') (hΨ : ContDiff ℝ 2 Ψ)
+    (hΨB : ∀ z, ‖Ψ z‖ ≤ D) (hΨΦ : ∀ z, (Ψ z).comp (Φ z) = ContinuousLinearMap.id ℝ V)
+    (hΦΨ : ∀ z, (Φ z).comp (Ψ z) = ContinuousLinearMap.id ℝ W) :
+    ∃ e : W1p V p ≃L[ℝ] W1p W p,
+      (e : W1p V p →L[ℝ] W1p W p) =
+        frameL hΦ (fun _ ↦ frame_mem_testSection hΦ hΦp) hΦB hΦ'B := by
   have hΨp := periodic_of_comp_eq_id hΦp hΨΦ hΦΨ
   have hΨ'B z := norm_fderiv_le_of_comp_eq_id (hΦ.differentiable (by norm_num) z)
     (hΨ.differentiable (by norm_num) z) (hΨB z) (hΦ'B z) hΨΦ hΦΨ
-  .ofContinuousLinearMap (frameL hΦ hΦp hΦB hΦ'B) (frameL hΨ hΨp hΨB hΨ'B)
-    (frameL_comp_frameL_eq_id_of_comp_eq_id hΨ hΨp hΨB hΨ'B hΦ hΦp hΦB hΦ'B hΦΨ)
-    (frameL_comp_frameL_eq_id_of_comp_eq_id hΦ hΦp hΦB hΦ'B hΨ hΨp hΨB hΨ'B hΨΦ)
-
-/-- The isomorphism `frameEquiv` is reading sections in the frame `Φ`. -/
-@[simp]
-theorem coe_frameEquiv (hΨΦ : ∀ z, (Ψ z).comp (Φ z) = ContinuousLinearMap.id ℝ V)
-    (hΦΨ : ∀ z, (Φ z).comp (Ψ z) = ContinuousLinearMap.id ℝ W) :
-    (frameEquiv (p := p) hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ : W1p V p →L[ℝ] W1p W p) =
-      frameL hΦ hΦp hΦB hΦ'B :=
-  (rfl)
-
-/-- As an `Lᵖ` jet, `frameEquiv` is the operator of the coefficient field `frameJetCoeff Φ`. -/
-@[simp]
-theorem coe_frameEquiv_apply (hΨΦ : ∀ z, (Ψ z).comp (Φ z) = ContinuousLinearMap.id ℝ V)
-    (hΦΨ : ∀ z, (Φ z).comp (Ψ z) = ContinuousLinearMap.id ℝ W) (x : W1p V p) :
-    (frameEquiv hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ x : Lp (W × W × W) p stripMeasure) =
-      jetOperator p stripMeasure (frameJetCoeff Φ) (x : Lp (V × V × V) p stripMeasure) :=
-  (rfl)
-
-/-- The inverse of `frameEquiv` is reading sections in the inverse frame `Ψ`: as an `Lᵖ` jet, it is
-the operator of the coefficient field `frameJetCoeff Ψ`. -/
-@[simp]
-theorem coe_frameEquiv_symm_apply (hΨΦ : ∀ z, (Ψ z).comp (Φ z) = ContinuousLinearMap.id ℝ V)
-    (hΦΨ : ∀ z, (Φ z).comp (Ψ z) = ContinuousLinearMap.id ℝ W) (y : W1p W p) :
-    ((frameEquiv hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ).symm y : Lp (V × V × V) p stripMeasure) =
-      jetOperator p stripMeasure (frameJetCoeff Ψ) (y : Lp (W × W × W) p stripMeasure) :=
-  (rfl)
+  exact ⟨frameEquiv hΦ (fun _ ↦ frame_mem_testSection hΦ hΦp) hΦB hΦ'B hΨ
+    (fun _ ↦ frame_mem_testSection hΨ hΨp) hΨB hΨ'B hΨΦ hΦΨ, coe_frameEquiv ..⟩
 
 end Inverse
 
@@ -387,9 +281,9 @@ theorem isFredholm_jetOperator_comp_frameJetCoeff_iff :
     ((jetOperator p stripMeasure fun z ↦ (M z).comp (frameJetCoeff Φ z)).comp
         (W1p V p).subtypeL).IsFredholm ↔
       ((jetOperator p stripMeasure M).comp (W1p W p).subtypeL).IsFredholm := by
-  rw [← jetOperator_comp_subtypeL_comp_frameL hΦ hΦp hΦB hΦ'B hM,
-    ← coe_frameEquiv hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ,
-    ContinuousLinearMap.isFredholm_comp_equiv]
+  obtain ⟨e, he⟩ := exists_frameEquiv_of_comp_eq_id (p := p) hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ
+  rw [← jetOperator_comp_subtypeL_comp_frameL hΦ (fun _ ↦ frame_mem_testSection hΦ hΦp) hΦB hΦ'B
+    hM, ← he, ContinuousLinearMap.isFredholm_comp_equiv]
 
 include hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ hM in
 /-- **The index does not depend on the frame.** A first-order operator with coefficient field `M`
@@ -399,9 +293,9 @@ theorem index_jetOperator_comp_frameJetCoeff :
     ((jetOperator p stripMeasure fun z ↦ (M z).comp (frameJetCoeff Φ z)).comp
         (W1p V p).subtypeL).index =
       ((jetOperator p stripMeasure M).comp (W1p W p).subtypeL).index := by
-  rw [← jetOperator_comp_subtypeL_comp_frameL hΦ hΦp hΦB hΦ'B hM,
-    ← coe_frameEquiv hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ,
-    ContinuousLinearMap.index_comp_equiv]
+  obtain ⟨e, he⟩ := exists_frameEquiv_of_comp_eq_id (p := p) hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ
+  rw [← jetOperator_comp_subtypeL_comp_frameL hΦ (fun _ ↦ frame_mem_testSection hΦ hΦp) hΦB hΦ'B
+    hM, ← he, ContinuousLinearMap.index_comp_equiv]
 
 end Fredholm
 
@@ -427,8 +321,10 @@ private theorem jetOperator_firstOrderJetCoeff_frame_eq (hΨL : MemLp Ψ ∞ str
           (A z).comp (fderiv ℝ Φ z (0, 1))))).comp (W1p V p).subtypeL =
       (Lp.operatorMultiplication p (hΨL.toLp Ψ)).comp
         (((jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff (A z) (C z)).comp
-          (W1p W p).subtypeL).comp (frameL hΦ hΦp hΦB hΦ'B)) := by
-  rw [jetOperator_comp_subtypeL_comp_frameL hΦ hΦp hΦB hΦ'B hAC, ← ContinuousLinearMap.comp_assoc,
+          (W1p W p).subtypeL).comp
+            (frameL hΦ (fun _ ↦ frame_mem_testSection hΦ hΦp) hΦB hΦ'B)) := by
+  rw [jetOperator_comp_subtypeL_comp_frameL hΦ (fun _ ↦ frame_mem_testSection hΦ hΦp) hΦB hΦ'B hAC,
+    ← ContinuousLinearMap.comp_assoc,
     ← jetOperator_comp_eq_operatorMultiplication_comp hΨL
       (hAC.clm_comp ∞ (memLp_frameJetCoeff (hΦ.of_le one_le_two) hΦB hΦ'B))]
   congr 2
@@ -453,8 +349,9 @@ private theorem exists_jetOperator_firstOrderJetCoeff_frame_eq_comp :
     memLp_top_of_bound hΨ.continuous.aestronglyMeasurable D (ae_of_all _ hΨB)
   obtain ⟨e, he⟩ := Lp.isInvertible_operatorMultiplication_of_comp_eq_id (p := p) hΨL hΦL
     (ae_of_all _ hΦΨ) (ae_of_all _ hΨΦ)
-  refine ⟨e, frameEquiv hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ, ?_⟩
-  rw [jetOperator_firstOrderJetCoeff_frame_eq hΦ hΦp hΦB hΦ'B hΨΦ hAC hΨL, he, coe_frameEquiv]
+  obtain ⟨e', he'⟩ := exists_frameEquiv_of_comp_eq_id (p := p) hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ
+  refine ⟨e, e', ?_⟩
+  rw [jetOperator_firstOrderJetCoeff_frame_eq hΦ hΦp hΦB hΦ'B hΨΦ hAC hΨL, he, he']
 
 include hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ hAC in
 /-- **Fredholmness of `∂s + A ∂t + C` does not depend on the frame.** For a frame `Φ` with inverse

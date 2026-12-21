@@ -59,11 +59,12 @@ theorem FourierMultiplierBound.randomized_inv_fourier_shiftCorrelation_haarStep_
   have hd {ξ : ℝ} (hξ : ξ ∈ Icc (1 / 2 : ℝ) 1) :=
     differentiableAt_inv_fourier_shiftCorrelation_haarStep hξ
   have hb := h.randomized_affine_cutoff_le_of_deriv_le (ν := ν)
-    hp (by norm_num : (1 / 2 : ℝ) ≤ 1)
+    hp (by norm_num : (1 / 2 : ℝ) ≤ 1) countable_empty
     (fun ξ hξ ↦ (hd hξ).continuousAt.continuousWithinAt)
-    (fun ξ hξ ↦ hd (mem_Icc_of_Ioo hξ))
+    (fun ξ hξ ↦ hd (mem_Icc_of_Ioo hξ.1))
     (M := M) (K := K) (norm_inv_fourier_shiftCorrelation_haarStep_le (by norm_num))
-    (fun ξ hξ ↦ norm_deriv_inv_fourier_shiftCorrelation_haarStep_le hξ) c d hc g hg hgp
+    (ae_restrict_of_forall_mem measurableSet_Icc
+      (fun ξ hξ ↦ norm_deriv_inv_fourier_shiftCorrelation_haarStep_le hξ)) c d hc g hg hgp
   refine hb.trans (mul_le_mul' ?_ le_rfl)
   have hnum : Real.pi ^ 2 / 4 + (1 - 1 / 2) * (2 * Real.pi) ≤ 9 := by
     nlinarith [Real.pi_pos, Real.pi_lt_d2]

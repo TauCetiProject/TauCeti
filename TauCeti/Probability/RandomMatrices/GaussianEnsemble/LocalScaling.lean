@@ -10,6 +10,7 @@ public import TauCeti.Probability.Determinantal.Count
 public import TauCeti.Probability.Determinantal.ExponentialMoment
 public import TauCeti.Probability.Determinantal.Map
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
+import TauCeti.Probability.Determinantal.GeneratingFunction
 
 /-!
 # Rescaled GUE eigenvalues

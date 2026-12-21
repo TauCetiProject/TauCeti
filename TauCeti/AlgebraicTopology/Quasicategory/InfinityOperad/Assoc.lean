@@ -78,14 +78,8 @@ lemma isCoCartesian_edgeMk_of_isInert {a b : Assoc.{u}} (φ : a ⟶ b) (hφ : φ
 /-- Every edge of `N(Assoc^⊗)` over an inert map of finite pointed sets is coCartesian. -/
 lemma isCoCartesian_of_inert {x y : (nerve Assoc.{u}) _⦋0⦌} (e : SSet.Edge x y)
     (he : FinPointed.inert (e.map (nerveMap toFinPointed.{u})).edge.hom) :
-    e.IsCoCartesian (nerveMap toFinPointed.{u}) := by
-  -- The image of `e` in `N(Fin_*)` is the edge of the base of the morphism of `e`.
-  rw [nerve.edge_map_nerveMap, toFinPointed_map, FinPointed.inert_iff] at he
-  obtain ⟨a, rfl⟩ := nerveEquiv.symm.surjective x
-  obtain ⟨b, rfl⟩ := nerveEquiv.symm.surjective y
-  obtain ⟨φ, rfl⟩ := nerve.edgeMk_surjective e
-  rw [nerve.homEquiv_edgeMk] at he
-  exact isCoCartesian_edgeMk_of_isInert φ he
+    e.IsCoCartesian (nerveMap toFinPointed.{u}) :=
+  nerve.isCoCartesian_of_inert toFinPointed isStronglyCocartesian_of_isInert e he
 
 end Assoc
 

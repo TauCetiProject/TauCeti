@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Minpoly.Field
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
 # Factors of the minimal polynomial and divisibility
@@ -21,6 +23,10 @@ Let `f` be a monic polynomial over a ring `R` with a root `x` in a nontrivial al
 it divides over `F` every polynomial over `R` vanishing at `x`. As `f` is monic, the divisibility
 descends to `R`.
 
+Over an integrally closed domain `R`, a monic irreducible polynomial is the minimal polynomial
+of any of its roots in a faithful `R`-algebra. The resultant detects common roots without
+requiring an embedding of the algebra into an algebra over a field.
+
 ## Main results
 
 * `minpoly.not_isUnit_aeval_of_dvd`: a factor `P` of positive degree of the minimal polynomial of
@@ -29,6 +35,9 @@ descends to `R`.
   unit, then `h(x) ≠ 0`.
 * `Polynomial.Monic.dvd_of_aeval_eq_zero`: a monic polynomial over `R`, irreducible over a field
   containing `R`, divides every polynomial over `R` vanishing at one of its roots.
+* `Polynomial.Monic.eq_minpoly_of_irreducible_of_aeval_eq_zero` identifies a monic irreducible
+  polynomial over an integrally closed domain with the minimal polynomial of a root in a
+  faithful algebra.
 -/
 
 public section
@@ -77,5 +86,26 @@ theorem dvd_of_aeval_eq_zero {R F A : Type*} [CommRing R] [Field F] [Algebra R F
   rw [← map_dvd_map (algebraMap R F) (FaithfulSMul.algebraMap_injective R F) hf,
     minpoly.eq_of_irreducible_of_monic (x := x) hirr (by rw [aeval_map_algebraMap, hfx]) (hf.map _)]
   exact minpoly.dvd F x (by rw [aeval_map_algebraMap, hp])
+
+/-- Over an integrally closed domain, a monic irreducible polynomial with a root in a
+faithful algebra is the root's minimal polynomial. The algebra may have zero divisors
+and need not be commutative. -/
+theorem eq_minpoly_of_irreducible_of_aeval_eq_zero {R B : Type*} [CommRing R] [IsDomain R]
+    [IsIntegrallyClosed R] [Ring B] [Algebra R B] [FaithfulSMul R B] {f : R[X]}
+    (hf : f.Monic) (hirr : Irreducible f) {x : B} (hx : aeval x f = 0) :
+    f = minpoly R x := by
+  refine minpoly.unique' R x hf hx ?_
+  intro q hq
+  by_cases hn : q = 0
+  · exact Or.inl hn
+  refine Or.inr fun hroot => hq.not_ge (degree_le_of_dvd ?_ hn)
+  -- Evaluating the Bézout identity at x kills the resultant even in a ring with zero
+  -- divisors. Faithfulness then gives its vanishing in R.
+  apply (hf.resultant_eq_zero_iff_dvd hirr).mp
+  obtain ⟨p, r, _, _, h⟩ := exists_mul_add_mul_eq_C_resultant f q le_rfl le_rfl
+    (Or.inl (hf.natDegree_pos_of_not_isUnit hirr.not_isUnit).ne')
+  apply_fun aeval x at h
+  apply FaithfulSMul.algebraMap_injective R B
+  simpa only [map_add, map_mul, hx, hroot, zero_mul, zero_add, aeval_C, map_zero] using h.symm
 
 end Polynomial.Monic

@@ -37,12 +37,10 @@ Two ingredients drive the proof, and neither needs the Poincaré-Birkhoff-Witt t
   `(LieAlgebra.ad R L x ^ p ^ i)` cannot grow forever.  The first repetition is a monic linearized
   relation.  Over a field this Noetherian hypothesis is finite-dimensionality of `L`, which is the
   form the theory is used in.
-* The Frobenius commutator identity `TauCeti.LieAlgebra.ad_pow_expChar_pow` turns that relation
-  into a statement about the inner derivation of `U(L)` attached to `ι x`: a linearized
-  polynomial in an inner derivation is again a derivation, because each `p`-th power of a
-  derivation is one in characteristic `p`, and here that derivation is inner, attached to the
-  corresponding polynomial in `ι x`.  A derivation vanishing on the canonical Lie generators
-  vanishes, so the polynomial is central.
+* For a linearized polynomial `P`, the bracket of `P(ι x)` with a generator `ι y` is
+  `ι (P(ad x) y)`. This follows from the Frobenius commutator identity
+  `TauCeti.LieAlgebra.ad_pow_expChar_pow` and the compatibility of `ι` with iterated
+  adjoint actions (`LieHom.map_ad_pow`). Thus `P(ad x) = 0` implies centrality of `P(ι x)`.
 
 ⚠ Centrality is *not* natural for an arbitrary Lie homomorphism `f : L →ₗ⁅R⁆ L'`.  For the
 abelian `L = R x` one may take the polynomial `ι x` itself, since `LieAlgebra.ad R L x = 0`; its
@@ -113,27 +111,11 @@ theorem mem_center_of_ad_pPolynomial_eq_zero (p : ℕ) [ExpChar R p] {e : ℕ} {
     expChar_of_injective_algebraMap (Bialgebra.algebraMap_injective (R := R) U) p
   rw [mem_center_iff_forall_lie_ι R L]
   intro y
-  -- Bracketing with the polynomial in `ι x` is the polynomial in the inner derivation of `ι x`.
-  have hlin : LieAlgebra.ad R U (_root_.UniversalEnvelopingAlgebra.ι R x ^ p ^ e +
-        ∑ i : Fin e, a i • _root_.UniversalEnvelopingAlgebra.ι R x ^ p ^ (i : ℕ)) =
-      LieAlgebra.ad R U (_root_.UniversalEnvelopingAlgebra.ι R x) ^ p ^ e +
-        ∑ i : Fin e,
-          a i • LieAlgebra.ad R U (_root_.UniversalEnvelopingAlgebra.ι R x) ^ p ^ (i : ℕ) := by
-    rw [map_add, map_sum]
-    simp only [map_smul, LieAlgebra.ad_pow_expChar_pow]
-  -- On the Lie generators it is the image of the polynomial in `LieAlgebra.ad R L x`.
-  have happ : LieAlgebra.ad R U (_root_.UniversalEnvelopingAlgebra.ι R x ^ p ^ e +
-          ∑ i : Fin e, a i • _root_.UniversalEnvelopingAlgebra.ι R x ^ p ^ (i : ℕ))
-        (_root_.UniversalEnvelopingAlgebra.ι R y) =
-      _root_.UniversalEnvelopingAlgebra.ι R ((LieAlgebra.ad R L x ^ p ^ e +
-        ∑ i : Fin e, a i • LieAlgebra.ad R L x ^ p ^ (i : ℕ)) y) := by
-    rw [hlin]
-    simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply, map_add,
-      map_sum, map_smul, LieHom.map_ad_pow]
-  have hzero : _root_.UniversalEnvelopingAlgebra.ι R ((LieAlgebra.ad R L x ^ p ^ e +
-      ∑ i : Fin e, a i • LieAlgebra.ad R L x ^ p ^ (i : ℕ)) y) = 0 := by
-    rw [h, LinearMap.zero_apply, map_zero]
-  exact happ.trans hzero
+  -- Apply the relation to `y` and transport it along `ι` to compute the bracket with `ι y`.
+  rw [← LieAlgebra.ad_apply R U]
+  simpa only [map_add, map_sum, map_smul, LieAlgebra.ad_pow_expChar_pow, LinearMap.add_apply,
+    LinearMap.sum_apply, LinearMap.smul_apply, LieHom.map_ad_pow, LinearMap.zero_apply, map_zero]
+    using congrArg (_root_.UniversalEnvelopingAlgebra.ι R) (LinearMap.congr_fun h y)
 
 variable (R L)
 

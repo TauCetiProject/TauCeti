@@ -317,7 +317,7 @@ theorem exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg [SigmaC
   have := principalBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
   -- The orbit space is Hausdorff and σ-compact, so the bundle of orbits has a connection form.
   have : SigmaCompactSpace (MulAction.orbitRel.Quotient G M) :=
-    isSigmaCompact_univ_iff.1 (Quotient.mk_surjective.range_eq ▸
+    isSigmaCompact_univ_iff.1 ((Quotient.mk_surjective (s := MulAction.orbitRel G M)).range_eq ▸
       isSigmaCompact_range continuous_quotient_mk')
   obtain ⟨A, hA⟩ := PrincipalBundle.exists_isConnectionForm (B := MulAction.orbitRel.Quotient G M)
     (G := G) (IB := 𝓘(ℝ, QuotientModelSpace E E')) (IG := I) (P := orbitRelFiber G M)

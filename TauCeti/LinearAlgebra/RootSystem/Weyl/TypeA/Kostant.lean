@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Kostant
 public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TypeA.Presentation
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Kostant's representatives in type `A`

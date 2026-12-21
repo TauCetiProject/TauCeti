@@ -16,8 +16,15 @@ the original ideal module. The comparison respects their inclusions into the str
 
 The section ring isomorphism identifies the ideal sections over an open in the source with the
 ideal sections over its image. This extends the affine-open formula
-`Scheme.IdealSheafData.ideal_comap_of_isOpenImmersion` to arbitrary opens. The section formulas
-are adapted from [jizhi-de-jichi's formalization](https://github.com/TauCetiProject/TauCeti/pull/46534).
+`Scheme.IdealSheafData.ideal_comap_of_isOpenImmersion` to arbitrary opens.
+
+So the inverse image of an ideal sheaf along an open immersion `f` determines the ideal sheaf on the
+image of `f`: two ideal sheaves with the same inverse image along `f` have the same sections over
+every open inside the image of `f` (`Scheme.IdealSheafData.sections_eq_of_comap_eq`), and the same
+inverse image along every morphism whose image lies in that of `f`
+(`Scheme.IdealSheafData.comap_eq_comap_of_range_subset`).
+
+The section formulas are adapted from [jizhi-de-jichi's formalization](https://github.com/TauCetiProject/TauCeti/pull/46534).
 -/
 
 public section
@@ -100,5 +107,32 @@ theorem sections_comap_of_isOpenImmersion {X Y : Scheme.{u}} (I : Y.IdealSheafDa
   rw [← Iso.commRingCatIsoToRingEquiv_toRingHom, Ideal.map_comap_of_equiv]
   ext t
   exact I.mem_sections_comap_iff f U t
+
+section ComapEq
+
+variable {X Y : Scheme.{u}} {I J : Y.IdealSheafData} {f : X ⟶ Y} [IsOpenImmersion f]
+
+/-- Ideal sheaves with the same pullback along an open immersion `f` have the same sections over
+the opens inside the image of `f`. -/
+theorem sections_eq_of_comap_eq (h : I.comap f = J.comap f) {W : Y.Opens}
+    (hW : W ≤ f.opensRange) : I.sections W = J.sections W := by
+  obtain ⟨W, rfl⟩ : ∃ W' : X.Opens, W = f ''ᵁ W' :=
+    ⟨f ⁻¹ᵁ W, by rw [Scheme.Hom.image_preimage_eq_opensRange_inf, inf_eq_right.2 hW]⟩
+  ext s
+  rw [← appIso_hom_mem_sections_comap_iff, h, appIso_hom_mem_sections_comap_iff]
+
+/-- Ideal sheaves with the same pullback along an open immersion `f` have the same ideals over the
+affine opens inside the image of `f`. -/
+theorem ideal_eq_of_comap_eq (h : I.comap f = J.comap f) {W : Y.affineOpens}
+    (hW : W.val ≤ f.opensRange) : I.ideal W = J.ideal W := by
+  rw [← sections_eq_ideal, ← sections_eq_ideal, sections_eq_of_comap_eq h hW]
+
+/-- Ideal sheaves with the same pullback along an open immersion `f` have the same pullback along
+every morphism whose image lies in that of `f`. -/
+theorem comap_eq_comap_of_range_subset {T : Scheme.{u}} (h : I.comap f = J.comap f) (g : T ⟶ Y)
+    (hg : Set.range g ⊆ Set.range f) : I.comap g = J.comap g := by
+  rw [← IsOpenImmersion.lift_fac f g hg, comap_comp, comap_comp, h]
+
+end ComapEq
 
 end AlgebraicGeometry.Scheme.IdealSheafData

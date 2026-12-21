@@ -59,6 +59,8 @@ Multiplication by `U` is the stabilization operator whose eventual bijectivity o
 
 ## Main results
 
+* `TauCeti.ComponentRing.gen_mul_single` and `TauCeti.ComponentRing.single_mul_gen`: multiplying a
+  basis element by a generator `r_a` prepends or appends the generator `[a]`.
 * `TauCeti.ComponentRing.gen_mul_gen` and `TauCeti.ComponentRing.gen_mul_gen_of_eq_conj`: the
   Hurwitz relations `r_a r_b = r_(a b a⁻¹) r_a` and `r_b r_(b⁻¹ a b) = r_a r_b`.
 * `TauCeti.ComponentRing.isHurwitzFamily_gen`: for a conjugacy class, the generators form a
@@ -118,6 +120,18 @@ def gen (a : c) : ComponentRing k c :=
 /-- The generator `r_a` is the basis element of the generator `[a]` of the braid-orbit monoid. -/
 theorem gen_def (a : c) : gen k a = single (PresentedMonoid.of (HurwitzRel c) a) 1 :=
   (rfl)
+
+/-- Left multiplication by a generator `r_a` on a basis element prepends the generator `[a]`. -/
+@[simp]
+theorem gen_mul_single (a : c) (x : BraidOrbitMonoid c) (r : k) :
+    gen k a * single x r = single (PresentedMonoid.of (HurwitzRel c) a * x) r := by
+  rw [gen_def, single_mul_single, one_mul]
+
+/-- Right multiplication by a generator `r_a` on a basis element appends the generator `[a]`. -/
+@[simp]
+theorem single_mul_gen (x : BraidOrbitMonoid c) (r : k) (a : c) :
+    single x r * gen k a = single (x * PresentedMonoid.of (HurwitzRel c) a) r := by
+  rw [gen_def, single_mul_single, mul_one]
 
 /-- The Hurwitz relation `r_a r_b = r_(a b a⁻¹) r_a` of the component ring. -/
 theorem gen_mul_gen (a b a' : c) (h : (a' : G) = a * b * (a : G)⁻¹) :

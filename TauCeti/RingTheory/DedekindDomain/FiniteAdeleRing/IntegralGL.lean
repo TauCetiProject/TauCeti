@@ -113,6 +113,14 @@ theorem integralGL_apply (g : GL ι (integralAdeles R K)) (i j : ι) :
       (g : Matrix ι ι (integralAdeles R K)) i j :=
   (rfl)
 
+/-- The image of an integral matrix is the matrix with the same entries, read in `𝔸_f`. Not a
+`simp` lemma: `integralGL_apply` already computes the entries. -/
+theorem coe_integralGL (g : GL ι (integralAdeles R K)) :
+    (integralGL K ι g : Matrix ι ι 𝔸ᶠ[R, K]) =
+      (g : Matrix ι ι (integralAdeles R K)).map (integralAdeles R K).val.toRingHom := by
+  ext i j
+  simp
+
 /-- The entries of the inverse of the image of an integral matrix. -/
 @[simp]
 theorem integralGL_inv_apply (g : GL ι (integralAdeles R K)) (i j : ι) :

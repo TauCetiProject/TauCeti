@@ -65,6 +65,9 @@ As for `F⁻`, these are counts of domains; that `F⁻` is a chain map is not fo
   gives the hat triangle map.
 * `TauCeti.HeegaardTripleRegionSystem.completedMinusTriangleMap_mem_completedMonomialGradedPiece`:
   it is homogeneous.
+* `TauCeti.HeegaardTripleRegionSystem.`
+  `sub_two_mul_eq_add_of_coeff_sum_mul_minusTriangleCoefficient_ne_zero`: against a homogeneous
+  polynomial chain `Θ`, the coefficients of `c ↦ F⁻(c, Θ)` are homogeneous.
 * `TauCeti.HeegaardTripleRegionSystem.completedMonomialComponent_add_completedMinusTriangleMap`:
   against a homogeneous polynomial chain, it commutes with homogeneous components.
 
@@ -240,6 +243,33 @@ private theorem completedMinusTriangleMap_coe_apply_eq_finsum
   rw [Polynomial.coe_mul]
   ring
 
+/-- **The coefficients of `c ↦ F⁻(c, Θ)` are homogeneous.** If every counted triangle domain has
+grading shift `s` and `Θ` is a polynomial chain of `CF⁻(β, γ)` of degree `b`, a term `U ^ j` of the
+coefficient `∑ y, Θ y * F⁻(x, y)_w` of `w` in `F⁻(x, Θ)` satisfies
+`gr(w) - 2 j = gr(x) + (b + s)`. -/
+theorem sub_two_mul_eq_add_of_coeff_sum_mul_minusTriangleCoefficient_ne_zero
+    (hΔ : ∀ x y w, ∀ E ∈ T.minusTriangleDomains χ x y w,
+      T.gradingShift χ grAB grBC grAC x y w E = s)
+    {b : ℚ} {Θ : T.betaGamma.Generator →₀ (ZMod 2)[X]}
+    (hΘ : Θ ∈ monomialGradedPiece (ZMod 2) (fun y k => grBC y - 2 * k) b)
+    {x : T.alphaBeta.Generator} {w : T.alphaGamma.Generator} {j : ℕ}
+    (hj : (∑ y, Θ y * T.minusTriangleCoefficient χ x y w).coeff j ≠ 0) :
+    grAC w - 2 * j = grAB x + (b + s) := by
+  rw [mem_monomialGradedPiece_iff] at hΘ
+  -- A term `U ^ j` of the coefficient comes from a term `U ^ i` of `Θ y` and a term `U ^ l` of the
+  -- coefficient of the minus triangle map from `x ⊗ y` to `w`, with `j = i + l`.
+  rw [Polynomial.finsetSum_coeff] at hj
+  obtain ⟨y, -, hy⟩ := Finset.exists_ne_zero_of_sum_ne_zero hj
+  rw [Polynomial.coeff_mul] at hy
+  obtain ⟨⟨i, l⟩, hil, h⟩ := Finset.exists_ne_zero_of_sum_ne_zero hy
+  rw [Finset.mem_antidiagonal] at hil
+  have hΘi := hΘ y i (left_ne_zero_of_mul h)
+  have hl := sub_two_mul_eq_add_add_of_coeff_minusTriangleCoefficient_ne_zero hΔ
+    (right_ne_zero_of_mul h)
+  rw [← hil]
+  push_cast at hΘi ⊢
+  linarith
+
 /-- **Against a homogeneous chain, the completed triangle map commutes with components.** If
 every counted triangle domain has grading shift `s` and `Θ` is a polynomial chain of `CF⁻(β, γ)` of
 degree `b`, the degree-`(q + (b + s))` component of the image of `(c, Θ)` is the image of the
@@ -256,23 +286,12 @@ theorem completedMonomialComponent_add_completedMinusTriangleMap
       T.completedMinusTriangleMap χ
         (completedMonomialComponent (ZMod 2) (fun x k => grAB x - 2 * k) q c)
         fun y => (Θ y : (ZMod 2)⟦X⟧) := by
-  rw [mem_monomialGradedPiece_iff] at hΘ
   refine completedMonomialComponent_add_apply_eq_apply_completedMonomialComponent
     (fun c => T.completedMinusTriangleMap χ c fun y => (Θ y : (ZMod 2)⟦X⟧))
     (fun x w => ∑ y, Θ y * T.minusTriangleCoefficient χ x y w) (fun _ => Set.toFinite _)
     (completedMinusTriangleMap_coe_apply_eq_finsum Θ) (fun x w k j hj => ?_) q c
-  -- A term `U ^ j` of the coefficient comes from a term `U ^ i` of `Θ y` and a term `U ^ l` of the
-  -- coefficient of the minus triangle map from `x ⊗ y` to `w`, with `j = i + l`.
-  rw [Polynomial.finsetSum_coeff] at hj
-  obtain ⟨y, -, hy⟩ := Finset.exists_ne_zero_of_sum_ne_zero hj
-  rw [Polynomial.coeff_mul] at hy
-  obtain ⟨⟨i, l⟩, hil, h⟩ := Finset.exists_ne_zero_of_sum_ne_zero hy
-  rw [Finset.mem_antidiagonal] at hil
-  have hΘi := hΘ y i (left_ne_zero_of_mul h)
-  have hl := sub_two_mul_eq_add_add_of_coeff_minusTriangleCoefficient_ne_zero hΔ
-    (right_ne_zero_of_mul h)
-  rw [← hil]
-  push_cast at hΘi ⊢
+  have h := sub_two_mul_eq_add_of_coeff_sum_mul_minusTriangleCoefficient_ne_zero hΔ hΘ hj
+  push_cast
   linarith
 
 end HeegaardTripleRegionSystem

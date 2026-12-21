@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.GluedSolution
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
-import TauCeti.Analysis.Normed.Operator.ApproximateInverse
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
 
 /-!
 # Pairs of pants converging to a broken pair of pants are glued solutions
@@ -64,17 +63,30 @@ as for the local surjectivity it rests on. The pair of pants is the case of data
 `R`; data with a continuation neck at the height `2R` of the end are another
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation.Pregluing.Surjectivity`).
 
+Of the pre-glued pairs of pants `w_R` the argument uses only that they are of class `C²` on `S`
+and satisfy the uniform inputs of the Newton iteration. It is therefore the statement for any such
+family of approximate solutions on an open set with finite complement on which `C²` maps with `Lᵖ`
+orthonormal jets lie in `W^{1,p}_0`
+(`TauCeti.SymplecticForm.exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub`,
+in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family`), applied on `S` to `w_R`.
+The maps pre-glued at the recentred output end of the input-exchange family are another such family
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Surjectivity`), and so are the
+capped surfaces pre-glued at their input end, on `ℂ ∖ {1}`
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.InputEnd.Surjectivity`).
+
 This argument adapts the surjectivity of the gluing construction for Floer cylinders
 (`TauCeti.SymplecticForm.`
 `exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue`) to the end of a pair of
 pants.
 
 The convergence of the jets of `w_k - w_{R_k}` in `Lᵖ(S, ρ ds dt)` is assumed here. Deriving it
-from the convergence of the `w_k` to the broken configuration in `C¹` with exponential bounds along
-the neck and the ends, the a priori estimate behind the gluing theorem, is not treated here; for
-Floer cylinders it is `TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue`. Nor is
-the identification of the kernel of `D_{w_R}` with the gluing parameter. The target is a symplectic
-vector space.
+from the convergence of the `w_k` to the broken configuration in `C¹` and of their actions at the
+ends, the a priori estimate behind the gluing theorem, is
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Limit`, which combines it with this file;
+for Floer cylinders it is `TauCeti.SymplecticForm.`
+`eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_tendsto_hamiltonianAction`. The
+identification of the kernel of `D_{w_R}` with the gluing parameter is not treated here. The target
+is a symplectic vector space.
 
 ## Main results
 
@@ -107,56 +119,6 @@ open Floer Real
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {H : Puncture → ℝ → V → ℝ} {q : Puncture} {J : ℝ × ℝ → V → AlmostComplexStructure V}
   {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ} {Ks Kt : ℝ × ℝ → V → ℝ}
-
-/-- The linearized operators along the pre-glued pairs of pants are bounded uniformly in the gluing
-parameter, for Floer data `(J, K_s^R, K_t^R)` whose Hamiltonians may depend on it: their
-coefficient fields are bounded by the bounds on `J`, on the derivatives `J'` and `G'_R`, and on
-`ρ^(-1/2) ∂t w_R`. -/
-private theorem exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueEnd_apply_le
-    (ω : SymplecticForm V) {He : ℝ → V → ℝ} {Ks Kt : ℝ → ℝ × ℝ → V → ℝ} {x : ℝ → V}
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (He t) (x t)) t)
-    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {C κ : ℝ} (hκ : 0 < κ)
-    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(u ∘ positiveEndChart q) (s, t) - x t‖ ≤ C * exp (-(κ * s)))
-    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (He t) (x t))‖ ≤ C * exp (-(κ * s)))
-    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
-    {B : ℝ} (huB : ∀ z ∈ thricePuncturedSphereReal,
-      ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
-    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B)
-    (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → ℝ × ℝ → V → V →L[ℝ] V}
-    (hJc : ContinuousOn (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (thricePuncturedSphereReal ×ˢ univ))
-    (hJ'c : ContinuousOn (uncurry J') (thricePuncturedSphereReal ×ˢ univ))
-    (hG'c : ∀ R, ContinuousOn (uncurry (G' R)) (thricePuncturedSphereReal ×ˢ univ))
-    {CJ : ℝ} {K L : ℝ≥0}
-    (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
-    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
-    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
-    (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
-    (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L)
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
-    (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y) :
-    ∃ b : ℝ, 0 ≤ b ∧ ∀ᶠ R in atTop, ∀ y : W1p V thricePuncturedSphereReal cylindricalWeight p,
-      ‖ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R)
-        (preglueEnd q x u v R) y‖ ≤ b * ‖y‖ := by
-  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le
-    hx hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux
-    hdux hvx
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  have hS := ae_areaMeasure_mem (ρ := cylindricalWeight)
-    isOpen_thricePuncturedSphereReal.measurableSet
-  refine ⟨1 + max CJ 0 + (K * max B' 0 + L), by positivity, ?_⟩
-  filter_upwards [hB', eventually_ge_atTop 1] with R hBR hR1 y
-  exact ω.norm_floerConformalW1pOperator_apply_le isWeight_cylindricalWeight hJc hJ'c (hG'c R)
-    (aestronglyMeasurable_preglueEnd hxc hxp hu.continuousOn hv.continuous hvp hR1)
-    (fun z y ↦ (hJC z y).trans (le_max_left _ _)) hJ hJ'K (hG R) (hG'K R) (hKs R) (hKt R)
-    (hS.mono fun z hz ↦ (hBR z hz).trans (le_max_left _ _)) y
 
 /-- **Floer pairs of pants converging to a broken pair of pants are glued solutions, from the
 pre-gluing error.** Let `2 < p < ∞`, and let `(J, K_s^R, K_t^R)` be Floer data on `S` whose
@@ -282,51 +244,15 @@ exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglu
                 (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks (R k)) (Kt (R k))
                 (preglueEnd q x u v (R k)) ξ) →
             η = ξ := by
-  -- The radius `r` and the right inverses of the gluing theorem.
-  obtain ⟨r, hr, hev⟩ :=
-    exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_add_sub_apply_eq_of_error
-      ω hx hxp (hu.of_le one_le_two) (hv.of_le one_le_two) hvp hκ hux hdux hvx huB hvB hp hpt hJc
-      hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hF hQ
-  -- The operators `D_{w_R}` are bounded uniformly in `R`.
-  obtain ⟨b, hb0, hb⟩ := exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueEnd_apply_le
-    ω hx hxp (hu.of_le one_le_two) (hv.of_le one_le_two) hvp hκ hux hdux hvx huB hvB p hJc hJ'c
-    hG'c hJC hJ hJ'K hG hG'K hKs hKt
-  have hmax : ∀ᶠ k in l, max 1 (R k) = R k :=
-    (hR.eventually (eventually_ge_atTop 1)).mono fun k hk ↦ max_eq_right hk
-  refine ⟨r, hr, fun ε hε ↦ ?_⟩
-  set c := 1 + max C₁ 0 * b with hc
-  have hc1 : 1 ≤ c := by rw [hc]; nlinarith [le_max_right C₁ 0]
-  set δ := min r (ε / c)
-  have hδ : 0 < δ := lt_min hr (div_pos hε (by linarith))
-  -- The classes `ξ_k ∈ W^{1,p}_0(S)` of the jets of `w_k - w_{R_k}` eventually have `‖ξ_k‖ ≤ δ`.
-  have hsmall := eventually_exists_ae_eq_orthonormalJet_and_norm_le
-    (f := fun k ↦ w k - preglueEnd q x u v (max 1 (R k)))
-    (fun k ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt
-      ((hw k).sub (contDiffOn_preglueEnd hx₂ hxp hu hv hvp (le_max_left _ _))))
-    ((hwj.and hmax).mono fun k ⟨h, hk⟩ ↦ by simpa only [hk] using h)
-    (hwlim.congr' (hmax.mono fun k hk ↦ by simp only [hk])) hδ
-  filter_upwards [hsmall, hmax, hR.eventually hev, hR.eventually hb] with k ⟨ξk, hkae, hk⟩ hkm
-    ⟨Q, hQR, hQn, hinj, _⟩ hbk
-  simp only [hkm] at hkae
-  -- `w_k` is the solution `w_{R_k} + ξ_k` in the orthonormal frame.
-  have hwd (f : ℝ × ℝ → V) (hf : ContDiffOn ℝ 2 f thricePuncturedSphereReal) :
-      ∀ z ∈ thricePuncturedSphereReal, DifferentiableAt ℝ f z := fun z hz ↦
-    (hf.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)).differentiableAt two_ne_zero
-  have hξF := ae_floerConformal_add_of_floerOperator_eq_zero hasBoundedGeometry_cylindricalWeight
-    hp hpt (hwd _ (contDiffOn_preglueEnd hx₂ hxp hu hv hvp (hkm ▸ le_max_left _ _)))
-    (hwd _ (hw k)) (hwF k) hkae
-  refine ⟨Q, hQR, hQn, ξk, hkae, ?_, ?_, hξF, fun η hη hηF hηk ↦ ?_⟩
-  · exact hk.trans ((min_le_right _ _).trans (div_le_self hε.le hc1))
-  · -- The kernel component is at most `(1 + ‖Q‖ b) ‖ξ_k‖ ≤ c δ ≤ ε`.
-    calc _ ≤ c * ‖ξk‖ :=
-          norm_sub_apply_le_of_opNorm_le_of_norm_le Q (hQn.trans (le_max_left _ _)) (hbk _)
-      _ ≤ c * δ := mul_le_mul_of_nonneg_left hk (by linarith)
-      _ ≤ c * (ε / c) := mul_le_mul_of_nonneg_left (min_le_right _ _) (by linarith)
-      _ = ε := mul_div_cancel₀ ε (by linarith)
-  · -- Two solutions in the ball of radius `r` with equal kernel components agree.
-    have hle := hinj η ξk hη (hk.trans (min_le_left _ _)) hηF hξF
-    rw [hηk, sub_self, norm_zero, mul_zero] at hle
-    exact sub_eq_zero.1 (norm_le_zero_iff.1 hle)
+  -- This is the statement for families of approximate solutions, applied to `w_R`.
+  obtain ⟨CF, hCF⟩ := hF
+  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx hxp
+    (hu.differentiableOn two_ne_zero) (hv.differentiable two_ne_zero) hvp hκ.le huB hvB hux hdux hvx
+  exact ω.exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub
+    hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt
+    (fun _ ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt) hκ
+    ((eventually_ge_atTop 1).mono fun _ hR1 ↦ contDiffOn_preglueEnd hx₂ hxp hu hv hvp hR1) hB' hCF
+    hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR hw hwF hwj hwlim
 
 /-- **Floer pairs of pants converging to a broken pair of pants are glued solutions.** Let
 `2 < p < ∞`. Under the hypotheses of `TauCeti.SymplecticForm.`

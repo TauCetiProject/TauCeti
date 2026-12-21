@@ -60,6 +60,10 @@ elements as `B` (`Set.ncard_preimage_eq_two_mul_ncard`).
 
 ## Main results
 
+* `TauCeti.sum_oddSingle_smul`: the sum of `oddSingle σ x r y • F y` over `y` is
+  `r • F x - r • F (σ x)`.
+* `TauCeti.indicator_oddSingle_eq_zero_of_notMem_of_notMem`: the function `oddSingle σ x m`
+  vanishes on a set containing neither `x` nor `σ x`.
 * `TauCeti.oddSupportedRep_apply_oddSingle`: the group permutes the functions `oddSingle σ x m`.
 * `TauCeti.forall_oddSupportedRep_apply_eq_iff_exists_oddSingle`: the functions in
   `TauCeti.oddSupported R M σ S` fixed by translations that fix a point `x₀` and swap every
@@ -138,6 +142,11 @@ theorem oddSingle_apply (x : X) (m : M) (y : X) :
     oddSingle σ x m y = (Pi.single x m : X → M) y - (Pi.single (σ x) m : X → M) y :=
   (rfl)
 
+/-- The function `oddSingle σ x m` vanishes at every point other than `x` and `σ x`. -/
+theorem oddSingle_apply_of_ne_of_ne {x y : X} (hx : y ≠ x) (hσx : y ≠ σ x) (m : M) :
+    oddSingle σ x m y = 0 := by
+  rw [oddSingle_apply, Pi.single_eq_of_ne hx, Pi.single_eq_of_ne hσx, sub_zero]
+
 /-- For an involution `σ`, the function `oddSingle σ (σ x) m` is the negative of
 `oddSingle σ x m`. -/
 theorem oddSingle_map (hσ : Involutive σ) (x : X) (m : M) :
@@ -150,9 +159,29 @@ theorem oddSingle_mem_oddSupported (hσ : Involutive σ) {x : X} (hx : x ∈ S) 
     (m : M) : oddSingle σ x m ∈ oddSupported R M σ S := by
   refine mem_oddSupported_iff.mpr ⟨fun y ↦ ?_, fun y hy ↦ ?_⟩
   · simp only [oddSingle_apply, Pi.single_apply, hσ.eq_iff, hσ x, neg_sub]
-  · have h₁ : y ≠ x := fun h ↦ hy (h ▸ hx)
-    have h₂ : y ≠ σ x := fun h ↦ hy (h ▸ hσx)
-    simp [oddSingle_apply, Pi.single_eq_of_ne h₁, Pi.single_eq_of_ne h₂]
+  · exact oddSingle_apply_of_ne_of_ne (ne_of_mem_of_not_mem hx hy).symm
+      (ne_of_mem_of_not_mem hσx hy).symm m
+
+/-- At a point `x` that `σ` does not fix, the function `oddSingle σ x m` has the value `m`. -/
+@[simp]
+theorem oddSingle_apply_self {x : X} (hx : σ x ≠ x) (m : M) : oddSingle σ x m x = m := by
+  simp [oddSingle_apply, Pi.single_eq_of_ne hx.symm]
+
+/-- The function `oddSingle σ x m` vanishes on every set that contains neither `x` nor `σ x`:
+its restriction to such a set, extended by zero, is zero. -/
+theorem indicator_oddSingle_eq_zero_of_notMem_of_notMem {x : X} (hx : x ∉ S) (hσx : σ x ∉ S)
+    (m : M) : S.indicator (oddSingle σ x m) = 0 :=
+  Set.indicator_eq_zero.mpr <| Set.disjoint_left.mpr fun _ hy hyS ↦ hy <|
+    oddSingle_apply_of_ne_of_ne (ne_of_mem_of_not_mem hyS hx) (ne_of_mem_of_not_mem hyS hσx) m
+
+/-- The sum over `y` of `oddSingle σ x r y • F y` is `r • F x - r • F (σ x)`. When `σ x ≠ x`
+the function `oddSingle σ x r` has the value `r` at `x` and the value `-r` at `σ x`; when
+`σ x = x` the function vanishes, and so do both sides. -/
+@[simp]
+theorem sum_oddSingle_smul {A N : Type*} [Ring A] [AddCommGroup N] [Module A N] [Fintype X]
+    (σ : X → X) (x : X) (r : A) (F : X → N) :
+    ∑ y, oddSingle σ x r y • F y = r • F x - r • F (σ x) := by
+  simp [oddSingle_apply, sub_smul, Finset.sum_sub_distrib, Pi.single_apply, ite_smul]
 
 end Single
 
@@ -222,7 +251,7 @@ theorem forall_oddSupportedRep_apply_eq_iff_exists_oddSingle [DecidableEq X]
       · simp [oddSingle_apply, Pi.single_eq_of_ne h.symm]
     · obtain rfl | hσx₀ := eq_or_ne x (σ x₀)
       · simp [oddSingle_apply, Pi.single_eq_of_ne hx₀, apply_map_of_mem_oddSupported f.property]
-      · rw [oddSingle_apply, Pi.single_eq_of_ne hx₀, Pi.single_eq_of_ne hσx₀, sub_zero]
+      · rw [oddSingle_apply_of_ne_of_ne hx₀ hσx₀]
         by_cases hx : x ∈ S
         · obtain ⟨γ, hγ, hγx⟩ := hswap x hx hx₀ hσx₀
           exact apply_eq_zero_of_oddSupportedRep_apply_eq hσ hS h2 (hf γ hγ) hγx

@@ -1,0 +1,124 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.MetricSpace.CodedTree
+public import TauCeti.Topology.MetricSpace.RealTree.FourPoint
+
+/-!
+# Trees coded by continuous functions are real trees
+
+The tree `T_g` coded by a continuous function `g` on `I = [0, 1]` (`TauCeti.CodedTree g`) is a
+compact real tree. Distances in `T_g` are `d_g(s, t) = g s + g t - 2 m_g(s, t)`, with `m_g(s, t)`
+the minimum of `g` between `s` and `t`, and the minima of `g` between four times satisfy the
+four-point inequality (`TauCeti.min_codingMin_add_codingMin_le`), so `T_g` satisfies the four-point
+condition. It is a geodesic space (`TauCeti.CodedTree.instIsGeodesicSpace`), and a nonempty
+geodesic space with the four-point condition is a real tree
+(`TauCeti.isRealTree_iff_fourPointCondition`). This holds for every continuous `g`; no sign or
+boundary condition is needed.
+
+When `g` is smallest at `0`, as for an excursion (`g ≥ 0` and `g 0 = 0`), the genealogy of the tree
+rooted at `p_g(0)` is read from `g`: `p_g(s)` is an ancestor of `p_g(t)` exactly when `g` does not
+go below `g s` between `s` and `t`, and the most recent common ancestor of `p_g(s)` and `p_g(t)` is
+`p_g(r)` for any time `r` between `s` and `t` at which `g` attains its minimum there.
+
+## Main statements
+
+* `TauCeti.CodedTree.fourPointCondition`: `T_g` satisfies the four-point condition.
+* `TauCeti.isRealTree_codedTree`: `T_g` is a real tree, for every continuous `g`.
+* `TauCeti.CodedTree.isAncestor_proj_iff`: when `g` is smallest at `0`, `p_g(s)` is an ancestor of
+  `p_g(t)` exactly when `m_g(s, t) = g s`.
+* `TauCeti.CodedTree.treeSegment_inter_treeSegment`: when `g` is smallest at `0`,
+  `[[ρ, p_g(s)]] ∩ [[ρ, p_g(t)]] = [[ρ, p_g(r)]]` for every time `r` between `s` and `t` with
+  `g r = m_g(s, t)`; so `p_g(r)` is the most recent common ancestor of `p_g(s)` and `p_g(t)`.
+
+## References
+
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
+  module `BGW.ContinuumTrees.CodingRealTree`, theorems `Coding.isRealTree`, `Coding.fourPoint`
+  and `Coding.hasMidpoints`: an earlier formalization that coded trees are real trees for every
+  continuous `g`, by the same split into a four-point inequality and midpoints. Here the
+  four-point inequality is reduced to sorted times, midpoints are first or last crossings of `g`
+  rather than points found from a running interval minimum, and the conclusion goes through the
+  geodesic four-point characterization of real trees.
+* J.-F. Le Gall, *Random trees and applications*, Probability Surveys 2 (2005), 245–311,
+  Theorem 2.2, p. 272, and its proof, pp. 274–275.
+* J.-F. Le Gall and G. Miermont, *Scaling limits of random trees and planar maps*, Clay
+  Mathematics Proceedings 15 (2012), arXiv:1101.4856v2, Theorem 3.1, p. 17, and Remark 3.4, p. 19,
+  for the route through the four-point condition.
+-/
+
+public section
+
+open Set unitInterval
+
+namespace TauCeti
+
+namespace CodedTree
+
+/-- **The four-point condition for coded trees.** For every continuous `g`, the tree `T_g`
+satisfies the four-point condition. -/
+theorem fourPointCondition (g : C(I, ℝ)) : FourPointCondition (CodedTree g) where
+  dist_add_dist_le_max x y z w := by
+    obtain ⟨s, rfl⟩ := surjective_proj g x
+    obtain ⟨t, rfl⟩ := surjective_proj g y
+    obtain ⟨u, rfl⟩ := surjective_proj g z
+    obtain ⟨v, rfl⟩ := surjective_proj g w
+    simp only [dist_proj, codingDist_def]
+    rcases min_le_iff.1 (min_codingMin_add_codingMin_le g s t u v) with h | h
+    · exact le_max_of_le_left (by linarith)
+    · exact le_max_of_le_right (by linarith)
+
+end CodedTree
+
+/-- **Coded trees are real trees** (Le Gall, Theorem 2.2; Le Gall and Miermont, Theorem 3.1).
+For every continuous `g` on `[0, 1]`, the tree `T_g` coded by `g` is a real tree. -/
+theorem isRealTree_codedTree (g : C(I, ℝ)) : IsRealTree (CodedTree g) :=
+  (CodedTree.fourPointCondition g).isRealTree
+
+namespace CodedTree
+
+/-- **The ancestral order of a coded tree.** When `g` is smallest at `0`, `p_g(s)` is an ancestor
+of `p_g(t)` in `T_g` rooted at `p_g(0)` exactly when `m_g(s, t) = g s`, that is, when `g` does not
+go below `g s` between `s` and `t`. -/
+theorem isAncestor_proj_iff {g : C(I, ℝ)} (h : ∀ u, g 0 ≤ g u) (s t : I) :
+    RealTree.IsAncestor (root g) (proj g s) (proj g t) ↔ codingMin g s t = g s := by
+  rw [RealTree.isAncestor_iff, mem_treeSegment, dist_root_proj h, dist_root_proj h, dist_proj,
+    codingDist_def]
+  constructor <;> intro <;> linarith
+
+/-- If `r` is a time between `s` and `t` at which `g` attains its minimum there, and `g` does not go
+below `g u` between `u` and `r`, then `g` does not go below `g u` between `u` and `s`. -/
+private theorem codingMin_eq_of_codingMin_eq {g : C(I, ℝ)} {s t r u : I} (hr : r ∈ uIcc s t)
+    (hgr : g r = codingMin g s t) (hur : codingMin g u r = g u) : codingMin g u s = g u := by
+  have hrs : codingMin g r s = g r := le_antisymm (codingMin_le g left_mem_uIcc)
+    (hgr ▸ codingMin_le_codingMin g (uIcc_subset_uIcc hr left_mem_uIcc))
+  have hmin := min_codingMin_le_codingMin g u r s
+  rw [hur, hrs, min_eq_left (hur ▸ codingMin_le g right_mem_uIcc)] at hmin
+  exact le_antisymm (codingMin_le g left_mem_uIcc) hmin
+
+/-- **Most recent common ancestors in a coded tree.** When `g` is smallest at `0`, and `r` is a time
+between `s` and `t` at which `g` attains its minimum there, the segments from the root `ρ = p_g(0)`
+satisfy `[[ρ, p_g(s)]] ∩ [[ρ, p_g(t)]] = [[ρ, p_g(r)]]`: `p_g(r)` is the most recent common
+ancestor of `p_g(s)` and `p_g(t)`. -/
+theorem treeSegment_inter_treeSegment {g : C(I, ℝ)} (h : ∀ u, g 0 ≤ g u) {s t r : I}
+    (hr : r ∈ uIcc s t) (hgr : g r = codingMin g s t) :
+    treeSegment (root g) (proj g s) ∩ treeSegment (root g) (proj g t) =
+      treeSegment (root g) (proj g r) := by
+  ext x
+  obtain ⟨u, rfl⟩ := surjective_proj g x
+  simp only [mem_inter_iff, ← RealTree.isAncestor_iff, isAncestor_proj_iff h]
+  refine ⟨fun ⟨hs, ht⟩ ↦ ?_, fun hu ↦ ⟨codingMin_eq_of_codingMin_eq hr hgr hu,
+    codingMin_eq_of_codingMin_eq (uIcc_comm s t ▸ hr) (codingMin_comm g s t ▸ hgr) hu⟩⟩
+  -- `r` lies between `u` and `s` or between `u` and `t`, where `g` does not go below `g u`
+  refine le_antisymm (codingMin_le g left_mem_uIcc) ?_
+  rcases uIcc_subset_uIcc_union_uIcc hr with hr' | hr'
+  · exact hs ▸ codingMin_le_codingMin g (uIcc_subset_uIcc left_mem_uIcc (uIcc_comm s u ▸ hr'))
+  · exact ht ▸ codingMin_le_codingMin g (uIcc_subset_uIcc left_mem_uIcc hr')
+
+end CodedTree
+
+end TauCeti

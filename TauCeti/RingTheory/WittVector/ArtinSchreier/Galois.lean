@@ -170,13 +170,13 @@ def aswPadicCharacter : 𝕎 p F →+ Additive ((Ω ≃ₐ[F] Ω) →* Multiplic
   map_zero' := by
     rw [ofMul_eq_zero]
     refine MonoidHom.ext fun σ ↦ ?_
-    rw [MonoidHom.one_apply, ← toAdd_eq_zero, toAdd_aswPeriodHom_apply]
+    rw [one_apply, ← toAdd_eq_zero, toAdd_aswPeriodHom_apply]
     apply padicConstants_injective (p := p) (k := Ω)
     rw [map_zero, padicConstants_aswPeriod (y := 0) (by simp), map_zero, sub_zero]
   map_add' a b := by
     rw [← ofMul_mul, Additive.ofMul.apply_eq_iff_eq]
     refine MonoidHom.ext fun σ ↦ ?_
-    rw [MonoidHom.mul_apply, ← Multiplicative.toAdd.apply_eq_iff_eq, toAdd_mul,
+    rw [mul_apply, ← Multiplicative.toAdd.apply_eq_iff_eq, toAdd_mul,
       toAdd_aswPeriodHom_apply, toAdd_aswPeriodHom_apply, toAdd_aswPeriodHom_apply]
     apply padicConstants_injective (p := p) (k := Ω)
     have ha := artinSchreierWitt_aswSolution Ω a
@@ -220,7 +220,7 @@ theorem aswPadicCharacter_eq_zero_iff {a : 𝕎 p F} {y : 𝕎 p Ω}
     aswPadicCharacter Ω a = 0 ↔ ∀ σ : Ω ≃ₐ[F] Ω, _root_.WittVector.map (σ : Ω →+* Ω) y = y := by
   rw [← toMul_eq_one, MonoidHom.ext_iff]
   refine forall_congr' fun σ ↦ ?_
-  rw [MonoidHom.one_apply, ← toAdd_eq_zero, toAdd_aswPadicCharacter_eq_iff hy, map_zero,
+  rw [one_apply, ← toAdd_eq_zero, toAdd_aswPadicCharacter_eq_iff hy, map_zero,
     eq_comm, sub_eq_zero]
 
 /-- The solution pairing vanishes on `℘ W(F)`. -/
@@ -290,7 +290,7 @@ def character (n : ℕ) :
       refine MonoidHom.ext fun σ ↦ ?_
       have h := truncate_padicConstants_aswPadicCharacter_of_mem_ker (Ω := Ω) hc σ
       rw [truncate_padicConstants_eq_iff, map_zero] at h
-      rw [MonoidHom.one_apply, ← toAdd_eq_zero, toAdd_toZModPow_aswPadicCharacter_apply, h])
+      rw [one_apply, ← toAdd_eq_zero, toAdd_toZModPow_aswPadicCharacter_apply, h])
 
 /-- The character of the class of `a` is the reduction modulo `p ^ n` of the `p`-adic character
 of `a`. -/

@@ -42,6 +42,8 @@ This file gives the basic API of `Eₙ(R)`:
 
 ## Main results
 
+* `Matrix.SpecialLinearGroup.diag2nUnit_mem_elementary`: the diagonal matrix with `u` at `i`,
+  `u⁻¹` at `j` and `1` elsewhere belongs to `Eₙ(R)`.
 * `Matrix.SpecialLinearGroup.elementary_le_iff`: the universal property of `Eₙ(R)`.
 * `Matrix.SpecialLinearGroup.mem_elementary_iff_exists_list`: the elements of `Eₙ(R)` are the
   products of transvections.
@@ -105,6 +107,16 @@ theorem transvection_mem_elementary {i j : n} (hij : i ≠ j) (c : R) :
 theorem _root_.Matrix.TransvectionStruct.toSpecialLinearGroup_mem_elementary
     (t : TransvectionStruct n R) : t.toSpecialLinearGroup ∈ elementary n R :=
   Subgroup.subset_closure ⟨t, rfl⟩
+
+/-- The determinant-one diagonal matrix with `u` at `i`, `u⁻¹` at `j` and `1` elsewhere
+lies in the elementary subgroup. -/
+@[simp]
+theorem diag2nUnit_mem_elementary {i j : n} (hij : i ≠ j) (u : Rˣ) :
+    diag2nUnit hij u ∈ elementary n R := by
+  rw [diag2nUnit_decompose]
+  repeat' first
+    | apply (elementary n R).mul_mem
+    | exact transvection_mem_elementary _ _
 
 /-- **Universal property of the elementary subgroup**: a subgroup of `SLₙ(R)` contains `Eₙ(R)`
 exactly when it contains every transvection. -/

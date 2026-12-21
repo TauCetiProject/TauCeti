@@ -95,6 +95,11 @@ theorem pairing_comm (A : PosDefForm n) (x y : Fin n → ℝ) : A.pairing x y = 
   have h : A.valᵀ = A.val := by simpa using A.prop.isHermitian.eq
   rw [pairing_apply, pairing_apply, dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose, h]
 
+/-- The pairing `xᵀAy` is the dot product of `Ax` with `y`. -/
+theorem pairing_eq_mulVec_dotProduct (A : PosDefForm n) (x y : Fin n → ℝ) :
+    A.pairing x y = (A.val *ᵥ x) ⬝ᵥ y := by
+  rw [pairing_comm, pairing_apply, dotProduct_comm]
+
 /-- **Polarization.** `(x + y)ᵀA(x + y) = xᵀAx + yᵀAy + 2 xᵀAy`. -/
 theorem eval_add (A : PosDefForm n) (x y : Fin n → ℝ) :
     A.eval (x + y) = A.eval x + A.eval y + 2 * A.pairing x y := by

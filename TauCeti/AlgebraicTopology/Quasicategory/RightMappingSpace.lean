@@ -118,6 +118,8 @@ map into `Hom^R_X(x, y)` lands in `Hom^R_X(x, y)_e` as soon as its vertices do.
   morphisms.
 * `SSet.rightMappingSpace.sliceFiberIso_inv_comp_map`: under `sliceFiberIso`, the map induced by
   `f` on right mapping spaces is the pushforward of cones along `f`.
+* `SSet.rightMappingSpace.nonempty_homotopy_of_toSliceModel`: two families of vertices of
+  `Hom^R_X(x, y)` homotopic in `SSet.sliceModel X y` over the constant map at `x` are homotopic.
 
 ## References
 
@@ -902,6 +904,69 @@ theorem sliceFiberIso_inv_comp_map {Y : SSet.{u}} (f : X ⟶ Y) :
     map_app_coe, join.map_id, Category.id_comp, Category.assoc, yonedaEquiv_symm_comp]
 
 end sliceFiber
+
+/-! ### Vertices and homotopies through the slice model -/
+
+section sliceModel
+
+open MonoidalCategory CartesianMonoidalCategory
+
+variable {K : SSet.{u}}
+
+/-- Two families of vertices of `Hom^R_X(x, y)` that are homotopic in `X_{/y}` by a homotopy
+lying over the constant map at `x` are homotopic in `Hom^R_X(x, y)`. -/
+lemma nonempty_homotopy_of_toSliceModel {a b : K ⟶ (X.rightMappingSpace x y : SSet.{u})}
+    (H : Homotopy (a ≫ toSliceModel x y) (b ≫ toSliceModel x y))
+    (hH : H.h ≫ sliceModelπ X y = const x) : Nonempty (Homotopy a b) := by
+  have h₀ : ι₀ ≫ H.h = a ≫ toSliceModel x y := H.h₀
+  have h₁ : ι₁ ≫ H.h = b ≫ toSliceModel x y := H.h₁
+  let L := fiber.lift H.h (sliceModelπ X y) x hH ≫ (sliceModelFiberIso x y).hom
+  have hL : L ≫ toSliceModel x y = H.h := by
+    rw [Category.assoc, sliceModelFiberIso_hom_toSliceModel, fiber.lift_ι]
+  refine ⟨Homotopy.mk' L ?_ ?_⟩
+  · rw [← cancel_mono (toSliceModel x y), Category.assoc, hL, h₀]
+  · rw [← cancel_mono (toSliceModel x y), Category.assoc, hL, h₁]
+
+/-- Every vertex of `X_{/y}` over `x` is the image of a vertex of `Hom^R_X(x, y)`. -/
+lemma exists_toSliceModel_app_eq (w : (sliceModel X y : SSet.{u}) _⦋0⦌)
+    (hw : (sliceModelπ X y).app _ w = x) :
+    ∃ s : (X.rightMappingSpace x y : SSet.{u}) _⦋0⦌, (toSliceModel x y).app _ s = w :=
+  ⟨(sliceModelFiberIso x y).hom.app _ (fiber.basePoint _ hw), by
+    rw [← NatTrans.comp_app_apply, sliceModelFiberIso_hom_toSliceModel, fiber.ι_app_basePoint]⟩
+
+/-- The image in `X_{/y}` of a vertex of `Hom^R_X(x, y)` lies over `x`. -/
+lemma sliceModelπ_app_toSliceModel_app (s : (X.rightMappingSpace x y : SSet.{u}) _⦋0⦌) :
+    (sliceModelπ X y).app _ ((toSliceModel x y).app _ s) = x := by
+  rw [← NatTrans.comp_app_apply, toSliceModel_sliceModelπ]
+  simp
+
+variable (y) in
+/-- The vertex of `Hom^R_X(y, y)` given by the identity edge is the cone vertex of `X_{/y}`. -/
+lemma toSliceModel_app_obj₀Equiv_symm_id :
+    (toSliceModel y y).app _ (obj₀Equiv.symm (Edge.id y)) = sliceModelVertex y := by
+  refine Subtype.ext ((toSliceModel_app_val _).trans ?_)
+  rw [obj₀Equiv_symm_apply_coe, Edge.id_edge, sliceModelVertex_val, SimplicialObject.σ,
+    SimplexCategory.eq_const_to_zero (SimplexCategory.σ 0)]
+  -- `joinVertex.obj ⦋0⦌` is `⦋1⦌` by definition.
+  rfl
+
+/-- The whiskered inclusion of `Hom^R_X(x, y) × Δ[1]` into `X_{/y} × Δ[1]`, followed by the
+whiskered projection to `X × Δ[1]`, is the constant family of the identity of `Δ[1]` at `x`. -/
+@[reassoc]
+lemma toSliceModel_whiskerRight_sliceModelπ_whiskerRight :
+    toSliceModel x y ▷ Δ[1] ≫ sliceModelπ X y ▷ Δ[1] =
+      snd _ Δ[1] ≫ lift (const x) (𝟙 Δ[1]) := by
+  apply CartesianMonoidalCategory.hom_ext <;> simp
+
+variable (x y) in
+/-- The map induced on right mapping spaces is the restriction of the map of slice models. -/
+@[reassoc (attr := simp)]
+lemma map_toSliceModel {Y : SSet.{u}} (f : X ⟶ Y) :
+    map x y f ≫ toSliceModel _ _ = toSliceModel x y ≫ sliceModelMap y f := by
+  rw [← cancel_mono (sliceModel Y (f.app _ y)).ι, Category.assoc, Category.assoc, sliceModelMap_ι,
+    toSliceModel, toSliceModel, Subcomplex.homOfLE_ι, Subcomplex.homOfLE_ι_assoc, map_ι]
+
+end sliceModel
 
 /-! ### Universe lifts -/
 

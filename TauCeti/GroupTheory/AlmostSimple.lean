@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.GroupTheory.Subgroup.Simple
 public import TauCeti.GroupTheory.NormalSubgroup.Socle
+public import TauCeti.GroupTheory.Solvable.Radical
 import TauCeti.GroupTheory.Automorphism.Outer.Basic
 import TauCeti.GroupTheory.DerivedCentralQuotient
 import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -27,7 +28,8 @@ A normal subgroup that is a simple group with trivial centralizer is the socle
 simple normal subgroup of an almost simple group is its socle, and a group is almost simple exactly
 when its socle is a nonabelian simple group with trivial centralizer
 (`TauCeti.isAlmostSimple_iff_socle`). An almost simple group has trivial centre
-(`TauCeti.IsAlmostSimple.center_eq_bot`) and is nontrivial
+(`TauCeti.IsAlmostSimple.center_eq_bot`), trivial solvable radical
+(`TauCeti.IsAlmostSimple.solvableRadical_eq_bot`), and is nontrivial
 (`TauCeti.IsAlmostSimple.nontrivial`), and a nonabelian simple group is almost simple
 (`IsSimpleGroup.isAlmostSimple_of_not_isMulCommutative`).
 
@@ -56,6 +58,8 @@ normalizer is almost simple with socle `T` (`TauCeti.isAlmostSimple_of_le_normal
 * `TauCeti.IsAlmostSimple.socle_le_of_normal`: every nontrivial normal subgroup of an almost
   simple group contains its socle.
 * `TauCeti.IsAlmostSimple.isMinimalNormal_iff`: the socle is the only minimal normal subgroup.
+* `TauCeti.IsAlmostSimple.solvableRadical_eq_bot`: an almost simple group has trivial solvable
+  radical.
 * `TauCeti.isAlmostSimple_of_le_normalizer`, `TauCeti.socle_eq_subgroupOf_of_le_normalizer`: a
   subgroup between a nonabelian simple subgroup with trivial centralizer and its normalizer is
   almost simple, with socle that simple subgroup.
@@ -200,6 +204,18 @@ theorem isMinimalNormal_iff (h : IsAlmostSimple G) {M : Subgroup G} :
     M.IsMinimalNormal ↔ M = socle G :=
   ⟨h.isMinimalNormal_socle.eq_of_centralizer_le (h.centralizer_socle_eq_bot ▸ bot_le),
     fun hM ↦ hM ▸ h.isMinimalNormal_socle⟩
+
+/-- **An almost simple group has trivial solvable radical.** -/
+theorem solvableRadical_eq_bot (h : IsAlmostSimple G) : solvableRadical G = ⊥ := by
+  -- A nontrivial normal solvable subgroup would contain the socle, which is simple and not
+  -- commutative, hence not solvable.
+  refine le_bot_iff.1 (solvableRadical_le_iff.2 fun N hN _ ↦ le_bot_iff.2 ?_)
+  by_contra hne
+  have hle := h.socle_le_of_normal hN hne
+  have : Group.IsSolvable (socle G) :=
+    Group.isSolvable_of_isSolvable_injective (inclusion_injective hle)
+  have := h.isSimpleGroup_socle
+  exact h.not_isMulCommutative_socle (.of_comm (IsSimpleGroup.comm_iff_isSolvable.2 inferInstance))
 
 /-- **Conjugation embeds an almost simple group in the automorphism group of its socle.** -/
 theorem conjNormal_injective (h : IsAlmostSimple G) :

@@ -229,6 +229,26 @@ abbrev directSumObj : GradedModuleCat.{max w v} 𝒜 where
     rw [InternalGrading.directSum_piece, InternalGrading.mem_directSumPiece_iff] at hx ⊢
     exact fun j ↦ SetLike.GradedSMul.smul_mem (B := (M j).grading.piece) ha (hx j)⟩
 
+/-- A componentwise natural splitting into shifted summands transports across a natural
+isomorphism of graded-module-valued functors. -/
+theorem _root_.CategoryTheory.Iso.exists_iso_directSumObj
+    {C : Type*} [Category* C] {J : Type w}
+    {F G : C ⥤ GradedModuleCat.{max w v} 𝒜}
+    {T : J → C ⥤ GradedModuleCat.{max w v} 𝒜} {d : J → ℤ} (h : F ≅ G)
+    (hsplit : ∃ E : ∀ N, G.obj N ≅ directSumObj (fun a ↦ ((T a).obj N).shiftObj (d a)),
+      ∀ N N' (u : N ⟶ N') x a,
+        (E N').hom.hom ((G.map u).hom x) a = ((T a).map u).hom ((E N).hom.hom x a)) :
+    ∃ E : ∀ N, F.obj N ≅ directSumObj (fun a ↦ ((T a).obj N).shiftObj (d a)),
+      ∀ N N' (u : N ⟶ N') x a,
+        (E N').hom.hom ((F.map u).hom x) a = ((T a).map u).hom ((E N).hom.hom x a) := by
+  obtain ⟨E, hE⟩ := hsplit
+  refine ⟨fun N ↦ h.app N ≪≫ E N, fun N N' u x a ↦ ?_⟩
+  have hn := congrArg (fun f ↦ f.hom x) (h.hom.naturality u)
+  simp only [hom_comp, LinearMap.comp_apply] at hn
+  simp only [Iso.trans_hom, Iso.app_hom, hom_comp, LinearMap.comp_apply]
+  rw [hn]
+  exact hE N N' u ((h.hom.app N).hom x) a
+
 end DirectSum
 
 section Product

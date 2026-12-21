@@ -314,7 +314,7 @@ private theorem isOpen_irreducibleComponents_of_affine_unique_minimalPrime {X : 
     @noetherianSpace_of_isAffine X _
       (IsLocallyNoetherian.component_noetherian ⟨⊤, isAffineOpen_top X⟩)
   apply isOpen_irreducibleComponents_of_pairwise_disjoint
-    (NoetherianSpace.finite_irreducibleComponents (α := X.carrier))
+    (NoetherianSpace.finite_irreducibleComponents (X := X.carrier))
   exact disjoint_irreducibleComponents_of_unique_minimalPrime hStalks
 
 /-- In a locally noetherian scheme whose stalks have unique minimal primes,

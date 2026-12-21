@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.AlmostComplex
+public import TauCeti.Geometry.Symplectic.Prod.Basic
+public import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 /-!
 # Almost complex structures on products of families
@@ -19,6 +21,13 @@ direct sum `TauCeti.AlmostComplexStructure.prod` of two structures. A coordinate
 complex-linear operators, such as the Cauchy–Riemann operators on the powers of a holomorphic line
 bundle, is seen to be complex linear.
 
+Splitting off the first coordinate of a family indexed by `Fin (n + 1)` (`Fin.consEquivL`)
+carries the product structure to the direct sum of the first structure and the product structure
+of the others (`TauCeti.AlmostComplexStructure.consEquivL_symm_pi_apply`), and reindexing the
+family along an equivalence (`ContinuousLinearEquiv.piCongrLeft`) carries it to the product
+structure of the reindexed family (`TauCeti.AlmostComplexStructure.piCongrLeft_symm_pi_apply`).
+These let statements about finite families be proved by induction from the binary case.
+
 ## Main definitions
 
 * `TauCeti.AlmostComplexStructure.pi`: the coordinatewise almost complex structure on a product.
@@ -27,6 +36,9 @@ bundle, is seen to be complex linear.
 
 * `TauCeti.AlmostComplexStructure.isComplexLinearMap_piMap`: coordinatewise maps of
   complex-linear maps are complex linear.
+* `TauCeti.AlmostComplexStructure.consEquivL_symm_pi_apply`,
+  `TauCeti.AlmostComplexStructure.piCongrLeft_symm_pi_apply`: splitting off the first coordinate
+  and reindexing intertwine the product structures.
 -/
 
 public section
@@ -72,6 +84,28 @@ lemma isComplexLinearMap_piMap {J : ∀ i, AlmostComplexStructure (V i)}
   intro v
   funext i
   exact (isComplexLinearMap_iff_apply _ _ _).1 (hF i) (v i)
+
+/-- **Splitting off the first coordinate intertwines the structures.** `Fin.consEquivL` carries
+the product structure `pi J` on a family indexed by `Fin (n + 1)` to the direct sum of `J 0` and
+the product structure of the remaining `J i.succ`. -/
+lemma consEquivL_symm_pi_apply {n : ℕ} {V : Fin (n + 1) → Type*} [∀ i, AddCommGroup (V i)]
+    [∀ i, Module ℝ (V i)] [∀ i, TopologicalSpace (V i)] (J : ∀ i, AlmostComplexStructure (V i))
+    (x : ∀ i, V i) :
+    (Fin.consEquivL ℝ V).symm (pi J x) =
+      (J 0).prod (pi fun i : Fin n ↦ J i.succ) ((Fin.consEquivL ℝ V).symm x) := by
+  ext i
+  · simp
+  · simp [Fin.tail]
+
+/-- **Reindexing intertwines the structures.** Reindexing a family along `e : ι' ≃ ι`
+(`ContinuousLinearEquiv.piCongrLeft`) carries the product structure `pi J` to the product
+structure of the reindexed family `J (e i')`. -/
+lemma piCongrLeft_symm_pi_apply {ι' : Type*} [∀ i, TopologicalSpace (V i)] (e : ι' ≃ ι)
+    (J : ∀ i, AlmostComplexStructure (V i)) (x : ∀ i, V i) :
+    (ContinuousLinearEquiv.piCongrLeft ℝ V e).symm (pi J x) =
+      pi (fun i' ↦ J (e i')) ((ContinuousLinearEquiv.piCongrLeft ℝ V e).symm x) := by
+  ext i'
+  simp
 
 end AlmostComplexStructure
 

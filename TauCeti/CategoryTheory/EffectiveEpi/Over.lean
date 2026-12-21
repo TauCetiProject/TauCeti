@@ -7,22 +7,35 @@ module
 
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.EffectiveEpi.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
 
 /-!
 # Effective epimorphisms in a slice category
 
 An effective epimorphism remains effective when regarded as a morphism over a fixed base.
 Descent on underlying objects respects the structure morphisms by epimorphism cancellation.
-No pullbacks are required. This lets descent on carriers be used for group schemes.
+The effective epimorphism instance requires no pullbacks. This lets descent on carriers be used
+for group schemes. When the underlying kernel pair exists, `comp_eq_of_kernelPair_comp_eq`
+deduces compatibility with descent in the slice from equality on that kernel pair.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 namespace CategoryTheory.Over
 
 variable {C : Type*} [Category* C] {S : C}
+
+/-- Coequalizing the underlying kernel pair implies compatibility with descent in the slice. -/
+theorem comp_eq_of_kernelPair_comp_eq {X Y W : Over S} (f : X ⟶ Y) (g : X ⟶ W)
+    [HasPullback f.left f.left]
+    (h : pullback.fst f.left f.left ≫ g.left = pullback.snd f.left f.left ≫ g.left)
+    {Z : Over S} (a b : Z ⟶ X) (hab : a ≫ f = b ≫ f) : a ≫ g = b ≫ g := by
+  let l := pullback.lift a.left b.left (congrArg (fun c ↦ c.left) hab)
+  apply OverMorphism.ext
+  simpa only [Over.comp_left, ← Category.assoc, pullback.lift_fst, pullback.lift_snd, l] using
+    congrArg (l ≫ ·) h
 
 /-- A morphism in a slice category is effective epi if its underlying morphism is. -/
 instance effectiveEpi_of_effectiveEpi_left {X Y : Over S} (f : X ⟶ Y)

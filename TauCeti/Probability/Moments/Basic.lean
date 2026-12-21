@@ -50,6 +50,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `TauCeti.mgf_id_conv`: the moment-generating function of a convolution of two s-finite measures
   on `ℝ` is the product of their moment-generating functions.  This is the transform side of
   `MeasureTheory.Measure.conv`, the companion of `MeasureTheory.charFun_conv`.
+* `TauCeti.ofReal_mgf_eq_lintegral`, `TauCeti.mgf_eq_toReal_lintegral`: the moment-generating
+  function as the extended integral `∫⁻ ω, ENNReal.ofReal (exp (t X ω)) ∂μ`.
 * `TauCeti.sum_integral_sq_eq_zero_iff`: the second moments of finitely many random variables with
   integrable squares sum to zero if and only if the variables all vanish almost surely.
 * `ProbabilityTheory.iIndepFun.mgf_sum_of_aemeasurable`: the moment-generating function of a finite
@@ -206,6 +208,19 @@ theorem mgf_id_conv {μ ν : Measure ℝ} [SFinite μ] [SFinite ν] :
   rw [Measure.conv, mgf_id_map (by fun_prop), mgf]
   simp only [mul_add, Real.exp_add]
   exact integral_prod_mul (L := ℝ) (fun x ↦ Real.exp (t * x)) fun y ↦ Real.exp (t * y)
+
+/-- **The moment-generating function as an extended integral.** When `exp (t X)` is integrable,
+`ENNReal.ofReal (mgf X μ t) = ∫⁻ ω, ENNReal.ofReal (exp (t X ω)) ∂μ`. -/
+theorem ofReal_mgf_eq_lintegral {t : ℝ} (h : Integrable (fun ω ↦ Real.exp (t * X ω)) μ) :
+    ENNReal.ofReal (mgf X μ t) = ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X ω)) ∂μ :=
+  ofReal_integral_eq_lintegral_ofReal h (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)
+
+/-- The moment-generating function of an almost everywhere measurable statistic is the extended
+integral `∫⁻ ω, ENNReal.ofReal (exp (t X ω)) ∂μ` converted to a real number. No integrability
+hypothesis is needed: both sides take the value `0` when the integral diverges. -/
+theorem mgf_eq_toReal_lintegral (hX : AEMeasurable X μ) (t : ℝ) :
+    mgf X μ t = (∫⁻ ω, ENNReal.ofReal (Real.exp (t * X ω)) ∂μ).toReal :=
+  integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ (Real.exp_pos _).le) (by fun_prop)
 
 /-- Random variables with integrable squares have vanishing total second moment if and only if they
 all vanish almost surely. -/

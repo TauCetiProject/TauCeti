@@ -92,6 +92,23 @@ def twistedLocalHomologyFunctor (k : ℕ) : (Set X)ᵒᵖ ⥤ ModuleCat.{max v w
   map_id S := L.twistedHomologyComplRestriction_refl S.unop k
   map_comp f g := (L.twistedHomologyComplRestriction_comp (leOfHom g.unop) (leOfHom f.unop) k).symm
 
+variable {L₁ L₂ : LocalCoefficientSystem.{u, v, max v w} R X} in
+/-- **Restriction commutes with changing the coefficients.** For a morphism `η : L₁ ⟶ L₂` of local
+coefficient systems and `S ⊆ T`, the restrictions `Hₖ(X, X ∖ T) ⟶ Hₖ(X, X ∖ S)` with coefficients in
+`L₁` and `L₂` commute with the maps induced by `η`. -/
+@[reassoc]
+lemma twistedHomologyComplRestriction_naturality_coefficient (η : L₁ ⟶ L₂) {S T : Set X}
+    (h : S ⊆ T) (k : ℕ) :
+    L₁.twistedHomologyComplRestriction h k ≫
+        (TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyCoefficientMap η k =
+      (TopPair.ofSubset (Tᶜ : Set X)).twistedHomologyCoefficientMap η k ≫
+        L₂.twistedHomologyComplRestriction h k := by
+  rw [twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter,
+    twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter]
+  exact
+    (TopTriple.ofSubset (compl_subset_compl.2 h)).twistedHomologyTotalToOuter_naturality_coefficient
+      L₁ η k
+
 /-- **Restriction commutes with excision.** For `S ⊆ T` and a subset `U` of `X`, restricting from
 `T` to `S` after the excision inclusion `(U, U ∖ T) ⟶ (X, X ∖ T)` is the excision inclusion
 `(U, U ∖ S) ⟶ (X, X ∖ S)` after restricting from `U ∩ T` to `U ∩ S` in `U`, with coefficients in
@@ -100,10 +117,8 @@ lemma twistedHomologyMap_excisionMap_comp_twistedHomologyComplRestriction (U : S
     {S T : Set X} (h : S ⊆ T) (k : ℕ) :
     TopPair.twistedHomologyMap (TopPair.excisionMap U Tᶜ) L k ≫
         L.twistedHomologyComplRestriction h k =
-      (TopTriple.ofSubset (X := TopCat.of U)
-          (preimage_mono (f := Subtype.val) (compl_subset_compl.2 h))).twistedHomologyTotalToOuter
-          ((pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj L)
-          k ≫
+      ((pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj
+          L).twistedHomologyComplRestriction (preimage_mono (f := Subtype.val) h) k ≫
         TopPair.twistedHomologyMap (TopPair.excisionMap U Sᶜ) L k := by
   have := TopTriple.twistedHomologyTotalToOuter_naturality_of_fst_eq
     (TopTriple.ofSubset (X := TopCat.of U)
@@ -116,7 +131,10 @@ lemma twistedHomologyMap_excisionMap_comp_twistedHomologyComplRestriction (U : S
   -- with the pairs of the excision maps only up to unfolding, so `erw` is needed.
   erw [TopPair.twistedHomologyCoefficientMap_id, TopPair.twistedHomologyCoefficientMap_id,
     Category.id_comp, Category.id_comp] at this
-  rw [twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter]
+  rw [twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter,
+    twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter]
+  -- The triple of the restriction in `U` and the triple of `this` differ only in how their
+  -- subspaces are written.
   exact this.symm
 
 variable {L} {L' : LocalCoefficientSystem.{u, v, max v w} R X}
@@ -143,11 +161,8 @@ lemma twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_
   have h₃ := TopPair.twistedHomologyMap_excisionMap_comp_twistedHomologyComplIsoOfRestrictIso_hom
     hU hT e k
   have h₄ := twistedHomologyMap_excisionMap_comp_twistedHomologyComplRestriction L' U h k
-  have hc := TopTriple.twistedHomologyTotalToOuter_naturality_coefficient
-    (TopTriple.ofSubset (X := TopCat.of U)
-      (preimage_mono (f := Subtype.val) (compl_subset_compl.2 h)))
-    ((pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj L)
-    e.hom k
+  have hc := twistedHomologyComplRestriction_naturality_coefficient (X := TopCat.of U) e.hom
+    (preimage_mono (f := Subtype.val) h) k
   -- After the excision inclusion of `(U, U ∖ T)`, which is invertible, both sides are the
   -- restriction in `U` followed by the change of coefficients along `e` and excision. The pairs in
   -- `U` agree with those of the excision maps only up to unfolding, which `rw` cannot see through,
@@ -203,5 +218,28 @@ lemma twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom {S T :
   rw [twistedHomologyComplRestriction_def, ← hf]
   exact (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) h₁).trans <|
     (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) h₃).trans (Category.id_comp _)
+
+
+/-- **Localization with constant coefficients is ordinary localization.** Under the identification
+of twisted homology with constant coefficients `N` and ordinary singular homology
+(`TauCeti.LocalCoefficientSystem.twistedHomologyConstantIso`, `TopPair.twistedHomologyConstantIso`),
+the map `Hₖ(X; N) ⟶ Hₖ(X, X ∖ S; N)` of the pair `(X, X ∖ S)` is the map of relative singular
+homology. -/
+lemma twistedHomologyπ_twistedHomologyConstantIso_inv_apply (S : Set X) (k : ℕ)
+    (μ : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{max v w} R) k).obj N).obj X) :
+    ((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyπ ((constantFunctor X).obj N) k).hom
+        ((twistedHomologyConstantIso X N k).inv.hom μ) =
+      ((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyConstantIso N k).inv.hom
+        (((TopPair.ofSubset (Sᶜ : Set X)).singularHomologyπ N k).hom μ) := by
+  have h := congrArg (fun φ ↦ φ.hom ((twistedHomologyConstantIso X N k).inv.hom μ))
+    ((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyπ_comp_twistedHomologyConstantIso_hom N k)
+  have hμ := congrArg (fun φ ↦ φ.hom μ) (twistedHomologyConstantIso X N k).inv_hom_id
+  -- The ambient space `(TopPair.ofSubset _).fst` is `X` only up to unfolding, so the equalities
+  -- are composed as terms.
+  exact (congrArg (fun φ ↦ φ.hom (((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyπ
+      ((constantFunctor X).obj N) k).hom ((twistedHomologyConstantIso X N k).inv.hom μ)))
+    ((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyConstantIso N k).hom_inv_id).symm.trans
+      (congrArg ((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyConstantIso N k).inv.hom
+        (h.trans (congrArg ((TopPair.ofSubset (Sᶜ : Set X)).singularHomologyπ N k).hom hμ)))
 
 end TauCeti.LocalCoefficientSystem

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.HyperbolicBasis
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Data.Matrix.ExtendByZero
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -39,6 +40,8 @@ and so `F.floorBasis ϱ b` carries the volume of its coordinates to `floorVolume
 * `TauCeti.floorVolume_zero`, `TauCeti.floorVolume_of_lt`, `TauCeti.ae_floorVolume`: the cases
   `l = 0` and `ϱ < l`, and that `floorVolume` is carried by `V_l`.
 * `TauCeti.HyperbolicBasis.measurePreserving_mulVec`: `F` preserves the volume.
+* `TauCeti.HermitianPlace.map_mulVec_floorVolume`: a matrix that maps `V_l` to itself preserves its
+  volume, if its block on `V_l` has determinant of modulus `1`.
 * `TauCeti.HyperbolicBasis.map_floorBasis_volume`: `F.floorBasis ϱ b` carries the volume to the
   volume of `V_b`.
 
@@ -54,6 +57,10 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `(1 : Matrix _ _ A).submatrix id f`, here `Function.extend f · 0`, and the
 field `modulus_det` of grh-lean's hyperbolic bases is replaced by hypotheses on
 `det T` phrased with `MeasureTheory.distribHaarChar`.
+
+`TauCeti.HermitianPlace.map_mulVec_floorVolume` follows the steps about the Haar measure of `V_l`
+in `grh/src/New/Spanning/Frames/Levels.lean`, declaration
+`New.Floors.PlaceData.measurePreserving_mulVec_orbitPoint`, stated here for matrices.
 -/
 
 public section
@@ -205,5 +212,37 @@ theorem map_floorBasis_volume (P : HermitianPlace A) (hb : b ≤ ϱ) (hu : T.det
     (h_block.comp (measurePreserving_pi_comp_equiv (fun _ ↦ volume) _))).map_eq
 
 end HyperbolicBasis
+
+namespace HermitianPlace
+
+variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  [LocallyCompactSpace A] [MeasureSpace A] [ContinuousStar A] [SecondCountableTopology A]
+  [BorelSpace A] (P : HermitianPlace A) {μ : Type*} [Fintype μ] [DecidableEq μ] {ϱ : ℕ}
+
+include P in
+/-- Let the matrix `M` map the span `V_l` of the basis vectors of floor at least `l` to itself. If
+the block of `M` on `V_l` has determinant a unit of modulus `1`, then `M` preserves the Haar measure
+of `V_l`. -/
+theorem map_mulVec_floorVolume {M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) A}
+    {l : ℕ} (hM : ∀ i j, ¬ l ≤ splitFloor i → l ≤ splitFloor j → M i j = 0) {u : Aˣ}
+    (hu : (M.toBlock (l ≤ splitFloor ·) (l ≤ splitFloor ·)).det = u)
+    (h_mod : distribHaarChar A u = 1) :
+    (floorVolume A ϱ μ l).map (M *ᵥ ·) = floorVolume A ϱ μ l := by
+  have := P.sigmaFinite_volume
+  set B := M.toBlock (l ≤ splitFloor ·) (l ≤ splitFloor ·)
+  set E : ({i : SplitIndex ϱ μ // l ≤ splitFloor i} → A) → SplitIndex ϱ μ → A :=
+    fun v ↦ extend Subtype.val v 0 with hE_def
+  have hB : Measurable (B *ᵥ ·) := (continuous_const.matrix_mulVec continuous_id).measurable
+  have hE : Measurable E := TauCeti.MeasureTheory.measurable_extend _ _
+  have hM_meas : Measurable (M *ᵥ ·) := (continuous_const.matrix_mulVec continuous_id).measurable
+  -- extension by zero intertwines `M` and its block
+  have h_comm : (M *ᵥ ·) ∘ E = E ∘ (B *ᵥ ·) :=
+    funext fun v ↦ mulVec_extend_val_zero_of_apply_eq_zero hM v
+  have h_vol : (volume : Measure ({i : SplitIndex ϱ μ // l ≤ splitFloor i} → A)).map (B *ᵥ ·) =
+      volume := by rw [P.map_mulVec_volume B u hu, h_mod, inv_one, one_smul]
+  rw [floorVolume_def, ← hE_def, Measure.map_map hM_meas hE, h_comm, ← Measure.map_map hE hB,
+    h_vol]
+
+end HermitianPlace
 
 end TauCeti

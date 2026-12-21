@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Computability.PartrecCode
 public import Mathlib.Computability.TuringDegree
+public import Mathlib.Data.Set.Countable
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Data.PFun.Basic
 
@@ -82,6 +83,8 @@ program uniformly in the oracle.
   and restricting partial decoding to a program's domain.
 * `TauCeti.Oracle.Single.Code.turingReducible_iff_exists_code`: the same for Turing
   reducibility.
+* `PFun.countable_setOf_turingReducible`: only countably many partial functions are Turing
+  reducible to a given oracle.
 
 ## References
 
@@ -697,6 +700,12 @@ computes `f` relative to the oracle `g`. -/
 theorem turingReducible_iff_exists_code {f g : ℕ →. ℕ} :
     TuringReducible f g ↔ ∃ c, eval g c = f := by
   rw [TuringReducible, RecursiveIn.iff_nat, exists_code]
+
+/-- Only countably many partial functions are Turing reducible to a given oracle: each is computed
+by a program relative to it. -/
+theorem _root_.PFun.countable_setOf_turingReducible (g : ℕ →. ℕ) :
+    {f | TuringReducible f g}.Countable :=
+  (Set.countable_range (eval g)).mono fun _ hf => turingReducible_iff_exists_code.1 hf
 
 /-- Restricting partial decoding `ℕ →. α` to the domain of an oracle program `c` on encoded
 inputs is recursive in the oracle. -/

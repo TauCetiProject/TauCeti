@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embeddings
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # The character lattice of the Serre torus of a CM field
@@ -309,10 +310,9 @@ variable {M : Type*} [AddCommGroup M] [Module ℤ M]
 `μ`, whose coefficient at `σ • ι₀` is `μ(σ⁻¹ m)` for a choice of such `σ`. -/
 private noncomputable def liftAux (ι₀ : L →ₐ[ℚ] AlgebraicClosure ℚ) (μ : Module.Dual ℤ M) :
     M →ₗ[ℤ] ℤ[L →ₐ[ℚ] AlgebraicClosure ℚ] :=
-  (coeffLinearEquiv ℤ).symm.toLinearMap ∘ₗ
-    (Finsupp.linearEquivFunOnFinite ℤ ℤ _).symm.toLinearMap ∘ₗ
-      LinearMap.pi fun φ ↦
-        μ ∘ₗ ρ (MulAction.exists_smul_eq (Field.absoluteGaloisGroup ℚ) ι₀ φ).choose⁻¹
+  (coeffFunLinearEquiv ℤ).symm.toLinearMap ∘ₗ
+    LinearMap.pi fun φ ↦
+      μ ∘ₗ ρ (MulAction.exists_smul_eq (Field.absoluteGaloisGroup ℚ) ι₀ φ).choose⁻¹
 
 omit [IsCMField L] in
 /-- The coefficient of `liftAux` at `φ`, in terms of the chosen element carrying `ι₀` to `φ`. -/

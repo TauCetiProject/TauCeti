@@ -69,6 +69,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   from `[0, 1]` does not change its image, in a linear ordered field.
 * `TauCeti.lineMap_div_mem_segment` and `TauCeti.lineMap_div_mem_uIcc` — for `0 ≤ x ≤ y`, the
   affine point `AffineMap.lineMap a b (x / y)` lies in `segment 𝕜 a b` and `uIcc a b`.
+* `Convex.image_homothety_subset` — a homothety of ratio in `[0, 1]` about a point in a
+  convex set maps the set into itself.
 * `TauCeti.segment_zero_left_eq_image`: `[0 -[𝕜] y]` is the image of `[0, 1]` under
   `t ↦ t • y`.
 * `TauCeti.mem_add_smul_segment_zero_iff`: for `s ≥ 0`, `x ∈ K + s • [0, v]` exactly when
@@ -213,6 +215,15 @@ namespace TauCeti
 
 open RealInnerProductSpace Set
 open scoped Convex
+
+/-- The homothetic copy `w + τ (G - w)`, `0 ≤ τ ≤ 1`, of a convex set `G` about a point `w ∈ G`
+lies in `G`. -/
+theorem _root_.Convex.image_homothety_subset {𝕜 E : Type*} [CommRing 𝕜] [PartialOrder 𝕜]
+    [IsOrderedAddMonoid 𝕜] [AddCommGroup E] [Module 𝕜 E] {G : Set E} (hG : Convex 𝕜 G) {w : E}
+    (hw : w ∈ G) {τ : 𝕜} (hτ0 : 0 ≤ τ) (hτ1 : τ ≤ 1) : AffineMap.homothety w τ '' G ⊆ G := by
+  rintro _ ⟨y, hy, rfl⟩
+  rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm]
+  exact hG.add_smul_sub_mem hw hy ⟨hτ0, hτ1⟩
 
 /-- For `0 ≤ x ≤ y`, the affine point `AffineMap.lineMap a b (x / y)` lies in `segment 𝕜 a b`. -/
 theorem lineMap_div_mem_segment {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]

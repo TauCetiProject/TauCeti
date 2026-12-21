@@ -46,7 +46,10 @@ punctured disc `0 < |w| < r⁻¹ / 2` outside the closed sup-norm disc of radius
 (`TauCeti.Complex.realChart_inv_notMem_closedBall`), so it carries the
 neighbourhoods of infinity to the punctured neighbourhoods of `0` and back
 (`TauCeti.Complex.tendsto_realChart_inv_cocompact`,
-`TauCeti.Complex.tendsto_realChart_inv_nhdsNE_zero`); away from `0` it is smooth
+`TauCeti.Complex.tendsto_realChart_inv_nhdsNE_zero`). So a map of the plane which, read in the
+chart `w ↦ w⁻¹` at `∞` and given a value `y` at `0`, is continuous at `0` tends to `y` at infinity
+(`TauCeti.Complex.tendsto_cocompact_of_continuousAt_update_realChart_inv`). Away from `0` the
+inversion is smooth
 (`TauCeti.Complex.contDiffAt_realChart_inv`) with Jacobian determinant `|w⁻¹|⁴`
 (`TauCeti.Complex.det_fderiv_realChart_inv`). Read through the inversion, a function vanishing on
 the disc `|w| < r` vanishes on `|ζ| > r⁻¹` (`TauCeti.Complex.apply_realChart_inv_eq_zero`), and
@@ -67,7 +70,8 @@ when the limit scale is nonzero (`TauCeti.Complex.tendsto_realChart_add_mul`,
 (`TauCeti.Complex.fderiv_realChart_add_mul_comp_apply`). The translation `w ↦ c + 1 w` by a real
 number `c` adds `(c, 0)` in real coordinates (`TauCeti.Complex.realChart_ofReal_add_one_mul`), its
 inverse `w ↦ (w - c) / 1` subtracts `(c, 0)` (`TauCeti.Complex.realChart_sub_ofReal_div_one`), and
-`w ↦ 0 + 1 w` is the identity there (`TauCeti.Complex.realChart_zero_add_one_mul`).
+`w ↦ 0 + 1 w` is the identity there (`TauCeti.Complex.realChart_zero_add_one_mul`,
+`TauCeti.Complex.realChart_zero_add_one_mul_eq_id`).
 Adding or subtracting a real number `c` is adding or subtracting `(c, 0)` in real coordinates
 (`TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero`,
 `TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`), so the translation `w ↦ c + w` is
@@ -270,6 +274,19 @@ theorem tendsto_realChart_inv_nhdsNE_zero :
     exact Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact
   exact h₂.comp (Filter.tendsto_inv₀_nhdsNE_zero.comp h₁)
 
+/-- **A map continuous at `∞` tends to its value there.** If the map `u` of the plane, read in the
+chart `w ↦ w⁻¹` at `∞` and given the value `y` at `0`, is continuous at `0`, then `u` tends to `y`
+along the cocompact filter. -/
+theorem tendsto_cocompact_of_continuousAt_update_realChart_inv {X : Type*} [TopologicalSpace X]
+    {u : ℝ × ℝ → X} {y : X}
+    (hu : ContinuousAt (Function.update (fun w ↦ u (realChart (·⁻¹) w)) 0 y) 0) :
+    Filter.Tendsto u (Filter.cocompact (ℝ × ℝ)) (nhds y) := by
+  have h := (hu.tendsto.mono_left nhdsWithin_le_nhds).comp tendsto_realChart_inv_cocompact
+  rw [Function.update_self] at h
+  refine h.congr' ?_
+  filter_upwards [tendsto_realChart_inv_cocompact self_mem_nhdsWithin] with z hz
+  rw [Function.comp_apply, Function.update_of_ne hz, realChart_inv_involutive z]
+
 /-- The inversion inverts the Euclidean norm. -/
 theorem norm_equivRealProdCLM_symm_realChart_inv (w : ℝ × ℝ) :
     ‖Complex.equivRealProdCLM.symm (realChart (·⁻¹) w)‖ = ‖Complex.equivRealProdCLM.symm w‖⁻¹ := by
@@ -433,6 +450,11 @@ theorem realChart_sub_ofReal_div_one (c : ℝ) (z : ℝ × ℝ) :
 /-- The identity written as the affine map `w ↦ 0 + 1 w` is the identity in real coordinates. -/
 theorem realChart_zero_add_one_mul (z : ℝ × ℝ) : realChart (fun w ↦ 0 + 1 * w) z = z := by
   simp [realChart_apply]
+
+/-- The identity written as the affine map `w ↦ 0 + 1 w` is, as a map, the identity in real
+coordinates. -/
+theorem realChart_zero_add_one_mul_eq_id : realChart (fun w ↦ 0 + 1 * w) = id :=
+  funext realChart_zero_add_one_mul
 
 /-- An affine map `w ↦ c + a w` with `a ≠ 0` is an open map in real coordinates. -/
 theorem isOpenMap_realChart_add_mul {c a : ℂ} (ha : a ≠ 0) :
