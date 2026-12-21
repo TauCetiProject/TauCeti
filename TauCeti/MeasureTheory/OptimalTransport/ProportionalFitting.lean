@@ -31,6 +31,10 @@ has finite relative entropy against every iterate and every half-step, so each t
 absolutely continuous with respect to the current one, and every half-step enforces its marginal
 exactly. Nothing beyond the measurable structure of `X` and `Y` is used.
 
+Convergence of the iterates themselves needs more. For a reference measure comparable to
+`μ.prod ν` it is proved, with a geometric rate, in
+`TauCeti/MeasureTheory/OptimalTransport/ProportionalFitting/Rate.lean`.
+
 ## Main definitions
 
 * `MeasureTheory.Measure.proportionalFittingStep π μ ν`: one sweep, fitting the first marginal

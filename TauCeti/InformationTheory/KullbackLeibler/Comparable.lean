@@ -16,17 +16,17 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 # Total variation and relative entropy of comparable measures
 
 Two measures `μ` and `ν` are *comparable* when `exp a • ν ≤ μ ≤ exp b • ν` for real numbers `a` and
-`b`; their log-likelihood ratio then takes values in `[a, b]`. If the two bounds are `exp (-t)` and
-`exp t`, for a small `t`, the measures are close in every usual sense. This file records the two
-estimates
+`b`; for σ-finite measures their log-likelihood ratio then takes values in `[a, b]`. If the two
+bounds are `exp (-t)` and `exp t`, their total variation distance and their relative entropies with
+respect to each other are small with `t`:
 
 ```text
 tvDist μ ν ≤ tanh (t / 2) * (μ univ + ν univ),
 klDiv μ ν + klDiv ν μ ≤ t * tvDist μ ν.
 ```
 
-The second one is a reverse Pinsker inequality. For probability measures they give
-`tvDist μ ν ≤ t` and `klDiv μ ν ≤ t ^ 2`.
+The second estimate, for finite measures, is a reverse Pinsker inequality. For probability measures
+the two give `tvDist μ ν ≤ t` and `klDiv μ ν ≤ t ^ 2`.
 
 ## Main statements
 
@@ -35,6 +35,8 @@ The second one is a reverse Pinsker inequality. For probability measures they gi
 * `TauCeti.exists_eq_withDensity_exp_of_smul_le_of_le_smul` and
   `TauCeti.smul_le_and_le_smul_withDensity_exp`: comparable measures are those with a bounded
   log-density.
+* `TauCeti.smul_le_and_le_smul_tilted`: tilting a finite measure by a bounded function gives a
+  comparable measure.
 * `TauCeti.tvDist_le_tanh_mul_of_smul_le_of_le_smul`: the total variation bound.
 * `TauCeti.klDiv_add_klDiv_le_ofReal_mul_tvDist`: the relative entropy bound.
 
@@ -106,13 +108,14 @@ theorem smul_le_and_le_smul_withDensity_exp {ρ : Measure α} {f g : α → ℝ}
     rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add] <;>
     exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by linarith [hx.1, hx.2]))
 
-/-- Tilting a nonzero finite measure by a function with values in `[a, b]` gives a comparable
-measure. The bounds differ by the length `b - a` of the interval only: the normalising constant
-`log ∫ exp f` shifts both. -/
-theorem smul_le_and_le_smul_tilted [IsFiniteMeasure μ] [NeZero μ] {f : α → ℝ}
+/-- Tilting a finite measure by a function with values in `[a, b]` gives a comparable measure. The
+normalising constant `log ∫ exp f` shifts both exponents, so their difference is still `b - a`. -/
+theorem smul_le_and_le_smul_tilted [IsFiniteMeasure μ] {f : α → ℝ}
     (hf : AEMeasurable f μ) (h : ∀ᵐ x ∂μ, f x ∈ Icc a b) :
     ENNReal.ofReal (Real.exp (a - Real.log (∫ x, Real.exp (f x) ∂μ))) • μ ≤ μ.tilted f ∧
       μ.tilted f ≤ ENNReal.ofReal (Real.exp (b - Real.log (∫ x, Real.exp (f x) ∂μ))) • μ := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp
   have hZ : 0 < ∫ x, Real.exp (f x) ∂μ := integral_exp_pos <|
     .of_mem_Icc (Real.exp a) (Real.exp b) (by fun_prop) <| h.mono fun x hx ↦
       ⟨Real.exp_le_exp.2 hx.1, Real.exp_le_exp.2 hx.2⟩
@@ -125,12 +128,22 @@ theorem smul_le_and_le_smul_tilted [IsFiniteMeasure μ] [NeZero μ] {f : α → 
     (a := a - Real.log (∫ x, Real.exp (f x) ∂μ)) (b := b - Real.log (∫ x, Real.exp (f x) ∂μ))
     (h.mono fun x hx ↦ by simpa using hx)
 
-/-- **Comparable measures are close in total variation.** If `exp (-t) • ν ≤ μ ≤ exp t • ν` for a
-finite measure `ν`, then the total variation distance of `μ` and `ν` is at most `tanh (t / 2)` times
-the sum of their masses. -/
-theorem tvDist_le_tanh_mul_of_smul_le_of_le_smul [IsFiniteMeasure ν]
+/-- **Comparable measures are close in total variation.** If `exp (-t) • ν ≤ μ ≤ exp t • ν`,
+then the total variation distance of `μ` and `ν` is at most `tanh (t / 2)` times the sum of their
+masses. -/
+theorem tvDist_le_tanh_mul_of_smul_le_of_le_smul
     (h₁ : ENNReal.ofReal (Real.exp (-t)) • ν ≤ μ) (h₂ : μ ≤ ENNReal.ofReal (Real.exp t) • ν) :
     tvDist μ ν ≤ Real.tanh (t / 2) * (μ.real univ + ν.real univ) := by
+  have h₁' := le_smul_of_smul_le h₁
+  rw [neg_neg] at h₁'
+  by_cases hν : IsFiniteMeasure ν
+  swap
+  · -- Both measures are infinite, and both sides are `0`.
+    have hμ : ¬IsFiniteMeasure μ := fun _ ↦
+      hν (isFiniteMeasure_of_le ((Real.exp t).toNNReal • μ) h₁')
+    rw [not_isFiniteMeasure_iff] at hμ
+    simp [tvDist_of_not_isFiniteMeasure_right hν, measureReal_def, hμ,
+      not_isFiniteMeasure_iff.1 hν]
   have : IsFiniteMeasure μ := isFiniteMeasure_of_le ((Real.exp t).toNNReal • ν) h₂
   -- `x ≤ exp t * y` means `x - y ≤ tanh (t / 2) * (x + y)`.
   have key {x y : ℝ} (h : x ≤ Real.exp t * y) : x - y ≤ Real.tanh (t / 2) * (x + y) := by
@@ -144,8 +157,6 @@ theorem tvDist_le_tanh_mul_of_smul_le_of_le_smul [IsFiniteMeasure ν]
     have := ENNReal.toReal_mono (measure_ne_top ((Real.exp t).toNNReal • m₂) s) (h s)
     rwa [← measureReal_def, ← measureReal_def, measureReal_nnreal_smul_apply,
       Real.coe_toNNReal _ (Real.exp_pos t).le] at this
-  have h₁' := le_smul_of_smul_le h₁
-  rw [neg_neg] at h₁'
   obtain ⟨s, hs⟩ := exists_isHahnDecomposition μ ν
   rw [hs.tvDist_eq, ← measureReal_add_measureReal_compl hs.measurableSet (μ := μ),
     ← measureReal_add_measureReal_compl hs.measurableSet (μ := ν)]

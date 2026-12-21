@@ -14,7 +14,64 @@ import TauCeti.InformationTheory.KullbackLeibler.Comparable
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 
 /-!
-# TODO
+# Geometric convergence of iterative proportional fitting
+
+Let `μ` and `ν` be measures of the same finite mass on arbitrary measurable spaces, and let `R` be
+a reference measure comparable to their product, `exp a • μ.prod ν ≤ R ≤ exp b • μ.prod ν`; that is,
+`R` has density `exp g` against `μ.prod ν` for a function `g` with values in `[a, b]`. This file
+proves that iterative proportional fitting started at `R`
+(`MeasureTheory.Measure.proportionalFitting`) converges to the coupling `π` of `μ` and `ν` of least
+relative entropy against `R`, the solution of the static Schrödinger problem, at a geometric rate.
+With `t = tanh ((b - a) / 2) < 1` and `ε n = (b - a) * t ^ (2 * n + 1)`, the `(n + 1)`-st iterate
+`πₙ₊₁` satisfies
+
+```text
+exp (-ε n) • π ≤ πₙ₊₁ ≤ exp (ε n) • π,
+tvDist πₙ₊₁ π ≤ ε n * μ univ,
+klDiv πₙ₊₁ π + klDiv π πₙ₊₁ ≤ (ε n) ^ 2 * μ univ.
+```
+
+The constants depend on `b - a` only, so scaling `R` does not change them. If the density of `R`
+lies between `m > 0` and `M`, then `b - a = log (M / m)` and `t = (M - m) / (M + m)`.
+
+The proof follows the potentials. A sweep of proportional fitting maps the measure with density
+`exp (φ(x) + ψ(y) + g(x, y))` against `μ.prod ν` to a measure of the same form, whose column
+potential is the Sinkhorn sweep `TauCeti.sinkhornSweep g μ ν ψ`
+(`TauCeti.proportionalFittingStep_withDensity_exp_add`). By Birkhoff's contraction theorem the
+potentials converge uniformly at a geometric rate
+(`TauCeti.exists_sinkhornSweep_eq_self_and_abs_iterate_sub_le`), and a uniform bound on the
+difference of two log-densities bounds the total variation distance and the relative entropies.
+
+The comparison with the product measure is essential: for the reference measure on two points with
+masses `!![1, 1; 0, 1]` and uniform marginals, the minimizer is carried by the diagonal while every
+iterate charges three points, so no bound `πₙ ≤ C • π` holds.
+
+## Main statements
+
+* `TauCeti.proportionalFittingStep_withDensity_exp_add` and
+  `TauCeti.proportionalFitting_succ_withDensity_exp`: the sweep and the iterates of proportional
+  fitting in terms of the Sinkhorn potentials.
+* `TauCeti.IsCoupling.exists_potentials_proportionalFitting`: the potentials of the iterates
+  converge uniformly to Schrödinger potentials, at a geometric rate.
+* `TauCeti.IsCoupling.smul_le_proportionalFitting_and_le_smul`: the two-sided order bound.
+* `TauCeti.IsCoupling.tvDist_proportionalFitting_le` and
+  `TauCeti.IsCoupling.tendsto_tvDist_proportionalFitting`: convergence in total variation.
+* `TauCeti.IsCoupling.klDiv_proportionalFitting_add_klDiv_le` and
+  `TauCeti.IsCoupling.tendsto_klDiv_proportionalFitting_add_klDiv`: convergence in relative
+  entropy, in both directions.
+* `TauCeti.IsCoupling.tvDist_proportionalFitting_tilted_le`: the total variation bound for the
+  entropically regularised transport problem with a bounded cost.
+
+## References
+
+* G. Birkhoff, *Extensions of Jentzsch's theorem*, Trans. Amer. Math. Soc. 85 (1957), 219–227.
+* L. Rüschendorf, *Convergence of the iterative proportional fitting procedure*, Ann. Statist. 23
+  (1995), 1160–1174, for convergence on general measurable spaces.
+* Y. Chen, T. T. Georgiou and M. Pavon, *Entropic and displacement interpolation: a computational
+  approach using the Hilbert metric*, SIAM J. Appl. Math. 76 (2016), 2375–2396, for the contraction
+  argument with kernels bounded above and below.
+* M. Nutz, *Introduction to Entropic Optimal Transport*, lecture notes, Columbia University, 2021,
+  Section 6, for the iteration and its potentials.
 -/
 
 public section
@@ -137,8 +194,11 @@ let `π` be the coupling of `μ` and `ν` of least relative entropy against `R`.
 * `|φₙ(x) - φ(x)| ≤ (b - a) * t ^ (2 * n)` and `|ψₙ(y) - ψ(y)| ≤ (b - a) * t ^ (2 * (n + 1))`;
 * `|φₙ(x) + ψₙ(y) - (φ(x) + ψ(y))| ≤ (b - a) * t ^ (2 * n + 1)`.
 
-The potentials `φ` and `ψ` are only determined up to an additive constant exchanged between them;
-the theorem chooses it so that no constant has to be subtracted along the iteration. -/
+Schrödinger potentials are determined only up to null sets and an additive constant exchanged
+between them; `φ` and `ψ` are chosen so that no constant has to be subtracted along the iteration.
+The coupling `π` exists as soon as `μ` and `ν` have the same finite mass, by
+`TauCeti.schroedingerValue_ne_top_of_smul_prod_le` and
+`TauCeti.exists_isCoupling_klDiv_eq_schroedingerValue`. -/
 theorem IsCoupling.exists_potentials_proportionalFitting [IsFiniteMeasure μ]
     (hπ : IsCoupling π μ ν) (hab : a ≤ b) (ha : ENNReal.ofReal (Real.exp a) • μ.prod ν ≤ R)
     (hb : R ≤ ENNReal.ofReal (Real.exp b) • μ.prod ν)
@@ -243,15 +303,20 @@ theorem IsCoupling.smul_le_proportionalFitting_and_le_smul [IsFiniteMeasure μ]
 
 /-- **Geometric convergence of proportional fitting in total variation.** Let the reference measure
 `R` satisfy `exp a • μ.prod ν ≤ R ≤ exp b • μ.prod ν`, and let `π` be the coupling of `μ` and `ν` of
-least relative entropy against `R`. Then the `(n + 1)`-st iterate of proportional fitting is at total
-variation distance at most `(b - a) * tanh ((b - a) / 2) ^ (2 * n + 1)` times the common mass of the
-marginals from `π`. -/
-theorem IsCoupling.tvDist_proportionalFitting_le [IsFiniteMeasure μ]
-    (hπ : IsCoupling π μ ν) (ha : ENNReal.ofReal (Real.exp a) • μ.prod ν ≤ R)
+least relative entropy against `R`. Then the total variation distance between the `(n + 1)`-st
+iterate of proportional fitting and `π` is at most `(b - a) * tanh ((b - a) / 2) ^ (2 * n + 1)`
+times the common mass of the marginals. -/
+theorem IsCoupling.tvDist_proportionalFitting_le (hπ : IsCoupling π μ ν)
+    (ha : ENNReal.ofReal (Real.exp a) • μ.prod ν ≤ R)
     (hb : R ≤ ENNReal.ofReal (Real.exp b) • μ.prod ν)
     (hπR : klDiv π R = schroedingerValue R μ ν) (n : ℕ) :
     tvDist (R.proportionalFitting μ ν (n + 1)) π ≤
       (b - a) * Real.tanh ((b - a) / 2) ^ (2 * n + 1) * μ.real univ := by
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · -- For marginals of infinite mass both sides are `0`.
+    have hπ' : ¬IsFiniteMeasure π := fun _ ↦ hμ (hπ.fst_eq ▸ inferInstance)
+    simp [tvDist_of_not_isFiniteMeasure_right hπ', measureReal_def, not_isFiniteMeasure_iff.1 hμ]
   have := hπ.isFiniteMeasure
   have : IsFiniteMeasure ν := hπ.snd_eq ▸ inferInstance
   obtain ⟨h₁, h₂⟩ := hπ.smul_le_proportionalFitting_and_le_smul ha hb hπR n
@@ -290,8 +355,8 @@ private theorem tendsto_mul_tanh_pow (δ : ℝ) :
 
 /-- **Proportional fitting converges in total variation** to the coupling of least relative
 entropy, for a reference measure comparable to the product of the marginals. -/
-theorem IsCoupling.tendsto_tvDist_proportionalFitting [IsFiniteMeasure μ]
-    (hπ : IsCoupling π μ ν) (ha : ENNReal.ofReal (Real.exp a) • μ.prod ν ≤ R)
+theorem IsCoupling.tendsto_tvDist_proportionalFitting (hπ : IsCoupling π μ ν)
+    (ha : ENNReal.ofReal (Real.exp a) • μ.prod ν ≤ R)
     (hb : R ≤ ENNReal.ofReal (Real.exp b) • μ.prod ν)
     (hπR : klDiv π R = schroedingerValue R μ ν) :
     Tendsto (fun n ↦ tvDist (R.proportionalFitting μ ν n) π) atTop (𝓝 0) := by

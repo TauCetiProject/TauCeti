@@ -110,6 +110,8 @@ requiring the reference measure itself to be sigma-finite.
   sets are equal pointwise.
 * `MeasureTheory.isFiniteMeasure_withDensity_ofReal_exp`: a finite measure weighted by `exp ∘ g`,
   with `g` bounded above almost everywhere, is finite.
+* `MeasureTheory.withDensity_ofReal_exp_add`: weighting by `exp f` and then by `exp g` is weighting
+  by `exp (f + g)`.
 * `MeasureTheory.withDensity_eq_iff_eq_withDensity_inv`: an equation `μ.withDensity f = ν`
   is equivalent to `μ = ν.withDensity f⁻¹` when `f` is a.e. nonzero for `μ` and a.e. finite for
   `ν`.

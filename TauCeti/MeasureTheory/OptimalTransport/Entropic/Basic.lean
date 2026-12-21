@@ -49,6 +49,8 @@ free energy `-ε log Z ≥ 0`, and the two problems have the same optimal coupli
 
 * `TauCeti.schroedingerValue_prod`: with the product of the marginals as reference, the
   Schrödinger value is `0`, attained by the product coupling.
+* `TauCeti.schroedingerValue_ne_top_of_smul_prod_le`: the Schrödinger value is finite when the
+  reference dominates a positive multiple of the product of the marginals.
 * `TauCeti.IsCoupling.eq_of_klDiv_eq_schroedingerValue`: a finite Schrödinger value has at most
   one minimizing coupling for a finite reference measure.
 * `TauCeti.exists_isCoupling_klDiv_eq_schroedingerValue` and
@@ -61,6 +63,8 @@ free energy `-ε log Z ≥ 0`, and the two problems have the same optimal coupli
   `TauCeti.schroedingerValue_eq_ofReal_of_eq_withDensity`: such a coupling is the Schrödinger
   minimizer, and the Schrödinger value is the dual value `∫ φ dμ + ∫ ψ dν` of its potentials,
   corrected by the masses of `R` and `μ`.
+* `TauCeti.IsCoupling.eq_of_klDiv_eq_schroedingerValue_of_eq_withDensity`: such a coupling is the
+  only one to attain the Schrödinger value.
 * `TauCeti.exists_ae_eq_add_const_of_withDensity_exp_eq`: when `R` dominates `μ.prod ν`, the
   potentials are unique up to one additive constant.
 * `TauCeti.entropicTransportCost_zero` and `TauCeti.transportCost_le_entropicTransportCost`: at
@@ -193,9 +197,9 @@ theorem schroedingerValue_prod [IsProbabilityMeasure μ] [IsProbabilityMeasure �
   nonpos_iff_eq_zero.1 <| (schroedingerValue_le_klDiv (isCoupling_prod μ ν) _).trans_eq
     (klDiv_self _)
 
-/-- **A finite Schrödinger value.** If the finite reference measure `R` dominates a positive multiple
-of the product of two marginals of the same finite mass, then the normalised product has finite
-relative entropy against `R`, so the Schrödinger value is finite. -/
+/-- **A finite Schrödinger value.** If the finite reference measure `R` dominates a positive
+multiple of the product of two marginals of the same finite mass, then the normalised product has
+finite relative entropy against `R`, so the Schrödinger value is finite. -/
 theorem schroedingerValue_ne_top_of_smul_prod_le [IsFiniteMeasure μ] [IsFiniteMeasure R]
     (hμν : μ Set.univ = ν Set.univ) {c : ℝ≥0} (hc : c ≠ 0) (h : c • μ.prod ν ≤ R) :
     schroedingerValue R μ ν ≠ ∞ := by

@@ -355,20 +355,38 @@ private theorem integrable_exp_add [IsFiniteMeasure ν] (hg : Measurable g)
   exact integrable_exp_add_of_le (hg.comp measurable_prodMk_left) (fun y ↦ (hgab (x, y)).2) hψ
     fun y ↦ le_of_abs_le (hC y)
 
+omit [MeasurableSpace X] in
+/-- Against the zero measure or an infinite measure, the log-partition transform of a bounded
+potential for a bounded kernel is `log 0 = 0`. -/
+private theorem neg_logIntegralExp_eq_zero (hν : ν = 0 ∨ ¬IsFiniteMeasure ν)
+    (hgab : ∀ z, g z ∈ Icc a b) {C : ℝ} (hC : ∀ y, |ψ y| ≤ C) : -logIntegralExp g ν ψ = 0 := by
+  funext x
+  rcases hν with rfl | hν
+  · simp [logIntegralExp]
+  have hi : ¬Integrable (fun y ↦ Real.exp (g (x, y) + ψ y)) ν := fun hi ↦
+    hν <| (integrable_const_iff_isFiniteMeasure (Real.exp_ne_zero (a - C))).1 <|
+      hi.mono' aestronglyMeasurable_const <| ae_of_all _ fun y ↦ by
+        rw [Real.norm_eq_abs, Real.abs_exp, Real.exp_le_exp]
+        linarith [(hgab (x, y)).1, (abs_le.1 (hC y)).1]
+  simp [logIntegralExp, integral_undef hi]
+
 /-- The negative of the log-partition transform of a bounded measurable potential, against a bounded
 kernel, is again bounded and measurable. -/
-theorem bounded_neg_logIntegralExp [IsFiniteMeasure ν] (hg : Measurable g)
-    (hgab : ∀ z, g z ∈ Icc a b) (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) :
+theorem bounded_neg_logIntegralExp (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+    (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) :
     Measurable (-logIntegralExp g ν ψ) ∧ ∃ C, ∀ x, |(-logIntegralExp g ν ψ) x| ≤ C := by
   obtain ⟨hψ, C, hC⟩ := hψ
-  rcases eq_or_ne ν 0 with rfl | hν
-  · exact ⟨(measurable_logIntegralExp hg hψ).neg, 0, fun x ↦ by simp [logIntegralExp]⟩
+  by_cases hν : ν = 0 ∨ ¬IsFiniteMeasure ν
+  · rw [neg_logIntegralExp_eq_zero hν hgab hC]
+    exact ⟨measurable_const, 0, fun x ↦ by simp⟩
+  rw [not_or, not_not] at hν
+  obtain ⟨hν, _⟩ := hν
   exact ⟨(measurable_logIntegralExp hg hψ).neg, _, fun x ↦ (abs_neg _).trans_le
     (abs_logIntegralExp_le hν (by fun_prop) (fun y ↦ abs_le_max_abs_abs (hgab (x, y)).1
       (hgab (x, y)).2) hψ hC)⟩
 
-private theorem bounded_sinkhornSweep [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b) (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) :
+private theorem bounded_sinkhornSweep (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+    (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) :
     Measurable (sinkhornSweep g μ ν ψ) ∧ ∃ C, ∀ y, |sinkhornSweep g μ ν ψ y| ≤ C :=
   bounded_neg_logIntegralExp (hg.comp measurable_swap) (mem_Icc_swap hgab)
     (bounded_neg_logIntegralExp hg hgab hψ)
@@ -501,8 +519,7 @@ private theorem abs_sinkhornSweep_sub_sub_le [IsFiniteMeasure μ] [IsFiniteMeasu
 
 /-- The iterates of the Sinkhorn sweep for a bounded kernel, started at a bounded measurable
 potential, are bounded and measurable. -/
-theorem bounded_sinkhornSweep_iterate [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+theorem bounded_sinkhornSweep_iterate (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
     (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) (n : ℕ) :
     Measurable ((sinkhornSweep g μ ν)^[n] ψ) ∧
       ∃ C, ∀ y, |(sinkhornSweep g μ ν)^[n] ψ y| ≤ C := by
@@ -573,14 +590,8 @@ private theorem abs_sub_le_of_tendsto_sinkhornSweep_iterate [IsFiniteMeasure μ]
     (Eventually.of_forall fun k ↦ hk k y)
   rwa [sub_self, zero_sub, abs_neg] at this
 
-/-- For a zero measure on either side, every potential is swept to `0`. -/
-private theorem sinkhornSweep_zero_zero (ψ : Y → ℝ) :
-    sinkhornSweep g (0 : Measure X) (0 : Measure Y) ψ = 0 := by
-  funext y
-  simp [sinkhornSweep, logIntegralExp]
-
-/-- **Geometric convergence of the Schrödinger potentials.** Let `μ` be a finite measure, `ν` a
-measure of the same mass, and `g` a measurable function on `X × Y` with values in `[a, b]`. Let
+/-- **Geometric convergence of the Schrödinger potentials.** Let `μ` and `ν` be measures of the
+same mass and `g` a measurable function on `X × Y` with values in `[a, b]`. Let
 `ψₙ` be the `n`-th iterate of the Sinkhorn sweep started at `0`, and `φₙ = -logIntegralExp g ν ψₙ`
 its row potential. Then the sweep has a measurable fixed point `ψ`, and with
 `t = tanh ((b - a) / 2) < 1` and `φ = -logIntegralExp g ν ψ`:
@@ -591,8 +602,8 @@ its row potential. Then the sweep has a measurable fixed point `ψ`, and with
 
 All bounds are uniform, and no additive constant has to be subtracted. For `n = 0` the first bound
 reads `|ψ| ≤ b - a`. -/
-theorem exists_sinkhornSweep_eq_self_and_abs_iterate_sub_le [IsFiniteMeasure μ]
-    (hμν : μ univ = ν univ) (hg : Measurable g) (hab : a ≤ b) (hgab : ∀ z, g z ∈ Icc a b) :
+theorem exists_sinkhornSweep_eq_self_and_abs_iterate_sub_le (hμν : μ univ = ν univ)
+    (hg : Measurable g) (hab : a ≤ b) (hgab : ∀ z, g z ∈ Icc a b) :
     ∃ ψ : Y → ℝ, Measurable ψ ∧ sinkhornSweep g μ ν ψ = ψ ∧
       (∀ n y, |(sinkhornSweep g μ ν)^[n] 0 y - ψ y| ≤
         (b - a) * Real.tanh ((b - a) / 2) ^ (2 * n)) ∧
@@ -601,15 +612,20 @@ theorem exists_sinkhornSweep_eq_self_and_abs_iterate_sub_le [IsFiniteMeasure μ]
       ∀ n x y, |((-logIntegralExp g ν ((sinkhornSweep g μ ν)^[n] 0)) x +
         (sinkhornSweep g μ ν)^[n + 1] 0 y) - ((-logIntegralExp g ν ψ) x + ψ y)| ≤
           (b - a) * Real.tanh ((b - a) / 2) ^ (2 * n + 1) := by
-  have : IsFiniteMeasure ν := ⟨hμν ▸ measure_lt_top μ univ⟩
   have ht : 0 ≤ Real.tanh ((b - a) / 2) := Real.tanh_nonneg_iff.2 (by linarith)
-  rcases eq_or_ne ν 0 with rfl | hν
-  · obtain rfl : μ = 0 := Measure.measure_univ_eq_zero.1 (by simp [hμν])
-    have h (n : ℕ) : (sinkhornSweep g (0 : Measure X) (0 : Measure Y))^[n] 0 = 0 :=
-      Function.iterate_fixed (sinkhornSweep_zero_zero 0) n
+  by_cases hν : ν = 0 ∨ ¬IsFiniteMeasure ν
+  · -- If the common mass is `0` or `∞`, all potentials vanish.
+    have hμ : μ = 0 ∨ ¬IsFiniteMeasure μ := by
+      simpa only [← Measure.measure_univ_eq_zero, not_isFiniteMeasure_iff, hμν] using hν
+    have hS : sinkhornSweep g μ ν 0 = 0 := by
+      rw [sinkhornSweep, neg_logIntegralExp_eq_zero hν hgab (C := 0) (by simp),
+        neg_logIntegralExp_eq_zero hμ (mem_Icc_swap hgab) (C := 0) (by simp)]
     have := sub_nonneg.2 hab
-    refine ⟨0, measurable_const, sinkhornSweep_zero_zero 0, fun n y ↦ ?_, fun n x ↦ ?_,
-      fun n x y ↦ ?_⟩ <;> simp only [h, sub_self, abs_zero] <;> positivity
+    refine ⟨0, measurable_const, hS, fun n y ↦ ?_, fun n x ↦ ?_, fun n x y ↦ ?_⟩ <;>
+      simp only [Function.iterate_fixed hS, sub_self, abs_zero] <;> positivity
+  rw [not_or, not_not] at hν
+  obtain ⟨hν, _⟩ := hν
+  have : IsFiniteMeasure μ := ⟨hμν ▸ measure_lt_top ν univ⟩
   have hμ : μ ≠ 0 := Measure.measure_univ_ne_zero.1 (hμν ▸ Measure.measure_univ_ne_zero.2 hν)
   obtain ⟨ψ, hψ, hfix, hlim⟩ := exists_tendsto_sinkhornSweep_iterate hμν hν hg hgab
   have hbd := bounded_sinkhornSweep_iterate (μ := μ) (ν := ν) hg hgab
