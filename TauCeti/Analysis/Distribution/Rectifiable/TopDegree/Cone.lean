@@ -17,8 +17,9 @@ import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 # Integrality of cones over codimension-one charts
 
 The radial cone over a Lipschitz chart with integrable signed integer multiplicity is represented
-by an integer multiplicity through the signed area formula in the ambient dimension. The chart
-domain is only assumed measurable, and its image must be bounded.
+by an integer multiplicity through the signed area formula in the ambient dimension. The chart is
+Lipschitz on the whole parameter space. The set `B` of parameters over which the chart is
+integrated is only assumed measurable, and the image of `B` must be bounded.
 
 ## References
 
@@ -79,11 +80,16 @@ private theorem measurePreserving_consEquivL_radialDomain (B : Set D[k]) :
     MeasurePreserving (consEquivL ℝ k).toHomeomorph.toMeasurableEquiv
       ((volume.restrict (Ioc (0 : ℝ) 1)).prod (volume.restrict B))
       (volume.restrict (radialDomain B)) := by
-  have h := (measurePreserving_consEquivL k).restrict_preimage_emb
-    (consEquivL ℝ k).toHomeomorph.toMeasurableEquiv.measurableEmbedding (radialDomain B)
-  have hpre : consEquivL ℝ k ⁻¹' radialDomain B = Ioc (0 : ℝ) 1 ×ˢ B := by
+  have hmp : MeasurePreserving (consEquivL ℝ k).toHomeomorph.toMeasurableEquiv := by
+    simpa only [Homeomorph.toMeasurableEquiv_coe, ContinuousLinearEquiv.coe_toHomeomorph] using
+      measurePreserving_consEquivL k
+  have h := hmp.restrict_preimage_emb (MeasurableEquiv.measurableEmbedding _) (radialDomain B)
+  have hpre : (consEquivL ℝ k).toHomeomorph.toMeasurableEquiv ⁻¹' radialDomain B =
+      Ioc (0 : ℝ) 1 ×ˢ B := by
     ext x
-    simp [radialDomain]
+    simp only [radialDomain, Homeomorph.toMeasurableEquiv_coe,
+      ContinuousLinearEquiv.coe_toHomeomorph, mem_preimage,
+      ContinuousLinearEquiv.symm_apply_apply]
   rwa [hpre, Measure.volume_eq_prod, ← Measure.prod_restrict] at h
 
 private theorem ae_differentiableAt_radialTail (B : Set D[k]) {f : D[k] → D[k + 1]} {K : ℝ≥0}
@@ -191,8 +197,9 @@ private theorem integral_radialDomain_det_mul_eq_poincare (p : D[k + 1])
   dsimp only
   rw [hH, mul_assoc, det_fderiv_radialChart_mul p hu t ω]
 
-/-- For a Lipschitz chart `f` with bounded image and integrable integer multiplicity `m` on a
-measurable set `B`, there is an integer-rectifiable top-dimensional current whose value on each
+/-- Let `f` be a chart that is Lipschitz on the whole parameter space, let `B` be a measurable
+set of parameters whose image under `f` is bounded, and let `m` be an integer multiplicity
+integrable on `B`. Then there is an integer-rectifiable top-dimensional current whose value on each
 test form `ω` is the integral over `B` of `m u` times the Poincaré homotopy of `ω` with centre `p`
 at `f u`, evaluated on the images of the standard basis under the derivative of `f` at `u`.
 `Distribution.isIntegerRectifiable_cone_of_chart_of_integrableOn_multiplicity` uses this current
@@ -216,9 +223,10 @@ theorem exists_isIntegerRectifiable_apply_eq_setIntegral_poincareHomotopy_of_int
     (integrableOn_radialDomain_comp_tail hmI).mul_bdd
       (measurable_det_fderiv ℝ H).aestronglyMeasurable hC
   obtain ⟨v, hvm, hv, harea⟩ :=
-    exists_integrable_intCast_setIntegral_mul_det_fderiv_mul_comp_eq_integral_mul
+    exists_integrable_intCast_setIntegral_mul_det_fderiv_smul_comp_eq_integral_smul (F := ℝ)
       hS.nullMeasurableSet
       (hm.comp (continuous_snd.comp (consEquivL ℝ k).symm.continuous).measurable).aemeasurable hmd
+  simp only [smul_eq_mul] at harea
   let Q : Cur[k + 1] := frameCurrent (fun y ↦ (v y : ℝ)) (fun _ ↦ e[k + 1])
   have he := (e[k + 1]).orthonormal
   have hvol := EuclideanSpace.euclideanHausdorffMeasure_eq_volume (k + 1)
@@ -240,8 +248,9 @@ theorem exists_isIntegerRectifiable_apply_eq_setIntegral_poincareHomotopy_of_int
   exact integral_radialDomain_det_mul_eq_poincare p hf (fun u ↦ (m u : ℝ)) ω
     (hmd.mul_bdd (hg.comp hH).aestronglyMeasurable (.of_forall fun x ↦ hgb (H x)))
 
-/-- A cone over a signed chart with integrable integer multiplicity is integer rectifiable
-when the chart image lies in a closed ball about the vertex. -/
+/-- A cone over a signed chart with integer multiplicity is integer rectifiable when the chart
+is Lipschitz on the whole parameter space, the multiplicity is integrable on the measurable
+integration set `B`, and the image of `B` lies in a closed ball about the vertex. -/
 theorem isIntegerRectifiable_cone_of_chart_of_integrableOn_multiplicity (p : D[k + 1])
     {B : Set D[k]} (hB : MeasurableSet B)
     {f : D[k] → D[k + 1]} {K : ℝ≥0} (hf : LipschitzWith K f) {R : ℝ}
@@ -253,17 +262,17 @@ theorem isIntegerRectifiable_cone_of_chart_of_integrableOn_multiplicity (p : D[k
   obtain ⟨Q, hQR, hQ⟩ :=
     exists_isIntegerRectifiable_apply_eq_setIntegral_poincareHomotopy_of_integrableOn
       p hB hf (fun u hu ↦ by simpa [mem_closedBall, dist_eq_norm] using hbound hu) hm hmI
-  have hT : dsupport T ⊆ closedBall p R := by
-    refine compl_subset_compl.1 fun x hx ↦ (notMem_dsupport_iff x).2
-      ⟨(closedBall p R)ᶜ, fun ω hω ↦ ?_, isClosed_closedBall.isOpen_compl, hx⟩
+  have hvan : IsVanishingOn T (closedBall p R)ᶜ := fun ω hω ↦ by
     rw [hchart]
     apply setIntegral_eq_zero_of_forall_eq_zero
     intro u hu
     have hz : ω (f u) = 0 := image_eq_zero_of_notMem_tsupport
       (fun h ↦ hω h (hbound hu))
     simp [hz]
-  obtain ⟨χ, hχ, -⟩ := exists_eventually_eq_one (n := ⊤) (isCompact_closedBall p R)
-    (show closedBall p R ⊆ (⊤ : Opens D[k + 1]) by simp)
+  have hT : dsupport T ⊆ closedBall p R :=
+    disjoint_compl_left_iff_subset.1 (hvan.disjoint_dsupport isClosed_closedBall.isOpen_compl)
+  obtain ⟨χ, hχ, -⟩ := exists_eventually_eq_one (n := ⊤) (Ω := (⊤ : Opens D[k + 1]))
+    (isCompact_closedBall p R) (by simpa only [Opens.coe_top] using subset_univ (closedBall p R))
   have h : cone p T = Q := by
     ext ω : 1
     rw [cone_apply (hχ.filter_mono (nhdsSet_mono hT)), hchart, hQ]

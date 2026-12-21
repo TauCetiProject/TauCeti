@@ -88,8 +88,9 @@ private theorem hasSum_frameCurrent_aligned {ι : Type*} [Countable ι]
     rw [frameCurrent_apply (hwloc i) hσm (hwo i), hrestrict]
   rw [frameCurrent_apply hv hσm hvo, hrestrict]
   simp only [htest]
-  exact hasSum_integral_mul_of_tsum_lintegral_ne_top (fun i ↦ (hwmeas i).aestronglyMeasurable)
-    (hwfin K hK hKΩ) (hloc K hK hKΩ) hg (fun i ↦ ae_of_all _ fun _ ↦ hgb i)
+  simpa only [smul_eq_mul] using hasSum_integral_smul_of_tsum_lintegral_ne_top
+    (fun i ↦ (hwmeas i).aestronglyMeasurable) (hwfin K hK hKΩ) (hloc K hK hKΩ) hg
+    (fun i ↦ ae_of_all _ fun _ ↦ hgb i)
 
 omit [FiniteDimensional ℝ E] in
 private theorem ae_densityZeroOutsideCones_frame_iUnion {ι : Type*} [Countable ι]
