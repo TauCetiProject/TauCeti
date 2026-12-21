@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
-public import TauCeti.Analysis.Normed.Module.RademacherSum.OptimalConstant
+public import TauCeti.Analysis.Normed.Module.RademacherSum.OptimalConstant.Basic
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
 import TauCeti.Analysis.Fourier.BooleanCube.PowerEnergy
 import Mathlib.Analysis.SpecificLimits.Basic
