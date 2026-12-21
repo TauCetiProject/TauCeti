@@ -32,8 +32,8 @@ immersion into `M` on a subcomplex mapped into the source of an extended chart, 
 `TauCeti.IsStarImmersion.isStarMImmersion_extChartAt_symm_comp`, which carries a Euclidean star
 immersion with image in the target of an extended chart back to `M`.
 
-The star condition is stated in the preferred chart at the image of the point. It holds in every
-extended chart whose source contains that image
+The star condition is stated in the preferred chart at the image of the point. On a `C¹`
+manifold it holds in every extended chart whose source contains that image
 (`TauCeti.IsStarMImmersion.eq_of_hasDerivWithinAt_extChartAt`): along a segment leaving the point,
 derivatives read in two charts differ by the tangent coordinate change, which is injective.
 
@@ -45,8 +45,8 @@ derivatives read in two charts differ by the tangent coordinate change, which is
 
 ## Main results
 
-* `TauCeti.IsStarMImmersion.eq_of_hasDerivWithinAt_extChartAt`: the star condition holds in every
-  extended chart whose source contains the image of the point.
+* `TauCeti.IsStarMImmersion.eq_of_hasDerivWithinAt_extChartAt`: on a `C¹` manifold, the star
+  condition holds in every extended chart whose source contains the image of the point.
 * `TauCeti.isStarMImmersion_modelWithCornersSelf_iff`: into a normed space with its trivial model,
   star immersions into the manifold are the Euclidean star immersions.
 * `TauCeti.IsStarMImmersion.comp_realizationMap`: a star immersion restricts to a star immersion
@@ -90,7 +90,7 @@ on the closed star of `b`. The differential at `b` sends a point `x` of a closed
 closed simplices containing `b` with the same image are equal, also when they lie in different
 simplices.
 
-The condition does not depend on the chart at `f b`
+On a `C¹` manifold the condition does not depend on the chart at `f b`
 (`TauCeti.IsStarMImmersion.eq_of_hasDerivWithinAt_extChartAt`), and for maps into a normed space
 it is `TauCeti.IsStarImmersion` (`TauCeti.isStarMImmersion_modelWithCornersSelf_iff`). -/
 def IsStarMImmersion (f : Realization K → M) : Prop :=
