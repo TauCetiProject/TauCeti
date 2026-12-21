@@ -17,6 +17,10 @@ A function `f` with values in a finite set `V` is the sum of the indicators of i
 that differs from `f` only on the union of the differences `f ⁻¹' {v} \ G v`, and there by at most
 `∑ v ∈ V, ‖v‖` (`TauCeti.norm_sub_sum_indicator_le`). This controls the error of finite-valued
 approximations obtained by shrinking the level sets of `f`.
+
+Over a pairwise disjoint family of sets `Aᵢ` indexed by `s`, a finite sum
+`∑ i ∈ s, (A i).indicator (f i) x` is bounded in norm by any nonnegative bound on the `‖f i x‖`
+(`Set.PairwiseDisjoint.norm_sum_indicator_le`).
 -/
 
 public section
@@ -46,3 +50,20 @@ theorem norm_sub_sum_indicator_le {Ω E : Type*} [SeminormedAddCommGroup E] {f :
     simp only [indicator_apply, hGv, sub_self]
 
 end TauCeti
+
+/-- Over a family of sets `Aᵢ` that are pairwise disjoint on `s`, a finite sum
+`∑ i ∈ s, (A i).indicator (f i) x` is bounded in norm by any nonnegative bound `C` on the values
+`‖f i x‖` with `i ∈ s` and `x ∈ A i`. -/
+theorem Set.PairwiseDisjoint.norm_sum_indicator_le {ι α E : Type*} [SeminormedAddCommGroup E]
+    {s : Finset ι} {A : ι → Set α} (hd : (s : Set ι).PairwiseDisjoint A) {f : ι → α → E}
+    {C : ℝ} (hC : 0 ≤ C) {x : α} (hf : ∀ i ∈ s, x ∈ A i → ‖f i x‖ ≤ C) :
+    ‖∑ i ∈ s, (A i).indicator (f i) x‖ ≤ C := by
+  by_cases hx : ∃ i ∈ s, x ∈ A i
+  · obtain ⟨i, hi, hxi⟩ := hx
+    rw [Finset.sum_eq_single_of_mem i hi fun j hj hji ↦
+      Set.indicator_of_notMem (Set.disjoint_left.1 (hd hi hj hji.symm) hxi) _,
+      Set.indicator_of_mem hxi]
+    exact hf i hi hxi
+  · rw [Finset.sum_eq_zero fun i hi ↦ Set.indicator_of_notMem (fun hxi ↦ hx ⟨i, hi, hxi⟩) _,
+      norm_zero]
+    exact hC

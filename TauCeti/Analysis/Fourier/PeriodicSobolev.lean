@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Sobolev.Circle.Basic
 import TauCeti.Algebra.Ring.Basic
 import TauCeti.Analysis.Fourier.FourierCoeffOn
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -86,9 +85,9 @@ theorem fourierSobolevSeminorm_eq_rpow_tsum (m : ℕ) (u : ℝ → ℂ) :
   unfold fourierSobolevSeminorm
   congr 1
   refine tsum_congr fun k ↦ ?_
-  rw [← ENNReal.coe_pow, coe_mul_nnnorm_sq]
-  push_cast
-  rw [Complex.norm_intCast]
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (abs_nonneg _),
+    ENNReal.ofReal_pow (norm_nonneg _), ← Complex.norm_intCast, ofReal_norm, ofReal_norm]
+  simp [eNorm_eq_nnNorm]
 
 /-- The periodic Sobolev norm with real summands embedded in `ℝ≥0∞`. -/
 theorem fourierSobolevNorm_eq_rpow_tsum (l : ℕ) (u : ℝ → ℂ) :
@@ -97,9 +96,10 @@ theorem fourierSobolevNorm_eq_rpow_tsum (l : ℕ) (u : ℝ → ℂ) :
   unfold fourierSobolevNorm
   congr 1
   refine tsum_congr fun k ↦ ?_
-  rw [← ENNReal.coe_pow, ← ENNReal.coe_one, ← ENNReal.coe_add, coe_mul_nnnorm_sq]
-  push_cast
-  rw [Complex.norm_intCast]
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_add zero_le_one (by positivity),
+    ENNReal.ofReal_one, ENNReal.ofReal_pow (abs_nonneg _), ENNReal.ofReal_pow (norm_nonneg _),
+    ← Complex.norm_intCast, ofReal_norm, ofReal_norm]
+  simp [eNorm_eq_nnNorm]
 
 /-- **The seminorm on the physical side.** For a `2π`-periodic `u` of class `C^m`,
 `|u|_m² = (2π)⁻¹ ∫₀^{2π} |u⁽ᵐ⁾|²`. -/
@@ -115,10 +115,9 @@ theorem fourierSobolevSeminorm_sq_eq_integral (m : ℕ) (u : ℝ → ℂ) (hu : 
   rw [fourierSobolevSeminorm_sq, ← hP.tsum_eq, ENNReal.ofReal_tsum_of_nonneg
     (fun _ ↦ by positivity) hP.summable]
   refine tsum_congr fun k ↦ ?_
-  rw [fourierCoeffOn_iteratedDeriv_two_pi hu hper, ← ENNReal.coe_pow, coe_mul_nnnorm_sq]
-  push_cast
-  congr 1
-  simp [norm_pow, mul_pow, ← pow_mul, mul_comm m]
+  rw [fourierCoeffOn_iteratedDeriv_two_pi hu hper, ENNReal.ofReal_pow (norm_nonneg _),
+    ofReal_norm, eNorm_eq_nnNorm]
+  simp [mul_pow, ← pow_mul, mul_comm m]
 
 /-- `(1 + |k|^{2l}) |z|² ≤ 2 ((1 + |k|)^l |z|)²`. -/
 private theorem fourierTerm_le_circleTerm (l : ℕ) (k : ℤ) (z : ℂ) :

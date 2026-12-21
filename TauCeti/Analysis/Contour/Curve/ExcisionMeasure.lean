@@ -128,7 +128,8 @@ theorem tendsto_intervalIntegral_excisionIndicator [NormedAddCommGroup E]
   · -- Off the null set of exact hits, the excision condition eventually fails outright.
     filter_upwards [measure_eq_zero_iff_ae_notMem.mp hnull] with t ht htab
     refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_not_exists_norm_sub_le fun h : γ t ∈ S => ht ⟨htab, h⟩]
+    filter_upwards [nhdsWithin_le_nhds
+        (eventually_not_exists_norm_sub_le S.finite_toSet fun h : γ t ∈ S => ht ⟨htab, h⟩)]
       with ε hε
     exact (ite_eq_right hε).symm
 
