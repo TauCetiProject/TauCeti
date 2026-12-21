@@ -49,11 +49,11 @@ because the profiles are. Hence, for every order `m` and moment `r`, there is a 
 
 for every type `δ ≥ 0`, every set of parameters `h ∈ (0, 1]`, every family `a` whose seminorms of
 order `m` and degree at most `r + n + 1` are bounded by `M`, and every index `p`
-(`TauCeti.exists_integral_norm_pow_mul_norm_fourier_planckPiece_le`). The summand
+(`TauCeti.exists_integrable_and_integral_norm_pow_mul_norm_fourier_planckPiece_le`). The summand
 `⟨ω_p⟩ ^ m a_p` of the Planck decomposition carries the extra factor `⟨ω_p⟩ ^ m`
-(`TauCeti.exists_integral_norm_pow_mul_norm_fourier_smul_planckPiece_le`). At `r = 0` these are
-uniform `L¹` bounds on the kernels, which control the quantizations of the pieces on unitary
-representations.
+(`TauCeti.exists_integrable_and_integral_norm_pow_mul_norm_fourier_smul_planckPiece_le`). At
+`r = 0` these are uniform `L¹` bounds on the kernels, which control the quantizations of the
+pieces on unitary representations.
 
 ## References
 
@@ -101,16 +101,18 @@ theorem tsupport_planckProfile_subset_closedBall {δ h : ℝ} (hpos : 0 < h ^ δ
     tsupport (planckProfile δ m a p h) ⊆ closedBall 0 (1 / 2) := by
   refine closure_minimal (fun ξ hξ ↦ ?_) isClosed_closedBall
   have hs : 0 < h ^ δ * √(1 + ‖planckCenter δ p h‖ ^ 2) := by positivity
-  have hmem := tsupport_planckPiece_subset_planckBall hpos hδ1 m a p
-    (subset_tsupport _ (show _ ∈ Function.support (planckPiece δ m a p h) from hξ))
+  have hζ : planckCenter δ p h + (h ^ δ * √(1 + ‖planckCenter δ p h‖ ^ 2)) • ξ ∈
+      Function.support (planckPiece δ m a p h) := by
+    rwa [Function.mem_support, planckProfile_def] at hξ
+  have hmem := tsupport_planckPiece_subset_planckBall hpos hδ1 m a p (subset_tsupport _ hζ)
   rw [mem_planckBall_iff, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hs.le,
     div_eq_mul_one_div _ 2] at hmem
   exact mem_closedBall_zero_iff.2 (le_of_mul_le_mul_left hmem hs)
 
-/-- **Derivative bounds for the normalized Planck profiles.** If the seminorm of degree `l` of the
-Planck pieces of index `p` in `S^0_δ`, over a set `I ⊆ (0, 1]` of parameters, is at most
-`B ≥ 0`, then for every `h ∈ I` the derivative of order `l` of the profile of index `p` is bounded
-by `2 ^ l B`. -/
+/-- **Derivative bounds for the normalized Planck profiles.** Let `0 ≤ δ`. If the seminorm of
+degree `l` of the Planck pieces of index `p` in `S^0_δ`, over a set `I ⊆ (0, 1]` of parameters, is
+at most `B ≥ 0`, then for every `h ∈ I` the derivative of order `l` of the profile of index `p` is
+bounded by `2 ^ l B`. -/
 theorem norm_iteratedFDeriv_planckProfile_le {δ m : ℝ} (hδ : 0 ≤ δ) {I : Set ℝ}
     (hI : I ⊆ Ioc 0 1) {a : ℝ → E → F} {p : ℕ × (Fin (finrank ℝ E) → ℤ)} {l : ℕ} {B : ℝ}
     (hB0 : 0 ≤ B)
@@ -153,11 +155,11 @@ theorem norm_iteratedFDeriv_planckProfile_le {δ m : ℝ} (hδ : 0 ≤ δ) {I : 
     positivity
 
 /-- **The normalized Planck profiles are uniformly bounded.** For every order `m` and degree `N`
-there is a constant `D`, depending only on `m`, `N` and `E`, with the following property. Let
-`δ ≥ 0`, `I ⊆ (0, 1]` a set of parameters, and `a` a family of `C^N` maps whose seminorms of order
-`m` and degree at most `N` in `S^m_δ` over `I` are at most `M ≥ 0`. Then for every index `p` and
-every `h ∈ I`, the derivatives of order at most `N` of the profile of index `p` are bounded by
-`D M`. -/
+there is a constant `D`, depending only on `m`, `N`, `E` and `F` (not on `δ`, `I`, `a`, `M`, `p`
+or `h`), with the following property. Let `δ ≥ 0`, `I ⊆ (0, 1]` a set of parameters, and `a` a
+family of `C^N` maps whose seminorms of order `m` and degree at most `N` in `S^m_δ` over `I` are at
+most `M ≥ 0`. Then for every index `p` and every `h ∈ I`, the derivatives of order at most `N` of
+the profile of index `p` are bounded by `D M`. -/
 theorem exists_norm_iteratedFDeriv_planckProfile_le (m : ℝ) (N : ℕ) :
     ∃ D : ℝ, 0 ≤ D ∧ ∀ ⦃δ : ℝ⦄, 0 ≤ δ → ∀ ⦃I : Set ℝ⦄, I ⊆ Ioc 0 1 → ∀ (a : ℝ → E → F),
       (∀ h ∈ I, ContDiff ℝ N (a h)) → ∀ ⦃M : ℝ⦄, 0 ≤ M →
@@ -191,9 +193,19 @@ theorem exists_norm_iteratedFDeriv_planckProfile_le (m : ℝ) (N : ℕ) :
       exact single_le_sum (f := fun l ↦ 2 ^ l * (Cl l * ((l : ℝ) + 1)))
         (fun l _ ↦ by have := hCl0 l; positivity) (mem_range.2 (Nat.lt_succ_of_le hl))
 
+/-- The Planck piece is recovered from its normalized profile:
+`a_p(ζ) = φ_p((h ^ δ ⟨ω_p⟩)⁻¹ (ζ - ω_p))` whenever `h ^ δ ≠ 0`. This inverts
+`TauCeti.planckProfile_def`. -/
+theorem planckPiece_eq_planckProfile {δ h : ℝ} (hpos : h ^ δ ≠ 0) (m : ℝ) (a : ℝ → E → F)
+    (p : ℕ × (Fin (finrank ℝ E) → ℤ)) (ζ : E) :
+    planckPiece δ m a p h ζ = planckProfile δ m a p h
+      ((h ^ δ * √(1 + ‖planckCenter δ p h‖ ^ 2))⁻¹ • (ζ - planckCenter δ p h)) := by
+  have hs : h ^ δ * √(1 + ‖planckCenter δ p h‖ ^ 2) ≠ 0 := mul_ne_zero hpos (by positivity)
+  rw [planckProfile_def, smul_inv_smul₀ hs, add_sub_cancel]
+
 /-- The rescaled Planck piece is a translated dilation of the normalized profile:
-`a_p(h η) = φ_p(A⁻¹ (η - ω_p / h))` with `A = h ^ (δ - 1) ⟨ω_p⟩`. -/
-private theorem planckPiece_smul_eq_planckProfile {δ h : ℝ} (hh : 0 < h) (m : ℝ)
+`a_p(h η) = φ_p(A⁻¹ (η - ω_p / h))` with `A = h ^ (δ - 1) ⟨ω_p⟩`, for `h > 0`. -/
+theorem planckPiece_smul_eq_planckProfile {δ h : ℝ} (hh : 0 < h) (m : ℝ)
     (a : ℝ → E → F) (p : ℕ × (Fin (finrank ℝ E) → ℤ)) (η : E) :
     planckPiece δ m a p h (h • η) = planckProfile δ m a p h
       ((h ^ (δ - 1) * √(1 + ‖planckCenter δ p h‖ ^ 2))⁻¹ • (η - h⁻¹ • planckCenter δ p h)) := by
@@ -222,18 +234,20 @@ theorem fourier_planckPiece_comp_smul {δ h : ℝ} (hh : 0 < h) (m : ℝ) (a : �
         (h ^ (δ - 1) * √(1 + ‖planckCenter δ p h‖ ^ 2)) ^ finrank ℝ E •
           𝓕 (planckProfile δ m a p h)
             ((h ^ (δ - 1) * √(1 + ‖planckCenter δ p h‖ ^ 2)) • x) := by
+  have hA : 0 < h ^ (δ - 1) * √(1 + ‖planckCenter δ p h‖ ^ 2) := by positivity
   simp_rw [planckPiece_smul_eq_planckProfile hh]
-  exact fourier_comp_inv_smul_sub _ _ (by positivity) x
+  rw [fourier_comp_inv_smul_sub, abs_of_pos hA]
 
 /-- **Moment bounds for the kernels of the Planck pieces.** For every order `m` and moment `r`
-there is a constant `C`, depending only on `m`, `r` and `E`, with the following property. Let
-`n = dim E`, `δ ≥ 0`, `I ⊆ (0, 1]` a set of parameters, and `a` a family of `C^(r + n + 1)` maps
-whose seminorms of order `m` and degree at most `r + n + 1` in `S^m_δ` over `I` are at most
-`M ≥ 0`. Then for every index `p` and every `h ∈ I`, with `A = h ^ (δ - 1) ⟨ω_p⟩`, the moment of
-order `r` of the kernel of the rescaled Planck piece is integrable and
+there is a constant `C`, depending only on `m`, `r`, `E` and `F` (not on `δ`, `I`, `a`, `M`, `p`
+or `h`), with the following property. Let `n = dim E`, `δ ≥ 0`, `I ⊆ (0, 1]` a set of
+parameters, and `a` a family of `C^(r + n + 1)` maps whose seminorms of order `m` and degree at
+most `r + n + 1` in `S^m_δ` over `I` are at most `M ≥ 0`. Then for every index `p` and every
+`h ∈ I`, with `A = h ^ (δ - 1) ⟨ω_p⟩`, the moment of order `r` of the kernel of the rescaled Planck
+piece is integrable and
 
 `∫ ‖x‖ ^ r ‖𝓕 (a_p(h ·)) x‖ dx ≤ C M A ^ (-r)`. -/
-theorem exists_integral_norm_pow_mul_norm_fourier_planckPiece_le (m : ℝ) (r : ℕ) :
+theorem exists_integrable_and_integral_norm_pow_mul_norm_fourier_planckPiece_le (m : ℝ) (r : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ ⦃δ : ℝ⦄, 0 ≤ δ → ∀ ⦃I : Set ℝ⦄, I ⊆ Ioc 0 1 → ∀ (a : ℝ → E → F),
       (∀ h ∈ I, ContDiff ℝ (r + finrank ℝ E + 1) (a h)) → ∀ ⦃M : ℝ⦄, 0 ≤ M →
       (∀ l ≤ r + finrank ℝ E + 1, semiclassicalSymbolSeminorm I δ m l a ≤ ENNReal.ofReal M) →
@@ -257,9 +271,10 @@ theorem exists_integral_norm_pow_mul_norm_fourier_planckPiece_le (m : ℝ) (r : 
   -- The rescaled piece is a translated dilation of the profile at scale `A`.
   rw [funext (planckPiece_smul_eq_planckProfile h0 m a p)]
   refine ⟨?_, ?_⟩
-  · rw [integrable_norm_pow_mul_norm_fourier_comp_inv_smul_sub_iff _ _ _ hA]
+  · rw [integrable_norm_pow_mul_norm_fourier_comp_inv_smul_sub_iff _ _ _ hA.ne']
     exact integrable_norm_pow_mul_norm_fourier_of_tsupport_subset hcd hS hsupp hb
-  · rw [integral_norm_pow_mul_norm_fourier_comp_inv_smul_sub _ _ _ hA, inv_mul_eq_div]
+  · rw [integral_norm_pow_mul_norm_fourier_comp_inv_smul_sub _ _ _ hA.ne', abs_of_pos hA,
+      inv_mul_eq_div]
     gcongr
     calc ∫ y, ‖y‖ ^ r * ‖𝓕 (planckProfile δ m a p h) y‖
         ≤ 2 ^ (r + finrank ℝ E + 1) * (D * M * volume.real S) * J :=
@@ -269,20 +284,25 @@ theorem exists_integral_norm_pow_mul_norm_fourier_planckPiece_le (m : ℝ) (r : 
 /-- **Moment bounds for the kernels of the weighted Planck summands.** The summand
 `⟨ω_p⟩ ^ m a_p` of the Planck decomposition `TauCeti.hasSum_planckPiece` carries the extra
 factor `⟨ω_p⟩ ^ m`: under the hypotheses of
-`TauCeti.exists_integral_norm_pow_mul_norm_fourier_planckPiece_le`, with `A = h ^ (δ - 1) ⟨ω_p⟩`,
+`TauCeti.exists_integrable_and_integral_norm_pow_mul_norm_fourier_planckPiece_le`, with
+`A = h ^ (δ - 1) ⟨ω_p⟩`, the moment of order `r` of the kernel of the weighted summand is
+integrable and
 
 `∫ ‖x‖ ^ r ‖𝓕 (⟨ω_p⟩ ^ m a_p(h ·)) x‖ dx ≤ C M ⟨ω_p⟩ ^ m A ^ (-r)`. -/
-theorem exists_integral_norm_pow_mul_norm_fourier_smul_planckPiece_le (m : ℝ) (r : ℕ) :
+theorem exists_integrable_and_integral_norm_pow_mul_norm_fourier_smul_planckPiece_le (m : ℝ)
+    (r : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ ⦃δ : ℝ⦄, 0 ≤ δ → ∀ ⦃I : Set ℝ⦄, I ⊆ Ioc 0 1 → ∀ (a : ℝ → E → F),
       (∀ h ∈ I, ContDiff ℝ (r + finrank ℝ E + 1) (a h)) → ∀ ⦃M : ℝ⦄, 0 ≤ M →
       (∀ l ≤ r + finrank ℝ E + 1, semiclassicalSymbolSeminorm I δ m l a ≤ ENNReal.ofReal M) →
       ∀ (p : ℕ × (Fin (finrank ℝ E) → ℤ)) ⦃h : ℝ⦄, h ∈ I →
+        Integrable (fun x ↦ ‖x‖ ^ r * ‖𝓕 (fun η ↦ (1 + ‖planckCenter δ p h‖ ^ 2) ^ (m / 2) •
+          planckPiece δ m a p h (h • η)) x‖) ∧
         ∫ x, ‖x‖ ^ r * ‖𝓕 (fun η ↦ (1 + ‖planckCenter δ p h‖ ^ 2) ^ (m / 2) •
           planckPiece δ m a p h (h • η)) x‖ ≤
           C * M * (1 + ‖planckCenter δ p h‖ ^ 2) ^ (m / 2) /
             (h ^ (δ - 1) * √(1 + ‖planckCenter δ p h‖ ^ 2)) ^ r := by
-  obtain ⟨C, hC0, hC⟩ := exists_integral_norm_pow_mul_norm_fourier_planckPiece_le (E := E)
-    (F := F) m r
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_integrable_and_integral_norm_pow_mul_norm_fourier_planckPiece_le (E := E) (F := F) m r
   refine ⟨C, hC0, fun δ hδ I hI a ha M hM0 hM p h hh ↦ ?_⟩
   set c := (1 + ‖planckCenter δ p h‖ ^ 2) ^ (m / 2)
   have hc : 0 ≤ c := by positivity
@@ -297,6 +317,7 @@ theorem exists_integral_norm_pow_mul_norm_fourier_smul_planckPiece_le (m : ℝ) 
       Real.norm_of_nonneg hc]
     ring
   simp_rw [hnorm]
+  refine ⟨(hC hδ hI a ha hM0 hM p hh).1.const_mul c, ?_⟩
   rw [integral_const_mul]
   calc c * ∫ x, ‖x‖ ^ r * ‖𝓕 (fun η ↦ planckPiece δ m a p h (h • η)) x‖
       ≤ c * (C * M / (h ^ (δ - 1) * √(1 + ‖planckCenter δ p h‖ ^ 2)) ^ r) := by
