@@ -45,6 +45,8 @@ not treated in this file.
 
 ## Main results
 
+* `TauCeti.FunctorOfPoints.EtaleChart.finiteType_R`: the algebra of an étale chart is of finite
+  type over `k`.
 * `TauCeti.FunctorOfPoints.EtaleChart.away`: the restriction of a chart to the basic open subset
   of its algebra where an element `r` is a unit, a chart on `R[1/r]`; its locus consists of the
   points coming from maps that send `r` to a unit. Its map from `h_(R[1/r])` is the composite of
@@ -138,6 +140,16 @@ lemma isOpenSubfunctor_locus : IsOpenSubfunctor c.locus :=
 lemma map_injective {A : CommAlgCat.{u} k} :
     Function.Injective fun φ : c.R ⟶ A ↦ F.map φ.op.op c.pt := fun _ _ h ↦
   Quiver.Hom.op_inj (c.isOpenImmersion.injective (op (op A)) h)
+
+/-- The algebra of an étale chart is of finite type over `k`: it is étale, so of finite
+presentation, over the polynomial ring in `d` variables. -/
+instance finiteType_R : Algebra.FiniteType k c.R := by
+  have hsmooth := ((RingHom.etale_iff_formallyUnramified_and_smooth _).mp c.etale_aeval).2
+  have hf := (RingHom.FiniteType.of_finitePresentation hsmooth.finitePresentation).comp
+    (RingHom.finiteType_algebraMap.mpr (inferInstance :
+      Algebra.FiniteType k (MvPolynomial (Fin d) k)))
+  rw [AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap] at hf
+  exact RingHom.finiteType_algebraMap.mp hf
 
 /-- The maps `R ⟶ A` out of the algebra of an étale chart correspond bijectively to the points of
 its locus with values in `A`, through `φ ↦ F(φ)(y)`. Stated on its own so that the equivalence of
