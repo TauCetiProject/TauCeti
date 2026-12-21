@@ -14,7 +14,6 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -50,9 +49,6 @@ dominating function; this is the argument of Mathlib's
 * `TauCeti.intervalIntegrable_cpow_mul_one_sub_cpow_mul`: for `σ ≥ 0` and `Re μ > -1`, the
   integrand `x^σ (1 - x)^μ g(x)` is integrable on `[0, 1]` when `g` is integrable on `(0, 1)` and
   bounded near `1`.
-* `TauCeti.intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul`: for
-  `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, the integrand `x^(γ-1) (1 - x)^(δ-1) (a - x)^e g(x)` is
-  integrable on `[0, 1]` when `g` is continuous on `[0, 1]`.
 * `TauCeti.tendsto_cpow_mul_integral_cpow_mul_one_sub_cpow_mul`: the Abelian estimate
   `σ^(μ+1) I(σ) → Γ(μ + 1) L` as `σ → +∞`.
 * `TauCeti.isEquivalent_integral_cpow_mul_one_sub_cpow_mul`: `I(σ) ∼ Γ(μ + 1) L σ^(-(μ+1))` for
@@ -110,20 +106,6 @@ theorem intervalIntegrable_cpow_mul_one_sub_cpow_mul {g : ℝ → ℂ} {σ : ℝ
   rcases le_or_gt x c with hxc | hxc
   · exact Or.inl ⟨hx.1, hxc⟩
   · exact Or.inr ⟨hxc, hx.2⟩
-
-/-- For `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, the weight
-`t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ e` times a function continuous on `[0, 1]` is integrable on
-`[0, 1]`, for every exponent `e`: its singular part is that of the Beta integral. -/
-theorem intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul {a γ δ : ℂ}
-    (hγ : 0 < γ.re) (hδ : 0 < δ.re) (ha : ∀ t ∈ Icc (0 : ℝ) 1, a ≠ t) (e : ℂ) {g : ℝ → ℂ}
-    (hg : ContinuousOn g (Icc 0 1)) :
-    IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) * (a - t) ^ e * g t)
-      volume 0 1 := by
-  simpa only [mul_assoc] using (Complex.betaIntegral_convergent hγ hδ).mul_continuousOn
-    (g := fun t : ℝ ↦ (a - t) ^ e * g t) (by
-      rw [uIcc_of_le zero_le_one]
-      exact ContinuousOn.mul (f := fun t : ℝ ↦ (a - t) ^ e) (fun t ht ↦
-        (Complex.continuousAt_const_sub_ofReal_cpow_const (ha t ht) _).continuousWithinAt) hg)
 
 /-- The substitution `x = 1 - u/σ` in an integral over `[0, 1]`, written as an integral over
 `(0, ∞)`. -/

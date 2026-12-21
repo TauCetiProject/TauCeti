@@ -8,9 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Heun.Function
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.ODE.Wronskian
-import TauCeti.Analysis.SpecialFunctions.Beta.Abelian
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -158,12 +159,11 @@ theorem continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_wronski
     (hfa : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ f t) (hga : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ g t) :
     ContinuousOn (fun t : ℝ ↦ (t : ℂ) ^ γ * (1 - t) ^ δ * (a - t) ^ heunEps α β γ δ *
       (g t * deriv f t - deriv g t * f t)) (Icc 0 1) := by
-  have hcont {h : ℂ → ℂ} (hh : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ h t) :
-      ContinuousOn (fun t : ℝ ↦ h t) (Icc 0 1) := fun t ht ↦
-    ((hh t ht).continuousAt.comp continuous_ofReal.continuousAt).continuousWithinAt
   exact (continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow hγ hδ ha _).mul
-    (((hcont hga).mul (hcont fun t ht ↦ (hfa t ht).deriv)).sub
-      ((hcont fun t ht ↦ (hga t ht).deriv).mul (hcont hfa)))
+    (((continuousOn_comp_ofReal_of_analyticAt hga).mul
+        (continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hfa t ht).deriv)).sub
+      ((continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hga t ht).deriv).mul
+        (continuousOn_comp_ofReal_of_analyticAt hfa)))
 
 /-- **Green's identity on `[0, 1]`.** For `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, if `f` and `g`
 are analytic at every point of `[0, 1]`, then
@@ -174,9 +174,6 @@ theorem heun_green_identity_Icc (hγ : 0 < γ.re) (hδ : 0 < δ.re)
     (hga : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ g t) :
     ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) * (a - t) ^ (heunEps α β γ δ - 1) *
       (g t * heunOperator a α β γ δ f t - f t * heunOperator a α β γ δ g t) = 0 := by
-  have hcont {h : ℂ → ℂ} (hh : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ h t) :
-      ContinuousOn (fun t : ℝ ↦ h t) (Icc 0 1) := fun t ht ↦
-    ((hh t ht).continuousAt.comp continuous_ofReal.continuousAt).continuousWithinAt
   rw [heun_green_identity
     (by rw [uIoo_of_le zero_le_one]; exact ofReal_image_Ioo_zero_one_subset_compl ha)
     (by rw [uIoo_of_le zero_le_one]; exact fun t ht ↦ hfa t (Ioo_subset_Icc_self ht))
@@ -185,8 +182,10 @@ theorem heun_green_identity_Icc (hγ : 0 < γ.re) (hδ : 0 < δ.re)
         exact continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_wronskian hγ hδ ha
           hfa hga)
     (intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul hγ hδ ha _
-      (((hcont hga).mul (hcont fun t ht ↦ (hfa t ht).heunOperator)).sub
-        ((hcont hfa).mul (hcont fun t ht ↦ (hga t ht).heunOperator))))]
+      (((continuousOn_comp_ofReal_of_analyticAt hga).mul
+          (continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hfa t ht).heunOperator)).sub
+        ((continuousOn_comp_ofReal_of_analyticAt hfa).mul
+          (continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hga t ht).heunOperator))))]
   simp [zero_cpow (ne_zero_of_re_pos hγ), zero_cpow (ne_zero_of_re_pos hδ)]
 
 /-! ### Orthogonality -/

@@ -11,9 +11,10 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Heun.Function
 import TauCeti.Analysis.Analytic.IteratedDeriv
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.SpecialFunctions.Beta.Abelian
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Heun.Orthogonality
+import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
@@ -76,12 +77,6 @@ open scoped Interval Topology
 namespace TauCeti
 
 variable {a q α β γ δ : ℂ} {x₀ x₁ : ℝ} {U : Set ℂ} {w : ℂ → ℂ} {K : ℂ → ℂ → ℂ}
-
-/-- A function analytic at the real points of a set `s` is continuous on `s` as a function of the
-real variable. -/
-private theorem continuousOn_ofReal_of_analyticAt {f : ℂ → ℂ} {s : Set ℝ}
-    (hf : ∀ x ∈ s, AnalyticAt ℂ f x) : ContinuousOn (fun x : ℝ ↦ f x) s := fun x hx ↦
-  ((hf x hx).continuousAt.comp continuous_ofReal.continuousAt).continuousWithinAt
 
 /-- **The transform as a solution, given the integral identity.** Let `K` be jointly analytic on
 `U × [x₀, x₁]` and `φ` integrable on the segment. If the integral of `φ (D_z K(·, x))(z)` is `q`
@@ -159,9 +154,9 @@ theorem heun_integral_equation_of_continuousOn (hU : IsOpen U) (hUs : U ⊆ {0, 
   refine isHeunSolutionOn_intervalIntegral_mul hU hUs hK hρw fun z hz ↦ ?_
   have hKz : ∀ x ∈ [[x₀, x₁]], AnalyticAt ℂ (K z) x := fun x hx ↦ (hK z hz x hx).curry_right
   have i₁ := hρw.mul_continuousOn
-    (continuousOn_ofReal_of_analyticAt fun x hx ↦ (hKz x hx).heunOperator (a := a) (α := α)
+    (continuousOn_comp_ofReal_of_analyticAt fun x hx ↦ (hKz x hx).heunOperator (a := a) (α := α)
       (β := β) (γ := γ) (δ := δ))
-  have i₀ := (hρw.mul_continuousOn (continuousOn_ofReal_of_analyticAt hKz)).const_mul q
+  have i₀ := (hρw.mul_continuousOn (continuousOn_comp_ofReal_of_analyticAt hKz)).const_mul q
   -- Green's identity with `f = K z`, `g = w`: off the ends, `D w = q w` in its integrand.
   have heq : EqOn (fun x : ℝ ↦ (x : ℂ) ^ (γ - 1) * (1 - x) ^ (δ - 1) *
         (a - x) ^ (heunEps α β γ δ - 1) * w x * heunOperator a α β γ δ (K z) x -
@@ -210,13 +205,13 @@ theorem heun_integral_equation (hU : IsOpen U) (hUs : U ⊆ {0, 1, a}ᶜ)
       (continuousAt_const_sub_ofReal_cpow_const (Ne.symm h.2.2) _)).continuousWithinAt
   refine heun_integral_equation_of_continuousOn hU hUs (hsub.trans hseg)
     (fun x hx ↦ hwa x (uIoo_subset_uIcc_self hx)) (hw.mono hsub)
-    ((hpow _ _ _).mul (continuousOn_ofReal_of_analyticAt hwa)).intervalIntegrable hK
+    ((hpow _ _ _).mul (continuousOn_comp_ofReal_of_analyticAt hwa)).intervalIntegrable hK
     (fun z hz x hx ↦ hKD z hz x (uIoo_subset_uIcc_self hx)) (fun z hz ↦ ?_) hbr
   have hKz : ∀ x ∈ [[x₀, x₁]], AnalyticAt ℂ (K z) x := fun x hx ↦ (hK z hz x hx).curry_right
-  exact (hpow _ _ _).mul (((continuousOn_ofReal_of_analyticAt hwa).mul
-    (continuousOn_ofReal_of_analyticAt fun x hx ↦ (hKz x hx).deriv)).sub
-      ((continuousOn_ofReal_of_analyticAt fun x hx ↦ (hwa x hx).deriv).mul
-        (continuousOn_ofReal_of_analyticAt hKz)))
+  exact (hpow _ _ _).mul (((continuousOn_comp_ofReal_of_analyticAt hwa).mul
+    (continuousOn_comp_ofReal_of_analyticAt fun x hx ↦ (hKz x hx).deriv)).sub
+      ((continuousOn_comp_ofReal_of_analyticAt fun x hx ↦ (hwa x hx).deriv).mul
+        (continuousOn_comp_ofReal_of_analyticAt hKz)))
 
 /-- **Integral equations for Heun's equation on `[0, 1]`** (DLMF 31.10.1–31.10.6). Let
 `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`. Let `w` be analytic on `[0, 1]` and solve Heun's equation,
@@ -240,7 +235,7 @@ theorem heun_integral_equation_Icc (hγ : 0 < γ.re) (hδ : 0 < δ.re)
     (hIoo ▸ ofReal_image_Ioo_zero_one_subset_compl ha)
     (hIoo ▸ fun t ht ↦ hwa t (Ioo_subset_Icc_self ht)) (hIoo ▸ hw)
     (intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul hγ hδ ha _
-      (continuousOn_ofReal_of_analyticAt hwa)) (hIcc ▸ hK) (hIoo ▸ hKD)
+      (continuousOn_comp_ofReal_of_analyticAt hwa)) (hIcc ▸ hK) (hIoo ▸ hKD)
     (fun z hz ↦ hIcc ▸ continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_wronskian
       hγ hδ ha (fun t ht ↦ (hK z hz t ht).curry_right) hwa) fun _ _ ↦ ?_
   -- The bracket vanishes at both ends of `[0, 1]`.
@@ -284,7 +279,7 @@ theorem IsHeunEigenvalue01.intervalIntegral_eventuallyEq_mul_heunLocal
     (fun z hz ↦ hK z (interior_subset hz.1)) fun z hz ↦ hKD z (interior_subset hz.1)
   -- The transform is complex differentiable on `interior U`, hence analytic at `0`.
   have hφ := intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul
-    hγ hδ hat (heunEps α β γ δ - 1) (continuousOn_ofReal_of_analyticAt hfa)
+    hγ hδ hat (heunEps α β γ δ - 1) (continuousOn_comp_ofReal_of_analyticAt hfa)
   have hW := DifferentiableOn.analyticAt (s := interior U) (fun z hz ↦ by
       simpa only [smul_eq_mul] using (hasDerivAt_intervalIntegral_smul_of_analyticAt
         (fun t ht ↦ hK z (interior_subset hz) t (by rwa [uIcc_of_le zero_le_one] at ht))
