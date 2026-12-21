@@ -36,6 +36,9 @@ theorem DifferentiableAt.of_mul_right_isUnit {A B : E → 𝔸} {s : E}
   have hg : DifferentiableAt 𝕜 G s :=
     (h.sub (hB.const_mul (A s))).mul_const _
   have hzero : G s = 0 := by simp [G]
+  have hG (t : E) : G t = (A t - A s) * (B t * (B s)⁻¹ʳ) := by
+    simp only [G, sub_mul, mul_assoc]
+  -- The second factor in `G t` tends to one, so `G` is asymptotically equivalent to `A - A s`.
   have he : G ~[𝓝 s] (fun t ↦ A t - A s) := by
     have ht : Tendsto (fun t ↦ B t * (B s)⁻¹ʳ - 1) (𝓝 s) (𝓝 0) := by
       simpa only [Ring.mul_inverse_cancel _ hu, sub_self] using
@@ -43,7 +46,7 @@ theorem DifferentiableAt.of_mul_right_isUnit {A B : E → 𝔸} {s : E}
     have ho := (isBigO_refl (fun t ↦ A t - A s) (𝓝 s)).norm_right.mul_isLittleO
       ((isLittleO_one_iff ℝ).mpr ht)
     apply IsLittleO.of_norm_right
-    simpa only [G, Pi.sub_def, mul_sub, mul_one, ← mul_assoc, sub_mul] using ho
+    simpa only [Pi.sub_def, hG, mul_sub, mul_one] using ho
   have hgo := hg.isBigO_sub
   simp only [hzero, sub_zero] at hgo
   refine ⟨fderiv 𝕜 G s, hasFDerivAt_iff_isLittleO.mpr ?_⟩

@@ -127,6 +127,13 @@ theorem rightMaurerCartan_apply (O : E → 𝔸) (x v : E) :
     rightMaurerCartan 𝕜 O x v = fderiv 𝕜 O x v * (O x)⁻¹ʳ :=
   (rfl)
 
+/-- The derivative is the right Maurer–Cartan form multiplied by the value of the map at an
+invertible point. -/
+theorem fderiv_apply_eq_rightMaurerCartan_apply_mul {O : E → 𝔸} {x : E}
+    (hOx : IsUnit (O x)) (v : E) :
+    fderiv 𝕜 O x v = rightMaurerCartan 𝕜 O x v * O x := by
+  rw [rightMaurerCartan_apply, mul_assoc, Ring.inverse_mul_cancel _ hOx, mul_one]
+
 @[simp]
 theorem gaugeAction_apply (O : E → 𝔸) (A : E → E →L[𝕜] 𝔸) (x v : E) :
     gaugeAction 𝕜 O A x v = O x * A x v * (O x)⁻¹ʳ - rightMaurerCartan 𝕜 O x v :=
@@ -371,13 +378,11 @@ theorem _root_.DifferentiableAt.fderiv_ringInverse_mul_eq_zero_of_rightMaurerCar
     (hOx : IsUnit (O x)) (hO'x : IsUnit (O' x))
     (h : rightMaurerCartan 𝕜 O x = rightMaurerCartan 𝕜 O' x) :
     fderiv 𝕜 (fun y ↦ (O' y)⁻¹ʳ * O y) x = 0 := by
-  have h₁ (v : E) : fderiv 𝕜 O x v = rightMaurerCartan 𝕜 O x v * O x := by
-    rw [rightMaurerCartan_apply, mul_assoc, Ring.inverse_mul_cancel _ hOx, mul_one]
-  have h₂ (v : E) : fderiv 𝕜 O' x v = rightMaurerCartan 𝕜 O x v * O' x := by
-    rw [h, rightMaurerCartan_apply, mul_assoc, Ring.inverse_mul_cancel _ hO'x, mul_one]
+  have h₂ (v : E) : fderiv 𝕜 O' x v = rightMaurerCartan 𝕜 O x v * O' x :=
+    h.symm ▸ fderiv_apply_eq_rightMaurerCartan_apply_mul hO'x v
   have hA : DifferentiableAt 𝕜 (fun _ : E ↦ (1 : 𝔸)) x := differentiableAt_const _
   simpa only [mul_one, one_mul] using hA.fderiv_ringInverse_mul_mul_eq_zero hO hO' hO'x
-    h₁ h₂ (fun v ↦ by simp)
+    (fderiv_apply_eq_rightMaurerCartan_apply_mul hOx) h₂ (fun v ↦ by simp)
 
 /-- The relative product of differentiable unit-valued maps with equal right Maurer–Cartan
 forms is constant on a preconnected open set. -/
@@ -387,16 +392,13 @@ theorem _root_.IsOpen.ringInverse_mul_eq_of_rightMaurerCartan_eq [IsRCLikeNormed
     (hO_unit : ∀ y ∈ U, IsUnit (O y)) (hO'_unit : ∀ y ∈ U, IsUnit (O' y))
     (h : ∀ y ∈ U, rightMaurerCartan 𝕜 O y = rightMaurerCartan 𝕜 O' y)
     {x y : E} (hx : x ∈ U) (hy : y ∈ U) : (O' x)⁻¹ʳ * O x = (O' y)⁻¹ʳ * O y := by
-  have h₁ (z : E) (hz : z ∈ U) (v : E) :
-      fderiv 𝕜 O z v = rightMaurerCartan 𝕜 O z v * O z := by
-    rw [rightMaurerCartan_apply, mul_assoc, Ring.inverse_mul_cancel _ (hO_unit z hz), mul_one]
   have h₂ (z : E) (hz : z ∈ U) (v : E) :
-      fderiv 𝕜 O' z v = rightMaurerCartan 𝕜 O z v * O' z := by
-    rw [h z hz, rightMaurerCartan_apply, mul_assoc, Ring.inverse_mul_cancel _ (hO'_unit z hz),
-      mul_one]
+      fderiv 𝕜 O' z v = rightMaurerCartan 𝕜 O z v * O' z :=
+    (h z hz).symm ▸ fderiv_apply_eq_rightMaurerCartan_apply_mul (hO'_unit z hz) v
   simpa only [mul_one] using hU.ringInverse_mul_mul_eq_of_fderiv_eq
-    (A := fun _ ↦ (1 : 𝔸)) hUc (differentiableOn_const _) hO hO' hO'_unit h₁ h₂
-    (fun z _ v ↦ by simp) hx hy
+    (A := fun _ ↦ (1 : 𝔸)) hUc (differentiableOn_const _) hO hO' hO'_unit
+    (fun z hz ↦ fderiv_apply_eq_rightMaurerCartan_apply_mul (hO_unit z hz))
+    h₂ (fun z _ v ↦ by simp) hx hy
 
 /-- **Uniqueness from the right Maurer–Cartan form**: two differentiable unit-valued maps on a
 connected open set with the same right Maurer–Cartan form and the same value at a point agree on
