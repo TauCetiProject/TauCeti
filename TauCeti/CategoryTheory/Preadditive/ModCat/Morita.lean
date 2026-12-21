@@ -379,11 +379,13 @@ open scoped TauCeti.ModCat in
 categories `C` and `D`, the module categories `ModCat C` and `ModCat D` are `R`-linearly
 equivalent if and only if there are `R`-central bimodules `P : LinearBimod R D C` and
 `Q : LinearBimod R C D` with `Q ⊗_D P ≅ C(-, -)` and `P ⊗_C Q ≅ D(-, -)`. The tensor products are
-formed in the underlying bimodules (`TauCeti.ModCat.LinearBimod.toBimod`). They are again
-`R`-central (`TauCeti.ModCat.Bimod.IsCentral.tensor`), so they underlie `R`-central bimodules
-(`TauCeti.ModCat.Bimod.isCentral_iff_exists_toBimod_iso`), and since `toBimod` is fully faithful,
-the isomorphisms are isomorphisms of `R`-central bimodules. Modules carry the `R`-linear structure
-induced by the source (`TauCeti.ModCat.linear`). -/
+formed in the underlying bimodules (`TauCeti.ModCat.LinearBimod.toBimod`), and the isomorphisms
+are isomorphisms of underlying bimodules. The tensor products are again `R`-central
+(`TauCeti.ModCat.Bimod.IsCentral.tensor`), so they underlie `R`-central bimodules
+(`TauCeti.ModCat.Bimod.isCentral_iff_exists_toBimod_iso`), and `C(-, -)` underlies the regular
+`R`-central bimodule (`TauCeti.ModCat.LinearBimod.toBimodLinearRegularBimodIso`); since `toBimod`
+is fully faithful, the isomorphisms therefore come from isomorphisms of `R`-central bimodules.
+Modules carry the `R`-linear structure induced by the source (`TauCeti.ModCat.linear`). -/
 theorem exists_linear_equivalence_iff_exists_invertible_linearBimod (R : Type*) [CommRing R]
     [Linear R C] [Linear R D] :
     (∃ e : ModCat.{v} C ≌ ModCat.{v} D, e.functor.Linear R) ↔
@@ -394,7 +396,7 @@ theorem exists_linear_equivalence_iff_exists_invertible_linearBimod (R : Type*) 
             (LinearBimod.toBimod.obj Q) ≅ regularBimod D) := by
   refine ⟨fun ⟨e, _⟩ ↦ ?_, fun ⟨P, Q, ⟨eQP⟩, ⟨ePQ⟩⟩ ↦
     ⟨Bimod.tensorLeftEquivalence _ _ eQP ePQ,
-      (inferInstance : (Bimod.tensorLeft (LinearBimod.toBimod.obj P)).Linear R)⟩⟩
+      by rw [Bimod.tensorLeftEquivalence_functor]; infer_instance⟩⟩
   -- The Eilenberg–Watts bimodules of the two `R`-linear functors of `e` are central, so they
   -- underlie `R`-central bimodules, and they are mutually inverse.
   have hP := Bimod.isCentral_eilenbergWatts (R := R) e.functor

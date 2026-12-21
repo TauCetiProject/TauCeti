@@ -17,7 +17,7 @@ Let `C` and `D` be linear categories over a commutative semiring `R`. Their tens
 `TauCeti.LinearTensor.ofInt R C D : LinearTensor ℤ C D ⥤ LinearTensor R C D`, the identity on
 objects.
 
-An additive functor `G` out of `LinearTensor ℤ C D` factors through `ofInt` exactly when it is
+An additive functor `G` out of `LinearTensor ℤ C D` factors through `ofInt` when it is
 *`R`-balanced*: for all objects `X`, `Y` and scalars `r`, it sends `(r • 𝟙 X) ⊗ 𝟙 Y` and
 `𝟙 X ⊗ (r • 𝟙 Y)` to the same morphism. The factorization is `TauCeti.LinearTensor.descend`.
 For bimodules over preadditive categories this singles out the `R`-central ones, on which the
@@ -112,7 +112,9 @@ def descend : LinearTensor R C D ⥤ E where
       | add t₁ t₂ h₁ h₂ => simp only [Preadditive.comp_add, map_add, h₁, h₂]
       | tmul f' g' =>
         rw [tmul_comp_tmul]
-        exact (G.map_comp (tmul f g) (tmul f' g'))
+        -- On a pure tensor `tmul f g = f ⊗ₜ g`, `liftAddHom` computes to `G.map (tmul f g)`.
+        change G.map (tmul (f ≫ f') (g ≫ g')) = G.map (tmul f g) ≫ G.map (tmul f' g')
+        rw [← G.map_comp, tmul_comp_tmul]
 
 @[simp]
 theorem descend_obj (P : LinearTensor R C D) : (descend G hG).obj P = G.obj ⟨P.fst, P.snd⟩ :=
@@ -141,6 +143,15 @@ theorem ofIntCompDescendIso_hom_app (P : LinearTensor ℤ C D) :
 theorem ofIntCompDescendIso_inv_app (P : LinearTensor ℤ C D) :
     (ofIntCompDescendIso G hG).inv.app P = 𝟙 _ :=
   (rfl)
+
+/-- The descended functor agrees with `G` on every morphism coming from the tensor product
+over `ℤ`. -/
+@[simp]
+theorem descend_map_ofInt_map {P Q : LinearTensor ℤ C D} (u : P ⟶ Q) :
+    (descend G hG).map ((ofInt R C D).map u) = G.map u :=
+  -- The components of `ofIntCompDescendIso` are identities.
+  (Category.comp_id _).symm.trans
+    (((ofIntCompDescendIso G hG).hom.naturality u).trans (Category.id_comp _))
 
 end Descend
 

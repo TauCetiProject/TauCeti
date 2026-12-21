@@ -21,12 +21,14 @@ faithful, and its essential image consists of the bimodules `M` that are *`R`-ce
 (`TauCeti.ModCat.Bimod.IsCentral`): each scalar `r` acts on every value `M(d, c)` in the same way
 through `r • 𝟙 d` and through `r • 𝟙 c`. A central bimodule descends to an `R`-central bimodule
 (`TauCeti.ModCat.Bimod.IsCentral.lift`), and the tensor product of central bimodules is central
-(`TauCeti.ModCat.Bimod.IsCentral.tensor`), since a scalar may be moved across the tensor sign.
+(`TauCeti.ModCat.Bimod.IsCentral.tensor`), since a scalar may be moved across the tensor sign. The
+regular bimodule `C(-, -)` underlies the regular `R`-central bimodule
+(`TauCeti.ModCat.LinearBimod.toBimodLinearRegularBimodIso`).
 
-When `R` is a ring, central bimodules are the bimodules that tensor `R`-linearly. Tensoring with a
-central bimodule is an `R`-linear functor `ModCat C ⥤ ModCat D`. Conversely, the Eilenberg–Watts
-bimodule `(d, c) ↦ E(Hom(-, c))(d)` of an `R`-linear functor `E` is central. These are the two
-ingredients of the `R`-linear Morita theorem in terms of invertible `R`-central bimodules.
+When `R` is a ring, tensoring with a central bimodule is an `R`-linear functor
+`ModCat C ⥤ ModCat D`, and the Eilenberg–Watts bimodule `(d, c) ↦ E(Hom(-, c))(d)` of an `R`-linear
+functor `E` is central. These are the two ingredients of the `R`-linear Morita theorem in terms of
+invertible `R`-central bimodules.
 
 ## References
 
@@ -75,6 +77,13 @@ theorem toBimod_obj_map_tmul (M : LinearBimod.{w} R D C) {d d' : D} {c c' : Cᵒ
     (toBimod.obj M).obj.map (LinearTensor.tmul f g).op = M.obj.map (LinearTensor.tmul f g).op :=
   congrArg (fun t ↦ M.obj.map (Quiver.Hom.op t)) (LinearTensor.ofInt_map_tmul f g)
 
+/-- A morphism of the tensor product over `ℤ` acts on the underlying bimodule through its image
+in the tensor product over `R`. -/
+theorem toBimod_obj_map (M : LinearBimod.{w} R D C) {P Q : (LinearTensor ℤ D Cᵒᵖ)ᵒᵖ}
+    (t : P ⟶ Q) :
+    (toBimod.obj M).obj.map t = M.obj.map ((LinearTensor.ofInt R D Cᵒᵖ).map t.unop).op :=
+  rfl
+
 @[simp]
 theorem toBimod_map_hom_app {M N : LinearBimod.{w} R D C} (f : M ⟶ N)
     (P : (LinearTensor ℤ D Cᵒᵖ)ᵒᵖ) :
@@ -102,10 +111,42 @@ instance : (toBimod : LinearBimod.{w} R D C ⥤ Bimod.{w} D C).Full where
     obtain ⟨u, hu⟩ := LinearTensor.exists_ofInt_map_eq t.unop
     have h := φ.hom.naturality u.op
     -- The underlying bimodules act through the image of `u` under `ofInt`, which is `t`.
-    change M.obj.map ((LinearTensor.ofInt R D Cᵒᵖ).map u).op ≫ _ =
-      _ ≫ N.obj.map ((LinearTensor.ofInt R D Cᵒᵖ).map u).op at h
-    rw [hu] at h
+    rw [toBimod_obj_map, toBimod_obj_map, Quiver.Hom.unop_op, hu] at h
     exact h
+
+variable (R C) in
+/-- The regular bimodule `C(-, -)` underlies the regular `R`-central bimodule, with identity
+components. -/
+def toBimodLinearRegularBimodIso :
+    toBimod.{v₂}.obj (linearRegularBimod R C) ≅ regularBimod C :=
+  ObjectProperty.isoMk _ (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun {P Q} t ↦ by
+    refine (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)
+    obtain ⟨⟨X, Y⟩⟩ := P
+    obtain ⟨⟨X', Y'⟩⟩ := Q
+    obtain ⟨u, rfl⟩ : ∃ u, u.op = t := ⟨t.unop, rfl⟩
+    rw [toBimod_obj_map, Quiver.Hom.unop_op]
+    ext h
+    induction u using LinearTensor.hom_induction_on with
+    | tmul f g =>
+      obtain ⟨g⟩ := g
+      rw [LinearTensor.ofInt_map_tmul]
+      -- Over `R` and over `ℤ`, a pure tensor acts on `h` by `h ↦ f ≫ h ≫ g`.
+      exact (linearRegularBimod_obj_map_tmul_apply R C f g h).trans
+        (linearRegularBimod_obj_map_tmul_apply ℤ C f g h).symm
+    | add u u' hu hu' =>
+      simp only [Functor.map_add, op_add, AddCommGrpCat.hom_add_apply, hu, hu']
+      -- The remaining sum is taken in the Hom group of the stated value of `toBimod`.
+      exact (AddCommGrpCat.hom_add_apply _ _ h).symm)
+
+@[simp]
+theorem toBimodLinearRegularBimodIso_hom_hom_app (P : (LinearTensor ℤ C Cᵒᵖ)ᵒᵖ) :
+    (toBimodLinearRegularBimodIso R C).hom.hom.app P = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+theorem toBimodLinearRegularBimodIso_inv_hom_app (P : (LinearTensor ℤ C Cᵒᵖ)ᵒᵖ) :
+    (toBimodLinearRegularBimodIso R C).inv.hom.app P = 𝟙 _ :=
+  (rfl)
 
 end LinearBimod
 
@@ -118,56 +159,81 @@ def IsCentral (M : Bimod.{w} D C) : Prop :=
   ∀ (d : D) (c : C) (r : R),
     (M.sliceLeft c).obj.map (r • 𝟙 (op d)) = (M.sliceRight d).obj.map (r • 𝟙 (op (op c)))
 
+/-- A bimodule is `R`-central exactly when, for every scalar `r`, the tensors `(r • 𝟙 d) ⊗ 𝟙 c` and
+`𝟙 d ⊗ (r • 𝟙 c)` act on it in the same way. -/
+theorem isCentral_iff_obj_map_tmul {M : Bimod.{w} D C} :
+    M.IsCentral R ↔ ∀ (d : D) (c : Cᵒᵖ) (r : R),
+      M.obj.map (LinearTensor.tmul (r • 𝟙 d) (𝟙 c)).op =
+        M.obj.map (LinearTensor.tmul (𝟙 d) (r • 𝟙 c)).op := by
+  simp only [IsCentral, LinearBimod.sliceLeft_obj_map, LinearBimod.sliceRight_obj_map,
+    Linear.unop_smul, unop_id]
+  exact ⟨fun h d ⟨c⟩ r ↦ h d c r, fun h d c r ↦ h d (op c) r⟩
+
 /-- The underlying bimodule of an `R`-central bimodule is `R`-central. -/
 theorem isCentral_toBimod (M : LinearBimod.{w} R D C) : (LinearBimod.toBimod.obj M).IsCentral R :=
-  fun d c r ↦ by
+  isCentral_iff_obj_map_tmul.2 fun d c r ↦ by
+    have h := LinearBimod.sliceLeft_obj_map_smul_id_eq_sliceRight_obj_map_smul_id M d c.unop r
     simp only [LinearBimod.sliceLeft_obj_map, LinearBimod.sliceRight_obj_map, Linear.unop_smul,
-      unop_id, LinearBimod.toBimod_obj_map_tmul]
-    exact LinearBimod.sliceLeft_obj_map_smul_id_eq_sliceRight_obj_map_smul_id M d c r
+      unop_id, op_unop] at h
+    rw [LinearBimod.toBimod_obj_map_tmul, LinearBimod.toBimod_obj_map_tmul]
+    -- Both sides are now the same maps; only the stated value objects differ, by
+    -- `LinearBimod.sliceLeft_obj_obj` and `LinearBimod.toBimod_eval`.
+    exact h
 
 /-- Being `R`-central is invariant under isomorphism of bimodules. -/
 theorem IsCentral.of_iso {M M' : Bimod.{w} D C} (e : M ≅ M') (hM : M.IsCentral R) :
-    M'.IsCentral R := fun d c r ↦ by
-  have h := hM d c r
-  simp only [LinearBimod.sliceLeft_obj_map, LinearBimod.sliceRight_obj_map, Linear.unop_smul,
-    unop_id] at h ⊢
+    M'.IsCentral R := isCentral_iff_obj_map_tmul.2 fun d c r ↦ by
   -- Conjugate the two actions on `M` by the isomorphism of underlying functors.
   let α := (ObjectProperty.ι _).mapIso e
-  calc _ = α.inv.app _ ≫ M.obj.map (LinearTensor.tmul (r • 𝟙 d) (𝟙 (op c))).op ≫ α.hom.app _ :=
+  calc _ = α.inv.app _ ≫ M.obj.map (LinearTensor.tmul (r • 𝟙 d) (𝟙 c)).op ≫ α.hom.app _ :=
         (NatIso.naturality_1 α _).symm
-    _ = α.inv.app _ ≫ M.obj.map (LinearTensor.tmul (𝟙 d) (r • 𝟙 (op c))).op ≫ α.hom.app _ := by
-        rw [h]
+    _ = α.inv.app _ ≫ M.obj.map (LinearTensor.tmul (𝟙 d) (r • 𝟙 c)).op ≫ α.hom.app _ := by
+        rw [isCentral_iff_obj_map_tmul.1 hM d c r]
     _ = _ := NatIso.naturality_1 α _
 
-/-- In a central bimodule, a scalar acts in the same way through either factor of the tensor
-product. -/
-theorem IsCentral.obj_map_tmul_smul_id {M : Bimod.{w} D C} (hM : M.IsCentral R) (d : D)
-    (c : Cᵒᵖ) (r : R) :
-    M.obj.map (LinearTensor.tmul (r • 𝟙 d) (𝟙 c)).op =
-      M.obj.map (LinearTensor.tmul (𝟙 d) (r • 𝟙 c)).op := by
-  have h := hM d c.unop r
-  simp only [LinearBimod.sliceLeft_obj_map, LinearBimod.sliceRight_obj_map, Linear.unop_smul,
-    unop_id, op_unop] at h
-  exact h
-
-/-- The `R`-central bimodule underlying a central bimodule: it has the same values, and a pure
-tensor acts on it as on `M`. -/
--- Expose the construction so that its values are those of `M`.
+/-- The `R`-central bimodule descended from a central bimodule `M`: its underlying bimodule is `M`
+(`TauCeti.ModCat.Bimod.IsCentral.toBimodLiftIso`). -/
+-- Expose the construction: the statements of `toBimodLiftIso_hom_hom_app` and
+-- `toBimodLiftIso_inv_hom_app` need its values to be those of `M` by definition.
 @[expose]
 def IsCentral.lift {M : Bimod.{w} D C} (hM : M.IsCentral R) : LinearBimod.{w} R D C :=
   AdditiveFunctor.of (LinearTensor.descend M.obj.rightOp fun d c r ↦
-    congrArg Quiver.Hom.op (hM.obj_map_tmul_smul_id d c r)).leftOp
+    congrArg Quiver.Hom.op (isCentral_iff_obj_map_tmul.1 hM d c r)).leftOp
+
+@[simp]
+theorem IsCentral.lift_eval {M : Bimod.{w} D C} (hM : M.IsCentral R) (d : D) (c : C) :
+    hM.lift.eval d c = M.eval d c :=
+  (rfl)
+
+/-- A morphism of the tensor product over `ℤ` acts on the descent of `M` through its image in the
+tensor product over `R` as it acts on `M`. -/
+@[simp]
+theorem IsCentral.lift_obj_map_ofInt_map {M : Bimod.{w} D C} (hM : M.IsCentral R)
+    {P Q : LinearTensor ℤ D Cᵒᵖ} (u : P ⟶ Q) :
+    hM.lift.obj.map ((LinearTensor.ofInt R D Cᵒᵖ).map u).op = M.obj.map u.op := by
+  have h := LinearTensor.descend_map_ofInt_map M.obj.rightOp
+    (fun d c r ↦ congrArg Quiver.Hom.op (isCentral_iff_obj_map_tmul.1 hM d c r)) u
+  -- `hM.lift` is the `leftOp` of the descent of `M.obj.rightOp`.
+  exact congrArg Quiver.Hom.unop h
+
+/-- A pure tensor acts on the descent of `M` as on `M`. -/
+@[simp]
+theorem IsCentral.lift_obj_map_tmul {M : Bimod.{w} D C} (hM : M.IsCentral R) {d d' : D}
+    {c c' : Cᵒᵖ} (f : d ⟶ d') (g : c ⟶ c') :
+    hM.lift.obj.map (LinearTensor.tmul f g).op = M.obj.map (LinearTensor.tmul f g).op := by
+  have h := LinearTensor.descend_map_tmul (R := R) M.obj.rightOp
+    (fun d c r ↦ congrArg Quiver.Hom.op (isCentral_iff_obj_map_tmul.1 hM d c r)) f g
+  -- `hM.lift` is the `leftOp` of the descent of `M.obj.rightOp`.
+  exact congrArg Quiver.Hom.unop h
 
 /-- The underlying bimodule of the descent of a central bimodule `M` is `M`, with identity
 components. -/
 def IsCentral.toBimodLiftIso {M : Bimod.{w} D C} (hM : M.IsCentral R) :
     LinearBimod.toBimod.obj hM.lift ≅ M :=
   ObjectProperty.isoMk _ (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun t ↦ by
-    have h := (LinearTensor.ofIntCompDescendIso M.obj.rightOp fun d c r ↦
-      congrArg Quiver.Hom.op (hM.obj_map_tmul_smul_id d c r)).hom.naturality t.unop
-    simp only [Functor.comp_map, LinearTensor.ofIntCompDescendIso_hom_app] at h
-    simp only [Iso.refl_hom]
-    exact congrArg Quiver.Hom.unop h)
+    rw [LinearBimod.toBimod_obj_map, lift_obj_map_ofInt_map, Quiver.Hom.op_unop]
+    -- Both components are identities.
+    exact (Category.comp_id _).trans (Category.id_comp _).symm)
 
 @[simp]
 theorem IsCentral.toBimodLiftIso_hom_hom_app {M : Bimod.{w} D C} (hM : M.IsCentral R)
@@ -185,6 +251,11 @@ theorem isCentral_iff_exists_toBimod_iso (M : Bimod.{w} D C) :
   ⟨fun hM ↦ ⟨hM.lift, ⟨hM.toBimodLiftIso⟩⟩,
     fun ⟨N, ⟨e⟩⟩ ↦ (isCentral_toBimod N).of_iso e⟩
 
+variable (R C) in
+/-- The regular bimodule `C(-, -)` of an `R`-linear category is `R`-central. -/
+theorem isCentral_regularBimod : (regularBimod C).IsCentral R :=
+  (isCentral_toBimod _).of_iso (LinearBimod.toBimodLinearRegularBimodIso R C)
+
 section Tensor
 
 variable [EssentiallySmall.{w} C]
@@ -201,9 +272,9 @@ theorem IsCentral.tensor {E : Type u₃} [Category.{v₃} E] [Preadditive E] [Li
     (Eq.trans ?_ (tensor_sliceRight_map_tmul M N d c (r • 𝟙 e) x y).symm)
   simp only [LinearBimod.sliceLeft_obj_map, LinearBimod.sliceRight_obj_map, Linear.unop_smul,
     unop_id, Linear.op_smul, op_id, unop_op]
-  rw [hM.obj_map_tmul_smul_id d (op c) r]
+  rw [isCentral_iff_obj_map_tmul.1 hM d (op c) r]
   exact hb.trans (congrArg (tmul M N d c e x)
-    (ConcreteCategory.congr_hom (hN.obj_map_tmul_smul_id c (op e) r) y))
+    (ConcreteCategory.congr_hom (isCentral_iff_obj_map_tmul.1 hN c (op e) r) y))
 
 /-- Tensoring with a central bimodule commutes with the scalar endomorphisms of modules. -/
 theorem IsCentral.tensorLeft_map_smulEnd {M : Bimod.{w} D C} (hM : M.IsCentral R)
