@@ -314,6 +314,23 @@ lemma π₂_comp_δ (K : C ⥤ D) [K.OplaxMonoidal] (x y : F ⊡ G) :
 
 end Composite
 
+/-- The canonical comparison between the monoidal pullback projections is monoidal. -/
+instance instIsMonoidalComparison :
+    NatTrans.IsMonoidal (CatCommSq.iso (π₁ F G) (π₂ F G) F G).hom where
+  unit := by
+    rw [π₁_comp_ε, π₂_comp_ε]
+    change Functor.LaxMonoidal.ε F ≫ (𝟙_ (F ⊡ G)).iso.hom =
+      Functor.LaxMonoidal.ε G
+    simp only [tensorUnit_iso, Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.εIso_hom,
+      Functor.Monoidal.εIso_inv, Functor.Monoidal.ε_η_assoc]
+  tensor x y := by
+    rw [π₁_comp_μ, π₂_comp_μ]
+    change Functor.LaxMonoidal.μ F x.fst y.fst ≫ (x ⊗ y).iso.hom =
+      (x.iso.hom ⊗ₘ y.iso.hom) ≫ Functor.LaxMonoidal.μ G x.snd y.snd
+    simp only [tensorObj_iso, Iso.trans_hom, Iso.symm_hom, tensorIso_hom,
+      Functor.Monoidal.μIso_hom, Functor.Monoidal.μIso_inv,
+      Functor.Monoidal.μ_δ_assoc]
+
 section RightRigid
 
 variable {F G} (x : F ⊡ G) [HasRightDual x.fst] [HasRightDual x.snd]
