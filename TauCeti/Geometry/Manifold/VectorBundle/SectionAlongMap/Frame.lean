@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 
 import Mathlib.Analysis.Normed.Ring.Units
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
@@ -134,10 +135,8 @@ private theorem exists_mem_nhds_contMDiffOn_frame (hf : ContMDiff IY IB n f)
   -- `y ↦ (K y)⁻¹` is continuous at `y₀`, where it is `1`.
   have hinv : Tendsto (fun y ↦ Ring.inverse (K y)) (𝓝 y₀) (𝓝 1) := by
     have hKc : ContinuousAt K y₀ := (continuous_const.clm_comp continuous_id).continuousAt.comp hR
-    have h := NormedRing.inverse_continuousAt (1 : (G →L[ℝ] G)ˣ)
-    rw [Units.val_one, ← hK₀] at h
-    have h' := h.tendsto.comp hKc.tendsto
-    rwa [hK₀, Ring.inverse_one] at h'
+    have h := (hKc.ringInverse (by rw [hK₀]; exact isUnit_one)).tendsto
+    rwa [hK₀, Ring.inverse_one] at h
   -- Over the base set, `(K y)⁻¹` is the comparison of the local frame with `φ₀`.
   have hKA {y : Y} (hy : f y ∈ e.baseSet) :
       Ring.inverse (K y) = ((φ₀ y).symm : E (f y) →L[ℝ] G) ∘L A y := by
