@@ -28,6 +28,12 @@ before they are specialized.
   of `U_A`, characterized by the `_def` lemmas, with `specializedK_zero`,
   `specializedK_mul_specializedK` and the `_zero` lemmas for the binomials and divided powers.
 
+## Main results
+
+* `specializedDividedE_mul_specializedDividedE`, `specializedDividedF_mul_specializedDividedF`:
+  `Eᵢ^(a) Eᵢ^(b) = [a + b choose a]ᵢ Eᵢ^(a+b)` in `U_R`, and the same for `Fᵢ`, where the
+  coefficient is the image in `R` of the Gaussian binomial in `vᵢ = v^(dᵢ)`.
+
 ## References
 
 * G. Lusztig, *Quantum groups at roots of 1*, Geom. Dedicata 35 (1990), 89--113.
@@ -130,6 +136,48 @@ theorem specializedK_add (y z : Y) :
 @[simp] theorem specializedDividedF_zero (i : ι) : specializedDividedF D R i 0 = 1 := by
   rw [specializedDividedF_def, Algebra.TensorProduct.one_def]
   exact congrArg _ (Subtype.ext (quantumDividedPower_zero _ _))
+
+variable {D R}
+
+/-- An `A`-multiple in `U_A` becomes an `R`-multiple in `U_R`. -/
+theorem one_tmul_smul (a : ℤ[T;T⁻¹]) (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
+    (1 ⊗ₜ[ℤ[T;T⁻¹]] (a • x) : IntegralFormBaseChange D R) =
+      algebraMap ℤ[T;T⁻¹] R a • (1 ⊗ₜ[ℤ[T;T⁻¹]] x) := by
+  rw [TensorProduct.tmul_smul, algebraMap_smul]
+
+/-- The product of two divided powers in `vᵢ` of an element of `U_v`, all of whose divided powers
+lie in `U_A`, specialized to `U_R`. -/
+private theorem one_tmul_quantumDividedPower_mul (i : ι)
+    {u : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))}
+    (hu : ∀ n, quantumDividedPower (laurentParameter (FractionRing ℤ[T;T⁻¹]) ^ D.symmetrizer i)
+      u n ∈ integralForm D (FractionRing ℤ[T;T⁻¹])) (a b : ℕ) :
+    (1 ⊗ₜ ⟨_, hu a⟩ * 1 ⊗ₜ ⟨_, hu b⟩ : IntegralFormBaseChange D R) =
+      algebraMap ℤ[T;T⁻¹] R (laurentEval (R := ℤ) (genericUnit ℤ ^ D.symmetrizer i)
+        (laurentQuantumBinomial (a + b) a)) • 1 ⊗ₜ ⟨_, hu (a + b)⟩ := by
+  rw [← one_tmul_smul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [Subalgebra.coe_mul, Subalgebra.coe_smul, ← algebraMap_smul (FractionRing ℤ[T;T⁻¹]),
+    algebraMap_laurentEval_genericUnit_pow, laurentEval_laurentQuantumBinomial]
+  simpa using quantumDividedPower_mul_quantumDividedPower u (quantumFactorial_ne_zero
+    ((isGenericQuantumParameter_laurentParameter _).pow (D.symmetrizer_pos i)) (a + b))
+
+variable (D R)
+
+/-- `Eᵢ^(a) Eᵢ^(b) = [a + b choose a]ᵢ Eᵢ^(a+b)` in `U_R`. Over a field the coefficient is the
+binomial at `qᵢ`, by `algebraMap_laurentEval_genericUnit_pow`. -/
+theorem specializedDividedE_mul_specializedDividedE (i : ι) (a b : ℕ) :
+    specializedDividedE D R i a * specializedDividedE D R i b =
+      algebraMap ℤ[T;T⁻¹] R (laurentEval (R := ℤ) (genericUnit ℤ ^ D.symmetrizer i)
+        (laurentQuantumBinomial (a + b) a)) • specializedDividedE D R i (a + b) :=
+  one_tmul_quantumDividedPower_mul i (quantumDividedPower_e_mem_integralForm i) a b
+
+/-- `Fᵢ^(a) Fᵢ^(b) = [a + b choose a]ᵢ Fᵢ^(a+b)` in `U_R`. Over a field the coefficient is the
+binomial at `qᵢ`, by `algebraMap_laurentEval_genericUnit_pow`. -/
+theorem specializedDividedF_mul_specializedDividedF (i : ι) (a b : ℕ) :
+    specializedDividedF D R i a * specializedDividedF D R i b =
+      algebraMap ℤ[T;T⁻¹] R (laurentEval (R := ℤ) (genericUnit ℤ ^ D.symmetrizer i)
+        (laurentQuantumBinomial (a + b) a)) • specializedDividedF D R i (a + b) :=
+  one_tmul_quantumDividedPower_mul i (quantumDividedPower_f_mem_integralForm i) a b
 
 end QuantizedEnvelopingAlgebra
 

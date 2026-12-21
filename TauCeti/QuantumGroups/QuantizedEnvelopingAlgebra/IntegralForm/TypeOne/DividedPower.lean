@@ -26,8 +26,6 @@ lies in the torus of `U_A`. The weight laws give the action of the generators of
 
 ## Main results
 
-* `specializedDividedE_mul_specializedDividedE`, `specializedDividedF_mul_specializedDividedF`:
-  `Eᵢ^(a) Eᵢ^(b) = [a + b choose a]_(qᵢ) Eᵢ^(a+b)` in `U_k`, and the same for `Fᵢ`.
 * `SatisfiesWeightLaws.dividedE_smul_dividedF_smul`,
   `SatisfiesWeightLaws.dividedF_smul_dividedE_smul`: the two commutation formulas on `M_μ`.
 
@@ -46,18 +44,6 @@ namespace TauCeti
 
 namespace QuantizedEnvelopingAlgebra
 
-/-- Evaluation at `T^d` in `ℤ[T;T⁻¹]`, followed by `ℤ[T;T⁻¹] → F`, is evaluation at `v^d`. -/
-private theorem algebraMap_laurentEval_genericUnit_pow (F : Type*) [Field F] [Algebra ℤ[T;T⁻¹] F]
-    (d : ℕ) (p : ℤ[T;T⁻¹]) :
-    algebraMap ℤ[T;T⁻¹] F (laurentEval (R := ℤ) (genericUnit ℤ ^ d) p) =
-      laurentEval (R := ℤ) (laurentParameterUnit F ^ d) p := by
-  have h := DFunLike.congr_fun
-    (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] F).toIntAlgHom (genericUnit ℤ ^ d)) p
-  refine h.trans (congrArg (fun u => laurentEval (R := ℤ) u p) (Units.ext ?_))
-  rw [map_pow, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val, val_laurentParameterUnit,
-    laurentParameter_def]
-  exact congrArg (· ^ d) (congrArg (algebraMap ℤ[T;T⁻¹] F) (genericUnit_val ℤ))
-
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
   {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k]
 
@@ -70,42 +56,6 @@ private theorem quantumFactorial_pow_symmetrizer_ne_zero (i : ι) (n : ℕ) :
   quantumFactorial_ne_zero
     ((isGenericQuantumParameter_laurentParameter K₀).pow (D.symmetrizer_pos i)) n
 
-/-- An `A`-multiple in `U_A` becomes a `k`-multiple in `U_k`. -/
-private theorem one_tmul_smul (a : ℤ[T;T⁻¹]) (x : integralForm D K₀) :
-    ((1 : k) ⊗ₜ[ℤ[T;T⁻¹]] (a • x) : IntegralFormBaseChange D k) =
-      algebraMap ℤ[T;T⁻¹] k a • ((1 : k) ⊗ₜ[ℤ[T;T⁻¹]] x) := by
-  rw [← TensorProduct.smul_tmul, TensorProduct.smul_tmul', Algebra.smul_def, smul_eq_mul]
-
-variable (D k)
-
-/-- `Eᵢ^(a) Eᵢ^(b) = [a + b choose a]_(qᵢ) Eᵢ^(a+b)` in `U_k`. -/
-theorem specializedDividedE_mul_specializedDividedE (i : ι) (a b : ℕ) :
-    specializedDividedE D k i a * specializedDividedE D k i b =
-      laurentEval (R := ℤ) (laurentParameterUnit k ^ D.symmetrizer i)
-        (laurentQuantumBinomial (a + b) a) • specializedDividedE D k i (a + b) := by
-  rw [← algebraMap_laurentEval_genericUnit_pow, specializedDividedE_def, specializedDividedE_def,
-    specializedDividedE_def, ← one_tmul_smul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  refine congrArg _ (Subtype.ext ?_)
-  rw [Subalgebra.coe_mul, Subalgebra.coe_smul, ← algebraMap_smul K₀,
-    algebraMap_laurentEval_genericUnit_pow, laurentEval_laurentQuantumBinomial]
-  simpa using quantumDividedPower_mul_quantumDividedPower (e D v₀ i)
-    (quantumFactorial_pow_symmetrizer_ne_zero (D := D) i (a + b))
-
-/-- `Fᵢ^(a) Fᵢ^(b) = [a + b choose a]_(qᵢ) Fᵢ^(a+b)` in `U_k`. -/
-theorem specializedDividedF_mul_specializedDividedF (i : ι) (a b : ℕ) :
-    specializedDividedF D k i a * specializedDividedF D k i b =
-      laurentEval (R := ℤ) (laurentParameterUnit k ^ D.symmetrizer i)
-        (laurentQuantumBinomial (a + b) a) • specializedDividedF D k i (a + b) := by
-  rw [← algebraMap_laurentEval_genericUnit_pow, specializedDividedF_def, specializedDividedF_def,
-    specializedDividedF_def, ← one_tmul_smul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  refine congrArg _ (Subtype.ext ?_)
-  rw [Subalgebra.coe_mul, Subalgebra.coe_smul, ← algebraMap_smul K₀,
-    algebraMap_laurentEval_genericUnit_pow, laurentEval_laurentQuantumBinomial]
-  simpa using quantumDividedPower_mul_quantumDividedPower (f D v₀ i)
-    (quantumFactorial_pow_symmetrizer_ne_zero (D := D) i (a + b))
-
-variable {D k}
-
 /-- The toral factor `[K_(d y); c choose t]` in `v^d` lies in `U_A`. -/
 private theorem toralBinomial_pow_mem (d : ℕ) (y : Y) (c : ℤ) (t : ℕ) :
     toralBinomial D v₀ (v₀ ^ d) (d • y) c t ∈ integralForm D K₀ :=
@@ -113,7 +63,7 @@ private theorem toralBinomial_pow_mem (d : ℕ) (y : Y) (c : ℤ) (t : ℕ) :
     (toralBinomial_pow_mem_integralFormTorus D (isGenericQuantumParameter_laurentParameter K₀)
       d y c t)
 
-/-- Lusztig's commutation formula in `U_A`. -/
+/-- Lusztig's commutation formula, specialized to `U_k`. -/
 private theorem dividedE_mul_dividedF (i : ι) (a b : ℕ) :
     specializedDividedE D k i a * specializedDividedF D k i b =
       ∑ t ∈ range (min a b + 1), specializedDividedF D k i (b - t) *
@@ -125,7 +75,8 @@ private theorem dividedE_mul_dividedF (i : ι) (a b : ℕ) :
   simpa [D.simpleTorus_def] using quantumDividedPower_e_mul_quantumDividedPower_f (D := D)
     (q := v₀) i a b (quantumFactorial_pow_symmetrizer_ne_zero i _)
 
-/-- The image of Lusztig's commutation formula under the Chevalley involution, in `U_A`. -/
+/-- The image of Lusztig's commutation formula under the Chevalley involution, specialized to
+`U_k`. -/
 private theorem dividedF_mul_dividedE (i : ι) (a b : ℕ) :
     specializedDividedF D k i a * specializedDividedE D k i b =
       ∑ t ∈ range (min a b + 1), specializedDividedE D k i (b - t) *
