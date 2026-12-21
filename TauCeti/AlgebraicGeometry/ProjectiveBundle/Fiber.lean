@@ -125,13 +125,13 @@ instance isClosedImmersion_fiberToTotalSpace [IsClosedImmersion p] :
 
 /-- The homogeneous coordinate map in the chosen frame of the pullback. -/
 def fiberCoordMap : (fiberAlg k E p).gradedSectionsGrading ⊤ →+*ᵍ 𝒜 :=
-  (pullbackSectionsBasisEquiv k E p hr).toLinearMap.symmetricAlgebraGradedMap.comp
+  (pullbackSectionsBasisEquiv k E p hr).toLinearMap.symmetricAlgebraGradedMapₛₗ.comp
     (gradedSymmetricAlgebraSectionsGradedHomInv
       ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)) (isAffineOpen_top _))
 
 /-- The coordinate map transports the symmetric algebra of the pullback sections. -/
 theorem fiberCoordMap_def : fiberCoordMap k E p hr =
-    (pullbackSectionsBasisEquiv k E p hr).toLinearMap.symmetricAlgebraGradedMap.comp
+    (pullbackSectionsBasisEquiv k E p hr).toLinearMap.symmetricAlgebraGradedMapₛₗ.comp
       (gradedSymmetricAlgebraSectionsGradedHomInv
         ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E))
           (isAffineOpen_top _)) := (rfl)
@@ -143,7 +143,7 @@ lemma irrelevant_le_map_fiberCoordMap :
   HomogeneousIdeal.irrelevant_le_map_comp
     (irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv
       ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)) (isAffineOpen_top _))
-    (pullbackSectionsBasisEquiv k E p hr).irrelevant_le_map_symmetricAlgebraGradedMap
+    (pullbackSectionsBasisEquiv k E p hr).irrelevant_le_map_symmetricAlgebraGradedMapₛₗ
 
 /-- The fibre parametrization is induced by the coordinate map on the affine chart. -/
 theorem fiberIso_hom :
@@ -157,7 +157,7 @@ theorem fiberIso_hom :
     (congrArg (· ≫ (fiberAlg k E p).relativeProjCover.f ⟨⊤, isAffineOpen_top _⟩)
       (Proj.map_comp _ _ (irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv
         ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)) (isAffineOpen_top _))
-        (pullbackSectionsBasisEquiv k E p hr).irrelevant_le_map_symmetricAlgebraGradedMap).symm)
+        (pullbackSectionsBasisEquiv k E p hr).irrelevant_le_map_symmetricAlgebraGradedMapₛₗ).symm)
 
 /-- The graded change of coordinates identifies the twist on the affine chart with the
 twist on the coordinate projective space. -/
