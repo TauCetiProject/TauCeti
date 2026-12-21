@@ -52,7 +52,7 @@ section Monoidal
 
 /-- Realizing a tensor product evaluates the Laurent matrices before taking their
 Kronecker product in the flattened product basis. -/
-theorem matrixOfLaurentCoeffs_tensorHom {K : Type*} [NontriviallyNormedField K] {q : Kˣ}
+@[simp↓] theorem matrixOfLaurentCoeffs_tensorHom {K : Type*} [NontriviallyNormedField K] {q : Kˣ}
     {A₁ B₁ A₂ B₂ : ConstantDifferenceSystem q} (f : A₁ ⟶ B₁) (g : A₂ ⟶ B₂) :
     matrixOfLaurentCoeffs (f ⊗ₘ g).val =
       (matrixOfLaurentCoeffs f.val ⊗ₖ matrixOfLaurentCoeffs g.val).reindex
@@ -93,6 +93,12 @@ private noncomputable def rightUnitTensorBasis {q : ℂˣ} (A : ConstantDifferen
 private noncomputable def tmulC {X Y : (isRegularSingular q).FullSubcategory}
     (x : X.obj.carrier) (y : Y.obj.carrier) : (X ⊗ Y).obj.carrier :=
   x ⊗ₜ[meromorphicGerms ℂ 0] y
+
+/-- The identity in the full subcategory acts as the identity on the carrier. -/
+private theorem id_hom_apply {X : (isRegularSingular q).FullSubcategory} (x : X.obj.carrier) :
+    (𝟙 X : X ⟶ X).hom.hom.f.hom x = x := by
+  rw [ObjectProperty.FullSubcategory.id_hom, FrobeniusModuleCat.id_hom_f, ModuleCat.hom_id]
+  rfl
 
 /-- A composite in the full subcategory acts by composing the underlying linear maps. -/
 private theorem comp_hom_apply {X Y Z : (isRegularSingular q).FullSubcategory}
@@ -229,7 +235,7 @@ private def tensorUnitIso (q : ℂˣ) :
     ((map_comp_linearization_hom_iff_toMatrix (unitBasis q)
       (stdBasis q (𝟙_ (ConstantDifferenceSystem q))) _).mpr (by
         rw [systemMatrix_unitBasis, stdBasis_systemMatrix]
-        simpa [LinearMap.toMatrix_basis_equiv_eq_toMatrix_toPEquiv_symm] using!
+        simpa [Module.Basis.toMatrix_basis_equiv_eq_toMatrix_toPEquiv_symm] using!
           PEquiv.map_toMatrix (meromorphicGerms.rescale q).toRingHom finOneEquiv.toPEquiv)))
 
 /-- In the tensor product of the standard bases, the system matrix of a tensor product of
@@ -263,7 +269,7 @@ private def tensorObjIso (q : ℂˣ) (A B : ConstantDifferenceSystem q) :
     ((map_comp_linearization_hom_iff_toMatrix (tensorBasis A B) (stdBasis q (A ⊗ B)) _).mpr (by
       rw [systemMatrix_tensorBasis, stdBasis_systemMatrix_tensorObj]
       simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-        LinearMap.toMatrix_basis_equiv_eq_toMatrix_toPEquiv_symm, PEquiv.map_toMatrix]
+        Module.Basis.toMatrix_basis_equiv_eq_toMatrix_toPEquiv_symm, PEquiv.map_toMatrix]
       exact PEquiv.toMatrix_toPEquiv_mul_eq_reindex_mul (tensorProdEquiv A B) _)))
 
 private theorem tensorObjIso_hom_apply (q : ℂˣ) (A B : ConstantDifferenceSystem q)
@@ -287,6 +293,11 @@ private theorem tensorUnitIso_hom_basis (q : ℂˣ) :
   -- `finOneEquiv.symm ()` is the unique index `0` of `Fin 1`.
   rfl
 
+private theorem tensorBasis_equiv {q : ℂˣ} (A B : ConstantDifferenceSystem q) :
+    (tensorBasis A B).equiv (stdBasis q (A ⊗ B)) (tensorProdEquiv A B) =
+      piTensorEquiv (meromorphicGerms ℂ 0) A.size B.size := by
+  exact tensorProduct_basisFun_equiv A.size B.size
+
 private theorem tensorObjIso_hom_tmul_apply (q : ℂˣ) (A B : ConstantDifferenceSystem q)
     (v : ((toRegularSingular q).obj A).obj.carrier)
     (w : ((toRegularSingular q).obj B).obj.carrier)
@@ -297,19 +308,8 @@ private theorem tensorObjIso_hom_tmul_apply (q : ℂˣ) (A B : ConstantDifferenc
       (tensorObjIso q A B).hom.hom.hom.f.hom (tmulC v w)
     res (tensorProdEquiv A B (i, j)) = v' i * w' j := by
   intro v' w' res
-  have he : (tensorBasis A B).equiv (stdBasis q (A ⊗ B)) (tensorProdEquiv A B) =
-      piTensorEquiv (meromorphicGerms ℂ 0) A.size B.size := by
-    refine (tensorBasis A B).ext' fun ⟨a, b⟩ ↦ ?_
-    rw [Basis.equiv_apply]
-    apply (piTensorEquiv (meromorphicGerms ℂ 0) A.size B.size).symm_apply_eq.mp
-    rw [tensorBasis_apply]
-    -- Retype the basis vectors as functions so that `Pi.basisFun_apply` can match.
-    change (piTensorEquiv (meromorphicGerms ℂ 0) A.size B.size).symm
-      (Pi.basisFun _ _ (finProdFinEquiv (a, b))) =
-      Pi.basisFun _ _ a ⊗ₜ[meromorphicGerms ℂ 0] Pi.basisFun _ _ b
-    simp [Pi.basisFun_apply]
   unfold res
-  rw [tensorObjIso_hom_apply, he]
+  rw [tensorObjIso_hom_apply, tensorBasis_equiv]
   exact piTensorEquiv_tmul_apply v' w' i j
 
 private theorem tensorObjIso_hom_tmul_basis (q : ℂˣ) (A B : ConstantDifferenceSystem q)
@@ -332,16 +332,13 @@ private theorem reindex_hom_basis (q : ℂˣ) {A B : ConstantDifferenceSystem q}
     (a : Fin A.size) :
     ((toRegularSingular q).map f).hom.hom.f.hom (stdBasis q A a) =
       stdBasis q B (e a) := by
-  refine funext fun (j : Fin B.size) ↦ ?_
-  have hrhs : (stdBasis q B (e a) : Fin B.size → meromorphicGerms ℂ 0) j =
-      if j = e a then 1 else 0 :=
-    (congrFun (Pi.basisFun_apply (meromorphicGerms ℂ 0) (Fin B.size) (e a)) j).trans
-      (Pi.single_apply (e a) 1 j)
-  refine ((toRegularSingular_map_stdBasis_entry q f a j).trans ?_).trans
-    hrhs.symm
-  simp only [h, Equiv.laurentReindexMatrix_eq_single, matrixOfLaurentCoeffs_single,
-    zpow_zero, one_smul, Matrix.map_apply]
-  split_ifs with hja <;> simp [hja, PEquiv.toMatrix_apply, Equiv.symm_apply_eq]
+  rw [toRegularSingular_map_hom_hom_f_hom]
+  change matrixOfLaurentCoeffs f.val *ᵥ Pi.basisFun (meromorphicGerms ℂ 0) _ a =
+    Pi.basisFun (meromorphicGerms ℂ 0) _ (e a)
+  rw [h, Equiv.laurentReindexMatrix_eq_single, matrixOfLaurentCoeffs_single,
+    zpow_zero, one_smul, PEquiv.map_toMatrix, Pi.basisFun_apply, Pi.basisFun_apply,
+    Matrix.mulVec_single_one]
+  exact PEquiv.transpose_toMatrix_toPEquiv_apply e.symm a
 
 private theorem tensorHom_toRegularSingular_compat (q : ℂˣ)
     {A₁ B₁ A₂ B₂ : ConstantDifferenceSystem q} (f : A₁ ⟶ B₁) (g : A₂ ⟶ B₂) :
@@ -573,7 +570,9 @@ theorem toRegularSingular_ε_apply (q : ℂˣ) (x : meromorphicGerms ℂ 0) :
       v 0 := by
   have h := congrArg (fun f ↦ f.hom.hom.f.hom (v 0))
     (Functor.Monoidal.ε_η (toRegularSingular q))
-  erw [comp_hom_apply, toRegularSingular_ε_apply] at h
+  erw [comp_hom_apply] at h
+  replace h := h.trans (id_hom_apply _)
+  erw [toRegularSingular_ε_apply] at h
   have hv : Pi.single (0 : Fin 1) (v 0) = v := by
     ext i
     erw [Subsingleton.elim i 0, Pi.single_eq_same]
@@ -589,19 +588,18 @@ theorem toRegularSingular_ε_apply (q : ℂˣ) (x : meromorphicGerms ℂ 0) :
           (Fin B.size → meromorphicGerms ℂ 0)) =
       r • ((Pi.single i 1 : Fin A.size → meromorphicGerms ℂ 0) ⊗ₜ[meromorphicGerms ℂ 0]
         (Pi.single j 1 : Fin B.size → meromorphicGerms ℂ 0)) := by
-  have h := congrArg (fun f ↦ f.hom.hom.f.hom (tensorBasis A B (i, j)))
+  let E := piTensorEquiv (meromorphicGerms ℂ 0) A.size B.size
+  let v : Fin (A.size * B.size) → meromorphicGerms ℂ 0 := Pi.single (finProdFinEquiv (i, j)) r
+  have h := congrArg (fun f ↦ f.hom.hom.f.hom (E.symm v))
     (Functor.Monoidal.μ_δ (toRegularSingular q) A B)
-  rw [comp_hom_apply, μ_toRegularSingular, tensorBasis_apply, tensorObjIso_hom_tmul_basis] at h
-  have he : Pi.single (finProdFinEquiv (i, j)) r =
-      r • stdBasis q (A ⊗ B) (tensorProdEquiv A B (i, j)) := by
-    unfold stdBasis tensorProdEquiv
-    erw [Pi.basisFun_apply, ← Pi.single_smul, smul_eq_mul, mul_one]
-    rfl
-  erw [he, map_smul, h]
-  unfold tmulC stdBasis
-  erw [Pi.basisFun_apply, Pi.basisFun_apply]
-  rfl
-
+  erw [comp_hom_apply] at h
+  replace h := h.trans (id_hom_apply _)
+  erw [μ_toRegularSingular, tensorObjIso_hom_apply,
+    tensorBasis_equiv, LinearEquiv.apply_symm_apply] at h
+  refine h.trans ?_
+  unfold E v
+  rw [piTensorEquiv_symm_single, TensorProduct.smul_tmul', ← Pi.single_smul, smul_eq_mul,
+    mul_one]
 
 /-- Realization carries the braiding of constant systems to the braiding of regular
 singular modules, through the tensor comparison maps of `toRegularSingular q`. -/
