@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Quiver.Path.Rotation
 public import TauCeti.RepresentationTheory.Quiver.String.Concatenation
-public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Basic
-import TauCeti.Combinatorics.Quiver.Prefunctor
 
 /-!
 # Periodic strings
@@ -25,8 +23,6 @@ namespace TauCeti.PathAlgebra
 open _root_.Quiver
 
 universe u v w
-
-section Semiring
 
 variable {k : Type w} [Semiring k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
   {I : Ideal (pathAlgebra k Q)} {a b : Symmetrify Q} {p : Path a a} {q : Path b b}
@@ -57,7 +53,8 @@ theorem loopPow_of_square
       rw [Path.loopPow_succ, Path.loopPow_succ]
       exact ih.glue h hd hi
 
-/-- A nonempty periodic string cannot consist entirely of direct letters. -/
+/-- If the ideal contains all sufficiently long paths, a nonempty periodic string
+cannot consist entirely of direct letters. -/
 theorem not_direct_of_loopPow_of_exists_ofPath_mem
     {a : Q} {p : Path (Symmetrify.of.obj a) (Symmetrify.of.obj a)}
     (hI : ∃ N, ∀ x : Quiver.TotalPath Q, N ≤ x.2.2.length → ofPath x ∈ I)
@@ -65,15 +62,19 @@ theorem not_direct_of_loopPow_of_exists_ofPath_mem
     (h : ∀ n, IsString I (p.loopPow n)) :
     ¬ ∃ q : Path a a, Symmetrify.of.mapPath q = p := by
   rintro ⟨q, rfl⟩
-  rw [Prefunctor.length_mapPath] at hp
+  have hq : q.length ≠ 0 := by
+    intro hz
+    obtain rfl := q.eq_nil_of_length_zero hz
+    exact hp (by simp)
   obtain ⟨N, hN⟩ := hI
   have hlen : N + 1 ≤ (q.loopPow (N + 1)).length := by
     rw [Path.length_loopPow]
-    exact Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero hp)
+    exact Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero hq)
   refine (h (N + 1)).direct (q.loopPow (N + 1)) (by omega) ?_ (hN _ ((Nat.le_succ N).trans hlen))
   rw [Prefunctor.mapPath_loopPow Symmetrify.of q]
 
-/-- A nonempty periodic string cannot consist entirely of inverse letters. -/
+/-- If the ideal contains all sufficiently long paths, a nonempty periodic string
+cannot consist entirely of inverse letters. -/
 theorem not_inverse_of_loopPow_of_exists_ofPath_mem
     {a : Q} {p : Path (Symmetrify.of.obj a) (Symmetrify.of.obj a)}
     (hI : ∃ N, ∀ x : Quiver.TotalPath Q, N ≤ x.2.2.length → ofPath x ∈ I)
@@ -89,8 +90,9 @@ theorem not_inverse_of_loopPow_of_exists_ofPath_mem
 
 end IsString
 
-/-- For a nonempty closed word, all powers are strings precisely when the square
-is a string and the word is neither wholly direct nor wholly inverse. -/
+/-- If the ideal contains all sufficiently long paths, every power of a nonempty
+closed word is a string exactly when its square is a string and the word uses
+both orientations. -/
 theorem isString_loopPow_iff_of_exists_ofPath_mem
     (hI : ∃ N, ∀ x : Quiver.TotalPath Q, N ≤ x.2.2.length → ofPath x ∈ I)
     (hp : p.length ≠ 0) :
@@ -103,34 +105,5 @@ theorem isString_loopPow_iff_of_exists_ofPath_mem
   have hs := h (1 + 1)
   rw [Path.loopPow_succ, Path.loopPow_one] at hs
   exact hs
-
-end Semiring
-
-variable {k : Type w} [CommSemiring k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
-  {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] {a : Symmetrify Q} {p : Path a a}
-
-namespace IsString
-
-/-- A nonempty periodic string cannot consist entirely of direct letters. -/
-theorem not_direct_of_loopPow (hI : IsAdmissibleIdeal I) (hp : p.length ≠ 0)
-    (h : ∀ n, IsString I (p.loopPow n)) :
-    ¬ ∃ q : Path (V := Q) a a, Symmetrify.of.mapPath q = p :=
-  not_direct_of_loopPow_of_exists_ofPath_mem hI.exists_ofPath_mem hp h
-
-/-- A nonempty periodic string cannot consist entirely of inverse letters. -/
-theorem not_inverse_of_loopPow (hI : IsAdmissibleIdeal I) (hp : p.length ≠ 0)
-    (h : ∀ n, IsString I (p.loopPow n)) :
-    ¬ ∃ q : Path (V := Q) a a, (Symmetrify.of.mapPath q).reverse = p :=
-  not_inverse_of_loopPow_of_exists_ofPath_mem hI.exists_ofPath_mem hp h
-
-end IsString
-
-/-- For a nonempty closed word, all powers are strings precisely when the square
-is a string and the word is neither wholly direct nor wholly inverse. -/
-theorem isString_loopPow_iff (hI : IsAdmissibleIdeal I) (hp : p.length ≠ 0) :
-    (∀ n, IsString I (p.loopPow n)) ↔ IsString I (p.comp p) ∧
-      (¬ ∃ q : Path (V := Q) a a, Symmetrify.of.mapPath q = p) ∧
-      (¬ ∃ q : Path (V := Q) a a, (Symmetrify.of.mapPath q).reverse = p) :=
-  isString_loopPow_iff_of_exists_ofPath_mem hI.exists_ofPath_mem hp
 
 end TauCeti.PathAlgebra

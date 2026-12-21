@@ -13,8 +13,8 @@ public import TauCeti.RepresentationTheory.Quiver.String.Periodic
 Following Butler and Ringel, *Auslander–Reiten sequences with few middle terms
 and applications to string algebras* (1987), §3, a band word is a primitive closed
 word whose powers are strings. Primitivity already excludes the empty word.
-For admissible relations it suffices to check the square, both orientations
-and primitivity. We retain the base point and traversal here.
+When the ideal contains all sufficiently long paths, it suffices to check the
+square, both orientations and primitivity. We retain the base point and traversal.
 -/
 
 public section
@@ -24,8 +24,6 @@ namespace TauCeti.PathAlgebra
 open _root_.Quiver
 
 universe u v w
-
-section Semiring
 
 variable {k : Type w} [Semiring k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
   {I : Ideal (pathAlgebra k Q)} {a b : Symmetrify Q} {p : Path a a} {q : Path b b}
@@ -58,7 +56,13 @@ theorem reverse_iff : IsBand I p.reverse ↔ IsBand I p :=
 
 end IsBand
 
-/-- The square test for band words. The empty word fails the primitivity test. -/
+/-- The empty path cannot be a band word. -/
+@[simp]
+theorem not_isBand_nil : ¬ IsBand I (Path.nil : Path a a) :=
+  fun h => h.length_ne_zero rfl
+
+/-- If the ideal contains all sufficiently long paths, a primitive loop is a band
+word exactly when it uses both orientations and its square is a string. -/
 theorem isBand_iff_of_exists_ofPath_mem
     (hI : ∃ N, ∀ x : Quiver.TotalPath Q, N ≤ x.2.2.length → ofPath x ∈ I) :
     IsBand I p ↔ p.IsPrimitiveLoop ∧ IsString I (p.comp p) ∧
@@ -67,17 +71,5 @@ theorem isBand_iff_of_exists_ofPath_mem
   ⟨fun h => ⟨h.primitive,
     (isString_loopPow_iff_of_exists_ofPath_mem hI h.length_ne_zero).mp h.powers⟩,
     fun ⟨hp, hs, hd, hi⟩ => ⟨hp, hs.loopPow_of_square hd hi⟩⟩
-
-end Semiring
-
-variable {k : Type w} [CommSemiring k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
-  {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] {a : Symmetrify Q} {p : Path a a}
-
-/-- The square test for band words. The empty word fails the primitivity test. -/
-theorem isBand_iff (hI : IsAdmissibleIdeal I) :
-    IsBand I p ↔ p.IsPrimitiveLoop ∧ IsString I (p.comp p) ∧
-      (¬ ∃ q : Path (V := Q) a a, Symmetrify.of.mapPath q = p) ∧
-      (¬ ∃ q : Path (V := Q) a a, (Symmetrify.of.mapPath q).reverse = p) :=
-  isBand_iff_of_exists_ofPath_mem hI.exists_ofPath_mem
 
 end TauCeti.PathAlgebra

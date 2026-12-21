@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Quiver.Prefunctor
 public import TauCeti.RepresentationTheory.Quiver.Band.Basic
 
 /-!
@@ -57,7 +56,6 @@ theorem reverse_word (p : OrientedBand I) :
     p.reverse.word =
       p.word.reverse.cast p.reverse_base.symm p.reverse_base.symm := (rfl)
 
-@[simp]
 theorem reverse_mk {a : Symmetrify Q} (x : Path a a) (h : IsBand I x) :
     reverse (⟨a, x, h⟩ : OrientedBand I) = ⟨a, x.reverse, h.reverse⟩ := (rfl)
 

@@ -113,6 +113,11 @@ theorem IsPrimitiveLoop.length_ne_zero {x : Path a a} (hx : IsPrimitiveLoop x) :
   obtain rfl := x.eq_nil_of_length_zero he
   exact hx .nil 0 (nil_loopPow _).symm
 
+/-- The empty path is a power of itself, so it is not primitive. -/
+@[simp]
+theorem not_isPrimitiveLoop_nil : ¬ IsPrimitiveLoop (Path.nil : Path a a) :=
+  fun h => h.length_ne_zero rfl
+
 theorem IsPrimitiveLoop.rotate {x : Path a a} {y : Path b b}
     (hx : IsPrimitiveLoop x) (h : IsRotation x y) : IsPrimitiveLoop y := by
   intro r n he
