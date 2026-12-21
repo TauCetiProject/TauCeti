@@ -732,6 +732,14 @@ theorem eAtomicNorm_mono_exponent [OpensMeasurableSpace X] {q₁ q₂ : ℝ≥0�
     (f : X → E) : eAtomicNorm f q₂ μ ≤ eAtomicNorm f q₁ μ :=
   le_eAtomicNorm fun d ↦ eAtomicNorm_le (d.monoExponent hq)
 
+/-- If `c⁻¹ • f` is a `(1, q)`-atom for some `c > 0`, then `‖f‖_{H¹_q} ≤ c`. -/
+theorem eAtomicNorm_le_of_isHardyAtom_inv_smul {c : ℝ} (hc : 0 < c)
+    (ha : IsHardyAtom (c⁻¹ • f) q μ) : eAtomicNorm f q μ ≤ ENNReal.ofReal c := by
+  rw [← smul_inv_smul₀ hc.ne' f, eAtomicNorm_smul]
+  calc ‖c‖ₑ * eAtomicNorm (c⁻¹ • f) q μ
+      ≤ ‖c‖ₑ * 1 := by gcongr; exact eAtomicNorm_le_one_of_isHardyAtom ha
+    _ = ENNReal.ofReal c := by rw [mul_one, Real.eNorm_eq_ofReal hc.le]
+
 /-- Every `f ∈ L^q(μ)` supported a.e. on a finite-measure ball `B` with `∫ f ∂μ = 0` satisfies
 `‖f‖_{H¹_q} ≤ μ(B)^(1 - 1/q) * ‖f‖_q`. -/
 theorem eAtomicNorm_le_of_support_ball
@@ -751,11 +759,9 @@ theorem eAtomicNorm_le_of_support_ball
     have hatom : IsHardyAtom ((ε : ℝ)⁻¹ • f) 0 μ :=
       IsHardyAtom.inv_smul_of_memLp_ball hr hμ hf hsupp hmean (NNReal.coe_pos.2 hε)
         (by rw [eLpNorm_exponent_zero]; exacts [bot_le, hf.aestronglyMeasurable])
-    rw [bot_eq_zero, zero_add, ← smul_inv_smul₀ (NNReal.coe_pos.2 hε).ne' f, eAtomicNorm_smul]
-    calc ‖(ε : ℝ)‖ₑ * eAtomicNorm ((ε : ℝ)⁻¹ • f) 0 μ
-        ≤ ‖(ε : ℝ)‖ₑ * 1 := by gcongr; exact eAtomicNorm_le_one_of_isHardyAtom hatom
-      _ = (ε : ℝ≥0∞) := by
-          rw [mul_one, Real.eNorm_eq_ofReal (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal]
+    rw [bot_eq_zero, zero_add]
+    exact (eAtomicNorm_le_of_isHardyAtom_inv_smul (NNReal.coe_pos.2 hε) hatom).trans_eq
+      ENNReal.ofReal_coe_nnreal
   by_cases hfn : eLpNorm f q μ = 0
   · rw [eAtomicNorm_congr_ae ((eLpNorm_eq_zero_iff hq0).1 hfn), eAtomicNorm_zero]
     exact bot_le
@@ -775,13 +781,8 @@ theorem eAtomicNorm_le_of_support_ball
     rw [hexp, ENNReal.rpow_zero, one_mul]
   have hatom : IsHardyAtom (C.toReal⁻¹ • f) q μ :=
     IsHardyAtom.inv_smul_of_memLp_ball hr hμ hf hsupp hmean hc_pos hbound
-  have hfeq : f = C.toReal • (C.toReal⁻¹ • f) := by
-    rw [smul_smul, mul_inv_cancel₀ hc_pos.ne', one_smul]
-  rw [hfeq, eAtomicNorm_smul]
-  calc ‖C.toReal‖ₑ * eAtomicNorm (C.toReal⁻¹ • f) q μ
-      ≤ ‖C.toReal‖ₑ * 1 := by gcongr; exact eAtomicNorm_le_one_of_isHardyAtom hatom
-    _ = C := by
-        rw [mul_one, Real.eNorm_eq_ofReal hc_pos.le, ENNReal.ofReal_toReal hC_lt.ne]
+  exact (eAtomicNorm_le_of_isHardyAtom_inv_smul hc_pos hatom).trans_eq
+    (ENNReal.ofReal_toReal hC_lt.ne)
 
 /-- When `μ(univ) < ∞`, the constant function `c` has atomic norm at most `‖c‖ₑ * μ(univ)`. -/
 theorem eAtomicNorm_const_le (hμ : μ univ < ∞) (c : E) :
@@ -802,18 +803,13 @@ theorem eAtomicNorm_const_le (hμ : μ univ < ∞) (c : E) :
   have hC_pos : 0 < C := ENNReal.mul_pos (eNorm_ne_zero.2 hc) hμ0
   have hC_lt : C < ∞ := ENNReal.mul_lt_top eNorm_lt_top hμ
   have hc_pos : 0 < C.toReal := ENNReal.toReal_pos hC_pos.ne' hC_lt.ne
-  have hatom : IsHardyAtom (fun _ ↦ C.toReal⁻¹ • c) q μ := by
-    refine IsHardyAtom.of_const hμ Filter.EventuallyEq.rfl ?_
+  have hatom : IsHardyAtom (C.toReal⁻¹ • fun _ : X ↦ c) q μ := by
+    refine IsHardyAtom.of_const (c := C.toReal⁻¹ • c) hμ Filter.EventuallyEq.rfl ?_
     rw [eNorm_smul, Real.eNorm_eq_ofReal (inv_nonneg.2 hc_pos.le),
       ENNReal.ofReal_inv_of_pos hc_pos, ENNReal.ofReal_toReal hC_lt.ne, mul_assoc]
     exact (ENNReal.inv_mul_cancel hC_pos.ne' hC_lt.ne).le
-  have hfeq : (fun _ : X ↦ c) = C.toReal • (fun _ ↦ C.toReal⁻¹ • c) := by
-    ext _; simp [smul_smul, mul_inv_cancel₀ hc_pos.ne']
-  rw [hfeq, eAtomicNorm_smul]
-  calc ‖C.toReal‖ₑ * eAtomicNorm (fun _ ↦ C.toReal⁻¹ • c) q μ
-      ≤ ‖C.toReal‖ₑ * 1 := by gcongr; exact eAtomicNorm_le_one_of_isHardyAtom hatom
-    _ = C := by
-        rw [mul_one, Real.eNorm_eq_ofReal hc_pos.le, ENNReal.ofReal_toReal hC_lt.ne]
+  exact (eAtomicNorm_le_of_isHardyAtom_inv_smul hc_pos hatom).trans_eq
+    (ENNReal.ofReal_toReal hC_lt.ne)
 
 /-- When `μ(univ) = ∞`, every function with finite atomic norm has integral `0`. -/
 theorem integral_eq_zero_of_eAtomicNorm_ne_top [OpensMeasurableSpace X]

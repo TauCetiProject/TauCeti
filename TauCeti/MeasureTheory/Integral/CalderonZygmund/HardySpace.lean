@@ -112,17 +112,9 @@ private theorem eLpNorm_one_le_of_const_atom
       rw [Measure.measure_univ_eq_zero.1 hμ0, lintegral_zero_measure]
     rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _), hzero]
     exact bot_le
+  have : IsFiniteMeasure μ := ⟨hμ_fin⟩
   have hD1 : (1 : ℝ≥0∞) ≤ (D : ℝ≥0∞) := by
-    obtain ⟨x⟩ : Nonempty X := by
-      by_contra h; rw [not_nonempty_iff] at h; exact hμ0 (by simp [univ_eq_empty_iff.2 h])
-    obtain ⟨n, hn0⟩ : ∃ n : ℕ, μ (ball x n) ≠ 0 := by
-      by_contra! h0; exact hμ0 (by rw [← iUnion_ball_nat x]; exact measure_iUnion_null h0)
-    have hntop : μ (ball x n) ≠ ∞ := ((measure_mono (subset_univ _)).trans_lt hμ_fin).ne
-    have hle : (1 : ℝ≥0∞) * μ (ball x n) ≤ (D : ℝ≥0∞) * μ (ball x n) := by
-      rw [one_mul]
-      exact (measure_mono (ball_subset_ball (by linarith [Nat.cast_nonneg (α := ℝ) n]))).trans
-        (hD.measure_ball_two_mul_le x n)
-    exact (ENNReal.mul_le_mul_iff_left hn0 hntop).1 hle
+    exact_mod_cast hD.one_le (Measure.measure_univ_eq_zero.not.1 hμ0)
   have hcs := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (p := 1) (q := 2)
     (by norm_num) (Lp.aestronglyMeasurable (T (ha2.toLp a)))
   have hexp : (1 / (1 : ℝ≥0∞).toReal - 1 / (2 : ℝ≥0∞).toReal) = (1 / 2 : ℝ) := by norm_num

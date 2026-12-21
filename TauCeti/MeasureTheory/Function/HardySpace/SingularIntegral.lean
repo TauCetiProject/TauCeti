@@ -186,6 +186,28 @@ private theorem eLpNorm_one_le_of_atomicDecomp_of_weakType
   exact ((hv_summ.hasSum.eNorm_le_of_bounded CompleteLattice.summable.hasSum fun _ ↦ le_rfl).trans
     (tsum_le_tsum hv_norm)).trans_eq ENNReal.tsum_mul_left
 
+omit [PseudoMetricSpace X] [OpensMeasurableSpace X] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedSpace ℝ F] [CompleteSpace F] in
+/-- A weak-type `(1, 1)` bound forces `T f =ᵐ[μ] 0` whenever `f =ᵐ[μ] 0`. -/
+private theorem ae_eq_zero_of_weakType
+    {T : (X → E) → (X → F)} {C₁ : ℝ≥0∞}
+    (hweak : ∀ f, Integrable f μ → ∀ t : ℝ≥0∞,
+      t * μ {x | t < ‖T f x‖ₑ} ≤ C₁ * ∫⁻ x, ‖f x‖ₑ ∂μ)
+    {f : X → E} (hfae : f =ᵐ[μ] 0) : T f =ᵐ[μ] 0 := by
+  have hsub : ∀ n : ℕ, μ {x | (n : ℝ≥0∞)⁻¹ < ‖T f x‖ₑ} = 0 := fun n ↦ by
+    have ht_pos : (0 : ℝ≥0∞) < (n : ℝ≥0∞)⁻¹ := ENNReal.inv_pos.2 (ENNReal.natCast_ne_top _)
+    have hw := hweak f ((integrable_zero _ _ _).congr hfae.symm) (n : ℝ≥0∞)⁻¹
+    have hzero : ∫⁻ x, ‖f x‖ₑ ∂μ = 0 := by
+      have h0e : (fun x ↦ ‖f x‖ₑ) =ᵐ[μ] fun _ ↦ 0 :=
+        hfae.mono fun x hx ↦ by dsimp only; rw [hx, Pi.zero_apply, eNorm_zero]
+      rw [lintegral_congr_ae h0e, lintegral_zero]
+    rw [hzero, mul_zero] at hw
+    exact (mul_eq_zero.1 (le_antisymm hw bot_le)).resolve_left ht_pos.ne'
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (measure_iUnion_null hsub)] with x hx
+  by_contra hne
+  obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt (eNorm_ne_zero.2 hne)
+  exact hx (mem_iUnion.2 ⟨n, hn⟩)
+
 /-- **Extension from atoms via weak type `(1, 1)`**.
 
 Let `T : (X → E) → (X → F)` be a linear operator on `L¹(μ; E)` (up to a.e. equality) that is
@@ -204,30 +226,9 @@ theorem eLpNorm_one_le_mul_eAtomicNorm_of_weakType
   by_cases hCat : C_at = ∞
   · subst hCat
     by_cases hf0 : eAtomicNorm f q μ = 0
-    · have hfae : f =ᵐ[μ] 0 := (eAtomicNorm_eq_zero_iff hq).1 hf0
-      have hsub : ∀ n : ℕ, μ {x | ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ < ‖T f x‖ₑ} = 0 := fun n ↦ by
-        have ht_pos : (0 : ℝ≥0∞) < ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ :=
-          ENNReal.inv_pos.2 (ENNReal.natCast_ne_top _)
-        have hw := hweak f ((integrable_zero _ _ _).congr hfae.symm) (((n + 1 : ℕ) : ℝ≥0∞)⁻¹)
-        have hzero : ∫⁻ x, ‖f x‖ₑ ∂μ = 0 := by
-          have h0e : (fun x ↦ ‖f x‖ₑ) =ᵐ[μ] fun _ ↦ 0 :=
-            hfae.mono fun x hx ↦ by dsimp only; rw [hx, Pi.zero_apply, eNorm_zero]
-          rw [lintegral_congr_ae h0e, lintegral_zero]
-        rw [hzero, mul_zero] at hw
-        exact (mul_eq_zero.1 (le_antisymm hw bot_le)).resolve_left ht_pos.ne'
-      have hTf0 : T f =ᵐ[μ] 0 := by
-        filter_upwards [measure_eq_zero_iff_ae_notMem.1 (measure_iUnion_null hsub)] with x hx
-        by_contra hne
-        obtain ⟨n, hn⟩ := exists_nat_one_div_lt (norm_pos_iff.2 hne)
-        apply hx
-        refine mem_iUnion.2 ⟨n, ?_⟩
-        rw [mem_ofPred_eq, eNorm_eq_nnNorm, ← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
-        calc (((n + 1 : ℕ) : ℝ≥0∞))⁻¹ = ENNReal.ofReal (1 / ((n : ℝ) + 1)) := by
-              rw [one_div, ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_add
-                (Nat.cast_nonneg n) zero_le_one, ENNReal.ofReal_natCast, ENNReal.ofReal_one,
-                Nat.cast_add, Nat.cast_one]
-          _ < ENNReal.ofReal ‖T f x‖ := (ENNReal.ofReal_lt_ofReal_iff (norm_pos_iff.2 hne)).2 hn
-      rw [eLpNorm_congr_ae hTf0, eLpNorm_zero]; exact bot_le
+    · rw [eLpNorm_congr_ae (ae_eq_zero_of_weakType hweak ((eAtomicNorm_eq_zero_iff hq).1 hf0)),
+        eLpNorm_zero]
+      exact bot_le
     · rw [ENNReal.top_mul hf0]; exact le_top
   obtain ⟨d₀, _⟩ := exists_atomicDecomp_lt hf.lt_top
   have hmain := fun d : AtomicDecomp f q μ ↦

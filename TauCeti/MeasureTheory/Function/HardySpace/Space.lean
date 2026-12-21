@@ -130,6 +130,35 @@ theorem coeFn_add (f g : AtomicHardySpace E q μ) : ⇑(f + g) =ᵐ[μ] f + g :=
 theorem coeFn_sub (f g : AtomicHardySpace E q μ) : ⇑(f - g) =ᵐ[μ] f - g :=
   AEEqFun.coeFn_sub _ _
 
+theorem _root_.TauCeti.MemAtomicHardy.toAtomicHardy_eq_toAtomicHardy_iff
+    {f g : X → E} {hf : MemAtomicHardy f q μ} {hg : MemAtomicHardy g q μ} :
+    hf.toAtomicHardy f = hg.toAtomicHardy g ↔ f =ᵐ[μ] g :=
+  ⟨fun h ↦ hf.coeFn_toAtomicHardy.symm.trans (by rw [h]; exact hg.coeFn_toAtomicHardy),
+    fun h ↦ ext (hf.coeFn_toAtomicHardy.trans (h.trans hg.coeFn_toAtomicHardy.symm))⟩
+
+@[simp]
+theorem _root_.TauCeti.MemAtomicHardy.toAtomicHardy_zero :
+    (MemAtomicHardy.zero (X := X) (E := E) (q := q) (μ := μ)).toAtomicHardy 0 = 0 :=
+  ext (MemAtomicHardy.zero.coeFn_toAtomicHardy.trans (coeFn_zero E q μ).symm)
+
+theorem _root_.TauCeti.MemAtomicHardy.toAtomicHardy_add
+    {f g : X → E} (hf : MemAtomicHardy f q μ) (hg : MemAtomicHardy g q μ) :
+    (hf.add hg).toAtomicHardy (f + g) = hf.toAtomicHardy f + hg.toAtomicHardy g :=
+  ext <| (hf.add hg).coeFn_toAtomicHardy.trans <|
+    (hf.coeFn_toAtomicHardy.add hg.coeFn_toAtomicHardy).symm.trans (coeFn_add _ _).symm
+
+theorem _root_.TauCeti.MemAtomicHardy.toAtomicHardy_neg
+    {f : X → E} (hf : MemAtomicHardy f q μ) :
+    hf.neg.toAtomicHardy (-f) = -hf.toAtomicHardy f :=
+  ext <| hf.neg.coeFn_toAtomicHardy.trans <|
+    hf.coeFn_toAtomicHardy.neg.symm.trans (coeFn_neg _).symm
+
+theorem _root_.TauCeti.MemAtomicHardy.toAtomicHardy_sub
+    {f g : X → E} (hf : MemAtomicHardy f q μ) (hg : MemAtomicHardy g q μ) :
+    (hf.sub hg).toAtomicHardy (f - g) = hf.toAtomicHardy f - hg.toAtomicHardy g :=
+  ext <| (hf.sub hg).coeFn_toAtomicHardy.trans <|
+    (hf.coeFn_toAtomicHardy.sub hg.coeFn_toAtomicHardy).symm.trans (coeFn_sub _ _).symm
+
 /-! ### The norm -/
 
 instance instNorm : Norm (AtomicHardySpace E q μ) where
@@ -194,6 +223,12 @@ theorem coeFn_smul (c : 𝕜) (f : AtomicHardySpace E q μ) : ⇑(c • f) =ᵐ[
 theorem coe_smul (c : 𝕜) (f : AtomicHardySpace E q μ) :
     ((c • f : AtomicHardySpace E q μ) : X →ₘ[μ] E) = c • (f : X →ₘ[μ] E) :=
   rfl
+
+theorem _root_.TauCeti.MemAtomicHardy.toAtomicHardy_smul
+    {f : X → E} (c : 𝕜) (hf : MemAtomicHardy f q μ) :
+    (hf.smul c).toAtomicHardy (c • f) = c • hf.toAtomicHardy f :=
+  ext <| (hf.smul c).coeFn_toAtomicHardy.trans <|
+    (hf.coeFn_toAtomicHardy.const_smul c).symm.trans (coeFn_smul c _).symm
 
 instance instModule : Module 𝕜 (AtomicHardySpace E q μ) :=
   Function.Injective.module 𝕜 (AtomicHardySpace E q μ).subtype Subtype.val_injective coe_smul
@@ -296,16 +331,13 @@ end Embeddings
 private theorem coeFn_finset_sum_toLp [OpensMeasurableSpace X] [Fact (1 ≤ q)]
     (u : ℕ → AtomicHardySpace E q μ) (N : ℕ) :
     ⇑(∑ n ∈ Finset.range N, u n) =ᵐ[μ] ⇑(∑ n ∈ Finset.range N, toLp (u n)) := by
-  have h1 : ∀ M : ℕ, ⇑(∑ n ∈ Finset.range M, u n) =ᵐ[μ]
-      fun x ↦ ∑ n ∈ Finset.range M, u n x := by
-    intro M
-    induction M with
-    | zero => filter_upwards [coeFn_zero E q μ] with x hx; simpa using hx
-    | succ m ih =>
-      filter_upwards [coeFn_add (∑ n ∈ Finset.range m, u n) (u m), ih] with x hadd hm
-      rw [Finset.sum_range_succ, Finset.sum_range_succ, hadd, Pi.add_apply, hm]
+  have h1 : ⇑(∑ n ∈ Finset.range N, u n) =ᵐ[μ] fun x ↦ ∑ n ∈ Finset.range N, u n x := by
+    -- Unfold the CoeFun coercion through the AddSubgroup subtype to `X →ₘ[μ] E`.
+    change ⇑((∑ n ∈ Finset.range N, u n : AtomicHardySpace E q μ) : X →ₘ[μ] E) =ᵐ[μ] _
+    rw [AddSubmonoidClass.coe_finsetSum]
+    exact AEEqFun.coeFn_fun_finsetSum (Finset.range N) (fun n ↦ (u n : X →ₘ[μ] E))
   have h2 := Lp.coeFn_fun_finsetSum (Finset.range N) (fun n ↦ toLp (u n))
-  filter_upwards [h1 N, h2, ae_all_iff.2 fun n ↦ coeFn_toLp (u n)] with x hx1 hx2 hx3
+  filter_upwards [h1, h2, ae_all_iff.2 fun n ↦ coeFn_toLp (u n)] with x hx1 hx2 hx3
   rw [hx1, hx2]
   exact Finset.sum_congr rfl fun n _ ↦ (hx3 n).symm
 
@@ -344,8 +376,8 @@ private theorem exists_atomicDecomp_tsum [OpensMeasurableSpace X] [hq : Fact (1 
       ((d n).integrable_term hq.out j).coeFn_toL1.symm
     dsimp only [c, a]; rw [Nat.pairEquiv.symm_apply_apply]
   have hv_hasSum : HasSum (fun n ↦ toLp (u n)) (∑' k, g k) := by
-    have hprod := hp_summ.hasSum.prod_fiberwise fun n ↦ (hrow n).tsum_eq ▸ (hrow n)
-    simpa only [(hrow _).tsum_eq, Nat.pairEquiv.tsum_eq] using hprod
+    rw [← Nat.pairEquiv.tsum_eq g]
+    exact hp_summ.hasSum.prod_fiberwise hrow
   refine ⟨hv_hasSum.summable, ⟨c, a,
     fun k hk ↦ (d (Nat.pairEquiv.symm k).1).isHardyAtom (Nat.pairEquiv.symm k).2 hk,
     fun k hk ↦ (d (Nat.pairEquiv.symm k).1).atom_eq_zero (Nat.pairEquiv.symm k).2 hk,

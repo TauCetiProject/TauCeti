@@ -89,6 +89,30 @@ theorem measure_ball_ne_top [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (
     (hD.measure_ball_two_pow_mul_le x ε k))
   exact ENNReal.mul_ne_top (by simp) (measure_mono hεs |>.trans_lt hμs).ne
 
+/-- If a doubling measure assigns nonzero finite measure to some ball, its doubling constant is at
+least `1`. -/
+theorem one_le_of_measure_ball_ne_zero (hD : IsDoubling μ D) {x : X} {r : ℝ}
+    (h0 : μ (ball x r) ≠ 0) (htop : μ (ball x r) ≠ ∞) : 1 ≤ D := by
+  have hr : 0 < r := by
+    by_contra! hle
+    exact h0 (by simp [ball_eq_empty.2 hle])
+  have hle : (1 : ℝ≥0∞) * μ (ball x r) ≤ (D : ℝ≥0∞) * μ (ball x r) := by
+    rw [one_mul]
+    exact (measure_mono (ball_subset_ball (by linarith))).trans (hD.measure_ball_two_mul_le x r)
+  exact_mod_cast (ENNReal.mul_le_mul_iff_left h0 htop).1 hle
+
+/-- A nonzero locally finite doubling measure has doubling constant at least `1`. -/
+theorem one_le [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (hμ : μ ≠ 0) : 1 ≤ D := by
+  have hμ0 : μ univ ≠ 0 := Measure.measure_univ_eq_zero.not.2 hμ
+  obtain ⟨x⟩ : Nonempty X := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    exact hμ0 (by simp [univ_eq_empty_iff.2 h])
+  obtain ⟨n, hn0⟩ : ∃ n : ℕ, μ (ball x n) ≠ 0 := by
+    by_contra! h0
+    exact hμ0 (by rw [← iUnion_ball_nat x]; exact measure_iUnion_null h0)
+  exact hD.one_le_of_measure_ball_ne_zero hn0 (hD.measure_ball_ne_top x n)
+
 end IsDoubling
 
 /-- **Local doubling.** A doubling measure is uniformly locally doubling
