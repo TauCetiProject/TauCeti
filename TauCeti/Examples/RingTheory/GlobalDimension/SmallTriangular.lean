@@ -536,26 +536,13 @@ private theorem projective_range : Module.Projective (SmallTriangular D K) (alge
       map_smul' x y := by simp [smul_topLeft_def] }
     (LinearMap.ext topLeft_ofTopLeft)
 
-/-- When `D` is a Dedekind domain, so is its image in `K`: the kernel of `algebraMap D K` is a
-prime ideal, so the image is isomorphic to `D` when the kernel is zero, and is a field otherwise. -/
-private theorem isDedekindDomain_range [IsDedekindDomain D] :
-    IsDedekindDomain (algebraMap D K).range := by
-  let f := (algebraMap D K).quotientKerEquivRange
-  by_cases h : RingHom.ker (algebraMap D K) = ⊥
-  · exact .of_ringEquiv
-      ((RingEquiv.quotientBot D).symm.trans ((Ideal.quotEquivOfEq h).symm.trans f))
-  · -- The kernel is a nonzero prime ideal, hence maximal, so the image of `D` is a field.
-    have := Ring.DimensionLEOne.maximalOfPrime h (RingHom.ker_isPrime (algebraMap D K))
-    let := Ideal.Quotient.field (RingHom.ker (algebraMap D K))
-    exact .of_ringEquiv f
-
 /-- When `D` is a Dedekind domain, every left submodule of a free module over the image of `D`,
 with Small's triangular ring acting through the top left entry, is projective: it is a submodule
-over the image of `D`, a Dedekind domain (`isDedekindDomain_range`). -/
+over the image of `D`, a Dedekind domain (`IsDedekindDomain.range`). -/
 private theorem projective_submodule [IsDedekindDomain D] {ι : Type u}
     (N : Submodule (SmallTriangular D K) (ι →₀ (algebraMap D K).range)) :
     Module.Projective (SmallTriangular D K) N := by
-  have := isDedekindDomain_range (D := D) (K := K)
+  have := IsDedekindDomain.range (algebraMap D K)
   have := projective_range (D := D) (K := K)
   -- The top left entry is surjective, so `N` is also a submodule over the image of `D`.
   let N' : Submodule (algebraMap D K).range (ι →₀ (algebraMap D K).range) :=
