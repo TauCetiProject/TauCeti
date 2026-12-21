@@ -89,9 +89,9 @@ theorem isSemisimple_toLin'_of_inv_mul_mul_eq_diagonal {B : Matrix n n K} {E : G
   let b := (Pi.basisFun K n).map (GeneralLinearGroup.toLin E).toLinearEquiv
   refine TauCeti.isSemisimple_of_iSup_eigenspace_eq_top
     (b.iSup_eigenspace_eq_top (a := d) fun j ↦ ?_)
-  simp only [b, Basis.map_apply, Pi.basisFun_apply, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
-    GeneralLinearGroup.toLin_apply, toLin'_apply', mulVecLin_apply]
-  rw [mulVec_mulVec, hBE, ← mulVec_mulVec, diagonal_mulVec_single, ← mulVec_smul,
-    ← Pi.single_smul', smul_eq_mul]
+  -- Column `j` of `E` is an eigenvector of `B` with eigenvalue `d j`.
+  have hcol : B *ᵥ (E *ᵥ Pi.single j 1) = E *ᵥ (diagonal d *ᵥ Pi.single j 1) := by
+    simp only [mulVec_mulVec, hBE]
+  simpa [b, mulVec_smul] using hcol
 
 end Matrix

@@ -77,7 +77,8 @@ theorem existsUnique_mem_Ico_exp_two_pi_I_mul_ofReal_eq {z : ℂ} (hz : ‖z‖ 
   obtain ⟨r, ⟨hr, hrz⟩, huniq⟩ :=
     existsUnique_re_mem_Ico_exp_two_pi_I_mul_eq (norm_ne_zero_iff.1 (hz ▸ one_ne_zero))
   have hre : ((r.re : ℝ) : ℂ) = r :=
-    Complex.ext rfl (norm_exp_two_pi_mul_I_mul_eq_one_iff.1 (hrz ▸ hz)).symm
+    Complex.ext (ofReal_re _)
+      ((ofReal_im _).trans (norm_exp_two_pi_mul_I_mul_eq_one_iff.1 (hrz ▸ hz)).symm)
   refine ⟨r.re, ⟨hr, hre ▸ hrz⟩, fun t ht ↦ ?_⟩
   rw [← huniq t ⟨by simpa using ht.1, ht.2⟩, ofReal_re]
 

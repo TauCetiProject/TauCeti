@@ -11,6 +11,7 @@ import TauCeti.GroupTheory.Index.Map
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Diagonalizable
 import TauCeti.LinearAlgebra.Eigenspace.Split.Complex
+import TauCeti.LinearAlgebra.FixedSubmodule.WeaklySemisimple
 
 /-!
 # Finite image and diagonal translation witnesses for representations of `SL₂(ℤ)`
@@ -69,25 +70,17 @@ namespace TauCeti.ModularGroup
 
 /-- **The standard translation has no diagonal witness.** Over any field `K`, the image
 `[[1, 1], [0, 1]]` of `T` in `SL(2, K)` is conjugate to no diagonal matrix: it would be semisimple,
-while its difference with the identity is a nonzero nilpotent matrix. -/
+hence weakly semisimple, which the unipotent Jordan block is not. -/
 theorem not_exists_inv_mul_mul_map_T_eq_diagonal {K : Type*} [Field K] :
     ¬∃ (E : GL (Fin 2) K) (d : Fin 2 → K), (↑E⁻¹ : Matrix (Fin 2) (Fin 2) K) *
       (SpecialLinearGroup.map (Int.castRingHom K) ModularGroup.T : Matrix (Fin 2) (Fin 2) K) * E =
         diagonal d := by
   rintro ⟨E, d, h⟩
-  have hsub : toLin' (SpecialLinearGroup.map (Int.castRingHom K) ModularGroup.T :
-      Matrix (Fin 2) (Fin 2) K) - algebraMap K _ 1 = toLinAlgEquiv' !![(0 : K), 1; 0, 0] := by
-    ext v i
-    fin_cases v <;> fin_cases i <;> simp [toLinAlgEquiv'_apply, ModularGroup.coe_T]
-  have hnil : IsNilpotent (toLinAlgEquiv' !![(0 : K), 1; 0, 0]) := by
-    refine IsNilpotent.map ⟨2, ?_⟩ _
+  have hT : (SpecialLinearGroup.map (Int.castRingHom K) ModularGroup.T :
+      Matrix (Fin 2) (Fin 2) K) = !![1, 1; 0, 1] := by
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [sq]
-  -- The semisimple nilpotent endomorphism `T - 1` vanishes, but its matrix has entry `1`.
-  have h0 := Module.End.eq_zero_of_isNilpotent_isSemisimple hnil
-    (hsub ▸ Module.End.isSemisimple_sub_algebraMap_iff.mpr
-      (isSemisimple_toLin'_of_inv_mul_mul_eq_diagonal h))
-  rw [map_eq_zero_iff _ toLinAlgEquiv'.injective] at h0
-  simpa using congrFun (congrFun h0 0) 1
+    fin_cases i <;> fin_cases j <;> simp [ModularGroup.coe_T]
+  exact TauCeti.not_isWeaklySemisimple_toLin'_unipotent
+    (hT ▸ isSemisimple_toLin'_of_inv_mul_mul_eq_diagonal h).isWeaklySemisimple
 
 end TauCeti.ModularGroup
