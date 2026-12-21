@@ -50,13 +50,7 @@ theorem cotangentSpaceMap_injective_of_formallySmooth (f : A →ₐc[R] A')
     Function.Injective (cotangentSpaceMap f) := by
   have hle : AugmentationIdeal R A ≤ (AugmentationIdeal R A').comap (f : A →ₐ[R] A') :=
     f.comap_augmentationIdeal.ge
-  -- `cotangentSpaceMap f` is this `Ideal.mapCotangent`, but its body is not exposed to other
-  -- modules, so the identification goes through the generators `toCotangent x`.
-  have he : cotangentSpaceMap f = Ideal.mapCotangent _ _ (f : A →ₐ[R] A') hle :=
-    LinearMap.ext fun x ↦ by
-      obtain ⟨x, rfl⟩ := (AugmentationIdeal R A).toCotangent_surjective x
-      simp
-  rw [he]
+  rw [cotangentSpaceMap_eq_mapCotangent]
   -- The counit of `A'` followed by `R → A ⧸ ker ε` lifts the identity point of `Spec A`
   -- through `Spec A'`, landing in the identity point.
   refine Ideal.mapCotangent_injective_of_formallySmooth (f : A →ₐ[R] A') hf hle
