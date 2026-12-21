@@ -315,6 +315,13 @@ theorem stabilizer_mk_toRightTranslation_of_isMulCommutative [IsMulCommutative G
     simp [mul_comm' g h]
   rw [stabilizer_mk_toRightTranslation, hconj, Subgroup.map_id]
 
+/-- A `K`-equivariant map of fibres induces a `G`-equivariant map `[g, z] ↦ [g, f z]` of
+`G ×_K Z`. -/
+theorem mapRight_smul_rightTranslation {Z' : Type*} [MulAction K Z'] (f : Z → Z')
+    (hf : ∀ (h : K) z, f (h • z) = h • f z) (k : G) (y : BalancedProduct K K.RightTranslation Z) :
+    mapRight f hf (k • y) = k • mapRight f hf y :=
+  y.induction_on_toRightTranslation fun g z ↦ by simp
+
 /-! ### The projection onto `G ⧸ K` -/
 
 /-- The projection `[g, z] ↦ g K` of `G ×_K Z` onto `G ⧸ K` is `G`-equivariant. -/
