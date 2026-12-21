@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.RingTheory.GlobalDimension.Weak
 
 import TauCeti.LinearAlgebra.Matrix.UpperTriangular.OffDiagonalIdeal
+import TauCeti.RingTheory.DedekindDomain.Basic
 import TauCeti.RingTheory.GlobalDimension.Noetherian
 import TauCeti.RingTheory.Idempotents.Projective
 import TauCeti.RingTheory.Ideal.Span.Basic
@@ -539,20 +540,14 @@ private theorem projective_range : Module.Projective (SmallTriangular D K) (alge
 prime ideal, so the image is isomorphic to `D` when the kernel is zero, and is a field otherwise. -/
 private theorem isDedekindDomain_range [IsDedekindDomain D] :
     IsDedekindDomain (algebraMap D K).range := by
-  -- A ring isomorphic to the image of `D` transfers its Dedekind property to it.
-  have of_equiv {A : Type _} [CommRing A] [IsDedekindDomain A]
-      (e : A ≃+* (algebraMap D K).range) : IsDedekindDomain (algebraMap D K).range :=
-    have := isNoetherianRing_of_ringEquiv A e
-    have := Ring.DimensionLEOne.of_ringEquiv e.symm
-    have := IsIntegrallyClosed.of_equiv e
-    { }
   let f := (algebraMap D K).quotientKerEquivRange
   by_cases h : RingHom.ker (algebraMap D K) = ⊥
-  · exact of_equiv ((RingEquiv.quotientBot D).symm.trans ((Ideal.quotEquivOfEq h).symm.trans f))
+  · exact .of_ringEquiv
+      ((RingEquiv.quotientBot D).symm.trans ((Ideal.quotEquivOfEq h).symm.trans f))
   · -- The kernel is a nonzero prime ideal, hence maximal, so the image of `D` is a field.
     have := Ring.DimensionLEOne.maximalOfPrime h (RingHom.ker_isPrime (algebraMap D K))
     let := Ideal.Quotient.field (RingHom.ker (algebraMap D K))
-    exact of_equiv f
+    exact .of_ringEquiv f
 
 /-- When `D` is a Dedekind domain, every left submodule of a free module over the image of `D`,
 with Small's triangular ring acting through the top left entry, is projective: it is a submodule
