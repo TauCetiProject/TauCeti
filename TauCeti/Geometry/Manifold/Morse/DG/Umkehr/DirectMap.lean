@@ -33,16 +33,16 @@ that statement, over any coefficient ring.
   composite with the continuation cocycle of the direct map
   (`TauCeti.IsAdaptedPseudoGradient.morseDirectUmkehrCocycle`) is a continuation cocycle from the
   Barraud–Cornea cocycle of `-f₁` to itself, and `φ_* ∘ φ_!` is its continuation map
-  (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom`).
+  (`dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuationHom`).
 * **It is multiplication by a scalar when the augmentations are.** Let the DG Morse complex of
   `-f₁` with coefficients in the loop chains be a Brown model, through a cell chain system `Γ` on
   the Latour cells of `-X₁`, and suppose that at every minimum `z` of `-f₁` the composite cocycle
   multiplies the augmentation of the chain of the Latour cell of `z` by `r`:
   `∑_w ε(λ z w) ε(Γ(w)) = r ε(Γ(z))`. Then `φ_* ∘ φ_!` is chain homotopic to multiplication by `r`
   for every DG local system `𝓕`
-  (`nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq`), hence
-  equal to it in DG Morse homology
-  (`homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq`).
+  (`nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_smul_id_of_augment_eq`),
+  hence equal to it in DG Morse homology
+  (`homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_id_of_augment_eq`).
   This is the rigidity of continuation cocycles out of Brown models
   (`TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq`).
 
@@ -68,11 +68,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom`: the Umkehr map followed by the direct map
-  is the continuation map of `morseDirectUmkehrCocycle`.
-* `nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq` and
-  `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq`: when that
-  cocycle multiplies the augmentations at the minima by `r`, the composite is homotopic to
+* `dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuationHom`: the Umkehr map
+  followed by the direct map is the continuation map of `morseDirectUmkehrCocycle`.
+* `nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_smul_id_of_augment_eq`
+  and `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_id_of_augment_eq`:
+  when that cocycle multiplies the augmentations at the minima by `r`, the composite is homotopic to
   multiplication by `r`, and is multiplication by `r` in DG Morse homology.
 
 ## References
@@ -258,7 +258,7 @@ same dimension, the Umkehr map `φ_!` along `φ`, followed by the direct map `φ
 Morse data `-f₀` and `-f₁` (both read through the identification of the shift by `n' - n = 0` with
 the identity), is the continuation map of `morseDirectUmkehrCocycle`, for every DG local system
 `𝓕`. -/
-theorem dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom
+theorem dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuationHom
     (hn : Module.finrank ℝ E = Module.finrank ℝ E') (𝓕 : DGLocalSystem Y y₀ R) :
     hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
         𝓕 ≫
@@ -376,7 +376,7 @@ that at every critical point `z` of index `0` of `-f₁` the continuation cocycl
 `r`: `∑_w ε(λ z w) ε(Γ(w)) = r ε(Γ(z))`. Then, for every DG local system `𝓕`, the Umkehr map `φ_!`
 followed by the direct map `φ_*` for `-f₀` and `-f₁` is chain homotopic to multiplication by
 `r`. -/
-theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq
+theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_smul_id_of_augment_eq
     (hn : Module.finrank ℝ E = Module.finrank ℝ E') (r : R)
     (hnorm : ∀ z : criticalPoints 𝓘(ℝ, E') (-f₁), manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = 0 →
       ∑ w, loopChainAugmentation Y y₀ R
@@ -441,17 +441,17 @@ theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_o
       -- `Matrix`, on which `Pi.smul_apply` no longer applies.
       simp only [ContinuationCocycle.smul_ν, Pi.smul_apply]
       simp [hν', Matrix.one_apply, Finsupp.single_apply, eq_comm, -Finsupp.smul_single, -smul_ite]
-  rw [dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-    hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' hn 𝓕]
+  rw [dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuationHom hX₀ φ hX₁ h₀ h₁ hf₀
+    hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' hn 𝓕]
   exact ⟨((η'.homotopy 𝓕.isDGRightModule).symm.trans
     (Homotopy.ofEq (ContinuationCocycle.continuationHom_smul_refl r 𝓕.isDGRightModule)))⟩
 
 include K hε in
 /-- **The Umkehr map followed by the direct map is multiplication by a scalar in DG Morse
 homology**, under the hypotheses of
-`nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq`: in every
-degree, `φ_*` after `φ_!` is multiplication by `r`. -/
-theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq
+`nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_smul_id_of_augment_eq`: in
+every degree, `φ_*` after `φ_!` is multiplication by `r`. -/
+theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_id_of_augment_eq
     (hn : Module.finrank ℝ E = Module.finrank ℝ E') (r : R)
     (hnorm : ∀ z : criticalPoints 𝓘(ℝ, E') (-f₁), manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = 0 →
       ∑ w, loopChainAugmentation Y y₀ R
@@ -478,9 +478,10 @@ theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augm
         (CochainComplex.shiftFunctorZero' (ModuleCat R)
           ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E) (by rw [hn, sub_self])).hom.app _) k =
       r • 𝟙 _ := by
-  obtain ⟨h⟩ := nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq
-    hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ hε hn r hnorm
-    𝓕
+  obtain ⟨h⟩ :=
+    nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_smul_id_of_augment_eq
+      hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ hε hn r
+      hnorm 𝓕
   rw [h.homologyMap_eq, HomologicalComplex.homologyMap_smul, HomologicalComplex.homologyMap_id]
 
 end Scalar

@@ -88,10 +88,11 @@ theorem continuationHom_smul (r : R) (ν : ContinuationCocycle mP mQ)
     (hM : IsDGRightModule h ℳ dM) :
     (r • ν).continuationHom hM = r • ν.continuationHom hM := by
   refine HomologicalComplex.hom_ext _ _ fun n ↦ termHom_ext fun x ↦ ?_
-  rw [continuationHom_f_apply, HomologicalComplex.smul_f_apply, ModuleCat.hom_smul,
-    LinearMap.smul_apply, map_smul, Submodule.coe_smul, continuationHom_f_apply]
-  ext y
-  simp [continuationMap_apply, op_smul, smul_assoc, Finset.smul_sum]
+  simp only [continuationHom_f_apply, smul_ν, HomologicalComplex.smul_f_apply,
+    ModuleCat.hom_smul, LinearMap.smul_apply, map_smul, Submodule.coe_smul]
+  -- `smul_ν` gives the scalar action on functions and `continuationMap_smul` the one on
+  -- matrices; they agree definitionally, so `exact` matches where `rw` cannot.
+  exact LinearMap.congr_fun (continuationMap_smul r ν.ν) _
 
 /-- The scalar multiple `r • refl` of the Kronecker continuation cocycle induces `r • 𝟙`. -/
 theorem continuationHom_smul_refl [DecidableEq P] (r : R) (hM : IsDGRightModule h ℳ dM) :
