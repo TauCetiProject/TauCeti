@@ -203,8 +203,8 @@ theorem mul_mem_span_one_pair {R A : Type*} [Semiring R] [Semiring A] [Module R 
   obtain ⟨γ, δ, rfl⟩ := mem_span_pair.1 hy
   have h : (α • 1 + β • u) * (γ • 1 + δ • u) =
       (α * γ) • (1 : A) + (α * δ + β * γ) • u + (β * δ) • u ^ 2 := by
-    simp only [sq, add_mul, mul_add, smul_mul_smul_comm, one_mul, mul_one, add_smul, add_assoc]
-    rw [add_left_comm ((β * γ) • u)]
+    simp only [sq, add_mul, mul_add, smul_mul_smul_comm, one_mul, mul_one, add_smul]
+    abel
   rw [h]
   exact add_mem (add_mem (smul_mem _ _ (subset_span (by simp)))
     (smul_mem _ _ (subset_span (by simp)))) (smul_mem _ _ hu)
