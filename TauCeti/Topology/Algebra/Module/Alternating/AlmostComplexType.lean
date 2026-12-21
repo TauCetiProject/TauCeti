@@ -76,6 +76,8 @@ differential forms on an almost complex manifold.
   subspace of forms of type `(p,q)`, the range of the type projection for `J² = -1`.
 * `ContinuousLinearMap.typeFormsCongr`: pullback along an isomorphism intertwining two
   endomorphisms identifies their forms of type `(p,q)`.
+* `TauCeti.typeFormsFinrank`: the real dimension of the forms of type `(p,q)` on `ℂᵐ`, the model
+  fibre of the bundle of forms of type `(p,q)` on an almost complex manifold.
 * `ContinuousAlternatingMap.isOfType_one_zero_iff`,
   `ContinuousAlternatingMap.isOfType_zero_one_iff`, `ContinuousLinearMap.typeProjection_one_zero`
   and `ContinuousLinearMap.typeProjection_zero_one`: one-forms.
@@ -930,9 +932,33 @@ theorem coe_typeFormsCongr_apply {K : W →L[ℝ] W} (f : W ≃L[ℝ] V) (hf : �
       (ω : V [⋀^Fin (p + q)]→L[ℝ] F).compContinuousLinearMap f := by
   simp [typeFormsCongr]
 
+variable {J} in
+@[simp]
+theorem coe_typeFormsCongr_symm_apply {K : W →L[ℝ] W} (f : W ≃L[ℝ] V)
+    (hf : ∀ w, J (f w) = f (K w)) (ω : K.typeForms (F := F) p q) :
+    ((typeFormsCongr p q f hf).symm ω : V [⋀^Fin (p + q)]→L[ℝ] F) =
+      (ω : W [⋀^Fin (p + q)]→L[ℝ] F).compContinuousLinearMap (f.symm : V →L[ℝ] W) := by
+  simp [typeFormsCongr]
+
 end TypeForms
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- The real dimension of the complex-valued forms of type `(p,q)` on `ℂᵐ`, with values in `F`,
+for the standard complex structure of `ℂᵐ`. -/
+def typeFormsFinrank (m : ℕ) (F : Type*) [AddCommGroup F] [Module ℂ F] [Module ℝ F]
+    [IsScalarTower ℝ ℂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousConstSMul ℂ F] (p q : ℕ) : ℕ :=
+  Module.finrank ℝ ((I • ContinuousLinearMap.id ℝ (Fin m → ℂ)).typeForms (F := F) p q)
+
+theorem typeFormsFinrank_def (m : ℕ) (p q : ℕ) :
+    typeFormsFinrank m F p q =
+      Module.finrank ℝ ((I • ContinuousLinearMap.id ℝ (Fin m → ℂ)).typeForms (F := F) p q) :=
+  (rfl)
+
+end TauCeti
 
 namespace ContinuousAlternatingMap
 
