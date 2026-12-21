@@ -86,6 +86,28 @@ theorem unitLattice_form_apply (x y : ι → ℚ) :
   rw [unitLattice, form_ofGramMatrix_basisFun_apply]
   simp [Matrix.one_apply]
 
+open Classical in
+/-- Integer coordinates on the standard unit lattice. -/
+noncomputable def unitLatticeCarrierEquiv : (ι → ℤ) ≃ₗ[ℤ] unitLattice ι :=
+  (ofGramMatrixBasisFunEquiv (ι := ι) 1 Matrix.isSymm_one).trans <|
+    LinearEquiv.ofEq _ (unitLattice ι).carrier <| by
+      rw [unitLattice_carrier_eq_span_basisFun, ofGramMatrix_carrier]
+
+@[simp]
+theorem coe_unitLatticeCarrierEquiv_apply (f : ι → ℤ) :
+    (unitLatticeCarrierEquiv ι f : ι → ℚ) = fun i ↦ (f i : ℚ) := by
+  ext
+  simp [unitLatticeCarrierEquiv]
+
+/-- In integer coordinates the unit lattice has the ordinary dot product. -/
+@[simp]
+theorem integralForm_unitLatticeCarrierEquiv (f g : ι → ℤ) :
+    (unitLattice ι).integralForm (unitLatticeCarrierEquiv ι f)
+      (unitLatticeCarrierEquiv ι g) = ∑ i, f i * g i := by
+  apply Int.cast_injective (α := ℚ)
+  rw [integralForm_cast, unitLattice_form_apply]
+  simp
+
 /-- The norm of a vector in the standard unit lattice is the sum of its coordinate squares. -/
 @[simp]
 theorem unitLattice_norm_apply (x : ι → ℚ) :
@@ -165,6 +187,18 @@ theorem unitLattice_signature :
   simp at hsum
   simp only [signature, Prod.mk.injEq]
   omega
+
+@[simp]
+theorem sigPos_unitLattice : (unitLattice ι).sigPos = Fintype.card ι :=
+  (Prod.ext_iff.mp (unitLattice_signature ι)).1
+
+@[simp]
+theorem sigNull_unitLattice : (unitLattice ι).sigNull = 0 :=
+  (Prod.ext_iff.mp (Prod.ext_iff.mp (unitLattice_signature ι)).2).1
+
+@[simp]
+theorem sigNeg_unitLattice : (unitLattice ι).sigNeg = 0 :=
+  (Prod.ext_iff.mp (Prod.ext_iff.mp (unitLattice_signature ι)).2).2
 
 /-- The standard unit lattice is unimodular. -/
 theorem isUnimodular_unitLattice : (unitLattice ι).IsUnimodular := by

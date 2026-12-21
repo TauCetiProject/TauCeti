@@ -52,6 +52,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
   ring `R` is algebraic over `R`.
 * `TauCeti.isIntegral_of_pow_eq_self`: an element `x` of an `R`-algebra with `x ^ n = x` for some
   `n ≠ 1` is integral over `R`.
+* `TauCeti.isIntegral_int_map_iff`: an injective ring homomorphism preserves and reflects
+  integrality over `ℤ`.
 * `MonoidHom.isIntegral_coe_apply`: the values of a homomorphism from a finite monoid to the units
   of a ring, such as the values of a character of a finite group, are integral over `ℤ`.
 * `Set.Finite.fg_adjoin_of_pairwise_commute`: finitely many pairwise commuting integral
@@ -349,6 +351,12 @@ theorem Set.Finite.fg_adjoin_of_pairwise_commute {R A : Type*} [CommRing R] [Rin
     this.map S.val.toLinearMap
 
 namespace TauCeti
+
+/-- An injective ring homomorphism preserves and reflects integrality over `ℤ`. -/
+theorem isIntegral_int_map_iff {A B F : Type*} [Ring A] [Ring B] [FunLike F A B]
+    [RingHomClass F A B] (f : F) (hf : Function.Injective f) {x : A} :
+    IsIntegral ℤ (f x) ↔ IsIntegral ℤ x :=
+  isIntegral_algHom_iff (f : A →+* B).toIntAlgHom hf
 
 /-- If every element of `P` maps to an element of `L` integral over `R`, then every element of `L`
 integral over `P` is integral over `R`. No algebra structure between `R` and `P` is needed. -/

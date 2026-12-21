@@ -11,10 +11,13 @@ public import Mathlib.LinearAlgebra.Pi
 /-!
 # Matrix components of coloured polynomial crossings
 
-A crossing component reads one source sequence and inserts its polynomial crossing in the
-swapped target sequence. Composing a full crossing with a source projection gives this
-component, so commutation with full crossings and projections implies commutation with
-components. The construction allows arbitrary variable types and distinct strand positions.
+A crossing component reads the polynomial at an arbitrary source index `i`, applies
+`polynomialCrossing F c d hab` for arbitrary colours `c d`, and inserts the result at an
+arbitrary target index `j`. The construction allows arbitrary variable types and distinct
+strand positions. For colour sequences, taking `j = i ∘ Equiv.swap a b`, `c = i a` and
+`d = i b` gives the component of a full crossing composed with a source projection, as in
+`comp_mulLeft_single_one_eq_polynomialCrossingComponent`. Thus commutation with full
+crossings and projections implies commutation with these sequence components.
 
 ## References
 
@@ -32,23 +35,22 @@ open _root_.MvPolynomial
 
 variable {I k σ : Type*} [CommRing k] [DecidableEq I] [DecidableEq σ]
 
-open Classical in
-/-- The matrix component of a polynomial crossing with a specified source sequence.
-It reads only that source and has support on the sequence with the two colours swapped. -/
-def polynomialCrossingComponent (F : I → I → MvPolynomial (Fin 2) k)
-    {a b : σ} (hab : a ≠ b) (i : σ → I) :
-    Module.End k ((σ → I) → MvPolynomial σ k) :=
-  LinearMap.single k (fun _ : σ → I => MvPolynomial σ k)
-    (i ∘ Equiv.swap a b) ∘ₗ
-      polynomialCrossing F (i a) (i b) hab ∘ₗ LinearMap.proj i
+/-- Read the polynomial at `i`, apply `polynomialCrossing F c d hab`, and insert it at `j`.
+The indices `i j` and colours `c d` are arbitrary. For all colour sequences or fixed-content
+sequences, the crossing component uses the swapped target and the source's colours. -/
+def polynomialCrossingComponent {J : Type*} [DecidableEq J]
+    (F : I → I → MvPolynomial (Fin 2) k) {a b : σ} (hab : a ≠ b)
+    (i j : J) (c d : I) : Module.End k (J → MvPolynomial σ k) :=
+  LinearMap.single k (fun _ : J => MvPolynomial σ k) j ∘ₗ
+    polynomialCrossing F c d hab ∘ₗ LinearMap.proj i
 
-open Classical in
 /-- A crossing component inserts the local polynomial crossing in its target summand. -/
 @[simp]
-theorem polynomialCrossingComponent_apply (F : I → I → MvPolynomial (Fin 2) k)
-    {a b : σ} (hab : a ≠ b) (i : σ → I) (q : (σ → I) → MvPolynomial σ k) :
-    polynomialCrossingComponent F hab i q = Pi.single (i ∘ Equiv.swap a b)
-      (polynomialCrossing F (i a) (i b) hab (q i)) := (rfl)
+theorem polynomialCrossingComponent_apply {J : Type*} [DecidableEq J]
+    (F : I → I → MvPolynomial (Fin 2) k) {a b : σ} (hab : a ≠ b)
+    (i j : J) (c d : I) (q : J → MvPolynomial σ k) :
+    polynomialCrossingComponent F hab i j c d q =
+      Pi.single j (polynomialCrossing F c d hab (q i)) := (rfl)
 
 open Classical in
 /-- A full crossing composed with a source projection is its corresponding matrix component.
@@ -59,7 +61,7 @@ theorem comp_mulLeft_single_one_eq_polynomialCrossingComponent
     (hT : ∀ q j, T q (j ∘ Equiv.swap a b) = polynomialCrossing F (j a) (j b) hab (q j))
     (i : σ → I) :
     T ∘ₗ LinearMap.mulLeft k (Pi.single i (1 : MvPolynomial σ k)) =
-      polynomialCrossingComponent F hab i := by
+      polynomialCrossingComponent F hab i (i ∘ Equiv.swap a b) (i a) (i b) := by
   apply LinearMap.ext
   intro q
   funext j

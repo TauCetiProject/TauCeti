@@ -298,8 +298,8 @@ private theorem resFunctor_map_comp_ofDiscreteModulePair :
   rw [TopRep.comp_apply, TopRep.comp_apply, TopRep.comp_apply]
   refine (ofDiscreteModulePair_hom_apply _ (unitsCoeffMap K L σ).toIntLinearMap _ _).trans ?_
   -- `TopRep.resFunctor` keeps the underlying function of a morphism: its `map` is
-  -- `TopRep.ofHom` of `ContIntertwiningMap.restrict`, which `simp` reads off.
-  simp only [TopRep.hom_ofHom, ContIntertwiningMap.restrict_apply]
+  -- `TopRep.resMap`, whose underlying map is `ContIntertwiningMap.restrict`.
+  simp only [TopRep.resMap_hom, ContIntertwiningMap.restrict_apply]
   rw [TopRep.comp_apply, kummerCoeffIsoTrivialF2_inv_apply, kummerCoeffIsoTrivialF2_inv_apply,
     kummerCoeffToUnits_hom_apply, kummerCoeffToUnits_hom_apply, TopRep.eqToHom_hom_apply,
     kummerCoeffEquiv_symm_apply, kummerCoeffEquiv_symm_apply,

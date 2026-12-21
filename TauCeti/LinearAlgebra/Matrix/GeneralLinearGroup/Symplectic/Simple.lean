@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Iwasawa
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Perfect
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Primitive
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Projective
-import TauCeti.GroupTheory.NormalSubgroup.Perfect
+import TauCeti.GroupTheory.NormalSubgroup.Perfect.Basic
 
 /-!
 # Simplicity of the projective symplectic groups

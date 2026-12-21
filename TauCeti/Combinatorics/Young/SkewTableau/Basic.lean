@@ -198,6 +198,12 @@ theorem content_apply (T : SkewSemistandardYoungTableau inner outer) (k : ℕ) :
   rw [content, Multiset.toFinsupp_apply, Multiset.count_map]
   simp [Finset.card, Finset.filter_val, eq_comm]
 
+/-- The entry of a skew cell occurs in the content of the tableau. -/
+theorem content_apply_pos (T : SkewSemistandardYoungTableau inner outer) {i j : ℕ}
+    (h : (i, j) ∈ outer.cells \ inner.cells) : 0 < T.content (T i j) := by
+  rw [content_apply]
+  exact Finset.card_pos.mpr ⟨(i, j), Finset.mem_filter.mpr ⟨h, rfl⟩⟩
+
 /-- **The content of a skew tableau adds up to the number of skew cells**, `|outer| - |inner|`. -/
 theorem sum_content (T : SkewSemistandardYoungTableau inner outer) :
     (T.content.sum fun _ m => m) = outer.card - inner.card := by

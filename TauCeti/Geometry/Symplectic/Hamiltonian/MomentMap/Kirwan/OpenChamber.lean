@@ -380,9 +380,7 @@ private theorem exists_finset_map_nhds_eq_nhdsWithin_chamberMap_of_embeddedLieSu
   obtain ⟨-, -, -, -, Ψ, hΨ, s, hs⟩ :=
     exists_isConvexChart_and_map_nhds_chamberMap hD hT hB hsep hF ht hX h hσ d hx
   refine ⟨s.image fun n ↦ dι (ℓ n), Finset.forall_mem_image.2 fun n _ ↦ ⟨?_, ?_⟩, ?_⟩
-  · have hrange : LinearMap.range dι = t := by
-      rw [ht]
-      exact d.range_groupLieAlgebraMap_subtype
+  · have hrange : LinearMap.range dι = t := ht ▸ d.range_groupLieAlgebraMap_subtype_eq_map
     exact hrange ▸ LinearMap.mem_range_self dι _
   · -- The inclusion of `T` intertwines the exponentials, and `exp_T (2π ℓ n) = 1`.
     have hexp := d.subtypeVal.map_mulInvariantExp ((2 * π) • ℓ n)

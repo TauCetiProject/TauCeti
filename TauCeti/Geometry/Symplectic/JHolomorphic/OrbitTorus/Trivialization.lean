@@ -226,8 +226,8 @@ theorem deriv_eq_neg_comp_frameConnection (hΦ : (Φ t).IsInvertible)
   simp [frameConnection_apply, hJ₀sq, hΦ]
 
 /-- A frame differentiable `m + 1` times, with invertible values, has a connection differentiable
-`m` times. -/
-theorem contDiff_frameConnection [CompleteSpace W] {m : ℕ} (hΦ : ContDiff ℝ (m + 1) Φ)
+`m` times, for `m` finite or infinite. -/
+theorem contDiff_frameConnection [CompleteSpace W] {m : ℕ∞} (hΦ : ContDiff ℝ (m + 1) Φ)
     (hinv : ∀ t, (Φ t).IsInvertible) : ContDiff ℝ m (frameConnection J₀ Φ) := by
   have hderiv : ContDiff ℝ m (deriv Φ) := (contDiff_succ_iff_deriv.1 hΦ).2.2
   have hinverse : ContDiff ℝ m fun t => (Φ t).inverse :=

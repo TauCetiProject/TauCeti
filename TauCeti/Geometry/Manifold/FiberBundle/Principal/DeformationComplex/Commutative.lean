@@ -89,13 +89,6 @@ variable {B G : Type*}
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-include hβ in
-/-- The Lie bracket of a commutative Lie group vanishes. -/
-private theorem eq_zero_of_isMulCommutative : β = 0 := by
-  ext a b
-  exact (hβ a b).trans
-    (trivial_lie_zero (GroupLieAlgebra IG G) (GroupLieAlgebra IG G) a b)
-
 /-! ### The covariant derivatives are exterior derivatives on the base -/
 
 /-- **For a commutative structure group the covariant derivative of a section of `ad P` is its
@@ -107,7 +100,8 @@ theorem adTensorialFormsEquiv_adCovariantDeriv (hA : IsConnectionForm A)
       mextDerivₗ IB 0 (adTensorialFormsEquiv G P IB IG 0 ξ) := by
   refine (eq_adTensorialFormsEquiv_iff.2 ?_).symm
   rw [← SmoothForm.mextDerivₗ_mpullback, mpullback_proj_adTensorialFormsEquiv,
-    coe_adCovariantDeriv, eq_zero_of_isMulCommutative hβ, gaugeCovariantDeriv_zero_bracket]
+    coe_adCovariantDeriv, Lie.eq_zero_of_forall_eq_lie_of_isMulCommutative hβ,
+    gaugeCovariantDeriv_zero_bracket]
 
 /-- **For a commutative structure group the covariant exterior derivative of a tensorial one-form
 is its exterior derivative**: under the identification of tensorial forms with `𝔤`-valued forms
@@ -118,7 +112,7 @@ theorem adTensorialFormsEquiv_adCovariantExtDeriv (hA : IsConnectionForm A)
       mextDerivₗ IB 1 (adTensorialFormsEquiv G P IB IG 1 b) := by
   refine (eq_adTensorialFormsEquiv_iff.2 ?_).symm
   rw [← SmoothForm.mextDerivₗ_mpullback, mpullback_proj_adTensorialFormsEquiv,
-    coe_adCovariantExtDeriv, eq_zero_of_isMulCommutative hβ,
+    coe_adCovariantExtDeriv, Lie.eq_zero_of_forall_eq_lie_of_isMulCommutative hβ,
     gaugeCovariantExtDeriv_zero_bracket]
 
 /-- A section of `ad P` is parallel exactly when the corresponding `𝔤`-valued function on the

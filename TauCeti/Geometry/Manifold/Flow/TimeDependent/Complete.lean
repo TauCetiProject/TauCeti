@@ -103,10 +103,7 @@ theorem timeDependentFlowOf_const_smul [T2Space M] [IsManifold I 1 M] [Boundaryl
   funext x
   -- The trajectory of `v` through `x`, run at speed `c` from time `s`, solves the equation of
   -- `c • v`.
-  have hcurve : IsMIntegralCurve (fun u ↦ flowOf v u x) v := by
-    rw [isMIntegralCurve_iff_isMIntegralCurveOn]
-    simpa [hcomplete.mem_flowDomain] using isMIntegralCurveOn_flowOf hv x
-  have hγ := (hcurve.comp_mul c).comp_add (-s)
+  have hγ := ((hcomplete.isMIntegralCurve_flowOf hv x).comp_mul c).comp_add (-s)
   have h := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX (X := fun _ ↦ c • v)
     (γ := fun u ↦ flowOf v ((u + -s) * c) x) hγ s t
   simpa [flowOf_zero, sub_eq_add_neg] using h

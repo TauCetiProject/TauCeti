@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Spline.BSpline.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Calculus.DividedDifference.Leibniz
 import TauCeti.Analysis.Spline.BSpline.DividedDifference
 import TauCeti.MeasureTheory.Integral.TruncatedPower
@@ -26,7 +25,8 @@ finite on compact sets.
 
 We use `TauCeti.bSpline_eq_dividedDifference` to write the spline as a difference of two
 divided differences of truncated powers. Integrating in the breakpoint gives divided differences
-of a shifted monomial, to which `TauCeti.dividedDifference_polynomial` applies.
+of a shifted monomial. The final divided difference is one by
+`Monotone.dividedDifference_sub_pow_eq_one`.
 
 ## References
 
@@ -35,7 +35,7 @@ of a shifted monomial, to which `TauCeti.dividedDifference_polynomial` applies.
 
 public section
 
-open MeasureTheory Set Polynomial
+open MeasureTheory Set
 
 namespace TauCeti
 
@@ -55,12 +55,7 @@ divided by its order, including when the span is zero. -/
     sub_mul_dividedDifference_succ_comp_add _ ht]
   rw [integral_sub hit.integrable hii.integrable, het, hei, ← sub_div,
     ← sub_mul_dividedDifference_succ_comp_add _ ht]
-  have hp := dividedDifference_polynomial ((X - C (t i)) ^ (k + 1)) (k + 1)
-    (by simp) (ht.comp_add_val i (k + 2))
-  have hc := ((monic_X_sub_C (t i)).pow (k + 1)).coeff_natDegree
-  simp only [natDegree_pow, natDegree_X_sub_C, mul_one] at hc
-  simp only [eval_pow, eval_sub, eval_X, eval_C, hc] at hp
-  rw [hp, mul_one]
+  rw [(ht.comp_add_val i (k + 2)).dividedDifference_sub_pow_eq_one (t i), mul_one]
 
 /-- A B-spline is integrable for any measure finite on compact sets.
 The knots need not be ordered for integrability. -/

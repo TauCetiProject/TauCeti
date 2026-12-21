@@ -138,7 +138,7 @@ theorem rationalWeilPairing_self (P : W.toAffine.Point[(m : ℤ)]) :
 theorem rationalWeilPairing_swap (P Q : W.toAffine.Point[(m : ℤ)]) :
     rationalWeilPairing W m hm P Q = -rationalWeilPairing W m hm Q P := by
   have h := rationalWeilPairing_self W m hm (P + Q)
-  simp only [map_add, AddMonoidHom.add_apply, rationalWeilPairing_self, zero_add, add_zero] at h
+  simp only [map_add, add_apply, rationalWeilPairing_self, zero_add, add_zero] at h
   exact eq_neg_of_add_eq_zero_right h
 
 section BaseChange

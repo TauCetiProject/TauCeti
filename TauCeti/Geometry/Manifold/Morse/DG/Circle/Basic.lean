@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.DegreeZero
-public import TauCeti.Geometry.Manifold.Morse.Examples.Circle
+public import TauCeti.Geometry.Manifold.Morse.Examples.Circle.Basic
 public import Mathlib.Topology.Covering.FundamentalGroupCircle
 import TauCeti.Algebra.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
+import TauCeti.Geometry.Manifold.Morse.Examples.Circle.PseudoGradient
 
 /-!
 # The Barraud–Cornea cocycle of the height function of the circle
@@ -38,7 +39,7 @@ differential `1 + 1 = 0` forgets.
   (`IsAdaptedPseudoGradient.exists_morseLevelPath_eq_circleCosHalfPath`). Only the values of the
   cosine along the path enter, not the Morse–Smale condition.
 * **Both half-circles occur.** The midpoints `± π / 2` of the half-circles lie on trajectories from
-  `0` to `π`, since along their orbits the cosine stays on one side of its value `0` there
+  `0` to `π`, since every point other than `0` and `π` does
   (`IsAdaptedPseudoGradient.circleCosHalfPath_apply_one_mem_unstableSet_inter_stableSet`).
   Recording these trajectories on the levels of `c` gives two points of the trajectory space
   (`IsAdaptedPseudoGradient.circleCosTrajectory`), whose Moore paths are the two half-circles
@@ -410,37 +411,14 @@ theorem exists_morseLevelPath_eq_circleCosHalfPath
 
 /-- **The midpoints of the half-circles lie on trajectories from `0` to `π`.** For every
 pseudo-gradient adapted to the cosine, the points `± π / 2` flow down to the minimum `π` and come
-from the maximum `0`: along their orbits the cosine stays below, respectively above, its value
-`0` there, while the only critical points are `0` and `π`. -/
+from the maximum `0`, since the cosine vanishes there
+(`IsAdaptedPseudoGradient.mem_unstableSet_inter_stableSet_circleCos`). -/
 theorem circleCosHalfPath_apply_one_mem_unstableSet_inter_stableSet (ε : ℤˣ) :
     circleCosHalfPath ε 1 ∈
-      hX.flow.unstableSet 0 ∩ hX.flow.stableSet ((π : ℝ) : AddCircle (2 * π)) := by
-  have hcont : Continuous circleCos := (contMDiff_circleCos (n := 0)).continuous
-  have hanti (t : ℝ) (ht : t ≤ 0) : circleCos (hX.flow t (circleCosHalfPath ε 1)) ≥ 0 := by
-    simpa only [Flow.map_zero_apply, circleCos_circleCosHalfPath_apply_one] using
-      hX.antitone_flow (circleCosHalfPath ε 1) ht
-  have hanti' (t : ℝ) (ht : 0 ≤ t) : circleCos (hX.flow t (circleCosHalfPath ε 1)) ≤ 0 := by
-    simpa only [Flow.map_zero_apply, circleCos_circleCosHalfPath_apply_one] using
-      hX.antitone_flow (circleCosHalfPath ε 1) ht
-  constructor
-  · obtain ⟨q, hq, hzq⟩ := hX.exists_mem_unstableSet (circleCosHalfPath ε 1)
-    rcases mem_criticalPoints_circleCos_iff.1 (mem_criticalPoints_iff_mfderiv_eq_zero.2 hq) with
-      rfl | rfl
-    · exact hzq
-    · -- The cosine is at least `0` along the backward orbit, so its limit is not `π`.
-      have h := ge_of_tendsto ((hcont.tendsto _).comp (Flow.mem_unstableSet.1 hzq))
-        (eventually_atBot.2 ⟨0, hanti⟩)
-      rw [circleCos_pi] at h
-      norm_num at h
-  · obtain ⟨q, hq, hzq⟩ := hX.exists_mem_stableSet (circleCosHalfPath ε 1)
-    rcases mem_criticalPoints_circleCos_iff.1 (mem_criticalPoints_iff_mfderiv_eq_zero.2 hq) with
-      rfl | rfl
-    · -- The cosine is at most `0` along the forward orbit, so its limit is not `0`.
-      have h := le_of_tendsto ((hcont.tendsto _).comp (Flow.mem_stableSet.1 hzq))
-        (eventually_atTop.2 ⟨0, hanti'⟩)
-      rw [circleCos_zero] at h
-      norm_num at h
-    · exact hzq
+      hX.flow.unstableSet 0 ∩ hX.flow.stableSet ((π : ℝ) : AddCircle (2 * π)) :=
+  hX.mem_unstableSet_inter_stableSet_circleCos (by
+    rw [circleCos_circleCosHalfPath_apply_one]
+    norm_num)
 
 variable (c)
 

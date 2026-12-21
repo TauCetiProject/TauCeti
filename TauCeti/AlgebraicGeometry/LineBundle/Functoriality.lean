@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
@@ -39,6 +40,10 @@ an equivalence of categories of line bundles (`InvertibleSheaf.pullbackEquiv`) a
 isomorphism of Picard groups (`LineBundleClass.pullbackEquiv`). A class that is trivial on every
 residue fibre of a morphism is trivial on every field-valued fibre
 (`LineBundleClass.pullback_eq_one_of_fiberwise_trivial`).
+
+The functor `lineBundleClassFunctor : Schemeᵒᵖ ⥤ CommGrpCat` packages these Picard groups.
+Its values are groups of line-bundle classes, and `lineBundleClassFunctor_map_apply`
+computes its maps as pullback.
 
 The identity and composition comparisons are restrictions of Mathlib's
 `Scheme.Modules.pullbackId` and `Scheme.Modules.pullbackComp`. The tensor comparison is natural
@@ -790,6 +795,12 @@ def pullbackHom (f : X ⟶ Y) : LineBundleClass Y →* LineBundleClass X :=
 lemma pullbackHom_apply (f : X ⟶ Y) (a : LineBundleClass Y) : pullbackHom f a = pullback f a :=
   (rfl)
 
+/-- Pullback of a finite product of line-bundle classes is the product of the pullbacks. -/
+@[simp]
+lemma pullback_prod {ι : Type*} (f : X ⟶ Y) (s : Finset ι) (a : ι → LineBundleClass Y) :
+    pullback f (∏ i ∈ s, a i) = ∏ i ∈ s, pullback f (a i) := by
+  simpa only [pullbackHom_apply] using map_prod (pullbackHom f) a s
+
 /-- Pullback of line-bundle classes is compatible with inverses: `[f^*L⁻¹] = [f^*L]⁻¹`. -/
 @[simp]
 lemma pullback_inv (f : X ⟶ Y) (a : LineBundleClass Y) : pullback f a⁻¹ = (pullback f a)⁻¹ := by
@@ -882,6 +893,24 @@ theorem pullback_eq_one_of_fiberwise_trivial (c : LineBundleClass X) (f : X ⟶ 
   rw [← hq, ← pullback_comp, hc t, pullback_one]
 
 end LineBundleClass
+
+/-- The Picard group of a scheme, with pullback along morphisms. -/
+-- Expose the object type so maps can be evaluated directly on line-bundle classes.
+@[expose]
+noncomputable def lineBundleClassFunctor : Scheme.{u}ᵒᵖ ⥤ CommGrpCat.{u + 1} where
+  obj X := CommGrpCat.of (LineBundleClass X.unop)
+  map f := CommGrpCat.ofHom (LineBundleClass.pullbackHom f.unop)
+  map_id X := by
+    rw [unop_id, LineBundleClass.pullbackHom_id, CommGrpCat.ofHom_id]
+  map_comp f g := by
+    rw [unop_comp, ← LineBundleClass.pullbackHom_comp, CommGrpCat.ofHom_comp]
+
+/-- The Picard functor acts on line-bundle classes by pullback. -/
+@[simp]
+theorem lineBundleClassFunctor_map_apply {X Y : Scheme.{u}ᵒᵖ} (f : X ⟶ Y)
+    (a : LineBundleClass X.unop) :
+    lineBundleClassFunctor.map f a = LineBundleClass.pullback f.unop a :=
+  LineBundleClass.pullbackHom_apply _ a
 
 end
 

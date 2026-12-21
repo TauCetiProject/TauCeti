@@ -113,8 +113,8 @@ theorem isPullback_flagSchemeForget_split :
     suffices c ≫ flagSchemeForget R M q he = x from congrArg Over.Hom.left this
     apply flagSchemeHomEquiv.injective
     refine Subtype.ext (funext fun i ↦ ?_)
-    simp only [flagSchemeHomEquiv_comp_flagSchemeForget, c, Equiv.apply_symm_apply]
-    exact hx i
+    simpa only [flagSchemeHomEquiv_comp_flagSchemeForget, GrassmannianFlag.restrict_val,
+      c, Equiv.apply_symm_apply] using hx i
   have ha := project (Fin.strictMono_castLE _).monotone a' hl
   have hb := project (Fin.strictMono_natAdd k).monotone b' hr
   refine ⟨c.left, ⟨ha, hb⟩, ?_⟩

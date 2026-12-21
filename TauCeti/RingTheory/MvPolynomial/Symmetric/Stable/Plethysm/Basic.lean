@@ -58,7 +58,8 @@ None of this needs the pre-λ structure to be special. Specialness enters with t
 * `TauCeti.PreLambdaHom.map_plethysm`, `TauCeti.PreLambdaHom.map_plethysm_int`: naturality.
 * `TauCeti.SymmetricFunction.toConv_plethysm_add`,
   `TauCeti.SymmetricFunction.plethysm_zero_apply`, `TauCeti.SymmetricFunction.plethysm_neg_apply`:
-  `f[g + h] = ∑ f₁[g] f₂[h]`, `f[0] = ε(f)` and `f[-g] = (S f)[g]`.
+  `f[g + h] = ∑ f₁[g] f₂[h]`, `f[0] = ε(f)` and `f[-g] = (S f)[g]`; in particular
+  `TauCeti.SymmetricFunction.plethysm_add_of_stableHsymm`, `hₙ[g + h] = Σ_(i + j = n) hᵢ[g] hⱼ[h]`.
 * `TauCeti.SymmetricFunction.toConv_plethysm_sum`: plethysm turns finite sums into convolution
   products.
 * `TauCeti.SymmetricFunction.plethysm_sum_of_isLine`: plethysm with a sum of line elements is the
@@ -160,6 +161,13 @@ theorem toConv_plethysm_add (g h : B) :
   refine WithConv.ext <| algHom_ext fun r => ?_
   rw [ofConv_toConv, plethysm_of_stableEsymm, Λ.lambda_add, convMul_apply_of_stableEsymm]
   simp only [plethysm_of_stableEsymm]
+
+/-- **The plethysm of `hₙ` with a sum**: `hₙ[g + h] = Σ_(i + j = n) hᵢ[g] hⱼ[h]`. -/
+theorem plethysm_add_of_stableHsymm (g h : B) (n : ℕ) :
+    plethysm R Λ (g + h) (DirectSum.of _ n (stableHsymm R n)) =
+      ∑ p ∈ antidiagonal n, plethysm R Λ g (DirectSum.of _ p.1 (stableHsymm R p.1)) *
+        plethysm R Λ h (DirectSum.of _ p.2 (stableHsymm R p.2)) := by
+  rw [← ofConv_toConv (plethysm R Λ (g + h)), toConv_plethysm_add, convMul_apply_of_stableHsymm]
 
 /-- The plethysm with `0` is the identity of the convolution group. -/
 @[simp]

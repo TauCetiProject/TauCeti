@@ -26,6 +26,10 @@ morphism `X ⟶ Y` over `Spec R`, an `A`-point of `Y` over `Spec R` and an `A`-a
 ## Main declarations
 
 * `AlgebraicGeometry.Spec.map_appTop`: `(Spec.map f).appTop` is `f` conjugated by `ΓSpecIso`.
+* `AlgebraicGeometry.Spec.map_appTop_ΓSpecIso_inv`: this map evaluates on the section
+  corresponding to `x` as the section corresponding to `f x`.
+* `AlgebraicGeometry.Scheme.Hom.appTop_ΓSpecIso_inv_algebraMap`: pulling back a section
+  obtained from the algebra map is pullback from the base spectrum.
 * `AlgebraicGeometry.Spec.map_appTop_surjective_iff`: `(Spec.map f).appTop` is surjective if and
   only if `f` is.
 * `AlgebraicGeometry.Spec.map_algHom_comp_map_algebraMap`: `Spec f` followed by the structure
@@ -56,6 +60,13 @@ variable {R S : CommRingCat.{u}} (f : R ⟶ S)
 theorem map_appTop :
     (Spec.map f).appTop = (Scheme.ΓSpecIso R).hom ≫ f ≫ (Scheme.ΓSpecIso S).inv := by
   rw [← Scheme.ΓSpecIso_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
+
+/-- A global section coming from a ring element pulls back to the section of its image. -/
+@[simp]
+theorem map_appTop_ΓSpecIso_inv (x : R) :
+    (Spec.map f).appTop ((Scheme.ΓSpecIso R).inv x) = (Scheme.ΓSpecIso S).inv (f x) := by
+  simpa only [CommRingCat.comp_apply] using
+    (ConcreteCategory.congr_hom (Scheme.ΓSpecIso_inv_naturality f) x).symm
 
 /-- `Spec.map f` is surjective on global functions if and only if `f` is surjective. -/
 theorem map_appTop_surjective_iff :
@@ -106,3 +117,18 @@ theorem comp_hom_eq_algebraMap_of_comp_eq {R A B : Type u} [CommRing R] [CommRin
   simp only [Over.mk_hom, algebraMap_comp_algebraMap]
 
 end AlgebraicGeometry.Spec
+
+namespace AlgebraicGeometry.Scheme
+
+universe u
+
+/-- Pullback of a section obtained from the algebra map is pullback from the base spectrum. -/
+theorem Hom.appTop_ΓSpecIso_inv_algebraMap {X : Scheme.{u}} {A B : Type u}
+    [CommRing A] [CommRing B] [Algebra A B] (f : X ⟶ Spec (.of B)) (a : A) :
+    f.appTop ((Scheme.ΓSpecIso (.of B)).inv (algebraMap A B a)) =
+      (f ≫ Spec.algebraMap A B).appTop ((Scheme.ΓSpecIso (.of A)).inv a) := by
+  rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, Spec.algebraMap,
+    Spec.map_appTop_ΓSpecIso_inv]
+  simp
+
+end AlgebraicGeometry.Scheme

@@ -55,6 +55,8 @@ whole algebra.
 * `LieHom.map_mem_derivedSeries`: a Lie homomorphism maps the derived series of its source into
   that of its target.
 * `LieAlgebra.lie_mem_derivedSeries_one`: every bracket lies in the derived ideal.
+* `LieAlgebra.derivedSeries_one_le_ker`: a linear map vanishing on every bracket vanishes on the
+  derived ideal.
 * `LieAlgebra.derivedAbelianOfIdeal_le`: Mathlib's abelian ideal `LieAlgebra.derivedAbelianOfIdeal`
   of an ideal (the last nonzero term of its derived series when the ideal is solvable, and `⊥`
   otherwise) lies inside the ideal.
@@ -257,6 +259,14 @@ variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L']
 theorem lie_mem_derivedSeries_one (x y : L) : ⁅x, y⁆ ∈ derivedSeries R L 1 := by
   rw [derivedSeries_def, derivedSeriesOfIdeal_succ, derivedSeriesOfIdeal_zero]
   exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) (LieSubmodule.mem_top y)
+
+/-- A linear map vanishing on every bracket `⁅x, y⁆` vanishes on the derived ideal `⁅L, L⁆`, which
+these brackets span. -/
+theorem derivedSeries_one_le_ker {M : Type*} [AddCommGroup M] [Module R M] (f : L →ₗ[R] M)
+    (h : ∀ x y : L, f ⁅x, y⁆ = 0) : (derivedSeries R L 1).toSubmodule ≤ LinearMap.ker f := by
+  rw [← LieIdeal.toLieSubalgebra_toSubmodule, coe_derivedSeries_one_eq, Submodule.span_le]
+  rintro _ ⟨x, y, rfl⟩
+  exact h x y
 
 /-- The ideal `derivedAbelianOfIdeal I` is contained in `I`. When `I` is solvable this is the last
 nonzero term of its derived series; otherwise it is `⊥`. -/

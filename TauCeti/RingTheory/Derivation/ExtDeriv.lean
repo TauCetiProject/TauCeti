@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.Algebra.Homology.DG.Algebra.Defs
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.IntegerGrading
+public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 
 /-!
 # Exterior derivatives extending a derivation
@@ -41,6 +42,9 @@ connection.
 * `Derivation.IsExtDeriv.map_ι_d`: `D` kills the exact `1`-forms `d a`.
 * `Derivation.IsExtDeriv.leibniz_smul`: the Leibniz rule `D (a • x) = da ∧ x + a • D x` for a
   function `a`.
+* `Derivation.IsExtDeriv.apply_semilinearMap`: the map of forms `ExteriorAlgebra.semilinearMap φ`
+  induced by a semilinear map of one-forms `φ` commutes with exterior derivatives as soon as it
+  does on functions and on one-forms.
 -/
 
 public section
@@ -112,6 +116,36 @@ theorem leibniz_smul (hD : d.IsExtDeriv D) (a : A) (x : ExteriorAlgebra A Ω) :
     D (a • x) = ExteriorAlgebra.ι A (d a) * x + a • D x := by
   rw [Algebra.smul_def, hD.leibniz_involute, hD.map_algebraMap_eq_ι, AlgHom.commutes,
     ← Algebra.smul_def]
+
+section Semilinear
+
+variable {S B Ω' : Type*} [CommRing S] [CommRing B] [Algebra S B]
+  [AddCommGroup Ω'] [Module B Ω'] [Module S Ω'] [IsScalarTower S B Ω']
+  {d' : Derivation S B Ω'} {D' : ExteriorAlgebra B Ω' →ₗ[S] ExteriorAlgebra B Ω'}
+  {g : A →+* B} {φ : Ω →ₛₗ[g] Ω'}
+
+/-- The map of forms `ExteriorAlgebra.semilinearMap φ` induced by a `g`-semilinear map of one-forms
+`φ : Ω → Ω'` commutes with the exterior derivatives as soon as `φ (d a) = d' (g a)` for every
+function `a` and the two exterior derivatives agree on the images of one-forms. Both
+`D' ∘ semilinearMap φ` and `semilinearMap φ ∘ D` satisfy the graded Leibniz rule, so they agree
+once they agree on generators. -/
+theorem apply_semilinearMap (hD : d.IsExtDeriv D) (hD' : d'.IsExtDeriv D')
+    (hφ : ∀ a, φ (d a) = d' (g a))
+    (hι : ∀ ω, D' (ExteriorAlgebra.ι B (φ ω)) =
+      ExteriorAlgebra.semilinearMap φ (D (ExteriorAlgebra.ι A ω)))
+    (x : ExteriorAlgebra A Ω) :
+    D' (ExteriorAlgebra.semilinearMap φ x) = ExteriorAlgebra.semilinearMap φ (D x) := by
+  induction x using ExteriorAlgebra.induction with
+  | algebraMap a =>
+    rw [ExteriorAlgebra.semilinearMap_algebraMap, hD'.map_algebraMap_eq_ι,
+      hD.map_algebraMap_eq_ι, ExteriorAlgebra.semilinearMap_ι, hφ]
+  | ι ω => rw [ExteriorAlgebra.semilinearMap_ι, hι]
+  | mul x y hx hy =>
+    rw [map_mul, hD'.leibniz_involute, hx, hy, ← ExteriorAlgebra.semilinearMap_involute,
+      ← map_mul, ← map_mul, ← map_add, hD.leibniz_involute]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+end Semilinear
 
 end IsExtDeriv
 

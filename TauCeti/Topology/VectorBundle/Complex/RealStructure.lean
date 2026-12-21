@@ -170,7 +170,7 @@ theorem clutchingNumberHom_eq_zero_of_conjugateLinear (κ : ∀ x, E x ≃L⋆[�
   refine AddMonoidHom.ext fun a ↦ ?_
   obtain ⟨p, hp⟩ := Quotient.exists_rep a.toMul
   rw [← ofMul_toMul a, ← hp, clutchingNumberHom_apply_mk,
-    clutchingNumber_eq_zero_of_conjugateLinear κ hκ, AddMonoidHom.zero_apply]
+    clutchingNumber_eq_zero_of_conjugateLinear κ hκ, zero_apply]
 
 section Complexification
 

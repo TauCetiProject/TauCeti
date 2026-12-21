@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Isometry
+public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import TauCeti.Algebra.Lie.Heisenberg.Affine
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.OfEnd
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
@@ -108,6 +109,30 @@ abbrev HeisenbergFockSpace : Type _ := SymmetricAlgebra R (ℕ →₀ H)
 namespace HeisenbergFockSpace
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+
+section PolynomialChart
+
+variable {R H} {ι : Type*}
+
+/-- The creation generator of a basis vector is its variable in the existing Sigma chart. -/
+theorem equivMvPolynomial_ι_single_basis (b : Module.Basis ι R H) (j : ℕ) (a : ι) :
+    SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
+      (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j (b a))) = MvPolynomial.X ⟨j, a⟩ := by
+  simpa only [Finsupp.coe_basis] using
+    SymmetricAlgebra.equivMvPolynomial_ι_apply (Finsupp.basis fun _ : ℕ => b) ⟨j, a⟩
+
+/-- A creation generator is the sparse coordinate linear polynomial in the existing Sigma chart.
+The basis index may be infinite: only the support of `b.repr h` is summed. -/
+theorem equivMvPolynomial_ι_single (b : Module.Basis ι R H) (j : ℕ) (h : H) :
+    SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
+      (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j h)) =
+      (b.repr h).sum fun a c => c • MvPolynomial.X ⟨j, a⟩ := by
+  conv_lhs =>
+    rw [← b.linearCombination_repr h, Finsupp.linearCombination_apply, Finsupp.single_sum]
+  simp only [map_finsuppSum, ← Finsupp.smul_single, map_smul,
+    equivMvPolynomial_ι_single_basis]
+
+end PolynomialChart
 
 variable {R H} (B : LinearMap.BilinForm R H)
 
@@ -365,6 +390,21 @@ theorem translation_ι_single (j : ℕ) (h : H) :
       ((j : R) + 1) • ι R (ℕ →₀ H) (Finsupp.single (j + 1) h) := by
   rw [translation, derivationOfEnd_ι, translationShift, Finsupp.lsum_single, LinearMap.smul_apply,
     Finsupp.lsingle_apply, map_smul]
+
+/-- Every iterate of translation shifts a creation index with its rising factorial. -/
+theorem iterate_translation_ι_single (n j : ℕ) (h : H) :
+    (translation (R := R) (H := H))^[n]
+        (ι R (ℕ →₀ H) (Finsupp.single j h)) =
+      (j + 1).ascFactorial n • ι R (ℕ →₀ H) (Finsupp.single (j + n) h) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+      rw [Function.iterate_succ_apply', ih, map_nsmul, translation_ι_single]
+      rw [← Nat.cast_succ]
+      rw [Nat.cast_smul_eq_nsmul R, smul_smul, Nat.ascFactorial_succ]
+      have hindex : (j + n).succ = j + 1 + n := by omega
+      rw [Nat.mul_comm, Nat.add_assoc, hindex]
+
 
 /-- **Translation covariance** of the modes: `[T, h(n)] = -n h(n-1)`. -/
 theorem translation_commutator (n : ℤ) (h : H) :

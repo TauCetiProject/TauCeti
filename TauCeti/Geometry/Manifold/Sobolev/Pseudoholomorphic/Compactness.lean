@@ -299,7 +299,7 @@ private theorem tendstoLocallyUniformlyOn_chartAt_of_tendsto (hp : 2 < p) (hℓ 
   -- On each ball, every subsequence has a further subsequence converging to `v` in order `k`.
   rw [← hTU]
   refine tendstoLocallyUniformlyOn_iUnion (fun _ ↦ isOpen_ball) fun z ↦
-    tendstoLocallyUniformlyOn_of_forall_exists_subseq isOpen_ball fun ψ hψ ↦ ?_
+    tendstoLocallyUniformlyOn_of_forall_exists_subseq isOpen_ball.isLocallyClosed fun ψ hψ ↦ ?_
   obtain ⟨ψ', hψ', w, -, hconv⟩ := H z z.property (σ ∘ ψ) (hσ.comp hψ)
   have hw := heq z.property (hψ.comp hψ')
     (tendstoLocallyUniformlyOn_iteratedFDeriv_zero_iff.1 (hconv 0 (by simp)))

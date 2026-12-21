@@ -145,6 +145,10 @@ noncomputable def lieSubalgebra (I : HopfIdeal R H) :
     LieSubalgebra B (Derivation R H (Bialgebra.CounitAlgebra R H B)) :=
   (quotientLieHom (B := B) I).range
 
+/-- The Lie subalgebra cut out by a Hopf ideal is the range of its quotient differential. -/
+theorem lieSubalgebra_eq_range (I : HopfIdeal R H) :
+    I.lieSubalgebra (B := B) = (I.quotientLieHom (B := B)).range := (rfl)
+
 /-- The `R`-linear identification between the two copies of the coefficient ring used by the
 ambient Hopf algebra and its quotient. -/
 private noncomputable def coefficientLinearEquiv (I : HopfIdeal R H) :

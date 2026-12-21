@@ -525,7 +525,7 @@ theorem continuous_toCompletionLoc [IsTopologicalRing A] (P : PairOfDefinition A
   have _ := isUniformAddGroup_locUniformSpace P T s S hden
   have _ := isTopologicalRing_locUniformSpace P T s S hden
   have h : Continuous fun a : A ↦ ((algebraMap A S a : S) : UniformSpace.Completion S) :=
-    (UniformSpace.Completion.continuous_coe (α := S)).comp
+    (UniformSpace.Completion.continuous_coe (X := S)).comp
       (continuous_algebraMap_locTopology P T s S hden)
   exact h.congr fun a ↦ (toCompletionLoc_apply P T s S hden a).symm
 

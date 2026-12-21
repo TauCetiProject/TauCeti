@@ -116,7 +116,8 @@ def line : AbstractNormalForm ℝ ℝ (ℝ × ℝ) n where
   isTopCompl_cokernel_range := by
     have := (ContinuousLinearMap.inr ℝ ℝ ℝ).isTopCompl_range_ker_of_leftInverse
       (ContinuousLinearMap.snd ℝ ℝ ℝ) fun _ ↦ rfl
-    rwa [ContinuousLinearMap.coe_snd, LinearMap.ker_snd, ← ContinuousLinearMap.coe_inl] at this
+    rwa [ContinuousLinearMap.coe_snd, LinearMap.ker_snd, ← LinearMap.range_inl,
+      ← ContinuousLinearMap.coe_inl] at this
   source := univ
   isOpen_source := isOpen_univ
   zero_mem_source := mem_univ 0

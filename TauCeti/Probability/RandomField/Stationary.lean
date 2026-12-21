@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
-public import TauCeti.Analysis.PositiveDefinite.AddGroup
+public import TauCeti.Analysis.PositiveDefinite.Inner
 public import TauCeti.Probability.RandomField.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Process.FiniteDimensionalLaws
 import TauCeti.Analysis.PositiveDefinite.RealValued
+import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
@@ -304,10 +305,9 @@ theorem posSemidef_covariance (hZ : IsSecondOrderStationary Z P) :
   · have hgram : (Matrix.of fun s t ↦ cov[Z s, Z t; P]) =
         Matrix.gram ℝ fun s ↦ (hL s).toLp (Z s) := by
       ext s t
-      rw [Matrix.gram_apply, L2.inner_def, Matrix.of_apply, covariance, hmean, hmean, hm]
-      refine integral_congr_ae ?_
-      filter_upwards [(hL s).coeFn_toLp, (hL t).coeFn_toLp] with ω hs ht
-      simp [hs, ht, mul_comm]
+      rw [Matrix.gram_apply, Matrix.of_apply,
+        (hL s).inner_toLp_eq_covariance_of_integral_eq_zero (hL t)
+          ((hmean s).trans hm) ((hmean t).trans hm)]
     rw [hgram]
     exact Matrix.posSemidef_gram ℝ _
   have hzero (s t : G) : cov[Z s, Z t; P] = 0 :=
@@ -351,6 +351,18 @@ theorem variance_sub [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (s h
   simp only [sub_self, add_sub_cancel_left]
   ring
 
+/-- Over a finite measure, the covariance of two increments of a second-order stationary field
+with the same step `h` is a second difference of the stationary covariance:
+`cov(Z (s + h) - Z s, Z (t + h) - Z t) = 2 C(s - t) - C(s - t + h) - C(s - t - h)`. -/
+theorem covariance_sub_sub [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (s t h : G) :
+    cov[fun ω ↦ Z (s + h) ω - Z s ω, fun ω ↦ Z (t + h) ω - Z t ω; P] =
+      2 * stationaryCov Z P (s - t) - stationaryCov Z P (s - t + h) -
+        stationaryCov Z P (s - t - h) := by
+  have hL := hZ.isSecondOrderField.memLp
+  simp only [covariance_fun_sub_fun_sub (hL _) (hL _) (hL _) (hL _), hZ.covariance_eq,
+    sub_add_eq_sub_sub, add_sub_right_comm s h t, add_sub_cancel_right]
+  ring
+
 /-- **Stationary implies intrinsic**: over a finite measure, a second-order stationary field is
 intrinsically stationary, with semivariogram `γ(h) = C(0) - C(h)`. Gaetan–Guyon, (1.5). -/
 theorem isIntrinsicallyStationary [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) :
@@ -367,6 +379,24 @@ theorem isIntrinsicallyStationary [IsFiniteMeasure P] (hZ : IsSecondOrderStation
     ring
 
 end IsSecondOrderStationary
+
+open scoped InnerProductSpace in
+/-- For centred square-integrable fields, stationarity of the L² inner products
+is equivalent to weak stationarity. -/
+theorem IsSecondOrderField.isInnerStationary_iff (h : IsSecondOrderField Z P)
+    (hc : ∀ t, P[Z t] = 0) :
+    IsInnerStationary ℝ (fun t ↦ (h.memLp t).toLp (Z t)) ↔ IsSecondOrderStationary Z P := by
+  rw [TauCeti.isInnerStationary_iff]
+  have hcov (s t : G) : ⟪(h.memLp s).toLp (Z s), (h.memLp t).toLp (Z t)⟫_ℝ =
+      cov[Z s, Z t; P] :=
+    (h.memLp s).inner_toLp_eq_covariance_of_integral_eq_zero (h.memLp t) (hc s) (hc t)
+  simp only [hcov]
+  constructor
+  · intro hs
+    refine isSecondOrderStationary_iff.mpr ⟨h, fun s t ↦ (hc s).trans (hc t).symm, fun s t u ↦ ?_⟩
+    rw [hs (s + u), hs s, add_sub_add_right_eq_sub]
+  · intro hs s t
+    simpa only [zero_add, sub_add_cancel] using hs.covariance_add_add 0 (t - s) s
 
 /-! ### Gaussian fields -/
 

@@ -104,6 +104,8 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
 * `TauCeti.Toric.isSmoothVertex_of_forall_apply_eq`: when the normals form a lattice basis, a
   point at which every constraint is active is a smooth vertex.
 * `TauCeti.Toric.IsDelzant.isPrimitive`: the facet normals of a Delzant polytope are primitive.
+* `TauCeti.Toric.IsDelzant.exists_basis_apply_zero`: every facet normal of a Delzant polytope is
+  the first vector of a lattice basis.
 * `TauCeti.Toric.IsDelzant.facetPairing_ne_zero`: for an injective lattice map, the facet
   pairings of a Delzant polytope are nonzero.
 * `TauCeti.Toric.IsDelzant.exists_activeSet_eq_empty`: for an injective lattice map, a Delzant
@@ -182,9 +184,6 @@ structure IsDelzant : Prop where
   irredundant : ∀ j, ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = {j}
 
 variable {i u c}
-
-theorem facetPolyhedron_def : facetPolyhedron i u c = polyhedron (facetPairing i u) c :=
-  (rfl)
 
 @[simp]
 theorem mem_facetPolyhedron {x : StrongDual ℝ V} :
@@ -525,6 +524,26 @@ theorem isPrimitive (j : ι) : IsPrimitive (u j) := by
   obtain ⟨x, hx, hj⟩ := hΔ.exists_mem_extremePoints_mem_activeSet j
   obtain ⟨b, hb⟩ := hΔ.isSmoothVertex x hx
   simpa only [hb] using b.isPrimitive ⟨j, hj⟩
+
+/-- Every facet normal of a Delzant polytope in a lattice of rank `n + 1` is the first vector of a
+lattice basis indexed by `Fin (n + 1)`: the normals of the facets through a vertex on that facet,
+reordered. -/
+theorem exists_basis_apply_zero {n : ℕ} (hn : Module.finrank ℤ N = n + 1) (j : ι) :
+    ∃ b : Module.Basis (Fin (n + 1)) ℤ N, b 0 = u j := by
+  classical
+  obtain ⟨v, hv, hjv⟩ := hΔ.exists_mem_extremePoints_mem_activeSet j
+  set hb := hΔ.isSmoothVertex v hv
+  have := Module.Free.of_basis hb.basis
+  have : Module.Finite ℤ N := Module.finite_of_finrank_pos (by omega)
+  have := Module.Finite.finite_basis hb.basis
+  have := Fintype.ofFinite (activeSet (facetPairing i u) c v)
+  have hcard : Fintype.card (activeSet (facetPairing i u) c v) = n + 1 := by
+    rw [← Module.finrank_eq_card_basis hb.basis, hn]
+  set e₀ := Fintype.equivFinOfCardEq hcard
+  set e := e₀.trans (Equiv.swap (e₀ ⟨j, hjv⟩) 0)
+  have he : e ⟨j, hjv⟩ = 0 := by simp [e]
+  refine ⟨hb.basis.reindex e, ?_⟩
+  rw [Module.Basis.reindex_apply, ← he, Equiv.symm_apply_apply, hb.basis_apply]
 
 end IsDelzant
 

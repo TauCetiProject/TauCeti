@@ -518,6 +518,13 @@ instance subsingleton_quotient_stabilizer [ρ.IsTrivial] : Subsingleton (G ⧸ �
 theorem range_orbitMap : Set.range (ρ.orbitMap v) = Set.range fun g : G ↦ ρ g v :=
   (QuotientGroup.mk_surjective.range_comp (ρ.orbitMap v)).symm
 
+/-- The orbit of `v` is invariant: `ρ g w` lies on it exactly when `w` does. -/
+theorem apply_mem_range_orbitMap_iff (g : G) (w : V) :
+    ρ g w ∈ Set.range (ρ.orbitMap v) ↔ w ∈ Set.range (ρ.orbitMap v) := by
+  refine ⟨fun ⟨x, hx⟩ ↦ ⟨g⁻¹ • x, ?_⟩, fun ⟨x, hx⟩ ↦ ⟨g • x, ?_⟩⟩
+  · simp [orbitMap_smul, hx, ← mul_apply_eq_comp, ← map_mul]
+  · rw [orbitMap_smul, hx]
+
 /-- The sum over the orbit of `v` is the sum over the cosets of its stabilizer. -/
 theorem finsum_mem_range_eq_finsum_out :
     ∑ᶠ w ∈ Set.range fun g : G ↦ ρ g v, w = ∑ᶠ q : G ⧸ ρ.stabilizer v, ρ q.out v := by

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.Alternating.Basic
+public import Mathlib.Topology.Algebra.Module.Alternating.Topology
 import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Data.Fin.VecNotation
 
@@ -60,6 +60,11 @@ form a complex vector space, and these operations are complex-linear or conjugat
   `pr₁^* ω₁ + pr₂^* ω₂` on a product evaluated on two vectors.
 * `ContinuousAlternatingMap.map_linearDependent`: an alternating map vanishes on linearly
   dependent families.
+* `ContinuousAlternatingMap.inv_factorial_smul_alternatization`: when the arity factorial is
+  nonzero in the scalar semifield, dividing the alternatization of the underlying multilinear
+  map by the arity factorial recovers an alternating map.
+* `ContinuousMultilinearMap.alternatizationL_eq_alternatization`: the bundled alternatization is
+  the pointwise one.
 -/
 
 public section
@@ -311,6 +316,40 @@ theorem map_linearDependent {R M N ι : Type*} [Ring R] [IsDomain R] [AddCommGro
     f v = 0 := by
   rw [← coe_toAlternatingMap]
   exact f.toAlternatingMap.map_linearDependent v h
+
+end ContinuousAlternatingMap
+
+namespace ContinuousMultilinearMap
+
+/-- The bundled alternatization `alternatizationL` agrees with the pointwise alternatization
+`alternatization` of a continuous multilinear map. -/
+@[simp]
+theorem alternatizationL_eq_alternatization
+    {𝕜 E F ι : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousConstSMul 𝕜 F] [Fintype ι] [DecidableEq ι]
+    (f : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ E) F) :
+    alternatizationL f = alternatization f := by
+  ext v
+  rw [alternatizationL_apply, alternatization_apply_apply]
+
+end ContinuousMultilinearMap
+
+namespace ContinuousAlternatingMap
+
+/-- Normalized alternatization recovers an alternating map when the arity factorial
+is nonzero in the scalar semifield `𝕜`. -/
+@[simp]
+theorem inv_factorial_smul_alternatization
+    {𝕜 E F ι : Type*} [Semifield 𝕜] [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E]
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousConstSMul 𝕜 F] [Fintype ι] [DecidableEq ι]
+    [NeZero ((Fintype.card ι).factorial : 𝕜)] (φ : E [⋀^ι]→L[𝕜] F) :
+    ((Fintype.card ι).factorial : 𝕜)⁻¹ •
+      ContinuousMultilinearMap.alternatization φ.toContinuousMultilinearMap = φ := by
+  rw [ContinuousAlternatingMap.alternatization_toContinuousMultilinearMap,
+    ← Nat.cast_smul_eq_nsmul 𝕜,
+    inv_smul_smul₀ (NeZero.ne ((Fintype.card ι).factorial : 𝕜))]
 
 end ContinuousAlternatingMap
 

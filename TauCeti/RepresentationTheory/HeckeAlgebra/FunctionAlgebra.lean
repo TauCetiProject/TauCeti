@@ -21,7 +21,9 @@ ring that is not the ring of integers of a local field, a double coset need not 
 of left cosets.
 
 * `Subgroup.IsHeckeFunction.heckeConv_assoc`: Hecke convolution is associative on Hecke functions.
-* `Subgroup.HeckeFunctionAlgebra`: the `A`-algebra of Hecke functions.
+* `Subgroup.HeckeFunctionAlgebra`: the `A`-algebra of Hecke functions, with support bounds
+  `Subgroup.HeckeFunctionAlgebra.support_mul_subset` and
+  `Subgroup.HeckeFunctionAlgebra.support_pow_subset`.
 * `Representation.heckeAction`: for a representation `π` of `G` on an `A`-module `W`, the
   `A`-algebra homomorphism from `Subgroup.HeckeFunctionAlgebra K A` to the endomorphisms of the
   `K`-fixed vectors `weightSpace (π.comp K.subtype) 1` of `π`, sending `f` to the Hecke operator
@@ -265,6 +267,37 @@ instance : Semiring (K.HeckeFunctionAlgebra A) where
   right_distrib f₁ f₂ f := ext fun x ↦ by
     simp only [coe_mul, coe_add, heckeConv_add_left K f₁.isHeckeFunction.finite_support
       f₂.isHeckeFunction.finite_support]
+
+open scoped Pointwise in
+/-- The support of a Hecke product `f * f'` is contained in the pointwise product of the supports
+of `f` and `f'`. -/
+theorem support_mul_subset (f f' : K.HeckeFunctionAlgebra A) :
+    Function.support (⇑(f * f') : G → A) ⊆
+      Function.support (f : G → A) * Function.support (f' : G → A) := by
+  intro x hx
+  rw [Function.mem_support, mul_apply] at hx
+  by_contra hnot
+  refine hx ?_
+  have hzero : ∀ q : G ⧸ K, f q.out * f' (q.out⁻¹ * x) = 0 := fun q ↦ by
+    by_contra hq
+    exact hnot (Set.mem_mul.mpr ⟨q.out, left_ne_zero_of_mul hq, q.out⁻¹ * x,
+      right_ne_zero_of_mul hq, mul_inv_cancel_left _ _⟩)
+  simp [hzero]
+
+open scoped Pointwise in
+/-- For `m ≠ 0`, the support of `f ^ m` in `K.HeckeFunctionAlgebra A` is contained in the `m`-fold
+pointwise product of the support of `f`. -/
+theorem support_pow_subset (f : K.HeckeFunctionAlgebra A) {m : ℕ} (hm : m ≠ 0) :
+    Function.support (⇑(f ^ m) : G → A) ⊆ (Function.support (f : G → A)) ^ m := by
+  cases m with
+  | zero => exact (hm rfl).elim
+  | succ n =>
+    clear hm
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ' f, pow_succ' (Function.support (f : G → A))]
+      exact (support_mul_subset f (f ^ (n + 1))).trans (Set.mul_subset_mul_left ih)
 
 instance : Algebra A (K.HeckeFunctionAlgebra A) :=
   Algebra.ofModule

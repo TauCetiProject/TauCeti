@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Combinatorics.Quiver.Vertices
+
 public import TauCeti.Geometry.ScatteringDiagram.KS.Path
 import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
 import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
@@ -143,18 +145,27 @@ theorem equivalent_iff_pathProduct_toPath_eq :
         simp at hl
       | @cons u' v' q f =>
         simp only [Quiver.Path.vertices_cons, List.map_concat, List.concat_inj] at hpq
-        have hu : u.val = u'.val := by
-          have hlast := congrArg List.getLast? hpq.1
-          simpa [List.getLast?_eq_some_getLast p.vertices_ne_nil,
-            List.getLast?_eq_some_getLast q.vertices_ne_nil] using hlast
+        have hu := Quiver.Path.map_end_eq_of_map_vertices_eq hpq.1
         rw [← Quiver.Path.comp_toPath_eq_cons, ← Quiver.Path.comp_toPath_eq_cons,
           pathProduct_comp, pathProduct_comp, hseg e f hu hpq.2, ih q hpq.1]
+
+variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
+  {ℳ : N → Submodule R L'} [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
+
+/-- Applying the same homomorphism to both label families preserves equivalence. -/
+theorem Equivalent.mapLabels {D : KSComplex s d ℒ C l} {D' : KSComplex s d ℒ E l}
+    (he : D.Equivalent D')
+    (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
+    (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) :
+    (D.mapLabels φ hφ).Equivalent (D'.mapLabels φ hφ) := by
+  intro x y x' y' p q hpq
+  rw [pathProduct_mapLabels, pathProduct_mapLabels, he.pathProduct_eq p q hpq]
 
 /-- Projecting labels preserves equivalence of finite complexes. -/
 theorem Equivalent.truncate {D : KSComplex s d ℒ C l} {D' : KSComplex s d ℒ E l}
     (he : D.Equivalent D') (hkl : k ≤ l) : (D.truncate hkl).Equivalent (D'.truncate hkl) := by
-  intro x y x' y' p q hpq
-  rw [pathProduct_truncate, pathProduct_truncate, he.pathProduct_eq p q hpq]
+  rw [truncate_eq_mapLabels, truncate_eq_mapLabels]
+  exact he.mapLabels _ _
 
 /-- Two consistent complexes are equivalent exactly when their transports agree between
 any two ambient points allowed in both complexes. -/

@@ -219,7 +219,8 @@ theorem index_range_nsmul_of_fg (G : Type*) [AddCommGroup G] [AddGroup.FG G] (n 
     have h1 : Module.rank ℤ ((Fin r →₀ ℤ) × ⨁ i, ZMod (p i ^ e i)) = r := by
       set π := LinearMap.fst ℤ (Fin r →₀ ℤ) (⨁ i, ZMod (p i ^ e i))
       have h0 : Module.rank ℤ (LinearMap.ker π) = 0 := by
-        rw [LinearMap.ker_fst, rank_range_of_injective _ LinearMap.inr_injective]
+        rw [LinearMap.ker_fst, ← LinearMap.range_inr,
+          rank_range_of_injective _ LinearMap.inr_injective]
         exact Module.IsTorsion.rank_eq_zero
           (isAddTorsion_iff_isTorsion_int.mp isAddTorsion_of_finite)
       rw [← π.rank_range_add_rank_ker, LinearMap.range_eq_top.mpr Prod.fst_surjective, rank_top,

@@ -374,7 +374,7 @@ theorem IsUnreducedHessenberg.le_rank_add_one {n : ℕ} {M : Matrix (Fin n) (Fin
   cases n with
   | zero => simp
   | succ n =>
-    have h := rank_submatrix_le M Fin.succ Fin.castSucc
+    have h := rank_submatrix_le_of_finite_width M Fin.succ Fin.castSucc
     rw [rank_of_det_ne_zero hM.det_submatrix_succ_castSucc_ne_zero, Fintype.card_fin] at h
     omega
 
