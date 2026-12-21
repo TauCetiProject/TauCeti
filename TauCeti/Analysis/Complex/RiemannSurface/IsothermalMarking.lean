@@ -125,69 +125,72 @@ private theorem pullback_liftedDiffeomorph (R : RealComplexModel I S)
   rw [← IsothermalSurface.coe_diffeomorph_symm] at h
   rw [← (eq_pullback_iff_isPseudoholomorphic _ _).2 h, pullback_pullback_symm]
 
-section RestrictScalars
-
-variable {N : Type*} [TopologicalSpace N] [cN : ChartedSpace ℂ N]
-
-/-- Use the scalar restriction of the complex self model as the marking's target model. -/
-private def markingOfDiffeomorph (m : S ≃ₘ⟮I, 𝓘(ℝ, ℂ)⟯ N) :
-    S ≃ₘ⟮I, 𝓘(ℂ, ℂ).restrictScalars ℝ⟯ N where
-  toEquiv := m.toEquiv
-  contMDiff_toFun := by
-    rw [modelWithCornersSelf_restrictScalars, Diffeomorph.coe_toEquiv]
-    exact m.contMDiff
-  contMDiff_invFun := by
-    rw [modelWithCornersSelf_restrictScalars, Diffeomorph.toEquiv_coe_symm]
-    exact m.symm.contMDiff
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ S] in
-private theorem coe_markingOfDiffeomorph (m : S ≃ₘ⟮I, 𝓘(ℝ, ℂ)⟯ N) :
-    ⇑(markingOfDiffeomorph m) = m := rfl
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ S] in
-private theorem markingOfDiffeomorph_toRestrictScalarsSelfModel (m : S ≃ₘ⟮I, 𝓘(ℝ, ℂ)⟯ N) :
-    (markingOfDiffeomorph m).toRestrictScalarsSelfModel ℝ = m :=
-  Diffeomorph.toEquiv_injective (Diffeomorph.toRestrictScalarsSelfModel_toEquiv ℝ _)
-
-end RestrictScalars
-
 variable [BoundarylessManifold I S] {o : Manifold.Orientation I S (Fin 2)}
   (J : SmoothAlmostComplexStructure I S)
   (hJ : ∀ x (b : Basis (Fin 2) ℝ (TangentSpace I x)),
     b 1 = J x (b 0) → b.orientation = o.orientationAt x)
 
+omit [BoundarylessManifold I S] in
+include hJ in
+private theorem isOrientationPreservingAt_liftedDiffeomorph (R : RealComplexModel I S) (x : S) :
+    letI := liftedChartedSpace R J
+    letI := liftedIsManifold R J
+    o.IsOrientationPreservingAt
+      ((𝓘(ℂ, ℂ).complexManifoldOrientation (ULift.{0} S)).reindex (finCongr (by simp)))
+      ((liftedDiffeomorph R J).ofRestrictScalarsSelfModel ℂ) x :=
+  letI := liftedChartedSpace R J
+  letI := liftedIsManifold R J
+  by
+    let m := liftedDiffeomorph R J
+    have reindex_congrModel {K K' : ModelWithCorners ℝ ℂ ℂ} (h : K = K')
+        (o' : Manifold.Orientation K (ULift.{0} S) (Fin (2 * finrank ℂ ℂ)))
+        (e : Fin (2 * finrank ℂ ℂ) ≃ Fin 2) :
+        (o'.reindex e).congrModel h = (o'.congrModel h).reindex e := by
+      subst K'
+      simp only [congrModel_refl]
+    rw [Diffeomorph.coe_ofRestrictScalarsSelfModel,
+      ← isOrientationPreservingAt_congrModel_right (modelWithCornersSelf_restrictScalars ℝ),
+      reindex_congrModel, modelWithCornersSelf_complexManifoldOrientation]
+    have hf := (eq_pullback_iff_isPseudoholomorphic m _).mp (pullback_liftedDiffeomorph R J).symm
+    exact (hf.isPseudoholomorphicAt x).isOrientationPreservingAt (hJ x)
+      (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold (by simp) (m x))
+      ((m.mfderiv_ne_zero_iff (by simp)).2 (inferInstanceAs (Nontrivial ℂ)))
+
 /-- The marked isothermal surface of `J` on `ULift S`, when every `J`-adapted tangent frame
 is positive for the reference orientation. -/
 @[expose]
 def ofAlmostComplexStructure : MarkedRiemannSurface.{u} o :=
+  -- Keep the lifted atlas data private while exposing the carrier `ULift S`.
   let R := private_decl% (realComplexModel o)
   letI : ChartedSpace ℂ (ULift.{0} S) := private_decl% (liftedChartedSpace R J)
-  letI : IsManifold 𝓘(ℂ, ℂ) ∞ (ULift.{0} S) := by exact liftedIsManifold R J
-  let m : S ≃ₘ⟮I, 𝓘(ℝ, ℂ)⟯ ULift.{0} S :=
-    private_decl% (id (α := S ≃ₘ⟮I, 𝓘(ℝ, ℂ)⟯ ULift.{0} S) (liftedDiffeomorph R J))
-  let marking : S ≃ₘ⟮I, 𝓘(ℂ, ℂ).restrictScalars ℝ⟯ ULift.{0} S :=
-    private_decl% (markingOfDiffeomorph m)
   { carrier := ULift.{0} S
-    marking := marking
-    orientation_preserving x := by
-      rw [show ⇑marking = m from coe_markingOfDiffeomorph m,
-        ← isOrientationPreservingAt_congrModel_right (modelWithCornersSelf_restrictScalars ℝ)]
-      have hf := (eq_pullback_iff_isPseudoholomorphic m _).mp (pullback_liftedDiffeomorph R J).symm
-      refine (hf.isPseudoholomorphicAt x).isOrientationPreservingAt (hJ x) (fun b hb ↦ ?_) ?_
-      · have hb' := orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold (by simp)
-          (m x) b hb
-        rw [orientationAt_reindex_complexManifoldOrientation_complex] at hb'
-        rw [orientationAt_congrModel, orientationAt_reindex,
-          ModelWithCorners.orientationAt_complexManifoldOrientation_eq_complexOrientation]
-        exact hb'.trans reindex_complexOrientation_complex.symm
-      -- The tangent space at the target point in the real self model is definitionally `ℂ`.
-      · exact (m.mfderiv_ne_zero_iff (by simp)).2 (show Nontrivial ℂ from inferInstance) }
+    isManifold := by
+      have : IsManifold 𝓘(ℂ, ℂ) ∞ (ULift.{0} S) := liftedIsManifold R J
+      infer_instance
+    -- The typed binding uses the carrier's charted space in the type of the private marking.
+    marking := private_decl% (
+      let m : S ≃ₘ⟮I, 𝓘(ℝ, ℂ)⟯ ULift.{0} S := liftedDiffeomorph R J
+      m.ofRestrictScalarsSelfModel ℂ)
+    -- The tactic proof can unfold the private atlas to apply the orientation theorem.
+    orientation_preserving := by
+      exact isOrientationPreservingAt_liftedDiffeomorph J hJ R }
+
+/-- The marking uses the same lifted charted space as the real diffeomorphism. -/
+private theorem ofAlmostComplexStructure_marking_eq :
+    letI := liftedChartedSpace (realComplexModel o) J
+    (ofAlmostComplexStructure J hJ).marking =
+      (liftedDiffeomorph (realComplexModel o) J).ofRestrictScalarsSelfModel ℂ :=
+  rfl
 
 /-- The marking sends a point to the corresponding point on the lifted carrier. -/
 @[simp]
 theorem ofAlmostComplexStructure_marking_apply (x : S) :
-    (ofAlmostComplexStructure J hJ).marking x = (ULift.up x : ULift.{0} S) :=
-  liftedDiffeomorph_apply (realComplexModel o) J x
+    (ofAlmostComplexStructure J hJ).marking x = (ULift.up x : ULift.{0} S) := by
+  rw [ofAlmostComplexStructure_marking_eq]
+  -- The coercion now uses the lifted carrier and its charted space explicitly.
+  let : ChartedSpace ℂ (ULift.{0} S) := liftedChartedSpace (realComplexModel o) J
+  change (liftedDiffeomorph (realComplexModel o) J).ofRestrictScalarsSelfModel ℂ x = ULift.up x
+  rw [Diffeomorph.coe_ofRestrictScalarsSelfModel, liftedDiffeomorph_apply]
 
 /-- The inverse marking sends a lifted point back to the corresponding reference point. -/
 @[simp]
@@ -200,11 +203,14 @@ theorem ofAlmostComplexStructure_marking_symm_apply (y : ULift.{0} S) :
 @[simp]
 theorem pullbackComplexStructure_ofAlmostComplexStructure :
     (ofAlmostComplexStructure J hJ).pullbackComplexStructure = J := by
-  let X := ofAlmostComplexStructure J hJ
+  rw [pullbackComplexStructure_def, ofAlmostComplexStructure_marking_eq]
   let R := realComplexModel o
-  rw [pullbackComplexStructure_def]
-  refine Eq.trans ?_ (pullback_liftedDiffeomorph R J)
-  exact congrArg (fun m ↦ pullback m (ofComplexManifold ℂ X.carrier))
-    (markingOfDiffeomorph_toRestrictScalarsSelfModel (cN := X.chartedSpace) (liftedDiffeomorph R J))
+  let : ChartedSpace ℂ (ULift.{0} S) := liftedChartedSpace R J
+  have : IsManifold 𝓘(ℂ, ℂ) ∞ (ULift.{0} S) := liftedIsManifold R J
+  change pullback
+    ((liftedDiffeomorph R J).ofRestrictScalarsSelfModel ℂ |>.toRestrictScalarsSelfModel ℝ)
+    (ofComplexManifold ℂ (ULift.{0} S)) = J
+  rw [Diffeomorph.toRestrictScalarsSelfModel_ofRestrictScalarsSelfModel]
+  exact pullback_liftedDiffeomorph R J
 
 end TauCeti.MarkedRiemannSurface
