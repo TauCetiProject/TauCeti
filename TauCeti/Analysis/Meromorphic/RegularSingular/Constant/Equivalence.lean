@@ -101,7 +101,7 @@ full subcategory of regular singular `q`-difference modules over `ℂ({z})`. -/
     (fun A ↦ FrobeniusModuleCat.isRegularSingular_iff.mpr
       (MatrixDifferenceSystem.isRegularSingular_ofConstant q A.matrix))
 
-theorem toRegularSingular_map_hom {q : ℂˣ} {A B : ConstantDifferenceSystem q} (f : A ⟶ B) :
+@[simp] theorem toRegularSingular_map_hom {q : ℂˣ} {A B : ConstantDifferenceSystem q} (f : A ⟶ B) :
     ((toRegularSingular q).map f).hom =
       (realization (rescale q).toRingEquiv.toRingHom).map (laurentHom f) := (rfl)
 
@@ -109,7 +109,7 @@ theorem toRegularSingular_map_hom {q : ℂˣ} {A B : ConstantDifferenceSystem q}
     ((toRegularSingular q).obj A).obj =
       (MatrixDifferenceSystem.ofConstant q A.matrix).toFrobeniusModule := (rfl)
 
-@[simp] theorem toRegularSingular_map_hom_hom_f_hom {q : ℂˣ}
+theorem toRegularSingular_map_hom_hom_f_hom {q : ℂˣ}
     {A B : ConstantDifferenceSystem q} (f : A ⟶ B) :
     ((toRegularSingular q).map f).hom.hom.f.hom =
       (matrixOfLaurentCoeffs f.val).mulVecLin :=
@@ -124,9 +124,8 @@ instance (q : ℂˣ) : (toRegularSingular q).Additive where
     -- Addition in the full subcategory is induced from the ambient Hom group.
     have hsum : ((toRegularSingular q).map f + (toRegularSingular q).map g).hom =
         ((toRegularSingular q).map f).hom + ((toRegularSingular q).map g).hom := rfl
-    rw [hsum, FrobeniusModuleCat.add_hom_f, ModuleCat.hom_add,
-      toRegularSingular_map_hom_hom_f_hom, toRegularSingular_map_hom_hom_f_hom,
-      toRegularSingular_map_hom_hom_f_hom, add_val, map_add]
+    simp only [hsum, FrobeniusModuleCat.add_hom_f, ModuleCat.hom_add,
+      toRegularSingular_map_hom_hom_f_hom, add_val, map_add matrixOfLaurentCoeffs f.val g.val]
     exact Matrix.mulVecLin_add _ _
 
 instance (q : ℂˣ) : (laurentFunctor q).Faithful where

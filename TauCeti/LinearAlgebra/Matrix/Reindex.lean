@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Reindex
 public import Mathlib.Algebra.Group.End
+public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Notation
 
 import Mathlib.Data.Fintype.Fin
@@ -42,6 +43,15 @@ theorem val_map_reindexRingEquiv {K m n : Type*} [Semiring K] [Fintype m] [Finty
     [DecidableEq m] [DecidableEq n] (e : m ≃ n) (U : (Matrix m m K)ˣ) :
     (Units.map (Matrix.reindexRingEquiv K e).toMonoidHom U).val = Matrix.reindex e e U.val := by
   rw [Units.coe_map, RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom, Matrix.coe_reindexRingEquiv]
+
+/-- The matrix of a permutation intertwines a square matrix with its reindexing. -/
+theorem _root_.PEquiv.toMatrix_toPEquiv_mul_eq_reindex_mul
+    {K m n : Type*} [NonAssocSemiring K] [Fintype m] [Fintype n] [DecidableEq m]
+    (e : m ≃ n)
+    (M : Matrix m m K) :
+    e.symm.toPEquiv.toMatrix * M = Matrix.reindex e e M * e.symm.toPEquiv.toMatrix := by
+  rw [PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
+  simp [Matrix.reindex_apply, Matrix.submatrix_submatrix]
 
 /-- Powers of a simultaneous row and column relabelling fixing a matrix still fix it. -/
 theorem reindex_pow_eq_self {I J R : Type*} (B : Matrix I J R)

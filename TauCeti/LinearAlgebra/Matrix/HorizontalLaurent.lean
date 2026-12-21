@@ -79,8 +79,14 @@ theorem laurentKronecker_mem_horizontalLaurentSubmodule
   intro k
   simp only [Finsupp.laurentKronecker_apply, Matrix.sum_mul, Matrix.mul_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Units.val_zpow_eq_val_zpow_mul_val_zpow_sub q k i, mul_smul, ← Matrix.mul_kronecker_mul,
-    ← Matrix.mul_kronecker_mul, ← Matrix.kronecker_smul, ← Matrix.smul_kronecker, hF, hG]
+  calc
+    ((q ^ k : Kˣ) : K) • ((F i ⊗ₖ G (k - i)) * (A ⊗ₖ A')) =
+        (((q ^ i : Kˣ) : K) • (F i * A)) ⊗ₖ
+          (((q ^ (k - i) : Kˣ) : K) • (G (k - i) * A')) := by
+      rw [← Matrix.mul_kronecker_mul, Matrix.smul_kronecker, Matrix.kronecker_smul,
+        smul_smul, ← Units.val_zpow_eq_val_zpow_mul_val_zpow_sub q k i]
+    _ = (B ⊗ₖ B') * (F i ⊗ₖ G (k - i)) := by
+      rw [hF, hG, Matrix.mul_kronecker_mul]
 
 /-- Reindexing the coefficients and the constant matrices together preserves horizontality. -/
 theorem mapRange_reindex_mem_horizontalLaurentSubmodule
@@ -92,8 +98,7 @@ theorem mapRange_reindex_mem_horizontalLaurentSubmodule
       horizontalLaurentSubmodule q (Matrix.reindex e e A) (Matrix.reindex e' e' B) := by
   rw [mem_horizontalLaurentSubmodule] at hF ⊢
   intro k
-  rw [Finsupp.mapRange_apply, Matrix.reindex_apply, Matrix.reindex_apply, Matrix.reindex_apply,
-    Matrix.submatrix_mul_equiv _ _ _ e.symm, Matrix.submatrix_mul_equiv _ _ _ e'.symm]
+  simp only [Finsupp.mapRange_apply, Matrix.reindex_apply, Matrix.submatrix_mul_equiv]
   ext i j
   exact congrFun (congrFun (hF k) (e'.symm i)) (e.symm j)
 

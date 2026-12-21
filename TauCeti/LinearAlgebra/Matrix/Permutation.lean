@@ -82,15 +82,6 @@ end Equiv.Perm
 
 namespace Matrix
 
-/-- The matrix of a permutation intertwines a square matrix with its reindexing. -/
-theorem _root_.PEquiv.toMatrix_toPEquiv_mul_eq_reindex_mul
-    {K m n : Type*} [NonAssocSemiring K] [Fintype m] [Fintype n] [DecidableEq m]
-    (e : m ≃ n)
-    (M : Matrix m m K) :
-    e.symm.toPEquiv.toMatrix * M = Matrix.reindex e e M * e.symm.toPEquiv.toMatrix := by
-  rw [PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
-  simp [Matrix.reindex_apply, Matrix.submatrix_submatrix]
-
 /-- Multiplying a matrix on the left by `permMatrixHom σ` permutes its rows by `σ.symm`. -/
 theorem permMatrixHom_mul {m k R : Type*} [Fintype m] [DecidableEq m] [NonAssocSemiring R]
     (σ : Equiv.Perm m) (M : Matrix m k R) :

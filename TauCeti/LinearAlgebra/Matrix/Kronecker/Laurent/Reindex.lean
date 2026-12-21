@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Laurent.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Fin
-import TauCeti.Logic.Equiv.Fin.Basic
 import Mathlib.LinearAlgebra.Matrix.Reindex
 
 /-!
@@ -49,6 +48,13 @@ theorem laurentFlatten_eq_mapRange [Zero K] {m₁ m₂ n₁ n₂ : ℕ}
     (0 : ℤ →₀ Matrix (Fin n₁ × Fin n₂) (Fin m₁ × Fin m₂) K).laurentFlatten = 0 :=
   mapRange_zero
 
+/-- Flattening a singleton family reindexes its only potentially nonzero coefficient. -/
+@[simp] theorem laurentFlatten_single [Zero K] {m₁ m₂ n₁ n₂ : ℕ} (k : ℤ)
+    (A : Matrix (Fin n₁ × Fin n₂) (Fin m₁ × Fin m₂) K) :
+    (Finsupp.single k A).laurentFlatten =
+      Finsupp.single k (Matrix.reindex finProdFinEquiv finProdFinEquiv A) := by
+  rw [laurentFlatten_eq_mapRange, Finsupp.mapRange_single]
+
 /-- Flattening preserves addition. -/
 @[simp] theorem laurentFlatten_add [AddZeroClass K] {m₁ m₂ n₁ n₂ : ℕ}
     (F G : ℤ →₀ Matrix (Fin n₁ × Fin n₂) (Fin m₁ × Fin m₂) K) :
@@ -77,8 +83,7 @@ theorem laurentFlatten_single_laurentKronecker_single_zero [NonUnitalNonAssocSem
     (A : Matrix (Fin m₁) (Fin n₁) K) (B : Matrix (Fin m₂) (Fin n₂) K) :
     ((Finsupp.single k A).laurentKronecker (Finsupp.single 0 B)).laurentFlatten =
       Finsupp.single k (Matrix.reindex finProdFinEquiv finProdFinEquiv (A ⊗ₖ B)) := by
-  rw [laurentFlatten_eq_mapRange, Finsupp.laurentKronecker_single_single, add_zero,
-    Finsupp.mapRange_single]
+  rw [Finsupp.laurentKronecker_single_single, add_zero, laurentFlatten_single]
 
 private theorem reindex_conv [AddCommMonoid K] {M N m n p q : Type*}
     [AddCommMonoid M] [AddCommMonoid N] (e : m ≃ p) (e' : n ≃ q)
@@ -174,5 +179,69 @@ theorem laurentFlatten_laurentReindexMatrix_laurentKronecker_single_one [NonAsso
   simpa only [laurentReindexMatrix_refl] using
     laurentFlatten_laurentReindexMatrix_laurentKronecker_laurentReindexMatrix
       (K := K) e (Equiv.refl (Fin c))
+
+/-- Replace the outer factors of a Laurent matrix product with a fixed permutation factor. -/
+theorem comp_perm_congr [NonAssocSemiring K] {a b c d : ℕ}
+    {F F' : ℤ →₀ Matrix (Fin d) (Fin c) K} {G G' : ℤ →₀ Matrix (Fin b) (Fin a) K}
+    (e : Fin b ≃ Fin c) (hF : F = F') (hG : G = G') :
+    (F.laurentMatrixMul (laurentReindexMatrix e)).laurentMatrixMul G =
+      (F'.laurentMatrixMul (laurentReindexMatrix e)).laurentMatrixMul G' := by
+  rw [hF, hG]
+
+/-- The Laurent matrices of the flattening permutations satisfy the triangle identity. -/
+theorem laurentReindexMatrix_triangle [NonAssocSemiring K] (a b : ℕ) :
+    (laurentReindexMatrix (K := K)
+      (finProdFinCongr (Equiv.refl (Fin a)) (finCongr (Nat.one_mul b)))).laurentMatrixMul
+      (laurentReindexMatrix (K := K) (finCongr (Nat.mul_assoc a 1 b))) =
+      laurentReindexMatrix (finProdFinCongr (finCongr (Nat.mul_one a)) (Equiv.refl (Fin b))) := by
+  simpa only [laurentReindexMatrix_laurentMatrixMul_laurentReindexMatrix] using
+    congrArg (laurentReindexMatrix (K := K)) (finProdFinCongr_triangle a b)
+
+/-- The Laurent matrices of the flattening permutations satisfy the pentagon identity. -/
+theorem laurentReindexMatrix_pentagon [NonAssocSemiring K] (w x y z : ℕ) :
+    let a1 : Fin (w * x * y * z) ≃ Fin (w * (x * y) * z) :=
+      finProdFinCongr (finCongr (Nat.mul_assoc w x y)) (Equiv.refl (Fin z))
+    let a2 : Fin (w * (x * y) * z) ≃ Fin (w * (x * y * z)) :=
+      finCongr (Nat.mul_assoc w (x * y) z)
+    let a3 : Fin (w * (x * y * z)) ≃ Fin (w * (x * (y * z))) :=
+      finProdFinCongr (Equiv.refl (Fin w)) (finCongr (Nat.mul_assoc x y z))
+    ((laurentReindexMatrix (K := K) a3).laurentMatrixMul
+      (laurentReindexMatrix a2)).laurentMatrixMul (laurentReindexMatrix a1) =
+      (laurentReindexMatrix (K := K) (finCongr (Nat.mul_assoc w x (y * z)))).laurentMatrixMul
+        (laurentReindexMatrix (finCongr (Nat.mul_assoc (w * x) y z))) := by
+  simpa only [laurentReindexMatrix_laurentMatrixMul_laurentReindexMatrix] using
+    congrArg (laurentReindexMatrix (K := K)) (finProdFinCongr_pentagon w x y z)
+
+/-- The Laurent matrices of the flattening permutations satisfy the forward hexagon identity. -/
+theorem laurentReindexMatrix_hexagon_forward [NonAssocSemiring K] (x y z : ℕ) :
+    let b1 : Fin (x * y * z) ≃ Fin (y * x * z) :=
+      finProdFinCongr (finMulCommEquiv : Fin (x * y) ≃ Fin (y * x)) (Equiv.refl (Fin z))
+    let b2 : Fin (y * (x * z)) ≃ Fin (y * (z * x)) :=
+      finProdFinCongr (Equiv.refl (Fin y)) (finMulCommEquiv : Fin (x * z) ≃ Fin (z * x))
+    ((laurentReindexMatrix (K := K) (finCongr (Nat.mul_assoc y z x))).laurentMatrixMul
+        (laurentReindexMatrix
+          (finMulCommEquiv : Fin (x * (y * z)) ≃ Fin (y * z * x)))).laurentMatrixMul
+      (laurentReindexMatrix (finCongr (Nat.mul_assoc x y z))) =
+      ((laurentReindexMatrix (K := K) b2).laurentMatrixMul
+          (laurentReindexMatrix (finCongr (Nat.mul_assoc y x z)))).laurentMatrixMul
+        (laurentReindexMatrix b1) := by
+  simpa only [laurentReindexMatrix_laurentMatrixMul_laurentReindexMatrix] using
+    congrArg (laurentReindexMatrix (K := K)) (finProdFinCongr_hexagon_forward x y z)
+
+/-- The Laurent matrices of the flattening permutations satisfy the reverse hexagon identity. -/
+theorem laurentReindexMatrix_hexagon_reverse [NonAssocSemiring K] (x y z : ℕ) :
+    let c1 : Fin (x * (y * z)) ≃ Fin (x * (z * y)) :=
+      finProdFinCongr (Equiv.refl (Fin x)) (finMulCommEquiv : Fin (y * z) ≃ Fin (z * y))
+    let c2 : Fin (x * z * y) ≃ Fin (z * x * y) :=
+      finProdFinCongr (finMulCommEquiv : Fin (x * z) ≃ Fin (z * x)) (Equiv.refl (Fin y))
+    ((laurentReindexMatrix (K := K) (finCongr (Nat.mul_assoc z x y)).symm).laurentMatrixMul
+        (laurentReindexMatrix
+          (finMulCommEquiv : Fin (x * y * z) ≃ Fin (z * (x * y))))).laurentMatrixMul
+      (laurentReindexMatrix (finCongr (Nat.mul_assoc x y z)).symm) =
+      ((laurentReindexMatrix (K := K) c2).laurentMatrixMul
+          (laurentReindexMatrix (finCongr (Nat.mul_assoc x z y)).symm)).laurentMatrixMul
+        (laurentReindexMatrix c1) := by
+  simpa only [laurentReindexMatrix_laurentMatrixMul_laurentReindexMatrix] using
+    congrArg (laurentReindexMatrix (K := K)) (finProdFinCongr_hexagon_reverse x y z)
 
 end Finsupp
