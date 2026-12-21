@@ -214,8 +214,7 @@ theorem riemannRochSpace_nsmul_nsmul_poles_le_pow (hF : IsFunctionField k F)
     riemannRochSpace (n • e • Divisor.poles hF z) ≤
       riemannRochSpace (e • Divisor.poles hF z) ^ n := by
   have hdeg := Divisor.degree_nonneg (Divisor.poles_nonneg hF z)
-  refine Divisor.adjoin_sectionRingGrade_one_eq_top_iff.mp
-    (Divisor.adjoin_sectionRingGrade_one_eq_top hF hex fun m hm ↦ ?_) n
+  refine Divisor.riemannRochSpace_nsmul_le_pow_of_forall_succ_nsmul_le_mul hF hex (fun m hm ↦ ?_) n
   have hm : (1 : ℤ) ≤ m := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hm
   -- `(m + 1) (e D) = (m e + e) D`, and `L(D)ᵉ ⊆ L(e D)`.
   rw [smul_smul, smul_smul, Nat.succ_mul]
