@@ -405,12 +405,6 @@ private theorem exists_tprodOneSubCMulXPow_coeff_eq (f : R⟦X⟧) (hf : constan
   exact ⟨BigWittVector.mk' a, tprodOneSubCMulXPow_eq_iff.mpr fun d hd ↦
     BigWittVector.coeff_mk'_of_mem _ (TruncationSet.mem_top.mpr hd)⟩
 
-/-- A unit power series lies in the kernel of the constant coefficient exactly when its constant
-coefficient is one. -/
-private theorem mem_ker_units_map_constantCoeff_iff {u : R⟦X⟧ˣ} :
-    u ∈ (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R)).ker ↔ constantCoeff (u : R⟦X⟧) = 1 := by
-  rw [MonoidHom.mem_ker, Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass, Units.val_one]
-
 private noncomputable def eulerSeriesUnit (x : BigWittVector ⊤ R) :
     (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R)).ker :=
   ⟨(isUnit_iff_constantCoeff.mpr
