@@ -201,12 +201,12 @@ theorem setLIntegral_contentIndex_pow_le (hRv : R.IsValuationPair) (hR : IsCompa
   have := Module.countable_of_submoduleZeta_ne_top hζ
   have hRo : IsOpen (R : Set A) := R.toAddSubgroup.isOpen_of_addHaar_pos_ne_top μ
     hR.isClosed.measurableSet (by simp [hμ]) (by simp [hμ])
-  have hpres : MeasurePreserving (MeasurableEquiv.smul g) (Measure.pi fun _ ↦ μ)
-      (Measure.pi fun _ ↦ μ) :=
-    ⟨(MeasurableEquiv.smul g).measurable, (Measure.map_smul_eq_self_iff_distribHaarChar_eq_one _
-      g).2 (distribHaarChar_map_subtype hR hRo V)⟩
   have hgw (w : ι → A) : MeasurableEquiv.smul g w = (g : Matrix ι ι A) *ᵥ w := by
     simp [Units.smul_def, smul_eq_mulVec]
+  have hpres : MeasurePreserving (MeasurableEquiv.smul g : (ι → A) ≃ᵐ (ι → A))
+      (Measure.pi fun _ ↦ μ) (Measure.pi fun _ ↦ μ) := by
+    rw [funext hgw]
+    exact measurePreserving_map_subtype_mulVec hR hRo (Measure.pi fun _ ↦ μ) V
   -- sort the vectors `w` by the ideal `t β R`, `t` the content of the coordinates of `g w` in `κ`
   refine Module.setLIntegral_le_submoduleZeta_mul
     (S := fun I ↦ MeasurableEquiv.smul g ⁻¹' box R σ β I) ?_

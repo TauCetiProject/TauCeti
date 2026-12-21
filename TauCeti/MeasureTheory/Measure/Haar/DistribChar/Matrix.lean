@@ -52,7 +52,7 @@ is a product of these
 * `MeasureTheory.distribHaarChar_map_subtype`: a matrix in `GL_ι(R)`, for a compact open subring
   `R`, has Haar character one.
 * `MeasureTheory.measurePreserving_map_subtype_mulVec`: a matrix in `GL_ι(R)`, for a compact open
-  subring `R`, preserves the product `Measure.pi fun _ ↦ μ` of copies of an additive Haar measure.
+  subring `R`, preserves every additive Haar measure on `ι → A`.
 * `MeasureTheory.distribHaarChar_diagGL`: the diagonal matrix with unit entries `d i` scales Haar
   measure by `∏ i, distribHaarChar A (d i)`.
 * `MeasureTheory.distribHaarChar_eq_distribHaarChar_det`: over a locally compact second countable
@@ -196,18 +196,18 @@ theorem distribHaarChar_map_subtype {R : Subring A} (hR : IsCompact (R : Set A))
   rw [hK, ENNReal.coe_one, one_mul]
 
 omit [LocallyCompactSpace A] in
-/-- **Matrices over a compact open subring preserve product Haar measure.** If `R` is a compact
-open subring of a second countable ring `A` and `μ` is an additive Haar measure on `A`, every
-`V ∈ GL_ι(R)` preserves the product measure `Measure.pi fun _ ↦ μ` on `ι → A`. -/
-theorem measurePreserving_map_subtype_mulVec [SecondCountableTopology A] [MeasurableSpace A]
-    [BorelSpace A] {R : Subring A} (hR : IsCompact (R : Set A)) (hRo : IsOpen (R : Set A))
-    (μ : Measure A) [μ.IsAddHaarMeasure] (V : GL ι R) :
-    MeasurePreserving ((GeneralLinearGroup.map R.subtype V : Matrix ι ι A) *ᵥ ·)
-      (Measure.pi fun _ ↦ μ) (Measure.pi fun _ ↦ μ) := by
+/-- **Matrices over a compact open subring preserve Haar measure.** If `R` is a compact open
+subring of a σ-compact ring `A` and `ν` is an additive Haar measure on `ι → A`, for instance the
+product `Measure.pi fun _ ↦ μ` of copies of an additive Haar measure `μ` on `A`, every
+`V ∈ GL_ι(R)` preserves `ν`. -/
+theorem measurePreserving_map_subtype_mulVec [SigmaCompactSpace A] [MeasurableSpace (ι → A)]
+    [BorelSpace (ι → A)] {R : Subring A} (hR : IsCompact (R : Set A)) (hRo : IsOpen (R : Set A))
+    (ν : Measure (ι → A)) [ν.IsAddHaarMeasure] (V : GL ι R) :
+    MeasurePreserving ((GeneralLinearGroup.map R.subtype V : Matrix ι ι A) *ᵥ ·) ν ν := by
   have : LocallyCompactSpace A := hR.locallyCompactSpace_of_mem_nhds_of_addGroup
     (hRo.mem_nhds R.zero_mem)
-  have h := Measure.measurePreserving_smul_of_distribHaarChar_eq_one
-    (μ := Measure.pi fun _ : ι ↦ μ) (distribHaarChar_map_subtype hR hRo V)
+  have h := Measure.measurePreserving_smul_of_distribHaarChar_eq_one (μ := ν)
+    (distribHaarChar_map_subtype hR hRo V)
   simpa only [Units.smul_def, smul_eq_mulVec] using h
 
 end Subring
