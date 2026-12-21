@@ -159,12 +159,6 @@ theorem map_pow_apply_of_map_apply {β : Type*} [MeasurableSpace β] {η : Kerne
       map_apply _ hf, comap_apply]
   exact (hiff _ _).1 (comp_pow_eq_pow_comp_of_comp_eq ((hiff η κ).2 h) n) s
 
-/-- A measure invariant under a kernel is invariant under every natural power of it. -/
-theorem Invariant.pow {κ : Kernel α α} {μ : Measure α} (hκ : κ.Invariant μ) (n : ℕ) :
-    (κ ^ n).Invariant μ :=
-  -- `(κ ^ n).Invariant μ` unfolds to `μ.bind (κ ^ n) = μ`, which `(κ ^ n) ∘ₘ μ = μ` denotes.
-  hκ.pow_comp n
-
 /-- The `n`-th power of the deterministic kernel of `f` is the deterministic kernel of the
 `n`-th iterate of `f`. -/
 @[simp]
