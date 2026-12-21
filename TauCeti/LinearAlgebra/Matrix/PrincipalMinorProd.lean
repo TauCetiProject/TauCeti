@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -157,6 +158,70 @@ theorem principalMinorProd_eq_prod_Ioc {g : Matrix ι ι K} (hg : g.det ≠ 0) {
       ∏ t ∈ Ioc (-(N : ℤ)) N, g.principalMinor {a | t ≤ w a} / if t ≤ 0 then g.det else 1 :=
   principalMinorProd_eq_prod_Ioc_of_le hg (by omega) (by omega)
     (fun a ↦ by have := hN a; omega) (fun a ↦ by have := hN a; omega)
+
+private theorem principalMinor_compl_eq_det_mul_nonsing_inv (A : Matrix ι ι K)
+    (hA : A.det ≠ 0) (s : Finset ι) :
+    A.principalMinor sᶜ = A.det * A⁻¹.principalMinor s := by
+  let e : ↥(sᶜ) ≃ {i // i ∉ s} := Equiv.subtypeEquivRight fun i ↦ by simp
+  have h := det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl_nonsing_inv
+    A hA.isUnit (Equiv.sumCompl (· ∈ s)) 1 1
+  rw [principalMinor_def, principalMinor_def]
+  calc
+    _ = (A.submatrix (Subtype.val : {i // i ∉ s} → ι) Subtype.val).det := by
+      simpa [Matrix.submatrix_submatrix, Function.comp_def, e] using
+        det_submatrix_equiv_self e (A.submatrix (Subtype.val : {i // i ∉ s} → ι) Subtype.val)
+    _ = _ := by simpa [Function.comp_def] using h
+
+/-- Negating the weight has the same effect on the product of principal minors as inverting the
+matrix. The level `t` for the negative weight is complementary to the level `1 - t` for the
+original weight, and Jacobi's identity accounts for the determinant factors. For singular matrices
+the nonzero-weight products vanish because the factor at level zero has denominator zero. -/
+theorem principalMinorProd_neg (A : Matrix ι ι K) (w : ι → ℤ) :
+    A.principalMinorProd (-w) = A⁻¹.principalMinorProd w := by
+  let N := univ.sup fun a ↦ (w a).natAbs
+  by_cases hA : A.det = 0
+  · have hn : (univ.sup fun a ↦ ((-w) a).natAbs) = N := by simp [N]
+    rw [principalMinorProd_def, principalMinorProd_def, hn]
+    change (∏ t ∈ Ioc (-(N : ℤ)) N,
+        A.principalMinor {a | t ≤ (-w) a} / if t ≤ 0 then A.det else 1) =
+      ∏ t ∈ Ioc (-(N : ℤ)) N, A⁻¹.principalMinor {a | t ≤ w a} / if t ≤ 0 then A⁻¹.det else 1
+    by_cases hN : N = 0
+    · simp [hN]
+    · have hAi : A⁻¹.det = 0 := by simp [det_nonsing_inv, hA]
+      have ht : (0 : ℤ) ∈ Ioc (-(N : ℤ)) N := by simp; omega
+      have hzero (B : Matrix ι ι K) (v : ι → ℤ) (hB : B.det = 0) :
+          (∏ t ∈ Ioc (-(N : ℤ)) N, B.principalMinor {a | t ≤ v a} /
+            if t ≤ 0 then B.det else 1) = 0 :=
+        Finset.prod_eq_zero (f := fun t : ℤ ↦ B.principalMinor {a | t ≤ v a} /
+          if t ≤ 0 then B.det else 1) ht (by simp [hB])
+      exact (hzero A (-w) hA).trans (hzero A⁻¹ w hAi).symm
+  · have hN (a : ι) : (w a).natAbs ≤ N := le_sup (f := fun a ↦ (w a).natAbs) (mem_univ a)
+    have hn (a : ι) : ((-w) a).natAbs ≤ N := by simpa using hN a
+    have hAi : A⁻¹.det ≠ 0 := by simp [det_nonsing_inv, Ring.inverse_eq_inv', hA]
+    rw [principalMinorProd_eq_prod_Ioc hA hn, principalMinorProd_eq_prod_Ioc hAi hN]
+    refine Finset.prod_nbij' (fun t ↦ 1 - t) (fun t ↦ 1 - t) ?_ ?_ ?_ ?_ ?_
+    · intro t ht
+      simp only [mem_Ioc] at ht ⊢
+      omega
+    · intro t ht
+      simp only [mem_Ioc] at ht ⊢
+      omega
+    · intro t _
+      simp
+    · intro t _
+      simp
+    · intro t _
+      have hs : ({a | t ≤ (-w) a} : Finset ι) = ({a | 1 - t ≤ w a} : Finset ι)ᶜ := by
+        ext a
+        simp only [mem_filter, mem_univ, true_and, Pi.neg_apply, mem_compl]
+        omega
+      rw [hs, principalMinor_compl_eq_det_mul_nonsing_inv A hA,
+        det_nonsing_inv, Ring.inverse_eq_inv']
+      by_cases ht0 : t ≤ 0
+      · have hv : ¬1 - t ≤ 0 := by omega
+        simp [ht0, hv, hA]
+      · have hv : 1 - t ≤ 0 := by omega
+        simp [ht0, hv, div_eq_mul_inv, mul_comm]
 
 /-- The product of principal minors of weight `0` is `1`. -/
 @[simp]
