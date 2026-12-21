@@ -53,8 +53,7 @@ is `y = g • ι v`, and `(k g⁻¹) • y = ι (k • v)` has stabilizer `K_{k 
 ## References
 
 * G. E. Bredon, *Introduction to Compact Transformation Groups*, Academic Press, 1972, Chapter IV,
-  Theorem 10.2 and Corollary 10.3 (finiteness of orbit types near an orbit, through a slice, and
-  on compact manifolds).
+  Section 10 (finiteness of orbit types, through slices, and on compact manifolds).
 * J. J. Duistermaat and J. A. C. Kolk, *Lie Groups*, Universitext, Springer, 2000, Chapter 2
   (proper actions, slices and local finiteness of orbit types).
 * L. Bates and E. Lerman, *Proper group actions and symplectic stratified spaces*, Pacific J. Math.
