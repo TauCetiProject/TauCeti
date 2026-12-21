@@ -62,10 +62,25 @@ limit of exposed points of `Γ ∩ closedBall ξ r` by Straszewicz's theorem
   theorem**: a contact set with an extreme point is that point;
 * `TauCeti.subsingleton_of_isBounded_of_smul_le_mongeAmpereMeasure` — **strict convexity**: a
   contact set compactly contained in `Ω` has at most one point;
+* `MeasureTheory.Measure.strictConvexOn_of_smul_le_mongeAmpereMeasure_of_eqOn_frontier` — **strict
+  convexity for the Dirichlet problem**: a solution on `Ω` that is continuous on the closure of `Ω`
+  and equal to an affine function on its frontier is strictly convex on `Ω`;
 * `TauCeti.eq_of_add_inner_le_of_smul_restrict_le_mongeAmpereMeasure` — **strict convexity of
   global solutions**: if `MA_u ≤ Λ μ` on `E` and `λ μ ≤ MA_u` on an open set `X`, a plane
   supporting `u` at a point of `X` touches it only there; `u` is convex on `E`
   (`MeasureTheory.Measure.convexOn_of_mongeAmpereMeasure_ne_zero`).
+
+## Affine boundary values
+
+Let `u` be continuous on the closure of `Ω` and equal to an affine function `a` on its frontier. If
+the contact set `Γ` of `ℓ + c` has a second point, its closure `K` has no extreme point in `Ω`. As
+sections are bounded, `K` is compact, so by Minkowski's theorem it is the convex hull of its extreme
+points. These lie on the frontier of `Ω`, where `ℓ + c = u = a`, hence `ℓ + c = a` on `K`. Now take
+`x ∈ Γ`. It lies in the convex hull of the frontier of `Ω`, whose trace on `Ω` is open
+(`Convex.isOpen_inter_convexHull_frontier`) and on which `u ≤ a` by convexity. So the convex
+function `u - a` is at most `0` near `x` and vanishes at `x`, hence vanishes near `x`, and `MA_u`
+vanishes there, against the lower bound. Neither the boundedness of `Ω` nor a maximum principle is
+used.
 
 ## Global solutions
 
@@ -97,6 +112,9 @@ The local argument adapts G. Chazareix's SexionDasso/VarOpt formalization in
   Proposition 2.17 (arXiv p. 16).
 * A. Figalli, *The Monge–Ampère Equation and Its Applications*, Zurich Lectures in Advanced
   Mathematics, EMS, 2017, §4.2.
+* R. J. Berman and B. Berndtsson, *Real Monge–Ampère equations and Kähler–Ricci solitons on toric
+  log Fano varieties*, Ann. Fac. Sci. Toulouse Math. (6) 22 (2013), 649–711 (arXiv:1207.6128),
+  Theorem 2.24.
 -/
 
 public section
@@ -409,7 +427,9 @@ private lemma not_eqOn_affineMap_ball [Nontrivial E] (hΩ : IsOpen Ω) (hlam : 0
     nonpos_iff_eq_zero, mul_eq_zero] at h1
   exact h1.elim (ENNReal.coe_ne_zero.2 hlam.ne') (measure_ball_pos μ x hr).ne'
 
-/-- **Contact sets of solutions with affine boundary values are points.** -/
+/-- **Contact sets of solutions with affine boundary values.** If `λ μ ≤ MA_u ≤ Λ μ` on `Ω`,
+`0 < λ`, and `u` is continuous on the closure of `Ω` and equal to an affine function on its
+frontier, then an affine function below `u` on `Ω` touches it at one point of `Ω` at most. -/
 private lemma subsingleton_of_eqOn_frontier (hΩ : IsOpen Ω) (hlam : 0 < lam)
     (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
       mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤))
@@ -442,7 +462,8 @@ private lemma subsingleton_of_eqOn_frontier (hΩ : IsOpen Ω) (hlam : 0 < lam)
   have hxK : x ∈ convexHull ℝ ((closure Γ).extremePoints ℝ) := by
     rw [hK.convexHull_extremePoints (hu.convex_contact hℓ).closure]
     exact subset_closure hx
-  -- So `a ≤ ℓ + c` at `x`, while `u ≤ a` on the convex hull of the frontier, a neighbourhood of `x`.
+  -- So `a ≤ ℓ + c` at `x`, while `u ≤ a` on the convex hull of the frontier, which contains a
+  -- neighbourhood of `x`.
   have hax : a x - ℓ x ≤ c := by
     refine (convexHull_min (t := {y ∈ univ | (a - ℓ : E → ℝ) y ≤ c}) (fun ξ hξ => ⟨mem_univ ξ, ?_⟩)
       (((a.convexOn convex_univ).sub (ℓ.concaveOn convex_univ)).convex_le c) hxK).2
@@ -467,11 +488,11 @@ private lemma subsingleton_of_eqOn_frontier (hΩ : IsOpen Ω) (hlam : 0 < lam)
   simp only [Pi.sub_apply] at h1 h2
   linarith [hx.2]
 
-/-- **Caffarelli's strict convexity theorem for the Dirichlet problem.** Let `λ μ ≤ MA_u ≤ Λ μ` on an
-open set `Ω` with `0 < λ`, for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, and let `u`
-be continuous on the closure of `Ω` and equal to an affine function `a` on its frontier, for
-instance `a = 0`. Then `u` is strictly convex on `Ω`. The lower bound forces `Ω` to be convex; it
-need not be bounded. -/
+/-- **Caffarelli's strict convexity theorem for the Dirichlet problem** (Berman–Berndtsson,
+Theorem 2.24). Let `λ μ ≤ MA_u ≤ Λ μ` on an open set `Ω` with `0 < λ`, for the Monge–Ampère measure
+of `u` extended by `⊤` off `Ω`, and let `u` be continuous on the closure of `Ω` and equal to an
+affine function `a` on its frontier, for instance `a = 0`. Then `u` is strictly convex on `Ω`. The
+lower bound forces `Ω` to be convex; it need not be bounded. -/
 theorem _root_.MeasureTheory.Measure.strictConvexOn_of_smul_le_mongeAmpereMeasure_of_eqOn_frontier
     (hΩ : IsOpen Ω) (hlam : 0 < lam) (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
       mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤))

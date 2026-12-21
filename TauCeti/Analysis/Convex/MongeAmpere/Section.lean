@@ -52,6 +52,13 @@ whose closure lies in the domain `Ω` of `u`, these give the volume estimates fo
 `hⁿ ≤ C Λ μ(S)²`, i.e. `μ(S)` is comparable to `h ^ (n / 2)`. These estimates are the starting
 point for the geometry of sections used in the regularity theory of the Monge–Ampère equation.
 
+If only the lower bound `MA_u ≥ λ μ` on `Ω` is known, `0 < λ`, every section `S` at a supporting
+slope is bounded, whether or not `Ω` is
+(`MeasureTheory.Measure.isBounded_convexSection_of_smul_restrict_le_mongeAmpereMeasure`). On the
+image `T` of `S` under a homothety of ratio `1 / 2` centred in `S`, the subgradients of `u` are
+bounded, so `λ μ(T) ≤ MA_u(T) < ∞`, and a convex set with nonempty interior and finite measure is
+bounded.
+
 ## Main statements
 
 * `TauCeti.mongeAmpereMeasure_ite_mul_norm_sq_add` — the Monge–Ampère measure of
@@ -69,8 +76,9 @@ point for the geometry of sections used in the regularity theory of the Monge–
   (`Convex.image_homothety_subset`);
 * `TauCeti.exists_ofReal_pow_le_mul_measure_convexSection_mul_mongeAmpereMeasure` and
   `TauCeti.exists_mul_measure_convexSection_sq_le_mul_ofReal_pow` — the corresponding lower and
-  upper volume estimates `hⁿ ≤ C μ(S) MA_u(S)` and `λ μ(S)² ≤ C hⁿ` for sections.
-
+  upper volume estimates `hⁿ ≤ C μ(S) MA_u(S)` and `λ μ(S)² ≤ C hⁿ` for sections;
+* `MeasureTheory.Measure.isBounded_convexSection_of_smul_restrict_le_mongeAmpereMeasure` — sections
+  are bounded where the Monge–Ampère measure has a positive lower bound;
 * `TauCeti.abs_sub_le_on_convexSection_of_smul_le_mongeAmpereMeasure_le_smul` — a quantitative
   comparison on a section with a given zero-boundary reference.
 
