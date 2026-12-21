@@ -6,19 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus
-public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Comap
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Genus
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Automorphism
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.AbelJacobi
+import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.AlgHom
 import TauCeti.Analysis.Complex.RiemannSurface.Genus
 import TauCeti.FieldTheory.FunctionField.Automorphism.HigherGenus
-import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Complex.Diffeomorph
-import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
-import TauCeti.Topology.Instances.Shrink
 
 /-!
 # Finiteness of automorphism groups of compact Riemann surfaces
@@ -48,7 +45,9 @@ The three cases are treated separately.
 
 The analytic theory of compact Riemann surfaces is developed for surfaces in `Type`. A surface in
 any universe is biholomorphic to one in `Type` with the same Euler characteristic, namely
-`Shrink.{0} M` with the pulled-back charts, and the statements here hold in every universe.
+`Shrink.{0} M` with the pulled-back charts
+(`TauCeti.RiemannSurface.exists_eulerChar_eq_nonempty_diffeomorph`), and the statements here hold
+in every universe.
 
 The biholomorphisms are taken of any regularity `n ≠ 0`: they are the same maps for every such
 `n` (`Diffeomorph.ofNeZero`).
@@ -57,8 +56,6 @@ The biholomorphisms are taken of any regularity `n ≠ 0`: they are the same map
 
 * `TauCeti.RiemannSurface.finite_diffeomorph_of_two_le_genus`: a compact connected Riemann surface
   of genus at least two has finitely many automorphisms.
-* `TauCeti.RiemannSurface.nonempty_diffeomorph_onePoint_of_genus_eq_zero`: a compact connected
-  Riemann surface of genus zero is biholomorphic to the Riemann sphere.
 * `Diffeomorph.finite_fixingSubgroup_iff_eulerChar_lt`: the automorphisms fixing a finite set `s`
   form a finite group exactly when `χ(M) < #s`.
 
@@ -75,43 +72,7 @@ public noncomputable section
 open Set
 open scoped Manifold ContDiff
 
-universe u
-
 namespace TauCeti.RiemannSurface
-
-namespace MeromorphicFunction
-
-/-- **Automorphisms act faithfully on the function field.** For a compact connected Riemann
-surface `Y`, a biholomorphism `X ≃ Y` is determined by its pullback of meromorphic functions,
-since meromorphic functions on `Y` separate points. -/
-theorem comapAlgEquiv_injective {X Y : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
-    [IsManifold 𝓘(ℂ) 1 X] [ConnectedSpace X] [TopologicalSpace Y] [ChartedSpace ℂ Y]
-    [IsManifold 𝓘(ℂ) 1 Y] [CompactSpace Y] [T2Space Y] [ConnectedSpace Y] :
-    Function.Injective (comapAlgEquiv : (X ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y) → _) := by
-  intro e e' h
-  ext x
-  by_contra hx
-  obtain ⟨f, hf⟩ := exists_apply_ne_apply_of_ne hx
-  exact hf (by simpa using congr($h f x))
-
-end MeromorphicFunction
-
-/-- A compact connected Riemann surface in any universe is biholomorphic to one in `Type` with
-the same Euler characteristic: `Shrink.{0} M` with the pulled-back charts. -/
-private theorem exists_eulerChar_eq_nonempty_diffeomorph (M : Type u) [TopologicalSpace M]
-    [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) 1 M] [CompactSpace M] [T2Space M] [ConnectedSpace M] :
-    ∃ (M₀ : Type) (_ : TopologicalSpace M₀) (_ : ChartedSpace ℂ M₀) (_ : IsManifold 𝓘(ℂ) 1 M₀)
-      (_ : CompactSpace M₀) (_ : T2Space M₀) (_ : ConnectedSpace M₀),
-      eulerChar M₀ = eulerChar M ∧ Nonempty (M₀ ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ M) := by
-  have := ChartedSpace.small_of_lindelof.{0} ℂ M
-  let e : M ≃ₜ Shrink.{0} M := Shrink.homeomorph M
-  let : ChartedSpace ℂ (Shrink.{0} M) := e.symm.pullbackChartedSpace
-  have : IsManifold 𝓘(ℂ) 1 (Shrink.{0} M) := e.symm.pullback_isManifold 𝓘(ℂ) 1
-  have : ConnectedSpace (Shrink.{0} M) := e.surjective.connectedSpace e.continuous
-  have hχ : eulerChar (Shrink.{0} M) = eulerChar M :=
-    ((e.trans Homeomorph.ulift.symm).eulerChar_eq.trans (eulerChar_ulift _)).symm
-  exact ⟨Shrink.{0} M, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, hχ, ⟨e.symm.pullbackDiffeomorph 𝓘(ℂ) ∞⟩⟩
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) 1 M]
   [CompactSpace M] [T2Space M] [ConnectedSpace M] {n : ℕ∞ω}
@@ -133,15 +94,6 @@ theorem finite_diffeomorph_of_two_le_genus (hn : n ≠ 0) (hg : 2 ≤ genus M) :
   refine Finite.of_injective (fun f : M ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ M ↦
     φ.trans ((f.ofNeZero hn).trans φ.symm)) fun f g h ↦ Diffeomorph.ext fun x ↦ ?_
   simpa using congr($h (φ.symm x))
-
-/-- **Compact Riemann surfaces of genus zero are the Riemann sphere.** A compact connected Riemann
-surface of genus zero, in any universe, is biholomorphic to `OnePoint ℂ`. -/
-theorem nonempty_diffeomorph_onePoint_of_genus_eq_zero (hg : genus M = 0) :
-    Nonempty (M ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) := by
-  obtain ⟨M₀, _, _, _, _, _, _, hχ, ⟨φ⟩⟩ := exists_eulerChar_eq_nonempty_diffeomorph M
-  have h₀ : analyticGenus M₀ = 0 := by rw [analyticGenus_eq_genus, genus_def, hχ, ← genus_def, hg]
-  obtain ⟨ψ⟩ := analyticGenus_eq_zero_iff_nonempty_diffeomorph_onePoint.1 h₀
-  exact ⟨φ.symm.trans ψ⟩
 
 end TauCeti.RiemannSurface
 

@@ -119,8 +119,7 @@ theorem riemannRochSpace_divisorEquiv (D : WeilDivisor X) :
   ext f
   rcases eq_or_ne f 0 with rfl | hf
   · simp only [Submodule.zero_mem]
-  rw [mem_riemannRochSpace_iff_neg_le_ord hf, LinearMap.mem_range,
-    ← LinearMap.mem_range, divisorSections.mem_range_toMeromorphic_iff,
+  rw [mem_riemannRochSpace_iff_neg_le_ord hf, divisorSections.mem_range_toMeromorphic_iff,
     placeEquiv.surjective.forall]
   refine forall_congr' fun x ↦ ?_
   rw [placeEquiv_apply, WeilDivisor.coeff_eq_apply, divisorEquiv_apply_place, ← coe_ord_place x hf,

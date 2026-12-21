@@ -137,7 +137,7 @@ theorem coe_ofNeZero (e : M ≃ₘ^m⟮I, I'⟯ N) (hm : m ≠ 0) :
 
 /-- Changing the regularity of a biholomorphism commutes with taking the inverse. -/
 @[simp]
-theorem ofNeZero_symm (e : M ≃ₘ^m⟮I, I'⟯ N) (hm : m ≠ 0) :
+theorem symm_ofNeZero (e : M ≃ₘ^m⟮I, I'⟯ N) (hm : m ≠ 0) :
     (e.ofNeZero hm : M ≃ₘ^n⟮I, I'⟯ N).symm = e.symm.ofNeZero hm :=
   (rfl)
 
