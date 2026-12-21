@@ -282,8 +282,9 @@ theorem realizationHomeomorph_apply
     (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) (x : Realization K) :
     f.realizationHomeomorph g hgf hfg x = f.realizationMap x := (rfl)
 
-/-- The inverse of the realization homeomorphism is the inverse simplicial realization map. -/
-@[simp]
+/-- The inverse of the realization homeomorphism is the inverse simplicial realization map. It is
+not a simp lemma: simp rewrites the inverse with `realizationHomeomorph_symm` and then applies
+`realizationHomeomorph_apply`. -/
 theorem realizationHomeomorph_symm_apply
     (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
     (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
@@ -293,6 +294,7 @@ theorem realizationHomeomorph_symm_apply
 
 /-- The inverse of the realization homeomorphism is the realization homeomorphism of the inverse
 simplicial maps. -/
+@[simp]
 theorem realizationHomeomorph_symm
     (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
     (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
