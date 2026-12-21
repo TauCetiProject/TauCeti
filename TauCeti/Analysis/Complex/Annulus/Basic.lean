@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
-import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Topology.Order.DenselyOrdered
 
 /-!
@@ -17,7 +16,8 @@ import Mathlib.Topology.Order.DenselyOrdered
 For `0 ≤ r₁ < r₂`, this file describes the open annulus `ball z₀ r₂ \ closedBall z₀ r₁` and the
 closed annulus `closedBall z₀ r₂ \ ball z₀ r₁` in `ℂ`. For the centre `z₀ = 0` they are described
 through the norm and through polar coordinates `(r, θ) ↦ r e^{iθ}`; the closure and the frontier
-are computed for an arbitrary centre.
+are computed for an arbitrary centre. On reciprocal annuli, the file bounds Laurent weights
+and shows how positive real scaling maps a reciprocal annulus into one with prescribed radii.
 
 ## Main results
 
@@ -118,13 +118,6 @@ theorem sphere_subset_closure_ball_diff_closedBall {z₀ : ℂ} {r r₁ r₂ : �
   rw [closure_ball_diff_closedBall hr₁ h, mem_sdiff, mem_closedBall_iff_norm, mem_ball_iff_norm,
     not_lt, hw]
   exact ⟨h₂, h₁⟩
-
-/-- A point outside the closed inner ball of an annulus with nonnegative inner radius is
-nonzero. -/
-theorem ne_zero_of_mem_annulus {r : ℝ} {R : ℝ≥0∞} (hr : 0 ≤ r) {z : ℂ}
-    (hz : z ∈ eball (0 : ℂ) R \ closedBall 0 r) : z ≠ 0 := by
-  rintro rfl
-  exact hz.2 (mem_closedBall_self hr)
 
 /-- On the annulus with reciprocal radii `ρ⁻¹` and `ρ`, the norm of the Laurent weight
 `z ^ k` is bounded by `ρ ^ |k|`. -/

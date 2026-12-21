@@ -263,17 +263,17 @@ theorem filterCLM_idem_apply (x : lp F q) :
   simp
 
 /-- Composition of filters for disjoint predicates vanishes. -/
-theorem filterCLM_comp_eq_zero (t : α → Prop) [DecidablePred t] (hst : ∀ i, s i → ¬ t i) :
+theorem filterCLM_comp_filterCLM_eq_zero (t : α → Prop) [DecidablePred t] (hst : ∀ i, s i → ¬ t i) :
     (filterCLM (𝕜 := 𝕜) (F := F) (q := q) s).comp (filterCLM t) = 0 := by
   rw [filterCLM_comp_filterCLM]
   refine ContinuousLinearMap.ext fun x ↦ lp.ext (funext fun i ↦ ?_)
   simp [show ¬ (s i ∧ t i) from fun h ↦ hst i h.1 h.2]
 
 /-- Filtering an already filtered vector by a disjoint predicate yields zero. -/
-theorem filterCLM_apply_eq_zero_of_disjoint (t : α → Prop) [DecidablePred t]
+theorem filterCLM_filterCLM_apply_eq_zero_of_disjoint (t : α → Prop) [DecidablePred t]
     (hst : ∀ i, s i → ¬ t i) (x : lp F q) :
     filterCLM (𝕜 := 𝕜) s (filterCLM (𝕜 := 𝕜) t x) = 0 :=
-  DFunLike.congr_fun (filterCLM_comp_eq_zero s t hst) x
+  DFunLike.congr_fun (filterCLM_comp_filterCLM_eq_zero s t hst) x
 
 /-- Pointwise equivalent predicates select the same coordinates. -/
 theorem filterCLM_congr (t : α → Prop) [DecidablePred t] (hst : ∀ i, s i ↔ t i) :

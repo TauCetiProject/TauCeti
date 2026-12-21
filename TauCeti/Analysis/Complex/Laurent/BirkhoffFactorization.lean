@@ -21,7 +21,6 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Algebra.InfiniteSum.Constructions
 import Mathlib.Topology.Algebra.InfiniteSum.Order
-import TauCeti.Analysis.Normed.Module.InfiniteSum
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.Annulus.Basic
@@ -112,9 +111,9 @@ private theorem birkhoffOp_comp_parametrix {ρ' : ℝ} (hρ' : 1 ≤ ρ')
   set RM := weightedVecMulCLM ρ' hρ' aM haM
   set RN := weightedVecMulCLM ρ' hρ' aN haN
   have hQP (x) : Q (P x) = 0 :=
-    lp.filterCLM_apply_eq_zero_of_disjoint _ _ (fun k hk hp ↦ hk.not_ge hp) x
+    lp.filterCLM_filterCLM_apply_eq_zero_of_disjoint _ _ (fun k hk hp ↦ hk.not_ge hp) x
   have hPQ (x) : P (Q x) = 0 :=
-    lp.filterCLM_apply_eq_zero_of_disjoint _ _ (fun k hk hq ↦ hq.not_ge hk) x
+    lp.filterCLM_filterCLM_apply_eq_zero_of_disjoint _ _ (fun k hk hq ↦ hq.not_ge hk) x
   have hPP (x) : P (P x) = P x := lp.filterCLM_idem_apply _ x
   have hQQ (x) : Q (Q x) = Q x := lp.filterCLM_idem_apply _ x
   have hpq₀ : P + Q = 1 := by
@@ -174,7 +173,8 @@ private theorem row_factorization_eq [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < ρ
       (∑' n : ℕ, z⁻¹ ^ (n + 1) • unweight ρ' (negProjCLM ι a) (-((n : ℤ) + 1)))) ᵥ* M z =
       (∑ k ∈ S, c k * z ^ (kmax.val - k.val)) • Pi.single i 1 -
         z ^ (kmax.val + 1) • laurentPosPart (unweight ρ' (posProjCLM ι a)) 0 z := by
-  have hz0 := Complex.ne_zero_of_mem_annulus (inv_nonneg.mpr (zero_lt_one.trans hρ').le) hz
+  have hz0 : z ≠ 0 :=
+    (ne_of_mem_of_not_mem (mem_closedBall_self (inv_nonneg.2 (zero_lt_one.trans hρ').le)) hz.2).symm
   let P := posProjCLM ι; let Q := negProjCLM ι; let RM := weightedVecMulCLM ρ' hρ'.le aM haM
   have hLHS : evalAnnulus ρ' ((P + RM.comp Q) a) z =
       laurentPosPart (unweight ρ' (P a)) 0 z +

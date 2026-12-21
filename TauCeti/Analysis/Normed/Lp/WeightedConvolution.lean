@@ -105,7 +105,7 @@ private theorem norm_weightedVecMul_term_le {ρ' : ℝ} (hρ' : 1 ≤ ρ')
     _ ≤ (Fintype.card ι : ℝ) * (‖x k‖ * (‖A (m - k)‖ * ρ' ^ |m - k|)) := by gcongr
 
 /-- For each output degree, the unweighted convolution series is summable. -/
-theorem summable_weightedVecMul_inner {ρ' : ℝ} (hρ' : 1 ≤ ρ')
+theorem summable_unweight_vecMul {ρ' : ℝ} (hρ' : 1 ≤ ρ')
     {A : ℤ → Matrix ι ι ℂ} (hA : Summable fun r : ℤ ↦ ‖A r‖ * ρ' ^ |r|)
     (x : SeqSpace ι) (m : ℤ) : Summable fun k : ℤ ↦ unweight ρ' x k ᵥ* A (m - k) := by
   have hρ'_pos : 0 < ρ' := zero_lt_one.trans_le hρ'
@@ -146,8 +146,8 @@ private theorem weightedVecMulFun_add {ρ' : ℝ} (hρ' : 1 ≤ ρ')
     (m : ℤ) : weightedVecMulFun ρ' A (x + y) m =
       weightedVecMulFun ρ' A x m + weightedVecMulFun ρ' A y m := by
   simp only [weightedVecMulFun, ← smul_add]; congr 1
-  rw [← (summable_weightedVecMul_inner hρ' hA x m).tsum_add
-    (summable_weightedVecMul_inner hρ' hA y m)]
+  rw [← (summable_unweight_vecMul hρ' hA x m).tsum_add
+    (summable_unweight_vecMul hρ' hA y m)]
   exact tsum_congr fun k ↦ by
     simp only [unweight_add, add_vecMul]
 
@@ -294,8 +294,8 @@ private theorem opNorm_hankel_sub_trunc_le {ρ' : ℝ} (hρ' : 1 ≤ ρ')
         lp.filterCLM_apply]
       split_ifs with hm
       · simp only [weightedVecMulCLM_apply, ← smul_sub]; congr 1
-        rw [← (summable_weightedVecMul_inner hρ' hBpos _ m).tsum_sub
-          (summable_weightedVecMul_inner hρ' hBtr _ m)]
+        rw [← (summable_unweight_vecMul hρ' hBpos _ m).tsum_sub
+          (summable_unweight_vecMul hρ' hBtr _ m)]
         exact tsum_congr fun k ↦ (vecMul_sub _ _ _).symm
       · simp
   rw [norm_sub_rev, hdiff, hankelCLM_def]

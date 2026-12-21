@@ -18,8 +18,8 @@ import Mathlib.Topology.Algebra.InfiniteSum.Constructions
 
 On a reciprocal annulus, `evalAnnulus` evaluates the Laurent series of an unweighted sequence.
 Evaluation intertwines weighted convolution with right multiplication by the matrix Laurent sum.
-Laurent coefficient uniqueness then identifies convolution by inverse matrix functions
-with mutually inverse operators in the corresponding order.
+If two matrix Laurent sums multiply to the identity, coefficient uniqueness shows that
+the corresponding convolution operators compose to the identity in the matching order.
 -/
 
 public noncomputable section
@@ -156,7 +156,8 @@ theorem evalAnnulus_weightedVecMulCLM {ρ' : ℝ} (hρ' : 1 < ρ')
     (x : SeqSpace ι) {z : ℂ}
     (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
     evalAnnulus ρ' (weightedVecMulCLM ρ' hρ'.le A hA x) z = evalAnnulus ρ' x z ᵥ* fA z := by
-  have hz0 := Complex.ne_zero_of_mem_annulus (inv_nonneg.mpr (zero_lt_one.trans hρ').le) hz
+  have hz0 : z ≠ 0 :=
+    (ne_of_mem_of_not_mem (mem_closedBall_self (inv_nonneg.2 (zero_lt_one.trans hρ').le)) hz.2).symm
   ext j
   have hx (i : ι) : Summable fun k : ℤ ↦ ‖z ^ k * unweight ρ' x k i‖ :=
     (Pi.summable.mp (summable_zpow_smul_unweight hρ' x hz) i).norm
@@ -165,7 +166,7 @@ theorem evalAnnulus_weightedVecMulCLM {ρ' : ℝ} (hρ' : 1 < ρ')
       (Matrix.hasSum_iff.mp (hfA.hasSum hz) i j).summable.norm
   have hinner (m : ℤ) : z ^ m * (∑' k : ℤ, unweight ρ' x k ᵥ* A (m - k)) j =
       ∑ i : ι, ∑' k : ℤ, (z ^ k * unweight ρ' x k i) * (z ^ (m - k) * A (m - k) i j) := by
-    rw [Pi.tsum_apply (summable_weightedVecMul_inner hρ'.le hA x m), ← tsum_mul_left,
+    rw [Pi.tsum_apply (summable_unweight_vecMul hρ'.le hA x m), ← tsum_mul_left,
       ← (Summable.tsum_finsetSum fun i _ ↦ (hx i).mul_sub_of_summable_norm (ha i) m)]
     refine tsum_congr fun k ↦ ?_
     rw [vecMul_apply_eq_sum, Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by
