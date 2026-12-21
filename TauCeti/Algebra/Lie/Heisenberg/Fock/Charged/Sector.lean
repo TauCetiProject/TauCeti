@@ -124,7 +124,6 @@ theorem sum_chargeSector_finsuppScalarRight [DecidableEq L] (x : ChargeCarrier R
     ← chargeSector_apply] using hs
 
 /-- Linear maps out of the charged carrier agree if they agree on every sector inclusion. -/
-@[ext]
 theorem chargeCarrier_linearMap_ext {M : Type*} [AddCommMonoid M] [Module R M]
     {f g : ChargeCarrier R H L →ₗ[R] M}
     (h : ∀ mu p, f (chargeSector mu p) = g (chargeSector mu p)) : f = g := by
@@ -171,7 +170,7 @@ theorem chargeProjector_orthogonal {mu nu : L} (hne : mu ≠ nu)
     chargeComponent_chargeSector_of_ne hne, map_zero]
 
 section Shift
-variable [AddCommGroup L]
+variable [AddGroup L]
 
 /-- A charge shift carries an included sector to the sector at the translated charge. -/
 @[simp↓]

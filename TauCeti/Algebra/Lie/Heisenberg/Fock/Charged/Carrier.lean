@@ -17,7 +17,7 @@ coefficients. Translation of the charge index uses `Finsupp.mapDomain.linearEqui
 its tensor lift uses `LinearEquiv.lTensor` and acts as the identity on the oscillator factor.
 
 The shift sends charge `mu` to `mu + lam`, sends each charge vacuum to the corresponding
-shifted vacuum, and commutes with every integer oscillator mode. This is the linear shift
+shifted vacuum, and commutes with every oscillator endomorphism. This is the linear shift
 convention in E. Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054v4,
 Bourbaki exposé 875, §3.3, printed page 875-13, for complex rank-one Fock modules.
 
@@ -26,7 +26,7 @@ carrier models the direct sum of the charge sectors underlying the lattice verte
 charge shifts and charged modes are inputs to its vertex operators.
 
 Generic coefficient shifts are module-valued over a semiring and any additive group.
-The charged tensor lift specializes to a commutative ring and commutative charge group.
+The charged tensor lift specializes to a commutative ring and any additive charge group.
 -/
 
 public section
@@ -42,7 +42,7 @@ abbrev ChargeCarrier (R H L : Type*) [CommRing R] [AddCommGroup H] [Module R H] 
   HeisenbergFockSpace R H ⊗[R] (L →₀ R)
 
 
-variable {R H L : Type*} [CommRing R] [AddCommGroup H] [Module R H] [AddCommGroup L]
+variable {R H L : Type*} [CommRing R] [AddCommGroup H] [Module R H] [AddGroup L]
 
 /-- The charge shift by `lam` on the charged carrier, acting as `Finsupp.translateDomain lam`
 on the charge factor and as the identity on the oscillator factor. -/
@@ -93,15 +93,14 @@ theorem carrierShift_symm (lam : L) :
   unfold carrierShift
   rw [LinearEquiv.symm_lTensor, Finsupp.translateDomain_symm]
 
-/-- Every integer oscillator mode commutes with charge shifts, including the zero operator. -/
-theorem carrierShift_rTensor_modeOperator (B : LinearMap.BilinForm R H) (lam : L)
-    (n : ℤ) (h : H) (x : ChargeCarrier R H L) :
-    carrierShift lam ((modeOperator B n h).rTensor (L →₀ R) x) =
-      (modeOperator B n h).rTensor (L →₀ R) (carrierShift lam x) :=
-by
+/-- Every oscillator endomorphism commutes with charge shifts. -/
+theorem carrierShift_rTensor (lam : L) (A : Module.End R (HeisenbergFockSpace R H))
+    (x : ChargeCarrier R H L) :
+    carrierShift lam (A.rTensor (L →₀ R) x) =
+      A.rTensor (L →₀ R) (carrierShift lam x) := by
   have hc : (carrierShift (R := R) (H := H) lam).toLinearMap.comp
-      ((modeOperator B n h).rTensor (L →₀ R)) =
-      ((modeOperator B n h).rTensor (L →₀ R)).comp (carrierShift lam).toLinearMap := by
+      (A.rTensor (L →₀ R)) =
+      (A.rTensor (L →₀ R)).comp (carrierShift lam).toLinearMap := by
     rw [carrierShift, LinearEquiv.coe_lTensor, LinearMap.lTensor_comp_rTensor,
       LinearMap.rTensor_comp_lTensor]
   exact DFunLike.congr_fun hc x
