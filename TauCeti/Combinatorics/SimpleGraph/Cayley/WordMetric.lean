@@ -13,13 +13,14 @@ public import TauCeti.Geometry.Group.WordMetric.Basic
 # Word length and Cayley graph distance
 
 The vertex metric of a Cayley graph is the word metric (Drutu and Kapovich,
-*Geometric Group Theory*, §7.9). The statement and name of
-`Group.Generators.dist_cayleySimpleGraph` follow Dmitry Kaysin’s Mathlib PR #44853,
-`Geometry/Group/CayleySimpleGraph.lean`. We work directly with `SimpleGraph.mulCayley`
-and use `TauCeti.exists_list_prod_of_walk_mulCayley` to read a shortest walk.
+*Geometric Group Theory*, §7.9). For any generating family `P`, use
+`Group.Generators.dist_cayleySimpleGraph` to rewrite the distance from `g` to `h` in
+`SimpleGraph.mulCayley (Set.range P.val)` as `P.wordLength (g⁻¹ * h)`. This transfers
+word-length bounds to Cayley graph distances.
 
-Statement reference only (commit `7f21d45c2cc1d1c41f4c8629af92fc64db16cf18`).
-The proof here is independent.
+The statement and name follow Dmitry Kaysin’s Mathlib PR #44853,
+`Geometry/Group/CayleySimpleGraph.lean` at commit
+`7f21d45c2cc1d1c41f4c8629af92fc64db16cf18` (statement reference only).
 -/
 
 public section
@@ -57,6 +58,7 @@ family, including infinite families. -/
 @[to_additive /-- Additive Cayley graph distance is the word length of `-g + h`. -/]
 theorem dist_cayleySimpleGraph (g h : G) :
     (mulCayley (Set.range P.val)).dist g h = P.wordLength (g⁻¹ * h) := by
+  -- The independent proof compares a shortest word with the letters of a shortest walk.
   apply le_antisymm
   · obtain ⟨l, hl, he⟩ := P.exists_isGeodesic (g⁻¹ * h)
     simpa only [← hl.eq, he, mul_inv_cancel_left] using P.dist_mul_wordProd_le g l
