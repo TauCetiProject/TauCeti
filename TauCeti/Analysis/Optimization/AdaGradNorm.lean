@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Optimization.LipschitzSmooth
+import TauCeti.Analysis.Optimization.GradientDescent.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
@@ -25,8 +26,8 @@ the smoothness constant of `f`.
 
 For a `K`-smooth `f` bounded below by `m` and every `η > 0` and every initial accumulator
 `b 0`, the accumulator stays bounded. While `b k < η * K` there is nothing to prove. Once
-`η * K ≤ b k₀`, every later step is at most `1 / K`, and sufficient decrease makes the potential
-`f (x k) + η / 2 * b k` nonincreasing from `k₀` on, because
+`η * K ≤ b k₀`, every later step `s` satisfies `s * K ≤ 1`, and sufficient decrease makes the
+potential `f (x k) + η / 2 * b k` nonincreasing from `k₀` on, because
 `‖g k‖ ^ 2 / b (k + 1) ≥ b (k + 1) - b k`. Hence `b k ≤ b k₀ + 2 * (f (x k₀) - m) / η` for all
 `k`. A bounded accumulator bounds the sum of the squared gradient norms, so these are summable
 and the gradients tend to `0`, whatever `η` and `b 0` are: unlike gradient descent with a fixed
@@ -39,7 +40,7 @@ step, the method needs no tuning to converge.
 * `TauCeti.adaGradNorm_apply_succ_add_le`: once `η * K ≤ b k`, the step from `x k` decreases the
   potential `f (x k) + η / 2 * b k`.
 * `TauCeti.adaGradNorm_le_add`: if `η * K ≤ b k₀`, then
-  `b k ≤ b k₀ + 2 * (f (x k₀) - m) / η` for every `k`.
+  `b (k₀ + n) ≤ b k₀ + 2 * (f (x k₀) - m) / η` for every `n`.
 * `TauCeti.adaGradNorm_bddAbove`, `TauCeti.adaGradNorm_tendsto`: the accumulator is bounded and
   converges.
 * `TauCeti.adaGradNorm_summable`, `TauCeti.tendsto_gradient_adaGradNorm`: the squared gradient
@@ -60,39 +61,38 @@ namespace TauCeti
 
 section Accumulator
 
-variable {F : Type*} [Norm F] {g : ℕ → F} {b : ℕ → ℝ}
+variable {F : Type*} [Norm F] {g : ℕ → F} {b : ℕ → ℝ} {k : ℕ}
+
+/-- One step of the accumulator `b (k + 1) = √(b k ^ 2 + ‖g k‖ ^ 2)` of AdaGrad-Norm does not
+decrease it, whatever the sign of `b k`. -/
+theorem adaGradNorm_le_succ (hb : b (k + 1) = √(b k ^ 2 + ‖g k‖ ^ 2)) : b k ≤ b (k + 1) :=
+  hb ▸ Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _))
 
 /-- The accumulator `b (k + 1) = √(b k ^ 2 + ‖g k‖ ^ 2)` of AdaGrad-Norm is nondecreasing, whatever
 the sign of `b 0`. -/
-theorem adaGradNorm_monotone (hb : ∀ k, b (k + 1) = √(b k ^ 2 + ‖g k‖ ^ 2)) : Monotone b := by
-  refine monotone_nat_of_le_succ fun k ↦ ?_
-  rw [hb]
-  calc b k ≤ |b k| := le_abs_self _
-    _ = √(b k ^ 2) := (Real.sqrt_sq_eq_abs _).symm
-    _ ≤ √(b k ^ 2 + ‖g k‖ ^ 2) := Real.sqrt_le_sqrt (le_add_of_nonneg_right (sq_nonneg _))
+theorem adaGradNorm_monotone (hb : ∀ k, b (k + 1) = √(b k ^ 2 + ‖g k‖ ^ 2)) : Monotone b :=
+  monotone_nat_of_le_succ fun k ↦ adaGradNorm_le_succ (hb k)
 
-/-- After the first step, the accumulator of AdaGrad-Norm is nonnegative. -/
-theorem adaGradNorm_succ_nonneg (hb : ∀ k, b (k + 1) = √(b k ^ 2 + ‖g k‖ ^ 2)) (k : ℕ) :
-    0 ≤ b (k + 1) := by
-  rw [hb]
-  exact Real.sqrt_nonneg _
+/-- After a step, the accumulator of AdaGrad-Norm is nonnegative. -/
+theorem adaGradNorm_succ_nonneg (hb : b (k + 1) = √(b k ^ 2 + ‖g k‖ ^ 2)) : 0 ≤ b (k + 1) :=
+  hb ▸ Real.sqrt_nonneg _
 
 /-- The square of the accumulator of AdaGrad-Norm is the initial square plus the squared norms
-seen so far: `b k ^ 2 = b 0 ^ 2 + ∑_{i < k} ‖g i‖ ^ 2`. -/
-theorem adaGradNorm_sq_eq_add_sum (hb : ∀ k, b (k + 1) = √(b k ^ 2 + ‖g k‖ ^ 2)) (k : ℕ) :
+seen so far: `b k ^ 2 = b 0 ^ 2 + ∑_{i < k} ‖g i‖ ^ 2`. Only the first `k` updates are used. -/
+theorem adaGradNorm_sq_eq_add_sum (hb : ∀ i < k, b (i + 1) = √(b i ^ 2 + ‖g i‖ ^ 2)) :
     b k ^ 2 = b 0 ^ 2 + ∑ i ∈ range k, ‖g i‖ ^ 2 := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [hb, Real.sq_sqrt (by positivity), sum_range_succ, ih, add_assoc]
+  rw [eq_sum_range_sub (fun i ↦ b i ^ 2) k]
+  congr 1
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [hb i (mem_range.1 hi), Real.sq_sqrt (by positivity), add_sub_cancel_left]
 
 /-- The increment of the accumulator of AdaGrad-Norm is controlled by the new squared norm:
 `b (k + 1) * (b (k + 1) - b k) ≤ ‖g k‖ ^ 2` when `0 ≤ b k`. -/
-private theorem adaGradNorm_mul_sub_le (hb : ∀ k, b (k + 1) = √(b k ^ 2 + ‖g k‖ ^ 2)) {k : ℕ}
+private theorem adaGradNorm_mul_sub_le (hb : b (k + 1) = √(b k ^ 2 + ‖g k‖ ^ 2))
     (hk : 0 ≤ b k) : b (k + 1) * (b (k + 1) - b k) ≤ ‖g k‖ ^ 2 := by
   have hsq : b (k + 1) ^ 2 = b k ^ 2 + ‖g k‖ ^ 2 := by
     rw [hb, Real.sq_sqrt (by positivity)]
-  have hmono : b k ≤ b (k + 1) := adaGradNorm_monotone hb k.le_succ
+  have hmono : b k ≤ b (k + 1) := adaGradNorm_le_succ hb
   -- The defect `‖g k‖ ^ 2 - b (k + 1) * (b (k + 1) - b k)` is `b k * (b (k + 1) - b k)`.
   nlinarith [mul_nonneg hk (sub_nonneg.2 hmono)]
 
@@ -102,68 +102,66 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
   {K : ℝ≥0} {f : E → ℝ} {η m : ℝ} {x : ℕ → E} {b : ℕ → ℝ}
 
 /-- **The potential of AdaGrad-Norm decreases once the accumulator is large.** Let `f` be
-`K`-smooth, `0 ≤ η`, and let `x` and `b` follow AdaGrad-Norm. If `η * K ≤ b k`, then
+`K`-smooth, `0 ≤ η`, and let `x (k + 1)` and `b (k + 1)` be obtained from `x k` and `b k` by one
+step of AdaGrad-Norm. If `η * K ≤ b k`, then
 `f (x (k + 1)) + η / 2 * b (k + 1) ≤ f (x k) + η / 2 * b k`. -/
-theorem adaGradNorm_apply_succ_add_le (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η)
-    (hb : ∀ k, b (k + 1) = √(b k ^ 2 + ‖∇ f (x k)‖ ^ 2))
-    (hx : ∀ k, x (k + 1) = x k - (η / b (k + 1)) • ∇ f (x k)) {k : ℕ} (hk : η * K ≤ b k) :
+theorem adaGradNorm_apply_succ_add_le (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η) {k : ℕ}
+    (hb : b (k + 1) = √(b k ^ 2 + ‖∇ f (x k)‖ ^ 2))
+    (hx : x (k + 1) = x k - (η / b (k + 1)) • ∇ f (x k)) (hk : η * K ≤ b k) :
     f (x (k + 1)) + η / 2 * b (k + 1) ≤ f (x k) + η / 2 * b k := by
   have hbk : 0 ≤ b k := (mul_nonneg hη K.coe_nonneg).trans hk
-  have hmono : b k ≤ b (k + 1) := adaGradNorm_monotone hb k.le_succ
-  have hdec := hf.apply_sub_smul_gradient_le (x k) (η / b (k + 1))
-  rw [← hx] at hdec
-  rcases (adaGradNorm_succ_nonneg hb k).eq_or_lt with h0 | hpos
-  · -- The accumulator is still `0`, so the step size is `0` and nothing moves.
-    have hbk0 : b k = 0 := le_antisymm (h0 ▸ hmono) hbk
-    rw [← h0, div_zero, zero_mul, zero_mul, sub_zero] at hdec
-    rw [← h0, hbk0]
-    linarith
-  · set s := η / b (k + 1) with hs_def
-    have hs : 0 ≤ s := div_nonneg hη hpos.le
-    -- The step `s` is at most `1 / K`, so sufficient decrease removes `s / 2 * ‖∇ f (x k)‖ ^ 2`.
-    have hsK : s * K ≤ 1 := by
-      rw [hs_def, div_mul_eq_mul_div]
-      exact div_le_one_of_le₀ (hk.trans hmono) hpos.le
-    have hhalf : s / 2 * ‖∇ f (x k)‖ ^ 2 ≤ s * (1 - K * s / 2) * ‖∇ f (x k)‖ ^ 2 := by
-      refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-      nlinarith
-    -- The removed amount is at least `η / 2 * (b (k + 1) - b k)`.
-    have hgain : η * (b (k + 1) - b k) ≤ s * ‖∇ f (x k)‖ ^ 2 := by
-      calc η * (b (k + 1) - b k) = s * (b (k + 1) * (b (k + 1) - b k)) := by
+  have hmono : b k ≤ b (k + 1) := adaGradNorm_le_succ (g := fun i ↦ ∇ f (x i)) hb
+  set s := η / b (k + 1) with hs_def
+  have hs : 0 ≤ s := div_nonneg hη (hbk.trans hmono)
+  -- The step `s` satisfies `s * K ≤ 1`, so sufficient decrease removes `s / 2 * ‖∇ f (x k)‖ ^ 2`.
+  have hsK : s * K ≤ 1 := by
+    rw [hs_def, div_mul_eq_mul_div]
+    exact div_le_one_of_le₀ (hk.trans hmono) (hbk.trans hmono)
+  have hdec := hf.apply_gradientStep_le hs hsK (x k)
+  rw [gradientStep_def, ← hx] at hdec
+  -- The removed amount is at least `η / 2 * (b (k + 1) - b k)`.
+  have hgain : η * (b (k + 1) - b k) ≤ s * ‖∇ f (x k)‖ ^ 2 := by
+    rcases (hbk.trans hmono).eq_or_lt with h0 | hpos
+    · -- The accumulator is still `0`, so it does not grow.
+      rw [← h0, le_antisymm (h0 ▸ hmono) hbk, sub_zero, mul_zero]
+      exact mul_nonneg hs (sq_nonneg _)
+    · calc η * (b (k + 1) - b k) = s * (b (k + 1) * (b (k + 1) - b k)) := by
             rw [hs_def]
             field_simp
         _ ≤ s * ‖∇ f (x k)‖ ^ 2 :=
-            mul_le_mul_of_nonneg_left (adaGradNorm_mul_sub_le hb hbk) hs
-    linarith
+            mul_le_mul_of_nonneg_left (adaGradNorm_mul_sub_le (g := fun i ↦ ∇ f (x i)) hb hbk) hs
+  linarith
 
-/-- Telescoped decrease of the potential of AdaGrad-Norm: if `η * K ≤ b k₀`, then
-`f (x (k₀ + n)) + η / 2 * b (k₀ + n) ≤ f (x k₀) + η / 2 * b k₀` for every `n`. -/
-theorem adaGradNorm_apply_add_le (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η)
-    (hb : ∀ k, b (k + 1) = √(b k ^ 2 + ‖∇ f (x k)‖ ^ 2))
-    (hx : ∀ k, x (k + 1) = x k - (η / b (k + 1)) • ∇ f (x k)) {k₀ : ℕ} (hk₀ : η * K ≤ b k₀)
-    (n : ℕ) : f (x (k₀ + n)) + η / 2 * b (k₀ + n) ≤ f (x k₀) + η / 2 * b k₀ := by
+/-- Telescoped decrease of the potential of AdaGrad-Norm: if `η * K ≤ b k₀` and the `n` steps
+after `k₀` follow AdaGrad-Norm, then
+`f (x (k₀ + n)) + η / 2 * b (k₀ + n) ≤ f (x k₀) + η / 2 * b k₀`. -/
+theorem adaGradNorm_apply_add_le (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η) {k₀ n : ℕ}
+    (hb : ∀ i < n, b (k₀ + i + 1) = √(b (k₀ + i) ^ 2 + ‖∇ f (x (k₀ + i))‖ ^ 2))
+    (hx : ∀ i < n, x (k₀ + i + 1) = x (k₀ + i) - (η / b (k₀ + i + 1)) • ∇ f (x (k₀ + i)))
+    (hk₀ : η * K ≤ b k₀) : f (x (k₀ + n)) + η / 2 * b (k₀ + n) ≤ f (x k₀) + η / 2 * b k₀ := by
+  -- Along the way, the accumulator stays above `η * K`.
+  suffices h : η * K ≤ b (k₀ + n) ∧
+      f (x (k₀ + n)) + η / 2 * b (k₀ + n) ≤ f (x k₀) + η / 2 * b k₀ from h.2
   induction n with
-  | zero => simp
+  | zero => exact ⟨hk₀, le_rfl⟩
   | succ n ih =>
-    have hk : η * K ≤ b (k₀ + n) := hk₀.trans (adaGradNorm_monotone hb (Nat.le_add_right _ _))
+    obtain ⟨hk, hpot⟩ := ih (fun i hi ↦ hb i (by omega)) (fun i hi ↦ hx i (by omega))
+    have hbn := hb n n.lt_succ_self
     rw [← add_assoc]
-    exact (adaGradNorm_apply_succ_add_le hf hη hb hx hk).trans ih
+    exact ⟨hk.trans (adaGradNorm_le_succ (g := fun i ↦ ∇ f (x i)) hbn),
+      (adaGradNorm_apply_succ_add_le hf hη hbn (hx n n.lt_succ_self) hk).trans hpot⟩
 
 /-- **The accumulator of AdaGrad-Norm is bounded.** Let `f` be `K`-smooth and bounded below by `m`,
-let `0 < η`, and let `x` and `b` follow AdaGrad-Norm. If `η * K ≤ b k₀`, then
-`b k ≤ b k₀ + 2 * (f (x k₀) - m) / η` for every `k`, before and after `k₀`. No first index is
-needed: any `k₀` with `η * K ≤ b k₀` gives a bound. -/
+let `0 < η`, and let the `n` steps after `k₀` follow AdaGrad-Norm. If `η * K ≤ b k₀`, then
+`b (k₀ + n) ≤ b k₀ + 2 * (f (x k₀) - m) / η`. No first index is needed: any `k₀` with
+`η * K ≤ b k₀` gives a bound, and by monotonicity it also bounds `b k` for `k ≤ k₀`. -/
 theorem adaGradNorm_le_add (hf : LipschitzSmoothWith ℝ K f) (hm : ∀ y, m ≤ f y) (hη : 0 < η)
-    (hb : ∀ k, b (k + 1) = √(b k ^ 2 + ‖∇ f (x k)‖ ^ 2))
-    (hx : ∀ k, x (k + 1) = x k - (η / b (k + 1)) • ∇ f (x k)) {k₀ : ℕ} (hk₀ : η * K ≤ b k₀)
-    (k : ℕ) : b k ≤ b k₀ + 2 * (f (x k₀) - m) / η := by
-  have hgap : 0 ≤ 2 * (f (x k₀) - m) / η := div_nonneg (by linarith [hm (x k₀)]) hη.le
-  rcases le_total k k₀ with h | h
-  · linarith [adaGradNorm_monotone hb h]
-  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le h
-    have hpot := adaGradNorm_apply_add_le hf hη.le hb hx hk₀ n
-    rw [← sub_le_iff_le_add', le_div_iff₀ hη]
-    linarith [hm (x (k₀ + n))]
+    {k₀ n : ℕ} (hb : ∀ i < n, b (k₀ + i + 1) = √(b (k₀ + i) ^ 2 + ‖∇ f (x (k₀ + i))‖ ^ 2))
+    (hx : ∀ i < n, x (k₀ + i + 1) = x (k₀ + i) - (η / b (k₀ + i + 1)) • ∇ f (x (k₀ + i)))
+    (hk₀ : η * K ≤ b k₀) : b (k₀ + n) ≤ b k₀ + 2 * (f (x k₀) - m) / η := by
+  have hpot := adaGradNorm_apply_add_le hf hη.le hb hx hk₀
+  rw [← sub_le_iff_le_add', le_div_iff₀ hη]
+  linarith [hm (x (k₀ + n))]
 
 /-- For a `K`-smooth function bounded below and `0 < η`, the accumulator of AdaGrad-Norm is
 bounded above, for every initial accumulator `b 0`. -/
@@ -172,7 +170,12 @@ theorem adaGradNorm_bddAbove (hf : LipschitzSmoothWith ℝ K f) (hm : ∀ y, m �
     (hx : ∀ k, x (k + 1) = x k - (η / b (k + 1)) • ∇ f (x k)) : BddAbove (Set.range b) := by
   by_cases h : ∃ k₀, η * K ≤ b k₀
   · obtain ⟨k₀, hk₀⟩ := h
-    exact ⟨_, Set.forall_mem_range.2 (adaGradNorm_le_add hf hm hη hb hx hk₀)⟩
+    refine ⟨b k₀ + 2 * (f (x k₀) - m) / η, Set.forall_mem_range.2 fun k ↦ ?_⟩
+    rcases le_total k k₀ with h | h
+    · have hgap : 0 ≤ 2 * (f (x k₀) - m) / η := div_nonneg (by linarith [hm (x k₀)]) hη.le
+      linarith [adaGradNorm_monotone hb h]
+    · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le h
+      exact adaGradNorm_le_add hf hm hη (fun i _ ↦ hb (k₀ + i)) (fun i _ ↦ hx (k₀ + i)) hk₀
   · push Not at h
     exact ⟨η * K, Set.forall_mem_range.2 fun k ↦ (h k).le⟩
 
@@ -193,10 +196,10 @@ theorem adaGradNorm_summable (hf : LipschitzSmoothWith ℝ K f) (hm : ∀ y, m �
     Summable fun k ↦ ‖∇ f (x k)‖ ^ 2 := by
   obtain ⟨B, hB⟩ := adaGradNorm_bddAbove hf hm hη hb hx
   refine summable_of_sum_range_le (c := B ^ 2) (fun _ ↦ sq_nonneg _) fun k ↦ ?_
-  have hsq := adaGradNorm_sq_eq_add_sum hb (k + 1)
+  have hsq := adaGradNorm_sq_eq_add_sum (k := k + 1) fun i _ ↦ hb i
   rw [sum_range_succ] at hsq
   have hle : b (k + 1) ^ 2 ≤ B ^ 2 :=
-    pow_le_pow_left₀ (adaGradNorm_succ_nonneg hb k) (hB ⟨k + 1, rfl⟩) 2
+    pow_le_pow_left₀ (adaGradNorm_succ_nonneg (g := fun i ↦ ∇ f (x i)) (hb k)) (hB ⟨k + 1, rfl⟩) 2
   nlinarith [sq_nonneg (b 0), sq_nonneg ‖∇ f (x k)‖]
 
 /-- For a `K`-smooth function bounded below, every `0 < η` and every initial accumulator `b 0`,
