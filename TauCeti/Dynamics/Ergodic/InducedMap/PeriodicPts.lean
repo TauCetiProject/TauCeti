@@ -14,7 +14,7 @@ Let `T : X → X` and `A : Set X`. Every periodic point of `T` in `A` returns to
 a periodic point of the first-return map `TauCeti.inducedMap T A`
 (`TauCeti.mem_periodicPts_inducedMap`): the orbit of `T` comes back to the point, and its visits to
 `A` are iterates of the induced map. So the induced map is a bijection of the periodic points of
-`T` in `A` (`TauCeti.bijOn_inducedMap`).
+`T` in `A` (`TauCeti.bijOn_inducedMap_inter_periodicPts`).
 
 For a permutation `σ` all of whose cycles are finite, this makes the first return of `σ` to `A` a
 permutation of `A` with finite cycles. This is how a set of darts, closed under the edge
@@ -57,12 +57,13 @@ theorem mem_periodicPts_inducedMap (hx : x ∈ periodicPts T) (hxA : x ∈ A) :
     rw [IsPeriodicPt, IsFixedPt, iterate_succ_apply, hk, hret]
 
 /-- On the periodic points of `T` in `A`, the induced map is injective. -/
-theorem injOn_inducedMap : InjOn (inducedMap T A) (A ∩ periodicPts T) := fun _ hx _ hy ↦
-  (bijOn_periodicPts (f := inducedMap T A)).injOn (mem_periodicPts_inducedMap hx.2 hx.1)
-    (mem_periodicPts_inducedMap hy.2 hy.1)
+theorem injOn_inducedMap_inter_periodicPts : InjOn (inducedMap T A) (A ∩ periodicPts T) :=
+  fun _ hx _ hy ↦ (bijOn_periodicPts (f := inducedMap T A)).injOn
+    (mem_periodicPts_inducedMap hx.2 hx.1) (mem_periodicPts_inducedMap hy.2 hy.1)
 
 /-- Every periodic point of `T` in `A` is the first return of a periodic point of `T` in `A`. -/
-theorem surjOn_inducedMap : SurjOn (inducedMap T A) (A ∩ periodicPts T) (A ∩ periodicPts T) := by
+theorem surjOn_inducedMap_inter_periodicPts :
+    SurjOn (inducedMap T A) (A ∩ periodicPts T) (A ∩ periodicPts T) := by
   intro y hy
   obtain ⟨n, hn, hper⟩ := mem_periodicPts.1 (mem_periodicPts_inducedMap hy.2 hy.1)
   refine ⟨(inducedMap T A)^[n - 1] y, mapsTo_inducedMap_inter_periodicPts.iterate _ hy, ?_⟩
@@ -70,7 +71,9 @@ theorem surjOn_inducedMap : SurjOn (inducedMap T A) (A ∩ periodicPts T) (A ∩
   exact hper.eq
 
 /-- **The first return to `A` is a bijection of the periodic points of `T` in `A`.** -/
-theorem bijOn_inducedMap : BijOn (inducedMap T A) (A ∩ periodicPts T) (A ∩ periodicPts T) :=
-  ⟨mapsTo_inducedMap_inter_periodicPts, injOn_inducedMap, surjOn_inducedMap⟩
+theorem bijOn_inducedMap_inter_periodicPts :
+    BijOn (inducedMap T A) (A ∩ periodicPts T) (A ∩ periodicPts T) :=
+  ⟨mapsTo_inducedMap_inter_periodicPts, injOn_inducedMap_inter_periodicPts,
+    surjOn_inducedMap_inter_periodicPts⟩
 
 end TauCeti

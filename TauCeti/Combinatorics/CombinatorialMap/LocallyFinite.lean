@@ -33,7 +33,9 @@ the rotation of `N` to the first return. In a locally finite map, the first retu
 is a permutation of `S` with finite cycles, so `S` carries a locally finite map
 `TauCeti.LocallyFiniteMap.submap`, which the inclusion presents
 (`TauCeti.LocallyFiniteMap.isSubmapOn_submap`). Two presentations of submaps on the same set
-differ by an isomorphism over `S` (`TauCeti.CombinatorialMap.IsSubmapOn.exists_equiv`).
+differ by an isomorphism over `S` (`TauCeti.CombinatorialMap.IsSubmapOn.exists_equiv`), and a
+presentation transported along an isomorphism of maps is again one
+(`TauCeti.CombinatorialMap.IsSubmapOn.comp_equiv`).
 
 ## Main definitions
 
@@ -139,6 +141,15 @@ theorem exists_equiv {N' : CombinatorialMap E'} {e' : E' → D} (h : M.IsSubmapO
   · rw [hg, h.apply_σ, h'.apply_σ, hg]
   · rw [hg, h.apply_α, h'.apply_α, hg]
 
+/-- A presentation of a submap transported along an isomorphism of maps is again a presentation of
+the submap. Together with `TauCeti.CombinatorialMap.IsSubmapOn.exists_equiv`, the presentations of
+the submap on `S` are exactly the isomorphic copies of one of them. -/
+theorem comp_equiv {N' : CombinatorialMap E'} (h : M.IsSubmapOn S N e) (g : E' ≃ E)
+    (hσ : ∀ x, g (N'.σ x) = N.σ (g x)) (hα : ∀ x, g (N'.α x) = N.α (g x)) :
+    M.IsSubmapOn S N' (e ∘ g) :=
+  ⟨h.injective.comp g.injective, by rw [range_comp, g.range_eq_univ, image_univ, h.range_eq],
+    fun x ↦ ⟨by simp [hα, h.apply_α], by simp [hσ, h.apply_σ]⟩⟩
+
 end IsSubmapOn
 
 end CombinatorialMap
@@ -179,7 +190,7 @@ variable (S : Set D) (hS : MapsTo M.α S S)
 /-- The first return of the rotation of a locally finite map to a set of darts is a bijection of
 the set. -/
 theorem bijOn_inducedMap_σ : BijOn (inducedMap M.σ S) S S := by
-  have h := bijOn_inducedMap (T := M.σ) (A := S)
+  have h := bijOn_inducedMap_inter_periodicPts (T := M.σ) (A := S)
   rwa [inter_eq_left.2 fun d _ ↦ M.σ_periodic d] at h
 
 /-- The submap of a locally finite map on a set `S` of darts closed under the edge involution: the
