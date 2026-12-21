@@ -55,6 +55,8 @@ of the weighted `W^{1,p}` norm of `u` by the weighted `Lᵖ` norm of `u' - A u -
 * `TauCeti.eLpNorm_deriv_smul_le`: the product rule in weighted `Lᵖ` norms.
 * `TauCeti.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`: the weighted
   `W^{1,p}` estimate.
+* `TauCeti.exists_forall_eLpNorm_add_eLpNorm_deriv_le_of_dichotomy`: the unweighted `W^{1,p}`
+  estimate for `d/ds + B(s)` where `B(s)` is close to `-A`.
 
 ## References
 
@@ -260,5 +262,53 @@ theorem eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy
           ENNReal.ofReal_add zero_le_one (mul_nonneg hc (add_nonneg zero_le_one hL)),
           ENNReal.ofReal_mul hc, ENNReal.ofReal_add zero_le_one hL, ENNReal.ofReal_one]
         ring
+
+/-- **The `W^{1,p}` estimate for `d/ds + B(s)` with `B(s)` close to `-A`.** Under an exponential
+dichotomy for `exp (t A)` with constant `K`, rate `α > 0` and a projection commuting with `A`, and
+for a continuous family `B` of operators, there are constants `M ≥ 0` and `δ > 0` such that every
+compactly supported `C¹` path `ξ` with `‖B t + A‖ ≤ δ` on its support satisfies
+
+`‖ξ‖_{Lᵖ} + ‖ξ'‖_{Lᵖ} ≤ M ‖ξ' + B ξ‖_{Lᵖ}`.
+
+This is the estimate near a hyperbolic end of the operator `ξ ↦ ξ' + B ξ`, where `B(t) → -A`. It is
+the case of the constant weight `1` and the perturbation `r = -(B + A) ξ` of
+`TauCeti.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`. -/
+theorem exists_forall_eLpNorm_add_eLpNorm_deriv_le_of_dichotomy
+    (hs : ∀ t : ℝ, 0 ≤ t → ∀ w : X, ‖exp (t • A) (P w)‖ ≤ K * Real.exp (-α * t) * ‖w‖)
+    (hu : ∀ t : ℝ, t ≤ 0 → ∀ w : X, ‖exp (t • A) (w - P w)‖ ≤ K * Real.exp (α * t) * ‖w‖)
+    (hα : 0 < α) (hAP : Commute A P) {B : ℝ → X →L[ℝ] X} (hB : Continuous B) (hp : 1 ≤ p) :
+    ∃ M δ : ℝ, 0 ≤ M ∧ 0 < δ ∧ ∀ ξ : ℝ → X, ContDiff ℝ 1 ξ → HasCompactSupport ξ →
+      (∀ t ∈ tsupport ξ, ‖B t + A‖ ≤ δ) →
+      eLpNorm ξ p volume + eLpNorm (deriv ξ) p volume ≤
+        ENNReal.ofReal M * eLpNorm (fun t ↦ deriv ξ t + B t (ξ t)) p volume := by
+  have hα' : (0 : ℝ) < α := NNReal.coe_pos.2 hα
+  set κ : ℝ := 2 * (K * (1 : ℝ≥0)) / (α - α / 2) with hκ_def
+  have hκ : 0 ≤ κ := div_nonneg (by positivity) (by linarith)
+  set δ : ℝ := (2 * (κ + 1))⁻¹
+  have hδ0 : 0 < δ := by positivity
+  have hδ : κ * δ ≤ 2⁻¹ := by
+    rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]
+    nlinarith
+  have hδe : (δ.toNNReal : ℝ) = δ := Real.coe_toNNReal _ hδ0.le
+  refine ⟨1 + 2 * κ * (1 + (0 : ℝ≥0) + ‖A‖ + δ.toNNReal), δ, by positivity, hδ0,
+    fun ξ hξ hξc hBA ↦ ?_⟩
+  -- the perturbation `r = -(B + A) ξ` is at most `δ ‖ξ‖`, since `ξ` vanishes off its support
+  have hr : ∀ t, ‖-((B t + A) (ξ t))‖ ≤ δ.toNNReal * ‖ξ t‖ := fun t ↦ by
+    by_cases ht : t ∈ tsupport ξ
+    · rw [norm_neg, hδe]
+      exact ((B t + A).le_opNorm _).trans (by gcongr; exact hBA t ht)
+    · simp [image_eq_zero_of_notMem_tsupport ht]
+  have key := eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy (C := 1) (K' := 0)
+    (ρ := fun _ ↦ 1) (u := ξ) (r := fun t ↦ -((B t + A) (ξ t))) (δ := δ.toNNReal) hs hu hAP
+    (half_lt_self hα') (differentiable_const _) (fun _ ↦ zero_le_one)
+    (fun t s ↦ by simpa using Real.one_le_exp (by positivity : 0 ≤ α / 2 * |t - s|))
+    (fun t ↦ by simp) hξ hξc
+    ((hB.add continuous_const).clm_apply hξ.continuous).neg.aestronglyMeasurable hr
+    (by rwa [hδe, ← hκ_def]) hp
+  simp only [one_smul] at key
+  convert key using 3
+  ext t
+  rw [sub_neg_eq_add, IsAddApply.add_apply]
+  abel
 
 end TauCeti
