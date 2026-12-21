@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.CircleResolution
 public import TauCeti.Algebra.Homology.DG.Algebra.KoszulTwist
 public import TauCeti.Algebra.Homology.DG.Twisted.Complex
 public import TauCeti.Algebra.Homology.DG.Twisted.Augmentation
+import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Units
 
 /-!

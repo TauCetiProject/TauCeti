@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Circle.Basic
 public import TauCeti.Algebra.Homology.DG.Twisted.TwoGenerators
+import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import TauCeti.Algebra.MonoidAlgebra.Units

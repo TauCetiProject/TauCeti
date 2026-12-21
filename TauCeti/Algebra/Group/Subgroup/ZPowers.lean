@@ -69,6 +69,7 @@ for `u` of infinite order, is one of `±u^{±1}`.
 
 * `Subgroup.ne_one_of_mem_zpowers`, with its additive form `AddSubgroup.ne_zero_of_mem_zmultiples`:
   a subgroup `⟨c⟩` containing a nontrivial element has `c ≠ 1`
+* `Subgroup.commute_of_zpowers_eq_top`: a generator of a cyclic group commutes with every element
 * `Subgroup.zpowers_inf_top_prod_bot_eq_bot_iff`: `⟨(σ, τ)⟩ ⊓ (G × 1) = 1` iff
   `orderOf σ ∣ orderOf τ`
 * `Subgroup.zpowers_pow_inf`, with its additive form `AddSubgroup.zmultiples_nsmul_inf`:
@@ -396,6 +397,11 @@ theorem exists_div_zpow_mem_of_relIndex_eq {G : Type*} [CommGroup G] {H K : Subg
   refine ⟨k, ?_⟩
   rw [← QuotientGroup.mk_zpow, QuotientGroup.eq, mem_subgroupOf] at hk
   simpa [div_eq_mul_inv, mul_comm] using hk
+
+/-- A generator of a cyclic group commutes with every element. -/
+theorem commute_of_zpowers_eq_top {G : Type*} [Group G] {g : G} (hg : zpowers g = ⊤) (h : G) :
+    Commute g h :=
+  (mem_centralizer_singleton_iff.1 (zpowers_le_centralizer_singleton g (hg ▸ mem_top h))).symm
 
 end Subgroup
 
