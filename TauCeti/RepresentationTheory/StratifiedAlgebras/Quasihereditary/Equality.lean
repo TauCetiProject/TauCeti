@@ -53,7 +53,7 @@ theorem globalDimension_eq_iff_exists_chains [HasExt.{t} (ModuleCat.{v} R)]
 /-- Attaining the cardinal bound forces a total order. In that case the
 top degree is detected by a self-extension of the simple at the greatest
 label. The converse needs only the indicated nonzero self-extension. -/
-theorem globalDimension_eq_natCard_iff [HasExt.{t} (ModuleCat.{v} R)]
+theorem globalDimension_eq_two_mul_natCard_sub_two_iff [HasExt.{t} (ModuleCat.{v} R)]
     (h : IsQuasihereditary D) :
     globalDimension.{v} R = ((2 * Nat.card I - 2 : ℕ) : WithBot ℕ∞) ↔
       Std.Total (α := I) (· ≤ ·) ∧ ∃ i, IsGreatest Set.univ i ∧
@@ -86,7 +86,7 @@ theorem globalDimension_eq_natCard_iff [HasExt.{t} (ModuleCat.{v} R)]
         ⟨x, hx⟩
       rwa [← gp.unique gq] at hne
   · rintro ⟨-, i, -, x, hx⟩
-    exact le_antisymm h.globalDimension_le_natCard
+    exact le_antisymm h.globalDimension_le_two_mul_natCard_sub_two
       ((D.le_globalDimension_iff_exists_ext_ne_zero _).mpr ⟨i, i, x, hx⟩)
 
 end TauCeti.StratifiedAlgebras.IsQuasihereditary

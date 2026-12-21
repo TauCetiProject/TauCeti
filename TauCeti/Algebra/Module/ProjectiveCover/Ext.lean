@@ -7,17 +7,15 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
-public import TauCeti.CategoryTheory.ObjectProperty.Extensions
-import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
-import TauCeti.CategoryTheory.Exact.ExtOrthogonal
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
 
 /-!
 # Detecting extensions on the support of a finite-length module
 
-If a finite-length module is supported on a set of simple labels, every
-extension-closed class containing zero and the corresponding simples contains the
-module. Applied to the left Ext orthogonal in a fixed degree, this detects nonvanishing
-on a simple in the support, with no finiteness requirement on the other argument.
+A module of finite length supported on a set of labels admits a finite flag
+by the corresponding simples. Detection on the factors of this flag gives a
+nonzero extension in the same degree from a simple in the support. The target
+module need not have finite length.
 -/
 
 public section
@@ -31,27 +29,6 @@ universe t u v w
 variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
   {s : Set I} {M : ModuleCat.{v} R} [IsNoetherian R M] [IsArtinian R M]
 
-/-- An extension-closed property containing zero can be checked on the allowed
-simple labels of a finite-length module. -/
-theorem prop_of_supportedOn (hM : D.supportedOn s M) (P : ObjectProperty (ModuleCat.{v} R))
-    [P.ContainsZero] [P.IsClosedUnderExtensions]
-    (h : ∀ i ∈ s, P (D.L i)) : P M := by
-  have := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
-  have hfin : IsFiniteLength R M :=
-    isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
-  refine M.prop_of_isFiniteLength hfin (fun X ↦ D.supportedOn s X → P X)
-    (fun _ hX _ ↦ P.prop_of_isZero hX) ?_ ?_ hM
-  · intro X hX hs
-    have : Simple X := (simple_iff_isSimpleModule' X).mpr hX
-    obtain ⟨i, ⟨e⟩⟩ := D.complete X
-    exact P.prop_of_iso e.symm (h i ((D.supportedOn_simple_iff s i).mp
-      ((D.supportedOn s).prop_of_iso e hs)))
-  · intro S hS h₁ h₃ hs
-    have := hS.mono_f
-    have := hS.epi_g
-    exact P.prop_X₂_of_shortExact hS (h₁ ((D.supportedOn s).prop_of_mono S.f hs))
-      (h₃ ((D.supportedOn s).prop_of_epi S.g hs))
-
 section
 
 variable [HasExt.{t} (ModuleCat.{v} R)] {N : ModuleCat.{v} R} {n : ℕ}
@@ -61,15 +38,12 @@ in the same degree from a simple at an allowed label. -/
 theorem exists_simple_ext_ne_zero_of_supportedOn (hM : D.supportedOn s M)
     {x : Ext.{t} M N n} (hx : x ≠ 0) :
     ∃ i ∈ s, ∃ y : Ext.{t} (D.L i) N n, y ≠ 0 := by
-  by_contra! h
-  suffices ho : (ObjectProperty.singleton N).extLeftOrthogonal n M from
-    hx (ObjectProperty.extLeftOrthogonal_iff.mp ho ((ObjectProperty.singleton_iff N N).mpr rfl) x)
-  apply D.prop_of_supportedOn hM
-  intro i hi
-  rw [ObjectProperty.extLeftOrthogonal_iff]
-  intro Y hY
-  obtain rfl := (ObjectProperty.singleton_iff N Y).mp hY
-  exact h i hi
+  let P : ObjectProperty (ModuleCat.{v} R) := fun Z ↦ ∃ i ∈ s, D.L i = Z
+  let E := ExactStructure.abelian (ModuleCat.{v} R)
+  have hflag := D.prop_of_supportedOn hM (E.hasFiniteFlag P)
+    fun i hi ↦ E.le_hasFiniteFlag P _ ⟨i, hi, rfl⟩
+  obtain ⟨_, ⟨i, hi, rfl⟩, y, hy⟩ := ExactStructure.hasFiniteFlag.exists_ext_ne_zero hflag hx
+  exact ⟨i, hi, y, hy⟩
 
 end
 

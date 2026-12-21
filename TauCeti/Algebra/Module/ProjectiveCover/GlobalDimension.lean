@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ProjectiveCover.Detection
 public import TauCeti.Algebra.Module.ProjectiveCover.Ext
 public import TauCeti.RingTheory.GlobalDimension.Semiprimary
+import TauCeti.CategoryTheory.Preadditive.LeftPerfect
 
 /-!
 # Global dimension from labelled simple modules

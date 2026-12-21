@@ -66,7 +66,7 @@ theorem IsQuasihereditary.globalDimension_le_of_length_le
 
 /-- The number of simple classes gives a uniform bound without any choice
 of enumeration of the labels. -/
-theorem IsQuasihereditary.globalDimension_le_natCard (h : IsQuasihereditary D) :
+theorem IsQuasihereditary.globalDimension_le_two_mul_natCard_sub_two (h : IsQuasihereditary D) :
     globalDimension.{v} R ≤ ((2 * Nat.card I - 2 : ℕ) : WithBot ℕ∞) := by
   have := D.finite
   let := Fintype.ofFinite I
@@ -79,7 +79,7 @@ theorem IsQuasihereditary.globalDimension_le_natCard (h : IsQuasihereditary D) :
 /-- Quasiheredity implies finite global dimension. -/
 theorem IsQuasihereditary.globalDimension_lt_top (h : IsQuasihereditary D) :
     globalDimension.{v} R < ⊤ :=
-  h.globalDimension_le_natCard.trans_lt (by
+  h.globalDimension_le_two_mul_natCard_sub_two.trans_lt (by
     rw [← WithBot.coe_natCast, ← WithBot.coe_top]
     exact WithBot.coe_lt_coe.mpr (ENat.natCast_lt_top _))
 
@@ -90,6 +90,6 @@ are automatic. This includes Artin algebras with nonsplit simple modules. -/
 theorem globalDimension_le_of_isQuasihereditary [Small.{v} R] [IsArtinianRing R]
     [Fintype I] (D : LabelledCovers.{u, v} R I) (h : IsQuasihereditary D) :
     globalDimension.{v} R ≤ ((2 * Fintype.card I - 2 : ℕ) : WithBot ℕ∞) := by
-  simpa only [Nat.card_eq_fintype_card] using h.globalDimension_le_natCard
+  simpa only [Nat.card_eq_fintype_card] using h.globalDimension_le_two_mul_natCard_sub_two
 
 end TauCeti.StratifiedAlgebras

@@ -106,6 +106,16 @@ theorem isIso_properStandardπ_iff_forall_isIso_of_ne_zero (a : Λ) :
   rw [isIso_properStandardπ_iff_division_and_hom]
   exact and_iff_left (fun _ h k hne ↦ (hne (le_antisymm h k)).elim)
 
+/-- If every nonzero endomorphism of the standard at a label is invertible,
+the kernel of its simple head map is supported on strictly lower labels. -/
+theorem supportedOn_ker_standardHead (a : Λ)
+    (h : ∀ f : standardQuotient C.P a ⟶ standardQuotient C.P a, f ≠ 0 → IsIso f) :
+    C.supportedOn {b | b < a}
+      (ModuleCat.of R (LinearMap.ker (standardHead C a le_rfl).hom)) := by
+  rw [ker_standardHead]
+  exact (isIso_properStandardπ_iff_supportedOn_jacobson C a).mp
+    ((isIso_properStandardπ_iff_forall_isIso_of_ne_zero C a).mpr h)
+
 /-- The division condition for a partially ordered family is equivalent to all
 canonical comparisons with proper standards being isomorphisms. -/
 theorem hasDivisionStandardEnds_iff_isIso_properStandardπ :
