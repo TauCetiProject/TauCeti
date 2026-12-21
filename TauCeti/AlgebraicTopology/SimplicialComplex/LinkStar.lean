@@ -535,11 +535,19 @@ section IsFullAt
 
 variable {v : ι}
 
+omit [DecidableEq ι] in
 /-- A precomplex `P` is **full in `K` at the vertex `v`** if every face of `K` containing `v`
 whose vertices are all vertices of `P` is a face of `P`. This is the vertex-local form of
 fullness: `P` is a full subcomplex of `K` when it is full at each of its vertices. -/
 def IsFullAt (P K : PreAbstractSimplicialComplex ι) (v : ι) : Prop :=
   ∀ ⦃τ : Finset ι⦄, τ ∈ K → v ∈ τ → (∀ w ∈ τ, ({w} : Finset ι) ∈ P) → τ ∈ P
+
+omit [DecidableEq ι] in
+/-- Fullness at a vertex unfolds to its defining property. -/
+theorem isFullAt_iff {P : PreAbstractSimplicialComplex ι} :
+    IsFullAt P K v ↔
+      ∀ ⦃τ : Finset ι⦄, τ ∈ K → v ∈ τ → (∀ w ∈ τ, ({w} : Finset ι) ∈ P) → τ ∈ P :=
+  Iff.rfl
 
 /-- At a vertex `v` of `P` at which `P` is full in `K`, adjoining `v` to a face of `P` stays in
 `P` as soon as it stays in `K`. -/
