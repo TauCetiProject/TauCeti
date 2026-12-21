@@ -278,7 +278,7 @@ theorem _root_.ConvexOn.le_gauge_mul_add_of_mem_closure {w : E → ℝ}
     w x ≤ gauge ((p + ·) ⁻¹' K) (x - p) * w (frontierRadialProjection K p x) +
       (1 - gauge ((p + ·) ⁻¹' K) (x - p)) * w p := by
   set t := gauge ((p + ·) ⁻¹' K) (x - p) with ht
-  have ht0 : 0 < t := (gauge_preimage_add_sub_pos_iff hp ((NormedSpace.isVonNBounded_iff ℝ).2 hb)).2 hxp
+  have ht0 : 0 < t := gauge_sub_pos hp hb hxp
   have ht1 : t ≤ 1 := (gauge_preimage_add_sub_le_one_iff_mem_closure hK hp).2 hx
   have h := hw.2 (frontier_subset_closure (frontierRadialProjection_mem_frontier hp hb hxp))
     (subset_closure (mem_of_mem_nhds hp)) ht0.le (sub_nonneg.2 ht1) (add_sub_cancel t 1)

@@ -156,10 +156,10 @@ private theorem add_inner_le_of_mem_closure {u : E → ℝ} (hu : ContinuousOn u
     ∀ y ∈ closure Ω, u x + inner ℝ (y - x) p ≤ u y := fun _ hy =>
   ContinuousWithinAt.closure_le hy (by fun_prop) ((hu _ hy).mono subset_closure) hp
 
-/-- Let the datum `ν` be carried by a finite subset of `Ω`, and let the subsolution `u` dominate every
-subsolution in `Ω`. For almost every slope `p`, if `p` supports `u` at `x ∈ Ω`, then every multiple
-`(1 - δ) ^ n` with `0 < δ < 1` of the mass of `MA_u` at `x` is less than `ν {x}`. The exceptional
-slopes are those supporting `u` at two points of `closure Ω`. -/
+/-- Let the datum `ν` be carried by a finite subset of `Ω`, and let the subsolution `u` dominate
+every subsolution in `Ω`. For almost every slope `p`, if `p` supports `u` at `x ∈ Ω`, then
+`(1 - δ) ^ n * MA_u {x} < ν {x}` whenever `0 < δ < 1`. The exceptional slopes are those supporting
+`u` at two points of `closure Ω`. -/
 private theorem ae_forall_mul_mongeAmpereMeasure_singleton_lt (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
     (hb : Bornology.IsBounded Ω) {F : Set E} (hF : F.Finite) (hFΩ : F ⊆ Ω) (hν : ν Fᶜ = 0)
     {u : E → ℝ} (hu : u ∈ dirichletSubsolutions μ ν g Ω)
@@ -357,7 +357,8 @@ private theorem exists_continuous_forall_neg_le (hΩ : IsOpen Ω) (hb : Bornolog
   set A : ℝ := (2 ^ (n + 1) * ENNReal.ofReal (diam Ω ^ (n - 1)) * m / β).toReal
   have hA' : ENNReal.ofReal A = 2 ^ (n + 1) * ENNReal.ofReal (diam Ω ^ (n - 1)) * m / β :=
     ENNReal.ofReal_toReal (ENNReal.div_ne_top (by finiteness) hβ)
-  refine ⟨fun x => (A * infDist x Ωᶜ) ^ (n : ℝ)⁻¹, ?_, fun z hz => ?_, fun v hv hvc hv0 hvm x hx => ?_⟩
+  refine ⟨fun x => (A * infDist x Ωᶜ) ^ (n : ℝ)⁻¹, ?_, fun z hz => ?_,
+    fun v hv hvc hv0 hvm x hx => ?_⟩
   · exact (continuous_const.mul (continuous_infDist_pt _)).rpow_const fun _ => .inr (by positivity)
   · have hz' : z ∈ Ωᶜ := fun h => hz.2 (hΩ.interior_eq.symm ▸ h)
     simp [infDist_zero_of_mem hz', hn]
@@ -510,7 +511,7 @@ private theorem exists_affine_le_of_strictConvex_closure [ProperSpace E] (hΩ : 
   obtain ⟨f, hf⟩ := geometric_hahn_banach_open_point hΩc hΩ hzΩ
   have hle (y : E) (hy : y ∈ closure Ω) : f y ≤ f z :=
     closure_minimal (fun x hx => (hf x hx).le) (isClosed_le f.continuous continuous_const) hy
-  -- By strict convexity the supporting functional `f` attains its maximum on the closure only at `z`.
+  -- By strict convexity the functional `f` attains its maximum on the closure only at `z`.
   have hlt (y : E) (hy : y ∈ frontier Ω) (hyz : y ≠ z) : f y < f z := by
     refine (hle y hy.1).lt_of_ne fun heq => ?_
     have hmid : (2⁻¹ : ℝ) • y + (2⁻¹ : ℝ) • z ∈ Ω := by
@@ -541,9 +542,9 @@ private theorem exists_affine_le_of_strictConvex_closure [ProperSpace E] (hΩ : 
     linarith [le_abs_self (c' - m)]
 
 omit [MeasurableSpace E] [BorelSpace E] [DecidablePred (· ∈ Ω)] [Nontrivial E] in
-/-- **Convex extension of boundary data.** On a bounded open convex set with strictly convex closure,
-every function continuous on the frontier extends to a function convex and continuous on the
-closure. -/
+/-- **Convex extension of boundary data.** On a bounded open convex set with strictly convex
+closure, every function continuous on the frontier extends to a function convex and continuous on
+the closure. -/
 theorem exists_convexOn_continuousOn_eqOn_frontier (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω)
     (hΩc : Convex ℝ Ω) (hΩs : StrictConvex ℝ (closure Ω)) (hg : ContinuousOn g (frontier Ω)) :
     ∃ G : E → ℝ, ConvexOn ℝ (closure Ω) G ∧ ContinuousOn G (closure Ω) ∧
@@ -567,7 +568,12 @@ theorem exists_convexOn_continuousOn_eqOn_frontier (hΩ : IsOpen Ω) (hb : Borno
     eqOn_frontier_dirichletSubsolutionEnvelope _ _ hΩ hΩc hb hgb h⟩
 
 /-- **The Dirichlet problem for the Monge–Ampère equation on strictly convex domains** (Hartenstine
-2006, Theorem 2.1; Gutiérrez, Theorem 1.6.2). -/
+2006, Theorem 2.1; Gutiérrez, Theorem 1.6.2). Let `Ω` be a bounded open convex set with strictly
+convex closure in a finite-dimensional real inner product space of positive dimension, let `ν` be a
+finite Borel measure carried by `Ω`, and let `g` be continuous on the frontier. Some `u`, convex on
+`Ω` and continuous on the closure, agrees with `g` on the frontier and has Aleksandrov Monge–Ampère
+measure `ν`. Strict convexity is imposed on the closure because every open convex set is strictly
+convex. The solution is unique by `TauCeti.eqOn_of_mongeAmpereMeasure_eq_of_eqOn_frontier`. -/
 theorem exists_mongeAmpereMeasure_eq_of_strictConvex_closure (hΩ : IsOpen Ω)
     (hb : Bornology.IsBounded Ω) (hΩc : Convex ℝ Ω) (hΩs : StrictConvex ℝ (closure Ω))
     (ν : Measure E) [IsFiniteMeasure ν] (hν : ν Ωᶜ = 0) (hg : ContinuousOn g (frontier Ω)) :
