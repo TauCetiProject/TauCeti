@@ -58,7 +58,7 @@ private def icosahedralPSLHom : TriangleGroup 2 3 5 →* PSL(2, ZMod 5) :=
       apply Subtype.ext
       simp [X, Y, one_fin_two])
 
-private theorem bijective_icosahedralPSLHom : Function.Bijective icosahedralPSLHom := by
+private theorem icosahedralPSLHom_bijective : Function.Bijective icosahedralPSLHom := by
   have : IsSimpleGroup (alternatingGroup (Fin 5)) :=
     alternatingGroup.isSimpleGroup (by simp)
   have : IsSimpleGroup (TriangleGroup 2 3 5) := equivIcosahedral.isSimpleGroup
@@ -76,7 +76,7 @@ private theorem bijective_icosahedralPSLHom : Function.Bijective icosahedralPSLH
 
 /-- The icosahedral triangle group is `PSL₂(𝔽₅)`, with third generator the unit translation. -/
 noncomputable def equivPSLTwoFive : TriangleGroup 2 3 5 ≃* PSL(2, ZMod 5) :=
-  MulEquiv.ofBijective icosahedralPSLHom bijective_icosahedralPSLHom
+  MulEquiv.ofBijective icosahedralPSLHom icosahedralPSLHom_bijective
 
 /-- The order-two generator acts by negative inversion. -/
 @[simp]

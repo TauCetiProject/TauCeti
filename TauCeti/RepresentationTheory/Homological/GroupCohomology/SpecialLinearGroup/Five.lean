@@ -38,9 +38,9 @@ since the index is `24`.
 
 ## Main results
 
-* `TauCeti.SLTwoZModFive.surjective_cocycles₁_apply_adZeroRepresentation_transvection`: every
+* `TauCeti.SLTwoZModFive.cocycles₁_apply_transvection_surjective`: every
   trace-zero matrix is the value at `U` of a one-cocycle.
-* `TauCeti.SLTwoZModFive.bijective_map_subtype_adZeroRepresentation_of_card_eq_five`: restriction
+* `TauCeti.SLTwoZModFive.map_subtype_bijective_of_natCard_eq_five`: restriction
   to a subgroup of order five is bijective on `H¹`.
 
 ## References
@@ -154,7 +154,7 @@ private theorem triangleValues_mem (a b c : k) :
 
 /-- Every trace-zero matrix occurs as the value at the upper transvection of a one-cocycle
 on `SL₂(𝔽₅)` with coefficients in the trace-zero adjoint over `k`. -/
-theorem surjective_cocycles₁_apply_adZeroRepresentation_transvection :
+theorem cocycles₁_apply_transvection_surjective :
     Function.Surjective fun f : cocycles₁ (Rep.of
         (adZeroRepresentation (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k))) ↦
       f (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)) := by
@@ -191,7 +191,7 @@ theorem surjective_cocycles₁_apply_adZeroRepresentation_transvection :
 
 /-- Restriction to any subgroup of order five induces a bijection on `H¹` of the trace-zero
 adjoint representation of `SL₂(𝔽₅)` over a commutative `𝔽₅`-algebra. -/
-theorem bijective_map_subtype_adZeroRepresentation_of_card_eq_five
+theorem map_subtype_bijective_of_natCard_eq_five
     (H : Subgroup SL(2, ZMod 5)) (hH : Nat.card H = 5) :
     Function.Bijective (groupCohomology.map H.subtype (𝟙 (Rep.res H.subtype (Rep.of
       (adZeroRepresentation (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k))))) 1) := by
@@ -208,7 +208,7 @@ theorem bijective_map_subtype_adZeroRepresentation_of_card_eq_five
     let U := SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)
     let u := s * U * s⁻¹
     let V := c ⟨u, Subgroup.mem_zpowers u⟩
-    obtain ⟨f, hf⟩ := surjective_cocycles₁_apply_adZeroRepresentation_transvection k (ρ s⁻¹ V)
+    obtain ⟨f, hf⟩ := cocycles₁_apply_transvection_surjective k (ρ s⁻¹ V)
     -- Conjugation changes the cocycle by a coboundary.
     refine ⟨H1π _ (d₀₁ToCocycles₁ _ (f s) + f), ?_⟩
     rw [H1π_comp_map_apply]
