@@ -50,6 +50,7 @@ derivatives of polynomial vectors and induction on `N`.
   `TauCeti.Fock.moment_weilRep_le`, `TauCeti.Fock.moment_integral_le`: `M_0` is the norm, the
   moments are subadditive, grow at most polynomially under the Heisenberg operators and the Weil
   representation, and satisfy Minkowski's inequality.
+* `TauCeti.Fock.weilRep_eq_integral`: the Weil operator of `g` as an integral of coherent states.
 * `TauCeti.Fock.hasFiniteMoments_polyVector`, `TauCeti.Fock.HasFiniteMoments.add`,
   `TauCeti.Fock.HasFiniteMoments.smul`, `TauCeti.Fock.HasFiniteMoments.heisenbergRep`,
   `TauCeti.Fock.HasFiniteMoments.weilRep`, `TauCeti.Fock.hasFiniteMoments_integral`: polynomial
@@ -301,7 +302,7 @@ theorem lintegral_moment_smul_le {κ : Type*} [Fintype κ] [DecidableEq κ] {η 
 /-! ### The Weil representation -/
 
 /-- The Weil operator as an integral: `ω(g) v = Δ_∞(g) ∫ v(y) ϱ(g y) e dμ(y)`. -/
-private theorem weilRep_eq_integral (g : unitaryGroup ε) (v : FockSpace ε) :
+theorem weilRep_eq_integral (g : unitaryGroup ε) (v : FockSpace ε) :
     weilRep ε g v = multiplier ε g • ∫ y, v y •
       ReproducingModel.heisenbergRep (g • y) ReproducingModel.vacuum ∂measure ι := by
   rw [ReproducingModel.weilRep_apply_eq, ReproducingModel.weilOp_apply_eq,
