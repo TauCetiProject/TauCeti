@@ -16,7 +16,8 @@ import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
 The outer distortion of a continuous Sobolev map of exponent `n` is the essential supremum
 of the pointwise outer distortion of its weak differential, raised to at least one. We use
 the chartwise almost-everywhere filter so no choice of measurable structure on the manifold
-is needed. For a continuous source metric, `TauCeti.Manifold.Orientation.outerDistortion_eq_essSup`
+is needed. For a Lindelöf source with a continuous metric,
+`TauCeti.Manifold.Orientation.outerDistortion_eq_max_one_essSup`
 gives the formula for Riemannian volume.
 
 In positive dimension `TauCeti.isKQuasiregularMap_iff_outerDistortion_le_ofReal` characterizes
@@ -44,44 +45,54 @@ variable {E H M F G N : Type*}
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   {n : ℕ} {oM : Manifold.Orientation I M (Fin n)} {oN : Manifold.Orientation J N (Fin n)}
   {K : ℝ} {f : M → N} {Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)}
-  [(volume : Measure E).IsAddHaarMeasure] [I.Boundaryless] [J.Boundaryless]
-  [SecondCountableTopology M]
 
 /-- Outer distortion of a map, with value infinity outside the continuous Sobolev class
-and a lower bound of one even on the empty manifold. -/
+or in the absence of a weak differential. The lower bound of one applies even on the
+empty manifold. -/
 def Manifold.Orientation.outerDistortion (oM : Manifold.Orientation I M (Fin n))
     (oN : Manifold.Orientation J N (Fin n)) (f : M → N) : ℝ≥0∞ :=
   open Classical in
-  if hf : IsSobolevMap I J n f then
+  if hf : IsSobolevMap I J n f ∧ ∃ Df, HasWeakMFDerivMap I J f Df then
     max 1 (limsup (fun x ↦
       letI := oM.fact_finrank_tangentSpace x
       letI := oN.fact_finrank_tangentSpace (f x)
       (oM.orientationAt x).outerDistortion (oN.orientationAt (f x))
-        (hf.exists_hasWeakMFDerivMap.choose x).toLinearMap) (Manifold.ae I M))
+        (hf.2.choose x).toLinearMap) (Manifold.ae I M))
   else ⊤
 
 namespace Manifold.Orientation
 
 theorem outerDistortion_of_not_isSobolevMap (hf : ¬ IsSobolevMap I J n f) :
     oM.outerDistortion oN f = ⊤ := by
-  rw [outerDistortion, dite_eq_right hf]
+  rw [outerDistortion, dite_eq_right (fun h ↦ hf h.1)]
+
+@[simp]
+theorem one_le_outerDistortion : 1 ≤ oM.outerDistortion oN f := by
+  unfold outerDistortion
+  split
+  · exact le_max_left _ _
+  · exact le_top
+
+variable [(volume : Measure E).IsAddHaarMeasure]
 
 /-- Any weak differential computes the same essential supremum. -/
-theorem outerDistortion_eq_limsup (hf : IsSobolevMap I J n f)
+theorem outerDistortion_eq_max_one_limsup (hf : IsSobolevMap I J n f)
     (hDf : HasWeakMFDerivMap I J f Df) :
     oM.outerDistortion oN f = max 1 (limsup (fun x ↦
       letI := oM.fact_finrank_tangentSpace x
       letI := oN.fact_finrank_tangentSpace (f x)
       (oM.orientationAt x).outerDistortion (oN.orientationAt (f x)) (Df x).toLinearMap)
         (Manifold.ae I M)) := by
-  rw [outerDistortion, dite_eq_left hf]
+  have h : IsSobolevMap I J n f ∧ ∃ Df, HasWeakMFDerivMap I J f Df := ⟨hf, Df, hDf⟩
+  rw [outerDistortion, dite_eq_left h]
   apply congrArg (max 1)
   apply limsup_congr
-  filter_upwards [hf.exists_hasWeakMFDerivMap.choose_spec.ae_eq hf.continuous hDf] with x hx
+  filter_upwards [h.2.choose_spec.ae_eq hf.continuous hDf] with x hx
   rw [hx]
 
 /-- The outer distortion in terms of essential supremum for Riemannian volume. -/
-theorem outerDistortion_eq_essSup [MeasurableSpace M] [BorelSpace M]
+theorem outerDistortion_eq_max_one_essSup [LindelofSpace M]
+    [MeasurableSpace M] [BorelSpace M]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     (hf : IsSobolevMap I J n f) (hDf : HasWeakMFDerivMap I J f Df) :
     oM.outerDistortion oN f = max 1 (essSup (fun x ↦
@@ -89,13 +100,7 @@ theorem outerDistortion_eq_essSup [MeasurableSpace M] [BorelSpace M]
       letI := oN.fact_finrank_tangentSpace (f x)
       (oM.orientationAt x).outerDistortion (oN.orientationAt (f x)) (Df x).toLinearMap)
         (riemannianVolume I M)) := by
-  rw [outerDistortion_eq_limsup hf hDf, essSup, ae_riemannianVolume]
-
-theorem one_le_outerDistortion : 1 ≤ oM.outerDistortion oN f := by
-  unfold outerDistortion
-  split
-  · exact le_max_left _ _
-  · exact le_top
+  rw [outerDistortion_eq_max_one_limsup hf hDf, essSup, ae_riemannianVolume]
 
 /-- Test any extended bound on the outer distortion using a given weak differential. -/
 theorem outerDistortion_le_iff {C : ℝ≥0∞} (hf : IsSobolevMap I J n f)
@@ -104,7 +109,7 @@ theorem outerDistortion_le_iff {C : ℝ≥0∞} (hf : IsSobolevMap I J n f)
       letI := oM.fact_finrank_tangentSpace x
       letI := oN.fact_finrank_tangentSpace (f x)
       (oM.orientationAt x).outerDistortion (oN.orientationAt (f x)) (Df x).toLinearMap ≤ C := by
-  rw [outerDistortion_eq_limsup hf hDf, max_le_iff]
+  rw [outerDistortion_eq_max_one_limsup hf hDf, max_le_iff]
   refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ limsup_le_of_le (h := h)⟩
   exact (ENNReal.eventually_le_limsup _).mono fun _ hx ↦ hx.trans h
 
@@ -123,8 +128,8 @@ theorem outerDistortion_id (oM : Manifold.Orientation I M (Fin n)) :
     oM.outerDistortion oM id = 1 := by
   apply le_antisymm _ one_le_outerDistortion
   refine (outerDistortion_le_iff isSobolevMap_id
-    contMDiff_id.hasWeakMFDerivMap_mfderiv).mpr ⟨le_rfl, Eventually.of_forall fun x ↦ ?_⟩
-  simp only [mfderiv_id, id_eq, ContinuousLinearMap.coe_id, _root_.Orientation.outerDistortion_id,
+    hasWeakMFDerivMap_id).mpr ⟨le_rfl, Eventually.of_forall fun x ↦ ?_⟩
+  simp only [id_eq, ContinuousLinearMap.coe_id, _root_.Orientation.outerDistortion_id,
     le_refl]
 
 @[simp]
@@ -136,19 +141,22 @@ theorem outerDistortion_of_isEmpty [IsEmpty M] : oM.outerDistortion oN f = 1 := 
 
 end Manifold.Orientation
 
+variable [(volume : Measure E).IsAddHaarMeasure]
+
 /-- In positive dimension the admissible real bounds are exactly those dominating the
 outer distortion. Its lower bound of one already enforces `1 ≤ K`. -/
 theorem isKQuasiregularMap_iff_outerDistortion_le_ofReal (hn : 0 < n) :
     IsKQuasiregularMap oM oN K f ↔ oM.outerDistortion oN f ≤ ENNReal.ofReal K := by
-  by_cases hs : IsSobolevMap I J n f
-  · obtain ⟨Df, hDf⟩ := hs.exists_hasWeakMFDerivMap
+  by_cases h : IsSobolevMap I J n f ∧ ∃ Df, HasWeakMFDerivMap I J f Df
+  · obtain ⟨hs, Df, hDf⟩ := h
     rw [isKQuasiregularMap_iff_ae_outerDistortion_le hn hDf,
       Manifold.Orientation.outerDistortion_le_iff hs hDf, ENNReal.one_le_ofReal,
       and_iff_right hs]
-  · rw [Manifold.Orientation.outerDistortion_of_not_isSobolevMap hs]
-    exact iff_of_false (fun hf ↦ hs hf.isSobolevMap) (not_le.mpr ENNReal.ofReal_lt_top)
+  · rw [Manifold.Orientation.outerDistortion, dite_eq_right h]
+    exact iff_of_false (fun hf ↦ h ⟨hf.isSobolevMap, hf.exists_hasWeakMFDerivMap⟩)
+      (not_le.mpr ENNReal.ofReal_lt_top)
 
-/-- A finite outer distortion is itself an admissible bound and is the least one. -/
+/-- When `0 < n`, a finite outer distortion is the least admissible bound. -/
 theorem isLeast_setOf_isKQuasiregularMap (hn : 0 < n) (h : oM.outerDistortion oN f < ⊤) :
     IsLeast {K : ℝ | IsKQuasiregularMap oM oN K f} (oM.outerDistortion oN f).toReal := by
   refine ⟨(isKQuasiregularMap_iff_outerDistortion_le_ofReal hn).mpr ?_, fun K hK ↦ ?_⟩
@@ -157,7 +165,7 @@ theorem isLeast_setOf_isKQuasiregularMap (hn : 0 < n) (h : oM.outerDistortion oN
     exact (ENNReal.le_ofReal_iff_toReal_le h.ne (zero_le_one.trans hf.one_le)).mp
       ((isKQuasiregularMap_iff_outerDistortion_le_ofReal hn).mp hf)
 
-/-- Quasiregularity is equivalent to finiteness of the outer distortion. -/
+/-- When `0 < n`, quasiregularity is equivalent to finiteness of the outer distortion. -/
 theorem isQuasiregularMap_iff_outerDistortion_lt_top (hn : 0 < n) :
     IsQuasiregularMap oM oN f ↔ oM.outerDistortion oN f < ⊤ := by
   rw [isQuasiregularMap_iff]
