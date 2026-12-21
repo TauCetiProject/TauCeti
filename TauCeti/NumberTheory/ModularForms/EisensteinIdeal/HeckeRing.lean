@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Genus
 public import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.Diagonal.Composite
 public import TauCeti.NumberTheory.ModularForms.EisensteinIdeal.CuspidalIndex
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.Action
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Gamma0Dimension
-import TauCeti.NumberTheory.ModularForms.SturmBound
 
 /-!
 # The Eisenstein ideal of the integral `Γ₀(P)` Hecke ring
