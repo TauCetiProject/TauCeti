@@ -77,16 +77,19 @@ def recessionCone (R : Type*) [Semiring R] [PartialOrder R] [IsOrderedRing R]
 theorem mem_recessionCone {P : Set V} {v : V} :
     v ∈ recessionCone R P ↔ ∀ x ∈ P, ∀ t : R, 0 ≤ t → x + t • v ∈ P := (Iff.rfl)
 
-/-- A direction preserves a cylinder exactly when its first component preserves the base. -/
-theorem mem_recessionCone_prod_univ_iff {W : Type*} [AddCommMonoid W] [Module R W]
-    {P : Set V} {v : V × W} :
-    v ∈ recessionCone R (P ×ˢ univ) ↔ v.1 ∈ recessionCone R P := by
-  rw [mem_recessionCone, mem_recessionCone]
+/-- The recession cone of a preimage under a surjective linear map is the preimage
+of the recession cone. -/
+theorem recessionCone_preimage {W : Type*} [AddCommMonoid W] [Module R W]
+    {f : V →ₗ[R] W} (hf : Function.Surjective f) (P : Set W) :
+    recessionCone R (f ⁻¹' P) = (recessionCone R P).comap f := by
+  ext v
+  rw [PointedCone.mem_comap, mem_recessionCone, mem_recessionCone]
+  simp only [mem_preimage, map_add, map_smul]
   constructor
-  · intro hv x hx t ht
-    exact (hv (x, 0) ⟨hx, mem_univ _⟩ t ht).1
-  · intro hv x hx t ht
-    exact ⟨hv x.1 hx.1 t ht, mem_univ _⟩
+  · intro h y
+    obtain ⟨x, rfl⟩ := hf y
+    exact h x
+  · exact fun h x ↦ h (f x)
 
 /-- The recession cone of the empty set is the whole space, by vacuity. -/
 @[simp]

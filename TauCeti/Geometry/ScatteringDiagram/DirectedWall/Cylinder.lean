@@ -109,9 +109,12 @@ theorem fst_cylinder_direction : (W.cylinder h').direction.1 = W.direction := by
 unrestricted coordinate creates no recession condition. -/
 @[simp]
 theorem incoming_cylinder_iff : (W.cylinder h').Incoming ↔ W.Incoming := by
-  simpa only [incoming_iff, cylinder_support, cylinder_ray, Set.mem_recessionCone] using!
-    (Set.mem_recessionCone_prod_univ_iff (R := ℝ) (P := W.support)
-      (v := (i.prodMap j) (ρ W.ray.generator)))
+  rw [incoming_iff, incoming_iff, ← Set.mem_recessionCone, ← Set.mem_recessionCone]
+  rw [cylinder_support, Set.prod_univ, ← (LinearMap.coe_fst : ⇑(LinearMap.fst ℝ V E) = Prod.fst),
+    Set.recessionCone_preimage LinearMap.fst_surjective, PointedCone.mem_comap,
+    LinearMap.fst_apply, cylinder_ray]
+  -- Projecting the product map gives the composition with the first projection.
+  rfl
 
 /-- Cylinder lifting also preserves and reflects outgoingness. -/
 @[simp]
