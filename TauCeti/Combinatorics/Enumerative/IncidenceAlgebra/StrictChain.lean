@@ -1,0 +1,207 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+public import Mathlib.Data.List.Chain
+
+/-!
+# Powers of a zero-diagonal incidence function as sums over strict chains
+
+In a locally finite partial order, `TauCeti.strictChains a b m` is the finite set of strictly
+increasing lists `[a₀, a₁, …, a_m]` with `a₀ = a` and `a_m = b`; such a chain has `m` steps
+(`TauCeti.mem_strictChains`). It is finite because every entry lies in the interval `[a, b]`,
+even when the order itself is infinite.
+
+For an incidence function `f` with zero diagonal, the `m`th power of `f` in the incidence
+algebra expands as a sum over these chains of the products of `f` along their steps
+(`IncidenceAlgebra.pow_apply_eq_sum_strictChains`):
+`f^m(a, b) = ∑_{a = a₀ < ⋯ < a_m = b} f(a₀, a₁) ⋯ f(a_{m-1}, a_m)`.
+Repeated vertices do not occur because the diagonal terms vanish. The coefficients form an
+arbitrary, possibly noncommutative, semiring; the product is taken in the order of the chain.
+
+This turns a finite geometric inverse of `1 - f`, such as a Kazhdan–Lusztig incidence inverse,
+into an alternating sum over strict chains.
+-/
+
+public section
+
+open Finset
+
+namespace TauCeti
+
+variable {α : Type*} [PartialOrder α] [LocallyFiniteOrder α] [DecidableEq α]
+
+/-- The strict chains `a = a₀ < a₁ < ⋯ < a_m = b` with `m` steps, stored as the lists
+`[a₀, a₁, …, a_m]`. -/
+def strictChains (a b : α) : ℕ → Finset (List α)
+  | 0 => if a = b then {[a]} else ∅
+  | m + 1 => (Ioc a b).biUnion fun c =>
+      (strictChains c b m).map ⟨List.cons a, List.cons_injective⟩
+
+/-- The strict chains with no step: the one-element chain when the endpoints agree. -/
+theorem strictChains_zero (a b : α) :
+    strictChains a b 0 = if a = b then {[a]} else ∅ := by
+  rw [strictChains]
+
+/-- A strict chain with `m + 1` steps is a first step `a < c` followed by a strict chain with
+`m` steps from `c`. -/
+theorem strictChains_succ (a b : α) (m : ℕ) :
+    strictChains a b (m + 1) = (Ioc a b).biUnion fun c =>
+      (strictChains c b m).map ⟨List.cons a, List.cons_injective⟩ := by
+  rw [strictChains]
+
+/-- Membership in the strict chains with `m + 1` steps, by the first step. -/
+theorem mem_strictChains_succ {a b : α} {m : ℕ} {l : List α} :
+    l ∈ strictChains a b (m + 1) ↔
+      ∃ c ∈ Ioc a b, ∃ l' ∈ strictChains c b m, a :: l' = l := by
+  simp [strictChains_succ]
+
+/-- The single strict chain with no step from `a` to itself. -/
+@[simp]
+theorem strictChains_self_zero (a : α) : strictChains a a 0 = {[a]} := by
+  simp [strictChains_zero]
+
+/-- A strict chain starts at its lower endpoint. -/
+theorem head?_eq_of_mem_strictChains {a b : α} {m : ℕ} {l : List α}
+    (hl : l ∈ strictChains a b m) : l.head? = some a := by
+  cases m with
+  | zero =>
+    rw [strictChains_zero] at hl
+    split_ifs at hl
+    · simp_all
+    · simp at hl
+  | succ m =>
+    obtain ⟨c, -, l', -, rfl⟩ := mem_strictChains_succ.1 hl
+    rfl
+
+/-- A strict chain is the cons of its lower endpoint and its tail. -/
+private theorem eq_cons_tail_of_mem_strictChains {a b : α} {m : ℕ} {l : List α}
+    (hl : l ∈ strictChains a b m) : l = a :: l.tail := by
+  have h := head?_eq_of_mem_strictChains hl
+  cases l with
+  | nil => simp at h
+  | cons x l => simp_all
+
+/-- The endpoints of a strict chain are comparable. -/
+theorem le_of_mem_strictChains {a b : α} {m : ℕ} {l : List α}
+    (hl : l ∈ strictChains a b m) : a ≤ b := by
+  induction m generalizing a l with
+  | zero =>
+    rw [strictChains_zero] at hl
+    split_ifs at hl with hab
+    · exact hab.le
+    · simp at hl
+  | succ m ih =>
+    obtain ⟨c, hc, l', hl', -⟩ := mem_strictChains_succ.1 hl
+    exact (mem_Ioc.1 hc).1.le.trans (ih hl')
+
+/-- A list is a strict chain with `m` steps from `a` to `b` exactly when it has `m + 1`
+entries, starts at `a`, ends at `b`, and is strictly increasing. -/
+theorem mem_strictChains {a b : α} {m : ℕ} {l : List α} :
+    l ∈ strictChains a b m ↔
+      l.length = m + 1 ∧ l.head? = some a ∧ l.getLast? = some b ∧ l.IsChain (· < ·) := by
+  induction m generalizing a l with
+  | zero =>
+    rw [strictChains_zero]
+    constructor
+    · intro hl
+      split_ifs at hl with hab
+      · simp_all
+      · simp at hl
+    · rintro ⟨hlen, hhead, hlast, -⟩
+      match l, hlen with
+      | [x], _ =>
+        simp only [List.head?_cons, Option.some.injEq, List.getLast?_singleton] at hhead hlast
+        subst hhead hlast
+        simp
+  | succ m ih =>
+    rw [mem_strictChains_succ]
+    constructor
+    · rintro ⟨c, hc, l', hl', rfl⟩
+      obtain ⟨hlen, hhead, hlast, hchain⟩ := ih.1 hl'
+      match l', hhead with
+      | c' :: t, hhead =>
+        simp only [List.head?_cons, Option.some.injEq] at hhead
+        subst hhead
+        refine ⟨by simpa using hlen, rfl, ?_, List.isChain_cons_cons.2 ⟨(mem_Ioc.1 hc).1, hchain⟩⟩
+        rwa [List.getLast?_cons_cons]
+    · rintro ⟨hlen, hhead, hlast, hchain⟩
+      match l, hlen with
+      | x :: c :: t, hlen =>
+        simp only [List.head?_cons, Option.some.injEq] at hhead
+        subst hhead
+        rw [List.getLast?_cons_cons] at hlast
+        obtain ⟨hxc, hchain⟩ := List.isChain_cons_cons.1 hchain
+        have hl' : c :: t ∈ strictChains c b m :=
+          ih.2 ⟨by simpa using hlen, rfl, hlast, hchain⟩
+        exact ⟨c, mem_Ioc.2 ⟨hxc, le_of_mem_strictChains hl'⟩, c :: t, hl', rfl⟩
+
+/-- Prepending a first step multiplies the product along a strict chain by that step. -/
+theorem prod_zipWith_cons_of_mem_strictChains {R : Type*} [Monoid R] (f : α → α → R)
+    (a : α) {c b : α} {m : ℕ} {l : List α} (hl : l ∈ strictChains c b m) :
+    ((a :: l).zipWith f (a :: l).tail).prod = f a c * (l.zipWith f l.tail).prod := by
+  rw [eq_cons_tail_of_mem_strictChains hl]
+  simp
+
+/-- The product along a strict chain only depends on the values at strictly comparable
+pairs. -/
+theorem prod_zipWith_congr_of_mem_strictChains {R : Type*} [Monoid R] {f g : α → α → R}
+    (h : ∀ x y, x < y → f x y = g x y) {a b : α} {m : ℕ} {l : List α}
+    (hl : l ∈ strictChains a b m) :
+    (l.zipWith f l.tail).prod = (l.zipWith g l.tail).prod := by
+  induction m generalizing a l with
+  | zero =>
+    rw [strictChains_zero] at hl
+    split_ifs at hl
+    · simp_all
+    · simp at hl
+  | succ m ih =>
+    obtain ⟨c, hc, l', hl', rfl⟩ := mem_strictChains_succ.1 hl
+    rw [prod_zipWith_cons_of_mem_strictChains f a hl',
+      prod_zipWith_cons_of_mem_strictChains g a hl', h a c (mem_Ioc.1 hc).1, ih hl']
+
+end TauCeti
+
+namespace IncidenceAlgebra
+
+open TauCeti
+
+variable {R α : Type*} [Semiring R] [PartialOrder α] [LocallyFiniteOrder α] [DecidableEq α]
+
+/-- *Path expansion of powers*: for an incidence function with zero diagonal, the `m`th
+power at `(a, b)` is the sum over the strict chains `a = a₀ < ⋯ < a_m = b` of the products
+`f(a₀, a₁) ⋯ f(a_{m-1}, a_m)`. -/
+theorem pow_apply_eq_sum_strictChains (f : IncidenceAlgebra R α) (hf : ∀ a, f a a = 0)
+    (m : ℕ) (a b : α) :
+    (f ^ m) a b = ∑ l ∈ strictChains a b m, (l.zipWith f l.tail).prod := by
+  induction m generalizing a with
+  | zero =>
+    rw [pow_zero, one_apply, strictChains_zero]
+    split_ifs <;> simp
+  | succ m ih =>
+    rw [pow_succ', mul_apply, strictChains_succ, sum_biUnion]
+    · have hsub : ∑ c ∈ Ioc a b, f a c * (f ^ m) c b = ∑ c ∈ Icc a b, f a c * (f ^ m) c b := by
+        refine sum_subset Ioc_subset_Icc_self fun c hc hc' => ?_
+        obtain ⟨hac, hcb⟩ := mem_Icc.1 hc
+        obtain rfl : c = a := by
+          by_contra hne
+          exact hc' (mem_Ioc.2 ⟨lt_of_le_of_ne hac (Ne.symm hne), hcb⟩)
+        rw [hf, zero_mul]
+      rw [← hsub]
+      refine sum_congr rfl fun c _ => ?_
+      rw [ih, mul_sum, sum_map]
+      exact sum_congr rfl fun l hl => (prod_zipWith_cons_of_mem_strictChains _ a hl).symm
+    · intro c _ d _ hcd
+      refine disjoint_left.2 fun l hlc hld => hcd ?_
+      obtain ⟨l₁, hl₁, rfl⟩ := mem_map.1 hlc
+      obtain ⟨l₂, hl₂, h⟩ := mem_map.1 hld
+      have h₁₂ : l₂ = l₁ := List.cons_injective h
+      subst h₁₂
+      exact Option.some_injective _
+        ((head?_eq_of_mem_strictChains hl₁).symm.trans (head?_eq_of_mem_strictChains hl₂))
+
+end IncidenceAlgebra

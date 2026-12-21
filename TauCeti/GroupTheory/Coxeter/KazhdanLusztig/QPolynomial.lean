@@ -21,6 +21,12 @@ give its two endpoint recursions.
 The constant coefficient of J is the Bruhat Möbius function. The Eulerian identity thus
 gives constant coefficient one for Q on comparable pairs. No positivity assertion is made.
 
+Expanding J over strict Bruhat chains gives the strict-chain formula
+`Q(u, v) = ∑_{u = a₀ < ⋯ < a_m = v} (-1)^(ℓ(v) - ℓ(u) + m) P(a₀, a₁) ⋯ P(a_{m-1}, a_m)`.
+On a strict interval every chain has a step, so the degree bounds of P along a chain give
+`2 deg Q(u, v) < ℓ(v) - ℓ(u)`, the same strict half-degree bound as for P. Hence Q is one on
+every Bruhat interval of length at most two.
+
 ## References
 
 A. Björner and F. Brenti, *Combinatorics of Coxeter Groups*, Springer GTM 231 (2005),
@@ -159,6 +165,69 @@ theorem qPolynomial_coeff_zero {u v : W} (huv : cs.BruhatLE u v) :
       (-1 : ℤ) ^ (cs.length v - cs.length u) := by
     simp only [← constantCoeff_apply, map_pow, map_neg, map_one]
   rw [hs, TauCeti.neg_one_pow_mul_neg_one_pow]
+
+/-- *Strict-chain formula* for inverse KL polynomials: `Q(u, v)` is the sum, over the strict
+Bruhat chains `u = a₀ < ⋯ < a_m = v`, of
+`(-1)^(ℓ(v) - ℓ(u) + m) P(a₀, a₁) ⋯ P(a_{m-1}, a_m)`. A strict chain has at most
+`ℓ(v) - ℓ(u)` steps, so the range of `m` loses no chain. -/
+theorem qPolynomial_eq_sum_strictChains (u v : W) :
+    letI := cs.bruhatPartialOrder
+    letI := cs.bruhatLocallyFiniteOrder
+    cs.qPolynomial u v =
+      ∑ m ∈ Finset.range (cs.length v - cs.length u + 1), ∑ l ∈ TauCeti.strictChains u v m,
+        (-1) ^ (cs.length v - cs.length u + m) * (l.zipWith cs.pPolynomial l.tail).prod := by
+  let _ := cs.bruhatPartialOrder
+  let _ := cs.bruhatLocallyFiniteOrder
+  by_cases huv : cs.BruhatLE u v
+  · rw [cs.qPolynomial_eq_neg_one_pow_mul huv, cs.pIncidenceInverse_eq_sum_strictChains,
+      Finset.mul_sum]
+    refine Finset.sum_congr rfl fun m _ => ?_
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun l _ => by rw [pow_add, mul_assoc]
+  · rw [cs.qPolynomial_eq_zero_of_not_bruhatLE huv]
+    refine (Finset.sum_eq_zero fun m _ => Finset.sum_eq_zero fun l hl => ?_).symm
+    have h := TauCeti.le_of_mem_strictChains hl
+    rw [cs.bruhatPartialOrder_le] at h
+    exact absurd h huv
+
+/-- On a strict Bruhat interval, the inverse KL polynomial has degree less than half its
+length difference. -/
+theorem two_mul_natDegree_qPolynomial_lt {u v : W} (huv : cs.BruhatLE u v) (hne : u ≠ v) :
+    2 * (cs.qPolynomial u v).natDegree < cs.length v - cs.length u := by
+  let _ := cs.bruhatPartialOrder
+  let _ := cs.bruhatLocallyFiniteOrder
+  have hlt := huv.length_lt_of_ne hne
+  suffices h : (cs.qPolynomial u v).natDegree ≤ (cs.length v - cs.length u - 1) / 2 by omega
+  rw [cs.qPolynomial_eq_sum_strictChains]
+  refine natDegree_sum_le_of_forall_le _ _ fun m _ =>
+    natDegree_sum_le_of_forall_le _ _ fun l hl => ?_
+  have hm : m ≠ 0 := by
+    rintro rfl
+    simp [TauCeti.strictChains_zero, hne] at hl
+  have hchain := cs.two_mul_natDegree_prod_zipWith_pPolynomial_add_le hl
+  calc ((-1 : ℤ[X]) ^ (cs.length v - cs.length u + m) *
+        (l.zipWith cs.pPolynomial l.tail).prod).natDegree
+      ≤ ((-1 : ℤ[X]) ^ (cs.length v - cs.length u + m)).natDegree +
+          (l.zipWith cs.pPolynomial l.tail).prod.natDegree := natDegree_mul_le
+    _ = (l.zipWith cs.pPolynomial l.tail).prod.natDegree := by simp
+    _ ≤ (cs.length v - cs.length u - 1) / 2 := by omega
+
+/-- Coefficients of an inverse KL polynomial at or above half the length difference vanish on
+a strict interval. -/
+theorem qPolynomial_coeff_eq_zero {u v : W} (huv : cs.BruhatLE u v) (hne : u ≠ v)
+    {k : ℕ} (hk : cs.length v - cs.length u ≤ 2 * k) : (cs.qPolynomial u v).coeff k = 0 := by
+  have hd := cs.two_mul_natDegree_qPolynomial_lt huv hne
+  exact coeff_eq_zero_of_natDegree_lt (by omega)
+
+/-- On a Bruhat interval of length at most two, in particular on a cover, the inverse KL
+polynomial is one. -/
+theorem BruhatLE.qPolynomial_eq_one_of_length_sub_le_two {u v : W} (huv : cs.BruhatLE u v)
+    (hlen : cs.length v - cs.length u ≤ 2) : cs.qPolynomial u v = 1 := by
+  obtain rfl | hne := eq_or_ne u v
+  · exact cs.qPolynomial_self u
+  have hd := cs.two_mul_natDegree_qPolynomial_lt huv hne
+  rw [eq_C_of_natDegree_eq_zero (p := cs.qPolynomial u v) (by omega),
+    cs.qPolynomial_coeff_zero huv, C_1]
 
 /-- An inverse KL polynomial vanishes exactly outside Bruhat order. -/
 @[simp]
