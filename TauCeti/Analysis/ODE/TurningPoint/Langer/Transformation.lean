@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.TurningPoint.Langer.Psi
 import TauCeti.Analysis.ODE.Liouville.Transformation
-import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 
 /-!
@@ -37,61 +36,12 @@ open Set Filter Topology Function
 
 namespace TauCeti
 
-/-- Olver's coefficient in the original coordinate, using the nonsingular expression
-`-F^(-3/4) (F^(-1/4))'' + g/F` for `F = (ζ')²`. -/
-noncomputable def langerPsiRegular (f : ℝ → ℝ) (g : ℝ → ℂ) (x₀ x : ℝ) : ℂ :=
-  ((-(deriv (langerZeta f x₀) x ^ 2) ^ (-(3 / 4 : ℝ)) *
-    iteratedDeriv 2 (fun y ↦ (deriv (langerZeta f x₀) y ^ 2) ^ (-(1 / 4 : ℝ))) x : ℝ) : ℂ) +
-    g x / ((deriv (langerZeta f x₀) x ^ 2 : ℝ) : ℂ)
-
-theorem langerPsiRegular_def (f : ℝ → ℝ) (g : ℝ → ℂ) (x₀ x : ℝ) :
-    langerPsiRegular f g x₀ x =
-      ((-(deriv (langerZeta f x₀) x ^ 2) ^ (-(3 / 4 : ℝ)) *
-        iteratedDeriv 2 (fun y ↦ (deriv (langerZeta f x₀) y ^ 2) ^ (-(1 / 4 : ℝ))) x : ℝ) : ℂ) +
-        g x / ((deriv (langerZeta f x₀) x ^ 2 : ℝ) : ℂ) := (rfl)
-
 variable {I : Set ℝ} {f p : ℝ → ℝ} {x₀ x : ℝ} {g w W : ℝ → ℂ}
   (hI : IsOpen I) (hc : I.OrdConnected) (hx₀ : x₀ ∈ I)
   (hp : ContDiffOn ℝ 2 p I) (hpos : ∀ t ∈ I, 0 < p t)
   (hf : ∀ t ∈ I, f t = (t - x₀) * p t)
 
-include hI hc hx₀ hpos hf
-
-private theorem isInvertible_fderiv_langerZeta (hp' : ContinuousOn p I) (t : ℝ) (ht : t ∈ I) :
-    (fderiv ℝ (langerZeta f x₀) t).IsInvertible := by
-  have hz : ContDiffOn ℝ 1 (langerZeta f x₀) I :=
-    contDiffOn_langerZeta (n := 0) hI hc hx₀ (contDiffOn_zero.mpr hp') hpos hf
-  have h := (hz.contDiffAt (hI.mem_nhds ht)).differentiableAt one_ne_zero
-  have hd := deriv_langerZeta_pos hI hc hx₀ hp' hpos hf ht
-  exact ⟨_, (h.hasDerivAt.hasFDerivAt_equiv hd.ne').fderiv.symm⟩
-
-/-- The transformed equation has open domain even for a merely continuous factor. -/
-theorem isOpen_image_langerZeta (hp' : ContinuousOn p I) : IsOpen (langerZeta f x₀ '' I) := by
-  have hz := contDiffOn_langerZeta (n := 0) hI hc hx₀ (contDiffOn_zero.mpr hp') hpos hf
-  exact hz.isOpen_image_of_isInvertible
-    (by simp) hI (isInvertible_fderiv_langerZeta hI hc hx₀ hpos hf hp')
-
-/-- The inverse Langer coordinate has the same smoothness as the forward coordinate. -/
-theorem contDiffOn_invFunOn_langerZeta {n : ℕ∞} (hp' : ContDiffOn ℝ n p I) :
-    ContDiffOn ℝ (n + 1) (invFunOn (langerZeta f x₀) I) (langerZeta f x₀ '' I) :=
-  (contDiffOn_langerZeta hI hc hx₀ hp' hpos hf).contDiffOn_invFunOn (by simp) hI
-    (strictMonoOn_langerZeta hI hc hx₀ hp'.continuousOn hpos hf).injOn
-    (isInvertible_fderiv_langerZeta hI hc hx₀ hpos hf hp'.continuousOn)
-
-include hp
-
-/-- Away from the turning point the regular coefficient agrees with the singular formula. -/
-theorem langerPsiRegular_eq_langerPsi (hx : x ∈ I) (hne : x ≠ x₀) :
-    langerPsiRegular f g x₀ x = langerPsi f g x₀ x := by
-  rw [langerPsiRegular_def, langerPsi_eq hI hc hx₀ hp hpos hf g hx hne]
-
-/-- The perturbation is continuous through the turning point for continuous `g`. -/
-theorem continuousOn_langerPsiRegular (hg : ContinuousOn g I) :
-    ContinuousOn (langerPsiRegular f g x₀) I := by
-  refine (continuousOn_update_langerPsi hI hc hx₀ hp hpos hf hg).congr fun t ht ↦ ?_
-  rcases eq_or_ne t x₀ with rfl | hne
-  · rw [update_self, langerPsiRegular_def]
-  · rw [update_of_ne hne, langerPsiRegular_eq_langerPsi hI hc hx₀ hp hpos hf ht hne]
+include hI hc hx₀ hp hpos hf
 
 /-- The factor multiplying the perturbation cancels the second derivative of the rescaling. -/
 private theorem langerPsiRegular_mul (hx : x ∈ I) :
@@ -124,8 +74,8 @@ private theorem langerPsiRegular_mul (hx : x ∈ I) :
 
 /-- The Langer substitution transports the complex equation in both directions, including
 at the turning point. The parameter `c` can in particular be `u²`. -/
-theorem iteratedDeriv_two_langer_iff (hW : ContDiffOn ℝ 2 W (langerZeta f x₀ '' I))
-    (hw : ∀ t ∈ I, w t = deriv (langerZeta f x₀) t ^ (-(1 / 2) : ℝ) • W (langerZeta f x₀ t))
+theorem iteratedDeriv_two_langer_iff (hW : ContDiffAt ℝ 2 W (langerZeta f x₀ x))
+    (hw : w =ᶠ[𝓝 x] fun t ↦ deriv (langerZeta f x₀) t ^ (-(1 / 2) : ℝ) • W (langerZeta f x₀ t))
     (c : ℂ) (hx : x ∈ I) :
     iteratedDeriv 2 w x = (c * f x + g x) * w x ↔
       iteratedDeriv 2 W (langerZeta f x₀ x) =
@@ -134,15 +84,16 @@ theorem iteratedDeriv_two_langer_iff (hW : ContDiffOn ℝ 2 W (langerZeta f x₀
   have hz : ContDiffOn ℝ 3 ζ I := contDiffOn_langerZeta (n := 2) hI hc hx₀ hp hpos hf
   have hd (t) (ht : t ∈ I) : 0 < deriv ζ t :=
     deriv_langerZeta_pos hI hc hx₀ hp.continuousOn hpos hf ht
-  have ho := isOpen_image_langerZeta hI hc hx₀ hpos hf hp.continuousOn
-  have he : w =ᶠ[𝓝 x] fun t ↦ deriv ζ t ^ (-(1 / 2) : ℝ) • W (ζ t) :=
-    eventually_of_mem (hI.mem_nhds hx) fun t ht ↦ hw t ht
+  obtain ⟨U, hU, hWU⟩ := hW.contDiffOn le_rfl (by simp)
+  have hJ := hz.continuousOn.isOpen_inter_preimage hI (isOpen_interior (s := U))
+  have hxJ : x ∈ I ∩ ζ ⁻¹' interior U := ⟨hx, mem_interior_iff_mem_nhds.mpr hU⟩
   have hD := hd x hx
   have ha := Real.rpow_pos_of_pos hD (-(1 / 2) : ℝ)
   have hn := Complex.ofReal_ne_zero.mpr (mul_pos ha (sq_pos_of_pos hD)).ne'
-  rw [(he.iteratedDeriv 2).eq_of_nhds,
-    iteratedDeriv_two_deriv_rpow_smul_comp hI ho hz hd hW (mapsTo_image _ _) hx,
-    hw x hx, ← langerZeta_mul_deriv_sq hI hc hx₀ hp.continuousOn hpos hf hx]
+  rw [(hw.iteratedDeriv 2).eq_of_nhds,
+    iteratedDeriv_two_deriv_rpow_smul_comp hJ isOpen_interior (hz.mono inter_subset_left)
+      (fun t ht ↦ hd t ht.1) (hWU.mono interior_subset) (fun _ ht ↦ ht.2) hxJ,
+    hw.eq_of_nhds, ← langerZeta_mul_deriv_sq hI hc hx₀ hp.continuousOn hpos hf hx]
   conv_rhs => rw [← mul_right_inj' hn]
   simp only [Complex.real_smul, Complex.ofReal_mul]
   have h := langerPsiRegular_mul (g := g) hI hc hx₀ hp hpos hf hx
@@ -179,7 +130,10 @@ theorem exists_langer_solution (hw : ContDiffOn ℝ 2 w I) (c : ℂ)
   have hback (t) (ht : t ∈ I) : w t = deriv ζ t ^ (-(1 / 2) : ℝ) • W (ζ t) := by
     rw [hval t ht, Real.rpow_neg (hd t ht).le, ← Real.sqrt_eq_rpow, inv_smul_smul₀
       (Real.sqrt_pos.mpr (hd t ht)).ne']
+  have ho := isOpen_image_langerZeta hI hc hx₀ hpos hf hp.continuousOn
   exact ⟨W, hW, fun t ht ↦ ⟨hval t ht,
-    (iteratedDeriv_two_langer_iff hI hc hx₀ hp hpos hf hW hback c ht).mp (heq t ht)⟩⟩
+    (iteratedDeriv_two_langer_iff hI hc hx₀ hp hpos hf
+      (hW.contDiffAt (ho.mem_nhds (mem_image_of_mem ζ ht)))
+      (eventually_of_mem (hI.mem_nhds ht) hback) c ht).mp (heq t ht)⟩⟩
 
 end TauCeti
