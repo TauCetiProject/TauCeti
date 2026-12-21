@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import Mathlib.Combinatorics.SimpleGraph.Copy
 import Mathlib.Combinatorics.SimpleGraph.Walk.Counting
 
 /-!
@@ -45,24 +46,25 @@ theorem IsFine.finite_cycleTails (hG : G.IsFine) {u v : V} (h : G.Adj u v) (n : 
     {p : G.Walk v u | p.length = n ∧ (Walk.cons h p).IsCycle}.Finite := hG h n
 
 /-- Fineness is inherited along any injective graph homomorphism. -/
-theorem IsFine.comap (hH : H.IsFine) (f : G →g H) (hf : Function.Injective f) : G.IsFine := by
+theorem IsFine.of_copy (hH : H.IsFine) (f : Copy G H) : G.IsFine := by
   intro u v h n
-  refine Set.Finite.of_injOn (f := Walk.map f) ?_
-    (Walk.map_injective_of_injective hf v u).injOn (hH.finite_cycleTails (f.map_rel h) n)
+  refine Set.Finite.of_injOn (f := Walk.map f.toHom) ?_
+    (Walk.map_injective_of_injective f.injective v u).injOn
+    (hH.finite_cycleTails (f.toHom.map_rel h) n)
   intro p hp
-  exact ⟨by simpa using hp.1, by simpa using hp.2.map hf⟩
+  exact ⟨by simpa using hp.1, by simpa using hp.2.map f.injective⟩
 
 /-- A spanning subgraph of a fine graph is fine. -/
 theorem IsFine.anti {G' : SimpleGraph V} (hG : G'.IsFine) (h : G ≤ G') : G.IsFine :=
-  hG.comap (.ofLE h) Function.injective_id
+  hG.of_copy (.ofLE _ _ h)
 
 /-- Every subgraph of a fine graph is fine. -/
 theorem IsFine.subgraph (hG : G.IsFine) (K : G.Subgraph) : K.coe.IsFine :=
-  hG.comap _ K.hom_injective
+  hG.of_copy K.coeCopy
 
 /-- Isomorphic graphs are fine together. -/
 theorem Iso.isFine_iff (f : G ≃g H) : G.IsFine ↔ H.IsFine :=
-  ⟨fun h ↦ h.comap f.symm f.symm.injective, fun h ↦ h.comap f f.injective⟩
+  ⟨fun h ↦ h.of_copy f.symm.toCopy, fun h ↦ h.of_copy f.toCopy⟩
 
 /-- Every acyclic graph is fine, even when its vertices have infinite degree. -/
 theorem IsAcyclic.isFine (hG : G.IsAcyclic) : G.IsFine := by
@@ -100,8 +102,14 @@ theorem not_isFine_top [Infinite V] : ¬ (⊤ : SimpleGraph V).IsFine := by
   have hvw : v ≠ (w : V) := (top_adj v w).mp hw.1
   have huw : u ≠ (w : V) := (top_adj u w).mp hw.2
   refine ⟨(e.symm w).property, ?_⟩
-  have he : (e.symm w).val = hw.1.toWalk.concat hw.2.symm := rfl
-  rw [he, Walk.concat_eq_append, Adj.toWalk, Walk.cons_nil_append]
-  simp [Walk.isCycle_iff_isPath_tail_and_le_length, Walk.isPath_def, hv, hvw, huw.symm]
+  let q : {p : G.Walk v u // p.length = 2} :=
+    ⟨Walk.cons hw.1 (Walk.cons hw.2.symm .nil), by simp⟩
+  have he : e.symm w = q := by
+    apply e.injective
+    rw [Equiv.apply_symm_apply]
+    apply Subtype.ext
+    simp [e, q]
+  rw [he]
+  simp [q, Walk.isCycle_iff_isPath_tail_and_le_length, Walk.isPath_def, hv, hvw, huw.symm]
 
 end SimpleGraph
