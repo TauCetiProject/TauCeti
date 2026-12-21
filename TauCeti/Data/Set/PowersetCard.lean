@@ -25,6 +25,9 @@ these induced maps respect identities and composition of embeddings, and
 does not change how many `n`-element subsets have a given property, and
 `Set.powersetCard.card_filter_val` counts the `n`-element subsets whose underlying finite sets have
 a property inside `Finset.univ.powersetCard n`.
+`Set.powersetCard.card_filter_subset_val` counts the ambient `k`-sets containing a fixed `t`-set,
+and `Set.powersetCard.mul_choose_eq_of_card_filter_subset_eq` determines the common containment
+count in a sample by double counting.
 
 `Set.powersetCard.card_filter_exists_eq_insert_erase`: for a `k`-subset `t`, `A ⊆ t` and `B`
 disjoint from `t`, exactly `#A * #B` of the `k`-subsets arise from `t` by exchanging an element

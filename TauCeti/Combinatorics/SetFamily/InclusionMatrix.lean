@@ -27,7 +27,8 @@ The spans `U_0 ⊆ U_1 ⊆ ⋯ ⊆ U_k` are nested and `U_k` is the whole space 
 `k`-element subsets. This filtration of the functions on the `k`-element subsets, with
 `dim U_j = C(n, j)` for `j + k ≤ n` (in particular for every `j ≤ k` when `2k ≤ n`), is the
 starting point of the spectral analysis of the Johnson scheme `J(n, k)`, whose eigenspaces are the
-orthogonal complements of `U_(j - 1)` in `U_j`.
+orthogonal complements of `U_(j - 1)` in `U_j`. The inclusion-row spans also characterize
+families with uniform containment counts.
 
 The proof of linear independence is by induction on `j`. A function `f` on the `j + 1`-element
 subsets whose sums over the subsets of every `k`-element set vanish is unchanged when one element
@@ -49,6 +50,8 @@ because a `k`-element set has `C(k, j + 1) ≠ 0` subsets of size `j + 1`.
 * `Finset.linearIndependent_containsVec`, `Finset.finrank_span_range_containsVec`: for `j ≤ k`
   and `j + k ≤ n`, the vectors `T.containsVec k` with `#T = j` are linearly independent and span a
   space of dimension `C(n, j)`.
+* `Finset.card_filter_subset_eq_iff_sum_eq_mul_sum`: uniform containment counts in a sample
+  are equivalent to density-scaled sums on the corresponding inclusion-row span.
 * `Finset.sum_containsVec_insert`, `Finset.span_range_containsVec_mono`: the spans are nested.
 * `Finset.span_image_containsVec_ssubset_le`: for `j ≤ k`, the indicators of the proper subsets
   of a set with at most `j + 1` elements lie in the span of the indicators of the `j`-sets.
@@ -414,16 +417,15 @@ theorem _root_.Finset.card_filter_subset_eq_iff_sum_eq_mul_sum
       simp only [Pi.smul_apply, smul_eq_mul, ← mul_sum, hf]
       rw [mul_left_comm a]
   · intro h T U
-    by_cases htk : t ≤ k
-    case neg =>
-      have hnot (S : powersetCard α t) (B : powersetCard α k) : ¬ S.val ⊆ B.val := by
-        intro hsub
-        simpa only [containsVec_apply, ite_eq_left hsub, Pi.zero_apply, one_ne_zero] using
-          congrFun (hrowZero htk S) B
-      simp [hnot]
-    have hrow (S : powersetCard α t) := h (S.val.containsVec k)
-      (Submodule.subset_span ⟨S, rfl⟩)
-    simp only [containsVec_apply, sum_boole, card_filter_subset_val htk] at hrow
-    exact_mod_cast (hrow T).trans (hrow U).symm
+    have hamb : (∑ B, T.val.containsVec k B) = ∑ B, U.val.containsVec k B := by
+      by_cases htk : t ≤ k
+      · simp only [containsVec_apply, sum_boole, card_filter_subset_val htk]
+      · simp only [hrowZero htk T, hrowZero htk U, Pi.zero_apply, sum_const_zero]
+    have hT := h (T.val.containsVec k) (Submodule.subset_span ⟨T, rfl⟩)
+    have hU := h (U.val.containsVec k) (Submodule.subset_span ⟨U, rfl⟩)
+    rw [hamb] at hT
+    have heq := hT.trans hU.symm
+    simp only [containsVec_apply, sum_boole] at heq
+    exact_mod_cast heq
 
 end Set.powersetCard
