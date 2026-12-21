@@ -17,7 +17,8 @@ Over a commutative ring `R` with continuous addition, separately continuous mult
 continuous involution, the Levi element `m(a, g₀)` (`TauCeti.IsotropicSplitting.levi`) of an
 isotropic splitting depends continuously on `(a, g₀)`. Over a topological commutative ring with
 continuous involution `R`, the unipotent element `n(c, b)` (`TauCeti.IsotropicSplitting.unipotent`)
-depends continuously on `(c, b)`.
+depends continuously on `(c, b)`; if `R` is Hausdorff, these elements for hermitian `b` form a
+closed subset of the unitary group, homeomorphic to the space of pairs `(c, b)`.
 
 ## Main results
 
@@ -25,6 +26,16 @@ depends continuously on `(c, b)`.
   on `(a, g₀)`.
 * `TauCeti.IsotropicSplitting.continuous_unipotent`: the unipotent element `n(c, b)` depends
   continuously on `(c, b)`.
+* `TauCeti.IsotropicSplitting.isClosedEmbedding_unipotent`: `(c, b) ↦ n(c, b)`, for `b` hermitian,
+  is a closed embedding.
+
+## Attribution
+
+`isClosedEmbedding_unipotent` is adapted from `New.Exchange.isClosedEmbedding_radicalPoint` in
+`src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
+https://github.com/lsernau/grh-lean), where the ring is the adele ring of a CM field and the
+splitting is along one line.
 -/
 
 public section
@@ -74,5 +85,42 @@ theorem continuous_unipotent :
     fun_prop
   · simp only [← Subgroup.coe_inv, unipotent_inv, val_unipotent]
     fun_prop
+
+/-- Over a Hausdorff topological ring, `(c, b) ↦ n(c, b)` embeds the pairs of an `n₀ × p` matrix and
+a hermitian `p × p` matrix as a closed subset of the unitary group. -/
+theorem isClosedEmbedding_unipotent [T2Space R] :
+    Topology.IsClosedEmbedding fun x : Matrix n₀ p R × selfAdjoint (Matrix p p R) ↦
+      D.unipotent hj x.1 x.2 := by
+  -- `n l = l - ι c - k Z` determines `c` and `b = -j (Z' + ⅟2 cᴴ A₀ c)`, where `Z' = -Z` is the
+  -- `k`-coordinate of `n l`. The inverse takes the hermitian part, so that it is defined on the
+  -- whole group.
+  have h2 : star (⅟2 : R) = ⅟2 := by rw [star_invOf]; simp
+  let c (g : unitaryGroupOf A) : Matrix n₀ p R :=
+    -(D.ιCoord * (((g : GL n R) : Matrix n n R) * D.l))
+  let b (g : unitaryGroupOf A) : Matrix p p R :=
+    -((j : R) • (D.kCoord * (((g : GL n R) : Matrix n n R) * D.l) + (⅟2 : R) • ((c g)ᴴ * A₀ * c g)))
+  have hval : Continuous fun g : unitaryGroupOf A ↦ ((g : GL n R) : Matrix n n R) :=
+    unitaryGroupOf.continuous_val
+  have hc : Continuous c := by fun_prop
+  have hb : Continuous b := by fun_prop
+  let q (g : unitaryGroupOf A) : Matrix n₀ p R × selfAdjoint (Matrix p p R) :=
+    (c g, ⟨(⅟2 : R) • (b g + (b g)ᴴ), by
+      simp [selfAdjoint.mem_iff, star_eq_conjTranspose, h2, add_comm]⟩)
+  have hq : Continuous q := hc.prodMk (Continuous.subtype_mk (by fun_prop) _)
+  have hn : Continuous fun x : Matrix n₀ p R × selfAdjoint (Matrix p p R) ↦
+      D.unipotent hj x.1 x.2 :=
+    (D.continuous_unipotent hj).comp
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
+  refine Function.LeftInverse.isClosedEmbedding (f := q) (fun x ↦ ?_) hq hn
+  have hx : (x.2 : Matrix p p R)ᴴ = x.2 := x.2.property
+  have h_c : c (D.unipotent hj x.1 x.2) = x.1 := by simp [c, Matrix.mul_sub]
+  have h_two (X : Matrix p p R) : (⅟2 : R) • (X + X) = X := by
+    rw [← two_smul R X, smul_smul, invOf_mul_self, one_smul]
+  have h_b : b (D.unipotent hj x.1 x.2) = x.2 := by
+    simp only [b, h_c, unipotent_mul_l, Matrix.mul_sub, kCoord_mul_l, kCoord_mul_ι_mul,
+      kCoord_mul_k_mul, Matrix.mul_assoc, hx, smul_add, sub_zero, zero_sub, smul_neg, neg_neg,
+      neg_add_rev, h_two]
+    simp [smul_smul]
+  exact Prod.ext h_c (Subtype.ext (by simp only [q, h_b, hx, h_two]))
 
 end TauCeti.IsotropicSplitting
