@@ -121,21 +121,31 @@ private theorem orbitRelQuotientDilation_map_torusPeriodClass (γ : SL(2, ℤ)) 
       (continuous_const.mul continuous_id) φ.toHomeomorph.toContinuousMap
       (fun z ↦ τ.periodPair.lattice.orbitRelQuotientDilation_mk _ u hu z) (τ.torusPeriodClass i)
   simp only [AddMonoidHom.coe_mulLeft, orbitRelQuotientFirstHomologyEquiv_torusPeriodClass] at hmap
-  -- The rows of the inverse matrix express the scaled source periods in the target lattice.
-  have hperiod (i : Fin 2) :
-      ((γ⁻¹ : SL(2, ℤ)) i 0 : ℂ) * ↑(γ • τ) + ((γ⁻¹ : SL(2, ℤ)) i 1 : ℂ) =
-        ![(τ : ℂ), 1] i / denom γ τ := by
-    have h := intCast_mul_smul_add_intCast γ τ
-      (Matrix.row (↑(γ⁻¹) : Matrix (Fin 2) (Fin 2) ℤ) i)
-    rw [← Matrix.row_mul_eq_vecMul_row, ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel,
-      Matrix.SpecialLinearGroup.coe_one] at h
-    fin_cases i <;> simpa [Matrix.row, Matrix.one_apply] using h
-  have h₀ : (u : ℂ) = (γ 0 0 : ℂ) + -(γ 1 0 : ℂ) * ↑(γ • τ) := by
-    simpa [u, one_div, Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two, add_comm] using
-      (hperiod 1).symm
-  have h₁ : (u : ℂ) * τ = -(γ 0 1 : ℂ) + (γ 1 1 : ℂ) * ↑(γ • τ) := by
-    simpa [u, div_eq_inv_mul, Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two,
-      add_comm] using (hperiod 0).symm
+  let a : ℂ := γ 0 0
+  let b : ℂ := γ 0 1
+  let c : ℂ := γ 1 0
+  let d : ℂ := γ 1 1
+  let z : ℂ := ↑(γ • τ)
+  have hdet : a * d - b * c = 1 := by
+    have h := Matrix.SpecialLinearGroup.det_coe γ
+    rw [Matrix.det_fin_two] at h
+    dsimp only [a, b, c, d]
+    exact_mod_cast h
+  have hdenom : denom γ τ = c * τ + d := ModularGroup.denom_apply γ τ
+  have hdenom_ne := denom_ne_zero γ τ
+  have hsmul_mul_denom : z * denom γ τ = a * τ + b := by
+    rw [← eq_div_iff hdenom_ne, hdenom]
+    simpa only [z, algebraMap_int_eq, eq_intCast, Complex.ofReal_intCast] using
+      coe_specialLinearGroup_apply γ τ
+  have hu_mul_denom : (u : ℂ) * denom γ τ = 1 := inv_mul_cancel₀ hdenom_ne
+  have h₀ : (u : ℂ) = a + -c * z := by
+    apply (mul_left_inj' hdenom_ne).mp
+    rw [hu_mul_denom, add_mul, mul_assoc, hsmul_mul_denom, hdenom]
+    linear_combination -hdet
+  have h₁ : (u : ℂ) * τ = -b + d * z := by
+    apply (mul_left_inj' hdenom_ne).mp
+    rw [mul_right_comm (u : ℂ), hu_mul_denom, one_mul, add_mul, mul_assoc, hsmul_mul_denom, hdenom]
+    linear_combination -(τ : ℂ) * hdet
   let e := (γ • τ).periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
   refine ⟨e.injective (Subtype.ext ?_), e.injective (Subtype.ext ?_)⟩
   · simpa only [e, sub_eq_add_neg, ← neg_zsmul, Int.cast_neg, Matrix.cons_val_zero, mul_one, h₀,
