@@ -40,10 +40,12 @@ relative to `S`.
 These are the algebraic steps of Zarhin's method for the Tate conjecture as Faltings uses it: once
 every Galois-stable subspace of the rational Tate module `V` (and of `V × V`) is the image of an
 element of the semisimple algebra `End(A) ⊗ ℚ_l` (and of its matrix algebra `M₂`), the first
-consequence gives the semisimplicity of `V` and the second identifies the Galois-equivariant
-endomorphisms of `V` with `End(A) ⊗ ℚ_l`. The same argument modulo `l` identifies the
-Galois-equivariant endomorphisms of `A[l]` with `End(A) ⊗ 𝔽_l` when that algebra is semisimple.
-No finiteness of `M` and no faithfulness of the action is needed.
+consequence gives the semisimplicity of `V` and the second shows that every Galois-equivariant
+endomorphism of `V` is the action of an element of `End(A) ⊗ ℚ_l`. The same argument modulo `l`
+shows that every Galois-equivariant endomorphism of `A[l]` is the action of an element of
+`End(A) ⊗ 𝔽_l` when that algebra is semisimple. Together with faithfulness of these actions, a
+separate input, this identifies the equivariant endomorphisms with these algebras. No finiteness
+of `M` and no faithfulness of the action is needed for the results of this file.
 
 Semisimplicity of `S` cannot be dropped. For `S = R = k[ε]/(ε²)` acting on itself, every submodule
 `0`, `(ε)`, `S` is the image of an element of `S`, but `(ε)` has no complement. For the upper
