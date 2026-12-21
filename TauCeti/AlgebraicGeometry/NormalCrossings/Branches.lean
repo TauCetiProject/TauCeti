@@ -401,20 +401,8 @@ theorem IsRelativeTransverse.smoothOfRelativeDimension_distinctFiberPower
   rw [← MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension (n - m))
     (C.distinctFiberPowerIsoSigma m).inv, C.isoSigma_inv_comp_toBase_comp m]
   refine IsZariskiLocalAtSource.sigmaDesc (P := @SmoothOfRelativeDimension.{u} (n - m)) fun a ↦ ?_
-  cases m with
-  | zero =>
-    have := C.isIso_subschemeι_zero a
-    rw [Nat.sub_zero]; simpa only [zero_add] using (inferInstance :
-      SmoothOfRelativeDimension (0 + n) ((C.stratum (Finset.univ.map a)).subschemeι ≫ f))
-  | succ m =>
-    have hcard : (Finset.univ.map a).card = m + 1 := by rw [Finset.card_map, Finset.card_fin]
-    have hJ := (isRelativeTransverse_iff_of_smoothOfRelativeDimension n).mp hC
-      (Finset.univ.map a) (Finset.univ.map_nonempty.mpr ⟨0, Finset.mem_univ _⟩)
-    choose U d hyU hd hdim using hJ.2
-    have hcov : ⨆ y, (C.stratum (Finset.univ.map a)).subschemeι ⁻¹ᵁ U y = ⊤ :=
-      eq_top_iff.mpr fun y _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨y, hyU y⟩
-    exact (IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := @SmoothOfRelativeDimension (n - (m + 1)))
-      _ hcov).mpr fun y ↦ (by have := hdim y; rw [hcard] at this; omega : d y = n - (m + 1)) ▸ hd y
+  simpa only [Finset.card_map, Finset.card_univ, Fintype.card_fin] using
+    hC.smoothOfRelativeDimension_stratum n (Finset.univ.map a)
 
 /-- For a relatively transverse datum on a scheme smooth of relative dimension `n` over `S`,
 `distinctFiberPower C.branchMap m` is empty for `m > n`. -/

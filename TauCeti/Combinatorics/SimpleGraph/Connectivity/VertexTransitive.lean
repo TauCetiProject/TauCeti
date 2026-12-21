@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeBoundary
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Max
-public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Vertex.Connectivity
 public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 import TauCeti.Combinatorics.SimpleGraph.Transitive.EdgeConnectivity
 
@@ -80,20 +80,6 @@ variable {G}
 section Fragment
 
 variable [DecidableEq V]
-
-/-- The vertex boundary of `B ∩ F` lies in the cells of the partitions `B, ∂B, (B ∪ ∂B)ᶜ` and
-`F, ∂F, (F ∪ ∂F)ᶜ` adjacent to `B ∩ F`. -/
-private theorem vertexBoundary_inter_subset {B F : Finset V} :
-    G.vertexBoundary (B ∩ F) ⊆
-      B ∩ G.vertexBoundary F ∪ G.vertexBoundary B ∩ F ∪
-        G.vertexBoundary B ∩ G.vertexBoundary F := by
-  intro y hy
-  obtain ⟨hy, x, hx, hxy⟩ := mem_vertexBoundary.1 hy
-  rw [mem_inter] at hx hy
-  have h1 := mem_or_mem_vertexBoundary hx.1 hxy
-  have h2 := mem_or_mem_vertexBoundary hx.2 hxy
-  simp only [mem_union, mem_inter]
-  tauto
 
 /-- The vertex boundary of `(B ∪ ∂B)ᶜ ∩ (F ∪ ∂F)ᶜ` lies in the cells of the partitions
 `B, ∂B, (B ∪ ∂B)ᶜ` and `F, ∂F, (F ∪ ∂F)ᶜ` adjacent to `(B ∪ ∂B)ᶜ ∩ (F ∪ ∂F)ᶜ`. -/
@@ -183,7 +169,10 @@ private theorem subset_of_inter_nonempty {κ a : ℕ}
     obtain ⟨-, x, hx, hxz⟩ := mem_vertexBoundary.1 h
     exact hz.2 hz.1 x (mem_inter.1 hx).2 hxz
   have hX := hmin _ hBF hXfar
-  have hcX := card_le_card (vertexBoundary_inter_subset (G := G) (B := B) (F := F))
+  have hcX : #(G.vertexBoundary (B ∩ F)) ≤ #(B ∩ G.vertexBoundary F ∪ G.vertexBoundary B ∩ F ∪
+      G.vertexBoundary B ∩ G.vertexBoundary F) :=
+    card_le_card ((G.vertexBoundary_inter_subset B F).trans fun y hy ↦ by
+      simp only [mem_union, mem_inter] at hy ⊢; tauto)
   -- The exterior of `F` is a competitor, so it has at least `a` vertices.
   have hfarF : a ≤ #(F ∪ G.vertexBoundary F)ᶜ :=
     hmin' _ hF' (hF.mono (G.subset_compl_compl_union_vertexBoundary F))
