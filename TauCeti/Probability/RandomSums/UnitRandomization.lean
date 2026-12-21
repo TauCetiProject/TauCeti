@@ -20,7 +20,8 @@ coefficients `wᵢ` does not change their joint law
 random norm with law `g` as an iterated norm:
 `lawNorm g p y` is the `Lᵖ(g)` norm of `z ↦ lawNorm u p (fun i ↦ zᵢ • yᵢ)`
 (`MeasureTheory.Measure.lawNorm_eq_eLpNorm_lawNorm_smul`). This holds at every exponent,
-including `p = ∞`, and for every finite family of vectors in a normed space.
+including `p = ∞`, and for every finite family of vectors in a normed space. The integrand
+depends measurably on the coefficients (`MeasureTheory.Measure.measurable_lawNorm_smul`).
 
 Typical choices are a standard real or complex Gaussian law for `g` and the law of a uniform
 sign or a uniform phase for `u`. The identity lets estimates for unit coefficients, applied for
@@ -77,5 +78,16 @@ theorem lawNorm_eq_eLpNorm_lawNorm_smul (hg : TauCeti.SymmetricLaw 𝕜 id g)
     Function.comp_def, ← hlaw,
     TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (by fun_prop)]
   simp only [lawNorm_def, smul_eq_mul, mul_smul]
+
+omit [IsProbabilityMeasure u] in
+/-- The `u`-random norms of a tuple rescaled by scalar coefficients depend measurably on
+those coefficients. -/
+theorem measurable_lawNorm_smul [SigmaFinite u] (y : ι → E) :
+    Measurable fun z : ι → 𝕜 ↦ lawNorm u p (fun i ↦ z i • y i) := by
+  have hf : Measurable fun zw : (ι → 𝕜) × (ι → 𝕜) ↦ ‖∑ i, zw.2 i • zw.1 i • y i‖ₑ :=
+    (by fun_prop : Continuous fun zw : (ι → 𝕜) × (ι → 𝕜) ↦ ‖∑ i, zw.2 i • zw.1 i • y i‖ₑ).measurable
+  convert hf.eLpNorm_prod_right (p := p) (ν := Measure.pi fun _ : ι ↦ u) using 1
+  funext z
+  rw [lawNorm_def, eLpNorm_eNorm _ (by fun_prop)]
 
 end MeasureTheory.Measure
