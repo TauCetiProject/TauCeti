@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.Basis
 public import TauCeti.RepresentationTheory.KLR.Graded.Finite
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Dimension
 import TauCeti.Algebra.Module.GradedModule.Basis
+import TauCeti.Logic.Equiv.Prod
 
 /-!
 # Graded dimensions of quiver Hecke algebras
@@ -50,24 +51,18 @@ section NormalFormBasis
 
 variable {I k : Type*} [Ring k] {A : SymmetrizableDatum I} (n : ℕ)
 
-/-- Regroup a normal-form index `(w, a, j)` as `((w, j), a)`, the shape of a polynomial-type
-basis index. -/
-private def normalFormIndexEquiv (J : Type*) :
-    Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × J ≃ (Equiv.Perm (Fin n) × J) × (Fin n →₀ ℕ) :=
-  ((Equiv.refl _).prodCongr (Equiv.prodComm _ _)).trans (Equiv.prodAssoc _ _ _).symm
-
-/-- A normal-form homogeneous basis, regrouped by `normalFormIndexEquiv`, is a polynomial-type
+/-- A normal-form homogeneous basis, regrouped by `Equiv.prodAssocRightComm`, is a polynomial-type
 homogeneous basis. -/
-private theorem reindex_normalFormIndexEquiv_mem {M J : Type*} [AddCommGroup M] [Module k M]
+private theorem reindex_prodAssocRightComm_mem {M J : Type*} [AddCommGroup M] [Module k M]
     (ℳ : ℤ → Submodule k M) (ι : J → Fin n → I)
     (b : Module.Basis (Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × J) k M)
     (hb : ∀ x, b x ∈ ℳ (A.permutationDegree x.1 (ι x.2.2) +
       Finsupp.weight (fun r => 2 * A.symmetrizer (ι x.2.2 r)) x.2.1))
     (x : (Equiv.Perm (Fin n) × J) × (Fin n →₀ ℕ)) :
-    b.reindex (normalFormIndexEquiv n J) x ∈ ℳ (A.permutationDegree x.1.1 (ι x.1.2) +
+    b.reindex (Equiv.prodAssocRightComm _ _ _) x ∈ ℳ (A.permutationDegree x.1.1 (ι x.1.2) +
       Finsupp.weight (fun r => 2 * A.symmetrizer (ι x.1.2 r)) x.2) := by
   rw [Module.Basis.reindex_apply]
-  exact hb ((normalFormIndexEquiv n J).symm x)
+  exact hb ((Equiv.prodAssocRightComm _ _ _).symm x)
 
 /-- **Graded dimension of a normal-form basis.** Let `M` be a graded module over a coefficient
 ring with the strong rank condition, with a basis indexed by triples `(w, a, j)` of a permutation,
@@ -85,10 +80,10 @@ theorem gradedDimensionSeries_eq_sum_of_normalFormBasis {M J : Type*} [AddCommGr
     gradedDimensionSeries k _ h = ∑ w : Equiv.Perm (Fin n), ∑ j : J,
       HahnSeries.single (A.permutationDegree w (ι j)) 1 *
         ∏ r, Ring.inverse (1 - HahnSeries.single (2 * A.symmetrizer (ι j r) : ℤ) (1 : ℤ)) := by
-  rw [gradedDimensionSeries_eq_sum_of_basis ℳ (b.reindex (normalFormIndexEquiv n J))
+  rw [gradedDimensionSeries_eq_sum_of_basis ℳ (b.reindex (Equiv.prodAssocRightComm _ _ _))
     (fun x => A.permutationDegree x.1 (ι x.2)) (fun x r => 2 * A.symmetrizer (ι x.2 r))
     (fun _ _ => Nat.mul_pos two_pos (A.symmetrizer_pos _))
-    (reindex_normalFormIndexEquiv_mem n ℳ ι b hb) h, Fintype.sum_prod_type]
+    (reindex_prodAssocRightComm_mem n ℳ ι b hb) h, Fintype.sum_prod_type]
   simp only [Nat.cast_mul, Nat.cast_ofNat]
 
 /-- **Laurent-series support from a normal-form basis.** A graded module with a basis indexed by
@@ -101,10 +96,10 @@ theorem hasLaurentSeriesSupport_of_normalFormBasis {M J : Type*} [AddCommGroup M
     (hb : ∀ x, b x ∈ ℳ (A.permutationDegree x.1 (ι x.2.2) +
       Finsupp.weight (fun r => 2 * A.symmetrizer (ι x.2.2 r)) x.2.1)) :
     HasLaurentSeriesSupport k (fun d => ℳ d) :=
-  hasLaurentSeriesSupport_of_basis ℳ (b.reindex (normalFormIndexEquiv n J))
+  hasLaurentSeriesSupport_of_basis ℳ (b.reindex (Equiv.prodAssocRightComm _ _ _))
     (fun x => A.permutationDegree x.1 (ι x.2)) (fun x r => 2 * A.symmetrizer (ι x.2 r))
     (fun _ _ => Nat.mul_pos two_pos (A.symmetrizer_pos _))
-    (reindex_normalFormIndexEquiv_mem n ℳ ι b hb)
+    (reindex_prodAssocRightComm_mem n ℳ ι b hb)
 
 end NormalFormBasis
 
@@ -135,7 +130,7 @@ def gradedPieceBasis (d : ℤ) :
         Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.2 r)) x.2.1 = d} k
       (gradedPiece P n d) :=
   let cs := permCoxeterSystem n
-  InternalGrading.basisDecompositionPiece
+  Module.Basis.decompositionPiece
     (basisOfReducedWords P n cs.reducedWord cs.isReduced_reducedWord cs.wordProd_reducedWord) _ _
     (basisOfReducedWords_mem_gradedPiece P n _ _ _) d
 
@@ -146,7 +141,7 @@ theorem coe_gradedPieceBasis_apply (d : ℤ) (x) :
       basisOfReducedWords P n (permCoxeterSystem n).reducedWord
         (permCoxeterSystem n).isReduced_reducedWord (permCoxeterSystem n).wordProd_reducedWord
         x.val :=
-  InternalGrading.coe_basisDecompositionPiece_apply _ _ _ _ _ _
+  Module.Basis.coe_decompositionPiece_apply _ _ _ _ _ _
 
 /-- When the word spans form a decomposition, every homogeneous piece of the quiver Hecke algebra
 is free over the coefficient ring. -/

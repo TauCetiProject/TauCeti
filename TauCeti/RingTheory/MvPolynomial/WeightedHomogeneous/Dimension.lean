@@ -129,7 +129,7 @@ theorem hasLaurentSeriesSupport_of_basis (ℳ : ℤ → Submodule R M) [DirectSu
     (b : Module.Basis (β × (σ →₀ ℕ)) R M) (s : β → ℤ) (w : β → σ → ℕ) (hw : ∀ j r, 0 < w j r)
     (hb : ∀ x, b x ∈ ℳ (s x.1 + Finsupp.weight (w x.1) x.2)) :
     HasLaurentSeriesSupport R (fun d ↦ ℳ d) := by
-  let b' := InternalGrading.basisDecompositionPiece b _ ℳ hb
+  let b' := b.decompositionPiece _ ℳ hb
   obtain ⟨N, hN⟩ := Finite.exists_ge s
   refine ⟨fun d ↦ ?_, fun d ↦ .of_basis (b' d), N, fun d hd ↦ ?_⟩
   · have := fun j ↦ Finsupp.finite_natCast_weight_eq (w j) (hw j) (d - s j)
@@ -158,7 +158,7 @@ theorem gradedDimensionSeries_eq_sum_of_basis (ℳ : ℤ → Submodule R M)
       ∏ r, Ring.inverse (1 - HahnSeries.single (w j r : ℤ) (1 : ℤ)) := by
   ext d
   have hpiece := Module.finrank_eq_nat_card_basis
-    (InternalGrading.basisDecompositionPiece b _ ℳ hb d)
+    (b.decompositionPiece _ ℳ hb d)
   -- Each summand is the dimension of a shifted weighted polynomial module over `ℤ`.
   have hterm (j : β) : (HahnSeries.single (s j) 1 *
       ∏ r, Ring.inverse (1 - HahnSeries.single (w j r : ℤ) (1 : ℤ))).coeff d =

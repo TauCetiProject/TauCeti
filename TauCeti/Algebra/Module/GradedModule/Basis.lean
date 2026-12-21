@@ -16,7 +16,7 @@ public import TauCeti.Algebra.Homology.EulerCharacteristic.GradedDimension
 A homogeneous basis restricts to a basis in each degree. Consequently the dimension of a
 homogeneous piece counts basis vectors of that degree, and the graded dimension of a finite
 homogeneous basis is the sum of its degree monomials. The same holds for a family of submodules
-with a `DirectSum.Decomposition` (`TauCeti.InternalGrading.basisDecompositionPiece`).
+with a `DirectSum.Decomposition` (`Module.Basis.decompositionPiece`).
 
 Conversely, a basis `b` together with degrees `d` of its vectors grades the module
 (`TauCeti.InternalGrading.ofBasis b d`), with `b a` in degree `d a`. A linear map out of this
@@ -88,14 +88,16 @@ theorem isHomogeneous_iff_of_basis_mem [Add ι] {N : Type*} [AddCommMonoid N] [M
 
 end TauCeti.InternalGrading
 
-namespace TauCeti.InternalGrading
+namespace Module.Basis
+
+open TauCeti.InternalGrading
 
 variable {R M ι α : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
   [DecidableEq ι] (b : Module.Basis α R M) (d : α → ι)
 
 /-- For a family of submodules with a decomposition, the vectors of a homogeneous basis lying in
 a given piece form a basis of that piece. -/
-def basisDecompositionPiece (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
+def decompositionPiece (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
     (hb : ∀ a, b a ∈ ℳ (d a)) (p : ι) : Module.Basis {a // d a = p} R (ℳ p) :=
   ((ofDecomposition ℳ).basisPiece b d
     (fun a ↦ by rw [ofDecomposition_piece]; exact hb a) p).map
@@ -104,12 +106,12 @@ def basisDecompositionPiece (ℳ : ι → Submodule R M) [DirectSum.Decompositio
 /-- The restricted homogeneous basis of a decomposition piece has the same vectors as the original
 basis. -/
 @[simp]
-theorem coe_basisDecompositionPiece_apply (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
+theorem coe_decompositionPiece_apply (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
     (hb : ∀ a, b a ∈ ℳ (d a)) (p : ι) (a : {a // d a = p}) :
-    (basisDecompositionPiece b d ℳ hb p a : M) = b a.val := by
-  simp [basisDecompositionPiece]
+    (decompositionPiece b d ℳ hb p a : M) = b a.val := by
+  simp [decompositionPiece]
 
-end TauCeti.InternalGrading
+end Module.Basis
 
 namespace TauCeti.InternalGrading
 

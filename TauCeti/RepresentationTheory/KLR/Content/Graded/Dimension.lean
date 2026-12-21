@@ -71,7 +71,7 @@ def contentGradedPieceBasis (d : ℤ) :
         Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.2.val r)) x.2.1 = d} k
       (contentGradedPiece P (n := n) ν d) :=
   let cs := permCoxeterSystem n
-  InternalGrading.basisDecompositionPiece
+  Module.Basis.decompositionPiece
     (contentBasisOfReducedWords P n ν cs.reducedWord cs.isReduced_reducedWord
       cs.wordProd_reducedWord) _ _
     (contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _) d
@@ -85,7 +85,7 @@ theorem coe_contentGradedPieceBasis_apply (d : ℤ) (x) :
       contentBasisOfReducedWords P n ν (permCoxeterSystem n).reducedWord
         (permCoxeterSystem n).isReduced_reducedWord (permCoxeterSystem n).wordProd_reducedWord
         x.val :=
-  InternalGrading.coe_basisDecompositionPiece_apply _ _ _ _ _ _
+  Module.Basis.coe_decompositionPiece_apply _ _ _ _ _ _
 
 /-- When its homogeneous spans form a decomposition, every homogeneous piece of a fixed-content
 algebra `R(ν)` is free over the coefficient ring. -/
