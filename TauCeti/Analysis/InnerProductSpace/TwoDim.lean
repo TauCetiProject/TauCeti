@@ -14,6 +14,7 @@ import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.InnerProductSpace.StrictCauchySchwarz
+import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Skew
 
@@ -447,20 +448,12 @@ section ComplexModule
 
 variable [Module ℂ W] [IsScalarTower ℝ ℂ W]
 
-/-- When `j` is multiplication by `i`, the complex multiple `(x + y i) a` is `x a + y j a`. -/
-private theorem ofReal_add_ofReal_mul_I_smul (hjI : ∀ v, j v = Complex.I • v) (x y : ℝ) (a : W) :
-    ((x : ℂ) + (y : ℂ) * Complex.I) • a = x • a + y • j a := by
-  rw [add_smul, mul_smul, ← hjI, ← smul_one_smul ℂ x a, ← smul_one_smul ℂ y (j a),
-    Complex.real_smul, Complex.real_smul, mul_one, mul_one]
-
 /-- When `j` is multiplication by `i`, the coordinate of `c a` in the frame `(a, j a)` is
 `c ‖a‖²`. -/
 theorem frameCoord_smul_self (hjI : ∀ v, j v = Complex.I • v)
     (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (c : ℂ) (a : W) :
     frameCoord j a (c • a) = c * (‖a‖ : ℂ) ^ 2 := by
-  have hc : c • a = c.re • a + c.im • j a := by
-    conv_lhs => rw [← Complex.re_add_im c]
-    exact ofReal_add_ofReal_mul_I_smul hjI c.re c.im a
+  have hc : c • a = c.re • a + c.im • j a := by rw [hjI, Complex.re_smul_add_im_smul]
   have hja : frameCoord j a (j a) = (‖a‖ : ℂ) ^ 2 * Complex.I := by
     have hjj : ∀ v, j (j v) = -v := fun v ↦ by simp [hjI, smul_smul]
     rw [frameCoord_def, real_inner_comm, inner_apply_self_eq_zero_of_skew hj,
@@ -481,7 +474,8 @@ theorem frameCoord_smul_eq_of_norm_eq_one (hjI : ∀ v, j v = Complex.I • v)
   have hjj : ∀ v, j (j v) = -v := fun v ↦ by simp [hjI, smul_smul]
   have hON := orthonormal_self_apply_of_skew_of_sq_neg_id hj hjj ha
   conv_rhs => rw [hON.eq_inner_smul_add_inner_smul hW v]
-  rw [frameCoord_def, ofReal_add_ofReal_mul_I_smul hjI]
+  rw [frameCoord_def, ← Complex.re_smul_add_im_smul, ← hjI]
+  simp
 
 /-- **The unitary frame of a complex line.** On a real inner product plane whose complex structure
 `j` is multiplication by `i`, the complex-linear frame `t ↦ t a` of a unit vector `a`, as a
