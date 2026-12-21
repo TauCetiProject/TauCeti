@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
+public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The places above `N` and infinity
@@ -17,9 +19,9 @@ finite place of `Ω` is read as a valuation subring `A` of `Ω`.
 
 * A place `A` lies *above `N`* (`TauCeti.GaloisRep.IsAboveLevel N A`) if `N` lies in the maximal
   ideal of `A`, that is `A.valuation N < 1`. This is stable under `G`
-  (`TauCeti.GaloisRep.isAboveLevel_smul_iff`), and for `A` over a prime `w` of `𝓞 K`, for any
-  field `K` with `Ω` a `K`-algebra, it says that `w` divides `N`
-  (`TauCeti.GaloisRep.isAboveLevel_iff_of_liesOver`).
+  (`TauCeti.GaloisRep.isAboveLevel_smul_iff`), and for `A` centred at an ideal `P` of a ring `B`
+  with `Ω` a `B`-algebra it says that `N ∈ P`; for `A` over a prime `w` of `𝓞 K`, that `w`
+  divides `N` (`TauCeti.GaloisRep.isAboveLevel_iff_of_isCenteredAt`).
 * The *places above `N` and infinity* (`TauCeti.GaloisRep.PlaceAboveLevel Ω N`) are the places
   above `N` together with the infinite places of `Ω`. The group `G` permutes them: it acts on the
   finite ones by translation and on the infinite ones by `w ↦ w ∘ g⁻¹`.
@@ -47,7 +49,7 @@ infinite places through the automorphisms of `Ω` over `ℚ`; here the action is
 
 public section
 
-open NumberField IsDedekindDomain
+open NumberField
 
 open scoped Pointwise
 
@@ -74,13 +76,14 @@ theorem isAboveLevel_smul_iff {G : Type*} [Group G] [MulSemiringAction G Ω] (g 
   have h := ValuationSubring.smul_mem_nonunits_pointwise_smul_iff (g := g) (A := A) (x := (N : Ω))
   rwa [hN] at h
 
-/-- **Places above `N` over a prime.** For a field `K` with `Ω` a `K`-algebra, a place of `Ω`
-over a prime `w` of `𝓞 K` lies above `N` exactly when `w` divides `N`. -/
-theorem isAboveLevel_iff_of_liesOver {K : Type*} [Field K] [Algebra K Ω] {A : ValuationSubring Ω}
-    {w : HeightOneSpectrum (𝓞 K)} (h : A.LiesOver w) :
-    IsAboveLevel N A ↔ (N : 𝓞 K) ∈ w.asIdeal := by
-  rw [IsAboveLevel, ← map_natCast (algebraMap (𝓞 K) Ω) N]
-  exact (A.liesOver_iff.1 h) N
+/-- **Places above `N` with a given centre.** A place of `Ω` centred at an ideal `P` of a ring `B`
+with `Ω` a `B`-algebra lies above `N` exactly when `N ∈ P`; for instance, a place over a prime `w`
+of `𝓞 K` (`A.LiesOver w`) lies above `N` exactly when `w` divides `N`. -/
+theorem isAboveLevel_iff_of_isCenteredAt {B : Type*} [CommRing B] [Algebra B Ω]
+    {A : ValuationSubring Ω} {P : Ideal B} (h : A.IsCenteredAt P) :
+    IsAboveLevel N A ↔ (N : B) ∈ P := by
+  rw [IsAboveLevel, ← map_natCast (algebraMap B Ω) N]
+  exact h.algebraMap_mem_nonunits_iff N
 
 variable (Ω N)
 
@@ -161,23 +164,15 @@ variable {G : Type*} [Group G] [MulSemiringAction G Ω]
 
 /-- **`G` permutes the places above `N` and infinity**: by translation on the places above `N`,
 and by `w ↦ w ∘ g⁻¹` on the infinite places. -/
-instance : MulAction G (PlaceAboveLevel Ω N) where
-  smul g := Sum.map (fun A ↦ ⟨g • A.val, (isAboveLevel_smul_iff g).2 A.property⟩)
-    (fun w ↦ w.comap (MulSemiringAction.toRingHom G Ω g⁻¹))
-  one_smul := by
-    rintro (A | w)
-    · exact congrArg Sum.inl (Subtype.ext (one_smul G A.val))
-    · refine congrArg Sum.inr ?_
-      dsimp only
-      rw [inv_one]
-      exact (congrArg w.comap (RingHom.ext fun x ↦ one_smul G x)).trans w.comap_id
-  mul_smul g h := by
-    rintro (A | w)
-    · exact congrArg Sum.inl (Subtype.ext (mul_smul g h A.val))
-    · refine congrArg Sum.inr ?_
-      dsimp only
-      rw [← InfinitePlace.comap_comp]
-      exact congrArg w.comap (RingHom.ext fun x ↦ by simp [mul_smul])
+instance : MulAction G (PlaceAboveLevel Ω N) :=
+  -- the infinite places: Mathlib's action of `Gal(Ω/Ω^G)`, pulled back along `G → Gal(Ω/Ω^G)`
+  letI : MulAction G (InfinitePlace Ω) :=
+    MulAction.compHom _ (MulSemiringAction.toAlgAut G (FixedPoints.subfield G Ω) Ω)
+  -- the places above `N`: a sub-`G`-set of the places of `Ω`
+  let S : SubMulAction G (ValuationSubring Ω) :=
+    { carrier := {A | IsAboveLevel N A}
+      smul_mem' := fun g _ hA ↦ (isAboveLevel_smul_iff g).2 hA }
+  inferInstanceAs (MulAction G (S ⊕ InfinitePlace Ω))
 
 @[simp]
 theorem smul_finite (g : G) (A : ValuationSubring Ω) (hA : IsAboveLevel N A) :
