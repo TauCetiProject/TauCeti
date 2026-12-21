@@ -35,8 +35,6 @@ integral kernels, be read as estimates in `lp`.
 * `MeasureTheory.eLpNorm_comp_equiv_count`, `MeasureTheory.eLpNorm_comp_neg_count`,
   `MeasureTheory.eLpNorm_equivMapDomain_count`: reindexing by an equivalence, such as the
   reflection `i ↦ -i`, preserves these seminorms, also for finitely supported functions.
-* `MeasureTheory.eLpNorm_comp_count_le_of_injective`: precomposition with an injective map does
-  not increase them.
 * `MeasureTheory.memℓp_iff_eLpNorm_count_lt_top`: `Memℓp f p ↔ eLpNorm f p count < ∞` for
   `p ≠ 0`.
 * `MeasureTheory.eLpNorm_count_indicator_singleton_le`: a function supported on one point `a`
@@ -90,21 +88,6 @@ theorem eLpNorm_comp_equiv_count {β : Type*} [MeasurableSpace β] [MeasurableSi
     exact e.iSup_comp (g := fun i ↦ ‖f i‖ₑ)
   · rw [eLpNorm_count_eq_tsum hp0 hp, eLpNorm_count_eq_tsum hp0 hp,
       e.tsum_eq fun i ↦ ‖f i‖ₑ ^ p.toReal]
-
-/-- Precomposition with an injective map does not increase the `L^p` seminorm for the counting
-measure. -/
-theorem eLpNorm_comp_count_le_of_injective {β : Type*} [MeasurableSpace β]
-    [MeasurableSingletonClass β] [Countable β] {φ : β → α} (hφ : Function.Injective φ)
-    (f : α → ε) : eLpNorm (fun i ↦ f (φ i)) p count ≤ eLpNorm f p count := by
-  rcases eq_or_ne p 0 with rfl | hp0
-  · rw [eLpNorm_exponent_zero .of_discrete]
-    exact zero_le
-  rcases eq_or_ne p ∞ with rfl | hp
-  · rw [eLpNorm_count_top, eLpNorm_count_top]
-    exact iSup_comp_le (fun i ↦ ‖f i‖ₑ) φ
-  · rw [eLpNorm_count_eq_tsum hp0 hp, eLpNorm_count_eq_tsum hp0 hp]
-    gcongr
-    exact tsum_comp_le_tsum_of_injective hφ fun i ↦ ‖f i‖ₑ ^ p.toReal
 
 /-- Reflection `i ↦ -i` preserves the `L^p` seminorm for the counting measure. -/
 theorem eLpNorm_comp_neg_count [InvolutiveNeg α] (f : α → ε) :

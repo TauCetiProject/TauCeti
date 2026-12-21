@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.TypeCotype.Length
 public import TauCeti.Probability.RandomSums.UnitRandomization
 public import TauCeti.MeasureTheory.Function.Lp.PiLp
 
+import TauCeti.Analysis.Normed.Module.TypeCotype.Endpoints
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
 
@@ -24,6 +25,12 @@ the vector space.
 The fixed-length estimates use only the number of summands. Taking the uniform constants
 gives bounds independent of that number. On the cotype side the optimal constant is assumed
 finite, so it is an admissible multiplier in the deterministic test.
+
+The blocks of a random sum cut out by a map `σ` are independent field-symmetric summands. For a
+sign-symmetric unimodular law the optimal cotype constant recombines them without a finiteness
+assumption: the `ℓ^q` norm of the random norms of the blocks is at most the cotype constant
+times the random norm of the whole tuple
+(`TauCeti.TypeCotype.eLpNorm_lawNorm_ite_le_cot_mul`).
 
 ## References
 
@@ -170,3 +177,30 @@ theorem eLpNorm_count_eLpNorm_le_cot_mul (hi : iIndepFun Z μ)
     exact hi.eLpNorm_count_eLpNorm_le_cot_mul_of_ne hZ j (fun i _ ↦ hs i) hu hC
 
 end ProbabilityTheory.iIndepFun
+
+namespace TauCeti.TypeCotype
+
+variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] [u.IsNegInvariant]
+  {q : ℝ≥0∞} [Fact (1 ≤ q)]
+
+/-- Cotype `q` recombines the blocks of a random sum with a field-symmetric coefficient law
+`g`. For a sign-symmetric unimodular law `u`, the `ℓ^q` norm of the random norms at moment `q`
+of the blocks cut out by `σ` is at most the cotype constant for `u` times the random norm of
+the whole tuple. The cotype constant may be infinite. -/
+theorem eLpNorm_lawNorm_ite_le_cot_mul (hg : SymmetricLaw 𝕜 id g) (hu : ∀ᵐ z ∂u, ‖z‖ = 1)
+    {k m : ℕ} (σ : Fin k → Fin m) (x : Fin k → X) :
+    eLpNorm (fun j ↦ lawNorm g q (fun i ↦ if σ i = j then x i else 0)) q Measure.count ≤
+      cot X u q q * lawNorm g q x := by
+  simp only [lawNorm_ite_eq_eLpNorm_sum_fiber]
+  have hpi := eLpNorm_count_eLpNorm_eval_piLp (μ := Measure.pi fun _ : Fin k ↦ g) (p := q)
+    (fun z : Fin k → 𝕜 ↦ WithLp.toLp q (fun j ↦ ∑ i with σ i = j, z i • x i))
+  simp only at hpi
+  rw [hpi, lawNorm_eq_eLpNorm_lawNorm_sum_fiber hg hu σ x]
+  exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' q
+    ((PiLp.continuous_toLp q _).comp (by fun_prop)).aestronglyMeasurable
+    (.of_forall fun z ↦ by
+      rw [eNorm_eq_self, ← ofReal_norm]
+      exact ofReal_norm_toLp_le_cot_mul_of_ae_norm_eq_one hu Fact.out _)
+
+end TauCeti.TypeCotype

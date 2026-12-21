@@ -29,7 +29,9 @@ depends measurably on the coefficients (`MeasureTheory.Measure.measurable_lawNor
 More generally, one unit may be shared by all coordinates in a fiber of a map `σ : ι → κ`.
 Then the inner random norm is that of the tuple of fiber sums `∑ i with σ i = j, zᵢ • yᵢ`
 (`MeasureTheory.Measure.lawNorm_eq_eLpNorm_lawNorm_sum_fiber`). This lets estimates for sums
-with distinct terms absorb tuples with repeated terms, such as repeated operators.
+with distinct terms absorb tuples with repeated terms, such as repeated operators. The random
+norm of a single fiber, with the other entries replaced by zero, is the norm of its fiber sum
+(`MeasureTheory.Measure.lawNorm_ite_eq_eLpNorm_sum_fiber`).
 
 Typical choices are a standard real or complex Gaussian law for `g` and the law of a uniform
 sign or a uniform phase for `u`. The identity lets estimates for unit coefficients, applied for
@@ -110,6 +112,19 @@ theorem lawNorm_eq_eLpNorm_lawNorm_smul (hg : TauCeti.SymmetricLaw 𝕜 id g)
       (Measure.pi fun _ : ι ↦ g) := by
   classical
   simpa [Finset.sum_filter] using lawNorm_eq_eLpNorm_lawNorm_sum_fiber (p := p) hg hu id y
+
+omit [IsProbabilityMeasure g] in
+/-- Keeping the entries of one fiber of a map `σ : ι → κ` and replacing the others by zero
+leaves the random sum over that fiber. -/
+theorem lawNorm_ite_eq_eLpNorm_sum_fiber {κ : Type*} [DecidableEq κ] (σ : ι → κ) (y : ι → E)
+    (j : κ) :
+    lawNorm g p (fun i ↦ if σ i = j then y i else 0) =
+      eLpNorm (fun z : ι → 𝕜 ↦ ∑ i with σ i = j, z i • y i) p (Measure.pi fun _ ↦ g) := by
+  rw [lawNorm_def]
+  congr 1
+  funext z
+  rw [Finset.sum_filter]
+  exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> simp
 
 omit [IsProbabilityMeasure u] in
 /-- The `u`-random norms of a tuple rescaled by scalar coefficients depend measurably on
