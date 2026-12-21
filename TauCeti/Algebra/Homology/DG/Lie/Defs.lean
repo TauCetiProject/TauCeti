@@ -31,7 +31,7 @@ Mathlib's ordinary Lie algebra, with the trivial grading and zero differential,
 is an example. We retain its bilinear bracket rather than asserting an ordinary
 `LieRing` instance on every signed algebra. The axioms carry no characteristic
 hypothesis. The sign laws themselves are characteristic-free: an even self-bracket
-is its own negative, an even triple self-bracket already vanishes, and an odd
+is its own negative, an even triple self-bracket already vanishes, and every
 triple self-bracket is killed by `3`. Inverting `2` and `3` turns the first and
 the last of these into vanishing statements.
 
@@ -99,10 +99,12 @@ theorem bracket_self_bracket_self_eq_zero_of_even (h : IsSignedGradedLieAlgebra 
   rw [hb] at ha
   exact neg_eq_zero.mp ha.symm
 
-/-- Three times the triple self-bracket of an odd homogeneous element vanishes, with no
-hypothesis on the characteristic. -/
+/-- Three times the triple self-bracket of a homogeneous element vanishes, with no hypothesis
+on the characteristic. In even degrees the triple self-bracket itself already vanishes. -/
 theorem three_nsmul_bracket_self_bracket_self_eq_zero (h : IsSignedGradedLieAlgebra ℒ b)
-    {p : ℤ} {x : L} (hx : x ∈ ℒ p) (hp : Odd p) : (3 : ℕ) • b x (b x x) = 0 := by
+    {p : ℤ} {x : L} (hx : x ∈ ℒ p) : (3 : ℕ) • b x (b x x) = 0 := by
+  rcases Int.even_or_odd p with hp | hp
+  · rw [h.bracket_self_bracket_self_eq_zero_of_even hx hp, smul_zero]
   have hj := h.jacobi hx hx x
   rw [Int.negOnePow_mul_self, Int.negOnePow_odd p hp, Units.neg_smul, one_smul,
     h.bracket_bracket_self_eq_neg hx] at hj
@@ -116,11 +118,9 @@ degrees this needs no hypothesis on the characteristic. -/
 theorem bracket_self_bracket_self_eq_zero [Invertible (3 : R)]
     (h : IsSignedGradedLieAlgebra ℒ b) {p : ℤ} {x : L} (hx : x ∈ ℒ p) :
     b x (b x x) = 0 := by
-  rcases Int.even_or_odd p with hp | hp
-  · exact h.bracket_self_bracket_self_eq_zero_of_even hx hp
-  · refine (isUnit_of_invertible (3 : R)).smul_eq_zero.mp ?_
-    rw [ofNat_smul_eq_nsmul]
-    exact h.three_nsmul_bracket_self_bracket_self_eq_zero hx hp
+  refine (isUnit_of_invertible (3 : R)).smul_eq_zero.mp ?_
+  rw [ofNat_smul_eq_nsmul]
+  exact h.three_nsmul_bracket_self_bracket_self_eq_zero hx
 
 /-- The zero bracket satisfies the signed axioms for every family of pieces. -/
 theorem zero (ℒ : ℤ → Submodule R L) : IsSignedGradedLieAlgebra ℒ 0 where
