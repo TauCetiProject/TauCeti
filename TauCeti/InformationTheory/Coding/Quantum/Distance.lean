@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Coding.Quantum.KnillLaflamme
-public import TauCeti.InformationTheory.Coding.Quantum.Pauli
 public import TauCeti.InformationTheory.Coding.Quantum.Weight
 
 /-!
@@ -52,6 +51,14 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 `d` when it detects every Pauli operator of weight at most `d - 1`. -/
 def DetectsUpTo (Q : Submodule ℂ ((ι → ZMod 2) → ℂ)) (t : ℕ) : Prop :=
   ∀ a b : ι → ZMod 2, TauCeti.pauliWeight a b ≤ t → Q.IsDetectable (TauCeti.pauliOp a b)
+
+/-- The defining property of `Submodule.DetectsUpTo`: `Q` detects every Pauli operator of weight
+at most `t`. -/
+@[simp]
+theorem detectsUpTo_iff {Q : Submodule ℂ ((ι → ZMod 2) → ℂ)} {t : ℕ} :
+    Q.DetectsUpTo t ↔
+      ∀ a b : ι → ZMod 2, TauCeti.pauliWeight a b ≤ t → Q.IsDetectable (TauCeti.pauliOp a b) :=
+  Iff.rfl
 
 /-- A code detects `(X(a) Z(b))ᴴ X(a') Z(b')` if and only if it detects `X(a + a') Z(b + b')`. -/
 theorem isDetectable_conjTranspose_pauliOp_mul_pauliOp_iff
