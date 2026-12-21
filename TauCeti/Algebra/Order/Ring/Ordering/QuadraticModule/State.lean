@@ -42,6 +42,8 @@ extreme points pass back along the injective coercion `(A →ₗ[ℝ] ℝ) → (
 
 * `TauCeti.convex_states`, `TauCeti.states_anti`, `TauCeti.charactersOn_anti`: the states form
   a convex set; states and characters are antitone in `Q`.
+* `TauCeti.eq_smul_of_mem_extremePoints_states`: a functional between `0` and a pure state `φ` on
+  `Q` is a multiple of `φ`.
 * `TauCeti.toLinearMap_mem_states_of_mem_charactersOn`: a character nonnegative on `Q` is a state
   of `Q`.
 * `TauCeti.apply_le_of_mem_states`: a state of `Q` is at most `c` at `b` when `c - b ∈ Q`.
@@ -98,6 +100,45 @@ theorem convex_states (Q : Set A) : Convex ℝ (states Q) := by
   refine ⟨?_, fun q hq ↦ ?_⟩
   · simp [hφ.1, hψ.1, hst]
   · simpa using add_nonneg (mul_nonneg hs (hφ.2 q hq)) (mul_nonneg ht (hψ.2 q hq))
+
+/-- **Functionals below a pure state.** If `φ` is a pure state of `Q`, an extreme point of its
+states, a linear functional `ψ` with `0 ≤ ψ ≤ φ` on `Q` is the multiple `ψ 1 • φ` of `φ`. -/
+theorem eq_smul_of_mem_extremePoints_states {Q : Set A} {φ ψ : A →ₗ[ℝ] ℝ}
+    (hφ : φ ∈ (states Q).extremePoints ℝ) (hψ : ∀ q ∈ Q, 0 ≤ ψ q)
+    (hψφ : ∀ q ∈ Q, ψ q ≤ φ q) : ψ = ψ 1 • φ := by
+  -- For `t = ψ 1` and small `δ > 0`, `φ` is a proper convex combination of the states
+  -- `(1 + δ t)⁻¹ • (φ + δ • ψ)` and `(1 - δ t)⁻¹ • (φ - δ • ψ)`.
+  have hφ1 : φ 1 = 1 := (mem_states.1 hφ.1).1
+  set t := ψ 1
+  set δ : ℝ := (|t| + 1)⁻¹
+  have hδ : 0 < δ := by positivity
+  have hδ1 : δ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [abs_nonneg t])
+  have hδt : |δ * t| < 1 := by
+    rw [abs_mul, abs_of_pos hδ, inv_mul_lt_one₀ (by positivity)]
+    linarith
+  have hp : 0 < 1 + δ * t := by linarith [neg_abs_le (δ * t)]
+  have hm : 0 < 1 - δ * t := by linarith [le_abs_self (δ * t)]
+  have hplus : (1 + δ * t)⁻¹ • (φ + δ • ψ) ∈ states Q := by
+    refine mem_states.2 ⟨?_, fun q hq ↦ ?_⟩ <;>
+      simp only [LinearMap.smul_apply, LinearMap.add_apply, smul_eq_mul, hφ1]
+    · exact inv_mul_cancel₀ hp.ne'
+    · exact mul_nonneg (inv_nonneg.2 hp.le) (add_nonneg ((hψ q hq).trans (hψφ q hq))
+        (mul_nonneg hδ.le (hψ q hq)))
+  have hminus : (1 - δ * t)⁻¹ • (φ - δ • ψ) ∈ states Q := by
+    refine mem_states.2 ⟨?_, fun q hq ↦ ?_⟩ <;>
+      simp only [LinearMap.smul_apply, LinearMap.sub_apply, smul_eq_mul, hφ1]
+    · exact inv_mul_cancel₀ hm.ne'
+    · have : δ * ψ q ≤ φ q := (mul_le_of_le_one_left (hψ q hq) hδ1).trans (hψφ q hq)
+      exact mul_nonneg (inv_nonneg.2 hm.le) (sub_nonneg.2 this)
+  have hseg : φ ∈ openSegment ℝ ((1 + δ * t)⁻¹ • (φ + δ • ψ)) ((1 - δ * t)⁻¹ • (φ - δ • ψ)) := by
+    refine ⟨(1 + δ * t) / 2, (1 - δ * t) / 2, by positivity, by positivity, by ring, ?_⟩
+    rw [smul_smul, smul_smul, div_mul_eq_mul_div, div_mul_eq_mul_div, mul_inv_cancel₀ hp.ne',
+      mul_inv_cancel₀ hm.ne']
+    module
+  have h := ((mem_extremePoints.1 hφ).2 _ hplus _ hminus hseg).1
+  -- `φ + δ • ψ = (1 + δ t) • φ`, so `δ • ψ = (δ t) • φ`.
+  rw [inv_smul_eq_iff₀ hp.ne', add_smul, one_smul, add_right_inj, mul_smul] at h
+  exact smul_right_injective _ hδ.ne' h
 
 end Module
 

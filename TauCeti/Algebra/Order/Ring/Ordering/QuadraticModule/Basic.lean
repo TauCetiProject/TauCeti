@@ -62,6 +62,8 @@ a real algebra are pointed convex cones (`TauCeti.IsQuadraticModule.toPointedCon
   exactly when `c - a² ∈ Q` for some `c`.
 * `TauCeti.isArchimedeanCone_iff_boundedElements_eq_univ`: Archimedean means every element is
   bounded.
+* `TauCeti.IsQuadraticModule.eq_univ_of_neg_one_mem`: a quadratic module containing `-1` is the
+  whole algebra.
 * `TauCeti.isPreprime_iff`: preprimes are the carriers of `ℝ≥0`-subalgebras.
 * `TauCeti.IsQuadraticModule.isArchimedeanCone_iff_forall_sub_sq_mem`,
   `TauCeti.IsQuadraticModule.isArchimedeanCone_iff_exists_sub_sum_sq_mem`: the Archimedean
@@ -231,6 +233,16 @@ theorem smul_mem {c : ℝ} (hc : 0 ≤ c) {q : A} (hq : q ∈ Q) : c • q ∈ Q
 /-- A quadratic module contains the nonnegative scalars. -/
 theorem algebraMap_mem {c : ℝ} (hc : 0 ≤ c) : algebraMap ℝ A c ∈ Q := by
   simpa [Algebra.smul_def] using hQ.smul_mem hc hQ.one_mem
+
+/-- A quadratic module containing `-1` is the whole algebra, since
+`a = ((a + 1) / 2)² - ((a - 1) / 2)²`. -/
+theorem eq_univ_of_neg_one_mem (h : (-1 : A) ∈ Q) : Q = Set.univ := by
+  refine Set.eq_univ_of_forall fun a ↦ ?_
+  have h2 : algebraMap ℝ A 2⁻¹ * 2 = 1 := by
+    rw [← map_ofNat (algebraMap ℝ A) 2, ← map_mul, inv_mul_cancel₀ two_ne_zero, map_one]
+  convert hQ.add_mem (hQ.mul_self_mul_mem (algebraMap ℝ A 2⁻¹ * (a + 1)) hQ.one_mem)
+    (hQ.mul_self_mul_mem (algebraMap ℝ A 2⁻¹ * (a - 1)) h) using 1
+  linear_combination (-(a * (2 * algebraMap ℝ A 2⁻¹ + 1))) * h2
 
 /-- A quadratic module of a real algebra, as a pointed convex cone. -/
 def toPointedCone : PointedCone ℝ A where
