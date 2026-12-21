@@ -757,6 +757,7 @@ theorem rayMonomial_mul_chartS :
       (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩) :=
   Subtype.ext (TauCeti.Localization.algebraMap_mul_divBy _ _)
 
+/-- The chart coordinate `s` is a nonzerodivisor when `m ≠ 0`. -/
 theorem isSMulRegular_chartS (hm : m ≠ 0) :
     IsSMulRegular (chartXRing R hi hv m hmv c e he) (chartS R hi hv m hmv c e he) := by
   let := rayToBotAlgebra R hi v
@@ -766,6 +767,26 @@ theorem isSMulRegular_chartS (hm : m ≠ 0) :
     (isSMulRegular_binomial R hi hv m hmv hm c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
   rw [← rayMonomial_mul_chartS] at h
   exact h.of_mul
+
+theorem binomial_opposite :
+    binomial R hi hv.neg m (by simp [hmv]) c
+      ⟨rayCone i (-v), rayCone_mem_oppositeRays hi hv.neg⟩ =
+      binomial R hi hv m hmv c ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩ := by
+  simp [binomial_def]
+
+theorem comap_centerIdealNeg_specMap {B : Type u} [CommRing B] [Algebra R B]
+    (φ : affineChartRing R hi (rayCone i (-v)) →ₐ[R] B) :
+    (centerIdealNeg R hi hv m hmv c).comap
+      (Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ (oppositeRays hi hv).affineChartι R
+        ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩) =
+      Scheme.IdealSheafData.ofIdealSpec (R := .of B)
+        (Ideal.span {φ (rayMonomial R hi (v := -v) (-e) (by simp [he])),
+          φ (binomial R hi hv m hmv c ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩)}) := by
+  rw [Scheme.IdealSheafData.comap_comp,
+    comap_centerIdealNeg_neg R hi hv m hmv c (-e) (by simp [he]),
+    Scheme.IdealSheafData.comap_ofIdealSpec, CommRingCat.hom_ofHom, centerChartIdeal,
+    Ideal.map_span, Set.image_pair, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    binomial_opposite R hi hv m hmv c]
 
 end Atlas
 

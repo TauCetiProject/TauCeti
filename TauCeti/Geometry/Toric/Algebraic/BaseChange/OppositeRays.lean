@@ -8,7 +8,12 @@ module
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 public import TauCeti.Geometry.Toric.Algebraic.Fan.OppositeRays
 
-/-! # Gluing affine charts of the fan of two opposite rays -/
+/-! # Gluing affine charts of the fan of two opposite rays
+
+The overlap of the two ray charts is the torus chart. To compare two maps it suffices to
+check agreement on scalars and common characters and the reciprocal-coordinate relation.
+The elementary transformation uses this criterion to glue its contraction maps.
+-/
 
 public section
 
@@ -23,6 +28,7 @@ variable (R : Type u) [CommRing R] {N : Type u} {V : Type*}
   [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V} (hi : IsIntegralLattice i)
   {v : N} (hv : IsPrimitive v)
 
+/-- The torus is the intersection of the positive and negative ray charts. -/
 theorem isPullback_affineChartι_pos_neg :
     IsPullback
       (faceAffineChartMap R hi (bot_isFaceOf_rayCone i v))
@@ -35,7 +41,9 @@ theorem isPullback_affineChartι_pos_neg :
     ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩
     (bot_isFaceOf_rayCone i v) (bot_isFaceOf_rayCone i (-v)) (rayCone_inf_rayCone_neg i v).symm
 
-theorem factor_through_bot_of_lift
+/-- Agreement on scalars and common characters, together with reciprocal ray coordinates,
+gives equal maps to the toric scheme. -/
+theorem comp_affineChartι_pos_eq_comp_affineChartι_neg
     {e : N →+ ℤ} (he : e v = 1) {P : Scheme.{u}}
     (f₀ : P ⟶ affineChart R hi (rayCone i v))
     (f₁ : P ⟶ affineChart R hi (rayCone i (-v)))

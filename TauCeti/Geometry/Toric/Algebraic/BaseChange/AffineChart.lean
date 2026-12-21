@@ -188,7 +188,7 @@ noncomputable abbrev rayToBotAlgebra (v : N) :
       (affineChartRing R hi (⊥ : PointedCone ℝ V)) :=
   (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v)).toRingHom.toAlgebra
 
-theorem algebraMap_rayToBot {v : N} (x : affineChartRing R hi (rayCone i v)) :
+@[simp] theorem algebraMap_rayToBot {v : N} (x : affineChartRing R hi (rayCone i v)) :
     letI := rayToBotAlgebra R hi v
     algebraMap _ (affineChartRing R hi (⊥ : PointedCone ℝ V)) x =
       faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) x := (rfl)
@@ -237,6 +237,7 @@ scoped instance instIsLocalizationAwayRayMonomial {v : N} (e : N →+ ℤ) (he :
 
 variable {v : N}
 
+/-- The images of opposite torus monomials multiply to one. -/
 theorem bot_monomial_mul_neg {B : Type*} [CommSemiring B] (β : affineChartRing R hi ⊥ →+* B)
     (e : N →+ ℤ) :
     β (single ⟨e, by simp⟩ (1 : R)) * β (single ⟨-e, by simp⟩ (1 : R)) = 1 := by
@@ -244,6 +245,8 @@ theorem bot_monomial_mul_neg {B : Type*} [CommSemiring B] (β : affineChartRing 
     show (⟨e, by simp⟩ : dualSemigroup hi ⊥) + ⟨-e, by simp⟩ = 0 by ext x; simp,
     ← AddMonoidAlgebra.one_def, map_one]
 
+/-- Torus ring maps agreeing on scalars and characters vanishing on `v` agree everywhere
+if the images of the opposite splitting monomials multiply to one. -/
 theorem bot_hom_eq_of_common_and_inv
     {B : Type*} [CommSemiring B] {e : N →+ ℤ} (he : e v = 1)
     {β₀ β₁ : affineChartRing R hi ⊥ →+* B}
@@ -265,7 +268,8 @@ theorem bot_hom_eq_of_common_and_inv
         single ⟨a.val - k • e, by simp⟩ 1 * (single ⟨e, by simp⟩ 1) ^ k := by
       rw [single_pow, one_pow, single_mul_single, one_mul]; congr 1; ext x; simp
     rw [hsp, map_mul, map_mul, map_pow, map_pow,
-      hcommon _ (by rw [← characterProjection_of_nonneg e a.val h, characterProjection_apply he]),
+      hcommon _ (by rw [← characterProjection_of_nonneg e a.val h,
+        characterProjection_apply_self he]),
       heq_e]
   · let k := (-a.val v).toNat
     have hsp : single a (1 : R) =
@@ -273,7 +277,8 @@ theorem bot_hom_eq_of_common_and_inv
       rw [single_pow, one_pow, single_mul_single, one_mul]
       congr 1; ext x; simp
     rw [hsp, map_mul, map_mul, map_pow, map_pow,
-      hcommon _ (by rw [← characterProjection_of_nonpos e a.val h, characterProjection_apply he]),
+      hcommon _ (by rw [← characterProjection_of_nonpos e a.val h,
+        characterProjection_apply_self he]),
       heq_nege]
 
 end Ring

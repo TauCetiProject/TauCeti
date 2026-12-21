@@ -806,24 +806,21 @@ theorem AddMonoidAlgebra.mrange_of_le_nonZeroDivisors {R M : Type*} [Semiring R]
 
 namespace AddMonoidAlgebra
 
-/-- Multiply the monomial indexed by an additive map by a power with additive exponent. -/
+/-- The monoid homomorphism `a ↦ φ (single (k a) 1) * u ^ d a` for additive maps `k` and `d`. -/
 noncomputable def shiftedMonomial (R : Type*) [CommSemiring R]
     {A B C : Type*} [AddCommMonoid A] [AddCommMonoid B]
-    [CommSemiring C] (φ : AddMonoidAlgebra R B →+* C) (k : A → B) (d : A → ℕ) (u : C)
-    (hk : k 0 = 0) (hk' : ∀ a b, k (a + b) = k a + k b)
-    (hd : d 0 = 0) (hd' : ∀ a b, d (a + b) = d a + d b) :
+    [CommSemiring C] (φ : AddMonoidAlgebra R B →+* C) (k : A →+ B) (d : A →+ ℕ) (u : C) :
     Multiplicative A →* C where
   toFun a := φ (single (k a.toAdd) 1) * u ^ d a.toAdd
-  map_one' := by simp [toAdd_one, hk, hd, ← AddMonoidAlgebra.one_def]
+  map_one' := by simp [toAdd_one, ← AddMonoidAlgebra.one_def]
   map_mul' a b := by
-    rw [toAdd_mul, hk', hd', pow_add, mul_mul_mul_comm, ← map_mul, single_mul_single, one_mul]
+    rw [toAdd_mul, map_add, map_add, pow_add, mul_mul_mul_comm, ← map_mul, single_mul_single,
+      one_mul]
 
 @[simp] theorem shiftedMonomial_apply (R : Type*) [CommSemiring R]
     {A B C : Type*} [AddCommMonoid A] [AddCommMonoid B]
-    [CommSemiring C] (φ : AddMonoidAlgebra R B →+* C) (k : A → B) (d : A → ℕ) (u : C)
-    (hk : k 0 = 0) (hk' : ∀ a b, k (a + b) = k a + k b)
-    (hd : d 0 = 0) (hd' : ∀ a b, d (a + b) = d a + d b) (a : Multiplicative A) :
-    shiftedMonomial R φ k d u hk hk' hd hd' a =
-      φ (single (k a.toAdd) 1) * u ^ d a.toAdd := (rfl)
+    [CommSemiring C] (φ : AddMonoidAlgebra R B →+* C) (k : A →+ B) (d : A →+ ℕ) (u : C)
+    (a : Multiplicative A) :
+    shiftedMonomial R φ k d u a = φ (single (k a.toAdd) 1) * u ^ d a.toAdd := (rfl)
 
 end AddMonoidAlgebra

@@ -206,6 +206,7 @@ theorem appLE_awayToSection_divBy
   have hdef : p ≫ affineBlowupι Sa ha =
       q ≫ Proj.awayι (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) ha' one_pos := by
     rw [affineBlowupι_def, ← Category.assoc, RingEquiv.toCommRingCatIso_hom]
+    -- Only the local abbreviations q and eIso remain to be expanded.
     rfl
   have hWq : ⊤ ≤ (q ≫ Proj.awayι (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha)
       ha' one_pos) ⁻¹ᵁ Proj.basicOpen (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) :=

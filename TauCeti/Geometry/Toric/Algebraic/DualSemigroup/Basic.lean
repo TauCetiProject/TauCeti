@@ -25,7 +25,12 @@ The construction is expressed as the inverse image of Mathlib's `PointedCone.dua
 reversal and its behavior on cone hulls come directly from the convex-geometric duality API.
 Maps of lattices carrying one cone into another induce contravariant maps of dual semigroups.
 
+A splitting character projects the dual semigroups of opposite rays onto common characters.
+
 ## Main declarations
+
+* `TauCeti.Toric.characterProjection`: projection along a splitting character.
+* `TauCeti.Toric.posShift` and `TauCeti.Toric.negShift`: restrictions to the two ray semigroups.
 
 * `TauCeti.Toric.dualSemigroup`: integral characters nonnegative on a cone.
 * `TauCeti.Toric.nsmulSaturated_dualSemigroup`: the dual semigroup of any cone is saturated under
@@ -285,13 +290,16 @@ section Shifts
 
 variable (hi : IsIntegralLattice i) {v : N} {e : N →+ ℤ}
 
-/-- Project characters onto the annihilator of `v` along the character `e`. -/
+/-- Project characters onto the annihilator of `v` along `e` when `e v = 1`. -/
 def characterProjection (v : N) (e : N →+ ℤ) : (N →+ ℤ) →+ (N →+ ℤ) where
   toFun a := a - a v • e
   map_zero' := by simp
   map_add' a b := by simp only [AddMonoidHom.add_apply, add_smul]; abel
 
-@[simp] theorem characterProjection_apply (he : e v = 1) (a : N →+ ℤ) :
+@[simp] theorem characterProjection_apply (v : N) (e a : N →+ ℤ) :
+    characterProjection v e a = a - a v • e := (rfl)
+
+@[simp↓] theorem characterProjection_apply_self (he : e v = 1) (a : N →+ ℤ) :
     characterProjection v e a v = 0 := by
   simp [characterProjection, he]
 
@@ -309,31 +317,28 @@ theorem characterProjection_of_nonpos (e : N →+ ℤ) (a : N →+ ℤ) (ha : a 
   rfl
 
 /-- Restrict character projection to the nonnegative half-space. -/
-def posShift (he : e v = 1) (a : dualSemigroup hi (rayCone i v)) : dualSemigroup hi (rayCone i v) :=
-  ⟨characterProjection v e a.val,
-    (mem_dualSemigroup_rayCone_iff hi v _).mpr (characterProjection_apply he a.val).ge⟩
+def posShift (he : e v = 1) :
+    dualSemigroup hi (rayCone i v) →+ dualSemigroup hi (rayCone i v) where
+  toFun a := ⟨characterProjection v e a.val,
+    (mem_dualSemigroup_rayCone_iff hi v _).mpr (characterProjection_apply_self he a.val).ge⟩
+  map_zero' := Subtype.ext (map_zero (characterProjection v e))
+  map_add' a b := Subtype.ext (map_add (characterProjection v e) a.val b.val)
 
-@[simp↓] theorem posShift_apply (he : e v = 1) (a : dualSemigroup hi (rayCone i v)) :
+@[simp↓] theorem posShift_val_apply_self (he : e v = 1) (a : dualSemigroup hi (rayCone i v)) :
     (posShift hi he a).val v = 0 :=
-  characterProjection_apply he a.val
-
-theorem posShift_add (he : e v = 1) (a b : dualSemigroup hi (rayCone i v)) :
-    posShift hi he (a + b) = posShift hi he a + posShift hi he b :=
-  Subtype.ext (map_add (characterProjection v e) a.val b.val)
+  characterProjection_apply_self he a.val
 
 /-- Restrict character projection to the nonpositive half-space. -/
-def negShift (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
-    dualSemigroup hi (rayCone i v) :=
-  ⟨characterProjection v e a.val,
-    (mem_dualSemigroup_rayCone_iff hi v _).mpr (characterProjection_apply he a.val).ge⟩
+def negShift (he : e v = 1) :
+    dualSemigroup hi (rayCone i (-v)) →+ dualSemigroup hi (rayCone i v) where
+  toFun a := ⟨characterProjection v e a.val,
+    (mem_dualSemigroup_rayCone_iff hi v _).mpr (characterProjection_apply_self he a.val).ge⟩
+  map_zero' := Subtype.ext (map_zero (characterProjection v e))
+  map_add' a b := Subtype.ext (map_add (characterProjection v e) a.val b.val)
 
-@[simp↓] theorem negShift_apply (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
+@[simp↓] theorem negShift_val_apply_self (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
     (negShift hi he a).val v = 0 :=
-  characterProjection_apply he a.val
-
-theorem negShift_add (he : e v = 1) (a b : dualSemigroup hi (rayCone i (-v))) :
-    negShift hi he (a + b) = negShift hi he a + negShift hi he b :=
-  Subtype.ext (map_add (characterProjection v e) a.val b.val)
+  characterProjection_apply_self he a.val
 
 @[simp] theorem posShift_val (he : e v = 1) (a : dualSemigroup hi (rayCone i v)) :
     (posShift hi he a).val = a.val - (a.val v).toNat • e :=
@@ -355,17 +360,29 @@ theorem negShift_eq_of_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i (-v)
     (ha : a.val v = 0) : (negShift hi he a).val = a.val :=
   characterProjection_eq_self e ha
 
-@[simp] theorem posShift_zero (he : e v = 1) : posShift hi he 0 = 0 :=
-  posShift_eq_of_zero hi he rfl
+/-- Nonnegative degree on the positive ray. -/
+def posDegree (v : N) : dualSemigroup hi (rayCone i v) →+ ℕ where
+  toFun a := (a.val v).toNat
+  map_zero' := by simp
+  map_add' a b := by
+    rw [AddSubmonoid.coe_add, AddMonoidHom.add_apply, Int.toNat_add
+      ((mem_dualSemigroup_rayCone_iff hi v _).mp a.property)
+      ((mem_dualSemigroup_rayCone_iff hi v _).mp b.property)]
 
-@[simp] theorem negShift_zero (he : e v = 1) : negShift hi he 0 = 0 := by
-  ext x; simp
+/-- Nonnegative degree on the opposite ray. -/
+def negDegree (v : N) : dualSemigroup hi (rayCone i (-v)) →+ ℕ where
+  toFun a := (-a.val v).toNat
+  map_zero' := by simp
+  map_add' a b := by
+    have ha := (mem_dualSemigroup_rayCone_neg_iff hi v _).mp a.property
+    have hb := (mem_dualSemigroup_rayCone_neg_iff hi v _).mp b.property
+    rw [AddSubmonoid.coe_add, AddMonoidHom.add_apply, neg_add, Int.toNat_add (by omega) (by omega)]
 
-theorem negDegree_add (a b : dualSemigroup hi (rayCone i (-v))) :
-    (-((a + b).val v)).toNat = (-a.val v).toNat + (-b.val v).toNat := by
-  have ha := (mem_dualSemigroup_rayCone_neg_iff hi v _).mp a.property
-  have hb := (mem_dualSemigroup_rayCone_neg_iff hi v _).mp b.property
-  rw [AddSubmonoid.coe_add, AddMonoidHom.add_apply, neg_add, Int.toNat_add (by omega) (by omega)]
+@[simp] theorem posDegree_apply (v : N) (a : dualSemigroup hi (rayCone i v)) :
+    posDegree hi v a = (a.val v).toNat := (rfl)
+
+@[simp] theorem negDegree_apply (v : N) (a : dualSemigroup hi (rayCone i (-v))) :
+    negDegree hi v a = (-a.val v).toNat := (rfl)
 
 end Shifts
 

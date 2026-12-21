@@ -23,7 +23,12 @@ morphism `X ⟶ Y` over `Spec R`, an `A`-point of `Y` over `Spec R` and an `A`-a
 `R`-algebra structure is compatible with `R → A → B`, every lift `Spec B ⟶ X` of the induced
 `B`-point lies over `Spec R` through `Spec.algebraMap R B`.
 
+A map to an affine scheme is determined by the induced map to global sections.
+
 ## Main declarations
+
+* `AlgebraicGeometry.specHomRingHom`: pullback from the affine coordinate ring.
+* `AlgebraicGeometry.ext_of_specHomRingHom_eq`: equality detected on global sections.
 
 * `AlgebraicGeometry.Spec.map_appTop`: `(Spec.map f).appTop` is `f` conjugated by `ΓSpecIso`.
 * `AlgebraicGeometry.Spec.map_appTop_ΓSpecIso_inv`: this map evaluates on the section
@@ -146,7 +151,7 @@ theorem specHomRingHom_def {A : Type u} [CommRing A] {P : Scheme.{u}}
     (f : P ⟶ Spec (.of A)) :
     specHomRingHom f = ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop).hom := (rfl)
 
-@[simp] theorem specHomRingHom_toSpecΓ_comp_SpecMap {A : Type u} [CommRing A] {P : Scheme.{u}}
+@[simp↓] theorem specHomRingHom_toSpecΓ_comp_SpecMap {A : Type u} [CommRing A] {P : Scheme.{u}}
     (β : A →+* Γ(P, ⊤)) :
     specHomRingHom (P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β)) = β := by
   rw [specHomRingHom_def]
@@ -158,22 +163,24 @@ theorem ext_of_specHomRingHom_eq {A : Type u} [CommRing A] {P : Scheme.{u}}
   rw [specHomRingHom_def, specHomRingHom_def] at h
   exact ext_to_Spec (CommRingCat.hom_ext h)
 
-theorem specHomRingHom_comp_SpecMap {A B : Type u} [CommRing A] [CommRing B]
+@[simp] theorem specHomRingHom_comp_SpecMap {A B : Type u} [CommRing A] [CommRing B]
     {P : Scheme.{u}} (f : P ⟶ Spec (.of B)) (φ : A →+* B) :
     specHomRingHom (f ≫ Spec.map (CommRingCat.ofHom φ)) = (specHomRingHom f).comp φ :=
   congrArg CommRingCat.Hom.hom <| by
+    -- Express ring hom composition as categorical composition to apply naturality.
     change (Scheme.ΓSpecIso (.of A)).inv ≫ (f ≫ Spec.map (CommRingCat.ofHom φ)).appTop =
       CommRingCat.ofHom φ ≫ (Scheme.ΓSpecIso (.of B)).inv ≫ f.appTop
     rw [Scheme.Hom.comp_appTop, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality, Category.assoc]
 
 variable {R : Type u} [CommRing R]
 
+-- The ring homomorphism simp lemma already proves this specialization.
 theorem specHomRingHom_comp_SpecMap_algHom {A B : Type u} [CommRing A] [CommRing B]
     [Algebra R A] [Algebra R B] {P : Scheme.{u}} (f : P ⟶ Spec (.of B))
     (φ : A →ₐ[R] B) (x : A) :
     specHomRingHom (f ≫ Spec.map (CommRingCat.ofHom φ.toRingHom)) x =
       specHomRingHom f (φ x) := by
-  rw [specHomRingHom_comp_SpecMap, RingHom.comp_apply, AlgHom.toRingHom_eq_coe]
-  rfl
+  rw [specHomRingHom_comp_SpecMap, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
+    AlgHom.coe_toRingHom]
 
 end AlgebraicGeometry
