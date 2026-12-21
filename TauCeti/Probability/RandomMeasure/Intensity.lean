@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.GiryMonad
+import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # The intensity measure of a random measure
@@ -109,26 +110,29 @@ theorem exists_partition_intensity_ne_top (hN : AEMeasurable N P)
 
 /-- The intensity of an enumerated point measure `∑_{n < κ} δ_{Y n}` is the sum over `n` of the
 laws of the points `Y n` on the events `{n < κ}`. In particular it is s-finite whenever `P` is. -/
-theorem intensity_sum_ite_dirac {κ : Ω → ℕ∞} {Y : Ω → ℕ → X} (hκ : Measurable κ)
-    (hY : ∀ n, Measurable fun ω ↦ Y ω n) :
+theorem intensity_sum_ite_dirac {κ : Ω → ℕ∞} {Y : Ω → ℕ → X} (hκ : AEMeasurable κ P)
+    (hY : ∀ n, AEMeasurable (fun ω ↦ Y ω n) P) :
     intensity P (fun ω ↦ sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then dirac (Y ω n) else 0) =
       sum fun n : ℕ ↦ (P.restrict {ω | (n : ℕ∞) < κ ω}).map fun ω ↦ Y ω n := by
-  have hκn (n : ℕ) : MeasurableSet {ω | (n : ℕ∞) < κ ω} := hκ (.of_discrete (s := Ioi (n : ℕ∞)))
-  have hterm (n : ℕ) : Measurable fun ω ↦ if (n : ℕ∞) < κ ω then dirac (Y ω n) else 0 :=
-    Measurable.ite (hκn n) (measurable_dirac.comp (hY n)) measurable_const
-  have hterm' {B : Set X} (hB : MeasurableSet B) (n : ℕ) :
-      Measurable fun ω ↦ (if (n : ℕ∞) < κ ω then dirac (Y ω n) else 0) B :=
-    (measurable_coe hB).comp (hterm n)
-  have hN : Measurable fun ω ↦ sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then dirac (Y ω n) else 0 :=
-    measurable_of_measurable_coe _ fun B hB ↦ by
-      simpa only [Measure.sum_apply _ hB] using Measurable.tsum (hterm' hB)
+  have hκn (n : ℕ) : NullMeasurableSet {ω | (n : ℕ∞) < κ ω} P :=
+    hκ.nullMeasurableSet_preimage (.of_discrete (s := Ioi (n : ℕ∞)))
+  have hterm (n : ℕ) :
+      AEMeasurable (fun ω ↦ if (n : ℕ∞) < κ ω then dirac (Y ω n) else 0) P := by
+    have hm : Measurable fun p : ℕ∞ × X ↦ if (n : ℕ∞) < p.1 then dirac p.2 else 0 :=
+      Measurable.ite (measurable_fst (.of_discrete (s := Ioi (n : ℕ∞))))
+        (measurable_dirac.comp measurable_snd) measurable_const
+    exact hm.comp_aemeasurable (hκ.prodMk (hY n))
+  have hN := measurable_sum.comp_aemeasurable (AEMeasurable.of_eval hterm)
+  simp only [Function.comp_def] at hN
   ext B hB
-  rw [intensity_apply hN.aemeasurable hB, Measure.sum_apply _ hB]
+  rw [intensity_apply hN hB, Measure.sum_apply _ hB]
   simp only [Measure.sum_apply _ hB]
-  rw [lintegral_tsum fun n ↦ (hterm' hB n).aemeasurable]
+  rw [lintegral_tsum]
+  swap
+  · exact fun n ↦ (measurable_coe hB).comp_aemeasurable (hterm n)
   refine tsum_congr fun n ↦ ?_
-  rw [map_apply (hY n) hB, restrict_apply (hY n hB), ← lintegral_indicator_one ((hY n hB).inter
-    (hκn n))]
+  rw [map_apply_of_aemeasurable (hY n).restrict hB, restrict_apply₀' (hκn n),
+    ← lintegral_indicator_one₀ (((hY n).nullMeasurableSet_preimage hB).inter (hκn n))]
   refine lintegral_congr fun ω ↦ ?_
   by_cases hn : (n : ℕ∞) < κ ω <;> by_cases hYB : Y ω n ∈ B <;>
     simp [hn, hYB, indicator, dirac_apply' _ hB]

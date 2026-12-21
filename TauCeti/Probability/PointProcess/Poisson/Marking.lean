@@ -14,7 +14,10 @@ import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
 import TauCeti.MeasureTheory.Measure.IntegerValued.Enumeration.LocallyFinite
+import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.PointProcess.Poisson.IntegerValued
+import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 import TauCeti.Probability.PointProcess.Poisson.LaplaceCharacterization
 
@@ -26,13 +29,15 @@ occurrences of a Poisson random measure `N` with intensity `Λ` yields a Poisson
 `X × E` with composition-product intensity `Λ ⊗ₘ κ`, whose ground projection recovers `N` almost
 surely.
 
-Two levels of generality are provided:
+The following forms are provided:
 
 * Given a measurable optional occurrence enumeration `e : Ω → ι → Option X` representing `N`
   almost everywhere, `IsPoissonRandomMeasure.compProd_optionalTupleMarking` constructs the marked
   Poisson random measure directly on `P ⊗ₘ (κ.optionalTupleMarking ι).comap e he` for any s-finite
   intensity `Λ` on an arbitrary measurable space `X`, with no standard Borel or simplicity
   assumption.
+* `isPoissonRandomMeasure_germGrainMeasure` handles a given independent sequence of marks
+  with common law for an enumerated process, deriving s-finiteness from the enumeration.
 * On a standard Borel ground space `X` with σ-finite intensity `Λ`,
   `IsPoissonRandomMeasure.exists_isMarkovKernel_marking` constructs a realization-level Markov
   kernel `η : Kernel (Measure X) (Measure (X × E))` (without assuming an enumeration in advance) by
@@ -121,6 +126,86 @@ theorem IsPoissonRandomMeasure.ae_map_fst_compProd_optionalTupleMarking
     (iUnion_spanningSets Λ) hN.ae_ne_top_spanningSets
 
 end Enumeration
+
+section Marking
+
+variable {Ω E M : Type*} [MeasurableSpace Ω] [MeasurableSpace E] [MeasurableSpace M]
+  {P : Measure Ω} {κ : Ω → ℕ∞} {X : Ω → ℕ → E} {G : Ω → ℕ → M}
+
+/-- For a fixed enumeration of germs, independent marks with law `Q` give the germ-grain measure
+the law of the independent marking of the germs that are present. -/
+private theorem map_infinitePi_germGrainMeasure (Q : Measure M) [IsProbabilityMeasure Q] (k : ℕ∞)
+    (x : ℕ → E) :
+    (Measure.infinitePi fun _ : ℕ ↦ Q).map (fun g ↦
+      Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < k then Measure.dirac (x n, g n) else 0) =
+      (Kernel.const E Q).optionalTupleMarking ℕ
+        fun n ↦ if (n : ℕ∞) < k then some (x n) else none := by
+  -- the marked occurrence with index `n`, as a function of its mark
+  let f (n : ℕ) (m : M) : Measure (E × M) := if (n : ℕ∞) < k then Measure.dirac (x n, m) else 0
+  have hf (n : ℕ) : Measurable (f n) :=
+    Measurable.ite (MeasurableSet.const _) (Measure.measurable_dirac.comp measurable_prodMk_left)
+      measurable_const
+  have hmark (n : ℕ) : (Kernel.const E Q).optionalMark
+      (if (n : ℕ∞) < k then some (x n) else none) = Q.map (f n) := by
+    by_cases hn : (n : ℕ∞) < k
+    · simp only [f, hn, ite_true, Kernel.optionalMark_some, Kernel.prod_apply, Kernel.id_apply,
+        Kernel.const_apply, Measure.dirac_prod]
+      exact Measure.map_map Measure.measurable_dirac measurable_prodMk_left
+    · simp [f, hn]
+  rw [Kernel.optionalTupleMarking_apply]
+  simp only [hmark]
+  rw [← Measure.infinitePi_map_pi (μ := fun _ : ℕ ↦ Q) hf,
+    Measure.map_map Measure.measurable_sum (by fun_prop)]
+  rfl
+
+/-- **Independent marking of an enumerated Poisson process.** If the germs `X n`, `n < κ`, form a
+Poisson random measure with intensity `Λ`, and the sequence `G` of marks is independent of
+`(κ, X)` and has independent entries with law `Q`, then the germ-grain measure is a Poisson
+random measure with intensity `Λ ⊗ Q`. No finiteness of `Λ` is assumed: the intensity of an
+enumerated point process is s-finite. -/
+theorem isPoissonRandomMeasure_germGrainMeasure {Λ : Measure E} {Q : Measure M}
+    [IsProbabilityMeasure Q] (hX : ∀ n, Measurable fun ω ↦ X ω n)
+    (hG : ∀ n, Measurable fun ω ↦ G ω n)
+    (hN : IsPoissonRandomMeasure P
+      (fun ω ↦ Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then Measure.dirac (X ω n) else 0) Λ)
+    (hind : P.map (fun ω ↦ ((κ ω, X ω), G ω)) =
+      (P.map fun ω ↦ (κ ω, X ω)).prod (Measure.infinitePi fun _ : ℕ ↦ Q)) :
+    IsPoissonRandomMeasure P (fun ω ↦ Measure.sum fun n : ℕ ↦
+      if (n : ℕ∞) < κ ω then Measure.dirac (X ω n, G ω n) else 0) (Λ.prod Q) := by
+  have hκ : Measurable κ := MeasureTheory.measurable_count_of_measurable_sum_dirac hN.measurable
+  -- the intensity of an enumerated point process is s-finite
+  have : SFinite Λ := by
+    have := hN.isProbabilityMeasure
+    rw [← hN.intensity_eq, Measure.intensity_sum_ite_dirac hκ.aemeasurable
+      (fun n ↦ (hX n).aemeasurable)]
+    infer_instance
+  let e (ω : Ω) (n : ℕ) : Option E := if (n : ℕ∞) < κ ω then some (X ω n) else none
+  have he : Measurable e := Measurable.of_eval fun n ↦
+    Measurable.ite (hκ (MeasurableSet.of_discrete (s := Ioi (n : ℕ∞))))
+      (Option.measurable_some.comp (hX n)) measurable_const
+  have hmarked := hN.bind_optionalTupleMarking (Kernel.const E Q) (e := e) he.aemeasurable
+    (ae_of_all _ fun ω ↦ congrArg Measure.sum (funext fun n ↦ by dsimp only [e]; split_ifs <;> rfl))
+  rw [Measure.compProd_const] at hmarked
+  have hgerm : Measurable fun ω ↦ (κ ω, X ω) := hκ.prodMk (Measurable.of_eval hX)
+  -- the germ-grain measure as a function of the enumeration and the marks
+  let F (a : ℕ∞ × (ℕ → E)) (g : ℕ → M) :=
+    Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < a.1 then Measure.dirac (a.2 n, g n) else 0
+  have hF : Measurable (Function.uncurry F) := by
+    exact MeasureTheory.measurable_sum_ite_dirac
+      (X := fun p : (ℕ∞ × (ℕ → E)) × (ℕ → M) ↦ fun n ↦ (p.1.2 n, p.2 n))
+      measurable_fst.fst (fun n ↦ by fun_prop)
+  have hjoint := hgerm.prodMk (Measurable.of_eval hG)
+  have hmeas := hF.comp hjoint
+  refine hmarked.of_identDistrib hmeas ⟨measurable_id.aemeasurable, hmeas.aemeasurable, ?_⟩
+  change _ = P.map (Function.uncurry F ∘ fun ω ↦ ((κ ω, X ω), G ω))
+  rw [Measure.map_id, ← Measure.map_map hF hjoint, hind,
+    Measure.map_uncurry_prod_eq_bind_map _ _ hF.aemeasurable,
+    Measure.bind_map hgerm.aemeasurable
+      (MeasureTheory.measurable_map_of_measurable_uncurry hF).aemeasurable]
+  exact congrArg (Measure.bind P) (funext fun ω ↦
+    (map_infinitePi_germGrainMeasure Q (κ ω) (X ω)).symm)
+
+end Marking
 
 section StandardBorel
 

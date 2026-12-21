@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.Topology.ContinuousMap.Weierstrass
+import TauCeti.Data.Set.Card
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Probability.Kernel.ProbabilityMeasure
 
@@ -123,6 +124,40 @@ theorem measurable_sum_dirac {ι α : Type*} [Countable ι] [MeasurableSpace α]
     Measurable fun x : ι → α => Measure.sum fun i => Measure.dirac (x i) :=
   Measure.measurable_sum.comp
     (Measurable.of_eval fun i => Measure.measurable_dirac.comp (measurable_pi_apply i))
+
+section Enumeration
+
+open Set
+
+variable {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E] {κ : Ω → ℕ∞} {X : Ω → ℕ → E}
+
+/-- A measurable enumeration with measurable count defines a random counting measure. -/
+@[fun_prop]
+theorem measurable_sum_ite_dirac (hκ : Measurable κ) (hX : ∀ n, Measurable fun ω ↦ X ω n) :
+    Measurable fun ω ↦
+      Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then Measure.dirac (X ω n) else 0 := by
+  refine Measure.measurable_sum.comp (Measurable.of_eval fun n ↦ ?_)
+  exact Measurable.ite (hκ (MeasurableSet.of_discrete (s := Ioi (n : ℕ∞))))
+    (Measure.measurable_dirac.comp (hX n)) measurable_const
+
+/-- The count of an enumeration is measurable when the sum of the Dirac measures at the enumerated
+points is a random measure, since the count is the total mass of that sum. -/
+theorem measurable_count_of_measurable_sum_dirac (h : Measurable fun ω ↦
+    Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then Measure.dirac (X ω n) else 0) :
+    Measurable κ := by
+  have hmass (ω : Ω) : (Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then Measure.dirac (X ω n)
+      else 0) univ = (κ ω : ℝ≥0∞) := by
+    rw [Measure.sum_apply _ .univ, ← Set.encard_setOf_natCast_lt (κ ω),
+      ← ENNReal.tsum_set_one,
+      tsum_subtype _ fun _ ↦ (1 : ℝ≥0∞), Set.encard_setOf_natCast_lt]
+    refine tsum_congr fun n ↦ ?_
+    by_cases hn : (n : ℕ∞) < κ ω <;> simp [hn]
+  have hκ : Measurable fun ω ↦ (κ ω : ℝ≥0∞) := by
+    simpa only [Function.comp_def, hmass] using (Measure.measurable_coe .univ).comp h
+  refine measurable_to_countable' fun k ↦ ?_
+  simpa [preimage, ENat.toENNReal_inj] using hκ (measurableSet_singleton (k : ℝ≥0∞))
+
+end Enumeration
 
 /-- Pushing a probability measure forward along a fixed measurable map is measurable for the Giry
 structure that `ProbabilityMeasure` inherits as a subtype of `Measure`. -/
