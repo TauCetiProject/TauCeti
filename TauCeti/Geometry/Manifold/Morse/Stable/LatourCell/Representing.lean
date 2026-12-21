@@ -197,12 +197,8 @@ theorem augment_chain_eq_one_of_isRepresenting [Fintype (criticalPoints 𝓘(ℝ
       (fun x ↦ hX.morseLatourCellBoundary c x) Γ μ)
     {x : criticalPoints 𝓘(ℝ, E) f} (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 0) :
     NormalizedCubicalChain.augment _ k (Γ.chain x 0) = 1 := by
-  have hΓx := (CellChainSystem.isRepresenting_iff _ _).1 hΓ x (Int.natCast_nonneg _)
-  have hμx := hμ x hx
-  -- The class has degree `(ind x).toNat = 0`.
-  generalize μ x = ν at hΓx hμx
-  generalize hn : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat = n at ν hΓx hμx
-  obtain rfl : n = 0 := by omega
+  obtain ⟨ν, hμx, hΓx⟩ :=
+    hΓ.exists_isFundamentalClassRel_isRepresentingChain_of_eq_zero (by simp [hx]) (hμ x hx)
   exact isUnit_iff_eq_one.1
     (h.isUnit_augment_of_isFundamentalClassRel_morseLatourCell hf hc hx hμx hΓx)
 
