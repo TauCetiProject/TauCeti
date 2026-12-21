@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Defs
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Neck
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Neck.Tree
 import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
@@ -99,8 +100,17 @@ and the chain runs from the orbit along `q` of the limit on the receiving pair o
 orbit along `∞` of the limit on the inserted pair of pants, read through the plumbing maps; without
 levels these two orbits agree. This is the chain of levels on long necks
 (`exists_pos_forall_exists_strictMono_levels_of_floer_Ioo`), applied to the clamped readings on
-the bands `3 < s < Lₖ - 3`. The accounting of the energy between the levels, and the bubbles at the
-points of `Z`, are not treated here.
+the bands `3 < s < Lₖ - 3`.
+
+**Bubble trees on the levels.** When moreover every structure `J_t` is a smooth almost complex
+structure, the same chain comes with a mass and a bubble tree at every bubbling point of every
+level, for the structure `J_t` frozen there, along one subsequence
+(`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_plumbedPerturbation_neck`). On the
+bands `3 < s < Lₖ - 3` the readings `uₖ ∘ φ'_q` themselves are Floer bands of `H_q(t) dt`, since
+they agree there with the clamped readings, so the chain of levels with bubble trees on long necks
+(`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioo`) applies to them
+directly, and its masses and trees are those of the readings. The accounting of the energy between
+the levels is not treated here.
 
 ## References
 
@@ -109,12 +119,12 @@ points of `Z`, are not treated here.
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
   Math. Ser. 7 (1999), Lecture 3, on Floer breaking.
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., Section 4.6
-  (bubbling off finitely many points).
+  (bubbling off finitely many points) and the proof of Theorem 5.3.1 (the bubble tree).
 -/
 
 public section
 
-open Complex Filter Function MeasureTheory Set Topology
+open Complex Filter Function MeasureTheory Metric Set Topology
 open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 open TauCeti.Complex (realChart)
 open scoped Manifold
@@ -1083,5 +1093,214 @@ theorem exists_pos_forall_exists_strictMono_levels_plumbedPerturbation_neck
       (eventually_tendsto_comp_neckClamp_of_positiveEndChart hq hLχ hv₀)
       (eventually_tendsto_comp_neckClamp_of_plumbingMap hq hLχ hv₀') hx hx' hv₀x
       (hv₀'x.comp (tendsto_atBot_add_const_right atBot (-3) tendsto_id))
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The readings of the neck are Floer bands.** Let `u` be a smooth solution on `Σ_L`, `L > 2`,
+of the Floer equation of the plumbed perturbation, for structures `J` equal to `J_t` on the neck
+`2 ≤ s ≤ L - 2` of the end `q`, with Floer energy at most `E₀ ≥ 0`. Then on the band
+`(3, L - 3) × ℝ` the reading `u ∘ φ'_q` is smooth, of period one in `t`, and solves the Floer
+equation of `H_q(t) dt` and `J_t`, and its energy density is integrable over
+`(3, L - 3) × [0, 1)`, with energy at most `E₀` there. -/
+private theorem contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart_neck
+    (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hab : Hb q = Ha inf) (hHper : Periodic (Hb q) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry (Hb q)))
+    {Jn : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jn t x)) {L E₀ : ℝ} (hL : 2 < L)
+    {u : ℝ × ℝ → M} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u {z | (equivRealProdCLM.symm z ≠ 0 ∧
+      equivRealProdCLM.symm z ≠ 1) ∧ equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
+    (hfl : ∀ z ∈ {z : ℝ × ℝ | (equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1) ∧
+        equivRealProdCLM.symm z ≠ q.plumbingMap L 1},
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z)) (ω.perturbedMFDeriv
+        (fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap)
+    (hJ : ∀ s t, 2 ≤ s → s ≤ L - 2 → J (positiveEndChart q (s, t)) = Jn t) (hE0 : 0 ≤ E₀)
+    (hE : ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x Complex.I) u z) ≤
+        ENNReal.ofReal E₀) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u ∘ positiveEndChart q) (Ioo 3 (L - 3) ×ˢ univ) ∧
+      (∀ s ∈ Ioo 3 (L - 3), Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1) ∧
+      (∀ z ∈ Ioo 3 (L - 3) ×ˢ univ,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jn z.2 ((u ∘ positiveEndChart q) z))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (u ∘ positiveEndChart q)
+            z).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (u ∘ positiveEndChart q))
+        (Ioo 3 (L - 3) ×ˢ Ico 0 1) ∧
+      ∫ z in Ioo 3 (L - 3) ×ˢ Ico 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (u ∘ positiveEndChart q) z ≤ E₀ := by
+  -- The clamped reading has these properties on `[3, L - 3]`, and agrees with the reading near
+  -- every point of the open neck.
+  obtain ⟨hws, -, -, hwfl, hint, hle⟩ := floer_and_integrableOn_and_setIntegral_le_comp_neckClamp
+    hω hq hab hHper hHs hJt (ρ := 0) hL hu hfl hJ hE0 hE
+  simp only [sub_zero] at hwfl hint hle
+  have hev (z : ℝ × ℝ) (hz : z.1 ∈ Ioo 3 (L - 3)) :
+      (fun z ↦ (u ∘ plumbedNeckClamp q L) (positiveEndChart q (z + (0, 0)))) =ᶠ[𝓝 z]
+        u ∘ positiveEndChart q := by
+    simpa only [Prod.mk_zero_zero, add_zero, comp_def] using
+      comp_neckClamp_positiveEndChart_add_eventuallyEq hq u (ρ := 0) (z := z)
+        (by rw [add_zero]; linarith [hz.1]) (by rw [add_zero]; linarith [hz.2])
+  have heq : EqOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2)
+      (fun z ↦ (u ∘ plumbedNeckClamp q L) (positiveEndChart q (z + (0, 0)))))
+      (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (u ∘ positiveEndChart q))
+      (Ioo 3 (L - 3) ×ˢ Ico 0 1) := fun z hz ↦
+    floerEnergyDensity_comp_neckClamp_eq hq u _ _ (by linarith [hz.1.1]) (by linarith [hz.1.2])
+  have hmeas : MeasurableSet (Ioo (3 : ℝ) (L - 3) ×ˢ Ico (0 : ℝ) 1) :=
+    measurableSet_Ioo.prod measurableSet_Ico
+  have hsub : Ioo (3 : ℝ) (L - 3) ×ˢ Ico (0 : ℝ) 1 ⊆ Icc 3 (L - 3) ×ˢ Ico 0 1 :=
+    prod_mono Ioo_subset_Icc_self subset_rfl
+  exact ⟨fun z hz ↦ ((hws z).congr_of_eventuallyEq (hev z hz.1).symm).contMDiffWithinAt,
+    fun s _ t ↦ congrArg u (positiveEndChart_add_one q s t),
+    fun z hz ↦ ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _ (hev z hz.1).symm
+      (hwfl z ⟨hz.1.1.le, hz.1.2.le⟩),
+    (hint.mono_set hsub).congr_fun heq hmeas,
+    ((setIntegral_congr_fun hmeas heq).symm.trans
+      (setIntegral_congr_set (Measure.set_prod_ae_eq Ioo_ae_eq_Icc .rfl))).trans_le hle⟩
+
+/-- **Floer solutions on plumbed four-punctured spheres break into a chain of levels along the
+neck, with a bubble tree at every bubbling point of every level.** Under the hypotheses of
+`exists_pos_forall_exists_strictMono_levels_plumbedPerturbation_neck`, with moreover every
+structure `J_t` a smooth almost complex structure, there are `δ > 0`, `ℓ > 0` and `κ > 0` with the
+following property. Let `uₖ` be smooth maps of the plumbed spheres
+`Σ_{Lₖ} = ℂ ∖ {0, 1, ψ_{Lₖ}(1)}`, `Lₖ > 2` and `Lₖ → ∞`, read in real coordinates, which solve
+there the Floer equation of the plumbed perturbation for structures `Jₖ` equal to `J_t` on the
+necks, at the points `φ'_q(s, t)` of the positive end chart of `q` with `2 ≤ s ≤ Lₖ - 2`, and whose
+Floer energy is at most `E₀ ≥ 0`. Then along a subsequence `φ` there are heights `σ i n`, `i < m`,
+in the neck, with the properties of that theorem: they drift apart and move away from both ends of
+the neck, the energy of `u_(φ n) ∘ φ'_q` concentrates at each of them and nowhere else on the neck
+away from its ends. There are orbits `γ 0, …, γ m`, finite sets `Z i` of the strip `ℝ × [0, 1)`
+with `#(Z i) * κ ≤ E₀`, levels `v i` of period one in `t` and masses `μ i` such that, when `m > 0`,
+every `γ j` is a `1`-periodic orbit of `H_q`, and, writing `G i` for the complement of the
+translates `Z i + (0, n)`:
+
+* `v i` is `C¹` on `G i`, the readings `z ↦ u_(φ n)(φ'_q(z + (σ i n, 0)))` of the neck at the
+  heights converge to it on `G i`, locally uniformly after applying `e`, and it solves the Floer
+  equation of `H_q(t) dt` and `J_t` there, with energy density integrable over the strip;
+* every point `z ∈ Z i` carries a mass `μ i z ≥ κ`: for small `ε > 0` the energies of the readings
+  over `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the punctured disc, and
+  `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`;
+* every point `z = (s, t) ∈ Z i` carries a bubble tree of mass `μ i z` along the readings, for the
+  smooth structure `J_t` frozen at `z`, with a mass gap `η > 0`
+  (`TauCeti.SmoothTwoForm.IsBubbleTree`);
+* the loops `t ↦ v i (s, t)` converge to `γ i` as `s → -∞` and to `γ (i + 1)` as `s → ∞`,
+  pointwise in `M` and uniformly after applying `e`;
+* the chain runs from the limit on the receiving pair of pants to the limit on the inserted one,
+  in the sense of the matching clause of
+  `exists_pos_forall_exists_strictMono_levels_plumbedPerturbation_neck`: with levels it starts at
+  the orbit `x` along `q` of a limit on the receiving pair of pants and ends at the orbit `x'` along
+  `∞` of a limit on the inserted one, read through the plumbing maps; without levels, `x = x'`.
+
+A level may be stationary, the energy concentrating at its height having gone into the bubble trees
+at the points of `Z i`. -/
+theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_plumbedPerturbation_neck
+    [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hab : Hb q = Ha inf)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (Hb q))) (hHper : Periodic (Hb q) 1)
+    {Jn : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJn : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α Jn)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJper : Periodic Jn 1)
+    (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, Jn t x v = J₀ x v)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ x, Injective (mvfderiv I e x))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jn t x))
+    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hb q t)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (Hb q t)) 0 1) (x 0)) :
+    ∃ δ > 0, ∃ ℓ > 0, ∃ κ > 0, ∀ ⦃L : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄
+      ⦃J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)⦄ ⦃E₀ : ℝ⦄,
+      (∀ k, 2 < L k) → Tendsto L atTop atTop →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z | (equivRealProdCLM.symm z ≠ 0 ∧
+        equivRealProdCLM.symm z ≠ 1) ∧ equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1}) →
+      (∀ k, ∀ z ∈ {z : ℝ × ℝ | (equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1) ∧
+          equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1},
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z)) (ω.perturbedMFDeriv
+          (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (equivRealProdCLM.symm z) x Complex.I)
+          (u k) z).toLinearMap) →
+      (∀ k s t, 2 ≤ s → s ≤ L k - 2 → J k (positiveEndChart q (s, t)) = Jn t) → 0 ≤ E₀ →
+      (∀ k, ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+          (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (equivRealProdCLM.symm z) x Complex.I)
+          (u k) z) ≤ ENNReal.ofReal E₀) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+        (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+        (∀ i, Tendsto (σ i) atTop atTop) ∧
+        (∀ i, Tendsto (fun n ↦ L (φ n) - σ i n) atTop atTop) ∧
+        (∀ i n, 3 < σ i n ∧ σ i n + ℓ < L (φ n) - 3) ∧
+        (∀ i n, ENNReal.ofReal δ ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ) ×ˢ Icc 0 1,
+          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2)
+            (u (φ n) ∘ positiveEndChart q) z)) ∧
+        (∃ D : ℝ, ∀ n s, 3 + D ≤ s → s + D ≤ L (φ n) - 3 → (∀ i, D < |s - σ i n|) →
+          ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
+            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2)
+              (u (φ n) ∘ positiveEndChart q) z) < ENNReal.ofReal δ) ∧
+        ∃ (γ : Fin (m + 1) → ℝ → M) (Z : Fin m → Finset (ℝ × ℝ)) (v : Fin m → ℝ × ℝ → M)
+          (μ : Fin m → ℝ × ℝ → ℝ),
+          (0 < m → ∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hb q t)) 1) ∧
+          (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
+            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
+            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            TendstoLocallyUniformlyOn
+              (fun n z ↦ e (u (φ n) (positiveEndChart q (z + (σ i n, 0))))) (e ∘ v i) atTop
+              {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
+            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
+              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jn y.2 (v i y))
+                (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (v i) y).toLinearMap) ∧
+            IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (v i))
+              (univ ×ˢ Ico 0 1) ∧
+            (∀ z ∈ Z i, κ ≤ μ i z) ∧
+            (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2)
+                  (fun w ↦ u (φ n) (positiveEndChart q (w + (σ i n, 0)))) y) atTop
+              (𝓝 (μ i z + ∫ y in ball z ε \ {z},
+                ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (v i) y))) ∧
+            (∫ y in univ ×ˢ Ico 0 1,
+              ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (v i) y) +
+                ∑ z ∈ Z i, μ i z ≤ E₀ ∧
+            (∀ z ∈ Z i, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, Jn z.2 x v = J₀ x v) ∧
+              ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ Hb q w.2) J₀ e η
+                (fun n w ↦ u (φ n) (positiveEndChart q (w + (σ i n, 0)))) (fun _ ↦ 0)
+                (fun _ ↦ 1) z (μ i z)) ∧
+            TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.castSucc) atBot ∧
+            (∀ t, Tendsto (fun s ↦ v i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
+            TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.succ) atTop ∧
+            ∀ t, Tendsto (fun s ↦ v i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
+          ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ → ∀ ⦃v v' : ℝ × ℝ → M⦄,
+            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (χ n)) (positiveEndChart q (s, 0)))) atTop
+              (𝓝 (e (v (positiveEndChart q (s, 0)))))) →
+            (∀ᶠ s in atBot, Tendsto (fun n ↦ e (u (φ (χ n))
+              (realChart (q.plumbingMap (L (φ (χ n)))) (endChart inf (s, 0))))) atTop
+                (𝓝 (e (v' (endChart inf (s, 0)))))) →
+            ∀ ⦃x x' : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hb q t)) 1 →
+            x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hb q t)) 1 →
+            Tendsto (fun s ↦ e (v (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x 0))) →
+            Tendsto (fun s ↦ e (v' (endChart inf (s, 0)))) atBot (𝓝 (e (x' 0))) →
+            (0 < m → γ 0 = x ∧ γ (Fin.last m) = x') ∧ (m = 0 → x = x') := by
+  obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, hlev⟩ :=
+    exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioo hω hH hHper hJn
+      hJper hJ₀ he he_inj hde hJt hnd
+  refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun L u J E₀ hL hL' hu hfl hJ hE0 hE ↦ ?_⟩
+  -- The readings `uₖ ∘ φ'_q` are Floer bands of `H_q(t) dt` and `J_t` on `3 < s < Lₖ - 3`, with
+  -- energy at most `E₀` there.
+  have hk (k : ℕ) := contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart_neck hω hq hab
+    hHper (hH.of_le (by norm_num)) hJt (hL k) (hu k) (hfl k) (hJ k) hE0 (hE k)
+  obtain ⟨φ, hφ, m, σ, hσ, htop, hbot, hσL, hheavy, hlight, γ, Z, v, μ, hγ, hv, hmatch⟩ :=
+    hlev (a := 3) (b := fun k ↦ L k - 3) (u := fun k ↦ u k ∘ positiveEndChart q) (E₀ := E₀)
+      (by simpa [sub_eq_add_neg] using tendsto_atTop_add_const_right atTop (-3) hL')
+      (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1) (fun k ↦ (hk k).2.2.2.1)
+      fun k ↦ (hk k).2.2.2.2
+  refine ⟨φ, hφ, m, σ, hσ, htop, fun i ↦ (tendsto_atTop_add_const_right atTop 3 (hbot i)).congr
+    fun n ↦ by ring, hσL, hheavy, hlight, γ, Z, v, μ, hγ, hv, ?_⟩
+  -- The extreme orbits of the chain: the limit on the receiving pair of pants is read from the
+  -- bottom of the bands, and the limit on the inserted one, through the plumbing maps, from their
+  -- top, since `φ'_q(s + (L - 3), t) = ψ_L(φ_∞(s - 3, t))`.
+  intro χ hχ v₀ v₀' hv₀ hv₀' x x' hx hx' hv₀x hv₀'x
+  have hshift : Tendsto (fun s : ℝ ↦ s + -3) atBot atBot :=
+    tendsto_atBot_add_const_right atBot (-3) tendsto_id
+  refine hmatch hχ (g := fun z ↦ v₀ (positiveEndChart q z))
+    (g' := fun z ↦ v₀' (endChart inf (z.1 + -3, z.2))) hv₀ ?_ hx hx' hv₀x (hv₀'x.comp hshift)
+  filter_upwards [hshift.eventually hv₀'] with s hs
+  simpa only [comp_apply, positiveEndChart_add_sub_eq_realChart_plumbingMap hq] using hs
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
