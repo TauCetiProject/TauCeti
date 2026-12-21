@@ -19,9 +19,10 @@ extension with the narrow Hilbert class field. We use the compositum formula for
 ideal Artin map, as in the proof of Proposition 9.5.2 of Andreatta, Goren, Howard and
 Madapusi Pera, *Faltings heights of abelian varieties with complex multiplication*.
 
-* `fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm` identifies this fixed field
-  for every extension. In prime degree a ramified finite prime forces surjectivity.
-* `range_relNormToNarrow_eq_ker_quadraticCharacter` gives the character kernel for a totally
+* `AlgHom.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm` identifies this fixed field
+  for every extension. If there are no proper intermediate fields, ramification at a
+  finite prime forces surjectivity.
+* `AlgHom.range_relNormToNarrow_eq_ker_quadraticCharacter` gives the character kernel for a totally
   complex quadratic extension unramified at finite primes. The index is two by
   `ClassGroup.range_relNormToNarrow` and `index_range_narrowClassGroup_relNorm_of_unramified`.
 -/
@@ -75,7 +76,7 @@ theorem range_rayClassArtinMap_comp_narrowEquivNarrowClassGroup_symm_comp_relNor
 
 /-- Under the narrow Artin isomorphism, the subgroup of norms fixes exactly the
 intersection of the narrow Hilbert class field with the given extension. -/
-theorem fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm
+theorem _root_.AlgHom.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm
     (ι : L →ₐ[K] SeparableClosure K) :
     fixedField ((narrowHilbertClassArtinEquiv K).toMonoidHom.comp
       (NarrowClassGroup.relNorm K (L := L))).range =
@@ -122,7 +123,8 @@ theorem fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm
 
 /-- The index of the norm image on narrow classes is the degree of the largest abelian
 subextension unramified at every finite prime. -/
-theorem index_range_narrowClassGroup_relNorm (ι : L →ₐ[K] SeparableClosure K) :
+theorem _root_.AlgHom.index_range_narrowClassGroup_relNorm
+    (ι : L →ₐ[K] SeparableClosure K) :
     (NarrowClassGroup.relNorm K (L := L)).range.index =
       Module.finrank K ((narrowHilbertClassField K).comap ι) := by
   have he := ((narrowHilbertClassField K).comap ι).equivMap ι
@@ -132,18 +134,18 @@ theorem index_range_narrowClassGroup_relNorm (ι : L →ₐ[K] SeparableClosure 
   have h' := he'.toLinearEquiv.finrank_eq
   rw [map_comap_eq] at h
   rw [map_comap_eq, fieldRange_val, inf_comm] at h'
-  rw [h, ← h', ← fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm ι,
+  rw [h, ← h', ← ι.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm,
     finrank_eq_fixingSubgroup_index, _root_.IntermediateField.fixingSubgroup_fixedField,
     MonoidHom.range_comp,
     Subgroup.index_map_of_bijective (narrowHilbertClassArtinEquiv K).bijective]
 
 /-- For an extension embedded by `j` in the narrow Hilbert class field, the norm image
 on narrow classes is the kernel of restriction of the narrow Artin symbol to `L`. -/
-theorem range_narrowClassGroup_relNorm_eq_ker [Normal K L]
+theorem _root_.AlgHom.range_narrowClassGroup_relNorm_eq_ker [Normal K L]
     (j : L →ₐ[K] narrowHilbertClassField K) :
     (NarrowClassGroup.relNorm K (L := L)).range =
       (j.restrictNormalHom.comp (narrowHilbertClassArtinEquiv K).toMonoidHom).ker := by
-  have h := fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm
+  have h := AlgHom.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm
     ((narrowHilbertClassField K).val.comp j)
   rw [AlgHom.fieldRange_eq_map, ← map_map, comap_map, IntermediateField.map_top] at h
   have he := congrArg fixingSubgroup h
@@ -152,15 +154,14 @@ theorem range_narrowClassGroup_relNorm_eq_ker [Normal K L]
   rw [← MonoidHom.comap_ker, ← he, Subgroup.comap_map_eq_self_of_injective
     (narrowHilbertClassArtinEquiv K).injective]
 
-/-- In a prime-degree extension ramified at a finite prime, the norm on narrow classes is
-surjective. -/
-theorem narrowClassGroup_relNorm_surjective_of_finrank_prime_of_ramified
-    (hp : (Module.finrank K L).Prime)
+/-- If there are no proper intermediate fields and a finite prime ramifies, the norm
+on narrow classes is surjective. -/
+theorem narrowClassGroup_relNorm_surjective_of_isSimpleOrder_of_ramified
+    [IsSimpleOrder (IntermediateField K L)]
     (hram : ∃ w : HeightOneSpectrum (𝓞 L), ¬ Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal) :
     Function.Surjective (NarrowClassGroup.relNorm K (L := L)) := by
   let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  have := isSimpleOrder_of_finrank_prime K L hp
-  rw [← MonoidHom.range_eq_top, ← Subgroup.index_eq_one, index_range_narrowClassGroup_relNorm ι,
+  rw [← MonoidHom.range_eq_top, ← Subgroup.index_eq_one, ι.index_range_narrowClassGroup_relNorm,
     IntermediateField.finrank_eq_one_iff]
   refine (IsSimpleOrder.eq_bot_or_eq_top _).resolve_right fun h ↦ ?_
   obtain ⟨w, hw⟩ := hram
@@ -172,13 +173,22 @@ theorem narrowClassGroup_relNorm_surjective_of_finrank_prime_of_ramified
   have := IsAbelianGalois.tower_bot K L (narrowHilbertClassField K)
   exact hw ((fieldRange_le_narrowHilbertClassField_iff ι).mp hle w)
 
+/-- In a prime-degree extension ramified at a finite prime, the norm on narrow classes is
+surjective. -/
+theorem narrowClassGroup_relNorm_surjective_of_finrank_prime_of_ramified
+    (hp : (Module.finrank K L).Prime)
+    (hram : ∃ w : HeightOneSpectrum (𝓞 L), ¬ Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal) :
+    Function.Surjective (NarrowClassGroup.relNorm K (L := L)) := by
+  have := isSimpleOrder_of_finrank_prime K L hp
+  exact narrowClassGroup_relNorm_surjective_of_isSimpleOrder_of_ramified hram
+
 /-- For an abelian extension unramified at finite primes, the index of the narrow norm
 image equals the degree, including when real places ramify. -/
 theorem index_range_narrowClassGroup_relNorm_of_unramified [IsAbelianGalois K L]
     (hur : ∀ w : HeightOneSpectrum (𝓞 L), Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal) :
     (NarrowClassGroup.relNorm K (L := L)).range.index = Module.finrank K L := by
   let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  rw [index_range_narrowClassGroup_relNorm ι,
+  rw [ι.index_range_narrowClassGroup_relNorm,
     comap_eq_top_iff.mpr ((fieldRange_le_narrowHilbertClassField_iff ι).mpr hur), finrank_top']
 
 /-- For an abelian extension unramified at finite places, an element
@@ -192,7 +202,7 @@ theorem range_narrowClassGroup_relNorm_eq_ker_rayClassArtinMap
   let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
   have hle := (isAdmissibleModulus_iff_le_rayClassField _ ι).mp h
   let j := (inclusion hle).comp ι.equivFieldRange.toAlgHom
-  rw [range_narrowClassGroup_relNorm_eq_ker j]
+  rw [j.range_narrowClassGroup_relNorm_eq_ker]
   congr 1
   refine MonoidHom.ext fun c ↦ ?_
   obtain ⟨a, rfl⟩ := narrowEquivNarrowClassGroup.surjective c
@@ -216,12 +226,12 @@ theorem narrowEquivNarrowClassGroup_idealClass_mem_range_relNorm_iff [IsAbelianG
 
 /-- For a quadratic extension inside the narrow Hilbert class field, the narrow norm
 image is the kernel of the quadratic character of the restricted narrow Artin symbol. -/
-theorem range_narrowClassGroup_relNorm_eq_ker_quadraticCharacter
+theorem _root_.AlgHom.range_narrowClassGroup_relNorm_eq_ker_quadraticCharacter
     [Algebra.IsQuadraticExtension K L] (j : L →ₐ[K] narrowHilbertClassField K) :
     (NarrowClassGroup.relNorm K (L := L)).range =
       ((Algebra.IsQuadraticExtension.quadraticCharacter K L).comp
         (j.restrictNormalHom.comp (narrowHilbertClassArtinEquiv K).toMonoidHom)).ker := by
-  rw [range_narrowClassGroup_relNorm_eq_ker j]
+  rw [j.range_narrowClassGroup_relNorm_eq_ker]
   ext c
   simp only [MonoidHom.mem_ker, MonoidHom.comp_apply,
     Algebra.IsQuadraticExtension.quadraticCharacter_eq_one_iff]
@@ -229,17 +239,17 @@ theorem range_narrowClassGroup_relNorm_eq_ker_quadraticCharacter
 /-- For a totally complex quadratic extension inside the narrow Hilbert class field,
 the image of the ordinary class group is the kernel of the quadratic character obtained
 by restricting the narrow Artin symbol. -/
-theorem range_relNormToNarrow_eq_ker_quadraticCharacter [IsTotallyComplex L]
+theorem _root_.AlgHom.range_relNormToNarrow_eq_ker_quadraticCharacter [IsTotallyComplex L]
     [Algebra.IsQuadraticExtension K L] (j : L →ₐ[K] narrowHilbertClassField K) :
     (ClassGroup.relNormToNarrow K (L := L)).range =
       ((Algebra.IsQuadraticExtension.quadraticCharacter K L).comp
         (j.restrictNormalHom.comp (narrowHilbertClassArtinEquiv K).toMonoidHom)).ker := by
-  rw [ClassGroup.range_relNormToNarrow, range_narrowClassGroup_relNorm_eq_ker_quadraticCharacter j]
+  rw [ClassGroup.range_relNormToNarrow, j.range_narrowClassGroup_relNorm_eq_ker_quadraticCharacter]
 
 open Algebra.IsQuadraticExtension in
 /-- The quadratic character of the restricted narrow Artin symbol takes value one at
 split primes and minus one at inert primes. -/
-theorem quadraticCharacter_restrictNormalHom_narrowHilbertClassArtinEquiv_idealClass
+theorem _root_.AlgHom.quadraticCharacter_restrictNormalHom_narrowHilbertClassArtinEquiv_idealClass
     [Algebra.IsQuadraticExtension K L] (j : L →ₐ[K] narrowHilbertClassField K)
     (I : integralIdealsPrimeTo (narrowModulus K)) [(I : Ideal (𝓞 K)).IsMaximal] :
     quadraticCharacter K L (j.restrictNormalHom
@@ -249,7 +259,7 @@ theorem quadraticCharacter_restrictNormalHom_narrowHilbertClassArtinEquiv_idealC
     (isAdmissibleModulus_iff_le_rayClassField _ ((narrowHilbertClassField K).val.comp j)).mpr
       (fun _ ⟨x, hx⟩ ↦ hx ▸ (j x).property)
   have he := narrowEquivNarrowClassGroup_idealClass_mem_range_relNorm_iff h I
-  rw [range_narrowClassGroup_relNorm_eq_ker j, MonoidHom.mem_ker, MonoidHom.comp_apply,
+  rw [j.range_narrowClassGroup_relNorm_eq_ker, MonoidHom.mem_ker, MonoidHom.comp_apply,
     MulEquiv.coe_toMonoidHom, finrank_eq_two K L] at he
   split
   · exact (quadraticCharacter_eq_one_iff K L).mpr (he.mpr ‹_›)

@@ -12,8 +12,9 @@ import TauCeti.Algebra.Group.Subgroup.Ker
 /-!
 # Relative norms of narrow ideal classes
 
-The norm preserves total positivity. At a real place of the base, each real place above it
-contributes a positive factor and each complex place contributes a squared absolute value.
+Relative norms preserve total positivity of nonzero elements. At a real place of the base,
+each real place above it contributes a positive factor and each complex place contributes
+a squared absolute value.
 Thus the fractional ideal norm descends to narrow classes.
 
 For a totally complex source, `ClassGroup.relNormToNarrow` takes ordinary ideal classes to
@@ -98,6 +99,26 @@ theorem toClassGroup_relNormToNarrow (c : ClassGroup (𝓞 L)) :
     NarrowClassGroup.toClassGroup (relNormToNarrow K c) = ClassGroup.relNorm (𝓞 K) c := by
   obtain ⟨d, rfl⟩ := NarrowClassGroup.toClassGroup_surjective c
   rw [relNormToNarrow_toClassGroup, NarrowClassGroup.toClassGroup_relNorm]
+
+variable (M : Type*) [Field M] [NumberField M] [Algebra K M] [Algebra M L]
+  [IsScalarTower K M L]
+
+/-- A narrow norm after an ordinary-to-narrow norm is the direct norm. -/
+@[simp]
+theorem relNorm_relNormToNarrow (c : ClassGroup (𝓞 L)) :
+    NarrowClassGroup.relNorm K (relNormToNarrow M c) = relNormToNarrow K c := by
+  obtain ⟨d, rfl⟩ := NarrowClassGroup.toClassGroup_surjective c
+  rw [relNormToNarrow_toClassGroup, NarrowClassGroup.relNorm_relNorm,
+    relNormToNarrow_toClassGroup]
+
+omit [IsTotallyComplex L] in
+/-- When the intermediate field is totally complex, the first norm can use ordinary classes. -/
+@[simp]
+theorem relNormToNarrow_relNorm [IsTotallyComplex M] (c : ClassGroup (𝓞 L)) :
+    letI := isTotallyComplex_of_algebra M L
+    relNormToNarrow K (relNorm (𝓞 M) c) = relNormToNarrow K c := by
+  have := isTotallyComplex_of_algebra M L
+  rw [← toClassGroup_relNormToNarrow M, relNormToNarrow_toClassGroup, relNorm_relNormToNarrow]
 
 @[simp]
 theorem relNormToNarrow_mk (I : (FractionalIdeal (𝓞 L)⁰ L)ˣ) :
