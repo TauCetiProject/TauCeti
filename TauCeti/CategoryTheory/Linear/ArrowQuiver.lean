@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.RingTheory.LocalRing.Defs
 import Mathlib.Algebra.Module.Submodule.Equiv
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # The `k`-linear path category of the quiver `1 → 2`
@@ -25,6 +27,8 @@ quiver `1 → 2` with its opposite; it sends the arrow to the opposite of the ar
 
 * `TauCeti.ArrowQuiverCat k`, with the vertices `one` and `two` and the arrow `arrow : one ⟶ two`.
 * `TauCeti.ArrowQuiverCat.homLinearEquiv`: each nonzero morphism module is `k`.
+* `TauCeti.ArrowQuiverCat.endRingEquiv`: the endomorphism ring of each vertex is `k`, so it is
+  local when `k` is (`TauCeti.ArrowQuiverCat.isLocalRing_end`).
 * `TauCeti.ArrowQuiverCat.rev`: the vertex reversal, with the object equations `rev_obj_one` and
   `rev_obj_two`, the arrow equation `rev_map_arrow`, and `revRevIso` identifying the double
   reversal with the identity.
@@ -184,6 +188,23 @@ noncomputable def homLinearEquiv {X Y : ArrowQuiverCat k} (h : X.vertex ≤ Y.ve
 theorem homLinearEquiv_apply {X Y : ArrowQuiverCat k} (h : X.vertex ≤ Y.vertex) (f : X ⟶ Y) :
     homLinearEquiv h f = f.val :=
   (rfl)
+
+/-- The endomorphism ring of a vertex is `k`, by the coefficient. -/
+noncomputable def endRingEquiv (X : ArrowQuiverCat k) : End X ≃+* k where
+  toFun f := f.asHom.val
+  invFun r := End.of ⟨r, mem_homSubmodule_of_le le_rfl r⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  map_add' _ _ := rfl
+
+@[simp]
+theorem endRingEquiv_apply (X : ArrowQuiverCat k) (f : End X) : endRingEquiv X f = f.asHom.val :=
+  (rfl)
+
+/-- Over a local ring `k`, the endomorphism ring of each vertex is local. -/
+instance isLocalRing_end [IsLocalRing k] (X : ArrowQuiverCat k) : IsLocalRing (End X) :=
+  (endRingEquiv X).symm.isLocalRing
 
 /-! ### Vertex reversal -/
 
