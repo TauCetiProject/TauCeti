@@ -8,7 +8,9 @@ module
 public import Mathlib.Logic.Equiv.Prod
 
 /-!
-# Coordinates of the inverse of `Equiv.piSplitAt`
+# Product equivalences
+
+## Coordinates of the inverse of `Equiv.piSplitAt`
 
 `Equiv.piSplitAt i β` splits a dependent function `f : ∀ j, β j` into its value at `i` and its
 restriction to the other indices. Its inverse rebuilds a function from a pair `(a, b)`: the
@@ -20,6 +22,11 @@ sides.
 
 * `Equiv.piSplitAt_symm_apply_self`: the value at `i` of the rebuilt function is `a`.
 * `Equiv.piSplitAt_symm_apply_val`: its value at an index `k ≠ i` is `b k`.
+
+## Regrouping a triple product
+
+* `Equiv.prodAssocRightComm`: the equivalence `α × β × γ ≃ (α × γ) × β` sending `(a, b, c)` to
+  `((a, c), b)`.
 -/
 
 public section
@@ -37,5 +44,17 @@ theorem piSplitAt_symm_apply_self : (piSplitAt i β).symm (a, b) i = a := by
 index `k ≠ i`. -/
 theorem piSplitAt_symm_apply_val (k : {j // j ≠ i}) : (piSplitAt i β).symm (a, b) k = b k := by
   simp [k.property]
+
+end Equiv
+
+namespace Equiv
+
+/-- Regroup a triple `(a, b, c)` as `((a, c), b)`: swap the last two factors and reassociate. -/
+@[expose, simps]
+def prodAssocRightComm (α β γ : Type*) : α × β × γ ≃ (α × γ) × β where
+  toFun x := ((x.1, x.2.2), x.2.1)
+  invFun x := (x.1.1, x.2, x.1.2)
+  left_inv _ := rfl
+  right_inv _ := rfl
 
 end Equiv
