@@ -106,6 +106,26 @@ theorem cosetSum_vacuumCoeffNorm_eq_of_hasProd [DecidableEq (HeightOneSpectrum (
     ((summable_vacuumCoeffNorm_cosetRep hω hi hM A).congr fun q ↦
       (Real.norm_of_nonneg (vacuumCoeffNorm_pos _ _).le).symm) h_off h_pair h_prod
 
+/-- **Summability over a subset of places.** For `B ⊆ A`, if `c` is right invariant under
+`K₀ ∩ G_f^A` on `G_f^A` and `‖c(r(q))‖` is summable over `G_f / K_A`, then it is summable over
+`G_f / K_B`. -/
+theorem summable_norm_cosetRep_of_subset {c : finiteAdelicUnitaryGroup E ι → ℂ}
+    {A B : Set (HeightOneSpectrum (𝓞 E))} (hBA : B ⊆ A)
+    (hc_right : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (u * k) = c u)
+    (hc : Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦ ‖c (cosetRep q)‖) :
+    Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι B ↦ ‖c (cosetRep q)‖ := by
+  refine (hc.comp_injective (injective_mk_cosetRep_of_subset hBA)).congr fun q ↦ ?_
+  have hu : cosetRep q ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A) :=
+    supportedOn_mono (Set.union_subset_union hBA (Set.preimage_mono hBA))
+      (cosetRep_mem_supportedOn q)
+  have hk := inv_mul_cosetRep_mk_cosetRep_mem_of_subset hBA q
+  have h_eq : c (cosetRep ((cosetRep q : finiteAdelicUnitaryGroup E ι) :
+      finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A)) = c (cosetRep q) := by
+    rw [← mul_inv_cancel_left (cosetRep q) (cosetRep _), hc_right _ hk _ hu]
+  simp only [Function.comp_apply, h_eq]
+ (feat(UnitaryGroup/Vacuum): vacuumSum, Euler product assembly and rank-one local factors)
+
 end TauCeti.finiteAdelicUnitaryGroup
 
 end
