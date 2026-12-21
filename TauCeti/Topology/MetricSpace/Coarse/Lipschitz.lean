@@ -39,6 +39,7 @@ structure CoarseLipschitzWith (L C : ℝ) (f : X → Y) : Prop where
 
 /-- A coarse Lipschitz bound is equivalent to the two constraints on its constants and the
 pointwise affine distance inequality. -/
+@[grind =]
 theorem coarseLipschitzWith_iff : CoarseLipschitzWith L C f ↔
     1 ≤ L ∧ 0 ≤ C ∧ ∀ x y, dist (f x) (f y) ≤ L * dist x y + C :=
   ⟨fun h ↦ ⟨h.one_le, h.nonneg, h.dist_le⟩, fun ⟨hL, hC, h⟩ ↦ ⟨hL, hC, h⟩⟩
