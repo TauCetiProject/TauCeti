@@ -205,8 +205,9 @@ private theorem coheight_and_regular (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
       CodimensionOnePoint.coe_ofMemMinimalPrimes] using
       (CodimensionOnePoint.mapOfIsOpenImmersion (c.j i)
         (CodimensionOnePoint.ofMemMinimalPrimes ha hmin)).property
-  have : IsDomain (c.B i ⧸ (c.Q i).asIdeal) :=
-    (Ideal.Quotient.isDomain_iff_prime _).mpr (c.Q i).isPrime
+  have : _root_.IsReduced (c.B i ⧸ Ideal.span {algebraMap Γ(X, c.U) (c.B i) (c.s i)}) := by
+    rw [← Q_asIdeal]
+    infer_instance
   have : IsRegularLocalRing (Localization.AtPrime (c.Q i).asIdeal) :=
     TauCeti.isRegularLocalRing_of_mem_minimalPrimes _ ha hmin
   exact ⟨hco, (isRegularLocalRing_stalk_iff_of_isOpenImmersion (c.j i) (c.Q i)).mpr
@@ -356,28 +357,25 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
   have := c.isPrime
   have hηeq := c.j_Q_zero_eq hξ
   have hU : IsAffineOpen c.U.val := c.U.property
-  let B0 := c.B 0
-  let j0 : Spec (.of B0) ⟶ I.blowup := c.j 0
-  let Q0 : Spec (.of B0) := c.Q 0
-  have : Q0.asIdeal.IsPrime := Q0.isPrime
-  have hcomap : (I.comap I.blowupToBase).comap j0 =
-      ofIdealTop (Ideal.span {(Scheme.ΓSpecIso (.of B0)).inv (algebraMap Γ(X, c.U) B0 (c.s 0))}) :=
+  have : (c.Q 0).asIdeal.IsPrime := (c.Q 0).isPrime
+  have hcomap : (I.comap I.blowupToBase).comap (c.j 0) =
+      ofIdealTop (Ideal.span
+        {(Scheme.ΓSpecIso (.of (c.B 0))).inv (algebraMap Γ(X, c.U) (c.B 0) (c.s 0))}) :=
     comap_affineBlowupι_blowupChart_self I hU (Localization.Away (c.s 0)) (c.hs 0)
-  have hst : ((I.comap I.blowupToBase).comap j0).stalkIdeal Q0 =
-      maximalIdeal ((Spec (.of B0)).presheaf.stalk Q0) := by
+  have hst : ((I.comap I.blowupToBase).comap (c.j 0)).stalkIdeal (c.Q 0) =
+      maximalIdeal ((Spec (.of (c.B 0))).presheaf.stalk (c.Q 0)) := by
     rw [hcomap, show Ideal.span
-        {(Scheme.ΓSpecIso (.of B0)).inv (algebraMap Γ(X, c.U) B0 (c.s 0))} =
-        Q0.asIdeal.map (Scheme.ΓSpecIso (.of B0)).inv.hom by
-      rw [show Q0.asIdeal = (c.Q 0).asIdeal from rfl, ChartSetup.Q_asIdeal, Ideal.map_span,
-        Set.image_singleton],
+        {(Scheme.ΓSpecIso (.of (c.B 0))).inv (algebraMap Γ(X, c.U) (c.B 0) (c.s 0))} =
+        (c.Q 0).asIdeal.map (Scheme.ΓSpecIso (.of (c.B 0))).inv.hom by
+      rw [ChartSetup.Q_asIdeal, Ideal.map_span, Set.image_singleton],
       ← vanishingIdeal_closure_singleton_eq_ofIdealTop]
-    exact stalkIdeal_vanishingIdeal_closure_singleton_self Q0
+    exact stalkIdeal_vanishingIdeal_closure_singleton_self (c.Q 0)
   rw [← hηeq]
-  apply stalkIdeal_eq_of_comap_stalkIdeal_eq (c.j 0) Q0
+  apply stalkIdeal_eq_of_comap_stalkIdeal_eq (c.j 0) (c.Q 0)
   rw [hst]
   simpa only [RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom, asIso_hom]
     using (IsLocalRing.map_ringEquiv_maximalIdeal
-      (asIso ((c.j 0).stalkMap Q0)).commRingCatIsoToRingEquiv).symm
+      (asIso ((c.j 0).stalkMap (c.Q 0))).commRingCatIsoToRingEquiv).symm
 
 /-- **The exceptional divisor is reduced and prime at `η_Z`.** Its stalk order at the dominating
 exceptional point is `1`. -/
@@ -406,14 +404,12 @@ theorem stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint
   have hηeq := c₀.j_Q_zero_eq hξ
   have hcm : c = c₀.m + 1 := by exact_mod_cast (hdim.symm.trans c₀.hdim)
   have hU : IsAffineOpen c₀.U.val := c₀.U.property
-  let B0 := c₀.B 0
-  let Q0 : Spec (.of B0) := c₀.Q 0
   have hchart := I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart
     R hU (c₀.hI 0) (c₀.hreg 0)
   rw [hcm, Nat.add_sub_cancel, ← hηeq]
-  have hst := congrArg (fun K : (Spec (.of B0)).IdealSheafData ↦ K.stalkIdeal Q0) hchart
-  apply stalkIdeal_eq_of_comap_stalkIdeal_eq (c₀.j 0) Q0
-  exact hst.trans (stalkIdeal_comap _ (c₀.j 0) Q0)
+  have hst := congrArg (fun K : (Spec (.of (c₀.B 0))).IdealSheafData ↦ K.stalkIdeal (c₀.Q 0)) hchart
+  apply stalkIdeal_eq_of_comap_stalkIdeal_eq (c₀.j 0) (c₀.Q 0)
+  exact hst.trans (stalkIdeal_comap _ (c₀.j 0) (c₀.Q 0))
 
 /-- **The ramification order at `η_Z` is `c - 1`.** Under the hypotheses of
 `stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint`, the stalk order of the ramification
