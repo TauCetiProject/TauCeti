@@ -171,7 +171,7 @@ theorem of_notMem_closure_of_pow_of_ne (hab : a ≠ b) (hn : n ≠ 1) :
 
 /-- For distinct basis elements `a` and `b` of a free group and `n ≠ 1`, the elements `aⁿ` and `b`
 do not generate the free group, since `⟨aⁿ, b⟩` does not contain `a`. -/
-theorem closure_range_of_pow_of_ne_top (hab : a ≠ b) (hn : n ≠ 1) :
+theorem closure_range_ne_top_of_pow_of_ne (hab : a ≠ b) (hn : n ≠ 1) :
     Subgroup.closure (Set.range ![of a ^ n, of b]) ≠ ⊤ := by
   rw [Matrix.range_cons_cons_empty]
   exact fun h => of_notMem_closure_of_pow_of_ne hab hn (h ▸ Subgroup.mem_top _)
@@ -181,6 +181,6 @@ theorem closure_range_of_pow_of_ne_top (hab : a ≠ b) (hn : n ≠ 1) :
 theorem not_surjective_lift_of_pow_of_ne (hab : a ≠ b) (hn : n ≠ 1) :
     ¬Function.Surjective (FreeGroup.lift ![of a ^ n, of b]) := by
   rw [lift_surjective_iff_closure_range_eq_top]
-  exact closure_range_of_pow_of_ne_top hab hn
+  exact closure_range_ne_top_of_pow_of_ne hab hn
 
 end FreeGroup

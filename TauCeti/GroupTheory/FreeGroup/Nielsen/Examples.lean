@@ -139,9 +139,9 @@ example : Function.Injective (lift ![of (0 : Fin 2) ^ 2, of 1]) :=
 
 /-- `x₀²` and `x₁` do not generate `F₂`: the subgroup they generate does not contain `x₀`
 (`FreeGroup.of_notMem_closure_of_pow_of_ne`), whose exponent sum in `x₀` is odd. This is
-`FreeGroup.closure_range_of_pow_of_ne_top`. -/
+`FreeGroup.closure_range_ne_top_of_pow_of_ne`. -/
 example : Subgroup.closure (Set.range ![of (0 : Fin 2) ^ 2, of 1]) ≠ ⊤ :=
-  closure_range_of_pow_of_ne_top zero_ne_one (by decide)
+  closure_range_ne_top_of_pow_of_ne zero_ne_one (by decide)
 
 /-- The endomorphism `x₀ ↦ x₀²`, `x₁ ↦ x₁` of `F₂`, which is injective, is not surjective. This is
 `FreeGroup.not_surjective_lift_of_pow_of_ne`. -/
