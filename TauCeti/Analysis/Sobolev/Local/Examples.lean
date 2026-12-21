@@ -441,12 +441,12 @@ theorem memWkpLoc_one_log_norm_iff {Ω : Opens ℂ} (h0 : (0 : ℂ) ∈ Ω) :
   rw [← memLpLoc_norm_inv_iff hU]
   constructor
   · rintro ⟨-, D, hD, hDp⟩
-    have hae := hD.ae_eq (hasWeakFDerivOn_log_norm Ω)
+    have hae := hD.ae_eq (hasWeakFDerivOn_log_norm (by simp) Ω)
     refine memLpLoc_iff.2 fun K hKU hK => ?_
     have := (memLpLoc_iff.1 (hDp.congr_ae hae) K hKU hK).norm
     simpa only [hnorm] using this
   · intro h
-    refine ⟨memLpLoc_iff.2 fun K hKU hK => ?_, _, hasWeakFDerivOn_log_norm Ω,
+    refine ⟨memLpLoc_iff.2 fun K hKU hK => ?_, _, hasWeakFDerivOn_log_norm (by simp) Ω,
       memLpLoc_iff.2 fun K hKU hK => ?_⟩
     · have hn : MemLp (fun z : ℂ => ‖z‖) p (volume.restrict K) :=
         memLpLoc_iff.1 (continuous_norm.continuousOn.memLpLoc (p := p)) K subset_rfl hK

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Analysis.Sobolev.WeakDeriv.Removable
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.NormRpow
 
@@ -78,8 +79,8 @@ origin is removable because `|log ‖x‖| ≤ 2 ‖x‖ ^ (-1/2)` near it
   `p ≤ -1` it is unbounded or discontinuous at the origin.
 * `TauCeti.locallyIntegrable_norm_rpow_smul_id_add_smulRight_pow`: for `p > -1`, the `d`-th power
   of the norm of that derivative is locally integrable.
-* `TauCeti.hasWeakFDerivOn_log_norm_of_one_lt_finrank`: for `d ≥ 2`, `log ‖x‖` is weakly
-  differentiable on every open set, with its classical derivative.
+* `TauCeti.hasWeakFDerivOn_log_norm`: for `d ≥ 2`, `log ‖x‖` is weakly differentiable on every
+  open set, with its classical derivative; on the plane `ℂ` its weak gradient is `z / ‖z‖²`.
 -/
 
 public section
@@ -598,7 +599,7 @@ section LogNorm
 open set the classical derivative `‖x‖⁻² ⟪x, ·⟫` of `x ↦ log ‖x‖`, which exists away from the
 origin, is a weak derivative of `log ‖x‖`, although the logarithm is unbounded near the origin. The
 derivative has size `‖x‖⁻¹`, which is locally integrable exactly in dimension at least `2`. -/
-theorem hasWeakFDerivOn_log_norm_of_one_lt_finrank (hd : 1 < Module.finrank ℝ E) (Ω : Opens E) :
+theorem hasWeakFDerivOn_log_norm (hd : 1 < Module.finrank ℝ E) (Ω : Opens E) :
     HasWeakFDerivOn μ Ω (fun x : E ↦ Real.log ‖x‖) fun x ↦ (‖x‖ ^ 2)⁻¹ • innerSL ℝ x := by
   have hd' : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hd
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
@@ -613,13 +614,7 @@ theorem hasWeakFDerivOn_log_norm_of_one_lt_finrank (hd : 1 < Module.finrank ℝ 
     rw [norm_smul, innerSL_apply_norm, norm_inv, norm_pow, norm_norm,
       Real.norm_of_nonneg (by positivity), Real.rpow_neg_one]
     exact le_of_eq (by field_simp)
-  -- `|log t| ≤ t + t⁻¹` for `t ≥ 0`.
-  have hlog : LocallyIntegrable (fun x : E ↦ Real.log ‖x‖) μ := by
-    refine (continuous_norm.locallyIntegrable.add (hpow (-1) (by linarith))).mono
-      (Real.measurable_log.comp measurable_norm).aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
-    rw [Pi.add_apply, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity), Real.rpow_neg_one]
-    exact abs_le.2 ⟨by linarith [Real.neg_inv_le_log (norm_nonneg x), norm_nonneg x],
-      by linarith [Real.log_le_self (norm_nonneg x), inv_nonneg.2 (norm_nonneg x)]⟩
+  have hlog : LocallyIntegrable (fun x : E ↦ Real.log ‖x‖) μ := locallyIntegrable_log_norm
   have hcompl : HasWeakFDerivOn μ ⟨{0}ᶜ, isOpen_compl_singleton⟩ (fun x : E ↦ Real.log ‖x‖)
       fun x ↦ (‖x‖ ^ 2)⁻¹ • innerSL ℝ x :=
     hasWeakFDerivOn_of_hasFDerivAt_off_countable countable_empty

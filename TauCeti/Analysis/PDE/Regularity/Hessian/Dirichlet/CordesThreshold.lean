@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Ellipticity.Cordes
 public import TauCeti.Analysis.PDE.Regularity.Hessian.DiscontinuousCoefficient
 public import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.Analysis.Sobolev.Wkp.Classical
@@ -72,32 +71,6 @@ namespace TauCeti
 namespace PDE
 
 variable {n : ℕ} {b : ℝ}
-
-/-- `radialCoefficient 1 b x = I + b x̂ x̂ᵀ` with `x̂ = ‖x‖⁻¹ x`, the unit vector of `x` away from
-the origin and `0` at it, where both sides are `I`. -/
-private theorem radialCoefficient_one_eq_one_add_smul_vecMulVec (x : EuclideanSpace ℝ (Fin n)) :
-    radialCoefficient 1 b x =
-      1 + b • Matrix.vecMulVec (‖x‖⁻¹ • WithLp.ofLp x) (‖x‖⁻¹ • WithLp.ofLp x) := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp [radialCoefficient_zero]
-  have : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  ext i j
-  simp only [radialCoefficient_apply_apply, Matrix.add_apply, Matrix.one_apply,
-    Matrix.smul_apply, Matrix.vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
-  field_simp
-
-/-- **Cordes' condition for the radial coefficient.** For `n ≥ 3`, `b > -1` and `x ≠ 0`, the
-matrix `a(x) = I + b x̂ x̂ᵀ` of `TauCeti.PDE.radialCoefficient 1 b` satisfies Cordes' condition with
-some `ε` if and only if `b < n / (n - 2)`. -/
-theorem exists_isCordes_radialCoefficient_iff (hn : 3 ≤ n) (hb : -1 < b)
-    {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
-    (∃ ε, (radialCoefficient 1 b x).IsCordes ε) ↔ b < (n : ℝ) / ((n : ℝ) - 2) := by
-  rw [radialCoefficient_one_eq_one_add_smul_vecMulVec x]
-  refine Matrix.isCordes_one_add_proj_iff hn hb ?_
-  have : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  simp only [Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum]
-  rw [← EuclideanSpace.real_norm_sq_eq x]
-  field_simp
 
 /-- Subtract from a radial `W ∈ W^{2,p}(B(0, R))`, equal to `f ‖x‖`, the limit `c` of `f` at `R`.
 The difference vanishes on the sphere, so it lies in `W^{1,p}_0(B(0, R))`; it has the weak Hessian

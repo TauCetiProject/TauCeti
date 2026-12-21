@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -38,8 +39,8 @@ The weak first derivatives are the classical ones by `TauCeti.hasWeakFDerivOn_no
 coordinates `s ‖x‖ ^ (s - 2) ⟪x, v⟫` of the gradient are weakly differentiable with their
 classical derivatives by `TauCeti.hasWeakFDerivOn_norm_rpow_mul_inner`, which needs
 `s - 2 > -d`, and uniqueness of weak derivatives identifies the weak Hessian. For the logarithm
-the first weak derivative is `TauCeti.hasWeakFDerivOn_log_norm_of_one_lt_finrank`, and the
-coordinates `‖x‖ ^ (-2) ⟪x, v⟫` of its gradient are the products of
+the first weak derivative is `TauCeti.hasWeakFDerivOn_log_norm`, and the coordinates
+`‖x‖ ^ (-2) ⟪x, v⟫` of its gradient are the products of
 `TauCeti.hasWeakFDerivOn_norm_rpow_mul_inner` with exponent `-2`, which needs `d > 2`.
 -/
 
@@ -70,19 +71,6 @@ private theorem inner_normRpowHessian_apply (x v w : E) :
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure] {Ω : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-omit [BorelSpace E] [μ.IsAddHaarMeasure] [Fact (1 ≤ p)] in
-/-- Two operator fields agree almost everywhere if all their entries `⟪A x w, v⟫` do: entries in
-an orthonormal basis determine an operator. -/
-private theorem ae_eq_of_forall_inner_apply_ae_eq {A B : E → E →L[ℝ] E}
-    (h : ∀ v w : E, (fun x => ⟪A x w, v⟫) =ᵐ[μ.restrict Ω] fun x => ⟪B x w, v⟫) :
-    A =ᵐ[μ.restrict Ω] B := by
-  set b := stdOrthonormalBasis ℝ E
-  have hall := ae_all_iff.2 fun i => ae_all_iff.2 fun j => h (b i) (b j)
-  filter_upwards [hall] with x hx
-  refine ContinuousLinearMap.coe_injective (b.toBasis.ext fun j =>
-    InnerProductSpace.ext_inner_right_basis b.toBasis fun i => ?_)
-  simpa only [OrthonormalBasis.coe_toBasis, ContinuousLinearMap.coe_coe] using hx i j
 
 /-- **The weak Hessian of a norm power.** For `s > 2 - dim E`, the weak Hessian of an element of
 `W^{2,p}(Ω)` equal to `‖x‖ ^ s` is, almost everywhere on `Ω`, its classical Hessian
@@ -115,7 +103,8 @@ theorem Wkp.iteratedGradient_one_ae_eq_of_value_ae_eq_norm_rpow
     filter_upwards [hdg w, hgrad] with x h1 h2
     rw [← h1, inner_normRpowHessian_apply, ← innerSL_apply_apply ℝ (W1p.gradient d x) w, h2]
     simp only [Pi.smul_apply, smul_apply, smul_eq_mul]
-  exact ae_eq_of_forall_inner_apply_ae_eq hentry
+  set b := stdOrthonormalBasis ℝ E
+  exact ae_eq_of_forall_inner_apply_ae_eq b.toBasis b.toBasis fun i j => hentry (b j) (b i)
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The classical Hessian of `‖x‖ ^ s` has operator norm at least
@@ -279,7 +268,7 @@ theorem exists_wkp_two_value_ae_eq_log_norm (hb : Bornology.IsBounded (Ω : Set 
     exact abs_le.2 ⟨by linarith [Real.neg_inv_le_log (norm_nonneg x), norm_nonneg x],
       by linarith [Real.log_le_self (norm_nonneg x), inv_nonneg.2 (norm_nonneg x)]⟩
   refine Wkp.exists_value_ae_eq_of_forall_hasWeakLineDerivOn 1 hlog D fun v => ?_
-  refine ((hasWeakFDerivOn_log_norm_of_one_lt_finrank (μ := μ) (by
+  refine ((hasWeakFDerivOn_log_norm (μ := μ) (by
     have : (1 : ℝ) < Module.finrank ℝ E := by linarith
     exact_mod_cast this) Ω).hasWeakLineDerivOn v).congr_ae_deriv ?_
   filter_upwards [hD v] with x hx
@@ -298,11 +287,14 @@ theorem Wkp.iteratedGradient_one_ae_eq_of_value_ae_eq_log_norm
       ‖x‖ ^ (-2 : ℝ) • ContinuousLinearMap.id ℝ E +
         (-2 * ‖x‖ ^ (-4 : ℝ)) • (innerSL ℝ x).smulRight x := by
   have hd' : (2 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hd
-  refine ae_eq_of_forall_inner_apply_ae_eq fun v w => ?_
+  set b := stdOrthonormalBasis ℝ E
+  refine ae_eq_of_forall_inner_apply_ae_eq b.toBasis b.toBasis fun i j => ?_
+  generalize b.toBasis j = v
+  generalize b.toBasis i = w
   obtain ⟨d, hdv, hdg⟩ := Wkp.exists_hasWeakLineDerivOn_value_and_inner_gradient_ae_eq W v
   -- The weak derivative of `log ‖x‖` in the direction `v` is `‖x‖ ^ (-2) ⟪x, v⟫`.
   have hline : HasWeakLineDerivOn μ Ω (Wkp.value 2 W) (fun x => ‖x‖ ^ (-2 : ℝ) * ⟪x, v⟫) v :=
-    (((hasWeakFDerivOn_log_norm_of_one_lt_finrank (μ := μ) (by omega) Ω).hasWeakLineDerivOn
+    (((hasWeakFDerivOn_log_norm (μ := μ) (by omega) Ω).hasWeakLineDerivOn
       v).congr_ae hW.symm).congr_ae_deriv (Eventually.of_forall fun x => by
         simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
         rw [Real.rpow_neg (norm_nonneg x), Real.rpow_two])
