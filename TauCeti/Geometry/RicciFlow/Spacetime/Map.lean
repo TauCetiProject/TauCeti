@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.RicciFlow.Spacetime.Worldline
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 
 /-!
@@ -199,10 +199,8 @@ theorem IsTimePreserving.symm (hΦ : C.IsTimePreserving C' Φ) : C'.IsTimePreser
 
 /-- The inverse of a `∂ₜ`-preserving diffeomorphism is `∂ₜ`-preserving. -/
 theorem IsTimeVectorPreserving.symm (hΦ : C.IsTimeVectorPreserving C' Φ) :
-    C'.IsTimeVectorPreserving C Φ.symm := by
-  refine ⟨fun y ↦ ?_⟩
-  obtain ⟨x, rfl⟩ : ∃ x, Φ x = y := ⟨Φ.symm y, Φ.apply_symm_apply y⟩
-  rw [← hΦ.mfderiv_timeVector, Φ.mfderiv_symm_apply_mfderiv_apply (by simp), Φ.symm_apply_apply]
+    C'.IsTimeVectorPreserving C Φ.symm :=
+  ⟨Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq (by simp) hΦ.mfderiv_timeVector⟩
 
 /-- A time- and `∂ₜ`-preserving diffeomorphism preserves survival intervals. -/
 theorem IsTimeVectorPreserving.worldlineInterval_apply (hΦ : C.IsTimeVectorPreserving C' Φ)
