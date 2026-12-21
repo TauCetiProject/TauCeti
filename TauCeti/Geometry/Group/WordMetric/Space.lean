@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Uniform
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import TauCeti.Geometry.Group.WordMetric.Basic
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Groups with their word metrics
@@ -95,7 +96,7 @@ theorem lipschitzWith_toWithWordMetric_symm_trans_toWithWordMetric
       (P.toWithWordMetric.symm.trans Q.toWithWordMetric) := by
   simpa only [MulEquiv.coe_trans, MonoidHom.coe_id, Function.id_comp] using
     P.lipschitzWith_map Q (MonoidHom.id G)
-      (fun i => le_ciSup (Set.finite_range (fun j => Q.wordLength (P.val j))).bddAbove i)
+      (Finite.le_ciSup (fun j => Q.wordLength (P.val j)))
 
 /-- The reverse bound needs only finiteness of the target family. Together the two
 bounds give a bi-Lipschitz equivalence for finite families. -/

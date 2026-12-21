@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Group.WordMetric
+import Mathlib.Data.Fintype.Order
 import Mathlib.Data.Set.Finite.List
 
 /-!
 # Comparing word lengths
 
 A bound on the lengths of the images of the generators controls a homomorphism on the
-whole group. For a finite source family we can take the maximum of those lengths.
+whole group. For a finite source family we take the supremum of those lengths.
+It is zero for an empty family and the maximum otherwise.
 Applying this in both directions to the identity compares two finite generating families
 (Drutu and Kapovich, *Geometric Group Theory*, Exercise 7.83).
 
@@ -56,24 +58,30 @@ theorem wordLength_map_le_mul (Q : Group.Generators H κ) (f : G →* H) {M : �
     (hf : ∀ i, Q.wordLength (f (P.val i)) ≤ M) (g : G) :
     Q.wordLength (f g) ≤ M * P.wordLength g := by
   obtain ⟨l, hl, rfl⟩ := P.exists_isGeodesic g
-  rw [hl.eq]
-  clear hl
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    obtain ⟨i, b⟩ := a
-    rw [wordProd_cons, map_mul, List.length_cons, Nat.mul_succ, Nat.add_comm]
-    refine (Q.wordLength_mul_le _ _).trans (Nat.add_le_add ?_ ih)
-    cases b <;> simpa using hf i
+  let letter (a : ι × Bool) := f (P.wordProd [a])
+  have hprod (w : List (ι × Bool)) : f (P.wordProd w) = (w.map letter).prod := by
+    induction w with
+    | nil => simp
+    | cons a w ih =>
+      obtain ⟨i, b⟩ := a
+      rw [wordProd_cons, map_mul, ih, List.map_cons, List.prod_cons]
+      simp only [letter, wordProd_singleton]
+  rw [hl.eq, hprod]
+  refine (Q.wordLength_prod_le (M := M) ?_).trans_eq (by simp)
+  intro x hx
+  obtain ⟨⟨i, b⟩, _, rfl⟩ := List.mem_map.mp hx
+  cases b <;> simpa [letter, wordProd_singleton] using hf i
 
-/-- Change of generators with the maximum length of a source generator as constant.
-Only the source family needs to be finite. -/
+/-- Change of generators with the supremum of the source generator lengths as constant.
+Only the source family needs to be finite. The supremum is zero for an empty family
+and the maximum otherwise. -/
 @[to_additive wordLength_le_iSup_mul_wordLength /-- Change of additive generators with
-the maximum length of a source generator as constant. -/]
+the supremum of the source generator lengths as constant. It is zero for an empty source
+family and the maximum otherwise. -/]
 theorem wordLength_le_iSup_mul_wordLength [Finite ι] (Q : Group.Generators G κ) (g : G) :
     Q.wordLength g ≤ (⨆ i, Q.wordLength (P.val i)) * P.wordLength g :=
   P.wordLength_map_le_mul Q (MonoidHom.id G)
-    (fun i => le_ciSup (Set.finite_range (fun j => Q.wordLength (P.val j))).bddAbove i) g
+    (Finite.le_ciSup (fun j => Q.wordLength (P.val j))) g
 
 /-- There are only finitely many elements of bounded word length over a finite alphabet. -/
 @[to_additive /-- There are only finitely many elements of bounded additive word length
