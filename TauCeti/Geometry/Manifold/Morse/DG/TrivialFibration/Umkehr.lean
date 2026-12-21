@@ -27,12 +27,14 @@ cycles `b` of the free complex `𝒦 = R ⊗ ⟨Crit (-f₁)⟩` of the augmente
 (`TauCeti.TwistingCocycle.crossChain`). When the coefficient `b(z_max)` is a unit, as for a
 chain `b` representing the fundamental class of `M'`, the shriek map kills a class sent to
 `[α × b]` by a morphism of coefficients injective on cohomology exactly when `α` is a boundary
-(`IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_crossChain`):
-the component at the maximum detects `i_!`
+(`shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_homologyMap_eq_homologyπ_crossChain`): the
+component at the maximum detects `i_!`
 (`IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`), and the component at the
 maximum of such a class is the class of `b(z_max) α`
 (`cohomologyMap_dgMorseMaxComponent_of_homologyMap_eq_homologyπ_crossChain`, in the namespace
-`TauCeti.IsAdaptedPseudoGradient`).
+`TauCeti.IsAdaptedPseudoGradient`). If the morphism is a quasi-isomorphism and `α` is not a
+boundary, such a class exists
+(`exists_homologyMap_eq_homologyπ_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero`).
 
 For the trivial fibration, the DG local system of the fibration theorem is not `C_*(F)` but the
 chains `C_*(F')` on the fibre of its Moore-path replacement, which transport to `C_*(F)` by a
@@ -40,21 +42,25 @@ quasi-isomorphism (`TauCeti.isQuasiIso_transportLocalSystemHom`). The classes `[
 trivial fibration are the classes with coefficients in `C_*(F')` that transport sends to
 `[α × b]`, for a cycle `α` of `C_*(F)`. Such a class lives over the fundamental class exactly when
 `α` is not a boundary
-(`IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_transport_eq_crossChain`), and
-for every cycle `α` that is not a boundary such a class exists
-(`IsMorseSmaleMap.exists_transport_eq_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero`).
+(`shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_transportLocalSystemHom_fst_eq_crossChain`),
+and for every cycle `α` that is not a boundary such a class exists
+(`exists_transportLocalSystemHom_fst_eq_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero`).
 
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 
-* `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_crossChain`: the shriek map of a point kills a
-  class sent to `[α × b]`, with `b(z_max)` a unit, exactly when `α` is a boundary.
-* `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_transport_eq_crossChain`: the same for the
-  trivial fibration, through transport `C_*(F') → C_*(F)`.
-* `exists_transport_eq_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero`: for the trivial
-  fibration, the class `[B] × α` of a cycle `α` of the fibre that is not a boundary exists and
-  lives over the fundamental class.
+* `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_homologyMap_eq_homologyπ_crossChain`: the
+  shriek map of a point kills a class sent to `[α × b]`, with `b(z_max)` a unit, exactly when `α`
+  is a boundary.
+* `exists_homologyMap_eq_homologyπ_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero`: for a
+  quasi-isomorphism of coefficients and a cycle `α` that is not a boundary, a class sent to
+  `[α × b]` exists and lives over the fundamental class.
+* `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_transportLocalSystemHom_fst_eq_crossChain`: the
+  iff for the trivial fibration, through transport `C_*(F') → C_*(F)`.
+* `exists_transportLocalSystemHom_fst_eq_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero`:
+  for the trivial fibration, the class `[B] × α` of a cycle `α` of the fibre that is not a boundary
+  exists and lives over the fundamental class.
 
 ## References
 
@@ -174,7 +180,7 @@ Let the loops act on `𝓕` through their augmentation, let `α` be a cycle of `
 the free complex of the augmented Barraud–Cornea cocycle of `-f₁` whose coefficient `b(z_max)` is a
 unit. If a morphism `ψ : 𝓖 → 𝓕` injective on cohomology sends a class `v` to the class of the
 cross product `α × b`, then `i_! v = 0` exactly when `α` is a boundary of `𝓕`. -/
-theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_crossChain
+theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_homologyMap_eq_homologyπ_crossChain
     (hψ : Function.Injective (DGRightModuleHom.cohomologyMap ψ))
     (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
     (hT : T.IsRepresenting
@@ -205,6 +211,48 @@ theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_crossChain
       𝔡 𝔱 (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
       (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕 h𝓕 hzmax ψ hψ hpq hα hb hu v hv)
 
+include h h₀ h₁ hf₀ hxmax hzmax in
+/-- **Cross products that live over the fundamental class.** Under the hypotheses of
+`shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_homologyMap_eq_homologyπ_crossChain`,
+let `ψ : 𝓖 → 𝓕` be a quasi-isomorphism and `α` a cycle of `𝓕` that is not a boundary. Then the
+DG Morse homology of `-f₁` with coefficients in `𝓖` has a class `v`, sent by `ψ` to the class of
+the cross product `α × b`, which lives over the fundamental class: the shriek map `i_!` of the
+inclusion of a point does not kill it. -/
+theorem exists_homologyMap_eq_homologyπ_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero
+    (hψ : DGRightModuleCat.IsQuasiIso ψ)
+    (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
+    (hT : T.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μ)
+    (hμ : IsFundamentalClassRel
+      (μ (Set.equivOfEq criticalPoints_neg xmax) (Set.equivOfEq criticalPoints_neg zmax)))
+    (hφ : φ xmax ∈ hX₁.flow.stableSet zmax) {p q k : ℤ} (hpq : p + q = k)
+    {α : 𝓕.toCochainComplex.X p} {b : (𝒞).X q}
+    (hα : (𝓕.toCochainComplex.d p (p + 1)).hom α = 0) (hb : ((𝒞).d q (q + 1)).hom b = 0)
+    (hu : IsUnit ((ℰ q b : criticalPoints 𝓘(ℝ, E') (-f₁) → R) zmax))
+    (hαd : (gradedCochainComplexXEquiv p α : 𝓕) ∉ LinearMap.range 𝓕.differential) :
+    ∃ v : (𝔇 𝓖).homology k,
+      (homologyMap ((𝔪).twistedCochainComplexMap
+          𝓖.isDGRightModule 𝓕.isDGRightModule ψ) k).hom v =
+        ((𝔇 𝓕).homologyπ k).hom ((𝔇 𝓕).moduleCatCyclesMk
+          ((𝔪).crossChain 𝓕.isDGRightModule (loopChainAugmentation Y y₀ R) hpq α b) (k + 1)
+            (by simp)
+          ((𝔪).d_crossChain_eq_zero 𝓕.isDGRightModule (loopChainAugmentation Y y₀ R) h𝓕 hpq hα
+            hb)) ∧
+      ((HomologicalComplex.homologyFunctor _ _ 0).shiftMap
+          (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
+            hg H Tm T 𝓖) k (k + ((finrank ℝ E' : ℤ) - finrank ℝ E)) (add_comm _ _)).hom v ≠ 0 := by
+  obtain ⟨v, hv⟩ :=
+    exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero
+      (IsAdaptedPseudoGradient.neg hX₁ hf₁) (IsMorse.neg hf₁) 𝔡 𝔱
+      (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+      (IsAdaptedPseudoGradient.negMorseTwistingChainSystem hX₁ hf₁ hc₁ S₁) 𝓕 h𝓕 hzmax ψ hψ hpq
+      hα hb hu hαd
+  -- The shriek map of a point is detected by the component at the maximum, which is nonzero.
+  exact ⟨v, hv.1, fun h0 ↦ hv.2 ((h.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff h₀ h₁ hf₀ hf₁ hc₀
+    hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓖 hxmax hzmax hall hT hμ hφ v).1 h0)⟩
+
 end TrivialAction
 
 section TrivialFibration
@@ -223,13 +271,13 @@ local notation "𝓕ₜ" => fibrationLocalSystem R (ContinuousMap.fst : C(Y × F
 include h h₀ h₁ hf₀ hxmax hzmax in
 /-- **The trivial fibration: the shriek map of a point on the classes of cross products.** Under
 the hypotheses of
-`IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_crossChain`,
+`shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_homologyMap_eq_homologyπ_crossChain`,
 let `v` be a class of the DG Morse homology of `-f₁` with coefficients in the DG local system
 `C_*(F')` of the trivial fibration `Y × F → Y`, sent by transport `C_*(F') → C_*(F)` to the class
 of the cross product `α × b` of a cycle `α` of `C_*(F)` and a cycle `b` of the free complex of the
 augmented Barraud–Cornea cocycle with `b(z_max)` a unit. Then the shriek map `i_!` of the inclusion
 of a point kills `v` exactly when `α` is a boundary. -/
-theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_transport_eq_crossChain
+theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_transportLocalSystemHom_fst_eq_crossChain
     (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
     (hT : T.IsRepresenting
       (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
@@ -259,16 +307,17 @@ theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_transport_eq_crossChain
         LinearMap.range (DGRightModuleCat.differential 𝓛)) := by
   let := (MooreLiftingFunction.isTransitive_fst (F := F) (B := Y)).mulAction y₀
   let := (MooreLiftingFunction.isTransitive_fst (F := F) (B := Y)).continuousSMul y₀
-  exact fun hv ↦ h.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_crossChain h₀ h₁ hf₀
-    hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hxmax hzmax (𝓕 := 𝓛) (𝓖 := 𝓕ₜ)
-    (fun a β ↦ op_smul_liftingLocalSystem_fst y₀ a β)
-    (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)
-    ((DGRightModuleHom.isQuasiIso_iff _).1 (isQuasiIso_transportLocalSystemHom _ y₀)).injective
-    hall hT hμ hφ hpq hα hb hu v hv
+  exact fun hv ↦
+    h.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_homologyMap_eq_homologyπ_crossChain h₀ h₁ hf₀
+      hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hxmax hzmax (𝓕 := 𝓛) (𝓖 := 𝓕ₜ)
+      (fun a β ↦ op_smul_liftingLocalSystem_fst y₀ a β)
+      (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)
+      ((DGRightModuleHom.isQuasiIso_iff _).1 (isQuasiIso_transportLocalSystemHom _ y₀)).injective
+      hall hT hμ hφ hpq hα hb hu v hv
 
 include h h₀ h₁ hf₀ hxmax hzmax in
 /-- **The trivial fibration: `[B] × α` lives over the fundamental class.** Under the hypotheses of
-`IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_transport_eq_crossChain`, let
+`shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_transportLocalSystemHom_fst_eq_crossChain`, let
 `α` be a cycle of the chains `C_*(F)` on the fibre of the trivial fibration `Y × F → Y` that is
 not a boundary, and `b` a cycle of the free complex of the augmented Barraud–Cornea cocycle of
 `-f₁` with `b(z_max)` a unit, such as a chain representing the fundamental class of `M'`. Then the
@@ -276,7 +325,8 @@ DG Morse homology of `-f₁` with coefficients in the DG local system `C_*(F')` 
 fibration has a class `v`, sent by transport `C_*(F') → C_*(F)` to the class of the cross product
 `α × b`, which lives over the fundamental class: the shriek map `i_!` of the inclusion of a point
 does not kill it. -/
-theorem exists_transport_eq_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero
+theorem
+    exists_transportLocalSystemHom_fst_eq_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero
     (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
     (hT : T.IsRepresenting
       (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
@@ -306,17 +356,11 @@ theorem exists_transport_eq_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_z
             hg H Tm T 𝓕ₜ) k (k + ((finrank ℝ E' : ℤ) - finrank ℝ E)) (add_comm _ _)).hom v ≠ 0 := by
   let := (MooreLiftingFunction.isTransitive_fst (F := F) (B := Y)).mulAction y₀
   let := (MooreLiftingFunction.isTransitive_fst (F := F) (B := Y)).continuousSMul y₀
-  obtain ⟨v, hv⟩ :=
-    exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero
-      (IsAdaptedPseudoGradient.neg hX₁ hf₁) (IsMorse.neg hf₁) 𝔡 𝔱
-      (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
-      (IsAdaptedPseudoGradient.negMorseTwistingChainSystem hX₁ hf₁ hc₁ S₁) 𝓛
-      (fun a β ↦ op_smul_liftingLocalSystem_fst y₀ a β) hzmax
-      (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)
-      (isQuasiIso_transportLocalSystemHom _ y₀) hpq hα hb hu hαd
-  -- The shriek map of a point is detected by the component at the maximum, which is nonzero.
-  exact ⟨v, hv.1, fun h0 ↦ hv.2 ((h.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff h₀ h₁ hf₀ hf₁ hc₀
-    hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕ₜ hxmax hzmax hall hT hμ hφ v).1 h0)⟩
+  exact h.exists_homologyMap_eq_homologyπ_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero
+    h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hxmax hzmax (𝓕 := 𝓛) (𝓖 := 𝓕ₜ)
+    (fun a β ↦ op_smul_liftingLocalSystem_fst y₀ a β)
+    (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)
+    (isQuasiIso_transportLocalSystemHom _ y₀) hall hT hμ hφ hpq hα hb hu hαd
 
 end TrivialFibration
 
