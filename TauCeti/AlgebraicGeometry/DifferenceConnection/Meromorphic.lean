@@ -640,13 +640,17 @@ open it carries sections of the source sheaf into sections of the target sheaf. 
 theorem exists_regularHom_iff_image_range_subset {I : X.IdealSheafData} (hI : I ∈ 𝒟)
     {E F : RelativeDifferenceConnection σ I}
     (r : HomRep ((toMeromorphic 𝒟 I hI).obj E) ((toMeromorphic 𝒟 I hI).obj F)) :
-    let j := ι r.bound.support.compl
-    let uE := (Scheme.Modules.pullbackPushforwardAdjunction j).unit.app E.sheaf.obj
-    let uF := (Scheme.Modules.pullbackPushforwardAdjunction j).unit.app F.sheaf.obj
     (∃ f : E ⟶ F, (toMeromorphic 𝒟 I hI).map f = mkHom r) ↔ ∀ W : X.Opens,
-      ((Scheme.Modules.pushforward j).map (toModuleHom r.hom)).app W '' Set.range (uE.app W) ⊆
-        Set.range (uF.app W) := by
-  intro j uE uF
+      ((Scheme.Modules.pushforward (ι r.bound.support.compl)).map (toModuleHom r.hom)).app W ''
+        Set.range
+          (((Scheme.Modules.pullbackPushforwardAdjunction (ι r.bound.support.compl)).unit.app
+            E.sheaf.obj).app W) ⊆
+        Set.range
+          (((Scheme.Modules.pullbackPushforwardAdjunction (ι r.bound.support.compl)).unit.app
+            F.sheaf.obj).app W) := by
+  let j := ι r.bound.support.compl
+  let uE := (Scheme.Modules.pullbackPushforwardAdjunction j).unit.app E.sheaf.obj
+  let uF := (Scheme.Modules.pullbackPushforwardAdjunction j).unit.app F.sheaf.obj
   have : IsSchemeTheoreticallyDominant j :=
     (𝒟.isEffectiveCartier r.bound_mem).isSchemeTheoreticallyDominant_support_compl_ι
   have : IsAffineHom j := r.bound.isAffineHom_support_compl_ι_of_locallyPrincipal
@@ -700,13 +704,17 @@ sections of the source sheaf onto sections of the target sheaf. -/
 theorem exists_regularIso_iff_image_range_eq {I : X.IdealSheafData} (hI : I ∈ 𝒟)
     {E F : RelativeDifferenceConnection σ I}
     (r : HomRep ((toMeromorphic 𝒟 I hI).obj E) ((toMeromorphic 𝒟 I hI).obj F)) [IsIso r.hom] :
-    let j := ι r.bound.support.compl
-    let uE := (Scheme.Modules.pullbackPushforwardAdjunction j).unit.app E.sheaf.obj
-    let uF := (Scheme.Modules.pullbackPushforwardAdjunction j).unit.app F.sheaf.obj
     (∃ e : E ≅ F, (toMeromorphic 𝒟 I hI).mapIso e = isoOfRep r) ↔ ∀ W : X.Opens,
-      ((Scheme.Modules.pushforward j).map (toModuleHom r.hom)).app W '' Set.range (uE.app W) =
-        Set.range (uF.app W) := by
-  intro j uE uF
+      ((Scheme.Modules.pushforward (ι r.bound.support.compl)).map (toModuleHom r.hom)).app W ''
+        Set.range
+          (((Scheme.Modules.pullbackPushforwardAdjunction (ι r.bound.support.compl)).unit.app
+            E.sheaf.obj).app W) =
+        Set.range
+          (((Scheme.Modules.pullbackPushforwardAdjunction (ι r.bound.support.compl)).unit.app
+            F.sheaf.obj).app W) := by
+  let j := ι r.bound.support.compl
+  let uE := (Scheme.Modules.pullbackPushforwardAdjunction j).unit.app E.sheaf.obj
+  let uF := (Scheme.Modules.pullbackPushforwardAdjunction j).unit.app F.sheaf.obj
   dsimp only [toMeromorphic, Functor.comp_obj, Functor.id_obj]
   let e := (Scheme.Modules.pushforward j).mapIso (asIso (toModuleHom r.hom))
   have hinclusion (W : X.Opens) :
@@ -855,6 +863,12 @@ theorem pullback_obj (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h)
     ((pullback h hcomm h𝒟).obj E).conn =
       (RelativeDifferenceConnection.pullback h hcomm E.pole).obj E.conn := (rfl)
 
+/-- The sheaf of the pullback is the ordinary pullback of the underlying sheaf. -/
+theorem pullback_obj_conn_sheaf (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h)
+    (h𝒟 : ∀ {I : X.IdealSheafData}, I ∈ 𝒟 → I.comap h ∈ 𝒟') (E : Meromorphic 𝒟) :
+    ((pullback h hcomm h𝒟).obj E).conn.sheaf =
+      (FiniteLocallyFreeSheaf.pullback h).obj E.conn.sheaf := (rfl)
+
 @[simp] theorem pullback_map_mkHom (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h)
     (h𝒟 : ∀ {I : X.IdealSheafData}, I ∈ 𝒟 → I.comap h ∈ 𝒟')
     {E F : Meromorphic 𝒟} (r : HomRep E F) :
@@ -956,9 +970,11 @@ variable (𝒟 : PoleClass σ)
         ((FiniteLocallyFreeSheaf.pullbackId X).hom.app E.conn.sheaf) := by
   dsimp only [pullbackId, ofEnlarged]
   rw [RelativeDifferenceConnection.pullbackId_hom_app_hom_hom]
-  -- Reduce the composite pullback and enlargement in the source of the transport.
-  erw [eqToHom_refl, Category.id_comp]
-  rfl
+  -- The enlargement leaves the underlying pullback sheaf fixed, so the transport is reflexive.
+  change (FiniteLocallyFreeSheaf.pullback (ι E.pole.support.compl)).map
+    (eqToHom (rfl : (FiniteLocallyFreeSheaf.pullback (𝟙 X)).obj E.conn.sheaf = _) ≫
+      (FiniteLocallyFreeSheaf.pullbackId X).hom.app E.conn.sheaf) = _
+  rw [eqToHom_refl, Category.id_comp]
 
 instance (E : Meromorphic 𝒟) : IsIso (HomRep.pullbackId 𝒟 E).hom := by
   rw [HomRep.pullbackId_hom]
@@ -975,13 +991,21 @@ def pullbackId : pullback (𝟙 X) (by simp) (PoleClass.comap_id_mem 𝒟) ≅ �
       (HomRep.pullbackId 𝒟 E) r r.bound_mem ?_ r.le_tgt r.le_src le_rfl ?_
     · rw [HomRep.pullback_bound, Scheme.IdealSheafData.comap_id]
     rw [HomRep.pullback_hom, HomRep.pullbackId_hom, HomRep.pullbackId_hom]
-    -- The pullback component sheaves agree after reducing the functor objects.
-    erw [restrictOpenHom_map, restrictOpenHom_map,
-      restrictOpenHom_pullbackOpenHom, restrictOpenHom_rfl, pullbackOpenHom_id_base,
-      Category.assoc, Category.assoc, ← Functor.map_comp, Iso.inv_hom_id_app,
-      CategoryTheory.Functor.map_id]
-    exact congrArg ((FiniteLocallyFreeSheaf.pullback (ι r.bound.support.compl)).map
-      ((FiniteLocallyFreeSheaf.pullbackId X).hom.app E.conn.sheaf) ≫ ·) (Category.comp_id r.hom)
+    have hw : r.bound.support.compl ≤ (r.bound.comap (𝟙 X)).support.compl := by simp
+    -- Write the morphisms between the underlying pulled-back sheaves before restricting them.
+    change restrictOpenHom hw (pullbackOpenHom (𝟙 X) (r.bound.compl_support_comap _).le r.hom) ≫
+        restrictOpenHom r.le_tgt ((FiniteLocallyFreeSheaf.pullback (ι _)).map
+          ((FiniteLocallyFreeSheaf.pullbackId X).hom.app F.conn.sheaf)) =
+      restrictOpenHom r.le_src ((FiniteLocallyFreeSheaf.pullback (ι _)).map
+        ((FiniteLocallyFreeSheaf.pullbackId X).hom.app E.conn.sheaf)) ≫
+        restrictOpenHom le_rfl r.hom
+    rw [restrictOpenHom_map, restrictOpenHom_map, restrictOpenHom_pullbackOpenHom,
+      restrictOpenHom_rfl, pullbackOpenHom_id_base, Category.assoc, Category.assoc,
+      ← Functor.map_comp, Iso.inv_hom_id_app]
+    congr 1
+    exact (congrArg (r.hom ≫ ·)
+      ((FiniteLocallyFreeSheaf.pullback (ι r.bound.support.compl)).map_id F.conn.sheaf)).trans
+        (Category.comp_id r.hom)
 
 @[simp] theorem pullbackId_hom_app (E : Meromorphic 𝒟) :
     (pullbackId 𝒟).hom.app E = mkHom (HomRep.pullbackId 𝒟 E) := (rfl)
@@ -1040,10 +1064,22 @@ def pullbackComp : pullback p hp dp ⋙ pullback q hq dq ≅
         (Scheme.IdealSheafData.compl_support_comap_mono r.le_src _) le_rfl ?_
       · rw [HomRep.pullback_bound, HomRep.pullback_bound, ← Scheme.IdealSheafData.comap_comp]
       simp only [HomRep.pullback_hom, HomRep.pullbackComp_hom]
-      erw [restrictOpenHom_map, restrictOpenHom_map, restrictOpenHom_pullbackOpenHom,
+      let W := (r.bound.comap (q ≫ p)).support.compl
+      have hw : W ≤ ((r.bound.comap p).comap q).support.compl := by
+        rw [← Scheme.IdealSheafData.comap_comp]
+      -- Express both paths on the same open with the underlying pullback sheaves explicit.
+      change restrictOpenHom hw (pullbackOpenHom q ((r.bound.comap p).compl_support_comap q).le
+          (pullbackOpenHom p (r.bound.compl_support_comap p).le r.hom)) ≫
+          restrictOpenHom (Scheme.IdealSheafData.compl_support_comap_mono r.le_tgt (q ≫ p))
+            ((FiniteLocallyFreeSheaf.pullback (ι _)).map
+              ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.app F.conn.sheaf)) =
+        restrictOpenHom (Scheme.IdealSheafData.compl_support_comap_mono r.le_src (q ≫ p))
+          ((FiniteLocallyFreeSheaf.pullback (ι _)).map
+            ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E.conn.sheaf)) ≫
+          restrictOpenHom le_rfl (pullbackOpenHom (q ≫ p)
+            (r.bound.compl_support_comap (q ≫ p)).le r.hom)
+      rw [restrictOpenHom_map, restrictOpenHom_map, restrictOpenHom_pullbackOpenHom,
         restrictOpenHom_rfl, pullbackOpenHom_comp_base]
-      -- Only the witnesses of the inclusion of pole complements differ.
-      exact Eq.refl _
 
 @[simp] theorem pullbackComp_hom_app (E : Meromorphic 𝒟) :
     (pullbackComp p q hp hq dp dq).hom.app E =
@@ -1070,8 +1106,6 @@ variable {B S S' S'' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (s' : S' ⟶ B)
   (σ : X ⟶ X) [Flat σ] (hσ : σ ≫ f = f)
 
 /-- Base change along a morphism over `B`, with the target structure map supplied explicitly. -/
--- Expose the equivariance proof for the component formulas of both comparisons.
-@[expose]
 def baseChange :
     Meromorphic (PoleClass.relativeOnPullback f s σ hσ) ⥤
       Meromorphic (PoleClass.relativeOnPullback f s' σ hσ) :=
@@ -1083,23 +1117,90 @@ theorem baseChange_eq_pullback :
     pullback (Limits.pullback.mapSnd f s s' g hs) (by ext <;> simp)
       (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ) := (rfl)
 
+/-- Base change along the identity agrees with pullback along the identity of the fiber product. -/
+theorem baseChangeId_eq_pullback :
+    baseChange f s s (𝟙 S) (Category.id_comp s) σ hσ =
+      pullback (𝟙 _) (by simp) (PoleClass.comap_id_mem _) :=
+  (baseChange_eq_pullback f s s (𝟙 S) (Category.id_comp s) σ hσ).trans <|
+    pullback_congr (Limits.pullback.mapSnd_id f s)
+
 /-- Base change along the identity is naturally isomorphic to the identity functor. -/
-@[expose, simps! hom_app inv_app]
 def baseChangeId :
-    baseChange f s s (𝟙 S) (Category.id_comp s) σ hσ ≅ 𝟭 _ := by
-  unfold baseChange
-  refine eqToIso (pullback_congr (q := 𝟙 _) (hq := by simp)
-    (dq := PoleClass.comap_id_mem _) ?_) ≪≫ pullbackId _
-  ext <;> simp
+    baseChange f s s (𝟙 S) (Category.id_comp s) σ hσ ≅ 𝟭 _ :=
+  eqToIso (baseChangeId_eq_pullback f s σ hσ) ≪≫ pullbackId _
+
+/-- The identity comparison is represented by the underlying pullback comparison after transport. -/
+@[simp] theorem baseChangeId_hom_app (E : Meromorphic (PoleClass.relativeOnPullback f s σ hσ)) :
+    (baseChangeId f s σ hσ).hom.app E =
+      (eqToIso (baseChangeId_eq_pullback f s σ hσ)).hom.app E ≫
+        mkHom (HomRep.pullbackId (PoleClass.relativeOnPullback f s σ hσ) E) :=
+  congrArg ((eqToIso (baseChangeId_eq_pullback f s σ hσ)).hom.app E ≫ ·)
+    (pullbackId_hom_app (PoleClass.relativeOnPullback f s σ hσ) E)
+
+/-- The inverse identity comparison uses the inverse representative before transporting back. -/
+@[simp] theorem baseChangeId_inv_app (E : Meromorphic (PoleClass.relativeOnPullback f s σ hσ)) :
+    (baseChangeId f s σ hσ).inv.app E =
+      mkHom (HomRep.pullbackId (PoleClass.relativeOnPullback f s σ hσ) E).inv ≫
+        (eqToIso (baseChangeId_eq_pullback f s σ hσ)).inv.app E :=
+  congrArg (· ≫ (eqToIso (baseChangeId_eq_pullback f s σ hσ)).inv.app E)
+    (pullbackId_inv_app (PoleClass.relativeOnPullback f s σ hσ) E)
+
+/-- Two successive base changes are the composite of the corresponding pullback functors. -/
+theorem baseChangeComp_source_eq :
+    baseChange f s s' g hs σ hσ ⋙ baseChange f s' s'' g' hs' σ hσ =
+      pullback (Limits.pullback.mapSnd f s s' g hs) (by ext <;> simp)
+        (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ) ⋙
+      pullback (Limits.pullback.mapSnd f s' s'' g' hs') (by ext <;> simp)
+        (PoleClass.comap_mapSnd_mem_relativeOnPullback f s' s'' g' hs' σ hσ) :=
+  congrArg₂ (· ⋙ ·) (baseChange_eq_pullback f s s' g hs σ hσ)
+    (baseChange_eq_pullback f s' s'' g' hs' σ hσ)
+
+/-- Pullback along the composite of the two induced maps is base change along the composite. -/
+theorem baseChangeComp_target_eq :
+    pullback (Limits.pullback.mapSnd f s' s'' g' hs' ≫ Limits.pullback.mapSnd f s s' g hs)
+      (by ext <;> simp)
+      (PoleClass.comap_comp_mem _ _
+        (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ)
+        (PoleClass.comap_mapSnd_mem_relativeOnPullback f s' s'' g' hs' σ hσ)) =
+      baseChange f s s'' (g' ≫ g) (by rw [Category.assoc, hs, hs']) σ hσ :=
+  (pullback_congr (Limits.pullback.mapSnd_comp f s s' s'' g hs g' hs')).trans
+    (baseChange_eq_pullback f s s'' (g' ≫ g) (by rw [Category.assoc, hs, hs']) σ hσ).symm
 
 /-- Two successive base changes agree with base change along the composite over `B`. -/
-@[expose, simps! hom_app inv_app]
 def baseChangeComp :
     baseChange f s s' g hs σ hσ ⋙ baseChange f s' s'' g' hs' σ hσ ≅
-      baseChange f s s'' (g' ≫ g) (by rw [Category.assoc, hs, hs']) σ hσ := by
-  unfold baseChange
-  refine pullbackComp _ _ _ _ _ _ ≪≫ eqToIso (pullback_congr ?_)
-  ext <;> simp
+      baseChange f s s'' (g' ≫ g) (by rw [Category.assoc, hs, hs']) σ hσ :=
+  eqToIso (baseChangeComp_source_eq f s s' s'' g g' hs hs' σ hσ) ≪≫
+    pullbackComp _ _ _ _ _ _ ≪≫
+    eqToIso (baseChangeComp_target_eq f s s' s'' g g' hs hs' σ hσ)
+
+/-- The composition comparison uses the pullback representative between the two transports. -/
+@[simp] theorem baseChangeComp_hom_app
+    (E : Meromorphic (PoleClass.relativeOnPullback f s σ hσ)) :
+    (baseChangeComp f s s' s'' g g' hs hs' σ hσ).hom.app E =
+      (eqToIso (baseChangeComp_source_eq f s s' s'' g g' hs hs' σ hσ)).hom.app E ≫
+        mkHom (HomRep.pullbackComp (Limits.pullback.mapSnd f s s' g hs)
+          (Limits.pullback.mapSnd f s' s'' g' hs') (by ext <;> simp) (by ext <;> simp)
+          (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ)
+          (PoleClass.comap_mapSnd_mem_relativeOnPullback f s' s'' g' hs' σ hσ) E) ≫
+        (eqToIso (baseChangeComp_target_eq f s s' s'' g g' hs hs' σ hσ)).hom.app E :=
+  congrArg (fun m ↦ (eqToIso (baseChangeComp_source_eq f s s' s'' g g' hs hs' σ hσ)).hom.app E ≫
+    m ≫ (eqToIso (baseChangeComp_target_eq f s s' s'' g g' hs hs' σ hσ)).hom.app E)
+    (pullbackComp_hom_app _ _ _ _ _ _ E)
+
+/-- The inverse composition comparison transports the inverse pullback representative. -/
+@[simp] theorem baseChangeComp_inv_app
+    (E : Meromorphic (PoleClass.relativeOnPullback f s σ hσ)) :
+    (baseChangeComp f s s' s'' g g' hs hs' σ hσ).inv.app E =
+      ((eqToIso (baseChangeComp_target_eq f s s' s'' g g' hs hs' σ hσ)).inv.app E ≫
+        mkHom (HomRep.pullbackComp (Limits.pullback.mapSnd f s s' g hs)
+          (Limits.pullback.mapSnd f s' s'' g' hs') (by ext <;> simp) (by ext <;> simp)
+          (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ)
+          (PoleClass.comap_mapSnd_mem_relativeOnPullback f s' s'' g' hs' σ hσ) E).inv) ≫
+        (eqToIso (baseChangeComp_source_eq f s s' s'' g g' hs hs' σ hσ)).inv.app E :=
+  congrArg (fun m ↦ ((eqToIso (baseChangeComp_target_eq f s s' s'' g g' hs hs' σ hσ)).inv.app E ≫
+    m) ≫ (eqToIso (baseChangeComp_source_eq f s s' s'' g g' hs hs' σ hσ)).inv.app E)
+    (pullbackComp_inv_app _ _ _ _ _ _ E)
 
 end BaseChange
 
