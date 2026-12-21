@@ -42,16 +42,18 @@ over `R`; at `R = ℤ` this describes all bimodules (`TauCeti.ModCat.Bimod`).
   given by an `(A, B)`-bimodule `M`, whose left and right slices are the left `A`-module `M`
   (`TauCeti.ModCat.Bimod.singleObjOfSliceLeftIso`) and the right `B`-module `M`
   (`TauCeti.ModCat.Bimod.singleObjOfSliceRightIso`).
-* `TauCeti.ModCat.Bimod.nonempty_iso_singleObjOf`: a bimodule over the one-object categories is
-  isomorphic to `singleObjOf A B M` as soon as its value is identified additively with `M`
-  compatibly with the actions of `A` and `Bᵐᵒᵖ`.
+* `TauCeti.ModCat.Bimod.singleObjOf_obj_map_tmul_apply`: in `singleObjOf A B M`, the pure tensor
+  of `MulOpposite.op a` and `Quiver.Hom.op b` acts by `m ↦ a • b • m`.
+* `TauCeti.ModCat.Bimod.isoSingleObjOf`: the isomorphism of a bimodule over the one-object
+  categories with `singleObjOf A B M`, given an additive identification of its value with `M`
+  compatible with the actions of `A` and `Bᵐᵒᵖ`.
 * `TauCeti.ModCat.Bimod.nonempty_singleObjOf_iso_iff`: `singleObjOf A B M` and
   `singleObjOf A B N` are isomorphic exactly when `M` and `N` are isomorphic as
   `(A, B)`-bimodules.
 * `TauCeti.ModCat.Bimod.exists_singleObjOf_iso`: every bimodule over the one-object categories is
   isomorphic to `singleObjOf A B M` for some `(A, B)`-bimodule `M`.
-* `TauCeti.ModCat.Bimod.nonempty_regularBimod_iso_singleObjOf`: the regular bimodule of
-  `SingleObj Aᵐᵒᵖ` is `singleObjOf A A A`.
+* `TauCeti.ModCat.Bimod.regularBimodIsoSingleObjOf`: the regular bimodule of `SingleObj Aᵐᵒᵖ` is
+  `singleObjOf A A A`.
 
 ## References
 
@@ -277,40 +279,82 @@ theorem singleObjOfSliceRightIso_inv_hom_app_apply (d : SingleObj Aᵐᵒᵖ)
     (c : (SingleObj Bᵐᵒᵖ)ᵒᵖᵒᵖ) (m : M) : (singleObjOfSliceRightIso A B M d).inv.hom.app c m = m :=
   (rfl)
 
+/-- In `singleObjOf A B M`, the pure tensor of `MulOpposite.op a` and `Quiver.Hom.op b` acts by
+`m ↦ a • b • m`. -/
+@[simp]
+theorem singleObjOf_obj_map_tmul_apply (a : A) (b : Bᵐᵒᵖ) (m : M) :
+    (singleObjOf A B M).obj.map (LinearTensor.tmul (k := ℤ) (X := SingleObj.star Aᵐᵒᵖ)
+      (X' := SingleObj.star Aᵐᵒᵖ) (MulOpposite.op a)
+      (Quiver.Hom.op (X := SingleObj.star Bᵐᵒᵖ) (Y := SingleObj.star Bᵐᵒᵖ) b)).op m = a • b • m :=
+  LinearBimod.singleObjEquiv_inverse_obj_obj_map_tmul_apply_eq_smul_smul (R := ℤ) M a b m
+
+/-- In `singleObjOf A B M`, the pure tensor of `MulOpposite.op a` with an identity acts by `a`. -/
+@[simp]
+theorem singleObjOf_obj_map_tmul_id_apply (a : A) (m : M) :
+    (singleObjOf A B M).obj.map (LinearTensor.tmul (k := ℤ) (X := SingleObj.star Aᵐᵒᵖ)
+      (X' := SingleObj.star Aᵐᵒᵖ) (MulOpposite.op a) (𝟙 (op (SingleObj.star Bᵐᵒᵖ)))).op m =
+      a • m :=
+  singleObjOf_sliceLeft_obj_map_apply A B M _
+    (Quiver.Hom.op (X := SingleObj.star Aᵐᵒᵖ) (Y := SingleObj.star Aᵐᵒᵖ) (MulOpposite.op a)) m
+
+/-- In `singleObjOf A B M`, the pure tensor of an identity with `Quiver.Hom.op b` acts by `b`. -/
+@[simp]
+theorem singleObjOf_obj_map_id_tmul_apply (b : Bᵐᵒᵖ) (m : M) :
+    (singleObjOf A B M).obj.map (LinearTensor.tmul (k := ℤ) (𝟙 (SingleObj.star Aᵐᵒᵖ))
+      (Quiver.Hom.op (X := SingleObj.star Bᵐᵒᵖ) (Y := SingleObj.star Bᵐᵒᵖ) b)).op m = b • m :=
+  singleObjOf_sliceRight_obj_map_apply A B M _
+    (Quiver.Hom.op (Quiver.Hom.op (X := SingleObj.star Bᵐᵒᵖ) (Y := SingleObj.star Bᵐᵒᵖ) b)) m
+
 /-! ### Comparing bimodules with `singleObjOf` -/
 
 section Comparison
 
 variable {A B M}
 
-/-- **A bimodule over one-object categories is determined by its value.** Let `X` be a bimodule
-over `SingleObj Aᵐᵒᵖ` and `SingleObj Bᵐᵒᵖ`, and `ι` an additive isomorphism from its value at the
-unique pair of objects to an `(A, B)`-bimodule `M` under which
+/-- **A bimodule over one-object categories is determined by its value with the actions of `A`
+and `Bᵐᵒᵖ`.** Let `X` be a bimodule over `SingleObj Aᵐᵒᵖ` and `SingleObj Bᵐᵒᵖ`, and `ι` an additive
+isomorphism from its value at the unique pair of objects to an `(A, B)`-bimodule `M` under which
 `(LinearTensor.tmul (MulOpposite.op a) (Quiver.Hom.op b)).op` acts by `m ↦ a • b • m`. Then `X` is
-isomorphic to `singleObjOf A B M`. -/
-theorem nonempty_iso_singleObjOf (X : Bimod.{v} (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ))
+isomorphic to `singleObjOf A B M`, by an isomorphism that is `ι` at the unique pair of objects
+(`TauCeti.ModCat.Bimod.isoSingleObjOf_hom_hom_app_apply`). -/
+noncomputable def isoSingleObjOf (X : Bimod.{v} (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ))
     (ι : X.eval (SingleObj.star _) (SingleObj.star _) ≃+ M)
     (h : ∀ (a : A) (b : Bᵐᵒᵖ) x, ι ((X.obj.map (LinearTensor.tmul (k := ℤ)
       (X := SingleObj.star Aᵐᵒᵖ) (X' := SingleObj.star Aᵐᵒᵖ) (MulOpposite.op a)
       (Quiver.Hom.op (X := SingleObj.star Bᵐᵒᵖ) (Y := SingleObj.star Bᵐᵒᵖ) b)).op) x) =
         a • b • ι x) :
-    Nonempty (X ≅ singleObjOf A B M) := by
-  let _ : Module (A ⊗[ℤ] Bᵐᵒᵖ) M := TensorProduct.Algebra.module
-  -- The module associated to `X` has the value of `X` at the unique pair of objects as its
-  -- underlying group by definition (`LinearBimod.singleObjEquiv` is exposed for this purpose).
-  let ι' : (LinearBimod.singleObjEquiv ℤ A B).functor.obj X ≃+ M := ι
-  -- `ι` is linear over `A ⊗[ℤ] Bᵐᵒᵖ`: a pure tensor `a ⊗ₜ b` acts on both sides as in `h`.
-  let e : (LinearBimod.singleObjEquiv ℤ A B).functor.obj X ≃ₗ[A ⊗[ℤ] Bᵐᵒᵖ] M :=
-    ι'.toLinearEquiv fun s x ↦ by
-      induction s using TensorProduct.inductionOn with
-      | add s s' hs hs' => rw [add_smul, map_add, hs, hs', add_smul]
-      | tmul a b =>
-        rw [LinearBimod.singleObjEquiv_functor_obj_smul,
-          LinearTensor.singleObjMulOppositeEquiv_inverse_map_op_tmul,
-          TensorProduct.Algebra.smul_def]
-        exact h a b x
-  exact ⟨(LinearBimod.singleObjEquiv ℤ A B).unitIso.app X ≪≫
-    (LinearBimod.singleObjEquiv ℤ A B).inverse.mapIso e.toModuleIso⟩
+    X ≅ singleObjOf A B M :=
+  -- Every object is the unique pair of objects, at which both values are identified with `M`.
+  ObjectProperty.isoMk _ (NatIso.ofComponents (fun _ ↦ ι.toAddCommGrpIso) fun {Y Y'} f ↦ by
+    ext x
+    obtain ⟨⟨d, ⟨c⟩⟩⟩ := Y
+    obtain ⟨⟨d', ⟨c'⟩⟩⟩ := Y'
+    obtain ⟨g⟩ := f
+    -- Both sides apply the action of `g` and `ι` in the two orders.
+    change ι (X.obj.map g.op x) = (singleObjOf A B M).obj.map g.op (ι x)
+    -- Morphisms of the tensor product are sums of pure tensors, on which both actions agree by
+    -- `h` and `singleObjOf_obj_map_tmul_apply`.
+    induction g using LinearTensor.hom_induction_on generalizing x with
+    | tmul a b =>
+      exact (h (MulOpposite.unop a) b.unop x).trans
+        (singleObjOf_obj_map_tmul_apply A B M _ _ (ι x)).symm
+    | add t t' ht ht' =>
+      rw [op_add, Functor.map_add, Functor.map_add, AddCommGrpCat.hom_add_apply, map_add, ht, ht']
+      -- The right side is the sum of the two actions applied to `ι x`; it cannot be rewritten,
+      -- since `ι x` is typed as an element of the value of `singleObjOf A B M` there.
+      exact (AddCommGrpCat.hom_add_apply _ _ _).symm)
+
+/-- At the unique pair of objects, `isoSingleObjOf X ι h` is `ι`. -/
+@[simp]
+theorem isoSingleObjOf_hom_hom_app_apply (X : Bimod.{v} (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ))
+    (ι : X.eval (SingleObj.star _) (SingleObj.star _) ≃+ M)
+    (h : ∀ (a : A) (b : Bᵐᵒᵖ) x, ι ((X.obj.map (LinearTensor.tmul (k := ℤ)
+      (X := SingleObj.star Aᵐᵒᵖ) (X' := SingleObj.star Aᵐᵒᵖ) (MulOpposite.op a)
+      (Quiver.Hom.op (X := SingleObj.star Bᵐᵒᵖ) (Y := SingleObj.star Bᵐᵒᵖ) b)).op) x) =
+        a • b • ι x)
+    (x : X.eval (SingleObj.star _) (SingleObj.star _)) :
+    (isoSingleObjOf X ι h).hom.hom.app (op ⟨SingleObj.star _, op (SingleObj.star _)⟩) x = ι x :=
+  (rfl)
 
 /-- **Isomorphic bimodules over one-object categories.** For `(A, B)`-bimodules `M` and `N`, the
 bimodules `singleObjOf A B M` and `singleObjOf A B N` are isomorphic exactly when there is an
@@ -355,29 +399,29 @@ theorem exists_singleObjOf_iso (X : Bimod.{v} (SingleObj Aᵐᵒᵖ) (SingleObj 
     Module.compHom Y (Algebra.TensorProduct.includeLeftRingHom (R := ℤ) (A := A) (B := Bᵐᵒᵖ))
   let _ : Module Bᵐᵒᵖ Y :=
     Module.compHom Y (Algebra.TensorProduct.includeRight (R := ℤ) (A := A) (B := Bᵐᵒᵖ)).toRingHom
+  -- By definition of `Module.compHom`, `a` and `b` act by `a ⊗ₜ 1` and `1 ⊗ₜ b`.
+  have smulA (a : A) (y : Y) : a • y = (a ⊗ₜ[ℤ] (1 : Bᵐᵒᵖ)) • y := rfl
+  have smulB (b : Bᵐᵒᵖ) (y : Y) : b • y = ((1 : A) ⊗ₜ[ℤ] b) • y := rfl
   have hsmul (a : A) (b : Bᵐᵒᵖ) (y : Y) : a • b • y = (a ⊗ₜ[ℤ] b) • y := by
-    change (a ⊗ₜ[ℤ] (1 : Bᵐᵒᵖ)) • ((1 : A) ⊗ₜ[ℤ] b) • y = _
-    rw [← mul_smul, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+    rw [smulA, smulB, ← mul_smul, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
   let _ : SMulCommClass A Bᵐᵒᵖ Y := ⟨fun a b y ↦ by
-    rw [hsmul]
-    change _ = ((1 : A) ⊗ₜ[ℤ] b) • (a ⊗ₜ[ℤ] (1 : Bᵐᵒᵖ)) • y
-    rw [← mul_smul, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]⟩
+    rw [hsmul, smulA, smulB, ← mul_smul, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]⟩
   -- The value of `X` at the unique pair of objects is `Y` by definition, and the morphism
   -- corresponding to `a ⊗ₜ b` acts on it by `a • b • -`.
-  obtain ⟨φ⟩ := nonempty_iso_singleObjOf X (AddEquiv.refl Y) fun a b x ↦ by
-    let y : Y := x
-    have h := LinearBimod.singleObjEquiv_functor_obj_smul X (a ⊗ₜ[ℤ] b) y
-    rw [LinearTensor.singleObjMulOppositeEquiv_inverse_map_op_tmul] at h
-    -- Both applications of `AddEquiv.refl` are the identity, and `y` is `x`.
-    exact ((hsmul a b y).trans h).symm
-  exact ⟨Y, _, _, _, _, ⟨φ.symm⟩⟩
+  refine ⟨Y, _, _, _, _, ⟨(isoSingleObjOf X (AddEquiv.refl Y) fun a b x ↦ ?_).symm⟩⟩
+  let y : Y := x
+  have h := LinearBimod.singleObjEquiv_functor_obj_smul X (a ⊗ₜ[ℤ] b) y
+  rw [LinearTensor.singleObjMulOppositeEquiv_inverse_map_op_tmul] at h
+  -- Both applications of `AddEquiv.refl` are the identity, and `y` is `x`.
+  exact ((hsmul a b y).trans h).symm
 
 variable (A) in
 /-- **The regular bimodule of a one-object category.** The regular bimodule of `SingleObj Aᵐᵒᵖ` is
-`singleObjOf A A A`: the ring `A` with its actions by left and right multiplication. -/
-theorem nonempty_regularBimod_iso_singleObjOf :
-    Nonempty (regularBimod (SingleObj Aᵐᵒᵖ) ≅ singleObjOf A A A) :=
-  nonempty_iso_singleObjOf _ MulOpposite.opAddEquiv.symm fun a b (x : Aᵐᵒᵖ) ↦
+`singleObjOf A A A`: the ring `A` with its actions by left and right multiplication. At the unique
+pair of objects the isomorphism is `MulOpposite.unop`
+(`TauCeti.ModCat.Bimod.regularBimodIsoSingleObjOf_hom_hom_app_apply`). -/
+noncomputable def regularBimodIsoSingleObjOf : regularBimod (SingleObj Aᵐᵒᵖ) ≅ singleObjOf A A A :=
+  isoSingleObjOf _ MulOpposite.opAddEquiv.symm fun a b (x : Aᵐᵒᵖ) ↦
     -- The pure tensor of `op a` and `b` acts on `x : Aᵐᵒᵖ` by `op a ≫ x ≫ b = b * x * op a`.
     (congrArg MulOpposite.unop (linearRegularBimod_obj_map_tmul_apply ℤ (SingleObj Aᵐᵒᵖ)
       (X := SingleObj.star _) (X' := SingleObj.star _) (Y := SingleObj.star _)
@@ -388,6 +432,15 @@ theorem nonempty_regularBimod_iso_singleObjOf :
         -- two actions; it cannot be rewritten, since `x` is typed as an element of the value of
         -- the regular bimodule there.
         rfl
+
+variable (A) in
+/-- At the unique pair of objects, `regularBimodIsoSingleObjOf A` is `MulOpposite.unop`. -/
+@[simp]
+theorem regularBimodIsoSingleObjOf_hom_hom_app_apply
+    (x : (regularBimod (SingleObj Aᵐᵒᵖ)).eval (SingleObj.star _) (SingleObj.star _)) :
+    (regularBimodIsoSingleObjOf A).hom.hom.app (op ⟨SingleObj.star _, op (SingleObj.star _)⟩) x =
+      MulOpposite.unop (x : Aᵐᵒᵖ) :=
+  isoSingleObjOf_hom_hom_app_apply _ _ _ x
 
 end Comparison
 

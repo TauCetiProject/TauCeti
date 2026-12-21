@@ -23,7 +23,10 @@ For an algebra over a commutative ring `R`, the comparison of finitely generated
 one-object categories of the opposite rings, this shows that two `R`-algebras are Morita
 equivalent exactly when their categories of finitely generated projective left modules are
 `R`-linearly equivalent
-(`TauCeti.exists_linear_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent`).
+(`TauCeti.exists_linear_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent`). The last step
+uses that two `R`-algebras are Morita equivalent exactly when the module categories of their
+one-object categories are `R`-linearly equivalent
+(`TauCeti.isMoritaEquivalent_iff_exists_linear_modCatEquivalence`).
 
 ## References
 
@@ -133,6 +136,16 @@ theorem modCatFiniteProjectiveModulesEquiv_inverse_obj_obj (M : ModuleCat.{w} A)
   (rfl)
 
 open scoped TauCeti.ModCat ModuleCat.Algebra in
+/-- Two algebras are Morita equivalent exactly when the module categories of their one-object
+categories are `R`-linearly equivalent. -/
+theorem isMoritaEquivalent_iff_exists_linear_modCatEquivalence (R : Type*) [CommRing R]
+    (B : Type u) [Ring B] [Algebra R A] [Algebra R B] :
+    IsMoritaEquivalent R A B ↔
+      ∃ e : ModCat.{u} (SingleObj Aᵐᵒᵖ) ≌ ModCat.{u} (SingleObj Bᵐᵒᵖ), e.functor.Linear R := by
+  rw [← (moduleCatEquivModCat A).exists_linear_congr R (moduleCatEquivModCat B)]
+  exact ⟨fun ⟨⟨m⟩⟩ ↦ ⟨m.eqv, m.linear⟩, fun ⟨e, _⟩ ↦ ⟨⟨⟨e, inferInstance⟩⟩⟩⟩
+
+open scoped TauCeti.ModCat ModuleCat.Algebra in
 /-- **Morita equivalence through finitely generated projective modules.** Two algebras `A` and `B`
 over a commutative ring `R` are Morita equivalent exactly when their categories of finitely
 generated projective left modules are `R`-linearly equivalent. -/
@@ -144,7 +157,6 @@ theorem exists_linear_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent
   rw [(finiteProjectiveModulesEquivProj A).exists_linear_congr R
       (finiteProjectiveModulesEquivProj B),
     ← ModCat.exists_linear_equivalence_iff_exists_linear_projEquivalence,
-    ← (moduleCatEquivModCat A).exists_linear_congr R (moduleCatEquivModCat B)]
-  exact ⟨fun ⟨e, _⟩ ↦ ⟨⟨⟨e, inferInstance⟩⟩⟩, fun ⟨⟨m⟩⟩ ↦ ⟨m.eqv, m.linear⟩⟩
+    isMoritaEquivalent_iff_exists_linear_modCatEquivalence]
 
 end TauCeti
