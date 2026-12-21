@@ -38,7 +38,7 @@ zero charges: along a disc, `V` has a complex frame `φ`, in which `αₖ` has a
 the zero charge is the winding number of `c` along a circle enclosing its zeros
 (`ContinuousMap.zeroCharge_eq_degree_toBasedLoop`). In the unit frame `e = φ(1) / |φ(1)|` the
 frame coordinates of `αₖ / |αₖ|` are `c / |c|`, since frame coordinates are complex coordinates
-when `J` is multiplication by `i` (`TauCeti.frameCoord_smul_self`).
+when `J` is multiplication by `i` (`TauCeti.frameCoord_complex_smul_right`).
 
 So the limit zero charges `TauCeti.limitSectionZeroCharge l α Z` obey the vacuum, homotopy, degree
 and additivity laws of a positive cohomology assignment to `Z`
@@ -73,7 +73,7 @@ noncomputable section
 
 namespace CovariantDerivative.IsHermitianLine
 
-/-! ### The vacuum region and the zeros of a disc -/
+/-! ### The vacuum region -/
 
 section Vacuum
 
@@ -93,29 +93,6 @@ private theorem exists_isOpen_eventually_vacuum {ι : Type*} {l : Filter ι} {α
   have h := hk x hx
   rw [h0, norm_zero, sq, zero_mul, hχ₀.eq_of_nhds] at h
   exact zero_ne_one h
-
-variable [∀ x, InnerProductSpace ℝ (V x)] [TopologicalSpace (TotalSpace ℂ V)] [FiberBundle ℂ V]
-  [VectorBundle ℝ ℂ V] [IsContinuousRiemannianBundle ℂ V]
-
-/-- **Zeros of a disc cut off at radius `ρ`.** If continuous sections `αₖ` eventually vanish
-nowhere on every compact set missing `Z`, and the disc `σ` sends no point of norm at least
-`ρ₀ < ρ` into `Z`, then eventually every zero of `αₖ ∘ σ ∘ D_ρ` has norm less than `ρ₀`. The
-zeros are read through the continuous functions `|αₖ|`. -/
-private theorem eventually_forall_norm_lt_of_apply_discRetraction_eq_zero {ι : Type*}
-    {l : Filter ι} {α : ι → Π x : M, V x}
-    (hα : ∀ k, Continuous fun x ↦ TotalSpace.mk' ℂ (E := V) x (α k x)) {Z : Set M}
-    (hne : ∀ ⦃K : Set M⦄, IsCompact K → Disjoint K Z → ∀ᶠ k in l, ∀ y ∈ K, α k y ≠ 0)
-    {σ : C(𝔻, M)} {ρ₀ ρ : ℝ} (hρ : 0 ≤ ρ) (hρ₁ : ρ < 1) (hρ₀ : ρ₀ < ρ)
-    (hσ : ∀ z : 𝔻, σ z ∈ Z → ‖(z : ℂ)‖ < ρ₀) :
-    ∀ᶠ k in l, ∀ z, α k (σ (discRetraction ρ hρ hρ₁ z)) = 0 → ‖(z : ℂ)‖ < ρ₀ := by
-  let n (k : ι) : C(M, ℂ) := ⟨fun x ↦ (‖α k x‖ : ℂ), Complex.continuous_ofReal.comp
-    ((Real.continuous_sqrt.comp ((hα k).inner_bundle (hα k))).congr fun x ↦
-      (norm_eq_sqrt_real_inner _).symm)⟩
-  have hn (k : ι) (x : M) : n k x = 0 ↔ α k x = 0 := by simp [n]
-  filter_upwards [eventually_forall_mem_of_apply_discRetraction_eq_zero (α := n)
-    (fun K hK hKZ ↦ (hne hK hKZ).mono fun k hk y hy ↦ (hn k y).not.2 (hk y hy)) hρ hρ₁
-    (N := {z : 𝔻 | ‖(z : ℂ)‖ < ρ₀}) (Complex.UnitDisc.isOpen_setOf_norm_lt ρ₀)
-    (fun z hz ↦ hz.trans hρ₀) hσ] with k hk z hz using hk z ((hn k _).2 hz)
 
 end Vacuum
 
@@ -141,18 +118,18 @@ private theorem frameCoord_inv_norm_smul_smul {cov : CovariantDerivative I ℂ V
     frameCoord (J x) (‖b‖⁻¹ • b) (‖u • b‖⁻¹ • (u • b)) = u / ‖u‖ := by
   set e₀ := ‖b‖⁻¹ • b
   have he₁ : ‖e₀‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hb
-  have hub : u • b = (u * ‖b‖) • e₀ := by
-    rw [← smul_smul, ← Complex.coe_algebraMap, algebraMap_smul,
-      smul_inv_smul₀ (norm_ne_zero_iff.2 hb)]
+  have hbe : frameCoord (J x) e₀ b = ‖b‖ := by
+    conv_lhs => rw [← smul_inv_smul₀ (norm_ne_zero_iff.2 hb) b]
+    rw [frameCoord_smul_right, frameCoord_self (hL.inner_apply_left x), he₁]
+    simp
   have hae : frameCoord (J x) e₀ (u • b) = u * ‖b‖ := by
-    rw [hub, frameCoord_smul_self (hL.inner_apply_left x) (hJ x), he₁, Complex.ofReal_one,
-      one_pow, mul_one]
+    rw [frameCoord_complex_smul_right (hL.inner_apply_left x) (hJ x), hbe]
   have hna : ‖u • b‖ = ‖u‖ * ‖b‖ := by
     rw [← one_mul ‖u • b‖, ← he₁, ← hL.norm_frameCoord, hae, norm_mul, Complex.norm_real,
       Real.norm_of_nonneg (norm_nonneg _)]
-  have hb' : (‖b‖ : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.2 hb
-  rw [frameCoord_smul_right, hae, hna, Complex.ofReal_inv, Complex.ofReal_mul, mul_inv,
-    mul_assoc, mul_left_comm _ u, inv_mul_cancel₀ hb', mul_one, div_eq_inv_mul]
+  rw [frameCoord_smul_right, hae, hna]
+  push_cast
+  field_simp
 
 /-- The zero charge of a disc `τ` for a continuous section `a` of a Hermitian line whose complex
 structure `J` is multiplication by `i` is the degree of a boundary loop of `a / |a|` in a unit
@@ -185,11 +162,8 @@ private theorem exists_frame_sectionZeroCharge_eq_degree {cov : CovariantDerivat
   have hb : Continuous fun z ↦ TotalSpace.mk' ℂ (E := V) (τ z) (φ z 1) :=
     hφ.comp (continuous_id.prodMk continuous_const)
   have hb₀ (z : 𝔻) : φ z 1 ≠ 0 := (φ z).map_ne_zero_iff.2 one_ne_zero
-  have hnb : Continuous fun z ↦ ‖φ z 1‖ :=
-    (Real.continuous_sqrt.comp (hb.inner_bundle hb)).congr fun z ↦
-      (norm_eq_sqrt_real_inner _).symm
   have he₀ : Continuous fun z ↦ TotalSpace.mk' ℂ (E := V) (τ z) (‖φ z 1‖⁻¹ • φ z 1) :=
-    (hnb.inv₀ fun z ↦ norm_ne_zero_iff.2 (hb₀ z)).smul_totalSpace hb
+    (hb.norm_bundle.inv₀ fun z ↦ norm_ne_zero_iff.2 (hb₀ z)).smul_totalSpace hb
   have he₁ (z : 𝔻) : ‖‖φ z 1‖⁻¹ • φ z 1‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) (hb₀ z)
   -- In the frame `e₀`, the coordinates of `a / |a|` are `c / |c|`.
   have hcoord (z : 𝔻) : frameCoord (J (τ z)) (‖φ z 1‖⁻¹ • φ z 1) (‖a (τ z)‖⁻¹ • a (τ z)) =
@@ -241,16 +215,15 @@ theorem isSectionZeroChargeLimit_of_tendsto [FiniteDimensional ℝ E] [T2Space M
     {Z : Set M} (hvac : ∀ y ∉ Z, ∃ U ∈ 𝓝 y, ∀ᶠ k in l, ∀ x ∈ U, χ (‖α k x‖ ^ 2) = 1) :
     IsSectionZeroChargeLimit l
       (fun k ↦ ⟨fun x ↦ TotalSpace.mk' ℂ x (α k x), (hα k).continuous⟩) Z := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := ℂ)
-    (V := V)
   have hneK ⦃K : Set M⦄ (hK : IsCompact K) (hKZ : Disjoint K Z) :
       ∀ᶠ k in l, ∀ y ∈ K, α k y ≠ 0 := by
     obtain ⟨O, -, hKO, hO⟩ := exists_isOpen_eventually_vacuum hχ₀ hvac hK hKZ
     filter_upwards [hO] with k hk y hy using (hk y (hKO hy)).1
   refine ⟨hneK, fun σ ρ₀ ρ hρ hρ₁ hρ₀ hσ ↦ ?_⟩
   set τ := σ.comp (discRetraction ρ hρ hρ₁)
-  have hconf := eventually_forall_norm_lt_of_apply_discRetraction_eq_zero
-    (fun k ↦ (hα k).continuous) hneK hρ hρ₁ hρ₀ hσ
+  have hconf := eventually_forall_mem_of_apply_discRetraction_eq_zero hneK hρ hρ₁
+    (N := {z : 𝔻 | ‖(z : ℂ)‖ < ρ₀}) (Complex.UnitDisc.isOpen_setOf_norm_lt ρ₀)
+    (fun z hz ↦ hz.trans hρ₀) hσ
   -- A circle of radius `r` between `ρ₀` and `1`, whose image under `τ` misses `Z`.
   obtain ⟨r, hr₀, hr₁⟩ := exists_between (max_lt (hρ₀.trans hρ₁) one_pos)
   have hr : 0 < r := (le_max_right _ _).trans_lt hr₀

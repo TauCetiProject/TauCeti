@@ -374,26 +374,27 @@ theorem frameCoord_self (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (
   push_cast
   ring
 
-/-- If `j` is multiplication by `i` for a complex structure on `W` and is skew-adjoint, the
-coordinate of a complex multiple `u • a` in the frame `(a, j a)` is `u ‖a‖²`: frame coordinates
-are complex coordinates. -/
-theorem frameCoord_smul_self [Module ℂ W] [IsScalarTower ℝ ℂ W]
+/-- If `j` is multiplication by `i` for a complex structure on `W` and is skew-adjoint, frame
+coordinates are complex coordinates: the coordinate of a complex multiple `u • v` in the frame
+`(a, j a)` is `u` times that of `v`. -/
+theorem frameCoord_complex_smul_right [Module ℂ W] [IsScalarTower ℝ ℂ W]
     (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (hjI : ∀ v, j v = Complex.I • v)
-    (u : ℂ) (a : W) : frameCoord j a (u • a) = u * (‖a‖ : ℂ) ^ 2 := by
-  -- Split `u • a = re u • a + im u • j a` and use `c_a(a) = ‖a‖²`, `c_a(j a) = i ‖a‖²`.
-  have hu : u • a = u.re • a + u.im • j a := by
+    (u : ℂ) (a v : W) : frameCoord j a (u • v) = u * frameCoord j a v := by
+  -- Split `u • v = re u • v + im u • j v` and use `c_a(j v) = i c_a(v)`.
+  have hu : u • v = u.re • v + u.im • j v := by
     rw [hjI, RCLike.real_smul_eq_coe_smul (K := ℂ), RCLike.real_smul_eq_coe_smul (K := ℂ),
       smul_smul, ← add_smul]
     congr 1
     simp
-  have hja : frameCoord j a (j a) = (‖a‖ : ℂ) ^ 2 * Complex.I := by
+  have hjv : frameCoord j a (j v) = Complex.I * frameCoord j a v := by
     have hjj : j (j a) = -a := by rw [hjI, hjI, smul_smul, Complex.I_mul_I, neg_one_smul]
-    rw [frameCoord_def, real_inner_comm, inner_apply_self_eq_zero_of_skew hj, hj, hjj,
-      inner_neg_right, neg_neg, real_inner_self_eq_norm_sq]
+    have h₁ : inner ℝ a (j v) = -inner ℝ (j a) v := by rw [hj, neg_neg]
+    have h₂ : inner ℝ (j a) (j v) = inner ℝ a v := by
+      rw [← neg_neg (inner ℝ (j a) (j v)), ← hj, hjj, inner_neg_left, neg_neg]
+    rw [frameCoord_def, frameCoord_def, h₁, h₂]
     push_cast
-    ring
-  rw [hu, frameCoord_add_right, frameCoord_smul_right, frameCoord_smul_right, frameCoord_self hj,
-    hja]
+    linear_combination (-(inner ℝ (j a) v : ℂ)) * Complex.I_sq
+  rw [hu, frameCoord_add_right, frameCoord_smul_right, frameCoord_smul_right, hjv]
   conv_rhs => rw [← Complex.re_add_im u]
   ring
 
