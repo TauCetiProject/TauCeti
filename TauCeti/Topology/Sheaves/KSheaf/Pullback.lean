@@ -139,19 +139,6 @@ theorem toPresheaf_map_toPresheafPullbackMap (i : W' ⟶ W) (j : V' ⟶ V) (h : 
     toPresheaf_map_kRestrict]
   exact P.toPresheaf_map_kRestrict i _ _
 
-/-- For an embedding `f : X ⟶ Y` and open sets `V ⊆ X`, `W ⊆ Y` with `f⁻¹(W) = V` and `W` inside
-the range of `f`, taking images is an order isomorphism from the compact subsets of `V` to those
-of `W`. -/
-private noncomputable def compactsInsideOrderIso (hf : Topology.IsEmbedding f) (h : f '' V ⊆ W)
-    (hW : (W : Set Y) ⊆ Set.range f) (hV : f ⁻¹' W ⊆ V) :
-    ↥V.compactsInside ≃o ↥W.compactsInside where
-  toFun K := ⟨Compacts.map f f.hom.continuous K.val, (Set.image_mono K.property).trans h⟩
-  invFun K := ⟨⟨f ⁻¹' K.val, hf.isInducing.isCompact_preimage' K.val.isCompact
-    (K.property.trans hW)⟩, (Set.preimage_mono K.property).trans hV⟩
-  left_inv _ := Subtype.ext (Compacts.ext (hf.injective.preimage_image _))
-  right_inv K := Subtype.ext (Compacts.ext (Set.image_preimage_eq_of_subset (K.property.trans hW)))
-  map_rel_iff' := Set.image_subset_image_iff hf.injective
-
 /-- **Pulling back sections along an embedding is bijective over its range.** For an embedding
 `f : X ⟶ Y` and open sets `V ⊆ X`, `W ⊆ Y` with `W` inside the range of `f` and `f⁻¹(W) = V`, the
 pullback of sections `P.toPresheaf(W) ⟶ (f^* P).toPresheaf(V)` is an isomorphism: the compact
@@ -162,7 +149,7 @@ theorem isIso_toPresheafPullbackMap (hf : Topology.IsEmbedding f) (h : f '' V �
   -- the cone defining the map is the limit cone of `P` over the compact subsets of `W`,
   -- reindexed along the equivalence of the compact subsets of `V` and of `W`
   ((((P.isLimitKRestrictCone W).whiskerEquivalence
-    (compactsInsideOrderIso f hf h hW hV).equivalence.op).conePointUniqueUpToIso
+    (hf.compactsInsideOrderIso h hW hV).equivalence.op).conePointUniqueUpToIso
       (((pullback f).obj P).isLimitKRestrictCone V))).isIso_hom
 
 /-- **The presheaf of a K-presheaf, restricted along an open embedding, is the presheaf of its

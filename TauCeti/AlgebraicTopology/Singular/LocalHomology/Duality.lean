@@ -241,15 +241,13 @@ private def onePointCoe : TopCat.of Z ⟶ TopCat.of (OnePoint Z) :=
   TopCat.ofHom ⟨(↑), OnePoint.continuous_coe⟩
 
 /-- `Z` onto its open copy in `Z⁺`. -/
-private def onePointRangeHom : TopCat.of Z ⟶ (Opens.toTopCat _).obj (onePointRange Z) :=
-  TopCat.ofHom ⟨codRestrict ((↑) : Z → OnePoint Z) (onePointRange Z) mem_range_self,
-    OnePoint.continuous_coe.codRestrict _⟩
+private noncomputable def onePointRangeHom :
+    TopCat.of Z ⟶ (Opens.toTopCat _).obj (onePointRange Z) :=
+  TopCat.ofHom (OnePoint.isOpenEmbedding_coe (X := Z)).isEmbedding.toHomeomorph.toContinuousMap
 
 /-- `Z` is homeomorphic to its open copy in `Z⁺`. -/
 private theorem isHomeomorph_onePointRangeHom : IsHomeomorph (onePointRangeHom Z) :=
-  isHomeomorph_iff_isEmbedding_surjective.2
-    ⟨OnePoint.isOpenEmbedding_coe.isEmbedding.codRestrict _ _,
-      fun ⟨_, z, hz⟩ ↦ ⟨z, Subtype.ext hz⟩⟩
+  (OnePoint.isOpenEmbedding_coe (X := Z)).isEmbedding.toHomeomorph.isHomeomorph
 
 /-- The image in `Z⁺` of the preimage in `Z` of an open subset of the open copy of `Z` is that
 subset, read in `Z⁺`. -/
@@ -316,13 +314,13 @@ private noncomputable def pullbackOnePointCoeHomologyIso (n : ℕ) :
 
 variable {Z}
 
-/-- **Closed-subset duality** (Pardon, Lemma A.6.4). Let `M` be a locally compact Hausdorff space,
-`Z ⊆ M` a closed set, and `n`, `m` natural numbers such that the local homology
-`Hₖ(M, M ∖ {x})` at every point of `Z` vanishes for `k ≠ n` and `Hₖ(M, M ∖ K)` vanishes for every
-compact `K ⊆ M` and every `k > m`, as on a topological `n`-manifold with or without boundary
-(with `m = n`). Then for `k + q = n` the local homology `Hₖ(M, M ∖ Z)` is the degree `q` Čech
-cohomology with compact supports of `Z` with coefficients in the sheaf of the pullback to `Z` of
-the local homology K-sheaf `𝓗ₙ : K ↦ Hₙ(M, M ∖ K)` (on a manifold without boundary, the
+/-- **Closed-subset duality** (Pardon, Lemma A.6.4, the case `N = ∅`). Let `M` be a locally
+compact Hausdorff space, `Z ⊆ M` a closed set, and `n`, `m` natural numbers such that the local
+homology `Hₖ(M, M ∖ {x})` at every point of `Z` vanishes for `k ≠ n` and `Hₖ(M, M ∖ K)` vanishes
+for every compact `K ⊆ M` and every `k > m`, as on a topological `n`-manifold with or without
+boundary (with `m = n`). Then for `k + q = n` the local homology `Hₖ(M, M ∖ Z)` is the degree
+`q` Čech cohomology with compact supports of `Z` with coefficients in the sheaf of the pullback to
+`Z` of the local homology K-sheaf `𝓗ₙ : K ↦ Hₙ(M, M ∖ K)` (on a manifold without boundary, the
 orientation sheaf `o_M`):
 
 `Hₖ(M, M ∖ Z) ≅ H^q_c(Z; 𝓗ₙ|_Z)`. -/
@@ -355,17 +353,16 @@ noncomputable def localHomologyIsoCompactSupportCechCohomology [T2Space M]
   have := (onePointRange Z).isIso_compactSupportCechCohomologyExtend q G.toPresheaf hGs hstalk
   have := Topology.isIso_compactSupportCechCohomologyToCech_app_sheaf q ⟨G.toPresheaf, hGs⟩
   have hprop := (isHomeomorph_onePointRangeHom Z).isProperMap
-  have := TopCat.Hom.isIso_compactSupportCechCohomologyPullback_of_finite_fibers
-    (onePointRangeHom Z) q (onePointRangeRestrictIso Z G).hom
-    ((hG.pullback (f := onePointCoe Z) OnePoint.coe_injective).isSheaf_toPresheaf) hprop
-    fun _ ↦ (subsingleton_singleton.preimage (isHomeomorph_onePointRangeHom Z).injective).finite
+  have hfin (y : (Opens.toTopCat _).obj (onePointRange Z)) : (onePointRangeHom Z ⁻¹' {y}).Finite :=
+    (subsingleton_singleton.preimage (isHomeomorph_onePointRangeHom Z).injective).finite
   exact localHomologyIsoCompactCoverCechCohomology N hZ hx hK h ≪≫
     (Topology.compactCoverCechCohomology _ _ q).mapIso (asIso G.toPresheafCounit).symm ≪≫
     G.toPresheaf.compactCoverCechCohomologyIso q ≪≫
     (asIso ((Topology.compactSupportCechCohomologyToCech _ _ q).app G.toPresheaf)).symm ≪≫
     (asIso ((onePointRange Z).compactSupportCechCohomologyExtend q G.toPresheaf)).symm ≪≫
-    asIso (TopCat.Hom.compactSupportCechCohomologyPullback (onePointRangeHom Z) q
-      (onePointRangeRestrictIso Z G).hom hprop) ≪≫
+    (Topology.compactSupportCechCohomology _ _ q).mapIso (onePointRangeRestrictIso Z G) ≪≫
+    Topology.compactSupportCechCohomologyPushforwardIsoOfIsProperMapOfFiniteFibers hprop hfin q
+      ⟨_, (hG.pullback (f := onePointCoe Z) OnePoint.coe_injective).isSheaf_toPresheaf⟩ ≪≫
     (Topology.compactSupportCechCohomology _ _ q).mapIso
       (TopCat.KPresheaf.toPresheafFunctor.mapIso (pullbackOnePointCoeHomologyIso Z N n))
 
