@@ -59,16 +59,9 @@ theorem ESubharmonicOn.comp_const_add_smul (hu : ESubharmonicOn u U) (x : E) (c 
     fun z hz ↦ hu.ne_top _ hz, fun z r hr hzr ↦ ?_⟩
   -- The closed ball of radius `|c| r` about `x + c • z` is the image of `closedBall z r`.
   have hball : closedBall (x + c • z) (|c| * r) ⊆ U := by
-    intro y hy
-    have hy' : x + c • (c⁻¹ • (y - x)) = y := by
-      rw [smul_inv_smul₀ hc, add_sub_cancel]
-    rw [← hy']
-    refine hzr ?_
-    rw [mem_closedBall, dist_eq_norm] at hy ⊢
-    have h : c⁻¹ • (y - x) - z = c⁻¹ • (y - (x + c • z)) := by
-      rw [smul_sub, smul_sub, smul_add, inv_smul_smul₀ hc, sub_sub]
-    rw [h, norm_smul, norm_inv, Real.norm_eq_abs, inv_mul_le_iff₀ (abs_pos.2 hc)]
-    exact hy
+    rw [← Real.norm_eq_abs, ← vadd_eq_add, ← Metric.vadd_closedBall, ← smul_closedBall' hc,
+      ← image_smul, ← image_vadd, image_image]
+    exact image_subset_iff.2 hzr
   have h := hu.mul_le_erealIntegral_toSphere _ _ (mul_pos (abs_pos.2 hc) hr) hball
   refine h.trans_eq ?_
   rcases hc.lt_or_gt with hneg | hpos
