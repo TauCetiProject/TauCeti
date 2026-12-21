@@ -612,9 +612,7 @@ lemma π_subquotient (I K : Subobject X) (h : I ≤ K) :
 lemma π_subquotient' (I K : Subobject X) (h : I ≤ K) :
     (P.subquotient I K h).π = ofLE _ (P.preimage K) (P.subquotient_Z I K h).le ≫
       P.preimageπ K ≫ cokernel.π (ofLE I K h) := by
-  rw [π_subquotient]
-  -- `(P.subquotient I K h).Z` is `P.preimage K` by definition (`subquotient_Z`).
-  exact (ofLE_self_comp _ _).symm
+  simp
 
 /-- Taking preimages along the presentation of a cokernel is taking preimages first along the
 presentation of that cokernel inside `X`, which identifies its subobjects with the interval
