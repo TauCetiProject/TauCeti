@@ -560,7 +560,9 @@ theorem tPrime_mul_monodromy_cornerBlowup_mul_inv_of_zmodOne (d : ZMod 1 → ℤ
     Nat.cast_zero, Nat.cast_one]
   exact tPrime_mul_stepMatrix_sub_four_mul_stepMatrix_neg_one_mul_inv (d 0)
 
-/-- The first steps before and after a final-corner blow-up compare the two starting rays. -/
+/-- The factor `step (affineWeight d 0) * (step (affineWeight (cornerBlowup d k) 0))⁻¹`
+compares the two starting rays and conjugates the full product in
+`devProduct_cornerBlowup_of_last`. -/
 def cornerConjugator {M : Type*} [Group M] (step : ℤ → M)
     {n : ℕ} (d : ZMod n → ℤ) (k : Fin n) : M :=
   step (affineWeight d 0) * (step (affineWeight (cornerBlowup d k) 0))⁻¹
