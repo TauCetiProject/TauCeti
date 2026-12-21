@@ -47,26 +47,25 @@ on the windows `[T, 2 R_k - T]` and `[c_k + T, 2 s - c_k - T]`, the latter centr
 `s` where the bound is read. They are the half-cylinder counterparts of the neck and end bounds for
 Floer cylinders near a broken trajectory,
 `TauCeti.SymplecticForm.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck`,
-in which the maps are Floer cylinders on the whole of `ℝ × ℝ`. Their readings in end charts are
-the neck bounds of the pair of pants, in the namespace `TauCeti.SymplecticForm`,
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_neck`,
-of the output end of the pair of pants recentred at `c`, in the same namespace,
-`exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_smulRight_le_of_neck`,
-and of the PSS plane, in the namespace `TauCeti.Floer.PSSPlane`,
+in which the maps are Floer cylinders on the whole of `ℝ × ℝ`. Their readings in the end chart of
+the PSS plane are, in the namespace `TauCeti.Floer.PSSPlane`,
 `exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRight_le_of_neck`.
 
 The neck bounds of an end that breaks and the bounds on a set of ends that do not break hold with
 one choice of the constants (`TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`).
 
-For maps `w_k`, `C³` on a domain `U ⊆ ℝ × ℝ`, read along finitely many ends `r` in charts `φ_r`
-that map the half-plane `s > a₀` into `U` and are of period one in `t`, the readings `w_k ∘ φ_r`
-are `C³` and of period one beyond the height `a₀` (`TauCeti.Floer.contDiffOn_comp_and_periodic`).
-The bounds on the neck of an end `q` that breaks, beyond it, and on a set `E` of ends that do not
-break then hold with one choice of the constants (in the namespace `TauCeti.SymplecticForm`,
+For maps `w_k`, `C³` on a domain `U ⊆ ℝ × ℝ`, read along ends in charts `φ` that map the
+half-plane `s > a₀` into `U` and are of period one in `t`, the readings `w_k ∘ φ` are `C³` and of
+period one beyond the height `a₀` (`TauCeti.Floer.contDiffOn_comp_and_periodic`). The bounds on a
+set `E` of ends that do not break, read in charts `φ_r`, hold with one choice of the constants (in
+the namespace `TauCeti.SymplecticForm`,
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_ends`), and so do those
+together with the bounds on the neck of an end `q` that breaks, read in its own chart `ψ`, and
+beyond it (in the same namespace,
 `exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin`). The charts are,
 for instance, the positive end charts of the pair of pants (`TauCeti.Floer.positiveEndChart`,
-`a₀ = 0`) or the charts of the ends of a sphere with moving input ends
-(`TauCeti.Floer.movingEndChart`, `a₀ = 1`).
+`a₀ = 0`), the chart `ψ(ζ) = φ'_∞(ζ) + (c, 0)` of its output end recentred at `c`, or the charts of
+the ends of a sphere with moving input ends (`TauCeti.Floer.movingEndChart`, `a₀ = 1`).
 
 ## References
 
@@ -282,16 +281,74 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfC
       (min_le_right _ _) (by linarith))
 
 
+/-- **Uniform bounds on a set of ends that do not break, read in end charts.** Let `w_k` be `C³`
+maps on a domain `U ⊆ ℝ × ℝ`, read along the ends `r` of a finite type in `C³` charts `φ_r` that
+map the half-plane `s > a₀` into `U` and are of period one in `t`. Let `E` be a set of ends, and
+for every `r ∈ E` let `H_r`, `J_r`, `K` be as in
+`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end` and `y_r` an
+orbit of `H_r` with `y_r(1) = y_r(0)` whose linearized return map has no fixed vector. Suppose that
+the readings `w_k ∘ φ_r` of the ends `r ∈ E` take values in `K` and solve the Floer equations of
+`(J_r, H_r)` beyond the height `R₁`, and that for every `δ > 0` and every large `T`, for all large
+`k`, on every window `[T, b] × [0, 1]` of every end `r ∈ E` the reading is `δ`-close to `y_r` and
+has energy at most `δ`. Then one choice of `C`, `κ > 0` and `ρ ≥ 0` gives, for every `r ∈ E`, all
+large `k`, `s ≥ ρ` and `t ∈ [0, 1]`, the bound `C e^{-κ s}` on the distance
+`‖w_k(φ_r(s, t)) - y_r(t)‖ + ‖d(w_k ∘ φ_r)(s, t) - dt ⊗ X_{H_r,t}(y_r(t))‖` to the stationary
+cylinder over `y_r`. Nothing is assumed on the ends outside `E`. -/
+theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_ends
+    {α : Type*} [Finite α] {U : Set (ℝ × ℝ)} {a₀ : ℝ} {φ : α → ℝ × ℝ → ℝ × ℝ}
+    (hφ : ∀ r, ContDiff ℝ 3 (φ r)) (hφU : ∀ r, ∀ z : ℝ × ℝ, a₀ < z.1 → φ r z ∈ U)
+    (hφper : ∀ r s t, φ r (s, t + 1) = φ r (s, t))
+    {ι : Type*} {l : Filter ι} {H : α → ℝ → V → ℝ}
+    {J : α → ℝ → V → AlmostComplexStructure V} {E : Set α}
+    (hH : ∀ r ∈ E, ContDiff ℝ 3 (uncurry (H r))) (hHper : ∀ r ∈ E, Periodic (H r) 1)
+    (hW : IsOpen W)
+    (hJ : ∀ r ∈ E, ContDiffOn ℝ 2
+      (fun p : ℝ × V ↦ (J r p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJper : ∀ r ∈ E, Periodic (J r) 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
+    (hJt : ∀ r ∈ E, ∀ t, ∀ y ∈ K, ω.Tames (J r t y)) {y : α → ℝ → V}
+    (hy : ∀ r ∈ E, ∀ t, HasDerivAt (y r) (ω.hamiltonianVectorField (H r t) (y r t)) t)
+    (hy1 : ∀ r ∈ E, y r 1 = y r 0)
+    (hndy : ∀ r ∈ E, ∀ v,
+      dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H r t)) (y r t)) 1 v = v →
+        v = 0)
+    {w : ι → ℝ × ℝ → V} (hw : ∀ k, ContDiffOn ℝ 3 (w k) U) {R₁ : ℝ}
+    (hwK : ∀ r ∈ E, ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → (w k ∘ φ r) ζ ∈ K)
+    (hwF : ∀ r ∈ E, ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J r ζ.2 ((w k ∘ φ r) ζ))
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H r z.2) (w k ∘ φ r) ζ : ℝ × ℝ →ₗ[ℝ] V))
+    (hend : ∀ r ∈ E, ∀ δ > 0, ∀ᶠ T in atTop, ∀ᶠ k in l, ∀ b,
+      (∀ z ∈ Icc T b ×ˢ Icc 0 1, ‖(w k ∘ φ r) z - y r z.2‖ ≤ δ) ∧
+      ∫ z in Icc T b ×ˢ Icc 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H r z.2) (w k ∘ φ r) z ≤ δ) :
+    ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ r ∈ E, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(w k ∘ φ r) (s, t) - y r t‖ +
+        ‖fderiv ℝ (w k ∘ φ r) (s, t) -
+          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+            (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * exp (-(κ * s)) := by
+  have hreg (r : α) (k : ι) := Floer.contDiffOn_comp_and_periodic (hφ r) (hφU r) (hφper r) (hw k) R₁
+  -- Each end of `E`, read as a Floer half-cylinder beyond the height `max R₁ a₀`, is bounded with
+  -- the offsets `0`; the constants of the finitely many ends are merged.
+  refine exists_pos_eventually_le_mul_exp_of_forall_mem fun r hr ↦ ?_
+  simpa only [zero_add, sub_zero] using
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end
+      (hH r hr) (hHper r hr) hW (hJ r hr) (hJper r hr) hK hKW (hJt r hr) (hy r hr) (hy1 r hr)
+      (hndy r hr) (c := fun _ ↦ 0) (.of_forall fun _ ↦ le_rfl) (fun k ↦ (hreg r k).1)
+      (fun k ↦ (hreg r k).2) (fun k ζ hζ ↦ hwK r hr k ζ ((le_max_left _ _).trans hζ.le))
+      (fun k ζ hζ ↦ hwF r hr k ζ ((le_max_left _ _).trans hζ.le))
+      (by simpa only [zero_add] using hend r hr)
+
 /-- **Uniform bounds on the neck and the ends near a broken configuration, read in end charts.**
-Let `w_k` be `C³` maps on a domain `U ⊆ ℝ × ℝ`, read along the ends `r` of a finite type in `C³`
-charts `φ_r` that map the half-plane `s > a₀` into `U` and are of period one in `t`. Let `q` be an
-end and `E` a set of ends, and for `r = q` and every `r ∈ E` let `H_r`, `J_r`, `K` be as in
+Let `w_k` be `C³` maps on a domain `U ⊆ ℝ × ℝ`. Read the end `q` where the maps break in a `C³`
+chart `ψ`, and the ends `r` of a set `E` of ends of a finite type in `C³` charts `φ_r`, all of which
+map the half-plane `s > a₀` into `U` and are of period one in `t`. For `r = q` and every `r ∈ E` let
+`H_r`, `J_r`, `K` be as in
 `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end`. Let `x` and
 `x₊` be orbits of `H_q` and, for every `r ∈ E`, `y_r` an orbit of `H_r`, all with `y(1) = y(0)` and
-linearized return maps without fixed vectors. Suppose that the readings `w_k ∘ φ_r` of `q` and of
-the ends of `E` take values in `K` and solve the Floer equations of `(J_r, H_r)` beyond the height
-`R₁`, and let `R_k ≥ 0` be gluing parameters, such that for every `δ > 0` and every large `T`, for
-all large `k`:
+linearized return maps without fixed vectors. Suppose that the readings `w_k ∘ ψ` of `q`, and
+`w_k ∘ φ_r` of the ends of `E`, take values in `K` and solve the Floer equations of `(J_q, H_q)`
+and of `(J_r, H_r)` beyond the height `R₁`, and let `R_k ≥ 0` be gluing parameters, such that for
+every `δ > 0` and every large `T`, for all large `k`:
 
 * on the neck `[T, 2 R_k - T] × [0, 1]` of `q`, the reading is `δ`-close to `x` and has energy at
   most `δ`;
@@ -306,14 +363,18 @@ of `q`, `C e^{-κ (s - 2 R_k)}` to that over `x₊` for `s ≥ 2 R_k + ρ` on `q
 that over `y_r` for `s ≥ ρ` on every end `r ∈ E`. Nothing is assumed on the ends outside
 `insert q E`.
 
-For the positive end charts of the pair of pants (`a₀ = 0`) this is
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`.
+For the positive end charts of the pair of pants (`a₀ = 0`, `ψ = φ_q`) this is
+`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`,
+and for the output end of the pair of pants recentred at `c` (`ψ(ζ) = φ'_∞(ζ) + (c, 0)`) it is
+`exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_smulRight_le_of_thin`.
 For the charts `TauCeti.Floer.movingEndChart c a` of a sphere with moving input ends (`a₀ = 1`,
-by `TauCeti.Floer.movingEndChart_mem_of_one_lt`), with `E` the ends other than `q`, the bounds are
-the neck and end hypotheses of
+by `TauCeti.Floer.movingEndChart_mem_of_one_lt`), with `ψ` the chart of `q` and `E` the ends other
+than `q`, the bounds are the neck and end hypotheses of
 `TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_movingEnds`. -/
 theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin
-    {α : Type*} [Finite α] {U : Set (ℝ × ℝ)} {a₀ : ℝ} {φ : α → ℝ × ℝ → ℝ × ℝ}
+    {α : Type*} [Finite α] {U : Set (ℝ × ℝ)} {a₀ : ℝ} {ψ : ℝ × ℝ → ℝ × ℝ}
+    (hψ : ContDiff ℝ 3 ψ) (hψU : ∀ z : ℝ × ℝ, a₀ < z.1 → ψ z ∈ U)
+    (hψper : ∀ s t, ψ (s, t + 1) = ψ (s, t)) {φ : α → ℝ × ℝ → ℝ × ℝ}
     (hφ : ∀ r, ContDiff ℝ 3 (φ r)) (hφU : ∀ r, ∀ z : ℝ × ℝ, a₀ < z.1 → φ r z ∈ U)
     (hφper : ∀ r s t, φ r (s, t + 1) = φ r (s, t))
     {ι : Type*} {l : Filter ι} {H : α → ℝ → V → ℝ}
@@ -339,32 +400,36 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
         v = 0)
     {w : ι → ℝ × ℝ → V} {R : ι → ℝ} (hR : ∀ᶠ k in l, 0 ≤ R k)
     (hw : ∀ k, ContDiffOn ℝ 3 (w k) U) {R₁ : ℝ}
-    (hwK : ∀ r ∈ insert q E, ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → (w k ∘ φ r) ζ ∈ K)
-    (hwF : ∀ r ∈ insert q E, ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 →
+    (hwK : ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → (w k ∘ ψ) ζ ∈ K)
+    (hwF : ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J q ζ.2 ((w k ∘ ψ) ζ))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H q z.2) (w k ∘ ψ) ζ : ℝ × ℝ →ₗ[ℝ] V))
+    (hwKE : ∀ r ∈ E, ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → (w k ∘ φ r) ζ ∈ K)
+    (hwFE : ∀ r ∈ E, ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J r ζ.2 ((w k ∘ φ r) ζ))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H r z.2) (w k ∘ φ r) ζ : ℝ × ℝ →ₗ[ℝ] V))
     (hneck : ∀ δ > 0, ∀ᶠ T in atTop, ∀ᶠ k in l,
-      (∀ z ∈ Icc T (2 * R k - T) ×ˢ Icc 0 1, ‖(w k ∘ φ q) z - x z.2‖ ≤ δ) ∧
+      (∀ z ∈ Icc T (2 * R k - T) ×ˢ Icc 0 1, ‖(w k ∘ ψ) z - x z.2‖ ≤ δ) ∧
       ∫ z in Icc T (2 * R k - T) ×ˢ Icc 0 1,
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H q z.2) (w k ∘ φ q) z ≤ δ)
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H q z.2) (w k ∘ ψ) z ≤ δ)
     (hendp : ∀ δ > 0, ∀ᶠ T in atTop, ∀ᶠ k in l, ∀ b,
-      (∀ z ∈ Icc (2 * R k + T) b ×ˢ Icc 0 1, ‖(w k ∘ φ q) z - xp z.2‖ ≤ δ) ∧
+      (∀ z ∈ Icc (2 * R k + T) b ×ˢ Icc 0 1, ‖(w k ∘ ψ) z - xp z.2‖ ≤ δ) ∧
       ∫ z in Icc (2 * R k + T) b ×ˢ Icc 0 1,
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H q z.2) (w k ∘ φ q) z ≤ δ)
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H q z.2) (w k ∘ ψ) z ≤ δ)
     (hend : ∀ r ∈ E, ∀ δ > 0, ∀ᶠ T in atTop, ∀ᶠ k in l, ∀ b,
       (∀ z ∈ Icc T b ×ˢ Icc 0 1, ‖(w k ∘ φ r) z - y r z.2‖ ≤ δ) ∧
       ∫ z in Icc T b ×ˢ Icc 0 1,
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H r z.2) (w k ∘ φ r) z ≤ δ) :
     ∃ C, ∃ κ > 0, ∃ ρ ≥ 0,
       (∀ᶠ k in l, ∀ s, |s - R k| ≤ R k - ρ → ∀ t ∈ Icc (0 : ℝ) 1,
-        ‖(w k ∘ φ q) (s, t) - x t‖ +
-          ‖fderiv ℝ (w k ∘ φ q) (s, t) -
+        ‖(w k ∘ ψ) (s, t) - x t‖ +
+          ‖fderiv ℝ (w k ∘ ψ) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H q t) (x t))‖ ≤
               C * exp (-(κ * (R k - |s - R k|)))) ∧
       (∀ᶠ k in l, ∀ s, 2 * R k + ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
-        ‖(w k ∘ φ q) (s, t) - xp t‖ +
-          ‖fderiv ℝ (w k ∘ φ q) (s, t) -
+        ‖(w k ∘ ψ) (s, t) - xp t‖ +
+          ‖fderiv ℝ (w k ∘ ψ) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H q t) (xp t))‖ ≤
               C * exp (-(κ * (s - 2 * R k)))) ∧
       (∀ r ∈ E, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
@@ -372,24 +437,19 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
           ‖fderiv ℝ (w k ∘ φ r) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
               (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * exp (-(κ * s))) := by
-  have hreg (r : α) (k : ι) := Floer.contDiffOn_comp_and_periodic (hφ r) (hφU r) (hφper r) (hw k) R₁
-  have hle {ζ : ℝ × ℝ} (hζ : max R₁ a₀ < ζ.1) : R₁ ≤ ζ.1 := (le_max_left _ _).trans hζ.le
+  have hreg (k : ι) := Floer.contDiffOn_comp_and_periodic hψ hψU hψper (hw k) R₁
   have hq := mem_insert q E
   have hE {r : α} (hr : r ∈ E) : r ∈ insert q E := mem_insert_of_mem q hr
-  -- The neck of `q` and that end beyond it, and the ends of `E`, read as Floer half-cylinders
-  -- beyond the height `max R₁ a₀`; the constants of the finitely many ends are merged.
+  -- The neck of `q` and that end beyond it, read as a Floer half-cylinder beyond the height
+  -- `max R₁ a₀`, and the ends of `E`; the constants of the two are merged.
   exact exists_pos_eventually_le_mul_exp_of_neck_of_ends
     (exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck (hH q hq)
       (hHper q hq) hW (hJ q hq) (hJper q hq) hK hKW (hJt q hq) hx hx1 hnd hxp hxp1 hndp hR
-      (fun k ↦ (hreg q k).1) (fun k ↦ (hreg q k).2) (fun k ζ hζ ↦ hwK q hq k ζ (hle hζ))
-      (fun k ζ hζ ↦ hwF q hq k ζ (hle hζ)) hneck hendp)
-    (exists_pos_eventually_le_mul_exp_of_forall_mem fun r hr ↦ by
-      simpa only [zero_add, sub_zero] using
-        exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end
-          (hH r (hE hr)) (hHper r (hE hr)) hW (hJ r (hE hr)) (hJper r (hE hr)) hK hKW
-          (hJt r (hE hr)) (hy r hr) (hy1 r hr) (hndy r hr) (c := fun _ ↦ 0)
-          (.of_forall fun _ ↦ le_rfl) (fun k ↦ (hreg r k).1) (fun k ↦ (hreg r k).2)
-          (fun k ζ hζ ↦ hwK r (hE hr) k ζ (hle hζ)) (fun k ζ hζ ↦ hwF r (hE hr) k ζ (hle hζ))
-          (by simpa only [zero_add] using hend r hr))
+      (fun k ↦ (hreg k).1) (fun k ↦ (hreg k).2)
+      (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans hζ.le))
+      (fun k ζ hζ ↦ hwF k ζ ((le_max_left _ _).trans hζ.le)) hneck hendp)
+    (exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_ends hφ hφU hφper
+      (fun r hr ↦ hH r (hE hr)) (fun r hr ↦ hHper r (hE hr)) hW (fun r hr ↦ hJ r (hE hr))
+      (fun r hr ↦ hJper r (hE hr)) hK hKW (fun r hr ↦ hJt r (hE hr)) hy hy1 hndy hw hwKE hwFE hend)
 
 end TauCeti.SymplecticForm

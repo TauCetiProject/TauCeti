@@ -159,10 +159,15 @@ theorem
           ‖fderiv ℝ (w k ∘ movingEndChart c a e) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
               (ω.hamiltonianVectorField (H e t) (y e t))‖ ≤ C * Real.exp (-(κ * s))) :=
+  have hφU {e : Option ι} {z : ℝ × ℝ} (hz : 1 < z.1) :
+      movingEndChart c a e z ∈ movingEndsDomain c :=
+    movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz
   exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
-    (isOpen_movingEndsDomain c) (fun e ↦ contDiff_movingEndChart c a e)
-    (fun _ _ ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout) (movingEndChart_add_one c a)
-    hH hHper hW hJ hJper hK hKW hJt hL hnd e₀ hx hxper hxK hxp hxpper hxpK hy hyper hyK hu hv hux
-    hAux huy hAuy hAvx hvxp hAvxp hR hw hwK hwF hAwxp hAwy hwu hdwu hwv hdwv
+    (isOpen_movingEndsDomain c) (contDiff_movingEndChart c a e₀) (fun _ ↦ hφU)
+    (movingEndChart_add_one c a e₀) (fun e ↦ contDiff_movingEndChart c a e) (fun _ _ ↦ hφU)
+    (movingEndChart_add_one c a) (E := {e | e ≠ e₀}) (fun e _ ↦ hH e) (fun e _ ↦ hHper e) hW
+    (fun e _ ↦ hJ e) (fun e _ ↦ hJper e) hK hKW (fun e _ ↦ hJt e) (fun e _ ↦ hL e)
+    (fun e _ ↦ hnd e) hx hxper hxK hxp hxpper hxpK hy hyper hyK hu hv hux hAux huy hAuy hAvx hvxp
+    hAvxp hR hw (hwK e₀) (hwF e₀) (fun e _ ↦ hwK e) (fun e _ ↦ hwF e) hAwxp hAwy hwu hdwu hwv hdwv
 
 end TauCeti.SymplecticForm
