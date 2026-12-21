@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Stinespring.Uniqueness
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
 
@@ -120,37 +121,35 @@ namespace TauCeti
 
 section RadonNikodymUnique
 
-variable {A : Type u} [Star A]
-  {H : Type v} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
-  {F : Type*} [FunLike F A (K →L[ℂ] K)] [StarHomClass F A (K →L[ℂ] K)]
+variable {𝕜 : Type*} [RCLike 𝕜] {A : Type u} [Star A]
+  {H : Type v} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+  {K : Type w} [NormedAddCommGroup K] [InnerProductSpace 𝕜 K] [CompleteSpace K]
+  {F : Type*} [FunLike F A (K →L[𝕜] K)] [StarHomClass F A (K →L[𝕜] K)]
 
 /-- In a minimal dilation `(K, π, V)` for a star-preserving map `π`, an operator `T` in the
 commutant of `π(A)` is uniquely determined by `a ↦ V† ∘L T ∘L π a ∘L V`. -/
-theorem radonNikodym_unique (π : F) (V : H →L[ℂ] K)
-    (hmin : (Submodule.span ℂ {x : K | ∃ (a : A) (ξ : H), x = π a (V ξ)}).topologicalClosure = ⊤)
-    {T₁ T₂ : K →L[ℂ] K} (hcomm₁ : ∀ a, Commute T₁ (π a)) (hcomm₂ : ∀ a, Commute T₂ (π a))
+theorem radonNikodym_unique (π : F) (V : H →L[𝕜] K)
+    (hmin : (Submodule.span 𝕜 {x : K | ∃ (a : A) (ξ : H), x = π a (V ξ)}).topologicalClosure = ⊤)
+    {T₁ T₂ : K →L[𝕜] K} (hcomm₁ : ∀ a, Commute T₁ (π a)) (hcomm₂ : ∀ a, Commute T₂ (π a))
     (heq : ∀ a, V.adjoint.comp (T₁.comp ((π a).comp V)) =
       V.adjoint.comp (T₂.comp ((π a).comp V))) : T₁ = T₂ := by
-  have hdense : Dense (Submodule.span ℂ {x : K | ∃ (a : A) (ξ : H), x = π a (V ξ)} : Set K) :=
+  have hdense : Dense (Submodule.span 𝕜 {x : K | ∃ (a : A) (ξ : H), x = π a (V ξ)} : Set K) :=
     Submodule.dense_iff_topologicalClosure_eq_top.2 hmin
   have hV (ξ : H) : T₁.adjoint (V ξ) = T₂.adjoint (V ξ) := by
-    have hinner : innerSL ℂ (T₁.adjoint (V ξ)) = innerSL ℂ (T₂.adjoint (V ξ)) := by
-      refine ContinuousLinearMap.ext_on hdense ?_
-      rintro _ ⟨a, η, rfl⟩
-      simp only [innerSL_apply_apply, ContinuousLinearMap.adjoint_inner_left]
-      simpa [ContinuousLinearMap.adjoint_inner_right] using
-        congrArg (inner ℂ ξ) (DFunLike.congr_fun (heq a) η)
-    exact ext_inner_right ℂ fun x => DFunLike.congr_fun hinner x
-  have hadj_comm (T : K →L[ℂ] K) (hT : ∀ a, Commute T (π a)) (a : A) :
+    refine hdense.eq_of_inner_left_of_span ?_
+    rintro _ ⟨a, η, rfl⟩
+    simp only [ContinuousLinearMap.adjoint_inner_left]
+    simpa [ContinuousLinearMap.adjoint_inner_right] using
+      congrArg (inner 𝕜 ξ) (DFunLike.congr_fun (heq a) η)
+  have hadj_comm (T : K →L[𝕜] K) (hT : ∀ a, Commute T (π a)) (a : A) :
       Commute T.adjoint (π a) := by
-    simpa [Commute, SemiconjBy, star_mul, map_star, ContinuousLinearMap.star_eq_adjoint] using
-      (congrArg star (hT (star a)).eq).symm
+    rw [← ContinuousLinearMap.star_eq_adjoint, commute_star_comm, ← map_star]
+    exact hT (star a)
   have hadj : T₁.adjoint = T₂.adjoint := by
     refine ContinuousLinearMap.ext_on hdense ?_
     rintro _ ⟨a, ξ, rfl⟩
     rw [(hadj_comm T₁ hcomm₁ a).apply_apply, (hadj_comm T₂ hcomm₂ a).apply_apply, hV ξ]
-  simpa using congrArg ContinuousLinearMap.adjoint hadj
+  exact ContinuousLinearMap.adjoint.injective hadj
 
 end RadonNikodymUnique
 

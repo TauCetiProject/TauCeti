@@ -71,17 +71,17 @@ theorem norm_apply_eq_norm_hilbertClassMap (hf : ∀ a, ⟪ξ, π a ξ⟫_ℂ = 
   rw [φ.norm_hilbertClassMap_sq, ← φ.inner_apply_apply_of_inner_apply_eq π ξ hf a a,
     ← RCLike.re_to_complex, ← norm_sq_eq_re_inner]
 
-end MulHom
-
-variable [NonUnitalAlgHomClass F ℂ A (H →L[ℂ] H)]
-
-/-- If some `⋆`-representation by bounded operators realizes `φ` at a vector, then left
-multiplication by every element of `A` is continuous on the GNS space. -/
+/-- If some multiplicative star-preserving map into bounded operators realizes `φ` at a vector,
+then left multiplication by every element of `A` is continuous on the GNS space. -/
 theorem continuous_leftMul_of_inner_apply_eq (hf : ∀ a, ⟪ξ, π a ξ⟫_ℂ = φ a) (a : A) :
     Continuous (φ.leftMul a) :=
   (φ.continuous_leftMul_iff a).mpr ⟨‖π a‖, norm_nonneg _,
     φ.apply_star_mul_self_le_of_cstar (ContinuousLinearMap.innerPositiveLinearMap ℂ ξ) π
       (fun x => by simp [hf]) le_rfl⟩
+
+end MulHom
+
+variable [NonUnitalAlgHomClass F ℂ A (H →L[ℂ] H)]
 
 variable (hcyc : DenseRange (fun a : A => π a ξ)) (hf : ∀ a, ⟪ξ, π a ξ⟫_ℂ = φ a)
 

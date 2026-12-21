@@ -49,8 +49,9 @@ with unitary multipliers `U_s` are obtained from nondegenerate representations o
 * `NonUnitalStarAlgHom.isNondegenerate_iff_tendsto`: nondegeneracy means that the representation
   of an eventually norm-bounded left approximate unit converges strongly to the identity.
 * `NonUnitalStarAlgHom.topologicalClosure_span_range_comp_eq`,
-  `NonUnitalStarAlgHom.isNondegenerate_iff_dense_span_comp`: nondegeneracy can be checked on any
-  dense subset of `A`.
+  `NonUnitalStarAlgHom.isNondegenerate_iff_dense_span_comp`, and
+  `NonUnitalStarAlgHom.IsNondegenerate.dense_range_of_denseRange_mul_left`: nondegeneracy can be
+  checked on any dense subset of `A`, and `π h` has dense range whenever `h * A` is dense in `A`.
 * `NonUnitalStarAlgHom.multiplierExtension`: the extension to the multiplier algebra, with its
   characterizing identities `multiplierExtension_mul_eq_fst` and
   `mul_multiplierExtension_eq_snd`, the uniqueness statement
@@ -308,6 +309,18 @@ theorem isNondegenerate_iff_dense_span_comp {ι : Type*} {g : ι → A} (hg : De
     π.IsNondegenerate ↔ Dense (Submodule.span ℂ (⋃ i, Set.range (π (g i))) : Set H) := by
   simp_rw [isNondegenerate_iff_dense, Submodule.dense_iff_topologicalClosure_eq_top,
     topologicalClosure_span_range_comp_eq hg]
+
+/-- If `h * A` is dense in `A`, then `π h` has dense range for every nondegenerate representation
+`π` of `A`. -/
+theorem IsNondegenerate.dense_range_of_denseRange_mul_left (hπ : π.IsNondegenerate) {h : A}
+    (hd : DenseRange fun b : A => h * b) : Dense (Set.range (π h)) := by
+  have hsub :
+      Submodule.span ℂ (⋃ b : A, Set.range (π (h * b))) ≤ LinearMap.range (π h : H →ₗ[ℂ] H) := by
+    refine Submodule.span_le.2 (Set.iUnion_subset fun b => ?_)
+    rw [map_mul]
+    exact Set.range_comp_subset_range (π b) (π h)
+  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range]
+  exact ((isNondegenerate_iff_dense_span_comp hd).1 hπ).mono hsub
 
 /-- Every representation on a zero Hilbert space is nondegenerate. -/
 @[simp]
