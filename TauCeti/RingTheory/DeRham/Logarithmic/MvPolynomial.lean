@@ -26,8 +26,6 @@ This file specializes the normal crossings logarithmic forms theory of
   pole at `0`.
 * `TauCeti.DeRham.invSelf_X_notMem_logForms_zero`: on `𝔸¹` over a nontrivial base ring `A`, `1 / X`
   is not a logarithmic `0`-form along `X`.
-* `TauCeti.DeRham.mvPolynomialWeightFiltrationEmptyZeroEquiv`: for `s = ∅`,
-  `W_0 Ω⁰(log ∅) ≃ₗ[MvPolynomial ι A] MvPolynomial ι A`.
 * `TauCeti.DeRham.dlogForm_X_mem_weightFiltration_one` and
   `TauCeti.DeRham.dlogForm_X_notMem_weightFiltration_zero`: on `𝔸¹`, `dX / X` lies in `W_1 Ω¹`
   and not in `W_0 Ω¹` over a nontrivial base ring `A`.
@@ -113,42 +111,6 @@ theorem invSelf_X_notMem_logForms_zero {A T : Type*} [CommRing A] [Nontrivial A]
       (MvPolynomial.isRegular_X (R := A) (n := ())).mem_nonZeroDivisors)
     rw [map_mul, map_one, heq, mul_comm, IsLocalization.Away.mul_invSelf]
   exact MvPolynomial.not_isUnit_X () (IsUnit.of_mul_eq_one_right _ h0)
-
-/-- For the empty divisor `s = ∅`, `W_0 Ω⁰(log ∅)` is linearly equivalent to `MvPolynomial ι A`. -/
-noncomputable def mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*} [CommRing A]
-    [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
-    [IsScalarTower A (MvPolynomial ι A) T]
-    [IsLocalization.Away (∏ i ∈ (∅ : Finset ι), (MvPolynomial.X i : MvPolynomial ι A)) T] :
-    weightFiltration A (MvPolynomial ι A) T MvPolynomial.X ∅ 0 0 ≃ₗ[MvPolynomial ι A]
-      MvPolynomial ι A :=
-  (weightFiltrationZeroEquiv (A := A) (R := MvPolynomial ι A) (T := T)
-    MvPolynomial.X (∅ : Finset ι)
-    (fun i _ ↦ (MvPolynomial.isRegular_X (R := A) (n := i)).mem_nonZeroDivisors) 0).trans
-    (exteriorPower.zeroEquiv (MvPolynomial ι A) Ω[(MvPolynomial ι A)⁄A])
-
-/-- The inverse sends a polynomial to its pullback as a zero-form. -/
-@[simp] theorem coe_mvPolynomialWeightFiltrationEmptyZeroEquiv_symm {A T ι : Type*}
-    [CommRing A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
-    [IsScalarTower A (MvPolynomial ι A) T]
-    [IsLocalization.Away (∏ i ∈ (∅ : Finset ι), (MvPolynomial.X i : MvPolynomial ι A)) T]
-    (p : MvPolynomial ι A) :
-    ((mvPolynomialWeightFiltrationEmptyZeroEquiv (T := T)).symm p : Forms A T 0) =
-      pullback (IsScalarTower.toAlgHom A (MvPolynomial ι A) T) 0
-        ((exteriorPower.zeroEquiv (MvPolynomial ι A) Ω[(MvPolynomial ι A)⁄A]).symm p) := by
-  simp only [mvPolynomialWeightFiltrationEmptyZeroEquiv, LinearEquiv.symm_trans_apply,
-    coe_weightFiltrationZeroEquiv_symm]
-
-/-- The polynomial recovered for the empty divisor pulls back to the original zero-form. -/
-@[simp] theorem pullback_mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*}
-    [CommRing A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
-    [IsScalarTower A (MvPolynomial ι A) T]
-    [IsLocalization.Away (∏ i ∈ (∅ : Finset ι), (MvPolynomial.X i : MvPolynomial ι A)) T]
-    (η : weightFiltration A (MvPolynomial ι A) T MvPolynomial.X ∅ 0 0) :
-    pullback (IsScalarTower.toAlgHom A (MvPolynomial ι A) T) 0
-      ((exteriorPower.zeroEquiv (MvPolynomial ι A) Ω[(MvPolynomial ι A)⁄A]).symm
-        (mvPolynomialWeightFiltrationEmptyZeroEquiv (T := T) η)) = η.val := by
-  simp only [mvPolynomialWeightFiltrationEmptyZeroEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.symm_apply_apply, pullback_weightFiltrationZeroEquiv]
 
 /-- A product of logarithmic differentials of distinct branches of a coordinate divisor
 has full weight, independently of their order. -/
