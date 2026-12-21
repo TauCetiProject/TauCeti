@@ -16,8 +16,10 @@ import TauCeti.Probability.Independence.Process.HasIndepIncrements
 Let `X` be a random càdlàg path which is a Lévy process in law. Reversed at a time `t`, its path
 `TauCeti.Cadlag.reverseAt t X`, equal to `s ↦ X t - X ((t - s)-)` before `t` and frozen at `X t`
 after, has at finitely many times the joint law of the path stopped at `t`, `s ↦ X (min s t)`
-(`TauCeti.IsLevyProcessInLaw.identDistrib_reverseAt`). This is the duality lemma of fluctuation
-theory, which exchanges the supremum and the infimum of `X` on `[0, t]`.
+(`TauCeti.IsLevyProcessInLaw.identDistrib_reverseAt`). This is the finite-dimensional form of the
+duality lemma of fluctuation theory (Bertoin, Lemma II.2). Its consequences for the supremum and
+the infimum of `X` on `[0, t]` are not drawn here: neither is a function of the path at finitely
+many times, so they need the equality of the laws of whole paths.
 
 The proof compares two processes started at `0` with independent increments. The increments read
 backwards, `Y s = X t - X (t - s)`, have independent increments because reversing time preserves
