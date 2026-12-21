@@ -70,49 +70,16 @@ theorem isRelativeStrictNormalCrossings {K : Type u} [Field K] {R : CommRingCat.
     {σ : K →+* R} {I : Ideal R} (c : AlgebraicChart K σ I) :
     (ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom)).IsRelativeStrictNormalCrossings
       (Spec.map (CommRingCat.ofHom σ)) := by
-  let e := AffineSpace.specMvPolynomialIsoAffineSpaceULift K (Fin c.n)
-  let η : Spec (.of (MvPolynomial (Fin c.n) K)) ⟶ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) :=
-    e.hom.left
-  have : IsIso η := (Over.forget _).map_isIso e.hom
-  let ψ : Spec R ⟶ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) :=
-    Spec.map (CommRingCat.ofHom c.coord) ≫ η
-  have : Etale ψ := by unfold ψ; infer_instance
-  have hover : ψ ≫ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) ↘ Spec (.of K) =
-      Spec.map (CommRingCat.ofHom σ) := by
-    have he : η ≫ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) ↘ Spec (.of K) =
-        Spec.algebraMap K (MvPolynomial (Fin c.n) K) := Over.w e.hom
-    unfold ψ
-    rw [Category.assoc, he, Spec.algebraMap, ← Spec.map_comp,
-      ← CommRingCat.ofHom_comp]
-    congr 2
-    exact RingHom.ext c.coord_C
-  let idx : Fin c.r ↪ ULift.{u} (Fin c.n) :=
-    ⟨fun i ↦ .up (Fin.castLE c.le i),
-      fun _ _ h ↦ Fin.castLE_injective c.le (congrArg ULift.down h)⟩
-  have hidx (i : Fin c.r) : idx i = .up (Fin.castLE c.le i) := rfl
-  have hbase := (AffineSpace.isRelativeStrictNormalCrossings_prod_coordHyperplane
-    (Spec (.of K)) (Finset.univ.map idx)).comap ψ
-  rw [hover] at hbase
-  have hdiv :
-      (∏ i ∈ Finset.univ.map idx, AffineSpace.coordHyperplane (Spec (.of K)) i).comap ψ =
-      ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom) := by
-    rw [← c.divisor_sncData, SNCData.divisor_def, comap_prod, Finset.prod_map]
-    refine Fintype.prod_equiv Equiv.ulift.symm
-      (fun i ↦ (AffineSpace.coordHyperplane (Spec (.of K)) (idx i)).comap ψ)
-      c.sncData.comp fun i ↦ ?_
-    refine Eq.trans ?_ (c.sncData_comp (Equiv.ulift.symm i)).symm
-    simp only [AffineSpace.coordHyperplane_def, comap_ofIdealTop, Ideal.map_span,
-      Set.image_singleton, Equiv.ulift_symm_apply, ULift.down_up]
-    congr 2
-    unfold ψ
-    rw [hidx, Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
-    have hcoord := congrArg (fun z ↦ (Spec.map (CommRingCat.ofHom c.coord)).appTop z)
-      (AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord K (Fin c.n)
-        (Fin.castLE c.le i))
-    rw [Spec.map_appTop_ΓSpecIso_inv] at hcoord
-    rw [boundaryCoord_def]
-    exact congrArg (fun z ↦ ({z} : Set _)) hcoord
-  exact hdiv ▸ hbase
+  have hs : Smooth (Spec.map (CommRingCat.ofHom σ)) := by
+    rw [← c.coord_comp_C, CommRingCat.ofHom_comp, Spec.map_comp]
+    have : Smooth (Spec.map (CommRingCat.ofHom (MvPolynomial.C :
+        K →+* MvPolynomial (Fin c.n) K))) := by
+      exact (HasRingHomProperty.Spec_iff (P := @Smooth.{u})).mpr
+        (by change RingHom.Smooth (algebraMap K (MvPolynomial (Fin c.n) K))
+            exact RingHom.smooth_algebraMap.mpr inferInstance)
+    infer_instance
+  rw [isRelativeStrictNormalCrossings_iff]
+  exact ⟨hs, c.sncData, c.divisor_sncData.symm, c.isRelativeTransverse_sncData⟩
 
 end AlgebraicChart
 

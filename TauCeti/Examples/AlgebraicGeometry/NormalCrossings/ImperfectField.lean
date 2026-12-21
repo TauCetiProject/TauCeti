@@ -10,13 +10,11 @@ public import Mathlib.FieldTheory.RatFunc.Degree
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.NormalCrossings.AlgebraicChart
-import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.FieldTheory.KummerPolynomial
 import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
 import TauCeti.AlgebraicGeometry.NormalCrossings.AffineLine
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
-import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.RelativeTransversality
 import TauCeti.FieldTheory.RatFunc.Valuation
 
 /-!
@@ -52,7 +50,7 @@ theorem isStrictNormalCrossings_xPowSubCDivisor {p : ℕ} (hp : p.Prime) {a : k}
   let I : Ideal (Polynomial k) := Ideal.span {Polynomial.X ^ p - Polynomial.C a}
   have : I.IsMaximal :=
     PrincipalIdealRing.isMaximal_of_irreducible (irreducible_X_pow_sub_C_of_prime hp ha)
-  exact isStrictNormalCrossings_ofIdealSpec_polynomial I
+  exact Ideal.isStrictNormalCrossings_ofIdealSpec_polynomial I
 
 /-- The pullback of `V(X^p - a)` to any extension containing a root is non-reduced. -/
 theorem not_isReduced_baseChange_xPowSubCDivisor {p : ℕ} (hp : p.Prime) [CharP k p] {a : k}
@@ -72,7 +70,7 @@ theorem not_isReduced_baseChange_xPowSubCDivisor {p : ℕ} (hp : p.Prime) [CharP
   let v := subschemeMap (ofIdealSpec J) _ hpb.isoPullback.hom (le_map_iff_comap_le.mpr hcomap.le)
   have : IsIso v := ((xPowSubCDivisor p a).comap _).isIso_subschemeMap_of_comap_eq _ hcomap
     (by rw [Set.range_eq_univ.mpr hpb.isoPullback.hom.surjective]; exact Set.subset_univ _)
-  have hJrad := (isReduced_ofIdealSpec_subscheme_iff J).mp (isReduced_of_isOpenImmersion v)
+  have hJrad := (Ideal.isReduced_ofIdealSpec_subscheme_iff J).mp (isReduced_of_isOpenImmersion v)
   have : CharP L p := charP_of_injective_ringHom (algebraMap k L).injective p
   have : Fact p.Prime := ⟨hp⟩
   have hfac : P.map (algebraMap k L) = (Polynomial.X - Polynomial.C b) ^ p :=
@@ -93,18 +91,6 @@ theorem not_isRelativeNormalCrossings_xPowSubCDivisor {p : ℕ} (hp : p.Prime) [
   let g := Spec.algebraMap k L
   exact not_isReduced_baseChange_xPowSubCDivisor hp hb (IsRelativeNormalCrossings.isReduced
     (X := pullback (Spec.algebraMap k k[X]) g) (k := L) (hD.baseChange g))
-
-/-- `V(X)` is a relative strict normal crossings divisor on `𝔸¹_k` over `Spec k`. -/
-theorem isRelativeStrictNormalCrossings_origin :
-    (ofIdealSpec (R := .of (Polynomial k))
-      (Ideal.span {Polynomial.X})).IsRelativeStrictNormalCrossings (Spec.algebraMap k k[X]) :=
-  let e := MvPolynomial.uniqueAlgEquiv k (Fin 1)
-  TauCeti.SmoothPair.AlgebraicChart.isRelativeStrictNormalCrossings
-    (K := k) (R := .of (Polynomial k)) (σ := Polynomial.C) (I := Ideal.span {Polynomial.X})
-    { n := 1, r := 1, le := le_rfl, coord := e.toRingHom
-      coord_comp_C := RingHom.ext fun a ↦ e.commutes a
-      etale := RingHom.Etale.of_bijective e.bijective
-      ideal_eq := by simp only [Fin.prod_univ_one]; congr 2; simp [e] }
 
 /-- `k = 𝔽_p(X)` separates strict normal crossings (`V(Y^p - X)`) from relative ones (`V(Y)`). -/
 theorem isStrictNormalCrossings_and_not_isRelativeNormalCrossings_xPowSubCDivisor_ratFunc

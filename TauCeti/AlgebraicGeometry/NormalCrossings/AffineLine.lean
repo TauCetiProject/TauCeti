@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Polynomial.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
+public import TauCeti.AlgebraicGeometry.NormalCrossings.Relative
+import Mathlib.Algebra.MvPolynomial.Equiv
+import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.RelativeTransversality
 import TauCeti.AlgebraicGeometry.AffineSpace.Line
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
@@ -29,7 +32,7 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 open scoped Polynomial in
 /-- Each closed point of the affine line over a field is an absolute strict normal crossings
 divisor. -/
-theorem isStrictNormalCrossings_ofIdealSpec_polynomial {k : Type u} [Field k]
+theorem _root_.Ideal.isStrictNormalCrossings_ofIdealSpec_polynomial {k : Type u} [Field k]
     (I : Ideal (Polynomial k)) [I.IsMaximal] :
     (ofIdealSpec (R := .of (Polynomial k)) I).IsStrictNormalCrossings := by
   let D := ofIdealSpec (R := .of (Polynomial k)) I
@@ -61,5 +64,18 @@ theorem isStrictNormalCrossings_ofIdealSpec_polynomial {k : Type u} [Field k]
     (Spec.algebraMap k k[X]) 1).mp inferInstance).2 pt hclosed
   exact isStrictNormalCrossings_of_isRegular (fun _ _ ↦ inferInstance) fun y ↦ by
     rw [hsub_pt y, hdim, Nat.cast_one, ringKrullDim_eq_zero_of_isField (hsub_field y), zero_add]
+
+open scoped Polynomial in
+/-- `V(X)` is a relative strict normal crossings divisor on `𝔸¹_k` over `Spec k`. -/
+theorem isRelativeStrictNormalCrossings_origin {k : Type u} [Field k] :
+    (ofIdealSpec (R := .of (Polynomial k))
+      (Ideal.span {Polynomial.X})).IsRelativeStrictNormalCrossings (Spec.algebraMap k k[X]) :=
+  let e := MvPolynomial.uniqueAlgEquiv k (Fin 1)
+  TauCeti.SmoothPair.AlgebraicChart.isRelativeStrictNormalCrossings
+    (K := k) (R := .of (Polynomial k)) (σ := Polynomial.C) (I := Ideal.span {Polynomial.X})
+    { n := 1, r := 1, le := le_rfl, coord := e.toRingHom
+      coord_comp_C := RingHom.ext fun a ↦ e.commutes a
+      etale := RingHom.Etale.of_bijective e.bijective
+      ideal_eq := by simp only [Fin.prod_univ_one]; congr 2; simp [e] }
 
 end AlgebraicGeometry.Scheme.IdealSheafData

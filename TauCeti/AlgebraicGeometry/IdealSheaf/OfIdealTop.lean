@@ -315,7 +315,7 @@ lemma ofIdealSpecSubschemeIso_inv_subschemeι {A : CommRingCat.{u}} (I : Ideal A
   rw [Iso.inv_comp_eq, ofIdealSpecSubschemeIso_hom_specMap]
 
 /-- The subscheme of `Spec A` cut out by an ideal is reduced exactly when the ideal is radical. -/
-lemma isReduced_ofIdealSpec_subscheme_iff {A : CommRingCat.{u}} (I : Ideal A) :
+lemma _root_.Ideal.isReduced_ofIdealSpec_subscheme_iff {A : CommRingCat.{u}} (I : Ideal A) :
     IsReduced (ofIdealSpec I).subscheme ↔ I.IsRadical := by
   rw [Ideal.isRadical_iff_quotient_reduced, ← affine_isReduced_iff (.of (A ⧸ I))]
   exact ⟨fun _ ↦ isReduced_of_isOpenImmersion (ofIdealSpecSubschemeIso I).inv,
