@@ -58,6 +58,8 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
   sums are orthogonal, with `⟨p_μ, p_μ⟩_c = z_μ ∏ᵢ c(μᵢ)`.
 * `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne`: symmetric functions of different
   degrees are orthogonal.
+* `TauCeti.SymmetricFunction.weightedHallInner_of_of`: in degree `n` the form is the weighted
+  bilinear form of the basis `TauCeti.stablePsumPartBasis`.
 * `TauCeti.SymmetricFunction.weightedHallInner_of_stablePsum_of_stablePsum`:
   `⟨p_m, p_n⟩_c = δ_(mn) n c(n)`.
 * `TauCeti.SymmetricFunction.weightedHallInner_pow_mul_of_of`: multiplying the weights by `aʳ`
@@ -201,6 +203,19 @@ theorem weightedHallInner_of_of_of_ne (c : ℕ → R) {m : ℕ} (h : n ≠ m)
     simpa [ite_eq_right hμν, lof_eq_of] using weightedHallInner_psumPartBasis c ⟨n, μ⟩ ⟨m, ν⟩
   rw [eq_sum_smul_stablePsumPart f, eq_sum_smul_stablePsumPart g, ← lof_eq_of R, ← lof_eq_of R]
   simp [key]
+
+/-- **The weighted form in degree `n`** is the weighted bilinear form of the power-sum basis of the
+symmetric functions of degree `n`, for the weights `μ ↦ z_μ ∏ᵢ c(μᵢ)`. -/
+theorem weightedHallInner_of_of (c : ℕ → R) (f g : stableSymmetricSubmodule R n) :
+    weightedHallInner R c (of _ n f) (of _ n g) =
+      (stablePsumPartBasis R n).weightedToDual
+        (fun μ => (zPart μ : R) * (μ.parts.map c).prod) f g := by
+  have h : (weightedHallInner R c).compl₁₂ (lof R ℕ _ n) (lof R ℕ _ n) =
+      (stablePsumPartBasis R n).weightedToDual fun μ => (zPart μ : R) * (μ.parts.map c).prod :=
+    LinearMap.BilinForm.ext_basis (stablePsumPartBasis R n) fun μ ν => by
+      rw [LinearMap.compl₁₂_apply, Module.Basis.weightedToDual_apply]
+      simp [lof_eq_of]
+  simpa only [LinearMap.compl₁₂_apply, lof_eq_of] using LinearMap.congr_fun₂ h f g
 
 /-- **The single power sums are orthogonal for the weighted form**: `⟨p_m, p_n⟩_c = δ_(mn) n c(n)`
 for positive `m` and `n`, since `z_((n)) = n`. -/

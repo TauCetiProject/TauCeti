@@ -9,9 +9,11 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.SemiringInverse
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Data.Int.SumSquares
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # The bilinear form of a basis
@@ -24,8 +26,8 @@ reindexing transports their forms.
 More generally, weights `w : ι → R` define the weighted form `b.weightedToDual w`, in which the
 basis vectors are orthogonal with `⟨b i, b i⟩ = w i`; the weight `1` gives `b.toDual`. The weighted
 form is symmetric, a weighted dot product of coordinates, nondegenerate when the weights are
-non-zero-divisors and positive definite when they are positive, and the corresponding facts about
-`b.toDual` are its case `w = 1`.
+non-zero-divisors, a perfect pairing when `b` is finite and the weights are units, and positive
+definite when they are positive, and the corresponding facts about `b.toDual` are its case `w = 1`.
 
 Over a linearly ordered semiring the form `b.toDual` is positive definite, since `b.toDual x x` is
 the sum of the squares of the coordinates of `x`. Over `ℤ` a nonzero square is at least `1`, so
@@ -51,6 +53,9 @@ of the symmetric functions.
 * `Module.Basis.isSymm_weightedToDual`, `Module.Basis.nondegenerate_weightedToDual`,
   `Module.Basis.posDef_toQuadraticMap_weightedToDual`: the weighted form is symmetric,
   nondegenerate for non-zero-divisor weights and positive definite for positive weights.
+* `Module.Basis.weightedToDual_smul_apply`, `Module.Basis.isPerfPair_weightedToDual`: for weights
+  `w` with inverses `w'` the families `w' i • b i` and `b i` are dual, and the weighted form of a
+  finite basis is a perfect pairing.
 * `Module.Basis.toDual_comm`: `b.toDual x y = b.toDual y x`.
 * `Module.Basis.isSymm_toDual`, `Module.Basis.nondegenerate_toDual`: the form `b.toDual` is
   symmetric and nondegenerate.
@@ -147,6 +152,22 @@ theorem nondegenerate_weightedToDual {w : ι → R} (hw : ∀ i, w i ∈ nonZero
       simpa [mul_left_mem_nonZeroDivisors_eq_zero_iff (hw j)] using
         (b.weightedToDual_apply_left w x j).symm.trans (hx (b j))
   exact ⟨hL, fun y hy => hL y fun x => (b.weightedToDual_comm w y x).trans (hy x)⟩
+
+/-- **The families `w' i • b i` and `b i` are dual for the form with weights `w`**, when `w'` is
+inverse to `w`. -/
+theorem weightedToDual_smul_apply {w w' : ι → R} (hw : ∀ i, w i * w' i = 1) (i j : ι) :
+    b.weightedToDual w (w' i • b i) (b j) = if i = j then 1 else 0 := by
+  rw [LinearMap.map_smul₂, weightedToDual_apply, smul_eq_mul, mul_ite, mul_zero, mul_comm, hw]
+
+/-- **The weighted bilinear form of a finite basis is a perfect pairing when the weights are
+units.** -/
+theorem isPerfPair_weightedToDual [Finite ι] {w : ι → R} (hw : ∀ i, IsUnit (w i)) :
+    (b.weightedToDual w).IsPerfPair := by
+  choose w' hw' using fun i => (hw i).exists_right_inv
+  refine (b.isUnitSMul fun i => .of_mul_eq_one_right (w i) (hw' i)).isPerfPair_of_apply_eq_ite b _
+    (.refl ι) fun i j => ?_
+  rw [isUnitSMul_apply, b.weightedToDual_smul_apply hw', Equiv.refl_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- **The weighted bilinear form of a basis is positive definite for positive weights**, over a
 linearly ordered semiring: `b.weightedToDual w x x`, the sum of the squares of the coordinates of
