@@ -130,6 +130,8 @@ use.
 * `ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_inner`: a form reading as an inner
   product through a continuous linear equivalence satisfies these conditions; this supplies the
   local metrics that are glued.
+* `ContinuousLinearEquiv.precomp_comp_mem_setOfPred_symm_pos_isVonNBounded`: pulling a form back
+  along a continuous linear equivalence keeps these conditions.
 * `LinearMap.continuous_apply_self`: the diagonal `v ↦ B v v` of a bilinear map on a
   finite-dimensional Hausdorff topological vector space over a complete field is continuous.
 * `ContinuousLinearMap.map_nsmul_nsmul`: scaling both arguments of a continuous bilinear map by
@@ -479,6 +481,24 @@ theorem _root_.ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_inn
     refine ⟨L v, ?_, by simp⟩
     rw [mem_ofPred_eq, hg, real_inner_self_eq_norm_sq] at hv
     simpa using (sq_lt_one_iff₀ (norm_nonneg _)).mp hv
+
+omit [ContinuousConstSMul ℝ V] in
+/-- Pulling a continuous bilinear form back along a continuous linear equivalence `L`,
+`(v, w) ↦ q (L v) (L w)`, keeps the fibrewise conditions on a Riemannian metric: symmetry,
+positive definiteness and a von Neumann bounded unit set. -/
+theorem _root_.ContinuousLinearEquiv.precomp_comp_mem_setOfPred_symm_pos_isVonNBounded
+    {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W] (L : V ≃L[ℝ] W)
+    {q : W →L[ℝ] W →L[ℝ] ℝ}
+    (hq : q ∈ {q : W →L[ℝ] W →L[ℝ] ℝ | (∀ v w, q v w = q w v) ∧ (∀ v, v ≠ 0 → 0 < q v v) ∧
+      IsVonNBounded ℝ {v | q v v < 1}}) :
+    (ContinuousLinearMap.precomp ℝ (L : V →L[ℝ] W)).comp (q.comp (L : V →L[ℝ] W)) ∈
+      {g : V →L[ℝ] V →L[ℝ] ℝ | (∀ v w, g v w = g w v) ∧ (∀ v, v ≠ 0 → 0 < g v v) ∧
+        IsVonNBounded ℝ {v | g v v < 1}} := by
+  obtain ⟨hqs, hqp, hqb⟩ := hq
+  refine ⟨fun v w ↦ hqs _ _, fun v hv ↦ hqp _ (by simpa using hv), ?_⟩
+  -- The unit set is the image of the unit set of `q` under `L⁻¹`.
+  refine (hqb.image (L.symm : W →L[ℝ] V)).subset fun v hv ↦ ?_
+  exact ⟨L v, hv, by simp⟩
 
 end Convex
 

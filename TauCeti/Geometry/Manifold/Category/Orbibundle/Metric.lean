@@ -13,7 +13,9 @@ public import TauCeti.Topology.CategoryTheory.Cutoff
 import Mathlib.Analysis.Convex.Combination
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.Groupoid.Cutoff
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.FiberSum
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -25,12 +27,15 @@ presentation of an orbifold, and let `ρ` be an orbibundle structure on a real v
 over its objects (`TauCeti.Orbibundle`): every arrow `a : x ⟶ y` acts by a linear isomorphism
 `V x → V y`, smoothly in the total arrow. A fibre metric on `V` descends to the orbifold when it is
 **invariant**: every arrow acts isometrically, `g_y (a • v, a • w) = g_x (v, w)`. This file shows
-that every orbibundle over a proper étale groupoid carries an invariant `C^n` metric
-(`TauCeti.Orbibundle.exists_contMDiffRiemannianMetric_inner_act_act`).
+that, for `n ≤ ∞`, every `C^n` orbibundle of finite rank over a proper étale groupoid whose objects
+form a σ-compact Hausdorff manifold modelled on a finite-dimensional space carries an invariant
+`C^n` metric (`TauCeti.Orbibundle.exists_contMDiffRiemannianMetric_inner_act_act`).
 
 The metric is an average over the arrows. A cutoff function `c` of the groupoid
 (`TauCeti.Quiver.IsCutoff`) is a nonnegative function on the objects whose values at the targets of
-the arrows out of each object `x` sum to `1`, with only finitely many of these values nonzero. For
+the arrows out of each object `x` sum to `1`, such that the arrows with source in a compact set and
+target in `tsupport c` form a compact set. As the source is a local homeomorphism, only finitely
+many of the terms at each object are nonzero (`TauCeti.Quiver.IsCutoff.finite_support_sigma`). For
 a `C^n` metric `g` on `V`, the **cutoff average** (`TauCeti.Orbibundle.averageMetric`) is
 
 `ĝ_x (v, w) = ∑_{a : x ⟶ y} c y · g_y (a • v, a • w)`,
@@ -40,18 +45,22 @@ the sum running over all arrows out of `x`, isotropy arrows included
 
 * **It is a metric.** At each object it is a finite convex combination of the forms
   `(v, w) ↦ g_y (a • v, a • w)`, which are metrics on `V x` because `a` acts by a linear
-  isomorphism. The conditions on a metric (symmetry, positivity and a bounded unit set) cut out a
-  convex set of bilinear forms (`TauCeti.convex_setOfPred_symm_pos_isVonNBounded`).
+  isomorphism (`ContinuousLinearEquiv.precomp_comp_mem_setOfPred_symm_pos_isVonNBounded`). The
+  conditions on a metric (symmetry, positivity and a bounded unit set) cut out a convex set of
+  bilinear forms (`TauCeti.convex_setOfPred_symm_pos_isVonNBounded`).
 * **It is invariant.** For an arrow `b : x ⟶ x'`, precomposition with `b` is a bijection from the
   arrows out of `x'` onto the arrows out of `x` preserving targets, and `a • b • v = (b ≫ a) • v`
   (`TauCeti.Orbibundle.averageMetric_inner_act_act`). Averaging fixes exactly the invariant metrics
   (`TauCeti.Orbibundle.averageMetric_eq_self_iff`), as the cutoff sums to `1`.
-* **It is `C^n`.** Read in the trivialization of `V` at `x₀`, the value of `ĝ_y` on two local
-  sections `y ↦ e⁻¹ v` and `y ↦ e⁻¹ w` is the sum of a function `f` on the total arrows over the
-  arrows with source `y`. Since the source is a local diffeomorphism and the cutoff confines the
-  support, near `x₀` this is a fixed finite sum of `f` composed with local inverses of the source
-  (`IsLocalHomeomorph.eventually_finsum_mem_preimage_singleton_eq_sum`), and `f` is `C^n` because
-  the action of the arrows is.
+* **It is `C^n`.** Since the model fibre is finite-dimensional, it suffices that `ĝ` pairs two
+  sections `U`, `W` of `V` that are `C^n` at `x₀` to a function that is `C^n` at `x₀`
+  (`TauCeti.Manifold.contMDiffAt_bilinearField_of_apply₂`). The value `ĝ_y (U y, W y)` is the sum
+  of a function `f` on the total arrows over the arrows with source `y`, and `f` is `C^n` at the
+  arrows out of `x₀` because the action of the arrows is. Since the source is a local
+  diffeomorphism and the cutoff confines the support, this fibre sum is `C^n`
+  (`IsLocalDiffeomorph.contMDiffAt_finsum_mem_preimage_singleton`). This is the argument of
+  `TauCeti.LinearBundleAction.contMDiffAverageMetric` for compact group actions, with the Haar
+  integral replaced by a locally finite sum over the arrows.
 
 Every arrow is counted, so the isotropy representations of the orbibundle at every object act by
 isometries of `ĝ`, including the arrows that act trivially on the objects. Proper étale groupoids
@@ -115,20 +124,6 @@ variable {n : ℕ∞ω} (ρ : Orbibundle J n F V) {c : C → ℝ}
 
 /-! ### The averaged forms -/
 
-/-- A metric moved back along an arrow, `(v, w) ↦ g_y (a • v, a • w)`, satisfies the fibrewise
-conditions on a metric: arrows act by linear isomorphisms. -/
-private theorem precomp_comp_act_mem (g : ContMDiffRiemannianMetric I n F V) {x y : C}
-    (a : x ⟶ y) :
-    (ContinuousLinearMap.precomp ℝ (ρ.act a)).comp ((g.inner y).comp (ρ.act a)) ∈
-      {q : V x →L[ℝ] V x →L[ℝ] ℝ | (∀ v w, q v w = q w v) ∧ (∀ v, v ≠ 0 → 0 < q v v) ∧
-        Bornology.IsVonNBounded ℝ {v | q v v < 1}} := by
-  refine ⟨fun v w ↦ g.symm y _ _, fun v hv ↦ g.pos y _ fun h ↦ hv ?_, ?_⟩
-  · simpa using congrArg (ρ.act (inv a)) h
-  · -- The unit set is the image of the unit set of `g_y` under the action of `inv a`.
-    have hsub : {v : V x | g.inner y (ρ.act a v) (ρ.act a v) < 1} ⊆
-        ρ.act (inv a) '' {u | g.inner y u u < 1} := fun v hv ↦ ⟨ρ.act a v, hv, by simp⟩
-    exact ((g.isVonNBounded y).image (ρ.act (inv a))).subset hsub
-
 /-- The cutoff average of a metric, evaluated on two vectors, is the cutoff-weighted sum of the
 metric moved by the arrows. -/
 private theorem finsum_smul_precomp_comp_apply_apply (hc : Quiver.IsCutoff c)
@@ -148,60 +143,37 @@ private theorem finsum_smul_precomp_comp_apply_apply (hc : Quiver.IsCutoff c)
 /-! ### Regularity of the cutoff average -/
 
 variable [FiniteDimensional ℝ E] [T2Space C] [T2Space (Quiver.Total C)]
-  [ContMDiffVectorBundle n F V I]
 
-/-- The cutoff average `ĝ_y` evaluated on two local sections `y ↦ e⁻¹ v`, `y ↦ e⁻¹ w` of the
-trivialization `e` of `V` at `x₀` is `C^n` at `x₀`. -/
-private theorem contMDiffAt_finsum_inner_act_symmL (hc : Quiver.IsCutoff c) (hcs : CMDiff n c)
+/-- The cutoff average `ĝ_y` pairs two sections of `V` that are `C^n` at `x₀` to a function that
+is `C^n` at `x₀`. -/
+private theorem contMDiffAt_finsum_inner_act (hc : Quiver.IsCutoff c) (hcs : CMDiff n c)
     (hs : IsLocalDiffeomorph J I n (Quiver.Total.left : Quiver.Total C → C))
     (ht : IsLocalDiffeomorph J I n (Quiver.Total.right : Quiver.Total C → C))
-    (g : ContMDiffRiemannianMetric I n F V) (x₀ : C) (v w : F) :
+    (g : ContMDiffRiemannianMetric I n F V) {x₀ : C} {U W : ∀ y, V y}
+    (hU : ContMDiffAt I (I.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F y (U y)) x₀)
+    (hW : ContMDiffAt I (I.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F y (W y)) x₀) :
     ContMDiffAt I 𝓘(ℝ) n (fun y ↦ ∑ᶠ p : Σ z, (y ⟶ z), c p.1 *
-      g.inner p.1 (ρ.act p.2 ((trivializationAt F V x₀).symmL ℝ y v))
-        (ρ.act p.2 ((trivializationAt F V x₀).symmL ℝ y w))) x₀ := by
+      g.inner p.1 (ρ.act p.2 (U y)) (ρ.act p.2 (W y))) x₀ := by
   have : LocallyCompactSpace C := Manifold.locallyCompact_of_finiteDimensional I
-  set e := trivializationAt F V x₀
-  -- The local section `y ↦ e⁻¹ u` is `C^n` at every point of the base set of `e`.
-  have hsec (u : F) {y₀ : C} (hy₀ : y₀ ∈ e.baseSet) :
-      ContMDiffAt I (I.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F y (e.symmL ℝ y u)) y₀ := by
-    refine (e.contMDiffAt_section_iff hy₀).2 ?_
-    refine (contMDiffAt_const (c := u)).congr_of_eventuallyEq ?_
-    filter_upwards [e.open_baseSet.mem_nhds hy₀] with y hy
-    simp [e.symmL_apply hy, e.apply_mk_symm hy]
   -- The summand, as a function on the total arrows.
   let f : Quiver.Total C → ℝ := fun a ↦ c a.right *
-    g.inner a.right (ρ.act a.hom (e.symmL ℝ a.left v)) (ρ.act a.hom (e.symmL ℝ a.left w))
-  -- It is `C^n` at every arrow with source in the base set of `e`.
-  have hf (a₀ : Quiver.Total C) (ha₀ : a₀.left ∈ e.baseSet) : ContMDiffAt J 𝓘(ℝ) n f a₀ := by
-    have hl := (hs a₀).contMDiffAt
-    have hr := (ht a₀).contMDiffAt
-    have hv := ρ.contMDiffAt_act_apply ((hsec v ha₀).comp a₀ hl) hr
-    have hw := ρ.contMDiffAt_act_apply ((hsec w ha₀).comp a₀ hl) hr
-    have hcoeff := (g.contMDiff _).comp a₀ hr
-    exact (hcs.contMDiffAt.comp a₀ hr).mul (contMDiffAt_totalSpace_iff.mp
-      (hcoeff.clm_bundle_apply₂ (F₃ := ℝ) (E₃ := Bundle.Trivial C ℝ) hv hw)).2
+    g.inner a.right (ρ.act a.hom (U a.left)) (ρ.act a.hom (W a.left))
   -- Its support meets the arrows with source in a compact set in a compact set.
   have hsupp (L : Set C) (hL : IsCompact L) :
       IsCompact (Quiver.Total.left ⁻¹' L ∩ tsupport f) :=
     (hc.isCompact_preimage_left_inter_tsupport_comp ht.isLocalHomeomorph.continuous hL
       ).of_isClosed_subset ((hL.isClosed.preimage hs.isLocalHomeomorph.continuous).inter
         (isClosed_tsupport f)) (inter_subset_inter_right _ tsupport_mul_subset_left)
-  -- Near `x₀`, the sum over the arrows with source `y` is a fixed finite sum of `f` composed with
-  -- local inverses of the source.
-  obtain ⟨S, hS, hev⟩ := hs.isLocalHomeomorph.eventually_finsum_mem_preimage_singleton_eq_sum
-    (f := f) hsupp (σ := fun a ↦ (hs a).localInverse)
-    (fun a ↦ (hs a).continuousAt_localInverse)
-    (fun a ↦ (hs a).localInverse_left_inv (hs a).localInverse_mem_target)
-    (fun a ↦ (hs a).localInverse_eventuallyEq_right) x₀
-  have hsum : ContMDiffAt I 𝓘(ℝ) n (fun y ↦ ∑ a ∈ S, f ((hs a).localInverse y)) x₀ := by
-    refine ContMDiffAt.sum fun a ha ↦ ?_
-    have ha₀ : a.left ∈ e.baseSet := (hS a ha).symm ▸ mem_baseSet_trivializationAt F V x₀
-    rw [← hS a ha]
-    exact (hf a ha₀).comp_of_eq (hs a).contMDiffAt_localInverse
-      ((hs a).localInverse_left_inv (hs a).localInverse_mem_target)
-  refine hsum.congr_of_eventuallyEq (hev.mono fun y hy ↦ ?_)
-  dsimp only
-  rw [← hy, Quiver.Total.finsum_mem_preimage_left_singleton]
+  -- The summand is `C^n` at every arrow with source `x₀`, because the action is.
+  refine (hs.contMDiffAt_finsum_mem_preimage_singleton hsupp fun a ha ↦ ?_).congr_of_eventuallyEq
+    (.of_forall fun y ↦ (Quiver.Total.finsum_mem_preimage_left_singleton f y).symm)
+  have hl := (hs a).contMDiffAt
+  have hr := (ht a).contMDiffAt
+  have hv := ρ.contMDiffAt_act_apply (hU.comp_of_eq hl ha) hr
+  have hw := ρ.contMDiffAt_act_apply (hW.comp_of_eq hl ha) hr
+  have hcoeff := (g.contMDiff _).comp a hr
+  exact (hcs.contMDiffAt.comp a hr).mul (contMDiffAt_totalSpace_iff.mp
+    (hcoeff.clm_bundle_apply₂ (F₃ := ℝ) (E₃ := Bundle.Trivial C ℝ) hv hw)).2
 
 variable [FiniteDimensional ℝ F]
 
@@ -213,25 +185,10 @@ private theorem contMDiff_finsum_smul_precomp_comp (hc : Quiver.IsCutoff c) (hcs
     ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] V y →L[ℝ] ℝ) y
         (∑ᶠ p : Σ z, (y ⟶ z), c p.1 •
-          (ContinuousLinearMap.precomp ℝ (ρ.act p.2)).comp ((g.inner p.1).comp (ρ.act p.2)))) := by
-  intro x₀
-  set e := trivializationAt F V x₀
-  -- In the trivialization at `x₀`, a bilinear form `q` on `V y` reads as
-  -- `(v, w) ↦ q (e⁻¹ v) (e⁻¹ w)`.
-  have hcoord (y : C) (hy : y ∈ e.baseSet) (q : V y →L[ℝ] V y →L[ℝ] ℝ) :
-      (trivializationAt (F →L[ℝ] F →L[ℝ] ℝ) (fun y ↦ V y →L[ℝ] V y →L[ℝ] ℝ) x₀ ⟨y, q⟩).2 =
-        (ContinuousLinearMap.precomp ℝ (e.symmL ℝ y)).comp (q.comp (e.symmL ℝ y)) := by
-    ext v w
-    simp [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates, hy, e]
-  refine (contMDiffAt_section_iff x₀).2 (ContMDiffAt.congr_of_eventuallyEq ?_
-    (Filter.eventually_of_mem (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V x₀))
-      fun y hy ↦ hcoord y hy _))
-  -- Each of its values is `C^n`.
-  refine contMDiffAt_clm_apply.2 fun v ↦ contMDiffAt_clm_apply.2 fun w ↦ ?_
-  refine (contMDiffAt_finsum_inner_act_symmL ρ hc hcs hs ht g x₀ v w).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun y ↦ ?_)
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply]
-  exact finsum_smul_precomp_comp_apply_apply ρ hc hs.isLocalHomeomorph g y _ _
+          (ContinuousLinearMap.precomp ℝ (ρ.act p.2)).comp ((g.inner p.1).comp (ρ.act p.2)))) :=
+  fun _ ↦ Manifold.contMDiffAt_bilinearField_of_apply₂ fun _ _ hU hW ↦
+    (contMDiffAt_finsum_inner_act ρ hc hcs hs ht g hU hW).congr_of_eventuallyEq
+      (.of_forall fun y ↦ finsum_smul_precomp_comp_apply_apply ρ hc hs.isLocalHomeomorph g y _ _)
 
 variable [∀ x, ContinuousConstSMul ℝ (V x)]
 
@@ -244,10 +201,14 @@ def averageMetric (hc : Quiver.IsCutoff c) (hcs : CMDiff n c)
     (hs : IsLocalDiffeomorph J I n (Quiver.Total.left : Quiver.Total C → C))
     (ht : IsLocalDiffeomorph J I n (Quiver.Total.right : Quiver.Total C → C))
     (g : ContMDiffRiemannianMetric I n F V) : ContMDiffRiemannianMetric I n F V := by
-  -- At each object the average is a convex combination of metrics moved by the arrows.
+  -- At each object the average is a convex combination of metrics moved by the arrows, which are
+  -- metrics since arrows act by continuous linear equivalences.
+  have hcoe {x y : C} (a : x ⟶ y) : (ρ.actEquiv a : V x →L[ℝ] V y) = ρ.act a :=
+    ContinuousLinearMap.ext (ρ.actEquiv_apply a)
   have h (x : C) := (convex_setOfPred_symm_pos_isVonNBounded (V := V x)).finsum_mem
     (fun p : Σ y, (x ⟶ y) ↦ hc.nonneg p.1) (hc.finsum_sigma_eq_one x)
-    (fun p _ ↦ precomp_comp_act_mem ρ g p.2)
+    (fun p _ ↦ hcoe p.2 ▸ (ρ.actEquiv p.2).precomp_comp_mem_setOfPred_symm_pos_isVonNBounded
+      ⟨g.symm p.1, g.pos p.1, g.isVonNBounded p.1⟩)
   exact
     { inner x := ∑ᶠ p : Σ y, (x ⟶ y), c p.1 •
         (ContinuousLinearMap.precomp ℝ (ρ.act p.2)).comp ((g.inner p.1).comp (ρ.act p.2))
