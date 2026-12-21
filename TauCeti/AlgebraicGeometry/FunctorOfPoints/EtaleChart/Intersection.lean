@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
-import Mathlib.AlgebraicGeometry.Morphisms.Etale
+import TauCeti.Algebra.Category.CommAlgCat.Quotient
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfunctor
 
 /-!
@@ -24,9 +24,6 @@ separated `F`, the loci of two charts meet in the locus of a chart.
 
 ## Main results
 
-* `TauCeti.FunctorOfPoints.etale_of_isOpenImmersion_yoneda_map`: a map `f : A ⟶ B` of
-  `k`-algebras is étale if `h_B ⟶ h_A` is an open immersion of presheaves; through the comparison
-  with schemes, `Spec B ⟶ Spec A` is then an open immersion of schemes.
 * `TauCeti.FunctorOfPoints.EtaleChart.exists_locus_eq_inf`: for a separated presheaf `F` and
   charts `a` and `b` of dimensions `d` and `n`, a chart of dimension `n` on a quotient of
   `R_a ⊗[k] R_b` has locus `a.locus ⊓ b.locus`.
@@ -52,25 +49,6 @@ namespace TauCeti.FunctorOfPoints
 
 variable {k : Type u} [CommRing k]
 
-open _root_.AlgebraicGeometry in
-/-- A map `f : A ⟶ B` of `k`-algebras is étale if the induced map `h_B ⟶ h_A` of functors of
-points is an open immersion of presheaves: `Spec B ⟶ Spec A` is then an open immersion of schemes
-(`TauCeti.CommAlgCat.isOpenImmersion_iff_isOpenImmersion_pointsFunctor_map`), and open immersions
-are étale. -/
-theorem etale_of_isOpenImmersion_yoneda_map {A B : CommAlgCat.{u} k} (f : A ⟶ B)
-    (hf : IsOpenImmersion (yoneda.map f.op)) : f.hom.toRingHom.Etale := by
-  have h : (TauCeti.CommAlgCat.pointsFunctor k).map ((algSpec (CommRingCat.of k)).map f.op) =
-      (TauCeti.CommAlgCat.pointsFunctorAlgSpecIso k).hom.app (op B) ≫ yoneda.map f.op ≫
-        (TauCeti.CommAlgCat.pointsFunctorAlgSpecIso k).inv.app (op A) := by
-    rw [← Category.assoc, ← (TauCeti.CommAlgCat.pointsFunctorAlgSpecIso k).hom.naturality]
-    simp
-  have hSpec := (TauCeti.CommAlgCat.isOpenImmersion_iff_isOpenImmersion_pointsFunctor_map _).2
-    (h ▸ (IsOpenImmersion.of_isIso _).comp (hf.comp (.of_isIso _)))
-  rw [algSpec_map_left] at hSpec
-  have : Etale (Spec.map ((commAlgCatEquivUnder (CommRingCat.of k)).functor.map
-      f.op.unop).right) := inferInstance
-  exact (HasRingHomProperty.Spec_iff (P := @Etale)).1 this
-
 namespace EtaleChart
 
 variable {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d n : ℕ}
@@ -78,7 +56,7 @@ variable {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d n : ℕ}
 /-- The restriction of an étale chart `(R, x, y)` along a map `g : R ⟶ R'` of `k`-algebras for
 which the image of `y` in `F(R')` gives an open immersion `h_R' ⟶ F`: the chart on `R'` with
 coordinates `g(xᵢ)` and point the image of `y`. The coordinates are étale because `g` is
-(`TauCeti.FunctorOfPoints.etale_of_isOpenImmersion_yoneda_map`): `h_R' ⟶ h_R` is an open
+(`TauCeti.CommAlgCat.etale_of_isOpenImmersion_yoneda_map`): `h_R' ⟶ h_R` is an open
 immersion, as its composite with the open immersion `h_R ⟶ F` is one. -/
 @[expose] noncomputable def restrict (c : EtaleChart F d) {R' : CommAlgCat.{u} k} (g : c.R ⟶ R')
     (hg : IsOpenImmersion (yonedaEquiv.symm (F.map g.op.op c.pt))) : EtaleChart F d where
@@ -91,7 +69,7 @@ immersion, as its composite with the open immersion `h_R ⟶ F` is one. -/
     rw [h]
     rw [← yonedaEquiv_symm_naturality_left] at hg
     exact RingHom.Etale.stableUnderComposition _ _ c.etale_aeval
-      (etale_of_isOpenImmersion_yoneda_map g (hg.of_comp c.isOpenImmersion))
+      (CommAlgCat.etale_of_isOpenImmersion_yoneda_map g (hg.of_comp c.isOpenImmersion))
   pt := F.map g.op.op c.pt
   isOpenImmersion := hg
 
@@ -129,19 +107,19 @@ section inter
 
 variable (a : EtaleChart F d) (b : EtaleChart F n)
 
-/-- The inclusion `R_a ⟶ R_a ⊗[k] R_b`. -/
+/-- The inclusion `R_a ⟶ R_a ⊗[k] R_b`, the first injection of the coproduct. -/
 private abbrev inl : a.R ⟶ CommAlgCat.of k (a.R ⊗[k] b.R) :=
-  CommAlgCat.ofHom Algebra.TensorProduct.includeLeft
+  (CommAlgCat.binaryCofan a.R b.R).inl
 
-/-- The inclusion `R_b ⟶ R_a ⊗[k] R_b`. -/
+/-- The inclusion `R_b ⟶ R_a ⊗[k] R_b`, the second injection of the coproduct. -/
 private abbrev inr : b.R ⟶ CommAlgCat.of k (a.R ⊗[k] b.R) :=
-  CommAlgCat.ofHom Algebra.TensorProduct.includeRight
+  (CommAlgCat.binaryCofan a.R b.R).inr
 
 variable {a b} (J : Ideal (a.R ⊗[k] b.R))
 
 /-- The quotient map `R_a ⊗[k] R_b ⟶ (R_a ⊗[k] R_b) ⧸ J`. -/
 private abbrev quot : CommAlgCat.of k (a.R ⊗[k] b.R) ⟶ CommAlgCat.of k (a.R ⊗[k] b.R ⧸ J) :=
-  CommAlgCat.ofHom (Ideal.Quotient.mkₐ k J)
+  CommAlgCat.quotientMk (A := CommAlgCat.of k (a.R ⊗[k] b.R)) J
 
 /-- `J` is the ideal where the images of the points of `a` and `b` agree: a map out of
 `R_a ⊗[k] R_b` makes them agree exactly when it kills `J`. -/
@@ -156,7 +134,7 @@ variable {J}
 private lemma map_inl_quot_comp (hJ : IsEqIdeal J) {B : CommAlgCat.{u} k}
     (χ : CommAlgCat.of k (a.R ⊗[k] b.R ⧸ J) ⟶ B) :
     F.map (inl a b ≫ quot J ≫ χ).op.op a.pt = F.map (inr a b ≫ quot J ≫ χ).op.op b.pt := by
-  have h := (hJ (quot J)).2 fun t ht ↦ Ideal.Quotient.eq_zero_iff_mem.2 ht
+  have h := (hJ (quot J)).2 fun t ht ↦ by simpa using Ideal.Quotient.eq_zero_iff_mem.2 ht
   simp only [op_comp, Functor.map_comp_apply] at h ⊢
   rw [h]
 
@@ -172,12 +150,8 @@ private lemma quot_ext (hJ : IsEqIdeal J) {B : CommAlgCat.{u} k}
     (show F.map (inl a b ≫ quot J ≫ χ).op.op a.pt = F.map (inl a b ≫ quot J ≫ χ').op.op a.pt by
       rw [map_inl_quot_comp hJ, map_inl_quot_comp hJ]
       simpa using h)
-  have : quot J ≫ χ = quot J ≫ χ' := by
-    ext1
-    exact Algebra.TensorProduct.ext (congrArg CommAlgCat.Hom.hom ha)
-      (congrArg CommAlgCat.Hom.hom hb)
-  ext1
-  exact Ideal.Quotient.algHom_ext k (congrArg CommAlgCat.Hom.hom this)
+  rw [← cancel_epi (quot J)]
+  exact Limits.BinaryCofan.IsColimit.hom_ext (CommAlgCat.binaryCofanIsColimit a.R b.R) ha hb
 
 /-- The points of `F` coming from the common image of the points of `a` and `b` in
 `F((R_a ⊗[k] R_b) ⧸ J)` are those of `a.locus ⊓ b.locus`. -/
@@ -201,8 +175,9 @@ private lemma range_quot (hJ : IsEqIdeal J) :
     have h₂ : inr a b ≫ χ₀ = ψ := CommAlgCat.hom_ext (Algebra.TensorProduct.productMap_right _ _)
     have hker := (hJ χ₀).1 (by simp only [← Functor.map_comp_apply, ← op_comp, h₁, h₂, hφ, hψ])
     let χ : CommAlgCat.of k (a.R ⊗[k] b.R ⧸ J) ⟶ B :=
-      CommAlgCat.ofHom (Ideal.Quotient.liftₐ J χ₀.hom hker)
-    have hχ : quot J ≫ χ = χ₀ := CommAlgCat.hom_ext (AlgHom.ext fun _ ↦ rfl)
+      CommAlgCat.quotientLift (A := CommAlgCat.of k (a.R ⊗[k] b.R)) χ₀ hker
+    have hχ : quot J ≫ χ = χ₀ :=
+      CommAlgCat.quotientMk_comp_quotientLift (A := CommAlgCat.of k (a.R ⊗[k] b.R)) χ₀ hker
     refine ⟨χ.op, ?_⟩
     change F.map χ.op.op (F.map (inr a b ≫ quot J).op.op b.pt) = x
     rw [← Functor.map_comp_apply, ← op_comp, ← op_comp, Category.assoc, hχ, h₂, hψ]
@@ -227,7 +202,8 @@ theorem exists_locus_eq_inf
     ∃ c : EtaleChart F n, c.locus = a.locus ⊓ b.locus := by
   obtain ⟨J, hJ⟩ := Functor.isSeparated_iff.1 hF (A := CommAlgCat.of k (a.R ⊗[k] b.R))
     (F.map (inl a b).op.op a.pt) (F.map (inr a b).op.op b.pt)
-  have hJ' : IsEqIdeal (a := a) (b := b) J := fun _ f ↦ (hJ f).trans Iff.rfl
+  have hJ' : IsEqIdeal (a := a) (b := b) J := fun _ f ↦ by
+    simpa [le_iff_mem_imp_mem] using hJ f
   exact ⟨b.restrict _ (isOpenImmersion_quot hJ'), (locus_restrict _ _ _).trans (range_quot hJ')⟩
 
 end EtaleChart
