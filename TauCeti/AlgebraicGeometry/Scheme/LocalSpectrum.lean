@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
 # Local rings on the spectrum of a stalk

@@ -29,8 +29,7 @@ The germ and stalk-algebra declarations above are adapted from the
 [lookahead formalization](https://github.com/roed-math/TauCeti-w2-fresh/tree/678c1bad7a8c53d6cffb49946b9fefc73d4c0435).
 
 The stalk maps and the corresponding algebra maps commute around a commutative square of schemes
-(`stalkMap_comp_congr` and `algebraMap_stalkAlgebraOfApplyEq_comp_congr`). On affine spectra,
-`toStalk_stalkCongr_stalkMap_spec` gives the naturality of the map from the ring to its stalk.
+(`stalkMap_comp_congr` and `algebraMap_stalkAlgebraOfApplyEq_comp_congr`).
 -/
 
 public section
@@ -148,20 +147,3 @@ theorem algebraMap_stalkAlgebraOfApplyEq_comp_congr {A B C D : Scheme.{u}}
       congrArg CommRingCat.Hom.hom (stalkMap_comp_congr f₁ g₁ f₂ g₂ hcomm hb hc hd₁ hd₂)
 
 end AlgebraicGeometry.Scheme.Hom
-
-namespace AlgebraicGeometry
-
-universe u
-
-/-- The canonical map to the stalk at a specified image point is natural under `Spec.map`. -/
-theorem toStalk_stalkCongr_stalkMap_spec {R B : CommRingCat.{u}} (f : R ⟶ B)
-    (p : Spec B) {q : Spec R} (hq : q = Spec.map f p) :
-    StructureSheaf.toStalk R q ≫
-        ((Spec R).presheaf.stalkCongr (.of_eq hq)).hom ≫ (Spec.map f).stalkMap p =
-      f ≫ StructureSheaf.toStalk B p := by
-  subst q
-  rw [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_refl]
-  exact (congrArg (fun m ↦ StructureSheaf.toStalk R (Spec.map f p) ≫ m)
-    (Category.id_comp ((Spec.map f).stalkMap p))).trans (stalkMap_toStalk f p)
-
-end AlgebraicGeometry
