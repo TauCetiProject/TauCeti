@@ -44,6 +44,9 @@ read in the order of the variables (`TauCeti.coeff_stableQuasisymmetricProj`).
   the monomial coordinates are the coefficients of the specializations.
 * `TauCeti.QuasisymmetricFunction.coeff_specialization`,
   `TauCeti.QuasisymmetricFunction.monomialBasis_repr_eq_coeff_specialization`: the same in `QSym_R`.
+* `TauCeti.QuasisymmetricFunction.of_stableMonomialQuasisymmetric_congr`,
+  `TauCeti.QuasisymmetricFunction.of_stableMonomialQuasisymmetric_of_blocks_eq_nil`: in `QSym_R`,
+  `M_α` depends only on the blocks of `α`, and is `1` when `α` has none.
 * `TauCeti.finrank_stableQuasisymmetricSubmodule`: the dimension in degree `n` is `2 ^ (n - 1)`.
 
 ## References
@@ -200,6 +203,21 @@ theorem monomialBasis_apply (α : Σ n : ℕ, Composition n) :
 theorem of_stableMonomialQuasisymmetric_zero (α : Composition 0) :
     (DirectSum.of _ 0 (stableMonomialQuasisymmetric R α) : QuasisymmetricFunction R) = 1 :=
   ext_specialization fun d => by simp
+
+/-- `M_α`, as an element of `QSym_R`, depends only on the blocks of `α`. -/
+theorem of_stableMonomialQuasisymmetric_congr {m : ℕ} {α : Composition m}
+    {β : Composition n} (h : α.blocks = β.blocks) :
+    (DirectSum.of _ m (stableMonomialQuasisymmetric R α) : QuasisymmetricFunction R) =
+      DirectSum.of _ n (stableMonomialQuasisymmetric R β) := by
+  have h' : (⟨m, α⟩ : Σ n, Composition n) = ⟨n, β⟩ := Composition.sigma_eq_iff_blocks_eq.mpr h
+  rw [← monomialBasis_apply ⟨m, α⟩, h', monomialBasis_apply]
+
+/-- `M_α` is `1` when `α` has no blocks, in whichever form its degree `0` is given. -/
+theorem of_stableMonomialQuasisymmetric_of_blocks_eq_nil {α : Composition n}
+    (h : α.blocks = []) :
+    (DirectSum.of _ n (stableMonomialQuasisymmetric R α) : QuasisymmetricFunction R) = 1 :=
+  (of_stableMonomialQuasisymmetric_congr (β := Composition.ones 0) (by simp [h])).trans
+    (of_stableMonomialQuasisymmetric_zero _)
 
 /-- **The monomial coordinates of a quasisymmetric function are the monomial coordinates of its
 homogeneous components.** -/
