@@ -55,8 +55,9 @@ theorem Hom.hom_mem_homSubmodule {M N : Bimod A B} (f : M ⟶ N) :
 
 /-- Native bimodule morphisms are exactly the doubly equivariant scalar submodule. -/
 def homSubmoduleEquiv (M N : Bimod A B) : (M ⟶ N) ≃ homSubmodule R M N where
-  toFun f := ⟨f.hom, f.left_act_hom, f.right_act_hom⟩
-  invFun f := ⟨f.val, f.property.1, f.property.2⟩
+  toFun f := ⟨f.hom, Hom.hom_mem_homSubmodule R f⟩
+  invFun f := ⟨f.val, ((mem_homSubmodule R _).mp f.property).1,
+    ((mem_homSubmodule R _).mp f.property).2⟩
   left_inv _f := hom_ext _ _ rfl
   right_inv _f := Subtype.ext rfl
 
@@ -106,6 +107,12 @@ instance preadditive : Preadditive (Bimod A B) where
 /-- The existing bimodule forgetful functor preserves addition. -/
 instance forget_additive : (forget (A := A) (B := B)).Additive where
   map_add := by intros; rfl
+
+/-- Finite sums of native bimodule morphisms are finite sums of their carrier maps. -/
+@[simp] theorem sum_hom {ι : Type*} {M N : Bimod A B}
+    (f : ι → (M ⟶ N)) (s : Finset ι) :
+    (s.sum f).hom = s.sum fun i => (f i).hom :=
+  (forget (A := A) (B := B)).map_sum f s
 
 variable (R : Type*) [Semiring R] [Linear R C]
   [(tensorLeft A.X).Linear R] [(tensorRight B.X).Linear R]

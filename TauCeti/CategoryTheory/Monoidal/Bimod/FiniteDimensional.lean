@@ -42,6 +42,11 @@ instance homFiniteDimensional (M N : Bimod A B)
   by
     let f : (M ⟶ N) →ₗ[k] (M.X ⟶ N.X) :=
       (forget (A := A) (B := B)).mapLinearMap k
-    exact FiniteDimensional.of_injective f (fun x y h ↦ hom_ext x y h)
+    exact FiniteDimensional.of_injective f (fun x y h ↦ hom_ext x y (by
+      -- The native forgetful map is the carrier projection; its linear-map coercion is explicit.
+      change (forget (A := A) (B := B)).map x = (forget (A := A) (B := B)).map y
+      have hx := congrFun (Functor.coe_mapLinearMap k (forget (A := A) (B := B))) x
+      have hy := congrFun (Functor.coe_mapLinearMap k (forget (A := A) (B := B))) y
+      exact hx.symm.trans (h.trans hy)))
 
 end Bimod
