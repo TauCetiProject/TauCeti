@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Length
-public import Mathlib.LinearAlgebra.BilinearMap
 import TauCeti.LinearAlgebra.Exact
 
 /-!

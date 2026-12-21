@@ -22,6 +22,12 @@ Hom length by the weight recovers a Jordan–Hölder multiplicity, even when the
 coefficient ring is not a field. In the field case the weights are dimensions
 of endomorphism division algebras, as in P. Webb, *A Course in Finite Group
 Representation Theory*, §7.4.
+
+Finiteness matters in both recovery formulas. Over a field `k`, take `A = k(t)`
+and use the identity of the simple regular module as both cover and envelope.
+Its multiplicity in itself is one, but both Hom spaces and its endomorphism ring
+have infinite length over `k`. Applying `ENat.toNat` gives zero in numerator and
+denominator, so natural-number division returns zero.
 -/
 
 public section
@@ -29,6 +35,8 @@ public section
 namespace TauCeti
 
 universe v
+
+section
 
 variable (R : Type*) [CommRing R] {A : Type*} [Ring A] [Algebra R A]
   {S P : Type*} [AddCommGroup S] [Module R S] [Module A S] [IsScalarTower R A S]
@@ -47,23 +55,24 @@ theorem IsProjectiveCover.jordanHolderMultiplicity_mul_length_end_eq
   rw [← hf.length_linearMap_eq_jordanHolderMultiplicity_mul_length_end I,
     he.length_linearMap_eq_jordanHolderMultiplicity_mul_length_end P]
 
-/-- A simple module over an Artin algebra has positive finite endomorphism weight. -/
-theorem length_end_toNat_pos_of_simple [IsArtinianRing R] [Module.Finite R A] :
-    0 < (Module.length R (Module.End A S)).toNat := by
-  have := IsSimpleModule.nontrivial A S
-  exact length_end_toNat_pos R A S
-
 /-- Recover the multiplicity from the Hom length out of a projective cover
 when the endomorphism weight is finite. -/
 theorem IsProjectiveCover.jordanHolderMultiplicity_eq_length_linearMap_div
     (hf : IsProjectiveCover f) (M : Type*) [AddCommGroup M] [Module R M] [Module A M]
     [IsScalarTower R A M] [IsNoetherian A M] [IsArtinian A M]
     (hw : 0 < (Module.length R (Module.End A S)).toNat := by
-      apply TauCeti.length_end_toNat_pos_of_simple) :
+      apply TauCeti.length_end_toNat_pos_of_isSimpleModule) :
     jordanHolderMultiplicity A M S =
       (Module.length R (P →ₗ[A] M)).toNat / (Module.length R (Module.End A S)).toNat := by
   rw [hf.length_linearMap_eq_jordanHolderMultiplicity_mul_length_end M, ENat.toNat_mul,
     ENat.toNat_natCast, Nat.mul_div_cancel _ hw]
+
+end
+
+variable (R : Type*) [Ring R] {A : Type*} [Ring A]
+  {S : Type*} [AddCommGroup S] [Module R S] [Module A S] [IsSimpleModule A S]
+  {I : Type v} [AddCommGroup I] [Module R I] [Module A I]
+  [SMulCommClass A R S] [SMulCommClass A R I] [LinearMap.CompatibleSMul S I R A]
 
 /-- Recover the multiplicity from the Hom length into an injective envelope
 when the endomorphism weight is finite. The algebra action on the source suffices. -/
@@ -71,7 +80,7 @@ theorem IsInjectiveEnvelope.jordanHolderMultiplicity_eq_length_linearMap_div
     [Small.{v} A] {e : S →ₗ[A] I} (he : IsInjectiveEnvelope e)
     (M : Type*) [AddCommGroup M] [Module A M] [IsNoetherian A M] [IsArtinian A M]
     (hw : 0 < (Module.length R (Module.End A S)).toNat := by
-      apply TauCeti.length_end_toNat_pos_of_simple) :
+      apply TauCeti.length_end_toNat_pos_of_isSimpleModule) :
     jordanHolderMultiplicity A M S =
       (Module.length R (M →ₗ[A] I)).toNat / (Module.length R (Module.End A S)).toNat := by
   rw [he.length_linearMap_eq_jordanHolderMultiplicity_mul_length_end M, ENat.toNat_mul,

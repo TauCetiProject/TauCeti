@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.Injective.Envelope.Basic
 public import TauCeti.RingTheory.CompositionSeries.Additivity
-public import Mathlib.RingTheory.Length
 import TauCeti.Algebra.Module.LinearMap.HomLength
 import TauCeti.RingTheory.Length.Free
 import TauCeti.RingTheory.SimpleModule.Essential

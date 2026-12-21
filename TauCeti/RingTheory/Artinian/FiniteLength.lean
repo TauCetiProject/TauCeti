@@ -44,14 +44,22 @@ theorem isFiniteLength_of_finite_trans (R : Type u) [Ring R] [IsArtinianRing R] 
   have : Module.Finite R M := Module.Finite.trans B M
   isFiniteLength_of_finite R M
 
-/-- The endomorphism length of a nonzero finite module over an Artin algebra is a positive integer.
-In particular, taking the natural part here cannot hide an infinite length. -/
-theorem length_end_toNat_pos (R A S : Type*) [CommRing R] [IsArtinianRing R]
-    [Ring A] [Algebra R A] [Module.Finite R A] [AddCommGroup S] [Module R S] [Module A S]
-    [IsScalarTower R A S] [Module.Finite A S] [Nontrivial S] :
-    0 < (Module.length R (Module.End A S)).toNat := by
-  exact ENat.toNat_pos Module.length_pos.ne' (Module.length_ne_top_iff.mpr
-    (isFiniteLength_linearMap S S (isFiniteLength_of_finite_trans R A S)))
+/-- A nonzero finitely generated `A`-module of finite length over the commuting
+coefficient ring `R` has positive finite endomorphism weight over `R`. -/
+theorem length_end_toNat_pos (R A S : Type*) [Ring R] [Semiring A]
+    [AddCommGroup S] [Module R S] [Module A S] [SMulCommClass A R S]
+    [Module.Finite A S] [Nontrivial S] (hS : IsFiniteLength R S) :
+    0 < (Module.length R (Module.End A S)).toNat :=
+  ENat.toNat_pos Module.length_pos.ne' (Module.length_ne_top_iff.mpr
+    (isFiniteLength_linearMap S S hS))
+
+/-- A simple module over an Artin algebra has positive finite endomorphism weight. -/
+theorem length_end_toNat_pos_of_isSimpleModule (R : Type*) [CommRing R] [IsArtinianRing R]
+    {A : Type*} [Ring A] [Algebra R A] [Module.Finite R A]
+    {S : Type*} [AddCommGroup S] [Module R S] [Module A S] [IsScalarTower R A S]
+    [IsSimpleModule A S] : 0 < (Module.length R (Module.End A S)).toNat := by
+  have := IsSimpleModule.nontrivial A S
+  exact length_end_toNat_pos R A S (isFiniteLength_of_finite_trans R A S)
 
 /-- Over an Artin `R`-algebra `A`, the dual `Hom_A(P, A)` of a finitely generated `A`-module has
 finite length over `R`. -/

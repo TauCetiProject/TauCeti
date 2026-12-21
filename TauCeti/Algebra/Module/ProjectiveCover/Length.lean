@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveCover.Basic
 public import TauCeti.RingTheory.CompositionSeries.Additivity
-public import Mathlib.RingTheory.Length
-import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.LinearMap.HomLength
 import TauCeti.Algebra.Module.Projective.LinearMap
 import TauCeti.RingTheory.Semisimple.Schur

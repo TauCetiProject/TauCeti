@@ -51,9 +51,9 @@ theorem IsEssential.exists_comp_eq_of_isSemisimpleModule
     ∃ g : T →ₗ[A] S, e ∘ₗ g = f := by
   have hr : LinearMap.range f ≤ LinearMap.range e := by
     refine le_trans (le_socle_iff_isSemisimpleModule.mpr
-      (.of_surjective f.rangeRestrict f.surjective_rangeRestrict)) ?_
+      (IsSemisimpleModule.range f)) ?_
     exact socle_le fun _ hm ↦ h.atom_le (isSimpleModule_iff_isAtom.mp hm)
-  have hf : ∀ x, f x ∈ LinearMap.range e := fun x ↦ hr ⟨x, rfl⟩
+  have hf : ∀ x, f x ∈ LinearMap.range e := fun x ↦ hr (LinearMap.mem_range_self f x)
   exact ⟨f.codLift e he hf, f.comp_codLift e he hf⟩
 
 variable (R : Type*) [Semiring R] [Module R S] [Module R I]
@@ -79,6 +79,13 @@ theorem IsEssential.comp_homEquivOfIsSemisimpleModule_symm
     (h : IsEssential (LinearMap.range e)) (he : Function.Injective e) (g : T →ₗ[A] I) :
     e ∘ₗ (h.homEquivOfIsSemisimpleModule R he).symm g = g :=
   (h.homEquivOfIsSemisimpleModule R he).apply_symm_apply g
+
+@[simp]
+theorem IsEssential.homEquivOfIsSemisimpleModule_symm_comp
+    (h : IsEssential (LinearMap.range e)) (he : Function.Injective e) (g : T →ₗ[A] S) :
+    (h.homEquivOfIsSemisimpleModule R he).symm (e ∘ₗ g) = g := by
+  simpa only [IsEssential.homEquivOfIsSemisimpleModule_apply] using
+    (h.homEquivOfIsSemisimpleModule R he).symm_apply_apply g
 
 end Semisimple
 
