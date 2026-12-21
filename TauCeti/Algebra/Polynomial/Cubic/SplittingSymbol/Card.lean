@@ -191,13 +191,14 @@ private theorem eq_of_mk_homogenize_eq {g' : Polynomial K}
     Polynomial.aeval_homogenize_X_one g' hg'.2.2.le] at h'
   exact Polynomial.eq_of_monic_of_associated hg.1 hg'.1 h'
 
-/-- A linear form is not associated to the form of a monic irreducible polynomial of degree
-`d ≥ 2`. -/
-private theorem mk_linearForm_ne_mk_homogenize (hd : 2 ≤ d)
-    (hg : g ∈ Polynomial.monicIrreduciblesOfDegree K d) (x : Option K) :
+/-- A linear form is not associated to the degree `d` homogenization of a polynomial for
+`d ≥ 2`: a nonzero homogenization has total degree `d`. -/
+private theorem mk_linearForm_ne_mk_homogenize (hd : 2 ≤ d) (x : Option K) :
     Associates.mk (linearForm x) ≠ Associates.mk (g.homogenize d) := fun h ↦ by
-  have := (Associates.mk_eq_mk_iff_associated.mp h).totalDegree_eq
-  rw [totalDegree_linearForm, totalDegree_homogenize hg] at this
+  have ha := Associates.mk_eq_mk_iff_associated.mp h
+  have := ha.totalDegree_eq
+  rw [totalDegree_linearForm, (Polynomial.isHomogeneous_homogenize g).totalDegree
+    (ha.ne_zero_iff.mp (linearForm_ne_zero x))] at this
   omega
 
 end HigherDegree
@@ -341,7 +342,7 @@ private theorem le_ncard_one_two [Finite K] :
         rcases Multiset.mem_cons.mp hmem with h | h
         · exact mk_linearForm_injective h
         · exact absurd (Multiset.mem_singleton.mp h)
-            (mk_linearForm_ne_mk_homogenize le_rfl hb.2.2 _)
+            (mk_linearForm_ne_mk_homogenize le_rfl _)
       rw [hx, Multiset.cons_inj_right, Multiset.singleton_inj] at hm
       have hg := eq_of_mk_homogenize_eq ha.2.2 hb.2.2 hm
       dsimp only at hab
@@ -356,7 +357,7 @@ private theorem le_ncard_one_two [Finite K] :
     (fun a ha ↦ by
       have hrel : IsRelPrime (linearForm a.2.1) (a.2.2.homogenize 2) :=
         (irreducible_linearForm _).isRelPrime_iff_not_dvd.mpr fun hdvd ↦
-          mk_linearForm_ne_mk_homogenize le_rfl ha.2.2 a.2.1 <|
+          mk_linearForm_ne_mk_homogenize le_rfl a.2.1 <|
             Associates.mk_eq_mk_iff_associated.mpr <|
               (irreducible_linearForm _).associated_of_dvd (irreducible_homogenize ha.2.2) hdvd
       simp only [Multiset.insert_eq_cons, Multiset.prod_cons, Multiset.prod_singleton]
