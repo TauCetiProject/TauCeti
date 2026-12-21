@@ -130,7 +130,7 @@ use.
 * `ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_inner`: a form reading as an inner
   product through a continuous linear equivalence satisfies these conditions; this supplies the
   local metrics that are glued.
-* `ContinuousLinearEquiv.precomp_comp_mem_setOfPred_symm_pos_isVonNBounded`: pulling a form back
+* `ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_apply`: pulling a form back
   along a continuous linear equivalence keeps these conditions.
 * `LinearMap.continuous_apply_self`: the diagonal `v ↦ B v v` of a bilinear map on a
   finite-dimensional Hausdorff topological vector space over a complete field is continuous.
@@ -483,31 +483,26 @@ theorem _root_.ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_inn
     simpa using (sq_lt_one_iff₀ (norm_nonneg _)).mp hv
 
 omit [ContinuousConstSMul ℝ V] in
-/-- Pulling a continuous bilinear form back along a continuous linear equivalence `L`,
-`(v, w) ↦ q (L v) (L w)`, keeps the fibrewise conditions on a Riemannian metric: symmetry,
-positive definiteness and a von Neumann bounded unit set. -/
-theorem _root_.ContinuousLinearEquiv.precomp_comp_mem_setOfPred_symm_pos_isVonNBounded
+/-- A continuous bilinear form that reads as a form `q` pulled back along a continuous linear
+equivalence `L`, `g v w = q (L v) (L w)`, inherits from `q` the fibrewise conditions on a
+Riemannian metric: symmetry, positive definiteness and a von Neumann bounded unit set. -/
+theorem _root_.ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_apply
     {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W] (L : V ≃L[ℝ] W)
     {q : W →L[ℝ] W →L[ℝ] ℝ}
     (hq : q ∈ {q : W →L[ℝ] W →L[ℝ] ℝ | (∀ v w, q v w = q w v) ∧ (∀ v, v ≠ 0 → 0 < q v v) ∧
-      IsVonNBounded ℝ {v | q v v < 1}}) :
-    (ContinuousLinearMap.precomp ℝ (L : V →L[ℝ] W)).comp (q.comp (L : V →L[ℝ] W)) ∈
-      {g : V →L[ℝ] V →L[ℝ] ℝ | (∀ v w, g v w = g w v) ∧ (∀ v, v ≠ 0 → 0 < g v v) ∧
-        IsVonNBounded ℝ {v | g v v < 1}} := by
+      IsVonNBounded ℝ {v | q v v < 1}})
+    {g : V →L[ℝ] V →L[ℝ] ℝ} (hg : ∀ v w, g v w = q (L v) (L w)) :
+    g ∈ {g : V →L[ℝ] V →L[ℝ] ℝ | (∀ v w, g v w = g w v) ∧ (∀ v, v ≠ 0 → 0 < g v v) ∧
+      IsVonNBounded ℝ {v | g v v < 1}} := by
   obtain ⟨hqs, hqp, hqb⟩ := hq
-  have happ (v w : V) :
-      (ContinuousLinearMap.precomp ℝ (L : V →L[ℝ] W)).comp (q.comp (L : V →L[ℝ] W)) v w =
-        q (L v) (L w) := by
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply,
-      ContinuousLinearEquiv.coe_coe]
-  refine ⟨fun v w ↦ by rw [happ, happ, hqs], fun v hv ↦ ?_, ?_⟩
-  · rw [happ]
+  refine ⟨fun v w ↦ by rw [hg, hg, hqs], fun v hv ↦ ?_, ?_⟩
+  · rw [hg]
     exact hqp _ (by simpa using hv)
   -- The unit set is the image of the unit set of `q` under `L⁻¹`.
   refine (hqb.image (L.symm : W →L[ℝ] V)).subset ?_
   intro v hv
   refine ⟨L v, ?_, by simp⟩
-  rw [mem_ofPred_eq, happ] at hv
+  rw [mem_ofPred_eq, hg] at hv
   exact hv
 
 end Convex

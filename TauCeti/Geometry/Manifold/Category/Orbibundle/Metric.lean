@@ -45,7 +45,7 @@ the sum running over all arrows out of `x`, isotropy arrows included
 
 * **It is a metric.** At each object it is a finite convex combination of the forms
   `(v, w) ↦ g_y (a • v, a • w)`, which are metrics on `V x` because `a` acts by a linear
-  isomorphism (`ContinuousLinearEquiv.precomp_comp_mem_setOfPred_symm_pos_isVonNBounded`). The
+  isomorphism (`ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_apply`). The
   conditions on a metric (symmetry, positivity and a bounded unit set) cut out a convex set of
   bilinear forms (`TauCeti.convex_setOfPred_symm_pos_isVonNBounded`).
 * **It is invariant.** For an arrow `b : x ⟶ x'`, precomposition with `b` is a bijection from the
@@ -134,11 +134,11 @@ private theorem finsum_smul_precomp_comp_apply_apply (hc : Quiver.IsCutoff c)
       ∑ᶠ p : Σ y, (x ⟶ y), c p.1 * g.inner p.1 (ρ.act p.2 v) (ρ.act p.2 w) := by
   have hfin := hc.finite_support_sigma hs x
   -- Only the finitely many arrows whose target lies in the support of `c` contribute.
-  rw [finsum_eq_sum_of_support_subset _ (s := hfin.toFinset)
-      fun p hp ↦ hfin.mem_toFinset.2 fun h ↦ hp (by ext; simp [show c p.1 = 0 from h]),
-    finsum_eq_sum_of_support_subset _ (s := hfin.toFinset)
-      fun p hp ↦ hfin.mem_toFinset.2 fun h ↦ hp (by rw [show c p.1 = 0 from h, zero_mul])]
-  simp
+  rw [finsum_eq_sum_of_support_subset _ (s := hfin.toFinset) ?_,
+    finsum_eq_sum_of_support_subset _ (s := hfin.toFinset) ?_]
+  · simp
+  · exact fun p hp ↦ hfin.mem_toFinset.2 (support_mul_subset_left _ _ hp)
+  · exact fun p hp ↦ hfin.mem_toFinset.2 (support_smul_subset_left _ _ hp)
 
 /-! ### Regularity of the cutoff average -/
 
@@ -203,12 +203,13 @@ def averageMetric (hc : Quiver.IsCutoff c) (hcs : CMDiff n c)
     (g : ContMDiffRiemannianMetric I n F V) : ContMDiffRiemannianMetric I n F V := by
   -- At each object the average is a convex combination of metrics moved by the arrows, which are
   -- metrics since arrows act by continuous linear equivalences.
-  have hcoe {x y : C} (a : x ⟶ y) : (ρ.actEquiv a : V x →L[ℝ] V y) = ρ.act a :=
-    ContinuousLinearMap.ext (ρ.actEquiv_apply a)
   have h (x : C) := (convex_setOfPred_symm_pos_isVonNBounded (V := V x)).finsum_mem
     (fun p : Σ y, (x ⟶ y) ↦ hc.nonneg p.1) (hc.finsum_sigma_eq_one x)
-    (fun p _ ↦ hcoe p.2 ▸ (ρ.actEquiv p.2).precomp_comp_mem_setOfPred_symm_pos_isVonNBounded
-      ⟨g.symm p.1, g.pos p.1, g.isVonNBounded p.1⟩)
+    (fun p _ ↦ (ρ.actEquiv p.2).mem_setOfPred_symm_pos_isVonNBounded_of_apply
+      ⟨g.symm p.1, g.pos p.1, g.isVonNBounded p.1⟩
+      (g := (ContinuousLinearMap.precomp ℝ (ρ.act p.2)).comp ((g.inner p.1).comp (ρ.act p.2)))
+      fun v w ↦ by simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply,
+        actEquiv_apply])
   exact
     { inner x := ∑ᶠ p : Σ y, (x ⟶ y), c p.1 •
         (ContinuousLinearMap.precomp ℝ (ρ.act p.2)).comp ((g.inner p.1).comp (ρ.act p.2))

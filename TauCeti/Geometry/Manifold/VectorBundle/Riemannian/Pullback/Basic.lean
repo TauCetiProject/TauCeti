@@ -55,16 +55,10 @@ def pullbackBundleEquiv (g : ContMDiffRiemannianMetric IB n G W)
   let : ∀ x, IsNormableSpace ℝ (W x) := fun x ↦
     (VectorBundle.continuousLinearEquivAt ℝ G W x).isNormableSpace
   -- The fibrewise conditions are those of `g`, pulled back along the equivalences `A x`.
-  have h (x : B) := (A x).precomp_comp_mem_setOfPred_symm_pos_isVonNBounded
+  have h (x : B) := (A x).mem_setOfPred_symm_pos_isVonNBounded_of_apply
     ⟨g.symm x, g.pos x, g.isVonNBounded x⟩
-  have heq (x : B) :
-      (ContinuousLinearMap.precomp ℝ (A x : V x →L[ℝ] W x)).comp
-          ((g.inner x).comp (A x : V x →L[ℝ] W x)) =
-        (g.inner x).bilinearComp (A x).toContinuousLinearMap (A x).toContinuousLinearMap := by
-    ext v w
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply,
-      ContinuousLinearMap.bilinearComp_apply, ContinuousLinearEquiv.coe_coe]
-  simp only [heq] at h
+    (g := (g.inner x).bilinearComp (A x).toContinuousLinearMap (A x).toContinuousLinearMap)
+    (ContinuousLinearMap.bilinearComp_apply _ _ _)
   exact
     { inner := fun x ↦ (g.inner x).bilinearComp (A x).toContinuousLinearMap
         (A x).toContinuousLinearMap
