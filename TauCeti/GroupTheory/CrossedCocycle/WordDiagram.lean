@@ -144,7 +144,8 @@ variable {K : Type*} [Group K] {β : Γ →* MulAut K}
   (hg : ∀ u (f : T.obj u ⟶ A) (x : u.left.obj), e' u (f ≫ g) x = φ (e u f x))
 
 include hg in
-/-- Changing the coefficients of a cocycle postcomposes its classifying morphism. -/
+/-- If the stagewise equivalences are compatible with `g` and `φ`, then the morphism classifying
+`d.map φ hφ` is the morphism classifying `d` composed with `g`. -/
 theorem homEquivOfIsColimit_naturality_symm (d : CrossedCocycle α) :
     (homEquivOfIsColimit hF b e' he' hs).symm (d.map φ hφ) =
       (homEquivOfIsColimit hF b e he hs).symm d ≫ g := by
@@ -154,7 +155,8 @@ theorem homEquivOfIsColimit_naturality_symm (d : CrossedCocycle α) :
     Equiv.apply_symm_apply, comap_apply, comap_apply, map_apply]
 
 include hg in
-/-- The comparison from colimit morphisms to cocycles is natural in the coefficient object. -/
+/-- If the stagewise equivalences send `f ≫ g` to the image under the equivariant map `φ` of the
+cocycle of `f`, then the cocycle of `f ≫ g` on the colimit is `(cocycle of f).map φ`. -/
 theorem homEquivOfIsColimit_naturality (f : s.pt ⟶ A) :
     homEquivOfIsColimit hF b e' he' hs (f ≫ g) =
       (homEquivOfIsColimit hF b e he hs f).map φ hφ := by
