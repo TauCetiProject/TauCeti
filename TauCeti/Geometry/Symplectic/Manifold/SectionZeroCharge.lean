@@ -47,7 +47,7 @@ charge is a **framed charge**: if every zero of `α ∘ σ` lies in the open dis
 is the degree of the loop `ζ ↦ ⟪e, α/|α|⟫ + i ⟪i e, α/|α|⟫` at `σ(r ζ)` of coordinates in the frame
 `(e, i e)` of any continuous unit section `e` along `σ`
 (`ContinuousMap.sectionZeroCharge_eq_degree_toBasedLoop`). In the complex-linear frame `t ↦ t e`
-(`TauCeti.frameCoordEquiv`) the coordinate of `α` is its frame coordinate, so this is the winding
+(`TauCeti.unitFrameEquiv`) the coordinate of `α` is its frame coordinate, so this is the winding
 number of that coordinate.
 
 When `σ⁻¹(Z)` is compact, the zero charges obey, for every continuous `α`, the laws of a positive
@@ -359,14 +359,14 @@ theorem sectionZeroCharge_eq_degree_toBasedLoop (hJ : ∀ x (v : V x), J x v = C
   let c : C(𝔻, ℂ) := ⟨fun z ↦ frameCoord (J (σ z)) (e z) (α (σ z)),
     he.frameCoord_bundle_of_eq_smul (fun z ↦ hJ (σ z)) (hα.comp σ.continuous)⟩
   have hφ : Continuous fun q : 𝔻 × ℂ ↦
-      TotalSpace.mk' ℂ (E := V) (σ q.1) (frameCoordEquiv (hJ _) (hJs _) (hV _) (he₁ q.1) q.2) := by
-    simp only [frameCoordEquiv_apply]
+      TotalSpace.mk' ℂ (E := V) (σ q.1) (unitFrameEquiv (hJ _) (hJs _) (hV _) (he₁ q.1) q.2) := by
+    simp only [unitFrameEquiv_apply]
     exact Continuous.smul_totalSpace (𝕜 := ℂ) continuous_snd (he.comp continuous_fst)
   have hc (z : 𝔻) :
-      TotalSpace.mk' ℂ (E := V) (σ z) (frameCoordEquiv (hJ _) (hJs _) (hV _) (he₁ z) (c z)) =
+      TotalSpace.mk' ℂ (E := V) (σ z) (unitFrameEquiv (hJ _) (hJs _) (hV _) (he₁ z) (c z)) =
         (⟨_, hα⟩ : C(Y, TotalSpace ℂ V)) (σ z) := by
-    have := (frameCoordEquiv (hJ _) (hJs _) (hV _) (he₁ z)).apply_symm_apply (α (σ z))
-    rw [frameCoordEquiv_symm_apply] at this
+    have := (unitFrameEquiv (hJ _) (hJs _) (hV _) (he₁ z)).apply_symm_apply (α (σ z))
+    rw [unitFrameEquiv_symm_apply] at this
     exact congrArg (TotalSpace.mk' ℂ (σ z)) this
   rw [sectionZeroCharge_eq_zeroCharge _ hφ hc]
   refine zeroCharge_eq_degree_toBasedLoop (z₀ := 0) hr (closedBall_subset_ball hr₁)

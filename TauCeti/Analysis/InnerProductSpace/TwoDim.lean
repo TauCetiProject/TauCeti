@@ -86,7 +86,7 @@ the Kähler form of the orientation whose quarter turn is `j`
 multiplication by `i`, the coordinate of `c a` is `c ‖a‖²` (`TauCeti.frameCoord_smul_self`), and
 every vector is its coordinate in the frame of a unit vector `a` times `a`
 (`TauCeti.frameCoord_smul_eq_of_norm_eq_one`): the frame coordinates are the complex coordinates in
-the complex-linear frame `t ↦ t a` (`TauCeti.frameCoordEquiv`).
+the complex-linear frame `t ↦ t a` (`TauCeti.unitFrameEquiv`).
 -/
 
 public section
@@ -486,8 +486,8 @@ theorem frameCoord_smul_eq_of_norm_eq_one (hjI : ∀ v, j v = Complex.I • v)
 /-- **The unitary frame of a complex line.** On a real inner product plane whose complex structure
 `j` is multiplication by `i`, the complex-linear frame `t ↦ t a` of a unit vector `a`, as a
 continuous `ℂ`-linear equivalence `ℂ ≃L[ℂ] W`. Its inverse takes the coordinates `frameCoord j a`
-in the frame `(a, j a)` (`TauCeti.frameCoordEquiv_symm_apply`). -/
-def frameCoordEquiv (hjI : ∀ v, j v = Complex.I • v)
+in the frame `(a, j a)` (`TauCeti.unitFrameEquiv_symm_apply`). -/
+def unitFrameEquiv (hjI : ∀ v, j v = Complex.I • v)
     (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (hW : Module.finrank ℝ W = 2) {a : W}
     (ha : ‖a‖ = 1) : ℂ ≃L[ℂ] W where
   toFun t := t • a
@@ -505,15 +505,15 @@ def frameCoordEquiv (hjI : ∀ v, j v = Complex.I • v)
         continuous_const)
 
 @[simp]
-theorem frameCoordEquiv_apply (hjI : ∀ v, j v = Complex.I • v)
+theorem unitFrameEquiv_apply (hjI : ∀ v, j v = Complex.I • v)
     (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (hW : Module.finrank ℝ W = 2) {a : W}
-    (ha : ‖a‖ = 1) (t : ℂ) : frameCoordEquiv hjI hj hW ha t = t • a :=
+    (ha : ‖a‖ = 1) (t : ℂ) : unitFrameEquiv hjI hj hW ha t = t • a :=
   (rfl)
 
 @[simp]
-theorem frameCoordEquiv_symm_apply (hjI : ∀ v, j v = Complex.I • v)
+theorem unitFrameEquiv_symm_apply (hjI : ∀ v, j v = Complex.I • v)
     (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (hW : Module.finrank ℝ W = 2) {a : W}
-    (ha : ‖a‖ = 1) (v : W) : (frameCoordEquiv hjI hj hW ha).symm v = frameCoord j a v :=
+    (ha : ‖a‖ = 1) (v : W) : (unitFrameEquiv hjI hj hW ha).symm v = frameCoord j a v :=
   (rfl)
 
 end ComplexModule
