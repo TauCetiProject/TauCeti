@@ -189,7 +189,7 @@ private theorem eLpNorm_one_le_of_atomicDecomp_of_weakType
 omit [PseudoMetricSpace X] [OpensMeasurableSpace X] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedSpace ℝ F] [CompleteSpace F] in
 /-- A weak-type `(1, 1)` bound forces `T f =ᵐ[μ] 0` whenever `f =ᵐ[μ] 0`. -/
-private theorem ae_eq_zero_of_weakType
+theorem ae_eq_zero_of_weakType
     {T : (X → E) → (X → F)} {C₁ : ℝ≥0∞}
     (hweak : ∀ f, Integrable f μ → ∀ t : ℝ≥0∞,
       t * μ {x | t < ‖T f x‖ₑ} ≤ C₁ * ∫⁻ x, ‖f x‖ₑ ∂μ)

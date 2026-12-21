@@ -70,6 +70,7 @@ section Atom
 
 variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {μ : Measure X} {q : ℝ≥0∞} {a b : X → E}
 
 /-- A **`(1, q)`-atom** with respect to a measure `μ` on a pseudometric space `X`.
@@ -119,10 +120,11 @@ theorem IsHardyAtom.congr_ae (ha : IsHardyAtom a q μ) (hab : a =ᵐ[μ] b) :
 
 /-- Composing a `(1, q)`-atom with a continuous contractive map that preserves zero and zero
 integrals yields a `(1, q)`-atom. -/
-private theorem IsHardyAtom.comp_of_eNorm_le (φ : E → E) (hcont : Continuous φ) (h0 : φ 0 = 0)
+private theorem IsHardyAtom.comp_of_eNorm_le (φ : E → F) (hcont : Continuous φ)
     (hnormφ : ∀ v, ‖φ v‖ₑ ≤ ‖v‖ₑ)
     (hintφ : ∫ y, a y ∂μ = 0 → ∫ y, φ (a y) ∂μ = 0)
     (ha : IsHardyAtom a q μ) : IsHardyAtom (fun x ↦ φ (a x)) q μ := by
+  have h0 : φ 0 = 0 := by simpa using hnormφ 0
   rcases ha with @⟨x, r, hr, hμ, hmeas, hsupp, hnorm, hmean⟩ | @⟨c₀, hμ, hae, hnorm⟩
   · refine IsHardyAtom.of_ball hr hμ (hcont.comp_aestronglyMeasurable hmeas) ?_ ?_ (hintφ hmean)
     · filter_upwards [hsupp] with y hy hmem using by simp [hy hmem, h0]
@@ -135,7 +137,7 @@ private theorem IsHardyAtom.comp_of_eNorm_le (φ : E → E) (hcont : Continuous 
 theorem IsHardyAtom.smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
     [SMulCommClass ℝ 𝕜 E] {c : 𝕜} (hc : ‖c‖ ≤ 1) (ha : IsHardyAtom a q μ) :
     IsHardyAtom (c • a) q μ :=
-  ha.comp_of_eNorm_le (c • ·) (continuous_const_smul c) (smul_zero c)
+  ha.comp_of_eNorm_le (c • ·) (continuous_const_smul c)
     (fun v ↦ by
       rw [eNorm_smul]
       calc ‖c‖ₑ * ‖v‖ₑ ≤ 1 * ‖v‖ₑ := by
@@ -199,10 +201,10 @@ theorem IsHardyAtom.integrable [OpensMeasurableSpace X] (hq : 1 ≤ q)
 
 /-- Composing a `(1, q)`-atom (`1 ≤ q`) with a contractive continuous `ℝ`-linear map yields a
 `(1, q)`-atom. -/
-theorem IsHardyAtom.comp_clm [OpensMeasurableSpace X] (hq : 1 ≤ q) (φ : E →L[ℝ] E)
+theorem IsHardyAtom.comp_clm [OpensMeasurableSpace X] (hq : 1 ≤ q) (φ : E →L[ℝ] F)
     (hφ : ∀ v, ‖φ v‖ₑ ≤ ‖v‖ₑ) (ha : IsHardyAtom a q μ) :
     IsHardyAtom (fun x ↦ φ (a x)) q μ :=
-  ha.comp_of_eNorm_le φ φ.continuous (map_zero φ) hφ fun hmean ↦ by
+  ha.comp_of_eNorm_le φ φ.continuous hφ fun hmean ↦ by
     rw [φ.integral_comp_comm (ha.integrable hq), hmean, map_zero]
 
 /-- Every `(1, q)`-atom belongs to `L^q(μ)`. -/
@@ -392,7 +394,6 @@ def smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass
         exact (d.isHardyAtom n (right_ne_zero_of_mul hn)).comp_of_eNorm_le
           (fun v ↦ (‖c‖⁻¹ : ℝ) • (c • v))
           ((continuous_const_smul (‖c‖⁻¹ : ℝ)).comp (continuous_const_smul c))
-          (by simp)
           (fun v ↦ by rw [eNorm_smul, eNorm_smul, ← mul_assoc, h1, one_mul])
           (fun hg ↦ by simp [integral_smul, hg])
       atom_eq_zero n hn := by
@@ -882,6 +883,29 @@ theorem MemAtomicHardy.mono_exponent [OpensMeasurableSpace X] {q₁ q₂ : ℝ�
 theorem MemAtomicHardy.of_isHardyAtom {a : X → E} (ha : IsHardyAtom a q μ) :
     MemAtomicHardy a q μ :=
   ⟨ha.aestronglyMeasurable, (eAtomicNorm_le_one_of_isHardyAtom ha).trans_lt ENNReal.one_lt_top⟩
+
+/-- A function with an atomic decomposition `d` belongs to `H¹_q(X)`. -/
+theorem MemAtomicHardy.of_atomicDecomp (d : AtomicDecomp f q μ) : MemAtomicHardy f q μ := by
+  refine ⟨aestronglyMeasurable_of_tendsto_ae atTop
+    (f := fun N x ↦ ∑ n ∈ Finset.range N, (d.coeff n : ℝ) • d.atom n x)
+    (fun N ↦ Finset.aestronglyMeasurable_fun_sum _ fun n _ ↦ ?_)
+    (d.ae_hasSum.mono fun x hx ↦ hx.tendsto_sum_nat), (eAtomicNorm_le d).trans_lt ?_⟩
+  · by_cases hn : d.coeff n = 0
+    · simp only [d.atom_eq_zero n hn, Pi.zero_apply, smul_zero]
+      exact aestronglyMeasurable_const
+    · exact (d.isHardyAtom n hn).aestronglyMeasurable.const_smul _
+  · rw [← ENNReal.coe_tsum d.summable_coeff]
+    exact ENNReal.coe_lt_top
+
+/-- Every `f ∈ L^q(μ)` supported a.e. on a finite-measure ball with `∫ f ∂μ = 0` belongs to
+`H¹_q(X)`. -/
+theorem MemAtomicHardy.of_support_ball {x : X} {r : ℝ} (hμ : μ (ball x r) < ∞)
+    (hf : MemLp f q μ) (hsupp : ∀ᵐ y ∂μ, y ∉ ball x r → f y = 0)
+    (hmean : ∫ y, f y ∂μ = 0) : MemAtomicHardy f q μ := by
+  by_cases hμ0 : μ (ball x r) = 0
+  · exact MemAtomicHardy.zero.congr_ae (ae_eq_zero_of_measure_ball_eq_zero hμ0 hsupp).symm
+  exact ⟨hf.aestronglyMeasurable, (eAtomicNorm_le_of_support_ball hμ hf hsupp hmean).trans_lt
+    (ENNReal.mul_lt_top (ENNReal.rpow_ne_top_of_ne_zero hμ0 hμ.ne).lt_top hf.eLpNorm_lt_top)⟩
 
 theorem MemAtomicHardy.const (hμ : μ univ < ∞) (c : E) :
     MemAtomicHardy (fun _ ↦ c) q μ :=
