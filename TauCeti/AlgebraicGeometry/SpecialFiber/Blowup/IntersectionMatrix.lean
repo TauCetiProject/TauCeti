@@ -44,7 +44,7 @@ The weight `w` is the residue degree `[κ(p) : k]` of the centre
 in `TauCeti.AlgebraicGeometry.SpecialFiber.Blowup.Weight`). The row of `E` in the relation
 `A′ m′ = 0` between the matrix and the multiplicities then gives the multiplicity of the exceptional
 curve, `m_E = Σⱼ μⱼ mⱼ`, where `mⱼ` is the multiplicity of `Cⱼ`
-(`AlgebraicGeometry.Scheme.Hom.specialFiberMultiplicity_pointBlowup_none`).
+(`specialFiberMultiplicity_comp_pointBlowupCodimensionOnePointEquiv_symm_none_eq_sum`).
 
 The statements assume that the blowup is integral, Noetherian and regular, as the intersection
 matrix of the blowup requires. These follow from the corresponding properties of `X`
@@ -60,8 +60,9 @@ matrix of the blowup requires. These follow from the corresponding properties of
   `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_pointBlowup_some_none` and
   `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_pointBlowup_some_some`: the four
   kinds of entries of the intersection matrix of `Bl_p X`.
-* `AlgebraicGeometry.Scheme.Hom.specialFiberMultiplicity_pointBlowup_none`: the multiplicity of
-  the exceptional curve is `Σⱼ ord_p(Cⱼ) mⱼ`.
+* `specialFiberMultiplicity_comp_pointBlowupCodimensionOnePointEquiv_symm_none_eq_sum`: the
+  multiplicity of the exceptional curve is `Σⱼ ord_p(Cⱼ) mⱼ`, in the namespace
+  `AlgebraicGeometry.Scheme.Hom`.
 
 ## References
 
@@ -391,7 +392,7 @@ has multiplicity `m_E = Σⱼ μⱼ mⱼ` in the special fibre of `Bl_p X`, wher
 multiplicities of the components `Cⱼ` of the special fibre of `X` and `μⱼ = ord_p(Cⱼ)`. This is
 the row of `E` in the relation `A′ m′ = 0`: `(E · E) m_E + Σⱼ (E · C′ⱼ) mⱼ = 0` with
 `(E · E) = -w`, `(E · C′ⱼ) = μⱼ w` and `w > 0`. -/
-theorem specialFiberMultiplicity_pointBlowup_none
+theorem specialFiberMultiplicity_comp_pointBlowupCodimensionOnePointEquiv_symm_none_eq_sum
     [Flat ((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase)] {ϖ : R}
     (hϖ : maximalIdeal R = Ideal.span {ϖ}) :
     ((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase).specialFiberMultiplicity ϖ

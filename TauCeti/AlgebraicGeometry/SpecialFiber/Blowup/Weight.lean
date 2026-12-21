@@ -79,44 +79,34 @@ private theorem finrank_cohomology_zero_trivial_exceptional_eq_residueDegree
     (localResidueFieldEquiv (.of R)).trans
       ((Spec (.of R)).residueFieldCongr hpc.symm).commRingCatIsoToRingEquiv
   let := ((toBase.residueFieldMap p).hom.comp i.toRingHom).toAlgebra
-  let q := projectiveLine κ ↘ Spec (.of κ)
-  let : (projectiveLine κ).Over (Spec (.of k)) :=
-    ⟨q ≫ Spec.map (CommRingCat.ofHom (algebraMap k κ))⟩
-  have htower : q ≫ Spec.map (CommRingCat.ofHom (algebraMap k κ)) =
-      (projectiveLine κ ↘ Spec (.of k)) := (rfl)
-  have hL : Spec.map (CommRingCat.ofHom (localResidueFieldEquiv (.of R)).toRingHom) ≫
-      Spec.map (CommRingCat.ofHom (algebraMap R (ResidueField R))) =
+  have hk : CommRingCat.ofHom (algebraMap k κ) =
+      (localResidueFieldEquiv (.of R)).toCommRingCatIso.hom ≫
+        ((Spec (.of R)).residueFieldCongr hpc.symm).hom ≫ toBase.residueFieldMap p := by
+    ext a
+    simp [RingHom.algebraMap_toAlgebra, i]
+  have hL : Spec.map (localResidueFieldEquiv (.of R)).toCommRingCatIso.hom ≫
+      Spec.map (CommRingCat.ofHom (algebraMap R k)) =
         (Spec (.of R)).fromSpecResidueField (closedPoint R) := by
     refine Eq.trans ?_ (Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField (.of R) _)
     rw [← Spec.map_comp, ← Spec.map_comp]
     congr 1
     ext r
     exact localResidueFieldEquiv_algebraMap (.of R) r
-  have hi : Spec.map (CommRingCat.ofHom i.toRingHom) ≫
-      Spec.map (CommRingCat.ofHom (algebraMap R (ResidueField R))) =
-        (Spec (.of R)).fromSpecResidueField (toBase p) := by
-    have : CommRingCat.ofHom i.toRingHom =
-        CommRingCat.ofHom (localResidueFieldEquiv (.of R)).toRingHom ≫
-          ((Spec (.of R)).residueFieldCongr hpc.symm).hom := rfl
-    rw [this, Spec.map_comp, Category.assoc, hL]
-    exact Scheme.residueFieldCongr_fromSpecResidueField _
-  have heOver : e.hom.IsOver (Spec (.of k)) := by
-    constructor
-    have := IsClosedImmersion.spec_of_surjective
-      (CommRingCat.ofHom (algebraMap R (ResidueField R))) Ideal.Quotient.mk_surjective
-    rw [← cancel_mono (Spec.map (CommRingCat.ofHom (algebraMap R (ResidueField R)))),
-      Category.assoc, subschemeOverResidueField_comp, ← htower]
-    have hw := he.w
-    simp only [Category.assoc] at hw ⊢
-    rw [reassoc_of% hw, ← Hom.SpecMap_residueFieldMap_fromSpecResidueField, ← hi]
-    have : CommRingCat.ofHom (algebraMap k κ) =
-        CommRingCat.ofHom i.toRingHom ≫ toBase.residueFieldMap p := rfl
-    rw [this, Spec.map_comp, Category.assoc]
-  rw [← Scheme.Hom.finrank_cohomology_trivial_of_isIso e.hom k 0,
-    Scheme.Modules.finrank_cohomology_eq_finrank_mul htower,
-    projectiveLine.finrank_cohomology_zero_trivial, mul_one]
-  let := (toBase.residueFieldMap p).hom.toAlgebra
-  exact Algebra.finrank_eq_of_equiv_equiv i (RingEquiv.refl κ) rfl
+  rw [projectiveLine.finrank_cohomology_zero_trivial_of_iso e ?_]
+  · dsimp only [residueDegree]
+    let := (toBase.residueFieldMap p).hom.toAlgebra
+    refine Algebra.finrank_eq_of_equiv_equiv i (RingEquiv.refl κ) ?_
+    rw [RingEquiv.toRingHom_refl', RingHom.id_comp, RingHom.algebraMap_toAlgebra,
+      RingHom.algebraMap_toAlgebra]
+  -- Both `k`-structures on `E` agree after the closed immersion `Spec k ⟶ Spec R`.
+  have := isClosedImmersion_Spec_map_residue R
+  rw [← cancel_mono (Spec.map (CommRingCat.ofHom (algebraMap R k))), Category.assoc,
+    subschemeOverResidueField_comp, hk]
+  have hw := he.w
+  simp only [Category.assoc, Spec.map_comp] at hw ⊢
+  rw [reassoc_of% hw, ← Hom.SpecMap_residueFieldMap_fromSpecResidueField, hL]
+  congr 2
+  exact (Scheme.residueFieldCongr_fromSpecResidueField _).symm
 
 /-- **The weight of the exceptional curve is the residue degree of the centre.** Let `p` be a
 closed point of the special fibre of a locally Noetherian scheme `X` over a local ring `R`, with
