@@ -191,7 +191,7 @@ principal ideles by `IsHeckeOfType.map_unitEmbedding_mul_prod_eq_one` and contin
 noncomputable def toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
     {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n) : HeckeCharacter K :=
   ContinuousMonoidHom.liftOfIsQuotientMap
-    (⟨QuotientGroup.mk' _, QuotientGroup.continuous_mk⟩ :
+    (QuotientTopGroup.mk _ :
       IdeleGroup (𝓞 K) K →ₜ* IdeleClassGroup (𝓞 K) K)
     (QuotientGroup.isQuotientMap_mk (IdeleGroup.principalSubgroup (𝓞 K) K))
     (toHeckeCharacterIdele hψ) fun x hx ↦ by
@@ -213,7 +213,7 @@ theorem toHeckeCharacter_apply_mk {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂ�
         (ψ (IdeleGroup.toFiniteIdele (𝓞 K) K x) : ℂ) := by
   have h : hψ.toHeckeCharacter (QuotientGroup.mk x) = toHeckeCharacterIdele hψ x :=
     ContinuousMonoidHom.liftOfIsQuotientMap_comp_apply
-      (⟨QuotientGroup.mk' _, QuotientGroup.continuous_mk⟩ :
+      (QuotientTopGroup.mk _ :
         IdeleGroup (𝓞 K) K →ₜ* IdeleClassGroup (𝓞 K) K)
       (QuotientGroup.isQuotientMap_mk (IdeleGroup.principalSubgroup (𝓞 K) K))
       (toHeckeCharacterIdele hψ) _ x

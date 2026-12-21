@@ -34,6 +34,7 @@ over a division ring of characteristic zero.
 * `TauCeti.inv_natCast_mul_smul_nsmul`: `((n * m : ℕ) : ℚ)⁻¹ • (n • x) = (m : ℚ)⁻¹ • x` for `n ≠ 0`.
 * `TauCeti.bijective_zsmul_of_ne_zero`: multiplication by a nonzero integer is bijective on a module
   over a division ring of characteristic zero.
+* `LinearMap.rat_to_int_eq_zero`: every `ℤ`-linear map `ℚ → ℤ` is zero.
 -/
 
 public section
@@ -66,3 +67,12 @@ theorem bijective_zsmul_of_ne_zero (K : Type*) {M : Type*} [DivisionRing K] [Cha
     (Int.cast_ne_zero.mpr hn : (n : K) ≠ 0).isUnit.smul_bijective (β := M)
 
 end TauCeti
+
+/-- Every `ℤ`-linear map `ℚ → ℤ` is zero: its value at `q` is divisible by every nonzero integer
+`n`, as `n` times its value at `q / n`. -/
+theorem LinearMap.rat_to_int_eq_zero (f : ℚ →ₗ[ℤ] ℤ) : f = 0 := by
+  ext q
+  have h (n : ℤ) (hn : n ≠ 0) : n ∣ f q := ⟨f (q / n), by
+    rw [← smul_eq_mul, ← f.map_smul, zsmul_eq_mul, mul_div_cancel₀ _ (by exact_mod_cast hn)]⟩
+  exact Int.eq_zero_of_abs_lt_dvd (h (|f q| + 1) ((abs_nonneg _).trans_lt (Int.lt_succ _)).ne')
+    (Int.lt_succ _)

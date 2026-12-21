@@ -25,6 +25,10 @@ point rules out entire components of poles.
 
 * `IsSuperharmonicOn.tendsto_ballMean` recovers the function pointwise from its ball means,
   including at poles.
+* `IsSuperharmonicOn.exists_forall_coe_le` and
+  `IsSuperharmonicOn.lowerSemicontinuous_toENNReal_sub`: a superharmonic function is bounded below
+  by a real constant on each compact subset of its domain, and its excess `(s - a)⁺` over a real
+  level is lower semicontinuous on each subset of its domain.
 * `IsSuperharmonicOn.le_of_ae_le` and `IsSuperharmonicOn.eqOn_of_ae_eq`: on an open set, a
   superharmonic function is determined by its almost-everywhere class. It dominates at every
   point each lower semicontinuous function that it dominates almost everywhere, so two
@@ -148,6 +152,23 @@ theorem IsSuperharmonicOn.eventually_ballMean_le (hs : IsSuperharmonicOn s Ω μ
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (eventually_closedBall_subset hx)]
     with r hr hsub
   exact hs.ballMean_le hr hsub
+
+/-- On a compact subset of its domain, a superharmonic function has a real lower bound. -/
+theorem IsSuperharmonicOn.exists_forall_coe_le (hs : IsSuperharmonicOn s Ω μ) {K : Set E}
+    (hK : IsCompact K) (hKΩ : K ⊆ Ω) : ∃ a : ℝ, ∀ z ∈ K, (a : EReal) ≤ s z :=
+  (hs.lowerSemicontinuousOn.mono hKΩ).exists_forall_coe_le hK fun z hz ↦ hs.ne_bot z (hKΩ hz)
+
+/-- On a subset of its domain, the excess `(s - a)⁺` of a superharmonic function over a real
+level is lower semicontinuous. -/
+theorem IsSuperharmonicOn.lowerSemicontinuous_toENNReal_sub (hs : IsSuperharmonicOn s Ω μ)
+    {K : Set E} (hKΩ : K ⊆ Ω) (a : ℝ) : LowerSemicontinuous fun z : K ↦ (s z - a).toENNReal := by
+  have hsub : LowerSemicontinuous fun z : K ↦ s z - a := by
+    simp only [sub_eq_add_neg, ← EReal.coe_neg]
+    exact (lowerSemicontinuous_restrict_iff.2 (hs.lowerSemicontinuousOn.mono hKΩ)).add'
+      lowerSemicontinuous_const
+      fun _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
+  exact EReal.continuous_toENNReal.comp_lowerSemicontinuous hsub
+    fun _ _ h ↦ EReal.toENNReal_le_toENNReal h
 
 variable [ProperSpace E] [IsFiniteMeasureOnCompacts μ]
 

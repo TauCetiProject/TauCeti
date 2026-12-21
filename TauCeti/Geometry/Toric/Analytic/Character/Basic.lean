@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import TauCeti.Algebra.Group.FreeAbelianCharacter
+public import TauCeti.LinearAlgebra.Dual.Basis
 import Mathlib.Algebra.Category.Grp.Injective
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.FieldTheory.IsAlgClosed.Units
@@ -205,7 +205,7 @@ integral character corresponds to the family of its values on the basis vectors.
 noncomputable def _root_.Module.Basis.integralCharacterRepr {ι : Type*} [Finite ι]
     (B : Module.Basis ι ℤ N) : IntegralCharacter N ≃+ (ι →₀ ℤ) := by
   classical
-  exact ((addMonoidHomLequivInt ℤ).trans B.dualBasis.repr).toAddEquiv
+  exact B.dualBasisInt.repr.toAddEquiv
 
 /-- The coordinate of an integral character at a basis index is its value on that basis vector. -/
 @[simp]

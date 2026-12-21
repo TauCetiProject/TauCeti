@@ -126,8 +126,7 @@ theorem exists_ofNormOne_eq_iff {ξ : HeckeCharacter E} :
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨ν, hν, rfl⟩ x hx
     rw [ofNormOne_apply_mk, hdiv.mpr hx, map_one]
-  let q : IdeleGroup (𝓞 E) E →ₜ* IdeleClassGroup (𝓞 E) E :=
-    ⟨QuotientGroup.mk' _, QuotientGroup.continuous_mk⟩
+  let q : IdeleGroup (𝓞 E) E →ₜ* IdeleClassGroup (𝓞 E) E := QuotientTopGroup.mk _
   let ν := ContinuousMonoidHom.liftOfIsQuotientMap ideleDivConj isQuotientMap_ideleDivConj
     (ξ.comp q) fun x hx ↦ h x (hdiv.mp hx)
   have hν (x : IdeleGroup (𝓞 E) E) : ν (ideleDivConj x) = ξ (QuotientGroup.mk x) :=

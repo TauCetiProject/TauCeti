@@ -214,6 +214,11 @@ theorem mem_iff_isRoot {a : R} {s : Sym R n} :
     a ∈ (s : Multiset R) ↔ (toMonic s : R[X]).IsRoot a := by
   rw [← roots_toMonic s, mem_roots (monic_toMonic s).ne_zero]
 
+/-- Over an integral domain the monic polynomial of a tuple does not vanish at a scalar outside the
+tuple. -/
+theorem eval_toMonic_ne_zero {a : R} {s : Sym R n} (ha : a ∉ s) : (toMonic s : R[X]).eval a ≠ 0 :=
+  fun h => ha (mem_coe.1 (mem_iff_isRoot.2 h))
+
 /-- A monic polynomial of degree `n` with `n` pairwise distinct roots is the monic polynomial of
 the unordered tuple of those roots: a full set of simple roots pins the polynomial down. -/
 theorem toMonic_ofFn_eq_of_forall_isRoot {p : R[X]} (hp : p.Monic) (hdeg : p.natDegree = n)
