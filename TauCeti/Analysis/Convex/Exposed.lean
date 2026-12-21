@@ -44,10 +44,24 @@ The exposed-direction, equal-dimension, constant-height and supporting-facet lem
 from the same file at Mei commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 The common-facet lemma is adapted from `Mei/Geometry/Convex/Polyhedron/Face/Ridge.lean`
 at that commit.
+The first segment parameter lemma is adapted from
+`Mei/Geometry/Convex/PolyhedralCochain/Stokes/Endpoint.lean` at that commit.
 Original author: Codex. Original copyright: Mei contributors.
 -/
 
 public section
+
+/-- A function preserving and reflecting comparisons with a linear functional cuts out
+its exposed set at any attained upper bound. -/
+theorem ContinuousLinearMap.toExposed_eq_levelSet {𝕜 E α : Type*} [TopologicalSpace 𝕜]
+    [Ring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [TopologicalSpace E] [Module 𝕜 E]
+    [PartialOrder α] (l : E →L[𝕜] 𝕜) {A : Set E} {g : E → α} {c : α} {w : E}
+    (hw : w ∈ A) (he : g w = c) (hb : ∀ x ∈ A, g x ≤ c)
+    (hcmp : ∀ x ∈ A, ∀ y ∈ A, l x ≤ l y ↔ g x ≤ g y) :
+    l.toExposed A = {x ∈ A | g x = c} := by
+  refine Set.Subset.antisymm (fun x hx => ⟨hx.1, (hb x hx.1).antisymm ?_⟩) ?_
+  · exact he ▸ (hcmp w hw x hx.1).mp (hx.2 w hw)
+  · exact fun x hx => ⟨hx.1, fun y hy => (hcmp y hy x hx.1).mpr ((hb y hy).trans_eq hx.2.symm)⟩
 
 namespace ContinuousAffineMap
 
@@ -72,12 +86,7 @@ theorem isExposed_setOf_eq_of_le (g : V →ᴬ[𝕜] 𝕜) {c : 𝕜} (hg : ∀ 
     rw [congrFun hl, congrFun hlin, add_assoc, neg_add_cancel, add_zero]
   have hcmp (a b : V) : l a ≤ l b ↔ g a ≤ g b := by
     rw [hval a, hval b, add_le_add_iff_right]
-  refine ⟨l, Set.ext fun x => ?_⟩
-  constructor
-  · rintro ⟨hx, hxc⟩
-    exact ⟨hx, fun y hy => (hcmp y x).mpr ((hg y hy).trans_eq hxc.symm)⟩
-  · rintro ⟨hx, hmax⟩
-    exact ⟨hx, le_antisymm (hg x hx) (by simpa only [hpc] using (hcmp p x).mp (hmax p hp))⟩
+  exact ⟨l, (l.toExposed_eq_levelSet hp hpc hg (fun x _ y _ => hcmp x y)).symm⟩
 
 end ContinuousAffineMap
 
@@ -114,8 +123,7 @@ theorem eq_setOf_apply_eq_of_zero_notMem (hAB : IsExposed 𝕜 A B) (hB : B.None
   obtain ⟨l, rfl⟩ := hAB hB
   obtain ⟨w, hwA, hw⟩ := hB
   refine ⟨l, l w, lt_of_le_of_ne (by simpa using hw 0 h0A) fun h ↦ h0B ⟨h0A, ?_⟩, hw,
-    Set.Subset.antisymm (fun x hx ↦ ⟨hx.1, le_antisymm (hw x hx.1) (hx.2 w hwA)⟩)
-      fun x hx ↦ ⟨hx.1, fun y hy ↦ (hw y hy).trans_eq hx.2.symm⟩⟩
+    l.toExposed_eq_levelSet hwA rfl hw (fun _ _ _ _ => Iff.rfl)⟩
   simpa [← h] using hw
 
 end PositiveLevel
@@ -219,17 +227,20 @@ theorem eq_of_subset_of_finrank_add_one {G : Set V} (hF : IsExposed 𝕜 P F)
 
 end AffineDimension
 
-section Facet
+section IntrinsicInterior
 
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [ContinuousAdd V]
-  [ContinuousSMul ℝ V] {P F : Set V} [FiniteDimensional ℝ (vectorSpan ℝ P)]
+variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
+  [OrderTopology 𝕜] [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [ContinuousAdd V]
+  [ContinuousSMul 𝕜 V] {P F : Set V}
 
 /-- If a supporting affine functional vanishes at a relative interior point of an exposed
 facet and is nonconstant along the ambient set, its zero level cuts out that facet. -/
-theorem eq_setOf_eq_zero_of_finrank_add_one (hF : IsExposed ℝ P F) {g : V →ᵃ[ℝ] ℝ}
-    (hd : Module.finrank ℝ (vectorSpan ℝ F) + 1 = Module.finrank ℝ (vectorSpan ℝ P))
-    {p : V} (hp : p ∈ intrinsicInterior ℝ F) (hp₀ : g p = 0) (hg : ∀ x ∈ P, g x ≤ 0)
-    (hne : ¬ vectorSpan ℝ P ≤ g.linear.ker) : F = {x ∈ P | g x = 0} := by
+theorem eq_setOf_eq_zero_of_finrank_add_one (hF : IsExposed 𝕜 P F) {g : V →ᵃ[𝕜] 𝕜}
+    (hd : Module.finrank 𝕜 (vectorSpan 𝕜 F) + 1 = Module.finrank 𝕜 (vectorSpan 𝕜 P))
+    {p : V} (hp : p ∈ intrinsicInterior 𝕜 F) (hp₀ : g p = 0) (hg : ∀ x ∈ P, g x ≤ 0)
+    (hne : ¬ vectorSpan 𝕜 P ≤ g.linear.ker) : F = {x ∈ P | g x = 0} := by
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 P) :=
+    FiniteDimensional.of_finrank_pos (by omega)
   let G := {x ∈ P | g x = 0}
   have hsub : F ⊆ G := by
     intro x hx
@@ -237,38 +248,31 @@ theorem eq_setOf_eq_zero_of_finrank_add_one (hF : IsExposed ℝ P F) {g : V →�
       (fun y hy => by simpa using hg y (hF.subset hy)) hp (by simp [hp₀]) hx
     exact ⟨hF.subset hx, by simpa using hz⟩
   have hGP : G ⊆ P := fun _ hx => hx.1
-  have hFG : IsExposed ℝ G F := by
+  have hFG : IsExposed 𝕜 G F := by
     simpa only [Set.inter_eq_left.mpr hsub] using hF.inter_of_subset hGP
-  have hker : vectorSpan ℝ G ≤ g.linear.ker := by
+  have hker : vectorSpan 𝕜 G ≤ g.linear.ker := by
     intro v hv
     apply LinearMap.mem_ker.mpr
-    simpa using (AffineMap.linear_eqOn_vectorSpan (g := AffineMap.const ℝ V 0)
+    simpa using (AffineMap.linear_eqOn_vectorSpan (g := AffineMap.const 𝕜 V 0)
       (s := G) (fun _ hx => hx.2)) hv
-  have hspan := vectorSpan_mono ℝ hGP
-  have hlt : vectorSpan ℝ G < vectorSpan ℝ P :=
+  have hspan := vectorSpan_mono 𝕜 hGP
+  have hlt : vectorSpan 𝕜 G < vectorSpan 𝕜 P :=
     lt_of_le_of_ne hspan fun he => hne (he ▸ hker)
-  have : FiniteDimensional ℝ (vectorSpan ℝ G) :=
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 G) :=
     Submodule.finiteDimensional_of_le hspan
   have hle := Submodule.finrank_lt_finrank_of_lt hlt
-  have hge := Submodule.finrank_mono (vectorSpan_mono ℝ hsub)
+  have hge := Submodule.finrank_mono (vectorSpan_mono 𝕜 hsub)
   exact hFG.eq_of_finrank_vectorSpan_eq ⟨p, intrinsicInterior_subset hp⟩ (by omega)
-
-end Facet
-
-section IntrinsicInterior
-
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [ContinuousAdd V]
-  [ContinuousSMul ℝ V] {P F : Set V}
 
 /-- An exposed subset meeting the intrinsic interior of its ambient set is the whole set.
 Neither convexity nor finite dimensionality is required. -/
-theorem eq_of_mem_intrinsicInterior (hF : IsExposed ℝ P F) {x : V} (hxF : x ∈ F)
-    (hx : x ∈ intrinsicInterior ℝ P) : F = P := by
+theorem eq_of_mem_intrinsicInterior (hF : IsExposed 𝕜 P F) {x : V} (hxF : x ∈ F)
+    (hx : x ∈ intrinsicInterior 𝕜 P) : F = P := by
   exact hF.isExtreme.eq_of_mem_intrinsicInterior hxF hx
 
 /-- Every proper exposed subset lies in the relative frontier of its ambient set. -/
-theorem subset_intrinsicFrontier (hF : IsExposed ℝ P F) (hne : F ≠ P) :
-    F ⊆ intrinsicFrontier ℝ P := by
+theorem subset_intrinsicFrontier (hF : IsExposed 𝕜 P F) (hne : F ≠ P) :
+    F ⊆ intrinsicFrontier 𝕜 P := by
   exact hF.isExtreme.subset_intrinsicFrontier hne
 
 end IntrinsicInterior
@@ -365,6 +369,20 @@ theorem notMem_direction_affineSpan_of_eq_toExposed (l : V →L[𝕜] 𝕜) {F :
   fun h => hv (LinearMap.mem_ker.mp (l.direction_affineSpan_le_ker_of_eq_toExposed hl h))
 
 end Direction
+
+/-- Along a line on which the exposing functional decreases, contact with the exposed
+set occurs at the least parameter where the line meets the parent set. -/
+theorem isLeast_of_lineMap_mem_toExposed {𝕜 V : Type*} [Ring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [AddCommGroup V] [Module 𝕜 V]
+    [TopologicalSpace V] (l : V →L[𝕜] 𝕜) {P : Set V} {x y : V} {t : 𝕜}
+    (hp : AffineMap.lineMap x y t ∈ l.toExposed P)
+    (hslope : l (y - x) < 0) :
+    IsLeast (AffineMap.lineMap x y ⁻¹' P) t := by
+  refine ⟨hp.1, fun s hs => ?_⟩
+  have hle := hp.2 _ hs
+  simp only [AffineMap.lineMap_apply_module', map_add, map_smul, smul_eq_mul] at hle
+  exact le_of_not_gt fun hst => (mul_lt_mul_of_neg_right hst hslope).not_ge
+    (le_of_add_le_add_right hle)
 
 section Segment
 

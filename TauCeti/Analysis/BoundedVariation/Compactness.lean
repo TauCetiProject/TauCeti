@@ -50,8 +50,8 @@ compact set, bounded in `L¹` and in variation on the whole space, to which the 
 estimate and the Fréchet–Kolmogorov criterion apply.
 
 A diagonal argument over a compact exhaustion of `Ω`
-(`TauCeti.exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure`) turns this into sequential
-compactness: a sequence locally bounded in `L¹` and in variation on `Ω` has a subsequence
+(`TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_isCompact_closure`) turns this into
+sequential compactness: a sequence locally bounded in `L¹` and in variation on `Ω` has a subsequence
 converging in `L¹_loc(Ω)`. For indicators, the limit is again an indicator up to a null set, so
 a sequence of sets with locally bounded perimeter in `Ω` has a subsequence converging locally in
 measure to a measurable set, whose perimeter is controlled by `TauCeti.perimeter_le_liminf`. No
@@ -221,26 +221,19 @@ theorem exists_subseq_tendsto_setLIntegral_enorm_sub_of_totalVariationOn_le {u :
     ∃ v : E → ℝ, LocallyIntegrableOn v Ω μ ∧ ∃ φ : ℕ → ℕ, StrictMono φ ∧
       ∀ K, IsCompact K → K ⊆ Ω →
         Tendsto (fun j => ∫⁻ x in K, ‖u (φ j) x - v x‖ₑ ∂μ) atTop (𝓝 0) := by
-  have hint (n : ℕ) (K : Set E) (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
-      MemLp (u n) 1 (μ.restrict K) := by
+  have hint (n : ℕ) (K : Set E) (hK : IsCompact K) (hKΩ : K ⊆ Ω) : IntegrableOn (u n) K μ := by
     obtain ⟨U, hKU, hUΩ, M, hb⟩ := hbdd K hK hKΩ
-    refine memLp_one_iff_integrable.2 (IntegrableOn.mono_set ?_ hKU)
+    refine IntegrableOn.mono_set ?_ hKU
     exact ⟨(hmeas n).mono_measure (Measure.restrict_mono hUΩ le_rfl),
       (hb n).1.trans_lt ENNReal.coe_lt_top⟩
   -- On each compact `K ⊆ Ω` the sequence is relatively compact in `L¹(K)`.
-  obtain ⟨v, hv, φ, hφ, hlim⟩ := exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure Ω.isOpen
-    hint fun K hK hKΩ => by
-      obtain ⟨U, hKU, hUΩ, M, hb⟩ := hbdd K hK hKΩ
-      simpa using isCompact_closure_of_setLIntegral_le_of_totalVariationOn_le (S := range u)
-        (M := M) hK hKU ENNReal.coe_ne_top
-        (by rintro _ ⟨n, rfl⟩; exact (hmeas n).mono_measure (Measure.restrict_mono hUΩ le_rfl))
-        (by rintro _ ⟨n, rfl⟩; exact (hb n).1) (by rintro _ ⟨n, rfl⟩; exact (hb n).2)
-  refine ⟨v, (locallyIntegrableOn_iff Ω.isOpen.isLocallyClosed).2 fun K hKΩ hK =>
-    memLp_one_iff_integrable.1 (hv K hK hKΩ), φ, hφ, fun K hK hKΩ =>
-      (hlim K hK hKΩ).congr fun j => ?_⟩
-  rw [eLpNorm_one_eq_lintegral_eNorm ((hint _ K hK hKΩ).aestronglyMeasurable.sub
-    (hv K hK hKΩ).aestronglyMeasurable)]
-  simp only [Pi.sub_apply]
+  refine exists_subseq_tendsto_setLIntegral_enorm_sub_of_isCompact_closure Ω.isOpen hint
+    fun K hK hKΩ => ?_
+  obtain ⟨U, hKU, hUΩ, M, hb⟩ := hbdd K hK hKΩ
+  simpa using isCompact_closure_of_setLIntegral_le_of_totalVariationOn_le (S := range u)
+    (M := M) hK hKU ENNReal.coe_ne_top
+    (by rintro _ ⟨n, rfl⟩; exact (hmeas n).mono_measure (Measure.restrict_mono hUΩ le_rfl))
+    (by rintro _ ⟨n, rfl⟩; exact (hb n).1) (by rintro _ ⟨n, rfl⟩; exact (hb n).2)
 
 /-- **Compactness for sets of locally finite perimeter.** Let `s n` be a sequence of
 null-measurable sets with locally bounded perimeter in `Ω`: every compact `K ⊆ Ω` has an open

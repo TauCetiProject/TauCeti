@@ -148,7 +148,7 @@ theorem not_nonempty_tietzeCyclicTwo_split_mulEquiv_pair : ¬Nonempty (Presented
     FreeGroup.ext_hom _ _ fun _ ↦ one_of_mem (Set.mem_insert _ _)
   have he (y) : e y = 1 := by
     obtain ⟨w, hw⟩ := mk_surjective _ (e y)
-    rw [← hw, hmk, MonoidHom.one_apply]
+    rw [← hw, hmk, one_apply]
   -- Transported back through the split, `a = 1` in `⟨a | a²⟩`, which maps onto `ℤ/2`.
   have h1 : (of () : PresentedGroup (insert (a * a) (∅ : Set (FreeGroup Unit)))) = 1 :=
     (splitRelator ∅ a a).map_eq_one_iff.mp (e.map_eq_one_iff.mp (he _))

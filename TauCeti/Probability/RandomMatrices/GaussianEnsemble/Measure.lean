@@ -457,7 +457,8 @@ theorem _root_.ProbabilityTheory.HasLaw.hermitianConj_gueMeasure {Ω : Type*} [M
     (U : Matrix.unitaryGroup (Fin n) ℂ) :
     HasLaw (fun ω ↦ Matrix.UnitaryGroup.hermitianConj U (H ω)) (gueMeasure n) P ↔
       HasLaw H (gueMeasure n) P :=
-  ⟨fun h ↦ by simpa [Matrix.UnitaryGroup.hermitianConj_inv] using h.hermitianConj_gueMeasure U⁻¹,
+  -- `hermitianConj` is the abbreviation `selfAdjointConj` at `ℂ`, so `selfAdjointConj_inv` applies.
+  ⟨fun h ↦ by simpa [Matrix.UnitaryGroup.selfAdjointConj_inv] using h.hermitianConj_gueMeasure U⁻¹,
     fun h ↦ h.hermitianConj_gueMeasure U⟩
 
 /-- Ambient orthogonal conjugation preserves `TauCeti.Probability.gaussianEnsembleLaw 1 n`. -/
@@ -490,7 +491,9 @@ theorem map_mul_mul_conjTranspose_gaussianEnsembleLaw_two {n : ℕ}
       (U : Matrix (Fin n) (Fin n) ℂ) * H * (U : Matrix (Fin n) (Fin n) ℂ)ᴴ :=
     ((continuous_const.mul continuous_id).mul continuous_const).measurable
   rw [gaussianEnsembleLaw_two_eq_map_gueMeasure, Measure.map_map hconj measurable_subtypeVal]
-  simp_rw [Function.comp_def, ← Matrix.UnitaryGroup.coe_hermitianConj_apply]
+  -- `hermitianConj` is the abbreviation `selfAdjointConj` at `ℂ`: the folded `selfAdjointConj U`
+  -- is matched by the `hermitianConj U` of the next rewrite.
+  simp_rw [Function.comp_def, ← Matrix.UnitaryGroup.coe_selfAdjointConj_apply]
   rw [← Function.comp_def Subtype.val (Matrix.UnitaryGroup.hermitianConj U),
     ← Measure.map_map measurable_subtypeVal
       (Matrix.UnitaryGroup.hermitianConj U).continuous.measurable, map_hermitianConj_gueMeasure]

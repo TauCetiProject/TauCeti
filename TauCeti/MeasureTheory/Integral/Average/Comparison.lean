@@ -35,6 +35,10 @@ This is the inequality `ess inf_s g ≤ (⨍_s g ^ p) ^ (1 / p)` stated without 
 An integral bound `∫_s f ≤ a ∫_t g` between sets with `μ t = k μ s`, `k > 0`, gives
 `⨍_s f ≤ a k ⨍_t g` (`TauCeti.setAverage_le_mul_mul_setAverage_of_setIntegral_le`).
 
+On a set of positive finite measure, adding a constant `c` to an integrable function adds `c` to
+its average (`TauCeti.setAverage_const_add`, in `TauCeti.MeasureTheory.Integral.Average`), so
+`⨍_s (c + g) ≤ m` exactly when `∫_s g ≤ (m - c) μ(s)` (`TauCeti.setAverage_const_add_le_iff`).
+
 Splitting `f₂ = f - f₁` on `S` bounds `⨍_s ‖1_S f₂‖²` by `2 (⨍_s ‖1_S f‖² + G)` when
 `⨍_s ‖1_S f₁‖² ≤ G` (`TauCeti.setAverage_norm_indicator_sq_le_two_mul_add`). In particular
 `⨍_s ‖g‖² ≤ 2 (⨍_s ‖f‖² + ⨍_s ‖f - g‖²)` for `f` and `g` in `L²` on `s`
@@ -67,6 +71,15 @@ theorem setAverage_le_mul_add_of_ae_le {X : Type*} [MeasurableSpace X] {μ : Mea
       ≤ (μ.real s)⁻¹ * (k * ((∫ x in s, g₁ x ∂μ) + ∫ x in s, g₂ x ∂μ)) :=
         mul_le_mul_of_nonneg_left hI (inv_nonneg.2 measureReal_nonneg)
     _ = _ := by ring
+
+/-- On a set of positive finite measure, the average of `c + g` is at most `m` exactly when the
+integral of `g` is at most `(m - c) μ(s)`. -/
+theorem setAverage_const_add_le_iff {X : Type*} [MeasurableSpace X] {μ : Measure X} {s : Set X}
+    {g : X → ℝ} {c m : ℝ} (hg : IntegrableOn g s μ) (h₀ : μ s ≠ 0) (hfin : μ s ≠ ∞) :
+    ⨍ x in s, (c + g x) ∂μ ≤ m ↔ ∫ x in s, g x ∂μ ≤ (m - c) * μ.real s := by
+  have hpos : 0 < μ.real s := ENNReal.toReal_pos h₀ hfin
+  rw [setAverage_const_add c hg h₀ hfin, setAverage_eq, smul_eq_mul, ← le_sub_iff_add_le',
+    inv_mul_le_iff₀ hpos, mul_comm]
 
 /-- A bound `⨍_s ‖h‖ᵏ ≤ b` on the mean of `‖h‖ ^ k`, for `k ≥ 0` and `‖h‖ ^ k` integrable on a
 set `s` of finite measure, bounds the integral of `‖h‖ₑ ^ k` over `s` by `μ s · b`. -/

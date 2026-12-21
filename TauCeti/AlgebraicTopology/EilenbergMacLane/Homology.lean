@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology.Basic
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.UniquelyDivisible
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.ULift
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Uniqueness

@@ -57,7 +57,7 @@ contains the open unit disc and is open, star-convex about every real point `x <
 particular about `0`), and preconnected, and is preserved under scaling by `[0, 1]`. So, for
 every `m`, the pullback `{z : ℂ | 1 - z ^ m ∈ slitPlane}` is open, star-convex about `0`, and
 connected for `0 < m`. By the identity theorem, two functions analytic on the principal cut plane
-that agree on the open unit disc agree on all of it.
+that agree on the open unit disc agree on all of it, and likewise on each such pullback.
 
 The doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞)) = {z | 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane}` is
 exactly where `1 - z²` lies in the slit plane, so it is open and connected; the Möbius map
@@ -90,6 +90,8 @@ star-convex about every negative real, hence connected.
 * `Complex.isOpen_setOf_one_sub_pow_mem_slitPlane`,
   `Complex.starConvex_zero_setOf_one_sub_pow_mem_slitPlane`,
   `Complex.isConnected_setOf_one_sub_pow_mem_slitPlane`
+* `Complex.eqOn_setOf_one_sub_pow_mem_slitPlane_of_eqOn_ball`: the identity theorem on this
+  pullback
 * `Complex.one_sub_sq_mem_slitPlane_iff`, `Complex.one_add_div_one_sub_mem_slitPlane_iff`,
   `Complex.bijOn_one_add_div_one_sub`,
   `Complex.isOpen_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane`,
@@ -773,6 +775,21 @@ theorem isConnected_setOf_one_sub_pow_mem_slitPlane {m : ℕ} (hm : 0 < m) :
   have h0 : (0 : ℂ) ∈ {z : ℂ | 1 - z ^ m ∈ slitPlane} := by
     simp [zero_pow hm.ne', one_mem_slitPlane]
   exact ((starConvex_zero_setOf_one_sub_pow_mem_slitPlane m).isPathConnected h0).isConnected
+
+/-- **Identity theorem on `{z | 1 - z ^ m ∈ slitPlane}`**: two functions analytic there that agree
+on the open unit disk agree there. For `m = 2` the set is the doubly cut plane
+`ℂ \ ((-∞, -1] ∪ [1, ∞))`; for `m = 0` it is empty. -/
+theorem eqOn_setOf_one_sub_pow_mem_slitPlane_of_eqOn_ball {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {m : ℕ} {f g : ℂ → E}
+    (hf : AnalyticOnNhd ℂ f {z | 1 - z ^ m ∈ slitPlane})
+    (hg : AnalyticOnNhd ℂ g {z | 1 - z ^ m ∈ slitPlane}) (h : Set.EqOn f g (Metric.ball 0 1)) :
+    Set.EqOn f g {z | 1 - z ^ m ∈ slitPlane} := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp [zero_notMem_slitPlane]
+  exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hf hg
+    (isConnected_setOf_one_sub_pow_mem_slitPlane hm).isPreconnected
+    (by simp [zero_pow hm.ne', one_mem_slitPlane])
+    (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self one_pos)) h)
 
 /-! ### The doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))` -/
 

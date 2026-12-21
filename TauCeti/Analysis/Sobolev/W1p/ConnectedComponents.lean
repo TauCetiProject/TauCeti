@@ -209,7 +209,7 @@ private theorem range_componentW1pₗ :
   · intro hu
     obtain ⟨g, hg, hug⟩ := W1p.exists_isLocallyConstant_ae_eq_of_gradient_eq_zero hu
     -- The value of `u` on a component is the value of `g` at a chosen point of it.
-    let rep := Function.surjInv (ConnectedComponents.surjective_coe (α := (Omega : Set E)))
+    let rep := Function.surjInv (ConnectedComponents.surjective_coe (X := (Omega : Set E)))
     refine ⟨fun c => g (rep c), W1p.ext_value ?_⟩
     have hpt : ∀ x ∈ Omega, componentFun (fun c => g (rep c)) x = g x := fun x hx => by
       rw [componentFun_of_mem _ hx]
