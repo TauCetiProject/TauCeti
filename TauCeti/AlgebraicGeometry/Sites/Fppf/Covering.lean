@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 public import Mathlib.CategoryTheory.Sites.Over
+import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Covering families of the fppf precoverage
@@ -16,7 +18,8 @@ public import Mathlib.CategoryTheory.Sites.Over
 Isomorphisms form singleton coverings in `AlgebraicGeometry.Scheme.fppfPrecoverage`
 (`AlgebraicGeometry.Scheme.hasIsos_fppfPrecoverage`), and the fppf precoverage of `Scheme.{u}` is
 `u`-small (`AlgebraicGeometry.Scheme.small_fppfPrecoverage`). A finite map between field spectra is
-a singleton fppf cover.
+a singleton fppf cover. The pullback of a singleton fppf cover is again a cover, so sheaves
+satisfy the sheaf condition for the base change counit.
 -/
 
 public section
@@ -43,34 +46,24 @@ variable {S : Scheme.{u}}
 /-- A single flat, surjective, locally finitely presented map is a cover in the big fppf site. -/
 theorem generate_singleton_mem_fppfTopology_over {U V : Over S} (d : U ⟶ V)
     [Flat d.left] [Surjective d.left] [LocallyOfFinitePresentation d.left] :
-    Sieve.generate (Presieve.singleton d) ∈ (fppfTopology.over S) V := by
-  rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_generate,
-    ← Sieve.arrows_generate_map_eq_functorPushforward, Sieve.generate_sieve,
-    Presieve.map_singleton]
-  exact Precoverage.generate_mem_toGrothendieck d.left.singleton_mem_fppfPrecoverage
+    Sieve.generate (Presieve.singleton d) ∈ (fppfTopology.over S) V :=
+  (fppfTopology.generate_singleton_mem_over_iff d).2
+    (Precoverage.generate_mem_toGrothendieck d.left.singleton_mem_fppfPrecoverage)
 
 /-- A finite morphism between spectra of fields gives a single fppf cover over the base. -/
 theorem generate_singleton_mem_fppfTopology_over_of_isFinite {L K : Type u} [Field L] [Field K]
     {a : Spec (.of K) ⟶ S} {b : Spec (.of L) ⟶ S}
     (j : Over.mk a ⟶ Over.mk b) [IsFinite j.left] :
     Sieve.generate (Presieve.singleton j) ∈ (fppfTopology.over S) (Over.mk b) := by
-  have he : Spec.map (Spec.preimage j.left) = j.left := Spec.map_preimage j.left
-  have hSpecFinite : IsFinite (Spec.map (Spec.preimage j.left)) := by
-    rw [he]
-    infer_instance
-  have hfinite := (IsFinite.SpecMap_iff _).mp hSpecFinite
-  have : LocallyOfFinitePresentation j.left := by
-    rw [← he, LocallyOfFinitePresentation.SpecMap_iff]
-    exact RingHom.FinitePresentation.of_finiteType.mp (RingHom.FiniteType.of_finite hfinite)
-  have : Flat j.left := by
-    rw [← he, Flat.SpecMap_iff]
-    let _ : Algebra L K := (Spec.preimage j.left).hom.toAlgebra
-    exact RingHom.flat_algebraMap_iff.mpr (inferInstance : Module.Flat L K)
-  have : Surjective j.left := by
-    -- The objects underlying `Over.mk a` and `Over.mk b` are the field spectra
-    -- on which instance search finds surjectivity.
-    let e : Spec (.of K) ⟶ Spec (.of L) := j.left
-    exact inferInstanceAs (Surjective e)
+  let e : Spec (.of K) ⟶ Spec (.of L) := j.left
+  -- `Over.mk` has these field spectra as its left objects; use that presentation for
+  -- instance search on their underlying morphism.
+  have : IsFinite e := inferInstanceAs (IsFinite j.left)
+  have : Flat j.left := inferInstanceAs (Flat e)
+  have : Surjective j.left := inferInstanceAs (Surjective e)
+  have hfp : LocallyOfFinitePresentation e :=
+    LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
+  have : LocallyOfFinitePresentation j.left := hfp
   exact generate_singleton_mem_fppfTopology_over j
 
 /-- A finite map of field spectra and its compatibility with the maps to the base determine a
@@ -87,3 +80,33 @@ theorem generate_singleton_mem_fppfTopology_over_homMk_of_isFinite
 end Singleton
 
 end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Limits
+
+universe w
+
+variable {S S' : Scheme.{u}} (p : S' ⟶ S)
+
+/-- The base change `T ×_S S' ⟶ T` of a surjective flat morphism `p : S' ⟶ S`, locally of finite
+presentation, generates a covering sieve of `T` on the big fppf site of `S`. -/
+theorem generate_singleton_counit_mem_fppfTopology_over [Surjective p] [Flat p]
+    [LocallyOfFinitePresentation p] (T : Over S) :
+    Sieve.generate (.singleton ((Over.mapPullbackAdj p).counit.app T)) ∈
+      (fppfTopology.over S) T := by
+  rw [← Presieve.ofArrows_pUnit.{0}, GrothendieckTopology.mem_over_iff,
+    Sieve.overEquiv_ofArrows]
+  refine Precoverage.generate_mem_toGrothendieck ?_
+  rw [Presieve.ofArrows_pUnit, Over.mapPullbackAdj_counit_app]
+  exact (pullback.fst T.hom p).singleton_mem_fppfPrecoverage
+
+/-- A sheaf on the big fppf site of `S` satisfies the sheaf condition for the base change
+`T ×_S S' ⟶ T` of a surjective flat morphism `p : S' ⟶ S`, locally of finite presentation. -/
+theorem isSheafFor_singleton_counit [Surjective p] [Flat p] [LocallyOfFinitePresentation p]
+    (F : Sheaf (fppfTopology.over S) (Type w)) (T : Over S) :
+    Presieve.IsSheafFor F.obj (.singleton ((Over.mapPullbackAdj p).counit.app T)) :=
+  ((isSheaf_iff_isSheaf_of_type _ _).1 F.property).isSheafFor _
+    (p.generate_singleton_counit_mem_fppfTopology_over T)
+
+end AlgebraicGeometry.Scheme.Hom

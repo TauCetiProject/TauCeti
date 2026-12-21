@@ -53,10 +53,21 @@ The proof has three steps.
   `z = ⟨x, y⟩`, an element of `M` of larger rank than `x` and `y`.
 * **Forced membership** is definable from forced equality by its density clause.
 
+The computation on codes also describes atomic forcing about the canonical names of ground sets,
+built from a condition `o` (`TauCeti.Forcing.checkCode`). A condition forces a name into the
+canonical name of `x` exactly when, densely below it, conditions below `o` force the name equal to
+the canonical name of an element of `x`. A condition compatible with `o` forces the canonical
+names of `x` and `y` equal only when `x = y`. These are the counterparts, for a preorder without a
+weakest condition, of `TauCeti.Forcing.PName.forcesMem_toPName_iff` and
+`TauCeti.Forcing.PName.forcesEq_toPName_toPName_iff`.
+
 ## Main declarations
 
 * `TauCeti.Forcing.CodedPreorder.forcesEq_decodeName_iff`,
   `TauCeti.Forcing.CodedPreorder.forcesMem_decodeName_iff`: atomic forcing computed on codes.
+* `TauCeti.Forcing.CodedPreorder.forcesMem_decodeName_checkCode_iff`,
+  `TauCeti.Forcing.CodedPreorder.forcesEq_decodeName_checkCode_decodeName_checkCode_iff`: forced
+  membership in a canonical name, and rigidity of canonical names under forced equality.
 * `TauCeti.Forcing.CodedPreorder.definable_forcesEq`,
   `TauCeti.Forcing.CodedPreorder.definable_forcesMem`: over a transitive model of ZF, atomic
   forcing between names coded in the model is definable over the model.
@@ -120,6 +131,52 @@ theorem forcesMem_decodeName_iff :
   rw [PName.forcesMem_iff]
   exact forall₂_congr fun r _ ↦ exists_congr fun q ↦ and_congr_right fun _ ↦
     exists_index_decodeName_iff (φ := fun b τ' ↦ q ≤ b ∧ (P.decodeName x).ForcesEq τ' q)
+
+/-! ### Canonical names -/
+
+/-- **Membership in a canonical name.** A condition `p` forces a name `σ` to belong to the canonical
+name of `x` built from a condition `o` exactly when, densely below `p`, conditions below `o` force
+`σ` equal to the canonical name of an element of `x`. -/
+theorem forcesMem_decodeName_checkCode_iff {o : P.Cond} {σ : PName.{u + 1, u} P.Cond} :
+    σ.ForcesMem (P.decodeName (checkCode o.val x)) p ↔
+      ∀ r ≤ p, ∃ q ≤ r, q ≤ o ∧ ∃ z ∈ x, σ.ForcesEq (P.decodeName (checkCode o.val z)) q := by
+  rw [PName.forcesMem_iff]
+  refine forall₂_congr fun r _ ↦ exists_congr fun q ↦ and_congr_right fun _ ↦ ?_
+  rw [exists_index_decodeName_iff (φ := fun b τ' ↦ q ≤ b ∧ σ.ForcesEq τ' q)]
+  constructor
+  · rintro ⟨τ, a, hτ, hqa, hq⟩
+    obtain ⟨z, hz, he⟩ := mem_checkCode.1 hτ
+    obtain ⟨rfl, ha⟩ := pair_inj.1 he
+    exact ⟨Cond.ext ha ▸ hqa, z, hz, hq⟩
+  · rintro ⟨hqo, z, hz, hq⟩
+    exact ⟨checkCode o.val z, o, mem_checkCode.2 ⟨z, hz, rfl⟩, hqo, hq⟩
+
+/-- **Rigidity of canonical names.** A condition `p` compatible with the condition `o` from which
+the canonical names are built forces the canonical names of `x` and `y` equal exactly when
+`x = y`. -/
+theorem forcesEq_decodeName_checkCode_decodeName_checkCode_iff {o : P.Cond}
+    (hpo : ∃ r, r ≤ p ∧ r ≤ o) :
+    (P.decodeName (checkCode o.val x)).ForcesEq (P.decodeName (checkCode o.val y)) p ↔ x = y := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ PName.forcesEq_self _ p⟩
+  induction x using ZFSet.inductionOn generalizing y p with
+  | h x ih =>
+    -- Each child of either name carries `o`, so it is active at a common strengthening `r` of `p`
+    -- and `o`; a child of the other name forced equal to it below `r` is the canonical name of the
+    -- same set, by induction.
+    obtain ⟨r, hrp, hro⟩ := hpo
+    rw [forcesEq_decodeName_iff] at h
+    ext z
+    constructor
+    · intro hz
+      obtain ⟨q, hqr, τ, b, hτ, -, hq⟩ := h.1 _ o (mem_checkCode.2 ⟨z, hz, rfl⟩) r hrp hro
+      obtain ⟨w, hw, he⟩ := mem_checkCode.1 hτ
+      obtain ⟨rfl, -⟩ := pair_inj.1 he
+      exact (ih z hz ⟨q, le_rfl, hqr.trans hro⟩ hq) ▸ hw
+    · intro hz
+      obtain ⟨q, hqr, σ, a, hσ, -, hq⟩ := h.2 _ o (mem_checkCode.2 ⟨z, hz, rfl⟩) r hrp hro
+      obtain ⟨w, hw, he⟩ := mem_checkCode.1 hσ
+      obtain ⟨rfl, -⟩ := pair_inj.1 he
+      exact (ih w hw ⟨q, le_rfl, hqr.trans hro⟩ hq).symm ▸ hw
 
 /-! ### Quantifiers over conditions and pairs as quantifiers over the ground -/
 

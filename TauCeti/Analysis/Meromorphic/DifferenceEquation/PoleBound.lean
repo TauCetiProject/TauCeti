@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Admissible
+public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Admissible.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
 import Mathlib.Analysis.Meromorphic.NormalForm
 import TauCeti.Algebra.GroupWithZero.Basic
@@ -257,7 +257,10 @@ theorem hasSlopePoleBound_iff_blockUnitriangular_meromorphicOn_analyticOnNhd_le_
       fun _ _ hij _ hz₀ ↦ h.le_meromorphicOrderAt hq hij hz₀⟩,
     fun ⟨h1, h2, h3, h4⟩ ↦ hasSlopePoleBound_of_meromorphicOn hq h1 h2 h3 h4⟩
 
-private theorem HasSlopePoleBound.exists_blockUnitriangular_differentiableOn [Fintype m]
+/-- A matrix function satisfying `HasSlopePoleBound q μ c F` admits a block upper-unitriangular
+holomorphic matrix `H` on `ℂˣ` intertwining `F` with the diagonal theta matrix
+`diag(Θ_q(z / c)^{μ i})` on `admissibleDomain q c`. -/
+theorem HasSlopePoleBound.exists_blockUnitriangular_differentiableOn [Fintype m]
     {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {F : ℂ → Matrix m m ℂ} (hF : HasSlopePoleBound q μ c F) :
     ∃ H : ℂ → Matrix m m ℂ,
       (∀ z, (H z).BlockUnitriangular μ) ∧
@@ -289,7 +292,10 @@ private theorem HasSlopePoleBound.exists_blockUnitriangular_differentiableOn [Fi
       · subst heq; exact mul_comm _ _
       · simp [Matrix.one_apply_ne heq]
 
-private theorem hasSlopePoleBound_of_diagonal_mul_eq [Fintype m]
+/-- If `F` is block upper-unitriangular on `admissibleDomain q c` and intertwined there with a
+holomorphic matrix `H` on `ℂˣ` by `diag(Θ_q(z / c)^{μ i})`, then `F` satisfies
+`HasSlopePoleBound q μ c F`. -/
+theorem hasSlopePoleBound_of_diagonal_mul_eq [Fintype m]
     {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {F H : ℂ → Matrix m m ℂ}
     (hF : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), (F z).BlockUnitriangular μ)
     (hHdiff : ∀ i j, DifferentiableOn ℂ (fun z ↦ H z i j) {0}ᶜ)

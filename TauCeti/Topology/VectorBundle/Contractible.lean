@@ -65,6 +65,9 @@ needed.
   a contractible paracompact R₁ space.
 * `TauCeti.exists_continuous_frame_coordinate`: a continuous map from a contractible paracompact
   R₁ space to the total space of a vector bundle is a frame applied to a continuous coordinate.
+* `TauCeti.exists_continuous_ne_zero_along`: a vector bundle with nontrivial model fibre has a
+  continuous nowhere-zero section along every continuous map from a contractible paracompact R₁
+  space.
 * `TauCeti.continuous_trans_symm_of_continuous_frame`: two continuous frames of a finite-rank
   bundle along the same map differ by a continuous family of automorphisms of their common
   source, for instance the model fibre.
@@ -395,6 +398,18 @@ theorem exists_continuous_frame_coordinate [NormedAlgebra ℝ 𝕜] [CompleteSpa
   obtain ⟨φ, hφ, hc⟩ := exists_continuous_frame_aux (𝕜 := 𝕜) (F := F) (E := E)
     ((FiberBundle.continuous_proj F E).comp s.continuous)
   exact ⟨φ, ⟨fun y ↦ (φ y).symm (s y).snd, hc _ s.continuous⟩, hφ, fun y ↦ by simp⟩
+
+/-- **A nowhere-zero section along a map.** A vector bundle with nontrivial model fibre has a
+continuous nowhere-zero section along every continuous map from a contractible paracompact R₁
+space: the image of a fixed nonzero vector of the model fibre under a continuous frame. -/
+theorem exists_continuous_ne_zero_along [NormedAlgebra ℝ 𝕜] [CompleteSpace F] [Nontrivial F]
+    [VectorBundle 𝕜 F E] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul 𝕜 (E x)]
+    [R1Space B] [ParacompactSpace B] [ContractibleSpace B] (hf : Continuous f) :
+    ∃ w : ∀ y, E (f y), (Continuous fun y ↦ TotalSpace.mk' F (f y) (w y)) ∧ ∀ y, w y ≠ 0 := by
+  obtain ⟨φ, hφ⟩ := exists_continuous_frame (𝕜 := 𝕜) (F := F) (E := E) hf
+  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : F)
+  exact ⟨fun y ↦ φ y v₀, hφ.comp (continuous_id.prodMk continuous_const),
+    fun y h ↦ hv₀ ((φ y).map_eq_zero_iff.1 h)⟩
 
 end Frame
 

@@ -178,7 +178,8 @@ theorem tsum_ofReal_vacuumCoeffNorm_cosetRep_le_inv {c₀ : 𝔸ᶠ[E]}
         ENNReal.ofReal (vacuumCoeffNorm M (cosetRep q)) ≤
           c σ * ENNReal.ofReal (vacuumCoeffNorm M (cosetRep (ρ σ • q))) := by
     obtain ⟨σ, hσ⟩ := h_step q hq
-    have hN := NumberField.HeightOneSpectrum.one_lt_absNorm (σ.fst : HeightOneSpectrum (𝓞 E))
+    have hN := Ideal.one_lt_absNorm (σ.fst : HeightOneSpectrum (𝓞 E)).ne_bot
+      (σ.fst : HeightOneSpectrum (𝓞 E)).isPrime.ne_top
     refine ⟨σ, lt_of_lt_of_le (lt_mul_left (relIndexLattice_pos _) hN) hσ, ?_⟩
     rw [← ENNReal.ofReal_mul (by positivity)]
     exact ENNReal.ofReal_le_ofReal (vacuumCoeffNorm_le_rpow_mul_of_mul_relIndexLattice_le M
@@ -187,7 +188,9 @@ theorem tsum_ofReal_vacuumCoeffNorm_cosetRep_le_inv {c₀ : 𝔸ᶠ[E]}
       finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) ∈ integralAdelicUnitaryGroup E ι :=
     (cosetRep_mem_integralAdelicUnitaryGroup_iff _).2 rfl
   have h_walk := ENNReal.tsum_le_div_of_walk (height := fun q ↦ relIndexLattice (cosetRep q))
-    (c := c) (fun σ ↦ MulAction.injective (ρ σ)) h_descent
+    (c := c)
+    (fun σ ↦ MulAction.injective (β := finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) (ρ σ))
+    h_descent
   rwa [vacuumCoeffNorm_eq_one_of_mem_integralAdelicUnitaryGroup h_one, ENNReal.ofReal_one,
     h_weights, one_div] at h_walk
 

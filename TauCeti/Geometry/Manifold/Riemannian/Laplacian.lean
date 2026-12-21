@@ -44,10 +44,11 @@ and the Laplace–Beltrami operator with the convention `Δ = div ∘ grad`.  Th
 trace formula makes the relationship between the Laplacian and the Hessian explicit, and
 `ModelWithCorners.laplaceBeltrami_eq_metricTrace_hessianForm` identifies the Laplacian with the
 metric trace of the Hessian as a continuous bilinear form `ModelWithCorners.hessianForm`, which is
-symmetric at points of `C²` regularity, homogeneous where the gradient is differentiable at the
-point, and additive when in addition both functions are differentiable near the point. The
-linearity laws of the Laplacian are the metric traces of those of the Hessian form, under the same
-hypotheses. The operator laws include the Leibniz rule and the chain rule
+symmetric at points of `C²` regularity (so the Hessian endomorphism `v ↦ ∇_v grad f` is symmetric,
+`TauCeti.Manifold.inner_leviCivitaConnection_mgradient_comm`), homogeneous where the gradient is
+differentiable at the point, and additive when in addition both functions are differentiable near
+the point. The linearity laws of the Laplacian are the metric traces of those of the Hessian form,
+under the same hypotheses. The operator laws include the Leibniz rule and the chain rule
 `Δ (h ∘ f) = h'(f) Δ f + h''(f) |grad f|²` for a real function `h`, with its special case
 `Δ (log f) = Δ f / f - |grad f|² / f²`. On a finite-dimensional normed space whose metric is a
 field of bilinear forms `g`, the Hessian in linear coordinates is `D²f(u, v) - Df(Γ(u, v))` with
@@ -241,6 +242,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (TangentSpace I : M → Type _)]
   [IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _)] {f : M → ℝ}
 
+/-- Differentiating a scalar multiple of the gradient in direction `v` and pairing with a
+level tangent `w` gives the scalar multiple of the Hessian on `v` and `w`. -/
+theorem inner_leviCivitaConnection_smul_mgradient_of_mvfderiv_eq_zero
+    {x : M} {a : M → ℝ} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (ha : MDiffAt a x)
+    (v w : TangentSpace I x) (hw : mvfderiv I f x w = 0) :
+    inner ℝ (CovariantDerivative.leviCivitaConnection I M (a • mgradient I f) x v) w =
+      a x * hessian I f x v w := by
+  have : IsManifold I (1 + 1) M := by
+    simpa only [one_add_one_eq_two] using (inferInstance : IsManifold I 2 M)
+  have hG : MDiffAt (T% (mgradient I f)) x :=
+    (contMDiffAt_mgradient (n := 1) hf).mdifferentiableAt (by simp)
+  rw [(CovariantDerivative.leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz hG ha]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
+    inner_add_left, real_inner_smul_left, inner_mgradient, hw, mul_zero, add_zero,
+    I.hessian_eq_inner_leviCivitaConnection_mgradient]
+
 /-- Vanishing of the Hessian in one tangent direction makes the covariant derivative of the
 gradient vanish in that direction. -/
 theorem leviCivitaConnection_mgradient_eq_zero_of_hessian_eq_zero
@@ -363,6 +380,17 @@ theorem hessian_symm [IsManifold I 2 M]
   -- The two directional-derivative equations now differ only by the torsion equation.
   rw [hessianVW, hessianWV]
   linarith [hbracket, htw_mvfderiv]
+
+/-- The Hessian endomorphism `v ↦ ∇_v grad f` of a twice continuously differentiable function is
+symmetric: `⟪∇_u grad f, w⟫ = ⟪u, ∇_w grad f⟫`, by the symmetry of the Hessian. -/
+theorem inner_leviCivitaConnection_mgradient_comm [IsManifold I 2 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    {f : M → ℝ} (x : M) (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (u w : TangentSpace I x) :
+    inner ℝ (CovariantDerivative.leviCivitaConnection I M (mgradient I f) x u) w =
+      inner ℝ u (CovariantDerivative.leviCivitaConnection I M (mgradient I f) x w) := by
+  rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient, hessian_symm x hf,
+    I.hessian_eq_inner_leviCivitaConnection_mgradient, real_inner_comm]
 
 /-- The Hessian divided by a nonvanishing function `f`: for the Levi-Civita connection `D`,
 `(Y f / f) (X f / f) + X (Y f / f) - (D_X Y) f / f = Hess f(X,Y) / f` where `f` does not

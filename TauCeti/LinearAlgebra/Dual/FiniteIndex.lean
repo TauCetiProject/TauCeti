@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Dual.Defs
+import TauCeti.LinearAlgebra.Dual.Basic
 
 /-!
 # Restriction of integer duals to finite-index submodules
@@ -22,10 +23,11 @@ namespace Submodule
 /-- Restricting integer-valued linear functionals to a finite-index submodule is injective. -/
 theorem dualRestrict_injective_of_finiteIndex {N : Type*} [AddCommGroup N]
     (P : Submodule ℤ N) [P.toAddSubgroup.FiniteIndex] : Function.Injective P.dualRestrict := by
-  intro φ ψ h
-  ext n
-  apply nsmul_right_injective (M := ℤ) (n := P.toAddSubgroup.index) AddSubgroup.index_ne_zero
-  have heq := LinearMap.congr_fun h ⟨_, P.toAddSubgroup.nsmul_index_mem n⟩
-  simpa only [dualRestrict_apply, map_nsmul] using heq
+  apply P.dualRestrict_injective_of_forall_exists_smul_mem
+  intro x
+  refine ⟨(P.toAddSubgroup.index : ℤ), ?_, ?_⟩
+  · exact mul_right_injective₀ (Int.natCast_ne_zero.mpr AddSubgroup.index_ne_zero)
+  · rw [natCast_zsmul]
+    exact P.toAddSubgroup.nsmul_index_mem x
 
 end Submodule

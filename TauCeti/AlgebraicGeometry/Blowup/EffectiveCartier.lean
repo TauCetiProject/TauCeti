@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.Exceptional
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
 /-!
@@ -33,6 +34,10 @@ blowup.
   `a`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isEffectiveCartier_comap_blowupToBase`: the exceptional
   divisor of `Bl_I X` is an effective Cartier divisor.
+* `AlgebraicGeometry.Scheme.IdealSheafData.range_blowupToBase_subset_closure`: the blowup lies over
+  the closure of the complement of its centre.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isEmpty_blowup`: the blowup along an ideal sheaf whose
+  support is everything, such as the zero ideal, is empty.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.comap_blowupToBase`: pullback of an
   effective Cartier divisor along an arbitrary blowup is an effective Cartier divisor.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.of_comap_blowupToBase_eq_pow_mul`:
@@ -96,6 +101,33 @@ theorem isEffectiveCartier_comap_blowupToBase : (I.comap I.blowupToBase).IsEffec
     exact hxU
   · rw [comap_blowupChart_comap_blowupToBase, ← affineBlowupExceptionalIdeal_def]
     exact isEffectiveCartier_affineBlowupExceptionalIdeal (I.ideal ⟨U, hU⟩)
+
+/-- **The blowup lies over the closure of the complement of its centre.** The image of the blowup
+`Bl_I X ⟶ X` is contained in the closure of `X ∖ V(I)`. -/
+theorem range_blowupToBase_subset_closure :
+    Set.range I.blowupToBase ⊆ closure (I.support.compl : Set X) := by
+  -- The complement of the exceptional divisor is dense in `Bl_I X` and maps into `X ∖ V(I)`.
+  refine (I.blowupToBase.continuous.range_subset_closure_image_dense
+    I.isEffectiveCartier_comap_blowupToBase.dense_support_compl).trans (closure_mono ?_)
+  rintro _ ⟨y, hy, rfl⟩ h
+  exact hy (by rw [support_comap]; exact h)
+
+/-- The blowup along an ideal sheaf whose support is everything, such as the zero ideal or a
+nilpotent ideal, is empty. -/
+theorem isEmpty_blowup (h : I.support = ⊤) : IsEmpty I.blowup := by
+  refine ⟨fun x ↦ ?_⟩
+  have hx := I.range_blowupToBase_subset_closure ⟨x, rfl⟩
+  rw [h] at hx
+  simp at hx
+
+/-- The class of the line bundle of the exceptional divisor on the blowup of an ideal. -/
+def blowupExceptionalClass : LineBundleClass I.blowup :=
+  (LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf)⁻¹
+
+/-- The class of the exceptional divisor is the inverse of the class of its ideal. -/
+theorem blowupExceptionalClass_def :
+    I.blowupExceptionalClass =
+      (LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf)⁻¹ := (rfl)
 
 /-- **Pullback of an effective Cartier divisor along an arbitrary blowup.** For any scheme `X`,
 any ideal sheaf `I`, and any effective Cartier divisor `D` on `X`, the inverse image

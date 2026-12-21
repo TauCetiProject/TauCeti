@@ -18,6 +18,10 @@ positivity inequality used in the linear programming bound for spherical codes.
 When the sum is zero, the sum of the zonal harmonics is the zero polynomial,
 so the zonal sum vanishes at every unit vector
 (Cohn, *Packing, coding, and ground states*, Lecture 4, §5).
+
+For a zonal expansion with nonnegative coefficients in positive degrees,
+`mul_sum_sum_zonalPolynomial_nonneg` gives the nonnegativity of each such degree's
+contribution to the double sum over unit vectors.
 -/
 
 public section
@@ -136,6 +140,15 @@ theorem sum_sum_eval_eq_of_zonalPolynomial {d : ℕ} {c : ℕ → ℝ} {h : Poly
   rw [sum_range_succ']
   simp [sq]
 
+/-- For unit vectors and coefficients nonnegative in degrees `1` through `d`, each
+weighted double zonal sum in these degrees is nonnegative. -/
+theorem mul_sum_sum_zonalPolynomial_nonneg {d : ℕ} {c : ℕ → ℝ}
+    {S : Finset (EuclideanSpace ℝ (Fin n))} (hS : ∀ x ∈ S, ‖x‖ = 1)
+    (hc : ∀ k, 0 < k → k ≤ d → 0 ≤ c k) (k : ℕ) (hk : k ∈ range d) :
+    0 ≤ c (k + 1) * ∑ x ∈ S, ∑ y ∈ S, (zonalPolynomial n (k + 1)).eval ⟪x, y⟫_ℝ :=
+  mul_nonneg (hc _ (Nat.succ_pos k) (Nat.add_one_le_iff.mpr (mem_range.mp hk)))
+    (sum_sum_zonalPolynomial_nonneg _ hS)
+
 /-- If the positive-degree zonal coefficients are nonnegative, the degree-zero term
 bounds the sum of polynomial values over ordered pairs of unit vectors from below. -/
 theorem le_sum_sum_eval_of_zonalPolynomial {d : ℕ} {c : ℕ → ℝ} {h : Polynomial ℝ}
@@ -144,8 +157,6 @@ theorem le_sum_sum_eval_of_zonalPolynomial {d : ℕ} {c : ℕ → ℝ} {h : Poly
     (hc : ∀ k, 0 < k → k ≤ d → 0 ≤ c k) :
     c 0 * (S.card : ℝ) ^ 2 ≤ ∑ x ∈ S, ∑ y ∈ S, h.eval ⟪x, y⟫_ℝ := by
   rw [sum_sum_eval_eq_of_zonalPolynomial hh]
-  refine le_add_of_nonneg_left (sum_nonneg fun k hk ↦ ?_)
-  exact mul_nonneg (hc _ (Nat.succ_pos k) (mem_range.mp hk))
-    (sum_sum_zonalPolynomial_nonneg _ hS)
+  exact le_add_of_nonneg_left (sum_nonneg (mul_sum_sum_zonalPolynomial_nonneg hS hc))
 
 end TauCeti

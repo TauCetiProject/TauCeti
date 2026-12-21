@@ -295,7 +295,7 @@ theorem pow_eq_one_iff_forall_mem_range_apply_eq_one {M R : Type*} [CommMonoid M
 theorem inv_apply_coe {M R : Type*} [CommMonoid M] [CommMonoidWithZero R] (χ : MulChar M R)
     (v : Mˣ) : χ⁻¹ v = χ ↑v⁻¹ := by
   have h : mulEquivToUnitHom χ⁻¹ v = mulEquivToUnitHom χ v⁻¹ := by
-    simp only [map_inv, MonoidHom.inv_apply]
+    simp only [map_inv, _root_.inv_apply]
   simpa only [mulEquivToUnitHom_apply, coe_equivToUnitHom] using congrArg Units.val h
 
 /-- At a unit `v`, a finite product of characters takes the product of their values. At a

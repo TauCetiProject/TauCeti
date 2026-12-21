@@ -47,6 +47,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
 
 ## Main statements
 
+* `Function.hittingAfter_eq_iff`: in well-founded time, a first hit is a hit with no earlier
+  visit since the start.
 * `MeasureTheory.hittingAfter_comp`: postcomposing the process pulls back the target set.
 * `Set.MapsTo.hittingAfter_comp_le`: monotonicity under `Set.MapsTo`.
 * `Function.Injective.hittingAfter_singleton`: singleton hitting times under injective state
@@ -74,6 +76,25 @@ It is a stopping time once the entrance events after `n` are measurable at their
 public section
 
 open scoped ENNReal
+
+/-- The first hit occurs at `t` exactly when the path hits at `t` and avoids the target
+from the start up to but excluding `t`. -/
+theorem Function.hittingAfter_eq_iff {ι α : Type*} [ConditionallyCompleteLinearOrder ι]
+    [WellFoundedLT ι] {f : ι → α} {A : Set α} {t₀ t : ι} :
+    hittingAfter f A t₀ = t ↔ t₀ ≤ t ∧ f t ∈ A ∧ ∀ s ∈ Set.Ico t₀ t, f s ∉ A := by
+  rw [le_antisymm_iff, hittingAfter_le_iff, ← not_lt, hittingAfter_lt_iff]
+  simp only [Set.mem_Icc, Set.mem_Ico]
+  grind
+
+/-- Moving the start forward no further than the first hit leaves the hitting time unchanged. -/
+theorem Function.hittingAfter_eq_of_le_hittingAfter {ι α : Type*}
+    [ConditionallyCompleteLattice ι] {x : ι → α} {B : Set α} {m n : ι}
+    (hmn : m ≤ n) (h : (n : WithTop ι) ≤ hittingAfter x B m) :
+    hittingAfter x B n = hittingAfter x B m := by
+  refine le_antisymm (le_hittingAfter ?_) (hittingAfter_start_monotone x B hmn)
+  intro t ht htB
+  have hnt := h.trans (hittingAfter_le_of_mem ht htB)
+  exact hittingAfter_le_of_mem (WithTop.coe_le_coe.mp hnt) htB
 
 namespace MeasureTheory
 

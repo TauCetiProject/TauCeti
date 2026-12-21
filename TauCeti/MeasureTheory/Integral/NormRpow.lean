@@ -40,6 +40,10 @@ For `s > 1 - d` the integral over `ball x r` is `o(r)`, so a function `f` domina
 `C ‖x - y‖ ^ s` near `x` has `∫_{B(x, r)} ‖f‖ = o(r)`, i.e. `r⁻¹ ∫_{B(x, r)} ‖f‖` tends to `0`: the
 smallness at a point under which the point is removable for weak derivatives.
 
+The truncated kernel `min (K ‖h‖, 2 M) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral over `E` for
+`0 < s < 1` and `q > 0`. This is the kernel estimate behind the bound on the Gagliardo–Slobodeckij
+energy of a product with a bounded Lipschitz multiplier.
+
 On the real line, a pole may also sit off the line: for `e ∈ ℂ` and `s > -1`, the kernel
 `x ↦ |x - e| ^ s` has finite lower integral over every closed interval, since for `s ≤ 0` it is
 at most `|x - Re e| ^ s`.
@@ -59,6 +63,8 @@ at most `|x - Re e| ^ s`.
   ball, `TauCeti.integrableAtFilter_norm_rpow_cobounded`: integrability at infinity for
   `s < -d`, and `TauCeti.integral_norm_rpow_compl_closedBall`: the exact integral there for
   `s < -d`.
+* `TauCeti.lintegral_min_rpow_div_lt_top`: for `0 < s < 1` and `q > 0`, the truncated kernel
+  `min (K ‖h‖, L) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral.
 * `MeasureTheory.Measure.not_integrable_norm_sub_rpow`: a power of the distance to a point is
   never integrable over the whole space, for an additive Haar measure on a nontrivial space.
 * `TauCeti.integrableOn_norm_sub_rpow_ball_iff_integrableOn_norm_rpow_ball`,
@@ -235,6 +241,54 @@ theorem integrableOn_norm_rpow_compl_closedBall_iff [Nontrivial E] {s R : ℝ} (
     integrableOn_iff_integrable_of_support_subset hsupp,
     integrable_indicator_iff measurableSet_Ioi, integrableOn_Ioi_rpow_iff hR] at hrad
   exact hrad.trans (by dsimp [d]; constructor <;> intro h <;> linarith)
+
+open Module in
+open scoped NNReal in
+/-- On a space `E` of dimension `d`, the kernel
+`min (K ‖h‖, L) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral for `0 < s < 1` and `q > 0`. -/
+theorem lintegral_min_rpow_div_lt_top {s q : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
+    (hq : 0 < q) (K L : ℝ≥0) :
+    ∫⁻ h, min ((K : ℝ≥0∞) * ‖h‖ₑ) L ^ q / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * q) ∂mu < ∞ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- In dimension zero the kernel vanishes, since its numerator does.
+    simp [Subsingleton.elim _ (0 : E), ENNReal.zero_rpow_of_pos hq]
+  -- Use the integrable bounds K ^ q ‖h‖ ^ (q - d - s q) near zero and
+  -- L ^ q ‖h‖ ^ (-d - s q) at infinity.
+  have hne : ∀ᵐ h ∂mu, h ≠ 0 := (Set.countable_singleton (0 : E)).ae_notMem _
+  -- off the origin, a constant times `‖h‖ₑ ^ r / ‖h‖ₑ ^ (d + s q)` is a real power of the norm
+  have hdiv {h : E} (hh : h ≠ 0) (c : ℝ≥0∞) (r : ℝ) :
+      c * ‖h‖ₑ ^ r / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * q) =
+        c * ENNReal.ofReal (‖h‖ ^ (r - ((finrank ℝ E : ℝ) + s * q))) := by
+    rw [mul_div_assoc, ← ENNReal.rpow_sub _ _ (eNorm_ne_zero.2 hh) eNorm_ne_top,
+      ← ofReal_norm, ENNReal.ofReal_rpow_of_pos (norm_pos_iff.2 hh)]
+  have hc {c : ℝ≥0∞} (h : c ≠ ∞) : c ^ q ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hq.le h
+  rw [← lintegral_add_compl _ (measurableSet_ball (x := (0 : E)) (ε := 1))]
+  refine ENNReal.add_lt_top.2 ⟨?_, ?_⟩
+  · calc _ ≤ ∫⁻ h in ball (0 : E) 1, (K : ℝ≥0∞) ^ q *
+          ENNReal.ofReal (‖h‖ ^ (q - ((finrank ℝ E : ℝ) + s * q))) ∂mu := by
+          refine lintegral_mono_ae (ae_restrict_of_ae (hne.mono fun h hh ↦ ?_))
+          calc _ ≤ ((K : ℝ≥0∞) * ‖h‖ₑ) ^ q / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * q) := by
+                gcongr; exact min_le_left _ _
+            _ = _ := by rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, hdiv hh]
+      _ < ∞ := by
+        rw [lintegral_const_mul' _ _ (hc ENNReal.coe_ne_top)]
+        exact ENNReal.mul_lt_top (hc ENNReal.coe_ne_top).lt_top
+          (integrableOn_norm_rpow_ball (by nlinarith)).setLIntegral_lt_top
+  · calc _ ≤ ∫⁻ h in (ball (0 : E) 1)ᶜ, (L : ℝ≥0∞) ^ q *
+          ENNReal.ofReal (‖h‖ ^ (0 - ((finrank ℝ E : ℝ) + s * q))) ∂mu := by
+          refine lintegral_mono_ae (ae_restrict_of_ae (hne.mono fun h hh ↦ ?_))
+          calc _ ≤ (L : ℝ≥0∞) ^ q * ‖h‖ₑ ^ (0 : ℝ) /
+                ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * q) := by
+                rw [ENNReal.rpow_zero, mul_one]; gcongr; exact min_le_right _ _
+            _ = _ := hdiv hh _ _
+      _ ≤ ∫⁻ h in (closedBall (0 : E) 2⁻¹)ᶜ, (L : ℝ≥0∞) ^ q *
+          ENNReal.ofReal (‖h‖ ^ (0 - ((finrank ℝ E : ℝ) + s * q))) ∂mu :=
+        lintegral_mono_set (Set.compl_subset_compl.2 (closedBall_subset_ball (by norm_num)))
+      _ < ∞ := by
+        rw [lintegral_const_mul' _ _ (hc ENNReal.coe_ne_top)]
+        exact ENNReal.mul_lt_top (hc ENNReal.coe_ne_top).lt_top
+          (((integrableOn_norm_rpow_compl_closedBall_iff (by norm_num)).2
+            (by nlinarith)).setLIntegral_lt_top)
 
 /-- A norm power is integrable at infinity when its exponent is below the negative dimension. -/
 theorem integrableAtFilter_norm_rpow_cobounded {s : ℝ} (hs : s < -(Module.finrank ℝ E : ℝ)) :

@@ -184,7 +184,7 @@ theorem isHereditary_topologicalClosure_starMulMul (a : A) :
     IsHereditary (starMulMul (R := ℂ) a).topologicalClosure := by
   have := isClosed_topologicalClosure (starMulMul (R := ℂ) a)
   refine isHereditary_of_star_mul_mul_mem _ fun b hb x ↦ ?_
-  rw [← SetLike.mem_coe, topologicalClosure_coe, coe_starMulMul] at hb ⊢
+  rw [← SetLike.mem_coe, coe_topologicalClosure, coe_starMulMul] at hb ⊢
   refine map_mem_closure (f := fun b ↦ star b * x * b) (by fun_prop) hb ?_
   rintro _ ⟨y, rfl⟩
   exact ⟨star y * a * x * star a * y, by simp only [star_mul, star_star]; noncomm_ring⟩
@@ -234,7 +234,7 @@ def hereditarySubalgebra (a : A) (ha : IsSelfAdjoint a := by cfc_tac) :
 @[simp]
 theorem coe_hereditarySubalgebra (a : A) (ha : IsSelfAdjoint a := by cfc_tac) :
     (hereditarySubalgebra a ha : Set A) = closure (Set.range fun x : A => a * x * a) := by
-  rw [hereditarySubalgebra, NonUnitalStarSubalgebra.topologicalClosure_coe]
+  rw [hereditarySubalgebra, NonUnitalStarSubalgebra.coe_topologicalClosure]
   rfl
 
 theorem mem_hereditarySubalgebra {a y : A} {ha : IsSelfAdjoint a} :
@@ -402,7 +402,7 @@ theorem mul_mem_leftIdeal (P : ProperCone ℝ A) (hP : IsHereditary P) (a : A) {
   exact hP.mem_of_le (star_mul_self_nonneg _) hle (P.smul_mem hx (sq_nonneg ‖a‖))
 
 /-- In a closed hereditary subcone `P` of `A₊`, `x ∈ P` implies `x * x ∈ P`. -/
-theorem mul_self_mem_of_mem (P : ProperCone ℝ A) (hP₀ : P ≤ ProperCone.positive ℝ A)
+theorem mul_self_mem_of_mem (P : ProperCone ℝ A) (hP₀ : P ≤ ProperCone.nonneg ℝ A)
     (hP : IsHereditary P) {x : A} (hx : x ∈ P) : x * x ∈ P := by
   have hx₀ : 0 ≤ x := hP₀ hx
   let s : A := CFC.sqrt x
@@ -464,7 +464,7 @@ theorem mem_of_mul_self_mem (P : ProperCone ℝ A) (hP : IsHereditary P) {x : A}
   exact P.isClosed.mem_of_tendsto hlim (Eventually.of_forall hF_mem)
 
 /-- For a closed hereditary subcone `P` of `A₊` and `0 ≤ x`, `x * x ∈ P` if and only if `x ∈ P`. -/
-theorem mul_self_mem_iff (P : ProperCone ℝ A) (hP₀ : P ≤ ProperCone.positive ℝ A)
+theorem mul_self_mem_iff (P : ProperCone ℝ A) (hP₀ : P ≤ ProperCone.nonneg ℝ A)
     (hP : IsHereditary P) {x : A} (hx₀ : 0 ≤ x) :
     x * x ∈ P ↔ x ∈ P :=
   ⟨P.mem_of_mul_self_mem hP hx₀, P.mul_self_mem_of_mem hP₀ hP⟩
@@ -556,8 +556,8 @@ theorem coe_positiveCone (B : NonUnitalStarSubalgebra ℂ A) [IsClosed (B : Set 
     (B.positiveCone : Set A) = (B : Set A) ∩ Set.Ici 0 :=
   (rfl)
 
-theorem positiveCone_le_positive (B : NonUnitalStarSubalgebra ℂ A) [IsClosed (B : Set A)] :
-    B.positiveCone ≤ ProperCone.positive ℝ A :=
+theorem positiveCone_le_nonneg (B : NonUnitalStarSubalgebra ℂ A) [IsClosed (B : Set A)] :
+    B.positiveCone ≤ ProperCone.nonneg ℝ A :=
   fun _ hx => hx.2
 
 theorem isHereditary_positiveCone {B : NonUnitalStarSubalgebra ℂ A} [IsClosed (B : Set A)]
@@ -668,7 +668,7 @@ theorem closedLeftIdeal_starSubalgebra (L : ClosedSubmodule ℂ A)
 
 @[simp]
 theorem positiveCone_starSubalgebra_leftIdeal (P : ProperCone ℝ A)
-    (hP₀ : P ≤ ProperCone.positive ℝ A) (hP : IsHereditary P) :
+    (hP₀ : P ≤ ProperCone.nonneg ℝ A) (hP : IsHereditary P) :
     ((P.leftIdeal hP).starSubalgebra (P.mul_mem_leftIdeal hP)).positiveCone = P := by
   ext x
   simp only [mem_positiveCone, ClosedSubmodule.mem_starSubalgebra, ProperCone.mem_leftIdeal]
@@ -746,10 +746,10 @@ theorem coe_hereditarySubalgebraOrderIsoClosedLeftIdeal_symm_apply
 `P ↦ {x : A | star x * x ∈ P ∧ x * star x ∈ P}`. -/
 noncomputable def hereditarySubalgebraOrderIsoProperCone :
     {B : NonUnitalStarSubalgebra ℂ A // IsClosed (B : Set A) ∧ IsHereditary B} ≃o
-      {P : ProperCone ℝ A // P ≤ ProperCone.positive ℝ A ∧ IsHereditary P} :=
+      {P : ProperCone ℝ A // P ≤ ProperCone.nonneg ℝ A ∧ IsHereditary P} :=
   OrderIso.ofHomInv
     { toFun := fun B => ⟨@NonUnitalStarSubalgebra.positiveCone A _ _ _ B.val B.property.1,
-        @NonUnitalStarSubalgebra.positiveCone_le_positive A _ _ _ B.val B.property.1,
+        @NonUnitalStarSubalgebra.positiveCone_le_nonneg A _ _ _ B.val B.property.1,
         @NonUnitalStarSubalgebra.isHereditary_positiveCone A _ _ _ B.val B.property.1 B.property.2⟩
       monotone' := fun B₁ B₂ h => by
         have := B₁.property.1
@@ -789,7 +789,7 @@ theorem coe_hereditarySubalgebraOrderIsoProperCone_apply
 
 @[simp]
 theorem coe_hereditarySubalgebraOrderIsoProperCone_symm_apply
-    (P : {P : ProperCone ℝ A // P ≤ ProperCone.positive ℝ A ∧ IsHereditary P}) :
+    (P : {P : ProperCone ℝ A // P ≤ ProperCone.nonneg ℝ A ∧ IsHereditary P}) :
     ((hereditarySubalgebraOrderIsoProperCone A).symm P).val =
       (P.val.leftIdeal P.property.2).starSubalgebra (P.val.mul_mem_leftIdeal P.property.2) :=
   (rfl)

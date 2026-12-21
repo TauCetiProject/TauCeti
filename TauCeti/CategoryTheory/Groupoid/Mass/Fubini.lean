@@ -12,7 +12,6 @@ public import TauCeti.CategoryTheory.Groupoid.Basic
 public import TauCeti.CategoryTheory.Groupoid.Mass.Basic
 
 import Mathlib.Algebra.BigOperators.Field
-import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Masses of homotopy fibres and the mass Fubini formula
@@ -186,20 +185,8 @@ theorem groupoidMass_costructuredArrow [Finite (_root_.Quotient (isIsomorphicSet
         refine Eq.trans ?_ ha
         rw [precomp_smul_def]
         simp [φ]
-  rw [groupoidMass_eq_finsum s hs]
-  have := Fintype.ofFinite (_root_.Quotient (isIsomorphicSetoid C))
-  have (c : _root_.Quotient (isIsomorphicSetoid C)) : Fintype (F.obj c.out ⟶ d) :=
-    Fintype.ofFinite _
-  have (c : _root_.Quotient (isIsomorphicSetoid C)) :
-      Fintype (orbitRel.Quotient (Aut c.out) (F.obj c.out ⟶ d)) := Fintype.ofFinite _
-  rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Fintype.sum_sigma]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  -- Orbit–stabilizer: `∑_{orbits} 1 / #Stab = #(F.obj c.out ⟶ d) / #Aut c.out`.
-  have h := inv_natCard_mul_sum_eq_sum_quotient (G := Aut c.out) (X := F.obj c.out ⟶ d)
-    (K := ℚ) (fun _ => 1) fun _ _ => rfl
-  simp only [mul_one, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
-  rw [div_eq_inv_mul, Nat.card_eq_fintype_card (α := F.obj c.out ⟶ d), h]
-  exact Finset.sum_congr rfl fun ω _ => by rw [Nat.card_congr (autMkEquivStabilizer F d ω.out)]
+  exact groupoidMass_eq_finsum_of_orbits s hs fun c ω =>
+    Nat.card_congr (autMkEquivStabilizer F d ω.out)
 
 end Fibre
 

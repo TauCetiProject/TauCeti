@@ -1,13 +1,15 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
 public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
 public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.CategoryTheory.RepresentedBy
+public import TauCeti.Algebra.Category.Grp.Limits
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 import TauCeti.CategoryTheory.Sites.Hypercover.One
 
@@ -46,6 +48,8 @@ presheaves on the category of all schemes.
 * `CategoryTheory.Presieve.IsSheaf.isSheafFor_ofArrows_over`: a sheaf for `J.over S` satisfies
   the sheaf condition for a family of morphisms over `S` whose underlying morphisms in `C`
   generate a covering sieve for `J`.
+* `CategoryTheory.Presieve.Arrows.compatible_pullback_of_overlap`: sections over base changes of
+  a family are compatible if their restrictions agree on the corresponding pairwise overlaps.
 * `CategoryTheory.GrothendieckTopology.isLeftAdjoint_overPullback`: pullback of sheaves to the
   over site `J.over U` is a left adjoint whenever pointwise right Kan extensions along
   `(Over.forget U).op` exist.
@@ -65,6 +69,8 @@ presheaves on the category of all schemes.
 * `CategoryTheory.Sheaf.overIsoRestrict`: an isomorphism between the restrictions of two
   sheaves to `Over Y` restricts along `V ⟶ Y` to an isomorphism between their restrictions to
   `Over V`.
+* `CategoryTheory.Sheaf.overSectionsMulEquiv`: the compatible sections of the restriction
+  `G.over U` of a sheaf of groups are the sections of `G` over `U`.
 * `CategoryTheory.Sheaf.app_eq_zero_of_epi_comp`: a morphism of sheaves intertwined over `U`,
   under a morphism restricting to an epimorphism over `U`, with a morphism vanishing on all objects
   over `U` also vanishes on all objects over `U`.
@@ -384,6 +390,52 @@ theorem isSheafFor_ofArrows_over {C : Type u} [Category.{v} C] {J : Grothendieck
 
 end CategoryTheory.Presieve.IsSheaf
 
+namespace CategoryTheory.Presieve.Arrows
+
+open Limits
+
+/-- Sections over the base changes of a family of maps to `S` are compatible over `U` if
+their restrictions agree on each base change of a pairwise overlap. -/
+lemma compatible_pullback_of_overlap {C : Type u} [Category.{v} C] [HasPullbacks C] {S : C}
+    {ι : Type*} {X : ι → C} (r : ∀ a, X a ⟶ S) (P : (Over S)ᵒᵖ ⥤ Type w) (U : Over S)
+    (x : ∀ a, P.obj (op ((Over.pullback (r a) ⋙ Over.map (r a)).obj U)))
+    (hx : ∀ a b,
+      let s := pullback.fst (r a) (r b) ≫ r a
+      P.map ((Over.pullbackCompMapNatTrans (r := s) (pullback.fst _ _) rfl).app U).op (x a) =
+        P.map ((Over.pullbackCompMapNatTrans (r := s) (pullback.snd _ _)
+          pullback.condition.symm).app U).op (x b)) :
+    Compatible P (fun a ↦ (Over.mapPullbackAdj (r a)).counit.app U) x := by
+  intro a b V g h eq
+  let s := pullback.fst (r a) (r b) ≫ r a
+  have eq' : g.left ≫ pullback.fst _ _ = h.left ≫ pullback.fst _ _ := by
+    simpa only [Over.comp_left, Over.mapPullbackAdj_counit_app, Over.homMk_left]
+      using congrArg Over.Hom.left eq
+  have hg : g.left ≫ pullback.snd U.hom (r a) ≫ r a = V.hom := g.w
+  have hh : h.left ≫ pullback.snd U.hom (r b) ≫ r b = V.hom := h.w
+  let k : V.left ⟶ Limits.pullback (r a) (r b) :=
+    pullback.lift (g.left ≫ pullback.snd _ _) (h.left ≫ pullback.snd _ _)
+      (by simpa only [Category.assoc] using hg.trans hh.symm)
+  have hk : k ≫ s = (g.left ≫ pullback.snd _ _) ≫ r a := pullback.lift_fst_assoc _ _ _ _
+  let l : V ⟶ (Over.pullback s ⋙ Over.map s).obj U :=
+    Over.homMk (pullback.lift (g.left ≫ pullback.fst _ _) k (by
+      rw [hk, Category.assoc, Category.assoc, pullback.condition])) (by
+        -- The structure map of the base change is the second projection followed by `s`.
+        change pullback.lift _ _ _ ≫ pullback.snd _ _ ≫ s = V.hom
+        rw [pullback.lift_snd_assoc]
+        exact hk.trans (by simpa only [Category.assoc] using hg))
+  have hl : l ≫ (Over.pullbackCompMapNatTrans (r := s) (pullback.fst _ _) rfl).app U = g := by
+    ext
+    apply pullback.hom_ext <;> simp [l, k, Category.assoc]
+  have hr : l ≫ (Over.pullbackCompMapNatTrans (r := s) (pullback.snd _ _)
+      pullback.condition.symm).app U = h := by
+    ext
+    apply pullback.hom_ext
+    · simpa [l, Category.assoc] using eq'
+    · simp [l, k, Category.assoc]
+  rw [← hl, ← hr, op_comp, op_comp, P.map_comp_apply, P.map_comp_apply, hx]
+
+end CategoryTheory.Presieve.Arrows
+
 namespace CategoryTheory.GrothendieckTopology
 
 /-- Pullback of sheaves to the over site `J.over U` is a left adjoint whenever pointwise right Kan
@@ -402,6 +454,16 @@ lemma ofArrows_mem_over_iff {C : Type*} [Category* C] (J : GrothendieckTopology 
     Sieve.ofArrows Z g ∈ J.over U Y ↔
       Sieve.ofArrows (fun i ↦ (Z i).left) (fun i ↦ (g i).left) ∈ J Y.left := by
   rw [mem_over_iff, Sieve.overEquiv_ofArrows]
+
+/-- A single morphism `d : U ⟶ V` of `Over S` generates a covering sieve of `V` for `J.over S` if
+and only if its underlying morphism `d.left` generates a covering sieve of `V.left` for `J`. -/
+lemma generate_singleton_mem_over_iff {C : Type*} [Category* C] (J : GrothendieckTopology C)
+    {S : C} {U V : Over S} (d : U ⟶ V) :
+    Sieve.generate (Presieve.singleton d) ∈ J.over S V ↔
+      Sieve.generate (Presieve.singleton d.left) ∈ J V.left := by
+  rw [mem_over_iff, Sieve.overEquiv_generate, ← Sieve.arrows_generate_map_eq_functorPushforward,
+    Sieve.generate_sieve, Presieve.map_singleton]
+  rfl
 
 /-- An object `X` of `Over S` has sections locally for the induced topology `J.over S`, that is,
 the objects of `Over S` admitting a morphism to `X` cover the site, if and only if the sieve on `S`
@@ -517,6 +579,52 @@ lemma overIsoRestrict_inv_hom_app {F F' : Sheaf J A} {Y V : C} (e : F.over Y ≅
     Sheaf.pushforwardOverMapIso_inv_hom_app, Sheaf.pushforwardOverMapIso_hom_hom_app]
   -- As in `overIsoRestrict_hom_hom_app`, the identities only match up to unfolding `Over.map`.
   exact (Category.comp_id _).trans (Category.id_comp _)
+
+section OverSections
+
+variable (G : Sheaf J GrpCat.{w}) (U : C)
+
+/-- The compatible families of sections of the restriction `G.over U` of a sheaf of groups to the
+slice site over `U` are the sections of `G` over `U`: a family is determined by its value at the
+terminal object `Over.mk (𝟙 U)` of the slice, whose underlying object is `U`. -/
+noncomputable def overSectionsMulEquiv :
+    ((G.over U).obj ⋙ forget GrpCat).sections ≃* G.obj.obj (op U) :=
+  GrpCat.sectionsMulEquivOfIsInitial (Limits.initialOpOfTerminal Over.mkIdTerminal)
+
+/-- The section of `G` over `U` attached to a compatible family is its value at the terminal
+object `Over.mk (𝟙 U)` of the slice. -/
+@[simp]
+lemma overSectionsMulEquiv_apply (s : ((G.over U).obj ⋙ forget GrpCat).sections) :
+    overSectionsMulEquiv G U s = s.val (op (Over.mk (𝟙 U))) :=
+  GrpCat.sectionsMulEquivOfIsInitial_apply _ s
+
+/-- The compatible family attached to a section `g` of `G` over `U` takes at `X : Over U` the
+restriction of `g` along the structure arrow of `X`. -/
+@[simp]
+lemma overSectionsMulEquiv_symm_apply_val (g : G.obj.obj (op U)) (X : (Over U)ᵒᵖ) :
+    ((overSectionsMulEquiv G U).symm g).val X = G.obj.map X.unop.hom.op g := by
+  refine (GrpCat.sectionsMulEquivOfIsInitial_symm_apply_val
+    (Limits.initialOpOfTerminal (Over.mkIdTerminal (X := U))) (F := (G.over U).obj) g X).trans ?_
+  -- The arrow from `X` to the terminal object `Over.mk (𝟙 U)` lies over the structure arrow.
+  have h : ((Limits.initialOpOfTerminal Over.mkIdTerminal).to X).unop.left = X.unop.hom := by
+    simpa using Over.w ((Limits.initialOpOfTerminal (Over.mkIdTerminal (X := U))).to X).unop
+  exact (over_obj_map_apply G ((Limits.initialOpOfTerminal Over.mkIdTerminal).to X) g).trans
+    (congrArg (fun φ : X.unop.left ⟶ U ↦ G.obj.map φ.op g) h)
+
+/-- Restricting along `Over.map f` the compatible family attached to a section `g` of `G` over
+`U` gives the compatible family attached to the restriction of `g` to `V`. -/
+@[simp]
+lemma sectionsPrecomp_overSectionsMulEquiv_symm {V : C} (f : V ⟶ U) (g : G.obj.obj (op U)) :
+    GrpCat.sectionsPrecomp (Over.map f).op ((overSectionsMulEquiv G U).symm g) =
+      (overSectionsMulEquiv G V).symm (G.obj.map f.op g) := by
+  ext X
+  simp only [GrpCat.sectionsPrecomp_apply, overSectionsMulEquiv_symm_apply_val, Functor.op_obj,
+    Over.map_obj_hom, op_comp, Functor.map_comp]
+  -- The composite is applied by `comp_apply`. Its target is indexed by
+  -- `((Over.map f).obj X.unop).left`, which is `X.unop.left` by `Over.map_obj_left`.
+  exact ConcreteCategory.comp_apply _ _ g
+
+end OverSections
 
 open Limits in
 /-- Let `π₁ : G₁ ⟶ Z₁` be a morphism of sheaves valued in a category with zero morphisms whose

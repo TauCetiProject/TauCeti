@@ -255,6 +255,77 @@ theorem _root_.LieSubmodule.coe_mem_kacMoodyWeightSpace_iff
     (m : M) ∈ weightSpace R M μ ↔ m ∈ weightSpace R P μ :=
   P.incl.apply_mem_kacMoodyWeightSpace_iff Subtype.val_injective
 
+/-- An injective module homomorphism maps each weight space onto the trace of the ambient
+weight space in its range. -/
+theorem _root_.LieModuleHom.map_kacMoodyWeightSpace_of_injective {N : Type*}
+    [AddCommGroup N] [Module K N] [LieRingModule (PresentedLieAlgebra R) N]
+    [LieModule K (PresentedLieAlgebra R) N] (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (hf : Function.Injective f) (μ : Module.Dual K H) :
+    (weightSpace R M μ).map (f : M →ₗ[K] N) =
+      f.range.toSubmodule ⊓ weightSpace R N μ := by
+  ext n
+  simp only [Submodule.mem_map, Submodule.mem_inf, LieModuleHom.coe_toLinearMap]
+  constructor
+  · rintro ⟨m, hm, rfl⟩
+    exact ⟨⟨m, rfl⟩, f.apply_mem_kacMoodyWeightSpace hm⟩
+  · rintro ⟨⟨m, rfl⟩, hm⟩
+    exact ⟨m, (f.apply_mem_kacMoodyWeightSpace_iff hf).1 hm, rfl⟩
+
+/-- Weight spanning pulls back along injective module homomorphisms. -/
+theorem _root_.LieModuleHom.iSup_kacMoodyWeightSpace_eq_top_of_injective {N : Type*}
+    [AddCommGroup N] [Module K N] [LieRingModule (PresentedLieAlgebra R) N]
+    [LieModule K (PresentedLieAlgebra R) N] (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (hf : Function.Injective f) (hN : (⨆ μ, weightSpace R N μ) = ⊤) :
+    (⨆ μ, weightSpace R M μ) = ⊤ := by
+  apply Submodule.map_injective_of_injective hf
+  rw [Submodule.map_iSup]
+  simp_rw [f.map_kacMoodyWeightSpace_of_injective hf]
+  rw [← f.range.inf_iSup_kacMoodyWeightSpace, hN, inf_top_eq,
+    Submodule.map_top, LieModuleHom.toSubmodule_range]
+
+/-- A surjective image of a weight module is a weight module. -/
+theorem _root_.LieModuleHom.iSup_kacMoodyWeightSpace_eq_top_of_surjective {N : Type*}
+    [AddCommGroup N] [Module K N] [LieRingModule (PresentedLieAlgebra R) N]
+    [LieModule K (PresentedLieAlgebra R) N] (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (hf : Function.Surjective f) (hM : (⨆ μ, weightSpace R M μ) = ⊤) :
+    (⨆ μ, weightSpace R N μ) = ⊤ := by
+  have hmap : (⨆ μ, (weightSpace R M μ).map (f : M →ₗ[K] N)) = ⊤ := by
+    rw [← Submodule.map_iSup, hM, Submodule.map_top, LinearMap.range_eq_top.mpr hf]
+  rw [eq_top_iff, ← hmap]
+  exact iSup_mono fun μ => Submodule.map_le_iff_le_comap.mpr
+    fun _ hm => f.apply_mem_kacMoodyWeightSpace hm
+
+/-- A surjective homomorphism out of a weight module maps every weight space onto the
+corresponding weight space. No finite-dimensionality is required. -/
+theorem _root_.LieModuleHom.map_kacMoodyWeightSpace_of_surjective {N : Type*}
+    [AddCommGroup N] [Module K N] [LieRingModule (PresentedLieAlgebra R) N]
+    [LieModule K (PresentedLieAlgebra R) N] (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (hf : Function.Surjective f) (hM : (⨆ μ, weightSpace R M μ) = ⊤)
+    (μ : Module.Dual K H) :
+    (weightSpace R M μ).map (f : M →ₗ[K] N) = weightSpace R N μ := by
+  have hle (ν : Module.Dual K H) :
+      (weightSpace R M ν).map (f : M →ₗ[K] N) ≤ weightSpace R N ν :=
+    Submodule.map_le_iff_le_comap.mpr fun _ hm => f.apply_mem_kacMoodyWeightSpace hm
+  have hmap : (⨆ ν, (weightSpace R M ν).map (f : M →ₗ[K] N)) = ⊤ := by
+    rw [← Submodule.map_iSup, hM, Submodule.map_top, LinearMap.range_eq_top.mpr hf]
+  exact congr_fun (((iSupIndep_weightSpace R N).le_iff_eq_of_iSup_eq_top hmap).1 hle) μ
+
+/-- Mapping a submodule's weight space into the ambient module gives its intersection with
+the ambient weight space. -/
+theorem _root_.LieSubmodule.map_kacMoodyWeightSpace
+    (N : LieSubmodule K (PresentedLieAlgebra R) M) (μ : Module.Dual K H) :
+    (weightSpace R N μ).map N.toSubmodule.subtype =
+      N.toSubmodule ⊓ weightSpace R M μ := by
+  simpa only [LieSubmodule.incl_coe, LieSubmodule.range_incl] using
+    N.incl.map_kacMoodyWeightSpace_of_injective N.injective_incl μ
+
+/-- A Lie submodule of a module spanned by its weight spaces is spanned by its weight spaces. -/
+theorem _root_.LieSubmodule.iSup_kacMoodyWeightSpace_eq_top
+    (N : LieSubmodule K (PresentedLieAlgebra R) M)
+    (hM : (⨆ μ, weightSpace R M μ) = ⊤) :
+    (⨆ μ, weightSpace R N μ) = ⊤ :=
+  N.incl.iSup_kacMoodyWeightSpace_eq_top_of_injective N.injective_incl hM
+
 /-! ## Lowering words -/
 
 variable (R) in

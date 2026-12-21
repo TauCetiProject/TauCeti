@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.CDF
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Probability.Distributions.Chi.Moments
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Tilted
 
@@ -23,7 +24,13 @@ at zero.
 
 The squared radius has the corresponding chi-squared law, also in dimension zero, so the second
 moment of a standard Gaussian vector is the dimension; in lower Lebesgue integral form,
-`lintegral_ofReal_add_mul_norm_sq_stdGaussian` averages `C + K * ‖x‖ ^ 2` for `C, K ≥ 0`.
+`lintegral_ofReal_add_mul_norm_sq_stdGaussian` averages `C + K * ‖x‖ ^ 2` for `C, K ≥ 0`. The mean
+radius of a standard Gaussian vector is at most the square root of the dimension.
+
+The mean norm is the chi mean, which in dimension `k ≥ 1` lies strictly between
+`√(k - 1)` and `√k` (`TauCeti.Probability.integral_norm_stdGaussian_mem_Ioo`). In every
+dimension, including `0`, it is at least `√k - 1`
+(`TauCeti.Probability.sqrt_sub_one_le_integral_norm_stdGaussian`).
 
 For independent centered real Gaussians with common positive variance, the Euclidean norm has
 scale equal to the square root of that variance. Dimensions one, two, and three give the
@@ -41,6 +48,8 @@ The proofs reuse `map_sum_sq_pi_gaussianReal` and Mathlib's orthonormal-basis re
 
 * N. L. Johnson, S. Kotz, N. Balakrishnan, *Continuous Univariate Distributions*, vol. 1,
   second edition, Wiley, 1994, chapter 18.
+* S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
+  2013, Proposition 8.1, (8.1) and (8.2), p. 202 (the strict bounds on the mean norm).
 -/
 
 public section
@@ -118,6 +127,40 @@ theorem lintegral_ofReal_add_mul_norm_sq_stdGaussian (E : Type*) [NormedAddCommG
     (Filter.Eventually.of_forall fun x ↦ by positivity), integral_add (integrable_const C)
     (hint.const_mul K), integral_const, probReal_univ, one_smul, integral_const_mul,
     integral_norm_sq_stdGaussian]
+
+/-- The mean norm of a standard Gaussian vector is the mean of the chi law with `dim E` degrees
+of freedom. -/
+theorem integral_norm_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫ x, ‖x‖ ∂stdGaussian E = ∫ x, x ∂chiMeasure (Module.finrank ℝ E) 1 := by
+  rw [← stdGaussian_map_norm E, integral_map (by fun_prop) (by fun_prop)]
+
+/-- The mean radius of a standard Gaussian vector is at most the square root of the dimension. -/
+theorem integral_norm_stdGaussian_le (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫ x, ‖x‖ ∂stdGaussian E ≤ √(Module.finrank ℝ E) := by
+  rw [integral_norm_stdGaussian]
+  simpa using integral_id_chiMeasure_le (k := Module.finrank ℝ E) zero_le_one
+
+/-- **Chi means.** The mean norm `a(k)` of a standard Gaussian vector in dimension `k ≥ 1` lies
+strictly between `√(k - 1)` and `√k`. -/
+theorem integral_norm_stdGaussian_mem_Ioo {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (hE : 1 ≤ Module.finrank ℝ E) :
+    √((Module.finrank ℝ E : ℝ) - 1) < ∫ x, ‖x‖ ∂stdGaussian E ∧
+      ∫ x, ‖x‖ ∂stdGaussian E < √(Module.finrank ℝ E : ℝ) := by
+  have hk : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hE
+  rw [integral_norm_stdGaussian]
+  simpa using And.intro (mul_sqrt_sub_one_lt_integral_id_chiMeasure hk one_pos)
+    (integral_id_chiMeasure_lt hk one_pos)
+
+/-- In every dimension `k`, including `0`, the mean norm of a standard Gaussian vector is at least
+`√k - 1`. -/
+theorem sqrt_sub_one_le_integral_norm_stdGaussian (E : Type*) [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    √(Module.finrank ℝ E : ℝ) - 1 ≤ ∫ x, ‖x‖ ∂stdGaussian E := by
+  rw [integral_norm_stdGaussian]
+  simpa using mul_sqrt_sub_le_integral_id_chiMeasure (k := Module.finrank ℝ E) zero_le_one
 
 /-- The second moment of a standard Gaussian vector is the dimension, as a lower integral. -/
 @[simp]
