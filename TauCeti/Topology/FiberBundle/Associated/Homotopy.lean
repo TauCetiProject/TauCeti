@@ -106,6 +106,25 @@ def totalSpaceMapHomotopy {f₀ f₁ : F →[G] F'} {hf₀ : Continuous f₀} {h
     rw [show (⟨fun v ↦ H (1, v), hH 1⟩ : F →[G] F') = f₁ from MulActionHom.ext H.apply_one]
     rfl
 
+/-- At time `s`, the homotopy induced by an equivariant homotopy `H` is the map of associated
+bundles induced by the equivariant map `H (s, ·)`. -/
+theorem totalSpaceMapHomotopy_apply {f₀ f₁ : F →[G] F'} {hf₀ : Continuous f₀}
+    {hf₁ : Continuous f₁} (H : Homotopy ⟨f₀, hf₀⟩ ⟨f₁, hf₁⟩)
+    (hH : ∀ (s : unitInterval) (g : G) (v : F), H (s, g • v) = g • H (s, v))
+    (x : unitInterval × TotalSpace F (AssociatedBundle G P F)) :
+    totalSpaceMapHomotopy P H hH x =
+      totalSpaceMap (⟨fun v ↦ H (x.1, v), hH x.1⟩ : F →[G] F') x.2 :=
+  (rfl)
+
+/-- The homotopy induced by an equivariant homotopy stays in each fibre over the base. -/
+@[simp]
+theorem totalSpaceMapHomotopy_proj {f₀ f₁ : F →[G] F'} {hf₀ : Continuous f₀}
+    {hf₁ : Continuous f₁} (H : Homotopy ⟨f₀, hf₀⟩ ⟨f₁, hf₁⟩)
+    (hH : ∀ (s : unitInterval) (g : G) (v : F), H (s, g • v) = g • H (s, v))
+    (x : unitInterval × TotalSpace F (AssociatedBundle G P F)) :
+    (totalSpaceMapHomotopy P H hH x).proj = x.2.proj :=
+  totalSpaceMap_proj _ x.2
+
 /-- The homotopy induced by an equivariant homotopy `H` sends `(s, [p, v])` to `[p, H (s, v)]`. -/
 @[simp]
 theorem totalSpaceMapHomotopy_mk {f₀ f₁ : F →[G] F'} {hf₀ : Continuous f₀}
