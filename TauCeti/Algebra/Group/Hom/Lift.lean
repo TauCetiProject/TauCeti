@@ -13,13 +13,16 @@ public import Mathlib.Data.Set.Operations
 # Lifting homomorphisms through injections and surjections
 
 A multiplicative or additive homomorphism lifts through an injective homomorphism if and only if
-its values lie in the range of that homomorphism, and the lift is then unique. This gives
+its values lie in the range of that homomorphism, and the lift is then unique. The lift
+is `MonoidHom.codLift`. This gives
 coefficient descent whenever the coefficient map is injective and the values of a character
 already lie in its image.
 
 Dually, a homomorphism out of a group factors through a surjective group homomorphism if and only
 if it kills the kernel of that surjection, and the factorization is then unique. The target only
 needs to be a monoid: a homomorphism out of a group lands in the units.
+
+The homomorphisms that lift `φ` through a fixed `π` form the subtype `MonoidHom.LiftThrough π φ`.
 -/
 
 public section
@@ -27,6 +30,46 @@ public section
 namespace MonoidHom
 
 variable {M N P : Type*} [MulOne M] [MulOne N] [MulOne P]
+
+/-- A homomorphism `χ : M →* P` whose values lie in the range of an injective homomorphism
+`f : N →* P`, as a homomorphism `M →* N`. -/
+@[to_additive /-- An additive homomorphism `χ : M →+ P` whose values lie in the range of an
+injective homomorphism `f : N →+ P`, as an additive homomorphism `M →+ N`. -/]
+noncomputable def codLift
+    (χ : M →* P) (f : N →* P) (hf : Function.Injective f) (h : ∀ g, χ g ∈ Set.range f) : M →* N :=
+  let ψ : M → N := fun g ↦ (h g).choose
+  have hψ (g : M) : f (ψ g) = χ g := (h g).choose_spec
+  { toFun := ψ
+    map_one' := hf (by simp [hψ])
+    map_mul' := fun _ _ ↦ hf (by simp [hψ]) }
+
+/-- Pointwise defining property of the lift through an injective homomorphism. -/
+@[to_additive (attr := simp)]
+theorem comp_codLift_apply
+    (χ : M →* P) (f : N →* P) (hf : Function.Injective f) (h : ∀ g, χ g ∈ Set.range f)
+    (g : M) : f (χ.codLift f hf h g) = χ g :=
+  (h g).choose_spec
+
+/-- Composing the lift with the injective homomorphism gives the original homomorphism. -/
+@[to_additive (attr := simp)]
+theorem comp_codLift
+    (χ : M →* P) (f : N →* P) (hf : Function.Injective f) (h : ∀ g, χ g ∈ Set.range f) :
+    f.comp (χ.codLift f hf h) = χ :=
+  MonoidHom.ext fun g ↦ comp_codLift_apply χ f hf h g
+
+/-- Uniqueness of the lift through an injective homomorphism. -/
+@[to_additive]
+theorem eq_codLift
+    (χ : M →* P) (f : N →* P) (hf : Function.Injective f) (h : ∀ g, χ g ∈ Set.range f)
+    (ψ : M →* N) (hψ : f.comp ψ = χ) : ψ = χ.codLift f hf h :=
+  (MonoidHom.cancel_left hf).mp (hψ.trans (comp_codLift χ f hf h).symm)
+/-- The value of `MonoidHom.codLift` at `g` is `x` exactly when `f x = χ g`. -/
+@[to_additive /-- The value of `AddMonoidHom.codLift` at `g` is `x` exactly when
+`f x = χ g`. -/]
+theorem codLift_apply_eq_iff
+    (χ : M →* P) (f : N →* P) (hf : Function.Injective f) (h : ∀ g, χ g ∈ Set.range f)
+    {g : M} {x : N} : χ.codLift f hf h g = x ↔ f x = χ g := by
+  rw [← hf.eq_iff, comp_codLift_apply, eq_comm]
 
 /-- A homomorphism lifts uniquely through an injective homomorphism if and only if its values lie
 in the range of that homomorphism. -/
@@ -36,14 +79,8 @@ theorem existsUnique_comp_eq_iff_of_injective (χ : M →* P) (f : N →* P)
     (hf : Function.Injective f) :
     (∃! ψ : M →* N, f.comp ψ = χ) ↔ ∀ g, χ g ∈ Set.range f := by
   refine ⟨fun ⟨ψ, hψ, _⟩ g => ⟨ψ g, by rw [← hψ, comp_apply]⟩, fun hχ => ?_⟩
-  let ψ : M → N := fun g => (hχ g).choose
-  have hψ g : f (ψ g) = χ g := (hχ g).choose_spec
-  let ψ' : M →* N :=
-    { toFun := ψ
-      map_one' := hf (by simp [hψ])
-      map_mul' := fun _ _ => hf (by simp [hψ]) }
-  have hψ' : f.comp ψ' = χ := MonoidHom.ext hψ
-  exact ⟨ψ', hψ', fun _ h => (MonoidHom.cancel_left hf).mp (h.trans hψ'.symm)⟩
+  exact ⟨χ.codLift f hf hχ, comp_codLift χ f hf hχ,
+    fun ψ hψ ↦ eq_codLift χ f hf hχ ψ hψ⟩
 
 /-- A homomorphism out of a group factors uniquely through a surjective group homomorphism if and
 only if it kills the kernel of that surjection. The target may be any monoid. -/
@@ -62,5 +99,21 @@ theorem existsUnique_comp_eq_iff_ker_le {G H M : Type*} [Group G] [Group H] [Mon
     ext g
     simp
   exact ⟨_, hcomp, fun ψ hψ => (cancel_right hf).mp (hψ.trans hcomp.symm)⟩
+
+section LiftThrough
+
+variable {Γ G E : Type*} [MulOne Γ] [MulOne G] [MulOne E]
+
+/-- The homomorphisms `σ : Γ →* E` that lift `φ` through `π`, that is, with `π.comp σ = φ`. -/
+abbrev LiftThrough (π : E →* G) (φ : Γ →* G) :=
+  {σ : Γ →* E // π.comp σ = φ}
+
+/-- A lift of `φ` through `π` reduces to `φ` at each point. -/
+@[simp]
+theorem LiftThrough.apply_coe {π : E →* G} {φ : Γ →* G} (σ : LiftThrough π φ) (γ : Γ) :
+    π (σ.val γ) = φ γ :=
+  DFunLike.congr_fun σ.property γ
+
+end LiftThrough
 
 end MonoidHom

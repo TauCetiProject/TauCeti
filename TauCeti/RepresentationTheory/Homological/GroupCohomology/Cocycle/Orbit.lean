@@ -28,14 +28,15 @@ include hk h in
 /-- Two points lie in the same orbit exactly when their cohomology classes agree. -/
 theorem orbitRel_iff_H1π_eq (x y : X) :
     MulAction.orbitRel K X x y ↔ H1π M (e.symm x) = H1π M (e.symm y) := by
-  rw [MulAction.orbitRel_apply, H1π_eq_iff]
+  rw [MulAction.orbitRel_apply]
   constructor
   · rintro ⟨t, rfl⟩
     obtain ⟨m, rfl⟩ := hk t
-    refine ⟨-m, ?_⟩
-    dsimp only
-    rw [h, map_neg, sub_sub_cancel_left]
-  · rintro ⟨m, hm⟩
+    have hm : e.symm (k m • y) = e.symm y - d₀₁ToCocycles₁ M m :=
+      DFunLike.coe_injective (by rw [h, cocycles₁.coe_sub, coe_d₀₁ToCocycles₁])
+    exact (congrArg (H1π M) hm).trans (H1π_sub_d₀₁ToCocycles₁ _ _)
+  · rw [H1π_eq_iff]
+    rintro ⟨m, hm⟩
     refine ⟨k (-m), e.symm.injective ?_⟩
     apply DFunLike.coe_injective
     dsimp only

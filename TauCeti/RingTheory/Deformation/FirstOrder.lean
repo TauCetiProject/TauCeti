@@ -189,22 +189,22 @@ def ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) : DualNumberLift 
 
 @[simp]
 theorem toHom_ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) (g : G) :
-    (ofCocycle ρ X).toHom g = firstOrderMatrix (ρ g) (X g) :=
+    (ofCocycle ρ X).val g = firstOrderMatrix (ρ g) (X g) :=
   (rfl)
 
 /-- The cocycle `X` of a lift `g ↦ (1 + ε X(g)) ρ(g)`. -/
 def cocycleFun (σ : DualNumberLift ρ) (g : G) : Matrix n n A :=
-  (dualNumberEquiv (σ.toHom g : Matrix n n (DualNumber A))).snd * ((ρ g)⁻¹ : GL n A)
+  (dualNumberEquiv (σ.val g : Matrix n n (DualNumber A))).snd * ((ρ g)⁻¹ : GL n A)
 
 theorem toHom_eq_firstOrderMatrix (σ : DualNumberLift ρ) (g : G) :
-    σ.toHom g = firstOrderMatrix (ρ g) (σ.cocycleFun g) := by
-  conv_lhs => rw [eq_firstOrderMatrix (σ.toHom g)]
-  simp only [MonoidHom.LiftThrough.apply_toHom, cocycleFun]
+    σ.val g = firstOrderMatrix (ρ g) (σ.cocycleFun g) := by
+  conv_lhs => rw [eq_firstOrderMatrix (σ.val g)]
+  simp only [MonoidHom.LiftThrough.apply_coe, cocycleFun]
 
 theorem cocycleFun_mem_cocycles₁ (σ : DualNumberLift ρ) :
     σ.cocycleFun ∈ cocycles₁ (Rep.of (adRepresentation ρ)) := by
   refine (mem_cocycles₁_iff _).2 fun g h ↦ firstOrderMatrix_injective (ρ (g * h)) ?_
-  have := σ.toHom.map_mul g h
+  have := σ.val.map_mul g h
   rw [toHom_eq_firstOrderMatrix, toHom_eq_firstOrderMatrix, toHom_eq_firstOrderMatrix,
     firstOrderMatrix_mul, ← map_mul] at this
   rw [this, add_comm, Rep.of_ρ, adRepresentation_apply]
@@ -216,10 +216,7 @@ def cocycleEquiv : cocycles₁ (Rep.of (adRepresentation ρ)) ≃ DualNumberLift
   invFun σ := ⟨σ.cocycleFun, σ.cocycleFun_mem_cocycles₁⟩
   left_inv X := cocycles₁_ext fun g ↦
     firstOrderMatrix_injective (ρ g) ((ofCocycle ρ X).toHom_eq_firstOrderMatrix g).symm
-  right_inv σ := by
-    apply MonoidHom.LiftThrough.ext
-    intro g
-    exact (σ.toHom_eq_firstOrderMatrix g).symm
+  right_inv σ := Subtype.ext <| MonoidHom.ext fun g ↦ (σ.toHom_eq_firstOrderMatrix g).symm
 
 @[simp]
 theorem cocycleEquiv_apply (X : cocycles₁ (Rep.of (adRepresentation ρ))) :
@@ -243,7 +240,7 @@ theorem cocycleFun_firstOrderMatrix_smul (σ : DualNumberLift ρ) (Y : Matrix n 
       σ.cocycleFun - (d₀₁ (Rep.of (adRepresentation ρ))).hom Y := by
   funext g
   apply firstOrderMatrix_injective (ρ g)
-  rw [← toHom_eq_firstOrderMatrix, MonoidHom.LiftThrough.toHom_smul,
+  rw [← toHom_eq_firstOrderMatrix, MonoidHom.LiftThrough.coe_smul_apply,
     toHom_eq_firstOrderMatrix, firstOrderMatrix_one_inv,
     firstOrderMatrix_mul, firstOrderMatrix_mul]
   simp only [one_mul, mul_one, Units.val_one, inv_one, Pi.sub_apply]
@@ -261,19 +258,18 @@ theorem orbitRel_iff (σ τ : DualNumberLift ρ) :
 
 /-- The restriction `σ ∘ f` of a lift along a group homomorphism `f : G' →* G`. -/
 def restrict (f : G' →* G) (σ : DualNumberLift ρ) : DualNumberLift (ρ.comp f) :=
-  ⟨σ.toHom.comp f, by
+  ⟨σ.val.comp f, by
     rw [← MonoidHom.comp_assoc]
-    exact congr_arg (·.comp f) σ.comp_toHom⟩
+    exact congr_arg (·.comp f) σ.property⟩
 
 @[simp]
 theorem toHom_restrict (f : G' →* G) (σ : DualNumberLift ρ) (g : G') :
-    (restrict f σ).toHom g = σ.toHom (f g) :=
+    (restrict f σ).val g = σ.val (f g) :=
   (rfl)
 
 theorem restrict_smul (f : G' →* G) (β : glDualNumberKernel n A) (σ : DualNumberLift ρ) :
     restrict f (β • σ) = β • restrict f σ := by
-  apply MonoidHom.LiftThrough.ext
-  intro g
+  refine Subtype.ext (MonoidHom.ext fun g ↦ ?_)
   simp
 
 @[simp]
@@ -284,11 +280,11 @@ theorem cocycleFun_restrict (f : G' →* G) (σ : DualNumberLift ρ) :
 /-- A lift `σ` of `ρ` has *constant determinant* when `det σ(g) = det ρ(g)` for every `g`, the
 determinant of `ρ(g)` being viewed over the dual numbers. -/
 def HasConstDet (σ : DualNumberLift ρ) : Prop :=
-  ∀ g, det (σ.toHom g : Matrix n n (DualNumber A)) = inl (det (ρ g : Matrix n n A))
+  ∀ g, det (σ.val g : Matrix n n (DualNumber A)) = inl (det (ρ g : Matrix n n A))
 
 theorem hasConstDet_iff (σ : DualNumberLift ρ) :
     σ.HasConstDet ↔
-      ∀ g, det (σ.toHom g : Matrix n n (DualNumber A)) = inl (det (ρ g : Matrix n n A)) :=
+      ∀ g, det (σ.val g : Matrix n n (DualNumber A)) = inl (det (ρ g : Matrix n n A)) :=
   Iff.rfl
 
 /-- A lift has constant determinant exactly when its cocycle takes values in trace-zero
@@ -321,7 +317,7 @@ theorem hasConstDet_iff_exists_trace_eq_zero (σ : DualNumberLift ρ) :
 @[simp]
 theorem hasConstDet_smul (β : glDualNumberKernel n A) (σ : DualNumberLift ρ) :
     (β • σ).HasConstDet ↔ σ.HasConstDet := by
-  simp only [hasConstDet_iff, MonoidHom.LiftThrough.toHom_smul, Units.val_mul, det_units_conj]
+  simp only [hasConstDet_iff, MonoidHom.LiftThrough.coe_smul_apply, Units.val_mul, det_units_conj]
 
 theorem HasConstDet.restrict {σ : DualNumberLift ρ} (hσ : σ.HasConstDet) (f : G' →* G) :
     (σ.restrict f).HasConstDet :=
@@ -334,7 +330,7 @@ noncomputable def const : DualNumberLift ρ :=
   ofCocycle ρ 0
 
 @[simp]
-theorem toHom_const (g : G) : (const ρ).toHom g = firstOrderMatrix (ρ g) 0 :=
+theorem toHom_const (g : G) : (const ρ).val g = firstOrderMatrix (ρ g) 0 :=
   (rfl)
 
 @[simp]

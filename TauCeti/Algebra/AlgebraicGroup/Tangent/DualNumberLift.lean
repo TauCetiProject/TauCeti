@@ -80,15 +80,15 @@ noncomputable instance : MulAction (tangentKer R A B) (PointDualNumberLift φ) :
   MonoidHom.LiftThrough.conjugation (tangentKer_def R A B).le
 
 @[simp]
-theorem toHom_smul (t : tangentKer R A B) (σ : PointDualNumberLift φ) (γ : Γ) :
-    (t • σ).toHom γ = t.val * σ.toHom γ * t.val⁻¹ :=
-  MonoidHom.LiftThrough.conjugation_toHom_smul (tangentKer_def R A B).le t σ γ
+theorem coe_smul_apply (t : tangentKer R A B) (σ : PointDualNumberLift φ) (γ : Γ) :
+    (t • σ).val γ = t.val * σ.val γ * t.val⁻¹ :=
+  MonoidHom.LiftThrough.conjugation_coe_smul_apply (tangentKer_def R A B).le t σ γ
 
 theorem mul_dualNumberConstantPoint_inv_mem (σ : PointDualNumberLift φ) (γ : Γ) :
-    σ.toHom γ * (dualNumberConstantPoint R A B (φ γ))⁻¹ ∈ tangentKer R A B := by
+    σ.val γ * (dualNumberConstantPoint R A B (φ γ))⁻¹ ∈ tangentKer R A B := by
   rw [tangentKer_def, ← div_eq_mul_inv (G := Gε), MonoidHom.div_mem_ker_iff,
     dualNumberReduction_dualNumberConstantPoint]
-  exact MonoidHom.LiftThrough.apply_toHom σ γ
+  exact MonoidHom.LiftThrough.apply_coe σ γ
 
 /-- The tangent vector `c(γ)` with `σ(γ) = (1 + ε c(γ)) φ(γ)`. -/
 noncomputable def cocycleFun (σ : PointDualNumberLift φ) (γ : Γ) :
@@ -98,7 +98,7 @@ noncomputable def cocycleFun (σ : PointDualNumberLift φ) (γ : Γ) :
 @[simp]
 theorem tangentPoint_cocycleFun_mul_dualNumberConstantPoint (σ : PointDualNumberLift φ) (γ : Γ) :
     (derivationMulEquivTangentKer R A B (.ofAdd (σ.cocycleFun γ))).val *
-      dualNumberConstantPoint R A B (φ γ) = σ.toHom γ := by
+      dualNumberConstantPoint R A B (φ γ) = σ.val γ := by
   rw [cocycleFun, ofAdd_toAdd, MulEquiv.apply_symm_apply]
   exact inv_mul_cancel_right (G := Gε) _ _
 
@@ -106,7 +106,7 @@ theorem tangentPoint_cocycleFun_mul_dualNumberConstantPoint (σ : PointDualNumbe
 theorem cocycleFun_eq_iff (σ : PointDualNumberLift φ) (γ : Γ)
     (x : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
     σ.cocycleFun γ = x ↔
-      σ.toHom γ = (derivationMulEquivTangentKer R A B (.ofAdd x)).val *
+      σ.val γ = (derivationMulEquivTangentKer R A B (.ofAdd x)).val *
         dualNumberConstantPoint R A B (φ γ) := by
   rw [← tangentPoint_cocycleFun_mul_dualNumberConstantPoint]
   constructor
@@ -117,7 +117,7 @@ theorem cocycleFun_eq_iff (σ : PointDualNumberLift φ) (γ : Γ)
 
 theorem cocycleFun_mul (σ : PointDualNumberLift φ) (γ δ : Γ) :
     σ.cocycleFun (γ * δ) = (σ.cocycleFun δ).adDerivation B (φ γ) + σ.cocycleFun γ := by
-  rw [cocycleFun_eq_iff, σ.toHom.map_mul, φ.map_mul,
+  rw [cocycleFun_eq_iff, σ.val.map_mul, φ.map_mul,
     ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint,
     ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint]
   exact Derivation.tangentPoint_mul_dualNumberConstantPoint_mul _ _ _ _
@@ -167,7 +167,7 @@ theorem cocycleFun_smul (σ : PointDualNumberLift φ)
   refine ((cocycleFun_eq_iff _ γ _).2 ?_).trans h.symm
   have hx := (-x).dualNumberConstantPoint_mul_tangentPoint (φ γ)
   rw [← Derivation.derivationMulEquivTangentKer_val_inv] at hx
-  rw [toHom_smul, ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint,
+  rw [coe_smul_apply, ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint,
     ofAdd_add, ofAdd_add, map_mul, map_mul, Subgroup.coe_mul, Subgroup.coe_mul]
   rw [mul_assoc _ (_ * _), mul_assoc _ (_ * _)]
   exact congrArg (HMul.hMul _) (SemiconjBy.right_comm
@@ -191,7 +191,7 @@ theorem smul_eq_self_iff_mem_invariants (σ : PointDualNumberLift φ)
     derivationMulEquivTangentKer R A B (.ofAdd x) • σ = σ ↔ x ∈ φ.adRep.ρ.invariants := by
   have key : derivationMulEquivTangentKer R A B (.ofAdd x) • σ = σ ↔
       ∀ γ, (derivationMulEquivTangentKer R A B (.ofAdd x) • σ).cocycleFun γ = σ.cocycleFun γ := by
-    refine ⟨fun h γ ↦ by rw [h], fun h ↦ MonoidHom.LiftThrough.ext fun γ ↦ ?_⟩
+    refine ⟨fun h γ ↦ by rw [h], fun h ↦ Subtype.ext <| MonoidHom.ext fun γ ↦ ?_⟩
     rw [← tangentPoint_cocycleFun_mul_dualNumberConstantPoint (_ • σ) γ,
       ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint σ γ, h γ]
   rw [key, Representation.mem_invariants]
@@ -216,25 +216,24 @@ variable (φ) in
 dual number lifts `γ ↦ (1 + ε c(γ)) φ(γ)` of `φ`. -/
 noncomputable def cocycleEquiv : cocycles₁ φ.adRep ≃ PointDualNumberLift φ where
   toFun c :=
-    { toHom := MonoidHom.mk' (fun γ ↦ (derivationMulEquivTangentKer R A B (.ofAdd (c γ))).val *
+    ⟨MonoidHom.mk' (fun γ ↦ (derivationMulEquivTangentKer R A B (.ofAdd (c γ))).val *
           dualNumberConstantPoint R A B (φ γ)) fun γ δ ↦ by
         have hc : c (γ * δ) = (c δ).adDerivation B (φ γ) + c γ := by
           simpa using cocycles₁_map_mul c γ δ
         rw [hc, φ.map_mul]
-        exact (Derivation.tangentPoint_mul_dualNumberConstantPoint_mul _ _ _ _).symm
-      comp_toHom := by
-        ext1 γ
-        simp only [MonoidHom.comp_apply, MonoidHom.mk'_apply, map_mul,
-          dualNumberReduction_tangentKer, one_mul, dualNumberReduction_dualNumberConstantPoint] }
+        exact (Derivation.tangentPoint_mul_dualNumberConstantPoint_mul _ _ _ _).symm, by
+      ext1 γ
+      simp only [MonoidHom.comp_apply, MonoidHom.mk'_apply, map_mul,
+        dualNumberReduction_tangentKer, one_mul, dualNumberReduction_dualNumberConstantPoint]⟩
   invFun σ := ⟨σ.cocycleFun, (mem_cocycles₁_iff (A := φ.adRep) _).2 fun γ δ ↦ by
     simpa using σ.cocycleFun_mul γ δ⟩
   left_inv c := cocycles₁_ext fun γ ↦ (cocycleFun_eq_iff _ γ _).2 rfl
-  right_inv σ := MonoidHom.LiftThrough.ext fun γ ↦
+  right_inv σ := Subtype.ext <| MonoidHom.ext fun γ ↦
     σ.tangentPoint_cocycleFun_mul_dualNumberConstantPoint γ
 
 @[simp]
-theorem toHom_cocycleEquiv_apply (c : cocycles₁ φ.adRep) (γ : Γ) :
-    (cocycleEquiv φ c).toHom γ =
+theorem coe_cocycleEquiv_apply (c : cocycles₁ φ.adRep) (γ : Γ) :
+    (cocycleEquiv φ c).val γ =
       (derivationMulEquivTangentKer R A B (.ofAdd (c γ))).val *
         dualNumberConstantPoint R A B (φ γ) :=
   (rfl)
