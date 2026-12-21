@@ -293,6 +293,13 @@ theorem closedStar_closedStar {σ τ : Finset ι} :
     union_comm τ σ]
   exact ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, h.1.mono subset_union_left, h.2⟩⟩
 
+/-- Restricting to the closed star of `σ` does not change the link of `σ`. -/
+@[simp]
+theorem link_closedStar_self : link (closedStar K σ) σ = link K σ := by
+  refine SetLike.ext fun ρ => ?_
+  simp only [mem_link, mem_closedStar, union_assoc, union_self]
+  tauto
+
 /-- The link at the empty simplex is the whole complex. -/
 @[simp]
 theorem link_empty : link K ∅ = K := by
