@@ -413,32 +413,10 @@ private lemma pullbackComp_horizontal (E : RelativeDifferenceConnection σ I) :
         (by rw [Scheme.IdealSheafData.comap_comp])).obj A).iso.hom ≫
         U.map ((FiniteLocallyFreeSheaf.pullback σ'').map f) = U.map f ≫ B.iso.hom := by
   dsimp only
-  dsimp only [RelativeDifferenceConnection.enlarge,
-    RelativeDifferenceConnection.pullback, mk_sheaf]
-  simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
-  -- The enlarged source has the sheaf of the iterated pullback by `enlarge_obj_sheaf`.
-  erw [enlargeIso_hom_eq_restrictOpenHom]
-  simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
-  -- Pull back the inner open morphism and its comparison separately. The sheaf
-  -- projections of the intermediate connection reduce by `pullback_obj_sheaf`.
-  erw [pullbackOpenHom_comp, pullbackOpenHom_map]
-  -- Push restriction through pullback and composition, using the same reduced
-  -- sheaves at the twice-comapped complement.
-  erw [restrictOpenHom_comp, restrictOpenHom_comp, restrictOpenHom_map,
-    restrictOpenHom_map, restrictOpenHom_pullbackOpenHom]
-  -- Collect the three comparison arrows under the open pullback. The iterated
-  -- pullback objects here are also the objects of the composite functors.
-  erw [Category.assoc (pullbackOpenHom _ _ _ ≫ _) _ _,
-    Category.assoc (pullbackOpenHom _ _ _) _ _,
-    ← Functor.map_comp, ← Functor.map_comp]
-  -- Paste the equivariance squares before restricting. Their source and target
-  -- are the reduced sheaves of the iterated and composite pullbacks.
-  erw [pullbackCompIsoOfCommSq_vert_comp_inv_app (CommSq.mk hq.symm) (CommSq.mk hp.symm),
-    Functor.map_comp, ← Category.assoc (pullbackOpenHom _ _ _) _ _]
-  -- Compose the base maps. The restriction uses the composite-comap open on
-  -- the left, transported from the twice-comapped open by the enlargement.
-  erw [pullbackOpenHom_comp_base,
-    Category.assoc ((FiniteLocallyFreeSheaf.pullback _).map _) _ _]
+  simp only [enlarge_obj_iso_hom, pullback_obj_iso_hom]
+  dsimp only [RelativeDifferenceConnection.enlarge, RelativeDifferenceConnection.pullback, mk_sheaf]
+  exact restrictOpenHom_pullbackOpenHom_equivariant_comp
+    (CommSq.mk hp.symm) (CommSq.mk hq.symm) _ _ _ E.iso.hom
 
 /-- Two equivariant pullbacks identify naturally with pullback along the composite. -/
 def pullbackComp :

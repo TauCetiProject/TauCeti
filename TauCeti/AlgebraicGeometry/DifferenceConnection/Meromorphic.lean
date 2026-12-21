@@ -589,21 +589,29 @@ def enlargeToMeromorphicIso {I' I : X.IdealSheafData} (hI : I ∈ 𝒟) (hI' : I
     enlarge σ h ⋙ toMeromorphic 𝒟 I' hI' ≅ toMeromorphic 𝒟 I hI := NatIso.ofComponents
   (fun E ↦ @isoOfRep X σ 𝒟 _ _ (HomRep.enlarge hI hI' h E)
     (by rw [HomRep.enlarge_hom]; exact IsIso.id _))
-  (fun f ↦ by
-    dsimp only [Functor.comp_obj, Functor.comp_map, toMeromorphic]
-    -- The naturality square uses classes of the two regular representatives and the comparison.
-    change mkHom _ ≫ mkHom _ = mkHom _ ≫ mkHom _
-    simp only [comp_mkHom, mkHom_eq_iff, HomRep.rel_iff_exists]
-    have hle₁ : I'.support.compl ≤ (I' * I').support.compl := by
-      simp only [compl_support_mul, inf_idem]; exact le_rfl
-    have hle₂ : I'.support.compl ≤ (I' * I).support.compl := by
-      simp only [compl_support_mul, le_inf_iff]; exact ⟨le_rfl, h⟩
-    refine ⟨I', hI', hle₁, hle₂, ?_⟩
-    dsimp only [HomRep.comp, HomRep.ofRegular, HomRep.enlarge, enlarge,
-      RelativeDifferenceConnection.mk_sheaf]
-    simp only [restrictOpenHom_id, Category.comp_id, Category.id_comp, restrictOpenHom_map,
-      homMk_hom_hom]
-    rw [restrictOpenHom_map hle₁, restrictOpenHom_map hle₂])
+  (fun {E F} f ↦ by
+    have hIso (G : RelativeDifferenceConnection σ I) : IsIso (HomRep.enlarge hI hI' h G).hom := by
+      rw [HomRep.enlarge_hom]
+      exact IsIso.id _
+    simp only [Functor.comp_map]
+    calc
+      _ = mkHom (HomRep.ofRegular hI' ((enlarge σ h).map f)) ≫
+          mkHom (HomRep.enlarge hI hI' h F) :=
+        congrArg₂ (· ≫ ·) (toMeromorphic_map hI' _) (@isoOfRep_hom X σ 𝒟 _ _ _ (hIso F))
+      _ = mkHom (HomRep.enlarge hI hI' h E) ≫ mkHom (HomRep.ofRegular hI f) := by
+        simp only [comp_mkHom, mkHom_eq_iff, HomRep.rel_iff_exists]
+        have hle₁ : I'.support.compl ≤ (I' * I').support.compl := by
+          simp only [compl_support_mul, inf_idem]; exact le_rfl
+        have hle₂ : I'.support.compl ≤ (I' * I).support.compl := by
+          simp only [compl_support_mul, le_inf_iff]; exact ⟨le_rfl, h⟩
+        refine ⟨I', hI', hle₁, hle₂, ?_⟩
+        dsimp only [HomRep.comp, HomRep.ofRegular, HomRep.enlarge, enlarge,
+          RelativeDifferenceConnection.mk_sheaf]
+        simp only [restrictOpenHom_id, Category.comp_id, Category.id_comp, restrictOpenHom_map,
+          homMk_hom_hom]
+        rw [restrictOpenHom_map hle₁, restrictOpenHom_map hle₂]
+      _ = _ := congrArg₂ (· ≫ ·) (@isoOfRep_hom X σ 𝒟 _ _ _ (hIso E)).symm
+        (toMeromorphic_map hI _).symm)
 
 @[simp] theorem enlargeToMeromorphicIso_hom_app {I' I : X.IdealSheafData}
     (hI : I ∈ 𝒟) (hI' : I' ∈ 𝒟) (h : I'.support.compl ≤ I.support.compl)
@@ -858,18 +866,23 @@ def toMeromorphicPullbackIso (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h)
     (I : X.IdealSheafData) (hI : I ∈ 𝒟) :
     RelativeDifferenceConnection.pullback h hcomm I ⋙ toMeromorphic 𝒟' (I.comap h) (h𝒟 hI) ≅
       toMeromorphic 𝒟 I hI ⋙ pullback h hcomm h𝒟 :=
-  NatIso.ofComponents (fun _ ↦ eqToIso rfl) fun f ↦ by
-    dsimp only [Functor.comp_obj, Functor.comp_map, eqToIso_refl, Iso.refl_hom,
-      toMeromorphic, pullback]
-    -- Both paths are regular representatives composed with the identity comparison.
-    change mkHom _ ≫ 𝟙 _ = 𝟙 _ ≫ mkHom _
-    simp only [Category.comp_id, Category.id_comp, mkHom_eq_iff, HomRep.rel_iff_exists]
-    refine ⟨I.comap h, h𝒟 hI, le_rfl, le_rfl, ?_⟩
-    dsimp only [HomRep.pullback, HomRep.ofRegular]
-    erw [restrictOpenHom_rfl, restrictOpenHom_rfl, pullbackOpenHom_map,
-      RelativeDifferenceConnection.pullback_map_hom]
-    -- The mapped sheaves are the underlying pullbacks by definition.
-    rfl
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ by
+    simp only [Functor.comp_map, Iso.refl_hom]
+    have hleft := toMeromorphic_map (h𝒟 hI)
+      ((RelativeDifferenceConnection.pullback h hcomm I).map f)
+    have hright := (congrArg (pullback h hcomm h𝒟).map (toMeromorphic_map hI f)).trans
+      (pullback_map_mkHom h hcomm h𝒟 _)
+    have hrep :
+        mkHom (HomRep.ofRegular (h𝒟 hI) ((RelativeDifferenceConnection.pullback h hcomm I).map f)) =
+          mkHom ((HomRep.ofRegular hI f).pullback h hcomm h𝒟) := by
+      rw [mkHom_eq_iff, HomRep.rel_iff_exists]
+      refine ⟨I.comap h, h𝒟 hI, le_rfl, le_rfl, ?_⟩
+      dsimp only [HomRep.pullback, HomRep.ofRegular]
+      simp only [restrictOpenHom_rfl, RelativeDifferenceConnection.pullback_map_hom,
+        pullbackOpenHom_map]
+      exact (restrictOpenHom_rfl _).symm
+    exact (Category.comp_id _).trans (hleft.trans (hrep.trans
+      (hright.symm.trans (Category.id_comp _).symm)))
 
 @[simp] theorem toMeromorphicPullbackIso_hom_app (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h)
     (h𝒟 : ∀ {I : X.IdealSheafData}, I ∈ 𝒟 → I.comap h ∈ 𝒟')
