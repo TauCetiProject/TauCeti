@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
-public import TauCeti.Algebra.Homology.DG.Twisted.SMul
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 
 /-!
@@ -42,15 +41,17 @@ index `0` of `-f₁`, the maxima of `f₁`.
   cocycle from its Barraud–Cornea cocycle to itself is determined up to a parametrized cocycle by
   its augmentations at the critical points of index `0`: if they multiply the augmentations of the
   chains of `Γ` by `r`, it is joined to `r` times the identity cocycle
-  (`TauCeti.IsAdaptedPseudoGradient.nonempty_parametrizedCocycle_smul_refl_of_augment_eq`, from
-  `TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq`).
+  (`TauCeti.IsAdaptedPseudoGradient.nonempty_parametrizedCocycle_smul_refl_of_augment_eq`). Applied
+  to `-f₁` and the composite cocycle, this joins the composite to `r` times the identity, in the
+  namespace `TauCeti.IsAdaptedPseudoGradient`:
+  `nonempty_parametrizedCocycle_morseUmkehrCocycle_comp_morseDirectCocycle_smul_refl_of_augment_eq`.
 * **`φ_* φ_! = r · Id`.** The augmentations of the entries of the Umkehr cocycle are those of the
   `0`-chains of `T` (`TauCeti.IsAdaptedPseudoGradient.loopChainAugmentation_morseUmkehrCocycle_ν`),
   and those of the direct cocycle are those of the `0`-chains of `T'`. So if, at every critical
   point `z` of index `0` of `-f₁`, `∑ w, (∑ x, ε(T(x, z)) ε(T'(x, w))) ε(Γ(w)) = r ε(Γ(z))`, then
   `φ_* φ_!` is multiplication by `r` in every degree of DG Morse homology, over any coefficient
   ring (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
-  `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq`).
+  `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq`).
 
 Only the critical points `x` of index `0` of `-f₀`, the maxima of `f₀`, contribute to that
 condition, since the other `0`-chains vanish. Identifying `r` with the degree of `φ` from the
@@ -70,11 +71,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   dimensions is the continuation map of `morseUmkehrCocycle`.
 * `dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom`: the direct map after the Umkehr map is
   the continuation map of a single continuation cocycle.
-* `nonempty_parametrizedCocycle_smul_refl_of_augment_eq`: on a Morse Brown model, a continuation
-  cocycle scaling the augmentations at the critical points of index `0` by `r` is joined to `r`
-  times the identity cocycle.
-* `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq`: under the
-  condition on augmentations, `φ_* φ_! = r · Id` in DG Morse homology.
+* `nonempty_parametrizedCocycle_morseUmkehrCocycle_comp_morseDirectCocycle_smul_refl_of_augment_eq`:
+  under the condition on augmentations, the composite cocycle is joined to `r` times the identity
+  cocycle.
+* `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq`: under
+  the condition on augmentations, `φ_* φ_! = r · Id` in DG Morse homology.
 
 ## References
 
@@ -92,103 +93,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 namespace IsAdaptedPseudoGradient
-
-section BrownModel
-
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  {ι : Type} [Countable ι]
-  {hX : IsAdaptedPseudoGradient f X} {c : ι → ℝ} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-  {Y : Type} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
-  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
-  {R : Type} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-  [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
-  {S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R}
-  (K : Type) (Γ : CellChainSystem (hX.morseLatourCellComp hc) S)
-  (hε : ∀ u w, rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
-        (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
-        (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R)
-        (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.m u = 0 →
-      Finsupp.linearCombination (loopChainAlgebra Y y₀ R) (pathFromChainAugmentationHom Y y₀ K R ∘
-          Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K) u =
-        (loopChainAugmentation Y y₀ R).bimoduleDifferential w →
-      ∃ u' w', rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
-          (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R)
-          (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.m u' = u ∧
-        Finsupp.linearCombination (loopChainAlgebra Y y₀ R) (pathFromChainAugmentationHom Y y₀ K R ∘
-            Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K) u' +
-          (loopChainAugmentation Y y₀ R).bimoduleDifferential w' = w)
-
-/-- A continuation cocycle along the identity from a Brown model to itself which multiplies the
-augmentations of the generators of index zero by `r` is joined by a parametrized cocycle to `r`
-times the identity continuation cocycle. The cocycle of the Brown model is given up to an equation
-`𝓜.cocycle = m`, since the cocycle of the Morse Brown model is the row-finite Barraud–Cornea
-cocycle only through `morseBrownModel_cocycle`. -/
-private theorem exists_rowFiniteParametrizedCocycle_smul_refl_of_cocycle_eq {P : Type}
-    {ind : P → ℤ} (𝓜 : BrownModel Y y₀ K R P ind)
-    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
-      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
-      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P ind}
-    (hm : 𝓜.cocycle = m)
-    (ν : RowFiniteContinuationCocycle
-      (m.map (loopChainMap R (.id Y) (ContinuousMap.id_apply y₀))) m) (r : R)
-    (hε : ∀ x, ind x = 0 →
-      cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R
-          (Finsupp.linearCombination (loopChainAlgebra Y y₀ R) 𝓜.comparison (ν.ν x)) =
-        r * cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R (𝓜.comparison x)) :
-    ∃ ν' : RowFiniteContinuationCocycle
-        (m.map (loopChainMap R (.id Y) (ContinuousMap.id_apply y₀))) m,
-      ν'.ν = r • (RowFiniteContinuationCocycle.refl m (loopChain_isDGAlgebra Y y₀ R)).ν ∧
-        Nonempty (RowFiniteParametrizedCocycle ν ν') := by
-  subst hm
-  exact 𝓜.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq ν r hε
-
-include K Γ hε in
-/-- **A continuation cocycle of the Morse Brown model to itself scaling the augmentations is a
-multiple of the identity.** Let the DG Morse complex of `f` with coefficients in the loop chains be
-a Brown model, through a cell chain system `Γ` on the Latour cells. A continuation cocycle `ν` from
-the Barraud–Cornea cocycle to itself such that, at every critical point `z` of index `0`,
-`∑ w, ε(ν z w) ε(Γ(w)) = r ε(Γ(z))`, is joined by a parametrized cocycle to `r` times the identity
-continuation cocycle. -/
-theorem nonempty_parametrizedCocycle_smul_refl_of_augment_eq
-    (ν : ContinuationCocycle (hX.barraudCorneaCocycle hf hdense hθ hc S)
-      (hX.barraudCorneaCocycle hf hdense hθ hc S)) (r : R)
-    (hν : ∀ z, ind z = 0 →
-      ∑ w, loopChainAugmentation Y y₀ R (ν.ν z w) *
-          NormalizedCubicalChain.augment _ R (Γ.chain w 0) =
-        r * NormalizedCubicalChain.augment _ R (Γ.chain z 0)) :
-    Nonempty (ParametrizedCocycle ν
-      (r • ContinuationCocycle.refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
-        (hX.barraudCorneaCocycle hf hdense hθ hc S))) := by
-  have hm : (hX.barraudCorneaCocycle hf hdense hθ hc S).map
-      (loopChainMap R (.id Y) (ContinuousMap.id_apply y₀)) =
-        hX.barraudCorneaCocycle hf hdense hθ hc S := by
-    rw [loopChainMap_id, TwistingCocycle.map_id]
-  obtain ⟨ν', hν', ⟨η⟩⟩ := exists_rowFiniteParametrizedCocycle_smul_refl_of_cocycle_eq K
-    (hX.morseBrownModel h hf hc hdense hθ K Γ hε) (morseBrownModel_cocycle ..)
-    (ν.toRowFiniteOfMap hm) r fun z hz ↦ by
-      -- Each term is the augmentation of an entry of `ν` times that of an evaluated Latour cell.
-      rw [morseBrownModel_comparison, CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain,
-        ← hν z hz, Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp), map_sum]
-      refine Finset.sum_congr rfl fun w _ ↦ ?_
-      rw [cubicalChainModuleAugmentation_smul, ← loopChainAugmentation_def,
-        ContinuationCocycle.toRowFiniteOfMap_ν, ContinuationCocycle.toRowFinite_ν,
-        CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain]
-  refine ⟨ParametrizedCocycle.ofRowFinite η (fun x y ↦ ?_) (fun x y ↦ ?_) (fun x y ↦ ?_)
-    (fun x y ↦ ?_)⟩
-  · simp
-  · simp
-  · simp
-  · simp only [hν', RowFiniteContinuationCocycle.refl_ν, ContinuationCocycle.smul_ν,
-      ContinuationCocycle.refl_ν, Pi.smul_apply, FunLike.coe_smul,
-      Finsupp.single_apply]
-    exact congrArg _ (if_congr eq_comm rfl rfl)
-
-end BrownModel
 
 section Umkehr
 
@@ -468,7 +372,8 @@ Latour cells, and the composite of `morseUmkehrCocycle` with the continuation co
 map of `-f₀` and `-f₁` multiplies the augmentations at the critical points of index `0` of `-f₁` by
 `r`, in the form `hr` on the chains of `T`, `T'` and `Γ`, then that composite is joined by a
 parametrized cocycle to `r` times the identity continuation cocycle. -/
-theorem nonempty_parametrizedCocycle_morseUmkehrCocycle_comp_smul_refl
+theorem
+  nonempty_parametrizedCocycle_morseUmkehrCocycle_comp_morseDirectCocycle_smul_refl_of_augment_eq
     [DecidableEq (criticalPoints 𝓘(ℝ, E') (-f₁))] (hn : Module.finrank ℝ E = Module.finrank ℝ E')
     (r : R)
     (hr : ∀ z : criticalPoints 𝓘(ℝ, E') (-f₁), manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = 0 →
@@ -521,7 +426,7 @@ chains of `T`, `T'` and `Γ` satisfy, at every critical point `z` of index `0` o
 `∑ w, (∑ x, ε(T(x, z)) ε(T'(x, w))) ε(Γ(w)) = r ε(Γ(z))`. Then in every degree of DG Morse homology
 the Umkehr map `φ_!` built from `T`, followed by the direct map `φ_*` of `-f₀` and `-f₁` built from
 `T'`, is multiplication by `r`: `φ_* φ_! = r · Id`. -/
-theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq
+theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq
     (hn : Module.finrank ℝ E = Module.finrank ℝ E') (r : R)
     (hr : ∀ z : criticalPoints 𝓘(ℝ, E') (-f₁), manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = 0 →
       ∑ w, (∑ x, NormalizedCubicalChain.augment _ R
@@ -548,8 +453,9 @@ theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augm
         (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀)) g hg H Tm' T' 𝓕) k =
       r • 𝟙 _ := by
   classical
-  obtain ⟨η⟩ := hX₀.nonempty_parametrizedCocycle_morseUmkehrCocycle_comp_smul_refl φ hX₁ h₀ h₁ hf₀
-    hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ hε hn r hr
+  obtain ⟨η⟩ :=
+    nonempty_parametrizedCocycle_morseUmkehrCocycle_comp_morseDirectCocycle_smul_refl_of_augment_eq
+      hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ hε hn r hr
   refine (congrArg (homologyMap · k) (hX₀.dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom φ
     hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' hn 𝓕)).trans ?_
   refine ((η.homotopy 𝓕.isDGRightModule).homologyMap_eq k).symm.trans ?_

@@ -21,6 +21,7 @@ identity; the row-finite counterpart is `TauCeti.RowFiniteContinuationCocycle.in
 ## Main definitions
 
 * `TauCeti.ContinuationCocycle.instSMul`: the continuation cocycle `r • ν`.
+* `TauCeti.ContinuationCocycle.instMulAction`: this scalar action is a multiplicative action.
 
 ## Main results
 
@@ -56,6 +57,11 @@ instance instSMul : SMul R (ContinuationCocycle mP mQ) where
 @[simp]
 theorem smul_ν (r : R) (ν : ContinuationCocycle mP mQ) : (r • ν).ν = r • ν.ν :=
   (rfl)
+
+/-- The scalar action on continuation cocycles is a multiplicative action, read on the entries. -/
+instance instMulAction : MulAction R (ContinuationCocycle mP mQ) :=
+  Function.Injective.mulAction ContinuationCocycle.ν
+    (fun _ _ h ↦ ContinuationCocycle.ext fun x y ↦ by rw [h]) smul_ν
 
 variable {M : Type uM} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
   [SMulCommClass R Aᵐᵒᵖ M] [GradedAlgebra 𝒜] {h : IsDGAlgebra 𝒜 d}
