@@ -19,7 +19,8 @@ deformation to the normal cone with the trivial family over the multiplicative g
 
 ## Source
 
-Adapted from GromovWitten, `AlgebraicGeometry/Cones/DeformationSpace.lean`.
+Adapted from `isLocalization_parameter` in Paul-Lez/GromovWitten,
+[Cones/DeformationSpace.lean](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Cones/DeformationSpace.lean) (Apache-2.0).
 -/
 
 public section
@@ -32,31 +33,26 @@ variable {R : Type*} [CommRing R] (I : Ideal R)
 
 /-- Inverting the parameter of the extended Rees algebra recovers the entire Laurent
 polynomial ring. -/
-theorem isLocalizationAway_tInv : IsLocalization.Away (tInv I) R[T;T⁻¹] where
-  map_units := by
-    rintro ⟨t, ht⟩
-    obtain ⟨n, rfl⟩ := ht
-    change IsUnit ((tInv I ^ n : I.extendedReesAlgebra) : R[T;T⁻¹])
-    rw [Subalgebra.coe_pow, coe_tInv, T_pow]
-    exact isUnit_T _
-  surj := by
-    intro f
-    let n := (trunc f).natDegree + 1
+instance isLocalizationAway_tInv : IsLocalization.Away (tInv I) R[T;T⁻¹] := by
+  refine IsLocalization.Away.mk (tInv I) ?_ (fun f ↦ ?_) (fun x y h ↦ ?_)
+  · simpa only [Subalgebra.algebraMap_def, Algebra.algebraMap_self_apply, coe_tInv] using
+      (isUnit_T (R := R) (-1))
+  · let n := (trunc f).natDegree + 1
     let g := f * T (-(n : ℤ))
     have hg : g ∈ I.extendedReesAlgebra := by
       apply Ideal.mem_extendedReesAlgebra_iff_forall_natCast.mpr
       intro m
-      change (f * T (-(n : ℤ))).coeff m ∈ I ^ m
+      dsimp only [g]
       rw [coeff_mul_T, sub_neg_eq_add, ← Nat.cast_add, ← coeff_trunc]
       rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by dsimp [n]; omega)]
       exact zero_mem _
-    refine ⟨(⟨g, hg⟩, ⟨tInv I ^ n, n, rfl⟩), ?_⟩
-    change f * ((tInv I ^ n : I.extendedReesAlgebra) : R[T;T⁻¹]) = g
-    rw [Subalgebra.coe_pow, coe_tInv, T_pow]
+    refine ⟨n, ⟨g, hg⟩, ?_⟩
+    simp only [Subalgebra.algebraMap_def, Algebra.algebraMap_self_apply, coe_tInv,
+      g, T_pow]
     congr 2
     simp
-  exists_of_eq := by
-    intro x y h
-    exact ⟨1, by rw [Subtype.ext (h : (x : R[T;T⁻¹]) = y)]⟩
+  · rw [Subalgebra.algebraMap_def, Subalgebra.algebraMap_def,
+      Algebra.algebraMap_self_apply, Algebra.algebraMap_self_apply] at h
+    exact ⟨0, by simpa using Subtype.ext h⟩
 
 end Ideal.extendedReesAlgebra
