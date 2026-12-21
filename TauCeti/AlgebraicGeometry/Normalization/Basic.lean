@@ -35,8 +35,6 @@ part of `f.normalization` over the open image of `f` is the normalization of `Y`
 * `AlgebraicGeometry.Scheme.Hom.normalizationMap_id` and
   `AlgebraicGeometry.Scheme.Hom.normalizationMap_comp`: the construction preserves identities and
   composition.
-* `AlgebraicGeometry.Scheme.Hom.isIso_normalizationMap`: an isomorphism of
-  sources over the base induces an isomorphism of relative normalizations.
 * `AlgebraicGeometry.Scheme.Hom.isSchemeTheoreticallyDominant_fromNormalization`: relative
   normalization of a scheme-theoretically dominant morphism is scheme-theoretically dominant.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_toNormalization`: over the image of an open immersion
@@ -99,14 +97,6 @@ theorem normalizationMap_comp {Y'' : Scheme.{u}} (h : Y'' ⟶ J) [QuasiCompact h
     f.normalizationMap g φ hφ ≫ g.normalizationMap h ψ hψ =
       f.normalizationMap h (φ ≫ ψ) (by rw [Category.assoc, hψ, hφ]) :=
   normalization.hom_ext f _ _ h.fromNormalization (by simp) (by simp) (by simp)
-
-/-- An isomorphism of sources over a fixed base induces an isomorphism of their relative
-normalizations. -/
-instance isIso_normalizationMap (φ : Y ⟶ Y') (hφ : φ ≫ g = f) [IsIso φ] :
-    IsIso (f.normalizationMap g φ hφ) :=
-  ⟨⟨g.normalizationMap f (inv φ) (by rw [← hφ, IsIso.inv_hom_id_assoc]),
-    by simp [Hom.normalizationMap_comp, Hom.normalizationMap_id],
-    by simp [Hom.normalizationMap_comp, Hom.normalizationMap_id]⟩⟩
 
 /-- The relative normalization of `f : Y ⟶ J` lies canonically over `J` through
 `f.fromNormalization`, hence over every `S` that `J` lies over. -/
