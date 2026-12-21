@@ -170,15 +170,17 @@ theorem pullback_mem_logForms (f : R) (n : ℕ) (ω : Forms A R n) :
   ⟨pullback_mem_simplePoleForms f n ω,
     by rw [← pullback_d]; exact pullback_mem_simplePoleForms f (n + 1) (d A R n ω)⟩
 
+variable (T) in
 /-- Pull back a regular form on `R` to a logarithmic form along `f`. -/
 noncomputable def pullbackLogForms (f : R) (n : ℕ) : Forms A R n →ₗ[R] logForms A R T f n :=
   (pullbackTowerLinear A R T n).codRestrict _ fun ω ↦ by
     rw [pullbackTowerLinear_apply]
     exact pullback_mem_logForms f n ω
 
+variable (T) in
 /-- The underlying form of `pullbackLogForms` is the pullback along the scalar tower. -/
 @[simp] theorem coe_pullbackLogForms (f : R) {n : ℕ} (ω : Forms A R n) :
-    (pullbackLogForms (T := T) f n ω : Forms A T n) =
+    (pullbackLogForms T f n ω : Forms A T n) =
       pullback (IsScalarTower.toAlgHom A R T) n ω := by
   rw [pullbackLogForms, LinearMap.codRestrict_apply, pullbackTowerLinear_apply]
 
@@ -249,10 +251,11 @@ theorem coe_logD (f : R) (n : ℕ) (η : logForms A R T f n) :
     (LinearMap.restrict_apply (f := d A T n) (p := (logForms A R T f n).restrictScalars A)
       (q := (logForms A R T f (n + 1)).restrictScalars A) (fun _ h ↦ d_mem_logForms h) η)
 
+variable (T) in
 /-- The logarithmic differential commutes with pulling back a regular form. -/
 @[simp]
 theorem logD_pullbackLogForms (f : R) (n : ℕ) (ω : Forms A R n) :
-    logD A R T f n (pullbackLogForms f n ω) = pullbackLogForms f (n + 1) (d A R n ω) :=
+    logD A R T f n (pullbackLogForms T f n ω) = pullbackLogForms T f (n + 1) (d A R n ω) :=
   Subtype.ext (by rw [coe_logD, coe_pullbackLogForms, coe_pullbackLogForms, pullback_d])
 
 /-- `logD f (n + 1) (logD f n η) = 0`. -/
@@ -389,14 +392,14 @@ private theorem logBasisCoeff_eq_prod (I : Finset ι) :
     logBasisFactor_of_notMem x s (fun h ↦ hni (Finset.mem_inter.mpr ⟨hi, h⟩))
 
 /-- The coordinate product cancels the logarithmic factors on the intersection. -/
-theorem prod_mul_logBasisFactor (I : Finset ι) :
+theorem prod_inter_mul_prod_logBasisFactor (I : Finset ι) :
     algebraMap R T (∏ i ∈ I ∩ s, x i) * ∏ i ∈ I, logBasisFactor T x s i = 1 := by
   rw [← logBasisCoeff_eq_prod, logBasisCoeff, map_prod, ← Finset.prod_mul_distrib]
   exact Finset.prod_eq_one fun i hi ↦ mul_logBasisFactor x s (Finset.mem_inter.mp hi).2
 
 /-- Multiplying the logarithmic basis factors by the full divisor equation leaves the
 product of the divisor coordinates omitted from the index. -/
-theorem prod_mul_prod_logBasisFactor (I : Finset ι) :
+theorem prod_mul_prod_logBasisFactor_eq_prod_sdiff (I : Finset ι) :
     algebraMap R T (∏ i ∈ s, x i) * (∏ i ∈ I, logBasisFactor T x s i) =
       algebraMap R T (∏ i ∈ s \ I, x i) := by
   classical
@@ -404,7 +407,7 @@ theorem prod_mul_prod_logBasisFactor (I : Finset ι) :
     rw [Finset.inter_comm]
     exact (Finset.prod_inter_mul_prod_sdiff s I x).symm
   rw [hsplit, map_mul, mul_assoc, mul_comm (algebraMap R T (∏ i ∈ s \ I, x i)), ← mul_assoc,
-    prod_mul_logBasisFactor x s I, one_mul]
+    prod_inter_mul_prod_logBasisFactor x s I, one_mul]
 
 end BasisFactors
 
@@ -431,7 +434,7 @@ variable {A R T : Type*} [CommRing A] [CommRing R] [CommRing T] [Algebra A T] [A
   [IsLocalization.Away (∏ i ∈ s, x i) T] {n : ℕ}
 
 /-- A wedge of coordinate differentials scaled by their logarithmic basis factors is closed. -/
-theorem d_logBasisFactor_smul_ιMulti_D (J : Set.powersetCard ι n) :
+theorem d_prod_logBasisFactor_smul_ιMulti_family_D (J : Set.powersetCard ι n) :
     d A T n ((∏ i ∈ J.val, logBasisFactor T x s i) •
       exteriorPower.ιMulti_family T n (fun i ↦ D A T (algebraMap R T (x i))) J) = 0 := by
   rw [← exteriorPower.ιMulti_family_smul]
@@ -449,19 +452,20 @@ private theorem prod_smul_logBasisFactor_smul_pullback (J : Finset ι) (ω : For
       pullback (IsScalarTower.toAlgHom A R T) n ω) =
         pullback (IsScalarTower.toAlgHom A R T) n ((∏ i ∈ s \ J, x i) • ω) := by
   rw [← IsScalarTower.algebraMap_smul (R := R) (A := T), smul_smul,
-    prod_mul_prod_logBasisFactor, IsScalarTower.algebraMap_smul (R := R) (A := T),
+    prod_mul_prod_logBasisFactor_eq_prod_sdiff, IsScalarTower.algebraMap_smul (R := R) (A := T),
     pullback_toAlgHom_smul]
 
 /-- A wedge of coordinate differentials scaled by their logarithmic basis factors is logarithmic
 along the product of the selected divisor coordinates. -/
-theorem logBasisFactor_smul_ιMulti_D_mem_logForms (J : Set.powersetCard ι n) :
+theorem prod_logBasisFactor_smul_ιMulti_family_D_mem_logForms (J : Set.powersetCard ι n) :
     (∏ i ∈ J.val, logBasisFactor T x s i) •
       exteriorPower.ιMulti_family T n (fun i ↦ D A T (algebraMap R T (x i))) J ∈
       logForms A R T (∏ i ∈ s, x i) n := by
   have h := prod_smul_logBasisFactor_smul_pullback (T := T) x s J.val
     (exteriorPower.ιMulti R n (D A R ∘ x ∘ Set.powersetCard.ofFinEmbEquiv.symm J))
   simp only [pullback_ιMulti, Function.comp_def, mapSemilinear_D, IsScalarTower.coe_toAlgHom'] at h
-  exact ⟨⟨_, h.symm⟩, ⟨0, by rw [d_logBasisFactor_smul_ιMulti_D x s J, smul_zero, map_zero]⟩⟩
+  refine ⟨⟨_, h.symm⟩, ⟨0, ?_⟩⟩
+  rw [d_prod_logBasisFactor_smul_ιMulti_family_D x s J, smul_zero, map_zero]
 
 end CoordinateWedges
 
@@ -512,7 +516,7 @@ private theorem d_logBasisVec (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
       0 := by
   simpa only [logBasisCoeff_eq_prod, exteriorPower.basis_apply,
     funext (localizedKaehlerBasis_apply b x s hs)] using
-    d_logBasisFactor_smul_ιMulti_D (A := A) (T := T) x s I
+    d_prod_logBasisFactor_smul_ιMulti_family_D (A := A) (T := T) x s I
 
 private theorem logBasisVec_mem_logForms (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
     (I : Set.powersetCard ι n) :
@@ -520,7 +524,7 @@ private theorem logBasisVec_mem_logForms (hs : ∀ i, D A R (x i) = b i) {n : �
       logForms A R T (∏ i ∈ s, x i) n := by
   simpa only [logBasisCoeff_eq_prod, exteriorPower.basis_apply,
     funext (localizedKaehlerBasis_apply b x s hs)] using
-    logBasisFactor_smul_ιMulti_D_mem_logForms (A := A) (T := T) x s I
+    prod_logBasisFactor_smul_ιMulti_family_D_mem_logForms (A := A) (T := T) x s I
 
 private theorem pullback_d_sub_eq_sum (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
     {ω : Forms A R n} {θ : Forms A R (n + 1)} {η : Forms A T n}
@@ -906,11 +910,12 @@ theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne (i : ι) :
       simp
   rw [hval, exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply]; simp
 
+variable (T) in
 /-- Pullback of a regular exterior basis vector is the logarithmic basis vector scaled
 by the product of the divisor coordinates in its index. -/
 theorem pullbackLogForms_exteriorPower_basis_eq_smul_logFormsBasis [LinearOrder ι]
     {n : ℕ} (I : Set.powersetCard ι n) :
-    pullbackLogForms (T := T) (∏ i ∈ s, x i) n (b.exteriorPower n I) =
+    pullbackLogForms T (∏ i ∈ s, x i) n (b.exteriorPower n I) =
       (∏ i ∈ I.val ∩ s, x i) • logFormsBasis T b x s hs hreg hx n I := by
   apply Subtype.ext
   rw [coe_pullbackLogForms, Submodule.coe_smul_of_tower]
@@ -1027,6 +1032,18 @@ variable (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
   [IsLocalization.Away (∏ i ∈ s, x i) T]
 variable (hs : ∀ i, D A R (x i) = b i) (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
   (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y)
+
+variable (T) in
+/-- Pulling a regular wedge into logarithmic forms preserves its product. -/
+theorem pullbackLogForms_wedge {p q : ℕ} (η : Forms A R p) (ξ : Forms A R q) :
+    pullbackLogForms T (∏ i ∈ s, x i) (p + q)
+        (GradedMonoid.GMul.mul (A := fun n ↦ Forms A R n) η ξ) =
+      logFormsWedge T b x s hs hreg hx p q (pullbackLogForms T _ p η)
+        (pullbackLogForms T _ q ξ) := by
+  apply Subtype.ext
+  apply Subtype.ext
+  rw [coe_logFormsWedge, coe_pullbackLogForms, coe_pullbackLogForms,
+    coe_pullbackLogForms, pullback_wedge, SetLike.coe_gMul]
 
 /-- The inverse exterior-power equivalence sends logarithmic wedges to exterior
 algebra products. -/
