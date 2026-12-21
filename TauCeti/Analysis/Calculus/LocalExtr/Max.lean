@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Topology.Order.LocalExtr
-import Mathlib.Tactic.Linarith
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -105,38 +104,20 @@ theorem IsLocalMin.eq_neg_of_max_hasFDerivAt_bilin
   · have hv : v = 0 := by_contra fun hv ↦ hB v hv (by simpa using hnorm.symm)
     simp [hv]
   have huu : B u u ≠ 0 := hB u hu
-  obtain ⟨u₀, hu₀⟩ : ∃ u₀ : E, B u u₀ < 0 :=
-    (lt_or_gt_of_ne huu).elim (⟨u, ·⟩) fun h ↦ ⟨-u, by simpa using h⟩
-  -- Every vector in `ker (B u)` lies in `ker (B v)`, otherwise `u₀ + t • y` makes both
-  -- derivatives negative.
-  have hker : LinearMap.ker (B u).toLinearMap ≤ LinearMap.ker (B v).toLinearMap := by
-    intro y huy
-    simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at huy ⊢
-    by_contra hvy
-    let t : ℝ := -(B v u₀ + 1) / B v y
-    have h1 : B u (u₀ + t • y) < 0 := by simp [huy, hu₀]
-    have h2 : B v (u₀ + t • y) < 0 := by
-      simp only [map_add, map_smul, smul_eq_mul, t, div_mul_cancel₀ _ hvy]
-      linarith
-    exact not_lt_of_ge (hmax (u₀ + t • y)) (max_lt h1 h2)
-  obtain ⟨c, hcBv⟩ := Submodule.mem_span_singleton.mp
-    (Module.Dual.mem_span_singleton_of_ker_le_ker hker)
+  have hBu : (B u).toLinearMap ≠ 0 := fun h ↦ huu (by simpa using LinearMap.congr_fun h u)
+  obtain ⟨c, hc_nonpos, hcBv⟩ :=
+    Module.Dual.exists_nonpos_smul_eq_of_max_nonneg hBu hmax
   have hBv : B v = c • B u := by
     ext w
-    simpa using (LinearMap.congr_fun hcBv w).symm
-  have hc_nonpos : c ≤ 0 := by
-    have hvu₀ : 0 ≤ c * B u u₀ := by
-      have := hmax u₀
-      simp only [hBv, smul_apply, smul_eq_mul] at this
-      grind
-    nlinarith
+    simpa using LinearMap.congr_fun hcBv w
   have hvu : v = c • u := by_contra fun hne ↦ hB (v - c • u) (sub_ne_zero.mpr hne) (by simp [hBv])
   have h1 : B u u = c ^ 2 * B u u := by
     calc B u u = B v v := hnorm
       _ = B (c • u) (c • u) := by rw [hvu]
       _ = c ^ 2 * B u u := by simp [sq, mul_assoc]
-  have hc_sq : c ^ 2 = 1 := mul_right_cancel₀ huu (by linarith)
-  have hc : c = -1 := by nlinarith
+  have hc_sq : c ^ 2 = 1 := mul_right_cancel₀ huu (by rw [one_mul, ← h1])
+  have hc : c = -1 :=
+    (sq_eq_one_iff.mp hc_sq).resolve_left fun h ↦ not_le_of_gt zero_lt_one (h ▸ hc_nonpos)
   simp [hvu, hc]
 
 /-- Equal-norm inner-product gradients are opposite at a local minimum of the maximum. -/
