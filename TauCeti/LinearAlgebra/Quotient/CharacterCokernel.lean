@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Quotient.Basic
 # Cokernels of character restriction
 
 Passing from multiplicative characters to integer-linear maps identifies the two cokernels of
-restriction to a submodule through `Submodule.mulHomCokernelAddEquiv`.
+restriction to a submodule through `Submodule.monoidHomCokernelAddEquiv`.
 -/
 
 public section
@@ -44,7 +44,8 @@ private theorem toIntLinearMapAddEquiv_comp_restrict (S : Submodule ℤ N) (G : 
 
 /-- Passing from multiplicative characters to integer-linear maps identifies the two
 cokernels of restriction to a submodule. -/
-noncomputable def Submodule.mulHomCokernelAddEquiv (S : Submodule ℤ N) (G : Type*) [CommGroup G] :
+noncomputable def Submodule.monoidHomCokernelAddEquiv
+    (S : Submodule ℤ N) (G : Type*) [CommGroup G] :
     Additive ((Multiplicative S →* G) ⧸
         (MonoidHom.compHom' S.subtype.toAddMonoidHom.toMultiplicative :
           (Multiplicative N →* G) →* (Multiplicative S →* G)).range) ≃+
@@ -62,10 +63,10 @@ noncomputable def Submodule.mulHomCokernelAddEquiv (S : Submodule ℤ N) (G : Ty
   ((QuotientGroup.additiveQuotientEquiv res.range).trans C).trans L.quotientAddSubgroupEquiv
 
 /-- The comparison takes the class of a character to the class of its integer-linear map. -/
-@[simp] theorem Submodule.mulHomCokernelAddEquiv_mk (S : Submodule ℤ N)
+@[simp] theorem Submodule.monoidHomCokernelAddEquiv_mk (S : Submodule ℤ N)
     (φ : Multiplicative S →* G) :
-    S.mulHomCokernelAddEquiv G (Additive.ofMul (QuotientGroup.mk φ)) =
+    S.monoidHomCokernelAddEquiv G (Additive.ofMul (QuotientGroup.mk φ)) =
       Submodule.Quotient.mk φ.toAdditiveRight.toIntLinearMap := by
-  simp only [Submodule.mulHomCokernelAddEquiv, AddEquiv.trans_apply,
+  simp only [Submodule.monoidHomCokernelAddEquiv, AddEquiv.trans_apply,
     QuotientGroup.additiveQuotientEquiv_mk, QuotientAddGroup.congr_mk, quotientAddSubgroupEquiv_mk,
     MonoidHom.toIntLinearMapAddEquiv_apply]

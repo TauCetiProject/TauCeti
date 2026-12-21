@@ -86,7 +86,7 @@ noncomputable def relationCharHom :
   let e := (LinearMap.ker (Fintype.linearCombination ℤ v)).subtype.toAddMonoidHom
   (MonoidHom.compHom' e.toMultiplicative).comp freeAbelianPiCharEquiv.symm.toMonoidHom
 
-/-- Evaluation of the period homomorphism on a relation of the vectors. -/
+/-- Evaluation of the relation character homomorphism on a relation of the vectors. -/
 @[simp] theorem relationCharHom_apply (t : κ → Aˣ)
     (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
     relationCharHom v t x = torusCharacter t x.toAdd.val := by
@@ -111,7 +111,7 @@ theorem ker_relationCharHom_eq_range_imagePointsMap :
       simpa only [relationCharHom_apply, MonoidHom.one_apply] using
         ht _ x.toAdd.property)
 
-/-- The period homomorphism sends an image-group point to the trivial character. -/
+/-- `relationCharHom` sends an image-group point to the trivial character. -/
 @[simp] theorem relationCharHom_imagePointsMap
     (s : Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ) :
     relationCharHom v (imagePointsMap v s) = 1 := by

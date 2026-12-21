@@ -334,7 +334,7 @@ noncomputable def rationalOrbitCokernelEquivExt {N : Type w} [AddCommGroup N]
       (Y := ModuleCat.of ℤ (Additive Aˣ)) (n := 1)
     eExt.toAddEquiv
   ((u.rationalOrbitCokernelEquivSubtype hN j A).toAdditive.trans
-    ((S.mulHomCokernelAddEquiv Aˣ).trans eExtAdd)).toIntLinearEquiv
+    ((S.monoidHomCokernelAddEquiv Aˣ).trans eExtAdd)).toIntLinearEquiv
 /-- A representative maps to the class of the presentation pushed out by its linear character. -/
 @[simp] theorem rationalOrbitCokernelEquivExt_mk {N : Type w} [AddCommGroup N]
     {ω : N [⋀^Fin 2]→ₗ[ℤ] ℤ} {ι : Type*} [AddTorsor (ZMod n) ι] [Module.Free ℤ N]
@@ -348,7 +348,7 @@ noncomputable def rationalOrbitCokernelEquivExt {N : Type w} [AddCommGroup N]
   simp only [rationalOrbitCokernelEquivExt, AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply,
     LinearEquiv.coe_toAddEquiv, MulEquiv.toAdditive_apply_apply,
     toMul_ofMul, rationalOrbitCokernelEquivSubtype, QuotientGroup.quotientMulEquivOfEq_mk]
-  rw [Submodule.mulHomCokernelAddEquiv_mk]
+  rw [Submodule.monoidHomCokernelAddEquiv_mk]
   exact Submodule.linearHomCokernelEquivExt_mk _ _ _
 
 variable [Module.Free ℤ N]
@@ -361,7 +361,7 @@ noncomputable def rationalOrbitCokernelEquivPi {ι' : Type*} {r : ℕ}
     u.rationalOrbitCokernel j A ≃*
       ∀ i : {i : Fin r // 1 < (snf.a i).natAbs},
         Aˣ ⧸ (powMonoidHom (snf.a i.val).natAbs : Aˣ →* Aˣ).range :=
-  (u.rationalOrbitCokernelEquivSubtype hN j A).trans (snf.mulHomCokernelEquiv Aˣ)
+  (u.rationalOrbitCokernelEquivSubtype hN j A).trans (snf.monoidHomCokernelEquiv Aˣ)
 
 /-- The Smith coordinate of an obstruction representative is its value on the corresponding
 basis vector, modulo the associated power subgroup. -/
@@ -374,7 +374,7 @@ basis vector, modulo the associated power subgroup. -/
     u.rationalOrbitCokernelEquivPi hN j snf A (QuotientGroup.mk s) i =
       QuotientGroup.mk (s (Multiplicative.ofAdd (snf.bN i.val))) := by
   rw [rationalOrbitCokernelEquivPi, MulEquiv.trans_apply, rationalOrbitCokernelEquivSubtype,
-    QuotientGroup.quotientMulEquivOfEq_mk, Basis.SmithNormalForm.mulHomCokernelEquiv_mk_apply]
+    QuotientGroup.quotientMulEquivOfEq_mk, Basis.SmithNormalForm.monoidHomCokernelEquiv_mk_apply]
 
 include hN
 /-- Over a commutative ring with divisible unit group, the rational-orbit cokernel vanishes. -/
@@ -398,7 +398,7 @@ theorem subsingleton_rationalOrbitCokernel_of_isTorsionFree_quotient
   obtain ⟨_, snf⟩ :=
     (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).smithNormalForm (Module.finBasis ℤ N)
   exact (u.rationalOrbitCokernelEquivSubtype hN j A).toEquiv.subsingleton_congr.mpr
-    (snf.subsingleton_mulHomCokernel_of_isTorsionFree_quotient (G := Aˣ))
+    (snf.subsingleton_monoidHomCokernel_of_isTorsionFree_quotient (G := Aˣ))
 /-- Any two same-period `k`-points share a `T(L)`-orbit over a finite extension `L / k`. -/
 theorem exists_sameTorusOrbit_finiteExtension {k : Type*} [Field k] {t₁ t₂ : κ → kˣ}
     (h : periodMap (u ∘ j) t₁ = periodMap (u ∘ j) t₂) :

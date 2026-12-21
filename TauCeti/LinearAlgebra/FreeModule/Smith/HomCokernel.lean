@@ -137,7 +137,7 @@ private theorem smithCokernelReindex_apply (snf : Basis.SmithNormalForm S ι r)
 /-- **Multiplicative Smith normal form decomposition.** The cokernel of restriction
 `(Multiplicative N →* G) →* (Multiplicative S →* G)` is isomorphic to
 `∏_{1 < |a_i|} G ⧸ G ^ |a_i|`. -/
-noncomputable def mulHomCokernelEquiv (snf : Basis.SmithNormalForm S ι r)
+noncomputable def monoidHomCokernelEquiv (snf : Basis.SmithNormalForm S ι r)
     (G : Type*) [CommGroup G] :
     ((Multiplicative S →* G) ⧸
         (MonoidHom.compHom' (S.subtype.toAddMonoidHom.toMultiplicative) :
@@ -146,22 +146,22 @@ noncomputable def mulHomCokernelEquiv (snf : Basis.SmithNormalForm S ι r)
         G ⧸ (powMonoidHom (snf.a i.val).natAbs : G →* G).range :=
   let P (i : {i : Fin r // 1 < (snf.a i).natAbs}) :=
     G ⧸ (powMonoidHom (snf.a i.val).natAbs : G →* G).range
-  let L := (S.mulHomCokernelAddEquiv G).trans (snf.homCokernelEquiv (Additive G)).toAddEquiv
+  let L := (S.monoidHomCokernelAddEquiv G).trans (snf.homCokernelEquiv (Additive G)).toAddEquiv
   let D := AddEquiv.piCongrRight (fun i : {i : Fin r // 1 < (snf.a i).natAbs} ↦
     TauCeti.quotSMulTopPowerClassEquivInt (snf.a i.val) G)
   MulEquiv.toAdditive.symm
     (((L.trans (smithCokernelReindex snf G)).trans D).trans (AddEquiv.piAdditive P).symm)
 
-/-- Evaluation of `mulHomCokernelEquiv` on the class of `φ : Multiplicative S →* G`. -/
+/-- Evaluation of `monoidHomCokernelEquiv` on the class of `φ : Multiplicative S →* G`. -/
 @[simp]
-theorem mulHomCokernelEquiv_mk_apply (snf : Basis.SmithNormalForm S ι r)
+theorem monoidHomCokernelEquiv_mk_apply (snf : Basis.SmithNormalForm S ι r)
     (G : Type*) [CommGroup G] (φ : Multiplicative S →* G)
     (i : {i : Fin r // 1 < (snf.a i).natAbs}) :
-    snf.mulHomCokernelEquiv G (QuotientGroup.mk φ) i =
+    snf.monoidHomCokernelEquiv G (QuotientGroup.mk φ) i =
       QuotientGroup.mk (φ (Multiplicative.ofAdd (snf.bN i.val))) := by
-  simp only [mulHomCokernelEquiv, MulEquiv.toAdditive_symm_apply_apply, AddEquiv.trans_apply,
+  simp only [monoidHomCokernelEquiv, MulEquiv.toAdditive_symm_apply_apply, AddEquiv.trans_apply,
     AddEquiv.piAdditive_symm_apply, toMul_ofMul, AddEquiv.piCongrRight_apply,
-    smithCokernelReindex_apply, Submodule.mulHomCokernelAddEquiv_mk, LinearEquiv.coe_toAddEquiv]
+    smithCokernelReindex_apply, Submodule.monoidHomCokernelAddEquiv_mk, LinearEquiv.coe_toAddEquiv]
   have h := homCokernelEquiv_mk_apply snf (Additive G) φ.toAdditiveRight.toIntLinearMap
     ⟨i.val, (Int.not_isUnit_iff_one_lt_natAbs (snf.a_ne_zero _)).mpr i.property⟩
   refine (congrArg (fun y ↦ (TauCeti.quotSMulTopPowerClassEquivInt (snf.a i.val) G y).toMul)
@@ -171,7 +171,7 @@ theorem mulHomCokernelEquiv_mk_apply (snf : Basis.SmithNormalForm S ι r)
 
 /-- If every elementary divisor `d = |snf.a i| > 1` has surjective `d`-th power map on `G`, then
 the multiplicative Hom-cokernel is trivial. -/
-theorem subsingleton_mulHomCokernel_of_surjective_pow (snf : Basis.SmithNormalForm S ι r)
+theorem subsingleton_monoidHomCokernel_of_surjective_pow (snf : Basis.SmithNormalForm S ι r)
     (hpow : ∀ i : Fin r, 1 < (snf.a i).natAbs →
       Function.Surjective (powMonoidHom (snf.a i).natAbs : G →* G)) :
     Subsingleton ((Multiplicative S →* G) ⧸
@@ -180,7 +180,7 @@ theorem subsingleton_mulHomCokernel_of_surjective_pow (snf : Basis.SmithNormalFo
   have : ∀ i : {i : Fin r // 1 < (snf.a i).natAbs},
       Subsingleton (G ⧸ (powMonoidHom (snf.a i.val).natAbs : G →* G).range) := fun i ↦
     QuotientGroup.subsingleton_iff.mpr (MonoidHom.range_eq_top.mpr (hpow i.val i.property))
-  exact (snf.mulHomCokernelEquiv G).toEquiv.subsingleton_congr.mpr inferInstance
+  exact (snf.monoidHomCokernelEquiv G).toEquiv.subsingleton_congr.mpr inferInstance
 
 /-- If `N ⧸ S` is torsion-free (`S` saturated in `N`), no elementary divisor exceeds `1`. -/
 theorem isEmpty_one_lt_natAbs_of_isTorsionFree_quotient (snf : Basis.SmithNormalForm S ι r)
@@ -190,13 +190,13 @@ theorem isEmpty_one_lt_natAbs_of_isTorsionFree_quotient (snf : Basis.SmithNormal
       (snf.isTorsionFree_quotient_iff.mp inferInstance i)⟩
 
 /-- If `N ⧸ S` is torsion-free, the multiplicative Hom-cokernel vanishes for every `G`. -/
-theorem subsingleton_mulHomCokernel_of_isTorsionFree_quotient (snf : Basis.SmithNormalForm S ι r)
+theorem subsingleton_monoidHomCokernel_of_isTorsionFree_quotient (snf : Basis.SmithNormalForm S ι r)
     [Module.IsTorsionFree ℤ (N ⧸ S)] :
     Subsingleton ((Multiplicative S →* G) ⧸
       (MonoidHom.compHom' (S.subtype.toAddMonoidHom.toMultiplicative) :
         (Multiplicative N →* G) →* (Multiplicative S →* G)).range) := by
   have := snf.isEmpty_one_lt_natAbs_of_isTorsionFree_quotient
-  exact snf.subsingleton_mulHomCokernel_of_surjective_pow fun i hi ↦
+  exact snf.subsingleton_monoidHomCokernel_of_surjective_pow fun i hi ↦
     isEmptyElim (⟨i, hi⟩ : {i : Fin r // 1 < (snf.a i).natAbs})
 
 end Multiplicative
