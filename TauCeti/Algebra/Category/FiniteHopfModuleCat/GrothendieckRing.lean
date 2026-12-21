@@ -5,7 +5,8 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.Algebra.Category.FiniteHopfModuleCat.MonoidalExact
+public import TauCeti.Algebra.Category.FiniteHopfModuleCat.EssentiallySmall
+public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Exact
 public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.Exact
 
 /-!
@@ -21,17 +22,3 @@ EGNO, Tensor Categories (2015), printed page 72, Definition 4.5.2 and formula 4.
 records the tensor multiplication on actual exact classes.
 -/
 
-public noncomputable section
-
-namespace TauCeti.FiniteHopfModuleCat
-
-universe u v
-
-variable (k : Type u) [Field k] (H : Type v) [Ring H] [Bialgebra k H]
-
-/-- The native finite bialgebra-module exact structure has a biexact tensor product. -/
-instance exactStructure_isMonoidal : (exactStructure k H).IsMonoidal where
-  isConflationExact_tensorLeft := isConflationExact_tensorLeft k H
-  isConflationExact_tensorRight := isConflationExact_tensorRight k H
-
-end TauCeti.FiniteHopfModuleCat

@@ -122,7 +122,7 @@ theorem norm_fderiv_parametrization_pos_iff (a : ℝ) (p w : E₂) :
   rw [hnorm, norm_fderiv_parametrization_sq]
   have h : 0 ≤ (a ^ 2 + p 1 ^ 2) * w 0 ^ 2 := by positivity
   rw [(add_nonneg h (sq_nonneg _)).lt_iff_ne, ne_comm]
-  simp only [ne_eq, add_eq_zero_iff_of_nonneg h (sq_nonneg _), mul_eq_zero,
+  simp only [ne_eq, add_eq_zero_iff_of_nonneg_left h (sq_nonneg _), mul_eq_zero,
     sq_add_sq_eq_zero, sq_eq_zero_iff]
   tauto
 

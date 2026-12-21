@@ -167,4 +167,14 @@ theorem topologicalKrullDim_comap_subscheme_eq_of_isPullback (I : Y.IdealSheafDa
   have := I.isIso_comap_subschemeι_comp_of_isPullback h
   exact ((I.comap f).subschemeι ≫ g).homeomorph.isHomeomorph.topologicalKrullDim_eq
 
+/-- A closed subscheme is nonempty exactly when its ideal sheaf is proper. -/
+@[simp] lemma nonempty_subscheme_iff_ne_top {X : Scheme.{u}} (I : X.IdealSheafData) :
+    Nonempty I.subscheme ↔ I ≠ ⊤ := by
+  rw [← not_isEmpty_iff, ← I.subschemeι.ker_eq_top_iff_isEmpty, I.ker_subschemeι]
+
+/-- A closed subscheme is empty exactly when its ideal sheaf is the unit ideal sheaf. -/
+@[simp] lemma isEmpty_subscheme_iff_eq_top {X : Scheme.{u}} (I : X.IdealSheafData) :
+    IsEmpty I.subscheme ↔ I = ⊤ := by
+  rw [← not_nonempty_iff, nonempty_subscheme_iff_ne_top, ne_eq, not_not]
+
 end AlgebraicGeometry.Scheme.IdealSheafData

@@ -292,6 +292,10 @@ using the pullback composition comparison on the source and target sheaves. -/
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
     ((enlarge σ h).map f).hom.hom = f.hom.hom := (rfl)
 
+@[simp]
+lemma enlarge_comp_forget {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
+    enlarge σ h ⋙ forget σ I' = forget σ I := (rfl)
+
 instance enlarge_faithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
     (enlarge σ h).Faithful where
   -- Enlargement preserves the underlying sheaf morphism definitionally.
@@ -327,12 +331,12 @@ def fullyFaithfulEnlarge {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.s
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `I`. -/
 abbrev enlargeMulLeft (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ (I * J) :=
-  enlarge σ ((compl_support_mul I J).le.trans inf_le_left)
+  enlarge σ (Scheme.IdealSheafData.compl_support_mul_le_left I J)
 
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `J`. -/
 abbrev enlargeMulRight (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ J ⥤ RelativeDifferenceConnection σ (I * J) :=
-  enlarge σ ((compl_support_mul I J).le.trans inf_le_right)
+  enlarge σ (Scheme.IdealSheafData.compl_support_mul_le_right I J)
 
 end Enlargement
 

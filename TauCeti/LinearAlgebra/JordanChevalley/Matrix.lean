@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
@@ -302,5 +303,32 @@ theorem maxGenEigenspace_transpose_semisimplePart {K n : Type*} [Field K] [Perfe
     LinearMap.GeneralLinearGroup.genEigenspace_inv,
     GeneralLinearGroup.coe_toLin, GeneralLinearGroup.coe_toLin]
   exact GeneralLinearGroup.maxGenEigenspace_semisimplePart _ _
+
+/-! ### Scalar multiples -/
+
+private theorem jordanParts_scalar_mul (c : Kˣ) (C : GL n K) :
+    scalar n c * semisimplePart C = semisimplePart (scalar n c * C) ∧
+      unipotentPart C = unipotentPart (scalar n c * C) := by
+  have hss : Module.End.IsSemisimple ((scalar n c * semisimplePart C : GL n K) :
+      Matrix n n K).mulVecLin := by
+    rw [mulVecLin_scalar_mul]
+    exact Module.End.IsSemisimple_smul (c : K) (isSemisimple_semisimplePart C)
+  have hcomm : Commute (scalar n c * semisimplePart C) (unipotentPart C) := by
+    have hc : Commute (scalar n c) (unipotentPart C) := scalar_commute c _
+    exact hc.mul_left (commute_semisimplePart_unipotentPart C)
+  exact eq_semisimplePart_and_eq_unipotentPart hss (isNilpotent_unipotentPart_sub_one C) hcomm
+    (by rw [mul_assoc, semisimplePart_mul_unipotentPart])
+
+/-- Scaling an invertible matrix multiplies its semisimple factor by the same scalar. -/
+@[simp]
+theorem semisimplePart_scalar_mul (c : Kˣ) (C : GL n K) :
+    semisimplePart (scalar n c * C) = scalar n c * semisimplePart C :=
+  (jordanParts_scalar_mul c C).1.symm
+
+/-- Scaling an invertible matrix preserves its unipotent factor. -/
+@[simp]
+theorem unipotentPart_scalar_mul (c : Kˣ) (C : GL n K) :
+    unipotentPart (scalar n c * C) = unipotentPart C :=
+  (jordanParts_scalar_mul c C).2.symm
 
 end Matrix.GeneralLinearGroup

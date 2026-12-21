@@ -154,6 +154,11 @@ theorem map_inv_smul (J : AutomorphyFactor G X H) (g : G) (x : X) :
   simpa only [mul_inv_cancel, AutomorphyFactor.map_one, inv_smul_smul] using
     (J.map_mul g g⁻¹ (g • x)).symm
 
+/-- An inverse acts by the inverse factor evaluated at the translated point. -/
+theorem map_inv (J : AutomorphyFactor G X H) (g : G) (x : X) :
+    J g⁻¹ x = (J g (g⁻¹ • x))⁻¹ := by
+  simpa only [smul_inv_smul] using J.map_inv_smul g (g⁻¹ • x)
+
 end GroupValued
 
 /-! ### Pointwise products -/

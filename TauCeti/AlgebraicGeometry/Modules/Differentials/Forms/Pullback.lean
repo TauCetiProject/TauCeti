@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
+public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Coherence
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
@@ -25,6 +27,12 @@ the exterior-power comparison `f^* (⋀ᵖ Ω_{Y/R}) ⟶ ⋀ᵖ (f^* Ω_{Y/R})` 
 cotangent map. In degree one it is the cotangent map itself. It is the identity for `f = 𝟙 X`
 and is contravariantly functorial: the pullback along `f ≫ g` is the pullback along `g` followed
 by the pullback along `f`.
+
+If the cotangent map of `f` is an isomorphism, as it is for an open immersion,
+`differentialFormsPullbackHom R f p` is also an isomorphism. Its adjoint
+`differentialFormsToPushforward R f p : Ωᵖ_{Y/R} ⟶ f_* Ωᵖ_{X/R}` is the identity for
+`f = 𝟙 X` and respects composition via the pushforward comparison. On global sections
+this adjoint induces the same pullback as `differentialFormsPullback`.
 
 On global sections it gives the `R`-linear pullback of global differential forms
 
@@ -50,6 +58,9 @@ of determinants followed by the determinant of the cotangent map.
 * `TauCeti.AlgebraicGeometry.differentialFormsPullbackHom`: the morphism `f^* Ωᵖ_{Y/R} ⟶ Ωᵖ_{X/R}`,
   with `differentialFormsPullbackHom_id`, `differentialFormsPullbackHom_comp` and its degree-one
   case `differentialFormsPullbackHom_one`;
+* `TauCeti.AlgebraicGeometry.differentialFormsToPushforward`: the adjoint, with
+  `differentialFormsToPushforward_id`, `differentialFormsToPushforward_comp` and
+  `differentialFormsToPushforward_app_top`;
 * `TauCeti.AlgebraicGeometry.differentialFormsPullback`: the `R`-linear pullback of global
   `p`-forms, with `differentialFormsPullback_id` and `differentialFormsPullback_comp`;
 * `TauCeti.AlgebraicGeometry.differentialFormsPullbackEquiv`: pullback of global `p`-forms along
@@ -237,6 +248,17 @@ theorem differentialFormsPullbackHom_one (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
     (differentialForms_def R X 1) _).trans
     ((congrArg (· ≫ _) (eqToHom_refl _ _)).trans (Category.id_comp _))
 
+instance isIso_differentialFormsPullbackHom (j : X ⟶ Y)
+    [j.IsOver (Spec (.of R))] [IsIso (cotangentMap R j)] (p : ℕ) :
+    IsIso (differentialFormsPullbackHom R j p) := by
+  rw [differentialFormsPullbackHom_def]
+  -- The factorization is the underlying morphism of this composite of isomorphisms.
+  let e := asIso (cotangentMap R j)
+  exact ((Scheme.Modules.pullback j).mapIso (eqToIso (differentialForms_def R Y p)) ≪≫
+    asIso ((Scheme.Modules.pullbackExteriorPowerComparison j p).app (Y.relativeDifferentials R)) ≪≫
+    (SheafOfModules.exteriorPower X.sheaf p).mapIso e ≪≫
+    eqToIso (differentialForms_def R X p).symm).isIso_hom
+
 end Sheaf
 
 section CanonicalLine
@@ -407,6 +429,103 @@ lemma differentialFormsPullbackEquiv_symm_apply
     (differentialFormsPullbackEquiv R e p).symm s =
       differentialFormsPullback R (X := Y) (Y := X) e.inv.left p s :=
   (rfl)
+
+section Pushforward
+
+open Opposite
+
+variable {U : Scheme.{u}} [U.Over (Spec (.of R))] (j : U ⟶ X) [j.IsOver (Spec (.of R))]
+
+/-- The pullback-of-forms morphism `Ωᵖ_{X/R} ⟶ j_* Ωᵖ_{U/R}` along a morphism
+`j : U ⟶ X` over `Spec R`. It is adjoint to `differentialFormsPullbackHom` and gives restriction
+when `j` is an open immersion. -/
+def differentialFormsToPushforward (p : ℕ) :
+    differentialForms R (X ↘ Spec (.of R)) p ⟶
+      (Scheme.Modules.pushforward j).obj (differentialForms R (U ↘ Spec (.of R)) p) :=
+  (Scheme.Modules.pullbackPushforwardAdjunction j).homEquiv _ _
+    (differentialFormsPullbackHom R j p)
+
+theorem differentialFormsToPushforward_def (p : ℕ) :
+    differentialFormsToPushforward R j p =
+      (Scheme.Modules.pullbackPushforwardAdjunction j).homEquiv _ _
+        (differentialFormsPullbackHom R j p) := (rfl)
+
+@[simp] theorem pullbackPushforwardAdjunction_homEquiv_symm_differentialFormsToPushforward
+    (p : ℕ) :
+    ((Scheme.Modules.pullbackPushforwardAdjunction j).homEquiv _ _).symm
+      (differentialFormsToPushforward R j p) = differentialFormsPullbackHom R j p := by
+  rw [differentialFormsToPushforward_def, Equiv.symm_apply_apply]
+
+theorem differentialFormsToPushforward_app_apply (p : ℕ) (W : X.Opens)
+    (s : Γ(differentialForms R (X ↘ Spec (.of R)) p, W)) :
+    (differentialFormsToPushforward R j p).app W s =
+      (differentialFormsPullbackHom R j p).app (j ⁻¹ᵁ W) (j.pullbackSections _ W s) := by
+  rw [differentialFormsToPushforward_def,
+    Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply]
+
+/-- Pullback along the identity is the canonical identification
+`Ωᵖ_{X/R} ⟶ (𝟙 X)_* Ωᵖ_{X/R}`. -/
+@[simp] theorem differentialFormsToPushforward_id (p : ℕ) :
+    differentialFormsToPushforward R (𝟙 X) p =
+      (pushforwardId X).inv.app (differentialForms R (X ↘ Spec (.of R)) p) := by
+  ext W s
+  rw [differentialFormsToPushforward_app_apply, differentialFormsPullbackHom_id,
+    Scheme.Modules.pushforwardId_inv_app_app]
+  exact (Scheme.Hom.pullbackSections_id _ W s).trans (ConcreteCategory.id_apply s).symm
+
+/-- Pullback of forms along a composite is successive pullback via `pushforwardComp`. -/
+theorem differentialFormsToPushforward_comp (f : X ⟶ Y) (g : Y ⟶ Z)
+    [f.IsOver (Spec (.of R))] [g.IsOver (Spec (.of R))] (p : ℕ) :
+    differentialFormsToPushforward R (f ≫ g) p =
+      differentialFormsToPushforward R g p ≫
+        (pushforward g).map (differentialFormsToPushforward R f p) ≫
+          (pushforwardComp f g).hom.app (differentialForms R (X ↘ Spec (.of R)) p) := by
+  rw [differentialFormsToPushforward_def, differentialFormsPullbackHom_comp,
+    differentialFormsToPushforward_def, differentialFormsToPushforward_def]
+  simpa only [Category.comp_id, (pushforward f).map_id, Category.assoc] using
+    Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_comp
+      (differentialFormsPullbackHom R g p) (differentialFormsPullbackHom R f p) (𝟙 _)
+
+/-- On global sections, the pullback-of-forms morphism agrees with `differentialFormsPullback`. -/
+theorem differentialFormsToPushforward_app_top (p : ℕ)
+    (s : Γ(differentialForms R (X ↘ Spec (.of R)) p, ⊤)) :
+    (differentialFormsToPushforward R j p).app ⊤ s = differentialFormsPullback R j p s := by
+  rw [differentialFormsToPushforward_app_apply, differentialFormsPullback_apply]
+  -- The inverse image of the top open is definitionally the top open.
+  rfl
+
+/-- Pullback sends the exterior-power generator of exact forms to that of their pullbacks. -/
+@[simp↓] lemma differentialFormsToPushforward_app_exteriorPowerSections_mk_d (W : X.Opens) (p : ℕ)
+    (v : Fin p → Γ(X, W)) :
+    (differentialFormsToPushforward R j p).app W
+      ((eqToHom (differentialForms_def R X p).symm).app W
+        ((X.relativeDifferentials R).exteriorPowerSections W p
+          (ModuleCat.exteriorPower.mk (fun k ↦ (X.universalDerivation R).d (X := op W) (v k))))) =
+      (eqToHom (differentialForms_def R U p).symm).app (j ⁻¹ᵁ W)
+        ((U.relativeDifferentials R).exteriorPowerSections (j ⁻¹ᵁ W) p
+          (ModuleCat.exteriorPower.mk (fun k ↦ (U.universalDerivation R).d (X := op (j ⁻¹ᵁ W))
+            (j.app W (v k))))) := by
+  rw [differentialFormsToPushforward_app_apply, differentialFormsPullbackHom_def]
+  simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+  let M := X.relativeDifferentials R
+  let m := fun i ↦ (X.universalDerivation R).d (X := op W) (v i)
+  let t := M.exteriorPowerSections W p (ModuleCat.exteriorPower.mk m)
+  let e := differentialForms_def R X p
+  have hn := (j.pullbackSections_naturality _ W (eqToHom e)
+    ((eqToHom e.symm).app W t)).trans (congrArg (j.pullbackSections _ W)
+      (Scheme.Modules.eqToHom_app_eqToHom_symm_app e W t))
+  have hw := (congrArg (((Scheme.Modules.pullbackExteriorPowerComparison j p).app M).app
+    (j ⁻¹ᵁ W)) hn).trans
+      (Scheme.Modules.pullbackExteriorPowerComparison_app_pullbackSections_mk M j W m)
+  refine congrArg ((eqToHom (differentialForms_def R U p).symm).app (j ⁻¹ᵁ W)) ?_
+  refine (congrArg (Scheme.Modules.Hom.app (X := U)
+    ((SheafOfModules.exteriorPower U.sheaf p).map (cotangentMap R j)) (j ⁻¹ᵁ W)) hw).trans ?_
+  refine (Scheme.Modules.exteriorPower_map_app_exteriorPowerSections_mk _
+    (cotangentMap R j) (j ⁻¹ᵁ W) (j.pullbackSections M W ∘ m)).trans ?_
+  exact congrArg (fun w ↦ (U.relativeDifferentials R).exteriorPowerSections (j ⁻¹ᵁ W) p
+    (ModuleCat.exteriorPower.mk w)) (funext fun k ↦ cotangentMap_app_pullbackSections_d R j W (v k))
+
+end Pushforward
 
 end GlobalSections
 

@@ -5,9 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Biproducts
-public import TauCeti.Algebra.Category.FiniteHopfModuleCat.EssentiallySmall
 public import TauCeti.Algebra.Category.FGModuleCat.Exact
 
 /-!
@@ -20,7 +18,8 @@ The comparison to finitely generated H-modules keeps the objects and H-linear ma
 
 Only a field and an algebra are needed; no coproduct, antipode or semisimplicity
 hypothesis enters this additive bridge. This supplies the exact-category input for
-native finite-representation Grothendieck classes, without imposing split relations.
+native finite-representation Grothendieck classes, without requiring short exact
+sequences to split.
 EGNO, Tensor Categories (2015), §1.5, printed page 5, discusses finite-dimensional
 modules over an algebra as finite-length objects and defines their exact class relation.
 -/
@@ -42,12 +41,6 @@ instance : (HopfModuleCat.isFinite k H).ContainsZero :=
 instance : (HopfModuleCat.isFinite k H).IsClosedUnderIsomorphisms :=
   inferInstanceAs (((ModuleCat.isFG k).inverseImage
     (HopfModuleCat.forgetToModule k H)).IsClosedUnderIsomorphisms)
-
-instance : PreservesFiniteLimits (HopfModuleCat.forgetToModule k H) :=
-  inferInstanceAs (PreservesFiniteLimits (ModuleCat.restrictScalars.{u} (algebraMap k H)))
-
-instance : PreservesFiniteColimits (HopfModuleCat.forgetToModule k H) :=
-  inferInstanceAs (PreservesFiniteColimits (ModuleCat.restrictScalars.{u} (algebraMap k H)))
 
 /-- Finite-dimensional native H-modules are extension closed in all H-modules. -/
 theorem isExtensionClosed :
@@ -71,13 +64,6 @@ theorem exactStructure_conflation_iff (S : ShortComplex (FiniteHopfModuleCat k H
   (ExactStructure.fullSubcategory_conflation_iff _ S).trans
     (ExactStructure.abelian_conflation _)
 
-/-- Conflations are short exact also in the finite-module category itself. -/
-theorem shortExact_of_conflation {S : ShortComplex (FiniteHopfModuleCat k H)}
-    (hS : (exactStructure k H).Conflation S) : S.ShortExact := by
-  have hk := (exactStructure k H).isKernelCokernelPair S hS
-  let := hk.hasHomology
-  exact hk.shortExact
-
 /-- Native exact linear maps with injective first and surjective second map give a conflation. -/
 theorem conflation_of_exact (S : ShortComplex (FiniteHopfModuleCat k H))
     (hex : Function.Exact S.f.hom.hom S.g.hom.hom)
@@ -85,41 +71,32 @@ theorem conflation_of_exact (S : ShortComplex (FiniteHopfModuleCat k H))
     (exactStructure k H).Conflation S :=
   (exactStructure_conflation_iff k H S).mpr (ModuleCat.shortComplex_shortExact _ hex hi hs)
 
-/-- Compare finite-dimensional native modules with finitely generated H-modules,
-without changing carriers or the H-action. -/
-@[expose]
-def toFGModuleCat : FiniteHopfModuleCat k H ⥤ FGModuleCat.{u} H :=
-  (ModuleCat.isFG H).lift (toHopfModuleCat k H) fun M ↦
-    (ModuleCat.isFG_iff _).mpr (Module.Finite.of_restrictScalars_finite k H M)
-
-instance : (toFGModuleCat k H).Additive where
-
-/-- The comparison keeps the underlying native module object. -/
-@[simp]
-theorem toFGModuleCat_obj_obj (M : FiniteHopfModuleCat k H) :
-    ((toFGModuleCat k H).obj M).obj = M.obj := rfl
-
-/-- The comparison keeps the native H-linear map pointwise. -/
-theorem toFGModuleCat_map_hom_apply {M N : FiniteHopfModuleCat k H} (f : M ⟶ N) (x : M) :
-    ((toFGModuleCat k H).map f).hom.hom x = f.hom.hom x := rfl
-
 /-- Native finite-module conflations are detected as short exact sequences of
 finitely generated H-modules, with the same carrier universe. -/
 theorem conflation_iff_toFGModuleCat_shortExact (S : ShortComplex (FiniteHopfModuleCat k H)) :
     (exactStructure k H).Conflation S ↔ (S.map (toFGModuleCat k H)).ShortExact := by
+  let : (ObjectProperty.ιOfLE (isFinite_le_isFG k H)).Additive :=
+    ObjectProperty.ιOfLE_additive _
   rw [← shortExact_map_isFG_ι_iff H]
   rw [← ShortComplex.map_comp]
-  exact exactStructure_conflation_iff k H S
+  simpa only [toFGModuleCat_eq_ιOfLE] using
+    (exactStructure_conflation_iff k H S).trans
+      (ShortComplex.shortExact_iff_of_iso
+        (S.mapNatIso (ObjectProperty.ιOfLECompιIso (isFinite_le_isFG k H)))).symm
 
 /-- The comparison to finitely generated modules is exact for the existing induced
 FG exact structure in the native carrier universe. -/
 theorem isConflationExact_toFGModuleCat :
     (exactStructure k H).IsConflationExact
       ((ExactStructure.abelian (ModuleCat.{u} H)).fullSubcategory
-        (ModuleCat.isFG H) (isExtensionClosed_finiteModules H)) (toFGModuleCat k H) where
-  map_conflation {S} hS := by
-    rw [ExactStructure.fullSubcategory_conflation_iff, ExactStructure.abelian_conflation]
-    rw [← ShortComplex.map_comp]
-    exact (exactStructure_conflation_iff k H S).mp hS
+        (ModuleCat.isFG H) (isExtensionClosed_finiteModules H)) (toFGModuleCat k H) := by
+  let : (ModuleCat.isFG.{u} H).ContainsZero := ModuleCat.isFG_containsZero H
+  let : (ModuleCat.isFG.{u} H).IsClosedUnderBinaryProducts :=
+    ModuleCat.isFG_isClosedUnderBinaryProducts H
+  simpa only [toFGModuleCat_eq_ιOfLE, exactStructure] using
+    (ExactStructure.isConflationExact_ιOfLE
+      (E := ExactStructure.abelian (HopfModuleCat k H))
+      (P := HopfModuleCat.isFinite k H) (Q := ModuleCat.isFG.{u} H) (isExtensionClosed k H)
+      (isExtensionClosed_finiteModules H) (isFinite_le_isFG k H))
 
 end TauCeti.FiniteHopfModuleCat

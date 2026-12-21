@@ -19,6 +19,10 @@ parameter, so they transport estimates from the region of validity of Euler's in
 to poles of the Gamma factors.
 
 These are the analogues of DLMF 15.5.15 and 15.5.16_5 for the regularized `ₚF_q`.
+
+An upper and a lower parameter that are equal cancel up to a Gamma factor,
+`𝐅(d, 𝐚; d, 𝐛; z) = Γ(d)⁻¹ 𝐅(𝐚; 𝐛; z)`, for all parameters
+(`TauCeti.regularizedGeneralizedHypergeometric_cons_cons_self`).
 -/
 
 public section
@@ -98,5 +102,27 @@ theorem regularizedGeneralizedHypergeometric_shift_gap {x y : ℂ} {a b : Multis
     (b := (y + 1) ::ₘ b) (by simpa using h) (z := z) (by simpa using hz)
   rw [Multiset.map_cons] at ht
   linear_combination -x * ht
+
+/-- **Cancelling a common parameter**: an upper and a lower parameter equal to `d` cancel up to the
+factor `Γ(d)⁻¹`, `𝐅(d, 𝐚; d, 𝐛; z) = Γ(d)⁻¹ 𝐅(𝐚; 𝐛; z)`, for all parameters and every `z`
+(Mathlib's series when `p ≠ q + 1`, the principal branch when `p = q + 1`). At the poles
+`d ∈ {0, −1, −2, …}` both sides are `0`. -/
+theorem regularizedGeneralizedHypergeometric_cons_cons_self (d : ℂ) (a b : Multiset ℂ) (z : ℂ) :
+    regularizedGeneralizedHypergeometric (d ::ₘ a) (d ::ₘ b) z =
+      (Gamma d)⁻¹ * regularizedGeneralizedHypergeometric a b z := by
+  by_cases h : a.card = b.card + 1
+  · have hc : (d ::ₘ a).card = (d ::ₘ b).card + 1 := by simp [h]
+    by_cases hz : 1 - z ∈ slitPlane
+    · -- `Γ(d)⁻¹ 𝐅(𝐚; 𝐛; ·)` is a principal continuation of the series of `𝐅(d, 𝐚; d, 𝐛; ·)`
+      have hf := isPrincipalContinuation_regularizedGeneralizedHypergeometric h.le
+      have hg : IsPrincipalContinuation (d ::ₘ a) (d ::ₘ b)
+          fun w => (Gamma d)⁻¹ * regularizedGeneralizedHypergeometric a b w :=
+        ⟨hf.differentiableOn.const_mul _, fun w hw => by
+          rw [regularizedHGFun_cons_cons_self, hf.eqOn_ball hw]⟩
+      exact hg.eqOn_regularizedGeneralizedHypergeometric hc hz
+    · rw [regularizedGeneralizedHypergeometric_of_one_sub_notMem_slitPlane hc hz,
+        regularizedGeneralizedHypergeometric_of_one_sub_notMem_slitPlane h hz, mul_zero]
+  · rw [regularizedGeneralizedHypergeometric_of_card_ne (by simpa using h),
+      regularizedGeneralizedHypergeometric_of_card_ne h, regularizedHGFun_cons_cons_self]
 
 end TauCeti

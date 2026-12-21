@@ -172,7 +172,7 @@ theorem sub_add_two_mul_chern_cylinderClass_eq {m₁ : C₁ → ℤ} {m₀ : C�
       m₁ D₁' - m₀ D₀' + 2 * PeriodGroup.chern ω c (cylinderClass glue D₁' D₀') := by
   have key := sub_add_map_cylinderClass_eq ((2 : ℤ) • PeriodGroup.chern ω c) hglue
     (by simpa using hm₁) (by simpa using hm₀) D₁ D₁' D₀ D₀'
-  simpa only [AddMonoidHom.zsmul_apply, Int.zsmul_eq_mul] using key
+  simpa only [smul_apply, Int.zsmul_eq_mul] using key
 
 end Cylinder
 

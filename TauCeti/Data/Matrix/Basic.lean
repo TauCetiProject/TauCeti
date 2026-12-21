@@ -40,6 +40,11 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEqu
 
 public section
 
+/-- A distributive scalar action on the entries acts pointwise on matrices. -/
+instance (priority := 100) Matrix.distribSMul {S m n α : Type*}
+    [AddZeroClass α] [DistribSMul S α] : DistribSMul S (Matrix m n α) :=
+  inferInstanceAs (DistribSMul S (m → n → α))
+
 namespace RingHom
 
 /-- `f.mapMatrix` sends the scalar matrix `a • 1` to `f a • 1`. -/

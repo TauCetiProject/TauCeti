@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.EmbeddedCount
+import TauCeti.Dynamics.PeriodicPts.Finite
+import TauCeti.Dynamics.PeriodicPts.PeriodicPair
 
 /-!
 # Taubes's count on a symplectic suspension below a period cutoff
@@ -80,6 +82,10 @@ signs of the twisted normal operators of the orbit tori is not made here.
   `circleCrossHom_eq_coeff_orbitZeta_of_le`:
   for a map nondegenerate up to period `T`, Taubes's count in the class `χ c` with `N(c) ≤ T` is
   the coefficient at `c` of the orbit zeta function.
+* `TauCeti.SmoothMappingTorus.`
+  `intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_orbitZeta_of_existsUnique_`
+  `of_le`: the same for one point on each periodic orbit, possibly infinitely many, keeping the
+  orbits of period at most `T`.
 * `TauCeti.SmoothMappingTorus.`
   `intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta_of_le`: the same for the
   Poincaré duals of pulled-back classes.
@@ -161,6 +167,8 @@ theorem configurationCount_range_orbitTorus_circleCrossHom_eq_of_timePeriodHom_l
     exact hy ⟨i, (range_orbitTorus_eq_iff (hxd i) (hxd' y)).2 ⟨j, hj⟩⟩
 
 /-! ### The count below the cutoff -/
+
+section Finite
 
 variable [Finite ι] (horb : ∀ i k (j : ℕ), (⇑φ)^[j] (x i) = x k → i = k)
   {w : Set (UnitAddCircle × SmoothMappingTorus φ) → ℕ → ℤ}
@@ -265,5 +273,58 @@ theorem intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta_of
       hJs hJV hJtame hxd hd hmin hcov horb hw hφT hE hσc hσn K hψ
 
 end PoincareDual
+
+end Finite
+
+/-! ### The count for one point on each periodic orbit -/
+
+include hJs hJV hJtame hd hmin in
+/-- **Below a period cutoff, Taubes's count in the class `χ c` is a coefficient of the zeta
+function of the orbits below the cutoff.** Under the hypotheses of
+`TauCeti.SmoothMappingTorus.`
+`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_`
+`circleCrossHom_eq_coeff_orbitZeta_of_le`,
+let the `x i` now be one point on each periodic orbit of `φ`, possibly infinitely many, with only
+the orbit tori of those with `d i ≤ T` carrying the four-twist weights of their labels. Then for
+every class `c ∈ H₁(Y_φ; ℤ)` of time period at most `T`, the weighted count of the configurations
+of embedded `J`-holomorphic curves in the class `χ c` is the coefficient at `c` of the orbit zeta
+function of the finitely many `x i` with `d i ≤ T`. -/
+theorem
+intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_orbitZeta_of_existsUnique_of_le
+    [CompactSpace M] (hrep : ∀ y ∈ periodicPts φ, ∃! i, ∃ j, (⇑φ)^[j] (x i) = y)
+    {w : Set (UnitAddCircle × SmoothMappingTorus φ) → ℕ → ℤ}
+    (hw : ∀ i, d i ≤ T → w (range (orbitTorus φ (hxd i))) =
+      torusWeight
+        (decide (0 < LinearMap.det
+          (LinearMap.id - fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩)))
+        (if LinearMap.det
+            (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
+          then 1 else 0))
+    (hφT : IsNondegenerateUpToPeriod I φ T) (hE : Module.finrank ℝ E = 2) (hσc : σ.IsClosed)
+    (hσn : σ.IsNondegenerate) (K : Type*) [CommRing K] [Algebra ℚ K]
+    {c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1}
+    (hc : timePeriodHom φ c ≤ T) :
+    ((configurationCount Disjoint (embeddedCurveClass J) w
+        {S | IsEmbeddedPseudoholomorphicImage J S} (circleCrossHom φ c) : ℤ) : K) =
+      (orbitZeta K (timePeriodHom φ) (fun i : {i // d i ≤ T} ↦ closedOrbitHomologyClass (hxd i))
+          (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
+            fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff c := by
+  have hper (i : ι) : x i ∈ periodicPts φ := mk_mem_periodicPts (hd i) (hxd i)
+  -- The orbits of period at most `T` are finitely many.
+  have : Finite {i // d i ≤ T} := (finite_setOf_le_of_finite_ptsOfPeriod
+    (fun _ hm hmT ↦ hφT.finite_ptsOfPeriod φ.continuous hm hmT)
+    (injective_of_existsUnique_iterate hper hrep) hxd hd).to_subtype
+  -- Every periodic point of least period at most `T` lies on the orbit of some `x i`, whose least
+  -- period is that of the point.
+  have hcov (y : M) (hy : y ∈ periodicPts φ) (hyT : minimalPeriod φ y ≤ T) :
+      ∃ i : {i // d i ≤ T}, ∃ j, (⇑φ)^[j] (x i) = y := by
+    obtain ⟨i, ⟨j, hj⟩, -⟩ := hrep y hy
+    refine ⟨⟨i, ?_⟩, j, hj⟩
+    rwa [← hmin i, ← minimalPeriod_apply_iterate (hper i) j, hj]
+  exact
+ intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta_of_le
+      hJs hJV hJtame (fun i : {i // d i ≤ T} ↦ hxd i) (fun i ↦ hd i) (fun i ↦ hmin i) hcov
+      (fun i k j h ↦ Subtype.ext (eq_of_iterate_eq_of_existsUnique_iterate hper hrep h))
+      (fun i ↦ hw i i.property) hφT hE hσc hσn K hc
 
 end TauCeti.SmoothMappingTorus

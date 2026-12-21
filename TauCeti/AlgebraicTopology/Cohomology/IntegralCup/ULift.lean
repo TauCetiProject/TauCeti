@@ -24,7 +24,9 @@ identification is multiplicative: it carries the cup product along the multiplic
 `ULift ℤ` to the integral cup product
 (`TopCat.singularCohomologyValueMap_integralCoeffIso_hom_singularCup`) and the class of the
 constant cocycle `1` to the unit class `TopCat.integralCohomologyOne`
-(`TopCat.singularCohomologyValueMap_integralCoeffIso_hom_homologyπ_constSingularCocycle`).
+(`TopCat.singularCohomologyValueMap_integralCoeffIso_hom_homologyπ_constSingularCocycle`). So
+the class of the constant cocycle `1` is a right unit for the cup product along the
+multiplication of `ULift ℤ` (`TopCat.singularCup_homologyπ_constSingularCocycle_right`).
 
 Composed with `TopCat.integralCohomologyEquiv`, which carries the integral cup product to the cup
 product with unit coefficients, this gives the equivalence `TopCat.uliftIntegralCohomologyEquiv`
@@ -47,6 +49,8 @@ of classes with values in `ULift ℤ` can be computed in the cohomology ring wit
   integral cup product.
 * `TopCat.singularCohomologyValueMap_integralCoeffIso_hom_homologyπ_constSingularCocycle`: it
   sends the class of the constant cocycle `1` to the unit class.
+* `TopCat.singularCup_homologyπ_constSingularCocycle_right`: the class of the constant cocycle
+  `1` is a right unit for the cup product along the multiplication of `ULift ℤ`.
 * `TopCat.uliftIntegralCohomologyEquiv_singularCup`,
   `TopCat.uliftIntegralCohomologyEquiv_homologyπ_constSingularCocycle`: reading in unit
   coefficients is multiplicative and preserves the unit.
@@ -136,6 +140,26 @@ theorem singularCohomologyValueMap_integralCoeffIso_hom_homologyπ_constSingular
   rw [← X.integralCup_integralCohomologyOne_right 0
       (X.singularCohomologyValueMap ℤ integralCoeffIso.hom 0 one), ← hb,
     ← singularCohomologyValueMap_integralCoeffIso_hom_singularCup, hone]
+
+/-- **The class of the constant cocycle `1` is a right unit.** For the cup product along the
+multiplication of `ULift ℤ` (`ModuleCat.uliftTensorSelfIso`), `a ⌣ 1 = a` for every class `a` with
+values in `ULift ℤ`. -/
+@[simp]
+theorem singularCup_homologyπ_constSingularCocycle_right (p : ℕ)
+    (a : X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) p) :
+    X.singularCup ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv (ModuleCat.uliftTensorSelfIso ℤ).hom
+        p 0 p (add_zero p) a
+        ((X.singularCochainComplex (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+          (ModuleCat.of ℤ (ULift.{0} ℤ))).homologyπ 0
+          (X.constSingularCocycle ℤ (𝟙 (ModuleCat.of ℤ (ULift.{0} ℤ))))) = a := by
+  -- Changing the values to `ℤ` is injective, and carries the product to `a ⌣ 1` in integral
+  -- cohomology.
+  refine (X.singularCohomologyValueIso ℤ integralCoeffIso p).toLinearEquiv.injective ?_
+  rw [Iso.toLinearEquiv_apply, singularCohomologyValueIso_hom,
+    singularCohomologyValueMap_integralCoeffIso_hom_singularCup,
+    singularCohomologyValueMap_integralCoeffIso_hom_homologyπ_constSingularCocycle,
+    integralCup_integralCohomologyOne_right, Iso.toLinearEquiv_apply,
+    singularCohomologyValueIso_hom]
 
 /-- **Classes with values in `ULift ℤ` in unit coefficients.** The cohomology with chain
 coefficients and cochain values `ULift ℤ`, in which Euler and Chern classes are formed, is the

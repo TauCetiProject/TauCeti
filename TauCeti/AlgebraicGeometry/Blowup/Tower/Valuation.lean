@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
+import TauCeti.AlgebraicGeometry.Blowup.Tower.Lift
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
@@ -50,6 +51,16 @@ of `X` as fraction field. So the canonical morphism `Spec 𝒪_{Y,η} ⟶ Y ⟶ 
 regular point tower with non-closed centre
 (`AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed_of_specializes`).
 
+Finitely many such valuations are separated by a single tower
+(`AlgebraicGeometry.exists_isRegularPointTower_forall_lift_not_isClosed`). Separate them one
+at a time: lift the next one along the tower built so far
+(`TauCeti.AlgebraicGeometry.BlowupTower.IsRegularPointTower.exists_lift`); if its centre there is
+closed, it is again a regular surface point with a transcendental residue, so a second tower over
+the top separates it, and the valuations already separated lift along the second tower with
+centres that stay non-closed, since its projection is a closed map. In particular one tower
+separates all the curves contracted by a birational morphism, given finitely many of them
+(`AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_forall_lift_not_isClosed_of_specializes`).
+
 ## Proof
 
 At each step the centre `x` is blown up. The pullback of the reduced point `x` to `Spec V` is a
@@ -72,6 +83,11 @@ transcendental over it, and the step repeats; the valuation of the numerator can
 * `AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed_of_specializes`:
   the same at a point `η` with a proper specialization in its fibre, such as the generic point of a
   curve contracted by `f`.
+* `AlgebraicGeometry.exists_isRegularPointTower_forall_lift_not_isClosed`: one tower makes
+  the centres of finitely many divisorial valuations non-closed simultaneously.
+* `AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_forall_lift_not_isClosed_of_specializes`:
+  the same for finitely many points with proper specializations in their fibres, such as the
+  generic points of the curves contracted by `f`.
 
 ## References
 
@@ -95,24 +111,6 @@ namespace AlgebraicGeometry
 variable {V : CommRingCat.{u}} [IsDomain V] [IsDiscreteValuationRing V] {X : Scheme.{u}}
 
 open Scheme.IdealSheafData
-
-/-- If `s : Spec V ⟶ X` sends the closed point to `x` and some non-unit of `𝒪_{X,x}` has nonzero
-image in `V`, then the reduced point `x` pulls back to an effective Cartier divisor on `Spec V`. -/
-private lemma isEffectiveCartier_comap_vanishingIdeal (s : Spec V ⟶ X) {x : X}
-    (hx : s (closedPoint V) = x) {a : X.presheaf.stalk (s (closedPoint V))} (ha : ¬ IsUnit a)
-    (ha0 : (Scheme.stalkClosedPointTo s).hom a ≠ 0) :
-    ((vanishingIdeal (X := X) ⟨closure {x}, isClosed_closure⟩).comap s).IsEffectiveCartier := by
-  subst hx
-  set P := vanishingIdeal (X := X) ⟨closure {s (closedPoint V)}, isClosed_closure⟩
-  refine isEffectiveCartier_of_ideal_top_ne_bot _ fun h0 ↦ ha0 ?_
-  -- The stalk of the pullback at the closed point would vanish, but it contains the image of `a`.
-  have hst := ((stalkIdeal_comap P s (closedPoint V)).symm.trans
-    ((P.comap s).stalkIdeal_eq_map ⟨⊤, isAffineOpen_top _⟩ (closedPoint V) trivial)).trans
-      (by rw [h0, Ideal.map_bot])
-  rw [stalkIdeal_vanishingIdeal_closure_singleton_self] at hst
-  have hmem := Ideal.mem_map_of_mem (s.stalkMap (closedPoint V)).hom ((mem_maximalIdeal a).mpr ha)
-  rw [hst, Ideal.mem_bot] at hmem
-  simp [Scheme.stalkClosedPointTo, hmem]
 
 /-- At a point `z` over `x` of the blowup `π` of `X` at `x`, the maximal ideal of `𝒪_{X,x}`
 generates a principal ideal `(d)` of `𝒪_z` with `d` in the maximal ideal: the image of every
@@ -271,7 +269,8 @@ theorem Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed [IsLocallyNoethe
       .snoc .nil x (hxs ▸ hxc) inferInstance (hxs ▸ hdim)
     obtain ⟨s', rfl⟩ :
         ∃ s', s' ≫ (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).blowupToBase = s :=
-      ⟨_, blowupLift_blowupToBase _ s (isEffectiveCartier_comap_vanishingIdeal s hxs hb' hb)⟩
+      ⟨_, blowupLift_blowupToBase _ s (isEffectiveCartier_comap_vanishingIdeal_closure_singleton s
+        (hxs ▸ hxc) fun _ ↦ ⟨b, hb', hb⟩)⟩
     obtain ⟨a', b', hab', hb'0, hlt, hreg', hcl⟩ :=
       exists_addVal_lt_of_lift (hxs ▸ hdim) _ rfl s' hxs hab hb hu
     have := LocallyOfFiniteType.isLocallyNoetherian
@@ -286,28 +285,52 @@ theorem Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed [IsLocallyNoethe
       simp [reassoc_of% ht]
     · exact ⟨1, _, _, s', hT₁, by simp, hz⟩
 
-/-- `Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed`, for a local homomorphism `ψ` out of
-the stalk at a point `x` that is the centre of `s`, when `ψ` is the homomorphism defined by `s`
-up to the identification of the stalks at `x` and at the centre. Every element of `V` is to be a
-ratio of images under `ψ`. -/
-private theorem exists_isRegularPointTower_lift_not_isClosed_of_stalkClosedPointTo_eq
-    [IsLocallyNoetherian X] (s : Spec V ⟶ X) {x : X} (hx : s (closedPoint V) = x)
-    (ψ : X.presheaf.stalk x ⟶ V) [IsLocalHom ψ.hom]
+/-- The hypotheses of `Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed` for `s`, from a
+local homomorphism `ψ` out of the stalk at a point `x` that is the centre of `s`, when `ψ` is the
+homomorphism defined by `s` up to the identification of the stalks at `x` and at the centre, every
+element of `V` is a ratio of images under `ψ`, and some residue is transcendental over `κ(x)`. -/
+private theorem exists_ratio_of_stalkClosedPointTo_eq (s : Spec V ⟶ X) {x : X}
+    (hx : s (closedPoint V) = x) (ψ : X.presheaf.stalk x ⟶ V) [IsLocalHom ψ.hom]
     (hψ : Scheme.stalkClosedPointTo s = (X.presheaf.stalkCongr (.of_eq hx)).hom ≫ ψ)
-    [IsRegularLocalRing (X.presheaf.stalk x)] (hdim : ringKrullDim (X.presheaf.stalk x) = 2)
     (hfrac : ∀ u : V, ∃ a b, ψ a = u * ψ b ∧ ψ b ≠ 0) {w : ResidueField V}
     (hw : ∀ p : (ResidueField (X.presheaf.stalk x))[X],
       p.eval₂ (ResidueField.map ψ.hom) w = 0 → p = 0) :
-    ∃ (n : ℕ) (Y : Scheme.{u}) (T : BlowupTower X n Y) (t : Spec V ⟶ Y),
-      BlowupTower.IsRegularPointTower X T ∧ t ≫ T.toBase = s ∧
-        ¬ IsClosed {t (closedPoint V)} := by
+    ∃ (a b : X.presheaf.stalk (s (closedPoint V))) (u : V),
+      (Scheme.stalkClosedPointTo s).hom a = u * (Scheme.stalkClosedPointTo s).hom b ∧
+      (Scheme.stalkClosedPointTo s).hom b ≠ 0 ∧
+      ∀ p : (ResidueField (X.presheaf.stalk (s (closedPoint V))))[X],
+        p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo s).hom) (residue V u) = 0 →
+          p = 0 := by
   subst hx
   rw [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_refl,
     Category.id_comp] at hψ
   subst hψ
   obtain ⟨u, rfl⟩ := residue_surjective w
   obtain ⟨a, b, hab, hb⟩ := hfrac u
-  exact s.exists_isRegularPointTower_lift_not_isClosed hdim hab hb hw
+  exact ⟨a, b, u, hab, hb, hw⟩
+
+/-- The hypotheses of `Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed` for the canonical
+morphism `Spec 𝒪_{Y,η} ⟶ Y ⟶ X`, along a birational `f`, at a point `η` with a residue
+transcendental over `κ(f η)`. -/
+private theorem Scheme.Hom.exists_ratio_of_transcendental {Y : Scheme.{u}} [IsIntegral X]
+    [IsIntegral Y] (f : Y ⟶ X) [IsDominant f] [IsIso f.functionFieldMap] (η : Y)
+    [IsDiscreteValuationRing (Y.presheaf.stalk η)] {w : Y.residueField η}
+    (hw : ∀ p : (X.residueField (f η))[X], p.eval₂ (f.residueFieldMap η).hom w = 0 → p = 0) :
+    ∃ (a b : X.presheaf.stalk ((Y.fromSpecStalk η ≫ f) (closedPoint (Y.presheaf.stalk η))))
+      (u : Y.presheaf.stalk η),
+      (Scheme.stalkClosedPointTo (Y.fromSpecStalk η ≫ f)).hom a =
+        u * (Scheme.stalkClosedPointTo (Y.fromSpecStalk η ≫ f)).hom b ∧
+      (Scheme.stalkClosedPointTo (Y.fromSpecStalk η ≫ f)).hom b ≠ 0 ∧
+      ∀ p : (ResidueField
+          (X.presheaf.stalk ((Y.fromSpecStalk η ≫ f) (closedPoint (Y.presheaf.stalk η)))))[X],
+        p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo (Y.fromSpecStalk η ≫ f)).hom)
+          (IsLocalRing.residue _ u) = 0 → p = 0 := by
+  have hx : (Y.fromSpecStalk η ≫ f) (closedPoint (Y.presheaf.stalk η)) = f η :=
+    congrArg f Scheme.fromSpecStalk_closedPoint
+  refine exists_ratio_of_stalkClosedPointTo_eq _ hx (f.stalkMap η) ?_
+    (f.exists_stalkMap_eq_mul_of_isIso_functionFieldMap η) hw
+  rw [Scheme.stalkClosedPointTo_comp, Scheme.stalkClosedPointTo_fromSpecStalk]
+  exact f.stalkMap_congr f rfl _ η Scheme.fromSpecStalk_closedPoint
 
 /-- **The valuation of a contracted curve is reached by point blowups.** Let `X` be a locally
 Noetherian integral scheme and `f : Y ⟶ X` a dominant morphism from an integral scheme which
@@ -328,10 +351,10 @@ theorem Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed_of_transcendenta
         ¬ IsClosed {t (closedPoint (Y.presheaf.stalk η))} := by
   have hx : (Y.fromSpecStalk η ≫ f) (closedPoint (Y.presheaf.stalk η)) = f η :=
     congrArg f Scheme.fromSpecStalk_closedPoint
-  refine exists_isRegularPointTower_lift_not_isClosed_of_stalkClosedPointTo_eq _ hx
-    (f.stalkMap η) ?_ hdim (f.exists_stalkMap_eq_mul_of_isIso_functionFieldMap η) hw
-  rw [Scheme.stalkClosedPointTo_comp, Scheme.stalkClosedPointTo_fromSpecStalk]
-  exact f.stalkMap_congr f rfl _ η Scheme.fromSpecStalk_closedPoint
+  have : IsRegularLocalRing
+      (X.presheaf.stalk ((Y.fromSpecStalk η ≫ f) (closedPoint (Y.presheaf.stalk η)))) := hx ▸ ‹_›
+  obtain ⟨a, b, u, hab, hb, hu⟩ := f.exists_ratio_of_transcendental η hw
+  exact (Y.fromSpecStalk η ≫ f).exists_isRegularPointTower_lift_not_isClosed (hx ▸ hdim) hab hb hu
 
 /-- **A curve contracted by a birational morphism is separated by point blowups.** Let `X` be a
 locally Noetherian integral scheme and `f : Y ⟶ X` a dominant morphism from an integral scheme
@@ -353,5 +376,128 @@ theorem Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed_of_specializes
         ¬ IsClosed {t (closedPoint (Y.presheaf.stalk η))} :=
   have ⟨_, hw⟩ := f.exists_transcendental_of_specializes h hne hf
   f.exists_isRegularPointTower_lift_not_isClosed_of_transcendental η hdim hw
+
+/-- A lift `t` of a morphism `s` satisfying the hypotheses of
+`Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed` along a regular point tower `T` lifts
+further, along a second regular point tower over the top of `T`, to a morphism whose centre is not
+a closed point. -/
+private theorem exists_isRegularPointTower_lift_not_isClosed_of_comp [IsLocallyNoetherian X]
+    {n : ℕ} {Y : Scheme.{u}} {T : BlowupTower X n Y} (hT : BlowupTower.IsRegularPointTower X T)
+    (s : Spec V ⟶ X) [IsRegularLocalRing (X.presheaf.stalk (s (closedPoint V)))]
+    (hdim : ringKrullDim (X.presheaf.stalk (s (closedPoint V))) = 2)
+    {a b : X.presheaf.stalk (s (closedPoint V))} {u : V}
+    (hab : (Scheme.stalkClosedPointTo s).hom a = u * (Scheme.stalkClosedPointTo s).hom b)
+    (hb : (Scheme.stalkClosedPointTo s).hom b ≠ 0)
+    (hu : ∀ p : (ResidueField (X.presheaf.stalk (s (closedPoint V))))[X],
+      p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo s).hom) (residue V u) = 0 → p = 0)
+    (t : Spec V ⟶ Y) (ht : t ≫ T.toBase = s) :
+    ∃ (m : ℕ) (Z : Scheme.{u}) (T' : BlowupTower Y m Z) (t' : Spec V ⟶ Z),
+      BlowupTower.IsRegularPointTower Y T' ∧ t' ≫ T'.toBase = t ∧
+        ¬ IsClosed {t' (closedPoint V)} := by
+  subst ht
+  have := T.isLocallyNoetherian
+  by_cases hc : IsClosed {t (closedPoint V)}
+  swap
+  · exact ⟨0, Y, .nil, t, .nil, by simp, hc⟩
+  -- The centre of `t` is a closed point over a regular surface point, hence one itself, and the
+  -- ratio `u` of images of `a` and `b` is one of images of their pullbacks to the top of `T`.
+  have hφ (w) : (Scheme.stalkClosedPointTo (t ≫ T.toBase)).hom w =
+      (Scheme.stalkClosedPointTo t).hom ((T.toBase.stalkMap (t (closedPoint V))).hom w) :=
+    congr($(Scheme.stalkClosedPointTo_comp t T.toBase).hom w)
+  obtain ⟨hreg, hdim'⟩ := hT.isRegularLocalRing_stalk_and_ringKrullDim_eq_two hc ‹_› hdim
+  exact t.exists_isRegularPointTower_lift_not_isClosed hdim'
+    (a := (T.toBase.stalkMap (t (closedPoint V))).hom a)
+    (b := (T.toBase.stalkMap (t (closedPoint V))).hom b)
+    ((hφ a).symm.trans (hab.trans (by rw [hφ b]))) (hφ b ▸ hb)
+    (eval₂_residueField_map_eq_zero_imp T.toBase t hc hu)
+
+/-- **Finitely many divisorial valuations are reached by one tower of point blowups.** Let `X` be
+a locally Noetherian scheme and, for `i` in a finite type `ι`, let `V i` be a discrete valuation
+ring and `s i : Spec (V i) ⟶ X` a morphism whose centre is a point at which `X` is regular of
+dimension two, satisfying the hypotheses of
+`Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed`: some ratio `u` of images of elements of
+the local ring at the centre has residue transcendental over the residue field of the centre. Then
+there is a single tower `T` of blowups at closed points at which the current scheme is regular of
+dimension two, such that every `s i` lifts to the top of `T` with a centre that is not a closed
+point. -/
+theorem exists_isRegularPointTower_forall_lift_not_isClosed [IsLocallyNoetherian X]
+    {ι : Type*} [Finite ι] {V : ι → CommRingCat.{u}} [∀ i, IsDomain (V i)]
+    [∀ i, IsDiscreteValuationRing (V i)] (s : ∀ i, Spec (V i) ⟶ X)
+    (hreg : ∀ i, IsRegularLocalRing (X.presheaf.stalk (s i (closedPoint (V i)))))
+    (hdim : ∀ i, ringKrullDim (X.presheaf.stalk (s i (closedPoint (V i)))) = 2)
+    (h : ∀ i, ∃ (a b : X.presheaf.stalk (s i (closedPoint (V i)))) (u : V i),
+      (Scheme.stalkClosedPointTo (s i)).hom a = u * (Scheme.stalkClosedPointTo (s i)).hom b ∧
+      (Scheme.stalkClosedPointTo (s i)).hom b ≠ 0 ∧
+      ∀ p : (ResidueField (X.presheaf.stalk (s i (closedPoint (V i)))))[X],
+        p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo (s i)).hom)
+          (IsLocalRing.residue (V i) u) = 0 → p = 0) :
+    ∃ (n : ℕ) (Y : Scheme.{u}) (T : BlowupTower X n Y),
+      BlowupTower.IsRegularPointTower X T ∧
+        ∀ i, ∃ t : Spec (V i) ⟶ Y, t ≫ T.toBase = s i ∧ ¬ IsClosed {t (closedPoint (V i))} := by
+  classical
+  have := Fintype.ofFinite ι
+  -- Separate the valuations one at a time, lifting those already separated along each new tower.
+  suffices H : ∀ S : Finset ι, ∃ (n : ℕ) (Y : Scheme.{u}) (T : BlowupTower X n Y),
+      BlowupTower.IsRegularPointTower X T ∧ ∀ i ∈ S,
+        ∃ t : Spec (V i) ⟶ Y, t ≫ T.toBase = s i ∧ ¬ IsClosed {t (closedPoint (V i))} by
+    obtain ⟨n, Y, T, hT, hS⟩ := H Finset.univ
+    exact ⟨n, Y, T, hT, fun i ↦ hS i (Finset.mem_univ i)⟩
+  intro S
+  induction S using Finset.induction_on with
+  | empty => exact ⟨0, X, .nil, .nil, by simp⟩
+  | insert j S _ ih =>
+    obtain ⟨n, Y, T, hT, hS⟩ := ih
+    obtain ⟨a, b, u, hab, hb, hu⟩ := h j
+    obtain ⟨hu', ha, -⟩ := isUnit_and_not_isUnit_of_transcendental _ hab hu
+    have := T.isLocallyNoetherian
+    -- Lift `s j` to the top of `T`, then separate it by a second tower.
+    obtain ⟨t, ht⟩ := hT.exists_lift (s j) fun _ ↦
+      ⟨a, ha, by rw [hab]; exact mul_ne_zero hu'.ne_zero hb⟩
+    have := hreg j
+    obtain ⟨m, Z, T', t', hT', ht', htc⟩ :=
+      exists_isRegularPointTower_lift_not_isClosed_of_comp hT (s j) (hdim j) hab hb hu t ht
+    refine ⟨n + m, Z, T.append T', hT.append hT', fun i hi ↦ ?_⟩
+    rcases Finset.mem_insert.mp hi with rfl | hi
+    · exact ⟨t', by rw [BlowupTower.toBase_append, reassoc_of% ht', ht], htc⟩
+    -- A centre that is not closed stays so along the second tower.
+    obtain ⟨t₀, ht₀, hc₀⟩ := hS i hi
+    obtain ⟨t₁, ht₁⟩ := hT'.exists_lift t₀ fun hc ↦ (hc₀ hc).elim
+    refine ⟨t₁, by rw [BlowupTower.toBase_append, reassoc_of% ht₁, ht₀], fun hc ↦ hc₀ ?_⟩
+    have hc' := T'.toBase.isClosedMap {t₁ (closedPoint (V i))} hc
+    rw [Set.image_singleton] at hc'
+    rw [← ht₁]
+    exact hc'
+
+/-- **The curves contracted by a birational morphism are separated by one tower of point
+blowups.** Let `X` be a locally Noetherian integral scheme and `f : Y ⟶ X` a dominant morphism from
+an integral scheme which induces an isomorphism of function fields, for instance a modification.
+Let `S` be a finite set of points `η` of `Y`, each with a discrete valuation ring as local ring and
+a proper specialization `η ⤳ y` with `f y = f η`, such that `X` is regular of dimension two at
+`f η`; for instance the generic points of the curves contracted by `f`. Then there is a single tower
+`T` of blowups at closed points at which the current scheme is regular of dimension two, such that
+for every `η` in `S` the canonical morphism `Spec 𝒪_{Y,η} ⟶ Y ⟶ X` lifts to the top of `T` with a
+centre that is not a closed point. -/
+theorem Scheme.Hom.exists_isRegularPointTower_forall_lift_not_isClosed_of_specializes
+    {Y : Scheme.{u}} [IsLocallyNoetherian X] [IsIntegral X] [IsIntegral Y] (f : Y ⟶ X)
+    [IsDominant f] [IsIso f.functionFieldMap] {S : Set Y} (hS : S.Finite)
+    (hdvr : ∀ η ∈ S, IsDiscreteValuationRing (Y.presheaf.stalk η))
+    (hspec : ∀ η ∈ S, ∃ y, η ⤳ y ∧ η ≠ y ∧ f y = f η)
+    (hreg : ∀ η ∈ S, IsRegularLocalRing (X.presheaf.stalk (f η)))
+    (hdim : ∀ η ∈ S, ringKrullDim (X.presheaf.stalk (f η)) = 2) :
+    ∃ (n : ℕ) (Z : Scheme.{u}) (T : BlowupTower X n Z),
+      BlowupTower.IsRegularPointTower X T ∧ ∀ η ∈ S,
+        ∃ t : Spec (Y.presheaf.stalk η) ⟶ Z, t ≫ T.toBase = Y.fromSpecStalk η ≫ f ∧
+          ¬ IsClosed {t (closedPoint (Y.presheaf.stalk η))} := by
+  have : Finite S := hS
+  have (η : S) : IsDiscreteValuationRing (Y.presheaf.stalk η.val) := hdvr η η.property
+  have hx (η : S) : (Y.fromSpecStalk η.val ≫ f) (closedPoint (Y.presheaf.stalk η.val)) = f η.val :=
+    congrArg f Scheme.fromSpecStalk_closedPoint
+  obtain ⟨n, Z, T, hT, h⟩ := exists_isRegularPointTower_forall_lift_not_isClosed
+    (V := fun η : S ↦ Y.presheaf.stalk η.val) (fun η ↦ Y.fromSpecStalk η.val ≫ f)
+    (fun η ↦ (hx η) ▸ hreg η η.property) (fun η ↦ (hx η) ▸ hdim η η.property) fun η ↦ by
+      obtain ⟨y, hy, hne, hfy⟩ := hspec η η.property
+      obtain ⟨_, hw⟩ := f.exists_transcendental_of_specializes hy hne hfy
+      exact f.exists_ratio_of_transcendental η.val hw
+  exact ⟨n, Z, T, hT, fun η hη ↦ h ⟨η, hη⟩⟩
 
 end AlgebraicGeometry
