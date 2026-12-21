@@ -83,10 +83,10 @@ theorem exists_rational_form :
   let R : (ι →₀ ℚ) →ₗ[ℚ] ℚ ⊗[ℤ] Y →ₗ[ℚ] ℚ := Finsupp.linearCombination ℚ r
   let W := Finsupp.linearCombination ℚ (j ∘ D.simpleTorus)
   have hR (a c : ι →₀ ℚ) : R a (W c) = R c (W a) := by
-    have h : R.compl₂ W = (R.compl₂ W).flip :=
-      Finsupp.lhom_ext fun i s => Finsupp.lhom_ext fun k t => by
-        simp [R, W, hr, D.pairing_root_simpleTorus_comm i k, mul_left_comm]
-    exact LinearMap.congr_fun₂ h a c
+    have h : LinearMap.BilinForm.IsSymm (R.compl₂ W) :=
+      (LinearMap.BilinForm.isSymm_iff_basis Finsupp.basisSingleOne).mpr fun i k => by
+        simp [R, W, hr, D.pairing_root_simpleTorus_comm i k]
+    exact h.eq a c
   have hPj (i : ι) : P (j (D.simpleTorus i)) = Finsupp.single i 1 := by
     simpa using LinearMap.congr_fun hP (Finsupp.single i 1)
   let C : ℚ ⊗[ℤ] Y →ₗ[ℚ] ℚ ⊗[ℤ] Y →ₗ[ℚ] ℚ := R ∘ₗ P
