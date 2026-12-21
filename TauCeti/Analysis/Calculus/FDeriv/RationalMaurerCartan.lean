@@ -17,7 +17,7 @@ import TauCeti.Data.Matrix.Basic
 import TauCeti.Algebra.Ring.Commutator
 
 /-!
-# Rational Maurer–Cartan forms for continuous-time difference systems
+# Rational right Maurer–Cartan forms
 
 For polynomial families `p(z, s)` and `P(z, s)` in a spectral variable `z`, this file gives a
 rational formula for the right Maurer–Cartan form of `p(z, s)⁻¹ • P(z, s)`. By
@@ -245,10 +245,10 @@ theorem differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq
   rw [Matrix.map_apply] at hm
   rw [Matrix.map_apply, rationalRightMaurerCartan_apply, hrat, Polynomial.eval₂_id,
     Polynomial.eval₂_id, hm, hden_ev]
-  have h := Matrix.inv_smul_sub_smul_adjugate (p s) dp (P s) dP hp_ne' hP_det'
-  rw [div_eq_mul_inv, mul_comm _ (p s * (P s).det)⁻¹, ← smul_eq_mul, ← Matrix.smul_apply, h]
-  exact congrArg (fun M : Matrix ι ι 𝕜 ↦ M i j)
+  have h := (Matrix.inv_smul_sub_smul_adjugate (p s) dp (P s) dP hp_ne' hP_det').trans
     (Matrix.inv_smul_add_smul_mul_smul_inv (p s) dp (P s) dP hp_ne' hP_det').symm
+  -- The analytic coefficient sums are the definitions of p, P, dp and dP.
+  simpa only [div_eq_inv_mul, Matrix.smul_apply, smul_eq_mul] using! congrFun₂ h i j
 
 end RationalMaurerCartan
 

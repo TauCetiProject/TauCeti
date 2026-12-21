@@ -80,7 +80,7 @@ def IsPairTrivialized.toFunctor {σ : R →+* R} {A B : S → GL (Fin n) R} {s�
   map {a b} _ := homMk (B b.as / B a.as).val (h.horizontal_div _ _)
   map_id a := hom_ext <| by
     rw [homMk_val, id_val, div_self']
-    rfl
+    exact Units.val_one
   map_comp {a b c} _ _ := hom_ext <| by
     rw [comp_val, homMk_val, homMk_val, homMk_val, ← Units.val_mul, div_mul_div_cancel]
 
@@ -104,8 +104,8 @@ private theorem eqToHom_comp_comp_eqToHom_val {σ : R →+* R}
     (f : (⟨n, A₂⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, B₁⟩)
     (h₂ : (⟨n, B₁⟩ : MatrixDifferenceSystem σ) = ⟨n, B₂⟩) :
     (eqToHom h₁ ≫ f ≫ eqToHom h₂).val = f.val := by
-  have hcast : Fin.cast (rfl : n = n) = id := (rfl)
-  simp only [comp_val, eqToHom_val, hcast, Matrix.submatrix_id_id, Matrix.one_mul, Matrix.mul_one]
+  simp only [comp_val, eqToHom_val, Fin.cast_refl, Matrix.submatrix_id_id, Matrix.one_mul,
+    Matrix.mul_one]
 
 /-- The arrow matrix in the coordinates of the original family. -/
 theorem IsPairTrivialized.toFunctor_map_matrix {σ : R →+* R}
