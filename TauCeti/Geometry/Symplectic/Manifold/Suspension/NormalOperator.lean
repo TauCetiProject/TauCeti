@@ -44,10 +44,10 @@ identifies the normal operator of the orbit torus in `(ℝ / ℤ) × Y_φ` with 
   (`fiberEquiv_normalCauchyRiemannOperator_orbitTorusEmbedding_apply_stdComplexLineReal`, in
   `TauCeti.SmoothMappingTorus`), and `D_N ν` vanishes at `π z` exactly when the vertical operator
   vanishes on `v` at `z` (`TauCeti.SmoothMappingTorus.`
-  `normalCauchyRiemannOperator_orbitTorusEmbedding_eq_zero_iff`). Read in a frame
-  `Φ(t) : W → T_x M` that is complex linear from a complex structure `J₀` of `W`, writing
-  `v = Φ(t) w`, the vertical operator is the model operator `∂s + J₀ ∂t + S(t)` of the connection
-  `S` of `Φ` (`TauCeti.SmoothMappingTorus.`
+  `normalCauchyRiemannOperator_orbitTorusEmbedding_eq_zero_iff_orbitTorusVerticalOperator_eq_zero`).
+  Read in a frame `Φ(t) : W → T_x M` that is complex linear from a complex structure `J₀` of `W`,
+  writing `v = Φ(t) w`, the vertical operator is the model operator `∂s + J₀ ∂t + S(t)` of the
+  connection `S` of `Φ` (`TauCeti.SmoothMappingTorus.`
   `fiberEquiv_normalCauchyRiemannOperator_orbitTorusEmbedding_apply_stdComplexLineReal_of_frame`).
 
 The sections `ν'` of the slice and their vertical parts `v` are inputs here. A normal section of
@@ -77,26 +77,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
   {φ : M ≃ₘ⟮I, I⟯ M} {d : ℕ} {x : M} (hx : IsPeriodicPt φ d x) [Fact (0 < (d : ℝ))]
 
-/-- The orbit torus `(s, t) ↦ (s, [t, x])` of a point `x` of least period `d`, as a smooth
-embedding of the torus `(ℝ / ℤ) × (ℝ / dℤ)` in `(ℝ / ℤ) × Y_φ`. -/
-def orbitTorusEmbedding (hmin : minimalPeriod φ x = d) :
-    SmoothEmbedding (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞
-      (UnitAddCircle × AddCircle (d : ℝ)) (UnitAddCircle × SmoothMappingTorus φ) where
-  toContMDiffMap := ⟨orbitTorus φ hx, contMDiff_orbitTorus hx⟩
-  isSmoothEmbedding_toFun := (isSmoothEmbedding_orbitTorus_iff hx (by simp)).2 hmin
-
-/-- The orbit torus embedding is the orbit torus `(s, θ) ↦ (s, γ_x θ)`. -/
-@[simp]
-theorem coe_orbitTorusEmbedding (hmin : minimalPeriod φ x = d) :
-    ⇑(orbitTorusEmbedding hx hmin) = orbitTorus φ hx :=
-  (rfl)
-
 /-- **The covering square of an orbit torus.** The slice `z ↦ (z, x)` of `(ℝ × ℝ) × M`, followed by
 the covering map of `(ℝ / ℤ) × Y_φ`, is the quotient map `ℝ × ℝ → (ℝ / ℤ) × (ℝ / dℤ)` followed by
 the orbit torus of `x`. -/
 theorem suspensionCover_comp_prodMkLeft (hmin : minimalPeriod φ x = d) :
     suspensionCover φ ∘ SmoothEmbedding.prodMkLeft 𝓘(ℝ, ℝ × ℝ) I (B := ℝ × ℝ) x =
-      orbitTorusEmbedding hx hmin ∘
+      orbitTorusEmbedding hx (by simp) hmin ∘
         Prod.map ((↑) : ℝ → UnitAddCircle) ((↑) : ℝ → AddCircle (d : ℝ)) := by
   funext ⟨s, t⟩
   simp [orbitTorus_apply, closedOrbit_coe]
@@ -121,7 +107,7 @@ local notation "KC" => SmoothAlmostComplexStructure.prodFamily j₀ K hK
 variable (hn : (∞ : ℕ∞ω) ≠ 0) (hmin : minimalPeriod φ x = d)
 
 /-- The orbit torus of `x` as an embedding. -/
-local notation "fT" => orbitTorusEmbedding hx hmin
+local notation "fT" => orbitTorusEmbedding hx (by simp) hmin
 
 /-- The slice `z ↦ (z, x)` of the cover. -/
 local notation "gS" => SmoothEmbedding.prodMkLeft 𝓘(ℝ, ℝ × ℝ) I (B := ℝ × ℝ) x
@@ -142,6 +128,12 @@ theorem mapsTo_tangentRange_orbitTorusEmbedding
     exact IsPseudoholomorphic.isPseudoholomorphicAt
       (isPseudoholomorphic_periodicTorus_suspensionAlmostComplexStructure hx) p
 
+/-- The quotient map `ℝ × ℝ → (ℝ / ℤ) × (ℝ / dℤ)` is pseudoholomorphic. -/
+private theorem isPseudoholomorphicAt_prodMap_coe (z : ℝ × ℝ) :
+    IsPseudoholomorphicAt j₀ (SmoothAlmostComplexStructure.addCircleProd 1 d) πT z := by
+  rw [← SmoothAlmostComplexStructure.product_eq_constSmooth]
+  exact (SmoothAlmostComplexStructure.isPseudoholomorphic_prodMap_coe 1 d).isPseudoholomorphicAt z
+
 /-- The normal map of the covering square sends the class of a vertical vector `(0, u)` at `(z, x)`
 to the class of its image under the covering map. -/
 private theorem normalMap_normalClass_zero_prod (z : ℝ × ℝ) (u : E) :
@@ -157,16 +149,6 @@ private theorem normalMap_normalClass_zero_prod (z : ℝ × ℝ) (u : E) :
       (tangentSpaceCast (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ y) (fT (πT z))
         (mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) y w)))
       (SmoothEmbedding.prodMkLeft_apply x z) rfl)
-
-/-- The normal maps of the covering square are injective: the covering map is a local
-diffeomorphism and the quotient map `ℝ × ℝ → (ℝ / ℤ) × (ℝ / dℤ)` has derivative the identity. -/
-private theorem injective_normalMap_prodMkLeft (z : ℝ × ℝ) :
-    Function.Injective
-      ((gS).normalMap fT (x := z) hn hn (.of_eq (suspensionCover_comp_prodMkLeft hx hmin))) := by
-  rw [← SmoothEmbedding.normalSpaceEquiv_toContinuousLinearMap (gS) fT hn hn
-    ((isLocalDiffeomorph_suspensionCover φ _).isInvertible_mfderiv (by simp))
-    (by rw [AddCircle.mfderiv_prodMap_coe]; exact Function.surjective_id)]
-  exact ContinuousLinearEquiv.injective _
 
 variable [RiemannianBundle (fun y : UnitAddCircle × SmoothMappingTorus φ ↦
     TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y)]
@@ -234,15 +216,13 @@ theorem normalMap_fiberEquiv_normalCauchyRiemannOperator_prodMkLeft {z : ℝ × 
           ((fT).normalCauchyRiemannOperator P hn
             (SmoothAlmostComplexStructure.addCircleProd 1 d) JX hdim
             (mapsTo_tangentRange_orbitTorusEmbedding hx K hK hs ht hn hmin) ν (πT z) w) := by
-  have hπ : IsPseudoholomorphicAt j₀ (SmoothAlmostComplexStructure.addCircleProd 1 d) πT z := by
-    rw [← SmoothAlmostComplexStructure.product_eq_constSmooth]
-    exact (SmoothAlmostComplexStructure.isPseudoholomorphic_prodMap_coe 1 d).isPseudoholomorphicAt z
   have h := SmoothEmbedding.normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_eq_comp hn hn
     (suspensionCover_comp_prodMkLeft hx hmin) (by simp) (by simp) hdim hdim'
     ((isLocalDiffeomorph_suspensionCover φ).contMDiff.of_le (by simp))
     (Eventually.of_forall fun y ↦ SmoothEmbedding.isPseudoholomorphicAt_prodMkLeft j₀ K hK x y)
     (Eventually.of_forall fun p ↦
-      (isPseudoholomorphic_suspensionCover φ hK hs ht).isPseudoholomorphicAt p) hπ
+      (isPseudoholomorphic_suspensionCover φ hK hs ht).isPseudoholomorphicAt p)
+    (isPseudoholomorphicAt_prodMap_coe z)
     (Eventually.of_forall fun y ↦
       (isLocalDiffeomorph_suspensionCover φ _).isInvertible_mfderiv (by simp))
     (Eventually.of_forall fun y ↦ by
@@ -397,7 +377,9 @@ open SmoothEmbedding in
 `fiberEquiv_normalCauchyRiemannOperator_orbitTorusEmbedding_apply_stdComplexLineReal`, the normal
 Cauchy–Riemann operator of the orbit torus vanishes on `ν` at `π z` exactly when the vertical
 operator of the loop `t ↦ K_((z.1, t), x)` vanishes on `v` at `z`. -/
-theorem normalCauchyRiemannOperator_orbitTorusEmbedding_eq_zero_iff {z : ℝ × ℝ}
+theorem
+    normalCauchyRiemannOperator_orbitTorusEmbedding_eq_zero_iff_orbitTorusVerticalOperator_eq_zero
+    {z : ℝ × ℝ}
     {ν : letI := (fT).normalSpaceFiberBundle hn hdim
       letI := (fT).normalSpaceVectorBundle hn hdim
       Π y, ((fT).normalComplexStructure hn JX hdim
@@ -441,34 +423,23 @@ theorem normalCauchyRiemannOperator_orbitTorusEmbedding_eq_zero_iff {z : ℝ × 
   let := (fT).normalSpaceVectorBundle hn hdim
   let := (gS).normalSpaceFiberBundle hn hdim'
   let := (gS).normalSpaceVectorBundle hn hdim'
-  have hnat := normalMap_fiberEquiv_normalCauchyRiemannOperator_prodMkLeft hx K hK hs ht hn hmin
-    hdim hdim' hν hν' hνν'
   rw [← normalCauchyRiemannOperator_prodMkLeft_eq_zero_iff_orbitTorusVerticalOperator_eq_zero
     hn K hK hdim' (SmoothEmbedding.mdifferentiableAt_section_fiberEquiv (by simp) hdim'
       (SmoothEmbedding.mapsTo_tangentRange_prodMkLeft hn j₀ K hK x) hν') hv]
-  -- Both operators are read at the same tangent vector `w`, since `dπ` is the identity; the normal
-  -- map of the square and the identifications `fiberEquiv` are injective.
-  constructor
-  · intro h0
-    ext w
-    have hw := hnat w
-    -- `w` is a tangent vector of the plane, applied to a map on the tangent space of the torus;
-    -- both are `ℝ × ℝ`, so `zero_apply` matches only up to this identification.
-    erw [h0, zero_apply, map_zero] at hw
-    rw [zero_apply]
-    refine ((gS).normalComplexStructure hn KC hdim'
-      (SmoothEmbedding.mapsTo_tangentRange_prodMkLeft hn j₀ K hK x)).fiberEquiv z |>.injective ?_
-    exact injective_normalMap_prodMkLeft hx hn hmin z (hw.trans (map_zero _).symm)
-      |>.trans (map_zero _).symm
-  · intro h0
-    ext w
-    have hw := hnat w
-    -- As above, `w` is read in the tangent space of the plane, here through `zero_apply`.
-    erw [h0, zero_apply, map_zero, map_zero] at hw
-    rw [zero_apply]
-    exact ((fT).normalComplexStructure hn JX hdim
-      (mapsTo_tangentRange_orbitTorusEmbedding hx K hK hs ht hn hmin)).fiberEquiv (πT z)
-        |>.injective (hw.symm.trans (map_zero _).symm)
+  exact (normalCauchyRiemannOperator_eq_zero_iff_of_comp_eq_comp hn hn
+    (suspensionCover_comp_prodMkLeft hx hmin) (by simp) (by simp) hdim hdim'
+    ((isLocalDiffeomorph_suspensionCover φ).contMDiff.of_le (by simp))
+    (Eventually.of_forall fun y ↦ SmoothEmbedding.isPseudoholomorphicAt_prodMkLeft j₀ K hK x y)
+    (Eventually.of_forall fun p ↦
+      (isPseudoholomorphic_suspensionCover φ hK hs ht).isPseudoholomorphicAt p)
+    (isPseudoholomorphicAt_prodMap_coe z)
+    (Eventually.of_forall fun y ↦
+      (isLocalDiffeomorph_suspensionCover φ _).isInvertible_mfderiv (by simp))
+    (Eventually.of_forall fun y ↦ by
+      rw [AddCircle.mfderiv_prodMap_coe]
+      exact Function.surjective_id)
+    (mapsTo_tangentRange_orbitTorusEmbedding hx K hK hs ht hn hmin)
+    (SmoothEmbedding.mapsTo_tangentRange_prodMkLeft hn j₀ K hK x) hν hν' hνν').symm
 
 end Block
 
