@@ -73,14 +73,11 @@ theorem isFinite_prod_subschemeι_comp {X S : Scheme.{u}} {f : X ⟶ S}
     (hfin : ∀ i ∈ s, IsFinite ((I i).subschemeι ≫ f)) :
     IsFinite ((∏ i ∈ s, I i).subschemeι ≫ f) := by
   classical
-  revert hft hfin
-  induction s using Finset.induction_on with
+  induction s using Finset.induction_on generalizing hft with
   | empty =>
-    intro _ _
     rw [Finset.prod_empty, one_eq_top]
     infer_instance
   | insert a s ha ih =>
-    intro hft hfin
     rw [Finset.prod_insert ha] at hft ⊢
     have hle : I a * (∏ i ∈ s, I i) ≤ ∏ i ∈ s, I i := mul_le_of_le_one_left bot_le le_top
     have : LocallyOfFiniteType ((∏ i ∈ s, I i).subschemeι ≫ f) := by
