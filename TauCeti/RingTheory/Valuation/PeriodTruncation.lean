@@ -365,10 +365,8 @@ theorem periodFrobenius_mk_eq_mk_iff [Fact p.Prime] (hp0 : (p : E) ≠ 0)
     ∃ z : v.integer, x ^ p = (-(p : v.integer)) ^ i * z ∧ z - y ∈ v.periodIdeal p r := by
   constructor
   · rintro ⟨h, heq⟩
-    have hx : x ∈ v.periodFiltrationIdeal p i := by
-      obtain ⟨a, ha, hax⟩ := mem_periodFiltration.mp h
-      have hd := periodIdeal_le_periodFiltrationIdeal hi (Ideal.Quotient.eq.mp hax)
-      simpa using sub_mem (mem_periodFiltrationIdeal.mpr ha) hd
+    have hx : x ∈ v.periodFiltrationIdeal p i :=
+      (Ideal.mem_quotient_iff_mem (periodIdeal_le_periodFiltrationIdeal hi)).mp h
     refine ⟨_, (frobLift_spec hx).symm, Ideal.Quotient.eq.mp ?_⟩
     rw [periodFrobenius_eq_mk hp0 hp1 hr hi hx rfl (frobLift_spec hx)] at heq
     exact heq

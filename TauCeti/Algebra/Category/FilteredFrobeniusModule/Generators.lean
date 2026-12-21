@@ -19,6 +19,8 @@ over the coefficient ring: in particular they can be a residue-field basis of a 
 
 public section
 
+open CategoryTheory
+
 namespace TauCeti.FilteredFrobeniusModule
 
 variable {W : Type*} [CommRing W] {σ : W →+* W} {ϖ : W}
@@ -37,6 +39,27 @@ theorem span_range_eq_top_of_fil_eq_span
   refine top_le_iff.mp (M.iSup_fil ▸ iSup_le fun i => ?_)
   rw [hspan]
   exact Submodule.span_mono (Set.image_subset_range _ _)
+
+/-- Filtered Frobenius morphisms agreeing on a spanning family are equal. -/
+theorem hom_ext_of_span_range_eq_top (hspan : Submodule.span W (Set.range e) = ⊤)
+    {f g : M ⟶ N} (h : ∀ t, f.hom (e t) = g.hom (e t)) : f = g :=
+  hom_ext (LinearMap.ext_on_range hspan h)
+
+/-- If a linear map `g` realizes prescribed values on a spanning family, those values determine
+a unique filtered Frobenius morphism iff `g` belongs to `homAddSubgroup M N`. -/
+theorem existsUnique_hom_apply_eq_iff_of_span_range_eq_top
+    (hspan : Submodule.span W (Set.range e) = ⊤) {g : M →ₗ[W] N} {y : ι → N}
+    (hg : ∀ t, g (e t) = y t) :
+    (∃! f : M ⟶ N, ∀ t, f.hom (e t) = y t) ↔ g ∈ homAddSubgroup M N := by
+  constructor
+  · rintro ⟨f, hf, -⟩
+    have heq : f.hom = g := LinearMap.ext_on_range hspan fun t => (hf t).trans (hg t).symm
+    rw [← heq]
+    exact f.hom_mem_homAddSubgroup
+  · intro hmem
+    refine ⟨homOfMem hmem, ?_, fun f hf => hom_ext_of_span_range_eq_top hspan ?_⟩
+    · intro t; rw [hom_homOfMem, hg]
+    · intro t; rw [hom_homOfMem, hf, hg]
 
 /-- A linear map is a filtered Frobenius morphism iff it respects the filtration and commutes
 with `φ` on each generator at its assigned weight, provided the generators of weight at least

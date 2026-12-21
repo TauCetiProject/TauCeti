@@ -86,19 +86,8 @@ theorem existsUnique_hom_apply_eq_mk_iff (x : ι → v.integer) :
         z - (Lᵀ *ᵥ x) t ∈ v.periodIdeal p r := by
   let g : M →ₗ[W] A := (b.constr k (fun t => π (x t))).restrictScalars W
   have gb (t : ι) : g (b t) = π (x t) := b.constr_basis k (fun s => π (x s)) t
-  have hext (f : M ⟶ A) (hf : ∀ t, f.hom (b t) = π (x t)) : f.hom = g :=
-    LinearMap.ext_on_range (span_range_eq_top_of_fil_eq_span hfil) fun t =>
-      (hf t).trans (gb t).symm
-  have hmem : (∃! f : M ⟶ A, ∀ t, f.hom (b t) = π (x t)) ↔ g ∈ homAddSubgroup M A := by
-    constructor
-    · rintro ⟨f, hf, -⟩
-      rw [← hext f hf]
-      exact f.hom_mem_homAddSubgroup
-    · intro hg
-      refine ⟨homOfMem hg, ?_, fun f hf => hom_ext ?_⟩
-      · intro t; rw [hom_homOfMem, gb]
-      · rw [hom_homOfMem, hext f hf]
-  rw [hmem, mem_homAddSubgroup_iff_of_fil_eq_span hfil]
+  rw [existsUnique_hom_apply_eq_iff_of_span_range_eq_top (span_range_eq_top_of_fil_eq_span hfil) gb,
+    mem_homAddSubgroup_iff_of_fil_eq_span hfil]
   refine forall_congr' fun t => ?_
   have hφ : g (M.phi (w t) ⟨b t, mem_fil_of_fil_eq_span hfil t⟩) = π ((Lᵀ *ᵥ x) t) := by
     -- Work in the quotient ring rather than the bundled module carrier to use its `k`-action.
