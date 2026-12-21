@@ -291,11 +291,13 @@ theorem integral_cpow_neg_mul_div_one_add_mul {z : ℂ} (hz : 0 < z.re) (hz1 : z
       Real.pi / sin (Real.pi * z) * (x : ℂ) ^ z := by
   rcases hx.eq_or_lt with rfl | hx
   · simp [zero_cpow (ne_of_apply_ne re hz.ne')]
-  have h := integral_cpow_mul_add_cpow (a := 1 - z) (b := z) (x := x⁻¹) (by simpa using hz1) hz
-    (inv_pos.2 hx)
-  rw [sub_sub_cancel_left, sub_add_cancel, Gamma_one, div_one, mul_comm (Gamma (1 - z)),
-    Gamma_mul_Gamma_one_sub, ofReal_inv, inv_cpow _ _ (by simp [arg_ofReal_of_nonneg hx.le,
-    Real.pi_ne_zero.symm]), cpow_neg, inv_inv] at h
+  have harg : arg (x : ℂ) ≠ Real.pi := by simp [arg_ofReal_of_nonneg hx.le, Real.pi_ne_zero.symm]
+  -- `Complex.integral_cpow_mul_add_cpow` at `a = 1 - z`, `b = z` and the shift `x⁻¹`.
+  have h : ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (-z) * ((x⁻¹ + t : ℝ) : ℂ) ^ (-1 : ℂ) =
+      Real.pi / sin (Real.pi * z) * (x : ℂ) ^ z := by
+    simpa [mul_comm (Gamma (1 - z)), Gamma_mul_Gamma_one_sub, inv_cpow _ _ harg, cpow_neg] using
+      integral_cpow_mul_add_cpow (a := 1 - z) (b := z) (x := x⁻¹) (by simpa using hz1) hz
+        (inv_pos.2 hx)
   rw [← h]
   refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
   have hx' : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'

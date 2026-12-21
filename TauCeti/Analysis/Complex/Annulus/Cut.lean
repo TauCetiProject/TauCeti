@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Complex.Annulus.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 
 /-!
@@ -167,15 +168,7 @@ private theorem norm_circleIntegral_cpow_smul_sub_smul_intervalIntegral_le {F : 
       2 * π * ε * (ε ^ s.re * Real.exp (π * |s.im|) * C) := by
     refine circleIntegral.norm_integral_le_of_norm_le_const hε.le fun z hz ↦ ?_
     have hz' : ‖z‖ = ε := mem_sphere_zero_iff_norm.1 hz
-    -- `|arg z| ≤ π` bounds the factor `e^{-arg z Im s}` of `‖z ^ s‖`.
-    have harg : -(arg z * s.im) ≤ π * |s.im| :=
-      (neg_le_abs _).trans (by
-        rw [abs_mul]
-        exact mul_le_mul_of_nonneg_right (abs_arg_le_pi z) (abs_nonneg _))
-    have hpow : ‖z ^ s‖ ≤ ε ^ s.re * Real.exp (π * |s.im|) := by
-      refine (norm_cpow_le z s).trans ?_
-      rw [hz', div_eq_mul_inv, ← Real.exp_neg]
-      exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 harg) (Real.rpow_nonneg hε.le _)
+    have hpow : ‖z ^ s‖ ≤ ε ^ s.re * Real.exp (π * |s.im|) := hz' ▸ norm_cpow_le_mul_exp z s
     rw [norm_smul]
     exact mul_le_mul hpow (hC z (mem_closedBall_zero_iff.2 hz'.le)) (norm_nonneg _)
       (mul_nonneg (Real.rpow_nonneg hε.le _) (Real.exp_pos _).le)

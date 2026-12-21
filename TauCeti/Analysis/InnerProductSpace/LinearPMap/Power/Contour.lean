@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ContourIntegral
 
 /-!

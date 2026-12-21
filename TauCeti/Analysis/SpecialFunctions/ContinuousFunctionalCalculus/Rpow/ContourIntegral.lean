@@ -124,8 +124,8 @@ theorem rpow_eq_integral_Ioi_sub_circleIntegral (hb : 0 ≤ b) (hσ : 0 < σ) (h
   have hcfc (t : ℝ) (ht : t ∈ Ioi 0) :
       t ^ (-σ) • cfc (fun x : ℝ ↦ x / (1 + t * x)) b =
         t ^ (-σ) • (b * Ring.inverse (1 + t • b)) := by
-    rw [(IsSelfAdjoint.of_nonneg hb).cfc_div_one_add_mul
-      (spectrum.isUnit_one_add_smul_of_nonneg hb (le_of_lt ht))]
+    rw [TauCeti.cfc_div_one_add_mul (spectrum.isUnit_one_add_smul_of_nonneg hb (le_of_lt ht))
+      (IsSelfAdjoint.of_nonneg hb)]
   -- For `t > 0` the real power `t ^ (-σ)` is the complex power `(t : ℂ) ^ (-σ)`.
   have hreal {s : Set ℝ} (hs : s ⊆ Ioi 0) :
       EqOn (fun t : ℝ ↦ t ^ (-σ) • (b * Ring.inverse (1 + t • b)))
