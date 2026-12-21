@@ -34,11 +34,12 @@ interior part of the integral identity of `TauCeti.IsWeakConservationLaw`, which
 the initial datum.
 
 For a scalar law with a `C¹` flux, a function that is `C¹` on `W` is a weak solution there exactly
-when it is a classical solution, `∂ₜu + f'(u) ∂ₓu = 0`. A function that is `C¹` on each side of a
-`C¹` curve `x = s(t)`, in the sense that it agrees there with functions `uL` and `uR` that are
-`C¹` on `W`, is a weak solution exactly when it is a classical solution on each side and its two
-traces satisfy the **Rankine–Hugoniot condition** `f(uL) - f(uR) = s' (uL - uR)` at every point
-of the curve in `W`. The two traces are the one-sided limits of the solution at the curve.
+when it is a classical solution, `∂ₜu + f'(u) ∂ₓu = 0`. A function that is `C¹` on each open side
+of a `C¹` curve `x = s(t)`, agreeing there with `uL` and `uR` which extend continuously to the
+curve from each side, is a weak solution exactly when it is a classical solution on each open side
+and its two traces satisfy the **Rankine–Hugoniot condition** `f(uL) - f(uR) = s' (uL - uR)` at
+every point of the curve in `W`. The two traces are the one-sided limits of the solution at the
+curve.
 
 ## Main definitions
 
@@ -286,65 +287,108 @@ private theorem eq_zero_of_forall_integral_mul_trace_eq_zero (hW : IsOpen W)
   exact Measure.eqOn_open_of_ae_eq ((ae_restrict_iff' hT.measurableSet).2 hae) hT hJ
     continuousOn_const ht
 
-/-- The weak integral of the function equal to `uL` on `x < s t` and to `uR` on `x ≥ s t`: the
-integral along the curve of the Rankine–Hugoniot defect times the test function, minus the
-residuals on the two sides. -/
-private theorem integral_weak_piecewise_eq (hf : ContDiff ℝ 1 f) (hW : IsOpen W)
-    (hs : ContDiff ℝ 1 s) {uL uR : ℝ → ℝ → ℝ} (hL : ContDiffOn ℝ 1 ↿uL W)
-    (hR : ContDiffOn ℝ 1 ↿uR W) {φ : ℝ × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ)
-    (hφc : HasCompactSupport φ) (hφW : tsupport φ ⊆ W) :
+/-- For a piecewise `C¹` function equal to `uL` on `x < s t` and `uR` on `x ≥ s t`, with continuous
+extensions to the curve and satisfying the classical equation on each open side, its weak integral
+against a test function supported in `W` reduces to the curve integral of the Rankine–Hugoniot
+defect times the test function. -/
+private theorem integral_weak_piecewise_eq_curve (hf : ContDiff ℝ 1 f) (hW : IsOpen W)
+    (hs : ContDiff ℝ 1 s) {uL uR : ℝ → ℝ → ℝ}
+    (hL : ContDiffOn ℝ 1 ↿uL (W ∩ {p | p.2 < s p.1}))
+    (hLc : ContinuousOn ↿uL (W ∩ {p | p.2 ≤ s p.1}))
+    (hR : ContDiffOn ℝ 1 ↿uR (W ∩ {p | s p.1 < p.2}))
+    (hRc : ContinuousOn ↿uR (W ∩ {p | s p.1 ≤ p.2}))
+    (hsL : ∀ t x, (t, x) ∈ W → x < s t →
+      deriv (fun τ ↦ uL τ x) t + deriv f (uL t x) * deriv (uL t) x = 0)
+    (hsR : ∀ t x, (t, x) ∈ W → s t < x →
+      deriv (fun τ ↦ uR τ x) t + deriv f (uR t x) * deriv (uR t) x = 0)
+    {φ : ℝ × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) (hφW : tsupport φ ⊆ W) :
     ∫ t, ∫ x, (fderiv ℝ φ (t, x) (1, 0) • (if x < s t then uL t x else uR t x) +
         fderiv ℝ φ (t, x) (0, 1) • f (if x < s t then uL t x else uR t x)) =
-      (∫ t, (f (uL t (s t)) - f (uR t (s t)) - deriv s t * (uL t (s t) - uR t (s t))) *
-        φ (t, s t)) -
-      (∫ t, ∫ x in Iio (s t), (fderiv ℝ ↿uL (t, x) (1, 0) +
-        fderiv ℝ (fun q ↦ f (↿uL q)) (t, x) (0, 1)) * φ (t, x)) -
-      ∫ t, ∫ x in Ioi (s t), (fderiv ℝ ↿uR (t, x) (1, 0) +
-        fderiv ℝ (fun q ↦ f (↿uR q)) (t, x) (0, 1)) * φ (t, x) := by
+      ∫ t, (f (uL t (s t)) - f (uR t (s t)) - deriv s t * (uL t (s t) - uR t (s t))) *
+        φ (t, s t) := by
+  have hsc := hs.continuous
+  have hWL : IsOpen (W ∩ {p | p.2 < s p.1}) :=
+    hW.inter (isOpen_lt continuous_snd (hsc.comp continuous_fst))
+  have hWR : IsOpen (W ∩ {p | s p.1 < p.2}) :=
+    hW.inter (isOpen_lt (hsc.comp continuous_fst) continuous_snd)
+  have hSlt : MeasurableSet {p : ℝ × ℝ | p.2 < s p.1} :=
+    (isOpen_lt continuous_snd (hsc.comp continuous_fst)).measurableSet
+  have hSgt : MeasurableSet {p : ℝ × ℝ | s p.1 < p.2} :=
+    (isOpen_lt (hsc.comp continuous_fst) continuous_snd).measurableSet
+  have hzeroL : ∀ p ∈ {p : ℝ × ℝ | p.2 < s p.1},
+      (fderiv ℝ ↿uL p (1, 0) + fderiv ℝ (fun q ↦ f (↿uL q)) p (0, 1)) * φ p = 0 := by
+    rintro ⟨t, x⟩ hlt
+    by_cases hp : (t, x) ∈ W
+    · rw [residual_eq hf hWL hL ⟨hp, hlt⟩, hsL t x hp hlt, zero_mul]
+    · simp [image_eq_zero_of_notMem_tsupport fun h' ↦ hp (hφW h')]
+  have hzeroR : ∀ p ∈ {p : ℝ × ℝ | s p.1 < p.2},
+      (fderiv ℝ ↿uR p (1, 0) + fderiv ℝ (fun q ↦ f (↿uR q)) p (0, 1)) * φ p = 0 := by
+    rintro ⟨t, x⟩ hlt
+    by_cases hp : (t, x) ∈ W
+    · rw [residual_eq hf hWR hR ⟨hp, hlt⟩, hsR t x hp hlt, zero_mul]
+    · simp [image_eq_zero_of_notMem_tsupport fun h' ↦ hp (hφW h')]
   simp only [smul_eq_mul, apply_ite f]
-  exact integral_integral_fderiv_mul_piecewise_eq (bL := fun q ↦ f (↿uL q))
-    (bR := fun q ↦ f (↿uR q)) hs hW hL hR (hf.comp_contDiffOn hL) (hf.comp_contDiffOn hR) hφ hφc
-    hφW
+  have hid := integral_integral_fderiv_mul_piecewise_eq (aL := ↿uL) (aR := ↿uR)
+    (bL := fun q ↦ f (↿uL q)) (bR := fun q ↦ f (↿uR q)) hs hW hL hLc hR hRc
+    (hf.comp_contDiffOn hL) (hf.continuous.comp_continuousOn hLc)
+    (hf.comp_contDiffOn hR) (hf.continuous.comp_continuousOn hRc) hφ hφc hφW
+    ((integrableOn_zero (μ := volume)).congr_fun (fun p hp ↦ (hzeroL p hp).symm) hSlt)
+    ((integrableOn_zero (μ := volume)).congr_fun (fun p hp ↦ (hzeroR p hp).symm) hSgt)
+  calc ∫ t, ∫ x, (fderiv ℝ φ (t, x) (1, 0) * (if x < s t then uL t x else uR t x) +
+          fderiv ℝ φ (t, x) (0, 1) * (if x < s t then f (uL t x) else f (uR t x)))
+      = (∫ t, (f (↿uL (t, s t)) - f (↿uR (t, s t)) - deriv s t * (↿uL (t, s t) - ↿uR (t, s t))) *
+            φ (t, s t)) -
+          (∫ t, ∫ x in Iio (s t), (fderiv ℝ ↿uL (t, x) (1, 0) +
+            fderiv ℝ (fun q ↦ f (↿uL q)) (t, x) (0, 1)) * φ (t, x)) -
+          ∫ t, ∫ x in Ioi (s t), (fderiv ℝ ↿uR (t, x) (1, 0) +
+            fderiv ℝ (fun q ↦ f (↿uR q)) (t, x) (0, 1)) * φ (t, x) := hid
+    _ = ∫ t, (f (uL t (s t)) - f (uR t (s t)) - deriv s t * (uL t (s t) - uR t (s t))) *
+          φ (t, s t) := by
+        rw [integral_eq_zero_of_ae (.of_forall fun t ↦
+            setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ hzeroL (t, x) hx),
+          integral_eq_zero_of_ae (.of_forall fun t ↦
+            setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ hzeroR (t, x) hx),
+          sub_zero, sub_zero]
+        rfl
 
-/-- Where `u` is a classical solution on the slices `T t` within `W`, its residual integrates to
-zero against every test function supported in `W`. -/
-private theorem integral_integral_residual_eq_zero (hf : ContDiff ℝ 1 f) (hW : IsOpen W)
-    {u : ℝ → ℝ → ℝ} (hu : ContDiffOn ℝ 1 ↿u W) {φ : ℝ × ℝ → ℝ} (hφW : tsupport φ ⊆ W)
-    {T : ℝ → Set ℝ}
-    (h : ∀ t x, (t, x) ∈ W → x ∈ T t →
-      deriv (fun τ ↦ u τ x) t + deriv f (u t x) * deriv (u t) x = 0) :
-    ∫ t, ∫ x in T t, (fderiv ℝ ↿u (t, x) (1, 0) + fderiv ℝ (fun q ↦ f (↿u q)) (t, x) (0, 1)) *
-      φ (t, x) = 0 := by
-  refine integral_eq_zero_of_ae (.of_forall fun t ↦ setIntegral_eq_zero_of_forall_eq_zero
-    fun x hx ↦ ?_)
-  by_cases hp : (t, x) ∈ W
-  · rw [residual_eq hf hW hu hp, h t x hp hx, zero_mul]
-  · simp [image_eq_zero_of_notMem_tsupport fun h' ↦ hp (hφW h')]
-
-/-- A function equal to one continuous function on `x < s t` and another on `x ≥ s t` is locally
-integrable on an open set `W` where both are continuous. -/
+/-- A function equal to one function continuous on `W ∩ {x ≤ s t}` for `x < s t` and another
+continuous on `W ∩ {x ≥ s t}` for `x ≥ s t` is locally integrable on the open set `W`. -/
 private theorem locallyIntegrableOn_piecewise (hW : IsOpen W) (hs : Continuous s)
-    {aL aR : ℝ × ℝ → ℝ} (haL : ContinuousOn aL W) (haR : ContinuousOn aR W) :
+    {aL aR : ℝ × ℝ → ℝ} (haL : ContinuousOn aL (W ∩ {p | p.2 ≤ s p.1}))
+    (haR : ContinuousOn aR (W ∩ {p | s p.1 ≤ p.2})) :
     LocallyIntegrableOn (fun p ↦ if p.2 < s p.1 then aL p else aR p) W := by
-  have hS : MeasurableSet {p : ℝ × ℝ | p.2 < s p.1} :=
-    (isOpen_lt continuous_snd (hs.comp continuous_fst)).measurableSet
-  have hL := ((haL.locallyIntegrableOn (μ := volume) hW.measurableSet).mono_set
-    inter_subset_left).indicator_of_closure hS.nullMeasurableSet
-  have hR := ((haR.locallyIntegrableOn (μ := volume) hW.measurableSet).mono_set
-    inter_subset_left).indicator_of_closure hS.compl.nullMeasurableSet
+  let S : Set (ℝ × ℝ) := {p | p.2 < s p.1}
+  have hS : MeasurableSet S := (isOpen_lt continuous_snd (hs.comp continuous_fst)).measurableSet
+  have hSle : IsClosed {p : ℝ × ℝ | p.2 ≤ s p.1} :=
+    isClosed_le continuous_snd (hs.comp continuous_fst)
+  have hSge : IsClosed {p : ℝ × ℝ | s p.1 ≤ p.2} :=
+    isClosed_le (hs.comp continuous_fst) continuous_snd
+  have hL := ((haL.locallyIntegrableOn (μ := volume)
+      (hW.measurableSet.inter hSle.measurableSet)).mono_set
+    (inter_subset_inter_right W (closure_minimal (fun _ h ↦ show _ ≤ _ from le_of_lt h) hSle)))
+    |>.indicator_of_closure hS.nullMeasurableSet
+  have hR := ((haR.locallyIntegrableOn (μ := volume)
+      (hW.measurableSet.inter hSge.measurableSet)).mono_set
+    (by
+      rw [show Sᶜ = {p : ℝ × ℝ | s p.1 ≤ p.2} by ext p; simp [S, not_lt], hSge.closure_eq]))
+    |>.indicator_of_closure hS.compl.nullMeasurableSet
   convert hL.add hR using 1
   funext p
-  by_cases hp : p.2 < s p.1 <;> simp [Set.indicator, hp]
+  by_cases hp : p.2 < s p.1 <;> simp [S, Set.indicator, hp]
 
 /-- **The Rankine–Hugoniot condition across a curved shock.** Let `f` be a `C¹` flux, `x = s t` a
-`C¹` curve, and `uL`, `uR` functions that are `C¹` on an open set `W`. The function equal to `uL`
-on `x < s t` and to `uR` on `x ≥ s t` is a weak solution of `∂ₜu + ∂ₓf(u) = 0` on `W` exactly
-when `uL` is a classical solution on the part of `W` to the left of the curve, `uR` on the part
-to its right, and at every point of the curve in `W` the traces satisfy
-`f(uL) - f(uR) = s' (uL - uR)`. -/
+`C¹` curve, and `uL`, `uR` functions that are `C¹` on the open sides `W ∩ {x < s t}` and
+`W ∩ {x > s t}` of an open set `W`, with continuous extensions to the curve from each side
+(`W ∩ {x ≤ s t}` and `W ∩ {x ≥ s t}`). The function equal to `uL` on `x < s t` and to `uR` on
+`x ≥ s t` is a weak solution of `∂ₜu + ∂ₓf(u) = 0` on `W` exactly when `uL` is a classical
+solution on the left open side, `uR` on the right open side, and at every point of the curve in
+`W` the traces satisfy `f(uL) - f(uR) = s' (uL - uR)`. -/
 theorem isWeakConservationLawOn_piecewise_iff (hf : ContDiff ℝ 1 f) (hW : IsOpen W)
-    (hs : ContDiff ℝ 1 s) {uL uR : ℝ → ℝ → ℝ} (hL : ContDiffOn ℝ 1 ↿uL W)
-    (hR : ContDiffOn ℝ 1 ↿uR W) :
+    (hs : ContDiff ℝ 1 s) {uL uR : ℝ → ℝ → ℝ}
+    (hL : ContDiffOn ℝ 1 ↿uL (W ∩ {p | p.2 < s p.1}))
+    (hLc : ContinuousOn ↿uL (W ∩ {p | p.2 ≤ s p.1}))
+    (hR : ContDiffOn ℝ 1 ↿uR (W ∩ {p | s p.1 < p.2}))
+    (hRc : ContinuousOn ↿uR (W ∩ {p | s p.1 ≤ p.2})) :
     IsWeakConservationLawOn f W (fun t x ↦ if x < s t then uL t x else uR t x) ↔
       (∀ t x, (t, x) ∈ W → x < s t →
         deriv (fun τ ↦ uL τ x) t + deriv f (uL t x) * deriv (uL t) x = 0) ∧
@@ -357,46 +401,35 @@ theorem isWeakConservationLawOn_piecewise_iff (hf : ContDiff ℝ 1 f) (hW : IsOp
     hW.inter (isOpen_lt continuous_snd (hsc.comp continuous_fst))
   have hWR : IsOpen (W ∩ {p | s p.1 < p.2}) :=
     hW.inter (isOpen_lt (hsc.comp continuous_fst) continuous_snd)
-  have hcurve (hsL : ∀ t x, (t, x) ∈ W → x < s t →
-        deriv (fun τ ↦ uL τ x) t + deriv f (uL t x) * deriv (uL t) x = 0)
-      (hsR : ∀ t x, (t, x) ∈ W → s t < x →
-        deriv (fun τ ↦ uR τ x) t + deriv f (uR t x) * deriv (uR t) x = 0)
-      {φ : ℝ × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) (hφW : tsupport φ ⊆ W) :
-      ∫ t, ∫ x, (fderiv ℝ φ (t, x) (1, 0) • (if x < s t then uL t x else uR t x) +
-        fderiv ℝ φ (t, x) (0, 1) • f (if x < s t then uL t x else uR t x)) =
-      ∫ t, (f (uL t (s t)) - f (uR t (s t)) - deriv s t * (uL t (s t) - uR t (s t))) *
-        φ (t, s t) := by
-    rw [integral_weak_piecewise_eq hf hW hs hL hR hφ hφc hφW,
-      integral_integral_residual_eq_zero hf hW hL hφW (T := fun t ↦ Iio (s t)) hsL,
-      integral_integral_residual_eq_zero hf hW hR hφW (T := fun t ↦ Ioi (s t)) hsR, sub_zero,
-      sub_zero]
   constructor
   · intro h
-    have hsL := (isWeakConservationLawOn_iff_of_contDiffOn hf hWL (hL.mono inter_subset_left)).1
+    have hsL := (isWeakConservationLawOn_iff_of_contDiffOn hf hWL hL).1
       ((h.mono inter_subset_left).congr hWL.measurableSet fun t x hx ↦ ite_eq_left hx.2)
-    have hsR := (isWeakConservationLawOn_iff_of_contDiffOn hf hWR (hR.mono inter_subset_left)).1
+    have hsR := (isWeakConservationLawOn_iff_of_contDiffOn hf hWR hR).1
       ((h.mono inter_subset_left).congr hWR.measurableSet fun t x hx ↦ ite_eq_right hx.2.not_gt)
     have hsL' t x (hx : (t, x) ∈ W) (hlt : x < s t) := hsL t x ⟨hx, hlt⟩
     have hsR' t x (hx : (t, x) ∈ W) (hlt : s t < x) := hsR t x ⟨hx, hlt⟩
     have hγ : ContinuousOn (fun t ↦ (t, s t)) {t | (t, s t) ∈ W} :=
       (continuous_id.prodMk hsc).continuousOn
     have cL : ContinuousOn (fun t ↦ uL t (s t)) {t | (t, s t) ∈ W} :=
-      hL.continuousOn.comp hγ fun _ ht ↦ ht
+      hLc.comp hγ fun t ht ↦ ⟨ht, show (t, s t).2 ≤ s (t, s t).1 from le_rfl⟩
     have cR : ContinuousOn (fun t ↦ uR t (s t)) {t | (t, s t) ∈ W} :=
-      hR.continuousOn.comp hγ fun _ ht ↦ ht
+      hRc.comp hγ fun t ht ↦ ⟨ht, show s (t, s t).1 ≤ (t, s t).2 from le_rfl⟩
     refine ⟨hsL', hsR', fun t ht ↦ sub_eq_zero.1 <| eq_zero_of_forall_integral_mul_trace_eq_zero
       hW hs (((hf.continuous.comp_continuousOn cL).sub (hf.continuous.comp_continuousOn cR)).sub
         ((hs.continuous_deriv le_rfl).continuousOn.mul (cL.sub cR)))
-      (fun φ hφ hφc hφW ↦ (hcurve hsL' hsR' hφ hφc hφW).symm.trans (h.2.2.2 φ hφ hφc hφW)) ht⟩
+      (fun φ hφ hφc hφW ↦
+        (integral_weak_piecewise_eq_curve hf hW hs hL hLc hR hRc hsL' hsR' hφ hφc hφW).symm.trans
+          (h.2.2.2 φ hφ hφc hφW)) ht⟩
   · rintro ⟨hsL, hsR, hRH⟩
-    refine ⟨inferInstance, locallyIntegrableOn_piecewise hW hsc hL.continuousOn hR.continuousOn, ?_,
+    refine ⟨inferInstance, locallyIntegrableOn_piecewise hW hsc hLc hRc, ?_,
       fun φ hφ hφc hφW ↦ ?_⟩
     · convert locallyIntegrableOn_piecewise hW hsc
-        (hf.continuous.comp_continuousOn hL.continuousOn)
-        (hf.continuous.comp_continuousOn hR.continuousOn) using 1
+        (hf.continuous.comp_continuousOn hLc)
+        (hf.continuous.comp_continuousOn hRc) using 1
       funext p
       exact apply_ite f _ _ _
-    · rw [hcurve hsL hsR hφ hφc hφW]
+    · rw [integral_weak_piecewise_eq_curve hf hW hs hL hLc hR hRc hsL hsR hφ hφc hφW]
       refine integral_eq_zero_of_ae (.of_forall fun t ↦ ?_)
       by_cases ht : (t, s t) ∈ W
       · simp [hRH t ht]
