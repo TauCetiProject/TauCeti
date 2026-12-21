@@ -34,17 +34,24 @@ Example 1.3 and Example 3.4).
   (`TauCeti.PrelogPrism.Hom.kisinMap`). For `R = O_C♭`, `ϖ = π♭` a compatible system of `p`-power
   roots of `π`, and `(W(R), J) = (A_inf, ker θ)`, this is the map `u ↦ [π♭]` to the prelog prism
   `(A_inf, ker θ, O_C♭)`: the condition `θ(E([π♭])) = E(π) = 0` is
-  `TauCeti.WittVector.fontaineTheta_comp_kisinMap`.
+  `TauCeti.WittVector.fontaineTheta_comp_kisinMap`. For a submonoid `S ∋ ϖ` of `R` the same ring
+  map lands in the Teichmüller prelog prism `(W(R), J, S)`
+  (`TauCeti.PrelogPrism.Hom.kisinMapSubmonoid`); for `S = O_C♭∖{0}` this is the map `u ↦ [π♭]`
+  to `(A_inf, ker θ, O_C♭∖{0})`.
 
 ## Main definitions
 
 * `TauCeti.PrelogPrism.breuilKisin`: the Breuil–Kisin prelog prism `(W(k)⟦u⟧, (E), ℕ)`.
 * `TauCeti.PrelogPrism.Hom.constantCoeff`: the map `u ↦ 0` to `(W(k), (p), ℕ → W(k), 1 ↦ 0)`.
 * `TauCeti.PrelogPrism.Hom.kisinMap`: the map `u ↦ [ϖ]` to a Teichmüller prelog prism on `W(R)`.
+* `TauCeti.PrelogPrism.Hom.kisinMapSubmonoid`: the map `u ↦ [ϖ]` to the Teichmüller prelog prism
+  on a submonoid `S ∋ ϖ` of `R`.
 
 ## Main results
 
 * `TauCeti.PrelogPrism.isRankOne_breuilKisin`: the Breuil–Kisin prelog prism has rank one.
+* `TauCeti.PrelogPrism.map_ideal_breuilKisin_le_iff`: a ring map out of `W(k)⟦u⟧` carries `(E)`
+  into `J` exactly when it sends `E` into `J`.
 
 ## References
 
@@ -89,6 +96,12 @@ theorem toDeltaLogStructure_breuilKisin :
 theorem isRankOne_breuilKisin : (breuilKisin hE hE₀).IsRankOne :=
   BreuilKisin.isRankOne_deltaLogStructure p k
 
+/-- A ring homomorphism out of `W(k)⟦u⟧` carries the ideal `(E)` of the Breuil–Kisin prelog prism
+into an ideal `J` exactly when it sends `E` into `J`. -/
+theorem map_ideal_breuilKisin_le_iff {B : Type*} [CommRing B] (f : (WittVector p k)⟦X⟧ →+* B)
+    (J : Ideal B) : (breuilKisin hE hE₀).ideal.map f ≤ J ↔ f E ∈ J := by
+  simp [Prism.breuilKisin_ideal, Ideal.map_span, Ideal.span_le]
+
 namespace Hom
 
 /-- **The map `u ↦ 0`** from the Breuil–Kisin prelog prism `(W(k)⟦u⟧, (E), ℕ)` to the crystalline
@@ -101,11 +114,7 @@ def constantCoeff :
   map_delta := constantCoeff_delta_powerSeries_wittVector
   apply_monoidHom n := by simp
   deltaLog_monoidHom n := by simp
-  map_ideal_le := by
-    rw [toPrism_breuilKisin, Prism.breuilKisin_ideal, Ideal.map_span, Set.image_singleton,
-      Ideal.span_le, Set.singleton_subset_iff, toPrism_zeroChart, Prism.wittVector_ideal,
-      Polynomial.constantCoeff_coe]
-    exact hE.mem hE₀
+  map_ideal_le := (map_ideal_breuilKisin_le_iff hE hE₀ _ _).2 (by simpa using hE.mem hE₀)
 
 @[simp]
 theorem constantCoeff_ringHom : (constantCoeff hE hE₀).ringHom = PowerSeries.constantCoeff :=
@@ -133,9 +142,7 @@ def Hom.kisinMap (Q : Prism p (WittVector p R)) (hQ : WittVector.kisinMap p σ �
   map_delta := (WittVector.isDeltaMap_kisinMap σ ϖ).map_delta
   apply_monoidHom n := by simp
   deltaLog_monoidHom n := by simp
-  map_ideal_le := by
-    rwa [toPrism_breuilKisin, Prism.breuilKisin_ideal, Ideal.map_span, Set.image_singleton,
-      Ideal.span_le, Set.singleton_subset_iff, toPrism_teichmuller]
+  map_ideal_le := (map_ideal_breuilKisin_le_iff hE hE₀ _ _).2 (by simpa using hQ)
 
 variable (Q : Prism p (WittVector p R)) (hQ : WittVector.kisinMap p σ ϖ E ∈ Q.ideal)
 
@@ -146,6 +153,32 @@ theorem Hom.kisinMap_ringHom :
 
 @[simp]
 theorem Hom.kisinMap_monoidHom : (Hom.kisinMap hE hE₀ σ ϖ Q hQ).monoidHom = powersHom R ϖ :=
+  (rfl)
+
+/-- **The Kisin map `u ↦ [ϖ]` into the Teichmüller prelog prism on a submonoid** `S ∋ ϖ`: the map
+of prelog prisms from the Breuil–Kisin prelog prism `(W(k)⟦u⟧, (E), ℕ)` to `(W(R), J, S)`, for a
+prism `(W(R), J)` with `E([ϖ]) ∈ J`, the monoid map being `n ↦ ϖ ^ n` (Koshikawa, Example 1.3). For
+a domain `R = O_C♭`, `ϖ = π♭` and `S = nonZeroDivisors R`, this is the map `u ↦ [π♭]` to
+`(A_inf, ker θ, O_C♭∖{0})` with `ℕ → O_C♭∖{0}`, `1 ↦ π♭`. -/
+def Hom.kisinMapSubmonoid (S : Submonoid R) (hϖ : ϖ ∈ S) :
+    Hom (breuilKisin hE hE₀) (teichmullerSubmonoid Q S) where
+  ringHom := WittVector.kisinMap p σ ϖ
+  monoidHom := powersHom S ⟨ϖ, hϖ⟩
+  map_delta := (WittVector.isDeltaMap_kisinMap σ ϖ).map_delta
+  apply_monoidHom n := by simp
+  deltaLog_monoidHom n := by simp
+  map_ideal_le := (map_ideal_breuilKisin_le_iff hE hE₀ _ _).2 (by simpa using hQ)
+
+variable (S : Submonoid R) (hϖ : ϖ ∈ S)
+
+@[simp]
+theorem Hom.kisinMapSubmonoid_ringHom :
+    (Hom.kisinMapSubmonoid hE hE₀ σ ϖ Q hQ S hϖ).ringHom = WittVector.kisinMap p σ ϖ :=
+  (rfl)
+
+@[simp]
+theorem Hom.kisinMapSubmonoid_monoidHom :
+    (Hom.kisinMapSubmonoid hE hE₀ σ ϖ Q hQ S hϖ).monoidHom = powersHom S ⟨ϖ, hϖ⟩ :=
   (rfl)
 
 end KisinMap

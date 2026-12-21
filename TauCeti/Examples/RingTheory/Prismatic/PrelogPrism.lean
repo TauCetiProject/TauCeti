@@ -27,6 +27,9 @@ public import TauCeti.RingTheory.Prismatic.Orientation
 * The Teichmüller prelog prism `(A_inf(A), ker θ, A♭)` of an integral perfectoid ring `A` is
   bounded and of rank one, and every `ϖ ∈ A♭`, for which `A♭` is `ϖ`-adically complete, with
   `θ(E([ϖ])) = 0` gives a map of prelog prisms `u ↦ [ϖ]` from the Breuil–Kisin prelog prism.
+* The Teichmüller prelog prism `(A_inf(A), ker θ, A♭∖{0})` on the nonzerodivisors of `A♭` is
+  bounded with `δ_log = 0`, and every such `ϖ` that is a nonzerodivisor gives the map `u ↦ [ϖ]`
+  into it, with `ℕ → A♭∖{0}`, `1 ↦ ϖ`.
 -/
 
 public section
@@ -97,6 +100,24 @@ example (σ : k →+* PreTilt A p) (ϖ : PreTilt A p) [IsAdicComplete (Ideal.spa
     Nonempty (PrelogPrism.Hom (PrelogPrism.breuilKisin hE hE₀)
       (PrelogPrism.teichmuller (Prism.ainf p A))) :=
   ⟨PrelogPrism.Hom.kisinMap hE hE₀ σ ϖ _ (by simpa using h)⟩
+
+/-- The Teichmüller prelog prism `(A_inf(A), ker θ, A♭∖{0})` on the nonzerodivisors of `A♭` is
+bounded and of rank one: `δ [x] = 0` for every `x`, so `δ_log = 0`. -/
+example :
+    (PrelogPrism.teichmullerSubmonoid (Prism.ainf p A) (nonZeroDivisors (PreTilt A p))).IsBounded ∧
+      ∀ x, (PrelogPrism.teichmullerSubmonoid (Prism.ainf p A)
+        (nonZeroDivisors (PreTilt A p))).deltaLog x = 0 :=
+  ⟨by simpa using Prism.isBounded_ainf, fun x ↦ by simp⟩
+
+/-- The map of prelog prisms `u ↦ [ϖ]` from the Breuil–Kisin prelog prism to
+`(A_inf(A), ker θ, A♭∖{0})`, with `ℕ → A♭∖{0}`, `1 ↦ ϖ`, for a nonzerodivisor `ϖ ∈ A♭` with
+`θ(E([ϖ])) = 0`. -/
+example (σ : k →+* PreTilt A p) (ϖ : PreTilt A p) [IsAdicComplete (Ideal.span {ϖ}) (PreTilt A p)]
+    (hϖ : ϖ ∈ nonZeroDivisors (PreTilt A p))
+    (h : WittVector.fontaineTheta A p (TauCeti.WittVector.kisinMap p σ ϖ E) = 0) :
+    Nonempty (PrelogPrism.Hom (PrelogPrism.breuilKisin hE hE₀)
+      (PrelogPrism.teichmullerSubmonoid (Prism.ainf p A) (nonZeroDivisors (PreTilt A p)))) :=
+  ⟨PrelogPrism.Hom.kisinMapSubmonoid hE hE₀ σ ϖ _ (by simpa using h) _ hϖ⟩
 
 end BreuilKisin
 

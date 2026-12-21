@@ -121,9 +121,7 @@ theorem WittVector.isDeltaMap_kisinMap {R : Type*} [CommRing R] [CharP R p] [Per
     IsDeltaMap p (WittVector.kisinMap p σ ϖ) := by
   refine (isDeltaMap_iff_comp_frobenius _root_.WittVector.isRegular_natCast _).2
     (RingHom.ext fun f ↦ ?_)
-  rw [RingHom.comp_apply, RingHom.comp_apply, frobenius_wittVector,
-    WittVector.frobenius_kisinMap, frobenius_powerSeries_wittVector, RingHom.comp_apply,
-    RingHom.coe_coe]
+  simp [WittVector.frobenius_kisinMap, frobenius_powerSeries_wittVector]
 
 end PerfectRing
 

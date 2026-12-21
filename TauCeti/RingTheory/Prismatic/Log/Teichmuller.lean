@@ -21,14 +21,21 @@ The main example is the perfect prism `(A_inf(A), ker θ) = (W(A♭), ker θ)` o
 perfectoid ring `A` (`TauCeti.Prism.ainf`), with the prelog structure `A♭ → W(A♭)`, `x ↦ [x]`.
 It is the target of the Kisin map of Breuil–Kisin prelog prisms, `u ↦ [π♭]`.
 
+Restricting the Teichmüller map to a submonoid `S ⊆ k` gives the rank-one prelog prism
+`(W(k), I, S)`. For a domain `k` and `S` its nonzerodivisors this is `(W(k), I, k∖{0})`, the prelog
+prism `(A_inf, ker θ, O_C♭∖{0})` of Koshikawa, Example 1.3, whose monoid is integral.
+
 ## Main definitions
 
 * `TauCeti.PrelogPrism.teichmuller`: the rank-one prelog prism `(W(k), I, k)` with the
   Teichmüller prelog structure, for a prism `(W(k), I)`.
+* `TauCeti.PrelogPrism.teichmullerSubmonoid`: its restriction `(W(k), I, S)` to a submonoid
+  `S ⊆ k`.
 
 ## Main results
 
 * `TauCeti.PrelogPrism.isRankOne_teichmuller`: it has rank one.
+* `TauCeti.PrelogPrism.isRankOne_teichmullerSubmonoid`: so does its restriction to a submonoid.
 
 ## References
 
@@ -65,6 +72,28 @@ theorem isRankOne_teichmuller : (teichmuller P).IsRankOne :=
 @[simp]
 theorem deltaLog_teichmuller (x : k) : (teichmuller P).deltaLog x = 0 :=
   (DeltaLogStructure.isRankOne_iff _).1 (isRankOne_teichmuller P) x
+
+/-- The **Teichmüller prelog prism on a submonoid** `S ⊆ k`: the rank-one prelog prism
+`(W(k), I, S)` of a prism `(W(k), I)`, with prelog structure `x ↦ [x]` on `S` and `δ_log = 0`. For
+a domain `k` and `S = nonZeroDivisors k` it is `(W(k), I, k∖{0})`, the prelog prism
+`(A_inf, ker θ, O_C♭∖{0})` of Koshikawa, Example 1.3. -/
+def teichmullerSubmonoid (S : Submonoid k) :
+    PrelogPrism p ((WittVector.teichmuller p (R := k)).comp S.subtype) :=
+  ofDeltaEqZero P fun x ↦ delta_teichmuller_wittVector (x : k)
+
+@[simp]
+theorem toPrism_teichmullerSubmonoid (S : Submonoid k) : (teichmullerSubmonoid P S).toPrism = P :=
+  toPrism_ofDeltaEqZero P _
+
+/-- The Teichmüller prelog prism on a submonoid has rank one. -/
+theorem isRankOne_teichmullerSubmonoid (S : Submonoid k) :
+    (teichmullerSubmonoid P S).IsRankOne :=
+  isRankOne_ofDeltaEqZero P _
+
+@[simp]
+theorem deltaLog_teichmullerSubmonoid (S : Submonoid k) (x : S) :
+    (teichmullerSubmonoid P S).deltaLog x = 0 :=
+  (DeltaLogStructure.isRankOne_iff _).1 (isRankOne_teichmullerSubmonoid P S) x
 
 end PrelogPrism
 
