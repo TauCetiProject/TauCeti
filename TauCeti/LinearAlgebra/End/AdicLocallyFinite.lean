@@ -534,8 +534,7 @@ variable {K V : Type*} [Field K] [AddCommMonoid V] [Module K V] {f : End K V}
 /-! ### A polynomial criterion over a field -/
 
 /-- An endomorphism of a vector space is locally finite as soon as every vector is killed by a
-nonzero polynomial in it: the orbit of a vector killed by `p(f)` is spanned by its first
-`natDegree p` vectors. -/
+nonzero polynomial in it. -/
 theorem isLocallyFinite_bot_of_forall_exists_aeval_apply_eq_zero
     (h : ∀ v : V, ∃ p : K[X], p ≠ 0 ∧ aeval f p v = 0) : f.IsLocallyFinite ⊥ := by
   rw [isLocallyFinite_bot_iff_locallyFiniteSubmodule_eq_top, Submodule.eq_top_iff']

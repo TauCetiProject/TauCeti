@@ -24,8 +24,8 @@ Over a Noetherian ring, the vectors with finitely generated orbit span form
 `Module.End.locallyFiniteSubmodule`. Over a field, the polynomial criterion identifies these
 vectors as torsion for the polynomial action. Over a commutative
 semiring, a linear map intertwining two operators up to a scalar preserves finite orbit
-span. In particular, scaling the operator by a unit preserves orbit finiteness. Over a
-Noetherian ring, the endomorphism preserves its locally finite submodule.
+span. Scaling the operator by a unit preserves orbit finiteness. The endomorphism
+preserves its locally finite submodule over a Noetherian ring.
 -/
 
 public section
@@ -64,6 +64,18 @@ noncomputable def locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R
   rw [locallyFiniteSubmodule, TauCeti.mem_finiteSpanRangeSubmodule]
   have h (n : ℕ) : (T ^ n) v = T^[n] v := by rw [pow_apply_eq_iterate]
   rw [funext h]
+
+/-- An endomorphism sends locally finite vectors to locally finite vectors. -/
+theorem mapsTo_locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R V]
+    (T : Module.End R V) :
+    Set.MapsTo T T.locallyFiniteSubmodule T.locallyFiniteSubmodule := by
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup R
+  intro v hv
+  apply (mem_locallyFiniteSubmodule T (T v)).mpr
+  refine Module.Finite.of_fg ((Module.Finite.iff_fg.mp
+    ((mem_locallyFiniteSubmodule T v).mp hv)).of_le (Submodule.span_le.mpr ?_))
+  rintro _ ⟨n, rfl⟩
+  exact Submodule.subset_span ⟨n + 1, Function.iterate_succ_apply T n v⟩
 
 end NoetherianRing
 
@@ -187,14 +199,5 @@ theorem finite_span_range_iterate_unit_smul_iff {R V : Type*} [CommSemiring R]
   · intro hv
     exact LinearMap.finite_span_range_iterate_of_map_apply_eq_smul
       (T := T) (U := (c : R) • T) (c := (c : R)) LinearMap.id (fun _ ↦ rfl) hv
-
-/-- An endomorphism sends locally finite vectors to locally finite vectors. -/
-theorem mapsTo_locallyFiniteSubmodule {R V : Type*} [CommRing R] [IsNoetherianRing R]
-    [AddCommMonoid V] [Module R V] (T : Module.End R V) :
-    Set.MapsTo T T.locallyFiniteSubmodule T.locallyFiniteSubmodule := by
-  intro v hv
-  apply (mem_locallyFiniteSubmodule T (T v)).mpr
-  exact LinearMap.finite_span_range_iterate_of_map_apply_eq_smul (T := T) (U := T) (c := 1) T
-    (fun _ ↦ (one_smul R _).symm) ((mem_locallyFiniteSubmodule T v).mp hv)
 
 end Module.End
