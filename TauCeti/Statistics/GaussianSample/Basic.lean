@@ -5,11 +5,13 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.InnerProductSpace.Projection.Constant
 public import TauCeti.Probability.Distributions.Gaussian.Isotropic
 public import TauCeti.Probability.Distributions.StudentT.ChiSquared
 
 import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Sample mean and residuals of a Gaussian sample
@@ -19,6 +21,10 @@ each coordinate. The projection onto the orthogonal complement is the residual v
 These projections give the independence of the sample mean and residuals and the chi-squared
 law for the residual sum of squares. Normalizing the mean by the estimated standard error
 then gives Student's statistic.
+
+The mean and variance of the Gaussian sample mean (`TauCeti.integral_finiteMean_gaussianSample`
+and `TauCeti.variance_finiteMean_gaussianSample`) follow from the general independent-sample
+moment identities `TauCeti.integral_finiteMean_pi` and `TauCeti.variance_finiteMean_pi`.
 
 ## References
 
@@ -95,6 +101,22 @@ theorem _root_.EuclideanSpace.norm_sq_starProjection_orthogonal_span_const
   rw [Submodule.starProjection_orthogonal_val, EuclideanSpace.starProjection_span_const,
     EuclideanSpace.real_norm_sq_eq]
   simp [residualSumSquares]
+
+variable (ι)
+
+/-- The mean of a nonempty Gaussian sample is unbiased for the common mean. -/
+@[simp] theorem integral_finiteMean_gaussianSample [Nonempty ι] (m : ℝ) (v : ℝ≥0) :
+    ∫ x, finiteMean ℝ x ∂(Measure.pi fun _ : ι ↦ gaussianReal m v) = m := by
+  simpa only [id_eq, integral_id_gaussianReal] using
+    integral_finiteMean_pi (ι := ι) ((memLp_id_gaussianReal' (μ := m) (v := v) 2
+      (by simp)).integrable (by norm_num))
+
+/-- The variance of the Gaussian sample mean is the common variance divided by sample size. -/
+@[simp] theorem variance_finiteMean_gaussianSample (m : ℝ) (v : ℝ≥0) :
+    variance (finiteMean ℝ) (Measure.pi fun _ : ι ↦ gaussianReal m v) =
+      (Fintype.card ι : ℝ)⁻¹ * v := by
+  simpa only [id_eq, variance_id_gaussianReal] using
+    variance_finiteMean_pi (ι := ι) (memLp_id_gaussianReal' (μ := m) (v := v) 2 (by simp))
 
 end TauCeti
 
