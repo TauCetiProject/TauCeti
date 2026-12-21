@@ -36,7 +36,9 @@ padded by further factors `W` (`TauCeti.StableHomotopyEquiv.pad`) until their mi
 The generating move `(M ⊗ W, d ⊗ 1)` with `b + 1` points `~ (M, d)` with `b` points is
 `TauCeti.StableHomotopyEquiv.rTensorProd`, and more generally an isomorphism of complexes
 `(M, d) ≅ (N ⊗ W^{⊗ k}, e ⊗ 1)` is a stable equivalence from `M` with `b' + k` points to `N` with
-`b'` points (`TauCeti.StableHomotopyEquiv.ofLinearEquiv`).
+`b'` points (`TauCeti.StableHomotopyEquiv.ofLinearEquiv`); for one factor, an isomorphism
+`(M, d) ≅ (N ⊗ W, e ⊗ 1)` goes from `b + 1` points to `b` points
+(`TauCeti.StableHomotopyEquiv.ofLinearEquivProd`).
 
 On homology a stable equivalence of square-zero endomorphisms induces an isomorphism
 `H(d) ⊗ W^{⊗ k} ≅ H(e) ⊗ W^{⊗ k'}` (`TauCeti.StableHomotopyEquiv.homologyEquiv`), since `W^{⊗ k}`
@@ -76,6 +78,8 @@ under nice isotopies and nice handle slides is not proved here.
 * `TauCeti.StableHomotopyEquiv.refl`, `TauCeti.StableHomotopyEquiv.symm`,
   `TauCeti.StableHomotopyEquiv.trans`: the identity, the inverse and the composite.
 * `TauCeti.StableHomotopyEquiv.rTensorProd`: the generating move `(M ⊗ W, b + 1) ~ (M, b)`.
+* `TauCeti.StableHomotopyEquiv.ofLinearEquivProd`: an isomorphism `(M, d) ≅ (N ⊗ W, e ⊗ 1)` as a
+  stable equivalence from `b + 1` points to `b` points.
 * `TauCeti.StableHomotopyEquiv.homologyEquiv`: the induced isomorphism
   `H(d) ⊗ W^{⊗ k} ≅ H(e) ⊗ W^{⊗ k'}`.
 * `TauCeti.StableComplex`, `TauCeti.StableObject`: complexes with a point count, and their classes
@@ -316,13 +320,36 @@ theorem ofLinearEquiv_toLinearHomotopyEquiv {k : ℕ} (f : M ≃ₗ[R] N ⊗[R] 
         (ofLinearEquiv f hf h).toLinearHomotopyEquiv.hom_comm :=
   (rfl)
 
+/-- An isomorphism of complexes `f : (M, d) ≅ (N ⊗ W, e ⊗ 1)`, for `W = R × R`, is a stable
+equivalence from `M` with `b + 1` points to `N` with `b` points: `ofLinearEquiv` for one factor
+`W ≅ W^{⊗ 1}`. -/
+@[expose] noncomputable def ofLinearEquivProd (f : M ≃ₗ[R] N ⊗[R] (R × R))
+    (hf : f.toLinearMap ∘ₗ d = e.rTensor _ ∘ₗ f.toLinearMap) :
+    StableHomotopyEquiv R d (b + 1) e b :=
+  ofLinearEquiv (f.trans ((TauCeti.TensorPower.oneEquiv R (R × R)).symm.lTensor N))
+    (by
+      rw [LinearEquiv.coe_trans, LinearMap.comp_assoc, hf, ← LinearMap.comp_assoc,
+        LinearEquiv.coe_lTensor, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
+        LinearMap.comp_assoc])
+    rfl
+
+@[simp]
+theorem ofLinearEquivProd_sourceFactors (f : M ≃ₗ[R] N ⊗[R] (R × R))
+    (hf : f.toLinearMap ∘ₗ d = e.rTensor _ ∘ₗ f.toLinearMap) :
+    (ofLinearEquivProd (b := b) f hf).sourceFactors = 0 :=
+  (rfl)
+
+@[simp]
+theorem ofLinearEquivProd_targetFactors (f : M ≃ₗ[R] N ⊗[R] (R × R))
+    (hf : f.toLinearMap ∘ₗ d = e.rTensor _ ∘ₗ f.toLinearMap) :
+    (ofLinearEquivProd (b := b) f hf).targetFactors = 1 :=
+  (rfl)
+
 variable (d b) in
 /-- **The generating move** `(M ⊗ W, d ⊗ 1)` with `b + 1` points `~ (M, d)` with `b` points, for
 `W = R × R`. -/
 noncomputable def rTensorProd : StableHomotopyEquiv R (d.rTensor (R × R)) (b + 1) d b :=
-  ofLinearEquiv
-    ((TauCeti.TensorPower.oneEquiv R (R × R)).symm.lTensor M)
-    ((LinearMap.lTensor_comp_rTensor _ d _).trans (LinearMap.rTensor_comp_lTensor _ d _).symm) rfl
+  ofLinearEquivProd (LinearEquiv.refl R _) rfl
 
 @[simp]
 theorem rTensorProd_sourceFactors : (rTensorProd d b).sourceFactors = 0 :=
@@ -588,14 +615,7 @@ hat differential to `∂ ⊗ 1`. -/
 noncomputable def hatStableHomotopyEquivAddBasepoint (hr₀ : r₀ ∈ Set.range H.basepoint) (b : ℕ) :
     StableHomotopyEquiv (ZMod 2) ((H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀))
       (b + 1) (H.hatDifferential χ) b :=
-  .ofLinearEquiv ((H.addBasepointProdEquiv r₀).trans
-      ((TauCeti.TensorPower.oneEquiv (ZMod 2) (ZMod 2 × ZMod 2)).symm.lTensor _))
-    (by
-      rw [LinearEquiv.coe_trans, LinearMap.comp_assoc,
-        addBasepointProdEquiv_comp_hatDifferential hr₀, ← LinearMap.comp_assoc,
-        LinearEquiv.coe_lTensor, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
-        LinearMap.comp_assoc])
-    rfl
+  .ofLinearEquivProd (H.addBasepointProdEquiv r₀) (addBasepointProdEquiv_comp_hatDifferential hr₀)
 
 @[simp]
 theorem hatStableHomotopyEquivAddBasepoint_sourceFactors (hr₀ : r₀ ∈ Set.range H.basepoint)

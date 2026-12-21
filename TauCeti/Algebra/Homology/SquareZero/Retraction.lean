@@ -18,7 +18,7 @@ is injective, with left inverse the map induced by `r`
 `LinearMap.homologyMap_injective_of_comp_eq_id`), and its image is the image of the map induced
 by the idempotent chain map `i ∘ r` (`LinearMap.range_homologyMap_eq_range_homologyMap_comp`). So
 the homology of the retract is identified with that image, the summand of the homology of `(M, d)`
-cut out by the idempotent `i ∘ r`. These are the statements of
+cut out by the idempotent `i ∘ r` (`LinearMap.homologyEquivRange`). These are the statements of
 `TauCeti.Algebra.Homology.ModuleCat.IdempotentRetract` for complexes of modules, here for the
 homology `LinearMap.homology` of a square-zero endomorphism, which is not graded.
 -/
@@ -57,5 +57,24 @@ theorem range_homologyMap_eq_range_homologyMap_comp (hr : r ∘ₗ d = e ∘ₗ 
         (by rw [comp_assoc, hr, ← comp_assoc, hi, comp_assoc])) := by
   rw [homologyMap_comp i r hd he hd hr hi, range_comp_of_range_eq_top]
   exact range_eq_top.mpr fun c => ⟨_, homologyMap_homologyMap_of_comp_eq_id (hi := hi) hr hri c⟩
+
+include hi in
+/-- **The homology of a retract of a complex**: if `r ∘ i = 1` for chain maps `i` and `r`, the map
+induced by `i` identifies the homology of `(N, e)` with the image of the map induced by the
+idempotent chain map `i ∘ r` (`LinearMap.coe_homologyEquivRange_apply`). -/
+noncomputable def homologyEquivRange (hr : r ∘ₗ d = e ∘ₗ r) (hri : r ∘ₗ i = LinearMap.id) :
+    e.homology he ≃ₗ[S] range (homologyMap (i ∘ₗ r) hd hd
+      (by rw [comp_assoc, hr, ← comp_assoc, hi, comp_assoc])) :=
+  (LinearEquiv.ofInjective _ (homologyMap_injective_of_comp_eq_id (hi := hi) hr hri)).trans
+    (LinearEquiv.ofEq _ _ (range_homologyMap_eq_range_homologyMap_comp hr hri))
+
+/-- The identification of the homology of a retract with the image of `i ∘ r` is the map induced
+by `i`. -/
+@[simp]
+theorem coe_homologyEquivRange_apply (hr : r ∘ₗ d = e ∘ₗ r) (hri : r ∘ₗ i = LinearMap.id)
+    (c : e.homology he) :
+    (homologyEquivRange (hd := hd) (hi := hi) hr hri c : d.homology hd) =
+      homologyMap i he hd hi c :=
+  (rfl)
 
 end LinearMap

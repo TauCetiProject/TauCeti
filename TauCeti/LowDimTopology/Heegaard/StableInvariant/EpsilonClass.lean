@@ -197,23 +197,15 @@ section Homology
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [DecidableEq H.EpsilonClass]
   (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
 
-/-- The projection onto the chains supported on `c`, as a map onto them. It is a chain map
-retracting the inclusion. -/
-private noncomputable def epsilonRetraction (c : H.EpsilonClass) :
-    (H.Generator →₀ ZMod 2) →ₗ[ZMod 2] H.epsilonSummand (ZMod 2) c :=
-  (H.epsilonProjection (ZMod 2) (ZMod 2) c).codRestrict _
-    (H.epsilonProjection_mem_epsilonSummand (ZMod 2) c)
-
-private theorem epsilonRetraction_comp_hatDifferential (c : H.EpsilonClass) :
-    epsilonRetraction c ∘ₗ H.hatDifferential χ =
-      H.hatSummandDifferential χ c ∘ₗ epsilonRetraction c :=
-  LinearMap.ext fun v => Subtype.ext
-    (LinearMap.congr_fun (epsilonProjection_comp_hatDifferential (χ := χ) c) v)
-
-omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
-private theorem epsilonRetraction_comp_subtype (c : H.EpsilonClass) :
-    epsilonRetraction c ∘ₗ (H.epsilonSummand (ZMod 2) c).subtype = LinearMap.id :=
-  LinearMap.ext fun v => Subtype.ext (epsilonProjection_eq_self_iff_mem.mpr v.property)
+/-- The projection `Finsupp.restrictDom` onto the chains supported on `c`, which retracts their
+inclusion (`Finsupp.restrictDom_comp_subtype`), is a chain map. -/
+private theorem restrictDom_comp_hatDifferential (c : H.EpsilonClass) :
+    Finsupp.restrictDom (ZMod 2) (ZMod 2) {x | H.epsilonClass x = c} ∘ₗ H.hatDifferential χ =
+      H.hatSummandDifferential χ c ∘ₗ
+        Finsupp.restrictDom (ZMod 2) (ZMod 2) {x | H.epsilonClass x = c} :=
+  LinearMap.ext fun v => Subtype.ext <| (epsilonProjection_apply c _).symm.trans <|
+    (LinearMap.congr_fun (epsilonProjection_comp_hatDifferential (χ := χ) c) v).trans
+      (congrArg (H.hatDifferential χ) (epsilonProjection_apply c v))
 
 omit [DecidableEq H.EpsilonClass] in
 variable (H χ) in
@@ -245,36 +237,40 @@ theorem hatSummandHomologyMap_injective (c : H.EpsilonClass) :
     Function.Injective (H.hatSummandHomologyMap χ hd c) := by
   classical
   exact LinearMap.homologyMap_injective_of_comp_eq_id
-    (epsilonRetraction_comp_hatDifferential (χ := χ) c) (epsilonRetraction_comp_subtype c)
+    (restrictDom_comp_hatDifferential (χ := χ) c) (Finsupp.restrictDom_comp_subtype _)
 
 /-- **The image of the map induced by the inclusion of the chains supported on `c` is the summand
 `\widetilde{HF}(H, c)`** of the hat homology. -/
 theorem range_hatSummandHomologyMap (c : H.EpsilonClass) :
     LinearMap.range (H.hatSummandHomologyMap χ hd c) = H.hatHomologySummand hd c := by
   rw [hatSummandHomologyMap, LinearMap.range_homologyMap_eq_range_homologyMap_comp
-    (epsilonRetraction_comp_hatDifferential (χ := χ) c) (epsilonRetraction_comp_subtype c),
+    (restrictDom_comp_hatDifferential (χ := χ) c) (Finsupp.restrictDom_comp_subtype _),
     hatHomologySummand_def]
   -- The inclusion after the retraction is the projection onto the chains supported on `c`.
   congr 1
   refine LinearMap.ext fun a => ?_
   obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ a
   rw [hatHomologyProjection_mk, LinearMap.homologyMap_mk]
-  simp [epsilonRetraction]
+  exact congrArg _ (Subtype.ext (epsilonProjection_apply c (z : H.Generator →₀ ZMod 2)).symm)
 
 /-- **The homology of the summand complex of `c` is the summand `\widetilde{HF}(H, c)`** of the
 hat homology, by the map induced by the inclusion of the chains supported on `c`
-(`TauCeti.HeegaardRegionSystem.coe_hatSummandHomologyEquiv_apply`). -/
+(`TauCeti.HeegaardRegionSystem.coe_hatSummandHomologyEquiv_apply`): this is
+`LinearMap.homologyEquivRange` for the retraction `Finsupp.restrictDom` onto these chains. -/
 noncomputable def hatSummandHomologyEquiv (c : H.EpsilonClass) :
     H.hatSummandHomology χ hd c ≃ₗ[ZMod 2] H.hatHomologySummand hd c :=
-  (LinearEquiv.ofInjective _ (H.hatSummandHomologyMap_injective hd c)).trans
-    (LinearEquiv.ofEq _ _ (H.range_hatSummandHomologyMap hd c))
+  (LinearMap.homologyEquivRange (hi := subtype_comp_hatSummandDifferential c)
+    (restrictDom_comp_hatDifferential (χ := χ) c) (Finsupp.restrictDom_comp_subtype _)).trans
+    (LinearEquiv.ofEq _ _ ((LinearMap.range_homologyMap_eq_range_homologyMap_comp
+      (restrictDom_comp_hatDifferential (χ := χ) c) (Finsupp.restrictDom_comp_subtype _)).symm.trans
+        (H.range_hatSummandHomologyMap hd c)))
 
 /-- The identification of the homology of the summand complex of `c` with `\widetilde{HF}(H, c)`
 is the map induced by the inclusion of the chains supported on `c`. -/
 @[simp]
 theorem coe_hatSummandHomologyEquiv_apply (c : H.EpsilonClass) (a : H.hatSummandHomology χ hd c) :
     (H.hatSummandHomologyEquiv hd c a : H.hatHomology χ hd) = H.hatSummandHomologyMap χ hd c a :=
-  (rfl)
+  LinearMap.coe_homologyEquivRange_apply _ _ a
 
 /-- **The stable class of the stable object of an `ε`-class** is the stable class of the summand
 `\widetilde{HF}(H, c)` of the hat homology with the number of basepoints. -/
@@ -339,13 +335,10 @@ noncomputable def hatSummandStableHomotopyEquivStabilize (c : H.EpsilonClass) (b
         (H.stabilizeEpsilonClassEquiv r₀ c)) b
       (H.hatSummandDifferential χ c) b :=
   .ofLinearHomotopyEquiv (.ofLinearEquiv (H.stabilizeSummandChainEquiv r₀ c).symm
-    (LinearMap.ext fun v => (H.stabilizeSummandChainEquiv r₀ c).injective <| by
-      have := LinearMap.congr_fun
-        (H.hatSummandDifferential_comp_stabilizeSummandChainEquiv r₀ (χ := χ) c)
-        ((H.stabilizeSummandChainEquiv r₀ c).symm v)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.apply_symm_apply] at this ⊢
-      exact this)) b
+    (by
+      rw [LinearEquiv.toLinearMap_symm_comp_eq, ← LinearMap.comp_assoc,
+        LinearEquiv.eq_comp_toLinearMap_symm]
+      exact H.hatSummandDifferential_comp_stabilizeSummandChainEquiv r₀ c)) b
 
 @[simp]
 theorem hatSummandStableHomotopyEquivStabilize_sourceFactors (c : H.EpsilonClass) (b : ℕ) :
@@ -399,10 +392,8 @@ on `c`, tensored with `W = 𝔽₂ × 𝔽₂`. It is the restriction of
 noncomputable def addBasepointSummandProdEquiv (c : H.EpsilonClass) :
     (H.addBasepoint r₀).epsilonSummand (ZMod 2) (H.addBasepointEpsilonClassEquiv r₀ c) ≃ₗ[ZMod 2]
       H.epsilonSummand (ZMod 2) c ⊗[ZMod 2] (ZMod 2 × ZMod 2) :=
-  ((H.addBasepointProdEquiv r₀).ofSubmodules _ _
-      (H.map_addBasepointProdEquiv_epsilonSummand r₀ c)).trans
-    (LinearEquiv.ofInjective _ (Module.Flat.rTensor_preserves_injective_linearMap _
-      (H.epsilonSummand (ZMod 2) c).injective_subtype)).symm
+  (H.addBasepointProdEquiv r₀).ofSubmodulesRTensor _ _
+    (H.map_addBasepointProdEquiv_epsilonSummand r₀ c)
 
 omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
 /-- The identification of summand chain groups after adding a basepoint, followed by the inclusion
@@ -413,11 +404,8 @@ theorem rTensor_subtype_addBasepointSummandProdEquiv (c : H.EpsilonClass)
     (v : (H.addBasepoint r₀).epsilonSummand (ZMod 2) (H.addBasepointEpsilonClassEquiv r₀ c)) :
     (H.epsilonSummand (ZMod 2) c).subtype.rTensor (ZMod 2 × ZMod 2)
         (H.addBasepointSummandProdEquiv r₀ c v) =
-      H.addBasepointProdEquiv r₀ v := by
-  rw [addBasepointSummandProdEquiv, LinearEquiv.trans_apply,
-    ← LinearEquiv.ofInjective_apply (h := Module.Flat.rTensor_preserves_injective_linearMap _
-      (H.epsilonSummand (ZMod 2) c).injective_subtype), LinearEquiv.apply_symm_apply,
-    LinearEquiv.ofSubmodules_apply]
+      H.addBasepointProdEquiv r₀ v :=
+  LinearEquiv.rTensor_subtype_ofSubmodulesRTensor _ _ _ _ v
 
 /-- After adding a basepoint in a region containing one, the identification of summand chain groups
 carries the hat differential of the summand of the class corresponding to `c` to the hat
@@ -452,14 +440,8 @@ noncomputable def hatSummandStableHomotopyEquivAddBasepoint (hr₀ : r₀ ∈ Se
       ((H.addBasepoint r₀).hatSummandDifferential (addBasepointEuler χ r₀)
         (H.addBasepointEpsilonClassEquiv r₀ c)) (b + 1)
       (H.hatSummandDifferential χ c) b :=
-  .ofLinearEquiv ((H.addBasepointSummandProdEquiv r₀ c).trans
-      ((TauCeti.TensorPower.oneEquiv (ZMod 2) (ZMod 2 × ZMod 2)).symm.lTensor _))
-    (by
-      rw [LinearEquiv.coe_trans, LinearMap.comp_assoc,
-        H.addBasepointSummandProdEquiv_comp_hatSummandDifferential hr₀ c, ← LinearMap.comp_assoc,
-        LinearEquiv.coe_lTensor, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
-        LinearMap.comp_assoc])
-    rfl
+  .ofLinearEquivProd (H.addBasepointSummandProdEquiv r₀ c)
+    (H.addBasepointSummandProdEquiv_comp_hatSummandDifferential hr₀ c)
 
 @[simp]
 theorem hatSummandStableHomotopyEquivAddBasepoint_sourceFactors
