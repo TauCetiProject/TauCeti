@@ -15,10 +15,12 @@ import TauCeti.Analysis.Convex.Sequence.Rationality
 
 Over any ring, the contact points of a lower Newton face give finite support and, for integral
 finite valuations, rationality
-for `SkewMonoidAlgebra.newtonSlopeMultiplicity`. For a nonzero skew Laurent operator `P` over
-a division ring, translating its support interval to `[0, degWidth P]` gives a finite convex
-polygon represented by `TauCeti.FiniteSlopeData`. The slope multiset gives the width and
-weighted-sum identities.
+for `SkewMonoidAlgebra.newtonSlopeMultiplicity`. For a nonzero skew Laurent operator `P` with
+finite endpoint valuations, translating its support interval to `[0, degWidth P]` gives a finite
+convex polygon represented by `TauCeti.FiniteSlopeData`. The slope multiset gives the width and
+weighted-sum identities. The two formulas
+`finsum_newtonSlopeMultiplicity_eq_degWidth_of_finite_endpoints`
+and `finsum_mul_newtonSlopeMultiplicity_of_finite_endpoints` apply over rings.
 
 * `finite_support_newtonSlopeMultiplicity`: only finitely many geometric slopes have nonzero
   multiplicity;
@@ -238,8 +240,8 @@ theorem exists_rat_eq_and_den_dvd_of_newtonSlopeMultiplicity_ne_zero
 
 end Ring
 
-/-- The geometric slope multiplicities of a skew Laurent operator sum to its support width
-`P.degWidth`. -/
+/-- Over any ring, the multiplicities sum to the support width provided the lowest and
+highest coefficients of a nonzero operator have finite valuations. -/
 theorem finsum_newtonSlopeMultiplicity_eq_degWidth_of_finite_endpoints
     (P : SkewMonoidAlgebra L (Multiplicative ℤ)) (v : AddValuation L (WithTop ℝ))
     (hlo : P ≠ 0 → v (P.coeff (ofAdd P.laurentInfDegree)) ≠ ⊤)
@@ -257,7 +259,8 @@ theorem finsum_newtonSlopeMultiplicity_eq_degWidth_of_finite_endpoints
 
 /-- The slope-weighted sum of multiplicities of a skew Laurent operator equals the valuation
 difference between its highest and lowest nonzero coefficients for `P ≠ 0`. Both sides are zero
-for `P = 0`, using `untop₀` on the right. -/
+for `P = 0`, using `untop₀` on the right. This holds over any ring when a nonzero operator has
+finite valuations at both endpoints. -/
 theorem finsum_mul_newtonSlopeMultiplicity_of_finite_endpoints
     (P : SkewMonoidAlgebra L (Multiplicative ℤ)) (v : AddValuation L (WithTop ℝ))
     (hlo : P ≠ 0 → v (P.coeff (ofAdd P.laurentInfDegree)) ≠ ⊤)

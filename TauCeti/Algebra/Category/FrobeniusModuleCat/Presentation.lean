@@ -289,16 +289,19 @@ theorem HasCyclicPresentation.of_iso {M N : Diff} (hM : M.HasCyclicPresentation)
   obtain ⟨P, ⟨φ⟩⟩ := hM
   exact ⟨P, ⟨φ.trans ((skewLaurentEquivalence K).functor.mapIso e).toLinearEquiv⟩⟩
 
-/-- A subsingleton module is presented by the unit operator. -/
-theorem hasCyclicPresentation_of_subsingleton (M : Diff) [Subsingleton M.carrier] :
-    M.HasCyclicPresentation := by
+/-- The quotient by the unit operator presents a subsingleton module. -/
+noncomputable def presentationOfSubsingleton (M : Diff) [Subsingleton M.carrier] :
+    (D ⧸ Ideal.span {(1 : D)}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M := by
   have : Subsingleton (D ⧸ Ideal.span {(1 : D)}) :=
     Submodule.subsingleton_quotient_span_singleton_of_isUnit isUnit_one
   have : Subsingleton ((skewLaurentEquivalence K).functor.obj M) :=
     M.skewLaurentObjAddEquiv.symm.injective.subsingleton
-  let e := LinearEquiv.ofSubsingleton (R := D) (D ⧸ Ideal.span {(1 : D)})
-    ((skewLaurentEquivalence K).functor.obj M)
-  exact ⟨1, ⟨e⟩⟩
+  exact LinearEquiv.ofSubsingleton _ _
+
+/-- A subsingleton module is presented by the unit operator. -/
+theorem hasCyclicPresentation_of_subsingleton (M : Diff) [Subsingleton M.carrier] :
+    M.HasCyclicPresentation :=
+  ⟨1, ⟨M.presentationOfSubsingleton⟩⟩
 
 open CategoryTheory.Limits
 open scoped ZeroObject

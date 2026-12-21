@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import Mathlib.RingTheory.Finiteness.Prod
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
@@ -51,6 +52,14 @@ variable {R : Type u} [CommRing R] {σ : R →+* R} {ι κ : Type*}
 section Biprod
 
 attribute [local instance] preservesBinaryBiproducts_of_preservesBiproducts
+
+/-- The carrier of a binary direct sum of finite modules is finite. -/
+instance [Module.Finite R M.carrier] [Module.Finite R N.carrier] :
+    Module.Finite R (M ⊞ N).carrier := by
+  let e : (M.carrier × N.carrier) ≃ₗ[R] (M ⊞ N).carrier :=
+    ((forget σ).mapBiprod M N ≪≫
+      ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).toLinearEquiv.symm
+  exact Module.Finite.of_surjective e.toLinearMap e.surjective
 
 /-- The basis of the direct sum `M ⊞ N` indexed by `ι ⊕ κ`, made of the images of the bases
 `b` and `c` under the two inclusions (`biprodBasis_inl`, `biprodBasis_inr`). -/
