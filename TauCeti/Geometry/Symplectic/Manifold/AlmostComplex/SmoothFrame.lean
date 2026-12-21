@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity

@@ -8,15 +8,13 @@ module
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 
-import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -84,22 +82,6 @@ variable
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
   {f : Y → B}
 
-omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
-  [FiniteDimensional ℝ G] in
-/-- In the trivialization `e` of `E` at a point `x`, the frame `y ↦ e.symm (f y) ∘ C` along `f`
-is `C^n` over the preimage of the base set. -/
-private theorem contMDiffOn_symmL_comp (hf : ContMDiff IY IB n f) (x : B) (C : G →L[ℝ] F) :
-    ContMDiffOn (IY.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
-      (fun q : Y × G ↦ TotalSpace.mk' F (f q.1) ((trivializationAt F E x).symmL ℝ (f q.1) (C q.2)))
-      ((f ⁻¹' (trivializationAt F E x).baseSet) ×ˢ univ) := by
-  have hg : ContMDiff (IY.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n (fun q : Y × G ↦ (f q.1, C q.2)) :=
-    (hf.comp contMDiff_fst).prodMk (C.contDiff.contMDiff.comp contMDiff_snd)
-  refine ((trivializationAt F E x).contMDiffOn_symm.comp hg.contMDiffOn
-    fun q (hq : q ∈ (f ⁻¹' (trivializationAt F E x).baseSet) ×ˢ univ) ↦
-      (trivializationAt F E x).mem_target.2 hq.1).congr fun q hq ↦ ?_
-  rw [Function.comp_apply, (trivializationAt F E x).symmL_apply hq.1]
-  exact (trivializationAt F E x).mk_symm hq.1 (C q.2)
-
 omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y] in
 /-- **The local frames of the proof.** Near every point `y₀`, the frame `φ₀ y₀` read in the
 trivialization `e` of `E` at `f y₀` gives the frame `y ↦ e.symm (f y) ∘ C`, `C^n` over the base set
@@ -157,50 +139,9 @@ private theorem exists_mem_nhds_contMDiffOn_frame (hf : ContMDiff IY IB n f)
   refine ⟨f ⁻¹' e.baseSet ∩ {y | ‖Ring.inverse (K y) - 1‖ < δ},
     inter_mem (hf.continuous.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds hy₀))
       ((hinv.sub_const 1).norm.eventually (gt_mem_nhds (by simpa using hδ))), A,
-    (contMDiffOn_symmL_comp (E := E) hf (f y₀) (C : G →L[ℝ] F)).mono
+    (e.contMDiffOn_symmL_comp hf (C : G →L[ℝ] F)).mono
       (prod_mono inter_subset_left subset_rfl),
     fun y hy ↦ by rw [← hKA hy.1]; exact hy.2⟩
-
-omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
-  [ContMDiffVectorBundle n F E IB] in
-/-- In the Hom bundle from the trivial bundle with fibre `G` to the pullback `g *ᵖ E`, a family
-`A y : G →L E (g y)` is a section which is `C^n` at `y` exactly when `(y, v) ↦ A y v` is `C^n`
-into the total space of `E` at every `(y, v)`. -/
-private theorem contMDiffAt_hom_section_iff_frame [∀ b, IsTopologicalAddGroup (E b)]
-    [∀ b, ContinuousSMul ℝ (E b)] (g : C(Y, B)) (hg : ContMDiff IY IB n g)
-    (A : ∀ y, Trivial Y G y →L[ℝ] ((g : Y → B) *ᵖ E) y) (y : Y) :
-    ContMDiffAt IY (IY.prod 𝓘(ℝ, G →L[ℝ] F)) n
-        (fun y ↦ TotalSpace.mk' (G →L[ℝ] F) y (A y)) y ↔
-      ∀ v : G, ContMDiffAt (IY.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
-        (fun q : Y × G ↦ TotalSpace.mk' F (E := E) (g q.1) (A q.1 q.2)) (y, v) := by
-  refine (contMDiffAt_hom_bundle_iff A y).trans (forall_congr' fun v ↦ ?_)
-  rw [Bundle.Pullback.contMDiffAt_iff g (hg _)]
-  -- The total space of the trivial bundle is `Y × G`, via `Bundle.Trivial.diffeomorphProd`.
-  have hmk : ContMDiff (IY.prod 𝓘(ℝ, G)) (IY.prod 𝓘(ℝ, G)) n
-      (fun q : Y × G ↦ (TotalSpace.mk' G q.1 q.2 : TotalSpace G (Trivial Y G))) :=
-    funext (Trivial.diffeomorphProd_symm_apply IY Y G n) ▸
-      (Trivial.diffeomorphProd IY Y G n).symm.contMDiff
-  have hprod : ContMDiff (IY.prod 𝓘(ℝ, G)) (IY.prod 𝓘(ℝ, G)) n
-      (fun p : TotalSpace G (Trivial Y G) ↦ (p.proj, p.snd)) :=
-    funext (Trivial.diffeomorphProd_apply IY Y G n) ▸ (Trivial.diffeomorphProd IY Y G n).contMDiff
-  exact ⟨fun h ↦ h.2.comp (y, v) (hmk _), fun h ↦ ⟨contMDiffAt_proj _, h.comp ⟨y, v⟩ (hprod _)⟩⟩
-
-omit [FiniteDimensional ℝ G] in
-/-- **Frames near a given frame.** Let `φ₀ i : G ≃ V i` be a family of isomorphisms and let `T i`
-be endomorphisms of `G` within `1` of the identity. Then the maps `φ₀ i ∘ T i` are again
-isomorphisms `φ i`, whose comparison with `φ₀` is `φ₀(i)⁻¹ ∘ φ(i) = T i`. -/
-theorem exists_frame_apply_eq_of_norm_sub_one_lt [CompleteSpace G] {ι : Type*} {V : ι → Type*}
-    [∀ i, AddCommGroup (V i)] [∀ i, Module ℝ (V i)] [∀ i, TopologicalSpace (V i)]
-    {φ₀ : ∀ i, G ≃L[ℝ] V i} {T : ι → G →L[ℝ] G} (hT : ∀ i, ‖T i - 1‖ < 1) :
-    ∃ φ : ∀ i, G ≃L[ℝ] V i, (∀ i v, φ i v = φ₀ i (T i v)) ∧
-      ∀ i, ((φ i).trans (φ₀ i).symm : G →L[ℝ] G) = T i := by
-  have hsymm (i : ι) : ((φ₀ i).symm : V i →L[ℝ] G) ∘L ((φ₀ i : G →L[ℝ] V i) ∘L T i) = T i := by
-    ext v
-    simp
-  choose φ hφ using fun i ↦ ContinuousLinearMap.isInvertible_of_norm_symm_comp_sub_id_lt_one
-    (A := φ₀ i) (by rw [hsymm]; exact hT i)
-  refine ⟨φ, fun i v ↦ by rw [← ContinuousLinearEquiv.coe_coe, hφ i]; rfl, fun i ↦ ?_⟩
-  rw [← hsymm i, ← hφ i, ContinuousLinearEquiv.comp_coe]
 
 /-- **Smoothing a frame along a map.** Let `E` be a `C^n` vector bundle over `B`, `f : Y → B` a
 `C^n` map from a σ-compact Hausdorff manifold with finite-dimensional model, and `G` a
@@ -237,7 +178,7 @@ theorem exists_contMDiff_frame_of_frame (hf : ContMDiff IY IB n f)
     obtain ⟨W, hW, A, hA, hAδ⟩ := exists_mem_nhds_contMDiffOn_frame hf hφ₀ (lt_min hε one_pos) y₀
     refine ⟨interior W, interior_mem_nhds.2 hW, A, fun y hy ↦ ?_,
       fun y hy ↦ hAδ y (interior_subset hy)⟩
-    refine ((contMDiffAt_hom_section_iff_frame g hf A y).2 fun v ↦
+    refine ((Bundle.Pullback.contMDiffAt_hom_trivial_section_iff g (hf y) A).2 fun v ↦
       hA.contMDiffAt ?_).contMDiffWithinAt
     exact prod_mem_nhds (mem_of_superset (isOpen_interior.mem_nhds hy) interior_subset) univ_mem
   obtain ⟨A, hA⟩ := exists_contMDiffSection_forall_mem_convex_of_local IY
@@ -246,7 +187,7 @@ theorem exists_contMDiff_frame_of_frame (hf : ContMDiff IY IB n f)
     (T := fun y ↦ ((φ₀ y).symm : E (f y) →L[ℝ] G) ∘L A y)
     fun y ↦ lt_of_lt_of_le (hA y) (min_le_right _ _)
   refine ⟨φ, fun q ↦ ?_, fun y ↦ by rw [hφA y]; exact lt_of_lt_of_le (hA y) (min_le_left _ _)⟩
-  have h := (contMDiffAt_hom_section_iff_frame g hf A q.1).1 (A.contMDiff q.1) q.2
+  have h := (Bundle.Pullback.contMDiff_hom_trivial_section_iff g hf A).1 A.contMDiff q
   exact h.congr_of_eventuallyEq (Eventually.of_forall fun p ↦ congrArg (TotalSpace.mk' F (f p.1))
     ((hφ p.1 p.2).trans ((φ₀ p.1).apply_symm_apply (A p.1 p.2))))
 
