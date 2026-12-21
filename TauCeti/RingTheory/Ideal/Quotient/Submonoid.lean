@@ -32,6 +32,7 @@ theorem addIdeal_def :
   unfold addIdeal
   rfl
 
+@[simp]
 theorem mem_addIdeal {x : R} : x ∈ S.addIdeal I ↔ ∃ s ∈ S, x - s ∈ I := by
   simp only [addIdeal_def, mem_comap, mem_map, Ideal.Quotient.eq, sub_mem_comm_iff]
 

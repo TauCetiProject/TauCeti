@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Localization.Defs
 public import TauCeti.Algebra.Group.Submonoid.Iterate
 public import TauCeti.RingTheory.DeltaRing.Distinguished
 public import TauCeti.RingTheory.DeltaRing.WittSection
+public import TauCeti.RingTheory.Localization.Jacobson
+import TauCeti.Algebra.Ring.Frobenius.Lift
 
 /-!
 # The `δ`-structure on a localization
@@ -60,6 +62,14 @@ distinguished (Bhatt and Scholze, *Prisms and prismatic cohomology*, Example 2.2
   localization inverting `δ d`.
 * `TauCeti.DeltaRing.isDistinguished_algebraMap_localization_deltaFrobeniusSubmonoid`: after
   inverting `δ d` and its Frobenius iterates, `d` becomes distinguished.
+* `IsFrobeniusLift.addIdeal_iterateClosure_eq` shows that adjoining Frobenius iterates before
+  adding an ideal containing `p` gives the same denominators.
+* `TauCeti.DeltaRing.isUnit_algebraMap_frobenius_of_mem_jacobson` gives the unit condition
+  for any algebra inverting `S` with `p` in its Jacobson radical.
+* `Submonoid.existsUnique_isDeltaMap_algebraMap_addIdeal` gives the unique compatible
+  δ-structure after inverting `S` and localizing along `V(I)` for `p ∈ I`.
+* `Submonoid.existsUnique_isDeltaMap_lift_addIdeal` gives initiality among δ-algebras
+  inverting `S` and sending `I` into the Jacobson radical.
 
 ## References
 
@@ -72,6 +82,29 @@ public section
 namespace TauCeti.DeltaRing
 
 open TruncatedWittVector
+
+section
+
+variable {p : ℕ} {A : Type*} [CommRing A]
+
+namespace IsFrobeniusLift
+
+variable {I : Ideal A} {φ : A →+* A}
+
+/-- Frobenius saturation does not affect the denominators after localization along
+`V(I)` for any ideal containing `p`. This holds for an ordinary Frobenius lift. -/
+theorem addIdeal_iterateClosure_eq (hφ : IsFrobeniusLift p φ) (S : Submonoid A)
+    (hp : (p : A) ∈ I) : (S.iterateClosure φ).addIdeal I = S.addIdeal I := by
+  have h : S.iterateClosure φ ≤ S.addIdeal I := by
+    refine (S.iterateClosure_le_iff φ).mpr fun n x hx ↦
+      Submonoid.mem_addIdeal.mpr ⟨x ^ p ^ n, S.pow_mem hx _, ?_⟩
+    exact I.mem_of_dvd (dvd_pow_apply_sub_pow_pow hφ.dvd_sub_pow n x) hp
+  exact le_antisymm ((Submonoid.addIdeal_mono h).trans (S.addIdeal_addIdeal I).le)
+    (Submonoid.addIdeal_mono (S.le_iterateClosure φ))
+
+end IsFrobeniusLift
+
+end
 
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [DeltaRing p A] {S : Submonoid A}
   {B : Type*} [CommRing B] [Algebra A B] [IsLocalization S B]
@@ -133,6 +166,14 @@ unit for every `s ∈ S`. -/
 theorem isUnit_algebraMap_frobenius_of_forall_mem (hS : ∀ s ∈ S, frobenius p A s ∈ S) (s : S) :
     IsUnit (algebraMap A B (frobenius p A s)) :=
   IsLocalization.map_units B ⟨_, hS s s.property⟩
+
+omit [IsLocalization S B] in
+/-- If an algebra inverts `S` and has `p` in its Jacobson radical, then it also inverts
+the Frobenius images of all elements of `S`. -/
+theorem isUnit_algebraMap_frobenius_of_mem_jacobson (hS : ∀ s : S, IsUnit (algebraMap A B s))
+    (hJ : (p : B) ∈ Ring.jacobson B) (s : S) :
+    IsUnit (algebraMap A B (frobenius p A s)) :=
+  ((isFrobeniusLift_frobenius p A).isUnit_map_iff (algebraMap A B) hJ s).mpr (hS s)
 
 /-- On `ℤ`, whose Frobenius lift is the identity, the unit condition holds for every localization:
 the structure map sends `φ s` to a unit for every `s ∈ S`. -/
@@ -226,6 +267,36 @@ theorem existsUnique_isDeltaMap_algebraMap_iff :
       ∀ s : S, IsUnit (algebraMap A B (frobenius p A s)) := by
   refine ⟨fun ⟨_, hd, _⟩ => isUnit_algebraMap_frobenius S hd, fun h => ?_⟩
   exact ⟨localization h, isDeltaMap_algebraMap_localization h, eq_localization h⟩
+
+section AddIdeal
+
+variable {I : Ideal A}
+
+/-- The unique δ-structure extending that on `A` after inverting `S` and localizing
+along `V(I)`, for `p ∈ I`. -/
+theorem _root_.Submonoid.existsUnique_isDeltaMap_algebraMap_addIdeal (S : Submonoid A) (B : Type*)
+    [CommRing B] [Algebra A B] [IsLocalization (S.addIdeal I) B] (hI : (p : A) ∈ I) :
+    ∃! _ : DeltaRing p B, IsDeltaMap p (algebraMap A B) :=
+  (existsUnique_isDeltaMap_algebraMap_iff (S.addIdeal I) B).mpr
+    (isUnit_algebraMap_frobenius_of_mem_jacobson (IsLocalization.map_units B)
+      (S.natCast_mem_jacobson_of_addIdeal B hI))
+
+variable [DeltaRing p B] {C : Type*} [CommRing C] [DeltaRing p C]
+
+/-- The universal property among δ-rings. Once the localization has a compatible
+δ-structure, the factorization only requires the target to invert `S` and send `I` into
+its Jacobson radical. The underlying map is the ordinary localization lift. -/
+theorem _root_.Submonoid.existsUnique_isDeltaMap_lift_addIdeal (S : Submonoid A)
+    [IsLocalization (S.addIdeal I) B] (hi : IsDeltaMap p (algebraMap A B))
+    {f : A →+* C} (hf : IsDeltaMap p f) (hS : ∀ s : S, IsUnit (f s))
+    (hI : I.map f ≤ Ring.jacobson C) :
+    ∃! g : B →+* C, IsDeltaMap p g ∧ g.comp (algebraMap A B) = f := by
+  have hu := f.isUnit_of_mem_addIdeal hI hS
+  refine ⟨IsLocalization.lift hu, ⟨isDeltaMap_lift hi hf hu, IsLocalization.lift_comp hu⟩, ?_⟩
+  intro g hg
+  exact IsLocalization.ringHom_ext (S.addIdeal I) (hg.2.trans (IsLocalization.lift_comp hu).symm)
+
+end AddIdeal
 
 section FrobeniusIterates
 

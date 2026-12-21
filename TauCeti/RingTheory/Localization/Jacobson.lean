@@ -51,7 +51,8 @@ variable (S I) (B : Type*) [CommRing B] [Algebra R B] [IsLocalization (S.addIdea
 include S in
 /-- Localizing at `S + I` places the extended ideal in the Jacobson radical. -/
 theorem map_le_jacobson_of_addIdeal : I.map (algebraMap R B) ≤ Ring.jacobson B := by
-  refine Ideal.map_le_iff_le_comap.mpr fun x hx ↦ Ring.mem_jacobson_iff.mpr fun y ↦ ?_
+  refine Ideal.map_le_iff_le_comap.mpr fun x hx ↦
+    Ideal.mem_comap.mpr <| Ring.mem_jacobson_iff.mpr fun y ↦ ?_
   obtain ⟨⟨a, s⟩, hs⟩ := surj (S.addIdeal I) y
   dsimp only at hs
   have hm : x * a + s.val ∈ S.addIdeal I := by
@@ -77,11 +78,10 @@ theorem isLocalization_unitsMod_of_addIdeal (A : Type*) [CommRing A] [Algebra R 
     [IsLocalization S A] [Algebra A B] [IsScalarTower R A B] :
     IsLocalization ((IsUnit.submonoid (A ⧸ I.map (algebraMap R A))).comap
       (Ideal.Quotient.mk (I.map (algebraMap R A)))) B := by
-  let J := I.map (algebraMap R A)
-  let K := I.map (algebraMap R B)
   have := isLocalization_of_submonoid_le A B S _ (S.le_addIdeal I)
   apply IsLocalization.of_le ((S.addIdeal I).map (algebraMap R A))
-  · rintro _ ⟨x, hx, rfl⟩
+  · let J := I.map (algebraMap R A)
+    rintro _ ⟨x, hx, rfl⟩
     rw [Submonoid.mem_comap, IsUnit.mem_submonoid_iff]
     refine ((Ideal.Quotient.mk J).comp (algebraMap R A)).isUnit_of_mem_addIdeal
       (I := I) (S := S) ?_ (fun s ↦ (map_units A s).map (Ideal.Quotient.mk J)) ⟨x, hx⟩
@@ -89,12 +89,11 @@ theorem isLocalization_unitsMod_of_addIdeal (A : Type*) [CommRing A] [Algebra R 
     exact bot_le
   · intro x hx
     rw [Submonoid.mem_comap, IsUnit.mem_submonoid_iff] at hx
-    have hu : IsUnit (Ideal.Quotient.mk J x) := hx
-    have hJK : J.map (algebraMap A B) ≤ K := by
+    have hJK : (I.map (algebraMap R A)).map (algebraMap A B) ≤ I.map (algebraMap R B) := by
       rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq]
     let := isLocalHom_of_le_jacobson (map_le_jacobson_of_addIdeal S I B)
-    apply isUnit_of_map_unit (Ideal.Quotient.mk K)
+    apply isUnit_of_map_unit (Ideal.Quotient.mk (I.map (algebraMap R B)))
     simpa only [Ideal.quotientMap_mk] using
-      hu.map (Ideal.quotientMap K (algebraMap A B) (Ideal.map_le_iff_le_comap.mp hJK))
+      hx.map (Ideal.quotientMap _ (algebraMap A B) (Ideal.map_le_iff_le_comap.mp hJK))
 
 end Submonoid
