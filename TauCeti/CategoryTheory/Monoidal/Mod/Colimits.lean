@@ -20,7 +20,7 @@ Thus colimits of modules can be computed in the ambient category.
 
 * `CategoryTheory.Mod.isColimitOfForget`: a module cocone is colimiting whenever its
   underlying cocone is colimiting and its acted-on injections are jointly epic.
-* `CategoryTheory.Mod.actionHomRight_ι_jointlyEpi`,
+* `CategoryTheory.Mod.actionHomRight_ι_hom_ext`,
   `CategoryTheory.Mod.isColimitOfForgetOfPreserves`, and
   `CategoryTheory.Mod.forgetReflectsColimit`: colimit reflection when the action
   preserves the underlying colimit.
@@ -79,7 +79,7 @@ variable [PreservesColimit (F ⋙ forget A) (actionLeft D A)]
 
 /-- If the monoid's action preserves the colimit of the underlying diagram, then the acted-on
 injections of any cocone colimiting in `D` are jointly epic. -/
-theorem actionHomRight_ι_jointlyEpi (c : Cocone F) (hc : IsColimit ((forget A).mapCocone c))
+theorem actionHomRight_ι_hom_ext (c : Cocone F) (hc : IsColimit ((forget A).mapCocone c))
     {Z : D} {f g : A ⊙ₗ c.pt.X ⟶ Z}
     (h : ∀ j, A ⊴ₗ (c.ι.app j).hom ≫ f = A ⊴ₗ (c.ι.app j).hom ≫ g) : f = g :=
   (isColimitOfPreserves (actionLeft D A) hc).hom_ext fun j ↦ by
@@ -91,7 +91,7 @@ theorem actionHomRight_ι_jointlyEpi (c : Cocone F) (hc : IsColimit ((forget A).
 the monoid's action preserves the colimit of the underlying diagram. -/
 def isColimitOfForgetOfPreserves (c : Cocone F) (hc : IsColimit ((forget A).mapCocone c)) :
     IsColimit c :=
-  isColimitOfForget F c hc (actionHomRight_ι_jointlyEpi F c hc)
+  isColimitOfForget F c hc (actionHomRight_ι_hom_ext F c hc)
 
 /-- The universal descent of `isColimitOfForgetOfPreserves` is the descent of the underlying
 colimiting cocone. -/
