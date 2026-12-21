@@ -54,8 +54,11 @@ open scoped Ring Topology ContDiff
 
 namespace TauCeti
 
-variable (𝕜 : Type*) {E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
-  [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+section Topological
+
+variable (𝕜 : Type*) {E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E]
+  [Module 𝕜 E] [TopologicalSpace E]
+  [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
 
 /-- The **right Maurer–Cartan form** `O;x = (∂O) O⁻¹` of a map `O : E → 𝔸` at `x` sends
 `v` to `fderiv 𝕜 O x v * Ring.inverse (O x)`. It defaults to zero if `O` is not differentiable
@@ -75,32 +78,15 @@ theorem rightMaurerCartan_apply (O : E → 𝔸) (x v : E) :
     rightMaurerCartan 𝕜 O x v = fderiv 𝕜 O x v * (O x)⁻¹ʳ :=
   (rfl)
 
+section
+variable [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+
 /-- Compute the right Maurer–Cartan form directly from a specified Fréchet derivative. -/
 theorem _root_.HasFDerivAt.rightMaurerCartan_apply {O : E → 𝔸} {L : E →L[𝕜] 𝔸} {x : E}
     (h : HasFDerivAt O L x) (v : E) :
     rightMaurerCartan 𝕜 O x v = L v * (O x)⁻¹ʳ := by
   rw [TauCeti.rightMaurerCartan_apply, h.fderiv]
-
-/-- Right Maurer–Cartan form of a weighted sum in a normed algebra divided by a nonzero
-weighted scalar sum, with both families of weights fixed. -/
-theorem rightMaurerCartan_inv_smul_sum {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
-    {I J : Type*} [Fintype I] [Fintype J] (a : I → 𝕜) (b : J → 𝕜)
-    (p_c : I → E → 𝕜)
-    (P_c : J → E → 𝔸) {s : E}
-    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
-    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
-    (hp_ne : (∑ k : I, p_c k s * a k) ≠ 0) (v : E) :
-    let p (t : E) : 𝕜 := ∑ k : I, p_c k t * a k
-    let P (t : E) : 𝔸 := ∑ k : J, b k • P_c k t
-    rightMaurerCartan 𝕜 (fun t ↦ (p t)⁻¹ • P t) s v =
-      ((p s)⁻¹ • (∑ k : J, b k • fderiv 𝕜 (P_c k) s v) +
-        (-(p s ^ 2)⁻¹ * (∑ k : I, a k * fderiv 𝕜 (p_c k) s v)) • P s) *
-        ((p s)⁻¹ • P s)⁻¹ʳ := by
-  intro p P
-  rw [(hasFDerivAt_inv_smul_sum a b p_c P_c hp_diff hP_diff hp_ne).rightMaurerCartan_apply]
-  simp only [add_apply, smul_apply, smulRight_apply, sum_apply, ContinuousLinearMap.comp_apply,
-    toSpanSingleton_apply, smul_eq_mul, neg_mul, neg_smul, mul_neg]
-  rw [mul_comm (∑ x : I, a x * fderiv 𝕜 (p_c x) s v)]
+end
 
 /-- The `fderiv` is the right Maurer–Cartan form multiplied by the value of the map at an
 invertible point. -/
@@ -115,19 +101,8 @@ theorem rightMaurerCartan_const (c : 𝔸) : rightMaurerCartan 𝕜 (fun _ : E �
   ext x v
   simp
 
-variable {O O' : E → 𝔸} {x : E}
-
-/-- For two maps differentiable at `x` with `O' x` a unit, the right Maurer–Cartan form of
-the product is the form of `O` plus the form of `O'` acted on by
-`v ↦ O x * v * Ring.inverse (O x)`. This uses the totalized inverse even for singular `O x`. -/
-theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : DifferentiableAt 𝕜 O' x)
-    (hO'x : IsUnit (O' x)) :
-    rightMaurerCartan 𝕜 (fun y ↦ O y * O' y) x =
-      rightMaurerCartan 𝕜 O x + mulLeftRight 𝕜 𝔸 (O x) (O x)⁻¹ʳ ∘L rightMaurerCartan 𝕜 O' x := by
-  ext v
-  simp [fderiv_fun_mul' hO hO', Ring.inverse_mul (.inr hO'x), add_mul, mul_assoc,
-    Ring.mul_inverse_cancel_left _ _ hO'x]
-  abel
+variable [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+variable {O : E → 𝔸} {x : E}
 
 /-- Right multiplication by a constant unit leaves the right Maurer–Cartan form unchanged:
 `(Oc);x = O;x`. -/
@@ -143,6 +118,55 @@ theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : Differenti
   rw [rightMaurerCartan_apply, rightMaurerCartan_apply, hd, FunLike.coe_smul, Pi.smul_apply,
     op_smul_eq_mul, Ring.inverse_mul (.inr hc), ← mul_assoc, Ring.mul_inverse_cancel_right _ _ hc]
 
+/-- If `φ` is differentiable at `y` and `O` is differentiable at `φ y`, then pulling back the
+right Maurer–Cartan form gives `(O ∘ φ);y = (O;φ y) ∘ dφ(y)`. -/
+theorem _root_.DifferentiableAt.rightMaurerCartan_comp {E' : Type*} [AddCommGroup E']
+    [Module 𝕜 E'] [TopologicalSpace E'] [ContinuousAdd E'] [ContinuousSMul 𝕜 E']
+    {φ : E' → E} {y : E'} (hO : DifferentiableAt 𝕜 O (φ y))
+    (hφ : DifferentiableAt 𝕜 φ y) :
+    rightMaurerCartan 𝕜 (O ∘ φ) y = rightMaurerCartan 𝕜 O (φ y) ∘L fderiv 𝕜 φ y := by
+  ext v
+  simp [rightMaurerCartan_apply, fderiv_comp y hO hφ]
+
+end Topological
+
+variable {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+
+/-- Right Maurer–Cartan form of a weighted sum in a normed algebra divided by a nonzero
+weighted scalar sum, with both families of weights fixed. -/
+theorem rightMaurerCartan_inv_smul_sum
+    {I J : Type*} [Fintype I] [Fintype J] (a : I → 𝕜) (b : J → 𝕜)
+    (p_c : I → E → 𝕜)
+    (P_c : J → E → 𝔸) {s : E}
+    (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
+    (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
+    (hp_ne : (∑ k : I, p_c k s * a k) ≠ 0) (v : E) :
+    rightMaurerCartan 𝕜
+        (fun t ↦ (∑ k : I, p_c k t * a k)⁻¹ • (∑ k : J, b k • P_c k t)) s v =
+      ((∑ k : I, p_c k s * a k)⁻¹ • (∑ k : J, b k • fderiv 𝕜 (P_c k) s v) +
+        (-((∑ k : I, p_c k s * a k) ^ 2)⁻¹ * (∑ k : I, a k * fderiv 𝕜 (p_c k) s v)) •
+          (∑ k : J, b k • P_c k s)) *
+        ((∑ k : I, p_c k s * a k)⁻¹ • (∑ k : J, b k • P_c k s))⁻¹ʳ := by
+  rw [(hasFDerivAt_inv_smul_sum a b p_c P_c hp_diff hP_diff hp_ne).rightMaurerCartan_apply]
+  simp only [add_apply, smul_apply, smulRight_apply, sum_apply, ContinuousLinearMap.comp_apply,
+    toSpanSingleton_apply, smul_eq_mul, neg_mul, neg_smul, mul_neg]
+  rw [mul_comm (∑ x : I, a x * fderiv 𝕜 (p_c x) s v)]
+
+variable {O O' : E → 𝔸} {x : E}
+
+/-- For two maps differentiable at `x` with `O' x` a unit, the right Maurer–Cartan form of
+the product is the form of `O` plus the form of `O'` acted on by
+`v ↦ O x * v * Ring.inverse (O x)`. This uses the totalized inverse even for singular `O x`. -/
+theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : DifferentiableAt 𝕜 O' x)
+    (hO'x : IsUnit (O' x)) :
+    rightMaurerCartan 𝕜 (fun y ↦ O y * O' y) x =
+      rightMaurerCartan 𝕜 O x + mulLeftRight 𝕜 𝔸 (O x) (O x)⁻¹ʳ ∘L rightMaurerCartan 𝕜 O' x := by
+  ext v
+  simp [fderiv_fun_mul' hO hO', Ring.inverse_mul (.inr hO'x), add_mul, mul_assoc,
+    Ring.mul_inverse_cancel_left _ _ hO'x]
+  abel
+
 /-- The right Maurer–Cartan form of a one-parameter square-zero perturbation. -/
 theorem _root_.DifferentiableAt.rightMaurerCartan_one_add_smul_const {φ : E → 𝕜} {p : E} {N : 𝔸}
     (hφ : DifferentiableAt 𝕜 φ p) (hN : N * N = 0) :
@@ -156,15 +180,6 @@ theorem _root_.DifferentiableAt.rightMaurerCartan_one_add_smul_const {φ : E →
   ext v
   rw [rightMaurerCartan_apply, hf.fderiv, hinv, smulRight_apply]
   simp [mul_sub, hN]
-
-/-- If `φ` is differentiable at `y` and `O` is differentiable at `φ y`, then pulling back the
-right Maurer–Cartan form gives `(O ∘ φ);y = (O;φ y) ∘ dφ(y)`. -/
-theorem _root_.DifferentiableAt.rightMaurerCartan_comp {E' : Type*} [NormedAddCommGroup E']
-    [NormedSpace 𝕜 E'] {φ : E' → E} {y : E'} (hO : DifferentiableAt 𝕜 O (φ y))
-    (hφ : DifferentiableAt 𝕜 φ y) :
-    rightMaurerCartan 𝕜 (O ∘ φ) y = rightMaurerCartan 𝕜 O (φ y) ∘L fderiv 𝕜 φ y := by
-  ext v
-  simp [rightMaurerCartan_apply, fderiv_comp y hO hφ]
 
 /-- **Continuous-time `q`-Lax equation**: suppose `B₁` and `B₂` are differentiable
 at `s`, and `B₁ s` and `B₂ s` are invertible. If `A t * B₁ t = B₂ t * C` near `s`

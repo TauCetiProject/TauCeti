@@ -35,12 +35,12 @@ theorem hasFDerivAt_rationalFrame {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
     (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
     (hp_ne : (Polynomial.ofFn d (fun k ↦ p_c k s)).eval z ≠ 0) :
-    let p := ∑ k : Fin d, p_c k s * z ^ (k : ℕ)
-    let P := ∑ k : Fin m, z ^ (k : ℕ) • P_c k s
     HasFDerivAt (rationalFrame p_c P_c z)
-      (p⁻¹ • (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s) +
-        ((toSpanSingleton 𝕜 (-(p ^ 2)⁻¹)).comp
-          (∑ k : Fin d, z ^ (k : ℕ) • fderiv 𝕜 (p_c k) s)).smulRight P) s := by
+      ((∑ k : Fin d, p_c k s * z ^ (k : ℕ))⁻¹ •
+          (∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s) +
+        ((toSpanSingleton 𝕜 (-((∑ k : Fin d, p_c k s * z ^ (k : ℕ)) ^ 2)⁻¹)).comp
+          (∑ k : Fin d, z ^ (k : ℕ) • fderiv 𝕜 (p_c k) s)).smulRight
+            (∑ k : Fin m, z ^ (k : ℕ) • P_c k s)) s := by
   rw [Polynomial.eval_ofFn] at hp_ne
   rw [rationalFrame_eq_inv_smul_sum]
   exact hasFDerivAt_inv_smul_sum (fun k : Fin d ↦ z ^ (k : ℕ))

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MatrixPolynomialAlgebra
-public import TauCeti.FieldTheory.RatFunc.NumDenom
 public import TauCeti.GroupTheory.GroupAction.Orbit.Units
 public import TauCeti.FieldTheory.RatFunc.RescaleEval
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map

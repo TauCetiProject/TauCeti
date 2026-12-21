@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.FDeriv.RationalFrame
+public import TauCeti.Analysis.Calculus.FDeriv.Rational.Frame
 public import TauCeti.Analysis.Calculus.FDeriv.MaurerCartan
 public import TauCeti.FieldTheory.RatFunc.NumDenom
 import TauCeti.Algebra.Algebra.Basic
@@ -38,7 +38,10 @@ namespace TauCeti
 
 section RationalMaurerCartan
 
-variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+section Topological
+
+variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  [TopologicalSpace E]
   [Fintype ι] [DecidableEq ι] [DecidableEq 𝕜]
 
 /-- The unreduced matrix numerator `p * (∂ᵥP * adj P) - (∂ᵥp * det P) * 1` used in
@@ -149,6 +152,11 @@ theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E 
   rw [Matrix.map_apply] at hm
   rw [rationalRightMaurerCartan_apply, hm, rationalRightMaurerCartanCommonDenom_def, map_mul,
     Matrix.smul_apply, smul_eq_mul, hdet, div_eq_inv_mul]
+
+end Topological
+
+variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [Fintype ι] [DecidableEq ι] [DecidableEq 𝕜]
 
 /-- Evaluation of the rational right Maurer–Cartan form agrees with the analytic form at
 `(z, s)` if all coefficients of `p` and `P` are differentiable at `s`, `p(z, s) ≠ 0`, and

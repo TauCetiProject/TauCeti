@@ -70,7 +70,8 @@ theorem _root_.HasFDerivAt.div (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' 
 open ContinuousLinearMap in
 /-- Derivative of a vector-valued map scaled by the reciprocal of a scalar function
 at a point where the scalar is nonzero. -/
-theorem _root_.HasFDerivAt.inv_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+theorem _root_.HasFDerivAt.inv_smul {𝕜' : Type*} [NormedDivisionRing 𝕜']
+    [NormedAlgebra 𝕜 𝕜'] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     [Module 𝕜' F] [IsBoundedSMul 𝕜' F] [IsScalarTower 𝕜 𝕜' F]
     {p : E → 𝕜'} {P : E → F} {dp : E →L[𝕜] 𝕜'} {dP : E →L[𝕜] F}
     (hp : HasFDerivAt p dp x) (hP : HasFDerivAt P dP x) (hu : p x ≠ 0) :
@@ -88,16 +89,15 @@ theorem hasFDerivAt_inv_smul_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace
     (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
     (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)
     (hp_ne : (∑ k : I, p_c k s * a k) ≠ 0) :
-    let p (t : E) : 𝕜 := ∑ k : I, p_c k t * a k
-    let P (t : E) : F := ∑ k : J, b k • P_c k t
-    HasFDerivAt (fun t ↦ (p t)⁻¹ • P t)
-      ((p s)⁻¹ • (∑ k : J, b k • fderiv 𝕜 (P_c k) s) +
-        ((toSpanSingleton 𝕜 (-(p s ^ 2)⁻¹)).comp
-          (∑ k : I, a k • fderiv 𝕜 (p_c k) s)).smulRight (P s)) s := by
-  intro p P
-  have hp_f : HasFDerivAt p (∑ k : I, a k • fderiv 𝕜 (p_c k) s) s :=
+    HasFDerivAt (fun t ↦ (∑ k : I, p_c k t * a k)⁻¹ • (∑ k : J, b k • P_c k t))
+      ((∑ k : I, p_c k s * a k)⁻¹ • (∑ k : J, b k • fderiv 𝕜 (P_c k) s) +
+        ((toSpanSingleton 𝕜 (-((∑ k : I, p_c k s * a k) ^ 2)⁻¹)).comp
+          (∑ k : I, a k • fderiv 𝕜 (p_c k) s)).smulRight (∑ k : J, b k • P_c k s)) s := by
+  have hp_f : HasFDerivAt (fun t ↦ ∑ k : I, p_c k t * a k)
+      (∑ k : I, a k • fderiv 𝕜 (p_c k) s) s :=
     HasFDerivAt.fun_sum fun k _ ↦ (hp_diff k).hasFDerivAt.mul_const (a k)
-  have hP_f : HasFDerivAt P (∑ k : J, b k • fderiv 𝕜 (P_c k) s) s :=
+  have hP_f : HasFDerivAt (fun t ↦ ∑ k : J, b k • P_c k t)
+      (∑ k : J, b k • fderiv 𝕜 (P_c k) s) s :=
     HasFDerivAt.fun_sum fun k _ ↦ (hP_diff k).hasFDerivAt.const_smul (b k)
   refine (hp_f.inv_smul hP_f hp_ne).congr_fderiv ?_
   ext v
