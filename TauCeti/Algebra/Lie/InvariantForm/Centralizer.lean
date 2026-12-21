@@ -21,11 +21,11 @@ ordered field `𝕜`, such as `ℝ`, given through its inverse `K : L* → L` (s
 `⁅p, L⁆` of `ad p`, so the covectors vanishing on `⁅p, L⁆` are those of the form `B X` with
 `X ∈ L_p`.
 
-This file shows that the restriction of `B` to `L_p` is the inner product matching this
-identification: for every linear injection `ι : L' → L` onto `L_p`, the inverse `K'` of the
-restricted form `B (ι ·) (ι ·)` satisfies `ι (K' (ν ∘ ι)) = K ν` for every covector `ν` vanishing on
-`⁅p, L⁆` (`TauCeti.exists_comp_eq_of_range_eq_lieAnnihilator`). Consequently the norm square of such
-a covector is the norm square of its restriction `ν ∘ ι` for `K'`.
+This file shows that this identification restricts to `L_p`: for every linear injection
+`ι : L' → L` onto `L_p`, there is a symmetric positive definite `K' : L'* → L'` with
+`ι (K' (ν ∘ ι)) = K ν` for every covector `ν` vanishing on `⁅p, L⁆`
+(`TauCeti.exists_comp_eq_of_range_eq_lieAnnihilator`). Consequently the norm square of such a
+covector is the norm square of its restriction `ν ∘ ι` for `K'`.
 
 This is the linear algebra behind the reduction of a Hamiltonian `G`-space to the symplectic
 cross-section at `p`, a Hamiltonian space of the centralizer `G_p` whose moment map is the
@@ -33,9 +33,9 @@ restriction of that of `G` to the Lie algebra of `G_p`.
 
 ## Main results
 
-* `TauCeti.exists_comp_eq_of_range_eq_lieAnnihilator`: the inverse of an invariant inner product
-  restricts to an inner product on the centralizer of `p`, compatible with restriction of the
-  covectors vanishing on `⁅p, L⁆`.
+* `TauCeti.exists_comp_eq_of_range_eq_lieAnnihilator`: the inverse `K` of an invariant inner
+  product induces a symmetric positive definite map `K'` from the dual of the centralizer of `p`
+  to it, compatible with restriction of the covectors vanishing on `⁅p, L⁆`.
 -/
 
 public section
@@ -55,8 +55,8 @@ variable {𝕜 L L' : Type*} [Field 𝕜] [PartialOrder 𝕜] [LieRing L] [LieAl
 finite-dimensional Lie algebra `L` over a partially ordered field `𝕜` with inverse `K : L* → L`,
 `B (K ν) = ν`, which is symmetric and positive definite. Let `ι : L' → L` be a linear injection
 onto the centralizer `L_p` of `p ∈ L`. Then there is a symmetric positive definite
-`K' : L'* → L'`, the inverse of the restriction of `B` to `L'`, such that `ι (K' (ν ∘ ι)) = K ν`
-for every covector `ν` vanishing on the image `⁅p, L⁆` of `ad p`. -/
+`K' : L'* → L'` such that `ι (K' (ν ∘ ι)) = K ν` for every covector `ν` vanishing on the image
+`⁅p, L⁆` of `ad p`. -/
 theorem exists_comp_eq_of_range_eq_lieAnnihilator (hB : B.lieInvariant L)
     (hKB : ∀ ν, B (K ν) = ν) (hK : ∀ ν ν' : Dual 𝕜 L, ν (K ν') = ν' (K ν))
     (hKpos : ∀ ν : Dual 𝕜 L, ν ≠ 0 → 0 < ν (K ν)) {p : L} {ι : L' →ₗ[𝕜] L} (hι : Injective ι)

@@ -51,9 +51,10 @@ cross-section, following Kirwan.
 * **The cross-section is a Hamiltonian `G_p`-space.** The stabilizer `G_p` of `B p`, with its
   closed-subgroup structure, acts on `Y_p` preserving the restricted symplectic form
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_smul_mpullback_coe_crossSection`), with
-  moment map `μ_Y = μ ∘ dι`. Its Lie algebra is the centralizer of `p`, on which `B` restricts to
-  an inner product with inverse `K'`, and the restriction of `f` to `Y_p` is the norm square
-  `⟨μ_Y, K' μ_Y⟩` (`TauCeti.exists_comp_eq_of_range_eq_lieAnnihilator`). At `z`, the value
+  moment map `μ_Y = μ ∘ dι`. Its Lie algebra is the centralizer of `p`, with a symmetric positive
+  definite map `K'` from its dual to it, compatible with `K` on the covectors vanishing on the image
+  of `ad p`, and the restriction of `f` to `Y_p` is the norm square `⟨μ_Y, K' μ_Y⟩`
+  (`TauCeti.exists_comp_eq_of_range_eq_lieAnnihilator`). At `z`, the value
   `K' (μ_Y z)` is the element `p` of the Lie algebra of `G_p`, which `G_p` fixes.
 * **Nearby critical points share the value `B p`.** A point of `Y_p` is critical for the
   restriction exactly when it is critical for `f`
