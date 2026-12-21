@@ -48,9 +48,6 @@ theorem isRegular_pointFan : pointFan.IsRegular :=
 theorem isComplete_pointFan : pointFan.IsComplete := (Fan.isComplete_iff _).2 fun x ↦
     ⟨⊥, (mem_pointFan_cones ⊥).2 rfl, Subsingleton.elim x 0 ▸ Submodule.zero_mem _⟩
 
-instance nonempty_cones_pointFan : Nonempty pointFan.cones :=
-  isComplete_pointFan.nonempty_cones
-
 /-- The canonical fan morphism from any fan to the fan of a point. -/
 noncomputable def Fan.toPoint (Φ : Fan i) : FanHom Φ pointFan :=
   FanHom.ofLatticeMap Φ pointFan 0 fun σ _ ↦ by
