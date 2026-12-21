@@ -264,7 +264,6 @@ variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
 
 /-- **Forms under `G(s) ≃ G(-s)`**: `F⁻` is a form of type `e⁻` on `W` exactly when `F` is a form
 of type `e` on `V`, where `e⁻(x⁻) = e(x)`. -/
-@[simp]
 theorem BoundedAutomorphicFunction.negEquiv_mem_formsOfType_iff
     (F : V.BoundedAutomorphicFunction) :
     BoundedAutomorphicFunction.negEquiv hW F ∈
@@ -289,7 +288,7 @@ def formsOfTypeNegEquiv :
   (BoundedAutomorphicFunction.negEquiv hW).toLinearEquiv.ofSubmodules _ _ <| by
     ext F
     obtain ⟨F, rfl⟩ := (BoundedAutomorphicFunction.negEquiv hW).surjective F
-    simp [-mem_formsOfType_iff]
+    simp [-mem_formsOfType_iff, BoundedAutomorphicFunction.negEquiv_mem_formsOfType_iff]
 
 /-- The bounded automorphic function underlying `formsOfTypeNegEquiv hW μ e F` is `F⁻`. -/
 @[simp]
