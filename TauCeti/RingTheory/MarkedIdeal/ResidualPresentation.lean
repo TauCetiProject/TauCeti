@@ -25,7 +25,7 @@ writing `h i = M * g i`, and replace the family by its *residual presentation*: 
 distinguished point `a`.
 
 When `ν` is finite, `n = d * ν` is a natural number, and the residual presentation is the
-weighted family on `Option ι` given by `TauCeti.residualFamily M g` with marks
+weighted family on `Option ι` given by `TauCeti.residualPresentation M g` with marks
 `TauCeti.residualMarks d n`: the pairs `(g i, n)` and `(M, d - n)`, with truncated subtraction.
 Pairs of mark zero impose no condition, so this one family covers the cases of the construction:
 for `ν ≥ 1` the guard is discarded, for `ν = 0` only the pair `(M, d)` remains, and for
@@ -39,15 +39,15 @@ prime has order one there, as the equation of a smooth hypersurface through the 
 
 * `TauCeti.exceptionalMonomial_dvd`: if the boundary equations are left-regular prime elements,
   none dividing another, the exceptional monomial divides every member of the family.
-* `TauCeti.orderAt_span_exceptionalMonomial`: the order of `M` at `p` is the sum of the
-  exceptional exponents `d * μ_H` along the boundary equations lying in `p`.
+* `TauCeti.orderAt_span_singleton_exceptionalMonomial`: the order of `M` at `p` is the sum of
+  the exceptional exponents `d * μ_H` along the boundary equations lying in `p`.
 * `TauCeti.residualOrder_eq_normalizedOrder`: if `h i = M * g i`, the residual order of `h` is the
   normalized order of `g`, at every such prime.
-* `TauCeti.one_le_normalizedOrder_residualFamily_iff`: a prime `p` lies in the cosupport of the
-  residual presentation exactly when `ν(a) ≤ ν(p)` and the boundary equations lying in `p`
+* `TauCeti.one_le_normalizedOrder_residualPresentation_iff`: a prime `p` lies in the cosupport
+  of the residual presentation exactly when `ν(a) ≤ ν(p)` and the boundary equations lying in `p`
   carry exceptional exponents summing to at least `d - n`.
-* `TauCeti.normalizedOrder_residualFamily_eq_one`: at a point `a` of the cosupport of `(h, d)`
-  with `0 < ν(a) < ∞`, the residual presentation has normalized order `1`.
+* `TauCeti.normalizedOrder_residualPresentation_eq_one`: at a point `a` of the cosupport of
+  `(h, d)` with `0 < ν(a) < ∞`, the residual presentation has normalized order `1`.
 
 ## References
 
@@ -73,7 +73,9 @@ section ExceptionalMonomial
 variable [CommRing R] [Fintype κ] {h : ι → R} {x : κ → R} {p : PrimeSpectrum R}
 
 /-- The exceptional monomial `∏_H x H ^ e_H` of the family `h` with boundary equations `x`, where
-`e_H` is the exceptional exponent of `h` along `x H`. For a common mark `d`, `e_H = d * μ_H`. -/
+`e_H` is the exceptional exponent of `h` along `x H`. For a common nonzero mark `d`,
+`e_H = d * μ_H` whenever `x H` has finite multiplicity in some member of the family
+(`TauCeti.natCast_exceptionalExponent_eq_mul_exceptionalOrder`). -/
 noncomputable def exceptionalMonomial (h : ι → R) (x : κ → R) : R :=
   ∏ H, x H ^ exceptionalExponent h (x H)
 
@@ -91,17 +93,13 @@ theorem exceptionalMonomial_dvd (hprime : ∀ H, Prime (x H)) (hreg : ∀ H, IsL
 /-- At a prime whose local ring has an associated graded ring without zero divisors, if each
 boundary equation lying in `p` has order one there, the order of the exceptional monomial at `p`
 is the sum of the exceptional exponents along the boundary equations lying in `p`. -/
-theorem orderAt_span_exceptionalMonomial [DecidablePred fun H ↦ x H ∈ p.asIdeal]
+theorem orderAt_span_singleton_exceptionalMonomial [DecidablePred fun H ↦ x H ∈ p.asIdeal]
     [NoZeroDivisors (IsLocalRing.maximalIdeal (Localization.AtPrime p.asIdeal)).AssociatedGraded]
     (hx : ∀ H, x H ∈ p.asIdeal → (span {x H}).orderAt p = 1) :
     (span {exceptionalMonomial h x}).orderAt p =
       ∑ H with x H ∈ p.asIdeal, (exceptionalExponent h (x H) : ℕ∞) := by
-  rw [exceptionalMonomial, ← prod_span_singleton, orderAt_prod, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun H _ ↦ ?_
-  rw [← span_singleton_pow, orderAt_pow]
-  split_ifs with hH
-  · rw [hx H hH, nsmul_one]
-  · rw [(orderAt_eq_zero_iff _ _).2 (by rwa [span_singleton_le_iff_mem]), smul_zero]
+  rw [exceptionalMonomial_def]
+  exact orderAt_span_singleton_prod_pow _ _ _ fun H _ ↦ hx H
 
 end ExceptionalMonomial
 
@@ -137,7 +135,7 @@ theorem residualOrder_eq_normalizedOrder
       normalizedOrder_eq_top_iff.2 fun _ hi ↦ (hi rfl).elim
     rw [residualOrder_of_eq_top (htop h), htop g]
   have hsplit := normalizedOrder_eq_orderAt_exceptionalMonomial_div_add (p := p) hg d
-  rw [orderAt_span_exceptionalMonomial hx] at hsplit
+  rw [orderAt_span_singleton_exceptionalMonomial hx] at hsplit
   have hMfin : ((∑ H with x H ∈ p.asIdeal, (exceptionalExponent h (x H) : ℕ∞) : ℕ∞) : ℝ≥0∞) /
       (d : ℝ≥0) ≠ ⊤ :=
     ENNReal.div_ne_top (by simp [← ENat.toENNRealRingHom_apply, map_sum]) (by simpa)
@@ -173,7 +171,7 @@ theorem normalizedOrder_eq_sum_exceptionalExponent_div_add_residualOrder
       (∑ H with x H ∈ p.asIdeal, exceptionalExponent h (x H) : ℝ≥0∞) / (d : ℝ≥0) +
         residualOrder h (fun _ ↦ d) x p := by
   rw [normalizedOrder_eq_orderAt_exceptionalMonomial_div_add hg d,
-    residualOrder_eq_normalizedOrder hx hg d, orderAt_span_exceptionalMonomial hx]
+    residualOrder_eq_normalizedOrder hx hg d, orderAt_span_singleton_exceptionalMonomial hx]
   simp [← ENat.toENNRealRingHom_apply, map_sum]
 
 end ResidualOrder
@@ -184,7 +182,7 @@ section ResidualPresentation
 
 /-- The members of the residual presentation: the guard `M` at `none` and the residual family
 `g` at `some i`. -/
-def residualFamily (M : R) (g : ι → R) : Option ι → R :=
+def residualPresentation (M : R) (g : ι → R) : Option ι → R :=
   fun o ↦ o.elim M g
 
 /-- The marks of the residual presentation with common mark `d` and `n = d * ν`: the guard
@@ -196,10 +194,10 @@ def residualMarks (d n : ℕ) : Option ι → ℚ≥0 :=
 variable {M : R} {g : ι → R} {d n : ℕ}
 
 @[simp]
-theorem residualFamily_none : residualFamily M g none = M := (rfl)
+theorem residualPresentation_none : residualPresentation M g none = M := (rfl)
 
 @[simp]
-theorem residualFamily_some (i : ι) : residualFamily M g (some i) = g i := (rfl)
+theorem residualPresentation_some (i : ι) : residualPresentation M g (some i) = g i := (rfl)
 
 @[simp]
 theorem residualMarks_none : residualMarks (ι := ι) d n none = ((d - n : ℕ) : ℚ≥0) := (rfl)
@@ -212,12 +210,12 @@ variable [CommRing R]
 /-- A prime lies in the cosupport of the residual presentation exactly when every member of the
 residual family has order at least `n` there, and the guard `M` has order at least `d - n`. Pairs
 of mark zero impose no condition. -/
-theorem one_le_normalizedOrder_residualFamily_iff_orderAt {p : PrimeSpectrum R} :
-    1 ≤ normalizedOrder (residualFamily M g) (residualMarks d n) p ↔
+theorem one_le_normalizedOrder_residualPresentation_iff_orderAt {p : PrimeSpectrum R} :
+    1 ≤ normalizedOrder (residualPresentation M g) (residualMarks d n) p ↔
       (n : ℕ∞) ≤ (span (Set.range g)).orderAt p ∧
         ((d - n : ℕ) : ℕ∞) ≤ (span {M}).orderAt p := by
   rw [one_le_normalizedOrder_iff, Option.forall, orderAt_span_range, le_iInf_iff, and_comm]
-  refine and_congr ?_ ?_ <;> simp only [residualFamily_none, residualFamily_some,
+  refine and_congr ?_ ?_ <;> simp only [residualPresentation_none, residualPresentation_some,
     residualMarks_none, residualMarks_some, NNRat.cast_natCast, ENNReal.coe_natCast,
     ENat.natCast_le_toENNReal]
   · exact forall_congr' fun i ↦ ⟨fun h ↦ (eq_or_ne n 0).elim (fun hn ↦ by simp [hn]) fun hn ↦
@@ -233,12 +231,12 @@ monomial `M` and let `n = d * ν(a)` for the residual order `ν(a)` of the famil
 mark `d` at a point `a`. Then `p` lies in the cosupport of the residual presentation exactly when
 `ν(a) ≤ ν(p)` and the exceptional exponents along the boundary equations lying in `p` sum to at
 least `d - n`. -/
-theorem one_le_normalizedOrder_residualFamily_iff [DecidablePred fun H ↦ x H ∈ p.asIdeal]
+theorem one_le_normalizedOrder_residualPresentation_iff [DecidablePred fun H ↦ x H ∈ p.asIdeal]
     [NoZeroDivisors (IsLocalRing.maximalIdeal (Localization.AtPrime p.asIdeal)).AssociatedGraded]
     (hx : ∀ H, x H ∈ p.asIdeal → (span {x H}).orderAt p = 1)
     (hg : ∀ i, h i = exceptionalMonomial h x * g i)
     (hn : (n : ℝ≥0∞) = d * residualOrder h (fun _ ↦ (d : ℚ≥0)) x a) :
-    1 ≤ normalizedOrder (residualFamily (exceptionalMonomial h x) g) (residualMarks d n) p ↔
+    1 ≤ normalizedOrder (residualPresentation (exceptionalMonomial h x) g) (residualMarks d n) p ↔
       residualOrder h (fun _ ↦ (d : ℚ≥0)) x a ≤ residualOrder h (fun _ ↦ (d : ℚ≥0)) x p ∧
         d - n ≤ ∑ H with x H ∈ p.asIdeal, exceptionalExponent h (x H) := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
@@ -248,7 +246,8 @@ theorem one_le_normalizedOrder_residualFamily_iff [DecidablePred fun H ↦ x H �
       residualOrder_of_eq_top <| normalizedOrder_eq_top_iff.2 fun _ hi ↦ (hi rfl).elim
     simp [one_le_normalizedOrder_iff, Option.forall, htop]
   have hd' : (d : ℚ≥0) ≠ 0 := by simpa using hd.ne'
-  rw [one_le_normalizedOrder_residualFamily_iff_orderAt, orderAt_span_exceptionalMonomial hx,
+  rw [one_le_normalizedOrder_residualPresentation_iff_orderAt,
+    orderAt_span_singleton_exceptionalMonomial hx,
     residualOrder_eq_normalizedOrder hx hg, normalizedOrder_const hd', ← Nat.cast_sum,
     Nat.cast_le, ← ENNReal.mul_le_mul_iff_right (a := (d : ℝ≥0∞)) (by simpa using hd.ne')
       (by simp), ← hn, NNRat.cast_natCast, ENNReal.coe_natCast,
@@ -256,16 +255,17 @@ theorem one_le_normalizedOrder_residualFamily_iff [DecidablePred fun H ↦ x H �
   simp
 
 /-- At a point `a` of the cosupport of the family `h` with common mark `d`, under the hypotheses
-of `TauCeti.one_le_normalizedOrder_residualFamily_iff` at `a`, if the residual order `ν(a)` is
-positive and finite, with `n = d * ν(a)`, the residual presentation has normalized order `1`
+of `TauCeti.one_le_normalizedOrder_residualPresentation_iff` at `a`, if the residual order `ν(a)`
+is positive and finite, with `n = d * ν(a)`, the residual presentation has normalized order `1`
 at `a`. -/
-theorem normalizedOrder_residualFamily_eq_one
+theorem normalizedOrder_residualPresentation_eq_one
     [NoZeroDivisors (IsLocalRing.maximalIdeal (Localization.AtPrime a.asIdeal)).AssociatedGraded]
     (hx : ∀ H, x H ∈ a.asIdeal → (span {x H}).orderAt a = 1)
     (hg : ∀ i, h i = exceptionalMonomial h x * g i)
     (hn : (n : ℝ≥0∞) = d * residualOrder h (fun _ ↦ (d : ℚ≥0)) x a) (hn0 : n ≠ 0)
     (ha : 1 ≤ normalizedOrder h (fun _ ↦ (d : ℚ≥0)) a) :
-    normalizedOrder (residualFamily (exceptionalMonomial h x) g) (residualMarks d n) a = 1 := by
+    normalizedOrder (residualPresentation (exceptionalMonomial h x) g) (residualMarks d n) a =
+      1 := by
   classical
   -- The mark `d` is positive, since `n = d * ν(a)` is.
   have hd0 : (d : ℝ≥0∞) ≠ 0 := fun hd ↦ hn0 (by simpa [hd] using hn)
@@ -275,14 +275,14 @@ theorem normalizedOrder_residualFamily_eq_one
     rw [← ENat.toENNReal_inj, ENat.toENNReal_coe, hn, residualOrder_eq_normalizedOrder hx hg,
       normalizedOrder_const hd', NNRat.cast_natCast, ENNReal.coe_natCast,
       ENNReal.mul_div_cancel hd0 (by simp)]
-  refine le_antisymm ?_ ((one_le_normalizedOrder_residualFamily_iff hx hg hn).2
+  refine le_antisymm ?_ ((one_le_normalizedOrder_residualPresentation_iff hx hg hn).2
     ⟨le_rfl, ?_⟩)
   · -- Every member `g i` of mark `n` bounds the normalized order `c` by `c * n ≤ ord_a (g i)`.
-    have hc : normalizedOrder (residualFamily (exceptionalMonomial h x) g) (residualMarks d n) a *
-        n ≤ ((span (Set.range g)).orderAt a : ℝ≥0∞) := by
+    have hc : normalizedOrder (residualPresentation (exceptionalMonomial h x) g)
+        (residualMarks d n) a * n ≤ ((span (Set.range g)).orderAt a : ℝ≥0∞) := by
       rw [orderAt_span_range, ENat.toENNReal_iInf]
       exact le_iInf fun i ↦ by
-        simpa using (le_normalizedOrder_iff (h := residualFamily (exceptionalMonomial h x) g)
+        simpa using (le_normalizedOrder_iff (h := residualPresentation (exceptionalMonomial h x) g)
           (μ := residualMarks d n) (p := a)).1 le_rfl (some i) (by simpa using hn0)
     rwa [hgn, ENat.toENNReal_coe, ← ENNReal.le_div_iff_mul_le (by simpa using hn0) (by simp),
       ENNReal.div_self (by simpa using hn0) (by simp)] at hc

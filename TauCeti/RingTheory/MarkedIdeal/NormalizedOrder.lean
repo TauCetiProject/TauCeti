@@ -247,8 +247,8 @@ theorem natCast_le_mul_exceptionalOrder_const_iff {d : ℚ≥0} (hd : d ≠ 0) (
   exact forall_congr' fun i ↦ pow_dvd_iff_le_emultiplicity.symm
 
 /-- The exceptional exponent of the family `h` along `x`: the least multiplicity of `x` in the
-members of `h`, or `0` if every power of `x` divides every member. For a common mark `d` it is
-`d * μ_H` whenever some member has finite multiplicity
+members of `h`, or `0` if every power of `x` divides every member. For a common nonzero mark `d`
+it is `d * μ_H` whenever some member has finite multiplicity
 (`TauCeti.natCast_exceptionalExponent_eq_mul_exceptionalOrder`). -/
 noncomputable def exceptionalExponent (h : ι → R) (x : R) : ℕ :=
   (⨅ i, emultiplicity x (h i)).toNat
@@ -271,6 +271,28 @@ least multiplicity of `x` in the members of the family. -/
 theorem natCast_exceptionalExponent {i : ι} (hi : emultiplicity x (h i) ≠ ⊤) :
     (exceptionalExponent h x : ℕ∞) = ⨅ i, emultiplicity x (h i) :=
   ENat.natCast_toNat_eq_self.2 fun htop ↦ hi (top_le_iff.1 (htop ▸ iInf_le _ i))
+
+/-- If `x` has finite multiplicity in some member of the family, the exceptional exponent is the
+largest exponent `e` such that `x ^ e` divides every member of the family. -/
+theorem le_exceptionalExponent_iff {i : ι} (hi : emultiplicity x (h i) ≠ ⊤) (e : ℕ) :
+    e ≤ exceptionalExponent h x ↔ ∀ j, x ^ e ∣ h j := by
+  rw [← Nat.cast_le (α := ℕ∞), natCast_exceptionalExponent hi, le_iInf_iff]
+  exact forall_congr' fun j ↦ pow_dvd_iff_le_emultiplicity.symm
+
+/-- If every power of `x` divides every member of the family, the exceptional exponent is `0`. -/
+theorem exceptionalExponent_eq_zero_of_forall_eq_top (hx : ∀ i, emultiplicity x (h i) = ⊤) :
+    exceptionalExponent h x = 0 := by
+  simp [exceptionalExponent_def, hx]
+
+/-- The empty family has exceptional exponent `0`. -/
+@[simp]
+theorem exceptionalExponent_of_isEmpty [IsEmpty ι] : exceptionalExponent h x = 0 :=
+  exceptionalExponent_eq_zero_of_forall_eq_top isEmptyElim
+
+/-- A family of zeros has exceptional exponent `0`. -/
+@[simp]
+theorem exceptionalExponent_zero : exceptionalExponent (0 : ι → R) x = 0 :=
+  exceptionalExponent_eq_zero_of_forall_eq_top fun _ ↦ by simp
 
 /-- For a common nonzero mark `d`, if `x` has finite multiplicity in some member of the family,
 the exceptional exponent along `x` is `d * μ_H`. -/

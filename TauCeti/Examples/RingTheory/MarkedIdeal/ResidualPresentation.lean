@@ -13,7 +13,7 @@ import TauCeti.RingTheory.MvPolynomial.Ideal.Point
 /-!
 # Examples of residual presentations
 
-These examples exercise `TauCeti.exceptionalMonomial`, `TauCeti.residualFamily` and
+These examples exercise `TauCeti.exceptionalMonomial`, `TauCeti.residualPresentation` and
 `TauCeti.residualMarks` on the pair `(x²(x + y), 3)` in the affine plane over a field, with
 boundary `x = 0`:
 
@@ -71,7 +71,7 @@ theorem orderAt_f : (Ideal.span {f (k := k)}).orderAt (pointToPoint (0 : Fin 2 �
     orderAt_eq_one_of_eval_pderiv_ne_zero (i := 0) (by simp) (by simp)
   rw [orderAt_span_singleton_pointToPoint, f, MvPolynomial.orderAt_mul,
     MvPolynomial.orderAt_pow, hX, hXY]
-  rfl
+  norm_num
 
 /-- At the origin, `(x²(x + y), 3)` with boundary `x = 0` has residual order `1 / 3`. -/
 theorem residualOrder_f :
@@ -83,7 +83,7 @@ theorem residualOrder_f :
     exact ENNReal.div_self (by simp) (by simp)
   have hH : exceptionalOrder (fun _ : Unit ↦ f (k := k)) (fun _ ↦ 3) (X 0) = 2 / 3 := by
     rw [exceptionalOrder_const (by norm_num), ciInf_const, emultiplicity_X_zero_f]
-    rfl
+    norm_num
   classical
   rw [residualOrder_of_ne_top (by simp [hμ]), hμ,
     Finset.filter_true_of_mem fun _ _ ↦ by simp]
@@ -119,9 +119,9 @@ example : 1 ≤ normalizedOrder (fun _ : Unit ↦ (X 0 + X 1 : MvPolynomial (Fin
 -- The point `(1, -1)` does not lie in the cosupport of the residual presentation
 -- `(x + y, 1)`, `(x², 2)`: the guard `x²` does not vanish there.
 example : ¬ 1 ≤ normalizedOrder
-    (residualFamily (X 0 ^ 2 : MvPolynomial (Fin 2) k) fun _ : Unit ↦ X 0 + X 1)
+    (residualPresentation (X 0 ^ 2 : MvPolynomial (Fin 2) k) fun _ : Unit ↦ X 0 + X 1)
     (residualMarks 3 1) (pointToPoint (![1, -1] : Fin 2 → k)) := by
-  rw [one_le_normalizedOrder_residualFamily_iff_orderAt, not_and_or]
+  rw [one_le_normalizedOrder_residualPresentation_iff_orderAt, not_and_or]
   right
   rw [orderAt_span_singleton_pointToPoint,
     (MvPolynomial.orderAt_eq_zero_iff (p := X 0 ^ 2)).2 (by simp)]
