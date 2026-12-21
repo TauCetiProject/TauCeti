@@ -7,17 +7,16 @@ module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandPair
 public import TauCeti.RepresentationTheory.CharacterTable.Values
-import TauCeti.RepresentationTheory.Character.Basic
-import TauCeti.RepresentationTheory.Invariants
+import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Spherical functions from finite subgroup averages
 
 Averaging a character on left cosets of a finite subgroup gives a bi-invariant
 function. When the subgroup order is invertible, this is the trace of translation
-composed with projection to the fixed space. On a fixed line the compressed translation
-is scalar, with that trace as eigenvalue. This gives the spherical product formula
-without requiring irreducibility or finiteness of the ambient group.
+composed with projection to the fixed space. When `V` is finite-dimensional and the
+fixed space is a line, the compressed translation acts on that line by this trace.
+The spherical product formula requires neither irreducibility nor a finite ambient group.
 
 We use the character itself in the average. Over the complex numbers for a finite
 group this gives Macdonald's function for the dual representation.
@@ -76,12 +75,16 @@ theorem sphericalFunction_inv (x : G) :
   rw [mul_inv_rev, char_mul_comm]
   simp
 
+open TauCeti.ClassFunction in
 /-- Averaging the dual character amounts to inverting the argument. -/
 @[simp]
-theorem sphericalFunction_dual [FiniteDimensional k V] (x : G) :
+theorem sphericalFunction_dual (x : G) :
     ρ.dual.sphericalFunction K x = ρ.sphericalFunction K x⁻¹ := by
   rw [sphericalFunction_inv, sphericalFunction_apply]
-  simp only [char_dual]
+  congr 1
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  simpa only [invMap_apply, ofCharacter_apply] using
+    congrArg (fun f : TauCeti.ClassFunction k G ↦ f.val (x * a)) (invMap_ofCharacter ρ).symm
 
 /-- Complex conjugation inverts the argument of a finite group's spherical function. -/
 @[simp]
@@ -126,12 +129,15 @@ theorem averageMap_mul_apply_mul_averageMap [FiniteDimensional k V]
     · have := finrank_zero_iff.mp hz
       exact Subsingleton.elim _ _
     have hI : finrank k I = 1 := le_antisymm h hp
-    obtain ⟨c, hc, -⟩ := T.existsUnique_eq_smul_id_of_finrank_eq_one hI
+    -- Adapt the cyclic trace argument of Representation.character_quotientToInvariants_mk
+    -- (Character/QuotientInvariants.lean at c3f54c2e8b4c61f172fb7429e824067a355e3128).
+    -- For a possibly non-normal subgroup we compress instead of taking a quotient action.
     have ht : ρ.sphericalFunction K x = LinearMap.trace k I T := by
       rw [sphericalFunction_eq_trace, Module.End.mul_eq_comp,
         ← σ.isProj_averageMap.subtype_comp_codRestrict, ← LinearMap.comp_assoc,
         LinearMap.trace_comp_comm' π]
-    rw [ht, hc, map_smul, LinearMap.trace_id, hI, Nat.cast_one, smul_eq_mul, mul_one]
+    rw [ht]
+    exact LinearMap.eq_trace_smul_one_of_finrank_eq_one hI T
   rw [Module.End.mul_eq_comp, Module.End.mul_eq_comp,
     ← σ.isProj_averageMap.subtype_comp_codRestrict]
   calc
