@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
 /-!
 # Comparison of unit cocycles under pullback
 
-An isomorphism between the pullbacks of two invertible sheaves compares their pulled-back descent
+An isomorphism between pullbacks of quasicoherent sheaves compares their pulled-back descent
 data with the twist by the cocycle of chart isomorphisms. The comparison gives transition
 equations for chart units on the pulled-back intersections.
 -/
@@ -35,83 +35,65 @@ lemma isInvertible_descentData_chart {κ : Type*} {U : κ → Z.Opens}
         ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L, inferInstance⟩)).obj a).obj :=
   SheafOfModules.isInvertible_pullback (U a).ι L
 
-/-- An isomorphism between the pullbacks of two invertible sheaves induces a comparison
+variable {κ : Type*} {S : Scheme.{u}} {Y Y' : κ → Scheme.{u}}
+  (d : ∀ a, Y a ⟶ Z) (d' : ∀ a, Y' a ⟶ S) (q : S ⟶ Z) (p' : ∀ a, Y' a ⟶ Y a)
+  (w : ∀ a, p' a ≫ d a = d' a ≫ q) (Q₁ Q₂ : QuasicoherentSheaf Z)
+  (hinv : ∀ a, SheafOfModules.isInvertible (Y a)
+    (((qcohPseudofunctor.toDescentData d).obj Q₂).obj a).obj)
+  (α : (pullback q).obj Q₁.obj ≅ (pullback q).obj Q₂.obj)
+  (σQ : ∀ a, ((qcohPseudofunctor.toDescentData d).obj Q₁).obj a ≅
+    ((qcohPseudofunctor.toDescentData d).obj Q₂).obj a)
+
+/-- An isomorphism between pullbacks of quasicoherent sheaves induces a comparison
 isomorphism from the pulled-back descent data to its cocycle twist. -/
-def descentDataComparisonIso {κ : Type*} {U : κ → Z.Opens}
-    {S : Scheme.{u}} (q : S ⟶ Z) {L₁ L₂ : Z.Modules}
-    [SheafOfModules.isInvertible Z L₁] [SheafOfModules.isInvertible Z L₂]
-    (α : (pullback q).obj L₁ ≅ (pullback q).obj L₂)
-    (σQ : ∀ a, ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
-        ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₁, inferInstance⟩)).obj a ≅
-      ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
-        ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩)).obj a)
-    :
+def descentDataComparisonIso :
     (Pseudofunctor.DescentData.pullFunctor qcohPseudofunctor
-        (f := fun a ↦ (U a).ι) (f' := fun a ↦ (q ⁻¹ᵁ U a).ι) (α := id)
-        (p' := fun a ↦ q ∣_ U a) (fun a ↦ morphismRestrict_ι q (U a))).obj
-      ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
-        ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩)) ≅
+        (f := d) (f' := d') (α := id)
+        (p' := p') w).obj
+      ((qcohPseudofunctor.toDescentData d).obj Q₂) ≅
       ((UnitCocycle.ofIso
-          ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
-            ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₁, inferInstance⟩))
-          ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
-            ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩))
-          σQ (isInvertible_descentData_chart L₂)).pull
-            (f := fun a ↦ (U a).ι) (f' := fun a ↦ (q ⁻¹ᵁ U a).ι) (α := id)
-            (p' := fun a ↦ q ∣_ U a) (fun a ↦ morphismRestrict_ι q (U a))).twist
+          ((qcohPseudofunctor.toDescentData d).obj Q₁)
+          ((qcohPseudofunctor.toDescentData d).obj Q₂)
+          σQ hinv).pull
+            (f := d) (f' := d') (α := id)
+            (p' := p') w).twist
         ((Pseudofunctor.DescentData.pullFunctor qcohPseudofunctor
-          (f := fun a ↦ (U a).ι) (f' := fun a ↦ (q ⁻¹ᵁ U a).ι) (α := id)
-          (p' := fun a ↦ q ∣_ U a) (fun a ↦ morphismRestrict_ι q (U a))).obj
-          ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
-            ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩))) :=
-  let fZ a := (U a).ι; let fS a := (q ⁻¹ᵁ U a).ι; let w a := morphismRestrict_ι q (U a)
-  let Q₁ := (InvertibleSheaf.toQuasicoherent Z).obj ⟨L₁, inferInstance⟩
-  let Q₂ := (InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩
-  let D₁ := (qcohPseudofunctor.toDescentData fZ).obj Q₁
-  let D₂ := (qcohPseudofunctor.toDescentData fZ).obj Q₂
+          (f := d) (f' := d') (α := id)
+          (p' := p') w).obj
+          ((qcohPseudofunctor.toDescentData d).obj Q₂)) :=
+  let D₁ := (qcohPseudofunctor.toDescentData d).obj Q₁
+  let D₂ := (qcohPseudofunctor.toDescentData d).obj Q₂
   let αQ : (qcohPseudofunctor.map q.op.toLoc).toFunctor.obj Q₁ ≅
       (qcohPseudofunctor.map q.op.toLoc).toFunctor.obj Q₂ := ObjectProperty.isoMk _ α
   ((Pseudofunctor.DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor
-      (f := fZ) (f' := fS) (α := id) (p' := fun a ↦ q ∣_ U a) w).app Q₂) ≪≫
-    ((qcohPseudofunctor.toDescentData fS).mapIso αQ).symm ≪≫
+      (f := d) (f' := d') (α := id) (p' := p') w).app Q₂) ≪≫
+    ((qcohPseudofunctor.toDescentData d').mapIso αQ).symm ≪≫
     ((Pseudofunctor.DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor
-      (f := fZ) (f' := fS) (α := id) (p' := fun a ↦ q ∣_ U a) w).app Q₁).symm ≪≫
+      (f := d) (f' := d') (α := id) (p' := p') w).app Q₁).symm ≪≫
     (Pseudofunctor.DescentData.pullFunctor qcohPseudofunctor
-      (f := fZ) (f' := fS) (α := id) (p' := fun a ↦ q ∣_ U a) w).mapIso
-      (UnitCocycle.isoTwistOfIso D₁ D₂ σQ (isInvertible_descentData_chart L₂)) ≪≫
-    (UnitCocycle.ofIso D₁ D₂ σQ (isInvertible_descentData_chart L₂)).pullFunctorObjTwistIso
-      (f := fZ) (f' := fS) (α := id) (p' := fun a ↦ q ∣_ U a) w D₂
+      (f := d) (f' := d') (α := id) (p' := p') w).mapIso
+      (UnitCocycle.isoTwistOfIso D₁ D₂ σQ hinv) ≪≫
+    (UnitCocycle.ofIso D₁ D₂ σQ hinv).pullFunctorObjTwistIso
+      (f := d) (f' := d') (α := id) (p' := p') w D₂
 
 /-- Component formula for `descentDataComparisonIso`. -/
-lemma descentDataComparisonIso_hom_app {κ : Type*} {U : κ → Z.Opens}
-    {S : Scheme.{u}} (q : S ⟶ Z) {L₁ L₂ : Z.Modules}
-    [SheafOfModules.isInvertible Z L₁] [SheafOfModules.isInvertible Z L₂]
-    (α : (pullback q).obj L₁ ≅ (pullback q).obj L₂)
-    (σQ : ∀ a, ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
-        ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₁, inferInstance⟩)).obj a ≅
-      ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
-        ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩)).obj a)
+@[simp] lemma descentDataComparisonIso_hom_app
     (a : κ) :
-    ((descentDataComparisonIso q α σQ).hom.hom a).hom =
-      (pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι q (U a)))).hom.app L₂ ≫
-        (pullback (q ⁻¹ᵁ U a).ι).map α.inv ≫
-        (pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι q (U a)))).inv.app L₁ ≫
-        (pullback (q ∣_ U a)).map (σQ a).hom.hom := by
-  let Q₁ := (InvertibleSheaf.toQuasicoherent Z).obj ⟨L₁, inferInstance⟩
-  let Q₂ := (InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩
+    ((descentDataComparisonIso d d' q p' w Q₁ Q₂ hinv α σQ).hom.hom a).hom =
+      (pullbackCompIsoOfCommSq (CommSq.mk (w a))).hom.app Q₂.obj ≫
+        (pullback (d' a)).map α.inv ≫
+        (pullbackCompIsoOfCommSq (CommSq.mk (w a))).inv.app Q₁.obj ≫
+        (pullback (p' a)).map (σQ a).hom.hom := by
   have h1 := qcohPseudofunctor_toDescentDataCompPullFunctorIso_app_hom_hom_hom
-    (fun a ↦ (U a).ι) (fun a ↦ (q ⁻¹ᵁ U a).ι) q (fun a ↦ q ∣_ U a)
-    (fun a ↦ morphismRestrict_ι q (U a)) Q₂ a
+    d d' q p' w Q₂ a
   have h2 := qcohPseudofunctor_toDescentDataCompPullFunctorIso_app_inv_hom_hom
-    (fun a ↦ (U a).ι) (fun a ↦ (q ⁻¹ᵁ U a).ι) q (fun a ↦ q ∣_ U a)
-    (fun a ↦ morphismRestrict_ι q (U a)) Q₁ a
+    d d' q p' w Q₁ a
   have h3 := UnitCocycle.isoTwistOfIso_hom_hom
-    ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj Q₁)
-    ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj Q₂) σQ
-    (isInvertible_descentData_chart L₂) a
+    ((qcohPseudofunctor.toDescentData d).obj Q₁)
+    ((qcohPseudofunctor.toDescentData d).obj Q₂) σQ
+    hinv a
   simp only [descentDataComparisonIso, Iso.trans_hom, Iso.symm_hom,
     Pseudofunctor.DescentData.comp_hom, UnitCocycle.pullFunctorObjTwistIso_hom_hom]
-  -- The underlying modules of Q₁ and Q₂ reduce to L₁ and L₂ through the inclusion functor.
   erw [← h1, ← h2, Category.comp_id]
   -- Project the composite in the induced category before comparing its final factor.
   erw [InducedCategory.comp_hom]
@@ -120,6 +102,6 @@ lemma descentDataComparisonIso_hom_app {κ : Type*} {U : κ → Z.Opens}
   refine congrArg (_ ≫ ·) ?_
   erw [InducedCategory.comp_hom]
   refine congrArg (_ ≫ ·) ?_
-  exact congrArg (fun k ↦ (pullback (q ∣_ U a)).map k.hom) h3
+  exact congrArg (fun k ↦ (pullback (p' a)).map k.hom) h3
 
 end TauCeti.AlgebraicGeometry

@@ -41,7 +41,7 @@ theorem _root_.CategoryTheory.CommSq.isCompatibleGluing_iff (sq : CommSq i j f g
         φ.hom ≫ (pullback j).map eY.hom := Iff.rfl
 
 /-- The two pullbacks of a module are compatible with the canonical comparison on a square. -/
-theorem _root_.CategoryTheory.CommSq.isCompatibleGluing_refl (h : CommSq i j f g)
+@[simp] theorem _root_.CategoryTheory.CommSq.isCompatibleGluing_refl (h : CommSq i j f g)
     (L : Z.Modules) :
     h.IsCompatibleGluing ((pullbackCompIsoOfCommSq h).app L) L (Iso.refl _) (Iso.refl _) := by
   rw [CommSq.isCompatibleGluing_iff]

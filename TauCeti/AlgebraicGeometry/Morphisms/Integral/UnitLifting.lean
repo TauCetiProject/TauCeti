@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Integral
-public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.QuasiFinite.UnitLifting
 
 /-!
 # Local lifting of units along closed immersions
 
-After shrinking around a point of the base of an integral locally quasi-finite morphism, every unit
+After shrinking around a point of the base of an integral morphism, every unit
 on a closed subscheme lifts to a unit on the whole preimage.
 -/
 
@@ -27,18 +26,10 @@ namespace AlgebraicGeometry.Scheme.Opens
 
 variable {W X Z : Scheme.{u}} {i : W ⟶ X} {f : X ⟶ Z}
 
-private theorem app_naturality_on_sections {U V : X.Opens} (h : V ≤ U) (x : Γ(X, U)) :
-    W.presheaf.map (homOfLE (i.preimage_mono h)).op (i.app U x) =
-      i.app V (X.presheaf.map (homOfLE h).op x) := by
-  rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply]
-  exact congrArg (fun k : Γ(X, U) ⟶ Γ(W, i ⁻¹ᵁ V) ↦ k x) <| by
-    simpa only [Quiver.Hom.unop_op, Opens.map_homOfLE] using
-      (i.naturality (homOfLE h).op).symm
-
-/-- Given an integral locally quasi-finite morphism `f : X ⟶ Z`, a closed immersion `i : W ⟶ X`,
+/-- Given an integral morphism `f : X ⟶ Z`, a closed immersion `i : W ⟶ X`,
 an open `U ⊆ Z`, a point `z ∈ U`, and a unit `u` on `i ⁻¹ᵁ f ⁻¹ᵁ U`, there is a smaller open
 neighbourhood `V ⊆ U` of `z` on which `u` lifts to a unit on `f ⁻¹ᵁ V`. -/
-theorem exists_open_mem_unit_lift [IsIntegralHom f] [LocallyQuasiFinite f] [IsClosedImmersion i]
+theorem exists_open_mem_unit_lift [IsIntegralHom f] [IsClosedImmersion i]
     (U : Z.Opens) {z : Z} (hz : z ∈ U) (u : Γ(W, i ⁻¹ᵁ f ⁻¹ᵁ U)ˣ) :
     ∃ (V : Z.Opens) (hVU : V ≤ U), z ∈ V ∧
       ∃ v : Γ(X, f ⁻¹ᵁ V)ˣ,
@@ -48,9 +39,6 @@ theorem exists_open_mem_unit_lift [IsIntegralHom f] [LocallyQuasiFinite f] [IsCl
   let _ : Algebra Γ(Z, U₀) Γ(X, f ⁻¹ᵁ U₀) := (f.app U₀).hom.toAlgebra
   let _ : Algebra Γ(Z, U₀) Γ(W, i ⁻¹ᵁ f ⁻¹ᵁ U₀) := (f.app U₀ ≫ i.app (f ⁻¹ᵁ U₀)).hom.toAlgebra
   have _ : Algebra.IsIntegral Γ(Z, U₀) Γ(X, f ⁻¹ᵁ U₀) := ⟨f.isIntegral_app U₀ hU₀⟩
-  have hqf := LocallyQuasiFinite.quasiFinite_appLE hU₀ (hU₀.preimage f) le_rfl
-  rw [Scheme.Hom.appLE_eq_app] at hqf
-  have _ : Algebra.QuasiFinite Γ(Z, U₀) Γ(X, f ⁻¹ᵁ U₀) := hqf.toAlgebra
   let φ : Γ(X, f ⁻¹ᵁ U₀) →ₐ[Γ(Z, U₀)] Γ(W, i ⁻¹ᵁ f ⁻¹ᵁ U₀) :=
     { (i.app (f ⁻¹ᵁ U₀)).hom with commutes' := fun _ ↦ rfl }
   have hφ (x) : φ x = i.app (f ⁻¹ᵁ U₀) x := rfl
@@ -73,7 +61,7 @@ theorem exists_open_mem_unit_lift [IsIntegralHom f] [LocallyQuasiFinite f] [IsCl
   have ha_unit : IsUnit (ρX a) := isUnit_of_dvd_unit (map_dvd ρX.hom hdvd) hu₂
   have hnatW (x : Γ(X, f ⁻¹ᵁ U₀)) :
       ρW (i.app (f ⁻¹ᵁ U₀) x) = i.app (f ⁻¹ᵁ V) (ρX x) :=
-    app_naturality_on_sections (f.preimage_mono (Z.basicOpen_le s.val)) x
+    (i.app_presheaf_map_apply (f.preimage_mono (Z.basicOpen_le s.val)) x).symm
   have hlift₀ : i.app (f ⁻¹ᵁ U₀) (f.app U₀ s₃.val) * i.app (f ⁻¹ᵁ U₀) a =
       i.app (f ⁻¹ᵁ U₀) (f.app U₀ s₃.val) * (u₀.val * i.app (f ⁻¹ᵁ U₀) (f.app U₀ s₁.val)) := by
     simpa only [RingHom.algebraMap_toAlgebra, CommRingCat.hom_comp, RingHom.comp_apply, hφ]

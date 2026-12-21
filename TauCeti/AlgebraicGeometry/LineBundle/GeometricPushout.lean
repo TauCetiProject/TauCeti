@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.CompatibleGluing
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
-import TauCeti.Algebra.Category.Ring.Pullback
+import TauCeti.Algebra.Category.CommMonCat.Pullback
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
@@ -26,7 +26,7 @@ compatibly with the gluing on `W` are isomorphic
 
 Global units exactness for scheme pushouts is proved in
 `TauCeti.AlgebraicGeometry.Limits.Pushout`. Local unit lifting along a closed immersion over an
-integral locally quasi-finite morphism is proved in
+integral morphism is proved in
 `TauCeti.AlgebraicGeometry.Morphisms.Integral.UnitLifting`.
 
 ## References
@@ -174,11 +174,11 @@ private lemma cocycle_overlap_of_pullback {κ : Type*} {U : κ → Z.Opens}
       (Z.homOfLE (inf_le_right : U a ⊓ U b ≤ U b)).appTop (uZ b).val := by
   apply Limits.Types.ext_of_isPullback
     ((forget CommRingCat.{u}).map_isPullback (h.isPullback_appTop_restrict _ (hp (U a ⊓ U b))))
-  · change (f ∣_ (U a ⊓ U b)).appTop (_ * c.valInf a b) = (f ∣_ (U a ⊓ U b)).appTop _
+  · simp only [TypeCat.ofHom_apply]
     rw [map_mul, appTop_morphismRestrict_homOfLE_apply, appTop_morphismRestrict_homOfLE_apply,
       (hspec a).1, (hspec b).1, ← c.pull_valInf_eq_appTop f a b]
     exact hovX a b
-  · change (g ∣_ (U a ⊓ U b)).appTop (_ * c.valInf a b) = (g ∣_ (U a ⊓ U b)).appTop _
+  · simp only [TypeCat.ofHom_apply]
     rw [map_mul, appTop_morphismRestrict_homOfLE_apply, appTop_morphismRestrict_homOfLE_apply,
       (hspec a).2, (hspec b).2, ← c.pull_valInf_eq_appTop g a b]
     exact hovY a b
@@ -198,10 +198,10 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
   choose U _ hzU hU₁ hU₂ using exists_isAffineOpen_mem_trivializations L₁ L₂
   have hcov : ⨆ z, U z = ⊤ := eq_top_iff.mpr fun z _ ↦ Opens.mem_iSup.mpr ⟨z, hzU z⟩
   let fZ z := (U z).ι
-  let D₁ := (qcohPseudofunctor.toDescentData fZ).obj
-    ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₁, inferInstance⟩)
-  let D₂ := (qcohPseudofunctor.toDescentData fZ).obj
-    ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩)
+  let Q₁ := (InvertibleSheaf.toQuasicoherent Z).obj ⟨L₁, inferInstance⟩
+  let Q₂ := (InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩
+  let D₁ := (qcohPseudofunctor.toDescentData fZ).obj Q₁
+  let D₂ := (qcohPseudofunctor.toDescentData fZ).obj Q₂
   have hinv (z : Z) : SheafOfModules.isInvertible (U z).toScheme (D₂.obj z).obj :=
     isInvertible_descentData_chart (U := U) L₂ z
   let σQ (z : Z) : D₁.obj z ≅ D₂.obj z := ObjectProperty.isoMk _
@@ -211,19 +211,26 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
   obtain ⟨uX, huX, hovX⟩ := UnitCocycle.exists_units_of_iso_twist
     (U := fun z ↦ f ⁻¹ᵁ U z)
     (fun z ↦ @SheafOfModules.isInvertible_pullback _ _ (f ∣_ U z) (D₂.obj z).obj (hinv z))
-    (descentDataComparisonIso f αX σQ)
+    (descentDataComparisonIso fZ (fun a ↦ (f ⁻¹ᵁ U a).ι) f (fun a ↦ f ∣_ U a)
+        (fun a ↦ morphismRestrict_ι f (U a)) Q₁ Q₂ hinv αX σQ)
   obtain ⟨uY, huY, hovY⟩ := UnitCocycle.exists_units_of_iso_twist
     (U := fun z ↦ g ⁻¹ᵁ U z)
     (fun z ↦ @SheafOfModules.isInvertible_pullback _ _ (g ∣_ U z) (D₂.obj z).obj (hinv z))
-    (descentDataComparisonIso g αY σQ)
+    (descentDataComparisonIso fZ (fun a ↦ (g ⁻¹ᵁ U a).ι) g (fun a ↦ g ∣_ U a)
+        (fun a ↦ morphismRestrict_ι g (U a)) Q₁ Q₂ hinv αY σQ)
   have hagree (z : Z) : (i ∣_ f ⁻¹ᵁ U z).appTop (uX z).val =
       (j.resLE (g ⁻¹ᵁ U z) (i ⁻¹ᵁ f ⁻¹ᵁ U z) (h.preimage_preimage_eq (U z)).le).appTop
         (uY z).val :=
     units_agree_of_isCompatibleGluing h αX αY hα z ((ObjectProperty.ι _).mapIso (σQ z))
-      ((huX z).trans (descentDataComparisonIso_hom_app f αX σQ z))
-      ((huY z).trans (descentDataComparisonIso_hom_app g αY σQ z))
+      ((huX z).trans (descentDataComparisonIso_hom_app
+        fZ (fun a ↦ (f ⁻¹ᵁ U a).ι) f (fun a ↦ f ∣_ U a)
+        (fun a ↦ morphismRestrict_ι f (U a)) Q₁ Q₂ hinv αX σQ z))
+      ((huY z).trans (descentDataComparisonIso_hom_app
+        fZ (fun a ↦ (g ⁻¹ᵁ U a).ι) g (fun a ↦ g ∣_ U a)
+        (fun a ↦ morphismRestrict_ι g (U a)) Q₁ Q₂ hinv αY σQ z))
   choose uZ huZ_spec _ using fun z ↦
-    (h.isPullback_appTop_restrict _ (hp (U z))).existsUnique_unit (uX z) (uY z) (hagree z)
+    ((forget₂ CommRingCat CommMonCat).map_isPullback
+      (h.isPullback_appTop_restrict _ (hp (U z)))).existsUnique_unit (uX z) (uY z) (hagree z)
   let ψZ : D₂ ⟶ c.twist D₂ := c.smulToTwistHom D₂ (fun z ↦ (uZ z).val)
       (cocycle_overlap_of_pullback h hp c huZ_spec hovX hovY)
   have _ (z : Z) : IsIso (ψZ.hom z) := by

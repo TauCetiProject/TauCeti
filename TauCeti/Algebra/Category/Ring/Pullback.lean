@@ -5,17 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Exact.Basic
-
-import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.Category.Ring.Constructions
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackCone
 public import TauCeti.RingTheory.Pullback
 
 import TauCeti.RingTheory.FiberProduct.Basic
-import Mathlib.Algebra.Category.Grp.Adjunctions
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # Pullbacks in the category of rings
@@ -136,87 +131,3 @@ theorem isPushout_of_isPullback_of_surjective {A B A' C : CommRingCat.{u}} {f : 
     (by simp only [Iso.refl_hom, Category.comp_id, h'.isoIsPullback_hom_snd]) (by simp) (by simp)
 
 end CommRingCat
-
-namespace CategoryTheory.IsPullback
-
-/-- Extracting the unique unit of a pullback square of commutative rings. -/
-theorem existsUnique_unit {A B C D : CommRingCat.{u}}
-    {f : A ⟶ B} {g : A ⟶ C} {p : B ⟶ D} {q : C ⟶ D} (hp : IsPullback f g p q)
-    (x : Bˣ) (y : Cˣ) (hxy : p x.val = q y.val) :
-    ∃! r : Aˣ, f r.val = x.val ∧ g r.val = y.val := by
-  let F := forget₂ CommRingCat.{u} CommMonCat ⋙ CommMonCat.units ⋙ forget CommGrpCat
-  have H := F.map_isPullback hp
-  -- The composite forgetful functor acts on units by applying the ring map to their values.
-  obtain ⟨r, hr, hs⟩ := Types.exists_of_isPullback H x y (Units.ext hxy)
-  refine ⟨r, ⟨congrArg Units.val hr, congrArg Units.val hs⟩, fun s h ↦ ?_⟩
-  exact Types.ext_of_isPullback H ((Units.ext h.1).trans hr.symm) ((Units.ext h.2).trans hs.symm)
-
-end CategoryTheory.IsPullback
-
-section Units
-
-variable {A B C D : CommRingCat.{u}} {f : A ⟶ B} {g : A ⟶ C} {i : B ⟶ D} {j : C ⟶ D}
-
-namespace CommRingCat
-
-/-- The map `u ↦ (f u, g u)` on units. -/
-def unitsPullbackProdHom (f : A ⟶ B) (g : A ⟶ C) : Aˣ →* Bˣ × Cˣ :=
-  MonoidHom.prod (Units.map f.hom.toMonoidHom) (Units.map g.hom.toMonoidHom)
-
-/-- The quotient map `(x, y) ↦ i x / j y` on units. -/
-def unitsDivHom (i : B ⟶ D) (j : C ⟶ D) : Bˣ × Cˣ →* Dˣ :=
-  (Units.map i.hom.toMonoidHom).coprod (Units.map j.hom.toMonoidHom)⁻¹
-
-@[simp]
-theorem unitsPullbackProdHom_apply (f : A ⟶ B) (g : A ⟶ C) (u : Aˣ) :
-    unitsPullbackProdHom f g u =
-      (Units.map f.hom.toMonoidHom u, Units.map g.hom.toMonoidHom u) := (rfl)
-
-@[simp]
-theorem unitsDivHom_apply (i : B ⟶ D) (j : C ⟶ D) (p : Bˣ × Cˣ) :
-    unitsDivHom i j p =
-      Units.map i.hom.toMonoidHom p.1 / Units.map j.hom.toMonoidHom p.2 := by
-  rw [div_eq_mul_inv]; rfl
-
-end CommRingCat
-
-open CommRingCat
-
-/-- Agreement of the two composites on ring maps makes the unit quotient trivial. -/
-theorem CategoryTheory.CommSq.unitsDivHom_unitsPullbackProdHom
-    (h : CommSq f g i j) (u : Aˣ) :
-    unitsDivHom i j (unitsPullbackProdHom f g u) = 1 := by
-  simp only [unitsPullbackProdHom_apply, unitsDivHom_apply, div_eq_one]
-  exact Units.ext (ConcreteCategory.congr_hom h.w u.val)
-
-namespace CategoryTheory.IsPullback
-
-/-- The pullback map `Aˣ → Bˣ × Cˣ` is injective. -/
-theorem unitsPullbackProdHom_injective
-    (h : IsPullback f g i j) :
-    Function.Injective (unitsPullbackProdHom f g) := fun _ _ hu ↦
-  Units.ext (Types.ext_of_isPullback ((forget CommRingCat).map_isPullback h)
-    (congrArg (fun p ↦ p.1.val) hu) (congrArg (fun p ↦ p.2.val) hu))
-
-/-- A pair of units in `B` and `C` descends to `A` if and only if they have equal images in `D`. -/
-theorem mem_range_unitsPullbackProdHom_iff
-    (h : IsPullback f g i j)
-    (p : Bˣ × Cˣ) :
-    p ∈ Set.range (unitsPullbackProdHom f g) ↔ unitsDivHom i j p = 1 := by
-  constructor
-  · rintro ⟨u, rfl⟩
-    exact h.toCommSq.unitsDivHom_unitsPullbackProdHom u
-  · intro hp
-    rw [unitsDivHom_apply, div_eq_one] at hp
-    obtain ⟨u, ⟨huX, huY⟩, -⟩ :=
-      h.existsUnique_unit p.1 p.2 (congrArg Units.val hp)
-    exact ⟨u, Prod.ext (Units.ext huX) (Units.ext huY)⟩
-
-/-- The units sequence of a pullback of commutative rings is exact at the middle term. -/
-theorem mulExact_unitsPullbackProdHom_unitsDivHom (h : IsPullback f g i j) :
-    Function.MulExact (unitsPullbackProdHom f g) (unitsDivHom i j) :=
-  fun p ↦ (h.mem_range_unitsPullbackProdHom_iff p).symm
-
-end CategoryTheory.IsPullback
-
-end Units
