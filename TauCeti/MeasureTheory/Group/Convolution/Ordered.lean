@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Convolution
+import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 
 /-!
@@ -183,5 +184,59 @@ theorem ae_mem_descConv_of_antitone {σ : ℕ → Measure M} {C : ℕ → Set M}
     (hσ : ∀ l, a ≤ l → l < a + i → ∀ᵐ x ∂σ l, x ∈ C l) : ∀ᵐ x ∂descConv σ a i, x ∈ C a :=
   ae_mem_descConv hC h1 hmul fun l hl hl' ↦
     (hσ l hl hl').mono fun _ hx ↦ hanti Set.self_mem_Ici (Set.mem_Ici.2 hl) hl hx
+
+open scoped ENNReal in
+/-- One-step telescoping along `TauCeti.descConv`: if
+`B l g = ∫⁻ x, (W l (x * g) + B (l + 1) (x * g)) ∂σ (a + l)` for every `g : M`, then
+`∫⁻ g, B l g ∂descConv σ a l` equals the sum of the `descConv σ a (l + 1)`-integrals of `W l` and
+`B (l + 1)`.
+
+Adapted from `New.Floors.PlaceData.IsPairingKernel.weightedSquareIntegral_eq_add_succ` in
+`grh/src/New/Spanning/Frames/OneFrame.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
+revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem lintegral_descConv_eq_add_succ {σ : ℕ → Measure M} [∀ l, SFinite (σ l)]
+    {W B : ℕ → M → ℝ≥0∞} {a l : ℕ} (hW : Measurable (W l)) (hB : Measurable (B (l + 1)))
+    (hrec : ∀ g : M, B l g = ∫⁻ x : M, (W l (x * g) + B (l + 1) (x * g)) ∂σ (a + l)) :
+    ∫⁻ g : M, B l g ∂descConv σ a l =
+      (∫⁻ g : M, W l g ∂descConv σ a (l + 1)) +
+        ∫⁻ g : M, B (l + 1) g ∂descConv σ a (l + 1) := by
+  have hm : Measurable fun p : M × M ↦ W l (p.fst * p.snd) + B (l + 1) (p.fst * p.snd) :=
+    (hW.comp measurable_mul).add (hB.comp measurable_mul)
+  have hadd : Measurable fun g : M ↦ W l g + B (l + 1) g := hW.add hB
+  calc ∫⁻ g : M, B l g ∂descConv σ a l
+    _ = ∫⁻ g : M, ∫⁻ x : M, (W l (x * g) + B (l + 1) (x * g)) ∂σ (a + l) ∂descConv σ a l :=
+      lintegral_congr hrec
+    _ = ∫⁻ x : M, ∫⁻ g : M, (W l (x * g) + B (l + 1) (x * g)) ∂descConv σ a l ∂σ (a + l) :=
+      (lintegral_lintegral_swap hm.aemeasurable).symm
+    _ = ∫⁻ g : M, (W l g + B (l + 1) g) ∂descConv σ a (l + 1) := by
+      rw [descConv_succ', Measure.lintegral_mconv hadd]
+    _ = (∫⁻ g : M, W l g ∂descConv σ a (l + 1)) +
+          ∫⁻ g : M, B (l + 1) g ∂descConv σ a (l + 1) :=
+      lintegral_add_left hW (B (l + 1))
+
+open scoped ENNReal in
+/-- Iterated monotonicity along `TauCeti.descConv`: if `B k` satisfies the one-step recursion
+`B k g = ∫⁻ x, (W k (x * g) + B (k + 1) (x * g)) ∂σ (a + k)` for all `k < l`, then
+`∫⁻ g, B l g ∂descConv σ a l ≤ ∫⁻ g, B 0 g ∂descConv σ a 0`.
+
+Adapted from
+`New.Floors.PlaceData.IsPairingKernel.weightedSquareIntegral_le_weightedSquareIntegral_zero` in
+`grh/src/New/Spanning/Frames/OneFrame.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
+revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem lintegral_descConv_le_zero {σ : ℕ → Measure M} [∀ l, SFinite (σ l)]
+    {W B : ℕ → M → ℝ≥0∞} {a l : ℕ}
+    (hW : ∀ k < l, Measurable (W k)) (hB : ∀ k < l, Measurable (B (k + 1)))
+    (hrec : ∀ k < l, ∀ g : M, B k g = ∫⁻ x : M, (W k (x * g) + B (k + 1) (x * g)) ∂σ (a + k)) :
+    ∫⁻ g : M, B l g ∂descConv σ a l ≤ ∫⁻ g : M, B 0 g ∂descConv σ a 0 := by
+  induction l with
+  | zero => exact le_rfl
+  | succ k ih =>
+    have hstep := lintegral_descConv_eq_add_succ (a := a) (l := k)
+      (hW k (Nat.lt_succ_self k)) (hB k (Nat.lt_succ_self k)) (hrec k (Nat.lt_succ_self k))
+    have hle : ∫⁻ g : M, B (k + 1) g ∂descConv σ a (k + 1) ≤ ∫⁻ g : M, B k g ∂descConv σ a k := by
+      rw [hstep]
+      exact le_add_self
+    exact hle.trans (ih (fun j hj ↦ hW j (Nat.lt_succ_of_lt hj))
+      (fun j hj ↦ hB j (Nat.lt_succ_of_lt hj)) (fun j hj ↦ hrec j (Nat.lt_succ_of_lt hj)))
 
 end TauCeti
