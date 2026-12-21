@@ -30,8 +30,6 @@ for `H : Type v`.
 
 ## Main results
 
-* `TauCeti.ComoduleAlgebra.range_map_val_coinvariants_eq_of_isTorsionFree`: surjectivity over a
-  Dedekind domain, for flat `H` and `A` with torsion-free first Hochschild cohomology.
 * `TauCeti.ComoduleAlgebra.coinvariantsScalarExtensionEquivOfIsTorsionFree`: over a Dedekind domain
   the invariants commute with every change of coefficients, for flat `H` and `A` with torsion-free
   `H¹`.
@@ -64,19 +62,6 @@ variable [IsDedekindDomain R] [Module.Flat R H] [Module.Flat R A]
 
 variable [Module.IsTorsionFree R (Cohomology.cohomology.{u, v, w} R H A 1)]
 
-/-- If `H` and `A` are flat over a Dedekind domain and `H¹(H, A)` is torsion-free, then for every
-coefficient algebra `S` the invariants of `S ⊗ A` are the image of `S ⊗ A^{co H}`. -/
-theorem range_map_val_coinvariants_eq_of_isTorsionFree :
-    letI := scalarExtension (R := R) (H := H) (A := A) S
-    (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
-      coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
-  have h := Cohomology.flat_quotient_range_hochschildDifferential_zero.{u, v, w} R H A
-  haveI : Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A)) := by
-    rw [← hochschildDifferential_zero_eq_defect.{u, v, max v w} R H A]
-    -- The module `hochschildCochains R H A 1` is `A ⊗[R] H` by definition, so `h` has this type.
-    exact h
-  range_map_val_coinvariants_eq R H A S
-
 /-- **Invariants commute with every change of coefficients over a Dedekind domain.** If `H` and `A`
 are flat and `H¹(H, A)` is torsion-free, then for every coefficient algebra `S` the canonical map
 from `S ⊗ A^{co H}` to the invariants of `S ⊗ A` is an isomorphism of `S`-algebras. -/
@@ -87,7 +72,11 @@ noncomputable def coinvariantsScalarExtensionEquivOfIsTorsionFree :
   AlgEquiv.ofBijective (coinvariantsScalarExtension R H A S)
     ⟨coinvariantsScalarExtension_injective R H A S, by
       rintro ⟨y, hy⟩
-      rw [← range_map_val_coinvariants_eq_of_isTorsionFree.{u, v, w} R H A S] at hy
+      have : Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A)) := by
+        rw [← hochschildDifferential_zero_eq_defect.{u, v, max v w} R H A]
+        -- The module `hochschildCochains R H A 1` is `A ⊗[R] H` by definition.
+        exact Cohomology.flat_quotient_range_hochschildDifferential_zero.{u, v, w} R H A
+      rw [← range_map_val_coinvariants_eq R H A S] at hy
       obtain ⟨x, hx⟩ := hy
       exact ⟨x, Subtype.ext ((coe_coinvariantsScalarExtension S x).trans hx)⟩⟩
 
