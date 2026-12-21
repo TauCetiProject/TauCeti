@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.EllipticBoundary.ProperEllipticity
-public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous.Determinant
-import Mathlib.Analysis.Normed.Module.Connected
-import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
-import TauCeti.Topology.Algebra.MvPolynomial.DirectionalOrder
 
 /-!
 # Douglis–Nirenberg principal symbols
@@ -46,6 +44,10 @@ namespace Matrix
 open MvPolynomial hiding C X
 
 variable {m n σ R : Type*}
+
+private theorem weight_one_int (d : σ →₀ ℕ) : Finsupp.weight (1 : σ → ℤ) d = (d.degree : ℤ) := by
+  simpa [Function.comp_def, Pi.one_def, Finsupp.degree_eq_weight_one] using
+    Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) (fun _ ↦ 1) d
 
 section Orders
 
@@ -84,8 +86,7 @@ theorem douglisNirenbergSymbol_apply (i : m) (j : n) :
 theorem coeff_douglisNirenbergSymbol (i : m) (j : n) (d : σ →₀ ℕ) :
     (L.douglisNirenbergSymbol s t i j).coeff d =
       if (d.degree : ℤ) = s i + t j then (L i j).coeff d else 0 := by
-  simp [douglisNirenbergSymbol_apply, coeff_weightedHomogeneousComponent,
-    Finsupp.weight_apply, Finsupp.degree_apply, Finsupp.sum]
+  rw [douglisNirenbergSymbol_apply, coeff_weightedHomogeneousComponent, weight_one_int]
 
 /-- The principal symbol itself satisfies the order bounds, even for an arbitrary input. -/
 @[simp]
@@ -134,15 +135,16 @@ theorem degree_eq_of_coeff_det_douglisNirenbergSymbol_ne_zero {d : σ →₀ ℕ
   have h := (L.douglisNirenbergSymbol s t).isWeightedHomogeneous_det (w := 1) s t fun i j ↦ by
     rw [douglisNirenbergSymbol_apply]
     exact weightedHomogeneousComponent_isWeightedHomogeneous _ _
-  simpa [Finsupp.weight_apply, Finsupp.degree_apply, Finsupp.sum] using h hd
+  simpa only [weight_one_int] using h hd
 
-/-- The principal determinant is homogeneous of the prescribed degree. If the weight sum is
-negative, all its coefficients vanish. -/
+/-- The principal determinant is homogeneous of the prescribed degree. A negative weight sum
+truncates to degree `0`; in that case `degree_eq_of_coeff_det_douglisNirenbergSymbol_ne_zero`
+rules out every nonzero coefficient. -/
 theorem isHomogeneous_det_douglisNirenbergSymbol :
     (L.douglisNirenbergSymbol s t).det.IsHomogeneous ((∑ i, s i) + ∑ j, t j).toNat := by
   intro d hd
   rw [← L.degree_eq_of_coeff_det_douglisNirenbergSymbol_ne_zero s t hd, Int.toNat_natCast]
-  simp [Finsupp.weight_apply, Finsupp.degree_apply, Finsupp.sum]
+  rw [Finsupp.degree_eq_weight_one, Pi.one_def]
 
 /-- A nonzero principal determinant has total degree exactly the signed weight sum. In
 particular, that sum is nonnegative without imposing any sign conditions on the weights. -/
@@ -210,52 +212,23 @@ theorem IsEllipticSymbol.leadingCoeff_det_mapMatrix
   exact leadingCoeff_aeval_C_add_C_mul_X_of_isHomogeneous
     (L.isHomogeneous_det_douglisNirenbergSymbol s t) _ ((isEllipticSymbol_iff _).mp h ζ hζ)
 
-open Filter Metric Topology
-
+open Filter Topology in
 /-- The upper and lower half-plane root counts of an elliptic system are locally constant
 at every linearly independent pair of real vectors, including in dimension two. -/
-theorem IsEllipticSymbol.continuousAt_rootCounts_det [Finite σ]
+theorem IsEllipticSymbol.eventually_upperRootCount_eq_and_lowerRootCount_eq_det [Finite σ]
     (h : (L.douglisNirenbergSymbol s t).IsEllipticSymbol) (hξζ : LinearIndependent ℝ ![ξ, ζ]) :
-    ContinuousAt (fun p : (σ → ℝ) × (σ → ℝ) ↦
-      let q := ((MvPolynomial.aeval (fun i ↦ C (p.1 i : ℂ) + C (p.2 i : ℂ) * X)).mapMatrix
-        (L.douglisNirenbergSymbol s t)).det
-      (q.upperRootCount, q.lowerRootCount)) (ξ, ζ) := by
-  let := Fintype.ofFinite σ
-  simp only [← AlgHom.map_det, ContinuousAt, nhds_discrete, tendsto_pure]
-  let P := (L.douglisNirenbergSymbol s t).det
-  let F (p : (σ → ℝ) × (σ → ℝ)) :=
-    MvPolynomial.aeval (fun i ↦ C (p.1 i : ℂ) + C (p.2 i : ℂ) * X) P
-  have hpair : Continuous (fun p : (σ → ℝ) × (σ → ℝ) ↦ ![p.1, p.2]) := by
-    apply continuous_pi
-    intro i
-    fin_cases i
-    · exact continuous_fst
-    · exact continuous_snd
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp
-    ((hpair.tendsto (ξ, ζ)).eventually hξζ.eventually)
-  have hell := (isEllipticSymbol_iff _).mp h
-  have hhom := L.isHomogeneous_det_douglisNirenbergSymbol s t
-  have hdeg (p) (hp : p ∈ ball (ξ, ζ) r) :
-      (F p).degree = (((∑ i, s i) + ∑ j, t j).toNat : WithBot ℕ) := by
-    have hne := TauCeti.eval_ne_zero_of_linearIndependent hell (hball hp)
-    exact (degree_eq_natDegree (aeval_C_add_C_mul_X_ne_zero_of_isHomogeneous hhom _ hne)).trans
-      (congrArg _ (natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hhom _ hne))
-  have hreal (p) (hp : p ∈ ball (ξ, ζ) r) (τ : ℝ) : (F p).eval (τ : ℂ) ≠ 0 := by
-    simpa only [← AlgHom.map_det] using h.eval_det_mapMatrix_ne_zero (hball hp) τ
-  filter_upwards [ball_mem_nhds (ξ, ζ) hr] with p hp
-  have h₀ := mem_ball_self (x := (ξ, ζ)) hr
-  have hu := upperRootCount_eq_of_isPreconnected (F := F) (n := ((∑ i, s i) + ∑ j, t j).toNat)
-    isPreconnected_ball
-    (fun _ _ i _ ↦ ((P.continuous_coeff_aeval_C_add_C_mul_X i).comp
-      (f := fun p : (σ → ℝ) × (σ → ℝ) ↦ ((fun j ↦ (p.1 j : ℂ)), fun j ↦ (p.2 j : ℂ)))
-      (by fun_prop)).continuousAt)
-    (fun _ hx ↦ Filter.eventually_of_mem (isOpen_ball.mem_nhds hx) (fun y hy ↦ hdeg y hy))
-    hreal hp h₀
-  have heq : (F p).natDegree = (F (ξ, ζ)).natDegree := by
-    simp only [natDegree, hdeg p hp, hdeg _ h₀]
-  rw [← upperRootCount_add_lowerRootCount (hreal p hp),
-    ← upperRootCount_add_lowerRootCount (hreal _ h₀), hu] at heq
-  exact Prod.ext hu (Nat.add_left_cancel heq)
+    ∀ᶠ p in 𝓝 (ξ, ζ),
+      ((MvPolynomial.aeval (fun i ↦ C (p.1 i : ℂ) + C (p.2 i : ℂ) * X)).mapMatrix
+        (L.douglisNirenbergSymbol s t)).det.upperRootCount =
+      ((MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X)).mapMatrix
+        (L.douglisNirenbergSymbol s t)).det.upperRootCount ∧
+      ((MvPolynomial.aeval (fun i ↦ C (p.1 i : ℂ) + C (p.2 i : ℂ) * X)).mapMatrix
+        (L.douglisNirenbergSymbol s t)).det.lowerRootCount =
+      ((MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X)).mapMatrix
+        (L.douglisNirenbergSymbol s t)).det.lowerRootCount := by
+  simpa only [← AlgHom.map_det] using
+    TauCeti.eventually_upperRootCount_eq_and_lowerRootCount_eq_aeval_C_add_C_mul_X
+      (L.isHomogeneous_det_douglisNirenbergSymbol s t) ((isEllipticSymbol_iff _).mp h) hξζ
 
 /-- In dimension at least three every elliptic Douglis–Nirenberg system is properly elliptic:
 its weight sum is twice the upper half-plane root count of every normal polynomial. -/
