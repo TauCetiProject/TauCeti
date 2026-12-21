@@ -485,7 +485,7 @@ theorem conj_polyVector_apply (P : MvPolynomial ι ℂ) (x : ι → ℂ) :
   -- Conjugation commutes with evaluation once the coefficients are conjugated too.
   have h_eval : conj (eval (holomorphicCoord ε x) P) =
       eval (holomorphicCoord (-ε) x) (map (starRingEnd ℂ) P) := by
-    rw [holomorphicCoord_neg_left, eval_map, eval₂_comp]
+    rw [holomorphicCoord_neg_left, MvPolynomial.map_eval]
   rw [polyVector_apply, polyVector_apply, map_mul, (isVacuum_gaussian (ε := ε)).conj_apply,
     h_eval]
 

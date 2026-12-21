@@ -71,9 +71,9 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 /-- **Negating the source conjugates the theta kernels**: let `E` contain a primitive fourth and a
 primitive seventh root of unity. For theta functionals `θ` of `Hom(V, T)` and `θ⁻` of `Hom(V⁻, T)`,
 for right-invariant probability measures `ν`, `ν′` on the quotients, where `V⁻` has the finite
-frame of `V` multiplied by `u`, there is `c` of modulus one with
-`conj θ_{a,b}(f; g, h) = c · θ⁻_{a⁻¹ υ₁^{|n|}, b⁻¹ υ₁^{|n′|}}(D f; g⁻, h)` for all `a`, `b`, data
-`f` and `g`, `h`, where `D` is the antilinear transport along `x ↦ (x_∞, u⁻¹ x_f)`. -/
+frame of `V` multiplied by a unit `u` of `Ô` with `conj u · u = -1`, there is `c` of modulus one
+with `conj θ_{a,b}(f; g, h) = c · θ⁻_{a⁻¹ υ₁^{|n|}, b⁻¹ υ₁^{|n′|}}(D f; g⁻, h)` for all `a`, `b`,
+data `f` and `g`, `h`, where `D` is the antilinear transport along `x ↦ (x_∞, u⁻¹ x_f)`. -/
 theorem exists_norm_eq_one_conj_pairTheta_eq_mul_pairTheta_neg
     {ν : Measure (((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
       (V.hom T).rationalVectors.range)} [IsProbabilityMeasure ν] [ν.IsAddRightInvariant]
@@ -101,7 +101,8 @@ theorem exists_norm_eq_one_conj_pairTheta_eq_mul_pairTheta_neg
 /-- **Negating the source conjugates the kernels modulo an ideal**: let `E` contain a primitive
 fourth and a primitive seventh root of unity. For theta functionals `θ` of `Hom(V, T)` and `θ⁻` of
 `Hom(V⁻, T)`, for right-invariant probability measures `ν`, `ν′` on the quotients, where `V⁻` has
-the finite frame of `V` multiplied by `u`, there is `c` of modulus one with
+the finite frame of `V` multiplied by a unit `u` of `Ô` with `conj u · u = -1`, there is `c` of
+modulus one with
 `conj θ_{a,b}[Ψ, P](g, h) = c · θ⁻_{a⁻¹ υ₁^{|n|}, b⁻¹ υ₁^{|n′|}}[Ψ′, conj P](g⁻, h)` for all
 `a`, `b`, conjugation-free moduli `𝔪`, and all `Ψ`, `P`, `g`, `h`, where `Ψ′(r) = conj Ψ([u⁻¹] r)`
 and `conj P` has the conjugate coefficients. -/

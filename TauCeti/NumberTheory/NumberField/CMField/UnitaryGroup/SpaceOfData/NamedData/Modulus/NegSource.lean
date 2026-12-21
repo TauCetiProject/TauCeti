@@ -18,7 +18,7 @@ signs `s` to data of the signs `t` (`TauCeti.WeilData.negSource`). For a conjuga
 `𝔪`, `D` carries the datum modulo `𝔪` (`TauCeti.WeilData.modDatum`) of a function `Ψ` of residues
 and a Fock vector `v` to the datum of `Ψ′(r) = conj Ψ([u⁻¹] r)` and the transported Fock vector
 `D_∞ v` (`TauCeti.WeilData.CoordChange.realMap`). For a polynomial vector, `D_∞ v_P = v_{conj P}`,
-where `conj P` has the conjugate coefficients.
+where `conj P` has the conjugate coefficients (`TauCeti.WeilData.negSource_realMap_polyVector`).
 
 On the real coordinates `D` leaves the argument unchanged and conjugates the value of a Fock vector,
 `(D_∞ v)(y) = conj (v(y))`, and negating the signs turns `conj ∘ v_P` into `v_{conj P}`
@@ -31,7 +31,6 @@ lift of `Ψ′` (`TauCeti.integralBoxResidueLift_map_mulVec` for the scalar matr
 ## Main results
 
 * `TauCeti.WeilData.negSource_map_modDatum`: `D (v ⊗ (lift Ψ · vac)) = D_∞ v ⊗ (lift Ψ′ · vac)`.
-* `TauCeti.WeilData.negSource_realMap_polyVector`: `D_∞ v_P = v_{conj P}`.
 
 ## Attribution
 
@@ -54,18 +53,9 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
   {u : (integralAdeles (𝓞 E) E)ˣ} (hu : star u * u = -1) (ht : t = -s) {𝔪 : Modulus E}
   (h𝔪 : 𝔪.IsConjFree)
 
-/-- The real part of the negation of the source carries the polynomial vector `v_P` of the signs
-`s` to the polynomial vector `v_{conj P}` of the signs `t = -s`, where `conj P` has the conjugate
-coefficients. -/
-theorem negSource_realMap_polyVector (P : MvPolynomial (InfinitePlace E × ι) ℂ) :
-    (W.negSource hu ht).realMap (Fock.polyVector _ P) =
-      Fock.polyVector _ (MvPolynomial.map (starRingEnd ℂ) P) := by
-  refine ReproducingModel.ext fun y ↦ ?_
-  rw [CoordChange.realMap_apply, negSource_realEquiv_apply, Fock.conj_polyVector_apply, ht,
-    Fock.blockSign_neg]
-
-/-- **Data modulo `𝔪` under negation of the source**: for a conjugation-free modulus `𝔪`, the
-antilinear transport `D` along `x ↦ (x_∞, u⁻¹ x_f)` carries the datum modulo `𝔪` of `Ψ` and a Fock
+/-- **Data modulo `𝔪` under negation of the source**: let `u` be a unit of `Ô` with
+`conj u · u = -1`. For a conjugation-free modulus `𝔪`, the antilinear transport `D` along
+`x ↦ (x_∞, u⁻¹ x_f)` carries the datum modulo `𝔪` of `Ψ` and a Fock
 vector `v` to the datum modulo `𝔪` of `r ↦ conj Ψ([u⁻¹] r)` and `D_∞ v`, where `[u⁻¹]` is the
 residue of `u⁻¹` and `D_∞` is the real part of `D`. -/
 theorem negSource_map_modDatum
@@ -85,14 +75,14 @@ theorem negSource_map_modDatum
   have h_val (x : ι → 𝔸ᶠ[E]) : (GeneralLinearGroup.scalar ι u⁻¹ :
       Matrix ι ι (integralAdeles (𝓞 E) E)).map (integralAdeles (𝓞 E) E).val.toRingHom *ᵥ x =
         u⁻¹ • x := by
-    rw [GeneralLinearGroup.coe_scalar, scalar_apply, diagonal_map (map_zero _),
-      diagonal_const_mulVec, Units.smul_def, Subalgebra.smul_def, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe, Subalgebra.coe_val]
+    simp only [GeneralLinearGroup.coe_scalar, scalar_apply, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe, Subalgebra.coe_val, diagonal_map, ZeroMemClass.coe_zero,
+      diagonal_const_mulVec, Units.smul_def, Subalgebra.smul_def]
   have h_mk (r : ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) :
       (GeneralLinearGroup.scalar ι u⁻¹ : Matrix ι ι (integralAdeles (𝓞 E) E)).map
           (Ideal.Quotient.mk (completedIdeal E 𝔪.finitePart)) *ᵥ r =
         Ideal.Quotient.mk (completedIdeal E 𝔪.finitePart) ↑u⁻¹ • r := by
-    rw [GeneralLinearGroup.coe_scalar, scalar_apply, diagonal_map (map_zero _),
+    simp only [GeneralLinearGroup.coe_scalar, scalar_apply, diagonal_map, map_zero,
       diagonal_const_mulVec]
   -- On the finite coordinates, `D` multiplies by `u⁻¹`, which moves the lift of `Ψ`.
   set L := W.integralBoxResidueLiftRange (n := ι) h𝔪.indicatorOne_support_mul_star_eq_zero
