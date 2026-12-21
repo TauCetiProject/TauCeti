@@ -557,9 +557,6 @@ theorem
       (thricePuncturedSphereReal ×ˢ univ))
     (hKs₂ : ContDiffOn ℝ 2 (uncurry Ks) (thricePuncturedSphereReal ×ˢ univ))
     (hKt₂ : ContDiffOn ℝ 2 (uncurry Kt) (thricePuncturedSphereReal ×ˢ univ))
-    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt))
-      (thricePuncturedSphereReal ×ˢ univ))
     (hJ'c : ContinuousOn (uncurry J') (thricePuncturedSphereReal ×ˢ univ))
     (hG'c : ContinuousOn (uncurry G') (thricePuncturedSphereReal ×ˢ univ))
     {CJ : ℝ} {KJ LG M N : ℝ≥0}
@@ -675,7 +672,11 @@ theorem
   exact ⟨C₁,
     exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto
       q hH hHper hW hJe hJq.continuous hJeper hK hKW hJet hL hnd hJeq hKst hx hxper hxK hxp hxpper
-      hxpK hy hyper hyK hu huF hv hvp hvF hκ₀ hux huy hvx hvxp huB hvB hp hpt hJ₁.continuousOn hGc
+      hxpK hy hyper hyK hu huF hv hvp hvF hκ₀ hux huy hvx hvxp huB hvB hp hpt hJ₁.continuousOn
+      (ω.continuousOn_floerConformalZerothOrder isWeight_cylindricalWeight.continuousOn
+        isWeight_cylindricalWeight.pos
+        (ω.contDiffOn_uncurry_floerZerothOrder isOpen_thricePuncturedSphereReal hJ₁ hKs₂
+          hKt₂).continuousOn)
       hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR hw hwF hwK hAwxp hAwy hwu hdwu hwv
       hdwv⟩
 
