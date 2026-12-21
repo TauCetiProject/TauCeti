@@ -177,7 +177,7 @@ omit [IsScalarTower A Q Tk] in
 variable (Tk) in
 /-- Evaluation on a logarithmic basis one-form gives its branch indicator and its target
 one-form. Both the target form of the branch basis vector and the other branch indicators vanish. -/
-theorem branchResidueCoeffMap_logFormsBasisOne (i : ι) :
+@[simp] theorem branchResidueCoeffMap_logFormsBasisOne (i : ι) :
     branchResidueCoeffMap T Tk b x s hs hreg hx π k (logFormsBasisOne T b x s hs hreg hx i) =
       (if i = k then 1 else 0, if i = k then 0 else
         logBasisFactor Tk (fun j ↦ π (x j)) (s.erase k) i •
@@ -202,7 +202,7 @@ private theorem resRestrictHom_ι_basisOne (i : ι) :
     resRestrictHom T (Tk := Tk) b x s hs hreg hx π k
       (ExteriorAlgebra.ι R (logFormsBasisOne T b x s hs hreg hx i)) =
       ExteriorAlgebra.ι Tk (targetOne (Tk := Tk) x s π k i) := by
-  simp [resRestrictHom_def, ExteriorAlgebra.semilinearMap_ι, resPairHom_logFormsBasisOne]
+  simp [resRestrictHom_def, ExteriorAlgebra.semilinearMap_ι, targetOne]
 
 omit [IsScalarTower A Q Tk] in
 private theorem resContract_prod_of_notMem {l : List ι} (hl : k ∉ l) :
@@ -219,7 +219,7 @@ private theorem resContract_prod_of_notMem {l : List ι} (hl : k ∉ l) :
   intro m hm
   obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hm
   have hik : i ≠ k := fun h ↦ hl (h ▸ hi)
-  simp [φ, resPairHom_logFormsBasisOne, hik]
+  simp [φ, hik]
 
 variable (Tk) in
 /-- The coordinate-dependent coefficient map along `π : R →ₐ[A] Q` that kills the `k`-th
@@ -440,7 +440,7 @@ theorem zeroEquiv_branchResidue_logFormsBasisOne_self :
     Subtype.ext <| by
       rw [coe_branchResidue_eq_semilinearContraction,
         coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne]
-      simp [ExteriorAlgebra.semilinearContraction_ι, resPairHom_logFormsBasisOne,
+      simp [ExteriorAlgebra.semilinearContraction_ι,
         ExteriorAlgebra.ιMulti_apply]
   rw [hval, exteriorPower.zeroEquiv_ιMulti]
 
@@ -452,7 +452,7 @@ theorem branchResidue_logFormsBasisOne_of_ne {j : ι} (hjk : j ≠ k) :
   Subtype.ext <| Subtype.ext <| by
     rw [coe_branchResidue_eq_semilinearContraction,
       coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne]
-    simp [ExteriorAlgebra.semilinearContraction_ι, resPairHom_logFormsBasisOne, hjk]
+    simp [ExteriorAlgebra.semilinearContraction_ι, hjk]
 
 private theorem branchRestrict_basis_eq [LinearOrder ι] {n : ℕ} (I : Set.powersetCard ι n) :
     branchRestrict Tk b x s hs hreg hx π k n (logFormsBasis T b x s hs hreg hx n I) =
