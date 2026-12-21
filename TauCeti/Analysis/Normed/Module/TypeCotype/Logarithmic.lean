@@ -37,8 +37,9 @@ namespace TauCeti
 
 variable {ι κ 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [RCLike 𝕜]
 
-/-- A freely chosen moment bounds the second moment in a finite scalar supremum space,
-with a cardinality factor raised to its reciprocal. -/
+/-- For every real `s ≥ 2`, the second Rademacher moment of vectors in a finite scalar
+supremum space with `N` coordinates is at most `√(s - 1) * N ^ (1 / s)` times the
+ℓ² norm of the vectors. -/
 theorem rademacherMoment_two_pi_le_sqrt_mul {s : ℝ} (hs : 2 ≤ s) (x : ι → κ → 𝕜) :
     rademacherMoment 2 x ≤ Real.sqrt (s - 1) * (Fintype.card κ : ℝ) ^ (1 / s) *
       ‖WithLp.toLp 2 x‖ := by
@@ -63,13 +64,14 @@ theorem rademacherMoment_two_pi_le_sqrt_mul {s : ℝ} (hs : 2 ≤ s) (x : ι →
           rw [Real.norm_of_nonneg (rademacherMoment_nonneg _ _),
             Real.norm_of_nonneg (by positivity)]
           exact hcol j
-      _ = _ := by
+      _ = (Fintype.card κ : ℝ) ^ (1 / s) *
+          (Real.sqrt (s - 1) * ‖WithLp.toLp 2 x‖) := by
         simpa only [Function.const_def, ENNReal.toReal_div, ENNReal.toReal_one,
           NNReal.coe_natCast, ENNReal.toReal_ofReal (by linarith : 0 ≤ s),
-          Real.norm_of_nonneg (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _)),
-          mul_comm, mul_left_comm, mul_assoc] using
+          Real.norm_of_nonneg (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))] using
             PiLp.norm_toLp_const (ι := κ) (p := .ofReal s) ENNReal.ofReal_ne_top
               (Real.sqrt (s - 1) * ‖WithLp.toLp 2 x‖)
+      _ = _ := by ring
 
 namespace TypeCotype
 

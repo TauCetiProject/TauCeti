@@ -43,14 +43,8 @@ theorem rademacherMoment_pi_le_norm_toLp {p : ℝ} (hp : 1 ≤ p) (x : ι → κ
           (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i)) (by positivity)
     _ = _ := by
       simp_rw [rademacherMoment_eq_mul_norm_toLp hp₀]
-      let a := (2 ^ Fintype.card ι : ℝ) ^ (-(1 / p))
-      have hn := norm_smul a (WithLp.toLp (.ofReal p) (fun j ↦
-        ‖WithLp.toLp (.ofReal p) (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i j)‖))
-      have ha : 0 ≤ a := by positivity
-      rw [Real.norm_of_nonneg ha] at hn
-      have hc := PiLp.norm_norm (WithLp.toLp (.ofReal p) (fun j ↦
-        WithLp.toLp (.ofReal p) (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i j)))
-      rw [hc] at hn
-      simpa only [a, ← WithLp.toLp_smul, Pi.smul_def, smul_eq_mul] using hn.symm
+      rw [← PiLp.norm_norm, ← norm_smul_of_nonneg (by positivity),
+        ← WithLp.toLp_smul]
+      rfl
 
 end TauCeti
