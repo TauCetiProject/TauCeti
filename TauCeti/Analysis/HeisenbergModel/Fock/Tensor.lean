@@ -43,6 +43,7 @@ unitary group, Mathlib's `Matrix.blockDiagonal` reindexed from `ι × T` to `T �
 
 ## Main results
 
+* `TauCeti.Fock.norm_coordSumEquiv`: a splitting of the coordinates is isometric for the sup norms.
 * `TauCeti.Fock.boxProd_polyVector`: `v_P ⊗ v_Q = v_{PQ}`.
 * `TauCeti.Fock.integral_gaussian_smul_eq_integral_integral`: a Gaussian integral splits into
   iterated Gaussian integrals along a splitting of the coordinates.
@@ -67,7 +68,9 @@ identity of product measures is replaced by the integral identity
 `New.Space.Splitting.IsAdapted.map_projReal_eq_integral_frameAt` in
 `src/Lib/Weil/MixedModel/RealTheta.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean).
+descended from https://github.com/lsernau/grh-lean). `norm_coordSumEquiv` sharpens a step of
+`New.Exchange.isSchwartzVector_realBoxProd` in `src/New/Determinant/Exchange/RealVectors.lean` of
+the same repository and commit, which bounds the norm by the sum of the norms of the two parts.
 -/
 
 public noncomputable section
@@ -98,6 +101,17 @@ omit [Fintype ι] [DecidableEq ι] [Fintype ι₁] [DecidableEq ι₁] [Fintype 
 theorem coordSumEquiv_apply (e : ι₁ ⊕ ι₂ ≃ ι) (x : (ι₁ → ℂ) × (ι₂ → ℂ)) (j : ι₁ ⊕ ι₂) :
     coordSumEquiv ι₁ ι₂ e x (e j) = Sum.elim x.1 x.2 j := by
   cases j <;> exact Equiv.piCongrLeft_apply_apply (P := fun _ ↦ ℂ) e _ _
+
+omit [DecidableEq ι] [DecidableEq ι₁] [DecidableEq ι₂] in
+/-- The splitting of the coordinates is isometric for the sup norms: `‖coordSumEquiv e x‖` is the
+larger of the norms of the two parts of `x`. -/
+@[simp]
+theorem norm_coordSumEquiv (e : ι₁ ⊕ ι₂ ≃ ι) (x : (ι₁ → ℂ) × (ι₂ → ℂ)) :
+    ‖coordSumEquiv ι₁ ι₂ e x‖ = ‖x‖ := by
+  refine eq_of_forall_ge_iff fun r ↦ ?_
+  by_cases hr : 0 ≤ r
+  · simp [pi_norm_le_iff_of_nonneg hr, norm_prod_le_iff, ← e.forall_congr_right]
+  · exact iff_of_false (fun h ↦ hr ((norm_nonneg _).trans h)) fun h ↦ hr ((norm_nonneg _).trans h)
 
 omit [DecidableEq ι] [DecidableEq ι₁] [DecidableEq ι₂] in
 /-- A sum over `ι` of a function of the coordinates of `coordSumEquiv e x` splits along `e`. -/
