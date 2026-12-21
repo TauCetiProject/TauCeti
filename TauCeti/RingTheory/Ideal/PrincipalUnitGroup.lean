@@ -16,6 +16,7 @@ import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import Mathlib.Tactic.NoncommRing
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.Jacobson.Polynomial
 import TauCeti.RingTheory.LocalRing.Residue
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -61,6 +62,10 @@ so `1 + I` is an iterated extension of additive groups.
   filtration by powers.
 
 ## Main results
+
+* `Ideal.pow_sub_pow_mem_iff_of_sub_one_mem`: a unit exponent reflects congruences on
+  principal units when the ideal lies in the Jacobson radical. This gives
+   `Ideal.pow_injective_principalUnitGroup`.
 
 * `Ideal.principalUnitGroup_ker`: the principal unit group of the kernel of a ring homomorphism
   is the kernel of the induced map on units.
@@ -335,5 +340,33 @@ characteristic `p` with `𝔪 ^ (m + 1) = 0`, the group `1 + 𝔪` has exponent 
 theorem pow_pow_eq_one_of_mem_principalUnitGroup {J : Ideal R} {n m : ℕ} (hn : (n : R) ∈ J)
     (hJ : J ^ (m + 1) = ⊥) {u : Rˣ} (hu : u ∈ J.principalUnitGroup) : u ^ n ^ m = 1 := by
   simpa [hJ] using pow_pow_mem_principalUnitGroup_pow hn hu m
+
+end Ideal
+
+namespace Ideal
+
+variable {R : Type*} [CommRing R] {I : Ideal R} {n : ℕ}
+
+/-- On elements congruent to one modulo an ideal in the Jacobson radical,
+a unit exponent preserves and reflects congruence modulo any ideal. -/
+theorem pow_sub_pow_mem_iff_of_sub_one_mem (J : Ideal R) {I : Ideal R} (hI : I ≤ Ring.jacobson R)
+    (hn : IsUnit (n : R)) {x y : R} (hx : x - 1 ∈ I) (hy : y - 1 ∈ I) :
+    x ^ n - y ^ n ∈ J ↔ x - y ∈ J := by
+  have hxy : x - y ∈ Ring.jacobson R := by simpa using hI (I.sub_mem hx hy)
+  have hy' := isUnit_of_sub_one_mem_jacobson y (hI hy)
+  simpa using (Polynomial.X ^ n).eval_sub_eval_mem_iff_sub_mem (K := J) hxy
+    (by simpa [Polynomial.derivative_X_pow] using hn.mul (hy'.pow (n - 1)))
+
+/-- Raising principal units to a unit exponent is injective even without Henselianity. -/
+theorem pow_injective_principalUnitGroup (hI : I ≤ Ring.jacobson R) (hn : IsUnit (n : R)) :
+    Function.Injective (fun u : I.principalUnitGroup ↦ u ^ n) := by
+  intro u v huv
+  apply Subtype.ext
+  apply Units.ext
+  have h := pow_sub_pow_mem_iff_of_sub_one_mem ⊥ hI hn
+    (mem_principalUnitGroup.mp u.property) (mem_principalUnitGroup.mp v.property)
+  simpa only [mem_bot, sub_eq_zero] using h.mp (by
+    rw [mem_bot, sub_eq_zero, ← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val]
+    exact congrArg (fun w : I.principalUnitGroup ↦ (w.val : R)) huv)
 
 end Ideal
