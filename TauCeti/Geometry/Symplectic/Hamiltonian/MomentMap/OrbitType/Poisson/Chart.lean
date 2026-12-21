@@ -137,8 +137,7 @@ private theorem mdifferentiableAt_targetExtension {x : M} (hx : x ∈ Φ.source)
     (hf : MDifferentiableAt IM 𝓘(ℝ) f x) :
     MDifferentiableAt IN 𝓘(ℝ) (targetExtension (Φ := Φ.toPartialEquiv) f) (Φ x) :=
   (targetExtension_eventuallyEq (Φ.map_source hx) f).mdifferentiableAt_iff.2
-    (((Φ.left_inv hx).symm ▸ hf : MDifferentiableAt IM 𝓘(ℝ) f (Φ.symm (Φ x))).comp _
-      (Φ.symm.mdifferentiableAt (by simp) (Φ.map_source hx)))
+    (Φ.mdifferentiableAt_comp_symm (by simp) hx hf)
 
 end Differentiable
 
@@ -251,7 +250,7 @@ theorem poissonBracket_symm_mk_one_zero :
       fun u ↦ H (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1)
         ((0 : StrongDual ℝ 𝔪), u))) :=
     (targetExtension_eventuallyEq hvT H).comp_tendsto hι.continuousAt
-  rw [SmoothTwoForm.poissonBracket_eq_poissonBracket_comp_symm (by simp) hx hΦσ hnd hd₁ hd₂, hxy,
+  rw [SmoothTwoForm.poissonBracket_eq_poissonBracket_comp_symm (by simp) hx hΦσ H₁ H₂, hxy,
     ← (targetExtension_eventuallyEq hvT H₁).poissonBracket_eq (targetExtension_eventuallyEq hvT H₂),
     h₂, (hι' H₁).poissonBracket_eq (hι' H₂)]
 

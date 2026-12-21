@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Topology.OpenPartialHomeomorph.Composition
 
 /-!
 # Differentials of a partial diffeomorphism
@@ -72,6 +73,9 @@ at `f x`.
   the inverse.
 * `PartialDiffeomorph.isInvertible_mfderiv`: the differential at a point of the source is a
   linear equivalence.
+* `PartialDiffeomorph.mdifferentiableAt_comp_symm`,
+  `PartialDiffeomorph.mdifferentiableAt_comp_symm_iff`: a map is differentiable at a point of the
+  source exactly when its coordinate expression `f ∘ Φ⁻¹` is differentiable at the image point.
 * `PartialDiffeomorph.mfderiv_symm_trans_apply_mfderiv_apply`: for partial diffeomorphisms `Φ₁`,
   `Φ₂` out of the same manifold, the differential of `Φ₂ ∘ Φ₁⁻¹` carries that of `Φ₁` to that of
   `Φ₂`.
@@ -384,6 +388,29 @@ theorem isInvertible_mfderiv (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) 
     (hx : x ∈ Φ.source) : (mfderiv I J Φ x).IsInvertible :=
   (Φ.isLocalDiffeomorphAt I J n hx).isInvertible_mfderiv hn
 
+section CompSymm
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] {H'' : Type*} [TopologicalSpace H'']
+  {K : ModelWithCorners 𝕜 G H''} {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
+
+/-- A map `f` differentiable at a point `x` of the source of a partial diffeomorphism `Φ` of
+nonzero regularity has a coordinate expression `f ∘ Φ⁻¹` differentiable at `Φ x`. -/
+theorem mdifferentiableAt_comp_symm (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {f : M → P}
+    {x : M} (hx : x ∈ Φ.source) (hf : MDifferentiableAt I K f x) :
+    MDifferentiableAt J K (f ∘ Φ.symm) (Φ x) :=
+  hf.comp_of_eq (Φ x) (Φ.symm.mdifferentiableAt hn (Φ.map_source hx)) (Φ.left_inv hx)
+
+/-- A map `f` is differentiable at a point `x` of the source of a partial diffeomorphism `Φ` of
+nonzero regularity exactly when its coordinate expression `f ∘ Φ⁻¹` is differentiable at
+`Φ x`. -/
+theorem mdifferentiableAt_comp_symm_iff (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
+    {f : M → P} {x : M} (hx : x ∈ Φ.source) :
+    MDifferentiableAt J K (f ∘ Φ.symm) (Φ x) ↔ MDifferentiableAt I K f x :=
+  ⟨fun h ↦ (Φ.toOpenPartialHomeomorph.eventuallyEq_comp_symm_comp hx).mdifferentiableAt_iff.2
+    (h.comp x (Φ.mdifferentiableAt hn hx)), Φ.mdifferentiableAt_comp_symm hn hx⟩
+
+end CompSymm
+
 /-- For partial diffeomorphisms `Φ₁` and `Φ₂` out of the same manifold whose sources contain `x`,
 the differential of the transition `Φ₂ ∘ Φ₁⁻¹` at `Φ₁ x` carries the differential of `Φ₁` at `x`
 to that of `Φ₂`. -/
@@ -509,14 +536,10 @@ theorem mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero (ψ : PartialDiffeomorph I
     mvfderiv I f x = 0 ↔ fderiv 𝕜 (f ∘ ψ.symm) (ψ x) = 0 := by
   refine ⟨ψ.fderiv_comp_symm_eq_zero hn hx hf, fun h ↦ ?_⟩
   -- Near `x`, `f` is its coordinate expression read through `ψ`.
-  have hev : f =ᶠ[𝓝 x] (f ∘ ψ.symm) ∘ ψ :=
-    eventually_of_mem (ψ.open_source.mem_nhds hx) fun y hy ↦ by simp [ψ.left_inv hy]
-  have hf' := hf
-  rw [← ψ.left_inv hx] at hf'
-  have hg : MDifferentiableAt 𝓘(𝕜, G') 𝓘(𝕜, G) (f ∘ ψ.symm) (ψ x) :=
-    hf'.comp (ψ x) (ψ.symm.mdifferentiableAt hn (ψ.map_source hx))
+  have hev : f =ᶠ[𝓝 x] (f ∘ ψ.symm) ∘ ψ := ψ.toOpenPartialHomeomorph.eventuallyEq_comp_symm_comp hx
   rw [hev.mvfderiv_eq,
-    TauCeti.mvfderiv_comp_eq_zero_iff_of_isInvertible hg (ψ.isInvertible_mfderiv hn hx),
+    TauCeti.mvfderiv_comp_eq_zero_iff_of_isInvertible (ψ.mdifferentiableAt_comp_symm hn hx hf)
+      (ψ.isInvertible_mfderiv hn hx),
     mvfderiv_eq_fderiv, h, ContinuousLinearMap.zero_comp]
 
 /-- **The chain rule for transitions.** For partial diffeomorphisms `ψ`, `χ`, `φ` into normed
