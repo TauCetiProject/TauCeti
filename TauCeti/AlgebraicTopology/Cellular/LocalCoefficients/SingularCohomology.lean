@@ -40,8 +40,9 @@ complex goes through the Milnor sequence of the skeleta
   (`TauCeti.mono_cohomologyPullback_skeletonCocone_ι_app`).
 * By the long exact sequence of the pair `(C, Xⁿ)`, its relative cohomology vanishes in the degrees
   `k ≤ n` (`TauCeti.isZero_directCohomology_complexSkeletonPair_of_le`).
-* By the long exact sequence of the triple `(C, Xⁿ, X⁻¹)`
-  (`TauCeti.complexSkeletonBaseTriple`), the restriction `Hᵏ(C, X⁻¹; L) ⟶ Hᵏ(Xⁿ, X⁻¹; L)`
+* By the long exact sequence of the triple `(C, Xⁿ, X⁻¹)` (`TauCeti.complexSkeletonBaseTriple`,
+  defined with the pair `(C, Xⁿ)`, `TauCeti.complexSkeletonPair`, in
+  `TauCeti.AlgebraicTopology.Cellular.Chains`), the restriction `Hᵏ(C, X⁻¹; L) ⟶ Hᵏ(Xⁿ, X⁻¹; L)`
   (`TauCeti.directCohomologyComplexBasePairRestrict`) is an isomorphism for `k < n`
   (`TauCeti.isIso_directCohomologyComplexBasePairRestrict`).
 
@@ -50,8 +51,6 @@ comparison with the whole complex is made through compact supports instead.
 
 ## Main definitions
 
-* `TauCeti.complexSkeletonPair`: the pair `(C, Xⁿ)`.
-* `TauCeti.complexSkeletonBaseTriple`: the triple `(C, Xⁿ, X⁻¹)`.
 * `TauCeti.directCohomologyComplexBasePairRestrict`: the restriction
   `Hᵏ(C, X⁻¹; L) ⟶ Hᵏ(Xⁿ, X⁻¹; L)`.
 * `TauCeti.directCellularSingularCohomologyIso`: the cohomology of the cellular cochain complex
@@ -197,11 +196,6 @@ theorem mono_cohomologyPullback_skeletonCocone_ι_app {k j : ℕ} (hkj : k < j) 
 
 /-! ### The complex relative to its skeleta and to its base -/
 
-/-- The pair `(C, Xⁿ)` of a relative CW complex and its `n`-skeleton `Xⁿ = skeletonLT C (n + 1)`.
-Compare `TauCeti.complexBasePair`, the pair of the complex and its base. -/
-abbrev complexSkeletonPair (n : ℕ) : TopPair.{u} :=
-  TopPair.ofInclusion (X := TopCat.of X) (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex
-
 /-- **The cohomology of a relative CW complex relative to its `n`-skeleton vanishes up to
 degree `n`**: `Hᵏ(C, Xⁿ; L) = 0` for `k ≤ n`. -/
 theorem isZero_directCohomology_complexSkeletonPair_of_le {n k : ℕ} (hk : k ≤ n) :
@@ -223,38 +217,6 @@ theorem isZero_directCohomology_complexSkeletonPair_of_le {n k : ℕ} (hk : k �
       isIso_cohomologyPullback_skeletonCocone_ι_app C L (j := n + 1) (by lia)
     exact (P.directCohomology_exact_relative L m (m + 1)).isZero_X₂
       ((P.directCohomology_exact_subspace L m (m + 1)).epi_f_iff.1 inferInstance) hπ
-
-/-- The triple `(C, Xⁿ, X⁻¹)` of a relative CW complex, its `n`-skeleton and its base. Its inner
-pair is `TauCeti.skeletonBasePair C n`, its total pair is `TauCeti.complexBasePair C`, and its outer
-pair is `TauCeti.complexSkeletonPair C n`. -/
-abbrev complexSkeletonBaseTriple (n : ℕ) : TopTriple.{u} :=
-  TopTriple.ofInclusions (X := TopCat.of X) (skeletonLT_zero_subset_skeletonLT C (n + 1))
-    (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex
-
-/-- The inner pair of the triple `(C, Xⁿ, X⁻¹)` is the base pair `(Xⁿ, X⁻¹)`. -/
-lemma innerPair_obj_complexSkeletonBaseTriple (n : ℕ) :
-    TopTriple.innerPair.obj (complexSkeletonBaseTriple C n) = skeletonBasePair C n :=
-  (rfl)
-
-/-- The total pair of the triple `(C, Xⁿ, X⁻¹)` is the pair `(C, X⁻¹)`. -/
-lemma totalPair_obj_complexSkeletonBaseTriple (n : ℕ) :
-    TopTriple.totalPair.obj (complexSkeletonBaseTriple C n) = complexBasePair C :=
-  (rfl)
-
-/-- The outer pair of the triple `(C, Xⁿ, X⁻¹)` is the pair `(C, Xⁿ)`. -/
-lemma outerPair_obj_complexSkeletonBaseTriple (n : ℕ) :
-    TopTriple.outerPair.obj (complexSkeletonBaseTriple C n) = complexSkeletonPair C n :=
-  (rfl)
-
-/-- The map from the inner pair to the total pair of the triple `(C, Xⁿ, X⁻¹)` is the inclusion
-`TauCeti.skeletonBasePairToComplex C n` of the base pair `(Xⁿ, X⁻¹)` into `(C, X⁻¹)`. -/
-lemma skeletonBasePairToComplex_eq_innerToTotal (n : ℕ) :
-    skeletonBasePairToComplex C n = TopTriple.innerToTotal.app (complexSkeletonBaseTriple C n) := by
-  refine MorphismProperty.Arrow.Hom.ext ?_ ?_
-  · exact (skeletonBasePairToComplex_snd C n).trans
-      (TopTriple.innerToTotal_app_snd (T := complexSkeletonBaseTriple C n)).symm
-  · exact (skeletonBasePairToComplex_fst C n).trans
-      (TopTriple.innerToTotal_app_fst (T := complexSkeletonBaseTriple C n)).symm
 
 /-- The restriction `Hᵏ(C, X⁻¹; L) ⟶ Hᵏ(Xⁿ, X⁻¹; L)` from a relative CW complex to its
 `n`-skeleton, both relative to the base, induced by the inclusion of pairs: the map from the total
