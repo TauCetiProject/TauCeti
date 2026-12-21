@@ -32,9 +32,10 @@ covariant derivative of an `𝔸`-valued function `B` is `D_v B = ∂ᵥB + [A_v
 `Ring.inverse`, so no unit-valued type of maps is needed; the identities involving `O⁻¹` assume
 that the relevant values of `O` are units.
 
-The product and chain rules require differentiability at the point of evaluation. Algebraic
-identities for the totalized derivative, including right multiplication of the form by a
-unit-valued frame, also hold at points of nondifferentiability. Constancy and
+The product and chain rules require differentiability at the point of evaluation. Even where
+`O` is not differentiable, `(O c);x = O;x` for a constant unit `c`
+(`IsUnit.rightMaurerCartan_mul_const`), and `∂ᵥO x = O;x v · O x` when `O x` is a unit
+(`IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul`). Constancy and
 uniqueness from the right Maurer–Cartan form concern differentiable unit-valued maps on a
 preconnected open set over an RCLike field. With this sign convention the gauge action is a
 left action and curvature transforms by `Ad(O)`.
