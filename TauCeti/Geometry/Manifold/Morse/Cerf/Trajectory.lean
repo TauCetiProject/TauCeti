@@ -51,7 +51,9 @@ of the normal form are then the points `Ψ⁻¹ (s, (∓√σ(s), 0))`, for `s` 
 `σ(s) > 0`, and they are joined by exactly one unparametrized integral curve of `X s` whenever
 `X s` reads in the slices as the negative gradient of the normal form
 (`TauCeti.eventually_exists_isMIntegralCurve_of_slice_eq_birthDeathPotential`). At a birth–death
-point of a family of class `C¹⁹`, Cerf's chart provides all of this except the vector fields
+point of a family of class `C^{2k + 15}`, Cerf's chart, with the `L²` metric on its coordinates
+(`HasManifoldBirthDeathCriticalPointsOn.exists_birthDeathPotential_chart_withLp`), provides all of
+this except the vector fields when `k ≥ 2`
 (`HasManifoldBirthDeathCriticalPointsOn.exists_birthDeathPotential_chart_and_isMIntegralCurve`).
 The comparison with the trajectories of a metric which is not Euclidean in the chart is not
 treated here.
@@ -76,6 +78,8 @@ apply.
 * `TauCeti.eventually_exists_isMIntegralCurve_of_slice_eq_birthDeathPotential`: in a chart in which
   the family is in Cerf's normal form, the unique integral curve joining the points
   `Ψ⁻¹ (s, (∓√σ(s), 0))`.
+* `HasManifoldBirthDeathCriticalPointsOn.exists_birthDeathPotential_chart_withLp`: Cerf's chart at
+  a birth–death point, with the `L²` metric on its coordinates.
 * `HasManifoldBirthDeathCriticalPointsOn.exists_birthDeathPotential_chart_and_isMIntegralCurve`:
   at a birth–death point, Cerf's chart, and the unique integral curve joining the points
   `Ψ⁻¹ (s, (∓√σ(s), 0))` for every family of descent fields which read in it as the Euclidean
@@ -370,36 +374,86 @@ section BirthDeath
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- **The trajectory created at a birth–death point of a family on a manifold.** Let `f t : M → ℝ`
-be a one-parameter family of functions on a boundaryless finite-dimensional Hausdorff `C³`
-manifold `M`, jointly of class `C¹⁹` at `(t, x)`, with only birth–death degeneracies at `(t, x)`,
-and let `x` be a degenerate critical point of `f t`, of Morse index `λ`.
+/-- **Cerf's normal form of a birth–death point on a manifold, in `L²` coordinates.** This is
+`TauCeti.HasManifoldBirthDeathCriticalPointsOn.exists_birthDeathPotential_chart` with the
+coordinates `(y, z)` of the chart given the `L²` product metric, so that the slices of the chart
+are charts of `M` into the `L²` product `ℝ × ℝ^{dim M - 1}`. Let `f t : M → ℝ` be a one-parameter
+family of functions on a boundaryless finite-dimensional `C^{k + 1}` manifold `M`, jointly of class
+`C^{2k + 15}` at `(t, x)`, with only birth–death degeneracies at `(t, x)`, and let `x` be a
+degenerate critical point of `f t`, of Morse index `λ`.
 
-Then Cerf's normal form holds in a `C³` chart `Ψ` of `ℝ × M` around `(t, x)` which preserves the
-parameter: writing `Ψ (s, w) = (s, (y, z))`, with the `L²` metric on the coordinates `(y, z)`,
+Then there are a chart `Ψ` of `ℝ × M` around `(t, x)` preserving the parameter in both directions,
+of class `C^{k + 1}` with `C^{k + 1}` inverse and sending `(t, x)` to `(t, 0)`, and functions
+`σ`, `c` of class `C^{k + 1}` with `σ(t) = 0` and `σ'(t) ≠ 0`, in which, writing
+`Ψ (s, w) = (s, (y, z))`,
+
+`f s w = y³ / 3 - σ(s) y + c(s) - Σ_{i < λ} zᵢ² + Σ_{i ≥ λ} zᵢ²`. -/
+theorem HasManifoldBirthDeathCriticalPointsOn.exists_birthDeathPotential_chart_withLp
+    [I.Boundaryless] [FiniteDimensional ℝ E] {k : ℕ} [IsManifold I (k + 1 : ℕ) M]
+    {f : ℝ → M → ℝ} {t : ℝ} {x : M} (h : HasManifoldBirthDeathCriticalPointsOn I f {(t, x)})
+    (hf : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) (2 * k + 15 : ℕ) (uncurry f) (t, x))
+    (hc : x ∈ criticalPoints I (f t)) (hdeg : ¬ IsManifoldNondegenerateCriticalPoint I (f t) x) :
+    ∃ (σ c : ℝ → ℝ) (Ψ : OpenPartialHomeomorph (ℝ × M)
+        (ℝ × WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (finrank ℝ E - 1))))),
+      ContDiff ℝ (k + 1 : ℕ) σ ∧ ContDiff ℝ (k + 1 : ℕ) c ∧ σ t = 0 ∧ deriv σ t ≠ 0 ∧
+      (t, x) ∈ Ψ.source ∧ Ψ (t, x) = (t, 0) ∧ (∀ p ∈ Ψ.source, (Ψ p).1 = p.1) ∧
+      (∀ q ∈ Ψ.target, (Ψ.symm q).1 = q.1) ∧
+      ContMDiffOn (𝓘(ℝ).prod I) 𝓘(ℝ, ℝ × WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (finrank ℝ E - 1))))
+        (k + 1 : ℕ) Ψ Ψ.source ∧
+      ContMDiffOn 𝓘(ℝ, ℝ × WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (finrank ℝ E - 1))))
+        (𝓘(ℝ).prod I) (k + 1 : ℕ) Ψ.symm Ψ.target ∧
+      ∀ p ∈ Ψ.source, f p.1 p.2 = birthDeathPotential (σ p.1) (Ψ p).2.fst + c p.1 +
+        ∑ i, (if i.val < manifoldMorseIndex I (f t) x then -1 else 1) * (Ψ p).2.snd i ^ 2 := by
+  set G := EuclideanSpace ℝ (Fin (finrank ℝ E - 1))
+  obtain ⟨σ, c, Ψc, hσ, hc', hσ0, hσd, htx, hΨt, hΨ1, -, hΨc, hΨcinv, hΨf⟩ :=
+    h.exists_birthDeathPotential_chart hf hc hdeg
+  -- Give the coordinates `(y, z)` of Cerf's chart the `L²` metric.
+  set L : (ℝ × ℝ × G) ≃L[ℝ] ℝ × WithLp 2 (ℝ × G) :=
+    (ContinuousLinearEquiv.refl ℝ ℝ).prodCongr (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ G).symm
+  set Ψ := Ψc.transHomeomorph L.toHomeomorph
+  have hΨapp (p : ℝ × M) : Ψ p = ((Ψc p).1, WithLp.toLp 2 (Ψc p).2) := by simp [Ψ, L]
+  have hΨ : ∀ p ∈ Ψ.source, (Ψ p).1 = p.1 := fun p hp ↦ by
+    rw [hΨapp]
+    exact hΨ1 p hp
+  refine ⟨σ, c, Ψ, hσ, hc', hσ0, hσd, by simpa [Ψ] using htx, by rw [hΨapp, hΨt]; simp, hΨ,
+    fun q hq ↦ Ψ.fst_symm_of_fst_eq hΨ hq, L.contDiff.contMDiff.comp_contMDiffOn hΨc,
+    hΨcinv.comp L.symm.contDiff.contMDiff.contMDiffOn fun q hq ↦ hq, fun p hp ↦ ?_⟩
+  simp only [hΨapp, WithLp.toLp_fst, WithLp.toLp_snd]
+  exact hΨf p (by simpa [Ψ] using hp)
+
+/-- **The trajectory created at a birth–death point of a family on a manifold.** Let `f t : M → ℝ`
+be a one-parameter family of functions on a boundaryless finite-dimensional Hausdorff `C^{k + 1}`
+manifold `M`, with `k ≥ 2`, jointly of class `C^{2k + 15}` at `(t, x)`, with only birth–death
+degeneracies at `(t, x)`, and let `x` be a degenerate critical point of `f t`, of Morse index `λ`.
+
+Then Cerf's normal form holds in a `C^{k + 1}` chart `Ψ` of `ℝ × M` around `(t, x)` which
+preserves the parameter, with `C^{k + 1}` inverse: writing `Ψ (s, w) = (s, (y, z))`, with the `L²`
+metric on the coordinates `(y, z)`,
 
 `f s w = y³ / 3 - σ(s) y + c(s) - Σ_{i < λ} zᵢ² + Σ_{i ≥ λ} zᵢ²`,
 
-where `σ`, `c` are `C³`, `σ(t) = 0` and `σ'(t) ≠ 0`. Moreover, let `X s` be vector fields on `M`
-along which `f s` does not increase, which read in the slices of `Ψ` near `(t, x)` as the negative
-gradient of the normal form, as for a metric which is Euclidean in the chart. Then for every `s`
-close to `t` with `σ(s) > 0`, on one side of `t`, the points `Ψ⁻¹ (s, (∓√σ(s), 0))`, at which the
-normal form has its two critical points, are joined by exactly one unparametrized integral curve
-of `X s`, among all the integral curves of `X s` on `M`. -/
+where `σ`, `c` are `C^{k + 1}`, `σ(t) = 0` and `σ'(t) ≠ 0`
+(`TauCeti.HasManifoldBirthDeathCriticalPointsOn.exists_birthDeathPotential_chart_withLp`).
+Moreover, let `X s` be vector fields on `M` along which `f s` does not increase, which read in the
+slices of `Ψ` near `(t, x)` as the negative gradient of the normal form, as for a metric which is
+Euclidean in the chart. Then for every `s` close to `t` with `σ(s) > 0`, on one side of `t`, the
+points `Ψ⁻¹ (s, (∓√σ(s), 0))`, at which the normal form has its two critical points, are joined by
+exactly one unparametrized integral curve of `X s`, among all the integral curves of `X s` on
+`M`. -/
 theorem HasManifoldBirthDeathCriticalPointsOn.exists_birthDeathPotential_chart_and_isMIntegralCurve
-    [I.Boundaryless] [FiniteDimensional ℝ E] [IsManifold I 3 M] [T2Space M]
+    [I.Boundaryless] [FiniteDimensional ℝ E] {k : ℕ} [IsManifold I (k + 1 : ℕ) M] [T2Space M]
     {f : ℝ → M → ℝ} {t : ℝ} {x : M} (h : HasManifoldBirthDeathCriticalPointsOn I f {(t, x)})
-    (hf : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) 19 (uncurry f) (t, x))
+    (hk : 2 ≤ k) (hf : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) (2 * k + 15 : ℕ) (uncurry f) (t, x))
     (hc : x ∈ criticalPoints I (f t)) (hdeg : ¬ IsManifoldNondegenerateCriticalPoint I (f t) x) :
     ∃ (σ c : ℝ → ℝ) (Ψ : OpenPartialHomeomorph (ℝ × M)
         (ℝ × WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (finrank ℝ E - 1)))))
       (hΨ : ∀ p ∈ Ψ.source, (Ψ p).1 = p.1),
-      ContDiff ℝ 3 σ ∧ ContDiff ℝ 3 c ∧ σ t = 0 ∧ deriv σ t ≠ 0 ∧
-      (t, x) ∈ Ψ.source ∧ Ψ (t, x) = (t, 0) ∧
+      ContDiff ℝ (k + 1 : ℕ) σ ∧ ContDiff ℝ (k + 1 : ℕ) c ∧ σ t = 0 ∧ deriv σ t ≠ 0 ∧
+      (t, x) ∈ Ψ.source ∧ Ψ (t, x) = (t, 0) ∧ (∀ q ∈ Ψ.target, (Ψ.symm q).1 = q.1) ∧
       ContMDiffOn (𝓘(ℝ).prod I) 𝓘(ℝ, ℝ × WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (finrank ℝ E - 1))))
-        3 Ψ Ψ.source ∧
+        (k + 1 : ℕ) Ψ Ψ.source ∧
       ContMDiffOn 𝓘(ℝ, ℝ × WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (finrank ℝ E - 1))))
-        (𝓘(ℝ).prod I) 3 Ψ.symm Ψ.target ∧
+        (𝓘(ℝ).prod I) (k + 1 : ℕ) Ψ.symm Ψ.target ∧
       (∀ p ∈ Ψ.source, f p.1 p.2 = birthDeathPotential (σ p.1) (Ψ p).2.fst + c p.1 +
         ∑ i, (if i.val < manifoldMorseIndex I (f t) x then -1 else 1) * (Ψ p).2.snd i ^ 2) ∧
       ∀ X : ℝ → (w : M) → TangentSpace I w,
@@ -421,44 +475,18 @@ theorem HasManifoldBirthDeathCriticalPointsOn.exists_birthDeathPotential_chart_a
         Differentiable ℝ fun z : EuclideanSpace ℝ (Fin (finrank ℝ E - 1)) ↦ z i :=
       EuclideanSpace.coe_proj ℝ ▸ (EuclideanSpace.proj (𝕜 := ℝ) i).differentiable
     fun_prop
-  set G := EuclideanSpace ℝ (Fin (finrank ℝ E - 1))
-  have : IsManifold I (2 + 1 : ℕ) M := by exact_mod_cast ‹IsManifold I 3 M›
-  obtain ⟨σ, c, Ψc, hσ, hc', hσ0, hσd, htx, hΨt, hΨ1, -, hΨc, hΨcinv, hΨf⟩ :=
-    h.exists_birthDeathPotential_chart (k := 2) (by exact_mod_cast hf) hc hdeg
-  replace hσ : ContDiff ℝ 3 σ := by exact_mod_cast hσ
-  replace hc' : ContDiff ℝ 3 c := by exact_mod_cast hc'
-  -- Give the coordinates `(y, z)` of Cerf's chart the `L²` metric.
-  set L : (ℝ × ℝ × G) ≃L[ℝ] ℝ × WithLp 2 (ℝ × G) :=
-    (ContinuousLinearEquiv.refl ℝ ℝ).prodCongr (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ G).symm
-  set Ψ := Ψc.transHomeomorph L.toHomeomorph
-  have hΨapp (p : ℝ × M) : Ψ p = ((Ψc p).1, WithLp.toLp 2 (Ψc p).2) := by simp [Ψ, L]
-  have hΨ : ∀ p ∈ Ψ.source, (Ψ p).1 = p.1 := fun p hp ↦ by
-    rw [hΨapp]
-    exact hΨ1 p hp
-  have hΨsm : ContMDiffOn (𝓘(ℝ).prod I) 𝓘(ℝ, ℝ × WithLp 2 (ℝ × G)) 3 Ψ Ψ.source := by
-    have h3 : ContMDiffOn (𝓘(ℝ).prod I) 𝓘(ℝ, ℝ × ℝ × G) 3 Ψc Ψc.source := by exact_mod_cast hΨc
-    exact L.contDiff.contMDiff.comp_contMDiffOn h3
-  have hΨsminv : ContMDiffOn 𝓘(ℝ, ℝ × WithLp 2 (ℝ × G)) (𝓘(ℝ).prod I) 3 Ψ.symm Ψ.target := by
-    have h3 : ContMDiffOn 𝓘(ℝ, ℝ × ℝ × G) (𝓘(ℝ).prod I) 3 Ψc.symm Ψc.target := by
-      exact_mod_cast hΨcinv
-    exact h3.comp L.symm.contDiff.contMDiff.contMDiffOn fun q hq ↦ hq
-  have hΨf' (p) (hp : p ∈ Ψ.source) : f p.1 p.2 = birthDeathPotential (σ p.1) (Ψ p).2.fst +
-      c p.1 + ∑ i, (if i.val < manifoldMorseIndex I (f t) x then -1 else 1) *
-        (Ψ p).2.snd i ^ 2 := by
-    simp only [hΨapp, WithLp.toLp_fst, WithLp.toLp_snd]
-    exact hΨf p (by simpa [Ψ] using hp)
-  have hΨt' : Ψ (t, x) = (t, 0) := by rw [hΨapp, hΨt]; simp
-  have htx' : (t, x) ∈ Ψ.source := by simpa [Ψ] using htx
-  refine ⟨σ, c, Ψ, hΨ, hσ, hc', hσ0, hσd, htx', hΨt', hΨsm, hΨsminv, hΨf', fun X hX hdec ↦ ?_⟩
-  have hmem : (t, 0) ∈ Ψ.target := hΨt' ▸ Ψ.map_source htx'
+  obtain ⟨σ, c, Ψ, hσ, hc', hσ0, hσd, htx, hΨt, hΨ, hΨ', hΨsm, hΨsminv, hΨf⟩ :=
+    h.exists_birthDeathPotential_chart_withLp hf hc hdeg
+  have hk1 : ((k + 1 : ℕ) : WithTop ℕ∞) ≠ 0 := by exact_mod_cast k.succ_ne_zero
+  refine ⟨σ, c, Ψ, hΨ, hσ, hc', hσ0, hσd, htx, hΨt, hΨ', hΨsm, hΨsminv, hΨf, fun X hX hdec ↦ ?_⟩
+  have hmem : (t, 0) ∈ Ψ.target := hΨt ▸ Ψ.map_source htx
   refine eventually_exists_isMIntegralCurve_of_slice_eq_birthDeathPotential (c := c) hΨ
-    hσ.contDiffAt hσ0 hQd ((isNondegenerateCriticalPoint_sum_mul_sq_zero_iff _).2 fun i ↦ by
-      split_ifs <;> norm_num) hmem
-    (.of_forall (OpenPartialHomeomorph.MDifferentiable.slice hΨ
-      ⟨hΨsm.mdifferentiableOn (by norm_num), hΨsminv.mdifferentiableOn (by norm_num)⟩))
-    ?_ hX hdec
+    (hσ.contDiffAt.of_le (by exact_mod_cast Nat.succ_le_succ hk)) hσ0 hQd
+    ((isNondegenerateCriticalPoint_sum_mul_sq_zero_iff _).2 fun i ↦ by split_ifs <;> norm_num)
+    hmem (.of_forall (OpenPartialHomeomorph.MDifferentiable.slice hΨ
+      ⟨hΨsm.mdifferentiableOn hk1, hΨsminv.mdifferentiableOn hk1⟩)) ?_ hX hdec
   filter_upwards [Ψ.open_target.eventually_mem hmem] with q hq
-  have hnf := hΨf' _ (Ψ.map_target hq)
+  have hnf := hΨf _ (Ψ.map_target hq)
   rwa [Ψ.right_inv hq, Ψ.fst_symm_of_fst_eq hΨ hq] at hnf
 
 end BirthDeath

@@ -43,8 +43,8 @@ diagonal second derivative `TauCeti.fderiv_fderiv_sum_comp_eval_apply` is in
   `TauCeti.morseIndex_diagonalQuadratic`: the origin is a nondegenerate critical point of
   `∑ i, aᵢ xᵢ² / 2` exactly when every `aᵢ` is nonzero, of Morse index the number of negative
   `aᵢ`.
-* `TauCeti.isNondegenerateCriticalPoint_sum_mul_sq_zero_iff`: the same for `∑ i, aᵢ zᵢ²` on
-  Euclidean space.
+* `TauCeti.isNondegenerateCriticalPoint_sum_mul_sq_zero_iff`: the origin of `EuclideanSpace ℝ ι`
+  is a nondegenerate critical point of `∑ i, aᵢ zᵢ²` exactly when every `aᵢ` is nonzero.
 
 ## References
 
