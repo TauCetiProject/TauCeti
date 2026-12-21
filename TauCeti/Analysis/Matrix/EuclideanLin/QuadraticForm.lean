@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.Analysis.InnerProductSpace.Coercive
-import TauCeti.Analysis.Normed.Lp.PiLp.Expansion
 
 /-!
 # Quadratic forms of real matrices on Euclidean space
@@ -25,8 +25,9 @@ centering identities for finite samples and Gaussian likelihood calculations. It
 `Matrix.variance A x = ⟪x, A² x⟫ - ⟪x, A x⟫²` (`Matrix.variance_def`), the variance of the
 observable `A` in the state `x`: a purely algebraic expression, which reads as a quantum variance
 when `x` is a unit vector and `A` is Hermitian. It also proves
-`Matrix.inner_toEuclideanLin_eq_of_pullback`, relating `⟪M₁ u, v⟫` to `⟪M₂ (L u), L v⟫` when
-`M₁` is the pullback of `M₂` along a linear map `L`.
+`Matrix.inner_toEuclideanCLM_transpose_mul_mul`, relating
+`⟪toEuclideanCLM (Aᵀ * M * B) u, v⟫` to
+`⟪toEuclideanCLM M (toEuclideanLin B u), toEuclideanLin A v⟫`.
 
 ## References
 
@@ -162,22 +163,16 @@ theorem mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec {A : Matrix d d 
     ← pow_two] using h z.ofLp
 
 omit [Fintype d] [DecidableEq d] in
-/-- If `M₁ i j = ∑ k, ∑ l, M₂ k l * L (eᵢ) k * L (eⱼ) l` for a linear map `L`, then
-`⟪M₁ u, v⟫ = ⟪M₂ (L u), L v⟫` for all vectors `u, v : EuclideanSpace ℝ m`. -/
-theorem inner_toEuclideanLin_eq_of_pullback {m n : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] (M₁ : Matrix m m ℝ) {M₂ : Matrix n n ℝ}
-    {L : EuclideanSpace ℝ m →ₗ[ℝ] EuclideanSpace ℝ n}
-    (h : ∀ i j, M₁ i j =
-      ∑ k, ∑ l, M₂ k l * L (EuclideanSpace.single i 1) k * L (EuclideanSpace.single j 1) l)
+/-- For matrices `M : Matrix n n ℝ` and `A B : Matrix n m ℝ`,
+`⟪toEuclideanCLM (Aᵀ * M * B) u, v⟫ = ⟪toEuclideanCLM M (toEuclideanLin B u), toEuclideanLin A v⟫`.
+-/
+theorem inner_toEuclideanCLM_transpose_mul_mul {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] (M : Matrix n n ℝ) (A B : Matrix n m ℝ)
     (u v : EuclideanSpace ℝ m) :
-    ⟪toEuclideanLin M₁ u, v⟫_ℝ = ⟪toEuclideanLin M₂ (L u), L v⟫_ℝ := by
-  rw [real_inner_comm, real_inner_comm (L v) _, ← coe_toEuclideanCLM_eq_toEuclideanLin,
-    ← coe_toEuclideanCLM_eq_toEuclideanLin, ContinuousLinearMap.coe_coe,
-    ContinuousLinearMap.coe_coe, inner_toEuclideanCLM, inner_toEuclideanCLM]
-  simp only [dotProduct, mulVec, Finset.mul_sum]
-  have hsum := L.sum_mul_apply_mul_apply M₂ v u
-  simp_rw [← h] at hsum
-  refine (Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_).trans
-    (hsum.symm.trans (Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_)) <;> ring
+    ⟪toEuclideanCLM (𝕜 := ℝ) (Aᵀ * M * B) u, v⟫_ℝ =
+      ⟪toEuclideanCLM (𝕜 := ℝ) M (toEuclideanLin B u), toEuclideanLin A v⟫_ℝ := by
+  rw [real_inner_comm, real_inner_comm (toEuclideanLin A v), inner_toEuclideanCLM,
+    inner_toEuclideanCLM, ← toLinearMap₂'_apply', ← toLinearMap₂'_comp]
+  simp [toLinearMap₂'_apply']
 
 end Matrix
