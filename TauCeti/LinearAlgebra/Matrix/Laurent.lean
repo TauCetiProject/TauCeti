@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.PEquiv
 public import TauCeti.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.Data.Finsupp.Laurent
+public import TauCeti.Data.Matrix.Basic
 
 /-!
 # Matrix multiplication for finitely supported Laurent families
@@ -99,21 +100,23 @@ theorem laurentMatrixMul_assoc {p : Type*} [NonUnitalSemiring R] [Fintype n] [Fi
 
 /-- Left scalar multiplication commutes with Laurent matrix convolution. -/
 theorem smul_laurentMatrixMul {α : Type*} [NonUnitalNonAssocSemiring R] [Fintype n]
-    [Monoid α] [DistribMulAction α R] [IsScalarTower α R R] (c : α)
+    [DistribSMul α R] [IsScalarTower α R R] (c : α)
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) :
     (c • F).laurentMatrixMul G = c • F.laurentMatrixMul G := by
   rw [laurentMatrixMul_eq_laurentConv, laurentMatrixMul_eq_laurentConv]
-  exact smul_laurentConv _ c (fun a b ↦ by simp only [Matrix.mulAddMonoidHom_apply,
-    Matrix.smul_mul]) F G
+  refine smul_laurentConv _ c (fun A B ↦ ?_) F G
+  simp only [Matrix.mulAddMonoidHom_apply]
+  exact Matrix.ext fun i j ↦ smul_dotProduct c (A i) (fun k ↦ B k j)
 
 /-- Right scalar multiplication commutes with Laurent matrix convolution. -/
 theorem laurentMatrixMul_smul {α : Type*} [NonUnitalNonAssocSemiring R] [Fintype n]
-    [Monoid α] [DistribMulAction α R] [SMulCommClass α R R] (c : α)
+    [DistribSMul α R] [SMulCommClass α R R] (c : α)
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) :
     F.laurentMatrixMul (c • G) = c • F.laurentMatrixMul G := by
   rw [laurentMatrixMul_eq_laurentConv, laurentMatrixMul_eq_laurentConv]
-  exact laurentConv_smul _ c (fun a b ↦ by simp only [Matrix.mulAddMonoidHom_apply,
-    Matrix.mul_smul]) F G
+  refine laurentConv_smul _ c (fun A B ↦ ?_) F G
+  simp only [Matrix.mulAddMonoidHom_apply]
+  exact Matrix.ext fun i j ↦ dotProduct_smul c (A i) (fun k ↦ B k j)
 
 variable {K : Type*}
 

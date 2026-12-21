@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Matrix.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import TauCeti.LinearAlgebra.Matrix.Laurent
 
@@ -97,7 +96,7 @@ theorem laurentKronecker_smul {α m' n' : Type*} [NonUnitalNonAssocSemiring R]
 
 /-- Mixed-product law for Laurent matrix convolution and Laurent Kronecker product. -/
 theorem laurentMatrixMul_laurentKronecker_laurentMatrixMul {m' n' l l' : Type*}
-    [CommSemiring R] [Fintype n] [Fintype n']
+    [NonUnitalCommSemiring R] [Fintype n] [Fintype n']
     (F₁ : ℤ →₀ Matrix m n R) (G₁ : ℤ →₀ Matrix m' n' R)
     (F₂ : ℤ →₀ Matrix n l R) (G₂ : ℤ →₀ Matrix n' l' R) :
     (F₁.laurentMatrixMul F₂).laurentKronecker (G₁.laurentMatrixMul G₂) =
@@ -123,6 +122,7 @@ theorem laurentMatrixMul_laurentKronecker_laurentMatrixMul {m' n' l l' : Type*}
           simp only [laurentKronecker_add, laurentMatrixMul_add, ha, hb]
         | single j₂ B₂ =>
           simp only [laurentKronecker_single_single, laurentMatrixMul_single_single,
-            Matrix.mul_kronecker_mul, add_add_add_comm]
+            Matrix.mul_kronecker_mul_of_commute A₁ A₂ B₁ B₂ (fun _ _ _ _ ↦ mul_comm _ _),
+            add_add_add_comm]
 
 end Finsupp

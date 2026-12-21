@@ -62,13 +62,14 @@ theorem laurentFlatten_eq_mapRange [Zero K] {m₁ m₂ n₁ n₂ : ℕ}
   mapRange_add (f := Matrix.reindex finProdFinEquiv finProdFinEquiv) (fun _ _ ↦ rfl) F G
 
 /-- Flattening commutes with scalar multiplication. -/
-@[simp] theorem laurentFlatten_smul {S : Type*} [Monoid S] [AddMonoid K] [DistribMulAction S K]
+@[simp] theorem laurentFlatten_smul {S : Type*} [AddZeroClass K] [DistribSMul S K]
     {m₁ m₂ n₁ n₂ : ℕ} (c : S) (F : ℤ →₀ Matrix (Fin n₁ × Fin n₂) (Fin m₁ × Fin m₂) K) :
     (c • F).laurentFlatten = c • F.laurentFlatten :=
   mapRange_smul c F (fun _ ↦ rfl)
 
 /-- Flattened Laurent Kronecker products satisfy the mixed-product identity. -/
-theorem laurentFlatten_laurentMatrixMul_laurentKronecker_laurentMatrixMul [CommSemiring K]
+theorem laurentFlatten_laurentMatrixMul_laurentKronecker_laurentMatrixMul
+    [NonUnitalCommSemiring K]
     {m₁ m₂ n₁ n₂ l₁ l₂ : ℕ}
     (F₁ : ℤ →₀ Matrix (Fin n₁) (Fin m₁) K) (F₂ : ℤ →₀ Matrix (Fin l₁) (Fin n₁) K)
     (G₁ : ℤ →₀ Matrix (Fin n₂) (Fin m₂) K) (G₂ : ℤ →₀ Matrix (Fin l₂) (Fin n₂) K) :
