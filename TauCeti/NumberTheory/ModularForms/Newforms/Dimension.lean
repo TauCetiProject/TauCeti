@@ -308,7 +308,7 @@ theorem card_newform_eq_newDimension (N : ℕ) [NeZero N] :
 
 /-- At prime level the only proper divisor is one, where weight-two cusp forms vanish.
 Thus the full weight-two oldspace on `Γ₁(p)` vanishes, regardless of character. -/
-theorem cuspFormsOld_two_eq_bot_of_prime {p : ℕ} [NeZero p] (hp : p.Prime) :
+theorem _root_.Nat.Prime.cuspFormsOld_two_eq_bot {p : ℕ} [NeZero p] (hp : p.Prime) :
     cuspFormsOld p 2 = ⊥ := by
   refine le_bot_iff.mp (cuspFormsOld_le fun M d h hM g ↦ ?_)
   have : NeZero d := NeZero.of_dvd (dvd_of_mul_right_dvd h)
@@ -319,10 +319,10 @@ theorem cuspFormsOld_two_eq_bot_of_prime {p : ℕ} [NeZero p] (hp : p.Prime) :
 
 /-- At prime level the weight-two newspace of trivial character has the dimension of the
 whole cusp space on `Γ₀(p)`. -/
-theorem newDimension_eq_finrank_of_prime {p : ℕ} [NeZero p] (hp : p.Prime) :
+theorem _root_.Nat.Prime.newDimension_eq_finrank {p : ℕ} [NeZero p] (hp : p.Prime) :
     newDimension p = Module.finrank ℂ (CuspForm (Gamma0 p) 2) := by
   have h := finrank_cuspFormCharSpace_eq_add 2 (1 : (ZMod p)ˣ →* ℂˣ)
-  rw [cuspFormsOld_two_eq_bot_of_prime hp, bot_inf_eq, finrank_bot, zero_add,
+  rw [hp.cuspFormsOld_two_eq_bot, bot_inf_eq, finrank_bot, zero_add,
     (cuspFormCharSpaceOneEquiv p 2).finrank_eq] at h
   exact h.symm
 

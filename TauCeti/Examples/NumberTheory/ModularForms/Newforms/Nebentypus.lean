@@ -70,12 +70,12 @@ proper divisor level is `1`, and `S₂(1) = 0`. -/
 @[simp]
 theorem cuspFormsOld_inf_cuspFormCharSpace_eleven :
     cuspFormsOld 11 2 ⊓ cuspFormCharSpace 2 (1 : (ZMod 11)ˣ →* ℂˣ) = ⊥ := by
-  rw [cuspFormsOld_two_eq_bot_of_prime (p := 11) (by decide), bot_inf_eq]
+  rw [(show Nat.Prime 11 by decide).cuspFormsOld_two_eq_bot, bot_inf_eq]
 
 /-- **The new part of `S₂(11, 1)` has dimension `1`**: it is all of `S₂(11, 1) ≅ S₂(Γ₀(11))`. -/
 @[simp]
 theorem newDimension_eleven : newDimension 11 = 1 := by
-  rw [newDimension_eq_finrank_of_prime (p := 11) (by decide),
+  rw [(show Nat.Prime 11 by decide).newDimension_eq_finrank,
     Examples.Dimension.finrank_cuspForm_Gamma0_eleven_two]
 
 /-- **Allowing `M = N` would give old dimension `1`**: the sum of the level raises
@@ -217,7 +217,7 @@ theorem newDimension_thirtySeven : newDimension 37 = 2 := by
   have h₃ : Fintype.card {x : ZMod 37 // x ^ 2 - x + 1 = 0} = 2 := by decide
   have hg := twelve_mul_genus_compactifiedQuotient_Gamma0_add_of_prime 37 (by decide)
   rw [h₂, h₃] at hg
-  rw [newDimension_eq_finrank_of_prime (p := 37) (by decide),
+  rw [(show Nat.Prime 37 by decide).newDimension_eq_finrank,
     Subgroup.finrank_cuspForm_map_mapGL_two]
   omega
 
