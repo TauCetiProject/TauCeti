@@ -130,6 +130,15 @@ theorem isDimensionSequence_take (h : IsReflectionSequence F l)
   rw [h.card_indecomposable_eq_ncard ht]
   exact h.isDimensionSequence_take_ncard (finite_indecomposableVectors hf) ht
 
+/-- For a dimension sequence, the indecomposable dimension vectors are exactly its branches. -/
+theorem indecomposableVectors_eq_branchSystem (h : IsReflectionSequence F l)
+    (hl : IsDimensionSequence l) : indecomposableVectors F = branchSystem l := by
+  ext v
+  rw [mem_indecomposableVectors_iff, Finset.mem_coe]
+  refine ⟨?_, h.exists_indecomposable hl⟩
+  rintro ⟨X, hX, rfl⟩
+  exact h.dimensionVector_mem_branchSystem hl hX
+
 /-- For a given chain of adjoints the dimension sequence condition is equivalent to
 having exactly as many indecomposable classes as coefficients. Since the chain is
 nonempty, the cardinality equality already implies finiteness. -/
