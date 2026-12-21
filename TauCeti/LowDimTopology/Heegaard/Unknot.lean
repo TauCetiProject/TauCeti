@@ -24,8 +24,9 @@ of the sphere, of Maslov index `μ = 2c` and multiplicity `c` at every basepoint
   (`TauCeti.HeegaardRegionSystem.isKnotGrading_genusZero`): `μ - 2 n_w = 0` and `n_z - n_w = 0`
   on every domain;
 * no domain has Maslov index one, so no domain is counted by the minus differentials
-  (`TauCeti.HeegaardRegionSystem.minusDomains_genusZero`) and the hat differential vanishes
-  (`TauCeti.HeegaardRegionSystem.hatDifferential_genusZero`);
+  (`TauCeti.HeegaardRegionSystem.minusDomains_genusZero`), the specialized full differentials
+  vanish (`TauCeti.HeegaardRegionSystem.aevalFullDifferential_genusZero`) and the hat differential
+  vanishes (`TauCeti.HeegaardRegionSystem.hatDifferential_genusZero`);
 * the hat knot Floer homology `HFK̂` of the unknot has rank one
   (`TauCeti.HeegaardRegionSystem.finrank_hatHomology_genusZero`), in bigrading `(0, 0)`, and its
   graded Euler characteristic is `1`
@@ -135,6 +136,15 @@ theorem minusDomains_genusZero (x y : (genusZero B).Generator) :
   rw [maslovIndex_genusZero] at hμ
   have : 2 * D () = 1 := by exact_mod_cast hμ
   omega
+
+/-- **The specialized full differentials of the genus-zero diagram vanish**: with region Euler
+characteristic `2`, no domain is counted. -/
+@[simp]
+theorem aevalFullDifferential_genusZero [Fintype B] {S : Type*} [CommRing S] [Algebra (ZMod 2) S]
+    (gB : B → S) : (genusZero B).aevalFullDifferential (fun _ => 2) gB = 0 :=
+  Finsupp.lhom_ext fun x a => Finsupp.ext fun y => by
+    rw [aevalFullDifferential_single_apply, fullCoefficient_def, minusDomains_genusZero,
+      finsum_mem_empty, map_zero, mul_zero, LinearMap.zero_apply, _root_.zero_apply]
 
 /-- **The zero gradings of the unknot.** In the genus-zero diagram, whose single region is a
 sphere, the Maslov and Alexander gradings `0` form a knot grading for any two basepoints. -/

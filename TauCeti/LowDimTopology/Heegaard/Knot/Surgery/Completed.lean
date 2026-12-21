@@ -47,9 +47,9 @@ singly pointed diagrams; here it is any `𝔽₂⟦U⟧`-linear chain map. The m
   for any number of link components). When `s` is at most every Alexander grading, the horizontal
   map is an isomorphism of complexes, so `h_s` is a quasi-isomorphism exactly when `Φ` is
   (`homologyMap_comp_toMvPowerSeries_linkSurgeryVerticalMap_neg_bijective_iff`).
-* **Truncation.** Hence for `n > 0` and `p + n ≤ q + 1` with `p - 1 ≤ A(x) ≤ q + 1` for every
-  generator `x`, the quotient of the mapping cone of `𝔻` by its far components is a
-  quasi-isomorphism of `𝔽₂⟦U⟧`-modules
+* **Truncation.** Hence when `Φ` is a quasi-isomorphism, for `n > 0` and `p + n ≤ q + 1` with
+  `p - 1 ≤ A(x) ≤ q + 1` for every generator `x`, the quotient of the mapping cone of `𝔻` by its
+  far components is a quasi-isomorphism of `𝔽₂⟦U⟧`-modules
   (`TauCeti.HeegaardRegionSystem.toQuotientHomology_completedKnotSurgeryConeTail_bijective`), and
   such `p` and `q` exist
   (`TauCeti.HeegaardRegionSystem.exists_toQuotientHomology_completedKnotSurgeryConeTail_bijective`).
@@ -68,9 +68,12 @@ singly pointed diagrams; here it is any `𝔽₂⟦U⟧`-linear chain map. The m
   complexes of the genus-zero diagram.
 
 As for the other differentials of `TauCeti.HeegaardRegionSystem`, these are counts of domains
-rather than of holomorphic disks, so `∂ ∘ ∂ = 0` for the completed minus complexes of the diagrams
-pointed at `w` and at `z` is a hypothesis, and the identification of the homology of the cone with
-completed `HF⁻` of the surgered manifold is not proved here.
+rather than of holomorphic disks, so `∂ ∘ ∂ = 0` for the completed minus complex of the diagram
+pointed at `w` is a hypothesis. The one for the diagram pointed at `z` follows from it, since the
+Alexander grading exchanges the two
+(`TauCeti.HeegaardRegionSystem.toMvPowerSeries_aevalFullDifferential_comp_self_eq_zero_comm`). The
+identification of the homology of the cone with completed `HF⁻` of the surgered manifold is not
+proved here.
 
 ## Main definitions
 
@@ -81,8 +84,8 @@ completed `HF⁻` of the surgered manifold is not proved here.
 
 * `TauCeti.HeegaardRegionSystem.mappingCone_completedKnotSurgeryConeMap_comp_self`: the completed
   surgery mapping cone is a complex.
-* `TauCeti.HeegaardRegionSystem.toQuotientHomology_completedKnotSurgeryConeTail_bijective`: its
-  truncation to finitely many `s` is a quasi-isomorphism.
+* `TauCeti.HeegaardRegionSystem.toQuotientHomology_completedKnotSurgeryConeTail_bijective`: when
+  `Φ` is a quasi-isomorphism, its truncation to finitely many `s` is a quasi-isomorphism.
 * `TauCeti.HeegaardRegionSystem.completedKnotSurgeryConeMap_genusZero_apply`: for the unknot, `𝔻`
   is `TauCeti.unknotSurgeryConeMap`.
 
@@ -200,8 +203,6 @@ variable (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x
     A x - A y = D (H.basepoint z) - D (H.basepoint w))
   (hdw : (H.aevalFullDifferential χ (componentVariable fun _ : Unit => {w})).toMvPowerSeries ∘ₗ
     (H.aevalFullDifferential χ (componentVariable fun _ : Unit => {w})).toMvPowerSeries = 0)
-  (hdz : (H.aevalFullDifferential χ (componentVariable fun _ : Unit => {z})).toMvPowerSeries ∘ₗ
-    (H.aevalFullDifferential χ (componentVariable fun _ : Unit => {z})).toMvPowerSeries = 0)
   (Φ : (H.Generator → MvPowerSeries Unit (ZMod 2)) →ₗ[MvPowerSeries Unit (ZMod 2)]
     H.Generator → MvPowerSeries Unit (ZMod 2))
   (hΦ : Φ ∘ₗ (H.aevalFullDifferential χ (componentVariable fun _ : Unit => {z})).toMvPowerSeries =
@@ -210,7 +211,8 @@ variable (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x
 include hA hΦ in
 /-- `h_s`, the completed horizontal map followed by `Φ`, is a chain map from `𝔄_s` to the completed
 minus complex of the diagram pointed at `w`. -/
-theorem comp_toMvPowerSeries_linkSurgeryVerticalMap_neg_comp_toMvPowerSeries (s : ℤ) :
+theorem comp_toMvPowerSeries_linkSurgeryVerticalMap_neg_comp_toMvPowerSeries_linkSurgeryDifferential
+    (s : ℤ) :
     (Φ ∘ₗ (H.linkSurgeryVerticalMap (-fun _ : Unit => A) (-fun _ => s)).toMvPowerSeries) ∘ₗ
         (H.linkSurgeryDifferential χ (fun _ : Unit => {w}) (fun _ => A)
           (fun _ => s)).toMvPowerSeries =
@@ -229,14 +231,17 @@ theorem homologyMap_comp_toMvPowerSeries_linkSurgeryVerticalMap_neg_bijective_if
       (Φ ∘ₗ (H.linkSurgeryVerticalMap (-fun _ : Unit => A) (-fun _ => s)).toMvPowerSeries)
       ((toMvPowerSeries_linkSurgeryDifferential_comp_self_eq_zero_iff
         (sub_eq_componentAlexanderMultiplicity_unit hA)).mpr hdw) hdw
-      (comp_toMvPowerSeries_linkSurgeryVerticalMap_neg_comp_toMvPowerSeries hA Φ hΦ s)) ↔
-    Function.Bijective (homologyMap Φ hdz hdw hΦ) := by
-  rw [homologyMap_comp _ _ _ hdz _
+      (comp_toMvPowerSeries_linkSurgeryVerticalMap_neg_comp_toMvPowerSeries_linkSurgeryDifferential
+        hA Φ hΦ s)) ↔
+    Function.Bijective (homologyMap Φ
+      ((toMvPowerSeries_aevalFullDifferential_comp_self_eq_zero_comm
+        (sub_eq_componentAlexanderMultiplicity_unit hA)).mpr hdw) hdw hΦ) := by
+  rw [homologyMap_comp _ _ _ _ _
     (toMvPowerSeries_aevalFullDifferential_comp_linkSurgeryVerticalMap_neg
       (sub_eq_componentAlexanderMultiplicity_unit hA)).symm hΦ, coe_comp]
   exact Function.Bijective.of_comp_iff _
     (homologyMap_toMvPowerSeries_linkSurgeryVerticalMap_neg_bijective
-      (sub_eq_componentAlexanderMultiplicity_unit hA) hdw hdz fun _ x => hs x)
+      (sub_eq_componentAlexanderMultiplicity_unit hA) hdw fun _ x => hs x)
 
 include hA hΦ in
 /-- **The completed surgery map is a chain map** from the product of the completed complexes `𝔄_s`
@@ -251,7 +256,8 @@ theorem completedKnotSurgeryConeMap_comp_piMap :
   surgeryConeMap_comp_piMap
     (fun _ => (toMvPowerSeries_aevalFullDifferential_comp_linkSurgeryVerticalMap
       (sub_eq_componentAlexanderMultiplicity_unit hA)).symm)
-    (comp_toMvPowerSeries_linkSurgeryVerticalMap_neg_comp_toMvPowerSeries hA Φ hΦ)
+    (comp_toMvPowerSeries_linkSurgeryVerticalMap_neg_comp_toMvPowerSeries_linkSurgeryDifferential
+      hA Φ hΦ)
 
 include hA hdw hΦ in
 /-- **The completed surgery mapping cone is a complex**: the mapping cone of `𝔻`, with differential
@@ -275,7 +281,8 @@ theorem mappingCone_completedKnotSurgeryConeMap_comp_self :
     (fun _ => hdw)
     (fun _ => (toMvPowerSeries_aevalFullDifferential_comp_linkSurgeryVerticalMap
       (sub_eq_componentAlexanderMultiplicity_unit hA)).symm)
-    (comp_toMvPowerSeries_linkSurgeryVerticalMap_neg_comp_toMvPowerSeries hA Φ hΦ)
+    (comp_toMvPowerSeries_linkSurgeryVerticalMap_neg_comp_toMvPowerSeries_linkSurgeryDifferential
+      hA Φ hΦ)
 
 /-- For `n ≥ 0`, the far components `TauCeti.surgeryConeTail`, the elements whose coordinates
 `a_s` with `p ≤ s ≤ q` and `b_t` with `p + n ≤ t ≤ q` vanish, form a subcomplex of the completed
@@ -304,7 +311,9 @@ every generator `x`. Then the quotient of the mapping cone of `𝔻` by its far 
 induces a bijection on homology: the completed mapping cone has the homology of the finite mapping
 cone of `∏_{p ≤ s ≤ q} 𝔄_s → ∏_{p + n ≤ t ≤ q} 𝔅_t`, as `𝔽₂⟦U⟧`-modules. -/
 theorem toQuotientHomology_completedKnotSurgeryConeTail_bijective
-    (hΦb : Function.Bijective (homologyMap Φ hdz hdw hΦ))
+    (hΦb : Function.Bijective (homologyMap Φ
+      ((toMvPowerSeries_aevalFullDifferential_comp_self_eq_zero_comm
+        (sub_eq_componentAlexanderMultiplicity_unit hA)).mpr hdw) hdw hΦ))
     (hn : 0 < n) {p q : ℤ} (hpq : p + n ≤ q + 1) (hq : ∀ x, A x ≤ q + 1)
     (hp : ∀ x, p ≤ A x + 1) :
     Function.Bijective (toQuotientHomology (S := MvPowerSeries Unit (ZMod 2))
@@ -316,29 +325,32 @@ theorem toQuotientHomology_completedKnotSurgeryConeTail_bijective
         have := hq x
         omega)
     (fun _ hs => (homologyMap_comp_toMvPowerSeries_linkSurgeryVerticalMap_neg_bijective_iff hA hdw
-      hdz Φ hΦ fun x => by
+      Φ hΦ fun x => by
         have := hp x
         omega).mpr hΦb)
 
-/-- **The completed knot surgery mapping cone has the homology of a finite cone.** For every
-`n > 0` there are `p ≤ q + 1 - n` such that the quotient of the mapping cone of `𝔻` by its far
-components induces a bijection on homology: a diagram has finitely many generators, so their
-Alexander gradings are bounded. -/
+/-- **The completed knot surgery mapping cone has the homology of a finite cone.** When `Φ` is a
+chain map from the completed minus complex of the diagram pointed at `z` to that of the diagram
+pointed at `w` inducing a bijection on homology, for every `n > 0` there are `p ≤ q + 1 - n` such
+that the quotient of the mapping cone of `𝔻` by its far components induces a bijection on
+homology: a diagram has finitely many generators, so their Alexander gradings are bounded. -/
 theorem exists_toQuotientHomology_completedKnotSurgeryConeTail_bijective
-    (hΦb : Function.Bijective (homologyMap Φ hdz hdw hΦ)) (hn : 0 < n) :
+    (hΦb : Function.Bijective (homologyMap Φ
+      ((toMvPowerSeries_aevalFullDifferential_comp_self_eq_zero_comm
+        (sub_eq_componentAlexanderMultiplicity_unit hA)).mpr hdw) hdw hΦ)) (hn : 0 < n) :
     ∃ p q : ℤ, p + n ≤ q + 1 ∧ Function.Bijective (toQuotientHomology
       (S := MvPowerSeries Unit (ZMod 2))
       (mappingCone_completedKnotSurgeryConeMap_comp_self hA hdw Φ hΦ)
       (surgeryConeTail_le_comap_completedKnotSurgeryConeMap Φ hn.le p q)) := by
   obtain ⟨m, hm⟩ := (Set.finite_range A).bddBelow
   obtain ⟨M, hM⟩ := (Set.finite_range A).bddAbove
-  refine ⟨m, max M (m + n), by omega,
-    toQuotientHomology_completedKnotSurgeryConeTail_bijective hA hdw hdz Φ hΦ hΦb hn (by omega)
-      (fun x => ?_) (fun x => ?_)⟩
-  · have := hM (Set.mem_range_self x)
-    omega
-  · have := hm (Set.mem_range_self x)
-    omega
+  refine exists_toQuotientHomology_surgeryConeTail_bijective _ _ _ _ hn
+    ⟨M, fun s hs => homologyMap_toMvPowerSeries_linkSurgeryVerticalMap_bijective
+      (sub_eq_componentAlexanderMultiplicity_unit hA) hdw fun _ x => ?_⟩
+    ⟨m, fun s hs => (homologyMap_comp_toMvPowerSeries_linkSurgeryVerticalMap_neg_bijective_iff hA
+      hdw Φ hΦ fun x => ?_).mpr hΦb⟩
+  · exact (hM (Set.mem_range_self x)).trans hs.le
+  · exact hs.le.trans (hm (Set.mem_range_self x))
 
 end Cone
 
@@ -347,24 +359,6 @@ end Cone
 section Unknot
 
 variable {B : Type*}
-
-/-- **The differentials of the generalized Floer complexes of the genus-zero diagram vanish**, for
-any components and Alexander multigrading: with region Euler characteristic `2`, no domain is
-counted. -/
-theorem linkSurgeryDifferential_genusZero {K : Type*} [Fintype K] (ws : K → Finset B)
-    (A : K → (genusZero B).Generator → ℤ) (s : K → ℤ) :
-    (genusZero B).linkSurgeryDifferential (fun _ => 2) ws A s = 0 :=
-  Finsupp.lhom_ext fun x a => Finsupp.ext fun y => by
-    rw [linkSurgeryDifferential_single_apply, linkSurgeryCoefficient_def, minusDomains_genusZero,
-      finsum_mem_empty, mul_zero, LinearMap.zero_apply, _root_.zero_apply]
-
-/-- **The specialized full differentials of the genus-zero diagram vanish**: with region Euler
-characteristic `2`, no domain is counted. -/
-theorem aevalFullDifferential_genusZero [Fintype B] {S : Type*} [CommRing S] [Algebra (ZMod 2) S]
-    (gB : B → S) : (genusZero B).aevalFullDifferential (fun _ => 2) gB = 0 :=
-  Finsupp.lhom_ext fun x a => Finsupp.ext fun y => by
-    rw [aevalFullDifferential_single_apply, fullCoefficient_def, minusDomains_genusZero,
-      finsum_mem_empty, map_zero, mul_zero, LinearMap.zero_apply, _root_.zero_apply]
 
 /-- **The completed surgery map of the unknot.** For the genus-zero diagram, with the Alexander
 grading `0` and `Φ` the identity, the coordinate at the single generator of `𝔻 a` is the map
