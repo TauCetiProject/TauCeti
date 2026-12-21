@@ -228,6 +228,24 @@ theorem _root_.Polynomial.natDegree_comp_C_sub_C_mul_X_le {S : Type*} [Ring S] (
   natDegree_comp_le_of_natDegree_le_one
     (natDegree_sub_le_of_le (natDegree_C a).le ((natDegree_C_mul_le b X).trans natDegree_X_le))
 
+/-- The degrees of `X * A ^ 2` and `B ^ 2` have different parity, so there is no cancellation in
+their sum, and its degree is at least that of `X * A * B`. -/
+theorem _root_.Polynomial.natDegree_X_mul_mul_le [NoZeroDivisors R] (A B : R[X]) :
+    (X * A * B).natDegree ≤ (X * A ^ 2 + B ^ 2).natDegree := by
+  nontriviality R
+  rcases eq_or_ne A 0 with rfl | hA
+  · simp
+  have h₁ : (X * A ^ 2).natDegree = 2 * A.natDegree + 1 := by
+    rw [natDegree_X_mul (pow_ne_zero 2 hA), natDegree_pow]
+  have h₂ : (B ^ 2).natDegree = 2 * B.natDegree := natDegree_pow _ _
+  have h₃ : (X * A * B).natDegree ≤ A.natDegree + 1 + B.natDegree :=
+    natDegree_mul_le.trans (by rw [natDegree_X_mul hA])
+  rcases lt_or_gt_of_ne (by omega : 2 * A.natDegree + 1 ≠ 2 * B.natDegree) with h | h
+  · rw [natDegree_add_eq_right_of_natDegree_lt (by omega)]
+    omega
+  · rw [natDegree_add_eq_left_of_natDegree_lt (by omega)]
+    omega
+
 /-- Over a formally real semiring, the degree of a sum of two squares of polynomials is twice the
 larger of their degrees. -/
 theorem _root_.Polynomial.natDegree_sq_add_sq [IsFormallyReal R] (a b : R[X]) :

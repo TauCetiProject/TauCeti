@@ -8,31 +8,38 @@ module
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Polynomial.Dickson
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Two
-import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.Expand
 import TauCeti.Algebra.Polynomial.Laurent.Injective
 import TauCeti.Algebra.Polynomial.Laurent.Symmetric
 import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.RingTheory.Polynomial.Dickson
+import TauCeti.RingTheory.Polynomial.Primitive
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Dickson polynomials of odd degree in characteristic two
 
 This file gives a condition on the values of the derivative of a polynomial `S` at the roots of `S`
-under which, in characteristic `2`, the product `X * S ^ 2` is a Dickson polynomial of odd degree up
-to scaling.
+under which, over an algebraically closed field of characteristic `2`, the product `X * S ^ 2`
+is a Dickson polynomial of odd degree up to scaling.
 
 Every polynomial over a perfect field of characteristic `2` has the form `S = X * A ^ 2 + B ^ 2`,
-with derivative `A ^ 2`. The condition becomes the equation `X * A ^ 2 + X * A * B + B ^ 2 = 1`, up
-to scaling. Put `X = T + T⁻¹`. The left side of the equation factors as
+with derivative `A ^ 2`. Over an algebraically closed field, under the hypotheses of
+`Polynomial.exists_X_mul_sq_eq_dickson`, the root condition gives the equation
+`X * A ^ 2 + X * A * B + B ^ 2 = 1` up to scaling. Put `X = T + T⁻¹`.
+The left side of the equation factors as
 `(B + A * (1 + T)) * (B + A * (1 + T⁻¹))`, so both factors are units of the ring of Laurent
 polynomials, that is, monomials. This determines `X * S ^ 2` as `T ^ m + T ^ (-m)` with `m` odd,
 which is the Dickson polynomial of degree `|m|` at `T + T⁻¹`.
 
 ## Main statements
 
-* `Polynomial.X_mul_sq_eq_dickson`: if `X * A ^ 2 + X * A * B + B ^ 2 = 1` in characteristic `2` and
+* `Polynomial.X_mul_sq_eq_dickson`: over a commutative domain of characteristic `2`, if
+  `X * A ^ 2 + X * A * B + B ^ 2 = 1` and
   `S = X * A ^ 2 + B ^ 2`, then `X * S ^ 2 = dickson 1 1 (2 * S.natDegree + 1)`.
 * `Polynomial.exists_X_mul_sq_eq_dickson`: over an algebraically closed field of characteristic `2`,
   if `S` has a simple root, `S(0) ≠ 0` and `t ^ 3 * S'(t) ^ 2 = c` at every root `t` of `S`, then
@@ -42,6 +49,9 @@ which is the Dickson polynomial of degree `|m|` at `T + T⁻¹`.
 
 * A. Schinzel, *Polynomials with Special Regard to Reducibility*, Cambridge University Press, 2000,
   §1.4, Lemma 18, p. 44. The proof given here, with Laurent polynomials, is different.
+* B. Braams, [lean-POLY](https://github.com/bjbraams/lean-POLY),
+  `POLY/Composition/DicksonCharTwo.lean`. We consulted its statements and developed the
+  Laurent polynomial proof independently.
 -/
 
 public section
@@ -59,10 +69,10 @@ integer `m`, if `X * A ^ 2 + X * A * B + B ^ 2 = 1`. -/
 private theorem exists_eval₂_X_mul_sq_eq (h : X * A ^ 2 + X * A * B + B ^ 2 = 1) :
     ∃ k : ℤ, eval₂ LaurentPolynomial.C (T 1 + T (-1)) (X * (X * A ^ 2 + B ^ 2) ^ 2) =
       T (4 * k - 1) + T (-(4 * k - 1)) := by
-  have h2 : (2 : LaurentPolynomial R) = 0 := by
-    rw [← map_ofNat LaurentPolynomial.C 2, CharTwo.two_eq_zero, map_zero]
-  have hT : (T 1 * T (-1) : LaurentPolynomial R) = 1 := by
-    rw [← LaurentPolynomial.T_add, add_neg_cancel, LaurentPolynomial.T_zero]
+  have : CharP (LaurentPolynomial R) 2 :=
+    charP_of_injective_ringHom (Polynomial.toLaurent_injective (R := R)) 2
+  have h2 : (2 : LaurentPolynomial R) = 0 := CharTwo.two_eq_zero
+  have hT : (T 1 * T (-1) : LaurentPolynomial R) = 1 := mul_invOf_self (T 1)
   set a := eval₂ LaurentPolynomial.C (T 1 + T (-1)) A with ha
   set b := eval₂ LaurentPolynomial.C (T 1 + T (-1)) B with hb
   have hab : (T 1 + T (-1)) * a ^ 2 + (T 1 + T (-1)) * a * b + b ^ 2 = 1 := by
@@ -78,8 +88,7 @@ private theorem exists_eval₂_X_mul_sq_eq (h : X * A ^ 2 + X * A * B + B ^ 2 = 
         eval₂ LaurentPolynomial.C (T 1 + T (-1)) f :=
       (LaurentPolynomial.invert_eq_self_iff_exists_eval₂ _).2 ⟨f, rfl⟩
     simpa [ha, hb, hsymm] using (congrArg LaurentPolynomial.invert hk).symm
-  have hTk : (T k * T (-k) : LaurentPolynomial R) = 1 := by
-    rw [← LaurentPolynomial.T_add, add_neg_cancel, LaurentPolynomial.T_zero]
+  have hTk : (T k * T (-k) : LaurentPolynomial R) = 1 := mul_invOf_self (T k)
   have hr : LaurentPolynomial.C r ^ 2 = 1 := by
     rw [← hk, hinv] at huv
     linear_combination huv - LaurentPolynomial.C r ^ 2 * hTk
@@ -88,8 +97,8 @@ private theorem exists_eval₂_X_mul_sq_eq (h : X * A ^ 2 + X * A * B + B ^ 2 = 
     rw [LaurentPolynomial.T_pow, ← LaurentPolynomial.T_add]; rfl
   have h₂ : (T (-(4 * k - 1)) : LaurentPolynomial R) = T (-k) ^ 4 * T 1 := by
     rw [LaurentPolynomial.T_pow, ← LaurentPolynomial.T_add]; congr 1; push_cast; ring
-  have hfrob (x y : LaurentPolynomial R) : (x + y) ^ 4 = x ^ 4 + y ^ 4 := by
-    linear_combination (2 * x ^ 3 * y + 3 * x ^ 2 * y ^ 2 + 2 * x * y ^ 3) * h2
+  have hfrob (x y : LaurentPolynomial R) : (x + y) ^ 4 = x ^ 4 + y ^ 4 :=
+    add_pow_char_pow x y 2 2
   have hpow {x y : LaurentPolynomial R}
       (hxy : b + a * (1 + x) = LaurentPolynomial.C r * y) :
       y ^ 4 = b ^ 4 + a ^ 4 * (1 + x ^ 4) := by
@@ -100,8 +109,9 @@ private theorem exists_eval₂_X_mul_sq_eq (h : X * A ^ 2 + X * A * B + B ^ 2 = 
   linear_combination a ^ 4 * (3 * (T 1 + T (-1)) - T 1 ^ 3 - T (-1) ^ 3) * hT +
     ((T 1 + T (-1)) ^ 2 * a ^ 2 * b ^ 2 + a ^ 4 * (T 1 + T (-1))) * h2
 
-/-- In characteristic `2`, if `X * A ^ 2 + X * A * B + B ^ 2 = 1` and `S = X * A ^ 2 + B ^ 2`, then
-`X * S ^ 2` is the Dickson polynomial of degree `2 * S.natDegree + 1` with parameter `1`. -/
+/-- Over a commutative domain of characteristic `2`, if `X * A ^ 2 + X * A * B + B ^ 2 = 1` and
+`S = X * A ^ 2 + B ^ 2`, then `X * S ^ 2` is the Dickson polynomial of degree
+`2 * S.natDegree + 1` with parameter `1`. -/
 theorem X_mul_sq_eq_dickson (h : X * A ^ 2 + X * A * B + B ^ 2 = 1) :
     X * (X * A ^ 2 + B ^ 2) ^ 2 = dickson 1 (1 : R) (2 * (X * A ^ 2 + B ^ 2).natDegree + 1) := by
   have : Nontrivial R := CharP.nontrivial_of_char_ne_one (v := 2) (by decide)
@@ -128,24 +138,6 @@ end CommRing
 
 section IsAlgClosed
 
-/-- The degrees of `X * A ^ 2` and `B ^ 2` have different parity, so there is no cancellation in
-their sum, and its degree is at least that of `X * A * B`. -/
-private theorem natDegree_X_mul_mul_le {R : Type*} [Semiring R] [NoZeroDivisors R] (A B : R[X]) :
-    (X * A * B).natDegree ≤ (X * A ^ 2 + B ^ 2).natDegree := by
-  nontriviality R
-  rcases eq_or_ne A 0 with rfl | hA
-  · simp
-  have h₁ : (X * A ^ 2).natDegree = 2 * A.natDegree + 1 := by
-    rw [natDegree_X_mul (pow_ne_zero 2 hA), natDegree_pow]
-  have h₂ : (B ^ 2).natDegree = 2 * B.natDegree := natDegree_pow _ _
-  have h₃ : (X * A * B).natDegree ≤ A.natDegree + 1 + B.natDegree :=
-    natDegree_mul_le.trans (by rw [natDegree_X_mul hA])
-  rcases lt_or_gt_of_ne (by omega : 2 * A.natDegree + 1 ≠ 2 * B.natDegree) with h | h
-  · rw [natDegree_add_eq_right_of_natDegree_lt (by omega)]
-    omega
-  · rw [natDegree_add_eq_left_of_natDegree_lt (by omega)]
-    omega
-
 variable {F : Type*} [Field F] [IsAlgClosed F] [CharP F 2] {S : F[X]} {c : F}
 
 /-- The condition at the roots of `S` gives a multiple of the equation of `X_mul_sq_eq_dickson`. -/
@@ -156,9 +148,8 @@ private theorem exists_X_mul_mul_add_C_eq {s : F} (hs : s ≠ 0)
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hsq (f : F[X]) (hf : derivative f = 0) : ∃ g, g ^ 2 = f :=
     exists_pow_eq_of_derivative_eq_zero 2 hf fun n ↦ IsAlgClosed.exists_pow_nat_eq _ two_pos
-  have hd2 : derivative (derivative S) = 0 := by
-    have h := congrFun (factorial_smul_hasseDeriv (R := F) 2) S
-    simpa [CharTwo.two_eq_zero, two_smul, CharTwo.add_self_eq_zero] using h.symm
+  have hd2 : derivative (derivative S) = 0 :=
+    iterate_derivative_eq_zero_of_charP two_pos le_rfl S
   obtain ⟨A, hA⟩ := hsq _ hd2
   obtain ⟨B, hB⟩ := hsq (S + X * derivative S) (by simp [hd2, CharTwo.add_self_eq_zero])
   have hS : S = X * A ^ 2 + B ^ 2 := by
@@ -167,12 +158,11 @@ private theorem exists_X_mul_mul_add_C_eq {s : F} (hs : s ≠ 0)
   -- The roots of `S` are simple, and they are roots of `X * A * B + C s`.
   have hdvd : S ∣ X * A * B + C s := by
     refine (IsAlgClosed.splits S).dvd_of_roots_le_roots h0 ?_
-    refine (Multiset.le_iff_subset (Multiset.nodup_iff_count_le_one.2 fun t ↦ ?_)).2 fun t ht ↦ ?_
-    · rw [count_roots]
-      by_contra! h
-      obtain ⟨ht, ht'⟩ := (one_lt_rootMultiplicity_iff_isRoot h0).1 h
-      have := hroot t ht
-      rw [ht'.eq_zero] at this
+    refine (Multiset.le_iff_subset (nodup_roots_of_forall_derivative_eval_ne_zero ?_)).2
+      fun t ht ↦ ?_
+    · intro t ht hzero
+      have := hroot t ((mem_roots h0).1 ht)
+      rw [hzero] at this
       exact hs (by simpa using this.symm)
     · have ht := (mem_roots h0).1 ht
       refine (mem_roots hG0).2 ?_
@@ -184,14 +174,12 @@ private theorem exists_X_mul_mul_add_C_eq {s : F} (hs : s ≠ 0)
         linear_combination t ^ 2 * A.eval t ^ 2 * h₂ - h₁ +
           t * A.eval t * B.eval t * s * h2
       simpa [IsRoot] using h₃
-  obtain ⟨Q, hQ⟩ := hdvd
-  have hQ0 : Q ≠ 0 := by rintro rfl; exact hG0 (by simpa using hQ)
-  have hdeg : Q.natDegree = 0 := by
-    have h₁ := natDegree_X_mul_mul_le A B
-    rw [← hS, ← natDegree_add_C (a := s), hQ, natDegree_mul h0 hQ0] at h₁
-    omega
-  obtain ⟨e, rfl⟩ := natDegree_eq_zero.1 hdeg
-  exact ⟨A, B, e, by simpa using hQ0, hS, by rw [hQ, mul_comm]⟩
+  have hdeg : (X * A * B + C s).natDegree ≤ S.natDegree := by
+    rw [natDegree_add_C, hS]
+    exact natDegree_X_mul_mul_le A B
+  obtain ⟨e, he⟩ :=
+    ((isPrimitive_iff_ne_zero _).2 hG0).exists_eq_mul_C_unit_of_dvd_of_natDegree_le hdvd hdeg
+  exact ⟨A, B, e, e.ne_zero, hS, he.trans (mul_comm _ _)⟩
 
 /-- **Odd Dickson polynomials in characteristic `2`.** Over an algebraically closed field of
 characteristic `2`, let `S` have a simple root, let `S(0) ≠ 0`, and let `t ^ 3 * S'(t) ^ 2 = c` at
