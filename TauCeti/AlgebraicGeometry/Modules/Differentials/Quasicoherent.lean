@@ -265,9 +265,9 @@ theorem isZero_relativeDifferentials_of_formallyUnramified
 /-- The spectrum of `R`, over itself, has no relative differentials: `Ω_{Spec R/R} = 0`. -/
 theorem isZero_relativeDifferentials_Spec_self :
     IsZero ((Spec (.of R)).relativeDifferentials R) :=
-  have : FormallyUnramified (Spec (.of R) ↘ Spec (.of R)) :=
-    (HasRingHomProperty.Spec_iff (P := @FormallyUnramified)).mpr
-      (RingHom.FormallyUnramified.of_surjective fun x ↦ ⟨x, rfl⟩)
+  have : FormallyUnramified (Spec (.of R) ↘ Spec (.of R)) := by
+    rw [specOverSpec_over, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+    infer_instance
   isZero_relativeDifferentials_of_formallyUnramified R _
 
 end
