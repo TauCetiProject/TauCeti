@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.Algebra.Module.GradedModule.Quotient
-import TauCeti.RingTheory.Ideal.IsAugmentation
+public import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # The positive part and the indecomposables of a `ℤ`-graded algebra
