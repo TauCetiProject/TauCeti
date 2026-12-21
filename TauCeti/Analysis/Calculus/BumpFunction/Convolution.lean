@@ -32,9 +32,7 @@ For uniformly continuous functions, this upgrades the pointwise convergence of M
 `ContDiffBump.convolution_tendsto_right_of_continuous` to uniform convergence, and allows
 simultaneous approximation of the derivatives of a compactly supported smooth function.
 For translation-invariant measures, mollifying a locally integrable function gives a smooth one
-(`ContDiffBump.contDiff_normed_convolution`); for a function locally integrable on an open set,
-the mollification is smooth at every point whose closed ball of radius `ρ.rOut` lies in the set
-(`ContDiffBump.contDiffAt_normed_convolution`).
+(`ContDiffBump.contDiff_normed_convolution`).
 Normalized-bump convolution also preserves an almost-everywhere bound on a function
 (`ContDiffBump.norm_normed_convolution_le`), and the increments of the mollification of a bounded
 function are controlled by the `L¹` modulus of continuity of the bump
@@ -279,20 +277,6 @@ theorem contDiff_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump (
       (ball_subset_closedBall ht)).ge).trans_lt hfin).ne
   have : μ.IsNegInvariant := Measure.isNegInvariant_of_isAddRightInvariant μ
   exact (ρ.hasCompactSupport_normed' μ).contDiff_convolution_left (lsmul ℝ ℝ) ρ.contDiff_normed hg
-
-/-- Mollification smooths a function that is only locally integrable on an open set `U`, at every
-point `x` whose closed ball of radius `ρ.rOut` lies in `U`: near `x` the mollification only reads
-the function on a compact subset of `U`. -/
-theorem contDiffAt_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump (0 : G))
-    {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
-    (hx : closedBall x ρ.rOut ⊆ U) {n : ℕ∞} :
-    ContDiffAt ℝ n (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x := by
-  have hxU (t : G) (ht : t ∈ tsupport (ρ.normed μ)) : x - t ∈ U :=
-    hx (by simpa [dist_eq_norm] using ρ.tsupport_normed_subset μ ht)
-  obtain ⟨δ, hw, heq⟩ :=
-    (ρ.hasCompactSupport_normed' μ).exists_convolution_eventuallyEq_indicator_cthickening
-      (lsmul ℝ ℝ) hU hg hxU
-  exact (ρ.contDiff_normed_convolution hw).contDiffAt.congr_of_eventuallyEq heq
 
 /-- On a product `X × G`, multiplying a function `H` that is continuous on `X × ball 0 δ` and
 vanishes there outside `k × G` (with `k` compact) by a normalized bump of outer radius below `δ` in

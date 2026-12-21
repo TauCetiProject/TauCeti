@@ -104,8 +104,9 @@ homotopic transposed continuation maps
   graded algebras.
 * `TauCeti.TwistingCocycle.twistedDifferential_transpose_single_apply`: the twisted differential of
   the transpose with coefficients in a left module, on homogeneous elementary tensors.
-* `TauCeti.ContinuationCocycle.transpose_refl`, `TauCeti.ContinuationCocycle.transpose_comp`:
-  transposition fixes the Kronecker cocycles and reverses composition.
+* `TauCeti.ContinuationCocycle.transpose_refl`, `TauCeti.ContinuationCocycle.transpose_ofEq`,
+  `TauCeti.ContinuationCocycle.transpose_comp`: transposition fixes the Kronecker cocycles, also
+  between equal twisting cocycles, and reverses composition.
 * `TauCeti.ContinuationCocycle.unop_unop_transpose_transpose_ν`,
   `TauCeti.ParametrizedCocycle.unop_unop_transpose_transpose_h`: transposing a continuation or
   parametrized cocycle twice returns the original entries.
@@ -320,6 +321,16 @@ theorem transpose_refl [DecidableEq P] (hd : d 1 = 0) (m : TwistingCocycle G.pie
   · subst hxy
     simp [op_one]
   · simp [hxy, Ne.symm hxy, op_zero]
+
+/-- The transpose of the Kronecker continuation cocycle between equal twisting cocycles is the
+Kronecker continuation cocycle between their transposes. -/
+@[simp]
+theorem transpose_ofEq [DecidableEq P] (hd : d 1 = 0) {m : TwistingCocycle G.piece d P ind}
+    (hm : mP = m) :
+    (ofEq hd hm).transpose =
+      ofEq (by rw [← op_one G, differential_op, hd, op_zero]) (congrArg (·.transpose) hm.symm) := by
+  subst hm
+  rw [ofEq_rfl, ofEq_rfl, transpose_refl]
 
 /-- **Transposition reverses composition**: the transpose of the composite of `ν₁ : mP → mQ` and
 `ν₂ : mQ → mS` is the composite of `ν₂ᵀ : mSᵀ → mQᵀ` and `ν₁ᵀ : mQᵀ → mPᵀ`. -/

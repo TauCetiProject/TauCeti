@@ -25,7 +25,9 @@ More generally, `ProbabilityTheory.HasGaussianLaw.memLp_comp_of_norm_le` shows t
 of polynomial growth of a Gaussian random variable has moments of every finite order; in particular
 a function of polynomial growth is integrable for a Gaussian measure
 (`ProbabilityTheory.IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow`), for instance the
-polynomial weights `(1 + ‖x‖) ^ n` (`ProbabilityTheory.IsGaussian.integrable_one_add_norm_pow`).
+polynomial weights `(1 + ‖x‖) ^ n` (`ProbabilityTheory.IsGaussian.integrable_one_add_norm_pow`)
+and the mixed moments `u ^ i * v ^ j` of two such functions
+(`ProbabilityTheory.IsGaussian.integrable_pow_mul_pow_of_norm_le`).
 
 On `ℝ`, a function whose derivatives `h, h′, …, h^(k)` are differentiable and whose `(k + 1)`-st
 derivative is bounded differs from its Taylor polynomial of order `k` at `0` by at most a constant
@@ -118,6 +120,21 @@ theorem integrable_of_norm_le_mul_one_add_norm_pow {g : E → F} (hg : AEStrongl
 theorem integrable_one_add_norm_pow (n : ℕ) : Integrable (fun x : E ↦ (1 + ‖x‖) ^ n) μ :=
   integrable_of_norm_le_mul_one_add_norm_pow (C := 1) (m := n) (by fun_prop)
     (fun x ↦ by simp [abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + ‖x‖)])
+
+/-- Products of powers `u ^ i * v ^ j` of two real functions of polynomial growth are integrable
+for a Gaussian measure: these are the mixed moments of functions of polynomial growth. -/
+theorem integrable_pow_mul_pow_of_norm_le {u v : E → ℝ} (hu : AEStronglyMeasurable u μ)
+    (hv : AEStronglyMeasurable v μ) {A B : ℝ} {k l : ℕ} (huA : ∀ x, ‖u x‖ ≤ A * (1 + ‖x‖) ^ k)
+    (hvB : ∀ x, ‖v x‖ ≤ B * (1 + ‖x‖) ^ l) (i j : ℕ) :
+    Integrable (fun x ↦ u x ^ i * v x ^ j) μ := by
+  have hA : 0 ≤ A := by simpa using (norm_nonneg _).trans (huA 0)
+  refine integrable_of_norm_le_mul_one_add_norm_pow ((hu.pow i).mul (hv.pow j))
+    (C := A ^ i * B ^ j) (m := k * i + l * j) fun x ↦ ?_
+  rw [norm_mul, norm_pow, norm_pow]
+  calc ‖u x‖ ^ i * ‖v x‖ ^ j ≤ (A * (1 + ‖x‖) ^ k) ^ i * (B * (1 + ‖x‖) ^ l) ^ j :=
+        mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) (huA x) i)
+          (pow_le_pow_left₀ (norm_nonneg _) (hvB x) j) (by positivity) (by positivity)
+    _ = A ^ i * B ^ j * (1 + ‖x‖) ^ (k * i + l * j) := by ring
 
 /-- A function bounded by a product of polynomial weights is integrable against the product
 of two Gaussian measures. -/
