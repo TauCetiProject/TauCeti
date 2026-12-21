@@ -22,7 +22,8 @@ diagrams. This file develops the structure these functors form:
   (lax, oplax) left-linear functors are (lax, oplax) left-linear (`Functor.LaxLeftLinear.comp`,
   `Functor.OplaxLeftLinear.comp`, `Functor.LeftLinear.comp`);
 * `Functor.LeftLinear.ofLaxLeftLinear`: a lax left-linear functor with invertible lineators is
-  left-linear;
+  left-linear, and `Functor.RightLinear.ofLaxRightLinear` is the same statement for right
+  actions;
 * `NatTrans.IsLeftLinear`: a natural transformation between lax left-linear functors is
   left-linear (equivariant) when it commutes with the lineators. These are closed under
   identities, vertical and horizontal composition, whiskering and inverses, and the unitors and
@@ -32,7 +33,10 @@ diagrams. This file develops the structure these functors form:
   left-linear; when the left adjoint is left-linear, the unit and counit are left-linear;
 * `Equivalence.inverseLeftLinear`: the inverse of a left-linear equivalence is left-linear, and
   the unit and counit of the equivalence are then left-linear, so that an equivalence whose
-  functor is equivariant is an equivalence of categories with an action.
+  functor is equivariant is an equivalence of categories with an action;
+* `MonoidalCategory.MonoidalLeftAction.actionRightOplaxLeftLinear`: the functor `c ↦ c ⊙ₗ m` is
+  oplax left-linear, with the action associators as lineators, and for the action of a monoidal
+  category on itself `MonoidalCategory.tensorRightLeftLinear` makes `tensorRight X` left-linear.
 
 The constructions follow their monoidal counterparts in Mathlib: `Functor.LaxMonoidal.comp`,
 `NatTrans.IsMonoidal`, `Adjunction.rightAdjointLaxMonoidal` and `Equivalence.inverseMonoidal`.
@@ -148,6 +152,46 @@ instance comp : (F ⋙ G).LeftLinear C where
 end comp
 
 end LeftLinear
+
+namespace RightLinear
+
+open MonoidalRightAction LaxRightLinear OplaxRightLinear
+
+variable {E : Type*} [Category* E] [MonoidalRightAction C E]
+  {E' : Type*} [Category* E'] [MonoidalRightAction C E']
+
+/-- A lax right-linear functor whose lineators `μᵣ F d c` are isomorphisms is right-linear, with
+oplax lineators their inverses. -/
+@[instance_reducible]
+noncomputable def ofLaxRightLinear (F : E ⥤ E') [F.LaxRightLinear C]
+    [∀ (d : E) (c : C), IsIso (μᵣ F d c)] : F.RightLinear C where
+  δᵣ d c := CategoryTheory.inv (μᵣ F d c)
+  δᵣ_naturality_right d _ _ f := by
+    rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp, μᵣ_naturality_right]
+  δᵣ_naturality_left f c := by
+    rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp, μᵣ_naturality_left]
+  δᵣ_associativity d c c' := by
+    rw [← cancel_epi (μᵣ F d (c ⊗ c'))]
+    simp [← MonoidalRightAction.comp_actionHomLeft]
+  δᵣ_unitality_inv d := by
+    rw [IsIso.eq_comp_inv, μᵣ_unitality_inv]
+  μᵣ_comp_δᵣ _ _ := IsIso.hom_inv_id _
+  δᵣ_comp_μᵣ _ _ := IsIso.inv_hom_id _
+
+/-- Strengthening a lax right-linear functor keeps its forward lineators. -/
+lemma ofLaxRightLinear_μᵣ (F : E ⥤ E') [F.LaxRightLinear C]
+    [∀ (d : E) (c : C), IsIso (μᵣ F d c)] (d : E) (c : C) :
+    @LaxRightLinear.μᵣ _ _ _ _ F C _ _ _ _
+      (ofLaxRightLinear (C := C) F).toLaxRightLinear d c = μᵣ F d c := by rfl
+
+/-- The oplax lineators of `RightLinear.ofLaxRightLinear F` are the inverses of the lax ones. -/
+lemma ofLaxRightLinear_δᵣ (F : E ⥤ E') [F.LaxRightLinear C]
+    [∀ (d : E) (c : C), IsIso (μᵣ F d c)] (d : E) (c : C) :
+    letI := ofLaxRightLinear (C := C) F
+    δᵣ F d c = CategoryTheory.inv (μᵣ F d c) := by
+  rfl
+
+end RightLinear
 
 end CategoryTheory.Functor
 
@@ -394,3 +438,25 @@ theorem actionRightOplaxLeftLinear_δₗ (m : M) (X Y : C) :
   rfl
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
+
+namespace CategoryTheory.MonoidalCategory
+
+open Functor.LaxLeftLinear Functor.OplaxLeftLinear
+
+variable {C : Type*} [Category* C] [MonoidalCategory C]
+
+/-- Tensoring on the right with `X` is left-linear for the left action of `C` on itself, with the
+associators `c ⊗ (m ⊗ X) ≅ (c ⊗ m) ⊗ X` as lineators. -/
+instance tensorRightLeftLinear (X : C) : (tensorRight X).LeftLinear C where
+  μₗ c m := (α_ c m X).inv
+  δₗ c m := (α_ c m X).hom
+  μₗ_comp_δₗ _ _ := Iso.inv_hom_id _
+  δₗ_comp_μₗ _ _ := Iso.hom_inv_id _
+
+@[simp]
+theorem tensorRight_μₗ (X c m : C) : μₗ (tensorRight X) c m = (α_ c m X).inv := (rfl)
+
+@[simp]
+theorem tensorRight_δₗ (X c m : C) : δₗ (tensorRight X) c m = (α_ c m X).hom := (rfl)
+
+end CategoryTheory.MonoidalCategory
