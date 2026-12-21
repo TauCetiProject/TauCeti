@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.RestrictScalars
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 
@@ -50,6 +51,8 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   preserves the scalar tower with `R`.
 * `AlgHom.lsmul_compHom`: for the module structure defined by a representation
   `φ : A →ₐ[R] Module.End R M`, the action `Algebra.lsmul R R M` is `φ`.
+* `Subalgebra.lsmul_eq_val`: for an `R`-subalgebra `A` of `Module.End B N`, the scalar-action
+  homomorphism `Algebra.lsmul R B N` is the inclusion `A.val`.
 * `AlgHom.exists_linearEquiv_iff_nonempty_linearEquiv`: a linear equivalence intertwining two
   representations exists if and only if the modules they define are isomorphic.
 * `IsScalarTower.linearMap_eq_restrictScalars_comp`: in a tower `R → S → A`, the structure map
@@ -172,6 +175,16 @@ theorem AlgHom.lsmul_compHom {R A M : Type*} [CommSemiring R] [Semiring A] [Alge
   ext a x
   rw [Algebra.lsmul_coe]
   exact MulAction.compHom_smul_def _ _ _
+
+/-- For an `R`-subalgebra `A` of `Module.End B N`, the scalar-action homomorphism
+`Algebra.lsmul R B N` from `A` into `Module.End B N` is the subalgebra inclusion `A.val`. -/
+@[simp]
+theorem Subalgebra.lsmul_eq_val {R B N : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
+    [AddCommMonoid N] [Module R N] [Module B N] [IsScalarTower R B N]
+    (A : Subalgebra R (Module.End B N)) :
+    (Algebra.lsmul R B N : A →ₐ[R] Module.End B N) = A.val :=
+  AlgHom.ext fun _ => LinearMap.ext fun _ => by
+    rw [Algebra.lsmul_apply, Subalgebra.smul_def, Module.End.smul_def, Subalgebra.coe_val]
 
 /-- An `R`-linear equivalence intertwining two representations `φ` and `ψ` of `A` exists if and
 only if the `A`-modules they define through `Module.compHom` are isomorphic. -/
