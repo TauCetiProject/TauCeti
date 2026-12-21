@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Contraction.Linear.Basic
-public import TauCeti.Algebra.Homology.DG.Algebra.Connected
 public import TauCeti.Algebra.Homology.DG.Algebra.TrivSqZeroExt
 public import TauCeti.Algebra.Polynomial.Derivative
 
@@ -179,20 +178,15 @@ theorem unitHom_cohomologyMap_not_bijective_of_charP (p : ℕ) [CharP K p] [NeZe
 @[simp]
 theorem isCohomologicallyConnected_iff (K : Type*) [Field K] :
     (isDGAlgebra K).IsCohomologicallyConnected ↔ CharZero K := by
+  rw [(derivative' (R := K)).isCohomologicallyConnected_trivSqZeroExt_iff]
   constructor
-  · intro hc
+  · rintro ⟨-, hker⟩
     refine charZero_of_inj_zero fun n hn ↦ ?_
-    have hneg : trivSqZeroExtGrading K K[X] K[X] (-1) = ⊥ :=
-      trivSqZeroExtGrading_eq_bot_of_neg (by decide)
-    have h := ((isDGAlgebra K).isCohomologicallyConnected_iff_of_le_ker
-      (hneg.trans_le bot_le)).mp hc
-    have hn' : (n : K[X]) = 0 := by rw [← C_eq_natCast, hn, map_zero]
-    obtain ⟨r, hr, -⟩ := h _ (inl_mem_trivSqZeroExtGrading_zero (X ^ n)) (by simp [hn'])
-    simpa [algebraMap_eq_inl', Polynomial.algebraMap_eq] using
-      congrArg (fun x : PolynomialInterval K ↦ x.fst.natDegree) hr.symm
+    obtain ⟨r, hr⟩ := hker (X ^ n) (by
+      rw [derivative'_apply, derivative_X_pow, hn, map_zero, zero_mul])
+    simpa [Polynomial.algebraMap_eq] using congrArg natDegree hr.symm
   · intro hK
-    exact ((isDGAlgebra K).unitHom.isCohomologicallyConnected_iff_of_bijective_cohomologyMap
-      unitHom_cohomologyMap_bijective).mp (IsDGAlgebra.isCohomologicallyConnected_trivialGrading K)
+    exact ⟨C_injective, fun p hp ↦ ⟨p.coeff 0, (eq_C_of_derivative_eq_zero hp).symm⟩⟩
 
 /-- The algebra map underlying `TauCeti.PolynomialInterval.pullback`. -/
 private noncomputable def pullbackAlgHom (s : K[X]) :
