@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Bialgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 public import TauCeti.RingTheory.NoncommSymmetricFunction.Ribbon
 public import TauCeti.RingTheory.NoncommSymmetricFunction.SymmetricFunction
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
 import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 
@@ -116,18 +117,6 @@ theorem pairing_basisHsymm_monomialBasis (α β : Σ n, Composition n) :
       if α = β then 1 else 0 := by
   rw [basisHsymm_apply, pairing_hsymmComposition, Module.Basis.repr_self, Finsupp.single_apply]
 
-/-- If a basis `b` of `NSym` is dual to a family `c` in `QSym_R`, then pairing with `c i` is the
-coordinate at `b i`. -/
-private theorem pairing_eq_repr_of_dual {ι : Type*} [DecidableEq ι]
-    (b : Module.Basis ι R (NoncommSymmetricFunction R)) (c : ι → QuasisymmetricFunction R)
-    (h : ∀ i j, pairing R (b i) (c j) = if i = j then 1 else 0)
-    (a : NoncommSymmetricFunction R) (i : ι) : pairing R a (c i) = b.repr a i := by
-  have hc : (pairing R).flip (c i) = b.coord i := b.ext fun j => by
-    rw [LinearMap.flip_apply, h, Module.Basis.coord_apply, Module.Basis.repr_self,
-      Finsupp.single_apply]
-    exact if_congr eq_comm rfl rfl
-  exact LinearMap.congr_fun hc a
-
 /-- **Pairing with `M_α` is the coordinate at `H_α`** in the basis `H_α` of `NSym`. -/
 @[simp]
 theorem pairing_of_stableMonomialQuasisymmetric (a : NoncommSymmetricFunction R)
@@ -135,8 +124,8 @@ theorem pairing_of_stableMonomialQuasisymmetric (a : NoncommSymmetricFunction R)
     pairing R a (DirectSum.of _ n (stableMonomialQuasisymmetric R α)) =
       (basisHsymm R).repr a ⟨n, α⟩ := by
   classical
-  simpa using pairing_eq_repr_of_dual (basisHsymm R) (QuasisymmetricFunction.monomialBasis R)
-    pairing_basisHsymm_monomialBasis a ⟨n, α⟩
+  simpa using ((basisHsymm R).repr_apply_eq_apply_of_dual
+    pairing_basisHsymm_monomialBasis a ⟨n, α⟩).symm
 
 /-- **Pairing with a product of complete functions reads off a coefficient**: for an exponent vector
 `a` on the alphabet `Fin d`, `⟨H_(a_0) ⋯ H_(a_(d-1)), f⟩` is the coefficient of `x^a` in the
@@ -306,8 +295,8 @@ theorem pairing_of_stableFundamentalQuasisymmetric (a : NoncommSymmetricFunction
     pairing R a (DirectSum.of _ n (stableFundamentalQuasisymmetric R α)) =
       (basisRibbon R).repr a ⟨n, α⟩ := by
   classical
-  simpa using pairing_eq_repr_of_dual (basisRibbon R) (QuasisymmetricFunction.fundamentalBasis R)
-    pairing_basisRibbon_fundamentalBasis a ⟨n, α⟩
+  simpa using ((basisRibbon R).repr_apply_eq_apply_of_dual
+    pairing_basisRibbon_fundamentalBasis a ⟨n, α⟩).symm
 
 /-! ### The adjunction with the Hall inner product -/
 

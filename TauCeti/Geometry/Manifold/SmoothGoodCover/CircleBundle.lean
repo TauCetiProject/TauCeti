@@ -130,6 +130,15 @@ cocycle back along a smooth map pulls its class back in singular cohomology
 (`TauCeti.SmoothGoodCover.`
 `cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_refine_comap`).
 
+**Tensor products and duals.** Two principal circle bundles are trivialized, at common points,
+over the members of a common good cover, refining the cover by the intersections of their base
+sets, and there the cover-level laws read in `H²(M; ℤ)`: the transition class of the tensor
+product `P ⊗ Q` is the sum of those of `P` and `Q` (`TauCeti.circleBundleTransitionClass_tensor`),
+and that of the inverse bundle `P⁻¹` is the negative of that of `P`
+(`TauCeti.circleBundleTransitionClass_inverse`). With the classification, `P` is isomorphic to
+`Q ⊗ R` exactly when its class is the sum of theirs, torsion classes included
+(`TauCeti.circleBundleTransitionClass_eq_add_iff_exists_equivariant`).
+
 **Pullback of bundles.** For a smooth map `f : N → M`, the transition class of the pullback
 bundle `f *ᵖ P` is the pullback `f^*` of the transition class of `P`
 (`TauCeti.circleBundleTransitionClass_pullback`): on a good cover of `N` refining `f⁻¹(C)`, the
@@ -184,6 +193,10 @@ class of a complex line bundle defined as the Euler class of its underlying orie
   `H²(M; ℤ)` is the transition class of a principal circle bundle.
 * `TauCeti.circleBundleTransitionClass_eq_zero_iff_exists_section`: a principal circle bundle has a
   global smooth section exactly when its transition class vanishes.
+* `TauCeti.circleBundleTransitionClass_tensor`, `TauCeti.circleBundleTransitionClass_inverse`:
+  in `H²(M; ℤ)`, tensor product and dual of bundles give sum and negation of transition classes.
+* `TauCeti.circleBundleTransitionClass_eq_add_iff_exists_equivariant`: a bundle is isomorphic to a
+  tensor product exactly when its transition class is the sum of the two classes.
 * `TauCeti.circleBundleTransitionClass_pullback`: the transition class of a pullback bundle is the
   pulled-back transition class.
 * `TauCeti.circleBundleTransitionClass_mem_range_iff_exists_equivariant_pullback`,
@@ -883,6 +896,67 @@ theorem circleBundleTransitionClass_eq_zero_iff_exists_section :
     SmoothGoodCover.transitionClass_eq_zero_iff]
   exact NonabelianCechH1.mk_coordChange_eq_one_iff_exists_section _ hu
     (fun a ↦ (C.openSet a).isOpen) C.covers
+
+section Tensor
+
+variable (Q : M → Type*) [TopologicalSpace (TotalSpace Circle Q)]
+  [∀ x, TopologicalSpace (Q x)] [FiberBundle Circle Q] [∀ x, MulAction Circleᵐᵒᵖ (Q x)]
+  [PrincipalBundle Circle Q] [ContMDiffFiberBundle ∞ Circle Q IM (𝓡 1)]
+
+/-- **The transition class of a tensor product is the sum of the transition classes.** For smooth
+principal `Circle`-bundles `P` and `Q` over a Hausdorff, second countable, finite-dimensional
+manifold without boundary, the transition class of their tensor product `P ⊗ Q`
+(`TauCeti.PrincipalBundle.Tensor`) in `H²(M; ℤ)` is the sum of the transition classes of `P` and
+`Q`. -/
+@[simp]
+theorem circleBundleTransitionClass_tensor :
+    circleBundleTransitionClass (PrincipalBundle.Tensor Circle P Q) IM =
+      circleBundleTransitionClass P IM + circleBundleTransitionClass Q IM := by
+  -- A good cover over whose members both `P` and `Q` are trivialized, at common points.
+  obtain ⟨C, u, hP, hQ, -⟩ :=
+    SmoothGoodCover.exists_transitionClass_mk_coordChange_eq_iff_exists_equivariant (IM := IM) P Q
+  rw [circleBundleTransitionClass_eq C
+      (fun a ↦ trivializationAt Circle (PrincipalBundle.Tensor Circle P Q) (u a))
+      fun a ↦ (Set.subset_inter (hP a) (hQ a)).trans
+        (PrincipalBundle.Extend.baseSet_trivializationAt (G := Circle × Circle)
+          (P := PrincipalBundle.FiberProd P Q) _ _ (u a)).ge,
+    circleBundleTransitionClass_eq C _ hP, circleBundleTransitionClass_eq C _ hQ,
+    SmoothGoodCover.transitionClass_mk_coordChange_tensor C u hP hQ, map_add]
+
+/-- **The transition class of the dual bundle is the negative of the transition class.** For a
+smooth principal `Circle`-bundle `P` over a Hausdorff, second countable, finite-dimensional
+manifold without boundary, the transition class of the inverse bundle `P⁻¹`
+(`TauCeti.PrincipalBundle.Inverse`) in `H²(M; ℤ)` is the negative of the transition class of
+`P`. -/
+@[simp]
+theorem circleBundleTransitionClass_inverse :
+    circleBundleTransitionClass (PrincipalBundle.Inverse Circle P) IM =
+      -circleBundleTransitionClass P IM := by
+  obtain ⟨C, u, hu⟩ := exists_smoothGoodCover_subset_baseSet_trivializationAt P IM
+  rw [circleBundleTransitionClass_eq C
+      (fun a ↦ trivializationAt Circle (PrincipalBundle.Inverse Circle P) (u a))
+      fun a ↦ (hu a).trans (PrincipalBundle.Extend.baseSet_trivializationAt _ _ (u a)).ge,
+    circleBundleTransitionClass_eq C _ hu,
+    SmoothGoodCover.transitionClass_mk_coordChange_inverse C u hu, map_neg]
+
+/-- **Circle bundles isomorphic to a tensor product.** A smooth principal `Circle`-bundle `P` is
+isomorphic, by a `Circle`-equivariant isomorphism over `M` which is smooth for the charts through
+the fibre, to the tensor product `Q ⊗ R` of two others exactly when its transition class in
+`H²(M; ℤ)` is the sum of theirs. Torsion classes are included. -/
+theorem circleBundleTransitionClass_eq_add_iff_exists_equivariant
+    (R : M → Type*) [TopologicalSpace (TotalSpace Circle R)] [∀ x, TopologicalSpace (R x)]
+    [FiberBundle Circle R] [∀ x, MulAction Circleᵐᵒᵖ (R x)] [PrincipalBundle Circle R]
+    [ContMDiffFiberBundle ∞ Circle R IM (𝓡 1)] :
+    circleBundleTransitionClass P IM =
+        circleBundleTransitionClass Q IM + circleBundleTransitionClass R IM ↔
+      ∃ φ : ∀ x, P x ≃ PrincipalBundle.Tensor Circle Q R x,
+        (∀ x (g : Circle) p, φ x (MulOpposite.op g • p) = MulOpposite.op g • φ x p) ∧
+          ContMDiff (IM.prod (𝓡 1)) (IM.prod (𝓡 1)) ∞
+            (fiberwiseMap (F := Circle) (F' := Circle) fun x ↦ φ x) := by
+  rw [← circleBundleTransitionClass_tensor]
+  exact circleBundleTransitionClass_eq_iff_exists_equivariant P IM _
+
+end Tensor
 
 section Pullback
 
