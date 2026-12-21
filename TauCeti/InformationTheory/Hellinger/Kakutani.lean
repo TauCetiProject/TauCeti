@@ -38,10 +38,11 @@ directions, gives equivalent products.
 
 ## Proof
 
-For the divergent half, the affinity of the products is at most `∏ n < N, ρₙ` by data processing
-along the restriction to the first `N` coordinates
-(`TauCeti.hellingerAffinity_infinitePi_le_prod`), and `∏ n < N, ρₙ ≤ exp (-∑ n < N, (1 - ρₙ))`
-tends to `0`; an affinity `0` means mutual singularity.
+For the divergent half, data processing on any finite set of coordinates `I` bounds the
+product affinity `a` by `∏ i ∈ I, ρᵢ ≤ exp (-∑ i ∈ I, (1 - ρᵢ))`
+(`TauCeti.hellingerAffinity_infinitePi_le_prod`). If `a > 0`, all finite sums of squared
+Hellinger distances are bounded by `-2 log a`, contradicting divergence. Thus `a = 0`,
+which means mutual singularity.
 
 For the convergent half, let `νᴺ` be the product taking the first `N` factors from `ν` and the
 others from `μ`. Each `νᴺ` is absolutely continuous with respect to `infinitePi μ`, since it
@@ -69,13 +70,10 @@ open scoped ENNReal symmDiff
 
 namespace TauCeti
 
-variable {Xs : ℕ → Type*} [∀ n, MeasurableSpace (Xs n)] {μ ν : ∀ n, Measure (Xs n)}
-  [∀ n, IsProbabilityMeasure (μ n)] [∀ n, IsProbabilityMeasure (ν n)]
-
-omit [∀ n, IsProbabilityMeasure (μ n)] [∀ n, IsProbabilityMeasure (ν n)] in
-/-- **Kakutani's dichotomy, divergent half.** If `∑ n, sqHellinger (μ n) (ν n)` diverges, the
-infinite products of the `μ n` and of the `ν n` are mutually singular. -/
+/-- **Kakutani's dichotomy, divergent half.** For any index type, if the squared Hellinger
+distances of the factors are not summable, the infinite products are mutually singular. -/
 theorem infinitePi_mutuallySingular_of_not_summable_sqHellinger
+    {ι : Type*} {Xs : ι → Type*} [∀ n, MeasurableSpace (Xs n)] {μ ν : ∀ n, Measure (Xs n)}
     (h : ¬ Summable fun n ↦ sqHellinger (μ n) (ν n)) :
     infinitePi μ ⟂ₘ infinitePi ν := by
   -- Unless all factors are probability measures, one of the products is `0`.
@@ -88,17 +86,24 @@ theorem infinitePi_mutuallySingular_of_not_summable_sqHellinger
   · rw [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hν]
     exact .zero_right
   refine hellingerAffinity_eq_zero_iff.1 (le_antisymm ?_ (hellingerAffinity_nonneg _ _))
-  have hlim : Tendsto (fun N ↦ Real.exp (-∑ n ∈ range N, sqHellinger (μ n) (ν n) / 2)) atTop
-      (𝓝 0) := by
-    have h' := (not_summable_iff_tendsto_nat_atTop_of_nonneg fun n ↦ sqHellinger_nonneg _ _).1 h
-    refine Real.tendsto_exp_neg_atTop_nhds_zero.comp ?_
-    simpa only [Finset.sum_div] using h'.atTop_div_const two_pos
-  refine ge_of_tendsto' hlim fun N ↦ (hellingerAffinity_infinitePi_le_prod μ ν (range N)).trans ?_
+  by_contra! ha
+  apply h
+  refine summable_of_sum_le (c := -2 * Real.log (hellingerAffinity (infinitePi μ) (infinitePi ν)))
+    (fun n ↦ sqHellinger_nonneg _ _) fun I ↦ ?_
+  suffices Real.log (hellingerAffinity (infinitePi μ) (infinitePi ν)) ≤
+      -(∑ n ∈ I, sqHellinger (μ n) (ν n) / 2) by
+    rw [← Finset.sum_div] at this
+    linarith
+  rw [Real.log_le_iff_le_exp ha]
+  refine (hellingerAffinity_infinitePi_le_prod μ ν I).trans ?_
   rw [← Finset.sum_neg_distrib, Real.exp_sum]
   refine prod_le_prod₀ (fun n _ ↦ hellingerAffinity_nonneg _ _) fun n _ ↦ ?_
   have h1 := Real.add_one_le_exp (-(sqHellinger (μ n) (ν n) / 2))
   rw [sqHellinger_def] at h1 ⊢
   linarith
+
+variable {Xs : ℕ → Type*} [∀ n, MeasurableSpace (Xs n)] {μ ν : ∀ n, Measure (Xs n)}
+  [∀ n, IsProbabilityMeasure (μ n)] [∀ n, IsProbabilityMeasure (ν n)]
 
 /-- The infinite product taking the first `N` factors from `ν` and the others from `μ`. -/
 private noncomputable def mixPi (μ ν : ∀ n, Measure (Xs n)) (N : ℕ) : ∀ n, Measure (Xs n) :=
