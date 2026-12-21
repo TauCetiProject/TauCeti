@@ -241,15 +241,38 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} 
   [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle n W F I]
   (t : Trivialization W (π W F)) [MemTrivializationAtlas t]
 
+/-- **Cut-off frame coefficients of smooth families.** Let `h p` be `C^n` sections of `F` indexed by
+the points `p` of a manifold `N`, jointly `C^n` in `p` and the base point, that is,
+`(p, x) ↦ h p x` is `C^n` into the total space. Then the cut-off frame coefficients
+`χ(x) ℓ(tₓ (h p x))` (see `Bundle.Trivialization.cutoffFrameCoeff_apply`) are jointly `C^n` in
+`(p, x)`. -/
+theorem contMDiff_cutoffFrameCoeff_apply_of_contMDiff_totalSpace {EN HN N : Type*}
+    [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN] {J : ModelWithCorners ℝ EN HN}
+    [TopologicalSpace N] [ChartedSpace HN N] (χ : C^n⟮I, M; ℝ⟯) (hχ : tsupport χ ⊆ t.baseSet)
+    (ℓ : W →L[ℂ] ℂ) {h : N → Cₛ^n⟮I; W, F⟯}
+    (hh : ContMDiff (J.prod I) (I.prod 𝓘(ℝ, W)) n
+      fun q : N × M ↦ TotalSpace.mk' W q.2 (h q.1 q.2)) :
+    ContMDiff (J.prod I) 𝓘(ℝ, ℂ) n
+      fun q : N × M ↦ χ q.2 • ℓ (t.continuousLinearMapAt ℂ q.2 (h q.1 q.2)) := by
+  have hs : IsOpen ((univ : Set N) ×ˢ t.baseSet) := isOpen_univ.prod t.open_baseSet
+  -- In the trivialization `t`, the family `h` is `C^n` over `N × t.baseSet`.
+  have hcoord := ((t.contMDiffOn_iff (s := (univ : Set N) ×ˢ t.baseSet) fun q hq ↦
+    t.mem_source.2 hq.2).1 hh.contMDiffOn).2
+  have hsupp : tsupport (fun q : N × M ↦ χ q.2) ⊆ (univ : Set N) ×ˢ t.baseSet :=
+    (closure_minimal (t := (univ : Set N) ×ˢ tsupport χ)
+      (fun q hq ↦ ⟨mem_univ q.1, subset_tsupport χ hq⟩)
+      (isClosed_univ.prod (isClosed_tsupport χ))).trans (prod_mono subset_rfl hχ)
+  refine ContMDiffOn.contMDiff_smul_of_tsupport_subset ?_ hs
+    (χ.contMDiff.comp contMDiff_snd).contMDiffOn hsupp
+  refine ((ℓ.restrictScalars ℝ).contMDiff.comp_contMDiffOn hcoord).congr fun q hq ↦ ?_
+  simp [continuousLinearMapAt_apply_of_mem ℂ t hq.2]
+
 /-- The cut-off frame coefficients `χ(x) ℓ(tₓ (h x))` of a `C^n` section `h` are `C^n`. -/
 private theorem contMDiff_cutoffFrameCoeffFun (χ : C^n⟮I, M; ℝ⟯) (hχ : tsupport χ ⊆ t.baseSet)
     (ℓ : W →L[ℂ] ℂ) (h : Cₛ^n⟮I; W, F⟯) :
-    ContMDiff I 𝓘(ℝ, ℂ) n fun x ↦ χ x • ℓ (t.continuousLinearMapAt ℂ x (h x)) := by
-  refine ContMDiffOn.contMDiff_smul_of_tsupport_subset ?_ t.open_baseSet
-    χ.contMDiff.contMDiffOn hχ
-  have hs := (contMDiffOn_section_iff t t.open_baseSet subset_rfl).1 h.contMDiff.contMDiffOn
-  refine ((ℓ.restrictScalars ℝ).contMDiff.comp_contMDiffOn hs).congr fun x hx ↦ ?_
-  simp [continuousLinearMapAt_apply_of_mem ℂ t hx]
+    ContMDiff I 𝓘(ℝ, ℂ) n fun x ↦ χ x • ℓ (t.continuousLinearMapAt ℂ x (h x)) :=
+  (t.contMDiff_cutoffFrameCoeff_apply_of_contMDiff_totalSpace χ hχ ℓ (h := fun _ ↦ h)
+    (h.contMDiff.comp contMDiff_snd)).comp (contMDiff_id.prodMk contMDiff_id)
 
 /-- The cut-off frame coefficients `χ(x) ℓ(tₓ (h x))` of a `C^n` section `h`, as a `C^n`
 function. -/
@@ -285,31 +308,6 @@ theorem cutoffFrameCoeff_apply (χ : C^n⟮I, M; ℝ⟯) (hχ : tsupport χ ⊆ 
     (h : Cₛ^n⟮I; W, F⟯) (x : M) :
     t.cutoffFrameCoeff χ hχ ℓ h x = χ x • ℓ (t.continuousLinearMapAt ℂ x (h x)) :=
   (rfl)
-
-/-- **Cut-off frame coefficients of smooth families.** Let `h p` be `C^n` sections of `F` indexed by
-the points `p` of a manifold `N`, jointly `C^n` in `p` and the base point, that is,
-`(p, x) ↦ h p x` is `C^n` into the total space. Then the cut-off frame coefficients
-`χ(x) ℓ(tₓ (h p x))` are jointly `C^n` in `(p, x)`. -/
-theorem contMDiff_cutoffFrameCoeff_apply_of_contMDiff_totalSpace {EN HN N : Type*}
-    [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN] {J : ModelWithCorners ℝ EN HN}
-    [TopologicalSpace N] [ChartedSpace HN N] (χ : C^n⟮I, M; ℝ⟯) (hχ : tsupport χ ⊆ t.baseSet)
-    (ℓ : W →L[ℂ] ℂ) {h : N → Cₛ^n⟮I; W, F⟯}
-    (hh : ContMDiff (J.prod I) (I.prod 𝓘(ℝ, W)) n
-      fun q : N × M ↦ TotalSpace.mk' W q.2 (h q.1 q.2)) :
-    ContMDiff (J.prod I) 𝓘(ℝ, ℂ) n fun q : N × M ↦ t.cutoffFrameCoeff χ hχ ℓ (h q.1) q.2 := by
-  have hs : IsOpen ((univ : Set N) ×ˢ t.baseSet) := isOpen_univ.prod t.open_baseSet
-  -- In the trivialization `t`, the family `h` is `C^n` over `N × t.baseSet`.
-  have hcoord := ((t.contMDiffOn_iff (s := (univ : Set N) ×ˢ t.baseSet) fun q hq ↦
-    t.mem_source.2 hq.2).1 hh.contMDiffOn).2
-  have hsupp : tsupport (fun q : N × M ↦ χ q.2) ⊆ (univ : Set N) ×ˢ t.baseSet :=
-    (closure_minimal (t := (univ : Set N) ×ˢ tsupport χ)
-      (fun q hq ↦ ⟨mem_univ q.1, subset_tsupport χ hq⟩)
-      (isClosed_univ.prod (isClosed_tsupport χ))).trans (prod_mono subset_rfl hχ)
-  simp_rw [cutoffFrameCoeff_apply]
-  refine ContMDiffOn.contMDiff_smul_of_tsupport_subset ?_ hs
-    (χ.contMDiff.comp contMDiff_snd).contMDiffOn hsupp
-  refine ((ℓ.restrictScalars ℝ).contMDiff.comp_contMDiffOn hcoord).congr fun q hq ↦ ?_
-  simp [continuousLinearMapAt_apply_of_mem ℂ t hq.2]
 
 /-- Cut-off frame coefficients are linear over the complex-valued `C^n` functions: the coefficient
 of `g h` is `g` times the coefficient of `h`. -/

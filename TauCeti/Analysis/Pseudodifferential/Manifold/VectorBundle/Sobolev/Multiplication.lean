@@ -322,7 +322,7 @@ theorem continuous_sectionChartSobolevExtension_of_map_smul {P : Type*} [NormedA
   -- The coefficients are jointly smooth, so their multiplications are continuous.
   have hcs : ContMDiff (𝓘(ℝ, P).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
       fun q : P × M ↦ c q.1 i k j l q.2 := by
-    simp only [hc, ContMDiffMap.coe_mul, Pi.mul_apply]
+    simp only [hc, ContMDiffMap.coe_mul, Pi.mul_apply, Bundle.Trivialization.cutoffFrameCoeff_apply]
     exact ((((ContMDiffMap.ofReal ((e' j).cutoffPullback (he' j) (φ j) 1)).contMDiff.comp
       contMDiff_snd).mul ((t' j).contMDiff_cutoffFrameCoeff_apply_of_contMDiff_totalSpace (χ j)
         (hχ j) _ (h := fun p ↦ G p ((t i).cutoffFrameSection (ρ i) (hρ i) (b k)))
