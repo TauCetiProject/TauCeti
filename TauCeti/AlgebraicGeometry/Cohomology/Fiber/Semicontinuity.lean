@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.Fiber.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Loci
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -110,7 +111,8 @@ private lemma upperSemicontinuous_fiberCohomologyFinrank_fromSpec {U : S.Opens}
   let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
   have : IsNoetherianRing Γ(S, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have : IsAffine U := hU
-  have := f.compactSpace_preimage_of_isCompact hU.isCompact
+  have := QuasiCompact.compactSpace_of_compactSpace (f ∣_ U)
+  have := Scheme.IsSeparated.of_isSeparated (f ∣_ U)
   have heq : (fun q : Spec (.of Γ(S, U)) ↦
       Scheme.Modules.fiberCohomologyFinrank M f n (hU.fromSpec q)) =
       fun q : PrimeSpectrum Γ(S, U) ↦ Module.finrank q.asIdeal.ResidueField
@@ -160,7 +162,8 @@ private lemma isLocallyConstant_eulerCharBelow_fiber_fromSpec {U : S.Opens}
   let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
   have : IsNoetherianRing Γ(S, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have : IsAffine U := hU
-  have := f.compactSpace_preimage_of_isCompact hU.isCompact
+  have := QuasiCompact.compactSpace_of_compactSpace (f ∣_ U)
+  have := Scheme.IsSeparated.of_isSeparated (f ∣_ U)
   have hn' (q : PrimeSpectrum Γ(S, U)) (m : ℕ) (hm : n ≤ m) :
       Subsingleton (Cohomology ((Scheme.Modules.pullback (primeFiberι (f ⁻¹ᵁ U).toScheme q)).obj
         (M.restrict (f ⁻¹ᵁ U).ι)) m) :=
