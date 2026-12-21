@@ -374,6 +374,30 @@ theorem frameCoord_self (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (
   push_cast
   ring
 
+/-- If `j` is multiplication by `i` for a complex structure on `W` and is skew-adjoint, frame
+coordinates are complex coordinates: the coordinate of a complex multiple `u • v` in the frame
+`(a, j a)` is `u` times that of `v`. -/
+theorem frameCoord_complex_smul_right [Module ℂ W] [IsScalarTower ℝ ℂ W]
+    (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (hjI : ∀ v, j v = Complex.I • v)
+    (u : ℂ) (a v : W) : frameCoord j a (u • v) = u * frameCoord j a v := by
+  -- Split `u • v = re u • v + im u • j v` and use `c_a(j v) = i c_a(v)`.
+  have hu : u • v = u.re • v + u.im • j v := by
+    rw [hjI, RCLike.real_smul_eq_coe_smul (K := ℂ), RCLike.real_smul_eq_coe_smul (K := ℂ),
+      smul_smul, ← add_smul]
+    congr 1
+    simp
+  have hjv : frameCoord j a (j v) = Complex.I * frameCoord j a v := by
+    have hjj : j (j a) = -a := by rw [hjI, hjI, smul_smul, Complex.I_mul_I, neg_one_smul]
+    have h₁ : inner ℝ a (j v) = -inner ℝ (j a) v := by rw [hj, neg_neg]
+    have h₂ : inner ℝ (j a) (j v) = inner ℝ a v := by
+      rw [← neg_neg (inner ℝ (j a) (j v)), ← hj, hjj, inner_neg_left, neg_neg]
+    rw [frameCoord_def, frameCoord_def, h₁, h₂]
+    push_cast
+    linear_combination (-(inner ℝ (j a) v : ℂ)) * Complex.I_sq
+  rw [hu, frameCoord_add_right, frameCoord_smul_right, frameCoord_smul_right, hjv]
+  conv_rhs => rw [← Complex.re_add_im u]
+  ring
+
 /-- **Frame coordinates are a Kähler form.** A Euclidean plane with a skew-adjoint `j` squaring
 to `-1` has an orientation whose quarter turn is `j`, and the frame coordinates
 `⟪a, v⟫ + i ⟪j a, v⟫` are its Kähler form. -/

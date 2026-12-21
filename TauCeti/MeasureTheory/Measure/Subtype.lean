@@ -37,9 +37,6 @@ of `μ.comap (↑)`:
   every subtype `Subtype p`, with no measurability or separation assumptions; in particular, if `s`
   is σ-compact and `μ` is finite on compacts, `μ.comap ((↑) : s → α)` is σ-finite
   (`IsSigmaCompact.sigmaFinite_comap`).
-* A measure on a subset `Ω`, finite on compacts, pushes forward along `(↑)` to a measure finite on
-  every measurable set contained in a compact subset of `Ω`, although not in general finite on
-  compacts of the ambient space.
 * Inner regularity for compact sets on sets of finite measure (`InnerRegularCompactLTTop`) passes
   from `μ` to `μ.comap ((↑) : s → α)` for every measurable set `s`.
 * `μ.comap ((↑) : s → α)` is finite when `μ s` is, so a locally finite measure pulls back to a
@@ -75,8 +72,6 @@ of `μ.comap (↑)`:
 * `MeasureTheory.Measure.instIsLocallyFiniteMeasureComapSubtype`,
   `MeasureTheory.Measure.instIsFiniteMeasureOnCompactsComapSubtype`: local finiteness and finiteness
   on compact sets for `μ.comap (Subtype.val)`.
-* `MeasureTheory.Measure.map_subtypeVal_apply_ne_top`: the pushforward along `(↑) : Ω → X` of a
-  measure finite on compacts is finite on measurable sets inside a compact subset of `Ω`.
 * `IsSigmaCompact.sigmaFinite_comap`: σ-finiteness of `μ.comap ((↑) : s → α)` on σ-compact `s`.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.comap_subtype_coe`: compact inner regularity on
   finite-measure sets for `μ.comap ((↑) : s → α)` when `s` is measurable.
@@ -200,17 +195,6 @@ instance instIsFiniteMeasureOnCompactsComapSubtype (μ : Measure α) [IsFiniteMe
     ((measure_mono (subset_preimage_image Subtype.val K)).trans
       (comap_preimage_le measurable_subtypeVal μ _)).trans_lt
       (hK.image continuous_subtypeVal).measure_lt_top
-
-/-- Let `μ` be a measure on a subset `Ω` of `X`, finite on compact sets. Pushed forward to `X`, it
-is finite on every measurable set `s` contained in a compact subset `K` of `Ω`. -/
-theorem map_subtypeVal_apply_ne_top {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
-    {Ω : Set X} (μ : Measure Ω) [IsFiniteMeasureOnCompacts μ] {s K : Set X}
-    (hs : MeasurableSet s) (hK : IsCompact K) (hKΩ : K ⊆ Ω) (hsK : s ⊆ K) :
-    μ.map (↑) s ≠ ∞ := by
-  rw [map_apply measurable_subtypeVal hs]
-  have hK' : IsCompact (((↑) : Ω → X) ⁻¹' K) :=
-    IsInducing.subtypeVal.isCompact_preimage' hK (by simpa using hKΩ)
-  exact ((measure_mono (preimage_mono hsK)).trans_lt hK'.measure_lt_top).ne
 
 /-- A measure that is finite on compact sets pulls back to a σ-finite measure on every σ-compact
 set, with no separation or measurability assumptions on the ambient space. -/

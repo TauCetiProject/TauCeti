@@ -10,7 +10,7 @@ import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.Scheffe
-import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.MeasureTheory.Measure.Map.Basic
 
 /-!
 # The Green kernel of a ball as a continuous `L¹`-valued map
@@ -431,8 +431,8 @@ theorem coeFn_integral_rescaledBallGreenKernelL1_subtype
       ∫ x, rescaledBallGreenKernelL1 n c R x ∂(ν.map (↑)) :=
     (integral_map hval (continuous_rescaledBallGreenKernelL1 n c R).aestronglyMeasurable).symm
   have hfin : ν.map (↑) (ball c R) ≠ ⊤ :=
-    ν.map_subtypeVal_apply_ne_top measurableSet_ball (isCompact_closedBall c R) hΩ
-      ball_subset_closedBall
+    ((measure_mono ball_subset_closedBall).trans_lt
+      ((isCompact_closedBall c R).measure_map_subtypeVal_lt_top fun _ hx => hΩ hx)).ne
   rw [hmap]
   filter_upwards [coeFn_integral_rescaledBallGreenKernelL1 hfin] with x hx
   simp_rw [hx, rescaledBallGreenKernel_comm c R _ x]

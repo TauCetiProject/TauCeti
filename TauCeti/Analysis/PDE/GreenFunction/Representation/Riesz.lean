@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Subharmonic
 public import TauCeti.Analysis.PDE.GreenFunction.Superharmonic
 public import TauCeti.Analysis.PDE.PoissonIntegral.Subharmonic
 
-import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.MeasureTheory.Measure.Map.Basic
 
 /-!
 # The Riesz representation on a ball holds at every point
@@ -176,8 +176,8 @@ private theorem ESubharmonicOn.map_ball_ne_top_and_ae_eq (hn : 3 ≤ n)
         ∫ z in ball c R, rescaledBallGreenKernel n c R y z ∂μ.map (↑) : ℝ) : EReal) := by
   have he : MeasurableEmbedding ((↑) : Ω → EuclideanSpace ℝ (Fin n)) :=
     .subtypeVal Ω.isOpen.measurableSet
-  refine ⟨μ.map_subtypeVal_apply_ne_top measurableSet_ball (isCompact_closedBall c R) hΩ
-    ball_subset_closedBall, ?_⟩
+  refine ⟨((measure_mono ball_subset_closedBall).trans_lt
+    ((isCompact_closedBall c R).measure_map_subtypeVal_lt_top fun _ hx ↦ hΩ hx)).ne, ?_⟩
   rw [← ae_restrict_iff' measurableSet_ball]
   filter_upwards [hu.ae_eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel
     (by omega) (by omega) hfin huμ hΩ] with y hy
