@@ -105,7 +105,7 @@ theorem subsingleton_preimage_blowupToBase_of_notMem_support
     ((I.blowupToBase.le_isoLocus_iff (U := I.support.compl)).mpr inferInstance hz)
 
 /-- The blowup of a closed point has subsingleton fibres away from that point. -/
-theorem subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton {p z : X}
+theorem subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton_of_ne {p z : X}
     (hp : IsClosed ({p} : Set X)) (hz : z ≠ p) :
     let P := vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩
     (P.blowupToBase ⁻¹' {z}).Subsingleton := by

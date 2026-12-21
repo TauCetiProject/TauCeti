@@ -225,7 +225,7 @@ theorem exists_comp_blowupToBase_eq_of_mem_centre
         have hcl_hp : IsClosed ({(T'.toBase ≫ f) p} : Set Y) := by
           simpa only [Set.image_singleton] using (T'.toBase ≫ f).isClosedMap _ hp
         have hsub :=
-          subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton hycl hne_y
+          subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton_of_ne hycl hne_y
         have hEq : ({g ηp} : Set P.blowup) = P.blowupToBase ⁻¹' {(T'.toBase ≫ f) p} := by
           ext z; exact ⟨fun hz ↦ by rw [hz, Set.mem_preimage, Set.mem_singleton_iff, hg_ηp],
             fun hz ↦ hsub hz hg_ηp⟩

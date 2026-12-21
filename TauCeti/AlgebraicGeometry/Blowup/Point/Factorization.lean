@@ -196,7 +196,7 @@ theorem exists_factor_blowup_of_closure_eq_preimage_of_isClosed_apply
         have h := image_closure_subset_closure_image g.continuous ⟨z, by rwa [hcl], rfl⟩
         rw [Set.image_singleton, hgη.closure_eq, Set.mem_singleton_iff] at h; exact h
       exact (hpt x hx).trans (hpt y (hxy.symm.trans hx)).symm
-    · exact congrArg g (subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton
+    · exact congrArg g (subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton_of_ne
         hp hx rfl hxy.symm)
   have : IsContraction P.blowupToBase := by
     have hc := isContraction_blowupToBase_ker_fromSpecResidueField hp hdim
