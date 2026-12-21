@@ -55,6 +55,11 @@ variable {r : ℝ≥0} {η t : ℝ}
   (naturalParameterSpace_eq_integrableExpSet _).trans
     (integrableExpSet_id_map_cast_poissonMeasure r)
 
+/-- The log partition function of a real Poisson law of rate `r` is `η ↦ r * (exp η - 1)`. -/
+@[simp] theorem logPartition_map_cast_poissonMeasure (r : ℝ≥0) :
+    logPartition Po(ℝ, r) id = fun η ↦ (r : ℝ) * (exp η - 1) :=
+  (logPartition_eq_cgf _).trans (cgf_id_map_cast_poissonMeasure r)
+
 /-- Tilting a real Poisson count by `η` multiplies its rate by `exp η`. -/
 @[simp] theorem exponentialFamilyMeasure_map_cast_poissonMeasure (r : ℝ≥0) (η : ℝ) :
     exponentialFamilyMeasure Po(ℝ, r) id η = Po(ℝ, r * (exp η).toNNReal) := by
@@ -94,6 +99,8 @@ theorem interior_convexHull_support_map_cast_poissonMeasure (hr : 0 < r) :
   rw [← exists_isMaxOn_logLikelihood_iff_mem_interior_convexHull_support _
     (NeZero.ne _) (isMinimalExponentialFamily_map_cast_poissonMeasure_iff.mpr hr)
     (by rw [hN]; exact univ_nonempty), hN]
-  simp [mul_comm x, isMaxOn_logLikelihood_map_cast_poissonMeasure_iff hr]
+  simp only [RCLike.inner_apply, conj_trivial, mul_comm x,
+    isMaxOn_logLikelihood_map_cast_poissonMeasure_iff hr]
+  simp
 
 end TauCeti
