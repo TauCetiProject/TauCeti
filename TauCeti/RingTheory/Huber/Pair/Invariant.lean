@@ -71,6 +71,11 @@ namespace TauCeti.Huber
 
 variable {A : Type*} [CommRing A] (G : Type*) [Group G] [MulSemiringAction G A]
 
+/-- Continuous ring automorphisms preserve the subring of power-bounded elements. -/
+instance [TopologicalSpace A] [NonarchimedeanAddGroup A] [ContinuousConstSMul G A] :
+    IsInvariantSubring G (powerBoundedSubring A) where
+  smul_mem g _ ha := mem_powerBoundedSubring.mpr ((mem_powerBoundedSubring.mp ha).smul g)
+
 section Uniform
 
 /-- The fixed subring of a continuous action on a complete Hausdorff ring is complete, being
