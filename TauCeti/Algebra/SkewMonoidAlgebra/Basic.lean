@@ -36,7 +36,7 @@ namespace SkewMonoidAlgebra
 /-- A nonzero coefficient witnesses a nonzero skew monoid algebra element. -/
 theorem ne_zero_of_coeff_ne_zero {K G : Type*} [AddCommMonoid K] {P : SkewMonoidAlgebra K G}
     {a : G} (h : P.coeff a ≠ 0) : P ≠ 0 :=
-  fun hp ↦ h (by rw [hp, coeff_zero]; rfl)
+  fun hp ↦ h (by rw [hp, coeff_zero, zero_apply])
 
 variable {k G R : Type*} [Semiring k] [Monoid G] [MulSemiringAction G k] [Semiring R]
 

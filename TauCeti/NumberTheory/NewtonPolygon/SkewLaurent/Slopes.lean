@@ -79,8 +79,8 @@ theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
     funext i
     by_cases hi : i < 0
     · rw [Function.extend_natCast_of_neg _ _ hi,
-        coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl (by omega)), v.map_zero]
-      rfl
+        coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl (by omega)),
+        v.map_zero, Pi.top_apply]
     obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le (not_lt.mp hi)
     rw [Nat.cast_injective.extend_apply, add_comm, coeff_shiftPoly]
   have hc' : intSupportingValue (fun i ↦ v (P.coeff (ofAdd i))) σ = (c' : EReal) := by
@@ -121,6 +121,7 @@ theorem newtonSlopes_eq_zero_of_forall_eq_top {P : SkewMonoidAlgebra K (Multipli
     {v : AddValuation K (WithTop ℝ)} (h : ∀ a, v (P.coeff a) = ⊤) :
     P.newtonSlopes v = 0 := by
   have hp := (newtonPolygon_shiftPoly_eq_top_iff P v).mpr h
+  rw [newtonSlopes_def]
   exact (Polynomial.newtonSlopes_congr (hp.trans (Polynomial.newtonPolygon_zero v).symm)).trans
     (Polynomial.newtonSlopes_zero v)
 
@@ -182,8 +183,8 @@ theorem exists_rat_eq_and_den_dvd_newtonSlopeMultiplicity {v : AddValuation K (W
     have := (newtonPolygon_shiftPoly_eq_top_iff P v).mp hp
     simp [newtonSlopeMultiplicity_eq_zero_of_forall_eq_top this] at hpos
   obtain ⟨a, b, hf⟩ := Polynomial.exists_isFiniteFace_newtonPolygon hne σ
-  have hwidth := (Polynomial.count_newtonSlopes_of_isFiniteFace hf).symm.trans
-    (count_newtonSlopes P v σ)
+  have hwidth : b - a = P.newtonSlopeMultiplicity v σ := by
+    rw [← Polynomial.count_newtonSlopes_of_isFiniteFace hf, ← newtonSlopes_def, count_newtonSlopes]
   have hab : a < b := by omega
   obtain ⟨q, hq, hdvd⟩ :=
     ((shiftPoly P).isLowerConvexEnvelope_newtonPolygon v).exists_rat_eq_and_den_dvd_of_isFiniteFace
@@ -280,8 +281,9 @@ width. -/
 theorem card_newtonSlopes_le_of_window
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a b : ℤ}
     (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0) :
-    (P.newtonSlopes v).card ≤ (b - a).toNat :=
-  (Polynomial.card_newtonSlopes_le_natDegree _ v).trans
+    (P.newtonSlopes v).card ≤ (b - a).toNat := by
+  rw [newtonSlopes_def]
+  exact (Polynomial.card_newtonSlopes_le_natDegree _ v).trans
     ((natDegree_shiftPoly P).trans_le (degWidth_le_of_window hsupp))
 
 /-- The total slope sum is the difference of the finite endpoint valuations. -/
@@ -308,10 +310,13 @@ theorem newtonFace_eq_singleton_of_notMem_newtonSlopes
     rw [ne_eq, newtonPolygon_shiftPoly_eq_top_iff]; push Not
     exact ⟨ofAdd a, hva⟩
   obtain ⟨l, u, hf⟩ := Polynomial.exists_isFiniteFace_newtonPolygon hL γ
-  have hcount : ((shiftPoly P).newtonSlopes v).count γ = 0 := Multiset.count_eq_zero.mpr hγ
+  have hcount : ((shiftPoly P).newtonSlopes v).count γ = 0 := by
+    rw [← newtonSlopes_def, Multiset.count_eq_zero]
+    exact hγ
   rw [Polynomial.count_newtonSlopes_of_isFiniteFace hf] at hcount
   have hlu : l = u := by have := hf.left_le_right; omega
-  have hl_eq : l = ((shiftPoly P).newtonSlopes v |>.filter (· < γ)).card := by
+  have hl_eq : l = ((P.newtonSlopes v).filter (· < γ)).card := by
+    rw [newtonSlopes_def]
     simpa only [natTrailingDegree_shiftPoly, zero_add] using
       Polynomial.left_eq_natTrailingDegree_add_card_filter_newtonSlopes_lt_of_ne_top htr hf
   obtain ⟨hL, hU⟩ := isLeast_and_isGreatest_newtonFace_of_isFiniteFace hf
