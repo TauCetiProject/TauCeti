@@ -175,8 +175,9 @@ theorem mem_divergenceDom_iff_exists_abs_inner_le [CompleteSpace H] (hW : IsIson
         exact hc F (mem_sobolev12_iff_exists_mem_malliavinGraph.2 ⟨_, hmem F⟩)
     obtain ⟨G, hG⟩ := (D.mem_adjoint_domain_iff_exists u).1 ((D.mem_adjoint_domain_iff u).2 hcont)
     refine IsDivergence.mem_divergenceDom (G := G) fun F hF ↦ ?_
-    have hFD : F ∈ D.domain :=
-      Submodule.mem_map_of_mem (f := LinearMap.fst ℝ _ _) (mk_malliavinDeriv_mem_malliavinGraph hF)
+    have hFD : F ∈ D.domain := by
+      rw [Submodule.toLinearPMap_domain]
+      exact Submodule.mem_map_of_mem (mk_malliavinDeriv_mem_malliavinGraph hF)
     rw [real_inner_comm, real_inner_comm u, hG ⟨F, hFD⟩, hD]
 
 /-- If every element of `L²(P)` is a functional of `W`, then `δ u` is the only divergence
