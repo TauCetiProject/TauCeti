@@ -30,7 +30,6 @@ variable {G H V W : Type*}
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
   [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   (σ : ContRepresentation ℂ G V) (τ : ContRepresentation ℂ H W)
-  (hσ : Continuous σ) (hτ : Continuous τ)
 
 /-- The signed count of symmetric and alternating invariant tensors multiplies under external
 tensor products of finite-dimensional continuous representations of compact groups. -/
