@@ -18,7 +18,9 @@ orthogonal direct sum. The unitary `L²(E₁ ⊕ E₂, μ) ≃ₗᵢ L²(E₁, �
 (`TauCeti.LpSection.hermitianSumEquiv`) sends the class `ContMDiffSection.toLp 2 μ u` of a smooth
 section `u` of the sum to the pair of the classes of its components
 `TauCeti.HermitianSum.fstLinearMap` and `TauCeti.HermitianSum.sndLinearMap`
-(`TauCeti.LpSection.hermitianSumEquiv_toLp`).
+(`TauCeti.LpSection.hermitianSumEquiv_toLp`); its inverse sends the pair of classes of smooth
+sections `u₁`, `u₂` to the class of `TauCeti.HermitianSum.inlLinearMap u₁ +
+TauCeti.HermitianSum.inrLinearMap u₂` (`TauCeti.LpSection.hermitianSumEquiv_symm_toLp`).
 -/
 
 public section
@@ -63,6 +65,19 @@ theorem hermitianSumEquiv_toLp (u : Cₛ^∞⟮I; V₁ × V₂, HermitianSum ℂ
     with x h hu hu₁ hu₂
   rw [h, hu, WithLp.toLp_fst, WithLp.toLp_snd, hu₁, hu₂, HermitianSum.fstLinearMap_apply,
     HermitianSum.sndLinearMap_apply, Prod.mk.eta, LinearEquiv.symm_apply_apply]
+
+/-- The inverse of the unitary `L²(E₁ ⊕ E₂, μ) ≃ L²(E₁, μ) ⊕₂ L²(E₂, μ)` sends the pair of classes
+of smooth sections `u₁`, `u₂` to the class of the smooth section `inl u₁ + inr u₂` of the sum. -/
+@[simp]
+theorem hermitianSumEquiv_symm_toLp (u₁ : Cₛ^∞⟮I; V₁, E₁⟯) (u₂ : Cₛ^∞⟮I; V₂, E₂⟯) :
+    hermitianSumEquiv.symm
+        (WithLp.toLp 2 (ContMDiffSection.toLp 2 μ u₁, ContMDiffSection.toLp 2 μ u₂)) =
+      ContMDiffSection.toLp 2 μ (HermitianSum.inlLinearMap E₁ E₂ V₁ V₂ I ∞ u₁ +
+        HermitianSum.inrLinearMap E₁ E₂ V₁ V₂ I ∞ u₂) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, hermitianSumEquiv_toLp]
+  simp only [map_add, HermitianSum.fstLinearMap_inlLinearMap,
+    HermitianSum.fstLinearMap_inrLinearMap, HermitianSum.sndLinearMap_inlLinearMap,
+    HermitianSum.sndLinearMap_inrLinearMap, add_zero, zero_add]
 
 end LpSection
 
