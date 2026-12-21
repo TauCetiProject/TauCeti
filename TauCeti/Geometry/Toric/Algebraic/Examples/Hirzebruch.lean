@@ -98,8 +98,9 @@ theorem hirzebruch_zero_classIntersectionForm_self (a b : ℤ) :
     classIntersectionForm_rayDivisorClass_self, hirzebruch_wallCoeff, h01, h10, neg_zero, ite_self]
   ring
 
-/-- On `ℙ¹ × ℙ¹ = F₀` with opposite centres, `(1, 1) ∈ ker V` has period `(t₀ t₁)⁻¹`; over `ℚ`,
-`(1, 1)` and `(1, 2)` have distinct periods `1` and `2⁻¹`. -/
+/-- On `ℙ¹ × ℙ¹ = F₀` with opposite centres, the period of a centre tuple `t` at the relation
+`x = (1, 1) ∈ ker V` is `(t₀ t₁)⁻¹`. Over `ℚ`, the centre tuples `t = (1, 1)` and `t = (1, 2)`
+have period values `1` and `2⁻¹` at `x`, respectively. -/
 theorem hirzebruch_zero_opposite_centers_periodMap_check :
     let j : Fin 2 → ZMod 4 := ![0, 2]; let x : Fin 2 → ℤ := ![1, 1]
     ∃ hx : x ∈ LinearMap.ker (Fintype.linearCombination ℤ (hirzebruch 0 ∘ j)),
