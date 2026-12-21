@@ -190,6 +190,17 @@ theorem toralBinomial_neg (u : K) (y : Y) (c : ℤ) (m : ℕ) :
   rw [antipodeLinearEquiv_apply, toralBinomial_def, ← AlgHom.comp_apply, h,
     AlgHom.toOpposite_apply, Function.comp_apply, MulOpposite.unop_op, toralBinomial_def]
 
+/-- The anti-involution `reverse` sends `[K_y; c choose m]_u` to `[K_(-y); c choose m]_u`. -/
+@[simp] theorem reverse_toralBinomial (u : K) (y : Y) (c : ℤ) (m : ℕ) :
+    reverse D q (toralBinomial D q u y c m) = toralBinomial D q u (-y) c m := by
+  have h : ((reverseOpEquiv D q).toAlgHom).comp (laurentEval (kUnitsHom D q (.ofAdd y))) =
+      (laurentEval (kUnitsHom D q (.ofAdd (-y)))).toOpposite
+        (commute_laurentEval_kUnitsHom D q _ _) := by
+    rw [comp_laurentEval]
+    exact (laurentEval_unique _ _ (by simp)).symm
+  rw [reverse_apply, toralBinomial_def, ← AlgEquiv.coe_toAlgHom, ← AlgHom.comp_apply, h,
+    AlgHom.toOpposite_apply, Function.comp_apply, MulOpposite.unop_op, toralBinomial_def]
+
 /-- The counit of `[K_y; c choose m]_u` is
 `∏_{s=1}^m (u^(c-s+1) - u^(-c+s-1)) / (u^s - u^(-s))`. -/
 @[simp] theorem counitAlgHom_toralBinomial (u : K) (y : Y) (c : ℤ) (m : ℕ) :

@@ -995,6 +995,11 @@ theorem reverse_apply (x : U) : reverse D q x = unop (reverseOpEquiv D q x) := (
 @[simp] theorem reverse_simpleKInv (i : ι) : reverse D q (simpleKInv D q i) = simpleK D q i := by
   simp [reverse_apply]
 
+/-- The anti-involution `reverse` commutes with taking divided powers. -/
+@[simp] theorem reverse_quantumDividedPower (p : K) (x : U) (n : ℕ) :
+    reverse D q (quantumDividedPower p x n) = quantumDividedPower p (reverse D q x) n := by
+  simp [reverse_apply]
+
 @[simp] theorem reverse_reverse (x : U) : reverse D q (reverse D q x) = x := by
   simp [reverse_apply]
 
