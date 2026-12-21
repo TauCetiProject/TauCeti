@@ -100,8 +100,6 @@ quotients.
   `g : T ⟶ X`, morphisms `T ⟶ G(k, E)` over `g` correspond bijectively to rank-`k` quotients of
   `g^* E`; `AlgebraicGeometry.Scheme.Modules.Hom.eq_grassmannianClassifyingHom_iff`
   characterises the classifying morphism by kernels.
-* `AlgebraicGeometry.Scheme.Modules.grassmannian_hom_ext_of_isIso`: over a base `h : V ⟶ X` on
-  which the Grassmannian of `h^* E` is trivial, morphisms to `G(k, E)` over `h` are unique.
 
 ## References
 
@@ -645,18 +643,5 @@ theorem grassmannianClassifyingHom_grassmannianUniversalQuotientπ :
     (grassmannianUniversalQuotientπ E k).grassmannianClassifyingHom
         (rank_grassmannianUniversalQuotient E k) = 𝟙 _ :=
   Hom.grassmannianClassifyingHom_grassmannianClassifiedQuotientπ _ _
-
-/-- **Morphisms to the Grassmannian over a base on which it is trivial.** Let `h : V ⟶ X` be a
-morphism such that the relative Grassmannian `G(k, h^* E) ⟶ V` is an isomorphism, for instance
-because `h^* E` is finite locally free of constant rank `k`. Two morphisms `T ⟶ G(k, E)` lying over
-the same morphism `T ⟶ V ⟶ X` are equal. -/
-theorem grassmannian_hom_ext_of_isIso {V T : Scheme.{u}} (h : V ⟶ X)
-    [IsIso (grassmannianToBase ((pullback h).obj E) k)] {a b : T ⟶ grassmannian E k}
-    (j : T ⟶ V) (ha : a ≫ grassmannianToBase E k = j ≫ h)
-    (hb : b ≫ grassmannianToBase E k = j ≫ h) : a = b := by
-  have hP := h.isPullback_pullbackGrassmannianHom E k
-  have hab : hP.lift j a ha.symm = hP.lift j b hb.symm := by
-    rw [← cancel_mono (grassmannianToBase ((pullback h).obj E) k), hP.lift_fst, hP.lift_fst]
-  rw [← hP.lift_snd j a ha.symm, hab, hP.lift_snd]
 
 end AlgebraicGeometry.Scheme.Modules
