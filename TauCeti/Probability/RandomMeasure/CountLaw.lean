@@ -56,7 +56,7 @@ private theorem map_eq_of_map_toMeasure_eq {P : Measure Ω} {P' : Measure Ω'}
     (h : P.map (fun ω ↦ (N ω : Measure S)) = P'.map (fun ω ↦ (N' ω : Measure S))) :
     P.map N = P'.map N' := by
   -- The measurable space of point measures is induced by `toMeasure`.
-  apply Measure.map_injective_of_comap (f := toMeasure) rfl
+  apply Measure.map_injective_of_comap measurableSpace_eq_comap
   simpa only [AEMeasurable.map_map_of_aemeasurable measurable_toMeasure.aemeasurable hN,
     AEMeasurable.map_map_of_aemeasurable measurable_toMeasure.aemeasurable hN',
     Function.comp_def] using h

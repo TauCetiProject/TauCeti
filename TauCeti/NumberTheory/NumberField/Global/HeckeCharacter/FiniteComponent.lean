@@ -171,7 +171,7 @@ theorem exists_modulus_finitePart_eq_one (χ : HeckeCharacter K) :
   -- `χ` as a character of the idele group, and a neighbourhood of `1` on which it kills every
   -- subgroup.
   let f : IdeleGroup (𝓞 K) K →ₜ* ℂˣ :=
-    χ.comp (Subgroup.quotientMkContinuousMonoidHom (IdeleGroup.principalSubgroup (𝓞 K) K))
+    χ.comp (QuotientTopGroup.mk (IdeleGroup.principalSubgroup (𝓞 K) K))
   obtain ⟨N, hN, hNker⟩ := f.exists_mem_nhds_one_forall_le_ker
   obtain ⟨𝔪, h𝔪⟩ := exists_ideleCongruenceSubgroup_ofFiniteIdele_mem_of_mem_nhds hN
   -- The finite parts of the ideles of `ideleCongruenceSubgroup 𝔪` form a subgroup inside `N`.
@@ -596,7 +596,7 @@ theorem norm_finiteComponent_of_valued_eq_exp_neg_one (χ : HeckeCharacter K)
     ‖(χ.finiteComponent v ϖ : ℂ)‖ = (v.asIdeal.absNorm : ℝ) ^ (-χ.shift) := by
   rw [coe_finiteComponent_eq_unitaryPart_mul_cpow χ v hϖ, norm_mul, finiteComponent_apply,
     norm_unitaryPart, one_mul, Complex.norm_natCast_cpow_of_pos
-      (NumberField.HeightOneSpectrum.one_lt_absNorm v).pos]
+      (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).pos]
   simp
 
 /-- Every finite component of a unitary Hecke character (`χ.shift = 0`) has modulus one. -/

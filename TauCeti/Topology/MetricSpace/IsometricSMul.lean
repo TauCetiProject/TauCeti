@@ -101,7 +101,7 @@ instance continuousSMul_of_isIsometricSMul {X : Type*} [TopologicalSpace M] [Pse
     [SMul M X] [IsIsometricSMul M X] [ContinuousSMul M X] : ContinuousSMul M (Completion X) := by
   -- the orbit maps of the dense set of points of `X` are continuous, and each `c • ·` is
   -- `1`-Lipschitz
-  refine ⟨continuous_prod_of_dense_continuous_lipschitzWith' _ 1 (denseRange_coe (α := X))
+  refine ⟨continuous_prod_of_dense_continuous_lipschitzWith' _ 1 (denseRange_coe (X := X))
     (fun c ↦ (isometry_smul (Completion X) c).lipschitzWith) ?_⟩
   rintro _ ⟨y, rfl⟩
   simp_rw [← coe_smul]

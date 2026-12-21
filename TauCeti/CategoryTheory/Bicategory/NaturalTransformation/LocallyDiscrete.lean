@@ -621,8 +621,8 @@ for the promoted identity functor. -/
 def toPseudofunctorNatTrans {D B : Type*} [Category* D] [Bicategory B] [Strict B] {F K : D ⥤ B}
     (e : F ⟶ K) : F.toPseudofunctor' ⟶ K.toPseudofunctor' :=
   cast (congrArg₂ Pseudofunctor.StrongTrans
-    (F.toPseudofunctor_comp_id_eq_toPseudofunctor')
-    (K.toPseudofunctor_comp_id_eq_toPseudofunctor')) ((𝟭 B).toPseudofunctor'.mapNatTrans e)
+    (F.toPseudofunctor_comp_toPseudofunctor' (𝟭 B))
+    (K.toPseudofunctor_comp_toPseudofunctor' (𝟭 B))) ((𝟭 B).toPseudofunctor'.mapNatTrans e)
 
 /-- A promoted natural transformation has the original components. -/
 @[simp]
@@ -633,8 +633,8 @@ theorem toPseudofunctorNatTrans_app {D B : Type*} [Category* D] [Bicategory B] [
       (η : P ⟶ Q) : HEq ((cast (congrArg₂ Pseudofunctor.StrongTrans hP hQ) η).app x) (η.app x) := by
     subst P' Q'
     rfl
-  exact eq_of_heq (aux (F.toPseudofunctor_comp_id_eq_toPseudofunctor')
-    (K.toPseudofunctor_comp_id_eq_toPseudofunctor') _)
+  exact eq_of_heq (aux (F.toPseudofunctor_comp_toPseudofunctor' (𝟭 B))
+    (K.toPseudofunctor_comp_toPseudofunctor' (𝟭 B)) _)
 
 /-- The naturality isomorphism of a promoted transformation comes from the original naturality
 equality. The heterogeneous equality accounts for the component types of the two isomorphisms. -/
@@ -646,8 +646,8 @@ theorem toPseudofunctorNatTrans_naturality {D B : Type*} [Category* D] [Bicatego
       HEq ((cast (congrArg₂ Pseudofunctor.StrongTrans hP hQ) η).naturality f) (η.naturality f) := by
     subst P' Q'
     rfl
-  refine (aux (F.toPseudofunctor_comp_id_eq_toPseudofunctor')
-    (K.toPseudofunctor_comp_id_eq_toPseudofunctor') _).trans (heq_of_eq ?_)
+  refine (aux (F.toPseudofunctor_comp_toPseudofunctor' (𝟭 B))
+    (K.toPseudofunctor_comp_toPseudofunctor' (𝟭 B)) _).trans (heq_of_eq ?_)
   rw [Pseudofunctor.mapNatTrans_naturality]
   rw [Pseudofunctor.isoMapOfCommSq_eq _ _ _ rfl]
   -- The comparisons for the promoted identity are all induced by equalities.

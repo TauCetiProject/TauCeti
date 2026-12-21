@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
+import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
 
 /-!
 # The geometric normalization of the absolute local Artin map
@@ -35,7 +36,10 @@ those of `artinMap K` read through inversion.
   Artin symbol of a uniformizer is the inverse of an arithmetic Frobenius lift
   (`isArithFrobeniusLift_inv_of_mk_eq_geometricArtinMap_uniformizer`), and every lift of the
   geometric Artin symbol of a unit lies in inertia
-  (`mem_inertiaSubgroup_of_mk_eq_geometricArtinMap`).
+  (`mem_inertiaSubgroup_of_mk_eq_geometricArtinMap`). Conversely, if `σ⁻¹` acts on the maximal
+  unramified extension as the `n`-th power of Frobenius, the class of `σ` is the geometric Artin
+  symbol of an element of normalized additive valuation `n`
+  (`exists_normalizedValuation_eq_and_geometricArtinMap_eq`).
 * Its finite restrictions are the inverses of the finite local Artin maps
   (`geometricArtinMap_restrict`), it is functorial for the norm of a finite extension
   (`geometricArtinMap_norm`), and it is natural in the local field (`geometricArtinMap_congr`).
@@ -72,7 +76,7 @@ def geometricArtinMap : Kˣ →* Field.absoluteGaloisGroupAbelianization K :=
 
 @[simp]
 theorem geometricArtinMap_apply (x : Kˣ) : geometricArtinMap K x = (artinMap K x)⁻¹ := by
-  rw [geometricArtinMap, MonoidHom.inv_apply]
+  rw [geometricArtinMap, inv_apply]
 
 /-- The geometric local Artin map is continuous. -/
 theorem continuous_geometricArtinMap : Continuous (geometricArtinMap K) :=
@@ -127,6 +131,23 @@ theorem isArithFrobeniusLift_inv_of_mk_eq_geometricArtinMap_uniformizer {π : K�
     IsArithFrobeniusLift K σ⁻¹ :=
   isArithFrobeniusLift_of_mk_eq_artinMap_uniformizer K hπ σ⁻¹ <| by
     rw [QuotientGroup.mk_inv, hσ, geometricArtinMap_apply, inv_inv]
+
+/-- **Geometric Frobenius powers are geometric Artin symbols.** If `σ⁻¹ ∈ G_K` acts on the maximal
+unramified extension of `K` as the `n`-th power of its arithmetic Frobenius, the class of `σ` is
+the geometric Artin symbol of some `x ∈ Kˣ` of normalized additive valuation `n`. -/
+theorem exists_normalizedValuation_eq_and_geometricArtinMap_eq {σ : Field.absoluteGaloisGroup K}
+    {n : ℤ} (hσ : restrictMaximalUnramifiedHom K σ⁻¹ =
+      maximalUnramifiedFrobenius K (AlgebraicClosure K) ^ n) :
+    ∃ x : Kˣ, normalizedValuation K x = Multiplicative.ofAdd n ∧
+      geometricArtinMap K x = (σ : Field.absoluteGaloisGroupAbelianization K) := by
+  have hc := (unramifiedCoordinate_mk_eq_gen_zpow_iff σ⁻¹ n).mpr hσ
+  obtain ⟨x, hx⟩ : ((σ⁻¹ : Field.absoluteGaloisGroup K) :
+      Field.absoluteGaloisGroupAbelianization K) ∈ (artinMap K).range := by
+    rw [range_artinMap, mem_integralUnramifiedSubgroup_iff, hc, ← zHat.ofInt_ofAdd]
+    exact ⟨_, rfl⟩
+  refine ⟨x, zHat.ofInt_injective ?_, ?_⟩
+  · rw [← unramifiedCoordinate_artinMap, hx, hc, zHat.ofInt_ofAdd]
+  · rw [geometricArtinMap_apply, hx, QuotientGroup.mk_inv, inv_inv]
 
 /-! ### Finite restrictions, norm functoriality and naturality -/
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Data.Fintype.Prod
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
@@ -38,6 +39,12 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 
 `TauCeti.sum_sum_mul_mul_eq` is `Matrix.dotProduct_mulVec` written with sums over finsets:
 `∑ⱼ (∑ᵢ aᵢ bᵢⱼ) cⱼ = ∑ᵢ aᵢ ∑ⱼ bᵢⱼ cⱼ`.
+
+## Factoring sums over products of products
+
+`TauCeti.sum_prod_type_prod_type_mul_eq_sum_mul_sum`: the sum over `(ι × ι') × (κ × κ')` of
+`f (i, k) * g (i', k')` is the product `(∑ p, f p) * ∑ q, g q` of the sums over `ι × κ` and over
+`ι' × κ'`.
 
 ## Weights of total weight one
 
@@ -145,6 +152,14 @@ theorem sum_sum_mul_mul_eq {ι κ R : Type*} [NonUnitalSemiring R] (a : ι → R
     ∑ j ∈ t, (∑ i ∈ s, a i * b i j) * c j = ∑ i ∈ s, a i * ∑ j ∈ t, b i j * c j := by
   simp only [Finset.sum_mul, Finset.mul_sum, mul_assoc]
   exact Finset.sum_comm
+
+/-- The sum over `(ι × ι') × (κ × κ')` of a product of a function of `(i, k)` and a function of
+`(i', k')` is the product of the sums over `ι × κ` and over `ι' × κ'`. -/
+theorem sum_prod_type_prod_type_mul_eq_sum_mul_sum {ι κ ι' κ' R : Type*} [Fintype ι] [Fintype κ]
+    [Fintype ι'] [Fintype κ'] [NonUnitalNonAssocSemiring R] (f : ι × κ → R) (g : ι' × κ' → R) :
+    ∑ c : (ι × ι') × (κ × κ'), f (c.1.1, c.2.1) * g (c.1.2, c.2.2) = (∑ p, f p) * ∑ q, g q := by
+  rw [Finset.sum_mul_sum, ← Finset.sum_product']
+  exact Fintype.sum_equiv (Equiv.prodProdProdComm ι ι' κ κ') _ _ fun c ↦ rfl
 
 /-- Weights of total weight `1` average a constant to itself. -/
 theorem sum_mul_const_of_sum_eq_one {ι α : Type*} [NonAssocSemiring α] {s : Finset ι}

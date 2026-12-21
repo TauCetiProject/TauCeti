@@ -87,6 +87,68 @@ open TauCeti.Complex (realChart)
 
 namespace TauCeti
 
+namespace Floer
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {ι : Type*}
+
+/-- **Beyond the height `T₀` the pre-glued map is the translated cylinder.** Let the input end `i`
+have nonzero scale, let `u` be the loop `x` beyond the height `T₀ > 0` of that end, read in its
+chart, and let `v` be `x` for `s ≤ 0`.
+For `R ≥ T₀ + 1`, the map `preglueAffineEnd (c i) (a i) 0 x u v R` pre-glued at the input end `i`
+is `v(s - 2R, t)` at the point `(s, t)` of the chart with `s ≥ T₀`. -/
+theorem preglueAffineEnd_movingEndChart_of_le {c a : ι → ℂ} {i : ι} (ha : a i ≠ 0)
+    {x : ℝ → V} {u v : ℝ × ℝ → V} {T₀ R : ℝ} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hT₀ : 0 < T₀) (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (movingEndChart c a (some i) ζ) = x ζ.2)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
+    preglueAffineEnd (c i) (a i) zero x u v R (movingEndChart c a (some i) ζ) =
+      v (ζ.1 - 2 * R, ζ.2) := by
+  rw [movingEndChart_some, ← realChart_add_mul_comp_positiveEndChart_zero] at hux ⊢
+  rw [preglueAffineEnd_eq_preglueEndChart]
+  exact preglueEndChart_chart_of_le (isEndChart_realChart_add_mul_comp_positiveEndChart zero ha)
+    hvp hT₀ hux hvx hR hζ
+
+/-- **Below the height `2R` the pre-glued map is `u`.** Let the input end `i` have nonzero scale,
+let `u` be the loop `x` beyond the height `T₀ ≥ 0` of that end, read in its chart, let `v` be `x`
+for `s ≤ 0`, and let `R ≥ T₀ + 1`. Near every point of the plane other than the center `c i` whose
+height on the input end `i` is less than `2R`, the map `preglueAffineEnd (c i) (a i) 0 x u v R` is
+`u`. -/
+theorem preglueAffineEnd_eventuallyEq_of_lt_two_mul {c a : ι → ℂ} {i : ι} (ha : a i ≠ 0)
+    {x : ℝ → V} {u v : ℝ × ℝ → V} {T₀ R : ℝ}
+    (hT₀ : 0 ≤ T₀) (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (movingEndChart c a (some i) ζ) = x ζ.2)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ c i) (hzR : movingEndCoord c a (some i) z < 2 * R) :
+    preglueAffineEnd (c i) (a i) zero x u v R =ᶠ[𝓝 z] u := by
+  have hc : ContinuousAt (movingEndCoord c a (some i)) z :=
+    (contDiffAt_movingEndCoord (n := 0) (fun j hj _ ↦ by cases hj; exact hz)
+      (fun h ↦ (Option.some_ne_none i h).elim)).continuousAt
+  rw [movingEndChart_some, ← realChart_add_mul_comp_positiveEndChart_zero] at hux
+  filter_upwards [hc.eventually_lt continuousAt_const hzR] with z' h₁
+  rw [preglueAffineEnd_eq_preglueEndChart]
+  exact preglueEndChart_of_le_two_mul (isEndChart_realChart_add_mul_comp_positiveEndChart zero ha)
+    hT₀ hux hvx hR
+    (by rw [movingEndCoord_some_eq_fst_positiveEndCoord, fst_positiveEndCoord] at h₁; exact h₁.le)
+
+/-- **The pre-glued map at an input end is smooth off the centers.** If `u` is `Cⁿ` on the sphere
+minus the centers, `v` is `Cⁿ` and of period one in `t` and equal to the loop `x` for `s ≤ 0`, and
+`R ≥ 1`, then the map `preglueAffineEnd (c i) (a i) 0 x u v R` pre-glued at the input end `i` of
+nonzero scale is `Cⁿ` on the sphere minus the centers. -/
+theorem contDiffOn_preglueAffineEnd_movingEnds [Finite ι] {n : ℕ∞} {c a : ι → ℂ} {i : ι}
+    (ha : a i ≠ 0) {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ} (hv : ContDiff ℝ n v)
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2)
+    (hR : 1 ≤ R)
+    (hu : ContDiffOn ℝ n u {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}) :
+    ContDiffOn ℝ n (preglueAffineEnd (c i) (a i) zero x u v R)
+      {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j} := by
+  -- The loop `x` is the restriction of `v` to `s = 0`.
+  have hxv : x = fun t ↦ v (0, t) := funext fun t ↦ (hvx (0, t) le_rfl).symm
+  have := Fintype.ofFinite ι
+  rw [hxv]
+  exact contDiffOn_preglueAffineEnd ha (hv.comp (contDiff_prodMk_right 0)) (hvp 0) hv hvp hR
+    (isWeight_movingEndsWeight c).isOpen
+    (fun z hz ↦ by rw [endCenter_zero, mul_zero, add_zero]; exact hz i) hu
+
+end Floer
+
 namespace SymplecticForm
 
 open Floer ContinuousLinearMap
@@ -534,21 +596,24 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueAffineEnd_c
     linarith
 
 /-- **Closeness on the sphere from closeness in the chart of an input end.** Let `R > 1` and
-`ε ≥ 0`, and suppose that at every point `ζ = (s, t)` with `s ≥ R - 1` and `t ∈ [0, 1]` the
-coefficient field on conformal jets along `w_R = preglueAffineEnd (c i) (a i) 0 x u v R` at
-`ψ_i(ζ)`, composed with the jet coefficient of the transfer along the band chart of the input end
-`i`, is within `ε` of that along `u` if `s < R`, and of `N(s - 2R, t)` if `s ≥ R`, where
-`‖N‖ ≤ B`. Then at a point `z` of the plane other than the center `c i`, below the height `R` of
-the input end the two coefficient fields along `w_R` and along `u` are within `2 ε` of each
-other, and beyond that height the one along `w_R` has norm at most `2 (B + ε)`. -/
+`ε ≥ 0`, and let the data `(J, K'_s, K'_t)` agree with `(J, K_s, K_t)` below the height `R` of the
+input end `i`. Suppose that at every point `ζ = (s, t)` with `s ≥ R - 1` and `t ∈ [0, 1]` the
+coefficient field on conformal jets of `(J, K'_s, K'_t)` along
+`w_R = preglueAffineEnd (c i) (a i) 0 x u v R` at `ψ_i(ζ)`, composed with the jet coefficient of
+the transfer along the band chart of the input end `i`, is within `ε` of that of `(J, K_s, K_t)`
+along `u` if `s < R`, and of `N(s - 2R, t)` if `s ≥ R`, where `‖N‖ ≤ B`. Then at a point `z` of
+the plane other than the center `c i`, below the height `R` of the input end the two coefficient
+fields along `w_R` and along `u` are within `2 ε` of each other, and beyond that height the one
+along `w_R` has norm at most `2 (B + ε)`. -/
 private theorem norm_floerConformalJetCoeff_preglueAffineEnd_le_of_movingEndChart
     (ω : SymplecticForm V) {c a : ι → ℂ} (ha : ∀ j, a j ≠ 0) (i : ι)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {x : ℝ → V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ} {x : ℝ → V}
     {u v : ℝ × ℝ → V} {N : ℝ × ℝ → V × V × V →L[ℝ] V} {R ε B : ℝ} (hR : 1 < R) (hε : 0 ≤ ε)
+    (hK : ∀ z, movingEndCoord c a (some i) z < R → Ks' z = Ks z ∧ Kt' z = Kt z)
     (hRn : ∀ ζ : ℝ × ℝ, R - 1 ≤ ζ.1 → ζ.2 ∈ Icc (0 : ℝ) 1 →
       (ζ.1 < R →
         ‖(ω.floerConformalJetCoeff (movingEndsWeight c)
-            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
             (preglueAffineEnd (c i) (a i) zero x u v R) (movingEndChart c a (some i) ζ)).comp
               ((movingEndBandChart c a (some i) fun j _ ↦ ha j).transferCoeff
                 (movingEndsWeight c) (fun _ ↦ 1) ζ) -
@@ -559,7 +624,7 @@ private theorem norm_floerConformalJetCoeff_preglueAffineEnd_le_of_movingEndChar
                 (movingEndsWeight c) (fun _ ↦ 1) ζ)‖ ≤ ε) ∧
       (R ≤ ζ.1 →
         ‖(ω.floerConformalJetCoeff (movingEndsWeight c)
-            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
             (preglueAffineEnd (c i) (a i) zero x u v R) (movingEndChart c a (some i) ζ)).comp
               ((movingEndBandChart c a (some i) fun j _ ↦ ha j).transferCoeff
                 (movingEndsWeight c) (fun _ ↦ 1) ζ) -
@@ -567,13 +632,13 @@ private theorem norm_floerConformalJetCoeff_preglueAffineEnd_le_of_movingEndChar
     (hNb : ∀ ζ, ‖N ζ‖ ≤ B) {z : ℝ × ℝ} (hzc : Complex.equivRealProdCLM.symm z ≠ c i) :
     (movingEndCoord c a (some i) z < R →
       ‖ω.floerConformalJetCoeff (movingEndsWeight c)
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
           (preglueAffineEnd (c i) (a i) zero x u v R) z -
         ω.floerConformalJetCoeff (movingEndsWeight c)
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ 2 * ε) ∧
     (R ≤ movingEndCoord c a (some i) z →
       ‖ω.floerConformalJetCoeff (movingEndsWeight c)
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
           (preglueAffineEnd (c i) (a i) zero x u v R) z‖ ≤ 2 * (B + ε)) := by
   set Ψ := movingEndBandChart c a (some i) fun j _ ↦ ha j
   -- Read `z` in the chart of the input end, at a point `ζ` with angular coordinate in `[0, 1)`.
@@ -598,11 +663,13 @@ private theorem norm_floerConformalJetCoeff_preglueAffineEnd_le_of_movingEndChar
       exact one_le_movingEndBandChart_scale_mul_sqrt (some i) _ (by linarith)) A
   refine ⟨fun hzR ↦ ?_, fun hzR ↦ ?_⟩
   · rcases lt_or_ge (movingEndCoord c a (some i) z) (R - 1) with h | h
-    · -- Below the height `R - 1` the map `w_R` is `u` near `z`.
+    · -- Below the height `R - 1` the map `w_R` is `u` near `z`, and the data agree at `z`.
       rw [ω.floerConformalJetCoeff_congr_of_eventuallyEq _ _ _ _
         (preglueAffineEnd_eventuallyEq_of_lt (ha i)
           (by rwa [endCenter_zero, mul_zero, add_zero])
-          (by rwa [← movingEndCoord_some_eq_fst_positiveEndCoord])), sub_self, norm_zero]
+          (by rwa [← movingEndCoord_some_eq_fst_positiveEndCoord])),
+        ω.floerConformalJetCoeff_congr_data _ u rfl (hK z hzR).1 (hK z hzR).2, sub_self,
+        norm_zero]
       linarith
     · rw [← hζz]
       refine (h2 _ (by rw [hζ1]; exact h)).trans ?_
@@ -613,32 +680,36 @@ private theorem norm_floerConformalJetCoeff_preglueAffineEnd_le_of_movingEndChar
     have h := (hRn ζ (by rw [hζ1]; linarith) hζ2).2 (by rw [hζ1]; exact hzR)
     have hN' := hNb (ζ.1 - 2 * R, ζ.2)
     have := norm_le_norm_add_norm_sub' ((ω.floerConformalJetCoeff (movingEndsWeight c)
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
       (preglueAffineEnd (c i) (a i) zero x u v R) (movingEndChart c a (some i) ζ)).comp
         (Ψ.transferCoeff (movingEndsWeight c) (fun _ ↦ 1) ζ)) (N (ζ.1 - 2 * R, ζ.2))
     linarith
 
 /-- **The glued coefficient field on a sphere with moving input ends, from closeness in the chart
-of an input end.** Let `(J, K_s, K_t)` be data on the sphere minus the centers, `J` of class `C¹`
-and `K_s`, `K_t` of class `C²`, let `R > 1`, let the map
-`w_R = preglueAffineEnd (c i) (a i) 0 x u v R` be `C¹` on the sphere minus the centers, let the
-coefficient field along `u` be essentially bounded by `B_M`, and let `‖N‖ ≤ B_N`. If at every
-point `ζ = (s, t)` with `s ≥ R - 1` and `t ∈ [0, 1]` the coefficient field along `w_R` read in the
-chart of the input end `i` is within `min δ 1 / 2` of that along `u` if `s < R` and of
-`N(s - 2R, t)` if `s ≥ R`, then the former is essentially bounded by
-`max (B_M + 1) (2 (B_N + 1))`, within `δ` of the latter below the height `R` of the input end, and
-within `δ` of `N(s - 2R, t)` in the chart beyond it. -/
-private theorem memLp_and_ae_floerConformalJetCoeff_preglueAffineEnd_of_movingEndChart
+of an input end.** Let `(J, K'_s, K'_t)` be data on the sphere minus the centers, `J` of class `C¹`
+and `K'_s`, `K'_t` of class `C²`, agreeing with data `(J, K_s, K_t)` below the height `R > 1` of
+the input end `i`, let the map `w_R = preglueAffineEnd (c i) (a i) 0 x u v R` be `C¹` on the sphere
+minus the centers, let the coefficient field of `(J, K_s, K_t)` along `u` be essentially bounded by
+`B_M`, and let `‖N‖ ≤ B_N`. If at every point `ζ = (s, t)` with `s ≥ R - 1` and `t ∈ [0, 1]` the
+coefficient field of `(J, K'_s, K'_t)` along `w_R` read in the chart of the input end `i` is
+within `min δ 1 / 2` of that of `(J, K_s, K_t)` along `u` if `s < R` and of `N(s - 2R, t)` if
+`s ≥ R`, then the former is essentially bounded by `max (B_M + 1) (2 (B_N + 1))`, within `δ` of the
+latter below the height `R` of the input end, and within `δ` of `N(s - 2R, t)` in the chart beyond
+it. This is the input-end counterpart of
+`TauCeti.SymplecticForm.memLp_and_ae_floerConformalJetCoeff_preglueEnd_of_chart`. -/
+theorem memLp_and_ae_floerConformalJetCoeff_preglueAffineEnd_of_movingEndChart
     (ω : SymplecticForm V) {c a : ι → ℂ} (ha : ∀ j, a j ≠ 0) (i : ι)
     {J : ℝ × ℝ → V → AlmostComplexStructure V}
     (hJ : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}, ∀ y, ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
-    {Ks Kt : ℝ × ℝ → V → ℝ}
-    (hKs : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}, ∀ y,
-      ContDiffAt ℝ 2 (uncurry Ks) (z, y))
-    (hKt : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}, ∀ y,
-      ContDiffAt ℝ 2 (uncurry Kt) (z, y))
-    {R : ℝ} (hR : 1 < R) {x : ℝ → V} {u v : ℝ × ℝ → V}
+    {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ}
+    (hKs' : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}, ∀ y,
+      ContDiffAt ℝ 2 (uncurry Ks') (z, y))
+    (hKt' : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}, ∀ y,
+      ContDiffAt ℝ 2 (uncurry Kt') (z, y))
+    {R : ℝ} (hR : 1 < R)
+    (hK' : ∀ z, movingEndCoord c a (some i) z < R → Ks' z = Ks z ∧ Kt' z = Kt z)
+    {x : ℝ → V} {u v : ℝ × ℝ → V}
     (hw : ContDiffOn ℝ 1 (preglueAffineEnd (c i) (a i) zero x u v R)
       {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j})
     {N : ℝ × ℝ → V × V × V →L[ℝ] V} {BN : ℝ} (hNb : ∀ ζ, ‖N ζ‖ ≤ BN)
@@ -649,7 +720,7 @@ private theorem memLp_and_ae_floerConformalJetCoeff_preglueAffineEnd_of_movingEn
     (hRn : ∀ ζ : ℝ × ℝ, R - 1 ≤ ζ.1 → ζ.2 ∈ Icc (0 : ℝ) 1 →
       (ζ.1 < R →
         ‖(ω.floerConformalJetCoeff (movingEndsWeight c)
-            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
             (preglueAffineEnd (c i) (a i) zero x u v R) (movingEndChart c a (some i) ζ)).comp
               ((movingEndBandChart c a (some i) fun j _ ↦ ha j).transferCoeff
                 (movingEndsWeight c) (fun _ ↦ 1) ζ) -
@@ -660,40 +731,40 @@ private theorem memLp_and_ae_floerConformalJetCoeff_preglueAffineEnd_of_movingEn
                 (movingEndsWeight c) (fun _ ↦ 1) ζ)‖ ≤ min δ 1 / 2) ∧
       (R ≤ ζ.1 →
         ‖(ω.floerConformalJetCoeff (movingEndsWeight c)
-            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
             (preglueAffineEnd (c i) (a i) zero x u v R) (movingEndChart c a (some i) ζ)).comp
               ((movingEndBandChart c a (some i) fun j _ ↦ ha j).transferCoeff
                 (movingEndsWeight c) (fun _ ↦ 1) ζ) -
           N (ζ.1 - 2 * R, ζ.2)‖ ≤ min δ 1 / 2)) :
     MemLp (ω.floerConformalJetCoeff (movingEndsWeight c)
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
         (preglueAffineEnd (c i) (a i) zero x u v R)) ∞
       (volume.restrict {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}) ∧
     (∀ᵐ z ∂volume.restrict {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j},
       ‖ω.floerConformalJetCoeff (movingEndsWeight c)
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
         (preglueAffineEnd (c i) (a i) zero x u v R) z‖ ≤ max (BM + 1) (2 * (BN + 1))) ∧
     (∀ᵐ z ∂volume.restrict {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j},
       movingEndCoord c a (some i) z < R →
       ‖ω.floerConformalJetCoeff (movingEndsWeight c)
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
           (preglueAffineEnd (c i) (a i) zero x u v R) z -
         ω.floerConformalJetCoeff (movingEndsWeight c)
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ δ) ∧
     (∀ᵐ ζ ∂StripSobolev.stripMeasure, R ≤ ζ.1 →
       ‖(ω.floerConformalJetCoeff (movingEndsWeight c)
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
           (preglueAffineEnd (c i) (a i) zero x u v R) (movingEndChart c a (some i) ζ)).comp
             ((movingEndBandChart c a (some i) fun j _ ↦ ha j).transferCoeff
               (movingEndsWeight c) (fun _ ↦ 1) ζ) -
         N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) := by
   have hΩ := isWeight_movingEndsWeight c
-  obtain ⟨hL, hB, hM⟩ := ω.memLp_and_ae_floerConformalJetCoeff_of_ae_norm_le hΩ hJ hKs hKt hw hMae
-    (S := movingEndCoord c a (some i)) (ε := 2 * (min δ 1 / 2)) (B := 2 * (BN + min δ 1 / 2))
-    (by linarith [min_le_right δ 1]) (by
+  obtain ⟨hL, hB, hM⟩ := ω.memLp_and_ae_floerConformalJetCoeff_of_ae_norm_le hΩ hJ hKs' hKt' hw
+    hMae (S := movingEndCoord c a (some i)) (ε := 2 * (min δ 1 / 2))
+    (B := 2 * (BN + min δ 1 / 2)) (by linarith [min_le_right δ 1]) (by
       filter_upwards [ae_restrict_mem hΩ.isOpen.measurableSet] with z hz
       exact norm_floerConformalJetCoeff_preglueAffineEnd_le_of_movingEndChart ω ha i hR
-        (by positivity) hRn hNb (hz i))
+        (by positivity) hK' hRn hNb (hz i))
   exact ⟨hL, hB.mono fun z hz ↦ hz.trans (max_le_max le_rfl (by linarith [min_le_right δ 1])),
     hM.mono fun z hz hzR ↦ (hz hzR).trans (by linarith [min_le_left δ 1]),
     (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)).mono fun ζ hζ hζR ↦
@@ -994,7 +1065,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glu
     (by positivity : 0 < min δ 1 / 2), eventually_ge_atTop (T₀ + 2)] with R hRn hRbig
   have hR1 : 1 < R := by linarith
   refine memLp_and_ae_floerConformalJetCoeff_preglueAffineEnd_of_movingEndChart ω ha i hJ hKs hKt
-    hR1 (contDiffOn_preglueAffineEnd (ha i) hx1 hxp hv hvp hR1.le hΩ.isOpen
+    hR1 (fun _ _ ↦ ⟨rfl, rfl⟩) (contDiffOn_preglueAffineEnd (ha i) hx1 hxp hv hvp hR1.le hΩ.isOpen
       (fun z hz ↦ by rw [endCenter_zero, mul_zero, add_zero]; exact hz i) hu)
     (N := fun ζ ↦ ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
       (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)

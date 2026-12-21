@@ -309,7 +309,7 @@ theorem card_mul_card_le_two_mul_card_filter_ne_product {α : Type*} [DecidableE
     (s t : Finset α) (ht : 2 ≤ #t) : #s * #t ≤ 2 * #{p ∈ s ×ˢ t | p.1 ≠ p.2} := by
   have hle : #s * (#t - 1) ≤ #{p ∈ s ×ˢ t | p.1 ≠ p.2} := by
     rw [card_filter_ne_product, ← smul_eq_mul, ← sum_const]
-    exact sum_le_sum fun u _ ↦ pred_card_le_card_erase
+    exact sum_le_sum fun u _ ↦ card_sub_one_le_card_erase
   calc #s * #t ≤ #s * (2 * (#t - 1)) := Nat.mul_le_mul_left _ (by omega)
     _ = 2 * (#s * (#t - 1)) := Nat.mul_left_comm _ _ _
     _ ≤ 2 * #{p ∈ s ×ˢ t | p.1 ≠ p.2} := Nat.mul_le_mul_left _ hle
