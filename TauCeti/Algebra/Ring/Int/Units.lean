@@ -32,6 +32,7 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 
 ## Main results
 
+* `Int.not_isUnit_iff_one_lt_natAbs` detects nonunit Smith entries by their absolute values.
 * `Int.units_eq_iff_mul_eq_one`: `u = v ↔ u * v = 1` for signs `u v : ℤˣ`.
 * `Int.units_ne_iff_mul_eq_neg_one`: `u ≠ v ↔ u * v = -1` for signs `u v : ℤˣ`.
 * `Int.units_eq_one_iff_eq_one_iff_eq`: `(u = 1 ↔ v = 1) ↔ u = v` for signs `u v : ℤˣ`.
@@ -81,8 +82,6 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
   from the summand comparisons in `New.IsMatch.sign_mul_relWeight_nonneg` in
   `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean` of `grh-lean` (at commit
   72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC).
-
-* `Int.not_isUnit_iff_one_lt_natAbs` detects nonunit Smith entries by their absolute values.
 -/
 
 public section

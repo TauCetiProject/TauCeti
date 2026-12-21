@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+
 public import Mathlib.Algebra.Group.Equiv.Basic
 public import Mathlib.Algebra.Group.Hom.Instances
 public import TauCeti.Algebra.Group.Hom.Lift
@@ -173,3 +175,11 @@ theorem flip_map_smul {S M N P : Type*} [AddZeroClass M] [AddZeroClass N] [AddCo
   simpa only [flip_apply] using hμ a m n
 
 end AddMonoidHom
+
+/-- A character sends a finite integral combination to the product of the corresponding powers. -/
+theorem MonoidHom.map_ofAdd_sum_zsmul {M G κ : Type*} [AddCommGroup M] [CommGroup G]
+    [Fintype κ] (χ : Multiplicative M →* G) (x : κ → ℤ) (v : κ → M) :
+    χ (Multiplicative.ofAdd (∑ i, x i • v i)) =
+      ∏ i, χ (Multiplicative.ofAdd (v i)) ^ x i := by
+  rw [ofAdd_sum, map_prod]
+  exact Finset.prod_congr rfl fun _ _ ↦ by rw [ofAdd_zsmul, map_zpow]

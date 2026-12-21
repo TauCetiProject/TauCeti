@@ -576,3 +576,10 @@ theorem Finsupp.linearCombination_sub {ι R M : Type*} [Semiring R] [AddCommGrou
     (v w : ι → M) :
     linearCombination R (v - w) = linearCombination R v - linearCombination R w := by
   simpa only [bilinearCombination_apply] using map_sub (bilinearCombination R ℤ) v w
+
+/-- Each vector belongs to the range of its family's linear combination map. -/
+theorem Fintype.mem_range_linearCombination (R : Type*) [Semiring R] {M κ : Type*}
+    [AddCommMonoid M] [Module R M] [Fintype κ] (v : κ → M) (i : κ) :
+    v i ∈ LinearMap.range (Fintype.linearCombination R v) := by
+  rw [Fintype.range_linearCombination]
+  exact Submodule.subset_span (Set.mem_range_self i)

@@ -105,6 +105,16 @@ theorem signAddHom_ofMul (u : Rˣ) :
     signAddHom R (Additive.ofMul u) = if (u : R) < 0 then 1 else 0 := by
   rcases lt_or_gt_of_ne u.ne_zero with hu | hu <;> simp [signAddHom, hu, hu.not_gt]
 
+/-- A unit has additive sign zero exactly when it is positive. -/
+theorem signAddHom_ofMul_eq_zero_iff (u : Rˣ) :
+    signAddHom R (Additive.ofMul u) = 0 ↔ (0 : R) < u := by
+  rcases lt_or_gt_of_ne u.ne_zero with hu | hu <;> simp [hu, hu.not_gt]
+
+/-- The additive sign of minus one is one. -/
+theorem signAddHom_ofMul_neg_one :
+    signAddHom R (Additive.ofMul (-1)) = 1 := by
+  simp
+
 section SquareClass
 
 variable (R : Type*) [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]

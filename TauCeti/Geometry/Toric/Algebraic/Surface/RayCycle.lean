@@ -51,6 +51,8 @@ are the same type. This file develops the intersection theory of a ray cycle:
 
 ## Main declarations
 
+* `TauCeti.Toric.RayCycle.detDualEquiv` identifies an oriented lattice with its dual.
+* `TauCeti.Toric.RayCycle.positiveCharacter` evaluates the orientation against a chosen ray.
 * `TauCeti.Toric.RayCycle`: a ray cycle indexed by a `ZMod n`-torsor.
 * `TauCeti.Toric.RayCycle.add_ray_eq_wallCoeff_smul`: the wall relation.
 * `TauCeti.Toric.RayCycle.classDegree`, `TauCeti.Toric.RayCycle.classIntersectionForm`,
@@ -70,9 +72,6 @@ are the same type. This file develops the intersection theory of a ray cycle:
   Compositio Math. 151 (2015), §1–2.
 * Y. Mizuno, *q-Painlevé equations on cluster Poisson varieties via toric geometry*,
   Selecta Math. (N.S.) 30 (2024), Proposition 3.8.
-
-* `detDualEquiv` identifies an oriented lattice with its dual.
-* `positiveCharacter` evaluates the orientation against a chosen ray.
 -/
 
 public section

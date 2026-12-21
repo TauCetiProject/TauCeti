@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-public import Mathlib.GroupTheory.Divisible
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Period
+import TauCeti.GroupTheory.Divisible.Extension
+import TauCeti.GroupTheory.QuotientGroup.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 public import TauCeti.Algebra.Category.ModuleCat.Ext.QuotientRange
 public import TauCeti.Algebra.Homology.Ext.Basic
@@ -32,6 +34,9 @@ point-level torus action on `(κ → Aˣ)`, the period map `t ↦ (x ↦ ∏ i, 
 `Ext¹` and Smith normal form descriptions, vanishing over algebraically closed fields and for
 torsion-free quotients, and finite-extension trivialization.
 
+Here `T(A) = Hom(Dual ℤ N, Aˣ)` (written `Multiplicative (Dual ℤ N) →* Aˣ`)
+and `T_V(A) = Hom(range V, Aˣ)`.
+
 ## References
 
 * M. Gross, P. Hacking, and S. Keel, *Moduli of surfaces with an anti-canonical cycle*,
@@ -42,165 +47,6 @@ torsion-free quotients, and finite-extension trivialization.
 public section
 open CategoryTheory CategoryTheory.Abelian Module
 open scoped BigOperators
-/-- A character sends a finite integral combination to the product of the corresponding powers. -/
-theorem MonoidHom.map_ofAdd_sum_zsmul {M G κ : Type*} [AddCommGroup M] [CommGroup G]
-    [Fintype κ] (χ : Multiplicative M →* G) (x : κ → ℤ) (v : κ → M) :
-    χ (Multiplicative.ofAdd (∑ i, x i • v i)) =
-      ∏ i, χ (Multiplicative.ofAdd (v i)) ^ x i := by
-  rw [ofAdd_sum, map_prod]
-  exact Finset.prod_congr rfl fun _ _ ↦ by rw [ofAdd_zsmul, map_zpow]
-
-namespace TauCeti.SplitTorus
-
-variable {N : Type*} [AddCommGroup N] {κ : Type*} [Fintype κ] (v : κ → N)
-  {A : Type*} [CommRing A]
-
-/-- Each vector belongs to the range of the combination map. -/
-theorem mem_range_linearCombination (i : κ) :
-    v i ∈ LinearMap.range (Fintype.linearCombination ℤ v) := by
-  rw [Fintype.range_linearCombination]
-  exact Submodule.subset_span (Set.mem_range_self i)
-/-- The inclusion `T_V(A) ↪ (κ → Aˣ)` sending `s` to `i ↦ s (v_i)`. -/
-noncomputable def imagePointsMap :
-    (Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ) →* (κ → Aˣ) :=
-  { toFun := fun s i ↦ s (Multiplicative.ofAdd ⟨v i, mem_range_linearCombination v i⟩)
-    map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
-/-- The inclusion into point tuples evaluates the character at the chosen vector. -/
-@[simp] theorem imagePointsMap_apply
-    (s : Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ)
-    (i : κ) :
-    imagePointsMap v s i =
-      s (Multiplicative.ofAdd ⟨v i, mem_range_linearCombination v i⟩) := (rfl)
-
-/-- `imagePointsMap` is injective. -/
-theorem imagePointsMap_injective : Function.Injective (imagePointsMap v (A := A)) := by
-  classical
-  refine (injective_iff_map_eq_one _).mpr fun s hs ↦ MonoidHom.ext fun x ↦ ?_
-  obtain ⟨⟨z, y, hy⟩, rfl⟩ := Multiplicative.ofAdd.surjective x
-  have hsum : (⟨z, ⟨y, hy⟩⟩ : LinearMap.range (Fintype.linearCombination ℤ v)) =
-      ∑ i : κ, y i • ⟨v i, mem_range_linearCombination v i⟩ :=
-    Subtype.ext (by simpa [Fintype.linearCombination_apply] using hy.symm)
-  rw [hsum, MonoidHom.map_ofAdd_sum_zsmul]
-  exact Finset.prod_eq_one fun i _ ↦ by
-    rw [← imagePointsMap_apply, hs, Pi.one_apply, one_zpow]
-
-/-- The homomorphism `t ↦ (x ↦ ∏ i, t i ^ x i)` on `ker V`.
-The period map precomposes this homomorphism with `t ↦ -t⁻¹`. -/
-noncomputable def periodHom :
-    (κ → Aˣ) →* (Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)) →* Aˣ) where
-  toFun t :=
-    { toFun := fun x ↦ torusCharacter t x.toAdd.val
-      map_one' := torusCharacter_zero t
-      map_mul' := fun x y ↦ torusCharacter_add t x.toAdd.val y.toAdd.val }
-  map_one' := MonoidHom.ext fun x ↦ torusCharacter_one x.toAdd.val
-  map_mul' t s := MonoidHom.ext fun x ↦ torusCharacter_mul t s x.toAdd.val
-/-- Evaluation of the period homomorphism on a relation of the vectors. -/
-@[simp] theorem periodHom_apply (t : κ → Aˣ)
-    (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
-    periodHom v t x = ∏ i : κ, t i ^ (x.toAdd.val i) :=
-  torusCharacter_def _ _
-
-/-- The sign character `x ↦ ∏ i, (-1 : Aˣ) ^ (x i)` on `ker V`. -/
-noncomputable def signChar :
-    Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)) →* Aˣ :=
-  periodHom v (fun _ ↦ (-1 : Aˣ))
-/-- Evaluation of the sign character on a relation of the vectors. -/
-@[simp] theorem signChar_apply
-    (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
-    signChar v (A := A) x = ∏ i : κ, (-1 : Aˣ) ^ (x.toAdd.val i) :=
-  periodHom_apply v _ x
-
-/-- The **period map** `t ↦ (x ↦ ∏ i, (-(t i)⁻¹) ^ (x i))`. -/
-noncomputable def periodMap (t : κ → Aˣ) :
-    Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)) →* Aˣ :=
-  periodHom v (fun i ↦ -(t i)⁻¹)
-/-- Evaluation of `periodMap`. -/
-@[simp] theorem periodMap_apply (t : κ → Aˣ)
-    (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
-    periodMap v t x = ∏ i : κ, (-(t i)⁻¹) ^ (x.toAdd.val i) :=
-  torusCharacter_def _ _
-
-/-- The period map is a translation of `t ↦ (periodHom t)⁻¹` by `signChar`. -/
-theorem periodMap_eq_signChar_mul_inv (t : κ → Aˣ) :
-    periodMap v t = signChar v * (periodHom v t)⁻¹ := by
-  have ht : (fun i ↦ -(t i)⁻¹) = (fun _ ↦ (-1 : Aˣ)) * t⁻¹ := by
-    funext i
-    apply Units.ext
-    simp
-  rw [periodMap, ht, map_mul, map_inv, signChar]
-
-/-- The kernel of `periodHom` is the image of `T_V(A) ↪ (κ → Aˣ)`. -/
-theorem ker_periodHom_eq_range_imagePointsMap :
-    (periodHom v (A := A)).ker = (imagePointsMap v (A := A)).range := by
-  classical
-  let V := Fintype.linearCombination ℤ v
-  ext t; refine ⟨fun ht ↦ ?_, fun ⟨s, hs⟩ ↦ hs ▸ MonoidHom.ext fun x ↦ ?_⟩
-  · let φ : (κ → ℤ) →+ Additive Aˣ :=
-      { toFun := fun x ↦ Additive.ofMul (torusCharacter t x)
-        map_zero' := by simp
-        map_add' := fun _ _ ↦ by simp [torusCharacter_add] }
-    have hker : V.rangeRestrict.toAddMonoidHom.ker ≤ φ.ker := fun x hx ↦
-      Additive.toMul.injective (congrArg (· (Multiplicative.ofAdd ⟨x, congrArg Subtype.val hx⟩)) ht)
-    let ψ := V.rangeRestrict.toAddMonoidHom.liftOfSurjective V.surjective_rangeRestrict ⟨φ, hker⟩
-    refine ⟨ψ.toMultiplicative, funext fun i ↦ ?_⟩
-    have hpre : V.rangeRestrict.toAddMonoidHom (Pi.single i 1) =
-        ⟨v i, mem_range_linearCombination v i⟩ := Subtype.ext (by
-      simp [V, Fintype.linearCombination_apply])
-    refine (imagePointsMap_apply v ψ.toMultiplicative i).trans ?_
-    rw [← hpre]
-    refine (AddMonoidHom.toMultiplicative_apply_apply ψ _).trans ?_
-    rw [toAdd_ofAdd]
-    rw [show ψ _ = φ (Pi.single i 1) from
-      AddMonoidHom.liftOfRightInverse_comp_apply _ _ _ _ _]
-    simp [φ]
-    rfl
-  · simp only [periodHom_apply, imagePointsMap_apply, MonoidHom.one_apply]
-    have h0 : (∑ i : κ, x.toAdd.val i •
-        (⟨v i, mem_range_linearCombination v i⟩ : LinearMap.range V)) = 0 := Subtype.ext (by
-      rw [Submodule.coe_sum]; simp only [SetLike.val_smul]
-      exact (Fintype.linearCombination_apply ℤ v x.toAdd.val).symm.trans x.toAdd.property)
-    rw [show (1 : Aˣ) = s (Multiplicative.ofAdd 0) by simp, ← h0,
-      MonoidHom.map_ofAdd_sum_zsmul]
-
-/-- Two centre tuples have the same period iff they differ by a unique element of `T_V(A)`. -/
-theorem periodMap_eq_iff_existsUnique_imagePointsMap {t₁ t₂ : κ → Aˣ} :
-    periodMap v t₁ = periodMap v t₂ ↔ ∃! s, imagePointsMap v s * t₁ = t₂ := by
-  have h1 : periodMap v t₁ = periodMap v t₂ ↔
-      t₂ / t₁ ∈ (periodHom v (A := A)).ker := by
-    rw [periodMap_eq_signChar_mul_inv, periodMap_eq_signChar_mul_inv, mul_right_inj,
-      MonoidHom.div_mem_ker_iff]
-    exact ⟨fun h ↦ (inv_injective h).symm, fun h ↦ congrArg Inv.inv h.symm⟩
-  rw [h1, ker_periodHom_eq_range_imagePointsMap, MonoidHom.mem_range, div_eq_mul_inv]
-  exact ⟨fun ⟨s, hs⟩ ↦ ⟨s, by dsimp only; rw [hs, inv_mul_cancel_right], fun _ hs' ↦
-      imagePointsMap_injective v (by dsimp only at hs'; rw [hs, ← hs', mul_inv_cancel_right])⟩,
-    fun ⟨s, hs, _⟩ ↦ ⟨s, by dsimp only at hs; rw [← hs, mul_inv_cancel_right]⟩⟩
-/-- When `N` is torsion-free every character of `ker V` is `periodHom v t` for some `t`. -/
-theorem periodHom_surjective [Module.IsTorsionFree ℤ N] :
-    Function.Surjective (periodHom v (A := A)) := by
-  classical
-  let V := Fintype.linearCombination ℤ v
-  obtain ⟨Q, hQ⟩ := V.ker.exists_isCompl_iff_isTorsionFree_quotient.mpr inferInstance
-  let r := V.ker.projectionOnto Q hQ
-  intro χ
-  refine ⟨fun i ↦ χ (Multiplicative.ofAdd (r (Pi.single i 1))), MonoidHom.ext fun x ↦ ?_⟩
-  have hrx : r x.toAdd.val = x.toAdd := Submodule.projectionOnto_apply_left hQ x.toAdd
-  have hx := pi_eq_sum_univ' x.toAdd.val
-  rw [periodHom_apply, ← χ.map_ofAdd_sum_zsmul x.toAdd.val (fun i ↦ r (Pi.single i 1))]
-  rw [show ∑ i : κ, x.toAdd.val i • r (Pi.single i 1) = x.toAdd by
-    conv_rhs => rw [← hrx, hx, map_sum]
-    exact Finset.sum_congr rfl fun _ _ ↦ (map_smul r _ _).symm]; rfl
-/-- `periodMap` is surjective: every character `ker V →* Aˣ` is the period of some `t : κ → Aˣ`. -/
-theorem periodMap_surjective [Module.IsTorsionFree ℤ N] :
-    Function.Surjective (periodMap v (A := A)) := fun χ ↦ by
-  obtain ⟨t, ht⟩ := periodHom_surjective v (A := A) (signChar v * χ⁻¹)
-  refine ⟨t, ?_⟩
-  rw [periodMap_eq_signChar_mul_inv, ht]
-  rw [mul_inv_rev (signChar v) χ⁻¹, inv_inv χ,
-    mul_comm χ (signChar v)⁻¹, ← mul_assoc,
-    mul_inv_cancel (signChar v (A := A)), one_mul]
-
-end TauCeti.SplitTorus
-
 namespace TauCeti.Toric.RayCycle
 open TauCeti.SplitTorus
 
@@ -255,7 +101,9 @@ theorem torusToImagePoints_eq_comp :
         (Fintype.linearCombination ℤ (u ∘ j))).subtype.toAddMonoidHom.toMultiplicative).comp
         (MonoidHom.compHom' (u.detDualEquiv hN).toAddEquiv.toMultiplicative.toMonoidHom) := by
   refine MonoidHom.ext fun τ ↦ MonoidHom.ext fun v ↦ ?_
-  rw [torusToImagePoints_apply, ← u.detDualEquiv_toLinearMap hN]
+  rw [torusToImagePoints_apply, ← u.detDualEquiv_toLinearMap hN, MonoidHom.comp_apply,
+    MonoidHom.compHom'_apply_apply, MonoidHom.compHom'_apply_apply,
+    AddMonoidHom.coe_toMultiplicative]
   rfl
 
 /-- The stabilizer `ker (torusActionPoints)` is identified with `Hom(N ⧸ range V, Aˣ)`. -/
@@ -271,7 +119,15 @@ noncomputable def kerTorusActionPointsEquiv :
     rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← u.imagePointsMap_comp_torusToImagePoints j,
       MonoidHom.comp_apply, ← map_one (imagePointsMap (u ∘ j) (A := A)),
       (imagePointsMap_injective (u ∘ j)).eq_iff]
-    rw [u.torusToImagePoints_eq_comp hN, MonoidHom.comp_apply]
+    have heq : u.torusToImagePoints j τ = MonoidHom.domRestrictHom S Aˣ (e τ) := by
+      refine MonoidHom.ext fun x ↦ ?_
+      rw [u.torusToImagePoints_eq_comp hN, MonoidHom.comp_apply,
+        MonoidHom.compHom'_apply_apply, MonoidHom.compHom'_apply_apply,
+        MonoidHom.domRestrictHom_apply]
+      simp only [e, MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm]
+      -- Restriction now evaluates the same character on the underlying lattice vector.
+      rfl
+    rw [heq]
     exact Iff.rfl
   let e' : (u.torusActionPoints j (A := A)).ker ≃* (MonoidHom.domRestrictHom S Aˣ).ker :=
     { e.toEquiv.subtypeEquiv hmem with map_mul' := fun x y ↦ Subtype.ext (e.map_mul x.val y.val) }
@@ -314,6 +170,15 @@ fibre of `periodMap`. -/
 abbrev rationalOrbitCokernel (A : Type*) [CommRing A] :=
   (Multiplicative (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ) ⧸
     (u.torusToImagePoints j (A := A)).range
+
+/-- A surjective invariant with kernel the torus image identifies the orbit cokernel. -/
+noncomputable def rationalOrbitCokernelEquivOfKerEq (A : Type*) [CommRing A]
+    {G : Type*} [Group G]
+    (χ : (Multiplicative (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ) →* G)
+    (hs : Function.Surjective χ) (hk : χ.ker = (u.torusToImagePoints j (A := A)).range) :
+    u.rationalOrbitCokernel j A ≃* G :=
+  QuotientGroup.liftEquiv _ hs hk.symm
+
 private noncomputable def rationalOrbitCokernelEquivSubtype [Module.Free ℤ N]
     (A : Type*) [CommRing A] :
     u.rationalOrbitCokernel j A ≃*
@@ -431,7 +296,12 @@ noncomputable def rationalOrbitCokernelEquivExt {N : Type w} [AddCommGroup N]
         (Iso.refl (ModuleCat.of ℤ (Additive Aˣ))) 1
         ((LinearMap.extOneQuotientRangeEquiv (R := ℤ) S.subtype_injective (Additive Aˣ)).symm
           (Submodule.Quotient.mk s.toAdditiveRight.toIntLinearMap)) := by
-  rfl
+  simp only [rationalOrbitCokernelEquivExt, AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply]
+  -- The additive quotient of the character group has the same representatives.
+  generalize_proofs
+  erw [QuotientAddGroup.congr_mk]
+  · rfl
+  · assumption
 
 
 variable [Module.Free ℤ N]
@@ -463,12 +333,14 @@ include hN
 /-- Over a commutative ring with divisible unit group, the rational-orbit cokernel vanishes. -/
 theorem subsingleton_rationalOrbitCokernel_of_isRootableBy (A : Type*) [CommRing A]
     [IsRootableBy Aˣ ℕ] : Subsingleton (u.rationalOrbitCokernel j A) := by
-  have : Module.Finite ℤ N := Module.finite_of_finrank_eq_succ hN
-  obtain ⟨_, snf⟩ :=
-    (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).smithNormalForm (Module.finBasis ℤ N)
-  exact (u.rationalOrbitCokernelEquivSubtype hN j A).toEquiv.subsingleton_congr.mpr
-    (snf.subsingleton_mulHomCokernel_of_surjective_pow fun i hi ↦
-      IsRootableBy.surjective_pow Aˣ ℕ (by omega))
+  let S := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
+  apply (u.rationalOrbitCokernelEquivSubtype hN j A).toEquiv.subsingleton_congr.mpr
+  apply QuotientGroup.subsingleton_iff.mpr
+  apply MonoidHom.range_eq_top.mpr
+  intro χ
+  exact MonoidHom.exists_comp_eq_of_injective_of_isRootableBy
+    (f := S.subtype.toAddMonoidHom.toMultiplicative) S.subtype_injective χ
+
 /-- When `N ⧸ range V` is torsion-free, the rational-orbit cokernel vanishes over every
 commutative ring `A`. -/
 theorem subsingleton_rationalOrbitCokernel_of_isTorsionFree_quotient
