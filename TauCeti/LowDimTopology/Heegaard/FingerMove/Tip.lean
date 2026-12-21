@@ -572,7 +572,8 @@ variable [DecidableEq Region] {H hP} {y : (H.leftFingerMove hP).Generator}
   {hy : y.1 (H.alpha P.alphaStart) = H.beta P.betaStart}
 
 /-- **The tip joins the two generators of a pair.** After a left finger move, the tip of the finger
-is a domain from the generator using the second new point to the generator using the first. -/
+is a domain from the generator using the new point `Sum.inr 1` to the generator using
+`Sum.inr 0`. -/
 theorem isDomainBetween_leftFingerMove_single_inr_one :
     (H.leftFingerMove hP).IsDomainBetween (H.leftFingerMoveTipGenerator hP y hy 1)
       (H.leftFingerMoveTipGenerator hP y hy 0) (Pi.single (Sum.inr 1) 1) :=
@@ -605,15 +606,15 @@ theorem maslovIndex_leftFingerMove_single_inr_one (χ : Region → ℤ) (e : ℤ
     _).trans (maslovIndex_fingerMove_single_inr_one χ e)
 
 /-- After a left finger move, the tip of the finger is counted by the hat differential from the
-generator using the second new point to the generator using the first. -/
+generator using the new point `Sum.inr 1` to the generator using `Sum.inr 0`. -/
 theorem single_inr_one_mem_hatDomains_leftFingerMove (χ : Region → ℤ) (e : ℤ) :
     Pi.single (Sum.inr 1) 1 ∈ (H.leftFingerMove hP).hatDomains (H.fingerMoveEuler P χ e)
       (H.leftFingerMoveTipGenerator hP y hy 1) (H.leftFingerMoveTipGenerator hP y hy 0) :=
   mem_hatDomains_iff.mpr ⟨isDomainBetween_leftFingerMove_single_inr_one, fun z => by simp,
     Pi.single_nonneg.mpr zero_le_one, maslovIndex_leftFingerMove_single_inr_one χ e⟩
 
-/-- **The tip is the only domain counted from the generator using the second new point to its
-partner** after a left finger move, when the original diagram is weakly admissible. -/
+/-- **The tip is the only domain counted from the generator using the new point `Sum.inr 1` to
+its partner** after a left finger move, when the original diagram is weakly admissible. -/
 theorem WeaklyAdmissible.hatDomains_leftFingerMoveTipGenerator_one_zero
     (hW : H.WeaklyAdmissible) (χ : Region → ℤ) (e : ℤ) :
     (H.leftFingerMove hP).hatDomains (H.fingerMoveEuler P χ e)
@@ -624,8 +625,8 @@ theorem WeaklyAdmissible.hatDomains_leftFingerMoveTipGenerator_one_zero
     (((weaklyAdmissible_reverseBeta H).mpr hW).hatDomains_fingerMoveTipGenerator_one_zero χ e)
 
 /-- **The hat differential joins the two generators of a pair with coefficient one** after a left
-finger move, from the generator using the second new point to the generator using the first, when
-the original diagram is weakly admissible. -/
+finger move, from the generator using the new point `Sum.inr 1` to the generator using
+`Sum.inr 0`, when the original diagram is weakly admissible. -/
 theorem WeaklyAdmissible.hatCoefficient_leftFingerMoveTipGenerator_one_zero
     (hW : H.WeaklyAdmissible) (χ : Region → ℤ) (e : ℤ) :
     (H.leftFingerMove hP).hatCoefficient (H.fingerMoveEuler P χ e)
@@ -634,8 +635,8 @@ theorem WeaklyAdmissible.hatCoefficient_leftFingerMoveTipGenerator_one_zero
   exact (hatCoefficient_leftFingerMove_leftFingerMoveGeneratorEquiv hP _ _ _).trans
     (((weaklyAdmissible_reverseBeta H).mpr hW).hatCoefficient_fingerMoveTipGenerator_one_zero χ e)
 
-/-- After a left finger move, no domain is counted from the generator using the first new point to
-its partner when the new diagram is weakly admissible. -/
+/-- After a left finger move, no domain is counted from the generator using the new point
+`Sum.inr 0` to its partner when the new diagram is weakly admissible. -/
 theorem WeaklyAdmissible.hatDomains_leftFingerMoveTipGenerator_zero_one
     (hW : (H.leftFingerMove hP).WeaklyAdmissible) (χ' : Region ⊕ Fin 2 → ℤ) :
     (H.leftFingerMove hP).hatDomains χ' (H.leftFingerMoveTipGenerator hP y hy 0)
@@ -645,7 +646,7 @@ theorem WeaklyAdmissible.hatDomains_leftFingerMoveTipGenerator_zero_one
       χ')
 
 /-- After a left finger move, the hat differential has coefficient zero from the generator using
-the first new point to its partner when the new diagram is weakly admissible. -/
+the new point `Sum.inr 0` to its partner when the new diagram is weakly admissible. -/
 theorem WeaklyAdmissible.hatCoefficient_leftFingerMoveTipGenerator_zero_one
     (hW : (H.leftFingerMove hP).WeaklyAdmissible) (χ' : Region ⊕ Fin 2 → ℤ) :
     (H.leftFingerMove hP).hatCoefficient χ' (H.leftFingerMoveTipGenerator hP y hy 0)
