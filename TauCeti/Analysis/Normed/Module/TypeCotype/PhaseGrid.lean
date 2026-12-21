@@ -52,7 +52,8 @@ theorem ofReal_cos_mul_rpow_le_typeAt_pi_phaseLaw {κ : Type*} [Fintype κ]
   have htransport := T.toLinearMap.typeAt_le (M := 1)
     (fun x ↦ hanti.le_mul_norm (map_zero T) x) (T.le_of_opNorm_le hT)
       (ν := phaseLaw) (p := .ofReal p) (s := .ofReal s) (n := n + 1)
-  have hlower := ofReal_rpow_le_typeAt_piLp_one_phaseLaw (κ := Fin (n + 1)) hp₀ hs
+  have hlower := ofReal_rpow_le_typeAt_piLp_one (κ := Fin (n + 1)) (𝕜 := ℂ)
+    ae_norm_eq_one_phaseLaw hp₀ hs
   simp only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] at hlower
   apply le_trans ?_ S.typeAt_le
   rw [ENNReal.ofReal_mul hc.le,

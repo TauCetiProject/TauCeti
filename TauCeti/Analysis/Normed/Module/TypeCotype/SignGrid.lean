@@ -45,7 +45,8 @@ theorem ofReal_rpow_le_typeAt_pi {κ : Type*} [Fintype κ] {n : ℕ}
     (show Fintype.card (Fin (2 ^ n)) ≤ Fintype.card κ by simpa using hκ)
   let T := S.comp J
   simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
-    (ofReal_rpow_le_typeAt_piLp_one (κ := Fin (n + 1)) (𝕜 := ℝ) hp hs).trans
+    (ofReal_rpow_le_typeAt_piLp_one (κ := Fin (n + 1)) (𝕜 := ℝ)
+      isUnitLaw_rademacherMeasure.ae_norm_eq_one hp hs).trans
       T.typeAt_le
 
 /-- The uniform real-sign type constant of a nonzero finite supremum space has a logarithmic
