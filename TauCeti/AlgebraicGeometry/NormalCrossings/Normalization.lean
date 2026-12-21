@@ -55,10 +55,6 @@ theorem IsTransverse.isIso_normalizationDesc_branchToDivisor {C : X.SNCData} (hC
       C.nonCrossingToBranches_branchToDivisor.symm) := by
   have := hC.isRegular_branches
   have := hC.quasiCompact_nonCrossingOpen_ι
-  have : QuasiCompact (C.nonCrossingToBranches ≫ C.branchToDivisor) := by
-    rw [C.nonCrossingToBranches_branchToDivisor]
-    infer_instance
-  have := QuasiCompact.of_comp C.nonCrossingToBranches C.branchToDivisor
   have : IsDominant C.nonCrossingToBranches := by
     rw [isDominant_iff, DenseRange, ← Scheme.Hom.coe_opensRange, C.opensRange_nonCrossingToBranches]
     exact hC.dense_preimage_branchToDivisor_nonCrossingOpen

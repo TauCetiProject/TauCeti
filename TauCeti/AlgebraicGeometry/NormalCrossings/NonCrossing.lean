@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.NormalCrossings.Branches
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
-import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.Topology.Sober
 import TauCeti.Topology.Sets.Closeds
 
@@ -118,11 +117,10 @@ private lemma mem_nonCrossingOpen_of_isMax_comp {C : X.SNCData} (hC : C.IsTransv
     rw [ringKrullDim_stalk_eq_coheight, Order.coheight_eq_zero.mpr hη_max, WithBot.coe_zero]
   have hηi : (C.comp i).subschemeι η ∈ (C.comp i).support :=
     (C.comp i).range_subschemeι.le ⟨η, rfl⟩
-  let x := (C.comp i).subschemeι η
-  have h1 := hC.ringKrullDim_stalk (Finset.singleton_nonempty i)
-    (x := x) (by rwa [C.stratum_singleton])
-  rw [C.stratum_singleton, Finset.card_singleton,
-    ringKrullDim_eq_of_ringEquiv ((C.comp i).stalkQuotientStalkIdealEquiv η), hdim_η] at h1
+  have h1 := (C.isTransverse_iff.mp hC {i} (Finset.singleton_nonempty i)).2
+  rw [C.stratum_singleton, Finset.card_singleton] at h1
+  specialize h1 η
+  rw [hdim_η] at h1
   have hle := hC.two_le_ringKrullDim_stalk_of_mem_inf hji.symm ⟨hηi, hj⟩
   rw [h1] at hle
   norm_num at hle
@@ -184,6 +182,7 @@ theorem IsTransverse.quasiCompact_nonCrossingOpen_ι {C : X.SNCData} (hC : C.IsT
     QuasiCompact C.nonCrossingOpen.ι := by
   -- Regularity makes the branch scheme locally Noetherian, so its open inclusion is quasi-compact.
   have := hC.isRegular_branches
-  exact C.branchToDivisor.quasiCompact_ι_of_surjective_morphismRestrict C.nonCrossingOpen
+  rw [← C.nonCrossingToBranches_branchToDivisor]
+  infer_instance
 
 end AlgebraicGeometry.Scheme.SNCData

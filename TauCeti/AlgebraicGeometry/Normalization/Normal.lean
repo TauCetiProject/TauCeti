@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Normalization.Integral
 import TauCeti.AlgebraicGeometry.Normalization.IsIso
 import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.RingTheory.Localization.Reduced
 import TauCeti.RingTheory.SerreCondition.Normal
 
@@ -153,17 +154,17 @@ private theorem Hom.isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIn
     (by rw [f.fromBaseFunctionField_comp, fromSpecFunctionField_def])
 
 private theorem Hom.isIso_pullbackSnd_fromNormalization_of_isIso {X Y S : Scheme.{u}}
-    [IsReduced S] (f : X ⟶ Y) [QuasiCompact f] [IsOpenImmersion f]
-    (g : S ⟶ Y) [Flat g] [IsIso (pullback.snd f g).fromNormalization] :
+    [IsReduced S] (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
+    (g : S ⟶ Y) [Flat g] [IsOpenImmersion (pullback.snd f g)]
+    [IsIso (pullback.snd f g).fromNormalization] :
     IsIso (pullback.snd f.fromNormalization g) := by
   let m := (pullback.snd f g).toNormalization ≫ f.normalizationPullback g
   have sq : IsPullback (pullback.fst f g) m f.toNormalization
-      (pullback.fst f.fromNormalization g) :=
-    IsPullback.of_bot (by
-      simp only [m, Category.assoc, Hom.normalizationPullback_snd,
-        Hom.toNormalization_fromNormalization]
-      exact IsPullback.of_hasPullback f g)
-      (by simp [m]) (IsPullback.of_hasPullback f.fromNormalization g)
+      (pullback.fst f.fromNormalization g) := by
+    unfold m Hom.normalizationPullback
+    rw [Hom.toNormalization_normalizationDesc]
+    exact (IsPullback.pullback_map_fst (pX := f.fromNormalization) (pX' := f)
+      (iX := f.toNormalization) (by simp) (IsPullback.id_vert g)).flip
   have : IsSchemeTheoreticallyDominant m := IsSchemeTheoreticallyDominant.of_isPullback sq
   have : IsReduced (Limits.pullback f g) := isReduced_of_isOpenImmersion (pullback.snd f g)
   have : IsReduced (Limits.pullback f.fromNormalization g) :=
@@ -190,12 +191,13 @@ theorem Hom.isIso_fromNormalization_of_isOpenImmersion {X Y : Scheme.{u}} [IsNor
   have := (pullback.snd f g).isIso_fromNormalization_of_nonempty hn
   exact f.isIso_pullbackSnd_fromNormalization_of_isIso g
 
-/-- After flat base change to a normal scheme, the relative normalization along
-a scheme-theoretically dominant quasi-compact open immersion is trivial. -/
+/-- Relative normalization becomes trivial after flat base change to a normal scheme
+when the base-changed morphism is a dominant open immersion. -/
 theorem Hom.isIso_pullbackSnd_fromNormalization {X Y S : Scheme.{u}}
     [IsNormalScheme S]
-    (f : X ⟶ Y) [QuasiCompact f] [IsOpenImmersion f] [IsSchemeTheoreticallyDominant f]
-    (g : S ⟶ Y) [Flat g] : IsIso (pullback.snd f.fromNormalization g) := by
+    (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f] (g : S ⟶ Y) [Flat g]
+    [IsOpenImmersion (pullback.snd f g)] [IsDominant (pullback.snd f g)] :
+    IsIso (pullback.snd f.fromNormalization g) := by
   have := (pullback.snd f g).isIso_fromNormalization_of_isOpenImmersion
   exact f.isIso_pullbackSnd_fromNormalization_of_isIso g
 

@@ -127,16 +127,14 @@ theorem Hom.isIso_of_isIso_pullback_fromSpecStalk {X Y : Scheme.{u}} (p : X ⟶ 
       ∃ z, pullback.fst p (Y.fromSpecStalk y) z = x ∧
         pullback.snd p (Y.fromSpecStalk y) z = IsLocalRing.closedPoint _ :=
     Pullback.exists_preimage_pullback x _ (he.trans fromSpecStalk_closedPoint.symm)
-  have comm (y : Y) (z : (Limits.pullback p (Y.fromSpecStalk y) : Scheme.{u})) :
-      Y.fromSpecStalk y (pullback.snd p (Y.fromSpecStalk y) z) =
-        p (pullback.fst p (Y.fromSpecStalk y) z) :=
-    by rw [← Scheme.Hom.comp_apply, ← pullback.condition, Scheme.Hom.comp_apply]
   have hsurj : Function.Surjective p := by
     intro y
     have := h y
-    obtain ⟨z, hz⟩ := (pullback.snd p (Y.fromSpecStalk y)).surjective (IsLocalRing.closedPoint _)
-    refine ⟨pullback.fst p (Y.fromSpecStalk y) z, (comm y z).symm.trans ?_⟩
-    rw [hz, fromSpecStalk_closedPoint]
+    have hy : IsLocalRing.closedPoint _ ∈ Set.range (pullback.snd p (Y.fromSpecStalk y)) :=
+      (pullback.snd p (Y.fromSpecStalk y)).surjective _
+    rw [Pullback.range_snd] at hy
+    change Y.fromSpecStalk y (IsLocalRing.closedPoint _) ∈ Set.range p at hy
+    rwa [fromSpecStalk_closedPoint] at hy
   refine (isIso_iff_isIso_stalkMap p).mpr ⟨(TopCat.isIso_iff_isHomeomorph _).mpr
     (isHomeomorph_iff_continuous_isClosedMap_bijective.mpr
       ⟨p.continuous, hp, ?_, hsurj⟩), fun x ↦ ?_⟩
