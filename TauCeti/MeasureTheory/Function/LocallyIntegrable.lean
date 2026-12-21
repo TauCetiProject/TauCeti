@@ -57,6 +57,9 @@ locally integrable on it.
 Local integrability is a local property: it holds on a set once it holds on an open neighbourhood
 of each point of the set.
 
+The indicator of a superlevel set `{u > t}` of a function continuous on an open set is locally
+integrable there (`ContinuousOn.locallyIntegrableOn_indicator_setOf_lt`).
+
 Local integrability on the trace `U ∩ s` of a closed set on an open set is local integrability on
 `U` for the measure restricted to `s`.
 
@@ -165,6 +168,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   local integrability.
 * `MeasureTheory.LocallyIntegrableOn.bdd_mul_of_ne_zero`: a factor bounded on the support
   preserves local integrability.
+* `MeasureTheory.LocallyIntegrableOn.norm_mul_norm_smul_of_locally_ae_bounded` gives local
+  integrability of `‖Q‖ * ‖ψ • F‖` for a locally essentially bounded factor `F`.
 * `MeasureTheory.LocallyIntegrableOn.measure_setOf_intCast_ne_zero_inter_ne_top`: an integer-valued
   locally integrable function has support of finite measure in compact subsets.
 * `MeasureTheory.LocallyIntegrableOn.isLocallyFiniteMeasure_comap_withDensity`: the measure
@@ -173,6 +178,7 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   integrable on it.
 * `ContinuousOn.memLp_restrict_of_subset_isCompact`: a function continuous on a compact set is in
   every `Lᵖ` on its measurable subsets.
+* `ContinuousOn.memLp_restrict_Icc`: a function continuous on `[a, b]` is in every `Lᵖ` there.
 * `Continuous.memLp_restrict_Ioc`: a continuous function is in every `Lᵖ` on a bounded interval
   `(a, b]`.
 * `Continuous.memLp_restrict_of_isBounded_of_measure_ne_top`: in a proper metric space, a
@@ -335,6 +341,12 @@ theorem LocallyIntegrableOn.comp_smul_of_mapsTo (hu : LocallyIntegrableOn u Ω �
     LocallyIntegrableOn (fun x => u (R • x)) V μ :=
   hu.comp_continuousLinearEquiv_of_mapsTo
     (LinearEquiv.smulOfNeZero ℝ E R hR).toContinuousLinearEquiv hVΩ
+
+/-- Local integrability for an additive Haar measure is preserved by a nonzero dilation. -/
+theorem LocallyIntegrable.comp_smul (hu : LocallyIntegrable u μ) (hR : R ≠ 0) :
+    LocallyIntegrable (fun x => u (R • x)) μ :=
+  locallyIntegrableOn_univ.1 <|
+    (hu.locallyIntegrableOn univ).comp_smul_of_mapsTo hR (mapsTo_univ _ univ)
 
 end MeasureTheory
 
@@ -509,6 +521,22 @@ theorem exists_locallyIntegrable_mem_Icc_ae_eq [IsLocallyFiniteMeasure μ] {u : 
     simp [g, ← hxe, hx.1, hx.2]
 
 end MeasureTheory
+
+namespace ContinuousOn
+
+variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  {μ : Measure X} [IsLocallyFiniteMeasure μ] {u : X → ℝ} {U : Set X}
+
+/-- The indicator of a superlevel set `{u > t}` of a function continuous on an open set `U` is
+locally integrable on `U`. -/
+theorem locallyIntegrableOn_indicator_setOf_lt (hu : ContinuousOn u U) (hU : IsOpen U) (t : ℝ) :
+    LocallyIntegrableOn ({x | t < u x}.indicator (1 : X → ℝ)) U μ := by
+  refine locallyIntegrableOn_indicator_const
+    ((nullMeasurableSet_restrict hU.measurableSet.nullMeasurableSet).2 ?_) 1
+  rw [show {x | t < u x} ∩ U = U ∩ u ⁻¹' Ioi t by ext; simp [and_comm]]
+  exact (hu.isOpen_inter_preimage hU isOpen_Ioi).nullMeasurableSet
+
+end ContinuousOn
 
 namespace MeasureTheory.LocallyIntegrableOn
 
@@ -692,6 +720,37 @@ theorem bdd_mul_of_ne_zero {𝕜 : Type*} [NormedRing 𝕜] {u v : X → 𝕜} {
   by_cases h : u y = 0
   · simp [h]
   · exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (hy h) (norm_nonneg _))
+
+open Filter in
+open scoped Topology in
+/-- If `Q * ‖ψ‖` is locally integrable on `s` and `F` is bounded almost everywhere in
+a relative neighbourhood of each point of `s`, then `‖Q‖ * ‖ψ • F‖` is locally integrable
+on `s` provided it is almost everywhere strongly measurable there. In particular, continuity
+of `F` on `s` supplies the local bounds without any continuity assumptions on the weights. -/
+theorem norm_mul_norm_smul_of_locally_ae_bounded {𝕜 E : Type*}
+    [SeminormedAddGroup 𝕜] [SeminormedAddGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {Q : X → ℝ} {ψ : X → 𝕜} {F : X → E}
+    (hcoeff : LocallyIntegrableOn (fun v ↦ Q v * ‖ψ v‖) s μ)
+    (hm : AEStronglyMeasurable (fun v ↦ ‖Q v‖ * ‖ψ v • F v‖) (μ.restrict s))
+    (hF : ∀ x ∈ s, IsBoundedUnder (· ≤ ·) (𝓝[s] x ⊓ ae μ) (fun v ↦ ‖F v‖)) :
+    LocallyIntegrableOn (fun v ↦ ‖Q v‖ * ‖ψ v • F v‖) s μ := by
+  intro x hx
+  obtain ⟨M, hM⟩ := hF x hx
+  obtain ⟨w, hw, a, ha, hle⟩ := eventually_inf.1 (eventually_map.1 hM)
+  obtain ⟨t, ht, hint⟩ := hcoeff.norm x hx
+  let u := t ∩ s ∩ w
+  have hu : u ∈ 𝓝[s] x := inter_mem (inter_mem ht self_mem_nhdsWithin) hw
+  have hus : u ⊆ s := fun _ h ↦ h.1.2
+  have hut : u ⊆ t := fun _ h ↦ h.1.1
+  have hum := hm.mono_set hus
+  have hB := (hint.mono_set hut).mul_const M
+  refine ⟨u, hu, Integrable.mono' hB hum ?_⟩
+  refine (ae_restrict_iff₀ (hum.norm.nullMeasurableSet_le hB.aestronglyMeasurable)).2 ?_
+  filter_upwards [ha] with v hva hv
+  rw [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _)), norm_mul,
+    Real.norm_of_nonneg (norm_nonneg _), mul_assoc]
+  exact mul_le_mul_of_nonneg_left ((norm_smul_le _ _).trans
+    (mul_le_mul_of_nonneg_left (hle v ⟨hv.2, hva⟩) (norm_nonneg _))) (norm_nonneg _)
 
 /-- An integer-valued function that is locally integrable on `s` as a real function has support of
 finite measure in every compact subset of `s`, since its absolute value is at least one on its
@@ -895,6 +954,13 @@ theorem ContinuousOn.memLp_restrict_of_subset_isCompact {f : X → E} {K s : Set
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hf
   exact MemLp.of_bound (hf.aestronglyMeasurable_of_subset_isCompact hK hs hsK) C
     ((ae_restrict_iff' hs).2 (ae_of_all _ fun x hx => hC x (hsK hx)))
+
+/-- A function continuous on `[a, b]` lies in every `Lᵖ` there for a measure finite on compact
+sets in a space with compact closed intervals. -/
+theorem ContinuousOn.memLp_restrict_Icc [Preorder X] [OrderClosedTopology X] [CompactIccSpace X]
+    {f : X → E} {a b : X} (hf : ContinuousOn f (Icc a b)) (p : ENNReal) :
+    MemLp f p (μ.restrict (Icc a b)) :=
+  hf.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Icc Subset.rfl p
 
 /-- A continuous function lies in every `Lᵖ` on a bounded interval `(a, b]`, for a measure that
 is finite on compact sets. -/

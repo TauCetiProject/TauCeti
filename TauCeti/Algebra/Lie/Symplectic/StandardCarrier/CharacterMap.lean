@@ -51,7 +51,8 @@ theorem specialIsogeny_weightTorusPoints [CharP A 2] (s : Fin 2 → Aˣ) :
   rw [coe_specialIsogeny, coe_weightTorusPoints, coe_weightTorusPoints,
     UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
     UniversalEnvelopingAlgebra.kostantTorusMatrix_apply]
-  rw [diagGL_coe, diagGL_coe, symplecticSpecialIsogeny_diagonal]
+  rw [Matrix.GeneralLinearGroup.coe_diagonal_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
+      symplecticSpecialIsogeny_diagonal]
   apply congrArg diagonal
   have hfin : (⇑(finSumFinEquiv : Fin 2 ⊕ Fin 2 ≃ Fin 4).symm) =
       ![Sum.inl 0, Sum.inl 1, Sum.inr 0, Sum.inr 1] := by decide

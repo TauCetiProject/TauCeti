@@ -100,6 +100,24 @@ each member of the family. -/
 theorem ofFn_mem_pi {x : Fin n → α} (hx : ∀ i, x i ∈ A i) : ofFn x ∈ pi A :=
   mem_pi_iff.2 ⟨x, hx, rfl⟩
 
+/-- Adjoining a point of `A 0` to an unordered tuple with one point in each `A i.succ` gives an
+unordered tuple with one point in each `A i`. -/
+theorem cons_mem_pi {A : Fin (n + 1) → Set α} {a : α} {s : Sym α n} (ha : a ∈ A 0)
+    (hs : s ∈ pi fun i => A i.succ) : a ::ₛ s ∈ pi A := by
+  obtain ⟨x, hx, rfl⟩ := mem_pi_iff.1 hs
+  rw [← ofFn_cons]
+  exact ofFn_mem_pi (Fin.cases (by simpa using ha) fun i => by simpa using hx i)
+
+/-- Adjoining an unordered tuple with one point in each `B j` to an unordered tuple with one point
+in each `A i` gives an unordered tuple with one point in each member of the concatenated family
+`Fin.append A B`. -/
+theorem append_mem_pi {m : ℕ} {A : Fin n → Set α} {B : Fin m → Set α} {s : Sym α n}
+    {r : Sym α m} (hs : s ∈ pi A) (hr : r ∈ pi B) : s.append r ∈ pi (Fin.append A B) := by
+  obtain ⟨x, hx, rfl⟩ := mem_pi_iff.1 hs
+  obtain ⟨y, hy, rfl⟩ := mem_pi_iff.1 hr
+  rw [← ofFn_fin_append]
+  exact ofFn_mem_pi (Fin.addCases (fun i => by simpa using hx i) fun j => by simpa using hy j)
+
 /-- `Sym.pi A` only depends on the family up to reindexing: permuting the index set
 permutes the entries of an ordered presentation, which leaves the unordered tuple it presents
 unchanged. -/

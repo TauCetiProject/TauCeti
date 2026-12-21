@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.GroupWithZero.Action.Hom
 public import Mathlib.Algebra.Module.NatInt
 
+import Mathlib.Tactic.Ring
+
 /-!
 # Bracket characters of logarithmic fields
 
@@ -53,6 +55,14 @@ theorem bracketCharacter_zsmul {R Γ : Type*} [CommRing R] [AddCommGroup Γ]
   have scale (χ : Λ →+ R) (k : ℤ) (d : Γ) : χ (ρ (k • d)) = (k : R) * χ (ρ d) := by
     simpa [zsmul_eq_mul] using (χ.comp ρ).map_zsmul k d
   simp [bracketCharacter_def, scale]
+
+/-- Rescaling the two input characters by `a` and `b` rescales the bracket character by `a * b`. -/
+theorem bracketCharacter_smul_smul {R : Type*} [CommRing R] (ρ : Γ →+ Λ) (n n' : Γ)
+    (m m' : Λ →+ R) (a b : R) :
+    bracketCharacter ρ n n' (a • m) (b • m') = (a * b) • bracketCharacter ρ n n' m m' := by
+  ext v
+  simp only [bracketCharacter_apply, AddMonoidHom.smul_apply, smul_eq_mul]
+  ring
 
 /-- The bracket character annihilates the common kernel of the two input characters. -/
 theorem inf_ker_le_ker_bracketCharacter {R Λ : Type*} [CommRing R] [AddCommGroup Λ]

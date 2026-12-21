@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Products
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.GraphClosure
 public import TauCeti.AlgebraicGeometry.Scheme.DenseAffineCover
 public import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Chow's lemma over an affine base
@@ -114,11 +115,7 @@ private theorem exists_chowModification_of_target
         pullback.snd f (Proj.toSpecCoeff (homogeneousSubmodule τ R))) := by
       simpa only [pullback.lift_snd] using hi
     exact IsImmersion.of_comp _ (pullback.snd f (Proj.toSpecCoeff (homogeneousSubmodule τ R)))
-  have hgraphProper : IsProper (pullback.lift p i h) := by
-    have : IsProper (pullback.lift p i h ≫
-        pullback.fst f (Proj.toSpecCoeff (homogeneousSubmodule τ R))) := by
-      simpa only [pullback.lift_fst] using (inferInstance : IsProper p)
-    exact IsProper.of_comp _ (pullback.fst f (Proj.toSpecCoeff (homogeneousSubmodule τ R)))
+  have hgraphProper : IsProper (pullback.lift p i h) := IsProper.pullback_lift h
   exact ⟨Y, p, i, h, hp, hsurj, hi,
     IsClosedImmersion.of_isPreimmersion _
       (pullback.lift p i h).isClosedMap.isClosed_range⟩
@@ -146,7 +143,7 @@ theorem exists_chowModification_of_finite_irreducibleComponents
   have hU : Dense (U : Set X) := by
     simpa only [U, V, Opens.coe_iInf, Set.iInter_subtype] using hd
   have hcompactU : IsCompact (U : Set X) := by
-    have hc := QuasiSeparatedSpace.isCompact_sInter (α := X)
+    have hc := QuasiSeparatedSpace.isCompact_sInter (X := X)
       (s := Set.range fun A ↦ (V A : Set X)) (Set.finite_range _)
       (by rintro _ ⟨A, rfl⟩; exact Or.inl (V A).isOpen)
       (by rintro _ ⟨A, rfl⟩; exact A.val.property.isCompact)

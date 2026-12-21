@@ -529,7 +529,7 @@ theorem ι₀_comp_d_hom_app_apply (R : InjectiveResolution F) (U : Cᵒᵖ) (f 
   rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
     ← ObjectProperty.FullSubcategory.comp_hom, ι₀_comp_d]
   simp only [ObjectProperty.zero_hom, zero_app, AddCommGrpCat.hom_zero,
-    AddMonoidHom.zero_apply]
+    zero_apply]
 
 /-- Every positive-degree cohomology class restricts to zero on a covering sieve.
 The objectwise cohomology presheaf becomes zero after sheafification, since the

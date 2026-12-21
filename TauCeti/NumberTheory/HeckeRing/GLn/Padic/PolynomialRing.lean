@@ -81,7 +81,7 @@ noncomputable def polynomialRingPadicEquiv :
 theorem polynomialRingPadicEquiv_X (k : Fin n) :
     polynomialRingPadicEquiv n p (MvPolynomial.X k) =
       HeckeCosetModule.single ℤ (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
-        ⟨diagGL fun i ↦ padicPrimeUnit p ^ heckeGenExponent n k i,
+        ⟨Matrix.GeneralLinearGroup.diagonal fun i ↦ padicPrimeUnit p ^ heckeGenExponent n k i,
           diagGL_padicPrimeUnit_pow_mem_padicIntEntries n p _⟩) 1 := by
   have h : (⟨heckeGen n p k, heckeGen_mem_pLocalSubring n p k⟩ : pLocalSubring n p) =
       ⟨diagElem (primePowDiag n p (heckeGenExponent n k)),

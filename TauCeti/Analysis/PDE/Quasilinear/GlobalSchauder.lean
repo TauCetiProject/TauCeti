@@ -10,6 +10,7 @@ import TauCeti.Analysis.PDE.Quasilinear.BoundaryRegularity
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Holder
@@ -207,7 +208,7 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasili
       ∃ C : ℝ≥0, HolderOnWith C β h (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) := by
   have hα : 0 < α := hβ.trans_le hβα
   have hΩΩ : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ closure Ω := subset_closure
-  have hqn := natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ)
+  have hqn := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ)
     (zero_lt_two.trans_le hq2).ne' hβq
   -- **De Giorgi up to the boundary**: `u` agrees with a function `v₁`, Hölder on `closure Ω`.
   have hLip : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E :=

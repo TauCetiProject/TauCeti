@@ -361,21 +361,12 @@ private theorem norm_sub_stationaryJetCoeff_le {S' : C(AddCircle (1 : ℝ), F �
     {z : ℝ × ℝ} (hz : ∀ v, M z v = v.2.1 + I • (v.2.2 - S z.1 z.2 v.1)) :
     ‖M z - stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
       (fun t : ℝ ↦ S' t) z‖ ≤ ‖S z.1 - S'‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (S z.1 - S')) fun v ↦ ?_
-  have hv : (M z - stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
-      (fun t : ℝ ↦ S' t) z) v = I • ((S' z.2 - S z.1 z.2) v.1) := by
-    rw [sub_apply, hz, stationaryJetCoeff_apply, AlmostComplexStructure.ofComplexModule_apply,
-      sub_apply]
-    simp only [smul_sub]
-    abel
-  rw [hv, norm_smul, norm_I, one_mul]
-  calc ‖(S' z.2 - S z.1 z.2) v.1‖ ≤ ‖S' z.2 - S z.1 z.2‖ * ‖v.1‖ :=
-        ContinuousLinearMap.le_opNorm _ _
-    _ ≤ ‖S z.1 - S'‖ * ‖v‖ := by
-      gcongr
-      · rw [norm_sub_rev, ← sub_apply]
-        exact ContinuousMap.norm_coe_le_norm _ _
-      · exact norm_fst_le v
+  have hMz : M z = stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+      (fun t : ℝ ↦ S z.1 t) z := ContinuousLinearMap.ext fun v ↦ by
+    rw [hz, stationaryJetCoeff_apply, AlmostComplexStructure.ofComplexModule_apply]
+  rw [hMz]
+  exact (norm_stationaryJetCoeff_sub_le _ _ z).trans
+    (ContinuousMap.norm_coe_le_norm (S z.1 - S') z.2)
 
 /-- **The cylinder operator of a path of loops is Fredholm on `W^{1,2}`.** Let `S` be a continuous
 path of loops converging to `S₋` at `-∞` and to `S₊` at `∞`, loops of infinitesimally symplectic
@@ -480,13 +471,13 @@ theorem isFredholm_jetOperator_comp_subtypeL_of_tendsto_of_two_le (hSc : Continu
     (hprin Sm) (hprin Sp) (fun ε hε ↦ ?_) (fun ε hε ↦ ?_)
   -- Far out on each end the coefficient field is within the distance of `S(s)` to the limit.
   · obtain ⟨a, ha⟩ := eventually_atBot.1
-      (Metric.tendsto_nhds (α := C(AddCircle (1 : ℝ), F →L[ℝ] F)) |>.1 hbot ε hε)
+      (Metric.tendsto_nhds (X := C(AddCircle (1 : ℝ), F →L[ℝ] F)) |>.1 hbot ε hε)
     refine ⟨-a, ?_⟩
     filter_upwards [hM] with z hz hz1
     refine (norm_sub_stationaryJetCoeff_le hz).trans ?_
     exact (dist_eq_norm (S z.1) Sm ▸ ha z.1 (by linarith)).le
   · obtain ⟨a, ha⟩ := eventually_atTop.1
-      (Metric.tendsto_nhds (α := C(AddCircle (1 : ℝ), F →L[ℝ] F)) |>.1 htop ε hε)
+      (Metric.tendsto_nhds (X := C(AddCircle (1 : ℝ), F →L[ℝ] F)) |>.1 htop ε hε)
     refine ⟨a, ?_⟩
     filter_upwards [hM] with z hz hz1
     refine (norm_sub_stationaryJetCoeff_le hz).trans ?_

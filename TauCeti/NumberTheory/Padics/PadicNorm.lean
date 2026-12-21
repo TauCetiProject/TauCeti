@@ -5,16 +5,59 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Padics.PadicNorm
+public import Mathlib.NumberTheory.Chebyshev
+public import Mathlib.NumberTheory.Padics.PadicNumbers
 
 /-!
-# The `p`-adic norm of a rational prime product
+# The `p`-adic norm of rational numbers
+
+The norms of the reduced numerator and denominator are the truncated norm and
+the reciprocal local height respectively. These formulas translate conditions on
+a reduced fraction into separate conditions on its numerator and denominator.
 
 For a product of distinct primes with integer exponents, the norm at `p` reads off
 only the exponent at `p`, even when the product has a denominator.
+
+`Rat.min_one_norm_sub_le` compares the truncated distance to a `p`-adic target with the
+distance after clearing the rational denominator.
+
+The `p`-part of `lcm(1, …, k)` is the largest power of `p` that is at most `k`, so
+`‖lcm(1, …, k)‖ ≥ k⁻¹` in `ℚ_[p]` (`Padic.inv_natCast_le_norm_lcmUpto`). This bounds the
+`p`-adic size of numbers whose denominators divide a power of `lcm(1, …, k)`, such as the divided
+derivatives of binomial polynomials.
 -/
 
 public section
+
+namespace padicNorm
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+/-- A prime cannot divide both terms of a reduced fraction, so at least one of their
+p-adic norms is `1`. -/
+theorem num_eq_one_or_den_eq_one (x : ℚ) :
+    padicNorm p x.num = 1 ∨ padicNorm p x.den = 1 := by
+  rw [int_eq_one_iff, nat_eq_one_iff, Int.natCast_dvd]
+  exact or_iff_not_imp_left.mpr fun h hden ↦ hp.out.not_dvd_one
+    (x.reduced.gcd_eq_one ▸ Nat.dvd_gcd (not_not.mp h) hden)
+
+/-- The p-adic norm of the reduced denominator is the reciprocal local height. -/
+theorem den_eq_inv_max_one (x : ℚ) :
+    padicNorm p x.den = (max 1 (padicNorm p x))⁻¹ := by
+  apply eq_inv_of_mul_eq_one_left
+  rw [mul_max_of_nonneg _ _ (padicNorm.nonneg _), mul_one, ← padicNorm.mul, mul_comm,
+    Rat.mul_den_eq_num]
+  rcases num_eq_one_or_den_eq_one (p := p) x with h | h
+  · rw [h, max_eq_right (of_nat _)]
+  · rw [h, max_eq_left (padicNorm.of_int _)]
+
+/-- The p-adic norm of the reduced numerator is the distance to zero truncated at one. -/
+theorem num_eq_min_one (x : ℚ) :
+    padicNorm p x.num = min 1 (padicNorm p x) := by
+  rw [← Rat.mul_den_eq_num, padicNorm.mul, den_eq_inv_max_one, ← div_eq_mul_inv,
+    div_eq_iff (by positivity), min_mul_max, one_mul]
+
+end padicNorm
 
 namespace Nat.Primes
 
@@ -43,3 +86,66 @@ theorem padicNorm_prod_prime_zpow (p : Nat.Primes) (S : Finset Nat.Primes) (e : 
       · rw [ite_eq_right hp, Finset.prod_eq_one fun q hq ↦ hoff q (ne_of_mem_of_not_mem hq hp)]
 
 end Nat.Primes
+
+namespace Rat
+
+/-- The truncated `p`-adic distance from a rational number `x` to `γ` is at most
+`max 1 ‖γ‖ ‖x.den‖ ‖x - γ‖`, that is, `max 1 ‖γ‖ ‖x.num - x.den γ‖`. -/
+theorem min_one_norm_sub_le {p : ℕ} [Fact p.Prime] (x : ℚ) (γ : ℚ_[p]) :
+    min 1 ‖(x : ℚ_[p]) - γ‖ ≤ max 1 ‖γ‖ * (‖(x.den : ℚ_[p])‖ * ‖(x : ℚ_[p]) - γ‖) := by
+  set D := ‖(x.den : ℚ_[p])‖
+  set E := ‖(x : ℚ_[p]) - γ‖
+  set M := max 1 ‖γ‖
+  by_cases hMD : 1 ≤ M * D
+  · calc min 1 E ≤ E := min_le_right _ _
+      _ ≤ M * D * E := le_mul_of_one_le_left (norm_nonneg _) hMD
+      _ = M * (D * E) := mul_assoc _ _ _
+  -- Otherwise `D < 1`, so the numerator is a unit and `x.num - x.den γ` has norm at least `1`.
+  rw [not_le] at hMD
+  have hM : 1 ≤ M := le_max_left _ _
+  have hD1 : D < 1 := lt_of_le_of_lt (le_mul_of_one_le_left (norm_nonneg _) hM) hMD
+  have hnum : ‖(x.num : ℚ_[p])‖ = 1 := by
+    have hd : D = padicNorm p x.den := by
+      simpa only [Rat.cast_natCast] using Padic.eq_padicNorm (p := p) (x.den : ℚ)
+    rcases padicNorm.num_eq_one_or_den_eq_one (p := p) x with h | h
+    · simpa [h] using Padic.eq_padicNorm (p := p) (x.num : ℚ)
+    · exact absurd (by rw [hd, h, Rat.cast_one]) hD1.ne
+  have hdγ : ‖(x.den : ℚ_[p]) * γ‖ < 1 := by
+    rw [norm_mul, mul_comm]
+    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _)) hMD
+  have hDE : 1 ≤ D * E := by
+    have h := Padic.nonarchimedean ((x.num : ℚ_[p]) - (x.den : ℚ_[p]) * γ)
+      ((x.den : ℚ_[p]) * γ)
+    have hx : (x : ℚ_[p]) * x.den = x.num := by exact_mod_cast x.mul_den_eq_num
+    rw [sub_add_cancel, hnum, ← hx, mul_comm (x : ℚ_[p]), ← mul_sub, norm_mul] at h
+    exact (le_max_iff.mp h).resolve_right hdγ.not_ge
+  calc min 1 E ≤ 1 := min_le_left _ _
+    _ ≤ M * (D * E) := one_le_mul_of_one_le_of_one_le hM hDE
+
+end Rat
+
+namespace Padic
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- The `p`-adic norm of `lcm(1, …, k)` is the reciprocal of its `p`-part,
+`p ^ ⌊log_p k⌋`. This also holds for `k = 0`, when `Nat.lcmUpto 0 = 1`. -/
+theorem norm_lcmUpto (k : ℕ) :
+    ‖(Nat.lcmUpto k : ℚ_[p])‖ = ((p : ℝ) ^ Nat.log p k)⁻¹ := by
+  have hp : p.Prime := Fact.out
+  have hn := Nat.lcmUpto_ne_zero k
+  have hcompl : ‖((Nat.lcmUpto k / p ^ (Nat.lcmUpto k).factorization p : ℕ) : ℚ_[p])‖ = 1 :=
+    Padic.norm_natCast_eq_one_iff.2 (Nat.coprime_ordCompl hp hn)
+  rw [← Nat.ordProj_mul_ordCompl_eq_self (Nat.lcmUpto k) p, Nat.cast_mul, norm_mul, hcompl,
+    mul_one, Nat.factorization_lcmUpto k hp, Nat.cast_pow, norm_pow, Padic.norm_p, inv_pow]
+
+/-- The `p`-part of `lcm(1, …, k)` is `p ^ ⌊log_p k⌋ ≤ k`, so its `p`-adic norm is at least
+`k⁻¹`. For `k = 0` both sides are trivial: `0⁻¹ = 0` and `lcm(1, …, 0) = 1`. -/
+theorem inv_natCast_le_norm_lcmUpto (k : ℕ) : (k : ℝ)⁻¹ ≤ ‖(Nat.lcmUpto k : ℚ_[p])‖ := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp
+  have hp : p.Prime := Fact.out
+  rw [norm_lcmUpto]
+  exact inv_anti₀ (pow_pos (Nat.cast_pos.2 hp.pos) _) (by exact_mod_cast Nat.pow_log_le_self p hk)
+
+end Padic

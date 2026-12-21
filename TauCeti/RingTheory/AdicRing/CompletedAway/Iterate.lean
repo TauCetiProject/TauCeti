@@ -48,10 +48,6 @@ namespace TauCeti.AdicRing.CompletedAway
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A]
   (f g : A)
 
-/-- `f g` lies in the radical of `f A + I`, so there is a restriction map `A_{f} → A_{f g}`. -/
-private theorem mul_mem_radical : f * g ∈ (Ideal.span {f} ⊔ IsAdicRing.ideal A).radical :=
-  Ideal.le_radical (Ideal.mem_sup_left (Ideal.mem_span_singleton.mpr (dvd_mul_right f g)))
-
 private theorem isUnit_algebraMap_comp_algebraMap :
     IsUnit (((algebraMap (CompletedAway A f)
       (CompletedAway (CompletedAway A f) (algebraMap A (CompletedAway A f) g))).comp

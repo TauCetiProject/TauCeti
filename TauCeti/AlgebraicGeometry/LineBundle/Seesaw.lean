@@ -161,14 +161,9 @@ private theorem exists_pullbackSections_comp_ne_zero_of_surjective_cohomologyBas
   let e : ((InvertibleSheaf.pullback i).obj L).obj ≅ N :=
     eqToIso (InvertibleSheaf.pullback_obj_obj i L)
   let v : Γ(N, ⊤) := e.hom.app ⊤ t
-  have hv : j.pullbackSections N ⊤ v ≠ 0 := by
-    intro h
-    have hh := j.nonvanishingLocus_pullbackSections (M := N) v
-    have htop : N.nonvanishingLocus v = ⊤ := (nonvanishingLocus_hom_app e t).trans ht
-    rw [h, nonvanishingLocus_zero, htop, Scheme.Hom.preimage_top] at hh
-    have : Nonempty (Spec (.of K)) := inferInstance
-    have hp : this.some ∈ (⊥ : (Spec (.of K)).Opens) := hh.symm ▸ Opens.mem_top this.some
-    exact hp
+  have hv : j.pullbackSections N ⊤ v ≠ 0 :=
+    j.pullbackSections_ne_zero_of_nonvanishingLocus_eq_top
+      ((nonvanishingLocus_hom_app e t).trans ht)
   -- By surjectivity the pullbacks of the classes on `X` span `H⁰(Y, N)` over `K`, and a section
   -- that vanishes after every such pullback still vanishes on their span.
   have hspan : Submodule.span K (Set.range (i.cohomologyPullback L.obj 0)) = ⊤ :=
@@ -392,9 +387,12 @@ theorem mk_eq_one_of_fiberwise_trivial (L : InvertibleSheaf X)
       LineBundleClass.mk_eq_mk_iff.mpr ⟨(eqToIso (InvertibleSheaf.pullback_obj_obj i L)).symm⟩
     exact M.finrank_cohomology_zero_eq_one_of_mk_eq_one K (hM.trans (hclass p))
   have H := L.pullbackSections_surjective_of_fiberwise_trivial he hclass fun p ↦
-    (bijective_cohomologyBaseChange_zero_of_isLocallyConstant L.obj hflat
+    (bijective_cohomologyBaseChange_of_isLocallyConstant (n := 0) L.obj hflat
       (L.obj.finite_cohomology_of_isProper R)
-      (IsLocallyConstant.of_constant _ fun p q ↦ (hrank p).trans (hrank q).symm)
+      (IsLocallyConstant.of_constant _ fun p q ↦ by
+        rw [fiberCohomologyFinrank_eq_finrank_cohomology_pullback,
+          fiberCohomologyFinrank_eq_finrank_cohomology_pullback]
+        exact (hrank p).trans (hrank q).symm)
       (IsPullback.of_hasPullback f (residueMap p))).surjective
   exact L.mk_eq_one_of_fiberwise_trivial_of_surjective_sections he hL heL H
 

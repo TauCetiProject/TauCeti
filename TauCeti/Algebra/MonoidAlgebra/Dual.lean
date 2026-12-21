@@ -9,7 +9,6 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.Algebra.MonoidAlgebra.Basic
-import Mathlib.LinearAlgebra.Finsupp.Pi
 
 /-!
 # Duality over a finite group algebra
@@ -92,7 +91,8 @@ variable {R G M : Type*} [CommSemiring R] [Group G]
 private noncomputable def dualLinearMap :
     Module.Dual (MonoidAlgebra R G) M →ₗ[(MonoidAlgebra R G)ᵐᵒᵖ] Module.Dual R M where
   toFun φ :=
-    Finsupp.lapply 1 ∘ₗ (MonoidAlgebra.coeffLinearEquiv R).toLinearMap ∘ₗ φ.restrictScalars R
+    FunLike.evalLinearMap R (G →₀ R) 1 ∘ₗ (MonoidAlgebra.coeffLinearEquiv R).toLinearMap ∘ₗ
+      φ.restrictScalars R
   map_add' φ ψ := by ext m; rfl
   map_smul' a φ := by
     ext m
@@ -208,14 +208,14 @@ variable {R G M : Type*} [Semiring R] [Inv G] [Finite G]
   [SMulCommClass (MonoidAlgebra R G) R M]
 
 private noncomputable def dualLift (ψ : Module.Dual R M) : M →ₗ[R] MonoidAlgebra R G :=
-  (MonoidAlgebra.coeffLinearEquiv R).symm.toLinearMap ∘ₗ
-    (Finsupp.linearEquivFunOnFinite R R G).symm.toLinearMap ∘ₗ
-      LinearMap.pi fun g ↦ ψ.comp
-        (DistribSMul.toLinearMap R M (MonoidAlgebra.single g⁻¹ (1 : R)))
+  (MonoidAlgebra.coeffFunLinearEquiv R).symm.toLinearMap ∘ₗ
+    LinearMap.pi fun g ↦ ψ.comp
+      (DistribSMul.toLinearMap R M (MonoidAlgebra.single g⁻¹ (1 : R)))
 
 @[simp]
 private theorem dualLift_coeff (ψ : Module.Dual R M) (m : M) (g : G) :
-    (dualLift ψ m).coeff g = ψ (MonoidAlgebra.single g⁻¹ (1 : R) • m) := rfl
+    (dualLift ψ m).coeff g = ψ (MonoidAlgebra.single g⁻¹ (1 : R) • m) :=
+  MonoidAlgebra.coeff_coeffFunLinearEquiv_symm_apply _ g
 
 end
 

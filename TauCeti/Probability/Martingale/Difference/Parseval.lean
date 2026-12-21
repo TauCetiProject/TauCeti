@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
-public import Mathlib.Probability.Process.Filtration
+public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
@@ -35,6 +35,10 @@ to `l` as `j → -∞` and to `u` as `j → +∞`, then Parseval's identity
 (`TauCeti.eLpNorm_sq_eq_eLpNorm_sq_add_tsum_eLpNorm_sub_sq`). It follows in `L²` from the
 Pythagorean identity along a sequence whose increments are orthogonal to its past
 (`TauCeti.hasSum_norm_sub_sq_of_inner_sub_eq_zero`).
+
+The terminal form `TauCeti.MartingaleOnCover.eLpNorm_sq_eq_add_tsum` sums only jumps up to a
+fixed integer time and requires square integrability only at that time. It applies without a
+forward limit and is used to compare differentially subordinate Hilbert-valued paths.
 
 ## References
 
@@ -130,3 +134,39 @@ theorem eLpNorm_sq_eq_eLpNorm_sq_add_tsum_eLpNorm_sub_sq [SigmaFiniteFiltration 
         tsum_congr fun j ↦ hsq ((hL j).sub (hL (j - 1)))]
 
 end TauCeti
+
+namespace TauCeti.MartingaleOnCover
+
+variable {Ω H : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+
+/-- The squared terminal `L²` seminorm of an integer-indexed Hilbert-valued martingale on a
+cover is the squared seminorm of its backward `L²` limit plus the sum of the squared seminorms
+of its jumps through the terminal time. Only the terminal value is assumed square integrable. -/
+theorem eLpNorm_sq_eq_add_tsum {ℱ : Filtration ℤ m} [SigmaFiniteFiltration μ ℱ]
+    {f : ℤ → Ω → H} (hf : MartingaleOnCover f ℱ μ) {n : ℤ} (hf₂ : MemLp (f n) 2 μ)
+    {l : Ω → H} (hl : Tendsto (fun j ↦ eLpNorm (f j - l) 2 μ) atBot (𝓝 0)) :
+    eLpNorm (f n) 2 μ ^ 2 = eLpNorm l 2 μ ^ 2 +
+      ∑' j : ℤ, if j ≤ n then eLpNorm (f j - f (j - 1)) 2 μ ^ 2 else 0 := by
+  let τ : ℤ → ℤ := fun j ↦ min j n
+  have hτ : Monotone τ := fun _ _ h ↦ min_le_min_right n h
+  have hL (j : ℤ) := hf.memLp_of_le (min_le_right j n) one_le_two hf₂
+  have hleft : Tendsto (fun j ↦ eLpNorm (f (τ j) - l) 2 μ) atBot (𝓝 0) :=
+    hl.congr' ((eventually_le_atBot n).mono fun j hj ↦ by simp [τ, min_eq_left hj])
+  have hright : Tendsto (fun j ↦ eLpNorm (f (τ j) - f n) 2 μ) atTop (𝓝 0) :=
+    tendsto_const_nhds.congr' ((eventually_ge_atTop n).mono fun j hj ↦ by
+      simp [τ, min_eq_right hj])
+  have heq := eLpNorm_sq_eq_eLpNorm_sq_add_tsum_eLpNorm_sub_sq ℝ
+    (F := ℱ.comp hτ) (fun j ↦ (hf.comp hτ).isRelativeCondExp (by omega : j - 1 ≤ j))
+    hL hleft hright
+  rw [heq]
+  congr 1
+  refine tsum_congr fun j ↦ ?_
+  by_cases hj : j ≤ n
+  · have hj_prev : j - 1 ≤ n := by omega
+    simp [τ, min_eq_left hj_prev, hj]
+  · have hnj : n ≤ j := by omega
+    have hnj_prev : n ≤ j - 1 := by omega
+    simp [τ, min_eq_right hnj, min_eq_right hnj_prev, hj]
+
+end TauCeti.MartingaleOnCover

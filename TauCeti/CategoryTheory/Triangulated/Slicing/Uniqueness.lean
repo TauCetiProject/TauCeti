@@ -10,31 +10,58 @@ public import TauCeti.CategoryTheory.Triangulated.Slicing.Phases
 /-!
 # Uniqueness of Harder–Narasimhan filtrations
 
-Let `s` be a slicing of a pretriangulated category `C`. Every object `E` has a Harder–Narasimhan
-filtration `0 = E₀ → E₁ → ⋯ → Eₙ ≅ E` for the slices of `s`, and it is unique up to isomorphism
-(Bridgeland, the paragraph after Definition 3.3): two filtrations `F` and `G` of `E` have the same
-number of factors, and there are isomorphisms `Eᵢ ≅ E'ᵢ` between their steps that commute with the
-maps `Eᵢ → Eᵢ₊₁` and with the identifications of the last steps with `E`. So the two filtrations
-have isomorphic factors and the same phases.
+Let `s` be a slicing of a pretriangulated category `C`. A Harder–Narasimhan filtration
+`E₀ → E₁ → ⋯ → Eₙ ≅ E` of `E` for the slices of `s`, with `E₀` a zero object, factors
+`A₀, …, Aₙ₋₁` and phases `φ₀ > ⋯ > φₙ₋₁`, is unique up to unique isomorphism (Bridgeland, the
+paragraph after Definition 3.3). Filtrations of isomorphic objects `X ≅ Y` have the same number
+of factors and the same phases, and their factors are isomorphic. Their steps are isomorphic by
+isomorphisms `Eᵢ ≅ E'ᵢ` that commute with the maps `Eᵢ → X` and `E'ᵢ → Y` and with `X ≅ Y`, which
+determine them, and with the maps `Eᵢ → Eᵢ₊₁` between steps. The category is only assumed
+pretriangulated.
+
+The factors of a chosen filtration are therefore the Harder–Narasimhan factors of `E`, up to
+isomorphism.
+
+## Main definitions
+
+* `TauCeti.Slicing.hnFiltration`: a Harder–Narasimhan filtration of `E` for the slices of `s`,
+  chosen once for all.
+* `TauCeti.Slicing.hnFactor`: the Harder–Narasimhan factors of `E`, the factors of
+  `s.hnFiltration E`.
 
 ## Main results
 
+* `TauCeti.Slicing.exists_iso_obj_castSucc_comp_mor`,
+  `TauCeti.Slicing.nonempty_iso_factor_of_iso_obj_succ`: isomorphic steps `Eᵢ₊₁ ≅ E'ⱼ₊₁` of two
+  filtrations come after isomorphic steps `Eᵢ ≅ E'ⱼ`, compatibly with the maps `Eᵢ → Eᵢ₊₁` and
+  `E'ⱼ → E'ⱼ₊₁`, and after isomorphic factors of the same phase.
+* `TauCeti.Slicing.val_eq_of_iso_obj`: isomorphic steps of two filtrations have the same index.
+* Uniqueness, for filtrations `F` of `X` and `G` of `Y` and an isomorphism `X ≅ Y`:
+  * `TauCeti.Slicing.n_eq_n`: they have the same number of factors;
+  * `TauCeti.Slicing.phase_eq_phase`: they have the same phases;
+  * `TauCeti.Slicing.nonempty_iso_factor`: they have isomorphic factors;
+  * `TauCeti.Slicing.existsUnique_iso_obj_comp_ι`: their steps of the same index are isomorphic
+    by a unique isomorphism that commutes with the maps to `X` and `Y`;
+  * `TauCeti.Slicing.mor_comp_eq_hom_comp_mor`: such isomorphisms commute with the maps between
+    steps.
 * `TauCeti.Slicing.exists_iso_obj`: two Harder–Narasimhan filtrations of `E` have the same number
-  of factors, and isomorphic steps compatible with their maps and with the identifications of
-  their last steps with `E`.
-* `TauCeti.Slicing.n_eq`: they have the same number of factors.
-* `TauCeti.Slicing.nonempty_factor_iso`: their factors of the same index are isomorphic.
-* `TauCeti.Slicing.phase_eq`: their phases of the same index are equal.
+  of factors, and a family of isomorphic steps compatible with their maps and with the
+  identifications of their last steps with `E`.
+* `TauCeti.Slicing.nonempty_iso_hnFactor`, `TauCeti.Slicing.nonempty_iso_hnFactor_of_iso`,
+  `TauCeti.Slicing.nonempty_iso_hnFactor_shift`: the factors of any filtration of `E`, the
+  Harder–Narasimhan factors of an object isomorphic to `E`, and the shifted Harder–Narasimhan
+  factors of `E` are isomorphic to those of `E`, of `E`, and of the shift of `E`.
+* `TauCeti.Slicing.hnFiltration_n_shift`, `TauCeti.Slicing.hnFiltration_phase_shift`: `E⟦a⟧` has
+  as many Harder–Narasimhan factors as `E`, with phases increased by `a`.
 
 ## Implementation notes
 
-The proof of `TauCeti.Slicing.exists_iso_obj` is an induction on the number of factors that
-peels off the last step. Both last phases are `φ⁻(E)`, so the step `Eₙ₋₁`, whose factors
-have phases above `φ⁻(E)`, has no nonzero map to the last factor of the other filtration. The long
-exact hom sequences of the two last triangles then give mutually inverse maps between the steps
-before the last over `E`, and the truncations of the filtrations at these steps are filtrations of
-isomorphic objects with fewer factors. Only the hom-vanishing axiom of the slicing and the long
-exact hom sequences of distinguished triangles are used, so no octahedral axiom is needed.
+`TauCeti.Slicing.exists_iso_obj` is proved by an induction on the number of factors that peels
+off the last step, through the truncations `TauCeti.HNFiltration.truncate`. The other uniqueness
+statements descend from the top step along the maps `Eᵢ → X`, one step at a time
+(`TauCeti.Slicing.exists_iso_obj_castSucc_comp_mor`). Only the hom-vanishing axiom of the slicing
+and the long exact hom sequences of distinguished triangles are used, so no octahedral axiom is
+needed.
 
 The steps and factors of an index `i` of `F` and `j` of `G` are compared when `(i : ℕ) = j`, since
 the indices of the two filtrations live in `Fin (F.n + 1)` and `Fin (G.n + 1)`.
@@ -56,7 +83,134 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C
 
 namespace Slicing
 
-variable (s : Slicing C) {E : C}
+variable (s : Slicing C) {E X Y : C}
+
+/-- Factors of two Harder–Narasimhan filtrations for the slices of `s` that precede isomorphic
+steps `Eᵢ₊₁ ≅ E'ⱼ₊₁` have the same phase. -/
+theorem phase_eq_of_iso_obj_succ (F : HNFiltration s.P X) (G : HNFiltration s.P Y) {i : Fin F.n}
+    {j : Fin G.n} (e : F.obj i.succ ≅ G.obj j.succ) : F.phase i = G.phase j := by
+  rw [← s.phiMinus_obj_succ F i, ← s.phiMinus_obj_succ G j, s.phiMinus_congr e]
+
+/-- For Harder–Narasimhan filtrations `F` and `G` for the slices of `s` and a map
+`f : Eᵢ₊₁ → E'ⱼ₊₁` between their steps, the composite `Eᵢ → Eᵢ₊₁ → E'ⱼ₊₁` factors through
+`E'ⱼ → E'ⱼ₊₁` when the phase `ψⱼ` is less than the phase `φₗ` of every factor `Aₗ` with `l < i`. -/
+theorem exists_comp_mor_eq_mor_comp (F : HNFiltration s.P X) (G : HNFiltration s.P Y)
+    {i : Fin F.n} {j : Fin G.n} (f : F.obj i.succ ⟶ G.obj j.succ)
+    (hψ : ∀ l : Fin F.n, l < i → G.phase j < F.phase l) :
+    ∃ u : F.obj i.castSucc ⟶ G.obj j.castSucc, u ≫ G.mor j = F.mor i ≫ f :=
+  -- `Eᵢ` is built from the factors `Aₗ`, `l < i`, of phases `φₗ > ψⱼ`, so it has no nonzero map
+  -- to `P ψⱼ`
+  G.exists_comp_mor_eq j (s.leftOrthogonal_obj_of_lt_phase F i.castSucc fun l hl ↦
+    hψ l (Fin.castSucc_lt_castSucc_iff.1 hl)) _
+
+/-- Two maps `u : Eᵢ → E'ⱼ` and `v : E'ⱼ → Eᵢ` that lift an isomorphism `e : Eᵢ₊₁ ≅ E'ⱼ₊₁` and
+its inverse along the maps `Eᵢ → Eᵢ₊₁` and `E'ⱼ → E'ⱼ₊₁` compose to the identity of `Eᵢ`. -/
+private lemma comp_eq_id_of_comp_mor_eq (F : HNFiltration s.P X) (G : HNFiltration s.P Y)
+    {i : Fin F.n} {j : Fin G.n} (e : F.obj i.succ ≅ G.obj j.succ)
+    {u : F.obj i.castSucc ⟶ G.obj j.castSucc} {v : G.obj j.castSucc ⟶ F.obj i.castSucc}
+    (hu : u ≫ G.mor j = F.mor i ≫ e.hom) (hv : v ≫ F.mor i = G.mor j ≫ e.inv) :
+    u ≫ v = 𝟙 _ :=
+  s.comp_ι_injective_of_iso F le_rfl (Iso.refl _) (by
+    simp only [← F.mor_ι, Category.assoc, reassoc_of% hv, reassoc_of% hu, e.hom_inv_id_assoc,
+      Category.id_comp])
+
+/-- **Uniqueness of Harder–Narasimhan filtrations, one step.** If the steps `Eᵢ₊₁` and `E'ⱼ₊₁`
+of Harder–Narasimhan filtrations `F` and `G` for the slices of `s` are isomorphic by `e`, then so
+are the steps `Eᵢ` and `E'ⱼ` before them, by an isomorphism that commutes with `e` and the maps
+`Eᵢ → Eᵢ₊₁` and `E'ⱼ → E'ⱼ₊₁`. -/
+theorem exists_iso_obj_castSucc_comp_mor (F : HNFiltration s.P X) (G : HNFiltration s.P Y)
+    {i : Fin F.n} {j : Fin G.n} (e : F.obj i.succ ≅ G.obj j.succ) :
+    ∃ e' : F.obj i.castSucc ≅ G.obj j.castSucc, e'.hom ≫ G.mor j = F.mor i ≫ e.hom := by
+  have hφ := s.phase_eq_of_iso_obj_succ F G e
+  obtain ⟨u, hu⟩ := s.exists_comp_mor_eq_mor_comp F G e.hom fun l hl ↦
+    hφ.symm.trans_lt (F.phase_strictAnti hl)
+  obtain ⟨v, hv⟩ := s.exists_comp_mor_eq_mor_comp G F e.inv fun l hl ↦
+    hφ.trans_lt (G.phase_strictAnti hl)
+  exact ⟨⟨u, v, s.comp_eq_id_of_comp_mor_eq F G e hu hv,
+    s.comp_eq_id_of_comp_mor_eq G F e.symm (by simpa using hv) (by simpa using hu)⟩, hu⟩
+
+/-- The factors `Aᵢ` and `A'ⱼ` of two Harder–Narasimhan filtrations for the slices of `s` before
+isomorphic steps `Eᵢ₊₁ ≅ E'ⱼ₊₁` are isomorphic. -/
+theorem nonempty_iso_factor_of_iso_obj_succ (F : HNFiltration s.P X) (G : HNFiltration s.P Y)
+    {i : Fin F.n} {j : Fin G.n} (e : F.obj i.succ ≅ G.obj j.succ) :
+    Nonempty (F.factor i ≅ G.factor j) := by
+  obtain ⟨e', he'⟩ := s.exists_iso_obj_castSucc_comp_mor F G e
+  obtain ⟨g, k, hT⟩ := F.exists_distTriang i
+  obtain ⟨g', k', hT'⟩ := G.exists_distTriang j
+  obtain ⟨eT, -, -⟩ := exists_iso_of_arrow_iso _ _ hT hT' (Arrow.isoMk' _ _ e' e he')
+  simpa using (⟨Triangle.π₃.mapIso eT⟩ : Nonempty _)
+
+/-- Isomorphic steps `Eᵢ ≅ E'ⱼ` of two Harder–Narasimhan filtrations for the slices of `s` have the
+same index: `i = j` as natural numbers. -/
+theorem val_eq_of_iso_obj (F : HNFiltration s.P X) (G : HNFiltration s.P Y) {i : Fin (F.n + 1)}
+    {j : Fin (G.n + 1)} (e : F.obj i ≅ G.obj j) : (i : ℕ) = j := by
+  induction i using Fin.induction generalizing j with
+  | zero =>
+    obtain rfl | ⟨j, rfl⟩ := Fin.eq_zero_or_eq_succ j
+    · simp
+    · exact absurd (F.isZero_obj_zero.of_iso e.symm) (s.not_isZero_obj_succ G j)
+  | succ i ih =>
+    obtain rfl | ⟨j, rfl⟩ := Fin.eq_zero_or_eq_succ j
+    · exact absurd (G.isZero_obj_zero.of_iso e) (s.not_isZero_obj_succ F i)
+    · obtain ⟨e', -⟩ := s.exists_iso_obj_castSucc_comp_mor F G e
+      simpa using ih e'
+
+/-- **Uniqueness of Harder–Narasimhan filtrations: the number of factors.** Harder–Narasimhan
+filtrations of isomorphic objects for the slices of `s` have the same number of factors. -/
+theorem n_eq_n (F : HNFiltration s.P X) (G : HNFiltration s.P Y) (e : X ≅ Y) : F.n = G.n := by
+  simpa using s.val_eq_of_iso_obj F G (F.isoTop ≪≫ e ≪≫ G.isoTop.symm)
+
+/-- **Uniqueness of Harder–Narasimhan filtrations: the steps.** For Harder–Narasimhan filtrations
+of `X` and `Y` for the slices of `s` and an isomorphism `e₀ : X ≅ Y`, the steps `Eᵢ` and `E'ⱼ` of
+the same index `i = j` are isomorphic by a unique isomorphism that commutes with `e₀` and the maps
+`Eᵢ → X` and `E'ⱼ → Y`. -/
+theorem existsUnique_iso_obj_comp_ι (F : HNFiltration s.P X) (G : HNFiltration s.P Y) (e₀ : X ≅ Y)
+    {i : Fin (F.n + 1)} {j : Fin (G.n + 1)} (h : (i : ℕ) = j) :
+    ∃! e : F.obj i ≅ G.obj j, e.hom ≫ G.ι j = F.ι i ≫ e₀.hom := by
+  have hn := s.n_eq_n F G e₀
+  have key (i : Fin (F.n + 1)) : ∀ j : Fin (G.n + 1), (i : ℕ) = j →
+      ∃ e : F.obj i ≅ G.obj j, e.hom ≫ G.ι j = F.ι i ≫ e₀.hom := by
+    induction i using Fin.reverseInduction with
+    | last =>
+      intro j hj
+      obtain rfl : j = Fin.last G.n := by grind
+      exact ⟨F.isoTop ≪≫ e₀ ≪≫ G.isoTop.symm, by simp⟩
+    | cast i ih =>
+      intro j hj
+      obtain ⟨j, rfl⟩ := (Fin.exists_castSucc_eq (i := j)).2 (by grind)
+      obtain ⟨e, he⟩ := ih j.succ (by simpa using hj)
+      obtain ⟨e', he'⟩ := s.exists_iso_obj_castSucc_comp_mor F G e
+      exact ⟨e', by rw [← G.mor_ι, reassoc_of% he', he, F.mor_ι_assoc]⟩
+  obtain ⟨e, he⟩ := key i j h
+  exact ⟨e, he, fun e' he' ↦ Iso.ext (s.comp_ι_injective_of_iso G le_rfl e (he'.trans he.symm))⟩
+
+/-- **Uniqueness of Harder–Narasimhan filtrations: the maps between steps.** For
+Harder–Narasimhan filtrations of `X` and `Y` for the slices of `s` and a map `g : X ⟶ Y`, an
+isomorphism `Eᵢ ≅ E'ⱼ` and a map `Eᵢ₊₁ → E'ⱼ₊₁` between steps that commute with `g` and the maps to
+`X` and `Y` also commute with the maps `Eᵢ → Eᵢ₊₁` and `E'ⱼ → E'ⱼ₊₁`. -/
+theorem mor_comp_eq_hom_comp_mor (F : HNFiltration s.P X) (G : HNFiltration s.P Y) {g : X ⟶ Y}
+    {i : Fin F.n} {j : Fin G.n} {e : F.obj i.castSucc ≅ G.obj j.castSucc}
+    {e' : F.obj i.succ ⟶ G.obj j.succ} (he : e.hom ≫ G.ι j.castSucc = F.ι i.castSucc ≫ g)
+    (he' : e' ≫ G.ι j.succ = F.ι i.succ ≫ g) : F.mor i ≫ e' = e.hom ≫ G.mor j :=
+  s.comp_ι_injective_of_iso G (Fin.castSucc_le_succ j) e (by simp [he, he'])
+
+/-- **Uniqueness of Harder–Narasimhan filtrations: the phases.** For Harder–Narasimhan filtrations
+of isomorphic objects for the slices of `s`, the phases `φᵢ` and `ψⱼ` of the same index `i = j` are
+equal. -/
+theorem phase_eq_phase (F : HNFiltration s.P X) (G : HNFiltration s.P Y) (e₀ : X ≅ Y)
+    {i : Fin F.n} {j : Fin G.n} (h : (i : ℕ) = j) : F.phase i = G.phase j := by
+  obtain ⟨e, -⟩ := (s.existsUnique_iso_obj_comp_ι F G e₀ (i := i.succ) (j := j.succ)
+    (by simpa using h)).exists
+  exact s.phase_eq_of_iso_obj_succ F G e
+
+/-- **Uniqueness of Harder–Narasimhan filtrations: the factors.** For Harder–Narasimhan
+filtrations of isomorphic objects for the slices of `s`, the factors `Aᵢ` and `A'ⱼ` of the same
+index `i = j` are isomorphic. -/
+theorem nonempty_iso_factor (F : HNFiltration s.P X) (G : HNFiltration s.P Y) (e₀ : X ≅ Y)
+    {i : Fin F.n} {j : Fin G.n} (h : (i : ℕ) = j) : Nonempty (F.factor i ≅ G.factor j) := by
+  obtain ⟨e, -⟩ := (s.existsUnique_iso_obj_comp_ι F G e₀ (i := i.succ) (j := j.succ)
+    (by simpa using h)).exists
+  exact s.nonempty_iso_factor_of_iso_obj_succ F G e
 
 /-- The step `Eₙ₋₁` before the last of a Harder–Narasimhan filtration for the slices of `s` with a
 factor has no nonzero map to an object of `P φ` for `φ ≤ φₙ₋₁`. -/
@@ -151,28 +305,78 @@ theorem exists_iso_obj (F G : HNFiltration s.P E) :
         simpa using hu.symm
     · simp
 
-/-- Two Harder–Narasimhan filtrations of `E` for the slices of `s` have the same number of
-factors. -/
-theorem n_eq (F G : HNFiltration s.P E) : F.n = G.n :=
-  (s.exists_iso_obj F G).1
+/-- A Harder–Narasimhan filtration of `E` for the slices of `s`, chosen once for all. Any other
+one has the same number of factors (`TauCeti.Slicing.n_eq_n`) and the same phases
+(`TauCeti.Slicing.phase_eq_phase`), and isomorphic factors and steps. -/
+noncomputable def hnFiltration (E : C) : HNFiltration s.P E :=
+  (s.nonempty_hnFiltration E).some
 
-/-- The factors of the same index of two Harder–Narasimhan filtrations of `E` for the slices of `s`
-are isomorphic. -/
-theorem nonempty_factor_iso (F G : HNFiltration s.P E) {i : Fin F.n} {j : Fin G.n}
-    (h : (i : ℕ) = j) : Nonempty (F.factor i ≅ G.factor j) := by
-  obtain ⟨-, e, he, -⟩ := s.exists_iso_obj F G
-  obtain ⟨_, _, hF⟩ := F.exists_distTriang i
-  obtain ⟨_, _, hG⟩ := G.exists_distTriang j
-  exact ⟨Triangle.π₃.mapIso (isoTriangleOfIso₁₂ _ _ hF hG _ _ (he i j h))⟩
+/-- `s.hnFiltration E` is the filtration chosen from `s.nonempty_hnFiltration E`. -/
+lemma hnFiltration_def (E : C) : s.hnFiltration E = (s.nonempty_hnFiltration E).some :=
+  (rfl)
 
-/-- The phases of the same index of two Harder–Narasimhan filtrations of `E` for the slices of `s`
-are equal. -/
-theorem phase_eq (F G : HNFiltration s.P E) {i : Fin F.n} {j : Fin G.n} (h : (i : ℕ) = j) :
-    F.phase i = G.phase j := by
-  obtain ⟨e⟩ := s.nonempty_factor_iso F G h
-  have hA : s.P (F.phase i) (G.factor j) := (s.P _).prop_of_iso e (F.mem_factor i)
-  exact (s.phiPlus_eq_of_mem (G.not_isZero_factor j) hA).symm.trans
-    (s.phiPlus_eq_of_mem (G.not_isZero_factor j) (G.mem_factor j))
+/-- The Harder–Narasimhan factors `A₀, …, Aₙ₋₁` of `E` for the slices of `s`: the factors of the
+chosen filtration `s.hnFiltration E`. Up to isomorphism they are the factors of every
+Harder–Narasimhan filtration of `E` (`TauCeti.Slicing.nonempty_iso_hnFactor`). -/
+noncomputable def hnFactor (E : C) (i : Fin (s.hnFiltration E).n) : C :=
+  (s.hnFiltration E).factor i
+
+/-- `s.hnFactor E i` is the factor `Aᵢ` of `s.hnFiltration E`. -/
+lemma hnFactor_def (i : Fin (s.hnFiltration E).n) :
+    s.hnFactor E i = (s.hnFiltration E).factor i :=
+  (rfl)
+
+/-- The Harder–Narasimhan factor `Aᵢ` of `E` lies in the slice of the phase `φᵢ` of
+`s.hnFiltration E`. -/
+lemma mem_hnFactor (i : Fin (s.hnFiltration E).n) :
+    s.P ((s.hnFiltration E).phase i) (s.hnFactor E i) := by
+  rw [hnFactor_def]
+  exact (s.hnFiltration E).mem_factor i
+
+/-- The Harder–Narasimhan factors of `E` for the slices of `s` are nonzero. -/
+lemma not_isZero_hnFactor (i : Fin (s.hnFiltration E).n) : ¬ IsZero (s.hnFactor E i) := by
+  rw [hnFactor_def]
+  exact (s.hnFiltration E).not_isZero_factor i
+
+/-- The factor `Aᵢ` of any Harder–Narasimhan filtration of `E` for the slices of `s` is
+isomorphic to the Harder–Narasimhan factor of `E` of the same index. -/
+theorem nonempty_iso_hnFactor (F : HNFiltration s.P E) {i : Fin F.n}
+    {j : Fin (s.hnFiltration E).n} (h : (i : ℕ) = j) : Nonempty (F.factor i ≅ s.hnFactor E j) := by
+  rw [hnFactor_def]
+  exact s.nonempty_iso_factor F _ (Iso.refl E) h
+
+/-- Isomorphic objects have isomorphic Harder–Narasimhan factors for the slices of `s`, index by
+index. -/
+theorem nonempty_iso_hnFactor_of_iso {E' : C} (e : E ≅ E') {i : Fin (s.hnFiltration E).n}
+    {j : Fin (s.hnFiltration E').n} (h : (i : ℕ) = j) :
+    Nonempty (s.hnFactor E i ≅ s.hnFactor E' j) := by
+  rw [hnFactor_def, hnFactor_def]
+  exact s.nonempty_iso_factor _ _ e h
+
+/-- `E⟦a⟧` has as many Harder–Narasimhan factors for the slices of `s` as `E`. -/
+@[simp]
+theorem hnFiltration_n_shift (a : ℤ) : (s.hnFiltration (E⟦a⟧)).n = (s.hnFiltration E).n :=
+  (s.n_eq_n _ ((s.hnFiltration E).shift a fun φ X ↦ (s.shift_int_iff φ a X).2) (Iso.refl _)).trans
+    (HNFiltration.shift_n ..)
+
+/-- The Harder–Narasimhan phases of `E⟦a⟧` for the slices of `s` are those of `E` increased by
+`a`, index by index. -/
+theorem hnFiltration_phase_shift (a : ℤ) {i : Fin (s.hnFiltration E).n}
+    {j : Fin (s.hnFiltration (E⟦a⟧)).n} (h : (i : ℕ) = j) :
+    (s.hnFiltration (E⟦a⟧)).phase j = (s.hnFiltration E).phase i + a := by
+  have hP : ∀ (φ : ℝ) (X : C), s.P φ X → s.P (φ + a) (X⟦a⟧) := fun φ X ↦ (s.shift_int_iff φ a X).2
+  simpa using (s.phase_eq_phase ((s.hnFiltration E).shift a hP) (s.hnFiltration (E⟦a⟧))
+    (Iso.refl _) (i := i.cast ((s.hnFiltration E).shift_n a hP).symm) (by simpa using h)).symm
+
+/-- The Harder–Narasimhan factors of `E⟦a⟧` for the slices of `s` are those of `E` shifted by `a`,
+index by index. -/
+theorem nonempty_iso_hnFactor_shift (a : ℤ) {i : Fin (s.hnFiltration E).n}
+    {j : Fin (s.hnFiltration (E⟦a⟧)).n} (h : (i : ℕ) = j) :
+    Nonempty (s.hnFactor (E⟦a⟧) j ≅ (s.hnFactor E i)⟦a⟧) := by
+  have hP : ∀ (φ : ℝ) (X : C), s.P φ X → s.P (φ + a) (X⟦a⟧) := fun φ X ↦ (s.shift_int_iff φ a X).2
+  obtain ⟨e⟩ := s.nonempty_iso_hnFactor ((s.hnFiltration E).shift a hP)
+    (i := i.cast ((s.hnFiltration E).shift_n a hP).symm) (by simpa using h)
+  exact ⟨(by simpa [hnFactor_def] using e : _ ≅ _).symm⟩
 
 end Slicing
 

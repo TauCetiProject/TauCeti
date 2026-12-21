@@ -285,7 +285,7 @@ theorem antitone_quotientCyclicAction_comp (hU : ∀ i, IsOpen (U i))
     (hV0 : ∀ y ∉ quotientCyclicBlock U, V y = 0) {γ : ℝ → _} (hγ : IsMIntegralCurve γ V) :
     Antitone (quotientCyclicAction hS ∘ γ) :=
   have h := mdifferentiableAt_quotientCyclicAction_and_mvfderiv_nonpos hS hU hSU hVc hV0
-  hγ.antitone_comp_of_ne_zero hV h.1 h.2
+  hγ.antitone_comp_of_ne_zero (fun t _ ↦ hV (γ t)) (fun t ↦ h.1 (γ t)) (fun t ↦ h.2 (γ t))
 
 /-- **The cyclic action strictly decreases along nonconstant trajectories of the cut-off flow.**
 Under the hypotheses of `TauCeti.antitone_quotientCyclicAction_comp`, if `V` does not vanish at the
@@ -303,7 +303,8 @@ theorem quotientCyclicAction_lt_of_ne_zero (hU : ∀ i, IsOpen (U i))
     quotientCyclicAction hS (γ t) < quotientCyclicAction hS (γ s) := by
   let := diagonalQuotientRiemannianBundle (ZMod N)
   obtain ⟨hd, hle⟩ := mdifferentiableAt_quotientCyclicAction_and_mvfderiv_nonpos hS hU hSU hVc hV0
-  refine hγ.lt_of_mvfderiv_apply_lt_zero_of_ne_zero hV hd hle ?_ hst
+  refine hγ.lt_of_mvfderiv_apply_lt_zero_of_ne_zero (fun t _ ↦ hV (γ t))
+    (fun t ↦ hd (γ t)) (fun t ↦ hle (γ t)) ?_ hst
   -- at `γ s` both the multiple and the gradient are nonzero, since `V (γ s) ≠ 0`
   obtain ⟨c, hc0, hcy⟩ := hVc (γ s)
   have hc : c ≠ 0 := fun h ↦ hs (by rw [hcy, h, zero_smul])

@@ -10,14 +10,21 @@ public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.Algebra.Polynomial.Taylor
+public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Analysis.Polynomial.L1Norm
+public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+import Mathlib.Analysis.MeanInequalities
 import Mathlib.Data.Nat.Choose.Bounds
+import TauCeti.Analysis.Polynomial.Majorant
+import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Algebra.Polynomial.HasseDeriv
 import TauCeti.Data.Nat.Choose.Bounds
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Lifts
 import TauCeti.Algebra.Polynomial.Taylor
+import TauCeti.Algebra.MvPolynomial.Polynomial
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -47,7 +54,14 @@ denominator bound and a size bound.
   Taylor expansion of `Δ(X; k) ^ l` at `x`, rescaled by `L`, has the numbers `L ^ m Δ(x; k, l, m)`
   as coefficients.
 * **Size.** If `x` is rational with `|x| ≤ n`, then `|Δ(x; k, l, m)| ≤ 2 ^ (l (n + k + 1))`,
-  because the coefficient length of `Δ(X + x; k)` is at most `(n + k + 1 choose k)`.
+  because the coefficient length of `Δ(X + x; k)` is at most `(n + k + 1 choose k)`. Yu's sharper
+  bound `|Δ(z; k, l, m)| ≤ (e (|z| + k) / k) ^ (k l)` holds at every real or complex `z`: the Taylor
+  expansion of `Δ(z + Y; k)` is majorized coefficientwise by `(Y + |z| + k) ^ k / k!`, and
+  Stirling's formula bounds the resulting binomial coefficients. For a product of values at
+  points `z j` with `|z j| ≤ A` and orders `τ j` with `∑ j, τ j ≤ T`, the weighted
+  arithmetic-geometric mean inequality gives `∏ j, |Δ(z j; τ j)| ≤ e ^ T (1 + n A / T) ^ T`, where
+  `n` is the number of factors. These two bounds control the integer coefficients of the
+  auxiliary function in Yu's `p`-adic method.
 
 Read at a single prime `p`, the denominator bound with `L = lcm(1, …, k)` says that
 `v_p(Δ(x; k, l, m)) ≥ -m v_p(lcm(1, …, k))` for every integer `x`.
@@ -69,6 +83,13 @@ Read at a single prime `p`, the denominator bound with `L = lcm(1, …, k)` says
   `Δ(q x; k) ∈ ℤ`.
 * `TauCeti.bakerDeltaSequence`: for `q ≠ 0`, the polynomials `Δ(q X; k)` over a field of
   characteristic zero form a polynomial sequence.
+* `TauCeti.eval_prod_aeval_X_bakerDeltaSequence` and
+  `TauCeti.prod_aeval_X_bakerDeltaSequence_mem_restrictTotalDegree`: the values and the total
+  degree of the products `∏ i, Δ(q X i; τ i)` in separate variables.
+* `TauCeti.sum_algebraMap_prod_aeval_multichoose_mul_pow_mul_eq_zero`: the transfer of vanishing
+  from the system `∑_l d_l ∏ i, Δ(w_{l i}; τ i)` to the system with the extra factors
+  `(∑ i, w_{l i} ℓ i) ^ v`, since the products `∏ i, Δ(X i; τ i)` span the polynomials of
+  bounded total degree.
 * `TauCeti.l1Norm_taylor_multichoose_X_add_one_le`: the coefficient length of `Δ(X + x; k)` is
   at most `(n + k + 1 choose k)` when `|x| ≤ n`.
 * `TauCeti.abs_eval_hasseDeriv_multichoose_X_add_one_pow_le`: the size bound.
@@ -77,12 +98,24 @@ Read at a single prime `p`, the denominator bound with `L = lcm(1, …, k)` says
 * `abs_sum_eval_iterate_derivative_mul_eval_hasseDeriv_multichoose_X_add_one_comp_C_mul_X_le`
   (in `TauCeti`): a bound on a differential operator `P(d/dX)` applied to `Δ(q X; τ)`, with
   rational rescaling and evaluation parameters.
+* `TauCeti.norm_aeval_hasseDeriv_multichoose_X_add_one_pow_le`: Yu's size bound
+  `|Δ(z; k, l, m)| ≤ (e (|z| + k) / k) ^ (k l)` at real or complex `z` (Yu, Lemma 1.6, (1.11)).
+* `TauCeti.norm_aeval_multichoose_X_add_one_le`: its case `|Δ(z; k)| ≤ e ^ k (1 + A / k) ^ k`
+  for `|z| ≤ A`.
+* `TauCeti.prod_norm_aeval_multichoose_X_add_one_le`: Yu's product bound
+  `∏ j, |Δ(z j; τ j)| ≤ e ^ T (1 + n A / T) ^ T` (Yu, Lemma 1.7).
 
 ## References
 
 * A. Baker, *A sharpening of the bounds for linear forms in logarithms*, Acta Arith. **21**
   (1972), 117–129.
-* Kunrui Yu, *Linear forms in p-adic logarithms II*, Compositio Math. **74** (1990), 15–113, §1.
+* Kunrui Yu, *Linear forms in p-adic logarithms II*, Compositio Math. **74** (1990), 15–113, §1,
+  Lemmas 1.6 and 1.7.
+* Kunrui Yu, *Linear forms in p-adic logarithms*, Acta Arith. **53** (1989), 107–186, Lemmas 2.3
+  and 2.4.
+* J. H. Loxton, M. Mignotte, A. J. van der Poorten and M. Waldschmidt, *A lower bound for linear
+  forms in the logarithms of algebraic numbers*, C. R. Math. Rep. Acad. Sci. Canada **11** (1987),
+  119–124.
 -/
 
 public section
@@ -290,6 +323,110 @@ theorem isUnit_leadingCoeff_bakerDeltaSequence (K : Type*) [Field K] [CharZero K
     (hq : q ≠ 0) (k : ℕ) : IsUnit (bakerDeltaSequence K hq k).leadingCoeff :=
   isUnit_iff_ne_zero.2 (leadingCoeff_ne_zero.2 ((bakerDeltaSequence K hq).ne_zero k))
 
+section Transfer
+
+variable {F K : Type*} [Field F] [CharZero F] [CommRing K] [Algebra F K] {ι κ : Type*}
+  [Fintype ι]
+
+/-- The value at `w` of the product `∏ i, Δ(q X i; τ i)` of Baker's binomial polynomials in
+separate variables is `∏ i, Δ(q w i; τ i)`. -/
+theorem eval_prod_aeval_X_bakerDeltaSequence {q : ℤ} (hq : q ≠ 0) (w : ι → F) (τ : ι → ℕ) :
+    MvPolynomial.eval w (∏ i, Polynomial.aeval (MvPolynomial.X i : MvPolynomial ι F)
+      (bakerDeltaSequence F hq (τ i))) =
+      ∏ i, aeval ((q : F) * w i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i)) := by
+  simp only [map_prod, MvPolynomial.eval_polynomial_aeval, MvPolynomial.eval_X,
+    bakerDeltaSequence_apply, eval_map_algebraMap, aeval_comp, map_mul, aeval_X,
+    map_intCast]
+
+/-- The product `∏ i, Δ(q X i; τ i)` of Baker's binomial polynomials in separate variables has
+total degree at most `∑ i, τ i`. -/
+theorem prod_aeval_X_bakerDeltaSequence_mem_restrictTotalDegree {q : ℤ} (hq : q ≠ 0)
+    (τ : ι → ℕ) :
+    ∏ i, Polynomial.aeval (MvPolynomial.X i : MvPolynomial ι F) (bakerDeltaSequence F hq (τ i)) ∈
+      MvPolynomial.restrictTotalDegree ι F (∑ i, τ i) := by
+  classical
+  rw [← (bakerDeltaSequence F hq).span_prod_aeval_X_eq_restrictTotalDegree
+    fun k _ ↦ isUnit_leadingCoeff_bakerDeltaSequence F hq k]
+  exact Submodule.subset_span ⟨Finsupp.equivFunOnFinite.symm τ, by simp [Finsupp.degree_eq_sum],
+    by simp⟩
+
+/-- If `∑_l d_l ∏ i, Δ(w_{l i}; τ i)` vanishes for every `τ` of degree at most `N`, then
+`∑_l d_l R(w_l)` vanishes for every polynomial `R` of total degree at most `N`. -/
+private theorem sum_algebraMap_eval_mul_eq_zero {s : Finset κ} {w : κ → ι → F} {d : κ → K}
+    {N : ℕ} (h : ∀ τ : ι → ℕ, ∑ i, τ i ≤ N → ∑ l ∈ s,
+      algebraMap F K (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) * d l = 0)
+    {R : MvPolynomial ι F} (hR : R ∈ MvPolynomial.restrictTotalDegree ι F N) :
+    ∑ l ∈ s, algebraMap F K (MvPolynomial.eval (w l) R) * d l = 0 := by
+  classical
+  let ev : MvPolynomial ι F →ₗ[F] K :=
+    ∑ l ∈ s, (MvPolynomial.aeval (w l)).toLinearMap.smulRight (d l)
+  have hev (R : MvPolynomial ι F) :
+      ev R = ∑ l ∈ s, algebraMap F K (MvPolynomial.eval (w l) R) * d l := by
+    simp [ev, Algebra.smul_def, MvPolynomial.aeval_eq_eval]
+  have key : MvPolynomial.restrictTotalDegree ι F N ≤ LinearMap.ker ev := by
+    rw [← (bakerDeltaSequence F one_ne_zero).span_prod_aeval_X_eq_restrictTotalDegree
+      fun k _ ↦ isUnit_leadingCoeff_bakerDeltaSequence F one_ne_zero k, Submodule.span_le]
+    rintro _ ⟨τ, hτ, rfl⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker, hev]
+    simp only [eval_prod_aeval_X_bakerDeltaSequence, Int.cast_one, one_mul]
+    exact h τ (by simpa [Finsupp.degree_eq_sum] using hτ)
+  rw [← hev]
+  exact key hR
+
+/-- **Transfer of vanishing to the derivative system.** Let `F` be a field of characteristic zero
+and `K` an `F`-algebra, and for points `w_l ∈ F ^ ι` and `ℓ ∈ K ^ ι` put
+`x_l = ∑ i, w_{l i} ℓ i`. If
+
+`∑_l d_l ∏ i, Δ(w_{l i}; τ i) = 0`
+
+for every `τ` with `∑ i, τ i ≤ N`, where `Δ(X; k) = (X + 1) ⋯ (X + k) / k!` is Baker's binomial
+polynomial, then also
+
+`∑_l d_l ∏ i, Δ(w_{l i}; τ i) x_l ^ v = 0`
+
+whenever `∑ i, τ i + v ≤ N`. The powers `x_l ^ v / v!` are the divided derivatives of
+`exp (x_l z)`, so this passes vanishing of Baker's and Yu's auxiliary systems to the
+`z`-derivatives of the auxiliary functions. -/
+theorem sum_algebraMap_prod_aeval_multichoose_mul_pow_mul_eq_zero {s : Finset κ}
+    (w : κ → ι → F) (ℓ : ι → K) (d : κ → K) {N : ℕ}
+    (h : ∀ τ : ι → ℕ, ∑ i, τ i ≤ N → ∑ l ∈ s,
+      algebraMap F K (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) * d l = 0)
+    (τ : ι → ℕ) (v : ℕ) (hτv : ∑ i, τ i + v ≤ N) :
+    ∑ l ∈ s, algebraMap F K (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) *
+      (∑ i, algebraMap F K (w l i) * ℓ i) ^ v * d l = 0 := by
+  classical
+  -- the claim for an arbitrary polynomial `R` of total degree at most `N - v`, by induction on `v`
+  have hpow (v : ℕ) : ∀ R : MvPolynomial ι F, R.totalDegree + v ≤ N →
+      ∑ l ∈ s, algebraMap F K (MvPolynomial.eval (w l) R) *
+        (∑ i, algebraMap F K (w l i) * ℓ i) ^ v * d l = 0 := by
+    induction v with
+    | zero =>
+      intro R hR
+      simpa using sum_algebraMap_eval_mul_eq_zero h
+        ((MvPolynomial.mem_restrictTotalDegree _ _ _).2 (by simpa using hR))
+    | succ v ih =>
+      intro R hR
+      have hXR (i : ι) : (MvPolynomial.X i * R).totalDegree + v ≤ N := by
+        have := MvPolynomial.totalDegree_mul (MvPolynomial.X i) R
+        have := MvPolynomial.totalDegree_X (R := F) i
+        omega
+      calc ∑ l ∈ s, algebraMap F K (MvPolynomial.eval (w l) R) *
+            (∑ i, algebraMap F K (w l i) * ℓ i) ^ (v + 1) * d l
+          = ∑ i, ℓ i * ∑ l ∈ s, algebraMap F K (MvPolynomial.eval (w l) (MvPolynomial.X i * R)) *
+              (∑ i, algebraMap F K (w l i) * ℓ i) ^ v * d l := by
+            simp only [mul_sum, sum_mul, pow_succ]
+            rw [sum_comm]
+            refine sum_congr rfl fun l _ ↦ sum_congr rfl fun i _ ↦ ?_
+            simp only [map_mul, MvPolynomial.eval_X]
+            ring
+        _ = 0 := sum_eq_zero fun i _ ↦ by rw [ih _ (hXR i), mul_zero]
+  have hdeg := (MvPolynomial.mem_restrictTotalDegree _ _ _).1
+    (prod_aeval_X_bakerDeltaSequence_mem_restrictTotalDegree (F := F) one_ne_zero τ)
+  have h := hpow v _ (by grw [hdeg]; exact hτv)
+  simpa only [eval_prod_aeval_X_bakerDeltaSequence, Int.cast_one, one_mul] using h
+
+end Transfer
+
 /-- The coefficient length of the translate `Δ(X + x; k)` is at most `(n + k + 1 choose k)`
 whenever `|x| ≤ n`. -/
 theorem l1Norm_taylor_multichoose_X_add_one_le {x : ℚ} {n : ℕ} (hx : |x| ≤ n)
@@ -412,5 +549,147 @@ theorem abs_sum_eval_iterate_derivative_mul_eval_hasseDeriv_multichoose_X_add_on
         mul_le_mul_of_nonneg_right (Nat.sum_range_factorial_mul_pow_le _ (abs_nonneg _))
           (by positivity)
     _ = _ := by ring
+
+section YuSize
+
+/-- The Taylor expansion `Δ(z + Y; j) = ∏_{i ≤ j} ((z + i) / i + Y / i)` of Baker's binomial
+polynomial at a point `z` of `ℝ` or `ℂ` is majorized coefficientwise by `(Y + a) ^ j / j!` whenever
+`|z| + j ≤ a`. -/
+private theorem norm_coeff_taylor_map_multichoose_X_add_one_le {𝕂 : Type*} [RCLike 𝕂] (z : 𝕂)
+    {a : ℝ} {j : ℕ} (hj : ‖z‖ + j ≤ a) (i : ℕ) :
+    ‖(taylor z ((Ring.multichoose (X + 1 : ℚ[X]) j).map (algebraMap ℚ 𝕂))).coeff i‖ ≤
+      (C ((j ! : ℝ)⁻¹) * (X + C a) ^ j).coeff i := by
+  induction j generalizing i with
+  | zero =>
+    simp only [Ring.multichoose_zero_right, Polynomial.map_one, taylor_one, Nat.factorial_zero,
+      Nat.cast_one, inv_one, C_1, one_mul, pow_zero, coeff_one]
+    split_ifs <;> simp
+  | succ j ih =>
+    push_cast at hj
+    have hc : ‖((j : 𝕂) + 1)⁻¹‖ = ((j : ℝ) + 1)⁻¹ := by
+      rw [norm_inv, ← Nat.cast_add_one, RCLike.norm_natCast, Nat.cast_add_one]
+    -- The new linear factor `(z + j + 1) / (j + 1) + Y / (j + 1)` is majorized by
+    -- `(Y + a) / (j + 1)`.
+    have hlin (i : ℕ) :
+        ‖(taylor z ((C ((j + 1 : ℚ)⁻¹) * X + 1).map (algebraMap ℚ 𝕂))).coeff i‖ ≤
+          (C (((j : ℝ) + 1)⁻¹) * (X + C a)).coeff i := by
+      have hmap : (C ((j + 1 : ℚ)⁻¹) * X + 1 : ℚ[X]).map (algebraMap ℚ 𝕂) =
+          C (((j : 𝕂) + 1)⁻¹) * X + C 1 := by
+        simp
+      rw [hmap, map_add, taylor_mul, taylor_C, taylor_X, taylor_C]
+      rcases i with _ | _ | i
+      · simp only [coeff_add, coeff_C_mul, coeff_X_zero, coeff_C_zero, zero_add]
+        refine (norm_add_le _ _).trans ?_
+        rw [norm_mul, hc, norm_one]
+        calc ((j : ℝ) + 1)⁻¹ * ‖z‖ + 1 = ((j : ℝ) + 1)⁻¹ * (‖z‖ + (j + 1)) := by field_simp
+          _ ≤ ((j : ℝ) + 1)⁻¹ * a := by gcongr
+      · simp [coeff_one, hc]
+      · simp [coeff_X, coeff_one]
+    have hfac : C ((((j + 1) ! : ℕ) : ℝ)⁻¹) * (X + C a) ^ (j + 1) =
+        C ((j ! : ℝ)⁻¹) * (X + C a) ^ j * (C (((j : ℝ) + 1)⁻¹) * (X + C a)) := by
+      rw [Nat.factorial_succ, Nat.cast_mul, mul_inv, C_mul, pow_succ]
+      push_cast
+      ring
+    rw [hfac, multichoose_X_add_one_succ, Polynomial.map_mul, taylor_mul]
+    exact norm_coeff_mul_le_coeff_mul (ih (by linarith)) hlin i
+
+/-- **Yu's size bound for Baker's binomial polynomials** (Yu, Lemma 1.6, (1.11)). For every
+`z` in `ℝ` or `ℂ` (any `RCLike` field) and all `k, l, m`,
+
+`|Δ(z; k, l, m)| = |(1 / m!) (d / dz) ^ m (Δ(z; k) ^ l)| ≤ (e (|z| + k) / k) ^ (k l)`. -/
+theorem norm_aeval_hasseDeriv_multichoose_X_add_one_pow_le {𝕂 : Type*} [RCLike 𝕂] (z : 𝕂)
+    (k l m : ℕ) :
+    ‖aeval z (hasseDeriv m (Ring.multichoose (X + 1 : ℚ[X]) k ^ l))‖ ≤
+      (Real.exp 1 * (‖z‖ + k) / k) ^ (k * l) := by
+  -- The `m`-th Taylor coefficient of `Δ(z + Y; k) ^ l` is majorized by that of
+  -- `(Y + |z| + k) ^ (k l) / k! ^ l`.
+  have hlhs : aeval z (hasseDeriv m (Ring.multichoose (X + 1 : ℚ[X]) k ^ l)) =
+      (taylor z ((Ring.multichoose (X + 1 : ℚ[X]) k).map (algebraMap ℚ 𝕂)) ^ l).coeff m := by
+    rw [← taylor_pow, taylor_coeff, aeval_def, eval₂_eq_eval_map, ← hasseDeriv_map,
+      Polynomial.map_pow]
+  have hrhs : ((C ((k ! : ℝ)⁻¹) * (X + C (‖z‖ + k)) ^ k) ^ l).coeff m =
+      ((k ! : ℝ)⁻¹) ^ l * ((‖z‖ + k) ^ (k * l - m) * ((k * l).choose m : ℝ)) := by
+    rw [mul_pow, ← C_pow, ← pow_mul, coeff_C_mul, coeff_X_add_C_pow]
+  rw [hlhs]
+  refine (norm_coeff_pow_le_coeff_pow
+    (norm_coeff_taylor_map_multichoose_X_add_one_le z le_rfl) l m).trans ?_
+  rw [hrhs]
+  exact inv_factorial_pow_mul_pow_mul_choose_le (by linarith [norm_nonneg z])
+
+/-- The case `l = 1`, `m = 0` of Yu's size bound, in the form used for products: if `|z| ≤ A`,
+then `|Δ(z; k)| ≤ e ^ k (1 + A / k) ^ k`. -/
+theorem norm_aeval_multichoose_X_add_one_le {𝕂 : Type*} [RCLike 𝕂] {z : 𝕂} {A : ℝ}
+    (hz : ‖z‖ ≤ A) (k : ℕ) :
+    ‖aeval z (Ring.multichoose (X + 1 : ℚ[X]) k)‖ ≤ Real.exp k * (1 + A / k) ^ k := by
+  have h := norm_aeval_hasseDeriv_multichoose_X_add_one_pow_le z k 1 0
+  rw [hasseDeriv_zero, LinearMap.id_apply, pow_one, mul_one] at h
+  refine h.trans ?_
+  rcases Nat.eq_zero_or_pos k with rfl | hpos
+  · simp
+  have hk : (0 : ℝ) < k := Nat.cast_pos.mpr hpos
+  rw [← Real.exp_one_pow, ← mul_pow, mul_div_assoc]
+  gcongr
+  rw [add_div, div_self hk.ne', add_comm]
+  gcongr
+
+/-- **Yu's product bound for Baker's binomial polynomials** (Yu, Lemma 1.7). Let `z j` be real or
+complex numbers (in any `RCLike` field) with `|z j| ≤ A`, indexed by a finite type of cardinality
+`n`, and let `τ j` be natural numbers with `∑ j, τ j ≤ T`. Then
+
+`∏ j, |Δ(z j; τ j)| ≤ e ^ T (1 + n A / T) ^ T`.
+
+In Yu's application `z j = b_n λ_j - b_j λ_n` for integers with `|b_j| ≤ B'`, `|b_n| ≤ B_n`,
+`0 ≤ λ_j ≤ L'` and `0 ≤ λ_n ≤ L_n`, so that `A = B_n L' + B' L_n`. -/
+theorem prod_norm_aeval_multichoose_X_add_one_le {𝕂 ι : Type*} [RCLike 𝕂] [Fintype ι]
+    (z : ι → 𝕂) (τ : ι → ℕ) {A : ℝ} (hz : ∀ j, ‖z j‖ ≤ A) {T : ℕ} (hT : ∑ j, τ j ≤ T) :
+    ∏ j, ‖aeval (z j) (Ring.multichoose (X + 1 : ℚ[X]) (τ j))‖ ≤
+      Real.exp T * (1 + Fintype.card ι * A / T) ^ T := by
+  classical
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨j₀⟩⟩
+  · simp
+  have hA : 0 ≤ A := (norm_nonneg _).trans (hz j₀)
+  -- Each factor is at most `e ^ τ (1 + A / τ) ^ τ`.
+  refine (prod_le_prod₀ (fun j _ ↦ norm_nonneg _) fun j _ ↦
+    norm_aeval_multichoose_X_add_one_le (hz j) (τ j)).trans ?_
+  rw [prod_mul_distrib, ← Real.exp_sum]
+  have hS : ∑ j, (τ j : ℝ) ≤ T := by exact_mod_cast hT
+  rcases Nat.eq_zero_or_pos T with hT0 | hTpos
+  · have hτ (j : ι) : τ j = 0 := by
+      have := (single_le_sum (fun j _ ↦ Nat.zero_le (τ j)) (mem_univ j)).trans hT
+      omega
+    simp [hτ, hT0]
+  have hTr : (0 : ℝ) < T := Nat.cast_pos.mpr hTpos
+  refine mul_le_mul (Real.exp_le_exp.mpr hS) ?_ (prod_nonneg fun j _ ↦ by positivity)
+    (Real.exp_pos _).le
+  -- Weighted AM-GM with weights `τ j / T` on `1 + A / τ j` and `1 - ∑ j, τ j / T` on `1`.
+  let w : Option ι → ℝ := fun o ↦ o.elim ((T - ∑ j, (τ j : ℝ)) / T) fun j ↦ τ j / T
+  let v : Option ι → ℝ := fun o ↦ o.elim 1 fun j ↦ 1 + A / τ j
+  have hamgm := Real.geom_mean_le_arith_mean_weighted univ w v
+    (fun o _ ↦ by cases o <;> simp only [w, Option.elim] <;> positivity)
+    (by simp only [w, Fintype.sum_option, Option.elim, ← sum_div]; field_simp; ring)
+    (fun o _ ↦ by cases o <;> simp only [v, Option.elim] <;> positivity)
+  simp only [w, v, Fintype.prod_option, Fintype.sum_option, Option.elim, Real.one_rpow, one_mul,
+    mul_one] at hamgm
+  have hsum : (T - ∑ j, (τ j : ℝ)) / T + ∑ j, τ j / T * (1 + A / τ j) ≤
+      1 + Fintype.card ι * A / T := by
+    have hterm (j : ι) : (τ j : ℝ) / T * (1 + A / τ j) ≤ (τ j + A) / T := by
+      rcases Nat.eq_zero_or_pos (τ j) with h0 | hpos
+      · simp only [h0, Nat.cast_zero, zero_div, zero_mul, zero_add]
+        positivity
+      · have hτ : (0 : ℝ) < τ j := Nat.cast_pos.mpr hpos
+        rw [div_mul_eq_mul_div, mul_add, mul_one, mul_div_cancel₀ _ hτ.ne']
+    calc (T - ∑ j, (τ j : ℝ)) / T + ∑ j, τ j / T * (1 + A / τ j)
+        ≤ (T - ∑ j, (τ j : ℝ)) / T + ∑ j, (τ j + A) / T := by gcongr with j; exact hterm j
+      _ = 1 + Fintype.card ι * A / T := by
+        rw [← sum_div, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul]
+        field_simp
+        ring
+  have hpow := pow_le_pow_left₀ (prod_nonneg fun j _ ↦ by positivity) (hamgm.trans hsum) T
+  rw [← prod_pow] at hpow
+  refine le_of_eq_of_le (prod_congr rfl fun j _ ↦ ?_) hpow
+  rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity),
+    div_mul_cancel₀ _ hTr.ne']
+
+end YuSize
 
 end TauCeti

@@ -11,7 +11,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
-import TauCeti.LinearAlgebra.End.Centralizer
+import TauCeti.LinearAlgebra.End.Centralizer.Basic
 
 /-!
 # The monoid-algebra action of a representation
@@ -68,6 +68,8 @@ the group algebra to the vanishing of the norm map.
 * `Representation.asAlgebraHom_apply` and `Representation.apply_asAlgebraHom_apply`: over any
   monoid, `a` sends `x` to the finite sum `Σ_g a_g ρ(g) x`, and the translate by `g` of this
   vector is `Σ_{g'} a_{g'} ρ(g g') x`.
+* `Representation.mem_annihilator_asModule_iff`: the annihilator of the module of `ρ` consists of
+  the elements that act by zero.
 * `Representation.asAlgebraHom_mem_of_coeff_mem`: this action preserves membership in a
   submodule over a smaller scalar semiring when the coefficients and translates on the support
   belong to that semiring and submodule, respectively.
@@ -79,10 +81,13 @@ the group algebra to the vanishing of the norm map.
   representation through the augmentation.
 * `Representation.trivialAsModuleSemilinearEquiv`: a monoid isomorphism `G ≃* H` identifies the
   modules of the trivial representations, semilinearly over `k[G] ≃+* k[H]`.
+* `Representation.trivialAsModuleCompHomEquiv`: along a monoid homomorphism `f : H →* G`, the
+  module of the trivial representation of `G`, restricted to `k[H]`, is that of `H`.
 * `Representation.Equiv.conjAlgEquiv_asAlgebraHom`: an equivalence of representations conjugates
   the action of the monoid algebra.
 * `Representation.asAlgebraHom_quotient_mk`: the action on a quotient representation is induced
   by the action on the representation.
+* `Subrepresentation.asAlgebraHom_quotient_mk`: the same for the quotient by a subrepresentation.
 * `Representation.asAlgebraHom_eq_zero_of_mul_single_eq_neg`: with doubling injective on `V`, an
   algebra element negated by right multiplication by an element fixing `v` annihilates `v`.
 * `Representation.asAlgebraHom_sum_single_one`: for a finite group, the norm element
@@ -244,6 +249,16 @@ theorem asAlgebraHom_apply (ρ : Representation k G V) (a : MonoidAlgebra k G) (
   simp [asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum, LinearMap.coe_sum,
     Finset.sum_apply]
 
+/-- An element of the monoid algebra annihilates the module of a representation exactly when it acts
+by zero. -/
+theorem mem_annihilator_asModule_iff (ρ : Representation k G V) {a : MonoidAlgebra k G} :
+    a ∈ Module.annihilator (MonoidAlgebra k G) ρ.asModule ↔ ρ.asAlgebraHom a = 0 := by
+  rw [Module.mem_annihilator]
+  refine ⟨fun h ↦ LinearMap.ext fun v ↦ ?_, fun h v ↦ ρ.asModuleEquiv.injective ?_⟩
+  · rw [← ρ.asModuleEquiv.apply_symm_apply v, ← ρ.asModuleEquiv_map_smul, h, map_zero,
+      LinearMap.zero_apply]
+  · rw [ρ.asModuleEquiv_map_smul, h, LinearMap.zero_apply, map_zero]
+
 /-- The translate by `g` of the action of `a` on `x` is `Σ_{g'} a_{g'} ρ(g g') x`. -/
 theorem apply_asAlgebraHom_apply (ρ : Representation k G V) (a : MonoidAlgebra k G) (g : G)
     (x : V) : ρ g (ρ.asAlgebraHom a x) = a.coeff.sum fun g' c ↦ c • ρ (g * g') x := by
@@ -358,6 +373,41 @@ theorem asModuleEquiv_trivialAsModuleSemilinearEquiv (e : G ≃* H)
 
 end MulEquiv
 
+section MonoidHom
+
+variable {H : Type*} [Monoid H]
+
+variable (k V) in
+/-- Restriction of the trivial representation along a monoid homomorphism `f : H →* G`: the module
+of the trivial representation of `G` on `V`, with `k[H]` acting through
+`MonoidAlgebra.mapDomainRingHom k f`, is the module of the trivial representation of `H` on `V`,
+since both monoid algebras act through their augmentations. The underlying map is the identity of
+`V`. -/
+def trivialAsModuleCompHomEquiv (f : H →* G) :
+    letI := Module.compHom (trivial k G V).asModule (MonoidAlgebra.mapDomainRingHom k f)
+    (trivial k H V).asModule ≃ₗ[MonoidAlgebra k H] (trivial k G V).asModule :=
+  letI := Module.compHom (trivial k G V).asModule (MonoidAlgebra.mapDomainRingHom k f)
+  { (trivial k H V).asModuleEquiv.toAddEquiv.trans
+      (trivial k G V).asModuleEquiv.symm.toAddEquiv with
+    map_smul' := fun x v ↦ by
+      -- `k[H]` acts through `mapDomainRingHom k f`, by definition of `Module.compHom`.
+      have hx (w : (trivial k G V).asModule) :
+          x • w = MonoidAlgebra.mapDomainRingHom k f x • w := rfl
+      have ha : MonoidAlgebra.augmentation k G (MonoidAlgebra.mapDomainRingHom k f x) =
+          MonoidAlgebra.augmentation k H x :=
+        RingHom.congr_fun (MonoidAlgebra.augmentation_comp_mapDomainRingHom k f) x
+      apply (trivial k G V).asModuleEquiv.injective
+      simp only [RingHom.id_apply, hx, trivial_asModule_smul, ha]
+      simp }
+
+/-- `Representation.trivialAsModuleCompHomEquiv` is the identity on the underlying space `V`. -/
+theorem asModuleEquiv_trivialAsModuleCompHomEquiv (f : H →* G) (v : (trivial k H V).asModule) :
+    (trivial k G V).asModuleEquiv (trivialAsModuleCompHomEquiv k V f v) =
+      (trivial k H V).asModuleEquiv v :=
+  (trivial k G V).asModuleEquiv.apply_symm_apply _
+
+end MonoidHom
+
 end Representation
 
 end Range
@@ -422,6 +472,25 @@ theorem asAlgebraHom_sum_single_one (ρ : Representation k G V) :
 end Norm
 
 end Representation
+
+namespace Subrepresentation
+
+section Quotient
+
+variable {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
+  {ρ : Representation k G V} (ρ' : Subrepresentation ρ)
+
+/-- **The monoid-algebra action on the quotient by a subrepresentation** is induced by the action
+on the representation: `x` sends the class of `v` to the class of `x · v`. -/
+@[simp]
+theorem asAlgebraHom_quotient_mk (x : MonoidAlgebra k G) (v : V) :
+    ρ'.quotient.asAlgebraHom x (Submodule.Quotient.mk v) =
+      Submodule.Quotient.mk (ρ.asAlgebraHom x v) :=
+  ρ.asAlgebraHom_quotient_mk _ _ x v
+
+end Quotient
+
+end Subrepresentation
 
 namespace TauCeti.RepresentationTheory
 

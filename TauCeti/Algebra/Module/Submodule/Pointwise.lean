@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Span
 import TauCeti.Algebra.Module.Submodule.Map
+import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.Algebra.Order.Group.Action
 import Mathlib.Algebra.Ring.Action.Pointwise.Set
 import TauCeti.GroupTheory.Index.Exact
@@ -21,12 +22,13 @@ import TauCeti.GroupTheory.Index.Exact
 # Pointwise scalar actions on submodules
 
 This file also records how scalar products that fix or annihilate a scalar control its
-pointwise image of the whole module, and that `b M ≤ a M` when `a` divides `b`. If `P + I M = M`,
-then `P + Iⁿ M = M` for every `n`; if `P + r M = M`, then `r` acts surjectively on `M ⧸ S` for
-every `S ≥ P`. The image-membership result needs only a distributive monoid action. Over a ring
-of scalars, negating the scalar does not change the pointwise image of a submodule, since a
-submodule is closed under negation, and when `I` has finite quotient `M ⧸ I`, finiteness of
-`a • (I ⊓ D)` implies finiteness of `a • D`. A unit of a ring stabilizes an additive subgroup,
+pointwise image of the whole module, and that `b M ≤ a M` when `a` divides `b`, as well as
+`(a) P ≤ (b) P` for the principal left ideals and any submodule `P` when `b` divides `a`. If
+`P + I M = M`, then `P + Iⁿ M = M` for every `n`; if `P + r M = M`, then `r` acts surjectively on
+`M ⧸ S` for every `S ≥ P`. The image-membership result needs only a distributive monoid action.
+Over a ring of scalars, negating the scalar does not change the pointwise image of a submodule,
+since a submodule is closed under negation, and when `I` has finite quotient `M ⧸ I`, finiteness
+of `a • (I ⊓ D)` implies finiteness of `a • D`. A unit of a ring stabilizes an additive subgroup,
 viewed as a `ℤ`-submodule, exactly when multiplication by the unit and by its inverse both
 preserve it.
 
@@ -52,6 +54,8 @@ this file to restate both.
 
 * `Submodule.mem_pointwise_smul_iff_inv_smul_mem`: membership in `g • N` is equivalent to
   membership of `g⁻¹ • x` in `N`.
+* `Submodule.mem_units_smul_iff_inv_mul_mem`: membership in the translate `u N` of a submodule of
+  an algebra by a unit `u` is membership of `u⁻¹ x` in `N`.
 * `Submodule.smul_mem_pointwise_smul_iff₀`: for `a ≠ 0` in a group with zero,
   `a • x ∈ a • S ↔ x ∈ S`.
 * `Submodule.comap_restrictScalars_units_smul`: pulling back along a `K`-linear map commutes with
@@ -82,10 +86,13 @@ this file to restate both.
 * `Submodule.pow_smul_antitone`: the family is antitone in the exponent.
 * `Submodule.pow_add_smul_mem`: `M₀` absorbs further powers of a scalar drawn from `S`.
 * `Submodule.smul_top_le_smul_top_of_dvd`: `b M ≤ a M` when `a ∣ b`.
+* `Submodule.ideal_span_singleton_smul_le_of_dvd`: `(a) P ≤ (b) P` when `b ∣ a`, for the principal
+  left ideals of a semiring acting on any submodule `P`.
 * `Submodule.sup_pow_smul_top_eq_top`: `P + I M = M` implies `P + Iⁿ M = M`.
 * `Submodule.surjective_smul_quotient_of_sup_smul_top_eq_top`: if `P + r M = M`, then `r` acts
   surjectively on `M ⧸ S` for every `S ≥ P`.
 * `Submodule.neg_smul_eq_smul`: over a ring of scalars, `(-a) • N = a • N`.
+* `Submodule.natAbs_smul_eq_smul`: over ℤ, `(|a| : ℤ) • P = a • P`.
 * `Submodule.smul_top_eq_span_singleton`: pointwise scaling of `⊤ : Submodule R R` by `e` equals
   `Ideal.span {e}`.
 * `Ideal.span_singleton_eq_op_smul_top`: the left ideal `A e` is `MulOpposite.op e • ⊤`.
@@ -105,6 +112,12 @@ theorem mem_pointwise_smul_iff_inv_smul_mem {R M G : Type*} [Semiring R] [AddCom
     [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
     {N : Submodule R M} {g : G} {x : M} : x ∈ g • N ↔ g⁻¹ • x ∈ N := by
   rw [← SetLike.mem_coe, coe_pointwise_smul, Set.mem_smul_set_iff_inv_smul_mem, SetLike.mem_coe]
+
+/-- Membership in the translate `u N` of a submodule of an algebra by a unit `u` of the algebra:
+`x ∈ u N ↔ u⁻¹ x ∈ N`, with the action of `u⁻¹` written as multiplication. -/
+theorem mem_units_smul_iff_inv_mul_mem {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    {N : Submodule R A} {u : Aˣ} {x : A} : x ∈ u • N ↔ ↑u⁻¹ * x ∈ N :=
+  mem_pointwise_smul_iff_inv_smul_mem
 
 /-- Translating by a nonzero element of a group with zero preserves and reflects membership:
 `a • x ∈ a • S ↔ x ∈ S`. This is the submodule form of
@@ -330,6 +343,17 @@ theorem smul_top_le_smul_top_of_dvd {R M : Type*} [CommSemiring R] [AddCommMonoi
   rw [mul_smul]
   exact smul_mem_pointwise_smul _ _ ⊤ mem_top
 
+/-- If `b` divides `a`, then `(a) P ≤ (b) P` for the actions of the principal left ideals on any
+submodule `P`, over any semiring. -/
+theorem ideal_span_singleton_smul_le_of_dvd {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {a b : R} (h : b ∣ a) (P : Submodule R M) :
+    Ideal.span {a} • P ≤ Ideal.span {b} • P := by
+  obtain ⟨c, rfl⟩ := h
+  refine smul_le.2 fun r hr n hn ↦ ?_
+  obtain ⟨s, rfl⟩ := Ideal.mem_span_singleton'.1 hr
+  rw [mul_smul, mul_smul]
+  exact smul_mem _ s (smul_mem_smul (Ideal.mem_span_singleton_self b) (P.smul_mem c hn))
+
 /-- If `P` and `I M` together span `M`, then so do `P` and `Iⁿ M`, for every `n`. -/
 theorem sup_pow_smul_top_eq_top {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
     {I : Ideal R} {P : Submodule R M} (h : P ⊔ I • ⊤ = ⊤)
@@ -369,6 +393,12 @@ variable {α R M : Type*} [Ring α] [Ring R] [AddCommGroup M] [Module α M] [Mod
 theorem neg_smul_eq_smul (a : α) (N : Submodule R M) : (-a) • N = a • N :=
   SetLike.coe_injective <| by
     rw [coe_pointwise_smul, Set.neg_smul_set, ← coe_pointwise_smul, ← coe_set_neg, neg_eq_self]
+
+/-- Taking the absolute value of a scalar does not change the scaled submodule. -/
+theorem natAbs_smul_eq_smul {M : Type*} [AddCommGroup M] (a : ℤ) (P : Submodule ℤ M) :
+    (a.natAbs : ℤ) • P = a • P := by
+  obtain ⟨u, hu, habs⟩ := Int.exists_unit_of_abs a
+  rw [habs, mul_smul, smul_eq_self_of_isUnit hu]
 
 /-- A unit `u` of a ring stabilizes an additive subgroup `L` exactly when multiplication by `u` and
 by `u⁻¹` both carry `L` into itself. -/

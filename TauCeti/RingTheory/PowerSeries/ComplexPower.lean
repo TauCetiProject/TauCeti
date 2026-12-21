@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import TauCeti.RingTheory.PowerSeries.Binomial
+public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.Binomial
 
 /-!

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
-import Mathlib.Analysis.Analytic.Constructions
+import TauCeti.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.Uniqueness
 
 /-!
@@ -75,8 +75,7 @@ theorem AnalyticAt.fderiv_apply
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F] {f : E → F} {ξ : E → E} {x : E}
     (hf : AnalyticAt 𝕜 f x) (hξ : AnalyticAt 𝕜 ξ x) :
     AnalyticAt 𝕜 (fun z ↦ fderiv 𝕜 f z (ξ z)) x :=
-  ((ContinuousLinearMap.apply 𝕜 F : E →L[𝕜] (E →L[𝕜] F) →L[𝕜] F).analyticAt_bilinear _).comp
-    (hξ.prod hf.fderiv)
+  hf.fderiv.clm_apply hξ
 
 /-- **An analytic function stationary in a direction is constant along it.** Over a field of
 characteristic zero, if `f` has power series `p` on `Metric.eball x r` and its derivative in the

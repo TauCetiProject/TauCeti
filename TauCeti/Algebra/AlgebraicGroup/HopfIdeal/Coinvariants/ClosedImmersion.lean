@@ -74,7 +74,6 @@ theorem isIso_coinvariantsι_comp_mkQuotient [Algebra.Smooth k G]
       CommHopfAlgCat.mkQuotient G.obj J) := by
   have hG_red := geometricallyReducedCommHopfAlgProperty_of_smooth k G.obj
     ((smoothCommHopfAlgProperty_iff _).mpr inferInstance)
-  have : Algebra.IsGeometricallyReduced k G := hG_red.isGeometricallyReduced
   let _ := hI.isHopfSubalgebra_coinvariants.hopfAlgebra
   have : Algebra.FiniteType k (CommHopfAlgCat.coinvariants hI) := hI.finiteType_coinvariants
   -- `O(G ⧸ N)` is a Hopf subalgebra of `O(G)`, so it inherits geometric reducedness

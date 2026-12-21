@@ -67,7 +67,7 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 to the mapping cocone of the restriction of real smooth singular cochains from `M` to `W`. -/
 instance quasiIso_relativeDeRhamIntegration : QuasiIso (relativeDeRhamIntegration I W) := by
   have := Manifold.sigmaCompactSpace_opens I W
-  rw [relativeDeRhamIntegration_def]
+  rw [relativeDeRhamIntegration_def, CochainComplex.mappingCocone.map_def]
   -- Both mapping cocones are, by Mathlib's definition of `CochainComplex.mappingCocone`, the
   -- mapping cones shifted by `-1`; the map of cones is a quasi-isomorphism by the five lemma.
   exact (CochainComplex.quasiIso_shift_iff _ _).2 inferInstance

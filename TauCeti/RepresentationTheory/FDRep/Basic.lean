@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Finiteness.Small
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Finite-dimensional representations
@@ -26,8 +27,8 @@ statement about the object it started from.
 commutative-ring instance with the same underlying construction. It preserves addition of
 intertwiners over any ring, by `FDRep.forget₂_additive`.
 
-It also records the character of a trivial representation, the constant `finrank`, in both the
-`Representation` and the `FDRep.of` spellings in which consumers meet it.
+It also records the character of a trivial representation on a free module of any rank, the
+constant `finrank`, and its `FDRep.of` specialization to a line over a field.
 
 An object of `FDRep k G` carries a module in the universe of `k`, so `FDRep.of` accepts a
 representation only when its carrier already lies there. A module-finite carrier is however always
@@ -38,9 +39,9 @@ being a commutative ring throughout otherwise.
 
 Finally it records the structural properties of the character that Mathlib's
 `RepresentationTheory/Character.lean` leaves out beside `FDRep.char_iso` and `FDRep.char_tensor`:
-the character is **additive on biproducts** (and, unbundled, on products of representations and on
-complementary subrepresentations), the
-character of the **tensor unit** is the constant function `1`, and the character is **constant on
+the character is **additive on biproducts** (and, over a commutative ring, on products and
+complementary subrepresentations with finite free summands), the character of the **tensor unit**
+is the constant function `1`, and the character is **constant on
 the cosets of its kernel**. The first two are what
 is still missing before the character can be read as a ring homomorphism out of the representation
 ring, `TauCeti.repRingCharacter`; the last is the elementary half of the kernel API whose analytic
@@ -61,17 +62,19 @@ of `Representation.Equiv` apply to isomorphic objects.
   object of `FDRep k G`.
 * `LinearEquiv.toFDRepIso`: an isomorphism in `FDRep R G` from an equivariant linear
   equivalence.
+* `Representation.Equiv.toFDRepIso`: an isomorphism in `FDRep R G` from an equivalence
+  of representations.
 * `FDRep.isoToEquiv`: the equivalence of representations underlying an isomorphism in
   `FDRep R G`.
 
 ## Main statements
 
-* `Representation.char_trivial`: the character of a trivial representation is the dimension of its
-  carrier, whence `FDRep.character_of_trivial` for the trivial representation on `k` itself.
-* `Representation.char_prod`: the character is additive on products of representations, the
-  unbundled counterpart of `FDRep.char_biprod`.
-* `Subrepresentation.char_add_eq_of_isCompl`: the character is additive on complementary
-  subrepresentations.
+* `Representation.char_trivial`: the character of a trivial representation on a free module is
+  its `finrank`, whence `FDRep.character_of_trivial` for the trivial representation on `k` itself.
+* `Representation.char_prod`: additivity on products of representations with finite free
+  carriers, the unbundled counterpart of `FDRep.char_biprod`.
+* `Subrepresentation.char_add_eq_of_isCompl`: additivity on complementary subrepresentations
+  with finite free carriers.
 * `FDRep.character_eq_zero_of_finrank_intertwiningMap_eq_zero`: a representation without nonzero
   equivariant endomorphisms has character zero (such a representation is the zero representation,
   because the identity is a nonzero equivariant endomorphism of any nonzero one).
@@ -79,6 +82,8 @@ of `Representation.Equiv` apply to isomorphic objects.
 * `FDRep.moduleFinite_forget₂_obj`: the forgotten carrier is module-finite.
 * `FDRep.finrank_forget₂_obj`: forgetting does not change finrank.
 * `FDRep.character_forget₂_obj`: forgetting does not change the character.
+* `FDRep.forget₂_map_hom_apply`: forgetting finite generation evaluates a morphism on the
+  underlying vectors.
 * `MonoidHom.forget₂_map_actionRes`: restriction of intertwiners commutes with forgetting
   finite-dimensionality.
 * `FDRep.character_actionRes`: restricting an action along a monoid homomorphism pulls back its
@@ -105,6 +110,9 @@ of `Representation.Equiv` apply to isomorphic objects.
 * `FDRep.char_tensorUnit`: the character of the tensor unit is the constant function `1`.
 * `FDRep.char_mul_of_mem_ker_left`: the character is constant on the cosets of its kernel.
 * `FDRep.normal_iInf_ker`: the common kernel of a family of representations is a normal subgroup.
+* `TauCeti.exists_character_eq_zero`: the zero function is the character of a representation.
+* `TauCeti.exists_character_eq_sum_nsmul`: by `FDRep.char_biprod`, a combination of characters
+  with natural-number coefficients is a character.
 -/
 
 public section
@@ -113,41 +121,37 @@ universe u v w
 
 namespace Representation
 
-/-- **The character of a trivial representation is the dimension of its carrier**: every group
-element acts as the identity, whose trace is that dimension. -/
+/-- **The character of a trivial representation on a free module is its `finrank`**: every monoid
+element acts as the identity, whose trace is zero in infinite rank. -/
 @[simp]
-theorem char_trivial {k : Type u} {G : Type v} {V : Type w} [Field k] [Monoid G] [AddCommGroup V]
-    [Module k V] [FiniteDimensional k V] (g : G) :
+theorem char_trivial {k : Type u} {G : Type v} {V : Type w} [CommRing k] [Monoid G]
+    [AddCommGroup V] [Module k V] [Module.Free k V] (g : G) :
     (trivial k G V).character g = Module.finrank k V := by
-  have hone : trivial k G V g = 1 :=
-    LinearMap.ext fun v => by rw [trivial_apply, _root_.one_apply_eq_self]
-  rw [character, hone, LinearMap.trace_one]
+  rw [character, isTrivial_def, LinearMap.trace_id_eq_finrank]
 
-/-- **The character is additive on products of representations.** This is the unbundled counterpart
-of `FDRep.char_biprod`, and it is what reads a splitting `ρ ≃ ρ₁ × ρ₂` -- the shape
-`TauCeti.Subrepresentation.equivProdOfIsCompl` produces -- off the two characters. -/
+/-- **The character of a product is the sum of the two characters** when both modules are
+finite free. This is the unbundled counterpart of `FDRep.char_biprod`. Without a finite basis
+the trace is zero, so additivity can fail for a line times an infinite-dimensional space. -/
 @[simp]
-theorem char_prod {k : Type u} {G : Type v} {V W : Type*} [Field k] [Monoid G]
-    [AddCommGroup V] [Module k V] [FiniteDimensional k V]
-    [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+theorem char_prod {k : Type u} {G : Type v} {V W : Type*} [CommRing k] [Monoid G]
+    [AddCommGroup V] [Module k V] [Module.Free k V] [Module.Finite k V]
+    [AddCommGroup W] [Module k W] [Module.Free k W] [Module.Finite k W]
     (ρ : Representation k G V) (σ : Representation k G W) (g : G) :
     (ρ.prod σ).character g = ρ.character g + σ.character g := by
-  have hg : (ρ.prod σ) g = LinearMap.prodMap (ρ g) (σ g) := rfl
-  rw [character, character, character, hg]
-  exact LinearMap.trace_prodMap' (ρ g) (σ g)
+  simp only [character, prod_apply, LinearMap.trace_prodMap']
 
 end Representation
 
 namespace Subrepresentation
 
-/-- **The character is additive on complementary subrepresentations**: if `ρ₁` and `ρ₂` are
-complementary subrepresentations of `ρ`, the characters of the representations they carry add up
-to the character of `ρ`. This is `Representation.char_prod` read through the splitting
+/-- **The characters of complementary subrepresentations on finite free modules add up to the
+ambient character.** This is `Representation.char_prod` transported along
 `Subrepresentation.equivProdOfIsCompl`. -/
 @[simp]
-theorem char_add_eq_of_isCompl {k : Type u} {G : Type v} {V : Type w} [Field k] [Monoid G]
-    [AddCommGroup V] [Module k V] [FiniteDimensional k V] {ρ : Representation k G V}
-    {ρ₁ ρ₂ : Subrepresentation ρ} (h : IsCompl ρ₁ ρ₂) :
+theorem char_add_eq_of_isCompl {k : Type u} {G : Type v} {V : Type w} [CommRing k] [Monoid G]
+    [AddCommGroup V] [Module k V] {ρ : Representation k G V} {ρ₁ ρ₂ : Subrepresentation ρ}
+    [Module.Free k ρ₁.toSubmodule] [Module.Finite k ρ₁.toSubmodule]
+    [Module.Free k ρ₂.toSubmodule] [Module.Finite k ρ₂.toSubmodule] (h : IsCompl ρ₁ ρ₂) :
     ρ₁.toRepresentation.character + ρ₂.toRepresentation.character = ρ.character := by
   funext g
   rw [Pi.add_apply, ← Representation.char_prod, Representation.char_iso (equivProdOfIsCompl h)]
@@ -218,6 +222,18 @@ theorem forget₂_map_forget₂HomLinearEquiv {R : Type u} {G : Type v}
       (forget₂ (FDRep R G) (Rep R G)).obj Y) :
     (forget₂ (FDRep R G) (Rep R G)).map (forget₂HomLinearEquiv X Y f) = f :=
   (forget₂HomLinearEquiv X Y).symm_apply_apply f
+
+/-- **Forgetting finite generation evaluates a morphism on the underlying vectors**: the
+morphism obtained by forgetting finite generation acts on a vector by the underlying linear
+map of the original morphism, with its layers of bundling by morphisms of `FGModuleCat R`
+and of `ModuleCat R` stripped away. This is the evaluation form in which consumers of the
+forgetful functor, such as the dualisation constructions of
+`TauCeti.RepresentationTheory.FDRep.Dual`, meet it. -/
+@[simp]
+theorem forget₂_map_hom_apply {R : Type u} {G : Type v} [CommRing R] [Monoid G]
+    {X Y : FDRep R G} (h : X ⟶ Y) (v : X) :
+    ((forget₂ (FDRep R G) (Rep R G)).map h).hom v = h.hom.hom.hom v :=
+  (rfl)
 
 /-- Forgetting finite generation keeps the finite-generation instance on the carrier. -/
 instance moduleFinite_forget₂_obj {R : Type u} {G : Type v} [Ring R] [Monoid G]
@@ -651,5 +667,54 @@ theorem _root_.LinearEquiv.toFDRepIso_hom_hom_hom {R : Type u} {G : Type v} [Com
     (e.toFDRepIso he).hom.hom.hom x = e x := by
   simp only [LinearEquiv.toFDRepIso, Action.mkIso_hom_hom, LinearEquiv.toFGModuleCatIso_hom]
   rfl
+
+/-- A representation equivalence `e : Representation.Equiv ρV ρW`, as an isomorphism
+`FDRep.of ρV ≅ FDRep.of ρW` of finite-dimensional representations. -/
+noncomputable def _root_.Representation.Equiv.toFDRepIso {R : Type u} {G : Type v}
+    [CommRing R] [Monoid G] {V W : Type u}
+    [AddCommGroup V] [Module R V] [Module.Finite R V]
+    [AddCommGroup W] [Module R W] [Module.Finite R W]
+    {ρV : _root_.Representation R G V} {ρW : _root_.Representation R G W}
+    (e : _root_.Representation.Equiv ρV ρW) : FDRep.of ρV ≅ FDRep.of ρW :=
+  e.toLinearEquiv.toFDRepIso fun g x ↦
+    _root_.Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
+
+/-- The isomorphism `Representation.Equiv.toFDRepIso e` evaluates as `e` on underlying
+vectors. -/
+@[simp]
+theorem _root_.Representation.Equiv.toFDRepIso_hom_hom_hom {R : Type u} {G : Type v}
+    [CommRing R] [Monoid G] {V W : Type u}
+    [AddCommGroup V] [Module R V] [Module.Finite R V]
+    [AddCommGroup W] [Module R W] [Module.Finite R W]
+    {ρV : _root_.Representation R G V} {ρW : _root_.Representation R G W}
+    (e : _root_.Representation.Equiv ρV ρW) (x : V) :
+    e.toFDRepIso.hom.hom.hom x = e x :=
+  _root_.LinearEquiv.toFDRepIso_hom_hom_hom _ _ _
+
+section CharacterSum
+
+variable {k : Type u} {G : Type v} [Field k] [Monoid G]
+
+/-- **The zero function is a character**: it is the character of the zero representation, the
+trivial representation on the zero space. -/
+theorem exists_character_eq_zero : ∃ W : FDRep k G, W.character = 0 :=
+  ⟨FDRep.of (Representation.trivial k G (Fin 0 → k)), funext fun g => by
+    simp [FDRep.character_of]⟩
+
+open Limits in
+/-- **A combination of characters with natural-number coefficients is a character**: it is the
+character of a biproduct of the corresponding numbers of copies, by `FDRep.char_biprod`. -/
+theorem exists_character_eq_sum_nsmul {ι : Type*} (s : Finset ι) (U : ι → FDRep k G)
+    (a : ι → ℕ) : ∃ W : FDRep k G, W.character = ∑ i ∈ s, a i • (U i).character := by
+  -- The characters form an additive submonoid of `G → k`.
+  let M : AddSubmonoid (G → k) :=
+    { carrier := Set.range FDRep.character
+      add_mem' := by
+        rintro - - ⟨X, rfl⟩ ⟨Y, rfl⟩
+        exact ⟨X ⊞ Y, FDRep.char_biprod X Y⟩
+      zero_mem' := exists_character_eq_zero }
+  exact AddSubmonoid.sum_mem M fun i _ => AddSubmonoid.nsmul_mem M ⟨U i, rfl⟩ (a i)
+
+end CharacterSum
 
 end TauCeti

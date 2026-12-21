@@ -188,6 +188,30 @@ theorem floerConformalJetCoeff_congr_weight (ω : SymplecticForm V) {ρ ρ' : �
     ω.floerConformalJetCoeff ρ J Ks Kt u z = ω.floerConformalJetCoeff ρ' J Ks Kt u z := by
   rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def, hρ]
 
+/-- **The coefficient field for a larger weight is smaller.** If `0 < ρ'(z) ≤ ρ(z)`, the
+coefficient field on conformal jets for the weight `ρ` at `z` has norm at most that for `ρ'`: the
+two differ only in the factor `ρ^{-1/2}` of the zeroth-order part. -/
+theorem norm_floerConformalJetCoeff_le_of_weight_le (ω : SymplecticForm V) {ρ ρ' : ℝ × ℝ → ℝ}
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) {z : ℝ × ℝ}
+    (hρ' : 0 < ρ' z) (hρ : ρ' z ≤ ρ z) :
+    ‖ω.floerConformalJetCoeff ρ J Ks Kt u z‖ ≤ ‖ω.floerConformalJetCoeff ρ' J Ks Kt u z‖ := by
+  have h : 0 < √(ρ z) := Real.sqrt_pos.2 (hρ'.trans_le hρ)
+  have hl1 : √(ρ' z) / √(ρ z) ≤ 1 := div_le_one_of_le₀ (Real.sqrt_le_sqrt hρ) h.le
+  refine opNorm_le_bound _ (norm_nonneg _) fun w ↦ ?_
+  -- Rescaling the value of the jet by `√ρ' / √ρ` turns the weight `ρ'` into `ρ`.
+  have hw : ω.floerConformalJetCoeff ρ J Ks Kt u z w =
+      ω.floerConformalJetCoeff ρ' J Ks Kt u z ((√(ρ' z) / √(ρ z)) • w.1, w.2) := by
+    rw [floerConformalJetCoeff_apply, floerConformalJetCoeff_apply, map_smul, smul_smul]
+    congr 2
+    field_simp [(Real.sqrt_pos.2 hρ').ne']
+  have hn : ‖(((√(ρ' z) / √(ρ z)) • w.1, w.2) : V × V × V)‖ ≤ ‖w‖ := by
+    rw [Prod.norm_def, Prod.norm_def w]
+    refine max_le_max ?_ le_rfl
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+    exact mul_le_of_le_one_left (norm_nonneg _) hl1
+  rw [hw]
+  exact (le_opNorm _ _).trans (mul_le_mul_of_nonneg_left hn (norm_nonneg _))
+
 /-- The coefficient field on conformal jets of the translate by `v` of Floer data is that of the
 data at the translated point, with the weight still read at the original point. -/
 theorem floerConformalJetCoeff_comp_add_right (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
@@ -552,6 +576,50 @@ theorem memLp_floerConformalJetCoeff_of_eq_base (ω : SymplecticForm V) {ρ : �
   rw [ω.floerLinearizationCoeff_eq_zero_of_eq_base u (hJ₀ z hz.le) (hKs₀ z hz.le)
     (hKt₀ z hz.le), norm_zero, mul_zero, add_zero, hJ₀ z hz.le]
 
+/-- **Essential boundedness of the coefficient field from pointwise closeness.** Let `ρ` be a
+weight on a set `U` of the plane, let `J` be of class `C¹` and `K_s`, `K_t` of class `C²` on `U`,
+let the map `w` be `C¹` on `U`, let `M` be essentially bounded by `B_M` on `U`, let `S` be a
+function on `U`, and let `ε ≤ 1`. Suppose that at almost every point `z` of `U` the coefficient
+field for `ρ` of `(J, K_s, K_t)` along `w` is within `ε` of `M z` if `S z < R`, and has norm at
+most `B` if `S z ≥ R`. Then the coefficient field along `w` is essentially bounded on `U`, by
+`max (B_M + 1) B`, and within `ε` of `M` where `S < R`. Each end at which a map is pre-glued
+supplies the pointwise estimates, with `S` the coordinate of the end along it. -/
+theorem memLp_and_ae_floerConformalJetCoeff_of_ae_norm_le (ω : SymplecticForm V)
+    {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} (hρ : IsWeight U ρ)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJ : ∀ z ∈ U, ∀ y, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
+    {Ks Kt : ℝ × ℝ → V → ℝ} (hKs : ∀ z ∈ U, ∀ y, ContDiffAt ℝ 2 (uncurry Ks) (z, y))
+    (hKt : ∀ z ∈ U, ∀ y, ContDiffAt ℝ 2 (uncurry Kt) (z, y)) {w : ℝ × ℝ → V}
+    (hw : ContDiffOn ℝ 1 w U) {M : ℝ × ℝ → V × V × V →L[ℝ] V} {BM : ℝ}
+    (hMae : ∀ᵐ z ∂volume.restrict U, ‖M z‖ ≤ BM) {S : ℝ × ℝ → ℝ} {R ε B : ℝ} (hε : ε ≤ 1)
+    (hpt : ∀ᵐ z ∂volume.restrict U,
+      (S z < R → ‖ω.floerConformalJetCoeff ρ
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z - M z‖ ≤ ε) ∧
+      (R ≤ S z → ‖ω.floerConformalJetCoeff ρ
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z‖ ≤ B)) :
+    MemLp (ω.floerConformalJetCoeff ρ
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w) ∞ (volume.restrict U) ∧
+    (∀ᵐ z ∂volume.restrict U, ‖ω.floerConformalJetCoeff ρ
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z‖ ≤ max (BM + 1) B) ∧
+    (∀ᵐ z ∂volume.restrict U, S z < R →
+      ‖ω.floerConformalJetCoeff ρ
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z - M z‖ ≤ ε) := by
+  -- The coefficient field along `w` is continuous on `U`, and bounded.
+  have hM'B : ∀ᵐ z ∂volume.restrict U, ‖ω.floerConformalJetCoeff ρ
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z‖ ≤ max (BM + 1) B := by
+    filter_upwards [hMae, hpt] with z hMz hz
+    rcases lt_or_ge (S z) R with h | h
+    · refine le_max_of_le_left ?_
+      linarith [norm_le_norm_add_norm_sub' (ω.floerConformalJetCoeff ρ
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z) (M z), hz.1 h]
+    · exact le_max_of_le_right (hz.2 h)
+  have hM'c := ω.continuousOn_floerConformalJetCoeff hρ
+    (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks := Ks) (Kt := Kt) (u := w)
+    (fun z hz ↦ hJ z hz _) (fun z hz ↦ hKs z hz _) (fun z hz ↦ hKt z hz _) hw
+  exact ⟨memLp_top_of_bound (hM'c.aestronglyMeasurable hρ.isOpen.measurableSet) _ hM'B, hM'B,
+    hpt.mono fun z hz ↦ hz.1⟩
+
 variable (U : Set (ℝ × ℝ)) (ρ : ℝ × ℝ → ℝ)
 
 /-- The linearized Floer operator `D_u` along `u`, as an operator from the Sobolev space
@@ -582,7 +650,30 @@ theorem floerConformalSobolevOperator_const_eq (ω : SymplecticForm V) (J₀ : V
   rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def,
     floerConformalJetCoeff_const, floerConformalJetCoeff_const]
 
+/-- If the realization of `D_u` on `U` has a finite-dimensional kernel, so has the first-order
+operator of its coefficient field, which is the same operator
+(`TauCeti.SymplecticForm.floerConformalSobolevOperator_def`). -/
+theorem finiteDimensional_ker_jetOperator_floerConformalJetCoeff (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V)
+    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator U ρ J Ks Kt u).ker] :
+    FiniteDimensional ℝ ((jetOperator 2 (volume.restrict U)
+      (ω.floerConformalJetCoeff ρ J Ks Kt u)).comp (H1 V U ρ).subtypeL).ker := by
+  rw [← floerConformalSobolevOperator_def]
+  infer_instance
+
 variable {U ρ}
+
+/-- If the realization of `D_u` on `U` is onto, so is the first-order operator of its coefficient
+field stabilized by the zero map on `Unit`. -/
+theorem surjective_jetOperator_floerConformalJetCoeff_coprod_zero (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    (hDu : Function.Surjective (ω.floerConformalSobolevOperator U ρ J Ks Kt u)) :
+    Function.Surjective (((jetOperator 2 (volume.restrict U)
+      (ω.floerConformalJetCoeff ρ J Ks Kt u)).comp (H1 V U ρ).subtypeL).coprod
+        (0 : Unit →L[ℝ] Lp V 2 (volume.restrict U))) := fun y ↦ by
+  obtain ⟨ξ, hξ⟩ := hDu y
+  rw [floerConformalSobolevOperator_def] at hξ
+  exact ⟨(ξ, ()), by simpa using hξ⟩
 
 /-- The conformal Sobolev realization of the linearized Floer operator only depends on the
 coefficient field on conformal jets over `U`: two sets of Floer data and maps whose coefficient

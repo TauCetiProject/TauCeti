@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphAutomorphism
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
 public import TauCeti.GroupTheory.FixedSubgroup.Torus
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
 
 /-!
 # Graph automorphisms on the Weyl subgroup and fixed Weyl representatives
@@ -25,7 +26,8 @@ automorphism `γ_σ` of `G` (`chevalleyGraphAut`).
 
 The first part of this file computes `γ_σ` on `N`. It sends the Weyl representative `n_α(s)` to
 `n_{σ α}(ε s)`, with `ε = ±1` the sign of `γ_σ` on the Chevalley root vector at `α`, and in
-particular permutes the pinned representatives, `γ_σ n_i = n_{σ i}`. Hence `γ_σ` maps `N` onto
+particular permutes the pinned representatives, `γ_σ n_i = n_{σ i}`. The signs cancel on the
+coroot values `h_α(s) = n_α(s) n_α(1)⁻¹`, so `γ_σ h_α(s) = h_{σ α}(s)`. Hence `γ_σ` maps `N` onto
 itself, and on the quotient `W` it induces the conjugation action of the diagram automorphism of
 the root datum (`weylProjection_weylSubgroupGraphAut`).
 
@@ -46,6 +48,7 @@ representative in `N` fixed by `F` exactly when it is fixed by the diagram autom
 ## Main declarations
 
 * `TauCeti.DynkinType.chevalleyGraphAut_weylElement`: `γ_σ n_α(s) = n_{σ α}(ε s)`.
+* `TauCeti.DynkinType.chevalleyGraphAut_corootPoints`: `γ_σ h_α(s) = h_{σ α}(s)`.
 * `TauCeti.DynkinType.map_weylSubgroup_chevalleyGraphAut`: `γ_σ` maps `N` onto itself.
 * `TauCeti.DynkinType.weylSubgroupGraphAut`: the automorphism of `N` induced by `γ_σ`.
 * `TauCeti.DynkinType.weylProjection_weylSubgroupGraphAut`: on `W` it induces the action of the
@@ -112,6 +115,19 @@ theorem chevalleyGraphAut_weylElement_simpleIndex (hσ : σ ∈ t.diagramSymmetr
       (t.scChevalleyDatum ht).weylElement (t.simpleIndex ht (σ i)) A s := by
   simpa only [diagramRootPerm_simpleIndex, chevalleyDiagramSign_simpleIndex, map_one, one_mul]
     using t.chevalleyGraphAut_weylElement ht hσ (t.simpleIndex ht i) A s
+
+/-- **The graph automorphism on coroot values**: `γ_σ h_α(s) = h_{σ α}(s)`, where `h_α` is the
+coroot of `α` in the torus. Unlike the Weyl representatives `n_α(s)`, the coroot values carry no
+sign, since `h_α(s) = n_α(s) n_α(1)⁻¹` and the signs of the two factors cancel. -/
+@[simp]
+theorem chevalleyGraphAut_corootPoints (hσ : σ ∈ t.diagramSymmetry) (α : Fin t.numRoots)
+    (A : Type v) [CommRing A] (s : Aˣ) :
+    t.chevalleyGraphAut ht hσ A ((t.scChevalleyDatum ht).corootPoints α A s) =
+      (t.scChevalleyDatum ht).corootPoints (t.diagramRootPerm ht hσ α) A s := by
+  have h := (t.scChevalleyDatum ht).weylElement_mul_inv_weylElement α A s 1
+  rw [inv_one, mul_one] at h
+  rw [← h, map_mul, map_inv, chevalleyGraphAut_weylElement, chevalleyGraphAut_weylElement,
+    ChevalleyDatum.weylElement_mul_inv_weylElement, mul_one, mul_inv_cancel_comm]
 
 /-! ### The graph automorphism on the Weyl subgroup -/
 
@@ -220,6 +236,15 @@ theorem chevalleyGraphAut_frobenius_mem_weylSubgroup (hσ : σ ∈ t.diagramSymm
       (t.scChevalleyDatum ht).weylSubgroup A := by
   rw [chevalleyGraphAut_mem_weylSubgroup_iff, ChevalleyDatum.frobenius_def]
   exact (t.scChevalleyDatum ht).weylSubgroup_le_comap A (iterateFrobenius A p k) hg
+
+/-- The graph–Frobenius map preserves the Weyl subgroup, as an inclusion of subgroups. -/
+theorem map_weylSubgroup_chevalleyGraphAut_comp_frobenius_le (hσ : σ ∈ t.diagramSymmetry)
+    (p k : ℕ) (A : Type v) [CommRing A] [ExpChar A p] :
+    ((t.scChevalleyDatum ht).weylSubgroup A).map
+        ((t.chevalleyGraphAut ht hσ A : _ →* _).comp ((t.scChevalleyDatum ht).frobenius p k A)) ≤
+      (t.scChevalleyDatum ht).weylSubgroup A := by
+  rintro _ ⟨n, hn, rfl⟩
+  exact t.chevalleyGraphAut_frobenius_mem_weylSubgroup ht hσ p k A hn
 
 /-- **The graph–Frobenius map on the torus**: it raises the parameters to the power `p ^ k` and
 relabels them by the inverse symmetry. -/

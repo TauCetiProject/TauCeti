@@ -14,8 +14,8 @@ import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 import TauCeti.Geometry.Manifold.Riemannian.Distance.Energy
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.Connected.EMetricSpace
-import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Reduced distance as an endpoint action infimum
@@ -36,6 +36,8 @@ action set gives its normalized real infimum.
 
 * `reducedDistance`: the normalized infimum of the admissible action values.
 * `le_reducedDistance_iff`: characterization of lower bounds by admissible paths.
+* `IsReducedActionPath.le_regularizedReducedAction_of_weighted_kinetic_comparison`: a lower
+  bound on action from almost-everywhere weighted kinetic and scalar-potential comparisons.
 * `le_reducedDistance_of_kinetic_comparison` and `reducedDistance_le_of_kinetic_comparison`:
   estimates from comparison with a reference metric.
 * `reducedDistance_eq_edist_toReal_sq_div_of_static`: the static comparison equals `d² / (4τ)`.
@@ -72,9 +74,7 @@ structure IsReducedActionPath (T b : ℝ) (p q : M) (α : ℝ → M) : Prop wher
   target : α b = q
   continuousOn : ContinuousOn α (Icc 0 b)
   contMDiffOn : ContMDiffOn 𝓘(ℝ) I 1 α (Ioo 0 b)
-  intervalIntegrable : IntervalIntegrable (fun s ↦ (g (T - s ^ 2)).inner (α s)
-    (curveVelocity I α s) (curveVelocity I α s) / 2 +
-      2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s)) volume 0 b
+  intervalIntegrable : IntervalIntegrable (regularizedReducedActionDensity g T α) volume 0 b
 
 variable (I g) in
 /-- The action values of admissible curves between the two endpoints at square time `b`. -/
@@ -127,6 +127,11 @@ theorem reducedActionValues_eq_empty_of_neg (hb : b < 0) :
   rintro ⟨_, α, hα, rfl⟩
   exact (not_le_of_gt hb) hα.nonneg
 
+/-- Reduced distance is infinite unless the backward slab is positive and inside the time domain. -/
+theorem reducedDistance_eq_top_of_invalid_slab {τ : ℝ} (h : ¬ (0 < τ ∧ Icc (T - τ) T ⊆ S)) :
+    reducedDistance I g S T p q τ = ⊤ := by
+  simp only [reducedDistance, ite_eq_right h]
+
 /-- A slab outside the flow's time domain is assigned infinite reduced distance. -/
 @[simp]
 theorem reducedDistance_eq_top_of_not_subset {τ : ℝ} (h : ¬ Icc (T - τ) T ⊆ S) :
@@ -156,12 +161,12 @@ theorem reducedActionValues_congr
         apply hα.intervalIntegrable.congr_uIoo
         rw [uIoo_of_le hα.nonneg]
         intro s hs
-        simp only [ht s hs]⟩
+        simp only [regularizedReducedActionDensity_def, ht s hs]⟩
     refine ⟨α, ha, ?_⟩
     simp only [regularizedReducedAction_def]
     apply intervalIntegral.integral_congr_Ioo_of_le hα.nonneg
     intro s hs
-    simp only [ht s hs]
+    simp only [regularizedReducedActionDensity_def, ht s hs]
   exact (transfer hgh).antisymm (transfer hgh.symm)
 
 /-- Reduced distance is independent of how either metric family is extended off the slab. -/
@@ -191,12 +196,12 @@ theorem IsReducedActionPath.le_regularizedReducedAction (hα : IsReducedActionPa
   have hpoly : IntervalIntegrable (fun s : ℝ ↦ (2 * R) * s ^ 2) volume 0 b :=
     (intervalIntegral.intervalIntegrable_pow 2).const_mul _
   have hpoint : ∀ᵐ s ∂(volume.restrict (Ioo 0 b)),
-      2 * R * s ^ 2 ≤ (g (T - s ^ 2)).inner (α s) (curveVelocity I α s) (curveVelocity I α s) / 2 +
-        2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s) := by
+      2 * R * s ^ 2 ≤ regularizedReducedActionDensity g T α s := by
     filter_upwards [hR] with s hs
     have hscalar := mul_le_mul_of_nonneg_left hs (show 0 ≤ 2 * s ^ 2 by positivity)
     have hkin : 0 ≤ (g (T - s ^ 2)).inner (α s) (curveVelocity I α s) (curveVelocity I α s) :=
       (g (T - s ^ 2)).toRiemannianMetric.inner_self_nonneg (α s) (curveVelocity I α s)
+    rw [regularizedReducedActionDensity_def]
     nlinarith only [hscalar, hkin]
   rw [regularizedReducedAction_def]
   have h := intervalIntegral.integral_mono_ae_restrict hα.nonneg hpoly hα.intervalIntegrable
@@ -329,6 +334,58 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
   {S : Set ℝ} {T b : ℝ} {p q : M} {α : ℝ → M}
 
+/-- An almost-everywhere positive weight with interval integrable reciprocal gives an action lower
+bound. The kinetic and scalar comparisons need only hold almost everywhere on the path. -/
+theorem IsReducedActionPath.le_regularizedReducedAction_of_weighted_kinetic_comparison
+    (hα : IsReducedActionPath I g T b p q α) (hb : 0 < b) {w R : ℝ → ℝ}
+    (hpos : ∀ᵐ s ∂(volume.restrict (Ioo 0 b)), 0 < w s)
+    (hinv : IntervalIntegrable (fun s ↦ (w s)⁻¹) volume 0 b)
+    (hpot : IntervalIntegrable (fun s ↦ 2 * s ^ 2 * R s) volume 0 b)
+    (hscalar : ∀ᵐ s ∂(volume.restrict (Ioo 0 b)), R s ≤ (g (T - s ^ 2)).scalarCurvature (α s))
+    (hmetric : ∀ᵐ s ∂(volume.restrict (Ioo 0 b)), w s * ‖curveVelocity I α s‖ ^ 2 ≤
+      (g (T - s ^ 2)).inner (α s) (curveVelocity I α s) (curveVelocity I α s)) :
+    (edist p q).toReal ^ 2 / (2 * ∫ s in 0..b, (w s)⁻¹) + (∫ s in 0..b, 2 * s ^ 2 * R s) ≤
+      regularizedReducedAction I g T α 0 b := by
+  let V (s : ℝ) := w s * ‖curveVelocity I α s‖ ^ 2
+  let P (s : ℝ) := 2 * s ^ 2 * R s
+  have hL := hα.intervalIntegrable
+  have hpoint : ∀ᵐ s ∂(volume.restrict (Ioo 0 b)),
+      V s / 2 + P s ≤ regularizedReducedActionDensity g T α s := by
+    filter_upwards [hscalar, hmetric] with s hs hm
+    have hp := mul_le_mul_of_nonneg_left hs (by positivity : 0 ≤ 2 * s ^ 2)
+    rw [regularizedReducedActionDensity_def]
+    exact add_le_add (div_le_div_of_nonneg_right hm two_pos.le) hp
+  have hV : IntervalIntegrable V volume 0 b := by
+    have hmeas : AEStronglyMeasurable V (volume.restrict (uIoc 0 b)) := by
+      rw [uIoc_of_le hb.le, ← restrict_Ioo_eq_restrict_Ioc]
+      have hw : AEMeasurable w (volume.restrict (Ioo 0 b)) :=
+        aemeasurable_inv_iff.mp (hinv.1.mono_set Ioo_subset_Ioc_self).aemeasurable
+      have hspeed := (hα.contMDiffOn.continuousOn_norm_curveVelocity isOpen_Ioo).fun_pow 2
+      exact hw.aestronglyMeasurable.mul (hspeed.aestronglyMeasurable measurableSet_Ioo)
+    apply ((hL.sub hpot).const_mul 2).mono_fun' hmeas
+    rw [uIoc_of_le hb.le, ← restrict_Ioo_eq_restrict_Ioc]
+    filter_upwards [hpoint, hpos] with s hs hws
+    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg hws.le
+      (sq_nonneg ‖curveVelocity I α s‖))]
+    linarith only [hs]
+  have hhalf := hV.div_const 2
+  have hcmp := intervalIntegral.integral_mono_ae_restrict hb.le (hhalf.add hpot) hL
+    (by rwa [← restrict_Ioo_eq_restrict_Icc])
+  rw [intervalIntegral.integral_add hhalf hpot, intervalIntegral.integral_div] at hcmp
+  have hW := TauCeti.intervalIntegral.integral_pos_of_ae_pos
+    ((Measure.measure_Ioo_pos volume).2 hb).ne' hinv (hpos.mono fun _ hs ↦ inv_pos.2 hs)
+  have hbound :=
+    IsRiemannianManifold.edist_toReal_sq_le_integral_mul_sq_norm_curveVelocity_mul_integral_inv
+    hb.le hα.continuousOn hα.contMDiffOn hpos hinv hV
+  rw [hα.source, hα.target] at hbound
+  have hcost : (edist p q).toReal ^ 2 / (2 * ∫ s in 0..b, (w s)⁻¹) ≤
+      (∫ s in 0..b, V s) / 2 := by
+    apply (div_le_iff₀ (mul_pos two_pos hW)).2
+    calc
+      _ ≤ (∫ s in 0..b, V s) * (∫ s in 0..b, (w s)⁻¹) := hbound
+      _ = _ := by ring
+  rw [regularizedReducedAction_def]
+  exact (add_le_add hcost (le_refl (∫ s in 0..b, P s))).trans hcmp
 
 /-- The reference distance bounds an admissible action from below under a lower scalar
 curvature bound and an upper comparison of reference kinetic energy to evolving energy. -/
@@ -339,33 +396,23 @@ theorem IsReducedActionPath.sub_le_regularizedReducedAction (hα : IsReducedActi
       Q * (g (T - s ^ 2)).inner (α s) (curveVelocity I α s) (curveVelocity I α s)) :
     (edist p q).toReal ^ 2 / (2 * b * Q) - 2 * K * b ^ 3 / 3 ≤
       regularizedReducedAction I g T α 0 b := by
-  have hmeas : AEStronglyMeasurable (fun s ↦ ‖curveVelocity I α s‖ ^ 2)
-      (volume.restrict (uIoc 0 b)) := by
-    rw [uIoc_of_le hb.le, ← restrict_Ioo_eq_restrict_Ioc]
-    have hcont : ContinuousOn (fun s ↦ ‖curveVelocity I α s‖ ^ 2) (Ioo 0 b) :=
-      (hα.contMDiffOn.continuousOn_norm_curveVelocity isOpen_Ioo).fun_pow 2
-    exact hcont.aestronglyMeasurable measurableSet_Ioo
-  obtain ⟨hE, hbound⟩ :=
-    intervalIntegrable_sq_norm_curveVelocity_and_energy_le_of_kinetic_comparison
-      hb.le hQ.le hα.intervalIntegrable hR hkin hmeas
-  simp only [zero_pow (by norm_num : (3 : ℕ) ≠ 0), sub_zero] at hbound
-  have henergy : 0 ≤ energy I α 0 b := by
-    rw [energy_def]
-    exact div_nonneg (intervalIntegral.integral_nonneg hb.le (fun _ _ ↦ sq_nonneg _)) (by norm_num)
-  have h := TauCeti.IsRiemannianManifold.holderOnWith_of_two_mul_energy_le
-    hα.continuousOn hα.contMDiffOn hE (le_refl (2 * energy I α 0 b))
-  have h0 : (0 : ℝ) ∈ Icc 0 b := ⟨le_rfl, hb.le⟩
-  have h1 : b ∈ Icc 0 b := ⟨hb.le, le_rfl⟩
-  have hreal := h.edist_toReal_le h0 h1
-  simp only [NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat, ← Real.sqrt_eq_rpow,
-    Real.coe_toNNReal _ (Real.sqrt_nonneg _), Real.dist_eq] at hreal
-  simp only [hα.source, hα.target, zero_sub, abs_neg, abs_of_pos hb] at hreal
-  have hs := pow_le_pow_left₀ ENNReal.toReal_nonneg hreal 2
-  rw [mul_pow, Real.sq_sqrt (by positivity : 0 ≤ 2 * energy I α 0 b),
-    Real.sq_sqrt hb.le] at hs
-  apply sub_le_iff_le_add.mpr
-  apply (div_le_iff₀ (by positivity : 0 < 2 * b * Q)).mpr
-  nlinarith only [hs, mul_le_mul_of_nonneg_right hbound (show 0 ≤ 2 * b by positivity)]
+  have hpoly : (fun s : ℝ ↦ 2 * s ^ 2 * (-K)) = fun s ↦ (-(2 * K)) * s ^ 2 := by
+    funext s
+    ring
+  have hpot : IntervalIntegrable (fun s : ℝ ↦ 2 * s ^ 2 * (-K)) volume 0 b := by
+    rw [hpoly]
+    exact (intervalIntegral.intervalIntegrable_pow 2).const_mul _
+  have h := hα.le_regularizedReducedAction_of_weighted_kinetic_comparison hb
+    (w := fun _ ↦ Q⁻¹) (R := fun _ ↦ -K) (Filter.Eventually.of_forall fun _ ↦ inv_pos.2 hQ)
+    intervalIntegrable_const hpot hR
+    (hkin.mono fun s hs ↦ by
+      rw [← div_eq_inv_mul, div_le_iff₀ hQ, mul_comm]
+      exact hs)
+  simp only [inv_inv, intervalIntegral.integral_const, sub_zero, smul_eq_mul, hpoly,
+    intervalIntegral.integral_const_mul, integral_pow, zero_pow (by norm_num : (3 : ℕ) ≠ 0),
+    sub_zero] at h
+  convert h using 1
+  ring
 
 /-- The reduced distance is bounded below by reference distance and scalar curvature
 comparisons that hold throughout the backward slab. -/
@@ -444,6 +491,7 @@ theorem exists_isReducedActionPath_norm_curveVelocity_eq
     (hα.of_le (by norm_num)).contMDiffOn, ?_⟩, by simpa only [sub_zero] using hn⟩
   apply ContinuousOn.intervalIntegrable
   rw [uIcc_of_le hb.le]
+  rw [regularizedReducedActionDensity_def]
   exact (hkin.div_const 2).add
     (((continuous_const.mul (continuous_id.pow 2)).continuousOn).mul hpot)
 
@@ -469,12 +517,12 @@ theorem reducedDistance_le_of_kinetic_comparison {τ K A : ℝ} (hτ : 0 < τ) (
   have hint : IntervalIntegrable (fun s : ℝ ↦ B + (2 * K) * s ^ 2) volume 0 b :=
     intervalIntegrable_const.add hpoly
   have hpoint : ∀ᵐ s ∂(volume.restrict (Ioo 0 b)),
-      (g (T - s ^ 2)).inner (α s) (curveVelocity I α s) (curveVelocity I α s) / 2 +
-        2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s) ≤ B + (2 * K) * s ^ 2 := by
+      regularizedReducedActionDensity g T α s ≤ B + (2 * K) * s ^ 2 := by
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
     have hs₁ := mul_le_mul_of_nonneg_left (hR s hs (α s)) (show 0 ≤ 2 * s ^ 2 by positivity)
     have hs₂ := hkin s hs (α s) (curveVelocity I α s)
     rw [hnorm] at hs₂
+    rw [regularizedReducedActionDensity_def]
     dsimp only [B]
     nlinarith only [hs₁, hs₂]
   have ha := intervalIntegral.integral_mono_ae_restrict hb.le hα.intervalIntegrable hint

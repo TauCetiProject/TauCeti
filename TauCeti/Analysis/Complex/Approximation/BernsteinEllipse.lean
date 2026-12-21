@@ -19,16 +19,21 @@ import TauCeti.Algebra.Order.Field.Basic
 We define `bernsteinEllipse` by the sum of distances to its foci. Its openness, nesting,
 real interval inclusion and Joukowski membership are given by `isOpen_bernsteinEllipse`,
 `bernsteinEllipse_mono`, `ofReal_mem_bernsteinEllipse_of_mem_Icc` and
-`joukowski_mem_bernsteinEllipse_iff`. The parameter can be inverted by
-`bernsteinEllipse_inv`, and the nesting and Joukowski criteria use `strictMonoOn_add_inv`
-for the focal-distance threshold. For `1 ≤ ρ`,
-`ofReal_mem_bernsteinEllipse_iff` and `ofReal_mul_I_mem_bernsteinEllipse_iff` give exact
+`joukowski_mem_bernsteinEllipse_iff`; by `joukowski_mem_bernsteinEllipse_iff_of_ne_zero`, for
+`1 ≤ ρ` the nonzero points with Joukowski image in the ellipse form the annulus
+`ρ⁻¹ < ‖w‖ < ρ`. The parameter can be inverted by `bernsteinEllipse_inv`, and the nesting and
+Joukowski criteria use `strictMonoOn_add_inv` for the focal-distance threshold. The closure of an
+ellipse is compact (`isCompact_closure_bernsteinEllipse`) and, for `1 ≤ ρ < σ`, the closure of the
+ellipse of parameter `ρ` lies in that of parameter `σ` (`closure_bernsteinEllipse_subset`). For
+`1 ≤ ρ`, `ofReal_mem_bernsteinEllipse_iff` and `ofReal_mul_I_mem_bernsteinEllipse_iff` give exact
 membership criteria for real points `α` with `1 ≤ α` and imaginary points `β * Complex.I` with
 `0 ≤ β`, respectively. Analyticity on Bernstein ellipses controls the decay of Chebyshev
 coefficients and the convergence rate of polynomial approximation (Trefethen, Chapter 8).
 `norm_eval_le_of_mem_bernsteinEllipse` proves Bernstein’s polynomial bound using
 `Complex.exists_one_le_norm_and_joukowski_eq` and the exterior growth estimate
-`Polynomial.norm_eval_joukowski_le_of_one_le_norm` from the maximum modulus principle.
+`Polynomial.norm_eval_joukowski_le_of_one_le_norm` from the maximum modulus principle. The
+ellipse of parameter `1` is empty (`bernsteinEllipse_one`), and the ellipse of parameter `ρ ≥ 1`
+is the union of the ellipses of smaller parameters `s > 1` (`exists_lt_mem_bernsteinEllipse`).
 
 ## References
 
@@ -60,12 +65,31 @@ sum to less than `ρ + ρ⁻¹`. -/
 theorem isOpen_bernsteinEllipse (ρ : ℝ) : IsOpen (bernsteinEllipse ρ) :=
   isOpen_lt (by fun_prop) continuous_const
 
+/-- The closure of a Bernstein ellipse is compact. -/
+theorem isCompact_closure_bernsteinEllipse (ρ : ℝ) : IsCompact (closure (bernsteinEllipse ρ)) := by
+  refine (Metric.isBounded_ball (x := (1 : ℂ)) (r := ρ + ρ⁻¹)).subset (fun z hz ↦ ?_)
+    |>.isCompact_closure
+  rw [mem_bernsteinEllipse_iff] at hz
+  rw [mem_ball_iff_norm]
+  exact (le_add_of_nonneg_right (norm_nonneg _)).trans_lt hz
+
 /-- Bernstein ellipses are nested as their parameter increases from `1`. -/
 theorem bernsteinEllipse_mono {ρ σ : ℝ} (hρ : 1 ≤ ρ) (hρσ : ρ ≤ σ) :
     bernsteinEllipse ρ ⊆ bernsteinEllipse σ := by
   intro z hz
   rw [mem_bernsteinEllipse_iff] at hz ⊢
   exact hz.trans_le (strictMonoOn_add_inv.monotoneOn hρ (hρ.trans hρσ) hρσ)
+
+/-- As the parameter increases strictly from `1`, the closure of a Bernstein ellipse lies in the
+larger ellipse. -/
+theorem closure_bernsteinEllipse_subset {ρ σ : ℝ} (hρ : 1 ≤ ρ) (hρσ : ρ < σ) :
+    closure (bernsteinEllipse ρ) ⊆ bernsteinEllipse σ := by
+  intro z hz
+  have hle : ‖z - 1‖ + ‖z + 1‖ ≤ ρ + ρ⁻¹ :=
+    le_on_closure (fun w hw ↦ (mem_bernsteinEllipse_iff.1 hw).le) (by fun_prop)
+      continuousOn_const hz
+  exact mem_bernsteinEllipse_iff.2 <|
+    hle.trans_lt (strictMonoOn_add_inv hρ (hρ.trans hρσ.le) hρσ)
 
 /-- Every real point in `[-1, 1]` lies in the Bernstein ellipse of parameter `ρ > 1`. -/
 theorem ofReal_mem_bernsteinEllipse_of_mem_Icc {ρ x : ℝ} (hρ : 1 < ρ)
@@ -99,6 +123,23 @@ exactly when `‖w‖ < ρ`. -/
     field_simp [hw₀.ne']
   rw [hquot]
   exact strictMonoOn_add_inv.lt_iff_lt hw hρ
+
+/-- For `1 ≤ ρ` and `w ≠ 0`, the Joukowski image of `w` is in the Bernstein ellipse exactly
+when `w` lies in the open annulus `ρ⁻¹ < ‖w‖ < ρ`. -/
+theorem joukowski_mem_bernsteinEllipse_iff_of_ne_zero {ρ : ℝ} {w : ℂ}
+    (hρ : 1 ≤ ρ) (hw : w ≠ 0) :
+    (w + w⁻¹) / 2 ∈ bernsteinEllipse ρ ↔ ρ⁻¹ < ‖w‖ ∧ ‖w‖ < ρ := by
+  have hw₀ : 0 < ‖w‖ := norm_pos_iff.mpr hw
+  have hρ₀ : 0 < ρ := zero_lt_one.trans_le hρ
+  rcases le_or_gt 1 ‖w‖ with h1 | h1
+  · rw [joukowski_mem_bernsteinEllipse_iff hρ h1]
+    refine ⟨fun h ↦ ⟨(inv_lt_one_of_one_lt₀ (h1.trans_lt h)).trans_le h1, h⟩, And.right⟩
+  · have h1' : 1 ≤ ‖w⁻¹‖ := by
+      rw [norm_inv]
+      exact (one_lt_inv₀ hw₀).mpr h1 |>.le
+    have hJ : (w + w⁻¹) / 2 = (w⁻¹ + w⁻¹⁻¹) / 2 := by rw [inv_inv, add_comm]
+    rw [hJ, joukowski_mem_bernsteinEllipse_iff hρ h1', norm_inv, inv_lt_comm₀ hw₀ hρ₀]
+    exact ⟨fun h ↦ ⟨h, h1.trans_le hρ⟩, And.left⟩
 
 /-- For `1 ≤ α`, the sum of the focal distances at `α` is `2 * α`, so membership in
 `bernsteinEllipse ρ` is equivalent to `2 * α < ρ + ρ⁻¹`. -/
@@ -217,5 +258,27 @@ theorem norm_eval_le_of_mem_bernsteinEllipse {ρ : ℝ} (hρ : 1 ≤ ρ) {d : �
   calc
     ‖p.eval ((w + w⁻¹) / 2)‖ ≤ ‖w‖ ^ d * M := p.norm_eval_joukowski_le_of_one_le_norm hp hM hw
     _ ≤ ρ ^ d * M := by gcongr
+
+/-- The sum of the focal distances of any point is at least `2`, the distance between the foci,
+so the Bernstein ellipse of parameter `1` is empty. -/
+@[simp] theorem bernsteinEllipse_one : bernsteinEllipse 1 = ∅ := by
+  ext z
+  simp only [mem_bernsteinEllipse_iff, inv_one, Set.mem_empty_iff_false, iff_false, not_lt]
+  have h := norm_sub_le (z + 1) (z - 1)
+  rw [add_sub_sub_cancel, one_add_one_eq_two, Complex.norm_two] at h
+  linarith only [h]
+
+/-- Every point of the Bernstein ellipse of parameter `ρ ≥ 1` lies in the Bernstein ellipse of
+some parameter `s` with `1 < s < ρ`. -/
+theorem exists_lt_mem_bernsteinEllipse {ρ : ℝ} (hρ : 1 ≤ ρ) {z : ℂ}
+    (hz : z ∈ bernsteinEllipse ρ) : ∃ s, 1 < s ∧ s < ρ ∧ z ∈ bernsteinEllipse s := by
+  have hρ1 : 1 < ρ := hρ.lt_of_ne fun h ↦ by simp [← h] at hz
+  rw [mem_bernsteinEllipse_iff] at hz
+  -- `s + s⁻¹` is continuous at `ρ`, so it stays above the focal-distance sum just below `ρ`.
+  have hcont : ContinuousAt (fun s : ℝ ↦ s + s⁻¹) ρ :=
+    continuousAt_id.add (continuousAt_inv₀ (by linarith only [hρ1]))
+  obtain ⟨s, hs, hs1, hsρ⟩ := ((hcont.tendsto.mono_left nhdsWithin_le_nhds).eventually
+    (lt_mem_nhds hz)).and (Ioo_mem_nhdsLT hρ1) |>.exists
+  exact ⟨s, hs1, hsρ, hs⟩
 
 end TauCeti

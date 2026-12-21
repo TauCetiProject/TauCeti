@@ -506,19 +506,19 @@ theorem tendsto_apply_smulLeftCLM_massRestrict (hT : HasLocallyFiniteMass T)
     (hfC : ∀ i, ∀ x ∈ Ω, |f i x| ≤ C)
     (hlim : ∀ x : Ω, Tendsto (fun i => f i x) atTop (𝓝 (A.indicator 1 x)))
     (φ : 𝓓^{n}(Ω, F)) :
-    Tendsto (fun i => T (TestFunction.smulLeftCLM' (hf i) φ)) atTop
+    Tendsto (fun i => T (TestFunction.smulLeftCLM _ _ _ (f i) φ)) atTop
       (𝓝 (massRestrict T hA φ)) := by
   simp_rw [massRestrict_apply, ← extendL1_toLp hT]
   refine ((extendL1 T).continuous.tendsto _).comp ?_
   rw [tendsto_iff_norm_sub_tendsto_zero]
   have hnorm (i : ℕ) :
-      ‖TestFunction.toLp 1 (massMeasure T) (TestFunction.smulLeftCLM' (hf i) φ) -
+      ‖TestFunction.toLp 1 (massMeasure T) (TestFunction.smulLeftCLM _ _ _ (f i) φ) -
           TestFunction.indicatorToLp 1 (massMeasure T) hA φ‖ =
         (∫⁻ x, ‖(f i x - A.indicator 1 x) • φ x‖ₑ ∂massMeasure T).toReal := by
     rw [TestFunction.toLp_apply, TestFunction.indicatorToLp_apply, ← MemLp.toLp_sub,
       Lp.norm_toLp, eLpNorm_one_eq_lintegral_eNorm]
     · refine congrArg ENNReal.toReal (lintegral_congr fun x => ?_)
-      by_cases hx : x ∈ A <;> simp [hx, sub_smul]
+      by_cases hx : x ∈ A <;> simp [hx, hf i, sub_smul]
     · exact ((TestFunction.memLp_subtype (p := 1) _).sub
         ((TestFunction.memLp_subtype φ).indicator hA.nullMeasurableSet)).aestronglyMeasurable
   simp_rw [hnorm]
@@ -527,9 +527,9 @@ theorem tendsto_apply_smulLeftCLM_massRestrict (hT : HasLocallyFiniteMass T)
   rw [← lintegral_zero (μ := massMeasure T)]
   refine tendsto_lintegral_of_dominated_convergence' (fun x => (‖C‖ₑ + 1) * ‖φ x‖ₑ)
     (fun i => ?_) (fun i => ae_of_all _ fun x => ?_) ?_ (ae_of_all _ fun x => ?_)
-  · exact ((TestFunction.memLp_subtype (p := 1) (TestFunction.smulLeftCLM' (hf i) φ)).sub
+  · exact ((TestFunction.memLp_subtype (p := 1) (TestFunction.smulLeftCLM _ _ _ (f i) φ)).sub
       ((TestFunction.memLp_subtype φ).indicator hA.nullMeasurableSet)).aestronglyMeasurable
-      |>.eNorm.congr (ae_of_all _ fun x => by by_cases hx : x ∈ A <;> simp [hx, sub_smul])
+      |>.eNorm.congr (ae_of_all _ fun x => by by_cases hx : x ∈ A <;> simp [hx, hf i, sub_smul])
   · dsimp only
     rw [eNorm_smul]
     gcongr

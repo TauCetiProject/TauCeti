@@ -86,8 +86,8 @@ theorem map_subtypeVal_riemannianVolume_sphere_eq_restrict_euclideanHausdorffMea
       (μHE[n]).restrict (sphere (0 : E) 1) := by
   have h := map_riemannianVolume_eq_restrict_euclideanHausdorffMeasure_of_inner_mfderiv
     (I := 𝓡 n) (M := sphere (0 : E) 1) Subtype.val_injective fun x v w ↦ by
-      rw [inner_tangentSpace_sphere, mvfderiv_apply_eq_mfderiv_apply,
-        mvfderiv_apply_eq_mfderiv_apply]
+      rw [inner_tangentSpace_sphere, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
       -- The two sides use the inner products of `TangentSpace 𝓘(ℝ, E) x` and of `E`, which agree.
       rfl
   rwa [finrank_euclideanSpace_fin, Subtype.range_coe] at h

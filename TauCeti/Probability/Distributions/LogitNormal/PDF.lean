@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.LogitNormal.Basic
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -139,14 +139,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {m 
 /-- A variable with a nondegenerate logit-normal law has a density against volume. -/
 theorem hasPDF_of_hasLaw_logitNormalMeasure (hv : v ≠ 0)
     (hX : HasLaw X (logitNormalMeasure m v) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_logitNormalPDF m v).aemeasurable
-    (by rwa [logitNormalMeasure_eq_withDensity m hv] at hX)
+  HasLaw.hasPDF (by rwa [logitNormalMeasure_eq_withDensity m hv] at hX)
+    (measurable_logitNormalPDF m v).aemeasurable
 
 /-- The random-variable PDF is the named logit-normal density almost everywhere. -/
 theorem pdf_eq_logitNormalPDF_of_hasLaw_logitNormalMeasure (hv : v ≠ 0)
     (hX : HasLaw X (logitNormalMeasure m v) P) : pdf X P volume =ᵐ[volume] logitNormalPDF m v :=
-  pdf_eq_of_hasLaw_withDensity (measurable_logitNormalPDF m v).aemeasurable
-    (by rwa [logitNormalMeasure_eq_withDensity m hv] at hX)
+  HasLaw.pdf_eq (by rwa [logitNormalMeasure_eq_withDensity m hv] at hX)
+    (measurable_logitNormalPDF m v).aemeasurable
 
 /-- The zero-variance boundary is singular with respect to Lebesgue measure. -/
 theorem mutuallySingular_logitNormalMeasure_zero_var (m : ℝ) :

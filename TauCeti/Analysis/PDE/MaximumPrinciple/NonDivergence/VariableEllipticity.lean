@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
+import TauCeti.Analysis.PDE.MaximumPrinciple.HopfLemma
 import TauCeti.Topology.Frontier
 
 /-!
-# Weak maximum principles with a variable ellipticity function
+# Maximum principles with a variable ellipticity function
 
 Let `K` be a compact subset of `ℝⁿ = EuclideanSpace ℝ ι`. On the interior of `K` consider the
 operator in non-divergence form
@@ -48,7 +49,16 @@ This file proves:
   of `K`, that is `sup |L f - c f| / λ ≤ F`, then
   `sup_K |f| ≤ sup_{frontier K} |f| + (exp ((β + 1) diam K) - 1) F`, with a constant depending
   only on `β` and the diameter of `K`. The one-sided form is
-  `TauCeti.PDE.le_add_of_mul_sub_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier`.
+  `TauCeti.PDE.le_add_of_mul_sub_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier`;
+* **the strong maximum principle** (Gilbarg–Trudinger, Theorem 3.5) on a preconnected open set
+  `U`, where only the ratios `tr a / λ`, `‖b‖ / λ` and `c / λ` need to be bounded above near each
+  point of `U`: a subsolution `c f ≤ L f` with `c ≥ 0` attaining a nonnegative maximum over `U` in
+  `U` is constant, as is a function with `0 ≤ L f` attaining its maximum over `U` in `U`, and the
+  **strong comparison principle** holds for `L u - c u` with no sign condition on `c`. The first
+  and the last are
+`TauCeti.PDE.eqOn_const_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isMaxOn_of_isBoundedUnder_div`
+  and
+`TauCeti.PDE.eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_of_eq_of_isBoundedUnder_div`.
 
 ## The argument
 
@@ -56,13 +66,16 @@ Dividing the operator by `λ(x)` at each point replaces the coefficients by `a /
 `c / λ` (`TauCeti.PDE.sum_smul_mul_fderiv_fderiv_add_fderiv_smul`). The new principal coefficient
 is elliptic with constant `1`, the new drift is bounded by `β`, the new zeroth-order coefficient
 has the sign of `c`, and since `λ > 0` the sub- and supersolutions are the same. The principles
-with a constant ellipticity constant then apply. No regularity of `λ` is needed, since the
-argument is pointwise.
+with a constant ellipticity constant then apply: the weak principles of
+`TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic`, and the strong principles of
+`TauCeti.Analysis.PDE.MaximumPrinciple.HopfLemma`, which need the divided coefficients only to be
+locally bounded. No regularity of `λ` is needed, since the argument is pointwise.
 
 ## References
 
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
-  Section 3.1 (Theorem 3.1 and Corollaries 3.2 and 3.3) and Section 3.3 (Theorem 3.7).
+  Section 3.1 (Theorem 3.1 and Corollaries 3.2 and 3.3), Section 3.2 (Theorem 3.5) and
+  Section 3.3 (Theorem 3.7).
 -/
 
 public section
@@ -73,7 +86,7 @@ namespace TauCeti
 
 namespace PDE
 
-open Matrix
+open Filter Function Matrix Set Topology
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -83,12 +96,9 @@ private theorem one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_l
     {A : Matrix ι ι ℝ} {v : EuclideanSpace ℝ ι} {l β : ℝ} (hl : 0 < l)
     (hA : ∀ ξ : EuclideanSpace ℝ ι, l * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) (hv : ‖v‖ ≤ β * l) :
     (∀ ξ : EuclideanSpace ℝ ι, 1 * ‖ξ‖ ^ 2 ≤ (l⁻¹ • A).toQuadraticForm' ξ) ∧ ‖l⁻¹ • v‖ ≤ β := by
-  refine ⟨fun ξ ↦ ?_, ?_⟩
-  · rw [toQuadraticForm'_apply, smul_mulVec, dotProduct_smul, smul_eq_mul,
-      ← toQuadraticForm'_apply, one_mul, le_inv_mul_iff₀ hl]
-    exact hA ξ
-  · rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hl.le), inv_mul_le_iff₀ hl, mul_comm]
-    exact hv
+  refine ⟨one_mul_norm_sq_le_toQuadraticForm'_inv_smul hl hA, ?_⟩
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hl.le), inv_mul_le_iff₀ hl, mul_comm]
+  exact hv
 
 variable [Nonempty ι]
 
@@ -382,6 +392,112 @@ theorem abs_le_add_of_abs_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_mul_abs_le
       exact (hL hy).trans_eq (mul_comm _ _))
     hbdry hx
   simpa only [div_one] using h
+
+/-! ### The strong maximum principle -/
+
+omit [Nonempty ι] in
+/-- **The strong maximum principle with a variable ellipticity function** (Gilbarg–Trudinger,
+Theorem 3.5). Let `U` be a preconnected open set, and on `U` let `λ > 0` be a function with
+`λ ‖ξ‖² ≤ ξᵀ a ξ`, let `c ≥ 0`, and let the ratios `tr a / λ`, `‖b‖ / λ` and `c / λ` be bounded
+above on a neighbourhood of each point of `U`. A function that is `C²` on `U`, is a subsolution
+`c u ≤ ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu` there, and attains a nonnegative maximum over `U` at a point
+`p ∈ U`, is constant on `U`.
+
+Nothing bounds `λ` away from zero, even locally, and `a`, `b` and `c` may be locally unbounded,
+as long as they are controlled by `λ`. When `λ` lies between two positive constants near each
+point of `U`, the ratio bounds amount to local upper bounds on `tr a`, `‖b‖` and `c`, and the
+hypotheses become those of `eqOn_const_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isMaxOn`. -/
+theorem eqOn_const_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isMaxOn_of_isBoundedUnder_div
+    {U : Set (EuclideanSpace ℝ ι)} {p : EuclideanSpace ℝ ι}
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c u lam : EuclideanSpace ℝ ι → ℝ} (hU : IsOpen U) (hp : p ∈ U) (hUconn : IsPreconnected U)
+    (hcd : ∀ x ∈ U, ContDiffAt ℝ 2 u x) (hlam : ∀ x ∈ U, 0 < lam x)
+    (ha : ∀ x ∈ U, ∀ ξ : EuclideanSpace ℝ ι, lam x * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
+    (htr : ∀ x ∈ U, (𝓝 x).IsBoundedUnder (· ≤ ·) fun z ↦ (a z).trace / lam z)
+    (hb : ∀ x ∈ U, (𝓝 x).IsBoundedUnder (· ≤ ·) fun z ↦ ‖b z‖ / lam z)
+    (hc : ∀ x ∈ U, 0 ≤ c x)
+    (hcbdd : ∀ x ∈ U, (𝓝 x).IsBoundedUnder (· ≤ ·) fun z ↦ c z / lam z)
+    (hsub : ∀ x ∈ U, c x * u x ≤
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ u x (b x))
+    (hnonneg : 0 ≤ u p) (hmax : IsMaxOn u U p) :
+    EqOn u (const _ (u p)) U :=
+  eqOn_const_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isMaxOn
+    (a := fun x ↦ (lam x)⁻¹ • a x) (b := fun x ↦ (lam x)⁻¹ • b x)
+    (c := fun x ↦ (lam x)⁻¹ * c x) hU hp hUconn hcd
+    (fun x hx ↦ ⟨1, one_pos, eventually_of_mem (hU.mem_nhds hx) fun z hz ↦
+      one_mul_norm_sq_le_toQuadraticForm'_inv_smul (hlam z hz) (ha z hz)⟩)
+    (fun x hx ↦ by simpa only [trace_smul, smul_eq_mul, inv_mul_eq_div] using htr x hx)
+    (fun x hx ↦ (hb x hx).mono_le (eventually_of_mem (hU.mem_nhds hx) fun z hz ↦
+      (norm_smul_of_nonneg (inv_nonneg.2 (hlam z hz).le) _).trans_le (inv_mul_eq_div _ _).le))
+    (fun x hx ↦ mul_nonneg (inv_nonneg.2 (hlam x hx).le) (hc x hx))
+    (fun x hx ↦ by simpa only [inv_mul_eq_div] using hcbdd x hx)
+    (fun x hx ↦ by
+      rw [sum_smul_mul_fderiv_fderiv_add_fderiv_smul, mul_assoc]
+      exact mul_le_mul_of_nonneg_left (hsub x hx) (inv_nonneg.2 (hlam x hx).le))
+    hnonneg hmax
+
+omit [Nonempty ι] in
+/-- **The strong comparison principle with a variable ellipticity function.** Write
+`L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu - c u` with `a`, `b`, `λ` and the local bounds on `tr a / λ`,
+`‖b‖ / λ` and `c / λ` as in
+`eqOn_const_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isMaxOn_of_isBoundedUnder_div`, but with
+no sign condition on `c`. Let `u` and `v` be `C²` on the preconnected open set `U` with `L v ≤ L u`
+there. If `u ≤ v` on `U` and they agree at a point of `U`, then they agree on all of `U`. -/
+theorem eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_of_eq_of_isBoundedUnder_div
+    {U : Set (EuclideanSpace ℝ ι)} {p : EuclideanSpace ℝ ι}
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c u v lam : EuclideanSpace ℝ ι → ℝ} (hU : IsOpen U) (hp : p ∈ U)
+    (hUconn : IsPreconnected U) (hucd : ∀ x ∈ U, ContDiffAt ℝ 2 u x)
+    (hvcd : ∀ x ∈ U, ContDiffAt ℝ 2 v x) (hlam : ∀ x ∈ U, 0 < lam x)
+    (ha : ∀ x ∈ U, ∀ ξ : EuclideanSpace ℝ ι, lam x * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
+    (htr : ∀ x ∈ U, (𝓝 x).IsBoundedUnder (· ≤ ·) fun z ↦ (a z).trace / lam z)
+    (hb : ∀ x ∈ U, (𝓝 x).IsBoundedUnder (· ≤ ·) fun z ↦ ‖b z‖ / lam z)
+    (hcbdd : ∀ x ∈ U, (𝓝 x).IsBoundedUnder (· ≤ ·) fun z ↦ c z / lam z)
+    (hL : ∀ x ∈ U,
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ v) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ v x (b x) - c x * v x ≤
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ u x (b x) - c x * u x)
+    (hle : ∀ x ∈ U, u x ≤ v x) (heq : u p = v p) :
+    EqOn u v U :=
+  eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_of_eq
+    (a := fun x ↦ (lam x)⁻¹ • a x) (b := fun x ↦ (lam x)⁻¹ • b x)
+    (c := fun x ↦ (lam x)⁻¹ * c x) hU hp hUconn hucd hvcd
+    (fun x hx ↦ ⟨1, one_pos, eventually_of_mem (hU.mem_nhds hx) fun z hz ↦
+      one_mul_norm_sq_le_toQuadraticForm'_inv_smul (hlam z hz) (ha z hz)⟩)
+    (fun x hx ↦ by simpa only [trace_smul, smul_eq_mul, inv_mul_eq_div] using htr x hx)
+    (fun x hx ↦ (hb x hx).mono_le (eventually_of_mem (hU.mem_nhds hx) fun z hz ↦
+      (norm_smul_of_nonneg (inv_nonneg.2 (hlam z hz).le) _).trans_le (inv_mul_eq_div _ _).le))
+    (fun x hx ↦ by simpa only [inv_mul_eq_div] using hcbdd x hx)
+    (fun x hx ↦ by
+      rw [sum_smul_mul_fderiv_fderiv_add_fderiv_smul, sum_smul_mul_fderiv_fderiv_add_fderiv_smul,
+        mul_assoc, mul_assoc, ← mul_sub, ← mul_sub]
+      exact mul_le_mul_of_nonneg_left (hL x hx) (inv_nonneg.2 (hlam x hx).le))
+    hle heq
+
+omit [Nonempty ι] in
+/-- **The strong maximum principle without zeroth-order term, with a variable ellipticity
+function** (Gilbarg–Trudinger, Theorem 3.5). Let `U` be a preconnected open set, and on `U` let
+`λ > 0` be a function with `λ ‖ξ‖² ≤ ξᵀ a ξ` such that `tr a / λ` and `‖b‖ / λ` are locally bounded
+above. A function that is `C²` on `U` with `0 ≤ ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu` there and attains its
+maximum over `U` at a point `p ∈ U` is constant on `U`. -/
+theorem eqOn_const_of_sum_mul_fderiv_fderiv_add_fderiv_nonneg_of_isMaxOn_of_isBoundedUnder_div
+    {U : Set (EuclideanSpace ℝ ι)} {p : EuclideanSpace ℝ ι}
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {u lam : EuclideanSpace ℝ ι → ℝ} (hU : IsOpen U) (hp : p ∈ U) (hUconn : IsPreconnected U)
+    (hcd : ∀ x ∈ U, ContDiffAt ℝ 2 u x) (hlam : ∀ x ∈ U, 0 < lam x)
+    (ha : ∀ x ∈ U, ∀ ξ : EuclideanSpace ℝ ι, lam x * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
+    (htr : ∀ x ∈ U, (𝓝 x).IsBoundedUnder (· ≤ ·) fun z ↦ (a z).trace / lam z)
+    (hb : ∀ x ∈ U, (𝓝 x).IsBoundedUnder (· ≤ ·) fun z ↦ ‖b z‖ / lam z)
+    (hL : ∀ x ∈ U, 0 ≤ ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ u x (b x))
+    (hmax : IsMaxOn u U p) :
+    EqOn u (const _ (u p)) U :=
+  eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_of_eq_of_isBoundedUnder_div (c := 0) hU
+    hp hUconn hcd (fun _ _ ↦ contDiffAt_const) hlam ha htr hb
+    (fun _ _ ↦ by simpa only [Pi.zero_apply, zero_div] using isBoundedUnder_const)
+    (fun x hx ↦ by simpa using hL x hx) (fun _ hx ↦ hmax hx) rfl
 
 end PDE
 

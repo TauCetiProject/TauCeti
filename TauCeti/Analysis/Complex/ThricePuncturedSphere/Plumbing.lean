@@ -145,6 +145,12 @@ theorem plumbingMap_apply (q : Puncture) (L : ℝ) (w : ℂ) :
     q.plumbingMap L w = q.endCenter + q.plumbingFactor L * w :=
   (rfl)
 
+/-- The plumbing map as a function, the affine map `w ↦ c_q + f_L w`; rewriting backwards turns
+this affine map, as results along ends read through affine maps state it, into `ψ_L`. -/
+theorem plumbingMap_eq_endCenter_add_mul (q : Puncture) (L : ℝ) :
+    q.plumbingMap L = fun w ↦ q.endCenter + q.plumbingFactor L * w :=
+  (rfl)
+
 /-- The second input of the inserted sphere sits at offset `f` from the center of the end it is
 plumbed into, where `f` is the plumbing factor. -/
 theorem plumbingMap_one_sub_endCenter (q : Puncture) (L : ℝ) :
@@ -426,6 +432,16 @@ theorem norm_plumbingMap_one_sub_endCenter_lt (q : Puncture) (L : ℝ) :
   rw [plumbingMap_apply, add_sub_cancel_left, mul_one, norm_plumbingFactor, hexp]
   have := Real.exp_pos (-(2 * π * L))
   nlinarith [mul_le_mul_of_nonneg_right hs this.le, mul_lt_mul_of_pos_right h2 this]
+
+/-- For a neck of length `L > 2` the plumbing map carries the disc `‖w‖ ≤ 2` inside the circle
+`s_q = L/2 + 1` of the finite end `q`. -/
+theorem norm_plumbingMap_sub_endCenter_lt {q : Puncture} (hq : q ≠ inf) {L : ℝ} (hL : 2 < L)
+    {w : ℂ} (hw : ‖w‖ ≤ 2) : ‖q.plumbingMap L w - q.endCenter‖ < q.endRadius (L / 2 + 1) := by
+  rw [plumbingMap_apply, add_sub_cancel_left, norm_mul, norm_plumbingFactor_of_ne_inf hq,
+    endRadius_of_ne_inf hq]
+  have : Real.exp (-(2 * π * L)) < Real.exp (-(2 * π * (L / 2 + 1))) :=
+    Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])
+  nlinarith [Real.exp_pos (-(2 * π * L)), norm_nonneg w]
 
 /-- The second input `ψ(1)` of the inserted sphere is at distance at least `1 - ‖f‖` from the
 center of the other finite end `r`, where `f` is the plumbing factor. -/

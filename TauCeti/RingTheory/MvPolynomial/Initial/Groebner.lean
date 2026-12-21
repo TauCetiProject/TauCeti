@@ -24,9 +24,10 @@ element. A positive integral weight realizing these comparisons identifies the w
 ideal with the original monomial-order leading-term ideal. This only represents the finite
 data needed for this ideal, not every comparison of the monomial order.
 
-Since an injective change of coefficients carries a Gröbner basis whose nonzero members have
-unit leading coefficients to a Gröbner basis of the extended ideal, it commutes with taking
-weight-initial ideals whenever the weight-refined order admits such a basis. Over a field `k`,
+Since a change of coefficients carries a Gröbner basis whose nonzero members have unit leading
+coefficients to a Gröbner basis of the extended ideal, it commutes with taking weight-initial
+ideals whenever the weight-refined order admits such a basis
+(`MonomialOrder.IsGroebnerBasis.weightInitialIdeal_map`). Over a field `k`,
 for every ring homomorphism `φ : k →+* S`, for instance a field extension, the weight-initial
 ideal of the extension of an ideal `I` is the extension of the weight-initial ideal of `I`
 (`Ideal.weightInitialIdeal_map`).
@@ -82,6 +83,15 @@ theorem IsRemainder.weightInitialForm_mem_span
       ((weightedTotalDegree_mul_le w (q g) (g : MvPolynomial σ R)).trans_lt
         (by simpa [add_comm] using hlt))]
     exact zero_mem _
+
+/-- A coefficient map that does not kill the leading coefficient of `f` for the weight-refined
+order commutes with taking the weight-initial form of `f`. -/
+theorem weightInitialForm_map_of_leadingCoeff_ne_zero {S : Type*} [CommSemiring S]
+    (φ : R →+* S) (h : φ ((m.weightRefinement w).leadingCoeff f) ≠ 0) :
+    weightInitialForm w (map φ f) = map φ (weightInitialForm w f) :=
+  weightInitialForm_map w φ <| by
+    rw [← m.weight_degree_weightRefinement w, ← m.weight_degree_weightRefinement w,
+      (m.weightRefinement w).degree_map_of_leadingCoeff_ne_zero φ h]
 
 end CommSemiring
 
@@ -156,16 +166,20 @@ theorem exists_pos_weight_weightInitialIdeal_eq_span_leadingTerm {k : Type*} [Fi
 
 /-- **Weight-initial ideals under extension of coefficients.** If `I` has a Gröbner basis for the
 weight-refined order whose nonzero members have unit leading coefficients, then the weight-initial
-ideal of the extension of `I` along an injective coefficient map `φ` is the extension of the
-weight-initial ideal of `I`. -/
-theorem IsGroebnerBasis.weightInitialIdeal_map {S : Type*} [CommRing S] {φ : R →+* S}
-    (hφ : Function.Injective φ) (h : (m.weightRefinement w).IsGroebnerBasis G I)
+ideal of the extension of `I` along a coefficient map `φ` is the extension of the weight-initial
+ideal of `I`. -/
+theorem IsGroebnerBasis.weightInitialIdeal_map {S : Type*} [CommRing S] (φ : R →+* S)
+    (h : (m.weightRefinement w).IsGroebnerBasis G I)
     (hG : ∀ g ∈ G, g ≠ 0 → IsUnit ((m.weightRefinement w).leadingCoeff g)) :
     (I.map (MvPolynomial.map φ)).weightInitialIdeal w =
       (I.weightInitialIdeal w).map (MvPolynomial.map φ) := by
-  rw [(h.map hφ hG).weightInitialIdeal_eq_span, h.weightInitialIdeal_eq_span, Ideal.map_span,
+  rw [(h.map φ hG).weightInitialIdeal_eq_span, h.weightInitialIdeal_eq_span, Ideal.map_span,
     Set.image_image, Set.image_image]
-  simp_rw [weightInitialForm_map_of_injective w φ hφ]
+  nontriviality S
+  refine congrArg _ (Set.image_congr fun g hg ↦ ?_)
+  rcases eq_or_ne g 0 with rfl | hg0
+  · simp
+  exact weightInitialForm_map_of_leadingCoeff_ne_zero φ ((hG g hg hg0).map φ).ne_zero
 
 end CommRing
 
@@ -186,6 +200,6 @@ theorem weightInitialIdeal_map {σ k S : Type*} [Field k] [CommRing S] (φ : k �
   -- Any monomial order refined by `w` computes the weight-initial ideal; use a lexicographic one.
   obtain ⟨_, _⟩ := exists_wellFoundedGT σ
   exact (MonomialOrder.isGroebnerBasis_self I).weightInitialIdeal_map (m := MonomialOrder.lex)
-    φ.injective fun _ _ ↦ MonomialOrder.isUnit_leadingCoeff.2
+    φ fun _ _ ↦ MonomialOrder.isUnit_leadingCoeff.2
 
 end Ideal

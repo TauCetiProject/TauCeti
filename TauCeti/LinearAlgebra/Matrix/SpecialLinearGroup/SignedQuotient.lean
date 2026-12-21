@@ -17,7 +17,9 @@ generates the central subgroup `{±I} = Subgroup.zpowers (-1)`. Over rings with 
 as `ZMod 8` or `ZMod 12`), the full center `Z(SL(n, R))` can strictly contain `{±I}`; the **signed
 quotient** `TauCeti.Matrix.SignedQuotient n R = SL(n, R) ⧸ Subgroup.zpowers (-1)` retains the
 extra central roots of unity and maps surjectively onto `PSL(n, R)` (`toPSL`), agreeing canonically
-with `PSL(2, R)` when `R` has no zero divisors (`equivPSL`). Extension of scalars along `R →+* S`
+with `PSL(2, R)` when `R` has no zero divisors (`equivPSL`). Its order is that of `SL(n, R)` when
+`-I = I` (`card_of_neg_one_eq_one`) and half of it otherwise (`two_mul_card_of_neg_one_ne_one`).
+Extension of scalars along `R →+* S`
 is functorial (`map`, `map_id`, `map_comp`).
 -/
 
@@ -49,6 +51,22 @@ abbrev SignedQuotient (n : Type*) [DecidableEq n] [Fintype n] (R : Type*) [CommR
 namespace SignedQuotient
 
 open SpecialLinearGroup
+
+/-- When `-I = I` in `SL(n, R)`, the signed quotient `SL(n, R) ⧸ {±I}` has the order of
+`SL(n, R)`. -/
+theorem card_of_neg_one_eq_one {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [Fact (Even (Fintype.card n))] (h : (-1 : _root_.Matrix.SpecialLinearGroup n R) = 1) :
+    Nat.card (SignedQuotient n R) = Nat.card (_root_.Matrix.SpecialLinearGroup n R) := by
+  conv_rhs => rw [Subgroup.card_eq_card_quotient_mul_card_subgroup (Subgroup.zpowers (-1)),
+    Subgroup.card_zpowers_neg_one_of_neg_one_eq_one h, mul_one]
+
+/-- When `-I ≠ I` in `SL(n, R)`, twice the order of the signed quotient `SL(n, R) ⧸ {±I}` is the
+order of `SL(n, R)`. If `SL(n, R)` is infinite, both sides are `0`. -/
+theorem two_mul_card_of_neg_one_ne_one {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [Fact (Even (Fintype.card n))] (h : (-1 : _root_.Matrix.SpecialLinearGroup n R) ≠ 1) :
+    2 * Nat.card (SignedQuotient n R) = Nat.card (_root_.Matrix.SpecialLinearGroup n R) := by
+  conv_rhs => rw [Subgroup.card_eq_card_quotient_mul_card_subgroup (Subgroup.zpowers (-1)),
+    Subgroup.card_zpowers_neg_one_of_neg_one_ne_one h, mul_comm]
 
 /-- The canonical quotient homomorphism `SignedQuotient n R →* PSL(n, R)`, dividing out any
 remaining central roots of unity beyond `±I`. -/

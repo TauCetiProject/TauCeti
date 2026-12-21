@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Defs
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.Topology.Sets.Compacts
 
+import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Topology.Compactness.LocallyFinite
 import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Topology.Order.AtTopBotIxx
@@ -43,8 +45,10 @@ the closed `δ`-thickening of a set `t`, its own closed `δ`-thickening does not
 (`IsCompact.disjoint_cthickening_left`). A point is not in the closed `δ`-thickening of the
 complement of a ball around it of larger radius (`TauCeti.notMem_cthickening_compl_ball`). A ball
 `B(y, r)` meeting a set has the concentric ball `B(y, ρ)` in its `δ`-thickening when `ρ + r ≤ δ`
-(`TauCeti.ball_subset_thickening_of_inter_nonempty`). In a proper space, the closed
-`δ`-thickening of a compact set is compact
+(`TauCeti.ball_subset_thickening_of_inter_nonempty`). If `g = 1` on the topological support of
+`f` and `h = 1` on the closed `R`-thickening of the topological support of `g`, then `h = 1` on
+the topological support of `f` (`TauCeti.forall_mem_tsupport_eq_one_of_cthickening`). In a proper
+space, the closed `δ`-thickening of a compact set is compact
 (`TopologicalSpace.Compacts.cthickening`). If balls of radius `η` cover a set `T`, the closed
 balls of radius `η` meeting `T` among them lie in the closed `2 η`-thickening of `T`, so their
 union contains `T` and has extended diameter at most `ediam T + 4 η`
@@ -85,9 +89,14 @@ around the points of `cthickening δ K` stay in `U`
 In a proper space, a compact subset of an open set `Ω` has an open neighbourhood with compact
 closure inside `Ω` containing all closed balls of small enough radius about its points
 (`IsCompact.exists_isOpen_closedBall_subset`).
+A function continuous on an open set `Ω` containing a compact set `K` is bounded in norm on some
+thickening of `K` that still lies in `Ω`
+(`IsCompact.exists_thickening_subset_and_norm_le_of_continuousOn`).
 Under a `K`-Lipschitz map, the `R / K`-thickening of a preimage lies in the preimage of the
 `R`-thickening (`LipschitzWith.thickening_preimage_subset_preimage_thickening`), and likewise for
-closed thickenings (`LipschitzWith.cthickening_preimage_subset_preimage_cthickening`).
+closed thickenings (`LipschitzWith.cthickening_preimage_subset_preimage_cthickening`). A map that
+is `K`-Lipschitz with `K ≤ 1` sends the `δ`-thickening of a set into the `δ`-thickening of its image
+(`LipschitzWith.image_thickening_subset`).
 -/
 
 public section
@@ -251,6 +260,30 @@ theorem _root_.LipschitzWith.cthickening_preimage_subset_preimage_cthickening
   refine hle.trans ((mul_le_mul' le_rfl hx).trans ?_)
   rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul K.coe_nonneg,
     mul_div_cancel₀ _ (by simpa using hK)]
+
+/-- A `K`-Lipschitz map with `K ≤ 1` sends the `δ`-thickening of a set into the `δ`-thickening of
+its image. -/
+theorem _root_.LipschitzWith.image_thickening_subset
+    {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y] {f : X → Y} {K : ℝ≥0}
+    (hf : LipschitzWith K f) (hK : K ≤ 1) (δ : ℝ) (A : Set X) :
+    f '' thickening δ A ⊆ thickening δ (f '' A) := by
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨a, ha, hxa⟩ := mem_thickening_iff.1 hx
+  refine mem_thickening_iff.2 ⟨f a, mem_image_of_mem f ha, ?_⟩
+  calc dist (f x) (f a) ≤ K * dist x a := hf.dist_le_mul x a
+    _ ≤ 1 * dist x a := by gcongr; exact_mod_cast hK
+    _ < δ := by rwa [one_mul]
+
+/-- If `g` is equal to `1` on the topological support of `f` and `h` is equal to `1` on the closed
+`R`-thickening of the topological support of `g`, then `h` is equal to `1` on the topological
+support of `f`. -/
+theorem forall_mem_tsupport_eq_one_of_cthickening {X β γ δ : Type*} [PseudoEMetricSpace X]
+    [Zero β] [Zero γ] [One γ] [NeZero (1 : γ)] [One δ] {f : X → β} {g : X → γ} {h : X → δ}
+    {R : ℝ} (hfg : ∀ x ∈ tsupport f, g x = 1)
+    (hgh : ∀ x ∈ cthickening R (tsupport g), h x = 1) : ∀ x ∈ tsupport f, h x = 1 :=
+  fun x hx ↦ hgh x <| self_subset_cthickening _ <| subset_tsupport g <| by
+    rw [mem_support, hfg x hx]
+    exact one_ne_zero
 
 end TauCeti
 
@@ -552,5 +585,21 @@ theorem IsCompact.exists_isOpen_closedBall_subset {X : Type*} [PseudoMetricSpace
     hK.cthickening.of_isClosed_subset isClosed_closure hcl, hcl.trans hδΩ,
     fun z hz r hr => (closedBall_subset_ball (hr.trans_lt (half_lt_self hδ))).trans
       (ball_subset_thickening hz δ)⟩
+
+/-- **A uniform bound near a compact set.** If `g` is continuous on an open set `Ω` containing a
+compact set `K`, then there are `δ > 0` and a constant `M` such that the `δ`-thickening of `K` lies
+in `Ω` and `‖g‖ ≤ M` on it. -/
+theorem IsCompact.exists_thickening_subset_and_norm_le_of_continuousOn {X F : Type*}
+    [PseudoMetricSpace X] [SeminormedAddGroup F] {K Ω : Set X} {g : X → F} (hK : IsCompact K)
+    (hΩ : IsOpen Ω) (hKΩ : K ⊆ Ω) (hg : ContinuousOn g Ω) :
+    ∃ δ > 0, ∃ M : ℝ≥0, thickening δ K ⊆ Ω ∧ ∀ y ∈ thickening δ K, ‖g y‖ ≤ M := by
+  -- `‖g‖` is bounded by `M` on `K`, so `‖g‖ < M + 1` on an open set containing `K`, which
+  -- contains a thickening of `K`.
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hg.mono hKΩ)
+  obtain ⟨δ, hδ, hδU⟩ := hK.exists_thickening_subset_open
+    (hg.norm.isOpen_inter_preimage hΩ isOpen_Iio) fun x hx ↦
+      ⟨hKΩ hx, (hM x hx).trans_lt (lt_add_one M)⟩
+  exact ⟨δ, hδ, (M + 1).toNNReal, fun y hy ↦ (hδU hy).1,
+    fun y hy ↦ (hδU hy).2.le.trans (Real.le_coe_toNNReal _)⟩
 
 end

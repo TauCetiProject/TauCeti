@@ -5,18 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.RingTheory.PowerSeries.GaussNorm
 public import Mathlib.RingTheory.PowerSeries.Restricted
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+public import TauCeti.Analysis.Normed.Algebra.Basic
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
+public import TauCeti.RingTheory.PowerSeries.Restricted
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import TauCeti.Algebra.Polynomial.Taylor
-import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.RingTheory.PowerSeries.GaussNorm
-import TauCeti.RingTheory.PowerSeries.Restricted
 
 /-!
 # Evaluation of power series as infinite sums
@@ -35,13 +37,18 @@ bounded by the Gauss norm of `f` at every radius `r ≥ ‖b‖` at which that G
 In any normed algebra, it is bounded by `(‖1‖ + 1) * (1 - q)⁻¹` times that Gauss norm once
 `‖b‖ ≤ q * r` with `0 ≤ q < 1`. In a complete normed algebra, evaluation is additive and
 multiplicative on series whose terms at the point are absolutely summable, such as entire series
-or series on an open disc containing the point.
+or series on an open disc containing the point. If moreover the scalar action is bounded, it is
+compatible with formal substitution: if `g` can be substituted (its constant coefficient is
+nilpotent) and its terms at `b` are absolutely summable with `∑ₙ ‖[Xⁿ] g • bⁿ‖ = s`, then
+`(f ∘ g)(b) = f(g(b))` for every `f = ∑ aₖ Xᵏ` with `∑ₖ ‖aₖ‖ sᵏ < ∞`. The coefficients of `g`
+may lie in an algebra over those of `f`.
 
 In a complete ultrametric normed algebra, a series restricted at a radius `c` can be evaluated at
 every `b` with `‖b‖ ≤ c`: the terms `aₙ • bⁿ` tend to zero, so they are summable, and the Cauchy
 product formula makes evaluation at `b` a ring homomorphism on the restricted series. The algebra
 need not be commutative, so this evaluates restricted series at bounded operators as well as at
-points of complete normed field extensions.
+points of complete normed field extensions. Only a bound `‖algebraMap R A a‖ ≤ C * ‖a‖` on the
+structure map is needed, not a bounded scalar action or `‖1‖ = 1`.
 
 A power series `F = ∑ Fₙ Xⁿ` whose coefficients lie in a ring `A` acted on by `R`, such as a series
 of operators, is instead evaluated at a scalar `a : R`: `PowerSeries.evalScalar F a` is the
@@ -68,6 +75,8 @@ coefficient rings here may have nilpotents.
   over a semifield, `(d⁄dX^[k] f)(b) = k! • (D⁽ᵏ⁾ f)(b)`, so in characteristic zero the two vanish
   together.
 * `PowerSeries.evalAt_map_algebraMap`: evaluation is compatible with extension of scalars.
+* `TauCeti.PowerSeries.IsRestricted.evalAt_aeval` shows that evaluation on the closed disc
+  commutes with polynomial substitution in restricted power series.
 * `PowerSeries.evalAt_rescale`: rescaling the variable rescales the point of evaluation.
 * `PowerSeries.commute_evalAt`: the values of a series at `b` commute with `b`.
 * `PowerSeries.evalAt_add_of_summable` and `PowerSeries.evalAt_sum_of_summable`: evaluation
@@ -84,6 +93,18 @@ coefficient rings here may have nilpotents.
   `PowerSeries.evalAt_mul_of_summable_norm`: in a complete normed algebra, evaluation preserves
   addition, finite sums and multiplication on series whose terms at the point are absolutely
   summable.
+* `PowerSeries.summable_norm_coeff_coe_smul_pow`, `PowerSeries.summable_norm_coeff_pow_smul_pow`
+  and `PowerSeries.evalAt_pow_of_summable_norm`: the terms of a polynomial at any point, and of the
+  powers of a series whose terms at the point are absolutely summable, are absolutely summable,
+  with `gᵏ(b) = g(b) ^ k`.
+* `PowerSeries.tsum_norm_coeff_mul_smul_pow_le`,
+  `PowerSeries.tsum_norm_coeff_pow_smul_pow_le'` and
+  `PowerSeries.tsum_norm_coeff_pow_smul_pow_le`: the bounds
+  `∑ₙ ‖[Xⁿ](f g) • bⁿ‖ ≤ (∑ₙ ‖[Xⁿ] f • bⁿ‖) (∑ₙ ‖[Xⁿ] g • bⁿ‖)` and
+  `∑ₙ ‖[Xⁿ] gᵏ • bⁿ‖ ≤ (∑ₙ ‖[Xⁿ] g • bⁿ‖) ^ k`, the latter for `0 < k`, or for every `k` when
+  `‖1‖ = 1`.
+* `PowerSeries.hasSum_coeff_subst_smul_pow` and `PowerSeries.evalAt_subst`: evaluation of a formal
+  substitution, `(f ∘ g)(b) = f(g(b))`, under absolute convergence.
 * `PowerSeries.coeff_mul_smul_pow` and `PowerSeries.summable_norm_coeff_mul_smul_pow`: the terms
   of `f * g` at a point are the Cauchy products of the terms of `f` and `g`, so they are absolutely
   summable when those of `f` and `g` are.
@@ -92,8 +113,15 @@ coefficient rings here may have nilpotents.
   restricted at `c` converges at every `b` with `‖b‖ ≤ c` in a complete ultrametric algebra,
   additively and multiplicatively in the series; `PowerSeries.IsRestricted.evalAt_smul` and
   `PowerSeries.IsRestricted.evalAt_sum` record the compatibility with scalars and finite sums.
-* `PowerSeries.IsRestricted.evalAtHom`: evaluation at such `b` as a ring homomorphism on the
-  restricted series, so that `PowerSeries.IsRestricted.evalAt_pow` evaluates powers.
+* `PowerSeries.IsRestricted.hasSum_evalAt_of_norm_algebraMap_le`,
+  `PowerSeries.IsRestricted.evalAt_add_of_norm_algebraMap_le` and
+  `PowerSeries.IsRestricted.evalAt_mul_of_norm_algebraMap_le`: the same holds when only the
+  structure map is bounded, `‖algebraMap R A a‖ ≤ C * ‖a‖`, without a bounded scalar action.
+* `PowerSeries.IsRestricted.evalAtHomOfBound`: evaluation at such `b` along a structure map
+  bounded by `C` as a ring homomorphism on the restricted series; its special case
+  `PowerSeries.IsRestricted.evalAtHom` for a bounded scalar action, where `C = ‖1‖`
+  (`PowerSeries.IsRestricted.evalAtHom_eq_evalAtHomOfBound`), and
+  `PowerSeries.IsRestricted.evalAt_pow`, which evaluates powers.
 * `PowerSeries.evalAt_eq_zero_iff_of_isUnit_X_pow_mul_finprod_eq`: zeros in the closed disc of a
   series factored as `u * (X ^ a * ∏ᶠ m, g m)` with `u` a restricted unit.
 * `PowerSeries.evalScalar_monomial`, `PowerSeries.evalScalar_at_zero`,
@@ -540,6 +568,15 @@ theorem summable_norm_coeff_mul_smul_pow {R A : Type*} [CommSemiring R] [NormedR
     Summable fun n ↦ ‖coeff n (f * g) • b ^ n‖ := by
   simpa only [coeff_mul_smul_pow] using summable_norm_sum_mul_antidiagonal_of_summable_norm hf hg
 
+/-- The terms of a polynomial at any `b` are absolutely summable: only finitely many of them are
+nonzero. -/
+theorem summable_norm_coeff_coe_smul_pow {R A : Type*} [Semiring R] [SeminormedRing A]
+    [SMulWithZero R A] (p : Polynomial R) (b : A) :
+    Summable fun n ↦ ‖coeff n (p : R⟦X⟧) • b ^ n‖ :=
+  summable_of_ne_finset_zero (s := Finset.range (p.natDegree + 1)) fun n hn ↦ by
+    rw [Polynomial.coeff_coe, Polynomial.coeff_eq_zero_of_natDegree_lt
+      (by simpa [Nat.lt_succ_iff] using hn), zero_smul, norm_zero]
+
 variable {R A : Type*} [CommSemiring R] [NormedRing A] [Algebra R A] [CompleteSpace A]
   {f g : R⟦X⟧} {b : A}
 
@@ -565,6 +602,139 @@ theorem evalAt_mul_of_summable_norm (hf : Summable fun n ↦ ‖coeff n f • b 
   exact tsum_congr (coeff_mul_smul_pow f g b)
 
 end Summable
+
+section Subst
+
+variable {R A : Type*} [NormedRing A]
+
+section CommSemiring
+
+variable [CommSemiring R] [Algebra R A] {f g : R⟦X⟧} {b : A}
+
+/-- If the terms of `f` and `g` at `b` are absolutely summable, then the norms of the terms of
+`f * g` at `b` sum to at most `(∑ₙ ‖aₙ • bⁿ‖) (∑ₙ ‖cₙ • bⁿ‖)`, for `f = ∑ aₙ Xⁿ` and
+`g = ∑ cₙ Xⁿ`. -/
+theorem tsum_norm_coeff_mul_smul_pow_le (hf : Summable fun n ↦ ‖coeff n f • b ^ n‖)
+    (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) :
+    ∑' n, ‖coeff n (f * g) • b ^ n‖ ≤
+      (∑' n, ‖coeff n f • b ^ n‖) * ∑' n, ‖coeff n g • b ^ n‖ := by
+  set u : ℕ → ℝ := fun i ↦ ‖coeff i f • b ^ i‖
+  set v : ℕ → ℝ := fun j ↦ ‖coeff j g • b ^ j‖
+  have hu : Summable fun n ↦ ‖u n‖ := by simpa only [u, norm_norm] using hf
+  have hv : Summable fun n ↦ ‖v n‖ := by simpa only [v, norm_norm] using hg
+  calc ∑' n, ‖coeff n (f * g) • b ^ n‖
+      ≤ ∑' n, ∑ p ∈ Finset.antidiagonal n, u p.1 * v p.2 := by
+        refine (summable_norm_coeff_mul_smul_pow hf hg).tsum_le_tsum (fun n ↦ ?_)
+          (summable_sum_mul_antidiagonal_of_summable_mul
+            (hf.mul_of_nonneg hg (fun _ ↦ norm_nonneg _) fun _ ↦ norm_nonneg _))
+        rw [coeff_mul_smul_pow]
+        exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun p _ ↦ norm_mul_le _ _)
+    _ = (∑' n, u n) * ∑' n, v n :=
+        (tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm hu hv).symm
+
+/-- If the terms of `g` at `b` are absolutely summable, then so are the terms of every power of
+`g` at `b`. -/
+theorem summable_norm_coeff_pow_smul_pow (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) (k : ℕ) :
+    Summable fun n ↦ ‖coeff n (g ^ k) • b ^ n‖ := by
+  induction k with
+  | zero =>
+    refine summable_of_ne_finset_zero (s := {0}) fun n hn ↦ ?_
+    simp [coeff_one, Finset.mem_singleton.not.mp hn]
+  | succ k ih => simpa only [pow_succ] using summable_norm_coeff_mul_smul_pow ih hg
+
+/-- If the terms of `g` at `b` are absolutely summable, then for `0 < k` the norms of the terms
+of `g ^ k` at `b` sum to at most `(∑ₙ ‖cₙ • bⁿ‖) ^ k`, for `g = ∑ cₙ Xⁿ`. -/
+theorem tsum_norm_coeff_pow_smul_pow_le' (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) {k : ℕ}
+    (hk : 0 < k) : ∑' n, ‖coeff n (g ^ k) • b ^ n‖ ≤ (∑' n, ‖coeff n g • b ^ n‖) ^ k := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk.ne'
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ _ (k + 1), pow_succ _ (k + 1)]
+    exact (tsum_norm_coeff_mul_smul_pow_le (summable_norm_coeff_pow_smul_pow hg _) hg).trans
+      (mul_le_mul_of_nonneg_right (ih k.succ_pos) (tsum_nonneg fun _ ↦ norm_nonneg _))
+
+/-- In a normed ring with `‖1‖ = 1`, if the terms of `g` at `b` are absolutely summable, then the
+norms of the terms of `g ^ k` at `b` sum to at most `(∑ₙ ‖cₙ • bⁿ‖) ^ k`, for `g = ∑ cₙ Xⁿ`. -/
+theorem tsum_norm_coeff_pow_smul_pow_le [NormOneClass A]
+    (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) (k : ℕ) :
+    ∑' n, ‖coeff n (g ^ k) • b ^ n‖ ≤ (∑' n, ‖coeff n g • b ^ n‖) ^ k := by
+  rcases k.eq_zero_or_pos with rfl | hk
+  · rw [tsum_eq_single 0 fun n hn ↦ by simp [coeff_one, hn]]
+    simp
+  · exact tsum_norm_coeff_pow_smul_pow_le' hg hk
+
+/-- Evaluation at `b` commutes with powers of a series whose terms at `b` are absolutely
+summable: `gᵏ(b) = g(b) ^ k`. -/
+theorem evalAt_pow_of_summable_norm [CompleteSpace A]
+    (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) (k : ℕ) :
+    (g ^ k).evalAt b = g.evalAt b ^ k := by
+  induction k with
+  | zero => rw [pow_zero, pow_zero, evalAt_one]
+  | succ k ih =>
+    rw [pow_succ, evalAt_mul_of_summable_norm (summable_norm_coeff_pow_smul_pow hg k) hg, ih,
+      pow_succ]
+
+end CommSemiring
+
+variable [CompleteSpace A] [SeminormedCommRing R] [Algebra R A] [IsBoundedSMul R A]
+  {S : Type*} [CommRing S] [Algebra R S] [Algebra S A] [IsScalarTower R S A]
+  {f : R⟦X⟧} {g : S⟦X⟧} {b : A}
+
+/-- **Evaluation of a substitution.** In a complete normed `R`-algebra `A` with a bounded scalar
+action, which is also an algebra over an `R`-algebra `S` compatibly with `R`, let `g` be a series
+over `S` that can be substituted (`PowerSeries.HasSubst`: its constant coefficient is nilpotent)
+whose terms at `b` are absolutely summable, with `∑ₙ ‖[Xⁿ] g • bⁿ‖ = s`, and let `f = ∑ aₖ Xᵏ`
+over `R` satisfy `∑ₖ ‖aₖ‖ sᵏ < ∞`. Then the terms `[Xⁿ](f ∘ g) • bⁿ` of the formal substitution
+`f ∘ g` at `b` sum to `f(g(b))`. -/
+theorem hasSum_coeff_subst_smul_pow (hg0 : HasSubst g)
+    (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖)
+    (hf : Summable fun k ↦ ‖coeff k f‖ * (∑' n, ‖coeff n g • b ^ n‖) ^ k) :
+    HasSum (fun n ↦ coeff n (f.subst g : S⟦X⟧) • b ^ n) (f.evalAt (g.evalAt b)) := by
+  -- The double family `aₖ [Xⁿ] gᵏ • bⁿ`, indexed by `(k, n)`, is absolutely summable.
+  have hFn : Summable fun p : ℕ × ℕ ↦ ‖coeff p.1 f‖ * ‖coeff p.2 (g ^ p.1) • b ^ p.2‖ := by
+    refine (summable_prod_of_nonneg fun p ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _)).2
+      ⟨fun k ↦ by dsimp only; exact (summable_norm_coeff_pow_smul_pow hg k).mul_left _, ?_⟩
+    -- The term of index `k = 0` is set aside, since `‖1‖` may exceed `1`.
+    rw [← summable_nat_add_iff 1]
+    refine ((summable_nat_add_iff 1).2 hf).of_nonneg_of_le (fun k ↦ tsum_nonneg fun _ ↦
+      mul_nonneg (norm_nonneg _) (norm_nonneg _)) fun k ↦ ?_
+    dsimp only
+    rw [tsum_mul_left]
+    exact mul_le_mul_of_nonneg_left (tsum_norm_coeff_pow_smul_pow_le' hg k.succ_pos)
+      (norm_nonneg _)
+  have hFs : Summable fun p : ℕ × ℕ ↦ coeff p.1 f • (coeff p.2 (g ^ p.1) • b ^ p.2) :=
+    hFn.of_norm_bounded fun p ↦ norm_smul_le _ _
+  -- Summing over the degree `n` first evaluates `gᵏ` at `b`.
+  have h1 : HasSum (fun k ↦ coeff k f • g.evalAt b ^ k)
+      (∑' p : ℕ × ℕ, coeff p.1 f • (coeff p.2 (g ^ p.1) • b ^ p.2)) := by
+    refine hFs.hasSum.prod_fiberwise fun k ↦ ?_
+    dsimp only
+    rw [← evalAt_pow_of_summable_norm hg k]
+    exact (hasSum_evalAt_of_summable_norm (summable_norm_coeff_pow_smul_pow hg k)).const_smul _
+  -- Summing over the exponent `k` first gives the coefficients of the substitution.
+  have h2 : HasSum (fun n ↦ coeff n (f.subst g : S⟦X⟧) • b ^ n)
+      (∑' p : ℕ × ℕ, coeff p.1 f • (coeff p.2 (g ^ p.1) • b ^ p.2)) := by
+    refine ((Equiv.prodComm ℕ ℕ).hasSum_iff.2 hFs.hasSum).prod_fiberwise fun n ↦ ?_
+    have hfin := coeff_subst_finite' hg0 f n
+    rw [coeff_subst' hg0, finsum_eq_sum _ hfin, Finset.sum_smul]
+    refine (hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_).congr_fun fun k ↦ ?_
+    · rw [hfin.mem_toFinset, Function.notMem_support] at hk
+      rw [hk, zero_smul]
+    · simp only [Function.comp_apply, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
+        smul_assoc]
+  rw [evalAt_def, h1.tsum_eq]
+  exact h2
+
+/-- **Evaluation of a substitution.** Under the hypotheses of
+`PowerSeries.hasSum_coeff_subst_smul_pow`, `(f ∘ g)(b) = f(g(b))`. -/
+theorem evalAt_subst (hg0 : HasSubst g) (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖)
+    (hf : Summable fun k ↦ ‖coeff k f‖ * (∑' n, ‖coeff n g • b ^ n‖) ^ k) :
+    PowerSeries.evalAt (f.subst g : S⟦X⟧) b = f.evalAt (g.evalAt b) := by
+  rw [evalAt_def]
+  exact (hasSum_coeff_subst_smul_pow hg0 hg hf).tsum_eq
+
+end Subst
 
 section Restricted
 
@@ -592,15 +762,99 @@ theorem IsRestricted.summable_smul_pow {R A : Type*} [NormedRing R] [SeminormedR
     Summable fun n ↦ coeff n f • b ^ n :=
   NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero (hf.tendsto_smul_pow hb)
 
+section BoundedAlgebraMap
+
+variable {R A : Type*} [NormedCommRing R] {c C : ℝ} {f g : R⟦X⟧} {b : A}
+
+section Seminormed
+
+variable [SeminormedRing A] [Algebra R A]
+
+/-- If the structure map is bounded by `C`, then at a point `b` with `‖b‖ ≤ c` the terms
+`aₙ • bⁿ` of a series restricted at `c` tend to zero. Neither a bounded scalar action nor a
+norm-one identity is required. -/
+theorem IsRestricted.tendsto_smul_pow_of_norm_algebraMap_le (hf : f.IsRestricted c)
+    (hφ : ∀ a, ‖algebraMap R A a‖ ≤ C * ‖a‖) (hb : ‖b‖ ≤ c) :
+    Tendsto (fun n ↦ coeff n f • b ^ n) cofinite (𝓝 0) := by
+  refine squeeze_zero_norm' ?_
+    (by simpa only [mul_zero] using ((isRestricted_iff c f).mp hf).const_mul C)
+  -- `‖bⁿ‖ ≤ ‖b‖ⁿ` only holds for `n ≥ 1`, so the term of index `0` is set aside
+  filter_upwards [(Set.finite_singleton 0).compl_mem_cofinite] with n hn
+  have hpow : ‖b ^ n‖ ≤ c ^ n :=
+    (norm_pow_le' b (Nat.pos_of_ne_zero (Set.mem_compl_singleton_iff.mp hn))).trans
+      (pow_le_pow_left₀ (norm_nonneg b) hb n)
+  rw [Algebra.smul_def, ← mul_assoc]
+  exact (norm_mul_le _ _).trans
+    (mul_le_mul (hφ _) hpow (norm_nonneg _) ((norm_nonneg _).trans (hφ _)))
+
+/-- **Evaluation along a bounded structure map.** In a complete ultrametric seminormed algebra,
+which may be noncommutative, whose structure map is bounded by `C`, a series `f = ∑ aₙ Xⁿ`
+restricted at `c` converges at every point `b` with `‖b‖ ≤ c`: the series `∑ aₙ • bⁿ` sums to
+`f(b)`. -/
+theorem IsRestricted.hasSum_evalAt_of_norm_algebraMap_le [IsUltrametricDist A] [CompleteSpace A]
+    (hf : f.IsRestricted c) (hφ : ∀ a, ‖algebraMap R A a‖ ≤ C * ‖a‖) (hb : ‖b‖ ≤ c) :
+    HasSum (fun n ↦ coeff n f • b ^ n) (f.evalAt b) := by
+  rw [evalAt_def]
+  exact (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
+    (hf.tendsto_smul_pow_of_norm_algebraMap_le hφ hb)).hasSum
+
 /-- **Evaluation of restricted series.** In a complete ultrametric seminormed algebra, for a series
 `f = ∑ aₙ Xⁿ` restricted at the radius `c` and a point `b` with `‖b‖ ≤ c`, the series
 `∑ aₙ • bⁿ` converges to `f(b)`. -/
-theorem IsRestricted.hasSum_evalAt {R A : Type*} [NormedCommRing R] [SeminormedRing A]
-    [Algebra R A] [IsBoundedSMul R A] [IsUltrametricDist A] [CompleteSpace A] {c : ℝ} {f : R⟦X⟧}
-    {b : A} (hf : f.IsRestricted c) (hb : ‖b‖ ≤ c) :
-    HasSum (fun n ↦ coeff n f • b ^ n) (f.evalAt b) := by
-  rw [evalAt_def]
-  exact (hf.summable_smul_pow hb).hasSum
+theorem IsRestricted.hasSum_evalAt [IsBoundedSMul R A] [IsUltrametricDist A] [CompleteSpace A]
+    (hf : f.IsRestricted c) (hb : ‖b‖ ≤ c) :
+    HasSum (fun n ↦ coeff n f • b ^ n) (f.evalAt b) :=
+  hf.hasSum_evalAt_of_norm_algebraMap_le TauCeti.norm_algebraMap_le_norm_one_mul hb
+
+end Seminormed
+
+variable [NormedRing A] [Algebra R A] [IsUltrametricDist A] [CompleteSpace A]
+
+/-- Evaluation along a structure map bounded by `C`, at a point of norm at most `c`, is additive
+on series restricted at `c`. -/
+theorem IsRestricted.evalAt_add_of_norm_algebraMap_le (hf : f.IsRestricted c)
+    (hg : g.IsRestricted c) (hφ : ∀ a, ‖algebraMap R A a‖ ≤ C * ‖a‖) (hb : ‖b‖ ≤ c) :
+    (f + g).evalAt b = f.evalAt b + g.evalAt b :=
+  evalAt_add_of_summable (hf.hasSum_evalAt_of_norm_algebraMap_le hφ hb).summable
+    (hg.hasSum_evalAt_of_norm_algebraMap_le hφ hb).summable
+
+/-- Evaluation along a structure map bounded by `C`, at a point of norm at most `c`, is
+multiplicative on series restricted at `c`: this is the Cauchy product formula, which holds in a
+complete ultrametric ring as soon as the terms of both series tend to zero. -/
+theorem IsRestricted.evalAt_mul_of_norm_algebraMap_le (hf : f.IsRestricted c)
+    (hg : g.IsRestricted c) (hφ : ∀ a, ‖algebraMap R A a‖ ≤ C * ‖a‖) (hb : ‖b‖ ≤ c) :
+    (f * g).evalAt b = f.evalAt b * g.evalAt b := by
+  have hf₀ := hf.tendsto_smul_pow_of_norm_algebraMap_le hφ hb
+  have hg₀ := hg.tendsto_smul_pow_of_norm_algebraMap_le hφ hb
+  rw [evalAt_def, evalAt_def, evalAt_def,
+    (hf.hasSum_evalAt_of_norm_algebraMap_le hφ hb).summable.tsum_mul_tsum_eq_tsum_sum_antidiagonal
+      (hg.hasSum_evalAt_of_norm_algebraMap_le hφ hb).summable
+      (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
+        (tendsto_mul_cofinite_nhds_zero hf₀ hg₀))]
+  exact tsum_congr (coeff_mul_smul_pow f g b)
+
+variable [IsUltrametricDist R]
+
+/-- **Evaluation of restricted series along a bounded structure map** as a ring homomorphism from
+the series restricted at `c` to a complete ultrametric normed algebra, which may be
+noncommutative, whose structure map is bounded by `C`, at a point `b` with `‖b‖ ≤ c`. -/
+noncomputable def IsRestricted.evalAtHomOfBound (hφ : ∀ a : R, ‖algebraMap R A a‖ ≤ C * ‖a‖)
+    (hb : ‖b‖ ≤ c) : IsRestricted.subring (R := R) c →+* A where
+  toFun f := (f : R⟦X⟧).evalAt b
+  map_one' := evalAt_one b
+  map_mul' f g := IsRestricted.evalAt_mul_of_norm_algebraMap_le f.property g.property hφ hb
+  map_zero' := evalAt_zero b
+  map_add' f g := IsRestricted.evalAt_add_of_norm_algebraMap_le f.property g.property hφ hb
+
+/-- The evaluation homomorphism along a bounded structure map sends a restricted series `f` to
+`f(b)`. -/
+@[simp]
+theorem IsRestricted.evalAtHomOfBound_apply (hφ : ∀ a : R, ‖algebraMap R A a‖ ≤ C * ‖a‖)
+    (hb : ‖b‖ ≤ c) (f : IsRestricted.subring (R := R) c) :
+    IsRestricted.evalAtHomOfBound hφ hb f = (f : R⟦X⟧).evalAt b :=
+  (rfl)
+
+end BoundedAlgebraMap
 
 variable {R A : Type*} [NormedCommRing R] [NormedRing A] [Algebra R A] [IsBoundedSMul R A]
   {c : ℝ} {f g : R⟦X⟧} {b : A}
@@ -617,7 +871,7 @@ variable [IsUltrametricDist A] [CompleteSpace A]
 /-- Evaluation at a point of norm at most `c` is additive on series restricted at `c`. -/
 theorem IsRestricted.evalAt_add (hf : f.IsRestricted c) (hg : g.IsRestricted c) (hb : ‖b‖ ≤ c) :
     (f + g).evalAt b = f.evalAt b + g.evalAt b :=
-  evalAt_add_of_summable (hf.summable_smul_pow hb) (hg.summable_smul_pow hb)
+  hf.evalAt_add_of_norm_algebraMap_le hg TauCeti.norm_algebraMap_le_norm_one_mul hb
 
 /-- Evaluation at a point of norm at most `c` commutes with scalar multiplication of a series
 restricted at `c`. -/
@@ -636,28 +890,26 @@ theorem IsRestricted.evalAt_sum {ι : Type*} (s : Finset ι) {f : ι → R⟦X�
 is the Cauchy product formula, which holds in a complete ultrametric ring as soon as the terms of
 both series tend to zero. -/
 theorem IsRestricted.evalAt_mul (hf : f.IsRestricted c) (hg : g.IsRestricted c) (hb : ‖b‖ ≤ c) :
-    (f * g).evalAt b = f.evalAt b * g.evalAt b := by
-  rw [evalAt_def, evalAt_def, evalAt_def,
-    (hf.hasSum_evalAt hb).summable.tsum_mul_tsum_eq_tsum_sum_antidiagonal
-      (hg.hasSum_evalAt hb).summable (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
-        (tendsto_mul_cofinite_nhds_zero (hf.tendsto_smul_pow hb) (hg.tendsto_smul_pow hb)))]
-  refine tsum_congr fun n ↦ ?_
-  rw [coeff_mul, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  rw [← Finset.mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
+    (f * g).evalAt b = f.evalAt b * g.evalAt b :=
+  hf.evalAt_mul_of_norm_algebraMap_le hg TauCeti.norm_algebraMap_le_norm_one_mul hb
 
 variable [IsUltrametricDist R]
 
 variable (R) in
 /-- **Evaluation of restricted series at `b`** as a ring homomorphism from the series restricted at
-`c` to a complete ultrametric normed algebra, for a point `b` with `‖b‖ ≤ c`. -/
+`c` to a complete ultrametric normed algebra, for a point `b` with `‖b‖ ≤ c`. A bounded scalar
+action bounds the structure map by `‖1‖`, so this is `PowerSeries.IsRestricted.evalAtHomOfBound`
+with `C = ‖1‖`. -/
 noncomputable def IsRestricted.evalAtHom (hb : ‖b‖ ≤ c) :
-    IsRestricted.subring (R := R) c →+* A where
-  toFun f := (f : R⟦X⟧).evalAt b
-  map_one' := evalAt_one b
-  map_mul' f g := IsRestricted.evalAt_mul f.property g.property hb
-  map_zero' := evalAt_zero b
-  map_add' f g := IsRestricted.evalAt_add f.property g.property hb
+    IsRestricted.subring (R := R) c →+* A :=
+  IsRestricted.evalAtHomOfBound TauCeti.norm_algebraMap_le_norm_one_mul hb
+
+/-- The evaluation homomorphism of a bounded scalar action is evaluation along the structure map,
+bounded by `‖1‖`. -/
+theorem IsRestricted.evalAtHom_eq_evalAtHomOfBound (hb : ‖b‖ ≤ c) :
+    IsRestricted.evalAtHom R hb =
+      IsRestricted.evalAtHomOfBound TauCeti.norm_algebraMap_le_norm_one_mul hb :=
+  (rfl)
 
 /-- The evaluation homomorphism at `b` sends a restricted series `f` to `f(b)`. -/
 @[simp]
@@ -698,3 +950,25 @@ theorem evalAt_eq_zero_iff_of_isUnit_X_pow_mul_finprod_eq {R A ι : Type*} [Norm
   simp only [Set.Finite.mem_toFinset]
 
 end PowerSeries
+
+section
+
+open PowerSeries PowerSeries.IsRestricted
+
+variable {ι : Type*} {c : ℝ} {R A : Type*} [NormedCommRing R] [NormedCommRing A] [Algebra R A]
+  [IsBoundedSMul R A] [IsUltrametricDist R] [IsUltrametricDist A] [CompleteSpace A]
+
+/-- Evaluation on the closed disc commutes with polynomial substitution
+in restricted series, including evaluation in a complete extension. -/
+theorem TauCeti.PowerSeries.IsRestricted.evalAt_aeval {x : A} (hx : ‖x‖ ≤ c)
+    (F : ι → IsRestricted.subring (R := R) c) (p : MvPolynomial ι R) :
+    (MvPolynomial.aeval F p : PowerSeries R).evalAt x =
+      MvPolynomial.aeval (fun i ↦ (F i : PowerSeries R).evalAt x) p := by
+  have he : (evalAtHom R hx).comp (algebraMap R (IsRestricted.subring (R := R) c)) =
+      algebraMap R A := by
+    ext a
+    simp [evalAtHom_apply, evalAt_C]
+  rw [← evalAtHom_apply hx, MvPolynomial.map_aeval, he, MvPolynomial.aeval_eq_eval₂Hom]
+  simp only [evalAtHom_apply]
+
+end

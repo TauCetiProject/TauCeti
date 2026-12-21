@@ -23,7 +23,10 @@ upgraded to `ContinuousMulEquiv`s: the first two transport properties of topolog
 as being pro-`p` or amenable, between the two shapes of a product, and the last collapses a
 product decomposition of a topological group whose second factor turns out to be trivial. The
 product of two topological isomorphisms is `MulEquiv.prodCongr` upgraded to a `ContinuousMulEquiv`,
-which needs only `Mul` on the factors.
+which needs only `Mul` on the factors. The product `M × N` with a one-point topological magma `M`
+is topologically isomorphic to `N` through the second projection, which is `Homeomorph.uniqueProd`
+upgraded to a `ContinuousMulEquiv`; it applies, for instance, when the first factor is the vector
+group of a zero real vector space.
 Likewise,
 `ContinuousMulEquiv.multiplicativeAdditive` upgrades the round-trip equivalence
 `MulEquiv.multiplicativeAdditive` (`Multiplicative (Additive M) ≃ₜ* M`), and the universe lift
@@ -34,6 +37,9 @@ Postcomposition with a topological isomorphism `N ≃ₜ* N'` identifies the con
 into `N` with those into `N'`, as `MulEquiv.monoidHomCongrRightEquiv` does without topologies.
 A continuous bijective homomorphism from a compact space to a Hausdorff space is a topological
 isomorphism, since its inverse is automatically continuous.
+As monoid homomorphisms, the identity topological isomorphism is the identity and a topological
+isomorphism composed with its inverse is the identity, as `MulEquiv.toMonoidHom_refl` and
+`MulEquiv.toMonoidHom_comp_toMonoidHom_symm` say without topologies.
 
 ## Main definitions
 
@@ -49,6 +55,9 @@ isomorphism, since its inverse is automatically continuous.
 * `ContinuousMulEquiv.prodCongr`: the product `M × N ≃ₜ* M' × N'` of topological isomorphisms
   `M ≃ₜ* M'` and `N ≃ₜ* N'` (with additive version `ContinuousAddEquiv.prodCongr`), with its
   evaluation lemmas `prodCongr_apply` and `prodCongr_symm`.
+* `ContinuousMulEquiv.uniqueProd`: the second projection `M × N ≃ₜ* N` for a one-point `M` (with
+  additive version `ContinuousAddEquiv.uniqueProd`), with its evaluation lemmas `coe_uniqueProd`
+  and `uniqueProd_symm_apply`.
 * `ContinuousAddEquiv.toMultiplicative`: a topological isomorphism `M ≃ₜ+ N` of additive groups
   as a topological isomorphism `Multiplicative M ≃ₜ* Multiplicative N`, with its evaluation
   lemmas `toMultiplicative_apply` and `toMultiplicative_symm_apply`.
@@ -185,6 +194,30 @@ theorem _root_.ContinuousMulEquiv.prodCongr_symm (e : M ≃ₜ* M') (e' : N ≃�
 
 end ProdCongr
 
+section UniqueProd
+
+variable (M N : Type*) [Mul M] [Mul N] [TopologicalSpace M] [TopologicalSpace N] [Unique M]
+
+/-- The second projection `M × N ≃ₜ* N` from the product with a one-point topological magma `M`.
+This is `Homeomorph.uniqueProd` as a continuous multiplicative isomorphism. -/
+@[to_additive /-- The second projection `M × N ≃ₜ+ N` from the product with a one-point
+topological additive magma `M`. This is `Homeomorph.uniqueProd` as a continuous additive
+isomorphism. -/]
+def _root_.ContinuousMulEquiv.uniqueProd : M × N ≃ₜ* N :=
+  ContinuousMulEquiv.mk' (Homeomorph.uniqueProd M N) fun _ _ ↦ rfl
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.coe_uniqueProd :
+    ⇑(ContinuousMulEquiv.uniqueProd M N) = Prod.snd :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.uniqueProd_symm_apply (y : N) :
+    (ContinuousMulEquiv.uniqueProd M N).symm y = (default, y) :=
+  (rfl)
+
+end UniqueProd
+
 section ToMultiplicative
 
 variable {M N : Type*} [Add M] [Add N] [TopologicalSpace M] [TopologicalSpace N]
@@ -316,6 +349,30 @@ theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_symm (e : N
   (rfl)
 
 end HomCongr
+
+section ToMonoidHom
+
+variable {M N : Type*} [MulOneClass M] [MulOneClass N] [TopologicalSpace M] [TopologicalSpace N]
+
+/-- The identity topological isomorphism, as a monoid homomorphism, is the identity. This is
+`MulEquiv.toMonoidHom_refl` for `ContinuousMulEquiv`. -/
+@[to_additive (attr := simp) /-- The identity topological isomorphism, as an additive monoid
+homomorphism, is the identity. This is `AddEquiv.toAddMonoidHom_refl` for
+`ContinuousAddEquiv`. -/]
+theorem _root_.ContinuousMulEquiv.toMonoidHom_refl :
+    ((ContinuousMulEquiv.refl M : M ≃ₜ* M) : M →* M) = MonoidHom.id M := by
+  ext; simp
+
+/-- A topological isomorphism composed with its inverse, as monoid homomorphisms, is the
+identity. This is `MulEquiv.toMonoidHom_comp_toMonoidHom_symm` for `ContinuousMulEquiv`. -/
+@[to_additive (attr := simp) /-- A topological isomorphism composed with its inverse, as additive
+monoid homomorphisms, is the identity. This is `AddEquiv.toAddMonoidHom_comp_toAddMonoidHom_symm`
+for `ContinuousAddEquiv`. -/]
+theorem _root_.ContinuousMulEquiv.toMonoidHom_comp_toMonoidHom_symm (e : M ≃ₜ* N) :
+    (e : M →* N).comp (e.symm : N →* M) = MonoidHom.id N := by
+  ext; simp
+
+end ToMonoidHom
 
 section OfBijective
 
