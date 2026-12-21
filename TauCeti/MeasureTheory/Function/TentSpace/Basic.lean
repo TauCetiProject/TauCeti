@@ -5,24 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
-public import Mathlib.MeasureTheory.Measure.WithDensity
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 
 /-!
 # Tent spaces: the upper half-space measure
 
 On a measurable space `(X, μ)`, the upper half-space `X × (0, ∞)` is realized inside `X × ℝ` with
-`d(tentMeasure μ)(y, t) = dμ(y) dt / t` (`TauCeti.Carleson.tentMeasure`). For `F : X × ℝ → E`,
-`TauCeti.Carleson.tentL2Measure μ F` is `‖F p‖ₑ² d(tentMeasure μ)(p)` for tent spaces.
+the product measure `dμ(y) dt / t` (`TauCeti.upperHalfSpaceMeasure μ = μ.prod multHaar`). For
+`F : X × ℝ → E`, `TauCeti.squareFunctionMeasure μ F` is `‖F p‖ₑ² dμ(y) dt / t`, used in Carleson
+and tent-space theory.
 
 ## Main results
 
-* `TauCeti.Carleson.tentMeasure_prod_apply`, `TauCeti.Carleson.tentMeasure_prod_Ioo`: measure of
-  `s ×ˢ t` and `s ×ˢ Ioo a b`.
-* `TauCeti.Carleson.ae_snd_pos_tentMeasure`: `tentMeasure μ`-a.e. point has `0 < p.2`.
-* `TauCeti.Carleson.lintegral_tentMeasure`: Tonelli formula for `tentMeasure μ`.
+* `TauCeti.upperHalfSpaceMeasure_prod_apply`, `TauCeti.upperHalfSpaceMeasure_prod_Ioo`: measure
+  of `s ×ˢ t` and `s ×ˢ Ioo a b`.
+* `TauCeti.ae_snd_pos_upperHalfSpaceMeasure`: `upperHalfSpaceMeasure μ`-a.e. point has `0 < p.2`.
+* `TauCeti.lintegral_upperHalfSpaceMeasure`, `TauCeti.upperHalfSpaceMeasure_eq_withDensity`,
+  `TauCeti.lintegral_upperHalfSpaceMeasure_eq_setLIntegral`: Tonelli and `μ.prod volume` density
+  formulas for `upperHalfSpaceMeasure μ`.
 
 ## References
 
@@ -32,119 +33,143 @@ On a measurable space `(X, μ)`, the upper half-space `X × (0, ∞)` is realize
 
 public section
 
-namespace TauCeti.Carleson
+namespace TauCeti
 
 open MeasureTheory Set
 open scoped ENNReal
 
-section TentMeasure
+section UpperHalfSpaceMeasure
 variable {X : Type*} [MeasurableSpace X]
 
-/-- The upper half-space measure `dμ(y) dt / t` on `X × (0, ∞)`, realized on `X × ℝ`. -/
-noncomputable def tentMeasure (μ : Measure X) : Measure (X × ℝ) :=
-  μ.prod ((volume.restrict (Ioi (0 : ℝ))).withDensity (fun t => (ENNReal.ofReal t)⁻¹))
+/-- The upper half-space measure `dμ(y) dt / t` on `X × (0, ∞)`, realized on `X × ℝ` as
+`μ.prod multHaar`. -/
+noncomputable def upperHalfSpaceMeasure (μ : Measure X) : Measure (X × ℝ) := μ.prod multHaar
 
-/-- Unfolding lemma for `TauCeti.Carleson.tentMeasure`. -/
-theorem tentMeasure_def (μ : Measure X) : tentMeasure μ =
-    μ.prod ((volume.restrict (Ioi (0 : ℝ))).withDensity (fun t => (ENNReal.ofReal t)⁻¹)) := (rfl)
+/-- Unfolding lemma for `TauCeti.upperHalfSpaceMeasure`. -/
+theorem upperHalfSpaceMeasure_def (μ : Measure X) :
+    upperHalfSpaceMeasure μ = μ.prod multHaar := (rfl)
 
-instance {μ : Measure X} [SFinite μ] : SFinite (tentMeasure μ) := by
-  rw [tentMeasure_def]; infer_instance
+instance {μ : Measure X} [SFinite μ] : SFinite (upperHalfSpaceMeasure μ) := by
+  rw [upperHalfSpaceMeasure_def]; infer_instance
+
+instance {μ : Measure X} [SigmaFinite μ] : SigmaFinite (upperHalfSpaceMeasure μ) := by
+  rw [upperHalfSpaceMeasure_def]; infer_instance
 
 /-- The upper half-space measure of the zero measure is zero. -/
-@[simp] theorem tentMeasure_zero : tentMeasure (0 : Measure X) = 0 := by simp [tentMeasure_def]
+@[simp] theorem upperHalfSpaceMeasure_zero : upperHalfSpaceMeasure (0 : Measure X) = 0 := by
+  simp [upperHalfSpaceMeasure_def]
 
-/-- Monotonicity of `TauCeti.Carleson.tentMeasure` in the base measure. -/
-@[gcongr] theorem tentMeasure_mono {μ ν : Measure X} (h : μ ≤ ν) : tentMeasure μ ≤ tentMeasure ν :=
-  Measure.prod_mono h le_rfl
+/-- Monotonicity of `TauCeti.upperHalfSpaceMeasure` in the base measure. -/
+@[gcongr] theorem upperHalfSpaceMeasure_mono {μ ν : Measure X} (h : μ ≤ ν) :
+    upperHalfSpaceMeasure μ ≤ upperHalfSpaceMeasure ν := Measure.prod_mono h le_rfl
 
-/-- Evaluation of `TauCeti.Carleson.tentMeasure` on a product set `s ×ˢ t`. -/
-theorem tentMeasure_prod_apply (μ : Measure X) (s : Set X) (t : Set ℝ) :
-    tentMeasure μ (s ×ˢ t) = μ s * ∫⁻ r in t ∩ Ioi 0, (ENNReal.ofReal r)⁻¹ := by
-  rw [tentMeasure_def, Measure.prod_prod, withDensity_apply',
-    Measure.restrict_restrict' measurableSet_Ioi]
+/-- Evaluation of `TauCeti.upperHalfSpaceMeasure` on a product set `s ×ˢ t`. -/
+@[simp] theorem upperHalfSpaceMeasure_prod_apply (μ : Measure X) (s : Set X) (t : Set ℝ) :
+    upperHalfSpaceMeasure μ (s ×ˢ t) = μ s * multHaar t := Measure.prod_prod s t
 
-/-- `TauCeti.Carleson.tentMeasure` gives zero mass to `{p | p.2 ≤ 0}`. -/
-theorem tentMeasure_snd_nonpos (μ : Measure X) : tentMeasure μ {p : X × ℝ | p.2 ≤ 0} = 0 := by
+/-- `TauCeti.upperHalfSpaceMeasure` gives zero mass to `{p | p.2 ≤ 0}`. -/
+theorem upperHalfSpaceMeasure_snd_nonpos (μ : Measure X) :
+    upperHalfSpaceMeasure μ {p : X × ℝ | p.2 ≤ 0} = 0 := by
   have hEq : {p : X × ℝ | p.2 ≤ 0} = (univ : Set X) ×ˢ Iic (0 : ℝ) := by ext p; simp
-  have hinter : Iic (0 : ℝ) ∩ Ioi 0 = ∅ := by
-    ext t; exact ⟨fun ⟨h1, h2⟩ => h2.not_ge h1, False.elim⟩
-  rw [hEq, tentMeasure_prod_apply, hinter, Measure.restrict_empty, lintegral_zero_measure, mul_zero]
+  rw [hEq, upperHalfSpaceMeasure_prod_apply, multHaar_Iic_zero, mul_zero]
 
-/-- `tentMeasure μ`-almost every point of `X × ℝ` has positive height. -/
-theorem ae_snd_pos_tentMeasure (μ : Measure X) : ∀ᵐ p ∂tentMeasure μ, 0 < p.2 := by
-  rw [ae_iff]; simpa [not_lt] using tentMeasure_snd_nonpos μ
+/-- `upperHalfSpaceMeasure μ`-almost every point of `X × ℝ` has positive height. -/
+theorem ae_snd_pos_upperHalfSpaceMeasure (μ : Measure X) :
+    ∀ᵐ p ∂upperHalfSpaceMeasure μ, 0 < p.2 := by
+  rw [ae_iff]; simpa [not_lt] using upperHalfSpaceMeasure_snd_nonpos μ
 
-/-- Measure of a horizontal strip `s ×ˢ Ioo a b` under `TauCeti.Carleson.tentMeasure`. -/
-theorem tentMeasure_prod_Ioo (μ : Measure X) (s : Set X) {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b) :
-    tentMeasure μ (s ×ˢ Ioo a b) = μ s * ENNReal.ofReal (Real.log (b / a)) := by
+/-- Measure of a horizontal strip `s ×ˢ Ioo a b` under `TauCeti.upperHalfSpaceMeasure`. -/
+theorem upperHalfSpaceMeasure_prod_Ioo (μ : Measure X) (s : Set X) {a b : ℝ}
+    (ha : 0 < a) (hb : 0 ≤ b) :
+    upperHalfSpaceMeasure μ (s ×ˢ Ioo a b) = μ s * ENNReal.ofReal (Real.log (b / a)) := by
   rcases le_or_gt a b with hab | hba
-  · rw [tentMeasure_prod_apply, inter_eq_left.mpr fun t (ht : t ∈ Ioo a b) => ha.trans ht.1]
-    congr 1
-    have hcongr : ∀ᵐ t ∂volume.restrict (Ioo a b), (ENNReal.ofReal t)⁻¹ = ENNReal.ofReal t⁻¹ := by
-      filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-      exact (ENNReal.ofReal_inv_of_pos (ha.trans ht.1)).symm
-    have hint : IntegrableOn (fun t : ℝ => t⁻¹) (Ioo a b) volume :=
-      (continuousOn_inv₀.mono fun t (ht : t ∈ Icc a b) =>
-        (ha.trans_le ht.1).ne').integrableOn_Icc.mono_set Ioo_subset_Icc_self
-    rw [lintegral_congr_ae hcongr,
-      ← ofReal_integral_eq_lintegral_ofReal hint
-        (ae_restrict_of_forall_mem measurableSet_Ioo fun t ht => inv_nonneg.mpr (ha.trans ht.1).le),
-      setIntegral_congr_set Ioo_ae_eq_Ioc, ← intervalIntegral.integral_of_le hab,
-      integral_inv_of_pos ha (ha.trans_le hab)]
+  · rw [upperHalfSpaceMeasure_prod_apply, measure_congr (Ioo_ae_eq_Icc (μ := multHaar)),
+      multHaar_Icc ha hab, Real.log_div (ha.trans_le hab).ne' ha.ne']
   · rw [Ioo_eq_empty_of_le hba.le, prod_empty, measure_empty,
-      ENNReal.ofReal_eq_zero.mpr
-        (Real.log_nonpos (div_nonneg hb ha.le) ((div_le_one ha).mpr hba.le)), mul_zero]
+      ENNReal.ofReal_eq_zero.mpr (Real.log_nonpos (div_nonneg hb ha.le)
+        ((div_le_one ha).mpr hba.le)), mul_zero]
 
-/-- Tonelli formula for an a.e.-measurable function under `TauCeti.Carleson.tentMeasure`. -/
-theorem lintegral_tentMeasure (μ : Measure X) {f : X × ℝ → ℝ≥0∞}
-    (hf : AEMeasurable f (tentMeasure μ)) : ∫⁻ p, f p ∂tentMeasure μ =
-      ∫⁻ y, (∫⁻ t in Ioi (0 : ℝ), (ENNReal.ofReal t)⁻¹ * f (y, t)) ∂μ := by
-  rw [tentMeasure_def, lintegral_prod _ hf]
-  have hfin : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), (ENNReal.ofReal t)⁻¹ < ∞ := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t); simp [ht]
-  exact lintegral_congr fun y => lintegral_withDensity_eq_lintegral_mul_non_measurable _
-    ENNReal.measurable_ofReal.inv hfin (fun t => f (y, t))
+/-- Tonelli formula for `TauCeti.upperHalfSpaceMeasure`. -/
+theorem lintegral_upperHalfSpaceMeasure {μ : Measure X}
+    {f : X × ℝ → ℝ≥0∞} (hf : AEMeasurable f (upperHalfSpaceMeasure μ)) :
+    ∫⁻ p, f p ∂upperHalfSpaceMeasure μ =
+      ∫⁻ y, (∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal t⁻¹ * f (y, t)) ∂μ := by
+  rw [upperHalfSpaceMeasure_def, lintegral_prod _ hf]
+  simp_rw [lintegral_multHaar_eq_setLIntegral]
 
-end TentMeasure
+/-- `TauCeti.upperHalfSpaceMeasure` expressed as a density with respect to `μ.prod volume`. -/
+theorem upperHalfSpaceMeasure_eq_withDensity (μ : Measure X) :
+    upperHalfSpaceMeasure μ = (μ.prod volume).withDensity
+      ({p : X × ℝ | 0 < p.2}.indicator fun p => (ENNReal.ofReal p.2)⁻¹) := by
+  have hmh : multHaar =
+      (volume : Measure ℝ).withDensity ((Ioi (0 : ℝ)).indicator fun t => (ENNReal.ofReal t)⁻¹) := by
+    rw [multHaar_def, ← withDensity_indicator measurableSet_Ioi]
+    refine withDensity_congr_ae (ae_of_all _ fun t => ?_)
+    by_cases ht : 0 < t <;> simp [ht, ENNReal.ofReal_inv_of_pos]
+  have hmeas : Measurable ((Ioi (0 : ℝ)).indicator fun t : ℝ => (ENNReal.ofReal t)⁻¹) :=
+    ENNReal.measurable_ofReal.inv.indicator measurableSet_Ioi
+  rw [upperHalfSpaceMeasure_def, hmh, prod_withDensity_right hmeas]
+  congr 1
 
-section TentL2Measure
+/-- Single-integral formula for `TauCeti.upperHalfSpaceMeasure` against `μ.prod volume`. -/
+theorem lintegral_upperHalfSpaceMeasure_eq_setLIntegral (μ : Measure X)
+    (f : X × ℝ → ℝ≥0∞) :
+    ∫⁻ p, f p ∂upperHalfSpaceMeasure μ =
+      ∫⁻ p in {p : X × ℝ | 0 < p.2}, f p / ENNReal.ofReal p.2 ∂μ.prod volume := by
+  have hs : MeasurableSet {p : X × ℝ | 0 < p.2} := measurableSet_lt measurable_const measurable_snd
+  have hmeas : Measurable ({p : X × ℝ | 0 < p.2}.indicator fun p => (ENNReal.ofReal p.2)⁻¹) :=
+    (ENNReal.measurable_ofReal.comp measurable_snd).inv.indicator hs
+  have hfin : ∀ᵐ p ∂μ.prod volume,
+      ({p : X × ℝ | 0 < p.2}.indicator fun p => (ENNReal.ofReal p.2)⁻¹) p < ⊤ :=
+    ae_of_all _ fun p => by
+      by_cases hp : 0 < p.2 <;> simp [hp, ENNReal.inv_lt_top, ENNReal.ofReal_pos.mpr]
+  rw [upperHalfSpaceMeasure_eq_withDensity,
+    lintegral_withDensity_eq_lintegral_mul_non_measurable _ hmeas hfin, ← lintegral_indicator hs]
+  refine lintegral_congr fun p => ?_
+  by_cases hp : 0 < p.2 <;> simp [hp, div_eq_mul_inv, mul_comm]
+
+end UpperHalfSpaceMeasure
+
+section SquareFunctionMeasure
 variable {X E : Type*} [MeasurableSpace X] [ENorm E]
 
-/-- The square-function measure `‖F p‖ₑ² d(tentMeasure μ)(p)` on `X × ℝ`. -/
-noncomputable def tentL2Measure (μ : Measure X) (F : X × ℝ → E) : Measure (X × ℝ) :=
-  (tentMeasure μ).withDensity (fun p => ‖F p‖ₑ ^ 2)
+/-- The square-function measure `‖F p‖ₑ² dμ(y) dt / t` on `X × ℝ`. -/
+noncomputable def squareFunctionMeasure (μ : Measure X) (F : X × ℝ → E) : Measure (X × ℝ) :=
+  (upperHalfSpaceMeasure μ).withDensity (fun p => ‖F p‖ₑ ^ 2)
 
-/-- Unfolding lemma for `TauCeti.Carleson.tentL2Measure`. -/
-theorem tentL2Measure_def (μ : Measure X) (F : X × ℝ → E) :
-    tentL2Measure μ F = (tentMeasure μ).withDensity (fun p => ‖F p‖ₑ ^ 2) := (rfl)
+/-- Unfolding lemma for `TauCeti.squareFunctionMeasure`. -/
+theorem squareFunctionMeasure_def (μ : Measure X) (F : X × ℝ → E) :
+    squareFunctionMeasure μ F = (upperHalfSpaceMeasure μ).withDensity (fun p => ‖F p‖ₑ ^ 2) := (rfl)
 
-instance {μ : Measure X} [SFinite μ] {F : X × ℝ → E} : SFinite (tentL2Measure μ F) := by
-  rw [tentL2Measure_def]; infer_instance
+instance {μ : Measure X} [SFinite μ] {F : X × ℝ → E} : SFinite (squareFunctionMeasure μ F) := by
+  rw [squareFunctionMeasure_def]; infer_instance
 
-/-- Evaluation of `TauCeti.Carleson.tentL2Measure` on a null-measurable set. -/
-theorem tentL2Measure_apply (μ : Measure X) (F : X × ℝ → E) {s : Set (X × ℝ)}
-    (hs : NullMeasurableSet s (tentMeasure μ)) :
-    tentL2Measure μ F s = ∫⁻ p in s, ‖F p‖ₑ ^ 2 ∂tentMeasure μ := withDensity_apply₀ _ hs
+/-- Evaluation of `TauCeti.squareFunctionMeasure` on a null-measurable set. -/
+theorem squareFunctionMeasure_apply (μ : Measure X) (F : X × ℝ → E) {s : Set (X × ℝ)}
+    (hs : NullMeasurableSet s (upperHalfSpaceMeasure μ)) :
+    squareFunctionMeasure μ F s = ∫⁻ p in s, ‖F p‖ₑ ^ 2 ∂upperHalfSpaceMeasure μ :=
+  withDensity_apply₀ _ hs
 
 /-- The square-function measure with respect to the zero base measure is zero. -/
-@[simp] theorem tentL2Measure_zero_left (F : X × ℝ → E) :
-    tentL2Measure (0 : Measure X) F = 0 := by simp [tentL2Measure_def]
+@[simp] theorem squareFunctionMeasure_zero_left (F : X × ℝ → E) :
+    squareFunctionMeasure (0 : Measure X) F = 0 := by simp [squareFunctionMeasure_def]
 
 /-- The square-function measure of the zero function is zero. -/
-@[simp] theorem tentL2Measure_zero {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
-    (μ : Measure X) : tentL2Measure μ (0 : X × ℝ → E') = 0 := by simp [tentL2Measure_def]
+@[simp] theorem squareFunctionMeasure_zero {E' : Type*} [TopologicalSpace E']
+    [ESeminormedAddMonoid E'] (μ : Measure X) : squareFunctionMeasure μ (0 : X × ℝ → E') = 0 := by
+  simp [squareFunctionMeasure_def]
 
-/-- Monotonicity of `TauCeti.Carleson.tentL2Measure` under a.e. extended-norm bounds. -/
-theorem tentL2Measure_mono (μ : Measure X) {F G : X × ℝ → E}
-    (h : (fun p => ‖F p‖ₑ) ≤ᵐ[tentMeasure μ] fun p => ‖G p‖ₑ) :
-    tentL2Measure μ F ≤ tentL2Measure μ G :=
+/-- Monotonicity of `TauCeti.squareFunctionMeasure` under a.e. extended-norm bounds. -/
+theorem squareFunctionMeasure_mono (μ : Measure X) {F G : X × ℝ → E}
+    (h : (fun p => ‖F p‖ₑ) ≤ᵐ[upperHalfSpaceMeasure μ] fun p => ‖G p‖ₑ) :
+    squareFunctionMeasure μ F ≤ squareFunctionMeasure μ G :=
   withDensity_mono (h.mono fun _ hp => pow_le_pow_left hp 2)
 
-/-- Congruence of `TauCeti.Carleson.tentL2Measure` under a.e. equality of extended norms. -/
-theorem tentL2Measure_congr_ae (μ : Measure X) {F G : X × ℝ → E}
-    (h : (fun p => ‖F p‖ₑ) =ᵐ[tentMeasure μ] fun p => ‖G p‖ₑ) :
-    tentL2Measure μ F = tentL2Measure μ G := withDensity_congr_ae (h.mono fun _ hp => by simp [hp])
+/-- Congruence of `TauCeti.squareFunctionMeasure` under a.e. equality of extended norms. -/
+theorem squareFunctionMeasure_congr_ae (μ : Measure X) {F G : X × ℝ → E}
+    (h : (fun p => ‖F p‖ₑ) =ᵐ[upperHalfSpaceMeasure μ] fun p => ‖G p‖ₑ) :
+    squareFunctionMeasure μ F = squareFunctionMeasure μ G :=
+  withDensity_congr_ae (h.mono fun _ hp => by simp [hp])
 
-end TentL2Measure
-end TauCeti.Carleson
+end SquareFunctionMeasure
+end TauCeti
