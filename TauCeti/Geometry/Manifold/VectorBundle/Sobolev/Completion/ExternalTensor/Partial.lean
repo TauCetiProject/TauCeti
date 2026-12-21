@@ -54,12 +54,16 @@ shows:
   (`TauCeti.isClosedEmbedding_sectionChartSobolevToPartialFst_prod`).
 
 Read in the Hilbert sums of chart readings, this embeds `H¹(M × N; V ⊠ W)` as a closed subspace of
-the intersection `(H¹ ⊗̂ L²) ∩ (L² ⊗̂ H¹)` of the two partial Sobolev spaces, with the norm of the
-intersection up to the `L²` norm. This is the comparison of the `H¹` space of a product, on which
-the classical pseudodifferential operators of `M × N` act, with the domain of an external product
-`D_P ⊗ 1 + Γ ⊗ D_Q` of first-order elliptic operators, which is such an intersection
-(`TauCeti.IsSectionClassicalElliptic.mem_domain_gradedTensorSum_hermitianDilation_iff`). This file
-does not show that every vector of the intersection comes from `H¹(M × N; V ⊠ W)`.
+the intersection `(H¹ ⊗̂ L²) ∩ (L² ⊗̂ H¹)` of the two partial Sobolev spaces built from these
+Hilbert sums, with the norm of the intersection up to the `L²` norm. It is a step towards comparing
+the `H¹` space of a product, on which the classical pseudodifferential operators of `M × N` act,
+with the domain of an external product `D_P ⊗ 1 + Γ ⊗ D_Q` of first-order elliptic operators
+(`TauCeti.IsSectionClassicalElliptic.mem_domain_gradedTensorSum_hermitianDilation_iff`). That domain
+is an intersection of partial Sobolev spaces in a different space: the completed tensor product of
+the sums `L²(E) ⊕ L²(F)` and `L²(E₂) ⊕ L²(F₂)` of the `L²` spaces of sections of the bundles of the
+two operators, into which the Sobolev spaces of sections such as `H¹(M; E)` map. This file does not
+identify the intersection in the Hilbert sums of chart readings with that domain, and does not show
+that every vector of the intersection comes from `H¹(M × N; V ⊠ W)`.
 
 ## References
 
@@ -96,17 +100,14 @@ variable [VectorBundle ℝ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W)
     𝓘(ℝ, CoordinateSpace (n + m))]
 
-/-- The external tensor product `u ⊗ v ↦ ((x, y) ↦ u x ⊗ v y)` of smooth sections, on the algebraic
-tensor product of the spaces of smooth sections, read in the Euclidean charts of `M × N`. -/
+/-- The external tensor product `u ⊗ v ↦ ((x, y) ↦ u x ⊗ v y)` of smooth sections
+(`ContMDiffSection.externalTensorComplexₗ`), read in the Euclidean charts of `M × N`. -/
 private def externalTensorLinearMap :
     Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ ⊗[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace m); G, W⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + m)); ProjectiveTensor ℂ F G, ExternalTensor ℂ V W⟯ :=
-  TensorProduct.lift <| LinearMap.mk₂ ℂ
-    (fun u v ↦ (u.externalTensorComplex v).prodEuclideanChartedSpace)
-    (fun u u' v ↦ by ext p; simp [ExternalTensor.add_tmul])
-    (fun c u v ↦ by ext p; simp [ExternalTensor.smul_tmul'])
-    (fun u v v' ↦ by ext p; simp [ExternalTensor.tmul_add])
-    (fun c u v ↦ by ext p; simp)
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + m)); ProjectiveTensor ℂ F G, ExternalTensor ℂ V W⟯ where
+  toFun z := (ContMDiffSection.externalTensorComplexₗ z).prodEuclideanChartedSpace
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
 
 omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace m)] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
