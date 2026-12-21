@@ -74,7 +74,7 @@ A submodule invariant under two endomorphisms is invariant under their differenc
 (`Module.End.invtSubmodule_inf_invtSubmodule_le_invtSubmodule_sub`).
 
 A unit of any submonoid-like substructure of `Module.End R M` acts on vectors by its underlying
-endomorphism (`Module.End.units_smul_def`).
+endomorphism (`Module.End.submonoidClass_units_smul_def`).
 -/
 
 public section
@@ -294,7 +294,7 @@ theorem LinearMap.comp_smulLeft {R M N : Type*} [Semiring R] [AddCommMonoid M] [
 /-- A unit of a submonoid-like substructure of `Module.End R M` acts on vectors by its underlying
 endomorphism. -/
 @[simp]
-theorem Module.End.units_smul_def {R M S : Type*} [Semiring R] [AddCommMonoid M]
+theorem Module.End.submonoidClass_units_smul_def {R M S : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] [SetLike S (Module.End R M)] [SubmonoidClass S (Module.End R M)] {s : S}
     (u : sˣ) (x : M) : u • x = u.val.val x := by
   rw [Units.smul_def]

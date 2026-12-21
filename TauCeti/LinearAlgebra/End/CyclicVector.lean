@@ -128,9 +128,9 @@ theorem existsUnique_unit_smul_eq_of_span_pow_eq_top
     apply ex.injective
     simp [ex, hf, hg]
   refine ⟨⟨f, g, hfg, hgf⟩, ?_, ?_⟩
-  · simpa only [units_smul_def] using hf
+  · simpa only [submonoidClass_units_smul_def] using hf
   · intro u hu
-    rw [units_smul_def] at hu
+    rw [submonoidClass_units_smul_def] at hu
     apply Units.ext
     apply ex.injective
     simp [ex, hu, hf]
@@ -146,7 +146,7 @@ theorem orbit_eq_setOf_span_pow_eq_top
     have h : (fun n : ℕ ↦ (T ^ n) (u • x)) = e.toLinearMap ∘ (fun n : ℕ ↦ (T ^ n) x) := by
       funext n
       simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, e,
-        DistribMulAction.toLinearEquiv_apply, units_smul_def]
+        DistribMulAction.toLinearEquiv_apply, submonoidClass_units_smul_def]
       exact ((Subalgebra.mem_centralizer_singleton_iff.mp u.val.property).pow_left n).apply_apply x
     rw [Set.mem_ofPred_eq, h, Set.range_comp, ← map_span, hx, Submodule.map_top, e.range]
   · intro hz
