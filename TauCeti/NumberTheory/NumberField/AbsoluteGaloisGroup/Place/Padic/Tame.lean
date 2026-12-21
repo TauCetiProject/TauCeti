@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Tame.Cohomology
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
-public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
+public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator.Basic
 
 import TauCeti.Algebra.Group.Pow
 import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
