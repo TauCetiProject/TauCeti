@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
-public import Mathlib.Geometry.Euclidean.Inversion.Basic
+public import TauCeti.Geometry.Euclidean.Inversion
 
 /-!
 # The Kelvin transform of measures for Riesz potentials
@@ -25,6 +25,7 @@ and `x ≠ x₀`, its Riesz potential at `x*` is `‖x - x₀‖ ^ (n - α)` tim
 * `Real.lintegral_rieszKelvin`: integration against the Kelvin transform.
 * `Real.eNorm_sub_rpow_mul_eNorm_inversion_sub_inversion_rpow`: the Riesz kernel under inversion.
 * `Real.rieszPotential_rieszKelvin`: potentials under the Kelvin transform.
+* `Real.rieszKelvin_apply`: evaluation on a measurable set.
 * `Real.rieszKelvin_apply_univ`, `Real.rieszKelvin_apply_singleton`, and
   `Real.rieszKelvin_rieszKelvin`: total mass, centre mass, and involutivity.
 
@@ -67,13 +68,20 @@ theorem lintegral_rieszKelvin (α : ℝ) (x₀ : E) (ν : Measure E) {f : E → 
     ∫⁻ y, f y ∂rieszKelvin α x₀ ν =
       ∫⁻ x, ‖x - x₀‖ₑ ^ (α - Module.finrank ℝ E) *
         f (EuclideanGeometry.inversion x₀ 1 x) ∂ν := by
-  have hi : Measurable (EuclideanGeometry.inversion x₀ (1 : ℝ)) := by
-    refine measurable_of_continuousOn_compl_singleton x₀ ?_
-    exact continuousOn_const.inversion continuousOn_const continuousOn_id fun _ hy ↦ hy
+  have hi := EuclideanGeometry.measurable_inversion x₀ (1 : ℝ)
   rw [rieszKelvin_def, lintegral_map hf hi,
     lintegral_withDensity_eq_lintegral_mul _ (by fun_prop)
       (show Measurable (fun x ↦ f (EuclideanGeometry.inversion x₀ 1 x)) from hf.comp hi)]
-  rfl
+  simp only [Pi.mul_apply]
+
+/-- The mass assigned by the Kelvin transform to a measurable set. -/
+theorem rieszKelvin_apply (α : ℝ) (x₀ : E) (ν : Measure E) {s : Set E}
+    (hs : MeasurableSet s) :
+    rieszKelvin α x₀ ν s =
+      ∫⁻ x in EuclideanGeometry.inversion x₀ 1 ⁻¹' s,
+        ‖x - x₀‖ₑ ^ (α - Module.finrank ℝ E) ∂ν := by
+  have hi := EuclideanGeometry.measurable_inversion x₀ (1 : ℝ)
+  rw [rieszKelvin_def, Measure.map_apply hi hs, withDensity_apply _ (hi hs)]
 
 /-- **The total mass of the Kelvin transform** is the Riesz potential of the original measure at
 the centre (Landkof, (4.5.3), p. 261). -/
@@ -88,47 +96,41 @@ theorem rieszKelvin_apply_univ (α : ℝ) (x₀ : E) (ν : Measure E) :
 @[simp]
 theorem rieszKelvin_apply_singleton (α : ℝ) (x₀ : E) (ν : Measure E) (hν : ν {x₀} = 0) :
     rieszKelvin α x₀ ν {x₀} = 0 := by
-  have hi : Measurable (EuclideanGeometry.inversion x₀ (1 : ℝ)) := by
-    refine measurable_of_continuousOn_compl_singleton x₀ ?_
-    exact continuousOn_const.inversion continuousOn_const continuousOn_id fun _ hy ↦ hy
   have hpre : EuclideanGeometry.inversion x₀ 1 ⁻¹' {x₀} = {x₀} := by
     ext y
     simp [EuclideanGeometry.inversion_eq_center one_ne_zero]
-  rw [rieszKelvin_def, Measure.map_apply hi (measurableSet_singleton x₀), hpre,
-    withDensity_apply _ (measurableSet_singleton x₀), lintegral_singleton, hν, mul_zero]
+  rw [rieszKelvin_apply α x₀ ν (measurableSet_singleton x₀), hpre,
+    lintegral_singleton, hν, mul_zero]
 
 omit [MeasurableSpace E] [BorelSpace E] in
-/-- **The Riesz kernel under inversion.** For the inversion of radius `1` centred at `x₀` and
-points `x, y ≠ x₀`, with `n = finrank ℝ E`,
-`‖y - x₀‖ ^ (α - n) * ‖x* - y*‖ ^ (α - n) = ‖x - x₀‖ ^ (n - α) * ‖x - y‖ ^ (α - n)` in `ℝ≥0∞`,
+/-- **The Riesz kernel under inversion.** For the inversion of radius `1` centred at `x₀`,
+points `x, y ≠ x₀`, and any real exponent `p`,
+`‖y - x₀‖ ^ p * ‖x* - y*‖ ^ p = ‖x - x₀‖ ^ (-p) * ‖x - y‖ ^ p` in `ℝ≥0∞`,
 where `x*` and `y*` are the images of `x` and `y` (Landkof, (4.5.2), p. 261). -/
-theorem eNorm_sub_rpow_mul_eNorm_inversion_sub_inversion_rpow (α : ℝ) {x₀ x y : E}
+theorem eNorm_sub_rpow_mul_eNorm_inversion_sub_inversion_rpow (p : ℝ) {x₀ x y : E}
     (hx : x ≠ x₀) (hy : y ≠ x₀) :
-    ‖y - x₀‖ₑ ^ (α - Module.finrank ℝ E) *
-        ‖EuclideanGeometry.inversion x₀ 1 x - EuclideanGeometry.inversion x₀ 1 y‖ₑ ^
-          (α - Module.finrank ℝ E) =
-      ‖x - x₀‖ₑ ^ ((Module.finrank ℝ E : ℝ) - α) *
-        ‖x - y‖ₑ ^ (α - Module.finrank ℝ E) := by
-  set p := α - Module.finrank ℝ E with hp
-  have hn : (Module.finrank ℝ E : ℝ) - α = -p := by rw [hp]; ring
-  rw [hn]
-  have hx' : EuclideanGeometry.inversion x₀ 1 x ≠ x₀ :=
-    (EuclideanGeometry.inversion_eq_center one_ne_zero).not.2 hx
-  have hdist := EuclideanGeometry.dist_inversion_mul_dist_center_eq
-    (R := (1 : ℝ)) hy hx'
-  rw [EuclideanGeometry.inversion_inversion _ one_ne_zero,
-    EuclideanGeometry.dist_inversion_center, one_pow] at hdist
+    ‖y - x₀‖ₑ ^ p *
+        ‖EuclideanGeometry.inversion x₀ 1 x - EuclideanGeometry.inversion x₀ 1 y‖ₑ ^ p =
+      ‖x - x₀‖ₑ ^ (-p) * ‖x - y‖ₑ ^ p := by
+  have hdist := EuclideanGeometry.dist_inversion_inversion hx hy 1
+  simp only [dist_eq_norm, one_pow] at hdist
+  have hx0 : ‖x - x₀‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr hx)
+  have hy0 : ‖y - x₀‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr hy)
   have hreal : ‖y - x₀‖ * ‖EuclideanGeometry.inversion x₀ 1 x -
       EuclideanGeometry.inversion x₀ 1 y‖ = ‖x - y‖ * ‖x - x₀‖⁻¹ := by
-    simpa only [dist_eq_norm, one_div, norm_sub_rev, mul_comm] using hdist
+    rw [hdist]
+    field_simp
   have ha : 0 < ‖x - x₀‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hx)
   have ha0 : ‖x - x₀‖ₑ ≠ 0 := by simp [eNorm_eq_zero, sub_eq_zero, hx]
   have hpow := congrArg (fun t : ℝ≥0∞ ↦ t ^ p) (congrArg ENNReal.ofReal hreal)
-  simpa only [ENNReal.ofReal_mul (norm_nonneg _),
-    ENNReal.ofReal_mul (inv_nonneg.mpr (norm_nonneg _)), ofReal_norm,
-    ENNReal.ofReal_inv_of_pos ha, ENNReal.mul_rpow_of_ne_top eNorm_ne_top eNorm_ne_top,
-    ENNReal.mul_rpow_of_ne_top eNorm_ne_top (ENNReal.inv_ne_top.2 ha0),
-    ENNReal.inv_rpow, ENNReal.rpow_neg, mul_comm, mul_left_comm, mul_assoc] using hpow
+  have hpow' : ‖y - x₀‖ₑ ^ p *
+      ‖EuclideanGeometry.inversion x₀ 1 x - EuclideanGeometry.inversion x₀ 1 y‖ₑ ^ p =
+        ‖x - y‖ₑ ^ p * (‖x - x₀‖ₑ)⁻¹ ^ p := by
+    simpa only [ENNReal.ofReal_mul (norm_nonneg _),
+      ENNReal.ofReal_mul (inv_nonneg.mpr (norm_nonneg _)), ofReal_norm,
+      ENNReal.ofReal_inv_of_pos ha, ENNReal.mul_rpow_of_ne_top eNorm_ne_top eNorm_ne_top,
+      ENNReal.mul_rpow_of_ne_top eNorm_ne_top (ENNReal.inv_ne_top.2 ha0)] using hpow
+  rw [hpow', ENNReal.inv_rpow, ← ENNReal.rpow_neg, mul_comm]
 
 /-- **Potentials under the Kelvin transform** (Landkof, (4.5.4), p. 261): if `ν` does not charge
 the centre `x₀`, then for `x ≠ x₀` the Riesz potential of the Kelvin transform at the inverse point
@@ -139,24 +141,20 @@ theorem rieszPotential_rieszKelvin (α : ℝ) {x₀ : E} {ν : Measure E} (hν :
         (EuclideanGeometry.inversion x₀ 1 x) =
       ‖x - x₀‖ₑ ^ ((Module.finrank ℝ E : ℝ) - α) *
         rieszPotential ν α (fun _ : E ↦ (1 : ℝ)) x := by
-  have _hi : Measurable (EuclideanGeometry.inversion x₀ (1 : ℝ)) := by
-    refine measurable_of_continuousOn_compl_singleton x₀ ?_
-    exact continuousOn_const.inversion continuousOn_const continuousOn_id fun _ hy ↦ hy
   have hy : ∀ᵐ y ∂ν, y ≠ x₀ := by simpa [ae_iff] using hν
   simp only [rieszPotential_def, eNorm_one, mul_one]
   rw [lintegral_rieszKelvin α x₀ ν (by fun_prop),
     ← lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_ne_zero
       (by simp [eNorm_eq_zero, sub_eq_zero, hx]) eNorm_ne_top)]
   refine lintegral_congr_ae (hy.mono fun y hy ↦ ?_)
-  exact eNorm_sub_rpow_mul_eNorm_inversion_sub_inversion_rpow α hx hy
+  simpa only [neg_sub] using
+    eNorm_sub_rpow_mul_eNorm_inversion_sub_inversion_rpow
+      (α - Module.finrank ℝ E) hx hy
 
 /-- **The Kelvin transform is involutive** on measures that do not charge its centre. -/
 @[simp]
 theorem rieszKelvin_rieszKelvin (α : ℝ) (x₀ : E) (ν : Measure E) (hν : ν {x₀} = 0) :
     rieszKelvin α x₀ (rieszKelvin α x₀ ν) = ν := by
-  have _hi : Measurable (EuclideanGeometry.inversion x₀ (1 : ℝ)) := by
-    refine measurable_of_continuousOn_compl_singleton x₀ ?_
-    exact continuousOn_const.inversion continuousOn_const continuousOn_id fun _ hy ↦ hy
   have hy : ∀ᵐ y ∂ν, y ≠ x₀ := by simpa [ae_iff] using hν
   apply Measure.ext_of_lintegral ν
   intro f hf
