@@ -58,6 +58,7 @@ theorem exists_systemMatrix_eq_map_of_invariant (L : Submodule R M.carrier) [L.I
   refine ⟨B, (M.systemMatrix_eq_iff _ _).mpr fun j ↦ ?_⟩
   have hb : P.frobenius (b j) = ∑ i, (B⁻¹).val i j • b i := P.frobenius_basis b j
   calc
+    -- Restricting scalars leaves the underlying carrier of `M` unchanged.
     M.frobenius (b.extendOfIsFullLattice K j) = (show M.carrier from (P.frobenius (b j)).val) := by
       rw [Basis.extendOfIsFullLattice_apply]
       exact (restrictToSubmodule_frobenius_val M (algebraMap R K) (RingHom.ext hρ) L hF hFinv

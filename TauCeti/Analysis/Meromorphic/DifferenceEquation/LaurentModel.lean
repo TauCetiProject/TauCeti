@@ -135,7 +135,8 @@ theorem orbitOp_frobeniusEquiv_symm (M : FrobeniusModuleCat ((rescale q).toRingE
   -- Restricting scalars leaves the underlying carrier of `M` unchanged.
   have hinv := M.frobenius_frobeniusEquiv_symm (show M.carrier from orbitOp M r a v)
   rw [M.frobenius.map_smulₛₗ, hinv, h,
-    RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes, smul_smul, mul_comm,
+    RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes, smul_smul,
+    mul_comm (algebraMap 𝕜 K ((q : 𝕜) ^ (-a))) (algebraMap 𝕜 K ((q : 𝕜) ^ a)),
     algebraMap_zpow_cancel, one_smul]
 
 /-- Horizontal maps commute with the intrinsic orbit operator. -/
