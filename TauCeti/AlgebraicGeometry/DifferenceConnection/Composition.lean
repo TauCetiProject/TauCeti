@@ -51,7 +51,6 @@ def idIso (I : X.IdealSheafData) (E : FiniteLocallyFreeSheaf X) :
   (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).mapIso
     ((FiniteLocallyFreeSheaf.pullbackId X).symm.app E)
 
-@[simp]
 lemma idIso_hom (I : X.IdealSheafData) (E : FiniteLocallyFreeSheaf X) :
     (idIso I E).hom =
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).map
@@ -307,6 +306,13 @@ abbrev Pair.mk (E : RelativeDifferenceConnection σ₁ I₁)
 abbrev Pair.fst (P : Pair σ₁ σ₂ I₁ I₂) : RelativeDifferenceConnection σ₁ I₁ :=
   P.obj.obj
 
+/-- Projecting the first connection of a constructed pair recovers that connection. -/
+@[simp] lemma Pair.mk_fst (E : RelativeDifferenceConnection σ₁ I₁)
+    (e : (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).obj E.sheaf ≅
+      (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).obj
+        ((FiniteLocallyFreeSheaf.pullback σ₂).obj E.sheaf)) :
+    (Pair.mk (σ₂ := σ₂) (I₂ := I₂) E e).fst = E := (rfl)
+
 /-- The isomorphism defining the second connection in a pair. -/
 def Pair.sndIso (P : Pair σ₁ σ₂ I₁ I₂) :
     (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).obj P.fst.sheaf ≅
@@ -315,7 +321,7 @@ def Pair.sndIso (P : Pair σ₁ σ₂ I₁ I₂) :
   @asIso _ _ _ _ P.obj.hom P.property
 
 /-- The arrow of the second connection is the structural arrow of the inserter. -/
-@[simp] lemma Pair.sndIso_hom (P : Pair σ₁ σ₂ I₁ I₂) : P.sndIso.hom = P.obj.hom := by
+lemma Pair.sndIso_hom (P : Pair σ₁ σ₂ I₁ I₂) : P.sndIso.hom = P.obj.hom := by
   unfold Pair.sndIso
   rfl
 
