@@ -144,7 +144,7 @@ theorem periodComparison_surjective_of_normal_fixing (ρ : Representation F Γ V
         rw [MulAction.compHom_smul_def, Module.End.smul_def, ρ.periodRepresentation_apply]
       rw [← hsmul]
       exact MulAction.smul_eq_self_of_mem_sup_of_le_normalizer j
-        (by rw [Subgroup.normalizer_eq_top_iff.mpr inferInstance]; exact le_top)
+        Subgroup.le_normalizer_of_normal
         (fun g' hg' ↦ (hsmul g' x).trans (hI x hx g' hg'))
         (fun v hv ↦ let ⟨t, ht, hjt⟩ := hVx v hv
           ⟨t, (hsmul t x).trans ht, hjt⟩)

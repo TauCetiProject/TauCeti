@@ -197,8 +197,7 @@ stabilizers. -/]
 theorem stabilizerMap_injective
     (f : G →* H) (hf : Function.Injective f) (a : α)
     (hcompat : ∀ g : G, f g • a = g • a) : Function.Injective (stabilizerMap f a hcompat) :=
-  fun _ _ hab ↦ Subtype.ext <| hf <| by
-    simpa only [stabilizerMap_apply] using congrArg Subtype.val hab
+  (MonoidHom.injective_codRestrict _ _ _).mpr (hf.comp Subtype.val_injective)
 
 /-- Surjectivity of a compatible group homomorphism descends to point stabilizers. -/
 @[to_additive /-- Surjectivity of a compatible additive group homomorphism descends to point
@@ -764,11 +763,23 @@ if the image of the homomorphism has trivial stabiliser at that point. -/
 the kernel if and only if the image of the homomorphism has trivial stabiliser at that point. -/]
 theorem comap_stabilizer_eq_ker_iff (ρ : G →* H) (i : α) :
     (MulAction.stabilizer H i).comap ρ = ρ.ker ↔ MulAction.stabilizer ρ.range i = ⊥ := by
-  rw [Subgroup.ext_iff, Subgroup.eq_bot_iff_forall]
-  simp only [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, MonoidHom.mem_ker,
-    Subtype.forall, MonoidHom.mem_range, Subgroup.smul_def, Subgroup.mk_eq_one]
-  exact ⟨fun h _ ⟨g, hg'⟩ hg ↦ hg' ▸ (h g).mp (hg' ▸ hg),
-    fun h g ↦ ⟨fun hg ↦ h (ρ g) ⟨g, rfl⟩ hg, fun hg ↦ by rw [hg, one_smul]⟩⟩
+  constructor
+  · intro h
+    refine (Subgroup.eq_bot_iff_forall _).mpr ?_
+    rintro ⟨_, g, rfl⟩ hg
+    rw [MulAction.mem_stabilizer_iff, Subgroup.smul_def] at hg
+    have hg' : g ∈ (MulAction.stabilizer H i).comap ρ := by
+      rwa [Subgroup.mem_comap, MulAction.mem_stabilizer_iff]
+    rw [h, MonoidHom.mem_ker] at hg'
+    exact Subtype.ext hg'
+  · intro h
+    ext g
+    rw [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, MonoidHom.mem_ker]
+    refine ⟨fun hg ↦ ?_, fun hg ↦ by rw [hg, one_smul]⟩
+    have hg' : (⟨ρ g, ⟨g, rfl⟩⟩ : ρ.range) ∈ MulAction.stabilizer ρ.range i := by
+      rwa [MulAction.mem_stabilizer_iff, Subgroup.smul_def]
+    rw [h, Subgroup.mem_bot] at hg'
+    exact congrArg Subtype.val hg'
 
 /-- For a group homomorphism whose image acts faithfully and transitively on `α`, a point
 stabiliser pulled back to the source is normal if and only if the image acts freely. -/
