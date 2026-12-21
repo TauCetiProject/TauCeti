@@ -259,7 +259,7 @@ theorem
         ‖fderiv ℝ (w k ∘ positiveEndChart r) (s, t) -
           (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
             (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * exp (-(κ * s)) := by
-  exact exists_pos_forall_mem_eventually_le_mul_exp fun r hr ↦ by
+  exact exists_pos_forall_mem_eventually_le_mul_exp E.toFinite fun r hr ↦ by
     simpa only [zero_add, sub_zero] using
       exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_end
         (hH r hr) (hHper r hr) hW (hJ r hr) (hJper r hr) hK hKW (hJt r hr) (hy r hr) (hy1 r hr)
