@@ -73,7 +73,7 @@ theorem zeroFreeRightOf_dedekindZetaC_of_eventually_neg_rpow_le_primePsi_sub {θ
   have hsign (β : ℝ) (hβ : β ∈ Ioc θ 1)
       (hp : meromorphicOrderAt (fun s ↦ -primePsiErrorTransform K s) (β : ℂ) < 0) :
       0 ≤ (meromorphicTrailingCoeffAt (fun s ↦ -primePsiErrorTransform K s) (β : ℂ)).re := by
-    rw [← meromorphicOrderAt_fun_neg] at hp
+    rw [meromorphicOrderAt_fun_neg] at hp
     rw [meromorphicTrailingCoeffAt_fun_neg, Complex.neg_re]
     exact neg_nonneg.mpr (re_meromorphicTrailingCoeffAt_primePsiErrorTransform_neg K
       (hθ.trans_lt hβ.1) hp).le
@@ -81,7 +81,7 @@ theorem zeroFreeRightOf_dedekindZetaC_of_eventually_neg_rpow_le_primePsi_sub {θ
   refine
     (zeroFreeRightOf_dedekindZetaC_iff_forall_meromorphicOrderAt_primePsiErrorTransform_nonneg
       K hθ).mpr fun s hs ↦ ?_
-  simpa only [← meromorphicOrderAt_fun_neg] using hn s hs
+  simpa only [meromorphicOrderAt_fun_neg] using hn s hs
 
 /-- Under an eventual upper bound for `ψ_K(x) - x` by `C * x ^ θ`, either `ζ_K` has no zero
 in `Re s > θ`, or it has a real zero in `(θ, 1)` whose real part bounds those of all zeros. -/

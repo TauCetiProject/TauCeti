@@ -59,7 +59,7 @@ theorem zeroFreeRightOf_dedekindZetaC_of_primePsi_window_integral_lower {θ L : 
   intro s hs
   suffices hn : 0 ≤ meromorphicOrderAt (-F) s by
     exact le_of_not_gt fun hz ↦ hn.not_gt <| by
-      rw [← meromorphicOrderAt_neg]
+      rw [meromorphicOrderAt_neg]
       exact (meromorphicOrderAt_primePsiErrorTransform_neg_iff K
         (ne_zero_of_re_pos (hθ.trans_lt hs))).mpr hz
   refine meromorphicOrderAt_nonneg_of_hasLaplace_window_of_simple_poles
@@ -69,12 +69,12 @@ theorem zeroFreeRightOf_dedekindZetaC_of_primePsi_window_integral_lower {θ L : 
   · exact (hasLaplace_primePsi_sub_exp K hz).neg.congr_ae
       (Eventually.of_forall fun _ ↦ by simp [neg_sub])
   · intro s hs hp
-    rw [← meromorphicOrderAt_neg] at hp ⊢
+    rw [meromorphicOrderAt_neg] at hp ⊢
     exact (hpole (hθ.trans_lt hs) hp).choose_spec.2.1
   · intro β hβ h
     have hβ₀ := hθ.trans_lt hβ
     have hp : meromorphicOrderAt F (β : ℂ) < 0 := by
-      rw [meromorphicOrderAt_neg, h]
+      rw [← meromorphicOrderAt_neg (f := F), h]
       exact WithTop.coe_lt_coe.mpr (neg_one_lt_zero : (-1 : ℤ) < 0)
     obtain ⟨m, hm, _, hc⟩ := hpole (by simpa only [ofReal_re] using hβ₀) hp
     rw [Contour.residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one h,

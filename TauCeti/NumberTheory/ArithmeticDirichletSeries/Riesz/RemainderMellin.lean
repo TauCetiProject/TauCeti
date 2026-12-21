@@ -241,7 +241,7 @@ theorem neg_one_le_meromorphicOrderAt_sum_sub_rieszRemainderMellin {ι κ : Type
   refine (le_min (le_meromorphicOrderAt_sum hmL ?_) ?_).trans
     (meromorphicOrderAt_add (MeromorphicAt.sum hmL) (MeromorphicAt.sum hmM).neg)
   · exact fun i hi ↦ (hL i hi).neg_one_le_meromorphicOrderAt_rieszRemainderMellin hz₀
-  · rw [← meromorphicOrderAt_neg]
+  · rw [meromorphicOrderAt_neg]
     exact le_meromorphicOrderAt_sum hmM fun i hi ↦
       (hM i hi).neg_one_le_meromorphicOrderAt_rieszRemainderMellin hz₀
 

@@ -395,7 +395,7 @@ theorem meromorphicOrderAt_add (hg : MeromorphicAt g x) :
 /-- Negation preserves the meromorphic order at a point of a Riemann surface. -/
 theorem meromorphicOrderAt_neg : meromorphicOrderAt f x = meromorphicOrderAt (-f) x := by
   simp only [meromorphicOrderAt_def, Pi.neg_comp]
-  exact _root_.meromorphicOrderAt_neg
+  exact _root_.meromorphicOrderAt_neg.symm
 
 section Scalar
 
