@@ -55,7 +55,7 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGauss
     · exact hν.memLp_id _
     · exact hν.memLp_id ENNReal.ofReal_ne_top
   exact hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound ha hm
-    (TauCeti.momentBound_of_isUnitLaw_or_isStandardGaussianLaw hν hp) x
+    (TauCeti.momentBound_of_isUnitLaw_or_isStandardGaussianLaw hν hp le_rfl) x
     (ENNReal.ofReal_pos.mpr hp).ne' (ENNReal.ofReal_pos.mpr hq).ne' h
 
 /-- For a series with independent uniform phases or standard circular Gaussians,

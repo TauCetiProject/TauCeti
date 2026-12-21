@@ -15,7 +15,7 @@ import TauCeti.Probability.Distributions.Steinhaus.Moment
 # Positive moment multipliers for complex random sums
 
 Uniform phases and standard circular Gaussians admit a finite multiplier between any two
-positive finite moments, uniformly over the number of summands and the complex normed
+positive finite moments, uniformly over the number of summands and the complex seminormed
 space. The phase estimate follows from the real-sign Kahane comparisons; the same multiplier
 passes to circular Gaussians through normalized phase blocks.
 
@@ -36,19 +36,34 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 /-- A complex unit law or standard circular Gaussian law admits a uniform finite multiplier
-from any positive finite moment to any other. This multiplier need not be optimal, and the
-complex normed target need not be complete. -/
+from any positive finite moment to any other, through any intermediate exponent `1 ≤ s`. This
+multiplier need not be optimal, and the complex seminormed target need not be complete. -/
 theorem momentBound_of_isUnitLaw_or_isStandardGaussianLaw
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
     {ν : Measure ℂ} [IsProbabilityMeasure ν]
-    (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) {p q : ℝ} (hp : 0 < p) :
+    (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) {p q s : ℝ} (hp : 0 < p) (hs : 1 ≤ s) :
     MomentBound ν E (.ofReal q) (.ofReal p)
-      (4 * kahaneConst 1 q * kahaneConst p 1) := by
-  have hphase (n : ℕ) (x : Fin n → E) :
+      (4 * kahaneConst s q * kahaneConst p s) := by
+  -- Random sums have the same moments in the Hausdorff quotient of `E`.
+  suffices h : MomentBound ν (SeparationQuotient E) (.ofReal q) (.ofReal p)
+      (4 * kahaneConst s q * kahaneConst p s) by
+    refine momentBound_iff.2 fun n x ↦ ?_
+    have hq (r : ℝ≥0∞) : eLpNorm (fun z : Fin n → ℂ ↦ ∑ i, z i • x i) r (Measure.pi fun _ ↦ ν) =
+        eLpNorm (fun z : Fin n → ℂ ↦ ∑ i, z i • SeparationQuotient.mk (x i)) r
+          (Measure.pi fun _ ↦ ν) := by
+      refine eLpNorm_congr_eNorm_ae ?_ ?_ (ae_of_all _ fun z ↦ ?_)
+      · exact Continuous.aestronglyMeasurable (by fun_prop)
+      · exact Continuous.aestronglyMeasurable (by fun_prop)
+      have hz : SeparationQuotient.mk (∑ i, z i • x i) = ∑ i, z i • SeparationQuotient.mk (x i) :=
+        (map_sum (SeparationQuotient.mkCLM ℂ E) (fun i ↦ z i • x i) Finset.univ).trans (by simp)
+      rw [← hz, ← ofReal_norm, ← ofReal_norm, SeparationQuotient.norm_mk]
+    rw [hq, hq]
+    exact momentBound_iff.1 h n _
+  have hphase (n : ℕ) (x : Fin n → SeparationQuotient E) :
       steinhausMoment q x ≤
-        (4 * kahaneConst 1 q * kahaneConst p 1 : ℝ≥0) * steinhausMoment p x := by
+        (4 * kahaneConst s q * kahaneConst p s : ℝ≥0) * steinhausMoment p x := by
     have h := (independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_smul_le_mul_eLpNorm_sum_smul
-      x (p := q) hp (s := 1) le_rfl
+      x (p := q) hp hs
     rw [(independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_smul_eq_ofReal_steinhausMoment
       (Equiv.refl _) x q,
       (independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_smul_eq_ofReal_steinhausMoment
