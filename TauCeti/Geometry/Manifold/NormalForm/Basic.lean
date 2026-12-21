@@ -225,7 +225,7 @@ def restr (U : Set M) (hU : IsOpen U) (hxU : x ∈ U) : NormalFormAt I J n f x w
     rw [PartialDiffeomorph.restrOpen_target]
     exact inter_subset_left.trans h.target_subset_source
   eqOn := by
-    rw [PartialDiffeomorph.coe_symm_restrOpen, PartialDiffeomorph.restrOpen_target]
+    rw [PartialDiffeomorph.coe_restrOpen_symm, PartialDiffeomorph.restrOpen_target]
     exact h.eqOn.mono inter_subset_left
 
 /-- The chart of `M` of the restricted normal-form charts is the restricted chart. -/
@@ -261,7 +261,7 @@ def congr (hfg : f =ᶠ[𝓝 x] g) : NormalFormAt I J n g x where
       rw [← PartialDiffeomorph.coe_toPartialEquiv_symm]
       exact interior_subset hv.2
     rw [restr_codChart, restr_normalForm, restr_domChart, Function.comp_apply, Function.comp_apply,
-      PartialDiffeomorph.coe_symm_restrOpen, ← hfg']
+      PartialDiffeomorph.coe_restrOpen_symm, ← hfg']
     exact h.eqOn hv.1
 
 /-- The chart of `M` of the normal-form charts of `g` is the chart of `M` of those of `f`,
