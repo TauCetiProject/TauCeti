@@ -86,7 +86,7 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   over `Spec R` are the `R`-algebra homomorphisms `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk`: `algSpec A` is `Spec A` with structure
   morphism `Spec.algebraMap R A`.
-* `TauCeti.AlgebraicGeometry.algSpecMapIso`: `Spec A` of a `k`-algebra, viewed over `Spec R`
+* `TauCeti.AlgebraicGeometry.algSpecCompOverMapIso`: `Spec A` of a `k`-algebra, viewed over `Spec R`
   through `Spec k ⟶ Spec R`, is `Spec A` of `A` regarded as an `R`-algebra.
 -/
 
@@ -521,12 +521,12 @@ section algSpecMap
 
 variable (R k : Type u) [CommRing R] [CommRing k] [Algebra R k]
 
-/-- The structure maps of `Spec A` over `Spec R` in `algSpecMapIso` agree: they are `Spec` of
-`R → k → A` and of `R → A` for `A` as an `R`-algebra. -/
+/-- The structure maps of `Spec A` over `Spec R` in `algSpecCompOverMapIso` agree: they are
+`Spec` of `R → k → A` and of `R → A` for `A` as an `R`-algebra. -/
 -- Each step is typed at `Spec A ⟶ Spec R`: the kernel times out if it has to compare the
 -- underlying schemes of the two objects over `Spec R` directly, so this is a separate lemma with
 -- that type rather than a proof inside `Over.isoMk`.
-private theorem algSpecMapIso_hom_w (A : (CommAlgCat.{u} k)ᵒᵖ) :
+private theorem algSpecCompOverMapIso_hom_w (A : (CommAlgCat.{u} k)ᵒᵖ) :
     (Iso.refl (Spec (CommRingCat.of A.unop))).hom ≫
         (((_root_.CommAlgCat.restrictScalars (algebraMap R k)).op ⋙
           algSpec (CommRingCat.of R)).obj A).hom =
@@ -536,27 +536,34 @@ private theorem algSpecMapIso_hom_w (A : (CommAlgCat.{u} k)ᵒᵖ) :
       ((algSpec (CommRingCat.of k) ⋙
         Over.map (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj A).hom
       (Spec.map (CommRingCat.ofHom (algebraMap k A.unop)) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap R k))) := rfl
+        Spec.map (CommRingCat.ofHom (algebraMap R k))) := by
+    simp only [Functor.comp_obj, Over.map_obj_hom, algSpec_obj_hom]
+    -- The sides now differ only in the bundling of `k` as `CommRingCat.of k`.
+    rfl
   have hR : @Eq (Spec (CommRingCat.of A.unop) ⟶ Spec (CommRingCat.of R))
       (((_root_.CommAlgCat.restrictScalars (algebraMap R k)).op ⋙
         algSpec (CommRingCat.of R)).obj A).hom
       (Spec.map (CommRingCat.ofHom (algebraMap R
-        (_root_.CommAlgCat.restrictScalarsObj (algebraMap R k) A.unop)))) := rfl
+        (_root_.CommAlgCat.restrictScalarsObj (algebraMap R k) A.unop)))) := by
+    simp only [Functor.comp_obj, Functor.op_obj, algSpec_obj_hom]
   have h : @Eq (Spec (CommRingCat.of A.unop) ⟶ Spec (CommRingCat.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap k A.unop)) ≫
         Spec.map (CommRingCat.ofHom (algebraMap R k)))
       (Spec.map (CommRingCat.ofHom (algebraMap R
         (_root_.CommAlgCat.restrictScalarsObj (algebraMap R k) A.unop)))) := by
-    rw [← Spec.map_comp]; rfl
+    refine (Spec.map_comp _ _).symm.trans (congrArg Spec.map ?_)
+    exact (CommRingCat.ofHom_comp _ _).symm.trans (congrArg CommRingCat.ofHom
+      (RingHom.ext fun r ↦ (_root_.CommAlgCat.algebraMap_restrictScalarsObj _ _ r).symm))
   exact (Category.id_comp _).trans (hR.trans (h.symm.trans hk.symm))
 
 /-- `Spec A` of a `k`-algebra `A`, viewed over `Spec R` through `Spec k ⟶ Spec R`, is `Spec A` of
 `A` regarded as an `R`-algebra, naturally in `A`. -/
-noncomputable def algSpecMapIso :
+noncomputable def algSpecCompOverMapIso :
     algSpec (CommRingCat.of k) ⋙ Over.map (Spec.map (CommRingCat.ofHom (algebraMap R k))) ≅
       (_root_.CommAlgCat.restrictScalars (algebraMap R k)).op ⋙ algSpec (CommRingCat.of R) :=
   NatIso.ofComponents
-    (fun A ↦ Over.isoMk (Iso.refl (Spec (CommRingCat.of A.unop))) (algSpecMapIso_hom_w R k A))
+    (fun A ↦ Over.isoMk (Iso.refl (Spec (CommRingCat.of A.unop)))
+      (algSpecCompOverMapIso_hom_w R k A))
     (fun {A B} φ ↦ by
       -- `φ` and its restriction of scalars have the same underlying ring map.
       have h : @Eq (Spec (CommRingCat.of A.unop) ⟶ Spec (CommRingCat.of B.unop))
@@ -567,21 +574,25 @@ noncomputable def algSpecMapIso :
         -- Restricting scalars does not change the ring map (`AlgHom.coe_restrictScalars`).
         rfl
       ext1
+      -- `algSpec_map_left` states the left of `(algSpec _).map φ` as `Spec.map` of
+      -- `Under.Hom.right` through `commAlgCatEquivUnder`. No public lemma reduces that projection,
+      -- so this `exact` unfolds the equivalence to reach the ring map of `φ`, as
+      -- `algSpecHomEquivAlgHom` does above.
       exact (Category.comp_id _).trans (h.trans (Category.id_comp _).symm))
 
-/-- The underlying scheme morphism of a component of `algSpecMapIso` is the identity. -/
+/-- The underlying scheme morphism of a component of `algSpecCompOverMapIso` is the identity. -/
 @[simp]
-theorem algSpecMapIso_hom_app_left (A : (CommAlgCat.{u} k)ᵒᵖ) :
+theorem algSpecCompOverMapIso_hom_app_left (A : (CommAlgCat.{u} k)ᵒᵖ) :
     @Eq (Spec (CommRingCat.of A.unop) ⟶ Spec (CommRingCat.of A.unop))
-      ((algSpecMapIso R k).hom.app A).left (𝟙 (Spec (CommRingCat.of A.unop))) :=
+      ((algSpecCompOverMapIso R k).hom.app A).left (𝟙 (Spec (CommRingCat.of A.unop))) :=
   (rfl)
 
-/-- The underlying scheme morphism of a component of the inverse of `algSpecMapIso` is the
+/-- The underlying scheme morphism of a component of the inverse of `algSpecCompOverMapIso` is the
 identity. -/
 @[simp]
-theorem algSpecMapIso_inv_app_left (A : (CommAlgCat.{u} k)ᵒᵖ) :
+theorem algSpecCompOverMapIso_inv_app_left (A : (CommAlgCat.{u} k)ᵒᵖ) :
     @Eq (Spec (CommRingCat.of A.unop) ⟶ Spec (CommRingCat.of A.unop))
-      ((algSpecMapIso R k).inv.app A).left (𝟙 (Spec (CommRingCat.of A.unop))) :=
+      ((algSpecCompOverMapIso R k).inv.app A).left (𝟙 (Spec (CommRingCat.of A.unop))) :=
   (rfl)
 
 end algSpecMap

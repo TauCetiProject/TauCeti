@@ -40,7 +40,7 @@ noncomputable def algPointsFunctorIso :
     algPointsFunctor R k ≅
       Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k))) ⋙ pointsFunctor k :=
   Functor.isoWhiskerLeft yoneda
-      ((Functor.whiskeringLeft _ _ (Type u)).mapIso (NatIso.op (algSpecMapIso R k))) ≪≫
+      ((Functor.whiskeringLeft _ _ (Type u)).mapIso (NatIso.op (algSpecCompOverMapIso R k))) ≪≫
     Functor.isoWhiskerRight
       (Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap R k)))).compYonedaIso.symm
       ((Functor.whiskeringLeft _ _ (Type u)).obj (algSpec (CommRingCat.of k)).op)
@@ -56,7 +56,7 @@ theorem algPointsFunctorIso_hom_app_app_apply {Y : Over (Spec (CommRingCat.of R)
       (op (_root_.CommAlgCat.restrictScalarsObj (algebraMap R k) A.unop.unop)) ⟶ Y) :
     ((algPointsFunctorIso R k).hom.app Y).app A x =
       (Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap R k)))).homEquiv _ Y
-        ((algSpecMapIso R k).hom.app A.unop ≫ x) :=
+        ((algSpecCompOverMapIso R k).hom.app A.unop ≫ x) :=
   (rfl)
 
 /-- The inverse of `algPointsFunctorIso` sends a point of the base change to its transpose under
@@ -66,7 +66,7 @@ theorem algPointsFunctorIso_inv_app_app_apply {Y : Over (Spec (CommRingCat.of R)
     (y : (algSpec (CommRingCat.of k)).obj A.unop ⟶
       (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y) :
     ((algPointsFunctorIso R k).inv.app Y).app A y =
-      (algSpecMapIso R k).inv.app A.unop ≫
+      (algSpecCompOverMapIso R k).inv.app A.unop ≫
         ((Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap R k)))).homEquiv _ Y).symm
           y :=
   (rfl)
