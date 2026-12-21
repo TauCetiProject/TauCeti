@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral
 import Mathlib.Geometry.Manifold.PartitionOfUnity
-import TauCeti.Dynamics.Flow.Stable.Arc
+import TauCeti.Dynamics.Flow.ConnectingOrbit
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.Morse.Boundary.Augmentation
 
