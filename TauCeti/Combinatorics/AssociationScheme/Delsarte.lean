@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Frobenius
-public import TauCeti.Combinatorics.AssociationScheme.Basic
+public import TauCeti.Combinatorics.AssociationScheme.Idempotents
+import Mathlib.Algebra.Order.Star.Real
 
 /-!
 # Frobenius projection onto the Bose–Mesner algebra
@@ -14,7 +15,9 @@ public import TauCeti.Combinatorics.AssociationScheme.Basic
 Using the adjacency matrices and valencies from `AssociationScheme.Basic` and the
 inner product from `Matrix.frobeniusInnerProductSpace`,
 `TauCeti.starProjection_bmAlgebra_eq_sum` computes the Frobenius orthogonal
-projection onto `bmAlgebra`.
+projection onto `bmAlgebra`. The projection also has a primitive-idempotent expansion
+and preserves positive semidefiniteness, as used in the clique–coclique bound
+(Godsil, *Association Schemes*, Theorems 3.3.1 and 3.3.2).
 -/
 
 public section
@@ -71,5 +74,54 @@ theorem starProjection_bmAlgebra_eq_sum (rel : X → X → Fin (d + 1))
   · intro N hN
     obtain ⟨a, rfl⟩ := (mem_bmAlgebra_iff_exists_sum rel).mp hN
     simp only [inner_sum, real_inner_smul_right, hgen, mul_zero, sum_const_zero]
+
+/-- The Frobenius projection onto the Bose–Mesner algebra in primitive-idempotent coordinates. -/
+theorem starProjection_bmAlgebra_eq_sum_idempotents [DecidableEq X]
+    {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
+    (M : Matrix X X ℝ) :
+    (bmAlgebra rel).starProjection M =
+      ∑ i, ((E i * M).trace / (E i).trace) • E i := by
+  classical
+  have hinner (j i : Fin (d + 1)) :
+      ⟪E j, E i⟫ = if j = i then (E i).trace else 0 := by
+    rw [Matrix.frobenius_inner_eq_trace_conjTranspose_mul,
+      Matrix.conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h,
+      hE.complete.toOrthogonalIdempotents.mul_eq]
+    split_ifs with hij
+    · subst j
+      rfl
+    · exact Matrix.trace_zero X ℝ
+  have hM (i : Fin (d + 1)) : ⟪M, E i⟫ = (E i * M).trace := by
+    rw [real_inner_comm, Matrix.frobenius_inner_eq_trace_conjTranspose_mul,
+      Matrix.conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h]
+  refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero ?_ ?_
+  · exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (hE.mem_bmAlgebra i)
+  · intro N hN
+    obtain ⟨a, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp
+      (hE.span_eq_bmAlgebra.symm ▸ hN)
+    have hgen (i : Fin (d + 1)) :
+        ⟪M - ∑ j, ((E j * M).trace / (E j).trace) • E j, E i⟫ = 0 := by
+      simp only [inner_sub_left, sum_inner, real_inner_smul_left, hinner, hM,
+        mul_ite, mul_zero, sum_ite_eq', mem_univ, ite_true,
+        div_mul_cancel₀ _ (hE.trace_ne_zero i), sub_self]
+    simp only [inner_sum, real_inner_smul_right, hgen, mul_zero, sum_const_zero]
+
+/-- Frobenius projection onto the Bose–Mesner algebra of an association scheme preserves
+positive semidefiniteness. -/
+theorem IsAssocScheme.posSemidef_starProjection_bmAlgebra
+    {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+    {M : Matrix X X ℝ} (hM : M.PosSemidef) :
+    ((bmAlgebra rel).starProjection M).PosSemidef := by
+  classical
+  obtain ⟨E, hE⟩ := h.exists_isPrimitiveIdempotents
+  rw [starProjection_bmAlgebra_eq_sum_idempotents h hE]
+  apply Matrix.posSemidef_sum
+  intro i _
+  apply (hE.posSemidef h i).smul
+  apply div_nonneg _ (hE.posSemidef h i).trace_nonneg
+  have htrace := (hM.mul_mul_conjTranspose_same (E i)).trace_nonneg
+  rwa [Matrix.conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h,
+    Matrix.trace_mul_cycle, (hE.complete.idem i).eq] at htrace
 
 end TauCeti
