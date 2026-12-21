@@ -70,9 +70,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 such as a torus, act smoothly and properly on a finite-dimensional Hausdorff symplectic manifold
 `(M, σ)` without boundary, preserving `σ`, with equivariant moment map `μ`. Then every point of `M`
 lies in a convexity chart of `μ`, read in the continuous dual `𝔤*`. Neither `G` nor `M` need be
-compact. The chart comes from
-`TauCeti.CotangentBundle.exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative`,
-with no hypothesis left on the stabilizer or on the splitting of `𝔤`. -/
+compact. -/
 theorem exists_isConvexChart_of_properSMul (hμ : σ.IsEquivariantMomentMap μ)
     (hσ : σ.IsSymplectic)
     (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
