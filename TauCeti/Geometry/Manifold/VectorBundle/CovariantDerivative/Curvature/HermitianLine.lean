@@ -35,7 +35,10 @@ parallel, so it is flat there, and hence `f = dθ` there
 section. So `f` is locally exact
 (`CovariantDerivative.IsHermitianLine.exists_eventuallyEq_mextDeriv`), smooth
 (`CovariantDerivative.IsHermitianLine.isSmoothForm_lineCurvatureForm`) and closed
-(`CovariantDerivative.IsHermitianLine.mextDeriv_lineCurvatureForm`).
+(`CovariantDerivative.IsHermitianLine.mextDeriv_lineCurvatureForm`). A smooth section that is
+parallel and vanishes nowhere makes the line flat
+(`CovariantDerivative.IsHermitianLine.lineCurvatureForm_eq_zero_of_forall_cov_eq_zero`), since
+`R(a, b) u = f(a, b) J u` vanishes while `J u` does not.
 
 **Changing the connection.** Two unitary connections `∇'` and `∇` on `(V, J)` differ by a tensor
 `(∇' - ∇)_v` commuting with `J` and skew-adjoint, hence a multiple of `J`: `∇' = ∇ + θ ⊗ J` on
@@ -434,6 +437,29 @@ theorem curvatureTensor_eq_lineCurvatureForm_smul (hL : cov.IsHermitianLine J) (
   obtain ⟨u, hu, U, hU, hx, hu₁, θ, hθ⟩ := hL.exists_unitSection_phaseForm x
   rw [hL.lineCurvatureForm_eq_mextDeriv hu hU hu₁ θ hθ hx]
   exact hL.curvatureTensor_eq_mextDeriv_smul hu hU hu₁ θ hθ hx a b w
+
+/-- **A parallel section kills the curvature where it does not vanish.** If a section `u` of a
+Hermitian line is smooth and parallel on an open set `U`, the curvature form vanishes at every
+point of `U` where `u` is nonzero: there `R(a, b) u = f(a, b) J u` is zero, and `J u ≠ 0`. -/
+theorem lineCurvatureForm_eq_zero_of_cov_eq_zero (hL : cov.IsHermitianLine J)
+    {u : Π x : M, V x} {U : Set M} (hU : IsOpen U) (hu : CMDiff[U] ∞ (T% u))
+    (hpar : ∀ y ∈ U, cov u y = 0) {x : M} (hx : x ∈ U) (hux : u x ≠ 0) :
+    cov.lineCurvatureForm J x = 0 := by
+  ext v
+  have hv : ![v 0, v 1] = v := FinVec.etaExpand_eq v
+  have h := hL.curvatureTensor_eq_lineCurvatureForm_smul x (v 0) (v 1) (u x)
+  rw [cov.curvatureTensor_apply_eq_zero_of_cov_eq_zero hU hx hu hpar, eq_comm,
+    smul_eq_zero, hv] at h
+  refine h.resolve_right fun hJ ↦ hux ?_
+  rw [← norm_eq_zero, ← hL.norm_apply x, hJ, norm_zero]
+
+/-- **A Hermitian line with a parallel section that vanishes nowhere is flat**: its curvature form
+is zero. -/
+theorem lineCurvatureForm_eq_zero_of_forall_cov_eq_zero (hL : cov.IsHermitianLine J)
+    {u : Π x : M, V x} (hu : CMDiff ∞ (T% u)) (hpar : ∀ y, cov u y = 0) (hu₀ : ∀ y, u y ≠ 0) :
+    cov.lineCurvatureForm J = 0 :=
+  funext fun x ↦ hL.lineCurvatureForm_eq_zero_of_cov_eq_zero isOpen_univ hu.contMDiffOn
+    (fun y _ ↦ hpar y) (Set.mem_univ x) (hu₀ x)
 
 /-- **The curvature form is locally exact**: near every point it is the exterior derivative of a
 smooth one-form, the phase form of a local unit section. -/
