@@ -860,7 +860,7 @@ private lemma tendsto_integral_nearOneKernel {ν : ℂ} (hν : -1 < ν.re) :
       (4 / min 1 (ν.re + 1)) * (w ^ (-1 - min 1 (ν.re + 1) / 2) * √(w / (w - 1))))
     (Eventually.of_forall fun r ↦ (by unfold nearOneKernel; fun_prop : Measurable
       (nearOneKernel ν r)).aestronglyMeasurable) ?_
-    ((TauCeti.integrableOn_rpow_mul_sqrt_div_sub_one (by linarith)).const_mul _) ?_
+    ((TauCeti.integrableOn_rpow_mul_sqrt_div_sub_one_iff.2 (by linarith)).const_mul _) ?_
   · filter_upwards [Ioo_mem_nhdsLT (by norm_num : (1 / 2 : ℝ) < 1)] with r hr
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with w hw
     exact norm_nearOneKernel_le hν hr.1.le hr.2.le hw

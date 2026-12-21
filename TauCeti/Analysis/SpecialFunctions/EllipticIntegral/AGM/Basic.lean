@@ -55,7 +55,7 @@ variable {a b : ℝ}
 lemma integrableOn_agmIntegrand_Ioi_of_pos (ha : 0 < a) (hb : 0 < b) :
     IntegrableOn (fun x ↦ (√((x ^ 2 + a ^ 2) * (x ^ 2 + b ^ 2)))⁻¹) (Set.Ioi 0) := by
   apply Integrable.mono' (g := fun x ↦ (x ^ 2 + min a b ^ 2)⁻¹)
-  · exact (integrable_inv_sq_add_sq (by positivity : min a b ≠ 0)).restrict
+  · exact (integrable_inv_sq_add_sq_iff.2 (by positivity : min a b ≠ 0)).restrict
   · exact (AEMeasurable.aestronglyMeasurable (by fun_prop)).restrict
   · refine Filter.Eventually.of_forall fun x ↦ ?_
     have hnonneg : 0 ≤ x ^ 2 + min a b ^ 2 := by positivity
@@ -186,7 +186,7 @@ lemma continuousOn_agmIntegral :
     rw [norm_of_nonneg (by positivity), inv_le_inv₀ (by positivity) (by positivity),
       ← sqrt_mul_self hnonneg]
     gcongr <;> grind
-  · exact (integrable_inv_sq_add_sq (by positivity : min a b / 2 ≠ 0)).restrict
+  · exact (integrable_inv_sq_add_sq_iff.2 (by positivity : min a b / 2 ≠ 0)).restrict
   · exact Filter.Eventually.of_forall fun _ ↦
       ContinuousWithinAt.inv₀ (by fun_prop) (by positivity)
 

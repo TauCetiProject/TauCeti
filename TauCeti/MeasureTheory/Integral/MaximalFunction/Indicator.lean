@@ -22,9 +22,10 @@ import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 -- `MeasureTheory.lintegral_enorm_rpow_indicator_one`, used only inside the lower bound on the
 -- strong type constant.
 import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
--- `TauCeti.Analysis.SpecialFunctions.ImproperIntegrals` is imported privately: it supplies
--- `TauCeti.lintegral_Ioi_ofReal_rpow_of_lt`, used only inside the computation of the `Lᵖ` norms.
-import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+-- `TauCeti.Analysis.SpecialFunctions.Pow.Integral` is imported privately: it supplies
+-- `TauCeti.lintegral_ofReal_rpow_Ioi_of_lt`, used only inside the computation of the `Lᵖ` norms.
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # The maximal function of the indicator of an interval
@@ -300,7 +301,7 @@ private theorem setLIntegral_Ici_rpow_maximalFunction_indicator_Icc (hab : a < b
         simp_rw [ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ ((b - a) / 2) ^ p)]
         exact lintegral_const_mul _ (by fun_prop)
     _ = _ := by
-        rw [lintegral_Ioi_ofReal_rpow_of_lt hp' hba, ← ENNReal.ofReal_mul (by positivity),
+        rw [lintegral_ofReal_rpow_Ioi_of_lt hp' hba, ← ENNReal.ofReal_mul (by positivity),
           Real.div_rpow hba.le zero_le_two,
           Real.rpow_add_one hba.ne', Real.rpow_neg hba.le, Real.rpow_neg zero_le_two]
         have hp1 : -p + 1 ≠ 0 := by linarith
