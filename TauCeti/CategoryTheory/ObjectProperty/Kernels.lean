@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.CategoryTheory.Preadditive.LeftExact
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Full subcategories closed under kernels or cokernels
@@ -27,6 +29,14 @@ finite limits and colimits in the full subcategory are computed in `C`. In parti
 abelian and `P` is closed under kernels, cokernels and finite products, `P.ι` is exact for
 Mathlib's inherited abelian structure on `P.FullSubcategory`
 (`Mathlib.CategoryTheory.Abelian.Subcategory`).
+
+The same holds one level up: for `P ≤ Q` with `Q.FullSubcategory` abelian, the inclusion
+`ιOfLE h : P.FullSubcategory ⥤ Q.FullSubcategory` preserves finite limits (colimits) once `P`
+contains zero and is closed under finite products and kernels (cokernels) in `Q`
+(`CategoryTheory.ObjectProperty.preservesFiniteLimits_ιOfLE`,
+`CategoryTheory.ObjectProperty.preservesFiniteColimits_ιOfLE`). It is the inclusion of
+`P.inverseImage Q.ι` in `Q.FullSubcategory`, up to the equivalence
+`CategoryTheory.ObjectProperty.iteratedFullSubcategoryEquivalence`.
 
 These combine Mathlib's preservation of kernels and cokernels by `P.ι`
 (`ObjectProperty.preservesKernels_ι`, `ObjectProperty.preservesCokernels_ι`) with the fact that an
@@ -112,6 +122,36 @@ instance preservesFiniteColimits_ι [HasCokernels C] [P.IsClosedUnderCokernels] 
   Functor.preservesFiniteColimits_of_preservesCokernels P.ι
 
 end ExactInclusion
+
+section ExactInclusionOfLE
+
+variable {C : Type*} [Category* C] {P Q : ObjectProperty C} (h : P ≤ Q)
+  [Abelian Q.FullSubcategory] [(P.inverseImage Q.ι).ContainsZero]
+  [(P.inverseImage Q.ι).IsClosedUnderFiniteProducts]
+
+/-- For `P ≤ Q` with `Q.FullSubcategory` abelian, the inclusion `ιOfLE h` of `P.FullSubcategory` in
+`Q.FullSubcategory` preserves finite limits when `P` contains zero and is closed under finite
+products and kernels in `Q`: it is the inclusion of `P.inverseImage Q.ι`, up to an equivalence. -/
+theorem preservesFiniteLimits_ιOfLE [(P.inverseImage Q.ι).IsClosedUnderKernels] :
+    PreservesFiniteLimits (ιOfLE h) := by
+  let e : P.FullSubcategory ≌ (P.inverseImage Q.ι).FullSubcategory :=
+    (fullSubcategoryCongr (inf_eq_right.2 h)).symm.trans
+      (Q.iteratedFullSubcategoryEquivalence P).symm
+  exact preservesFiniteLimits_of_natIso (Iso.refl (e.functor ⋙ (P.inverseImage Q.ι).ι) :
+    e.functor ⋙ (P.inverseImage Q.ι).ι ≅ ιOfLE h)
+
+/-- For `P ≤ Q` with `Q.FullSubcategory` abelian, the inclusion `ιOfLE h` of `P.FullSubcategory` in
+`Q.FullSubcategory` preserves finite colimits when `P` contains zero and is closed under finite
+products and cokernels in `Q`: it is the inclusion of `P.inverseImage Q.ι`, up to an equivalence. -/
+theorem preservesFiniteColimits_ιOfLE [(P.inverseImage Q.ι).IsClosedUnderCokernels] :
+    PreservesFiniteColimits (ιOfLE h) := by
+  let e : P.FullSubcategory ≌ (P.inverseImage Q.ι).FullSubcategory :=
+    (fullSubcategoryCongr (inf_eq_right.2 h)).symm.trans
+      (Q.iteratedFullSubcategoryEquivalence P).symm
+  exact preservesFiniteColimits_of_natIso (Iso.refl (e.functor ⋙ (P.inverseImage Q.ι).ι) :
+    e.functor ⋙ (P.inverseImage Q.ι).ι ≅ ιOfLE h)
+
+end ExactInclusionOfLE
 
 /-- Closure under finite coproducts and cokernels implies closure under finite colimits. -/
 theorem isClosedUnderFiniteColimits_of_isClosedUnderCokernels

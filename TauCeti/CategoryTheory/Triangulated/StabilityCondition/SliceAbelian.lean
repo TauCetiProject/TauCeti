@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.Triangulated.Slicing.TStructure
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStability
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.ObjectProperty.Kernels
 import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 
 /-!
@@ -38,8 +39,6 @@ build it.
 
 ## Main results
 
-* `TauCeti.PreStabilityCondition.Z_eq_norm_mul_exp_of_mem`: the central charge of an object of
-  `P(φ)` is `|Z(v[E])| · exp (iπφ)`.
 * `TauCeti.PreStabilityCondition.P_of_interval_Ioc_of_im_eq_zero`: an object with phases in
   `(φ - 1, φ]` and central charge on the real line through `exp (iπφ)` lies in `P(φ)`.
 * `TauCeti.PreStabilityCondition.P_obj₁_of_distTriang`: in a distinguished triangle
@@ -49,6 +48,8 @@ build it.
   the heart `P((φ - 1, φ])`, so it is closed under kernels and cokernels there.
 * `TauCeti.PreStabilityCondition.instAbelianFullSubcategoryP`: **Bridgeland, Lemma 5.2**: the
   full subcategory `P(φ)` of `C` is abelian.
+* `TauCeti.PreStabilityCondition.exists_distTriang_of_shortExact`: a short exact sequence of the
+  abelian category `P(φ)` is a distinguished triangle of `C`.
 
 ## References
 
@@ -57,9 +58,8 @@ build it.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
   `0f72cbc2`, file `TopSlice.lean` of the folder
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Foundation/` (MIT licence). Its
-  `charge_eq_real_mul_of_P` is followed by `TauCeti.PreStabilityCondition.Z_eq_norm_mul_exp_of_mem`,
-  its `factor_term` by `TauCeti.PreStabilityCondition.im_exp_mul_Z_of_mem`, its
-  `P_sub_of_mem_P_top` by `TauCeti.PreStabilityCondition.P_of_interval_Ioc_of_im_eq_zero` and
+  `P_sub_of_mem_P_top` is followed by
+  `TauCeti.PreStabilityCondition.P_of_interval_Ioc_of_im_eq_zero` and
   `TauCeti.PreStabilityCondition.P_obj₁_of_distTriang`, and its `P_quotient_of_mem_P_top` by
   `TauCeti.Slicing.P_obj₃_of_distTriang`, which is proved here by the extension closure of
   `P([φ, ∞))` in place of the vanishing of morphisms.
@@ -77,31 +77,6 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [EssentiallySmall.{w} C]
   {Λ : Type*} [AddZero Λ] {v : TriangulatedK0.{w} C →+ Λ} (σ : PreStabilityCondition v)
   {φ : ℝ} {E : C}
-
-/-- The central charge of an object `E` of the slice `P(φ)` is `|Z(v[E])| · exp (iπφ)`, a zero
-object included. -/
-theorem Z_eq_norm_mul_exp_of_mem (hE : σ.slicing.P φ E) :
-    σ.Z (v (TriangulatedK0.of E)) =
-      ‖σ.Z (v (TriangulatedK0.of E))‖ * Complex.exp (((Real.pi * φ : ℝ) : ℂ) * Complex.I) := by
-  by_cases hE' : IsZero E
-  · simp [TriangulatedK0.of_eq_zero_of_isZero hE']
-  obtain ⟨m, hm, h⟩ := σ.mem_ray φ E hE hE'
-  rw [h, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hm.le]
-
-/-- For an object `E` of the slice `P(ψ)`, the central charge `Z(v[E])` rotated by `exp (-iπφ)`
-has imaginary part `|Z(v[E])| · sin (π(ψ - φ))`. -/
-theorem im_exp_mul_Z_of_mem {ψ : ℝ} (hE : σ.slicing.P ψ E) :
-    (Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) * σ.Z (v (TriangulatedK0.of E))).im =
-      ‖σ.Z (v (TriangulatedK0.of E))‖ * Real.sin (Real.pi * (ψ - φ)) := by
-  have h : Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) *
-      Complex.exp (((Real.pi * ψ : ℝ) : ℂ) * Complex.I) =
-      Complex.exp (((Real.pi * (ψ - φ) : ℝ) : ℂ) * Complex.I) := by
-    rw [← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  conv_lhs => rw [σ.Z_eq_norm_mul_exp_of_mem hE, mul_left_comm, h]
-  rw [Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im]
 
 /-- An object `E` with phases in `(φ - 1, φ]` whose central charge `Z(v[E])` lies on the real line
 through `exp (iπφ)`, that is, has real rotation by `exp (-iπφ)`, lies in the slice `P(φ)`
@@ -179,9 +154,11 @@ instance isClosedUnderSubobjects_inverseImage_heart_ι (φ : ℝ) :
     have hX : σ.slicing.interval (Ioc (φ - 1) φ) X.obj := by simpa using X.property
     have hQ : σ.slicing.interval (Ioc (φ - 1) φ) (cokernel f).obj := by
       simpa using (cokernel f).property
+    refine ((σ.slicing.P φ).prop_inverseImage_iff _ _).2 ?_
     -- For the heart structure `hasHeartFullSubcategory`, `ιHeart` is `heart.ι` by definition, so
     -- the vertices of `hT` are `X.obj`, `Y.obj` and `(cokernel f).obj`.
-    exact σ.P_obj₁_of_distTriang _ hT (σ.slicing.interval_mono Ioc_subset_Ioi_self _ hX) hY
+    exact σ.P_obj₁_of_distTriang _ hT (σ.slicing.interval_mono Ioc_subset_Ioi_self _ hX)
+      (((σ.slicing.P φ).prop_inverseImage_iff _ _).1 hY)
       (σ.slicing.interval_mono Ioc_subset_Iic_self _ hQ)
 
 /-- **Bridgeland, Lemma 5.2, in the heart.** The top slice `P(φ)` of the heart `P((φ - 1, φ])` of
@@ -216,5 +193,20 @@ example (φ : ℝ) :
     (instAbelianFullSubcategoryP σ φ).toPreadditive =
       (inferInstance : Preadditive (σ.slicing.P φ).FullSubcategory) := by
   with_reducible_and_instances rfl
+
+/-- A short exact sequence `0 ⟶ A ⟶ E ⟶ B ⟶ 0` of the abelian category `P(φ)` is a distinguished
+triangle `A ⟶ E ⟶ B ⟶ A⟦1⟧` of `C`: the inclusion of `P(φ)` into the heart `P((φ - 1, φ])` is
+exact, and short exact sequences of the heart are distinguished triangles. -/
+theorem exists_distTriang_of_shortExact (S : ShortComplex (σ.slicing.P φ).FullSubcategory)
+    (hS : S.ShortExact) : ∃ δ, Triangle.mk S.f.hom S.g.hom δ ∈ distTriang C := by
+  let t := σ.slicing.tStructure (φ - 1)
+  have hle : σ.slicing.P φ ≤ t.heart := σ.slicing.P_le_heart_tStructure (φ - 1)
+    (mem_Ioc.2 ⟨sub_one_lt φ, (sub_add_cancel φ 1).ge⟩)
+  have := preservesFiniteLimits_ιOfLE hle
+  have := preservesFiniteColimits_ιOfLE hle
+  let := t.hasHeartFullSubcategory
+  -- For the heart structure `hasHeartFullSubcategory`, `ιHeart` is `heart.ι` by definition, and
+  -- `ιOfLE` keeps the underlying morphisms.
+  exact t.exists_distTriang_of_shortExact (hS.map_of_exact (ιOfLE hle))
 
 end TauCeti.PreStabilityCondition

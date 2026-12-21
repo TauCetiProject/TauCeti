@@ -58,8 +58,8 @@ which is the identity of `E`. So the truncation triangles of
 ## References
 
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
-  §3, the paragraph after Lemma 3.4, and §5, proof of Lemma 5.2 and of Proposition 5.3, which
-  shows that `P((0, ∞))` gives a bounded t-structure.
+  §3, the paragraph after Lemma 3.4, and §5, the proof of Proposition 5.3, which shows that
+  `P((0, ∞))` gives a bounded t-structure, and the proof of Lemma 5.2.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
   `0f72cbc2`, file `PhaseTruncation.lean` of the folder
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Foundation/Slicing/`
@@ -210,11 +210,13 @@ instance isClosedUnderQuotients_inverseImage_heart_ι (φ : ℝ) :
       (TauCeti.kernelSequence_shortExact f)
     have hK : s.interval (Ioc (φ - 1) φ) (kernel f).obj := by simpa using (kernel f).property
     have hY : s.interval (Ioc (φ - 1) φ) Y.obj := by simpa using Y.property
+    refine ((s.P φ).prop_inverseImage_iff _ _).2 ?_
     -- For the heart structure `hasHeartFullSubcategory`, `ιHeart` is `heart.ι` by definition, so
     -- the vertices of `hT` are `(kernel f).obj`, `X.obj` and `Y.obj`.
     exact s.P_obj₃_of_distTriang _ hT
       (s.interval_mono (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self) _ hK)
-      (s.P_le_interval self_mem_Ici _ hX) (s.interval_mono Ioc_subset_Iic_self _ hY)
+      (s.P_le_interval self_mem_Ici _ (((s.P φ).prop_inverseImage_iff _ _).1 hX))
+      (s.interval_mono Ioc_subset_Iic_self _ hY)
 
 /-- The truncation `τ_{≤ n} E` for `s.tStructure a` has all its phases above `a - n`. -/
 theorem interval_Ioi_truncLE_obj (n : ℤ) (E : C) :
