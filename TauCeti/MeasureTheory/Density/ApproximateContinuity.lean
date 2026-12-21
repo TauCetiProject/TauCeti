@@ -24,9 +24,9 @@ Continuity implies approximate continuity, but not conversely: the indicator of 
 continuous nowhere, yet it is approximately continuous at every irrational point. Approximate
 continuity at `x` depends only on the value `f x` and on the `μ`-a.e. class of `f`. On the line it
 is the pointwise regularity that suffices for the fundamental theorem of calculus for bounded
-functions: a function `f : ℝ → E` that is integrable on `a..x`, and strongly measurable and bounded
-near `x`, has derivative `f x` at `x` for its indefinite integral `u ↦ ∫ t in a..u, f t` as soon as
-it is approximately continuous at `x`.
+functions: a function `f : ℝ → E` that is integrable on `a..x`, and strongly measurable and
+essentially bounded near `x`, has derivative `f x` at `x` for its indefinite integral
+`u ↦ ∫ t in a..u, f t` as soon as it is approximately continuous at `x`.
 
 ## Main definitions
 
@@ -47,12 +47,12 @@ it is approximately continuous at `x`.
   has density `0` there.
 * `TauCeti.approximatelyContinuousAt_indicator_rat_iff`: the indicator of `ℚ` on `ℝ` is
   approximately continuous exactly at the irrational points.
-* `TauCeti.hasDerivAt_integral_of_approximatelyContinuousAt`: a function bounded near `x` is the
-  derivative at `x` of its indefinite integral if it is approximately continuous at `x`.
+* `TauCeti.hasDerivAt_integral_of_approximatelyContinuousAt`: a function essentially bounded near
+  `x` is the derivative at `x` of its indefinite integral if it is approximately continuous at `x`.
 
 ## Proof of the derivative theorem
 
-Let `|f| ≤ C` near `x` and `A_ε = {y | ε ≤ ‖f y - f x‖}`. Then
+Let `|f| ≤ C` almost everywhere near `x` and at `x`, and let `A_ε = {y | ε ≤ ‖f y - f x‖}`. Then
 `‖∫ t in x..x + h, (f t - f x)‖ ≤ ε |h| + 2 C λ(A_ε ∩ [x - |h|, x + |h|])`, and the second term
 is `o(h)` because `A_ε` has density `0` at `x`.
 
@@ -242,22 +242,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 
 omit [CompleteSpace E] in
 /-- The estimate behind `TauCeti.hasDerivAt_integral_of_approximatelyContinuousAt`: if `‖f‖ ≤ C`
-at `x` and on `Ι x u`, and the set where `f` is at least `ε` away from `f x` has outer measure at
-most `δ` in `Ι x u`, then `‖∫ t in x..u, (f t - f x)‖ ≤ ε |u - x| + 2 C δ`. -/
+at `x` and almost everywhere on `Ι x u`, and the set where `f` is at least `ε` away from `f x` has
+outer measure at most `δ` in `Ι x u`, then `‖∫ t in x..u, (f t - f x)‖ ≤ ε |u - x| + 2 C δ`. -/
 private theorem norm_integral_sub_le {f : ℝ → E} {x u ε C δ : ℝ} (hε : 0 ≤ ε) (hδ : 0 ≤ δ)
-    (hC : ∀ t ∈ Ι x u, ‖f t‖ ≤ C) (hCx : ‖f x‖ ≤ C)
+    (hC : ∀ᵐ t ∂volume.restrict (Ι x u), ‖f t‖ ≤ C) (hCx : ‖f x‖ ≤ C)
     (hA : volume ({y | ε ≤ dist (f y) (f x)} ∩ Ι x u) ≤ ENNReal.ofReal δ) :
     ‖∫ t in x..u, (f t - f x)‖ ≤ ε * |u - x| + 2 * C * δ := by
   set A := {y | ε ≤ dist (f y) (f x)}
   have hC0 : 0 ≤ C := (norm_nonneg _).trans hCx
   -- Off `A` the integrand is below `ε`; on `A`, below `2 C`.
-  have hpt : ∀ t ∈ Ι x u, ‖f t - f x‖ₑ ≤
+  have hpt : ∀ᵐ t ∂volume.restrict (Ι x u), ‖f t - f x‖ₑ ≤
       ENNReal.ofReal ε + ENNReal.ofReal (2 * C) * A.indicator 1 t := by
-    intro t ht
+    filter_upwards [hC] with t ht
     by_cases htA : t ∈ A
     · rw [indicator_of_mem htA, Pi.one_apply, mul_one, ← ofReal_norm]
       refine le_add_left (ENNReal.ofReal_le_ofReal ?_)
-      linarith [norm_sub_le (f t) (f x), hC t ht]
+      linarith [norm_sub_le (f t) (f x)]
     · rw [indicator_of_notMem htA, mul_zero, add_zero, ← ofReal_norm]
       simp only [A, mem_ofPred_eq, not_le, dist_eq_norm] at htA
       exact ENNReal.ofReal_le_ofReal htA.le
@@ -266,7 +266,7 @@ private theorem norm_integral_sub_le {f : ℝ → E} {x u ε C δ : ℝ} (hε : 
         rw [← ofReal_norm, intervalIntegral.norm_integral_eq_norm_integral_uIoc, ofReal_norm]
         exact eNorm_integral_le_lintegral_eNorm _
     _ ≤ ∫⁻ t in Ι x u, ENNReal.ofReal ε + ENNReal.ofReal (2 * C) * A.indicator 1 t :=
-        setLIntegral_mono' measurableSet_uIoc hpt
+        lintegral_mono_ae hpt
     _ ≤ ENNReal.ofReal ε * ENNReal.ofReal |u - x| + ENNReal.ofReal (2 * C) * ENNReal.ofReal δ := by
         rw [lintegral_add_left measurable_const, setLIntegral_const, Real.volume_uIoc,
           lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
@@ -280,29 +280,31 @@ private theorem norm_integral_sub_le {f : ℝ → E} {x u ε C δ : ℝ} (hε : 
           ← ENNReal.ofReal_add (by positivity) (by positivity)]
 
 /-- **Bounded approximately continuous functions are derivatives.** If `f : ℝ → E` is integrable
-on `a..x`, strongly measurable and bounded near `x`, and approximately continuous at `x`, then
-`f x` is the derivative at `x` of its indefinite integral `u ↦ ∫ t in a..u, f t`.
+on `a..x`, strongly measurable and essentially bounded near `x`, and approximately continuous at
+`x`, then `f x` is the derivative at `x` of its indefinite integral `u ↦ ∫ t in a..u, f t`.
 
 The boundedness cannot be dropped: tall narrow spikes accumulating at `x` on a set of density
 zero keep `f` approximately continuous at `x` but can carry a definite proportion of the integral
 over every interval `[x, x + h]`. -/
 theorem hasDerivAt_integral_of_approximatelyContinuousAt {f : ℝ → E} {a x C : ℝ}
     (hf : IntervalIntegrable f volume a x) (hmeas : StronglyMeasurableAtFilter f (𝓝 x))
-    (hC : ∀ᶠ y in 𝓝 x, ‖f y‖ ≤ C) (hx : ApproximatelyContinuousAt volume f x) :
+    (hC : ∀ᶠ y in 𝓝 x ⊓ ae volume, ‖f y‖ ≤ C) (hx : ApproximatelyContinuousAt volume f x) :
     HasDerivAt (fun u => ∫ t in a..u, f t) (f x) x := by
   -- `f` is integrable on every interval `x..u` with `u` close to `x`.
   have hint : ∀ᶠ u in 𝓝 x, IntervalIntegrable f volume x u := by
-    have hloc := ((volume : Measure ℝ).finiteAt_nhds x).integrableAtFilter hmeas
-      ⟨C, by simpa using hC⟩
+    have hloc := (((volume : Measure ℝ).finiteAt_nhds x).inf_of_left.integrableAtFilter
+      (hmeas.filter_mono inf_le_left) ⟨C, by simpa using hC⟩).of_inf_ae
     exact ((tendsto_const_nhds.Ioc tendsto_id).eventually hloc.eventually).and
       ((tendsto_id.Ioc tendsto_const_nhds).eventually hloc.eventually)
-  obtain ⟨ρ, hρ, hρC⟩ := Metric.eventually_nhds_iff.1 hC
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hρC (mem_ball_self hρ))
+  -- `‖f‖ ≤ C' := max C ‖f x‖` at `x` and almost everywhere on a ball around `x`.
+  obtain ⟨U, hU, V, hV, hUV⟩ := mem_inf_iff.1 hC
+  obtain ⟨ρ, hρ, hρU⟩ := Metric.mem_nhds_iff.1 hU
+  set C' := max C ‖f x‖
+  have hC0 : 0 ≤ C' := (norm_nonneg _).trans (le_max_right _ _)
   rw [hasDerivAt_iff_isLittleO, isLittleO_iff]
   intro c hc
-  -- Allow the tolerance `c / 2` for `f`, and a proportion `η` of small balls for the set where
-  -- `f` exceeds this tolerance.
-  set η := c / (4 * (2 * C + 1)) with hη_def
+  -- Allow `f` the tolerance `c / 2`, and the set exceeding it a proportion `η` of small balls.
+  set η := c / (4 * (2 * C' + 1)) with hη_def
   have hη : 0 < η := by positivity
   have hdens := (hasDensityAt_iff.1 (hx.hasDensityAt (half_pos hc))).eventually
     (gt_mem_nhds (ENNReal.ofReal_pos.2 hη))
@@ -326,12 +328,14 @@ theorem hasDerivAt_integral_of_approximatelyContinuousAt {f : ℝ → E} {a x C 
   have heq : (∫ t in x..u, f t) - (u - x) • f x = ∫ t in x..u, (f t - f x) := by
     rw [intervalIntegral.integral_sub hu intervalIntegrable_const, intervalIntegral.integral_const]
   rw [intervalIntegral.integral_interval_sub_left (hf.trans hu) hf, heq, Real.norm_eq_abs]
-  refine (norm_integral_sub_le (half_pos hc).le (by positivity)
-    (fun t ht => hρC ((mem_closedBall.1 (hsub ht)).trans_lt hux.1)) (hρC (mem_ball_self hρ))
-    hA).trans ?_
+  have hCu : ∀ᵐ t ∂volume.restrict (Ι x u), ‖f t‖ ≤ C' := by
+    filter_upwards [ae_restrict_of_ae hV, ae_restrict_mem measurableSet_uIoc] with t ht htu
+    exact (hUV.ge ⟨hρU ((mem_closedBall.1 (hsub htu)).trans_lt hux.1), ht⟩ : ‖f t‖ ≤ C).trans
+      (le_max_left _ _)
+  refine (norm_integral_sub_le (half_pos hc).le (by positivity) hCu (le_max_right _ _) hA).trans ?_
   -- It remains to check `c / 2 * |u - x| + 2 C η (2 |u - x|) ≤ c |u - x|`.
-  have h1 : 0 < 2 * C + 1 := by positivity
-  have : 2 * C * (η * (2 * |u - x|)) ≤ c / 2 * |u - x| := by
+  have h1 : 0 < 2 * C' + 1 := by positivity
+  have : 2 * C' * (η * (2 * |u - x|)) ≤ c / 2 * |u - x| := by
     rw [hη_def]
     field_simp
     nlinarith
