@@ -192,16 +192,15 @@ eigenvalue `λ`, `a(e, v) = λ ⟪j e, j v⟫` for every `v`: both solve the sam
 theorem IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace {P : CompactFormPair ℝ V H}
     {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) {α : ℝ} (hα : 0 < α)
     (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {lam : ℝ} {e : V} (he : e ∈ P.formEigenspace lam) :
-    S₀ (lam • P.inclusion e) = e := by
-  have hform (v : V) : P.form (S₀ (lam • P.inclusion e) - e) v = 0 := by
-    rw [map_sub P.form, sub_apply, h₀.form_apply _ Submodule.mem_top, mem_formEigenspace.1 he,
-      real_inner_smul_left]
-    simp
-  have h := hcoer (S₀ (lam • P.inclusion e) - e)
-  rw [energy_def, hform, map_zero] at h
-  have h2 : ‖S₀ (lam • P.inclusion e) - e‖ ^ 2 = 0 :=
-    le_antisymm (nonpos_of_mul_nonpos_right h hα) (sq_nonneg _)
-  exact sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h2))
+    S₀ (lam • P.inclusion e) = e :=
+  ContinuousLinearMap.eq_of_forall_apply_eq_of_coercive (a := P.form)
+    (ℓ := (innerSL ℝ (lam • P.inclusion e)).comp P.inclusion) (W := ⊤) hα
+    (fun u _ ↦ by simpa only [energy_def] using hcoer u)
+    (fun v _ ↦ by simp [mem_formEigenspace.1 he])
+    (fun v _ ↦ by
+      simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using
+        h₀.form_apply _ Submodule.mem_top)
+    Submodule.mem_top
 
 variable [CompleteSpace V]
 

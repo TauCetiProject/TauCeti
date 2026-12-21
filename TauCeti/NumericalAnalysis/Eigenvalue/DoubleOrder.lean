@@ -14,11 +14,11 @@ import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Successive
 /-!
 # The double order of convergence of Galerkin eigenvalues
 
-Let `P` be a real compact form pair with inclusion `j : V → H` and a coercive form `a`,
-`α ‖u‖² ≤ a(u, u)` with `α > 0`, and let `Lᵢ` be trial subspaces of `V` with solution maps `Sᵢ`
-converging in norm: `‖T - Tᵢ‖ → 0` for the solution operators `T = j ∘ S₀` and `Tᵢ = j ∘ Sᵢ` on
-`H`. For the `k`-th eigenvalue `λ_k` of `P` and its variational eigenspace `E`, the `k`-th Ritz
-value of `Lᵢ` satisfies
+Let `P` be a real compact form pair on Hilbert spaces `V` and `H`, with inclusion `j : V → H` and a
+coercive form `a`, `α ‖u‖² ≤ a(u, u)` with `α > 0`, and let `Lᵢ` be trial subspaces of `V` with
+solution maps `Sᵢ` converging in norm: `‖T - Tᵢ‖ → 0` for the solution operators `T = j ∘ S₀`
+and `Tᵢ = j ∘ Sᵢ` on `H`. For the `k`-th eigenvalue `λ_k` of `P` and its variational eigenspace
+`E`, the `k`-th Ritz value of `Lᵢ` satisfies
 
 `rayleighMinMax Lᵢ k ≤ λ_k + C δ(E, Lᵢ)²`
 
@@ -29,11 +29,12 @@ order of the square of the approximation error of the eigenspace. Since `λ_k �
 of the Ritz values. Only the eigenspace of `λ_k` enters the bound, not the eigenvectors of the lower
 eigenvalues.
 
-The bound is proved for any family `u₀, u₁, …` of variational eigenvectors with orthonormal images
-and nondecreasing eigenvalues `λ₀ ≤ λ₁ ≤ ⋯`, not necessarily complete
+More generally, the bound holds for any variational eigenvectors `u₀, …, u_k` with orthonormal
+images and nondecreasing eigenvalues `λ₀ ≤ ⋯ ≤ λ_k`, without completeness of `V` or `H`
 (`TauCeti.CompactFormPair.rayleighMinMax_le_eigenvalue_add_sq_directedGap`). The statement with
-`λ_k = rayleighMinMax ⊤ k` follows from the ordered eigenbasis of the pair when `H` is infinite
-dimensional.
+`λ_k = rayleighMinMax ⊤ k` uses the completeness of `V` and `H`: for infinite-dimensional `H` it
+follows from the ordered eigenbasis of the pair and Courant–Fischer, and for finite-dimensional `H`
+norm convergence forces `Lᵢ = V` for all large `i`.
 
 ## Proof
 
@@ -65,7 +66,7 @@ estimate for the eigenvalue of the solution operator.
 * `TauCeti.CompactFormPair.rayleighMinMax_le_eigenvalue_add_sq_directedGap`: the double order bound
   for an ordered family of eigenvectors with orthonormal images.
 * `TauCeti.CompactFormPair.rayleighMinMax_le_add_sq_directedGap`: the double order bound with the
-  eigenvalues `rayleighMinMax ⊤ k`, for infinite-dimensional `H`.
+  eigenvalues `rayleighMinMax ⊤ k`, for Hilbert spaces `V` and `H`.
 
 ## References
 
@@ -116,8 +117,7 @@ private theorem energy_add_sub_mul_norm_sq_le {L : Submodule ℝ V} {S : H →L[
   set x := S (μ • P.inclusion e)
   -- Galerkin orthogonality: `a(y, x) = ⟪μ j e, j y⟫ = a(e, y)`.
   have hxy : P.form y x = μ * ⟪P.inclusion e, P.inclusion y⟫_ℝ := by
-    rw [P.hermitian, hS.form_apply _ hyL, real_inner_smul_left]
-    rfl
+    rw [P.hermitian, hS.form_apply _ hyL, real_inner_smul_left, star_trivial]
   have hE := abs_le.1 (abs_energy_sub_mul_norm_sq_le_of_mem_formEigenspace he x)
   have hadd := P.energy_add y x
   rw [RCLike.re_to_real, hxy] at hadd
@@ -285,17 +285,18 @@ private theorem rayleighMinMax_le_of_testFamily {L : Submodule ℝ V} {S₀ S : 
 
 /-- The eigenvectors `u₀, …, u_{k₀-1}` with eigenvalues below `μ` have a strict margin below `μ`
 on their span: `q(v) < (μ - g) ‖j v‖²` for some `g > 0` and every nonzero combination `v`. -/
-private theorem exists_pos_forall_energy_sum_lt {u : ℕ → V} {lam : ℕ → ℝ}
-    (hu : Orthonormal ℝ fun k ↦ P.inclusion (u k)) (hlam : Monotone lam)
-    (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {k₀ : ℕ} {μ : ℝ} (hlow : ∀ i < k₀, lam i < μ) :
+private theorem exists_pos_forall_energy_sum_lt {u : ℕ → V} {lam : ℕ → ℝ} {k₀ : ℕ}
+    (hu : Orthonormal ℝ fun i : Fin k₀ ↦ P.inclusion (u i)) (hlam : MonotoneOn lam (Set.Iio k₀))
+    (heq : ∀ i < k₀, u i ∈ P.formEigenspace (lam i)) {μ : ℝ} (hlow : ∀ i < k₀, lam i < μ) :
     ∃ g, 0 < g ∧ ∀ c : Fin k₀ → ℝ, c ≠ 0 →
       P.energy (∑ i, c i • u i) < (μ - g) * ‖P.inclusion (∑ i, c i • u i)‖ ^ 2 := by
   obtain _ | n := k₀
   · exact ⟨1, one_pos, fun c hc ↦ (hc (Subsingleton.elim _ _)).elim⟩
   · have hn := hlow n n.lt_succ_self
     refine ⟨(μ - lam n) / 2, by linarith, fun c hc ↦ ?_⟩
-    convert energy_sum_smul_lt (ε := (μ - lam n) / 2) (by linarith) (fun i hi ↦ hlam hi) hu heq
-      c hc using 2
+    convert energy_sum_smul_lt (u := u) (lam := lam) (n := n) (ε := (μ - lam n) / 2) (by linarith)
+      (fun i hi ↦ hlam (Set.mem_Iio.2 (by omega)) (Set.mem_Iio.2 n.lt_succ_self) hi) hu
+      (fun i hi ↦ heq i (by omega)) c hc using 2
     ring
 
 /-! ### The double order of convergence -/
@@ -303,8 +304,8 @@ private theorem exists_pos_forall_energy_sum_lt {u : ℕ → V} {lam : ℕ → �
 /-- **Double order of convergence of the Ritz values**, for an ordered family of eigenvectors.
 Let `P` be a real compact form pair with coercive form, `α ‖u‖² ≤ a(u, u)` with `α > 0`, and let
 `S i` be solution maps on subspaces `L i` whose solution operators converge in norm,
-`‖j ∘ S₀ - j ∘ S i‖ → 0` along `l`. Let `u₀, u₁, …` be variational eigenvectors with orthonormal
-images `j uₖ` and nondecreasing eigenvalues `λₖ`. Then for every `k` there is `C` with
+`‖j ∘ S₀ - j ∘ S i‖ → 0` along `l`. Let `u₀, …, u_k` be variational eigenvectors with orthonormal
+images `j uₖ` and nondecreasing eigenvalues `λ₀ ≤ ⋯ ≤ λ_k`. Then there is `C` with
 `rayleighMinMax (L i) k ≤ λ_k + C δ(E, L i)²` eventually along `l`, where `δ(E, L i)` is the
 directed gap in `V` from the eigenspace `E` of `λ_k` to `L i`. -/
 theorem rayleighMinMax_le_eigenvalue_add_sq_directedGap (P : CompactFormPair ℝ V H) {α : ℝ}
@@ -312,16 +313,21 @@ theorem rayleighMinMax_le_eigenvalue_add_sq_directedGap (P : CompactFormPair ℝ
     (L : ι → Submodule ℝ V) {S₀ : H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀)
     {S : ι → H →L[ℝ] V} (hS : ∀ i, P.IsSolutionMap (L i) (S i))
     (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0))
-    {u : ℕ → V} {lam : ℕ → ℝ} (hu : Orthonormal ℝ fun k ↦ P.inclusion (u k))
-    (hlam : Monotone lam) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (k : ℕ) :
+    {u : ℕ → V} {lam : ℕ → ℝ} (k : ℕ) (hu : Orthonormal ℝ fun i : Fin (k + 1) ↦ P.inclusion (u i))
+    (hlam : MonotoneOn lam (Set.Iic k)) (heq : ∀ i ≤ k, u i ∈ P.formEigenspace (lam i)) :
     ∃ C, ∀ᶠ i in l, P.rayleighMinMax (L i) k ≤
       lam k + C * directedGap (P.formEigenspace (lam k)) (L i) ^ 2 := by
   classical
   -- `Nat.find hex` is the first index of the cluster of `λ_k`.
   have hex : ∃ i, lam i = lam k := ⟨k, rfl⟩
   have hk₀ : Nat.find hex ≤ k := Nat.find_min' hex rfl
-  obtain ⟨g, hg, hG⟩ := exists_pos_forall_energy_sum_lt hu hlam heq (k₀ := Nat.find hex)
-    fun i hi ↦ (hlam (hi.le.trans hk₀)).lt_of_ne (Nat.find_min hex hi)
+  have hlam' {i j : ℕ} (hj : j ≤ k) (hij : i ≤ j) : lam i ≤ lam j :=
+    hlam (Set.mem_Iic.2 (hij.trans hj)) (Set.mem_Iic.2 hj) hij
+  obtain ⟨g, hg, hG⟩ := exists_pos_forall_energy_sum_lt (k₀ := Nat.find hex)
+    (hu.comp (Fin.castLE (by omega)) (Fin.castLE_injective _))
+    (hlam.mono fun i hi ↦ Set.mem_Iic.2 (by rw [Set.mem_Iio] at hi; omega))
+    (fun i hi ↦ heq i (by omega))
+    fun i hi ↦ (hlam' le_rfl (hi.le.trans hk₀)).lt_of_ne (Nat.find_min hex hi)
   obtain ⟨K, -, hK⟩ := P.exists_norm_le_mul_norm_inclusion_of_mem_formEigenspace (lam k)
   have hSconv := P.tendsto_solutionMap_of_tendsto_norm hα hcoer hS₀ hS hconv
   have hsmall : ∀ᶠ i in l, (|lam k| * ‖S i - S₀‖) ^ 2 * (6 * (‖P.form‖ + |lam k| *
@@ -335,38 +341,88 @@ theorem rayleighMinMax_le_eigenvalue_add_sq_directedGap (P : CompactFormPair ℝ
   -- The Galerkin approximations of `u₀, …, u_{k₀-1}` converge to them.
   have hlim : Tendsto (fun i ↦ fun j : Fin (Nat.find hex) ↦ S i (lam j • P.inclusion (u j))) l
       (𝓝 fun j ↦ u j) := tendsto_pi_nhds.2 fun j ↦ by
-    simpa only [hS₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer (heq j), Function.comp_def,
-      ContinuousLinearMap.apply_apply] using
+    simpa only [hS₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer
+      (heq j (j.isLt.trans_le hk₀).le), Function.comp_def, ContinuousLinearMap.apply_apply] using
       ((ContinuousLinearMap.apply ℝ V (lam j • P.inclusion (u j))).continuous.tendsto S₀).comp
         hSconv
+  have huE : Orthonormal ℝ fun j : Fin (k + 1 - Nat.find hex) ↦
+      P.inclusion (u (Nat.find hex + j)) :=
+    hu.comp (fun j : Fin (k + 1 - Nat.find hex) ↦
+      (⟨Nat.find hex + j, by omega⟩ : Fin (k + 1)))
+      fun a b h ↦ Fin.ext (by simpa using h)
   refine ⟨_, (hsmall.and (hlim.eventually (eventually_forall_energy_sum_lt hG))).mono
     fun i ⟨hi, hGi⟩ ↦ rayleighMinMax_le_of_testFamily hS₀ (hS i) hα hcoer hg
       (fun e he ↦ hK _ le_rfl e he) hi (m := k + 1 - Nat.find hex) (by omega)
       (fun j ↦ (hS i).apply_mem _) hGi (uE := fun j ↦ u (Nat.find hex + j))
-      (hu.comp _ fun a b h ↦ Fin.ext (by simpa using h)) fun j ↦ ?_⟩
+      huE fun j ↦ ?_⟩
   have hj : lam (Nat.find hex + j) = lam k :=
-    (hlam (by omega)).antisymm ((Nat.find_spec hex).symm.le.trans (hlam (by omega)))
-  simpa [hj] using heq (Nat.find hex + j)
+    (hlam' le_rfl (by omega)).antisymm ((Nat.find_spec hex).symm.le.trans (hlam' (by omega)
+      (by omega)))
+  simpa [hj] using heq (Nat.find hex + j) (by omega)
+
+/-- If `H` is finite dimensional, norm convergence of the solution operators forces `L i = V`
+eventually along `l`: `j ∘ S₀` is injective, so its perturbations `j ∘ S i` are eventually
+injective, hence surjective, and the range of `S i` lies in `L i`. -/
+private theorem eventually_eq_top_of_finiteDimensional [FiniteDimensional ℝ H] {ι : Type*}
+    {l : Filter ι} {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀)
+    {S : ι → H →L[ℝ] V} (hS : ∀ i, P.IsSolutionMap (L i) (S i))
+    (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) :
+    ∀ᶠ i in l, L i = ⊤ := by
+  -- `S₀ f = 0` makes `f` orthogonal to the dense range of `j`.
+  have hinj : Function.Injective (P.inclusion ∘L S₀) := by
+    refine (injective_iff_map_eq_zero _).2 fun f hf ↦ ?_
+    have h0 : S₀ f = 0 := P.injective (by simpa using hf)
+    refine inner_self_eq_zero.1 (P.denseRange.induction_on (p := fun x ↦ ⟪f, x⟫_ℝ = 0) f
+      (isClosed_eq (continuous_const.inner continuous_id) continuous_const) fun v ↦ ?_)
+    rw [← hS₀.form_apply f Submodule.mem_top, h0, map_zero, zero_apply]
+  obtain ⟨K, hK0, hK⟩ :=
+    ((P.inclusion ∘L S₀ : H →L[ℝ] H) : H →ₗ[ℝ] H).injective_iff_antilipschitz.1 hinj
+  have hK0' : (0 : ℝ) < K := hK0
+  filter_upwards [(tendsto_order.1 hconv).2 _ (inv_pos.2 hK0')] with i hi
+  have hinj' : Function.Injective (P.inclusion ∘L S i) := by
+    refine (injective_iff_map_eq_zero _).2 fun f hf ↦
+      norm_eq_zero.1 (le_antisymm ?_ (norm_nonneg f))
+    have h1 : ‖f‖ ≤ K * ‖(P.inclusion ∘L S₀) f‖ := ZeroHomClass.bound_of_antilipschitz _ hK f
+    have h2 : ‖(P.inclusion ∘L S₀) f‖ ≤ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖ * ‖f‖ := by
+      have := (P.inclusion ∘L S₀ - P.inclusion ∘L S i).le_opNorm f
+      rwa [sub_apply, hf, sub_zero] at this
+    have h3 : (K : ℝ) * ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖ < 1 := by
+      have := mul_lt_mul_of_pos_left hi hK0'
+      rwa [mul_inv_cancel₀ hK0'.ne'] at this
+    nlinarith [norm_nonneg f, mul_le_mul_of_nonneg_left h2 hK0'.le]
+  have hsurj :=
+    (LinearMap.injective_iff_surjective (f := (P.inclusion ∘L S i : H →ₗ[ℝ] H))).1 hinj'
+  refine eq_top_iff.2 fun v _ ↦ ?_
+  obtain ⟨f, hf⟩ := hsurj (P.inclusion v)
+  have hfv : S i f = v := P.injective hf
+  exact hfv ▸ (hS i).apply_mem f
 
 /-- **Double order of convergence of the Ritz values** (Boffi, Theorem 9.12). Let `P` be a real
-compact form pair on Hilbert spaces with `H` infinite dimensional and coercive form,
-`α ‖u‖² ≤ a(u, u)` with `α > 0`, and let `S i` be solution maps on subspaces `L i` whose solution
-operators converge in norm, `‖j ∘ S₀ - j ∘ S i‖ → 0` along `l`. For every `k` there is `C` with
+compact form pair on Hilbert spaces with coercive form, `α ‖u‖² ≤ a(u, u)` with `α > 0`, and let
+`S i` be solution maps on subspaces `L i` whose solution operators converge in norm,
+`‖j ∘ S₀ - j ∘ S i‖ → 0` along `l`. For every `k` there is `C` with
 `rayleighMinMax (L i) k ≤ λ_k + C δ(E, L i)²` eventually along `l`, where
 `λ_k = rayleighMinMax ⊤ k` is the `k`-th eigenvalue of `P` and `δ(E, L i)` is the directed gap in
-`V` from its eigenspace `E` to `L i`. -/
+`V` from its eigenspace `E` to `L i`.
+
+For infinite-dimensional `H` this is the eigen-family version applied to the ordered eigenbasis of
+the pair; for finite-dimensional `H`, norm convergence forces `L i = V` eventually, and `C = 0`. -/
 theorem rayleighMinMax_le_add_sq_directedGap [CompleteSpace V] [CompleteSpace H]
-    (P : CompactFormPair ℝ V H) (hH : ¬ FiniteDimensional ℝ H) {α : ℝ} (hα : 0 < α)
+    (P : CompactFormPair ℝ V H) {α : ℝ} (hα : 0 < α)
     (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {ι : Type*} {l : Filter ι}
     (L : ι → Submodule ℝ V) {S₀ : H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀)
     {S : ι → H →L[ℝ] V} (hS : ∀ i, P.IsSolutionMap (L i) (S i))
     (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) (k : ℕ) :
     ∃ C, ∀ᶠ i in l, P.rayleighMinMax (L i) k ≤ P.rayleighMinMax ⊤ k +
       C * directedGap (P.formEigenspace (P.rayleighMinMax ⊤ k)) (L i) ^ 2 := by
+  by_cases hH : FiniteDimensional ℝ H
+  · refine ⟨0, (eventually_eq_top_of_finiteDimensional hS₀ hS hconv).mono fun i hi ↦ ?_⟩
+    rw [hi, zero_mul, add_zero]
   obtain ⟨b, u, lam, hb, hmono, -, heq⟩ := P.exists_ordered_eigenbasis hH
   rw [← eigenvalue_eq_rayleighMinMax b hb hmono heq k]
-  exact P.rayleighMinMax_le_eigenvalue_add_sq_directedGap hα hcoer L hS₀ hS hconv
-    (orthonormal_inclusion_of_hilbertBasis b hb) hmono heq k
+  exact P.rayleighMinMax_le_eigenvalue_add_sq_directedGap hα hcoer L hS₀ hS hconv k
+    ((orthonormal_inclusion_of_hilbertBasis b hb).comp _ Fin.val_injective) (hmono.monotoneOn _)
+    fun i _ ↦ heq i
 
 end CompactFormPair
 
