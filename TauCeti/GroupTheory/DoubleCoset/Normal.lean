@@ -25,56 +25,6 @@ namespace DoubleCoset
 
 variable {G D : Type*} [Group G] [Group D]
 
-section Reduction
-
-variable (H : Subgroup G) {K : Subgroup G} {f : G →* D}
-
-/-- Equality of double cosets modulo a kernel is detected by the image of the left subgroup. -/
-theorem mk_eq_mk_iff_mul_inv_mem_map (hk : f.ker = K) {a b : G} :
-    mk H K a = mk H K b ↔ f b * (f a)⁻¹ ∈ H.map f := by
-  rw [eq, Subgroup.mem_map]
-  constructor
-  · rintro ⟨h, hh, k, hk', rfl⟩
-    rw [← hk, MonoidHom.mem_ker] at hk'
-    exact ⟨h, hh, by simp [hk']⟩
-  · rintro ⟨h, hh, he⟩
-    have hb : f b = f (h * a) := by rw [map_mul, eq_mul_inv_iff_mul_eq.mp he]
-    exact ⟨h, hh, (h * a)⁻¹ * b, hk ▸ (f.eq_iff.mp hb), (mul_inv_cancel_left _ _).symm⟩
-
-variable (hf : Function.Surjective f) (hk : f.ker = K)
-
-/-- Reduction identifies `H \ G / ker f` with the right cosets of `f(H)` in the target. -/
-noncomputable def quotientEquivRightRelOfKer (hf : Function.Surjective f) (hk : f.ker = K) :
-    Quotient (H : Set G) K ≃ _root_.Quotient (rightRel (H.map f)) :=
-  Equiv.ofBijective
-    (Quotient.lift (fun g ↦ Quotient.mk (rightRel (H.map f)) (f g)) fun _ _ hab ↦
-      Quotient.sound (rightRel_apply.mpr
-        ((mk_eq_mk_iff_mul_inv_mem_map H hk).mp (Quotient.sound hab))))
-    ⟨fun p q ↦ p.inductionOn₂ q fun _ _ he ↦
-      (mk_eq_mk_iff_mul_inv_mem_map H hk).mpr (rightRel_apply.mp (Quotient.exact he)),
-    fun q ↦ Quotient.inductionOn q fun d ↦ by
-      obtain ⟨g, rfl⟩ := hf d
-      exact ⟨mk H K g, rfl⟩⟩
-
-@[simp↓]
-theorem quotientEquivRightRelOfKer_apply_mk (g : G) :
-    quotientEquivRightRelOfKer H hf hk (mk H K g) = Quotient.mk'' (f g) :=
-  (rfl)
-
-@[simp↓]
-theorem quotientEquivRightRelOfKer_symm_apply_mk (g : G) :
-    (quotientEquivRightRelOfKer H hf hk).symm (Quotient.mk'' (f g)) = mk H K g := by
-  rw [Equiv.symm_apply_eq, quotientEquivRightRelOfKer_apply_mk]
-
-/-- The inverse reduction map on the usual quotient group coercion. -/
-@[simp↓]
-theorem quotientEquivRightRelOfKer_symm_apply_coe [K.Normal] (g : G) :
-    (quotientEquivRightRelOfKer H (mk'_surjective K) (ker_mk' K)).symm
-      (Quotient.mk'' (g : G ⧸ K)) = mk H K g :=
-  quotientEquivRightRelOfKer_symm_apply_mk H (mk'_surjective K) (ker_mk' K) g
-
-end Reduction
-
 variable (Γ : Subgroup G) {U' U : Subgroup G} (h : U' ≤ U)
   {f : U →* D} (hf : Function.Surjective f) (hk : f.ker = U'.subgroupOf U)
 
