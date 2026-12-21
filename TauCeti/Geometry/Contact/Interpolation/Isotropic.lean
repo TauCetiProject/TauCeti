@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Contact.Interpolation
 public import TauCeti.Geometry.Contact.Hamiltonian.PrescribedLinearization
-import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import TauCeti.Geometry.Contact.Flat
 import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Contact.Gray.Stationary
@@ -15,12 +14,12 @@ import TauCeti.Geometry.Contact.Reeb
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartialDiffeomorph
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.RestPoint.Linearization
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
 # Gray's isotopy along an isotropic submanifold, corrected to first order
@@ -56,8 +55,9 @@ tangent space of `Q`, since `φ_{s,t}` fixes `i(Q)` pointwise
 `t` and `q` in tangent coordinates
 (`TauCeti.contMDiffAt_inTangentCoordinates_fderiv_mpullbackWithin_of_forall_eq_zero`). Let `π` be
 the projection onto `ξ` along the Reeb vector of `α₀` (`TauCeti.SmoothForm.reebProj`). The family
-`L u = -Λ_{1-u} ∘ π` then satisfies the hypotheses of the contact flow with prescribed
-linearization
+`L u = -Λ_{1-u} ∘ π` is then smooth in tangent coordinates
+(`TauCeti.contMDiffAt_inTangentCoordinates_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero`)
+and satisfies the hypotheses of the contact flow with prescribed linearization
 (`TauCeti.SmoothForm.IsContactForm.exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_eq`): the
 projection `π` makes `dα₀(L ·, ·)` symmetric on the whole tangent space, and the isotropy of
 `i` makes `L` kill the tangent space of `Q`. That theorem gives a partial diffeomorphism `Γ` fixing
@@ -173,53 +173,15 @@ private theorem exists_hasDerivAt_neg_comp_reebProj {x : M} {f : ℝ → ℝ}
           A 1 v = mfderiv I I (timeDependentFlowOf α.grayVectorField 1 0) x v := by
   subst h₀
   have hα₀ := isContactForm_iff_forall_isContactFormAt.1 (hc 0) x
-  have hz (u : ℝ) : α.grayVectorField u x = 0 :=
-    grayVectorField_eq_zero_of_forall_apply_eq_smul hc hx u
-  -- Name the projection, the linearizations and the linearized flow as operators on `E`.
-  obtain ⟨P, hP⟩ : ∃ P : E →L[ℝ] E,
-      P = (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).reebProj x := ⟨_, rfl⟩
-  obtain ⟨K, hK⟩ : ∃ K : ℝ → E →L[ℝ] E, K = fun τ ↦ fderiv ℝ (VectorField.mpullbackWithin
-      𝓘(ℝ, E) I (extChartAt I x).symm (α.grayVectorField τ) (range I)) (extChartAt I x x) :=
-    ⟨_, rfl⟩
-  obtain ⟨G, hG⟩ : ∃ G : ℝ → E →L[ℝ] E,
-      G = fun τ ↦ mfderiv I I (timeDependentFlowOf α.grayVectorField 1 τ) x := ⟨_, rfl⟩
-  have hGd (τ : ℝ) : HasDerivAt G ((K τ).comp (G τ)) τ := by
-    subst hG hK
-    exact hasDerivAt_mfderiv_timeDependentFlowOf_of_forall_eq_zero
-      ((contMDiff_grayVectorField hc).of_le (by simp)) hz 1 τ
-  have hG₁ : G 1 = 1 := by
-    subst hG
-    exact mfderiv_timeDependentFlowOf_self _ 1 x
   -- `π` is a projection, and the differentials of the flow preserve its range `ker α₀`.
-  have hPP (w : E) : P (P w) = P w := by
-    subst hP
-    exact reebProj_of_apply_eq_zero (apply_reebProj_of_isContactFormAt hα₀ w)
-  have hGP (τ : ℝ) (w : E) : P (G τ (P w)) = G τ (P w) := by
-    subst hP hG
-    exact reebProj_of_apply_eq_zero
+  obtain ⟨A, hA, hA₀, hA₁⟩ := exists_hasDerivAt_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero
+    ((contMDiff_grayVectorField hc).of_le (by simp))
+    (grayVectorField_eq_zero_of_forall_apply_eq_smul hc hx)
+    (fun w ↦ reebProj_of_apply_eq_zero (apply_reebProj_of_isContactFormAt hα₀ w))
+    fun τ w ↦ reebProj_of_apply_eq_zero
       ((apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq_smul hc hx 1 τ _).trans
         (apply_reebProj_of_isContactFormAt hα₀ w))
-  refine ⟨fun u ↦ (G (1 - u)).comp P + (1 - P), fun u ↦ ?_, ?_, fun v hv ↦ ?_⟩
-  · have hL : ((-((fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm
-        (α.grayVectorField (1 - u)) (range I)) (extChartAt I x x) : E →L[ℝ] E) :
-          TangentSpace I x →L[ℝ] TangentSpace I x)).comp
-            ((mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).reebProj x) :
-              E →L[ℝ] E) = (-K (1 - u)).comp P := by
-      -- The two sides differ only in reading the tangent space at `x` as the model space `E`.
-      subst hP hK
-      rfl
-    rw [hL]
-    exact (hGd (1 - u)).clm_comp_add_one_sub hPP (hGP (1 - u))
-  · ext w
-    simp [hG₁]
-  · have hPv : P v = v := by
-      subst hP
-      exact reebProj_of_apply_eq_zero hv
-    have key (w : E) (hw : P w = w) : ((G (1 - 1)).comp P + (1 - P)) w = G 0 w := by
-      rw [sub_self]
-      simp [hw]
-    subst hG
-    exact key v hPv
+  exact ⟨A, hA, hA₀, fun v hv ↦ hA₁ v (reebProj_of_apply_eq_zero hv)⟩
 
 /-- **The inverse of the linearized Gray isotopy along an isotropic submanifold is realized by a
 contact flow.** Let `α_t` be a smooth family of contact forms on a Hausdorff, second countable,
@@ -278,14 +240,12 @@ theorem exists_partialDiffeomorph_mfderiv_apply_eq_mfderiv_timeDependentFlowOf_g
     mextDeriv_neg_comp_reebProj_comm (hα₀ q) (Λ (1 - u) q) (fun v w hv hw ↦
       mextDeriv_fderiv_mpullbackWithin_grayVectorField_add_eq_zero hc (hx q) (hd q) _
         (RoughForm.mem_ker.2 hv) (RoughForm.mem_ker.2 hw)) v w
-  -- `L` is smooth in tangent coordinates, as `Λ` and the projection along the Reeb vector are.
-  have hLs := contMDiffAt_inTangentCoordinates_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero
-    (contMDiff_grayVectorField hc) i.contMDiff hz
-    (P := fun q ↦ (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).reebProj (i q))
-    (contMDiffAt_inTangentCoordinates_reebProj_comp i.contMDiff hα₀)
   -- The contact flow with linearization `L` along `i(Q)`.
   obtain ⟨Γ, hΓs, hΓt, hΓfix, hΓ, hΓi, hΓd⟩ :=
-    (hc 0).exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_eq i hi L hLs hLα hLsymm hLi 0 1
+    (hc 0).exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_eq i hi L
+      (contMDiffAt_inTangentCoordinates_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero
+        (contMDiff_grayVectorField hc) i.contMDiff hz
+        (contMDiffAt_inTangentCoordinates_reebProj_comp i.contMDiff hα₀) 1) hLα hLsymm hLi 0 1
   refine ⟨Γ, hΓs, hΓt, hΓfix, hΓ, hΓi, fun q v hv ↦ ?_⟩
   obtain ⟨A, hA, hA₀, hA₁⟩ := exists_hasDerivAt_neg_comp_reebProj hc rfl (hx q)
   rw [hΓd q A hA hA₀]
@@ -315,29 +275,24 @@ private theorem exists_trans_grayPartialDiffeomorph (i : SmoothEmbedding J I ∞
           (f q 1 / f q 0) • α₀.val (i q)) ∧
       ∀ q, ∀ v ∈ RoughForm.ker α₀.val (i q), mfderiv I I φ (i q) v = v := by
   subst h₀
-  have hK (q : Q) := (ne_zero_and_kerDistribution_eq_of_forall_apply_eq_smul hc (hx q)).2
   have hY₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, α.grayVectorField p.1 p.2⟩ : TangentBundle I M)) :=
     (contMDiff_grayVectorField hc).of_le (by simp)
   have hz (q : Q) := grayVectorField_eq_zero_of_forall_apply_eq_smul hc (hx q)
+  have hΘe := grayPartialDiffeomorph_eq_timeDependentFlowPartialDiffeomorph hc 0 1
   set Θ := grayPartialDiffeomorph hc 0 1
   have hΘ : ⇑Θ = timeDependentFlowOf α.grayVectorField 0 1 := coe_grayPartialDiffeomorph hc 0 1
-  have hΘs (q : Q) : i q ∈ Θ.source := mem_grayPartialDiffeomorph_source hc (hK q) 0 1
-  have hΘfix (q : Q) : Θ (i q) = i q := grayPartialDiffeomorph_apply_eq_self hc (hK q) 0 1
-  have hsrc (q : Q) : i q ∈ (Γ.trans Θ).source := by
-    rw [PartialDiffeomorph.trans_source]
-    exact ⟨hΓs (mem_range_self q), by rw [mem_preimage, hΓfix]; exact hΘs q⟩
+  have hsrc (q : Q) : i q ∈ (Γ.trans Θ).source :=
+    hΘe ▸ mem_trans_timeDependentFlowPartialDiffeomorph_source_of_forall_eq_zero le_top
+      (contMDiff_grayVectorField hc) (hΓs (mem_range_self q)) (hΓfix q) (hz q) 0 1
   refine ⟨Γ.trans Θ, ?_, ?_, fun q ↦ ?_, fun x hx ↦ ?_, fun q ↦ ?_, fun q v hv ↦ ?_⟩
   · rintro _ ⟨q, rfl⟩
     exact hsrc q
   · rintro _ ⟨q, rfl⟩
-    rw [PartialDiffeomorph.trans_target]
-    have hsymm : Θ.symm (i q) = i q := by
-      conv_lhs => rw [← hΘfix q]
-      exact Θ.left_inv (hΘs q)
-    exact ⟨mem_grayPartialDiffeomorph_target hc (hK q) 0 1,
-      by rw [mem_preimage, hsymm]; exact hΓt (mem_range_self q)⟩
-  · rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hΓfix, hΘfix]
+    exact hΘe ▸ mem_trans_timeDependentFlowPartialDiffeomorph_target_of_forall_eq_zero le_top
+      (contMDiff_grayVectorField hc) (hΓt (mem_range_self q)) (hz q) 0 1
+  · exact hΘe ▸ trans_timeDependentFlowPartialDiffeomorph_apply_eq_self_of_forall_eq_zero le_top
+      (contMDiff_grayVectorField hc) (hΓfix q) (hz q) 0 1
   · obtain ⟨g, hg, hΓx⟩ := hΓ x ((PartialDiffeomorph.trans_source Γ Θ ▸ hx).1)
     obtain ⟨e, he, hΘx⟩ : ∃ e : ℝ, 0 < e ∧ TauCeti.mpullback I I Θ
         (mpullback (Prod.mk 1) (contMDiff_const.prodMk contMDiff_id) α).val (Γ x) =
@@ -352,16 +307,14 @@ private theorem exists_trans_grayPartialDiffeomorph (i : SmoothEmbedding J I ∞
     rw [Γ.mpullback_trans_apply_eq_smul Θ (by simp) (hsrc q) hΘq, hΓi]
   · -- At `i q`, the differential of `Γ.trans Θ` is `dφ_{0,1} ∘ dφ_{1,0} = dφ_{1,1} = 1` on
     -- `ker α₀`.
-    rw [PartialDiffeomorph.mfderiv_trans Γ Θ (by simp) (hsrc q)]
+    have hd : mfderiv I I (Γ.trans Θ) (i q) v = mfderiv I I
+        (timeDependentFlowOf α.grayVectorField 0 1) (i q) (mfderiv I I Γ (i q) v) :=
+      hΘe ▸ mfderiv_trans_timeDependentFlowPartialDiffeomorph_apply_of_forall_eq_zero le_top
+        (contMDiff_grayVectorField hc) (hΓs (mem_range_self q)) (hΓfix q) (hz q) 0 1 v
+    rw [hd, hΓd q v hv]
     have h := mfderiv_timeDependentFlowOf_eq_comp_of_forall_eq_zero hY₁ (hz q) 1 0 1
     rw [mfderiv_timeDependentFlowOf_self] at h
-    have hΘd (y : M) (hy : y = i q) (w : TangentSpace I y) :
-        mfderiv I I Θ y w = mfderiv I I (timeDependentFlowOf α.grayVectorField 0 1) (i q) w := by
-      subst hy
-      rw [hΘ]
-    exact (hΘd _ (hΓfix q) _).trans ((congrArg
-      (mfderiv I I (timeDependentFlowOf α.grayVectorField 0 1) (i q)) (hΓd q v hv)).trans
-        (congrArg (fun T ↦ T v) h).symm)
+    exact (congrArg (fun T ↦ T v) h).symm
 
 end Correction
 

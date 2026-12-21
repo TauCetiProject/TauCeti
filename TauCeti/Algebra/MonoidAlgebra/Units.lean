@@ -61,6 +61,16 @@ theorem coe_inv_unitsSingle (p : Rˣ × Mˣ) :
       single ((p.2⁻¹ : Mˣ) : M) ((p.1⁻¹ : Rˣ) : R) := by
   rw [← map_inv, coe_unitsSingle, Prod.snd_inv, Prod.fst_inv]
 
+/-- A monomial whose exponent and coefficient are units is a unit. -/
+@[to_additive (dont_translate := R) isUnit_single
+/-- A monomial whose exponent is an additive unit and whose coefficient is a unit is a unit. -/]
+theorem isUnit_single {a : M} {r : R} (ha : IsUnit a) (hr : IsUnit r) :
+    IsUnit (single a r : MonoidAlgebra R M) := by
+  obtain ⟨u, rfl⟩ := ha
+  obtain ⟨v, rfl⟩ := hr
+  exact isUnit_iff_exists.mpr ⟨single ((u⁻¹ : Mˣ) : M) ((v⁻¹ : Rˣ) : R),
+    by simp [single_mul_single, one_def], by simp [single_mul_single, one_def]⟩
+
 /-- A monomial is a unit exactly when its exponent and coefficient are units. This does not
 require a domain or a unique-products hypothesis. -/
 @[to_additive (dont_translate := R) (attr := simp) isUnit_single_iff
@@ -88,9 +98,7 @@ theorem isUnit_single_iff [Nontrivial R] (a : M) (r : R) :
       (fun _ _ ↦ Units.mul_eq_one_iff_eq_inv)] at hs
     exact ⟨u.isUnit, isUnit_iff_exists.mpr
       ⟨g.coeff ((u⁻¹ : Mˣ) : M), by simpa using hr, by simpa using hs⟩⟩
-  · rintro ⟨⟨u, rfl⟩, ⟨v, rfl⟩⟩
-    exact isUnit_iff_exists.mpr ⟨single ((u⁻¹ : Mˣ) : M) ((v⁻¹ : Rˣ) : R),
-      by simp [single_mul_single, one_def], by simp [single_mul_single, one_def]⟩
+  · exact fun h ↦ isUnit_single h.1 h.2
 
 /-- The coefficient unit and the unit exponent of a monomial unit are unique. -/
 theorem unitsSingle_injective [Nontrivial R] :

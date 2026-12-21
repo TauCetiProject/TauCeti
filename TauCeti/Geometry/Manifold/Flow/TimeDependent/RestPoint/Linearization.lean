@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.TimeDependent.RestPoint
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
-import TauCeti.Topology.VectorBundle.Coordinates
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # Smoothness of the linearization along a family of rest points
@@ -48,9 +48,9 @@ submanifold is the generator of the correcting contact flow.
   is smooth in time and in the parameter, read in tangent coordinates.
 * `TauCeti.fderiv_mpullbackWithin_mfderiv_eq_zero_of_forall_eq_zero`: it kills the tangent
   directions of the family.
-* `TauCeti.contMDiffAt_inTangentCoordinates_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero`:
-  the generator `-L_{1-u} ∘ P` of the linearized flow run backwards from time `1`, followed by a
-  smooth family of endomorphisms `P`, is smooth in tangent coordinates.
+* `TauCeti.contMDiffAt_inTangentCoordinates_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero`: the
+  composite `-L_{c-u}(g y) ∘ P y` of the time-reversed linearization with a smooth family of
+  endomorphisms `P y` is again smooth in tangent coordinates.
 -/
 
 public section
@@ -82,25 +82,16 @@ theorem fderiv_mpullbackWithin_mfderiv_eq_zero_of_forall_eq_zero
   have hX₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun q : ℝ × M ↦ (⟨q.2, X q.1 q.2⟩ : TangentBundle I M)) := hX.of_le (by simp)
   -- `u ↦ dφ_{τ,u}(g y) (dg_y w)` is the constant `dg_y w`, since `φ_{τ,u}` fixes `g(N)`.
-  obtain ⟨A, hA⟩ : ∃ A : ℝ → E →L[ℝ] E,
-      A = fun u ↦ mfderiv I I (timeDependentFlowOf X τ u) (g y) := ⟨_, rfl⟩
-  obtain ⟨v, hv⟩ : ∃ v : E, v = mfderiv J I g y w := ⟨_, rfl⟩
-  have hd : HasDerivAt A (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I
-      (extChartAt I (g y)).symm (X τ) (range I)) (extChartAt I (g y) (g y))) τ := by
-    subst hA
-    exact hasDerivAt_mfderiv_timeDependentFlowOf_self_of_forall_eq_zero hX (fun u ↦ hz u y) τ
-  have hconst (u : ℝ) : A u v = v := by
+  have hconst (u : ℝ) : mfderiv I I (timeDependentFlowOf X τ u) (g y) (mfderiv J I g y w) =
+      mfderiv J I g y w := by
     have h := mfderiv_comp_apply (f := g) (g := timeDependentFlowOf X τ u) (x := y)
       (mdifferentiableAt_timeDependentFlowOf hX₁
         (mem_timeDependentFlowDomain_of_forall_eq_zero (fun u ↦ hz u y) τ u)) hg w
     rw [show timeDependentFlowOf X τ u ∘ g = g from funext fun y' ↦
       timeDependentFlowOf_eq_self_of_forall_eq_zero hX₁ (fun u ↦ hz u y') τ u] at h
-    subst hA hv
     exact h.symm
-  have h := hd.clm_apply (hasDerivAt_const τ v)
-  rw [map_zero, add_zero] at h
-  rw [← hv]
-  exact h.unique ((hasDerivAt_const τ v).congr_of_eventuallyEq (Eventually.of_forall hconst))
+  exact apply_fderiv_mpullbackWithin_eq_zero_of_forall_eq_zero hX (fun u ↦ hz u y) τ
+    (ContinuousLinearMap.id ℝ E) hconst
 
 /-- The linearized flow along a family of rest points, in the trivialization at `g y₀`, is smooth
 in the two times and the parameter. -/
@@ -180,41 +171,45 @@ theorem contMDiffAt_inTangentCoordinates_fderiv_mpullbackWithin_of_forall_eq_zer
   -- `rw` cannot apply: the linearization takes values in `TangentSpace 𝓘(ℝ, E) _`, not in `E`.
   rfl
 
-/-- **The reversed linearization along a family of rest points, followed by a smooth family, is
-smooth.** Let `X` be a jointly smooth time-dependent vector field and `g : N → M` a smooth map with
-`X_u(g y) = 0` for every time `u` and every `y`, and let `P y` be endomorphisms of `T_{g y} M`,
-smooth in `y` in tangent coordinates. Then `(u, y) ↦ -L_{1-u}(g y) ∘ P y`, where `L_τ(g y)` is the
-linearization of `X_τ` at `g y`, is smooth in tangent coordinates. On the range of a projection
-`P` it generates the linearized flow of `X` run backwards from time `1`. -/
+/-- **The time-reversed linearization along a family of rest points is smooth.** Let `X` be a
+jointly smooth time-dependent vector field, `g : N → M` a smooth map with `X_u(g y) = 0` for every
+time `u` and every `y`, and `P y` endomorphisms of `T_{g y} M`, smooth in tangent coordinates.
+Then for every time `c`, the family `(u, y) ↦ -L_{c-u}(g y) ∘ P y`, where `L_τ(g y)` is the
+linearization of `X_τ` at `g y`, is smooth in tangent coordinates. Such families generate the
+linear equations whose solutions undo the linearized flow of `X` along `g`, as in the corrections
+of Gray's isotopy along an isotropic submanifold. -/
 theorem contMDiffAt_inTangentCoordinates_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
       (fun q : ℝ × M ↦ (⟨q.2, X q.1 q.2⟩ : TangentBundle I M)))
     {g : N → M} (hg : ContMDiff J I ∞ g) (hz : ∀ u y, X u (g y) = 0)
-    {P : ∀ y, TangentSpace I (g y) →L[ℝ] TangentSpace I (g y)}
-    (hP : ∀ y, ContMDiffAt J 𝓘(ℝ, E →L[ℝ] E) ∞ (inTangentCoordinates I I g g P y) y)
+    {P : (y : N) → TangentSpace I (g y) →L[ℝ] TangentSpace I (g y)}
+    (hP : ∀ y, ContMDiffAt J 𝓘(ℝ, E →L[ℝ] E) ∞ (inTangentCoordinates I I g g P y) y) (c : ℝ)
     (p₀ : ℝ × N) :
     ContMDiffAt (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, E →L[ℝ] E) ∞
       (inTangentCoordinates I I (fun p : ℝ × N ↦ g p.2) (fun p ↦ g p.2)
         (fun p ↦ (-((fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I (g p.2)).symm
-          (X (1 - p.1)) (range I)) (extChartAt I (g p.2) (g p.2)) : E →L[ℝ] E) :
+          (X (c - p.1)) (range I)) (extChartAt I (g p.2) (g p.2)) : E →L[ℝ] E) :
             TangentSpace I (g p.2) →L[ℝ] TangentSpace I (g p.2))).comp (P p.2)) p₀) p₀ := by
-  have hΛs := (contMDiffAt_inTangentCoordinates_fderiv_mpullbackWithin_of_forall_eq_zero hX hg hz
-    (1 - p₀.1, p₀.2)).comp p₀ (f := fun p : ℝ × N ↦ (1 - p.1, p.2))
-      (((contMDiffAt_const (I := 𝓘(ℝ, ℝ).prod J) (I' := 𝓘(ℝ, ℝ)) (c := (1 : ℝ))).sub
-        contMDiffAt_fst).prodMk contMDiffAt_snd)
-  have hPs := (hP p₀.2).comp p₀ (f := fun p : ℝ × N ↦ p.2) (contMDiffAt_snd (I := 𝓘(ℝ, ℝ)) (J := J))
-  refine (hΛs.neg.clm_comp hPs).congr_of_eventuallyEq ?_
-  filter_upwards [((hg.continuous.comp continuous_snd).continuousAt (x := p₀))
-    |>.preimage_mem_nhds ((trivializationAt E (TangentSpace I) (g p₀.2)).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt' (g p₀.2)))] with p hp
-  -- In the trivialization at `g p₀.2`, the coordinates of a composite are the composite of the
-  -- coordinates.
-  refine (ContinuousLinearMap.inCoordinates_comp (F := E) (V := TangentSpace I) (F' := E)
-    (W := TangentSpace I) (F'' := E) (U := TangentSpace I) (x₀ := g p₀.2) (x := g p.2)
-    (y₀ := g p₀.2) (y := g p.2) (z₀ := g p₀.2) (z := g p.2) (σ := RingHom.id ℝ)
-    (τ := RingHom.id ℝ) (ρ := RingHom.id ℝ) _ (P p.2) hp).trans ?_
-  congr 1
-  ext v
-  exact map_neg ((trivializationAt E (TangentSpace I) (g p₀.2)).continuousLinearMapAt ℝ (g p.2)) _
+  have hL := (contMDiffAt_inTangentCoordinates_fderiv_mpullbackWithin_of_forall_eq_zero hX hg hz
+    (c - p₀.1, p₀.2)).comp p₀ (f := fun p : ℝ × N ↦ (c - p.1, p.2))
+      ((contMDiffAt_const.sub contMDiffAt_fst).prodMk contMDiffAt_snd)
+  -- Read both families as sections of the endomorphism bundle along `p ↦ g p.2`, and compose.
+  have hb : ContMDiffAt (𝓘(ℝ, ℝ).prod J) I ∞ (fun p : ℝ × N ↦ g p.2) p₀ :=
+    (hg.comp contMDiff_snd) p₀
+  have hA : ContMDiffAt (𝓘(ℝ, ℝ).prod J) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun p : ℝ × N ↦ Bundle.TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun z ↦ TangentSpace I z →L[ℝ] TangentSpace I z) (g p.2)
+        (-((fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I (g p.2)).symm
+          (X (c - p.1)) (range I)) (extChartAt I (g p.2) (g p.2)) : E →L[ℝ] E) :
+            TangentSpace I (g p.2) →L[ℝ] TangentSpace I (g p.2)))) p₀ :=
+    -- The coordinate expression of `-L` is minus that of `L`.
+    (contMDiffAt_hom_bundle _).2 ⟨hb, hL.neg.congr_of_eventuallyEq (Eventually.of_forall fun p ↦
+      ContinuousLinearMap.ext fun v ↦ map_neg
+        ((trivializationAt E (TangentSpace I) (g p₀.2)).continuousLinearMapAt ℝ (g p.2)) _)⟩
+  have hC : ContMDiffAt (𝓘(ℝ, ℝ).prod J) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun p : ℝ × N ↦ Bundle.TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun z ↦ TangentSpace I z →L[ℝ] TangentSpace I z) (g p.2) (P p.2)) p₀ :=
+    (contMDiffAt_hom_bundle _).2 ⟨hb, (hP p₀.2).comp p₀ contMDiffAt_snd⟩
+  exact ((contMDiffAt_hom_bundle _).1 (hA.clm_bundle_comp hC)).2
 
 end TauCeti

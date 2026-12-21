@@ -428,6 +428,11 @@ theorem eq_rTensorCompletion_iff {f : E →L[𝕜] E'}
 theorem norm_rTensorCompletion_le (f : E →L[𝕜] E') : ‖f.rTensorCompletion F‖ ≤ ‖f‖ :=
   (norm_completion _).trans_le (norm_rTensor_le _ _)
 
+/-- The amplification `f ⊗ 1` satisfies `‖(f ⊗ 1) w‖ ≤ ‖f‖ ‖w‖`. -/
+theorem norm_rTensorCompletion_apply_le (f : E →L[𝕜] E') (w : Completion (E ⊗[𝕜] F)) :
+    ‖f.rTensorCompletion F w‖ ≤ ‖f‖ * ‖w‖ :=
+  (f.rTensorCompletion F).le_of_opNorm_le (norm_rTensorCompletion_le f) w
+
 /-- The amplification `f ⊗ 1` to a nonzero space `F` has the same norm as `f`. -/
 @[simp]
 theorem norm_rTensorCompletion [Nontrivial F] (f : E →L[𝕜] E') :
@@ -547,6 +552,11 @@ theorem eq_lTensorCompletion_iff {g : F →L[𝕜] F'}
 /-- The amplification `1 ⊗ g` has norm at most `‖g‖`. -/
 theorem norm_lTensorCompletion_le (g : F →L[𝕜] F') : ‖g.lTensorCompletion E‖ ≤ ‖g‖ :=
   (norm_completion _).trans_le (norm_lTensor_le _ _)
+
+/-- The amplification `1 ⊗ g` satisfies `‖(1 ⊗ g) w‖ ≤ ‖g‖ ‖w‖`. -/
+theorem norm_lTensorCompletion_apply_le (g : F →L[𝕜] F') (w : Completion (E ⊗[𝕜] F)) :
+    ‖g.lTensorCompletion E w‖ ≤ ‖g‖ * ‖w‖ :=
+  (g.lTensorCompletion E).le_of_opNorm_le (norm_lTensorCompletion_le g) w
 
 /-- The amplification `1 ⊗ g` from a nonzero space `E` has the same norm as `g`. -/
 @[simp]

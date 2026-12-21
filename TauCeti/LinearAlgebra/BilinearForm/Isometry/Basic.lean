@@ -241,6 +241,11 @@ theorem map_orthogonal (f : B₁.IsometryEquiv B₂) (N : Submodule R M₁) :
   simp only [orthogonal, Submodule.orthogonalBilin_map, Submodule.mem_orthogonalBilin,
     LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv, map_app]
 
+/-- Symmetry is invariant under isometric equivalence. -/
+theorem isSymm_iff (f : B₁.IsometryEquiv B₂) : B₂.IsSymm ↔ B₁.IsSymm :=
+  ⟨fun h ↦ ⟨fun x y ↦ by simpa only [f.map_app] using h.eq (f x) (f y)⟩,
+    fun h ↦ ⟨fun x y ↦ by simpa only [f.symm.map_app] using h.eq (f.symm x) (f.symm y)⟩⟩
+
 /-- Reflexivity is invariant under isometric equivalence. -/
 theorem isRefl_iff (f : B₁.IsometryEquiv B₂) : B₂.IsRefl ↔ B₁.IsRefl :=
   ⟨fun h x y hxy ↦ by

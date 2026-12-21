@@ -34,7 +34,7 @@ variable (R : Type u) (C : Type v) [CommRing R]
   [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
 
 /-- A cofree comodule on an injective module is injective when the coalgebra is flat. -/
-instance (M : ModuleCat.{max v w} R) [Injective M] :
+instance injective_cofree (M : ModuleCat.{max v w} R) [Injective M] :
     Injective (cofree R C M) :=
   Injective.injective_of_adjoint (cofreeAdjunction R C) M
 
