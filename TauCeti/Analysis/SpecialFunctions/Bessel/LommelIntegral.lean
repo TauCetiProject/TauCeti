@@ -49,8 +49,8 @@ integrable, its integral is `0` by convention.
 * `Complex.hasDerivAt_lommel_besselJ`, `Complex.hasDerivAt_lommel_besselJ_self`: the two
   primitives for `J_ν` on the slit plane.
 * `Complex.intervalIntegrable_pow_mul_besselJ_mul_besselJ`,
-  `Complex.tendsto_pow_mul_besselJ_mul_besselJ`: integrability and the limit `0` at `0` of
-  `tⁿ J_μ(at) J_ν(bt)`.
+  `Complex.tendsto_pow_mul_besselJ_mul_besselJ_nhdsGT_zero`: integrability and the limit as
+  `t → 0⁺` of `tⁿ J_μ(at) J_ν(bt)`.
 * `Complex.sq_sub_sq_mul_integral_mul_besselJ_mul_besselJ`, `Complex.integral_mul_besselJ_sq`:
   Lommel's integrals over `[0, x]`.
 * `Complex.integral_mul_besselJ_mul_besselJ_eq_zero`,
@@ -230,8 +230,8 @@ private theorem continuous_besselJEntire_mul (μ ν a b : ℂ) :
 
 /-- For `Re μ + Re ν + n > 0`, `tⁿ J_μ(at) J_ν(bt)` tends to `0` as `t → 0⁺`, for all complex `a`
 and `b`. -/
-theorem tendsto_pow_mul_besselJ_mul_besselJ {n : ℕ} {μ ν : ℂ} (h : 0 < n + μ.re + ν.re)
-    (a b : ℂ) :
+theorem tendsto_pow_mul_besselJ_mul_besselJ_nhdsGT_zero {n : ℕ} {μ ν : ℂ}
+    (h : 0 < n + μ.re + ν.re) (a b : ℂ) :
     Tendsto (fun t : ℝ => (t : ℂ) ^ n * besselJ μ (a * t) * besselJ ν (b * t)) (𝓝[>] 0)
       (𝓝 0) := by
   have h' : 0 < (n + μ + ν).re := by simpa using h
@@ -293,13 +293,13 @@ private theorem intervalIntegrable_mul_besselJ_mul_besselJ {ν : ℂ}
 
 /-- For `Re ν > −1` or `ν` a negative integer, and integers `j`, `k` with `j + k + n ≥ 2`, `n ≠ 0`,
 `tⁿ J_{ν+j}(at) J_{ν+k}(bt)` tends to `0` as `t → 0⁺`. -/
-private theorem tendsto_pow_mul_besselJ_add_mul_besselJ_add {ν : ℂ}
+private theorem tendsto_pow_mul_besselJ_add_mul_besselJ_add_nhdsGT_zero {ν : ℂ}
     (hν : -1 < ν.re ∨ Gamma (ν + 1) = 0) {n : ℕ} (hn : n ≠ 0) (j k : ℤ)
     (hjk : (2 : ℝ) ≤ n + j + k) (a b : ℂ) :
     Tendsto (fun t : ℝ => (t : ℂ) ^ n * besselJ (ν + j) (a * t) * besselJ (ν + k) (b * t))
       (𝓝[>] 0) (𝓝 0) := by
   rcases hν with hν | hν
-  · exact tendsto_pow_mul_besselJ_mul_besselJ
+  · exact tendsto_pow_mul_besselJ_mul_besselJ_nhdsGT_zero
       (by simp only [add_re, intCast_re]; linarith) a b
   · obtain ⟨m, rfl⟩ := exists_eq_intCast_of_Gamma_add_one_eq_zero hν
     have h := ((continuous_pow_mul_besselJ_int_mul_besselJ_int n (m + j) (m + k) a b).tendsto
@@ -332,10 +332,10 @@ theorem sq_sub_sq_mul_integral_mul_besselJ_mul_besselJ {ν : ℂ}
         h fun c _ μ => hasDerivAt_besselJ_const_mul_ofReal μ c ht.1.ne'
     · simpa only [mul_assoc] using
         (intervalIntegrable_mul_besselJ_mul_besselJ hν a b x).const_mul (a ^ 2 - b ^ 2)
-    · have h₁ := (tendsto_pow_mul_besselJ_add_mul_besselJ_add hν one_ne_zero 1 0 (by norm_num)
-        a b).const_mul a
-      have h₂ := (tendsto_pow_mul_besselJ_add_mul_besselJ_add hν one_ne_zero 0 1 (by norm_num)
-        a b).const_mul b
+    · have h₁ := (tendsto_pow_mul_besselJ_add_mul_besselJ_add_nhdsGT_zero hν
+        one_ne_zero 1 0 (by norm_num) a b).const_mul a
+      have h₂ := (tendsto_pow_mul_besselJ_add_mul_besselJ_add_nhdsGT_zero hν
+        one_ne_zero 0 1 (by norm_num) a b).const_mul b
       simp only [Int.cast_one, Int.cast_zero, add_zero] at h₁ h₂
       simpa only [mul_zero, sub_zero] using (h₁.sub h₂).congr fun t => by ring
   rcases lt_trichotomy x 0 with hx | rfl | hx
@@ -364,10 +364,10 @@ theorem integral_mul_besselJ_sq {ν : ℂ} (hν : -1 < ν.re ∨ Gamma (ν + 1) 
       simp only [coe_algebraMap] at h
       exact h fun μ => hasDerivAt_besselJ_const_mul_ofReal μ a ht.1.ne'
     · simpa only [sq, mul_assoc] using intervalIntegrable_mul_besselJ_mul_besselJ hν a a x
-    · have h₁ := (tendsto_pow_mul_besselJ_add_mul_besselJ_add hν two_ne_zero 0 0 (by norm_num)
-        a a).const_mul 2⁻¹
-      have h₂ := (tendsto_pow_mul_besselJ_add_mul_besselJ_add hν two_ne_zero (-1) 1 (by norm_num)
-        a a).const_mul 2⁻¹
+    · have h₁ := (tendsto_pow_mul_besselJ_add_mul_besselJ_add_nhdsGT_zero hν
+        two_ne_zero 0 0 (by norm_num) a a).const_mul 2⁻¹
+      have h₂ := (tendsto_pow_mul_besselJ_add_mul_besselJ_add_nhdsGT_zero hν
+        two_ne_zero (-1) 1 (by norm_num) a a).const_mul 2⁻¹
       simp only [Int.cast_one, Int.cast_neg, Int.cast_zero, add_zero, ← sub_eq_add_neg] at h₁ h₂
       simpa only [mul_zero, sub_zero] using (h₁.sub h₂).congr fun t => by ring
   rcases lt_trichotomy x 0 with hx | rfl | hx
