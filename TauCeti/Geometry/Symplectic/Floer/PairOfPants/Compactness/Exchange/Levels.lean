@@ -640,6 +640,45 @@ end Input
 
 section Assembly
 
+/-- Constants for the three ends from constants for each end: positive constants `δ, ℓ, κ` with a
+property `P q` at each input end `q` and with a property `Q` at the output end give one positive
+triple of functions of the end with these properties. -/
+private theorem exists_pos_forall_ne_inf_and_of_exists_pos {P : Puncture → ℝ → ℝ → ℝ → Prop}
+    {Q : ℝ → ℝ → ℝ → Prop} (hP : ∀ q ≠ inf, ∃ δ > 0, ∃ ℓ > 0, ∃ κ > 0, P q δ ℓ κ)
+    (hQ : ∃ δ > 0, ∃ ℓ > 0, ∃ κ > 0, Q δ ℓ κ) :
+    ∃ δ ℓ κ : Puncture → ℝ, (∀ q, 0 < δ q ∧ 0 < ℓ q ∧ 0 < κ q) ∧
+      (∀ q ≠ inf, P q (δ q) (ℓ q) (κ q)) ∧ Q (δ inf) (ℓ inf) (κ inf) := by
+  obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, κ₀, hκ₀, h₀⟩ := hP zero (by decide)
+  obtain ⟨δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, h₁⟩ := hP one (by decide)
+  obtain ⟨δ₂, hδ₂, ℓ₂, hℓ₂, κ₂, hκ₂, h₂⟩ := hQ
+  refine ⟨fun | zero => δ₀ | one => δ₁ | inf => δ₂, fun | zero => ℓ₀ | one => ℓ₁ | inf => ℓ₂,
+    fun | zero => κ₀ | one => κ₁ | inf => κ₂, fun q ↦ ?_, fun q hq ↦ ?_, h₂⟩ <;> cases q
+  exacts [⟨hδ₀, hℓ₀, hκ₀⟩, ⟨hδ₁, hℓ₁, hκ₁⟩, ⟨hδ₂, hℓ₂, hκ₂⟩, h₀, h₁, absurd rfl hq]
+
+/-- One subsequence for the three ends from a subsequence for each end: if along every
+reindexing `θ` of a sequence there is a subsequence `φ` along which, after every further
+subsequence `ψ`, a property `A q` holds at each input end `q` and likewise a property `B` at the
+output end, then one subsequence `φ` serves all three ends. The property `A q (φ, ψ)` is to depend
+on `φ ∘ ψ` only, as `hA` records. -/
+private theorem exists_strictMono_forall_ne_inf_and_of_forall_exists_strictMono
+    {A : Puncture → (ℕ → ℕ) → (ℕ → ℕ) → Prop} {B : (ℕ → ℕ) → (ℕ → ℕ) → Prop}
+    (hA : ∀ q φ ψ χ, A q φ (ψ ∘ χ) → A q (φ ∘ ψ) χ)
+    (hAe : ∀ q ≠ inf, ∀ θ : ℕ → ℕ,
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → A q (θ ∘ φ) ψ)
+    (hBe : ∀ θ : ℕ → ℕ, ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → B (θ ∘ φ) ψ) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ (∀ q ≠ inf, ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → A q φ ψ) ∧
+      ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → B φ ψ := by
+  -- Extract along the input end at `0`, then along the input end at `1`, then along the output
+  -- end.
+  obtain ⟨φ₀, hφ₀, h₀⟩ := hAe zero (by decide) id
+  obtain ⟨φ₁, hφ₁, h₁⟩ := hAe one (by decide) φ₀
+  obtain ⟨φ₂, hφ₂, h₂⟩ := hBe (φ₀ ∘ φ₁)
+  refine ⟨φ₀ ∘ φ₁ ∘ φ₂, hφ₀.comp (hφ₁.comp hφ₂), fun q hq ψ hψ ↦ ?_, h₂⟩
+  cases q
+  · exact hA zero φ₀ (φ₁ ∘ φ₂) ψ (h₀ (hφ₁.comp (hφ₂.comp hψ)))
+  · exact hA one (φ₀ ∘ φ₁) φ₂ ψ (h₁ (hφ₂.comp hψ))
+  · exact absurd rfl hq
+
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
@@ -786,36 +825,22 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_exchange (hω : ω.IsN
             ∀ ⦃y : ℝ → M⦄,
             y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1 →
             Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (y 0))) → γ 0 = y := by
-  have hin (q : Puncture) (hq : q ≠ inf) :=
-    hω.exists_pos_forall_exists_strictMono_forall_levels_endChart_exchange hq (hH q) (hHs q)
-      (hJq q) (hJqt q) (hJqp q) he he_inj hde (hnd q hq)
-  obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, κ₀, hκ₀, h₀⟩ := hin zero (by decide)
-  obtain ⟨δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, h₁⟩ := hin one (by decide)
-  obtain ⟨δ₂, hδ₂, ℓ₂, hℓ₂, κ₂, hκ₂, h₂⟩ :=
-    hω.exists_pos_forall_exists_strictMono_forall_levels_endChart_inf_exchange (hH inf)
-      (hHs inf) (hJq inf) (hJqt inf) (hJqp inf) he he_inj hde hndinf
-  refine ⟨fun | zero => δ₀ | one => δ₁ | inf => δ₂, fun | zero => ℓ₀ | one => ℓ₁ | inf => ℓ₂,
-    fun | zero => κ₀ | one => κ₁ | inf => κ₂, fun q ↦ by
-      cases q
-      exacts [⟨hδ₀, hℓ₀, hκ₀⟩, ⟨hδ₁, hℓ₁, hκ₁⟩, ⟨hδ₂, hℓ₂, hκ₂⟩],
-    fun T₀ c u J E₀ hc₀ hc₁ hJe hJeinf hu hfl hE0 hE x hx hxinf hux huxinf ↦ ?_⟩
-  -- Extract along the input end at `0`, then along the input end at `1`, then along the output
-  -- end; each chain persists along every further subsequence.
-  obtain ⟨φ₀, hφ₀, h₀'⟩ := h₀ hc₀ hc₁ (hJe · zero (by decide)) hu hfl hE0 hE
-    (hx zero (by decide)) (hux · zero (by decide))
-  obtain ⟨φ₁, hφ₁, h₁'⟩ := h₁ (c := fun k ↦ c (φ₀ k)) (u := fun k ↦ u (φ₀ k))
-    (J := fun k ↦ J (φ₀ k)) (fun k ↦ hc₀ (φ₀ k)) (fun k ↦ hc₁ (φ₀ k))
-    (fun k ↦ hJe (φ₀ k) one (by decide)) (fun k ↦ hu (φ₀ k)) (fun k ↦ hfl (φ₀ k)) hE0
-    (fun k ↦ hE (φ₀ k)) (hx one (by decide)) fun k ↦ hux (φ₀ k) one (by decide)
-  obtain ⟨φ₂, hφ₂, h₂'⟩ := h₂ (c := fun k ↦ c (φ₀ (φ₁ k))) (u := fun k ↦ u (φ₀ (φ₁ k)))
-    (J := fun k ↦ J (φ₀ (φ₁ k))) (fun k ↦ hc₀ (φ₀ (φ₁ k))) (fun k ↦ hc₁ (φ₀ (φ₁ k)))
-    (fun k ↦ hJeinf (φ₀ (φ₁ k))) (fun k ↦ hu (φ₀ (φ₁ k))) (fun k ↦ hfl (φ₀ (φ₁ k))) hE0
-    (fun k ↦ hE (φ₀ (φ₁ k))) hxinf fun k ↦ huxinf (φ₀ (φ₁ k))
-  refine ⟨φ₀ ∘ φ₁ ∘ φ₂, hφ₀.comp (hφ₁.comp hφ₂), fun q hq ψ hψ ↦ ?_, fun ψ hψ ↦ h₂' hψ⟩
-  cases q
-  · exact h₀' (hφ₁.comp (hφ₂.comp hψ))
-  · exact h₁' (hφ₂.comp hψ)
-  · exact absurd rfl hq
+  obtain ⟨δ, ℓ, κ, hpos, hin, hinf⟩ := exists_pos_forall_ne_inf_and_of_exists_pos
+    (fun q hq ↦ hω.exists_pos_forall_exists_strictMono_forall_levels_endChart_exchange hq (hH q)
+      (hHs q) (hJq q) (hJqt q) (hJqp q) he he_inj hde (hnd q hq))
+    (hω.exists_pos_forall_exists_strictMono_forall_levels_endChart_inf_exchange (hH inf)
+      (hHs inf) (hJq inf) (hJqt inf) (hJqp inf) he he_inj hde hndinf)
+  refine ⟨δ, ℓ, κ, hpos, fun T₀ c u J E₀ hc₀ hc₁ hJe hJeinf hu hfl hE0 hE x hx hxinf hux huxinf ↦
+    exists_strictMono_forall_ne_inf_and_of_forall_exists_strictMono (fun _ _ _ _ ↦ id)
+      (fun q hq θ ↦ ?_) fun θ ↦ ?_⟩
+  -- Extract along each end from the solutions reindexed by `θ`; each chain persists along
+  -- every further subsequence.
+  · exact hin q hq (c := fun k ↦ c (θ k)) (u := fun k ↦ u (θ k)) (J := fun k ↦ J (θ k))
+      (fun k ↦ hc₀ (θ k)) (fun k ↦ hc₁ (θ k)) (fun k ↦ hJe (θ k) q hq) (fun k ↦ hu (θ k))
+      (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx q hq) fun k ↦ hux (θ k) q hq
+  · exact hinf (c := fun k ↦ c (θ k)) (u := fun k ↦ u (θ k)) (J := fun k ↦ J (θ k))
+      (fun k ↦ hc₀ (θ k)) (fun k ↦ hc₁ (θ k)) (fun k ↦ hJeinf (θ k)) (fun k ↦ hu (θ k))
+      (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) hxinf fun k ↦ huxinf (θ k)
 
 /-- **Solutions of the input-exchange family converge to chains of levels along all three ends
 at once, with a bubble tree at every bubbling point of every level.** Under the hypotheses of
@@ -977,36 +1002,23 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_excha
             ∀ ⦃y : ℝ → M⦄,
             y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1 →
             Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (y 0))) → γ 0 = y := by
-  have hin (q : Puncture) (hq : q ≠ inf) :=
-    hω.exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_endChart_exchange hq
-      (hH q) (hHs q) (hJq q) (hJqt q) (hJqp q) (hJq₀ q) he he_inj hde (hnd q hq)
-  obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, κ₀, hκ₀, h₀⟩ := hin zero (by decide)
-  obtain ⟨δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, h₁⟩ := hin one (by decide)
-  obtain ⟨δ₂, hδ₂, ℓ₂, hℓ₂, κ₂, hκ₂, h₂⟩ :=
-    hω.exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_endChart_inf_exchange
-      (hH inf) (hHs inf) (hJq inf) (hJqt inf) (hJqp inf) (hJq₀ inf) he he_inj hde hndinf
-  refine ⟨fun | zero => δ₀ | one => δ₁ | inf => δ₂, fun | zero => ℓ₀ | one => ℓ₁ | inf => ℓ₂,
-    fun | zero => κ₀ | one => κ₁ | inf => κ₂, fun q ↦ by
-      cases q
-      exacts [⟨hδ₀, hℓ₀, hκ₀⟩, ⟨hδ₁, hℓ₁, hκ₁⟩, ⟨hδ₂, hℓ₂, hκ₂⟩],
-    fun T₀ c u J E₀ hc₀ hc₁ hJe hJeinf hu hfl hE0 hE x hx hxinf hux huxinf ↦ ?_⟩
-  -- Extract along the input end at `0`, then along the input end at `1`, then along the output
-  -- end; each chain, with its masses and trees, persists along every further subsequence.
-  obtain ⟨φ₀, hφ₀, h₀'⟩ := h₀ hc₀ hc₁ (hJe · zero (by decide)) hu hfl hE0 hE
-    (hx zero (by decide)) (hux · zero (by decide))
-  obtain ⟨φ₁, hφ₁, h₁'⟩ := h₁ (c := fun k ↦ c (φ₀ k)) (u := fun k ↦ u (φ₀ k))
-    (J := fun k ↦ J (φ₀ k)) (fun k ↦ hc₀ (φ₀ k)) (fun k ↦ hc₁ (φ₀ k))
-    (fun k ↦ hJe (φ₀ k) one (by decide)) (fun k ↦ hu (φ₀ k)) (fun k ↦ hfl (φ₀ k)) hE0
-    (fun k ↦ hE (φ₀ k)) (hx one (by decide)) fun k ↦ hux (φ₀ k) one (by decide)
-  obtain ⟨φ₂, hφ₂, h₂'⟩ := h₂ (c := fun k ↦ c (φ₀ (φ₁ k))) (u := fun k ↦ u (φ₀ (φ₁ k)))
-    (J := fun k ↦ J (φ₀ (φ₁ k))) (fun k ↦ hc₀ (φ₀ (φ₁ k))) (fun k ↦ hc₁ (φ₀ (φ₁ k)))
-    (fun k ↦ hJeinf (φ₀ (φ₁ k))) (fun k ↦ hu (φ₀ (φ₁ k))) (fun k ↦ hfl (φ₀ (φ₁ k))) hE0
-    (fun k ↦ hE (φ₀ (φ₁ k))) hxinf fun k ↦ huxinf (φ₀ (φ₁ k))
-  refine ⟨φ₀ ∘ φ₁ ∘ φ₂, hφ₀.comp (hφ₁.comp hφ₂), fun q hq ψ hψ ↦ ?_, fun ψ hψ ↦ h₂' hψ⟩
-  cases q
-  · exact h₀' (hφ₁.comp (hφ₂.comp hψ))
-  · exact h₁' (hφ₂.comp hψ)
-  · exact absurd rfl hq
+  obtain ⟨δ, ℓ, κ, hpos, hin, hinf⟩ := exists_pos_forall_ne_inf_and_of_exists_pos
+    (fun q hq ↦
+      hω.exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_endChart_exchange hq
+        (hH q) (hHs q) (hJq q) (hJqt q) (hJqp q) (hJq₀ q) he he_inj hde (hnd q hq))
+    (hω.exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_endChart_inf_exchange
+      (hH inf) (hHs inf) (hJq inf) (hJqt inf) (hJqp inf) (hJq₀ inf) he he_inj hde hndinf)
+  refine ⟨δ, ℓ, κ, hpos, fun T₀ c u J E₀ hc₀ hc₁ hJe hJeinf hu hfl hE0 hE x hx hxinf hux huxinf ↦
+    exists_strictMono_forall_ne_inf_and_of_forall_exists_strictMono (fun _ _ _ _ ↦ id)
+      (fun q hq θ ↦ ?_) fun θ ↦ ?_⟩
+  -- Extract along each end from the solutions reindexed by `θ`; each chain, with its masses and
+  -- trees, persists along every further subsequence.
+  · exact hin q hq (c := fun k ↦ c (θ k)) (u := fun k ↦ u (θ k)) (J := fun k ↦ J (θ k))
+      (fun k ↦ hc₀ (θ k)) (fun k ↦ hc₁ (θ k)) (fun k ↦ hJe (θ k) q hq) (fun k ↦ hu (θ k))
+      (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx q hq) fun k ↦ hux (θ k) q hq
+  · exact hinf (c := fun k ↦ c (θ k)) (u := fun k ↦ u (θ k)) (J := fun k ↦ J (θ k))
+      (fun k ↦ hc₀ (θ k)) (fun k ↦ hc₁ (θ k)) (fun k ↦ hJeinf (θ k)) (fun k ↦ hu (θ k))
+      (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) hxinf fun k ↦ huxinf (θ k)
 
 end Assembly
 
