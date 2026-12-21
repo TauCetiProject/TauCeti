@@ -133,7 +133,7 @@ theorem toClassFunction_prod_rankPart_detChar_eq_character_indFDRep {n : Type*} 
   rw [toClassFunction_prod_rankPart_eq_indClassFun b (fun a ↦ (χ a).detChar) hs,
     ← Subgroup.indClassFun_ofFDRep_character]
   congr 1; funext p
-  rw [FDRep.char_ofLinearCharacter, MonoidHom.finsetProd_apply,
+  rw [FDRep.char_ofLinearCharacter, prod_apply,
     ← Units.coeHom_apply, map_prod (Units.coeHom ℂ)]
   exact Finset.prod_congr rfl fun a _ ↦ by
     rw [MulChar.toClassFunction_detChar, Units.coeHom_apply, MonoidHom.comp_apply,

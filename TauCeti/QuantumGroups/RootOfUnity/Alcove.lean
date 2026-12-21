@@ -60,6 +60,11 @@ single simple factor and for all weights of `M`; the alcove of a weight lattice 
   set of weights `λ` with `⟨λ, α^∨⟩ ∈ {0, …, ℓ - 2}`.
 * `RootPairing.Base.neg_longestElement_smul_mem_levelAlcove`: **`C_ℓ` is stable under `-w₀`**,
   which on the simple objects of the semisimplified category is taking duals.
+* `RootPairing.Base.levelAlcove_add_corootKer`: **`C_ℓ + X^W = C_ℓ`**, for the weights `X^W`
+  killed by every coroot. This needs no irreducibility: for a reductive datum such as `GL_n`,
+  whose root pairing is not irreducible, `X^W ≠ 0`.
+* `RootPairing.Base.finite_levelAlcove`: **`C_ℓ` is finite** for an irreducible root pairing, where
+  `X^W = 0`.
 
 ## References
 
@@ -123,6 +128,34 @@ theorem mem_levelAlcove_iff_of_not_dvd {ℓ : ℕ} (h : ¬b.lacingNumber ∣ (�
 
 end Definition
 
+section Translation
+
+variable [Preorder R] {b}
+
+open Pointwise in
+/-- **The alcove is stable under translation by `X^W`**: a weight `z` killed by every coroot
+changes none of the pairings that define `C_ℓ`, so `λ + z ∈ C_ℓ` exactly when `λ ∈ C_ℓ`. -/
+theorem add_mem_levelAlcove_iff {ℓ : ℕ} {x z : M} (hz : z ∈ P.corootKer) :
+    x + z ∈ b.levelAlcove ℓ ↔ x ∈ b.levelAlcove ℓ := by
+  have h0 (j : ι) : P.coroot' j (x + z) = P.coroot' j x := by
+    rw [map_add, mem_corootKer.mp hz j, add_zero]
+  have h (j : ι) (y : M) : P.coroot' j (x + z + y) = P.coroot' j (x + y) := by
+    rw [add_right_comm, map_add (P.coroot' j) (x + y), mem_corootKer.mp hz j, add_zero]
+  simp only [mem_levelAlcove_iff, h0, h]
+
+open Pointwise in
+/-- **`C_ℓ + X^W = C_ℓ`**: the alcove is a union of cosets of the weights killed by every
+coroot. -/
+@[simp]
+theorem levelAlcove_add_corootKer (ℓ : ℕ) :
+    b.levelAlcove ℓ + (P.corootKer : Set M) = b.levelAlcove ℓ := by
+  ext x
+  refine ⟨?_, fun hx ↦ ⟨x, hx, 0, zero_mem _, add_zero x⟩⟩
+  rintro ⟨y, hy, z, hz, rfl⟩
+  exact (add_mem_levelAlcove_iff hz).mpr hy
+
+end Translation
+
 section Opposition
 
 variable [Preorder R] [IsDomain R] [P.IsReduced] [P.IsIrreducible]
@@ -146,6 +179,54 @@ theorem neg_longestElement_smul_mem_levelAlcove {ℓ : ℕ} {x : M} (hx : x ∈ 
     exact hx.2
 
 end Opposition
+
+section Bound
+
+variable [PartialOrder R] [IsStrictOrderedRing R] [IsDomain R] [P.IsReduced] [P.IsIrreducible]
+
+variable {b} in
+/-- **The simple coroots are bounded on the alcove**: every simple coroot takes a value below `ℓ`
+at a weight of `C_ℓ`, since `⟨λ, αᵢ^∨⟩ < ⟨λ + ρ, αᵢ^∨⟩` and the latter is at most
+`⟨λ + ρ, θ^∨⟩` and at most `⟨λ + ρ, θ_s^∨⟩`. -/
+theorem coroot'_lt_of_mem_levelAlcove {ℓ : ℕ} {x : M} (hx : x ∈ b.levelAlcove ℓ) {i : ι}
+    (hi : i ∈ b.support) : P.coroot' i x < ℓ := by
+  rw [mem_levelAlcove_iff] at hx
+  have hdom : ∀ j ∈ b.support, 0 ≤ P.coroot' j (x + weylVector P b) := fun j hj ↦ by
+    obtain ⟨n, hn⟩ := hx.1 j hj
+    rw [coroot'_add_weylVector P b hj, hn]
+    positivity
+  have hρ : P.coroot' i x < P.coroot' i (x + weylVector P b) := by
+    rw [coroot'_add_weylVector P b hi]
+    exact lt_add_one _
+  split_ifs at hx with hm
+  · have hθ := coroot'_le_coroot'_highestRoot hdom hi
+    have h1 : (1 : R) ≤ b.lacingNumber := by exact_mod_cast b.one_le_lacingNumber
+    calc P.coroot' i x < P.coroot' b.highestRoot (x + weylVector P b) := hρ.trans_le hθ
+      _ ≤ b.lacingNumber * P.coroot' b.highestRoot (x + weylVector P b) :=
+        le_mul_of_one_le_left ((hdom i hi).trans hθ) h1
+      _ < ℓ := hx.2
+  · exact hρ.trans_le (coroot'_le_coroot'_highestShortRoot hdom i) |>.trans hx.2
+
+/-- **The alcove is finite**: a weight of `C_ℓ` is determined by the values of the simple coroots,
+which are natural numbers below `ℓ`, since an irreducible root pairing is a root system, so has no
+nonzero weight killed by every coroot. -/
+theorem finite_levelAlcove (ℓ : ℕ) : (b.levelAlcove ℓ).Finite := by
+  -- `L` records the values of the simple coroots, and it is injective.
+  let L : M →ₗ[R] b.support → R := LinearMap.pi fun i ↦ P.coroot' i
+  have hinj : Function.Injective L := by
+    refine LinearMap.ker_eq_bot.mp (eq_bot_iff.mpr fun x hx ↦ ?_)
+    rw [Submodule.mem_bot, P.eq_zero_iff_forall_coroot'_eq_zero]
+    refine P.coroot'_eq_zero_of_forall_mem_support b fun i hi ↦ ?_
+    exact congrFun (LinearMap.mem_ker.mp hx) ⟨i, hi⟩
+  refine Set.Finite.of_finite_image ?_ hinj.injOn
+  refine (Set.Finite.pi' fun _ ↦ (Set.finite_Iio ℓ).image ((↑) : ℕ → R)).subset ?_
+  rintro _ ⟨x, hx, rfl⟩ i
+  obtain ⟨n, hn⟩ := (mem_levelAlcove_iff.mp hx).1 i i.property
+  have hlt := coroot'_lt_of_mem_levelAlcove hx i.property
+  rw [hn] at hlt
+  exact ⟨n, by exact_mod_cast hlt, by simp [L, hn]⟩
+
+end Bound
 
 variable [LinearOrder R] [IsStrictOrderedRing R] [P.IsReduced] [P.IsIrreducible]
 

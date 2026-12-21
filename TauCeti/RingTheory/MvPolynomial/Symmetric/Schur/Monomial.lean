@@ -80,6 +80,8 @@ exactly as the Schur polynomial itself vanishes for such a shape
   `TauCeti.coeff_msymm_partWeight`: the sorted monomial of a partition the alphabet records has
   degree `n` and shape that partition, so `m_ν` is the indicator of its own sorted monomial.  This
   is what makes the monomial symmetric polynomials independent.
+* `TauCeti.coeff_msymm_mapDomain_rowLenWeight`: in `Fin N`, every rearrangement of the monomial
+  `x₀^{ν₀} x₁^{ν₁} ⋯` has coefficient `1` in `m_ν`.
 * `TauCeti.coeff_sum_smul_msymm`: the coefficient of `∑_ν c ν • m_ν` at a monomial of degree `n`
   is `c` at the partition of its exponents.
 * `TauCeti.prod_map_weightPartition_parts`: a product over the parts of the partition of the
@@ -538,6 +540,16 @@ theorem weightPartition_rowLenWeight {N : ℕ} (ν : n.Partition) (hν : ν.part
     _ = ν := by
       rw [weightPartition_mapDomain (Fin.val_injective.comp (Fintype.equivFin (Fin N)).injective),
         weightPartition_partWeight]
+
+/-- **The rearrangements of `x₀^{ν₀} x₁^{ν₁} ⋯` are monomials of `m_ν`, with coefficient `1`**:
+in an alphabet `Fin N` with at least as many letters as `ν` has parts, permuting the letters of the
+exponent vector `TauCeti.rowLenWeight` of the diagram of `ν` gives a monomial of `m_ν`. -/
+theorem coeff_msymm_mapDomain_rowLenWeight {N : ℕ} (ν : n.Partition) (hν : ν.parts.card ≤ N)
+    (e : Equiv.Perm (Fin N)) :
+    (msymm (Fin N) R ν).coeff
+      (Finsupp.mapDomain e (rowLenWeight N (YoungDiagram.ofPartition ν))) = 1 := by
+  rw [coeff_msymm R ν ((Finsupp.degree_mapDomain _ _).trans (degree_rowLenWeight_ofPartition ν hν)),
+    weightPartition_mapDomain e.injective, weightPartition_rowLenWeight ν hν, ite_eq_left rfl]
 
 /-! ### Stability -/
 

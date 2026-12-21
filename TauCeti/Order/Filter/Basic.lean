@@ -25,6 +25,8 @@ inclusion.
   lie in `s`.
 * `Equiv.symm_comp_eventuallyEq_iff`: the eventual form of `Equiv.symm_comp_eq`, which moves an
   equivalence to the other side of an eventual equality.
+* `TauCeti.isCoboundedUnder_of_pure_le`: any function is cobounded along a filter bounded below by
+  `pure x`, for any relation.
 -/
 
 public section
@@ -61,3 +63,12 @@ theorem symm_comp_eventuallyEq_iff (e : β ≃ γ) {l : Filter α} {f : α → �
   Filter.eventually_congr <| .of_forall fun _ ↦ e.symm_apply_eq
 
 end Equiv
+
+namespace TauCeti
+
+/-- Any function is cobounded along a filter bounded below by `pure x`, for any relation `r`. -/
+theorem isCoboundedUnder_of_pure_le {α β : Type*} {r : β → β → Prop} {l : Filter α} {u : α → β}
+    {x : α} (hx : pure x ≤ l) : Filter.IsCoboundedUnder r l u :=
+  ⟨u x, fun _ h ↦ hx h⟩
+
+end TauCeti

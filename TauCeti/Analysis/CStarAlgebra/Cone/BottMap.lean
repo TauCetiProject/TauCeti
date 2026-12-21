@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Cone.Basic
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Unitization.Basic
 public import TauCeti.Analysis.Normed.Algebra.Exponential.BottLoop
-import TauCeti.Analysis.CStarAlgebra.Projection.Perturbation
+import TauCeti.Analysis.CStarAlgebra.Projection.Rotation
 import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
@@ -470,7 +470,7 @@ theorem bott_comp_inl : (bott A).comp (UnitizationKZero.inl ℂ A) = 0 :=
   GrothendieckAddGroup.addHom_ext fun x ↦ by
     induction x using ProjectionMonoid.ind with | mk k q hq => ?_
     rw [AddMonoidHom.comp_apply, UnitizationKZero.inl_def, ProjectionKZero.map_of_mk,
-      AddMonoidHom.zero_apply]
+      zero_apply]
     exact bott_of_mk_map_algebraMap _
 
 /-- **Naturality of the positive Bott map** on `K₀` of unitizations. -/

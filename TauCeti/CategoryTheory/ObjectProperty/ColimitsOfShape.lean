@@ -111,3 +111,26 @@ lemma forall_prop_colimit_iff (e : C ≌ D) (J : Type*) [Category* J] [HasColimi
     ObjectProperty.isClosedUnderColimitsOfShape_inverseImage_iff]
 
 end CategoryTheory.Equivalence
+
+namespace CategoryTheory.Functor
+
+open Limits
+
+universe w
+
+variable {C D : Type*} [Category* C] [Category* D] (G : C ⥤ D)
+
+/-- If `C` has the coproducts with index type `J` and `G` preserves them, then the essential image
+of `G` is closed under these coproducts. -/
+instance essImage_isClosedUnderColimitsOfShape_discrete (J : Type w)
+    [HasColimitsOfShape (Discrete J) C] [PreservesColimitsOfShape (Discrete J) G] :
+    G.essImage.IsClosedUnderColimitsOfShape (Discrete J) where
+  colimitsOfShape_le := by
+    rintro Y ⟨h⟩
+    let X : J → C := fun j ↦ (h.prop_diag_obj ⟨j⟩).witness
+    let e : Discrete.functor X ⋙ G ≅ h.diag :=
+      Discrete.natIso fun j ↦ (h.prop_diag_obj j).getIso
+    have hX := isColimitOfPreserves G (colimit.isColimit (Discrete.functor X))
+    exact ⟨∐ X, ⟨hX.coconePointsIsoOfNatIso h.isColimit e⟩⟩
+
+end CategoryTheory.Functor

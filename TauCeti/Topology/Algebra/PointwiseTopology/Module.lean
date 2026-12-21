@@ -52,11 +52,11 @@ variable {M N R : Type*}
 
 instance instContinuousAddAddMonoidHom [AddZeroClass M] [AddCommMonoid N] [TopologicalSpace N]
     [ContinuousAdd N] : ContinuousAdd (M →+ N) :=
-  isEmbedding_coeFn_addMonoidHom.isInducing.continuousAdd (AddMonoidHom.coeFn M N)
+  isEmbedding_coeFn_addMonoidHom.isInducing.continuousAdd (FunLike.coeAddMonoidHom (M →+ N))
 
 instance instIsTopologicalAddGroupAddMonoidHom [AddZeroClass M] [AddCommGroup N]
     [TopologicalSpace N] [IsTopologicalAddGroup N] : IsTopologicalAddGroup (M →+ N) :=
-  isEmbedding_coeFn_addMonoidHom.isInducing.isTopologicalAddGroup (AddMonoidHom.coeFn M N)
+  isEmbedding_coeFn_addMonoidHom.isInducing.isTopologicalAddGroup (FunLike.coeAddMonoidHom (M →+ N))
 
 instance instContinuousConstSMulAddMonoidHom [AddZeroClass M] [AddCommMonoid N]
     [TopologicalSpace N] [Monoid R] [DistribMulAction R N] [ContinuousConstSMul R N] :

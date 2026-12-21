@@ -145,7 +145,7 @@ theorem periodComparison_surjective_of_smul (ρ : Representation F G V) {χ : G 
     have hinv : (u⁻¹ : Bˣ) • ((1 : B) ⊗ₜ[F] v) ∈ ρ.periodInvariants B E :=
       ρ.mem_periodInvariants_iff.mpr fun g ↦ by
         rw [periodAction_smul_inv_of_twist (1 : Representation F G V) ρ hu (by simpa using hρ),
-          periodAction_tmul, smul_one, MonoidHom.one_apply, one_apply_eq_self]
+          periodAction_tmul, smul_one, one_apply, one_apply_eq_self]
     refine ⟨(b * (u : B)) ⊗ₜ ⟨(u⁻¹ : Bˣ) • ((1 : B) ⊗ₜ[F] v), hinv⟩, ?_⟩
     simp only [periodComparison_tmul, Units.smul_def, mul_assoc, Units.mul_inv, mul_one,
       smul_tmul', smul_eq_mul]
