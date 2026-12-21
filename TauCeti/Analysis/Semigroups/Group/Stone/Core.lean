@@ -9,7 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 public import TauCeti.Analysis.Semigroups.Group.Unitary
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 import TauCeti.Analysis.ODE.ScalarLinear
 
@@ -159,15 +158,11 @@ domain of the Stone generator `A` of a unitary group, invariant under `U t` for 
 every nonreal `c` the deficiency subspace `N_c(A|_D) = ker ((A|_D)† - c)` is zero. -/
 theorem deficiencySubspace_domRestrict_stoneGenerator_eq_bot (hDA : D ≤ U.complexDomain hU)
     (hD : Dense (D : Set H)) (hUD : ∀ t, 0 ≤ t → ∀ x ∈ D, U t x ∈ D) {c : ℂ} (hc : c.im ≠ 0) :
-    ((U.stoneGenerator hU).domRestrict D).deficiencySubspace c = ⊥ := by
-  rw [Submodule.eq_bot_iff]
-  intro y hy
-  rw [LinearPMap.mem_deficiencySubspace_iff_adjoint
-    (dense_domRestrict_stoneGenerator_domain hDA hD), adjoint_domRestrict_stoneGenerator hDA hD hUD]
-    at hy
-  obtain ⟨hy, hAy⟩ := hy
-  exact (U.isSelfAdjoint_stoneGenerator hU).isFormalAdjoint.eq_zero_of_apply_eq_smul
-    (x := ⟨y, hy⟩) (by simpa using hc) hAy
+    ((U.stoneGenerator hU).domRestrict D).deficiencySubspace c = ⊥ :=
+  (U.isSelfAdjoint_stoneGenerator hU).deficiencySubspace_eq_bot_of_le_of_deficiencySubspace_eq_bot
+    LinearPMap.domRestrict_le (dense_domRestrict_stoneGenerator_domain hDA hD)
+    (c := Complex.I) (by simp)
+    (deficiencySubspace_domRestrict_stoneGenerator_eq_bot_of_im_pos hDA hD hUD (by simp)) hc
 
 /-- **Invariant dense subspaces are cores of the Stone generator.** If `D` is a dense subspace of
 the domain of the Stone generator `A` of a unitary group, invariant under `U t` for `t ≥ 0`, then
