@@ -261,36 +261,36 @@ variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
   {N : Type w} [NormedAddCommGroup N] [NormedSpace ℂ N] [FiniteDimensional ℂ N]
 
 /-- A complex differentiable coordinate change preserving the zero-normal plane near the
-centre acts on normal local homology by inclusion of the slice neighborhood, provided zero
-is the only zero of the normal map on that slice. -/
+centre acts on normal local homology by inclusion of any slice neighborhood in the source
+on which zero is the only zero of the normal map. -/
 theorem localHomologyMap_normalSlice_eq_inclusion
     (e : OpenPartialHomeomorph (E × N) (E' × N)) (a : E) (R : A)
-    (ha : (a, (0 : N)) ∈ e.source)
+    {U : Set N} (hU : U ∈ 𝓝 0) (hUe : ∀ y ∈ U, (a, y) ∈ e.source)
     (hplane : ∀ᶠ p in 𝓝 (a, (0 : N)), (e p).2 = 0 ↔ p.2 = 0)
-    (hslice : ∀ y, (a, y) ∈ e.source → (e (a, y)).2 = 0 → y = 0)
+    (hslice : ∀ y ∈ U, (e (a, y)).2 = 0 → y = 0)
     (he : DifferentiableAt ℂ e (a, 0))
     (hei : DifferentiableAt ℂ e.symm (e (a, 0))) (k : ℕ) :
     let i : C(N, E × N) := (ContinuousMap.const N a).prodMk (ContinuousMap.id N)
-    let U : Set N := {y | (a, y) ∈ e.source}
+    let j : C(U, i ⁻¹' e.source) := ContinuousMap.inclusion (fun {_} hy ↦ hUe _ hy)
     let g : C(U, N) :=
-      ContinuousMap.snd.comp (e.sourceRestrict.comp (i.restrictPreimage e.source))
-    TauCeti.localHomologyMap R g (S := {⟨0, ha⟩}) (T := {0}) (by
+      ContinuousMap.snd.comp (e.sourceRestrict.comp ((i.restrictPreimage e.source).comp j))
+    TauCeti.localHomologyMap R g (S := {⟨0, mem_of_mem_nhds hU⟩}) (T := {0}) (by
         intro y hy
         exact Subtype.ext (hslice y y.property (by
           -- Evaluate the native composition on the slice before using its isolated-zero property.
-          change (e.sourceRestrict ((i.restrictPreimage e.source) y)).2 = 0 at hy
+          change (e.sourceRestrict ((i.restrictPreimage e.source) (j y))).2 = 0 at hy
           rw [sourceRestrict_apply] at hy
           exact hy))) k =
       TauCeti.localHomologyMap R (ContinuousMap.subtypeVal U)
-        (S := {⟨0, ha⟩}) (T := {0}) (by
+        (S := {⟨0, mem_of_mem_nhds hU⟩}) (T := {0}) (by
           intro y hy
           exact Subtype.ext hy) k := by
   dsimp only
   let i : C(N, E × N) := (ContinuousMap.const N a).prodMk (ContinuousMap.id N)
-  let U : Set N := {y | (a, y) ∈ e.source}
+  let j : C(U, i ⁻¹' e.source) := ContinuousMap.inclusion (fun {_} hy ↦ hUe _ hy)
   let g : C(U, N) :=
-    ContinuousMap.snd.comp (e.sourceRestrict.comp (i.restrictPreimage e.source))
-  have hU : U ∈ 𝓝 (0 : N) := (e.open_source.preimage i.continuous).mem_nhds ha
+    ContinuousMap.snd.comp (e.sourceRestrict.comp ((i.restrictPreimage e.source).comp j))
+  have ha := hUe 0 (mem_of_mem_nhds hU)
   have hzero : (e (a, (0 : N))).2 = 0 := (mem_of_mem_nhds hplane).2 rfl
   have hf := e.hasFDerivAt_snd_apply_prodMk_right ha hplane he hei
   have hdet :
@@ -299,7 +299,7 @@ theorem localHomologyMap_normalSlice_eq_inclusion
   have hfun : U.domRestrict (fun y : N ↦ (e (a, y)).2) = ⇑g := by
     ext y
     -- The source-restricted coordinate map agrees pointwise with the original coordinate change.
-    change (e (a, (y : N))).2 = (e.sourceRestrict ((i.restrictPreimage e.source) y)).2
+    change (e (a, (y : N))).2 = (e.sourceRestrict ((i.restrictPreimage e.source) (j y))).2
     rw [sourceRestrict_apply]
     rfl
   have hfU : ContinuousOn (fun y : N ↦ (e (a, y)).2) U :=
@@ -318,7 +318,7 @@ theorem localHomologyMap_normalSlice_eq_inclusion
     ext y
     rfl
   rw [TauCeti.localHomologyMap_congr R hi] at h
-  dsimp only [g, i, U] at h
+  dsimp only [g, j, i] at h
   convert h using 1 <;> congr 1 <;> simp only [hzero]
   all_goals exact proof_irrel_heq ..
 
