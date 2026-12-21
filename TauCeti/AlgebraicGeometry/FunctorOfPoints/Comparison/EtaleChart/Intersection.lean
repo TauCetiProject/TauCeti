@@ -170,6 +170,8 @@ private lemma range_quot (hJ : IsEqIdeal J) :
     have h : (inr a b ≫ quot J) ≫ χ = ψ := by simp only [Category.assoc, hχ, h₂]
     rw [← h] at hψ
     refine ⟨χ.op, ?_⟩
+    -- `yonedaEquiv_symm_app_apply` does not fire on the goal left by `refine ⟨χ.op, ?_⟩`, so
+    -- unfold the application of `yonedaEquiv.symm` by definition.
     change F.map χ.op.op (F.map (inr a b ≫ quot J).op.op b.pt) = x
     simpa only [op_comp, Functor.map_comp_apply] using hψ
 
