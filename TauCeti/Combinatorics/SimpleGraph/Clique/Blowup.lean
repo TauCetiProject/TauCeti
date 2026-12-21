@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 
-import TauCeti.Combinatorics.SimpleGraph.Maps
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
 /-!
 # Clique blow-ups and weighted covers
@@ -16,8 +16,7 @@ import TauCeti.Combinatorics.SimpleGraph.Maps
 Replacing each vertex by a clique turns clique weight into cardinality and a colouring
 into a cover by independent sets with prescribed multiplicities.
 
-* `SimpleGraph.isClique_compl_comap_compl_iff` characterizes cliques by their images under
-  an arbitrary map of vertices.
+* `SimpleGraph.isClique_cliqueBlowup_iff` characterizes cliques by their projections.
 * `SimpleGraph.isGreatest_cliqueNum_cliqueBlowup` identifies the clique number with the
   maximum weight of a finite clique when the weights of finite cliques are bounded.
 * `SimpleGraph.Colorable.exists_weighted_cover` gives a weighted cover from a colouring.
@@ -45,18 +44,6 @@ theorem cliqueBlowup_def (G : SimpleGraph V) (w : V → ℕ) :
 theorem cliqueBlowup_adj {a b : Σ v, Fin (w v)} :
     (G.cliqueBlowup w).Adj a b ↔ a ≠ b ∧ (a.1 = b.1 ∨ G.Adj a.1 b.1) :=
   compl_comap_compl_adj G
-
-/-- A set is a clique in the complement of the pullback of the complement exactly when
-its image is a clique in the original graph. -/
-theorem isClique_compl_comap_compl_iff {W : Type*} {f : W → V} {s : Set W} :
-    (Gᶜ.comap f)ᶜ.IsClique s ↔ G.IsClique (f '' s) := by
-  constructor
-  · intro hs
-    rw [← isIndepSet_compl G]
-    exact Set.Pairwise.image fun a ha b hb hab ↦ ((compl_adj ..).1 (hs ha hb hab)).2
-  · intro hs a ha b hb hab
-    exact (compl_comap_compl_adj G).mpr ⟨hab, or_iff_not_imp_left.mpr
-      (hs (Set.mem_image_of_mem _ ha) (Set.mem_image_of_mem _ hb))⟩
 
 /-- A set of copies is a clique exactly when its projection is a clique. -/
 theorem isClique_cliqueBlowup_iff {s : Set (Σ v, Fin (w v))} :

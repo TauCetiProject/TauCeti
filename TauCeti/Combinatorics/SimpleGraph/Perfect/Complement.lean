@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
-import TauCeti.Combinatorics.SimpleGraph.Clique.Blowup
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Combinatorics.SimpleGraph.Coloring.IndepNum
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Replicate
