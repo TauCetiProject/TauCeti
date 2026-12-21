@@ -78,7 +78,8 @@ Anthropic, PBC), file `src/Lib/Weil/Construction/WeilOperators.lean`
 `TauCeti/MeasureTheory/Measure/Haar/IntegralUnique.lean`.
 
 `TauCeti.HeisenbergDatum.OrthogonalSum.contraction` and its properties are adapted from
-`New.Exchange.coherentSlice` and from the proof of `New.Exchange.integral_thetaOnRealData_eq_zero` in
+`New.Exchange.coherentSlice` and from the proof of
+`New.Exchange.integral_thetaOnRealData_eq_zero` in
 `src/New/Determinant/Exchange/TheoremForPartners.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0, a
 descendant of grh-lean). There the superposition of coherent states is written out for the Fock
