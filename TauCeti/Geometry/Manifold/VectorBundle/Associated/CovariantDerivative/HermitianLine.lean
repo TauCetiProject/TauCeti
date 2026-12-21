@@ -417,7 +417,7 @@ theorem integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_
     integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass hJ₀
     (CharacterLine.finrank_real_eq_two χ) CharacterLine.real_inner_I_smul_left
     (fun a ↦ by simp [smul_smul])
-    hβ hA (fun ξ w ↦ CharacterLine.fundamentalLinearMap_apply ξ w) hX oN o (fun x ↦ ?_) g
+    hβ hA (fun ξ w ↦ fundamentalLinearMap_characterLine_apply ξ w) hX oN o (fun x ↦ ?_) g
   -- The model `J₀ = i` descends to multiplication by `i` on each fibre.
   obtain ⟨b, hb, hb'⟩ := hJo x
   obtain ⟨p, v, hv⟩ := exists_mk (b 0)
