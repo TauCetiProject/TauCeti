@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.FGModuleCat.Exact
+public import TauCeti.Algebra.Category.FGModuleCat.Projective
+public import TauCeti.Algebra.Homology.DerivedCategory.Bounded.FullyFaithful
+
+/-!
+# The bounded derived category of finitely generated modules
+
+Over a left Noetherian ring the inclusion of finitely generated left modules into all
+left modules induces a fully faithful triangle functor from the bounded derived category
+into the unbounded derived category. Its image is precisely the bounded complexes with
+finitely generated cohomology. No finiteness of projective dimension is required.
+-/
+
+public section
+
+namespace FGModuleCat
+
+open CategoryTheory DerivedCategory
+
+universe u v w w'
+
+variable (A : Type u) [Ring A] [IsNoetherianRing A]
+  [HasDerivedCategory.{w} (FGModuleCat.{v} A)] [HasDerivedCategory.{w'} (ModuleCat.{v} A)]
+
+/-- The canonical functor from the bounded derived category of finite modules to
+the unbounded derived category of all modules. -/
+noncomputable abbrev boundedDerivedInclusion :
+    Bounded (FGModuleCat.{v} A) ⥤ DerivedCategory (ModuleCat.{v} A) :=
+  Bounded.ι ⋙ (forget₂ (FGModuleCat.{v} A) (ModuleCat.{v} A)).mapDerivedCategory
+
+variable [Small.{v} A]
+
+/-- The derived inclusion is fully faithful because the inclusion preserves projectives. -/
+noncomputable def fullyFaithfulBoundedDerivedInclusion :
+    (boundedDerivedInclusion.{u, v, w, w'} A).FullyFaithful :=
+  let F := forget₂ (FGModuleCat.{v} A) (ModuleCat.{v} A)
+  letI : F.PreservesProjectiveObjects := ⟨fun {X} hX ↦ (projective_obj_iff X).2 hX⟩
+  F.fullyFaithfulBoundedιCompMapDerivedCategory
+
+instance : (boundedDerivedInclusion.{u, v, w, w'} A).Full :=
+  (fullyFaithfulBoundedDerivedInclusion A).full
+
+instance : (boundedDerivedInclusion.{u, v, w, w'} A).Faithful :=
+  (fullyFaithfulBoundedDerivedInclusion A).faithful
+
+/-- The essential image is cut out by boundedness and finite generation of cohomology. -/
+theorem essImage_boundedDerivedInclusion :
+    (boundedDerivedInclusion.{u, v, w, w'} A).essImage =
+      TStructure.t.bounded ⊓ homologyIn (ModuleCat.isFG A) := by
+  let F := forget₂ (FGModuleCat.{v} A) (ModuleCat.{v} A)
+  have he : F.essImage = ModuleCat.isFG A :=
+    (ModuleCat.isFG.{v} A).essImage_ι.trans (ModuleCat.isFG A).isoClosure_eq_self
+  exact F.essImage_boundedι_comp_mapDerivedCategory.trans (by rw [he])
+
+/-- An object comes from a bounded complex of finite modules exactly when its cohomology
+is bounded and degreewise finitely generated. -/
+theorem mem_essImage_boundedDerivedInclusion_iff (X : DerivedCategory (ModuleCat.{v} A)) :
+    (boundedDerivedInclusion.{u, v, w, w'} A).essImage X ↔
+      TStructure.t.bounded X ∧
+        ∀ i : ℤ, Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj X) := by
+  rw [essImage_boundedDerivedInclusion]
+  exact and_congr_right fun _ ↦ (homologyIn_iff X).trans
+    (forall_congr' fun _ ↦ ModuleCat.isFG_iff _)
+
+/-- The canonical inclusion with codomain restricted to bounded complexes with finite
+cohomology. -/
+noncomputable abbrev toBoundedFiniteCohomology :
+    Bounded (FGModuleCat.{v} A) ⥤
+      (TStructure.t.bounded ⊓ homologyIn (ModuleCat.isFG.{v} A)).FullSubcategory :=
+  ObjectProperty.lift _ (boundedDerivedInclusion.{u, v, w, w'} A) fun X ↦
+    (essImage_boundedDerivedInclusion.{u, v, w, w'} A) ▸
+      (boundedDerivedInclusion.{u, v, w, w'} A).obj_mem_essImage X
+
+instance : (toBoundedFiniteCohomology.{u, v, w, w'} A).IsEquivalence := by
+  apply (ObjectProperty.isEquivalence_lift_iff _ _ _).2
+  rw [ObjectProperty.isoClosure_eq_self, essImage_boundedDerivedInclusion]
+
+end FGModuleCat
