@@ -1,0 +1,107 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
+public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
+public import TauCeti.AlgebraicGeometry.Stack.StackInGroupoids
+public import TauCeti.CategoryTheory.Sites.Descent.Stackification.OfPseudofunctor.Isom
+public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Prestackification.Groupoid
+
+/-!
+# The associated fppf stack in groupoids
+
+For a groupoid-valued pseudofunctor on schemes, first sheafify the Hom presheaves and then
+adjoin descent objects. The first step allows the original morphisms to fail descent.
+Both steps preserve groupoid fibres. Small refinements of fppf covers keep the result in
+the universes of `SchPseudofunctor`.
+
+The underlying construction is `TauCeti.Stack.stackificationOfPseudofunctor`. Its unit is
+locally essentially surjective and induces sheafification on Isom presheaves. Precomposition
+with it gives an equivalence of groupoids of maps into any fppf stack in groupoids.
+
+* [Stacks Project, Lemma 02ZP](https://stacks.math.columbia.edu/tag/02ZP)
+-/
+
+public noncomputable section
+
+open CategoryTheory Bicategory Opposite
+open scoped Pseudofunctor.StrongTrans
+
+namespace TauCeti.AlgebraicGeometry.StackInGroupoids
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+variable (F : SchPseudofunctor.{u}) [∀ T : Scheme.{u}, IsGroupoid (F.obj (.mk (op T)))]
+
+/-- The associated fppf stack of a groupoid-valued pseudofunctor on schemes.
+Its underlying pseudofunctor is exposed for use with the site-level stackification API. -/
+@[expose, stacks 02ZP]
+def stackification : StackInGroupoids.{u} where
+  toSchPseudofunctor := Stack.stackificationOfPseudofunctor.{u} Scheme.fppfTopology F
+  isGroupoid _ := inferInstance
+  isStack := Stack.isStack_stackificationOfPseudofunctor.{u} _ F fun _ _ hR ↦
+    Precoverage.exists_ofArrows_le_of_mem_toGrothendieck.{u} Scheme.fppfPrecoverage hR
+
+namespace stackification
+
+@[simp]
+theorem toSchPseudofunctor_eq :
+    (stackification F).toSchPseudofunctor =
+      Stack.stackificationOfPseudofunctor.{u} Scheme.fppfTopology F := (rfl)
+
+/-- The unit into the associated fppf stack. -/
+abbrev η : F ⟶ (stackification F).toSchPseudofunctor :=
+  Stack.toStackificationOfPseudofunctor.{u, u, u + 1} Scheme.fppfTopology F
+
+/-- Every object of the associated stack is fppf-locally in the image of the unit. -/
+instance isLocallyEssSurj_η : (η F).IsLocallyEssSurj Scheme.fppfTopology :=
+  Stack.isLocallyEssSurj_toStackificationOfPseudofunctor.{u, u, u + 1} _ F
+
+/-- The Isom presheaf between images of two objects is the fppf sheafification of their
+original Isom presheaf on the slice over the base scheme. -/
+def isomSheafify {T : Scheme.{u}} (M N : F.obj (.mk (op T))) :
+    sheafify (Scheme.fppfTopology.over T) (F.isomSubfunctor M N).toFunctor ≅
+      ((stackification F).toSchPseudofunctor.isomSubfunctor
+        (((η F).app (.mk (op T))).toFunctor.obj M)
+        (((η F).app (.mk (op T))).toFunctor.obj N)).toFunctor :=
+  Stack.stackificationOfPseudofunctorIsomIso.{u, u, u + 1} _ F M N
+
+/-- The Isom comparison extends the map on isomorphisms induced by the unit. -/
+@[reassoc (attr := simp)]
+lemma toSheafify_isomSheafify_hom {T : Scheme.{u}} (M N : F.obj (.mk (op T))) :
+    toSheafify (Scheme.fppfTopology.over T) (F.isomSubfunctor M N).toFunctor ≫
+      (isomSheafify F M N).hom = (η F).isomMap M N :=
+  Stack.toSheafify_stackificationOfPseudofunctorIsomIso_hom.{u, u, u + 1} _ F M N
+
+/-- Restricting along the unit is an equivalence on maps and modifications into any
+fppf stack in groupoids. -/
+def universal (X : StackInGroupoids.{u}) :
+    ((stackification F).toSchPseudofunctor ⟶ X.toSchPseudofunctor) ≌ (F ⟶ X.toSchPseudofunctor) :=
+  Stack.stackificationOfPseudofunctorUniversal.{u, u, u + 1} _ F X.toSchPseudofunctor
+
+@[simp]
+lemma universal_functor (X : StackInGroupoids.{u}) :
+    (universal F X).functor = precomp X.toSchPseudofunctor (η F) :=
+  Stack.stackificationOfPseudofunctorUniversal_functor.{u, u, u + 1} Scheme.fppfTopology
+
+variable {F} {X : StackInGroupoids.{u}}
+
+/-- Extend a morphism into an fppf stack in groupoids along the unit. -/
+abbrev lift (ψ : F ⟶ X.toSchPseudofunctor) : Hom (stackification F) X :=
+  (universal F X).inverse.obj ψ
+
+/-- The extension restricts to the original morphism up to an invertible modification. -/
+def ηCompLiftIso (ψ : F ⟶ X.toSchPseudofunctor) : η F ≫ lift ψ ≅ ψ := by
+  have e := (universal F X).counitIso.app ψ
+  rw [Functor.comp_obj, universal_functor] at e
+  exact e
+
+end stackification
+
+end TauCeti.AlgebraicGeometry.StackInGroupoids
