@@ -66,6 +66,8 @@ part of `ker D`. The action on pure tensors is that of `D`
 * `HilbertBasis.isClosed_externalProductBlock`: `K` is closed.
 * `HilbertBasis.conj_gradedTensorSum_eq_hermitianDilation`: the splitting carries `D` to
   `[[0, K†], [K, 0]]`.
+* `HilbertBasis.hasCore_externalProductBlock`: the even components of a tensor core for `D`
+  span a graph core for `K`.
 * `HilbertBasis.mem_graph_externalProductBlock`: `K` on pure tensors is
   `[[T ⊗ 1, -(1 ⊗ S†)], [1 ⊗ S, T† ⊗ 1]]`.
 * `HilbertBasis.finrank_ker_externalProductBlock`,
@@ -213,6 +215,38 @@ theorem conj_gradedTensorSum_eq_hermitianDilation [CompleteSpace V₀] [Complete
     ((isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
       ContinuousLinearMap.withLpProdMap_id_neg_mul_self hΓb).conj _)
     (withLpProdMap_id_neg_mem_graph_conj_gradedTensorSum hΓb hΓ'c)
+
+/-- If tensors from two sets span a core for the graded tensor sum, their even components
+span a core for its external product block. The grading conditions hold for eigenbases
+of Hermitian dilations. -/
+theorem hasCore_externalProductBlock [CompleteSpace V₀] [CompleteSpace V₁]
+    (hΓb : ∀ i k, ⟪b k, (ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 V₁) (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
+    (hΓ'c : ∀ j l, ⟪c l, (ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 W₁) (c j)⟫_𝕜 ≠ 0 → mu l = -mu j)
+    {X : Set (WithLp 2 (V₀ × V₁))} {Y : Set (WithLp 2 (W₀ × W₁))}
+    (h : (b.gradedTensorSum c lam mu
+      ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))).HasCore
+        (Submodule.span 𝕜 (Set.image2 (fun x y ↦ ((x ⊗ₜ[𝕜] y : _ ⊗[𝕜] _) : Completion _))
+          X Y))) :
+    (b.externalProductBlock c lam mu).HasCore (Submodule.span 𝕜 (Set.image2
+      (fun x y ↦ WithLp.toLp 2 (((x.fst ⊗ₜ[𝕜] y.fst : V₀ ⊗[𝕜] W₀) : Completion _),
+        ((x.snd ⊗ₜ[𝕜] y.snd : V₁ ⊗[𝕜] W₁) : Completion _))) X Y)) := by
+  let e := evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁
+  have hc := h.conj e.toContinuousLinearEquiv
+  have hd := (isSelfAdjoint_gradedTensorSum (c := c) (mu := mu)
+    ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
+    ContinuousLinearMap.withLpProdMap_id_neg_mul_self hΓb).isClosed.conj e.toContinuousLinearEquiv
+  -- Both forgetful paths retain the same underlying linear equivalence.
+  have he : e.toContinuousLinearEquiv.toLinearEquiv = e.toLinearEquiv := rfl
+  rw [he] at hc hd
+  rw [conj_gradedTensorSum_eq_hermitianDilation hΓb hΓ'c] at hc hd
+  have hp := hc.fst_of_hermitianDilation hd
+  rw [Submodule.map_span, Submodule.map_span, Set.image_image2, Set.image_image2] at hp
+  simp only [e, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
+    evenOddIsometryCompletion_coe_tmul] at hp
+  -- The linear first projection of the split pair computes to its even component.
+  exact hp
 
 /-- The external product block on a pure tensor `u ⊗ v`, for `u ∈ dom D_T` and `v ∈ dom D_S`,
 whose splitting lies in the even part: `K` sends it to the splitting of `D_T u ⊗ v + Γ u ⊗ D_S v`,
