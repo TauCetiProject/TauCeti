@@ -32,10 +32,10 @@ convex or Lipschitz.
 
 ## Main statements
 
-* `TauCeti.IsViscositySubsolution.le_evolutionEquation_of_uniformContinuousOn`: the comparison
-  principle.
-* `TauCeti.IsViscositySolution.eqOn_evolutionEquation_of_uniformContinuousOn`: uniqueness for
-  the Cauchy problem in this class.
+* `TauCeti.IsViscositySubsolution.le_of_isViscositySupersolution_evolutionEquation_of_uniformContinuousOn`:
+  the comparison principle.
+* `TauCeti.IsViscositySolution.eqOn_of_isViscositySolution_evolutionEquation_of_uniformContinuousOn`:
+  uniqueness for the Cauchy problem in this class.
 
 ## Proof
 
@@ -411,12 +411,14 @@ private theorem le_of_lt_horizon [FiniteDimensional ℝ E] {H : E → ℝ} (hH :
   have : 0 ≤ a / (T - w.1) ^ 2 := by positivity
   linarith [(abs_lt.mp hHc).2]
 
+namespace IsViscositySubsolution
+
 /-- **Comparison for `∂ₜu + H(∇u) = 0`** (Evans, §10.2, Theorem 1, for a Hamiltonian of the
 gradient alone). Let `H : E → ℝ` be continuous on a finite-dimensional real inner product space. If
 `u` is a viscosity subsolution and `v` a viscosity supersolution of `∂ₜu + H(∇u) = 0` in
 `(0, T) × E`, both uniformly continuous on `[0, T] × E`, with `u` bounded above and `v` bounded
 below on `[0, T] × E`, and `u(0, ·) ≤ v(0, ·)`, then `u ≤ v` on `[0, T] × E`. -/
-theorem IsViscositySubsolution.le_evolutionEquation_of_uniformContinuousOn
+theorem le_of_isViscositySupersolution_evolutionEquation_of_uniformContinuousOn
     [FiniteDimensional ℝ E] {H : E → ℝ} {T : ℝ} {u v : ℝ → E → ℝ}
     (hsub : IsViscositySubsolution (evolutionEquation fun _ p ↦ H p) (Ioo 0 T ×ˢ univ)
       (uncurry u))
@@ -446,9 +448,13 @@ theorem IsViscositySubsolution.le_evolutionEquation_of_uniformContinuousOn
   exact le_on_closure hlt (hcl ▸ hu.continuousOn) (hcl ▸ hv.continuousOn)
     (hcl ▸ ⟨ht, trivial⟩ : (t, x) ∈ closure (Ico 0 t ×ˢ (univ : Set E)))
 
+end IsViscositySubsolution
+
+namespace IsViscositySolution
+
 /-- **Uniqueness for the Cauchy problem for `∂ₜu + H(∇u) = 0`** among viscosity solutions that are
 bounded and uniformly continuous on `[0, T] × E`, for a continuous Hamiltonian `H : E → ℝ`. -/
-theorem IsViscositySolution.eqOn_evolutionEquation_of_uniformContinuousOn
+theorem eqOn_of_isViscositySolution_evolutionEquation_of_uniformContinuousOn
     [FiniteDimensional ℝ E] {H : E → ℝ} {T : ℝ} {u v : ℝ → E → ℝ}
     (husol : IsViscositySolution (evolutionEquation fun _ p ↦ H p) (Ioo 0 T ×ˢ univ) (uncurry u))
     (hvsol : IsViscositySolution (evolutionEquation fun _ p ↦ H p) (Ioo 0 T ×ˢ univ) (uncurry v))
@@ -460,16 +466,20 @@ theorem IsViscositySolution.eqOn_evolutionEquation_of_uniformContinuousOn
     (h₀ : u 0 = v 0) : ∀ t ∈ Icc 0 T, u t = v t := by
   obtain ⟨Cu, hCu⟩ := hub
   obtain ⟨Cv, hCv⟩ := hvb
+  have huSub := husol.toIsViscositySubsolution
+  have hvSub := hvsol.toIsViscositySubsolution
   exact fun t ht ↦ funext fun x ↦ le_antisymm
-    (husol.toIsViscositySubsolution.le_evolutionEquation_of_uniformContinuousOn
+    (huSub.le_of_isViscositySupersolution_evolutionEquation_of_uniformContinuousOn
       hvsol.toIsViscositySupersolution hH hu hv
       ⟨Cu, fun s hs y ↦ (abs_le.mp (hCu s hs y)).2⟩
       ⟨-Cv, fun s hs y ↦ (abs_le.mp (hCv s hs y)).1⟩
       (fun y ↦ (congrFun h₀ y).le) t ht x)
-    (hvsol.toIsViscositySubsolution.le_evolutionEquation_of_uniformContinuousOn
+    (hvSub.le_of_isViscositySupersolution_evolutionEquation_of_uniformContinuousOn
       husol.toIsViscositySupersolution hH hv hu
       ⟨Cv, fun s hs y ↦ (abs_le.mp (hCv s hs y)).2⟩
       ⟨-Cu, fun s hs y ↦ (abs_le.mp (hCu s hs y)).1⟩
       (fun y ↦ (congrFun h₀ y).ge) t ht x)
+
+end IsViscositySolution
 
 end TauCeti
