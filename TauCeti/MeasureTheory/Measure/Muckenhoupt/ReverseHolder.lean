@@ -84,7 +84,7 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
 variable {μ : Measure X} {D Dw : ℝ≥0} {w : X → ℝ≥0∞}
 
 omit [BorelSpace X] in
-private lemma setLAverage_ball_quarter_le [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
+private lemma setLAverage_ball_quarter_le [IsLocallyFiniteMeasure μ]
     (hD : IsDoubling μ D)
     {x₀ y : X} {R r s : ℝ} (hr0 : 0 < r) (hrs : r < s) (hsR : s ≤ R) {t : ℝ≥0∞}
     (ht_ge : ENNReal.ofReal
