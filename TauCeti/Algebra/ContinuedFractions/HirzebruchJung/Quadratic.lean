@@ -73,7 +73,7 @@ periodic continued fraction attached to a digit cycle is
 * `TauCeti.HirzebruchJung.isReduced_hjStep_iff`, `TauCeti.HirzebruchJung.isReduced_hjStep`:
   the successor of `w` is reduced exactly when `v₂ w < ⌈v₁ w⌉ - 1`; in particular
   reducedness is preserved.
-* `RingHom.map_ceil_periodicOrbit_hjStep_eq_hjPeriod`: taking ceilings
+* `TauCeti.HirzebruchJung.map_ceil_periodicOrbit_hjStep_eq_hjPeriod`: taking ceilings
   at `v₁` along the periodic orbit gives the cycle of digits of the period.
 * `TauCeti.HirzebruchJung.hjPeriod_hjStream`: advancing a periodic point along its stream rotates
   its period.
@@ -171,7 +171,7 @@ theorem mem_hjPeriod {b : ℤ} :
 
 /-- Taking ceilings at the real embedding along the periodic orbit gives the cyclic word
 of digits. Both cycles are empty when the stream never returns to `w`. -/
-theorem _root_.RingHom.map_ceil_periodicOrbit_hjStep_eq_hjPeriod (v₁ : F →+* ℝ) (w : F) :
+theorem map_ceil_periodicOrbit_hjStep_eq_hjPeriod :
     (periodicOrbit (hjStep v₁) w).map (fun x ↦ ⌈v₁ x⌉) = (hjPeriod v₁ w : Cycle ℤ) := by
   simp only [periodicOrbit_def, Cycle.map_coe, List.map_map, Function.comp_def,
     ← hjStream_eq_iterate, ← hjDigit_def, hjPeriod]

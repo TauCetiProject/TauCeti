@@ -50,7 +50,7 @@ data of Hilbert modular surfaces.
   one nonterminal step or a sequence of such steps.
 * `TauCeti.HirzebruchJung.hjQuotientProd_smul_span`: each nonzero partial product
   rescales the lattice by `(w₁ ⋯ w_n) (ℤ + ℤ w) = ℤ + ℤ w_n`.
-* `RingHom.hjMultiplier_zero`: the fixed point `0` has multiplier `0`.
+* `TauCeti.HirzebruchJung.hjMultiplier_zero`: the fixed point `0` has multiplier `0`.
 * `TauCeti.HirzebruchJung.hjMultiplier_mul_mem_span_iff`: a nonzero multiplier satisfies
   `ε (ℤ + ℤ w) = ℤ + ℤ w`.
 * `TauCeti.HirzebruchJung.IsReduced.isReduced_hjMultiplier`: `v₁ ε > 1` and `0 < v₂ ε < 1`.
@@ -134,7 +134,7 @@ theorem hjMultiplier_def (v₁ : F →+* ℝ) (w : F) :
 
 /-- Zero is a fixed point of the Hirzebruch–Jung step, so its multiplier is zero. -/
 @[simp]
-theorem _root_.RingHom.hjMultiplier_zero (v₁ : F →+* ℝ) : hjMultiplier v₁ 0 = 0 := by
+theorem hjMultiplier_zero : hjMultiplier v₁ 0 = 0 := by
   have h : IsFixedPt (hjStep v₁) 0 := by simp [IsFixedPt, hjStep_def]
   rw [hjMultiplier_def, minimalPeriod_eq_one_iff_isFixedPt.mpr h]
   simp [hjQuotientProd_succ, h.eq]
