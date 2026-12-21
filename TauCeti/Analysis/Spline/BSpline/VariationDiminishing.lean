@@ -24,11 +24,11 @@ In particular `s` changes sign at most `n - 1` times on any increasing sites.
 The proof inserts knots (`TauCeti.insertKnot`). Each insertion writes `s` in the B-splines of the
 refined knots with coefficients that are convex combinations of neighbouring old ones
 (`TauCeti.sum_mul_bSpline_eq_sum_insertKnot`), which do not have more sign changes
-(`List.signVariations_convexCombination_le`). After inserting, for each pair of sites
-`τ r < τ s` with `τ s` inside the knots, the later site `k + 1` times (sites outside the knots give
-the value `0`), no B-spline of degree `k` is positive at two sites; then every nonzero value of `s`
-at a site has the sign of a coefficient whose B-spline is positive there, and these coefficients
-occur at increasing indices.
+(`List.signVariations_convexCombination_le`). For each pair of sites `τ r < τ s` whose later site
+`τ s` lies inside the knots, the proof inserts `τ s` as a knot `k + 1` times (sites outside the
+knots give the value `0`). Afterwards `k + 1` knots lie in `(τ r, τ s]`, so no B-spline of degree
+`k` is positive at two sites. Then every nonzero value of `s` at a site has the sign of a
+coefficient whose B-spline is positive there, and these coefficients occur at increasing indices.
 
 ## Main results
 
