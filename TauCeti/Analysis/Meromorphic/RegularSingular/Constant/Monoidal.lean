@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Transport
+public import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
 public import TauCeti.Analysis.Meromorphic.RegularSingular.Constant.Equivalence
+import TauCeti.LinearAlgebra.Matrix.Reindex
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Logic.Equiv.Fin.Basic
@@ -22,11 +23,10 @@ monoidal for the existing symmetric monoidal structures.
 
 ## Main results
 
-* `μ_toRegularSingular_tmul_apply` computes the tensor comparison on pure tensors.
-* `ε_toRegularSingular_one` computes the unit comparison on the generator.
-* `braiding_toRegularSingular_compat` identifies the two factor swaps.
-* `regularSingularEquivalenceInverseMonoidal` equips the quasi-inverse with the induced
-  monoidal structure for `‖q‖ < 1`.
+* `toRegularSingular_μ_tmul_apply` computes the tensor comparison on pure tensors.
+* `toRegularSingular_ε_one` computes the unit comparison on the generator.
+* For `‖q‖ < 1`, both directions of `regularSingularEquivalence` are braided and its unit
+  and counit are monoidal natural transformations.
 
 ## References
 
@@ -40,7 +40,7 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.Limits Module Matrix MonoidalCategory
 open TauCeti.FrobeniusModuleCat
-open scoped Kronecker ModuleCat.Algebra
+open scoped Kronecker ModuleCat.Algebra TensorProduct
 
 namespace TauCeti
 
@@ -52,7 +52,7 @@ section Monoidal
 
 /-- Realizing a tensor product evaluates the Laurent matrices before taking their
 Kronecker product in the flattened product basis. -/
-theorem matrixOfLaurentCoeffs_tensorHom {q : ℂˣ}
+theorem matrixOfLaurentCoeffs_tensorHom {K : Type*} [NontriviallyNormedField K] {q : Kˣ}
     {A₁ B₁ A₂ B₂ : ConstantDifferenceSystem q} (f : A₁ ⟶ B₁) (g : A₂ ⟶ B₂) :
     matrixOfLaurentCoeffs (f ⊗ₘ g).val =
       (matrixOfLaurentCoeffs f.val ⊗ₖ matrixOfLaurentCoeffs g.val).reindex
@@ -97,7 +97,9 @@ private noncomputable def tmulC {X Y : (isRegularSingular q).FullSubcategory}
 /-- A composite in the full subcategory acts by composing the underlying linear maps. -/
 private theorem comp_hom_apply {X Y Z : (isRegularSingular q).FullSubcategory}
     (f : X ⟶ Y) (g : Y ⟶ Z) (x : X.obj.carrier) :
-    (f ≫ g).hom.hom.f.hom x = g.hom.hom.f.hom (f.hom.hom.f.hom x) := (rfl)
+    (f ≫ g).hom.hom.f.hom x = g.hom.hom.f.hom (f.hom.hom.f.hom x) := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, FrobeniusModuleCat.comp_hom_f,
+    ModuleCat.hom_comp, LinearMap.comp_apply]
 
 /-- The basis vector of the tensor unit is `1 : ℂ({z})`. -/
 private theorem unitBasis_apply (q : ℂˣ) : unitBasis q () = (1 : meromorphicGerms ℂ 0) := by
@@ -226,11 +228,9 @@ private def tensorUnitIso (q : ℂˣ) :
       finOneEquiv.symm).toModuleIso
     ((map_comp_linearization_hom_iff_toMatrix (unitBasis q)
       (stdBasis q (𝟙_ (ConstantDifferenceSystem q))) _).mpr (by
-        rw [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-          LinearMap.toMatrix_basis_equiv_eq_toPEquiv_toMatrix, PEquiv.map_toMatrix,
-          systemMatrix_unitBasis, stdBasis_systemMatrix, MatrixDifferenceSystem.ofConstant_matrix,
-          tensorUnit_matrix, map_one, Units.val_one, Units.val_one, Matrix.mul_one,
-          Matrix.one_mul])))
+        rw [systemMatrix_unitBasis, stdBasis_systemMatrix]
+        simpa [LinearMap.toMatrix_basis_equiv_eq_toMatrix_toPEquiv_symm] using!
+          PEquiv.map_toMatrix (meromorphicGerms.rescale q).toRingHom finOneEquiv.toPEquiv)))
 
 /-- In the tensor product of the standard bases, the system matrix of a tensor product of
 realized constant systems is the Kronecker product of the realized system matrices. -/
@@ -241,8 +241,7 @@ private theorem systemMatrix_tensorBasis (q : ℂˣ) (A B : ConstantDifferenceSy
   -- The tensor product of the full subcategory is that of `FrobeniusModuleCat`, and
   -- `tensorBasis A B` is the tensor product of the standard bases.
   refine (coe_systemMatrix_tensorObj (stdBasis q A) (stdBasis q B)).trans ?_
-  rw [stdBasis_systemMatrix, stdBasis_systemMatrix, MatrixDifferenceSystem.ofConstant_matrix,
-    MatrixDifferenceSystem.ofConstant_matrix, Matrix.GeneralLinearGroup.val_map_apply,
+  simp only [stdBasis_systemMatrix, MatrixDifferenceSystem.ofConstant_matrix,
     Matrix.GeneralLinearGroup.val_map_apply, Matrix.map_kronecker]
 
 /-- In its standard basis, the realized system matrix of `A ⊗ B` is the Kronecker product of the
@@ -252,11 +251,9 @@ private theorem stdBasis_systemMatrix_tensorObj (q : ℂˣ) (A B : ConstantDiffe
         Matrix _ _ (meromorphicGerms ℂ 0)) =
       ((A.matrix.val ⊗ₖ B.matrix.val).map (algebraMap ℂ (meromorphicGerms ℂ 0))).submatrix
         (tensorProdEquiv A B).symm (tensorProdEquiv A B).symm := by
-  rw [stdBasis_systemMatrix, MatrixDifferenceSystem.ofConstant_matrix]
-  ext i j
-  rw [Matrix.GeneralLinearGroup.map_apply, tensorObj_matrix_val]
-  -- Reindexing takes the submatrix along the inverse of the product index equivalence.
-  rfl
+  rw [stdBasis_systemMatrix, MatrixDifferenceSystem.ofConstant_matrix,
+    Matrix.GeneralLinearGroup.val_map_apply, tensorObj_matrix_val, Matrix.reindex_apply,
+    Matrix.submatrix_map, tensorProdEquiv]
 
 private def tensorObjIso (q : ℂˣ) (A B : ConstantDifferenceSystem q) :
     (toRegularSingular q).obj A ⊗ (toRegularSingular q).obj B ≅
@@ -264,11 +261,10 @@ private def tensorObjIso (q : ℂˣ) (A B : ConstantDifferenceSystem q) :
   ObjectProperty.isoMk _ (FrobeniusModuleCat.isoMk
     ((tensorBasis A B).equiv (stdBasis q (A ⊗ B)) (tensorProdEquiv A B)).toModuleIso
     ((map_comp_linearization_hom_iff_toMatrix (tensorBasis A B) (stdBasis q (A ⊗ B)) _).mpr (by
-      rw [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-        LinearMap.toMatrix_basis_equiv_eq_toPEquiv_toMatrix, PEquiv.map_toMatrix,
-        systemMatrix_tensorBasis, stdBasis_systemMatrix_tensorObj, PEquiv.toMatrix_toPEquiv_mul,
-        PEquiv.mul_toMatrix_toPEquiv, Matrix.submatrix_submatrix, Equiv.symm_symm,
-        Function.comp_id, Equiv.symm_comp_self])))
+      rw [systemMatrix_tensorBasis, stdBasis_systemMatrix_tensorObj]
+      simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
+        LinearMap.toMatrix_basis_equiv_eq_toMatrix_toPEquiv_symm, PEquiv.map_toMatrix]
+      exact PEquiv.toMatrix_toPEquiv_mul_eq_reindex_mul (tensorProdEquiv A B) _)))
 
 private theorem tensorObjIso_hom_apply (q : ℂˣ) (A B : ConstantDifferenceSystem q)
     (m : ((toRegularSingular q).obj A ⊗ (toRegularSingular q).obj B).obj.carrier) :
@@ -303,12 +299,15 @@ private theorem tensorObjIso_hom_tmul_apply (q : ℂˣ) (A B : ConstantDifferenc
   intro v' w' res
   have he : (tensorBasis A B).equiv (stdBasis q (A ⊗ B)) (tensorProdEquiv A B) =
       piTensorEquiv (meromorphicGerms ℂ 0) A.size B.size := by
-    apply LinearEquiv.toLinearMap_injective
-    refine (tensorBasis A B).ext fun ⟨a, b⟩ ↦ ?_
-    simp only [LinearEquiv.coe_toLinearMap, Basis.equiv_apply]
-    refine (piTensorEquiv (meromorphicGerms ℂ 0) A.size B.size).symm_apply_eq.mp ?_
+    refine (tensorBasis A B).ext' fun ⟨a, b⟩ ↦ ?_
+    rw [Basis.equiv_apply]
+    apply (piTensorEquiv (meromorphicGerms ℂ 0) A.size B.size).symm_apply_eq.mp
     rw [tensorBasis_apply]
-    exact piTensorEquiv_symm_basisFun (R := meromorphicGerms ℂ 0) a b
+    -- Retype the basis vectors as functions so that `Pi.basisFun_apply` can match.
+    change (piTensorEquiv (meromorphicGerms ℂ 0) A.size B.size).symm
+      (Pi.basisFun _ _ (finProdFinEquiv (a, b))) =
+      Pi.basisFun _ _ a ⊗ₜ[meromorphicGerms ℂ 0] Pi.basisFun _ _ b
+    simp [Pi.basisFun_apply]
   unfold res
   rw [tensorObjIso_hom_apply, he]
   exact piTensorEquiv_tmul_apply v' w' i j
@@ -346,11 +345,9 @@ private theorem reindex_hom_basis (q : ℂˣ) {A B : ConstantDifferenceSystem q}
 
 private theorem tensorHom_toRegularSingular_compat (q : ℂˣ)
     {A₁ B₁ A₂ B₂ : ConstantDifferenceSystem q} (f : A₁ ⟶ B₁) (g : A₂ ⟶ B₂) :
-    (toRegularSingular q).map (f ⊗ₘ g) =
-      (tensorObjIso q A₁ A₂).inv ≫
-        ((toRegularSingular q).map f ⊗ₘ (toRegularSingular q).map g) ≫
+    (tensorObjIso q A₁ A₂).hom ≫ (toRegularSingular q).map (f ⊗ₘ g) =
+      ((toRegularSingular q).map f ⊗ₘ (toRegularSingular q).map g) ≫
         (tensorObjIso q B₁ B₂).hom := by
-  rw [Iso.eq_inv_comp]
   apply ObjectProperty.hom_ext
   apply FrobeniusModuleCat.hom_ext
   apply ModuleCat.hom_ext
@@ -389,11 +386,8 @@ private theorem tensorHom_toRegularSingular_compat (q : ℂˣ)
       Fin (B₁ ⊗ B₂).size → meromorphicGerms ℂ 0) (tensorProdEquiv B₁ B₂ (i, j)) = _
   rw [hrv, toRegularSingular_map_stdBasis_entry, toRegularSingular_map_stdBasis_entry,
     toRegularSingular_map_stdBasis_entry]
-  -- `tensorProdEquiv` is `finProdFinEquiv`.
-  change matrixOfLaurentCoeffs (f ⊗ₘ g).val (finProdFinEquiv (i, j))
-      (finProdFinEquiv (a, b)) = _
   rw [matrixOfLaurentCoeffs_tensorHom]
-  simp [Matrix.reindex_apply, Matrix.kroneckerMap_apply]
+  simp [tensorProdEquiv, Matrix.reindex_apply, Matrix.kroneckerMap_apply]
 
 private theorem associator_hom_basis (q : ℂˣ) (A B C : ConstantDifferenceSystem q)
     (a : Fin A.size) (b : Fin B.size) (c : Fin C.size) :
@@ -429,17 +423,12 @@ private theorem rightUnitor_hom_basis (q : ℂˣ) (A : ConstantDifferenceSystem 
 
 private theorem associator_toRegularSingular_compat (q : ℂˣ)
     (A B C : ConstantDifferenceSystem q) :
-    (toRegularSingular q).map (α_ A B C).hom =
-      (((tensorObjIso q (A ⊗ B) C).symm ≪≫
-          tensorIso (tensorObjIso q A B).symm (Iso.refl ((toRegularSingular q).obj C))) ≪≫
-        α_ ((toRegularSingular q).obj A) ((toRegularSingular q).obj B)
-          ((toRegularSingular q).obj C) ≪≫
-        tensorIso (Iso.refl ((toRegularSingular q).obj A)) (tensorObjIso q B C) ≪≫
-          tensorObjIso q A (B ⊗ C)).hom := by
-  simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.refl_hom, tensorHom_id,
-    id_tensorHom, Category.assoc]
-  rw [Iso.eq_inv_comp, ← cancel_epi ((tensorObjIso q A B).hom ▷ (toRegularSingular q).obj C),
-    hom_inv_whiskerRight_assoc]
+    (tensorObjIso q A B).hom ▷ (toRegularSingular q).obj C ≫
+      (tensorObjIso q (A ⊗ B) C).hom ≫ (toRegularSingular q).map (α_ A B C).hom =
+      (α_ ((toRegularSingular q).obj A) ((toRegularSingular q).obj B)
+        ((toRegularSingular q).obj C)).hom ≫
+        (toRegularSingular q).obj A ◁ (tensorObjIso q B C).hom ≫
+          (tensorObjIso q A (B ⊗ C)).hom := by
   apply ObjectProperty.hom_ext
   apply FrobeniusModuleCat.hom_ext
   apply ModuleCat.hom_ext
@@ -469,14 +458,10 @@ private theorem associator_toRegularSingular_compat (q : ℂˣ)
   rw [hL, hR, associator_hom_basis]
 
 private theorem leftUnitor_toRegularSingular_compat (q : ℂˣ) (A : ConstantDifferenceSystem q) :
-    (toRegularSingular q).map (λ_ A).hom =
-      (((tensorObjIso q (𝟙_ (ConstantDifferenceSystem q)) A).symm ≪≫
-          tensorIso (tensorUnitIso q).symm (Iso.refl ((toRegularSingular q).obj A))) ≪≫
-        λ_ ((toRegularSingular q).obj A)).hom := by
-  simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.refl_hom, tensorHom_id,
-    Category.assoc]
-  rw [Iso.eq_inv_comp, ← cancel_epi ((tensorUnitIso q).hom ▷ (toRegularSingular q).obj A),
-    hom_inv_whiskerRight_assoc]
+    (λ_ ((toRegularSingular q).obj A)).hom =
+      (tensorUnitIso q).hom ▷ (toRegularSingular q).obj A ≫
+        (tensorObjIso q (𝟙_ (ConstantDifferenceSystem q)) A).hom ≫
+          (toRegularSingular q).map (λ_ A).hom := by
   apply ObjectProperty.hom_ext
   apply FrobeniusModuleCat.hom_ext
   apply ModuleCat.hom_ext
@@ -499,14 +484,10 @@ private theorem leftUnitor_toRegularSingular_compat (q : ℂˣ) (A : ConstantDif
   rw [hL, hR, leftUnitor_hom_basis]
 
 private theorem rightUnitor_toRegularSingular_compat (q : ℂˣ) (A : ConstantDifferenceSystem q) :
-    (toRegularSingular q).map (ρ_ A).hom =
-      (((tensorObjIso q A (𝟙_ (ConstantDifferenceSystem q))).symm ≪≫
-          tensorIso (Iso.refl ((toRegularSingular q).obj A)) (tensorUnitIso q).symm) ≪≫
-        ρ_ ((toRegularSingular q).obj A)).hom := by
-  simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.refl_hom, id_tensorHom,
-    Category.assoc]
-  rw [Iso.eq_inv_comp, ← cancel_epi ((toRegularSingular q).obj A ◁ (tensorUnitIso q).hom),
-    whiskerLeft_hom_inv_assoc]
+    (ρ_ ((toRegularSingular q).obj A)).hom =
+      (toRegularSingular q).obj A ◁ (tensorUnitIso q).hom ≫
+        (tensorObjIso q A (𝟙_ (ConstantDifferenceSystem q))).hom ≫
+          (toRegularSingular q).map (ρ_ A).hom := by
   apply ObjectProperty.hom_ext
   apply FrobeniusModuleCat.hom_ext
   apply ModuleCat.hom_ext
@@ -528,35 +509,30 @@ private theorem rightUnitor_toRegularSingular_compat (q : ℂˣ) (A : ConstantDi
     rw [rightUnitTensorBasis_apply, rightUnitor_tmulC]
   rw [hL, hR, rightUnitor_hom_basis]
 
-/-- The realization functor `toRegularSingular q` preserves tensor products, unit and structure
-isomorphisms via the standard product bases. -/
-def inducingFunctorData (q : ℂˣ) :
-    Monoidal.InducingFunctorData (toRegularSingular q) where
-  μIso A B := tensorObjIso q A B
-  εIso := tensorUnitIso q
-  whiskerLeft_eq X {_ _} g := by
-    have h := tensorHom_toRegularSingular_compat q (𝟙 X) g
-    rw [CategoryTheory.Functor.map_id, id_tensorHom] at h
-    exact h
-  whiskerRight_eq {_ _} f Y := by
-    have h := tensorHom_toRegularSingular_compat q f (𝟙 Y)
-    rw [CategoryTheory.Functor.map_id, tensorHom_id] at h
-    exact h
-  tensorHom_eq f g := tensorHom_toRegularSingular_compat q f g
-  associator_eq A B C := associator_toRegularSingular_compat q A B C
-  leftUnitor_eq A := leftUnitor_toRegularSingular_compat q A
-  rightUnitor_eq A := rightUnitor_toRegularSingular_compat q A
-
-instance (q : ℂˣ) : (toRegularSingular q).Monoidal :=
-  Monoidal.fromInducedMonoidal (toRegularSingular q) (inducingFunctorData q)
+@[no_expose] instance (q : ℂˣ) : (toRegularSingular q).Monoidal :=
+  Functor.CoreMonoidal.toMonoidal {
+    μIso := tensorObjIso q
+    εIso := tensorUnitIso q
+    μIso_hom_natural_left := fun f Y ↦ by
+      have h := tensorHom_toRegularSingular_compat q f (𝟙 Y)
+      simp only [CategoryTheory.Functor.map_id, tensorHom_id] at h
+      exact h.symm
+    μIso_hom_natural_right := fun X g ↦ by
+      have h := tensorHom_toRegularSingular_compat q (𝟙 X) g
+      simp only [CategoryTheory.Functor.map_id, id_tensorHom] at h
+      exact h.symm
+    associativity := associator_toRegularSingular_compat q
+    left_unitality := leftUnitor_toRegularSingular_compat q
+    right_unitality := rightUnitor_toRegularSingular_compat q }
 
 /-- The tensorator of `toRegularSingular q` is the product-basis comparison `tensorObjIso`. -/
 private theorem μ_toRegularSingular (q : ℂˣ) (A B : ConstantDifferenceSystem q) :
     Functor.LaxMonoidal.μ (toRegularSingular q) A B = (tensorObjIso q A B).hom := (rfl)
 
+-- Simplify these coordinates before simp normalizes the scalar action in the carrier type.
 /-- The tensorator of `toRegularSingular q` sends a pure tensor `v ⊗ₜ w` to the vector whose
 coordinate at the flattened index `finProdFinEquiv (i, j)` is `v i * w j`. -/
-theorem μ_toRegularSingular_tmul_apply (q : ℂˣ) (A B : ConstantDifferenceSystem q)
+@[simp↓] theorem toRegularSingular_μ_tmul_apply (q : ℂˣ) (A B : ConstantDifferenceSystem q)
     (v : ((toRegularSingular q).obj A).obj.carrier)
     (w : ((toRegularSingular q).obj B).obj.carrier) (i : Fin A.size) (j : Fin B.size) :
     ((Functor.LaxMonoidal.μ (toRegularSingular q) A B).hom.hom.f.hom
@@ -567,16 +543,69 @@ theorem μ_toRegularSingular_tmul_apply (q : ℂˣ) (A B : ConstantDifferenceSys
 
 /-- The unit comparison of `toRegularSingular q` sends the generator `1` of the tensor unit to the
 standard basis vector of `Fin 1 → ℂ({z})`. -/
-theorem ε_toRegularSingular_one (q : ℂˣ) :
-    (Functor.LaxMonoidal.ε (toRegularSingular q)).hom.hom.f.hom (1 : meromorphicGerms ℂ 0) =
+@[simp↓] theorem toRegularSingular_ε_one (q : ℂˣ) :
+    ((Functor.LaxMonoidal.ε (toRegularSingular q)).hom.hom.f.hom (1 : meromorphicGerms ℂ 0) :
+      Fin 1 → meromorphicGerms ℂ 0) =
       (Pi.single 0 1 : Fin 1 → meromorphicGerms ℂ 0) := by
   have h := tensorUnitIso_hom_basis q
   rw [unitBasis_apply] at h
   exact h.trans (Pi.basisFun_apply _ _ _)
 
+/-- The unit comparison sends a scalar to the corresponding one-coordinate vector. -/
+theorem toRegularSingular_ε_apply (q : ℂˣ) (x : meromorphicGerms ℂ 0) :
+    (Functor.LaxMonoidal.ε (toRegularSingular q)).hom.hom.f.hom x =
+      (Pi.single 0 x : Fin 1 → meromorphicGerms ℂ 0) := by
+  have h := map_smul (Functor.LaxMonoidal.ε (toRegularSingular q)).hom.hom.f.hom x
+    (1 : meromorphicGerms ℂ 0)
+  erw [toRegularSingular_ε_one] at h
+  erw [← Pi.single_smul, smul_eq_mul, mul_one] at h
+  exact h
+
+@[simp↓] theorem toRegularSingular_ε_apply_apply (q : ℂˣ) (x : meromorphicGerms ℂ 0)
+    (i : Fin 1) :
+    ((Functor.LaxMonoidal.ε (toRegularSingular q)).hom.hom.f.hom x :
+      Fin 1 → meromorphicGerms ℂ 0) i = x := by
+  rw [toRegularSingular_ε_apply, Subsingleton.elim i 0, Pi.single_eq_same]
+
+/-- The inverse unit comparison extracts the unique coordinate. -/
+@[simp↓] theorem toRegularSingular_η_apply (q : ℂˣ) (v : Fin 1 → meromorphicGerms ℂ 0) :
+    ((Functor.OplaxMonoidal.η (toRegularSingular q)).hom.hom.f.hom v : meromorphicGerms ℂ 0) =
+      v 0 := by
+  have h := congrArg (fun f ↦ f.hom.hom.f.hom (v 0))
+    (Functor.Monoidal.ε_η (toRegularSingular q))
+  erw [comp_hom_apply, toRegularSingular_ε_apply] at h
+  have hv : Pi.single (0 : Fin 1) (v 0) = v := by
+    ext i
+    erw [Subsingleton.elim i 0, Pi.single_eq_same]
+  erw [hv] at h
+  exact h
+
+/-- The inverse tensorator sends a coordinate vector to the scaled product basis vector. -/
+@[simp↓] theorem toRegularSingular_δ_single (q : ℂˣ) (A B : ConstantDifferenceSystem q)
+    (i : Fin A.size) (j : Fin B.size) (r : meromorphicGerms ℂ 0) :
+    ((Functor.OplaxMonoidal.δ (toRegularSingular q) A B).hom.hom.f.hom
+        (Pi.single (finProdFinEquiv (i, j)) r) :
+        (Fin A.size → meromorphicGerms ℂ 0) ⊗[meromorphicGerms ℂ 0]
+          (Fin B.size → meromorphicGerms ℂ 0)) =
+      r • ((Pi.single i 1 : Fin A.size → meromorphicGerms ℂ 0) ⊗ₜ[meromorphicGerms ℂ 0]
+        (Pi.single j 1 : Fin B.size → meromorphicGerms ℂ 0)) := by
+  have h := congrArg (fun f ↦ f.hom.hom.f.hom (tensorBasis A B (i, j)))
+    (Functor.Monoidal.μ_δ (toRegularSingular q) A B)
+  rw [comp_hom_apply, μ_toRegularSingular, tensorBasis_apply, tensorObjIso_hom_tmul_basis] at h
+  have he : Pi.single (finProdFinEquiv (i, j)) r =
+      r • stdBasis q (A ⊗ B) (tensorProdEquiv A B (i, j)) := by
+    unfold stdBasis tensorProdEquiv
+    erw [Pi.basisFun_apply, ← Pi.single_smul, smul_eq_mul, mul_one]
+    rfl
+  erw [he, map_smul, h]
+  unfold tmulC stdBasis
+  erw [Pi.basisFun_apply, Pi.basisFun_apply]
+  rfl
+
+
 /-- Realization carries the braiding of constant systems to the braiding of regular
 singular modules, through the tensor comparison maps of `toRegularSingular q`. -/
-theorem braiding_toRegularSingular_compat (q : ℂˣ) (A B : ConstantDifferenceSystem q) :
+private theorem braiding_toRegularSingular_compat (q : ℂˣ) (A B : ConstantDifferenceSystem q) :
     Functor.LaxMonoidal.μ (toRegularSingular q) A B ≫
       (toRegularSingular q).map (β_ A B).hom =
       (β_ ((toRegularSingular q).obj A) ((toRegularSingular q).obj B)).hom ≫
@@ -607,15 +636,27 @@ theorem braiding_toRegularSingular_compat (q : ℂˣ) (A B : ConstantDifferenceS
     (congrArg (stdBasis q (B ⊗ A)) (Fin.finMulCommEquiv_finProdFinEquiv a b))
 
 instance (q : ℂˣ) : (toRegularSingular q).Braided where
-  braided A B := braiding_toRegularSingular_compat q A B
+  braided A B := by exact braiding_toRegularSingular_compat q A B
 
-/-- The quasi-inverse of regular singular realization is strong monoidal for `‖q‖ < 1`. -/
-@[instance_reducible]
-def regularSingularEquivalenceInverseMonoidal (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
-    (regularSingularEquivalence q hq).inverse.Monoidal :=
-  letI : (regularSingularEquivalence q hq).functor.Monoidal :=
-    Functor.Monoidal.transport (eqToIso (regularSingularEquivalence_functor q hq).symm)
-  (regularSingularEquivalence q hq).inverseMonoidal
+variable (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
+
+instance : (regularSingularEquivalence q hq).functor.Monoidal :=
+  Functor.Monoidal.transport (eqToIso (regularSingularEquivalence_functor q hq).symm)
+
+instance : NatTrans.IsMonoidal (eqToIso (regularSingularEquivalence_functor q hq).symm).hom :=
+  Functor.Monoidal.natTransIsMonoidal_of_transport
+    (eqToIso (regularSingularEquivalence_functor q hq).symm)
+
+instance : (regularSingularEquivalence q hq).functor.Braided where
+  braided := (Functor.LaxBraided.ofNatIso
+    (eqToIso (regularSingularEquivalence_functor q hq).symm)).braided
+
+instance : (regularSingularEquivalence q hq).inverse.Braided :=
+  (regularSingularEquivalence q hq).inverseBraided
+
+instance : (regularSingularEquivalence q hq).IsMonoidal := by
+  let := (regularSingularEquivalence q hq).inverseMonoidal
+  infer_instance
 
 end Monoidal
 

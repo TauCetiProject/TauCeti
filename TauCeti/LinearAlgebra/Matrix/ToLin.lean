@@ -481,7 +481,7 @@ theorem isUnit_det_toMatrix_iff_bijective {R V M ι : Type*} [CommRing R] [AddCo
 /-- The matrix of the linear equivalence `b.equiv c e`, which matches the bases `b` and `c` along
 `e`, is the permutation matrix of `e`. Mathlib's `LinearMap.toMatrix_basis_equiv` is the case
 `e = Equiv.refl _`. -/
-theorem toMatrix_basis_equiv_eq_toPEquiv_toMatrix {R M N ι κ : Type*} [CommSemiring R]
+theorem toMatrix_basis_equiv_eq_toMatrix_toPEquiv_symm {R M N ι κ : Type*} [CommSemiring R]
     [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι]
     [Finite κ] (b : Module.Basis ι R M) (c : Module.Basis κ R N) (e : ι ≃ κ) :
     LinearMap.toMatrix b c (b.equiv c e).toLinearMap = e.symm.toPEquiv.toMatrix := by
