@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Equivari
 public import TauCeti.RepresentationTheory.Continuous.FunctionalCalculus
 
 /-!
-# The spectral powers of an invariant elliptic operator on a vector bundle
+# The spectral and complex powers of an invariant elliptic operator on a vector bundle
 
 Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
 density, and `E` a smooth complex vector bundle over `M` with Hermitian fibres. Let a group `G` act

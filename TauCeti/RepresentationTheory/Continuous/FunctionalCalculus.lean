@@ -33,10 +33,11 @@ built from `A` by its functional calculus commutes with `π` as well.
   Their graph inverses `A^s` (`LinearPMap.posPow`) are equivariant on their domains
   (`LinearPMap.IsEquivariant.posPow`). This includes the zero action on the range of a
   noninjective Green power. If the Green operator is not nonnegative, all its powers vanish.
-  The same holds for the complex powers: the negative powers `A^{-s}` (`LinearPMap.negCpow`)
+  The complex powers are equivariant as well: the negative powers `A^{-s}` (`LinearPMap.negCpow`)
   commute with every `π g` (`LinearPMap.IsEquivariant.commute_negCpow`), and the positive powers
   `A^s` (`LinearPMap.posCpow`) are equivariant on their domains
-  (`LinearPMap.IsEquivariant.posCpow`).
+  (`LinearPMap.IsEquivariant.posCpow`). Unlike `LinearPMap.negPow`, the complex negative powers
+  have no zero junk value when the Green operator is not nonnegative.
 * **Graph spaces of the powers.** If `A` is also nonnegative with trivial kernel,
   `A^s` identifies the representation on its graph space with
   `π` (`LinearPMap.posPowGraphSndEquiv`), and for a closed operator `R` commuting with `π` and `ρ`

@@ -151,7 +151,7 @@ theorem negCpow_apply_of_apply_eq_smul {s : ℂ} (hs : 0 < s.re) (u : A.domain) 
   have hlam' : (lam : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hlam.ne'
   rw [negCpow_def, (A.isCompactOperator_greenOperator hA h).cfc_complex_apply_of_apply_eq_smul _
     (inv_ne_zero hlam') (A.greenOperator_apply_of_apply_eq_smul hA h u hlam' hu)
-    (CFC.continuousOn_cpow_spectrum hG hs) hG.isSelfAdjoint.isStarNormal,
+    (CFC.continuousOn_cpow_spectrum hG.isSelfAdjoint hs) hG.isSelfAdjoint.isStarNormal,
     Complex.inv_cpow _ _ ?_, Complex.cpow_neg]
   rw [Complex.arg_ofReal_of_nonneg hlam.le]
   exact Real.pi_ne_zero.symm
@@ -188,6 +188,9 @@ positive `A` and `0 < re s` it inverts `A^{-s}` (`LinearPMap.posCpow_negCpow`,
 (`LinearPMap.posCpow_apply_eq_negCpow_posPow`). -/
 def posCpow (s : ℂ) : H →ₗ.[ℂ] H :=
   ((A.negCpow hA h s : H →ₗ[ℂ] H).toPMap ⊤).inverse
+
+theorem posCpow_def (s : ℂ) :
+    A.posCpow hA h s = ((A.negCpow hA h s : H →ₗ[ℂ] H).toPMap ⊤).inverse := (rfl)
 
 /-- The domain of `A^s` is the range of `A^{-s}`. -/
 theorem posCpow_domain (s : ℂ) :
@@ -306,22 +309,21 @@ section Intertwines
 
 variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
   {B : K →ₗ.[ℂ] K} {hB : IsSelfAdjoint B} {h' : B.HasCompactResolvent} {X : H →L[ℂ] K}
-  (hX : A.Intertwines B X) (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
-  (hBpos : ∀ u : B.domain, 0 ≤ RCLike.re ⟪B u, (u : K)⟫_ℂ)
-include hX hpos hBpos
+  (hX : A.Intertwines B X)
+include hX
 
 /-- **Intertwiners of complex negative powers.** If a bounded operator `X` satisfies `X A ⊆ B X`
-for self-adjoint operators with compact resolvent and nonnegative quadratic forms, then
-`X A^{-s} = B^{-s} X` for every `s` with `0 < re s`. Neither operator needs to be injective. -/
+for self-adjoint operators with compact resolvent, then `X A^{-s} = B^{-s} X` for every `s` with
+`0 < re s`. Neither operator needs to be nonnegative or injective. -/
 theorem Intertwines.comp_negCpow {s : ℂ} (hs : 0 < s.re) :
     X ∘L A.negCpow hA h s = B.negCpow hB h' s ∘L X := by
-  have hGA := greenOperator_nonneg hA h hpos
-  have hGB := greenOperator_nonneg hB h' hBpos
+  have hGA := isSelfAdjoint_greenOperator hA h
+  have hGB := isSelfAdjoint_greenOperator hB h'
   rw [negCpow_def, negCpow_def]
   exact X.comp_cfc_eq_cfc_comp hX.comp_greenOperator
-    (by rw [hGA.isSelfAdjoint.star_eq, hGB.isSelfAdjoint.star_eq]; exact hX.comp_greenOperator) _
+    (by rw [hGA.star_eq, hGB.star_eq]; exact hX.comp_greenOperator) _
     (CFC.continuousOn_cpow_spectrum hGA hs) (CFC.continuousOn_cpow_spectrum hGB hs)
-    hGA.isSelfAdjoint.isStarNormal hGB.isSelfAdjoint.isStarNormal
+    hGA.isStarNormal hGB.isStarNormal
 
 /-- **Intertwiners of positive complex powers.** Under the hypotheses of
 `LinearPMap.Intertwines.comp_negCpow`, suppose that the complex negative powers at `s` are both
@@ -331,7 +333,7 @@ injective or both noninjective, as when `A` and `B` are strictly positive
 theorem Intertwines.posCpow {s : ℂ} (hs : 0 < s.re)
     (hinj : Function.Injective (A.negCpow hA h s) ↔ Function.Injective (B.negCpow hB h' s)) :
     (A.posCpow hA h s).Intertwines (B.posCpow hB h' s) X :=
-  ContinuousLinearMap.intertwines_inverse_toPMap_top (hX.comp_negCpow hpos hBpos hs) hinj
+  ContinuousLinearMap.intertwines_inverse_toPMap_top (hX.comp_negCpow hs) hinj
 
 end Intertwines
 
