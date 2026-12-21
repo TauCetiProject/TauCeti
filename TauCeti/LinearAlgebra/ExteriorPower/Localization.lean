@@ -81,26 +81,10 @@ theorem wedge_exteriorPowerEquiv_one_tmul (h : IsBaseChange A f) {k l : ℕ} (x 
     exteriorPower.wedge A N k l (h.exteriorPowerEquiv k (1 ⊗ₜ x))
         (h.exteriorPowerEquiv l (1 ⊗ₜ y)) =
       h.exteriorPowerEquiv (k + l) (1 ⊗ₜ exteriorPower.wedge R M k l x y) := by
-  induction exteriorPower.mem_span_ιMulti x using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨u, rfl⟩ := hx
-    induction exteriorPower.mem_span_ιMulti y using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨v, rfl⟩ := hy
-      simp only [exteriorPower.wedge_ιMulti, exteriorPowerEquiv_tmul_ιMulti, one_smul]
-      congr 1
-      ext i
-      refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) i <;> simp
-    | zero => simp only [TensorProduct.tmul_zero, map_zero]
-    | add y y' _ _ hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']
-    | smul a y _ hy =>
-      simp only [map_smul, TensorProduct.tmul_smul, ← algebraMap_smul A a, hy]
-  | zero => simp only [TensorProduct.tmul_zero, map_zero, LinearMap.zero_apply]
-  | add x x' _ _ hx hx' =>
-    simp only [TensorProduct.tmul_add, map_add, LinearMap.add_apply, hx, hx']
-  | smul a x _ hx =>
-    simp only [map_smul, TensorProduct.tmul_smul, ← algebraMap_smul A a, LinearMap.smul_apply,
-      hx]
+  apply Subtype.ext
+  simp only [exteriorPowerEquiv, LinearEquiv.trans_apply, exteriorPower.coe_wedge,
+    LinearEquiv.coe_exteriorPower_apply, TauCeti.exteriorPower.coe_baseChangeEquiv_tmul,
+    ← map_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
 
 variable {M' N' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N']
   [Module R N'] [Module A N'] [IsScalarTower R A N'] {f' : M' →ₗ[R] N'}

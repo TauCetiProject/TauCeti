@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.RingTheory.LocalProperties.Exactness
-public import TauCeti.LinearAlgebra.ExteriorPower.Invertible
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.LinearAlgebra.ExteriorPower.Localization
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
@@ -107,7 +108,10 @@ theorem wedge_bijective_of_rankAtStalk_eq [Module.Finite R M] [Module.Projective
     have := he P l
     have := he P (k + l)
     Module.FinitePresentation.isLocalizedModule_mapExtendScalars _ _ _ _
-  -- The localization instances depend on the maximal ideal, so they are passed explicitly.
+  -- The localization instances depend on the maximal ideal, so they are passed explicitly:
+  -- instance search cannot use a local hypothesis `∀ P [P.IsMaximal], _`, since it drops the
+  -- `[P.IsMaximal]` binder from its subgoals. Instance arguments have no names, so the
+  -- application is positional.
   refine @bijective_of_isLocalized_maximal R _ _ _ _ _ _ _ (fun P _ ↦ ⋀[Rₚ P]^k (Mₚ P)) _ _
     (fun P _ ↦ e P k) (fun P _ ↦ he P k)
     (fun P _ ↦ ⋀[Rₚ P]^l (Mₚ P) →ₗ[Rₚ P] ⋀[Rₚ P]^(k + l) (Mₚ P)) _ _ (fun P _ ↦ E P)

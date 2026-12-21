@@ -311,10 +311,12 @@ theorem coe_dualTensorHom_exteriorPowerIsoDualTprodDetLineRep_apply (ρ : Contin
         (ρ.detLineRepExteriorPowerIso h).symm s) y =
       (ρ.detLineRepExteriorPowerIso h).symm
         (dualTensorIsoHom (ρ.exteriorPower l) (ρ.exteriorPower (k + l)) s y) := by
-    rw [dualTensorIsoHom_apply]
-    induction s using TensorProduct.inductionOn with
-    | tmul φ z => simp
-    | add s s' hs hs' => simp only [map_add, LinearMap.add_apply, hs, hs']
+    let f : ⋀[A]^(k + l) M →ₗ[A] projectiveDeterminant A M := (ρ.detLineRepExteriorPowerIso h).symm
+    have hl : ((Iso.refl (ρ.exteriorPower l).dual).tprod (ρ.detLineRepExteriorPowerIso h).symm :
+        Dual A (⋀[A]^l M) ⊗[A] ⋀[A]^(k + l) M →ₗ[A] _) = f.lTensor _ :=
+      TensorProduct.ext' fun _ _ ↦ by simp [f]
+    simpa [← hl, f, dualTensorIsoHom_apply] using
+      LinearMap.congr_fun (LinearMap.congr_fun (dualTensorHom_comp_lTensor f) s) y
   simp only [exteriorPowerIsoDualTprodDetLineRep, Iso.trans_apply, key, Iso.apply_symm_apply,
     exteriorPowerIsoLinHom_apply, coe_detLineRepExteriorPowerIso_symm_apply,
     _root_.exteriorPower.coe_wedge]
