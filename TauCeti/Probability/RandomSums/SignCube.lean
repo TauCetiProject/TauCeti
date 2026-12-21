@@ -41,9 +41,9 @@ variable {ν : Measure ℂ} [IsProbabilityMeasure ν] {p : ℝ≥0∞}
 
 /-- For a circular law, the normalized moments of its coordinate-sign syntheses
 converge to the mean absolute real projection of one coefficient. -/
-theorem tendsto_lawNorm_signCube_div_card (hp : 1 ≤ p) (hp' : p ≠ ∞)
+theorem tendsto_inv_mul_lawNorm_intCast_apply (hp : 1 ≤ p) (hp' : p ≠ ∞)
     (hν : MemLp id p ν) (hs : SymmetricLaw ℂ id ν) :
-    Tendsto (fun n : ℕ ↦ (ENNReal.ofReal (n : ℝ))⁻¹ *
+    Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞)⁻¹ *
       ν.lawNorm p (fun i (ε : Fin n → ℤˣ) ↦ ((ε i : ℤ) : ℂ)))
       atTop (𝓝 (ENNReal.ofReal (∫ z, |z.re| ∂ν))) := by
   obtain ⟨Ω, m, P, Z, hm, hZ, hi, hP⟩ := exists_iid ℕ ν
@@ -75,7 +75,7 @@ theorem tendsto_lawNorm_signCube_div_card (hp : 1 ≤ p) (hp' : p ≠ ∞)
     funext ω
     rw [Pi.smul_apply, Fin.sum_univ_eq_sum_range (fun j ↦ Complex.angularProfile (Z j ω))]
   rw [hsum]
-  simpa only [← ofReal_norm, norm_inv, Real.norm_natCast,
+  simpa only [← ofReal_norm, norm_inv, Real.norm_natCast, ENNReal.ofReal_natCast,
     ENNReal.ofReal_inv_of_pos (by exact_mod_cast hn : 0 < (n : ℝ))] using
     eLpNorm_const_smul (n : ℝ)⁻¹
       (fun ω ↦ ∑ i : Fin n, Complex.angularProfile (Z i ω)) p P
@@ -83,12 +83,12 @@ theorem tendsto_lawNorm_signCube_div_card (hp : 1 ≤ p) (hp' : p ≠ ∞)
 /-- A lower circular-law comparison tested just on the complex coordinate-sign
 families forces its multiplier to be at most the mean absolute real projection.
 In particular, this bounds every multiplier valid on all complex Banach spaces. -/
-theorem le_integral_abs_re_of_signCube_comparison (hp : 1 ≤ p) (hp' : p ≠ ∞)
+theorem le_integral_abs_re_of_forall_mul_le_lawNorm_intCast_apply (hp : 1 ≤ p) (hp' : p ≠ ∞)
     (hν : MemLp id p ν) (hs : SymmetricLaw ℂ id ν) {a : ℝ≥0∞}
     (ha : ∀ n : ℕ, a * n ≤
       ν.lawNorm p (fun i (ε : Fin n → ℤˣ) ↦ ((ε i : ℤ) : ℂ))) :
     a ≤ ENNReal.ofReal (∫ z, |z.re| ∂ν) := by
-  apply ge_of_tendsto (tendsto_lawNorm_signCube_div_card hp hp' hν hs)
+  apply ge_of_tendsto (tendsto_inv_mul_lawNorm_intCast_apply hp hp' hν hs)
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hn0 : (n : ℝ≥0∞) ≠ 0 := by exact_mod_cast hn.ne'
   calc
@@ -98,6 +98,5 @@ theorem le_integral_abs_re_of_signCube_comparison (hp : 1 ≤ p) (hp' : p ≠ �
         (fun i (ε : Fin n → ℤˣ) ↦ ((ε i : ℤ) : ℂ)) := by
       gcongr
       exact ha n
-    _ = _ := by simp
 
 end TauCeti
