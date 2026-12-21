@@ -122,12 +122,11 @@ omit [Fintype ι] in
 /-- **The coordinates of a covector in a dual basis are its values.** If the covectors of a basis
 `B` of the continuous dual are dual to the vectors `vᵢ`, the `j`-th coordinate of a covector `y` in
 `B` is `y(vⱼ)`. -/
-theorem repr_apply_eq_of_dual [Finite ι] (B : Basis ι R (StrongDual R E)) {v : ι → E}
+theorem repr_apply_eq_of_dual (B : Basis ι R (StrongDual R E)) {v : ι → E}
     (hB : ∀ i j, B j (v i) = if i = j then 1 else 0) (y : StrongDual R E) (j : ι) :
     B.repr y j = y (v j) := by
-  have := Fintype.ofFinite ι
-  conv_rhs => rw [← B.sum_repr y]
-  simp [-Module.Basis.sum_repr, hB]
+  conv_rhs => rw [← B.linearCombination_repr y]
+  simp [Finsupp.linearCombination_apply, Finsupp.sum, hB]
 
 /-- **A basis of the continuous dual expands covectors.** If the covectors of a basis `B` of the
 continuous dual are dual to the vectors `vᵢ`, then `∑ⱼ y(vⱼ) Bⱼ = y`. -/
