@@ -57,6 +57,11 @@ gives the power-sum expansions `hₙ = ∑_μ z_μ⁻¹ p_μ` and `eₙ = ∑_μ
 * `TauCeti.SymmetricFunction.skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew`: the commutator
   `p_m^⊥ ∘ p_n - p_n ∘ p_m^⊥` of the skewing operator `p_m^⊥` with multiplication by `p_n` is
   multiplication by `n δ_(mn)`.
+* `TauCeti.SymmetricFunction.skew_psumOrZero_of_stablePsum`,
+  `TauCeti.SymmetricFunction.skew_psumOrZero_mul`: `p_r^⊥` is the derivation with
+  `p_r^⊥ p_n = n δ_(rn)`.
+* `TauCeti.SymmetricFunction.exists_forall_skew_psumOrZero_eq_zero`: every symmetric function is
+  killed by `p_r^⊥` for all large `r`.
 * `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_psumAlgHom`,
   `TauCeti.SymmetricFunction.psumAlgEquiv_symm_skew_of_stablePsum_apply`: `p_n^⊥` is
   `n ∂/∂X_(n - 1)` in the power sums.
@@ -206,6 +211,42 @@ theorem skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew {m : ℕ} (hm : m 
   rw [skew_comp_mulLeft_sub_mulLeft_comp_skew (isPrimitiveElem_of_stablePsum R hm)
     (isPrimitiveElem_of_stablePsum R hn), hallInner_of_stablePsum_of_stablePsum]
 
+/-- **Skewing by power sums of large degree vanishes**: every symmetric function `x` has an `N`
+such that `p_r^⊥ x = 0` for every `r ≥ N`. -/
+theorem exists_forall_skew_psumOrZero_eq_zero (x : SymmetricFunction R) :
+    ∃ N, ∀ r, N ≤ r → skew R (psumOrZero R r) x = 0 := by
+  obtain ⟨N, hN⟩ := exists_forall_skew_of_eq_zero x
+  refine ⟨N, fun r hr => ?_⟩
+  obtain rfl | hr0 := eq_or_ne r 0
+  · simp
+  · rw [psumOrZero_of_ne_zero R hr0, hN r hr]
+
+/-- **Skewing a homogeneous function by a power sum of larger degree gives zero**: `p_r^⊥ f = 0`
+for `f` of degree `n < r`. -/
+theorem skew_psumOrZero_of_eq_zero_of_lt {n r : ℕ} (f : stableSymmetricSubmodule R n)
+    (h : n < r) : skew R (psumOrZero R r) (of _ n f) = 0 := by
+  rw [psumOrZero_of_ne_zero R (Nat.ne_zero_of_lt h), skew_of_of_eq_zero_of_lt _ _ h]
+
+/-- **Skewing a power sum by a power sum**: `p_r^⊥ p_n = n δ_(rn)`, over every commutative ring. -/
+theorem skew_psumOrZero_of_stablePsum (r : ℕ) (hn : n ≠ 0) :
+    skew R (psumOrZero R r) (of _ n (stablePsum R hn)) =
+      if r = n then (n : SymmetricFunction R) else 0 := by
+  obtain rfl | hr := eq_or_ne r 0
+  · simp [hn.symm]
+  rw [psumOrZero_of_ne_zero R hr,
+    skew_apply_of_isPrimitiveElem _ (isPrimitiveElem_of_stablePsum R hn),
+    (isPrimitiveElem_of_stablePsum R hr).counit_eq_zero, hallInner_of_stablePsum_of_stablePsum]
+  split_ifs <;> simp [Algebra.smul_def]
+
+/-- **Skewing by a power sum is a derivation**: `p_r^⊥ (x y) = (p_r^⊥ x) y + x (p_r^⊥ y)`. This is
+`TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul` with `r = 0` allowed. -/
+theorem skew_psumOrZero_mul (r : ℕ) (x y : SymmetricFunction R) :
+    skew R (psumOrZero R r) (x * y) =
+      skew R (psumOrZero R r) x * y + x * skew R (psumOrZero R r) y := by
+  obtain rfl | hr := eq_or_ne r 0
+  · simp
+  · rw [psumOrZero_of_ne_zero R hr, skew_of_stablePsum_apply_mul]
+
 /-- **Skewing by `p_n` differentiates in the power sums**: for `n ≥ 1` and a polynomial `q` in
 the variables `X r`, with `X r` standing for the power sum `p_(r + 1)`,
 `p_n^⊥ q(p₁, p₂, …) = n (∂q/∂X_(n - 1))(p₁, p₂, …)`, over every commutative ring. -/
@@ -220,9 +261,8 @@ theorem skew_of_stablePsum_apply_psumAlgHom (hn : n ≠ 0) (q : MvPolynomial ℕ
   | mul_X p r hp =>
     have hX : skew R (of _ n (stablePsum R hn)) (of _ (r + 1) (stablePsum R r.succ_ne_zero)) =
         if n = r + 1 then (n : SymmetricFunction R) else 0 := by
-      rw [skew_apply_of_isPrimitiveElem _ (isPrimitiveElem_of_stablePsum R _),
-        (isPrimitiveElem_of_stablePsum R hn).counit_eq_zero, hallInner_of_stablePsum_of_stablePsum]
-      split_ifs with h <;> simp [Algebra.smul_def, h]
+      rw [← psumOrZero_of_ne_zero R hn, skew_psumOrZero_of_stablePsum]
+      split_ifs with h <;> simp [h]
     rw [map_mul, skew_of_stablePsum_apply_mul, hp, psumAlgHom_X, hX, Derivation.leibniz, pderiv_X,
       Pi.single_apply]
     by_cases h : n = r + 1

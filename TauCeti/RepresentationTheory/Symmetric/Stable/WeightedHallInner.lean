@@ -70,6 +70,8 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
   `TauCeti.SymmetricFunction.hallInner_psumScale_left`: scaling the power sums by a weight `c'`
   (`TauCeti.SymmetricFunction.psumScale`) on either side multiplies the weights,
   `⟨psumScale c' x, y⟩_c = ⟨x, y⟩_(c c')`; in particular `⟨x, y⟩_c = ⟨psumScale c x, y⟩`.
+* `TauCeti.SymmetricFunction.weightedHallInner_of_stablePsum_mul_left`: the adjoint of
+  multiplication by `pᵣ` is `c(r) pᵣ^⊥`, that is `⟨pᵣ x, y⟩_c = c(r) ⟨x, pᵣ^⊥ y⟩_c`.
 * `TauCeti.SymmetricFunction.isSymm_weightedHallInner`,
   `TauCeti.SymmetricFunction.nondegenerate_weightedHallInner`,
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_weightedHallInner`: the form is symmetric,
@@ -283,6 +285,17 @@ theorem hallInner_psumScale_left (c : ℕ → R) (x y : SymmetricFunction R) :
     hallInner R (psumScale c x) y = weightedHallInner R c x y := by
   rw [← weightedHallInner_one, weightedHallInner_psumScale_left]
   exact LinearMap.congr_fun₂ (congrArg _ (funext fun r => one_mul (c r))) x y
+
+/-- **The adjoint of multiplication by a power sum for the weighted form**: for `r ≥ 1`,
+`⟨pᵣ x, y⟩_c = c(r) ⟨x, pᵣ^⊥ y⟩_c`, where `pᵣ^⊥` is the skewing operator, the adjoint of
+multiplication by `pᵣ` for the Hall inner product. -/
+theorem weightedHallInner_of_stablePsum_mul_left (c : ℕ → R) {r : ℕ} (hr : r ≠ 0)
+    (x y : SymmetricFunction R) :
+    weightedHallInner R c (of _ r (stablePsum R hr) * x) y =
+      c r * weightedHallInner R c x (skew R (of _ r (stablePsum R hr)) y) := by
+  rw [← hallInner_psumScale_left, map_mul, psumScale_of_stablePsum, smul_mul_assoc,
+    LinearMap.map_smul₂, smul_eq_mul, hallInner_comm, ← hallInner_skew, hallInner_comm,
+    hallInner_psumScale_left]
 
 end Weighted
 
