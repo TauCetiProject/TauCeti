@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.End.Aeval
 public import TauCeti.Topology.Algebra.Module.Alternating.Basic
 public import TauCeti.Topology.Algebra.Module.Alternating.Curry
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -278,6 +279,32 @@ theorem IsOfType.add (h : ω.IsOfType J p q) (h' : ω'.IsOfType J p q) :
 
 theorem IsOfType.smul (h : ω.IsOfType J p q) (c : ℂ) : (c • ω).IsOfType J p q :=
   ⟨h.1, by rw [map_smul, h.2, smul_comm]⟩
+
+/-- The continuous alternating maps of a fixed type form a closed set. -/
+theorem isClosed_setOfPred_isOfType [ContinuousSMul ℝ V] [T2Space F] (J : V →L[ℝ] V) (p q k : ℕ) :
+    IsClosed {η : V [⋀^Fin k]→L[ℝ] F | η.IsOfType J p q} := by
+  by_cases h : p + q = k
+  · have hset : {η : V [⋀^Fin k]→L[ℝ] F | η.IsOfType J p q} =
+        ⋂ v : Fin k → V, {η | ∑ i, η (Function.update v i (J (v i))) =
+          (((p : ℂ) - (q : ℂ)) * Complex.I) • η v} := by
+      ext η
+      simp only [Set.mem_ofPred_eq, Set.mem_iInter, ContinuousAlternatingMap.isOfType_iff,
+        h, true_and, DFunLike.ext_iff, ContinuousLinearMap.alternatingDerivation_apply,
+        smul_apply]
+    rw [hset]
+    exact isClosed_iInter fun v ↦ isClosed_eq (by fun_prop) (by fun_prop)
+  · convert isClosed_empty (X := V [⋀^Fin k]→L[ℝ] F) using 1
+    ext η
+    simp [ContinuousAlternatingMap.isOfType_iff, h]
+
+/-- The continuous alternating maps of a fixed type form a convex set over the reals. -/
+theorem convex_setOfPred_isOfType (J : V →L[ℝ] V) (p q k : ℕ) :
+    Convex ℝ {η : V [⋀^Fin k]→L[ℝ] F | η.IsOfType J p q} := by
+  intro η hη θ hθ a b _ _ _
+  -- Membership in the displayed set is the type predicate for the convex combination.
+  change (a • η + b • θ).IsOfType J p q
+  rw [← IsScalarTower.algebraMap_smul ℂ a η, ← IsScalarTower.algebraMap_smul ℂ b θ]
+  exact (hη.smul _).add (hθ.smul _)
 
 theorem IsOfType.neg (h : ω.IsOfType J p q) : (-ω).IsOfType J p q :=
   ⟨h.1, by rw [map_neg, h.2, smul_neg]⟩
@@ -972,6 +999,15 @@ theorem isOfType_of_apply_update_eq_I_smul {ω : V [⋀^Fin k]→L[ℝ] F}
     ext v
     simp [ContinuousLinearMap.alternatingDerivation_apply, h, Finset.sum_const,
       ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]⟩
+
+/-- Inserting a vector into a form of pure type `(k + 1, 0)` leaves a form of type `(k, 0)`. -/
+theorem IsOfType.curryLeftTopological (hJ : ∀ v, J (J v) = -v)
+    {ω : V [⋀^Fin (k + 1)]→L[ℝ] F} (h : ω.IsOfType J (k + 1) 0) (w : V) :
+    (ω.curryLeftTopological w).IsOfType J k 0 := by
+  apply isOfType_of_apply_update_eq_I_smul
+  intro v i
+  simp only [curryLeftTopological_apply_apply, Matrix.vecCons, Fin.cons_update]
+  simpa only [Fin.cons_succ] using h.apply_update_eq_I_smul hJ (Fin.cons w v) i.succ
 
 section ComplexSpace
 

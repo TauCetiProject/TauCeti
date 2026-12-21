@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
+public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.ResidueField
+public import TauCeti.AlgebraicGeometry.Scheme.Normal
+public import TauCeti.Topology.NoetherianSpace.Decomposition
 
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.AlgebraicGeometry.PullbackCarrier
@@ -17,7 +20,11 @@ import Mathlib.AlgebraicGeometry.PullbackCarrier
 For an arbitrary scheme, its scheme of generic points is the disjoint union of the spectra of
 the residue fields at its component-generic points. Its structural morphism is a dominant
 monomorphism, and the pullback along a morphism has image the points mapping to component-generic
-points. This construction follows M. Temkin, *Tame distillation and desingularization by
+points. The generic-point scheme is normal and discrete. When the scheme has finitely many
+irreducible components (in particular, when it is Noetherian), the structural morphism is
+affine, so we can take the relative normalization in these residue fields.
+
+This construction follows M. Temkin, *Tame distillation and desingularization by
 p-alterations* (2017), §4.1.1, using Mathlib's `genericPoints`, scheme coproducts, and canonical
 morphisms from spectra of residue fields.
 
@@ -87,14 +94,44 @@ theorem range_fromGenericPointScheme (X : Scheme.{u}) :
   rw [← (sigmaMk _).surjective.range_comp (⇑X.fromGenericPointScheme),
     fromGenericPointScheme_comp_sigmaMk, Sigma.fst_surjective.range_comp, Subtype.range_val]
 
+/-- On stalks the structural map is the quotient onto the residue field. -/
+instance (X : Scheme.{u}) : SurjectiveOnStalks X.fromGenericPointScheme :=
+  IsZariskiLocalAtSource.sigmaDesc (P := @SurjectiveOnStalks) fun _ ↦ inferInstance
+
 /-- The structural morphism from the scheme of generic points is a monomorphism. -/
 instance (X : Scheme.{u}) : Mono X.fromGenericPointScheme := by
-  have : SurjectiveOnStalks X.fromGenericPointScheme :=
-    IsZariskiLocalAtSource.sigmaDesc (P := @SurjectiveOnStalks) fun _ ↦ inferInstance
   apply SurjectiveOnStalks.mono_of_injective
   apply Function.Injective.of_comp_right (g := sigmaMk _) _ (sigmaMk _).surjective
   rw [fromGenericPointScheme_comp_sigmaMk]
   exact Subtype.val_injective.comp Sigma.fst_injective
+
+open TauCeti.AlgebraicGeometry in
+/-- The scheme of generic points is normal, being a disjoint union of spectra of fields. -/
+instance (X : Scheme.{u}) : IsNormalScheme X.genericPointScheme :=
+  (isNormalScheme_iff_openCover (sigmaOpenCover fun x : genericPoints X ↦
+    Spec (X.residueField x))).mpr fun (x : genericPoints X) ↦
+      inferInstanceAs (IsNormalScheme (Spec (X.residueField x)))
+
+/-- The generic-point scheme has the discrete topology, even with infinitely many components. -/
+instance (X : Scheme.{u}) : DiscreteTopology X.genericPointScheme :=
+  (sigmaMk _).discreteTopology
+
+/-- A scheme with finitely many irreducible components has a finite generic-point scheme
+as a space. -/
+instance (X : Scheme.{u}) [Finite (irreducibleComponents X)] : Finite X.genericPointScheme := by
+  have : Finite (genericPoints X) :=
+    (genericPoints.finite (finite_coe_iff.mp inferInstance)).to_subtype
+  exact Finite.of_surjective _ (sigmaMk _).surjective
+
+/-- With finitely many components the generic-point morphism is affine: the preimage of
+any open is a finite discrete scheme. -/
+instance (X : Scheme.{u}) [Finite (irreducibleComponents X)] :
+    IsAffineHom X.fromGenericPointScheme where
+  isAffine_preimage U _ := by
+    let V := X.fromGenericPointScheme ⁻¹ᵁ U
+    have : Finite V.toScheme := Finite.of_injective _ V.ι.isOpenEmbedding.injective
+    have : DiscreteTopology V.toScheme := V.ι.isOpenEmbedding.discreteTopology
+    exact inferInstanceAs (IsAffine V.toScheme)
 
 /-- The scheme of generic points has dense image in the original scheme. -/
 instance (X : Scheme.{u}) : IsDominant X.fromGenericPointScheme := by

@@ -129,10 +129,11 @@ results for operators of Laplace type on bundles
 * `TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_re_inner_pos`,
   `TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_re_inner_pos`: their
   principal symbols are the real powers `σ_d(P) ^ (-σ)` and `σ_d(P) ^ σ` of the principal symbol.
-* `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow`,
-  `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_posPow`,
-  `TauCeti.IsSectionClassicalElliptic.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow`,
-  `TauCeti.IsSectionClassicalElliptic.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow`:
+* In the namespace `TauCeti.IsSectionClassicalElliptic`,
+  `exists_mem_sectionClassicalPseudodifferentialOperators_negPow`,
+  `exists_mem_sectionClassicalPseudodifferentialOperators_posPow`,
+  `sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow`,
+  `sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow`:
   for an elliptic operator with a self-adjoint, strictly positive realization with compact
   resolvent, the real powers are classical with principal symbols `σ_d(P) ^ (-σ)` and `σ_d(P) ^ σ`.
 
