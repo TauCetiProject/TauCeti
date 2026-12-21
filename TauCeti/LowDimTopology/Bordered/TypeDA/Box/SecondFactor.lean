@@ -510,7 +510,7 @@ private theorem boxTypeDACoeff_toConeHom_cone_inl (n : ℕ) (c : Fin n → C) (y
       rintro (v | v | v) _ h
       · exact ⟨.inl v, rfl⟩
       · exact ⟨.inr v, rfl⟩
-      · simp [TypeDAHom.Homotopy.toConeLevel] at h)
+      · simp at h)
 
 /-- The columns of `P ⊠_I (id, h)` on the generators of `P ⊠_I Q` are those of the identity. -/
 private theorem boxTensorTypeDAHom_toConeHom_coeff_inl (hPu : P.IsStrictlyUnital ιA idemA)
@@ -600,9 +600,9 @@ private theorem boxTypeDACoeff_compConeHom_cone_inl_inl (n : ℕ) (c : Fin n →
     (by
       rintro ((v | v) | (v | v)) _ h
       · exact ⟨.inl v, rfl⟩
-      · simp [TypeDAHom.compConeLevel] at h
+      · simp at h
       · exact ⟨.inr v, rfl⟩
-      · simp [TypeDAHom.compConeLevel] at h)
+      · simp at h)
 
 /-- **The block of `P ⊠ fromBlocks (g ∘ f) 0 0 g` from `Q'` to the second copy of `Q''` is
 `P ⊠ g`.** The generators of `Q'` and of the second copy of `Q''` span the interval of levels
@@ -618,9 +618,9 @@ private theorem boxTypeDACoeff_compConeHom_cone_inr_inr (n : ℕ) (c : Fin n →
     (by rintro n c (u | u) (u' | u') <;> simp) n c y y' (.inl z') (.inr z'')
     (by
       rintro ((v | v) | (v | v)) h _
-      · simp [TypeDAHom.compConeLevel] at h
+      · simp at h
       · exact ⟨.inl v, rfl⟩
-      · simp [TypeDAHom.compConeLevel] at h
+      · simp at h
       · exact ⟨.inr v, rfl⟩)
 
 variable [DecidableEq T] {idemA : Y → T} (hPc : P.IsRightIdemCompatible ιA idemA)

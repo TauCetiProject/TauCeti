@@ -53,12 +53,12 @@ of `Q` over the module `TauCeti.TypeDAStructure.boxModule` of `P`) lives on the 
   bimodule (`TauCeti.TypeDAStructure.boxTypeDA`) with `(M ⊠ P) ⊠ Q = M ⊠ (P ⊠ Q)`
   (`TauCeti.TypeDAStructure.typeABoxModule_boxModule_act_apply`).
 
-If the coefficients of `Q` never lower a level `ℓ` on its generators, the operation of `P` on the
-entries of its block matrix along a path of generators vanishes unless the level weakly increases
-along the path (`TauCeti.TypeDAStructure.apply_blockMatrix_eq_zero_of_not_monotone_comp`, in
-`TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA`). So
-`P ⊠ Q` never lowers the level either (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt`), and
-between two generators its coefficients only see the generators of `Q` whose levels lie in between
+If the coefficients of `Q` never lower a level `ℓ` on its generators, neither do the operations of
+`(B ⊠ P) ⊠ Q` (`TauCeti.TypeDAStructure.typeABoxAct_apply_eq_zero_of_lt` and
+`TauCeti.TypeDAStructure.typeABoxAct_apply_eq_of_restrict`, in
+`TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA`). Read at the unit rows, `P ⊠ Q` never lowers
+the level either (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt`), and between two
+generators its coefficients only see the generators of `Q` whose levels lie in between
 (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict`).
 
 If `Q` is compatible with right idempotents `idemC` of `C`
@@ -490,14 +490,14 @@ from generators of higher level `ℓ` to generators of lower level, so do those 
 theorem boxTypeDACoeff_eq_zero_of_lt (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ)
     (c : Fin n → C) {p q : Y × V} (h : ℓ q.2 < ℓ p.2) : P.boxTypeDACoeff D hdB n c p q = 0 := by
   obtain ⟨K, hK⟩ := hP
-  rw [P.boxTypeDACoeff_eq_sum D hdB hK]
-  refine sum_eq_zero fun k _ => sum_eq_zero fun x _ => sum_eq_zero fun w _ =>
-    ite_eq_right_iff.2 fun hc => ?_
-  rw [D.apply_blockMatrix_eq_zero_of_not_monotone_comp ℓ hD c (P.coeff k) x w fun hm => ?_,
-    Matrix.zero_apply]
-  have := hm (Fin.zero_le (Fin.last k))
-  simp only [Function.comp_apply, hc.2.2.1, hc.2.2.2] at this
-  exact not_le.2 h this
+  rw [boxTypeDACoeff_apply, D.typeABoxAct_apply_eq_zero_of_lt _ ℓ hD
+    (P.boxModule_act_eq_zero_of_le _ hK) n c _ q.2 fun z hz => ?_, Pi.zero_apply]
+  -- The unit row at `p` is supported only at `p.2`.
+  obtain ⟨y', hy'⟩ := Function.ne_iff.1 hz
+  obtain rfl : (y', z) = p := by
+    by_contra hp
+    exact hy' (Pi.single_eq_of_ne hp _)
+  exact h
 
 /-- **`P ⊠ D` on an interval of levels.** Let `e : W → V` be injective, with the coefficients of a
 type `DA` bimodule `D'` on `W` those of `D` between the images of `e`, and let `u` and `u'` be
@@ -512,24 +512,20 @@ theorem boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict (hP : ∃ K, ∀ k, K ≤ k
     P.boxTypeDACoeff D hdB n c (y, e u) (y', e u') =
       P.boxTypeDACoeff D' hdB n c (y, u) (y', u') := by
   obtain ⟨K, hK⟩ := hP
-  rw [P.boxTypeDACoeff_eq_sum D hdB hK, P.boxTypeDACoeff_eq_sum D' hdB hK]
-  refine sum_congr rfl fun k _ => sum_congr rfl fun x _ => ?_
-  refine (Fintype.sum_of_injective (fun r => e ∘ r) he.comp_left _ _ (fun w hw => ?_)
-    fun r => ?_).symm
-  · refine ite_eq_right_iff.2 fun hc => ?_
-    by_cases hm : Monotone (ℓ ∘ w)
-    · -- A path along which the level weakly increases stays in the image of `e`.
-      refine absurd ?_ hw
-      have hw' (t : Fin (k + 1)) : w t ∈ Set.range e := by
-        have h₀ := hm (Fin.zero_le t)
-        have h₁ := hm (Fin.le_last t)
-        simp only [Function.comp_apply, hc.2.2.1, hc.2.2.2] at h₀ h₁
-        exact hconv _ h₀ h₁
-      choose r hr using hw'
-      exact ⟨r, funext hr⟩
-    · rw [D.apply_blockMatrix_eq_zero_of_not_monotone_comp ℓ hD c (P.coeff k) x w hm,
-        Matrix.zero_apply]
-  · simp only [Function.comp_apply, he.eq_iff, D.blockMatrix_apply_eq_of_restrict hDD']
+  rw [boxTypeDACoeff_apply, boxTypeDACoeff_apply, D.typeABoxAct_apply_eq_of_restrict _ ℓ hD
+    (P.boxModule_act_eq_zero_of_le _ hK) he hDD' n c _ u' fun z v hz h₀ h₁ => ?_]
+  · -- The unit row at `(y, e u)` restricts along `e` to the unit row at `(y, u)`.
+    have hφ : (fun z y'' => Pi.single (M := fun _ : Y × V => B) (y, e u) 1 (y'', z)) ∘ e =
+        fun z y'' => Pi.single (M := fun _ : Y × W => B) (y, u) 1 (y'', z) := by
+      funext z y''
+      simp only [Function.comp_apply, Pi.single_apply, Prod.mk.injEq, he.eq_iff]
+    rw [hφ]
+  -- The unit row at `(y, e u)` is supported only at `e u`.
+  obtain ⟨y'', hy''⟩ := Function.ne_iff.1 hz
+  obtain ⟨-, rfl⟩ : (y'', z) = (y, e u) := by
+    by_contra hp
+    exact hy'' (Pi.single_eq_of_ne hp _)
+  exact hconv v h₀ h₁
 
 end Level
 

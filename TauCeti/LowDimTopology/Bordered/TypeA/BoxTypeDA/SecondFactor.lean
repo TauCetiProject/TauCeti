@@ -100,8 +100,9 @@ action of `M ⊠ –` in its second factor; the first factor is
 * `TauCeti.TypeDAHom.typeABoxMap_id_apply`: `M ⊠ id` for a strictly unital module `M`.
 * `TauCeti.TypeDAHom.exists_forall_ge_typeABoxHom_map_eq_zero`: `M ⊠ f` is bounded when `P`, `P'`
   and `f` are.
-* `TauCeti.TypeDAHom.typeABoxTensorHom_add` and `TauCeti.TypeDAHom.typeABoxTensorHom_id`:
-  `M ⊠_I –` is additive and sends the identity to the identity.
+* `TauCeti.TypeDAHom.typeABoxTensorHom_add`, `TauCeti.TypeDAHom.typeABoxTensorHom_zero_map` and
+  `TauCeti.TypeDAHom.typeABoxTensorHom_id`: `M ⊠_I –` is additive and sends the identity to the
+  identity.
 * `TauCeti.TypeDAHom.nonempty_homotopy_comp_typeABoxTensorHom_id`: homotopy invariance of
   `M ⊠_I P` in `P`.
 
@@ -515,6 +516,14 @@ theorem typeABoxTensorHom_add (f g : TypeDAHom P P') :
     LinearMap.ext fun ψ => Subtype.ext <| by
       simp [typeABoxMap_add Mm hM]
 
+/-- **`M ⊠_I –` sends zero to zero**: every component of `M ⊠_I 0` vanishes. Morphisms of
+ungraded `A∞` modules carry no zero instance, so the law is stated on the components. -/
+@[simp]
+theorem typeABoxTensorHom_zero_map (n : ℕ) :
+    ((0 : TypeDAHom P P').typeABoxTensorHom hMu hdι hM).map n = 0 :=
+  MultilinearMap.ext fun a => LinearMap.ext fun ψ => Subtype.ext <| by
+    simp [typeABoxMap_zero Mm hM]
+
 /-- **The identity induces the identity**: for idempotents `ιB s` that are idempotent cycles,
 `M ⊠_I id` is the identity morphism of `M ⊠_I P`. Its only component is
 `ψ ↦ (y ↦ m₂(ψ y, ιB (idem y)))` (`TauCeti.TypeDAHom.typeABoxMap_id_apply`), which fixes the row
@@ -554,7 +563,7 @@ private theorem typeABoxMap_toConeHom_apply_inl {K : ℕ} (hK : ∀ k, K ≤ k �
       rintro _ (v | v | v) _ _ h
       · exact ⟨.inl v, rfl⟩
       · exact ⟨.inr v, rfl⟩
-      · simp [Homotopy.toConeLevel] at h)
+      · simp at h)
   have he : (Sum.elim φ 0 : Y ⊕ (Y ⊕ Y') → M) ∘ Sum.map _root_.id Sum.inl = Sum.elim φ 0 :=
     funext fun u => by rcases u with u | u <;> rfl
   rw [he] at h
@@ -610,7 +619,7 @@ private theorem typeABoxMap_compConeHom_apply_inl_inl {K : ℕ} (hK : ∀ k, K �
     (e := Sum.map Sum.inl Sum.inl) (Sum.inl_injective.sumMap Sum.inl_injective)
     (D' := (g.comp f hdB).cone) (by rintro n c (u | u) (u' | u') <;> simp) n a
     (Sum.elim (Sum.elim φ 0) 0) (.inr y) (by
-      rintro ((v₀ | v₀) | (v₀ | v₀)) ((v | v) | (v | v)) _ _ _ <;> simp_all [compConeLevel])
+      rintro ((v₀ | v₀) | (v₀ | v₀)) ((v | v) | (v | v)) _ _ _ <;> simp_all)
   have he : (Sum.elim (Sum.elim φ 0) 0 : (Y ⊕ Y') ⊕ (Y'' ⊕ Y'') → M) ∘ Sum.map Sum.inl Sum.inl =
       Sum.elim φ 0 :=
     funext fun u => by rcases u with u | u <;> rfl
@@ -626,7 +635,7 @@ private theorem typeABoxMap_compConeHom_apply_inr_inl {K : ℕ} (hK : ∀ k, K �
   rw [typeABoxMap_apply]
   refine (compConeHom hdB hι hdι g f).cone.typeABoxAct_apply_eq_zero_of_lt Mm
     (compConeLevel Y Y' Y'') (compConeHom_cone_coeff_eq_zero_of_lt hdB hι hdι g f) hK n a _ _ ?_
-  rintro ((v₀ | v₀) | (v₀ | v₀)) h₀ <;> simp_all [compConeLevel]
+  rintro ((v₀ | v₀) | (v₀ | v₀)) h₀ <;> simp_all
 
 /-- The components of `M ⊠ fromBlocks (g ∘ f) 0 0 g` on the row vectors at the generators of `P'`,
 at the second copy of `P''`, are those of `M ⊠ g`: the generators of `P'` and of the second copy of
@@ -640,7 +649,7 @@ private theorem typeABoxMap_compConeHom_apply_inr_inr {K : ℕ} (hK : ∀ k, K �
     (e := Sum.map Sum.inr Sum.inr) (Sum.inr_injective.sumMap Sum.inr_injective)
     (D' := g.cone) (by rintro n c (u | u) (u' | u') <;> simp) n a
     (Sum.elim (Sum.elim 0 φ) 0) (.inr y) (by
-      rintro ((v₀ | v₀) | (v₀ | v₀)) ((v | v) | (v | v)) _ _ _ <;> simp_all [compConeLevel])
+      rintro ((v₀ | v₀) | (v₀ | v₀)) ((v | v) | (v | v)) _ _ _ <;> simp_all)
   have he : (Sum.elim (Sum.elim 0 φ) 0 : (Y ⊕ Y') ⊕ (Y'' ⊕ Y'') → M) ∘ Sum.map Sum.inr Sum.inr =
       Sum.elim φ 0 :=
     funext fun u => by rcases u with u | u <;> rfl
