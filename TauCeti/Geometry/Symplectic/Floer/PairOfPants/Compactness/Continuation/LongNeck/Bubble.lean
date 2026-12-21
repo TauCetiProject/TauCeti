@@ -68,8 +68,10 @@ namespace, from
   namespace: for closed `σ`, a pseudoholomorphic sphere at every such bubbling point, whose class
   has area between the quantum and the mass.
 
-Iterating the spheres to sphere trees, and the Floer cylinders of the inner Hamiltonians that break
-off between the truncation and the translated windows, are not treated here.
+The bubble trees at these bubbling points are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Bubble.Tree`. The
+Floer cylinders of the inner Hamiltonians that break off between the truncation and the translated
+windows are not treated here.
 
 ## References
 
