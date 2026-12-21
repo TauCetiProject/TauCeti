@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.PID
-public import TauCeti.Algebra.Module.Submodule.FiniteIndex
+public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.LinearAlgebra.Dual.FiniteIndex
 public import TauCeti.LinearAlgebra.Submodule.Primitive
@@ -184,7 +184,7 @@ private theorem index_cast_ne_zero : (d.dualSublattice.toAddSubgroup.index : ℚ
 
 /-- The rational pairing `N × M° → ℚ` extending the integer pairing on `N° × M°`. -/
 def pair : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice →ₗ[ℤ] ℚ :=
-  let f := d.dualSublattice.subtype.toAddMonoidHom
+  let f := d.dualSublattice.toAddSubgroup.subtype
   have hf : Function.Injective f := Subtype.val_injective
   let ext := (f.rationalDualExtendEquiv ℚ hf).toLinearMap.toAddMonoidHom
   (ext.comp ((AddMonoidHom.compHom (Int.castAddHom ℚ)).comp
@@ -193,7 +193,7 @@ def pair : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice →ₗ[ℤ] ℚ :=
 /-- Evaluate the rational pairing by extension along the dual sublattice inclusion. -/
 theorem pair_apply (n : N) (φ : Module.Dual ℤ d.dualSublattice) :
     d.pair n φ =
-      d.dualSublattice.subtype.toAddMonoidHom.rationalDualExtendEquiv ℚ Subtype.val_injective
+      d.dualSublattice.toAddSubgroup.subtype.rationalDualExtendEquiv ℚ Subtype.val_injective
         ((Int.castAddHom ℚ).comp φ.toAddMonoidHom) n := by
   simp only [pair, AddMonoidHom.toIntLinearMap₂_apply, AddMonoidHom.flip_apply,
     AddMonoidHom.comp_apply, AddMonoidHom.compHom_apply_apply, LinearMap.toAddMonoidHom'_apply,
@@ -205,7 +205,7 @@ theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n
     d.pair n φ = (φ ⟨k • n, hkn⟩ : ℚ) / (k : ℚ) := by
   simpa only [pair_apply, AddMonoidHom.comp_apply, Int.coe_castAddHom,
     LinearMap.toAddMonoidHom_coe, smul_eq_mul, div_eq_inv_mul] using
-    d.dualSublattice.subtype.toAddMonoidHom.rationalDualExtendEquiv_apply_apply_of_map_eq_nsmul
+    d.dualSublattice.toAddSubgroup.subtype.rationalDualExtendEquiv_apply_apply_of_map_eq_nsmul
       (S := ℚ) Subtype.val_injective ((Int.castAddHom ℚ).comp φ.toAddMonoidHom)
       (x := ⟨k • n, hkn⟩) (y := n) hk rfl
 
@@ -228,11 +228,13 @@ theorem pair_eq_div_of_zsmul_mem {n : N} {k : ℤ} (hk : k ≠ 0) (hkn : k • n
 theorem pair_dualRestrict (n : N) (ψ : Module.Dual ℤ N) :
     d.pair n (d.dualSublattice.dualRestrict ψ) = (ψ n : ℚ) := by
   have he : (Int.castAddHom ℚ).comp (d.dualSublattice.dualRestrict ψ).toAddMonoidHom =
-      ((Int.castAddHom ℚ).comp ψ.toAddMonoidHom).comp d.dualSublattice.subtype.toAddMonoidHom := by
-    ext
-    simp
+      ((Int.castAddHom ℚ).comp ψ.toAddMonoidHom).comp d.dualSublattice.toAddSubgroup.subtype := by
+    ext x
+    -- The subgroup inclusion and the submodule inclusion both send x to its underlying value.
+    change (ψ x.val : ℚ) = (ψ x.val : ℚ)
+    rfl
   rw [pair_apply, he, AddMonoidHom.rationalDualExtendEquiv_comp (S := ℚ)
-    d.dualSublattice.subtype.toAddMonoidHom Subtype.val_injective
+    d.dualSublattice.toAddSubgroup.subtype Subtype.val_injective
     ((Int.castAddHom ℚ).comp ψ.toAddMonoidHom)]
   simp
 

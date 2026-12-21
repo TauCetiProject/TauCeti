@@ -78,12 +78,6 @@ theorem rationalDualExtendEquiv_apply (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) :
     f.rationalDualExtendEquiv S hf m = (f.range.index : ℚ)⁻¹ • m.comp (f.indexInverse hf) := (rfl)
 
-/-- Evaluate an extended character on a vector via the index inverse. -/
-theorem rationalDualExtendEquiv_apply_apply (f : M →+ N) (hf : Function.Injective f)
-    [f.range.FiniteIndex] (m : M →+ R) (y : N) :
-    f.rationalDualExtendEquiv S hf m y = (f.range.index : ℚ)⁻¹ • m (f.indexInverse hf y) :=
-  (rfl)
-
 /-- The inverse of rational character extension is restriction. -/
 @[simp]
 theorem rationalDualExtendEquiv_symm_apply (f : M →+ N) (hf : Function.Injective f)

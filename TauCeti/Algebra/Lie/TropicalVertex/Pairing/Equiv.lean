@@ -169,11 +169,8 @@ theorem coordinateGradedLieHom_apply_symm_apply [DecidableEq Γ] [DecidableEq Γ
     (y : characterSubalgebra (R := R) e ρ' V) :
     (coordinateGradedLieHom T S h hρ hUV)
       ((coordinateGradedLieHom T.symm S.symm he hρ' hVU') y) = y := by
-  have heq := le_antisymm h (AddSubmonoid.map_symm_le_iff_le_map.mp he)
-  have hr : ∀ m ∈ V, m.comp S.toAddMonoidHom ∈ U := by
-    simpa only [AddEquiv.symm_symm] using hVU'
-  simpa only [lieEquivOfEquiv_apply, lieEquivOfEquiv_symm_apply] using
-    (lieEquivOfEquiv T S heq hρ hUV hr).apply_symm_apply y
+  -- The double inverses of T and S reduce to the original equivalences.
+  exact coordinateGradedLieHom_symm_apply_apply T.symm S.symm he hρ' hVU' h hρ hUV y
 
 open scoped TropicalVertex
 
@@ -249,11 +246,8 @@ theorem completedMap_coordinateGradedLieHom_apply_symm_apply
     (y : e.completedBCHGroup (restrictedGrading (R := R) e ρ' V)) :
     (coordinateGradedLieHom T S h hρ hUV).completedMap
       ((coordinateGradedLieHom T.symm S.symm he hρ' hVU').completedMap y) = y := by
-  have heq := le_antisymm h (AddSubmonoid.map_symm_le_iff_le_map.mp he)
-  have hr : ∀ m ∈ V, m.comp S.toAddMonoidHom ∈ U := by
-    simpa only [AddEquiv.symm_symm] using hVU'
-  simpa only [completedEquivOfEquiv_apply, completedEquivOfEquiv_symm_apply] using
-    (completedEquivOfEquiv T S heq hρ hUV hr).apply_symm_apply y
+  -- The double inverses of T and S reduce to the original equivalences.
+  exact completedMap_coordinateGradedLieHom_symm_apply_apply T.symm S.symm he hρ' hVU' h hρ hUV y
 
 end LieHom
 
