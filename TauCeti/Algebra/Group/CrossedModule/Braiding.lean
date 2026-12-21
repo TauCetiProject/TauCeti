@@ -23,15 +23,19 @@ makes the Galois cohomology of a crossed module commutative: a braiding compatib
 Galois action makes `H⁰` a commutative group, and a symmetric one is the structure behind
 Borovoi's abelian group law on `H¹`.
 
-There are two basic examples, the two kinds of crossed modules met in the abelianization of the
-Galois cohomology of a connected reductive group `G`:
+This file builds two basic examples:
 
-* a crossed module whose boundary is surjective, such as `G_sc → G_ad` over an algebraically
-  closed field, has exactly one braiding (`CrossedModule.Braiding.ofSurjective`): `{x, y}` is the
-  commutator in `T` of preimages of `x` and `y`. It is symmetric.
+* a crossed module whose boundary is surjective, such as `G_sc → G_ad`, or `G_sc → G` for a
+  semisimple group `G`, over an algebraically closed field, has exactly one braiding
+  (`CrossedModule.Braiding.ofSurjective`): `{x, y}` is the commutator in `T` of preimages of `x`
+  and `y`. It is symmetric.
 * a crossed module with `H` commutative acting trivially on `T`, that is a two-term complex of
   commutative groups such as `Z(G_sc) → Z(G)`, has the trivial braiding
   (`CrossedModule.Braiding.trivial`), which is symmetric.
+
+The crossed module `G_sc → G` of a general connected reductive group `G`, whose braiding gives
+Borovoi's abelian group law, is covered by neither example: its boundary is not surjective unless
+`G` is semisimple, and `G` is not commutative. Its braiding is not built here.
 
 A braiding forces `H` to act trivially on the kernel of `∂`
 (`CrossedModule.Braiding.act_eq_self_of_mem_ker`). So the crossed module `ℤ/3 → ℤ/2` with trivial
@@ -105,6 +109,11 @@ instance : FunLike M.Braiding H (H → T) where
 theorem toFun_eq_coe (B : M.Braiding) : B.toFun = ⇑B :=
   (rfl)
 
+@[simp]
+theorem coe_mk (f : H → H → T) (h₁ h₂ h₃ h₄ h₅) :
+    ⇑(⟨f, h₁, h₂, h₃, h₄, h₅⟩ : M.Braiding) = f :=
+  (rfl)
+
 /-- Two braidings are equal when they agree on all pairs. -/
 @[ext]
 theorem ext {B B' : M.Braiding} (h : ∀ x y, B x y = B' x y) : B = B' :=
@@ -165,6 +174,12 @@ class IsSymmetric : Prop where
   /-- The braiding of `y` and `x` is inverse to the braiding of `x` and `y`. -/
   apply_mul_apply_swap (x y : H) : B x y * B y x = 1
 
+attribute [simp] IsSymmetric.apply_mul_apply_swap
+
+/-- For a symmetric braiding, `{y, x} = {x, y}⁻¹`. -/
+theorem IsSymmetric.apply_swap [B.IsSymmetric] (x y : H) : B y x = (B x y)⁻¹ :=
+  eq_inv_of_mul_eq_one_right (IsSymmetric.apply_mul_apply_swap x y)
+
 /-- A braiding is **equivariant** for actions of `G` on `T` and on `H`:
 `g • {x, y} = {g • x, g • y}`. -/
 class IsEquivariant (G : Type*) [Monoid G] [MulDistribMulAction G T] [MulDistribMulAction G H] :
@@ -186,8 +201,9 @@ private theorem mul_act_inv_eq_of_boundary_eq (hs : Function.Surjective M.bounda
     rw [MonoidHom.mem_ker]
     simpa using h
   have hc : s * z = z * s := Subgroup.mem_center_iff.mp (M.ker_le_center hz) s
-  simp only [act_boundary, mul_inv_rev]
-  rw [show a * z * (s * (z⁻¹ * a⁻¹) * s⁻¹) = a * (z * s) * z⁻¹ * a⁻¹ * s⁻¹ by group, ← hc]
+  have hz' : M.act (M.boundary s) z = z := by
+    rw [act_boundary, hc, mul_inv_cancel_right]
+  simp only [mul_inv_rev, map_mul, map_inv, hz']
   group
 
 /-- The commutator `a * y • a⁻¹` of a chosen preimage `a` of `x` with `y`. -/

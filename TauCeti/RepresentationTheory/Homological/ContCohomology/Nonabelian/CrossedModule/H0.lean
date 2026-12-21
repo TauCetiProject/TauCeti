@@ -486,9 +486,9 @@ theorem mul_comm_of_braiding (B : M.Braiding) [B.IsEquivariant G] (x y : H0 G M)
   refine ⟨B z'.elem⁻¹ z.elem⁻¹, by simp [mul_assoc], Cocycle.ext fun g ↦ ?_⟩
   have hsmul (w : ZeroCocycle G M) : g • w.elem⁻¹ = M.boundary (w.cocycle g)⁻¹ * w.elem⁻¹ := by
     rw [smul_inv', ZeroCocycle.smul_elem, mul_inv_rev, map_inv]
-  rw [Cocycle.twist_apply, ZeroCocycle.mul_cocycle_apply, ZeroCocycle.mul_cocycle_apply,
-    Braiding.IsEquivariant.smul_apply, hsmul, hsmul, Braiding.apply_boundary_mul_boundary_mul,
-    inv_inv, inv_inv, map_inv (M.act z'.elem⁻¹)]
+  simp only [Cocycle.twist_apply, ZeroCocycle.mul_cocycle_apply,
+    Braiding.IsEquivariant.smul_apply, hsmul, Braiding.apply_boundary_mul_boundary_mul]
+  simp only [inv_inv, map_inv]
   group
 
 /-- The **commutative group structure** on `H⁰(G, T → H)` of a crossed module with a braiding
