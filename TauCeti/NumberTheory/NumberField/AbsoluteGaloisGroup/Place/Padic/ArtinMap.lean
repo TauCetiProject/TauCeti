@@ -14,6 +14,7 @@ import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
@@ -305,11 +306,9 @@ private theorem apply_eq_pow_of_isFrob_restrictScalarsAutCongr {τ : Field.absol
     rw [zero_pow hn]
     exact map_zero (F := Gal(AlgebraicClosure Kᵥ/Kᵥ)) τ
   set ι := algebraicClosureEquiv K e
-  have : CharP (IsLocalRing.ResidueField (integerValuationSubring p)) p :=
-    (IsLocalRing.charP_residueField_iff Fact.out).mpr <|
-      (ValuationSubring.valuation_lt_one_iff _ _).mpr <|
-        (integerValuationSubring p).mem_nonunits_iff.mp
-          (by simpa using mem_nonunits_integerValuationSubring.mpr (PadicAlgCl.norm_p_lt_one p))
+  have : CharP (IsLocalRing.ResidueField (integerValuationSubring p)) p := by
+    rw [_root_.PadicAlgCl.integerValuationSubring_eq_normedField_valuationSubring]
+    exact _root_.PadicAlgCl.instCharPResidueField (p := p)
   have := charP_residueField Kᵥ p
   have hN : (integerValuationSubring p).valuation (Nat.card 𝓀[Kᵥ] ^ f - 1 : ℕ) = 1 := by
     rw [ValuationSubring.valuation_natCast_eq_one_iff, ringChar.eq _ p]
