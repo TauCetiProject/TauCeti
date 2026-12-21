@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Endpoints
 public import TauCeti.Probability.RandomSums.MomentBound.Basic
-import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Length bounds for optimal type and cotype constants
@@ -53,6 +52,7 @@ theorem typeAt_le_card_rpow_mul (hp : p ≠ 0) (hpq : p ≤ q) :
   rw [typeAt_le_iff]
   intro x
   have h := PiLp.ofReal_norm_toLp_ofLp_le_card_rpow_mul (WithLp.toLp q x) hp hpq
+    fun i ↦ norm_nonneg (x i)
   rw [WithLp.ofLp_toLp, Fintype.card_fin] at h
   calc
     lawNorm ν s x ≤ typeAt E ν p s n * ENNReal.ofReal ‖WithLp.toLp p x‖ :=
@@ -70,6 +70,7 @@ theorem cotypeAt_le_card_rpow_mul (hp : p ≠ 0) (hpq : p ≤ q) :
   rw [cotypeAt_def]
   refine iSup_le fun x ↦ ?_
   have h := PiLp.ofReal_norm_toLp_ofLp_le_card_rpow_mul (WithLp.toLp q x) hp hpq
+    fun i ↦ norm_nonneg (x i)
   rw [WithLp.ofLp_toLp, Fintype.card_fin] at h
   calc
     _ ≤ ((n : ℝ≥0∞) ^ (1 / p.toReal - 1 / q.toReal) *
