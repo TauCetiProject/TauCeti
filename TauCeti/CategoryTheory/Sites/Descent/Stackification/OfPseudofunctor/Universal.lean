@@ -263,11 +263,11 @@ lemma stackificationOfPseudofunctorUniversal_counitIso_app (ψ : F ⟶ G) :
       eqToIso (by
         exact stackificationOfPseudofunctorUniversal_counit_source.{w, v', u'} J ψ) ≪≫
         toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ := by
-  -- In the symmetric equivalence, the counit is the given comparison. Its component
-  -- is the corresponding component of NatIso.ofComponents. The composite evaluates to
-  -- the canonical lift composed with the unit, so the object transport is reflexive.
-  change toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ = Iso.refl _ ≪≫ _
-  exact (Iso.refl_trans _).symm
+  apply Iso.ext
+  simp only [stackificationOfPseudofunctorUniversal, Equivalence.symm_counitIso,
+    Functor.equivOfCompIso_unitIso, Iso.app_hom, Iso.trans_hom]
+  -- The component of the specified comparison is its given map, and the transport is reflexive.
+  exact (Category.id_comp _).symm
 
 /-- The forward counit component is the restriction map of the canonical lift. -/
 @[reassoc, simp]
