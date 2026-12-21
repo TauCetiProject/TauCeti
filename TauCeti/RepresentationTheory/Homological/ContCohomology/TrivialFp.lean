@@ -305,13 +305,13 @@ coefficient morphism along the quotient map. This pins the coefficient identific
 inflation. -/
 theorem trivialFpQuotientToInvariantsIso_hom_comp_quotientToInvariantsι :
     (TopRep.resFunctor
-          (Subgroup.quotientMkContinuousMonoidHom N : G →* G ⧸ N)).map
+          (QuotientTopGroup.mk N : G →* G ⧸ N)).map
         (trivialFpQuotientToInvariantsIso p G N).hom ≫
       (eqToHom (congrArg (fun ψ =>
         TopRep.res ψ (TopRep.quotientToInvariants (trivialFp p G) N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫
+        (QuotientTopGroup.coe_mk N)) ≫
       TopRep.quotientToInvariantsι (trivialFp p G) N) =
-        eqToHom (res_trivialFp_hom p (Subgroup.quotientMkContinuousMonoidHom N).toMonoidHom) := by
+        eqToHom (res_trivialFp_hom p (QuotientTopGroup.mk N).toMonoidHom) := by
   ext x
   -- Expose only application of the underlying linear maps in the coerced composite.
   -- This lets eqToHom_hom_apply remove the restriction transport before the coefficient
@@ -319,19 +319,19 @@ theorem trivialFpQuotientToInvariantsIso_hom_comp_quotientToInvariantsι :
   change (TopRep.quotientToInvariantsι (trivialFp p G) N).hom
       ((eqToHom (congrArg (fun ψ =>
         TopRep.res ψ (TopRep.quotientToInvariants (trivialFp p G) N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom
+        (QuotientTopGroup.coe_mk N))).hom
         (((trivialFpQuotientToInvariantsIso p G N).hom).hom x)) =
-    (eqToHom (res_trivialFp_hom p (Subgroup.quotientMkContinuousMonoidHom N).toMonoidHom)).hom x
+    (eqToHom (res_trivialFp_hom p (QuotientTopGroup.mk N).toMonoidHom)).hom x
   rw [TopRep.eqToHom_hom_apply (congrArg (fun ψ =>
     TopRep.res ψ (TopRep.quotientToInvariants (trivialFp p G) N))
-    (Subgroup.coe_quotientMkContinuousMonoidHom N))]
+    (QuotientTopGroup.coe_mk N))]
   apply (trivialFpEquiv p G).injective
   -- The restricted composite has the same carrier as the quotient coefficient object.
   change trivialFpEquiv p G
       ((((trivialFpQuotientToInvariantsIso p G N).hom x :
         ((trivialFp p G).ρ.restrict N.subtype).invariants) : (trivialFp p G).V)) =
     trivialFpEquiv p G (eqToHom
-      (res_trivialFp_hom p (Subgroup.quotientMkContinuousMonoidHom N).toMonoidHom) x)
+      (res_trivialFp_hom p (QuotientTopGroup.mk N).toMonoidHom) x)
   rw [
     trivialFpEquiv_trivialFpQuotientToInvariantsIso_hom_apply,
     trivialFpEquiv_eqToHom_res_trivialFp_hom]
@@ -339,20 +339,20 @@ theorem trivialFpQuotientToInvariantsIso_hom_comp_quotientToInvariantsι :
 /-- With the quotient-invariants coefficient object identified with trivial coefficients,
 canonical inflation is the usual contravariant map along the quotient homomorphism. -/
 theorem coeffMap_trivialFpQuotientToInvariantsIso_hom_comp_infl (n : ℕ) :
-    TauCeti.ContinuousCohomology.coeffMap
-          (trivialFpQuotientToInvariantsIso p G N).hom n ≫
+    (continuousCohomologyFunctor _ _ n).map
+          (trivialFpQuotientToInvariantsIso p G N).hom ≫
         TauCeti.ContinuousCohomology.infl N (trivialFp p G) n =
-      cohomFpMap p (Subgroup.quotientMkContinuousMonoidHom N) n := by
-  rw [TauCeti.ContinuousCohomology.coeffMap_def,
+      cohomFpMap p (QuotientTopGroup.mk N) n := by
+  rw [continuousCohomologyFunctor_map,
     TauCeti.ContinuousCohomology.infl_def, cohomFpMap_def]
   refine (_root_.ContinuousCohomology.resMap_comp
     (X := trivialFp p (G ⧸ N))
     (Y := TopRep.quotientToInvariants (trivialFp p G) N) (Z := trivialFp p G)
-    (ContinuousMonoidHom.id (G ⧸ N)) (Subgroup.quotientMkContinuousMonoidHom N)
+    (ContinuousMonoidHom.id (G ⧸ N)) (QuotientTopGroup.mk N)
     (trivialFpQuotientToInvariantsIso p G N).hom
     (eqToHom (congrArg (fun ψ =>
         TopRep.res ψ (TopRep.quotientToInvariants (trivialFp p G) N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫
+        (QuotientTopGroup.coe_mk N)) ≫
       TopRep.quotientToInvariantsι (trivialFp p G) N) n).symm.trans ?_
   exact TauCeti.ContinuousCohomology.map_congr rfl
     (heq_of_eq (trivialFpQuotientToInvariantsIso_hom_comp_quotientToInvariantsι p N)) n

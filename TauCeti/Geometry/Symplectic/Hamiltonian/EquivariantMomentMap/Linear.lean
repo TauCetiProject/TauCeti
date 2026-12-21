@@ -52,6 +52,8 @@ normal form of the action near the orbit of `p` is built from this quadratic mom
   is closed.
 * `TauCeti.SymplecticForm.fundamentalLinearMap_mem_skewAdjointLieSubalgebra`: for an action by
   linear symplectomorphisms, each `ξ_V` lies in `sp(V, ω)`.
+* `TauCeti.SymplecticForm.fderiv_linearActionMomentMap_apply`: for an action by linear
+  symplectomorphisms, the derivative of `v ↦ μ(v)(ξ)` at `x` is `ω(ξ_V x, ·)`.
 * `TauCeti.SymplecticForm.mpullback_smul_constSmooth`: each element of `G` preserves the constant
   two-form `ω`.
 * `TauCeti.SymplecticForm.isMomentMap_linearActionMomentMap`: `μ` is a moment map of the action of
@@ -178,6 +180,15 @@ theorem linearActionMomentMap_apply_eq_linearMomentMap
       ω.linearMomentMap v ⟨fundamentalLinearMap I G V ξ,
         ω.fundamentalLinearMap_mem_skewAdjointLieSubalgebra hω ξ⟩ := by
   rw [linearActionMomentMap_apply, linearMomentMap_apply]
+
+/-- **The derivative of a component of the quadratic momentum map.** For an action by linear
+symplectomorphisms, the derivative of `v ↦ μ(v)(ξ)` at `x` in the direction `w` is `ω(ξ_V x, w)`. -/
+theorem fderiv_linearActionMomentMap_apply
+    (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w) (ξ : GroupLieAlgebra I G) (x w : V) :
+    fderiv ℝ (fun y ↦ linearActionMomentMap I G ω y ξ) x w =
+      ω (fundamentalLinearMap I G V ξ x) w := by
+  simp only [linearActionMomentMap_apply_eq_linearMomentMap ω hω]
+  exact ω.fderiv_linearMomentMap_apply _ x w
 
 omit [FiniteDimensional ℝ V] in
 /-- **The quadratic momentum map is homogeneous of degree two:** `μ(t v) = t² μ(v)`. -/

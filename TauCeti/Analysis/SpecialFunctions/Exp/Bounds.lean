@@ -46,6 +46,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`: exponential bounds on a neck
   `|s - R_k| ≤ R_k - ρ`, beyond it and on a family of ends combine into one, with the slowest rate,
   the largest constant and the largest height.
+* `TauCeti.exists_pos_forall_mem_eventually_le_mul_exp`: exponential bounds on finitely many ends
+  combine into one, with the slowest rate, the largest constant and the largest height.
 * `TauCeti.not_exists_ofReal_mul_exp_le_mul_exp`: for `K > 0` and `k < μ`, `K exp (-k t)` is not
   eventually bounded by `C exp (-μ t)`, so an exponential rate `k` cannot be improved.
 * `TauCeti.exp_neg_le_div_exp_sub_one`: `exp (-x) ≤ x / (exp x - 1)` for `0 < x`.
@@ -64,6 +66,9 @@ is bounded on `x ≥ 0`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
 * `TauCeti.exp_neg_le_factorial_div_pow`: `exp (-y) ≤ n! / yⁿ` for `0 < y`.
+* `TauCeti.pow_le_factorial_mul_exp_one_pow`: `nⁿ ≤ n! eⁿ` for every natural `n`.
+* `TauCeti.two_mul_sub_one_pow_le_factorial_mul_two_mul_exp_one_pow`: `(2n - 1)ⁿ ≤ n! (2e)ⁿ` for
+  every natural `n`.
 * `TauCeti.pow_mul_factorial_rpow_mul_pow_le_exp`: `A^N (N!)^s r^N ≤ exp (-N)` for `0 ≤ s`,
   `A, r ≥ 0` and `N^s e A r ≤ 1`, the optimal-truncation estimate for Gevrey series.
 * `TauCeti.exp_neg_mul_le_factorial_rpow_mul`:
@@ -258,6 +263,35 @@ theorem exists_pos_eventually_le_mul_exp_of_neck_of_ends {ι α : Type*} {l : Fi
       ((le_max_right _ _).trans (le_max_left _ _)) hC (min_le_right _ _)
       (hρB.trans (hρB'.trans hs)))
 
+/-- **One choice of constants for finitely many ends.** Eventual bounds
+`h_{r,k}(s, t) ≤ C_r e^{-κ_r s}` for `s ≥ ρ_r` and `t ∈ [0, 1]`, with `κ_r > 0` and `ρ_r ≥ 0`, for
+every member `r` of a finite set `E`, all hold with one constant, the slowest rate and the largest
+height. This merges the bounds on the ends of a punctured surface that do not break. -/
+theorem exists_pos_forall_mem_eventually_le_mul_exp {ι α : Type*} {l : Filter ι}
+    {E : Set α} (hE : E.Finite) {h : α → ι → ℝ → ℝ → ℝ}
+    (hB : ∀ r ∈ E, ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Set.Icc (0 : ℝ) 1,
+      h r k s t ≤ C * exp (-(κ * s))) :
+    ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ r ∈ E, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Set.Icc (0 : ℝ) 1,
+      h r k s t ≤ C * exp (-(κ * s)) := by
+  induction E, hE using Set.Finite.induction_on with
+  | empty => exact ⟨0, 1, one_pos, 0, le_rfl, fun r hr ↦ absurd hr (Set.notMem_empty r)⟩
+  | @insert a E _ _ ih =>
+    obtain ⟨Ca, κa, hκa, ρa, hρa, ha⟩ := hB a (Set.mem_insert a E)
+    obtain ⟨CE, κE, hκE, ρE, hρE, hE⟩ := ih fun r hr ↦ hB r (Set.mem_insert_of_mem a hr)
+    have hC : 0 ≤ max (max Ca CE) 0 := le_max_right _ _
+    refine ⟨max (max Ca CE) 0, min κa κE, lt_min hκa hκE, max ρa ρE,
+      hρa.trans (le_max_left _ _), fun r hr ↦ ?_⟩
+    -- Each bound holds with the larger constant, the slower rate and the larger height.
+    rcases Set.mem_insert_iff.1 hr with rfl | hr
+    · filter_upwards [ha] with k hk s hs t ht
+      exact (hk s ((le_max_left _ _).trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+        ((le_max_left _ _).trans (le_max_left _ _)) hC (min_le_left _ _)
+        (hρa.trans ((le_max_left _ _).trans hs)))
+    · filter_upwards [hE r hr] with k hk s hs t ht
+      exact (hk s ((le_max_right _ _).trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+        ((le_max_right _ _).trans (le_max_left _ _)) hC (min_le_right _ _)
+        (hρE.trans ((le_max_right _ _).trans hs)))
+
 /-- **Sharpness of an exponential rate.** For `K > 0` and `k < μ`, the function `K exp (-k t)` is
 not bounded by `C exp (-μ t)` for large `t`, for any `C > 0`. The comparison is stated for
 `ENNReal.ofReal`, the form taken by extended distances decaying at an exponential rate. -/
@@ -393,6 +427,23 @@ theorem exp_neg_le_factorial_div_pow {y : ℝ} (hy : 0 < y) (n : ℕ) :
     exp (-y) ≤ n ! / y ^ n := by
   rw [exp_neg, ← inv_div]
   exact inv_anti₀ (by positivity) (pow_div_factorial_le_exp y hy.le n)
+
+/-- `nⁿ ≤ n! eⁿ` for every natural `n`: the term `nⁿ / n!` of the exponential series of
+`exp n` is at most `exp n`. -/
+theorem pow_le_factorial_mul_exp_one_pow (n : ℕ) : (n : ℝ) ^ n ≤ n ! * exp 1 ^ n := by
+  have h := pow_div_factorial_le_exp (n : ℝ) (Nat.cast_nonneg n) n
+  rwa [div_le_iff₀ (by positivity), ← exp_one_pow, mul_comm] at h
+
+/-- `(2n - 1)ⁿ ≤ n! (2e)ⁿ` for every natural `n`, from `(2n - 1)ⁿ ≤ 2ⁿ nⁿ` and `nⁿ ≤ n! eⁿ`. -/
+theorem two_mul_sub_one_pow_le_factorial_mul_two_mul_exp_one_pow (n : ℕ) :
+    (2 * n - 1 : ℝ) ^ n ≤ n ! * (2 * exp 1) ^ n := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  calc (2 * n - 1 : ℝ) ^ n ≤ (2 * n : ℝ) ^ n := by gcongr <;> linarith
+    _ = 2 ^ n * (n : ℝ) ^ n := mul_pow _ _ _
+    _ ≤ 2 ^ n * (n ! * exp 1 ^ n) := by grw [pow_le_factorial_mul_exp_one_pow n]
+    _ = n ! * (2 * exp 1) ^ n := by ring
 
 /-- **The optimal-truncation estimate**: for `s ≥ 0`, `A, r ≥ 0` and `N` with
 `N^s · e A r ≤ 1`, `A^N (N!)^s r^N ≤ e^(−N)`, because `(N!)^s ≤ (N^s)^N` and `A N^s r ≤ 1/e`. -/

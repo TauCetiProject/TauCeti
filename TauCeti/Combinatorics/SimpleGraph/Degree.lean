@@ -116,7 +116,7 @@ theorem exists_injective_adj_ne_of_lt_degree {V : Type*} {G : SimpleGraph V} {v 
     ∃ c : Fin k → V, Function.Injective c ∧ (∀ i, G.Adj v (c i)) ∧ ∀ i, c i ≠ x := by
   classical
   have hk : k ≤ ((G.neighborFinset v).erase x).card := by
-    have := Finset.pred_card_le_card_erase (s := G.neighborFinset v) (a := x)
+    have := Finset.card_sub_one_le_card_erase (s := G.neighborFinset v) (a := x)
     rw [card_neighborFinset_eq_degree] at this
     omega
   obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le

@@ -316,7 +316,7 @@ theorem ofUnitHom_primitiveTwist_χ_natCast [NeZero M] (f : Newform N k)
     (f.primitiveTwist_χ_comp_unitsMap_mul_mul ψ)
   have hcast {m : ℕ} (hm : m ∣ N * M * M) : (n : ZMod m) = (unitsMap hm u : ZMod m) := by
     rw [unitsMap_val, ZMod.coe_unitOfCoprime, ZMod.cast_natCast hm]
-  simp only [MonoidHom.coe_comp, Function.comp_apply, MonoidHom.mul_apply, MonoidHom.pow_apply,
+  simp only [MonoidHom.coe_comp, Function.comp_apply, mul_apply, pow_apply,
     Units.val_mul, Units.val_pow_eq_pow_val, MulChar.coe_toUnitHom] at h
   rw [hcast (f.primitiveTwistLevel_dvd_mul_mul ψ), hcast (dvd_mul_mul_self N M),
     hcast (dvd_mul_mul_self' N M), MulChar.ofUnitHom_coe, MulChar.ofUnitHom_coe, h]

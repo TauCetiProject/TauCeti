@@ -40,8 +40,8 @@ as `ker δ₀ = H¹`, this is the line that a homology orientation orients.
   from `TauCeti.SeibergWitten.map_detLineEquivOfIsCompl_map_asdDeformationDetLineEquiv`).
 
 The orientations here depend on the Sobolev index `s` and the chart data of the realization only
-through `TauCeti.SeibergWitten.asdDeformationFormCanonicalOrientation`, which does not depend on
-`s` (`TauCeti.SeibergWitten.`
+through `TauCeti.SeibergWitten.asdDeformationFormCanonicalOrientation`, which depends on neither
+(`TauCeti.SeibergWitten.`
 `asdDeformationFormCanonicalOrientation_eq_asdDeformationFormCanonicalOrientation`); the
 comparison of the harmonic model with de Rham cohomology is not made here.
 

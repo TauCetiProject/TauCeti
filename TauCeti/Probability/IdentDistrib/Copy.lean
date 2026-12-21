@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.IdentDistrib.Conditional
 public import TauCeti.Probability.Kernel.Randomization
+import TauCeti.Probability.IdentDistrib.Embedding
 import TauCeti.Probability.Kernel.Composition.KernelLemmas
 
 /-!
@@ -23,6 +24,12 @@ and the conditioning space need not be standard Borel. Only the space being samp
 that assumption in the existence theorem. The sampler is supplied by Mathlib's
 `ProbabilityTheory.Kernel.exists_measurable_map_eq_unitInterval`.
 
+On a finite measure space, almost everywhere strongly measurable variables with values in a
+complete metric space, conditioned on a sub-σ-algebra, have strongly measurable versions that
+take values in the closure of their ranges, a separable complete space and so standard Borel.
+This gives a jointly strongly measurable copy without any separability assumption on the space
+(`TauCeti.CondIdentDistrib.exists_common_exchangeable_copy_of_aestronglyMeasurable`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -36,8 +43,8 @@ open MeasureTheory ProbabilityTheory unitInterval
 
 namespace TauCeti
 
-variable {Ω α β ξ : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
-  [MeasurableSpace β] [MeasurableSpace ξ]
+variable {Ω α β ξ : Type*} [mΩ : MeasurableSpace Ω] [MeasurableSpace α]
+  [mβ : MeasurableSpace β] [MeasurableSpace ξ]
   {μ : Measure Ω} {ρ : Measure ξ}
   {X Y : Ω → α} {Z : Ω → β}
 
@@ -122,5 +129,66 @@ theorem CondIdentDistrib.exists_common_exchangeable_copy
   exact ⟨c, hc, hcopy,
     condIdentDistrib_swap_conditional_copy hX hZ _ hκ hc hcopy,
     condIdentDistrib_swap_conditional_copy hY hZ _ (hYX.trans hκ) hc hcopy⟩
+
+end TauCeti
+
+namespace TauCeti
+
+variable {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+  [MetricSpace E] [CompleteSpace E] [Nonempty E] [MeasurableSpace E] [BorelSpace E]
+  {X Y : Ω → E}
+
+/-- On a finite measure space, almost everywhere strongly measurable variables with values in a
+complete metric space and with the same conditional law given a sub-σ-algebra `m` have a common
+conditional copy driven by fresh uniform noise. The copy is jointly strongly measurable for `m`
+and the noise, and given `m` it is conditionally exchangeable with each original variable. No
+separability of the space is assumed: strongly measurable versions of the variables take values
+in the closure of their ranges, which is separable. -/
+theorem CondIdentDistrib.exists_common_exchangeable_copy_of_aestronglyMeasurable
+    [IsFiniteMeasure μ] (h : CondIdentDistrib m X Y μ) (hm : m ≤ mΩ)
+    (hX : AEStronglyMeasurable X μ) :
+    ∃ c : Ω → I → E,
+      StronglyMeasurable[@Prod.instMeasurableSpace Ω I m _] (Function.uncurry c) ∧
+      CondIdentDistrib (m.comap Prod.fst) (fun p : Ω × I ↦ (X p.1, c p.1 p.2))
+        (fun p ↦ (c p.1 p.2, X p.1)) (μ.prod volume) ∧
+      CondIdentDistrib (m.comap Prod.fst) (fun p : Ω × I ↦ (Y p.1, c p.1 p.2))
+        (fun p ↦ (c p.1 p.2, Y p.1)) (μ.prod volume) := by
+  -- Pass to strongly measurable versions of both variables.
+  have hY : AEStronglyMeasurable Y μ := h.identDistrib.aestronglyMeasurable_snd hX
+  set X₀ := hX.mk X
+  set Y₀ := hY.mk Y
+  have hX₀ : StronglyMeasurable X₀ := hX.stronglyMeasurable_mk
+  have hY₀ : StronglyMeasurable Y₀ := hY.stronglyMeasurable_mk
+  -- Both versions take values in a closed separable set, which is a standard Borel space.
+  set S : Set E := closure ({Classical.arbitrary E} ∪ (Set.range X₀ ∪ Set.range Y₀))
+  have hS : TopologicalSpace.IsSeparable S :=
+    ((Set.countable_singleton (Classical.arbitrary E)).isSeparable.union
+      (hX₀.isSeparable_range.union hY₀.isSeparable_range)).closure
+  have : CompleteSpace S := isClosed_closure.completeSpace_coe
+  have : TopologicalSpace.SeparableSpace S := hS.separableSpace
+  have : Nonempty S := ⟨⟨Classical.arbitrary E, subset_closure (by simp)⟩⟩
+  let X' : Ω → S := fun ω ↦ ⟨X₀ ω, subset_closure (by simp)⟩
+  let Y' : Ω → S := fun ω ↦ ⟨Y₀ ω, subset_closure (by simp)⟩
+  have hX' : Measurable X' := hX₀.measurable.subtype_mk
+  have hY' : Measurable Y' := hY₀.measurable.subtype_mk
+  have h' : CondIdentDistrib (m.comap id) X' Y' μ := by
+    rw [MeasurableSpace.comap_id, condIdentDistrib_iff]
+    intro s hs
+    exact (Topology.IsInducing.subtypeVal.identDistrib_iff hX'.aemeasurable
+      hY'.aemeasurable).1 (condIdentDistrib_iff.1 (h.congr hX.ae_eq_mk hY.ae_eq_mk) s hs)
+  obtain ⟨c, hc, -, hcX, hcY⟩ := CondIdentDistrib.exists_common_exchangeable_copy (mΩ := mΩ)
+    (mβ := m) (Z := id) h' hX' hY' (measurable_id'' hm)
+  have hval : Measurable (Prod.map ((↑) : S → E) ((↑) : S → E)) :=
+    measurable_subtypeVal.prodMap measurable_subtypeVal
+  -- Transfer the exchangeability back to the original variables.
+  have hfst := (measurePreserving_fst (μ := μ) (ν := (volume : Measure I))).quasiMeasurePreserving
+  have hXe := hfst.ae_eq_comp hX.ae_eq_mk
+  have hYe := hfst.ae_eq_comp hY.ae_eq_mk
+  refine ⟨fun ω u ↦ c ω u, ?_, (hcX.comp hval).congr ?_ ?_, (hcY.comp hval).congr ?_ ?_⟩
+  · exact continuous_subtypeVal.comp_stronglyMeasurable hc.stronglyMeasurable
+  all_goals
+    filter_upwards [hXe, hYe] with p hpX hpY
+    simp only [Function.comp_apply] at hpX hpY
+    simp [X', X₀, Y', Y₀, hpX, hpY]
 
 end TauCeti

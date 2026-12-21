@@ -155,6 +155,16 @@ them.
 
 namespace Matrix
 
+/-- Taking the indicated block of a sum gives the sum of the blocks. -/
+public theorem toBlock_add {m n R : Type*} [Add R] (M N : Matrix m n R)
+    (p : m → Prop) (q : n → Prop) :
+    (M + N).toBlock p q = M.toBlock p q + N.toBlock p q := (rfl)
+
+/-- Taking the indicated block of a difference gives the difference of the blocks. -/
+public theorem toBlock_sub {m n R : Type*} [Sub R] (M N : Matrix m n R)
+    (p : m → Prop) (q : n → Prop) :
+    (M - N).toBlock p q = M.toBlock p q - N.toBlock p q := (rfl)
+
 /-- Restricting a lexicographically indexed off-diagonal block matrix along a map that
 respects the summands restricts the upper-right block and preserves the negative transpose. -/
 public theorem fromBlocks_offDiagonal_submatrix_sumMap {ι κ ι₁ κ₁ S : Type*} [Zero S] [Neg S]

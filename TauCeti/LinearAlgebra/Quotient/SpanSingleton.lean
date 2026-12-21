@@ -207,6 +207,14 @@ theorem quotSpanSingletonEquivOfMulMem_symm_mk {p q u u' : A} (hu : p * u ∈ sp
       Quotient.mk (x * u') := by
   simp [quotSpanSingletonEquivOfMulMem]
 
+/-- If a map of cyclic quotients sends the class of one to the class of `a`, multiplying
+`a` on the left by the source relation gives an element of the target relation ideal. -/
+theorem _root_.LinearMap.mul_mem_span_of_quotSpanSingleton_apply_mk_one {p q a : A}
+    (f : (A ⧸ span A {p}) →ₗ[A] (A ⧸ span A {q}))
+    (h : f (Quotient.mk 1) = Quotient.mk a) : p * a ∈ span A {q} := by
+  rw [← Quotient.mk_eq_zero, ← TauCeti.map_quotient_mk_eq_mk_mul f h p,
+    (Quotient.mk_eq_zero _).mpr (mem_span_singleton_self p), map_zero]
+
 /-- **Isomorphic cyclic modules.** The cyclic modules `A ⧸ A p` and `A ⧸ A q` are isomorphic
 exactly when there are `u` and `u'` with `p * u ∈ A q`, `q * u' ∈ A p`, `u * u' - 1 ∈ A p`
 and `u' * u - 1 ∈ A q`. Given an isomorphism `e`, representatives of the images of the class
@@ -223,11 +231,8 @@ theorem nonempty_quotSpanSingleton_linearEquiv_iff {p q : A} :
     TauCeti.map_quotient_mk_eq_mk_mul e he.symm x
   have hmk' (x : A) : e.symm (Quotient.mk x) = Quotient.mk (x * u') :=
     TauCeti.map_quotient_mk_eq_mk_mul e.symm he'.symm x
-  refine ⟨u, u', ?_, ?_, ?_, ?_⟩
-  · rw [← Quotient.mk_eq_zero, ← hmk, (Quotient.mk_eq_zero _).mpr (mem_span_singleton_self p),
-      map_zero]
-  · rw [← Quotient.mk_eq_zero, ← hmk', (Quotient.mk_eq_zero _).mpr (mem_span_singleton_self q),
-      map_zero]
+  refine ⟨u, u', e.toLinearMap.mul_mem_span_of_quotSpanSingleton_apply_mk_one he.symm,
+    e.symm.toLinearMap.mul_mem_span_of_quotSpanSingleton_apply_mk_one he'.symm, ?_, ?_⟩
   · rw [← Quotient.eq, ← hmk', he, e.symm_apply_apply]
   · rw [← Quotient.eq, ← hmk, he', e.apply_symm_apply]
 

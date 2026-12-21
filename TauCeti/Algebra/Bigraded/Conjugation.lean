@@ -76,76 +76,56 @@ theorem conjugationEquiv_conjugationEquiv (g : ℤ × ℤ) :
   conjugationEquiv.symm_apply_apply g
 
 /-- The conjugate of a bigraded Poincaré series: the series of the bigraded vector space whose
-piece in bidegree `(m - 2a, -a)` is the piece of the original space in bidegree `(m, a)`. It is
-an algebra automorphism, so it is compatible with tensor products. -/
+piece in bidegree `(m - 2a, -a)` is the piece of the original space in bidegree `(m, a)`, that
+is, the reindexing `TauCeti.Bigraded.reindex` along `TauCeti.Bigraded.conjugationEquiv`. It is an
+algebra automorphism, so it is compatible with tensor products. -/
 noncomputable def conjugate : Series ≃ₐ[ℕ] Series :=
-  domCongr ℕ ℕ conjugationEquiv
+  reindex conjugationEquiv
 
 /-- The coefficient of the conjugate series in bidegree `(m, a)` is the coefficient of the
 original series in bidegree `(m - 2a, -a)`. -/
 @[simp]
 theorem coeff_conjugate (P : Series) (g : ℤ × ℤ) :
     (conjugate P).coeff g = P.coeff (conjugationEquiv g) := by
-  rw [conjugate, coeff_domCongr, conjugationEquiv_symm]
+  rw [conjugate, coeff_reindex, conjugationEquiv_symm]
 
 /-- Conjugation moves a series concentrated in one bidegree to the conjugate bidegree. -/
 @[simp]
 theorem conjugate_single (g : ℤ × ℤ) (r : ℕ) :
     conjugate (single g r) = single (conjugationEquiv g) r :=
-  domCongr_single _ _ _
+  reindex_single _ _ _
 
 /-- Conjugation of series is its own inverse. -/
 @[simp]
 theorem conjugate_symm : conjugate.symm = conjugate := by
-  rw [conjugate, domCongr_symm, conjugationEquiv_symm]
+  rw [conjugate, reindex_symm, conjugationEquiv_symm]
 
 /-- Conjugation of series is an involution. -/
 @[simp]
 theorem conjugate_conjugate (P : Series) : conjugate (conjugate P) = P := by
-  conv_lhs => rw [← conjugate_symm]
-  exact conjugate.symm_apply_apply P
+  simpa only [conjugate_symm] using conjugate.symm_apply_apply P
 
 /-- Conjugation preserves the total dimension. -/
 @[simp]
-theorem totalDim_conjugate (P : Series) : totalDim (conjugate P) = totalDim P := by
-  induction P using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add P Q hP hQ => rw [map_add, map_add, map_add, hP, hQ]
-  | single g r => rw [conjugate_single, totalDim_single, totalDim_single]
+theorem totalDim_conjugate (P : Series) : totalDim (conjugate P) = totalDim P :=
+  totalDim_reindex _ P
 
 /-- Conjugating the stabilization factor `W` shifts it by `(1, 1)`: its generators in bidegrees
 `(0, 0)` and `(-1, -1)` go to bidegrees `(0, 0)` and `(1, 1)`. -/
-theorem conjugate_W : conjugate W = single (1, 1) 1 * W := by
-  have hW (g : ℤ × ℤ) : W.coeff g = (single (0 : ℤ × ℤ) 1 : Series).coeff g +
-      (single (0 : ℤ × ℤ) 1 : Series).coeff (g + (1, 1)) := by
-    simpa [one_def] using coeff_mul_W 1 g
-  refine AddMonoidAlgebra.coeff_injective (Finsupp.ext fun g => ?_)
-  obtain ⟨m, a⟩ := g
-  rw [coeff_conjugate, coeff_mul_W, hW]
-  simp only [conjugationEquiv_apply, coeff_single, Finsupp.single_apply, Prod.ext_iff,
-    Prod.fst_add, Prod.snd_add, Prod.fst_zero, Prod.snd_zero]
-  split_ifs <;> omega
+theorem conjugate_W : conjugate W = single (1, 1) 1 * W :=
+  reindex_W (Prod.ext (by simp) (by simp))
 
 /-- Conjugating `W ^ k` shifts it by `(k, k)`. -/
-theorem conjugate_W_pow (k : ℕ) : conjugate (W ^ k) = single ((k : ℤ), (k : ℤ)) 1 * W ^ k := by
-  rw [map_pow, conjugate_W, mul_pow, single_pow, one_pow]
-  congr 2
-  ext <;> simp
+theorem conjugate_W_pow (k : ℕ) : conjugate (W ^ k) = single ((k : ℤ), (k : ℤ)) 1 * W ^ k :=
+  reindex_W_pow (Prod.ext (by simp) (by simp)) k
 
 /-- Conjugation inverts the Alexander variable of the Euler characteristic: a class of bidegree
 `(m, a)` contributes `(-1)^m T^a`, and its conjugate `(-1)^(m - 2a) T^(-a) = (-1)^m T^(-a)`. -/
 @[simp]
-theorem euler_conjugate (P : Series) : euler (conjugate P) = invert (euler P) := by
-  induction P using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add P Q hP hQ => simp only [map_add, hP, hQ]
-  | single g r =>
-    obtain ⟨m, a⟩ := g
-    have hinv : invert (single a ((m.negOnePow : ℤˣ) : ℤ)) =
-        single (-a) ((m.negOnePow : ℤˣ) : ℤ) :=
-      domCongr_single _ _ _
-    rw [conjugate_single, conjugationEquiv_apply, euler_single, euler_single, map_mul,
-      map_natCast, hinv, Int.negOnePow_sub, Int.negOnePow_two_mul, mul_one]
+theorem euler_conjugate (P : Series) : euler (conjugate P) = invert (euler P) :=
+  euler_reindex _ (fun g => by
+    rw [conjugationEquiv_apply, Int.negOnePow_sub, Int.negOnePow_two_mul, mul_one])
+    (fun g => by rw [conjugationEquiv_apply]) P
 
 end Bigraded
 

@@ -380,7 +380,7 @@ theorem weilPairing_self (T : Submodule.torsionBy ℤ W.toAffine.Point (N : ℤ)
 theorem neg_weilPairing (S T : Submodule.torsionBy ℤ W.toAffine.Point (N : ℤ)) :
     -weilPairing W N hN S T = weilPairing W N hN T S := by
   have h := weilPairing_self W N hN (S + T)
-  simp only [map_add, AddMonoidHom.add_apply, weilPairing_self, zero_add, add_zero] at h
+  simp only [map_add, add_apply, weilPairing_self, zero_add, add_zero] at h
   exact (eq_neg_of_add_eq_zero_left h).symm
 
 /-- **The Weil pairing is nondegenerate in its first variable**: if `e_N(S, T) = 1` for every
@@ -395,7 +395,7 @@ theorem weilPairing_nondegenerate
 `T ↦ e_N(S, T)` determines the point `S ∈ E[N]`. -/
 theorem _root_.WeierstrassCurve.weilPairing_injective : Function.Injective (weilPairing W N hN) :=
   (injective_iff_map_eq_zero _).mpr fun _ h ↦
-    weilPairing_nondegenerate W N hN fun T ↦ by rw [h, AddMonoidHom.zero_apply]
+    weilPairing_nondegenerate W N hN fun T ↦ by rw [h, zero_apply]
 
 end Pairing
 

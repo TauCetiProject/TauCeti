@@ -118,6 +118,16 @@ theorem blockTriangularGroup_const (a : α) : blockTriangularGroup R (fun _ : m 
     rw [mem_blockTriangularGroup_iff, Matrix.BlockTriangular]
     exact fun _ _ h ↦ (lt_irrefl _ h).elim
 
+variable {R} {τ : m → α}
+
+/-- A transported triangular basis change preserves block triangularity. -/
+theorem _root_.RingHom.blockTriangular_map_conj {S : Type*} [Semiring S]
+    (f : R →+* S) {d : GL m R} (hd : d ∈ blockTriangularGroup R τ)
+    {A : Matrix m m S} (hA : A.BlockTriangular τ) :
+    (d.val.map f * A * d⁻¹.val.map f).BlockTriangular τ := by
+  exact (((mem_blockTriangularGroup_iff.mp hd).map f).mul hA).mul
+    ((mem_blockTriangularGroup_iff.mp ((blockTriangularGroup R τ).inv_mem hd)).map f)
+
 end BlockTriangular
 
 variable (m : Type*) [Fintype m] [LinearOrder m] (R : Type u) [CommRing R]

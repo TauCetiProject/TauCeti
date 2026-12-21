@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.Basic
 public import TauCeti.NumberTheory.ModularForms.Derivative.Basic
-public import TauCeti.NumberTheory.ModularForms.Derivative.SerreIterate
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
 

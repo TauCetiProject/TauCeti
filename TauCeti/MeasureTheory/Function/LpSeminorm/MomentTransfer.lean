@@ -48,6 +48,18 @@ theorem eLpNorm_le_mul_of_tendsto_eLpNorm_sub
     (hcomp.and (hmul.eventually (gt_mem_nhds hb)) |>.mono fun i hi ↦ hi.1.trans hi.2.le)
     (tendstoInMeasure_of_tendsto_eLpNorm hp h) hf
 
+/-- If the increments `f j - f i` from a fixed index `i` eventually satisfy a uniform
+moment comparison, then so does the remaining error `f i - g` of an `Lᵖ` limit `g`. -/
+theorem eLpNorm_sub_le_mul_of_increment_le_mul
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hp : p ≠ 0) (C : ℝ≥0) {i : ι}
+    (hcomp : ∀ᶠ j in l, eLpNorm (f j - f i) q μ ≤ C * eLpNorm (f j - f i) p μ)
+    (h : Tendsto (fun i ↦ eLpNorm (f i - g) p μ) l (𝓝 0)) :
+    eLpNorm (f i - g) q μ ≤ C * eLpNorm (f i - g) p μ := by
+  have ht : Tendsto (fun j ↦ eLpNorm ((f j - f i) - (g - f i)) p μ) l (𝓝 0) := by
+    simpa only [sub_sub_sub_cancel_right] using h
+  simpa only [eLpNorm_sub_comm] using
+    eLpNorm_le_mul_of_tendsto_eLpNorm_sub (fun j ↦ (hf j).sub (hf i)) hp C ht hcomp
+
 /-- If the increments of a sequence satisfy a uniform moment comparison, convergence
 in the first moment seminorm implies convergence in the second. For each fixed starting
 index, the comparison need only hold eventually in the terminal index. -/
@@ -57,11 +69,8 @@ theorem tendsto_eLpNorm_sub_of_increment_le_mul
       eLpNorm (f j - f i) q μ ≤ C * eLpNorm (f j - f i) p μ)
     (h : Tendsto (fun i ↦ eLpNorm (f i - g) p μ) l (𝓝 0)) :
     Tendsto (fun i ↦ eLpNorm (f i - g) q μ) l (𝓝 0) := by
-  have hbound (i : ι) : eLpNorm (f i - g) q μ ≤ C * eLpNorm (f i - g) p μ := by
-    have ht : Tendsto (fun j ↦ eLpNorm ((f j - f i) - (g - f i)) p μ) l (𝓝 0) := by
-      simpa only [sub_sub_sub_cancel_right] using h
-    simpa only [eLpNorm_sub_comm] using
-      eLpNorm_le_mul_of_tendsto_eLpNorm_sub (fun j ↦ (hf j).sub (hf i)) hp C ht (hcomp i)
+  have hbound (i : ι) : eLpNorm (f i - g) q μ ≤ C * eLpNorm (f i - g) p μ :=
+    eLpNorm_sub_le_mul_of_increment_le_mul hf hp C (hcomp i) h
   have ht := ENNReal.Tendsto.const_mul (a := (C : ℝ≥0∞)) h (Or.inr ENNReal.coe_ne_top)
   rw [mul_zero] at ht
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht

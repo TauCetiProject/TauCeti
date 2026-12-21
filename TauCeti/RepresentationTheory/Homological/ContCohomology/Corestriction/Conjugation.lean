@@ -117,11 +117,11 @@ the pair of the inner automorphism `x ↦ g⁻¹ x g` of `G` and the action of `
 identity (`exists_map_eq_id_conj_smul`, the step that uses local compactness of `G`). -/
 theorem shapiroMap_comp_map_of_conj [LocallyCompactSpace G] (n : ℕ) :
     shapiroMap U M n ≫ _root_.ContinuousCohomology.resMap κ f n =
-      coeffMap (ofDiscreteModuleMap
+      (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleMap
           (DiscreteCoind.conj U V M g
             (V.le_map_conj_of_forall_coe_eq U g κ hκ)).toAddMonoidHom.toIntLinearMap
           fun h F => _root_.map_smul (DiscreteCoind.conj U V M g
-            (V.le_map_conj_of_forall_coe_eq U g κ hκ)) h F) n ≫
+            (V.le_map_conj_of_forall_coe_eq U g κ hκ)) h F) ≫
         shapiroMap V M n := by
   have hVU := V.le_map_conj_of_forall_coe_eq U g κ hκ
   let X := ofDiscreteModule ℤ G (DiscreteCoind G U M)
@@ -145,11 +145,12 @@ theorem shapiroMap_comp_map_of_conj [LocallyCompactSpace G] (n : ℕ) :
   let evV := ofDiscreteModulePair (ContinuousMonoidHom.subgroupSubtype V : V →* G)
     (DiscreteCoind.eval G V M).toIntLinearMap fun v Φ => eval_subgroupSubtype_smul G V M v Φ
   -- A coefficient map followed by a compatible-pair map is a single compatible-pair map.
-  have hΨ : coeffMap Ψ n ≫ _root_.ContinuousCohomology.resMap _ evV n =
+  have hΨ : (continuousCohomologyFunctor _ _ n).map Ψ ≫ _root_.ContinuousCohomology.resMap _ evV n =
       _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype V)
         ((TopRep.resFunctor _).map Ψ ≫ evV) n := by
-    rw [← map_comp_coeffMap _ _ evV Ψ (𝟙 _) (Category.comp_id _).symm, coeffMap_id,
-      Category.comp_id]
+    rw [← map_comp_coeffMap _ _ evV Ψ (𝟙 _) (Category.comp_id _).symm,
+      CategoryTheory.Functor.map_id]
+    exact Category.comp_id _
   -- Write both sides as single compatible-pair maps, inserting the inner pair on the left.
   symm
   rw [shapiroMap_def, shapiroMap_def, ← _root_.ContinuousCohomology.resMap_comp (X := X), hΨ,
@@ -190,9 +191,9 @@ theorem map_comp_corestriction_of_conj (hVU : V = U.map (MulAut.conj g).toMonoid
     (hV : IsOpen (V : Set G)) [V.FiniteIndex] (n : ℕ) :
     _root_.ContinuousCohomology.resMap κ f n ≫ corestriction V M hV n = corestriction U M hU n := by
   have := isIso_shapiroMap U (U.isClosed_of_isOpen hU) M n
-  rw [← cancel_epi (shapiroMap U M n), shapiroMap_comp_corestriction,
-    reassoc_of% (shapiroMap_comp_map_of_conj U V M g κ hκ f hf n),
-    shapiroMap_comp_corestriction, ← coeffMap_comp]
+  rw [← cancel_epi (shapiroMap U M n), shapiroMap_comp_corestriction, ← Category.assoc,
+    shapiroMap_comp_map_of_conj U V M g κ hκ f hf n, Category.assoc,
+    shapiroMap_comp_corestriction, ← CategoryTheory.Functor.map_comp]
   -- It remains that the conjugation map of coinduced modules commutes with the traces.
   congr 1
   set Ψ := ofDiscreteModuleMap (DiscreteCoind.conj U V M g hVU.le).toAddMonoidHom.toIntLinearMap
@@ -306,12 +307,12 @@ theorem conjNormalMap_comp (g h : G) (n : ℕ) :
 map. -/
 theorem shapiroMap_comp_conjNormalMap [LocallyCompactSpace G] (g : G) (n : ℕ) :
     shapiroMap V M n ≫ conjNormalMap V M g n =
-      coeffMap (ofDiscreteModuleMap
+      (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleMap
           (DiscreteCoind.conj V V M g (show V.map (MulAut.conj g).toMonoidHom = V from
             Subgroup.Normal.map_conj_eq V g).ge).toAddMonoidHom.toIntLinearMap
           fun h F => _root_.map_smul (DiscreteCoind.conj V V M g
             (show V.map (MulAut.conj g).toMonoidHom = V from
-              Subgroup.Normal.map_conj_eq V g).ge) h F) n ≫
+              Subgroup.Normal.map_conj_eq V g).ge) h F) ≫
         shapiroMap V M n :=
   shapiroMap_comp_map_of_conj V V M g _ (fun v => by simp)
     (conjNormalPair V M g) (conjNormalPair_hom_apply V M g) n
@@ -321,10 +322,12 @@ coefficient map of `f` on `Hⁿ(V, -)` commutes with `(g)_*`. -/
 theorem conjNormalMap_naturality (N : Type u) [AddCommGroup N] [TopologicalSpace N]
     [DiscreteTopology N] [DistribMulAction G N] (f : M →+[G] N) (g : G) (n : ℕ) :
     conjNormalMap V M g n ≫
-        coeffMap (ofDiscreteModuleMap (G := V) f.toAddMonoidHom.toIntLinearMap
-          fun v m => _root_.map_smul f (v : G) m) n =
-      coeffMap (ofDiscreteModuleMap (G := V) f.toAddMonoidHom.toIntLinearMap
-          fun v m => _root_.map_smul f (v : G) m) n ≫
+        (continuousCohomologyFunctor _ _ n).map
+          (ofDiscreteModuleMap (G := V) f.toAddMonoidHom.toIntLinearMap
+          fun v m => _root_.map_smul f (v : G) m) =
+      (continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap (G := V) f.toAddMonoidHom.toIntLinearMap
+          fun v m => _root_.map_smul f (v : G) m) ≫
         conjNormalMap V N g n := by
   refine map_comp_coeffMap _ _ _ _ _ ?_ n
   refine TopRep.hom_ext (DFunLike.ext _ _ fun (m : M) => ?_)

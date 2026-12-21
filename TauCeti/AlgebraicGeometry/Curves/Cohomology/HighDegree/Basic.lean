@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 public import TauCeti.AlgebraicGeometry.LineBundle.HighDegree
-public import TauCeti.AlgebraicGeometry.Curves.Smooth
+public import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 
 /-!
 # High-degree line bundles on smooth proper curves

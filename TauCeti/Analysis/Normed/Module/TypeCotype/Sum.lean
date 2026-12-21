@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Moment
 public import TauCeti.Probability.Distributions.Steinhaus.Moment
 public import TauCeti.MeasureTheory.Function.Lp.PiLp
+public import TauCeti.Analysis.Normed.Module.TypeCotype.Transport
+public import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 
 /-!
@@ -19,6 +21,8 @@ at moment `p` is `N ^ (1 - 1 / p)`. This holds for real signs over either scalar
 field and for uniform complex phases. Coordinate vectors attain the bound.
 These sharp constants obstruct uniform containment of finite ℓ¹ spaces in a
 space with nontrivial type.
+The coordinate-vector lower bounds for `typeAt` and `tau` also hold at independent
+positive finite sequence exponents and random moments.
 
 ## References
 
@@ -197,3 +201,35 @@ theorem forall_steinhausMoment_piLp_one_le_iff {p C : ℝ} (hp : 1 ≤ p) (hp₂
       (by simpa only [Fintype.card_fin] using mul_le_mul_of_nonneg_right h (norm_nonneg _))
 
 end TauCeti
+
+namespace TauCeti.TypeCotype
+
+/-- A nonzero finite scalar ℓ¹ space has real-sign type constant at its dimension
+at least `(card κ) ^ (1 - 1 / p)`, at every positive finite random moment. -/
+theorem ofReal_rpow_le_typeAt_piLp_one {κ 𝕜 : Type*} [Fintype κ] [Nonempty κ]
+    [RCLike 𝕜] {p s : ℝ} (hp : 0 < p) (hs : 0 < s) :
+    ENNReal.ofReal ((Fintype.card κ : ℝ) ^ (1 - 1 / p)) ≤
+      typeAt (PiLp 1 (fun _ : κ ↦ 𝕜)) Probability.rademacherMeasure
+        (.ofReal p) (.ofReal s) (Fintype.card κ) := by
+  classical
+  have h := div_le_typeAt (ν := Probability.rademacherMeasure)
+    (p := .ofReal p) (s := .ofReal s)
+    (fun i : Fin (Fintype.card κ) ↦ PiLp.single 1 i (1 : 𝕜))
+  rw [Measure.lawNorm_rademacherMeasure hs, rademacherMoment_piLp_one_single hs.ne',
+    norm_toLp_piLp_single_one hp, Fintype.card_fin] at h
+  have hκ : (0 : ℝ) < Fintype.card κ := Nat.cast_pos.mpr Fintype.card_pos
+  rw [Real.rpow_sub hκ, Real.rpow_one,
+    ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos hκ _)]
+  exact h.trans (LinearIsometryEquiv.piLpCongrLeft 1 ℝ 𝕜
+    (Fintype.equivFin κ).symm).toLinearIsometry.typeAt_le
+
+/-- The uniform real-sign type constant of a nonzero finite scalar ℓ¹ space is
+at least `(card κ) ^ (1 - 1 / p)`, at every positive finite random moment. -/
+theorem ofReal_rpow_le_tau_piLp_one {κ 𝕜 : Type*} [Fintype κ] [Nonempty κ]
+    [RCLike 𝕜] {p s : ℝ} (hp : 0 < p) (hs : 0 < s) :
+    ENNReal.ofReal ((Fintype.card κ : ℝ) ^ (1 - 1 / p)) ≤
+      tau (PiLp 1 (fun _ : κ ↦ 𝕜)) Probability.rademacherMeasure
+        (.ofReal p) (.ofReal s) :=
+  (ofReal_rpow_le_typeAt_piLp_one hp hs).trans (typeAt_le_tau (Fintype.card κ))
+
+end TauCeti.TypeCotype

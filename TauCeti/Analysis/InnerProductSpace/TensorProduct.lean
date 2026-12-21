@@ -25,6 +25,19 @@ representation in an orthonormal basis of their span.
 If `sᵢ` and `tⱼ` are Parseval frames of `V` and `W`, so that `v = ∑ᵢ ⟪sᵢ, v⟫ sᵢ` and
 `w = ∑ⱼ ⟪tⱼ, w⟫ tⱼ`, then the pure tensors `sᵢ ⊗ tⱼ` are a Parseval frame of `V ⊗[𝕜] W`
 (`TensorProduct.sum_inner_tmul_smul_tmul`).
+
+The norm of a finite sum of pure tensors is given by the inner products of the factors:
+`‖∑ₐ xₐ ⊗ yₐ‖² = ∑ₐ ∑ₐ' ⟪xₐ, xₐ'⟫ ⟪yₐ, yₐ'⟫` (`TensorProduct.norm_sum_tmul_sq`), which is
+`∑ᵢ ‖xᵢ‖²` when the second factors are orthonormal
+(`TensorProduct.norm_sum_tmul_sq_of_orthonormal`).
+
+Consequently a bound `‖g u‖ ≤ K ‖f u‖` between two linear maps `f`, `g` from a vector space into
+inner product spaces passes to finite sums of pure tensors:
+`‖∑ₐ g uₐ ⊗ yₐ‖ ≤ K ‖∑ₐ f uₐ ⊗ yₐ‖` (`TensorProduct.norm_sum_tmul_le_of_norm_le_left`), and
+likewise in the second factor (`TensorProduct.norm_sum_tmul_le_of_norm_le_right`). For `f` the
+identity of an inner product space this is Mathlib's `ContinuousLinearMap.norm_rTensor_le`; the
+relative form applies to operators known only through a bound on the readings `f u` of their
+arguments, such as operators on sections of a vector bundle read in charts.
 -/
 
 public section
@@ -95,3 +108,74 @@ theorem TensorProduct.sum_inner_tmul_smul_tmul [Fintype ι] [Fintype κ] {s : ι
     exact congrArg (· • _) (TensorProduct.inner_tmul ..)
   | add z z' hz hz' =>
     simp only [inner_add_right, add_smul, Finset.sum_add_distrib, hz, hz']
+
+/-- **The norm of a sum of pure tensors.** In the tensor product of two inner product spaces,
+`‖∑ₐ xₐ ⊗ yₐ‖² = ∑ₐ ∑ₐ' ⟪xₐ, xₐ'⟫ ⟪yₐ, yₐ'⟫`. -/
+theorem TensorProduct.norm_sum_tmul_sq {α : Type*} (s : Finset α) (x : α → V) (y : α → W) :
+    (‖∑ a ∈ s, x a ⊗ₜ[𝕜] y a‖ : 𝕜) ^ 2 =
+      ∑ a ∈ s, ∑ a' ∈ s, ⟪x a, x a'⟫_𝕜 * ⟪y a, y a'⟫_𝕜 := by
+  rw [← inner_self_eq_norm_sq_to_K]
+  simp only [sum_inner, inner_sum, TensorProduct.inner_tmul]
+  exact Finset.sum_comm
+
+/-- **The norm of a sum of pure tensors with orthonormal second factors.** If `e` is an
+orthonormal family, then `‖∑ᵢ xᵢ ⊗ eᵢ‖² = ∑ᵢ ‖xᵢ‖²`. -/
+theorem TensorProduct.norm_sum_tmul_sq_of_orthonormal [Fintype ι] (x : ι → V) {e : ι → W}
+    (he : Orthonormal 𝕜 e) : ‖∑ i, x i ⊗ₜ[𝕜] e i‖ ^ 2 = ∑ i, ‖x i‖ ^ 2 := by
+  classical
+  refine RCLike.ofReal_injective (K := 𝕜) ?_
+  push_cast
+  rw [TensorProduct.norm_sum_tmul_sq]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [orthonormal_iff_ite.1 he, inner_self_eq_norm_sq_to_K]
+
+/-- **Relative bounds pass to sums of pure tensors, in the first factor.** Let `f : U → V` and
+`g : U → V'` be linear maps from a vector space into inner product spaces with
+`‖g u‖ ≤ K ‖f u‖` for every `u`. Then for all finite families `uₐ` in `U` and `yₐ` in an inner
+product space `W`,
+
+`‖∑ₐ g uₐ ⊗ yₐ‖ ≤ K ‖∑ₐ f uₐ ⊗ yₐ‖`. -/
+theorem TensorProduct.norm_sum_tmul_le_of_norm_le_left {U V' : Type*} [AddCommGroup U]
+    [Module 𝕜 U] [NormedAddCommGroup V'] [InnerProductSpace 𝕜 V'] (f : U →ₗ[𝕜] V)
+    (g : U →ₗ[𝕜] V') {K : ℝ} (hK : ∀ u, ‖g u‖ ≤ K * ‖f u‖) {α : Type*} (s : Finset α) (u : α → U)
+    (y : α → W) :
+    ‖∑ a ∈ s, g (u a) ⊗ₜ[𝕜] y a‖ ≤ K * ‖∑ a ∈ s, f (u a) ⊗ₜ[𝕜] y a‖ := by
+  -- Write `∑ₐ uₐ ⊗ yₐ` with orthonormal second factors `eᵢ`; both sides are then computed by
+  -- `TensorProduct.norm_sum_tmul_sq_of_orthonormal`.
+  obtain ⟨k, m, e, he, hz⟩ := TensorProduct.exists_orthonormal_sum_tmul_eq (M := U)
+    (∑ a ∈ s, u a ⊗ₜ[𝕜] y a)
+  have hg : ∑ a ∈ s, g (u a) ⊗ₜ[𝕜] y a = ∑ i, g (m i) ⊗ₜ[𝕜] e i := by
+    simpa [map_sum] using congrArg (g.rTensor W) hz
+  have hf : ∑ a ∈ s, f (u a) ⊗ₜ[𝕜] y a = ∑ i, f (m i) ⊗ₜ[𝕜] e i := by
+    simpa [map_sum] using congrArg (f.rTensor W) hz
+  rw [hg, hf]
+  rcases lt_or_ge K 0 with hK0 | hK0
+  · -- For `K < 0` the bound forces `g = 0`.
+    have hg₀ (v : U) : g v = 0 := norm_le_zero_iff.1 <|
+      (hK v).trans (mul_nonpos_of_nonpos_of_nonneg hK0.le (norm_nonneg _))
+    simp only [hg₀, TensorProduct.zero_tmul, Finset.sum_const_zero, norm_zero]
+    have hf₀ (v : U) : f v = 0 := norm_le_zero_iff.1 <| (nonpos_of_mul_nonneg_right
+      ((norm_nonneg _).trans (hK v)) hK0)
+    simp [hf₀]
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+  rw [mul_pow, TensorProduct.norm_sum_tmul_sq_of_orthonormal _ he,
+    TensorProduct.norm_sum_tmul_sq_of_orthonormal _ he, Finset.mul_sum]
+  exact Finset.sum_le_sum fun i _ ↦ by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (hK (m i)) 2
+
+/-- **Relative bounds pass to sums of pure tensors, in the second factor.** Let `f : U → V` and
+`g : U → V'` be linear maps from a vector space into inner product spaces with
+`‖g u‖ ≤ K ‖f u‖` for every `u`. Then for all finite families `yₐ` in an inner product space `W`
+and `uₐ` in `U`,
+
+`‖∑ₐ yₐ ⊗ g uₐ‖ ≤ K ‖∑ₐ yₐ ⊗ f uₐ‖`. -/
+theorem TensorProduct.norm_sum_tmul_le_of_norm_le_right {U V' : Type*} [AddCommGroup U]
+    [Module 𝕜 U] [NormedAddCommGroup V'] [InnerProductSpace 𝕜 V'] (f : U →ₗ[𝕜] V)
+    (g : U →ₗ[𝕜] V') {K : ℝ} (hK : ∀ u, ‖g u‖ ≤ K * ‖f u‖) {α : Type*} (s : Finset α) (y : α → W)
+    (u : α → U) :
+    ‖∑ a ∈ s, y a ⊗ₜ[𝕜] g (u a)‖ ≤ K * ‖∑ a ∈ s, y a ⊗ₜ[𝕜] f (u a)‖ := by
+  rw [← TensorProduct.norm_comm (∑ a ∈ s, y a ⊗ₜ[𝕜] g (u a)),
+    ← TensorProduct.norm_comm (∑ a ∈ s, y a ⊗ₜ[𝕜] f (u a)), map_sum, map_sum]
+  simp only [TensorProduct.comm_tmul]
+  exact TensorProduct.norm_sum_tmul_le_of_norm_le_left f g hK s u y
