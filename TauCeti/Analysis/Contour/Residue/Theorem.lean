@@ -185,7 +185,7 @@ private lemma sum_depthTerm_sub_lt {c : ℂ} {R : ℝ} (S : Finset ℂ)
   · refine depthTerm_le_of_sub (hP_an_off s hss₀).meromorphicOrderAt_nonneg ?_
     have hadd := meromorphicOrderAt_add (hF_mero s (hmem_cb s hs))
       (hP_an_off s hss₀).meromorphicAt.neg
-    rwa [← meromorphicOrderAt_neg, ← sub_eq_add_neg] at hadd
+    rwa [meromorphicOrderAt_neg, ← sub_eq_add_neg] at hadd
 
 /-- **Transferring the residue formula across a peeled term.** If the formula holds for the
 remainder `F − P` and `P` contributes its own residue sum, it holds for `F`: both the circle
