@@ -480,7 +480,8 @@ namespace TauCeti
 variable {A : Type*} [Ring A] [Module ℚ A]
 
 /-- A unit that commutes with `x` commutes with the unit `exp x`. -/
-theorem commute_nilpotentExpUnit {u : Aˣ} {x : A} (hx : IsNilpotent x) (h : Commute (u : A) x) :
+theorem _root_.Commute.nilpotentExpUnit_right {u : Aˣ} {x : A} (h : Commute (u : A) x)
+    (hx : IsNilpotent x) :
     Commute u (nilpotentExpUnit hx) :=
   Commute.units_of_val (by simpa only [coe_nilpotentExpUnit] using h.nilpotentExp_right)
 

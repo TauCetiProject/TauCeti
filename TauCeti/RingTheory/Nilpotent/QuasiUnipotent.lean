@@ -140,7 +140,7 @@ include hv hc
 omit hv in
 private theorem mul_nilpotentExpUnit_pow_orderOf :
     (v * nilpotentExpUnit hx) ^ orderOf v = nilpotentExpUnit hx ^ orderOf v := by
-  rw [(commute_nilpotentExpUnit hx hc).mul_pow, pow_orderOf_eq_one, one_mul]
+  rw [(hc.nilpotentExpUnit_right hx).mul_pow, pow_orderOf_eq_one, one_mul]
 
 omit hv in
 private theorem isNilpotent_mul_nilpotentExpUnit_pow_orderOf :
@@ -304,7 +304,7 @@ theorem finitePart_eq_one {u : Aˣ} (h : IsNilpotent ((u : A) - 1)) : finitePart
 @[simp]
 theorem finitePart_pow (u : Aˣ) (q : ℕ) : finitePart (u ^ q) = finitePart u ^ q := by
   have hN := isNilpotent_monodromy u
-  have hc := commute_nilpotentExpUnit hN (commute_monodromy u)
+  have hc := (commute_monodromy u).nilpotentExpUnit_right hN
   have hq : nilpotentExpUnit (isNilpotent_monodromy (u ^ q)) = nilpotentExpUnit hN ^ q := by
     simp only [nilpotentExpUnit_pow, monodromy_pow]
   rw [finitePart, finitePart, hq, hc.inv_right.mul_pow, inv_pow]
@@ -375,7 +375,7 @@ end Unique
 @[simp]
 theorem finitePart_inv (u : Aˣ) : finitePart u⁻¹ = (finitePart u)⁻¹ := by
   have hN := isNilpotent_monodromy u
-  have hc := commute_nilpotentExpUnit hN (commute_monodromy u)
+  have hc := (commute_monodromy u).nilpotentExpUnit_right hN
   have h : nilpotentExpUnit (isNilpotent_monodromy u⁻¹) = (nilpotentExpUnit hN)⁻¹ := by
     simpa only [monodromy_inv] using nilpotentExpUnit_neg hN
   rw [finitePart, finitePart, h, _root_.mul_inv_rev]
@@ -458,7 +458,7 @@ theorem conj_mul_nilpotentExpUnit_of_conj_eq_pow {v F : Aˣ} {x : A}
     (hc : Commute (v : A) x) {q : ℕ} (h : F * v * F⁻¹ = v ^ q)
     (hF : F * x * (F⁻¹ : Aˣ) = q • x) :
     F * (v * nilpotentExpUnit hx) * F⁻¹ = (v * nilpotentExpUnit hx) ^ q := by
-  rw [(commute_nilpotentExpUnit hx hc).mul_pow, ← F.conj_nilpotentExpUnit_eq_pow hx hF, ← h]
+  rw [(hc.nilpotentExpUnit_right hx).mul_pow, ← F.conj_nilpotentExpUnit_eq_pow hx hF, ← h]
   exact _root_.conj_mul.symm
 
 end TauCeti
