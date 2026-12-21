@@ -78,7 +78,8 @@ theorem _root_.WeierstrassCurve.IsSupersingular.j_mem_supersingularJInvariants
     W.j ∈ supersingularJInvariants K p :=
   mem_supersingularJInvariants.mpr ⟨W, inferInstance, h, rfl⟩
 
-private theorem supersingularJInvariants_eq_singleton_of_criterion {p : ℕ}
+/-- A criterion for supersingularity by vanishing of the j-invariant identifies the locus. -/
+theorem supersingularJInvariants_eq_singleton_of_criterion {p : ℕ}
     (h : ∀ (W : WeierstrassCurve K) [W.IsElliptic], W.IsSupersingular p ↔ W.j = 0) :
     supersingularJInvariants K p = {0} := by
   classical
