@@ -23,7 +23,8 @@ without assuming that the action maps are bijective.
 For a group `Γ` acting on row indices `I` (finite) and column indices `J`, `Matrix.orbitColumnSum`
 sums a column of a matrix `A : Matrix I J M` over a row orbit at a chosen representative of the
 column orbit; when `A (g • i) (g • j) = A i j` for all `g` and `i` (invariance under the diagonal
-action at column `j`), this sum is independent of the chosen representative.
+action at column `j`), this sum is independent of the chosen representative. Scaling each row by
+the ring inverse of the row orbit's size gives `Matrix.orbitColumnAvg`.
 
 ## Main results
 
@@ -40,6 +41,8 @@ action at column `j`), this sum is independent of the chosen representative.
   row-orbit column sums of a rectangular matrix and their representative independence when
   `A (g • i) (g • j) = A i j` for all `g` and `i` (invariance under the diagonal action at
   column `j`).
+* `Matrix.orbitColumnAvg`, `Matrix.orbitColumnAvg_apply`: the matrix of orbit column sums scaled
+  by the ring inverse of each row orbit's size.
 -/
 
 public section
@@ -150,5 +153,23 @@ theorem orbitColumnSum_eq_sum (A : Matrix I J M)
     exact (hact g i).symm
 
 end OrbitColumnSum
+
+section OrbitColumnAvg
+
+variable {I J R : Type*} [Fintype I] [Semiring R]
+
+/-- The matrix of orbit column sums scaled by the ring inverse of each row orbit's size. -/
+noncomputable def orbitColumnAvg (Γ : Type*) [Group Γ] [MulAction Γ I] [MulAction Γ J]
+    (A : Matrix I J R) : Matrix (orbitRel.Quotient Γ I) (orbitRel.Quotient Γ J) R :=
+  Matrix.of fun O P ↦ Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P
+
+/-- Entrywise formula for `Matrix.orbitColumnAvg`. -/
+@[simp]
+theorem orbitColumnAvg_apply {Γ : Type*} [Group Γ] [MulAction Γ I] [MulAction Γ J]
+    (A : Matrix I J R) (O : orbitRel.Quotient Γ I) (P : orbitRel.Quotient Γ J) :
+    orbitColumnAvg Γ A O P = Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P := by
+  rw [orbitColumnAvg, of_apply]
+
+end OrbitColumnAvg
 
 end Matrix

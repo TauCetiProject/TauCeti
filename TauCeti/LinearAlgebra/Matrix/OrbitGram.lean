@@ -15,23 +15,23 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 An invariant matrix over a commutative ring `R` induces an `R`-bilinear form on the permutation
 representation `R[I]`. Whenever every orbit size is a unit in `R`, its restriction to the
-invariant subspace has an explicit Gram matrix in the basis of normalized orbit sums (expressed
-via `Matrix.orbitColumnSum`), and the orbit projection preserves pairing against invariant vectors
-and moves between the two arguments. Moreover, over any partially ordered star-ring `R` in which
-every orbit size is a unit, Hermitianness, positive semidefiniteness, and positive definiteness
-descend to the normalized orbit column-sum matrix.
+invariant subspace has Gram matrix `Matrix.orbitColumnAvg` in the basis of normalized orbit sums,
+and the orbit projection preserves pairing against invariant vectors and moves between the two
+arguments. Moreover, over any partially ordered star-ring `R` in which every orbit size is a unit,
+Hermitianness, positive semidefiniteness, and positive definiteness descend to
+`Matrix.orbitColumnAvg`.
 
 ## Main declarations
 
 * `Matrix.toBilin_ofMulActionOrbitBasis`: Gram entry of two normalized orbit-average basis
   vectors.
 * `Matrix.toMatrix_restrict_ofMulActionOrbitBasis`: the matrix of the restricted bilinear form in
-  the orbit-average basis.
+  the orbit-average basis is `Matrix.orbitColumnAvg`.
 * `Matrix.toBilin_ofMulActionOrbitProjection`, `Matrix.toBilin_ofMulActionOrbitProjection_eq`:
   interaction of the bilinear form with the orbit projection.
-* `Matrix.isHermitian_orbitColumnSum`, `Matrix.posSemidef_orbitColumnSum`,
-  `Matrix.posDef_orbitColumnSum`: descent of Hermitianness, positive semidefiniteness, and
-  positive definiteness to the normalized orbit column-sum matrix.
+* `Matrix.isHermitian_orbitColumnAvg`, `Matrix.posSemidef_orbitColumnAvg`,
+  `Matrix.posDef_orbitColumnAvg`: descent of Hermitianness, positive semidefiniteness, and
+  positive definiteness to `Matrix.orbitColumnAvg`.
 -/
 
 public noncomputable section
@@ -89,8 +89,8 @@ theorem toBilin_ofMulActionOrbitBasis [DecidableEq I]
       rw [Finset.sum_const, P.card_filter_quotient_mk, nsmul_eq_mul, ← mul_assoc,
         Ring.inverse_mul_cancel _ (hcard P), one_mul]
 
-/-- The matrix of the restricted bilinear form in the orbit-average basis is the
-normalized orbit column-sum matrix. -/
+/-- The matrix of the restricted bilinear form in the orbit-average basis is
+`Matrix.orbitColumnAvg Γ A`. -/
 theorem toMatrix_restrict_ofMulActionOrbitBasis [DecidableEq I]
     [Fintype (orbitRel.Quotient Γ I)] [DecidableEq (orbitRel.Quotient Γ I)]
     {hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)}
@@ -98,9 +98,9 @@ theorem toMatrix_restrict_ofMulActionOrbitBasis [DecidableEq I]
     (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j) :
     ((toBilin (MonoidAlgebra.basis I R) A).restrict
       (ofMulAction R Γ I).invariants).toMatrix (ofMulActionOrbitBasis R Γ I hcard) =
-      Matrix.of fun O P ↦ Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P := by
+      orbitColumnAvg Γ A := by
   ext O P
-  rw [LinearMap.BilinForm.toMatrix_apply, of_apply]
+  rw [LinearMap.BilinForm.toMatrix_apply, orbitColumnAvg_apply]
   exact toBilin_ofMulActionOrbitBasis A hact O P
 
 /-- Orbit projection preserves the pairing against every invariant vector whenever every orbit
@@ -156,17 +156,16 @@ private def orbitAvgMatrix (R Γ I : Type*) [Semiring R] [Group Γ] [MulAction �
   Matrix.of fun i O ↦
     if Quotient.mk (orbitRel Γ I) i = O then Ring.inverse (Nat.card O.orbit : R) else 0
 
-/-- Conjugating an invariant matrix by `orbitAvgMatrix` yields the normalized orbit column-sum
-matrix. -/
+/-- Conjugating an invariant matrix by `orbitAvgMatrix` yields `Matrix.orbitColumnAvg Γ A`. -/
 private theorem conjTranspose_orbitAvgMatrix_mul_mul {R : Type*} [Semiring R] [StarRing R]
     [DecidableEq (orbitRel.Quotient Γ I)]
     (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
     (A : Matrix I I R) (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j) :
-    (orbitAvgMatrix R Γ I)ᴴ * A * orbitAvgMatrix R Γ I =
-      Matrix.of fun O P ↦ Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P := by
+    (orbitAvgMatrix R Γ I)ᴴ * A * orbitAvgMatrix R Γ I = orbitColumnAvg Γ A := by
   ext O P
-  simp only [Matrix.mul_apply, conjTranspose_apply, orbitAvgMatrix, of_apply, apply_ite, star_zero,
-    ← Ring.inverse_star, star_natCast, ite_mul, zero_mul, mul_zero, Finset.sum_mul]
+  simp only [Matrix.mul_apply, conjTranspose_apply, orbitAvgMatrix, orbitColumnAvg_apply, of_apply,
+    apply_ite, star_zero, ← Ring.inverse_star, star_natCast, ite_mul, zero_mul, mul_zero,
+    Finset.sum_mul]
   have hinner (j : I) (hj : Quotient.mk (orbitRel Γ I) j = P) :
       ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O),
           Ring.inverse (Nat.card O.orbit : R) * A i j * Ring.inverse (Nat.card P.orbit : R) =
@@ -202,42 +201,39 @@ private theorem mulVec_injective_orbitAvgMatrix {R : Type*} [Semiring R]
     Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at hO
   exact (hcard O).ringInverse.mul_left_cancel hO
 
-/-- Hermitianness of an invariant matrix descends to the normalized orbit column-sum matrix
-whenever every orbit size is a unit in `R`. -/
-theorem isHermitian_orbitColumnSum {R : Type*} [Semiring R] [StarRing R]
+/-- Hermitianness of an invariant matrix descends to `Matrix.orbitColumnAvg` whenever every orbit
+size is a unit in `R`. -/
+theorem isHermitian_orbitColumnAvg {R : Type*} [Semiring R] [StarRing R]
     (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
     (A : Matrix I I R)
     (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
     (hA : A.IsHermitian) :
-    Matrix.IsHermitian (Matrix.of fun O P : orbitRel.Quotient Γ I ↦
-      Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P) := by
+    (orbitColumnAvg Γ A).IsHermitian := by
   classical
   rw [← conjTranspose_orbitAvgMatrix_mul_mul hcard A hact]
   exact isHermitian_conjTranspose_mul_mul _ hA
 
-/-- Positive semidefiniteness of an invariant matrix descends to the normalized orbit column-sum
-matrix whenever every orbit size is a unit in `R`. -/
-theorem posSemidef_orbitColumnSum {R : Type*} [Ring R] [PartialOrder R] [StarRing R]
+/-- Positive semidefiniteness of an invariant matrix descends to `Matrix.orbitColumnAvg` whenever
+every orbit size is a unit in `R`. -/
+theorem posSemidef_orbitColumnAvg {R : Type*} [Ring R] [PartialOrder R] [StarRing R]
     (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
     (A : Matrix I I R)
     (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
     (hA : A.PosSemidef) :
-    Matrix.PosSemidef (Matrix.of fun O P : orbitRel.Quotient Γ I ↦
-      Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P) := by
+    (orbitColumnAvg Γ A).PosSemidef := by
   classical
   have := Fintype.ofFinite (orbitRel.Quotient Γ I)
   rw [← conjTranspose_orbitAvgMatrix_mul_mul hcard A hact]
   exact hA.conjTranspose_mul_mul_same _
 
-/-- Positive definiteness of an invariant matrix descends to the normalized orbit column-sum
-matrix whenever every orbit size is a unit in `R`. -/
-theorem posDef_orbitColumnSum {R : Type*} [Ring R] [PartialOrder R] [StarRing R]
+/-- Positive definiteness of an invariant matrix descends to `Matrix.orbitColumnAvg` whenever
+every orbit size is a unit in `R`. -/
+theorem posDef_orbitColumnAvg {R : Type*} [Ring R] [PartialOrder R] [StarRing R]
     (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
     (A : Matrix I I R)
     (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
     (hA : A.PosDef) :
-    Matrix.PosDef (Matrix.of fun O P : orbitRel.Quotient Γ I ↦
-      Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P) := by
+    (orbitColumnAvg Γ A).PosDef := by
   classical
   have := Fintype.ofFinite (orbitRel.Quotient Γ I)
   rw [← conjTranspose_orbitAvgMatrix_mul_mul hcard A hact]
