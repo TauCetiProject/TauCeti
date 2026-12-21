@@ -265,11 +265,11 @@ private theorem weightedVecMulFun_add {ρ' : ℝ} (hρ' : 1 ≤ ρ')
   exact tsum_congr fun k ↦ by
     simp only [unweight, FunLike.coe_add, Pi.add_apply, smul_add, add_vecMul]
 
-private theorem weightedVecMulFun_smul {ρ' : ℝ} (hρ' : 1 ≤ ρ')
-    (A : ℤ → Matrix ι ι ℂ) (hA : Summable fun r : ℤ ↦ ‖A r‖ * ρ' ^ |r|) (c : ℂ) (x : SeqSpace ι)
+private theorem weightedVecMulFun_smul {ρ' : ℝ}
+    (A : ℤ → Matrix ι ι ℂ) (c : ℂ) (x : SeqSpace ι)
     (m : ℤ) : weightedVecMulFun ρ' A (c • x) m = c • weightedVecMulFun ρ' A x m := by
   simp only [weightedVecMulFun]; rw [smul_comm c]; congr 1
-  rw [← ((summable_weightedVecMul_inner hρ' hA x m).hasSum.const_smul c).tsum_eq]
+  rw [← tsum_const_smul'' c]
   exact tsum_congr fun k ↦ by
     simp only [unweight, FunLike.coe_smul, Pi.smul_apply, smul_comm _ c, smul_vecMul]
 
@@ -280,7 +280,7 @@ private def weightedVecMulCLM (ρ' : ℝ) (hρ' : 1 ≤ ρ')
     { toFun := fun x ↦ ⟨weightedVecMulFun ρ' A x,
         TauCeti.memℓp_one_iff_summable_norm.mpr (tsum_norm_weightedVecMulFun_le hρ' hA x).1⟩
       map_add' := fun x y ↦ lp.ext (funext (weightedVecMulFun_add hρ' A hA x y))
-      map_smul' := fun c x ↦ lp.ext (funext (weightedVecMulFun_smul hρ' A hA c x)) }
+      map_smul' := fun c x ↦ lp.ext (funext (weightedVecMulFun_smul A c x)) }
     ((Fintype.card ι : ℝ) * ∑' r : ℤ, ‖A r‖ * ρ' ^ |r|)
     fun x ↦ by
       rw [(lp.hasSum_norm_one _).tsum_eq.symm]
@@ -594,11 +594,15 @@ private def evalAnnulusLinearMap {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
     have hy := summable_zpow_smul_unweight hρ' y hz
     simpa only [evalAnnulus, unweight, FunLike.coe_add, Pi.add_apply, smul_add] using hx.tsum_add hy
   map_smul' c x := by
-    change evalAnnulus ρ' (c • x) z = c • evalAnnulus ρ' x z
+    rw [RingHom.id_apply]
     calc
       _ = ∑' r : ℤ, c • (z ^ r • unweight ρ' x r) := tsum_congr fun r ↦ by
         simp only [unweight, FunLike.coe_smul, Pi.smul_apply, smul_comm c]
       _ = _ := ((summable_zpow_smul_unweight hρ' x hz).hasSum.const_smul c).tsum_eq
+
+private theorem evalAnnulusLinearMap_apply {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
+    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) (x : SeqSpace ι) :
+    evalAnnulusLinearMap hρ' hz x = evalAnnulus ρ' x z := (rfl)
 
 private theorem evalAnnulus_sum_smul_single_neg [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < ρ')
     {d : ℕ} (c : Fin (d + 1) → ℂ) (S : Finset (Fin (d + 1)))
@@ -606,12 +610,9 @@ private theorem evalAnnulus_sum_smul_single_neg [DecidableEq ι] {ρ' : ℝ} (h�
     (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
     evalAnnulus ρ' (∑ k : Fin (d + 1), c k • negBasisVec ρ' i k.val) z =
       (∑ k ∈ S, c k * z ^ (-((k.val + 1 : ℕ) : ℤ))) • Pi.single i 1 := by
-  let e := evalAnnulusLinearMap (ι := ι) hρ' hz
-  have heval :
-      e (∑ k : Fin (d + 1), c k • negBasisVec ρ' i k.val) =
-        ∑ k : Fin (d + 1), c k • evalAnnulus ρ' (negBasisVec ρ' i k.val) z :=
-    (map_sum e _ _).trans (Finset.sum_congr rfl fun k _ ↦ map_smul e (c k) _)
-  change e (∑ k : Fin (d + 1), c k • negBasisVec ρ' i k.val) = _
+  have heval := map_sum (evalAnnulusLinearMap hρ' hz)
+    (fun k : Fin (d + 1) ↦ c k • negBasisVec ρ' i k.val) Finset.univ
+  simp only [map_smul, evalAnnulusLinearMap_apply] at heval
   rw [heval, ← Finset.sum_subset (Finset.subset_univ S) fun k _ hk ↦ by simp [hS k hk],
     Finset.sum_smul]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [evalAnnulus_negBasisVec hρ' i k.val z, smul_smul]
@@ -631,8 +632,9 @@ private theorem row_factorization_eq [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < ρ
   have hz0 := ne_zero_of_mem_annulus hρ' hz
   let P := posProjCLM ι; let Q := negProjCLM ι; let RM := weightedVecMulCLM ρ' hρ'.le aM haM
   have hadd : evalAnnulus ρ' ((P + RM.comp Q) a) z =
-      evalAnnulus ρ' (P a) z + evalAnnulus ρ' (RM (Q a)) z :=
-    map_add (evalAnnulusLinearMap hρ' hz) (P a) (RM (Q a))
+      evalAnnulus ρ' (P a) z + evalAnnulus ρ' (RM (Q a)) z := by
+    simpa only [ContinuousLinearMap.comp_apply, FunLike.coe_add, Pi.add_apply,
+      evalAnnulusLinearMap_apply] using map_add (evalAnnulusLinearMap hρ' hz) (P a) (RM (Q a))
   have hLHS : evalAnnulus ρ' ((P + RM.comp Q) a) z =
       laurentPosPart (unweight ρ' (P a)) 0 z +
         (∑' n : ℕ, z⁻¹ ^ (n + 1) • unweight ρ' (Q a) (-((n : ℤ) + 1))) ᵥ* M z := by
