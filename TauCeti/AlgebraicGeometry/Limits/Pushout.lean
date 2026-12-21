@@ -243,7 +243,7 @@ local notation "F" => forget₂ CommRingCat CommMonCat
 local notation "G" => forget₂ CommRingCat CommMonCat ⋙ forget₂ CommMonCat MonCat
 
 /-- The two restrictions of a global unit agree around any commutative square of schemes. -/
-theorem CategoryTheory.CommSq.unitsDivHom_unitsMapProd_appTop
+theorem CategoryTheory.CommSq.unitsDivHom_unitsMapProd_appTop_eq_one
     (h : CommSq i j f g) (u : Γ(Z, ⊤)ˣ) :
     unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom
       (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom u) = 1 := by
@@ -251,7 +251,7 @@ theorem CategoryTheory.CommSq.unitsDivHom_unitsMapProd_appTop
     ⟨by rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, h.w]⟩
   simpa only [CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom,
     RingHom.toMonoidHom_eq_coe] using
-    (sq.map F).unitsDivHom_unitsMapProd u
+    (sq.map F).unitsDivHom_unitsMapProd_eq_one u
 
 namespace CategoryTheory.IsPushout
 

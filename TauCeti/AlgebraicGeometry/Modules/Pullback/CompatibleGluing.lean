@@ -81,7 +81,7 @@ theorem _root_.CategoryTheory.CommSq.IsCompatibleGluing.comparison_comm (h : Com
 
 /-- If `αX` and `αY` commute with the pullback comparison on `W`, their inverses,
 transported to the restrictions over `V`, commute with the restricted pullback comparison. -/
-theorem pullbackCompIsoOfCommSq_restrict_inv
+theorem pullbackCompIsoOfCommSq_restrict_hom_comm
     (h : CommSq i j f g) {L₁ L₂ : Z.Modules}
     (αX : (pullback f).obj L₁ ≅ (pullback f).obj L₂)
     (αY : (pullback g).obj L₁ ≅ (pullback g).obj L₂)

@@ -8,15 +8,10 @@ module
 public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 public import Mathlib.Algebra.Category.Ring.Adjunctions
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import TauCeti.GroupTheory.Divisible.Basic
 
-import Mathlib.Algebra.Category.MonCat.Limits
-import Mathlib.CategoryTheory.Adjunction.Limits
-import TauCeti.Algebra.Category.MonCat.Pullback
-
 /-!
-# Units of commutative rings
+# The additive units functor on commutative rings
 
 This file defines `CommRingCat.additiveUnits`, the functor `CommRingCat.{u} ⥤ AddCommGrpCat.{u}`
 sending a commutative ring `R` to its group of units written additively (`Additive Rˣ`).
@@ -27,9 +22,6 @@ If `Rˣ` is `ℕ`-rootable, then `additiveUnits.obj R` is `ℕ`-divisible
 The canonical additive equivalence `CommRingCat.additiveUnitsEquiv` identifies `Additive Rˣ`
 with `CommRingCat.additiveUnits.obj R` (`CommRingCat.toMul_additiveUnitsEquiv`,
 `CommRingCat.toMul_additiveUnitsEquiv_symm`, `CommRingCat.additiveUnits_map_additiveUnitsEquiv`).
-
-`CategoryTheory.IsPullback.existsUnique_unit_of_commRingCat` lifts an agreeing pair of units
-uniquely to the pullback ring.
 
 ## References
 
@@ -81,14 +73,3 @@ instance instIsDivisibleByNatAdditiveUnits (R : CommRingCat.{u}) [IsRootableBy R
   inferInstanceAs (IsDivisibleBy (Additive Rˣ) ℕ)
 
 end CommRingCat
-
-/-- Lift two units that agree in a pullback square of commutative rings. -/
-theorem CategoryTheory.IsPullback.existsUnique_unit_of_commRingCat {A B C D : CommRingCat.{u}}
-    {f : A ⟶ B} {g : A ⟶ C} {p : B ⟶ D} {q : C ⟶ D} (h : IsPullback f g p q)
-    (x : Bˣ) (y : Cˣ) (hxy : p x.val = q y.val) :
-    ∃! u : Aˣ, f u.val = x.val ∧ g u.val = y.val := by
-  have H := (forget₂ CommRingCat.{u} CommMonCat ⋙ forget₂ CommMonCat MonCat).map_isPullback h
-  have hu := H.existsUnique_unit x y
-  simp only [Functor.comp_map, CommMonCat.hom_forget₂_map, CommRingCat.commMon_forget₂_map,
-    ConcreteCategory.hom_ofHom] at hu
-  exact hu hxy

@@ -10,8 +10,10 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle.Comparison
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.CompatibleGluing
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
+import Mathlib.Algebra.Category.Ring.Adjunctions
+import Mathlib.Algebra.Category.MonCat.Limits
+import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
-import TauCeti.Algebra.Category.Ring.Units
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
@@ -73,7 +75,7 @@ private lemma pullbackCompIsoOfCommSq_restrict_comp_eq
       (pullback (g ⁻¹ᵁ V).ι).map αY.inv ≫
       (pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι g V))).inv.app L₁ ≫
       (pullback (g ∣_ V)).map σ.hom) := by
-  have hr := pullbackCompIsoOfCommSq_restrict_inv h αX αY hα V
+  have hr := pullbackCompIsoOfCommSq_restrict_hom_comm h αX αY hα V
   have hn := (pullbackCompIsoOfCommSq (h.restrict V)).hom.naturality σ.hom
   simp only [Functor.comp_map] at hn
   simp only [Functor.map_comp, Category.assoc] at hr ⊢
@@ -202,9 +204,12 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
       ((huY z).trans (descentDataComparisonIso_hom_app
         fZ (fun a ↦ (g ⁻¹ᵁ U a).ι) g (fun a ↦ g ∣_ U a)
         (fun a ↦ morphismRestrict_ι g (U a)) Q₁ Q₂ hinv αY σQ z))
-  choose uZ huZ_spec _ using fun z ↦
-    (h.isPullback_appTop_restrict _ (hp (U z))).existsUnique_unit_of_commRingCat
-      (uX z) (uY z) (hagree z)
+  let F := forget₂ CommRingCat CommMonCat ⋙ forget₂ CommMonCat MonCat
+  have hunit (z : Z) :=
+    (F.map_isPullback (h.isPullback_appTop_restrict _ (hp (U z)))).existsUnique_unit (uX z) (uY z)
+  simp only [F, Functor.comp_map, CommMonCat.hom_forget₂_map, CommRingCat.commMon_forget₂_map,
+    ConcreteCategory.hom_ofHom] at hunit
+  choose uZ huZ_spec _ using fun z ↦ hunit z (hagree z)
   let ψZ : D₂ ⟶ c.twist D₂ := c.smulToTwistHom D₂ (fun z ↦ (uZ z).val)
       (cocycle_overlap_of_pullback h hp c huZ_spec hovX hovY)
   have _ (z : Z) : IsIso (ψZ.hom z) := by
