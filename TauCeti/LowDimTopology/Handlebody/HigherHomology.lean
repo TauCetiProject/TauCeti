@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Noncompact
-public import TauCeti.LowDimTopology.Handlebody.FundamentalGroup
+public import TauCeti.LowDimTopology.Handlebody.HomotopyType
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.AlgebraicTopology.Singular.Contractible
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
