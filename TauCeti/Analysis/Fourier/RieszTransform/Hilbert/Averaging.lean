@@ -71,10 +71,10 @@ theorem eLpNorm_sum_fourierInv_integral_intervalProjection_le_of_bound
   have hs (i : ι) : MeasurableSet {z : α × ℝ | z.2 ∈ Ioo (a i z.1) (b i z.1)} :=
     (measurableSet_lt ((ha i).comp measurable_fst) measurable_snd).inter
       (measurableSet_lt measurable_snd ((hb i).comp measurable_fst))
-  simpa [intervalProjectionSymbol_apply, indicator, apply_ite, ite_apply] using
+  simpa only [← intervalProjectionSymbol_comp_eq_indicator] using
     eLpNorm_sum_fourierInv_integral_indicator_le_of_bound hp
       (fun i t ↦ Ioo (a i t) (b i t)) hs A hA B hB hAB g hg
-      (by simpa [intervalProjectionSymbol_apply, indicator, apply_ite, ite_apply] using hslice)
+      (by simpa only [← intervalProjectionSymbol_apply_eq_indicator] using hslice)
 
 /-- Weighted averages of independently varying interval projections obey the same randomized
 Hilbert bound, multiplied by the integral of a common weight majorant. This holds on the

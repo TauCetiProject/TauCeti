@@ -52,13 +52,13 @@ theorem RadBound.randomized_intervalProjection_le
         ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
   classical
-  simpa [intervalProjectionSymbol_apply, indicator, apply_ite, ite_apply] using
+  simpa only [← intervalProjectionSymbol_apply_eq_indicator] using
     hA.randomized_indicator_le (ν := ν) hp_top A hAs
       (fun i ↦ Ioo (a i) (b i)) g (fun i ↦ by
-        simpa [intervalProjectionSymbol_apply, indicator, apply_ite, ite_apply] using
+        simpa only [← intervalProjectionSymbol_apply_eq_indicator] using
           (isFourierSymbol_intervalProjectionSymbol (X := X) (a i) (b i)).integrable_apply
             (hg i)) (by
-        simpa [intervalProjectionSymbol_apply, indicator, apply_ite, ite_apply] using
+        simpa only [← intervalProjectionSymbol_apply_eq_indicator] using
           hX.randomized_intervalProjection_le (ν := ν) hp a b g hg hgp)
 
 /-- Interval projections may instead act on the output space; only its Hilbert bound
@@ -77,10 +77,10 @@ theorem RadBound.randomized_intervalProjection_le_of_codomain
         ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
   classical
-  simpa [intervalProjectionSymbol_apply, indicator, apply_ite, ite_apply] using
+  simpa only [← intervalProjectionSymbol_apply_eq_indicator] using
     hA.randomized_indicator_le_of_codomain (ν := ν) hp_top A hAs
       (fun i ↦ Ioo (a i) (b i)) g hg hgp (fun f hf hfp ↦ by
-        simpa [intervalProjectionSymbol_apply, indicator, apply_ite, ite_apply] using
+        simpa only [← intervalProjectionSymbol_apply_eq_indicator] using
           hY.randomized_intervalProjection_le (ν := ν) hp a b f hf hfp)
 
 private theorem randomized_operator_interval_le

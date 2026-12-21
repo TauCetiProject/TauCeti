@@ -70,15 +70,13 @@ theorem RadBound.randomized_rectangleProjection_le
           ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
   classical
-  simpa [rectangleProjectionSymbol_apply, Set.indicator_apply, apply_ite, ite_apply,
-    ENNReal.coe_pow] using
+  simpa only [← rectangleProjectionSymbol_apply_eq_indicator, ENNReal.coe_pow] using
     hA.randomized_indicator_le (ν := ν) (C := C ^ Fintype.card d) hp_top A hAs
       (fun i ↦ {ξ : EuclideanSpace ℝ d | ∀ j, a i j < ξ j ∧ ξ j < b i j}) g (fun i ↦ by
-        simpa [rectangleProjectionSymbol_apply, Set.indicator_apply, apply_ite, ite_apply] using
+        simpa only [← rectangleProjectionSymbol_apply_eq_indicator] using
           (isFourierSymbol_rectangleProjectionSymbol (X := X) (a i) (b i)).integrable_apply
             (hg i)) (by
-        simpa [rectangleProjectionSymbol_apply, Set.indicator_apply, apply_ite, ite_apply,
-          ENNReal.coe_pow] using
+        simpa only [← rectangleProjectionSymbol_apply_eq_indicator, ENNReal.coe_pow] using
           hX.randomized_rectangleProjection_le (ν := ν) hp a b g hg hgp)
 
 /-- Rectangular projections may act on the output fibre instead. Only its line Hilbert
@@ -98,13 +96,11 @@ theorem RadBound.randomized_rectangleProjection_le_of_codomain
           ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ ↦ ν)) := by
   classical
-  simpa [rectangleProjectionSymbol_apply, Set.indicator_apply, apply_ite, ite_apply,
-    ENNReal.coe_pow] using
+  simpa only [← rectangleProjectionSymbol_apply_eq_indicator, ENNReal.coe_pow] using
     hA.randomized_indicator_le_of_codomain (ν := ν) (C := C ^ Fintype.card d) hp_top A hAs
       (fun i ↦ {ξ : EuclideanSpace ℝ d | ∀ j, a i j < ξ j ∧ ξ j < b i j}) g hg hgp
       (fun f hf hfp ↦ by
-        simpa [rectangleProjectionSymbol_apply, Set.indicator_apply, apply_ite, ite_apply,
-          ENNReal.coe_pow] using
+        simpa only [← rectangleProjectionSymbol_apply_eq_indicator, ENNReal.coe_pow] using
           hY.randomized_rectangleProjection_le (ν := ν) hp a b f hf hfp)
 
 /-- Integrating Rademacher-bounded operator coefficients against independently varying
@@ -155,9 +151,9 @@ theorem eLpNorm_sum_fourierInv_integral_operator_rectangleProjection_le
     (fun i t ↦ {ξ : EuclideanSpace ℝ d | ∀ j, a i t j < ξ j ∧ ξ j < b i t j})
     (fun i ↦ PiLp.measurableSet_parameter_rectangle (a i) (b i) (ha i) (hb i))
     A hA B hB hAB g hg
-    (by simpa [rectangleProjectionSymbol_apply, indicator, apply_ite, ite_apply,
+    (by simpa only [← rectangleProjectionSymbol_apply_eq_indicator,
       ENNReal.coe_mul, ENNReal.coe_pow, mul_assoc] using hslice)
-  simpa [rectangleProjectionSymbol_apply, indicator, apply_ite, ite_apply,
+  simpa only [← rectangleProjectionSymbol_comp_eq_indicator,
     mul_left_comm, mul_assoc] using hbound
 
 end TauCeti

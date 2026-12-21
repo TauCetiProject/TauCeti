@@ -52,6 +52,25 @@ theorem rectangleProjectionSymbol_apply (a b : d → ℝ) (ξ : EuclideanSpace �
   classical
   simp only [rectangleProjectionSymbol, indicator, mem_ofPred_eq]
 
+/-- Applying the rectangle symbol to a function restricts it to the open rectangle. -/
+theorem rectangleProjectionSymbol_apply_eq_indicator (a b : d → ℝ)
+    (g : EuclideanSpace ℝ d → X) :
+    (fun ξ ↦ rectangleProjectionSymbol X a b ξ (g ξ)) =
+      {ξ : EuclideanSpace ℝ d | ∀ j, a j < ξ j ∧ ξ j < b j}.indicator g := by
+  ext ξ
+  by_cases hξ : ∀ j, a j < ξ j ∧ ξ j < b j <;> simp [rectangleProjectionSymbol, hξ]
+
+/-- Composing an operator with the rectangle symbol restricts the constant operator
+family to the open rectangle. -/
+theorem rectangleProjectionSymbol_comp_eq_indicator
+    {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+    (a b : d → ℝ) (A : X →L[ℂ] Y) :
+    (fun ξ ↦ A.comp (rectangleProjectionSymbol X a b ξ)) =
+      {ξ : EuclideanSpace ℝ d | ∀ j, a j < ξ j ∧ ξ j < b j}.indicator (fun _ ↦ A) := by
+  simpa only [rectangleProjectionSymbol, ContinuousLinearMap.comp_id] using
+    (comp_indicator_const (s := {ξ : EuclideanSpace ℝ d | ∀ j, a j < ξ j ∧ ξ j < b j})
+      (ContinuousLinearMap.id ℂ X) A.comp A.comp_zero)
+
 /-- One empty coordinate interval makes the entire rectangle projection zero. -/
 theorem rectangleProjectionSymbol_eq_zero {a b : d → ℝ} (i : d) (hi : b i ≤ a i) :
     rectangleProjectionSymbol X a b = 0 := by
