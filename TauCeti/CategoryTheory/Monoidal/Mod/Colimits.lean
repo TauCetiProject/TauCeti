@@ -116,8 +116,11 @@ private def actionCocone : Cocone ((F ⋙ forget A) ⋙ actionLeft D A) where
   ι :=
     { app := fun j ↦ γ[A, (F.obj j).X] ≫ c.ι.app j
       naturality := fun i j f ↦ by
+        dsimp only [Functor.comp_map, forget_map, curriedAction_obj_map, Functor.const_obj_map]
         let p (k : J) : (F.obj k).X ⟶ c.pt := c.ι.app k
         have hw : (F.map f).hom ≫ p j = p i := c.w f
+        -- `actionLeft D A` is `(curriedAction C D).obj A` and `(forget A).map (F.map f)` is
+        -- `(F.map f).hom`, reducing the mapped morphism to `A ⊴ₗ (F.map f).hom`.
         calc
           A ⊴ₗ (F.map f).hom ≫ γ[A, (F.obj j).X] ≫ p j
             = γ[A, (F.obj i).X] ≫ (F.map f).hom ≫ p j := by rw [← IsModHom.smul_hom_assoc]
@@ -156,8 +159,11 @@ noncomputable def action : ModObj A c.pt where
     rw [← Iso.inv_comp_eq]
     refine (isColimitOfPreserves (actionLeft D A)
       (isColimitOfPreserves (actionLeft D A) hc)).hom_ext fun j ↦ ?_
+    dsimp only [Functor.mapCocone_ι_app, curriedAction_obj_map]
     let p : (F.obj j).X ⟶ c.pt := c.ι.app j
     have hp : A ⊴ₗ p ≫ actionMap F c hc = γ ≫ p := actionMap_ι F c hc j
+    -- `actionLeft D A` is `(curriedAction C D).obj A`, reducing the iterated mapped injection
+    -- `(actionLeft D A).map ((actionLeft D A).map (c.ι.app j))` to `A ⊴ₗ A ⊴ₗ p`.
     calc
       A ⊴ₗ A ⊴ₗ p ≫ (αₗ A A c.pt).inv ≫ μ ⊵ₗ c.pt ≫ actionMap F c hc
         = (αₗ A A (F.obj j).X).inv ≫ (A ⊗ A) ⊴ₗ p ≫ μ ⊵ₗ c.pt ≫ actionMap F c hc := by
