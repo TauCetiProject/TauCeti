@@ -74,7 +74,7 @@ Where `|α| ≥ s`, the barrier terms close by themselves
 (`TauCeti.SeibergWitten.sub_le_barrier_of_le_norm`): the gradient terms are
 `r (|∇_v α - θ(v)|² + |θ(v)|²) ≥ 0`, the potential is at least `(r / 2) |α|² C` at a unit vector
 with `Φ(v, j v) ≤ -C`, and the term in `∇θ` and `∇j` is at least `-r |α| D` for a constant `D`
-bounding `∇θ`, `θ` and `∇j`. So for `C` with `2 D ≤ s C` and `r s (s C / 2 - D)` larger than the
+bounding `∇θ`, `θ` and `∇j`. So for `C` with `D ≤ s C` and `r s (s C / 2 - D)` larger than the
 bounds on the remaining terms, the maximum principle needs its barrier condition only at
 minimizing unit vectors where `|α| < s`
 (`TauCeti.SeibergWitten.neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_norm_lt`),
@@ -376,7 +376,7 @@ the complex structure of a Hermitian line, and let `v ∈ T_x M` be a unit vecto
 `Φ(v, j v) ≤ -C` for some `C ≥ 0`. Bound `θ = ∂bar_∇ α`, its covariant derivative, `∇j`, the
 Hessian of `k` and `d d*η` at `x` by `|θ(u)| ≤ C_θ |u|`, `|(∇_a θ)(u)| ≤ D_θ |a| |u|`,
 `|(∇_a j) u| ≤ C_j |a| |u|`, `|Hess k (u, u)| ≤ C_k |u|²` and `|(d d*η)(u, j u)| ≤ C_η |u|²`, and
-set `D = 2 D_θ + C_θ C_j`. If `0 ≤ r`, `s ≤ |α(x)|` and `2 D ≤ s C`, then the barrier terms
+set `D = 2 D_θ + C_θ C_j`. If `0 ≤ r`, `s ≤ |α(x)|` and `D ≤ s C`, then the barrier terms
 of the Hermitian barrier identity are at least `r s (s C / 2 - D) - (2 C_k + C_η)`:
 
 `r s (s C / 2 - D) - (2 C_k + C_η) ≤ -(r / 2) |α|² Φ(v, j v) + r |∇_v α|²`
@@ -401,7 +401,7 @@ theorem sub_le_barrier_of_le_norm {x : M}
     (hη : ∀ u : TangentSpace I x,
       |(mextDerivₗ I 1 (SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) η)).val x
           ![u, j x u]| ≤ C_η * ‖u‖ ^ 2)
-    (hsC : 2 * (2 * D_θ + C_θ * C_j) ≤ s * C) :
+    (hsC : 2 * D_θ + C_θ * C_j ≤ s * C) :
     r * s * (s * C / 2 - (2 * D_θ + C_θ * C_j)) - (2 * C_k + C_η) ≤
       -(r / 2) * ‖α x‖ ^ 2 * Φ.val x ![v, j x v] + r * ‖cov α x v‖ ^ 2 +
         r * (⟪(leviCivitaConnection I M).hom cov (cov.covariantDBar J j α) x v v -
@@ -452,7 +452,7 @@ theorem sub_le_barrier_of_le_norm {x : M}
   have hmono : r * s * (s * C / 2 - (2 * D_θ + C_θ * C_j)) ≤
       r * ‖α x‖ * (‖α x‖ * C / 2 - (2 * D_θ + C_θ * C_j)) := by
     have h : 0 ≤ (‖α x‖ - s) * (C * (‖α x‖ + s) / 2 - (2 * D_θ + C_θ * C_j)) :=
-      mul_nonneg (sub_nonneg.2 hsα) (by nlinarith [mul_nonneg hC (norm_nonneg (α x))])
+      mul_nonneg (sub_nonneg.2 hsα) (by nlinarith [mul_nonneg hC (sub_nonneg.2 hsα)])
     nlinarith [mul_nonneg hr h]
   nlinarith [mul_le_mul_of_nonneg_left hXα hr, mul_nonneg hr hgrad]
 
@@ -462,7 +462,7 @@ theorem sub_le_barrier_of_le_norm {x : M}
 barrier condition, and bound `∇*∇j`, `θ = ∂bar_∇ α`, `∇θ`, the Hessian of `k` and `d d*η` on `M`
 by `|∇*∇j| ≤ C_Δ`, `|θ(u)| ≤ C_θ |u|`, `|(∇_a θ)(u)| ≤ D_θ |a| |u|`, `|Hess k (u, u)| ≤ C_k |u|²`
 and `|(d d*η)(u, j u)| ≤ C_η |u|²`. Let `0 ≤ r`, `0 ≤ C` and `D = 2 D_θ + C_θ C_j`, with
-`2 D ≤ s C` and
+`D ≤ s C` and
 
 `C_Δ C_F + 2 n C_j C_K + 16 C_R C_F + 2 C_k + C_η < r s (s C / 2 - D)`,
 
@@ -502,7 +502,7 @@ theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_norm_lt
     (hη : ∀ x (u : TangentSpace I x),
       |(mextDerivₗ I 1 (SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) η)).val x
           ![u, j x u]| ≤ C_η * ‖u‖ ^ 2)
-    (hr : 0 ≤ r) (hC : 0 ≤ C) (hsC : 2 * (2 * D_θ + C_θ * C_j) ≤ s * C)
+    (hr : 0 ≤ r) (hC : 0 ≤ C) (hsC : 2 * D_θ + C_θ * C_j ≤ s * C)
     (hrs : C_Δ * C_F + 2 * finrank ℝ E * C_j * C_K + 16 * C_R * C_F + 2 * C_k + C_η <
       r * s * (s * C / 2 - (2 * D_θ + C_θ * C_j)))
     (hΔ : ∀ x (v : TangentSpace I x), ‖v‖ = 1 → ‖α x‖ < s →
@@ -575,7 +575,7 @@ theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_forall_
     (hη : ∀ x (u : TangentSpace I x),
       |(mextDerivₗ I 1 (SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) η)).val x
           ![u, j x u]| ≤ C_η * ‖u‖ ^ 2)
-    (hr : 0 ≤ r) (hC : 0 ≤ C) (hsC : 2 * (2 * D_θ + C_θ * C_j) ≤ s * C)
+    (hr : 0 ≤ r) (hC : 0 ≤ C) (hsC : 2 * D_θ + C_θ * C_j ≤ s * C)
     (hrs : C_Δ * C_F + 2 * finrank ℝ E * C_j * C_K + 16 * C_R * C_F + 2 * C_k + C_η <
       r * s * (s * C / 2 - (2 * D_θ + C_θ * C_j)))
     (hsα : ∀ x, s ≤ ‖α x‖) (x : M) (u : TangentSpace I x) :
