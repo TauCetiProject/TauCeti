@@ -5,18 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Variance
+import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Distributions.Gaussian.Limit
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -38,6 +41,18 @@ of its terms:
 No moment assumption is made on the sums: almost sure limits of Gaussian variables are Gaussian,
 and their variances are the limits of the variances
 (`ProbabilityTheory.tendsto_variance_of_ae_tendsto`).
+
+Convergence in measure suffices for real Gaussian series. Let `gᵢ` be independent real standard
+Gaussian variables and `bᵢ` real coefficients. If the partial sums of `∑ i, bᵢ gᵢ` converge in
+measure to `Y`, then:
+
+* `ProbabilityTheory.iIndepFun.hasLaw_of_tendstoInMeasure_sum_mul_gaussianReal`: `Y` is a centred
+  real Gaussian variable with variance `𝔼 Y²`;
+* `ProbabilityTheory.iIndepFun.hasSum_sq_of_tendstoInMeasure_sum_mul_gaussianReal`: this variance
+  is the sum of the series `∑ i, bᵢ²`.
+
+Applied to `bᵢ = f(xᵢ)` and `Y = f(S)`, these describe the scalar projections of a series
+`∑ i, gᵢ xᵢ` of vectors whose partial sums `Sₙ` satisfy `f(Sₙ) → f(S)` in measure.
 
 For a power series `∑ k, a k * t ^ k` whose second moments satisfy `∑ k, E[a k ²] r ^ (2 k) < ∞`
 for every `r < R`, the series converges almost surely, for all `|t| < R` at once
@@ -75,6 +90,53 @@ theorem tsum_mul [Countable ι] {T : Type*} (ha : IsGaussianProcess a P)
   filter_upwards [hb t] with ω hω using hω.hasSum
 
 end ProbabilityTheory.IsGaussianProcess
+
+namespace ProbabilityTheory.iIndepFun
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {g : ℕ → Ω → ℝ} {Y : Ω → ℝ}
+
+/-- If the centred Gaussian variables `∑ i < n, bᵢ gᵢ`, of variances `∑ i < n, bᵢ²`, converge in
+measure to `Y`, then `Y` is centred Gaussian and these variances converge to its variance. -/
+private theorem exists_tendsto_sum_sq_and_hasLaw_gaussianReal (hi : iIndepFun g μ)
+    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (b : ℕ → ℝ)
+    (hY : TendstoInMeasure μ (fun n ω ↦ ∑ i ∈ Finset.range n, b i * g i ω) atTop Y) :
+    ∃ v : ℝ≥0, Tendsto (fun n ↦ ∑ i ∈ Finset.range n, b i ^ 2) atTop (𝓝 (v : ℝ)) ∧
+      HasLaw Y (gaussianReal 0 v) μ := by
+  have := hi.isProbabilityMeasure
+  have hlaw (n : ℕ) : HasLaw (fun ω ↦ ∑ i ∈ Finset.range n, b i * g i ω)
+      (gaussianReal 0 (∑ i ∈ Finset.range n, ‖b i‖₊ ^ 2)) μ := by
+    simpa using (hi.restrict (Finset.range n)).hasLaw_sum_mul_gaussianReal (fun i _ ↦ hg i) b
+  have hdist := hY.tendstoInDistribution fun n ↦ (hlaw n).aemeasurable
+  obtain ⟨m₀, v₀, hm, hv, heq⟩ := exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun
+    (l := atTop) (μ := μ.map Y) (m := fun _ ↦ 0)
+    (v := fun n ↦ ∑ i ∈ Finset.range n, ‖b i‖₊ ^ 2) fun u ↦ by
+      simpa only [(hlaw _).map_eq] using hdist.tendsto_charFun u
+  obtain rfl : m₀ = 0 := tendsto_nhds_unique hm tendsto_const_nhds
+  refine ⟨v₀, ?_, ⟨hdist.aemeasurable_limit, heq⟩⟩
+  simpa [NNReal.coe_sum] using NNReal.tendsto_coe.2 hv
+
+/-- **Limits in measure of real Gaussian series are Gaussian.** Let `gᵢ` be independent real
+standard Gaussian variables. If the partial sums of `∑ i, bᵢ gᵢ` converge in measure to `Y`, then
+`Y` is a centred real Gaussian variable with variance `𝔼 Y²`. -/
+theorem hasLaw_of_tendstoInMeasure_sum_mul_gaussianReal (hi : iIndepFun g μ)
+    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (b : ℕ → ℝ)
+    (hY : TendstoInMeasure μ (fun n ω ↦ ∑ i ∈ Finset.range n, b i * g i ω) atTop Y) :
+    HasLaw Y (gaussianReal 0 (∫ ω, Y ω ^ 2 ∂μ).toNNReal) μ := by
+  obtain ⟨v, -, hlaw⟩ := exists_tendsto_sum_sq_and_hasLaw_gaussianReal hi hg b hY
+  rwa [hlaw.integral_sq_gaussianReal, zero_pow two_ne_zero, add_zero, Real.toNNReal_coe]
+
+/-- **Variances of limits in measure of real Gaussian series.** Let `gᵢ` be independent real
+standard Gaussian variables. If the partial sums of `∑ i, bᵢ gᵢ` converge in measure to `Y`, then
+`∑ i, bᵢ² = 𝔼 Y²`. -/
+theorem hasSum_sq_of_tendstoInMeasure_sum_mul_gaussianReal (hi : iIndepFun g μ)
+    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (b : ℕ → ℝ)
+    (hY : TendstoInMeasure μ (fun n ω ↦ ∑ i ∈ Finset.range n, b i * g i ω) atTop Y) :
+    HasSum (fun i ↦ b i ^ 2) (∫ ω, Y ω ^ 2 ∂μ) := by
+  obtain ⟨v, hv, hlaw⟩ := exists_tendsto_sum_sq_and_hasLaw_gaussianReal hi hg b hY
+  rw [hlaw.integral_sq_gaussianReal, zero_pow two_ne_zero, add_zero]
+  exact (hasSum_iff_tendsto_nat_of_nonneg (fun i ↦ sq_nonneg _) _).2 hv
+
+end ProbabilityTheory.iIndepFun
 
 namespace TauCeti.Probability
 

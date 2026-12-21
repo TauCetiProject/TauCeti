@@ -47,16 +47,19 @@ The Umkehr map inherits the properties of the cochain pullback:
 * along the identity of `M`, for a continuation chain system whose diagonal chains have unit
   augmentation, it is a quasi-isomorphism (`IsMorseSmale.quasiIso_dgMorseComplexUmkehrHom_id`): in
   DG Morse homology `id_!` is an isomorphism. That it is the identity map is a stronger statement,
-  proved in `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_id`
+  proved over any coefficient ring in
+  `IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_id_of_augment_eq`
   under the hypotheses of the identity law of direct maps,
-  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id`: the
-  coefficient ring has `1` as its only unit, as `ZMod 2` does; the continuation chain system
-  represents fundamental classes of the continuation spaces; and the DG Morse complex with
-  coefficients in the loop chains is a Brown model, through a cell chain system on the Latour cells
-  representing classes fundamental at the minima;
-* under the same hypotheses, along a composite `ψ ∘ φ` it is `φ_! ∘ ψ_!` in DG Morse homology,
-  read through `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕`
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp`).
+  `IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id_of_augment_eq`: the DG Morse complex with
+  coefficients in the loop chains is a Brown model, through a cell chain system on the Latour cells,
+  and the chains at the minima satisfy a condition on augmentations. That condition holds over a
+  ring whose only unit is `1`, as `ZMod 2`, for chains of fundamental classes
+  (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_id`), and over any ring, `ℤ` included, for
+  continuation chain systems signed by an orientation of the unstable manifolds
+  (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_id_of_pairSign`);
+* under the same condition on augmentations, along a composite `ψ ∘ φ` it is `φ_! ∘ ψ_!` in DG
+  Morse homology, read through `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕`
+  (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq`).
 
 The Morse function on each side is the negative of the one whose cochains are pulled back, and its
 chain system is the backward reading of a chain system of that function, because this is the form

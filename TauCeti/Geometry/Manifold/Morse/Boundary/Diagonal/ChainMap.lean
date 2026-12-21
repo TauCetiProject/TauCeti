@@ -162,10 +162,9 @@ private theorem exists_homeomorph_Ico_of_firstLeaf (h : IsMorseSmaleTriple hX₀
         ∃ t, (hX₁.neg hf₁).flow t v.1 = v.2} =
       {v | v.2 ∈ hX₀.morseYSlice hX₁ hX₂ p q r ∧ f₁ v.1 = f₁ a₂ ∧ ∃ t, hX₁.flow t v.1 = v.2} := by
     ext v
-    simp only [mem_ofPred_eq, mem_inter_iff, hX₀.mem_morseYSlice hX₁ hX₂, hX₁.neg_flow hf₁,
-      Flow.unstableSet_reverse, Flow.reverse_apply, Pi.neg_apply, neg_inj]
-    exact and_congr (by tauto) (and_congr_right fun _ ↦
-      ⟨fun ⟨t, ht⟩ ↦ ⟨-t, ht⟩, fun ⟨t, ht⟩ ↦ ⟨-t, by rwa [neg_neg]⟩⟩)
+    simp only [mem_ofPred_eq, mem_inter_iff, hX₀.mem_morseYSlice hX₁ hX₂,
+      hX₁.exists_neg_flow_eq_iff hf₁, ← hX₁.stableSet_eq_unstableSet_neg hf₁, Pi.neg_apply, neg_inj]
+    tauto
   rw [hX₁.stableSet_eq_unstableSet_neg hf₁] at htr hyb
   rw [← hset]
   exact (h₁.neg hf₁).exists_homeomorph_Ico_of_isSliceChart hf₁.neg

@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.JacobiTrudi
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
+import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basis
 
 /-!
 # The multiplicative bases and the forgotten basis of the symmetric functions
@@ -70,7 +71,8 @@ an integral combination of the `p_μ`.
 * `TauCeti.stableForgotten R μ`: the forgotten symmetric function `f_μ = ω(m_μ)`.
 * `TauCeti.SymmetricFunction.esymmPartBasis R`, `TauCeti.SymmetricFunction.hsymmPartBasis R`: the
   bases `(e_μ)` and `(h_μ)` of `Λ_R`, indexed by `Σ n : ℕ, n.Partition`.
-* `TauCeti.SymmetricFunction.psumPartBasis R`: over a `ℚ`-algebra, the basis `(p_μ)` of `Λ_R`.
+* `TauCeti.stablePsumPartBasis R n`, `TauCeti.SymmetricFunction.psumPartBasis R`: over a
+  `ℚ`-algebra, the bases `(p_μ)` of the symmetric functions of degree `n` and of `Λ_R`.
 * `TauCeti.stableForgottenBasis R n`, `TauCeti.SymmetricFunction.forgottenBasis R`: the forgotten
   bases of the symmetric functions of degree `n` and of `Λ_R`.
 
@@ -691,6 +693,30 @@ end KostkaCommRing
 section Rat
 
 variable (R : Type*) [CommRing R] [Algebra ℚ R]
+
+variable (n) in
+/-- **The power-sum basis of the symmetric functions of degree `n` over a `ℚ`-algebra**: the
+power-sum products `p_μ`, for all partitions `μ` of `n`, are an `R`-basis. The basis vectors are
+read off by `TauCeti.stablePsumPartBasis_apply`. -/
+noncomputable def stablePsumPartBasis :
+    Module.Basis n.Partition R (stableSymmetricSubmodule R n) :=
+  (psumPartBasis (Fin n) R (by simp)).map (stableSymmetricProjEquiv R le_rfl).symm
+
+variable {R} in
+/-- **The vectors of the power-sum basis in degree `n` are the power-sum products.** -/
+@[simp]
+theorem stablePsumPartBasis_apply (μ : n.Partition) :
+    stablePsumPartBasis R n μ = stablePsumPart R μ := by
+  refine (stableSymmetricProjEquiv R le_rfl).injective (Subtype.ext ?_)
+  simp [stablePsumPartBasis]
+
+variable {R} in
+/-- **The power-sum coordinates of a power-sum product**: `p_μ` is the basis vector of index
+`μ`. -/
+@[simp]
+theorem stablePsumPartBasis_repr_stablePsumPart (μ : n.Partition) :
+    (stablePsumPartBasis R n).repr (stablePsumPart R μ) = Finsupp.single μ 1 := by
+  rw [← stablePsumPartBasis_apply, Module.Basis.repr_self]
 
 namespace SymmetricFunction
 

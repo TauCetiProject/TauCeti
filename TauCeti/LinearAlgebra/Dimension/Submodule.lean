@@ -13,7 +13,7 @@ import TauCeti.Algebra.Module.Equiv.Basic
 /-!
 # Dimensions of submodules
 
-Translating two submodules by the same element of a monoid acting by injective linear maps
+Translating two submodules by the same monoid element acting by an injective linear map
 preserves the rank of their intersection (`Submodule.rank_smul_inf`).
 
 Dimension-counting criteria for nontrivial submodule intersection: two subspaces of a
@@ -107,12 +107,12 @@ open scoped Pointwise in
 /-- Translating two submodules by a monoid element acting injectively preserves the rank of their
 intersection. Neither submodule needs to be invariant under the action. -/
 theorem Submodule.rank_smul_inf {R M G : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    [Monoid G] [DistribMulAction G M] [SMulCommClass G R M] [IsLeftCancelSMul G M]
-    (a : G) (W P : Submodule R M) :
+    [Monoid G] [DistribMulAction G M] [SMulCommClass G R M]
+    {a : G} (ha : IsSMulRegular M a) (W P : Submodule R M) :
     Module.rank R ↥(a • W ⊓ a • P) = Module.rank R ↥(W ⊓ P) := by
   rw [Submodule.pointwise_smul_def, Submodule.pointwise_smul_def]
-  rw [← Submodule.map_inf (DistribSMul.toLinearMap R M a) (IsSMulRegular.all a),
-    rank_map_eq (f := DistribSMul.toLinearMap R M a) (IsSMulRegular.all a)]
+  rw [← Submodule.map_inf (DistribSMul.toLinearMap R M a) ha,
+    rank_map_eq (f := DistribSMul.toLinearMap R M a) ha]
 
 namespace Submodule
 

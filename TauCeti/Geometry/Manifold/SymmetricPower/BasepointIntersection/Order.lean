@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Analytic.AffineHyperplane
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 
 /-!
 # The intersection order of a curve with the basepoint divisor
@@ -162,30 +163,22 @@ variable [IsManifold 𝓘(ℂ) 1 α]
 elementary-symmetric change of coordinates. -/
 private theorem fderiv_comp_symChartAt_symm_trans_ne_zero {s s' x : Sym α n}
     (hs : x ∈ (symChartAt (K := ℂ) s).source) (hs' : x ∈ (symChartAt (K := ℂ) s').source)
-    {H : (Fin n → ℂ) → ℂ} (hH : DifferentiableAt ℂ H (symChartAt (K := ℂ) s' x))
-    (hH' : fderiv ℂ H (symChartAt (K := ℂ) s' x) ≠ 0) :
+    {H : (Fin n → ℂ) → ℂ} (hH' : fderiv ℂ H (symChartAt (K := ℂ) s' x) ≠ 0) :
     fderiv ℂ (fun c => H (symChartAt (K := ℂ) s' ((symChartAt (K := ℂ) s).symm c)))
       (symChartAt (K := ℂ) s x) ≠ 0 := by
   set C := symChartAt (K := ℂ) s
   set C' := symChartAt (K := ℂ) s'
-  have hT := (analyticAt_symChartAt_symm_trans hs hs').differentiableAt
-  have hS := (analyticAt_symChartAt_symm_trans hs' hs).differentiableAt
-  have hSx : C (C'.symm (C' x)) = C x := by rw [C'.left_inv hs']
   have hTx : C' (C.symm (C x)) = C' x := by rw [C.left_inv hs]
-  -- the transition `T = C' ∘ C.symm` has the right inverse `S = C ∘ C'.symm` near `C' x`, so its
-  -- differential at `C x` is surjective
-  have hTS : (fun c => C' (C.symm (C (C'.symm c)))) =ᶠ[𝓝 (C' x)] id := by
+  -- the transition `T = C' ∘ C.symm` has the right inverse `S = C ∘ C'.symm` near `C' x`
+  have hTS : (fun c => C' (C.symm (C (C'.symm c)))) =ᶠ[𝓝 (C' (C.symm (C x)))] id := by
+    rw [hTx]
     filter_upwards [C'.open_target.mem_nhds (C'.map_source hs'),
       (C'.tendsto_symm hs').eventually (C.open_source.mem_nhds hs)] with c hc hc'
     rw [id, C.left_inv hc', C'.right_inv hc]
-  have hid : (fderiv ℂ (fun c => C' (C.symm c)) (C x)).comp
-      (fderiv ℂ (fun c => C (C'.symm c)) (C' x)) = ContinuousLinearMap.id ℂ _ := by
-    rw [← hSx, ← fderiv_fun_comp (C' x) (by rwa [hSx]) hS, hTS.fderiv_eq, fderiv_id]
-  intro h0
-  apply hH'
-  rw [fderiv_fun_comp (C x) (by rwa [hTx]) hT, hTx] at h0
-  rw [← ContinuousLinearMap.comp_id (fderiv ℂ H (C' x)), ← hid, ← ContinuousLinearMap.comp_assoc,
-    h0, ContinuousLinearMap.zero_comp]
+  exact fderiv_comp_ne_zero_of_eventually_comp_eq_id
+    (analyticAt_symChartAt_symm_trans hs hs').differentiableAt
+    (by rw [hTx]; exact (analyticAt_symChartAt_symm_trans hs' hs).differentiableAt)
+    (by rw [hTx, C'.left_inv hs']) hTS (by rwa [hTx])
 
 /-- **The intersection order is independent of the chart and of the local equation.** Let `f` be
 continuous at `w` with `f w` in the basepoint divisor, and let `s` be a tuple whose chosen
@@ -211,7 +204,7 @@ theorem basepointIntersectionOrder_eq_analyticOrderAt {s : Sym α n} (hf : Conti
   have hG : AnalyticAt ℂ (fun c => H (C (C₀.symm c))) (C₀ (f w)) :=
     hH.comp_of_eq (analyticAt_symChartAt_symm_trans h₀ hs) (by rw [C₀.left_inv h₀])
   have hG' : fderiv ℂ (fun c => H (C (C₀.symm c))) (C₀ (f w)) ≠ 0 :=
-    fderiv_comp_symChartAt_symm_trans_ne_zero h₀ hs hH.differentiableAt hH'
+    fderiv_comp_symChartAt_symm_trans_ne_zero h₀ hs hH'
   have hzero : ∀ᶠ c in 𝓝 (C₀ (f w)), ℓ c = b → H (C (C₀.symm c)) = 0 := by
     filter_upwards [C₀.open_target.mem_nhds (C₀.map_source h₀),
       (C₀.tendsto_symm h₀).eventually hHz] with c hc hcz hcb

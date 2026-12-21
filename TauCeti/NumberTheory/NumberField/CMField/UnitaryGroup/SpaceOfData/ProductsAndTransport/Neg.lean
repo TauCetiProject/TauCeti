@@ -42,6 +42,8 @@ with `x ↦ h x g⁻¹`, the multipliers of `k = onHom (g, h)` and `k⁻ = onHom
 
 * `TauCeti.WeilData.negSource_realEquiv_apply`, `TauCeti.WeilData.negSource_finEquiv_apply`,
   `TauCeti.WeilData.negSource_equiv_apply`: `φ(x) = (x_∞, u⁻¹ x_f)`.
+* `TauCeti.WeilData.negSource_realMap_polyVector`: `D_∞ v_P = v_{conj P}`, where `D_∞` is the
+  transport of Fock vectors and `conj P` has the conjugate coefficients.
 * `TauCeti.WeilData.pairWeilRep_negSource`:
   `ω_{a⁻¹ υ₁^{|n|}, b⁻¹ υ₁^{|n′|}}(g⁻, h) D(f) = D(ω_{a,b}(g, h) f)`.
 
@@ -50,7 +52,8 @@ with `x ↦ h x g⁻¹`, the multipliers of `k = onHom (g, h)` and `k⁻ = onHom
 Adapted from `New.negSource` and `New.pairWeil_negSource` in
 `grh/src/Lib/Weil/DualPair/FiniteAction.lean` of grh-lean
 (https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
-Copyright 2026 Anthropic, PBC).
+Copyright 2026 Anthropic, PBC). `negSource_realMap_polyVector` is adapted from the step `h_real` of
+`New.map_negSource_modDatum` in `grh/src/Lib/Weil/DualPair/KernelLaws.lean` of the same revision.
 -/
 
 public section
@@ -133,6 +136,17 @@ theorem negSource_equiv_apply (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸�
   rw [CoordChange.equiv_coordEquiv]
   simp only [negSource_realEquiv_apply, negSource_finEquiv_apply, coordEquiv_apply, finCoord_apply,
     smul_comm u⁻¹ W.α]
+
+/-- The real part of the negation of the source carries the polynomial vector `v_P` of the signs
+`s` to the polynomial vector `v_{conj P}` of the signs `t = -s`, where `conj P` has the conjugate
+coefficients. -/
+@[simp]
+theorem negSource_realMap_polyVector (P : MvPolynomial (InfinitePlace E × ι) ℂ) :
+    (W.negSource hu ht).realMap (Fock.polyVector _ P) =
+      Fock.polyVector _ (MvPolynomial.map (starRingEnd ℂ) P) := by
+  refine ReproducingModel.ext fun y ↦ ?_
+  rw [CoordChange.realMap_apply, negSource_realEquiv_apply, Fock.conj_polyVector_apply, ht,
+    Fock.blockSign_neg]
 
 end NegSource
 

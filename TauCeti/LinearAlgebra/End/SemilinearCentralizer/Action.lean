@@ -203,7 +203,7 @@ theorem exists_equiv_restrict_of_mem_orbit {ι : Type*} {P Q : ι → Submodule 
   -- Infer the translated submodule from the equivalence's pointwise action instance.
   refine ⟨_, _, Submodule.equivSMul u W,
     u.semiconj_equivSMul_restrict_semilinearCentralizer W hW, ?_,
-    fun i ↦ Submodule.rank_smul_inf u W (P i)⟩
+    fun i ↦ Submodule.rank_smul_inf (IsSMulRegular.all u) W (P i)⟩
   intro i x
   simp only [Pi.smul_apply]
   rw [Submodule.equivSMul_apply_coe u W x]

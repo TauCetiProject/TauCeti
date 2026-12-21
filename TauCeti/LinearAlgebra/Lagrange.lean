@@ -57,6 +57,7 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   nodes and `deg F < #s`, `∑ i ∈ s, q(x i) F(x i) / (p'(x i) q(x i)) = F.coeff (#s - 1)`.
 * `Lagrange.eval_derivative_nodal_ne_zero` and `Lagrange.eval_nodal_eq_mul_eval_nodal_erase`:
   `p'(x i) ≠ 0` when `x i` differs from the other nodes, and `p(c) = (c - x i) p_i(c)`.
+* `Lagrange.eval_derivative_nodal_mul`: `(p q)'(x i) = p_i(x i) q(x i)` for a polynomial `q`.
 * `Lagrange.natDegree_nodal_erase` and `Lagrange.eval_nodal_erase_ne_zero`: `p_i` has degree
   `#s - 1`, and `p_i(x i) ≠ 0` when `x i` differs from the other nodes.
 * `Lagrange.degree_prod_sub_C_prod_coeff_mul_nodal_lt`: a product of `#s` polynomials of degree
@@ -171,6 +172,14 @@ variable {ι R : Type*} [CommRing R] {s : Finset ι} {v : ι → R}
 theorem eval_nodal_eq_mul_eval_nodal_erase [DecidableEq ι] {i : ι} (hi : i ∈ s) (c : R) :
     (nodal s v).eval c = (c - v i) * (nodal (s.erase i) v).eval c := by
   rw [nodal_eq_mul_nodal_erase hi, eval_mul, eval_sub, eval_X, eval_C]
+
+/-- At a node `v i` of `p = nodal s v`, the derivative of a multiple `p q` is
+`p_i(v i) q(v i)`, for `p_i = nodal (s.erase i) v`. -/
+theorem eval_derivative_nodal_mul [DecidableEq ι] {i : ι} (hi : i ∈ s) (q : R[X]) :
+    (derivative (nodal s v * q)).eval (v i) =
+      (nodal (s.erase i) v).eval (v i) * q.eval (v i) := by
+  rw [derivative_mul, eval_add, eval_mul, eval_mul, eval_nodal_at_node hi, zero_mul, add_zero,
+    eval_nodal_derivative_eval_node_eq hi]
 
 /-- The nodal polynomial of the other nodes does not vanish at a node `v i` that differs from the
 other nodes. -/
