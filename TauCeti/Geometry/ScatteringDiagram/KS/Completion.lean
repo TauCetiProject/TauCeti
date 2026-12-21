@@ -157,7 +157,8 @@ private theorem projection_pathProduct_of_mapPath_eq (k : ℕ) (p : Quiver.Path 
     CompletedGroup.projection k (D.pathProduct p) =
       FreeGroup.lift (D.level k).label (q.crossingWord fun P => s.normal ((D.level k).degree P)) :=
   (D.projection_pathProduct k p).trans <|
-    (congrArg (D.level k).toFiniteWallDiagram.pathProduct he).trans ((D.level k).pathProduct_def q)
+    (congrArg (D.level k).toFiniteWallDiagram.pathProduct he).trans
+      ((D.level k).pathProduct_toFiniteWallDiagram q)
 
 -- After projection, the tower operations reduce to those of the corresponding BCH group.
 
@@ -353,11 +354,11 @@ theorem exists_translate_projection_pathProduct_eq (E : CompletedDiagram s d ℒ
     ?_, ?_⟩
   · refine (D.projection_pathProduct_of_mapPath_eq k p'
       (mapPath_projectPrefunctor_reindexPrefunctor Sum.inl k r)).trans ?_
-    rw [KSComplex.pathProduct_def]
+    rw [KSComplex.pathProduct_toFiniteWallDiagram]
     exact congrArg (FreeGroup.lift (D.level k).label) (hcw false)
   · refine (E.projection_pathProduct_of_mapPath_eq k q'
       (mapPath_projectPrefunctor_reindexPrefunctor Sum.inr k r)).trans ?_
-    rw [KSComplex.pathProduct_def]
+    rw [KSComplex.pathProduct_toFiniteWallDiagram]
     exact congrArg (FreeGroup.lift (E.level k).label) (hcw true)
 
 omit hD in

@@ -78,7 +78,7 @@ def toFiniteWallDiagram : FiniteWallDiagram C (BCHGroup (d.truncatedLie ℒ k)) 
   rw [toFiniteWallDiagram, FiniteWallDiagram.ofNormals_label]
 
 /-- The path product is the free-group evaluation on the given labels and coorientations. -/
-theorem pathProduct_def (p : AdmissiblePLPath x y) :
+theorem pathProduct_toFiniteWallDiagram (p : AdmissiblePLPath x y) :
     D.toFiniteWallDiagram.pathProduct p =
       FreeGroup.lift D.label (p.crossingWord fun P => s.normal (D.degree P)) :=
   FiniteWallDiagram.pathProduct_ofNormals _ D.ker_normal D.label p

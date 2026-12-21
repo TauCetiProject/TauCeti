@@ -294,7 +294,7 @@ theorem pathProduct_stageKS (t : Bool)
       {v | s.normal b v < 0}.mulIndicator (fun _ => g) y.val *
         ({v | s.normal b v < 0}.mulIndicator (fun _ => g) x.val)⁻¹ := by
   have hb_ne := s.normal_ne_zero d hb hb0
-  rw [KSComplex.pathProduct_def]
+  rw [KSComplex.pathProduct_toFiniteWallDiagram]
   let := h.finiteDimensional
   have hc : Continuous (s.normal b) := (s.normal b).continuous_of_finiteDimensional
   refine p.lift_crossingWord_eq_mul_inv_of_local _ _

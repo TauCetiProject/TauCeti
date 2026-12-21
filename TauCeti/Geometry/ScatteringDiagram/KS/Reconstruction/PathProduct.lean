@@ -154,7 +154,7 @@ theorem pathProduct_reconstructFinite (g : G) {x y : WallComplement W}
     (p : AdmissiblePLPath x y) :
     (d.reconstructFinite s ℒ g).toFiniteWallDiagram.pathProduct p =
       s.signFactor d ℒ g y.val .neg * (s.signFactor d ℒ g x.val .neg)⁻¹ := by
-  rw [KSComplex.pathProduct_def]
+  rw [KSComplex.pathProduct_toFiniteWallDiagram]
   exact p.lift_crossingWord_eq_mul_inv_of_local _ _
     (fun _ hx => d.eventually_signFactor_eq_of_off_walls s ℒ g .neg hx)
     (d.exists_radius_crossingLetter_reconstructFinite s ℒ g)
