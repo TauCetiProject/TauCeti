@@ -83,39 +83,45 @@ theorem _root_.Continuous.semidirectProduct_mk {X : Type*} [TopologicalSpace X]
 
 /-- The normal coordinate projection is continuous. -/
 @[fun_prop]
-theorem continuous_left : Continuous (left : (N ⋊[φ] G) → N) :=
-  continuous_fst.comp homeomorphProd.continuous_toFun
+theorem continuous_left : Continuous (left : (N ⋊[φ] G) → N) := by
+  simpa only [Function.comp_def, homeomorphProd_apply] using
+    continuous_fst.comp (homeomorphProd (φ := φ)).continuous
 
 /-- The acting coordinate projection is continuous. -/
 @[fun_prop]
-theorem continuous_right : Continuous (right : (N ⋊[φ] G) → G) :=
-  continuous_snd.comp homeomorphProd.continuous_toFun
+theorem continuous_right : Continuous (right : (N ⋊[φ] G) → G) := by
+  simpa only [Function.comp_def, homeomorphProd_apply] using
+    continuous_snd.comp (homeomorphProd (φ := φ)).continuous
+
+/-- The projection homomorphism to the acting group is continuous. -/
+@[fun_prop]
+theorem continuous_rightHom : Continuous (rightHom : (N ⋊[φ] G) → G) := by
+  rw [rightHom_eq_right]
+  exact continuous_right
+
+/-- The normal coordinate projection is open. -/
+theorem isOpenMap_left : IsOpenMap (left : (N ⋊[φ] G) → N) := by
+  simpa only [Function.comp_def, homeomorphProd_apply] using
+    isOpenMap_fst.comp (homeomorphProd (φ := φ)).isOpenMap
+
+/-- The projection onto the acting group is open. -/
+theorem isOpenMap_rightHom : IsOpenMap (rightHom : (N ⋊[φ] G) → G) := by
+  rw [rightHom_eq_right]
+  simpa only [Function.comp_def, homeomorphProd_apply] using
+    isOpenMap_snd.comp (homeomorphProd (φ := φ)).isOpenMap
+
+/-- The inclusion of the normal factor is a topological embedding. -/
+theorem isEmbedding_inl : IsEmbedding (inl : N → N ⋊[φ] G) := by
+  convert (homeomorphProd (φ := φ)).symm.isEmbedding.comp (isEmbedding_prodMkLeft (1 : G))
+    using 1
+  funext n
+  rw [Function.comp_apply, homeomorphProd_symm_apply]
+  ext <;> simp only [left_inl, right_inl]
 
 /-- The inclusion of the normal factor is continuous. -/
 @[fun_prop]
 theorem continuous_inl : Continuous (inl : N → N ⋊[φ] G) :=
-  continuous_id.semidirectProduct_mk continuous_const
-
-/-- The inclusion of the acting factor is continuous. -/
-@[fun_prop]
-theorem continuous_inr : Continuous (inr : G → N ⋊[φ] G) :=
-  continuous_const.semidirectProduct_mk continuous_id
-
-/-- The projection homomorphism to the acting group is continuous. -/
-@[fun_prop]
-theorem continuous_rightHom : Continuous (rightHom : (N ⋊[φ] G) → G) := continuous_right
-
-/-- The normal coordinate projection is open. -/
-theorem isOpenMap_left : IsOpenMap (left : (N ⋊[φ] G) → N) :=
-  isOpenMap_fst.comp homeomorphProd.isOpenMap
-
-/-- The projection onto the acting group is open. -/
-theorem isOpenMap_rightHom : IsOpenMap (rightHom : (N ⋊[φ] G) → G) :=
-  isOpenMap_snd.comp homeomorphProd.isOpenMap
-
-/-- The inclusion of the normal factor is a topological embedding. -/
-theorem isEmbedding_inl : IsEmbedding (inl : N → N ⋊[φ] G) :=
-  homeomorphProd.symm.isEmbedding.comp (isEmbedding_prodMkLeft 1)
+  isEmbedding_inl.continuous
 
 /-- The inclusion of the normal factor is a closed embedding exactly when the identity of the
 acting group is closed. -/
@@ -126,8 +132,17 @@ theorem isClosedEmbedding_inl_iff : IsClosedEmbedding (inl : N → N ⋊[φ] G) 
   exact (isOpenMap_rightHom.isQuotientMap continuous_rightHom rightHom_surjective).isClosed_preimage
 
 /-- The inclusion of the acting factor is a topological embedding. -/
-theorem isEmbedding_inr : IsEmbedding (inr : G → N ⋊[φ] G) :=
-  homeomorphProd.symm.isEmbedding.comp (isEmbedding_prodMkRight 1)
+theorem isEmbedding_inr : IsEmbedding (inr : G → N ⋊[φ] G) := by
+  convert (homeomorphProd (φ := φ)).symm.isEmbedding.comp (isEmbedding_prodMkRight (1 : N))
+    using 1
+  funext g
+  rw [Function.comp_apply, homeomorphProd_symm_apply]
+  ext <;> simp only [left_inr, right_inr]
+
+/-- The inclusion of the acting factor is continuous. -/
+@[fun_prop]
+theorem continuous_inr : Continuous (inr : G → N ⋊[φ] G) :=
+  isEmbedding_inr.continuous
 
 /-- The inclusion of the acting factor is a closed embedding exactly when the identity of the
 normal group is closed. -/
