@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Kato
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
 import TauCeti.Analysis.Calculus.LogDerivUniformlyOn
 import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.Data.Int.Cast.Divisibility
 import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
 
 /-!
@@ -173,8 +174,8 @@ private lemma summable_halfTerm (d : ℕ) (ζ : ZMod N) (τ : ℍ) : Summable (h
     split_ifs
     · rw [ZMod.stdAddChar_apply, Circle.norm_coe]
     · simp
-  rw [halfTerm, norm_mul, norm_mul, norm_mul, norm_pow, norm_inv, Complex.norm_natCast,
-    Complex.norm_natCast, pow_one, mul_assoc]
+  simp only [halfTerm, norm_mul, norm_pow, norm_inv, Complex.norm_natCast, pow_one]
+  rw [mul_assoc]
   gcongr
   exact mul_le_of_le_one_left (Nat.cast_nonneg _) hite
 
@@ -199,8 +200,9 @@ private lemma hasSum_halfTerm_fiber (d : ℕ) {ζ : ZMod N} {t : ℝ}
       push_cast
       field_simp
       ring
-    rw [halfTerm, ite_eq_left_iff.mpr (fun h' ↦ absurd h h'), mul_comm ζ, ← nsmul_eq_mul,
-      AddChar.map_nsmul_eq_pow, hζ, Function.Periodic.qParam, hexp]
+    have hc : ZMod.stdAddChar (ζ * ((c : ℕ) : ZMod N)) = ZMod.stdAddChar ζ ^ (c : ℕ) := by
+      rw [mul_comm, ← nsmul_eq_mul, AddChar.map_nsmul_eq_pow]
+    rw [halfTerm, ite_eq_left h, hc, hζ, Function.Periodic.qParam, hexp]
     push_cast
     field_simp
   · simp [halfTerm, h]
@@ -220,11 +222,7 @@ private lemma hasSum_lambertTerm_tsum_halfTerm {d : ℕ} (hd : d ≤ N) {ζ : ZM
     ((Equiv.prodComm ℕ+ ℕ+).hasSum_iff.mpr (summable_halfTerm d ζ τ).hasSum).prod_fiberwise
       fun m ↦ hasSum_halfTerm_fiber d hζ τ m
   have h₂ : HasSum G (∑' p, halfTerm d ζ τ p) := by
-    refine (PNat.coe_injective.hasSum_iff fun m hm ↦ ?_).mp h₁
-    obtain rfl : m = 0 := by
-      by_contra h
-      exact hm ⟨⟨m, Nat.pos_of_ne_zero h⟩, rfl⟩
-    exact hG0
+    simpa [hG0] using hasSum_pnat_iff.mp h₁
   -- the class `m ≡ d` is the image of `j ↦ N j + d`
   have hinj : Function.Injective fun j : ℕ ↦ N * j + d := fun i j h ↦
     Nat.eq_of_mul_eq_mul_left (NeZero.pos N) (by simpa using h)
@@ -238,20 +236,16 @@ private lemma hasSum_lambertTerm_tsum_halfTerm {d : ℕ} (hd : d ≤ N) {ζ : ZM
     have hmd : (m : ZMod N) = d := by
       by_contra h
       exact hGm (by simp [hG, h])
+    rw [Nat.range_mul_add] at hm
+    have hlt : m < d := not_le.mp fun h ↦ hm ⟨hmd, h⟩
     have hmod := (ZMod.natCast_eq_natCast_iff' m d N).mp hmd
-    rcases hd.lt_or_eq with hlt | hdN
-    · rw [Nat.mod_eq_of_lt hlt] at hmod
-      exact hm ⟨m / N, by rw [← hmod]; exact Nat.div_add_mod m N⟩
+    rw [Nat.mod_eq_of_lt (hlt.trans_le hd)] at hmod
+    rcases hd.lt_or_eq with hdN | rfl
+    · rw [Nat.mod_eq_of_lt hdN] at hmod
+      omega
     · -- the class of `0` misses only `m = 0`, where `G` vanishes
-      rw [hdN, Nat.mod_self] at hmod
-      have hk : N * (m / N) = m := by
-        have := Nat.div_add_mod m N
-        omega
-      obtain ⟨k, hk'⟩ : ∃ k, m / N = k + 1 := Nat.exists_eq_succ_of_ne_zero fun h0 ↦
-        hGm (by rw [← hk, h0, mul_zero, hG0])
-      refine hm ⟨k, ?_⟩
-      dsimp only
-      rw [hdN, ← hk, hk', Nat.mul_succ]
+      rw [Nat.mod_self] at hmod
+      exact hGm (hmod ▸ hG0)
 
 /-- `F^(2)_(a/N)(τ)`, for `a ≠ 0`, as `-B₂(α)/2` plus the two halves of its double series, summed
 as series of `(j + α) w / (1 - w)` and `(j + 1 - α) w' / (1 - w')`. -/
@@ -285,22 +279,6 @@ private lemma katoEisensteinF2_apply_eq {a : Fin 2 → ZMod N} (ha : a ≠ 0) (�
   obtain rfl | hn := eq_or_ne n 0
   · simp [qExpansion_katoEisensteinF2_coeff_zero ha]
   · simp [qExpansion_katoEisensteinF2_coeff ha, hn, hw, Finset.mul_sum, q]
-
-/-- For `a ≠ 0`, the least nonnegative lift `(a₀ / N, a₁ / N) ∈ [0, 1)²` of `a / N` is not
-integral. -/
-private lemma val_div_ne_intCast {a : Fin 2 → ZMod N} (ha : a ≠ 0) (s : Fin 2 → ℤ) :
-    (fun i ↦ ((a i).val : ℝ) / N) ≠ fun i ↦ (s i : ℝ) := by
-  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
-  intro hs
-  refine ha (funext fun i ↦ ?_)
-  have h := congr_fun hs i
-  have hs0 : s i = 0 := by
-    have h0 : (0 : ℝ) ≤ s i := h ▸ by positivity
-    have h1 : (s i : ℝ) < 1 := h ▸ (div_lt_one hN).mpr (by exact_mod_cast (a i).val_lt)
-    have : 0 ≤ s i ∧ s i < 1 := ⟨by exact_mod_cast h0, by exact_mod_cast h1⟩
-    omega
-  rw [hs0, Int.cast_zero, div_eq_zero_iff, Nat.cast_eq_zero, ZMod.val_eq_zero] at h
-  exact h.resolve_right hN.ne'
 
 /-- `dlog g = -F^(2)` for the least nonnegative lift `(a₀, a₁)` of `a`, for which
 `0 ≤ a₀ / N < 1`, so that the product formula of the Siegel function applies. -/
@@ -339,7 +317,12 @@ private lemma logDeriv_siegelFunction_val (a : Fin 2 → ZMod N) (τ : ℍ) :
       (∑' p, halfTerm (a 0).val (a 1) τ p - lambertTerm (r 0) (r 1) τ) := by
     have := (hasSum_nat_add_iff' 1).mpr Hpos
     simpa [Finset.sum_range_one] using this
-  rw [logDeriv_siegelFunction_eq_tsum (val_div_ne_intCast ha) τ.im_pos,
+  have hr' : ∀ s : Fin 2 → ℤ, r ≠ fun i ↦ (s i : ℝ) := by
+    simpa only [Int.cast_natCast] using Int.fun_cast_div_natCast_ne_fun_cast (K := ℝ) (N := N)
+      (a := fun i ↦ ((a i).val : ℤ)) fun h ↦ ha <| funext fun i ↦ by
+        rw [← ZMod.natCast_zmod_val (a i)]
+        exact (ZMod.natCast_eq_zero_iff _ N).mpr (by exact_mod_cast h i)
+  rw [logDeriv_siegelFunction_eq_tsum hr' τ.im_pos,
     katoEisensteinF2_apply_eq ha,
     (Hpos'.add Hneg).tsum_eq]
   simp only [hr]
