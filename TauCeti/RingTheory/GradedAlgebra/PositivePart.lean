@@ -22,9 +22,10 @@ module of indecomposables `Q(A) = A⁺ ⧸ A⁺ · A⁺` measure generators: whe
 degrees, `A⁺` is a two-sided ideal, and `Q(A)` is the space of elements of positive degree modulo
 the decomposable ones, those that are sums of products of two elements of positive degree. For the
 free graded-commutative algebra `ΛV` on generators of positive degree, `Q(ΛV)` is spanned by the
-classes of the generators. In the cut-coaction step of PeriodsAndSpecialValues PS.9.14, projecting
-to indecomposables kills products of at least two nonempty cut pieces; this module supplies that
-factorization step, not the subsequent primitive-kernel theorem.
+classes of the generators, and a Sullivan algebra `(ΛV, d)` is minimal exactly when the map `d`
+induces on `Q(ΛV)` vanishes. In the cut-coaction step of PeriodsAndSpecialValues PS.9.14,
+projecting to indecomposables kills products of at least two nonempty cut pieces; this module
+supplies that factorization step, not the subsequent primitive-kernel theorem.
 
 In a graded algebra the decomposables `A⁺ · A⁺` form a homogeneous submodule, so `Q(A)` is graded
 in turn: for `p > 0` its degree-`p` part `Qᵖ(A)` is `Aᵖ` modulo the span of the products

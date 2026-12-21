@@ -24,12 +24,15 @@ import TauCeti.CategoryTheory.Abelian.Images
 /-!
 # Additional API for homological complexes
 
-This file records additivity of the cycles functor, that components and homology maps of a
+This file records additivity of the cycles functor and of opcycles maps
+(`HomologicalComplex.opcyclesMap_add`), that components and homology maps of a
 finite sum of morphisms of complexes are the sums of those of the summands
 (`HomologicalComplex.sum_f`, `HomologicalComplex.homologyMap_sum`), that a cocycle pulls back to a
 cocycle along a morphism of complexes (`HomologicalComplex.d_comp_f_comp_eq_zero`), degreewise
 recursion for
-powers of a complex endomorphism, vanishing of the abelian image of a differential between
+powers of a complex endomorphism, that the components of an isomorphism of complexes are
+mutually inverse in each degree (`HomologicalComplex.hom_inv_id_f`,
+`HomologicalComplex.inv_hom_id_f`), vanishing of the abelian image of a differential between
 unrelated degrees (`HomologicalComplex.isZero_abelianImage_d_of_not_rel`), and the existence of
 coproducts of complexes, computed degreewise. It also records the basic properties of the maps
 `K.toCycles i j : K.X i ⟶ K.cycles j` induced by the differentials: they kill the cycles in degree
@@ -58,7 +61,9 @@ monomorphism onto the kernel of the differential `Kᵢ ⟶ Kⱼ` gives a short e
 vanishing in some degree induces zero on homology there
 (`HomologicalComplex.homologyMap_eq_zero_of_f_eq_zero`), and two morphisms of complexes agreeing on
 the cycles in some degree induce the same map on homology there
-(`HomologicalComplex.homologyMap_eq_of_iCycles_comp`). Constructing the bundled cycle
+(`HomologicalComplex.homologyMap_eq_of_iCycles_comp`). The map `K.opcyclesToCycles i j` from the
+opcycles in degree `i` to the cycles in degree `j` vanishes with the differential `K.d i j`
+(`HomologicalComplex.opcyclesToCycles_eq_zero_of_d_eq_zero`). Constructing the bundled cycle
 sequence requires homology only in the two selected degrees.
 The exactness results additionally require homology of the cycle sequence itself.
 Dually, the map `K.fromOpcycles i j` from the opcycles in degree `i` to `K.X j` is killed by the
@@ -139,6 +144,20 @@ lemma d_comp_f_comp_eq_zero {K L : HomologicalComplex C c} (f : K ⟶ L) {M : C}
 lemma pow_f_succ (m : ℕ) (i : ι) :
     (End.of s ^ (m + 1)).asHom.f i = (End.of s ^ m).asHom.f i ≫ s.f i := by
   rw [pow_succ', End.mul_asHom, comp_f]
+
+/-- The components in one degree of the hom and the inverse of an isomorphism of complexes
+compose to the identity. -/
+@[reassoc (attr := simp)]
+lemma hom_inv_id_f {K L : HomologicalComplex C c} (e : K ≅ L) (i : ι) :
+    e.hom.f i ≫ e.inv.f i = 𝟙 _ := by
+  rw [← comp_f, e.hom_inv_id, id_f]
+
+/-- The components in one degree of the inverse and the hom of an isomorphism of complexes
+compose to the identity. -/
+@[reassoc (attr := simp)]
+lemma inv_hom_id_f {K L : HomologicalComplex C c} (e : K ≅ L) (i : ι) :
+    e.inv.f i ≫ e.hom.f i = 𝟙 _ := by
+  rw [← comp_f, e.inv_hom_id, id_f]
 
 /-- Homological complexes have the coproducts that the underlying category has. They are
 computed degreewise. -/
@@ -463,6 +482,13 @@ lemma homologyMap_eq_of_iCycles_comp {f g : K ⟶ L} {i : ι} [K.HasHomology i] 
     rw [← cancel_mono (L.iCycles i), cyclesMap_i, cyclesMap_i, h]
   rw [← cancel_epi (K.homologyπ i), homologyπ_naturality, homologyπ_naturality, hc]
 
+/-- If the differential `K.d i j` vanishes, so does the map `K.opcyclesToCycles i j` it induces
+from the opcycles in degree `i` to the cycles in degree `j`. -/
+lemma opcyclesToCycles_eq_zero_of_d_eq_zero (K : HomologicalComplex C c) {i j : ι}
+    [K.HasHomology i] [K.HasHomology j] (h : K.d i j = 0) : K.opcyclesToCycles i j = 0 := by
+  rw [← cancel_epi (K.pOpcycles i), ← cancel_mono (K.iCycles j), Category.assoc,
+    pOpcycles_opcyclesToCycles_iCycles, h, comp_zero, zero_comp]
+
 /-- The abelian image of a differential between unrelated degrees is a zero object. -/
 lemma isZero_abelianImage_d_of_not_rel (K : HomologicalComplex C c) {i j : ι}
     [HasCokernel (K.d i j)] [HasKernel (cokernel.π (K.d i j))]
@@ -501,6 +527,12 @@ lemma cyclesMap_add (f g : K ⟶ L) (i : ι) [K.HasHomology i] [L.HasHomology i]
     cyclesMap (f + g) i = cyclesMap f i + cyclesMap g i := by
   apply (cancel_mono (L.iCycles i)).1
   simp only [Preadditive.add_comp, cyclesMap_i, add_f_apply, Preadditive.comp_add]
+
+/-- Taking opcycles is additive on morphisms of complexes. -/
+@[simp]
+lemma opcyclesMap_add (f g : K ⟶ L) (i : ι) [K.HasHomology i] [L.HasHomology i] :
+    opcyclesMap (f + g) i = opcyclesMap f i + opcyclesMap g i := by
+  simp [← cancel_epi (K.pOpcycles i)]
 
 instance cyclesFunctor_additive [CategoryWithHomology C] (i : ι) :
     (cyclesFunctor C c i).Additive where

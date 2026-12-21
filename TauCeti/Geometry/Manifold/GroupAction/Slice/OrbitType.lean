@@ -8,10 +8,7 @@ module
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.OrbitType
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.Prescribed
 
-import TauCeti.Geometry.Lie.Representation
 import TauCeti.Geometry.Lie.Subgroup.Conjugate
-import TauCeti.Geometry.Lie.Subgroup.Stabilizer
-import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -53,15 +50,16 @@ built from their intersections with the levels of the moment map.
 **Proof of the first fact.** Let `K = G_x`, compact by properness and a Lie group by the
 closed-subgroup theorem.
 Take a complement `V` of the orbit tangent space `𝔤 · x` in `T_x M` invariant under the tangent
-representation `k ↦ dk_x` of `K`
-(`TauCeti.exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer`).
-This continuous representation of the Lie group `K` is smooth
-(`ContRepresentation.contMDiff_apply`), so the slice theorem with prescribed linear slice
+representation `k ↦ dk_x` of `K`, on which this representation of the Lie group `K` is smooth
+(`TauCeti.exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer`). So the slice theorem
+with prescribed linear slice
 (`TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq`) gives a
 smooth `K`-equivariant `ι : V → M` with `ι 0 = x` and a `K`-invariant open neighbourhood `W` of `0`
 such that `[g, v] ↦ g • ι v` is a diffeomorphism from `G ×_K W` onto the open `G`-invariant set
-`U = G • ι(W)`. If `h • ι v = ι v` with `v ∈ W`, then `[h, v]` and `[1, v]` have the same image, so
-they are equal in `G ×_K W`, which forces `h ∈ K`. Hence `G_(ι v) ≤ K`
+`U = G • ι(W)` (`ProperSMul.exists_partialDiffeomorph_liftRightTranslation`, in
+`TauCeti.Geometry.Manifold.GroupAction.Slice.Prescribed`). If `h • ι v = ι v` with `v ∈ W`, then
+`[h, v]` and `[1, v]` have the same image, so they are equal in `G ×_K W`, which forces `h ∈ K`.
+Hence `G_(ι v) ≤ K`
 (`TauCeti.BalancedProduct.stabilizer_eq_map_subtype_stabilizer`), and every `y ∈ U` is a
 translate `g • ι v`.
 
@@ -180,36 +178,23 @@ theorem _root_.ProperSMul.exists_isOpen_forall_exists_smul_mem_stabilizer_smul_l
       ∀ y ∈ U, ∃ g : G, g • y ∈ N ∧ stabilizer G (g • y) ≤ stabilizer G x := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  set K := stabilizer G x
-  have hKc : IsCompact (K : Set G) := ProperSMul.isCompact_stabilizer x
-  have : IsClosed (K : Set G) := hKc.isClosed
+  have : IsClosed (stabilizer G x : Set G) := (ProperSMul.isCompact_stabilizer x).isClosed
   -- The stabilizer is a compact Lie group, with the structure of the closed-subgroup theorem.
-  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hKc.isClosed
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) (K := stabilizer G x) this
   let _ := d.chartedSpace
   have := d.lieGroup
-  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I ∞ K G :=
+  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule)
+      I ∞ (stabilizer G x) G :=
     d.contMDiffSMul
-  -- A complement `V` of the orbit tangent space, with the restricted tangent representation.
-  obtain ⟨V, ρV, hρV, hVc, hρVk⟩ :=
-    exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer (I' := I') I hKc
-  -- `K` acts smoothly and linearly on `V` by `ρV`.
-  let _ : DistribMulAction K V := DistribMulAction.compHom V ρV.toMonoidHom
-  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) 𝓘(ℝ, V) ∞
-      K V := ⟨ρV.contMDiff_apply hρV⟩
-  have : ContinuousSMul K V :=
-    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule))
-      (I' := 𝓘(ℝ, V)) ∞
-  -- The slice theorem for the linear slice `V ⊆ T_x M`.
-  have hF : finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule =
-      finrank ℝ ((InfinitesimalAction.fundamental I G I' M).isotropy x) :=
-    Lie.finrank_lieSubalgebraOfSubgroup_stabilizer (I' := I') BoundarylessManifold.isInteriorPoint x
-  let _ := BalancedProduct.rightTranslationChartedSpace K V I 𝓘(ℝ, V)
-    (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule
-  obtain ⟨ι, W, Φ, hι, hι0, -, hW, h0W, -, hΦ, hsource, -, -, -⟩ :=
-    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (I := I)
-      (K := K) (p := x) rfl hF V.subtypeL Subtype.val_injective
-      ((Submodule.range_subtype V).symm ▸ hVc) fun k z ↦ hρVk k z
+  obtain ⟨V, _, _, -, -, ι, W, Φ, hι, hι0, -, hW, h0W, -, hΦ, hsource, -⟩ :=
+    ProperSMul.exists_partialDiffeomorph_liftRightTranslation I I' (G := G) x
+      (F := (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule)
+  -- The charts of `G ×_K V` for which `Φ` is a partial diffeomorphism.
+  let _ := BalancedProduct.rightTranslationChartedSpace (stabilizer G x) V I 𝓘(ℝ, V)
+    (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule
+  have : ContinuousSMul (stabilizer G x) V := ContMDiffSMul.continuousSMul
+    (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule))
+    (I' := 𝓘(ℝ, V)) ∞
   obtain ⟨U, hU, hxU, hUG, hstab⟩ := exists_isOpen_forall_exists_smul_mem_stabilizer_le_of_tube ι
     hι.continuous hW Φ.toOpenPartialHomeomorph hΦ hsource h0W (hι0.symm ▸ hN)
   exact ⟨U, hU, hι0 ▸ hxU, hUG, hstab⟩

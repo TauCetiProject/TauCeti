@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 
 /-!
 # The linearized operator of a pair of pants with continuation necks on its ends
@@ -33,6 +34,10 @@ This file identifies the linearized operator `D_u` along a map `u` of `S`, read 
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model` do for the pair-of-pants
 perturbation, whose end data do not depend on `s`:
 
+* the chart turns the Floer operator `F(u)` into the Floer operator `a F(u) - b J F(u)` of the
+  continuation datum along `u ∘ φ'_q`, where `a + i b` is the complex derivative of `φ'_q`
+  (`floerOperator_pairOfPantsContinuationPerturbation_comp_positiveEndChart`, in the namespace
+  `TauCeti.SymplecticForm`);
 * at solutions of the Floer equation the chart turns the linearized operator of the continuation
   datum into `a D_u ξ - b J D_u ξ`, where `a + i b` is the complex derivative of `φ'_q`
   (`floerLinearization_pairOfPantsContinuationPerturbation_comp_positiveEndChart`, in the
@@ -348,6 +353,45 @@ private theorem floerOperator_continuationEnd_eq_frozen (ω : SymplecticForm V) 
       ω.floerOperator J (fun _ _ ↦ 0)
         (fun ζ' ↦ positiveEndHamiltonian (frozenNeckHamiltonian G H L q ζ.1) q ζ'.2) u ζ := by
   simp only [floerOperator_def, positiveEndHamiltonian_frozenNeckHamiltonian]
+
+/-- **The Floer operator with continuation necks on an end.** Let `u` be differentiable at the
+point `φ'_q(ζ)` of the end `q`, with `ζ = (s, t)` and `s ≥ 2`, where the perturbation is the
+pair-of-pants perturbation with continuation necks from period-one Hamiltonians `G_q` to `H_q`
+with each `G_q(t)`, `H_q(t)` of class `C²`. Read in the positive end chart, the Floer operator of
+the translated continuation datum `C'_q(s - L_q, t) dt` along `u ∘ φ'_q` is `a F - b J F`, where
+`F` is the Floer operator in the coordinate of `ℂ` at `φ'_q ζ`, `J = J(φ'_q ζ, u (φ'_q ζ))` and
+`(a, b) = dφ'_q (1, 0)`. This is the counterpart of
+`TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart` for data that depend on `s`. -/
+theorem floerOperator_pairOfPantsContinuationPerturbation_comp_positiveEndChart
+    (ω : SymplecticForm V) {q : Puncture} (hG : Periodic (G q) 1) (hH : Periodic (H q) 1)
+    (hGs : ∀ t, ContDiff ℝ 2 (G q t)) (hHs : ∀ t, ContDiff ℝ 2 (H q t))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hu : DifferentiableAt ℝ u (positiveEndChart q ζ)) :
+    ω.floerOperator
+        (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0)
+        (fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)
+          (ζ'.1 - L q, ζ'.2)) (u ∘ positiveEndChart q) ζ =
+      (fderiv ℝ (positiveEndChart q) ζ stdComplexLineReal).1 • ω.floerOperator
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L
+            (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L
+            (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u (positiveEndChart q ζ) -
+        (fderiv ℝ (positiveEndChart q) ζ stdComplexLineReal).2 •
+          J (positiveEndChart q ζ) (u (positiveEndChart q ζ)) (ω.floerOperator
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H L
+              (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H L
+              (Complex.equivRealProdCLM.symm z) x Complex.I)
+            u (positiveEndChart q ζ)) := by
+  rw [floerOperator_continuationEnd_eq_frozen,
+    floerOperator_pairOfPantsContinuationPerturbation_positiveEndChart ω _ hζ]
+  exact ω.floerOperator_comp_positiveEndChart
+    (periodic_frozenNeckHamiltonian (L := L) hG hH ζ.1 q)
+    (contDiff_frozenNeckHamiltonian hGs hHs ζ.1) hζ hu
 
 /-- **The linearized operator of a pair of pants with continuation necks on its ends.** Let `u`
 solve the Floer equation for the pair-of-pants perturbation with continuation necks at the

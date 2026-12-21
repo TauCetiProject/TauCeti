@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import TauCeti.LinearAlgebra.Finsupp.BaseChange
 public import TauCeti.LowDimTopology.Heegaard.MinusDifferential
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.Algebra.BigOperators.Ring.Int
 
 /-!
 # The full multi-pointed differential of a Heegaard diagram
@@ -86,7 +88,10 @@ count has the properties listed.
   `TauCeti.HeegaardRegionSystem.mapRange_aeval_X_fullDifferential` and
   `TauCeti.HeegaardRegionSystem.mapRange_constantCoeff_fullDifferential`: the same on chains.
 * `TauCeti.HeegaardRegionSystem.mapRange_aeval_fullDifferential`: specializing the variables of
-  chains intertwines the full differential with its specialization;
+  chains intertwines the full differential with its specialization, which is therefore its base
+  change (`TauCeti.HeegaardRegionSystem.aevalFullDifferential_eq_finsuppBaseChange`) and squares
+  to zero when the full differential does
+  (`TauCeti.HeegaardRegionSystem.aevalFullDifferential_comp_self_eq_zero`);
   `TauCeti.HeegaardRegionSystem.aevalFullDifferential_X` and
   `TauCeti.HeegaardRegionSystem.aevalFullDifferential_zero` recover the minus and hat
   differentials.
@@ -217,11 +222,8 @@ theorem aeval_X_fullCoefficient :
   by_cases hfin : (H.minusDomains χ x y).Finite
   · rw [aeval_fullCoefficient_of_finite _ hfin, minusCoefficient_def]
     refine finsum_mem_congr rfl fun D hD => ?_
-    have h : ∑ b, D (H.basepoint b) = ((∑ b, (D (H.basepoint b)).toNat : ℕ) : ℤ) := by
-      push_cast
-      exact Finset.sum_congr rfl fun b _ =>
-        (Int.toNat_of_nonneg (basepoint_nonneg_of_mem_minusDomains hD b)).symm
-    rw [h, Int.toNat_natCast, Finset.prod_pow_eq_pow_sum]
+    rw [Int.toNat_sum_of_nonneg fun b _ => basepoint_nonneg_of_mem_minusDomains hD b,
+      Finset.prod_pow_eq_pow_sum]
   · rw [fullCoefficient_eq_zero_of_infinite hfin, map_zero,
       minusCoefficient_eq_zero_of_infinite hfin]
 
@@ -346,6 +348,24 @@ theorem mapRange_aeval_fullDifferential (g : Basepoint → S)
       H.aevalFullDifferential χ g (Finsupp.mapRange (aeval g) (map_zero _) c) := by
   ext y
   rw [mapRange_fullDifferential_apply, aevalFullDifferential_apply]
+
+/-- **The specialized full differential is a base change of the full differential**, along the
+evaluation `X_b ↦ g b` of every variable. -/
+theorem aevalFullDifferential_eq_finsuppBaseChange (g : Basepoint → S) :
+    H.aevalFullDifferential χ g = (H.fullDifferential χ).finsuppBaseChange (aeval g).toRingHom := by
+  refine Finsupp.lhom_ext fun x a => ?_
+  rw [LinearMap.finsuppBaseChange_single, ← Finsupp.smul_single_one, map_smul]
+  congr 1
+  have h := H.mapRange_aeval_fullDifferential (χ := χ) g (Finsupp.single x 1)
+  rw [Finsupp.mapRange_single, map_one] at h
+  exact h.symm
+
+/-- **Specializations of a square-zero full differential square to zero.** -/
+theorem aevalFullDifferential_comp_self_eq_zero (g : Basepoint → S)
+    (h : H.fullDifferential χ ∘ₗ H.fullDifferential χ = 0) :
+    H.aevalFullDifferential χ g ∘ₗ H.aevalFullDifferential χ g = 0 := by
+  rw [aevalFullDifferential_eq_finsuppBaseChange]
+  exact LinearMap.finsuppBaseChange_comp_self_eq_zero _ h
 
 /-- Setting every variable to `U` in the full differential gives the minus differential. -/
 @[simp]

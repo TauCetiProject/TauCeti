@@ -9,6 +9,8 @@ public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.Semicontinuity.Basic
+public import Mathlib.Data.EReal.Basic
+import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
 # Approximating a lower semicontinuous function from below
@@ -31,11 +33,16 @@ function: the weak topology on measures is defined by pairing with exactly these
 * `TauCeti.lscApproxAux`: the truncated inf-convolution, a real-valued function bounded by `n` and
   Lipschitz with constant `n`.
 * `TauCeti.iSup_ofReal_lscApproxAux`: at a point where `f` is lower semicontinuous, the
-  approximations increase to the value of `f`.
+  approximations increase to the value of `f`; `TauCeti.tendsto_lscApproxAux` is the resulting
+  convergence of real numbers where `f` is finite.
 * `TauCeti.lscApprox`: the same sequence bundled as bounded continuous `ℝ≥0`-valued functions.
 * `LowerSemicontinuous.exists_boundedContinuous_monotone_iSup_eq`: the resulting interface,
   stating only that some monotone sequence of bounded continuous functions has pointwise
   supremum `f`.
+* `UpperSemicontinuous.exists_continuous_antitone_iInf_eq`: the dual statement for an upper
+  semicontinuous `u` with values in `EReal`, bounded above by a real constant `C`: it is the
+  pointwise infimum of a decreasing sequence of continuous real majorants, obtained by applying
+  the previous result to `C - u`.
 
 ## Implementation notes
 
@@ -48,8 +55,8 @@ are the intended target. The construction is the one used for `LipschitzOnWith.e
 
 public section
 
-open Metric Set
-open scoped BoundedContinuousFunction ENNReal NNReal
+open Filter Metric Set
+open scoped BoundedContinuousFunction ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -147,6 +154,16 @@ theorem iSup_ofReal_lscApproxAux (hf : LowerSemicontinuousAt f x) :
   · have : (n : ℝ) * ε ≤ n * dist x y := by gcongr
     linarith [ENNReal.toReal_nonneg (a := f y ⊓ (n : ℝ≥0∞))]
 
+/-- At a point where `f : Ω → ℝ≥0∞` is lower semicontinuous and finite, its truncated
+inf-convolutions converge to the value of `f`. -/
+theorem tendsto_lscApproxAux (hf : LowerSemicontinuousAt f x) (hx : f x ≠ ∞) :
+    Tendsto (fun n ↦ lscApproxAux f n x) atTop (𝓝 (f x).toReal) := by
+  have hmono : Monotone fun n ↦ ENNReal.ofReal (lscApproxAux f n x) :=
+    fun _ _ hmn ↦ ENNReal.ofReal_le_ofReal (monotone_lscApproxAux f x hmn)
+  have h := (ENNReal.tendsto_toReal hx).comp
+    (iSup_ofReal_lscApproxAux hf ▸ tendsto_atTop_iSup hmono)
+  simpa only [Function.comp_def, ENNReal.toReal_ofReal (lscApproxAux_nonneg f _ x)] using h
+
 /-- The truncated inf-convolution of `f : Ω → ℝ≥0∞`, bundled as a bounded continuous
 `ℝ≥0`-valued function: the nonnegative part of `TauCeti.lscApproxAux f n`, which is bounded
 by `n`. -/
@@ -189,5 +206,44 @@ theorem _root_.LowerSemicontinuous.exists_boundedContinuous_monotone_iSup_eq
     ∃ g : ℕ → (Ω →ᵇ ℝ≥0), (Monotone fun n ↦ fun x ↦ ((g n x : ℝ≥0) : ℝ≥0∞)) ∧
       ∀ x, ⨆ n, ((g n x : ℝ≥0) : ℝ≥0∞) = f x :=
   ⟨lscApprox f, monotone_coe_lscApprox f, fun x ↦ iSup_coe_lscApprox (hf x)⟩
+
+/-- On a pseudometric space, an upper semicontinuous `u : Ω → EReal` bounded above by a real
+constant is the pointwise infimum of a decreasing sequence of continuous real functions, each lying
+above `u`. -/
+theorem _root_.UpperSemicontinuous.exists_continuous_antitone_iInf_eq {u : Ω → EReal}
+    (hu : UpperSemicontinuous u) {C : ℝ} (hC : ∀ x, u x ≤ C) :
+    ∃ g : ℕ → C(Ω, ℝ), (Antitone fun n x ↦ g n x) ∧ (∀ n x, u x ≤ g n x) ∧
+      ∀ x, ⨅ n, ((g n x : ℝ) : EReal) = u x := by
+  -- `C - u` is a lower semicontinuous `[0, ∞]`-valued function; approximate it from below.
+  have hlsc : LowerSemicontinuous fun x ↦ ((C : EReal) - u x).toENNReal :=
+    (EReal.continuous_toENNReal.comp (EReal.continuous_coe_sub C)).comp_upperSemicontinuous_antitone
+      hu fun s t hst ↦ EReal.toENNReal_le_toENNReal (EReal.sub_le_sub le_rfl hst)
+  obtain ⟨v, hv_mono, hv_sup⟩ := hlsc.exists_boundedContinuous_monotone_iSup_eq
+  have hCu (x : Ω) : (((C : EReal) - u x).toENNReal : EReal) = (C : EReal) - u x :=
+    EReal.coe_toENNReal ((EReal.sub_nonneg (Or.inl (EReal.coe_ne_top C))
+      (Or.inl (EReal.coe_ne_bot C))).2 (hC x))
+  have hval (n : ℕ) (x : Ω) :
+      (((C - (v n x : ℝ) : ℝ)) : EReal) = (C : EReal) - (((v n x : ℝ≥0) : ℝ≥0∞) : EReal) := by
+    rw [EReal.coe_sub, EReal.coe_nnreal_eq_coe_real]
+  refine ⟨fun n ↦ ⟨fun x ↦ C - (v n x : ℝ), by fun_prop⟩, fun m n hmn x ↦ ?_, fun n x ↦ ?_,
+    fun x ↦ ?_⟩
+  · exact sub_le_sub_left (NNReal.coe_le_coe.2 (ENNReal.coe_le_coe.1 (hv_mono hmn x))) C
+  · have hle : (((v n x : ℝ≥0) : ℝ≥0∞) : EReal) ≤ (C : EReal) - u x := by
+      rw [← hCu, ← hv_sup x]
+      exact EReal.coe_ennreal_le_coe_ennreal_iff.2 (le_iSup (fun k ↦ ((v k x : ℝ≥0) : ℝ≥0∞)) n)
+    rw [ContinuousMap.coe_mk, hval, EReal.le_sub_iff_add_le (Or.inr (EReal.coe_ne_bot C))
+      (Or.inr (EReal.coe_ne_top C)), add_comm]
+    exact EReal.add_le_of_le_sub hle
+  · -- `t ↦ C - t` is continuous and antitone, and carries the supremum `C - u x` back to `u x`.
+    have hsup : ((⨆ n, ((v n x : ℝ≥0) : ℝ≥0∞) : ℝ≥0∞) : EReal) =
+        ⨆ n, (((v n x : ℝ≥0) : ℝ≥0∞) : EReal) :=
+      Monotone.map_ciSup_of_continuousAt continuous_coe_ennreal_ereal.continuousAt
+        (fun _ _ h ↦ EReal.coe_ennreal_le_coe_ennreal_iff.2 h) (OrderTop.bddAbove _)
+    have hanti := Antitone.map_iSup_of_continuousAt (f := fun t : EReal ↦ (C : EReal) - t)
+      (g := fun n ↦ (((v n x : ℝ≥0) : ℝ≥0∞) : EReal)) (EReal.continuous_coe_sub C).continuousAt
+      (fun s t hst ↦ EReal.sub_le_sub le_rfl hst) (EReal.coe_sub_bot C)
+    simp_rw [ContinuousMap.coe_mk, hval]
+    rw [← hanti, ← hsup, hv_sup x, hCu, sub_eq_add_neg (C : EReal) (u x),
+      EReal.sub_add_cancel_left, neg_neg]
 
 end TauCeti

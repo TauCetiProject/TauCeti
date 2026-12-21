@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Spectrum
-public import TauCeti.Analysis.InnerProductSpace.CourantFischer
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 public import TauCeti.Analysis.Matrix.EuclideanLin
+public import TauCeti.Analysis.Polynomial.Interlacing.Basic
 public import TauCeti.Order.Fin.Interlacing
 import TauCeti.Analysis.InnerProductSpace.TightInterlacing
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
@@ -26,9 +27,13 @@ Both inequalities are first proved for symmetric operators `S` on `F` and `T` on
 linear isometry `ι : F → E` with `⟪S x, x⟫ = ⟪T (ι x), ι x⟫`. The matrix statements follow by
 extending vectors by zero along `f`, which identifies the Rayleigh form of `B` with that of `A`
 on the range of the extension. The two bounds are the two directions of the Courant–Fischer
-theorem in `TauCeti.Analysis.InnerProductSpace.CourantFischer`: the upper bound transports a
+theorem in `TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic`: the upper bound transports a
 subspace of the smaller space into the larger one, and the lower bound pulls a subspace of the
 larger space back, with a dimension count.
+
+For a real symmetric matrix the sorted eigenvalues are the sorted roots of the characteristic
+polynomial, so the sorted roots of the characteristic polynomial of a principal submatrix
+interlace those of the characteristic polynomial of the matrix.
 
 More generally, a matrix `S` with orthonormal columns, `Sᴴ * S = 1`, is a linear isometry, and
 the eigenvalues of the compression `Sᴴ * A * S` interlace those of `A` in the sense of
@@ -43,13 +48,15 @@ of `S` is invariant under `A`, and `A * S = S * (Sᴴ * A * S)`
 
 * `LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry` and
   `LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry'` in
-  `TauCeti.Analysis.InnerProductSpace.CourantFischer`: the operator-level bounds.
+  `TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic`: the operator-level bounds.
 * `Matrix.IsHermitian.eigenvalues₀_submatrix_le`: `λᵢ(B) ≤ λᵢ(A)`.
 * `Matrix.IsHermitian.eigenvalues₀_le_eigenvalues₀_submatrix`:
   `λ_{i + (|n| - |m|)}(A) ≤ λᵢ(B)`.
 * `Matrix.IsHermitian.interlaces_eigenvalues₀_submatrix` and
   `Matrix.IsHermitian.interlaces_eigenvalues₀_conjTranspose_mul_mul`: both bounds together, as
   `TauCeti.Interlaces`, for a principal submatrix and for a compression.
+* `Matrix.IsHermitian.interlaces_sortedRoots_charpoly_submatrix`: for a real symmetric matrix,
+  the same for the sorted roots of the characteristic polynomials.
 * `Matrix.IsHermitian.mul_eq_of_isTightInterlacing`: tight interlacing of a compression gives
   `A * S = S * (Sᴴ * A * S)`.
 
@@ -109,6 +116,19 @@ theorem interlaces_eigenvalues₀_submatrix (hA : A.IsHermitian) (f : m ↪ n) :
   · obtain rfl : j = Fin.cast (Nat.add_sub_of_le (Fintype.card_le_of_embedding f))
         (i.addNat (Fintype.card n - Fintype.card m)) := Fin.ext hj
     exact hA.eigenvalues₀_le_eigenvalues₀_submatrix f i
+
+/-- **Cauchy interlacing for characteristic polynomials.** The sorted roots of the characteristic
+polynomial of a principal submatrix of a real symmetric matrix interlace those of the
+characteristic polynomial of the matrix. -/
+theorem interlaces_sortedRoots_charpoly_submatrix {A : Matrix n n ℝ} (hA : A.IsHermitian)
+    (f : m ↪ n) :
+    TauCeti.Interlaces (A.submatrix f f).charpoly.sortedRoots.get A.charpoly.sortedRoots.get := by
+  have h := hA.interlaces_eigenvalues₀_submatrix f
+  rw [TauCeti.interlaces_iff_card_le (hA.submatrix f).eigenvalues₀_antitone
+    hA.eigenvalues₀_antitone] at h
+  rw [Polynomial.interlaces_sortedRoots_iff]
+  simpa [hA.countP_roots_charpoly_eq_card, (hA.submatrix f).countP_roots_charpoly_eq_card,
+    hA.roots_charpoly_eq_eigenvalues₀, (hA.submatrix f).roots_charpoly_eq_eigenvalues₀] using h
 
 variable {S : Matrix n m 𝕜}
 

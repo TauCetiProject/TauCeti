@@ -11,13 +11,16 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter.Cover
 public import TauCeti.Geometry.Symplectic.JHolomorphic.TorusWeight
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Complex.Module
+public import Mathlib.Topology.Algebra.Module.Determinant
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import Mathlib.Basic.Sign.Basic
 import Mathlib.RingTheory.Complex
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Topology.Instances.Sign
+import TauCeti.GroupTheory.Index.IntProd
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
 /-!
 # Four-twist weights of orbit tori and the signed iterates of the return map
@@ -74,13 +77,20 @@ untwisted sign is the product of the two signs of `S¹ × γ` trivial on `S¹`, 
 `0`, since `det (1 + P ^ 2) = (trace P) ^ 2` is never negative when `det P = 1`
 (`TauCeti.twistIndex_orbitTorusTwistSign_sq`).
 
-More generally, every finite cover of `S¹ × γ` is given by a subgroup of `ℤ × ℤ` with a basis
-`(k, 0)`, `(a, n)`, `n > 0`, and is the orbit torus of `γ` traversed `n` times. The signs that
-the splitting of the pushed-forward operators prescribes on its sign characters
+More generally, every finite cover of `S¹ × γ` is given by a subgroup `H` of finite index of
+`ℤ × ℤ`, which has a basis `(k, 0)`, `(a, n)` with `k, n > 0`
+(`AddSubgroup.exists_addEquiv_apply_eq_intProd`), and is the orbit torus of `γ` traversed `n`
+times. Here `n` is the index of the image of `H` in the factor `ℤ` of `γ`. The signs that the
+splitting of the pushed-forward operators prescribes on its sign characters
 (`TauCeti.coverTwistSign`) are the signs `TauCeti.orbitTorusTwistSign (P ^ n)` of the return map
 `P ^ n`, whenever `det (1 - P ^ (2 n)) ≠ 0` (`TauCeti.coverTwistSign_orbitTorusTwistSign`): the
-cover law for the labels of a torus agrees with the labels of the iterated orbits, whose twist
-index is computed by `TauCeti.twistIndex_coverTwistSign_orbitTorusTwistSign`.
+cover law for the labels of a torus agrees with the labels of the iterated orbits. So the
+untwisted sign of the cover is `sgn det (1 - P ^ n)`
+(`TauCeti.coverTwistSign_orbitTorusTwistSign_zero`) and its twist index is `1` or `0` according as
+`det (1 + P ^ n)` is negative or not (`TauCeti.twistIndex_coverTwistSign_orbitTorusTwistSign`).
+Since `n` divides the index of `H`, the nondegeneracy of the iterates `P ^ j`, `j ≤ 2 N`, gives the
+labels of all the covers of degree at most `N`, of which there are finitely many
+(`TauCeti.finite_setOf_index_ne_zero_and_le_intProd`).
 
 ## Main results
 
@@ -102,12 +112,25 @@ index is computed by `TauCeti.twistIndex_coverTwistSign_orbitTorusTwistSign`.
 * `TauCeti.X_mul_derivative_torusWeightSeries_orbitTorusTwistSign`: the same identity, with the
   label `(σ, i)` computed by `TauCeti.twistLabel` from the signs `TauCeti.orbitTorusTwistSign`
   on the sign characters of the orbit torus.
+* `TauCeti.orbitTorusTwistSign_eq_of_sign_det_eq`,
+  `TauCeti.orbitTorusTwistSign_toMatrix'_eq_of_sign_det_eq`: tori whose return maps have the same
+  signs of `det (1 ∓ P)` have the same signs.
+* `TauCeti.orbitTorusTwistSign_neg`: the return map `-P` prescribes on `χ` the sign that `P`
+  prescribes on `χ + ι`, for the character `ι` nontrivial on the orbit only.
+* `TauCeti.orbitTorusTwistSign_negOnePow_smul`: more generally `(-1) ^ j P` prescribes on `χ` the
+  sign that `P` prescribes on `χ + j ι`.
+* `TauCeti.torusWeight_orbitTorusTwistSign_eq_not`: tori whose return maps have opposite signs of
+  `det (1 - Q)` and the same sign of `det (1 + Q)` have opposite untwisted signs and the same twist
+  index.
 * `TauCeti.coverTwistSign_orbitTorusTwistSign`,
-  `TauCeti.twistIndex_coverTwistSign_orbitTorusTwistSign`: the signs and the twist index of a
-  finite cover of an orbit torus are those of the iterated return map.
+  `TauCeti.coverTwistSign_orbitTorusTwistSign_zero`,
+  `TauCeti.twistIndex_coverTwistSign_orbitTorusTwistSign`: the signs, the untwisted sign and the
+  twist index of a finite cover of an orbit torus are those of the iterated return map.
 * `TauCeti.orbitTorusTwistSign_eq_of_forall_ne_zero`: the prescribed signs are constant along
   continuous families of return maps on a preconnected set along which they never vanish, since
   `det (1 ∓ P)` keeps its sign.
+* `TauCeti.isOpen_setOf_orbitTorusTwistSign_ne_zero`: the matrices prescribing a nonzero sign on a
+  character form an open set.
 * `TauCeti.orbitTorusTwistSign_ne_neg_one_of_commute`: a real-linear return map of `ℂ` commuting
   with multiplication by `i` is multiplication by a complex number `λ`, so
   `det (1 ∓ P ^ n) = |1 ∓ λ ^ n|² ≥ 0` and it prescribes no negative sign.
@@ -275,6 +298,37 @@ theorem orbitTorusTwistSign_eq_one_of_apply_ne_zero (P : Matrix (Fin 2) (Fin 2) 
   simp [orbitTorusTwistSign_def, h]
 
 omit [IsStrictOrderedRing R] in
+/-- **The signs prescribed by `-P`.** The return map `-P` prescribes on `χ` the sign that `P`
+prescribes on `χ + ι`, for the character `ι` nontrivial on the orbit only: `det (1 - (-P))` and
+`det (1 + (-P))` are `det (1 + P)` and `det (1 - P)`. -/
+theorem orbitTorusTwistSign_neg (P : Matrix (Fin 2) (Fin 2) R) (χ : ℤ × ℤ →+ ZMod 2) :
+    orbitTorusTwistSign (-P) χ =
+      orbitTorusTwistSign P (χ + prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) := by
+  obtain ⟨⟨a, b⟩, rfl⟩ := (prodIntAddMonoidHomEquiv (ZMod 2)).surjective χ
+  simp only [orbitTorusTwistSign_def, add_apply, prodIntAddMonoidHomEquiv_apply,
+    one_smul, zero_smul, add_zero, zero_add, sub_neg_eq_add, ← sub_eq_add_neg]
+  -- A case check over the values of the character and the two signs.
+  generalize SignType.sign (1 - P).det = x
+  generalize SignType.sign (1 + P).det = y
+  revert a b x y
+  decide
+
+omit [IsStrictOrderedRing R] in
+/-- **The signs prescribed by `(-1) ^ j P`.** The return map `(-1) ^ j P` prescribes on `χ` the
+sign that `P` prescribes on `χ + j ι`, for the character `ι` nontrivial on the orbit only: only
+the parity of `j` matters, and for odd `j` this is `TauCeti.orbitTorusTwistSign_neg`. -/
+theorem orbitTorusTwistSign_negOnePow_smul (P : Matrix (Fin 2) (Fin 2) R) (j : ℤ)
+    (χ : ℤ × ℤ →+ ZMod 2) :
+    orbitTorusTwistSign (j.negOnePow • P) χ =
+      orbitTorusTwistSign P (χ + j • prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) := by
+  rw [← Int.cast_smul_eq_zsmul (ZMod 2)]
+  rcases j.even_or_odd with hj | hj
+  · rw [Int.negOnePow_even j hj, one_smul, ZMod.intCast_eq_zero_iff_even.2 hj, zero_smul,
+      add_zero]
+  · rw [Int.negOnePow_odd j hj, Units.neg_smul, one_smul, orbitTorusTwistSign_neg,
+      ZMod.intCast_eq_one_iff_odd.2 hj, one_smul]
+
+omit [IsStrictOrderedRing R] in
 /-- The signs that `Q` prescribes are those that `P` prescribes with the untwisted sign replaced by
 `sgn det (1 - Q)` and the sign of the character nontrivial on the orbit only replaced by
 `sgn det (1 + Q)`: both return maps prescribe `+` on the other two sign characters. -/
@@ -358,6 +412,49 @@ theorem forall_orbitTorusTwistSign_ne_zero_iff (P : Matrix (Fin 2) (Fin 2) R) :
   · rw [orbitTorusTwistSign_def]
     split_ifs <;> simp [h₁, h₂]
 
+omit [IsStrictOrderedRing R] in
+/-- **Orbit tori with the same signs of `det (1 ∓ P)`** have the same four-twist signs. -/
+theorem orbitTorusTwistSign_eq_of_sign_det_eq {P' : Matrix (Fin 2) (Fin 2) R}
+    (h₁ : SignType.sign (1 - P').det = SignType.sign (1 - P).det)
+    (h₂ : SignType.sign (1 + P').det = SignType.sign (1 + P).det) :
+    orbitTorusTwistSign P' = orbitTorusTwistSign P := by
+  funext χ
+  simp only [orbitTorusTwistSign_def, h₁, h₂]
+
+/-- **Return maps of the plane with the same signs of `det (1 ∓ P)`** prescribe the same four-twist
+signs: `TauCeti.orbitTorusTwistSign_eq_of_sign_det_eq` for continuous linear maps of `ℝ²`, read
+through their matrices. -/
+theorem orbitTorusTwistSign_toMatrix'_eq_of_sign_det_eq {P P' : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ}
+    (h₁ : SignType.sign (1 - P').det = SignType.sign (1 - P).det)
+    (h₂ : SignType.sign (1 + P').det = SignType.sign (1 + P).det) :
+    orbitTorusTwistSign (LinearMap.toMatrix' (P' : (Fin 2 → ℝ) →ₗ[ℝ] _)) =
+      orbitTorusTwistSign (LinearMap.toMatrix' (P : (Fin 2 → ℝ) →ₗ[ℝ] _)) := by
+  -- Read the determinants through the matrices of the maps.
+  simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
+    ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'] at h₁ h₂
+  exact orbitTorusTwistSign_eq_of_sign_det_eq h₁ h₂
+
+omit [IsStrictOrderedRing R] in
+/-- **The weights of a pair of orbit tori born together.** If `sgn det (1 - Q') = -sgn det (1 - Q)`
+with `det (1 - Q) ≠ 0`, and `det (1 + Q)` and `det (1 + Q')` have the same sign, then the tori
+with the signs that `Q` and `Q'` prescribe have opposite untwisted signs and the same twist index:
+the weight of the second is `w_(!σ, j)` when that of the first is `w_(σ, j)`. -/
+theorem torusWeight_orbitTorusTwistSign_eq_not {Q Q' : Matrix (Fin 2) (Fin 2) R}
+    (hQ : (1 - Q).det ≠ 0) (h₁ : SignType.sign (1 - Q').det = -SignType.sign (1 - Q).det)
+    (h₂ : SignType.sign (1 + Q').det = SignType.sign (1 + Q).det) :
+    torusWeight (decide (orbitTorusTwistSign Q' 0 = 1))
+        (twistLabel (by simp) (orbitTorusTwistSign Q')) =
+      torusWeight (!decide (orbitTorusTwistSign Q 0 = 1))
+        (twistLabel (by simp) (orbitTorusTwistSign Q)) := by
+  have hlt : (1 + Q').det < 0 ↔ (1 + Q).det < 0 := by
+    rw [← sign_eq_neg_one_iff, ← sign_eq_neg_one_iff, h₂]
+  rw [twistLabel_orbitTorusTwistSign, twistLabel_orbitTorusTwistSign, orbitTorusTwistSign_zero,
+    orbitTorusTwistSign_zero, h₁, if_congr hlt rfl rfl]
+  congr 1
+  -- The untwisted sign of `Q` is `±1`.
+  rcases (sign_ne_zero.2 hQ).lt_or_gt with h | h <;>
+    generalize SignType.sign (1 - Q).det = x at h ⊢ <;> revert x <;> decide
+
 /-- **Orbit-torus weights are local zeta factors, with the label from the sign characters.** For a
 `2 × 2` matrix `P` of determinant one all of whose iterates are nondegenerate, the local series
 `f = f_(σ, i)` with `σ = (s 0 = +)` and `i` the twist label of the signs
@@ -397,13 +494,13 @@ private theorem sign_det_one_sub_pow_and_sign_det_one_add_pow (hdet : P.det = 1)
       sign_det_one_add_pow_of_odd hdet ho hplus⟩
 
 /-- **The signs of the finite covers of an orbit torus.** Let `P` be a `2 × 2` matrix of
-determinant one. A finite cover of the orbit torus
-`S¹ × γ` is given by a subgroup `H` of `H₁(S¹ × γ; ℤ) = ℤ × ℤ` with a basis `(k, 0)`, `(a, n)`,
-`n > 0`, as every subgroup of finite index has (its Hermite normal form); identify `ℤ × ℤ` with
-`H` by this basis, through `f`. The cover is the orbit torus of `γ` traversed `n` times, with the
-circle `(k, 0)` and the orbit `(a, n)`, and the signs that `TauCeti.coverTwistSign` attaches to
-its sign characters are the signs `TauCeti.orbitTorusTwistSign (P ^ n)` that the return map
-`P ^ n` of this orbit prescribes, as soon as
+determinant one. A finite cover of the orbit torus `S¹ × γ` is given by a subgroup `H` of
+`H₁(S¹ × γ; ℤ) = ℤ × ℤ` with a basis `(k, 0)`, `(a, n)`, `n > 0`, as every subgroup of finite
+index has (`AddSubgroup.exists_addEquiv_apply_eq_intProd`); identify `ℤ × ℤ` with `H` by this basis,
+through `f`. The cover is the orbit torus of `γ` traversed `n` times, with the circle `(k, 0)` and
+the orbit `(a, n)`, and the signs that `TauCeti.coverTwistSign` attaches to its sign characters
+are the signs `TauCeti.orbitTorusTwistSign (P ^ n)` that the return map `P ^ n` of this orbit
+prescribes, as soon as
 `det (1 - P ^ (2 n)) = det (1 - P ^ n) det (1 + P ^ n)` does not vanish, that is, as soon as the
 untwisted operator of the cover and its twist along the orbit are nondegenerate. -/
 theorem coverTwistSign_orbitTorusTwistSign (hdet : P.det = 1) {H : AddSubgroup (ℤ × ℤ)}
@@ -435,16 +532,28 @@ theorem coverTwistSign_orbitTorusTwistSign (hdet : P.det = 1) {H : AddSubgroup (
     if u = 0 then if v = 0 then (if ν = 0 then A * B else A) else (if ν = 0 then 1 else B)
       else 1) _ _ _ _ _ _ _
 
+/-- **The untwisted sign of a finite cover of an orbit torus** is that of the return map `P ^ n`
+of the orbit traversed `n` times, where `n` is the index of the image of `H` in the factor `ℤ` of
+the orbit: it is `sgn det (1 - P ^ n)`. -/
+theorem coverTwistSign_orbitTorusTwistSign_zero (hdet : P.det = 1) {H : AddSubgroup (ℤ × ℤ)}
+    [H.FiniteIndex] (hP : (1 - P ^ (2 * (H.map (AddMonoidHom.snd ℤ ℤ)).index)).det ≠ 0) :
+    coverTwistSign H (orbitTorusTwistSign P) 0 =
+      SignType.sign (1 - P ^ (H.map (AddMonoidHom.snd ℤ ℤ)).index).det := by
+  obtain ⟨a, ha⟩ := (H.exists_mk_mem_iff_intProd _).2 dvd_rfl
+  obtain ⟨f, hf₁, hf₂⟩ := H.exists_addEquiv_apply_eq_intProd ha
+  rw [coverTwistSign_orbitTorusTwistSign hdet f hf₁ hf₂ hP, AddMonoidHom.zero_comp,
+    orbitTorusTwistSign_zero]
+
 /-- **The twist index of a finite cover of an orbit torus** is that of the return map `P ^ n` of
-the orbit traversed `n` times: it is `1` if `det (1 + P ^ n) < 0` and `0` otherwise. (The
-untwisted sign of the cover is `sgn det (1 - P ^ n)`, by
-`TauCeti.coverTwistSign_orbitTorusTwistSign` at `φ = 0`.) -/
+the orbit traversed `n` times, where `n` is the index of the image of `H` in the factor `ℤ` of the
+orbit: it is `1` if `det (1 + P ^ n) < 0` and `0` otherwise. -/
 theorem twistIndex_coverTwistSign_orbitTorusTwistSign (hdet : P.det = 1)
-    {H : AddSubgroup (ℤ × ℤ)} (f : ℤ × ℤ ≃+ H) {k a : ℤ} {n : ℕ}
-    (hf₁ : (f (1, 0) : ℤ × ℤ) = (k, 0)) (hf₂ : (f (0, 1) : ℤ × ℤ) = (a, (n : ℤ)))
-    (hP : (1 - P ^ (2 * n)).det ≠ 0) :
+    {H : AddSubgroup (ℤ × ℤ)} [H.FiniteIndex]
+    (hP : (1 - P ^ (2 * (H.map (AddMonoidHom.snd ℤ ℤ)).index)).det ≠ 0) :
     twistIndex (coverTwistSign H (orbitTorusTwistSign P)) =
-      if (1 + P ^ n).det < 0 then 1 else 0 := by
+      if (1 + P ^ (H.map (AddMonoidHom.snd ℤ ℤ)).index).det < 0 then 1 else 0 := by
+  obtain ⟨a, ha⟩ := (H.exists_mk_mem_iff_intProd _).2 dvd_rfl
+  obtain ⟨f, hf₁, hf₂⟩ := H.exists_addEquiv_apply_eq_intProd ha
   rw [← twistIndex_orbitTorusTwistSign, ← twistIndex_comp_addMonoidHomCongrLeft f]
   congr 1
   ext ψ
@@ -474,6 +583,22 @@ theorem orbitTorusTwistSign_eq_of_forall_ne_zero [TopologicalSpace R] [OrderTopo
       (continuous_id.matrix_det.comp_continuousOn (continuousOn_const.add hM))
       (fun t ht ↦ sign_ne_zero.1 (h t ht)) hx hy
   · rfl
+
+/-- **Nonvanishing of a prescribed sign is an open condition.** The `2 × 2` matrices that
+prescribe a nonzero sign on the character `χ` form an open set: for `χ` trivial on the circle the
+condition is `det (1 ∓ P) ≠ 0`, and otherwise it always holds. -/
+theorem isOpen_setOf_orbitTorusTwistSign_ne_zero [TopologicalSpace R] [OrderTopology R]
+    [IsTopologicalRing R] (χ : ℤ × ℤ →+ ZMod 2) :
+    IsOpen {P : Matrix (Fin 2) (Fin 2) R | orbitTorusTwistSign P χ ≠ 0} := by
+  simp only [orbitTorusTwistSign_def]
+  split_ifs
+  · simp only [ne_eq, sign_eq_zero_iff]
+    exact isOpen_ne_fun (continuous_id.matrix_det.comp (continuous_const.sub continuous_id))
+      continuous_const
+  · simp only [ne_eq, sign_eq_zero_iff]
+    exact isOpen_ne_fun (continuous_id.matrix_det.comp (continuous_const.add continuous_id))
+      continuous_const
+  · simp
 
 open Complex in
 /-- **Complex-linear return maps prescribe no negative sign.** A real-linear map `f` of `ℂ` which

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Join
 public import TauCeti.Analysis.Convex.Star
 
+import Mathlib.Analysis.Convex.Between
 import Mathlib.Tactic.Module
 
 /-!
@@ -25,6 +26,9 @@ convexity of `s` is needed, because the points about which `t` is star-convex fo
 The convex join of a point `x` with any set is star-convex about `x`
 (`TauCeti.starConvex_convexJoin_singleton_left`), and it lies in every set star-convex about `x`
 that contains the set (`StarConvex.convexJoin_singleton_subset`).
+
+The image of a convex join under an affine map is the convex join of the images
+(`AffineMap.image_convexJoin`).
 
 The convex join of `{a}` with the segment `[b, c]`, the triangle with vertices `a`, `b` and `c`, is
 the image of the standard triangle `{z ≥ 0, z 0 + z 1 ≤ 1}` under the affine map
@@ -124,6 +128,26 @@ end OrderedSemiring
 
 end TauCeti
 
+/-- Coning a convex hull from a point outside the affine span of the base and an obstacle
+preserves disjointness from the obstacle.
+
+Adapted from `Mei/Analysis/Convex/Hull.lean` in [Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original author: Codex. -/
+theorem Disjoint.convexHull_insert_of_notMem_affineSpan
+    {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] {s t : Set V} {z : V}
+    (h : Disjoint (convexHull 𝕜 s) t) (hz : z ∉ affineSpan 𝕜 (s ∪ t)) :
+    Disjoint (convexHull 𝕜 (insert z s)) t := by
+  refine Set.disjoint_left.mpr fun w hw hwt => ?_
+  rcases TauCeti.mem_convexHull_insert.mp hw with rfl | ⟨y, hy, hwy⟩
+  · exact hz (subset_affineSpan 𝕜 _ (Set.mem_union_right _ hwt))
+  have hyA : y ∈ affineSpan 𝕜 (s ∪ t) :=
+    affineSpan_mono 𝕜 Set.subset_union_left (convexHull_subset_affineSpan _ hy)
+  exact hz (AffineSubspace.right_mem_of_wbtw (mem_segment_iff_wbtw.mp hwy).symm
+    hyA (subset_affineSpan 𝕜 _ (Set.mem_union_right _ hwt))
+    (ne_of_mem_of_not_mem hwt (h.notMem_of_mem_left hy)).symm)
+
 section OrderedSemiring
 
 variable {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [Module 𝕜 E]
@@ -137,3 +161,16 @@ theorem StarConvex.convexJoin_singleton_subset (hs : StarConvex 𝕜 x s) (ht : 
   exact iUnion₂_subset fun y hy ↦ hs.segment_subset (ht hy)
 
 end OrderedSemiring
+
+section OrderedRing
+
+variable {𝕜 E F : Type*} [Ring 𝕜] [PartialOrder 𝕜] [AddRightMono 𝕜] [AddCommGroup E]
+  [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
+
+/-- The image of the convex join of two sets under an affine map is the convex join of their
+images. -/
+theorem AffineMap.image_convexJoin (f : E →ᵃ[𝕜] F) (s t : Set E) :
+    f '' convexJoin 𝕜 s t = convexJoin 𝕜 (f '' s) (f '' t) := by
+  simp_rw [convexJoin, image_iUnion₂, biUnion_image, image_segment]
+
+end OrderedRing

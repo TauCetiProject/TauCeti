@@ -20,7 +20,7 @@ multiplication. Consequently `Hⁿ(G, -)`, packaged as
 `TauCeti.ContinuousCohomology.continuousCohomologyFunctor`, is an additive and linear functor.
 
 The proof follows the construction through Mathlib's coinduced resolution: `resolutionMap`,
-`cochainsMap`, `cocyclesMap`, and finally the induced map on homology. The cochain- and
+`cochainsResMap`, `cocyclesResMap`, and finally the induced map on homology. The cochain- and
 cocycle-level statements are public because later constructions, in particular connecting maps
 and cup products, need linearity before passing to cohomology.
 
@@ -67,9 +67,10 @@ variable {R : Type u} {G H : Type v} [Ring R] [TopologicalSpace R]
   [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   {X : TopRep R G} {Y : TopRep R H}
 
+/-- Mathlib's coefficient map on the coinduced resolutions sends the zero morphism to zero. -/
 @[simp]
-private theorem resolutionMap_zero_coeff (φ : H →ₜ* G) (i : ℕ) :
-    resolutionMap φ (0 : TopRep.res φ X ⟶ Y) i = 0 := by
+theorem resolutionMap_zero_coeff {Y' : TopRep R H} (i : ℕ) :
+    resolutionMap (0 : Y' ⟶ Y) i = 0 := by
   induction i with
   | zero => rfl
   | succ i ih =>
@@ -77,9 +78,10 @@ private theorem resolutionMap_zero_coeff (φ : H →ₜ* G) (i : ℕ) :
     ext F x
     rfl
 
+/-- Mathlib's coefficient map on the coinduced resolutions is additive. -/
 @[simp]
-private theorem resolutionMap_add (φ : H →ₜ* G) (f g : TopRep.res φ X ⟶ Y) (i : ℕ) :
-    resolutionMap φ (f + g) i = resolutionMap φ f i + resolutionMap φ g i := by
+theorem resolutionMap_add {Y' : TopRep R H} (f g : Y' ⟶ Y) (i : ℕ) :
+    resolutionMap (f + g) i = resolutionMap f i + resolutionMap g i := by
   induction i with
   | zero => rfl
   | succ i ih =>
@@ -90,30 +92,30 @@ private theorem resolutionMap_add (φ : H →ₜ* G) (f g : TopRep.res φ X ⟶ 
 /-- The compatible-pair cochain map induced by the zero coefficient morphism is zero. -/
 @[simp]
 theorem cochainsMap_zero (φ : H →ₜ* G) :
-    cochainsMap φ (0 : TopRep.res φ X ⟶ Y) = 0 := by
+    cochainsResMap φ (0 : TopRep.res φ X ⟶ Y) = 0 := by
   ext i v
-  simp only [cochainsMap_f, resolutionMap_zero_coeff]
+  simp only [cochainsResMap_f, resolutionMap_zero_coeff]
   rfl
 
 /-- Compatible-pair cochain maps are additive in the coefficient morphism. -/
 @[simp]
 theorem cochainsMap_add (φ : H →ₜ* G) (f g : TopRep.res φ X ⟶ Y) :
-    cochainsMap φ (f + g) = cochainsMap φ f + cochainsMap φ g := by
+    cochainsResMap φ (f + g) = cochainsResMap φ f + cochainsResMap φ g := by
   ext i v
-  simp only [cochainsMap_f, resolutionMap_add]
+  simp only [cochainsResMap_f, resolutionMap_add]
   rfl
 
 /-- The map on continuous cocycles induced by the zero coefficient morphism is zero. -/
 @[simp]
 theorem cocyclesMap_zero (φ : H →ₜ* G) (n : ℕ) :
-    cocyclesMap φ (0 : TopRep.res φ X ⟶ Y) n = 0 := by
-  simp only [cocyclesMap, cochainsMap_zero]
+    cocyclesResMap φ (0 : TopRep.res φ X ⟶ Y) n = 0 := by
+  simp only [cocyclesResMap, cochainsMap_zero]
   exact HomologicalComplex.cyclesMap_zero _ _ n
 
 /-- Maps on continuous cocycles are additive in the coefficient morphism. -/
 @[simp]
 theorem cocyclesMap_add (φ : H →ₜ* G) (f g : TopRep.res φ X ⟶ Y) (n : ℕ) :
-    cocyclesMap φ (f + g) n = cocyclesMap φ f n + cocyclesMap φ g n := by
+    cocyclesResMap φ (f + g) n = cocyclesResMap φ f n + cocyclesResMap φ g n := by
   rw [← cancel_mono ((homogeneousCochains Y).iCycles n)]
   rw [HomologicalComplex.cyclesMap_i, Preadditive.add_comp,
     HomologicalComplex.cyclesMap_i, HomologicalComplex.cyclesMap_i, cochainsMap_add,
@@ -122,28 +124,28 @@ theorem cocyclesMap_add (φ : H →ₜ* G) (f g : TopRep.res φ X ⟶ Y) (n : �
 /-- The map on continuous cohomology induced by the zero coefficient morphism is zero. -/
 @[simp]
 theorem map_zero (φ : H →ₜ* G) (n : ℕ) :
-    map φ (0 : TopRep.res φ X ⟶ Y) n = 0 := by
-  simp only [map, cochainsMap_zero]
+    resMap φ (0 : TopRep.res φ X ⟶ Y) n = 0 := by
+  simp only [_root_.ContinuousCohomology.resMap, cochainsMap_zero]
   exact HomologicalComplex.homologyMap_zero _ _ n
 
 /-- Maps on continuous cohomology are additive in the coefficient morphism. -/
 @[simp]
 theorem map_add (φ : H →ₜ* G) (f g : TopRep.res φ X ⟶ Y) (n : ℕ) :
-    map φ (f + g) n = map φ f n + map φ g n := by
-  simp only [map, cochainsMap_add]
+    resMap φ (f + g) n = resMap φ f n + resMap φ g n := by
+  simp only [_root_.ContinuousCohomology.resMap, cochainsMap_add]
   exact HomologicalComplex.homologyMap_add _ _ n
 
 /-- The map on continuous cohomology induced by a fixed group homomorphism, bundled as an
 additive homomorphism in the coefficient morphism. -/
 noncomputable def mapAddHom (φ : H →ₜ* G) (X : TopRep R G) (Y : TopRep R H) (n : ℕ) :
     (TopRep.res φ X ⟶ Y) →+ (continuousCohomology n X ⟶ continuousCohomology n Y) where
-  toFun f := map φ f n
+  toFun f := resMap φ f n
   map_zero' := map_zero φ n
   map_add' f g := map_add φ f g n
 
 @[simp]
 theorem mapAddHom_apply (φ : H →ₜ* G) (f : TopRep.res φ X ⟶ Y) (n : ℕ) :
-    mapAddHom φ X Y n f = map φ f n :=
+    mapAddHom φ X Y n f = resMap φ f n :=
   (rfl)
 
 section Linear
@@ -151,10 +153,10 @@ section Linear
 variable {R : Type u} [CommRing R] [TopologicalSpace R]
   {X : TopRep R G} {Y : TopRep R H}
 
+/-- Mathlib's coefficient map on the coinduced resolutions commutes with scalar multiplication. -/
 @[simp]
-private theorem resolutionMap_smul (φ : H →ₜ* G) (r : R) (f : TopRep.res φ X ⟶ Y)
-    (i : ℕ) :
-    resolutionMap φ (r • f) i = r • resolutionMap φ f i := by
+theorem resolutionMap_smul {Y' : TopRep R H} (r : R) (f : Y' ⟶ Y) (i : ℕ) :
+    resolutionMap (r • f) i = r • resolutionMap f i := by
   induction i with
   | zero => rfl
   | succ i ih =>
@@ -165,15 +167,15 @@ private theorem resolutionMap_smul (φ : H →ₜ* G) (r : R) (f : TopRep.res φ
 /-- Compatible-pair cochain maps commute with scalar multiplication of the coefficient morphism. -/
 @[simp]
 theorem cochainsMap_smul (φ : H →ₜ* G) (r : R) (f : TopRep.res φ X ⟶ Y) :
-    cochainsMap φ (r • f) = r • cochainsMap φ f := by
+    cochainsResMap φ (r • f) = r • cochainsResMap φ f := by
   ext i v
-  simp only [cochainsMap_f, resolutionMap_smul]
+  simp only [cochainsResMap_f, resolutionMap_smul]
   rfl
 
 /-- Maps on continuous cocycles commute with scalar multiplication of the coefficient morphism. -/
 @[simp]
 theorem cocyclesMap_smul (φ : H →ₜ* G) (r : R) (f : TopRep.res φ X ⟶ Y) (n : ℕ) :
-    cocyclesMap φ (r • f) n = r • cocyclesMap φ f n := by
+    cocyclesResMap φ (r • f) n = r • cocyclesResMap φ f n := by
   rw [← cancel_mono ((homogeneousCochains Y).iCycles n)]
   rw [HomologicalComplex.cyclesMap_i, Linear.smul_comp, HomologicalComplex.cyclesMap_i,
     cochainsMap_smul, HomologicalComplex.smul_f_apply, Linear.comp_smul]
@@ -181,9 +183,9 @@ theorem cocyclesMap_smul (φ : H →ₜ* G) (r : R) (f : TopRep.res φ X ⟶ Y) 
 /-- Maps on continuous cohomology commute with scalar multiplication of the coefficient morphism. -/
 @[simp]
 theorem map_smul (φ : H →ₜ* G) (r : R) (f : TopRep.res φ X ⟶ Y) (n : ℕ) :
-    map φ (r • f) n = r • map φ f n := by
-  rw [← cancel_epi (π X n), π_map, cocyclesMap_smul, Linear.smul_comp, Linear.comp_smul,
-    π_map]
+    resMap φ (r • f) n = r • resMap φ f n := by
+  rw [← cancel_epi (π X n), π_resMap, cocyclesMap_smul, Linear.smul_comp, Linear.comp_smul,
+    π_resMap]
 
 /-- The map on continuous cohomology induced by a fixed group homomorphism, bundled as a linear
 map in the coefficient morphism. -/
@@ -195,7 +197,7 @@ noncomputable def mapLinearMap (φ : H →ₜ* G) (X : TopRep R G) (Y : TopRep R
 
 @[simp]
 theorem mapLinearMap_apply (φ : H →ₜ* G) (f : TopRep.res φ X ⟶ Y) (n : ℕ) :
-    mapLinearMap φ X Y n f = map φ f n :=
+    mapLinearMap φ X Y n f = resMap φ f n :=
   (rfl)
 
 end Linear
@@ -210,7 +212,7 @@ private def resIdHom (X : TopRep R G) :
   eqToHom (TopRep.res_id X)
 
 private theorem coeffMap_eq_map_id {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
-    coeffMap f n = map (ContinuousMonoidHom.id G) (resIdHom R G X ≫ f) n := by
+    coeffMap f n = resMap (ContinuousMonoidHom.id G) (resIdHom R G X ≫ f) n := by
   rw [coeffMap_def]
   exact map_congr rfl (eqToHom_comp_heq f (TopRep.res_id X)).symm n
 
@@ -298,10 +300,10 @@ private theorem map_ofDiscreteModulePair_symm_comp_map_ofDiscreteModulePair
     [DistribMulAction H N] [SMulCommClass H R N] [ContinuousSMul R N]
     (f : M ≃ₗ[R] N) (hf : ∀ (h : H) (m : M), f (e h • m) = h • f m)
     (hf' : ∀ (g : G) (n : N), f.symm (e.symm g • n) = g • f.symm n) (n : ℕ) :
-    map (ContinuousMonoidHom.ofClass e.symm)
+    resMap (ContinuousMonoidHom.ofClass e.symm)
         (ofDiscreteModulePair (ContinuousMonoidHom.ofClass e.symm : G →* H)
           f.symm.toLinearMap hf') n ≫
-      map (ContinuousMonoidHom.ofClass e)
+      resMap (ContinuousMonoidHom.ofClass e)
         (ofDiscreteModulePair (ContinuousMonoidHom.ofClass e : H →* G)
           f.toLinearMap hf) n = 𝟙 _ := by
   let φ : H →ₜ* G := ContinuousMonoidHom.ofClass e
@@ -322,7 +324,7 @@ private theorem map_ofDiscreteModulePair_symm_comp_map_ofDiscreteModulePair
     exact (ofDiscreteModulePair_hom_apply _ _ hf _).trans
       ((congrArg f (ofDiscreteModulePair_hom_apply _ _ hf' m)).trans
         ((f.apply_symm_apply m).trans (ofDiscreteModulePair_hom_apply _ _ hid m).symm))
-  rw [← _root_.ContinuousCohomology.map_comp, ← _root_.ContinuousCohomology.map_id]
+  rw [← _root_.ContinuousCohomology.resMap_comp, ← _root_.ContinuousCohomology.resMap_id]
   refine map_congr hψφ ((heq_of_eq hcomp).trans ?_) n
   exact ofDiscreteModulePair_heq_of_hom_apply (G := H) (M := N) (N := N)
     (congrArg ContinuousMonoidHom.toMonoidHom hψφ) LinearMap.id hid
@@ -340,7 +342,7 @@ theorem map_ofDiscreteModulePair_bijective_of_continuousMulEquiv
     [AddCommGroup N] [Module R N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction H N] [SMulCommClass H R N] [ContinuousSMul R N]
     (f : M ≃ₗ[R] N) (hf : ∀ (h : H) (m : M), f (e h • m) = h • f m) (n : ℕ) :
-    Function.Bijective (map (ContinuousMonoidHom.ofClass e)
+    Function.Bijective (resMap (ContinuousMonoidHom.ofClass e)
       (ofDiscreteModulePair (ContinuousMonoidHom.ofClass e : H →* G)
         f.toLinearMap hf) n) := by
   have hf' : ∀ (g : G) (n : N), f.symm (e.symm g • n) = g • f.symm n := fun g n =>
@@ -348,7 +350,7 @@ theorem map_ofDiscreteModulePair_bijective_of_continuousMulEquiv
   -- the two maps are mutually inverse, by the same computation at `e` and at `e⁻¹`
   have hBA := map_ofDiscreteModulePair_symm_comp_map_ofDiscreteModulePair e f hf hf' n
   have hAB := map_ofDiscreteModulePair_symm_comp_map_ofDiscreteModulePair e.symm f.symm hf' hf n
-  have : IsIso (map (ContinuousMonoidHom.ofClass e)
+  have : IsIso (resMap (ContinuousMonoidHom.ofClass e)
       (ofDiscreteModulePair (ContinuousMonoidHom.ofClass e : H →* G)
         f.toLinearMap hf) n) := ⟨_, hAB, hBA⟩
   exact ConcreteCategory.bijective_of_isIso _
@@ -410,14 +412,23 @@ cochain-level counterpart of `TauCeti.ContinuousCohomology.coeffMap`. -/
 noncomputable def continuousCochainsFunctor :
     TopRep.{v} R G ⥤ CochainComplex (TopModuleCat.{v} R) ℕ where
   obj X := TopRep.homogeneousCochains X
-  map f := cochainsMap (ContinuousMonoidHom.id G) f
-  map_id X := cochainsMap_id X
-  map_comp f g := cochainsMap_comp (ContinuousMonoidHom.id G) (ContinuousMonoidHom.id G) f g
+  map f := cochainsResMap (ContinuousMonoidHom.id G) f
+  map_id X := cochainsResMap_id X
+  map_comp f g := cochainsResMap_comp (ContinuousMonoidHom.id G) (ContinuousMonoidHom.id G) f g
 
 /-- The cochain functor is additive in the coefficient representation. -/
 noncomputable instance continuousCochainsFunctor_additive :
     (continuousCochainsFunctor R G).Additive where
   map_add {_X _Y} {f g} := cochainsMap_add (ContinuousMonoidHom.id G) f g
+
+variable {R G} in
+/-- The coefficient map is the homology map of the induced map of cochain short complexes. -/
+theorem homologyMap_shortComplexFunctor_map
+    {X Y : TopRep.{v} R G} (f : X ⟶ Y) (n : ℕ) :
+    ShortComplex.homologyMap ((HomologicalComplex.shortComplexFunctor _ _ n).map
+      ((continuousCochainsFunctor R G).map f)) = coeffMap f n := by
+  rw [continuousCochainsFunctor_map, coeffMap_def]
+  rfl
 
 /-- The homology of the cochain functor in degree `n` is continuous cohomology
 `continuousCohomologyFunctor R G n`; the two functors agree on objects and morphisms by
@@ -451,7 +462,7 @@ theorem cochainsMap_ofDiscreteModulePair_id {M N : Type v} [AddCommGroup M]
     [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M] [AddCommGroup N]
     [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N] {f : M →+ N}
     (hf : ∀ (g : G) (m : M), f (g • m) = g • f m) :
-    cochainsMap (ContinuousMonoidHom.id G)
+    cochainsResMap (ContinuousMonoidHom.id G)
         (ofDiscreteModulePair (ContinuousMonoidHom.id G : G →* G) f.toIntLinearMap hf) =
       (continuousCochainsFunctor ℤ G).map (ofDiscreteModuleMap f.toIntLinearMap hf) := by
   rw [continuousCochainsFunctor_map]
@@ -461,21 +472,21 @@ variable {R : Type u} [Ring R] [TopologicalSpace R]
   {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- After forgetting topologies, the map `Hⁿ(G, X) ⟶ Hⁿ(H, Y)` of a compatible pair is the map
-induced on the homology of the forgotten homogeneous-cochain complexes by `cochainsMap φ f`,
+induced on the homology of the forgotten homogeneous-cochain complexes by `cochainsResMap φ f`,
 conjugated by the identifications `CategoryTheory.ShortComplex.mapHomologyIso` of that homology
 with the underlying modules of continuous cohomology. -/
 theorem forget₂_map_map {H : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
     {X : TopRep.{v} R G} {Y : TopRep.{v} R H} (φ : H →ₜ* G) (f : TopRep.res φ X ⟶ Y) (n : ℕ) :
-    (forget₂ (TopModuleCat R) (ModuleCat R)).map (map φ f n) =
+    (forget₂ (TopModuleCat R) (ModuleCat R)).map (resMap φ f n) =
       ((X.homogeneousCochains.sc n).mapHomologyIso
           (forget₂ (TopModuleCat R) (ModuleCat R))).inv ≫
         HomologicalComplex.homologyMap
           (((forget₂ (TopModuleCat R) (ModuleCat R)).mapHomologicalComplex _).map
-            (cochainsMap φ f)) n ≫
+            (cochainsResMap φ f)) n ≫
           ((Y.homogeneousCochains.sc n).mapHomologyIso
             (forget₂ (TopModuleCat R) (ModuleCat R))).hom :=
   (Iso.eq_inv_comp _).2 (ShortComplex.mapHomologyIso_hom_naturality
-    ((HomologicalComplex.shortComplexFunctor _ _ n).map (cochainsMap φ f))
+    ((HomologicalComplex.shortComplexFunctor _ _ n).map (cochainsResMap φ f))
     (forget₂ (TopModuleCat R) (ModuleCat R))).symm
 
 /-- After forgetting topologies, the coefficient map `Hⁿ(G, X) ⟶ Hⁿ(G, Y)` is the map induced on

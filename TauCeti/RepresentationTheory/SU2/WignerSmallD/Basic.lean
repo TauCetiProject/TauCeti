@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.SU2.Euler
+public import TauCeti.RepresentationTheory.SU2.Euler.Basic
 public import TauCeti.RepresentationTheory.SU2.MatrixElement.Basic
 
 /-!
@@ -30,15 +30,19 @@ and unitarity follow the symmetries of Edmonds (4.2.2)–(4.2.6) and the values 
 
 ## Main results
 
+* `TauCeti.SU2.wignerSmallD_add_add_eq_sum`: Edmonds's sum in ascending powers of `sin (β / 2)`.
+
 * `TauCeti.SU2.matrixElement_eulerMiddle`: `D^j_{m'm}(eulerMiddle β) = d^j_{m'm}(β)`.
 * `TauCeti.SU2.matrixElement_euler`: `D^j_{m'm}(euler α β γ) = e^{im'α} d^j_{m'm}(β) e^{imγ}`.
 * `TauCeti.SU2.wignerSmallD_add`: the group law `d(β + β') = d(β) d(β')` of the middle factors.
+* `TauCeti.SU2.sum_wignerSmallD_mul_wignerSmallD`: the columns of `d^j(β)` are orthonormal.
 * `TauCeti.SU2.wignerSmallD_neg`, `TauCeti.SU2.wignerSmallD_swap`,
   `TauCeti.SU2.wignerSmallD_reflect`, `TauCeti.SU2.wignerSmallD_pi_add`: the symmetries
   `d_{m'm}(-β) = d_{mm'}(β)`, `d_{m'm} = (-1)^{m'-m} d_{mm'} = (-1)^{m'-m} d_{-m',-m}` and
   `d_{m'm}(π + β) = (-1)^{j-m'} d_{-m',m}(β)`.
 * `TauCeti.SU2.wignerSmallD_zero`, `TauCeti.SU2.wignerSmallD_pi`: `d_{m'm}(0) = δ_{m'm}` and
   `d_{m'm}(π) = (-1)^{j+m} δ_{m',-m}`.
+* `TauCeti.SU2.conj_matrixElement`: `conj D^j_{m'm}(g) = (-1)^{m'-m} D^j_{-m',-m}(g)`.
 
 ## References
 
@@ -81,6 +85,43 @@ theorem wignerSmallD_def (d i k : ℕ) (β : ℝ) :
                 Real.sin (β / 2) ^ (2 * d - i - k - 2 * s)
       else 0 :=
   (rfl)
+
+/-- **Edmonds's sum in ascending powers of `sin (β / 2)`.** The matrix element with
+row index `k + n` and column index `k` at `d = k + e` is
+`√(C(k + n, n) / C(e, n)) ∑ₜ (-1)ᵗ C(k, t) C(e, t + n) cos(β / 2)^(k + e - n - 2 t)
+sin(β / 2)^(n + 2 t)`, the sum over `0 ≤ t ≤ e - n`. The exponent of the cosine is a truncated
+difference; where it is truncated, `C(k, t) = 0`. For `e < n` both sides vanish, the right one
+through `C(e, n) = 0`. -/
+theorem wignerSmallD_add_add_eq_sum (k e n : ℕ) (β : ℝ) :
+    wignerSmallD (k + e) (k + n) k β =
+      √(((k + n).choose n : ℝ) / e.choose n) *
+        ∑ t ∈ range (e - n + 1), (-1) ^ t * ((k.choose t * e.choose (t + n) : ℕ) : ℝ) *
+          Real.cos (β / 2) ^ (k + e - n - 2 * t) * Real.sin (β / 2) ^ (n + 2 * t) := by
+  rcases lt_or_ge e n with hn | hn
+  · rw [wignerSmallD_def, ite_eq_right (by omega), Nat.choose_eq_zero_of_lt hn, Nat.cast_zero,
+      div_zero, Real.sqrt_zero, zero_mul]
+  have hd : k + e - (k + n) = e - n := by omega
+  have hdk : k + e - k = e := by omega
+  rw [wignerSmallD_def, ite_eq_left ⟨by omega, by omega⟩, hd, hdk, ← sum_range_reflect]
+  congr 1
+  · -- `(k + n)! (e - n)! / (k! e!) = C(k + n, n) / C(e, n)`.
+    congr 1
+    have he : (e.choose n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos hn).ne'
+    have hke : ((k ! * e ! : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by positivity)
+    rw [div_eq_div_iff hke he]
+    norm_cast
+    rw [← Nat.add_choose_mul_factorial_mul_factorial k n,
+      ← Nat.choose_mul_factorial_mul_factorial hn]
+    ring
+  · refine Finset.sum_congr rfl fun t ht ↦ ?_
+    have ht' : t ≤ e - n := Nat.lt_succ_iff.1 (mem_range.1 ht)
+    -- Reflection introduces truncated natural differences, which ring normalization cannot cancel.
+    have hreflect : e - n + 1 - 1 - t = e - (t + n) := by omega
+    have hindex : e - n - (e - (t + n)) = t := by omega
+    have hcos : 2 * (e - (t + n)) + (k + n) + k - (k + e) = k + e - n - 2 * t := by omega
+    have hsin : 2 * (k + e) - (k + n) - k - 2 * (e - (t + n)) = n + 2 * t := by omega
+    rw [hreflect, hindex, hcos, hsin, Nat.choose_symm (by omega : t + n ≤ e)]
+    ring
 
 /-- `d^j_{m'm}` vanishes when the row index exceeds `d`. -/
 theorem wignerSmallD_eq_zero_of_lt_left {d i : ℕ} (h : d < i) (k : ℕ) (β : ℝ) :
@@ -229,6 +270,23 @@ theorem wignerSmallD_swap (d i k : ℕ) (β : ℝ) :
     wignerSmallD d i k β = (-1) ^ (i + k) * wignerSmallD d k i β := by
   rw [← wignerSmallD_neg, wignerSmallD_neg_eq_neg_one_pow_mul, add_comm]
 
+/-- **Orthogonality of the columns of `d^j(β)`.** For `s ≤ d`,
+`Σ_x d_{xs}(β) d_{xq}(β) = δ_{sq}`. For `q > d` both sides are `0`. -/
+theorem sum_wignerSmallD_mul_wignerSmallD (d s q : ℕ) (hs : s ≤ d) (β : ℝ) :
+    ∑ x ∈ range (d + 1), wignerSmallD d x s β * wignerSmallD d x q β = if s = q then 1 else 0 := by
+  rcases lt_or_ge d q with hq | hq
+  · rw [ite_eq_right (by omega)]
+    exact sum_eq_zero fun x _ ↦ by rw [wignerSmallD_eq_zero_of_lt_right hq, mul_zero]
+  have h := sum_conj_matrixElement_mul_matrixElement (d := d) ⟨s, by omega⟩ ⟨q, by omega⟩
+    (eulerMiddle β)
+  simp only [matrixElement_eulerMiddle, Complex.conj_ofReal, Fin.mk.injEq] at h
+  rw [Fin.sum_univ_eq_sum_range (fun x ↦ (wignerSmallD d x s β : ℂ) * wignerSmallD d x q β)]
+    at h
+  apply Complex.ofReal_injective
+  push_cast
+  rw [h]
+  split_ifs <;> simp
+
 /-- `d_{m'm}(0) = δ_{m'm}`. -/
 theorem wignerSmallD_zero (d i k : ℕ) (hi : i ≤ d) :
     wignerSmallD d i k 0 = if i = k then 1 else 0 := by
@@ -288,5 +346,24 @@ theorem wignerSmallD_reflect (d i k : ℕ) (hi : i ≤ d) (hk : k ≤ d) (β : �
   rw [add_comm π β, wignerSmallD_add_pi d (d - i) k hk, Nat.sub_sub_self hi] at h
   rw [pow_add, mul_assoc, h, ← mul_assoc, ← mul_pow]
   norm_num
+
+/-- **Conjugate matrix elements**: `conj D^j_{m'm}(g) = (-1)^{m'-m} D^j_{-m',-m}(g)` for every
+`g ∈ SU(2)`, with the sign written as `(-1)^{i+k}`, which has the parity of `m' - m`. The reversed
+index `Fin.rev i = d - i` has the weight `-m'`. -/
+theorem conj_matrixElement (d : ℕ) (i k : Fin (d + 1)) (g : SU2) :
+    conj (matrixElement d i k g) = (-1) ^ (i + k : ℕ) * matrixElement d i.rev k.rev g := by
+  obtain ⟨α, β, γ, -, -, -, rfl⟩ := exists_euler_eq g
+  -- conjugation reverses the phase of an exponential factor
+  have hc (x : ℝ) : conj (exp (I * x)) = exp (I * ((-x : ℝ) : ℂ)) := by
+    rw [← exp_conj, map_mul, conj_I, conj_ofReal, ofReal_neg, neg_mul, mul_neg]
+  -- the real middle factor reflects to the reversed indices
+  have hd : wignerSmallD d i k β = (-1) ^ (i + k : ℕ) * wignerSmallD d i.rev k.rev β := by
+    rw [wignerSmallD_reflect d i k i.is_le k.is_le, Fin.val_rev, Fin.val_rev, Nat.add_sub_add_right,
+      Nat.add_sub_add_right]
+  rw [matrixElement_euler, matrixElement_euler, magneticWeight_rev, magneticWeight_rev, hd]
+  simp only [map_mul, ← ofReal_mul, hc, conj_ofReal]
+  push_cast
+  simp only [neg_mul]
+  ring
 
 end TauCeti.SU2

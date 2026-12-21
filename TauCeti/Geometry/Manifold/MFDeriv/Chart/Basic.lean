@@ -42,14 +42,17 @@ The preferred-chart identifications used here are in
   - `TauCeti.fderivWithin_comp_extChartAt_symm`,
     `TauCeti.range_mvfderiv_eq_range_fderiv_comp_extChartAt_symm_of_mem_source`,
     `ContMDiffOn.exists_forall_norm_mvfderiv_le_mul_norm`,
-    `HasMFDerivAt.hasFDerivAt_extChartAt_comp`, `ContinuousAt.fderiv_extChartAt_comp_apply`, and
-    `ContinuousAt.symmL_fderiv_extChartAt_comp_apply`: chart-coordinate derivatives and compact-set
-    bounds for maps out of or into a manifold.
+    `HasMFDerivAt.hasFDerivAt_extChartAt_comp`, `ContinuousAt.fderiv_extChartAt_comp_apply`,
+    `ContinuousAt.symmL_fderiv_extChartAt_comp_apply`, and
+    `ContinuousAt.eventually_trivializationAt_symm_fderiv_extChartAt_comp_eq_mfderiv`:
+    chart-coordinate derivatives, variations of families of maps in tangent coordinates, and
+    compact-set bounds for maps out of or into a manifold.
   - `TauCeti.tendsto_tangentBundle_mfderiv_of_tendsto_fderiv_extChartAt_comp`: convergence of
     `mfderiv` in the tangent bundle, at fixed or moving points, follows from convergence of the
     coordinate derivatives in one chart.
   - `HasMFDerivAt.hasFDerivWithinAt_of_mem_source`,
     `ContinuousAt.fderivWithin_extChartAt_comp_extChartAt_symm`,
+    `MDifferentiableAt.fderivWithin_extChartAt_target_apply`,
     `ContinuousAt.fderivWithin_extChartAt_comp_extChartAt_symm_eq_zero_iff`, and
     `MDifferentiableAt.differentiableWithinAt_and_fderivWithin_extChartAt_comp_eq_zero`: coordinate
     derivatives within `range I` and zero-differential transfer for maps between `C¹` manifolds.
@@ -378,6 +381,23 @@ theorem ContinuousAt.symmL_fderiv_extChartAt_comp_apply {Q : F → M} {z : F} {�
     ← TangentBundle.continuousLinearMapAt_trivializationAt (by rwa [← extChartAt_source I])]
   exact Bundle.Trivialization.symmL_continuousLinearMapAt _ hb _
 
+/-- **Variations of a family of maps in tangent coordinates.** Let `Φ t`, `t ∈ F`, be maps
+`M' → M` such that `Φ t₀` is continuous at `x` and, for `y` near `x`, `t ↦ Φ t y` is continuous at
+`t₀`. Near `x`, the variation `∂ₜ Φ t y` at `t = t₀` in the direction `v` is the tangent vector at
+`Φ t₀ y` whose coordinates in the tangent trivialization at `Φ t₀ x` are the `t`-derivative of the
+family read in the chart at `Φ t₀ x`. Both sides are `0` where `t ↦ Φ t y` is not differentiable,
+so no differentiability is assumed. -/
+theorem ContinuousAt.eventually_trivializationAt_symm_fderiv_extChartAt_comp_eq_mfderiv
+    {Φ : F → M' → M} {t₀ : F} {x : M'} (hg : ContinuousAt (Φ t₀) x)
+    (hΦ : ∀ᶠ y in 𝓝 x, ContinuousAt (fun t ↦ Φ t y) t₀) (v : F) :
+    ∀ᶠ y in 𝓝 x, (trivializationAt E (TangentSpace I) (Φ t₀ x)).symm (Φ t₀ y)
+      (fderiv 𝕜 (extChartAt I (Φ t₀ x) ∘ fun t ↦ Φ t y) t₀ v) =
+      mfderiv 𝓘(𝕜, F) I (fun t ↦ Φ t y) t₀ v := by
+  filter_upwards [hΦ, hg.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I) (Φ t₀ x))]
+    with y hy hys
+  rw [← hy.symmL_fderiv_extChartAt_comp_apply hys v, Bundle.Trivialization.symmL_apply]
+  rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
+
 namespace TauCeti
 
 open Filter in
@@ -472,6 +492,33 @@ theorem ContinuousAt.fderivWithin_extChartAt_comp_extChartAt_symm {f : M → M'}
       fderivWithin_zero_of_not_differentiableWithinAt hd]
     ext _
     exact (map_zero (tangentCoordChange I' (f x) α (f x))).symm
+
+/-- Read in the extended chart of `M` at `x` and the chart of `M'` at `y`, the derivative within
+the chart target at `x` of a map `f` differentiable at `x`, with `f x` in the preferred
+trivialization of the tangent bundle at `y`, is the manifold derivative of `f` at `x` followed by
+that trivialization. -/
+theorem MDifferentiableAt.fderivWithin_extChartAt_target_apply {f : M → M'} {x : M} {y : M'}
+    (hf : MDifferentiableAt I I' f x)
+    (hy : f x ∈ (trivializationAt E' (TangentSpace I') y).baseSet) (v : E) :
+    fderivWithin 𝕜 (extChartAt I' y ∘ f ∘ (extChartAt I x).symm) (extChartAt I x).target
+        (extChartAt I x x) v =
+      (trivializationAt E' (TangentSpace I') y).continuousLinearEquivAt 𝕜 (f x) hy
+        (mfderiv I I' f x v) := by
+  have hy' : f x ∈ (chartAt H' y).source := by rwa [TangentBundle.trivializationAt_baseSet] at hy
+  -- The derivative within the chart target is the derivative within `range I`, which is the
+  -- manifold derivative read through the tangent coordinate changes.
+  rw [fderivWithin_of_mem_nhdsWithin
+      (nhdsWithin_mono _ (extChartAt_target_subset_range x) self_mem_nhdsWithin)
+      ((uniqueDiffOn_extChartAt_target x) _ (mem_extChartAt_target x))
+      ((mdifferentiableAt_iff_of_mem_source (mem_chart_source H x) hy').1 hf).2,
+    hf.continuousAt.fderivWithin_extChartAt_comp_extChartAt_symm
+      (mem_extChartAt_source x) (by simpa only [extChartAt_source] using hy'),
+    Bundle.Trivialization.coe_continuousLinearEquivAt_eq,
+    TangentBundle.continuousLinearMapAt_trivializationAt_eq_core hy']
+  -- The coordinate change of the chart at `x` to itself is the identity at `x`, and the tangent
+  -- coordinate change at `f x` is the coordinate change of the tangent bundle core.
+  have h : tangentCoordChange I x x x v = v := tangentCoordChange_self (mem_extChartAt_source x)
+  exact congrArg (tangentCoordChange I' (f x) y (f x)) (congrArg (mfderiv I I' f x) h)
 
 /-- The coordinate expression of a map between manifolds in arbitrary preferred charts at `β` and
 `α` has vanishing derivative within the model range at the chart image of `x` exactly when the

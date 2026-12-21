@@ -50,6 +50,11 @@ theorem rotation_add (α γ : ℝ) : rotation (α + γ) = rotation α * rotation
   ext <;> simp only [entryA_rotation, entryB_rotation, entryA_mul, entryB_mul,
     mul_zero, zero_mul, add_zero, add_div, Circle.exp_add, Circle.coe_mul]
 
+/-- The inverse of a rotation is the rotation by the opposite angle. -/
+@[simp]
+theorem rotation_inv (α : ℝ) : (rotation α)⁻¹ = rotation (-α) :=
+  inv_eq_of_mul_eq_one_right (by rw [← rotation_add, add_neg_cancel, rotation_zero])
+
 /-- Rotation depends continuously on its angle. -/
 @[fun_prop]
 theorem continuous_rotation : Continuous rotation := by
@@ -156,6 +161,12 @@ noncomputable def eulerDomain : Set (ℝ × ℝ × ℝ) :=
 theorem mem_eulerDomain {α t γ : ℝ} :
     (α, t, γ) ∈ eulerDomain ↔ α ∈ Ico 0 (2 * π) ∧ 0 < t ∧ γ ∈ Ico (-(2 * π)) (2 * π) :=
   Iff.rfl
+
+/-- `eulerDomain` is the product of the intervals of the three Euler coordinates. -/
+theorem eulerDomain_eq_prod :
+    eulerDomain = Ico 0 (2 * π) ×ˢ Ioi 0 ×ˢ Ico (-(2 * π)) (2 * π) := by
+  ext ⟨α, t, γ⟩
+  simp only [mem_eulerDomain, mem_prod, mem_Ioi]
 
 /-- Every element has Euler angles in the stated ranges, including the case `t = 0`. -/
 theorem exists_euler_eq (g : SU11) :

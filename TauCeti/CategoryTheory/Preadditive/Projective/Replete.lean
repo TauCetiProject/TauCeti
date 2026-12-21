@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.CategoryTheory.Limits.Replete
+import Mathlib.CategoryTheory.Functor.OfSequence
 
 /-!
 # Categories with enough projectives are replete

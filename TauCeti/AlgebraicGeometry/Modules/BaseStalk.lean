@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.BaseStalk
 
 /-!
 # Base-ring actions on scheme-module stalks
@@ -17,6 +19,9 @@ the section-ring action on a neighbourhood of the point.
 
 This file combines the module-stalk structures with the scheme's base-algebra
 structures without imposing the latter dependencies on `Modules.Stalk`.
+
+On a scheme flat over `Spec R`, a module stalk that is flat over the local ring is also flat
+over `R` (`AlgebraicGeometry.Scheme.Modules.flat_stalk_over_base`).
 -/
 
 public section
@@ -62,5 +67,18 @@ lemma isScalarTower_base_section_moduleStalk {U : X.Opens} (x : U) :
       (IsScalarTower.algebraMap_apply R Γ(X, U) (X.presheaf.stalk x) r).symm
 
 end Base
+
+section Flat
+
+variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] (M : X.Modules)
+
+/-- On a scheme flat over an affine base, a stalk of a module flat over the local ring is
+also flat over the base ring. -/
+theorem flat_stalk_over_base [Flat (X ↘ Spec (.of R))] (x : X)
+    [Module.Flat (X.presheaf.stalk x) (M.presheaf.stalk x)] :
+    Module.Flat R (M.presheaf.stalk x) :=
+  Module.Flat.trans R (X.presheaf.stalk x) (M.presheaf.stalk x)
+
+end Flat
 
 end AlgebraicGeometry.Scheme.Modules

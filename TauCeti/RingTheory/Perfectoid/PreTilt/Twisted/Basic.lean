@@ -262,7 +262,7 @@ theorem equivPerfection_map (g : R →+* S) (hg : I ≤ J.comap g) (x : T) :
     equivPerfection (map (P := P) g hg x) =
       Perfection.map p (Ideal.quotientMap J g hg) (equivPerfection x) := by
   simp only [map, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, RingEquiv.apply_symm_apply]
+    RingHom.coe_coe, RingEquiv.apply_symm_apply]
 
 @[simp]
 theorem mk_coeff_map (g : R →+* S) (hg : I ≤ J.comap g) (x : T) (n : ℕ) :
@@ -359,7 +359,7 @@ noncomputable instance instAlgebra : Algebra k T :=
 theorem algebraMap_apply (a : k) : algebraMap k T a = equivPerfection.symm
     (Perfection.lift p k (R ⧸ I) (algebraMap k (R ⧸ I)) a) := by
   rw [instAlgebra, RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
-    RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- The reduced scalar coordinates are the images of inverse iterates of Frobenius on the
 coefficient algebra. -/

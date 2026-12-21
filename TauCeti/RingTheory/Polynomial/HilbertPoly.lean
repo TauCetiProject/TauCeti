@@ -37,6 +37,8 @@ the rational Hilbert–Serre series of a `ℤ`-graded module into its eventual H
   of `h` takes integer values at every integer.
 * `Polynomial.exists_map_eq_factorial_nsmul_hilbertPoly`: for `h : ℤ[X]`,
   `(e - 1)! • hilbertPoly (h.map (Int.castRingHom ℚ)) e` has integer coefficients and degree `< e`.
+* `Polynomial.hilbertPoly_one_eval_natCast_succ`: in characteristic zero, `hilbertPoly 1 d` takes
+  the value `d.multichoose (n + 1)` at `n + 1`.
 -/
 
 public section
@@ -156,5 +158,23 @@ theorem exists_map_eq_factorial_nsmul_hilbertPoly (h : ℤ[X]) (e : ℕ) :
         smul_smul, smul_smul, mul_assoc, hfac, mul_one, coeff_map, smul_eq_C_mul]
 
 end IntEval
+
+section One
+
+variable {F : Type*} [Field F] [CharZero F]
+
+/-- In characteristic zero, the Hilbert polynomial of `1 / (1 - X) ^ d` takes the value
+`d.multichoose (n + 1)` at `n + 1`: the coefficient of `X ^ (n + 1)` in `1 / (1 - X) ^ d` counts the
+monomials of degree `n + 1` in `d` variables. At `0` the value is `0` for `d = 0`, not
+`d.multichoose 0 = 1`. -/
+theorem hilbertPoly_one_eval_natCast_succ (d n : ℕ) :
+    (hilbertPoly (1 : F[X]) d).eval ((n + 1 : ℕ) : F) = d.multichoose (n + 1) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp [hilbertPoly_zero_right]
+  · rw [← coeff_mul_invOneSubPow_eq_hilbertPoly_eval d (by simp), coe_one, one_mul,
+      PowerSeries.invOneSubPow_val_eq_mk_sub_one_add_choose_of_pos _ _ hd, PowerSeries.coeff_mk,
+      Nat.multichoose_eq, Nat.choose_symm_add, Nat.sub_add_comm hd]
+
+end One
 
 end Polynomial

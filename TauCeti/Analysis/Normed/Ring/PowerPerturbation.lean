@@ -23,6 +23,9 @@ discrete Gronwall argument over `m ≤ n`. For the operators `1 + τ A` and `C �
 time-stepping scheme with `‖B τ‖ ≤ L τ` and `n τ ≤ T` this gives the bound `K e^(K L T)`, uniform in
 the step `τ`: a perturbation of size `O(τ)` preserves stability.
 
+At the identity, subtracting the linear term gives a quadratic remainder.
+`TauCeti.norm_pow_sub_one_sub_nsmul_le` gives an explicit bound in the radius and exponent.
+
 ## References
 
 * L. N. Trefethen, *Finite Difference and Spectral Methods for Ordinary and Partial Differential
@@ -71,5 +74,33 @@ theorem norm_add_pow_le_mul_one_add_mul_pow {R : Type*} [SeminormedRing R] (c b 
             ring
           rw [hsum, hgeom]
           ring
+
+/-- A uniform quadratic remainder bound for the linear approximation of a power at one. -/
+theorem norm_pow_sub_one_sub_nsmul_le {R : Type*} [SeminormedRing R] (x : R) {r : ℝ}
+    (hr : 1 ≤ r) (hx : ‖x‖ ≤ r) (n : ℕ) :
+    ‖x ^ n - 1 - n • (x - 1)‖ ≤ (n : ℝ) ^ 2 * r ^ n * ‖x - 1‖ ^ 2 := by
+  have : 0 ≤ r := zero_le_one.trans hr
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hrec : x ^ (n + 1) - 1 - (n + 1) • (x - 1) =
+        (x ^ n - 1 - n • (x - 1)) * x + n • ((x - 1) * (x - 1)) := by
+      simp only [pow_succ, succ_nsmul, sub_mul, mul_sub, one_mul, mul_one, smul_mul_assoc,
+        nsmul_sub]
+      abel
+    calc
+      _ ≤ ‖x ^ n - 1 - n • (x - 1)‖ * ‖x‖ + n * ‖x - 1‖ ^ 2 := by
+        rw [hrec]
+        refine (norm_add_le _ _).trans (add_le_add (norm_mul_le _ _) ?_)
+        exact (norm_nsmul_le ..).trans (by rw [sq]; gcongr; exact norm_mul_le _ _)
+      _ ≤ ((n : ℝ) ^ 2 * r ^ n * ‖x - 1‖ ^ 2) * r + n * ‖x - 1‖ ^ 2 := by gcongr
+      _ ≤ ((n : ℝ) ^ 2 + n) * r ^ (n + 1) * ‖x - 1‖ ^ 2 := by
+        have := one_le_pow₀ hr (n := n + 1)
+        calc
+          _ ≤ ((n : ℝ) ^ 2 * r ^ n * ‖x - 1‖ ^ 2) * r +
+              (n * ‖x - 1‖ ^ 2) * r ^ (n + 1) := by
+                exact add_le_add le_rfl (le_mul_of_one_le_right (by positivity) this)
+          _ = _ := by ring
+      _ ≤ _ := by push_cast; gcongr; nlinarith
 
 end TauCeti

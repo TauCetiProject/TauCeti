@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.Homology.Ext.Basic
+public import TauCeti.Logic.Function.BijectiveUpTo
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
@@ -100,6 +100,20 @@ theorem bijective_extBaseChange_X₁_of_shortExact {S : ShortComplex (C ⥤ AddC
     (fun P k ↦ (extBaseChange.{t} M P Φ k).toAddMonoidHom)
     (fun α h ↦ congrArg LinearMap.toAddMonoidHom
       (extBaseChange_comp_lTensor_precompLinearMap.{t} M α h)) hS h₂ h₃ n
+
+/-- Stepwise four-lemma for `extBaseChange` on a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` in
+`C ⥤ AddCommGrpCat`: `r + 1` conditions of `BijectiveUpTo` on `X₂` and `r` on `X₁` yield `r + 1`
+conditions on `X₃`, derived from `ExtWithAction.bijectiveUpTo_X₃_of_shortExact`. -/
+theorem bijectiveUpTo_extBaseChange_X₃_of_shortExact {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
+    (hS : S.ShortExact) {r : ℕ}
+    (h₂ : TauCeti.BijectiveUpTo (fun n ↦ (extBaseChange.{t} M S.X₂ Φ n : _ → _)) (r + 1))
+    (h₁ : TauCeti.BijectiveUpTo (fun n ↦ (extBaseChange.{t} M S.X₁ Φ n : _ → _)) r) :
+    TauCeti.BijectiveUpTo (fun n ↦ (extBaseChange.{t} M S.X₃ Φ n : _ → _)) (r + 1) :=
+  ExtWithAction.bijectiveUpTo_X₃_of_shortExact M (moduleScalarAction Φ)
+    (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of R M)))
+    (fun P k ↦ (extBaseChange.{t} M P Φ k).toAddMonoidHom)
+    (fun α h ↦ congrArg LinearMap.toAddMonoidHom
+      (extBaseChange_comp_lTensor_precompLinearMap.{t} M α h)) hS h₂ h₁
 
 end ShortExact
 

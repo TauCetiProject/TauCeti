@@ -120,7 +120,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
   {H : Puncture → ℝ → M → ℝ} {c : ℝ}
 
-variable [IsManifold I ⊤ M]
+variable [IsManifold I (⊤ : ℕ∞) M]
 
 /-- **The curvature of the input-exchange family is integrable, for a manifold target.** Along a
 map `u` which is continuous on `S`, the curvature of the member `c ∈ [0, 1]` of the family of
@@ -140,8 +140,7 @@ theorem integrableOn_hamiltonianCurvature_exchangePerturbation (ω : SmoothTwoFo
     (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc u
     isOpen_thricePuncturedSphereReal.measurableSet subset_rfl
     (integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs
-      (hu.comp (contDiff_exchangeMap (n := 0) c).continuous.continuousOn
-        fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc w).2 hw))
+      (continuousOn_comp_exchangeMap hc hu))
 
 variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
 

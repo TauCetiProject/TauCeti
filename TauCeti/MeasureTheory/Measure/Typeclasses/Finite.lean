@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
@@ -18,7 +20,8 @@ bounded left-open, right-closed intervals.
 
 A compact exhaustion also gives a countable criterion for local finiteness and for finiteness
 on compact sets. This criterion is useful when checking these properties simultaneously
-almost surely for a random measure.
+almost surely for a random measure. A continuous, strictly positive integrable real function
+also forces the measure to be locally finite.
 
 A sum of two locally finite measures is locally finite. Finiteness on compact sets passes to
 natural multiples and to smaller measures, a sum of two measures is finite on compact sets
@@ -26,6 +29,10 @@ exactly when both summands are, and multiplication by a nonzero nonnegative real
 and reflects it.
 Finiteness on compact sets is also local: it suffices to check it on the compact subsets of each
 set of an open cover.
+
+In a pseudometric space, a measure carried by a compact set is finite as soon as the closed balls
+of some fixed radius centred in that set have finite mass, in particular under a growth bound
+`C rᵅ` on those balls.
 
 ## Main results
 
@@ -42,6 +49,10 @@ set of an open cover.
   preserves and reflects finiteness on compact sets.
 * `MeasureTheory.isFiniteMeasureOnCompacts_of_iUnion_eq_univ`: a measure finite on the compact
   subsets of each set of an open cover is finite on compact sets.
+* `IsCompact.isFiniteMeasure_of_measure_closedBall_lt_top`: a measure carried by a compact set
+  whose balls of a fixed radius centred in it have finite mass is finite.
+* `IsCompact.isFiniteMeasure_of_measure_closedBall_le`: the same under a growth bound `C rᵅ` on
+  the balls centred in the carrier.
 -/
 
 public section
@@ -82,6 +93,20 @@ theorem Measure.isLocallyFiniteMeasure_of_measure_Ici_lt_top {α : Type*} [Linea
     [TopologicalSpace α] [ClosedIicTopology α] [MeasurableSpace α] (μ : Measure α)
     (hfin : ∀ t : α, μ (Ici t) < ∞) : IsLocallyFiniteMeasure μ :=
   μ.isLocallyFiniteMeasure_of_measure_Iic_lt_top (α := αᵒᵈ) hfin
+
+/-- A measure admitting a continuous, strictly positive integrable real function is locally
+finite. No compatibility between the topology and the measurable structure is required. -/
+theorem Measure.isLocallyFiniteMeasure_of_integrable_of_continuous {X : Type*}
+    [TopologicalSpace X] [MeasurableSpace X] {μ : Measure X} {f : X → ℝ}
+    (hf : Continuous f) (hpos : ∀ x, 0 < f x) (hμ : Integrable f μ) :
+    IsLocallyFiniteMeasure μ := by
+  constructor
+  intro x
+  refine ⟨{y | f x / 2 < f y}, ?_, ?_⟩
+  · exact (isOpen_lt continuous_const hf).mem_nhds (by
+      simp only [mem_ofPred_eq]
+      exact half_lt_self (hpos x))
+  · exact hμ.measure_gt_lt_top (half_pos (hpos x))
 
 /-- Scaling a locally finite measure by a finite extended nonnegative scalar preserves
 local finiteness. -/
@@ -186,3 +211,31 @@ theorem isFiniteMeasureOnCompacts_iff (K : CompactExhaustion X) (μ : Measure X)
   exact (measure_mono hn).trans_lt (h n)
 
 end CompactExhaustion
+
+namespace IsCompact
+
+open MeasureTheory Metric
+open scoped ENNReal
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
+
+/-- A measure carried by a compact set `s` whose closed balls of some radius `R > 0` centred in
+`s` have finite mass is finite. -/
+theorem isFiniteMeasure_of_measure_closedBall_lt_top {s : Set X} (hs : IsCompact s)
+    (hμ : μ sᶜ = 0) {R : ℝ} (hR : 0 < R) (hball : ∀ x ∈ s, μ (closedBall x R) < ⊤) :
+    IsFiniteMeasure μ := by
+  refine ⟨?_⟩
+  rw [← measure_congr (ae_eq_univ.2 hμ)]
+  exact hs.measure_lt_top_of_nhdsWithin fun x hx ↦
+    ⟨closedBall x R, mem_nhdsWithin_of_mem_nhds (closedBall_mem_nhds x hR), hball x hx⟩
+
+/-- A measure carried by a compact set `s` whose closed balls centred in `s` of radius
+`0 < r ≤ R` have mass at most `C rᵅ`, with `C < ∞`, is finite. -/
+theorem isFiniteMeasure_of_measure_closedBall_le {s : Set X} (hs : IsCompact s) (hμ : μ sᶜ = 0)
+    {C : ℝ≥0∞} (hC : C ≠ ∞) {α R : ℝ} (hR : 0 < R)
+    (hball : ∀ x ∈ s, ∀ r, 0 < r → r ≤ R → μ (closedBall x r) ≤ C * ENNReal.ofReal (r ^ α)) :
+    IsFiniteMeasure μ :=
+  hs.isFiniteMeasure_of_measure_closedBall_lt_top hμ hR fun x hx ↦
+    (hball x hx R hR le_rfl).trans_lt (ENNReal.mul_lt_top hC.lt_top ENNReal.ofReal_lt_top)
+
+end IsCompact

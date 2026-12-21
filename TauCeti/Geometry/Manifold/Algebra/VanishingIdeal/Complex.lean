@@ -62,14 +62,14 @@ square ideal. -/
 theorem ofReal_mem_complexSmoothVanishingIdeal_sq {x : M} {f : C^∞⟮I, M; ℝ⟯}
     (hf : f ∈ smoothVanishingIdeal I x ^ 2) :
     ContMDiffMap.ofReal f ∈ complexSmoothVanishingIdeal I x ^ 2 := by
-  have hmap : Ideal.map (ContMDiffMap.ofReal (I := I) (M := M) (n := ∞))
-      (smoothVanishingIdeal I x) ≤ complexSmoothVanishingIdeal I x := by
+  let φ : C^∞⟮I, M; ℝ⟯ →+* C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ := ContMDiffMap.ofReal (I := I) (M := M) (n := ∞)
+  have hmap : Ideal.map φ (smoothVanishingIdeal I x) ≤ complexSmoothVanishingIdeal I x := by
     rw [Ideal.map_le_iff_le_comap]
     intro g hg
-    simpa using mem_smoothVanishingIdeal_iff.mp hg
-  apply pow_le_pow_left' hmap 2
+    simpa [φ] using mem_smoothVanishingIdeal_iff.mp hg
+  apply pow_le_pow_left hmap 2
   rw [← Ideal.map_pow]
-  exact Ideal.mem_map_of_mem ContMDiffMap.ofReal hf
+  exact Ideal.mem_map_of_mem φ hf
 
 /-- A complex smooth function is in the square ideal exactly when both its real and imaginary
 parts are in the corresponding real square ideal. -/

@@ -141,8 +141,7 @@ theorem isMIntegralCurve_constantContinuationField_iff {X : (x : M) → TangentS
       IsMIntegralCurve (fun s ↦ (γ s).1) X ∧
         IsIntegralCurve (fun s ↦ (γ s).2) (fun _ t ↦ -∇ (intervalBasePotential C) t) :=
   Manifold.isMIntegralCurve_prodVectorField_iff.trans <| and_congr Iff.rfl <|
-    isMIntegralCurve_iff_isMIntegralCurveOn.trans <|
-      isMIntegralCurveOn_iff_isIntegralCurveOn.trans isIntegralCurveOn_univ
+    isMIntegralCurve_iff_isIntegralCurve
 
 end Field
 

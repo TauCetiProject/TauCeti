@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
 import Mathlib.Analysis.Complex.Order
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
 # Heisenberg data, vacua and multipliers
@@ -40,6 +41,8 @@ measures the failure of the Weil operators of `Δ` to multiply
 * `TauCeti.HeisenbergDatum.prod`: the product `β₁ ⊠ β₂ ((x₁, x₂), (y₁, y₂)) = β₁ x₁ y₁ * β₂ x₂ y₂`
   of two Heisenberg data, a Heisenberg datum on `W₁ × W₂`.
 * `TauCeti.HeisenbergDatum.Representation β X`: a representation of `β` on `X`.
+* `TauCeti.HeisenbergDatum.Representation.conj`: the transport `x ↦ U ∘ ϱ x ∘ U⁻¹` of a
+  representation `ϱ` along a linear isometry equivalence `U`.
 * `TauCeti.HeisenbergDatum.IsVacuum β μ e`: `e` is a vacuum for `β` and `μ`.
 * `TauCeti.HeisenbergDatum.Multiplier β μ G`: a multiplier for an action of `G` that preserves `β`
   and `μ`, and `TauCeti.HeisenbergDatum.Multiplier.cocycle`, its cocycle for a vacuum.
@@ -51,6 +54,12 @@ measures the failure of the Weil operators of `Δ` to multiply
   one.
 * `TauCeti.HeisenbergDatum.IsVacuum.map_apply`: the identity and complex conjugation fix the
   values of a vacuum.
+* `TauCeti.HeisenbergDatum.IsVacuum.isNegInvariant`: on a second countable group, a translation
+  invariant measure carrying a vacuum is invariant under negation.
+* `TauCeti.HeisenbergDatum.Representation.apply_apply_comm`: the commutation relation
+  `ϱ x (ϱ y v) = β x y ^ 2 • ϱ y (ϱ x v)`.
+* `TauCeti.HeisenbergDatum.Representation.topologicalClosure_span_mem_invtSubmodule`: the closed
+  span of an orbit `ϱ y ξ` is invariant under every `ϱ x`.
 
 ## Provenance
 
@@ -159,6 +168,16 @@ theorem conj_apply : conj (β x y) = β y x := by
   rw [← Complex.inv_eq_conj (β.norm_apply x y)]
   exact inv_eq_of_mul_eq_one_right (β.apply_mul_apply_swap x y)
 
+/-- The phase `β x y` cancels against its conjugate:
+`β x y · a · conj (β x y · b) = a · conj b`. -/
+theorem mul_mul_conj_mul (a b : ℂ) : β x y * a * conj (β x y * b) = a * conj b := by
+  rw [map_mul, conj_apply, mul_mul_mul_comm, apply_mul_apply_swap, one_mul]
+
+/-- The phase `β x y` cancels against its conjugate:
+`conj (β x y · a) · (β x y · b) = conj a · b`. -/
+theorem conj_mul_mul_mul (a b : ℂ) : conj (β x y * a) * (β x y * b) = conj a * b := by
+  rw [mul_comm, mul_mul_conj_mul, mul_comm]
+
 /-- The product `β₁ ⊠ β₂ ((x₁, x₂), (y₁, y₂)) = β₁ x₁ y₁ * β₂ x₂ y₂` of two Heisenberg data, a
 Heisenberg datum on `W₁ × W₂`. -/
 def prod {W₁ W₂ : Type*} [AddCommGroup W₁] [TopologicalSpace W₁] [AddCommGroup W₂]
@@ -199,8 +218,23 @@ instance : CoeFun (β.Representation X) fun _ ↦ W → X →L[ℂ] X := ⟨toFu
 
 theorem apply_apply : ϱ x (ϱ y v) = β x y • ϱ (x + y) v := ϱ.apply_apply' x y v
 
+/-- **The commutation relation**: `ϱ x` and `ϱ y` commute up to the phase `β x y ^ 2`. -/
+theorem apply_apply_comm : ϱ x (ϱ y v) = β x y ^ 2 • ϱ y (ϱ x v) := by
+  rw [apply_apply, apply_apply, smul_smul, add_comm y x, sq, mul_assoc,
+    β.apply_mul_apply_swap, mul_one]
+
+/-- If `β x y = 1`, the operators `ϱ x` and `ϱ y` compose without a phase:
+`ϱ (x + y) v = ϱ x (ϱ y v)`. -/
+theorem apply_add_of_apply_eq_one {x y : W} (h : β x y = 1) (v : X) :
+    ϱ (x + y) v = ϱ x (ϱ y v) := by
+  rw [apply_apply, h, one_smul]
+
 @[simp]
 theorem norm_apply : ‖ϱ x v‖ = ‖v‖ := ϱ.norm_apply' x v
+
+@[simp]
+theorem enorm_apply : ‖ϱ x v‖ₑ = ‖v‖ₑ := by
+  rw [← ofReal_norm, ϱ.norm_apply, ofReal_norm]
 
 theorem continuous_uncurry : Continuous fun p : W × X ↦ ϱ p.1 p.2 := ϱ.continuous_uncurry'
 
@@ -216,6 +250,61 @@ theorem zero_apply : ϱ 0 v = v := by
 
 @[simp]
 theorem apply_neg_apply : ϱ x (ϱ (-x) v) = v := by simp [apply_apply]
+
+/-- The closed span of the orbit `{ϱ y ξ}` of a vector `ξ` is invariant under every operator
+`ϱ x`. -/
+theorem topologicalClosure_span_mem_invtSubmodule (ξ : X) (x : W) :
+    (Submodule.span ℂ (Set.range fun y ↦ ϱ y ξ)).topologicalClosure ∈
+      Module.End.invtSubmodule (ϱ x : Module.End ℂ X) := by
+  refine Submodule.topologicalClosure_mem_invtSubmodule
+    ((Module.End.mem_invtSubmodule _).2 (Submodule.span_le.2 ?_))
+  rintro _ ⟨y, rfl⟩
+  simp only [SetLike.mem_coe, Submodule.mem_comap, ContinuousLinearMap.coe_coe, apply_apply]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨x + y, rfl⟩)
+
+section Conj
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+
+-- The name is quoted because `conj` is the complex conjugation notation in this file.
+/-- The transport of a representation `ϱ` of `β` on `X` along a linear isometry equivalence
+`U : X ≃ₗᵢ[ℂ] Y`: the representation `x ↦ U ∘ ϱ x ∘ U⁻¹` of `β` on `Y`. -/
+def «conj» (U : X ≃ₗᵢ[ℂ] Y) : β.Representation Y where
+  toFun x := (U : X →L[ℂ] Y) ∘L ϱ x ∘L (U.symm : Y →L[ℂ] X)
+  apply_apply' x y w := by simp [apply_apply]
+  norm_apply' x w := by simp
+  continuous_uncurry' := U.continuous.comp <|
+    ϱ.continuous_apply_apply continuous_fst (U.symm.continuous.comp continuous_snd)
+
+/-- The transport `ϱ.conj U` acts by `U ∘ ϱ x ∘ U⁻¹`. -/
+@[simp]
+theorem conj_apply (U : X ≃ₗᵢ[ℂ] Y) (x : W) (w : Y) : ϱ.conj U x w = U (ϱ x (U.symm w)) :=
+  (rfl)
+
+/-- Transport along the identity does not change a representation. -/
+@[simp]
+theorem conj_refl : ϱ.conj (LinearIsometryEquiv.refl ℂ X) = ϱ := by
+  cases ϱ
+  simp [«conj»]
+
+/-- Transport along `U.trans U'` is transport along `U` followed by transport along `U'`. -/
+@[simp]
+theorem conj_trans {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z] (U : X ≃ₗᵢ[ℂ] Y)
+    (U' : Y ≃ₗᵢ[ℂ] Z) : ϱ.conj (U.trans U') = (ϱ.conj U).conj U' :=
+  -- By definition both sides have the operators `U' ∘ U ∘ ϱ x ∘ U.symm ∘ U'.symm`.
+  (rfl)
+
+/-- Transport along `U` and then along `U.symm` gives back the representation. -/
+@[simp]
+theorem conj_conj_symm (U : X ≃ₗᵢ[ℂ] Y) : (ϱ.conj U).conj U.symm = ϱ := by
+  rw [← conj_trans, LinearIsometryEquiv.self_trans_symm, conj_refl]
+
+/-- Transport along `U.symm` and then along `U` gives back the representation. -/
+@[simp]
+theorem conj_symm_conj (U : Y ≃ₗᵢ[ℂ] X) : (ϱ.conj U.symm).conj U = ϱ := by
+  rw [← conj_trans, LinearIsometryEquiv.symm_trans_self, conj_refl]
+
+end Conj
 
 end Representation
 
@@ -267,6 +356,20 @@ theorem norm_le_one (he : β.IsVacuum μ e) (x : W) : ‖e x‖ ≤ 1 := by
 /-- The reproducing kernel `β y x * e (x - y)` of a vacuum has modulus at most one. -/
 theorem norm_kernel_le_one (he : β.IsVacuum μ e) (x y : W) : ‖β y x * e (x - y)‖ ≤ 1 := by
   simpa using he.norm_le_one (x - y)
+
+/-- A translation invariant measure that carries a vacuum is invariant under negation: it is
+finite on the open neighbourhood `{‖e‖ > 1/2}` of `0`, hence locally finite, and an s-finite
+translation invariant measure on an abelian group is invariant under negation. -/
+theorem isNegInvariant [IsTopologicalAddGroup W] [BorelSpace W] [SecondCountableTopology W]
+    (he : β.IsVacuum μ e) [μ.IsAddLeftInvariant] : μ.IsNegInvariant := by
+  have hUo : IsOpen {z : W | 1 / 2 < ‖e z‖} := isOpen_lt continuous_const he.continuous.norm
+  have hU0 : (0 : W) ∈ {z : W | 1 / 2 < ‖e z‖} := by norm_num [he.apply_zero]
+  have hUfin : μ {z : W | 1 / 2 < ‖e z‖} ≠ ⊤ :=
+    ((measure_mono (Set.ofPred_subset_ofPred.2 fun _ hz ↦ hz.le :
+      {z : W | 1 / 2 < ‖e z‖} ⊆ {z | 1 / 2 ≤ ‖e z‖})).trans_lt
+      (he.integrable.measure_norm_ge_lt_top (by norm_num))).ne
+  have : IsLocallyFiniteMeasure μ := isLocallyFiniteMeasure_of_vaddInvariant W hUo ⟨0, hU0⟩ hUfin
+  exact Measure.isNegInvariant_of_isAddRightInvariant μ
 
 end IsVacuum
 

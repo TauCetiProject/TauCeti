@@ -12,6 +12,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Algebra.Ring.Real
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.MulVec.EigenvectorRowNorm
 
 /-!
 # Brauer's ovals of Cassini
@@ -43,8 +44,6 @@ indices `i`, `j` of the oval.
 * `Matrix.brauerSet_subset_iUnion_closedBall`: `A.brauerSet` is contained in the union of the
   Geršgorin closed discs of `A`.
 * `Matrix.isClosed_brauerSet`: `A.brauerSet` is closed.
-* `Matrix.norm_sub_diag_mul_le_of_mulVec_eq_smul`: Geršgorin-type row-norm estimate for an
-  eigenvector `A *ᵥ x = μ • x`.
 * `Matrix.spectrum_subset_brauerSet`: **Brauer's theorem** — for `[Nontrivial n]` over a normed
   field `K`, `spectrum K A ⊆ A.brauerSet`.
 * `Matrix.setOf_mem_spectrum_rowRadius_le_eq_brauerSet`: for `[Nontrivial n]`, `A.brauerSet` is
@@ -139,33 +138,12 @@ section NormedField
 
 variable {n K : Type*} [Fintype n] [DecidableEq n] [NormedField K]
 
-/-- Row-norm estimate for an eigenvector `A *ᵥ x = μ • x`: in every row `p`,
-`‖μ - A p p‖ * ‖x p‖ ≤ ∑ k ∈ univ.erase p, ‖A p k‖ * ‖x k‖`. -/
-theorem norm_sub_diag_mul_le_of_mulVec_eq_smul {A : Matrix n n K} {μ : K} {x : n → K}
-    (hx : A *ᵥ x = μ • x) (p : n) :
-    ‖μ - A p p‖ * ‖x p‖ ≤ ∑ k ∈ univ.erase p, ‖A p k‖ * ‖x k‖ := by
-  have hrow : (μ - A p p) * x p = ∑ k ∈ univ.erase p, A p k * x k := by
-    rw [sum_erase_eq_sub (mem_univ p), sub_mul]
-    have hp : ∑ k, A p k * x k = μ * x p := by simpa [mulVec, dotProduct] using congrFun hx p
-    rw [hp]
-  calc
-    ‖μ - A p p‖ * ‖x p‖ = ‖∑ k ∈ univ.erase p, A p k * x k‖ := by rw [← norm_mul, hrow]
-    _ ≤ ∑ k ∈ univ.erase p, ‖A p k‖ * ‖x k‖ := by
-      simpa only [norm_mul] using norm_sum_le (univ.erase p) fun k ↦ A p k * x k
-
 /-- **Brauer's theorem (ovals of Cassini)**: if `n` has at least two elements, every eigenvalue of
 a square matrix `A` over a normed field lies in `A.brauerSet`. -/
 theorem spectrum_subset_brauerSet [Nontrivial n] (A : Matrix n n K) :
     spectrum K A ⊆ A.brauerSet := by
   intro μ hμ
   obtain ⟨x, hx0, hx⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ
-  have hbound (p : n) {M : ℝ} (hM : ∀ k ∈ univ.erase p, ‖x k‖ ≤ M) :
-      ‖μ - A p p‖ * ‖x p‖ ≤ (∑ k ∈ univ.erase p, ‖A p k‖) * M := calc
-    ‖μ - A p p‖ * ‖x p‖ ≤ ∑ k ∈ univ.erase p, ‖A p k‖ * ‖x k‖ :=
-      norm_sub_diag_mul_le_of_mulVec_eq_smul hx p
-    _ ≤ ∑ k ∈ univ.erase p, ‖A p k‖ * M :=
-      sum_le_sum fun k hk ↦ mul_le_mul_of_nonneg_left (hM k hk) (norm_nonneg _)
-    _ = (∑ k ∈ univ.erase p, ‖A p k‖) * M := (sum_mul ..).symm
   obtain ⟨i, -, hi⟩ := exists_mem_eq_sup' univ_nonempty (fun k ↦ ‖x k‖)
   have hmax : ∀ k, ‖x k‖ ≤ ‖x i‖ := fun k ↦ hi ▸ le_sup' (fun k ↦ ‖x k‖) (mem_univ k)
   have hxi : 0 < ‖x i‖ := by
@@ -175,14 +153,15 @@ theorem spectrum_subset_brauerSet [Nontrivial n] (A : Matrix n n K) :
     obtain ⟨k, hk⟩ := exists_ne i
     exact ⟨k, mem_erase.mpr ⟨hk, mem_univ k⟩⟩
   obtain ⟨j, hjmem, hj⟩ := exists_mem_eq_sup' hne (fun k ↦ ‖x k‖)
-  have hi_bound := hbound i fun k hk ↦ hj ▸ le_sup' (fun k ↦ ‖x k‖) hk
+  have hi_bound := norm_sub_diag_mul_le_mul_of_mulVec_eq_smul hx i fun k hk _ ↦
+    hj ▸ le_sup' (fun k ↦ ‖x k‖) (mem_erase.mpr ⟨hk, mem_univ k⟩)
   refine ⟨i, j, (ne_of_mem_erase hjmem).symm, ?_⟩
   by_cases hxj : x j = 0
   · have hdi : ‖μ - A i i‖ = 0 :=
       le_antisymm (nonpos_of_mul_nonpos_left (by simpa [hxj] using hi_bound) hxi) (norm_nonneg _)
     rw [hdi, zero_mul]
     positivity
-  · have hj_bound := hbound j fun k _ ↦ hmax k
+  · have hj_bound := norm_sub_diag_mul_le_mul_of_mulVec_eq_smul hx j fun k _ _ ↦ hmax k
     have hmul := mul_le_mul hi_bound hj_bound (by positivity) (by positivity)
     have hprod : (‖μ - A i i‖ * ‖μ - A j j‖) * (‖x i‖ * ‖x j‖) ≤
         ((∑ k ∈ univ.erase i, ‖A i k‖) * ∑ k ∈ univ.erase j, ‖A j k‖) * (‖x i‖ * ‖x j‖) := by

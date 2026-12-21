@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Derivative
 public import TauCeti.Analysis.ODE.OneStep.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Polynomial.OfFn
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Module
 
 /-!
 # Linear multistep methods
@@ -21,9 +24,16 @@ field coefficient vanishes.
 
 The coefficient and degree formulas include `LinearMultistepMethod.coeff_rho` and
 `LinearMultistepMethod.natDegree_rho_of_ne_zero`. The evaluation formulas
-`LinearMultistepMethod.rho_eval` and `LinearMultistepMethod.derivative_rho_eval` specialize to
+`LinearMultistepMethod.aeval_rho` and `LinearMultistepMethod.aeval_derivative_rho`, in any
+`ℝ`-algebra, give `LinearMultistepMethod.rho_eval` and
+`LinearMultistepMethod.derivative_rho_eval` over `ℝ`, which specialize to
 `LinearMultistepMethod.rho_eval_one` and `LinearMultistepMethod.derivative_rho_eval_one`,
 which express the value and derivative at `1` as coefficient sums.
+
+For the residual, `LinearMultistepMethod.residual_eq_of_isExplicit` isolates the newest term of an
+explicit method, `LinearMultistepMethod.residual_eq_smul_add_smul` is linearity in the
+coefficients, and `LinearMultistepMethod.residual_eq_sum_add_residual_zero` is the affine form in
+`Y` for a field that does not depend on the state.
 
 ## References
 
@@ -115,20 +125,67 @@ noncomputable def residual {E : Type*} [AddCommGroup E] [Module ℝ E]
   rw [residual]
   simp only [meshNode_const]
 
+/-- For an explicit method, the residual at `n` is `α_k • Y (n + k)` minus a term that uses
+only the values `Y (n + j)` with `j < k`. -/
+theorem residual_eq_of_isExplicit {E : Type*} [AddCommGroup E] [Module ℝ E] (hm : m.IsExplicit)
+    (f : ℝ → E → E) (t₀ h : ℝ) (Y : ℕ → E) (n : ℕ) :
+    m.residual f t₀ h Y n =
+      m.α (Fin.last k) • Y (n + k) -
+        (h • ∑ j : Fin k, m.β j.castSucc • f (t₀ + ((n + j : ℕ) : ℝ) * h) (Y (n + j)) -
+          ∑ j : Fin k, m.α j.castSucc • Y (n + j)) := by
+  rw [residual_apply, Fin.sum_univ_castSucc, Fin.sum_univ_castSucc, m.isExplicit_iff.1 hm,
+    zero_smul, add_zero]
+  simp only [Fin.val_castSucc, Fin.val_last]
+  abel
+
+/-- The residual is linear in the coefficients: if `m.α = a • m₁.α + b • m₂.α` and
+`m.β = a • m₁.β + b • m₂.β`, then the residual of `m` is `a` times the residual of `m₁` plus
+`b` times the residual of `m₂`. -/
+theorem residual_eq_smul_add_smul {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {m₁ m₂ : LinearMultistepMethod k} {a b : ℝ}
+    (hα : m.α = a • m₁.α + b • m₂.α) (hβ : m.β = a • m₁.β + b • m₂.β) (f : ℝ → E → E)
+    (t₀ h : ℝ) (Y : ℕ → E) (n : ℕ) :
+    m.residual f t₀ h Y n = a • m₁.residual f t₀ h Y n + b • m₂.residual f t₀ h Y n := by
+  simp only [residual_apply, hα, hβ, Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_smul,
+    mul_smul, Finset.sum_add_distrib, ← Finset.smul_sum]
+  module
+
+/-- For a field `g` that does not depend on the state, the residual of `Y` is the linear
+term `∑ j, α_j • Y (n + j)` plus the residual of the zero sequence. -/
+theorem residual_eq_sum_add_residual_zero {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (g : ℝ → E) (t₀ h : ℝ) (Y : ℕ → E) (n : ℕ) :
+    m.residual (fun t _ ↦ g t) t₀ h Y n =
+      (∑ j : Fin (k + 1), m.α j • Y (n + j)) + m.residual (fun t _ ↦ g t) t₀ h 0 n := by
+  rw [residual_apply, residual_apply]
+  simp only [Pi.zero_apply, smul_zero, Finset.sum_const_zero, zero_sub]
+  abel
+
+/-- Evaluating `m.rho` in an `ℝ`-algebra weights each state coefficient by the corresponding
+power of the argument. -/
+theorem aeval_rho {A : Type*} [Semiring A] [Algebra ℝ A] (x : A) :
+    aeval x m.rho = ∑ j : Fin (k + 1), m.α j • x ^ (j : ℕ) := by
+  simp only [rho_eq_sum_monomial, map_sum, aeval_monomial, Algebra.smul_def]
+
 /-- Evaluating `m.rho` weights each state coefficient by the corresponding power of `x`. -/
 theorem rho_eval (x : ℝ) : m.rho.eval x = ∑ j, m.α j * x ^ (j : ℕ) := by
-  simp only [rho_eq_sum_monomial, eval_finsetSum, eval_monomial]
+  simpa using m.aeval_rho x
 
 /-- Evaluating `m.sigma` weights each field coefficient by the corresponding power of `x`. -/
 theorem sigma_eval (x : ℝ) : m.sigma.eval x = ∑ j, m.β j * x ^ (j : ℕ) := by
   simp only [sigma_eq_sum_monomial, eval_finsetSum, eval_monomial]
 
+/-- The derivative of `m.rho`, evaluated in an `ℝ`-algebra, is the sum of the differentiated
+monomials at the argument. -/
+theorem aeval_derivative_rho {A : Type*} [Semiring A] [Algebra ℝ A] (x : A) :
+    aeval x (derivative m.rho) =
+      ∑ j : Fin (k + 1), (m.α j * ((j : ℕ) : ℝ)) • x ^ ((j : ℕ) - 1) := by
+  simp only [rho_eq_sum_monomial, map_sum, derivative_monomial, aeval_monomial, Algebra.smul_def]
+
 /-- The derivative of `m.rho` at `x` is the sum of the differentiated monomials at `x`. -/
 theorem derivative_rho_eval (x : ℝ) :
     (derivative m.rho).eval x =
       ∑ j : Fin (k + 1), (m.α j * ((j : ℕ) : ℝ)) * x ^ ((j : ℕ) - 1) := by
-  simp only [rho_eq_sum_monomial, derivative_sum, eval_finsetSum, derivative_monomial,
-    eval_monomial]
+  simpa using m.aeval_derivative_rho x
 
 /-- The value of `m.rho` at `1` is the sum of the state coefficients. -/
 @[simp] theorem rho_eval_one : m.rho.eval 1 = ∑ j, m.α j := by

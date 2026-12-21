@@ -503,7 +503,8 @@ private theorem exists_norm_exp_mul_smul_starProjection_le_of_eLpNorm_le (k : �
       ‖u‖ ≤ K₁ * K₀ * (eLpNorm (fun z ↦ Real.exp (c * φ z) • f z) 2 volume).toReal := by
   set p := (weakGaugeFixedKernel x).starProjection f
   have hwp : MemLp (fun z ↦ Real.exp (c * φ z) • p z) 2 volume :=
-    memLp_iff.2 <| hK.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+      hK.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)
   have hweak (η : ℂ → EuclideanSpace ℝ (Fin 4)) (hη : ContDiff ℝ 2 η)
       (hηc : HasCompactSupport η) :
       ∫ z, ⟪p z, gaugeFixedAdjoint x η z⟫ = ∫ z, ⟪(0 : ℂ → EuclideanSpace ℝ (Fin 4)) z, η z⟫ := by

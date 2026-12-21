@@ -17,7 +17,7 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import TauCeti.LinearAlgebra.Dual.Basic
-import TauCeti.LinearAlgebra.Basis.NonnegRepr
+import TauCeti.LinearAlgebra.Basis.NonnegRepr.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import Mathlib.Topology.DiscreteSubset
@@ -139,6 +139,12 @@ theorem isIntegralLattice_iff :
   rintro ⟨hfree, hfinite, e, he⟩
   exact ⟨hfree, hfinite, IsBaseChange.of_equiv e he⟩
 
+/-- The canonical map `n ↦ 1 ⊗ₜ n` into `ℝ ⊗[ℤ] N` is an integral lattice. -/
+theorem isIntegralLattice_mk_one [Module.Free ℤ N] [Module.Finite ℤ N] :
+    IsIntegralLattice (TensorProduct.mk ℤ ℝ N 1).toAddMonoidHom :=
+  isIntegralLattice_iff.mpr
+    ⟨inferInstance, inferInstance, LinearEquiv.refl ℝ (ℝ ⊗[ℤ] N), fun _ ↦ rfl⟩
+
 /-- An integral basis of `N` whose image under `i` is a real basis of `V` exhibits `i` as an
 integral lattice. -/
 theorem isIntegralLattice_of_basis {ι : Type*} [Finite ι] (b : Module.Basis ι ℤ N)
@@ -189,6 +195,13 @@ theorem IsIntegralLattice.finrank_eq (h : IsIntegralLattice i) :
   let _ := h.free
   rw [← Module.finrank_baseChange (R := ℝ) (S := ℤ) (M' := N),
     h.isBaseChange.equiv.finrank_eq]
+
+/-- An integral dual lattice of `ℤ` spans a one-dimensional real vector space. -/
+theorem IsIntegralLattice.finrank_eq_one_intDual
+    {V : Type*} [AddCommGroup V] [Module ℝ V]
+    {i : (ℤ →+ ℤ) →+ V} (h : Toric.IsIntegralLattice i) :
+    Module.finrank ℝ V = 1 := by
+  rw [← h.finrank_eq, (zmultiplesAddHom ℤ).symm.toIntLinearEquiv.finrank_eq, Module.finrank_self]
 
 /-- A map `f : N' →+ N` compatible with integral lattices `i'` and `i` in the same real vector
 space has image of finite index: the two lattices have the same rank. -/
@@ -344,6 +357,17 @@ theorem IsIntegralLattice.ker_realCharacter_apply_smul_sub_apply_smul (h : IsInt
   simpa only [map_sub, map_zsmul, h.realCharacter_apply, ← Int.cast_smul_eq_zsmul ℝ] using
     LinearMap.ker_apply_smul_sub_apply_smul (h.realCharacter f) (h.realCharacter g) hv
 
+/-- Contracting integral characters with independent real extensions at a lattice vector
+outside their common real kernel gives a nonzero character. -/
+theorem IsIntegralLattice.apply_smul_sub_apply_smul_ne_zero (h : IsIntegralLattice i)
+    (f g : N →+ ℤ) (hind : LinearIndependent ℝ ![h.realCharacter f, h.realCharacter g]) {v : N}
+    (hv : i v ∉ (h.realCharacter f).ker ⊓ (h.realCharacter g).ker) :
+    f v • g - g v • f ≠ 0 := by
+  intro he
+  apply LinearMap.apply_smul_sub_apply_smul_ne_zero (h.realCharacter f) (h.realCharacter g) hind hv
+  simpa only [map_sub, map_zsmul, map_zero, h.realCharacter_apply, ← Int.cast_smul_eq_zsmul ℝ] using
+    congrArg h.realCharacter he
+
 /-- A real-linear functional agreeing with an integral character on lattice points is *the* real
 extension of that character. -/
 theorem IsIntegralLattice.eq_realCharacter (h : IsIntegralLattice i) {m : N →+ ℤ}
@@ -360,7 +384,7 @@ theorem IsIntegralLattice.realCharacter_coord {ι : Type*} (h : IsIntegralLattic
   refine (h.isBaseChange.basis b).ext fun k ↦ ?_
   rw [Module.Basis.coord_apply, Module.Basis.repr_self, h.isBaseChange.basis_apply,
     AddMonoidHom.coe_toIntLinearMap, h.realCharacter_apply, Finsupp.single_apply]
-  simp [Module.Basis.coord_apply, Finsupp.single_apply, eq_comm]
+  simp [Module.Basis.coord_apply, Finsupp.single_apply]
 
 /-- A real-linear functional is the real extension of an integral character exactly when it takes
 integer values at every lattice point. -/
@@ -446,6 +470,22 @@ theorem IsIntegralLattice.prod (h : IsIntegralLattice i) (h' : IsIntegralLattice
   let _ := h'.finite
   exact ⟨inferInstance, inferInstance,
     IsBaseChange.prodMap i.toIntLinearMap i'.toIntLinearMap h.isBaseChange h'.isBaseChange⟩
+
+/-- Real extension commutes with the second projection of a product lattice. -/
+@[simp]
+theorem IsIntegralLattice.realCharacter_comp_snd (h : IsIntegralLattice i)
+    (h' : IsIntegralLattice i') (m : N' →+ ℤ) :
+    (h.prod h').realCharacter (m.comp (AddMonoidHom.snd N N')) =
+      (h'.realCharacter m).comp (LinearMap.snd ℝ V V') :=
+  (h.prod h').realCharacter_comp h' _ _ (fun _ => rfl) m
+
+/-- Real extension commutes with the first projection of a product lattice. -/
+@[simp]
+theorem IsIntegralLattice.realCharacter_comp_fst (h : IsIntegralLattice i)
+    (h' : IsIntegralLattice i') (m : N →+ ℤ) :
+    (h.prod h').realCharacter (m.comp (AddMonoidHom.fst N N')) =
+      (h.realCharacter m).comp (LinearMap.fst ℝ V V') :=
+  (h.prod h').realCharacter_comp h _ _ (fun _ => rfl) m
 
 /-- Real extension of the sum of characters on the two factors of a product lattice is the
 sum of their real extensions. -/
@@ -584,7 +624,6 @@ others. -/
 theorem dualBasis_apply_apply [DecidableEq κ] (b : Basis κ ℤ N) (j k : κ) :
     h.dualBasis b j (i (b k)) = if k = j then 1 else 0 := by
   rw [← h.dualBasis_repr, Basis.repr_self, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 /-- A functional on `V` is determined by its values on an integral basis `b`: it is the
 combination of the dual basis of `b` with these values as coefficients. -/
@@ -747,5 +786,31 @@ theorem isIntegralLattice_intCast_compLeft (κ : Type*) [Finite κ] :
 theorem isIntegralLattice_intCast (n : ℕ) :
     IsIntegralLattice ((Int.castAddHom ℝ).compLeft (Fin n)) :=
   isIntegralLattice_intCast_compLeft (Fin n)
+
+/-- The identity character on the integer lattice extends to the identity. -/
+@[simp]
+theorem realCharacter_castAddHom_id :
+    isIntegralLattice_castAddHom.realCharacter (AddMonoidHom.id ℤ) = LinearMap.id :=
+  (isIntegralLattice_castAddHom.eq_realCharacter fun n => by simp).symm
+
+/-- The first coordinate character on the standard plane is the first projection. -/
+@[simp]
+theorem IsIntegralLattice.realCharacter_fst
+    (h : IsIntegralLattice ((Int.castAddHom ℝ).prodMap (Int.castAddHom ℝ))) :
+    h.realCharacter (AddMonoidHom.fst ℤ ℤ) = LinearMap.fst ℝ ℝ ℝ := by
+  have hc := isIntegralLattice_castAddHom.realCharacter_comp_fst
+    isIntegralLattice_castAddHom (AddMonoidHom.id ℤ)
+  rw [realCharacter_castAddHom_id, AddMonoidHom.id_comp, LinearMap.id_comp] at hc
+  exact hc
+
+/-- The second coordinate character on the standard plane is the second projection. -/
+@[simp]
+theorem IsIntegralLattice.realCharacter_snd
+    (h : IsIntegralLattice ((Int.castAddHom ℝ).prodMap (Int.castAddHom ℝ))) :
+    h.realCharacter (AddMonoidHom.snd ℤ ℤ) = LinearMap.snd ℝ ℝ ℝ := by
+  have hc := isIntegralLattice_castAddHom.realCharacter_comp_snd
+    isIntegralLattice_castAddHom (AddMonoidHom.id ℤ)
+  rw [realCharacter_castAddHom_id, AddMonoidHom.id_comp, LinearMap.id_comp] at hc
+  exact hc
 
 end TauCeti.Toric

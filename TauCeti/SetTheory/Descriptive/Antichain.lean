@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Constructions.Polish.Perfect
 import Mathlib.Topology.DerivedSet
 import Mathlib.Topology.MetricSpace.Perfect
 import TauCeti.Topology.Bases
+import TauCeti.Topology.Compactness.Perfect
 import TauCeti.Topology.Perfect
 
 /-!
@@ -37,6 +38,10 @@ restriction `E.comap ((↑) : A → X)` to `A`. The restriction is reached throu
 `Setoid.hasCantorAntichainOn_subtype_iff`, which passes Cantor antichains between `A` and the whole
 subtype `↥A`. A second-countable `T₀` space, in particular a Polish space, has at most continuum
 many points, so there the number of classes is exactly `𝔠`.
+
+In a compact Hausdorff space a perfect antichain also gives at least continuum many classes,
+without any metrizability assumption
+(`Setoid.HasPerfectAntichainOn.continuum_le_mk_quotient_comap`).
 
 On a Polish space, Cantor antichains are the same as uncountable Borel sets of pairwise
 inequivalent points: the range of a Cantor antichain is compact, and the perfect set theorem for
@@ -211,6 +216,18 @@ theorem HasCantorAntichainOn.continuum_le_mk_quotient_comap (h : E.HasCantorAnti
     𝔠 ≤ #(Quotient (E.comap ((↑) : A → X))) :=
   (hasCantorAntichainOn_subtype_iff.2 h).continuum_le_mk_quotient
 
+/-- A perfect antichain in a compact Hausdorff space gives at least continuum many classes of
+the restricted equivalence relation, without a metrizability assumption. -/
+theorem HasPerfectAntichainOn.continuum_le_mk_quotient_comap [CompactSpace X] [T2Space X]
+    (h : E.HasPerfectAntichainOn A) : 𝔠 ≤ #(Quotient (E.comap ((↑) : A → X))) := by
+  obtain ⟨P, hP, hne, hPA, hE⟩ := h
+  let f : P → Quotient (E.comap ((↑) : A → X)) :=
+    fun x => Quotient.mk _ ⟨x.val, hPA x.property⟩
+  have hf : Function.Injective f := fun x y hxy =>
+    Subtype.ext (hE x x.property y y.property
+      (Quotient.exact (s := E.comap ((↑) : A → X)) hxy))
+  exact (hP.continuum_le_mk_of_isCompact hne hP.isClosed.isCompact).trans (mk_le_of_injective hf)
+
 /-- **Exactly continuum many classes.** In a second-countable `T₀` space, in particular a Polish
 space, a Cantor antichain on `A` for `E` gives `E` exactly continuum many classes. -/
 theorem HasCantorAntichainOn.mk_quotient_eq_continuum [SecondCountableTopology X] [T0Space X]
@@ -233,17 +250,11 @@ the continuous injective image of a compact space, and has no isolated points. -
 theorem HasCantorAntichainOn.hasPerfectAntichainOn [T2Space X] (h : E.HasCantorAntichainOn A) :
     E.HasPerfectAntichainOn A := by
   obtain ⟨f, hf, hA, hinj, hE⟩ := h.exists_injective
-  refine ⟨range f, ⟨(hf.isClosedEmbedding hinj).isClosed_range, ?_⟩,
+  refine ⟨range f, (hf.isClosedEmbedding hinj).perfect_range.2 inferInstance,
     ⟨_, mem_range_self fun _ => false⟩, hA, ?_⟩
-  · rintro _ ⟨a, rfl⟩
-    -- `AccPt.map` spelled out: dot notation would resolve to `Filter.NeBot.map`.
-    -- Cantor space is perfect (`TauCeti.perfectSpace_pi`), so `a` is an accumulation point of
-    -- the whole space, and the continuous injection `f` carries this to `f a`
-    simpa [Filter.map_principal] using
-      AccPt.map (PerfectSpace.univ_preperfect a (mem_univ a)) hf.continuousAt hinj
-  · rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩ hab
-    by_contra hne
-    exact hE a b (fun h => hne (congrArg f h)) hab
+  rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩ hab
+  by_contra hne
+  exact hE a b (fun h => hne (congrArg f h)) hab
 
 /-- **A perfect antichain gives a Cantor antichain** in a completely metrizable space, through
 the Cantor injection of a nonempty perfect set. -/

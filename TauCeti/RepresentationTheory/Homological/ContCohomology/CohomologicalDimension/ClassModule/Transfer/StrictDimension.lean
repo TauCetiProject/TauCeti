@@ -122,7 +122,7 @@ private theorem charClass_symm_coeffMap_apply {n m : ℕ} (f : ZMod n →+ ZMod 
 of the trivial coefficients, composes the character with `φ`. -/
 private theorem map_charClass {H : Type u} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
     (φ : H →ₜ* G) {n : ℕ} (χ : G →ₜ* Multiplicative (ULift.{u} (ZMod n))) :
-    _root_.ContinuousCohomology.map φ (ofDiscreteModulePair (φ : H →* G)
+    _root_.ContinuousCohomology.resMap φ (ofDiscreteModulePair (φ : H →* G)
         (AddMonoidHom.id (ULift.{u} (ZMod n))).toIntLinearMap fun _ _ ↦ rfl) 1
         (charClass G n (Additive.ofMul χ)) =
       charClass H n (Additive.ofMul (χ.comp φ)) := by
@@ -290,7 +290,7 @@ private theorem map_conjNormalMap_sub_eq_zero [NeZero p] (hV : IsOpen (V : Set G
     (hZ : ∀ z ∈ Z, ∀ q : G ⧸ V, q • abelianizationProPMk p G V z = abelianizationProPMk p G V z)
     (g : G) {w : continuousCohomology 2 (ofDiscreteModule ℤ V (ULift.{u} ℤ))}
     (hw : w ∈ AddCommGroup.primaryComponent _ p) :
-    _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype Z)
+    _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype Z)
         (ofDiscreteModulePair (ContinuousMonoidHom.subgroupSubtype Z : Z →* V)
           (AddMonoidHom.id (ULift.{u} ℤ)).toIntLinearMap fun _ _ ↦ rfl) 2
         (conjNormalMap V (ULift.{u} ℤ) g 2 w - w) = 0 := by
@@ -328,11 +328,11 @@ private theorem map_eq_zero_of_corestriction_eq_zero (hp : p.Prime)
     {y : continuousCohomology 2 (ofDiscreteModule ℤ V (ULift.{u} ℤ))}
     (hy : y ∈ AddCommGroup.primaryComponent _ p)
     (hcor : corestriction V (ULift.{u} ℤ) hV 2 y = 0) :
-    _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype Z)
+    _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype Z)
         (ofDiscreteModulePair (ContinuousMonoidHom.subgroupSubtype Z : Z →* V)
           (AddMonoidHom.id (ULift.{u} ℤ)).toIntLinearMap fun _ _ ↦ rfl) 2 y = 0 := by
   have : NeZero p := ⟨hp.ne_zero⟩
-  let R := (_root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype Z)
+  let R := (_root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype Z)
     (ofDiscreteModulePair (ContinuousMonoidHom.subgroupSubtype Z : Z →* V)
       (AddMonoidHom.id (ULift.{u} ℤ)).toIntLinearMap fun _ _ ↦ rfl)
     2).hom.toLinearMap.toAddMonoidHom
@@ -384,7 +384,7 @@ theorem zmodChar_eq_one_of_comp_transfer_eq_one (hp : p.Prime)
       refine ContinuousMonoidHom.ext fun g ↦ ?_
       have hχ : χ.toMonoidHom = (up.comp ψ).comp (abelianizationProPMk p G V) := rfl
       simp only [hχ, MonoidHom.transfer_comp, ContinuousMonoidHom.coe_mk, MonoidHom.comp_apply,
-        ← abelianizationProPTransfer_def, hψV, map_one, ContinuousMonoidHom.coe_one, Pi.one_apply]
+        ← abelianizationProPTransfer_def, hψV, map_one, FunLike.coe_one, Pi.one_apply]
     rw [← ConcreteCategory.comp_apply, ← integralBockstein_corestriction,
       ConcreteCategory.comp_apply, corestriction_charClass G hV, hT, ofMul_one, _root_.map_zero,
       _root_.map_zero]

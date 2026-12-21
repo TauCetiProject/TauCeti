@@ -135,14 +135,6 @@ private theorem contMDiff_mul_sphereHeight_one (ε : ℝ) {m : WithTop ℕ∞} :
     ContMDiff (𝓡 1) 𝓘(ℝ) m ((ε * ·) ∘ sphereHeight (1 : sphere (0 : ℂ) 1)) :=
   (contDiff_const.mul contDiff_id).contMDiff.comp (contMDiff_sphereHeight 1)
 
-omit [Fact (finrank ℝ E = 2 + 1)] in
-/-- The function `h` is the sum of the height on the sphere and `ε` times the height on the
-circle. -/
-private theorem sphereCircleHeight_eq_add (u : sphere (0 : E) 1) (ε : ℝ) :
-    sphereCircleHeight u ε =
-      sphereHeight u ∘ Prod.fst + ((ε * ·) ∘ sphereHeight (1 : sphere (0 : ℂ) 1)) ∘ Prod.snd :=
-  funext fun x ↦ by simp [sphereCircleHeight_apply, sphereHeight_apply]
-
 /-- **The gradient of `h(p, w) = ⟪p, u⟫ + ε Re w` for the product of the round metrics** is the
 product of the gradient of the height `⟪p, u⟫` on the sphere and the gradient of `ε Re w` on the
 circle. -/
@@ -245,15 +237,15 @@ theorem
   have hanti := (isMIntegralCurve_neg_mgradient_sphereCircleHeight_iff.1
     hγ).1.strictAnti_sphereHeight_comp_of_neg_mgradient_sphereHeight h₁
   have hcont : Continuous fun s ↦ sphereHeight u (γ s).1 :=
-    (contMDiff_sphereHeight (n := 2) (m := 0) u).continuous.comp
+    (continuous_sphereHeight u).comp
       (continuous_fst.comp hγ.continuous)
   -- The height tends to `1` at `-∞` and to `-1` at `+∞`, so it takes the value `0`.
   have hb : Tendsto (fun s ↦ sphereHeight u (γ s).1) atBot (𝓝 1) := by
-    have := ((contMDiff_sphereHeight (n := 2) (m := 0) u).continuous.tendsto u).comp
+    have := ((continuous_sphereHeight u).tendsto u).comp
       ((continuous_fst.tendsto _).comp hbot)
     rwa [sphereHeight_eq_one_iff.2 rfl] at this
   have ht : Tendsto (fun s ↦ sphereHeight u (γ s).1) atTop (𝓝 (-1)) := by
-    have := ((contMDiff_sphereHeight (n := 2) (m := 0) u).continuous.tendsto (-u)).comp
+    have := ((continuous_sphereHeight u).tendsto (-u)).comp
       ((continuous_fst.tendsto _).comp htop)
     rwa [sphereHeight_eq_neg_one_iff.2 rfl] at this
   obtain ⟨a, ha⟩ := (hb.eventually (lt_mem_nhds zero_lt_one)).exists

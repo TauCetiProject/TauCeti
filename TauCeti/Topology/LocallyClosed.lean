@@ -10,6 +10,8 @@ public import Mathlib.Topology.GDelta.Basic
 public import Mathlib.Topology.Separation.Hausdorff
 public import Mathlib.Topology.LocallyClosed
 
+import Mathlib.Topology.Homeomorph.Lemmas
+
 /-!
 # Locally closed sets
 
@@ -25,7 +27,8 @@ dense in the real line. They are not locally closed.
 
 A locally compact subspace of a Hausdorff space is locally closed
 (`TauCeti.isLocallyClosed_of_locallyCompactSpace`), the converse of
-`IsLocallyClosed.locallyCompactSpace`.
+`IsLocallyClosed.locallyCompactSpace`. So is the range of an embedding of a locally compact space
+into a Hausdorff space (`Topology.IsEmbedding.isLocallyClosed_range`).
 -/
 
 public section
@@ -80,3 +83,12 @@ theorem nonempty_interior_of_iUnion_of_isLocallyClosed [Nonempty X] [Finite ι] 
   exact univ_nonempty.ne_empty hnd
 
 end TauCeti
+
+/-- **An embedding of a locally compact space into a Hausdorff space has locally closed range.**
+The range is homeomorphic to the source, hence locally compact
+(`TauCeti.isLocallyClosed_of_locallyCompactSpace`). -/
+theorem Topology.IsEmbedding.isLocallyClosed_range {Y : Type*} [TopologicalSpace Y]
+    [LocallyCompactSpace Y] [T2Space X] {f : Y → X} (hf : IsEmbedding f) :
+    IsLocallyClosed (range f) :=
+  have : LocallyCompactSpace (range f) := hf.toHomeomorph.symm.isClosedEmbedding.locallyCompactSpace
+  TauCeti.isLocallyClosed_of_locallyCompactSpace

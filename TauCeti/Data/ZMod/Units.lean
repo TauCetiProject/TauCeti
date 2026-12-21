@@ -98,6 +98,10 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   residues modulo `a * b`, with `a` and `b` coprime, that agree modulo `a` and modulo `b` are
   equal. Its consumer is the cyclotomic normalization of the local Artin map in
   `TauCeti/NumberTheory/ClassFieldTheory/Local/ExplicitCyclotomicSymbol/ArtinMap.lean`.
+  `ZMod.eq_one_of_unitsMap_eq_one_of_coprime` is its form for units: a unit modulo `a * b` that
+  reduces to `1` modulo `a` and modulo `b` is `1`. Its consumer is the inertia argument for
+  `l`-adic characters of `G_ℚ` in
+  `TauCeti/NumberTheory/ClassFieldTheory/ClassFields/PadicCharacter.lean`.
 * `ZMod.orderOf_unitOfCoprime_pow_sub_one` — for `q > 1` and `N > 0`, the class of `q`
   in `(ZMod (q ^ N - 1))ˣ` has exact order `N`, by `TauCeti.ZMod.orderOf_natCast_pow_sub_one`;
   the coprimality it needs is
@@ -121,6 +125,8 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti/NumberTheory/NumberField/Cyclotomic/CMDyadicSplitting.lean`.
 * `ZMod.natCast_val_intCast_mul_eq` and `ZMod.castHom_unitsMap`: reducing `((ε * u).val : ℕ)` and
   `ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u)` to `ZMod m` along a divisibility `m ∣ n`.
+* `ZMod.castHom_unit_val`: `ZMod.castHom` applied to the value of a unit is the value of its
+  image under `ZMod.unitsMap`.
 -/
 
 public section
@@ -334,6 +340,17 @@ theorem ZMod.unitsMap_neg {m n : ℕ} (hmn : m ∣ n) (u : (ZMod n)ˣ) :
     ZMod.unitsMap hmn (-u) = -ZMod.unitsMap hmn u := by
   rw [ZMod.unitsMap_def, Units.map_neg]
 
+/-- For `m ∣ n` and `a` prime to `n`, the class of `-a` reduces to a sign modulo `m` exactly
+when `a ≡ ±1 (mod m)`. -/
+theorem ZMod.unitsMap_neg_unitOfCoprime_eq_one_or_neg_one_iff {m n : ℕ} (hmn : m ∣ n) {a : ℕ}
+    (ha : Nat.Coprime a n) :
+    (ZMod.unitsMap hmn (-ZMod.unitOfCoprime a ha) = 1 ∨
+        ZMod.unitsMap hmn (-ZMod.unitOfCoprime a ha) = -1) ↔
+      (a : ZMod m) = 1 ∨ (a : ZMod m) = -1 := by
+  rw [ZMod.unitsMap_neg, ZMod.unitsMap_unitOfCoprime, Units.ext_iff, Units.ext_iff]
+  simp only [Units.val_neg, ZMod.coe_unitOfCoprime, Units.val_one, neg_eq_iff_eq_neg, neg_neg,
+    or_comm]
+
 /-- For `m ∣ n`, the class of a natural number `a` prime to `n` lies in the kernel of the reduction
 `ZMod.unitsMap : (ZMod n)ˣ →* (ZMod m)ˣ` exactly when `a ≡ 1 (mod m)`. -/
 theorem ZMod.unitOfCoprime_mem_ker_unitsMap_iff {m n : ℕ} (hmn : m ∣ n) {a : ℕ}
@@ -391,6 +408,14 @@ theorem ZMod.eq_of_cast_eq_of_coprime {a b : ℕ} (h : a.Coprime b) {x y : ZMod 
   refine (ZMod.chineseRemainder h).injective (Prod.ext ?_ ?_)
   · simpa [ZMod.chineseRemainder] using ha
   · simpa [ZMod.chineseRemainder] using hb
+
+/-- **Chinese remainder uniqueness for units.** If `a` and `b` are coprime, a unit of
+`ZMod (a * b)` whose reductions modulo `a` and modulo `b` are `1` is `1`. -/
+theorem ZMod.eq_one_of_unitsMap_eq_one_of_coprime {a b : ℕ} (h : a.Coprime b)
+    {u : (ZMod (a * b))ˣ} (ha : ZMod.unitsMap (dvd_mul_right a b) u = 1)
+    (hb : ZMod.unitsMap (dvd_mul_left b a) u = 1) : u = 1 := by
+  refine Units.ext (ZMod.eq_of_cast_eq_of_coprime h ?_ ?_) <;>
+    simp [← ZMod.unitsMap_val, ha, hb]
 
 namespace ZMod
 
@@ -462,3 +487,9 @@ theorem ZMod.castHom_unitsMap {n k m : ℕ} (hmk : m ∣ k) (hkn : k ∣ n) (u :
     ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u : ZMod k) =
       (ZMod.unitsMap (hmk.trans hkn) u : ZMod m) := by
   rw [ZMod.castHom_apply, ← ZMod.unitsMap_val hmk, ← MonoidHom.comp_apply, ZMod.unitsMap_comp]
+
+/-- Applying `ZMod.castHom` to the value of a unit agrees with the value of its image under
+`ZMod.unitsMap`. -/
+theorem ZMod.castHom_unit_val {m n : ℕ} (h : n ∣ m) (u : (ZMod m)ˣ) :
+    ZMod.castHom h (ZMod n) (u : ZMod m) = (ZMod.unitsMap h u : ZMod n) := by
+  rw [ZMod.castHom_apply, ZMod.unitsMap_val]

@@ -78,7 +78,7 @@ then the time-`n` mass of `{y}` tends to zero from every initial probability law
 The mean assigns infinity to nonreturn, so no recurrence assumption is needed. -/
 theorem tendsto_pow_comp_real_singleton_of_isAperiodic_of_lintegral_return_eq_top
     [IsIrreducible Measure.count κ] (hκ : κ.IsAperiodic) {y : α}
-    (hy : (∫⁻ x, (hittingAfter (fun n x => x n) {y} 1 x).recTopCoe ⊤
+    (hy : (∫⁻ x, (Function.hittingAfter x {y} 1).recTopCoe ⊤
       (fun n => (n : ℝ≥0∞)) ∂markovChainLaw (Measure.dirac y) κ) = ⊤)
     (ν : Measure α) [IsProbabilityMeasure ν] :
     Tendsto (fun n : ℕ => ((κ ^ n) ∘ₘ ν).real {y}) atTop (𝓝 0) := by
@@ -88,7 +88,7 @@ theorem tendsto_pow_comp_real_singleton_of_isAperiodic_of_lintegral_return_eq_to
     have hm : κ.meanReturnTime y = ⊤ := by
       rw [meanReturnTime_def, ← hy]
       refine lintegral_congr fun x ↦ ?_
-      induction hittingAfter (fun n x => x n) {y} 1 x using WithTop.recTopCoe <;> rfl
+      induction Function.hittingAfter x {y} 1 using WithTop.recTopCoe <;> rfl
     have hlim := HasLaw.tendsto_integral_visitCount_div_markovChainLaw_dirac
       (HasLaw.id (μ := markovChainLaw (Measure.dirac y) κ))
     apply κ.tendsto_pow_comp_real_singleton_of_parallelComp_isRecurrent hr _ ν
@@ -110,7 +110,7 @@ theorem tendsto_measureReal_apply_eq_of_isAperiodic_of_lintegral_return_eq_top
     {P : Measure Ω} {X : ℕ → Ω → α}
     (hX : HasLaw (fun ω n => X n ω) (markovChainLaw ν κ) P)
     (hκ : κ.IsAperiodic) {y : α}
-    (hy : (∫⁻ x, (hittingAfter (fun n x => x n) {y} 1 x).recTopCoe ⊤
+    (hy : (∫⁻ x, (Function.hittingAfter x {y} 1).recTopCoe ⊤
       (fun n => (n : ℝ≥0∞)) ∂markovChainLaw (Measure.dirac y) κ) = ⊤) :
     Tendsto (fun n : ℕ => P.real {ω | X n ω = y}) atTop (𝓝 0) := by
   have heq (n : ℕ) : P.real {ω | X n ω = y} = ((κ ^ n) ∘ₘ ν).real {y} :=

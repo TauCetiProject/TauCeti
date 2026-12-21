@@ -201,7 +201,7 @@ theorem map_rightTranslationAlgAut_connectedComponentIdeal_eq_self
   let I : Ideal H := PrimeSpectrum.connectedComponentIdeal e
   -- Reduce the algebra-equivalence and `Spec` wrappers once; the proof below stays in the generic
   -- ring-equivalence and prime-spectrum API.
-  change Ideal.map φ I = I
+  change Ideal.map (φ : H →+* H) I = I
   have he : PrimeSpectrum.comap (φ : H →+* H) e = p := by
     change PrimeSpectrum.comap
         ((rightTranslationAlgAut g).toRingEquiv : H →+* H)
@@ -212,9 +212,9 @@ theorem map_rightTranslationAlgAut_connectedComponentIdeal_eq_self
     change PrimeSpectrum.connectedComponentIdeal (AlgHom.kernelPoint g.ofConv) =
       PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)
     exact connectedComponentIdeal_kernelPoint_eq_augmentationPoint g hg
-  have hsymm : Ideal.map φ.symm I = I := by
+  have hsymm : Ideal.map (φ.symm : H →+* H) I = I := by
     calc
-      Ideal.map φ.symm I =
+      Ideal.map (φ.symm : H →+* H) I =
           PrimeSpectrum.connectedComponentIdeal
             (PrimeSpectrum.comap (φ.symm.symm : H →+* H) e) :=
         PrimeSpectrum.map_connectedComponentIdeal φ.symm e
@@ -224,7 +224,8 @@ theorem map_rightTranslationAlgAut_connectedComponentIdeal_eq_self
         congrArg PrimeSpectrum.connectedComponentIdeal he
       _ = I := hp
   calc
-    Ideal.map φ I = Ideal.map φ (Ideal.map φ.symm I) := by rw [hsymm]
+    Ideal.map (φ : H →+* H) I = Ideal.map (φ : H →+* H) (Ideal.map (φ.symm : H →+* H) I) := by
+      rw [hsymm]
     _ = Ideal.map ((φ : H →+* H).comp (φ.symm : H →+* H)) I :=
       Ideal.map_map (φ.symm : H →+* H) (φ : H →+* H)
     _ = I := by simp

@@ -21,9 +21,11 @@ inclusion `TopologicalSpace.Opens.inclusion`. The differential of that inclusion
 the model space, so restriction does not change the values of the form
 (`TauCeti.mpullback_inclusion_apply`), and the charts of `U` are restrictions of those of `W`, so
 the coordinate expressions agree near every point of `U`. The same holds for restriction from `M`
-itself (`TauCeti.mpullback_subtype_val_apply`). Restricting to `W` and then to `U` is restricting
-to `U` (`TauCeti.mpullback_inclusion_mpullback_subtype_val`), and a restriction `f : U → V` of a
-map `A : M → M'` to open subsets pulls the restriction of a form back to the restriction of its
+itself (`TauCeti.mpullback_subtype_val_apply`), and pulling back along the restriction of a map to
+an open subset is pulling back along the map (`TauCeti.mpullback_comp_subtype_val_apply`).
+Restricting to `W` and then to `U` is restricting to `U`
+(`TauCeti.mpullback_inclusion_mpullback_subtype_val`), and a restriction `f : U → V` of a map
+`A : M → M'` to open subsets pulls the restriction of a form back to the restriction of its
 pullback along `A` (`TauCeti.mpullback_mpullback_subtype_val_of_comp_eq`), with no
 differentiability assumption.
 
@@ -51,14 +53,17 @@ A partial diffeomorphism `Ψ` between open subsets `U` and `V`, read in the ambi
 (`PartialDiffeomorph.liftOpens`), pulls a form back as `Ψ` pulls back its restriction to `V`
 (`TauCeti.mpullback_liftOpens_apply_coe`). When `U = V` and `Ψ` fixes the points of a set `K ⊆ U`,
 some partial diffeomorphism of the ambient manifold fixing `K` pulls forms back in the same way,
-also when `U` is empty (`TauCeti.exists_partialDiffeomorph_mpullback_apply_eq_of_opens`). A partial
-diffeomorphism, viewed as a diffeomorphism between its source and target, pulls back the restriction
-of a form to its target as it pulls back the form itself
+has the same differential and takes the same values, also when `U` is empty
+(`TauCeti.exists_partialDiffeomorph_mpullback_apply_eq_of_opens`). A partial diffeomorphism,
+viewed as a diffeomorphism between its source and target, pulls back the restriction of a form to
+its target as it pulls back the form itself
 (`TauCeti.mpullback_toDiffeomorphSourceTarget_apply`), and the restriction to open subsets of a
 diffeomorphism pulls back restricted forms as the diffeomorphism pulls back the forms themselves
-(`TauCeti.mpullback_subtype_mpullback_subtype_val`). So a construction carried out on an open
-submanifold, such as a flow defined only where some condition on the forms holds, transfers to the
-ambient manifold. In particular, a partial diffeomorphism of the source of a partial
+(`TauCeti.mpullback_subtype_mpullback_subtype_val`). These three comparisons hold even at order zero
+because the maps agree through the inclusions. The coefficients need only be real modules with
+continuous addition and continuous multiplication by each fixed scalar. Thus a construction on an
+open submanifold, such as a flow defined only where some condition on the forms holds, transfers
+to the ambient manifold. In particular, a partial diffeomorphism of the source of a partial
 diffeomorphism `Ψ` fixing a set `K` corrects `Ψ` to a partial diffeomorphism agreeing with `Ψ` on
 `K` (`PartialDiffeomorph.exists_eqOn_mpullback_apply_eq_of_opens`).
 
@@ -82,7 +87,11 @@ namespace TauCeti
 
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
+
+section Restriction
+
+variable [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [ContinuousAdd F]
+  [ContinuousConstSMul ℝ F] {k : ℕ}
 
 /-- Restricting a form to a smaller open subset does not change its value at any point. -/
 theorem mpullback_inclusion_apply {U W : Opens M} (h : U ≤ W) (γ : RoughForm I W F k) (x : U) :
@@ -100,6 +109,20 @@ theorem mpullback_subtype_val_apply {U : Opens M} (γ : RoughForm I M F k) (x : 
   simp only [mpullback_apply, Manifold.mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
     Manifold.tangentSpaceOpenEquiv_apply]
   rfl
+
+/-- Pulling a form back along the restriction of a map `f : M → M'` to an open subset `U` is, at
+every point of `U`, pulling it back along `f`. No differentiability is needed: where `f` is not
+differentiable, neither is its restriction. -/
+theorem mpullback_comp_subtype_val_apply {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
+    [ContinuousAdd V] [ContinuousConstSMul ℝ V] {U : Opens M} (f : M → M')
+    (γ : RoughForm I' M' V k) (x : U) :
+    mpullback I I' (fun y : U ↦ f y) γ x = mpullback I I' f γ x := by
+  ext v
+  rw [mpullback_apply]
+  exact (congrArg _ (funext fun i ↦ Manifold.mfderiv_comp_subtype_val_apply (I := I') (f := f)
+    (v i))).trans (mpullback_apply f γ (x : M) v).symm
 
 /-- Restricting a form on `M` to an open subset `W` and then to an open subset `U ≤ W` is
 restricting it to `U`. -/
@@ -129,6 +152,12 @@ theorem mpullback_mpullback_subtype_val_of_comp_eq {E' H' M' : Type*} [NormedAdd
   -- The points `f x` of `V` and `A x` of `M'` agree, and the tangent spaces are the model space.
   rw [hx]
   exact (mpullback_apply (I := I) A γ (x : M) v).symm
+
+end Restriction
+
+section NormedCoefficients
+
+variable [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
 
 /-- Restricting a form on `M` to an open subset `U` does not see the points outside `U`. -/
 @[simp]
@@ -464,129 +493,118 @@ theorem IsSmoothForm.extendByZero_smul {U W : Opens M} (h : U ≤ W) {n : WithTo
   exact (hω.fun_smul (hg.comp (contMDiff_inclusion h))).extendByZero h
     (fun x hx ↦ RoughForm.eventually_extendByZero_smul_eq_zero h ω (hzero x hx))
 
-omit [IsManifold I 1 M] in
+end NormedCoefficients
+
+variable [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [ContinuousAdd F]
+  [ContinuousConstSMul ℝ F] {k : ℕ}
+
 /-- **Pullback along a partial diffeomorphism between open subsets.** Let `Ψ` be a partial
 diffeomorphism from an open subset `U` of `M` to an open subset `V` of `M'`, read in the ambient
-manifolds as `Ψ.liftOpens`. At a point of the source of `Ψ`, pulling a form on `M'` back along the
-lift is pulling its restriction to `V` back along `Ψ`. -/
+manifolds as `Ψ.liftOpens`. At any point of `U`, pulling a form on `M'` back along the lift is
+pulling its restriction to `V` back along `Ψ`. -/
 theorem mpullback_liftOpens_apply_coe {E' H' M' : Type*} [NormedAddCommGroup E']
     [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
     [ChartedSpace H' M'] {n : WithTop ℕ∞} {U : Opens M} {V : Opens M'}
-    (Ψ : PartialDiffeomorph I I' U V n) (hn : n ≠ 0) (hU : Nonempty U) (hV : Nonempty V)
-    (ω : RoughForm I' M' F k) {x : U} (hx : x ∈ Ψ.source) :
-    mpullback I I' (Ψ.liftOpens hU hV) ω x =
+    (Ψ : PartialDiffeomorph I I' U V n) (ω : RoughForm I' M' F k) (x : U) :
+    mpullback I I' (Ψ.liftOpens ⟨x⟩) ω x =
       mpullback I I' Ψ (mpullback I' I' (Subtype.val : V → M') ω) x := by
-  have hval (z : V) : MDifferentiableAt I' I' (Subtype.val : V → M') z :=
-    contMDiff_subtypeVal.mdifferentiableAt one_ne_zero
-  have hlift : MDifferentiableAt I I' (Ψ.liftOpens hU hV) x :=
-    (Ψ.liftOpens hU hV).mdifferentiableAt hn (by
-      rw [PartialDiffeomorph.liftOpens_source]
-      exact ⟨x, hx, rfl⟩)
-  refine (mpullback_subtype_val_apply _ x).symm.trans ?_
-  rw [← mpullback_comp_at (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero) hlift,
-    Ψ.liftOpens_comp_subtypeVal hU hV,
-    mpullback_comp_at (Ψ.mdifferentiableAt hn hx) (hval _)]
+  rw [mpullback_mpullback_subtype_val_of_comp_eq (Ψ.liftOpens_comp_subtypeVal ⟨x⟩).symm,
+    mpullback_subtype_val_apply]
 
-omit [IsManifold I 1 M] in
 /-- **A partial diffeomorphism of an open subset fixing a set, read in the ambient manifold.** Let
-`Ψ` be a partial diffeomorphism of an open subset `W` of `M`, whose source and target contain the
-points of a set `K ⊆ W` and which fixes them. Then there is a partial diffeomorphism `Φ` of `M`
-whose source and target contain `K`, which fixes every point of `K`, and which at each point of its
-source pulls every form back as `Ψ` pulls back the restriction of the form to `W`. For nonempty
-`W` it is `Ψ.liftOpens`. -/
-theorem exists_partialDiffeomorph_mpullback_apply_eq_of_opens {n : WithTop ℕ∞} (hn : n ≠ 0)
+`Ψ` be a partial diffeomorphism of an open subset `W` of `M`, whose source contains the points of a
+set `K ⊆ W` and which fixes them. Then there is a partial diffeomorphism `Φ` of `M` whose source
+and target contain `K`, which fixes every point of `K`, and which at each point of its source pulls
+every form back as `Ψ` pulls back the restriction of the form to `W`, has the differential of `Ψ`,
+and takes the value of `Ψ`. For nonempty `W` it is `Ψ.liftOpens`. -/
+theorem exists_partialDiffeomorph_mpullback_apply_eq_of_opens {n : WithTop ℕ∞}
     {W : Opens M} {K : Set M} (hKW : K ⊆ W) (Ψ : PartialDiffeomorph I I W W n)
-    (hsrc : Subtype.val ⁻¹' K ⊆ Ψ.source) (htgt : Subtype.val ⁻¹' K ⊆ Ψ.target)
-    (hfix : ∀ y ∈ Subtype.val ⁻¹' K, Ψ y = y) :
+    (hsrc : Subtype.val ⁻¹' K ⊆ Ψ.source) (hfix : ∀ y ∈ Subtype.val ⁻¹' K, Ψ y = y) :
     ∃ Φ : PartialDiffeomorph I I M M n, K ⊆ Φ.source ∧ K ⊆ Φ.target ∧ (∀ x ∈ K, Φ x = x) ∧
       ∀ x ∈ Φ.source, ∃ y ∈ Ψ.source, (y : M) = x ∧
-        ∀ {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {l : ℕ} (ω : RoughForm I M G l),
-          mpullback I I Φ ω x = mpullback I I Ψ (mpullback I I (Subtype.val : W → M) ω) y := by
+        (∀ {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] [ContinuousAdd G]
+          [ContinuousConstSMul ℝ G] {l : ℕ} (ω : RoughForm I M G l),
+          mpullback I I Φ ω x = mpullback I I Ψ (mpullback I I (Subtype.val : W → M) ω) y) ∧
+        (∀ v : TangentSpace I x, mfderiv I I Φ x v = mfderiv I I Ψ y v) ∧ Φ x = Ψ y := by
   rcases isEmpty_or_nonempty W with hW | hW
   · -- For empty `W`, the set `K` is empty and the partial diffeomorphism with empty source will do.
     obtain rfl : K = ∅ := eq_empty_of_forall_notMem fun x hx ↦ hW.false ⟨x, hKW hx⟩
     exact ⟨(Diffeomorph.refl I M n).toPartialDiffeomorph.restrOpen ∅ isOpen_empty, by simp,
       by simp, by simp, fun x hx ↦ by simp at hx⟩
-  refine ⟨Ψ.liftOpens hW hW, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  refine ⟨Ψ.liftOpens hW, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [PartialDiffeomorph.liftOpens_source]
     exact ⟨⟨x, hKW hx⟩, hsrc hx, rfl⟩
   · rw [PartialDiffeomorph.liftOpens_target]
-    exact ⟨⟨x, hKW hx⟩, htgt hx, rfl⟩
-  · exact (Ψ.liftOpens_apply_coe hW hW ⟨x, hKW hx⟩).trans
+    exact ⟨⟨x, hKW hx⟩, hfix ⟨x, hKW hx⟩ hx ▸ Ψ.map_source (hsrc hx), rfl⟩
+  · exact (Ψ.liftOpens_apply_coe ⟨x, hKW hx⟩).trans
       (congrArg Subtype.val (hfix ⟨x, hKW hx⟩ hx))
   · rw [PartialDiffeomorph.liftOpens_source] at hx
     obtain ⟨y, hy, rfl⟩ := hx
-    exact ⟨y, hy, rfl, fun ω ↦ mpullback_liftOpens_apply_coe Ψ hn hW hW ω hy⟩
+    exact ⟨y, hy, rfl, fun ω ↦ mpullback_liftOpens_apply_coe Ψ ω y,
+      Ψ.mfderiv_liftOpens_apply_coe y, Ψ.liftOpens_apply_coe y⟩
 
-omit [IsManifold I 1 M] in
 /-- **Pullback along the restriction of a diffeomorphism to open subsets.** Let `g : M → M'` be a
 diffeomorphism carrying an open subset `U` onto an open subset `V`. Pulling the restriction of a
 form on `M'` to `V` back along the restriction `U → V` of `g` is restricting to `U` its pullback
 along `g`. -/
+@[simp]
 theorem mpullback_subtype_mpullback_subtype_val {E' H' M' : Type*} [NormedAddCommGroup E']
     [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
     [ChartedSpace H' M'] {n : WithTop ℕ∞} {U : Opens M} {V : Opens M'} (g : M ≃ₘ^n⟮I, I'⟯ M')
-    (hn : n ≠ 0) (h : ∀ x, x ∈ U ↔ g x ∈ V) (ω : RoughForm I' M' F k) :
+    (h : ∀ x, x ∈ U ↔ g x ∈ V) (ω : RoughForm I' M' F k) :
     mpullback I I' (g.subtype h) (mpullback I' I' (Subtype.val : V → M') ω) =
-      mpullback I I (Subtype.val : U → M) (mpullback I I' g ω) := by
-  -- Through the inclusions, the restriction of `g` is `g`.
-  have hcomp : Subtype.val ∘ g.subtype h = g ∘ Subtype.val := funext (g.subtype_apply_coe h)
-  funext x
-  rw [← mpullback_comp_at ((g.subtype h).mdifferentiable hn x)
-    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero), hcomp,
-    mpullback_comp_at (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
-      (g.mdifferentiable hn _)]
+      mpullback I I (Subtype.val : U → M) (mpullback I I' g ω) :=
+  mpullback_mpullback_subtype_val_of_comp_eq (funext (g.subtype_apply_coe h)) ω
 
-omit [IsManifold I 1 M] in
 /-- **Pullback along a partial diffeomorphism, as a diffeomorphism of open subsets.** Pulling the
 restriction of a form on `M'` to the target of `Ψ` back along `Ψ.toDiffeomorphSourceTarget` is, at
 each point of the source, pulling the form back along `Ψ`. -/
+@[simp]
 theorem mpullback_toDiffeomorphSourceTarget_apply {E' H' M' : Type*} [NormedAddCommGroup E']
     [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
-    [ChartedSpace H' M'] {n : WithTop ℕ∞} (Ψ : PartialDiffeomorph I I' M M' n) (hn : n ≠ 0)
+    [ChartedSpace H' M'] {n : WithTop ℕ∞} (Ψ : PartialDiffeomorph I I' M M' n)
     (ω : RoughForm I' M' F k) (x : (⟨Ψ.source, Ψ.open_source⟩ : Opens M)) :
     mpullback I I' Ψ.toDiffeomorphSourceTarget (mpullback I' I' Subtype.val ω) x =
       mpullback I I' Ψ ω x := by
-  -- Through the inclusions, `Ψ.toDiffeomorphSourceTarget` is `Ψ`.
   have hcomp : Subtype.val ∘ Ψ.toDiffeomorphSourceTarget = Ψ ∘ Subtype.val :=
     funext Ψ.toDiffeomorphSourceTarget_apply_coe
-  rw [← mpullback_comp_at (Ψ.toDiffeomorphSourceTarget.mdifferentiable hn _)
-    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero), hcomp,
-    mpullback_comp_at (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
-      (Ψ.mdifferentiableAt hn x.property), mpullback_subtype_val_apply]
+  rw [mpullback_mpullback_subtype_val_of_comp_eq hcomp, mpullback_subtype_val_apply]
 
-omit [IsManifold I 1 M] in
 /-- **Correcting a partial diffeomorphism on its source.** Let `Ψ` be a partial diffeomorphism from
 `M` to `M'`, let `K` be a subset of its source, and let `Θ` be a partial diffeomorphism of the
-source of `Ψ`, read as an open subset of `M`, whose source and target contain the points of `K` and
-which fixes them. Then there is a partial diffeomorphism `φ` from `M` to `M'` (`Θ` read in `M`,
-followed by `Ψ`) whose source contains `K`, which agrees with `Ψ` on `K`, and which at each point
-of its source pulls every form back as `Θ` pulls back the pullback of the form along the
-restriction of `Ψ` to its source. -/
+source of `Ψ`, read as an open subset of `M`, whose source contains the points of `K` and which
+fixes them. Then there is a partial diffeomorphism `φ` from `M` to `M'` (`Θ` read in `M`, followed
+by `Ψ`) whose source contains `K`, which agrees with `Ψ` on `K`, and which at each point of its
+source pulls every form back as `Θ` pulls back the pullback of the form along the restriction of
+`Ψ` to its source, and differentiates as `Ψ ∘ Θ`. -/
 theorem _root_.PartialDiffeomorph.exists_eqOn_mpullback_apply_eq_of_opens {E' H' M' : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M'] {n : WithTop ℕ∞}
     (Ψ : PartialDiffeomorph I I' M M' n) (hn : n ≠ 0) {K : Set M} (hK : K ⊆ Ψ.source)
     (Θ : PartialDiffeomorph I I (⟨Ψ.source, Ψ.open_source⟩ : Opens M)
       (⟨Ψ.source, Ψ.open_source⟩ : Opens M) n)
-    (hsrc : Subtype.val ⁻¹' K ⊆ Θ.source) (htgt : Subtype.val ⁻¹' K ⊆ Θ.target)
-    (hfix : ∀ y ∈ Subtype.val ⁻¹' K, Θ y = y) :
+    (hsrc : Subtype.val ⁻¹' K ⊆ Θ.source) (hfix : ∀ y ∈ Subtype.val ⁻¹' K, Θ y = y) :
     ∃ φ : PartialDiffeomorph I I' M M' n, K ⊆ φ.source ∧ EqOn φ Ψ K ∧
       ∀ x ∈ φ.source, ∃ y ∈ Θ.source, (y : M) = x ∧
-        ∀ {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {l : ℕ} (ω : RoughForm I' M' G l),
+        (∀ {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] [ContinuousAdd G]
+          [ContinuousConstSMul ℝ G] {l : ℕ} (ω : RoughForm I' M' G l),
           mpullback I I' φ ω x =
-            mpullback I I Θ (mpullback I I' (Ψ ∘ (Subtype.val : _ → M)) ω) y := by
-  obtain ⟨Φ, hΦs, -, hΦfix, hΦ⟩ := exists_partialDiffeomorph_mpullback_apply_eq_of_opens hn hK Θ
-    hsrc htgt hfix
+            mpullback I I Θ (mpullback I I' (Ψ ∘ (Subtype.val : _ → M)) ω) y) ∧
+        ∀ v : TangentSpace I x, mfderiv I I' φ x v = mfderiv I I' Ψ (Θ y) (mfderiv I I Θ y v) := by
+  obtain ⟨Φ, hΦs, -, hΦfix, hΦ⟩ := exists_partialDiffeomorph_mpullback_apply_eq_of_opens hK Θ
+    hsrc hfix
   refine ⟨Φ.trans Ψ, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [PartialDiffeomorph.trans_source]
     exact ⟨hΦs hx, by rw [mem_preimage, hΦfix x hx]; exact hK hx⟩
   · rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hΦfix x hx]
   rw [PartialDiffeomorph.trans_source] at hx
-  obtain ⟨y, hy, rfl, hΦy⟩ := hΦ x hx.1
-  refine ⟨y, hy, rfl, fun ω ↦ ?_⟩
-  rw [PartialDiffeomorph.coe_trans,
-    mpullback_comp_at (Φ.mdifferentiableAt hn hx.1) (Ψ.mdifferentiableAt hn hx.2), hΦy]
+  obtain ⟨y, hy, rfl, hΦy, hΦd, hΦΘ⟩ := hΦ x hx.1
+  have hΦx := Φ.mdifferentiableAt hn hx.1
+  have hΨx := Ψ.mdifferentiableAt hn hx.2
+  refine ⟨y, hy, rfl, fun ω ↦ ?_, fun v ↦ by
+    rw [PartialDiffeomorph.coe_trans, mfderiv_comp _ hΨx hΦx, ContinuousLinearMap.comp_apply, hΦd,
+      hΦΘ]⟩
+  rw [PartialDiffeomorph.coe_trans, mpullback_comp_at hΦx hΨx, hΦy]
   -- On the source of `Ψ`, restricting `Ψ^* ω` is pulling `ω` back along the restriction of `Ψ`.
   ext v
   rw [mpullback_apply Θ, mpullback_apply Θ, mpullback_comp_at

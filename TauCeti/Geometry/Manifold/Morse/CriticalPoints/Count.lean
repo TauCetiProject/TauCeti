@@ -72,6 +72,10 @@ count `⊤`.
 * `TauCeti.criticalCount_zero_ne_zero` and `TauCeti.IsMorse.criticalCount_finrank_ne_zero`: on a
   nonempty compact boundaryless manifold the minimum is a critical point of index `0` and, for a
   Morse function, the maximum is one of index the dimension.
+* `TauCeti.manifoldMorseIndex_eq_zero_of_unique_index_zero`: the only critical point of index `0`
+  has index `0`, since a point of minimum is a critical point of index `0`.
+* `TauCeti.eq_of_manifoldMorseIndex_eq_zero_of_forall_lt`: a critical point whose index is
+  smaller than that of every other critical point is the only critical point of index `0`.
 
 ## References
 
@@ -281,8 +285,7 @@ theorem two_mul_card_connectedComponents_le_totalCriticalCount [I.Boundaryless] 
     2 * ENat.card (ConnectedComponents M) ≤ totalCriticalCount I f := by
   have : LocallyConnectedSpace H := I.toHomeomorph.locallyConnectedSpace
   have : LocallyConnectedSpace M := ChartedSpace.locallyConnectedSpace H M
-  have : PerfectSpace H := perfectSpace_iff_forall_not_isolated.2 fun x ↦ by
-    simpa using (PerfectSpace.not_isolated (I.toHomeomorph x)).map I.toHomeomorph.symm
+  have : PerfectSpace H := I.toHomeomorph.symm.perfectSpace
   have := Fintype.ofFinite (ConnectedComponents M)
   rw [totalCriticalCount_eq_sum_connectedComponents, ENat.card_eq_coe_fintype_card, mul_comm,
     ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
@@ -462,6 +465,32 @@ theorem criticalCount_zero_ne_zero (hf : ContMDiff I 𝓘(ℝ) 2 f) : criticalCo
     ⟨hmin.mem_criticalPoints BoundarylessManifold.isInteriorPoint,
       manifoldMorseIndex_eq_zero_of_isLocalMin ((hf x).of_le one_le_two)
         BoundarylessManifold.isInteriorPoint hmin⟩
+
+omit [Nonempty M] in
+/-- **The only critical point of index zero has index zero.** A `C²` function on a compact
+boundaryless manifold has a critical point of index `0`, at a point of minimum. So if every
+critical point of index `0` is `m`, then `m` is a critical point of index `0`. -/
+theorem manifoldMorseIndex_eq_zero_of_unique_index_zero (hf : ContMDiff I 𝓘(ℝ) 2 f) {m : M}
+    (huniq : ∀ y, mfderiv I 𝓘(ℝ) f y = 0 → manifoldMorseIndex I f y = 0 → y = m) :
+    manifoldMorseIndex I f m = 0 := by
+  have : Nonempty M := ⟨m⟩
+  have h0 := criticalCount_zero_ne_zero (I := I) hf
+  rw [criticalCount_def] at h0
+  obtain ⟨x, hxc, hx0⟩ := nonempty_of_encard_ne_zero h0
+  rwa [← huniq x (mem_criticalPoints_iff_mfderiv_eq_zero.1 hxc) hx0]
+
+omit [I.Boundaryless] [CompactSpace M] [Nonempty M] in
+/-- If the Morse index of a critical point `q` is smaller than that of every other critical point,
+then every critical point of index `0` is `q`. This produces the hypothesis of
+`manifoldMorseIndex_eq_zero_of_unique_index_zero`. -/
+theorem eq_of_manifoldMorseIndex_eq_zero_of_forall_lt {q : criticalPoints I f}
+    (hq : ∀ x, x ≠ q → manifoldMorseIndex I f q < manifoldMorseIndex I f x)
+    (y : M) (hy : mfderiv I 𝓘(ℝ) f y = 0) (hy0 : manifoldMorseIndex I f y = 0) :
+    y = q := by
+  by_contra hyq
+  have := hq ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy⟩ fun h ↦ hyq (congrArg Subtype.val h)
+  rw [hy0] at this
+  omega
 
 /-- A Morse function on a nonempty compact boundaryless manifold has a critical point of index
 the dimension of the manifold, at a point of maximum. -/

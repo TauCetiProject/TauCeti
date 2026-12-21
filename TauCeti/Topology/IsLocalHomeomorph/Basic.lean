@@ -50,6 +50,8 @@ groupoid.
 
 * `IsLocalHomeomorphOn.isOpen_image`: a local homeomorphism on an open set maps it to an open
   set.
+* `IsLocalHomeomorphOn.isLocalHomeomorph_domRestrict`: a local homeomorphism on an open set
+  restricts to a local homeomorphism on that set.
 * `IsLocalHomeomorphOn.congr_of_eventuallyEq`: being a local homeomorphism at a point depends only
   on the germ of the map there.
 * `IsClosedMap.isLocalHomeomorphOn_preimage`: a continuous closed map that sends the preimage of
@@ -90,11 +92,40 @@ namespace IsLocalHomeomorph
 
 variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
 
+/-- The inverse branch through a chosen lift of `x` contains `x` in its domain. -/
+theorem mem_localInverseAt_surjInv_source {p : E → B} (hp : IsLocalHomeomorph p)
+    (hs : Function.Surjective p) (x : B) :
+    x ∈ (hp.localInverseAt (Function.surjInv hs x)).source := by
+  simpa only [Function.surjInv_eq hs x] using
+    hp.apply_self_mem_localInverseAt_source (x := Function.surjInv hs x)
+
+/-- The inverse branch through a chosen lift of `x` sends `x` to that lift. -/
+theorem localInverseAt_surjInv_apply_self {p : E → B} (hp : IsLocalHomeomorph p)
+    (hs : Function.Surjective p) (x : B) :
+    hp.localInverseAt (Function.surjInv hs x) x = Function.surjInv hs x := by
+  simpa only [Function.surjInv_eq hs x] using
+    hp.localInverseAt_apply_self (x := Function.surjInv hs x)
+
+/-- If an inverse branch is defined at `x`, so is the branch through its value at `x`. -/
+theorem mem_localInverseAt_localInverseAt_source {p : E → B} (hp : IsLocalHomeomorph p)
+    {e : E} {x : B} (hx : x ∈ (hp.localInverseAt e).source) :
+    x ∈ (hp.localInverseAt (hp.localInverseAt e x)).source := by
+  simpa only [hp.apply_localInverseAt_of_mem hx] using
+    hp.apply_self_mem_localInverseAt_source (x := hp.localInverseAt e x)
+
 /-- The image of an open set under a local homeomorphism on that set is open. -/
 theorem _root_.IsLocalHomeomorphOn.isOpen_image {f : E → B} {s : Set E}
     (hf : IsLocalHomeomorphOn f s) (hs : IsOpen s) : IsOpen (f '' s) :=
   isOpen_iff_mem_nhds.2 <| Set.forall_mem_image.2 fun _ hx ↦
     hf.map_nhds_eq hx ▸ Filter.image_mem_map (hs.mem_nhds hx)
+
+/-- The restriction of a map to an open set on which it is a local homeomorphism is a local
+homeomorphism. -/
+theorem _root_.IsLocalHomeomorphOn.isLocalHomeomorph_domRestrict {f : E → B} {s : Set E}
+    (hf : IsLocalHomeomorphOn f s) (hs : IsOpen s) : IsLocalHomeomorph (s.domRestrict f) :=
+  isLocalHomeomorph_iff_isLocalHomeomorphOn_univ.2 <|
+    hf.comp hs.isOpenEmbedding_subtypeVal.isLocalHomeomorph.isLocalHomeomorphOn
+      fun x _ ↦ x.property
 
 /-- Being a local homeomorphism at the points of `s` only depends on the germs of the map at
 those points. -/

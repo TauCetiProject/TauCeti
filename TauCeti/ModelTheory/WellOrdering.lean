@@ -34,7 +34,8 @@ well-orders.
 In the language of orders, whose symbol is `≤`, a sentence that holds in every countable ordinal
 also holds in a countable linear order that is not well-founded, so no sentence defines the
 countable well-orders among the countable nonempty linear orders. This is the `L_{ω₁ω}`
-counterpart of `TauCeti.exists_countable_model_not_wellFoundedLT` for first-order theories. A
+counterpart of `FirstOrder.Language.exists_countable_elementarilyEquivalent_not_wellFoundedLT` for
+first-order theories. A
 chain for `≤` could be constant, so the chain theorem is applied in the language with a second
 binary symbol read as the strict order.
 

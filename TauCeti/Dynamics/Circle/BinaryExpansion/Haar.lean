@@ -22,7 +22,8 @@ Under the fair law `TauCeti.fairDigits` on binary digits `ℕ → Fin 2` (indepe
 binary expansion `TauCeti.binaryExpansion` pushes the law forward to Haar probability on
 `UnitAddCircle` (`TauCeti.measurePreserving_binaryExpansion`). So the doubling map `z ↦ 2 • z`
 with Haar probability is a measure-theoretic factor of the one-sided fair Bernoulli shift
-(`TauCeti.isFactorMap_binaryExpansion`).
+(`TauCeti.isFactorMap_binaryExpansion`). Real binary expansion itself is uniform on the
+half-open unit interval (`TauCeti.measurePreserving_ofDigits`).
 
 The proof compares Fourier coefficients. Write a nonzero frequency as `n = 2 ^ k * m` with `m`
 odd. Flipping the digit `k` preserves the fair law and moves binary expansion by `± 2^(-(k+1))`,
@@ -138,6 +139,32 @@ theorem measurePreserving_binaryExpansion :
       · simp [hn]
       · exact integral_fourier_binaryExpansion_eq_zero hn
   exact congrArg Subtype.val h
+
+/-- Real binary expansion sends independent fair digits to Lebesgue probability on `[0, 1)`.
+The endpoint expansion consisting of all ones has measure zero. -/
+theorem measurePreserving_ofDigits : MeasurePreserving (Real.ofDigits : (ℕ → Fin 2) → ℝ)
+    fairDigits (volume.restrict (Ico 0 1)) := by
+  have hvol : (volume : Measure UnitAddCircle) = AddCircle.haarAddCircle := by
+    simpa using AddCircle.volume_eq_smul_haarAddCircle (T := 1)
+  have hchart : MeasurePreserving (fun θ : UnitAddCircle ↦ (AddCircle.equivIco 1 0 θ : ℝ))
+      AddCircle.haarAddCircle (volume.restrict (Ico 0 1)) := by
+    refine ⟨measurable_subtypeVal.comp (AddCircle.measurableEquivIco 1 0).measurable, ?_⟩
+    rw [← hvol, AddCircle.map_coe_equivIco_volume]
+    simp
+  refine (hchart.comp measurePreserving_binaryExpansion).congr
+    Real.continuous_ofDigits.measurable ?_
+  have hz : ∀ᵐ θ : UnitAddCircle ∂AddCircle.haarAddCircle, θ ≠ 0 := by
+    rw [← hvol]
+    simp [ae_iff]
+  filter_upwards [measurePreserving_binaryExpansion.quasiMeasurePreserving.ae hz] with ω hω
+  simp only [Function.comp_apply, binaryExpansion_apply]
+  apply AddCircle.equivIco_coe_of_mem
+  simp only [zero_add]
+  refine ⟨Real.ofDigits_nonneg ω, lt_of_le_of_ne (Real.ofDigits_le_one ω) ?_⟩
+  intro heq
+  apply hω
+  rw [binaryExpansion_apply, heq]
+  exact (AddCircle.coe_eq_zero_iff 1).2 ⟨1, by simp⟩
 
 /-- **Check: the doubling map is a factor of the fair Bernoulli shift.** Binary expansion is a
 factor map from the one-sided shift on fair binary digits to the doubling map `z ↦ 2 • z` on the

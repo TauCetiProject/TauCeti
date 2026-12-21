@@ -32,7 +32,8 @@ radius `b`. In a real inner product space it is smooth away from `c`
 ## Main results
 
 * `TauCeti.contDiffAt_radialClamp`: the radial clamp is smooth away from its center.
-* `TauCeti.radialClamp_of_one_le`: beyond the threshold it is the identity.
+* `TauCeti.radialClamp_self`, `TauCeti.radialClamp_of_one_le`: it fixes its center, and beyond the
+  threshold it is the identity.
 * `TauCeti.norm_radialClamp_sub`: its distance from the center is the smooth lower truncation of
   the distance of the point; where that is positive, the clamp avoids the center
   (`TauCeti.radialClamp_ne_of_pos`).
@@ -40,6 +41,9 @@ radius `b`. In a real inner product space it is smooth away from `c`
   the center into the punctured closed ball of radius `a`.
   It maps every point, the center included, into the closed ball of radius `a`
   (`TauCeti.norm_radialClamp_sub_le`).
+* `TauCeti.le_norm_radialClamp_sub`, `TauCeti.lt_norm_radialClamp_sub`: for `a ≤ b` it moves every
+  point other than the center to distance at least `a`, and for `b < a` it keeps the points beyond
+  distance `b` beyond that distance.
 * `TauCeti.continuous_radialClamp`: for `0 < b < a` it is continuous, its center included, since
   it is the identity near the center (`TauCeti.radialClamp_eventuallyEq_id`).
 -/
@@ -63,6 +67,11 @@ noncomputable def radialClamp (c : E) (a b : ℝ) (x : E) : E :=
 theorem radialClamp_def (c : E) (a b : ℝ) (x : E) :
     radialClamp c a b x = c + radialRescale (fun r ↦ smoothLowerTruncation a b r / r) (x - c) :=
   (rfl)
+
+/-- The radial clamp fixes its center. -/
+@[simp]
+theorem radialClamp_self (c : E) (a b : ℝ) : radialClamp c a b c = c := by
+  simp [radialClamp]
 
 /-- Beyond the threshold `b`, on the side away from `a`, the radial clamp is the identity. -/
 theorem radialClamp_of_one_le (h : 1 ≤ (‖x - c‖ - a) / (b - a)) : radialClamp c a b x = x := by
@@ -115,6 +124,29 @@ theorem norm_radialClamp_sub_le (ha : 0 < a) (hba : b ≤ a) (x : E) :
   rcases eq_or_ne x c with rfl | hx
   · simp [radialClamp, ha.le]
   · exact (norm_radialClamp_sub_mem_Ioc ha hba hx).2
+
+/-- When the threshold `b` is at least `a`, the radial clamp moves every point `x ≠ c` to distance
+at least `a` from `c`. -/
+theorem le_norm_radialClamp_sub (hab : a ≤ b) (hx : x ≠ c) : a ≤ ‖radialClamp c a b x - c‖ := by
+  rw [norm_radialClamp_sub hx]
+  refine le_trans ?_ (le_abs_self _)
+  rcases le_or_gt ‖x - c‖ a with h | h
+  · rw [smoothLowerTruncation_of_div_nonpos
+      (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))]
+  · rcases mem_uIcc.1 (smoothLowerTruncation_mem_uIcc a b ‖x - c‖) with hm | hm <;>
+      linarith [hm.1]
+
+/-- When the threshold `b` lies below `a`, the radial clamp keeps every point at distance more than
+`b` from `c` at distance more than `b`. -/
+theorem lt_norm_radialClamp_sub (hba : b < a) (hx : b < ‖x - c‖) :
+    b < ‖radialClamp c a b x - c‖ := by
+  rcases eq_or_ne x c with rfl | hxc
+  · simpa [radialClamp] using hx
+  · have hv : b < smoothLowerTruncation a b ‖x - c‖ := by
+      rcases mem_uIcc.1 (smoothLowerTruncation_mem_uIcc a b ‖x - c‖) with hm | hm <;>
+        linarith [hm.1]
+    rw [norm_radialClamp_sub hxc]
+    exact hv.trans_le (le_abs_self _)
 
 /-- For `0 < b < a` the radial clamp is the identity near its center. -/
 theorem radialClamp_eventuallyEq_id (hb : 0 < b) (hba : b < a) :

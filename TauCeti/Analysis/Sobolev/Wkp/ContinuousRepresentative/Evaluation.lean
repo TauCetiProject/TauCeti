@@ -26,7 +26,8 @@ evaluation is a continuous linear functional `TauCeti.Wkp.evalL` on `W^{k,p}(Ω)
 `Ω` star-shaped with respect to every point of a ball of radius `ρ`, with `diam Ω ≤ γ ρ`, the
 evaluations are bounded uniformly in the point, by
 `C ∑_{j ≤ k} (diam Ω)^{j - n/p} |u|_{j,p}` with `C` depending only on `n, k, p, γ` and the Haar
-measure (Brenner–Scott, Lemma 4.3.4).
+measure (Brenner–Scott, Lemma 4.3.4). By continuity the same bound holds on the closure of `Ω`
+for a representative continuous there.
 
 ## Main results
 
@@ -34,8 +35,12 @@ measure (Brenner–Scott, Lemma 4.3.4).
   `u ∈ W^{k,p}(Ω)` is continuous on `Ω`.
 * `TauCeti.Wkp.evalL`: evaluation of the continuous representative at a point of `Ω`, as a
   continuous linear functional on `W^{k,p}(Ω)`.
+* `TauCeti.Wkp.evalL_polynomialL`: on a bounded domain, evaluating the Sobolev class of a
+  polynomial gives the value of the polynomial.
 * `TauCeti.Wkp.exists_abs_preciseRepresentative_le_sum_seminorm`: the uniform pointwise bound by
   diameter-weighted seminorms on domains star-shaped with respect to a ball.
+* `TauCeti.Wkp.exists_abs_le_sum_seminorm_of_mem_closure`: the same bound on the closure of `Ω`,
+  for a representative continuous on the closure.
 * `TauCeti.Wkp.exists_norm_evalL_le`: the resulting bound on the norm of point evaluation,
   uniform in the point.
 
@@ -170,6 +175,17 @@ theorem evalL_eq_of_continuousOn
   eqOn_preciseRepresentative_of_continuousOn Ω.isOpen (Lp.locallyIntegrableOn _ Fact.out) hu hf
     x.property
 
+/-- On a bounded domain, point evaluation of the Sobolev class of a polynomial is the value of the
+polynomial. -/
+theorem evalL_polynomialL
+    (hkp : (Fintype.card ι : ℝ≥0∞) < k * p ∨ (p = 1 ∧ Fintype.card ι ≤ k))
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι))) {m : ℕ}
+    (q : polynomialsDegLE ι m) (x : Ω) :
+    evalL hkp x (polynomialL (mu := μ) (p := p) hΩ k m q) = (q : EuclideanSpace ℝ ι → ℝ) x :=
+  evalL_eq_of_continuousOn hkp
+    (contDiff_of_mem_polynomialsDegLE (n := 0) q.property).continuous.continuousOn
+    (value_polynomialL_ae hΩ k m q) x
+
 /-- **The pointwise bound for the continuous representative** (Brenner–Scott, Lemma 4.3.4). Let
 `μ` be an additive Haar measure on `ℝⁿ`, `1 ≤ p ≤ ∞`, and suppose `n < k p`, or `p = 1` and
 `n ≤ k`. There is a constant `C`, depending only on `n, k, p, γ` and `μ`, such that for every
@@ -193,6 +209,41 @@ theorem exists_abs_preciseRepresentative_le_sum_seminorm (μ : Measure (Euclidea
   rw [eqOn_preciseRepresentative_of_continuousOn Ω.isOpen
     (Lp.locallyIntegrableOn _ Fact.out) hfu hfc hx]
   exact hfb x hx
+
+/-- **The pointwise bound on the closure.** Under the hypotheses of
+`TauCeti.Wkp.exists_abs_preciseRepresentative_le_sum_seminorm`, there is a constant `C ≥ 0`,
+depending only on `n, k, p, γ` and `μ`, such that every `u ∈ W^{k,p}(Ω)` represented by a function
+`g` continuous on the closure of `Ω` satisfies `|g x| ≤ C ∑_{j ≤ k} (diam Ω)^{j - n/p} |u|_{j,p}`
+at every `x` in the closure of `Ω`. -/
+theorem exists_abs_le_sum_seminorm_of_mem_closure (μ : Measure (EuclideanSpace ℝ ι))
+    [μ.IsAddHaarMeasure] (k : ℕ) (p : ℝ≥0∞) [Fact (1 ≤ p)] (γ : ℝ)
+    (hkp : (Fintype.card ι : ℝ≥0∞) < k * p ∨ (p = 1 ∧ Fintype.card ι ≤ k)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (Ω : Opens (EuclideanSpace ℝ ι)) (x₀ : EuclideanSpace ℝ ι) (ρ : ℝ),
+      Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι)) → 0 < ρ →
+      (∀ y ∈ ball x₀ ρ, StarConvex ℝ y (Ω : Set (EuclideanSpace ℝ ι))) →
+      diam (Ω : Set (EuclideanSpace ℝ ι)) ≤ γ * ρ →
+      ∀ (u : Wkp μ Ω p k) {g : EuclideanSpace ℝ ι → ℝ},
+        ContinuousOn g (closure (Ω : Set (EuclideanSpace ℝ ι))) →
+        (value k u : EuclideanSpace ℝ ι → ℝ) =ᵐ[μ.restrict Ω] g →
+        ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ ι)), |g x| ≤ C * ∑ j : Fin (k + 1),
+          diam (Ω : Set (EuclideanSpace ℝ ι)) ^ ((j : ℝ) - Fintype.card ι / p.toReal) *
+            seminorm k j j.is_le u := by
+  obtain ⟨C, hC⟩ := exists_abs_preciseRepresentative_le_sum_seminorm μ k p γ hkp
+  refine ⟨|C|, abs_nonneg C, fun Ω x₀ ρ hb hρ hstar hdiam u g hg hu x hx ↦ ?_⟩
+  set S := ∑ j : Fin (k + 1),
+    diam (Ω : Set (EuclideanSpace ℝ ι)) ^ ((j : ℝ) - Fintype.card ι / p.toReal) *
+      seminorm k j j.is_le u
+  have hS : 0 ≤ S := Finset.sum_nonneg fun j _ ↦
+    mul_nonneg (Real.rpow_nonneg diam_nonneg _) (apply_nonneg _ _)
+  have hΩ : (Ω : Set (EuclideanSpace ℝ ι)) ⊆ g ⁻¹' {t | |t| ≤ |C| * S} := by
+    intro y hy
+    have h := hC Ω x₀ ρ hb hρ hstar hdiam u y hy
+    rw [eqOn_preciseRepresentative_of_continuousOn Ω.isOpen (Lp.locallyIntegrableOn _ Fact.out) hu
+      (hg.mono subset_closure) hy] at h
+    exact h.trans (mul_le_mul_of_nonneg_right (le_abs_self C) hS)
+  -- The bound passes from `Ω` to its closure by continuity.
+  exact closure_minimal (image_subset_iff.2 hΩ)
+    (isClosed_le continuous_abs continuous_const) (hg.image_closure ⟨x, hx, rfl⟩)
 
 /-- **Point evaluation is bounded uniformly in the point.** Under the hypotheses of
 `TauCeti.Wkp.exists_abs_preciseRepresentative_le_sum_seminorm`, there is a constant `C`,

@@ -91,6 +91,14 @@ theorem continuous_isometryGroupToMulAut_apply [IsTopologicalSemiring R] [IsModu
   exact continuous_linearEquiv_apply.comp
     ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
 
+/-- Over a commutative ring with continuous addition and multiplication, each isometry of a form on
+a finite module acts continuously on its Heisenberg extension. -/
+@[fun_prop]
+theorem continuous_isometryGroupToMulAut [IsTopologicalSemiring R] [IsModuleTopology R W]
+    [Module.Finite R W] (g : LinearMap.isometryGroup B) :
+    Continuous (isometryGroupToMulAut B g) :=
+  (continuous_isometryGroupToMulAut_apply B).comp (continuous_const.prodMk continuous_id)
+
 end LinearMap.BilinForm
 
 namespace LinearMap.BilinMap

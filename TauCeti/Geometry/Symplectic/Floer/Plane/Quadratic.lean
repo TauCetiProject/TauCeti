@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.Liouville
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
+import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
 
 /-!
 # The linearized operator of the quadratic model plane is onto
@@ -105,16 +106,9 @@ theorem floerLinearizationCoeff_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ 
           (equivRealProdCLM.symm z) x I) (fun _ ↦ 0) z v =
       -(((c * smoothTransition ((positive.endCoord (equivRealProdCLM.symm z)).re - 1) : ℝ) : ℂ) *
         (starRingEnd ℂ) ((((2 * π : ℝ) : ℂ) * equivRealProdCLM.symm z)⁻¹)) • v := by
-  set w := equivRealProdCLM.symm z
-  rw [floerLinearizationCoeff_apply, perturbation_div_two_mul_norm_sq c w 1,
-    perturbation_div_two_mul_norm_sq c w I,
-    hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq,
-    hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, zero_sub,
-    fderiv_fun_const_smul differentiableAt_fun_id, fderiv_fun_id, smul_apply,
-    ContinuousLinearMap.id_apply,
-    LinearMap.coe_toContinuousLinearMap',
-    AlmostComplexStructure.ofComplexModule_apply, smul_smul, ← sub_smul, ← neg_smul]
+  refine (floerLinearizationCoeff_mul_norm_sq (perturbation_div_two_mul_norm_sq c _ 1)
+    (perturbation_div_two_mul_norm_sq c _ I) v).trans ?_
+  rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← sub_smul, ← neg_smul]
   congr 1
   simp only [endAngularForm_apply, endSign_positive, mul_one, mul_inv_rev, Complex.ext_iff]
   constructor <;> simp <;> ring
@@ -242,7 +236,7 @@ private theorem cauchyRiemann_exp_smul_of_floerLinearizationAdjoint_eq_zero (c :
   rw [floerLinearizationAdjoint_eq_neg hη (differentiableAt_const _), fderiv_fun_const,
     neg_eq_zero] at hD
   have h := congrArg (fun T : F →L[ℝ] ℝ ↦ T u) hD
-  simp only [Pi.zero_apply, zero_apply, zero_sub, add_apply,
+  simp only [zero_apply, zero_sub, add_apply,
     ContinuousLinearMap.coe_comp, comp_apply, neg_apply,
     floerLinearizationCoeff_positive_div_two_mul_norm_sq_eq_modelSlope, map_neg, neg_neg, map_add,
     map_smul, LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply,
@@ -384,12 +378,15 @@ theorem perturbedFDeriv_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ × ℝ) 
   rw [perturbedFDeriv_fun_const, neg_eq_zero]
   ext <;> simp [hamiltonianOneForm_apply, h]
 
-/-- The coefficient field of the quadratic model operator on conformal jets is essentially
+/-- The coefficient field on conformal jets of the linearized operator of the positive PSS plane
+of `(c / 2) ‖y‖²` along the constant map `0`, with the complex structure `i`, is essentially
 bounded. -/
-private theorem memLp_floerConformalJetCoeff_positive_div_two_mul_norm_sq (c : ℝ) :
+theorem memLp_floerConformalJetCoeff_positive_div_two_mul_norm_sq (c : ℝ) :
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff PSSPlane.cylindricalWeight
-      modelComplexStructure (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0)) ∞
-      (volume.restrict univ) :=
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun _ ↦ 0)) ∞ (volume.restrict univ) :=
   memLp_floerConformalJetCoeff_pssPlane (p := positive) (imInnerSymplecticForm F) (fun _ ↦ rfl)
     ((contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
@@ -482,8 +479,7 @@ theorem isFredholm_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
       ENNReal.zero_ne_top, not_false_eq_true])
     (fun x _ _ hx ↦ by
       rw [show x 0 = 0 from hx 0]
-      exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (c / 2) _
-        fun k hk ↦ hc' k (by linarith))
+      exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero _ hc')
 
 /-- **The quadratic model plane is onto.** For `c < 2π` not a multiple of `2π`, so that the
 origin is a nondegenerate one-periodic orbit of `(c / 2) ‖y‖²`, the realization

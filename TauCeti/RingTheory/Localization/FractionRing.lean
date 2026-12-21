@@ -34,6 +34,8 @@ of a commutative ring via injectivity and field generation.
   follows from the other hypotheses, since the elements of `M` become units in `T`. It
   generalizes Mathlib's `IsFractionRing.isFractionRing_of_isLocalization`, which is stated for
   commutative rings and takes that bound as a hypothesis.
+* `TauCeti.IsFractionRing.inv_mul_mem_bot_iff_dvd`: a fraction `s⁻¹ c` lies in the coefficient
+  ring exactly when `s ∣ c`, for nonzero `s`.
 * `TauCeti.IsFractionRing.surjective_smul_quotient_one`: a nonzero element of a domain acts
   surjectively on the quotient `K/R` of its fraction field, by division on representatives.
 
@@ -64,6 +66,19 @@ theorem iff_injective_and_closure_range (R F : Type*) [CommRing R] [Field F] [Al
     obtain ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, hab⟩ := hz
     exact ⟨a, b, hab.symm⟩
 
+/-- For `s ≠ 0`, `s⁻¹ c` lies in `A` exactly when `s ∣ c`. -/
+theorem inv_mul_mem_bot_iff_dvd {A K : Type*} [CommRing A] [Field K] [Algebra A K]
+    [IsFractionRing A K] {s : A} (hs : algebraMap A K s ≠ 0) (c : A) :
+    (algebraMap A K s)⁻¹ * algebraMap A K c ∈ (⊥ : Subalgebra A K) ↔ s ∣ c := by
+  rw [Algebra.mem_bot]
+  constructor
+  · rintro ⟨a, ha⟩
+    refine ⟨a, IsFractionRing.injective A K ?_⟩
+    rw [map_mul, ha]
+    simp [hs]
+  · rintro ⟨a, rfl⟩
+    exact ⟨a, by rw [map_mul]; simp [hs]⟩
+
 variable {R : Type*} [CommRing R] (M : Submonoid R) (S T : Type*) [CommRing S] [CommRing T]
   [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
 
@@ -90,6 +105,15 @@ theorem surjective_smul_quotient_one {K : Type*} [Field K] [Algebra R K] [IsFrac
   refine ⟨Submodule.Quotient.mk ((algebraMap R K a)⁻¹ * v), ?_⟩
   dsimp only
   rw [← Submodule.Quotient.mk_smul, Algebra.smul_def, ← mul_assoc, mul_inv_cancel₀ ha', one_mul]
+
+/-- The induced map of fraction rings agrees with the original map on integral inputs. -/
+@[simp]
+theorem map_algebraMap {A B K L : Type*} [CommRing A] [CommRing B]
+    [IsDomain B] [CommRing K] [Algebra A K] [IsFractionRing A K]
+    [CommRing L] [Algebra B L] [IsFractionRing B L] {j : A →+* B}
+    (hj : Function.Injective j) (a : A) :
+    IsFractionRing.map hj (algebraMap A K a) = algebraMap B L (j a) := by
+  simp only [IsFractionRing.map, IsLocalization.map_eq]
 
 end TauCeti.IsFractionRing
 
@@ -133,15 +157,15 @@ variable {A B : Type*} [CommRing A] [CommRing B]
 /-- A ring isomorphism `f : A ≃+* B` identifies the fraction rings of `A ⧸ p.comap f` and
 `B ⧸ p`. -/
 noncomputable def fractionRingQuotientComap (f : A ≃+* B) (p : Ideal B) :
-    FractionRing (A ⧸ p.comap f) ≃+* FractionRing (B ⧸ p) :=
+    FractionRing (A ⧸ p.comap (f : A →+* B)) ≃+* FractionRing (B ⧸ p) :=
   IsFractionRing.ringEquivOfRingEquiv
-    (Ideal.quotientEquiv (p.comap f) p f
+    (Ideal.quotientEquiv (p.comap (f : A →+* B)) p f
       (Ideal.map_comap_of_surjective (f : A →+* B) f.surjective p).symm)
 
 /-- The identification of fraction rings reduces `f`. -/
 @[simp]
 theorem fractionRingQuotientComap_algebraMap_mk (f : A ≃+* B) (p : Ideal B) (a : A) :
-    f.fractionRingQuotientComap p (algebraMap _ _ (Ideal.Quotient.mk (p.comap f) a)) =
+    f.fractionRingQuotientComap p (algebraMap _ _ (Ideal.Quotient.mk (p.comap (f : A →+* B)) a)) =
       algebraMap _ _ (Ideal.Quotient.mk p (f a)) := by
   rw [fractionRingQuotientComap, IsFractionRing.ringEquivOfRingEquiv_algebraMap]
   exact congrArg _ (Ideal.quotientEquiv_mk _ _ _ _ a)

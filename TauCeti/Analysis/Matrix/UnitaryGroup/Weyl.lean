@@ -95,7 +95,8 @@ theorem mem_normalizer_unitaryTorus_iff_toUnits_mem {g : unitaryGroup (Fin n) �
   refine ⟨fun hg => ?_, mem_normalizer_unitaryTorus_of_toUnits_mem⟩
   -- The torus element with `-1` at `i` and `1` elsewhere separates `i` from every other index.
   have hsep (i j : Fin n) (hij : i ≠ j) : ∃ t : Fin n → ℂˣ,
-      Unitary.toUnits g * diagGL t * (Unitary.toUnits g)⁻¹ ∈ diagonalTorus ℂ n ∧ t i ≠ t j := by
+      Unitary.toUnits g * GeneralLinearGroup.diagonal t *
+          (Unitary.toUnits g)⁻¹ ∈ diagonalTorus ℂ n ∧ t i ≠ t j := by
     let z : Fin n → Circle := Pi.mulSingle i (Circle.exp Real.pi)
     have hconj := (Subgroup.mem_normalizer_iff.mp hg _).mp (unitaryTorusHom_mem_unitaryTorus z)
     rw [mem_unitaryTorus_iff_toUnits_mem, map_mul, map_mul, map_inv,

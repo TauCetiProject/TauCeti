@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
+import Mathlib.Topology.MetricSpace.ProperSpace.Real
+import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Topology.UniformSpace.Pi
 
@@ -29,18 +31,22 @@ norm at most `‖s‖ * ∑ i, ‖v i‖`. For constant fibres and `p = 2`, a di
 coordinates has norm at most `√2 * ‖v‖` (`PiLp.norm_sub_le_sqrt_two_mul_norm`), so
 `v ↦ v i - v j` is `√2`-Lipschitz (`PiLp.lipschitzWith_apply_sub_apply`). A vector with a
 coordinate of positive norm has positive `Lᵖ` norm for every `p`
-(`PiLp.norm_pos_of_norm_apply_pos`), and for
+(`PiLp.norm_pos_of_norm_apply_pos`), so only the zero vector has norm zero
+(`PiLp.norm_eq_zero_iff`), and for
 `0 < q < ∞` and `p ≠ 0`, rescaling a nonnegative family `c` to
 `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it from `ℓ^q` to `ℓ^p` without changing its norm
 (`PiLp.norm_toLp_mul_div_rpow`).
 
-For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance. In the other direction, the `L²`
-distance is at most the square root of the number of coordinates times the sup distance.
+For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance, and the `Lᵖ` norm the sup norm
+(`PiLp.norm_ofLp_le`); hence the closed unit ball of the real space `ℓᵖ(ι)` has finite nets for
+the coordinatewise distance (`PiLp.exists_finset_forall_abs_sub_le`). In the other direction,
+the `L²` distance is at most the square root of the number of coordinates times the sup distance.
 These estimates give inclusions between balls in the two metrics. The corresponding
 Cauchy–Schwarz estimate bounds the sum of coordinate norms by `√(card ι)` times the `L²` norm;
 conversely, for `p ≥ 1` the `Lᵖ` norm is at most the sum of coordinate norms
-(`PiLp.norm_le_sum_norm`). Together, a bound between sums of coordinate norms gives a bound between
-an `Lᵖ` norm and an `L²` norm (`PiLp.exists_norm_le_mul_norm_of_sum_norm_le`).
+(`PiLp.norm_le_sum_norm`), which is in turn at most `card ι` times the `Lᵖ` norm
+(`PiLp.sum_norm_le_card_mul_norm`). Together, a bound between sums of coordinate norms gives a
+bound between an `Lᵖ` norm and an `L²` norm (`PiLp.exists_norm_le_mul_norm_of_sum_norm_le`).
 The coordinate spaces may be different seminormed groups, or pseudometric spaces for the
 distance comparisons. A squared-norm bound of `(k + 1) * t²` for a vector of `L²`
 also bounds the number of coordinates with norm exceeding a nonnegative `t` by `k`
@@ -53,6 +59,8 @@ in the slot `f i`, and the vectors so obtained are those whose coordinates outsi
 coordinates of `Lᵖ(Fin n, E)`, for `k ≤ n`, places its coordinates in the slots `j < k`; the
 vectors so obtained are those whose coordinates `j ≥ k` vanish.
 The finite sum against a zero-extended vector reduces to the sum over its original coordinates.
+Consequently, a finite supremum-norm product embeds linearly isometrically into any such product
+with at least as many coordinates (`TauCeti.nonempty_linearIsometry_pi_of_card_le`).
 Over an index type with at most one element and for `p ≠ 0`, the `Lᵖ` norm is the norm of the
 coordinate.
 Reindexing the coordinates along the identity bijection is the identity.
@@ -232,6 +240,14 @@ theorem norm_eq_zero_of_forall_norm_eq_zero [∀ i, SeminormedAddGroup (E i)] {x
   · simp [norm_eq_ciSup, h]
   · simp [norm_eq_sum hp, h, Real.zero_rpow hp.ne', Real.zero_rpow (inv_ne_zero hp.ne')]
 
+/-- A vector in `PiLp p E` has `Lᵖ` norm zero exactly when it is zero, for every exponent
+including `p < 1`. -/
+theorem norm_eq_zero_iff [∀ i, NormedAddCommGroup (E i)] {x : PiLp p E} : ‖x‖ = 0 ↔ x = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ norm_eq_zero_of_forall_norm_eq_zero fun i ↦ by simp [h]⟩
+  ext i
+  by_contra hi
+  exact (norm_pos_of_norm_apply_pos (norm_pos_iff.mpr hi)).ne' h
+
 /-- For `0 < p < ∞`, the `p`-th power of the finite `PiLp` norm equals the sum of the `p`-th powers
 of the coordinate norms. -/
 theorem norm_rpow_eq_sum [∀ i, SeminormedAddGroup (E i)] (hp : 0 < p.toReal) (x : PiLp p E) :
@@ -318,11 +334,18 @@ theorem norm_le_sum_norm [Fact (1 ≤ p)] (x : PiLp p E) : ‖x‖ ≤ ∑ i, �
     _ ≤ ∑ i, ‖single p i (x i)‖ := norm_sum_le _ _
     _ = ∑ i, ‖x i‖ := by simp only [norm_single]
 
+/-- For `p ≥ 1`, the sum of the coordinate norms of a vector is at most `card ι` times its `Lᵖ`
+norm, since each coordinate norm is at most the `Lᵖ` norm. -/
+theorem sum_norm_le_card_mul_norm [Fact (1 ≤ p)] (x : PiLp p E) :
+    ∑ i, ‖x i‖ ≤ Fintype.card ι * ‖x‖ := by
+  refine (Finset.sum_le_card_nsmul _ _ ‖x‖ fun i _ ↦ norm_apply_le x i).trans_eq ?_
+  rw [nsmul_eq_mul, Finset.card_univ]
+
 /-- The sum of coordinate norms of a vector is at most `√(card ι)` times its `L²` norm. -/
 theorem sum_norm_le_sqrt_card_mul_norm (x : PiLp 2 E) :
     ∑ i, ‖x i‖ ≤ Real.sqrt (Fintype.card ι) * ‖x‖ := by
-  simpa [PiLp.norm_eq_of_L2] using
-    Real.sum_mul_le_sqrt_mul_sqrt Finset.univ (fun _ : ι ↦ 1) (fun i ↦ ‖x i‖)
+  simpa only [PiLp.norm_eq_of_L2, Finset.card_univ, abs_of_nonneg (norm_nonneg _)] using
+    Finset.univ.sum_abs_le_sqrt_card_mul_sqrt_sum_sq (fun i ↦ ‖x i‖)
 
 /-- **Comparing norms through sums of coordinate norms.** If the coordinate norms of `f x` add up
 to at most `C` times those of `g x`, for every `x`, then for `p ≥ 1` the `Lᵖ` norm of `f x` is at
@@ -351,6 +374,22 @@ theorem norm_toLp_comp_equiv {E : Type*} [Norm E] {κ : Type*} [Fintype κ]
     exact e.iSup_congr fun _ ↦ rfl
   · simp only [norm_eq_sum hp]
     exact congrArg (· ^ _) (Fintype.sum_equiv e _ _ fun _ ↦ rfl)
+
+/-- Extending a finite family by zero along an embedding preserves its `Lᵖ` norm,
+for every exponent, including zero and infinity. -/
+@[simp]
+theorem norm_toLp_extend_zero {E : Type*} [SeminormedAddCommGroup E] {κ : Type*} [Fintype κ]
+    (e : ι ↪ κ) (x : ι → E) :
+    ‖WithLp.toLp p (Function.extend e x 0)‖ = ‖WithLp.toLp p x‖ := by
+  classical
+  rcases p.trichotomy with rfl | rfl | hp
+  · simp [norm_eq_card, ← Finset.sum_boole,
+      Function.apply_extend (fun a : E ↦ if ‖a‖ ≠ 0 then (1 : ℝ) else 0),
+      Finset.sum_extend_zero_of_injective _ e.injective]
+  · simpa only [PiLp.norm_toLp] using
+      (e.injective.factorsThrough x).norm_extend (by simp)
+  · simp [norm_eq_sum hp, Function.apply_extend (‖·‖ ^ p.toReal), hp.ne',
+      Finset.sum_extend_zero_of_injective _ e.injective]
 
 /-- For `p ≠ 0`, a finite family of multiples of one vector has `Lᵖ` norm equal to the `Lᵖ` norm
 of the coefficients times the norm of the vector. -/
@@ -516,6 +555,22 @@ theorem preimage_ofLp_ball_subset_ball [Nonempty ι] (x : PiLp 2 β) (r : ℝ) :
 
 end PseudoMetricSpace
 
+section SeminormedAddCommGroup
+
+variable {β : ι → Type*} [∀ i, SeminormedAddCommGroup (β i)]
+
+/-- The sup norm of the coordinate vector is at most the `Lᵖ` norm, `p ≥ 1`. -/
+theorem norm_ofLp_le [Fact (1 ≤ p)] (x : PiLp p β) : ‖WithLp.ofLp x‖ ≤ ‖x‖ := by
+  simpa only [dist_zero_right, WithLp.ofLp_zero] using dist_ofLp_le x 0
+
+/-- The `L²` norm is at most the square root of the coordinate count times the sup norm of the
+coordinate vector. -/
+theorem norm_le_sqrt_card_mul_norm_ofLp (x : PiLp 2 β) :
+    ‖x‖ ≤ Real.sqrt (Fintype.card ι) * ‖WithLp.ofLp x‖ := by
+  simpa only [dist_zero_right, WithLp.ofLp_zero] using dist_le_sqrt_card_mul_dist_ofLp x 0
+
+end SeminormedAddCommGroup
+
 section UniformSpace
 
 variable {β : ι → Type*} [∀ i, UniformSpace (β i)]
@@ -616,6 +671,26 @@ theorem norm_coordIndicator_le [Fintype ι'] [SeminormedAddGroup α] (s : Set α
 
 end coordIndicator
 
+/-- For `1 ≤ q`, the closed unit ball of the real space `ℓ^q(ι)` has, for every `δ > 0`, a finite
+nonempty net inside the ball for the coordinatewise distance `δ`. -/
+theorem exists_finset_forall_abs_sub_le (q : ℝ≥0∞) [Fact (1 ≤ q)] {δ : ℝ}
+    (hδ : 0 < δ) : ∃ T : Finset (ι → ℝ), T.Nonempty ∧ (∀ c ∈ T, ‖WithLp.toLp q c‖ ≤ 1) ∧
+      ∀ b : ι → ℝ, ‖WithLp.toLp q b‖ ≤ 1 → ∃ c ∈ T, ∀ i, |b i - c i| ≤ δ := by
+  set B : Set (ι → ℝ) := {b | ‖WithLp.toLp q b‖ ≤ 1}
+  have hB : B ⊆ Metric.closedBall 0 1 := fun b hb ↦ by
+    simpa [B] using (PiLp.norm_ofLp_le (WithLp.toLp q b)).trans hb
+  obtain ⟨t, htB, htfin, hcover⟩ := Metric.finite_approx_of_totallyBounded
+    ((isCompact_closedBall _ _).totallyBounded.subset hB) δ hδ
+  have hcover' (b : ι → ℝ) (hb : b ∈ B) : ∃ c ∈ t, ∀ i, |b i - c i| ≤ δ := by
+    obtain ⟨c, hc, hbc⟩ := Set.mem_iUnion₂.1 (hcover hb)
+    refine ⟨c, hc, fun i ↦ ?_⟩
+    rw [Metric.mem_ball, dist_eq_norm] at hbc
+    simpa [Real.norm_eq_abs] using ((norm_le_pi_norm (b - c) i).trans hbc.le)
+  obtain ⟨c₀, hc₀, -⟩ := hcover' 0 (by simp [B])
+  exact ⟨htfin.toFinset, ⟨c₀, htfin.mem_toFinset.2 hc₀⟩,
+    fun c hc ↦ htB (htfin.mem_toFinset.1 hc),
+    fun b hb ↦ (hcover' b hb).imp fun c hc ↦ ⟨htfin.mem_toFinset.2 hc.1, hc.2⟩⟩
+
 end PiLp
 
 namespace ContinuousLinearMap
@@ -632,6 +707,20 @@ theorem sum_comp_piLpSingleCLM {ι : Type*} [Fintype ι] [DecidableEq ι] {p : �
   rw [← map_sum, PiLp.univ_sum_single]
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- A finite supremum-norm product embeds linearly isometrically into a product with at least
+as many coordinates. -/
+theorem nonempty_linearIsometry_pi_of_card_le {𝕜 E ι ι' : Type*} [Semiring 𝕜]
+    [SeminormedAddCommGroup E] [Module 𝕜 E] [Fintype ι] [Fintype ι']
+    (h : Fintype.card ι ≤ Fintype.card ι') : Nonempty ((ι → E) →ₗᵢ[𝕜] (ι' → E)) := by
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le h
+  exact ⟨(PiLp.equivₗᵢ (𝕜 := 𝕜) _).toLinearIsometry.comp
+    ((LinearIsometry.piLpExtendByZero ∞ 𝕜 E e).comp
+      (PiLp.equivₗᵢ (𝕜 := 𝕜) _).symm.toLinearIsometry)⟩
+
+end TauCeti
 
 namespace LinearIsometry
 
@@ -793,6 +882,17 @@ theorem piLpCongrLeft_refl :
     piLpCongrLeft p 𝕜 E (Equiv.refl ι) = LinearIsometryEquiv.refl 𝕜 (PiLp p fun _ : ι ↦ E) := by
   ext x i
   simp [piLpCongrLeft_apply, Equiv.piCongrLeft'_refl]
+
+/-- Reindexing the coordinates of `Lᵖ(ι, E)` along `e` composes them with `e.symm`. -/
+theorem ofLp_piLpCongrLeft {ι' : Type*} [Fintype ι'] (e : ι ≃ ι') (v : PiLp p fun _ : ι ↦ E) :
+    (piLpCongrLeft p 𝕜 E e v).ofLp = v.ofLp ∘ e.symm :=
+  funext fun _ ↦ by simp [piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
+
+/-- Reindexing the coordinates of `Lᵖ(ι, E)` along `e` moves the coordinate at `i` to `e i`. -/
+@[simp, grind =]
+theorem piLpCongrLeft_apply_apply {ι' : Type*} [Fintype ι'] (e : ι ≃ ι')
+    (v : PiLp p fun _ : ι ↦ E) (i : ι) : piLpCongrLeft p 𝕜 E e v (e i) = v i := by
+  simp [piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
 
 end CongrLeft
 

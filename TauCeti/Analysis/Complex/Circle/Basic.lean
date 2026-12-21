@@ -17,6 +17,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousMap.Star
+public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -63,7 +64,7 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Complex.zpow_mul_conj_zpow_of_mem_sphere`: `z ^ k * conj (z ^ m) = z ^ (k - m)` for a point
   of `sphere (0 : ℂ) 1`, and `Complex.zpow_mul_conj_sub_eq_neg_of_mem_sphere`: there
   `z ^ k * conj a - a = -(z ^ k * conj (z ^ k * conj a - a))`.
-* `Circle.coe_mul_conj_self` and `Circle.conj_coe_mul_self`: `z * conj z = 1` and `conj z * z = 1`
+* `Circle.conj_coe_mul_self`: `conj z * z = 1`
   on the circle, `Circle.inv_conj_coe` and `Complex.inv_conj_eq_self_of_norm_eq_one`:
   `(conj z)⁻¹ = z` on the circle and for `‖z‖ = 1`,
   `Circle.add_mul_coe_eq_coe_mul_conj_mul_add`: `p + t u = u (conj u · p + t)`, and
@@ -72,7 +73,9 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   along the direction `e`, and equals `r` at the point `r i e`.
 * `Circle.exp_pow_eq_neg_one` and `Circle.mixed_power_rotation_factor`: power identities for
   complex exponentials on the circle.
-* `Circle.exists_pow_nat_eq` and `Circle.instRootableByNat`: the circle group has roots of every
+* `Complex.exists_circle_eq_add_div_two`: every point of the closed unit disc is the midpoint of
+  two points of the circle.
+* `Circle.exists_pow_nat_eq` and `Circle.instIsRootableByNat`: the circle group has roots of every
   positive integral degree.
 * `Circle.isSquare`: every point of the circle is a square.
 * `Circle.exp_pow_eq_one_iff`: `exp (i θ)` is an `n`-th root of unity exactly when `θ` is an
@@ -101,8 +104,9 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Circle.isCyclic_of_finite`: every finite subgroup of the circle is cyclic.
 * `Circle.mem_iff_pow_natCard_eq_one`: a finite subgroup of the circle with `N` elements is the
   group of `N`-th roots of unity.
-* `Circle.differentiableAt_coe_inv` and `Circle.contDiff_coe_inv`: the pointwise inverse of a
-  differentiable, respectively `Cⁿ`, circle-valued map is differentiable, respectively `Cⁿ`.
+* `Circle.continuousOn_coe_inv`, `Circle.differentiableAt_coe_inv` and `Circle.contDiff_coe_inv`:
+  the pointwise inverse of a continuous, differentiable, respectively `Cⁿ`, circle-valued map is
+  continuous, differentiable, respectively `Cⁿ`.
 * `Circle.contDiff_coe_of_mul_eq_norm`: a circle-valued map `u` with `u h = |h|` for a
   nowhere-vanishing `h` is `|h| / h`, so it is as regular as `h`.
 * `Circle.coe_mem_unitary` and `TauCeti.circleEquivUnitary`: inclusion of `Circle` into
@@ -250,8 +254,8 @@ theorem exists_pow_nat_eq (z : Circle) {n : ℕ} (hn : n ≠ 0) : ∃ y : Circle
     rw [← exp_nsmul, nsmul_eq_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn), exp_arg]⟩
 
 /-- Every element of the complex unit circle has a root of each positive integral degree. -/
-noncomputable instance instRootableByNat : RootableBy Circle ℕ :=
-  rootableByOfPowLeftSurj Circle ℕ fun hn z ↦ z.exists_pow_nat_eq hn
+instance instIsRootableByNat : IsRootableBy Circle ℕ :=
+  ⟨fun z _ hn ↦ z.exists_pow_nat_eq hn⟩
 
 /-- **The `n`-th roots of unity among the exponentials.** For `n ≠ 0`, `exp (i θ) ^ n = 1` exactly
 when `θ` is an integer multiple of `2π / n`. -/
@@ -326,6 +330,25 @@ theorem continuousAt_exp_neg_arg {x : ℂ} (hx : x ≠ 0) :
 theorem continuousOn_exp_neg_arg : ContinuousOn (fun c : ℂ => exp (-Complex.arg c)) {0}ᶜ :=
   fun _ hx => (continuousAt_exp_neg_arg hx).continuousWithinAt
 
+/-- Every complex number in the closed unit disc is the midpoint of two points of the unit
+circle. -/
+theorem _root_.Complex.exists_circle_eq_add_div_two {c : ℂ} (hc : ‖c‖ ≤ 1) :
+    ∃ u v : Circle, c = ((u : ℂ) + v) / 2 := by
+  set φ := Real.arccos ‖c‖
+  refine ⟨exp (c.arg + φ), exp (c.arg - φ), ?_⟩
+  have hcos : Complex.cos φ = ‖c‖ := by
+    rw [← Complex.ofReal_cos, Real.cos_arccos (by linarith [norm_nonneg c]) hc]
+  have hexp := Complex.two_cos (φ : ℂ)
+  rw [neg_mul, Complex.exp_neg] at hexp
+  have hnorm :
+      (‖c‖ : ℂ) = (Complex.exp (φ * Complex.I) + (Complex.exp (φ * Complex.I))⁻¹) / 2 := by
+    rw [← hcos]
+    linear_combination hexp / 2
+  rw [coe_exp, coe_exp, Complex.ofReal_add, Complex.ofReal_sub, add_mul, sub_mul,
+    Complex.exp_add, Complex.exp_sub]
+  conv_lhs => rw [← Complex.norm_mul_exp_arg_mul_I c, hnorm]
+  ring
+
 /-- Every point of the circle is a square on the circle. -/
 theorem isSquare (z : Circle) : IsSquare z :=
   (z.exists_pow_nat_eq two_ne_zero).imp fun y hy ↦ by rw [← hy, sq]
@@ -335,13 +358,9 @@ theorem coe_inv_mul_sub_one (a b : Circle) :
     ((a⁻¹ * b : Circle) : ℂ) - 1 = ((a⁻¹ : Circle) : ℂ) * ((b : ℂ) - a) := by
   rw [mul_sub, ← coe_mul, ← coe_mul, inv_mul_cancel, coe_one]
 
-/-- A point of the unit circle times its conjugate is `1`. -/
-theorem coe_mul_conj_self (z : Circle) : (z : ℂ) * conj (z : ℂ) = 1 := by
-  rw [← coe_inv_eq_conj, ← coe_mul, mul_inv_cancel, coe_one]
-
 /-- The conjugate of a point of the unit circle times the point is `1`. -/
 theorem conj_coe_mul_self (z : Circle) : conj (z : ℂ) * z = 1 := by
-  rw [mul_comm, coe_mul_conj_self]
+  rw [mul_comm, coe_mul_conj]
 
 /-- A complex number of norm `1` is the inverse of its conjugate. -/
 theorem _root_.Complex.inv_conj_eq_self_of_norm_eq_one {z : ℂ} (h : ‖z‖ = 1) :
@@ -380,6 +399,14 @@ theorem im_conj_mul_add_smul (e : Circle) (z : ℂ) (t : ℝ) :
 theorem im_conj_mul_smul_I_mul (e : Circle) (r : ℝ) :
     (conj (e : ℂ) * (r • (Complex.I * e))).im = r := by
   simp [Complex.real_smul, mul_left_comm, conj_coe_mul_self]
+
+/-- The pointwise inverse of a circle-valued map that is continuous on `s`, as a map into `ℂ`, is
+continuous on `s`. -/
+theorem continuousOn_coe_inv {E : Type*} [TopologicalSpace E] {u : E → Circle} {s : Set E}
+    (hu : ContinuousOn (fun w ↦ (u w : ℂ)) s) :
+    ContinuousOn (fun w ↦ ((u⁻¹ w : Circle) : ℂ)) s := by
+  simp only [Pi.inv_apply, coe_inv]
+  exact hu.inv₀ fun w _ ↦ coe_ne_zero _
 
 /-- The pointwise inverse of a circle-valued map that is differentiable at `z`, as a map into `ℂ`,
 is differentiable at `z`. -/
@@ -547,6 +574,11 @@ theorem continuous_toUnits : Continuous toUnits := by
     simp only [Function.comp_def, toUnits_apply, Units.val_mk0]
   · exact continuous_subtypeVal
   · exact continuous_subtypeVal.comp (continuous_inv (G := Circle))
+
+/-- The circle has no small subgroups, since it embeds continuously into the complex units. -/
+theorem hasNoSmallSubgroups : TauCeti.HasNoSmallSubgroups Circle :=
+  (TauCeti.hasNoSmallSubgroups_units ℂ).of_injective toUnits continuous_toUnits.continuousAt
+    unitSphereToUnits_injective
 
 /-! ### Elements of order two in powers of the circle -/
 

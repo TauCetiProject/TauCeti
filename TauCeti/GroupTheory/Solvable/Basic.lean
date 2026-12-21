@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.Solvable
 public import Mathlib.Order.SupClosed
-public import TauCeti.GroupTheory.Commutator
+public import TauCeti.GroupTheory.Commutator.Basic
 import Mathlib.Data.SetLike.Fintype
 import Mathlib.GroupTheory.QuotientGroup.Simple
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
@@ -29,9 +29,10 @@ that solvability is invariant under isomorphism, and the characterization of sol
 direct products via the two surjective projections and the converse product instance, that a
 nontrivial finite solvable group has a normal subgroup of prime index, and that in a perfect group
 a normal subgroup supplemented by a solvable subgroup, or by a subgroup normalizing a solvable
-subgroup whose conjugates generate the group, is the whole group. A group is solvable when every
-element outside some proper subgroup squares to one. Finally, the image of a homomorphism is
-solvable as soon as the image of a normal subgroup with solvable quotient is.
+subgroup whose conjugates generate the group, is the whole group; hence a proper normal subgroup of
+a perfect group with a simple quotient by a solvable normal subgroup `N` lies in `N`. A group is
+solvable when every element outside some proper subgroup squares to one. Finally, the image of a
+homomorphism is solvable as soon as the image of a normal subgroup with solvable quotient is.
 
 The identity formulation is useful when a group is represented by an affine scheme: an identity
 between derived words can be checked on a schematically dense family of points, while the
@@ -48,6 +49,8 @@ subgroup-valued definition of the derived series cannot be compared pointwise in
   quotient lies in a normal subgroup of prime index.
 * `Subgroup.Normal.eq_top_of_self_sup_eq_top_of_isSolvable`: in a perfect group, a normal
   subgroup supplemented by a solvable subgroup is the whole group.
+* `Subgroup.Normal.le_of_isSimpleGroup_quotient`: in a perfect group with a simple quotient by a
+  solvable normal subgroup `N`, every proper normal subgroup lies in `N`.
 * `Subgroup.Normal.eq_top_of_self_sup_eq_top_of_le_normalizer`: in a perfect group, a normal
   subgroup supplemented by a subgroup normalizing a solvable subgroup whose conjugates generate the
   group is the whole group.
@@ -146,6 +149,21 @@ theorem _root_.Subgroup.Normal.eq_top_of_self_sup_eq_top_of_isSolvable {G : Type
     exact hNH
   exact Group.IsPerfect.not_isSolvable (G ⧸ N)
     (Group.isSolvable_of_surjective (MonoidHom.range_eq_top.mp hrange))
+
+/-- In a perfect group `G` whose quotient by a solvable normal subgroup `N` is simple, every proper
+normal subgroup `K` is contained in `N`: otherwise `K` maps onto the simple quotient, so `K ⊔ N = ⊤`
+and `Subgroup.Normal.eq_top_of_self_sup_eq_top_of_isSolvable` forces `K = ⊤`. -/
+theorem _root_.Subgroup.Normal.le_of_isSimpleGroup_quotient {G : Type*} [Group G]
+    [Group.IsPerfect G] {K : Subgroup G} (hK : K.Normal) (hK' : K ≠ ⊤) {N : Subgroup G} [N.Normal]
+    [Group.IsSolvable N] [IsSimpleGroup (G ⧸ N)] : K ≤ N := by
+  let π := QuotientGroup.mk' N
+  rcases (hK.map π (QuotientGroup.mk'_surjective _)).eq_bot_or_eq_top with hb | ht
+  · rw [← QuotientGroup.ker_mk' N]
+    exact (Subgroup.map_eq_bot_iff K).1 hb
+  · have hsup := Subgroup.comap_map_eq π K
+    rw [ht, Subgroup.comap_top, QuotientGroup.ker_mk'] at hsup
+    have := hK
+    exact absurd (Subgroup.Normal.eq_top_of_self_sup_eq_top_of_isSolvable hsup.symm) hK'
 
 /-- In a perfect group, let `U` be a solvable subgroup whose conjugates generate the group, and let
 `B` normalize `U`. Then a normal subgroup `H` supplemented by `B`, in the sense that `H ⊔ B = ⊤`, is

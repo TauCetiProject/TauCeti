@@ -19,8 +19,9 @@ This file records the variant for a family of sets such that every point of the 
 some member of the family as a neighbourhood, as happens for the preimages of such a cover under
 a continuous map. It also records the consequence for an injective continuous map `f` from a
 compact space to a metric space: points with close images lie in a common member of any open
-cover of the domain. Finally, a neighbourhood of a compact set and the Heine–Cantor modulus of a
-map continuous at its points admit a common positive radius.
+cover of the domain, and so a map continuous near a closed set is uniformly continuous on it with
+respect to the distances of the images. Finally, a neighbourhood of a compact set and the
+Heine–Cantor modulus of a map continuous at its points admit a common positive radius.
 
 ## Main declarations
 
@@ -34,6 +35,9 @@ map continuous at its points admit a common positive radius.
 * `TauCeti.exists_pos_forall_dist_lt_mem_of_subset`: for such a map, a closed set `S` and an open
   set `O ⊇ S`, a positive `m` such that the points whose images are at distance less than `m` from
   the image of a point of `S` lie in `O`.
+* `TauCeti.exists_pos_forall_dist_lt_dist_lt_of_subset`: for such a map, a closed set `S`, an
+  open set `O ⊇ S` and a map `g` continuous on `O`, a positive `m` such that two points of `S`
+  whose images are at distance less than `m` have images under `g` less than `ε` apart.
 * `IsCompact.exists_pos_forall_mem_and_dist_lt`: for a compact set `L`, a neighbourhood `U` of
   `L`, a map `h` continuous at the points of `L` and `ε > 0`, a positive `η` such that the points
   within `η` of a point `y ∈ L` lie in `U` and are mapped within `ε` of `h y`.
@@ -104,6 +108,33 @@ theorem exists_pos_forall_dist_lt_mem_of_subset {X Y : Type*} [TopologicalSpace 
   cases b
   · exact absurd hz hzb
   · exact hyb
+
+/-- **Uniform continuity through an injective map.** For an injective continuous map `f` from a
+compact space to a metric space, a closed set `S`, an open set `O ⊇ S` and a map `g` into a
+pseudometric space continuous on `O`, for every `ε > 0` there is `m > 0` such that any two points
+of `S` whose images under `f` are at distance less than `m` have images under `g` at distance less
+than `ε`. -/
+theorem exists_pos_forall_dist_lt_dist_lt_of_subset {X Y Z : Type*} [TopologicalSpace X]
+    [CompactSpace X] [MetricSpace Y] [PseudoMetricSpace Z] {f : X → Y} (hf : Continuous f)
+    (hinj : Injective f) {S O : Set X} (hS : IsClosed S) (hO : IsOpen O) (hSO : S ⊆ O)
+    {g : X → Z} (hg : ContinuousOn g O) {ε : ℝ} (hε : 0 < ε) :
+    ∃ m > 0, ∀ x ∈ S, ∀ y ∈ S, dist (f x) (f y) < m → dist (g x) (g y) < ε := by
+  -- Apply the Lebesgue number of the open cover of `Sᶜ` and the sets `O ∩ g⁻¹ B(g z, ε / 2)`.
+  obtain ⟨m, hm, h⟩ := exists_pos_forall_dist_lt_exists_mem hf hinj
+    (W := fun i : Option X ↦ i.elim Sᶜ fun z ↦ O ∩ g ⁻¹' ball (g z) (ε / 2))
+    (fun i ↦ by cases i <;> simp [hS.isOpen_compl, hg.isOpen_inter_preimage hO isOpen_ball])
+    fun y _ ↦ by
+      by_cases hy : y ∈ S
+      · exact mem_iUnion.2 ⟨some y, hSO hy, mem_ball_self (half_pos hε)⟩
+      · exact mem_iUnion.2 ⟨none, hy⟩
+  refine ⟨m, hm, fun x hx y _ hxy ↦ ?_⟩
+  obtain ⟨i, hxi, hyi⟩ := h x y hxy
+  cases i with
+  | none => exact absurd hx hxi
+  | some z =>
+    calc dist (g x) (g y) ≤ dist (g x) (g z) + dist (g y) (g z) := dist_triangle_right _ _ _
+      _ < ε / 2 + ε / 2 := add_lt_add hxi.2 hyi.2
+      _ = ε := add_halves ε
 
 end TauCeti
 

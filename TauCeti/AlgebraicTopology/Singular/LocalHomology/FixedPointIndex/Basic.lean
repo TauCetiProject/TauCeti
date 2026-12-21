@@ -8,8 +8,10 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 public import TauCeti.Topology.ContinuousMap.Algebra
 public import TauCeti.Topology.Sets.Opens.SubtypeVal
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Homotopy.Homotopic.Iterate
 
 /-!
 # The fixed-point index of a map of an open subset of a vector space
@@ -107,6 +109,10 @@ opposite signs, one degenerate fixed point or none.
   has compact fixed set when its fixed points, read in `[0, 1] × X`, form a compact set.
 * `ContinuousMap.Homotopy.isCompact_setOf_apply_one_eq`: the end map of a homotopy with compact
   fixed set has compact fixed set.
+* `ContinuousMap.Homotopy.sign_det_one_sub_eq_of_isCompact`: the only fixed point of the maps of a
+  homotopy with compact fixed set keeps the sign of `det (1 - P)`.
+* `ContinuousMap.Homotopy.sign_det_one_sub_comp_self_eq_of_isCompact`: the same for the second
+  iterates, which gives the sign of `det (1 - P P)`.
 * `ContinuousMap.fixedPointIndex_eq_sign_det_of_forall_eq`: an affine map `z ↦ A z + v` with
   `1 - A` invertible has index `sign det (1 - A)` on every open set containing its fixed point.
 * `ContinuousMap.fixedPointIndex_const`: a constant map with value in `U` has index `1`.
@@ -306,7 +312,7 @@ theorem fixedPointIndex_comp_inclusion {V : Opens E} (hVU : V ≤ U) (f : C(U, E
     rw [preimage_displacement_zero]
     exact fun z hz ↦ ⟨⟨z, hV z hz⟩, rfl⟩
   rw [fixedPointIndex, fixedPointIndex, displacement_comp_inclusion,
-    ← HomologicalOrientation.localDegree_comap_comp _ _ rfl rfl hι _ hzero,
+    ← HomologicalOrientation.localDegree_comap _ _ rfl rfl hι _ hzero,
     HomologicalOrientation.comap_comap_of_comp_eq _ _ hι V.isOpenEmbedding' rfl]
 
 /-- **Additivity of the fixed-point index**: if the fixed set of `f : U → E` is compact and covered
@@ -438,6 +444,60 @@ theorem Homotopy.isCompact_setOf_apply_one_eq {X : Type*} [TopologicalSpace X]
     rw [mem_singleton_iff] at ht
     subst ht
     simpa using hp
+
+/-- **A unique nondegenerate fixed point keeps its sign along a homotopy.** Let `H` be a homotopy
+of self-maps `φ_τ` of `E` whose fixed points `(τ, z)` in `[0, 1] × U` lie in a compact set `K`.
+If `p₀` and `p₁` are the only points of `U` fixed by `φ₀` and `φ₁`, where these maps have
+derivatives `P₀` and `P₁` with `1 - P₀` and `1 - P₁` invertible, then
+`sign det (1 - P₁) = sign det (1 - P₀)`. Typically `K` is the fixed set of an iterate
+`τ ↦ φ_τ^[n]`, which contains that of `H`. -/
+theorem Homotopy.sign_det_one_sub_eq_of_isCompact {φ₀ φ₁ : C(E, E)} (H : φ₀.Homotopy φ₁)
+    {K : Set (unitInterval × U)} (hK : IsCompact K) (hHK : ∀ p, H (p.1, p.2) = p.2 → p ∈ K)
+    {p₀ p₁ : E} (h₀ : {z | z ∈ U ∧ φ₀ z = z} = {p₀}) (h₁ : {z | z ∈ U ∧ φ₁ z = z} = {p₁})
+    {P₀ P₁ : E →L[ℝ] E} (hP₀ : HasFDerivAt φ₀ P₀ p₀) (hP₁ : HasFDerivAt φ₁ P₁ p₁)
+    (hP₀' : (1 - P₀).det ≠ 0) (hP₁' : (1 - P₁).det ≠ 0) :
+    SignType.sign (1 - P₁).det = SignType.sign (1 - P₀).det := by
+  obtain ⟨hp₀U, hp₀⟩ : p₀ ∈ U ∧ φ₀ p₀ = p₀ := (Set.ext_iff.1 h₀ p₀).2 rfl
+  obtain ⟨hp₁U, hp₁⟩ : p₁ ∈ U ∧ φ₁ p₁ = p₁ := (Set.ext_iff.1 h₁ p₁).2 rfl
+  let G := H.compContinuousMap U.subtypeVal
+  have hG : IsCompact {p : unitInterval × U | G p = p.2} :=
+    hK.of_isClosed_subset (isClosed_eq G.continuous (continuous_subtypeVal.comp continuous_snd))
+      fun p hp ↦ hHK p (by
+        simpa only [Set.mem_ofPred_eq, G, compContinuousMap_apply, Opens.subtypeVal_apply] using hp)
+  have h := fixedPointIndex_eq_of_homotopy G hG
+  -- The only fixed points are `p₀` at `τ = 0` and `p₁` at `τ = 1`.
+  have h₀' : {z | φ₀.comp U.subtypeVal z = z} = {⟨p₀, hp₀U⟩} := by
+    ext z
+    simpa [Subtype.ext_iff] using Set.ext_iff.1 h₀ z
+  have h₁' : {z | φ₁.comp U.subtypeVal z = z} = {⟨p₁, hp₁U⟩} := by
+    ext z
+    simpa [Subtype.ext_iff] using Set.ext_iff.1 h₁ z
+  rw [fixedPointIndex_eq_localFixedPointIndex _ h₀', fixedPointIndex_eq_localFixedPointIndex _ h₁',
+    localFixedPointIndex_eq_sign_det (φ := φ₀) hp₀ (.of_forall fun _ ↦ by simp) hP₀ hP₀',
+    localFixedPointIndex_eq_sign_det (φ := φ₁) hp₁ (.of_forall fun _ ↦ by simp) hP₁ hP₁'] at h
+  -- Signs are determined by their values in `ℤ`.
+  exact (by decide : ∀ a b : SignType, (a : ℤ) = b → a = b) _ _ h.symm
+
+/-- **A unique nondegenerate fixed point of the second iterates keeps the sign of
+`det (1 - P P)`.** Let `H` be a homotopy of self-maps `φ_τ` of `E` whose points `(τ, z)` of
+`[0, 1] × U` fixed by `φ_τ ∘ φ_τ` lie in a compact set `K`. If `p₀` and `p₁` are fixed points of
+`φ₀` and `φ₁` and the only points of `U` fixed by `φ₀^[2]` and `φ₁^[2]`, where `φ₀` and `φ₁` have
+derivatives `P₀` and `P₁` with `1 - P₀ P₀` and `1 - P₁ P₁` invertible, then
+`sign det (1 - P₁ P₁) = sign det (1 - P₀ P₀)`: this is
+`ContinuousMap.Homotopy.sign_det_one_sub_eq_of_isCompact` for the second iterates
+`τ ↦ φ_τ^[2]`. With `det (1 - P P) = det (1 - P) det (1 + P)` it gives the sign of `det (1 + P)`
+once that of `det (1 - P)` is known. -/
+theorem Homotopy.sign_det_one_sub_comp_self_eq_of_isCompact {φ₀ φ₁ : C(E, E)}
+    (H : φ₀.Homotopy φ₁) {K : Set (unitInterval × U)} (hK : IsCompact K)
+    (hHK : ∀ p : unitInterval × U, Function.IsPeriodicPt (fun z ↦ H (p.1, z)) 2 p.2 → p ∈ K)
+    {p₀ p₁ : E} (hp₀ : φ₀ p₀ = p₀) (hp₁ : φ₁ p₁ = p₁) (h₀ : {z | z ∈ U ∧ φ₀^[2] z = z} = {p₀})
+    (h₁ : {z | z ∈ U ∧ φ₁^[2] z = z} = {p₁}) {P₀ P₁ : E →L[ℝ] E} (hP₀ : HasFDerivAt φ₀ P₀ p₀)
+    (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hP₀' : (1 - P₀ ∘L P₀).det ≠ 0)
+    (hP₁' : (1 - P₁ ∘L P₁).det ≠ 0) :
+    SignType.sign (1 - P₁ ∘L P₁).det = SignType.sign (1 - P₀ ∘L P₀).det :=
+  (H.iterate 2).sign_det_one_sub_eq_of_isCompact hK
+    (fun p hp ↦ hHK p (by rwa [iterate_apply] at hp)) h₀ h₁ (hP₀.comp_self_of_apply_eq hp₀)
+    (hP₁.comp_self_of_apply_eq hp₁) hP₀' hP₁'
 
 /-- **The fixed-point index of an affine map**: if `f : U → E` is the restriction of an affine map
 `z ↦ A z + v` with `1 - A` invertible, whose fixed point `x` lies in `U`, then the fixed-point index

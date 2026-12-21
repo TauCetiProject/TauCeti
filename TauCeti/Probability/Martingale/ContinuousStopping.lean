@@ -62,8 +62,8 @@ private theorem Martingale.stoppedProcess_dyadicCeilTime_ae_eq_condExp
       μ[M T | ((isStoppingTime_const ℱ T).min (hτ.dyadicCeilTime n)).measurableSpace] := by
   have hc : (range (fun ω ↦ min (T : WithTop ℝ≥0)
       (TauCeti.dyadicCeilTime n (τ ω)))).Countable :=
-    ((countable_singleton (T : WithTop ℝ≥0)).mono range_const_subset).range_min
-      (TauCeti.countable_range_dyadicCeilTime τ n)
+    ((countable_singleton (T : WithTop ℝ≥0)).mono range_const_subset).range_comp₂
+      (TauCeti.countable_range_dyadicCeilTime τ n) min
   exact hM.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range
     ((isStoppingTime_const ℱ T).min (hτ.dyadicCeilTime n)) (fun _ ↦ min_le_left _ _) hc
 
@@ -89,7 +89,7 @@ theorem Martingale.tendsto_eLpNorm_stoppedProcess_dyadicCeilTime
         atTop (𝓝 (stoppedProcess M τ T ω)) :=
     hcont.mono fun ω hω ↦ TauCeti.tendsto_stoppedProcess_dyadicCeilTime M τ T ω
       (continuousWithinAt_Ioi_iff_Ici.1 (hω _))
-  have hmem := hui.memLp_of_ae_tendsto hlim
+  have hmem := hui.memLp_of_ae_tendsto hlim (zero_lt_one.trans_le hp).ne'
   exact tendsto_Lp_finite_of_tendsto_ae hp hp_top
     (fun n ↦ hui.aestronglyMeasurable n) hmem hui.unifIntegrable hlim
 

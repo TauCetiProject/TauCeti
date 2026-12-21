@@ -26,7 +26,8 @@ representation `ρ` of `GL_m(K)` with `I₁` compact of invertible pro-order and
   of a unit-diagonal eigenvector `x` that is scaled by `σ` whenever `σ` preserves `ξ` on
   single-coordinate unit diagonals, when `ℓ x = 0`.
 * `Representation.IsExponent.eventually_map_apply_diagGL_pow_eq_zero`: for each
-  `z ∈ ρ.cyclicSubrepresentation x`, `ℓ (ρ (diagGL (s ^ n)) z) = 0` for all sufficiently large `n`.
+  `z ∈ ρ.cyclicSubrepresentation x`, `ℓ (ρ (GeneralLinearGroup.diagonal (s ^ n)) z) = 0` for all
+  sufficiently large `n`.
 * `Representation.IsExponent.map_eq_zero_of_mem_cyclicSubrepresentation_iwahoriOne`: vanishing of
   `ℓ` on `ρ.cyclicSubrepresentation x` when `ℓ` vanishes on all permutation translates of `x`.
 * `Representation.IsExponent.map_ne_zero_of_ne_zero_on_cyclicSubrepresentation_iwahoriOne`: under
@@ -94,7 +95,8 @@ private theorem map_apply_dominant_mul_permutationGL_eq_zero
     {ξ' : (m → Kˣ) →* R}
     (hξ : ∀ (t : m → Kˣ)
       (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
-      ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ = ξ' t)
+      ξ ⟨GeneralLinearGroup.diagonal t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr
+          ht⟩ = ξ' t)
     (hx : x ∈ invariants (ρ.comp ((TauCeti.iwahoriOne m
       (Valued.v (R := K)).valuationSubring).map (GeneralLinearGroup.map (algebraMap _ K))).subtype))
     {t : GL m K} (ht : t ∈ (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m)
@@ -112,7 +114,8 @@ variable [MulArchimedean ((Valued.v (R := K)).valuationSubring.ValueGroupˣ)]
   {ξ' : (m → Kˣ) →* R} {s : m → Kˣ}
   (hξ : ∀ (t : m → Kˣ)
     (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
-    ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ = ξ' t)
+    ξ ⟨GeneralLinearGroup.diagonal t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩
+        = ξ' t)
   (hx : x ∈ invariants (ρ.comp ((TauCeti.iwahoriOne m
     (Valued.v (R := K)).valuationSubring).map (GeneralLinearGroup.map (algebraMap _ K))).subtype))
   (hs : StrictMono fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (s i : K))
@@ -120,12 +123,13 @@ variable [MulArchimedean ((Valued.v (R := K)).valuationSubring.ValueGroupˣ)]
 include hξ hx hs
 
 /-- If `x` is `I₁`-fixed, `s` is strictly dominant, and `ℓ` vanishes on all `ρ (permutationGL σ) x`,
-then for each `z ∈ ρ.cyclicSubrepresentation x`, `ℓ (ρ (diagGL (s ^ n)) z) = 0` for all
+then for each `z ∈ ρ.cyclicSubrepresentation x`, `ℓ (ρ (GeneralLinearGroup.diagonal (s ^ n)) z) = 0`
+for all
 sufficiently large `n`. -/
 theorem IsExponent.eventually_map_apply_diagGL_pow_eq_zero
     (hperm : ∀ σ : Equiv.Perm m, ℓ (ρ (TauCeti.permutationGL σ) x) = 0)
     {z : V} (hz : z ∈ ρ.cyclicSubrepresentation x) :
-    ∀ᶠ n : ℕ in atTop, ℓ (ρ (TauCeti.diagGL (s ^ n)) z) = 0 := by
+    ∀ᶠ n : ℕ in atTop, ℓ (ρ (GeneralLinearGroup.diagonal (s ^ n)) z) = 0 := by
   simpa only [map_pow] using
     eventually_map_apply_pow_eq_zero_of_mem_cyclicSubrepresentation
       (fun c hc ↦ hℓ.map_apply_of_mem hc) (fun k hk ↦ hx ⟨k, hk⟩)
@@ -139,7 +143,8 @@ theorem IsExponent.map_eq_zero_of_mem_cyclicSubrepresentation_iwahoriOne
     (hperm : ∀ σ : Equiv.Perm m, ℓ (ρ (TauCeti.permutationGL σ) x) = 0)
     {z : V} (hz : z ∈ ρ.cyclicSubrepresentation x) : ℓ z = 0 := by
   let sT : (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m :=
-    ⟨diagGL s, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr hs.monotone⟩
+    ⟨GeneralLinearGroup.diagonal s, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr
+        hs.monotone⟩
   have hs_reg : IsSMulRegular W (ξ sT) := by
     rw [hξ s hs.monotone]
     exact ((Group.isUnit s).map ξ').isSMulRegular W

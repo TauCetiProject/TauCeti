@@ -83,6 +83,8 @@ divides the coordinates in `ℤ̂` by `u`.
 * `TauCeti.PrimeToPTateModule.ratChar_ofAdd_eq_zpow`: the character of `(ζ_n)_n` sends `q` to
   `ζ_n ^ k` whenever `q = k / n`; it is trivial on `ℤ` and determines the point
   (`TauCeti.PrimeToPTateModule.ratChar_injective`).
+* `TauCeti.PrimeToPTateModule.ratChar_ofAdd_inv_natCast`: the character of `(ζ_n)_n` sends
+  `1 / n` to `ζ_n`.
 * `TauCeti.PrimeToPTateModule.ratChar_ofAdd_eq_one_iff`: if every `ζ_n` is primitive, the
   character vanishes exactly on `ℤ`.
 * `TauCeti.PrimeToPTateModule.coe_proj_zHatLift`: the level-`n` component of `zHat.lift ζ a` is
@@ -593,6 +595,13 @@ theorem ratChar_ofAdd_intCast_div (x : PrimeToPTateModule 1 E)
     ratChar E x (.ofAdd ((k : ℚ) / (n : ℕ))) = (proj n x : Eˣ) ^ k :=
   ratChar_ofAdd_eq_zpow x n (div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr n.property.1)).symm
 
+/-- The character attached to `ζ` sends `1 / n` to the component `ζ_n`. -/
+@[simp]
+theorem ratChar_ofAdd_inv_natCast (x : PrimeToPTateModule 1 E)
+    (n : {m : ℕ // m ≠ 0 ∧ m.Coprime 1}) :
+    ratChar E x (.ofAdd ((n : ℕ) : ℚ)⁻¹) = proj n x := by
+  simpa using ratChar_ofAdd_intCast_div x n 1
+
 /-- The character attached to `ζ` is trivial on the integers. -/
 @[simp]
 theorem ratChar_ofAdd_intCast (x : PrimeToPTateModule 1 E) (k : ℤ) :
@@ -607,7 +616,7 @@ character sends `1 / n` to the component `ζ_n`. -/
 theorem ratChar_injective : Function.Injective (ratChar E) := by
   refine (injective_iff_map_eq_one _).2 fun x hx ↦ ext fun n ↦ Subtype.ext ?_
   have h := ratChar_ofAdd_intCast_div x n 1
-  rw [hx, MonoidHom.one_apply, zpow_one] at h
+  rw [hx, one_apply, zpow_one] at h
   rw [← h, map_one, OneMemClass.coe_one]
 
 /-- If every component `ζ_n` of `ζ` is a primitive `n`-th root of unity, then the character

@@ -34,6 +34,8 @@ open cover of its source. Lifts along a jointly monic pair glue along an open co
   whose images under a morphism from `Spec R` lie in affine opens cover `Spec R`.
 * `AlgebraicGeometry.Scheme.Hom.exists_openCover_coprod`: a morphism `T ⟶ A ⨿ B` factors
   through `A` or through `B` on each member of an open cover of `T`.
+* `AlgebraicGeometry.Scheme.Cover.isPullback_pullbackHom`: each member of the pullback cover
+  forms a cartesian square with the corresponding member of the original cover.
 * `AlgebraicGeometry.Scheme.OpenCover.exists_lift_of_jointlyMono₂`: for a jointly monic pair
   `t, s : R ⟶ U`, a pair of morphisms `T ⟶ U` lifts to `R` once it lifts on an open cover of `T`.
 * `AlgebraicGeometry.Scheme.OpenCover.pullback₁_f_eq_counit_app_left`: the inclusions of the
@@ -89,6 +91,19 @@ theorem exists_openCover_coprod {T A B : Scheme.{u}} (r : T ⟶ A ⨿ B) :
     · exact .inr ⟨pullback.snd _ _, pullback.condition⟩⟩
 
 end AlgebraicGeometry.Scheme.Hom
+
+/-- Each member of the pullback of a cover along `f` is the fibre product along `f` of
+the corresponding member of the original cover. -/
+theorem AlgebraicGeometry.Scheme.Cover.isPullback_pullbackHom {X Y : Scheme.{u}}
+    {P : MorphismProperty Scheme.{u}} [P.IsStableUnderBaseChange]
+    [IsJointlySurjectivePreserving P] (𝒰 : X.Cover.{v} (precoverage P)) (f : Y ⟶ X)
+    (i : 𝒰.I₀) :
+    IsPullback ((𝒰.pullback₁ f).f i) (𝒰.pullbackHom f i) f (𝒰.f i) := by
+  -- The first projection is a component of the underlying hypercover, while the
+  -- second is the scheme cover's map back to the original member.
+  dsimp only [Precoverage.ZeroHypercover.pullback₁_toPreZeroHypercover,
+    PreZeroHypercover.pullback₁_f, Scheme.Cover.pullbackHom]
+  exact IsPullback.of_hasPullback _ _
 
 namespace AlgebraicGeometry.Scheme.OpenCover
 

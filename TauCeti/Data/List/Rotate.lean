@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.Perm.List
 public import Mathlib.Logic.Equiv.Fin.Rotate
 
 import Mathlib.Data.List.Flatten
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Transporting list rotations
@@ -41,6 +41,8 @@ cycle of digits is compared with the same construction for a rotated cycle.
   permutations on the image.
 * `List.formPerm_append_apply_of_mem_right` and `List.formPerm_append_apply_getLast_left`: the
   permutation formed by `T ++ V` on the entries of `V`, and on the last entry of `T`.
+* `List.formPerm_concat_apply_last`: the permutation formed by `l ++ [x]` sends `x` to the head
+  of `l`, or to `x` itself if `l` is empty.
 * `List.IsRotated.filter`: filtering preserves cyclic rotation of lists.
 * `List.IsRotated.apply_prod_eq`: a function `φ` with `φ (x * y) = φ (y * x)`, such as a trace,
   takes the same value on the products of cyclically rotated lists.
@@ -70,6 +72,19 @@ cycle of digits is compared with the same construction for a rotated cycle.
 public section
 
 namespace List
+
+/-- Two rotations of a list without repetitions agree if their first entries agree. -/
+theorem IsRotated.eq_of_head?_eq {α : Type*} {l l' : List α} (h : IsRotated l l')
+    (hd : l.Nodup) (he : l.head? = l'.head?) : l = l' := by
+  obtain ⟨n, rfl⟩ := h
+  rcases eq_or_ne l [] with rfl | hn
+  · simp
+  have h0 := length_pos_of_ne_nil hn
+  have hm := Nat.mod_lt n h0
+  rw [← rotate_mod l n] at he ⊢
+  rw [head?_rotate hm, head?_eq_getElem?] at he
+  have hidx : 0 = n % l.length := by simpa [h0, hm, hd.getElem_inj_iff] using he
+  rw [← hidx, rotate_zero]
 
 /-- The equivalence which sends the index of an entry in `l.rotate k` to its original index in
 `l`. It is the cast along preservation of length followed by addition of `k` modulo the list
@@ -174,6 +189,13 @@ theorem formPerm_append_apply_getLast_left {α : Type*} [DecidableEq α] {T V : 
     simp only [← hz]
     exact (getLast_append_of_ne_nil _ hT).symm
   simp only [hz, hl, formPerm_apply_getLast, head_cons]
+
+/-- The permutation formed by `l ++ [x]` sends `x` to the head of `l`, or to `x` itself if `l` is
+empty. -/
+@[simp]
+theorem formPerm_concat_apply_last {α : Type*} [DecidableEq α] (l : List α) (x : α) :
+    (l ++ [x]).formPerm x = l.headD x := by
+  cases l <;> simp
 
 /-- Filtering cyclically rotated lists by the same Boolean predicate preserves their cyclic
 rotation. -/

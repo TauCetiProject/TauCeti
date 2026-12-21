@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Computability.PartrecCode
 public import Mathlib.Computability.TuringDegree
+public import Mathlib.Data.Set.Countable
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Data.PFun.Basic
 
@@ -50,6 +51,10 @@ program uniformly in the oracle.
 
 ## Main results
 
+* `TauCeti.Oracle.Single.Code.encode_zero`, `TauCeti.Oracle.Single.Code.encode_pair`,
+  `TauCeti.Oracle.Single.Code.ofNat_zero`,
+  `TauCeti.Oracle.Single.Code.ofNat_four_mul_pair_add_five` and their neighbours: explicit
+  encoding and decoding equations for every constructor of `Code`.
 * `TauCeti.Oracle.Single.Code.primrec₂_pair` and its neighbours: the program constructors are
   primitive recursive on numbers of programs.
 * `TauCeti.Oracle.Single.Code.encode_lt_pair` and its neighbours: the components of a compound
@@ -78,6 +83,8 @@ program uniformly in the oracle.
   and restricting partial decoding to a program's domain.
 * `TauCeti.Oracle.Single.Code.turingReducible_iff_exists_code`: the same for Turing
   reducibility.
+* `PFun.countable_setOf_turingReducible`: only countably many partial functions are Turing
+  reducible to a given oracle.
 
 ## References
 
@@ -185,6 +192,94 @@ theorem encodeCode_eq : encode = encodeCode :=
 /-- The `Denumerable` decoding of programs is `TauCeti.Oracle.Single.Code.ofNatCode`. -/
 theorem ofNatCode_eq : ofNat Code = ofNatCode :=
   rfl
+
+/-- The `zero` instruction has number `0`. -/
+theorem encode_zero : encode zero = 0 := by
+  simp only [encodeCode_eq, encodeCode]
+
+/-- The `succ` instruction has number `1`. -/
+theorem encode_succ : encode succ = 1 := by
+  simp only [encodeCode_eq, encodeCode]
+
+/-- The `left` instruction has number `2`. -/
+theorem encode_left : encode left = 2 := by
+  simp only [encodeCode_eq, encodeCode]
+
+/-- The `right` instruction has number `3`. -/
+theorem encode_right : encode right = 3 := by
+  simp only [encodeCode_eq, encodeCode]
+
+/-- The `oracle` instruction has number `4`. -/
+theorem encode_oracle : encode oracle = 4 := by
+  simp only [encodeCode_eq, encodeCode]
+
+/-- The number of `pair cf cg` is `4 * Nat.pair (encode cf) (encode cg) + 5`. -/
+theorem encode_pair (cf cg : Code) :
+    encode (pair cf cg) = 4 * Nat.pair (encode cf) (encode cg) + 5 := by
+  simp only [encodeCode_eq, encodeCode]
+
+/-- The number of `comp cf cg` is `4 * Nat.pair (encode cf) (encode cg) + 6`. -/
+theorem encode_comp (cf cg : Code) :
+    encode (comp cf cg) = 4 * Nat.pair (encode cf) (encode cg) + 6 := by
+  simp only [encodeCode_eq, encodeCode, Nat.add_assoc]
+
+/-- The number of `prec cf cg` is `4 * Nat.pair (encode cf) (encode cg) + 7`. -/
+theorem encode_prec (cf cg : Code) :
+    encode (prec cf cg) = 4 * Nat.pair (encode cf) (encode cg) + 7 := by
+  simp only [encodeCode_eq, encodeCode, Nat.add_assoc]
+
+/-- The number of `rfind' cf` is `4 * encode cf + 8`. -/
+theorem encode_rfind' (cf : Code) : encode (rfind' cf) = 4 * encode cf + 8 := by
+  simp only [encodeCode_eq, encodeCode, Nat.add_assoc]
+
+/-- Decoding `0` gives `zero`. -/
+@[simp]
+theorem ofNat_zero : ofNat Code 0 = zero := by
+  simpa [encode_zero] using ofNat_encode zero
+
+/-- Decoding `1` gives `succ`. -/
+@[simp]
+theorem ofNat_one : ofNat Code 1 = succ := by
+  simpa [encode_succ] using ofNat_encode succ
+
+/-- Decoding `2` gives `left`. -/
+@[simp]
+theorem ofNat_two : ofNat Code 2 = left := by
+  simpa [encode_left] using ofNat_encode left
+
+/-- Decoding `3` gives `right`. -/
+@[simp]
+theorem ofNat_three : ofNat Code 3 = right := by
+  simpa [encode_right] using ofNat_encode right
+
+/-- Decoding `4` gives `oracle`. -/
+@[simp]
+theorem ofNat_four : ofNat Code 4 = oracle := by
+  simpa [encode_oracle] using ofNat_encode oracle
+
+/-- Decoding `4 * Nat.pair ef eg + 5` gives `pair (ofNat Code ef) (ofNat Code eg)`. -/
+@[simp]
+theorem ofNat_four_mul_pair_add_five (ef eg : ℕ) :
+    ofNat Code (4 * Nat.pair ef eg + 5) = pair (ofNat Code ef) (ofNat Code eg) := by
+  simpa [encode_pair] using ofNat_encode (pair (ofNat Code ef) (ofNat Code eg))
+
+/-- Decoding `4 * Nat.pair ef eg + 6` gives `comp (ofNat Code ef) (ofNat Code eg)`. -/
+@[simp]
+theorem ofNat_four_mul_pair_add_six (ef eg : ℕ) :
+    ofNat Code (4 * Nat.pair ef eg + 6) = comp (ofNat Code ef) (ofNat Code eg) := by
+  simpa [encode_comp] using ofNat_encode (comp (ofNat Code ef) (ofNat Code eg))
+
+/-- Decoding `4 * Nat.pair ef eg + 7` gives `prec (ofNat Code ef) (ofNat Code eg)`. -/
+@[simp]
+theorem ofNat_four_mul_pair_add_seven (ef eg : ℕ) :
+    ofNat Code (4 * Nat.pair ef eg + 7) = prec (ofNat Code ef) (ofNat Code eg) := by
+  simpa [encode_prec] using ofNat_encode (prec (ofNat Code ef) (ofNat Code eg))
+
+/-- Decoding `4 * ef + 8` gives `rfind' (ofNat Code ef)`. -/
+@[simp]
+theorem ofNat_four_mul_add_eight (ef : ℕ) :
+    ofNat Code (4 * ef + 8) = rfind' (ofNat Code ef) := by
+  simpa [encode_rfind'] using ofNat_encode (rfind' (ofNat Code ef))
 
 /-- The components of a pairing have smaller numbers. -/
 theorem encode_lt_pair (cf cg : Code) :
@@ -387,6 +482,12 @@ theorem eval_pair_left_right_zero (n : ℕ) :
 theorem eval_comp (cf cg : Code) (n : ℕ) :
     eval O (comp cf cg) n = eval O cg n >>= eval O cf :=
   (rfl)
+
+/-- A query after a program: if `c` returns `a` on input `n`, then `comp oracle c` returns the
+oracle's answer at `a`. -/
+theorem eval_comp_oracle {c : Code} {n a : ℕ} (h : eval O c n = Part.some a) :
+    eval O (comp oracle c) n = O a := by
+  rw [eval_comp, h, PFun.some_bind, eval_oracle]
 
 /-- Evaluation of a composed program is partial-function composition. -/
 theorem eval_comp_eq (O : ℕ →. ℕ) (cf cg : Code) :
@@ -599,6 +700,12 @@ computes `f` relative to the oracle `g`. -/
 theorem turingReducible_iff_exists_code {f g : ℕ →. ℕ} :
     TuringReducible f g ↔ ∃ c, eval g c = f := by
   rw [TuringReducible, RecursiveIn.iff_nat, exists_code]
+
+/-- Only countably many partial functions are Turing reducible to a given oracle: each is computed
+by a program relative to it. -/
+theorem _root_.PFun.countable_setOf_turingReducible (g : ℕ →. ℕ) :
+    {f | TuringReducible f g}.Countable :=
+  (Set.countable_range (eval g)).mono fun _ hf => turingReducible_iff_exists_code.1 hf
 
 /-- Restricting partial decoding `ℕ →. α` to the domain of an oracle program `c` on encoded
 inputs is recursive in the oracle. -/

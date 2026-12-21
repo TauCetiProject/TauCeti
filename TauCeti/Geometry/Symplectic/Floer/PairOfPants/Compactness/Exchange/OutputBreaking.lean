@@ -82,11 +82,11 @@ open TauCeti.Complex (realChart realChart_ofReal_add_one_mul)
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
 /-- **The output end of the input-exchange family as an end read through an affine map.** For the
 member `c ∈ [0, 1]` of the input-exchange family, read through the translation `w ↦ c + 1 w` in the
 positive end chart of the output end: beyond the height `max T₀ 2`, the datum is `H_∞(t) dt`,
@@ -112,7 +112,7 @@ theorem exchangePerturbation_add_one_mul_comp_eq_and_eq_and_realChart_positiveEn
       hJe s (-t) x ((le_max_left T₀ 2).trans hs)
   · rw [realChart_ofReal_add_one_mul]
     exact positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
-      ((one_le_two.trans (le_max_right T₀ 2)).trans hζ.le)
+      (zero_lt_two.trans_le ((le_max_right T₀ 2).trans hζ.le))
 
 /-- **The translated recentred output ends of solutions of the input-exchange family in a closed
 manifold converge in `C¹` to a Floer cylinder of finite energy.** Let `ω` be a nondegenerate

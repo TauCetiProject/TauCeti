@@ -101,10 +101,11 @@ theorem MemUpperHalfPlaneHardy.continuous_slice (hF : MemUpperHalfPlaneHardy p F
     {y : ℝ} (hy : 0 < y) : Continuous (fun x : ℝ ↦ F (x + y * I)) :=
   hF.differentiableOn.continuousOn.comp_ofReal_add_mul_I_upperHalfPlane hy
 
-/-- Each positive-height slice belongs to the same Lebesgue space as the Hardy exponent. -/
-theorem MemUpperHalfPlaneHardy.memLp_slice (hF : MemUpperHalfPlaneHardy p F)
+/-- Each positive-height slice belongs to the same Lebesgue space as the Hardy exponent, for a
+nonzero exponent. -/
+theorem MemUpperHalfPlaneHardy.memLp_slice (hF : MemUpperHalfPlaneHardy p F) (hp : p ≠ 0)
     {y : ℝ} (hy : 0 < y) : MemLp (fun x : ℝ ↦ F (x + y * I)) p volume :=
-  memLp_iff.mpr ((eLpNorm_le_upperHalfPlaneHardyNorm p hy).trans_lt
+  (memLp_iff_eLpNorm_of_ne_zero hp).mpr ((eLpNorm_le_upperHalfPlaneHardyNorm p hy).trans_lt
     hF.upperHalfPlaneHardyNorm_lt_top)
 
 /-- The Hardy norm is at most `C` iff the `L^p` norm of `F` on every horizontal line in `ℂ₊` is. -/

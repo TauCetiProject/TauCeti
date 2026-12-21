@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Foliation.LeafwisePath
+public import Mathlib.Topology.UnitInterval
 public import TauCeti.Geometry.Manifold.Foliation.Transversal
 
 /-!
@@ -16,16 +17,20 @@ to a point of a transversal `ι₁ : N₁ → M`. A sliding of `γ` from `ι₀`
 family `Γ z` of leafwise paths, for `z` in an open neighbourhood `U` of `z₀`, with `Γ z₀ = γ` on
 `[0, 1]` and `Γ z` running from `ι₀ z` to a point `ι₁ (h z)`. The endpoint map `h` slides the
 points of `ι₀` near `z₀` along the leaves to points of `ι₁`, and its germ at `z₀` is the holonomy
-germ of `γ` (Connes; Kordyukov). Holonomy is well defined because slidings exist and their
-endpoint maps all have the same germ at `z₀`; those two theorems are proved with foliation charts
-and are not part of this file.
+germ of `γ` (Connes; Kordyukov). In `Holonomy`, `TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`
+proves that two slidings of the same path from `ι₀` to `ι₁` have equal endpoint germs under its
+regularity hypotheses. General existence of slidings remains to be proved.
+For a good foliation cover, `EndpointMap` proves that the endpoint map between
+boundaryless transversals is a local diffeomorphism throughout `U`.
 
-This file records slidings and what follows directly from the definition. Each sliding joins
-`ι₀ z` and `ι₁ (h z)` by a leafwise path, so these points lie on one leaf. When `ι₁` is an
-inducing map, the endpoint map is continuous; when `ι₁` is injective, it takes `z₀` to the point of
-`ι₁` at which `γ` ends. Transversals are both. A sliding restricts to smaller open
-neighbourhoods of `z₀`, and the constant path at a point of a continuous `ι` slides from `ι` to
-itself with the identity as endpoint map.
+Each sliding joins `ι₀ z` and `ι₁ (h z)` by a leafwise path, so these points lie on one leaf.
+When `ι₁` is an inducing map, the endpoint map is continuous; when `ι₁` is injective, it takes
+`z₀` to the point of `ι₁` at which `γ` ends. Transversals are both. A sliding restricts to smaller
+open neighbourhoods of `z₀`, and the constant path at a point of a continuous `ι` slides from
+`ι` to itself with the identity as endpoint map. Slidings of two consecutive leafwise paths
+concatenate, when the first endpoint map is continuous, to a sliding of the concatenated path
+whose endpoint map is the composite of the two endpoint maps; this is the functoriality of
+holonomy, `hol(γ₂ · γ₁) = hol(γ₂) ∘ hol(γ₁)`, at the level of slidings.
 
 For the foliation of a normed space by the translates of a subspace `S`, a straight leafwise
 path slides between two parallel affine transversals by translating it, and the endpoint map is a
@@ -45,6 +50,15 @@ from the vertical axis to the line `{1} × ℝ` as `v ↦ v + θ`
   continuous.
 * `TauCeti.Foliation.IsSliding.apply_eq_of_injective`: the endpoint map of a sliding into an
   injective map sends `z₀` to the point at which `γ` ends.
+* `TauCeti.Foliation.IsSliding.trans`: slidings of two consecutive leafwise paths concatenate to a
+  sliding of the concatenated path, whose endpoint map is the composite of the two endpoint maps.
+* `TauCeti.Foliation.IsSliding.eventually_apply_mem`: at a fixed time, the slid path stays in any
+  given neighbourhood of the base path's point for parameters near `z₀`.
+* `TauCeti.Foliation.IsSliding.eventually_snd_eq`: near a time when the base path lies in a
+  foliation chart, the slid paths have the same transverse coordinate as at the original time
+  for parameters sufficiently close to `z₀`.
+* `TauCeti.Foliation.IsFoliationChart.exists_isSliding_of_snd_eq`: horizontal segments slide
+  between continuous families of points with matching transverse coordinates.
 * `TauCeti.Foliation.isSliding_const`: constant paths slide with the identity endpoint map.
 * `TauCeti.Foliation.isSliding_ofSubmodule_add_smul`: straight leafwise paths slide between
   parallel affine transversals with a translation as endpoint map.
@@ -62,8 +76,8 @@ public section
 
 noncomputable section
 
-open Set Topology
-open scoped Manifold ContDiff
+open Filter Set Topology
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -100,6 +114,17 @@ variable {F} {ι₀ : N₀ → M} {ι₁ : N₁ → M} {γ : ℝ → M} {z₀ : 
   {Γ : N₀ → ℝ → M} {h : N₀ → N₁}
 
 namespace IsSliding
+
+/-- Any path of a sliding can serve as its base path, with the same family and endpoint map. -/
+theorem recenter (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {z : N₀} (hz : z ∈ U) :
+    F.IsSliding ι₀ ι₁ (Γ z) z U Γ h where
+  isOpen := hs.isOpen
+  mem := hz
+  continuousOn_uncurry := hs.continuousOn_uncurry
+  isLeafwisePath := hs.isLeafwisePath
+  apply_zero := hs.apply_zero
+  apply_one := hs.apply_one
+  eqOn := eqOn_refl _ _
 
 /-- A path that has a sliding is a leafwise path. -/
 theorem isLeafwisePath_path (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) : F.IsLeafwisePath γ :=
@@ -149,7 +174,127 @@ theorem mono (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {V : Set N₀} (hV : 
   apply_one z hz := hs.apply_one z (hVU hz)
   eqOn := hs.eqOn
 
+/-- **Slidings compose.** Let `Γ` slide the leafwise path `γ` from `ι₀` to `ι₁` over `U` with
+endpoint map `h`, and let `Γ₂` slide `γ₂` from `ι₁`, starting at the point `h z₀` where `γ` ends, to
+`ι₂` with endpoint map `h₂`. If `h` is continuous on `U`, which holds when `ι₁` is an inducing map
+such as a transversal (`TauCeti.Foliation.IsSliding.continuousOn`), then the concatenations
+`TauCeti.curveConcatIcc (Γ z) (Γ₂ (h z))` slide the concatenation `TauCeti.curveConcatIcc γ γ₂`
+from `ι₀` to `ι₂` over `U ∩ h ⁻¹' U₂`, with the composite `h₂ ∘ h` as endpoint map. Once holonomy
+germs are known not to depend on the sliding, this is the functoriality of holonomy,
+`hol(γ₂ · γ) = hol(γ₂) ∘ hol(γ)`. -/
+theorem trans {N₂ : Type*} [TopologicalSpace N₁] {ι₂ : N₂ → M} {γ₂ : ℝ → M} {U₂ : Set N₁}
+    {Γ₂ : N₁ → ℝ → M} {h₂ : N₁ → N₂} (hs₁ : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
+    (hs₂ : F.IsSliding ι₁ ι₂ γ₂ (h z₀) U₂ Γ₂ h₂) (hh : ContinuousOn h U) :
+    F.IsSliding ι₀ ι₂ (curveConcatIcc γ γ₂) z₀ (U ∩ h ⁻¹' U₂)
+      (fun z ↦ curveConcatIcc (Γ z) (Γ₂ (h z))) (h₂ ∘ h) := by
+  have hjoin (z : N₀) (hz : z ∈ U ∩ h ⁻¹' U₂) : Γ z 1 = Γ₂ (h z) 0 :=
+    (hs₁.apply_one z hz.1).trans (hs₂.apply_zero (h z) hz.2).symm
+  -- The second family, with parameter `z`, is the composite of `Γ₂` with `(z, t) ↦ (h z, t)`.
+  have hΓ₂ : ContinuousOn (Function.uncurry fun z ↦ Γ₂ (h z)) ((U ∩ h ⁻¹' U₂) ×ˢ Icc 0 1) :=
+    hs₂.continuousOn_uncurry.comp
+      (((hh.mono inter_subset_left).comp continuousOn_fst mapsTo_fst_prod).prodMk
+        continuousOn_snd)
+      fun _ hp ↦ ⟨hp.1.2, hp.2⟩
+  exact
+    { isOpen := hh.isOpen_inter_preimage hs₁.isOpen hs₂.isOpen
+      mem := ⟨hs₁.mem, hs₂.mem⟩
+      continuousOn_uncurry :=
+        ((hs₁.continuousOn_uncurry.mono (prod_mono inter_subset_left subset_rfl)).curveConcatIcc
+          hΓ₂ hjoin).mono (prod_mono subset_rfl (subset_univ _))
+      isLeafwisePath z hz := (hs₁.isLeafwisePath z hz.1).curveConcatIcc
+        (hs₂.isLeafwisePath (h z) hz.2) (hjoin z hz)
+      apply_zero z hz := by rw [curveConcatIcc_zero, hs₁.apply_zero z hz.1]
+      apply_one z hz := by rw [curveConcatIcc_one, hs₂.apply_one (h z) hz.2, Function.comp_apply]
+      eqOn := by rw [curveConcatIcc_congr hs₁.eqOn hs₂.eqOn]; exact eqOn_refl _ _ }
+
+-- The sliding locality lemmas below adapt the argument in Tau Ceti PR #56723:
+-- https://github.com/TauCetiProject/TauCeti/pull/56723
+/-- Near any fixed time, a sliding sends nearby parameters and times into a prescribed
+neighbourhood of the corresponding point on the base path. -/
+theorem exists_pos_eventually_mapsTo_ball
+    (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) (t : unitInterval) {W : Set M} (hW : W ∈ 𝓝 (γ t)) :
+    ∃ r > 0, ∀ᶠ z in 𝓝 z₀, z ∈ U ∧ MapsTo (Γ z) (Metric.ball (t : ℝ) r ∩ unitInterval) W := by
+  have ht : (z₀, (t : ℝ)) ∈ U ×ˢ unitInterval := ⟨hs.mem, t.property⟩
+  have he : (Function.uncurry Γ) ⁻¹' W ∈ 𝓝[U ×ˢ unitInterval] (z₀, (t : ℝ)) :=
+    (hs.continuousOn_uncurry _ ht) (by simpa only [Function.uncurry_apply_pair, hs.eqOn t.property]
+      using hW)
+  obtain ⟨A, hA, B, hB, hsub⟩ := mem_nhdsWithin_prod_iff.1 he
+  obtain ⟨C, hC, hCB⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hB
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hC
+  rw [nhdsWithin_eq_nhds.2 (hs.isOpen.mem_nhds hs.mem)] at hA
+  refine ⟨r, hr, ?_⟩
+  filter_upwards [hA, hs.isOpen.mem_nhds hs.mem] with z hz hzU
+  exact ⟨hzU, fun u hu ↦ mem_preimage.1 (hsub (mk_mem_prod hz (hCB ⟨hball hu.1, hu.2⟩)))⟩
+
+/-- At a fixed time, the points of a sliding over nearby parameters lie in any prescribed
+neighbourhood of the point on the base path. -/
+theorem eventually_apply_mem (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
+    (t : unitInterval) {W : Set M} (hW : W ∈ 𝓝 (γ t)) : ∀ᶠ z in 𝓝 z₀, Γ z t ∈ W := by
+  obtain ⟨r, hr, he⟩ := hs.exists_pos_eventually_mapsTo_ball t hW
+  exact he.mono fun z hz ↦ hz.2 ⟨Metric.mem_ball_self hr, t.property⟩
+
+/-- Near a time when the base path of a sliding lies in a foliation chart, the slid paths
+over nearby parameters have the same transverse coordinate as at the original time. -/
+theorem eventually_snd_eq
+    {P Q : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    [NormedAddCommGroup Q] [NormedSpace ℝ Q] {m : ℕ∞ω} (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
+    {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m}
+    (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) {t : unitInterval} (ht : γ t ∈ φ.source) :
+    ∀ᶠ s : unitInterval in 𝓝 t, ∀ᶠ z in 𝓝 z₀, (φ (Γ z s)).2 = (φ (Γ z t)).2 := by
+  obtain ⟨r, hr, he⟩ := hs.exists_pos_eventually_mapsTo_ball t (φ.open_source.mem_nhds ht)
+  filter_upwards [continuous_subtypeVal.continuousAt (Metric.ball_mem_nhds (t : ℝ) hr)]
+    with s hsball
+  have hsball' : (s : ℝ) ∈ Metric.ball (t : ℝ) r := hsball
+  have hsub : uIcc (s : ℝ) t ⊆ unitInterval := uIcc_subset_Icc s.property t.property
+  have hball : uIcc (s : ℝ) t ⊆ Metric.ball (t : ℝ) r :=
+    (convex_ball (t : ℝ) r).ordConnected.uIcc_subset hsball' (Metric.mem_ball_self hr)
+  filter_upwards [he] with z hz
+  have hsrc := hz.2.mono_left (subset_inter hball hsub)
+  obtain hst | hts := le_total (s : ℝ) t
+  · rw [uIcc_of_le hst] at hsub hsrc
+    exact hφ.snd_eq_of_isLeafwisePath hm (hs.isLeafwisePath z hz.1) hsub hsrc hst
+  · rw [uIcc_comm, uIcc_of_le hts] at hsub hsrc
+    exact (hφ.snd_eq_of_isLeafwisePath hm (hs.isLeafwisePath z hz.1) hsub hsrc hts).symm
+
 end IsSliding
+
+/-- If two locally continuous families of points lie in the same plaque for each parameter
+near `z₀`, horizontal segments in the chart give a sliding with endpoint map `f`. -/
+theorem IsFoliationChart.exists_isSliding_of_snd_eq
+    {P Q : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    [NormedAddCommGroup Q] [NormedSpace ℝ Q] {m : ℕ∞ω}
+    {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} {f : N₀ → N₁}
+    (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m)
+    (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z) (h₁ : ∀ᶠ z in 𝓝 z₀, ContinuousAt (ι₁ ∘ f) z)
+    (he : ∀ᶠ z in 𝓝 z₀, ι₀ z ∈ φ.source ∧ ι₁ (f z) ∈ φ.source ∧
+      (φ (ι₀ z)).2 = (φ (ι₁ (f z))).2) :
+    ∃ γ U Γ, F.IsSliding ι₀ ι₁ γ z₀ U Γ f := by
+  obtain ⟨U, hU, ho, hz₀⟩ := eventually_nhds_iff.mp (he.and (h₀.and h₁))
+  simp only [forall_and] at hU
+  obtain ⟨⟨hsrc₀, hsrc₁, hsnd⟩, hc₀, hc₁⟩ := hU
+  let a := φ ∘ ι₀
+  let b := φ ∘ (ι₁ ∘ f)
+  have ha : ContinuousOn a U := φ.contMDiffOn.continuousOn.comp
+    (fun z hz ↦ (hc₀ z hz).continuousWithinAt) hsrc₀
+  have hb : ContinuousOn b U := φ.contMDiffOn.continuousOn.comp
+    (fun z hz ↦ (hc₁ z hz).continuousWithinAt) hsrc₁
+  have hseg (z) (hz : z ∈ U) : segment ℝ (a z) (b z) ⊆ φ.target :=
+    hφ.segment_subset_target_of_snd_eq (φ.map_source (hsrc₀ z hz)) (φ.map_source (hsrc₁ z hz))
+      (hsnd z hz)
+  let Δ (z : N₀) := φ.symm ∘ AffineMap.lineMap (a z) (b z) (k := ℝ)
+  refine ⟨Δ z₀, U, Δ, ho, hz₀, ?_, fun z hz ↦
+    hφ.isLeafwisePath_symm_comp_lineMap hm (hsnd z hz) (hseg z hz),
+    ?_, ?_, eqOn_refl _ _⟩
+  · have hline : ContinuousOn (fun p : N₀ × ℝ ↦ AffineMap.lineMap (a p.1) (b p.1) p.2)
+        (U ×ˢ Icc 0 1) :=
+      (ha.comp continuousOn_fst mapsTo_fst_prod).lineMap
+        (hb.comp continuousOn_fst mapsTo_fst_prod) continuousOn_snd
+    exact φ.symm.contMDiffOn.continuousOn.comp hline
+      (fun p hp ↦ hseg p.1 hp.1 (lineMap_mem_segment ℝ _ _ hp.2))
+  · intro z hz
+    simp [Δ, a, hsrc₀ z hz]
+  · intro z hz
+    simp [Δ, b, hsrc₁ z hz]
 
 variable (F) in
 /-- **Constant paths slide with the identity.** The constant path at a point `ι z₀` of a continuous

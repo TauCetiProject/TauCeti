@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Restricted
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.Analysis.Normed.Ring.MulUnit
 import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
@@ -36,6 +39,16 @@ sets these variables to zero (`MvPowerSeries.coeff_rescale_indicator_compl`), an
 series restricted (`MvPowerSeries.IsRestricted.rescale_indicator_compl`). Substituting a
 family into a rescaled power series is substituting the rescaled family: `f(a X)` at `X = v` is
 `f(a v)`; in particular, `s • g = f(s X)` gives `s • g(v) = f(s v)`.
+
+Rescaling preserves the constant term (`MvPowerSeries.constantCoeff_rescale`). If a product of
+rescaled series is the image of `U` under an injective coefficient map and each constant term
+is the image of a unit, then the constant term of `U` is a unit
+(`MvPowerSeries.isUnit_constantCoeff_of_prod_rescale_eq_map`). Differentiating a rescaled series
+in variable `i` introduces the scalar at `i` (`MvPowerSeries.pderiv_rescale`). Over a commutative
+semiring without zero divisors, suppose a rescaling kills `H` and has nonzero scalars on the
+support of `α`. If the coefficient at `α` of `U * ∏ᵢ (∂ᵢ H)^βᵢ` is nonzero, then `α` and `β`
+have disjoint supports
+(`MvPowerSeries.apply_eq_zero_of_mem_support_of_coeff_mul_prod_pderiv_ne_zero`).
 -/
 
 public section
@@ -112,6 +125,68 @@ theorem norm_coeff_rescale_units_inv [CommSemiring R] [Norm R] (u : σ → Rˣ)
       inv_eq_of_mul_eq_one_right (hr i)]
   simpa [Finsupp.prod] using
     norm_coeff_rescale_mul_prod _ (fun i ↦ (hu i).units_inv.norm_mul) hinv f n
+
+/-- Rescaling the variables preserves the constant coefficient. -/
+@[simp]
+theorem constantCoeff_rescale [CommSemiring R] (a : σ → R) (f : MvPowerSeries σ R) :
+    constantCoeff (rescale a f) = constantCoeff f := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_rescale, Finsupp.prod_zero_index, one_mul,
+    coeff_zero_eq_constantCoeff_apply]
+
+/-- Suppose an indexed product of rescaled series is the image of `U` under an injective
+coefficient map. If each constant term is the image of a unit, then `U` has unit constant term. -/
+theorem isUnit_constantCoeff_of_prod_rescale_eq_map {S I : Type*} [CommSemiring R]
+    [CommSemiring S] [Fintype I] (f : R →+* S) (hf : Function.Injective f) {a : I → R}
+    (U : MvPowerSeries σ R) (F : I → MvPowerSeries σ S) (δ : I → σ → S)
+    (ha : ∀ i, IsUnit (a i)) (hz : ∀ i, constantCoeff (F i) = f (a i))
+    (hU : ∏ i, rescale (δ i) (F i) = U.map f) : IsUnit (constantCoeff U) := by
+  have heq : ∏ i, a i = constantCoeff U := by
+    apply hf
+    simpa only [map_prod, constantCoeff_map, constantCoeff_rescale, hz] using
+      congrArg constantCoeff hU
+  rw [← heq]
+  exact IsUnit.prod_univ_iff.mpr ha
+
+/-- Differentiating a rescaled series in the variable `i` contributes the factor `a i`. -/
+@[simp]
+theorem pderiv_rescale [CommSemiring R] (a : σ → R) (i : σ) (f : MvPowerSeries σ R) :
+    pderiv i (rescale a f) = a i • rescale a (pderiv i f) := by
+  ext t
+  simp only [coeff_smul, coeff_rescale, coeff_pderiv, Finsupp.prod_add_index'
+    (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _),
+    Finsupp.prod_single_index (h := fun j n ↦ a j ^ n) (pow_zero _), pow_one]
+  ac_rfl
+
+/-- If rescaling kills `H` and preserves the variables in the support of `α` with nonzero
+scalars, a nonzero coefficient at `α` in `U * ∏ᵢ (∂ᵢ H)^βᵢ` forces the supports of `α` and
+`β` to be disjoint. -/
+theorem apply_eq_zero_of_mem_support_of_coeff_mul_prod_pderiv_ne_zero
+    [CommSemiring R] [NoZeroDivisors R]
+    (U H : MvPowerSeries σ R) (α β : σ →₀ ℕ) (r : σ → R)
+    (hr : ∀ i ∈ α.support, r i ≠ 0) (hrH : rescale r H = 0)
+    (h : coeff α (U * β.prod fun i n ↦ pderiv i H ^ n) ≠ 0) :
+    ∀ i ∈ β.support, α i = 0 := by
+  classical
+  intro i hi
+  by_contra ha
+  have hri := hr i (Finsupp.mem_support_iff.mpr ha)
+  have := nontrivial_of_ne _ _ hri
+  have hd : rescale r (pderiv i H) = 0 := by
+    have h' := (pderiv_rescale r i H).symm
+    rw [hrH, map_zero] at h'
+    ext t
+    have hc := congrArg (coeff t) h'
+    rw [coeff_smul, map_zero, mul_eq_zero] at hc
+    simpa using hc.resolve_left hri
+  have hp : rescale r (β.prod fun k n ↦ pderiv k H ^ n) = 0 := by
+    rw [map_finsuppProd]
+    apply Finset.prod_eq_zero hi
+    simp only [map_pow, hd, zero_pow (Finsupp.mem_support_iff.mp hi)]
+  have hvan : rescale r (U * β.prod fun k n ↦ pderiv k H ^ n) = 0 := by
+    rw [map_mul, hp, mul_zero]
+  have hz := congrArg (coeff α) hvan
+  rw [coeff_rescale, map_zero] at hz
+  exact (mul_ne_zero (Finset.prod_ne_zero_iff.mpr (fun k hk ↦ pow_ne_zero _ (hr k hk))) h) hz
 
 /-- Rescaling the variables fixes constant power series. -/
 @[simp]
@@ -203,5 +278,12 @@ theorem smul_subst_of_smul_eq_rescale {τ A : Type*} [CommRing A] {f g : MvPower
   rw [← subst_smul hv, h, subst_rescale _ _ hv]
   -- The pointwise action of the constant family `fun _ ↦ s` is the action of `s`.
   rfl
+
+/-- Rescaling `f(g)` in the variables of `g`, for a univariate `f`, gives `f` evaluated at the
+rescaling of `g`. -/
+theorem rescale_powerSeriesSubst {σ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (f : PowerSeries R) (a : σ → S) {g : MvPowerSeries σ S} (hg : PowerSeries.HasSubst g) :
+    rescale a (f.subst g) = f.subst (rescale a g) := by
+  simp only [rescale_eq_subst, subst_powerSeriesSubst (HasSubst.smul_X a) hg]
 
 end MvPowerSeries

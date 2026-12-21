@@ -400,6 +400,19 @@ theorem wedgeWith_comm (μ : F₁ →L[ℝ] F₁ →L[ℝ] F₃)
     exact hμ b a
   rw [wedgeWith_flip, hflip]
 
+/-- An antisymmetric fibrewise pairing, such as a Lie bracket, makes the paired rough-form wedge
+graded-anticommutative: swapping a `k`-form and an `l`-form changes the wedge by the sign
+`-(-1) ^ (k * l)`. -/
+theorem wedgeWith_comm_of_antisymm (μ : F₁ →L[ℝ] F₁ →L[ℝ] F₃)
+    (hμ : ∀ a b, μ a b = -μ b a) (φ : RoughForm I M F₁ k) (ψ : RoughForm I M F₁ l) (x : M)
+    (v : Fin (k + l) → TangentSpace I x) :
+    φ.wedgeWith μ ψ x v =
+      -((-1 : ℝ) ^ (k * l) • ψ.wedgeWith μ φ x (v ∘ Fin.cast (Nat.add_comm l k))) := by
+  have hflip : μ.flip = -μ :=
+    ContinuousLinearMap.ext fun a ↦ ContinuousLinearMap.ext fun b ↦ hμ b a
+  rw [wedgeWith_flip, hflip, wedgeWith_apply, wedgeWith_apply]
+  simp [smul_neg]
+
 /-- The real wedge of rough forms uses multiplication as its fibrewise pairing. -/
 def wedge (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) :
     RoughForm I M ℝ (k + l) :=
@@ -408,6 +421,12 @@ def wedge (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) :
 /-- The real-valued wedge specializes the paired wedge to multiplication. -/
 theorem wedge_def (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) :
     φ.wedge ψ = φ.wedgeWith (ContinuousLinearMap.mul ℝ ℝ) ψ := (rfl)
+
+/-- The real wedge `φ ∧ ψ` has compact support when `ψ` does. -/
+theorem isCompact_tsupport_wedge_of_right (φ : RoughForm I M ℝ k) {ψ : RoughForm I M ℝ l}
+    (hψ : IsCompact (_root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) ψ)) :
+    IsCompact (_root_.tsupport (α := E [⋀^Fin (k + l)]→L[ℝ] ℝ) (φ.wedge ψ)) :=
+  hψ.of_isClosed_subset (isClosed_tsupport _) (tsupport_wedgeWith_subset_right _ φ ψ)
 
 /-- Evaluation of the real-valued rough-form wedge in every degree. -/
 theorem wedge_apply (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l)

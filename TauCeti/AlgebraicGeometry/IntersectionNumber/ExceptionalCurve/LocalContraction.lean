@@ -10,7 +10,9 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Blow
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Cohomology
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.GradedSections
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.LocalRing
-public import TauCeti.AlgebraicGeometry.Morphisms.Contraction
+public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
+public import TauCeti.AlgebraicGeometry.IdealSheaf.IsoLocus
+import TauCeti.AlgebraicGeometry.Scheme.Regular.IsoLocus
 import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
@@ -127,7 +129,7 @@ private lemma maximalIdeal_pow_sup_comap_sections_pow_succ (hI : (𝔫).comap f 
     rw [Iso.commRingCatIsoToRingEquiv_toRingHom, asIso_hom]
   rw [← hE.sections_pow_sup_sections_pow (Nat.le_succ n) (hE.surjective_pullbackSections f hI hU),
     ← hE.comap_sections_eq_maximalIdeal f hI, ← he]
-  simp only [Ideal.comap_coe, ← Ideal.map_symm, Ideal.map_sup, Ideal.map_pow]
+  simp only [← Ideal.map_symm, Ideal.map_sup, Ideal.map_pow]
 
 /-- An element of the `𝔪`-adic completion of `R` whose residue modulo `𝔪ⁿ` comes from a function
 vanishing on `nE` for every `n` is zero: compatible functions on the thickenings of `E` detect
@@ -279,5 +281,20 @@ theorem isRegularLocalRing_stalk_and_ringKrullDim_eq_two (hE : E.IsExceptionalCu
     exact f.support_ker_residue_compl_le_isoLocus_pullback_snd_fromSpecStalk hp hU
 
 end Global
+
+/-- The target of a contraction of an exceptional curve on a regular scheme to a locally
+Noetherian target is regular, with local ring at the contracted point regular of dimension two. -/
+theorem isRegular_of_isContraction_exceptionalCurve {Y Y' : Scheme.{u}} [IsRegular Y]
+    [IsLocallyNoetherian Y'] {I : Y.IdealSheafData} (hE : I.IsExceptionalCurveOfFirstKind)
+    (b : Y ⟶ Y') [IsContraction b] {x : Y'}
+    (hc : b.centre = {x}) (hfib : (Y'.fromSpecResidueField x).ker.comap b = I) :
+    IsRegular Y' ∧ IsClosed ({x} : Set Y') ∧ IsRegularLocalRing (Y'.presheaf.stalk x) ∧
+      ringKrullDim (Y'.presheaf.stalk x) = 2 := by
+  have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
+  have hU := ((b).support_compl_ker_fromSpecResidueField_eq_isoLocus hc).le
+  obtain ⟨hregx, hdim⟩ := hE.isRegularLocalRing_stalk_and_ringKrullDim_eq_two b hx hfib hU
+  refine ⟨b.isRegular_of_isRegularLocalRing_of_mem_centre fun y hy ↦ ?_, hx, hregx, hdim⟩
+  rw [hc, Set.mem_singleton_iff] at hy
+  exact hy ▸ hregx
 
 end AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind

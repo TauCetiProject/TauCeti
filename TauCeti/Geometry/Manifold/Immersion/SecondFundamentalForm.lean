@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.SecondFundamentalForm
 public import TauCeti.Geometry.Manifold.Immersion.Diffeomorph
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Euclidean
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.CoordChange
 
 /-!
 # The second fundamental form of a map from a manifold into an inner product space
@@ -194,28 +195,21 @@ theorem _root_.ContMDiffAt.manifoldSecondFundamentalForm_apply_eq_of_mem_maximal
   set φ : E → E := e.extend I ∘ (extChartAt I x).symm
   have he1 : e ∈ IsManifold.maximalAtlas I 1 M :=
     IsManifold.maximalAtlas_subset_of_le (by norm_num) he
-  have hext : ContMDiffAt I 𝓘(𝕜, E) 2 (e.extend I) x := e.contMDiffAt_extend he hx
-  have hφ : ContDiffAt 𝕜 2 φ z := hext.contDiffAt_comp_extChartAt_symm
+  have hφ : ContDiffAt 𝕜 2 φ z := contDiffAt_extend_comp_extChartAt_symm he hx
   have hφz : φ z = e.extend I x := by simp [φ, z]
   have hDφ (u : TangentSpace I x) : fderiv 𝕜 φ z (tangentSpaceCastModel I x u) =
       mvfderiv I (e.extend I) x u :=
     (mvfderiv_apply_eq_fderiv_comp_extChartAt_symm (e.extend I) x u).symm
-  have hinv := isInvertible_mvfderiv_extend he1 hx
   have hsurj : Surjective (fderiv 𝕜 φ z) := by
-    intro u
-    obtain ⟨L, hL⟩ := hinv
-    refine ⟨tangentSpaceCastModel I x (L.symm u), ?_⟩
-    rw [hDφ, ← hL]
-    exact L.apply_symm_apply u
+    obtain ⟨L, hL⟩ : (fderiv 𝕜 φ z).IsInvertible :=
+      isInvertible_fderiv_extend_comp_extChartAt_symm he1 hx
+    rw [← hL, ContinuousLinearEquiv.coe_coe]
+    exact L.surjective
   have hi_ext : ContDiffAt 𝕜 2 (i ∘ (e.extend I).symm) (φ z) :=
     hφz ▸ (contMDiffAt_iff_contDiffAt_comp_extend_symm he hx).mp hi
   have hev : i ∘ (extChartAt I x).symm =ᶠ[𝓝 z] (i ∘ (e.extend I).symm) ∘ φ := by
-    have hmem : (extChartAt I x).symm ⁻¹' e.source ∈ 𝓝 z :=
-      (continuousAt_extChartAt_symm (I := I) x).preimage_mem_nhds
-        (by simpa only [z, extChartAt_to_inv] using e.open_source.mem_nhds hx)
-    filter_upwards [hmem] with u hu
-    have hu' : (extChartAt I x).symm u ∈ (e.extend I).source := by rwa [e.extend_source]
-    simp only [φ, comp_apply, (e.extend I).left_inv hu']
+    rw [comp_assoc]
+    exact (extend_symm_comp_extend_comp_extChartAt_symm_eventuallyEq hx).fun_comp i |>.symm
   have hz : extChartAt I x x = z := rfl
   have hcongr := manifoldSecondFundamentalForm_congr_of_eventuallyEq (I := 𝓘(𝕜, E)) hev
   simp only [manifoldSecondFundamentalForm_modelSpace] at hcongr

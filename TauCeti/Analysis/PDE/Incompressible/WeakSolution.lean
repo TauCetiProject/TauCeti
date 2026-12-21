@@ -18,6 +18,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
 import TauCeti.Analysis.Sobolev.WeakDeriv.GelfandTriple
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.WeaklyContinuousRepresentative
@@ -418,6 +419,17 @@ theorem congr_ae (h : IsNavierStokesWeakSolution ν f u₀ a b u) (hab : a < b)
     refine EventuallyEq.filter_mono ?_ (nhdsGT_inf_ae_le_ae_restrict_Ioo hab)
     filter_upwards [huv] with t ht
     rw [ht]
+
+/-- **Translation in time.** If `u` is a weak solution on `(a, b)` with force `f` and initial value
+`u₀`, then `t ↦ u (t + c)` is a weak solution on `(a - c, b - c)` with force `t ↦ f (t + c)` and
+the same initial value. -/
+theorem comp_add_right (h : IsNavierStokesWeakSolution ν f u₀ a b u) (c : ℝ) :
+    IsNavierStokesWeakSolution ν (fun t ↦ f (t + c)) u₀ (a - c) (b - c) fun t ↦ u (t + c) where
+  memLp := h.memLp.comp_measurePreserving (measurePreserving_add_right_restrict_Ioo a b c)
+  memLp_top := h.memLp_top.comp_measurePreserving (measurePreserving_add_right_restrict_Ioo a b c)
+  hasWeakLineDerivOn φ hφ := (h.hasWeakLineDerivOn φ hφ).comp_add_right
+    (V := ⟨Ioo (a - c) (b - c), isOpen_Ioo⟩) fun t ht ↦ ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  tendsto φ hφ := (h.tendsto φ hφ).comp (tendsto_add_right_nhdsGT_inf_ae a c)
 
 end IsNavierStokesWeakSolution
 

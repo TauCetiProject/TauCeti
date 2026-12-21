@@ -67,9 +67,10 @@ theorem exists_mul_self_sub_mem_of_isUnit_eval_derivative {I : Ideal R} {f : R[X
         Ideal.Quotient.eq_zero_iff_mem]
       exact hfa₀)
   have hχJ : ∀ y ∈ J, χ y = 0 := by
-    refine fun y hy ↦ (Ideal.map_le_iff_le_comap.mpr fun r hr ↦ ?_ : J ≤ RingHom.ker χ) hy
-    rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.commutes, Ideal.Quotient.algebraMap_eq,
-      Ideal.Quotient.eq_zero_iff_mem]
+    refine fun y hy ↦
+      (Ideal.map_le_iff_le_comap.mpr fun r hr ↦ ?_ : J ≤ RingHom.ker (χ : S →+* R ⧸ I)) hy
+    rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, AlgHom.commutes,
+      Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem]
     exact hr
   -- Split off the root modulo `I`: `f = (X - a₀) q + f(a₀)` and `q(a₀) = f'(a₀)`.
   set q := f /ₘ (X - C a₀)

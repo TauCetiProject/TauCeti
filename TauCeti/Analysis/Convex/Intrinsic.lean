@@ -47,13 +47,28 @@ and the cells of a hyperplane arrangement.
 
 Read in the ambient space, `x` is an intrinsic interior point of `s` when it lies in the affine
 span of `s` and the points of that span near `x` lie in `s`
-(`TauCeti.mem_intrinsicInterior_iff_eventually`). A subset `u` of a convex set `s` which meets the
+(`TauCeti.mem_intrinsicInterior_iff_eventually`). The intrinsic interior of a convex set is
+convex (`Convex.intrinsicInterior`). A subset `u` of a convex set `s` which meets the
 intrinsic interior of `s` has its intrinsic interior inside that of `s`
 (`TauCeti.intrinsicInterior_mono_of_inter_intrinsicInterior_nonempty`). Consequently, if the
 intrinsic interiors of two convex sets meet, the intrinsic interior of their intersection is the
 intersection of their intrinsic interiors (`TauCeti.intrinsicInterior_inter`; Rockafellar,
 *Convex Analysis*, Theorem 6.5). This computes the intrinsic interiors of the cells `σ ∩ τ` cut
 out by two triangulations.
+
+An affine map on a finite-dimensional space sends intrinsic interior points of any set to
+intrinsic interior points of its image (`AffineMap.image_intrinsicInterior_subset`), because its
+linear part maps the direction of the affine span of the set onto that of the image and a
+surjective linear map onto a finite-dimensional space is open. For a convex set in a
+finite-dimensional real normed space this is an equality: the intrinsic interior of an affine or
+linear image is the image of the intrinsic interior (`AffineMap.intrinsicInterior_image`,
+`LinearMap.intrinsicInterior_image`; Rockafellar, *Convex Analysis*, Theorem 6.6). Applied to
+`(a, b) ↦ a + b` and `(a, b) ↦ a - b` on a product, it gives the intrinsic interior of a sum and
+of a difference of two convex sets (`Convex.intrinsicInterior_add`, `Convex.intrinsicInterior_sub`;
+Rockafellar, Corollary 6.6.2). These describe the relative interior of the domain of an infimal
+convolution, `dom f + dom g`, or of the value function `y ↦ ⨅ x, f x + g (A x + y)`, whose domain
+`dom g - A '' dom f` is handled by combining `Convex.intrinsicInterior_sub` with
+`LinearMap.intrinsicInterior_image`.
 
 A closed bounded convex set `C` of a real normed space, with a point `c` of its intrinsic
 interior, is homeomorphic to the closed unit ball of the direction `V` of its affine span
@@ -142,6 +157,12 @@ theorem isOpen_preimage_val_intrinsicInterior :
   convert isOpen_interior (s := ((↑) : affineSpan 𝕜 s → P) ⁻¹' s) using 1
   ext y
   simp only [mem_preimage, mem_intrinsicInterior, Subtype.coe_inj, exists_eq_right]
+
+/-- The intrinsic interior is a neighbourhood of each of its points within the affine span. -/
+theorem intrinsicInterior_mem_nhdsWithin_affineSpan {x : P} (hx : x ∈ intrinsicInterior 𝕜 s) :
+    intrinsicInterior 𝕜 s ∈ nhdsWithin x (affineSpan 𝕜 s) := by
+  rw [nhdsWithin_eq_map_subtypeVal (intrinsicInterior_subset_affineSpan hx), Filter.mem_map]
+  exact isOpen_preimage_val_intrinsicInterior.mem_nhds (Set.mem_preimage.2 hx)
 
 /-- The intrinsic interior of the whole space is the whole space. -/
 @[simp]
@@ -260,6 +281,10 @@ section FiniteDimensional
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {s t : Set E}
+
+/-- Taking the closure of a set preserves its affine span in finite dimension. -/
+@[simp] theorem affineSpan_closure (s : Set E) : affineSpan ℝ (closure s) = affineSpan ℝ s := by
+  rw [← intrinsicClosure_eq_closure ℝ s, affineSpan_intrinsicClosure]
 
 /-- A nonempty convex subset `s` of `t` whose intrinsic interior is disjoint from that of `t`
 (for instance a nonempty convex subset of the intrinsic frontier of `t`) has strictly smaller
@@ -633,6 +658,13 @@ namespace Convex
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
 
+/-- The intrinsic interior of a convex set is convex. -/
+protected theorem intrinsicInterior {s : Set V} (hs : Convex ℝ s) :
+    Convex ℝ (intrinsicInterior ℝ s) :=
+  convex_iff_openSegment_subset.2 fun _ hx _ hy =>
+    hs.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hx
+      (subset_intrinsicClosure (intrinsicInterior_subset hy))
+
 /-- A convex set meeting a set and avoiding its intrinsic frontier meets its affine span
 only inside that set. Neither set needs to be closed. -/
 theorem inter_affineSpan_subset {S U : Set V} (hU : Convex ℝ U) (hUS : (U ∩ S).Nonempty)
@@ -654,5 +686,123 @@ theorem inter_affineSpan_subset {S U : Set V} (hU : Convex ℝ U) (hUS : (U ∩ 
   · simpa [B, g] using interior_subset (hin (Set.mem_range_self 1))
   · have := interior_subset (hout (Set.mem_range_self 0))
     exact (this (by simpa [B, g] using hwP)).elim
+
+end Convex
+
+/-! ### Intrinsic interiors of affine and linear images -/
+
+namespace AffineMap
+
+open Filter Topology
+
+section FiniteDimensionalDomain
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [ContinuousSMul 𝕜 F] [T2Space F]
+
+/-- An affine map on a finite-dimensional space sends intrinsic interior points of any set, convex
+or not, to intrinsic interior points of its image. -/
+theorem image_intrinsicInterior_subset (f : E →ᵃ[𝕜] F) (C : Set E) :
+    f '' intrinsicInterior 𝕜 C ⊆ intrinsicInterior 𝕜 (f '' C) := by
+  rintro _ ⟨x, hx, rfl⟩
+  have hspan : (affineSpan 𝕜 C).map f = affineSpan 𝕜 (f '' C) := AffineSubspace.map_span f C
+  have hfx : f x ∈ affineSpan 𝕜 (f '' C) :=
+    hspan ▸ AffineSubspace.mem_map_of_mem f (TauCeti.intrinsicInterior_subset_affineSpan hx)
+  rw [TauCeti.mem_intrinsicInterior_iff_eventually]
+  refine ⟨hfx, ?_⟩
+  -- The displacements `v` from `x` inside `C` form a neighbourhood of `0` in the direction of
+  -- the affine span of `C`; the linear part of `f` maps it onto a neighbourhood of `0` in the
+  -- direction of the affine span of `f '' C`.
+  let g := f.linear.submoduleMap (affineSpan 𝕜 C).direction
+  have hN := (LinearMap.isOpenMap_of_finiteDimensional g
+    (LinearMap.submoduleMap_surjective _ _)).image_mem_nhds
+    (TauCeti.setOf_add_mem_mem_nhds_of_mem_intrinsicInterior hx)
+  rw [map_zero, mem_nhds_subtype] at hN
+  obtain ⟨U, hU, hUN⟩ := hN
+  have ht : Tendsto (fun y ↦ y - f x) (𝓝 (f x)) (𝓝 0) := tendsto_sub_nhds_zero_iff.2 tendsto_id
+  filter_upwards [ht hU] with y hyU hy
+  have hyd : y - f x ∈ (affineSpan 𝕜 C).direction.map f.linear := by
+    rw [← AffineSubspace.map_direction, hspan]
+    exact AffineSubspace.vsub_mem_direction hy hfx
+  obtain ⟨v, hv, hvy⟩ := hUN (a := ⟨y - f x, hyd⟩) hyU
+  have hfv : f.linear v = y - f x := by
+    simpa [g] using congrArg Subtype.val hvy
+  refine ⟨x + v, hv, ?_⟩
+  rw [add_comm, ← vadd_eq_add, f.map_vadd]
+  simp [hfv]
+
+end FiniteDimensionalDomain
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [ContinuousSMul ℝ F] [T2Space F] {C : Set E}
+
+/-- **The intrinsic interior of an affine image** (Rockafellar, *Convex Analysis*, Theorem 6.6).
+For an affine map `f` on a finite-dimensional real normed space and a convex set `C`, the
+intrinsic interior of `f '' C` is the image of the intrinsic interior of `C`. Convexity is
+needed: the unit circle in `ℝ²` has empty intrinsic interior, while its projection to a
+coordinate axis is a segment. -/
+theorem intrinsicInterior_image (f : E →ᵃ[ℝ] F) (hC : Convex ℝ C) :
+    intrinsicInterior ℝ (f '' C) = f '' intrinsicInterior ℝ C := by
+  refine subset_antisymm (fun y hy ↦ ?_) (f.image_intrinsicInterior_subset C)
+  -- Extend the segment from the image `f z` of an intrinsic interior point `z` of `C` a little
+  -- past `y`, to some `f x`; then `y` is the image of a point of the open segment from `z` to
+  -- `x`, which lies in the intrinsic interior of `C`.
+  obtain ⟨z, hz⟩ := (intrinsicInterior_nonempty hC).2
+    (image_nonempty.1 ⟨y, intrinsicInterior_subset hy⟩)
+  obtain ⟨_, ⟨x, hx, rfl⟩, hyseg⟩ :=
+    TauCeti.exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hy
+      (mem_image_of_mem f (intrinsicInterior_subset hz))
+  rw [← image_openSegment] at hyseg
+  exact image_mono (hC.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hz
+    (subset_intrinsicClosure hx)) hyseg
+
+end AffineMap
+
+namespace LinearMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [ContinuousSMul ℝ F] [T2Space F] {C : Set E}
+
+/-- **The intrinsic interior of a linear image** (Rockafellar, *Convex Analysis*, Theorem 6.6).
+For a linear map `f` on a finite-dimensional real normed space and a convex set `C`, the
+intrinsic interior of `f '' C` is the image of the intrinsic interior of `C`. -/
+theorem intrinsicInterior_image (f : E →ₗ[ℝ] F) (hC : Convex ℝ C) :
+    intrinsicInterior ℝ (f '' C) = f '' intrinsicInterior ℝ C :=
+  f.toAffineMap.intrinsicInterior_image hC
+
+end LinearMap
+
+namespace Convex
+
+open scoped Pointwise
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {s t : Set E}
+
+/-- **The intrinsic interior of a sum** (Rockafellar, *Convex Analysis*, Corollary 6.6.2). In a
+finite-dimensional real normed space, the intrinsic interior of the sum of two convex sets is the
+sum of their intrinsic interiors. Unlike `Convex.interior_add`, no nonempty-interior assumption
+is needed. -/
+theorem intrinsicInterior_add (hs : Convex ℝ s) (ht : Convex ℝ t) :
+    intrinsicInterior ℝ (s + t) = intrinsicInterior ℝ s + intrinsicInterior ℝ t := by
+  have hf : ⇑(LinearMap.fst ℝ E E + LinearMap.snd ℝ E E) = fun p ↦ p.1 + p.2 := by
+    ext; simp
+  rw [← add_image_prod, ← add_image_prod, ← intrinsicInterior_prod_eq, ← hf]
+  exact (LinearMap.fst ℝ E E + LinearMap.snd ℝ E E).intrinsicInterior_image (hs.prod ht)
+
+/-- **The intrinsic interior of a difference.** In a finite-dimensional real normed space, the
+intrinsic interior of the set of differences of two convex sets is the set of differences of their
+intrinsic interiors. -/
+theorem intrinsicInterior_sub (hs : Convex ℝ s) (ht : Convex ℝ t) :
+    intrinsicInterior ℝ (s - t) = intrinsicInterior ℝ s - intrinsicInterior ℝ t := by
+  have hf : ⇑(LinearMap.fst ℝ E E - LinearMap.snd ℝ E E) = fun p ↦ p.1 - p.2 := by
+    ext; simp
+  rw [← sub_image_prod, ← sub_image_prod, ← intrinsicInterior_prod_eq, ← hf]
+  exact (LinearMap.fst ℝ E E - LinearMap.snd ℝ E E).intrinsicInterior_image (hs.prod ht)
 
 end Convex

@@ -101,10 +101,13 @@ zero, whose wedge decomposition has a single summand that is not the point.
 Reindexing a colimit cofan along an equivalence of index types and summand isomorphisms yields a
 colimit cofan (`Cofan.isColimitOfEquiv`), and a cofan whose summands each decompose as coproducts
 is a colimit whenever the resulting sigma-indexed cofan is a colimit
-(`Cofan.isColimitOfIsColimitSigma`, converse to `Cofan.isColimitTrans`).
-Zero summands can be dropped from a coproduct: restricting a colimit cofan to a set of indices
-outside of which every summand is a zero object gives a colimit cofan
-(`Cofan.isColimitRestrictOfIsZero`).
+(`Cofan.isColimitOfIsColimitSigma`, converse to `Cofan.isColimitTrans`). Dually, a limit fan
+reindexed along an equivalence and factor isomorphisms is a limit fan (`Fan.isLimitOfEquiv`), and a
+fan whose factors each decompose as products is a limit whenever the resulting sigma-indexed fan is
+a limit (`Fan.isLimitOfIsLimitSigma`).
+Initial summands can be dropped from a coproduct. Restricting a colimit cofan to a set of indices
+outside of which every summand is initial gives a colimit cofan
+(`Cofan.isColimitRestrictOfIsInitial`).
 
 A morphism `Sigma.desc F` out of a coproduct is an isomorphism exactly when the morphism out of
 the coproduct of the family reindexed along an equivalence of index types is
@@ -422,22 +425,22 @@ def isColimitOfEquiv {C : Type*} [Category* C] {S J : Type*} {Q : S → C} {P : 
       ((Cofan.isColimitEquivOfEquiv e c) hc))
     (Cofan.ext (Iso.refl _) fun _ ↦ Category.comp_id _)
 
-/-- **Zero summands can be dropped from a coproduct.** If `c` is a colimit cofan of a family
-`X : ι → C` and `X i` is a zero object for every `i ∉ S`, then the legs of `c` indexed by `S` still
+/-- **Initial summands can be dropped from a coproduct.** If `c` is a colimit cofan of a family
+`X : ι → C` and `X i` is initial for every `i ∉ S`, then the legs of `c` indexed by `S` still
 exhibit its point as a coproduct. -/
-noncomputable def isColimitRestrictOfIsZero {C : Type*} [Category* C] {ι : Type*} {X : ι → C}
-    (c : Cofan X) (hc : IsColimit c) (S : Set ι) (hS : ∀ i ∉ S, IsZero (X i)) :
+noncomputable def isColimitRestrictOfIsInitial {C : Type*} [Category* C] {ι : Type*} {X : ι → C}
+    (c : Cofan X) (hc : IsColimit c) (S : Set ι) (hS : ∀ i ∉ S, IsInitial (X i)) :
     IsColimit (Cofan.mk (f := fun i : S ↦ X i) c.pt fun i ↦ c.inj i) := by
   classical
   refine Cofan.IsColimit.mk _
-    (fun t ↦ Cofan.IsColimit.desc hc fun i ↦ if h : i ∈ S then t.inj ⟨i, h⟩ else (hS i h).to_ _)
+    (fun t ↦ Cofan.IsColimit.desc hc fun i ↦ if h : i ∈ S then t.inj ⟨i, h⟩ else (hS i h).to _)
     (fun t i ↦ (Cofan.IsColimit.fac hc _ i.val).trans (by simp [i.property]))
     (fun t m hm ↦ Cofan.IsColimit.hom_ext hc _ _ fun i ↦ ?_)
   rw [Cofan.IsColimit.fac hc]
   by_cases h : i ∈ S
   · simp only [h, ↓reduceDIte]
     exact hm ⟨i, h⟩
-  · exact (hS i h).eq_of_src _ _
+  · exact (hS i h).hom_ext _ _
 
 /-- Converse to `Cofan.isColimitTrans`: if each `X a` is a coproduct of `Y a` via `π a` and the
 composite family `p ↦ π p.1 p.2 ≫ c.inj p.1` exhibits `c.pt` as a coproduct over `Σ a, β a`, then
@@ -474,7 +477,64 @@ end IsColimit
 
 end CategoryTheory.Limits.Cofan
 
+namespace CategoryTheory.Limits.Fan
+
+/-- Reindexing a limit fan along an equivalence of index types and factor isomorphisms yields a
+limit fan. This is the dual of `CategoryTheory.Limits.Cofan.isColimitOfEquiv`. -/
+def isLimitOfEquiv {C : Type*} [Category* C] {S J : Type*} {Q : S → C} {P : J → C}
+    (c : Fan P) (hc : IsLimit c) (e : S ≃ J) (iso : ∀ s, Q s ≅ P (e s)) :
+    IsLimit (Fan.mk c.pt fun s ↦ c.proj (e s) ≫ (iso s).inv) :=
+  IsLimit.ofIsoLimit
+    ((IsLimit.postcomposeHomEquiv (Discrete.natIso fun ⟨s⟩ ↦ (iso s).symm) _).symm
+      ((Fan.isLimitEquivOfEquiv e c) hc))
+    (Fan.ext (Iso.refl _) fun _ ↦ (Category.id_comp _).symm)
+
+/-- Converse to `CategoryTheory.Limits.Fan.IsLimit.prod` over a sigma type: if each `X a` is a
+product of `Y a` via `π a` and the composite family `p ↦ c.proj p.1 ≫ π p.1 p.2` exhibits `c.pt` as
+a product over `Σ a, β a`, then `c` is a limit fan. This is the dual of
+`CategoryTheory.Limits.Cofan.isColimitOfIsColimitSigma`. -/
+def isLimitOfIsLimitSigma {C : Type*} [Category* C] {α : Type*} {β : α → Type*} {X : α → C}
+    (c : Fan X) {Y : ∀ a, β a → C} (π : ∀ a b, X a ⟶ Y a b)
+    (hs : ∀ a, IsLimit (Fan.mk (X a) (π a)))
+    (htot : IsLimit (Fan.mk (f := fun p : Σ a, β a ↦ Y p.1 p.2) c.pt
+      (fun p ↦ c.proj p.1 ≫ π p.1 p.2))) : IsLimit c :=
+  Fan.IsLimit.mk _
+    (fun t ↦ Fan.IsLimit.lift htot fun p : Σ a, β a ↦ t.proj p.1 ≫ π p.1 p.2)
+    (fun t a ↦ Fan.IsLimit.hom_ext (hs a) _ _ fun b ↦ by
+      dsimp only [fan_mk_proj]; rw [Category.assoc]
+      exact Fan.IsLimit.fac htot (fun p : Σ a, β a ↦ t.proj p.1 ≫ π p.1 p.2) ⟨a, b⟩)
+    (fun t m hm ↦ Fan.IsLimit.hom_ext htot _ _ fun ⟨a, b⟩ ↦ by
+      dsimp only [mk_pt, fan_mk_proj]; rw [← Category.assoc, hm]
+      exact (Fan.IsLimit.fac htot (fun p : Σ a, β a ↦ t.proj p.1 ≫ π p.1 p.2) ⟨a, b⟩).symm)
+
+end CategoryTheory.Limits.Fan
+
 namespace CategoryTheory.Limits.Sigma
+
+section Subtype
+
+variable {C : Type*} [Category* C] {α : Type*} (X : α → C) (p : α → Prop)
+  [HasCoproduct X] [HasCoproduct fun a : Subtype p ↦ X a.val]
+  (he : ∀ a, ¬ p a → IsInitial (X a))
+
+/-- Omitting initial summands does not change a coproduct. -/
+noncomputable def subtypeIsoOfIsInitial : (∐ fun a : Subtype p ↦ X a.val) ≅ ∐ X :=
+  (coproductIsCoproduct _).coconePointUniqueUpToIso
+    (Cofan.isColimitRestrictOfIsInitial _ (coproductIsCoproduct X) {a | p a} he)
+
+@[reassoc (attr := simp)]
+lemma ι_subtypeIsoOfIsInitial_hom (a : Subtype p) :
+    Sigma.ι (fun b : Subtype p ↦ X b.val) a ≫ (subtypeIsoOfIsInitial X p he).hom =
+      Sigma.ι X a.val :=
+  IsColimit.comp_coconePointUniqueUpToIso_hom _ _ (Discrete.mk a)
+
+@[reassoc (attr := simp)]
+lemma ι_subtypeIsoOfIsInitial_inv (a : Subtype p) :
+    Sigma.ι X a.val ≫ (subtypeIsoOfIsInitial X p he).inv =
+      Sigma.ι (fun b : Subtype p ↦ X b.val) a := by
+  rw [Iso.comp_inv_eq, ι_subtypeIsoOfIsInitial_hom]
+
+end Subtype
 
 /-- On the summands indexed by `t`, the endomorphism `∑ j ∈ t, π_j ≫ ι_j` of a coproduct in a
 preadditive category is the identity. -/

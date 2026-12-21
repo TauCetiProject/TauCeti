@@ -100,12 +100,12 @@ private theorem isLocallyMemLittleBesovAt_of_hasCompactSupport (φ : ContDiffBum
       BesovSpace.ofCkHolderSpace_mem_littleBesov_iff φ hα0 hα1]
     exact ⟨CkHolderSpace.mem_littleHolder_iff.1 hf, hfc.is_zero_at_infty⟩
   -- For `χ` supported in `U` and equal to one near `x`, `χ T = χ f ∈ c^{k+α}`.
-  obtain ⟨χ, hχ1, hχU⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    isCompact_singleton isOpen_interior
-    (singleton_subset_iff.2 (mem_interior_iff_mem_nhds.2 hU)) (interior_subset.trans hUΩ)
+  obtain ⟨χ, hχ1, hχU⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    isCompact_singleton (by rwa [nhdsSet_singleton])
+    (singleton_subset_iff.2 (hUΩ (mem_of_mem_nhds hU)))
   rw [nhdsSet_singleton] at hχ1
   refine isLocallyMemLittleBesovAt_iff_exists_memLittleBesov_cutoffTempered.2 ⟨χ, hχ1, ?_⟩
-  rw [cutoffTempered_eq_smulLeftCLM_toLpTop hT (hχU.trans interior_subset)]
+  rw [cutoffTempered_eq_smulLeftCLM_toLpTop hT hχU]
   exact hu.smulLeftCLM_testFunction χ
 
 /-- **Local data suffice.** Let `0 < α < 1` and let `s ⊆ Ω` be an open convex neighbourhood of

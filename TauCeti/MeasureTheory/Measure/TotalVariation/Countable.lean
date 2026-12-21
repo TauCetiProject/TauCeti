@@ -9,7 +9,9 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
+import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 
 /-!
 # Total variation distance and event excess on countable spaces
@@ -42,10 +44,10 @@ probability measures is at most two, not one.
   `Σ_x (μ {x} - ν {x}) ^ 2 / ν {x}`, when `ν` charges every point;
 * `MeasureTheory.tendsto_tvDist_of_tendsto_measureReal_singleton`: on a finite type, convergence
   of every singleton mass gives convergence in total variation;
-* `MeasureTheory.measureReal_singleton_false`: on `Bool`, the mass at `false` is the total mass
-  minus the mass at `true`;
 * `MeasureTheory.tvDist_eq_two_mul_abs_measureReal_true`: on `Bool`, for measures of equal total
   mass, the distance is twice the difference of the masses at `true`;
+* `MeasureTheory.tvDist_eq_two_mul_abs_measureReal_const_true`: the same on the maps from a type
+  with one element to `Bool`, at the constant map `true`;
 * `MeasureTheory.iSup_measure_sub_eq_tsum_singleton`,
   `MeasureTheory.measure_setOf_lt_sub_eq_tsum_singleton`: event excess on countable spaces and
   its attainment on `{x | ν {x} < μ {x}}`;
@@ -103,6 +105,20 @@ theorem tvDist_eq_tsum_abs_singleton :
 
 end TotalVariation
 
+/-- For a finite measure on `ℕ`, the masses of the points `k + m` add up to at most the mass of
+`Set.Ici m`. This bounds the tail of the singleton series of `tvDist_eq_tsum_abs_singleton`. -/
+theorem tsum_measureReal_singleton_add_le (μ : Measure ℕ) [IsFiniteMeasure μ] (m : ℕ) :
+    ∑' k, μ.real {k + m} ≤ μ.real (Set.Ici m) := by
+  refine Real.tsum_le_of_sum_range_le (fun _ => measureReal_nonneg) fun n => ?_
+  calc ∑ k ∈ Finset.range n, μ.real {k + m}
+      = μ.real ↑((Finset.range n).map (addRightEmbedding m)) := by
+        rw [← sum_measureReal_singleton, Finset.sum_map]
+        simp only [addRightEmbedding_apply]
+    _ ≤ μ.real (Set.Ici m) := by
+        refine measureReal_mono fun x hx => ?_
+        obtain ⟨k, -, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 hx)
+        simp
+
 /-- On a finite type, the squared total variation distance is at most the cardinality times the
 sum of the squared differences of singleton masses, by the Cauchy–Schwarz inequality applied to
 `tvDist_eq_tsum_abs_singleton`. -/
@@ -137,12 +153,6 @@ theorem tendsto_tvDist_of_tendsto_measureReal_singleton {α ι : Type*} [Measura
   simp_rw [tvDist_eq_tsum_abs_singleton, tsum_fintype]
   simpa using tendsto_finsetSum Finset.univ fun x _ ↦ ((h x).sub_const (ν.real {x})).abs
 
-/-- On `Bool`, the mass of a finite measure at `false` is its total mass minus its mass at
-`true`. -/
-theorem measureReal_singleton_false {μ : Measure Bool} [IsFiniteMeasure μ] :
-    μ.real {false} = μ.real Set.univ - μ.real {true} := by
-  rw [← measureReal_compl (measurableSet_singleton true), Bool.compl_singleton, Bool.not_true]
-
 /-- On `Bool`, the total variation distance between two finite measures of the same total mass
 (e.g. two probability measures) is twice the absolute difference of their masses at `true`. -/
 theorem tvDist_eq_two_mul_abs_measureReal_true {μ ν : Measure Bool} [IsFiniteMeasure μ]
@@ -155,6 +165,22 @@ theorem tvDist_eq_two_mul_abs_measureReal_true {μ ν : Measure Bool} [IsFiniteM
     show ν.real Set.univ - μ.real {true} - (ν.real Set.univ - ν.real {true}) =
       -(μ.real {true} - ν.real {true}) by ring,
     abs_neg, two_mul]
+
+/-- On the maps from a type with one element to `Bool`, the total variation distance between two
+finite measures of the same total mass (e.g. two probability measures) is twice the absolute
+difference of their masses at the constant map `true`. -/
+theorem tvDist_eq_two_mul_abs_measureReal_const_true {ι : Type*} [Unique ι]
+    {μ ν : Measure (ι → Bool)} [IsFiniteMeasure μ] (h : μ Set.univ = ν Set.univ) :
+    tvDist μ ν = 2 * |μ.real {fun _ ↦ true} - ν.real {fun _ ↦ true}| := by
+  let e := MeasurableEquiv.funUnique ι Bool
+  have hsingle (ρ : Measure (ι → Bool)) : (ρ.map e).real {true} = ρ.real {fun _ ↦ true} := by
+    rw [map_measureReal_apply e.measurable (measurableSet_singleton _)]
+    congr 1
+    ext v
+    simp [e, funext_iff, Unique.forall_iff]
+  have hmap : μ.map e Set.univ = ν.map e Set.univ := by
+    simp only [e.map_apply, Set.preimage_univ, h]
+  rw [← e.tvDist_map, tvDist_eq_two_mul_abs_measureReal_true hmap, hsingle, hsingle]
 
 section Excess
 

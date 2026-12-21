@@ -9,7 +9,9 @@ public import Mathlib.Data.Nat.Prime.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Valuation.Basic
+public import Mathlib.Data.Nat.Factorization.Defs
 import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Fintype.Sort
 import Mathlib.Data.Int.GCD
 import TauCeti.Algebra.Ring.GeomSum
@@ -33,6 +35,8 @@ additive subgroup have the same class modulo it exactly when their difference li
 * `Valuation.map_natCast_eq_one_of_coprime`: if `v n < 1`, every natural number coprime to `n` has
   value `1`; hence `v n ≤ v ℓ` for every prime `ℓ`
   (`Valuation.map_natCast_le_map_natCast_of_prime`).
+* `Valuation.map_natCast_eq_pow_factorization`: if `p` is prime with `v p < 1`, a nonzero natural
+  number `n` has value `v p ^ k`, where `p ^ k` is the exact power of `p` dividing `n`.
 * `Valuation.map_sub_of_distinct_val`: when `v x ≠ v y`, `v (x - y) = max (v x) (v y)`.
 * `Valuation.coe_leAddSubgroup`: the subgroup `v.leAddSubgroup γ` is the set `{x | v x ≤ γ}`.
 * `Valuation.quotientMk_eq_iff_map_sub_le`, `Valuation.quotientMk_eq_zero_iff_map_le`: classes
@@ -104,6 +108,15 @@ theorem map_natCast_eq_one_of_coprime {m n : ℕ} (h : m.Coprime n) (hn : v (n :
   rw [← hbez, map_one] at hlt
   exact hlt.false
 
+/-- If `p` is prime with `v p < 1`, a nonzero natural number `n` has value `v p ^ k`, where `p ^ k`
+is the exact power of `p` dividing `n`: the cofactor is coprime to `p`, so it has value `1`. -/
+theorem map_natCast_eq_pow_factorization {p n : ℕ} (hp : p.Prime) (hv : v (p : R) < 1)
+    (hn : n ≠ 0) : v (n : R) = v (p : R) ^ n.factorization p := by
+  have hn' : (n : R) = (p : R) ^ n.factorization p * ((n / p ^ n.factorization p : ℕ) : R) := by
+    rw [← Nat.cast_pow, ← Nat.cast_mul, Nat.ordProj_mul_ordCompl_eq_self n p]
+  rw [hn', map_mul, map_pow, v.map_natCast_eq_one_of_coprime
+    (Nat.coprime_comm.mp (hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_ordCompl hp hn))) hv, mul_one]
+
 /-- A natural number `n` of value less than `1` has value at most that of every prime `ℓ`:
 either `ℓ ∣ n`, or `ℓ` is coprime to `n` and has value `1`. -/
 theorem map_natCast_le_map_natCast_of_prime {ℓ n : ℕ} (hℓ : ℓ.Prime) (hn : v (n : R) < 1) :
@@ -169,7 +182,7 @@ theorem map_sub_one_pow_le_of_pow_eq_one {p n : ℕ} (hp : p.Prime) {ζ : R} (h�
   set r := ∑ k ∈ Finset.Ioo 0 (p ^ n), 1 ^ k * (ζ - 1) ^ (p ^ n - k) * ((p ^ n).choose k / p : ℕ)
   have hr : v r ≤ 1 := v.map_sum_le fun k _ ↦ by
     rw [v.map_mul, v.map_mul, one_pow, v.map_one, one_mul, v.map_pow]
-    exact mul_le_one' (pow_le_one' hζ1 _) (v.map_natCast_le_one _)
+    exact mul_le_one (pow_le_one hζ1 _) (v.map_natCast_le_one _)
   have hsum : (ζ - 1) ^ p ^ n + p * r = 0 := by
     rw [← add_right_inj (1 : R), ← add_assoc, ← hbin, add_zero]
   rw [← v.map_pow, eq_neg_of_add_eq_zero_left hsum, v.map_neg, v.map_mul]

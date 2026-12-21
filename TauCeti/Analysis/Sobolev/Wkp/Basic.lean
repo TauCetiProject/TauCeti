@@ -712,6 +712,13 @@ theorem norm_value_le : ∀ (k : ℕ) (u : Wkp mu Omega p k), ‖value k u‖ �
   | k + 1, u =>
       (norm_value_le k (lowerOrder k u)).trans (norm_lowerOrder_le k u)
 
+/-- The graph norm controls the first-order part at every order. -/
+theorem norm_firstOrder_le : ∀ (k : ℕ) (u : Wkp mu Omega p (k + 1)), ‖firstOrder k u‖ ≤ ‖u‖
+  | 0, u => (congrArg norm (firstOrder_zero u)).le
+  | k + 1, u => by
+      rw [firstOrder_succ]
+      exact (norm_firstOrder_le k (lowerOrder (k + 1) u)).trans (norm_lowerOrder_le (k + 1) u)
+
 /-- The graph norm controls the highest weak derivative. -/
 theorem norm_iteratedGradient_le (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
     ‖iteratedGradient k u‖ ≤ ‖u‖ := by
@@ -780,6 +787,30 @@ theorem norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm {μ : ℝ} (hμ : 1 �
   have h₃ := le_mul_of_one_le_left (norm_nonneg (value 2 u)) hμ
   have h₄ := le_mul_of_one_le_left (norm_nonneg (iteratedGradient 0 (lowerOrder 1 u)))
     (Real.one_le_sqrt.2 hμ)
+  linarith
+
+/-- For every `μ > 0`, the quantity `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖`, the left side of the shifted a
+priori estimates for second-order equations, bounds `(1 + μ⁻¹)⁻¹` times the `W^{2,p}(Ω)` norm of
+`u`, since `(1 + μ⁻¹) μ ≥ 1` and `(1 + μ⁻¹) √μ = √μ + 1 / √μ ≥ 1`. For `μ ≥ 1` the factor
+`1 + μ⁻¹` can be dropped (`TauCeti.Wkp.norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm`). -/
+theorem norm_le_one_add_inv_mul_mul_norm_value_add_sqrt_mul_norm_add_norm {μ : ℝ} (hμ : 0 < μ)
+    (u : Wkp mu Omega p 2) :
+    ‖u‖ ≤ (1 + μ⁻¹) * (μ * ‖value 2 u‖ + √μ * ‖iteratedGradient 0 (lowerOrder 1 u)‖ +
+      ‖iteratedGradient 1 u‖) := by
+  have h₁ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
+  have h₂ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 0 (lowerOrder 1 u)
+  rw [lowerOrder_zero, value_lowerOrder_one] at h₂
+  have hc₁ : 1 ≤ (1 + μ⁻¹) * μ := by
+    rw [add_mul, inv_mul_cancel₀ hμ.ne']
+    linarith
+  have hc₂ : 1 ≤ (1 + μ⁻¹) * √μ := by
+    field_simp
+    nlinarith [sq_nonneg (√μ - 1), Real.sq_sqrt hμ.le, Real.sqrt_nonneg μ]
+  have hc₃ : 1 ≤ 1 + μ⁻¹ := le_add_of_nonneg_right (inv_nonneg.2 hμ.le)
+  have h₃ := le_mul_of_one_le_left (norm_nonneg (value 2 u)) hc₁
+  have h₄ := le_mul_of_one_le_left (norm_nonneg (iteratedGradient 0 (lowerOrder 1 u))) hc₂
+  have h₅ := le_mul_of_one_le_left (norm_nonneg (iteratedGradient 1 u)) hc₃
+  rw [mul_assoc] at h₃ h₄
   linarith
 
 /-- At exponent two, the squared graph norm at every positive order is the sum of the squared
@@ -892,21 +923,6 @@ theorem toOrderL_comp_toOrderL {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
 theorem toOrderL_toOrderL {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) (u : Wkp mu Omega p k) :
     toOrderL hij (toOrderL hjk u) = toOrderL (hij.trans hjk) u := by
   rw [← ContinuousLinearMap.comp_apply, toOrderL_comp_toOrderL]
-
-/-- Order truncation does not increase the norm. -/
-theorem norm_toOrderL_apply_le {j k : ℕ} (h : j ≤ k) (u : Wkp mu Omega p k) :
-    ‖toOrderL h u‖ ≤ ‖u‖ := by
-  induction k, h using Nat.le_induction with
-  | base => rw [toOrderL_self, ContinuousLinearMap.id_apply]
-  | succ k h ih =>
-    rw [toOrderL_succ h (Nat.le_succ_of_le h), ContinuousLinearMap.comp_apply]
-    exact (ih _).trans (norm_lowerOrder_le k u)
-
-/-- The truncation operator has norm at most one. -/
-theorem opNorm_toOrderL_le {j k : ℕ} (h : j ≤ k) :
-    ‖(toOrderL h : Wkp mu Omega p k →L[ℝ] Wkp mu Omega p j)‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by
-    simpa only [one_mul] using norm_toOrderL_apply_le h u
 
 /-- Precomposing truncation with `lowerOrderL` increases the source order by one. -/
 theorem toOrderL_comp_lowerOrderL {j k : ℕ} (h : j ≤ k) :

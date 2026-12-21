@@ -103,7 +103,7 @@ theorem exists_sigmaFinite_comp_indicatorMultiplication_eq (hp1 : 1 < p) (hp : p
   obtain ⟨r, -, hr, hrlim⟩ := exists_seq_strictMono_tendsto ‖Φ‖
   choose f hf1 hfr using fun n ↦ Φ.exists_lt_apply_of_lt_opNorm (hr n)
   choose t ht htf htσ using fun n ↦
-    (Lp.finStronglyMeasurable (f n) (zero_lt_one.trans hp1).ne' hp).exists_set_sigmaFinite
+    (Lp.finStronglyMeasurable (f n) hp).exists_set_sigmaFinite
   have hs : MeasurableSet (⋃ n, t n) := .iUnion ht
   have hfs (n : ℕ) : Lp.indicatorMultiplication 𝕜 p hs (f n) = f n :=
     Lp.indicatorMultiplication_eq_self_of_ae_notMem hs <| ae_of_all _ fun x hx ↦

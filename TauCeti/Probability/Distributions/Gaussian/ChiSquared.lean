@@ -9,6 +9,9 @@ public import TauCeti.Probability.Distributions.ChiSquared.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import TauCeti.Probability.Moments.Pi
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import TauCeti.Probability.Distributions.Gaussian.Transforms
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Squares of Gaussian variables
@@ -48,6 +51,21 @@ This also supplies the exponential moments used to identify noncentral Gaussian-
 * `TauCeti.Probability.mem_integrableExpSet_sum_mul_sq_pi_gaussianReal_iff` and
   `TauCeti.Probability.mgf_sum_mul_sq_pi_gaussianReal` — the same for a weighted sum of squares of
   independent standard Gaussian coordinates, with the product of the one-dimensional values.
+* `TauCeti.Probability.mem_integrableExpSet_sq_sum_mul_pi_gaussianReal_iff` — the exponential
+  moments of the square of a linear form `∑ j, b j * c j` are finite exactly when
+  `2 * t * ∑ j, b j ^ 2 < 1`.
+* `TauCeti.Probability.integrable_exp_mul_pi_gaussianReal_of_le` and
+  `TauCeti.Probability.two_mul_mul_sum_sq_lt_one_of_integrable` — the resulting comparison bounds:
+  `exp (δ * h)` is integrable when `h` is almost everywhere nonnegative and dominated by `c` times
+  the squared Euclidean norm with `2 * δ * c < 1`, and its integrability forces
+  `2 * δ * ∑ j, b j ^ 2 < 1` when `h` almost everywhere dominates the squared linear form.
+* `TauCeti.Probability.variance_sq_gaussianReal_zero_one` and
+  `TauCeti.Probability.variance_sum_mul_sq_pi_gaussianReal` — the square of a standard Gaussian
+  variable has variance `2`, and the weighted sum of squares has variance `2 * ∑ j, w j ^ 2`.
+
+The variance results are adapted from B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), file `MSSS/Geostatistics/VariogramEstimation.lean`
+(`integral_variance_sum_mul_sq_pi_gaussianReal`).
 
 ## References
 
@@ -162,6 +180,12 @@ theorem mgf_mul_sq_gaussianReal (ht : 2 * t * w < 1) :
     mgf_id_chiSquaredMeasure zero_le_one (by linarith), mul_comm w t, ← mul_assoc]
   norm_num
 
+/-- The square of a standard Gaussian variable has variance `2`. -/
+@[simp]
+theorem variance_sq_gaussianReal_zero_one : Var[fun x : ℝ ↦ x ^ 2; gaussianReal 0 1] = 2 := by
+  rw [← variance_id_map (by fun_prop), gaussianReal_map_sq,
+    variance_id_chiSquaredMeasure zero_le_one, mul_one]
+
 end scalar
 
 section pi
@@ -179,6 +203,59 @@ theorem mem_integrableExpSet_sum_mul_sq_pi_gaussianReal_iff (w : ι → ℝ) (t 
   rw [integrableExpSet_sum_pi fun j (u : ℝ) ↦ w j * u ^ 2, Set.mem_iInter]
   simp only [mem_integrableExpSet_mul_sq_gaussianReal_iff]
 
+/-- The exponential moment of order `t` of the squared linear form `(∑ j, b j * c j) ^ 2` of
+independent standard Gaussian coordinates is finite exactly when `2 * t * ∑ j, b j ^ 2 < 1`: the
+linear form is a centered Gaussian of variance `∑ j, b j ^ 2`. -/
+@[simp]
+theorem mem_integrableExpSet_sq_sum_mul_pi_gaussianReal_iff (b : ι → ℝ) (t : ℝ) :
+    t ∈ integrableExpSet (fun c : ι → ℝ ↦ (∑ j, b j * c j) ^ 2)
+        (Measure.pi fun _ : ι ↦ gaussianReal 0 1) ↔
+      2 * t * ∑ j, b j ^ 2 < 1 := by
+  have hb : 0 ≤ ∑ j, b j ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  have key : t ∈ integrableExpSet (fun c : ι → ℝ ↦ (∑ j, b j * c j) ^ 2)
+      (Measure.pi fun _ : ι ↦ gaussianReal 0 1) ↔
+      t ∈ integrableExpSet (fun z ↦ (∑ j, b j ^ 2) * z ^ 2) (gaussianReal 0 1) := by
+    have hd : IdentDistrib (fun c : ι → ℝ ↦ ∑ j, b j * c j) (fun z ↦ √(∑ j, ‖b j‖ ^ 2) * z)
+        (Measure.pi fun _ : ι ↦ gaussianReal 0 1) (gaussianReal 0 1) :=
+      ⟨(by fun_prop : Continuous fun c : ι → ℝ ↦ ∑ j, b j * c j).aemeasurable, by fun_prop,
+        map_sum_mul_pi_gaussianReal b⟩
+    have hi := (hd.comp (u := fun y ↦ exp (t * y ^ 2)) (by fun_prop)).integrable_iff
+    simp only [integrableExpSet, Set.mem_ofPred_eq, Function.comp_def, mul_pow,
+      Real.norm_eq_abs, sq_abs, Real.sq_sqrt hb] at hi ⊢
+    exact hi
+  rw [key, mem_integrableExpSet_mul_sq_gaussianReal_iff]
+
+/-- A function `h` of independent standard Gaussian coordinates that is almost everywhere
+nonnegative and almost everywhere dominated by `c` times their squared Euclidean norm has
+`exp (δ * h)` integrable when `2 * δ * c < 1`. -/
+theorem integrable_exp_mul_pi_gaussianReal_of_le {h : (ι → ℝ) → ℝ}
+    (hh : AEMeasurable h (Measure.pi fun _ : ι ↦ gaussianReal 0 1))
+    (h0 : ∀ᵐ u ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1), 0 ≤ h u) {c δ : ℝ}
+    (hb : ∀ᵐ u ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1), h u ≤ c * ∑ j, u j ^ 2)
+    (hc : 2 * δ * c < 1) :
+    Integrable (fun u ↦ exp (δ * h u)) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
+  rcases le_or_gt δ 0 with hδ | hδ
+  · exact integrable_exp_mul_of_ge δ 0 hδ hh h0
+  · refine integrable_exp_of_ae_le_add (hh.const_mul δ)
+      ((mem_integrableExpSet_sum_mul_sq_pi_gaussianReal_iff (fun _ ↦ c) δ).2 fun _ ↦ hc) 0
+      (hb.mono fun u hu ↦ ?_)
+    simpa only [add_zero, ← Finset.mul_sum] using mul_le_mul_of_nonneg_left hu hδ.le
+
+/-- If `exp (δ * h)` is integrable for independent standard Gaussian coordinates and `h`
+almost everywhere dominates the square of the linear form with coefficients `b`, then
+`2 * δ * ∑ j, b j ^ 2 < 1`. -/
+theorem two_mul_mul_sum_sq_lt_one_of_integrable {h : (ι → ℝ) → ℝ} {δ : ℝ}
+    (hint : Integrable (fun u ↦ exp (δ * h u)) (Measure.pi fun _ : ι ↦ gaussianReal 0 1))
+    (b : ι → ℝ)
+    (hb : ∀ᵐ u ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1), (∑ j, b j * u j) ^ 2 ≤ h u) :
+    2 * δ * ∑ j, b j ^ 2 < 1 := by
+  rcases le_or_gt δ 0 with hδ | hδ
+  · nlinarith [Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦ sq_nonneg (b j)]
+  refine (mem_integrableExpSet_sq_sum_mul_pi_gaussianReal_iff b δ).1 ?_
+  exact integrable_exp_of_ae_le_add
+    (by fun_prop : Measurable fun u : ι → ℝ ↦ δ * (∑ j, b j * u j) ^ 2).aemeasurable hint 0
+    (hb.mono fun u hu ↦ by simpa only [add_zero] using mul_le_mul_of_nonneg_left hu hδ.le)
+
 /-- The moment-generating function of the weighted sum of squares `∑ j, w j * c j ^ 2` of
 independent standard Gaussian coordinates is `∏ j, (1 - 2 * t * w j) ^ (-1 / 2)` on its
 domain. -/
@@ -189,6 +266,26 @@ theorem mgf_sum_mul_sq_pi_gaussianReal (ht : ∀ j, 2 * t * w j < 1) :
       ∏ j, (1 - 2 * t * w j) ^ (-1 / 2 : ℝ) := by
   rw [mgf_sum_pi fun j (u : ℝ) ↦ w j * u ^ 2]
   exact Finset.prod_congr rfl fun j _ ↦ mgf_mul_sq_gaussianReal (ht j)
+
+/-- The variance of the weighted sum of squares `∑ j, w j * c j ^ 2` of independent standard
+Gaussian coordinates is `2 * ∑ j, w j ^ 2`. -/
+@[simp]
+theorem variance_sum_mul_sq_pi_gaussianReal (w : ι → ℝ) :
+    Var[fun c : ι → ℝ ↦ ∑ j, w j * c j ^ 2; Measure.pi fun _ : ι ↦ gaussianReal 0 1] =
+      2 * ∑ j, w j ^ 2 := by
+  have hmem : MemLp (fun x : ℝ ↦ x ^ 2) 2 (gaussianReal 0 1) := by
+    have hpoly : MemLp (fun x : ℝ ↦ Polynomial.eval x (Polynomial.X ^ 2 : Polynomial ℝ)) 2
+        (gaussianReal 0 1) := memLp_eval_gaussianReal 0 1 (Polynomial.X ^ 2) (by simp)
+    simp_rw [Polynomial.eval_pow, Polynomial.eval_X] at hpoly
+    exact hpoly
+  have h := variance_sum_pi (μ := fun _ : ι ↦ gaussianReal 0 1)
+    (X := fun j (x : ℝ) ↦ w j * x ^ 2) fun j ↦ hmem.const_mul (w j)
+  have hfun : (∑ j, fun c : ι → ℝ ↦ w j * c j ^ 2) = fun c : ι → ℝ ↦ ∑ j, w j * c j ^ 2 :=
+    funext fun c ↦ Finset.sum_apply c Finset.univ _
+  rw [hfun] at h
+  rw [h, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ by
+    rw [variance_const_mul, variance_sq_gaussianReal_zero_one, mul_comm]
 
 end pi
 

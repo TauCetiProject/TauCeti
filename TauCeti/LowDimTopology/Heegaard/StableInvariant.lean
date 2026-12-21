@@ -223,6 +223,13 @@ theorem hatStableClass_of_hatDifferential_eq_zero [Fintype Basepoint] {χ : Regi
   rw [hatStableClass_def, ((H.hatDifferential χ).homologyEquivOfEqZero hd h).stableClass_eq,
     stableClass_def, finrank_finsupp_self]
 
+/-- When the hat differential vanishes, the hat homology is the whole hat chain group, so its rank
+is the number of generators. -/
+theorem finrank_hatHomology_of_hatDifferential_eq_zero {χ : Region → ℤ}
+    (h : H.hatDifferential χ = 0) (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) :
+    finrank (ZMod 2) (H.hatHomology χ hd) = Fintype.card H.Generator := by
+  rw [((H.hatDifferential χ).homologyEquivOfEqZero hd h).finrank_eq, finrank_finsupp_self]
+
 end Homology
 
 section Stabilize
@@ -372,7 +379,7 @@ noncomputable def hatHomologyAddBasepointEquiv (hr₀ : r₀ ∈ Set.range H.bas
       H.hatHomology χ hd ⊗[ZMod 2] (ZMod 2 × ZMod 2) :=
   ((H.addBasepointProdEquiv r₀).homologyEquiv _ _
       (addBasepointProdEquiv_comp_hatDifferential hr₀)).trans
-    ((H.hatDifferential χ).homologyRTensorProdEquiv hd)
+    ((H.hatDifferential χ).homologyRTensorEquiv _ hd)
 
 /-- The inverse of `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointEquiv` sends the class of
 a cycle `z` tensored with `w` to the class of the cycle
@@ -386,7 +393,7 @@ theorem hatHomologyAddBasepointEquiv_symm_mk_tmul (hr₀ : r₀ ∈ Set.range H.
         LinearMap.map_mem_ker_of_comp_eq (H.addBasepointProdEquiv r₀).symm.toLinearMap
           (H.hatDifferential_comp_addBasepointProdEquiv_symm hr₀).symm
           (LinearMap.tmul_mem_ker_rTensor z.property w)⟩ := by
-  simp [hatHomologyAddBasepointEquiv, LinearEquiv.symm_apply_eq, -addBasepointProdEquiv_symm_tmul]
+  simp [hatHomologyAddBasepointEquiv, -addBasepointProdEquiv_symm_tmul]
 
 /-- `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointEquiv` sends the class of a cycle `z` to
 `[z₀] ⊗ (1, 0) + [z₁] ⊗ (0, 1)`, where `z₀` and `z₁` are the components of `z` at the generators
@@ -453,10 +460,21 @@ theorem finrank_hatHomology_lensSpace (p : ℕ) [NeZero p] (q : (ZMod p)ˣ) (r :
     finrank (ZMod 2)
         ((lensSpace p q r).hatHomology 1 (hatDifferential_lensSpace_comp_self_eq_zero p q r)) =
       p := by
-  rw [((lensSpace p q r).hatDifferential 1).homologyEquivOfEqZero _ hatDifferential_lensSpace
-      |>.finrank_eq, finrank_finsupp_self,
+  rw [finrank_hatHomology_of_hatDifferential_eq_zero hatDifferential_lensSpace,
     ← Fintype.card_of_bijective (lensSpaceGenerator_bijective (p := p) (q := q) (r := r)),
     ZMod.card]
+
+/-- **The hat homology of a lens space with an added basepoint** has `𝔽₂`-rank `2 p`: adding a
+basepoint tensors `HF̂(L(p, q)) = 𝔽₂ᵖ` with the two-dimensional space `W`. For `S³ = L(1, 1)` with
+two basepoints the rank is `2 = 1 · dim W`, although `HF̂(S³)` has rank one. -/
+theorem finrank_hatHomology_addBasepoint_lensSpace (p : ℕ) [NeZero p] (q : (ZMod p)ˣ)
+    (r : ZMod p) :
+    finrank (ZMod 2) (((lensSpace p q r).addBasepoint r).hatHomology (addBasepointEuler 1 r)
+      ((lensSpace p q r).hatDifferential_addBasepoint_comp_self_eq_zero
+        mem_range_basepoint_lensSpace (hatDifferential_lensSpace_comp_self_eq_zero p q r))) =
+      2 * p := by
+  rw [finrank_hatHomology_addBasepoint mem_range_basepoint_lensSpace
+    (hatDifferential_lensSpace_comp_self_eq_zero p q r), finrank_hatHomology_lensSpace]
 
 /-- The stable hat invariant of the genus-one diagram of `L(p, q)` is `[𝔽^p, 1]`, recorded as
 `p / 2`: one generator for each `Spin^c` structure and one basepoint. -/

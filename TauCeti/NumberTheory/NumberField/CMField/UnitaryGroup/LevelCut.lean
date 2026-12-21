@@ -68,10 +68,8 @@ theorem convIndicator_mapDomain_cut_compl {R : Type*} [Semiring R]
       Sᶜ := by rw [Set.preimage_compl, hS]
   apply convIndicator_mapDomain_eq_indicator K (J.comap (proj E ι w) (continuous_proj w)) hK
   · intro b hb
-    have hb' : cut E ι Sᶜ hSc b * cut E ι S hS b = b := by
-      simpa only [compl_compl] using cut_mul_cut_compl hSc b
     have hcoset : b⁻¹ * cut E ι Sᶜ hSc b = (cut E ι S hS b)⁻¹ :=
-      inv_mul_eq_of_eq_mul (eq_mul_inv_of_mul_eq hb')
+      inv_mul_eq_of_eq_mul (eq_mul_inv_of_mul_eq (cut_compl_mul_cut hS b))
     rw [hcoset]
     exact K.inv_mem (ha b hb)
   · intro b _

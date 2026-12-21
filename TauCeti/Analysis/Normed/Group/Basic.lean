@@ -23,12 +23,19 @@ of their squared distances to any third point: the triangle inequality through `
 three times the sum of their squared norms. The extended norm satisfies the triangle inequality
 `‖u - w‖ₑ ≤ ‖u - v‖ₑ + ‖v - w‖ₑ`, membership in an open ball of extended radius is an
 extended-norm bound, and `‖x‖ₑ < ENNReal.ofReal r` exactly when `‖x‖ < r`. For `g > 0`, a radius
-`r ≥ 0` is at most `ENNReal.ofReal g / ‖ψ‖ₑ` exactly when `r * ‖ψ‖ ≤ g`. Through the point
-`b`, a bound `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by `2 / c * r + 2 ‖b‖²`. The
-reciprocal transform `(1 + ‖x - a‖²)⁻¹` of a squared distance is at most `1`.
+`r ≥ 0` is at most `ENNReal.ofReal g / ‖ψ‖ₑ` exactly when `r * ‖ψ‖ ≤ g`, and a product of
+extended norms is at most a finite bound exactly when the product of the norms is. A product
+`a * ‖x‖₊ ^ 2` formed in `ℝ≥0∞` is the image of the real one (`TauCeti.coe_mul_nnnorm_sq`).
+Through the point `b`, a bound `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by
+`2 / c * r + 2 ‖b‖²`. The
+reciprocal transform `(1 + ‖x - a‖²)⁻¹` of a squared distance is at most `1`. Bounds
+`‖b‖² ≤ r² T` and `‖a - b‖² ≤ s² T` give `‖a‖² ≤ (r + s)² T`
+(`TauCeti.norm_sq_le_of_norm_sq_le_of_norm_sub_sq_le`).
 
 A bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` with `α > 0` gives a bound on `‖u - u_h‖`
 by the triangle inequality (`TauCeti.norm_sub_le_of_mul_norm_sub_le`).
+An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`
+(`TauCeti.eq_zero_of_mul_norm_le_norm`).
 
 An unbounded set stays unbounded after removing a closed ball, since a closed ball is bounded.
 
@@ -84,6 +91,7 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
 * `TauCeti.eNorm_lt_ofReal_iff` -- `‖x‖ₑ < ENNReal.ofReal r ↔ ‖x‖ < r`.
 * `TauCeti.coe_le_ofReal_div_enorm_iff` -- `r ≤ ENNReal.ofReal g / ‖ψ‖ₑ ↔ r * ‖ψ‖ ≤ g` for
   `g > 0`.
+* `TauCeti.enorm_mul_enorm_le_coe_iff` -- `‖a‖ₑ * ‖b‖ₑ ≤ C ↔ ‖a‖ * ‖b‖ ≤ C` for `C : ℝ≥0`.
 * `TauCeti.norm_sq_le_of_mul_norm_sub_sq_le` -- `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by
   `2 / c * r + 2 ‖b‖²`.
 * `TauCeti.inv_one_add_norm_sub_sq_le_one` -- the reciprocal transform of a squared distance is at
@@ -163,6 +171,11 @@ theorem norm_sub_le_of_mul_norm_sub_le {V : Type*} [SeminormedAddCommGroup V]
     _ ≤ ‖u - v‖ + (K / α * ‖u - v‖ + c / α) := by gcongr
     _ = (1 + K / α) * ‖u - v‖ + c / α := by ring
 
+/-- An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`. -/
+theorem eq_zero_of_mul_norm_le_norm {E F : Type*} [NormedAddGroup E] [SeminormedAddGroup F]
+    {c : ℝ} (hc : 0 < c) {x : E} {y : F} (h : c * ‖x‖ ≤ ‖y‖) (hy : y = 0) : x = 0 :=
+  norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hy] using h) hc)
+
 /-- **Squared triangle inequality.** The squared distance from `a` to `b` is at most twice the sum
 of the squared distances from `a` and from `b` to an intermediate point `c`. -/
 theorem norm_sub_sq_le_two_mul {E : Type*} [SeminormedAddCommGroup E] (a b c : E) :
@@ -205,6 +218,20 @@ theorem coe_le_ofReal_div_enorm_iff {E : Type*} [SeminormedAddGroup E] {g : ℝ}
     ENNReal.le_ofReal_iff_toReal_le (by finiteness) hg.le]
   simp
 
+/-- A product of extended norms is at most a finite bound `C` exactly when the product of the
+real norms is. -/
+theorem enorm_mul_enorm_le_coe_iff {E F : Type*} [SeminormedAddGroup E] [SeminormedAddGroup F]
+    {a : E} {b : F} {C : ℝ≥0} : ‖a‖ₑ * ‖b‖ₑ ≤ C ↔ ‖a‖ * ‖b‖ ≤ C := by
+  simp only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe]
+  norm_cast
+
+/-- A nonnegative real multiple of a squared norm, formed in `ℝ≥0∞`, is the image under
+`ENNReal.ofReal` of the same product of real numbers. -/
+theorem coe_mul_nnnorm_sq {E : Type*} [SeminormedAddGroup E] (a : ℝ≥0) (x : E) :
+    (a : ℝ≥0∞) * (‖x‖₊ : ℝ≥0∞) ^ 2 = ENNReal.ofReal ((a : ℝ) * ‖x‖ ^ 2) := by
+  rw [← ENNReal.coe_pow, ← ENNReal.coe_mul, ENNReal.coe_nnreal_eq, NNReal.coe_mul, NNReal.coe_pow,
+    coe_nnNorm]
+
 /-- If `c ‖a - b‖² ≤ r` with `c > 0`, then `‖a‖² ≤ 2 / c * r + 2 ‖b‖²`: the squared triangle
 inequality through `b`. -/
 theorem norm_sq_le_of_mul_norm_sub_sq_le {E : Type*} [SeminormedAddGroup E] {a b : E}
@@ -216,6 +243,44 @@ theorem norm_sq_le_of_mul_norm_sub_sq_le {E : Type*} [SeminormedAddGroup E] {a b
   have htri := (pow_le_pow_left₀ (norm_nonneg a) (norm_le_norm_sub_add a b) 2).trans add_sq_le
   rw [div_mul_eq_mul_div, mul_div_assoc]
   linarith
+
+/-- If `‖b‖² ≤ r² T` and `‖a - b‖² ≤ s² T` with `r, s ≥ 0`, then `‖a‖² ≤ (r + s)² T`: the
+triangle inequality through `b`, in squared form with a common scale `T`. Adapted from
+https://github.com/TauCetiProject/TauCeti/pull/50830 (sqrt-of-2). -/
+theorem norm_sq_le_of_norm_sq_le_of_norm_sub_sq_le {E : Type*} [SeminormedAddGroup E] {a b : E}
+    {r s T : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) (hb : ‖b‖ ^ 2 ≤ r ^ 2 * T)
+    (hab : ‖a - b‖ ^ 2 ≤ s ^ 2 * T) :
+    ‖a‖ ^ 2 ≤ (r + s) ^ 2 * T := by
+  rcases lt_or_ge T 0 with hT | hT
+  · -- For `T < 0` both hypotheses force norm `0`, and then `r ^ 2 * T = s ^ 2 * T = 0`.
+    have hrT : r ^ 2 * T = 0 :=
+      le_antisymm (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg r) hT.le)
+        ((sq_nonneg _).trans hb)
+    have hsT : s ^ 2 * T = 0 :=
+      le_antisymm (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg s) hT.le)
+        ((sq_nonneg _).trans hab)
+    have hr₀ : r = 0 := pow_eq_zero_iff two_ne_zero |>.mp
+      ((mul_eq_zero.mp hrT).resolve_right hT.ne)
+    have hs₀ : s = 0 := pow_eq_zero_iff two_ne_zero |>.mp
+      ((mul_eq_zero.mp hsT).resolve_right hT.ne)
+    have hb₀ : ‖b‖ = 0 := pow_eq_zero_iff two_ne_zero |>.mp
+      (le_antisymm (hb.trans_eq hrT) (sq_nonneg _))
+    have hab₀ : ‖a - b‖ = 0 := pow_eq_zero_iff two_ne_zero |>.mp
+      (le_antisymm (hab.trans_eq hsT) (sq_nonneg _))
+    have ha₀ : ‖a‖ = 0 :=
+      le_antisymm ((norm_le_norm_sub_add a b).trans_eq (by rw [hab₀, hb₀, add_zero]))
+        (norm_nonneg _)
+    simp [ha₀, hr₀, hs₀]
+  have hM : Real.sqrt T ^ 2 = T := Real.sq_sqrt hT
+  have hM₀ : 0 ≤ Real.sqrt T := Real.sqrt_nonneg T
+  have h₁ : ‖b‖ ≤ r * Real.sqrt T :=
+    (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hr hM₀)).mp (by rwa [mul_pow, hM])
+  have h₂ : ‖a - b‖ ≤ s * Real.sqrt T :=
+    (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hs hM₀)).mp (by rwa [mul_pow, hM])
+  have h₃ : ‖a‖ ≤ (r + s) * Real.sqrt T := (norm_le_norm_sub_add a b).trans (by linarith)
+  calc
+    ‖a‖ ^ 2 ≤ ((r + s) * Real.sqrt T) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h₃ 2
+    _ = (r + s) ^ 2 * T := by rw [mul_pow, hM]
 
 /-- The reciprocal transform `(1 + ‖x - a‖²)⁻¹` of the squared distance is at most `1`. -/
 theorem inv_one_add_norm_sub_sq_le_one {E : Type*} [SeminormedAddCommGroup E] (x a : E) :

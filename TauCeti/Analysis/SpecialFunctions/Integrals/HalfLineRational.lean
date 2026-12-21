@@ -10,8 +10,9 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import TauCeti.Analysis.Calculus.Deriv.Complex
 import TauCeti.Analysis.Calculus.Deriv.ZPow
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 
@@ -50,6 +51,8 @@ integral of the Stieltjes transform of `t⁻¹`, which diverges at `0`.
 * `TauCeti.integrableOn_sq_div_sq_add_sq_mul_sq_add_sq_iff`: `y² / ((y² + a²) (y² + c²))` is
   integrable on `(0, ∞)` iff `a` and `c` are not both zero;
 * `TauCeti.integral_Ioi_sq_div_sq_add_sq_mul_sq_add_sq`: the value of that integral;
+* `TauCeti.integral_Ioi_inv_sq_add_sq`: `∫_{y > 0} (y² + a²)⁻¹ dy = π / (2 |a|)` for every real `a`,
+  where for `a = 0` both sides are zero by convention;
 * `TauCeti.integrableOn_Ioi_one_div_add_pow_iff` and `TauCeti.integral_Ioi_one_div_add_pow`:
   integrability criterion and exact value of `∫_{t > 0} 1 / (a + t) ^ (j + 2) dt`;
 * `TauCeti.integrableOn_Ioi_one_div_ofReal_add_pow` and
@@ -178,6 +181,18 @@ theorem integral_Ioi_sq_div_sq_add_sq_mul_sq_add_sq (a c : ℝ) :
   · rw [integral_undef (mt integrableOn_sq_div_sq_add_sq_mul_sq_add_sq_iff.mp h)]
     obtain ⟨rfl, rfl⟩ : a = 0 ∧ c = 0 := by simpa using h
     simp
+
+/-- `∫_{y > 0} (y² + a²)⁻¹ dy = π / (2 |a|)` for every real `a`. For `a = 0` the integrand `y⁻²` is
+not integrable and both sides are `0` by convention. -/
+theorem integral_Ioi_inv_sq_add_sq (a : ℝ) :
+    ∫ y in Ioi 0, (y ^ 2 + a ^ 2)⁻¹ = π / (2 * |a|) := by
+  have h := integral_Ioi_sq_div_sq_add_sq_mul_sq_add_sq a 0
+  rw [abs_zero, add_zero] at h
+  rw [← h]
+  refine setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_
+  have hy0 : y ≠ 0 := (mem_Ioi.1 hy).ne'
+  field_simp
+  simp
 
 /-- The shifted inverse power `1 / (a + t) ^ (j + 2)` is integrable on `(0, ∞)` if and only if
 `0 < a`: for `a ≤ 0` the pole `t = -a` lies in `[0, ∞)` and has order `j + 2 ≥ 2`. -/
@@ -330,9 +345,10 @@ theorem integral_Ioi_inv_mul_inv_add {c : ℝ} (hc : 0 < c) {z : ℂ}
     ring
   have hlim : Tendsto (fun t : ℝ ↦ z⁻¹ * (Complex.log (t : ℂ) - Complex.log ((t : ℂ) + z)))
       atTop (𝓝 0) := by
-    have h := (Complex.tendsto_log_ofReal_add_sub_log_ofReal z).const_mul (-z⁻¹)
+    have h := ((Complex.tendsto_log_add_sub_log z Real.pi_pos).comp
+      (Complex.tendsto_ofReal_atTop_cobounded_sector le_rfl)).const_mul (-z⁻¹)
     rw [mul_zero] at h
-    exact h.congr fun t ↦ by ring
+    exact h.congr fun t ↦ by simp only [Function.comp_apply]; ring
   rw [integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (integrableOn_Ioi_inv_mul_inv_add hc hz)
     hlim]
   ring

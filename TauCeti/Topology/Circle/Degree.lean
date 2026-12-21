@@ -111,6 +111,15 @@ open scoped unitInterval
 
 namespace Circle
 
+/-- On a closed interval of length at most one turn, the exponential distinguishes
+each interior point from every other point of the interval. -/
+theorem exp_eq_exp_iff_of_mem_Icc_of_mem_Ioo {a b x y : ℝ} (hab : b - a ≤ 2 * π)
+    (hx : x ∈ Set.Icc a b) (hy : y ∈ Set.Ioo a b) : exp x = exp y ↔ x = y := by
+  refine ⟨fun h ↦ ?_, congrArg exp⟩
+  rcases hx.2.lt_or_eq with hxb | rfl
+  · exact exp_injOn_Ico hab ⟨hx.1, hxb⟩ ⟨hy.1.le, hy.2⟩ h
+  · exact exp_injOn_Ioc hab ⟨hy.1.trans hy.2, le_rfl⟩ ⟨hy.1, hy.2.le⟩ h
+
 /-- **Lifts through `exp` are unique up to a constant.** On a preconnected space, two continuous
 real functions with the same exponential differ by a constant. -/
 theorem exists_forall_eq_add_of_exp_eq {A : Type*} [TopologicalSpace A] [PreconnectedSpace A]
@@ -222,6 +231,15 @@ theorem angleChange_congr {x y x' y' : Circle} (γ : Path x y) (γ' : Path x' y'
   rw [angleChange_eq_sub γ θ.continuous hθ,
     angleChange_eq_sub γ' θ.continuous fun t => (hθ t).trans (h t)]
 
+/-- Continuously reparametrizing a path with its endpoints fixed preserves its swept angle. -/
+theorem angleChange_eq_of_reparam {x y x' y' : Circle} (γ : Path x y) (η : Path x' y')
+    (φ : C(I, I)) (h₀ : φ 0 = 0) (h₁ : φ 1 = 1) (h : ∀ t, η t = γ (φ t)) :
+    angleChange η = angleChange γ := by
+  obtain ⟨θ, hθ⟩ := exists_lift γ
+  rw [angleChange_eq_sub η (θ := θ ∘ φ) (θ.continuous.comp φ.continuous)
+    (fun t ↦ (hθ _).trans (h t).symm), angleChange_eq_sub γ θ.continuous hθ]
+  simp only [Function.comp_apply, h₀, h₁]
+
 /-- The exponential of the angle swept by a path from `x` to `y` is `y / x`. -/
 theorem exp_angleChange {x y : Circle} (γ : Path x y) : exp (angleChange γ) = y / x := by
   obtain ⟨θ, hθ⟩ := exists_lift γ
@@ -305,6 +323,15 @@ theorem angleChange_mul {x₁ y₁ x₂ y₂ : Circle} (γ₁ : Path x₁ y₁) 
       (fun t => by simp [exp_add, hθ₁, hθ₂]),
     angleChange_eq_sub γ₁ θ₁.continuous hθ₁, angleChange_eq_sub γ₂ θ₂.continuous hθ₂]
   ring
+
+/-- Reversing the traversal of a path of directions and taking the opposite directions negates
+its swept angle. -/
+theorem angleChange_eq_neg_of_forall_eq_neg_symm {x y x' y' : Circle} (γ : Path x y)
+    (η : Path x' y')
+    (h : ∀ t, η t = -γ (unitInterval.symm t)) :
+    angleChange η = -angleChange γ := by
+  rw [angleChange_congr η ((Path.refl (-1)).mul γ.symm) (fun t ↦ by simp [h t]),
+    angleChange_mul, angleChange_refl, angleChange_symm, zero_add]
 
 /-- Inverting a path pointwise negates the angle it sweeps. -/
 @[simp]
@@ -423,6 +450,21 @@ theorem degree_congr {x y : Circle} (γ₀ : Path x x) (γ₁ : Path y y) (h : �
     degree γ₀ = degree γ₁ :=
   degree_eq_of_homotopy γ₀ γ₁ (γ₀.toContinuousMap.comp ⟨Prod.snd, continuous_snd⟩)
     (fun _ => rfl) h (fun _ => by simp)
+
+/-- Continuously reparametrizing a based loop with its endpoints fixed preserves its degree. -/
+theorem degree_eq_of_reparam {x y : Circle} (γ : Path x x) (η : Path y y)
+    (φ : C(I, I)) (h₀ : φ 0 = 0) (h₁ : φ 1 = 1) (h : ∀ t, η t = γ (φ t)) :
+    degree η = degree γ :=
+  degree_eq_of_angleChange_eq _
+    ((angleChange_eq_of_reparam γ η φ h₀ h₁ h).trans (angleChange_eq_degree_mul γ))
+
+/-- Reversing the traversal of a loop of directions and taking the opposite directions negates
+its degree. -/
+theorem degree_eq_neg_of_forall_eq_neg_symm {x y : Circle} (γ : Path x x) (η : Path y y)
+    (h : ∀ t, η t = -γ (unitInterval.symm t)) :
+    degree η = -degree γ :=
+  degree_eq_of_angleChange_eq _ (by
+    rw [angleChange_eq_neg_of_forall_eq_neg_symm γ η h, angleChange_eq_degree_mul]; push_cast; ring)
 
 /-- **Homotopy invariance of the degree of directions.** Let `F` be a homotopy of closed curves in
 `ℂ` avoiding `0` (`F (s, 0) = F (s, 1)` for every `s`; the basepoint may move). Then the loops of

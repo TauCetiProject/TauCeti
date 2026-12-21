@@ -263,6 +263,24 @@ theorem abs_sineIntegral_le (x : ℝ) : |sineIntegral x| ≤ sineIntegral π := 
   rw [sineIntegral_neg] at this
   linarith
 
+/-- The first maximum of the sine integral is at most `π`. -/
+theorem sineIntegral_pi_le_pi : sineIntegral π ≤ π := by
+  have heq : sineIntegral π = ∫ t in (0 : ℝ)..π, sinc t := by
+    simpa using (integral_sinc_eq_sub 0 π).symm
+  rw [heq]
+  simpa using integral_mono_on (μ := MeasureTheory.volume) pi_pos.le
+    (continuous_sinc.intervalIntegrable 0 π)
+    (continuous_const.intervalIntegrable 0 π) (fun t _ ↦ sinc_le_one t)
+
+/-- At nonnegative arguments the sine integral varies by at most its first maximum. -/
+theorem abs_sineIntegral_sub_le_of_nonneg {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    |sineIntegral a - sineIntegral b| ≤ sineIntegral π := by
+  have h₁ := sineIntegral_nonneg ha
+  have h₂ := sineIntegral_nonneg hb
+  have h₃ := sineIntegral_le_sineIntegral_pi a
+  have h₄ := sineIntegral_le_sineIntegral_pi b
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
 /-! ### The truncated Dirichlet integral -/
 
 /-- The truncated Dirichlet integral at frequency `T` is a difference of sine integrals. -/
