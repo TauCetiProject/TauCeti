@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Stability
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.Fourier.BooleanCube.Hypercontractivity
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
-# Ingredients of the theorem of Kahn, Kalai and Linial
+# The theorem of Kahn, Kalai and Linial
 
 The theorem of Kahn, Kalai and Linial says that a sign-valued function `f` on the cube
 `ι → ZMod 2` of dimension `n ≥ 1` has a coordinate of influence at least
@@ -20,8 +21,7 @@ coordinate of influence at least `(9 / r ^ 2) * 9 ^ (-r)`, where
 `noiseStability (1/3) (cubeDeriv i f) ≤ influence i f ^ (3/2)` for each coordinate (O'Donnell,
 Corollary 9.25) with a lower bound on the sum of these noise stabilities. The logarithmic form
 follows by comparing `(9 / r ^ 2) * 9 ^ (-r)` with `log n / (5 * n)` when `r` is small, and by
-averaging the influences when `r` is large. This file contains the two ingredients that do not
-involve hypercontractivity.
+averaging the influences when `r` is large.
 
 The *spectral ingredient* is the lower bound on the noise stabilities of the derivatives. For
 `0 ≤ ρ`, their sum is `∑ S, #S * ρ ^ (#S - 1) * walshCoeff f S ^ 2`, and by Jensen's inequality for
@@ -47,12 +47,16 @@ consequence of `u ^ 3 / 3! ≤ exp u` for `0 ≤ u`, and on `9 ≤ exp 3`.
   `variance f * ρ ^ r * influence i f ≤ ρ * totalInfluence f * noiseStability ρ (cubeDeriv i f)`.
 * `TauCeti.log_div_five_mul_le_nine_div_sq_mul_rpow_neg`: for `0 < r` with `5 * r ≤ log x`,
   `log x / (5 * x) ≤ 9 / r ^ 2 * 9 ^ (-r)`.
+* `TauCeti.exists_nine_div_sq_mul_rpow_neg_le_influence`: the edge-isoperimetric form of KKL
+  for sign-valued functions of nonzero variance.
+* `TauCeti.exists_log_div_le_influence`: the logarithmic KKL bound for sign-valued functions
+  in positive dimension.
 
 ## References
 
 * R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014
-  (arXiv:2105.10386), Section 9.6: the KKL Edge-Isoperimetric Theorem, its proof, and the KKL
-  Theorem.
+  (arXiv:2105.10386), Corollary 9.25, Section 9.6 (KKL Edge-Isoperimetric Theorem and KKL
+  Theorem) and Exercise 9.29.
 * J. Kahn, G. Kalai and N. Linial, *The influence of variables on Boolean functions*, Proceedings
   of the 29th Annual Symposium on Foundations of Computer Science (1988), 68–80.
 -/
@@ -60,6 +64,7 @@ consequence of `u ^ 3 / 3! ≤ exp u` for `0 ≤ u`, and on `9 ≤ exp 3`.
 public section
 
 open Finset
+open scoped BigOperators
 
 namespace TauCeti
 
@@ -186,5 +191,63 @@ theorem log_div_five_mul_le_nine_div_sq_mul_rpow_neg {x r : ℝ} (hr : 0 < r)
     _ ≤ 9 / r ^ 2 * (9 : ℝ) ^ (-r) := by
         gcongr
         norm_num
+
+/-- **Edge-isoperimetric Kahn–Kalai–Linial theorem.** For a sign-valued function of
+nonzero variance, some coordinate has influence at least `(9 / r²) * 9^(-r)`, where
+`r` is the ratio of total influence to variance. -/
+theorem exists_nine_div_sq_mul_rpow_neg_le_influence {f : (ι → ZMod 2) → ℝ}
+    (hf : ∀ x, f x = 1 ∨ f x = -1) (hvar : variance f ≠ 0) :
+    ∃ i : ι, 9 / (totalInfluence f / variance f) ^ 2 *
+      (9 : ℝ) ^ (-(totalInfluence f / variance f)) ≤ influence i f := by
+  have hv := (variance_nonneg f).lt_of_ne' hvar
+  have ht := hv.trans_le (variance_le_totalInfluence f)
+  obtain ⟨i, hi, h⟩ := exists_variance_mul_rpow_mul_influence_le
+    (ρ := 1 / 3) (by norm_num) hvar
+  refine ⟨i, ?_⟩
+  have hb := sum_pow_mul_sq_walshCoeff_le_influence_rpow
+    (ρ := 1 / 3) (by norm_num) (by norm_num) hf i
+  rw [← noiseStability_cubeDeriv] at hb
+  have he : (2 : ℝ) / (1 + 1 / 3) = 1 / 2 + 1 := by norm_num
+  rw [he, Real.rpow_add_one hi.ne', ← Real.sqrt_eq_rpow] at hb
+  -- Cancel the positive influence before squaring.
+  set r := totalInfluence f / variance f
+  have hs : 3 / r * (1 / 3 : ℝ) ^ r ≤ Real.sqrt (influence i f) := by
+    have hc := h.trans (mul_le_mul_of_nonneg_left hb (by positivity))
+    rw [← mul_assoc _ _ (influence i f), mul_le_mul_iff_left₀ hi] at hc
+    dsimp only [r] at hc ⊢
+    field_simp at hc ⊢
+    linarith only [hc]
+  have hp : ((1 / 3 : ℝ) ^ r) ^ 2 = (9 : ℝ) ^ (-r) := by
+    rw [Real.rpow_pow_comm (by norm_num), Real.rpow_neg_eq_inv_rpow]
+    norm_num
+  have hs' := pow_le_pow_left₀ (by positivity) hs 2
+  rw [mul_pow, div_pow, (by norm_num : (3 : ℝ) ^ 2 = 9), hp, Real.sq_sqrt hi.le] at hs'
+  exact hs'
+
+/-- **Kahn–Kalai–Linial theorem.** On a cube of positive dimension `n`, every sign-valued
+function has a coordinate of influence at least `variance f * log n / (5 * n)`. -/
+theorem exists_log_div_le_influence [Nonempty ι] {f : (ι → ZMod 2) → ℝ}
+    (hf : ∀ x, f x = 1 ∨ f x = -1) :
+    ∃ i : ι, 1 / 5 * variance f * Real.log (Fintype.card ι) / Fintype.card ι ≤
+      influence i f := by
+  let n : ℝ := Fintype.card ι
+  by_cases h : 1 / 5 * variance f * Real.log n ≤ totalInfluence f
+  · obtain ⟨i, -, hi⟩ := exists_le_of_le_expect (univ_nonempty (α := ι))
+      (le_refl (𝔼 i, influence i f))
+    rw [Fintype.expect_eq_sum_div_card, ← totalInfluence_def] at hi
+    exact ⟨i, (div_le_div_of_nonneg_right h (by positivity)).trans hi⟩
+  have ht := totalInfluence_nonneg f
+  have hv : 0 < variance f := (variance_nonneg f).lt_of_ne fun hz ↦ by
+    simp [← hz, ht] at h
+  have hr : 0 < totalInfluence f / variance f :=
+    div_pos (hv.trans_le (variance_le_totalInfluence f)) hv
+  have hl : 5 * (totalInfluence f / variance f) ≤ Real.log n := by
+    rw [← mul_div_assoc, div_le_iff₀ hv]
+    linarith
+  obtain ⟨i, hi⟩ := exists_nine_div_sq_mul_rpow_neg_le_influence hf hv.ne'
+  refine ⟨i, le_trans ?_ ((log_div_five_mul_le_nine_div_sq_mul_rpow_neg hr hl).trans hi)⟩
+  have : 0 ≤ Real.log n := (by positivity : 0 ≤ 5 * (totalInfluence f / variance f)).trans hl
+  calc 1 / 5 * variance f * Real.log n / n = variance f * (Real.log n / (5 * n)) := by ring
+    _ ≤ _ := mul_le_of_le_one_left (by positivity) (variance_le_one hf)
 
 end TauCeti

@@ -467,14 +467,11 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
   refine ⟨φ, Z, v, hφ, (ENNReal.natCast_mul_ofReal_le_ofReal_iff (hEb 0).1).1 hcard,
     fun z hz ε hε ↦ ?_, hbd, hv, hev, hpt⟩
   -- The energy measure of a disc is the energy over the disc.
-  have hX (w : ℂ) := hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH hHs₁ w
   filter_upwards [hconc z hz _ (ball_mem_nhds z hε)] with n hn
   have h0 (y : ℝ × ℝ) := floerEnergyDensity_nonneg hω (hJt y _) (hfl (φ n) y)
-  have hint := (ω.integrableOn_and_setIntegral_floerEnergyDensity_le (Ω := ball z ε ∩ univ)
-    isOpen_univ (subset_univ _)
-    ((hu (φ n)).of_le (by norm_num)).contMDiffOn (hX 1).continuousOn (hX Complex.I).continuousOn
-    (fun y _ ↦ h0 y) (hEb 0).1
-    ((setLIntegral_univ _).trans_le (hEb _).2)).1
+  have hint := (hω.integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le p hH hHs₁
+    hB hJt ((hu (φ n)).of_le (by norm_num)) (hfl (φ n)) (ha (φ n)) (hA (φ n))).1.integrableOn
+    (s := ball z ε ∩ univ)
   simpa only [inter_univ] using TauCeti.MeasureTheory.le_setIntegral_of_ofReal_le_withDensity
     measurableSet_ball MeasurableSet.univ hint (fun y _ ↦ h0 y) hn
 

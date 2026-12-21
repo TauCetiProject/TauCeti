@@ -23,8 +23,13 @@ of the cup product.  Finally, a subinterval containing two consecutive vertices 
 after the codegeneracy collapsing them (`SimplexCategory.not_mono_subinterval_comp_σ`): a front or
 back face of a degenerate simplex is degenerate as soon as it contains the collapsed edge, which
 is why the Alexander–Whitney map preserves degenerate chains.
+
 The retraction `SimplexCategory.subintervalRetraction` sends vertices outside a subinterval
 to its nearest endpoint and recovers the local coordinates of vertices inside it.
+
+For `p + q = n + 1` and `i < p`, the map `TauCeti.SimplexCategory.jump i q : ⦋p⦌ ⟶ ⦋n⦌` has the
+vertices `0, …, i, i + q, …, n`: it jumps over the vertices strictly inside the subinterval
+`i, …, i + q`. Together with these subintervals it defines Steenrod's cup-one product.
 -/
 
 public section
@@ -188,5 +193,25 @@ lemma subinterval_zero_comp_δ_natAdd {k q : ℕ} (j : Fin (q + 1)) :
         δ (Fin.cast (by omega : k + 1 + (q + 1) = k + q + 2) (Fin.natAdd (k + 1) j)) =
       subinterval 0 k (by omega) :=
   subinterval_comp_δ_of_lt _ (by simp only [Fin.val_cast, Fin.val_natAdd]; omega) _
+
+/-! ### Jumping over the inside of a subinterval -/
+
+/-- For `p + q = n + 1` and `i < p`, the map `⦋p⦌ ⟶ ⦋n⦌` with vertices `0, …, i, i + q, …, n`: it
+fixes `j ≤ i` and sends `j > i` to `j + q - 1`, jumping over the vertices strictly between `i` and
+`i + q` (for `q = 0` it repeats the vertex `i`). -/
+def jump {p n : ℕ} (i q : ℕ) (hi : i < p) (h : p + q = n + 1) : ⦋p⦌ ⟶ ⦋n⦌ :=
+  mkHom ⟨fun j ↦ ⟨if (j : ℕ) ≤ i then (j : ℕ) else j + q - 1, by
+      have := j.isLt
+      split_ifs <;> omega⟩, fun x y hxy ↦ by
+      rw [Fin.le_def] at hxy
+      rw [Fin.mk_le_mk]
+      split_ifs <;> omega⟩
+
+/-- The values of `TauCeti.SimplexCategory.jump i q`: `j` for `j ≤ i` and `j + q - 1` otherwise. -/
+@[simp]
+lemma val_jump_toOrderHom_apply {p n : ℕ} (i q : ℕ) (hi : i < p) (h : p + q = n + 1)
+    (j : Fin (p + 1)) :
+    ((jump i q hi h).toOrderHom j : ℕ) = if (j : ℕ) ≤ i then (j : ℕ) else j + q - 1 :=
+  (rfl)
 
 end TauCeti.SimplexCategory

@@ -139,7 +139,8 @@ private theorem exists_norm_complexPairing_bilinLeftCLM_le (T : 𝓓'(Ω, ℂ)) 
   refine (hT _ hsupp (2 ^ N * A * S) (by positivity) fun i hi x ↦ ?_).trans_eq (by ring)
   rw [← hφK]
   exact (ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm_top ℂ).trans
-    (ContDiffMapSupportedIn.seminorm_bilinLeftCLM_mul_le φK (ψ.smooth ⊤) hψ hi)
+    (ContDiffMapSupportedIn.seminorm_bilinLeftCLM_mul_le φK (ψ.smooth ⊤) (mod_cast le_top)
+      (fun j hj x _ ↦ hψ j hj x) hi)
 
 /-- **The tempered distribution `φ T`.** For a complex distribution `T` on `Ω` and a complex test
 function `φ` on `Ω`, the compactly supported distribution `φ T`, extended to the tempered
@@ -327,7 +328,7 @@ theorem cutoffTempered_smulLeftCLM {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (T 
     (smulLeftCLM Ω ℂ ⊤ g T).cutoffTempered φ =
       T.cutoffTempered (TestFunction.smulLeftCLM _ _ _ g φ) := by
   ext ψ
-  rw [cutoffTempered_def, complexPairing_smulLeftCLM hg, cutoffTempered_def]
+  rw [cutoffTempered_def, complexPairing_smulLeftCLM g, cutoffTempered_def]
   congr 1
   ext x
   simp [hg, mul_assoc]

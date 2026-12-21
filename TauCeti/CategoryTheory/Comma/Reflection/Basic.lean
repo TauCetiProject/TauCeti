@@ -57,6 +57,14 @@ def kernelFunctor [HasKernels B] : Comma F (𝟭 B) ⥤ Comma (𝟭 B) F where
   map_id X := by ext <;> simp
   map_comp f g := by ext <;> simp
 
+/-- Kernel reflection always produces an object with monic structure map. -/
+@[to_dual epi_cokernelFunctor_obj_hom
+/-- Cokernel reflection always produces an object with epic structure map. -/]
+instance mono_kernelFunctor_obj_hom [HasKernels B] (X : Comma F (𝟭 B)) :
+    Mono ((kernelFunctor F).obj X).hom := by
+  rw [kernelFunctor_obj_hom]
+  infer_instance
+
 section
 
 variable {F} [HasKernels B]
@@ -157,9 +165,9 @@ def kernelCokernelEquivalence [IsNormalEpiCategory B] [IsNormalMonoCategory B] :
   let Q := (monomorphisms B).commaObj (𝟭 B) F
   Equivalence.symm
     { functor := P.lift (Q.ι ⋙ cokernelFunctor F)
-        (fun Y ↦ inferInstanceAs (Epi (cokernel.π Y.obj.hom)))
+        (fun Y ↦ epi_cokernelFunctor_obj_hom F Y.obj)
       inverse := Q.lift (P.ι ⋙ kernelFunctor F)
-        (fun X ↦ inferInstanceAs (Mono (kernel.ι X.obj.hom)))
+        (fun X ↦ mono_kernelFunctor_obj_hom F X.obj)
       unitIso := NatIso.ofComponents (fun Y ↦
         Q.isoMk (asIso ((cokernelKernelAdjunction F).unit.app Y.obj)))
         (fun f ↦ ObjectProperty.hom_ext _ ((cokernelKernelAdjunction F).unit.naturality f.hom))

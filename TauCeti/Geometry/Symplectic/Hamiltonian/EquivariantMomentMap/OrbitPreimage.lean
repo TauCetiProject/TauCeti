@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.LocallyClosed
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.LevelAction
-public import TauCeti.Topology.Algebra.GroupAction.OrbitFiber
+public import TauCeti.Topology.Algebra.GroupAction.Orbit.Fiber
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.OrbitSpace
 
@@ -121,14 +121,31 @@ theorem mem_orbitPreimageSubMulAction_of_mem_levelSubMulAction (h : σ.IsEquivar
   h.mem_orbitPreimageSubMulAction.2
     ⟨1, by rw [map_one, one_apply_eq_self, h.mem_levelSubMulAction.1 hx]⟩
 
+/-- A point whose value is `ι_O(o)` for a point `o` of the coadjoint orbit `O = G ⧸ G_c`, read
+through the orbit map `ι_O`, lies in the preimage `μ⁻¹(O)`. -/
+theorem mem_orbitPreimageSubMulAction_of_apply_eq_orbitMap (h : σ.IsEquivariantMomentMap μ)
+    {x : M} {o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c}
+    (hx : μ x = (Lie.coadjointRepresentation ℝ I G).orbitMap c o) :
+    x ∈ h.orbitPreimageSubMulAction c := by
+  rw [← SetLike.mem_coe, coe_orbitPreimageSubMulAction]
+  exact ⟨o, hx.symm⟩
+
+/-- At a value `c` fixed by the coadjoint action, the coadjoint orbit of `c` is `{c}`, so a point
+lies in its preimage exactly when it lies on the level `μ = c`. -/
+theorem mem_orbitPreimageSubMulAction_iff_of_forall_eq (h : σ.IsEquivariantMomentMap μ)
+    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g c = c) {x : M} :
+    x ∈ h.orbitPreimageSubMulAction c ↔ μ x = c :=
+  h.mem_orbitPreimageSubMulAction.trans
+    ⟨fun ⟨g, hg⟩ ↦ hg.symm.trans (hc g), fun hx ↦ ⟨1, (hc 1).trans hx.symm⟩⟩
+
 /-- The coadjoint orbit of `0` is `{0}`, so its preimage is the zero level `μ⁻¹(0)`.
 
 The priority is high so that simp uses this form, `μ x = 0`, before the general
 `mem_orbitPreimageSubMulAction` turns membership into `0 = μ x`. -/
 @[simp high]
 theorem mem_orbitPreimageSubMulAction_zero (h : σ.IsEquivariantMomentMap μ) {x : M} :
-    x ∈ h.orbitPreimageSubMulAction 0 ↔ μ x = 0 := by
-  simp [eq_comm]
+    x ∈ h.orbitPreimageSubMulAction 0 ↔ μ x = 0 :=
+  h.mem_orbitPreimageSubMulAction_iff_of_forall_eq fun _ ↦ map_zero _
 
 /-! ### The level as the fibre over an embedded orbit -/
 

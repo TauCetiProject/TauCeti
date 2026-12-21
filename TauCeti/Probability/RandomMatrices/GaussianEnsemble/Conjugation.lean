@@ -103,9 +103,10 @@ theorem gaussianEnsemble_gueConjMatrix_mulVec_of_ne_one {β : ℕ} (hβ : β ≠
     gaussianEnsemble β n (gueConjMatrix n U *ᵥ g) =
       (U : Matrix (Fin n) (Fin n) ℂ) * gaussianEnsemble β n g *
         (U : Matrix (Fin n) (Fin n) ℂ)ᴴ := by
+  -- `hermitianConj` is the abbreviation `selfAdjointConj` at `ℂ`, so the last rewrite applies.
   rw [gaussianEnsemble_eq_gaussianEnsemble_two_of_ne_one hβ,
     gaussianEnsemble_eq_gaussianEnsemble_two_of_ne_one hβ, ← coe_gueMatrix, ← coe_gueMatrix,
-    gueMatrix_gueConjMatrix_mulVec, UnitaryGroup.coe_hermitianConj_apply]
+    gueMatrix_gueConjMatrix_mulVec, UnitaryGroup.coe_selfAdjointConj_apply]
 
 /-! ### Orthogonal conjugation of the real symmetric ensemble -/
 

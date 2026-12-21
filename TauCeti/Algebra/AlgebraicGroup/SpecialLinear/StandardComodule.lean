@@ -292,10 +292,7 @@ instance instIsSimpleOrderSubcomodule :
           have hx : x ∈ N.toSubmodule ↔ x ∈ (⊤ : Submodule k (Fin m → k)) :=
             SetLike.ext_iff.mp hN x
           exact hx
-  · have hm2 : 2 ≤ m := by
-      have hm0 : m ≠ 0 := NeZero.ne m
-      omega
-    refine Subcomodule.isSimpleOrder_of_transitive
+  · refine Subcomodule.isSimpleOrder_of_transitive
       (Pi.single (0 : Fin m) (1 : k) : Fin m → k) ?_
       (fun (g : Matrix.SpecialLinearGroup (Fin m) k) w ↦
         (g : Matrix (Fin m) (Fin m) k) *ᵥ w) ?_ ?_

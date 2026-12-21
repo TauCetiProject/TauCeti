@@ -240,6 +240,13 @@ theorem mk_eq_mk_iff (k : ℕ) (φ ψ : closedForms I M k) :
     mk I k φ = mk I k ψ ↔ φ.val - ψ.val ∈ exactForms I M k := by
   rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff, Submodule.coe_sub]
 
+/-- Adding an exact form `dγ` to a closed form does not change its de Rham class. -/
+theorem mk_eq_mk_of_eq_add_mextDerivₗ {k : ℕ} {φ ψ : closedForms I M (k + 1)}
+    (γ : SmoothForm I M ℝ k) (h : ψ.val = φ.val + mextDerivₗ I k γ) :
+    mk I (k + 1) ψ = mk I (k + 1) φ := by
+  rw [mk_eq_mk_iff, h, add_sub_cancel_left, exactForms_succ]
+  exact LinearMap.mem_range_self _ γ
+
 end deRhamCohomology
 
 variable (M) in

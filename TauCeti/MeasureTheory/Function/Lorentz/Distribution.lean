@@ -17,6 +17,11 @@ gauge directly in terms of the distribution of the norm. It applies to arbitrary
 including when the integrals are infinite, and supplies the tail-integral description of
 `L^(p,1)` used in domination estimates.
 
+By dominated convergence in the distribution formula, the parts of a function of `L^(p,q)`
+above height `n` tend to zero in the Lorentz gauge as `n → ∞`, for positive finite `p` and `q`
+(`TauCeti.MemLorentz.tendsto_eLorentzNorm_indicator_lt`). Thus bounded functions are dense in
+`L^(p,q)`.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -25,7 +30,7 @@ including when the integrals are infinite, and supplies the tail-integral descri
 
 public noncomputable section
 
-open MeasureTheory Set
+open Filter MeasureTheory Set Topology
 open scoped ENNReal
 
 namespace TauCeti
@@ -79,5 +84,103 @@ theorem eLorentzNorm_one_eq_lintegral_distribution
       ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ),
         μ {x | ENNReal.ofReal t < ‖f x‖ₑ} ^ (1 / p) := by
   simpa using eLorentzNorm_rpow_eq_lintegral_distribution hf hp zero_lt_one
+
+section Truncation
+
+variable {E : Type*} [NormedAddCommGroup E] {g : α → E}
+
+/-- For `g ∈ L^(p,q)(μ)` with `0 < p < ∞` and `q ≠ 0`, the superlevel sets `{‖g‖ > n}` have
+measure tending to zero. -/
+theorem MemLorentz.tendsto_measure_lt_eNorm {p q : ℝ≥0∞} (hp0 : p ≠ 0) (hptop : p ≠ ∞)
+    (hq : q ≠ 0) (hg : MemLorentz g p q μ) :
+    Tendsto (fun n : ℕ ↦ μ {x | (n : ℝ≥0∞) < ‖g x‖ₑ}) atTop (𝓝 0) := by
+  set s : ℕ → Set α := fun n ↦ {x | (n : ℝ≥0∞) < ‖g x‖ₑ}
+  have hs (n : ℕ) : NullMeasurableSet (s n) μ :=
+    nullMeasurableSet_lt aemeasurable_const hg.aestronglyMeasurable.eNorm
+  have hanti : Antitone s := fun m n hmn x (hx : (n : ℝ≥0∞) < _) ↦
+    (Nat.cast_le.2 hmn).trans_lt hx
+  have hempty : ⋂ n, s n = ∅ := by
+    refine eq_empty_of_forall_notMem fun x hx ↦ ?_
+    obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt (r := ‖g x‖ₑ) eNorm_ne_top
+    exact lt_asymm hn (mem_iInter.1 hx n)
+  -- By Chebyshev's inequality for the weak gauge, `{‖g‖ > 1}` has finite measure.
+  have hfin : μ (s 1) ≠ ∞ := by
+    have hweak := (eLorentzNorm_top_le_eLorentzNorm (f := g) (μ := μ) hp0 hptop hq).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg.eLorentzNorm_lt_top)
+    have hs1 : s 1 = {x | 1 < ‖g x‖ₑ} := by simp [s]
+    rw [hs1]
+    refine ((measure_gt_le_eLorentzNorm_top_div_rpow hp0 hptop one_ne_zero
+      ENNReal.one_ne_top).trans_lt ?_).ne
+    simpa using ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hweak.ne
+  simpa [hempty, Function.comp_def] using tendsto_measure_iInter_atTop hs hanti ⟨1, hfin⟩
+
+/-- Dominated convergence in the distribution formula: cutting the superlevel sets of
+`g ∈ L^(p,q)(μ)` down to sets of measure tending to zero makes the distribution integral tend to
+zero. -/
+private theorem tendsto_setLIntegral_distribution_inter {p q : ℝ} (hp : 0 < p) (hq : 0 < q)
+    (hg : MemLorentz g (ENNReal.ofReal p) (ENNReal.ofReal q) μ) {s : ℕ → Set α}
+    (hs : Tendsto (fun n ↦ μ (s n)) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (q - 1)) *
+      μ ({x | ENNReal.ofReal t < ‖g x‖ₑ} ∩ s n) ^ (q / p)) atTop (𝓝 0) := by
+  have hqp : 0 < q / p := div_pos hq hp
+  set bound : ℝ → ℝ≥0∞ := fun t ↦
+    ENNReal.ofReal (t ^ (q - 1)) * μ {x | ENNReal.ofReal t < ‖g x‖ₑ} ^ (q / p)
+  have hF_meas (n : ℕ) : Measurable fun t : ℝ ↦ ENNReal.ofReal (t ^ (q - 1)) *
+      μ ({x | ENNReal.ofReal t < ‖g x‖ₑ} ∩ s n) ^ (q / p) := by
+    refine (measurable_id.pow_const _).ennreal_ofReal.mul (Measurable.pow_const ?_ _)
+    exact Antitone.measurable fun t u htu ↦ measure_mono
+      (inter_subset_inter_left _ fun x (hx : _ < _) ↦ (ENNReal.ofReal_le_ofReal htu).trans_lt hx)
+  -- The distribution integral of `g` itself is finite and dominates.
+  have h_fin : ∫⁻ t in Ioi (0 : ℝ), bound t ≠ ∞ := by
+    have hlt : eLorentzNorm g (ENNReal.ofReal p) (ENNReal.ofReal q) μ ^ q < ∞ :=
+      ENNReal.rpow_lt_top_of_nonneg hq.le hg.eLorentzNorm_ne_top
+    rw [eLorentzNorm_rpow_eq_lintegral_distribution hg.aestronglyMeasurable hp hq] at hlt
+    exact (ENNReal.mul_lt_top_iff.1 hlt).elim (fun h ↦ h.2.ne)
+      (fun h ↦ h.elim (fun h0 ↦ absurd h0 (by positivity)) (fun h0 ↦ by simp [bound, h0]))
+  -- Pointwise, the integrand is at most `t ^ (q - 1) μ (s n) ^ (q / p) → 0`.
+  have h_lim (t : ℝ) : Tendsto (fun n ↦ ENNReal.ofReal (t ^ (q - 1)) *
+      μ ({x | ENNReal.ofReal t < ‖g x‖ₑ} ∩ s n) ^ (q / p)) atTop (𝓝 0) := by
+    have hpow : Tendsto (fun n ↦ μ (s n) ^ (q / p)) atTop (𝓝 0) := by
+      simpa [Function.comp_def, ENNReal.zero_rpow_of_pos hqp] using
+        ((ENNReal.continuous_rpow_const (y := q / p)).tendsto 0).comp hs
+    have hmul := ENNReal.Tendsto.const_mul hpow
+      (Or.inr (ENNReal.ofReal_ne_top (r := t ^ (q - 1))))
+    rw [mul_zero] at hmul
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hmul
+      (fun n ↦ zero_le) fun n ↦ mul_le_mul_right
+        (ENNReal.rpow_le_rpow (measure_mono inter_subset_right) hqp.le) _
+  simpa using tendsto_lintegral_of_dominated_convergence bound hF_meas
+    (fun n ↦ ae_of_all _ fun t ↦ mul_le_mul_right
+      (ENNReal.rpow_le_rpow (measure_mono inter_subset_left) hqp.le) _) h_fin (ae_of_all _ h_lim)
+
+/-- **Truncation in Lorentz classes.** For positive finite exponents `p` and `q` and
+`g ∈ L^(p,q)(μ)`, the parts `g 1_{‖g‖ > n}` of `g` above height `n` tend to zero in the Lorentz
+gauge `‖·‖_(p,q)`. -/
+theorem MemLorentz.tendsto_eLorentzNorm_indicator_lt {p q : ℝ} (hp : 0 < p) (hq : 0 < q)
+    (hg : MemLorentz g (ENNReal.ofReal p) (ENNReal.ofReal q) μ) :
+    Tendsto (fun n : ℕ ↦ eLorentzNorm ({x | (n : ℝ≥0∞) < ‖g x‖ₑ}.indicator g)
+      (ENNReal.ofReal p) (ENNReal.ofReal q) μ) atTop (𝓝 0) := by
+  -- The superlevel sets of the truncated part are those of `g`, cut down to `{‖g‖ > n}`.
+  have hlevel (n : ℕ) (t : ℝ) :
+      {x | ENNReal.ofReal t < ‖{a | (n : ℝ≥0∞) < ‖g a‖ₑ}.indicator g x‖ₑ} =
+        {x | ENNReal.ofReal t < ‖g x‖ₑ} ∩ {a | (n : ℝ≥0∞) < ‖g a‖ₑ} := by
+    ext x
+    by_cases hx : (n : ℝ≥0∞) < ‖g x‖ₑ <;> simp [hx]
+  have hint := tendsto_setLIntegral_distribution_inter hp hq hg
+    (hg.tendsto_measure_lt_eNorm (by positivity) ENNReal.ofReal_ne_top (by positivity))
+  -- The `q`-th powers of the gauges tend to zero, hence so do the gauges.
+  have hpowq : Tendsto (fun n : ℕ ↦ eLorentzNorm ({x | (n : ℝ≥0∞) < ‖g x‖ₑ}.indicator g)
+      (ENNReal.ofReal p) (ENNReal.ofReal q) μ ^ q) atTop (𝓝 0) := by
+    have hmul := ENNReal.Tendsto.const_mul hint (Or.inr (ENNReal.ofReal_ne_top (r := p)))
+    rw [mul_zero] at hmul
+    refine hmul.congr fun n ↦ ?_
+    rw [eLorentzNorm_rpow_eq_lintegral_distribution (hg.aestronglyMeasurable.indicator₀
+      (nullMeasurableSet_lt aemeasurable_const hg.aestronglyMeasurable.eNorm)) hp hq]
+    simp_rw [hlevel]
+  have hroot := (ENNReal.continuous_rpow_const (y := q⁻¹)).tendsto 0 |>.comp hpowq
+  simpa [Function.comp_def, ENNReal.rpow_rpow_inv hq.ne',
+    ENNReal.zero_rpow_of_pos (inv_pos.2 hq)] using hroot
+
+end Truncation
 
 end TauCeti

@@ -276,6 +276,18 @@ def gradedDividedPowerRestriction :
 variable (M : GradedModuleCat.{v} (contentGradedPiece P Λ
   (n := β.degree + (Finsupp.single i m).degree) (β + Finsupp.single i m)))
 
+/-- Divided-power restriction preserves finiteness over the coefficient ring. -/
+instance [Module.Finite k M] :
+    Module.Finite k ((gradedDividedPowerRestriction P Λ β i m).obj M) := by
+  let N := (restrictScalars
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)))
+    (fun _ _ ha ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ _ ha)).obj M
+  -- Restricting scalars and shifting preserve the underlying k-module; the corner
+  -- carrier is definitionally the image of multiplication by the divided-power idempotent.
+  exact inferInstanceAs (Module.Finite k
+    ↥(dividedPowerConcatIdempotent P Λ β i m • (⊤ : Submodule k N)))
+
 /-- The additive inclusion of `Eᵢ^(m)M` into `M`. -/
 def gradedDividedPowerRestrictionInclusion : (gradedDividedPowerRestriction P Λ β i m).obj M →+ M
     where
@@ -849,6 +861,27 @@ theorem exists_iso_directSumObj_gradedDividedPowerRestriction :
   · rw [hC]
     ring
   · exact gradedDividedPowerRestrictionInclusion_restrictionAddEquivPi_apply P Λ M hg ht htg hgt x a
+
+/-- Shifted block restriction splits into shifted divided-power restrictions compatibly
+with all graded module maps. The shifts enumerate the quantum factorial `[m]ᵢ!`. -/
+theorem exists_natural_iso_directSumObj_gradedDividedPowerRestriction :
+    ∃ E : ∀ M : GradedModuleCat.{v} (contentGradedPiece P Λ
+        (n := β.degree + (Finsupp.single i m).degree) (β + Finsupp.single i m)),
+      ((gradedRestriction P Λ β (Finsupp.single i m)).obj M).shiftObj
+          ((A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) + 2 * m.choose 2)) ≅
+        directSumObj (fun a : ArtinExponent (Finsupp.single i m).degree ↦
+          ((gradedDividedPowerRestriction P Λ β i m).obj M).shiftObj
+            ((A.symmetrizer i : ℤ) * (2 * ∑ r, (a r : ℤ) - m.choose 2))),
+      ∀ M N (f : M ⟶ N) x a,
+        (E N).hom.hom (((gradedRestriction P Λ β (Finsupp.single i m)).map f).hom x) a =
+          ((gradedDividedPowerRestriction P Λ β i m).map f).hom ((E M).hom.hom x a) := by
+  obtain ⟨g, t, h⟩ :=
+    exists_iso_directSumObj_gradedDividedPowerRestriction P Λ β i m
+  choose E hE using h
+  refine ⟨E, fun M N f x a ↦ ?_⟩
+  apply gradedDividedPowerRestrictionInclusion_injective P Λ β i m N
+  rw [(hE N).1, gradedDividedPowerRestrictionInclusion_map, (hE M).1,
+    gradedRestrictionInclusion_map, map_smul]
 
 section IdempotentComparison
 

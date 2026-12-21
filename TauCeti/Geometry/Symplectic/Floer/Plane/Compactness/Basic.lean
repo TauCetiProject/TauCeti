@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Action
 public import TauCeti.Geometry.Symplectic.Floer.Plane.CappedAction
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -49,8 +48,10 @@ plane. This file proves the resulting interior part of Gromov–Floer compactnes
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`).
 
 Both statements hold for the positive and for the negative plane. Since `ε a ≥ -B` for every
-solution, the bound `A + B` on the energy is nonnegative. Windows that move off to `∞` along the
-end, where Floer cylinders break off, are treated in
+solution, the bound `A + B` on the energy is nonnegative. On a manifold, the energy density of a
+`C¹` solution is moreover integrable over the plane, with integral at most `A + B`:
+`SmoothTwoForm.IsNondegenerate.integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le`.
+Windows that move off to `∞` along the end, where Floer cylinders break off, are treated in
 `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.End`. In a closed manifold, with no
 condition on the images of the solutions, both are in
 `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Closed`. The bubbles at the points of `Z`
@@ -180,6 +181,52 @@ variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [FiniteDimensional 
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {J' : ℝ × ℝ → V → AlmostComplexStructure V}
 
+/-- **The energy density of a PSS plane with bounded end action is integrable.** Let `ω` be a
+nondegenerate two-form on `M`, let `K` be the perturbation of a PSS plane `p` with end sign `ε`
+given by a period-one `C¹` Hamiltonian `H` with `|H| ≤ B`, and let `J(z, x)` be structures on the
+tangent spaces of `M` tamed by `ω`. Let `u` be a `C¹` solution of `(du - X_K)^{0,1} = 0` on the
+plane for `J(z, u)` whose end loops along the circles `‖w‖ = exp (2πR)`, each capped by the disc
+`u ∘ endDisc R` of the plane that it bounds, have capped actions converging to `a` as `R → ∞`, with
+`ε a ≤ A`. Then the energy density of `u` is integrable over the plane, with integral at most
+`A + B`. -/
+theorem integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le
+    (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {u : ℝ × ℝ → M}
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+    {a A : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
+        (𝓝 a))
+    (hA : p.endSign * a ≤ A) :
+    Integrable (ω.floerEnergyDensity (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) u) ∧
+    ∫ z, ω.floerEnergyDensity (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) u z ≤ A + B := by
+  -- The energy density is continuous and nonnegative, with energy at most `A + B ≥ 0` by the
+  -- energy identity of a PSS plane.
+  have hXc (w : ℂ) := hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH hHs w
+  have hEb := hω.nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le hH hHs hB hJt hu
+    hfl ha hA
+  have h := ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_univ subset_rfl
+    hu.contMDiffOn (hXc 1).continuousOn (hXc Complex.I).continuousOn
+    (fun z _ ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfl z)) hEb.1
+    ((setLIntegral_univ _).trans_le hEb.2)
+  rwa [integrableOn_univ, setIntegral_univ] at h
+
+/-- Each component `z ↦ K_z(w)` of the perturbation of a PSS plane given by a period-one `C³`
+Hamiltonian is `C³` jointly in the point of the plane and the target point, so its Hamiltonian
+vector field read in the chart at any point of `M` is `C²`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_pssPlanePerturbation (hω : ω.IsNondegenerate)
+    (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
+    (w : ℂ) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
+      fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x w) (univ ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
+    (fun _ _ _ ↦ (contMDiff_uncurry_perturbation (p := p) hH hHs w).contMDiffAt) α
+
 /-- **PSS planes in a symplectic chart of a manifold converge off finitely many bubbling
 points.** Let `K` be the perturbation of a PSS plane `p` with end sign `ε`, given by a period-one
 `C³` Hamiltonian `H` on `M` with `|H| ≤ B`, let `J(z, x)` be structures on the tangent spaces of
@@ -248,30 +295,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pssPlanePe
   have hu₁ (k : ℕ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u k) := (hu k).of_le (by norm_num)
   have hf0 (k : ℕ) (z : ℝ × ℝ) : 0 ≤ ω.floerEnergyDensity Ks Kt (u k) z :=
     floerEnergyDensity_nonneg hω (hJt z _) (hfl k z)
-  -- The energy over the plane is at most `ε aₖ + B ≤ A + B`, and `-B ≤ ε a₀` makes `A + B ≥ 0`.
-  have hE0 : 0 ≤ A + B := by
-    linarith [hA 0, hω.neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation hH
-      hHs₁ hB (hu₁ 0) (fun z ↦ hJt z _) (hfl 0) (ha 0)]
-  have hlin (k : ℕ) : ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (u k) z) ≤
-      ENNReal.ofReal (A + B) :=
-    (hω.lintegral_floerEnergyDensity_pssPlanePerturbation_le hH hHs₁ hB (hu₁ k)
-      (fun z ↦ hJt z _) (hfl k) (ha k)).trans (ENNReal.ofReal_le_ofReal (by linarith [hA k]))
-  -- The energy density is integrable over a disc `D_R = {‖w‖ ≤ exp (2πR)}` containing `D`.
-  obtain ⟨r, hr⟩ := (hD.image equivRealProdCLM.symm.continuous).isBounded.subset_closedBall 0
-  have hr' : r ≤ Real.exp (2 * Real.pi * |r|) := by
-    nlinarith [abs_nonneg r, le_abs_self r, Real.two_le_pi, Real.add_one_le_exp (2 * Real.pi * |r|)]
-  have hDR : D ⊆ equivRealProdCLM.symm ⁻¹' closedBall 0 (Real.exp (2 * Real.pi * |r|)) :=
-    fun z hz ↦ closedBall_subset_closedBall hr' (hr (mem_image_of_mem _ hz))
-  have hint (k : ℕ) : IntegrableOn (ω.floerEnergyDensity Ks Kt (u k)) Ω :=
-    (hω.integrableOn_floerEnergyDensity isOpen_univ (hu₁ k).contMDiffOn
-      (contMDiff_uncurry_perturbation hH hHs₁ 1).contMDiffOn
-      (contMDiff_uncurry_perturbation hH hHs₁ Complex.I).contMDiffOn
-      (equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _))
-      (subset_univ _) (ω.integrableOn_hamiltonianCurvature_pssPlanePerturbation_closedBall hH
-        hHs₁ (hu₁ k).continuous |r|)).mono_set (hΩD.trans hDR)
-  exact hconv hΩ hΩD (fun k ↦ (hu k).contMDiffOn) (fun k z _ ↦ hfl k z) huC hint fun k ↦
-    (integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le (hint k).aestronglyMeasurable
-      (ae_of_all _ (hf0 k)) (subset_univ Ω) hE0 ((setLIntegral_univ _).trans_le (hlin k))).2
+  -- The energy density is integrable over the plane, with integral at most `A + B`.
+  have h (k : ℕ) := hω.integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le p hH
+    hHs₁ hB hJt (hu₁ k) (hfl k) (ha k) (hA k)
+  exact hconv hΩ hΩD (fun k ↦ (hu k).contMDiffOn) (fun k z _ ↦ hfl k z) huC
+    (fun k ↦ (h k).1.integrableOn) fun k ↦
+      (setIntegral_le_integral (h k).1 (ae_of_all _ (hf0 k))).trans (h k).2
 
 end SmoothTwoForm.IsNondegenerate
 

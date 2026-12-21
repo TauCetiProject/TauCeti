@@ -31,6 +31,8 @@ Weil differentials, the Riemann–Roch theorem of function fields) be applied to
   type over `k`;
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_toNat_trdeg_functionField`:
   `dim X = trdeg_k k(X)`;
+* `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_toNat_height_genericPoint`:
+  `dim X` is the finite height of its generic point;
 * `AlgebraicGeometry.Scheme.Hom.exists_topologicalKrullDim_eq_natCast`: the dimension of an
   integral scheme locally of finite type over a field is finite;
 * `TauCeti.AlgebraicGeometry.isFunctionField_functionField_iff`: `k(X)` is an algebraic
@@ -101,6 +103,18 @@ theorem topologicalKrullDim_eq_toNat_trdeg_functionField :
     topologicalKrullDim X = (Algebra.trdeg k X.functionField).toNat := by
   obtain ⟨A, _, _, _, _, _, _, _, hdim⟩ := exists_finiteType_isFractionRing_functionField k (X := X)
   rw [hdim, ringKrullDim_eq_toNat_trdeg_of_isFractionRing k A X.functionField]
+
+include k in
+/-- The dimension of an integral scheme locally of finite type over a field is the finite
+height of its generic point. -/
+theorem topologicalKrullDim_eq_toNat_height_genericPoint :
+    topologicalKrullDim X = (Order.height (genericPoint X)).toNat := by
+  have h := topologicalKrullDim_eq_toNat_trdeg_functionField k (X := X)
+  rw [← (genericPoint_spec X).height_eq_topologicalKrullDim] at h
+  have hh : Order.height (genericPoint X) = (Algebra.trdeg k X.functionField).toNat := by
+    exact_mod_cast h
+  rw [hh, ENat.toNat_natCast]
+  exact topologicalKrullDim_eq_toNat_trdeg_functionField k
 
 /-- **Curves have algebraic function fields.** An integral scheme locally of finite type over a
 field `k` has dimension one exactly when its function field is an algebraic function field of one

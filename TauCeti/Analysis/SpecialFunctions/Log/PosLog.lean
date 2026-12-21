@@ -50,6 +50,8 @@ Since `|log t| = log⁺ t + log⁺ t⁻¹`, the bound `log (1 + t) ≤ log⁺ t 
 * `Real.mul_one_add_posLog_inv_le_three_mul_sqrt`: on `[0, 1]` the log-Lipschitz modulus is at
   most `3 √r`.
 * `Real.log_one_add_le_abs_log_add_log_two`: `log (1 + t) ≤ |log t| + log 2`.
+* `Real.abs_log_inv_mul_sum_le`: `|log ((1/#s) ∑_{i ∈ s} x i)| ≤ ∑_{i ∈ s} |log (x i)| + log #s`
+  for nonnegative `x i`.
 * `Complex.neg_log_norm_one_sub_le_posLog_one_div_abs_one_sub_norm`:
   `-log ‖1 - w‖ ≤ log⁺ (1 / |1 - ‖w‖|)` for `‖w‖ ≠ 1`.
 -/
@@ -189,6 +191,33 @@ theorem log_one_add_le_abs_log_add_log_two (t : ℝ) : log (1 + t) ≤ |log t| +
   have := posLog_nonneg (x := t⁻¹)
   rw [abs_log_eq_posLog_add_posLog_inv]
   linarith [log_one_add_le_posLog (x := t)]
+
+open Finset in
+/-- The logarithm of the average of nonnegative reals `x i` over a finite set `s` is at most
+`∑_{i ∈ s} |log (x i)| + log #s` in absolute value. -/
+theorem abs_log_inv_mul_sum_le {ι : Type*} (s : Finset ι) {x : ι → ℝ} (hx : ∀ i ∈ s, 0 ≤ x i) :
+    |log ((#s : ℝ)⁻¹ * ∑ i ∈ s, x i)| ≤ ∑ i ∈ s, |log (x i)| + log #s := by
+  rcases (sum_nonneg hx).eq_or_lt with h0 | hpos
+  · rw [← h0, mul_zero, log_zero, abs_zero]
+    exact add_nonneg (sum_nonneg fun i _ ↦ abs_nonneg _) (log_natCast_nonneg _)
+  obtain ⟨j, hj, hxj⟩ := (sum_pos_iff_of_nonneg hx).1 hpos
+  have hk : (1 : ℝ) ≤ #s := Nat.one_le_cast.2 (card_pos.2 ⟨j, hj⟩)
+  refine abs_le.2 ⟨?_, ?_⟩
+  · -- The average is at least `x j / #s`.
+    have : log (x j) - log #s ≤ log ((#s : ℝ)⁻¹ * ∑ i ∈ s, x i) := by
+      rw [← log_div hxj.ne' (by positivity), div_eq_inv_mul]
+      exact log_le_log (by positivity) (by gcongr; exact single_le_sum hx hj)
+    linarith [neg_abs_le (log (x j)),
+      single_le_sum (f := fun i ↦ |log (x i)|) (fun i _ ↦ abs_nonneg _) hj]
+  · -- The average is at most the sum, whose positive logarithm `Real.posLog_sum` bounds.
+    calc log ((#s : ℝ)⁻¹ * ∑ i ∈ s, x i)
+        ≤ log⁺ (∑ i ∈ s, x i) := (log_le_log (by positivity)
+          (mul_le_of_le_one_left hpos.le (inv_le_one_of_one_le₀ hk))).trans (le_max_right 0 _)
+      _ ≤ log #s + ∑ i ∈ s, log⁺ (x i) := posLog_sum _ _
+      _ ≤ ∑ i ∈ s, |log (x i)| + log #s := by
+        rw [add_comm]
+        gcongr with i
+        exact max_le (abs_nonneg _) (le_abs_self _)
 
 end Real
 

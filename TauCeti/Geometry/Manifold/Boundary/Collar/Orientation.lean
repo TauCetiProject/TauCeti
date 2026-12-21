@@ -60,6 +60,12 @@ def normalIioOrientation : Manifold.Orientation (𝓡∂ 1) (normalIioOpens 1) (
   (Manifold.Orientation.model (I := 𝓡∂ 1)
     (EuclideanSpace.basisFun (Fin 1) ℝ).toBasis.orientation (by simp)).restrict (normalIioOpens 1)
 
+/-- The standard orientation of `[0, 1)` is the constant model orientation of the unit vector,
+restricted to `[0, 1)`. -/
+theorem normalIioOrientation_def : normalIioOrientation =
+    (Manifold.Orientation.model (I := 𝓡∂ 1) (EuclideanSpace.basisFun (Fin 1) ℝ).toBasis.orientation
+      (by simp)).restrict (normalIioOpens 1) := (rfl)
+
 /-- At every depth, the standard orientation of `[0, 1)` is the one of the unit vector. -/
 @[simp]
 theorem orientationAt_normalIioOrientation (t : normalIioOpens 1) :

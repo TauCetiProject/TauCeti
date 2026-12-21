@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 public import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
@@ -16,6 +17,11 @@ An algebraic set is the common zero set of polynomials in the given
 coordinates. The coordinate map need not be injective. The ideal
 `coordVanishingIdeal` consists of the polynomials that vanish on the set.
 Algebraic sets are closed under intersections and polynomial preimages.
+For coordinates `c ∘ f` they are exactly the preimages under `f` of algebraic sets for `c`.
+The predicate `HasAlgebraicTranslates c` says that each two-sided translation
+pulls back algebraic sets to algebraic sets in the coordinates `c`. This property
+allows the minimal algebraic support argument to translate a minimal set.
+
 Over a domain, a polynomial path that meets an algebraic set at infinitely
 many times lies in that set.
 
@@ -54,6 +60,12 @@ noncomputable def coordVanishingIdeal (c : G → ι → R) (S : Set G) : Ideal (
 theorem mem_coordVanishingIdeal_iff {p : MvPolynomial ι R} :
     p ∈ coordVanishingIdeal c S ↔ ∀ x ∈ S, eval (c x) p = 0 := by
   simp only [coordVanishingIdeal, Ideal.mem_iInf, RingHom.mem_ker]
+
+/-- The constant polynomial one vanishes on the set exactly when the set is empty. -/
+theorem one_mem_coordVanishingIdeal_iff [Nontrivial R] :
+    1 ∈ coordVanishingIdeal c S ↔ S = ∅ := by
+  simp only [mem_coordVanishingIdeal_iff, map_one, one_ne_zero]
+  exact ⟨fun h ↦ Set.eq_empty_of_forall_notMem h, by rintro rfl x hx; exact hx⟩
 
 /-- A larger set imposes more conditions on its vanishing ideal. -/
 theorem coordVanishingIdeal_antitone (c : G → ι → R) : Antitone (coordVanishingIdeal c) := by
@@ -99,6 +111,25 @@ theorem isAlgebraicSet_iff_exists :
   refine mem_affineZeroLocus.mpr fun p ↦ hx p.val fun y hy ↦ ?_
   exact mem_affineZeroLocus.mp hy p
 
+/-- The algebraic sets in the coordinates `c ∘ f` are exactly the preimages
+under `f` of algebraic sets in the coordinates `c`. -/
+theorem isAlgebraicSet_comp_iff {H : Type*} {f : H → G} {A : Set H} :
+    IsAlgebraicSet (c ∘ f) A ↔ ∃ B, IsAlgebraicSet c B ∧ A = f ⁻¹' B := by
+  constructor
+  · intro h
+    obtain ⟨P, rfl⟩ := isAlgebraicSet_iff_exists.mp h
+    rw [preimage_comp]
+    exact ⟨_, isAlgebraicSet_iff_exists.mpr ⟨P, rfl⟩, rfl⟩
+  · rintro ⟨B, hB, rfl⟩
+    obtain ⟨P, rfl⟩ := isAlgebraicSet_iff_exists.mp hB
+    rw [← preimage_comp]
+    exact isAlgebraicSet_iff_exists.mpr ⟨P, rfl⟩
+
+/-- The zero set of one polynomial in the given coordinates is algebraic. -/
+theorem isAlgebraicSet_setOf_eval_eq_zero (c : G → ι → R) (p : MvPolynomial ι R) :
+    IsAlgebraicSet c {x | eval (c x) p = 0} :=
+  isAlgebraicSet_iff.mpr fun _ h ↦ h p fun _ hx ↦ hx
+
 theorem isAlgebraicSet_univ (c : G → ι → R) : IsAlgebraicSet c Set.univ := fun _ _ ↦ trivial
 
 theorem isAlgebraicSet_iInter {κ : Sort*} {s : κ → Set G} (h : ∀ i, IsAlgebraicSet c (s i)) :
@@ -129,6 +160,31 @@ theorem preimage (h : IsAlgebraicSet c S) {H κ : Type*} {d : H → κ → R} {f
   intro y hy
   rw [hei]
   exact hp _ hy
+
+end IsAlgebraicSet
+
+/-- Every two-sided translation has algebraic preimages of algebraic sets. -/
+def HasAlgebraicTranslates [Mul G] (c : G → ι → R) : Prop :=
+  ∀ (S : Set G), IsAlgebraicSet c S → ∀ (a b : G),
+    IsAlgebraicSet c ((fun x ↦ a * x * b) ⁻¹' S)
+
+/-- Test algebraicity of the preimage for each pair of translating elements. -/
+theorem hasAlgebraicTranslates_iff [Mul G] :
+    HasAlgebraicTranslates c ↔ ∀ (S : Set G), IsAlgebraicSet c S → ∀ (a b : G),
+      IsAlgebraicSet c ((fun x ↦ a * x * b) ⁻¹' S) := Iff.rfl
+
+namespace IsAlgebraicSet
+
+/-- Right translation has algebraic preimages of algebraic sets. -/
+theorem preimage_mul_right [MulOneClass G] (hM : IsAlgebraicSet c S)
+    (ha : HasAlgebraicTranslates c) (b : G) : IsAlgebraicSet c ((· * b) ⁻¹' S) := by
+  simpa only [one_mul] using hasAlgebraicTranslates_iff.mp ha _ hM 1 b
+
+/-- Left translation preserves algebraic sets. -/
+theorem image_mul_left [Group G] (hM : IsAlgebraicSet c S)
+    (ha : HasAlgebraicTranslates c) (a : G) : IsAlgebraicSet c ((a * ·) '' S) := by
+  rw [Set.image_mul_left]
+  simpa only [mul_one] using hasAlgebraicTranslates_iff.mp ha _ hM a⁻¹ 1
 
 /-- The times at which a polynomial path belongs to an algebraic set are
 either finite or all times. No uniform bound on the degrees is necessary. -/

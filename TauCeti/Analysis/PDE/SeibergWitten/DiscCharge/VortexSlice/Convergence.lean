@@ -34,11 +34,11 @@ lemma (`TauCeti.SeibergWitten.exists_forall_abs_setIntegral_mul_sub_sum_roots_le
   `ε⁻¹ W` divided by `ε²` (`TauCeti.SeibergWitten.sliceDensity_comp_inv_smul`), so the integral
   of the difference of two dilated slices over a set `S` is the integral of the difference of the
   undilated slices over `ε⁻¹ S` (`TauCeti.setIntegral_inv_pow_finrank_smul_comp_inv_smul`).
-* **Closeness in `L¹`.** If moreover the slices along `w ↦ c + L w` eventually agree with the
-  limit slice off a fixed disc, and the limit slice is the cutoff-current slice
-  `w ↦ Θ_w(1, i)` of a plane vortex `x`, then for any positive scales `ε i` the dilated slices
-  along `W ↦ c + L(ε i⁻¹ W)` approach the dilated vortex slices
-  `vortexCutoffSliceDensity χ x (ε i)` in `L¹`, over arbitrary sets
+* **Closeness in `L¹`.** If moreover the limit slice is the cutoff-current slice
+  `w ↦ Θ_w(1, i)` of a plane vortex `x`, and, for positive scales `ε i` and measurable sets `S i`,
+  the slices along `w ↦ c + L w` eventually agree with the limit slice on `ε i⁻¹ S i` off a fixed
+  disc, then the dilated slices along `W ↦ c + L(ε i⁻¹ W)` approach the dilated vortex slices
+  `vortexCutoffSliceDensity χ x (ε i)` in `L¹(S i)`
   (`tendsto_setIntegral_abs_sliceDensity_comp_inv_smul_sub_vortexCutoffSliceDensity`, in the
   namespace `TauCeti.SeibergWitten`).
   No rate in the scales is needed: the `L¹` distance does not change under dilation, and the
@@ -57,7 +57,8 @@ pulled-back vortex (`exists_strictMono_vortex_tendstoLocallyUniformly_radialGaug
 namespace `TauCeti.SeibergWitten`), and the cutoff current is gauge invariant
 (`TauCeti.SeibergWitten.cutoffCurrent_sub_phaseForm_mul`). These limits are the intended
 application, once the hypotheses `hvortex` (the slice of the gauge-transformed limit is the vortex
-slice) and `hK` (the slices agree with the limit off a fixed disc) are established for them.
+slice) and `hK` (the slices agree with the limit off a fixed disc, on the part of the plane that
+the dilated disc covers) are established for them.
 
 ## Main results
 
@@ -98,9 +99,10 @@ variable {x : ℂ → EuclideanSpace ℝ (Fin 4)}
 /-- **Dilated slices approach dilated vortex slices in `L¹`.** Let the pairs `(b i, α i)` converge
 to `(b₀, α₀)` as in `TauCeti.SeibergWitten.tendstoLocallyUniformly_cutoffCurrent_apply`, let the
 slice of `(b₀, α₀)` along the affine disc `w ↦ c + L w` be the cutoff-current slice `Θ_w(1, i)` of
-a plane vortex `x`, and let the slices of `(b i, α i)` along that disc eventually agree with it off
-the closed disc of radius `K`. Then for any positive scales `ε i` and sets `S i`, the slices along
-the dilated discs `W ↦ c + L(ε i⁻¹ W)` approach the dilated vortex slices in `L¹(S i)`. -/
+a plane vortex `x`. Let `ε i` be positive scales and `S i` measurable sets, and let the slices of
+`(b i, α i)` along that disc eventually agree with it on `ε i⁻¹ • S i` off the closed disc of radius
+`K`. Then the slices along the dilated discs `W ↦ c + L(ε i⁻¹ W)` approach the dilated vortex
+slices in `L¹(S i)`. -/
 theorem tendsto_setIntegral_abs_sliceDensity_comp_inv_smul_sub_vortexCutoffSliceDensity
     (hα : ∀ i, ContDiff ℝ 2 (α i)) (hb : ∀ i, Differentiable ℝ (b i)) (hα₀ : ContDiff ℝ 2 α₀)
     (hb₀ : ContDiff ℝ 1 b₀) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0)
@@ -111,9 +113,9 @@ theorem tendsto_setIntegral_abs_sliceDensity_comp_inv_smul_sub_vortexCutoffSlice
     (L : ℂ →L[ℝ] E)
     (hvortex : ∀ w, sliceDensity χ b₀ α₀ (fun w ↦ c + L w) w =
       cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I])
-    {K : ℝ} (hK : ∀ᶠ i in l, ∀ w ∉ closedBall (0 : ℂ) K,
-      sliceDensity χ (b i) (α i) (fun w ↦ c + L w) w = sliceDensity χ b₀ α₀ (fun w ↦ c + L w) w)
-    {ε : ι → ℝ} (hε : ∀ i, 0 < ε i) (S : ι → Set ℂ) :
+    {ε : ι → ℝ} (hε : ∀ i, 0 < ε i) {S : ι → Set ℂ} (hS : ∀ i, MeasurableSet (S i)) {K : ℝ}
+    (hK : ∀ᶠ i in l, ∀ w ∈ (ε i)⁻¹ • S i, w ∉ closedBall (0 : ℂ) K →
+      sliceDensity χ (b i) (α i) (fun w ↦ c + L w) w = sliceDensity χ b₀ α₀ (fun w ↦ c + L w) w) :
     Tendsto (fun i ↦ ∫ W in S i, |sliceDensity χ (b i) (α i) (fun W ↦ c + L ((ε i)⁻¹ • W)) W -
       vortexCutoffSliceDensity χ x (ε i) W|) l (𝓝 0) := by
   set f : ι → ℂ → ℝ := fun i ↦ sliceDensity χ (b i) (α i) fun w ↦ c + L w
@@ -133,15 +135,18 @@ theorem tendsto_setIntegral_abs_sliceDensity_comp_inv_smul_sub_vortexCutoffSlice
   have hu := (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact
     (isCompact_closedBall (0 : ℂ) K)).1 (tendstoLocallyUniformly_sliceDensity_const_add hα hb hα₀
       hb₀ hχ hχ₀ hαl hdαl hbl hdbl c L).tendstoLocallyUniformlyOn
-  exact hu.tendsto_setIntegral_norm_sub_of_eqOn_compl measurableSet_closedBall
-    (measure_closedBall_lt_top (x := (0 : ℂ))).ne (hK.mono fun i hi w hw ↦ hi w hw) _
+  exact hu.tendsto_setIntegral_norm_sub_of_ae_eq_of_notMem measurableSet_closedBall
+    (measure_closedBall_lt_top (x := (0 : ℂ))).ne
+    (hK.mono fun i hi ↦ ae_restrict_of_forall_mem ((hS i).const_smul₀ _) fun w hw hwK ↦
+      hi w hw hwK)
 
 /-- **The Newton variance of dilated slices tends to zero.** Under the hypotheses of
 `tendsto_setIntegral_abs_sliceDensity_comp_inv_smul_sub_vortexCutoffSliceDensity`, with `C¹`
 connection forms `b i`, a smooth framed degree-`m` plane vortex `x` with zero divisor `D`, a
 nondecreasing cutoff equal to `1` on `(c₀, ∞)` with `c₀ < 1`, and positive scales `ε i → 0`, the
 Newton variance `∫ |P|² dμ⁺` of the slices along the dilated discs `W ↦ c + L(ε i⁻¹ W)` on the
-closed disc of radius `R > 0` tends to zero. -/
+closed disc of radius `R > 0` tends to zero. The slices need only agree with the limit slice at
+the points `w` with `K < |w|` and `ε i |w| ≤ R`, which the dilated disc of radius `R` covers. -/
 theorem tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_sliceDensity_comp_inv_smul
     (m : ℕ) {R : ℝ} (hR : 0 < R) (hα : ∀ i, ContDiff ℝ 2 (α i)) (hb : ∀ i, ContDiff ℝ 1 (b i))
     (hα₀ : ContDiff ℝ 2 α₀)
@@ -155,9 +160,9 @@ theorem tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_sliceDens
     {D : Multiset ℂ} (hD : IsZeroMultiplicity (sectionValue x) (D.count ·))
     (hvortex : ∀ w, sliceDensity χ b₀ α₀ (fun w ↦ c + L w) w =
       cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I])
-    {K : ℝ} (hK : ∀ᶠ i in l, ∀ w ∉ closedBall (0 : ℂ) K,
-      sliceDensity χ (b i) (α i) (fun w ↦ c + L w) w = sliceDensity χ b₀ α₀ (fun w ↦ c + L w) w)
-    {ε : ι → ℝ} (hε : ∀ i, 0 < ε i) (hε₀ : Tendsto ε l (𝓝 0)) :
+    {ε : ι → ℝ} (hε : ∀ i, 0 < ε i) (hε₀ : Tendsto ε l (𝓝 0)) {K : ℝ}
+    (hK : ∀ᶠ i in l, ∀ w : ℂ, K < ‖w‖ → ε i * ‖w‖ ≤ R →
+      sliceDensity χ (b i) (α i) (fun w ↦ c + L w) w = sliceDensity χ b₀ α₀ (fun w ↦ c + L w) w) :
     Tendsto (fun i ↦ ∫ W, ‖(newtonPolynomial (fun k ↦
       ∫ W, W ^ k ∂posSliceMeasure
           (sliceDensity χ (b i) (α i) fun W ↦ c + L ((ε i)⁻¹ • W)) R -
@@ -178,8 +183,10 @@ theorem tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_sliceDens
     (.of_forall fun i ↦ inv_mul_setIntegral_abs_vortexCutoffSliceDensity_le hx₂ hsol hlim hD hχ
       hχ₀ hχm hc₀ hχ₁ (hε i) _)
     (tendsto_setIntegral_abs_sliceDensity_comp_inv_smul_sub_vortexCutoffSliceDensity hα
-      (fun i ↦ (hb i).differentiable one_ne_zero) hα₀ hb₀ hχ hχ₀ hαl hdαl hbl hdbl c L hvortex hK
-      hε _)
+      (fun i ↦ (hb i).differentiable one_ne_zero) hα₀ hb₀ hχ hχ₀ hαl hdαl hbl hdbl c L hvortex hε
+      (fun _ ↦ measurableSet_closedBall) (hK.mono fun i hi w hw hwK ↦ hi w
+        (by simpa using hwK)
+        (by simpa [mem_inv_smul_set_iff₀ (hε i).ne', norm_smul, abs_of_pos (hε i)] using hw)))
     (tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCutoffSliceDensity m hR
       hx hsol hframe hD hχ hχ₀ hχm hc₀ hχ₁ hε hε₀)
 

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter.Cover
 public import TauCeti.Geometry.Symplectic.JHolomorphic.TorusWeight
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Complex.Module
+public import Mathlib.Topology.Algebra.Module.Determinant
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import Mathlib.Basic.Sign.Basic
@@ -19,6 +20,7 @@ import Mathlib.Tactic.NoncommRing
 import Mathlib.Topology.Instances.Sign
 import TauCeti.GroupTheory.Index.IntProd
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
 /-!
 # Four-twist weights of orbit tori and the signed iterates of the return map
@@ -82,8 +84,9 @@ times. Here `n` is the index of the image of `H` in the factor `ℤ` of `γ`. Th
 splitting of the pushed-forward operators prescribes on its sign characters
 (`TauCeti.coverTwistSign`) are the signs `TauCeti.orbitTorusTwistSign (P ^ n)` of the return map
 `P ^ n`, whenever `det (1 - P ^ (2 n)) ≠ 0` (`TauCeti.coverTwistSign_orbitTorusTwistSign`): the
-cover law for the labels of a torus agrees with the labels of the iterated orbits. So the
-untwisted sign of the cover is `sgn det (1 - P ^ n)`
+cover law for the labels of a torus agrees with the labels of the iterated orbits, also when the
+torus is read through a basis of its lattice (`TauCeti.coverTwistSign_orbitTorusTwistSign_comp`).
+So the untwisted sign of the cover is `sgn det (1 - P ^ n)`
 (`TauCeti.coverTwistSign_orbitTorusTwistSign_zero`) and its twist index is `1` or `0` according as
 `det (1 + P ^ n)` is negative or not (`TauCeti.twistIndex_coverTwistSign_orbitTorusTwistSign`).
 Since `n` divides the index of `H`, the nondegeneracy of the iterates `P ^ j`, `j ≤ 2 N`, gives the
@@ -110,8 +113,9 @@ labels of all the covers of degree at most `N`, of which there are finitely many
 * `TauCeti.X_mul_derivative_torusWeightSeries_orbitTorusTwistSign`: the same identity, with the
   label `(σ, i)` computed by `TauCeti.twistLabel` from the signs `TauCeti.orbitTorusTwistSign`
   on the sign characters of the orbit torus.
-* `TauCeti.orbitTorusTwistSign_eq_of_sign_det_eq`: tori whose return maps have the same signs of
-  `det (1 ∓ P)` have the same signs.
+* `TauCeti.orbitTorusTwistSign_eq_of_sign_det_eq`,
+  `TauCeti.orbitTorusTwistSign_toMatrix'_eq_of_sign_det_eq`: tori whose return maps have the same
+  signs of `det (1 ∓ P)` have the same signs.
 * `TauCeti.orbitTorusTwistSign_neg`: the return map `-P` prescribes on `χ` the sign that `P`
   prescribes on `χ + ι`, for the character `ι` nontrivial on the orbit only.
 * `TauCeti.orbitTorusTwistSign_negOnePow_smul`: more generally `(-1) ^ j P` prescribes on `χ` the
@@ -120,6 +124,7 @@ labels of all the covers of degree at most `N`, of which there are finitely many
   `det (1 - Q)` and the same sign of `det (1 + Q)` have opposite untwisted signs and the same twist
   index.
 * `TauCeti.coverTwistSign_orbitTorusTwistSign`,
+  `TauCeti.coverTwistSign_orbitTorusTwistSign_comp`,
   `TauCeti.coverTwistSign_orbitTorusTwistSign_zero`,
   `TauCeti.twistIndex_coverTwistSign_orbitTorusTwistSign`: the signs, the untwisted sign and the
   twist index of a finite cover of an orbit torus are those of the iterated return map.
@@ -302,7 +307,7 @@ theorem orbitTorusTwistSign_neg (P : Matrix (Fin 2) (Fin 2) R) (χ : ℤ × ℤ 
     orbitTorusTwistSign (-P) χ =
       orbitTorusTwistSign P (χ + prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) := by
   obtain ⟨⟨a, b⟩, rfl⟩ := (prodIntAddMonoidHomEquiv (ZMod 2)).surjective χ
-  simp only [orbitTorusTwistSign_def, AddMonoidHom.add_apply, prodIntAddMonoidHomEquiv_apply,
+  simp only [orbitTorusTwistSign_def, add_apply, prodIntAddMonoidHomEquiv_apply,
     one_smul, zero_smul, add_zero, zero_add, sub_neg_eq_add, ← sub_eq_add_neg]
   -- A case check over the values of the character and the two signs.
   generalize SignType.sign (1 - P).det = x
@@ -418,6 +423,19 @@ theorem orbitTorusTwistSign_eq_of_sign_det_eq {P' : Matrix (Fin 2) (Fin 2) R}
   funext χ
   simp only [orbitTorusTwistSign_def, h₁, h₂]
 
+/-- **Return maps of the plane with the same signs of `det (1 ∓ P)`** prescribe the same four-twist
+signs: `TauCeti.orbitTorusTwistSign_eq_of_sign_det_eq` for continuous linear maps of `ℝ²`, read
+through their matrices. -/
+theorem orbitTorusTwistSign_toMatrix'_eq_of_sign_det_eq {P P' : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ}
+    (h₁ : SignType.sign (1 - P').det = SignType.sign (1 - P).det)
+    (h₂ : SignType.sign (1 + P').det = SignType.sign (1 + P).det) :
+    orbitTorusTwistSign (LinearMap.toMatrix' (P' : (Fin 2 → ℝ) →ₗ[ℝ] _)) =
+      orbitTorusTwistSign (LinearMap.toMatrix' (P : (Fin 2 → ℝ) →ₗ[ℝ] _)) := by
+  -- Read the determinants through the matrices of the maps.
+  simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
+    ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'] at h₁ h₂
+  exact orbitTorusTwistSign_eq_of_sign_det_eq h₁ h₂
+
 omit [IsStrictOrderedRing R] in
 /-- **The weights of a pair of orbit tori born together.** If `sgn det (1 - Q') = -sgn det (1 - Q)`
 with `det (1 - Q) ≠ 0`, and `det (1 + Q)` and `det (1 + Q')` have the same sign, then the tori
@@ -452,6 +470,27 @@ theorem X_mul_derivative_torusWeightSeries_orbitTorusTwistSign (hdet : P.det = 1
         mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ) := by
   simp only [twistLabel_orbitTorusTwistSign, orbitTorusTwistSign_zero, sign_eq_one_iff]
   exact X_mul_derivative_torusWeightSeries_of_det_eq_one hdet hP
+
+/-- **Orbit-torus weights read through a basis.** Let `e : ℤ × ℤ ≃+ L` be a basis of a lattice `L`
+of rank two, such as the lattice of an orbit torus, and read the signs
+`TauCeti.orbitTorusTwistSign P` on the sign characters of `L` through `e`. For `P` of determinant
+one all of whose iterates are nondegenerate, the local series `f_(σ, i)` with the label of these
+signs satisfies `t f' = f ∑_{k ≥ 1} sgn det (1 - P ^ k) t ^ k`, as in
+`TauCeti.X_mul_derivative_torusWeightSeries_orbitTorusTwistSign`. -/
+theorem X_mul_derivative_torusWeightSeries_orbitTorusTwistSign_comp {L : Type*} [AddCommGroup L]
+    [Module.Free ℤ L] [Module.Finite ℤ L] (hrank : Module.finrank ℤ L = 2) (e : ℤ × ℤ ≃+ L)
+    (hdet : P.det = 1) (hP : ∀ k ≠ 0, (1 - P ^ k).det ≠ 0) :
+    X * d⁄dX (torusWeightSeries
+        (decide ((orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft) 0 = 1))
+        (twistLabel hrank (orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft))) =
+      torusWeightSeries (decide ((orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft) 0 = 1))
+          (twistLabel hrank (orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft)) *
+        mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ) := by
+  have hlabel : twistLabel hrank (orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft) =
+      twistLabel (by simp) (orbitTorusTwistSign P) :=
+    Fin.ext (by rw [val_twistLabel, val_twistLabel, twistIndex_comp_addMonoidHomCongrLeft])
+  rw [hlabel, Function.comp_apply, map_zero]
+  exact X_mul_derivative_torusWeightSeries_orbitTorusTwistSign hdet hP
 
 /-! ### The signs of the finite covers of an orbit torus -/
 
@@ -515,6 +554,34 @@ theorem coverTwistSign_orbitTorusTwistSign (hdet : P.det = 1) {H : AddSubgroup (
       (if q.1 = 0 then if q.2 = 0 then A else B else 1) =
     if u = 0 then if v = 0 then (if ν = 0 then A * B else A) else (if ν = 0 then 1 else B)
       else 1) _ _ _ _ _ _ _
+
+/-- **The signs of the finite covers of an orbit torus, read through a basis.** Let `e` identify
+`ℤ × ℤ` with a group `Λ`, such as the lattice of the orbit torus `S¹ × γ` with its basis given by
+the circle and the orbit, and let the signs of the sign characters `χ` of `Λ` be those that `P`
+prescribes on `χ ∘ e`. A subgroup `H` of `Λ` with a basis `f`, `f (1, 0) = e (k, 0)` and
+`f (0, 1) = e (a, n)`, gives the cover traversing the orbit `n` times. The signs that
+`TauCeti.coverTwistSign` attaches to its sign characters `φ` are those that `P ^ n` prescribes on
+`φ ∘ f`, as soon as `det (1 - P ^ (2 n)) ≠ 0`: this is
+`TauCeti.coverTwistSign_orbitTorusTwistSign` transported along `e`. -/
+theorem coverTwistSign_orbitTorusTwistSign_comp {Λ : Type*} [AddCommGroup Λ] (hdet : P.det = 1)
+    (e : ℤ × ℤ ≃+ Λ) {H : AddSubgroup Λ} (f : ℤ × ℤ ≃+ H) {k a : ℤ} {n : ℕ}
+    (hf₁ : (f (1, 0) : Λ) = e (k, 0)) (hf₂ : (f (0, 1) : Λ) = e (a, (n : ℤ)))
+    (hP : (1 - P ^ (2 * n)).det ≠ 0) (φ : H →+ ZMod 2) :
+    coverTwistSign H (fun χ ↦ orbitTorusTwistSign P (χ.comp e.toAddMonoidHom)) φ =
+      orbitTorusTwistSign (P ^ n) (φ.comp f.toAddMonoidHom) := by
+  -- Carry `H` to the subgroup `H.map e⁻¹` of `ℤ × ℤ`, with the basis `e⁻¹ ∘ f`.
+  have key := coverTwistSign_map_addEquiv e.symm H (orbitTorusTwistSign P)
+    (φ.comp (e.symm.addSubgroupMap H).symm.toAddMonoidHom)
+  have hφ : (φ.comp (e.symm.addSubgroupMap H).symm.toAddMonoidHom).comp
+      (e.symm.addSubgroupMap H).toAddMonoidHom = φ := by
+    ext
+    simp
+  rw [AddEquiv.symm_symm, hφ, coverTwistSign_orbitTorusTwistSign (k := k) (a := a) hdet
+    (f.trans (e.symm.addSubgroupMap H)) (by simp [hf₁]) (by simp [hf₂]) hP] at key
+  rw [← key]
+  congr 1
+  ext
+  simp
 
 /-- **The untwisted sign of a finite cover of an orbit torus** is that of the return map `P ^ n`
 of the orbit traversed `n` times, where `n` is the index of the image of `H` in the factor `ℤ` of

@@ -24,7 +24,9 @@ import TauCeti.GroupTheory.QuotientGroup.Basic
 A homomorphism of acting groups compatible at a point restricts to a homomorphism of its
 stabilizers. This restriction has the original kernel inside the source stabilizer, and is
 surjective when the original homomorphism is. A subgroup inclusion restricts to an injective
-map on point stabilizers, so the smaller stabilizer order divides the larger one.
+map on point stabilizers, so the smaller stabilizer order divides the larger one. When a point
+has a finite stabilizer, orbit–stabilizer makes the group, and each of its subgroups, finite
+exactly when the orbit of that point is finite.
 
 A count defined through a point stabiliser is useful only alongside the rules for moving it.
 Three such rules are recorded here, all consequences of Mathlib machinery rather than new
@@ -51,6 +53,9 @@ subgroup quotiented out.
 Over a single point the stabiliser also counts the group elements carrying a base point into a
 subset of its orbit: each target point is reached by exactly one coset of the stabiliser.
 
+The stabilizer of a point for the action of a subgroup `H` is, inside the ambient group, the
+intersection of `H` with the ambient stabilizer (`Subgroup.map_subtype_stabilizer`).
+
 A set is stabilized by a group element exactly when the element and its inverse both map the set
 into itself; this is how stabilizers of sets are compared with monoids of maps preserving a set.
 
@@ -69,6 +74,11 @@ normality of it is equivalent to freeness of the action of the image.
 
 ## Main results
 
+* `TauCeti.finite_iff_finite_orbit_of_finite_stabilizer` and
+  `Subgroup.finite_iff_finite_orbit_of_finite_stabilizer`: when a point has a finite stabilizer,
+  the group, or any subgroup of it, is finite exactly when the orbit of that point is finite.
+* `MulAction.stabilizerEquivTransporter`: if an element carries `x` to `y`, then the elements that
+  do this form a torsor under the stabilizer of `x`.
 * `MonoidHom.stabilizerMap`: restriction of a compatible homomorphism to point stabilizers,
   with `MonoidHom.stabilizerMap_surjective` and `MonoidHom.ker_stabilizerMap` describing its
   surjectivity and kernel.
@@ -83,6 +93,8 @@ normality of it is equivalent to freeness of the action of the image.
   property of `stabilizer G a` pointwise along the orbit of `a`.
 * `MulAction.stabilizer_smul_eq_iff_mem_normalizer`: if the stabilizer of `a` is `K`, the
   stabilizer of `g • a` is `K` exactly when `g` normalizes `K`.
+* `MulAction.stabilizer_mul_smul_eq`, `MulAction.stabilizer_inv_smul_eq`: having conjugate
+  stabilizers, witnessed by a translate, is transitive and symmetric.
 * `TauCeti.conj_smul_eq_conj_smul_of_smul_eq`: if the stabilizer of `a` normalizes `T`, then the
   conjugate `g T g⁻¹` depends only on `g • a`.
 * `TauCeti.mem_stabilizer_set_iff_mapsTo`: an element stabilizes a set if and only if it and its
@@ -142,6 +154,18 @@ normality of it is equivalent to freeness of the action of the image.
 
 public section
 
+namespace TauCeti
+
+/-- **Orbit–stabilizer for finiteness**: a group acting with a finite point stabilizer is finite
+exactly when the orbit of that point is finite. -/
+theorem finite_iff_finite_orbit_of_finite_stabilizer {G X : Type*} [Group G] [MulAction G X]
+    (x : X) [Finite (MulAction.stabilizer G x)] : Finite G ↔ (MulAction.orbit G x).Finite := by
+  refine ⟨fun _ ↦ Finite.finite_mulAction_orbit x, fun h ↦ ?_⟩
+  have := h.to_subtype
+  exact Finite.of_equiv _ (MulAction.orbitProdStabilizerEquivGroup G x)
+
+end TauCeti
+
 namespace Subgroup
 
 variable {G X : Type*} [Group G] [MulAction G X]
@@ -179,6 +203,15 @@ theorem finite_stabilizer_of_le {G X : Type*} [Group G] [MulAction G X]
     apply Subtype.ext
     exact congrArg (fun y : stabilizer Γ x => (y.val : Γ).val) hab)
 
+/-- If a point has a finite stabilizer in `G`, then a subgroup of `G` is finite exactly when the
+orbit of that point under the subgroup is finite. -/
+theorem finite_iff_finite_orbit_of_finite_stabilizer {G X : Type*} [Group G] [MulAction G X]
+    (H : Subgroup G) {x : X} [Finite (stabilizer G x)] : Finite H ↔ (orbit H x).Finite := by
+  have : Finite (stabilizer H x) := by
+    rw [← stabilizer_subgroupOf, ← comap_subtype]
+    exact Finite.of_injective _ (H.subtype.subgroupComap_injective _ H.subtype_injective)
+  exact TauCeti.finite_iff_finite_orbit_of_finite_stabilizer x
+
 /-- A subgroup that contains the stabilizer of a point and moves that point to every point of its
 orbit is the whole group. -/
 @[to_additive /-- An additive subgroup that contains the stabilizer of a point and moves that
@@ -190,6 +223,15 @@ theorem eq_top_of_stabilizer_le {G X : Type*} [Group G] [MulAction G X] {H : Sub
   have hfix : k⁻¹ * g ∈ stabilizer G x := by
     rw [mem_stabilizer_iff, mul_smul, ← hkg, inv_smul_smul]
   simpa using H.mul_mem hk (hH hfix)
+
+/-- The stabilizer of a point for the action of a subgroup `H`, viewed as a subgroup of the
+ambient group, is the intersection of `H` with the stabilizer of the point. -/
+@[to_additive (attr := simp) /-- The stabilizer of a point for the action of an additive subgroup
+`H`, viewed as a subgroup of the ambient group, is the intersection of `H` with the stabilizer of
+the point. -/]
+theorem map_subtype_stabilizer (H : Subgroup G) (x : X) :
+    (stabilizer H x).map H.subtype = H ⊓ stabilizer G x := by
+  rw [← stabilizer_subgroupOf, subgroupOf_map_subtype, inf_comm]
 
 end Subgroup
 
@@ -357,6 +399,20 @@ theorem stabilizer_smul_eq_iff_mem_normalizer {K : Subgroup G} {a : α}
     stabilizer G (g • a) = K ↔ g ∈ Subgroup.normalizer (K : Set G) := by
   rw [stabilizer_smul_eq_stabilizer_map_conj, ha, Subgroup.mem_normalizer_iff_map_conj_eq,
     MulEquiv.toMonoidHom_eq_coe]
+
+/-- **Conjugacy of stabilizers is transitive.** If `G_(g • y) = G_x` and `G_(h • z) = G_y`, then
+`G_((g * h) • z) = G_x`. -/
+theorem stabilizer_mul_smul_eq {x y z : α} {g h : G}
+    (hg : stabilizer G (g • y) = stabilizer G x) (hh : stabilizer G (h • z) = stabilizer G y) :
+    stabilizer G ((g * h) • z) = stabilizer G x := by
+  rw [mul_smul, stabilizer_smul_eq_stabilizer_map_conj g (h • z), hh,
+    ← stabilizer_smul_eq_stabilizer_map_conj, hg]
+
+/-- **Conjugacy of stabilizers is symmetric.** If `G_(g • y) = G_x`, then `G_(g⁻¹ • x) = G_y`. -/
+theorem stabilizer_inv_smul_eq {x y : α} {g : G}
+    (hg : stabilizer G (g • y) = stabilizer G x) : stabilizer G (g⁻¹ • x) = stabilizer G y := by
+  rw [stabilizer_smul_eq_stabilizer_map_conj, ← hg, ← stabilizer_smul_eq_stabilizer_map_conj,
+    inv_smul_smul]
 
 /-- A point stabilizer `stabilizer G a` is self-normalizing if and only if no translate `g • a`
 distinct from `a` has the same stabilizer as `a`. -/
@@ -765,6 +821,27 @@ theorem smul_eq_self_of_mem_sup_of_normal {Γ G X : Type*} [Monoid Γ] [Group G]
   calc g • x = g • (t • x) := by rw [ht]
     _ = (g * t) • x := (mul_smul g t x).symm
     _ = x := hI _ hgt
+
+/-- **If `y` lies in the orbit of `x`, then the elements that carry `x` to `y` form a torsor under
+the stabilizer of `x`.** An element `g₀` with `g₀ • x = y` gives the bijection `u ↦ g₀ * u`. -/
+@[to_additive /-- **If `y` lies in the orbit of `x`, then the elements that carry `x` to `y` form a
+torsor under the stabilizer of `x`.** An element `g₀` with `g₀ +ᵥ x = y` gives the bijection
+`u ↦ g₀ + u`. -/]
+def stabilizerEquivTransporter {G X : Type*} [Group G] [MulAction G X] {x y : X} {g₀ : G}
+    (h : g₀ • x = y) : stabilizer G x ≃ {g : G // g • x = y} :=
+  (Equiv.mulLeft g₀).subtypeEquiv fun u ↦ by simp [mem_stabilizer_iff, mul_smul, ← h]
+
+@[to_additive (attr := simp)]
+theorem coe_stabilizerEquivTransporter_apply {G X : Type*} [Group G] [MulAction G X]
+    {x y : X} {g₀ : G}
+    (h : g₀ • x = y) (u : stabilizer G x) : (stabilizerEquivTransporter h u : G) = g₀ * u :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem coe_stabilizerEquivTransporter_symm_apply {G X : Type*} [Group G] [MulAction G X] {x y : X}
+    {g₀ : G} (h : g₀ • x = y) (g : {g : G // g • x = y}) :
+    ((stabilizerEquivTransporter h).symm g : G) = g₀⁻¹ * g :=
+  (rfl)
 
 end MulAction
 

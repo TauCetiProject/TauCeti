@@ -329,6 +329,14 @@ theorem trace_adjMatrix_pow_three [Fintype V] [DecidableEq V] [Semiring R] :
   by_cases hxy : G.Adj x y <;> by_cases hyz : G.Adj y z <;> by_cases hzx : G.Adj z x <;>
     simp [hxy, hyz, hzx]
 
+/-- For a regular graph of degree `d`, the entries of `A u` sum to `d` times the sum of the
+entries of `u`. -/
+theorem IsRegularOfDegree.sum_adjMatrix_mulVec [Fintype V] [NonAssocSemiring R] {d : ℕ}
+    (hd : G.IsRegularOfDegree d) (u : V → R) :
+    ∑ x, (G.adjMatrix R *ᵥ u) x = d * ∑ x, u x := by
+  rw [← one_dotProduct, G.one_dotProduct_mulVec_adjMatrix, Finset.mul_sum]
+  simp only [hd.degree_eq]
+
 /-- For a graph that is regular of degree `d`, the product of the adjacency matrix with the
 all-ones matrix `J` is `d • J`. -/
 theorem IsRegularOfDegree.adjMatrix_mul_of_one [Fintype V] [NonAssocSemiring R] {d : ℕ}

@@ -36,6 +36,8 @@ over the open lift along the same inclusion.
 
 * `AlgebraicGeometry.morphismRestrictRestrictOfLE`: for opens `V ≤ U`, restricting `f` over `U`
   and then over the preimage of `V` is isomorphic to restricting `f` over `V`.
+* `AlgebraicGeometry.IsZariskiLocalAtTarget.morphismRestrict_of_isPullback`: a target-local
+  property of a pullback along an open immersion holds over the image of the immersion.
 * `AlgebraicGeometry.IsZariskiLocalAtTarget.restrict_of_le`: a property local on the target
   passes from `f ∣_ U` to `f ∣_ V` when `V ≤ U`.
 * `AlgebraicGeometry.IsZariskiLocalAtTarget.restrict_iSup`: a property local on the target passes
@@ -141,6 +143,18 @@ noncomputable def morphismRestrictRestrictOfLE {U V : Y.Opens} (hVU : V ≤ U) :
   morphismRestrictRestrict f _ _ ≪≫ morphismRestrictEq f (by
     rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
     exact inf_eq_right.mpr hVU)
+
+/-- A property local at the target holds over the image of an open immersion if it holds
+on the pullback along that immersion. -/
+theorem IsZariskiLocalAtTarget.morphismRestrict_of_isPullback
+    {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P]
+    {U V : Scheme.{u}} {q : V ⟶ X} {c : V ⟶ U} {f : X ⟶ Y} {b : U ⟶ Y}
+    [IsOpenImmersion b] (hbc : IsPullback q c f b) (hc : P c) :
+    P (f ∣_ b.opensRange) := by
+  refine (MorphismProperty.arrow_mk_iso_iff _ (morphismRestrictOpensRange _ b)).mpr ?_
+  refine (MorphismProperty.arrow_mk_iso_iff _ (Arrow.isoMk hbc.isoPullback (Iso.refl _) ?_)).mp hc
+  rw [Iso.refl_hom, Category.comp_id]
+  exact hbc.isoPullback_hom_snd
 
 /-- A property local on the target passes from the restriction over `U` to the restriction
 over every open `V ≤ U`. -/
@@ -369,6 +383,41 @@ theorem Scheme.Hom.morphismRestrictArrowIso_hom_right_comp {U V : Scheme.{u}}
     (h : i ≫ f = g ≫ j) (he : f ⁻¹ᵁ j.opensRange = i.opensRange) :
     (f.morphismRestrictArrowIso g h he).hom.right ≫ j = j.opensRange.ι := by
   simp [morphismRestrictArrowIso, Arrow.isoMk']
+
+/-- The inverse image of an affine open is a scheme over the spectrum of its base ring. -/
+@[instance_reducible]
+noncomputable def Scheme.Hom.preimageOverAffineOpen {X S : Scheme.{u}} (f : X ⟶ S)
+    {U : S.Opens} (hU : IsAffineOpen U) : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) :=
+  ⟨(f ∣_ U) ≫ hU.isoSpec.hom⟩
+
+/-- The affine-coordinate structure map expressed through `resLE` on the full inverse image. -/
+lemma Scheme.Hom.preimageOverAffineOpen_over_eq_resLE_comp_isoSpec_hom {X S : Scheme.{u}}
+    (f : X ⟶ S)
+    {U : S.Opens} (hU : IsAffineOpen U) :
+    letI := f.preimageOverAffineOpen hU
+    (f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)) =
+      f.resLE U (f ⁻¹ᵁ U) le_rfl ≫ hU.isoSpec.hom := by
+  rw [f.resLE_eq_morphismRestrict]
+  rfl
+
+/-- The structure map of the inverse image of an affine open in affine coordinates. -/
+@[simp]
+lemma Scheme.Hom.preimageOverAffineOpen_over {X S : Scheme.{u}} (f : X ⟶ S)
+    {U : S.Opens} (hU : IsAffineOpen U) :
+    letI := f.preimageOverAffineOpen hU
+    (f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)) =
+      (f ∣_ U) ≫ hU.isoSpec.hom := (rfl)
+
+/-- The affine-coordinate structure morphism inherits every isomorphism-invariant morphism
+property of the restriction to the affine open. -/
+theorem Scheme.Hom.property_preimageOverAffineOpen {X S : Scheme.{u}} (f : X ⟶ S)
+    {U : S.Opens} (hU : IsAffineOpen U) (P : MorphismProperty Scheme.{u}) [P.RespectsIso]
+    (h : P (f ∣_ U)) :
+    letI := f.preimageOverAffineOpen hU
+    P ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) := by
+  rw [f.preimageOverAffineOpen_over hU, P.cancel_right_of_respectsIso]
+  exact h
+
 
 end AlgebraicGeometry
 

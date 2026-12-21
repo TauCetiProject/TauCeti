@@ -16,9 +16,14 @@ import TauCeti.LinearAlgebra.Matrix.FinsuppBilinForm
 # Gram matrix of the geometric representation
 
 `CoxeterMatrix.geometricGram` records the values of the canonical form on simple roots.
+Off-diagonal entries are nonpositive and decrease as the labels increase, counting
+zero as infinity.
 The coordinate expansion identifies positive definiteness of the form with positive
-definiteness of the matrix for any index type. On `Fin n`, Sylvester's criterion
-reduces the test to the leading principal minors of orders two through n.
+definiteness of the matrix for any index type. In finite rank, a nonzero vector with
+nonpositive Gram quadratic form rules out positive definiteness by
+`CoxeterMatrix.not_geometricForm_posDef_of_dotProduct_mulVec_nonpos`.
+On `Fin n`, Sylvester's criterion reduces the test to the leading principal minors
+of orders two through n.
 
 For I, H₃ and H₄ we compute the determinants in unit-root normalization and
 prove positive definiteness (Davis, *The Geometry and Topology of Coxeter Groups*,
@@ -43,6 +48,22 @@ The infinite label is encoded as zero, giving the entry `-1`. -/
     M.geometricGram i j = -cos (π / M i j) := by
   simp [geometricGram]
 
+/-- A lower bound on a label gives an upper bound on the Gram entry.
+Zero encodes infinity for both the lower bound and the label. -/
+theorem geometricGram_le_of_le {i j : ι} {m : ℕ}
+    (h : M i j ≠ 0 → 0 < m ∧ m ≤ M i j) : M.geometricGram i j ≤ -cos (π / m) := by
+  rw [geometricGram_apply, neg_le_neg_iff]
+  by_cases hz : M i j = 0
+  · simpa [hz] using cos_le_one (π / m)
+  obtain ⟨hm, hle⟩ := h hz
+  exact cos_le_cos_of_nonneg_of_le_pi (by positivity)
+    (div_le_self pi_pos.le (by exact_mod_cast hm)) (by gcongr)
+
+/-- The Gram entry of distinct simple roots is nonpositive. -/
+theorem geometricGram_nonpos {i j : ι} (hij : i ≠ j) : M.geometricGram i j ≤ 0 := by
+  have h := M.off_diagonal i j hij
+  simpa using M.geometricGram_le_of_le (i := i) (j := j) (m := 2) (by omega)
+
 /-- The Gram matrix is real symmetric. -/
 theorem isHermitian_geometricGram : M.geometricGram.IsHermitian := by
   ext i j
@@ -60,6 +81,15 @@ theorem geometricForm_posDef_iff_posDef_geometricGram :
     M.geometricForm.toQuadraticMap.PosDef ↔ M.geometricGram.PosDef := by
   simp only [Matrix.PosDef, M.isHermitian_geometricGram, true_and, star_trivial,
     QuadraticMap.PosDef, LinearMap.BilinMap.toQuadraticMap_apply, M.geometricForm_eq_sum]
+
+/-- A nonzero vector with nonpositive Gram quadratic form witnesses failure of
+positive definiteness of the geometric form. -/
+theorem not_geometricForm_posDef_of_dotProduct_mulVec_nonpos [Fintype ι] (x : ι → ℝ)
+    (hx : x ≠ 0) (hle : x ⬝ᵥ M.geometricGram *ᵥ x ≤ 0) :
+    ¬ M.geometricForm.toQuadraticMap.PosDef := by
+  rw [geometricForm_posDef_iff_posDef_geometricGram]
+  intro hp
+  exact hle.not_gt (by simpa only [star_trivial] using hp.dotProduct_mulVec_pos hx)
 
 /-- The leading minor of order two is the squared sine of the first pair’s Coxeter angle.
 It vanishes for an infinite order, encoded by zero. -/

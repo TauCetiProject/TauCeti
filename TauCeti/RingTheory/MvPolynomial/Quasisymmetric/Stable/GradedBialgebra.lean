@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.GradedBialgebra
-public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Basis
+public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Bialgebra
+import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # The map from a connected graded bialgebra with a character to the quasisymmetric functions
@@ -26,13 +27,25 @@ every `b` the coordinate of `Ψ(b)` at `M_α` is `ζ_α(b)`. Substituting `1` fo
 other variables turns `Ψ(b)` into `ζ(b)`: the character `ζ_Q` of `QSym_R` given by this
 substitution, `TauCeti.QuasisymmetricFunction.eval` at `(1, 0, …, 0)`, satisfies `ζ_Q ∘ Ψ = ζ`.
 
+The map `Ψ` is a morphism of bialgebras. Both comultiplications split an alphabet into an initial
+and a final segment: for `Ψ_d` this is `AlgHom.toConv_toQuasisymmetricPolynomial_add`, for `QSym_R`
+it is `TauCeti.QuasisymmetricFunction.splitSpecialization_comul`. Conversely, every morphism of
+bialgebras `Φ : B → QSym_R` that preserves degree and satisfies `ζ_Q ∘ Φ = ζ` is `Ψ`: its
+specializations satisfy the hypotheses of the uniqueness of the maps `Ψ_d`,
+`AlgHom.eq_toQuasisymmetricPolynomial`. This is the universal property of `QSym_R` among connected
+graded bialgebras with a character.
+
 The map `Ψ` is assembled from the `Ψ_d` through `TauCeti.QuasisymmetricFunction.ext_specialization`,
 as the inclusion `TauCeti.SymmetricFunction.toQuasisymmetricFunction` of the symmetric functions is
-assembled from the inclusions in each finite alphabet.
+assembled from the inclusions in each finite alphabet. The proof that `Ψ` commutes with the
+comultiplications and the counits follows the proofs of
+`TauCeti.SymmetricFunction.comul_toQuasisymmetricFunction` and
+`TauCeti.SymmetricFunction.counit_toQuasisymmetricFunction` for the inclusion `ι`.
 
 ## Main definitions
 
 * `AlgHom.toQuasisymmetricFunction ζ hΔ h₀`: the algebra map `Ψ : B →ₐ[R] QSym_R`.
+* `AlgHom.toQuasisymmetricFunctionBialgHom ζ hΔ h₀`: `Ψ` as a morphism of bialgebras.
 
 ## Main results
 
@@ -42,6 +55,10 @@ assembled from the inclusions in each finite alphabet.
 * `AlgHom.monomialBasis_repr_toQuasisymmetricFunction`: the coordinate of `Ψ(b)` at `M_α` is
   `ζ_α(b)`.
 * `AlgHom.eval_single_comp_toQuasisymmetricFunction`: `ζ_Q ∘ Ψ = ζ`.
+* `AlgHom.comul_toQuasisymmetricFunction`, `AlgHom.counit_toQuasisymmetricFunction`: `Ψ` commutes
+  with the comultiplications and the counits.
+* `AlgHom.eq_toQuasisymmetricFunctionBialgHom`: `Ψ` is the only morphism of bialgebras that
+  preserves degree and satisfies `ζ_Q ∘ Ψ = ζ`.
 
 ## References
 
@@ -149,5 +166,93 @@ theorem eval_single_comp_toQuasisymmetricFunction (d : ℕ) :
     (QuasisymmetricFunction.eval R (Pi.single 0 1 : Fin (d + 1) → R)).comp
       (ζ.toQuasisymmetricFunction hΔ h₀) = ζ :=
   AlgHom.ext (ζ.eval_single_toQuasisymmetricFunction hΔ h₀ d)
+
+/-! ### `Ψ` is a morphism of bialgebras -/
+
+/-- **`Ψ` commutes with the comultiplications**: `Δ(Ψ(b)) = (Ψ ⊗ Ψ)(Δ(b))`. -/
+@[simp]
+theorem comul_toQuasisymmetricFunction (b : B) :
+    Coalgebra.comul (R := R) (ζ.toQuasisymmetricFunction hΔ h₀ b) =
+      Algebra.TensorProduct.map (ζ.toQuasisymmetricFunction hΔ h₀)
+        (ζ.toQuasisymmetricFunction hΔ h₀) (Coalgebra.comul (R := R) b) := by
+  refine QuasisymmetricFunction.ext_splitSpecialization fun d => ?_
+  -- Both sides are the convolution product of `Ψ_d` in the first and in the second alphabet.
+  have hmap : (QuasisymmetricFunction.splitSpecialization R d d).comp
+      (Algebra.TensorProduct.map (ζ.toQuasisymmetricFunction hΔ h₀)
+        (ζ.toQuasisymmetricFunction hΔ h₀)) =
+      Algebra.TensorProduct.lift ((rename Sum.inl).comp (ζ.toQuasisymmetricPolynomial 𝒜 d))
+        ((rename Sum.inr).comp (ζ.toQuasisymmetricPolynomial 𝒜 d)) fun _ _ => .all _ _ :=
+    Algebra.TensorProduct.ext' fun x y => by simp
+  have hsplit : (rename finSumFinEquiv.symm).comp (ζ.toQuasisymmetricPolynomial 𝒜 (d + d)) =
+      WithConv.ofConv (WithConv.toConv ((rename Sum.inl).comp (ζ.toQuasisymmetricPolynomial 𝒜 d)) *
+        WithConv.toConv ((rename Sum.inr).comp (ζ.toQuasisymmetricPolynomial 𝒜 d))) := by
+    have hl : (finSumFinEquiv.symm ∘ Fin.castAdd d : Fin d → Fin d ⊕ Fin d) = Sum.inl :=
+      funext finSumFinEquiv_symm_apply_castAdd
+    have hr : (finSumFinEquiv.symm ∘ Fin.natAdd d : Fin d → Fin d ⊕ Fin d) = Sum.inr :=
+      funext finSumFinEquiv_symm_apply_natAdd
+    rw [← WithConv.ofConv_toConv (ζ.toQuasisymmetricPolynomial 𝒜 (d + d)),
+      toConv_toQuasisymmetricPolynomial_add, comp_convMul_distrib]
+    simp only [← AlgHom.comp_assoc, rename_comp_rename, hl, hr]
+  rw [QuasisymmetricFunction.splitSpecialization_comul, specialization_toQuasisymmetricFunction,
+    ← AlgHom.comp_apply, hsplit, ← AlgHom.comp_apply, hmap, convMul_apply,
+    WithConv.ofConv_toConv, WithConv.ofConv_toConv]
+
+/-- **`Ψ` commutes with the counits.** -/
+@[simp]
+theorem counit_toQuasisymmetricFunction (b : B) :
+    Coalgebra.counit (R := R) (ζ.toQuasisymmetricFunction hΔ h₀ b) = Coalgebra.counit (R := R) b :=
+  C_injective (Fin 0) R (by
+    rw [QuasisymmetricFunction.C_counit, specialization_toQuasisymmetricFunction,
+      toQuasisymmetricPolynomial_zero_apply])
+
+/-- **The morphism of bialgebras `Ψ : B →ₐc[R] QSym_R`** defined by the character `ζ`, for a
+connected graded bialgebra `B`. -/
+noncomputable def toQuasisymmetricFunctionBialgHom : B →ₐc[R] QuasisymmetricFunction R :=
+  BialgHom.ofAlgHom (ζ.toQuasisymmetricFunction hΔ h₀)
+    (AlgHom.ext fun b => ζ.counit_toQuasisymmetricFunction hΔ h₀ b)
+    (AlgHom.ext fun b => (ζ.comul_toQuasisymmetricFunction hΔ h₀ b).symm)
+
+/-- The bialgebra morphism `AlgHom.toQuasisymmetricFunctionBialgHom` is `Ψ`. -/
+@[simp]
+theorem toQuasisymmetricFunctionBialgHom_apply (b : B) :
+    ζ.toQuasisymmetricFunctionBialgHom hΔ h₀ b = ζ.toQuasisymmetricFunction hΔ h₀ b :=
+  (rfl)
+
+/-- The algebra homomorphism underlying `AlgHom.toQuasisymmetricFunctionBialgHom` is `Ψ`. -/
+@[simp]
+theorem toQuasisymmetricFunctionBialgHom_toAlgHom :
+    (ζ.toQuasisymmetricFunctionBialgHom hΔ h₀ : B →ₐ[R] QuasisymmetricFunction R) =
+      ζ.toQuasisymmetricFunction hΔ h₀ :=
+  AlgHom.ext (ζ.toQuasisymmetricFunctionBialgHom_apply hΔ h₀)
+
+/-- **The universal property of the quasisymmetric functions**: `Ψ` is the only morphism of
+bialgebras `Φ : B →ₐc[R] QSym_R` that sends the elements of degree `n` to quasisymmetric functions
+of degree `n` and satisfies `ζ_Q ∘ Φ = ζ`, where `ζ_Q` evaluates at `x_0 = 1`. -/
+theorem eq_toQuasisymmetricFunctionBialgHom (Φ : B →ₐc[R] QuasisymmetricFunction R)
+    (hΦ : ∀ n, ∀ b ∈ 𝒜 n,
+      Φ b ∈ DirectSum.summand R (fun n => stableQuasisymmetricSubmodule R n) n)
+    (hζ : (QuasisymmetricFunction.eval R (Pi.single 0 1 : Fin 1 → R)).comp
+      (Φ : B →ₐ[R] QuasisymmetricFunction R) = ζ) :
+    Φ = ζ.toQuasisymmetricFunctionBialgHom hΔ h₀ := by
+  -- The specializations of `Φ` satisfy the hypotheses of the uniqueness of the maps `Ψ_d`.
+  have h := ζ.eq_toQuasisymmetricPolynomial hΔ h₀
+    (fun d => (QuasisymmetricFunction.specialization R d).comp (Φ : B →ₐ[R] _)) ?_ ?_ ?_
+  · refine BialgHom.ext fun b => QuasisymmetricFunction.ext_specialization fun d => ?_
+    rw [toQuasisymmetricFunctionBialgHom_apply, specialization_toQuasisymmetricFunction, ← h d,
+      AlgHom.comp_apply, BialgHom.coe_toAlgHom]
+  · intro d n b hb
+    obtain ⟨f, hf⟩ := DirectSum.mem_summand.mp (hΦ n b hb)
+    rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom, ← hf, QuasisymmetricFunction.specialization_of]
+    exact isHomogeneous_stableQuasisymmetricProj d f
+  · -- `Φ` commutes with the comultiplications, which split the alphabet; `B` need not be
+    -- commutative, so the precomposition with `Φ` uses `AlgHom.convMul_comp_bialgHom_distrib'`.
+    intro d
+    rw [← WithConv.ofConv_toConv (QuasisymmetricFunction.specialization R (d + 1)),
+      QuasisymmetricFunction.toConv_specialization_add, convMul_comp_bialgHom_distrib']
+    simp only [WithConv.toConv_ofConv, AlgHom.comp_assoc]
+  · intro b
+    have hsingle : (Pi.single 0 1 : Fin 1 → R) = 1 :=
+      funext fun i => by rw [Subsingleton.elim i 0, Pi.single_eq_same, Pi.one_apply]
+    rw [← hζ, AlgHom.comp_apply, AlgHom.comp_apply, QuasisymmetricFunction.eval_apply, hsingle]
 
 end AlgHom

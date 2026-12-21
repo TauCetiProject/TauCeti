@@ -5,13 +5,15 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.Smooth
+public import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.GenusZero.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Curves.Degree.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 import TauCeti.AlgebraicGeometry.Curves.Differentials
 import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
-import TauCeti.AlgebraicGeometry.Curves.Genus.DegreeOne
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.Curves.Degree.RationalPoint
@@ -26,6 +28,9 @@ the curve has a rational point. For a curve without a rational point, the image 
 integers. The surjectivity result in the presence of a rational point is
 `LineBundleClass.eulerDegree_surjective_of_smooth_of_section` in
 `TauCeti.AlgebraicGeometry.Curves.Degree.RationalPoint`.
+
+A degree-two effective Cartier divisor always exists; without a rational point every effective
+Cartier divisor has even degree.
 
 The canonical line bundle has degree `-2`. Twisting an odd-degree class by an
 appropriate power of the canonical bundle gives degree one. The degree-one
@@ -88,19 +93,6 @@ theorem eulerDegree_fieldValuedBaseChange_injective_of_smooth_of_genus_eq_zero
   exact eulerDegree_injective_of_smooth_of_genus_eq_zero
     ((finrank_cohomology_one_trivial_eq_of_isPullback_of_smooth H).trans hg)
 
-private theorem exists_section_of_eulerDegree_eq_one
-    (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0)
-    {a : LineBundleClass X} (ha : eulerDegree k a = 1) :
-    ∃ s : S ⟶ X, s ≫ f = 𝟙 S := by
-  refine InvertibleSheaf.smoothCurveInstancesElim (k := k) (X := X) ?_
-  intro _ _ _ _ _ _ _ _ _
-  obtain ⟨i, hi⟩ := X.exists_iso_projectiveLine_of_genus_eq_zero_of_eulerDegree_eq_one
-    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le hg a ha
-  have h : i.inv ≫ f = projectiveLine k ↘ S := by
-    rw [← hi.comp_over, Iso.inv_hom_id_assoc]
-  refine ⟨projectiveLine.infinitySection k ≫ i.inv, ?_⟩
-  rw [Category.assoc, h, projectiveLine.infinitySection_over]
-
 /-- A smooth proper geometrically connected genus-zero curve has a rational point if and
 only if it has a line-bundle class of degree one. -/
 theorem exists_section_iff_exists_eulerDegree_eq_one_of_genus_eq_zero
@@ -110,7 +102,11 @@ theorem exists_section_iff_exists_eulerDegree_eq_one_of_genus_eq_zero
   · rintro ⟨s, hs⟩
     exact eulerDegree_surjective_of_smooth_of_section hs 1
   · rintro ⟨a, ha⟩
-    exact exists_section_of_eulerDegree_eq_one hg ha
+    obtain ⟨L, rfl⟩ := mk_surjective a
+    rw [eulerDegree_mk] at ha
+    have : ConnectedSpace X := GeometricallyConnected.connectedSpace_of_subsingleton f
+    obtain ⟨s, hs, _⟩ := L.exists_point_of_eulerDegree_eq_one (hg.le.trans (Nat.zero_le 1)) ha
+    exact ⟨s, hs⟩
 
 private theorem exists_eulerDegree_eq_neg_two
     (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0) :
@@ -142,3 +138,53 @@ theorem mem_range_eulerDegree_iff_even_of_genus_eq_zero_of_no_section
     ring
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+open TauCeti.AlgebraicGeometry
+
+universe u
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
+  [GeometricallyConnected (X ↘ Spec (.of k))]
+
+local notation "S₀" => Spec (CommRingCat.of k)
+local notation "f₀" => X ↘ S₀
+
+/-- A smooth proper geometrically connected genus-zero curve has an effective Cartier divisor of
+degree two. -/
+theorem exists_isEffectiveCartier_finrank_eq_two_of_genus_eq_zero
+    (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0) :
+    ∃ I : X.IdealSheafData, I.IsEffectiveCartier ∧ (I.subschemeι ≫ f₀).finrank default = 2 := by
+  refine InvertibleSheaf.smoothCurveInstancesElim (k := k) (X := X) ?_
+  intro _ _ _ _ _ _ _ _ _
+  -- A line-bundle class of degree two exists with or without a rational point.
+  obtain ⟨c, hc⟩ : ∃ c : LineBundleClass X, c.eulerDegree k = 2 := by
+    by_cases hs : ∃ s : S₀ ⟶ X, s ≫ f₀ = 𝟙 S₀
+    · obtain ⟨s, hs⟩ := hs
+      exact LineBundleClass.eulerDegree_surjective_of_smooth_of_section hs 2
+    · exact (LineBundleClass.mem_range_eulerDegree_iff_even_of_genus_eq_zero_of_no_section
+        hg hs 2).2 even_two
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
+  rw [LineBundleClass.eulerDegree_mk] at hc
+  -- By Riemann–Roch it has a nonzero section, whose zero divisor has degree two.
+  obtain ⟨s, hs⟩ := L.exists_ne_zero_of_finrank_lt_eulerDegree k (by rw [hg, hc]; norm_num)
+  obtain ⟨I, hI, -, hd⟩ := L.exists_isEffectiveCartier_eulerDegree_eq_of_ne_zero k s hs
+  exact ⟨I, hI, by omega⟩
+
+/-- On a smooth proper geometrically connected genus-zero curve without a rational point, every
+effective Cartier divisor has even degree. -/
+theorem even_finrank_of_isEffectiveCartier_of_genus_eq_zero
+    (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0)
+    (hs : ¬ ∃ s : S₀ ⟶ X, s ≫ f₀ = 𝟙 S₀) {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
+    Even ((I.subschemeι ≫ f₀).finrank default) := by
+  refine InvertibleSheaf.smoothCurveInstancesElim (k := k) (X := X) ?_
+  intro _ _ _ _ _ _ _ _ _
+  have := hI.isFinite_subschemeι_comp (f := f₀)
+  rw [← Int.even_natCast]
+  rw [← hI.eulerDegree_inv_mk_toInvertibleSheaf k I default]
+  exact (LineBundleClass.mem_range_eulerDegree_iff_even_of_genus_eq_zero_of_no_section
+    hg hs _).1 ⟨_, rfl⟩
+
+end AlgebraicGeometry.Scheme.IdealSheafData

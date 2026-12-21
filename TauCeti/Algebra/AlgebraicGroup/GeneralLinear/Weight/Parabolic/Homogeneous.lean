@@ -7,15 +7,18 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Conjugacy
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Homogeneous
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Flag
+public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Iso
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 
 /-!
-# Standard block labels for stabilizers of homogeneous varieties
+# Classification of homogeneous general-linear schemes by partial flags
 
 A reduced homogeneous scheme for `GLₙ₊₁` with smooth scheme-theoretic stabilizer is proper
 exactly when the stabilizer is conjugate to a standard block parabolic. The block label is
-unique. Thus properness of a given homogeneous scheme supplies the parabolic label needed
-to identify it with a partial flag variety; properness and projectivity agree here.
+unique. Equivalently, the given scheme is equivariantly isomorphic to the partial flag scheme
+of a unique block label. The flag scheme carries the quotient action through
+`fppfHomogeneousQuotientStandardWeightIsoFlagScheme`; properness and projectivity agree here.
 
 The statement concerns the scheme-theoretic stabilizer of the given action, rather than
 only the abstract stabilizer on rational points. The conjugation convention is
@@ -32,6 +35,8 @@ open CategoryTheory MonoidalCategory AlgebraicGeometry
 open scoped CategoryTheory.MonObj
 
 namespace TauCeti.GeneralLinear
+
+attribute [local instance] ModObj.regular
 
 universe u
 
@@ -68,5 +73,37 @@ theorem isProper_iff_exists_unique_conjugate_standardWeight_eq_stabilizerHopfIde
   exact ⟨exists_unique_conjugate_standardWeight_eq, fun h ↦
     (isParabolicOverAlgClosed_iff_exists_conjugate_standardWeight_eq _).mpr
       (ExistsUnique.exists h)⟩
+
+/-- **Classification by partial flag varieties.** A reduced homogeneous `GLₙ₊₁`-scheme with
+smooth scheme-theoretic stabilizer is proper exactly when it is equivariantly isomorphic to
+the partial flag scheme of a unique standard block label. The action on each flag scheme is
+the quotient action, transported through its native fppf quotient comparison. -/
+theorem isProper_iff_exists_unique_iso_isModHom_flagScheme
+    (hsmooth : smoothCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient
+      (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1)))
+      (SchemeAction.stabilizerHopfIdeal (coordinateHopfAlgebra k (n + 1)) x)).obj) :
+    IsProper (X ↘ Spec (CommRingCat.of k)) ↔
+      ∃! J : Finset (Fin n),
+        let := CommHopfAlgCat.representedQuotientModObj _ _
+          (fppfHomogeneousQuotientStandardWeightIsoFlagScheme k J)
+        ∃ e : X.asOver (Spec (CommRingCat.of k)) ≅
+            AlgebraicGeometry.flagScheme k (Fin (n + 1) → k)
+              (fun l : Fin Jᶜ.card ↦ (Finset.Iic (Jᶜ.orderEmbOfFin rfl l).castSucc)ᶜ.card),
+          IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k (n + 1)))).asOver
+            (Spec (CommRingCat.of k))) e.hom := by
+  let H := coordinateHopfAlgebra k (n + 1)
+  let : IsReduced (X.asOver (Spec (CommRingCat.of k))).left := inferInstanceAs (IsReduced X)
+  let eX := SchemeAction.fppfHomogeneousQuotientStabilizerIso H x htrans
+  have : IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)))
+      (CommHopfAlgCat.representedQuotientProjection H _ eX) := by
+    rw [SchemeAction.representedQuotientProjection_fppfHomogeneousQuotientStabilizerIso]
+    exact isModHom_orbitMap _ rfl x
+  rw [isProper_iff_exists_unique_conjugate_standardWeight_eq_stabilizerHopfIdeal x htrans hsmooth]
+  apply existsUnique_congr
+  intro J
+  let eJ := fppfHomogeneousQuotientStandardWeightIsoFlagScheme k J
+  let := CommHopfAlgCat.representedQuotientModObj H _ eJ
+  have := CommHopfAlgCat.isModHom_representedQuotientProjection H _ eJ
+  exact (CommHopfAlgCat.exists_iso_isModHom_iff_exists_conjugate_eq eX eJ).symm
 
 end TauCeti.GeneralLinear

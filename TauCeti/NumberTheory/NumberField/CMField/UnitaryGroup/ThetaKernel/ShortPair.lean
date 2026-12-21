@@ -130,21 +130,36 @@ vectors `γ` of the span of the rank-one maps `d_i ⟨c_j, ·⟩_S`. -/
 theorem IsShortPair.apply_dataHeisenbergRep_of_mem_span {S : FramedHermitianSpace E s}
     {T : FramedHermitianSpace E s'} {g : adelicUnitaryGroup E s} {h : adelicUnitaryGroup E s'}
     {ℓ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ} {Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ} {p q : Type*}
-    [Finite p] [Fintype q] {d : p → n' → E} {c : q → n → E} {x y t : ℝ}
+    [Fintype q] {d : p → n' → E} {c : q → n → E} {x y t : ℝ}
     (h_pair : W.IsShortPair S T g h ℓ Ψ d c x y t) {γ : n' × n → E}
     (hγ : γ ∈ Submodule.span E (Set.range fun ij : p × q ↦ S.rankOneMap (d ij.1) (c ij.2)))
     (f : W.spaceOfData (pairSigns s' s)) :
     ℓ (W.dataHeisenbergRep (pairSigns s' s) ((S.hom T).rationalVectors γ) f) = ℓ f := by
-  -- `∑_{ij} r_{ij} d_i ⟨c_j, ·⟩_S = ∑_j (∑_i r_{ij} d_i) ⟨c_j, ·⟩_S`.
-  have := Fintype.ofFinite p
-  obtain ⟨r, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun E).1 hγ
-  have h_sum : ∑ ij, r ij • S.rankOneMap (d ij.1) (c ij.2) =
-      ∑ j, S.rankOneMap (∑ i, r (i, j) • d i) (c j) := by
-    simp only [← FramedHermitianSpace.sum_rankOneMap_left,
-      ← FramedHermitianSpace.rankOneMap_smul_left, Fintype.sum_prod_type]
-    exact Finset.sum_comm
-  rw [h_sum]
-  exact h_pair.invariant _ f
+  -- Span induction groups the rank-one generators by source index without summing over p.
+  classical
+  have hzero (v : n → E) : S.rankOneMap (0 : n' → E) v = 0 := by
+    simpa only [zero_smul] using S.rankOneMap_smul_left (0 : E) (0 : n' → E) v
+  have hex : ∃ z : q → n' → E, γ = ∑ j, S.rankOneMap (z j) (c j) := by
+    induction hγ using Submodule.span_induction with
+    | mem _ h =>
+      obtain ⟨⟨i, j⟩, rfl⟩ := h
+      refine ⟨fun k ↦ if k = j then d i else 0, ?_⟩
+      rw [Finset.sum_eq_single j]
+      · simp
+      · exact fun k _ hkj ↦ by simp [hkj, hzero]
+      · simp
+    | zero => exact ⟨fun _ ↦ 0, by simp [hzero]⟩
+    | add _ _ _ _ h₁ h₂ =>
+      obtain ⟨u, rfl⟩ := h₁
+      obtain ⟨v, rfl⟩ := h₂
+      exact ⟨u + v, by
+        simp only [Pi.add_apply, FramedHermitianSpace.rankOneMap_add_left, Finset.sum_add_distrib]⟩
+    | smul a _ _ h =>
+      obtain ⟨u, rfl⟩ := h
+      exact ⟨a • u, by
+        simp only [Pi.smul_apply, FramedHermitianSpace.rankOneMap_smul_left, Finset.smul_sum]⟩
+  obtain ⟨z, rfl⟩ := hex
+  exact h_pair.invariant z f
 
 variable [DecidableEq (InfinitePlace E)] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) (a b : normOneAutomorphicCharacters E)

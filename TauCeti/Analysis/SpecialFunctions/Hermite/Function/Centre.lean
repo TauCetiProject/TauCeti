@@ -1,0 +1,158 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
+public import Mathlib.Analysis.Real.Pi.Wallis
+import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Order.Filter.AtTopBot.Parity
+
+/-!
+# Hermite functions near the centre
+
+This file studies the Hermite functions `ψₙ` (`TauCeti.hermiteFunction`) near the origin, the
+centre of the bulk of the oscillation region `|x| < √(2n + 1)`.
+
+* **Values at the origin.** The odd Hermite functions vanish at `0`, the derivative at `0` is
+  `ψₙ'(0) = √(2n) ψ_{n-1}(0)`, and the values satisfy the two-step recurrence
+  `√(2(n + 1)) ψ_{n+1}(0) = -√(2n) ψ_{n-1}(0)`. Comparing with Wallis' product gives the exact
+  identity `π Wₖ (2k + 1) ψ_{2k}(0)⁴ = 1`, where `Wₖ = Real.Wallis.W k` is the `k`th partial Wallis
+  product; since `Wₖ → π / 2`, `√(2(n+1)) (ψ_{n+1}(0)² + ψₙ(0)²) → 2 / π`.
+
+These values fix the amplitude of the Hermite functions throughout the bulk
+(`TauCeti.tendsto_hermiteAmplitude`), the input of the sine-kernel limit of the GUE.
+
+## Main results
+
+* `TauCeti.hermiteFunction_apply_zero_of_odd`, `TauCeti.deriv_hermiteFunction_apply_zero`,
+  `TauCeti.sqrt_mul_hermiteFunction_succ_apply_zero`: values at the origin.
+* `TauCeti.pi_mul_wallisW_mul_hermiteFunction_apply_zero_pow_four`: the Wallis identity.
+* `TauCeti.tendsto_sqrt_mul_hermiteFunction_apply_zero_sq_add_sq`: the normalization limit.
+
+## References
+
+* G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*,
+  Cambridge University Press (2010), §3.5.
+* G. Szegő, *Orthogonal Polynomials*, AMS (1975), Theorem 8.22.6 (Plancherel–Rotach).
+-/
+
+public section
+
+open Real Filter Topology
+
+namespace TauCeti
+
+/-! ### Values at the origin -/
+
+/-- The odd Hermite functions vanish at the origin. -/
+theorem hermiteFunction_apply_zero_of_odd {n : ℕ} (hn : Odd n) : hermiteFunction n 0 = 0 := by
+  have h := hermiteFunction_neg n 0
+  rw [neg_zero, hn.neg_one_pow] at h
+  linarith
+
+/-- The derivative of a Hermite function at the origin: `ψₙ'(0) = √(2n) ψ_{n-1}(0)`. -/
+theorem deriv_hermiteFunction_apply_zero (n : ℕ) :
+    deriv (hermiteFunction n) 0 = √(2 * n) * hermiteFunction (n - 1) 0 := by
+  simpa using mul_add_deriv_hermiteFunction n 0
+
+/-- The **two-step recurrence at the origin**: `√(2(n + 1)) ψ_{n+1}(0) = -√(2n) ψ_{n-1}(0)`. -/
+theorem sqrt_mul_hermiteFunction_succ_apply_zero (n : ℕ) :
+    √(2 * ((n : ℝ) + 1)) * hermiteFunction (n + 1) 0 = -(√(2 * n) * hermiteFunction (n - 1) 0) := by
+  rw [← mul_sub_deriv_hermiteFunction, deriv_hermiteFunction_apply_zero, zero_mul, zero_sub]
+
+/-- The squared two-step recurrence at the even points:
+`ψ_{2k+2}(0)² = (2k + 1) / (2k + 2) · ψ_{2k}(0)²`. -/
+private theorem hermiteFunction_two_mul_add_two_apply_zero_sq (k : ℕ) :
+    hermiteFunction (2 * k + 2) 0 ^ 2 =
+      (2 * k + 1) / (2 * k + 2) * hermiteFunction (2 * k) 0 ^ 2 := by
+  have h := congrArg (· ^ 2) (sqrt_mul_hermiteFunction_succ_apply_zero (2 * k + 1))
+  simp only [mul_pow, neg_sq, Nat.add_sub_cancel] at h
+  rw [sq_sqrt (by positivity), sq_sqrt (by positivity)] at h
+  push_cast at h
+  field_simp
+  linarith
+
+/-- **The Wallis identity for the Hermite functions at the origin**:
+`π Wₖ (2k + 1) ψ_{2k}(0)⁴ = 1`, where `Wₖ` is the partial Wallis product `Real.Wallis.W k`. -/
+theorem pi_mul_wallisW_mul_hermiteFunction_apply_zero_pow_four (k : ℕ) :
+    π * Wallis.W k * (2 * k + 1) * hermiteFunction (2 * k) 0 ^ 4 = 1 := by
+  induction k with
+  | zero =>
+    have hπ : (√(√π)) ^ 4 = π := by
+      rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, sq_sqrt (sqrt_nonneg _), sq_sqrt pi_pos.le]
+    simp [Wallis.W, hermiteFunction_zero, hπ, pi_ne_zero]
+  | succ k ih =>
+    rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul] at ih ⊢
+    calc _ = π * Wallis.W k * (2 * k + 1) * (hermiteFunction (2 * k) 0 ^ 2) ^ 2 := by
+          rw [show 2 * (k + 1) = 2 * k + 2 by ring, hermiteFunction_two_mul_add_two_apply_zero_sq,
+            Wallis.W_succ]
+          push_cast
+          field_simp
+          ring
+      _ = 1 := ih
+
+/-- `ψ_{2k}(0)²` in terms of the partial Wallis product: `(2k + 1) ψ_{2k}(0)⁴ = (π Wₖ)⁻¹`. -/
+private theorem mul_hermiteFunction_apply_zero_pow_four (k : ℕ) :
+    (2 * k + 1) * hermiteFunction (2 * k) 0 ^ 4 = (π * Wallis.W k)⁻¹ := by
+  refine eq_inv_of_mul_eq_one_left ?_
+  linear_combination pi_mul_wallisW_mul_hermiteFunction_apply_zero_pow_four k
+
+/-- The squared normalization: `2(n + 1) (ψ_{n+1}(0)² + ψₙ(0)²)² → 4 / π²`, treated separately
+along even and odd `n`. -/
+private theorem tendsto_two_mul_hermiteFunction_apply_zero_sq_add_sq_sq :
+    Tendsto (fun n : ℕ ↦ 2 * ((n + 1 : ℕ) : ℝ) *
+      (hermiteFunction (n + 1) 0 ^ 2 + hermiteFunction n 0 ^ 2) ^ 2) atTop (𝓝 (4 / π ^ 2)) := by
+  -- the squares of the terms are `2 / (π Wₖ)` at `n = 2k` and `2 / (π Wₖ₊₁) · (2k+2)/(2k+3)` at
+  -- `n = 2k + 1`; both tend to `4 / π²`
+  have hW : Tendsto (fun k : ℕ ↦ 2 * (π * Wallis.W k)⁻¹) atTop (𝓝 (4 / π ^ 2)) := by
+    have := ((Wallis.tendsto_W_nhds_pi_div_two.const_mul π).inv₀ (by positivity)).const_mul 2
+    convert this using 2
+    field_simp
+    ring
+  have hr : Tendsto (fun k : ℕ ↦ ((2 * k + 2 : ℝ)) / (2 * k + 3)) atTop (𝓝 1) := by
+    have h := (tendsto_natCast_div_add_atTop (𝕜 := ℝ) (1 / 2 : ℝ)).comp (tendsto_add_atTop_nat 1)
+    refine h.congr fun k ↦ ?_
+    simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]
+    field_simp
+    ring
+  have heven : Tendsto (fun k : ℕ ↦ 2 * ((2 * k + 1 : ℕ) : ℝ) *
+      (hermiteFunction (2 * k + 1) 0 ^ 2 + hermiteFunction (2 * k) 0 ^ 2) ^ 2) atTop
+      (𝓝 (4 / π ^ 2)) := by
+    refine hW.congr fun k ↦ ?_
+    rw [hermiteFunction_apply_zero_of_odd (odd_two_mul_add_one k),
+      ← mul_hermiteFunction_apply_zero_pow_four]
+    push_cast
+    ring
+  have hodd : Tendsto (fun k : ℕ ↦ 2 * ((2 * k + 1 + 1 : ℕ) : ℝ) *
+      (hermiteFunction (2 * k + 1 + 1) 0 ^ 2 + hermiteFunction (2 * k + 1) 0 ^ 2) ^ 2) atTop
+      (𝓝 (4 / π ^ 2)) := by
+    have := (hW.comp (tendsto_add_atTop_nat 1)).mul hr
+    rw [mul_one] at this
+    refine this.congr fun k ↦ ?_
+    have h := mul_hermiteFunction_apply_zero_pow_four (k + 1)
+    rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring] at h
+    rw [hermiteFunction_apply_zero_of_odd (odd_two_mul_add_one k)]
+    simp only [Function.comp_apply, ← h]
+    push_cast
+    field_simp
+    ring
+  exact tendsto_of_tendsto_two_mul_of_tendsto_two_mul_add_one heven hodd
+
+/-- **Normalization of the Hermite functions at the origin**:
+`√(2(n + 1)) (ψ_{n+1}(0)² + ψₙ(0)²) → 2 / π`. -/
+theorem tendsto_sqrt_mul_hermiteFunction_apply_zero_sq_add_sq :
+    Tendsto (fun n : ℕ ↦ √(2 * ((n : ℝ) + 1)) *
+      (hermiteFunction (n + 1) 0 ^ 2 + hermiteFunction n 0 ^ 2)) atTop (𝓝 (2 / π)) := by
+  have h4 : √(4 / π ^ 2) = 2 / π := by
+    rw [sqrt_div' _ (by positivity), sqrt_sq pi_pos.le, show (4 : ℝ) = 2 ^ 2 by norm_num,
+      sqrt_sq zero_le_two]
+  rw [← h4]
+  refine (continuous_sqrt.tendsto _).comp tendsto_two_mul_hermiteFunction_apply_zero_sq_add_sq_sq
+    |>.congr fun n ↦ ?_
+  simp only [Function.comp_apply]
+  rw [sqrt_mul' _ (by positivity), sqrt_sq (by positivity), Nat.cast_add_one]
+
+end TauCeti

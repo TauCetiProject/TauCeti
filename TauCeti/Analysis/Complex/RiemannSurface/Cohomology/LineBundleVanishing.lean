@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.PointTwist
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.LineBundle.Zeros
+import TauCeti.Topology.Sheaves.GlobalSections
 
 /-!
 # Vanishing of first cohomology for high point twists of a line bundle
@@ -62,14 +63,10 @@ theorem subsingleton_holomorphicSectionCechCohomology_one_of_analyticGenus_le
     (hne.elim fun x _ ↦ ⟨x⟩)
   obtain ⟨D, _, ⟨i⟩⟩ := exists_divisorSheaf_iso_of_section (σ := ⇑(e s))
     ((e s).contMDiff.of_le (by simp)) hne
-  let j := (sheafToPresheaf _ _).mapIso i
-  have hglobal : finrank ℂ ((holomorphicSectionSheaf 𝓘(ℂ) ℂ L).obj.obj (op ⊤)) =
-      finrank ℂ ((divisorSheaf D).obj.obj (op ⊤)) :=
-    (j.app (op ⊤)).toLinearEquiv.finrank_eq
   have hcoh : finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) ℂ L 1) =
       finrank ℂ (divisorCechCohomology D 1) :=
-    ((Topology.cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) 1).mapIso j).toLinearEquiv.finrank_eq
-  rw [hglobal, hcoh, finrank_divisorSheaf_euler_characteristic] at hχ
+    Topology.finrank_cechCohomology_eq_of_iso i 1
+  rw [Topology.finrank_obj_top_eq_of_iso i, hcoh, finrank_divisorSheaf_euler_characteristic] at hχ
   have hv : Subsingleton (divisorCechCohomology D 1) :=
     subsingleton_divisorCechCohomology_one_of_degree_gt (by omega)
   exact h₁ (hcoh.trans ((Module.finrank_zero_iff (R := ℂ)).mpr hv))

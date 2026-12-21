@@ -11,7 +11,7 @@ import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 
 /-!
-# The global `H²` and `H^{m+2}` estimates normalized by the ellipticity constant
+# The `H²` and `H^{m+2}` estimates up to a curved boundary normalized by the ellipticity constant
 
 On a bounded open set `Ω` with `C^{1,1}`, respectively `C^{m+2}`, boundary, the weak solutions
 `u ∈ H¹₀(Ω)` of the Dirichlet problem
@@ -42,6 +42,22 @@ the coefficient bounds are measured relative to `λ`, and the forcing enters as 
   the global `H^{m+2}` estimate up to a `C^{m+2}` boundary, for `a` uniformly elliptic with
   constants `λ ≤ Λ ≤ ratio · λ` whose entries have derivatives of order at most `m + 1` bounded
   by `A λ`, and `b`, `c` whose derivatives of order at most `m` are bounded by `B λ`.
+
+The local estimates near a single boundary portion, from which the global ones are assembled, are
+normalized in the same way. For a solution `u ∈ H¹(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = F` vanishing on the
+portion, its restriction to a neighbourhood `V` of the boundary point satisfies
+`‖u‖_{W^{k,2}(Ω ∩ V)} ≤ C (‖F‖ / λ + ‖u‖_{H¹(Ω)})`, with `V` and `C` independent of `λ`:
+
+* `exists_lowerOrder_eq_restrictL_and_norm_le_of_locallyLipschitz_fderiv_graph_of_le_mul`
+  (in the namespace `TauCeti.PDE`): `k = 2`, near a `C^{1,1}` graph, for `K`-Lipschitz `a` with
+  `K ≤ M λ` and `F ∈ L²(Ω)`.
+* `TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_contDiff_graph_of_le_mul`:
+  `k = m + 2`, near a `C^{m+2}` graph, for `a` whose entries have derivatives of order at most
+  `m + 1` bounded by `A λ`, and `F ∈ W^{m,2}(Ω)`.
+
+The local estimates at a flat boundary have the same normalized form
+(`TauCeti.PDE.exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo_of_le_mul` and
+`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mapsTo`).
 
 ## References
 
@@ -106,21 +122,15 @@ theorem exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_g
     (mu := mu) hΩ hbdry 1 ratio M.toNNReal beta gamma
   refine ⟨C, fun {a b c lam Lam K} ha hratio hK hKM hb hc hbβ hcγ {f u} hu0 hu => ?_⟩
   have hlam := ha.pos
-  have hK' : LipschitzOnWith M.toNNReal (fun x => matrixBilinearForm ((lam⁻¹ • a) x)) Omega := by
-    refine (holderOnWith_one.1 (hK.holderOnWith.matrixBilinearForm_const_smul lam⁻¹)).weaken ?_
-    rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, Real.norm_of_nonneg (inv_nonneg.2 hlam.le)]
-    exact ((mul_inv_le_iff₀ hlam).2 hKM).trans (Real.le_coe_toNNReal M)
   obtain ⟨w, hw, hle⟩ := hC (a := lam⁻¹ • a) (b := lam⁻¹ • b) (c := lam⁻¹ • c) (f := lam⁻¹ • f)
-    (ha.inv_smul_of_le_mul hratio) hK' (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
+    (ha.inv_smul_of_le_mul hratio) (hK.matrixBilinearForm_inv_smul_of_le_mul hlam hKM)
+    (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
     (hbβ.mono fun x hx => (norm_inv_smul_le_iff hlam).2 (hx.trans_eq (mul_comm _ _)))
     (hcγ.mono fun x hx => by
       rw [Pi.smul_apply, ← Real.norm_eq_abs, norm_inv_smul_le_iff hlam, Real.norm_eq_abs, mul_comm]
       exact hx)
-    hu0 fun v => by
-      rw [energyFormH1_smul_coefficients, hu v, ← integral_const_mul]
-      refine integral_congr_ae ?_
-      filter_upwards [Lp.coeFn_smul lam⁻¹ f] with x hx
-      rw [hx, Pi.smul_apply, smul_eq_mul, mul_assoc]
+    hu0 fun v =>
+      energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹ (Lp.coeFn_smul lam⁻¹ f) (hu v)
   refine ⟨w, hw, hle.trans_eq ?_⟩
   rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
 
@@ -185,12 +195,132 @@ theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_le_mul
       exact (hbB l hl x hx).trans_eq (mul_comm _ _))
     (fun l hl x hx => by
       rw [Pi.smul_def, iteratedFDeriv_fun_const_smul_apply, norm_inv_smul_le_iff hlam]
-      exact (hcB l hl x hx).trans_eq (mul_comm _ _)) hu0 fun v => by
-      rw [energyFormH1_smul_coefficients, hu v, ← integral_const_mul]
-      refine integral_congr_ae ?_
-      filter_upwards [Wkp.value_smul_ae m lam⁻¹ F] with x hx
-      rw [hx, Pi.smul_apply, smul_eq_mul, mul_assoc]
+      exact (hcB l hl x hx).trans_eq (mul_comm _ _)) hu0 fun v =>
+      energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹ (Wkp.value_smul_ae m lam⁻¹ F)
+        (hu v)
   refine ⟨w, hw, hle.trans_eq ?_⟩
   rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
+
+/-! ### The local estimates -/
+
+section Local
+
+variable {W : Opens (EuclideanSpace ℝ ι)}
+
+/-- **The local `H²` estimate near a `C^{1,1}` boundary portion, normalized by the ellipticity
+constant.** Let `Ω` be open, and suppose that in rigid coordinates `e` centred at `x₀ = e⁻¹ 0`,
+inside the normal cylinder of half-height `h₀` and radius `r₀`, `Ω` is the region above the graph
+of a differentiable function `γ` with locally Lipschitz derivative and `γ 0 = 0`. Let `W` be an
+open neighbourhood of `x₀`, and fix `ratio` and `M`. There are an open neighbourhood `V` of `x₀`
+and a constant `C`, depending only on these data, with the following property. Let `a` be
+uniformly elliptic on `Ω ∩ W` with constants `λ ≤ Λ ≤ ratio · λ` and `K`-Lipschitz on `Ω ∩ W` in
+the operator norm of its bilinear forms, with `K ≤ M λ`, and let `u ∈ H¹(Ω)` be a weak solution of
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f` in `Ω`, with `f ∈ L²(Ω)`,
+
+such that `ψ u ∈ H¹₀(Ω)` for every smooth `ψ` compactly supported in `W`. Then the restriction of
+`u` to `Ω ∩ V` is the first-order part of some `w ∈ W^{2,2}(Ω ∩ V)` with
+
+`‖w‖_{W^{2,2}(Ω ∩ V)} ≤ C (‖f‖_{L²(Ω)} / λ + ‖u‖_{H¹(Ω)})`.
+
+The equation is invariant under dividing `(a, f)` by `λ`, which normalizes the ellipticity
+constants to `1` and `Λ / λ`; so `λ` and `Λ` enter only through `Λ / λ`, while the Lipschitz
+constant and the forcing are measured relative to `λ`. Compare
+`TauCeti.PDE.exists_lowerOrder_eq_restrictL_and_norm_le_of_locallyLipschitz_fderiv_graph`, whose
+neighbourhood and constant depend on `λ`, `Λ` and `K` separately. -/
+theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_locallyLipschitz_fderiv_graph_of_le_mul
+    {e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {h₀ r₀ : ℝ} (hh₀ : 0 < h₀)
+    (hr₀ : 0 < r₀) (hγ0 : γ 0 = 0) (hγ : Differentiable ℝ γ) (hDγ : LocallyLipschitz (fderiv ℝ γ))
+    (hgraph : ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
+    (hW : e.symm 0 ∈ W) (ratio M : ℝ) :
+    ∃ V : Opens (EuclideanSpace ℝ ι), e.symm 0 ∈ V ∧ ∃ C : ℝ, 0 ≤ C ∧
+      ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ} {K : ℝ≥0},
+        UniformlyEllipticOn ((Omega : Set (EuclideanSpace ℝ ι)) ∩ W) a lam Lam →
+        Lam ≤ ratio * lam →
+        LipschitzOnWith K (fun x => matrixBilinearForm (a x))
+          ((Omega : Set (EuclideanSpace ℝ ι)) ∩ W) → (K : ℝ) ≤ M * lam →
+        ∀ {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p mu Omega 2},
+          (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+            ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+          (∀ ψ : EuclideanSpace ℝ ι → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ →
+            tsupport ψ ⊆ W → ∃ v : W1p0 mu Omega 2,
+              W1p.value (v : W1p mu Omega 2) =ᵐ[mu.restrict Omega]
+                fun x => ψ x * W1p.value u x) →
+          ∃ w : Wkp mu (Omega ⊓ V) 2 2, Wkp.lowerOrder 1 w = W1p.restrictL inf_le_left u ∧
+            ‖w‖ ≤ C * (‖f‖ / lam + ‖u‖) := by
+  obtain ⟨V, hV, C, hC, hest⟩ :=
+    exists_lowerOrder_eq_restrictL_and_norm_le_of_locallyLipschitz_fderiv_graph (mu := mu)
+      hh₀ hr₀ hγ0 hγ hDγ hgraph hW 1 ratio M.toNNReal
+  refine ⟨V, hV, C, hC, fun {a lam Lam K} ha hratio hK hKM {f u} hu hu0 => ?_⟩
+  have hlam := ha.pos
+  obtain ⟨w, hw, hle⟩ := hest (a := lam⁻¹ • a) (f := lam⁻¹ • f) (ha.inv_smul_of_le_mul hratio)
+    (hK.matrixBilinearForm_inv_smul_of_le_mul hlam hKM)
+    (fun v => by
+      simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹
+        (Lp.coeFn_smul lam⁻¹ f) (hu v)) hu0
+  refine ⟨w, hw, hle.trans_eq ?_⟩
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
+
+/-- **The local `H^{m+2}` estimate near a `C^{m+2}` boundary portion, normalized by the
+ellipticity constant.** Let `m ≥ 0` and let `Ω` be open, and suppose that in rigid coordinates `e`
+centred at `x₀ = e⁻¹ 0`, inside the normal cylinder of half-height `h₀` and radius `r₀`, `Ω` is the
+region above the graph of a `C^{m+2}` function `γ` with `γ 0 = 0`. Let `W` be an open
+neighbourhood of `x₀`, and fix `ratio` and `A`. There are an open neighbourhood `V` of `x₀` and a
+constant `C`, depending only on these data, with the following property. Let `a` be uniformly
+elliptic on `Ω ∩ W` with constants `λ ≤ Λ ≤ ratio · λ`, with entries of class `C^{m+1}` on `W`
+whose derivatives of order at most `m + 1` are bounded by `A λ` on `Ω ∩ W`. Let
+`F ∈ W^{m,2}(Ω)`, and let `u ∈ H¹(Ω)` be a weak solution of
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) = F` in `Ω`
+
+such that `ψ u ∈ H¹₀(Ω)` for every smooth `ψ` compactly supported in `W`. Then the restriction of
+`u` to `Ω ∩ V` is the value of some `w ∈ W^{m+2,2}(Ω ∩ V)` with
+
+`‖w‖_{W^{m+2,2}(Ω ∩ V)} ≤ C (‖F‖_{W^{m,2}(Ω)} / λ + ‖u‖_{H¹(Ω)})`.
+
+The equation is invariant under dividing `(a, F)` by `λ`, which normalizes the ellipticity
+constants to `1` and `Λ / λ`; so `λ` and `Λ` enter only through `Λ / λ`, while the coefficient
+bounds and the forcing are measured relative to `λ`. Compare
+`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_contDiff_graph`, whose neighbourhood
+and constant depend on `λ`, `Λ` and `A` separately. -/
+theorem exists_value_eq_value_restrictL_and_norm_le_of_contDiff_graph_of_le_mul (m : ℕ)
+    {e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {h₀ r₀ : ℝ} (hh₀ : 0 < h₀)
+    (hr₀ : 0 < r₀) (hγ0 : γ 0 = 0) (hγ : ContDiff ℝ (m + 2) γ)
+    (hgraph : ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
+    (hW : e.symm 0 ∈ W) (ratio A : ℝ) :
+    ∃ V : Opens (EuclideanSpace ℝ ι), e.symm 0 ∈ V ∧ ∃ C : ℝ, 0 ≤ C ∧
+      ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ},
+        UniformlyEllipticOn ((Omega : Set (EuclideanSpace ℝ ι)) ∩ W) a lam Lam →
+        Lam ≤ ratio * lam →
+        (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) W) →
+        (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)) ∩ W,
+          ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A * lam) →
+        ∀ {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2},
+          (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+            ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+          (∀ ψ : EuclideanSpace ℝ ι → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ →
+            tsupport ψ ⊆ W → ∃ v : W1p0 mu Omega 2,
+              W1p.value (v : W1p mu Omega 2) =ᵐ[mu.restrict Omega]
+                fun x => ψ x * W1p.value u x) →
+          ∃ w : Wkp mu (Omega ⊓ V) 2 (m + 2),
+            Wkp.value (m + 2) w = W1p.value (W1p.restrictL inf_le_left u) ∧
+            ‖w‖ ≤ C * (‖F‖ / lam + ‖u‖) := by
+  obtain ⟨V, hV, C, hC, hest⟩ := exists_value_eq_value_restrictL_and_norm_le_of_contDiff_graph
+    (mu := mu) m hh₀ hr₀ hγ0 hγ hgraph hW 1 ratio A
+  refine ⟨V, hV, C, hC, fun {a lam Lam} ha hratio hdiff hA {F u} hu hu0 => ?_⟩
+  have hlam := ha.pos
+  obtain ⟨w, hw, hle⟩ := hest (a := lam⁻¹ • a) (F := lam⁻¹ • F) (ha.inv_smul_of_le_mul hratio)
+    (fun i j => (hdiff i j).const_smul lam⁻¹)
+    (fun i j l hl x hx => by
+      simp only [Pi.smul_apply, Matrix.smul_apply]
+      rw [iteratedFDeriv_fun_const_smul_apply, norm_inv_smul_le_iff hlam]
+      exact (hA i j l hl x hx).trans_eq (mul_comm _ _))
+    (fun v => by
+      simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹
+        (Wkp.value_smul_ae m lam⁻¹ F) (hu v)) hu0
+  refine ⟨w, hw, hle.trans_eq ?_⟩
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
+
+end Local
 
 end TauCeti.PDE

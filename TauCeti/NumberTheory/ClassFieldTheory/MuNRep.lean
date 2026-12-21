@@ -435,25 +435,25 @@ image of the coefficient isomorphism `muNRepIsoTrivialFp` of the chosen primitiv
 `H^d(G_F, -)`. The chosen root is identified with `1 : ZMod n`. -/
 def muNRepCohomologyEquivTrivialFp {ζ : F} (hζ : IsPrimitiveRoot ζ n) (d : ℕ) :
     continuousCohomology d (muNRep n F) ≃ₗ[ZMod n] cohomFp n (Field.absoluteGaloisGroup F) d :=
-  ((TauCeti.ContinuousCohomology.continuousCohomologyFunctor (ZMod n) _ d).mapIso
+  ((continuousCohomologyFunctor (ZMod n) _ d).mapIso
     (muNRepIsoTrivialFp n F hζ)).toContinuousLinearEquiv.toLinearEquiv
 
 -- Not `@[simp]`: the transport is the intended normal form, and this lemma unfolds it.
-/-- The coefficient transport is the coefficient map `coeffMap` of the coefficient isomorphism
-`muNRepIsoTrivialFp`. -/
+/-- The coefficient transport is the coefficient map of the coefficient isomorphism
+`muNRepIsoTrivialFp`, its image under `continuousCohomologyFunctor`. -/
 theorem muNRepCohomologyEquivTrivialFp_apply {ζ : F} (hζ : IsPrimitiveRoot ζ n) (d : ℕ)
     (x : continuousCohomology d (muNRep n F)) :
     muNRepCohomologyEquivTrivialFp n F hζ d x =
-      TauCeti.ContinuousCohomology.coeffMap (muNRepIsoTrivialFp n F hζ).hom d x :=
+      (continuousCohomologyFunctor _ _ d).map (muNRepIsoTrivialFp n F hζ).hom x :=
   (rfl)
 
 -- Not `@[simp]`: the transport is the intended normal form, and this lemma unfolds it.
-/-- The inverse coefficient transport is the coefficient map `coeffMap` of the inverse of the
-coefficient isomorphism `muNRepIsoTrivialFp`. -/
+/-- The inverse coefficient transport is the coefficient map of the inverse of the coefficient
+isomorphism `muNRepIsoTrivialFp`, its image under `continuousCohomologyFunctor`. -/
 theorem muNRepCohomologyEquivTrivialFp_symm_apply {ζ : F} (hζ : IsPrimitiveRoot ζ n) (d : ℕ)
     (x : cohomFp n (Field.absoluteGaloisGroup F) d) :
     (muNRepCohomologyEquivTrivialFp n F hζ d).symm x =
-      TauCeti.ContinuousCohomology.coeffMap (muNRepIsoTrivialFp n F hζ).inv d x :=
+      (continuousCohomologyFunctor _ _ d).map (muNRepIsoTrivialFp n F hζ).inv x :=
   (rfl)
 
 /-- In degree one, the coefficient transport is the pullback of explicit cocycles along the
@@ -470,7 +470,7 @@ theorem muNRepCohomologyEquivTrivialFp_one_apply {ζ : F} (hζ : IsPrimitiveRoot
           ((muNRep n F).explicitH1AddEquivContinuousCohomologyOfDiscrete.symm x)) := by
   obtain ⟨y, rfl⟩ := (muNRep n F).explicitH1AddEquivContinuousCohomologyOfDiscrete.surjective x
   rw [AddEquiv.symm_apply_apply, muNRepCohomologyEquivTrivialFp_apply,
-    TauCeti.ContinuousCohomology.coeffMap_def]
+    continuousCohomologyFunctor_map]
   exact TopRep.explicitH1AddEquivContinuousCohomologyOfDiscrete_map _ _ _ _ _ (fun _ ↦ rfl) y
 
 /-- In degree two, the coefficient transport is the pullback of explicit cocycles along the
@@ -487,7 +487,7 @@ theorem muNRepCohomologyEquivTrivialFp_two_apply {ζ : F} (hζ : IsPrimitiveRoot
           ((muNRep n F).explicitH2AddEquivContinuousCohomologyOfDiscrete.symm x)) := by
   obtain ⟨y, rfl⟩ := (muNRep n F).explicitH2AddEquivContinuousCohomologyOfDiscrete.surjective x
   rw [AddEquiv.symm_apply_apply, muNRepCohomologyEquivTrivialFp_apply,
-    TauCeti.ContinuousCohomology.coeffMap_def]
+    continuousCohomologyFunctor_map]
   exact TopRep.explicitH2AddEquivContinuousCohomologyOfDiscrete_map _ _ _ _ _ (fun _ ↦ rfl) y
 
 /-- Given a primitive `n`th root of unity in `F`, the Kummer isomorphism identifies the
