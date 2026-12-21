@@ -445,8 +445,8 @@ private theorem isLocalDiffeomorphAt_pieceMap_corner {x : Piece.carrier p q M N 
       E₁ = pieceMap c d .corner := by
     funext y
     simp only [comp_apply, hE, E₄, Diffeomorph.coe_trans, Diffeomorph.prodAssocOfModels_symm_apply,
-      Diffeomorph.coe_prodProdProdComm, Equiv.prodProdProdComm_apply, Prod.map_apply]
-    rfl
+      Diffeomorph.coe_prodProdProdComm, Equiv.prodProdProdComm_apply, Prod.map_apply, Prod.map_fst,
+      Prod.map_snd, pieceMap, depths, id_eq]
   let _ := cornerChartedSpace (p := p) (q := q) (M := M) (N := N)
   have := (E₁.isLocalDiffeomorph x).comp _ _ (((E₂.isLocalDiffeomorph _).comp _ _
     (h₃ _ ((hE x).symm ▸ hx))).comp _ _ ((E₄.isLocalDiffeomorph _).comp _ _ (h₅ _)))
@@ -481,6 +481,8 @@ private theorem contMDiff_cornerHomeomorph_symm :
     simp only [F₁, F₂, F₄, comp_apply, Diffeomorph.coe_trans, Diffeomorph.coe_prodCongrOfModels,
       coe_prodHalfSpaceDiffeomorph_symm, Diffeomorph.coe_prodProdProdComm, Prod.map_apply,
       Diffeomorph.prodAssocOfModels_apply, Equiv.prodProdProdComm_apply]
+    -- Mathlib has no `apply` lemmas for `Homeomorph.prodAssoc` and `Homeomorph.prodProdProdComm`,
+    -- which `cornerHomeomorph` is built from; both sides are the same tuple by unfolding.
     rfl
   rw [h]
   exact F₁.contMDiff.comp (F₂.contMDiff.comp
@@ -602,10 +604,7 @@ theorem isLocalDiffeomorphAt_id_roundedChartedSpace [IsManifold (𝓡∂ (p + 1)
     RoundedProd.isLocalDiffeomorphAt_pieceMap c d hz
   exact hP.of_comp_right hR
 
-/-- **The identity of `M × N` from the product atlas to the rounded atlas is `C^k`**: near the
-corner `∂M × ∂N` it reads the collar retractions and depths and rounds the depths, and away from
-the corner it is the inverse of the identity from the rounded atlas to the product atlas, a local
-diffeomorphism there by `TauCeti.isLocalDiffeomorphAt_id_roundedChartedSpace`. -/
+/-- **The identity of `M × N` from the product atlas to the rounded atlas is `C^k`.** -/
 theorem contMDiff_id_roundedChartedSpace [IsManifold (𝓡∂ (p + 1)) k M]
     [IsManifold (𝓡∂ (q + 1)) k N] :
     letI := roundedChartedSpace c d
@@ -701,8 +700,8 @@ theorem isLocalDiffeomorph_roundedCorner [IsManifold (𝓡∂ (p + 1)) k M]
     funext x
     simp only [A, E₁, E₂, Diffeomorph.coe_trans, comp_apply, Diffeomorph.prodAssocOfModels_apply,
       Diffeomorph.prodCongrOfModels_symm, Diffeomorph.coe_prodCongrOfModels,
-      coe_prodHalfSpaceDiffeomorph_symm, Prod.map_apply, id_eq, Equiv.prodAssoc_apply]
-    rfl
+      coe_prodHalfSpaceDiffeomorph_symm, Prod.map_apply, id_eq, Equiv.prodAssoc_apply,
+      Diffeomorph.symm_refl, Diffeomorph.coe_refl]
   let _ := RoundedProd.cornerChartedSpace (p := p) (q := q) (M := M) (N := N)
   have hφ := isLocalDiffeomorph_chartedSpaceOfIsOpenEmbedding (n := k)
     (I := 𝓡∂ (p + q + 1 + 1)) (RoundedProd.isOpenEmbedding_pieceMap c d)
