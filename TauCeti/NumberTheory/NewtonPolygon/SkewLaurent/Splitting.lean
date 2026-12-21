@@ -111,8 +111,9 @@ theorem subsingleton_linearMap_quotient_span_of_disjoint_newtonSlopes
   exact subsingleton_quotient_span_of_monic hv hP₁ hm h0 hs
     (by rw [newtonSlopes_mul_left_of_isUnit hv u.isUnit]; exact hdisj)
 
-/-- The common left multiples of the two right factors are exactly the left multiples
-of the original operator when their slopes are disjoint and the widths match. -/
+/-- Suppose `P = Q * R = R' * Q'`. If the right factors `R` and `Q'` have disjoint slopes and
+the left factor `Q` has the same width as `Q'`, the common left multiples of `R` and `Q'` are
+exactly the left multiples of `P`. -/
 theorem inf_span_singleton_eq_of_disjoint_newtonSlopes {v : AddValuation K (WithTop ℝ)}
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x) {P Q R R' Q' : D}
     (hQR : Q * R = P) (hR'Q' : R' * Q' = P)
@@ -211,11 +212,11 @@ private theorem exists_linearEquiv_quotient_span_prod_of_monic {P : D} {n : ℕ}
   have hR'ne : R' ≠ 0 := ne_zero_of_coeff_ne_zero (hR'd.trans_ne one_ne_zero)
   have hPne : P ≠ 0 := ne_zero_of_coeff_ne_zero hP0
   have hR_eq : R.newtonSlopes v = (P.newtonSlopes v).filter (· < γ) := by
-    exact newtonSlopes_eq_filter_newtonSlopes_of_mul_eq hv hQR
+    exact newtonSlopes_right_eq_filter_newtonSlopes_of_mul_eq hv hQR
       (exists_valuation_coeff_ne_top hQne v)
       (· < γ) (fun σ hσ ↦ (hQsl σ hσ).not_gt) hRsl
   have hQ'_eq : Q'.newtonSlopes v = (P.newtonSlopes v).filter (γ < ·) := by
-    exact newtonSlopes_eq_filter_newtonSlopes_of_mul_eq hv hR'Q'
+    exact newtonSlopes_right_eq_filter_newtonSlopes_of_mul_eq hv hR'Q'
       (exists_valuation_coeff_ne_top hR'ne v)
       (γ < ·) (fun σ hσ ↦ (hR'sl σ hσ).not_gt) hQ'sl
   exact ⟨R, Q', hRd, hR0, hRs, hR_eq, hQ't, hQ'0, hQ's, hQ'_eq,

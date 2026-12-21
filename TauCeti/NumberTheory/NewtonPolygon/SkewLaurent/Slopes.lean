@@ -345,7 +345,7 @@ end DivisionRing
 /-- When the coefficient action preserves the valuation and the left factor has a finite-valued
 coefficient, filtering the product slopes recovers the right factor's slopes if the filter
 rejects every left-factor slope and accepts every right-factor slope. -/
-theorem newtonSlopes_eq_filter_newtonSlopes_of_mul_eq [MulSemiringAction (Multiplicative ℤ) K]
+theorem newtonSlopes_right_eq_filter_newtonSlopes_of_mul_eq [MulSemiringAction (Multiplicative ℤ) K]
     {v : AddValuation K (WithTop ℝ)}
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
     {P Q R : SkewMonoidAlgebra K (Multiplicative ℤ)} (h : Q * R = P)
