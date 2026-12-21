@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.GroupWithZero.OrderIso
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
-# Extending order isomorphisms of the nonnegative half-line
+# Extending and splicing order isomorphisms of the nonnegative half-line
 
 Continuing an order isomorphism by translation beyond a cutoff keeps its displacement
 constant there. By choosing the cutoff separately for each map, we can turn uniform
@@ -18,6 +19,15 @@ while eventually preserving the maps on each bounded interval.
 The extension follows S. N. Ethier and T. G. Kurtz,
 *Markov Processes: Characterization and Convergence*, Wiley, 1986, Chapter 3,
 Proposition 5.3, (5.18), pp. 119–120.
+
+Time changes can also be cut and pasted. Following a time change `e₁` up to `u` and then
+`e₁ u + e₂ (· - u)` is a time change (`OrderIso.exists_concat`); a time change fixing `s` induces
+the time change `t ↦ r (s + t) - s` of the times after `s` (`OrderIso.exists_shift`); and for
+`a < u, v < b` some time change sends `u` to `v` while fixing every time outside `(a, b)`
+(`NNReal.exists_orderIso_apply_eq_of_lt`). These are the moves used to align càdlàg paths at a
+prescribed time, as in P. Billingsley, *Convergence of Probability Measures*, second edition,
+Wiley, 1999, §16, Lemma 1, p. 167. Uniform convergence of time changes to the identity gives
+convergence at each time (`OrderIso.tendsto_apply_of_tendsto_iSup_edist`).
 -/
 
 public section
@@ -93,4 +103,107 @@ theorem exists_tendsto_iSup_edist_eqOn_Iic
   · obtain ⟨n, hn⟩ := exists_nat_ge T
     exact (hs n).mono fun i hi ↦ (hm i n hi).2.mono (Iic_subset_Iic.2 hn)
 
+/-- Uniform convergence of time changes to the identity gives convergence at every time. -/
+theorem tendsto_apply_of_tendsto_iSup_edist
+    (hr : Tendsto (fun i ↦ ⨆ t, edist (r i t) t) l (𝓝 0)) (t : ℝ≥0) :
+    Tendsto (fun i ↦ r i t) l (𝓝 t) := by
+  rw [tendsto_iff_edist_tendsto_0]
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hr
+    (fun _ ↦ zero_le) fun i ↦ le_iSup (fun s ↦ edist (r i s) s) t
+
+section Concat
+
+variable {u v : ℝ≥0}
+
+/-- The map that follows `e₁` up to `u` and then `v + e₂ (· - u)`. -/
+private noncomputable def concatFun (u v : ℝ≥0) (e₁ e₂ : ℝ≥0 ≃o ℝ≥0) (t : ℝ≥0) : ℝ≥0 :=
+  if t ≤ u then e₁ t else v + e₂ (t - u)
+
+/-- The concatenation of the inverse time changes undoes the concatenation. -/
+private theorem concatFun_concatFun {e₁ e₂ : ℝ≥0 ≃o ℝ≥0} (h : e₁ u = v) (t : ℝ≥0) :
+    concatFun v u e₁.symm e₂.symm (concatFun u v e₁ e₂ t) = t := by
+  by_cases ht : t ≤ u
+  · have hv : e₁ t ≤ v := h ▸ e₁.monotone ht
+    simp [concatFun, ht, hv]
+  · have h0 : e₂ 0 = 0 := by simpa only [bot_eq_zero'] using e₂.map_bot
+    have hpos : 0 < e₂ (t - u) := by simpa [h0] using e₂.strictMono (tsub_pos_of_lt (not_le.1 ht))
+    have hv : ¬ v + e₂ (t - u) ≤ v := not_le.2 (lt_add_of_pos_right v hpos)
+    simp [concatFun, ht, hv, add_tsub_cancel_of_le (not_le.1 ht).le]
+
+/-- The concatenation is monotone when the first time change sends `u` to `v`. -/
+private theorem monotone_concatFun {e₁ e₂ : ℝ≥0 ≃o ℝ≥0} (h : e₁ u = v) :
+    Monotone (concatFun u v e₁ e₂) := by
+  intro t t' htt'
+  by_cases ht' : t' ≤ u
+  · simp [concatFun, htt'.trans ht', ht', e₁.monotone htt']
+  by_cases ht : t ≤ u
+  · simp only [concatFun, ht, ht', ite_true, ite_false]
+    exact (h ▸ e₁.monotone ht).trans le_self_add
+  · simp only [concatFun, ht, ht', ite_false]
+    gcongr
+
+/-- **Concatenation of time changes.** If `e₁ u = v`, following `e₁` up to `u` and then
+`v + e₂ (· - u)` is a time change. -/
+theorem exists_concat (e₁ e₂ : ℝ≥0 ≃o ℝ≥0) (h : e₁ u = v) :
+    ∃ φ : ℝ≥0 ≃o ℝ≥0, (∀ t ≤ u, φ t = e₁ t) ∧ ∀ t, u ≤ t → φ t = v + e₂ (t - u) := by
+  have h' : e₁.symm v = u := by rw [← h, symm_apply_apply]
+  let φ := Equiv.toOrderIso
+    { toFun := concatFun u v e₁ e₂
+      invFun := concatFun v u e₁.symm e₂.symm
+      left_inv := concatFun_concatFun h
+      right_inv t := by simpa using concatFun_concatFun (e₂ := e₂.symm) h' t }
+    (monotone_concatFun h) (monotone_concatFun h')
+  refine ⟨φ, fun t ht ↦ ite_eq_left ht, fun t ht ↦ ?_⟩
+  rcases ht.eq_or_lt with rfl | ht
+  · have h0 : e₂ 0 = 0 := by simpa only [bot_eq_zero'] using e₂.map_bot
+    exact (ite_eq_left le_rfl).trans (by simp [h, h0])
+  · exact ite_eq_right (not_le.2 ht)
+
+/-- **Shift of a time change.** A time change fixing `s` induces the time change
+`t ↦ r (s + t) - s` of the times after `s`. -/
+theorem exists_shift (r : ℝ≥0 ≃o ℝ≥0) {s : ℝ≥0} (h : r s = s) :
+    ∃ φ : ℝ≥0 ≃o ℝ≥0, ∀ t, φ t = r (s + t) - s := by
+  have inv (r : ℝ≥0 ≃o ℝ≥0) (h : r s = s) (t : ℝ≥0) : r.symm (s + (r (s + t) - s)) - s = t := by
+    have hs : s ≤ r (s + t) := h.symm.le.trans (r.monotone le_self_add)
+    rw [add_tsub_cancel_of_le hs, symm_apply_apply, add_tsub_cancel_left]
+  have h' : r.symm s = s := by rw [← h, symm_apply_apply, h]
+  exact ⟨Equiv.toOrderIso
+    { toFun t := r (s + t) - s
+      invFun t := r.symm (s + t) - s
+      left_inv := inv r h
+      right_inv t := by simpa using inv r.symm h' t }
+    (fun _ _ htt' ↦ tsub_le_tsub_right (r.monotone (by gcongr)) s)
+    (fun _ _ htt' ↦ tsub_le_tsub_right (r.symm.monotone (by gcongr)) s), fun _ ↦ rfl⟩
+
+end Concat
+
 end OrderIso
+
+namespace NNReal
+
+/-- **Moving one time.** For `a < u, v < b` there is a time change sending `u` to `v` and fixing
+every time outside `(a, b)`; it is linear on `[a, u]` and on `[u, b]`. -/
+theorem exists_orderIso_apply_eq_of_lt {a b u v : ℝ≥0} (hau : a < u) (hav : a < v)
+    (hub : u < b) (hvb : v < b) :
+    ∃ φ : ℝ≥0 ≃o ℝ≥0, φ u = v ∧ ∀ t, t ≤ a ∨ b ≤ t → φ t = t := by
+  have hσ₁ : 0 < (v - a) / (u - a) := div_pos (tsub_pos_of_lt hav) (tsub_pos_of_lt hau)
+  have hσ₂ : 0 < (b - v) / (b - u) := div_pos (tsub_pos_of_lt hvb) (tsub_pos_of_lt hub)
+  -- The identity up to `a`, then slope `σ₁` up to `u`.
+  obtain ⟨e₁, he₁, he₁'⟩ :=
+    OrderIso.exists_concat (u := a) (v := a) (.refl ℝ≥0) (.mulLeft₀ _ hσ₁) rfl
+  have he₁u : e₁ u = v := by
+    rw [he₁' u hau.le, OrderIso.mulLeft₀_apply, div_mul_cancel₀ _ (tsub_pos_of_lt hau).ne',
+      add_tsub_cancel_of_le hav.le]
+  -- Slope `σ₂` on `[0, b - u]`, then a translation.
+  have hσ₂b : (b - v) / (b - u) * (b - u) = b - v :=
+    div_mul_cancel₀ _ (tsub_pos_of_lt hub).ne'
+  obtain ⟨e₂, -, he₂'⟩ := OrderIso.exists_concat (.mulLeft₀ _ hσ₂) (.refl ℝ≥0) hσ₂b
+  obtain ⟨φ, hφ, hφ'⟩ := OrderIso.exists_concat e₁ e₂ he₁u
+  refine ⟨φ, (hφ u le_rfl).trans he₁u, fun t ht ↦ ?_⟩
+  rcases ht with ht | ht
+  · rw [hφ t (ht.trans hau.le), he₁ t ht, OrderIso.refl_apply]
+  · rw [hφ' t (hub.le.trans ht), he₂' _ (tsub_le_tsub_right ht u), OrderIso.refl_apply,
+      tsub_tsub_tsub_cancel_right hub.le, ← add_assoc, add_tsub_cancel_of_le hvb.le,
+      add_tsub_cancel_of_le ht]
+
+end NNReal
