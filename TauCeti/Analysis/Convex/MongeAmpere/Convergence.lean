@@ -11,6 +11,7 @@ public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Extrema
 import Mathlib.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
 # Weak continuity of the Monge–Ampère measure
@@ -52,7 +53,10 @@ The convergence on continuity sets then follows from both bounds by Mathlib's
 
 * `TauCeti.limsup_mongeAmpereMeasure_le` — the bound on compact sets;
 * `TauCeti.mongeAmpereMeasure_le_liminf` — the bound on open sets;
-* `TauCeti.tendsto_mongeAmpereMeasure` — convergence on relatively compact continuity sets.
+* `TauCeti.tendsto_mongeAmpereMeasure` — convergence on relatively compact continuity sets;
+* `TauCeti.mongeAmpereMeasure_eq_of_tendstoLocallyUniformlyOn` — identification of `MA_u` with a
+  finite measure that the `MA_{F k}` approximate on thickenings of compact sets, without excess
+  mass.
 
 ## References
 
@@ -277,5 +281,43 @@ theorem tendsto_mongeAmpereMeasure [μ.OuterRegular] (hμ : μ ≪ ν) (hΩ : Is
     (mongeAmpereMeasure_le_liminf μ hμ hΩ hF hFu isOpen_interior
       (interior_subset.trans (subset_closure.trans hsΩ)))
     (limsup_mongeAmpereMeasure_le μ hμ hΩ hF hFu hsb.isCompact_closure hsΩ)
+
+/-- **Identification of the limit measure.** Let `F k → u` locally uniformly on an open set `Ω`, where
+the `F k` are eventually convex on `Ω`, and let `ρ` be a finite measure carried by `Ω`. Suppose that
+eventually the total mass of `MA_{F k}` is at most that of `ρ`, and that for every compact `K ⊆ Ω`
+and every `δ > 0`, eventually `ρ K ≤ MA_{F k} (cthickening δ K)`. Then `MA_u = ρ`. -/
+theorem mongeAmpereMeasure_eq_of_tendstoLocallyUniformlyOn [μ.OuterRegular]
+    [IsFiniteMeasureOnCompacts μ] [l.NeBot] {ρ : Measure E} [IsFiniteMeasure ρ] (hμ : μ ≪ ν)
+    (hΩ : IsOpen Ω) (hρ : ρ Ωᶜ = 0) (hF : ∀ᶠ k in l, ConvexOn ℝ Ω (F k))
+    (hFu : TendstoLocallyUniformlyOn F u l Ω)
+    (hle : ∀ᶠ k in l,
+      mongeAmpereMeasure μ (fun x => if x ∈ Ω then (F k x : EReal) else ⊤) univ ≤ ρ univ)
+    (hge : ∀ K ⊆ Ω, IsCompact K → ∀ δ > 0, ∀ᶠ k in l, ρ K ≤
+      mongeAmpereMeasure μ (fun x => if x ∈ Ω then (F k x : EReal) else ⊤) (cthickening δ K)) :
+    mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) = ρ := by
+  have hu : ConvexOn ℝ Ω u := convexOn_of_tendsto hF fun x hx => hFu.tendsto_at hx
+  set M := mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤)
+  have hM : M Ωᶜ = 0 := by
+    simpa only [setOf_ite_ne_top, hΩ.interior_eq] using mongeAmpereMeasure_compl_interior μ
+      (f := fun x => if x ∈ Ω then (u x : EReal) else ⊤)
+  have hρM : ρ ≤ M := by
+    refine Measure.le_of_forall_isCompact_subset hΩ.measurableSet hρ fun K hKΩ hK => ?_
+    obtain ⟨δ, hδ, hδΩ⟩ := hK.exists_cthickening_subset_open hΩ hKΩ
+    have hfin : M (cthickening δ K) ≠ ∞ := (mongeAmpereMeasure_lt_top μ
+      (convexOn_iff_convex_epigraph_ite.1 hu) ite_ne_bot hμ hK.cthickening
+      (by rwa [setOf_ite_ne_top, hΩ.interior_eq])).ne
+    refine ge_of_tendsto (x := 𝓝[>] 0) ((tendsto_measure_cthickening_of_isClosed ⟨δ, hδ, hfin⟩
+      hK.isClosed).mono_left nhdsWithin_le_nhds) ?_
+    filter_upwards [Ioo_mem_nhdsGT hδ] with η hη
+    calc ρ K = limsup (fun _ => ρ K) l := (limsup_const _).symm
+      _ ≤ _ := limsup_le_limsup (hge K hKΩ hK η hη.1)
+      _ ≤ _ := limsup_mongeAmpereMeasure_le μ hμ hΩ hF hFu hK.cthickening
+        ((cthickening_mono hη.2.le K).trans hδΩ)
+  refine (Measure.eq_of_le_of_measure_univ_eq hρM (le_antisymm (hρM univ) ?_)).symm
+  calc M univ = M Ω := by rw [← measure_inter_conull hM, univ_inter]
+    _ ≤ _ := mongeAmpereMeasure_le_liminf μ hμ hΩ hF hFu hΩ subset_rfl
+    _ ≤ liminf (fun _ => ρ univ) l :=
+      liminf_le_liminf (hle.mono fun k hk => (measure_mono (subset_univ _)).trans hk)
+    _ = ρ univ := liminf_const _
 
 end TauCeti

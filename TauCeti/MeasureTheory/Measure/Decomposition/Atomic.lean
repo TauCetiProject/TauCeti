@@ -55,6 +55,8 @@ finite atoms and an atomless remainder.
   sums of a countably carried measure and a measure with zero singleton masses; in particular a
   measure carried by a countable set is its own atomic part
   (`MeasureTheory.Measure.atomicPart_eq_self_of_countable`).
+* `MeasureTheory.Measure.le_of_forall_singleton`: a measure carried by a countable set is dominated
+  by every measure that dominates its singleton masses.
 * `MeasureTheory.Measure.mutuallySingular_atomicPart`: the atomic part is mutually singular to
   every measure with zero singleton masses.
 * `MeasureTheory.Measure.not_isAtom_diffusePart`: on a countably separated space, the diffuse part
@@ -317,6 +319,21 @@ omit [MeasurableSingletonClass X] in
 theorem atomicPart_eq_self_of_countable {μ : Measure X} {S : Set X} (hS : S.Countable)
     (hμ : μ Sᶜ = 0) : atomicPart μ = μ :=
   (eq_atomicPart_and_eq_diffusePart_of_eq_add hS hμ (add_zero μ).symm).1.symm
+
+/-- A measure `ν` carried by a countable set `F` is at most `ρ` as soon as `ν {x} ≤ ρ {x}` for every
+`x ∈ F`. -/
+theorem le_of_forall_singleton {ν ρ : Measure X} {F : Set X} (hF : F.Countable)
+    (hν : ν Fᶜ = 0) (h : ∀ x ∈ F, ν {x} ≤ ρ {x}) : ν ≤ ρ := by
+  refine le_iff.2 fun s _ ↦ ?_
+  have hc := hF.mono (inter_subset_right (s := s))
+  have key (τ : Measure X) : τ (s ∩ F) = ∑' x : ↑(s ∩ F), τ {(x : X)} := by
+    rw [← measure_biUnion hc (fun x _ y _ hxy ↦ disjoint_singleton.2 hxy)
+      fun x _ ↦ measurableSet_singleton x, biUnion_of_singleton]
+  calc ν s = ν (s ∩ F) := (measure_inter_conull hν).symm
+    _ ≤ ρ (s ∩ F) := by
+      rw [key, key]
+      exact tsum_le_tsum fun x ↦ h x x.property.2
+    _ ≤ ρ s := measure_mono inter_subset_left
 
 omit [MeasurableSingletonClass X] in
 /-- The diffuse part of a σ-finite measure on a countably separated space has no atoms. -/

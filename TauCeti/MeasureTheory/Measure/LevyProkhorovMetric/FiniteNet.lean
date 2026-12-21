@@ -25,6 +25,9 @@ the subtype of net points without any measurability assumption on open sets.
   measure on the net whose pushforward has Lévy–Prokhorov edistance at most `ε` from the original
   measure, with no measurability assumption on open sets.
 
+* `TotallyBounded.exists_finite_forall_measure_le_thickening`: a finitely supported approximation of
+  a measure carried by a totally bounded set, compared on thickenings of arbitrary sets.
+
 ## Implementation notes
 
 The first construction uses a nearest-point map, obtained from
@@ -80,6 +83,33 @@ theorem exists_measurable_edist_le_and_levyProkhorovEDist_map_le {s : Finset X} 
   simpa only [Measure.map_id] using
     Measure.levyProkhorovEDist_map_le_of_edist_le μ hTm.aemeasurable
       measurable_id.aemeasurable (.of_forall hcomm)
+
+/-- A finite measure `ν` carried by a totally bounded measurable set `s` is approximated, for every
+`δ > 0`, by a measure `ρ` carried by a finite subset of `s`, of total mass at most that of `ν`, with
+`ν t ≤ ρ (thickening δ t)` for every set `t`. -/
+theorem _root_.TotallyBounded.exists_finite_forall_measure_le_thickening {X : Type*}
+    [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [MeasurableSingletonClass X]
+    {ν : Measure X} {s : Set X} (hb : TotallyBounded s) (hs : MeasurableSet s) (hν : ν sᶜ = 0)
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ (F : Set X) (ρ : Measure X), F.Finite ∧ F ⊆ s ∧ ρ Fᶜ = 0 ∧ ρ Set.univ ≤ ν Set.univ ∧
+      ∀ t, ν t ≤ ρ (Metric.thickening δ t) := by
+  obtain ⟨n, c, P, hc, hPm, hPs, hPd, hPU⟩ := hb.exists_measurable_partition_ball hs hδ
+  refine ⟨Set.range c, ∑ i, ν (P i) • Measure.dirac (c i), Set.finite_range c,
+    Set.range_subset_iff.2 hc, ?_, ?_, fun t ↦ ?_⟩
+  · simp [(Set.finite_range c).measurableSet]
+  · simp only [sum_apply, smul_apply, measure_univ, smul_eq_mul, mul_one]
+    rw [← tsum_fintype (L := .unconditional _), ← measure_iUnion hPd hPm]
+    exact measure_mono (Set.subset_univ _)
+  · calc ν t = ν (⋃ i, t ∩ P i) := by rw [← Set.inter_iUnion, hPU, measure_inter_conull hν]
+      _ ≤ ∑ i, ν (t ∩ P i) := measure_iUnion_fintype_le ν _
+      _ ≤ ∑ i, (ν (P i) • Measure.dirac (c i)) (Metric.thickening δ t) := by
+        refine Finset.sum_le_sum fun i _ ↦ ?_
+        rcases (t ∩ P i).eq_empty_or_nonempty with h | ⟨y, hyt, hyP⟩
+        · simp [h]
+        have hci : c i ∈ Metric.thickening δ t :=
+          Metric.mem_thickening_iff.2 ⟨y, hyt, by simpa [dist_comm] using (hPs i hyP).2⟩
+        simpa [hci] using measure_mono (μ := ν) (Set.inter_subset_right (s := t) (t := P i))
+      _ = _ := by simp
 
 end TauCeti
 

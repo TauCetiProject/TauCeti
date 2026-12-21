@@ -23,6 +23,8 @@ translation lemmas `TauCeti.preimage_add_mem_nhds_zero` and `TauCeti.frontier_pr
   `TauCeti.Analysis.LocallyConvex.Bounded`;
 * `TauCeti.gauge_preimage_add_sub_eq_one_iff_mem_frontier`: for a convex neighbourhood of `p` the
   gauge centred at `p` takes the value one exactly on the frontier;
+* `TauCeti.gauge_preimage_add_sub_le_one_iff_mem_closure`: for a convex neighbourhood of `p` the
+  gauge centred at `p` is at most one exactly on the closure;
 * `TauCeti.le_gauge_preimage_add_of_subset_closedBall`: if `s ⊆ closedBall p R`, the gauge
   centred at `p` is at least `‖x - p‖ / R`;
 * `TauCeti.gauge_preimage_add_sub_le_of_closedBall_subset`: conversely, if the closed ball of

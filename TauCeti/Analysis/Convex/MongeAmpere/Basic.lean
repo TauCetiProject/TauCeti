@@ -97,6 +97,10 @@ bounded below by `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`.
   σ-finite for every `f`;
 * `TauCeti.mongeAmpereMeasure_ite_apply` — the formula for a finite convex function on an open
   set;
+* `TauCeti.mongeAmpereMeasure_ite_le_of_le_of_eqOn` — if `u ≤ v` are convex on an open set, the
+  measure of `u` is at most that of `v` on sets where the two functions agree;
+* `TauCeti.mongeAmpereMeasure_ite_singleton_le_add` — adding a convex function does not decrease
+  the measure of a point;
 * `TauCeti.mongeAmpereMeasure_ite_const` — in positive dimension, a constant extended by `⊤` off
   any set has zero Monge–Ampère measure;
 * `TauCeti.mongeAmpereMeasure_ite_of_subsingleton` — in dimension zero, the Monge–Ampère measure

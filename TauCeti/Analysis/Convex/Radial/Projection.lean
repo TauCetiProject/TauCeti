@@ -43,6 +43,12 @@ Lipschitz constant above is what enters the mass of the pushed current, through 
 integrable in the centre `p`, and the average over the centre is controlled by
 `TauCeti.lintegral_setLIntegral_enorm_sub_rpow_le`.
 
+Along the ray from `p` through `x`, a function convex on the closure of `K` lies below the chord
+between its values at `p` and at `ψ x` (`ConvexOn.le_gauge_mul_add_of_mem_closure`). Hence the
+convex functions with given upper bounds at `p` and on the frontier are equi-upper-semicontinuous
+at the frontier points where the frontier bound is continuous
+(`TauCeti.eventually_forall_convexOn_lt`).
+
 ## Main declarations
 
 * `TauCeti.frontierRadialProjection K p`: the radial projection of `K` from `p`.
@@ -59,6 +65,8 @@ integrable in the centre `p`, and the average over the centre is controlled by
   `TauCeti.lipschitzOnWith_frontierRadialProjection_ball`: the Lipschitz bounds away from `p`,
   and `TauCeti.locallyLipschitzOn_frontierRadialProjection`: it is locally Lipschitz away from
   `p`.
+* `ConvexOn.le_gauge_mul_add_of_mem_closure`, `TauCeti.eventually_forall_convexOn_lt`: upper bounds
+  for convex functions along rays and near the frontier.
 
 ## References
 
