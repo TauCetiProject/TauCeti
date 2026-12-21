@@ -20,8 +20,7 @@ the affine multiplier, so preservation of the first class forces this multiplier
 
 For `γ = !![a, b; c, d]` in `SL(2, ℤ)`, multiplication by `1 / (c τ + d)` descends to a
 biholomorphism of the tori for `τ` and `γ • τ`. The images of the two marked classes have
-coordinates `(a, -c)` and `(-b, d)` in the target marking. Replacing `γ` by `-γ` fixes the target
-parameter and negates both images.
+coordinates `(a, -c)` and `(-b, d)` in the target marking.
 
 ## Main declarations
 
@@ -90,9 +89,63 @@ theorem orbitRelQuotientFirstHomologyEquiv_torusPeriodClass (τ : ℍ) (i : Fin 
         (τ.torusPeriodClass i) : ℂ) = ![1, (τ : ℂ)] i := by
   simp [torusPeriodClass]
 
+private theorem orbitRelQuotientFirstHomologyEquiv_zsmul_torusPeriodClass_add (τ : ℍ) (m n : ℤ) :
+    (τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
+      (m • τ.torusPeriodClass 0 + n • τ.torusPeriodClass 1) : ℂ) = (m : ℂ) + (n : ℂ) * τ := by
+  simp only [map_add, map_zsmul, AddSubgroup.coe_add, AddSubgroupClass.coe_zsmul,
+    orbitRelQuotientFirstHomologyEquiv_torusPeriodClass, Matrix.cons_val_zero, Matrix.cons_val_one,
+    zsmul_eq_mul, mul_one]
+
+private theorem orbitRelQuotientDilation_map_torusPeriodClass (γ : SL(2, ℤ)) (τ : ℍ) :
+    let u := (Units.mk0 (denom γ τ) (denom_ne_zero γ τ))⁻¹
+    ∃ hu : u • τ.periodPair.lattice = (γ • τ).periodPair.lattice,
+      let φ :=
+        τ.periodPair.lattice.orbitRelQuotientDilation (γ • τ).periodPair.lattice (n := 1) u hu
+      ContinuousMap.singularHomologyMap ℤ 1 φ.toHomeomorph.toContinuousMap
+          (τ.torusPeriodClass 0) =
+        γ 0 0 • (γ • τ).torusPeriodClass 0 - γ 1 0 • (γ • τ).torusPeriodClass 1 ∧
+      ContinuousMap.singularHomologyMap ℤ 1 φ.toHomeomorph.toContinuousMap
+          (τ.torusPeriodClass 1) =
+        -(γ 0 1 • (γ • τ).torusPeriodClass 0) + γ 1 1 • (γ • τ).torusPeriodClass 1 := by
+  intro u
+  have hu : u • τ.periodPair.lattice = (γ • τ).periodPair.lattice := by
+    rw [Units.smul_def, Submodule.pointwise_smul_def, lattice_periodPair_smul γ τ,
+      PeriodPair.lattice_smul]
+    apply congrArg τ.periodPair.lattice.map (LinearMap.ext fun x ↦ ?_)
+    rw [DistribSMul.toLinearMap_apply, LinearMap.mulLeft_apply, smul_eq_mul]
+  refine ⟨hu, ?_⟩
+  intro φ
+  have hmap (i : Fin 2) :=
+    τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap
+      (γ • τ).periodPair.lattice.toAddSubgroup (AddMonoidHom.mulLeft (u : ℂ))
+      (continuous_const.mul continuous_id) φ.toHomeomorph.toContinuousMap
+      (fun z ↦ τ.periodPair.lattice.orbitRelQuotientDilation_mk _ u hu z) (τ.torusPeriodClass i)
+  simp only [AddMonoidHom.coe_mulLeft, orbitRelQuotientFirstHomologyEquiv_torusPeriodClass] at hmap
+  -- The rows of the inverse matrix express the scaled source periods in the target lattice.
+  have hperiod (i : Fin 2) :
+      ((γ⁻¹ : SL(2, ℤ)) i 0 : ℂ) * ↑(γ • τ) + ((γ⁻¹ : SL(2, ℤ)) i 1 : ℂ) =
+        ![(τ : ℂ), 1] i / denom γ τ := by
+    have h := intCast_mul_smul_add_intCast γ τ
+      (Matrix.row (↑(γ⁻¹) : Matrix (Fin 2) (Fin 2) ℤ) i)
+    rw [← Matrix.row_mul_eq_vecMul_row, ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel,
+      Matrix.SpecialLinearGroup.coe_one] at h
+    fin_cases i <;> simpa [Matrix.row, Matrix.one_apply] using h
+  have h₀ : (u : ℂ) = (γ 0 0 : ℂ) + -(γ 1 0 : ℂ) * ↑(γ • τ) := by
+    simpa [u, one_div, Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two, add_comm] using
+      (hperiod 1).symm
+  have h₁ : (u : ℂ) * τ = -(γ 0 1 : ℂ) + (γ 1 1 : ℂ) * ↑(γ • τ) := by
+    simpa [u, div_eq_inv_mul, Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two,
+      add_comm] using (hperiod 0).symm
+  let e := (γ • τ).periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
+  refine ⟨e.injective (Subtype.ext ?_), e.injective (Subtype.ext ?_)⟩
+  · simpa only [e, sub_eq_add_neg, ← neg_zsmul, Int.cast_neg, Matrix.cons_val_zero, mul_one, h₀,
+      orbitRelQuotientFirstHomologyEquiv_zsmul_torusPeriodClass_add] using hmap 0
+  · simpa only [e, ← neg_zsmul, Int.cast_neg, Matrix.cons_val_zero, Matrix.cons_val_one, h₁,
+      orbitRelQuotientFirstHomologyEquiv_zsmul_torusPeriodClass_add] using hmap 1
+
 /-- The modular relation for `γ = !![a, b; c, d]` holds exactly when there is a biholomorphism
 whose images of the ordered period classes have columns `(a, -c)` and `(-b, d)` in the target
-marking. Multiplication by `1 / (c τ + d)` induces such a biholomorphism. -/
+marking. -/
 theorem smul_eq_iff_exists_biholomorph_map_torusPeriodClass (γ : SL(2, ℤ)) (τ σ : ℍ) :
     γ • τ = σ ↔
       ∃ φ : τ.ComplexTorus ≃ₘ^1⟮𝓘(ℂ), 𝓘(ℂ)⟯ σ.ComplexTorus,
@@ -104,50 +157,17 @@ theorem smul_eq_iff_exists_biholomorph_map_torusPeriodClass (γ : SL(2, ℤ)) (�
           -(γ 0 1 • σ.torusPeriodClass 0) + γ 1 1 • σ.torusPeriodClass 1 := by
   constructor
   · rintro rfl
-    let u := (Units.mk0 (denom γ τ) (denom_ne_zero γ τ))⁻¹
-    have hu : u • τ.periodPair.lattice = (γ • τ).periodPair.lattice := by
-      rw [Units.smul_def, Submodule.pointwise_smul_def, lattice_periodPair_smul γ τ,
-        PeriodPair.lattice_smul]
-      exact congrArg τ.periodPair.lattice.map (LinearMap.ext fun _ ↦ rfl)
-    let φ := τ.periodPair.lattice.orbitRelQuotientDilation (γ • τ).periodPair.lattice (n := 1) u hu
-    have hmap (i : Fin 2) :=
-      τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap
-        (γ • τ).periodPair.lattice.toAddSubgroup (AddMonoidHom.mulLeft (u : ℂ))
-        (continuous_const.mul continuous_id) φ.toHomeomorph.toContinuousMap
-        (fun z ↦ τ.periodPair.lattice.orbitRelQuotientDilation_mk _ u hu z) (τ.torusPeriodClass i)
-    -- The rows of the inverse matrix express the scaled source periods in the target lattice.
-    have hperiod (i : Fin 2) :
-        ((γ⁻¹ : SL(2, ℤ)) i 0 : ℂ) * ↑(γ • τ) + ((γ⁻¹ : SL(2, ℤ)) i 1 : ℂ) =
-          ![(τ : ℂ), 1] i / denom γ τ := by
-      have h := intCast_mul_smul_add_intCast γ τ
-        (Matrix.row (↑(γ⁻¹) : Matrix (Fin 2) (Fin 2) ℤ) i)
-      rw [← Matrix.row_mul_eq_vecMul_row, ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel,
-        Matrix.SpecialLinearGroup.coe_one] at h
-      fin_cases i <;> simpa [Matrix.row, Matrix.one_apply] using h
-    have h₀ : (u : ℂ) = (γ 0 0 : ℂ) - (γ 1 0 : ℂ) * ↑(γ • τ) := by
-      simpa [u, one_div, Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two,
-        sub_eq_add_neg, neg_mul, add_comm] using (hperiod 1).symm
-    have h₁ : (u : ℂ) * τ = -(γ 0 1 : ℂ) + (γ 1 1 : ℂ) * ↑(γ • τ) := by
-      simpa [u, div_eq_inv_mul, Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two,
-        add_comm] using (hperiod 0).symm
-    let e := (γ • τ).periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
-    refine ⟨φ, e.injective (Subtype.ext ?_), e.injective (Subtype.ext ?_)⟩
-    · simpa only [e, map_sub, map_zsmul, AddSubgroupClass.coe_sub, AddSubgroupClass.coe_zsmul,
-        orbitRelQuotientFirstHomologyEquiv_torusPeriodClass, Matrix.cons_val_zero,
-        Matrix.cons_val_one, zsmul_eq_mul, mul_one, AddMonoidHom.coe_mulLeft, h₀] using hmap 0
-    · simpa only [e, map_add, map_neg, map_zsmul, AddSubgroup.coe_add, NegMemClass.coe_neg,
-        AddSubgroupClass.coe_zsmul, orbitRelQuotientFirstHomologyEquiv_torusPeriodClass,
-        Matrix.cons_val_zero, Matrix.cons_val_one, zsmul_eq_mul, mul_one,
-        AddMonoidHom.coe_mulLeft, h₁] using hmap 1
+    obtain ⟨_, h⟩ := orbitRelQuotientDilation_map_torusPeriodClass γ τ
+    exact ⟨_, h⟩
   · rintro ⟨φ, hα, hβ⟩
     obtain ⟨a, hmap⟩ := ContMDiff.exists_singularHomologyMap_eq_mul
       (f := φ.toHomeomorph.toContinuousMap) φ.contMDiff one_ne_zero
     have h₀ := hmap (τ.torusPeriodClass 0)
     have h₁ := hmap (τ.torusPeriodClass 1)
-    simp only [hα, hβ, map_sub, map_add, map_neg, map_zsmul, AddSubgroupClass.coe_sub,
-      AddSubgroup.coe_add, NegMemClass.coe_neg, AddSubgroupClass.coe_zsmul,
+    simp only [hα, hβ, sub_eq_add_neg, ← neg_zsmul, Int.cast_neg,
+      orbitRelQuotientFirstHomologyEquiv_zsmul_torusPeriodClass_add,
       orbitRelQuotientFirstHomologyEquiv_torusPeriodClass, Matrix.cons_val_zero,
-      Matrix.cons_val_one, zsmul_eq_mul, mul_one] at h₀ h₁
+      Matrix.cons_val_one, mul_one] at h₀ h₁
     rw [UpperHalfPlane.ext_iff, coe_specialLinearGroup_apply]
     simp only [algebraMap_int_eq, eq_intCast, Complex.ofReal_intCast]
     rw [← ModularGroup.denom_apply γ τ, div_eq_iff (denom_ne_zero γ τ), ModularGroup.denom_apply]
