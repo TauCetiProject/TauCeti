@@ -37,6 +37,14 @@ operators. When the first field is essentially bounded, the second is as soon as
 on `U` (`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_eqOn`), for instance when the new
 perturbation is `C²` along `u` (`TauCeti.SymplecticForm.continuousOn_floerConformalJetCoeff`).
 
+The same holds for a change of the map over `K`. If `u'` agrees with `u` on `U \ K`, which is
+open, then the coefficient fields of the same data along `u` and `u'` agree off `K`, since the
+field at a point only depends on the germ of the map there
+(`TauCeti.SymplecticForm.floerConformalJetCoeff_congr_of_eventuallyEq`). When the principal parts
+`J(z, u z)` and `J(z, u' z)` also agree, for instance for structures `J` not depending on the
+target point, the realization along `u'` is Fredholm of the index of the realization along `u`
+(`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_and_isFredholm_and_index_eq_of_eqOn_map`).
+
 In particular the index of a Floer operator on a surface with cylindrical ends does not depend on
 the Hamiltonian perturbation over a compact part of the surface, such as the disc of a PSS plane
 (`isFredholm_floerConformalSobolevOperator_and_index_eq_of_pssPlane_perturbation`, in the
@@ -168,5 +176,47 @@ theorem memLp_floerConformalJetCoeff_and_isFredholm_and_index_eq_of_eqOn (ω : S
   exact ⟨hM',
     (ω.isFredholm_floerConformalSobolevOperator_iff_of_eqOn hρ hM hM' hK hKU hKs hKt).2 hD,
     ω.index_floerConformalSobolevOperator_eq_of_eqOn hρ hM hM' hK hKU hKs hKt hD⟩
+
+/-- **Changing the map over a compact set, all at once.** Let `u` and `u'` agree off a compact set
+`K ⊆ U`, for a conformal weight `ρ` on `U`, and let the principal parts `J(z, u z)` and
+`J(z, u' z)` agree on `U`. If the coefficient field on conformal jets of `(J, K_s, K_t)` along `u`
+is essentially bounded on `U`, that along `u'` is continuous on `U`, and the realization of the
+linearized Floer operator along `u` is Fredholm, then the coefficient field along `u'` is
+essentially bounded too, and the realization along `u'` is Fredholm of the same index. -/
+theorem memLp_floerConformalJetCoeff_and_isFredholm_and_index_eq_of_eqOn_map
+    (ω : SymplecticForm V) (hρ : IsWeight U ρ) {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {u u' : ℝ × ℝ → V}
+    (hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U))
+    (hc : ContinuousOn (ω.floerConformalJetCoeff ρ J Ks Kt u') U) {K : Set (ℝ × ℝ)}
+    (hK : IsCompact K) (hKU : K ⊆ U) (hu : EqOn u u' (U \ K))
+    (hJ : ∀ z ∈ U, J z (u z) = J z (u' z))
+    (hD : (ω.floerConformalSobolevOperator U ρ J Ks Kt u).IsFredholm) :
+    MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u') ∞ (volume.restrict U) ∧
+      (ω.floerConformalSobolevOperator U ρ J Ks Kt u').IsFredholm ∧
+      (ω.floerConformalSobolevOperator U ρ J Ks Kt u').index =
+        (ω.floerConformalSobolevOperator U ρ J Ks Kt u).index := by
+  -- Off `K` the two maps agree near every point, hence so do their coefficient fields.
+  have hcoeff (z : ℝ × ℝ) (hz : z ∈ U \ K) :
+      ω.floerConformalJetCoeff ρ J Ks Kt u z = ω.floerConformalJetCoeff ρ J Ks Kt u' z :=
+    ω.floerConformalJetCoeff_congr_of_eventuallyEq ρ J Ks Kt
+      (Filter.eventuallyEq_of_mem ((hρ.isOpen.sdiff hK.isClosed).mem_nhds hz) hu)
+  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (hc.mono hKU)
+  have hM' : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u') ∞ (volume.restrict U) := by
+    refine memLp_top_of_bound (hc.aestronglyMeasurable hρ.isOpen.measurableSet)
+      (max B (lpNorm (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U))) ?_
+    filter_upwards [ae_le_lpNorm_exponent_top hM, ae_restrict_mem hρ.isOpen.measurableSet]
+      with z hz hzU
+    by_cases hzK : z ∈ K
+    · exact (hB z hzK).trans (le_max_left _ _)
+    · rw [← hcoeff z ⟨hzU, hzK⟩]
+      exact hz.trans (le_max_right _ _)
+  have hlim : ∀ ε > 0, ∃ K, IsCompact K ∧ K ⊆ U ∧ ∀ z ∈ U, z ∉ K →
+      ‖ω.floerConformalJetCoeff ρ J Ks Kt u' z - ω.floerConformalJetCoeff ρ J Ks Kt u z‖ ≤ ε :=
+    fun _ hε ↦ ⟨K, hK, hKU, fun z hzU hzK ↦ by
+      rw [hcoeff z ⟨hzU, hzK⟩, sub_self, norm_zero]
+      exact hε.le⟩
+  have hJ' (z : ℝ × ℝ) (hz : z ∈ U) : J z (u' z) = J z (u z) := (hJ z hz).symm
+  exact ⟨hM', (ω.isFredholm_floerConformalSobolevOperator_iff_of_tendsto_zero hρ hM' hM hJ'
+    hlim).2 hD, ω.index_floerConformalSobolevOperator_eq_of_tendsto_zero hρ hM' hM hJ' hlim hD⟩
 
 end TauCeti.SymplecticForm

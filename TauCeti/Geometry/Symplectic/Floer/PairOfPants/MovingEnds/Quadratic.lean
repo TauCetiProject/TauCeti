@@ -356,13 +356,21 @@ theorem contDiffAt_uncurry_puncturedSpherePerturbation_div_two_mul_norm_sq (ha :
   contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl)
     (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl) (contDiff_uncurry_model bout) ha hz x v
 
-/-- The coefficient field of the quadratic model operator on conformal jets is essentially
-bounded. -/
-private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
+/-- **The coefficient field of the quadratic model operator is essentially bounded.** Let the
+input ends have nonzero scales `a i`, with pairwise disjoint discs `‖w - c i‖ < ‖a i‖ / 2` inside
+the disc `‖w‖ ≤ 2 exp (2π)`. Along the constant map `0`, the coefficient field on conformal jets of
+the linearized operator of the perturbation `TauCeti.Floer.puncturedSpherePerturbation` of the
+Hamiltonians `(b_i / 2) ‖y‖²` and `(b_∞ / 2) ‖y‖²`, with the complex structure `i`, is essentially
+bounded on `U = ℂ ∖ {c i}`, for any slopes. -/
+theorem memLp_floerConformalJetCoeff_movingEnds_div_two_mul_norm_sq (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (b : ι → ℝ) (bout : ℝ) :
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff (movingEndsWeight c)
-      modelComplexStructure (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I)
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) ∞ (volume.restrict {z | ∀ i, equivRealProdCLM.symm z ≠ c i}) := by
   -- The constant map `0` has vanishing slice defect for every quadratic Hamiltonian.
   have hdef (k : ℝ) := sliceDefect_comp_snd_eq_zero
@@ -460,7 +468,8 @@ theorem denseRange_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
           bout 1 hz 0)
       (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation_div_two_mul_norm_sq ha b
           bout I hz 0)
-      (fun _ _ ↦ contDiffAt_const) (memLp_floerConformalJetCoeff_model ha hsep hout b bout) hh
+      (fun _ _ ↦ contDiffAt_const)
+      (memLp_floerConformalJetCoeff_movingEnds_div_two_mul_norm_sq ha hsep hout b bout) hh
     have hη (z : ℝ × ℝ) (hz : z ∈ U) : DifferentiableAt ℝ η z :=
       (hηc.contDiffAt (hρ.isOpen.mem_nhds hz)).differentiableAt two_ne_zero
     obtain ⟨hnorm, hi⟩ := Lp.integral_norm_sq_eq_and_integrable_of_innerSL_ae_eq hηae
