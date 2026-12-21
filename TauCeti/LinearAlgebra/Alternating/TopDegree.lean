@@ -16,6 +16,7 @@ import Mathlib.Tactic.FinCases
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
+public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # Top-degree alternating forms and hyperplanes
@@ -126,27 +127,26 @@ identifies the module with its dual via `v ↦ (w ↦ f ![v, w])`. -/
 noncomputable def dualEquivOfIsUnit {S M : Type*} [CommRing S]
     [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
     (hM : Module.finrank S M = 2) {x y : M} (hxy : IsUnit (f ![x, y])) :
-    M ≃ₗ[S] Dual S M where
-  toLinearMap := f.toMultilinearMap.toBilinMap
-  invFun := fun φ ↦ hxy.unit⁻¹ • (φ y • x - φ x • y)
-  left_inv := fun v ↦ by
-    have hinv := hxy.val_inv_mul
-    have hmain : f ![v, y] • x - f ![v, x] • y = f ![x, y] • v := by
-      rw [← f.smul_add_smul_eq_smul_of_finrank_eq_two hM x y v, f.map_vecCons_swap v x, neg_smul,
-        sub_neg_eq_add]
-    simp only [LinearMap.toFun_eq_coe, MultilinearMap.toBilinMap_apply, coe_multilinearMap, hmain,
-      Units.smul_def, smul_smul, hinv, one_smul]
-  right_inv := fun φ ↦ LinearMap.ext fun z ↦ by
-    have hinv := hxy.val_inv_mul
-    have hφ := congrArg φ (f.smul_add_smul_eq_smul_of_finrank_eq_two hM x y z)
-    simp only [map_add, map_smul, smul_eq_mul] at hφ
-    have h2 : φ y * f ![x, z] - φ x * -f ![z, y] = f ![x, y] * φ z := by
-      rw [mul_neg, sub_neg_eq_add, mul_comm (φ y), mul_comm (φ x), add_comm, hφ]
-    simp only [LinearMap.toFun_eq_coe, Units.smul_def, map_smul, map_sub,
-      LinearMap.smul_apply, LinearMap.sub_apply,
-      smul_eq_mul, MultilinearMap.toBilinMap_apply, coe_multilinearMap,
-      f.map_vecCons_swap y z, h2,
-      ← mul_assoc, hinv, one_mul]
+    M ≃ₗ[S] Dual S M := by
+  have hp : f.toMultilinearMap.toBilinMap.IsPerfPair := by
+    rcases subsingleton_or_nontrivial S with _ | _
+    · have := Module.subsingleton S M
+      exact LinearMap.IsPerfPair.of_bijective _
+        ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+    have := Module.finite_of_finrank_eq_succ hM
+    let b := Module.finBasisOfFinrankEq S M hM
+    have hu : IsUnit (f b) := by
+      have h := congrArg (fun g : M [⋀^Fin 2]→ₗ[S] S ↦ g ![x, y]) (f.eq_smul_basis_det b)
+      rw [smul_apply, smul_eq_mul] at h
+      exact isUnit_of_mul_isUnit_left (h ▸ hxy)
+    apply b.isPerfPair_of_isUnit_det b
+    have hb : ![b 0, b 1] = (b : Fin 2 → M) := by ext i; fin_cases i <;> rfl
+    have hz (v : M) : f ![v, v] = 0 := f.map_eq_zero_of_eq _ (by simp) Fin.zero_ne_one
+    rw [Matrix.det_fin_two]
+    simp only [LinearMap.toMatrix₂_apply, MultilinearMap.toBilinMap_apply, coe_multilinearMap,
+      hz, f.map_vecCons_swap (b 1) (b 0), hb, zero_mul, mul_neg, sub_neg_eq_add, zero_add]
+    exact hu.mul hu
+  exact f.toMultilinearMap.toBilinMap.toPerfPair
 
 /-- Evaluation of `AlternatingMap.dualEquivOfIsUnit`:
 `(dualEquivOfIsUnit f hM hxy v) w = f ![v, w]`. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Quotient
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.Submodule.Primitive
 import TauCeti.LinearAlgebra.Quotient.Basic
@@ -63,21 +63,33 @@ theorem imagePointsMap_injective : Function.Injective (imagePointsMap v (A := A)
   classical
   exact (quotientCharTorusPoint_injective _).comp (imageCharEquiv v).injective
 
+/-- The characters of the integer coordinate lattice, read on its standard generators. -/
+private noncomputable def tupleCharEquiv :
+    (Multiplicative (κ → ℤ) →* Aˣ) ≃* (κ → Aˣ) :=
+  let e := (Finsupp.linearEquivFunOnFinite ℤ ℤ κ).symm.toAddEquiv.toMultiplicative
+  e.monoidHomCongrLeft.trans freeAbelianCharEquiv
+
 /-- The homomorphism `t ↦ (x ↦ ∏ i, t i ^ x i)` evaluates a tuple on the relations
 `ker V`. -/
 noncomputable def periodHom :
-    (κ → Aˣ) →* (Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)) →* Aˣ) where
-  toFun t :=
-    { toFun := fun x ↦ torusCharacter t x.toAdd.val
-      map_one' := torusCharacter_zero t
-      map_mul' := fun x y ↦ torusCharacter_add t x.toAdd.val y.toAdd.val }
-  map_one' := MonoidHom.ext fun x ↦ torusCharacter_one x.toAdd.val
-  map_mul' t s := MonoidHom.ext fun x ↦ torusCharacter_mul t s x.toAdd.val
+    (κ → Aˣ) →* (Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)) →* Aˣ) :=
+  let e := (LinearMap.ker (Fintype.linearCombination ℤ v)).subtype.toAddMonoidHom
+  (MonoidHom.compHom' e.toMultiplicative).comp tupleCharEquiv.symm.toMonoidHom
+
 /-- Evaluation of the period homomorphism on a relation of the vectors. -/
 @[simp] theorem periodHom_apply (t : κ → Aˣ)
     (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
-    periodHom v t x = ∏ i : κ, t i ^ (x.toAdd.val i) :=
-  torusCharacter_def _ _
+    periodHom v t x = ∏ i : κ, t i ^ (x.toAdd.val i) := by
+  simp only [periodHom, tupleCharEquiv, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MonoidHom.compHom'_apply_apply, MulEquiv.symm_trans_apply,
+    MulEquiv.symm_monoidHomCongrLeft, MulEquiv.monoidHomCongrLeft_apply,
+    MulEquiv.symm_symm]
+  change freeAbelianCharEquiv.symm t
+    (Multiplicative.ofAdd ((Finsupp.linearEquivFunOnFinite ℤ ℤ κ).symm x.toAdd.val)) = _
+  rw [freeAbelianCharEquiv_symm_apply_ofAdd, Finsupp.prod_fintype]
+  · simp only [Finsupp.linearEquivFunOnFinite_symm_apply]
+  · intro i
+    exact zpow_zero _
 
 /-- The kernel of `periodHom` is the image of `T_V(A) ↪ (κ → Aˣ)`. -/
 theorem ker_periodHom_eq_range_imagePointsMap :
@@ -89,9 +101,12 @@ theorem ker_periodHom_eq_range_imagePointsMap :
   rw [mem_torusAnnihilator]
   constructor
   · intro ht x hx
-    exact DFunLike.congr_fun (MonoidHom.mem_ker.mp ht) (Multiplicative.ofAdd ⟨x, hx⟩)
+    simpa only [torusCharacter_def, periodHom_apply, toAdd_ofAdd, MonoidHom.one_apply] using
+      DFunLike.congr_fun (MonoidHom.mem_ker.mp ht) (Multiplicative.ofAdd ⟨x, hx⟩)
   · intro ht
-    exact MonoidHom.mem_ker.mpr (MonoidHom.ext fun x ↦ ht _ x.toAdd.property)
+    exact MonoidHom.mem_ker.mpr (MonoidHom.ext fun x ↦ by
+      simpa only [torusCharacter_def, periodHom_apply, MonoidHom.one_apply] using
+        ht _ x.toAdd.property)
 
 /-- The period homomorphism sends an image-group point to the trivial character. -/
 @[simp] theorem periodHom_imagePointsMap
@@ -113,12 +128,12 @@ theorem periodHom_surjective
   obtain ⟨Q, hQ⟩ := V.ker.exists_isCompl_iff_isTorsionFree_quotient.mpr inferInstance
   let r := V.ker.projectionOnto Q hQ
   intro χ
-  refine ⟨fun i ↦ χ (Multiplicative.ofAdd (r (Pi.single i 1))), MonoidHom.ext fun x ↦ ?_⟩
-  have hrx : r x.toAdd.val = x.toAdd := Submodule.projectionOnto_apply_left hQ x.toAdd
-  have hx := pi_eq_sum_univ' x.toAdd.val
-  rw [periodHom_apply, ← χ.map_ofAdd_sum_zsmul x.toAdd.val (fun i ↦ r (Pi.single i 1))]
-  have hsum : ∑ i : κ, x.toAdd.val i • r (Pi.single i 1) = x.toAdd := by
-    conv_rhs => rw [← hrx, hx, map_sum]
-    exact Finset.sum_congr rfl fun _ _ ↦ (map_smul r _ _).symm
-  rw [hsum, ofAdd_toAdd]
+  let χ' := χ.comp r.toAddMonoidHom.toMultiplicative
+  refine ⟨tupleCharEquiv χ', ?_⟩
+  rw [periodHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
+  apply MonoidHom.ext
+  intro x
+  exact congrArg χ <| congrArg Multiplicative.ofAdd
+    (Submodule.projectionOnto_apply_left hQ x.toAdd)
+
 end TauCeti.SplitTorus
