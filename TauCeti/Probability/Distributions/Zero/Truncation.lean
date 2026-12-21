@@ -66,8 +66,7 @@ theorem map_natCast_cond_compl_zero :
     ext k
     simp [Nat.pos_iff_ne_zero]
   rw [← hpre]
-  exact map_cond_preimage (by fun_prop) one_ne_zero ENNReal.one_ne_top
-    (fun A hA => by rw [map_apply (by fun_prop) hA, one_mul]) measurableSet_Ioi
+  exact map_cond_preimage (by fun_prop) measurableSet_Ioi.nullMeasurableSet
 
 variable [IsProbabilityMeasure ν]
 

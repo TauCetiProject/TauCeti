@@ -174,8 +174,8 @@ theorem engsetLaw_eq_cond_binomial_real {p : I} (hp : (p : ℝ) ≠ 1) (M c n : 
     · rw [div_pow, ← pow_sub_mul_pow (1 - (p : ℝ)) hk]
       field_simp
     · simp [Nat.choose_eq_zero_of_lt hk]
-  rw [cond_real_apply .of_discrete, ← Finset.coe_Iic, ← sum_measureReal_singleton,
-    ← Nat.range_succ_eq_Iic]
+  rw [cond_real_apply MeasurableSet.of_discrete.nullMeasurableSet, ← Finset.coe_Iic,
+    ← sum_measureReal_singleton, ← Nat.range_succ_eq_Iic]
   simp_rw [hodds, ← mul_sum]
   rcases le_or_gt n c with h | h
   · rw [Set.inter_eq_right.2 (Set.singleton_subset_iff.2 (by simpa using h)), hodds,
@@ -193,7 +193,8 @@ theorem engsetLaw_eq_binomial_real {p : I} (hp : (p : ℝ) ≠ 1) (hc : M ≤ c)
     rw [← mem_ae_iff]
     filter_upwards [ae_le_of_hasLaw_binomial HasLaw.id] with k hk
     exact Set.mem_Iic.2 (hk.trans hc)
-  rw [engsetLaw_eq_cond_binomial_real hp, cond_real_apply .of_discrete, Set.inter_comm]
+  rw [engsetLaw_eq_cond_binomial_real hp,
+    cond_real_apply MeasurableSet.of_discrete.nullMeasurableSet, Set.inter_comm]
   simp [measureReal_def, measure_inter_conull hc', (prob_compl_eq_zero_iff .of_discrete).1 hc']
 
 /-- **Many servers, in the rates of the system.** For `c ≥ M`, an idle-source calling rate

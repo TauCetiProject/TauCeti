@@ -246,10 +246,10 @@ theorem map_mul_left_componentMeasure (g : G.toSubgroup) (C : componentGroup G) 
     (componentMeasure G C).map (g * ·) = componentMeasure G (g * C) := by
   have hC := preimage_mul_left_componentCoset G g (g * C)
   rw [QuotientGroup.mk_inv, inv_mul_cancel_left] at hC
-  rw [componentMeasure_def, componentMeasure_def, ← hC]
-  exact ProbabilityTheory.map_cond_preimage (measurable_const_mul g) one_ne_zero
-    ENNReal.one_ne_top (fun A _ ↦ by rw [measure_preimage_mul, one_mul])
-    (measurableSet_componentCoset G _)
+  rw [componentMeasure_def, componentMeasure_def, ← hC,
+    ProbabilityTheory.map_cond_preimage (measurable_const_mul g).aemeasurable
+      (measurableSet_componentCoset G _).nullMeasurableSet,
+    map_mul_left_eq_self]
 
 /-- **Right translation permutes the component measures.** Right translation by `g ∈ G` carries
 the component measure of `C` to the component measure of `C g`. -/
@@ -257,10 +257,10 @@ theorem map_mul_right_componentMeasure (g : G.toSubgroup) (C : componentGroup G)
     (componentMeasure G C).map (· * g) = componentMeasure G (C * g) := by
   have hC := preimage_mul_right_componentCoset G g (C * g)
   rw [QuotientGroup.mk_inv, mul_inv_cancel_right] at hC
-  rw [componentMeasure_def, componentMeasure_def, ← hC]
-  exact ProbabilityTheory.map_cond_preimage (measurable_mul_const g) one_ne_zero
-    ENNReal.one_ne_top (fun A _ ↦ by rw [measure_preimage_mul_right, one_mul])
-    (measurableSet_componentCoset G _)
+  rw [componentMeasure_def, componentMeasure_def, ← hC,
+    ProbabilityTheory.map_cond_preimage (measurable_mul_const g).aemeasurable
+      (measurableSet_componentCoset G _).nullMeasurableSet,
+    map_mul_right_eq_self]
 
 /-- **Conjugation permutes the component measures.** Conjugation by `g ∈ G` carries the component
 measure of `C` to the component measure of `g C g⁻¹`. -/

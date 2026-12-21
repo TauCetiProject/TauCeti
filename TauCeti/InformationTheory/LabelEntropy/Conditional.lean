@@ -42,6 +42,6 @@ theorem condLabelEntropy_eq_sum_mul_labelEntropy_cond (X : Ω → A) (Y : Ω →
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rw [labelEntropy_def, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [cond_real_apply (hY b), Set.inter_comm (Y ⁻¹' {b}), mul_negMulLog_div]
+  rw [cond_real_apply (hY b).nullMeasurableSet, Set.inter_comm (Y ⁻¹' {b}), mul_negMulLog_div]
 
 end TauCeti

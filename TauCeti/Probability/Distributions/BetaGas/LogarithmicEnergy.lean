@@ -1320,7 +1320,7 @@ theorem exists_ae_mem_Icc_tendsto_logarithmicEnergy {V : ℝ → ℝ} (μ : Prob
   set ν : ℕ → ProbabilityMeasure ℝ := fun k ↦ ⟨ProbabilityTheory.cond (μ : Measure ℝ) (J k),
     ProbabilityTheory.cond_isProbabilityMeasure (hJ0 k)⟩
   refine ⟨ν, fun k ↦ ⟨(k + k₀ : ℕ), ProbabilityTheory.ae_cond_mem measurableSet_Icc⟩,
-    ProbabilityMeasure.tendsto_of_coe_eq_cond (fun _ ↦ rfl) (by
+    ProbabilityMeasure.tendsto_of_coe_eq_cond (.of_forall fun _ ↦ rfl) (by
       simpa [Function.comp_def, measureReal_def] using
         (ENNReal.tendsto_toReal ENNReal.one_ne_top).comp hmass), ?_⟩
   -- The energy integrals over `J k × J k` increase to the full one.

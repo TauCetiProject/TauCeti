@@ -293,7 +293,7 @@ theorem mixedMarkovChainWith_of_forall_cond [Countable α] [MeasurableSingletonC
     MixedMarkovChainWith μ X (fun ω => ν (f ω) ω) fun ω => κ (f ω) ω := by
   have hfib : ∀ b, MeasurableSet (f ⁻¹' {b}) := fun b => hf (measurableSet_singleton b)
   -- the law of total probability over the fibres of `f`
-  have hμ := sum_meas_smul_cond_fiber_of_countable hf μ
+  have hμ := sum_meas_smul_cond_fiber_of_countable μ hf.aemeasurable fun _ => measure_ne_top μ _
   -- coordinatewise a.e. measurability under `μ` is inherited from the positive-mass fibres
   have hX : ∀ i, AEMeasurable (X i) μ := fun i => by
     rw [← hμ, aemeasurable_sum_measure_iff]

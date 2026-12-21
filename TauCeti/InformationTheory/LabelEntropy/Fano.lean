@@ -101,7 +101,7 @@ theorem condLabelEntropy_le_binEntropy_add_mul_log [Fintype B] [MeasurableSpace 
     · simp [q, measureReal_def, hb]
     have := cond_isProbabilityMeasure (μ := μ) hb
     have herror : (μ[|Y ⁻¹' {b}]).real {ω | g b ≠ X ω} = r b := by
-      simp only [r, cond_real_apply (hYb b)]
+      simp only [r, cond_real_apply (hYb b).nullMeasurableSet]
       congr 2
       ext ω
       simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff,

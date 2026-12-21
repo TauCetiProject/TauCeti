@@ -56,6 +56,19 @@ theorem ae_pos_floor_div_cond (ha : a ≠ 0)
     simp [hn] at ht0
   simpa [ha] using Nat.pos_of_ne_zero hn
 
+/-- Removing zero increments and dividing by a nonzero spacing rescales the extended mean by
+the reciprocal spacing and reciprocal retained mass. No normalization hypothesis is needed. -/
+theorem lintegral_div_cond_compl_zero (μ : Measure ℝ≥0) {a : ℝ≥0} (ha : a ≠ 0) :
+    ∫⁻ t, (t / a : ℝ≥0) ∂μ[|{0}ᶜ] =
+      (∫⁻ t, (t : ℝ≥0∞) ∂μ) / ((a : ℝ≥0∞) * μ {0}ᶜ) := by
+  simp_rw [ENNReal.coe_div ha]
+  rw [lintegral_cond_compl_singleton_of_eq_zero
+    (f := fun t : ℝ≥0 ↦ (t : ℝ≥0∞) / a) (by simp)]
+  simp_rw [div_eq_mul_inv]
+  rw [lintegral_mul_const _ measurable_coe_nnreal_ennreal]
+  rw [ENNReal.mul_inv (.inl (by exact_mod_cast ha)) (.inl ENNReal.coe_ne_top)]
+  simp only [mul_comm, mul_left_comm, mul_assoc]
+
 /-- **The lattice mean-gap identity.** The mean of the positive integer gap law is
 `μ / (a q)`, where `μ` is the original extended mean and `q` is the mass of positive
 increments. The identity remains valid when the mean is infinite. -/

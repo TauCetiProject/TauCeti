@@ -294,7 +294,8 @@ private theorem mem_closure_massSet_of_mem_closure_cond_compl {q : Measure (ι �
   -- The law of total probability writes `q` as a mixture of its two conditional laws.
   have hdecomp (v : ι → Bool) :
       q.real {v} = (1 - q.real E) * q[|Eᶜ].real {v} + q.real E * q[|E].real {v} := by
-    rw [← cond_real_add_cond_compl_real_eq hE q {v}, probReal_compl_eq_one_sub hE]
+    rw [← cond_real_add_cond_compl_real_eq (μ := q) hE.nullMeasurableSet {v},
+      probReal_compl_eq_one_sub hE]
     ring
   by_cases hE0 : q E = 0
   · have hq_eq : (fun v ↦ q.real {v}) = fun v ↦ q[|Eᶜ].real {v} := by
