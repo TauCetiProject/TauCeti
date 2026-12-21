@@ -54,8 +54,10 @@ Morse-side algebraic input to the reference's naturality of the shriek map of th
 point under maps of fibrations (Proposition 2.12) and to its Corollary 2.13, where the hypothesis
 on `φ` is the analogue of the condition `σ_*[F] ≠ 0` on the fibre class. The component at the
 maximum is related to the shriek map in `TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr`
-(see below); Proposition 2.12 and Corollary 2.13, read through the shriek map, are in
-`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.LivesOver`.
+(see below). Proposition 2.12, read through the shriek map, is the naturality of the shriek map in
+the coefficients (`TauCeti.IsAdaptedPseudoGradient.shiftMap_dgMorseComplexUmkehrHom_naturality`,
+in `TauCeti.Geometry.Manifold.Morse.DG.Umkehr`), and Corollary 2.13, read through the shriek map,
+is in `TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.LivesOver`.
 
 The same component is defined on the superlevel DG Morse complex
 `𝓕 ⊗ ⟨Crit f ∩ {b ≤ f}⟩` (`TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelComplex`) of a level
@@ -131,7 +133,10 @@ provided the maximum is the only critical point of top index with a nonzero entr
 continuation cocycle into the point, and the class of that entry in `H₀(Ω_{y₀} Y; R)` is a unit.
 Both hypotheses hold along a Morse–Smale map, for a continuation chain system representing
 fundamental classes of the continuation spaces, in
-`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.Representing`. Bases with boundary are not
+`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.Representing`. The shriek-map form of
+Proposition 2.6, that `i_! α` vanishes exactly when `α` vanishes on the top column of the index
+spectral sequence, and its ordinary top class with classical coefficients are in
+`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.LivesOver`. Bases with boundary are not
 treated.
 
 ## Main definitions
