@@ -7,8 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Exact
-import TauCeti.Algebra.Category.FGModuleCat.Basic
-import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
