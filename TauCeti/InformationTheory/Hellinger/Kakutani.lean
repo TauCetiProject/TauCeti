@@ -7,11 +7,10 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.InformationTheory.Hellinger.Basic
-import Mathlib.MeasureTheory.Constructions.ProjectiveFamilyContent
-import Mathlib.MeasureTheory.Measure.MeasuredSets
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.InformationTheory.Hellinger.Pi
 import TauCeti.InformationTheory.Hellinger.TotalVariation
+import TauCeti.MeasureTheory.Constructions.Cylinder.Approximation
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.ProductMeasure
 
@@ -190,14 +189,11 @@ private theorem infinitePi_le_of_measure_eq_zero (hac : ∀ n, ν n ≪ μ n) {A
   refine (measure_mono hAB).trans (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_)
   replace hε : (0 : ℝ≥0∞) < ε := by exact_mod_cast hε
   clear hAB hA0
-  -- Approximate `B` by a cylinder set `C` for a finite measure dominating the products involved.
+  -- Approximate `B` by a cylinder set for a finite measure dominating the products involved.
   set L := infinitePi μ + infinitePi ν + infinitePi (mixPi μ ν N)
-  obtain ⟨C, hC, hCA⟩ := exists_measure_symmDiff_lt_of_generateFrom_isSetRing (μ := L)
-    isSetRing_measurableCylinders ⟨{Set.univ}, Set.countable_singleton _,
-      Set.singleton_subset_iff.2 (univ_mem_measurableCylinders _), by simp⟩
-    generateFrom_measurableCylinders.symm hB (ENNReal.half_pos hε.ne')
+  obtain ⟨s, S, hS, hCA⟩ := TauCeti.MeasureTheory.exists_cylinder_measure_symmDiff_lt
+    (ρ := L) hB.nullMeasurableSet (ENNReal.half_pos hε.ne')
   simp only [L, add_apply] at hCA
-  obtain ⟨s, S, hS, rfl⟩ := (mem_measurableCylinders C).1 hC
   set K := max N (s.sup id + 1)
   have hK : ∀ i ∈ s, i < K := fun i hi ↦
     (Nat.lt_succ_of_le (le_sup (f := id) hi)).trans_le (le_max_right _ _)
