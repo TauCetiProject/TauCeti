@@ -13,9 +13,10 @@ import TauCeti.Topology.Algebra.ConstMulAction
 /-!
 # Parabolic points of group actions
 
-A loxodromic element has infinite order and exactly two fixed points. A point is parabolic in
-the sense of Blayac and Viaggi if its stabilizer is infinite and acts properly discontinuously on
-the complement of the point.
+A loxodromic element has infinite order and exactly two fixed points. A point is parabolic if
+its stabilizer is infinite and acts properly discontinuously on the complement of the point,
+as in P.-L. Blayac and G. Viaggi, *Divisible convex sets with properly embedded cones*,
+Publ. Math. IHÉS 141 (2025), arXiv:2302.07177, Definition 6.7.
 
 Such a stabilizer satisfies Bowditch's criterion for a parabolic subgroup
 (*Relatively hyperbolic groups*, §6). It contains no loxodromic element: an element of infinite
