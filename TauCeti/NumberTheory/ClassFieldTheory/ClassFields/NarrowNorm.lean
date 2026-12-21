@@ -166,10 +166,7 @@ theorem narrowClassGroup_relNorm_surjective_of_isSimpleOrder_of_ramified
   obtain ⟨w, hw⟩ := hram
   have hle := comap_eq_top_iff.mp h
   let j := (inclusion hle).comp ι.equivFieldRange.toAlgHom
-  let : Algebra L (narrowHilbertClassField K) := j.toRingHom.toAlgebra
-  have : IsScalarTower K L (narrowHilbertClassField K) :=
-    .of_algebraMap_eq fun x ↦ (j.commutes x).symm
-  have := IsAbelianGalois.tower_bot K L (narrowHilbertClassField K)
+  have := IsAbelianGalois.of_algHom j
   exact hw ((fieldRange_le_narrowHilbertClassField_iff ι).mp hle w)
 
 /-- In a prime-degree extension ramified at a finite prime, the norm on narrow classes is
