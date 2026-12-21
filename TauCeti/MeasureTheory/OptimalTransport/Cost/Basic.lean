@@ -287,21 +287,6 @@ theorem transportCost_comp_prodMap (e : X ≃ᵐ X') (f : Y ≃ᵐ Y') {c : X' �
         transportCost_le_lintegral (hπ.map e.measurable f.measurable) _
       _ = ∫⁻ z, c (e z.1, f z.2) ∂π := key π
 
-/-- The infimum of the scaled sum of squared mean costs over couplings of two target laws
-is bounded by the same sum for the pulled-back costs under any one source coupling.
-The costs need not be measurable: the one-sided change of variables suffices. -/
-theorem IsCoupling.sum_sq_transport_le_map {ι : Type*} [Fintype ι] {C : ℝ≥0∞}
-    {μ' : Measure X'} {ν' : Measure Y'} {f : X → X'} {g : Y → Y'}
-    (hπ : IsCoupling π μ ν) (hf : MeasurePreserving f μ μ') (hg : MeasurePreserving g ν ν')
-    (w : ι → X' × Y' → ℝ≥0∞) :
-    ⨅ γ, ⨅ _ : IsCoupling γ μ' ν', C * ∑ i, (∫⁻ z, w i z ∂γ) ^ 2 ≤
-      C * ∑ i, (∫⁻ z, w i (f z.1, g z.2) ∂π) ^ 2 := by
-  have hγ := hπ.map hf.measurable hg.measurable
-  rw [hf.map_eq, hg.map_eq] at hγ
-  refine iInf₂_le_of_le _ hγ (mul_le_mul_right (Finset.sum_le_sum fun i _ ↦ ?_) C)
-  exact pow_le_pow_left₀ (by positivity)
-    (lintegral_map_le (w i) (hf.measurable.prodMap hg.measurable).aemeasurable) 2
-
 end Functoriality
 
 section Dirac

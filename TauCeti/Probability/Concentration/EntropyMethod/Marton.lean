@@ -14,7 +14,6 @@ import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
-import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Kernel
 
 /-!
@@ -136,6 +135,23 @@ private theorem sq_transport_prod_le (hw : Measurable w)
   exact add_le_add_right hcost _
 
 end Step
+
+/-- The infimum of the scaled sum of squared mean costs over couplings of two target laws
+is bounded by the same sum for the pulled-back costs under any one source coupling.
+The costs need not be measurable: the one-sided change of variables suffices. -/
+theorem IsCoupling.sum_sq_transport_le_map {X Y X' Y' : Type*}
+    [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace X'] [MeasurableSpace Y']
+    {π : Measure (X × Y)} {μ : Measure X} {ν : Measure Y} {ι : Type*} [Fintype ι] {C : ℝ≥0∞}
+    {μ' : Measure X'} {ν' : Measure Y'} {f : X → X'} {g : Y → Y'}
+    (hπ : IsCoupling π μ ν) (hf : MeasurePreserving f μ μ') (hg : MeasurePreserving g ν ν')
+    (w : ι → X' × Y' → ℝ≥0∞) :
+    ⨅ γ, ⨅ _ : IsCoupling γ μ' ν', C * ∑ i, (∫⁻ z, w i z ∂γ) ^ 2 ≤
+      C * ∑ i, (∫⁻ z, w i (f z.1, g z.2) ∂π) ^ 2 := by
+  have hγ := hπ.map hf.measurable hg.measurable
+  rw [hf.map_eq, hg.map_eq] at hγ
+  refine iInf₂_le_of_le _ hγ (mul_le_mul_right (Finset.sum_le_sum fun i _ ↦ ?_) C)
+  exact pow_le_pow_left₀ (by positivity)
+    (lintegral_map_le (w i) (hf.measurable.prodMap hg.measurable).aemeasurable) 2
 
 variable {ι : Type*} [fi : Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
   {P : ∀ i, Measure (α i)} {w : ∀ i, α i → α i → ℝ≥0∞} {C : ℝ≥0∞}
