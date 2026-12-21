@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Rat
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.RingTheory.Localization.Integer
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
@@ -266,21 +267,16 @@ theorem posDef_fromBlocks₂₂_iff {m n R : Type*} [Fintype n] [DecidableEq n]
     (fromBlocks A B Bᴴ D).PosDef ↔ (A - B * D⁻¹ * Bᴴ).PosDef := by
   have aux {k : Type _} [Fintype k] [DecidableEq k] (A : Matrix k k R) (B : Matrix k n R) :
       (fromBlocks A B Bᴴ D).PosDef ↔ (A - B * D⁻¹ * Bᴴ).PosDef := by
-    let U : Matrix (k ⊕ n) (k ⊕ n) R := fromBlocks 1 0 (-(D⁻¹ * Bᴴ)) 1
-    let V : Matrix (k ⊕ n) (k ⊕ n) R := fromBlocks 1 0 (D⁻¹ * Bᴴ) 1
-    have hU : IsUnit U := ⟨⟨U, V,
-      by simp [U, V, fromBlocks_multiply, fromBlocks_one],
-      by simp [U, V, fromBlocks_multiply, fromBlocks_one]⟩, rfl⟩
-    have hDdet : IsUnit D.det := isUnit_det_of_invertible D
-    have hDinvH : (D⁻¹)ᴴ = D⁻¹ := by
-      rw [conjTranspose_nonsing_inv, hD.isHermitian.eq]
-    have hconj : star U * fromBlocks A B Bᴴ D * U =
-        fromBlocks (A - B * D⁻¹ * Bᴴ) 0 0 D := by
-      rw [star_eq_conjTranspose]
-      simp [U, fromBlocks_conjTranspose, fromBlocks_multiply, hDinvH, Matrix.mul_assoc,
-        nonsing_inv_mul D hDdet, sub_eq_add_neg]
-    rw [← IsUnit.posDef_star_left_conjugate_iff hU, hconj, posDef_fromBlocks_zero₁₂_zero₂₁_iff,
-      and_iff_left hD]
+    let L : Matrix (k ⊕ n) (k ⊕ n) R := fromBlocks 1 (B * ⅟D) 0 1
+    have hL : IsUnit L := isUnit_fromBlocks_zero₂₁.2 ⟨isUnit_one, isUnit_one⟩
+    have hDinvH : (⅟D)ᴴ = ⅟D := by
+      rw [invOf_eq_nonsing_inv, conjTranspose_nonsing_inv, hD.isHermitian.eq]
+    have hstarL : star L = fromBlocks 1 0 (⅟D * Bᴴ) 1 := by
+      simp only [L, star_eq_conjTranspose, fromBlocks_conjTranspose, conjTranspose_one,
+        conjTranspose_zero, conjTranspose_mul, hDinvH]
+    rw [fromBlocks_eq_of_invertible₂₂ A B Bᴴ D, ← hstarL,
+      IsUnit.posDef_star_right_conjugate_iff hL, posDef_fromBlocks_zero₁₂_zero₂₁_iff,
+      and_iff_left hD, invOf_eq_nonsing_inv]
   rw [posDef_iff_submatrix_of_forall_finset
       (fun s : Finset m ↦ Sum.map (Subtype.val : s → m) id)
       (fun _ ↦ Sum.map_injective.2 ⟨Subtype.coe_injective, Function.injective_id⟩)
@@ -443,25 +439,25 @@ private theorem posDef_map_intCast_rat_of_finite {n : Type*} [Finite n] {A : Mat
   have hsq : (0 : ℚ) < (c : ℚ) ^ 2 := by positivity
   exact (mul_pos_iff_of_pos_left hsq).mp hpos
 
+/-- The cast `ℚ → K` into any star-ordered field preserves and reflects positivity. -/
+private theorem ratCast_pos_iff_of_starOrderedRing {K : Type*} [Field K] [PartialOrder K]
+    [StarRing K] [StarOrderedRing K] (q : ℚ) : (0 : K) < (q : K) ↔ 0 < q := by
+  let f : ℚ →⋆ₙ+* K :=
+    { toFun := Rat.cast
+      map_zero' := Rat.cast_zero
+      map_add' := Rat.cast_add
+      map_mul' := Rat.cast_mul
+      map_star' := fun r ↦ by simp [star_ratCast] }
+  have hmono : StrictMono (Rat.cast : ℚ → K) :=
+    Monotone.strictMono_of_injective
+      (fun _ _ h ↦ NonUnitalStarRingHom.map_le_map_of_map_star f h) Rat.cast_injective
+  simpa using hmono.lt_iff_lt (a := 0) (b := q)
+
 /-- **A rational matrix is positive definite exactly when its cast to `ℝ` or `ℂ` is**, and more
 generally its cast to any star-ordered field `K`. -/
 theorem posDef_map_ratCast_iff {n K : Type*} [Field K] [PartialOrder K] [StarRing K]
     [StarOrderedRing K] {A : Matrix n n ℚ} :
     (A.map (Rat.cast : ℚ → K)).PosDef ↔ A.PosDef := by
-  have hrat_pos : ∀ q : ℚ, (0 : K) < (q : K) ↔ 0 < q := by
-    have hpos : ∀ {r : ℚ}, 0 < r → (0 : K) < (r : K) := fun {r} hr ↦ by
-      have hnum : (0 : K) < (r.num : K) := Int.cast_pos.mpr (Rat.num_pos.mpr hr)
-      have hden : (0 : K) < (r.den : K) := Nat.cast_pos.mpr r.den_pos
-      have hinv : (0 : K) < ((r.den : K))⁻¹ := by
-        simpa [star_inv₀, star_natCast, mul_assoc, mul_inv_cancel₀ hden.ne'] using
-          mul_pos hden (star_mul_self_pos_iff.mpr (inv_ne_zero hden.ne'))
-      rw [← Rat.num_div_den r, Rat.cast_div, Rat.cast_intCast, Rat.cast_natCast, div_eq_mul_inv]
-      exact mul_pos hnum hinv
-    refine fun q ↦ ⟨fun h ↦ ?_, hpos⟩
-    rcases lt_trichotomy q 0 with hq | rfl | hq
-    · exact (lt_asymm h (neg_pos.mp (by simpa [Rat.cast_neg] using hpos (neg_pos.mpr hq)))).elim
-    · simp at h
-    · exact hq
   have aux {m : Type _} [Fintype m] [DecidableEq m] (B : Matrix m m ℚ) :
       (B.map (Rat.cast : ℚ → K)).PosDef ↔ B.PosDef := by
     by_cases hB : B.IsSymm
@@ -480,7 +476,7 @@ theorem posDef_map_ratCast_iff {n K : Type*} [Field K] [PartialOrder K] [StarRin
         ← IsUnit.posDef_star_left_conjugate_iff hP', hPBP',
         star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
         hPBP, posDef_diagonal_iff, posDef_diagonal_iff]
-      simp only [hrat_pos]
+      simp only [ratCast_pos_iff_of_starOrderedRing]
     · -- Since `Rat.cast` is injective and fixes `star`, Hermitian over `K` means symmetric.
       refine iff_of_false (fun h ↦ hB ?_) (fun h ↦ hB ?_)
       · ext i j
@@ -634,27 +630,29 @@ theorem eq_of_eq_smul_of_trace_eq_trace_inv {n R : Type*} [Fintype n] [Decidable
   have hdet_unit {M : Matrix n n R} (hM : M.PosDef) (htr : M.trace = M⁻¹.trace) : IsUnit M.det :=
     by_contra fun h ↦
       hM.trace_pos.ne' (by rwa [nonsing_inv_apply_not_isUnit _ h, trace_zero] at htr)
-  have hc_unit : IsUnit c :=
+  -- Stage 1: `c` is a unit via determinants.
+  obtain ⟨u, rfl⟩ : IsUnit c :=
     (isUnit_pow_iff (Fintype.card_ne_zero (α := n))).mp <| isUnit_of_mul_isUnit_left <|
       by rw [← Matrix.det_smul, ← hFG]; exact hdet_unit hF htrF
-  obtain ⟨u, rfl⟩ := hc_unit
   have hu_tr : ((u : R) ^ 2 - 1) * G.trace = 0 := by
     have h1 : (u : R) * G.trace = (u⁻¹ : Rˣ) * G.trace := by
       rw [← smul_eq_mul, ← Matrix.trace_smul, ← hFG, htrF, hFG, ← Units.smul_def,
         G.inv_smul' u (hdet_unit hG htrG), Matrix.trace_smul, Units.smul_def, smul_eq_mul, htrG]
     have h2 := congrArg ((u : R) * ·) h1
     rw [← mul_assoc, ← sq, ← mul_assoc, Units.mul_inv, one_mul] at h2
-    rw [sub_mul, one_mul, sub_eq_zero]
-    exact h2
+    rwa [sub_mul, one_mul, sub_eq_zero]
+  -- Stage 2: `u ^ 2 = 1` via the trace normalization.
   have husq : (u : R) ^ 2 = 1 := by
     by_contra hne
     set a : R := (u : R) ^ 2 - 1
-    have hpos : 0 < ∑ i : n, star a * G i i * a :=
-      Finset.sum_pos (fun i _ ↦ hquad hG (sub_ne_zero.mpr hne) i) Finset.univ_nonempty
     have hzero : ∑ i : n, star a * G i i * a = 0 := by
-      simpa [Matrix.trace, Finset.mul_sum, mul_comm, mul_left_comm, mul_assoc] using
-        congrArg (star a * ·) hu_tr
-    exact hpos.ne' hzero
+      calc ∑ i : n, star a * G i i * a = ∑ i : n, star a * (a * G i i) :=
+            Finset.sum_congr rfl fun _ _ ↦ by ring
+        _ = star a * (a * G.trace) := by simp only [Matrix.trace, diag_apply, Finset.mul_sum]
+        _ = 0 := by rw [hu_tr, mul_zero]
+    exact (Finset.sum_pos (fun i _ ↦ hquad hG (sub_ne_zero.mpr hne) i)
+      Finset.univ_nonempty).ne' hzero
+  -- Stage 3: `u = 1` via positivity of a single diagonal entry.
   have hu1 : (u : R) = 1 := by
     by_contra hne
     set e : R := (u : R) - 1
@@ -662,8 +660,8 @@ theorem eq_of_eq_smul_of_trace_eq_trace_inv {n R : Type*} [Fintype n] [Decidable
     have hneg : star e * F i₀ i₀ * e = -(star e * G i₀ i₀ * e) := by
       rw [hFG, Matrix.smul_apply, smul_eq_mul]
       calc star e * ((u : R) * G i₀ i₀) * e
-          = star e * G i₀ i₀ * ((u : R) ^ 2 - (u : R)) := by simp [e]; ring
-        _ = -(star e * G i₀ i₀ * e) := by rw [husq]; simp [e]; ring
+          = star e * G i₀ i₀ * ((u : R) ^ 2 - (u : R)) := by simp only [e]; ring
+        _ = -(star e * G i₀ i₀ * e) := by rw [husq]; simp only [e]; ring
     exact lt_asymm (hquad hF he i₀) (hneg ▸ neg_lt_zero.mpr (hquad hG he i₀))
   rw [hFG, hu1, one_smul]
 
