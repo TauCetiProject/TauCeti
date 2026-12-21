@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.MvPolynomial.Quotient.LinearRelations
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # The affine blowup algebra of a regular sequence
@@ -157,10 +158,12 @@ noncomputable def affineBlowupQuotEquivMvPolynomial
   let F : Ideal (MvPolynomial (Fin m) R ⧸ J) := (I.map C).map (Ideal.Quotient.mk J)
   let e : B ≃ₐ[R] MvPolynomial (Fin m) R ⧸ J := (mvPolynomialQuotEquivAffineBlowup S hag).symm
   have hmap : F = E.map (e : B →+* MvPolynomial (Fin m) R ⧸ J) := by
-    change (I.map C).map (Ideal.Quotient.mk J) = (span {algebraMap R B a}).map (e : _ →+* _)
-    rw [← Ideal.map_algebraMap_affineBlowup (show a ∈ I from subset_span (by simp))]
-    exact (Ideal.map_map_algebraMap (Ideal.Quotient.mkₐ R J) I).trans
-      (Ideal.map_map_algebraMap e I).symm
+    dsimp only [E, F]
+    rw [← Ideal.map_algebraMap_affineBlowup (Ideal.mem_ofList_cons_self a _)]
+    simpa only [MvPolynomial.algebraMap_eq, ← AlgHom.toRingHom_eq_coe,
+      Ideal.Quotient.mkₐ_toRingHom] using
+      (Ideal.map_map_algebraMap (Ideal.Quotient.mkₐ R J) I).trans
+        (Ideal.map_map_algebraMap e I).symm
   let eQ := Ideal.quotientEquivAlg (R₁ := R) E F e hmap
   eQ.trans <|
     (DoubleQuot.quotQuotEquivQuotOfLEₐ R (MvPolynomial.linearRelations_le_map_C a g)).trans
@@ -177,8 +180,10 @@ theorem affineBlowupQuotEquivMvPolynomial_mk_divBy
   rw [Ideal.quotientEquivAlg_mk]
   rw [mvPolynomialQuotEquivAffineBlowup_symm_divBy]
   simp only [DoubleQuot.coe_quotQuotEquivQuotOfLEₐ]
-  refine (congrArg (MvPolynomial.quotientEquivQuotientMvPolynomial _).symm
-    (DoubleQuot.quotQuotEquivQuotOfLE_quotQuotMk (X i : MvPolynomial (Fin m) R) _)).trans ?_
+  have hX := DoubleQuot.quotQuotEquivQuotOfLE_quotQuotMk (X i : MvPolynomial (Fin m) R)
+    (MvPolynomial.linearRelations_le_map_C a g)
+  simp only [DoubleQuot.quotQuotMk, RingHom.comp_apply] at hX
+  refine (congrArg (MvPolynomial.quotientEquivQuotientMvPolynomial _).symm hX).trans ?_
   rw [MvPolynomial.quotientEquivQuotientMvPolynomial_symm_mk, map_X]
 
 /-- The exceptional fibre equivalence sends the class of a scalar `r` to the constant polynomial

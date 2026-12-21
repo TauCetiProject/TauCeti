@@ -196,7 +196,9 @@ theorem blowupToBase_affineBlowupι_blowupChart_apply_eq_iff {ξ : X}
     _ ↔ PrimeSpectrum.comap f p = hU.primeIdealOf ⟨ξ, hξU⟩ :=
       hU.fromSpec.isOpenEmbedding.injective.eq_iff
     _ ↔ _ := by
-      exact PrimeSpectrum.ext_iff
+      rw [PrimeSpectrum.ext_iff]
+      exact (congrArg (· = (hU.primeIdealOf ⟨ξ, hξU⟩).asIdeal)
+        (PrimeSpectrum.comap_asIdeal f p)).to_iff
 
 /-- **Pullback of an ideal sheaf to an affine blowup chart.** Over an affine open `U` of `X` and
 `a ∈ I(U)`, pulling back an arbitrary ideal sheaf `L` on `X` to the chart `Spec Γ(X, U)[I(U)/a]`

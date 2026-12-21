@@ -63,8 +63,7 @@ theorem exists_affineOpen_ofList_eq_vanishingIdeal_closure_singleton [IsLocallyN
     rw [hspan, ← (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).map_ideal_basicOpen ⟨U, hU⟩ r,
       vanishingIdeal_closure_singleton_ideal p ⟨U, hU⟩ hpU,
       ← Scheme.algebraMap_section_basicOpen]
-  have hpV : p ∈ X.basicOpen r := (X.mem_basicOpen r p hpU).mpr
-    ((IsLocalization.AtPrime.isUnit_to_map_iff (X.presheaf.stalk p) P r).mpr hr)
+  have hpV := (hU.mem_basicOpen_iff_notMem_primeIdealOf ⟨p, hpU⟩ r).mpr hr
   exact ⟨X.affineBasicOpen (U := ⟨U, hU⟩) r, hpV, rs, hlen, hrs, hV⟩
 
 /-- For a point `ξ` on a locally Noetherian scheme with regular local ring of dimension `m + 1`,

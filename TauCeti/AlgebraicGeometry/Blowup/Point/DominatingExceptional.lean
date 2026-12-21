@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.AlgebraicGeometry.Blowup.AffineCharts
 import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
@@ -24,6 +25,7 @@ import TauCeti.RingTheory.DiscreteValuationRing.LocalOrder
 import TauCeti.RingTheory.DiscreteValuationRing.MinimalPrime
 import TauCeti.RingTheory.Ideal.AffineBlowup.Presentation
 import TauCeti.RingTheory.Regular.RegularSequence
+import TauCeti.RingTheory.RegularLocalRing.AssociatedGraded
 
 /-!
 # The dominating exceptional divisor of a blowup at a regular point
@@ -41,8 +43,8 @@ image of `sᵢ`, and prime, because the quotient is a polynomial ring over the d
 Its generic point `η` is independent of the chart, is regular of codimension one (hence has a
 discrete valuation ring stalk), specializes to every point of the blowup lying over `ξ`, and is
 the unique codimension-one point of `Bl_I X` mapping to `ξ`. Moreover, at `η` the exceptional
-divisor has stalk order `1`, and over any base ring `R` the ramification ideal of `π` agrees with
-`E ^ (c - 1)` and has stalk order `c - 1`.
+divisor has stalk order `1`. Over any base ring `R` the ramification ideal of `π` agrees with
+`E ^ (c - 1)` in every stalk over `ξ`, and its stalk order at `η` is `c - 1`.
 
 ## Main declarations
 
@@ -54,6 +56,8 @@ divisor has stalk order `1`, and over any base ring `R` the ramification ideal o
 * `stalkIdeal_exceptional_dominatingExceptionalPoint` and
   `stalkOrder_exceptional_dominatingExceptionalPoint`: at `η` the exceptional ideal is the
   maximal ideal and has stalk order `1`.
+* `stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq`: the ramification ideal of `π` agrees with
+  `E ^ (c - 1)` in every stalk over `ξ`.
 * `stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint` and
   `stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint`: the ramification ideal of `π`
   agrees with `E ^ (c - 1)` at `η` and has stalk order `c - 1` there.
@@ -83,7 +87,7 @@ section DominatingPoint
 variable {X : Scheme.{u}} [IsLocallyNoetherian X]
 
 /-- Bundled regular chart data around `ξ`. -/
-private structure ChartSetup (ξ : X) [IsRegularLocalRing (X.presheaf.stalk ξ)] where
+private structure ChartSetup (ξ : X) where
   m : ℕ
   U : X.affineOpens
   hξU : ξ ∈ U.val
@@ -93,21 +97,20 @@ private structure ChartSetup (ξ : X) [IsRegularLocalRing (X.presheaf.stalk ξ)]
   hreg : ∀ i : Fin (m + 1), IsWeaklyRegular Γ(X, U) (s i :: List.ofFn (s ∘ i.succAbove))
 
 omit [IsLocallyNoetherian X] in
-private lemma ChartSetup.hI {ξ : X} [IsRegularLocalRing (X.presheaf.stalk ξ)] (c : ChartSetup ξ)
+private lemma ChartSetup.hI {ξ : X} (c : ChartSetup ξ)
     (i : Fin (c.m + 1)) :
     Ideal.ofList (c.s i :: List.ofFn (c.s ∘ i.succAbove)) =
       (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).ideal c.U :=
   (List.ofFn_perm_cons_succAbove c.s i).symm.ideal_ofList_eq.trans c.hof
 
 omit [IsLocallyNoetherian X] in
-private lemma ChartSetup.hs {ξ : X} [IsRegularLocalRing (X.presheaf.stalk ξ)] (c : ChartSetup ξ)
+private lemma ChartSetup.hs {ξ : X} (c : ChartSetup ξ)
     (i : Fin (c.m + 1)) :
     c.s i ∈ (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).ideal c.U :=
-  c.hI i ▸ Ideal.subset_span (by simp)
+  c.hI i ▸ Ideal.mem_ofList_cons_self (c.s i) _
 
 omit [IsLocallyNoetherian X] in
-private lemma ChartSetup.isPrime {ξ : X} [IsRegularLocalRing (X.presheaf.stalk ξ)]
-    (c : ChartSetup ξ) :
+private lemma ChartSetup.isPrime {ξ : X} (c : ChartSetup ξ) :
     ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).ideal c.U).IsPrime :=
   vanishingIdeal_closure_singleton_ideal ξ c.U c.hξU ▸
     (c.U.property.primeIdealOf ⟨ξ, c.hξU⟩).isPrime
@@ -120,8 +123,7 @@ private theorem exists_chartSetup {ξ : X} [IsRegularLocalRing (X.presheaf.stalk
 
 namespace ChartSetup
 
-variable {ξ : X} [IsRegularLocalRing (X.presheaf.stalk ξ)]
-    (c : ChartSetup ξ) (i : Fin (c.m + 1))
+variable {ξ : X} (c : ChartSetup ξ) (i : Fin (c.m + 1))
 
 private noncomputable abbrev B (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
     Subalgebra Γ(X, c.U) (Localization.Away (c.s i : Γ(X, c.U))) :=
@@ -231,31 +233,35 @@ end ChartSetup
 
 omit [IsLocallyNoetherian X] in
 private theorem ChartSetup.chart_point_specializes {ξ : X}
-    [IsRegularLocalRing (X.presheaf.stalk ξ)] (c : ChartSetup ξ) (i k : Fin (c.m + 1)) :
+    (c : ChartSetup ξ) (i k : Fin (c.m + 1)) :
     c.j i (c.Q i) ⤳ c.j k (c.Q k) := by
   obtain ⟨p, hp⟩ := c.chart_exceptionalPoint_mem_range k i
   rw [← hp]
   exact (c.chart_exceptionalPoint_specializes i (hp.symm ▸ c.base_eq k)).map (c.j i).continuous
 
 omit [IsLocallyNoetherian X] in
-private theorem ChartSetup.specializes_of_blowupToBase_eq {ξ : X}
-    [IsRegularLocalRing (X.presheaf.stalk ξ)] (c : ChartSetup ξ)
+private theorem ChartSetup.exists_chartPoint_of_blowupToBase_eq {ξ : X} (c : ChartSetup ξ)
+    {z : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowup}
+    (hz : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowupToBase z = ξ) :
+    ∃ (i : Fin (c.m + 1)) (p : Spec (.of (c.B i))), c.j i p = z := by
+  let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
+  have hspan_s : Ideal.span (Set.range c.s) = I.ideal c.U := by
+    rw [← Ideal.ofList_ofFn, c.hof]
+  have hzU : I.blowupToBase z ∈ c.U.val := hz.symm ▸ c.hξU
+  exact I.exists_mem_range_affineBlowupι_blowupChart c.U.property hspan_s hzU
+
+omit [IsLocallyNoetherian X] in
+private theorem ChartSetup.specializes_of_blowupToBase_eq {ξ : X} (c : ChartSetup ξ)
     {z : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowup}
     (hz : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowupToBase z = ξ) :
     c.j 0 (c.Q 0) ⤳ z := by
   let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
-  have hU : IsAffineOpen c.U.val := c.U.property
-  have hspan_s : Ideal.span (Set.range c.s) = I.ideal c.U := by
-    rw [← Ideal.ofList_ofFn, c.hof]
-  have hzU : I.blowupToBase z ∈ c.U.val := by rw [hz]; exact c.hξU
-  obtain ⟨i, p, hp⟩ := I.exists_mem_range_affineBlowupι_blowupChart hU hspan_s hzU
-  -- The constructed chart morphism is the chart map bundled in `c.j`.
-  have hji : c.j i p = z := hp
-  have hsp := c.chart_exceptionalPoint_specializes i ((congrArg I.blowupToBase hji).trans hz)
-  exact (c.chart_point_specializes 0 i).trans (hji ▸ hsp.map (c.j i).continuous)
+  obtain ⟨i, p, hp⟩ := c.exists_chartPoint_of_blowupToBase_eq hz
+  have hsp := c.chart_exceptionalPoint_specializes i ((congrArg I.blowupToBase hp).trans hz)
+  exact (c.chart_point_specializes 0 i).trans (hp ▸ hsp.map (c.j i).continuous)
 
 private theorem ChartSetup.eq_of_coheight_eq_one {ξ : X}
-    [IsRegularLocalRing (X.presheaf.stalk ξ)] (c : ChartSetup ξ)
+    (c : ChartSetup ξ)
     {z : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowup}
     (hz : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowupToBase z = ξ)
     (hzco : Order.coheight z = 1) : z = c.j 0 (c.Q 0) :=
@@ -371,9 +377,7 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
   rw [← hηeq]
   apply (c.j 0).stalkIdeal_eq_of_stalkIdeal_comap_eq (c.Q 0)
   rw [hst]
-  simpa only [RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom, asIso_hom]
-    using (IsLocalRing.map_ringEquiv_maximalIdeal
-      (asIso ((c.j 0).stalkMap (c.Q 0))).commRingCatIsoToRingEquiv).symm
+  exact ((c.j 0).map_maximalIdeal_stalkMap_of_formallyUnramified (c.Q 0)).symm
 
 /-- **The exceptional divisor is reduced and prime at `η_Z`.** Its stalk order at the dominating
 exceptional point is `1`. -/
@@ -385,6 +389,29 @@ theorem stalkOrder_exceptional_dominatingExceptionalPoint :
   rw [stalkOrder_def, stalkIdeal_exceptional_dominatingExceptionalPoint hξ]
   exact Ideal.localOrder_maximalIdeal_eq_one
 
+/-- The ramification ideal has the same stalk as the `(c - 1)`-st power of the exceptional
+ideal at every point over the regular center point `ξ` of codimension `c ≥ 1`. -/
+theorem stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq
+    (hξ : maximalIdeal (X.presheaf.stalk ξ) ≠ ⊥) (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
+    [(vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowup.Over (Spec (.of R))]
+    [(vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowupToBase.IsOver (Spec (.of R))]
+    {c : ℕ} (hdim : ringKrullDim (X.presheaf.stalk ξ) = (c : WithBot ℕ∞))
+    {z : (vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowup}
+    (hz : (vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowupToBase z = ξ) :
+    let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
+    (ramificationIdealSheaf R I.blowupToBase).stalkIdeal z =
+      ((I.comap I.blowupToBase) ^ (c - 1)).stalkIdeal z := by
+  intro I
+  obtain ⟨c₀⟩ := exists_chartSetup hξ
+  obtain ⟨i, p, rfl⟩ := c₀.exists_chartPoint_of_blowupToBase_eq hz
+  have hcm : c = c₀.m + 1 := by exact_mod_cast (hdim.symm.trans c₀.hdim)
+  have hchart := I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart
+    R c₀.U.property (c₀.hI i) (c₀.hreg i)
+  rw [hcm, Nat.add_sub_cancel]
+  have hst := congrArg (fun K : (Spec (.of (c₀.B i))).IdealSheafData ↦ K.stalkIdeal p) hchart
+  apply (c₀.j i).stalkIdeal_eq_of_stalkIdeal_comap_eq p
+  exact hst.trans (stalkIdeal_comap _ (c₀.j i) p)
+
 /-- **The ramification ideal equals `E ^ (c - 1)` at `η_Z`.** For a blowup over `Spec R` along the
 reduced closure of a regular point `ξ` of codimension `c ≥ 1`, the stalk of the ramification ideal
 sheaf at the dominating exceptional point agrees with that of `(c - 1) E`. -/
@@ -395,18 +422,9 @@ theorem stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint
     {c : ℕ} (hdim : ringKrullDim (X.presheaf.stalk ξ) = (c : WithBot ℕ∞)) :
     let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
     (ramificationIdealSheaf R I.blowupToBase).stalkIdeal (dominatingExceptionalPoint ξ hξ) =
-      ((I.comap I.blowupToBase) ^ (c - 1)).stalkIdeal (dominatingExceptionalPoint ξ hξ) := by
-  intro I
-  obtain ⟨c₀⟩ := exists_chartSetup hξ
-  have hηeq := c₀.j_Q_zero_eq hξ
-  have hcm : c = c₀.m + 1 := by exact_mod_cast (hdim.symm.trans c₀.hdim)
-  have hU : IsAffineOpen c₀.U.val := c₀.U.property
-  have hchart := I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart
-    R hU (c₀.hI 0) (c₀.hreg 0)
-  rw [hcm, Nat.add_sub_cancel, ← hηeq]
-  have hst := congrArg (fun K : (Spec (.of (c₀.B 0))).IdealSheafData ↦ K.stalkIdeal (c₀.Q 0)) hchart
-  apply (c₀.j 0).stalkIdeal_eq_of_stalkIdeal_comap_eq (c₀.Q 0)
-  exact hst.trans (stalkIdeal_comap _ (c₀.j 0) (c₀.Q 0))
+      ((I.comap I.blowupToBase) ^ (c - 1)).stalkIdeal (dominatingExceptionalPoint ξ hξ) :=
+  stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq hξ R hdim
+    (blowupToBase_dominatingExceptionalPoint hξ)
 
 /-- **The ramification order at `η_Z` is `c - 1`.** Under the hypotheses of
 `stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint`, the stalk order of the ramification
@@ -422,10 +440,7 @@ theorem stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint
   intro I
   rw [stalkOrder_def, stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint hξ R hdim,
     stalkIdeal_pow, stalkIdeal_exceptional_dominatingExceptionalPoint hξ]
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible
-    (I.blowup.presheaf.stalk (dominatingExceptionalPoint ξ hξ))
-  rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.localOrder_span_singleton_eq_addVal,
-    hϖ.addVal_pow]
+  rw [Ideal.localOrder_pow, Ideal.localOrder_maximalIdeal_eq_one, nsmul_one]
 
 end ExceptionalAndRamification
 
