@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Heun.Function
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.Analytic.IteratedDeriv
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.SpecialFunctions.Heun.Orthogonality
@@ -33,10 +32,11 @@ each operator acting on its own variable. If `w` solves Heun's equation near a r
 solves Heun's equation with the same parameters as soon as the boundary terms of the Lagrange
 identity cancel: `D_z W = ∫ ρ w D_x K = ∫ ρ K D_x w + [p (w ∂_x K - K w')] = q W`, where
 `p(x) = x ^ γ (1 - x) ^ δ (a - x) ^ ε` (DLMF 31.10.1–31.10.6). On the segment `[0, 1]` itself, for
-`Re γ > 0` and `Re δ > 0`, the factor `p` vanishes at both ends, so no condition on the boundary
-terms is needed when `w` and the kernel are analytic up to `0` and `1`. For a Heun function `w`
-relative to `{0, 1}` and a kernel analytic in `z` near `0`, the transform is again analytic at `0`,
-hence a multiple of the local solution there: this is an integral equation `κ w = ∫ ρ w K`.
+`Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, the factor `p` vanishes at both ends, so no condition on
+the boundary terms is needed when `w` and the kernel are analytic up to `0` and `1`. For a Heun
+function `w` relative to `{0, 1}` and a kernel jointly analytic on `U × [0, 1]` for a neighbourhood
+`U` of `0`, the transform is again analytic at `0`, hence a multiple of the local solution there:
+this is an integral equation `κ w = ∫ ρ w K`.
 
 The powers are principal (`Complex.cpow`) and are evaluated at real points; for `a ∉ [0, 1]` the
 factor `(a - x) ^ (ε - 1)` is smooth in the real variable `x` even where `a - x` lies on the branch
@@ -47,8 +47,8 @@ cut.
 * `TauCeti.heun_integral_equation`: the transform over a segment avoiding the singular points `0`,
   `1`, `a` solves Heun's equation if the bracket `p (w ∂_x K - K w')` takes equal values at its
   two ends.
-* `TauCeti.heun_integral_equation_Icc`: for `Re γ > 0` and `Re δ > 0`, the transform over `[0, 1]`
-  of a solution analytic on `[0, 1]` solves Heun's equation.
+* `TauCeti.heun_integral_equation_Icc`: for `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, the transform
+  over `[0, 1]` of a solution analytic on `[0, 1]` solves Heun's equation.
 * `TauCeti.IsHeunEigenvalue01.intervalIntegral_eventuallyEq_mul_heunLocal`: for a Heun function
   relative to `{0, 1}` and a kernel analytic near `{0} × [0, 1]`, the transform is a multiple of
   the local solution `Hl` near `0`, an integral equation `κ Hl = ∫₀¹ ρ Hl K`.
@@ -211,19 +211,6 @@ theorem heun_integral_equation (hU : IsOpen U) (hUs : U ⊆ {0, 1, a}ᶜ)
       (continuousAt_heunOperator_ofReal (hKz x hx)).continuousWithinAt).intervalIntegrable
   · exact (((hρ.mul (hcont hwa)).mul (hcont hKz)).const_smul q).intervalIntegrable
 
-/-- For `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, the weight
-`t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)` times a function continuous on `[0, 1]` is
-integrable on `[0, 1]`: its singular part is that of the Beta integral. -/
-private theorem intervalIntegrable_heunWeight_mul (hγ : 0 < γ.re) (hδ : 0 < δ.re)
-    (ha : ∀ t ∈ Icc (0 : ℝ) 1, a ≠ t) {g : ℝ → ℂ} (hg : ContinuousOn g (Icc 0 1)) :
-    IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
-      (a - t) ^ (heunEps α β γ δ - 1) * g t) volume 0 1 := by
-  simpa only [mul_assoc] using (betaIntegral_convergent hγ hδ).mul_continuousOn
-    (g := fun t : ℝ ↦ (a - t) ^ (heunEps α β γ δ - 1) * g t) (by
-      rw [uIcc_of_le zero_le_one]
-      exact ContinuousOn.mul (f := fun t : ℝ ↦ (a - t) ^ (heunEps α β γ δ - 1))
-        (fun t ht ↦ (continuousAt_const_sub_ofReal_cpow_const (ha t ht) _).continuousWithinAt) hg)
-
 /-- **Integral equations for Heun's equation on `[0, 1]`** (DLMF 31.10.1–31.10.6). Let
 `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`. Let `w` be analytic on `[0, 1]` and solve Heun's equation,
 with accessory parameter `q`, on `(0, 1)`, and let `K` be a kernel, jointly analytic on
@@ -254,7 +241,8 @@ theorem heun_integral_equation_Icc (hγ : 0 < γ.re) (hδ : 0 < δ.re)
   have hcont {f : ℂ → ℂ} (hf : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ f t) :
       ContinuousOn (fun t : ℝ ↦ f t) (Icc 0 1) := fun t ht ↦
     ((hf t ht).continuousAt.comp continuous_ofReal.continuousAt).continuousWithinAt
-  have hφ := intervalIntegrable_heunWeight_mul (α := α) (β := β) hγ hδ ha (hcont hwa)
+  have hφ := intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul hγ hδ ha
+    (heunEps α β γ δ - 1) (hcont hwa)
   refine isHeunSolutionOn_intervalIntegral_mul hU hUs
     (fun z hz t ht ↦ hK z hz t (by rwa [uIcc_of_le zero_le_one] at ht)) hφ fun z hz ↦ ?_
   have hKz : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ (K z) t := fun t ht ↦ (hK z hz t ht).curry_right
@@ -340,8 +328,8 @@ theorem IsHeunEigenvalue01.intervalIntegral_eventuallyEq_mul_heunLocal
       hzt ▸ ⟨hmem (Ioo_subset_Icc_self ht), by simp [ht.1.ne', ht.2.ne]⟩)
     (fun z hz ↦ hK z (interior_subset hz.1)) fun z hz ↦ hKD z (interior_subset hz.1)
   -- The transform is complex differentiable on `interior U`, hence analytic at `0`.
-  have hφ := intervalIntegrable_heunWeight_mul (α := α) (β := β) (g := fun t : ℝ ↦ f t) hγ hδ hat
-    fun t ht ↦
+  have hφ := intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul
+    (g := fun t : ℝ ↦ f t) hγ hδ hat (heunEps α β γ δ - 1) fun t ht ↦
     ((hfa t (hmem ht)).continuousAt.comp continuous_ofReal.continuousAt).continuousWithinAt
   have hW := DifferentiableOn.analyticAt (s := interior U) (fun z hz ↦ by
       simpa only [smul_eq_mul] using (hasDerivAt_intervalIntegral_smul_of_analyticAt

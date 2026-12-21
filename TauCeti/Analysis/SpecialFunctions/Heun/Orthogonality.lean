@@ -35,6 +35,9 @@ analytic at `1`, the Heun functions relative to `{0, 1}`.
 
 * `TauCeti.hasDerivAt_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_wronskian`: the Lagrange
   identity.
+* `TauCeti.intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul`: for `Re γ > 0`,
+  `Re δ > 0` and `a ∉ [0, 1]`, the weight times a function continuous on `[0, 1]` is integrable on
+  `[0, 1]`.
 * `TauCeti.integral_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_mul_eq_zero`: solutions
   analytic on `[0, 1]` with distinct accessory parameters are orthogonal.
 * `TauCeti.heun_orthogonal_Icc`: Heun functions relative to `{0, 1}` with distinct eigenvalues are
@@ -94,6 +97,20 @@ theorem hasDerivAt_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_wronskian
 
 /-! ### Orthogonality -/
 
+/-- For `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, the weight
+`t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ e` times a function continuous on `[0, 1]` is integrable on
+`[0, 1]`, for every exponent `e`: its singular part is that of the Beta integral. -/
+theorem intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul (hγ : 0 < γ.re)
+    (hδ : 0 < δ.re) (ha : ∀ t ∈ Icc (0 : ℝ) 1, a ≠ t) (e : ℂ) {g : ℝ → ℂ}
+    (hg : ContinuousOn g (Icc 0 1)) :
+    IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) * (a - t) ^ e * g t)
+      volume 0 1 := by
+  simpa only [mul_assoc] using (betaIntegral_convergent hγ hδ).mul_continuousOn
+    (g := fun t : ℝ ↦ (a - t) ^ e * g t) (by
+      rw [uIcc_of_le zero_le_one]
+      exact ContinuousOn.mul (f := fun t : ℝ ↦ (a - t) ^ e)
+        (fun t ht ↦ (continuousAt_const_sub_ofReal_cpow_const (ha t ht) _).continuousWithinAt) hg)
+
 /-- **Orthogonality of solutions analytic on `[0, 1]`.** Let `Re γ > 0`, `Re δ > 0` and
 `a ∉ [0, 1]`, and let `f` and `g` be analytic on a neighbourhood of `[0, 1]` and solve Heun's
 equation on `(0, 1)` with the same `a, α, β, γ, δ` and with accessory parameters `q ≠ q'`. Then `f`
@@ -132,13 +149,9 @@ theorem integral_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_mul_eq_zero
       (hga t ht').deriv.differentiableAt.hasDerivAt.comp_ofReal).congr_deriv ?_
     rw [hf.2 t (mem_image_of_mem _ ht), hg.2 t (mem_image_of_mem _ ht)]
     ring
-  -- The factor `(a - t) ^ (ε - 1)` is continuous on `[0, 1]`, so `ρ f g` is integrable there.
-  have hρ : ContinuousOn (fun t : ℝ ↦ (a - t) ^ (heunEps α β γ δ - 1) * (f t * g t)) (Icc 0 1) :=
-    .mul (fun t ht ↦ (continuousAt_const_sub_ofReal_cpow_const (ha t ht) _).continuousWithinAt)
-      ((hcont hfa).mul (hcont hga))
   have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one hP hderiv
-    (by simpa only [mul_assoc] using ((betaIntegral_convergent hγ hδ).mul_continuousOn
-      (by rwa [uIcc_of_le zero_le_one])).const_mul (q - q'))
+    ((intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul hγ hδ ha _
+      ((hcont hfa).mul (hcont hga))).const_mul (q - q'))
   have h0 : P 0 = 0 := by simp [P, zero_cpow (ne_zero_of_re_pos hγ)]
   have h1 : P 1 = 0 := by simp [P, zero_cpow (ne_zero_of_re_pos hδ)]
   rw [h0, h1, sub_zero, intervalIntegral.integral_const_mul] at hint

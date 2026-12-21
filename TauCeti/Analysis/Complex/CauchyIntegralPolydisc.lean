@@ -16,8 +16,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Star
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.Units
-import TauCeti.Analysis.Analytic.IteratedDeriv
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Topology.Compactness.Normed
 
@@ -488,20 +488,6 @@ variable {Y α : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [MeasurableSp
   [TopologicalSpace α] [OpensMeasurableSpace α] {μ : Measure α}
   {f : V × Y → E} {φ : α → Y} {g : α → ℂ} {K : Set Y}
 
-omit [NormedSpace ℂ Y] in
-/-- A function continuous at every point of `{x} × K`, with `K` compact, composed with a continuous
-map `a ↦ (x, φ a)` with values in `{x} × K`, is strongly measurable. -/
-private theorem stronglyMeasurable_apply_prodMk {X F : Type*} [TopologicalSpace X]
-    [NormedAddCommGroup F] {h : X × Y → F} {x : X} (hK : IsCompact K) (hφ : Continuous φ)
-    (hφK : ∀ a, φ a ∈ K) (hh : ∀ y ∈ K, ContinuousAt h (x, y)) :
-    StronglyMeasurable fun a ↦ h (x, φ a) :=
-  (continuous_iff_continuousAt.2 fun a ↦ (hh _ (hφK a)).comp_of_eq
-    (f := fun a ↦ (x, φ a)) (continuous_const.prodMk hφ).continuousAt rfl)
-    |>.stronglyMeasurable_of_range_subset_isCompact
-      (hK.image_of_continuousOn (f := fun y ↦ h (x, y)) fun y hy ↦
-        ((hh y hy).comp (continuous_const.prodMk continuous_id).continuousAt).continuousWithinAt)
-      fun a ↦ ⟨φ a, hφK a, rfl⟩
-
 /-- **Differentiation under the integral sign for a jointly analytic integrand.** If `f` is
 jointly analytic at every point of `{p} × K`, with `K` compact, and `φ` is a continuous map with
 values in `K`, then for every integrable weight `g` the integral `q ↦ ∫ a, g a • f (q, φ a) ∂μ`
@@ -529,25 +515,22 @@ theorem hasFDerivAt_integral_smul_of_analyticAt {p : V} (hK : IsCompact K) (hφ 
   set s := {q : V | ∀ y ∈ K, AnalyticAt ℂ f (q, y) ∧ ‖G (q, y)‖ ≤ C}
   have hs : s ∈ 𝓝 p := hC
   -- The integrands are continuous with values in compact sets, hence strongly measurable.
+  have hK' (q : V) : IsCompact ((q, ·) '' K) := hK.image (continuous_const.prodMk continuous_id)
+  have hφK' (q : V) (a : α) : (q, φ a) ∈ (q, ·) '' K := mem_image_of_mem _ (hφK a)
   have hmeas : ∀ q ∈ s, StronglyMeasurable fun a ↦ f (q, φ a) := fun q hq ↦
-    stronglyMeasurable_apply_prodMk hK hφ hφK fun y hy ↦ (hq y hy).1.continuousAt
+    (continuous_const.prodMk hφ).stronglyMeasurable_comp_of_range_subset_isCompact (hK' q)
+      (hφK' q) fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ (hq y hy).1.continuousAt
   have hGmeas : StronglyMeasurable fun a ↦ G (p, φ a) :=
-    stronglyMeasurable_apply_prodMk hK hφ hφK fun y hy ↦
-      (hf y hy).fderiv.continuousAt.clm_comp continuousAt_const
-  -- The integrand at `p` is bounded by a multiple of `‖g‖`, hence integrable.
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (f := fun y ↦ f (p, y)) fun y hy ↦
-    ((hf y hy).continuousAt.comp (continuous_const.prodMk continuous_id).continuousAt
-      ).continuousWithinAt
+    (continuous_const.prodMk hφ).stronglyMeasurable_comp_of_range_subset_isCompact (hK' p)
+      (hφK' p) fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ (hf y hy).fderiv.continuousAt.clm_comp continuousAt_const
   refine hasFDerivAt_integral_of_dominated_of_fderiv_le (F' := fun q a ↦ g a • G (q, φ a))
     (bound := fun a ↦ ‖g a‖ * C) hs
     (eventually_of_mem hs fun q hq ↦
       hg.aestronglyMeasurable.smul (hmeas q hq).aestronglyMeasurable) ?_
     (hg.aestronglyMeasurable.smul hGmeas.aestronglyMeasurable) ?_ (hg.norm.mul_const C) ?_
-  · refine (hg.norm.mul_const B).mono'
-      (hg.aestronglyMeasurable.smul (hmeas p (mem_of_mem_nhds hs)).aestronglyMeasurable)
-      (ae_of_all _ fun a ↦ ?_)
-    rw [norm_smul]
-    exact mul_le_mul_of_nonneg_left (hB _ (hφK a)) (norm_nonneg _)
+  · -- The integrand at `p` is a continuous function on a compact set times `g`, so integrable.
+    exact hg.smul_comp_of_range_subset_isCompact (continuous_const.prodMk hφ) (hK' p) (hφK' p)
+      fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ (hf y hy).continuousAt
   · refine ae_of_all _ fun a q hq ↦ ?_
     rw [norm_smul]
     exact mul_le_mul_of_nonneg_left (hq _ (hφK a)).2 (norm_nonneg _)
@@ -569,37 +552,17 @@ theorem hasDerivAt_integral_smul_of_analyticAt {f : ℂ × Y → E} {p : ℂ} (h
   by_cases hE : CompleteSpace E; swap
   · simp only [integral_of_not_completeSpace hE]
     exact hasDerivAt_const p 0
-  -- The partial derivative of `f` in the parameter, jointly analytic where `f` is, is bounded on
-  -- `{q} × K` uniformly for `q` near `p`.
-  set G : ℂ × Y → E := fun x ↦ deriv (fun q ↦ f (q, x.2)) x.1
-  obtain ⟨C, hC⟩ := hK.exists_eventually_norm_le (F := G) (x₀ := p) (isOpen_analyticAt ℂ f)
-    (fun y hy ↦ (hf y hy).deriv_fst.continuousAt) hf
-  set s := {q : ℂ | ∀ y ∈ K, AnalyticAt ℂ f (q, y) ∧ ‖G (q, y)‖ ≤ C}
-  have hs : s ∈ 𝓝 p := hC
-  have hmeas : ∀ q ∈ s, StronglyMeasurable fun a ↦ f (q, φ a) := fun q hq ↦
-    stronglyMeasurable_apply_prodMk hK hφ hφK fun y hy ↦ (hq y hy).1.continuousAt
-  have hGmeas : StronglyMeasurable fun a ↦ G (p, φ a) :=
-    stronglyMeasurable_apply_prodMk hK hφ hφK fun y hy ↦ (hf y hy).deriv_fst.continuousAt
-  -- The integrand at `p` is bounded by a multiple of `‖g‖`, hence integrable.
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (f := fun y ↦ f (p, y)) fun y hy ↦
-    ((hf y hy).continuousAt.comp (continuous_const.prodMk continuous_id).continuousAt
-      ).continuousWithinAt
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := fun q a ↦ g a • f (q, φ a))
-    (F' := fun q a ↦ g a • G (q, φ a))
-    (bound := fun a ↦ ‖g a‖ * C) hs
-    (eventually_of_mem hs fun q hq ↦
-      hg.aestronglyMeasurable.smul (hmeas q hq).aestronglyMeasurable) ?_
-    (hg.aestronglyMeasurable.smul hGmeas.aestronglyMeasurable) ?_ (hg.norm.mul_const C) ?_).2
-  · refine (hg.norm.mul_const B).mono'
-      (hg.aestronglyMeasurable.smul (hmeas p (mem_of_mem_nhds hs)).aestronglyMeasurable)
-      (ae_of_all _ fun a ↦ ?_)
-    rw [norm_smul]
-    exact mul_le_mul_of_nonneg_left (hB _ (hφK a)) (norm_nonneg _)
-  · refine ae_of_all _ fun a q hq ↦ ?_
-    rw [norm_smul]
-    exact mul_le_mul_of_nonneg_left (hq _ (hφK a)).2 (norm_nonneg _)
-  · exact ae_of_all _ fun a q hq ↦
-      (hq _ (hφK a)).1.curry_left.differentiableAt.hasDerivAt.const_smul (g a)
+  -- Evaluate the Fréchet derivative at `1`, inside the integral as its integrand is integrable.
+  have hL := hg.smul_comp_of_range_subset_isCompact (h := fun x ↦
+      (fderiv ℂ f x).comp (ContinuousLinearMap.inl ℂ ℂ Y)) (continuous_const.prodMk hφ)
+    (hK.image (continuous_const.prodMk continuous_id)) (fun a ↦ mem_image_of_mem _ (hφK a))
+    fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ (hf y hy).fderiv.continuousAt.clm_comp continuousAt_const
+  refine (hasFDerivAt_integral_smul_of_analyticAt hK hφ hφK hf hg).hasDerivAt.congr_deriv ?_
+  rw [ContinuousLinearMap.integral_apply hL]
+  refine integral_congr_ae (ae_of_all _ fun a ↦ ?_)
+  change g a • (_ : E) = g a • _
+  exact congrArg (g a • ·) ((hf _ (hφK a)).differentiableAt.hasFDerivAt.comp p
+    (hasFDerivAt_prodMk_left p (φ a))).hasDerivAt.deriv.symm
 
 /-- **Differentiation under the integral sign over a segment for a jointly analytic integrand.**
 If `f` is jointly analytic at every point of `{p} × [x₀, x₁]`, the segment taken in `ℝ ⊆ ℂ`, then
