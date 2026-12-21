@@ -41,10 +41,10 @@ Unless stated otherwise, the declarations named below are in the namespace
 facts about `Ψ`): an element fixing `x` fixes `μ(x) = ι_O(o)`, hence `o`. So the orbit-type
 piece of `Ψ⁻¹(0)` of type `K`, the points with stabilizer `K` and `K`-fixed tangent spaces of
 dimension `d` (`orbitTypeLevelSubMulAction`), consists of the pairs `(x, o)` with
-`μ(x) = ι_O(o)` and `G_x = K` (`mem_orbitTypeLevelSubMulAction_prod_neg_coadjointOrbitForm`).
-Since `ι_O` is
-injective, `o` is determined by `x`, and the projection `(x, o) ↦ x` carries the piece bijectively
-onto a set of points of `μ⁻¹(O)` with stabilizer `K`, equivariantly
+`μ(x) = ι_O(o)` and `G_x = K` whose `K`-fixed tangent space in `M × O` has dimension `d`
+(`mem_orbitTypeLevelSubMulAction_prod_neg_coadjointOrbitForm`). Since `ι_O` is injective, `o` is
+determined by `x`, and the projection `(x, o) ↦ x` carries the piece bijectively onto
+a set of points of `μ⁻¹(O)` with stabilizer `K`, equivariantly
 (`smul_eq_of_smul_fst_eq_of_apply_eq_orbitMap`). For σ-compact `M` and `G`, and `σ` nondegenerate
 and preserved by `K`, the piece is an embedded submanifold of `M × O` with tangent spaces
 `ker dΨ ∩ (T (M × O))^K`

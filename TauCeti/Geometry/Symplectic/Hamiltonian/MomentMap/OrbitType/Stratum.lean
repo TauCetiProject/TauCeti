@@ -71,9 +71,9 @@ embedding, such as the one above. Then `N_{G_c}(K)`, and hence `W`, acts smoothl
 (`isManifold_orbitTypeStratum`) whose orbit projection is a submersion
 (`isSubmersion_quotientMk_orbitTypeStratum`).
 
-**The reduced symplectic form.** For compact `K`, the vertical vectors of the orbit projection at
-`z` are those sent by the inclusion into `𝔤_c · z ∩ (T_z M)^K`
-(`ker_mfderiv_quotientMk_orbitTypeStratum`). The orbit directions of `W` are those of
+**The reduced symplectic form.** The vertical vectors of the orbit projection at `z` are those
+sent by the inclusion into `𝔤_c · z ∩ (T_z M)^K` (`ker_mfderiv_quotientMk_orbitTypeStratum`).
+The orbit directions of `W` are those of
 `N_{G_c}(K)` (`TauCeti.orbitTangent_fundamental_quotientKerToPermHom`); the Lie algebra of
 `N_{G_c}(K)` consists of the `ξ` whose one-parameter subgroups lie in it
 (`TauCeti.Lie.EmbeddedLieSubgroupData.mem_range_groupLieAlgebraMap_subtype_iff`), and these
@@ -505,11 +505,10 @@ theorem isSubmersion_quotientMk_orbitTypeStratum :
   exact ProperSMul.isSubmersion_quotientMk
 
 /-- **The vertical directions of an orbit-type stratum.** At a point `z` of the orbit-type piece
-of the level `μ⁻¹(c)`, with `K` compact, a tangent vector is in the kernel of the differential of
+of the level `μ⁻¹(c)`, a tangent vector is in the kernel of the differential of
 the projection onto the stratum exactly when the differential of the inclusion `i` of the piece
 sends it into `𝔤_c · z ∩ (T_z M)^K`. -/
-theorem ker_mfderiv_quotientMk_orbitTypeStratum (hKc : IsCompact (K : Set G))
-    (z : h.orbitTypeLevelSubMulAction K d c) :
+theorem ker_mfderiv_quotientMk_orbitTypeStratum (z : h.orbitTypeLevelSubMulAction K d c) :
     letI := D.chartedSpace
     haveI := D.lieGroup
     letI := h.orbitTypeStratumChartedSpace K d c D hP
@@ -540,6 +539,8 @@ theorem ker_mfderiv_quotientMk_orbitTypeStratum (hKc : IsCompact (K : Set G))
     (K := K) (d := d) (c := c)
   let := h.orbitTypeStratumChartedSpace K d c D hP
   obtain ⟨hzK, -, hzc⟩ := h.mem_orbitTypeLevelSubMulAction.1 z.property
+  -- `K` is the stabilizer of `z`, hence compact.
+  have hKc : IsCompact (K : Set G) := hzK ▸ ProperSMul.isCompact_stabilizer _
   have hdi := hP.isImmersion.mfderiv_injective (by simp) z
   have hKc' := h.stabilizer_le_stabilizer_coadjointRepresentation (z : M)
   rw [hzK, hzc] at hKc'
@@ -635,7 +636,7 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_orbitTypeStratum (hσ : �
     (fun k ↦ ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) k)
     (fun k z ↦ Quotient.sound (orbitRel_apply.2 ⟨k, quotientKerToPermHom_mk_smul _ _ k z⟩))
     (fun z z' hzz' ↦ ?_) fun k ↦ ?_
-  · rw [h.ker_mfderiv_quotientMk_orbitTypeStratum D hP hKc z,
+  · rw [h.ker_mfderiv_quotientMk_orbitTypeStratum D hP z,
       (h.mem_orbitTypeLevelSubMulAction.1 z.property).2.2]
   · obtain ⟨q, rfl⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.exact hzz'.symm))
     induction q using QuotientGroup.induction_on with | H k =>
