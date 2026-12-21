@@ -345,6 +345,34 @@ lemma epi_toCycles_of_exactAt {i j : ι} [K.HasHomology j]
     K.toCycles_cyclesIsoSc'_hom]
   exact h.epi_toCycles
 
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+/-- In a complex exact in degree `k`, the cycles in degree `k` are the kernel of the projection
+onto the opcycles, giving a short exact sequence `Zₖ(K) ⟶ Kₖ ⟶ K.opcycles k`. -/
+lemma shortExact_mk_iCycles_pOpcycles {C : Type u} [Category.{v} C] [Abelian C]
+    {ι : Type*} {c : ComplexShape ι} (K : HomologicalComplex C c) (k : ι) (hk : K.ExactAt k) :
+    (ShortComplex.mk (K.iCycles k) (K.pOpcycles k)
+      (((K.sc k).exact_iff_iCycles_pOpcycles_zero).1 hk)).ShortExact := by
+  have := epi_toCycles_of_exactAt hk (i := c.prev k) rfl
+  let S := ShortComplex.mk (K.iCycles k) (K.pOpcycles k)
+    (((K.sc k).exact_iff_iCycles_pOpcycles_zero).1 hk)
+  let T := ShortComplex.mk (K.d (c.prev k) k) (K.pOpcycles k) (K.d_pOpcycles _ _)
+  let φ : T ⟶ S :=
+    { τ₁ := K.toCycles (c.prev k) k, τ₂ := 𝟙 _, τ₃ := 𝟙 _
+      comm₁₂ := by simp [S, T]
+      comm₂₃ := by simp [S, T] }
+  exact .mk' ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).1
+    (T.exact_of_g_is_cokernel (K.opcyclesIsCokernel _ _ rfl))) inferInstance inferInstance
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*}
+  {c : ComplexShape ι} {K : HomologicalComplex C c}
+
 /-- A morphism of complexes which is an epimorphism in degree `i = c.prev j` induces an
 epimorphism on the cycles in degree `j` when its target is exact at `j`. -/
 lemma epi_cyclesMap_of_exactAt {L : HomologicalComplex C c} (φ : K ⟶ L) {i j : ι}

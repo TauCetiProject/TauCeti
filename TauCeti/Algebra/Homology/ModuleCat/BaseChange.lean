@@ -19,7 +19,7 @@ import TauCeti.Algebra.Homology.ShortComplex.Flat
 import TauCeti.RingTheory.Flat.Pi
 
 /-!
-# Base change of bounded complexes of flat modules
+# Scalar extension of complexes of flat modules
 
 Let `f : R →+* S` be a homomorphism of commutative rings. Extension of scalars along `f` is only
 right exact, but it preserves the exactness of complexes of flat modules that are bounded above:
@@ -51,6 +51,8 @@ other terms are flat (`CochainComplex.flat_X_of_quasiIso`), hence projective.
 
 * `CategoryTheory.ShortComplex.ShortExact.map_extendScalars`: extension of scalars preserves
   short exact sequences whose third term is flat.
+* `CochainComplex.acyclic_mapHomologicalComplex_extendScalars_of_flat_cycles`: extension of
+  scalars preserves acyclicity of complexes with flat cycles, without a bound on the complex.
 * `CochainComplex.acyclic_mapHomologicalComplex_extendScalars`: extension of scalars preserves
   the acyclicity of bounded-above complexes of flat modules.
 * `CochainComplex.quasiIso_mapHomologicalComplex_extendScalars_map`: extension of scalars
@@ -99,19 +101,17 @@ end CategoryTheory.ShortComplex.ShortExact
 
 namespace CochainComplex
 
-/-- **Extension of scalars preserves acyclic bounded-above complexes of flat modules.** If `E` is
-an acyclic complex of flat `R`-modules which is bounded above, then `S ⊗_R E` is acyclic for every
-`f : R →+* S`. -/
-theorem acyclic_mapHomologicalComplex_extendScalars (E : CochainComplex (ModuleCat.{u} R) ℤ)
-    (n : ℤ) [E.IsStrictlyLE n] (hflat : ∀ i, Module.Flat R (E.X i)) (hE : E.Acyclic) :
+/-- Scalar extension preserves acyclicity of a cochain complex with flat cycles. -/
+theorem acyclic_mapHomologicalComplex_extendScalars_of_flat_cycles
+    (E : CochainComplex (ModuleCat.{u} R) ℤ) (hflat : ∀ i, Module.Flat R (E.cycles i))
+    (hE : E.Acyclic) :
     (((ModuleCat.extendScalars f).mapHomologicalComplex (.up ℤ)).obj E).Acyclic := by
   let F := ModuleCat.extendScalars f
   -- The image under `F` of each cycle sequence `Zⱼ ⟶ Eⱼ ⟶ Zⱼ₊₁` is short exact, because the
-  -- cycles of the acyclic flat complex `E` are flat.
+  -- cycles of `E` are flat.
   have hS (j : ℤ) : ((ShortComplex.mk (E.iCycles j) (E.toCycles j (j + 1))
       (E.iCycles_toCycles j (j + 1))).map F).ShortExact := by
-    have : Module.Flat R (E.cycles (j + 1)) := E.flat_cycles_of_exactAt_of_isStrictlyLE n (j + 1)
-      (fun k _ ↦ hflat k) (fun k _ ↦ hE k)
+    have := hflat (j + 1)
     have h := E.cyclesShortComplex_shortExact j (j + 1) (by simp) (hE _)
     rw [cyclesShortComplex_def] at h
     exact h.map_extendScalars f
@@ -138,6 +138,16 @@ theorem acyclic_mapHomologicalComplex_extendScalars (E : CochainComplex (ModuleC
   have : Mono ψ.τ₃ := (hS (i + 1)).mono_f
   exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono ψ).1
     ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).2 (hS i).exact)
+
+/-- **Extension of scalars preserves acyclic bounded-above complexes of flat modules.** If `E` is
+an acyclic complex of flat `R`-modules which is bounded above, then `S ⊗_R E` is acyclic for every
+`f : R →+* S`. -/
+theorem acyclic_mapHomologicalComplex_extendScalars (E : CochainComplex (ModuleCat.{u} R) ℤ)
+    (n : ℤ) [E.IsStrictlyLE n] (hflat : ∀ i, Module.Flat R (E.X i)) (hE : E.Acyclic) :
+    (((ModuleCat.extendScalars f).mapHomologicalComplex (.up ℤ)).obj E).Acyclic :=
+  acyclic_mapHomologicalComplex_extendScalars_of_flat_cycles f E
+    (fun i ↦ E.flat_cycles_of_exactAt_of_isStrictlyLE n i (fun j _ ↦ hflat j)
+      (fun j _ ↦ hE j)) hE
 
 /-- The mapping cone of a morphism `φ : K ⟶ L` of complexes of modules is flat in degree `i` when
 `K.X (i + 1)` and `L.X i` are flat. -/

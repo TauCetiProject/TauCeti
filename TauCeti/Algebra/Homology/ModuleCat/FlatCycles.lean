@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -17,6 +17,11 @@ import TauCeti.CategoryTheory.Exact.HomologicalComplex
 
 This file collects flatness criteria for the cycles `Z_i(K)` and cycle cokernels `K_i / Z_i(K)`
 of complexes of modules over a commutative ring `R`.
+
+* **Exact tails** (`CochainComplex.flat_cycles_of_exactAt_of_flat_cycles`): flatness propagates
+  from the cycles in an upper degree to those in a lower degree if the intervening terms are
+  flat and the complex is exact in the degrees into which their differentials land. No bound on
+  the complex is required.
 
 * **Exact tails of bounded-above cochain complexes**
   (`CochainComplex.flat_cycles_of_exactAt_of_isStrictlyLE` and
@@ -42,6 +47,15 @@ of complexes of modules over a commutative ring `R`.
   flat; and for `c.Rel i j` the presentation `0 ⟶ K_i / Z_i(K) ⟶ Z_j(K) ⟶ H_j(K) ⟶ 0` shows that
   when `H_j(K)` is flat, `Z_j(K)` is flat if and only if `K_i / Z_i(K)` is flat.
 
+* **Exactness modulo ideals** (`HomologicalComplex.flat_opcycles_of_lTensor_quotient_exact`):
+  when `K` is exact at `k` and flat in degree `k`, its opcycles at `k` are flat if the differentials
+  through its predecessor stay exact modulo every finitely generated ideal. With
+  exactness at the next degree `l`, the opcycles at `k` identify with the cycles at `l`.
+  The test works without boundedness and includes initial and terminal degrees when the shape
+  permits them. The integer-indexed version
+  `CochainComplex.flat_cycles_of_isLE_of_lTensor_quotient_exact` uses one such test and exactness
+  above the indicated cycle degree.
+
 * **Nonnegative chain complexes with flat homology**
   (`ChainComplex.flat_cokernel_iCycles_of_flat_homology`,
   `ChainComplex.flat_cycles_of_flat_homology`): in a chain complex indexed by `ℕ`, flatness of the
@@ -52,11 +66,16 @@ of complexes of modules over a commutative ring `R`.
 
 * R. Hartshorne, *Algebraic Geometry*, Lemma III.12.3.
 * D. Mumford, *Abelian Varieties*, §5, the lemma on complexes of flat modules.
+* The opcycle and cycle quotient tests and exact interval descent adapt the flat-cycle criteria
+  of Axel Delaval, Jie Xu, and Shitan Xu in the
+  Jacobian formalization's
+  [FlatCycles](https://github.com/frenzymath/Jacobian-Challenge/blob/c4254cce15b3e284a0a3ae1d73936f2ee195d272/Jacobian/Algebra/Homology/CochainComplex/FlatCycles.lean).
 -/
 
 public section
 
 open CategoryTheory Limits
+open scoped TensorProduct
 
 universe u v
 
@@ -64,40 +83,37 @@ namespace CochainComplex
 
 variable {R : Type u} [CommRing R]
 
+/-- Flatness of cycles propagates down through an exact tail of flat terms. -/
+theorem flat_cycles_of_exactAt_of_flat_cycles (K : CochainComplex (ModuleCat.{v} R) ℤ)
+    {i j : ℤ} (hij : i ≤ j) (hFlat : ∀ k, i ≤ k → k < j → Module.Flat R (K.X k))
+    (hK : ∀ k, i < k → k ≤ j → K.ExactAt k) (h : Module.Flat R (K.cycles j)) :
+    Module.Flat R (K.cycles i) := by
+  suffices ∀ k ≤ j, i ≤ k → Module.Flat R (K.cycles k) from this i hij le_rfl
+  intro k hk
+  induction k, hk using Int.leInductionDown with
+  | base => exact fun _ ↦ h
+  | pred k hk ih =>
+    intro hik
+    have := ih (by omega)
+    have := hFlat (k - 1) hik (by omega)
+    have hS := K.cyclesShortComplex_shortExact (k - 1) k (by simp) (hK k (by omega) hk)
+    rw [K.cyclesShortComplex_def] at hS
+    exact Function.Exact.flat_left_of_injective_of_surjective
+      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hS.exact)
+      hS.moduleCat_injective_f hS.moduleCat_surjective_g
+
 /-- In a bounded-above complex flat in degrees `≥ i`, exactness strictly above `i` makes its
 cycles in degree `i` flat. Exactness in degree `i` itself is not needed. -/
 theorem flat_cycles_of_exactAt_of_isStrictlyLE (K : CochainComplex (ModuleCat.{v} R) ℤ)
     (n i : ℤ) [K.IsStrictlyLE n] (hFlat : ∀ j, i ≤ j → Module.Flat R (K.X j))
     (hK : ∀ j, i < j → K.ExactAt j) : Module.Flat R (K.cycles i) := by
-  have above (j : ℤ) (hj : n < j) : Module.Flat R (K.cycles j) := by
-    have : Subsingleton (K.X j) := ModuleCat.subsingleton_of_isZero
-      (K.isZero_of_isStrictlyLE n j hj)
-    have : Subsingleton (K.cycles j) :=
-      (ModuleCat.mono_iff_injective (K.iCycles j)).1 inferInstance |>.subsingleton
-    infer_instance
-  have step (j : ℤ) (hj : i ≤ j) [Module.Flat R (K.cycles (j + 1))] :
-      Module.Flat R (K.cycles j) := by
-    have := hFlat j hj
-    have hS := K.cyclesShortComplex_shortExact j (j + 1) (by simp) (hK _ (by omega))
-    rw [K.cyclesShortComplex_def] at hS
-    exact Function.Exact.flat_left_of_injective_of_surjective
-      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hS.exact)
-      hS.moduleCat_injective_f hS.moduleCat_surjective_g
-  by_cases hi : n < i
-  · exact above i hi
-  -- Descend from the zero cycle module above the bound, one short exact cycle sequence at a time.
-  have down (k : ℕ) (hk : i ≤ n + 1 - k) : Module.Flat R (K.cycles (n + 1 - k)) := by
-    induction k with
-    | zero =>
-      have heq : n + 1 - (0 : ℕ) = n + 1 := by omega
-      exact heq.symm ▸ above (n + 1) (by omega)
-    | succ k ih =>
-      have : Module.Flat R (K.cycles (n + 1 - k)) := ih (by omega)
-      have heq : n + 1 - (k + 1 : ℕ) + 1 = n + 1 - k := by omega
-      have : Module.Flat R (K.cycles (n + 1 - (k + 1 : ℕ) + 1)) := heq ▸ this
-      exact step _ hk
-  have heq : n + 1 - ((n + 1 - i).toNat : ℤ) = i := by omega
-  exact heq ▸ down (n + 1 - i).toNat (by omega)
+  let j := max i (n + 1)
+  have : Subsingleton (K.X j) := ModuleCat.subsingleton_of_isZero
+    (K.isZero_of_isStrictlyLE n j (by dsimp [j]; omega))
+  have : Subsingleton (K.cycles j) :=
+    (ModuleCat.mono_iff_injective (K.iCycles j)).1 inferInstance |>.subsingleton
+  exact K.flat_cycles_of_exactAt_of_flat_cycles (j := j) (le_max_left _ _) (fun k hk _ ↦ hFlat k hk)
+    (fun k hk _ ↦ hK k hk) inferInstance
 
 /-- In a bounded-above complex flat in degrees `> i` and exact in degrees `≥ i`, the quotient
 in degree `i` by incoming boundaries is flat. This is the term introduced by canonical
@@ -118,6 +134,80 @@ theorem flat_opcycles_of_exactAt_of_isStrictlyLE (K : CochainComplex (ModuleCat.
   let e : K.opcycles i ≅ K.cycles (i + 1) :=
     (K.opcyclesIsCokernel (i - 1) i (by simp)).coconePointUniqueUpToIso hS.gIsCokernel
   exact Module.Flat.of_linearEquiv e.toLinearEquiv
+
+end CochainComplex
+
+namespace HomologicalComplex
+
+variable {R : Type u} [CommRing R]
+
+/-- A tensorized differential factors through the tensor of the target cycles. -/
+private theorem lTensor_d_eq_comp {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat.{v} R) c) (N : Type*) [AddCommGroup N] [Module R N]
+    (j k : ι) : (K.d j k).hom.lTensor N =
+      ((K.iCycles k).hom.lTensor N).comp ((K.toCycles j k).hom.lTensor N) := by
+  rw [← LinearMap.lTensor_comp, ← ModuleCat.hom_comp, K.toCycles_i]
+
+/-- In a complex exact at `k` with flat term `K.X k`, the opcycles in degree `k` are flat if
+the preceding pair of differentials stays exact after tensoring with quotients by finitely
+generated ideals. -/
+theorem flat_opcycles_of_lTensor_quotient_exact {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat.{v} R) c) {i j k : ι}
+    (hjk : c.prev k = j) (hk : K.ExactAt k) [Module.Flat R (K.X k)]
+    (hI : ∀ ⦃I : Ideal R⦄, I.FG → Function.Exact
+      ((K.d i j).hom.lTensor (R ⧸ I)) ((K.d j k).hom.lTensor (R ⧸ I))) :
+    Module.Flat R (K.opcycles k) := by
+  have hS := K.shortExact_mk_iCycles_pOpcycles k hk
+  have hep := HomologicalComplex.epi_toCycles_of_exactAt hk hjk
+  refine Module.Flat.of_exact_of_lTensor_quotient_injective (K.iCycles k).hom
+    (K.pOpcycles k).hom ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
+      hS.exact) hS.moduleCat_surjective_g fun I hfg ↦ ?_
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  obtain ⟨y, rfl⟩ := LinearMap.lTensor_surjective (R ⧸ I)
+    ((ModuleCat.epi_iff_surjective _).mp hep) x
+  have hy : (K.d j k).hom.lTensor (R ⧸ I) y = 0 := by
+    rwa [K.lTensor_d_eq_comp, LinearMap.comp_apply]
+  obtain ⟨z, rfl⟩ := (hI hfg y).mp hy
+  have hzero : (K.toCycles j k).hom.comp (K.d i j).hom = 0 := by
+    rw [← ModuleCat.hom_comp, K.d_toCycles, ModuleCat.hom_zero]
+  simp [← LinearMap.lTensor_comp_apply, hzero]
+
+/-- If `K` is exact at `k` and `l`, the term at `k` is flat, and the differentials through `j`
+stay exact after tensoring with quotients by finitely generated ideals, then the cycles at `l`
+are flat. Here `j` precedes `k` and `l` immediately succeeds `k`. -/
+theorem flat_cycles_of_lTensor_quotient_exact {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat.{v} R) c) {i j k l : ι}
+    (hjk : c.prev k = j) (hkl : c.Rel k l) (hk : K.ExactAt k) (hl : K.ExactAt l)
+    [Module.Flat R (K.X k)]
+    (hI : ∀ ⦃I : Ideal R⦄, I.FG → Function.Exact
+      ((K.d i j).hom.lTensor (R ⧸ I)) ((K.d j k).hom.lTensor (R ⧸ I))) :
+    Module.Flat R (K.cycles l) := by
+  have := K.flat_opcycles_of_lTensor_quotient_exact hjk hk hI
+  have := K.isIso_opcyclesToCycles hkl hk hl
+  exact Module.Flat.of_linearEquiv (asIso (K.opcyclesToCycles k l)).symm.toLinearEquiv
+
+end HomologicalComplex
+
+namespace CochainComplex
+
+variable {R : Type u} [CommRing R]
+
+/-- In a cochain complex exact strictly above `n`, flatness of the next three terms can be
+used to descend flatness from degree `n + 3` to the cycles in degree `n`. Exactness modulo
+finitely generated ideals in degree `n + 1` supplies the initial flatness. -/
+theorem flat_cycles_of_isLE_of_lTensor_quotient_exact (K : CochainComplex (ModuleCat.{v} R) ℤ)
+    (n : ℤ) [K.IsLE n] (hFlat : ∀ i, n ≤ i → i < n + 3 → Module.Flat R (K.X i))
+    (hI : ∀ ⦃I : Ideal R⦄, I.FG → Function.Exact
+      ((K.d n (n + 1)).hom.lTensor (R ⧸ I))
+      ((K.d (n + 1) (n + 1 + 1)).hom.lTensor (R ⧸ I))) :
+    Module.Flat R (K.cycles n) := by
+  have := hFlat (n + 1 + 1) (by omega) (by omega)
+  have h : Module.Flat R (K.cycles (n + 1 + 1 + 1)) :=
+    K.flat_cycles_of_lTensor_quotient_exact (by simp) (by simp)
+      (K.exactAt_of_isLE n _ (by omega)) (K.exactAt_of_isLE n _ (by omega)) hI
+  exact K.flat_cycles_of_exactAt_of_flat_cycles (by omega)
+    (fun i hi hi' ↦ hFlat i hi (by omega)) (fun i hi _ ↦ K.exactAt_of_isLE n i hi) h
 
 end CochainComplex
 
