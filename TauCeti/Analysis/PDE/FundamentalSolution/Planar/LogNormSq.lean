@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLapl
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Calculus.ContDiff.Removable
 import TauCeti.Analysis.Complex.ZeroMultiplicity
@@ -242,11 +243,8 @@ theorem locallyIntegrable_log_norm_sq
   have hK : LocallyIntegrable fun w ↦
       ∑ z ∈ hfin.toFinset, (n z : ℝ) * planarNewtonianKernel (w - z) := by
     refine locallyIntegrable_finsetSum _ fun z _ ↦ ?_
-    have h := (locallyIntegrable_planarNewtonianKernel.locallyIntegrableOn univ
-      ).comp_add_right_of_mapsTo (h := -z) (mapsTo_univ _ univ)
-    rw [locallyIntegrableOn_univ] at h
-    simp only [← sub_eq_add_neg] at h
-    exact (h.smul (n z : ℝ)).congr (.of_forall fun w ↦ by simp)
+    exact ((locallyIntegrable_planarNewtonianKernel.comp_sub_left z).smul (n z : ℝ)).congr
+      (.of_forall fun w ↦ by simp [planarNewtonianKernel_sub_comm z w])
   refine (hg.continuous.locallyIntegrable.sub (hK.smul (4 * π))).congr ?_
   filter_upwards [measure_eq_zero_iff_ae_notMem.mp (hfin.measure_zero volume)] with w hw
   simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hgu w hw]

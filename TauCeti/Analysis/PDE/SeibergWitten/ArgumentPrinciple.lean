@@ -103,6 +103,8 @@ For a plane vortex this gives the moments of its cutoff current
 * `TauCeti.SeibergWitten.integral_mul_cutoffCurrent_apply_one_I_eq`: the harmonic moments of the
   cutoff current are those of `2π` times the counting measure of the zeros.
 * `TauCeti.SeibergWitten.integral_cutoffCurrent_apply_one_I`: its flux is `2π |D|`.
+* `TauCeti.SeibergWitten.integral_cutoffCurrent_apply_one_I_smul_eq_add`: its moments against
+  any smooth complex weight, with the core correction.
 * `TauCeti.SeibergWitten.integral_cutoffCurrent_apply_one_I_smul_eval_eq`: its moments against
   complex polynomials.
 * `TauCeti.SeibergWitten.integral_cutoffCurrent_apply_one_I_smul_pow_mul_conj_eq`: its mixed
@@ -471,6 +473,54 @@ theorem integral_cutoffCurrent_apply_one_I (hb : ContDiff ℝ 2 b) (hα : Differ
   simpa using integral_mul_cutoffCurrent_apply_one_I_eq hb hα hdbar hD hχ hχ₀ hc hχ₁ hvac
     (g := fun _ ↦ 1) contDiff_const (by simp)
 
+/-- **The moments of the cutoff current of a holomorphic section against a complex weight.** Under
+the hypotheses of `TauCeti.SeibergWitten.integral_mul_cutoffCurrent_apply_one_I_eq_add`, for every
+smooth complex weight `h`,
+
+`∫ Θ(1, i) h = 2π ∑_{a ∈ D} h(a) + (1 / 2) ∫ (H(|α|²) - log |α|²) Δh`. -/
+theorem integral_cutoffCurrent_apply_one_I_smul_eq_add (hb : ContDiff ℝ 2 b)
+    (hα : Differentiable ℝ α)
+    (hdbar : ∀ w, covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b α w = 0)
+    {D : Multiset ℂ} (hD : IsZeroMultiplicity α (D.count ·)) (hχ : ContDiff ℝ 1 χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ} (hc : c < 1) (hχ₁ : EqOn χ 1 (Ioi c))
+    (hvac : ∀ᶠ z in cocompact ℂ, c < normSq (α z)) {h : ℂ → ℂ} (hh : ContDiff ℝ ∞ h) :
+    ∫ z, cutoffCurrent χ b α z ![1, I] • h z =
+      2 * π * (D.map h).sum +
+        2⁻¹ * ∫ z, (modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2)) • Δ h z := by
+  have hα₂ := contDiff_of_isZeroMultiplicity hb hα hdbar hD
+  set Θ : ℂ → ℝ := fun z ↦ cutoffCurrent χ b α z ![1, I] with hΘ
+  set G : ℂ → ℝ := fun z ↦ modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2)
+  have hΘc : HasCompactSupport Θ :=
+    (hasCompactSupport_cutoffCurrent (b := b) hα₂ hχ₀ hχ₁ hvac).mono fun z hz h ↦
+      hz (by simp [hΘ, h])
+  have hint : Integrable fun z ↦ Θ z • h z :=
+    (((continuous_eval_const _).comp
+      (continuous_cutoffCurrent hα₂ (hb.of_le one_le_two) hχ hχ₀)).smul
+        hh.continuous).integrable_of_hasCompactSupport hΘc.smul_right
+  have hintG : Integrable fun z ↦ G z • Δ h z :=
+    integrable_modulusPotential_sub_log_smul hb hα hdbar hD hχ hχ₀ hc hχ₁ hvac
+      (hh.of_le (by simp)).continuous_laplacian
+  have hR : (2 * π * (D.map h).sum + 2⁻¹ * ∫ z, G z • Δ h z : ℂ) =
+      (2 * π : ℝ) • (D.map h).sum + (2⁻¹ : ℝ) • ∫ z, G z • Δ h z := by
+    simp only [Complex.real_smul]
+    push_cast
+    ring
+  -- Both sides have the same image under every real linear functional `L`, by the identity for
+  -- the real weight `L ∘ h`, whose Laplacian is `L ∘ Δh`.
+  have hL (L : ℂ →L[ℝ] ℝ) : L (∫ z, Θ z • h z) =
+      L (2 * π * (D.map h).sum + 2⁻¹ * ∫ z, G z • Δ h z) := by
+    have key := integral_mul_cutoffCurrent_apply_one_I_eq_add hb hα hdbar hD hχ hχ₀ hc hχ₁ hvac
+      (L.contDiff.comp hh)
+    have hΔ : Δ (L ∘ h) = L ∘ Δ h :=
+      funext fun z ↦ (hh.contDiffAt.of_le (by simp)).laplacian_CLM_comp_left
+    simp only [hΔ, Function.comp_apply] at key
+    rw [hR, ← L.integral_comp_comm hint, map_add, map_smul, map_smul, map_multiset_sum,
+      Multiset.map_map, ← L.integral_comp_comm hintG]
+    simp only [map_smul, smul_eq_mul, Function.comp_def]
+    rw [integral_congr_ae (.of_forall fun z ↦ mul_comm (Θ z) (L (h z))), key,
+      integral_congr_ae (.of_forall fun z ↦ mul_comm (G z) (L (Δ h z)))]
+  exact Complex.ext (hL reCLM) (hL imCLM)
+
 /-- **The holomorphic moments of the cutoff current of a holomorphic section.** Under the
 hypotheses of `TauCeti.SeibergWitten.integral_mul_cutoffCurrent_apply_one_I_eq`, for every complex
 polynomial `P`, `∫ Θ(1, i) P = 2π ∑_{a ∈ D} P(a)`. -/
@@ -481,31 +531,12 @@ theorem integral_cutoffCurrent_apply_one_I_smul_eval_eq (hb : ContDiff ℝ 2 b)
     (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ} (hc : c < 1) (hχ₁ : EqOn χ 1 (Ioi c))
     (hvac : ∀ᶠ z in cocompact ℂ, c < normSq (α z)) (P : ℂ[X]) :
     ∫ z, cutoffCurrent χ b α z ![1, I] • P.eval z = 2 * π * (D.map fun z ↦ P.eval z).sum := by
-  have hα₂ := contDiff_of_isZeroMultiplicity hb hα hdbar hD
-  set Θ : ℂ → ℝ := fun z ↦ cutoffCurrent χ b α z ![1, I] with hΘ
-  have hΘc : HasCompactSupport Θ :=
-    (hasCompactSupport_cutoffCurrent (b := b) hα₂ hχ₀ hχ₁ hvac).mono fun z hz h ↦
-      hz (by simp [hΘ, h])
-  have hint : Integrable fun z ↦ Θ z • P.eval z :=
-    (((continuous_eval_const _).comp
-      (continuous_cutoffCurrent hα₂ (hb.of_le one_le_two) hχ hχ₀)).smul
-        P.continuous).integrable_of_hasCompactSupport hΘc.smul_right
   have hP : ContDiff ℂ ∞ fun z ↦ P.eval z := P.differentiable.contDiff
-  have h2 : (2 * π * (D.map fun z ↦ P.eval z).sum : ℂ) =
-      (2 * π : ℝ) • (D.map fun z ↦ P.eval z).sum := by
-    rw [Complex.real_smul]
-    push_cast
-    ring
-  -- Both sides have the same image under every real linear functional `L`, as `L ∘ P` is harmonic.
-  have hL (L : ℂ →L[ℝ] ℝ) : L (∫ z, Θ z • P.eval z) = L (2 * π * (D.map fun z ↦ P.eval z).sum) := by
-    have hΔ : Δ (fun z ↦ L (P.eval z)) = 0 :=
-      funext fun z ↦ ((hP.contDiffAt.of_le (by simp)).harmonicAt.comp_CLM L).2.self_of_nhds
-    simp only [← L.integral_comp_comm hint, h2, map_smul, map_multiset_sum, Multiset.map_map,
-      Function.comp_def, smul_eq_mul]
-    rw [← integral_mul_cutoffCurrent_apply_one_I_eq hb hα hdbar hD hχ hχ₀ hc hχ₁ hvac
-      (g := fun z ↦ L (P.eval z)) (L.contDiff.comp (hP.restrict_scalars ℝ)) hΔ]
-    exact integral_congr_ae (.of_forall fun z ↦ by simp only [hΘ]; ring)
-  exact Complex.ext (hL reCLM) (hL imCLM)
+  have hΔ : Δ (fun z ↦ P.eval z) = 0 :=
+    funext fun z ↦ (hP.contDiffAt.of_le (by simp)).harmonicAt.2.self_of_nhds
+  rw [integral_cutoffCurrent_apply_one_I_smul_eq_add hb hα hdbar hD hχ hχ₀ hc hχ₁ hvac
+    (hP.restrict_scalars ℝ), hΔ]
+  simp
 
 /-- **The mixed moments of the cutoff current of a holomorphic section.** Under the hypotheses of
 `TauCeti.SeibergWitten.integral_mul_cutoffCurrent_apply_one_I_eq_add`, for every `l`,
@@ -523,50 +554,10 @@ theorem integral_cutoffCurrent_apply_one_I_smul_pow_mul_conj_eq (hb : ContDiff �
     ∫ z, cutoffCurrent χ b α z ![1, I] • (z ^ l * conj z) =
       2 * π * (D.map fun a ↦ a ^ l * conj a).sum +
         2 * l * ∫ z, (modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2)) • z ^ (l - 1) := by
-  have hα₂ := contDiff_of_isZeroMultiplicity hb hα hdbar hD
-  set Θ : ℂ → ℝ := fun z ↦ cutoffCurrent χ b α z ![1, I] with hΘ
-  set G : ℂ → ℝ := fun z ↦ modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2) with hG
-  set h : ℂ → ℂ := fun z ↦ z ^ l * conj z with hh
-  have hhc : ContDiff ℝ ∞ h :=
+  have hh : ContDiff ℝ ∞ fun z : ℂ ↦ z ^ l * conj z :=
     ((contDiff_id (𝕜 := ℂ) (E := ℂ)).pow l).restrict_scalars ℝ |>.mul conjCLE.contDiff
-  have hΘc : HasCompactSupport Θ :=
-    (hasCompactSupport_cutoffCurrent (b := b) hα₂ hχ₀ hχ₁ hvac).mono fun z hz h ↦
-      hz (by simp [hΘ, h])
-  have hint : Integrable fun z ↦ Θ z • h z :=
-    (((continuous_eval_const _).comp
-      (continuous_cutoffCurrent hα₂ (hb.of_le one_le_two) hχ hχ₀)).smul
-        hhc.continuous).integrable_of_hasCompactSupport hΘc.smul_right
-  have hintG : Integrable fun z ↦ G z • z ^ (l - 1) :=
-    integrable_modulusPotential_sub_log_smul hb hα hdbar hD hχ hχ₀ hc hχ₁ hvac
-      (continuous_id.pow _)
-  have hR : (2 * π * (D.map h).sum + 2 * l * ∫ z, G z • z ^ (l - 1) : ℂ) =
-      (2 * π : ℝ) • (D.map h).sum + (2 * l : ℝ) • ∫ z, G z • z ^ (l - 1) := by
-    simp only [Complex.real_smul]
-    push_cast
-    ring
-  -- Both sides have the same image under every real linear functional `L`: for the weight
-  -- `L ∘ h`, `Δ (L ∘ h) = 4 l L(zˡ⁻¹)`.
-  have hL (L : ℂ →L[ℝ] ℝ) : L (∫ z, Θ z • h z) =
-      L (2 * π * (D.map h).sum + 2 * l * ∫ z, G z • z ^ (l - 1)) := by
-    have hΔ : Δ (L ∘ h) = fun z ↦ 4 * l * L (z ^ (l - 1)) := funext fun z ↦ by
-      rw [(hhc.contDiffAt.of_le (by simp)).laplacian_CLM_comp_left, Function.comp_apply, hh,
-        laplacian_pow_mul_conj, show (4 * l * z ^ (l - 1) : ℂ) = (4 * l : ℝ) • z ^ (l - 1) by
-          simp [Complex.real_smul], map_smul, smul_eq_mul]
-    have key := integral_mul_cutoffCurrent_apply_one_I_eq_add hb hα hdbar hD hχ hχ₀ hc hχ₁ hvac
-      (L.contDiff.comp hhc)
-    simp only [hΔ, Function.comp_apply] at key
-    have hcore : ∫ z, 4 * l * L (z ^ (l - 1)) *
-        (modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2)) =
-          4 * l * L (∫ z, G z • z ^ (l - 1)) := by
-      rw [← L.integral_comp_comm hintG, ← integral_const_mul]
-      exact integral_congr_ae (.of_forall fun z ↦ by simp only [hG, map_smul, smul_eq_mul]; ring)
-    have hcomm : ∫ z, Θ z * L (h z) = ∫ z, L (h z) * cutoffCurrent χ b α z ![1, I] :=
-      integral_congr_ae (.of_forall fun z ↦ mul_comm _ _)
-    rw [hR, ← L.integral_comp_comm hint, map_add, map_smul, map_smul, map_multiset_sum,
-      Multiset.map_map]
-    simp only [map_smul, smul_eq_mul, Function.comp_def]
-    rw [hcomm, key, hcore]
-    ring
-  exact Complex.ext (hL reCLM) (hL imCLM)
+  rw [integral_cutoffCurrent_apply_one_I_smul_eq_add hb hα hdbar hD hχ hχ₀ hc hχ₁ hvac hh]
+  simp only [laplacian_pow_mul_conj, ← mul_smul_comm, integral_const_mul]
+  ring
 
 end TauCeti.SeibergWitten
