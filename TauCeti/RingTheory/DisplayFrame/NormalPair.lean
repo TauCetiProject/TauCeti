@@ -531,7 +531,8 @@ theorem exists_normalDecomposition_comap_mkQ [Module.Free S M] [Module.Finite S 
     have h := bM.linearIndependent.isCompl_span_image bM.span_eq Set.isCompl_range_inl_range_inr
     rwa [hbM, ← Set.range_comp, ← Set.range_comp, Sum.elim_comp_inl, Sum.elim_comp_inr] at h
   have hN : (span S (Set.range l)).map P.mkQ = N.restrictScalars S := by
-    rw [map_mkQ_span_eq_restrictScalars_span (w := N.subtype ∘ bN) hl, Set.range_comp,
+    have hcomp : P.mkQ ∘ l = N.subtype ∘ bN := funext hl
+    rw [map_mkQ_span_eq_restrictScalars_span, ← Set.range_comp, hcomp, Set.range_comp,
       ← map_span, bN.span_eq, map_top, range_subtype]
   refine ⟨NormalDecomposition.ofIsCompl hLT ?_, ⟨Basis.span hl'⟩, ⟨Basis.span ht'⟩⟩
   rw [← hN, comap_map_mkQ, sup_comm]
