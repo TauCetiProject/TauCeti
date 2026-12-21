@@ -210,6 +210,7 @@ lemma enlargeIso_hom_eq_of_eq {I J : X.IdealSheafData}
         (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι U)).obj E.sheaf ⟶
         (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι U)).obj
           ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf)) h.symm)) E.iso.hom := by
+  -- Unfold before generalizing because the type of `enlargeIso σ h.le E` still depends on `I`.
   rw [enlargeIso_hom]
   dsimp only
   generalize I.support.compl = U at h ⊢

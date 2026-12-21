@@ -82,10 +82,7 @@ avoids the original support. -/
 @[simp] theorem notMem_support_iterIdeal (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) (x : X) :
     x ∉ (iterIdeal I σ n).support ↔ ∀ k < n, ((End.of σ) ^ k).asHom x ∉ I.support := by
   rw [← SetLike.mem_coe]
-  simp only [iterIdeal_def, support_finset_prod, TopologicalSpace.Closeds.coe_finset_sup,
-    Finset.sup_set_eq_biUnion, Function.comp_apply, support_comap,
-    TopologicalSpace.Closeds.coe_preimage, Set.mem_iUnion, Set.mem_preimage, SetLike.mem_coe,
-    Finset.mem_range, not_exists]
+  simp [iterIdeal_def, support_finset_prod, support_comap]
 
 /-- Enlarging the open complement is preserved by `iterIdeal`. -/
 theorem compl_support_iterIdeal_mono (σ : X ⟶ X) {I' I : X.IdealSheafData}
