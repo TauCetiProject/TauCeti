@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Morita.Corner.Multiplication.Basic
 public import TauCeti.RingTheory.Idempotents.Corner.Semisimple
 public import TauCeti.RingTheory.Jacobson.Semilocal
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
-import TauCeti.RingTheory.Jacobson.MulOpposite
 import TauCeti.RingTheory.Morita.Corner.Multiplication.Opposite
 import TauCeti.RingTheory.TwoSidedIdeal.Idempotent
 

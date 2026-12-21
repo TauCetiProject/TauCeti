@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Henselian.Integral
 public import TauCeti.RingTheory.Jacobson.Semiperfect
 import TauCeti.RingTheory.Jacobson.Finite
-import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import Mathlib.RingTheory.Jacobson.Semiprimary
 
 /-!
@@ -75,9 +74,7 @@ theorem IsSemiperfectRing.of_henselianRing (R : Type*) [CommRing R] [IsLocalRing
     have : IsArtinianRing (A ⧸ J) := .of_finite (R ⧸ maximalIdeal R) (A ⧸ J)
     exact ((Ideal.quotEquivOfEq (Ring.jacobson_quotient_jacobson A)).trans
       (RingEquiv.quotientBot _)).isSemisimpleRing
-  refine ⟨fun e he ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective e
-  exact exists_isIdempotentElem_eq_of_isIntegral hB (Ideal.Quotient.mkₐ R J)
-    (.of_finite R x) he
+  exact ⟨fun e he ↦ (Ideal.Quotient.mkₐ_surjective R J).surjOn_isIdempotentElem_of_henselianRing
+    hB he⟩
 
 end TauCeti

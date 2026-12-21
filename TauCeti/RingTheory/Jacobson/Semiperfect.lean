@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Jacobson.Semiprimary
 public import TauCeti.RingTheory.Jacobson.Semilocal
+import TauCeti.Algebra.Group.Idempotent
 
 /-!
 # Semiperfect rings
@@ -107,18 +108,14 @@ opposite lifts in the other. -/
 theorem isSemiperfectRing_mulOpposite_iff : IsSemiperfectRing Rᵐᵒᵖ ↔ IsSemiperfectRing R := by
   let e := Ring.quotientJacobsonMulOppositeRingEquiv R
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  -- Multiplication in `Rᵐᵒᵖ` is defined through `op` and `unop`, so applying either to `x * x = x`
-  -- transports idempotence.
   · have := (isSemilocalRing_mulOpposite_iff R).mp h.toIsSemilocalRing
     refine ⟨fun x hx ↦ ?_⟩
-    have hx' : IsIdempotentElem (op x) := congrArg op hx
-    obtain ⟨f, hf, hfx⟩ := h.exists_isIdempotentElem_eq (e.symm (op x)) (hx'.map e.symm)
-    refine ⟨f.unop, congrArg unop hf, op_injective ?_⟩
+    obtain ⟨f, hf, hfx⟩ := h.exists_isIdempotentElem_eq (e.symm (op x)) (hx.op.map e.symm)
+    refine ⟨f.unop, hf.unop, op_injective ?_⟩
     rw [← Ring.quotientJacobsonMulOppositeRingEquiv_mk, op_unop, hfx, RingEquiv.apply_symm_apply]
   · refine ⟨fun x hx ↦ ?_⟩
-    have hx' : IsIdempotentElem (e x).unop := congrArg unop (hx.map e)
-    obtain ⟨f, hf, hfx⟩ := h.exists_isIdempotentElem_eq (e x).unop hx'
-    refine ⟨op f, congrArg op hf, e.injective ?_⟩
+    obtain ⟨f, hf, hfx⟩ := h.exists_isIdempotentElem_eq (e x).unop (hx.map e).unop
+    refine ⟨op f, hf.op, e.injective ?_⟩
     rw [Ring.quotientJacobsonMulOppositeRingEquiv_mk, hfx, op_unop]
 
 /-- The opposite of a semiperfect ring is semiperfect. -/
