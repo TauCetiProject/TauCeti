@@ -66,6 +66,12 @@ particular `u_λ ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.highestVector_ne_zero`: `u_λ ≠ 0` for `λ` dominant and
   `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.finrank_irreducibleIntegrable_zero`: `V(0) = K`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.exists_eq_smul`: for generic `q`, every
+  endomorphism of `V(λ)` is a scalar.
+* `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.eq_of_surjective`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.nonempty_linearEquiv_iff`: for generic
+  `q`, a nonzero quotient of `V(λ)` determines `λ`, and for `λ` dominant `V(λ) ≅ V(μ)` if and only
+  if `λ = μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.basisOfSubsingleton`,
   `finrank_irreducibleIntegrable_of_subsingleton`: in rank one, for generic `q` and
   `⟨λ, hᵢ⟩ = n ≥ 0`, `V(λ)` has basis `Fᵢʲ u_λ`, `0 ≤ j ≤ n`, matching the `(n+1)`-dimensional
@@ -636,6 +642,64 @@ theorem finrank_irreducibleIntegrable_zero (hq : q ≠ 0) :
           (D.coweight_zero j)
       simp [mul_smul, h0]
   rw [← finrank_top, ← hspan, finrank_span_singleton (highestVector_ne_zero hq D.isDominant_zero)]
+
+/-! ### Homomorphisms between the modules `V(λ)` -/
+
+namespace IrreducibleIntegrable
+
+variable {mu : X}
+
+/-- For generic `q`, **every `U`-linear endomorphism of `V(λ)` is a scalar**. -/
+theorem exists_eq_smul (hq : IsGenericQuantumParameter q)
+    (g : IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q]
+      IrreducibleIntegrable D q lam) :
+    ∃ c : K, ∀ v, g v = c • v := by
+  have h := map_mem_weightSpace g (highestVector_mem_weightSpace (D := D) (q := q) (lam := lam))
+  rw [weightSpace_irreducibleIntegrable_self hq] at h
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp h
+  have hg : g = c • LinearMap.id := hom_ext hc.symm
+  exact ⟨c, fun v => by rw [hg, LinearMap.smul_apply, LinearMap.id_apply]⟩
+
+/-- A nonzero `U`-linear map out of `V(λ)` does not kill `u_λ`. -/
+theorem map_highestVector_ne_zero {M : Type*} [AddCommGroup M]
+    [Module (QuantizedEnvelopingAlgebra D q) M]
+    {g : IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q] M} (hg : g ≠ 0) :
+    g (highestVector D q lam) ≠ 0 :=
+  fun h => hg (hom_ext (by rw [h, LinearMap.zero_apply]))
+
+/-- For generic `q`, a nonzero quotient of both `V(λ)` and `V(μ)` determines the weight:
+`λ = μ`. -/
+theorem eq_of_surjective (hq : IsGenericQuantumParameter q) {M : Type*} [AddCommGroup M]
+    [Module (QuantizedEnvelopingAlgebra D q) M] [Nontrivial M]
+    {g : IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q] M}
+    {g' : IrreducibleIntegrable D q mu →ₗ[QuantizedEnvelopingAlgebra D q] M}
+    (hg : Function.Surjective g) (hg' : Function.Surjective g') : lam = mu := by
+  let : Module K M := Module.compHom M (algebraMap K (QuantizedEnvelopingAlgebra D q))
+  have : IsScalarTower K (QuantizedEnvelopingAlgebra D q) M := IsScalarTower.of_compHom K _ M
+  have key {a b : X} {g : IrreducibleIntegrable D q a →ₗ[QuantizedEnvelopingAlgebra D q] M}
+      {g' : IrreducibleIntegrable D q b →ₗ[QuantizedEnvelopingAlgebra D q] M}
+      (hg : Function.Surjective g) (hg' : Function.Surjective g') :
+      b - a ∈ AddSubmonoid.closure (Set.range D.root) := by
+    have hg0 : g ≠ 0 := LinearMap.ne_zero_of_surjective hg
+    obtain ⟨v, hv, hgv⟩ := exists_mem_weightSpace_map_eq
+      (isTypeOneWeightModule_irreducibleIntegrable hq.ne_zero)
+      (map_mem_weightSpace g highestVector_mem_weightSpace) (hg' _)
+    refine sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot hq <|
+      (Submodule.ne_bot_iff _).mpr ⟨v, hv, ?_⟩
+    rintro rfl
+    exact map_highestVector_ne_zero hg0 (by rw [← hgv, map_zero])
+  exact CartanDatum.eq_of_sub_mem_closure_range_root (key hg hg') (key hg' hg)
+
+/-- For generic `q` and `λ` dominant, `V(λ) ≅ V(μ)` if and only if `λ = μ`. -/
+theorem nonempty_linearEquiv_iff (hq : IsGenericQuantumParameter q) (hlam : D.IsDominant lam) :
+    Nonempty (IrreducibleIntegrable D q lam ≃ₗ[QuantizedEnvelopingAlgebra D q]
+      IrreducibleIntegrable D q mu) ↔ lam = mu := by
+  refine ⟨fun ⟨g⟩ => ?_, fun h => h ▸ ⟨.refl _ _⟩⟩
+  have := nontrivial_of_ne _ _ (highestVector_ne_zero (D := D) hq.ne_zero hlam)
+  exact eq_of_surjective hq (g := LinearMap.id) (g' := g.symm.toLinearMap)
+    Function.surjective_id g.symm.surjective
+
+end IrreducibleIntegrable
 
 /-! ### Rank one -/
 

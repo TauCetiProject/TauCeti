@@ -55,6 +55,11 @@ direct sums, and under submodules.
   are independent.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
   `⨆ λ, (S ⊓ M_λ)`, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_mem_weightSpace`,
+  `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`: words in the `Eᵢ` raise,
+  and words in the `Fᵢ` lower, weights by the sum of the corresponding simple roots.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_mem_weightSpace_map_eq`: a weight vector in the image
+  of a type-1 weight module lifts to a vector of the same weight, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.of_iSup_range`: closure under sums of images of
@@ -296,6 +301,17 @@ theorem list_prod_f_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpa
     rw [add_comm, ← sub_sub]
     exact f_smul_mem_weightSpace ih i
 
+/-- An `E`-word raises weights by the sum of the corresponding simple roots:
+`Eᵢ₁ ⋯ Eᵢₙ M_λ ⊆ M_(λ + (αᵢ₁ + ⋯ + αᵢₙ))`. -/
+theorem list_prod_e_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (w : List ι) : (w.map (e D q)).prod • m ∈ weightSpace D q M (lam + (w.map D.root).sum) := by
+  induction w with
+  | nil => simpa using hm
+  | cons i w ih =>
+    simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
+    rw [add_comm (D.root i), ← add_assoc]
+    exact e_smul_mem_weightSpace ih i
+
 /-- An element `z⁺` of the positive half acts on a vector killed by every `Eᵢ` by the scalar
 `ε(z)`, the augmentation of `z`. -/
 theorem positiveHalf_smul_of_forall_e_smul_eq_zero {m : M} (hm : ∀ i, e D q i • m = 0)
@@ -394,6 +410,38 @@ theorem list_prod_map_e_smul_eq_zero_of_le {m : M} {l : ℕ}
     (hw : l ≤ w.length) : (w.map (e D q)).prod • m = 0 := by
   rw [← List.take_append_drop (w.length - l) w, List.map_append, List.prod_append, mul_smul,
     h _ (by simp; omega), smul_zero]
+
+private theorem exists_mem_weightSpace_map_eq_of_surjective (hN : IsTypeOneWeightModule D q N)
+    {g : N →ₗ[QuantizedEnvelopingAlgebra D q] M} (hg : Function.Surjective g) {lam : X} {m : M}
+    (hm : m ∈ weightSpace D q M lam) : ∃ n ∈ weightSpace D q N lam, g n = m := by
+  let JN (χ : Y → K) : Submodule K N :=
+    ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K N (k D q y)) (χ y)
+  have hle (χ : Y → K) : (JN χ).map (g.restrictScalars K) ≤
+      ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (χ y) := by
+    rintro _ ⟨v, hv, rfl⟩
+    simp only [JN, SetLike.mem_coe, Submodule.mem_iInf, Module.End.mem_eigenspace_iff,
+      DistribSMul.toLinearMap_apply, LinearMap.coe_restrictScalars] at hv ⊢
+    exact fun y => by rw [← map_smul, hv y, g.map_smul_of_tower]
+  have htop : ⨆ χ, JN χ = ⊤ := top_le_iff.mp <| by
+    rw [← isTypeOneWeightModule_iff.mp hN]
+    exact iSup_le fun mu => (weightSpace_eq_iInf_eigenspace mu).trans_le (le_iSup JN _)
+  have h := iInf_eigenspace_eq_of_iSup_eq_top
+    (fun y => DistribSMul.toLinearMap K M (k D q y)) (g := id) hle
+    (by rw [← Submodule.map_iSup, htop, Submodule.map_top, LinearMap.range_eq_top]; exact hg)
+    Function.injective_id fun y => q ^ D.pairing lam y
+  rw [weightSpace_eq_iInf_eigenspace] at hm ⊢
+  exact Submodule.mem_map.mp (h.le hm)
+
+/-- A weight vector in the image of a `U`-linear map out of a type-1 weight module is the image of
+a vector of the same weight, for every `q`: the weight spaces are joint eigenspaces of the `K_y`,
+and joint eigenspaces for distinct eigenvalue functions are independent. -/
+theorem exists_mem_weightSpace_map_eq (hN : IsTypeOneWeightModule D q N)
+    {g : N →ₗ[QuantizedEnvelopingAlgebra D q] M} {lam : X} {m : M}
+    (hm : m ∈ weightSpace D q M lam) (hmg : m ∈ LinearMap.range g) :
+    ∃ n ∈ weightSpace D q N lam, g n = m := by
+  obtain ⟨n, hn, h⟩ := exists_mem_weightSpace_map_eq_of_surjective hN g.surjective_rangeRestrict
+    (m := ⟨m, hmg⟩) (lam := lam) fun y => Subtype.ext (mem_weightSpace.mp hm y)
+  exact ⟨n, hn, congrArg Subtype.val h⟩
 
 variable {α : Type*} {P : α → Type*} [∀ a, AddCommGroup (P a)] [∀ a, Module K (P a)]
   [∀ a, Module (QuantizedEnvelopingAlgebra D q) (P a)]
