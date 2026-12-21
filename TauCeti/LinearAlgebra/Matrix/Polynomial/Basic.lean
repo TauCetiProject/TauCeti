@@ -251,7 +251,7 @@ theorem reflect_det_X_smul_transpose_add (S : Matrix n n R) :
 
 end Matrix
 
-namespace Matrix
+namespace TauCeti
 
 variable {ι κ : Type*}
 
@@ -273,7 +273,7 @@ variable {𝕜 : Type*} [CommSemiring 𝕜]
 theorem map_eval_matrixPolyOfCoeff {m : ℕ} (C : Fin m → Matrix ι κ 𝕜) (z : 𝕜) :
     (matrixPolyOfCoeff C).map (Polynomial.eval z) = ∑ k : Fin m, z ^ (k : ℕ) • C k := by
   ext i j
-  rw [Matrix.map_apply, matrixPolyOfCoeff, Matrix.of_apply, Polynomial.eval_ofFn, Matrix.sum_apply]
-  exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
+  rw [Matrix.map_apply, matrixPolyOfCoeff_apply, Polynomial.eval_ofFn, Matrix.sum_apply]
+  simp [mul_comm]
 
-end Matrix
+end TauCeti

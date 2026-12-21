@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Action.PairTransport
 public import TauCeti.CategoryTheory.Codiscrete
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.TimeTransport
 import TauCeti.Data.Matrix.Basic
@@ -15,7 +14,7 @@ import TauCeti.Data.Matrix.Basic
 
 Given a family of matrix difference systems `A : S → GL (Fin n) R` over a ring endomorphism `σ`
 and a trivialization `B : S → GL (Fin n) R` normalized at a base point `s₀` (`B s₀ = 1`) solving
-`A(s) * B(s) = σ(B(s)) * A(s₀)`, the matrices `pairTransport B s' s = B s' * (B s)⁻¹` define a
+`A(s) * B(s) = σ(B(s)) * A(s₀)`, the matrices `B s' / B s` define a
 functor from the pair groupoid `Codiscrete S` to `MatrixDifferenceSystem σ`
 (`IsPairTrivialized.toFunctor`).
 
@@ -54,12 +53,12 @@ structure IsPairTrivialized (σ : R →+* R) (A B : S → GL (Fin n) R) (s₀ : 
   /-- Horizontal intertwining equation relating `A s` to `A s₀`. -/
   horizontal : ∀ s, (A s).val * (B s).val = (B s).val.map σ * (A s₀).val
 
-/-- The transport matrix `B s' * (B s)⁻¹` satisfies the horizontal equation from `A s` to
+/-- The transport matrix `B s' / B s` satisfies the horizontal equation from `A s` to
 `A s'`. -/
-theorem IsPairTrivialized.horizontal_pairTransport {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
+theorem IsPairTrivialized.horizontal_div {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (s' s : S) :
-    (pairTransport B s' s).val.map σ * (A s).val = (A s').val * (pairTransport B s' s).val := by
-  simpa only [pairTransport_def, Units.val_mul] using
+    (B s' / B s).val.map σ * (A s).val = (A s').val * (B s' / B s).val := by
+  simpa only [div_eq_mul_inv, Units.val_mul] using
     Matrix.map_mul_mul_eq_mul_mul_of_map_mul_eq σ
       (Matrix.map_inv_mul_eq_mul_inv σ (h.horizontal s).symm) (h.horizontal s').symm
 
@@ -68,11 +67,11 @@ trivialized family. Exposed so that `toFunctor.obj a` computes definitionally to
 @[expose] def IsPairTrivialized.toFunctor {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) : Codiscrete S ⥤ MatrixDifferenceSystem σ where
   obj a := ⟨n, A a.as⟩
-  map {a b} _ := homMk (pairTransport B b.as a.as).val (h.horizontal_pairTransport b.as a.as)
+  map {a b} _ := homMk (B b.as / B a.as).val (h.horizontal_div b.as a.as)
   map_id a := hom_ext <| by
-    simp only [id_val, homMk_val, pairTransport_self, Units.val_one]
+    simp only [id_val, homMk_val, div_self', Units.val_one]
   map_comp {a b c} _ _ := hom_ext <| by
-    simp only [comp_val, homMk_val, ← Units.val_mul, pairTransport_mul]
+    simp only [comp_val, homMk_val, ← Units.val_mul, div_mul_div_cancel]
 
 /-- The object image of `IsPairTrivialized.toFunctor`. -/
 @[simp]
@@ -81,29 +80,30 @@ theorem IsPairTrivialized.toFunctor_obj {σ : R →+* R} {A B : S → GL (Fin n)
     h.toFunctor.obj a = ⟨n, A a.as⟩ :=
   (rfl)
 
-/-- The matrix of a morphism under `IsPairTrivialized.toFunctor` is `pairTransport`. -/
+/-- The matrix of a morphism under `IsPairTrivialized.toFunctor` is `B b.as / B a.as`. -/
 @[simp]
 theorem IsPairTrivialized.toFunctor_map_val {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) {a b : Codiscrete S} (f : a ⟶ b) :
-    (h.toFunctor.map f).val = (pairTransport B b.as a.as).val := by
+    (h.toFunctor.map f).val = (B b.as / B a.as).val := by
   simp [IsPairTrivialized.toFunctor]
 
 /-- Re-normalizing the trivialization at a new base point `s₁` preserves `IsPairTrivialized`. -/
 theorem IsPairTrivialized.changeBasePoint {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (s₁ : S) :
-    IsPairTrivialized σ A (fun s ↦ B s * (B s₁)⁻¹) s₁ where
-  init := mul_inv_cancel (B s₁)
+    IsPairTrivialized σ A (fun s ↦ B s / B s₁) s₁ where
+  init := div_self' (B s₁)
   horizontal s := by
-    have ht := h.horizontal_pairTransport s s₁
-    simpa only [pairTransport_def, eq_comm] using ht
+    have ht := h.horizontal_div s s₁
+    exact ht.symm
 
 /-- Changing the base point produces the exact same pair-groupoid functor. -/
 theorem IsPairTrivialized.toFunctor_changeBasePoint {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (s₁ : S) :
     (h.changeBasePoint s₁).toFunctor = h.toFunctor :=
   CategoryTheory.Functor.hext (fun _ ↦ rfl) fun {_ _} _ ↦ heq_of_eq <| hom_ext <| by
-    simp only [toFunctor_map_val, pairTransport_mul_const]
-    rfl
+    rw [toFunctor_map_val, toFunctor_map_val]
+    change (B _ / B s₁ / (B _ / B s₁)).val = _
+    rw [div_div_div_cancel_right]
 
 /-- Pulling back a trivialized family along a map sending `u₀` to `s₀` yields a trivialized
 family at `u₀`. -/
@@ -122,7 +122,7 @@ theorem IsPairTrivialized.toFunctor_comp {σ : R →+* R} {A B : S → GL (Fin n
       (Codiscrete.functorOfFun φ ⋙ h.toFunctor).obj a = (h.comp φ hφ).toFunctor.obj a := by
     simp only [Functor.comp_obj, Codiscrete.functorOfFun_obj, toFunctor_obj, Function.comp_apply]
   refine CategoryTheory.Functor.hext hobj fun a b f ↦ hom_heq_of_val_heq (hobj a) (hobj b) ?_
-  simp only [Functor.comp_map, toFunctor_map_val, Codiscrete.functorOfFun_obj, pairTransport_comp]
+  simp only [Functor.comp_map, toFunctor_map_val, Codiscrete.functorOfFun_obj]
   rfl
 
 /-- A time-dependent gauge transformation `G` sends a trivialized family `(A, B)` to
@@ -143,9 +143,10 @@ def IsPairTrivialized.gaugeNatIso {σ : R →+* R} {A B : S → GL (Fin n) R} {s
     fun {a b} _ ↦ hom_ext <| by
       rw [comp_val, comp_val, toFunctor_map_val, toFunctor_map_val,
         gaugeFamilyIso_hom_val, gaugeFamilyIso_hom_val]
-      have hunit : G b.as * pairTransport B b.as a.as =
-          pairTransport (fun s ↦ G s * B s * (G s₀)⁻¹) b.as a.as * G a.as := by
-        rw [pairTransport_mul_const, pairTransport_left_mul, mul_assoc, inv_mul_cancel, mul_one]
+      have hunit : G b.as * (B b.as / B a.as) =
+          (G b.as * B b.as * (G s₀)⁻¹) / (G a.as * B a.as * (G s₀)⁻¹) * G a.as := by
+        rw [mul_div_mul_right_eq_div]
+        simp [div_eq_mul_inv, mul_assoc]
       exact congrArg Units.val hunit
 
 /-- The forward component of `IsPairTrivialized.gaugeNatIso` at `a` is `G a.as`. -/
