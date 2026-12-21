@@ -19,9 +19,10 @@ import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Contraction
 In normal crossings coordinates `x : ι → R` with `f = ∏ i ∈ s, x i` and `T = R[1/f]`, choose
 any index `k` and algebra map `π : R →ₐ[A] Q`. Set `Tk = Q[1/∏ j ∈ s.erase k, π (x j)]`.
 The maps `TauCeti.DeRham.branchRestrict` and `TauCeti.DeRham.branchResidue` operate on logarithmic
-basis coefficients. When `k ∈ s` and `π (x k) = 0`, for example for the quotient `Q = R/(x k)`,
-`branchResidue` gives the Poincaré residue. The map `branchRestrict` is a coordinate-dependent
-complement that agrees with restriction on forms without a pole along the branch.
+basis coefficients. For `k ∈ s`, the quotient map `R → R/(x k)` gives the Poincaré residue on
+the branch. A map `π` with `π (x k) = 0` pulls that residue back along the induced map
+`R/(x k) → Q`. The map `branchRestrict` is a coordinate-dependent complement that agrees with
+restriction on forms without a pole along the branch.
 
 * `branchRestrict` kills the `k`-th basis one-form, sends `dx_j / x_j` (`j ∈ s.erase k`) to
   `d(π x_j) / π x_j`, and sends the other basis one-forms to `d(π x_j)`.
@@ -220,7 +221,8 @@ noncomputable def branchRestrict (n : ℕ) :
     (targetBasisForm (Tk := Tk) x s π k)
 
 /-- The left coefficient of the `k`-th logarithmic basis one-form, mapped along
-`π : R →ₐ[A] Q`. When `k ∈ s` and `π (x k) = 0`, this is the Poincaré branch residue. -/
+`π : R →ₐ[A] Q`. For `k ∈ s`, the quotient map `R → R/(x k)` gives the Poincaré residue on the
+branch. When `π (x k) = 0`, the coefficient is the pullback of that residue along `R/(x k) → Q`. -/
 noncomputable def branchResidue (n : ℕ) :
     logForms A R T (∏ i ∈ s, x i) (n + 1) →ₛₗ[(π : R →+* Q)]
       logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n :=
