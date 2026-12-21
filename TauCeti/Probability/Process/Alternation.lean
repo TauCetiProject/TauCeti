@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Adapted
 import Mathlib.MeasureTheory.Order.Group.Lattice
-import Mathlib.Topology.Order.LiminfLimsup
+import TauCeti.Topology.Order.LiminfLimsup
 
 /-!
 # Alternations of a path and one-sided limits along a set of times
@@ -64,7 +64,7 @@ open Filter MeasureTheory Set Topology
 
 namespace TauCeti
 
-variable {ι Ω : Type*} {X : ι → Ω → ℝ} {S S' T : Set ι} {a b : ℝ} {m n : ℕ} {ω : Ω}
+variable {ι Ω : Type*} {X : ι → Ω → ℝ} {S S' T : Set ι} {a a' b b' : ℝ} {m n : ℕ} {ω : Ω}
 
 section Alternation
 
@@ -96,16 +96,23 @@ theorem altSet_zero [Nonempty ι] : altSet X S a b 0 = univ :=
   eq_univ_of_forall fun _ ↦ mem_altSet_iff.2
     ⟨fun _ ↦ Classical.arbitrary ι, fun i hi ↦ by simp at hi, by simp, by simp, by simp⟩
 
-/-- There are more alternations along more times. -/
+/-- There are more alternations along more times, and between closer levels. -/
 @[gcongr]
-theorem altSet_subset_altSet (h : S ⊆ S') : altSet X S a b m ⊆ altSet X S' a b m :=
-  fun _ ⟨c, hc, hcS, hca, hcb⟩ ↦ ⟨c, hc, fun i hi ↦ h (hcS i hi), hca, hcb⟩
+theorem altSet_subset_altSet (h : S ⊆ S') (ha : a ≤ a') (hb : b' ≤ b) :
+    altSet X S a b m ⊆ altSet X S' a' b' m :=
+  fun _ ⟨c, hc, hcS, hca, hcb⟩ ↦ ⟨c, hc, fun i hi ↦ h (hcS i hi), fun i hi ↦ (hca i hi).trans ha,
+    fun i hi ↦ hb.trans (hcb i hi)⟩
 
-/-- There are more infinite alternations along more times. -/
+/-- A path with `n` alternations has `m` alternations for every `m ≤ n`. -/
+theorem altSet_antitone : Antitone (altSet X S a b) :=
+  fun m n hmn _ ⟨c, hc, hcS, hca, hcb⟩ ↦ ⟨c, hc.mono (Iio_subset_Iio (by omega)),
+    fun i hi ↦ hcS i (by omega), fun i hi ↦ hca i (by omega), fun i hi ↦ hcb i (by omega)⟩
+
+/-- There are more infinite alternations along more times, and between closer levels. -/
 @[gcongr]
-theorem infiniteAlt_subset_infiniteAlt (h : S ⊆ S') :
-    infiniteAlt X S a b ⊆ infiniteAlt X S' a b :=
-  iInter_mono fun _ ↦ altSet_subset_altSet h
+theorem infiniteAlt_subset_infiniteAlt (h : S ⊆ S') (ha : a ≤ a') (hb : b' ≤ b) :
+    infiniteAlt X S a b ⊆ infiniteAlt X S' a' b' :=
+  iInter_mono fun _ ↦ altSet_subset_altSet h ha hb
 
 /-- A path has `m + 1` alternations along `S` if and only if there are times `u < v` in `S` at which
 it is at most `a` and at least `b`, with `m` alternations along `S` before `u`. -/
@@ -150,7 +157,7 @@ theorem mem_altSet_succ_iff : ω ∈ altSet X S a b (m + 1) ↔
 theorem altSet_eq_iUnion_finset :
     altSet X S a b m = ⋃ F : {F : Finset ι // ↑F ⊆ S}, altSet X F.val a b m := by
   classical
-  refine Subset.antisymm ?_ (iUnion_subset fun F ↦ altSet_subset_altSet F.property)
+  refine Subset.antisymm ?_ (iUnion_subset fun F ↦ altSet_subset_altSet F.property le_rfl le_rfl)
   rintro ω ⟨c, hc, hcS, hca, hcb⟩
   refine mem_iUnion.2 ⟨⟨(Finset.range (2 * m)).image c, ?_⟩, c, hc, fun i hi ↦ ?_, hca, hcb⟩
   · simpa [subset_def] using hcS
@@ -190,18 +197,6 @@ end Alternation
 
 section Limits
 
-/-- **Doob's criterion.** A path which is bounded along a filter, and which is not both frequently
-at most `q` and frequently at least `r` for any rational numbers `q < r`, converges. -/
-private theorem exists_tendsto_of_not_frequently {l : Filter ι} {M : ℝ}
-    (hM : ∀ᶠ s in l, |X s ω| ≤ M)
-    (h : ∀ q r : ℚ, q < r → ¬((∃ᶠ s in l, X s ω ≤ q) ∧ ∃ᶠ s in l, (r : ℝ) ≤ X s ω)) :
-    ∃ y, Tendsto (X · ω) l (𝓝 y) := by
-  refine tendsto_of_no_upcrossings Rat.denseRange_cast ?_
-    (isBoundedUnder_of_eventually_le (hM.mono fun _ hs ↦ (abs_le.1 hs).2))
-    (isBoundedUnder_of_eventually_ge (hM.mono fun _ hs ↦ (abs_le.1 hs).1))
-  rintro _ ⟨q, rfl⟩ _ ⟨r, rfl⟩ hqr ⟨hq, hr⟩
-  exact h q r (Rat.cast_lt.1 hqr) ⟨hq.mono fun _ ↦ le_of_lt, hr.mono fun _ ↦ le_of_lt⟩
-
 variable [LinearOrder ι] [TopologicalSpace ι] [OrderClosedTopology ι] {x d : ι}
 
 /-- If a path is frequently at most `a` and frequently at least `b` at the times of `S` just after
@@ -225,7 +220,7 @@ theorem mem_infiniteAlt_of_frequently_nhdsGT (ha : ∃ᶠ s in 𝓝[S ∩ Ioi x]
       hua, hvb⟩
     have hsub : S ∩ Ioo x u ⊆ S ∩ Ioo x d ∩ Iio u :=
       fun s hs ↦ ⟨⟨hs.1, hs.2.1, hs.2.2.trans (huv.trans hvd)⟩, hs.2.2⟩
-    exact altSet_subset_altSet hsub (ih hxu)
+    exact altSet_subset_altSet hsub le_rfl le_rfl (ih hxu)
 
 /-- If a path is frequently at most `a` and frequently at least `b` at the times of `S` just before
 `x`, it has infinitely many alternations along `S` before `x`. -/
@@ -248,11 +243,11 @@ theorem mem_infiniteAlt_of_frequently_nhdsLT (ha : ∃ᶠ s in 𝓝[S ∩ Iio x]
       refine ⟨v, hvx, mem_altSet_succ_iff.2 ⟨u, ⟨huS, huv.le⟩, v, ⟨hvS, le_rfl⟩, huv, ?_, hua, hvb⟩⟩
       have hsub : S ∩ Iic z ⊆ S ∩ Iic v ∩ Iio u :=
         fun s hs ↦ ⟨⟨hs.1, hs.2.trans (hzu.trans huv).le⟩, hs.2.trans_lt hzu⟩
-      exact altSet_subset_altSet hsub hz
+      exact altSet_subset_altSet hsub le_rfl le_rfl hz
   refine mem_infiniteAlt_iff.2 fun m ↦ ?_
   obtain ⟨z, hzx, hz⟩ := key m
   have hsub : S ∩ Iic z ⊆ S ∩ Iio x := fun s hs ↦ ⟨hs.1, hs.2.trans_lt hzx⟩
-  exact altSet_subset_altSet hsub hz
+  exact altSet_subset_altSet hsub le_rfl le_rfl hz
 
 /-- A path which is bounded and does not have infinitely many alternations between rational levels
 at the times of `S` in `(x, d)` has a limit along `S` at `x` from the right. -/
@@ -260,7 +255,7 @@ theorem exists_tendsto_nhdsGT_of_notMem_infiniteAlt {M : ℝ} (hxd : x < d)
     (hM : ∀ s ∈ S ∩ Ioo x d, |X s ω| ≤ M)
     (h : ∀ q r : ℚ, q < r → ω ∉ infiniteAlt X (S ∩ Ioo x d) q r) :
     ∃ y, Tendsto (X · ω) (𝓝[S ∩ Ioi x] x) (𝓝 y) := by
-  refine exists_tendsto_of_not_frequently (M := M) ?_ fun q r hqr hf ↦
+  refine exists_tendsto_of_no_rat_upcrossings (M := M) ?_ fun q r hqr hf ↦
     h q r hqr (mem_infiniteAlt_of_frequently_nhdsGT hf.1 hf.2 hxd)
   filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hxd)]
     with s hs hsd using hM s ⟨hs.1, hs.2, hsd⟩
@@ -271,7 +266,7 @@ theorem exists_tendsto_nhdsLT_of_notMem_infiniteAlt {M : ℝ}
     (hM : ∀ s ∈ S ∩ Iio x, |X s ω| ≤ M)
     (h : ∀ q r : ℚ, q < r → ω ∉ infiniteAlt X (S ∩ Iio x) q r) :
     ∃ y, Tendsto (X · ω) (𝓝[S ∩ Iio x] x) (𝓝 y) := by
-  refine exists_tendsto_of_not_frequently (M := M) ?_ fun q r hqr hf ↦
+  refine exists_tendsto_of_no_rat_upcrossings (M := M) ?_ fun q r hqr hf ↦
     h q r hqr (mem_infiniteAlt_of_frequently_nhdsLT hf.1 hf.2)
   filter_upwards [self_mem_nhdsWithin] with s hs using hM s hs
 
@@ -309,7 +304,7 @@ theorem antitone_regularitySet [Preorder ι] (T : Set ι) (X : ι → Ω → ℝ
     Antitone (regularitySet T X) := by
   rintro d e hde ω ⟨hω, M, hM⟩
   have hsub : T ∩ Iic d ⊆ T ∩ Iic e := inter_subset_inter_right _ (Iic_subset_Iic.2 hde)
-  exact ⟨fun q r hqr h ↦ hω q r hqr (infiniteAlt_subset_infiniteAlt hsub h),
+  exact ⟨fun q r hqr h ↦ hω q r hqr (infiniteAlt_subset_infiniteAlt hsub le_rfl le_rfl h),
     M, fun s hs ↦ hM s (hsub hs)⟩
 
 /-- Bounded paths with finitely many alternations between rational numbers have one-sided limits. -/
@@ -321,32 +316,29 @@ theorem isRegularityFamily_regularitySet [LinearOrder ι] [TopologicalSpace ι]
     rintro x d ω hxd ⟨hω, M, hM⟩
     have hsub : T ∩ Ioo x d ⊆ T ∩ Iic d := fun s hs ↦ ⟨hs.1, hs.2.2.le⟩
     exact exists_tendsto_nhdsGT_of_notMem_infiniteAlt hxd (fun s hs ↦ hM s (hsub hs))
-      fun q r hqr h ↦ hω q r hqr (infiniteAlt_subset_infiniteAlt hsub h)
+      fun q r hqr h ↦ hω q r hqr (infiniteAlt_subset_infiniteAlt hsub le_rfl le_rfl h)
   exists_tendsto_nhdsLT := by
     rintro x d ω hxd ⟨hω, M, hM⟩
     have hsub : T ∩ Iio x ⊆ T ∩ Iic d := fun s hs ↦ ⟨hs.1, hs.2.le.trans hxd⟩
     exact exists_tendsto_nhdsLT_of_notMem_infiniteAlt (fun s hs ↦ hM s (hsub hs))
-      fun q r hqr h ↦ hω q r hqr (infiniteAlt_subset_infiniteAlt hsub h)
+      fun q r hqr h ↦ hω q r hqr (infiniteAlt_subset_infiniteAlt hsub le_rfl le_rfl h)
 
 /-- Along a countable set of times, the regularity set at `d` is measurable for any σ-algebra for
 which the values of the process at these times up to `d` are. -/
 theorem measurableSet_regularitySet [Preorder ι] {mΩ : MeasurableSpace Ω} {d : ι}
     (hT : (T ∩ Iic d).Countable) (hX : ∀ s ∈ T ∩ Iic d, Measurable (X s)) :
     MeasurableSet (regularitySet T X d) := by
+  have : Countable ↥(T ∩ Iic d) := hT.to_subtype
   have h : regularitySet T X d =
       (⋂ q : ℚ, ⋂ r : ℚ, ⋂ _ : q < r, (infiniteAlt X (T ∩ Iic d) q r)ᶜ) ∩
-        ⋃ M : ℕ, ⋂ s ∈ T ∩ Iic d, {ω | |X s ω| ≤ M} := by
+        {ω | BddAbove (range fun s : ↥(T ∩ Iic d) ↦ |X s ω|)} := by
     ext ω
     rw [mem_regularitySet_iff, mem_inter_iff]
-    refine and_congr (by simp) ?_
-    simp only [mem_iUnion, mem_iInter, mem_ofPred_eq]
-    refine ⟨fun ⟨M, hM⟩ ↦ ?_, fun ⟨M, hM⟩ ↦ ⟨M, hM⟩⟩
-    obtain ⟨n, hn⟩ := exists_nat_ge M
-    exact ⟨n, fun s hs ↦ (hM s hs).trans hn⟩
+    exact and_congr (by simp) (by simp [bddAbove_def])
   rw [h]
-  refine .inter (.iInter fun q ↦ .iInter fun r ↦ .iInter fun _ ↦
-    (measurableSet_infiniteAlt hT hX).compl) (.iUnion fun M ↦ .biInter hT fun s hs ↦ ?_)
-  exact measurableSet_le ((hX s hs).abs) measurable_const
+  exact .inter (.iInter fun q ↦ .iInter fun r ↦ .iInter fun _ ↦
+    (measurableSet_infiniteAlt hT hX).compl)
+    (measurableSet_bddAbove_range fun s ↦ (hX s s.property).abs)
 
 /-- The regularity set at `d` of an adapted process along a countable set of times is known at
 time `d`. -/

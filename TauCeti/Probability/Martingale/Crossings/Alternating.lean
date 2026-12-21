@@ -40,6 +40,12 @@ namespace MeasureTheory
 
 variable {Ω : Type*} {a b : ℝ} {f : ℕ → Ω → ℝ} {N m n : ℕ} {ω : Ω}
 
+/-- At times in `ℕ`, the stopped value of a sequence is its value at this time. -/
+private theorem stoppedValue_natCast (τ : Ω → ℕ) :
+    stoppedValue f (fun ω ↦ (τ ω : WithTop ℕ)) ω = f (τ ω) ω := by
+  rw [stoppedValue, ← Nat.cast_id (τ ω), ← WithTop.coe_natCast,
+    WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe, Nat.cast_id]
+
 /-- The upcrossing strategy is either out of the market or holds one unit. -/
 theorem upcrossingStrat_eq_zero_or_one :
     upcrossingStrat a b f N n ω = 0 ∨ upcrossingStrat a b f N n ω = 1 := by
@@ -137,9 +143,10 @@ theorem le_upcrossingsBefore_iff_exists_alternating (hab : a < b) :
     · obtain ⟨j, rfl | rfl⟩ := i.even_or_odd'
       · exact hc0 j ▸ hL j (by omega)
       · exact hc1 j ▸ hU j (by omega)
-    · rw [hc0]
+    · rw [hc0, ← stoppedValue_natCast (f := f) (ω := ω) fun ω ↦ lowerCrossingTime a b f N i ω]
       exact stoppedValue_lowerCrossingTime (hL i hi).ne
-    · rw [hc1]
+    · rw [hc1,
+        ← stoppedValue_natCast (f := f) (ω := ω) fun ω ↦ upperCrossingTime a b f N (i + 1) ω]
       exact stoppedValue_upperCrossingTime (hU i hi).ne
   · rintro ⟨c, hc, hcN, ha, hb⟩
     refine le_csSup (upperCrossingTime_lt_bddAbove hab) ?_
