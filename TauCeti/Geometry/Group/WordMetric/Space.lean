@@ -89,7 +89,8 @@ theorem lipschitzWith_map (Q : Group.Generators H κ) (f : G →* H) {M : ℕ}
 /-- The identity on the underlying group is Lipschitz from a finite generating family
 to any other family. -/
 @[to_additive /-- Change of additive generators is Lipschitz for a finite source family. -/]
-theorem lipschitzWith_changeGenerators [Finite ι] (Q : Group.Generators G κ) :
+theorem lipschitzWith_toWithWordMetric_symm_trans_toWithWordMetric
+    [Finite ι] (Q : Group.Generators G κ) :
     LipschitzWith (↑(⨆ i, Q.wordLength (P.val i)) : NNReal)
       (P.toWithWordMetric.symm.trans Q.toWithWordMetric) := by
   simpa only [MulEquiv.coe_trans, MonoidHom.coe_id, Function.id_comp] using
@@ -99,9 +100,11 @@ theorem lipschitzWith_changeGenerators [Finite ι] (Q : Group.Generators G κ) :
 /-- The reverse bound needs only finiteness of the target family. Together the two
 bounds give a bi-Lipschitz equivalence for finite families. -/
 @[to_additive /-- The reverse bound for change of additive generators. -/]
-theorem antilipschitzWith_changeGenerators [Finite κ] (Q : Group.Generators G κ) :
+theorem antilipschitzWith_toWithWordMetric_symm_trans_toWithWordMetric
+    [Finite κ] (Q : Group.Generators G κ) :
     AntilipschitzWith (↑(⨆ i, P.wordLength (Q.val i)) : NNReal)
       (P.toWithWordMetric.symm.trans Q.toWithWordMetric) :=
-  (Q.lipschitzWith_changeGenerators P).to_rightInverse fun x => by simp
+  (Q.lipschitzWith_toWithWordMetric_symm_trans_toWithWordMetric P).to_rightInverse
+    fun x => by simp
 
 end Group.Generators
