@@ -48,6 +48,10 @@ of `T⁻¹`.
   `T ^ N p(T⁻¹)`.
 * `Polynomial.toLaurent_expand_X_pow_mul`: under `X ↦ T ^ k`, multiplication by `X ^ n`
   becomes multiplication by `T (k n)`.
+* `LaurentPolynomial.toLaurent_eq_invert_toLaurent_iff`: `P(T) = Q(T⁻¹)` iff `P` and `Q` are the
+  same constant polynomial.
+* `LaurentPolynomial.bijective_toLaurent_add_invert_X_mul`: every Laurent polynomial decomposes
+  uniquely as `P(T) + T⁻¹ Q(T⁻¹)` with `P, Q : R[X]`.
 * `LaurentPolynomial.toLaurent_comp_mapRingHom`: the inclusion of polynomials commutes with maps
   of coefficient rings.
 * `Polynomial.toLaurent_mul_T_neg_one`: `p T⁻¹ = divX p + p(0) T⁻¹`.
@@ -160,6 +164,68 @@ theorem _root_.Polynomial.toLaurent_expand_X_pow_mul (k n : ℕ) (p : R[X]) :
   rw [map_mul, map_mul, map_pow, expand_X, ← pow_mul, toLaurent_X_pow]
   push_cast
   rfl
+
+/-- `P(T) = Q(T⁻¹)` as Laurent polynomials over a commutative semiring `R` if and only if `P` and
+`Q` are the same constant polynomial.
+
+Adapted from `New.Variety.eq_C_of_toLaurent_eq` in
+`grh/src/Lib/General/Algebra/PerfectAlgebras.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem toLaurent_eq_invert_toLaurent_iff {P Q : R[X]} :
+    P.toLaurent = invert Q.toLaurent ↔ ∃ c : R, P = Polynomial.C c ∧ Q = Polynomial.C c := by
+  refine ⟨fun hPQ ↦ ?_, ?_⟩
+  · have hP : P = Polynomial.C (Q.coeff 0) := by
+      rw [Q.as_sum_range] at hPQ
+      simpa using congrArg trunc hPQ
+    have hQ : Q = Polynomial.C (Q.coeff 0) := by
+      rw [← toLaurent_inj, ← invert.injective.eq_iff, ← hPQ, hP]
+      simp
+    exact ⟨Q.coeff 0, hP, hQ⟩
+  · rintro ⟨c, rfl, rfl⟩
+    simp
+
+/-- Every Laurent polynomial over a commutative semiring `R` decomposes uniquely as
+`P(T) + T⁻¹ Q(T⁻¹)` with `P, Q : R[X]`.
+
+Adapted from `New.Variety.surjective_toLaurent_add_invert` in
+`grh/src/Lib/General/Algebra/PerfectAlgebras.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem bijective_toLaurent_add_invert_X_mul :
+    Function.Bijective
+      (Function.uncurry fun P Q : R[X] ↦ P.toLaurent + invert (X * Q).toLaurent) := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨P₁, Q₁⟩ ⟨P₂, Q₂⟩ h
+    simp only [Function.uncurry] at h
+    have hzero (P : R[X]) : trunc (invert P.toLaurent * T (-1)) = 0 := by
+      rw [P.as_sum_range]
+      simp only [map_sum, Finset.sum_mul, ← C_mul_X_pow_eq_monomial, map_mul, map_pow, toLaurent_C,
+        toLaurent_X, invert_C, invert_T, T_pow, mul_assoc, ← T_add, trunc_C_mul_T]
+      exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right (by omega)
+    have hinv (f : R[T;T⁻¹]) : invert (invert f) = f := by
+      induction f using LaurentPolynomial.induction_on' with
+      | add _ _ hu hv => simp [hu, hv]
+      | C_mul_T n a => simp
+    have hP : P₁ = P₂ := by
+      simpa [map_mul, mul_comm (T (-1)), hzero] using congrArg trunc h
+    have hQ : Q₁ = Q₂ := by
+      have h' := congrArg (fun f ↦ trunc (invert f * T (-1))) h
+      simp only [map_add, add_mul, map_mul, hinv, hzero, zero_add, toLaurent_X, invert_T,
+        neg_neg, mul_comm (T 1), mul_assoc, ← T_add, neg_add_cancel, T_zero, mul_one,
+        trunc_toLaurent] at h'
+      exact h'
+    exact Prod.ext hP hQ
+  · intro f
+    induction f using LaurentPolynomial.induction_on' with
+    | add u v hu hv =>
+      obtain ⟨⟨P₁, Q₁⟩, rfl⟩ := hu
+      obtain ⟨⟨P₂, Q₂⟩, rfl⟩ := hv
+      exact ⟨(P₁ + P₂, Q₁ + Q₂), by simp [Function.uncurry, mul_add, add_add_add_comm]⟩
+    | C_mul_T n a =>
+      obtain n | n := n
+      · exact ⟨(monomial n a, 0), by simp [Function.uncurry]⟩
+      · exact ⟨(0, monomial n a), by simp [Function.uncurry, Int.negSucc_eq]⟩
 
 end CommSemiring
 
