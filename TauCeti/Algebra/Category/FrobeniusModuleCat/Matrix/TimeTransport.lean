@@ -261,39 +261,6 @@ theorem exists_commonPathDomain_timeTransport {ι τ : Type*} [TopologicalSpace 
 
 section GaugeAndReversal
 
-/-- Time-dependent gauge transformation `σ(γ t) * A t * (γ t)⁻¹` of a system family `A`.
-The definition is exposed so downstream gauge isomorphisms have definitionally equal endpoints. -/
-@[expose] def gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
-    (t : τ) : GL (Fin n) R :=
-  ((⟨n, A t⟩ : MatrixDifferenceSystem σ).gauge (γ t)).matrix
-
-/-- Evaluation formula for a time-dependent gauge transformation of a system family. -/
-@[simp]
-theorem gaugeFamily_apply {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
-    (t : τ) :
-    gaugeFamily σ γ A t = Units.map (RingHom.mapMatrix (m := Fin n) σ :
-      Matrix _ _ R →* Matrix _ _ R) (γ t) * A t * (γ t)⁻¹ :=
-  gauge_matrix _ _
-
-section GaugeFamily
-
-variable {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
-
-/-- If `B` is horizontal from `A s` to `A t`, then `γ t * B * (γ s)⁻¹` is horizontal
-between the gauged systems at `s` and `t`. -/
-theorem gaugeFamily_horizontal {s t : τ} {B : Matrix (Fin n) (Fin n) R}
-    (h : B.map σ * (A s).val = (A t).val * B) :
-    ((γ t).val * B * ((γ s)⁻¹).val).map σ * (gaugeFamily σ γ A s).val =
-      (gaugeFamily σ γ A t).val * ((γ t).val * B * ((γ s)⁻¹).val) := by
-  let f : (⟨n, A s⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, A t⟩ := homMk B h
-  have hc := (((⟨n, A s⟩ : MatrixDifferenceSystem σ).gaugeIso (γ s)).inv ≫ f ≫
-    ((⟨n, A t⟩ : MatrixDifferenceSystem σ).gaugeIso (γ t)).hom).property
-  -- The source and target size indices of the composite both reduce to `Fin n`.
-  simpa only [f, comp_val, homMk_val, gaugeIso_inv_val, gaugeIso_hom_val, gauge_matrix,
-    gaugeFamily_apply] using! hc
-
-end GaugeFamily
-
 /-- Time-dependent gauge transformations preserve time-transport cocycles. -/
 theorem IsTimeTransport.gauge {G τ : Type*} [Monoid G] [MulAction G τ] {n : ℕ}
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
@@ -301,18 +268,7 @@ theorem IsTimeTransport.gauge {G τ : Type*} [Monoid G] [MulAction G τ] {n : �
     IsTimeTransport σ (gaugeFamily σ γ A) (B.changeFrame γ) where
   horizontal g t := by
     simpa only [AutomorphyFactor.changeFrame_apply, Units.val_mul] using
-      gaugeFamily_horizontal σ γ A (hB.horizontal g t)
-
-/-- Spatial reversal of a system family: `A(t) ↦ σ⁻¹(A t)⁻¹`. -/
-def reverseFamily {τ : Type*} {n : ℕ} (σ : R ≃+* R) (A : τ → GL (Fin n) R)
-    (t : τ) : GL (Fin n) R :=
-  reverseMatrix σ (A t)
-
-/-- Evaluation formula for spatial reversal of a system family. -/
-@[simp]
-theorem reverseFamily_apply {τ : Type*} {n : ℕ} (σ : R ≃+* R) (A : τ → GL (Fin n) R)
-    (t : τ) : reverseFamily σ A t = reverseMatrix σ (A t) := by
-  rfl
+      σ.gaugeFamily_horizontal γ A (hB.horizontal g t)
 
 /-- Reversal preserves time-transport cocycles with the exact same transport matrices `B`. -/
 theorem isTimeTransport_reverseFamily_iff {G τ : Type*} [Monoid G] [MulAction G τ] {n : ℕ}
@@ -331,14 +287,22 @@ functor of the reversed family. -/
 theorem IsTimeTransport.toFunctor_reverse {G τ : Type*} [Monoid G] [MulAction G τ] {n : ℕ}
     (σ : R ≃+* R) {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport (σ : R →+* R) A B) :
-    hB.toFunctor ⋙ reverse σ = ((isTimeTransport_reverseFamily_iff σ A B).mpr hB).toFunctor :=
-  CategoryTheory.Functor.hext
-    (fun a ↦ by simp only [Functor.comp_obj, IsTimeTransport.toFunctor_obj, reverse_obj_eq,
-      reverseFamily_apply])
-    fun {a _} f ↦ heq_of_eq <| hom_ext <| by
-      -- Both functors use the same coefficient matrix on arrows of the same size.
-      simp only [Functor.comp_map, reverse_map_val, IsTimeTransport.toFunctor_map_val]
-      rfl
+    hB.toFunctor ⋙ reverse σ = ((isTimeTransport_reverseFamily_iff σ A B).mpr hB).toFunctor := by
+  have hobj (a : ActionCategory G τ) :
+      (hB.toFunctor ⋙ reverse σ).obj a =
+        ((isTimeTransport_reverseFamily_iff σ A B).mpr hB).toFunctor.obj a := by
+    simp only [Functor.comp_obj, IsTimeTransport.toFunctor_obj, reverse_obj_eq, reverseFamily_apply]
+  refine CategoryTheory.Functor.hext hobj fun a b f ↦ (Subtype.heq_iff_coe_heq ?_ ?_).2 ?_
+  · simp only [hobj]
+  · have ha := hobj a
+    have hb := hobj b
+    generalize (hB.toFunctor ⋙ reverse σ).obj a = X at ha ⊢
+    generalize (hB.toFunctor ⋙ reverse σ).obj b = Y at hb ⊢
+    subst X Y
+    rfl
+  simp only [Functor.comp_map, reverse_map_val, IsTimeTransport.toFunctor_map_val]
+  -- Reversal leaves the matrix size and the time-transport matrix unchanged.
+  rfl
 
 /-- Spatial reversal commutes with time-dependent gauges. -/
 theorem reverseFamily_gaugeFamily {τ : Type*} {n : ℕ} (σ : R ≃+* R)
@@ -358,10 +322,10 @@ def IsTimeTransport.gaugeNatIso {G τ : Type*} [Monoid G] [MulAction G τ] {n : 
     hB.toFunctor ≅ (hB.gauge γ).toFunctor :=
   NatIso.ofComponents
     -- Each object is the rank-`n` system at `a.back`; `gaugeFamily` is the matrix of its gauge.
-    (fun a ↦ (⟨n, A a.back⟩ : MatrixDifferenceSystem σ).gaugeIso (γ a.back))
+    (fun a ↦ gaugeFamilyIso σ γ A a.back)
     fun {a b} f ↦ hom_ext <| by
       have hf : f.hom • a.back = b.back := f.map_val
-      simp only [comp_val, IsTimeTransport.toFunctor_map_val, gaugeIso_hom_val]
+      simp only [comp_val, IsTimeTransport.toFunctor_map_val, gaugeFamilyIso_hom_val]
       -- Both coordinates are matrices over `Fin n` by the definition of `toFunctor`.
       change (γ b.back * B f.hom a.back).val =
         (B.changeFrame γ f.hom a.back * γ a.back).val
@@ -374,10 +338,7 @@ theorem IsTimeTransport.gaugeNatIso_hom_app_val {G τ : Type*} [Monoid G] [MulAc
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
     ((hB.gaugeNatIso γ).hom.app a).val = (γ a.back).val :=
-  -- The component is `gaugeIso (γ a.back)` at the rank-`n` system of `a.back`, by definition of
-  -- `NatIso.ofComponents`; rewriting with `NatIso.ofComponents_hom_app` fails because the objects
-  -- are not syntactically in `toFunctor_obj` form.
-  gaugeIso_hom_val (⟨n, A a.back⟩ : MatrixDifferenceSystem σ) (γ a.back)
+  gaugeFamilyIso_hom_val σ γ A a.back
 
 /-- The inverse component of `IsTimeTransport.gaugeNatIso` at `a` is `(γ a.back)⁻¹`. -/
 @[simp]
@@ -385,8 +346,7 @@ theorem IsTimeTransport.gaugeNatIso_inv_app_val {G τ : Type*} [Monoid G] [MulAc
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
     ((hB.gaugeNatIso γ).inv.app a).val = ((γ a.back)⁻¹).val :=
-  -- The component is the inverse of `gaugeIso (γ a.back)`, as above.
-  gaugeIso_inv_val (⟨n, A a.back⟩ : MatrixDifferenceSystem σ) (γ a.back)
+  gaugeFamilyIso_inv_val σ γ A a.back
 
 /-- Over `RatFunc K` with `q`-rescaling, `reverseFamily` sends `A(t)` to `A(q⁻¹ z, t)⁻¹`. -/
 theorem reverseFamily_rescale {K : Type u} [Field K] (q : Kˣ) {τ : Type*} {n : ℕ}

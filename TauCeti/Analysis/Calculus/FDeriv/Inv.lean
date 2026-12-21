@@ -18,7 +18,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Analysis.Calculus.FDeriv.Comp
-import TauCeti.Analysis.Calculus.FDeriv.Adjugate
+import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.LinearAlgebra.Complex.Module
 
@@ -59,39 +60,12 @@ theorem hasFDerivAt_inv {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintyp
       (-ContinuousLinearMap.mulLeftRight 𝕜 (Matrix ι ι 𝕜) A⁻¹ A⁻¹) A := by
   have hd := differentiable_det A
   have hne := hd.continuousAt.eventually_ne hdet.ne_zero
-  -- Transport through the entry-function equivalence before using Pi differentiability.
-  have hRows : DifferentiableAt 𝕜
-      ((ofContinuousLinearEquiv 𝕜 : (ι → ι → 𝕜) ≃L[𝕜] Matrix ι ι 𝕜).symm) A :=
-    (ofContinuousLinearEquiv 𝕜 : (ι → ι → 𝕜) ≃L[𝕜] Matrix ι ι 𝕜).symm.differentiableAt
-  have hAdjRows : DifferentiableAt 𝕜 (fun B : Matrix ι ι 𝕜 ↦ of.symm B.adjugate) A := by
-    simp only [coe_ofContinuousLinearEquiv_symm] at hRows
-    exact differentiableAt_pi.mpr fun i ↦ differentiableAt_pi.mpr fun j ↦
-      differentiableAt_adjugate_apply id A
-        (fun k l ↦ differentiableAt_pi.mp (differentiableAt_pi.mp hRows k) l) i j
-  have hAdj : DifferentiableAt 𝕜 (adjugate : Matrix ι ι 𝕜 → Matrix ι ι 𝕜) A := by
-    simpa only [Function.comp_def, coe_ofContinuousLinearEquiv, Equiv.apply_symm_apply] using!
-      (ofContinuousLinearEquiv 𝕜 : (ι → ι → 𝕜) ≃L[𝕜] Matrix ι ι 𝕜).differentiableAt.comp A
-        hAdjRows
-  have hInv : DifferentiableAt 𝕜 (fun B : Matrix ι ι 𝕜 ↦ B⁻¹) A := by
-    simpa only [Matrix.inv_def, Ring.inverse_eq_inv, Pi.inv_apply] using!
-      (hd.inv hdet.ne_zero).fun_smul hAdj
-  -- Differentiating B * B⁻¹ = 1 determines the differential on every direction.
-  have hmul : (fun B : Matrix ι ι 𝕜 ↦ B * B⁻¹) =ᶠ[𝓝 A] fun _ ↦ 1 := by
-    filter_upwards [hne] with B hB
-    exact mul_nonsing_inv B hB.isUnit
-  have hzero := ((hasFDerivAt_id A).fun_mul' hInv.hasFDerivAt).congr_of_eventuallyEq hmul.symm
-  apply hInv.hasFDerivAt.congr_fderiv
-  ext1 H
-  have hz : H * A⁻¹ + A * fderiv 𝕜 Inv.inv A H = 0 := by
-    have h := congrArg (fun L : Matrix ι ι 𝕜 →L[𝕜] Matrix ι ι 𝕜 ↦ L H)
-      (hzero.unique (hasFDerivAt_const (1 : Matrix ι ι 𝕜) A))
-    simpa [add_apply,
-      smul_apply, smul_eq_mul, op_smul_eq_mul,
-      ContinuousLinearMap.id_apply, add_comm] using! h
-  have hz' := congrArg (fun M ↦ A⁻¹ * M) hz
-  simpa [mul_add, ← Matrix.mul_assoc, nonsing_inv_mul _ hdet,
-    eq_neg_iff_add_eq_zero, add_comm, neg_apply,
-    ContinuousLinearMap.mulLeftRight_apply] using! hz'
+  have hu : ∀ᶠ B in 𝓝 A, IsUnit B :=
+    hne.mono fun B hB ↦ B.isUnit_iff_isUnit_det.mpr hB.isUnit
+  have h := (hasFDerivAt_id (𝕜 := 𝕜) A).ringInverse_of_eventually_isUnit hu
+  rw [show (Inv.inv : Matrix ι ι 𝕜 → Matrix ι ι 𝕜) = Ring.inverse from
+    funext nonsing_inv_eq_ringInverse]
+  simpa only [id_eq, ContinuousLinearMap.comp_id] using h
 
 end Matrix
 

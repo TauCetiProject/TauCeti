@@ -37,6 +37,17 @@ variable {R : Type u} [Semiring R] (σ : R ≃+* R)
 def reverseMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) : GL ι R :=
   (Units.mapEquiv (σ.symm.mapMatrix (m := ι)).toMulEquiv A)⁻¹
 
+/-- Spatial reversal of a system family: `A(t) ↦ σ⁻¹(A t)⁻¹`. -/
+def reverseFamily {τ : Type*} {n : ℕ} (σ : R ≃+* R) (A : τ → GL (Fin n) R)
+    (t : τ) : GL (Fin n) R :=
+  reverseMatrix σ (A t)
+
+/-- Evaluation formula for spatial reversal of a system family. -/
+@[simp]
+theorem reverseFamily_apply {τ : Type*} {n : ℕ} (σ : R ≃+* R) (A : τ → GL (Fin n) R)
+    (t : τ) : reverseFamily σ A t = reverseMatrix σ (A t) := by
+  rfl
+
 /-- Evaluation formula for `reverseMatrix`. -/
 theorem reverseMatrix_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
     reverseMatrix σ A =

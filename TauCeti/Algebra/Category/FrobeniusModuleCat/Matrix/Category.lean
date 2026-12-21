@@ -77,14 +77,6 @@ def homMk {A B : MatrixDifferenceSystem σ} (H : Matrix (Fin B.size) (Fin A.size
 @[ext] theorem hom_ext {A B : MatrixDifferenceSystem σ} {f g : A ⟶ B}
     (h : f.val = g.val) : f = g := Subtype.ext h
 
-/-- Morphisms with equal source and target systems are heterogeneously equal when their
-underlying matrices are heterogeneously equal. -/
-theorem hom_heq_of_val_heq {X₁ X₂ Y₁ Y₂ : MatrixDifferenceSystem σ}
-    (hX : X₁ = X₂) (hY : Y₁ = Y₂) {f : X₁ ⟶ Y₁} {g : X₂ ⟶ Y₂} (hv : f.val ≍ g.val) : f ≍ g := by
-  subst hX
-  subst hY
-  exact heq_of_eq (hom_ext (eq_of_heq hv))
-
 @[simp] theorem id_val (A : MatrixDifferenceSystem σ) : (𝟙 A : A ⟶ A).val = 1 := (rfl)
 
 @[simp] theorem comp_val {A B C : MatrixDifferenceSystem σ} (f : A ⟶ B) (g : B ⟶ C) :
@@ -191,6 +183,60 @@ theorem gaugeIso_trans_gaugeIso (A : MatrixDifferenceSystem σ) (G H : GL (Fin A
   change H.val * G.val =
     (1 : Matrix (Fin A.size) (Fin A.size) R).submatrix (Fin.cast rfl) id * (H * G).val
   simp
+
+/-- Time-dependent gauge transformation `σ(γ t) * A t * (γ t)⁻¹` of a system family `A`. -/
+def gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
+    (t : τ) : GL (Fin n) R :=
+  ((⟨n, A t⟩ : MatrixDifferenceSystem σ).gauge (γ t)).matrix
+
+/-- Evaluation formula for a time-dependent gauge transformation of a system family. -/
+@[simp]
+theorem gaugeFamily_apply {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
+    (t : τ) :
+    gaugeFamily σ γ A t = Units.map (RingHom.mapMatrix (m := Fin n) σ :
+      Matrix _ _ R →* Matrix _ _ R) (γ t) * A t * (γ t)⁻¹ :=
+  gauge_matrix _ _
+
+/-- Gauging a single fibre gives the corresponding fibre of the gauged family. -/
+theorem gauge_eq_gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
+    (t : τ) :
+    (⟨n, A t⟩ : MatrixDifferenceSystem σ).gauge (γ t) = ⟨n, gaugeFamily σ γ A t⟩ := (rfl)
+
+/-- The gauge isomorphism with target expressed as a fibre of the gauged family. -/
+def gaugeFamilyIso {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R) (t : τ) :
+    (⟨n, A t⟩ : MatrixDifferenceSystem σ) ≅ ⟨n, gaugeFamily σ γ A t⟩ :=
+  (⟨n, A t⟩ : MatrixDifferenceSystem σ).gaugeIso (γ t) ≪≫ eqToIso (gauge_eq_gaugeFamily σ γ A t)
+
+@[simp] theorem gaugeFamilyIso_hom_val {τ : Type*} {n : ℕ} (σ : R →+* R)
+    (γ A : τ → GL (Fin n) R) (t : τ) :
+    (gaugeFamilyIso σ γ A t).hom.val = (γ t).val := by
+  rw [gaugeFamilyIso, Iso.trans_hom, comp_val, eqToIso.hom, eqToHom_val, gaugeIso_hom_val]
+  exact Matrix.one_mul _
+
+@[simp] theorem gaugeFamilyIso_inv_val {τ : Type*} {n : ℕ} (σ : R →+* R)
+    (γ A : τ → GL (Fin n) R) (t : τ) :
+    (gaugeFamilyIso σ γ A t).inv.val = ((γ t)⁻¹).val := by
+  rw [gaugeFamilyIso, Iso.trans_inv, comp_val, eqToIso.inv, eqToHom_val, gaugeIso_inv_val]
+  exact Matrix.mul_one _
+
+section GaugeFamily
+
+variable {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
+
+/-- If `B` is horizontal from `A s` to `A t`, then `γ t * B * (γ s)⁻¹` is horizontal
+between the gauged systems at `s` and `t`. -/
+theorem _root_.RingHom.gaugeFamily_horizontal {s t : τ} {B : Matrix (Fin n) (Fin n) R}
+    (h : B.map σ * (A s).val = (A t).val * B) :
+    ((γ t).val * B * ((γ s)⁻¹).val).map σ * (gaugeFamily σ γ A s).val =
+      (gaugeFamily σ γ A t).val * ((γ t).val * B * ((γ s)⁻¹).val) := by
+  let f : (⟨n, A s⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, A t⟩ := homMk B h
+  have hc := (((⟨n, A s⟩ : MatrixDifferenceSystem σ).gaugeIso (γ s)).inv ≫ f ≫
+    ((⟨n, A t⟩ : MatrixDifferenceSystem σ).gaugeIso (γ t)).hom).property
+  -- The source and target size indices of the composite both reduce to `Fin n`.
+  simpa only [f, comp_val, homMk_val, gaugeIso_inv_val, gaugeIso_hom_val, gauge_matrix,
+    gaugeFamily_apply] using! hc
+
+end GaugeFamily
 
 end Gauge
 

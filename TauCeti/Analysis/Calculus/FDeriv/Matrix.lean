@@ -456,7 +456,8 @@ theorem exists_eq_mulVec_add_of_forall_exists_fderiv_eq (hDo : IsOpen D) (hD : I
 
 end TauCeti
 
-/-- Differentiating a matrix-valued family entry by entry gives its Fréchet derivative. -/
+/-- For a matrix-valued family differentiable at `s`, the entries of its Fréchet derivative
+applied to `v` are the corresponding entrywise derivatives applied to `v`. -/
 theorem DifferentiableAt.matrixOf_fderiv_apply {𝕜 E R : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup R] [NormedSpace 𝕜 R]
     {ι κ : Type*} {P : E → Matrix ι κ R} {s : E} (hP : DifferentiableAt 𝕜 P s) (v : E) :
@@ -464,7 +465,7 @@ theorem DifferentiableAt.matrixOf_fderiv_apply {𝕜 E R : Type*} [NontriviallyN
   ext i j
   let L := Matrix.entryContinuousLinearMap 𝕜 R i j
   simpa [L, Function.comp_def] using
-    congrArg (fun T : E →L[𝕜] R ↦ T v) (L.hasFDerivAt.comp s hP.hasFDerivAt).fderiv
+    congrArg (fun T : E →L[𝕜] R ↦ T v) (L.fderiv_comp_left hP)
 
 /-- The product of two differentiable rectangular matrix families is differentiable. -/
 @[fun_prop]

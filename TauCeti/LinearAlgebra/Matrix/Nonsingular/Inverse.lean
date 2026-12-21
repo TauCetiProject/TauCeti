@@ -308,6 +308,18 @@ theorem smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul {P Q N : Matrix n 
   rw [← mulVec_mulVec, hNv, mulVec_smul, smul_comm, ← mulVec_smul, ← hQv,
     nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det Q).1 hQ)]
 
+/-- A common denominator for the difference between a matrix quotient and a scalar
+multiple of the identity over a field. -/
+theorem inv_smul_sub_smul_adjugate {K : Type*} [Field K] (p dp : K) (P dP : Matrix n n K)
+    (hp : p ≠ 0) (hP : P.det ≠ 0) :
+    (p * P.det)⁻¹ • (p • (dP * P.adjugate) - (dp * P.det) • 1) =
+      dP * P⁻¹ - (dp / p) • 1 := by
+  rw [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.mul_smul, smul_sub, smul_smul, smul_smul,
+    mul_inv, mul_right_comm, inv_mul_cancel₀ hp, one_mul]
+  congr 2
+  rw [mul_comm dp, ← mul_assoc, mul_assoc p⁻¹, inv_mul_cancel₀ hP, mul_one,
+    mul_comm, div_eq_mul_inv]
+
 end Matrix
 
 namespace LinearMap

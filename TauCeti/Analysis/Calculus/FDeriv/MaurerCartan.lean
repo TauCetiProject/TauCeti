@@ -1,0 +1,259 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.FDeriv.Mul
+public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Algebra.Ring.Commutator
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.FDeriv.InverseProduct
+
+/-!
+# Fréchet calculus of the right Maurer–Cartan form
+
+For a map `O` into a normed algebra, the right Maurer–Cartan form at `x` sends
+`v` to `(∂ᵥO)(x) (O x)⁻¹`. This file gives the product, constant-multiplier,
+inverse, and pullback formulas, and computes the form of a square-zero perturbation.
+On a preconnected open set, differentiable unit-valued maps with equal forms and
+equal values at a point agree throughout the set.
+-/
+
+public section
+
+noncomputable section
+
+open ContinuousLinearMap
+open scoped Ring Topology ContDiff
+
+namespace TauCeti
+
+variable (𝕜 : Type*) {E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+
+/-- The **right Maurer–Cartan form** `O;x = (∂O) O⁻¹` of a map `O : E → 𝔸` at `x`: the one-form
+`v ↦ (∂ᵥO)(x) (O x)⁻¹`. -/
+def rightMaurerCartan (O : E → 𝔸) (x : E) : E →L[𝕜] 𝔸 :=
+  (mul 𝕜 𝔸).flip (O x)⁻¹ʳ ∘L fderiv 𝕜 O x
+
+/-- The right Maurer–Cartan form as a family of continuous linear maps. -/
+theorem rightMaurerCartan_def (O : E → 𝔸) :
+    rightMaurerCartan 𝕜 O = fun x ↦ (mul 𝕜 𝔸).flip (O x)⁻¹ʳ ∘L fderiv 𝕜 O x :=
+  (rfl)
+
+variable {𝕜}
+
+@[simp]
+theorem rightMaurerCartan_apply (O : E → 𝔸) (x v : E) :
+    rightMaurerCartan 𝕜 O x v = fderiv 𝕜 O x v * (O x)⁻¹ʳ :=
+  (rfl)
+
+/-- The derivative is the right Maurer–Cartan form multiplied by the value of the map at an
+invertible point. -/
+theorem _root_.IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul {O : E → 𝔸} {x : E}
+    (hOx : IsUnit (O x)) (v : E) :
+    fderiv 𝕜 O x v = rightMaurerCartan 𝕜 O x v * O x := by
+  rw [rightMaurerCartan_apply, Ring.inverse_mul_cancel_right _ _ hOx]
+
+/-- A constant map has vanishing Maurer–Cartan form. -/
+@[simp]
+theorem rightMaurerCartan_const (c : 𝔸) : rightMaurerCartan 𝕜 (fun _ : E ↦ c) = 0 := by
+  ext x v
+  simp
+
+variable {O O' : E → 𝔸} {x : E}
+
+/-- **The Maurer–Cartan form of a product**: `(OO');x = O;x + Ad(O)(O';x)`. -/
+theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : DifferentiableAt 𝕜 O' x)
+    (hO'x : IsUnit (O' x)) :
+    rightMaurerCartan 𝕜 (fun y ↦ O y * O' y) x =
+      rightMaurerCartan 𝕜 O x + mulLeftRight 𝕜 𝔸 (O x) (O x)⁻¹ʳ ∘L rightMaurerCartan 𝕜 O' x := by
+  ext v
+  simp [fderiv_fun_mul' hO hO', Ring.inverse_mul (.inr hO'x), add_mul, mul_assoc,
+    Ring.mul_inverse_cancel_left _ _ hO'x]
+  abel
+
+/-- Right multiplication by a constant unit leaves the right Maurer–Cartan form unchanged:
+`(Oc);x = O;x`. -/
+@[simp] theorem _root_.IsUnit.rightMaurerCartan_mul_const {c : 𝔸} (hc : IsUnit c) :
+    rightMaurerCartan 𝕜 (fun y ↦ O y * c) x = rightMaurerCartan 𝕜 O x := by
+  have hi : Function.LeftInverse ((mul 𝕜 𝔸).flip c⁻¹ʳ) ((mul 𝕜 𝔸).flip c) :=
+    fun a ↦ Ring.mul_inverse_cancel_right _ _ hc
+  ext v
+  have hd := ((mul 𝕜 𝔸).flip c).fderiv_comp_left_of_leftInverse _ hi O x
+  rw [rightMaurerCartan_apply, rightMaurerCartan_apply, Ring.inverse_mul (.inr hc)]
+  change fderiv 𝕜 (((mul 𝕜 𝔸).flip c) ∘ O) x v * _ = _
+  rw [hd, ContinuousLinearMap.comp_apply, ← mul_assoc]
+  exact congrArg (· * (O x)⁻¹ʳ) (hi _)
+
+/-- The transformation law for a change of frame followed by constant normalization. -/
+theorem rightMaurerCartan_mul_mul_const {c : 𝔸} (hO : DifferentiableAt 𝕜 O x)
+    (hO' : DifferentiableAt 𝕜 O' x) (hu : IsUnit (O' x)) (hc : IsUnit c) :
+    rightMaurerCartan 𝕜 (fun y ↦ O y * O' y * c) x =
+      rightMaurerCartan 𝕜 O x + mulLeftRight 𝕜 𝔸 (O x) (O x)⁻¹ʳ ∘L rightMaurerCartan 𝕜 O' x := by
+  rw [hc.rightMaurerCartan_mul_const, rightMaurerCartan_mul hO hO' hu]
+
+/-- The right Maurer–Cartan form of a one-parameter square-zero perturbation. -/
+theorem _root_.DifferentiableAt.rightMaurerCartan_one_add_smul_const {φ : E → 𝕜} {p : E} {N : 𝔸}
+    (hφ : DifferentiableAt 𝕜 φ p) (hN : N * N = 0) :
+    rightMaurerCartan 𝕜 (fun q ↦ 1 + φ q • N) p = (fderiv 𝕜 φ p).smulRight N := by
+  have hz : (φ p • N) * (φ p • N) = 0 := by simp [hN]
+  have hf : HasFDerivAt (fun q ↦ 1 + φ q • N) (fderiv 𝕜 φ p |>.smulRight N) p := by
+    simpa using (hasFDerivAt_const (1 : 𝔸) p).fun_add (hφ.hasFDerivAt.smul_const N)
+  obtain ⟨u, hu⟩ : IsUnit (1 + φ p • N) :=
+    IsNilpotent.isUnit_one_add ⟨2, by rw [sq, hz]⟩
+  have hinv : (1 + φ p • N)⁻¹ʳ = 1 - φ p • N := by
+    rw [← hu, Ring.inverse_unit, Units.val_inv_eq_one_sub u _ hu hz]
+  ext v
+  rw [rightMaurerCartan_apply, hf.fderiv, hinv, smulRight_apply]
+  simp [mul_sub, hN]
+
+/-- If `φ` is differentiable at `y` and `O` is differentiable at `φ y`, then pulling back the
+right Maurer–Cartan form gives `(O ∘ φ);y = (O;φ y) ∘ dφ(y)`. -/
+theorem _root_.DifferentiableAt.rightMaurerCartan_comp {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] {φ : E' → E} {y : E'} (hO : DifferentiableAt 𝕜 O (φ y))
+    (hφ : DifferentiableAt 𝕜 φ y) :
+    rightMaurerCartan 𝕜 (O ∘ φ) y = rightMaurerCartan 𝕜 O (φ y) ∘L fderiv 𝕜 φ y := by
+  ext v
+  simp [rightMaurerCartan_apply, fderiv_comp y hO hφ]
+
+/-- **Continuous-time `q`-Lax equation**: suppose `B₁` and `B₂` are differentiable
+at `s`, and `B₁ s` and `B₂ s` are invertible. If `A t * B₁ t = B₂ t * C` near `s`
+for a constant `C`, the derivative of `A` at `s` is determined by `A s` and the right
+Maurer–Cartan forms of `B₁` and `B₂`.
+See `DifferentiableAt.and_fderiv_eq_of_eventuallyEq_mul_right` for differentiability of `A`. -/
+theorem _root_.DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul {A B₁ B₂ : E → 𝔸} {C : 𝔸}
+    {s : E}
+    (hB : DifferentiableAt 𝕜 B₁ s)
+    (hB₂ : DifferentiableAt 𝕜 B₂ s) (hBu : IsUnit (B₁ s)) (hB₂u : IsUnit (B₂ s))
+    (hhor : ∀ᶠ t in 𝓝 s, A t * B₁ t = B₂ t * C) (v : E) :
+    fderiv 𝕜 A s v =
+      rightMaurerCartan 𝕜 B₂ s v * A s - A s * rightMaurerCartan 𝕜 B₁ s v := by
+  have hder := ((hB₂.mul_const C).and_fderiv_eq_of_eventuallyEq_mul_right hB
+    (Ring.mul_inverse_cancel _ hBu) hhor).2 v
+  have hval : C = (B₂ s)⁻¹ʳ * (A s * B₁ s) := by
+    rw [hhor.self_of_nhds, Ring.inverse_mul_cancel_left _ _ hB₂u]
+  have hC : C * (B₁ s)⁻¹ʳ = (B₂ s)⁻¹ʳ * A s := by
+    rw [hval, mul_assoc, Ring.mul_inverse_cancel_right _ _ hBu]
+  simpa only [fderiv_mul_const' hB₂, smul_apply, MulOpposite.smul_eq_mul_unop,
+    MulOpposite.unop_op, sub_mul, mul_assoc, hC, rightMaurerCartan_apply] using hder
+
+/-- If `φ` is differentiable at `u` and the two frames are differentiable with unit values at
+`φ u`, a horizontal equation for the pulled-back families near `u` yields the `q`-Lax equation
+with the pulled-back right Maurer–Cartan forms of `B₁` and `B₂`. -/
+theorem _root_.DifferentiableAt.fderiv_comp_eq_rightMaurerCartan_mul_sub_mul {E' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {A B₁ B₂ : E → 𝔸} {φ : E' → E} {C : 𝔸} {u : E'}
+    (hB : DifferentiableAt 𝕜 B₁ (φ u))
+    (hB₂ : DifferentiableAt 𝕜 B₂ (φ u)) (hφ : DifferentiableAt 𝕜 φ u)
+    (hBu : IsUnit (B₁ (φ u))) (hB₂u : IsUnit (B₂ (φ u)))
+    (hhor : ∀ᶠ w in 𝓝 u, A (φ w) * B₁ (φ w) = B₂ (φ w) * C) (v : E') :
+    fderiv 𝕜 (A ∘ φ) u v =
+      (rightMaurerCartan 𝕜 B₂ (φ u) ∘L fderiv 𝕜 φ u) v * A (φ u) -
+        A (φ u) * (rightMaurerCartan 𝕜 B₁ (φ u) ∘L fderiv 𝕜 φ u) v := by
+  rw [← hB₂.rightMaurerCartan_comp hφ, ← hB.rightMaurerCartan_comp hφ]
+  exact DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul (A := A ∘ φ)
+    (B₁ := B₁ ∘ φ) (B₂ := B₂ ∘ φ)
+    (hB.comp u hφ) (hB₂.comp u hφ) hBu hB₂u hhor v
+
+section Inverse
+
+
+
+/-- **The Maurer–Cartan form of the inverse**: `(O⁻¹);x = -Ad(O⁻¹)(O;x)`. -/
+theorem rightMaurerCartan_ringInverse [HasSummableGeomSeries 𝔸]
+    (hO : DifferentiableAt 𝕜 O x) (hOx : IsUnit (O x)) :
+    rightMaurerCartan 𝕜 (fun y ↦ (O y)⁻¹ʳ) x =
+      -(mulLeftRight 𝕜 𝔸 (O x)⁻¹ʳ (O x) ∘L rightMaurerCartan 𝕜 O x) := by
+  ext v
+  have h := (hO.hasFDerivAt.ringInverse hOx).fderiv
+  rw [rightMaurerCartan_apply, h, Ring.inverse_inverse hOx]
+  simp [mul_assoc, Ring.inverse_mul_cancel _ hOx]
+
+/-- If two differentiable maps with invertible values at `x` share the same right Maurer–Cartan
+form at `x`, then the derivative of `y ↦ (O' y)⁻¹ * O y` vanishes at `x`,
+provided `O'` is unit-valued near `x`. -/
+theorem _root_.DifferentiableAt.fderiv_ringInverse_mul_eq_zero_of_rightMaurerCartan_eq
+    (hO : DifferentiableAt 𝕜 O x) (hO' : DifferentiableAt 𝕜 O' x)
+    (hOx : IsUnit (O x)) (hO'x : ∀ᶠ y in 𝓝 x, IsUnit (O' y))
+    (h : rightMaurerCartan 𝕜 O x = rightMaurerCartan 𝕜 O' x) :
+    fderiv 𝕜 (fun y ↦ (O' y)⁻¹ʳ * O y) x = 0 := by
+  have h₂ (v : E) : fderiv 𝕜 O' x v = rightMaurerCartan 𝕜 O x v * O' x :=
+    h.symm ▸ IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul hO'x.self_of_nhds v
+  have hA : DifferentiableAt 𝕜 (fun _ : E ↦ (1 : 𝔸)) x := differentiableAt_const _
+  simpa only [mul_one, one_mul] using hA.fderiv_ringInverse_mul_mul_eq_zero hO hO' hO'x
+    (IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul hOx) h₂ (fun v ↦ by simp)
+
+/-- For a locally unit-valued map of class `minSmoothness 𝕜 2`, the antisymmetric part of
+the derivative of its right Maurer–Cartan form equals the commutator. -/
+theorem _root_.ContDiffAt.fderiv_rightMaurerCartan_apply_sub_swap {n : ℕ∞ω}
+    (hO : ContDiffAt 𝕜 n O x) (hn : minSmoothness 𝕜 2 ≤ n)
+    (hu : ∀ᶠ y in 𝓝 x, IsUnit (O y)) (v w : E) :
+    fderiv 𝕜 (fun y ↦ rightMaurerCartan 𝕜 O y w) x v -
+      fderiv 𝕜 (fun y ↦ rightMaurerCartan 𝕜 O y v) x w =
+      ⁅rightMaurerCartan 𝕜 O x v, rightMaurerCartan 𝕜 O x w⁆ := by
+  have hn2 : (2 : ℕ∞ω) ≤ n := le_minSmoothness.trans hn
+  have hi := (hO.differentiableAt (zero_lt_two.trans_le hn2).ne').hasFDerivAt
+    |>.ringInverse_of_eventually_isUnit hu
+  have hd (u : E) := ((hO.hasFDerivAt_fderiv_apply hn2 u).fun_mul' hi).fderiv
+  simp only [rightMaurerCartan_apply, hd]
+  simp [hO.isSymmSndFDerivAt hn w v, Ring.lie_def, mul_assoc]
+  abel
+
+/-- The flatness identity for the derivative of the right Maurer–Cartan form of a locally
+unit-valued map of class `minSmoothness 𝕜 2`, viewed as a continuous linear map. -/
+theorem _root_.ContDiffAt.fderiv_rightMaurerCartan_sub_swap {n : ℕ∞ω}
+    (hO : ContDiffAt 𝕜 n O x) (hn : minSmoothness 𝕜 2 ≤ n)
+    (hu : ∀ᶠ y in 𝓝 x, IsUnit (O y)) (v w : E) :
+    fderiv 𝕜 (rightMaurerCartan 𝕜 O) x v w - fderiv 𝕜 (rightMaurerCartan 𝕜 O) x w v =
+      ⁅rightMaurerCartan 𝕜 O x v, rightMaurerCartan 𝕜 O x w⁆ := by
+  have hn2 : (2 : ℕ∞ω) ≤ n := le_minSmoothness.trans hn
+  have hdO := (hO.hasFDerivAt_fderiv hn2).differentiableAt
+  have hi := ((hO.differentiableAt (zero_lt_two.trans_le hn2).ne').hasFDerivAt
+    |>.ringInverse_of_eventually_isUnit hu).differentiableAt
+  have hω : DifferentiableAt 𝕜 (rightMaurerCartan 𝕜 O) x := by
+    rw [rightMaurerCartan_def]
+    fun_prop (disch := assumption)
+  rw [← fderiv_clm_apply_const_apply hω w v, ← fderiv_clm_apply_const_apply hω v w]
+  exact hO.fderiv_rightMaurerCartan_apply_sub_swap hn hu v w
+
+end Inverse
+
+/-- The relative product of differentiable unit-valued maps with equal right Maurer–Cartan
+forms is constant on a preconnected open set. -/
+theorem _root_.IsOpen.ringInverse_mul_eq_of_rightMaurerCartan_eq [IsRCLikeNormedField 𝕜]
+    {U : Set E} (hU : IsOpen U) (hUc : IsPreconnected U)
+    (hO : DifferentiableOn 𝕜 O U) (hO' : DifferentiableOn 𝕜 O' U)
+    (hO_unit : ∀ y ∈ U, IsUnit (O y)) (hO'_unit : ∀ y ∈ U, IsUnit (O' y))
+    (h : ∀ y ∈ U, rightMaurerCartan 𝕜 O y = rightMaurerCartan 𝕜 O' y)
+    {x y : E} (hx : x ∈ U) (hy : y ∈ U) : (O' x)⁻¹ʳ * O x = (O' y)⁻¹ʳ * O y := by
+  have h₂ (z : E) (hz : z ∈ U) (v : E) :
+      fderiv 𝕜 O' z v = rightMaurerCartan 𝕜 O z v * O' z :=
+    (h z hz).symm ▸ IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul (hO'_unit z hz) v
+  simpa only [mul_one] using hU.ringInverse_mul_mul_eq_of_frame_and_lax_eqs
+    (A := fun _ ↦ (1 : 𝔸)) hUc (differentiableOn_const _) hO hO' hO'_unit
+    (fun z hz ↦ IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul (hO_unit z hz))
+    h₂ (fun z _ v ↦ by simp) hx hy
+
+/-- **Uniqueness from the right Maurer–Cartan form**: two differentiable unit-valued maps on a
+connected open set with the same right Maurer–Cartan form and the same value at a point agree on
+that set. -/
+theorem _root_.IsOpen.eqOn_of_rightMaurerCartan_eq [IsRCLikeNormedField 𝕜]
+    {U : Set E} (hU : IsOpen U) (hUc : IsPreconnected U)
+    (hO : DifferentiableOn 𝕜 O U) (hO' : DifferentiableOn 𝕜 O' U)
+    (hO_unit : ∀ y ∈ U, IsUnit (O y)) (hO'_unit : ∀ y ∈ U, IsUnit (O' y))
+    (h : ∀ y ∈ U, rightMaurerCartan 𝕜 O y = rightMaurerCartan 𝕜 O' y)
+    {x₀ : E} (hx₀ : x₀ ∈ U) (hinit : O x₀ = O' x₀) :
+    Set.EqOn O O' U := by
+  intro y hy
+  have hy' := hU.ringInverse_mul_eq_of_rightMaurerCartan_eq hUc hO hO' hO_unit hO'_unit h hy hx₀
+  rw [hinit, Ring.inverse_mul_cancel _ (hO'_unit x₀ hx₀)] at hy'
+  calc O y = O' y * ((O' y)⁻¹ʳ * O y) := by
+        rw [Ring.mul_inverse_cancel_left _ _ (hO'_unit y hy)]
+    _ = O' y := by rw [hy', mul_one]
+
+end TauCeti
