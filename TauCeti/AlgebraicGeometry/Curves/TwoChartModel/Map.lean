@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Extension
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant.AffineChart
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -215,34 +216,8 @@ theorem finiteChartSectionsEquiv_map_appLE (s : Γ(twoChartModel hF hx, ιFinite
     finiteChartSectionsEquiv hF' hx' ((map hF hF' hx hx' h).appLE _ _
         (image_ιFinite_top_le_preimage_map hF hF' hx hx' h) s) =
       finiteChartMap h (finiteChartSectionsEquiv hF hx s) := by
-  suffices e : (map hF hF' hx hx' h).appLE _ _ (image_ιFinite_top_le_preimage_map hF hF' hx hx' h) ≫
-        ((ιFinite hF' hx').appIso ⊤).hom ≫ (Scheme.ΓSpecIso _).hom =
-      ((ιFinite hF hx).appIso ⊤).hom ≫ (Scheme.ΓSpecIso _).hom ≫
-        CommRingCat.ofHom (finiteChartMap h) by
-    simpa only [finiteChartSectionsEquiv_apply, CategoryTheory.comp_apply,
-      CommRingCat.hom_ofHom] using congr($e s)
-  -- Equal morphisms have equal maps on sections, whatever the proof that the opens match.
-  have appLE_eq {X Y : Scheme.{u}} {f g : X ⟶ Y} (hfg : f = g) (U V e) :
-      f.appLE U V e = g.appLE U V (hfg ▸ e) := by
-    subst hfg
-    rfl
-  have hle : ⊤ ≤ (Spec.map (CommRingCat.ofHom (finiteChartMap h)) ≫ ιFinite hF hx) ⁻¹ᵁ
-      (ιFinite hF hx ''ᵁ ⊤) := by
-    rw [Scheme.Hom.comp_preimage, Scheme.Hom.preimage_image_eq]
-    exact le_top
-  calc _ = (ιFinite hF' hx' ≫ map hF hF' hx hx' h).appLE (ιFinite hF hx ''ᵁ ⊤) ⊤
-          (ιFinite_map hF hF' hx hx' h ▸ hle) ≫ (Scheme.ΓSpecIso _).hom := by
-        rw [Scheme.Hom.appIso_hom', Scheme.Hom.appLE_comp_appLE_assoc]
-    _ = (Spec.map (CommRingCat.ofHom (finiteChartMap h)) ≫ ιFinite hF hx).appLE
-          (ιFinite hF hx ''ᵁ ⊤) ⊤ hle ≫ (Scheme.ΓSpecIso _).hom := by
-        rw [appLE_eq (ιFinite_map hF hF' hx hx' h)]
-    _ = ((ιFinite hF hx).appIso ⊤).hom ≫
-          (Spec.map (CommRingCat.ofHom (finiteChartMap h))).appTop ≫ (Scheme.ΓSpecIso _).hom := by
-        rw [← Scheme.Hom.appLE_comp_appLE (Spec.map _) (ιFinite hF hx) _ ⊤ ⊤
-            (Scheme.Hom.preimage_image_eq _ _).ge le_top, Category.assoc,
-          show Scheme.Hom.appLE _ ⊤ ⊤ le_top = Scheme.Hom.appTop _ from Scheme.Hom.appLE_eq_app _,
-          Scheme.Hom.appIso_hom']
-    _ = _ := by rw [Scheme.ΓSpecIso_naturality]
+  rw [finiteChartSectionsEquiv_apply, finiteChartSectionsEquiv_apply]
+  exact Scheme.Hom.ΓSpecIso_appIso_hom_appLE_of_comp_eq _ _ _ _ (ιFinite_map hF hF' hx hx' h) _ s
 
 /-- **The pullback of rational functions along `map` is `F → F'`**: for `x` transcendental over
 `k`, under the identifications `k(X) ≃ F` and `k(X') ≃ F'` of the function fields of the two

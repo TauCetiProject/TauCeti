@@ -30,7 +30,8 @@ automorphism of the model induced by `σ`
 proof computes the pullback of rational functions on standard opens: on homogeneous localizations
 the twist is `σ` (`TauCeti.Divisor.coe_sectionRingAwayEquiv_awayMap_sectionRingTwistGraded`),
 and every standard open `D₊(s)` of `Proj` reads rational functions as elements of `F` compatibly
-with the finite chart of the model, by localizing further to `D₊(X s)`.
+with the finite chart of the model
+(`TauCeti.AlgebraicGeometry.twoChartModel.functionFieldEquiv_germToFunctionField_awayι`).
 
 When the section ring is generated in degree one, the embedding of the model into the projective
 space `Proj (Sym_k L(D))` (`TauCeti.AlgebraicGeometry.twoChartModel.toProjSymmetricAlgebra`) is
@@ -97,6 +98,7 @@ noncomputable def sectionRingTwistProjIso :
 
 /-- The isomorphism `TauCeti.AlgebraicGeometry.sectionRingTwistProjIso` is `Proj.map` of the
 twist. -/
+@[simp]
 theorem sectionRingTwistProjIso_hom :
     (sectionRingTwistProjIso hF σ u hD).hom =
       Proj.map (sectionRingTwistGraded hF σ u hD)
@@ -106,155 +108,22 @@ theorem sectionRingTwistProjIso_hom :
           rw [sectionRingTwistGraded_apply, sectionRingTwist_sectionRingTwist_inv]⟩) :=
   Proj.mapIso_hom _ _ _ _
 
+/-- The inverse of `TauCeti.AlgebraicGeometry.sectionRingTwistProjIso` is `Proj.map` of the twist
+by `σ⁻¹` and `(σ⁻¹ u)⁻¹`. -/
+@[simp]
+theorem sectionRingTwistProjIso_inv :
+    (sectionRingTwistProjIso hF σ u hD).inv =
+      Proj.map (sectionRingTwistGraded hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
+          (eq_inv_smul_sub_principal hF σ u hD))
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _ fun p ↦
+          ⟨sectionRingTwist hF σ u hD p, by
+            rw [sectionRingTwistGraded_apply, sectionRingTwist_inv_sectionRingTwist]⟩) :=
+  Proj.mapIso_inv _ _ _ _
+
 namespace twoChartModel
 
-variable (z : Fˣ)
-
-/-- The standard open `D₊(s)` of `Proj` of the section ring of `(z)_∞`, as an affine chart of the
-two-chart model. -/
-private noncomputable abbrev chart {n : ℕ} (s : sectionRing (poles hF z))
-    (hs : s ∈ sectionRingGrade (poles hF z) n) (hn : 0 < n) :
-    Spec (.of (Away (sectionRingGrade (poles hF z)) s)) ⟶ twoChartModel hF z.ne_zero :=
-  Proj.awayι _ s hs hn ≫ (sectionRingProjIso hF z).hom
-
-/-- The standard open of a nonzero homogeneous element is nonempty. -/
-private theorem nonempty_chart {n : ℕ} {s : sectionRing (poles hF z)}
-    (hs : s ∈ sectionRingGrade (poles hF z) n) (hn : 0 < n) (hs0 : s ≠ 0) :
-    Nonempty (chart hF z s hs hn ''ᵁ ⊤) := by
-  have := (sectionRingAwayEquiv hF hs hs0).toEquiv.nontrivial
-  obtain ⟨x⟩ : Nonempty (Spec (.of (Away (sectionRingGrade (poles hF z)) s))) := inferInstance
-  exact ⟨⟨_, x, trivial, rfl⟩⟩
-
-variable {z} (hzt : Transcendental k (z : F))
-
-/-- Reading the coordinate ring of an affine chart `Spec A ⟶ twoChartModel` in the function field
-`F` of the model. -/
-private noncomputable def chartToField {A : CommRingCat.{u}}
-    (ι : Spec A ⟶ twoChartModel hF z.ne_zero)
-    [IsOpenImmersion ι] [Nonempty (ι ''ᵁ ⊤)] : A →+* F :=
-  (functionFieldEquiv hzt).toRingHom.comp ((Scheme.ΓSpecIso A).inv ≫ (ι.appIso ⊤).inv ≫
-    (twoChartModel hF z.ne_zero).germToFunctionField (ι ''ᵁ ⊤)).hom
-
-private theorem chartToField_apply {A : CommRingCat.{u}}
-    (ι : Spec A ⟶ twoChartModel hF z.ne_zero) [IsOpenImmersion ι] [Nonempty (ι ''ᵁ ⊤)] (a : A) :
-    chartToField hF hzt ι a = functionFieldEquiv hzt
-      ((twoChartModel hF z.ne_zero).germToFunctionField (ι ''ᵁ ⊤)
-        ((ι.appIso ⊤).inv ((Scheme.ΓSpecIso A).inv a))) :=
-  rfl
-
-/-- Compatible charts read functions compatibly. -/
-private theorem chartToField_of_eq {A B : CommRingCat.{u}}
-    (ιA : Spec A ⟶ twoChartModel hF z.ne_zero) [IsOpenImmersion ιA] [Nonempty (ιA ''ᵁ ⊤)]
-    (ιB : Spec B ⟶ twoChartModel hF z.ne_zero) [IsOpenImmersion ιB] [Nonempty (ιB ''ᵁ ⊤)]
-    (φ : B →+* A) (h : ιA = Spec.map (CommRingCat.ofHom φ) ≫ ιB) (b : B) :
-    chartToField hF hzt ιB b = chartToField hF hzt ιA (φ b) := by
-  have := Scheme.Hom.functionFieldMap_germToFunctionField_of_comp_eq (𝟙 _) ιA ιB
-    (CommRingCat.ofHom φ)
-    (by rw [Category.comp_id, h]) b
-  rw [Scheme.Hom.functionFieldMap_id] at this
-  rw [chartToField_apply, chartToField_apply]
-  exact congrArg (functionFieldEquiv hzt) this
-
-/-- A dominant endomorphism `τ` of the model compatible with charts acts on the functions they
-read compatibly. -/
-private theorem functionFieldMap_chartToField {A B : CommRingCat.{u}}
-    (τ : twoChartModel hF z.ne_zero ⟶ twoChartModel hF z.ne_zero) [IsDominant τ]
-    (ιA : Spec A ⟶ twoChartModel hF z.ne_zero) [IsOpenImmersion ιA] [Nonempty (ιA ''ᵁ ⊤)]
-    (ιB : Spec B ⟶ twoChartModel hF z.ne_zero) [IsOpenImmersion ιB] [Nonempty (ιB ''ᵁ ⊤)]
-    (φ : B →+* A) (h : ιA ≫ τ = Spec.map (CommRingCat.ofHom φ) ≫ ιB) (b : B) :
-    functionFieldEquiv hzt (τ.functionFieldMap
-        ((functionFieldEquiv hzt).symm (chartToField hF hzt ιB b))) =
-      chartToField hF hzt ιA (φ b) := by
-  rw [chartToField_apply, chartToField_apply, AlgEquiv.symm_apply_apply]
-  exact congrArg (functionFieldEquiv hzt)
-    (Scheme.Hom.functionFieldMap_germToFunctionField_of_comp_eq τ ιA ιB (CommRingCat.ofHom φ) h b)
-
-/-- The finite chart reads functions as themselves. -/
-private theorem chartToField_ιFinite (a : holomorphyRing {P : Place k F | (z : F) ∈ P.integers}) :
-    chartToField hF hzt (ιFinite hF z.ne_zero) a = a := by
-  rw [chartToField_apply, functionFieldEquiv_germToFunctionField, finiteChartSectionsEquiv_apply,
-    Iso.inv_hom_id_apply, Iso.inv_hom_id_apply]
-
-/-- `TauCeti.Divisor.sectionRingAwayOneEquiv` is the general identification
-`TauCeti.Divisor.sectionRingAwayEquiv` at `X`. -/
-private theorem coe_sectionRingAwayOneEquiv
-    (w : Away (sectionRingGrade (poles hF z)) (polesSectionOne hF z)) :
-    (sectionRingAwayOneEquiv hF z w : F) =
-      sectionRingAwayEquiv hF (monomialDegreeOne_mem_sectionRingGrade _)
-        (polesSectionOne_ne_zero hF z) w := by
-  obtain ⟨r, g, hg, rfl⟩ := Away.mk_surjective _ (monomialDegreeOne_mem_sectionRingGrade _) w
-  rw [sectionRingAwayOneEquiv_mk hF z r g (by simpa using hg), sectionRingAwayEquiv_mk]
-  simp [coe_monomialDegreeOne]
-
-/-- On `D₊(X)`, functions are read as in `TauCeti.Divisor.sectionRingAwayEquiv`. -/
-private theorem chartToField_chart_polesSectionOne
-    (w : Away (sectionRingGrade (poles hF z)) (polesSectionOne hF z)) :
-    haveI := nonempty_chart hF z (monomialDegreeOne_mem_sectionRingGrade _) one_pos
-      (polesSectionOne_ne_zero hF z)
-    chartToField hF hzt (chart hF z _ (monomialDegreeOne_mem_sectionRingGrade _) one_pos) w =
-      sectionRingAwayEquiv hF (monomialDegreeOne_mem_sectionRingGrade _)
-        (polesSectionOne_ne_zero hF z) w := by
-  have := nonempty_chart hF z (monomialDegreeOne_mem_sectionRingGrade _) one_pos
-    (polesSectionOne_ne_zero hF z)
-  have h : chart hF z _ (monomialDegreeOne_mem_sectionRingGrade _) one_pos =
-      Spec.map (CommRingCat.ofHom (RingHomClass.toRingHom (sectionRingAwayOneEquiv hF z).symm)) ≫
-        ιFinite hF z.ne_zero := by
-    rw [← cancel_mono (sectionRingProjIso hF z).inv, Category.assoc, Category.assoc,
-      Iso.hom_inv_id, Category.comp_id, ιFinite_sectionRingProjIso_inv,
-      sectionRingProjFiniteChartIso_inv_ι, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp]
-    convert (Category.id_comp _).symm
-    rw [← Spec.map_id]
-    congr 1
-    refine CommRingCat.hom_ext (RingHom.ext fun a ↦ ?_)
-    simp
-  have hw := chartToField_of_eq hF hzt _ _ _ h (sectionRingAwayOneEquiv hF z w)
-  rw [chartToField_ιFinite, RingHom.coe_coe, AlgEquiv.symm_apply_apply] at hw
-  rw [← hw, coe_sectionRingAwayOneEquiv]
-
-/-- **Every standard open reads functions as `TauCeti.Divisor.sectionRingAwayEquiv`.** -/
-private theorem chartToField_chart {n : ℕ} {s : sectionRing (poles hF z)}
-    (hs : s ∈ sectionRingGrade (poles hF z) n) (hn : 0 < n) (hs0 : s ≠ 0)
-    (w : Away (sectionRingGrade (poles hF z)) s) :
-    haveI := nonempty_chart hF z hs hn hs0
-    chartToField hF hzt (chart hF z s hs hn) w = sectionRingAwayEquiv hF hs hs0 w := by
-  set X := polesSectionOne hF z
-  have hX : X ∈ sectionRingGrade (poles hF z) 1 := monomialDegreeOne_mem_sectionRingGrade _
-  have hX0 : X ≠ 0 := polesSectionOne_ne_zero hF z
-  have hx : X * s ∈ sectionRingGrade (poles hF z) (1 + n) := SetLike.mul_mem_graded hX hs
-  have hx0 : X * s ≠ 0 := mul_ne_zero hX0 hs0
-  have hxn : 0 < 1 + n := by omega
-  have := nonempty_chart hF z hs hn hs0
-  have := nonempty_chart hF z hX one_pos hX0
-  have := nonempty_chart hF z hx hxn hx0
-  -- The standard open `D₊(X s)` does not depend on the degree in which `X s` is homogeneous.
-  have hdeg {m m' : ℕ} (h : X * s ∈ sectionRingGrade (poles hF z) m)
-      (h' : X * s ∈ sectionRingGrade (poles hF z) m') (hm : 0 < m) (hm' : 0 < m') :
-      Proj.awayι _ (X * s) h hm = Proj.awayι _ (X * s) h' hm' := by
-    obtain rfl := DirectSum.degree_eq_of_mem_mem _ h h' hx0
-    rfl
-  have hXx : chart hF z _ hx hxn =
-      Spec.map (CommRingCat.ofHom (awayMap _ hs rfl)) ≫ chart hF z X hX one_pos := by
-    rw [chart, chart, ← Category.assoc, Proj.SpecMap_awayMap_awayι]
-  have hsx : chart hF z _ hx hxn =
-      Spec.map (CommRingCat.ofHom (awayMap _ hX (mul_comm X s))) ≫ chart hF z s hs hn := by
-    rw [chart, chart, ← Category.assoc, Proj.SpecMap_awayMap_awayι]
-    exact congrArg (· ≫ _) (hdeg _ _ _ _)
-  -- On `D₊(X s)` both readings agree, since they agree on `A₍X₎` and `A₍X s₎` is a localization
-  -- of `A₍X₎`.
-  have key : chartToField hF hzt (chart hF z _ hx hxn) =
-      (holomorphyRing _).val.toRingHom.comp (sectionRingAwayEquiv hF hx hx0).toRingHom := by
-    let := (awayMap (sectionRingGrade (poles hF z)) hs (rfl : X * s = X * s)).toAlgebra
-    have := Away.isLocalization_mul hX hs (rfl : X * s = X * s) one_ne_zero
-    refine IsLocalization.ringHom_ext (Submonoid.powers (Away.isLocalizationElem hX hs))
-      (RingHom.ext fun b ↦ ?_)
-    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.algebraMap_toAlgebra,
-      ← chartToField_of_eq hF hzt _ _ _ hXx,
-      chartToField_chart_polesSectionOne]
-    exact (coe_sectionRingAwayEquiv_awayMap hF hX hX0 hs rfl hx hx0 b).symm
-  rw [chartToField_of_eq hF hzt _ _ _ hsx, key]
-  exact coe_sectionRingAwayEquiv_awayMap hF hs hs0 hX (mul_comm X s) hx hx0 w
-
-variable (σ : F ≃ₐ[k] F) (u : Fˣ) (hD : poles hF z = σ • poles hF z - principal hF u)
+variable {z : Fˣ} (hzt : Transcendental k (z : F)) (σ : F ≃ₐ[k] F) (u : Fˣ)
+  (hD : poles hF z = σ • poles hF z - principal hF u)
 
 /-- **The automorphism of the two-chart model induced by `σ` is the twist on `Proj`.** If
 `σ • D - D = div u` for the pole divisor `D = (z)_∞`, then under the identification of the
@@ -273,13 +142,14 @@ theorem homOfAlgHom_eq_sectionRingProjIso_inv_comp :
   have hΦX0 : Φ X ≠ 0 := fun h ↦ hX0 <| by
     have h' : sectionRingTwist hF σ u hD X = 0 := by rw [← sectionRingTwistGraded_apply]; exact h
     rw [← sectionRingTwist_inv_sectionRingTwist hF σ u hD X, h', map_zero]
-  have := nonempty_chart hF z hX one_pos hX0
-  have := nonempty_chart hF z hΦX one_pos hΦX0
+  have := nonempty_image_awayι_comp_sectionRingProjIso_hom hF z hX one_pos hX0
+  have := nonempty_image_awayι_comp_sectionRingProjIso_hom hF z hΦX one_pos hΦX0
   set τ := (sectionRingProjIso hF z).inv ≫ (sectionRingTwistProjIso hF σ u hD).hom ≫
     (sectionRingProjIso hF z).hom
-  have hτ : chart hF z (Φ X) hΦX one_pos ≫ τ =
-      Spec.map (CommRingCat.ofHom (Away.map Φ X)) ≫ chart hF z X hX one_pos := by
-    rw [chart, chart, Category.assoc, Iso.hom_inv_id_assoc, sectionRingTwistProjIso_hom,
+  have hτ : (Proj.awayι _ (Φ X) hΦX one_pos ≫ (sectionRingProjIso hF z).hom) ≫ τ =
+      Spec.map (CommRingCat.ofHom (Away.map Φ X)) ≫
+        Proj.awayι _ X hX one_pos ≫ (sectionRingProjIso hF z).hom := by
+    rw [Category.assoc, Iso.hom_inv_id_assoc, sectionRingTwistProjIso_hom,
       Proj.awayι_comp_map_assoc]
   refine ((eq_homOfAlgHom_iff hF hF z.ne_zero z.ne_zero (hxt := hzt) (hx't := hzt) σ.toAlgHom
     τ).mpr fun w ↦ ?_).symm
@@ -288,17 +158,16 @@ theorem homOfAlgHom_eq_sectionRingProjIso_inv_comp :
   have := isFractionRing_holomorphyRing_setOf_mem hF hzt
   refine congr($(IsLocalization.ringHom_ext
     (nonZeroDivisors (holomorphyRing {P : Place k F | (z : F) ∈ P.integers}))
-    (j := (functionFieldEquiv hzt).toRingHom.comp (τ.functionFieldMap.hom.comp
-      (functionFieldEquiv hzt).symm.toRingHom)) (k := σ.toRingHom)
+    (j := (RingHomClass.toRingHom (functionFieldEquiv hzt)).comp (τ.functionFieldMap.hom.comp
+      (RingHomClass.toRingHom (functionFieldEquiv hzt).symm))) (k := RingHomClass.toRingHom σ)
     (RingHom.ext fun a ↦ ?_)) w)
   obtain ⟨b, rfl⟩ := (sectionRingAwayOneEquiv hF z).surjective a
-  have hb : (sectionRingAwayOneEquiv hF z b : F) =
-      chartToField hF hzt (chart hF z X hX one_pos) b := by
-    rw [chartToField_chart_polesSectionOne, coe_sectionRingAwayOneEquiv]
-  change functionFieldEquiv hzt (τ.functionFieldMap ((functionFieldEquiv hzt).symm
-    (sectionRingAwayOneEquiv hF z b : F))) = σ (sectionRingAwayOneEquiv hF z b : F)
-  rw [hb, functionFieldMap_chartToField hF hzt τ _ _ _ hτ, chartToField_chart,
-    chartToField_chart_polesSectionOne]
+  -- On `𝒪_z = A₍X₎`, compute through the charts `D₊(Φ X)` and `D₊(X)`, which `τ` relates.
+  have hb := functionFieldEquiv_germToFunctionField_awayι hF hzt hX one_pos hX0 b
+  simp only [RingHom.comp_apply, RingHom.coe_coe, Subalgebra.algebraMap_apply]
+  rw [coe_sectionRingAwayOneEquiv, ← hb, AlgEquiv.symm_apply_apply,
+    Scheme.Hom.functionFieldMap_germToFunctionField_of_comp_eq τ _ _ _ hτ b,
+    functionFieldEquiv_germToFunctionField_awayι hF hzt hΦX one_pos hΦX0, hb]
   exact coe_sectionRingAwayEquiv_awayMap_sectionRingTwistGraded hX hX0 hΦX hΦX0 b
 
 /-- **Automorphisms act on the pole-divisor embedding by projective transformations.** Suppose

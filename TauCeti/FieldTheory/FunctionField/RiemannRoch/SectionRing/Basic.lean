@@ -77,6 +77,8 @@ ring is a closed subscheme of the projective space of `L(D)`, by
 * `TauCeti.Divisor.sectionRingAwayEquiv_mk`: the isomorphism sends `g Xⁿʳ / (f Xⁿ)ʳ` to `g / fʳ`.
 * `TauCeti.Divisor.coe_sectionRingAwayEquiv_awayMap`: these isomorphisms are compatible with the
   canonical maps `A₍f₎ → A₍f g₎` of homogeneous localizations.
+* `TauCeti.Divisor.coe_sectionRingAwayOneEquiv`: `TauCeti.Divisor.sectionRingAwayOneEquiv` is the
+  general identification `TauCeti.Divisor.sectionRingAwayEquiv` at `X`.
 * `TauCeti.Divisor.irrelevant_le_radical_span_monomialDegreeOne`: sections of `L(D)` without a
   common base point generate the irrelevant ideal up to radical.
 * `TauCeti.Divisor.irrelevant_le_radical_span_monomialDegreeOne_poles`: for `D = (x)_∞`, the
@@ -435,6 +437,13 @@ noncomputable def sectionRingAwayEquiv :
   (AlgEquiv.ofInjective _ (awayLift_injective hf hf0)).trans
     (Subalgebra.equivOfEq _ _ (range_awayLift hF hf hf0))
 
+/-- The isomorphism `TauCeti.Divisor.sectionRingAwayEquiv` is the lift of evaluation at `X = 1`. -/
+private theorem coe_sectionRingAwayEquiv_apply (w : Away (sectionRingGrade D) f) :
+    (sectionRingAwayEquiv hF hf hf0 w : F) =
+      Away.lift (sectionRingGrade D) (evalOne D).toRingHom (isUnit_evalOne hf hf0) w := by
+  rw [sectionRingAwayEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.ofInjective_apply, awayLift_apply]
+
 /-- The isomorphism `TauCeti.Divisor.sectionRingAwayEquiv` sends the fraction
 `g Xⁿʳ / (f Xⁿ)ʳ` to `g / fʳ`. -/
 @[simp]
@@ -464,19 +473,8 @@ theorem coe_sectionRingAwayEquiv_awayMap {e m : ℕ} {g x : sectionRing D}
     (hx0 : x ≠ 0) (w : Away (sectionRingGrade D) f) :
     (sectionRingAwayEquiv hF hxm hx0 (awayMap _ hg hx w) : F) =
       sectionRingAwayEquiv hF hf hf0 w := by
-  obtain ⟨r, a, ha, rfl⟩ := Away.mk_surjective _ hf w
-  have hm : m = n + e := DirectSum.degree_eq_of_mem_mem (sectionRingGrade D) hxm
-    (hx ▸ SetLike.mul_mem_graded hf hg) hx0
-  subst hm
-  have hg0 : g ≠ 0 := by rintro rfl; exact hx0 (by rw [hx, mul_zero])
-  have hag : a * g ^ r ∈ sectionRingGrade D (r • (n + e)) := by
-    rw [smul_add]; exact SetLike.mul_mem_graded ha (SetLike.pow_mem_graded r hg)
-  rw [awayMap_mk, sectionRingAwayEquiv_mk, sectionRingAwayEquiv_mk, ← evalOne_of_mem hag,
-    ← evalOne_of_mem hxm, ← evalOne_of_mem ha, ← evalOne_of_mem hf, hx,
-    map_mul, map_mul, map_pow, mul_pow]
-  have hg1 : evalOne D g ≠ 0 := by
-    rwa [evalOne_of_mem hg, Ne, coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hg]
-  field_simp
+  rw [coe_sectionRingAwayEquiv_apply, coe_sectionRingAwayEquiv_apply, ← RingHom.comp_apply,
+    Away.lift_comp_awayMap _ hg hx (isUnit_evalOne hxm hx0) (isUnit_evalOne hf hf0)]
 
 /-! ### Sections without a common base point cover `Proj` -/
 
@@ -643,6 +641,7 @@ noncomputable abbrev polesSectionOne (hF : IsFunctionField k F) (z : Fˣ) :
     sectionRing (poles hF z) :=
   monomialDegreeOne (one_mem_riemannRochSpace_iff.mpr (poles_nonneg hF z))
 
+/-- The degree-one section `X` of the section ring of `(z)_∞` is nonzero. -/
 theorem polesSectionOne_ne_zero (hF : IsFunctionField k F) (z : Fˣ) :
     polesSectionOne hF z ≠ 0 := fun h ↦ (one_ne_zero : (1 : F) ≠ 0) <| by
   simpa [coe_monomialDegreeOne] using
@@ -684,6 +683,15 @@ theorem sectionRingAwayOneEquiv_mk (hF : IsFunctionField k F) (z : Fˣ) (r : ℕ
         (by simpa using hg)) : F) =
       (g : F[X]).coeff r := by
   simp [sectionRingAwayOneEquiv, sectionRingAwayEquiv_mk]
+
+/-- `TauCeti.Divisor.sectionRingAwayOneEquiv` is the general identification
+`TauCeti.Divisor.sectionRingAwayEquiv` at `X`. -/
+theorem coe_sectionRingAwayOneEquiv (hF : IsFunctionField k F) (z : Fˣ)
+    (w : Away (sectionRingGrade (poles hF z)) (polesSectionOne hF z)) :
+    (sectionRingAwayOneEquiv hF z w : F) =
+      sectionRingAwayEquiv hF (monomialDegreeOne_mem_sectionRingGrade _)
+        (polesSectionOne_ne_zero hF z) w := by
+  simp [sectionRingAwayOneEquiv]
 
 /-- The isomorphism `TauCeti.Divisor.sectionRingAwayOneEquiv` is the identity on constants. -/
 theorem sectionRingAwayOneEquiv_algebraMap (hF : IsFunctionField k F) (z : Fˣ) (c : k) :
