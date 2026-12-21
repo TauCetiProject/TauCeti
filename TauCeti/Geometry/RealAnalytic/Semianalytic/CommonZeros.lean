@@ -7,16 +7,15 @@ module
 
 public import TauCeti.Geometry.RealAnalytic.Semianalytic.Dimension
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
-import TauCeti.Geometry.Manifold.AnalyticSubmanifold.Maps
 import TauCeti.Geometry.RealAnalytic.Semianalytic.Decomposition
 
 /-!
 # Local finite determination of common analytic zeros
 
-A family of real analytic maps on a common neighbourhood in a finite-dimensional space has
-the same zero set there, after shrinking, as a finite subfamily. In particular the common
-zero set is semianalytic at the centre. The neighbourhood works for all equations at once;
-an implication between germs for each individual equation would not suffice.
+A family of real or complex analytic maps on a common neighbourhood in a finite-dimensional
+space has the same zero set there, after shrinking, as a finite subfamily. In the real case
+the common zero set is semianalytic at the centre. The neighbourhood works for all equations
+at once; an implication between germs for each individual equation would not suffice.
 
 We use `TauCeti.exists_isAnalyticSubmanifold_partition_subset_or_disjoint` and induction on
 local analytic dimension. On each connected piece either all the equations hold or a single
@@ -39,26 +38,6 @@ variable {ι : Type*}
 section Coordinates
 
 variable {n : ℕ} {x : Fin n → ℝ}
-
-/-- On a preconnected analytic submanifold a nontrivial analytic equation cuts the local
-analytic dimension down, even at a point in the closure outside the submanifold, provided
-the submanifold and the zero set are semianalytic there. -/
-theorem SemianalyticAt.analyticDimAt_inter_setOf_eq_zero_lt {C : Set (Fin n → ℝ)}
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {d : ℕ} {f : (Fin n → ℝ) → F}
-    (hC : SemianalyticAt C x) (hx : x ∈ closure C) (hc : IsPreconnected C)
-    (hf : AnalyticOnSubmanifold d f C) (hzero : SemianalyticAt {y | f y = 0} x)
-    (hne : ¬ EqOn f 0 C) : analyticDimAt (C ∩ {y | f y = 0}) x < analyticDimAt C x := by
-  have hd : C ⊆ closure (C \ {y | f y = 0}) := by
-    intro y hy
-    have h : ¬ ∀ᶠ z in 𝓝[C] y, f z = 0 := fun he ↦ hne <|
-      hf.eqOn_of_preconnected_of_eventuallyEq (analyticOnSubmanifold_iff_contDiffOn.mpr
-        ⟨contDiffOn_const, hf.isAnalyticSubmanifold⟩) hc hy he
-    rw [mem_closure_iff_frequently]
-    exact (frequently_nhdsWithin_iff.mp (not_eventually.mp h)).mono fun _ hz ↦ hz.symm
-  have hdrop := (hC.sdiff hzero).analyticDimAt_closure_diff_lt
-    (closure_minimal hd isClosed_closure hx)
-  refine lt_of_le_of_lt (analyticDimAt_mono ?_) (hdrop.trans_le (analyticDimAt_mono sdiff_subset))
-  exact fun _ hy ↦ ⟨hd hy.1, fun h ↦ h.2 hy.2⟩
 
 /-- Select equations on the successive traces of a semianalytic germ. -/
 private theorem finite_equations_on_germ {f : ι → (Fin n → ℝ) → ℝ} {U S : Set (Fin n → ℝ)}
@@ -94,6 +73,8 @@ private theorem finite_equations_on_germ {f : ι → (Fin n → ℝ) → ℝ} {U
 
 end Coordinates
 
+section Real
+
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ι → E → F} {U : Set E} {x : E}
 
@@ -114,16 +95,6 @@ private theorem finite_dual_equations (hU : U ∈ 𝓝 x) (hf : ∀ i, AnalyticO
   exact ⟨fun h p _ ↦ by rw [h, map_zero], fun h i ↦
     SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ) fun L ↦ hy (mem_univ _) h (i, L)⟩
 
-/-- A family of analytic equations on a common neighbourhood in a finite-dimensional real
-space is locally equivalent to a finite subsystem. The index type is arbitrary and the
-normed target space need not be finite-dimensional. -/
-theorem exists_finite_forall_eq_zero_iff_of_analyticOnNhd (hU : U ∈ 𝓝 x)
-    (hf : ∀ i, AnalyticOnNhd ℝ (f i) U) :
-    ∃ I : Set ι, I.Finite ∧ ∀ᶠ y in 𝓝 x, (∀ i, f i y = 0) ↔ ∀ i ∈ I, f i y = 0 := by
-  obtain ⟨I, hI, he⟩ := finite_dual_equations hU hf
-  refine ⟨Prod.fst '' I, hI.image _, he.mono fun y hy ↦ ⟨fun h i _ ↦ h i, fun h ↦ ?_⟩⟩
-  exact hy.mpr fun p hp ↦ by rw [h p.1 (mem_image_of_mem _ hp), map_zero]
-
 /-- The common zero set of an arbitrary family of maps analytic on one neighbourhood is
 semianalytic at its centre. -/
 theorem semianalyticAt_setOf_forall_eq_zero (hU : U ∈ 𝓝 x) (hf : ∀ i, AnalyticOnNhd ℝ (f i) U) :
@@ -135,5 +106,24 @@ theorem semianalyticAt_setOf_forall_eq_zero (hU : U ∈ 𝓝 x) (hf : ∀ i, Ana
   apply h.congr
   filter_upwards [he] with y hy
   simp [hy]
+
+end Real
+
+/-- A family of analytic equations on a common neighbourhood in a finite-dimensional real or
+complex space is locally equivalent to a finite subsystem. The index type is arbitrary and
+the normed target space need not be finite-dimensional. -/
+theorem exists_finite_forall_eq_zero_iff_of_analyticOnNhd {𝕜 E F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : ι → E → F} {U : Set E} {x : E}
+    (hU : U ∈ 𝓝 x) (hf : ∀ i, AnalyticOnNhd 𝕜 (f i) U) :
+    ∃ I : Set ι, I.Finite ∧ ∀ᶠ y in 𝓝 x, (∀ i, f i y = 0) ↔ ∀ i ∈ I, f i y = 0 := by
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  let : NormedSpace ℝ F := .restrictScalars ℝ 𝕜 F
+  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 F := .restrictScalars ℝ 𝕜 F
+  have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ 𝕜 E
+  obtain ⟨I, hI, he⟩ := finite_dual_equations hU fun i ↦ (hf i).restrictScalars (𝕜 := ℝ)
+  refine ⟨Prod.fst '' I, hI.image _, he.mono fun y hy ↦ ⟨fun h i _ ↦ h i, fun h ↦ ?_⟩⟩
+  exact hy.mpr fun p hp ↦ by rw [h p.1 (mem_image_of_mem _ hp), map_zero]
 
 end TauCeti

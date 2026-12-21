@@ -36,15 +36,10 @@ theorem exists_eventually_apply_add_smul_eq_zero_iff_forall_le {𝕜 E F : Type*
     (hf : AnalyticAt 𝕜 f x) (v : E) :
     ∃ N : ℕ, ∀ᶠ q : E × E in 𝓝 (x, v), (∀ᶠ ξ in 𝓝 (0 : 𝕜), f (q.1 + ξ • q.2) = 0) ↔
       ∀ n ≤ N, iteratedFDeriv 𝕜 n f q.1 (fun _ ↦ q.2) = 0 := by
-  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
-  let : NormedSpace ℝ F := .restrictScalars ℝ 𝕜 F
-  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
-  have : IsScalarTower ℝ 𝕜 F := .restrictScalars ℝ 𝕜 F
-  have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ 𝕜 E
   obtain ⟨U, hU, h⟩ := hf.exists_mem_nhds_analyticOnNhd
   have hV : U ×ˢ (univ : Set E) ∈ 𝓝 (x, v) := prod_mem_nhds hU univ_mem
   obtain ⟨I, hI, he⟩ := exists_finite_forall_eq_zero_iff_of_analyticOnNhd hV
-    fun n ↦ (h.iteratedFDeriv_apply_diag n).restrictScalars (𝕜 := ℝ)
+    h.iteratedFDeriv_apply_diag
   obtain ⟨N, hN⟩ := hI.bddAbove
   refine ⟨N, ?_⟩
   filter_upwards [hV, he] with q hq hq'
