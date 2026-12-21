@@ -281,6 +281,14 @@ theorem _root_.NumberField.IdeleGroup.ideleDivConj_complexConj_smul (x : IdeleGr
   rw [coe_ideleDivConj_apply, Subgroup.coe_inv, coe_ideleDivConj_apply, smul_smul, hσ, one_smul,
     inv_div]
 
+/-- Division by the conjugate turns conjugation of a finite idele into inversion: for the idele
+with finite part `y` and infinite part `1`, `conj y / y = (y / conj y)⁻¹`. -/
+theorem _root_.NumberField.IdeleGroup.ideleDivConj_ofFiniteIdele_star
+    (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E (star y)) =
+      (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E y))⁻¹ := by
+  rw [ofFiniteIdele_star, IdeleGroup.ideleDivConj_complexConj_smul]
+
 /-- On a local integral unit, the quotient by conjugation is represented by an integral
 finite idele with trivial infinite component. -/
 theorem coe_ideleDivConj_of_integralUnit (v : HeightOneSpectrum (𝓞 E))

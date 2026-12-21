@@ -56,6 +56,9 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 ## Main definitions
 
 * `NumberField.IsCMField.conjClosure S`: the set `S ∪ conj S`.
+* `NumberField.IsCMField.IsIntegralWithUnitsOnConjClosure S a`: the finite idele `a` is integral
+  outside `S ∪ conj S` and its components at the places of `S ∪ conj S` are units of the local
+  integers.
 * `NumberField.IsCMField.CompletionsAt E S`: the ring `∏_{w ∈ S ∪ conj S} E_w`, with complex
   conjugation as star structure.
 * `NumberField.IsCMField.CompletionsAt.restrict S`: the restriction `𝔸_f → E_T`.
@@ -123,6 +126,31 @@ theorem conjPlace_mem_conjClosure {S : Finset (HeightOneSpectrum (𝓞 E))}
     {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ conjClosure S) : w.conjPlace ∈ conjClosure S := by
   rw [← Set.mem_preimage, preimage_conjPlace_conjClosure]
   exact hw
+
+variable (S : Finset (HeightOneSpectrum (𝓞 E))) in
+/-- The finite idele `a` is integral at every place outside `S ∪ conj S`, and its components at
+the places of `S ∪ conj S` are units of the local integers. -/
+def IsIntegralWithUnitsOnConjClosure (a : (FiniteAdeleRing (𝓞 E) E)ˣ) : Prop :=
+  (∀ v ∉ conjClosure S, (a : FiniteAdeleRing (𝓞 E) E) v ∈ v.adicCompletionIntegers E) ∧
+    ∀ v ∈ conjClosure S, Valued.v ((a : FiniteAdeleRing (𝓞 E) E) v) = 1
+
+/-- The defining conditions of `IsIntegralWithUnitsOnConjClosure`: integrality outside
+`S ∪ conj S` and valuation `1` at the places of `S ∪ conj S`. -/
+theorem isIntegralWithUnitsOnConjClosure_iff {S : Finset (HeightOneSpectrum (𝓞 E))}
+    {a : (FiniteAdeleRing (𝓞 E) E)ˣ} :
+    IsIntegralWithUnitsOnConjClosure S a ↔
+      (∀ v ∉ conjClosure S, (a : FiniteAdeleRing (𝓞 E) E) v ∈ v.adicCompletionIntegers E) ∧
+        ∀ v ∈ conjClosure S, Valued.v ((a : FiniteAdeleRing (𝓞 E) E) v) = 1 :=
+  Iff.rfl
+
+/-- An everywhere-integral finite idele is integral outside `S ∪ conj S`, with components at the
+places of `S ∪ conj S` units of the local integers. -/
+theorem isIntegralWithUnitsOnConjClosure_of_mem_integralUnits
+    {S : Finset (HeightOneSpectrum (𝓞 E))} {u : (FiniteAdeleRing (𝓞 E) E)ˣ}
+    (hu : u ∈ FiniteAdeleRing.integralUnits (𝓞 E) E) : IsIntegralWithUnitsOnConjClosure S u :=
+  ⟨fun v _ ↦ FiniteAdeleRing.mem_integralAdeles.1
+      (FiniteAdeleRing.mem_integralUnits_iff_val_mem_and_inv_mem.1 hu).1 v,
+    fun v _ ↦ FiniteAdeleRing.mem_integralUnits_iff.1 hu v⟩
 
 variable (E) in
 /-- **The completions of `E` at `S ∪ conj S`**: for a finite set `S` of finite places of a CM

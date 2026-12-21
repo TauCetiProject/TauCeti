@@ -105,13 +105,22 @@ def circleNormOneAutomorphicCharacter (ν : normOneIdeles (maximalRealSubfield E
     mem_normOneAutomorphicCharacters_iff.2 fun x hx ↦ by simp [hν x hx]⟩
 
 omit [IsCMField E] in
-/-- The automorphic character `circleNormOneAutomorphicCharacter ν hν` takes the values of `ν`. -/
+/-- The automorphic character `circleNormOneAutomorphicCharacter ν hν` takes the values of `ν`,
+read as units of `ℂ`. -/
 @[simp]
+theorem circleNormOneAutomorphicCharacter_apply
+    (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (hν)
+    (x : normOneIdeles (maximalRealSubfield E) E) :
+    (circleNormOneAutomorphicCharacter ν hν).val x = Circle.toUnits (ν x) :=
+  (rfl)
+
+omit [IsCMField E] in
+/-- The automorphic character `circleNormOneAutomorphicCharacter ν hν` takes the values of `ν`. -/
 theorem coe_circleNormOneAutomorphicCharacter_apply
     (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (hν)
     (x : normOneIdeles (maximalRealSubfield E) E) :
-    ((circleNormOneAutomorphicCharacter ν hν).val x : ℂ) = ν x :=
-  (rfl)
+    ((circleNormOneAutomorphicCharacter ν hν).val x : ℂ) = ν x := by
+  rw [circleNormOneAutomorphicCharacter_apply, Circle.toUnits_apply, Units.val_mk0]
 
 /-- Base change from `U(1)`, `ν ↦ ν(· / conj ·)`, as a homomorphism from the automorphic
 characters of the norm-one torus to the Hecke characters. -/

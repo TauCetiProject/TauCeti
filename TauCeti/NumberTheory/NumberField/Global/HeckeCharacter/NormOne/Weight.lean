@@ -7,12 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Circle.BigOperators
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
-import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.Topology.Algebra.Group.CharacterExtension
@@ -42,9 +39,9 @@ predicate.
 * `TauCeti.CMType.exists_hasWeightTamePart`: existence of an automorphic character of given
   weight and tame part.
 * `TauCeti.CMType.HasWeightTamePart.mul`: weights add and tame parts multiply (also `pow`, `zpow`).
-* `TauCeti.CMType.HasWeightTamePart.apply_ideleDivConj_ofFiniteIdele_eq_one`: a character with a
-  weight and a tame part on `Q` is trivial at `x / conj x` for every everywhere-integral finite
-  idele `x` with components `1` at `Q` and at the conjugates of `Q`.
+* `TauCeti.CMType.HasWeightTamePart.apply_eq_one_of_integralUnitsReduction_eq_one`: a character
+  with a weight and a tame part on `Q` is trivial at every norm-one idele with infinite part `1`
+  whose finite part is an everywhere-integral finite idele reducing to `1` at the places of `Q`.
 
 ## References
 
@@ -55,9 +52,11 @@ predicate.
 * `TauCeti.CMType.HasWeightTamePart.zpow` has the statement of `New.AutChar.HasWeight.zpow` in
   `grh/src/Lib/ClassField/HeckeCharacter/Basic.lean` of
   [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`; the proof is independent.
-* `TauCeti.CMType.HasWeightTamePart.apply_ideleDivConj_ofFiniteIdele_eq_one` is adapted from the
-  unramifiedness step of `New.Exchange.lineFinFactor_mul_finPart` in
-  `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of the same repository and commit.
+* `TauCeti.CMType.HasWeightTamePart.apply_eq_one_of_integralUnitsReduction_eq_one` is adapted
+  from the unramifiedness step of `New.Exchange.lineFinFactor_mul_finPart` in
+  `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of
+  [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
+  at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean.
 * A. Raghuram, *Notes on the Arithmetic of Hecke L-Functions*, arXiv:2207.03399, §4.
 -/
 
@@ -224,35 +223,26 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Q : Finset (HeightO
   {Φ : CMType E} {e : InfinitePlace E → ℤ}
   {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
 
-/-- A character `χ` with a weight and a tame part on `Q` is unramified away from `Q`: it is trivial
-at `x / conj x` for every everywhere-integral finite idele `x` whose components at the places of
-`Q` and at their conjugates are `1`. -/
-theorem HasWeightTamePart.apply_ideleDivConj_ofFiniteIdele_eq_one
+/-- A character `χ` with a weight and a tame part on `Q` is trivial at every norm-one idele `x`
+with infinite part `1` whose finite part is an everywhere-integral finite idele `a` reducing to `1`
+at every place of `Q`. -/
+theorem HasWeightTamePart.apply_eq_one_of_integralUnitsReduction_eq_one
     {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
-    (h : Φ.HasWeightTamePart e ψ χ) {x : (FiniteAdeleRing (𝓞 E) E)ˣ}
-    (hx : x ∈ integralUnits (𝓞 E) E) (h₁ : ∀ v ∈ Q, FiniteAdeleRing.unitsProj E v x = 1)
-    (h₂ : ∀ v ∈ Q, FiniteAdeleRing.unitsProj E v.conjPlace x = 1) :
-    χ (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E x)) = 1 := by
-  have hval : (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E x)).val =
-      IdeleGroup.ofFiniteIdele (𝓞 E) E (x / star x) := by
-    rw [coe_ideleDivConj_apply, map_div, ofFiniteIdele_star]
-  have hfin : IdeleGroup.toFiniteIdele (𝓞 E) E
-      (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E x)).val ∈ integralUnits (𝓞 E) E := by
-    rw [hval, IdeleGroup.toFiniteIdele_ofFiniteIdele]
-    exact div_mem hx (FiniteAdeleRing.star_mem_integralUnits_iff.2 hx)
-  rw [h.apply_of_integralUnitsReduction_eq_one _ hfin fun v ↦ ?_]
-  · rw [normOneWeightCharacter_def, normOneWeightCharacter_apply]
-    refine Finset.prod_eq_one fun w _ ↦ ?_
-    have hw : InfinitePlace.normOneCircleCoord w
-        (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E x)) = 1 := Circle.ext (by
-      rw [InfinitePlace.coe_normOneCircleCoord, hval,
-        InfinitePlace.ideleInfiniteCoord_ofFiniteIdele]
-      simp)
-    rw [hw, one_zpow]
-  · have hv : FiniteAdeleRing.unitsProj E v.val (IdeleGroup.toFiniteIdele (𝓞 E) E
-        (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E x)).val) = 1 := by
-      rw [hval, IdeleGroup.toFiniteIdele_ofFiniteIdele, map_div, h₁ v v.property,
-        FiniteAdeleRing.unitsProj_star_eq_one_iff.2 (h₂ v v.property), div_one]
-    exact v.val.integralUnitsReduction_eq_one_of_unitsProj_eq_one _ hv
+    (h : Φ.HasWeightTamePart e ψ χ) (x : normOneIdeles (maximalRealSubfield E) E)
+    (a : integralUnits (𝓞 E) E)
+    (hx : (x : IdeleGroup (𝓞 E) E) = IdeleGroup.ofFiniteIdele (𝓞 E) E a)
+    (hred : ∀ v ∈ Q, v.integralUnitsReduction a = 1) : χ x = 1 := by
+  have hfin : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E := by
+    rw [hx, IdeleGroup.toFiniteIdele_ofFiniteIdele]
+    exact a.property
+  have ha : (⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hfin⟩ : integralUnits (𝓞 E) E) = a :=
+    Subtype.ext (by simp only [hx, IdeleGroup.toFiniteIdele_ofFiniteIdele])
+  rw [h.apply_of_integralUnitsReduction_eq_one x hfin fun v ↦ by rw [ha]; exact hred v v.property,
+    normOneWeightCharacter_def, normOneWeightCharacter_apply]
+  refine Finset.prod_eq_one fun w _ ↦ ?_
+  have hw : InfinitePlace.normOneCircleCoord w x = 1 := Circle.ext (by
+    rw [InfinitePlace.coe_normOneCircleCoord, hx, InfinitePlace.ideleInfiniteCoord_ofFiniteIdele]
+    simp)
+  rw [hw, one_zpow]
 
 end TauCeti.CMType

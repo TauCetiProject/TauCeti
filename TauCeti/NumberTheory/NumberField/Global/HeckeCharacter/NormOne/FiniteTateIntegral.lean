@@ -5,15 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
+public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.PartialLValue
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteTateIntegral
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
-import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
-import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 
 /-!
 # Tate's integral of the line factor at the finite places
@@ -28,12 +23,14 @@ for the base change of `ν` to a Hecke character of `E`. The **line factor**
 
   `λ_fin(a) = χ((conj a)_S) / χ(a_S)`
 
-if `a` is integral outside `S ∪ conj S` and a unit at the places of `S ∪ conj S` (that is, `a_S`
-and `(conj a)_S` are units), and `0` otherwise.
+if `a` is integral outside `S ∪ conj S` and its components at the places of `S ∪ conj S` are
+units of the local integers (that is, `a_S` and `(conj a)_S` are units of `∏_{v ∈ S} 𝒪_v`), and
+`0` otherwise.
 
-If `ν` has a weight and a tame part on `S` (`TauCeti.CMType.HasWeightTamePart`), so that it is
-unramified outside `S`, then on everywhere-integral finite ideles `λ_fin` is the inverse of the
-finite part of `ν_E`. Tate's computation at the finite places
+If `ν_E` is unramified at every finite place outside `S ∪ conj S`, then on everywhere-integral
+finite ideles `λ_fin` is the inverse of the finite part of `ν_E`. This holds when `ν` has a weight
+and a tame part on `S` (`TauCeti.CMType.HasWeightTamePart.conductorExponent_ofNormOneHom_eq_zero`).
+Tate's computation at the finite places
 (`TauCeti.integral_mul_distribHaarChar_cpow_eq_primeEulerProduct_mul`) then gives, for every
 measure `ρ` on the finite ideles that is left invariant and finite on compact sets (for instance a
 Haar measure) and every `s` with `Re s > 1`,
@@ -46,19 +43,22 @@ integrable.
 
 ## Main definitions
 
-* `TauCeti.GlobalNumberFields.HeckeCharacter.IsUnitOnConjClosure`: the finite idele `a` is
-  integral outside `S ∪ conj S` and a unit at the places of `S ∪ conj S`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.lineFiniteFactor`: the line factor `λ_fin`.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.HeckeCharacter.lineFiniteFactor_mul_finitePart_eq_one`:
-  `λ_fin(u) ν_E(u) = 1` on the everywhere-integral finite ideles.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.lineFiniteFactor_eq_of_apply_eq`: on integral finite
-  ideles `λ_fin` depends only on the components at `S ∪ conj S`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.integrable_and_integral_lineFiniteFactor`: Tate's
-  integral of the line factor converges and equals `L^S(s, ν) · ρ(Ô^×)`; for real `s > 1` the Euler
-  product is the partial L-value `normOnePartialLValue`
+* `TauCeti.GlobalNumberFields.HeckeCharacter.lineFiniteFactor_ne_zero_iff`: `λ_fin(a) ≠ 0` exactly
+  when `a` is integral outside `S ∪ conj S` with unit components at the places of `S ∪ conj S`
+  (`NumberField.IsCMField.IsIntegralWithUnitsOnConjClosure`).
+* `TauCeti.GlobalNumberFields.HeckeCharacter.lineFiniteFactor_mul_apply_ideleDivConj_eq_one`:
+  `λ_fin(u) ν(u / conj u) = 1` on the everywhere-integral finite ideles, if `ν` is trivial at
+  `x / conj x` for the everywhere-integral `x` with components `1` at `S ∪ conj S`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.lineFiniteFactor_eq_of_apply_eq`: `λ_fin` depends
+  only on the components at `S ∪ conj S` and on integrality outside `S ∪ conj S`.
+* `integrable_and_integral_lineFiniteFactor_mul_finitePart_mul_distribHaarChar_cpow` (in
+  `TauCeti.GlobalNumberFields.HeckeCharacter`): Tate's integral of the line factor converges and
+  equals `L^S(s, ν) · ρ(Ô^×)`; for real `s > 1` the Euler product is the partial L-value
+  `normOnePartialLValue`
   (`TauCeti.GlobalNumberFields.HeckeCharacter.normOnePartialLValue_of_one_lt`).
 
 ## References
@@ -72,8 +72,8 @@ Adapted from `New.Exchange.lineFinFactor`, `New.Exchange.finTateIntegrand` and
 descends from
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean). There the factor carries a shift by an
 element of `E_S`, the character is a bundled split tame character, and the integral is stated for
-real exponents and Haar measures; here there is no shift, `ν` is only assumed to have a weight and
-a tame part on `S`, and the exponent is complex.
+real exponents and Haar measures; here there is no shift, `ν_E` is only assumed to be unramified
+outside `S ∪ conj S`, and the exponent is complex.
 -/
 
 public section
@@ -81,38 +81,21 @@ public section
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsDedekindDomain.FiniteAdeleRing
-  NumberField MeasureTheory TauCeti.CMType
+  NumberField NumberField.IsCMField MeasureTheory
 
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
-
-variable (S : Finset (HeightOneSpectrum (𝓞 E))) in
-/-- The finite idele `a` is integral at the places outside `S ∪ conj S` and a unit of the local
-integers at the places of `S ∪ conj S`. -/
-def IsUnitOnConjClosure (a : (FiniteAdeleRing (𝓞 E) E)ˣ) : Prop :=
-  (∀ v ∉ (S : Set _) ∪ conjPlace ⁻¹' S,
-      (a : FiniteAdeleRing (𝓞 E) E) v ∈ v.adicCompletionIntegers E) ∧
-    ∀ v ∈ (S : Set _) ∪ conjPlace ⁻¹' S, Valued.v ((a : FiniteAdeleRing (𝓞 E) E) v) = 1
-
-variable {S : Finset (HeightOneSpectrum (𝓞 E))}
-  (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle)
-
-/-- An everywhere-integral finite idele is a unit at the places of `S ∪ conj S` and integral
-elsewhere. -/
-theorem isUnitOnConjClosure_of_mem_integralUnits {u : (FiniteAdeleRing (𝓞 E) E)ˣ}
-    (hu : u ∈ integralUnits (𝓞 E) E) : IsUnitOnConjClosure S u :=
-  ⟨fun v _ ↦ (mem_adicCompletionIntegers _ _ v).2 (mem_integralUnits_iff.1 hu v).le,
-    fun v _ ↦ mem_integralUnits_iff.1 hu v⟩
+  {S : Finset (HeightOneSpectrum (𝓞 E))} (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle)
 
 open scoped Classical in
 variable (S) in
 /-- The **line factor** `λ_fin(a) = χ((conj a)_S) / χ(a_S)` at a finite idele `a`, where `χ` is the
 semilocal character `t ↦ ν(t / conj t)` of `∏_{v ∈ S} E_v`: its value when `a` is integral outside
-`S ∪ conj S` and a unit at the places of `S ∪ conj S` (that is, `a_S` and `(conj a)_S` are
-units), and `0` otherwise. -/
+`S ∪ conj S` and its components at the places of `S ∪ conj S` are units of the local integers
+(that is, `a_S` and `(conj a)_S` are units of `∏_{v ∈ S} 𝒪_v`), and `0` otherwise. -/
 def lineFiniteFactor (a : (FiniteAdeleRing (𝓞 E) E)ˣ) : ℂ :=
-  if IsUnitOnConjClosure S a then
+  if IsIntegralWithUnitsOnConjClosure S a then
     semilocalCharacter S.finite_toSet ν
         (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (star (a : FiniteAdeleRing (𝓞 E) E))) /
       semilocalCharacter S.finite_toSet ν
@@ -121,10 +104,10 @@ def lineFiniteFactor (a : (FiniteAdeleRing (𝓞 E) E)ˣ) : ℂ :=
 
 variable {ν}
 
-/-- The value of the line factor at a finite idele that is integral outside `S ∪ conj S` and a unit
-at the places of `S ∪ conj S`. -/
-theorem lineFiniteFactor_of_isUnitOnConjClosure {a : (FiniteAdeleRing (𝓞 E) E)ˣ}
-    (ha : IsUnitOnConjClosure S a) :
+/-- The value of the line factor at a finite idele that is integral outside `S ∪ conj S` with unit
+components at the places of `S ∪ conj S`. -/
+theorem lineFiniteFactor_of_isIntegralWithUnitsOnConjClosure {a : (FiniteAdeleRing (𝓞 E) E)ˣ}
+    (ha : IsIntegralWithUnitsOnConjClosure S a) :
     lineFiniteFactor S ν a =
       semilocalCharacter S.finite_toSet ν
           (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (star (a : FiniteAdeleRing (𝓞 E) E))) /
@@ -132,122 +115,118 @@ theorem lineFiniteFactor_of_isUnitOnConjClosure {a : (FiniteAdeleRing (𝓞 E) E
           (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (a : FiniteAdeleRing (𝓞 E) E)) := by
   rw [lineFiniteFactor, ite_eq_left ha]
 
-/-- The line factor vanishes at a finite idele that is not integral outside `S ∪ conj S` or not a
-unit at some place of `S ∪ conj S`. -/
-theorem lineFiniteFactor_of_not_isUnitOnConjClosure {a : (FiniteAdeleRing (𝓞 E) E)ˣ}
-    (ha : ¬IsUnitOnConjClosure S a) : lineFiniteFactor S ν a = 0 := by
+/-- The line factor vanishes at a finite idele that is not integral outside `S ∪ conj S` or has a
+non-unit component at some place of `S ∪ conj S`. -/
+theorem lineFiniteFactor_of_not_isIntegralWithUnitsOnConjClosure
+    {a : (FiniteAdeleRing (𝓞 E) E)ˣ} (ha : ¬IsIntegralWithUnitsOnConjClosure S a) :
+    lineFiniteFactor S ν a = 0 := by
   rw [lineFiniteFactor, ite_eq_right ha]
 
-/-- The line factor vanishes unless its argument is integral outside `S ∪ conj S` and a unit at the
-places of `S ∪ conj S`. -/
-theorem isUnitOnConjClosure_of_lineFiniteFactor_ne_zero {a : (FiniteAdeleRing (𝓞 E) E)ˣ}
-    (ha : lineFiniteFactor S ν a ≠ 0) : IsUnitOnConjClosure S a := by
-  by_contra h
-  exact ha (lineFiniteFactor_of_not_isUnitOnConjClosure h)
+/-- **The support of the line factor.** The line factor is nonzero exactly at the finite ideles
+that are integral outside `S ∪ conj S` with unit components at the places of `S ∪ conj S`. -/
+@[simp]
+theorem lineFiniteFactor_ne_zero_iff {a : (FiniteAdeleRing (𝓞 E) E)ˣ} :
+    lineFiniteFactor S ν a ≠ 0 ↔ IsIntegralWithUnitsOnConjClosure S a := by
+  refine ⟨fun ha ↦ by_contra fun h ↦
+    ha (lineFiniteFactor_of_not_isIntegralWithUnitsOnConjClosure h), fun ha ↦ ?_⟩
+  have hne {t : ∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E}
+      (ht : IsUnit t) : semilocalCharacter S.finite_toSet ν t ≠ 0 := by
+    obtain ⟨t, rfl⟩ := ht
+    exact norm_ne_zero_iff.1 (by rw [norm_semilocalCharacter_apply_units]; exact one_ne_zero)
+  rw [lineFiniteFactor_of_isIntegralWithUnitsOnConjClosure ha]
+  exact div_ne_zero (hne ((star a).isUnit.map _)) (hne (a.isUnit.map _))
 
-/-- `ν(y / conj y)` at the conjugate of a finite idele `y` is the inverse of its value at `y`. -/
-theorem apply_ideleDivConj_ofFiniteIdele_star (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
-    ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E (star y))) =
-      (ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E y)))⁻¹ := by
-  rw [ofFiniteIdele_star, IdeleGroup.ideleDivConj_complexConj_smul, map_inv]
-
-variable {Φ : CMType E} {e : InfinitePlace E → ℤ}
-  {ψ : (v : S) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
-
-/-- **The line factor inverts the base change on integral ideles.** If `ν` has a weight and a tame
-part on `S`, which contains no place together with its conjugate, then on every everywhere-integral
-finite idele `u` the line factor is the inverse of the base change `ν_E(u) = ν(u / conj u)`. -/
-theorem lineFiniteFactor_mul_finitePart_eq_one (hν : Φ.HasWeightTamePart e ψ ν)
-    (hS : ∀ v ∈ S, v.conjPlace ∉ S) (hprin : ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+/-- **The line factor inverts the base change on integral ideles.** Let `S` contain no place
+together with its conjugate, and let `ν` be trivial at `x / conj x` for every everywhere-integral
+finite idele `x` with components `1` at the places of `S ∪ conj S`. Then on every
+everywhere-integral finite idele `u` the line factor is the inverse of `ν(u / conj u)`. -/
+theorem lineFiniteFactor_mul_apply_ideleDivConj_eq_one (hS : ∀ v ∈ S, v.conjPlace ∉ S)
+    (hν : ∀ x ∈ integralUnits (𝓞 E) E, (∀ v ∈ conjClosure S, unitsProj E v x = 1) →
+      ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E x)) = 1)
     {u : (FiniteAdeleRing (𝓞 E) E)ˣ} (hu : u ∈ integralUnits (𝓞 E) E) :
-    lineFiniteFactor S ν u *
-      ((ofNormOneHom (circleNormOneAutomorphicCharacter ν hprin)).finitePart u : ℂ) = 1 := by
+    lineFiniteFactor S ν u * (ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E u)) : ℂ) = 1 := by
   have hSf : (S : Set (HeightOneSpectrum (𝓞 E))).Finite := S.finite_toSet
-  obtain ⟨a, ha⟩ : ∃ a, extendByOneUnits hSf
-      (Units.map (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E)))).toMonoidHom u) = a :=
-    ⟨_, rfl⟩
-  obtain ⟨b, hb⟩ : ∃ b, extendByOneUnits hSf
-      (Units.map (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E)))).toMonoidHom (star u)) = b :=
-    ⟨_, rfl⟩
-  -- `u = x · a · conj b` for an idele `x` with components `1` at `S ∪ conj S`, where `a` and `b`
-  -- have the components of `u` and `conj u` at `S` and `1` elsewhere
-  have hx : u * a⁻¹ * (star b)⁻¹ ∈ integralUnits (𝓞 E) E := by
-    rw [← ha, ← hb]
-    exact mul_mem (mul_mem hu (inv_mem (extendByOneUnits_map_restrictAt_mem_integralUnits hSf hu)))
-      (inv_mem (star_mem_integralUnits_iff.2 (extendByOneUnits_map_restrictAt_mem_integralUnits hSf
-        (star_mem_integralUnits_iff.2 hu))))
-  have h₁ (v) (hv : v ∈ S) : unitsProj E v (u * a⁻¹ * (star b)⁻¹) = 1 := by
-    rw [map_mul, map_mul, map_inv, map_inv, ← ha, ← hb,
-      unitsProj_extendByOneUnits_map_restrictAt_of_mem hSf u (Finset.mem_coe.2 hv),
+  -- `a y` has the components of `y` at the places of `S` and `1` elsewhere
+  let a (y : (FiniteAdeleRing (𝓞 E) E)ˣ) : (FiniteAdeleRing (𝓞 E) E)ˣ :=
+    extendByOneUnits hSf (Units.map (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) :
+      FiniteAdeleRing (𝓞 E) E →* ∀ v : (S : Set (HeightOneSpectrum (𝓞 E))),
+        v.val.adicCompletion E) y)
+  have ha (y) (hy : y ∈ integralUnits (𝓞 E) E) : a y ∈ integralUnits (𝓞 E) E :=
+    extendByOneUnits_map_restrictAt_mem_integralUnits hSf fun v _ ↦ mem_integralUnits_iff.1 hy v
+  -- `χ(y_S) = ν(a y / conj (a y))`
+  have hχ (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+      semilocalCharacter hSf ν (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) y) =
+        ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E (a y))) := by
+    rw [← semilocalCharacter_apply_units, Units.coe_map, MonoidHom.coe_ofClass]
+  -- `y · (a y)⁻¹ · (conj a (conj y))⁻¹` has components `1` at the places of `S`
+  have h₁ (y) (v) (hv : v ∈ S) : unitsProj E v (y * (a y)⁻¹ * (star (a (star y)))⁻¹) = 1 := by
+    simp [a, unitsProj_extendByOneUnits_map_restrictAt_of_mem hSf y (Finset.mem_coe.2 hv),
       unitsProj_star_eq_one_iff.2 (unitsProj_extendByOneUnits_of_notMem hSf _
-        (Finset.mem_coe.not.2 (hS v hv))), mul_inv_cancel, inv_one, mul_one]
-  have h₂ (v) (hv : v ∈ S) : unitsProj E v.conjPlace (u * a⁻¹ * (star b)⁻¹) = 1 := by
-    have hx' : u * a⁻¹ * (star b)⁻¹ = star (star u * b⁻¹) * a⁻¹ := by
-      rw [star_mul', star_star, star_inv, mul_right_comm]
-    rw [hx', map_mul, map_inv, ← ha, unitsProj_extendByOneUnits_of_notMem hSf _
-      (Finset.mem_coe.not.2 (hS v hv)), inv_one, mul_one, unitsProj_star_eq_one_iff,
-      conjPlace_conjPlace, map_mul, map_inv, ← hb,
-      unitsProj_extendByOneUnits_map_restrictAt_of_mem hSf _ (Finset.mem_coe.2 hv), mul_inv_cancel]
-  have hu_eq : u = u * a⁻¹ * (star b)⁻¹ * a * star b := by
-    rw [mul_right_comm _ _ a, inv_mul_cancel_right, inv_mul_cancel_right]
-  generalize u * a⁻¹ * (star b)⁻¹ = x at hx h₁ h₂ hu_eq
-  have hν_u : ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E u)) =
-      ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E a)) *
-        (ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E b)))⁻¹ := by
+        (Finset.mem_coe.not.2 (hS v hv)))]
+  -- `u = x · a u · conj a (conj u)`, where `x` has components `1` at the places of `S ∪ conj S`
+  set x := u * (a u)⁻¹ * (star (a (star u)))⁻¹ with hx_def
+  have hxS : ∀ v ∈ conjClosure S, unitsProj E v x = 1 := by
+    rintro v (hv | hv)
+    · exact h₁ u v hv
+    · have hstar : star x = star u * (a (star u))⁻¹ * (star (a (star (star u))))⁻¹ := by
+        simp only [hx_def, star_mul', star_inv, star_star]
+        exact mul_right_comm _ _ _
+      have h := h₁ (star u) _ hv
+      rwa [← hstar, unitsProj_star_eq_one_iff, conjPlace_conjPlace] at h
+  have hxν : ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E x)) = 1 :=
+    hν x (mul_mem (mul_mem hu (inv_mem (ha u hu)))
+      (inv_mem (star_mem_integralUnits_iff.2 (ha _ (star_mem_integralUnits_iff.2 hu))))) hxS
+  have hu_eq : u = x * a u * star (a (star u)) := by
+    rw [hx_def, mul_right_comm _ _ (a u), inv_mul_cancel_right, inv_mul_cancel_right]
+  have hνu : ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E u)) =
+      ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E (a u))) *
+        (ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E (a (star u)))))⁻¹ := by
     conv_lhs => rw [hu_eq]
-    simp only [map_mul]
-    rw [apply_ideleDivConj_ofFiniteIdele_star, hν.apply_ideleDivConj_ofFiniteIdele_eq_one hx h₁ h₂,
-      one_mul]
-  rw [lineFiniteFactor_of_isUnitOnConjClosure (isUnitOnConjClosure_of_mem_integralUnits hu),
-    finitePart_apply, ofNormOneHom_apply, ofNormOne_apply_mk,
-    coe_circleNormOneAutomorphicCharacter_apply, hν_u, ← Units.coe_star, ← coe_map_restrictAt,
-    ← coe_map_restrictAt,
-    semilocalCharacter_apply_units, semilocalCharacter_apply_units, ha, hb, Circle.coe_mul,
-    Circle.coe_inv]
-  have key (z w : ℂ) (hz : z ≠ 0) (hw : w ≠ 0) : z / w * (w * z⁻¹) = 1 := by
-    field_simp
-  exact key _ _ (Circle.coe_ne_zero _) (Circle.coe_ne_zero _)
+    simp only [map_mul, IdeleGroup.ideleDivConj_ofFiniteIdele_star, map_inv, hxν, one_mul]
+  rw [lineFiniteFactor_of_isIntegralWithUnitsOnConjClosure
+      (isIntegralWithUnitsOnConjClosure_of_mem_integralUnits hu),
+    ← Units.coe_star, hχ, hχ, hνu, Circle.coe_mul, Circle.coe_inv, ← mul_assoc,
+    div_mul_cancel₀ _ (Circle.coe_ne_zero _), mul_inv_cancel₀ (Circle.coe_ne_zero _)]
 
-/-- On integral finite ideles the line factor depends only on the components at the places of
-`S ∪ conj S`. -/
+/-- The line factor depends only on the components at the places of `S ∪ conj S` and on
+integrality at the places outside `S ∪ conj S`. -/
 theorem lineFiniteFactor_eq_of_apply_eq {a b : (FiniteAdeleRing (𝓞 E) E)ˣ}
-    (ha : (a : FiniteAdeleRing (𝓞 E) E) ∈ integralAdeles (𝓞 E) E)
-    (hb : (b : FiniteAdeleRing (𝓞 E) E) ∈ integralAdeles (𝓞 E) E)
-    (h : ∀ v ∈ (S : Set _) ∪ conjPlace ⁻¹' S,
+    (hint : (∀ v ∉ conjClosure S, (a : FiniteAdeleRing (𝓞 E) E) v ∈ v.adicCompletionIntegers E) ↔
+      ∀ v ∉ conjClosure S, (b : FiniteAdeleRing (𝓞 E) E) v ∈ v.adicCompletionIntegers E)
+    (h : ∀ v ∈ conjClosure S,
       (a : FiniteAdeleRing (𝓞 E) E) v = (b : FiniteAdeleRing (𝓞 E) E) v) :
     lineFiniteFactor S ν a = lineFiniteFactor S ν b := by
-  have hab : IsUnitOnConjClosure S a → IsUnitOnConjClosure S b := fun hc ↦
-    ⟨fun v _ ↦ mem_integralAdeles.1 hb v, fun v hv ↦ by rw [← h v hv]; exact hc.2 v hv⟩
-  have hba : IsUnitOnConjClosure S b → IsUnitOnConjClosure S a := fun hc ↦
-    ⟨fun v _ ↦ mem_integralAdeles.1 ha v, fun v hv ↦ by rw [h v hv]; exact hc.2 v hv⟩
+  have hab : IsIntegralWithUnitsOnConjClosure S a ↔ IsIntegralWithUnitsOnConjClosure S b := by
+    simp only [isIntegralWithUnitsOnConjClosure_iff]
+    exact and_congr hint (forall₂_congr fun v hv ↦ by rw [h v hv])
   have hr : restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (a : FiniteAdeleRing (𝓞 E) E) =
       restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (b : FiniteAdeleRing (𝓞 E) E) :=
-    funext fun v ↦ by rw [restrictAt_apply, restrictAt_apply, h v (Or.inl v.property)]
+    funext fun v ↦ by simp only [restrictAt_apply, h v (Or.inl v.property)]
   -- the component of `conj a` at `v ∈ S` is the conjugate of the component of `a` at `conj v`
   have hrs : restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (star (a : FiniteAdeleRing (𝓞 E) E)) =
-      restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (star (b : FiniteAdeleRing (𝓞 E) E)) := by
-    refine funext fun v ↦ ?_
-    have hv : v.val.conjPlace ∈ (S : Set _) ∪ conjPlace ⁻¹' S :=
-      Or.inr (by rw [Set.mem_preimage, conjPlace_conjPlace]; exact v.property)
-    rw [restrictAt_apply, restrictAt_apply,
-      star_apply_eq_adicCompletionCongr (valuation_complexConj v.val),
-      star_apply_eq_adicCompletionCongr (valuation_complexConj v.val), h _ hv]
-  by_cases hc : IsUnitOnConjClosure S a
-  · rw [lineFiniteFactor_of_isUnitOnConjClosure hc,
-      lineFiniteFactor_of_isUnitOnConjClosure (hab hc), hr, hrs]
-  · rw [lineFiniteFactor_of_not_isUnitOnConjClosure hc,
-      lineFiniteFactor_of_not_isUnitOnConjClosure (mt hba hc)]
+      restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (star (b : FiniteAdeleRing (𝓞 E) E)) :=
+    funext fun v ↦ by
+      simp only [restrictAt_apply, star_apply_eq_adicCompletionCongr (valuation_complexConj v.val),
+        h _ (conjPlace_mem_conjClosure (Or.inl v.property))]
+  by_cases hc : IsIntegralWithUnitsOnConjClosure S a
+  · rw [lineFiniteFactor_of_isIntegralWithUnitsOnConjClosure hc,
+      lineFiniteFactor_of_isIntegralWithUnitsOnConjClosure (hab.1 hc), hr, hrs]
+  · rw [lineFiniteFactor_of_not_isIntegralWithUnitsOnConjClosure hc,
+      lineFiniteFactor_of_not_isIntegralWithUnitsOnConjClosure (mt hab.2 hc)]
 
-/-- **Tate's integral of the line factor.** Let `ν` have a weight and a tame part on `S`, which
-contains no place together with its conjugate, and let `ν` be trivial on the principal norm-one
-ideles, with base change `ν_E`. For uniformizers `ϖ`, every `s` with `Re s > 1` and every measure
-`ρ` on the finite ideles that is left invariant and finite on compact sets, the function
-`a ↦ λ_fin(a) ν_E(a) |a|^s` is `ρ`-integrable and its integral is `L^S(s, ν) · ρ(Ô^×)`. -/
-theorem integrable_and_integral_lineFiniteFactor
-    (hν : Φ.HasWeightTamePart e ψ ν) (hS : ∀ v ∈ S, v.conjPlace ∉ S)
+/-- **Tate's integral of the line factor.** Let `S` contain no place together with its conjugate,
+let `ν` be trivial on the principal norm-one ideles, and let its base change `ν_E` be unramified at
+every finite place outside `S ∪ conj S` (for instance, if `ν` has a weight and a tame part on `S`,
+by `TauCeti.CMType.HasWeightTamePart.conductorExponent_ofNormOneHom_eq_zero`). For uniformizers
+`ϖ`, every `s` with `Re s > 1` and every measure `ρ` on the finite ideles that is left invariant and
+finite on compact sets, the function `a ↦ λ_fin(a) ν_E(a) |a|^s` is `ρ`-integrable and its
+integral is `L^S(s, ν) · ρ(Ô^×)`. -/
+theorem integrable_and_integral_lineFiniteFactor_mul_finitePart_mul_distribHaarChar_cpow
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S)
     (hprin : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    (hν : ∀ v ∉ conjClosure S,
+      (ofNormOneHom (circleNormOneAutomorphicCharacter ν hprin)).conductorExponent v = 0)
     {ϖ : ∀ v : HeightOneSpectrum (𝓞 E), (v.adicCompletion E)ˣ}
     (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
     (ρ : Measure (FiniteAdeleRing (𝓞 E) E)ˣ) [ρ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts ρ]
@@ -260,38 +239,48 @@ theorem integrable_and_integral_lineFiniteFactor
           ((distribHaarChar (FiniteAdeleRing (𝓞 E) E) a : ℝ) : ℂ) ^ s ∂ρ =
         normOnePartialEulerProduct (circleNormOneAutomorphicCharacter ν hprin) ϖ S s *
           ρ.real (integralUnits (𝓞 E) E) := by
-  have hψ (v) (_ : v ∉ (S : Set _) ∪ conjPlace ⁻¹' S) :
+  have hψ (v) (_ : v ∉ conjClosure S) :
       ‖((ofNormOneHom (circleNormOneAutomorphicCharacter ν hprin)).finitePart :
         (FiniteAdeleRing (𝓞 E) E)ˣ →* ℂˣ).heckeCoeff ϖ v‖ ≤ 1 :=
     le_of_eq (by
       rw [heckeCoeff_finitePart, norm_finiteComponent_eq_one_of_shift_eq_zero
         (by rw [ofNormOneHom_apply]; exact shift_ofNormOne _)])
+  -- `ν_E` unramified outside `S ∪ conj S` is trivial at `x / conj x` for the integral `x` with
+  -- components `1` at `S ∪ conj S`
+  have hνx (x) (hx : x ∈ integralUnits (𝓞 E) E) (h₁ : ∀ v ∈ conjClosure S, unitsProj E v x = 1) :
+      ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E x)) = 1 := by
+    have h := congrArg Units.val (finitePart_eq_one_of_conductorExponent_eq_zero _ hν hx h₁)
+    rw [finitePart_apply, ofNormOneHom_apply_mk, coe_circleNormOneAutomorphicCharacter_apply,
+      Units.val_one] at h
+    exact Circle.ext (h.trans Circle.coe_one.symm)
   have hf₁ (u) (hu : u ∈ integralUnits (𝓞 E) E) :
       lineFiniteFactor S ν u *
         (((ofNormOneHom (circleNormOneAutomorphicCharacter ν hprin)).finitePart :
           (FiniteAdeleRing (𝓞 E) E)ˣ →* ℂˣ) u : ℂ) =
         (Set.univ : Set (FiniteAdeleRing (𝓞 E) E)ˣ).indicator 1 u := by
-    rw [Set.indicator_univ, Pi.one_apply, MonoidHom.coe_ofClass]
-    exact lineFiniteFactor_mul_finitePart_eq_one hν hS hprin hu
+    rw [Set.indicator_univ, Pi.one_apply, MonoidHom.coe_ofClass, finitePart_apply,
+      ofNormOneHom_apply_mk, coe_circleNormOneAutomorphicCharacter_apply]
+    exact lineFiniteFactor_mul_apply_ideleDivConj_eq_one hS hνx hu
   have hf₂ (x : (FiniteAdeleRing (𝓞 E) E)ˣ)
       (hx : (x : FiniteAdeleRing (𝓞 E) E) ∈ integralAdeles (𝓞 E) E)
       (u) (hu : u ∈ integralUnits (𝓞 E) E)
-      (h : ∀ v ∈ (S : Set _) ∪ conjPlace ⁻¹' S,
+      (h : ∀ v ∈ conjClosure S,
         (x : FiniteAdeleRing (𝓞 E) E) v = (u : FiniteAdeleRing (𝓞 E) E) v) :
       lineFiniteFactor S ν x = lineFiniteFactor S ν u :=
-    lineFiniteFactor_eq_of_apply_eq hx (mem_integralAdeles.2 fun v ↦
-      (mem_adicCompletionIntegers _ _ v).2 (mem_integralUnits_iff.1 hu v).le) h
+    lineFiniteFactor_eq_of_apply_eq (iff_of_true (fun v _ ↦ mem_integralAdeles.1 hx v)
+      fun v _ ↦ mem_integralAdeles.1 (mem_integralUnits_iff_val_mem_and_inv_mem.1 hu).1 v) h
   have hL : normOnePartialEulerProduct (circleNormOneAutomorphicCharacter ν hprin) ϖ S s =
-      primeEulerProduct (((S : Set _) ∪ conjPlace ⁻¹' S)ᶜ.indicator
+      primeEulerProduct ((conjClosure S)ᶜ.indicator
         (((ofNormOneHom (circleNormOneAutomorphicCharacter ν hprin)).finitePart :
           (FiniteAdeleRing (𝓞 E) E)ˣ →* ℂˣ).heckeCoeff ϖ)) s := by
     rw [normOnePartialEulerProduct_def]
-    exact congrArg (fun g ↦ primeEulerProduct (((S : Set _) ∪ conjPlace ⁻¹' S)ᶜ.indicator g) s)
+    exact congrArg (fun g ↦ primeEulerProduct ((conjClosure S)ᶜ.indicator g) s)
       (funext fun v ↦ (heckeCoeff_finitePart _ ϖ v).symm)
   rw [hL, ← Set.inter_univ (integralUnits (𝓞 E) E : Set (FiniteAdeleRing (𝓞 E) E)ˣ)]
-  exact ⟨integrable_mul_distribHaarChar_cpow hϖ hψ MeasurableSet.univ
-      (fun _ ↦ isUnitOnConjClosure_of_lineFiniteFactor_ne_zero) hf₁ hf₂ hs,
-    integral_mul_distribHaarChar_cpow_eq_primeEulerProduct_mul hϖ hψ MeasurableSet.univ
-      (fun _ ↦ isUnitOnConjClosure_of_lineFiniteFactor_ne_zero) hf₁ hf₂ hs⟩
+  have hf₀ (x) (hx : lineFiniteFactor S ν x ≠ 0) :=
+    isIntegralWithUnitsOnConjClosure_iff.1 (lineFiniteFactor_ne_zero_iff.1 hx)
+  exact ⟨integrable_mul_distribHaarChar_cpow hϖ hψ MeasurableSet.univ hf₀ hf₁ hf₂ hs,
+    integral_mul_distribHaarChar_cpow_eq_primeEulerProduct_mul hϖ hψ MeasurableSet.univ hf₀ hf₁ hf₂
+      hs⟩
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
