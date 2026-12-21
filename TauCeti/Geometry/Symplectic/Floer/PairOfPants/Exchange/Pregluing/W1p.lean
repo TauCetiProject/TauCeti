@@ -477,10 +477,8 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueA
       (by linarith [le_max_right R₁ 2])
   -- The end structures are `J` there, so they are `C¹` as `J` is on `S`.
   have hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap :=
-    contDiff_uncurry_of_eq_positiveEndChart_inf_add
-      (g := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) hJ (fun _ ↦ hmem)
-      fun ζ hζ ↦ congrArg (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap)
-        (hJeq ζ ((le_max_left R₁ 2).trans hζ))
+    contDiff_uncurry_endStructure_of_eq_positiveEndChart_inf_add hJ (fun _ ↦ hmem le_rfl)
+      fun _ ↦ hJeq _ (le_max_left R₁ 2)
   exact exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd ω hH
     (hHs inf) hc₀ hc₁ hJe hJep (fun z hz y ↦ hJ.contDiffAt (hS z hz y)) (le_max_right R₁ 2)
     (fun ζ hζ ↦ hJeq ζ ((le_max_left R₁ 2).trans hζ))

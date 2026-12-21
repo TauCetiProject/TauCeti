@@ -744,7 +744,7 @@ The capped datum is `C³` on the capped surface because the Hamiltonians are, so
 the zeroth-order term of the linearized operators and of the derivatives `J'` and `G'` of the data
 in the target point is derived rather than assumed; so is the regularity of the end structures
 `J_∞(t)`, which are `J` far out on the recentred output end
-(`TauCeti.Floer.contDiff_uncurry_of_eq_positiveEndChart_inf_add`). This is the
+(`TauCeti.Floer.contDiff_uncurry_endStructure_of_eq_positiveEndChart_inf_add`). This is the
 surjectivity counterpart of `TauCeti.SymplecticForm.`
 `exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain_of_regular`. -/
 theorem
@@ -936,12 +936,10 @@ exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd
   obtain ⟨hGc, hJ'c, hG'c⟩ :=
     continuousOn_floerConformalZerothOrder_and_fderiv_cappedExchange hH hHper hL hJ₁ hJ hG
   -- The end structures of the recentred output end are `J` far out, so they are `C¹` as `J` is.
-  have hJinf := contDiff_uncurry_of_eq_positiveEndChart_inf_add (R₁ := max R₁ 1)
-    (g := fun t y ↦ (Je inf t y).toLinearMap.toContinuousLinearMap) hJ₁
-    (fun _ _ ↦ thricePuncturedSphereReal_subset_cappedDomain
+  have hJinf := contDiff_uncurry_endStructure_of_eq_positiveEndChart_inf_add hJ₁
+    (fun _ ↦ thricePuncturedSphereReal_subset_cappedDomain
       (positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
-        (by linarith [le_max_right R₁ 1]))) fun ζ hζ ↦ congrArg
-    (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap) (hJeq ζ ((le_max_left _ _).trans hζ))
+        (zero_lt_one.trans_le (le_max_right R₁ 1)))) fun _ ↦ hJeq _ (le_max_left _ _)
   exact ⟨C₁,
 exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_cappedLimit
       (fun r _ ↦ hH r) (fun r _ ↦ hHper r) (by linarith) hc₀ hc₁ hW hJe hJinf.continuous hJeper hK

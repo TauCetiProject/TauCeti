@@ -566,7 +566,7 @@ zeroth-order term of the linearized operators and of the derivatives `J'` and `G
 the target point is derived rather than assumed
 (`continuousOn_fderiv_structure_and_floerConformalZerothOrder`); so is the regularity of the end
 structures `J_∞(t)`, which are `J` far out on the recentred output end
-(`TauCeti.Floer.contDiff_uncurry_of_eq_positiveEndChart_inf_add`). This is the
+(`TauCeti.Floer.contDiff_uncurry_endStructure_of_eq_positiveEndChart_inf_add`). This is the
 surjectivity counterpart of
 `exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_exchange_of_regular`. -/
 theorem
@@ -758,11 +758,9 @@ theorem
     isOpen_thricePuncturedSphereReal isWeight_cylindricalWeight.continuousOn
     isWeight_cylindricalWeight.pos hJ₁ (hK₂ 1) (hK₂ Complex.I) (fun z _ ↦ hJ z) (fun z _ ↦ hG z)
   -- The end structures of the recentred output end are `J` far out, so they are `C¹` as `J` is.
-  have hJinf := contDiff_uncurry_of_eq_positiveEndChart_inf_add (R₁ := max R₁ 1)
-    (g := fun t y ↦ (Je inf t y).toLinearMap.toContinuousLinearMap) hJ₁ (fun _ _ ↦
-      positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
-        (by linarith [le_max_right R₁ 1])) fun ζ hζ ↦ congrArg
-    (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap) (hJeq ζ ((le_max_left _ _).trans hζ))
+  have hJinf := contDiff_uncurry_endStructure_of_eq_positiveEndChart_inf_add hJ₁
+    (fun _ ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
+      (zero_lt_one.trans_le (le_max_right R₁ 1))) fun _ ↦ hJeq _ (le_max_left _ _)
   exact ⟨C₁,
     exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_tendsto
       ω hH hHper hc₀ hc₁ hW hJe hJinf.continuous hJeper hK hKW hJet hL hnd hJeq hJeqE hx hxper hxK
