@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Basic
-public import Mathlib.CategoryTheory.Subobject.Lattice
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 public import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
-import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 
 /-!
 # Harder–Narasimhan filtrations in abelian categories
@@ -33,6 +32,14 @@ to the identity of `E` and two filtrations, this identifies their steps one at a
 filtrations of `E` are unique and `P` is closed under isomorphisms, `E` lies in `P` exactly when its
 Harder–Narasimhan filtrations have one factor.
 
+When `T` is linearly ordered, objects of `P` are nonzero, and `P` and `φ` have hom-vanishing,
+isomorphic objects of `P` have the same phase. When `P` is moreover closed under isomorphisms,
+Harder–Narasimhan filtrations can be assembled from an exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`. If
+every factor of a filtration of `X₁` has larger phase than every factor of a filtration of `X₃`,
+then the images in `X₂` of the steps of the first, followed by the preimages of the steps of the
+second, are a Harder–Narasimhan filtration of `X₂`. When `X₁` and `X₃` lie in `P` and
+`φ X₃ < φ X₁`, this gives the filtration `0 ≤ X₁ ≤ X₂` with two factors.
+
 ## Main definitions
 
 * `CategoryTheory.Abelian.HNFiltration P φ E`: Harder–Narasimhan filtrations of `E` with respect
@@ -45,9 +52,20 @@ Harder–Narasimhan filtrations have one factor.
 * `CategoryTheory.Abelian.HNFiltration.ofIsZero`, `CategoryTheory.Abelian.HNFiltration.single`:
   the filtration of a zero object, with no factors, and, when `P` is closed under isomorphisms, of
   an object of `P`, with one factor.
+* `CategoryTheory.Abelian.HNFiltration.ofShortExact`: for a short exact sequence, under the
+  hypotheses for uniqueness and when `P` is closed under isomorphisms, the filtration of the middle
+  object made of a filtration of the first object followed by one of the last object whose factors
+  all have smaller phases;
+  `CategoryTheory.Abelian.HNFiltration.ofShortExactFactorIsoOfLT` and
+  `CategoryTheory.Abelian.HNFiltration.ofShortExactFactorIsoAdd` identify its factors.
+* `CategoryTheory.Abelian.HNFiltration.factorZeroIso`: the isomorphism from the factor of a
+  filtration with at most one factor to the object.
 
 ## Main results
 
+* `CategoryTheory.ObjectProperty.HomVanishing.phase_eq_of_iso`: for `[LinearOrder T]`, when objects
+  of `P` are nonzero and `P` and `φ` have hom-vanishing, isomorphic objects of `P` have the same
+  phase.
 * `CategoryTheory.Abelian.HNFiltration.factors_chain_comp_of_phase_lt`: under hom-vanishing, a
   morphism maps a step of a filtration into a step of another when the earlier factors of the
   first have larger phases than the later factors of the second.
@@ -120,6 +138,17 @@ Bridgeland's Definition 2.3). -/
 class HomVanishing [HasZeroMorphisms C] [LT T] (P : ObjectProperty C) (φ : C → T) : Prop where
   /-- A morphism from an object of `P` to an object of `P` of smaller phase is zero. -/
   hom_eq_zero ⦃X Y : C⦄ (f : X ⟶ Y) : P X → P Y → φ Y < φ X → f = 0
+
+omit [Abelian C] in
+/-- For phases in a linear order, when objects of `P` are nonzero, hom-vanishing makes the phase
+invariant under isomorphisms between objects of `P`. -/
+lemma HomVanishing.phase_eq_of_iso [HasZeroMorphisms C] [LinearOrder T] {P : ObjectProperty C}
+    {φ : C → T} [P.NotIsZero] [P.HomVanishing φ] {X Y : C} (e : X ≅ Y) (hX : P X) (hY : P Y) :
+    φ X = φ Y := by
+  have le {X Y : C} (e : X ≅ Y) (hX : P X) (hY : P Y) : φ X ≤ φ Y :=
+    le_of_not_gt fun h =>
+      NotIsZero.not_isZero hX (.of_mono_eq_zero e.hom (hom_eq_zero e.hom hX hY h))
+  exact (le e hX hY).antisymm (le e.symm hY hX)
 
 end ObjectProperty
 
@@ -268,14 +297,26 @@ lemma single_n [P.IsClosedUnderIsomorphisms] (hE : P E) : (single (φ := φ) hE)
 lemma single_chain_succ [P.IsClosedUnderIsomorphisms] (hE : P E) (i : ℕ) :
     (single (φ := φ) hE).chain (i + 1) = ⊤ := (rfl)
 
+/-- The isomorphism from the first factor of a Harder–Narasimhan filtration of `E` with at most one
+factor to `E`. -/
+noncomputable def factorZeroIso (F : HNFiltration P φ E) (h : F.n ≤ 1) : F.factor 0 ≅ E :=
+  (SubquotientPresentation.quotient _ _ _).isoOfEq (SubquotientPresentation.refl E) (by simp)
+    (by simpa using F.chain_eq_top 1 h)
+
+/-- `factorZeroIso` is induced by the inclusion of the first step, which is `⊤`. -/
+@[reassoc (attr := simp)]
+lemma π_factorZeroIso_hom (F : HNFiltration P φ E) (h : F.n ≤ 1) :
+    cokernel.π (Subobject.ofLE _ _ (F.monotone_chain (Nat.le_succ 0))) ≫
+      (F.factorZeroIso h).hom = (F.chain 1).arrow :=
+  (SubquotientPresentation.cokernel_π_isoOfEq_hom _ (SubquotientPresentation.refl E) _ _).trans
+    (by simp)
+
 /-- When `P` is closed under isomorphisms and the Harder–Narasimhan filtrations of `E` are unique, a
 Harder–Narasimhan filtration of `E` has exactly one factor exactly when `E` lies in `P`. -/
 theorem n_eq_one_iff [P.IsClosedUnderIsomorphisms] [Subsingleton (HNFiltration P φ E)]
     (F : HNFiltration P φ E) : F.n = 1 ↔ P E := by
   refine ⟨fun h => ?_, fun hE => by rw [Subsingleton.elim F (single hE), single_n]⟩
-  exact (P.prop_iff_of_iso ((SubquotientPresentation.quotient _ _ _).isoOfEq
-    (SubquotientPresentation.refl E) (by simp)
-    (by simpa using F.chain_eq_top 1 h.le))).1 (F.isSemistable_factor 0 (by omega))
+  exact P.prop_of_iso (F.factorZeroIso h.le) (F.isSemistable_factor 0 (by omega))
 
 end LT
 
@@ -346,7 +387,198 @@ instance instSubsingleton : Subsingleton (HNFiltration P φ E) := by
   · exact F.chain_eq_of_le G i hi (hn ▸ hi)
   · rw [F.chain_eq_top i hi.le, G.chain_eq_top i (hn ▸ hi.le)]
 
+/-- The factor of the filtration of an object `E` of `P` has the phase of `E`. -/
+lemma phase_factor_single [P.IsClosedUnderIsomorphisms] (hE : P E) {i : ℕ}
+    (hi : i < (single (φ := φ) hE).n) : φ ((single (φ := φ) hE).factor i) = φ E := by
+  obtain rfl : i = 0 := by simpa using hi
+  exact HomVanishing.phase_eq_of_iso (factorZeroIso _ (single_n hE).le)
+    (isSemistable_factor _ _ hi) hE
+
 end LinearOrder
+
+section ShortExact
+
+variable {S : ShortComplex C}
+
+section Chain
+
+variable [LT T] (hS : S.ShortExact) (F : HNFiltration P φ S.X₁) (G : HNFiltration P φ S.X₃)
+
+/-- The chain of `ofShortExact`: the images of the steps of `F`, then the preimages of the steps
+of `G`. -/
+private noncomputable def shortExactChain (i : ℕ) : Subobject S.X₂ :=
+  haveI := hS.mono_f
+  if i ≤ F.n then (Subobject.map S.f).obj (F.chain i)
+  else (Subobject.pullback S.g).obj (G.chain (i - F.n))
+
+private lemma shortExactChain_of_le {i : ℕ} (hi : i ≤ F.n) :
+    shortExactChain hS F G i = haveI := hS.mono_f; (Subobject.map S.f).obj (F.chain i) :=
+  ite_eq_left hi
+
+/-- At index `F.n` both descriptions of the chain apply: the image of `S.X₁` is the kernel of
+`S.g`. -/
+private lemma shortExactChain_add (j : ℕ) :
+    shortExactChain hS F G (F.n + j) = (Subobject.pullback S.g).obj (G.chain j) := by
+  have := hS.mono_f
+  obtain rfl | hj := j.eq_zero_or_pos
+  · rw [shortExactChain_of_le hS F G (by simp), add_zero, F.chain_eq_top F.n le_rfl,
+      Subobject.map_top, G.chain_zero, Subobject.pullback_bot, ← imageSubobject_mono]
+    exact S.exact_iff_image_eq_kernel.1 hS.exact
+  · rw [shortExactChain, ite_eq_right (by omega), Nat.add_sub_cancel_left]
+
+private lemma monotone_shortExactChain : Monotone (shortExactChain hS F G) := by
+  refine monotone_nat_of_le_succ fun i => ?_
+  obtain hi | hi := lt_or_ge i F.n
+  · have := hS.mono_f
+    rw [shortExactChain_of_le hS F G hi.le, shortExactChain_of_le hS F G hi]
+    exact (Subobject.map _).monotone (F.monotone_chain i.le_succ)
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hi
+    rw [shortExactChain_add, add_assoc, shortExactChain_add]
+    exact (Subobject.pullback _).monotone (G.monotone_chain j.le_succ)
+
+/-- The isomorphism from a factor of the chain before index `F.n` to that of `F`. -/
+private noncomputable def shortExactFactorIsoOfLT {i : ℕ} (hi : i < F.n) :
+    cokernel (Subobject.ofLE _ _ (monotone_shortExactChain hS F G i.le_succ)) ≅ F.factor i :=
+  haveI := hS.mono_f
+  (SubquotientPresentation.quotient _ _ _).isoOfEq
+    ((SubquotientPresentation.ofMono S.f).subquotient _ _ (F.monotone_chain i.le_succ))
+    (by simp [shortExactChain_of_le hS F G hi.le]) (by simp [shortExactChain_of_le hS F G hi])
+
+/-- The isomorphism from a factor of the chain from index `F.n` on to that of `G`. -/
+private noncomputable def shortExactFactorIsoAdd {i j : ℕ} (hi : F.n + j = i) :
+    cokernel (Subobject.ofLE _ _ (monotone_shortExactChain hS F G i.le_succ)) ≅ G.factor j :=
+  haveI := hS.epi_g
+  (SubquotientPresentation.quotient _ _ _).isoOfEq
+    ((SubquotientPresentation.ofEpiTop S.g).subquotient _ _ (G.monotone_chain j.le_succ))
+    (by simp [← hi, shortExactChain_add]) (by simp [← hi, add_assoc, shortExactChain_add])
+
+end Chain
+
+variable [LinearOrder T] [P.IsClosedUnderIsomorphisms] [P.NotIsZero] [P.HomVanishing φ]
+
+/-- For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, the Harder–Narasimhan filtration of `X₂`
+made of the images of the steps of a filtration `F` of `X₁`, followed by the preimages of the steps
+of a filtration `G` of `X₃`, when every factor of `F` has larger phase than every factor of `G`. For
+`X₁` and `X₃` in `P`, taking `F` and `G` to be `single` gives the filtration `0 ≤ X₁ ≤ X₂`. -/
+noncomputable def ofShortExact (hS : S.ShortExact) (F : HNFiltration P φ S.X₁)
+    (G : HNFiltration P φ S.X₃) (h : ∀ i < F.n, ∀ j < G.n, φ (G.factor j) < φ (F.factor i)) :
+    HNFiltration P φ S.X₂ where
+  n := F.n + G.n
+  chain := shortExactChain hS F G
+  chain_zero := by
+    have := hS.mono_f
+    rw [shortExactChain_of_le hS F G (Nat.zero_le _), F.chain_zero, Subobject.map_bot]
+  monotone_chain := monotone_shortExactChain hS F G
+  chain_eq_top i hi := by
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le ((Nat.le_add_right _ _).trans hi)
+    rw [shortExactChain_add, G.chain_eq_top j (by omega), Subobject.pullback_top]
+  isSemistable_factor i hi := by
+    obtain hi' | hi' := lt_or_ge i F.n
+    · exact P.prop_of_iso (shortExactFactorIsoOfLT hS F G hi').symm (F.isSemistable_factor i hi')
+    · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hi'
+      exact P.prop_of_iso (shortExactFactorIsoAdd hS F G rfl).symm
+        (G.isSemistable_factor j (by omega))
+  phase_factor_lt i j hij hj := by
+    -- The factors are isomorphic to those of `F` and `G`, so have the same phases.
+    have hφ {X Y : C} (e : X ≅ Y) (hY : P Y) : φ X = φ Y :=
+      HomVanishing.phase_eq_of_iso e (P.prop_of_iso e.symm hY) hY
+    have hF {i : ℕ} (hi : i < F.n) :=
+      hφ (shortExactFactorIsoOfLT hS F G hi) (F.isSemistable_factor i hi)
+    have hG {j : ℕ} (hj : j < G.n) :=
+      hφ (shortExactFactorIsoAdd hS F G rfl) (G.isSemistable_factor j hj)
+    obtain hj' | hj' := lt_or_ge j F.n
+    · rw [hF hj', hF (hij.trans hj')]
+      exact F.phase_factor_lt hij hj'
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hj'
+    rw [hG (by omega)]
+    obtain hi | hi := lt_or_ge i F.n
+    · rw [hF hi]
+      exact h i hi j (by omega)
+    · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hi
+      rw [hG (by omega)]
+      exact G.phase_factor_lt (by omega) (by omega)
+
+variable (hS : S.ShortExact) (F : HNFiltration P φ S.X₁) (G : HNFiltration P φ S.X₃)
+  (h : ∀ i < F.n, ∀ j < G.n, φ (G.factor j) < φ (F.factor i))
+
+/-- The number of factors of `ofShortExact` is the sum of those of the two filtrations. -/
+@[simp]
+lemma ofShortExact_n : (ofShortExact hS F G h).n = F.n + G.n := (rfl)
+
+/-- The first steps of `ofShortExact` are the images of the steps of `F`. -/
+lemma ofShortExact_chain_of_le {i : ℕ} (hi : i ≤ F.n) :
+    (ofShortExact hS F G h).chain i = haveI := hS.mono_f; (Subobject.map S.f).obj (F.chain i) :=
+  shortExactChain_of_le hS F G hi
+
+/-- The steps of `ofShortExact` from the `F.n`-th on are the preimages of the steps of `G`. -/
+@[simp]
+lemma ofShortExact_chain_add (j : ℕ) :
+    (ofShortExact hS F G h).chain (F.n + j) = (Subobject.pullback S.g).obj (G.chain j) :=
+  shortExactChain_add hS F G j
+
+/-- `ofShortExact_chain_add`, for a step given by its index `i ≥ F.n`. -/
+lemma ofShortExact_chain_of_ge {i : ℕ} (hi : F.n ≤ i) :
+    (ofShortExact hS F G h).chain i = (Subobject.pullback S.g).obj (G.chain (i - F.n)) := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hi
+  simp
+
+/-- The isomorphism from the `i`-th factor of `ofShortExact`, for `i < F.n`, to that of `F`. -/
+noncomputable def ofShortExactFactorIsoOfLT {i : ℕ} (hi : i < F.n) :
+    (ofShortExact hS F G h).factor i ≅ F.factor i :=
+  shortExactFactorIsoOfLT hS F G hi
+
+/-- `(ofShortExactFactorIsoOfLT hS F G h hi).hom` is induced by the inverse of the isomorphism that
+`S.f` restricts to, from the `(i + 1)`-st step of `F` onto its image. -/
+@[reassoc (attr := simp)]
+lemma π_ofShortExactFactorIsoOfLT_hom {i : ℕ} (hi : i < F.n) :
+    haveI := hS.mono_f
+    cokernel.π (Subobject.ofLE _ ((ofShortExact hS F G h).chain (i + 1))
+          ((ofShortExact hS F G h).monotone_chain i.le_succ)) ≫
+        (ofShortExactFactorIsoOfLT hS F G h hi).hom =
+      Subobject.ofLE _ ((SubquotientPresentation.ofMono S.f).preimage (F.chain (i + 1)))
+          (by rw [ofShortExact_chain_of_le hS F G h hi, SubquotientPresentation.preimage_ofMono]) ≫
+        (SubquotientPresentation.ofMono S.f).preimageπ (F.chain (i + 1)) ≫ cokernel.π _ :=
+  haveI := hS.mono_f
+  (SubquotientPresentation.cokernel_π_isoOfEq_hom _
+    ((SubquotientPresentation.ofMono S.f).subquotient _ _ (F.monotone_chain i.le_succ)) _ _).trans
+    (congrArg _ (SubquotientPresentation.π_subquotient _ _ _ _))
+
+/-- The first factors of `ofShortExact` have the phases of the factors of `F`. -/
+lemma phase_factor_ofShortExact_of_lt {i : ℕ} (hi : i < F.n) :
+    φ ((ofShortExact hS F G h).factor i) = φ (F.factor i) :=
+  HomVanishing.phase_eq_of_iso (ofShortExactFactorIsoOfLT hS F G h hi)
+    (isSemistable_factor _ i (by rw [ofShortExact_n]; omega)) (F.isSemistable_factor i hi)
+
+/-- The isomorphism from the `(F.n + j)`-th factor of `ofShortExact` to the `j`-th factor of `G`. -/
+noncomputable def ofShortExactFactorIsoAdd {i j : ℕ} (hi : F.n + j = i) :
+    (ofShortExact hS F G h).factor i ≅ G.factor j :=
+  shortExactFactorIsoAdd hS F G hi
+
+/-- `(ofShortExactFactorIsoAdd hS F G h hi).hom` is induced by the restriction of `S.g` to a map
+from the preimage of the `(j + 1)`-st step of `G` to that step. -/
+@[reassoc (attr := simp)]
+lemma π_ofShortExactFactorIsoAdd_hom {i j : ℕ} (hi : F.n + j = i) :
+    cokernel.π (Subobject.ofLE _ ((ofShortExact hS F G h).chain (i + 1))
+          ((ofShortExact hS F G h).monotone_chain i.le_succ)) ≫
+        (ofShortExactFactorIsoAdd hS F G h hi).hom =
+      Subobject.ofLE _ ((Subobject.pullback S.g).obj (G.chain (j + 1)))
+          (by rw [← ofShortExact_chain_add hS F G h, ← add_assoc, hi]) ≫
+        Subobject.pullbackπ S.g (G.chain (j + 1)) ≫ cokernel.π _ := by
+  have := hS.epi_g
+  refine (SubquotientPresentation.cokernel_π_isoOfEq_hom _
+    ((SubquotientPresentation.ofEpiTop S.g).subquotient _ _ (G.monotone_chain j.le_succ))
+    _ _).trans ?_
+  rw [SubquotientPresentation.π_subquotient, SubquotientPresentation.preimageπ_ofEpiTop,
+    Category.assoc]
+  exact Subobject.ofLE_comp_ofLE_assoc _ _ _ _ _ _
+
+/-- The factors of `ofShortExact` from the `F.n`-th on have the phases of the factors of `G`. -/
+lemma phase_factor_ofShortExact_add {i j : ℕ} (hi : F.n + j = i) (hj : j < G.n) :
+    φ ((ofShortExact hS F G h).factor i) = φ (G.factor j) :=
+  HomVanishing.phase_eq_of_iso (ofShortExactFactorIsoAdd hS F G h hi)
+    (isSemistable_factor _ i (by rw [ofShortExact_n]; omega)) (G.isSemistable_factor j hj)
+
+end ShortExact
 
 end Abelian.HNFiltration
 
