@@ -341,8 +341,8 @@ theorem ringHom_ext_bot_of_map_single_mul_map_single_neg
       single ⟨a.val - k • e, by simp⟩ 1 * (single ⟨e, by simp⟩ 1) ^ k := by
     rw [single_pow, one_pow, single_mul_single, one_mul]; congr 1; ext x; simp
   rw [hsp, map_mul, map_mul, map_pow, map_pow,
-    hcommon _ (by rw [← AddMonoidHom.characterProjection_of_nonneg e a.val h,
-      AddMonoidHom.characterProjection_apply_self he]),
+    hcommon _ (by rw [← AddMonoidHom.preReflection_eval_of_nonneg e a.val h,
+      AddMonoidHom.preReflection_eval_apply_self he]),
     heq_e]
 
 end Ring
@@ -482,11 +482,11 @@ theorem isPullback_faceAffineChartMap (hτσ : τ.IsFaceOf σ) :
   simpa using (AlgebraicGeometry.isPullback_addMonoidAlgebraSpec R S (dualSemigroup hi τ)).flip
 
 /-- Pullback along a face chart inclusion precomposes with its map of coordinate rings. -/
-@[simp↓] theorem specHomRingHom_comp_faceAffineChartMap {σ τ : PointedCone ℝ V}
+@[simp↓] theorem comp_faceAffineChartMap_specHomRingHom {σ τ : PointedCone ℝ V}
     (h : τ.IsFaceOf σ) {P : Scheme.{u}} (f : P ⟶ affineChart R hi τ) :
     (f ≫ faceAffineChartMap R hi h).specHomRingHom =
       f.specHomRingHom.comp (faceAffineChartRingMap R hi h).toRingHom := by
-  rw [faceAffineChartMap_def, Scheme.Hom.specHomRingHom_comp_SpecMap]
+  rw [faceAffineChartMap_def, Scheme.Hom.comp_SpecMap_specHomRingHom]
 
 end Scheme
 

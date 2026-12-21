@@ -123,12 +123,12 @@ theorem comp_SpecMap_comp_affineChartι_pos_eq_comp_SpecMap_comp_affineChartι_n
   rw [← Category.assoc, ← Category.assoc]
   refine comp_affineChartι_pos_eq_comp_affineChartι_neg R hi hv he _ _ ?_ ?_ ?_
   · intro r
-    simpa only [Scheme.Hom.specHomRingHom_comp_SpecMap, RingHom.comp_apply,
+    simpa only [Scheme.Hom.comp_SpecMap_specHomRingHom, RingHom.comp_apply,
       AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hR r
   · intro a₀ ha₀
-    simpa only [Scheme.Hom.specHomRingHom_comp_SpecMap, RingHom.comp_apply,
+    simpa only [Scheme.Hom.comp_SpecMap_specHomRingHom, RingHom.comp_apply,
       AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hcommon a₀ ha₀
-  · simpa only [Scheme.Hom.specHomRingHom_comp_SpecMap, RingHom.comp_apply,
+  · simpa only [Scheme.Hom.comp_SpecMap_specHomRingHom, RingHom.comp_apply,
       AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hinv
 
 end TauCeti.Toric.Fan

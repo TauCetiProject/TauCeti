@@ -819,7 +819,7 @@ theorem specHomRingHom_algebraMap_eq_of_comp_chartH_eq_comp_chartX {P : Scheme.{
     have h := congrArg (· ≫ (centerIdealPos R hi hv m hmv c).blowupToBase) hcond
     simp only [Category.assoc, chartH_blowupToBase, chartX_blowupToBase] at h
     rw [← Category.assoc, ← Category.assoc] at h
-    simpa only [Scheme.Hom.specHomRingHom_comp_SpecMap, RingHom.comp_apply] using congrArg
+    simpa only [Scheme.Hom.comp_SpecMap_specHomRingHom, RingHom.comp_apply] using congrArg
       (fun g ↦ g.specHomRingHom x)
       ((cancel_mono ((oppositeRays hi hv).affineChartι R
         ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)).mp h)

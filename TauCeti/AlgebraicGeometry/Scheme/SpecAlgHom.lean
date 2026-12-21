@@ -28,7 +28,7 @@ A map to an affine scheme is determined by the induced map to global sections.
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.specHomRingHom`: pullback from the affine coordinate ring.
-* `AlgebraicGeometry.Scheme.Hom.specHomRingHom_comp`: composition on global sections.
+* `AlgebraicGeometry.Scheme.Hom.comp_specHomRingHom`: composition on global sections.
 
 * `AlgebraicGeometry.Spec.map_appTop`: `(Spec.map f).appTop` is `f` conjugated by `ΓSpecIso`.
 * `AlgebraicGeometry.Spec.map_appTop_ΓSpecIso_inv`: this map evaluates on the section
@@ -156,12 +156,10 @@ theorem ext_of_specHomRingHom_eq {A : Type u} [CommRing A] {P : Scheme.{u}}
     {f g : P ⟶ Spec (.of A)} (h : f.specHomRingHom = g.specHomRingHom) : f = g := by
   apply ext_to_Spec
   apply CommRingCat.hom_ext
-  -- The global sections of an opposite map reduce to the corresponding appTop map.
-  erw [Scheme.Γ_map_op, Scheme.Γ_map_op, ← specHomRingHom_def, ← specHomRingHom_def]
   exact h
 
 /-- Pullback along a composite acts on global sections in reverse order. -/
-@[simp] theorem specHomRingHom_comp {A : Type u} [CommRing A] {P Q : Scheme.{u}}
+@[simp] theorem comp_specHomRingHom {A : Type u} [CommRing A] {P Q : Scheme.{u}}
     (g : Q ⟶ P) (f : P ⟶ Spec (.of A)) :
     specHomRingHom (g ≫ f) = g.appTop.hom.comp (specHomRingHom f) := by
   rw [specHomRingHom_def, Scheme.Hom.comp_appTop, ← Category.assoc, specHomRingHom_def,
@@ -169,7 +167,7 @@ theorem ext_of_specHomRingHom_eq {A : Type u} [CommRing A] {P : Scheme.{u}}
 
 /-- Pulling back along a composite with `Spec.map` precomposes with the given ring map. -/
 -- Use the coordinate ring map before expanding arbitrary compositions.
-@[simp↓] theorem specHomRingHom_comp_SpecMap {A B : Type u} [CommRing A] [CommRing B]
+@[simp↓] theorem comp_SpecMap_specHomRingHom {A B : Type u} [CommRing A] [CommRing B]
     {P : Scheme.{u}} (f : P ⟶ Spec (.of B)) (φ : A →+* B) :
     specHomRingHom (f ≫ Spec.map (CommRingCat.ofHom φ)) = (specHomRingHom f).comp φ :=
   congrArg CommRingCat.Hom.hom <| by

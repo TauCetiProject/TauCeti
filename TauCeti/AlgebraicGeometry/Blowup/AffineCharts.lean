@@ -204,7 +204,7 @@ theorem mul_divBy_eq_one_of_comp_affineBlowupι_eq
   have h := Proj.appTop_awayMk_mul_appTop_awayMk_eq_one (grade I) one_pos ha' hb' q₀ q₁ hcharts
   rw [mul_comm] at h
   simp only [← Scheme.Hom.specHomRingHom_def] at h
-  simp only [q₀, q₁, RingEquiv.toCommRingCatIso_hom, Scheme.Hom.specHomRingHom_comp_SpecMap,
+  simp only [q₀, q₁, RingEquiv.toCommRingCatIso_hom, Scheme.Hom.comp_SpecMap_specHomRingHom,
     RingHom.comp_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv] at h
   rw [awayEquivAffineBlowup_apply_mk_monomialDegreeOne Sa ha hb,
     awayEquivAffineBlowup_apply_mk_monomialDegreeOne Sb hb ha] at h

@@ -793,7 +793,7 @@ end CoeffFun
 end MonoidAlgebra
 
 /-- The images of coefficient-one monomials multiply by adding the corresponding exponents. -/
-theorem _root_.MonoidHomClass.map_single_one_mul_pow {R A B F : Type*}
+theorem _root_.AddMonoidAlgebra.map_single_one_mul_map_single_one_pow {R A B F : Type*}
     [Semiring R] [AddMonoid A] [Monoid B] [FunLike F (AddMonoidAlgebra R A) B]
     [MonoidHomClass F (AddMonoidAlgebra R A) B] (q : F)
     (a b : A) (k : ℕ) :

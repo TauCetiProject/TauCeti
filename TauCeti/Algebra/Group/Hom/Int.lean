@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Basic.Finite.Defs
+public import Mathlib.LinearAlgebra.Reflection
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.Data.Int.Interval
@@ -20,7 +21,8 @@ import TauCeti.GroupTheory.Coset.Fiber
 /-!
 # Integer characters with comparable kernels
 
-`AddMonoidHom.characterProjection v e` sends `a` to `a - a v • e`. When `e v = 1`, it projects
+`Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap` sends `a` to `a - a v • e`.
+When `e v = 1`, it projects
 onto the characters vanishing at `v`.
 
 If the kernel of an integer-valued character is contained in the kernel of another,
@@ -249,28 +251,22 @@ namespace AddMonoidHom
 
 variable {N : Type*} [AddZeroClass N] {v : N} {e : N →+ ℤ}
 
-/-- Project characters onto the annihilator of `v` along `e` when `e v = 1`. -/
-noncomputable def characterProjection (v : N) (e : N →+ ℤ) : (N →+ ℤ) →+ (N →+ ℤ) :=
-  AddMonoidHom.id _ - (zmultiplesHom _ e).comp (AddMonoidHom.eval v)
+@[simp↓] theorem preReflection_eval_apply_self (he : e v = 1) (a : N →+ ℤ) :
+    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a v = 0 := by
+  simp [Module.preReflection_apply, he]
 
-@[simp] theorem characterProjection_apply (v : N) (e a : N →+ ℤ) :
-    characterProjection v e a = a - a v • e := (rfl)
+theorem preReflection_eval_eq_self (e : N →+ ℤ) {a : N →+ ℤ} (ha : a v = 0) :
+    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a := by
+  simp [Module.preReflection_apply, ha]
 
-@[simp↓] theorem characterProjection_apply_self (he : e v = 1) (a : N →+ ℤ) :
-    characterProjection v e a v = 0 := by
-  simp [he]
-
-theorem characterProjection_eq_self (e : N →+ ℤ) {a : N →+ ℤ} (ha : a v = 0) :
-    characterProjection v e a = a := by simp [ha]
-
-theorem characterProjection_of_nonneg (e : N →+ ℤ) (a : N →+ ℤ) (ha : 0 ≤ a v) :
-    characterProjection v e a = a - (a v).toNat • e := by
+theorem preReflection_eval_of_nonneg (e : N →+ ℤ) (a : N →+ ℤ) (ha : 0 ≤ a v) :
+    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a - (a v).toNat • e := by
   rw [← natCast_zsmul, Int.toNat_of_nonneg ha]
-  exact characterProjection_apply v e a
+  exact Module.preReflection_apply ..
 
-theorem characterProjection_of_nonpos (e : N →+ ℤ) (a : N →+ ℤ) (ha : a v ≤ 0) :
-    characterProjection v e a = a + (-a v).toNat • e := by
+theorem preReflection_eval_of_nonpos (e : N →+ ℤ) (a : N →+ ℤ) (ha : a v ≤ 0) :
+    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a + (-a v).toNat • e := by
   rw [← natCast_zsmul, Int.toNat_of_nonneg (neg_nonneg.mpr ha), neg_smul, ← sub_eq_add_neg]
-  exact characterProjection_apply v e a
+  exact Module.preReflection_apply ..
 
 end AddMonoidHom
