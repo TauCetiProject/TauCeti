@@ -18,7 +18,9 @@ action is carried along a morphism of schemes `f : X ⟶ Y`: pushing forward mul
 `f^♯ r` is multiplication by `r`, and pulling back multiplication by `r` is multiplication by
 `f^♯ r` (`Scheme.Modules.pushforward_map_globalSectionsSmul` and
 `Scheme.Modules.pullback_map_globalSectionsSmul`). It also records the restriction of this
-action to the base ring for a scheme over a commutative ring, and the morphism
+action to the base ring for a scheme over a commutative ring
+(`Scheme.Modules.baseRingToGlobalSections`, and as a `CommRingCat` morphism
+`Scheme.Modules.ofHom_baseRingToGlobalSections`), and the morphism
 `Scheme.baseRingToStructurePresheaf` from the constant presheaf of the base ring to the structure
 presheaf, which on the whole scheme is the base-ring map to global functions
 (`AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_app_top`). When that map is bijective, every
@@ -79,11 +81,9 @@ def globalSectionsSmul
           rfl
         rw [← hres]
         exact (M.map_comp_smul i.unop (X.presheaf.map U.unop.leTop.op r)).symm }
-    fun U (s : Γ(X, U.unop)) (m : Γ(M, U.unop)) ↦
-      (M.smul_apply _ _).trans <|
-        (smul_smul _ _ _).trans <|
-          (congrArg (· • m) (mul_comm _ _)).trans <|
-            (smul_smul _ _ _).symm.trans (congrArg (s • ·) (M.smul_apply _ _).symm)
+    fun U (s : Γ(X, U.unop)) (m : Γ(M, U.unop)) ↦ by
+      dsimp only [smul, ModuleCat.smul]
+      exact smul_comm (X.presheaf.map U.unop.leTop.op r) s m
 
 @[simp]
 lemma globalSectionsSmul_app
@@ -241,13 +241,20 @@ lemma baseRingToGlobalSections_apply (r : R) :
       (X ↘ Spec (.of R)).appTop ((Scheme.ΓSpecIso (.of R)).inv r) :=
   (rfl)
 
+/-- As a morphism in `CommRingCat`, `baseRingToGlobalSections` is the inverse of `ΓSpecIso`
+followed by pullback of global sections along the structure morphism. -/
+lemma ofHom_baseRingToGlobalSections :
+    CommRingCat.ofHom (baseRingToGlobalSections R X) =
+      (Scheme.ΓSpecIso (.of R)).inv ≫ (X ↘ Spec (.of R)).appTop :=
+  (rfl)
+
 /-- The structure morphism to an affine base factors through the spectrum of global
 functions. -/
 theorem _root_.AlgebraicGeometry.Scheme.toSpecΓ_SpecMap_baseRingToGlobalSections
     (X : Scheme.{u}) (R : Type u) [CommRing R] [X.Over (Spec (.of R))] :
     X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (baseRingToGlobalSections R X)) =
       X ↘ Spec (.of R) :=
-  Scheme.toSpecΓ_SpecMap_eq_iff.mpr rfl
+  Scheme.toSpecΓ_SpecMap_eq_iff.mpr (ofHom_baseRingToGlobalSections R X)
 
 /-- Through `f ≫ Y.toSpecΓ`, a global function `r` on `Y` acts on `X` as `f^* r`. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.baseRingToGlobalSections_eq_appTop
@@ -325,11 +332,10 @@ theorem baseRingToStructurePresheaf_app_comp_appLE
     {W : X.Opens} {W' : Y.Opens} (hW : W' ≤ g ⁻¹ᵁ W) :
     (X.baseRingToStructurePresheaf R).app (op W) ≫ g.appLE W W' hW =
       CommRingCat.ofHom φ ≫ (Y.baseRingToStructurePresheaf S).app (op W') := by
-  have hbase : CommRingCat.ofHom (Modules.baseRingToGlobalSections R X) ≫ g.app ⊤ =
+  have hbase : CommRingCat.ofHom (Modules.baseRingToGlobalSections R X) ≫ g.appTop =
       CommRingCat.ofHom φ ≫ CommRingCat.ofHom (Modules.baseRingToGlobalSections S Y) := by
-    change ((Scheme.ΓSpecIso (.of R)).inv ≫ (X ↘ Spec (.of R)).appTop) ≫ g.appTop =
-      CommRingCat.ofHom φ ≫ ((Scheme.ΓSpecIso (.of S)).inv ≫ (Y ↘ Spec (.of S)).appTop)
-    rw [Category.assoc, ← Scheme.Hom.comp_appTop, h, Scheme.Hom.comp_appTop,
+    rw [Modules.ofHom_baseRingToGlobalSections, Modules.ofHom_baseRingToGlobalSections,
+      Category.assoc, ← Scheme.Hom.comp_appTop, h, Scheme.Hom.comp_appTop,
       Scheme.ΓSpecIso_inv_naturality_assoc]
   rw [baseRingToStructurePresheaf_app, baseRingToStructurePresheaf_app, Category.assoc,
     Scheme.Hom.map_appLE]
@@ -361,8 +367,7 @@ theorem existsUnique_over_comp_specMap_eq {S : Type u} [CommRing S]
   have : IsIso (X ↘ Spec (.of R)).appTop := by
     have htop : (X ↘ Spec (.of R)).appTop = (Scheme.ΓSpecIso (.of R)).hom ≫
         CommRingCat.ofHom (Modules.baseRingToGlobalSections R X) := by
-      ext r
-      simp [Modules.baseRingToGlobalSections_apply]
+      rw [Modules.ofHom_baseRingToGlobalSections, Iso.hom_inv_id_assoc]
     rw [htop]
     infer_instance
   let e : (S →+* R) ≃ (X ⟶ Spec (.of S)) :=
@@ -385,9 +390,8 @@ theorem baseRingToStructurePresheaf_app_algebraMap
       (X.baseRingToStructurePresheaf R).app (op U) r := by
   have hcomp := baseRingToStructurePresheaf_app_comp_appLE (g := 𝟙 X) (φ := algebraMap R S)
     (by rw [Category.id_comp, h]) (W := U) (W' := U) le_rfl
-  have hid : (𝟙 X : X ⟶ X).appLE U U le_rfl = 𝟙 _ := by
-    simp only [Scheme.Hom.appLE, Scheme.Hom.id_app]
-    exact Category.id_comp _ |>.trans (X.presheaf.map_id (op U))
+  have hid : (𝟙 X : X ⟶ X).appLE U U le_rfl = 𝟙 _ :=
+    (Scheme.Hom.appLE_eq_app (𝟙 X)).trans (Scheme.Hom.id_app U)
   rw [hid, Category.comp_id] at hcomp
   exact (ConcreteCategory.congr_hom hcomp r).symm
 

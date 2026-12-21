@@ -17,9 +17,12 @@ import Mathlib.RingTheory.Localization.BaseChange
 Let `X` be a scheme over a commutative ring `R`, let `R → R'` be a ring map, and let
 `Y = X ×_R R'` be the base change, given as a pullback square `H` over `Spec R' ⟶ Spec R`, with
 projection `g : Y ⟶ X`. The sections of the structure sheaf over opens are algebras over the base
-ring through `Scheme.baseRingToStructurePresheaf`. This file records that pulling back sections
-along `g` is compatible with these base-ring maps, and packages it as an `R`-linear map
-`Γ(X, W) → Γ(Y, W')`, where `R` acts on `Γ(Y, W')` through `R → R'`.
+ring through `Scheme.baseRingToStructurePresheaf`. Using
+`AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_app_comp_appLE` (from
+`TauCeti.AlgebraicGeometry.Modules.GlobalSections`), this file packages pulling back sections
+along `g` as an `R`-linear map `Γ(X, W) → Γ(Y, W')`, where `R` acts on `Γ(Y, W')` through
+`R → R'`, and records the global-sections case
+`TauCeti.AlgebraicGeometry.appTop_baseRingToGlobalSections_of_isPullback`.
 
 When `R → R'` is flat and `W` is quasi-compact and quasi-separated, Mathlib's
 `AlgebraicGeometry.isIso_pushoutSection_of_isQuasiSeparated_of_flat_right` says that
