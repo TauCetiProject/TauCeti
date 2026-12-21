@@ -88,9 +88,9 @@ theorem exists_centered_indicator_add (hf : MemLp f 2 P) (hf_cond : P[f | m] =�
     (integrable_condExp (f := fun ω ↦ ‖f ω‖ ^ 2)).integrableOn
   have haG_int : Integrable (fun ω ↦ a ω * G ω) P := integrable_condExp.congr haG
   have hζA : MemLp (Aᶜ.indicator ζ) 2 P := TauCeti.memLp_two_indicator_of_condExp_mul_le hm
-    hA.compl hζ.aestronglyMeasurable haG_int h_key
+    hA.compl (measure_ne_top P Aᶜ) hζ.aestronglyMeasurable haG_int h_key
   refine ⟨ζ, hζ, hζA, ?_, (TauCeti.integral_indicator_sq_le_of_condExp_mul_le hm hA.compl
-    hζ.aestronglyMeasurable haG_int h_key).trans_eq ?_⟩
+    (measure_ne_top P Aᶜ) hζ.aestronglyMeasurable haG_int h_key).trans_eq ?_⟩
   swap
   · rw [← integral_indicator₀ hA, ← integral_condExp hm (f := A.indicator G)]
     exact (integral_congr_ae haG).symm

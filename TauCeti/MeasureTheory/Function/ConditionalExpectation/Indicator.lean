@@ -24,9 +24,10 @@ The conditional probabilities of an event and of its complement add up to one. F
 finite measure, in an arbitrary measure space, and a function which is almost everywhere strongly
 measurable for the conditioning σ-algebra and integrable on the event, the conditional expectation
 of the function restricted to the event is its product with the conditional probability of the
-event. On a finite measure space, a pointwise bound on the product of the conditional probability
-of an event and the squared norm of a function almost everywhere strongly measurable for the
-conditioning σ-algebra integrates to a bound on the second moment of that function over the event.
+event. For an event of finite measure and a conditioning σ-algebra on which the measure is
+σ-finite, a pointwise bound on the product of the conditional probability of the event and the
+squared norm of a function almost everywhere strongly measurable for the conditioning σ-algebra
+integrates to a bound on the second moment of that function over the event.
 If the bound is integrable, then the function is square integrable over the event.
 
 ## Provenance
@@ -95,13 +96,16 @@ theorem _root_.MeasureTheory.NullMeasurableSet.condExp_indicator_of_aestronglyMe
 
 section SecondMoment
 
+omit [IsFiniteMeasure μ]
+
 variable {F : Type*} [SeminormedAddGroup F] {B : Set Ω} {ζ : Ω → F} {h : Ω → ℝ}
 
 /-- If `ζ` is almost everywhere strongly `m`-measurable and `μ[1_B | m] ‖ζ‖² ≤ h` almost
-everywhere, for a null-measurable event `B`, then the second moment of `ζ` over `B` is at most the
-integral of `h`. Integrability of `h` is not required: the integrals are lower integrals. -/
-theorem lintegral_indicator_sq_le_of_condExp_mul_le (hm : m ≤ mΩ) (hB : NullMeasurableSet B μ)
-    (hζ : AEStronglyMeasurable[m] ζ μ)
+everywhere, for a null-measurable event `B` of finite measure and a sub-σ-algebra `m` on which `μ`
+is σ-finite, then the second moment of `ζ` over `B` is at most the integral of `h`. Integrability
+of `h` is not required: the integrals are lower integrals. -/
+theorem lintegral_indicator_sq_le_of_condExp_mul_le (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
+    (hB : NullMeasurableSet B μ) (hμB : μ B ≠ ∞) (hζ : AEStronglyMeasurable[m] ζ μ)
     (h_le : ∀ᵐ ω ∂μ, μ[B.indicator (1 : Ω → ℝ) | m] ω * ‖ζ ω‖ ^ 2 ≤ h ω) :
     ∫⁻ ω, ‖B.indicator ζ ω‖ₑ ^ 2 ∂μ ≤ ∫⁻ ω, ENNReal.ofReal (h ω) ∂μ := by
   have h_ind : (fun ω ↦ ‖B.indicator ζ ω‖ₑ ^ 2) = B.indicator fun ω ↦ ‖ζ ω‖ₑ ^ 2 :=
@@ -113,7 +117,7 @@ theorem lintegral_indicator_sq_le_of_condExp_mul_le (hm : m ≤ mΩ) (hB : NullM
   rw [h_ind, lintegral_indicator₀ hB, ← setLIntegral_congr hBt,
     lintegral_congr_ae (ae_restrict_of_ae (hζ.ae_eq_mk.mono fun ω hω ↦ by rw [hω])),
     MeasureTheory.setLIntegral_eq_lintegral_ofReal_condExp_mul hm (measurableSet_toMeasurable μ B)
-      (hζ.stronglyMeasurable_mk.eNorm.pow_const 2)]
+      (by rwa [measure_toMeasurable]) (hζ.stronglyMeasurable_mk.eNorm.pow_const 2)]
   refine lintegral_mono_ae ?_
   filter_upwards [h_le, h_cond, hζ.ae_eq_mk] with ω h1 h2 h3
   rw [h2, ← h3, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
@@ -121,20 +125,23 @@ theorem lintegral_indicator_sq_le_of_condExp_mul_le (hm : m ≤ mΩ) (hB : NullM
   exact ENNReal.ofReal_le_ofReal h1
 
 /-- If `ζ` is almost everywhere strongly `m`-measurable and `μ[1_B | m] ‖ζ‖² ≤ h` almost
-everywhere, for a null-measurable event `B` and an integrable `h`, then `ζ` is square integrable
-over `B`. -/
-theorem memLp_two_indicator_of_condExp_mul_le (hm : m ≤ mΩ) (hB : NullMeasurableSet B μ)
-    (hζ : AEStronglyMeasurable[m] ζ μ) (hh : Integrable h μ)
+everywhere, for a null-measurable event `B` of finite measure, a sub-σ-algebra `m` on which `μ`
+is σ-finite and an integrable `h`, then `ζ` is square integrable over `B`. -/
+theorem memLp_two_indicator_of_condExp_mul_le (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
+    (hB : NullMeasurableSet B μ) (hμB : μ B ≠ ∞) (hζ : AEStronglyMeasurable[m] ζ μ)
+    (hh : Integrable h μ)
     (h_le : ∀ᵐ ω ∂μ, μ[B.indicator (1 : Ω → ℝ) | m] ω * ‖ζ ω‖ ^ 2 ≤ h ω) :
     MemLp (B.indicator ζ) 2 μ :=
   ((hζ.mono hm).indicator₀ hB).memLp_two_iff_lintegral_enorm_sq_lt_top.2
-    ((lintegral_indicator_sq_le_of_condExp_mul_le hm hB hζ h_le).trans_lt hh.lintegral_lt_top)
+    ((lintegral_indicator_sq_le_of_condExp_mul_le hm hB hμB hζ h_le).trans_lt hh.lintegral_lt_top)
 
 /-- If `ζ` is almost everywhere strongly `m`-measurable and `μ[1_B | m] ‖ζ‖² ≤ h` almost
-everywhere, for a null-measurable event `B` and an integrable `h`, then the second moment of `ζ`
-over `B` is at most the integral of `h`. -/
-theorem integral_indicator_sq_le_of_condExp_mul_le (hm : m ≤ mΩ) (hB : NullMeasurableSet B μ)
-    (hζ : AEStronglyMeasurable[m] ζ μ) (hh : Integrable h μ)
+everywhere, for a null-measurable event `B` of finite measure, a sub-σ-algebra `m` on which `μ`
+is σ-finite and an integrable `h`, then the second moment of `ζ` over `B` is at most the integral
+of `h`. -/
+theorem integral_indicator_sq_le_of_condExp_mul_le (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
+    (hB : NullMeasurableSet B μ) (hμB : μ B ≠ ∞) (hζ : AEStronglyMeasurable[m] ζ μ)
+    (hh : Integrable h μ)
     (h_le : ∀ᵐ ω ∂μ, μ[B.indicator (1 : Ω → ℝ) | m] ω * ‖ζ ω‖ ^ 2 ≤ h ω) :
     ∫ ω, ‖B.indicator ζ ω‖ ^ 2 ∂μ ≤ ∫ ω, h ω ∂μ := by
   have hh_nonneg : 0 ≤ᵐ[μ] h := by
@@ -142,10 +149,10 @@ theorem integral_indicator_sq_le_of_condExp_mul_le (hm : m ≤ mΩ) (hB : NullMe
       (indicator_nonneg (s := B) fun ω _ ↦ zero_le_one (α := ℝ)))] with ω h1 h2
     exact (mul_nonneg h2 (sq_nonneg _)).trans h1
   rw [← ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hh_nonneg),
-    (memLp_two_indicator_of_condExp_mul_le hm hB hζ hh
+    (memLp_two_indicator_of_condExp_mul_le hm hB hμB hζ hh
       h_le).ofReal_integral_norm_sq_eq_lintegral_enorm,
     ofReal_integral_eq_lintegral_ofReal hh hh_nonneg]
-  exact lintegral_indicator_sq_le_of_condExp_mul_le hm hB hζ h_le
+  exact lintegral_indicator_sq_le_of_condExp_mul_le hm hB hμB hζ h_le
 
 end SecondMoment
 

@@ -27,9 +27,10 @@ conditional expectation of the other
 (`TauCeti.MeasureTheory.ae_le_condLExp_iff_forall_setLIntegral_le`). This domination is preserved
 by truncating both functions at a constant level, and by countable suprema
 (`TauCeti.MeasureTheory.setLIntegral_iSup_le_of_forall_setLIntegral_le`).
-For a finite measure, the real conditional probability of a set agrees almost everywhere with
-the nonnegative conditional expectation of its indicator, and the lower integral of a measurable
-multiplier over a measurable set is its lower integral against that conditional probability.
+The real conditional probability of a set of finite measure agrees almost everywhere with
+the nonnegative conditional expectation of its indicator. On a sigma-finite sub-sigma-algebra, the
+lower integral of a measurable multiplier over a measurable set of finite measure is its lower
+integral against that conditional probability.
 
 The density-restriction identity identifies the conditional density on a sub-sigma-algebra.
 It allows weighted integral identities to be used before any integrability or cancellation
@@ -166,24 +167,24 @@ theorem setLIntegral_mul_condLExp (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
   simpa only [← Set.indicator_mul_left, lintegral_indicator (hm s hs)] using
     lintegral_mul_condLExp hm hZ (hG.indicator hs)
 
-/-- For a finite measure, the real conditional probability `P[1_A | m]` of a null-measurable set
-`A`, read in `ℝ≥0∞`, is almost everywhere the nonnegative conditional expectation of `1_A`. -/
-theorem ofReal_condExp_indicator_ae_eq_condLExp [IsFiniteMeasure P] {A : Set Ω}
-    (hA : @NullMeasurableSet Ω m₀ A P) :
+/-- The real conditional probability `P[1_A | m]` of a null-measurable set `A` of finite measure,
+read in `ℝ≥0∞`, is almost everywhere the nonnegative conditional expectation of `1_A`. -/
+theorem ofReal_condExp_indicator_ae_eq_condLExp {A : Set Ω}
+    (hA : @NullMeasurableSet Ω m₀ A P) (hPA : P A ≠ ∞) :
     (fun ω ↦ ENNReal.ofReal (P[A.indicator (1 : Ω → ℝ) | m] ω)) =ᵐ[P]
       P⁻[A.indicator 1 | m] := by
   have hind : (fun ω ↦ ENNReal.ofReal (A.indicator (1 : Ω → ℝ) ω)) = A.indicator 1 := by
     ext ω
     by_cases hω : ω ∈ A <;> simp [hω]
   rw [← hind]
-  exact (condLExp_ofReal m ((integrable_const 1).indicator₀ hA)
+  exact (condLExp_ofReal m ((integrableOn_const hPA).integrable_indicator₀ hA)
     (.of_forall fun ω ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω)).symm
 
-/-- Over a measurable set `A`, the lower integral of an `m`-measurable function `G` equals its
-lower integral against the conditional probability `P[1_A | m]`, for a finite measure and a
-sub-sigma-algebra `m`. -/
-theorem setLIntegral_eq_lintegral_ofReal_condExp_mul [IsFiniteMeasure P] (hm : m ≤ m₀)
-    {A : Set Ω} (hA : MeasurableSet[m₀] A) (hG : Measurable[m] G) :
+/-- Over a measurable set `A` of finite measure, the lower integral of an `m`-measurable function
+`G` equals its lower integral against the conditional probability `P[1_A | m]`, for a
+sub-sigma-algebra `m` on which the trimmed measure is σ-finite. -/
+theorem setLIntegral_eq_lintegral_ofReal_condExp_mul (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
+    {A : Set Ω} (hA : MeasurableSet[m₀] A) (hPA : P A ≠ ∞) (hG : Measurable[m] G) :
     ∫⁻ ω in A, G ω ∂P = ∫⁻ ω, ENNReal.ofReal (P[A.indicator (1 : Ω → ℝ) | m] ω) * G ω ∂P := by
   calc
     _ = ∫⁻ ω, G ω * A.indicator 1 ω ∂P := by
@@ -192,7 +193,7 @@ theorem setLIntegral_eq_lintegral_ofReal_condExp_mul [IsFiniteMeasure P] (hm : m
     _ = ∫⁻ ω, G ω * P⁻[A.indicator 1 | m] ω ∂P :=
       (lintegral_mul_condLExp hm (measurable_const.indicator hA).aemeasurable hG).symm
     _ = _ := lintegral_congr_ae ((ofReal_condExp_indicator_ae_eq_condLExp (m := m) (A := A)
-      hA.nullMeasurableSet).mono fun ω h ↦ by simp only [h, mul_comm])
+      hA.nullMeasurableSet hPA).mono fun ω h ↦ by simp only [h, mul_comm])
 
 /-- Pull an arbitrary nonnegative measurable factor out of conditional expectation.
 Neither boundedness nor integrability of the factor is required. -/

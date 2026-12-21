@@ -21,8 +21,8 @@ values in a Banach space is `‖E[u • f | m]‖² ≤ E[u² | m] E[‖f‖² |
 They bound the conditional mean of `f` on a null-measurable set `A` of finite measure by the
 conditional probability of `A` and the conditional second moment of `f` on `A`:
 `‖E[1_A f | m]‖² ≤ P[A | m] E[1_A ‖f‖² | m]`. This only requires `f` to be square integrable on `A`.
-For a finite measure and a conditionally centered `f`, that is `E[f | m] = 0`, an alternative bound
-in terms of the full conditional second moment of `f` is
+For a finite measure and a globally square-integrable, conditionally centered `f`, that is
+`E[f | m] = 0`, an alternative bound in terms of the full conditional second moment of `f` is
 `‖E[1_A f | m]‖² ≤ P[A | m] P[Aᶜ | m] E[‖f‖² | m]`.
 
 ## Main results
