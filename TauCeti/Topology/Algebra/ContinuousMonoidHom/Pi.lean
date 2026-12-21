@@ -69,9 +69,9 @@ theorem isLocallyConstant_continuousAddHomPiEquiv_symm_iff
       ∀ i, IsLocallyConstant (g i).val := by
   constructor
   · intro h i
-    have hi := h.comp_continuous (continuous_single i)
-    rw [← (continuousAddHomPiEquiv A R M).apply_symm_apply g]
-    exact hi
+    rw [← (continuousAddHomPiEquiv A R M).apply_symm_apply g,
+      funext (continuousAddHomPiEquiv_apply _ i)]
+    exact h.comp_continuous (continuous_single i)
   · intro h
     rw [funext (continuousAddHomPiEquiv_symm_apply g)]
     exact IsLocallyConstant.finsetSum _ fun i _ ↦ (h i).comp_continuous (continuous_apply i)
