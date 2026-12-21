@@ -370,38 +370,8 @@ sense that `(y, B y)` lies in the graph of `K†`. -/
 theorem isMoorePenroseInverse_iff_forall_mem_graph_generalizedInverse {B : Y →ₗ[𝕜] X} :
     LinearMap.IsMoorePenroseInverse (K : X →ₗ[𝕜] Y) B ↔
       ∀ y, (y, B y) ∈ (generalizedInverse K).graph := by
-  simp only [mem_graph_generalizedInverse_iff]
-  refine ⟨fun h y ↦ ⟨?_, ?_⟩, fun h ↦ ?_⟩
-  · exact (Submodule.mem_orthogonal _ _).2 fun k hk ↦
-      Submodule.inner_left_of_mem_orthogonal (LinearMap.mem_range_self B y)
-        (h.symm.apply_eq_zero_iff.mp (LinearMap.mem_ker.mp hk))
-  · exact h.apply_eq_zero_iff.mp (by rw [map_sub, ← ContinuousLinearMap.coe_coe K,
-      h.apply_apply_apply', sub_self])
-  -- `K B K x = K x`: the difference lies in the range of `K` and is orthogonal to it.
-  have hKBK (x : X) : K (B (K x)) = K x := by
-    have hx := (h (K x)).2
-    rw [← map_sub] at hx
-    have h0 := LinearMap.apply_eq_zero_of_apply_mem_orthogonal_range
-      (X := (K : X →ₗ[𝕜] Y)) (b := x - B (K x)) (by simpa using hx)
-    exact (sub_eq_zero.1 (by simpa using h0)).symm
-  refine ⟨LinearMap.ext fun x ↦ hKBK x, LinearMap.ext fun y ↦ ?_, fun y z ↦ ?_, fun x z ↦ ?_⟩
-  · exact LinearMap.eq_of_mem_orthogonal_ker (h (K (B y))).1 (h y).1 (hKBK (B y))
-  · -- Both sides equal `⟪K B y, K B z⟫`.
-    have hz := Submodule.inner_right_of_mem_orthogonal
-      (LinearMap.mem_range_self (K : X →ₗ[𝕜] Y) (B y)) (h z).2
-    have hy := Submodule.inner_left_of_mem_orthogonal
-      (LinearMap.mem_range_self (K : X →ₗ[𝕜] Y) (B z)) (h y).2
-    rw [inner_sub_right, sub_eq_zero] at hz
-    rw [inner_sub_left, sub_eq_zero] at hy
-    exact hz.trans hy.symm
-  · -- Both sides equal `⟪B K x, B K z⟫`, since `x - B K x` and `z - B K z` lie in the kernel.
-    have hker (u : X) : u - B (K u) ∈ LinearMap.ker (K : X →ₗ[𝕜] Y) := by
-      rw [LinearMap.mem_ker, map_sub, ContinuousLinearMap.coe_coe, hKBK, sub_self]
-    have hz := Submodule.inner_left_of_mem_orthogonal (hker z) (h (K x)).1
-    have hx := Submodule.inner_right_of_mem_orthogonal (hker x) (h (K z)).1
-    rw [inner_sub_right, sub_eq_zero] at hz
-    rw [inner_sub_left, sub_eq_zero] at hx
-    exact hz.trans hx.symm
+  simp only [LinearMap.isMoorePenroseInverse_iff_forall_mem_orthogonal,
+    mem_graph_generalizedInverse_iff, ContinuousLinearMap.coe_coe]
 
 /-! ### Closed graph and boundedness -/
 

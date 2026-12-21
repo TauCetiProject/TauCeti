@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import Mathlib.Analysis.Matrix.Hermitian
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.GeneralizedInverse.Core
@@ -212,6 +213,38 @@ protected theorem adjoint [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
     exact h.isSymmetric_comp
 
 end IsMoorePenroseInverse
+
+/-- The Penrose conditions hold exactly when each solution chosen by `B` is orthogonal to
+the kernel of `A` and its residual is orthogonal to the range of `A`. -/
+theorem isMoorePenroseInverse_iff_forall_mem_orthogonal {A : E →ₗ[𝕜] F} {B : F →ₗ[𝕜] E} :
+    IsMoorePenroseInverse A B ↔ ∀ y, B y ∈ (ker A)ᗮ ∧ y - A (B y) ∈ (range A)ᗮ := by
+  refine ⟨fun h y ↦ ⟨?_, ?_⟩, fun h ↦ ?_⟩
+  · exact (Submodule.mem_orthogonal _ _).2 fun k hk ↦
+      Submodule.inner_left_of_mem_orthogonal (mem_range_self B y)
+        (h.symm.apply_eq_zero_iff.mp (mem_ker.mp hk))
+  · exact h.apply_eq_zero_iff.mp (by rw [map_sub, h.apply_apply_apply', sub_self])
+  -- The residual at `A x` belongs both to the range and to its orthogonal complement.
+  have hker (x : E) : x - B (A x) ∈ ker A := by
+    refine mem_ker.mpr (apply_eq_zero_of_apply_mem_orthogonal_range ?_)
+    rw [map_sub]
+    exact (h (A x)).2
+  have hABA (x : E) : A (B (A x)) = A x := (sub_mem_ker_iff.mp (hker x)).symm
+  refine ⟨LinearMap.ext hABA, LinearMap.ext fun y ↦ ?_, ?_, ?_⟩
+  · exact eq_of_mem_orthogonal_ker (h (A (B y))).1 (h y).1 (hABA (B y))
+  · let : (range A).HasOrthogonalProjection :=
+      ⟨fun y ↦ ⟨A (B y), mem_range_self A _, (h y).2⟩⟩
+    have hab : (range A).starProjection.toLinearMap = A ∘ₗ B :=
+      LinearMap.ext fun y ↦ Submodule.eq_starProjection_of_mem_orthogonal
+        (mem_range_self A (B y)) (h y).2
+    rw [← hab]
+    exact (range A).starProjection_isSymmetric
+  · have hx (x : E) := Submodule.le_orthogonal_orthogonal _ (hker x)
+    let : (ker A)ᗮ.HasOrthogonalProjection :=
+      ⟨fun x ↦ ⟨B (A x), (h (A x)).1, hx x⟩⟩
+    have hba : (ker A)ᗮ.starProjection.toLinearMap = B ∘ₗ A :=
+      LinearMap.ext fun x ↦ Submodule.eq_starProjection_of_mem_orthogonal (h (A x)).1 (hx x)
+    rw [← hba]
+    exact (ker A)ᗮ.starProjection_isSymmetric
 
 /-- `B` is a Moore–Penrose inverse of `A` if and only if `B†` is a Moore–Penrose inverse
 of `A†`. -/
