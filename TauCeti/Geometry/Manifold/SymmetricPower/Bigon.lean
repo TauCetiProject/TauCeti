@@ -391,16 +391,6 @@ section Constant
 
 variable {n : ℕ} {v : ℂ → Sym ℂ (n + 1)}
 
-/-- Adjoining a point `a` to `s` is appending the one-point tuple `{a}`. -/
-private theorem cons_eq_append_oneEquiv (a : ℂ) (s : Sym ℂ n) :
-    a ::ₛ s = s.append (Sym.oneEquiv a) :=
-  Sym.coe_injective (by rw [Sym.coe_cons, Sym.coe_append, Sym.oneEquiv_apply, Sym.coe_mk,
-    Multiset.add_comm, Multiset.singleton_add])
-
-/-- The only point of the one-point tuple `{x}` is `x`. -/
-private theorem eq_of_mem_oneEquiv {p x : ℂ} (hp : p ∈ Sym.oneEquiv x) : p = x := by
-  simpa [← Sym.mem_coe, Sym.oneEquiv_apply] using hp
-
 /-- With one moving point, a strip `v = s.append w` with `w` a strip in `Sym ℂ 1` is
 `t ↦ g t ::ₛ s` for the single point `g t` of `w t`, which is continuous and holomorphic where
 `w` is: it is minus the coefficient of the monic polynomial of `w t`. -/
@@ -421,11 +411,11 @@ private theorem eqOn_cons_oneEquiv_symm_of_eqOn_append {s : Sym ℂ n} {w : ℂ 
     refine (differentiableOn_pi.1 hc (Fin.last 0)).neg.congr fun z _ => ?_
     simp only [Pi.neg_apply, Sym.coeffEquiv_apply_last, neg_neg, hwg z, Sym.oneEquiv_apply,
       Sym.coe_mk, Multiset.sum_singleton]
-  · rw [hwg z, ← Sym.mem_coe, Sym.oneEquiv_apply, Sym.coe_mk]
-    exact Multiset.mem_singleton_self _
+  · rw [hwg z]
+    exact Sym.mem_oneEquiv.2 rfl
   · rw [hvw hz]
     dsimp only
-    rw [cons_eq_append_oneEquiv, ← hwg z]
+    rw [Sym.cons_eq_append_oneEquiv, ← hwg z]
 
 /-- **A holomorphic strip with domain off its constant coordinates keeps them fixed.** Let `K` be
 a closed subset of `ℂ`, such as the closure of a bigon, `s` an unordered `n`-tuple of points
@@ -454,8 +444,8 @@ theorem exists_eqOn_cons_of_basepointIntersectionNumber_eq_zero {K : Set ℂ} (h
   -- `TauCeti.exists_eqOn_append_of_basepointIntersectionNumber_eq_zero`.
   obtain ⟨w, hwc, hwd, hwK, -, -, hvw⟩ :=
     exists_eqOn_append_of_basepointIntersectionNumber_eq_zero hK hsK hT hvc hvd hvα hvβ
-      (a := Sym.oneEquiv x) (b := Sym.oneEquiv y) (fun p hp => eq_of_mem_oneEquiv hp ▸ hx)
-      (cons_eq_append_oneEquiv x s ▸ hvx) (cons_eq_append_oneEquiv y s ▸ hvy) hdom
+      (a := Sym.oneEquiv x) (b := Sym.oneEquiv y) (fun p hp => Sym.mem_oneEquiv.1 hp ▸ hx)
+      (Sym.cons_eq_append_oneEquiv x s ▸ hvx) (Sym.cons_eq_append_oneEquiv y s ▸ hvy) hdom
   obtain ⟨hgc, hgd, hgw, hvg⟩ := eqOn_cons_oneEquiv_symm_of_eqOn_append hwc hwd hvw
   exact ⟨_, hgc, hgd, fun z hz => hwK z hz _ (hgw z), hvg⟩
 
@@ -485,8 +475,8 @@ private theorem exists_eqOn_cons_of_basepointIntersectionNumber_eq_indicator {Ω
   -- `TauCeti.exists_eqOn_append_of_basepointIntersectionNumber_eq_indicator`.
   obtain ⟨w, hwc, hwd, hwα, hwβ, hwx, hwy, -, hvw⟩ :=
     exists_eqOn_append_of_basepointIntersectionNumber_eq_indicator hsΩ hT hvc hvd hvα hvβ
-      (a := Sym.oneEquiv x) (b := Sym.oneEquiv y) (fun p hp => eq_of_mem_oneEquiv hp ▸ hx)
-      (cons_eq_append_oneEquiv x s ▸ hvx) (cons_eq_append_oneEquiv y s ▸ hvy) hdom
+      (a := Sym.oneEquiv x) (b := Sym.oneEquiv y) (fun p hp => Sym.mem_oneEquiv.1 hp ▸ hx)
+      (Sym.cons_eq_append_oneEquiv x s ▸ hvx) (Sym.cons_eq_append_oneEquiv y s ▸ hvy) hdom
   obtain ⟨hgc, hgd, hgw, hvg⟩ := eqOn_cons_oneEquiv_symm_of_eqOn_append hwc hwd hvw
   -- At the ends, the point of `w t` tends to the point of the limit of `w`.
   have hend {l : Filter ℂ} {a : ℂ} (hw : Tendsto w l (𝓝 (Sym.oneEquiv a))) :
