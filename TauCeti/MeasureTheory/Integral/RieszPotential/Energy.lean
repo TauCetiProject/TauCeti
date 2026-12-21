@@ -122,7 +122,6 @@ theorem rieszMutualEnergy_add_right [OpensMeasurableSpace E] [SecondCountableTop
     rieszMutualEnergy_comm α ν₁ μ, rieszMutualEnergy_comm α ν₂ μ]
 
 /-- The mutual energy of a measure with itself is its Riesz `(n - α)`-energy. -/
-@[simp]
 theorem rieszMutualEnergy_self (α : ℝ) (μ : Measure E) :
     rieszMutualEnergy α μ μ = energy ((finrank ℝ E : ℝ) - α) μ := by
   rw [rieszMutualEnergy_def, energy_def]
