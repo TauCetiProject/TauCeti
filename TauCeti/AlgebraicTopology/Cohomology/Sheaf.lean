@@ -255,8 +255,7 @@ theorem constantToSingularCochainSheafComplex_f_zero :
     CochainComplex.singleMapHomologicalComplex_inv_app_comp_map_f_zero,
     constantToSingularCochainPresheafComplex_f_zero]
 
-/-- Sending a constant presheaf section to its germ commutes with the degree-zero
-constant-sheaf augmentation. -/
+/-- The degree-zero augmentation commutes with the presheaf sheafification units. -/
 @[reassoc]
 theorem constantToSingularCochainSheafComplex_f_zero_unit :
     toSheafify (Opens.grothendieckTopology X)
