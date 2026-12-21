@@ -24,6 +24,11 @@ The file also records the chain rule for `Ring.inverse` along a family: where `f
 `y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * df(x) v * (f x)⁻¹ʳ`
 (`HasFDerivAt.ringInverse`). Mathlib has the derivative of `Ring.inverse` itself and the
 differentiability of the composite, but not the composite's derivative.
+`HasFDerivAt.ringInverse_of_eventually_isUnit` proves the same derivative formula when
+`f` is unit-valued near `x` without assuming `HasSummableGeomSeries`.
+`DifferentiableAt.and_fderiv_eq_of_eventuallyEq_mul_right` also gives the derivative of
+the left factor when the product agrees locally with a differentiable family and the right
+factor is a unit at the point.
 
 A differentiable product with a differentiable right factor determines differentiability of
 the left factor at a point where the right factor has a right inverse
@@ -158,8 +163,9 @@ theorem HasFDerivAt.ringInverse {𝕜 E 𝔸 : Type*} [NontriviallyNormedField �
   simpa [← hu, Ring.inverse_unit, Function.comp_def] using hinv.comp x hf
 
 open Filter ContinuousLinearMap in
-/-- The derivative of inversion along a locally unit-valued family uses only cancellation,
-so the ambient normed algebra need not be complete. -/
+/-- If `f` has derivative `f'` at `x` and `f y` is a unit for `y` near `x`, then
+`y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * f' v * (f x)⁻¹ʳ` at `x`.
+The normed algebra need not satisfy `HasSummableGeomSeries`. -/
 theorem HasFDerivAt.ringInverse_of_eventually_isUnit {𝕜 E 𝔸 : Type*}
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸] {f : E → 𝔸} {f' : E →L[𝕜] 𝔸} {x : E}

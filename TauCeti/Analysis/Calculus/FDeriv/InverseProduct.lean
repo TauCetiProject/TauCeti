@@ -11,9 +11,9 @@ public import Mathlib.Analysis.Calculus.MeanValue
 /-!
 # Derivative and constancy of inverse products
 
-The family `t ↦ (B₂ t)⁻¹ * A t * B₁ t` has zero derivative when the frames satisfy
-`∂Bᵢ = Ωᵢ Bᵢ` and the solution satisfies `∂A = Ω₂ A - A Ω₁`. An inverse product
-`F⁻¹ * G` with zero derivative on a preconnected open set is constant there.
+The family `t ↦ (B₂ t)⁻¹ʳ * A t * B₁ t` has zero derivative when the frames satisfy
+`∂Bᵢ = Ωᵢ Bᵢ` and the solution satisfies `∂A = Ω₂ A - A Ω₁`. If these equations hold on a
+preconnected open set and `B₂` is unit-valued there, the transformed family is constant there.
 These results give uniqueness from the right Maurer–Cartan form and transport for the
 Lax equation, including the case of frames initially equal to one. Inverting a unit-valued
 solution exchanges the coefficients in its Lax equation.

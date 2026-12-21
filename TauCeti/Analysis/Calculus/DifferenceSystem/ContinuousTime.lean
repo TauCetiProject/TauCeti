@@ -8,13 +8,14 @@ module
 public import TauCeti.RingTheory.MatrixPolynomialAlgebra
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.PDE.YangMills.GaugeIdentities
-public import TauCeti.Analysis.Calculus.FDeriv.InverseProduct
 public import TauCeti.FieldTheory.RatFunc.NumDenom
+import TauCeti.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Data.Matrix.Basic
-import TauCeti.Algebra.Ring.SquareZero
+import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.Algebra.Ring.Commutator
 
 /-!
 # Continuous-time q-Lax and zero-curvature equations
@@ -288,7 +289,7 @@ theorem differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq
   have hnum : (rationalRightMaurerCartanNum p_c P_c s v).map (Polynomial.eval z) =
       p s • (dP * (P s).adjugate) - (dp * (P s).det) • 1 := by
     simpa only [Polynomial.coe_evalRingHom, hp_eval, hdp_eval,
-      matPolyEquiv_symm_ofFn_map_eval, fun k ↦ (hP_diff k).matrix_of_fderiv_apply v]
+      matPolyEquiv_symm_ofFn_map_eval, fun k ↦ (hP_diff k).matrixOf_fderiv_apply v]
       using (Polynomial.evalRingHom z).map_rationalRightMaurerCartanNum p_c P_c s v
   ext i j
   have hrat := RingHom.eval_algebraMap_div_algebraMap (RingHom.id 𝕜) (a := z)
@@ -362,16 +363,20 @@ example (p : ℂ × ℂ) :
   have h2 : ContDiff ℂ 2 (fun q : ℂ × ℂ ↦ 1 + q.2 • E₂₁) :=
     contDiff_const.add (contDiff_snd.smul contDiff_const)
   have hsq₁ : (p.1 • E₁₂) * (p.1 • E₁₂) = 0 := by simp [hE₁₂]
-  have hu1 := isUnit_one_add_of_mul_self_eq_zero hsq₁
-  have hu2 : IsUnit (1 + p.2 • E₂₁) := isUnit_one_add_of_mul_self_eq_zero (by simp [hE₂₁])
+  have hu1 : IsUnit (1 + p.1 • E₁₂) :=
+    IsNilpotent.isUnit_one_add ⟨2, by rw [sq, hsq₁]⟩
+  have hu2 : IsUnit (1 + p.2 • E₂₁) :=
+    IsNilpotent.isUnit_one_add ⟨2, by simp [sq, hE₂₁]⟩
+  have hinv : (1 + p.1 • E₁₂)⁻¹ʳ = 1 - p.1 • E₁₂ := by
+    obtain ⟨u, hu⟩ := hu1
+    rw [← hu, Ring.inverse_unit, Units.val_inv_eq_one_sub u _ hu hsq₁]
   have hω_formula (v : ℂ × ℂ) : rightMaurerCartan ℂ B p v =
       v.1 • E₁₂ + (1 + p.1 • E₁₂) * (v.2 • E₂₁) * (1 - p.1 • E₁₂) := by
     rw [rightMaurerCartan_mul (h1.contDiffAt.differentiableAt two_ne_zero)
       (h2.contDiffAt.differentiableAt two_ne_zero) hu2,
       differentiableAt_fst.rightMaurerCartan_one_add_smul_const hE₁₂,
       differentiableAt_snd.rightMaurerCartan_one_add_smul_const hE₂₁,
-      Ring.inverse_one_add_of_mul_self_eq_zero hsq₁,
-      fderiv_fst, fderiv_snd]
+      hinv, fderiv_fst, fderiv_snd]
     simp only [add_apply, ContinuousLinearMap.comp_apply, mulLeftRight_apply, smulRight_apply,
       ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd']
   have hωs : rightMaurerCartan ℂ B p (1, 0) = E₁₂ := by simp [hω_formula]

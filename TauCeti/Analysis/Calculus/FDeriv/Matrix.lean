@@ -457,7 +457,7 @@ theorem exists_eq_mulVec_add_of_forall_exists_fderiv_eq (hDo : IsOpen D) (hD : I
 end TauCeti
 
 /-- Differentiating a matrix-valued family entry by entry gives its Fréchet derivative. -/
-theorem DifferentiableAt.matrix_of_fderiv_apply {𝕜 E R : Type*} [NontriviallyNormedField 𝕜]
+theorem DifferentiableAt.matrixOf_fderiv_apply {𝕜 E R : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup R] [NormedSpace 𝕜 R]
     {ι κ : Type*} {P : E → Matrix ι κ R} {s : E} (hP : DifferentiableAt 𝕜 P s) (v : E) :
     (Matrix.of fun i j ↦ fderiv 𝕜 (fun t ↦ P t i j) s v) = fderiv 𝕜 P s v := by

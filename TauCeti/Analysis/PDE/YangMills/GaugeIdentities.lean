@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import TauCeti.Algebra.Ring.SquareZero
+import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.Algebra.Ring.Commutator
 import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.InverseProduct
@@ -241,9 +242,12 @@ theorem _root_.DifferentiableAt.rightMaurerCartan_one_add_smul_const {φ : E →
   have hz : (φ p • N) * (φ p • N) = 0 := by simp [hN]
   have hf : HasFDerivAt (fun q ↦ 1 + φ q • N) (fderiv 𝕜 φ p |>.smulRight N) p := by
     simpa using (hasFDerivAt_const (1 : 𝔸) p).fun_add (hφ.hasFDerivAt.smul_const N)
+  obtain ⟨u, hu⟩ : IsUnit (1 + φ p • N) :=
+    IsNilpotent.isUnit_one_add ⟨2, by rw [sq, hz]⟩
+  have hinv : (1 + φ p • N)⁻¹ʳ = 1 - φ p • N := by
+    rw [← hu, Ring.inverse_unit, Units.val_inv_eq_one_sub u _ hu hz]
   ext v
-  rw [rightMaurerCartan_apply, hf.fderiv, Ring.inverse_one_add_of_mul_self_eq_zero hz,
-    smulRight_apply]
+  rw [rightMaurerCartan_apply, hf.fderiv, hinv, smulRight_apply]
   simp [mul_sub, hN]
 
 /-- Pullback of the right Maurer–Cartan form along a differentiable map:
