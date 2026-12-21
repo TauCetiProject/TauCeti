@@ -7,10 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Ext.Stalk
 public import TauCeti.Algebra.Category.FGModuleCat.Tilting.Basic
-public import TauCeti.CategoryTheory.Triangulated.Resolution
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
-import Mathlib.CategoryTheory.ObjectProperty.HasFiniteResolution.Projective
-import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
 
 /-!
 # Generation by a classical tilting stalk
@@ -21,6 +18,12 @@ If the projective dimension is at most `n`, each stalk can be built from shifts 
 the other using finite sums, retracts and at most `n` successive extensions.
 A projective resolution gives one direction and a tilting coresolution gives the other.
 The stalk is also self-orthogonal in nonzero degrees by the Ext comparison.
+
+## References
+
+For the generation and orthogonality conditions in derived Morita theory, see
+J. Rickard, *Morita theory for derived categories*, J. London Math. Soc. (2) 39
+(1989), 436–456, §6, Theorem 6.4.
 -/
 
 public section
@@ -45,21 +48,9 @@ variable [HasDerivedCategory.{v} (ModuleCat.{u} A)] {T : FGModuleCat.{u} A} {n :
 
 local notation "stalk" => singleFunctor (ModuleCat A) 0
 
-/-- A projective dimension bound gives a level bound relative to the regular stalk. -/
-theorem triangEnvelopeIter_regular_of_hasProjectiveDimensionLE (h : HasProjectiveDimensionLE T n) :
-    (singleton ((stalk).obj (ModuleCat.of A A))).triangEnvelopeIter n ((stalk).obj T.obj) := by
-  let ι := forget₂ (FGModuleCat.{u} A) (ModuleCat.{u} A)
-  let F := ι ⋙ stalk
-  have hP : isProjective (FGModuleCat.{u} A) ≤ additiveClosure (of A A) :=
-    fun X hX ↦ additiveClosure_of_isGenerator_of_projective _ X
-  exact F.triangEnvelopeIter_of_hasFiniteResolutionOfLength
-    (fun _ hS ↦ ⟨_, (hS.map_of_exact ι).singleTriangle_distinguished⟩)
-    (hP.trans (F.additiveClosure_le_inverseImage_triangEnvelopeIter_zero (of A A)))
-    (hasFiniteResolutionOfLength.iff_hasProjectiveDimensionLE.mpr h)
-
 /-- The regular stalk lies in the same level of the tilting stalk's envelope,
 using a coresolution of length at most the projective dimension bound. -/
-theorem IsClassicalTilting.triangEnvelopeIter_regular (hT : T.IsClassicalTilting)
+theorem IsClassicalTilting.regular_mem_triangEnvelopeIter (hT : T.IsClassicalTilting)
     (h : HasProjectiveDimensionLE T n) :
     (singleton ((stalk).obj T.obj)).triangEnvelopeIter n ((stalk).obj (ModuleCat.of A A)) := by
   let ι := forget₂ (FGModuleCat.{u} A) (ModuleCat.{u} A)
@@ -76,7 +67,7 @@ theorem IsClassicalTilting.triangEnvelope_eq_regular (hT : T.IsClassicalTilting)
   obtain ⟨n, hn⟩ := hT.exists_hasProjectiveDimensionLE
   apply le_antisymm <;> rw [triangEnvelope_le_iff, singleton_le_iff]
   · exact triangEnvelopeIter_le_triangEnvelope _ n _
-      (triangEnvelopeIter_regular_of_hasProjectiveDimensionLE hn)
-  · exact triangEnvelopeIter_le_triangEnvelope _ n _ (hT.triangEnvelopeIter_regular hn)
+      (mem_triangEnvelopeIter_regular_of_hasProjectiveDimensionLE hn)
+  · exact triangEnvelopeIter_le_triangEnvelope _ n _ (hT.regular_mem_triangEnvelopeIter hn)
 
 end FGModuleCat
