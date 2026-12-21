@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.IsomTorsor.Functor
+public import TauCeti.CategoryTheory.Sites.Descent.IsomTorsor.Restriction
+public import TauCeti.CategoryTheory.Sites.Descent.Neutralization
 public import TauCeti.CategoryTheory.Sites.Descent.Gerbe.Equivalence
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Banding
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Stack
+
+import Mathlib.CategoryTheory.Limits.Types.Limits
 
 /-!
 # Neutralization by Isom torsors
@@ -68,52 +71,8 @@ lemma neutralizationFunctor_map_hom_app {U : C} {y z : F.obj (.mk (op U))} (f : 
     (q := (op ((F.map (hS.from U).op.toLoc).toFunctor.obj x), z))
     (𝟙 _, f) T p).trans ?_
   simp
+  -- The remaining equality reduces the product morphism's second projection to f.
   rfl
-
-/-- The comparison of Isom torsors with restriction along a site arrow. -/
-noncomputable def sheafHomTorsorRestrictionIso {U V : C} (f : V ⟶ U)
-    (y z : F.obj (.mk (op U))) :
-    (b.sheafHomTorsorFunctor V).obj
-      (op ((F.map f.op.toLoc).toFunctor.obj y), (F.map f.op.toLoc).toFunctor.obj z) ≅
-    (Sheaf.Torsor.overMapPullback (G := (abelianSheafToGrpSheaf J).obj A) f).obj
-      ((b.sheafHomTorsorFunctor U).obj (op y, z)) :=
-  Sheaf.Torsor.isoMk
-    ((fullyFaithfulSheafToPresheaf (J.over V) (Type v')).preimageIso
-      (F.overMapCompPresheafHomIso y z f).symm)
-    (b.overMapCompPresheafHomIso_inv_app_smul f
-      (IsGerbe.exists_covering_iso _ _) (IsGerbe.exists_covering_iso _ _))
-
-/-- The comparison on sections is the inverse restriction comparison of Hom presheaves. -/
-@[simp]
-lemma sheafHomTorsorRestrictionIso_hom_app {U V : C} (f : V ⟶ U)
-    (y z : F.obj (.mk (op U))) (T : (Over V)ᵒᵖ)
-    (p : (F.presheafHom ((F.map f.op.toLoc).toFunctor.obj y)
-      ((F.map f.op.toLoc).toFunctor.obj z)).obj T) :
-    (b.sheafHomTorsorRestrictionIso f y z).hom.hom.hom.app T p =
-      (F.overMapCompPresheafHomIso y z f).inv.app T p := by
-  unfold sheafHomTorsorRestrictionIso
-  erw [Sheaf.Torsor.isoMk_hom_hom]
-  rfl
-
-/-- The inverse comparison sends a local morphism to its transport to the pulled-back endpoints. -/
-@[simp]
-lemma sheafHomTorsorRestrictionIso_inv_hom_app {U V : C} (f : V ⟶ U)
-    (y z : F.obj (.mk (op U))) (T : (Over V)ᵒᵖ)
-    (p : (F.presheafHom y z).obj ((Over.map f).op.obj T)) :
-    (b.sheafHomTorsorRestrictionIso f y z).inv.hom.hom.app T p =
-      (F.overMapCompPresheafHomIso y z f).hom.app T p := by
-  unfold sheafHomTorsorRestrictionIso
-  erw [Sheaf.Torsor.isoMk_inv_hom]
-  rfl
-
-variable (F) in
-/-- The pullback of the chosen object along the arrow to the terminal object agrees with
-its iterated pullback along a site arrow. -/
-def _root_.CategoryTheory.Pseudofunctor.neutralizationSourceIso {U V : C} (f : V ⟶ U) :
-    (F.map (hS.from V).op.toLoc).toFunctor.obj x ≅
-      (F.map f.op.toLoc).toFunctor.obj ((F.map (hS.from U).op.toLoc).toFunctor.obj x) :=
-  F.compIso (hS.from U).op f.op (hS.from V).op (by
-    rw [← op_comp, hS.hom_ext (f ≫ hS.from U) (hS.from V)]) x
 
 /-- Restricting the Isom torsor from the chosen object is the Isom torsor from its
 restriction, using the composition comparison at the chosen object. -/
@@ -136,7 +95,8 @@ lemma neutralizationRestrictionIso_hom_app {U V : C} (f : V ⟶ U)
       (F.overMapCompPresheafHomIso ((F.map (hS.from U).op.toLoc).toFunctor.obj x) y f).inv.app T
         ((F.map T.unop.hom.op.toLoc).toFunctor.map
           (F.neutralizationSourceIso hS x f).inv ≫ p) := by
-  -- Evaluate the two morphisms of torsors in the composite on the local morphism.
+  -- Unfold the composite of torsor isomorphisms: its components are the endpoint transport
+  -- and the general restriction comparison.
   change (b.sheafHomTorsorRestrictionIso f
     ((F.map (hS.from U).op.toLoc).toFunctor.obj x) y).hom.hom.hom.app T
     (((b.sheafHomTorsorFunctor V).map
@@ -145,8 +105,35 @@ lemma neutralizationRestrictionIso_hom_app {U V : C} (f : V ⟶ U)
       (Y := (op ((F.map f.op.toLoc).toFunctor.obj ((F.map (hS.from U).op.toLoc).toFunctor.obj x)),
         (F.map f.op.toLoc).toFunctor.obj y))
       ((F.neutralizationSourceIso hS x f).symm.op.hom, 𝟙 _)).hom.hom.app T p) = _
+  -- The restriction comparison's argument is typed as a section of the functor's value.
   erw [sheafHomTorsorRestrictionIso_hom_app, sheafHomTorsorFunctor_map_hom_app]
   simp
+  -- The remaining equality reduces the inverse endpoint arrow through the opposite isomorphism.
+  rfl
+
+/-- Evaluation of the inverse restriction comparison on a local morphism. -/
+@[simp]
+lemma neutralizationRestrictionIso_inv_hom_app {U V : C} (f : V ⟶ U)
+    (y : F.obj (.mk (op U))) (T : (Over V)ᵒᵖ)
+    (p : (F.presheafHom ((F.map (hS.from U).op.toLoc).toFunctor.obj x) y).obj
+      ((Over.map f).op.obj T)) :
+    (b.neutralizationRestrictionIso hS x f y).inv.hom.hom.app T p =
+      (F.map T.unop.hom.op.toLoc).toFunctor.map (F.neutralizationSourceIso hS x f).hom ≫
+        (F.overMapCompPresheafHomIso ((F.map (hS.from U).op.toLoc).toFunctor.obj x) y f).hom.app T
+          p := by
+  -- Unfold the composite of torsor isomorphisms and the product isomorphism in the endpoints.
+  change (((b.sheafHomTorsorFunctor V).map
+      (X := (op ((F.map f.op.toLoc).toFunctor.obj ((F.map (hS.from U).op.toLoc).toFunctor.obj x)),
+        (F.map f.op.toLoc).toFunctor.obj y))
+      (Y := (op ((F.map (hS.from V).op.toLoc).toFunctor.obj x),
+        (F.map f.op.toLoc).toFunctor.obj y))
+      ((F.neutralizationSourceIso hS x f).symm.op.inv, 𝟙 _)).hom.hom.app T
+      ((b.sheafHomTorsorRestrictionIso f
+        ((F.map (hS.from U).op.toLoc).toFunctor.obj x) y).inv.hom.hom.app T p)) = _
+  -- The endpoint transport's argument is typed as a section of the restricted torsor.
+  erw [sheafHomTorsorRestrictionIso_inv_hom_app, sheafHomTorsorFunctor_map_hom_app]
+  simp
+  -- The remaining equality reduces the forward endpoint arrow through the opposite isomorphism.
   rfl
 
 /-- The comparison for the Isom-torsor functor at a site arrow. -/
@@ -161,20 +148,25 @@ noncomputable def neutralizationNaturality {U V : C} (f : V ⟶ U) :
     -- Evaluate the square on local morphisms after forgetting the torsor structure.
     simp only [Functor.comp_map, Sheaf.Torsor.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
       NatTrans.comp_app]
+    -- The second composed functor still occurs through the underlying sheaf of a torsor.
     erw [Functor.comp_map, Sheaf.Torsor.overMapPullback_map_hom]
+    -- Unfold the presheaf map of the torsor pullback at the object of the slice.
     change (b.neutralizationRestrictionIso hS x f z).hom.hom.hom.app T
       (((b.neutralizationFunctor hS x V).map
         ((F.map f.op.toLoc).toFunctor.map k)).hom.hom.app T p) =
       ((b.neutralizationFunctor hS x U).map k).hom.hom.app ((Over.map f).op.obj T)
         ((b.neutralizationRestrictionIso hS x f y).hom.hom.hom.app T p)
+    -- The arguments of these sectionwise lemmas reduce through the Isom-torsor functor objects.
     erw [neutralizationFunctor_map_hom_app, neutralizationRestrictionIso_hom_app,
       neutralizationRestrictionIso_hom_app, neutralizationFunctor_map_hom_app]
-    -- The local section is the underlying morphism in the fibre.
+    -- The section p has the type given by the Isom-torsor sheaf; unfold it to a fibre morphism
+    -- so the Hom-presheaf evaluation lemmas can match.
     change (F.map T.unop.hom.op.toLoc).toFunctor.obj
       ((F.map (hS.from V).op.toLoc).toFunctor.obj x) ⟶
       (F.map T.unop.hom.op.toLoc).toFunctor.obj ((F.map f.op.toLoc).toFunctor.obj y) at p
     rw [overMapCompPresheafHomIso_inv_app, overMapCompPresheafHomIso_inv_app]
     simp only [Category.assoc]
+    -- The compositor is evaluated at the object given by the slice functor Over.map.
     erw [F.mapComp'_inv_naturality]
     rfl)
 
@@ -182,16 +174,6 @@ noncomputable def neutralizationNaturality {U V : C} (f : V ⟶ U) :
 @[simp]
 lemma neutralizationNaturality_app {U V : C} (f : V ⟶ U) (y : F.obj (.mk (op U))) :
     (b.neutralizationNaturality hS x f).app y = b.neutralizationRestrictionIso hS x f y := (rfl)
-
-variable (F) in
-/-- Restriction of the chosen object along the identity is governed by the unit of the
-pseudofunctor. -/
-@[simp]
-lemma _root_.CategoryTheory.Pseudofunctor.neutralizationSourceIso_id (U : C) :
-    F.neutralizationSourceIso hS x (𝟙 U) =
-      (F.idIso ((F.map (hS.from U).op.toLoc).toFunctor.obj x)).symm := by
-  unfold Pseudofunctor.neutralizationSourceIso
-  exact F.compIso_comp_id (hS.from U).op x
 
 /-- The restriction comparison for an identity is compatible with the two unit isomorphisms. -/
 lemma neutralizationRestrictionIso_id (U : C) (y : F.obj (.mk (op U))) :
@@ -203,52 +185,32 @@ lemma neutralizationRestrictionIso_id (U : C) (y : F.obj (.mk (op U))) :
   apply ObjectProperty.hom_ext
   ext T p
   simp only [Sheaf.Torsor.comp_hom, Sheaf.Torsor.overMapPullbackId_hom_app_hom]
-  -- The unit of torsor restriction is the restriction along the unit comparison in the slice.
+  -- Unfold the composite of sheaf maps and the slice unit, whose underlying maps are
+  -- wrapped as morphisms of sheaves rather than presheaves.
   change (F.presheafHom ((F.map (hS.from U).op.toLoc).toFunctor.obj x) y).map
     ((Over.mapId U).inv.app T.unop).op
       ((b.neutralizationRestrictionIso hS x (𝟙 U) y).hom.hom.hom.app T p) =
       ((b.neutralizationFunctor hS x U).map (F.idIso y).hom).hom.hom.app T p
+  -- The section arguments are still typed through the torsor functor's underlying sheaf.
   erw [neutralizationRestrictionIso_hom_app, neutralizationFunctor_map_hom_app,
     Pseudofunctor.neutralizationSourceIso_id]
   let M := (F.map (hS.from U).op.toLoc).toFunctor.obj x
   let q := (F.overMapCompPresheafHomIso M y (𝟙 U)).inv.app T
     ((F.map T.unop.hom.op.toLoc).toFunctor.map (F.idIso M).hom ≫ p)
-  have h := ConcreteCategory.congr_hom
-    (NatTrans.congr_app (F.overMapCompPresheafHomIso_hom_id M y) T) q
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerRight_app,
-    presheafHomPrecomp_app_apply] at h
-  erw [presheafHomPostcomp_app_apply] at h
+  have h := F.overMapCompPresheafHomIso_hom_id_apply M y T q
   have he : (F.overMapCompPresheafHomIso M y (𝟙 U)).hom.app T q =
       (F.map T.unop.hom.op.toLoc).toFunctor.map (F.idIso M).hom ≫ p :=
     Iso.inv_hom_id_apply ((F.overMapCompPresheafHomIso M y (𝟙 U)).app T) _
   rw [he] at h
-  simp only [op_id, Quiver.Hom.id_toLoc, mapId'_eq_mapId, ← idIso_hom, ← idIso_inv] at h
   have hp := (cancel_epi ((F.map T.unop.hom.op.toLoc).toFunctor.map (F.idIso M).hom)).mp h
-  -- Cancel the unit isomorphism at the target.
+  -- Fold the expression for q before cancelling the unit isomorphism at the target.
   change (F.presheafHom M y).map ((Over.mapId U).inv.app T.unop).op q = _
   rw [← cancel_mono ((F.map T.unop.hom.op.toLoc).toFunctor.map (F.idIso y).inv)]
-  -- The section of the Isom torsor is a morphism of the fibre.
+  -- Unfold the type of the torsor section p to expose the fibre morphism for cancellation.
   change (F.map T.unop.hom.op.toLoc).toFunctor.obj M ⟶
     (F.map T.unop.hom.op.toLoc).toFunctor.obj ((F.map (𝟙 U).op.toLoc).toFunctor.obj y) at p
   rw [Category.assoc, ← Functor.map_comp, Iso.hom_inv_id, Functor.map_id, Category.comp_id]
   exact hp.symm
-
-variable (F) in
-/-- The source comparisons along two arrows agree with the comparison along their composite. -/
-@[reassoc]
-lemma _root_.CategoryTheory.Pseudofunctor.neutralizationSourceIso_comp {U V W : C}
-    (f : V ⟶ U) (g : W ⟶ V) :
-    (F.compIso f.op g.op (g ≫ f).op rfl
-        ((F.map (hS.from U).op.toLoc).toFunctor.obj x)).hom ≫
-      (F.map g.op.toLoc).toFunctor.map (F.neutralizationSourceIso hS x f).inv ≫
-        (F.neutralizationSourceIso hS x g).inv =
-      (F.neutralizationSourceIso hS x (g ≫ f)).inv := by
-  have h := F.map_compIso_inv_comp_compIso_inv (hS.from U).op f.op g.op
-    (hS.from V).op (g ≫ f).op (hS.from W).op
-    (by rw [← op_comp, hS.hom_ext (f ≫ hS.from U) (hS.from V)]) rfl
-    (by rw [← op_comp, hS.hom_ext (g ≫ hS.from V) (hS.from W)]) x
-  unfold Pseudofunctor.neutralizationSourceIso
-  rw [h, Iso.hom_inv_id_assoc]
 
 private lemma neutralizationPresheafHomComp_transport {U V W : C} (f : V ⟶ U) (g : W ⟶ V)
     (y : F.obj (.mk (op U))) (T : (Over W)ᵒᵖ)
@@ -272,6 +234,7 @@ private lemma neutralizationPresheafHomComp_transport {U V W : C} (f : V ⟶ U) 
             (F.compIso f.op g.op (g ≫ f).op rfl y).inv := by
   rw [overMapCompPresheafHomIso_hom_app, overMapCompPresheafHomIso_inv_app]
   simp only [Category.assoc]
+  -- The two compositors use the composite arrow expressed through the slice functor Over.map.
   erw [F.mapComp'_naturality_1_assoc]
   simp only [Cat.Hom.inv_hom_id_toNatTrans_app_assoc]
   rw [← Functor.map_comp, Iso.hom_inv_id, Functor.map_id, Category.comp_id]
@@ -318,37 +281,28 @@ private lemma neutralizationPresheafHomComp {U V W : C} (f : V ⟶ U) (g : W ⟶
   let q' := (F.overMapCompPresheafHomIso M y f).inv.app ((Over.map g).op.obj T)
     ((F.map (unop ((Over.map g).op.obj T)).hom.op.toLoc).toFunctor.map
       (F.neutralizationSourceIso hS x f).inv ≫ r)
+  -- Fold the map along the slice comparison as the inverse of the mapped isomorphism e.
   change e.inv q = q'
   apply e.toEquiv.injective
+  -- Unfold Iso.toEquiv to expose the inverse law of the isomorphism.
   change e.hom (e.inv q) = e.hom q'
   rw [Iso.inv_hom_id_apply]
   apply ((F.overMapCompPresheafHomIso M y (g ≫ f)).app T).toEquiv.injective
+  -- The forward function of the component isomorphism's equivalence is its hom.
   change (F.overMapCompPresheafHomIso M y (g ≫ f)).hom.app T q = _
   have hq : (F.overMapCompPresheafHomIso M y (g ≫ f)).hom.app T q =
       (F.map T.unop.hom.op.toLoc).toFunctor.map
         (F.neutralizationSourceIso hS x (g ≫ f)).inv ≫ p :=
     Iso.inv_hom_id_apply ((F.overMapCompPresheafHomIso M y (g ≫ f)).app T) _
   rw [hq]
-  have h := ConcreteCategory.congr_hom
-    (NatTrans.congr_app (F.overMapCompPresheafHomIso_hom_comp M y c) T) q'
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerLeft_app,
-    Functor.whiskerRight_app, presheafHomPrecomp_app_apply] at h
-  erw [presheafHomPostcomp_app_apply] at h
+  have h := F.overMapCompPresheafHomIso_hom_comp_apply M y c T q'
   have hf' : (F.overMapCompPresheafHomIso M y f).hom.app ((Over.map g).op.obj T) q' =
       (F.map (unop ((Over.map g).op.obj T)).hom.op.toLoc).toFunctor.map
         (F.neutralizationSourceIso hS x f).inv ≫ r :=
     Iso.inv_hom_id_apply ((F.overMapCompPresheafHomIso M y f).app ((Over.map g).op.obj T)) _
+  -- The arrows c.left and (Over.mk f).hom in the coherence lemma reduce to g and f.
   erw [hf'] at h
-  -- Rewrite the nested comparison using the coherence of the underlying Hom presheaves.
-  change _ = (F.overMapCompPresheafHomIso M y (g ≫ f)).hom.app T (e.hom q')
-  change (F.map T.unop.hom.op.toLoc).toFunctor.map (F.compIso f.op g.op (g ≫ f).op rfl M).hom ≫
-      (F.overMapCompPresheafHomIso ((F.map f.op.toLoc).toFunctor.obj M) Y g).hom.app T
-        ((F.map (unop ((Over.map g).op.obj T)).hom.op.toLoc).toFunctor.map
-          (F.neutralizationSourceIso hS x f).inv ≫ r) ≫
-        (F.map T.unop.hom.op.toLoc).toFunctor.map (F.compIso f.op g.op (g ≫ f).op rfl y).inv =
-      (F.overMapCompPresheafHomIso M y (g ≫ f)).hom.app T (e.hom q') at h
-  rw [← h]
-  exact neutralizationPresheafHomComp_transport hS x f g y T p
+  exact (neutralizationPresheafHomComp_transport hS x f g y T p).trans h
 
 /-- The restriction comparison for a composite is compatible with the two composition
 isomorphisms. -/
@@ -366,7 +320,8 @@ lemma neutralizationRestrictionIso_comp {U V W : C} (f : V ⟶ U) (g : W ⟶ V)
   ext T p
   simp only [Sheaf.Torsor.comp_hom, Sheaf.Torsor.overMapPullbackCompSymm_hom_app_hom,
     Sheaf.Torsor.overMapPullback_map_hom]
-  -- Evaluate the composition constraints on sections over the final slice.
+  -- Unfold the composition of sheaf morphisms inside the torsor category and the
+  -- restriction of a torsor morphism to its underlying presheaf map.
   change (((J.pseudofunctorOver (Type v')).mapComp' f.op.toLoc g.op.toLoc
       (g ≫ f).op.toLoc rfl).hom.toNatTrans.app
       ((b.neutralizationFunctor hS x U).obj y).sheaf).hom.app T
@@ -376,7 +331,10 @@ lemma neutralizationRestrictionIso_comp {U V W : C} (f : V ⟶ U) (g : W ⟶ V)
         ((F.map f.op.toLoc).toFunctor.obj y)).hom.hom.hom.app T
         (((b.neutralizationFunctor hS x W).map
           (F.compIso f.op g.op (g ≫ f).op rfl y).hom).hom.hom.app T p))
+  -- The argument lies in the underlying presheaf of a restricted torsor.
   erw [GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app g f (g ≫ f) rfl _ T.unop]
+  -- The arguments of the comparison lemmas are local morphisms, obtained by unfolding
+  -- the sheaves of the Isom-torsor functor.
   erw [neutralizationFunctor_map_hom_app, neutralizationRestrictionIso_hom_app,
     neutralizationRestrictionIso_hom_app, neutralizationRestrictionIso_hom_app]
   exact neutralizationPresheafHomComp hS x f g y T p
@@ -388,11 +346,9 @@ noncomputable def neutralizationTrivialIso :
   let e := (Cat.Hom.toNatIso
     (F.mapId' (hS.from S).op.toLoc (by rw [hS.hom_ext (hS.from S) (𝟙 S)]; rfl))).app x
   exact asIso ((Sheaf.Torsor.trivialHomEquiv ((b.neutralizationFunctor hS x S).obj x)).symm
-    ⟨fun T ↦ (F.presheafHom _ x).map (Over.mkIdTerminal.from T.unop).op
-      (F.presheafHomObjHomEquiv e.hom), fun {T T'} g ↦
-      (Functor.map_comp_apply (F.presheafHom _ x) _ _ _).symm.trans
-        (congrArg (fun φ ↦ (F.presheafHom _ x).map φ (F.presheafHomObjHomEquiv e.hom))
-          (Quiver.Hom.unop_inj (Over.mkIdTerminal.hom_ext _ _)))⟩)
+    (Types.isLimitEquivSections
+      (limitOfDiagramInitial (initialOpOfTerminal Over.mkIdTerminal) (F.presheafHom _ x))
+      (F.presheafHomObjHomEquiv e.hom)))
 
 /-- The trivialization sends a section of the band to the corresponding translate of the
 restriction of the unit comparison at the chosen object. -/
@@ -404,6 +360,7 @@ lemma neutralizationTrivialIso_hom_app (T : (Over S)ᵒᵖ) (a : A.obj.obj (op T
           (by rw [hS.hom_ext (hS.from S) (𝟙 S)]; rfl)).hom.toNatTrans.app x))
         (.ofAdd a) := by
   unfold neutralizationTrivialIso
+  -- The target of the trivialization is the torsor given by the neutralization functor.
   erw [asIso_hom, Sheaf.Torsor.trivialHomEquiv_symm_apply_hom_app]
   refine (b.sheafHomTorsor_smul_ofAdd
     (x := (F.map (hS.from S).op.toLoc).toFunctor.obj x) (y := x)
@@ -436,7 +393,8 @@ transformation over the site. -/
     exact b.neutralizationRestrictionIso_id hS x U.as.unop y
   naturality_comp f g := by
     ext y : 3
-    -- The associators in Cat have identity components.
+    -- The associators in Cat have identity components. Unfold the strong transformation's
+    -- components and the Cat morphisms to obtain the already proved restriction law.
     simp only [Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app]
     change (b.neutralizationRestrictionIso hS x (g.as.unop ≫ f.as.unop) y).hom ≫
       (Sheaf.Torsor.overMapPullbackCompSymm ((abelianSheafToGrpSheaf J).obj A)
@@ -450,6 +408,8 @@ transformation over the site. -/
     rw [Category.id_comp, Category.id_comp, Category.comp_id]
     have h := b.neutralizationRestrictionIso_comp hS x f.as.unop g.as.unop y
     rw [compIso_hom] at h
+    -- The compositor in h is indexed by the opposites of the site arrows, while the
+    -- strong-transformation goal uses the original locally discrete arrows.
     erw [mapComp'_eq_mapComp] at h
     exact h
 
@@ -474,9 +434,11 @@ instance neutralizationToTorsors_bandPreserving :
   apply Sheaf.Torsor.hom_ext
   apply ObjectProperty.hom_ext
   ext T p
+  -- Unfold the strong transformation's component functor to use the evaluation lemmas.
   change ((b.neutralizationFunctor hS x U).map (b.mulEquiv U y a).asIso.hom).hom.hom.app T p =
     ((Sheaf.torsorPseudofunctorAbelianBanding A).mulEquiv U
       ((b.neutralizationFunctor hS x U).obj y) a).asIso.hom.hom.hom.app T p
+  -- The section p is typed through the sheaf of the component torsor of the transformation.
   erw [neutralizationFunctor_map_hom_app,
     Sheaf.torsorPseudofunctorAbelianBanding_mulEquiv_hom_hom_app,
     b.map_mulEquiv_hom]
