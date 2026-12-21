@@ -17,7 +17,7 @@ public import TauCeti.RingTheory.Valuation.AddValuation
 # Newton slopes and degree of difference modules
 
 For a difference module `M` over a commutative ring `K` with a `Multiplicative ℤ`-action and
-a bundled shift-invariant additive valuation `v : AddValuation.ShiftInvariantValuation K`, the
+a bundled shift-invariant additive valuation `v : TauCeti.ShiftInvariantValuation K`, the
 *slope multiplicity* `M.slopeMultiplicity v hM μ` reads off the horizontal length of the lower
 Newton face of a cyclic presentation `D ⧸ D P` at geometric slope `-μ`. The Newton degree
 `M.newtonDegree v hM` is the slope-weighted sum
@@ -40,9 +40,9 @@ The difference of the endpoint coefficient valuations gives the Newton degree
 for short exact sequences of cyclically presented modules.
 
 For finite-dimensional modules over a field with infinite-order shift, the cyclic vector theorem
-provides presentations. In this case `newtonDegree_eq_neg_val_det_systemMatrix` computes the degree
-from any basis. Equivariant scalar extension scaling valuations by `r > 0` multiplies the slopes
-and degree by `r`.
+provides presentations. In this case `newtonDegree_eq_neg_untop₀_valuation_det_systemMatrix`
+computes the degree from any basis. Equivariant scalar extension scaling valuations by `r > 0`
+multiplies the slopes and degree by `r`.
 
 ## References
 
@@ -55,7 +55,6 @@ and degree by `r`.
 public noncomputable section
 
 open CategoryTheory Limits Module Multiplicative SkewMonoidAlgebra
-open AddValuation (ShiftInvariantValuation shiftInvariant_of_equivariant_map)
 open scoped ChangeOfRings ZeroObject
 
 universe u
@@ -115,24 +114,6 @@ theorem exists_rat_eq_and_den_dvd_of_slopeMultiplicity_ne_zero
   exact ⟨-q, by push_cast; linarith, by simpa [Rat.neg_den] using hdvd⟩
 
 end Defs
-
-section EquivariantValuation
-
-variable {K L : Type u} [CommRing K] [CommRing L]
-  [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
-
-local notation "σK" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
-local notation "σL" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) L (ofAdd (1 : ℤ))
-
-private theorem valuation_toMulSemiringActionHomOfComp (f : K →+* L)
-    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
-    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
-    {r : ℝ} (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·)) (x : K) :
-    vL (f.toMulSemiringActionHomOfComp hf x) = (vK x).map (r * ·) := by
-  rw [RingHom.toMulSemiringActionHomOfComp_apply]
-  exact hval x
-
-end EquivariantValuation
 
 /-! ### Presentation independence -/
 
@@ -286,14 +267,14 @@ theorem newtonDegree_eq_untop₀_val_coeff_zero
 
 /-- For a cyclic vector of length `n`, the Newton degree equals `-v(det A)` for any basis and
 system matrix `A`. -/
-theorem newtonDegree_eq_neg_val_det_systemMatrix_of_isCyclicVector
+theorem newtonDegree_eq_neg_untop₀_valuation_det_systemMatrix_of_isCyclicVector
     (v : ShiftInvariantValuation K)
     {M : Diff} {n : ℕ} {e : M.carrier}
     (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e)
     {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι K M.carrier) :
     M.newtonDegree v (hasCyclicPresentation_of_isCyclicVector h) =
        -(v.val (M.systemMatrix b).val.det).untop₀ := by
-  rw [val_det_systemMatrix_eq (v.prop (ofAdd (1 : ℤ))) M b h.basis]
+  rw [valuation_det_systemMatrix_eq (v.prop (ofAdd (1 : ℤ))) M b h.basis]
   cases n with
   | zero =>
     have : FiniteDimensional K M.carrier := Module.Finite.of_basis h.basis
@@ -321,7 +302,7 @@ theorem newtonDegree_eq_neg_val_det_systemMatrix_of_isCyclicVector
 
 /-- For a finite-dimensional difference module over an infinite-order shift, the Newton degree
 equals `-v(det A)` for any basis and system matrix `A`. -/
-theorem newtonDegree_eq_neg_val_det_systemMatrix
+theorem newtonDegree_eq_neg_untop₀_valuation_det_systemMatrix
     (v : ShiftInvariantValuation K)
     (hσ : ¬ IsOfFinOrder σ) (M : Diff)
     {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι K M.carrier) :
@@ -329,7 +310,7 @@ theorem newtonDegree_eq_neg_val_det_systemMatrix
       (Module.Finite.of_basis b) hσ) = -(v.val (M.systemMatrix b).val.det).untop₀ := by
   have : FiniteDimensional K M.carrier := Module.Finite.of_basis b
   obtain ⟨e, he⟩ := exists_cyclicVector M hσ
-  exact newtonDegree_eq_neg_val_det_systemMatrix_of_isCyclicVector v he b
+  exact newtonDegree_eq_neg_untop₀_valuation_det_systemMatrix_of_isCyclicVector v he b
 
 /-! ### Additivity in short exact sequences and direct sums -/
 
@@ -453,8 +434,7 @@ theorem slopeMultiplicity_extendScalars_of_isCyclicVector (f : K →+* L)
       ⟨vK, shiftInvariant_of_equivariant_map f hf vL hr.ne' hval⟩ he μ,
     hmap,
     show -(r * μ) = r * (-μ) by ring]
-  exact newtonSlopeMultiplicity_mapRingHom (f.toMulSemiringActionHomOfComp hf) hr
-    (valuation_toMulSemiringActionHomOfComp f hf hval) _ (-μ)
+  exact newtonSlopeMultiplicity_mapRingHom (f.toMulSemiringActionHomOfComp hf) hr hval _ (-μ)
 
 /-- For finite-dimensional modules with infinite-order shift and invariant target valuation,
 equivariant scalar extension scaling valuations by `r > 0`

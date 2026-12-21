@@ -57,9 +57,9 @@ ring.
 * `AddValuation.isEquiv_iff_val_le_val`: equivalence of additive valuations unfolded as the
   agreement of their orders, in the orientation of the value monoids.
 
-* `AddValuation.ShiftInvariantValuation`: a bundled real-valued additive valuation invariant
+* `TauCeti.ShiftInvariantValuation`: a bundled real-valued additive valuation invariant
   under the integer action on the ring.
-* `AddValuation.shiftInvariant_of_equivariant_map`: a nonzero scaling of valuation values along
+* `TauCeti.shiftInvariant_of_equivariant_map`: a nonzero scaling of valuation values along
   an equivariant ring map transfers shift invariance to the source.
 
 ## Provenance
@@ -242,6 +242,10 @@ theorem isEquiv_iff_val_le_val {R Γ'₀ : Type*} [Ring R] [LinearOrderedAddComm
   -- `AddValuation.IsEquiv` is `Valuation.IsEquiv` in the order dual of the value monoids.
   ⟨fun h x y ↦ h y x, fun h _ _ ↦ h⟩
 
+end AddValuation
+
+namespace TauCeti
+
 /-- Invariance descends along an equivariant ring map scaling valuations by a nonzero factor. -/
 theorem smul_eq_of_equivariant_map {G K L : Type*} [Monoid G] [Ring K] [Ring L]
     [MulSemiringAction G K] [MulSemiringAction G L] (f : K →+*[G] L)
@@ -268,7 +272,6 @@ theorem shiftInvariant_of_equivariant_map {K L : Type*} [Ring K] [Ring L]
     {vK : AddValuation K (WithTop ℝ)} (vL : ShiftInvariantValuation L)
     {r : ℝ} (hr : r ≠ 0) (hval : ∀ x : K, vL.val (f x) = (vK x).map (r * ·)) :
     ∀ (a : Multiplicative ℤ) (x : K), vK (a • x) = vK x :=
-  smul_eq_of_equivariant_map (f.toMulSemiringActionHomOfComp hf) vL.prop hr
-    (by simpa only [RingHom.toMulSemiringActionHomOfComp_apply] using hval)
+  smul_eq_of_equivariant_map (f.toMulSemiringActionHomOfComp hf) vL.prop hr hval
 
-end AddValuation
+end TauCeti

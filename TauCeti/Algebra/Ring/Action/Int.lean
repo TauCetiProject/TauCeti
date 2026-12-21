@@ -22,16 +22,17 @@ public section
 namespace RingHom
 
 /-- A ring homomorphism intertwining the shift generators is equivariant for the action of
-the multiplicative integers. -/
-def toMulSemiringActionHomOfComp {K L : Type*} [Semiring K] [Semiring L]
+the multiplicative integers. Its underlying ring homomorphism is definitionally the original
+map. -/
+@[expose] def toMulSemiringActionHomOfComp {K L : Type*} [Semiring K] [Semiring L]
     [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
     (f : K →+* L)
     (hf : f.comp (MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (.ofAdd 1)) =
       (MulSemiringAction.toRingEquiv (Multiplicative ℤ) L (.ofAdd 1) : L →+* L).comp f) :
     K →+*[Multiplicative ℤ] L where
   toRingHom := f
-  map_smul' j x :=
-    TauCeti.apply_smul_of_apply_ofAdd_one_smul (DFunLike.congr_fun hf) j x
+  map_smul' j x := by
+    exact TauCeti.apply_smul_of_apply_ofAdd_one_smul (DFunLike.congr_fun hf) j x
 
 /-- The equivariant homomorphism acts by the original ring homomorphism. -/
 @[simp] theorem toMulSemiringActionHomOfComp_apply {K L : Type*} [Semiring K] [Semiring L]

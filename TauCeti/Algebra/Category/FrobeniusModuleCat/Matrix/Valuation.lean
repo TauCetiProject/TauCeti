@@ -28,7 +28,7 @@ universe u
 
 /-- A valuation invariant under the coefficient endomorphism takes the same value on the
 system-matrix determinant in any two bases. -/
-theorem val_det_systemMatrix_eq {K : Type u} [CommRing K] {σ : K →+* K}
+theorem valuation_det_systemMatrix_eq {K : Type u} [CommRing K] {σ : K →+* K}
     {Γ : Type*} [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
     {v : AddValuation K (WithTop Γ)} (hv : ∀ x, v (σ x) = v x)
     (M : FrobeniusModuleCat σ) {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
