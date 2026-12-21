@@ -152,14 +152,6 @@ section Torsor
 
 variable {m : Type u} [Fintype m] [DecidableEq m] {q : ℂˣ} {α : Type*} [LinearOrder α]
 
-/-- The sheaf of local holomorphic block upper-unitriangular gauges from `A` to `B`. -/
-def stokesGaugeSheaf (q : ℂˣ) (μ : m → α) (A B : ℂ → Matrix m m ℂ) :
-    TopCat.Sheaf (Type u) (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)) :=
-  ⟨stokesGaugePresheaf q μ A B, stokesGaugePresheaf_isSheaf q μ A B⟩
-
-@[simp] theorem stokesGaugeSheaf_obj (q : ℂˣ) (μ : m → α) (A B : ℂ → Matrix m m ℂ) :
-    (stokesGaugeSheaf q μ A B).obj = stokesGaugePresheaf q μ A B := (rfl)
-
 /-- Predicate asserting local existence of holomorphic block upper-unitriangular gauges. -/
 abbrev LocallyHasStokesGaugeSection (q : ℂˣ) (μ : m → α) (A B : ℂ → Matrix m m ℂ) : Prop :=
   ∀ x : ℂˣ ⧸ Subgroup.zpowers q,

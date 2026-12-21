@@ -25,7 +25,8 @@ Over an open `U` of the quotient of the punctured plane by powers of `q`, a loca
 `StokesGaugeSection μ A B U` is a holomorphic block unitriangular matrix `G` on the lifted open
 with `G(qz) A(z) = B(z) G(z)`. Each lifted open is invariant under multiplication by `q`,
 so this equation is local on the quotient. The type-valued presheaf `stokesGaugePresheaf`
-glues local gauges uniquely (`stokesGaugePresheaf_isSheaf`).
+glues local gauges uniquely (`stokesGaugePresheaf_isSheaf`) and defines the type-valued sheaf
+`stokesGaugeSheaf`.
 
 Stokes sections are gauges with `A = B`. They form the group sheaf `stokesSheaf`, whose sections
 are identified with the local gauge group by `stokesSheafObjMulEquiv`.
@@ -398,6 +399,15 @@ theorem stokesGaugePresheaf_isSheaf (q : ℂˣ) (μ : m → α) (A B : ℂ → M
   exact (val_restrict (le_iSup W i) T hi).symm.trans <|
     (congrArg (fun P ↦ P.val z) h).trans ((val_ofLocal F ht ha hh hz).trans (he i z hi)).symm
 
+/-- The sheaf of local holomorphic block upper-unitriangular gauges from `A` to `B`.
+Its definition exposes the section types and restriction maps used in `stokesTorsorOfLocallyNonempty`.
+-/
+@[expose] def stokesGaugeSheaf (q : ℂˣ) (μ : m → α) (A B : ℂ → Matrix m m ℂ) :
+    TopCat.Sheaf (Type u) (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)) :=
+  ⟨stokesGaugePresheaf q μ A B, stokesGaugePresheaf_isSheaf q μ A B⟩
+
+@[simp] theorem stokesGaugeSheaf_obj (q : ℂˣ) (μ : m → α) (A B : ℂ → Matrix m m ℂ) :
+    (stokesGaugeSheaf q μ A B).obj = stokesGaugePresheaf q μ A B := (rfl)
 
 end GaugePresheaf
 
