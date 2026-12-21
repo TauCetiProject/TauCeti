@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Poisson.Integral
 import TauCeti.MeasureTheory.Integral.Circle.Haar
+import TauCeti.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
@@ -40,8 +41,8 @@ theorem integral_poissonKernel_toCircle_smul_fourier {T : ℝ} [Fact (0 < T)]
         AddCircle.fourier (k : ℤ) t ∂AddCircle.haarAddCircle) = w ^ k := by
     have h := AddCircle.integral_haarAddCircle_comp_toCircle (T := T)
       (poissonKernel 0 w • fun z : ℂ ↦ z ^ k) 0 1
-    simp only [ofReal_one, one_mul, add_zero, Pi.smul_apply',
-      AddCircle.fourier_apply, AddCircle.toCircle_zsmul, zpow_natCast] at *
+    simp only [ofReal_one, one_mul, add_zero, Pi.smul_apply'] at h
+    simp only [fourier_apply_eq_coe_toCircle_zpow, zpow_natCast]
     exact h.trans ((differentiable_id.pow k).diffContOnCl.circleAverage_poissonKernel_smul
       (by simpa only [Metric.mem_ball, dist_zero_right] using hw))
   cases n with
@@ -51,11 +52,7 @@ theorem integral_poissonKernel_toCircle_smul_fourier {T : ℝ} [Fact (0 < T)]
       calc
         _ = conj (∫ t : AddCircle T, poissonKernel 0 w (AddCircle.toCircle t) •
             AddCircle.fourier (k + 1 : ℕ) t ∂AddCircle.haarAddCircle) := by
-          rw [← integral_conj]
-          apply integral_congr_ae
-          filter_upwards with t
-          rw [hn, AddCircle.fourier_neg, Complex.real_smul, Complex.real_smul,
-            map_mul, conj_ofReal]
+          simp_rw [hn, AddCircle.fourier_neg, ← RCLike.conj_smul, integral_conj]
         _ = _ := by rw [hnat, map_pow]; simp
 
 end TauCeti

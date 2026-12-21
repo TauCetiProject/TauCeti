@@ -10,10 +10,10 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import TauCeti.Analysis.Complex.Poisson.Moments
 import TauCeti.Analysis.Complex.Poisson.Series
+import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Density of the wrapped Cauchy law
@@ -243,19 +243,16 @@ private theorem integral_wrappedCauchyPDFReal_smul_fourier
   simp_rw [← poissonKernel_eq_wrappedCauchyPDFReal]
   rw [integral_poissonKernel_toCircle_smul_fourier
     (by simpa only [Metric.mem_ball, dist_zero_right] using wrappedCauchy_pole_mem_ball m hγ)]
-  have hpow (k : ℕ) : AddCircle.fourier (k : ℤ) m = (AddCircle.toCircle m : ℂ) ^ k := by
-    rw [AddCircle.fourier_apply]
-    exact congrArg Subtype.val (AddCircle.toCircle_zsmul (n := (k : ℤ)) (x := m))
   cases n with
   | ofNat k =>
       simp only [Int.ofNat_eq_natCast, Int.natCast_nonneg, ite_true, Int.natAbs_natCast,
-        mul_pow, hpow]
+        mul_pow, fourier_apply_eq_coe_toCircle_zpow, zpow_natCast]
       ring
   | negSucc k =>
       have hn : (Int.negSucc k : ℤ) = -((k + 1 : ℕ) : ℤ) := by omega
       rw [ite_eq_right (by omega)]
       simp only [Int.natAbs_negSucc, map_mul, conj_ofReal, mul_pow]
-      rw [hn, AddCircle.fourier_neg, hpow, map_pow]
+      rw [hn, AddCircle.fourier_neg, fourier_apply_eq_coe_toCircle_zpow, zpow_natCast, map_pow]
       simp only [pow_succ]
       ring
 

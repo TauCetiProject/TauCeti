@@ -48,9 +48,7 @@ namespace TauCeti
       poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) • AddCircle.fourier n (x - t) =
         AddCircle.fourier n x *
           (poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) • AddCircle.fourier (-n) t) := by
-    rw [fourier_apply_sub, AddCircle.fourier_neg]
-    simp only [Complex.real_smul]
-    ring
+    rw [fourier_apply_sub, mul_smul_comm]
   simp_rw [heq]
   rw [integral_const_mul, integral_poissonKernel_toCircle_smul_fourier hr]
   simp only [conj_ofReal, ite_self, Int.natAbs_neg]
@@ -83,9 +81,7 @@ theorem poissonDilation_sum_fourier {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 
       (a n * AddCircle.fourier n (x - t))) =
       fun t ↦ a n * (poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) •
         AddCircle.fourier n (x - t)) := by
-    ext t
-    simp only [Complex.real_smul]
-    ring
+    simp_rw [← mul_smul_comm]
   rw [heq, integral_const_mul, ← poissonDilation_apply hρ,
     poissonDilation_fourier hρ0 hρ1]
   exact (mul_assoc _ _ _).symm
