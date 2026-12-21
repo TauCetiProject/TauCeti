@@ -92,8 +92,8 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
       rw [hrep]
       have hn := ae_of_all (μ i) fun x ↦ (hg01 x).1
       exact (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (integral_nonneg_of_ae hn)).1
-        ((g.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace g))
-          .measure_le_integral hn fun x hx ↦ (hg1 hx).ge)
+        ((g.continuous.integrable_of_hasCompactSupport
+          (HasCompactSupport.of_compactSpace g)).measure_le_integral hn fun x hx ↦ (hg1 hx).ge)
     have h2 := Finset.sum_le_sum h1
     rw [one_div, inv_mul_lt_iff₀ hj1] at hjavg
     linarith
@@ -173,8 +173,8 @@ private theorem exists_urysohn_norming_off_closed {L : ℕ} (ψ : ℕ → C(X, �
     have hn := ae_of_all (μ (e t)) fun x ↦ (hw01 x).1
     have h1 : (μ (e t)).real C ≤ ∫ x, w x ∂μ (e t) :=
       (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (integral_nonneg_of_ae hn)).1
-        ((w.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace w))
-          .measure_le_integral hn fun x hx ↦ (hw1 hx).ge)
+        ((w.continuous.integrable_of_hasCompactSupport
+          (HasCompactSupport.of_compactSpace w)).measure_le_integral hn fun x hx ↦ (hw1 hx).ge)
     have h2 : (μ (e t)).real (K t) ≤ (μ (e t)).real C :=
       measureReal_mono (Set.subset_iUnion K t)
     have h3 : (7 / 16 : ℝ) < (μ (e t)).real (K t) :=
