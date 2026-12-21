@@ -8,18 +8,21 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel
+public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
-# The Caffarelli–Silvestre identity for the Riesz gas kernel
+# The Caffarelli–Silvestre extension of the Riesz gas kernel
 
-The real extension uses the coordinate radius squared `‖x‖ ^ 2 + y ^ 2`. Its trace
+The real extension of the Riesz gas kernel uses the squared radius `‖x‖ ^ 2 + y ^ 2`
+over a finite-dimensional real inner product space of dimension `d`. Its trace
 agrees with `gasKernel` away from the pole. With weight `|y| ^ (s + 1 - d)`, the
 pairing with a compactly supported `C¹` test function is integrable for `d - 2 < s`.
 The negative weighted divergence has mass `gasKernelExtensionConstant d s` at the
@@ -40,7 +43,7 @@ public section
 
 noncomputable section
 
-open Filter Function MeasureTheory Set
+open Filter Function InnerProductSpace MeasureTheory Module Set
 
 namespace TauCeti
 
@@ -56,23 +59,39 @@ theorem gasKernelExtension_apply {E : Type*} [SeminormedAddGroup E] (s : ℝ) (p
       if s = 0 then -Real.log (‖p.1‖ ^ 2 + p.2 ^ 2) / 2
       else (‖p.1‖ ^ 2 + p.2 ^ 2) ^ (-s / 2) / s := (rfl)
 
+/-- At exponent zero the extension is the negative logarithm of the radius. -/
+@[simp] theorem gasKernelExtension_zero {E : Type*} [SeminormedAddGroup E] (p : E × ℝ) :
+    gasKernelExtension 0 p = -Real.log (‖p.1‖ ^ 2 + p.2 ^ 2) / 2 := by
+  rw [gasKernelExtension_apply, ite_eq_left rfl]
+
+/-- At a nonzero exponent the extension is a power of the radius divided by the exponent. -/
+theorem gasKernelExtension_of_ne_zero {E : Type*} [SeminormedAddGroup E] {s : ℝ}
+    (hs : s ≠ 0) (p : E × ℝ) :
+    gasKernelExtension s p = (‖p.1‖ ^ 2 + p.2 ^ 2) ^ (-s / 2) / s := by
+  rw [gasKernelExtension_apply, ite_eq_right hs]
+
+/-- Negating the base point preserves the kernel. -/
+@[simp] theorem gasKernelExtension_neg_fst {E : Type*} [SeminormedAddGroup E]
+    (s : ℝ) (x : E) (y : ℝ) : gasKernelExtension s (-x, y) = gasKernelExtension s (x, y) := by
+  simp only [gasKernelExtension_apply, norm_neg]
+
 /-- Reflection in the extra coordinate preserves the kernel. -/
 @[simp] theorem gasKernelExtension_neg_snd {E : Type*} [SeminormedAddGroup E]
     (s : ℝ) (x : E) (y : ℝ) : gasKernelExtension s (x, -y) = gasKernelExtension s (x, y) := by
   simp only [gasKernelExtension_apply, neg_sq]
 
-/-- Restriction to the trace plane agrees with the interaction kernel off the pole. -/
-@[simp] theorem coe_gasKernelExtension_zero_snd {E : Type*} [SeminormedAddGroup E]
+/-- Restriction to the trace plane agrees with the interaction kernel off the pole.
+Simplify the trace before applying the logarithm rule to the extension. -/
+@[simp, simp↓] theorem coe_gasKernelExtension_zero_snd {E : Type*} [SeminormedAddGroup E]
     (s : ℝ) {x : E} (hx : x ≠ 0) : (gasKernelExtension s (x, 0) : EReal) = gasKernel s x := by
   by_cases hs : s = 0
   · subst s
     rw [gasKernel_zero_apply_of_ne_zero hx]
     apply congrArg (fun r : ℝ ↦ (r : EReal))
-    norm_num [gasKernelExtension_apply, Real.log_pow]
+    norm_num [gasKernelExtension_zero, Real.log_pow]
     ring
   · rw [gasKernel_of_ne_zero hs hx]
-    simp only [gasKernelExtension_apply, ite_eq_right hs, zero_pow (by decide : (2 : ℕ) ≠ 0),
-      add_zero]
+    simp only [gasKernelExtension_of_ne_zero hs, zero_pow (by decide : (2 : ℕ) ≠ 0), add_zero]
     rw [← Real.rpow_two, ← Real.rpow_mul (norm_nonneg x)]
     rw [show (2 : ℝ) * (-s / 2) = -s by ring]
 
@@ -100,26 +119,29 @@ theorem gasKernelExtensionConstant_pos {d : ℕ} {s : ℝ} (hs : (d : ℝ) - 2 <
   norm_num [gasKernelExtensionConstant_def, Real.Gamma_one_half_eq, ← Real.sqrt_eq_rpow,
     mul_assoc, Real.mul_self_sqrt Real.pi_pos.le]
 
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
 /-- The integrand obtained by pairing the weighted gradient of the extension with the
 horizontal and vertical derivatives of a test function. -/
-def gasKernelExtensionPairing {d : ℕ} (s : ℝ)
-    (φ : EuclideanSpace ℝ (Fin d) × ℝ → ℝ) (p : EuclideanSpace ℝ (Fin d) × ℝ) : ℝ :=
-  |p.2| ^ (s + 1 - (d : ℝ)) *
+def gasKernelExtensionPairing (s : ℝ)
+    (φ : E × ℝ → ℝ) (p : E × ℝ) : ℝ :=
+  |p.2| ^ (s + 1 - (finrank ℝ E : ℝ)) *
     (inner ℝ (gradient (fun x ↦ gasKernelExtension s (x, p.2)) p.1)
         (gradient (fun x ↦ φ (x, p.2)) p.1) +
       deriv (fun y ↦ gasKernelExtension s (p.1, y)) p.2 * deriv (fun y ↦ φ (p.1, y)) p.2)
 
 /-- Expand the pairing into its horizontal and vertical components. -/
-theorem gasKernelExtensionPairing_apply {d : ℕ} (s : ℝ)
-    (φ : EuclideanSpace ℝ (Fin d) × ℝ → ℝ) (p : EuclideanSpace ℝ (Fin d) × ℝ) :
+theorem gasKernelExtensionPairing_apply (s : ℝ)
+    (φ : E × ℝ → ℝ) (p : E × ℝ) :
     gasKernelExtensionPairing s φ p =
-      |p.2| ^ (s + 1 - (d : ℝ)) *
+      |p.2| ^ (s + 1 - (finrank ℝ E : ℝ)) *
         (inner ℝ (gradient (fun x ↦ gasKernelExtension s (x, p.2)) p.1)
             (gradient (fun x ↦ φ (x, p.2)) p.1) +
           deriv (fun y ↦ gasKernelExtension s (p.1, y)) p.2 *
             deriv (fun y ↦ φ (p.1, y)) p.2) := (rfl)
 
-private theorem radius_sq_pos {d : ℕ} {p : EuclideanSpace ℝ (Fin d) × ℝ} (hp : p ≠ 0) :
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+private theorem radius_sq_pos {p : E × ℝ} (hp : p ≠ 0) :
     0 < ‖p.1‖ ^ 2 + p.2 ^ 2 := by
   by_cases hx : p.1 = 0
   · exact add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_ne_zero fun hy ↦ hp (Prod.ext hx hy))
@@ -135,24 +157,47 @@ private theorem hasDerivAt_gasProfile (s : ℝ) {b : ℝ} (hb : 0 < b) :
     convert ((hasDerivAt_id' b).rpow_const (p := -s / 2) (Or.inl hb.ne')).div_const s using 1
     field_simp
 
-/-- The weighted gradient pairing is a scalar multiple of the radial derivative of
-the test function. At the pole both sides vanish with Lean's totalized derivatives. -/
-theorem gasKernelExtensionPairing_eq_fderiv {d : ℕ} (s : ℝ)
-    {φ : EuclideanSpace ℝ (Fin d) × ℝ → ℝ} {p : EuclideanSpace ℝ (Fin d) × ℝ}
+/-- Pairing the gradient of a radial profile with the gradient of a test function
+gives the derivative of the test at `(x, y)` in the direction `(x, y)`, multiplied by
+twice the profile derivative at the squared radius. -/
+private theorem inner_gradient_add_deriv_mul_of_comp_radius_sq
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] {x : E} {y a : ℝ} {g : ℝ → ℝ} {φ : E × ℝ → ℝ}
+    (hg : HasDerivAt g a (‖x‖ ^ 2 + y ^ 2)) (hφ : DifferentiableAt ℝ φ (x, y)) :
+    Inner.inner ℝ (gradient (g ∘ (fun u ↦ ‖u‖ ^ 2 + y ^ 2)) x) (gradient (fun u ↦ φ (u, y)) x) +
+        _root_.deriv (g ∘ (fun t ↦ ‖x‖ ^ 2 + t ^ 2)) y *
+          _root_.deriv (fun t ↦ φ (x, t)) y =
+      2 * a * fderiv ℝ φ (x, y) (x, y) := by
+  have hx := hg.comp_hasFDerivAt (𝕜 := ℝ) (f := fun u : E ↦ ‖u‖ ^ 2 + y ^ 2)
+    x ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.add_const (y ^ 2))
+  have hy := hg.comp (h := fun t : ℝ ↦ ‖x‖ ^ 2 + t ^ 2) y
+    (((hasDerivAt_id' y).fun_pow 2).const_add (‖x‖ ^ 2))
+  rw [inner_gradient_left, hx.fderiv, hy.deriv]
+  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul, nsmul_eq_mul]
+  rw [inner_gradient_right, starRingEnd_apply, star_trivial,
+    TauCeti.fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hφ (x, y)]
+  simp only [fderiv_eq_smul_deriv, smul_eq_mul]
+  norm_num
+  ring
+
+/-- The weighted gradient pairing is a scalar multiple of the derivative of the test function
+at `p` in the direction `p`. At the pole both sides vanish with Lean's totalized derivatives. -/
+theorem gasKernelExtensionPairing_eq_fderiv (s : ℝ)
+    {φ : E × ℝ → ℝ} {p : E × ℝ}
     (hφ : DifferentiableAt ℝ φ p) :
     gasKernelExtensionPairing s φ p =
-      -(|p.2| ^ (s + 1 - (d : ℝ)) *
+      -(|p.2| ^ (s + 1 - (finrank ℝ E : ℝ)) *
         ((‖p.1‖ ^ 2 + p.2 ^ 2) ^ (-s / 2 - 1) * fderiv ℝ φ p p)) := by
   by_cases hp : p = 0
   · subst p
-    have hx : gradient (fun x : EuclideanSpace ℝ (Fin d) ↦ gasKernelExtension s (x, 0)) 0 = 0 := by
+    have hx : gradient (fun x : E ↦ gasKernelExtension s (x, 0)) 0 = 0 := by
       have he := gradient_neg_of_even
-        (f := fun x : EuclideanSpace ℝ (Fin d) ↦ gasKernelExtension s (x, 0))
-        (fun x ↦ by simp [gasKernelExtension_apply]) 0
+        (f := fun x : E ↦ gasKernelExtension s (x, 0))
+        (fun x ↦ gasKernelExtension_neg_fst s x 0) 0
       rw [neg_zero] at he
-      have : HasUniqueDiv (EuclideanSpace ℝ (Fin d)) := .of_isTorsionFree ℝ _
+      have : HasUniqueDiv (E) := .of_isTorsionFree ℝ _
       exact self_eq_neg.mp he
-    have hy : Function.Even (fun y ↦ gasKernelExtension s ((0 : EuclideanSpace ℝ (Fin d)), y)) :=
+    have hy : Function.Even (fun y ↦ gasKernelExtension s ((0 : E), y)) :=
       fun y ↦ gasKernelExtension_neg_snd _ _ _
     simp [gasKernelExtensionPairing_apply, hx, hy.deriv_zero]
   obtain ⟨x, y⟩ := p
@@ -162,9 +207,9 @@ theorem gasKernelExtensionPairing_eq_fderiv {d : ℕ} (s : ℝ)
   have hb : 0 < b := radius_sq_pos (p := (x, y)) hp
   have hg : HasDerivAt g (-(b ^ (-s / 2 - 1)) / 2) b := hasDerivAt_gasProfile s hb
   simp only [gasKernelExtensionPairing_apply, gasKernelExtension_apply]
-  have h := hg.inner_gradient_add_deriv_mul (x := x) (y := y) hφ
+  have h := inner_gradient_add_deriv_mul_of_comp_radius_sq hg hφ
   simp only [Function.comp_def, g] at h
-  refine (congrArg (fun v : ℝ ↦ |y| ^ (s + 1 - (d : ℝ)) * v) h).trans ?_
+  refine (congrArg (fun v : ℝ ↦ |y| ^ (s + 1 - (finrank ℝ E : ℝ)) * v) h).trans ?_
   have halg (w a q : ℝ) : w * (2 * (-a / 2) * q) = -(w * (a * q)) := by ring
   exact halg _ _ _
 
@@ -184,25 +229,28 @@ private theorem integral_verticalGaussian_Iic (γ : ℝ) :
   simpa only [verticalGaussian, abs_neg, neg_sq, neg_zero] using
     (integral_comp_neg_Ioi 0 (verticalGaussian γ)).symm
 
-private theorem integral_dilate_weightedGaussian {d : ℕ} {s : ℝ} (hs : -2 < s)
-    (x : EuclideanSpace ℝ (Fin d)) (y v : ℝ) (hb : 0 < ‖x‖ ^ 2 + y ^ 2) :
-    (∫ t in Ioi (0 : ℝ), (t ^ (d + 1))⁻¹ *
-      ((|t⁻¹ * y| ^ (s + 1 - (d : ℝ)) * Real.exp (-(‖t⁻¹ • x‖ ^ 2 + (t⁻¹ * y) ^ 2))) *
+omit [FiniteDimensional ℝ E] in
+private theorem integral_dilate_weightedGaussian {s : ℝ} (hs : -2 < s)
+    (x : E) (y v : ℝ) (hb : 0 < ‖x‖ ^ 2 + y ^ 2) :
+    (∫ t in Ioi (0 : ℝ), (t ^ (finrank ℝ E + 1))⁻¹ *
+      ((|t⁻¹ * y| ^ (s + 1 - (finrank ℝ E : ℝ)) * Real.exp (-(‖t⁻¹ • x‖ ^ 2 + (t⁻¹ * y) ^ 2))) *
         (t⁻¹ * v))) = (Real.Gamma (s / 2 + 1) / 2) *
-      (|y| ^ (s + 1 - (d : ℝ)) * ((‖x‖ ^ 2 + y ^ 2) ^ (-s / 2 - 1) * v)) := by
+      (|y| ^ (s + 1 - (finrank ℝ E : ℝ)) * ((‖x‖ ^ 2 + y ^ 2) ^ (-s / 2 - 1) * v)) := by
   let b := ‖x‖ ^ 2 + y ^ 2
   rw [← integral_comp_rpow_Ioi _ (p := -1) (by norm_num)]
   calc
-    _ = ∫ t in Ioi (0 : ℝ), (|y| ^ (s + 1 - (d : ℝ)) * v) *
+    _ = ∫ t in Ioi (0 : ℝ), (|y| ^ (s + 1 - (finrank ℝ E : ℝ)) * v) *
         (t ^ (s + 1) * Real.exp (-b * t ^ (2 : ℝ))) := by
       apply setIntegral_congr_fun measurableSet_Ioi
       intro t (ht : 0 < t)
-      simp only [abs_neg, abs_one, one_mul, Real.rpow_neg_one, inv_pow, inv_inv, smul_eq_mul,
-        abs_mul, abs_of_pos ht, Real.mul_rpow ht.le (abs_nonneg y), norm_smul,
-        Real.norm_of_nonneg ht.le, Real.rpow_two]
-      have hex : -((t * ‖x‖) ^ 2 + (t * y) ^ 2) = -b * t ^ 2 := by unfold b; ring
-      rw [hex]
-      have hp : t ^ ((-1 : ℝ) - 1) * t ^ (d + 1) * t ^ (s + 1 - (d : ℝ)) * t = t ^ (s + 1) := by
+      have hex : -(‖t • x‖ ^ 2 + (t * y) ^ 2) = -b * t ^ (2 : ℝ) := by
+        rw [norm_smul, Real.norm_of_nonneg ht.le, Real.rpow_two]
+        dsimp [b]
+        ring
+      simp only [abs_neg, abs_one, one_mul, Real.rpow_neg_one, inv_pow, inv_inv, hex,
+        abs_mul, abs_of_pos ht, Real.mul_rpow ht.le (abs_nonneg y)]
+      have hp : t ^ ((-1 : ℝ) - 1) * t ^ (finrank ℝ E + 1) *
+          t ^ (s + 1 - (finrank ℝ E : ℝ)) * t = t ^ (s + 1) := by
         rw [← Real.rpow_natCast, ← Real.rpow_add ht, ← Real.rpow_add ht, ← Real.rpow_add_one ht.ne']
         congr 1
         push_cast
@@ -216,13 +264,13 @@ private theorem integral_dilate_weightedGaussian {d : ℕ} {s : ℝ} (hs : -2 < 
       unfold b
       ring
 
-private theorem integral_dilate_gaussian_indicator {d : ℕ} {s : ℝ} (hs : -2 < s)
+private theorem integral_dilate_gaussian_indicator {s : ℝ} (hs : -2 < s)
     {S : Set ℝ} (hS : ∀ (a : ℝ), 0 < a → ∀ y, a * y ∈ S ↔ y ∈ S)
-    {φ : EuclideanSpace ℝ (Fin d) × ℝ → ℝ} {p : EuclideanSpace ℝ (Fin d) × ℝ}
+    {φ : E × ℝ → ℝ} {p : E × ℝ}
     (hp : p ≠ 0) (hφ : DifferentiableAt ℝ φ p) :
-    (∫ t in Ioi (0 : ℝ), (t ^ (d + 1))⁻¹ *
+    (∫ t in Ioi (0 : ℝ), (t ^ (finrank ℝ E + 1))⁻¹ *
       ((Real.exp (-(‖t⁻¹ • p.1‖ ^ 2)) *
-        S.indicator (verticalGaussian (s + 1 - (d : ℝ))) (t⁻¹ * p.2)) *
+        S.indicator (verticalGaussian (s + 1 - (finrank ℝ E : ℝ))) (t⁻¹ * p.2)) *
         fderiv ℝ φ p (t⁻¹ • p))) =
       -(Real.Gamma (s / 2 + 1) / 2) *
         (Prod.snd ⁻¹' S).indicator (gasKernelExtensionPairing s φ) p := by
@@ -230,8 +278,8 @@ private theorem integral_dilate_gaussian_indicator {d : ℕ} {s : ℝ} (hs : -2 
   · rw [indicator_of_mem (show p ∈ Prod.snd ⁻¹' S from hm),
       gasKernelExtensionPairing_eq_fderiv s hφ]
     calc
-      _ = ∫ t in Ioi (0 : ℝ), (t ^ (d + 1))⁻¹ *
-          ((|t⁻¹ * p.2| ^ (s + 1 - (d : ℝ)) *
+      _ = ∫ t in Ioi (0 : ℝ), (t ^ (finrank ℝ E + 1))⁻¹ *
+          ((|t⁻¹ * p.2| ^ (s + 1 - (finrank ℝ E : ℝ)) *
             Real.exp (-(‖t⁻¹ • p.1‖ ^ 2 + (t⁻¹ * p.2) ^ 2))) *
             (t⁻¹ * fderiv ℝ φ p p)) := by
         apply setIntegral_congr_fun measurableSet_Ioi
@@ -250,20 +298,23 @@ private theorem integral_dilate_gaussian_indicator {d : ℕ} {s : ℝ} (hs : -2 
         simp [indicator_of_notMem fun h ↦ hm ((hS _ (inv_pos.mpr ht) _).1 h)]
       _ = _ := integral_zero _ _
 
-private theorem pairing_on {d : ℕ} {s : ℝ} (hs : (d : ℝ) - 2 < s)
+variable [MeasurableSpace E] [BorelSpace E]
+
+private theorem pairing_on {s : ℝ} (hs : (finrank ℝ E : ℝ) - 2 < s)
     {S : Set ℝ} (hmS : MeasurableSet S) (hS : ∀ (a : ℝ), 0 < a → ∀ y, a * y ∈ S ↔ y ∈ S)
-    {φ : EuclideanSpace ℝ (Fin d) × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
+    {φ : E × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
     IntegrableOn (gasKernelExtensionPairing s φ) (Prod.snd ⁻¹' S) ∧
     (∫ p in Prod.snd ⁻¹' S, gasKernelExtensionPairing s φ p) =
-      2 * Real.pi ^ ((d : ℝ) / 2) * (∫ y in S, verticalGaussian (s + 1 - (d : ℝ)) y) /
+      2 * Real.pi ^ ((finrank ℝ E : ℝ) / 2) *
+        (∫ y in S, verticalGaussian (s + 1 - (finrank ℝ E : ℝ)) y) /
         Real.Gamma (s / 2 + 1) * φ 0 := by
-  let γ := s + 1 - (d : ℝ)
-  let f (x : EuclideanSpace ℝ (Fin d)) := Real.exp (-(‖x‖ ^ 2))
-  have hgauss : (∫ x, f x) = Real.pi ^ ((d : ℝ) / 2) := by
+  let γ := s + 1 - (finrank ℝ E : ℝ)
+  let f (x : E) := Real.exp (-(‖x‖ ^ 2))
+  have hgauss : (∫ x, f x) = Real.pi ^ ((finrank ℝ E : ℝ) / 2) := by
     simpa [f] using GaussianFourier.integral_rexp_neg_mul_sq_norm
-      (V := EuclideanSpace ℝ (Fin d)) (by norm_num : (0 : ℝ) < 1)
-  let H (p : EuclideanSpace ℝ (Fin d) × ℝ) := f p.1 * S.indicator (verticalGaussian γ) p.2
-  let A : Set (EuclideanSpace ℝ (Fin d) × ℝ) := Prod.snd ⁻¹' S
+      (V := E) (by norm_num : (0 : ℝ) < 1)
+  let H (p : E × ℝ) := f p.1 * S.indicator (verticalGaussian γ) p.2
+  let A : Set (E × ℝ) := Prod.snd ⁻¹' S
   let K := -(Real.Gamma (s / 2 + 1) / 2)
   have hA : MeasurableSet A := measurable_snd hmS
   have hi : Integrable H := by
@@ -275,25 +326,27 @@ private theorem pairing_on {d : ℕ} {s : ℝ} (hs : (d : ℝ) - 2 < s)
           ⟨(by dsimp [γ]; linarith : -1 < γ), zero_lt_one⟩)
     exact hx.mul_prod (hy.indicator hmS)
   have hΓ : 0 < Real.Gamma (s / 2 + 1) :=
-    Real.Gamma_pos_of_pos (by linarith [Nat.cast_nonneg (α := ℝ) d])
+    Real.Gamma_pos_of_pos (by linarith [Nat.cast_nonneg (α := ℝ) (finrank ℝ E)])
   have hK : K ≠ 0 := neg_ne_zero.mpr (div_pos hΓ (by norm_num)).ne'
-  have hdim : Module.finrank ℝ (EuclideanSpace ℝ (Fin d) × ℝ) = d + 1 := by
-    rw [Module.finrank_prod]
-    simp
-  have : (volume : Measure (EuclideanSpace ℝ (Fin d) × ℝ)).IsAddHaarMeasure :=
+  have hdim : finrank ℝ (E × ℝ) = (finrank ℝ E) + 1 := by
+    rw [Module.finrank_prod, Module.finrank_self]
+  have : (volume : Measure (E × ℝ)).IsAddHaarMeasure :=
     Measure.prod.instIsAddHaarMeasure _ _
-  obtain ⟨hiG, hG⟩ := volume.integrable_and_integral_fderiv_dilation hi hφ hc
+  obtain ⟨hiG, hG⟩ :=
+    volume.integrable_and_integral_Ioi_inv_pow_finrank_mul_fderiv_comp_inv_smul hi hφ hc
   rw [hdim] at hiG hG
-  have hz : ∀ᵐ p : EuclideanSpace ℝ (Fin d) × ℝ, p ≠ 0 := by simp [ae_iff]
-  have he : (fun p ↦ ∫ t in Ioi (0 : ℝ), (t ^ (d + 1))⁻¹ *
+  have hz : ∀ᵐ p : E × ℝ, p ≠ 0 := by simp [ae_iff]
+  have he : (fun p ↦ ∫ t in Ioi (0 : ℝ), (t ^ (finrank ℝ E + 1))⁻¹ *
       (H (t⁻¹ • p) * fderiv ℝ φ p (t⁻¹ • p))) =ᵐ[volume]
       fun p ↦ K * A.indicator (gasKernelExtensionPairing s φ) p := by
     filter_upwards [hz] with p hp
     simpa only [H, f, γ, A, K, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] using
-      integral_dilate_gaussian_indicator (by linarith [Nat.cast_nonneg (α := ℝ) d]) hS hp
+      integral_dilate_gaussian_indicator (by linarith [Nat.cast_nonneg (α := ℝ) (finrank ℝ E)])
+        hS hp
         (hφ.differentiable (by decide) p)
   have hiA := (hiG.integral_prod_left.congr he).const_mul K⁻¹
-  have hmass : (∫ p, H p) = Real.pi ^ ((d : ℝ) / 2) * (∫ y in S, verticalGaussian γ y) := by
+  have hmass : (∫ p, H p) =
+      Real.pi ^ ((finrank ℝ E : ℝ) / 2) * (∫ y in S, verticalGaussian γ y) := by
     refine (integral_prod_mul f (S.indicator (verticalGaussian γ))).trans ?_
     rw [hgauss, integral_indicator hmS]
   refine ⟨(integrable_indicator_iff hA).mp ?_, mul_left_cancel₀ hK ?_⟩
@@ -303,56 +356,57 @@ private theorem pairing_on {d : ℕ} {s : ℝ} (hs : (d : ℝ) - 2 < s)
     generalize Real.Gamma (s / 2 + 1) = a at hΓ ⊢
     field_simp
 
-private theorem pairing_univ {d : ℕ} {s : ℝ} (hs : (d : ℝ) - 2 < s)
-    {φ : EuclideanSpace ℝ (Fin d) × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
+private theorem pairing_univ {s : ℝ} (hs : (finrank ℝ E : ℝ) - 2 < s)
+    {φ : E × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
     Integrable (gasKernelExtensionPairing s φ) ∧
-    (∫ p, gasKernelExtensionPairing s φ p) = gasKernelExtensionConstant d s * φ 0 := by
+    (∫ p, gasKernelExtensionPairing s φ p) = gasKernelExtensionConstant (finrank ℝ E) s * φ 0 := by
   have h := pairing_on hs (S := univ) MeasurableSet.univ (by simp) hφ hc
-  have hγ : -1 < s + 1 - (d : ℝ) := by linarith
-  have hi : (∫ y, verticalGaussian (s + 1 - (d : ℝ)) y) =
-      Real.Gamma ((s + 1 - (d : ℝ) + 1) / 2) := by
+  have hγ : -1 < s + 1 - (finrank ℝ E : ℝ) := by linarith
+  have hi : (∫ y, verticalGaussian (s + 1 - (finrank ℝ E : ℝ)) y) =
+      Real.Gamma ((s + 1 - (finrank ℝ E : ℝ) + 1) / 2) := by
     simpa [verticalGaussian] using integral_abs_rpow_mul_exp_neg_mul_sq hγ zero_lt_one
   rw [setIntegral_univ, hi] at h
-  rw [show (s + 1 - (d : ℝ) + 1) / 2 = (s + 2 - d) / 2 by ring] at h
+  rw [show (s + 1 - (finrank ℝ E : ℝ) + 1) / 2 = (s + 2 - (finrank ℝ E)) / 2 by ring] at h
   simpa only [preimage_univ, integrableOn_univ, Measure.restrict_univ,
     gasKernelExtensionConstant_def] using h
 
 /-- The weighted pairing is absolutely integrable for compactly supported `C¹` tests. -/
-theorem integrable_gasKernelExtensionPairing {d : ℕ} {s : ℝ} (hs : (d : ℝ) - 2 < s)
-    {φ : EuclideanSpace ℝ (Fin d) × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
+theorem integrable_gasKernelExtensionPairing {s : ℝ} (hs : (finrank ℝ E : ℝ) - 2 < s)
+    {φ : E × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
     Integrable (gasKernelExtensionPairing s φ) := (pairing_univ hs hφ hc).1
 
-/-- **Caffarelli–Silvestre fundamental solution for the gas kernel.** For `d - 2 < s`,
-the negative weighted divergence of the extension is a point source at the origin
-of mass `gasKernelExtensionConstant d s`, tested on compactly supported `C¹` functions. -/
-theorem div_weight_grad_gasKernel {d : ℕ} {s : ℝ} (hs : (d : ℝ) - 2 < s)
-    {φ : EuclideanSpace ℝ (Fin d) × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
-    (∫ p, gasKernelExtensionPairing s φ p) = gasKernelExtensionConstant d s * φ 0 :=
+/-- **Caffarelli–Silvestre identity for the Riesz gas kernel.** For `d - 2 < s`, where
+`d = finrank ℝ E`, the negative weighted divergence of the kernel extension is a point source
+at the origin of mass `gasKernelExtensionConstant d s`, tested on compactly supported `C¹`
+functions. -/
+theorem div_weight_grad_gasKernel {s : ℝ} (hs : (finrank ℝ E : ℝ) - 2 < s)
+    {φ : E × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
+    (∫ p, gasKernelExtensionPairing s φ p) = gasKernelExtensionConstant (finrank ℝ E) s * φ 0 :=
   (pairing_univ hs hφ hc).2
 
 /-- The weighted pairing on the open upper half-space carries half the point-source mass. -/
-theorem div_weight_grad_gasKernel_upper {d : ℕ} {s : ℝ} (hs : (d : ℝ) - 2 < s)
-    {φ : EuclideanSpace ℝ (Fin d) × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
+theorem div_weight_grad_gasKernel_upper {s : ℝ} (hs : (finrank ℝ E : ℝ) - 2 < s)
+    {φ : E × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
     (∫ p in {p | 0 < p.2}, gasKernelExtensionPairing s φ p) =
-      gasKernelExtensionConstant d s / 2 * φ 0 := by
+      gasKernelExtensionConstant (finrank ℝ E) s / 2 * φ 0 := by
   have h := (pairing_on hs (S := Ioi 0) measurableSet_Ioi
     (fun _ ha _ ↦ mul_pos_iff_of_pos_left ha) hφ hc).2
-  rw [integral_verticalGaussian_Ioi (by linarith : -1 < s + 1 - (d : ℝ)),
-    show (s + 1 - (d : ℝ) + 1) / 2 = (s + 2 - d) / 2 by ring] at h
+  rw [integral_verticalGaussian_Ioi (by linarith : -1 < s + 1 - (finrank ℝ E : ℝ)),
+    show (s + 1 - (finrank ℝ E : ℝ) + 1) / 2 = (s + 2 - (finrank ℝ E)) / 2 by ring] at h
   refine h.trans ?_
   rw [gasKernelExtensionConstant_def]
   ring
 
 /-- The weighted pairing on the open lower half-space carries half the point-source mass. -/
-theorem div_weight_grad_gasKernel_lower {d : ℕ} {s : ℝ} (hs : (d : ℝ) - 2 < s)
-    {φ : EuclideanSpace ℝ (Fin d) × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
+theorem div_weight_grad_gasKernel_lower {s : ℝ} (hs : (finrank ℝ E : ℝ) - 2 < s)
+    {φ : E × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
     (∫ p in {p | p.2 < 0}, gasKernelExtensionPairing s φ p) =
-      gasKernelExtensionConstant d s / 2 * φ 0 := by
+      gasKernelExtensionConstant (finrank ℝ E) s / 2 * φ 0 := by
   have h := (pairing_on hs (S := Iio 0) measurableSet_Iio
     (fun _ ha _ ↦ lt_iff_lt_of_le_iff_le (mul_nonneg_iff_of_pos_left ha)) hφ hc).2
   rw [Measure.restrict_congr_set (Iio_ae_eq_Iic (μ := volume)), integral_verticalGaussian_Iic,
-    integral_verticalGaussian_Ioi (by linarith : -1 < s + 1 - (d : ℝ)),
-    show (s + 1 - (d : ℝ) + 1) / 2 = (s + 2 - d) / 2 by ring] at h
+    integral_verticalGaussian_Ioi (by linarith : -1 < s + 1 - (finrank ℝ E : ℝ)),
+    show (s + 1 - (finrank ℝ E : ℝ) + 1) / 2 = (s + 2 - (finrank ℝ E)) / 2 by ring] at h
   refine h.trans ?_
   rw [gasKernelExtensionConstant_def]
   ring

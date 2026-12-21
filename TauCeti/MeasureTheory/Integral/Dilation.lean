@@ -55,6 +55,11 @@ integral is restated with its Jacobian computed: substituting `z = c • z'` con
 `c * c`. On the complex plane, the Bochner case `MeasureTheory.Measure.integral_comp_smul` is
 restated likewise: pulling back by the real dilation `z ↦ t • z` divides the integral by `t²`.
 
+A positive parameter-dependent dilation in the first coordinate preserves a product integral
+after compensation by its inverse Haar Jacobian. For a profile paired with the derivative of
+a test function along dilated rays, this change of variables gives a product of the mass of the
+profile and the negative of the test value at the origin.
+
 ## Main declarations
 
 * `MeasureTheory.Measure.lintegral_comp_smul`:
@@ -112,6 +117,11 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   `∫ z in s, f z = (c * c) • ∫ z in c⁻¹ • s, f (c • z)` on the plane `ℝ × ℝ`.
 * `MeasureTheory.Measure.integral_comp_real_smul_complex`:
   `∫ z, g (t • z) = (t ^ 2)⁻¹ • ∫ z, g z` on `ℂ`, for every real `t`.
+* `MeasureTheory.Measure.integrable_and_integral_prod_inv_pow_finrank_smul_comp_inv_smul`:
+  the dilation in the first coordinate preserves integrability and the product integral.
+* `MeasureTheory.Measure.integrable_and_integral_Ioi_inv_pow_finrank_mul_fderiv_comp_inv_smul`:
+  the ray pairing is integrable, and its integral factors as the mass of the profile times
+  the negative of the test value at the origin.
 -/
 
 public section
@@ -597,7 +607,7 @@ open Filter Set
 
 /-- A positive, parameter-dependent dilation in the first coordinate preserves the product
 integral when it is compensated by the inverse Haar Jacobian. It also preserves integrability. -/
-theorem integrable_and_integral_dilate_fst
+theorem integrable_and_integral_prod_inv_pow_finrank_smul_comp_inv_smul
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -638,7 +648,7 @@ theorem integrable_and_integral_dilate_fst
 
 /-- The integral of a profile paired with the derivative along positively dilated rays
 factors as the mass of the profile times the drop of the test function from the origin. -/
-theorem integrable_and_integral_fderiv_dilation
+theorem integrable_and_integral_Ioi_inv_pow_finrank_mul_fderiv_comp_inv_smul
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] [Nontrivial E] (μ : Measure E) [μ.IsAddHaarMeasure]
     {H φ : E → ℝ} (hiH : Integrable H μ)
@@ -649,7 +659,7 @@ theorem integrable_and_integral_fderiv_dilation
     (∫ x, ∫ t in Ioi (0 : ℝ), (t ^ Module.finrank ℝ E)⁻¹ *
         (H (t⁻¹ • x) * fderiv ℝ φ x (t⁻¹ • x)) ∂volume ∂μ) =
       (∫ x, H x ∂μ) * (-φ 0) := by
-  obtain ⟨C, hC⟩ := hc.exists_integral_norm_fderiv_smul_le hφ
+  obtain ⟨C, hC⟩ := hc.exists_integral_Ioi_norm_fderiv_apply_ray_le hφ
   let ν := volume.restrict (Ioi (0 : ℝ))
   let F (p : E × ℝ) := H p.1 * fderiv ℝ φ (p.2 • p.1) p.1
   let G (p : E × ℝ) := (p.2 ^ Module.finrank ℝ E)⁻¹ *
@@ -657,17 +667,15 @@ theorem integrable_and_integral_fderiv_dilation
   have hd := hφ.continuous_fderiv (by decide)
   have hmF : AEStronglyMeasurable F (μ.prod ν) := hiH.aestronglyMeasurable.comp_fst.mul
     ((hd.comp (continuous_snd.smul continuous_fst)).clm_apply continuous_fst).aestronglyMeasurable
-  have hz : ∀ᵐ z ∂μ, z ≠ (0 : E) := by simp [ae_iff]
   have hiF : Integrable F (μ.prod ν) := by
     refine (integrable_prod_iff hmF).mpr ⟨?_, ?_⟩
-    · filter_upwards [hz] with z hz'
-      exact (hC z hz').1.const_mul (H z)
+    · exact ae_of_all _ fun z ↦ (hC z).1.const_mul (H z)
     · apply (hiH.norm.mul_const C).mono' (hmF.norm.integral_prod_right')
-      filter_upwards [hz] with z hz'
+      filter_upwards with z
       rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
       simp only [F, norm_mul, integral_const_mul]
-      exact mul_le_mul_of_nonneg_left (hC z hz').2.1 (norm_nonneg _)
-  obtain ⟨hi, he⟩ := integrable_and_integral_dilate_fst μ hiF
+      exact mul_le_mul_of_nonneg_left (hC z).2 (norm_nonneg _)
+  obtain ⟨hi, he⟩ := integrable_and_integral_prod_inv_pow_finrank_smul_comp_inv_smul μ hiF
   have hG : (fun p : E × ℝ ↦ (p.2 ^ Module.finrank ℝ E)⁻¹ • F (p.2⁻¹ • p.1, p.2))
       =ᵐ[μ.prod ν] G := by
     have ht : ∀ᵐ t ∂ν, 0 < t := ae_restrict_mem measurableSet_Ioi
@@ -678,7 +686,10 @@ theorem integrable_and_integral_fderiv_dilation
   rw [← integral_prod _ hiG, ← (integral_congr_ae hG), he, integral_prod _ hiF,
     ← integral_mul_const]
   apply integral_congr_ae
+  have hz : ∀ᵐ z ∂μ, z ≠ (0 : E) := by simp [ae_iff]
   filter_upwards [hz] with z hz'
-  simp only [F, ν, integral_const_mul, (hC z hz').2.2]
+  have hray : (∫ t in Ioi (0 : ℝ), fderiv ℝ φ (t • z) z) = -φ 0 := by
+    simpa only [zero_add] using hc.integral_Ioi_fderiv_apply_ray hφ 0 hz'
+  simp only [F, ν, integral_const_mul, hray]
 
 end MeasureTheory.Measure
