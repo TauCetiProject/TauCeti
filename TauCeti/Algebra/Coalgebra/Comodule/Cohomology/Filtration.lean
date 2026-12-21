@@ -102,7 +102,7 @@ theorem isZero_cohomology_succ_of_directed {ι : Type*} (F : ι → Subcomodule 
 pieces have none.** The filtration is `0 = F 0 ≤ F 1 ≤ ⋯`, and the comodule `Q i` is the quotient
 of `F (i + 1)` by `F i` through the morphism `q i`. -/
 theorem isZero_cohomology_succ_of_filtration (F : ℕ → Subcomodule R H M) (hF : Monotone F)
-    (h0 : ∀ m ∈ F 0, m = 0) (hM : ∀ m : M, ∃ i, m ∈ F i)
+    (h0 : F 0 = ⊥) (hM : ∀ m : M, ∃ i, m ∈ F i)
     (Q : ℕ → Type (max v w)) [∀ i, AddCommGroup (Q i)] [∀ i, Module R (Q i)]
     [∀ i, Comodule R H (Q i)] (q : ∀ i, Hom R H (F (i + 1)) (Q i))
     (hq : ∀ i, Function.Surjective (q i)) (hker : ∀ i m, q i m = 0 ↔ (m : M) ∈ F i) (n : ℕ)
@@ -113,7 +113,9 @@ theorem isZero_cohomology_succ_of_filtration (F : ℕ → Subcomodule R H M) (hF
   | zero =>
     refine (isZero_cohomology_succ_iff n).mpr fun z _ ↦ ⟨0, ?_⟩
     have : Subsingleton (F 0) :=
-      ⟨fun a b ↦ Subtype.ext ((h0 _ a.property).trans (h0 _ b.property).symm)⟩
+      ⟨fun a b ↦ Subtype.ext <|
+        (Subcomodule.mem_bot.mp ((SetLike.ext_iff.mp h0 _).mp a.property)).trans
+          (Subcomodule.mem_bot.mp ((SetLike.ext_iff.mp h0 _).mp b.property)).symm⟩
     exact Subsingleton.elim _ _
   | succ i ih =>
     let f : Hom R H (F i) (F (i + 1)) := Subcomodule.inclusion (hF i.le_succ)
