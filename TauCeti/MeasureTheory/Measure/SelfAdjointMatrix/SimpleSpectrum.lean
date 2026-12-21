@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Discriminant
-import TauCeti.MeasureTheory.Measure.Matrix.CharpolyDiscriminant
+import TauCeti.MeasureTheory.Measure.Matrix.Charpoly.Discriminant
 
 /-!
 # Almost every self-adjoint matrix has simple spectrum

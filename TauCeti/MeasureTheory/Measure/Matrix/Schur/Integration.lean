@@ -16,7 +16,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.MeasureTheory.Integral.Lebesgue.PositiveDensity
 import TauCeti.MeasureTheory.Integral.Prod.Basic
-import TauCeti.MeasureTheory.Measure.Matrix.CharpolyDiscriminant
+import TauCeti.MeasureTheory.Measure.Matrix.Charpoly.Discriminant
 import TauCeti.MeasureTheory.Measure.Matrix.Schur.Basic
 import TauCeti.RepresentationTheory.Compact.Haar
 import TauCeti.Topology.Algebra.Module.Determinant
