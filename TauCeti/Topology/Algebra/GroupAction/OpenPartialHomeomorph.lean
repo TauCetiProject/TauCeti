@@ -23,9 +23,6 @@ reads such a `Φ` through orbit spaces.
   `SubMulAction.restrictMulActionHom` of `Φ` is a topological embedding
   (`OpenPartialHomeomorph.isEmbedding_restrictMulActionHom`), so it descends to an embedding of
   orbit spaces (`MulActionHom.isEmbedding_orbitRelQuotientMap`).
-* If `Φ` is equivariant on its invariant source, then its target is invariant and its inverse is
-  equivariant on the target (`PartialEquiv.smul_mem_target`, `PartialEquiv.symm_smul`). These
-  only concern the underlying partial equivalence.
 -/
 
 public section
@@ -68,23 +65,3 @@ theorem isEmbedding_restrictMulActionHom [SMul G Y] {S : SubMulAction G X}
   exact S.restrictMulActionHom_apply Φ hΦ x
 
 end OpenPartialHomeomorph
-
-namespace PartialEquiv
-
-variable {G X Y : Type*} [SMul G X] [SMul G Y] {Φ : PartialEquiv X Y}
-  (h : ∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x)
-include h
-
-/-- The target of a partial equivalence which is equivariant on its invariant source is
-invariant. -/
-theorem smul_mem_target (g : G) {y : Y} (hy : y ∈ Φ.target) : g • y ∈ Φ.target := by
-  rw [← Φ.right_inv hy, ← (h g _ (Φ.map_target hy)).2]
-  exact Φ.map_source (h g _ (Φ.map_target hy)).1
-
-/-- The inverse of a partial equivalence which is equivariant on its invariant source is
-equivariant on the target. -/
-theorem symm_smul (g : G) {y : Y} (hy : y ∈ Φ.target) : Φ.symm (g • y) = g • Φ.symm y := by
-  rw [← Φ.right_inv hy, ← (h g _ (Φ.map_target hy)).2, Φ.left_inv (h g _ (Φ.map_target hy)).1,
-    Φ.left_inv (Φ.map_target hy)]
-
-end PartialEquiv

@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Poisson
-import Mathlib.Geometry.Manifold.LocalDiffeomorph
-import TauCeti.Topology.Algebra.GroupAction.OpenPartialHomeomorph
-import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
-import TauCeti.Geometry.Symplectic.Manifold.Flat
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.TwoForm.Pullback
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PartialDiffeomorph
+import TauCeti.Logic.Equiv.PartialEquiv
 
 /-!
 # The Poisson algebra of a singular reduced space near an orbit
@@ -94,44 +94,43 @@ open Classical in
 private def targetExtension (H : X → ℝ) : Y → ℝ :=
   Φ.target.piecewise (H ∘ Φ.symm) 0
 
+/-- On the target of `Φ`, the extension by zero of `H ∘ Φ⁻¹` is `H ∘ Φ⁻¹`. -/
+private theorem targetExtension_of_mem (H : X → ℝ) {y : Y} (hy : y ∈ Φ.target) :
+    targetExtension (Φ := Φ) H y = H (Φ.symm y) := by
+  classical
+  exact Set.piecewise_eq_of_mem _ _ _ hy
+
 include hΦG in
 /-- The extension by zero of `H ∘ Φ⁻¹` is invariant when `H` is. -/
 private theorem targetExtension_smul {H : X → ℝ} (hH : ∀ (g : G) x, H (g • x) = H x) (g : G)
     (y : Y) : targetExtension (Φ := Φ) H (g • y) = targetExtension (Φ := Φ) H y := by
   classical
   by_cases hy : y ∈ Φ.target
-  · simp only [targetExtension, Set.piecewise_eq_of_mem _ _ _ hy,
-      Set.piecewise_eq_of_mem _ _ _ (PartialEquiv.smul_mem_target hΦG g hy), comp_apply,
-      PartialEquiv.symm_smul hΦG g hy, hH]
+  · obtain ⟨hgy, hsymm⟩ := Φ.symm_map_of_intertwines (f := (g • ·)) (A := (g • ·)) (hΦG g) hy
+    rw [targetExtension_of_mem H hy, targetExtension_of_mem H hgy, hsymm, hH]
   · have hgy : g • y ∉ Φ.target := fun hgy ↦ hy <| by
-      simpa using PartialEquiv.smul_mem_target hΦG g⁻¹ hgy
+      simpa using (Φ.symm_map_of_intertwines (f := (g⁻¹ • ·)) (A := (g⁻¹ • ·)) (hΦG g⁻¹) hgy).1
     simp only [targetExtension, Set.piecewise_eq_of_notMem _ _ _ hy,
       Set.piecewise_eq_of_notMem _ _ _ hgy, Pi.zero_apply]
 
 end Extension
 
-/-! ### Brackets along a symplectic partial diffeomorphism -/
+/-! ### Extensions along a partial diffeomorphism -/
 
-section Symplectic
+section Differentiable
 
-variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
+variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
   [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM ∞ M]
-  {EN HN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [FiniteDimensional ℝ EN]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+  {EN HN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN]
   [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] [IsManifold IN ∞ N]
-  {σ : SmoothTwoForm IM M} {τ : SmoothTwoForm IN N} {Φ : PartialDiffeomorph IM IN M N ∞}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] {Φ : PartialDiffeomorph IM IN M N ∞}
 
-omit [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [FiniteDimensional ℝ EN]
-  [IsManifold IN ∞ N] in
 /-- The extension by zero of `f ∘ Φ⁻¹` is `f ∘ Φ⁻¹` near every point of the target of `Φ`. -/
 private theorem targetExtension_eventuallyEq {y : N} (hy : y ∈ Φ.target) (f : M → ℝ) :
     targetExtension (Φ := Φ.toPartialEquiv) f =ᶠ[𝓝 y] f ∘ Φ.symm :=
-  Filter.eventuallyEq_of_mem (Φ.open_target.mem_nhds hy) fun y' hy' ↦ by
-    simp [targetExtension, Set.piecewise, show y' ∈ Φ.toPartialEquiv.target from hy']
+  Filter.eventuallyEq_of_mem (Φ.open_target.mem_nhds hy) fun _ hy' ↦ targetExtension_of_mem f hy'
 
-omit [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [FiniteDimensional ℝ EN]
-  [IsManifold IN ∞ N] in
 /-- The extension by zero of `f ∘ Φ⁻¹` is differentiable at `Φ x` when `f` is differentiable at a
 point `x` of the source of `Φ`. -/
 private theorem mdifferentiableAt_targetExtension {x : M} (hx : x ∈ Φ.source) {f : M → ℝ}
@@ -141,49 +140,7 @@ private theorem mdifferentiableAt_targetExtension {x : M} (hx : x ∈ Φ.source)
     (((Φ.left_inv hx).symm ▸ hf : MDifferentiableAt IM 𝓘(ℝ) f (Φ.symm (Φ x))).comp _
       (Φ.symm.mdifferentiableAt (by simp) (Φ.map_source hx)))
 
-variable (hΦσ : ∀ x ∈ Φ.source, ∀ a b : TangentSpace IM x,
-  τ.eval₂ (Φ x) (mfderiv IM IN Φ x a) (mfderiv IM IN Φ x b) = σ.eval₂ x a b)
-include hΦσ
-
-omit [FiniteDimensional ℝ EM] [FiniteDimensional ℝ EN] in
-/-- A partial diffeomorphism pulling `τ` back to `σ` carries the points where `σ` is
-nondegenerate to points where `τ` is nondegenerate. -/
-private theorem nondegenerate_bilinFormAt_apply {x : M} (hx : x ∈ Φ.source)
-    (hnd : (σ.bilinFormAt x).Nondegenerate) : (τ.bilinFormAt (Φ x)).Nondegenerate := by
-  obtain ⟨e, he⟩ := (Φ.isLocalDiffeomorphAt _ _ _ hx).isInvertible_mfderiv (by simp)
-  refine (SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_eq e.toLinearEquiv
-    fun a b ↦ ?_).1 hnd
-  rw [SmoothForm.bilinFormAt_apply, ← hΦσ x hx, ← he]
-  -- The underlying map of `e` is the differential of `Φ`.
-  rfl
-
-/-- **Brackets along a symplectic partial diffeomorphism.** If `Φ` pulls `τ` back to `σ`, `σ` is
-nondegenerate at a point `x` of the source of `Φ` and `f₁`, `f₂` are differentiable at `x`, then the
-Poisson bracket of `f₁` and `f₂` for `σ` at `x` is the Poisson bracket for `τ` at `Φ x` of the
-extensions by zero of `f₁ ∘ Φ⁻¹` and `f₂ ∘ Φ⁻¹`. -/
-private theorem poissonBracket_eq_poissonBracket_targetExtension {x : M} (hx : x ∈ Φ.source)
-    (hnd : (σ.bilinFormAt x).Nondegenerate) {f₁ f₂ : M → ℝ}
-    (hf₁ : MDifferentiableAt IM 𝓘(ℝ) f₁ x) (hf₂ : MDifferentiableAt IM 𝓘(ℝ) f₂ x) :
-    σ.poissonBracket f₁ f₂ x = τ.poissonBracket (targetExtension (Φ := Φ.toPartialEquiv) f₁)
-      (targetExtension (Φ := Φ.toPartialEquiv) f₂) (Φ x) := by
-  obtain ⟨e, he⟩ := (Φ.isLocalDiffeomorphAt _ _ _ hx).isInvertible_mfderiv (by simp)
-  -- The extension of `f ∘ Φ⁻¹` pulls back to `f` near `x`, so `d(f ∘ Φ⁻¹)_{Φ x} ∘ dΦ_x = df_x`.
-  have hfg {f : M → ℝ} (hf : MDifferentiableAt IM 𝓘(ℝ) f x) (u : TangentSpace IM x) :
-      mvfderiv IN (targetExtension (Φ := Φ.toPartialEquiv) f) (Φ x) (mfderiv IM IN Φ x u) =
-        mvfderiv IM f x u := by
-    have hΦf : targetExtension (Φ := Φ.toPartialEquiv) f ∘ Φ =ᶠ[𝓝 x] f :=
-      Filter.eventuallyEq_of_mem (Φ.open_source.mem_nhds hx) fun x' hx' ↦ by
-        have : Φ x' ∈ Φ.toPartialEquiv.target := Φ.map_source hx'
-        simp [targetExtension, this, Φ.left_inv hx']
-    rw [← mvfderiv_comp_apply x (mdifferentiableAt_targetExtension hx hf)
-      (Φ.mdifferentiableAt (by simp) hx), hΦf.mvfderiv_eq]
-  rw [SmoothTwoForm.poissonBracket_eq_mvfderiv, SmoothTwoForm.poissonBracket_eq_mvfderiv,
-    ← SmoothTwoForm.map_hamiltonianVectorField_of_eval₂_of_isInvertible
-      (SmoothTwoForm.isInvertible_flat_iff.2 hnd)
-      (SmoothTwoForm.isInvertible_flat_iff.2 (nondegenerate_bilinFormAt_apply hΦσ hx hnd))
-      (by rw [← he]; exact ⟨e.symm _, e.apply_symm_apply _⟩) (hΦσ x hx) (hfg hf₂), hfg hf₁]
-
-end Symplectic
+end Differentiable
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -273,7 +230,10 @@ theorem poissonBracket_symm_mk_one_zero :
         (targetExtension (Φ := Φ.toPartialEquiv) H) y :=
     hxy ▸ mdifferentiableAt_targetExtension hx hd
   have hnd' : ((balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).bilinFormAt
-      y).Nondegenerate := hxy ▸ nondegenerate_bilinFormAt_apply hΦσ hx hnd
+      y).Nondegenerate :=
+    have hΦ := Φ.isInvertible_mfderiv (by simp) hx
+    hxy ▸ (SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq
+      ⟨hΦ.injective, hΦ.surjective⟩ (hΦσ x hx)).1 hnd
   have h₂ := poissonBracket_balancedProductInducedForm_mk_one_zero (hf := hf) hj hjν
     (targetExtension_smul hΦG' hH₁) (targetExtension_smul hΦG' hH₂) hv (hd hd₁) (hd hd₂) hnd'
   -- Near `v`, the restrictions of the extensions to the slice are `H ∘ s`.
@@ -287,9 +247,13 @@ theorem poissonBracket_symm_mk_one_zero :
       fun u ↦ H (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1)
         ((0 : StrongDual ℝ 𝔪), u))) :=
     (targetExtension_eventuallyEq hvT H).comp_tendsto hι.continuousAt
-  rw [poissonBracket_eq_poissonBracket_targetExtension hΦσ hx hnd hd₁ hd₂, hxy, h₂,
-    SmoothTwoForm.poissonBracket_def, SmoothTwoForm.poissonBracket_def,
-    (hι' H₁).hamiltonianVectorField_eq, (hι' H₂).hamiltonianVectorField_eq]
+  rw [SmoothTwoForm.poissonBracket_eq_poissonBracket_comp_symm (by simp) hx (hΦσ x hx) hnd hd₁ hd₂,
+    hxy, SmoothTwoForm.poissonBracket_def,
+    ← (targetExtension_eventuallyEq hvT H₁).hamiltonianVectorField_eq,
+    ← (targetExtension_eventuallyEq hvT H₂).hamiltonianVectorField_eq,
+    ← SmoothTwoForm.poissonBracket_def, h₂, SmoothTwoForm.poissonBracket_def,
+    SmoothTwoForm.poissonBracket_def, (hι' H₁).hamiltonianVectorField_eq,
+    (hι' H₂).hamiltonianVectorField_eq]
 
 /-! ### Vanishing ideals -/
 
@@ -332,8 +296,8 @@ theorem eqOn_source_inter_preimage_iff
     have hgx : g⁻¹ • Φ x =
         BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) := by
       rw [hxv, BalancedProduct.smul_mk_toRightTranslation, inv_mul_cancel]
-    have hvT := PartialEquiv.smul_mem_target hΦG g⁻¹ (Φ.map_source hx)
-    have hsymm := PartialEquiv.symm_smul hΦG g⁻¹ (Φ.map_source hx)
+    obtain ⟨hvT, hsymm⟩ := Φ.symm_map_of_intertwines (f := (g⁻¹ • ·)) (A := (g⁻¹ • ·)) (hΦG g⁻¹)
+      (Φ.map_source hx)
     rw [hgx] at hvT hsymm
     have := h ⟨hvT, hv⟩
     simp only [hsymm, Φ.left_inv hx, hH₁, hH₂] at this
@@ -378,11 +342,12 @@ theorem exists_contMDiffOn_apply_symm_mk_one_zero_eq :
   -- Its pullback along `Φ`, extended by zero off the invariant source of `Φ`.
   have hΦG' : ∀ g : G, ∀ y ∈ Φ.toPartialEquiv.symm.source, g • y ∈ Φ.toPartialEquiv.symm.source ∧
       Φ.toPartialEquiv.symm (g • y) = g • Φ.toPartialEquiv.symm y :=
-    fun g _ hy ↦ ⟨PartialEquiv.smul_mem_target (Φ := Φ.toPartialEquiv) hΦG g hy,
-      PartialEquiv.symm_smul (Φ := Φ.toPartialEquiv) hΦG g hy⟩
+    fun g _ hy ↦ Φ.toPartialEquiv.symm_map_of_intertwines (f := (g • ·)) (A := (g • ·)) (hΦG g) hy
   refine ⟨targetExtension (Φ := Φ.toPartialEquiv.symm) h', targetExtension_smul hΦG' hh'G,
     (hh'.comp_contMDiffOn (Φ.contMDiffOn.of_le hm)).congr fun x hx ↦ ?_, fun v hvT ↦ ?_⟩
-  · simp [targetExtension, Set.piecewise, hx]
-  · simp [targetExtension, Set.piecewise, Φ.map_target hvT, Φ.right_inv hvT, h']
+  · rw [targetExtension_of_mem h' hx]
+    simp
+  · rw [targetExtension_of_mem h' (Φ.map_target hvT)]
+    simp [Φ.right_inv hvT, h']
 
 end TauCeti.CotangentBundle
