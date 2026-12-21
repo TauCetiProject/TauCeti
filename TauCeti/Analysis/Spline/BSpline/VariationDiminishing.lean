@@ -19,16 +19,16 @@ For a nondecreasing knot sequence `t`, coefficients `c₀, …, c_{n-1}` and str
 no more often than the coefficients:
 `S⁻(s(τ 0), …, s(τ (q - 1))) ≤ S⁻(c₀, …, c_{n-1})`,
 where `S⁻` is the number of sign changes after deleting the zero entries (`List.signVariations`).
-In particular `s` changes sign at most `n - 1` times on any increasing sites, so the spline space
-is a weak Chebyshev space.
+In particular `s` changes sign at most `n - 1` times on any increasing sites.
 
 The proof inserts knots (`TauCeti.insertKnot`). Each insertion writes `s` in the B-splines of the
 refined knots with coefficients that are convex combinations of neighbouring old ones
 (`TauCeti.sum_mul_bSpline_eq_sum_insertKnot`), which do not have more sign changes
-(`List.signVariations_convexCombination_le`). After inserting every site `k + 1` times, no
-B-spline of degree `k` is positive at two sites; then every nonzero value of `s` at a site has the
-sign of a coefficient whose B-spline is positive there, and these coefficients occur at increasing
-indices.
+(`List.signVariations_convexCombination_le`). After inserting, for each pair of sites
+`τ r < τ s` with `τ s` inside the knots, the later site `k + 1` times (sites outside the knots give
+the value `0`), no B-spline of degree `k` is positive at two sites; then every nonzero value of `s`
+at a site has the sign of a coefficient whose B-spline is positive there, and these coefficients
+occur at increasing indices.
 
 ## Main results
 
@@ -76,6 +76,22 @@ private theorem varDim_of_insertKnot (ht : Monotone t) {l : ℕ} {u : ℝ}
   exact (h (n + 1) _).trans (List.signVariations_convexCombination_le n c _
     fun j _ ↦ boehmWeight_mem_Icc ht k l (Ico_subset_Icc_self hu) j)
 
+/-- A nonzero sum `∑ j ∈ s, c j * w j` with nonnegative weights `w` has a term with positive
+weight whose coefficient has the sign of the sum. -/
+private theorem exists_pos_sign_eq_of_sum_mul_ne_zero {ι : Type*} {s : Finset ι} {c w : ι → ℝ}
+    (hw : ∀ j ∈ s, 0 ≤ w j) (h : ∑ j ∈ s, c j * w j ≠ 0) :
+    ∃ j ∈ s, 0 < w j ∧ SignType.sign (c j) = SignType.sign (∑ j ∈ s, c j * w j) := by
+  wlog hpos : 0 < ∑ j ∈ s, c j * w j generalizing c
+  · have hneg : 0 < ∑ j ∈ s, -c j * w j := by
+      simpa [neg_mul, sum_neg_distrib] using h.lt_or_gt.resolve_right hpos
+    obtain ⟨j, hj, hb, hs⟩ := this (by rw [← neg_ne_zero]; simpa using h) hneg
+    refine ⟨j, hj, hb, neg_injective ?_⟩
+    simpa only [neg_mul, sum_neg_distrib, Left.sign_neg] using hs
+  obtain ⟨j, hj, hlt⟩ := exists_lt_of_sum_lt (f := 0) (g := fun j ↦ c j * w j) (by simpa using hpos)
+  obtain ⟨hc, hb⟩ := (pos_and_pos_or_neg_and_neg_of_mul_pos hlt).resolve_right
+    fun h' ↦ h'.2.not_ge (hw j hj)
+  exact ⟨j, hj, hb, by rw [sign_pos hc, sign_pos hpos]⟩
+
 /-- If between any two sites `τ r < τ s`, the second of which lies inside the knots, there are
 `k + 1` knots, then no B-spline of degree `k` is positive at two sites, and the
 variation-diminishing property holds: the values at the sites are carried by coefficients at
@@ -83,23 +99,14 @@ increasing indices. -/
 private theorem varDim_of_knotsIn (ht : Monotone t)
     (hk : ∀ r s, r < s → Inside t (τ s) → KnotsIn t (τ r) (τ s) k) : VarDim t k τ := by
   intro n c
-  set v : Fin q → ℝ := fun r ↦ ∑ j ∈ range n, c j * bSpline t k j (τ r) with hv
+  set v : Fin q → ℝ := fun r ↦ ∑ j ∈ range n, c j * bSpline t k j (τ r)
   -- A nonzero value comes from a coefficient of its sign whose B-spline is positive at the site.
   have hex : ∀ r, v r ≠ 0 → ∃ j < n, 0 < bSpline t k j (τ r) ∧
       SignType.sign (c j) = SignType.sign (v r) := by
     intro r hr
-    rcases hr.lt_or_gt with hneg | hpos
-    · obtain ⟨j, hj, hlt⟩ := exists_lt_of_sum_lt (s := range n)
-        (f := fun j ↦ c j * bSpline t k j (τ r)) (g := 0) (by simpa [hv] using hneg)
-      have hN := bSpline_nonneg ht k j (τ r)
-      obtain ⟨hc, hb⟩ := (mul_neg_iff.1 hlt).resolve_left fun h ↦ h.2.not_ge hN
-      exact ⟨j, mem_range.1 hj, hb, by rw [sign_neg hc, sign_neg hneg]⟩
-    · obtain ⟨j, hj, hlt⟩ := exists_lt_of_sum_lt (s := range n)
-        (f := 0) (g := fun j ↦ c j * bSpline t k j (τ r)) (by simpa [hv] using hpos)
-      have hN := bSpline_nonneg ht k j (τ r)
-      obtain ⟨hc, hb⟩ := (pos_and_pos_or_neg_and_neg_of_mul_pos hlt).resolve_right
-        fun h ↦ h.2.not_ge hN
-      exact ⟨j, mem_range.1 hj, hb, by rw [sign_pos hc, sign_pos hpos]⟩
+    obtain ⟨j, hj, hb, hs⟩ :=
+      exists_pos_sign_eq_of_sum_mul_ne_zero (fun j _ ↦ bSpline_nonneg ht k j (τ r)) hr
+    exact ⟨j, mem_range.1 hj, hb, hs⟩
   classical
   let ι : Fin q → ℕ := fun r ↦ if hr : v r ≠ 0 then (hex r hr).choose else 0
   have hι : ∀ r (hr : v r ≠ 0), ι r = (hex r hr).choose := fun r hr ↦ by simp [ι, hr]
