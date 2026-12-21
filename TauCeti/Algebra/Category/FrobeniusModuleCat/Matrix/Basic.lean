@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Basis
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -193,7 +194,7 @@ theorem map_comp_linearization_hom_iff_toMatrix (f : M.carrier ⟶ N.carrier) :
 
 /-- A horizontal map that sends basis vectors to distinct basis vectors identifies the source
 system matrix with the corresponding submatrix of the target system matrix. -/
-theorem toMatrix_systemMatrix_of_comm (φ : M ⟶ N) (e : ι ↪ κ)
+theorem systemMatrix_apply_eq_of_map_basis (φ : M ⟶ N) (e : ι ↪ κ)
     (he : ∀ i, φ.hom.f (b i) = c (e i)) (i j : ι) :
     (M.systemMatrix b).val i j = (N.systemMatrix c).val (e i) (e j) := by
   let J := (1 : Matrix κ κ R).submatrix id e
@@ -201,9 +202,7 @@ theorem toMatrix_systemMatrix_of_comm (φ : M ⟶ N) (e : ι ↪ κ)
   have hmat : LinearMap.toMatrix b c φ.hom.f.hom = J := by
     ext k l
     simp [J, LinearMap.toMatrix_apply, he, c.repr_self, Finsupp.single_apply, Matrix.one_apply]
-  have hmap : J.map σ = J := by
-    ext k l
-    simp [J, Matrix.one_apply, apply_ite σ]
+  have hmap : J.map σ = J := Matrix.map_submatrix_one σ id e
   have hcomm := (map_comp_linearization_hom_iff_toMatrix b c φ.hom.f).mp
     (map_hom_f_comp_linearization_hom φ)
   rw [hmat, hmap] at hcomm
@@ -220,7 +219,7 @@ theorem toMatrix_systemMatrix_of_comm (φ : M ⟶ N) (e : ι ↪ κ)
 @[simp]
 theorem systemMatrix_reindex_apply (e : ι ≃ κ) (i j : κ) :
     (M.systemMatrix (b.reindex e)).val i j = (M.systemMatrix b).val (e.symm i) (e.symm j) :=
-  toMatrix_systemMatrix_of_comm (b.reindex e) b (𝟙 M) e.symm.toEmbedding
+  systemMatrix_apply_eq_of_map_basis (b.reindex e) b (𝟙 M) e.symm.toEmbedding
     (fun k ↦ by
       rw [id_hom_f, ModuleCat.id_apply, Equiv.coe_toEmbedding]
       exact Module.Basis.reindex_apply b e k) i j

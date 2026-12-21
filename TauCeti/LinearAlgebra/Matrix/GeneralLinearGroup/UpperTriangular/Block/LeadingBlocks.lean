@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
+import Mathlib.Logic.Embedding.Set
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 
@@ -30,6 +31,40 @@ public section
 open Matrix
 
 namespace TauCeti.BlockTriangularGroup
+
+section FinLeadingIdx
+
+variable {n : ℕ} {α : Fin n → Type*}
+
+/-- The leading index subtype `{p : Σ i, α i // p.fst.val < k.val}` for filtration step `k`. -/
+abbrev LeadingIdx (α : Fin n → Type*) (k : Fin (n + 1)) : Type _ :=
+  {p : Σ i : Fin n, α i // p.fst.val < k.val}
+/-- The final leading index set is the entire family of blocks. -/
+@[expose] def leadingEquivLast (α : Fin n → Type*) : LeadingIdx α (Fin.last n) ≃ Σ i : Fin n, α i :=
+  Equiv.subtypeUnivEquiv fun p ↦ p.fst.isLt
+
+/-- Successive leading index sets differ by the indices in the current block. -/
+@[expose] def leadingSumEquiv (i : Fin n) : LeadingIdx α i.castSucc ⊕ α i ≃ LeadingIdx α i.succ :=
+  let p : (Σ j : Fin n, α j) → Prop := fun x ↦ x.fst.val < i.val
+  let q : (Σ j : Fin n, α j) → Prop := fun x ↦ x.fst = i
+  let h : Disjoint p q := Pi.disjoint_iff.mpr fun x ↦
+    disjoint_iff_inf_le.mpr fun ⟨hp, hq⟩ ↦ ne_of_lt hp (congrArg Fin.val hq)
+  (Equiv.sumCongr (Equiv.refl _) (Equiv.sigmaSubtype i).symm).trans
+    ((subtypeOrEquiv p q h).symm.trans (Equiv.subtypeEquivRight fun x ↦ by
+      -- The successor leading index set is the earlier indices and the entire current block.
+      change x.fst.val < i.val ∨ x.fst = i ↔ x.fst.val < i.val + 1
+      rw [Nat.lt_succ_iff, le_iff_lt_or_eq, Fin.ext_iff]))
+
+/-- The earlier blocks included in the next leading index set. -/
+abbrev LeadingIdx.old (i : Fin n) : LeadingIdx α i.castSucc ↪ LeadingIdx α i.succ :=
+  Subtype.impEmbedding _ _ fun _ h ↦ Nat.lt_succ_of_lt h
+
+/-- The final block included in the next leading index set. -/
+abbrev LeadingIdx.last (i : Fin n) : α i ↪ LeadingIdx α i.succ :=
+  Function.Embedding.codRestrict {p : Σ j, α j | p.fst.val < i.succ.val}
+    (Function.Embedding.sigmaMk i) fun _ ↦ Nat.lt_succ_self _
+
+end FinLeadingIdx
 
 variable {ι α R : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder α] [CommRing R]
   {b : ι → α}

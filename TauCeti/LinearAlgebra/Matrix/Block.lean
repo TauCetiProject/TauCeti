@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.LinearAlgebra.Matrix.IsDiag
 import TauCeti.Data.Matrix.Block
@@ -424,6 +425,29 @@ public theorem BlockTriangular.isUnit_det_toSquareBlock [Fintype m] [DecidableEq
   · have : IsEmpty {i // b i = a} :=
       ⟨fun i ↦ ha (Finset.mem_image.2 ⟨i, Finset.mem_univ _, i.property⟩)⟩
     simp
+
+/-- The determinant of a block triangular matrix is a unit if and only if the determinants
+of its diagonal blocks are units. -/
+public theorem BlockTriangular.isUnit_det_iff [Fintype m] [DecidableEq m] [CommRing R]
+    [LinearOrder α] {b : m → α} {A : Matrix m m R} (hA : A.BlockTriangular b) :
+    IsUnit A.det ↔ ∀ a, IsUnit (A.toSquareBlock b a).det := by
+  refine ⟨hA.isUnit_det_toSquareBlock, fun h ↦ ?_⟩
+  classical
+  rw [hA.det]
+  exact IsUnit.prod_iff.mpr (fun a _ ↦ h a)
+
+/-- A block triangular matrix with invertible diagonal blocks is invertible. -/
+public theorem isUnit_of_blockTriangular_of_diag_eq {n : ℕ} {β : Fin n → Type*}
+    [∀ i, Fintype (β i)] [∀ i, DecidableEq (β i)] [CommRing R] (D : ∀ i, GL (β i) R)
+    {A : Matrix (Σ i, β i) (Σ i, β i) R} (hA : A.BlockTriangular Sigma.fst)
+    (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = (D i).val a₁ a₂) : IsUnit A := by
+  apply (Matrix.isUnit_iff_isUnit_det A).mpr
+  refine hA.isUnit_det_iff.mpr fun i ↦ ?_
+  let e : {p : Σ j, β j // p.fst = i} ≃ β i := Equiv.sigmaSubtype i
+  have hsub : (A.toSquareBlock Sigma.fst i).submatrix e.symm e.symm = (D i).val :=
+    Matrix.ext fun a₁ a₂ ↦ hdiag i a₁ a₂
+  rw [← Matrix.det_submatrix_equiv_self e.symm, hsub]
+  exact (Matrix.isUnit_iff_isUnit_det _).mp (D i).isUnit
 
 /-- The diagonal blocks of the identity matrix are identity matrices. -/
 public theorem toSquareBlock_one [DecidableEq m] [Zero R] [One R] (b : m → α) (a : α) :

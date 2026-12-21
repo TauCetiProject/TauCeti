@@ -543,11 +543,12 @@ def stepCarrierIsoProd (M : MarkedFilteredModule P) (i : Fin n)
 /-- The inverse product comparison adds the filtration inclusion and the splitting section. -/
 theorem stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) (y : (P i).carrier) :
-    let s : (P i).carrier ⟶ (M.step i.succ).carrier :=
-      ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).s
-    (stepCarrierIsoProd M i).inv (x, y) = (M.incl i).hom.f x + s y := by
-  intro s
+    (stepCarrierIsoProd M i).inv (x, y) = (M.incl i).hom.f x +
+      (show (M.step i.succ).carrier from
+        ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective
+          (hp := inferInstance)).s y) := by
   let sp := (M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)
+  let s : (P i).carrier ⟶ (M.step i.succ).carrier := sp.s
   let e := ModuleCat.biprodIsoProd (M.step i.castSucc).carrier (P i).carrier
   have hinv : (stepCarrierIsoProd M i).inv = e.inv ≫ biprod.desc (M.incl i).hom.f s :=
     (Iso.trans_inv sp.isoBinaryBiproduct e).trans
@@ -555,7 +556,24 @@ theorem stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
   have hdesc : e.hom ≫ ModuleCat.ofHom ((M.incl i).hom.f.hom.coprod s.hom) =
       biprod.desc (M.incl i).hom.f s := ModuleCat.biprodIsoProd_hom_comp_ofHom_coprod _ _
   rw [hinv, ← hdesc, Iso.inv_hom_id_assoc]
+  -- The module morphism induced by a linear coprod evaluates by adding its two terms.
   rfl
+
+/-- The second coordinate of the product comparison is the filtration projection. -/
+theorem stepCarrierIsoProd_hom_apply_snd (M : MarkedFilteredModule P) (i : Fin n)
+    [Module.Projective R (P i).carrier] (z : (M.step i.succ).carrier) :
+    ((stepCarrierIsoProd M i).hom z).2 = (M.proj i).hom.f z := by
+  let sp := (M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)
+  let e := ModuleCat.biprodIsoProd (M.step i.castSucc).carrier (P i).carrier
+  let ψ : (M.step i.succ).carrier ⟶ (M.step i.castSucc).carrier ⊞ (P i).carrier :=
+    sp.isoBinaryBiproduct.hom
+  have hhom : (stepCarrierIsoProd M i).hom = ψ ≫ e.hom :=
+    Iso.trans_hom sp.isoBinaryBiproduct e
+  have hproj : ψ ≫ biprod.snd = (M.proj i).hom.f := biprod.lift_snd sp.r _
+  rw [hhom, ConcreteCategory.comp_apply]
+  change ((ModuleCat.biprodIsoProd _ _).hom (ψ z)).2 = _
+  rw [ModuleCat.biprodIsoProd_hom_apply]
+  exact congrArg (fun φ : (M.step i.succ).carrier ⟶ (P i).carrier ↦ φ z) hproj
 
 /-- Projectivity of all graded pieces propagates to every filtration step. -/
 instance projective_step (M : MarkedFilteredModule P) [∀ i, Module.Projective R (P i).carrier] :

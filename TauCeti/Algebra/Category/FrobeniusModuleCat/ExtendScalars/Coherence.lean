@@ -185,15 +185,12 @@ section NamedComposite
 variable {R₁ R₂ R₃ R₄ : Type u} [CommRing R₁] [CommRing R₂] [CommRing R₃] [CommRing R₄]
   {σ₁ : R₁ →+* R₁} {σ₂ : R₂ →+* R₂} {σ₃ : R₃ →+* R₃} {σ₄ : R₄ →+* R₄}
 
-/-- The inverse comparison with a named identity map agrees with the unit comparison. -/
+/-- The inverse comparison with the identity map agrees with the unit comparison. -/
 theorem extendScalarsComp'_inv_app_id (f : R₁ →+* R₂) (hf : f.comp σ₁ = σ₂.comp f)
-    (id₂ : R₂ →+* R₂) (hid : id₂ = RingHom.id R₂) (hidσ : id₂.comp σ₂ = σ₂.comp id₂)
-    (hcomp : id₂.comp f = f) (M : FrobeniusModuleCat σ₁) :
-    (extendScalarsComp' f hf id₂ hidσ f hcomp.symm hf).inv.app M =
-      (by subst hid
-          exact (extendScalarsId (σ := σ₂) rfl).hom.app ((extendScalars f hf).obj M)) := by
-  subst hid
-  have he : extendScalarsComp' f hf (RingHom.id R₂) hidσ f hcomp.symm hf =
+    (M : FrobeniusModuleCat σ₁) :
+    (extendScalarsComp' f hf (RingHom.id R₂) rfl f (RingHom.id_comp f).symm hf).inv.app M =
+      (extendScalarsId (σ := σ₂) rfl).hom.app ((extendScalars f hf).obj M) := by
+  have he : extendScalarsComp' f hf (RingHom.id R₂) rfl f (RingHom.id_comp f).symm hf =
       extendScalarsComp f hf (RingHom.id R₂) rfl hf :=
     extendScalarsComp'_rfl f hf (RingHom.id R₂) rfl hf
   rw [he]
@@ -205,16 +202,15 @@ theorem extendScalarsComp'_inv_app_id (f : R₁ →+* R₂) (hf : f.comp σ₁ =
 theorem extendScalarsComp'_inv_app_assoc (f : R₁ →+* R₂) (hf : f.comp σ₁ = σ₂.comp f)
     (g : R₂ →+* R₃) (hg : g.comp σ₂ = σ₃.comp g) (h : R₃ →+* R₄) (hh : h.comp σ₃ = σ₄.comp h)
     (fg : R₁ →+* R₃) (hfg_eq : g.comp f = fg) (hfg : fg.comp σ₁ = σ₃.comp fg)
-    (gh : R₂ →+* R₄) (hgh_eq : h.comp g = gh) (hgh : gh.comp σ₂ = σ₄.comp gh)
-    (fgh : R₁ →+* R₄) (hfgh_eq : gh.comp f = fgh) (hfgh : fgh.comp σ₁ = σ₄.comp fgh)
+    (hgh : (h.comp g).comp σ₂ = σ₄.comp (h.comp g))
+    (fgh : R₁ →+* R₄) (hfgh_eq : (h.comp g).comp f = fgh) (hfgh : fgh.comp σ₁ = σ₄.comp fgh)
     (M : FrobeniusModuleCat σ₁) :
-    (extendScalarsComp g hg h hh (hgh_eq.symm ▸ hgh)).hom.app ((extendScalars f hf).obj M) ≫
+    (extendScalarsComp g hg h hh hgh).hom.app ((extendScalars f hf).obj M) ≫
       (extendScalars h hh).map ((extendScalarsComp' f hf g hg fg hfg_eq.symm hfg).inv.app M) ≫
       (extendScalarsComp' fg hfg h hh fgh
-        (by rw [← hfg_eq, ← RingHom.comp_assoc, hgh_eq, hfgh_eq]) hfgh).inv.app M =
-      (hgh_eq.symm ▸ (extendScalarsComp' f hf gh hgh fgh hfgh_eq.symm hfgh).inv.app M) := by
+        (by rw [← hfg_eq, ← RingHom.comp_assoc, hfgh_eq]) hfgh).inv.app M =
+      (extendScalarsComp' f hf (h.comp g) hgh fgh hfgh_eq.symm hfgh).inv.app M := by
   subst hfg_eq
-  subst hgh_eq
   subst hfgh_eq
   simp only [extendScalarsComp'_rfl]
   rw [← cancel_epi ((extendScalarsComp f hf (h.comp g) _ hfgh).hom.app M), Iso.hom_inv_id_app]
