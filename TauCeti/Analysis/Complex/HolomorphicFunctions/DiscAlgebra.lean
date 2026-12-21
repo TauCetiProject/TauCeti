@@ -5,20 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Algebra
-public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Basic
 import Mathlib.Analysis.Analytic.Constructions
-import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 import Mathlib.Analysis.Normed.Operator.Banach
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Analytic.ContinuousMap
 import TauCeti.Analysis.Calculus.FDeriv.Submodule
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Complex.PowerSeries.Approximation
 import TauCeti.Logic.Function.Extend
 import TauCeti.MeasureTheory.Integral.Circle.ContinuousMap
 import TauCeti.Topology.ContinuousOn.Extension
@@ -56,6 +57,8 @@ With the supremum norm inherited from `C(closedBall c R, ℂ)`, `discAlgebra c R
 * `TauCeti.DiscAlgebra.analyticAt_extend_of_analyticAt`: conversely, for any complex normed space
   `E`, an analytic map `W : E → discAlgebra c R` at `a` evaluates to a jointly analytic function
   `(x, z) ↦ extend (W x) z` at every `(a, z₀)` with `z₀ ∈ ball c R`.
+* `TauCeti.DiscAlgebra.norm_aeval_coord_eq_sSup`, `TauCeti.DiscAlgebra.denseRange_aeval_coord`: the
+  supremum-norm identity and density of complex polynomials in `discAlgebra c R`.
 
 ## References
 
@@ -578,6 +581,118 @@ theorem analyticAt_extend_of_analyticAt {E : Type*} [NormedAddCommGroup E] [Norm
       (continuousOn_extend (W q.1)).mono closure_ball_subset_closedBall⟩
   dsimp only [Φ]
   rw [hint, ← smul_eq_mul, hdiff.two_pi_i_inv_smul_circleIntegral_sub_inv_smul hq.2]
+
+section Polynomial
+
+open scoped Polynomial
+
+/-- On `closedBall c R`, the zero extension of `Polynomial.aeval (coord c R) p` is `p.eval`. -/
+@[simp]
+theorem extend_aeval_coord (p : ℂ[X]) {z : ℂ} (hz : z ∈ closedBall c R) :
+    extend (Polynomial.aeval (coord c R) p) z = p.eval z := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq =>
+    simp [map_add, extend_add, hp, hq]
+  | monomial n a =>
+    simp [Polynomial.aeval_monomial, extend_mul, extend_algebraMap, extend_pow, hz,
+      Polynomial.eval_monomial]
+
+/-- Evaluating `Polynomial.aeval (coord c R) p` at a point of `closedBall c R` gives `p.eval`. -/
+@[simp]
+theorem aeval_coord_apply (p : ℂ[X]) (z : closedBall c R) :
+    (Polynomial.aeval (coord c R) p : C(closedBall c R, ℂ)) z = p.eval (z : ℂ) := by
+  rw [← extend_apply, extend_aeval_coord p z.property]
+
+/-- The disc-algebra norm of `Polynomial.aeval (coord c R) p` is the supremum of `‖p.eval z‖`
+over `closedBall c R`. -/
+theorem norm_aeval_coord_eq_sSup (p : ℂ[X]) :
+    ‖Polynomial.aeval (coord c R) p‖ = sSup ((fun z => ‖p.eval z‖) '' closedBall c R) := by
+  by_cases hR : 0 ≤ R
+  · have hne : (closedBall c R).Nonempty := nonempty_closedBall.mpr hR
+    have hbdd : BddAbove ((fun z => ‖p.eval z‖) '' closedBall c R) :=
+      ((isCompact_closedBall c R).image p.continuous.norm).bddAbove
+    have hnonneg : 0 ≤ sSup ((fun z => ‖p.eval z‖) '' closedBall c R) :=
+      le_csSup_of_le hbdd ⟨c, mem_closedBall_self hR, rfl⟩ (norm_nonneg _)
+    refine le_antisymm ?_ ?_
+    · rw [AddSubgroupClass.coe_norm, ContinuousMap.norm_le _ hnonneg]
+      intro z
+      rw [aeval_coord_apply]
+      exact le_csSup hbdd ⟨z, z.property, rfl⟩
+    · refine csSup_le (hne.image _) ?_
+      rintro _ ⟨z, hz, rfl⟩
+      dsimp only
+      rw [← extend_aeval_coord p hz]
+      exact norm_extend_apply_le _ z
+  · have hempty : closedBall c R = ∅ := closedBall_eq_empty.mpr (not_le.mp hR)
+    have h0 : Polynomial.aeval (R := ℂ) (coord c R) p = 0 :=
+      DiscAlgebra.ext fun z hz => absurd (hempty ▸ hz) (Set.notMem_empty z)
+    simp [h0, hempty]
+
+/-- Every element of `discAlgebra c R` is uniformly approximated on `closedBall c R` by a
+function holomorphic on a strictly larger open disc `ball c R₁` (`R < R₁`). -/
+theorem exists_differentiableOn_ball_norm_sub_lt (f : discAlgebra c R) {ε : ℝ} (hε : 0 < ε) :
+    ∃ R₁ > R, ∃ g : ℂ → ℂ, DifferentiableOn ℂ g (ball c R₁) ∧
+      ∀ z ∈ closedBall c R, ‖extend f z - g z‖ < ε := by
+  rcases lt_trichotomy R 0 with hR | rfl | hR
+  · exact ⟨0, hR, 0, differentiableOn_const 0, by simp [closedBall_eq_empty.2 hR]⟩
+  · exact ⟨1, zero_lt_one, fun _ => extend f c, differentiableOn_const _, by simp [hε]⟩
+  · obtain ⟨δ, hδ, hδ_bound⟩ := Metric.uniformContinuousOn_iff.mp
+      ((isCompact_closedBall c R).uniformContinuousOn_of_continuous (continuousOn_extend f)) ε hε
+    set t : ℝ := min (1 / 2) (δ / (2 * R))
+    have ht_pos : 0 < t := lt_min (by norm_num) (div_pos hδ (by positivity))
+    set r : ℝ := 1 - t
+    have hr_pos : 0 < r := by linarith [min_le_left (1 / 2) (δ / (2 * R))]
+    have hr_norm : ‖(r : ℂ)‖ = r := by rw [Complex.norm_real, Real.norm_of_nonneg hr_pos.le]
+    have ht_norm : ‖1 - (r : ℂ)‖ = t := by
+      simp [r, Complex.norm_real, Real.norm_of_nonneg ht_pos.le]
+    refine ⟨R / r, (lt_div_iff₀ hr_pos).mpr (by nlinarith),
+      fun z => extend f (AffineMap.homothety c (r : ℂ) z), ?_, fun z hz => ?_⟩
+    · refine (differentiableOn_extend f).comp
+        (by simp only [AffineMap.coe_homothety, vsub_eq_sub, vadd_eq_add]; fun_prop :
+          DifferentiableOn ℂ (AffineMap.homothety c (r : ℂ)) (ball c (R / r))) fun z hz => ?_
+      rw [mem_ball, dist_homothety_center, hr_norm, dist_comm]
+      exact (lt_div_iff₀' hr_pos).mp (mem_ball.mp hz)
+    · have hrz_mem : AffineMap.homothety c (r : ℂ) z ∈ closedBall c R := by
+        rw [mem_closedBall, dist_homothety_center, hr_norm, dist_comm]
+        nlinarith [mem_closedBall.mp hz, dist_nonneg (x := z) (y := c)]
+      have hdist_lt : dist z (AffineMap.homothety c (r : ℂ) z) < δ := by
+        rw [dist_comm, dist_homothety_self, ht_norm, dist_comm]
+        calc t * dist z c ≤ (δ / (2 * R)) * R :=
+              mul_le_mul (min_le_right _ _) (mem_closedBall.mp hz) dist_nonneg (by positivity)
+          _ = δ / 2 := by field_simp
+          _ < δ := half_lt_self hδ
+      simpa [dist_eq_norm] using hδ_bound z hz _ hrz_mem hdist_lt
+
+/-- Complex polynomials are dense in the disc algebra `TauCeti.discAlgebra c R` for every centre
+`c : ℂ` and radius `R : ℝ`. -/
+theorem denseRange_aeval_coord (c : ℂ) (R : ℝ) :
+    DenseRange (Polynomial.aeval (R := ℂ) (coord c R)) := by
+  rw [Metric.denseRange_iff]
+  intro f ε hε
+  obtain ⟨R₁, hR₁, g, hg_diff, hg_close⟩ :=
+    exists_differentiableOn_ball_norm_sub_lt f (half_pos hε)
+  obtain ⟨h, hh_diff, hh_close⟩ :=
+    hg_diff.exists_differentiable_norm_sub_lt hR₁ (by positivity : 0 < ε / 4)
+  obtain ⟨P, hP_close⟩ :=
+    hh_diff.exists_polynomial_norm_sub_lt (isBounded_closedBall (x := c) (r := R))
+      (by positivity : 0 < ε / 4)
+  refine ⟨P, ?_⟩
+  rw [dist_eq_norm, AddSubgroupClass.coe_norm, ContinuousMap.norm_lt_iff _ hε]
+  intro z
+  have hsub : ‖((f - Polynomial.aeval (coord c R) P : discAlgebra c R) :
+      C(closedBall c R, ℂ)) z‖ = ‖extend f (z : ℂ) - P.eval (z : ℂ)‖ := by
+    simp [extend_apply]
+  rw [hsub]
+  calc ‖extend f (z : ℂ) - P.eval (z : ℂ)‖
+      ≤ ‖extend f (z : ℂ) - g (z : ℂ)‖ + ‖g (z : ℂ) - h (z : ℂ)‖ +
+          ‖h (z : ℂ) - P.eval (z : ℂ)‖ := by
+        grw [← norm_add_le, ← norm_add_le]; ring_nf; rfl
+    _ < ε / 2 + ε / 4 + ε / 4 :=
+        add_lt_add (add_lt_add (hg_close z z.property) (hh_close z z.property))
+          (hP_close z z.property)
+    _ = ε := by ring
+
+end Polynomial
 
 end DiscAlgebra
 
