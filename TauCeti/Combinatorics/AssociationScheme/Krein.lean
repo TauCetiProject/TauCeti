@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
-public import TauCeti.LinearAlgebra.Matrix.Hadamard
 import Mathlib.Analysis.Matrix.Order
 import TauCeti.Algebra.Ring.Idempotent.Basic
 
@@ -77,7 +76,9 @@ theorem trace_hadamard_mul_idempotent (h : IsAssocScheme rel)
       dualEigenmatrix rel E l i * dualEigenmatrix rel E l j * dualEigenmatrix rel E l k := by
   classical
   have hc : (Fintype.card X : ℝ) ≠ 0 := h.natCast_card_ne_zero
-  rw [Matrix.trace_hadamard_mul]
+  rw [← Matrix.trace_transpose_mul (E i ⊙ E j) (E k)]
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply,
+    Matrix.hadamard_apply]
   have hsub : ∀ x z : X, E i x z * E j x z * E k z x =
       (Fintype.card X : ℝ)⁻¹ ^ 3 * (dualEigenmatrix rel E (rel x z) i *
         dualEigenmatrix rel E (rel x z) j * dualEigenmatrix rel E (rel x z) k) := by
