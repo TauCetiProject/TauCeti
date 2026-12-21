@@ -53,8 +53,7 @@ theorem ofReal_cos_mul_rpow_le_typeAt_pi_phaseLaw {κ : Type*} [Fintype κ]
       (PiLp.equivₗᵢ (𝕜 := ℂ) (fun _ : Fin (J ^ n) ↦ ℂ)).symm.toLinearIsometry)
   have hc : 0 < Real.cos (π / J) := cos_pi_div_pos (by exact_mod_cast hJ)
   have htransport := T.toLinearMap.typeAt_le (M := 1)
-    (fun x ↦ hanti.le_mul_norm (map_zero T) x) (fun x ↦ (T.le_opNorm x).trans
-      (by simpa using mul_le_mul_of_nonneg_right hT (norm_nonneg x)))
+    (fun x ↦ hanti.le_mul_norm (map_zero T) x) (T.le_of_opNorm_le hT)
       (ν := phaseLaw) (p := .ofReal p) (s := .ofReal s) (n := n + 1)
   have hlower := div_le_typeAt (ν := phaseLaw) (p := .ofReal p) (s := .ofReal s)
     (fun i : Fin (n + 1) ↦ PiLp.single 1 i (1 : ℂ))
@@ -67,11 +66,11 @@ theorem ofReal_cos_mul_rpow_le_typeAt_pi_phaseLaw {κ : Type*} [Fintype κ]
     rw [Real.rpow_sub hn, Real.rpow_one,
       ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos hn _)]
     simpa only [Nat.cast_add, Nat.cast_one] using hlower
-  have h := mul_le_mul' (le_rfl (a := ENNReal.ofReal (Real.cos (π / J)))) (hlower'.trans htransport)
-  simp only [← mul_assoc, ← ENNReal.ofReal_coe_nnreal,
-    Real.coe_toNNReal _ (inv_nonneg.mpr hc.le), ← ENNReal.ofReal_mul hc.le,
-    mul_inv_cancel₀ hc.ne', NNReal.coe_one, ENNReal.ofReal_one, one_mul, mul_one] at h
-  exact h.trans S.typeAt_le
+  apply le_trans ?_ S.typeAt_le
+  rw [ENNReal.ofReal_mul hc.le,
+    ENNReal.mul_le_iff_le_inv (ENNReal.ofReal_pos.mpr hc).ne' ENNReal.ofReal_ne_top,
+    ← ENNReal.ofReal_inv_of_pos hc]
+  simpa only [ENNReal.coe_one, mul_one] using! hlower'.trans htransport
 
 /-- The uniform phase type constant of a nonzero finite complex supremum space has the
 base-three logarithmic lower bound, at every positive finite random moment. -/
