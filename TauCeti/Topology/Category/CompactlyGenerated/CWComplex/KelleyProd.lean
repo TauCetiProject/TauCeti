@@ -174,14 +174,11 @@ def kelleyProdHomeomorphProd (h : LocallyCompactSpace C ∨ LocallyCompactSpace 
       rcases h with h | h <;> infer_instance
     have := uCompactlyGeneratedSpace_of_coinduced (Homeomorph.Set.prod C D).symm.continuous
       (Homeomorph.Set.prod C D).symm.coinduced_eq.symm
-    -- From a compactly generated space, a map into `k(X × Y)` is continuous when it is so into
-    -- `X × Y` on every compact Hausdorff space.
-    refine continuous_from_uCompactlyGeneratedSpace.{u} _ fun _ g ↦ continuous_induced_rng.2 ?_
-    have hg : Continuous[_, TopologicalSpace.compactlyGenerated.{u} (X × Y)]
-        fun t ↦ ((g t).val : X × Y) :=
-      TopologicalSpace.continuous_to_compactlyGenerated_of_uCompactlyGeneratedSpace.{u}
-        (continuous_subtypeVal.comp g.continuous)
-    exact hg
+    -- From a compactly generated space, a map continuous into `X × Y` is continuous into
+    -- `k(X × Y)`, whose carrier is `X × Y` with the topology `compactlyGenerated (X × Y)`.
+    exact continuous_induced_rng.2
+      (TopologicalSpace.continuous_to_compactlyGenerated_of_uCompactlyGeneratedSpace.{u}
+        (Y := X × Y) continuous_subtypeVal)
 
 /-- The homeomorphism `TauCeti.kelleyProdHomeomorphProd` is the identity on points. -/
 @[simp]
@@ -242,11 +239,11 @@ def kelleyProdMap (f : C(C, C')) (g : C(D, D')) :
         fun p ↦ (TauCeti.mem_kelleyProd.1 p.property).1))).prodMk
       (continuous_subtypeVal.comp (g.continuous.comp ((continuous_snd.comp hv).subtype_mk
         fun p ↦ (TauCeti.mem_kelleyProd.1 p.property).2)))
-    -- `C ×ˢ D` is a CW complex in `k(X × Y)`, hence compactly generated, and from a compact
-    -- Hausdorff space a map into `k(X' × Y')` is continuous when it is so into `X' × Y'`.
-    exact continuous_from_uCompactlyGeneratedSpace.{u} _ fun _ s ↦ continuous_induced_rng.2
+    -- `C ×ˢ D` is a CW complex in `k(X × Y)`, hence compactly generated, and from such a space
+    -- a map into `k(X' × Y')` is continuous when it is so into `X' × Y'`.
+    exact continuous_induced_rng.2
       (TopologicalSpace.continuous_to_compactlyGenerated_of_uCompactlyGeneratedSpace.{u}
-        (Y := X' × Y') (h.comp s.continuous))
+        (Y := X' × Y') h)
 
 /-- The product of two maps of CW complexes on the Kelley products is `(x, y) ↦ (f x, g y)`. -/
 @[simp]
