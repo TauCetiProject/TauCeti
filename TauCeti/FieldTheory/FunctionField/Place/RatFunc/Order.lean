@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.Basic
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 
 /-!
 # Orders at the finite places of the rational function field
@@ -172,6 +173,13 @@ theorem ord_adicOfIrreducible_X_of_not_associated {q : k[X]} (hq : Irreducible q
   classical
   rw [ord_adicOfIrreducible_X, ite_eq_right h]
 
+/-- The function `1/X` is regular at every finite place other than `X = 0`. -/
+theorem inv_X_mem_integers_adicOfIrreducible_of_not_associated {q : k[X]} (hq : Irreducible q)
+    (h : ¬ Associated q X) :
+    (RatFunc.X⁻¹ : RatFunc k) ∈ (adicOfIrreducible hq).integers := by
+  rw [mem_integers_iff_ord_nonneg, ord_inv, ord_adicOfIrreducible_X_of_not_associated hq h]
+  simp
+
 /-- `X - a` has order one at its own finite place. -/
 @[simp]
 theorem ord_adicOfIrreducible_X_sub_C_self (a : k) :
@@ -215,11 +223,8 @@ theorem one_sub_X_div_C_zpow_mem_filtration_adicOfIrreducible (u : kˣ) (n : ℤ
 
 /-- For `u ≠ 0`, the function `1/X` is regular at the place `X = u`. -/
 theorem inv_X_mem_integers_adicOfIrreducible_X_sub_C {u : k} (hu : u ≠ 0) :
-    (RatFunc.X⁻¹ : RatFunc k) ∈ (adicOfIrreducible (irreducible_X_sub_C u)).integers := by
-  rw [mem_integers_iff_ord_nonneg, ord_inv,
-    ord_adicOfIrreducible_X_of_not_associated _ fun h ↦ hu (by
-      simpa using eq_of_monic_of_associated (monic_X_sub_C u) monic_X h)]
-  simp
+    (RatFunc.X⁻¹ : RatFunc k) ∈ (adicOfIrreducible (irreducible_X_sub_C u)).integers :=
+  inv_X_mem_integers_adicOfIrreducible_of_not_associated _ (not_associated_X_sub_C_X hu)
 
 /-- `X - a` has order zero at every finite place other than its own. -/
 @[simp]
@@ -283,9 +288,8 @@ theorem ord_adicOfIrreducible_X_algebraMap_mul_X_zpow_mul_X_sub_one_zpow {c : k}
     (a b : ℤ) :
     (adicOfIrreducible (irreducible_X (R := k))).ord
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) = a := by
-  have h : ¬Associated (X : k[X]) (X - C 1) := fun h ↦ by
-    simpa using
-      congrArg (Polynomial.eval 0) (eq_of_monic_of_associated monic_X (monic_X_sub_C 1) h)
+  have h : ¬Associated (X : k[X]) (X - C 1) :=
+    fun h ↦ not_associated_X_sub_C_X one_ne_zero h.symm
   have h1 := ord_adicOfIrreducible_X_sub_C_of_not_associated (irreducible_X (R := k)) h
   rw [map_one RatFunc.C] at h1
   rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc, ord_adicOfIrreducible_X_self, h1]
@@ -319,9 +323,7 @@ theorem ord_adicOfIrreducible_X_sub_one_algebraMap_mul_X_zpow_mul_X_sub_one_zpow
     (hc : c ≠ 0) (a b : ℤ) :
     (adicOfIrreducible (irreducible_X_sub_C (1 : k))).ord
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) = b := by
-  have h : ¬Associated (X - C 1 : k[X]) X := fun h ↦ by
-    simpa using
-      congrArg (Polynomial.eval 0) (eq_of_monic_of_associated (monic_X_sub_C 1) monic_X h)
+  have h : ¬Associated (X - C 1 : k[X]) X := not_associated_X_sub_C_X one_ne_zero
   have h1 := ord_adicOfIrreducible_X_sub_C_self (1 : k)
   rw [map_one RatFunc.C] at h1
   rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc,
