@@ -79,7 +79,8 @@ private lemma pullbackCompIsoOfCommSq_restrict_comp_eq
   simp only [Functor.map_comp, Category.assoc] at hr ⊢
   rw [hn, reassoc_of% hr]
 
-/-- Compatibility of the chart units extracted in `nonempty_iso_of_isCompatibleGluing`. -/
+/-- The comparison equation `hα` makes the chart units in
+`nonempty_iso_of_pullback_iso` agree on `W`. -/
 private lemma units_agree_of_isCompatibleGluing {κ : Type*} {U : κ → Z.Opens}
     (h : CommSq i j f g) {L₁ L₂ : Z.Modules} [SheafOfModules.isInvertible Z L₂]
     (αX : (pullback f).obj L₁ ≅ (pullback f).obj L₂)
@@ -111,7 +112,8 @@ private lemma units_agree_of_isCompatibleGluing {κ : Type*} {U : κ → Z.Opens
   let e : (pullback iU).obj LX ≅ (pullback jU).obj LY :=
     (pullbackCompIsoOfCommSq (h.restrict (U a))).app L
   have hc : (pullback iU).map (globalSectionsSmul LX uX.val) ≫ e.hom =
-      e.hom ≫ (pullback jU).map (globalSectionsSmul LY uY.val) := hcomp_eq
+      e.hom ≫ (pullback jU).map (globalSectionsSmul LY uY.val) := by
+    simpa only [e, Iso.app_hom] using hcomp_eq
   rw [pullback_map_globalSectionsSmul iU LX uX.val,
     pullback_map_globalSectionsSmul jU LY uY.val, globalSectionsSmul_naturality e.hom] at hc
   have : SheafOfModules.isInvertible (i ⁻¹ᵁ f ⁻¹ᵁ U a).toScheme ((pullback jU).obj LY) :=
@@ -175,7 +177,7 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
   let D₁ := (qcohPseudofunctor.toDescentData fZ).obj Q₁
   let D₂ := (qcohPseudofunctor.toDescentData fZ).obj Q₂
   have hinv (z : Z) : SheafOfModules.isInvertible (U z).toScheme (D₂.obj z).obj :=
-    isInvertible_descentData_chart (fun a ↦ (U a).ι) L₂ z
+    SheafOfModules.isInvertible_pullback (U z).ι L₂
   let σQ (z : Z) : D₁.obj z ≅ D₂.obj z := ObjectProperty.isoMk _
     (((restrictFunctorIsoPullback (U z).ι).app L₁).symm ≪≫ (hU₁ z).some.symm ≪≫
       (hU₂ z).some ≪≫ (restrictFunctorIsoPullback (U z).ι).app L₂)
@@ -215,8 +217,9 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
       (Scheme.ofArrows_opens_mem_fpqcTopology U hcov)).preimageIso
         (UnitCocycle.isoTwistOfIso D₁ D₂ σQ hinv ≪≫ eD₂.symm))⟩
 
-/-- **Uniqueness of glued line bundles.** Two invertible sheaves on `Z` whose pullbacks to `X`
-and `Y` are identified with `(L_X, L_Y)` compatibly with `φ` on `W` are isomorphic. -/
+/-- **Uniqueness of glued line bundles.** For a commutative square whose rings of sections over
+every open of `Z` form a pullback, two invertible sheaves on `Z` whose pullbacks to `X` and `Y`
+are identified with `(L_X, L_Y)` compatibly with `φ` on `W` are isomorphic. -/
 theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_isCompatibleGluing
     (h : CommSq i j f g)
     (hp : ∀ U : Z.Opens, IsPullback (f.app U) (g.app U) (i.app (f ⁻¹ᵁ U))

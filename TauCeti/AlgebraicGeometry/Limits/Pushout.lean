@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.CommMonCat.Pullback
+public import TauCeti.Algebra.Category.MonCat.Pullback
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
-import TauCeti.Algebra.Category.Ring.Units
+import Mathlib.Algebra.Category.Ring.Adjunctions
+import Mathlib.Algebra.Category.MonCat.Limits
+import Mathlib.CategoryTheory.Adjunction.Limits
 
 /-!
 # Recognising pushouts of schemes
@@ -241,15 +243,15 @@ local notation "F" => forget₂ CommRingCat CommMonCat
 local notation "G" => forget₂ CommRingCat CommMonCat ⋙ forget₂ CommMonCat MonCat
 
 /-- The two restrictions of a global unit agree around any commutative square of schemes. -/
-theorem CategoryTheory.CommSq.unitsDivHom_unitsPullbackProdHom_appTop
+theorem CategoryTheory.CommSq.unitsDivHom_unitsMapProd_appTop
     (h : CommSq i j f g) (u : Γ(Z, ⊤)ˣ) :
     unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom
-      (unitsPullbackProdHom f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom u) = 1 := by
+      (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom u) = 1 := by
   have sq : CommSq f.appTop g.appTop i.appTop j.appTop :=
     ⟨by rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, h.w]⟩
   simpa only [CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom,
     RingHom.toMonoidHom_eq_coe] using
-    (sq.map F).unitsDivHom_unitsPullbackProdHom u
+    (sq.map F).unitsDivHom_unitsMapProd u
 
 namespace CategoryTheory.IsPushout
 
@@ -258,30 +260,30 @@ theorem isPullback_appTop (h : IsPushout i j f g) :
     IsPullback f.appTop g.appTop i.appTop j.appTop :=
   (Scheme.Γ.map_isPullback h.op).flip
 
-/-- A pushout of schemes detects global units on its two pieces. -/
-theorem unitsPullbackProdHom_injective (h : IsPushout i j f g) :
+/-- A global unit on a scheme pushout is determined by its restrictions to `X` and `Y`. -/
+theorem unitsMapProd_injective (h : IsPushout i j f g) :
     Function.Injective
-      (unitsPullbackProdHom f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom) := by
+      (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom) := by
   simpa only [Functor.comp_map, CommMonCat.hom_forget₂_map,
     CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom, RingHom.toMonoidHom_eq_coe] using
-    ((G).map_isPullback h.isPullback_appTop).unitsPullbackProdHom_injective
+    ((G).map_isPullback h.isPullback_appTop).unitsMapProd_injective
 
 /-- A pair of units descends to the pushout precisely when its restrictions agree. -/
-theorem mem_range_unitsPullbackProdHom_iff (h : IsPushout i j f g)
+theorem mem_range_unitsMapProd_iff (h : IsPushout i j f g)
     (p : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ) :
-    p ∈ Set.range (unitsPullbackProdHom f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom) ↔
+    p ∈ Set.range (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom) ↔
       unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom p = 1 := by
   simpa only [CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom,
     RingHom.toMonoidHom_eq_coe] using
-    ((F).map_isPullback h.isPullback_appTop).mem_range_unitsPullbackProdHom_iff p
+    ((F).map_isPullback h.isPullback_appTop).mem_range_unitsMapProd_iff p
 
 /-- The global units sequence of a pushout is exact at the pair of units. -/
-theorem mulExact_unitsPullbackProdHom_unitsDivHom (h : IsPushout i j f g) :
-    Function.MulExact (unitsPullbackProdHom f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom)
+theorem mulExact_unitsMapProd_unitsDivHom (h : IsPushout i j f g) :
+    Function.MulExact (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom)
       (unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom) := by
   simpa only [CommRingCat.commMon_forget₂_map, ConcreteCategory.hom_ofHom,
     RingHom.toMonoidHom_eq_coe] using
-    ((F).map_isPullback h.isPullback_appTop).mulExact_unitsPullbackProdHom_unitsDivHom
+    ((F).map_isPullback h.isPullback_appTop).mulExact_unitsMapProd_unitsDivHom
 
 end CategoryTheory.IsPushout
 

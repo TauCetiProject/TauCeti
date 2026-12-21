@@ -13,7 +13,7 @@ public import TauCeti.GroupTheory.Divisible.Basic
 
 import Mathlib.Algebra.Category.MonCat.Limits
 import Mathlib.CategoryTheory.Adjunction.Limits
-import TauCeti.Algebra.Category.CommMonCat.Pullback
+import TauCeti.Algebra.Category.MonCat.Pullback
 
 /-!
 # Units of commutative rings

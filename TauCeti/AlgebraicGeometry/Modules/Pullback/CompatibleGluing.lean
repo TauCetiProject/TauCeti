@@ -13,8 +13,8 @@ public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 The canonical pullback comparison gives compatible gluing data for any module on the base.
 The predicate `CommSq.IsCompatibleGluing` records this agreement with a chosen gluing map.
-This compatibility transports along isomorphisms of base modules and persists after restriction
-to an open.
+This compatibility transports along isomorphisms of base modules. The comparison between two
+pullback isomorphisms also commutes after taking inverses and restricting to an open.
 -/
 
 public section
@@ -79,7 +79,8 @@ theorem _root_.CategoryTheory.CommSq.IsCompatibleGluing.comparison_comm (h : Com
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.map_comp]
   exact (sq₁.horiz_comp (CommSq.mk h₂)).w
 
-/-- Compatible inverse isomorphisms remain compatible after restriction to an open. -/
+/-- If `αX` and `αY` commute with the pullback comparison on `W`, their inverses,
+transported to the restrictions over `V`, commute with the restricted pullback comparison. -/
 theorem pullbackCompIsoOfCommSq_restrict_inv
     (h : CommSq i j f g) {L₁ L₂ : Z.Modules}
     (αX : (pullback f).obj L₁ ≅ (pullback f).obj L₂)

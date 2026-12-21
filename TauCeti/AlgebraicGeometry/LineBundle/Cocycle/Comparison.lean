@@ -27,14 +27,6 @@ open _root_.AlgebraicGeometry.Scheme.Modules Descent
 
 variable {Z : Scheme.{u}}
 
-/-- Each chart of the descent data of an invertible sheaf is invertible. -/
-lemma isInvertible_descentData_chart {κ : Type*} {Y : κ → Scheme.{u}} (d : ∀ a, Y a ⟶ Z)
-    (L : Z.Modules) [SheafOfModules.isInvertible Z L] (a : κ) :
-    SheafOfModules.isInvertible (Y a)
-      (((qcohPseudofunctor.toDescentData d).obj
-        ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L, inferInstance⟩)).obj a).obj :=
-  SheafOfModules.isInvertible_pullback (d a) L
-
 variable {κ : Type*} {S : Scheme.{u}} {Y Y' : κ → Scheme.{u}}
   (d : ∀ a, Y a ⟶ Z) (d' : ∀ a, Y' a ⟶ S) (q : S ⟶ Z) (p' : ∀ a, Y' a ⟶ Y a)
   (w : ∀ a, p' a ≫ d a = d' a ≫ q) (Q₁ Q₂ : QuasicoherentSheaf Z)
@@ -94,14 +86,16 @@ def descentDataComparisonIso :
     hinv a
   simp only [descentDataComparisonIso, Iso.trans_hom, Iso.symm_hom,
     Pseudofunctor.DescentData.comp_hom, UnitCocycle.pullFunctorObjTwistIso_hom_hom]
-  -- Evaluating the comparison iso before taking hom or inv gives the same component
-  -- as first taking the natural transformation and then evaluating it at the sheaf.
+  -- The evaluation formulas use the underlying module objects, while the component
+  -- composite is typed in the quasicoherent full subcategory. Plain `rw` cannot
+  -- match the terms without unfolding the pseudofunctor's object and Hom types.
   erw [← h1, ← h2, Category.comp_id]
   have he := congrArg (fun k ↦ (pullback (p' a)).map k.hom) h3
-  -- Use the coefficient identity on the last pullback map on the right.
+  -- The twisted descent datum keeps the same chart objects. Unfolding them lets
+  -- this rewrite match the target of the last pullback map.
   erw [← he]
-  -- Evaluating the composite of descent-data morphisms at `a` and forgetting to modules
-  -- gives the composite of the underlying module homomorphisms.
+  -- Descent morphisms compose pointwise, and both the inclusion into modules
+  -- and descent pullback act on components by their underlying functors.
   rfl
 
 end TauCeti.AlgebraicGeometry

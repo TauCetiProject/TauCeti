@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Integral
 import TauCeti.AlgebraicGeometry.Scheme.Opens
-import TauCeti.RingTheory.QuasiFinite.UnitLifting
+import TauCeti.RingTheory.IntegralClosure.UnitLifting
 
 /-!
 # Local lifting of units along closed immersions

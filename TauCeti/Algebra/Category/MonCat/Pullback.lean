@@ -52,11 +52,11 @@ namespace MonoidHom
 variable {M N P T : Type*} [Monoid M] [Monoid N] [Monoid P] [CommMonoid T]
 
 /-- The product of two maps on units with a common source. -/
-def unitsPullbackProdHom (f : M →* N) (g : M →* P) : Mˣ →* Nˣ × Pˣ :=
+def unitsMapProd (f : M →* N) (g : M →* P) : Mˣ →* Nˣ × Pˣ :=
   (Units.map f).prod (Units.map g)
 
-@[simp] theorem unitsPullbackProdHom_apply (f : M →* N) (g : M →* P) (u : Mˣ) :
-    unitsPullbackProdHom f g u = (Units.map f u, Units.map g u) := (rfl)
+@[simp] theorem unitsMapProd_apply (f : M →* N) (g : M →* P) (u : Mˣ) :
+    unitsMapProd f g u = (Units.map f u, Units.map g u) := (rfl)
 
 /-- The quotient of the images of two units with common commutative target. -/
 def unitsDivHom (i : N →* T) (j : P →* T) : Nˣ × Pˣ →* Tˣ :=
@@ -73,14 +73,14 @@ open MonoidHom
 namespace CategoryTheory.IsPullback
 
 /-- The pullback map `Aˣ → Bˣ × Cˣ` is injective. -/
-theorem unitsPullbackProdHom_injective
+theorem unitsMapProd_injective
     (h : IsPullback f g i j) :
-    Function.Injective (unitsPullbackProdHom f.hom g.hom) := by
+    Function.Injective (unitsMapProd f.hom g.hom) := by
   intro u v hu
   refine Units.ext (Types.ext_of_isPullback ((forget MonCat.{u}).map_isPullback h) ?_ ?_)
-  · simpa only [MonCat.forget_map, TypeCat.ofHom_apply, unitsPullbackProdHom_apply,
+  · simpa only [MonCat.forget_map, TypeCat.ofHom_apply, unitsMapProd_apply,
       Units.coe_map] using congrArg (fun p ↦ p.1.val) hu
-  · simpa only [MonCat.forget_map, TypeCat.ofHom_apply, unitsPullbackProdHom_apply,
+  · simpa only [MonCat.forget_map, TypeCat.ofHom_apply, unitsMapProd_apply,
       Units.coe_map] using congrArg (fun p ↦ p.2.val) hu
 
 end CategoryTheory.IsPullback
@@ -96,23 +96,23 @@ open MonoidHom
 local notation "F" => forget₂ CommMonCat MonCat
 
 /-- Agreement of the two composites on monoid maps makes the unit quotient trivial. -/
-theorem CategoryTheory.CommSq.unitsDivHom_unitsPullbackProdHom
+theorem CategoryTheory.CommSq.unitsDivHom_unitsMapProd
     (h : CommSq f g i j) (u : Aˣ) :
-    unitsDivHom i.hom j.hom (unitsPullbackProdHom f.hom g.hom u) = 1 := by
-  simp only [unitsPullbackProdHom_apply, unitsDivHom_apply, div_eq_one]
+    unitsDivHom i.hom j.hom (unitsMapProd f.hom g.hom u) = 1 := by
+  simp only [unitsMapProd_apply, unitsDivHom_apply, div_eq_one]
   exact Units.ext (ConcreteCategory.congr_hom h.w u.val)
 
 namespace CategoryTheory.IsPullback
 
 /-- A pair of units in `B` and `C` descends to `A` if and only if they have equal images in `D`. -/
-theorem mem_range_unitsPullbackProdHom_iff
+theorem mem_range_unitsMapProd_iff
     (h : IsPullback f g i j)
     (p : Bˣ × Cˣ) :
-    p ∈ Set.range (unitsPullbackProdHom f.hom g.hom) ↔
+    p ∈ Set.range (unitsMapProd f.hom g.hom) ↔
       unitsDivHom i.hom j.hom p = 1 := by
   constructor
   · rintro ⟨u, rfl⟩
-    exact h.toCommSq.unitsDivHom_unitsPullbackProdHom u
+    exact h.toCommSq.unitsDivHom_unitsMapProd u
   · intro hp
     rw [unitsDivHom_apply, div_eq_one] at hp
     obtain ⟨u, ⟨huX, huY⟩, -⟩ :=
@@ -122,9 +122,9 @@ theorem mem_range_unitsPullbackProdHom_iff
     exact ⟨u, Prod.ext (Units.ext huX) (Units.ext huY)⟩
 
 /-- The units sequence of a pullback of commutative monoids is exact at the middle term. -/
-theorem mulExact_unitsPullbackProdHom_unitsDivHom (h : IsPullback f g i j) :
-    Function.MulExact (unitsPullbackProdHom f.hom g.hom) (unitsDivHom i.hom j.hom) :=
-  fun p ↦ (h.mem_range_unitsPullbackProdHom_iff p).symm
+theorem mulExact_unitsMapProd_unitsDivHom (h : IsPullback f g i j) :
+    Function.MulExact (unitsMapProd f.hom g.hom) (unitsDivHom i.hom j.hom) :=
+  fun p ↦ (h.mem_range_unitsMapProd_iff p).symm
 
 end CategoryTheory.IsPullback
 
