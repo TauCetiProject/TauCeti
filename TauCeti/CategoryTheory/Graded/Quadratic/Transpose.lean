@@ -68,13 +68,9 @@ theorem ker_transpose :
 This inclusion requires no splitting of the multiplication image. -/
 theorem range_transpose_le_quadraticOrthogonal :
     LinearMap.range (transpose m h) ≤ (relations m).quadraticOrthogonal := by
-  rw [transpose, LinearMap.range_comp, Submodule.map_equiv_eq_comap_symm,
-    LinearEquiv.symm_symm, Submodule.quadraticOrthogonal_eq_comap_dualAnnihilator,
-    relations_eq_ker]
-  have he : (pairingEquiv h).toLinearMap = pairing R V i j := LinearMap.ext (pairingEquiv_apply h)
-  rw [he]
-  apply Submodule.comap_mono
-  exact LinearMap.range_dualMap_le_dualAnnihilator_ker (lift m)
+  rintro _ ⟨φ, rfl⟩
+  refine (Submodule.mem_quadraticOrthogonal_iff _ _).2 fun r hr ↦ ?_
+  rw [pairing_transpose, LinearMap.comp_apply, (mem_relations_iff m r).1 hr, map_zero]
 
 end Semiring
 
