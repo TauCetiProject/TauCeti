@@ -91,9 +91,13 @@ theorem dense_span_prodTmul_toLp [FiniteDimensional ℝ EM] [IsManifold I ∞ M]
         Set (LpSection ℂ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) 2 (μ.prod ν))) := by
   -- The span is the image under the unitary `U` of the span of the pure tensors `[u] ⊗ [v]` in
   -- the completed tensor product, which is dense.
-  have h := TensorProduct.dense_span_coe_tmul_of_denseRange (𝕜 := ℂ)
-    (denseRange_toLp 2 μ (I := I) (F := F) (E := V) ENNReal.ofNat_ne_top)
-    (denseRange_toLp 2 ν (I := J) (F := G) (E := W) ENNReal.ofNat_ne_top)
+  have h := TensorProduct.dense_span_coe_tmul_of_dense_span (𝕜 := ℂ)
+    (Submodule.dense_iff_topologicalClosure_eq_top.1 <|
+      (denseRange_toLp 2 μ (I := I) (F := F) (E := V) ENNReal.ofNat_ne_top).mono
+        Submodule.subset_span)
+    (Submodule.dense_iff_topologicalClosure_eq_top.1 <|
+      (denseRange_toLp 2 ν (I := J) (F := G) (E := W) ENNReal.ofNat_ne_top).mono
+        Submodule.subset_span)
   rw [← Submodule.dense_iff_topologicalClosure_eq_top] at h
   set U := LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := F) (V := V) (G := G) (W := W)
     (μ := μ) (ν := ν)

@@ -19,9 +19,9 @@ onto their span satisfies `‖K - Π K‖ ≤ ε`
 
 So a compact operator is a norm limit of finite-rank operators `Π K` whose range is spanned by
 vectors of a prescribed dense subset. When `D` consists of regular vectors, for instance the
-classes of smooth sections in an `L²` space, the compressions `T Π K` of a bounded `T` are
-finite-rank operators with regular range vectors, which is how bounded operators are approximated
-by smoothing operators from a space compactly embedded in `L²`.
+classes of smooth sections in an `L²` space, the compressions `T Π K` of a bounded `T` that sends
+`D` to regular vectors are finite-rank operators with regular range vectors, which is how bounded
+operators are approximated by smoothing operators from a space compactly embedded in `L²`.
 
 ## The argument
 
@@ -37,7 +37,7 @@ open Metric
 
 namespace IsCompactOperator
 
-variable {𝕜 X H : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+variable {𝕜 X H : Type*} [RCLike 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
 /-- **Compressions of a compact operator.** Let `K : X → H` be a compact operator into an inner

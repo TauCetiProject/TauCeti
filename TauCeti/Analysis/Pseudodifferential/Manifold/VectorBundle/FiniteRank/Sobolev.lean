@@ -33,7 +33,7 @@ product `M × N` of compact manifolds the hypothesis on `D` holds as soon as `T`
 (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_lt_of_prodTmul`), since
 these span a dense subspace (`ContMDiffSection.dense_span_prodTmul_toLp`). This covers the tensor
 products `L ⊗ L₂` of bounded operators on the factors which preserve smooth sections
-(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_lt_mapLCompletion`),
+(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_mapLCompletion_lt`),
 such as the amplifications `S ⊗ 1` and `1 ⊗ S'` of operators of order `-∞` on `M` or `N`, and
 `Γ ⊗ S'` for a bundle map `Γ`. These are not pseudodifferential on `M × N`: the kernel of `S ⊗ 1`
 is singular along the diagonal of `N`. They are the bounded remainder terms of the external
@@ -287,7 +287,7 @@ for every `r > 0` and `ε > 0` there is an operator `Q : Γ(E ⊠ E₂) → Γ(F
 With `L₂ = 1` this is the amplification `S ⊗ 1`
 (`ContinuousLinearMap.rTensorCompletion_eq_mapLCompletion`) of the extension `S` to `L²` of an
 operator of order `-∞` on `M`, and with `L = 1` the amplification `1 ⊗ S'`. -/
-theorem exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_lt_mapLCompletion
+theorem exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_mapLCompletion_lt
     {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
     {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
     [∀ x, InnerProductSpace ℂ (F x)] [∀ x, FiniteDimensional ℂ (F x)] [FiberBundle W F]
