@@ -347,6 +347,7 @@ theorem eq_gibbsLaw_of_gnz [DecidableEq S] [MeasurableEq S]
     rw [hZ, ← Measure.coe_nnreal_smul_apply, ← h, measure_univ]
   rw [gibbsLaw_eq_smul (right_ne_zero_of_mul_eq_one hmass),
     ← ENNReal.eq_inv_of_mul_eq_one_left hmass]
+  rw [ENNReal.smul_def] at h
   exact h
 
 /-- **The Georgii–Nguyen–Zessin characterisation of the Gibbs measure.** Let `μ` have no atoms on
