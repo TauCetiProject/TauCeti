@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.AlmostSplit
 import TauCeti.CategoryTheory.Functor.Indecomposable
+import TauCeti.RepresentationTheory.Quiver.Representation.Projective.Presentation
 
 /-!
 # Finite-dimensional representations of `1 → 2`
@@ -36,7 +37,7 @@ dimension at the source at most its dimension at the target, as the arrow of `P�
 * `TauCeti.Quiver.Kronecker.shortExact_a2Sequence`: the sequence `0 → S₂ → P₁ → S₁ → 0` is short
   exact.
 * `S₁` and `S₂` are simple, and `P₁` is projective in `A2Rep k` (instances).
-* `TauCeti.Quiver.Kronecker.dimVector_src_le_tgt_of_mono`: a subrepresentation of `P₁` has
+* `TauCeti.Quiver.Kronecker.dimVector_src_le_tgt_of_mono_projSrc`: a subrepresentation of `P₁` has
   dimension at the source at most its dimension at the target.
 * `TauCeti.Quiver.Kronecker.indecomposable_projSrc`: `P₁` is indecomposable in `A2Rep k`.
 
@@ -117,6 +118,15 @@ def projSrcToSimpleSrc : projSrc k ⟶ simpleSrc k where
 theorem projSrcToSimpleSrc_hom :
     (projSrcToSimpleSrc k).hom = (kroneckerARSequence k Unit).g := (rfl)
 
+/-- The inclusion `S₂ → P₁` followed by the projection `P₁ → S₁` is zero. -/
+@[reassoc (attr := simp)]
+theorem simpleTgtToProjSrc_comp_projSrcToSimpleSrc :
+    simpleTgtToProjSrc k ≫ projSrcToSimpleSrc k = 0 := by
+  ext1
+  rw [ObjectProperty.FullSubcategory.comp_hom, simpleTgtToProjSrc_hom, projSrcToSimpleSrc_hom,
+    ObjectProperty.zero_hom]
+  exact (kroneckerARSequence k Unit).zero
+
 variable (k) in
 /-- The short complex `0 → S₂ → P₁ → S₁ → 0`, by the inclusion `S₂ → P₁` and the projection
 `P₁ → S₁`. -/
@@ -126,10 +136,7 @@ variable (k) in
   X₃ := simpleSrc k
   f := simpleTgtToProjSrc k
   g := projSrcToSimpleSrc k
-  zero := by
-    -- `(f ≫ g).hom` is `f.hom ≫ g.hom` and `(0 : M ⟶ N).hom` is `0` in `A2Rep k`, by `rfl`
-    ext1
-    exact (kroneckerARSequence k Unit).zero
+  zero := simpleTgtToProjSrc_comp_projSrcToSimpleSrc
 
 /-- The first object of `0 → S₂ → P₁ → S₁ → 0` is `S₂`. -/
 @[simp]
@@ -157,16 +164,12 @@ theorem shortExact_a2Sequence : (a2Sequence k).ShortExact :=
   (ShortExact.shortExact_map_iff (ObjectProperty.ι _)).1 (shortExact_kroneckerARSequence k Unit)
 
 instance : Mono (simpleTgtToProjSrc k) :=
+  -- `(a2Sequence k).f` is `simpleTgtToProjSrc k` (`a2Sequence_f`)
   shortExact_a2Sequence.mono_f
 
 instance : Epi (projSrcToSimpleSrc k) :=
+  -- `(a2Sequence k).g` is `projSrcToSimpleSrc k` (`a2Sequence_g`)
   shortExact_a2Sequence.epi_g
-
-/-- The inclusion `S₂ → P₁` followed by the projection `P₁ → S₁` is zero. -/
-@[reassoc (attr := simp)]
-theorem simpleTgtToProjSrc_comp_projSrcToSimpleSrc :
-    simpleTgtToProjSrc k ≫ projSrcToSimpleSrc k = 0 :=
-  (a2Sequence k).zero
 
 instance : Simple (simpleSrc k) :=
   have : Simple ((ObjectProperty.ι _).obj (simpleSrc k)) := by
@@ -183,8 +186,8 @@ instance : Simple (simpleTgt k) :=
 /-- `P₁` is projective in `A2Rep k`. Among all representations this is
 `TauCeti.projective_indecProjRep`. -/
 instance : Projective (projSrc k) :=
-  (ObjectProperty.ι _).projective_of_map_projective (by
-    rw [ObjectProperty.ι_obj, projSrc_obj]
+  (ObjectProperty.FullSubcategory.projective_iff_projective_obj_of_finite_paths _).2 (by
+    rw [projSrc_obj]
     infer_instance)
 
 /-- **`P₁` is indecomposable** in `A2Rep k`. Among all representations this is
@@ -202,7 +205,7 @@ theorem not_isZero_projSrc : ¬ IsZero (projSrc k) :=
   indecomposable_projSrc.1
 
 /-- A subrepresentation of `P₁` has dimension at the source at most its dimension at the target. -/
-theorem dimVector_src_le_tgt_of_mono {Y : A2Rep k} (i : Y ⟶ projSrc k) [Mono i] :
+theorem dimVector_src_le_tgt_of_mono_projSrc {Y : A2Rep k} (i : Y ⟶ projSrc k) [Mono i] :
     dimVector Y.obj src ≤ dimVector Y.obj tgt := by
   have : Mono i.hom := by simpa using (ObjectProperty.ι _).map_mono i
   have : Mono ((projSrc k).obj.map (arrowPath ())) :=

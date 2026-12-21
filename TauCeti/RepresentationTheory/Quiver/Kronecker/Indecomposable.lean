@@ -324,10 +324,8 @@ the trivial path is the only path from the source to itself. -/
 theorem finrank_indecProjRep_src_obj_src :
     Module.finrank k ((indecProjRep k (Quiver.Kronecker A) Quiver.Kronecker.src).obj
       (Quiver.Kronecker.src : Paths (Quiver.Kronecker A))) = 1 := by
-  have h := dimVector_indecProjRep (k := k) Quiver.Kronecker.src
+  simpa using dimVector_indecProjRep (k := k) Quiver.Kronecker.src
     (Quiver.Kronecker.src : Quiver.Kronecker A)
-  rw [dimVector_apply, Paths.of_obj] at h
-  rw [h, Nat.card_unique]
 
 /-- The projective `P₁` at the source of the generalized Kronecker quiver has dimension `|A|` at
 the target: the paths from the source to the target are the arrows. -/
@@ -335,10 +333,8 @@ the target: the paths from the source to the target are the arrows. -/
 theorem finrank_indecProjRep_src_obj_tgt :
     Module.finrank k ((indecProjRep k (Quiver.Kronecker A) Quiver.Kronecker.src).obj
       (Quiver.Kronecker.tgt : Paths (Quiver.Kronecker A))) = Nat.card A := by
-  have h := dimVector_indecProjRep (k := k) Quiver.Kronecker.src
-    (Quiver.Kronecker.tgt : Quiver.Kronecker A)
-  rw [dimVector_apply, Paths.of_obj] at h
-  rw [h, Nat.card_congr Quiver.Kronecker.pathEquivArrow]
+  simpa [Nat.card_congr Quiver.Kronecker.pathEquivArrow] using
+    dimVector_indecProjRep (k := k) Quiver.Kronecker.src (Quiver.Kronecker.tgt : Quiver.Kronecker A)
 
 end Projective
 

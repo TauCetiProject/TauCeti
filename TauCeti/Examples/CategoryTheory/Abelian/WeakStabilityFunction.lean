@@ -21,9 +21,8 @@ import TauCeti.Algebra.Module.Torsion.Basic
   of slope `+∞` (`isSemistable_zero`).
 * On finitely generated modules over a Noetherian ring `R`, in any universe in which `R` is small,
   in particular on finite-dimensional vector spaces, no weak stability function has charge `dim`
-  (`not_exists_centralCharge_eq_finrank`): the charge `1` of `R` (of its copy `Shrink R` in that
-  universe) would have argument `0`, and over the zero ring that copy is a zero object, of charge
-  `0`.
+  (`not_exists_centralCharge_eq_finrank`). This includes the zero ring, over which every module is
+  zero but has `Module.finrank` equal to `1`.
 * On finitely generated `k[x]`-modules, `Z = i·rank` is a weak stability function (`rank`) whose
   zero-charge subcategory is the torsion modules (`zeroCharge_rank_iff`).
 * With `Z = i·rank`, the short exact sequence `0 → x·k[x] → k[x] → k → 0` (`xSequence`) has slopes

@@ -23,10 +23,9 @@ import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.DimensionVector
   semistable of phase `1/2` (`isSemistable_iFinrank`), and `Z = -dim` makes every nonzero space
   semistable of phase `1` (`isSemistable_negFinrank`).
 * `Z = dim` is not a stability function (`not_exists_centralCharge_eq_finrank`), on finitely
-  generated modules over any Noetherian ring, in any universe in which the ring is small: a
-  stability function is a weak one
-  (`CategoryTheory.StabilityFunction.toWeakStabilityFunction`), and no weak stability function has
-  charge `dim` (`TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`).
+  generated modules over any Noetherian ring, in any universe in which the ring is small. Nor is it
+  a weak stability function
+  (`TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`).
 * On finite-dimensional representations of the quiver `1 → 2`
   (`TauCeti.Quiver.Kronecker.A2Rep`), the charges `Z(M) = d₁ z₁ + d₂ z₂` of a representation with
   dimension vector `(d₁, d₂)` form a stability function `a2Charge` whenever `0 < arg z₁` and
@@ -35,7 +34,7 @@ import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.DimensionVector
 * For `Z(S₁) = -1 + i` and `Z(S₂) = 1 + i` (`stableCharge`), the phases are
   `φ(S₂) = 1/4 < φ(P₁) = 1/2 < φ(S₁) = 3/4` (`phase_stableCharge`), and `P₁` is semistable
   (`isSemistable_stableCharge_projSrc`): a subrepresentation of `P₁` has `d₁ ≤ d₂`
-  (`TauCeti.Quiver.Kronecker.dimVector_src_le_tgt_of_mono`).
+  (`TauCeti.Quiver.Kronecker.dimVector_src_le_tgt_of_mono_projSrc`).
 * With the values exchanged (`exchangedCharge`), `S₂ ⊂ P₁` has phase `3/4 > 1/2 = φ(P₁)`, so `P₁`
   is not semistable (`not_isSemistable_exchangedCharge_projSrc`). Its Harder–Narasimhan filtration
   is `0 ⊂ S₂ ⊂ P₁` (`hnFiltrationProjSrc`, with steps `hnFiltrationProjSrc_chain_one` and
@@ -212,31 +211,48 @@ theorem exchangedCharge_def :
     exchangedCharge k = a2Charge k (1 + Complex.I) (-1 + Complex.I)
       (Complex.arg_pos_of_im_pos (by simp)) (Complex.arg_pos_of_im_pos (by simp)) := (rfl)
 
+/-- `1 + i` has argument `π/4`. -/
+private theorem arg_one_add_I_div_pi : (1 + Complex.I).arg / Real.pi = 1 / 4 := by
+  rw [Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp)]
+  norm_num [Real.arctan_one]
+  field_simp
+  ring
+
+/-- `-1 + i` has argument `3π/4`. -/
+private theorem arg_neg_one_add_I_div_pi : (-1 + Complex.I).arg / Real.pi = 3 / 4 := by
+  rw [Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp)]
+  norm_num [Real.arctan_one]
+  field_simp
+  ring
+
+/-- A number on the positive imaginary axis has argument `π/2`. -/
+private theorem arg_div_pi_of_re_eq_zero {z : ℂ} (h0 : z.re = 0) (h1 : 0 < z.im) :
+    z.arg / Real.pi = 1 / 2 := by
+  rw [Complex.arg_eq_pi_div_two_iff.2 ⟨h0, h1⟩]
+  field_simp
+
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `φ(S₂) = 1/4`, `φ(P₁) = 1/2`, `φ(S₁) = 3/4`.** -/
 theorem phase_stableCharge :
     (stableCharge k).phase (simpleTgt k) = 1 / 4 ∧
       (stableCharge k).phase (projSrc k) = 1 / 2 ∧
       (stableCharge k).phase (simpleSrc k) = 3 / 4 := by
-  simp only [stableCharge_def, StabilityFunction.phase_apply, a2Charge_centralCharge_of,
-    simpleSrc_obj, simpleTgt_obj, projSrc_obj, dimVector_apply, Paths.of_obj,
-    finrank_simpleRep_obj_self, finrank_simpleRep_obj_of_ne src_ne_tgt,
-    finrank_simpleRep_obj_of_ne src_ne_tgt.symm, finrank_indecProjRep_src_obj_src,
-    finrank_indecProjRep_src_obj_tgt, Nat.card_unique]
-  refine ⟨?_, ?_, ?_⟩ <;> rw [Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp)] <;>
-    norm_num [Real.arctan_one] <;> field_simp <;> ring
+  -- the charges are `1 + i`, `2i` and `-1 + i`
+  simp [arg_one_add_I_div_pi, arg_neg_one_add_I_div_pi, arg_div_pi_of_re_eq_zero]
 
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: `φ(S₁) = 1/4`, `φ(P₁) = 1/2`, `φ(S₂) = 3/4`.** -/
 theorem phase_exchangedCharge :
     (exchangedCharge k).phase (simpleSrc k) = 1 / 4 ∧
       (exchangedCharge k).phase (projSrc k) = 1 / 2 ∧
       (exchangedCharge k).phase (simpleTgt k) = 3 / 4 := by
-  simpa [StabilityFunction.phase_apply, add_comm] using phase_stableCharge (k := k)
+  -- the charges are `1 + i`, `2i` and `-1 + i`
+  simp [arg_one_add_I_div_pi, arg_neg_one_add_I_div_pi, arg_div_pi_of_re_eq_zero]
 
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `P₁` is semistable.** -/
 theorem isSemistable_stableCharge_projSrc : (stableCharge k).IsSemistable (projSrc k) := by
   refine ⟨not_isZero_projSrc, fun Y i _ hY ↦ ?_⟩
   rw [StabilityFunction.phase_le_iff_determinant _ hY not_isZero_projSrc]
-  simpa using dimVector_src_le_tgt_of_mono i
+  -- `Z(P₁) = 2i`, so the determinant is `2 (d₂ - d₁)` for `Y` of dimension vector `(d₁, d₂)`
+  simpa using dimVector_src_le_tgt_of_mono_projSrc i
 
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: `P₁` is not semistable**, destabilized by `S₂ ⊂ P₁`, of
 phase `3/4 > 1/2`. -/
