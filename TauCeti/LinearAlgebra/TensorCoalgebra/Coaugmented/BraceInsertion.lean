@@ -366,10 +366,7 @@ private theorem braceInsertion_cons_cons_eq_blockStep (g : ReducedTensorWords R 
       blockStep G g (L.map Prod.snd).sum (braceInsertion G L) x w +
         cons R M (G.koszulTwist (q + (L.map Prod.snd).sum) x)
           (braceInsertion G ((g, q) :: L) w) := by
-  have h := LinearMap.congr_fun (braceInsertion_cons_comp_cons G g q L x) w
-  simp only [LinearMap.comp_apply, LinearMap.add_apply, List.map_cons, List.sum_cons] at h
-  -- `blockStep G g q Φ x` is `cutApply` of the block opened by `x`, by definition.
-  exact h
+  rw [braceInsertion_cons_cons, blockStep_apply]
 
 /-- The recursion of `braceInsertion` on the first letter, after a letterwise Koszul twist. -/
 private theorem braceInsertion_comp_map_koszulTwist_comp_cons (g : ReducedTensorWords R M →ₗ[R] M)
@@ -423,7 +420,7 @@ theorem deconcatenation_comp_braceInsertion (L : List ((ReducedTensorWords R M �
     simp only [hr, TensorProduct.tmul_add, Finset.sum_add_distrib]
     abel
 
-/-- Inserting after `cutApply`: by the coproduct identity, the operations inserted into the left
+/-- `cutApply` after inserting: by the coproduct identity, the operations inserted into the left
 half of each cut are those of `L.take j`, twisted past by the others, which go into the right
 half. -/
 theorem cutApply_comp_braceInsertion (β : TensorWords R M →ₗ[R] M)
