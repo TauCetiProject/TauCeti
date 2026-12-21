@@ -88,10 +88,9 @@ label whose line has nonzero first Chern class, a nonzero torsion class included
   vanish integrally.
 * `TauCeti.SeibergWitten.poincarePairing_pos_of_eulerClass_ne_zero`: if the Euler class of `V` is
   nonzero, torsion included, then `⟨[F], [ω]⟩ > 0`.
-* `TauCeti.SeibergWitten.`
-  `eulerClass_eq_zero_and_lineCurvatureForm_eq_zero_of_poincarePairing_nonpos`: when `α` is a
-  smooth section of a Hermitian line `V`, such a solution makes the Euler class of `V` vanish in
-  `H²(M; ℤ)` and the connection flat.
+* `TauCeti.SeibergWitten.lineCurvatureForm_eq_zero_of_poincarePairing_nonpos`: when `α` is a
+  smooth section of a Hermitian line `V` and `Dα` bounds its covariant derivative, such a
+  solution makes the connection flat.
 
 The Kähler identity, the Dirac bound and the Weitzenböck inequality enter as hypotheses: this file
 is the absorption argument that turns them into the vacuum. In the first two main results only the
@@ -464,8 +463,8 @@ end EulerClass
 
 section HermitianLine
 
-variable {G : Type u} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  {V : M → Type u} [TopologicalSpace (TotalSpace G V)]
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {V : M → Type*} [TopologicalSpace (TotalSpace G V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
   [FiberBundle G V] [VectorBundle ℝ G V] [ContMDiffVectorBundle (⊤ : ℕ∞) G V I]
   [IsContMDiffRiemannianBundle I (⊤ : ℕ∞) G V]
@@ -473,18 +472,17 @@ variable {G : Type u} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensio
   [CovariantDerivative.ContMDiffCovariantDerivative cov (⊤ : ℕ∞)]
   {J : Π x : M, V x →L[ℝ] V x}
 
-/-- **A solution on a label of nonpositive area trivializes the line.** Under the hypotheses of
+/-- **A solution on a label of nonpositive area flattens the line.** Under the hypotheses of
 `TauCeti.SeibergWitten.`
 `norm_eq_zero_and_norm_eq_one_and_poincarePairing_eq_zero_of_poincarePairing_nonpos`, let `α` be a
 smooth section of a Hermitian line `(V, J, ∇)`, the twisting line `E`, with
 `|∇_v α| ≤ |Dα| |v|` for every tangent vector `v`. If `⟨[F], [ω]⟩ ≤ 0`, then `α` is parallel of
-unit length. So the Euler class of `V`, for any orientation, vanishes in `H²(M; ℤ)`, torsion
-classes included (`TauCeti.SeibergWitten.eulerClass_eq_zero_of_poincarePairing_nonpos`), and `∇`
-is flat. For the orientation of `V` as a complex line this Euler class is the first Chern class
-`c₁(E)`. -/
-theorem eulerClass_eq_zero_and_lineCurvatureForm_eq_zero_of_poincarePairing_nonpos
+unit length, so `∇` is flat. The integral vanishing of the Euler class of `V`, which for the
+orientation of `V` as a complex line is the first Chern class `c₁(E)`, is
+`TauCeti.SeibergWitten.eulerClass_eq_zero_of_poincarePairing_nonpos`. -/
+theorem lineCurvatureForm_eq_zero_of_poincarePairing_nonpos
     (o : Manifold.Orientation I M (Fin (2 + 2))) (hL : cov.IsHermitianLine J)
-    (oV : VectorBundleOrientation G V (Fin 2)) {ω F : SmoothForm I M ℝ 2} {α : Π x : M, V x}
+    {ω F : SmoothForm I M ℝ 2} {α : Π x : M, V x}
     {β : (x : M) → B x} {Dα : (x : M) → F₁ x} {Dβ : (x : M) → F₂ x}
     {Dbar : (x : M) → F₃ x} (hr8 : 8 ≤ r) (hcr : 16 * c ≤ r) (hK : 0 ≤ K)
     (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K) ≤ r) (hαs : CMDiff (⊤ : ℕ∞) (T% α))
@@ -504,9 +502,7 @@ theorem eulerClass_eq_zero_and_lineCurvatureForm_eq_zero_of_poincarePairing_nonp
           ∂riemannianVolume I M)
     (hpair : poincarePairing I M o (deRhamCohomology.mk I 2 ⟨F, hF⟩)
       (compactlySupportedDeRhamCohomology.mk I 2 ⟨ω, hω⟩) ≤ 0) :
-    oV.eulerClass hL.finrank_eq_two = 0 ∧ cov.lineCurvatureForm J = 0 := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := 1) (F := G) (V := V)
+    cov.lineCurvatureForm J = 0 := by
   have hα : Continuous fun x ↦ ‖α x‖ ^ 2 := by
     simpa only [real_inner_self_eq_norm_sq] using (hαs.inner_bundle hαs).continuous
   obtain ⟨hvac, -⟩ :=
@@ -518,9 +514,7 @@ theorem eulerClass_eq_zero_and_lineCurvatureForm_eq_zero_of_poincarePairing_nonp
   have hpar (x : M) : cov α x = 0 := by
     ext v
     simpa [(hvac x).1] using hαD x v
-  exact ⟨eulerClass_eq_zero_of_poincarePairing_nonpos o oV hL.finrank_eq_two hr8 hcr hK hrK
-      hαs.continuous hβ hDα hDβ hαK hW hdirac hω hω' hF hFω hkahler hpair,
-    hL.lineCurvatureForm_eq_zero_of_forall_cov_eq_zero hαs hpar hα₀⟩
+  exact hL.lineCurvatureForm_eq_zero_of_forall_cov_eq_zero hαs hpar hα₀
 
 end HermitianLine
 
