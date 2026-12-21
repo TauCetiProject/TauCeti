@@ -140,24 +140,6 @@ private theorem norm_charFun_sq_le_integral_cond (h : HasLevyTriplet μ T) {A : 
   rw [Function.comp_apply]
   exact norm_exp_neg_mul_one_sub_cos_le_one (by positivity) _
 
-end HasLevyTriplet
-
-/-- If the Lévy measure is infinite, the masses of the sets `{|x| ≥ (n + 1)⁻¹}` tend to `∞`. -/
-private theorem LevyTriplet.tendsto_measureReal_setOf_le_abs {T : LevyTriplet}
-    (hν : T.levyMeasure univ = ∞) :
-    Tendsto (fun n : ℕ ↦ T.levyMeasure.real {x | ((n : ℝ) + 1)⁻¹ ≤ |x|}) atTop atTop := by
-  have hlim := tendsto_measure_iUnion_atTop (μ := T.levyMeasure)
-    monotone_setOf_inv_add_one_le_abs
-  rw [iUnion_setOf_inv_add_one_le_abs, measure_compl (measurableSet_singleton 0)
-    (by simp [T.measure_zero]), hν, T.measure_zero, tsub_zero] at hlim
-  refine tendsto_atTop.2 fun r ↦ ?_
-  filter_upwards [hlim.eventually (lt_mem_nhds (ENNReal.ofReal_lt_top (r := r)))] with n hn
-  exact (ENNReal.ofReal_le_iff_le_toReal (T.measure_abs_ge_lt_top (by positivity)).ne).1 hn.le
-
-namespace HasLevyTriplet
-
-variable {μ : Measure ℝ} {T : LevyTriplet}
-
 /-- If the Lévy measure of a triplet is infinite, its law has no atoms. -/
 theorem measure_singleton_eq_zero_of_levyMeasure_univ_eq_top (h : HasLevyTriplet μ T)
     (hν : T.levyMeasure univ = ∞) (x : ℝ) : μ {x} = 0 := by
@@ -166,7 +148,7 @@ theorem measure_singleton_eq_zero_of_levyMeasure_univ_eq_top (h : HasLevyTriplet
   rw [← Measure.tsum_measureReal_singleton_sq_eq_zero_iff]
   refine le_antisymm ?_ (tsum_nonneg fun _ ↦ sq_nonneg _)
   set A : ℕ → Set ℝ := fun n ↦ {x | ((n : ℝ) + 1)⁻¹ ≤ |x|}
-  have hmass := LevyTriplet.tendsto_measureReal_setOf_le_abs hν
+  have hmass := T.tendsto_measureReal_setOf_le_abs hν
   have hlim : Tendsto (fun n ↦ (2 * π)⁻¹ * ∫ u in (0 : ℝ)..2 * π,
       Real.exp (-(2 * T.levyMeasure.real (A n) * (1 - Real.cos u)))) atTop (𝓝 0) := by
     simpa using (tendsto_integral_exp_neg_mul_one_sub_cos.comp

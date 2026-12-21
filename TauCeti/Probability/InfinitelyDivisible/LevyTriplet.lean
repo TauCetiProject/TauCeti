@@ -125,6 +125,19 @@ theorem measure_abs_ge_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
     ((mul_le_mul_right (measure_mono hsub) _).trans
       (mul_meas_ge_le_lintegral₀ (by fun_prop) _))) hpos
 
+open Filter Set in
+/-- If the Lévy measure is infinite, the masses of the sets `{|x| ≥ (n + 1)⁻¹}` tend to `∞`. -/
+theorem tendsto_measureReal_setOf_le_abs (T : LevyTriplet)
+    (hν : T.levyMeasure univ = ∞) :
+    Tendsto (fun n : ℕ ↦ T.levyMeasure.real {x | ((n : ℝ) + 1)⁻¹ ≤ |x|}) atTop atTop := by
+  have hlim := tendsto_measure_iUnion_atTop (μ := T.levyMeasure)
+    monotone_setOf_inv_add_one_le_abs
+  rw [iUnion_setOf_inv_add_one_le_abs, measure_compl (measurableSet_singleton 0)
+    (by simp [T.measure_zero]), hν, T.measure_zero, tsub_zero] at hlim
+  refine tendsto_atTop.2 fun r ↦ ?_
+  filter_upwards [hlim.eventually (lt_mem_nhds (ENNReal.ofReal_lt_top (r := r)))] with n hn
+  exact (ENNReal.ofReal_le_iff_le_toReal (T.measure_abs_ge_lt_top (by positivity)).ne).1 hn.le
+
 /-- Every Lévy measure is σ-finite, since it is finite away from zero and has no atom there. -/
 instance : SigmaFinite T.levyMeasure := by
   refine ⟨⟨⟨fun n ↦ {0} ∪ {x | 1 / (n + 1 : ℝ) ≤ |x|}, fun _ ↦ trivial, fun n ↦ ?_, ?_⟩⟩⟩
