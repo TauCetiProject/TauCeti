@@ -76,7 +76,8 @@ monomial coordinates of `m_μ m_ν`.
 * `TauCeti.stableSchur_eq_sum_kostkaNumber_smul_stableMsymm`,
   `TauCeti.stableMsymmBasis_repr_stableSchur`: `s_μ = ∑_ν K_{μν} m_ν`, so the monomial coordinates
   of a Schur function are the Kostka numbers.
-* `TauCeti.stableMsymm_ones`: the monomial symmetric function of `(1ⁿ)` is `e_n`.
+* `TauCeti.stableMsymm_ones`, `TauCeti.stableMsymmBasis_repr_stableEsymm`: the monomial symmetric
+  function of `(1ⁿ)` is `e_n`, so `e_n` is the basis vector of index `(1ⁿ)`.
 * `TauCeti.stableSymmetricMul_stableMsymm_stableMsymm`,
   `TauCeti.SymmetricFunction.of_stableMsymm_mul_of_stableMsymm`: **the product rule**
   `m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, in degree `m + n` and in `Λ_R`.
@@ -234,6 +235,13 @@ theorem stableMsymmBasis_repr_stableSymmetricOne :
     (stableMsymmBasis R 0).repr (stableSymmetricOne R) =
       Finsupp.single (Nat.Partition.indiscrete 0) 1 := by
   rw [← stableMsymm_indiscrete_zero, stableMsymmBasis_repr_stableMsymm]
+
+/-- **The monomial coordinates of an elementary symmetric function**: `e_n = m_{(1ⁿ)}` is the basis
+vector of index `(1ⁿ)`. -/
+@[simp]
+theorem stableMsymmBasis_repr_stableEsymm (n : ℕ) :
+    (stableMsymmBasis R n).repr (stableEsymm R n) = Finsupp.single (Nat.Partition.ones n) 1 := by
+  rw [← stableMsymm_ones, stableMsymmBasis_repr_stableMsymm]
 
 /-- **The coefficients of a specialization are monomial coordinates**: in any alphabet `Fin d`,
 the coefficient of `x^e` in the specialization of a symmetric function of degree `n` is its

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
@@ -33,10 +34,12 @@ The operator `E` is triangular in dominance order on the monomial symmetric func
 
 `E m_λ = (∑_i (q^{λ_i} - 1) t^{-i}) m_λ + ∑_{μ ◁ λ} c_{λμ} m_μ`, with `i = 1, 2, …`.
 
-The diagonal coefficient, unlike that of `D_N^1`, does not involve a number of variables. The
-Macdonald symmetric function `P_λ(q, t)` is the eigenvector of `E` with this eigenvalue that is
-`m_λ` plus a combination of the `m_μ` with `μ` strictly dominated by `λ`. For the least partition
-`(1ⁿ)` there is no such `μ`, so `m_{(1ⁿ)} = e_n` is itself an eigenvector.
+The diagonal coefficient, unlike that of `D_N^1`, does not involve a number of variables. Over the
+field `ℚ(q, t)` of rational functions in independent indeterminates `q` and `t`, the Macdonald
+symmetric function `P_λ(q, t)` is the unique eigenvector of `E` with this eigenvalue that is `m_λ`
+plus a combination of the `m_μ` with `μ` strictly dominated by `λ`. For special values of the
+parameters such an eigenvector need not exist or be unique. For the least partition `(1ⁿ)` there is
+no such `μ`, so `m_{(1ⁿ)} = e_n` is an eigenvector for all `q` and `t`.
 
 ## Main definitions
 
@@ -70,6 +73,13 @@ namespace TauCeti.Macdonald
 
 variable {R : Type*} [CommRing R] [IsDomain R] {n : ℕ}
 
+omit [IsDomain R] in
+/-- A scalar multiple of a polynomial, regarded as a rational function. -/
+private theorem algebraMap_smul_eq_algebraMap_mul (c : R) (p : MvPolynomial (Fin n) R) :
+    algebraMap (MvPolynomial (Fin n) R) (FractionRing (MvPolynomial (Fin n) R)) (c • p) =
+      algebraMap R _ c * algebraMap _ _ p := by
+  rw [smul_eq_C_mul, map_mul, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+
 /-- The operator `E_n` sends `m_λ`, for a partition `λ` of `n`, to the member in `n` variables of a
 dominance-triangular combination of monomial symmetric functions. -/
 private theorem exists_algebraMap_stableSymmetricProj_sum_smul_stableMsymm_eq (q : R) (t : Rˣ)
@@ -95,15 +105,18 @@ private theorem exists_algebraMap_stableSymmetricProj_sum_smul_stableMsymm_eq (q
       mul_sum, ← sum_sub_distrib]
     refine sum_congr rfl fun i hi ↦ ?_
     have ht : (↑(t⁻¹ ^ n) : R) * (t : R) ^ (n - 1 - i) = ↑(t⁻¹ ^ (i + 1)) := by
-      have hn : n - 1 - i + (i + 1) = n := by have := mem_range.1 hi; omega
-      rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, inv_pow, inv_pow, inv_mul_eq_iff_eq_mul.2]
-      rw [eq_mul_inv_iff_mul_eq, ← pow_add, hn]
+      have hn : n = i + 1 + (n - 1 - i) := by have := mem_range.1 hi; omega
+      conv_lhs => rw [hn, pow_add, Units.val_mul]
+      simp [mul_assoc, ← mul_pow]
     linear_combination q ^ (ofPartition lam).rowLen i * ht
-  · rw [← hD]
-    simp only [s, map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul,
-      coe_stableSymmetricProj_stableMsymm, sub_smul, sum_sub_distrib, ite_smul, zero_smul,
-      sum_ite_eq', mem_univ, ite_true, map_sub, smul_eq_C_mul, map_mul, ← algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply, mul_sum, mul_assoc]
+  · have hsum : ∑ μ, ((↑(t⁻¹ ^ n) : R) * c μ - if μ = lam then s else 0) • msymm (Fin n) R μ =
+        (↑(t⁻¹ ^ n) : R) • ∑ μ, c μ • msymm (Fin n) R μ - s • msymm (Fin n) R lam := by
+      simp only [sub_smul, sum_sub_distrib, mul_smul, smul_sum, ite_smul, zero_smul, sum_ite_eq',
+        mem_univ, ite_true]
+    simp only [map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul,
+      coe_stableSymmetricProj_stableMsymm]
+    rw [← map_sum, hsum, map_sub, algebraMap_smul_eq_algebraMap_mul,
+      algebraMap_smul_eq_algebraMap_mul, hD]
 
 variable (n) in
 /-- **Macdonald's operator `E` on the symmetric functions of degree `n`**, for a unit `t`: the
@@ -139,25 +152,14 @@ theorem algebraMap_stableSymmetricProj_stableDifferenceComponent (q : R) (t : R�
     simp only [map_add, Submodule.coe_add, difference_add, hf, hg]
     ring
   | smul a f _ hf =>
-    simp only [map_smul, Submodule.coe_smul, smul_eq_C_mul, difference_C_mul, map_mul, hf]
-    rw [← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+    simp only [map_smul, Submodule.coe_smul, algebraMap_smul_eq_algebraMap_mul, hf]
+    rw [smul_eq_C_mul, difference_C_mul]
     ring
   | mem f hf =>
     obtain ⟨lam, rfl⟩ := hf
     rw [stableMsymmBasis_apply, stableDifferenceComponent_stableMsymm,
       coe_stableSymmetricProj_stableMsymm]
     exact (exists_algebraMap_stableSymmetricProj_sum_smul_stableMsymm_eq q t lam).choose_spec.2.2
-
-omit [IsDomain R] in
-/-- Multiplying `t^{-1} + ⋯ + t^{-N}` by `t^N` gives `1 + t + ⋯ + t^{N-1}`. -/
-private theorem pow_mul_sum_inv_pow (t : Rˣ) (N : ℕ) :
-    (t : R) ^ N * ∑ i ∈ range N, (↑(t⁻¹ ^ (i + 1)) : R) = ∑ i ∈ range N, (t : R) ^ i := by
-  rw [← sum_range_reflect, mul_sum]
-  refine sum_congr rfl fun i hi ↦ ?_
-  have hN : i + (N - 1 - i + 1) = N := by have := mem_range.1 hi; omega
-  rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, ← Units.val_mul, inv_pow,
-    mul_inv_eq_iff_eq_mul.2]
-  rw [← pow_add, hN]
 
 /-- **Macdonald's first difference operator on the members in `n` variables** of the symmetric
 functions of degree `n`: `D_n^1` is `t^n E + (1 + t + ⋯ + t^{n-1})`. -/
@@ -167,10 +169,13 @@ theorem difference_one_stableSymmetricProj (q : R) (t : Rˣ) (f : stableSymmetri
           (stableSymmetricProj R n n (stableDifferenceComponent n q t f)) +
         algebraMap R _ (∑ i ∈ range n, (t : R) ^ i) *
           algebraMap _ _ (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) := by
-  have ht : (t : R) ^ n * (↑(t⁻¹ ^ n) : R) = 1 := by
-    rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, inv_pow, mul_inv_cancel, Units.val_one]
-  rw [algebraMap_stableSymmetricProj_stableDifferenceComponent, ← pow_mul_sum_inv_pow, mul_sub,
-    ← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul, ht, map_one, one_mul, sub_add_cancel]
+  have ht : algebraMap R (FractionRing (MvPolynomial (Fin n) R)) ((t : R) ^ n) *
+      algebraMap R _ (↑(t⁻¹ ^ n) : R) = 1 := by
+    rw [← map_mul, Units.val_pow_eq_pow_val, ← mul_pow, Units.mul_inv, one_pow, map_one]
+  rw [algebraMap_stableSymmetricProj_stableDifferenceComponent, ← t.pow_mul_sum_inv_pow_succ,
+    map_mul]
+  linear_combination
+    -difference q (t : R) 1 (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) * ht
 
 /-- **The eigenvectors of Macdonald's operator `E` in degree `n`**: `E f = c f` exactly when the
 member `f_n` of `f` in `n` variables satisfies
@@ -182,16 +187,19 @@ theorem stableDifferenceComponent_eq_smul_iff {q : R} {t : Rˣ} {c : R}
         algebraMap R _ ((t : R) ^ n * c + ∑ i ∈ range n, (t : R) ^ i) *
           algebraMap (MvPolynomial (Fin n) R) _
             (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) := by
-  have hsmul : algebraMap (MvPolynomial (Fin n) R) (FractionRing (MvPolynomial (Fin n) R))
-      (stableSymmetricProj R n n (c • f)) =
+  -- Both sides of `E f = c f` are determined by their members in `n` variables.
+  have hinj : stableDifferenceComponent n q t f = c • f ↔
+      algebraMap (MvPolynomial (Fin n) R) (FractionRing (MvPolynomial (Fin n) R))
+          (stableSymmetricProj R n n (stableDifferenceComponent n q t f)) =
         algebraMap R _ c *
           algebraMap _ _ (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) := by
-    rw [map_smul, Submodule.coe_smul, smul_eq_C_mul, map_mul, ← algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply]
-  rw [difference_one_stableSymmetricProj, map_add, map_mul, add_mul, mul_assoc, ← hsmul,
-    add_left_inj, mul_right_inj' ((t.isUnit.pow n).map _).ne_zero,
-    (IsFractionRing.injective (MvPolynomial (Fin n) R) _).eq_iff, Subtype.coe_inj,
-    (stableSymmetricProj_injective le_rfl).eq_iff]
+    rw [← algebraMap_smul_eq_algebraMap_mul, ← Submodule.coe_smul, ← map_smul,
+      (IsFractionRing.injective _ _).eq_iff, Subtype.coe_inj,
+      (stableSymmetricProj_injective le_rfl).eq_iff]
+  -- The equation for `D_n^1` is `t^n` times this one, plus the same multiple of `f` on both sides.
+  rw [hinj, difference_one_stableSymmetricProj]
+  simp only [map_add, map_mul, add_mul, mul_assoc, add_left_inj]
+  exact (mul_right_inj' ((t.isUnit.pow n).map _).ne_zero).symm
 
 /-! ### Triangularity on the monomial symmetric functions -/
 
@@ -216,13 +224,11 @@ theorem stableMsymmBasis_repr_stableDifferenceComponent_self (q : R) (t : Rˣ)
   rw [Module.Basis.repr_sum_self,
     (exists_algebraMap_stableSymmetricProj_sum_smul_stableMsymm_eq q t lam).choose_spec.2.1]
   refine (sum_subset (range_subset_range.2 lam.card_parts_le) fun i _ hi ↦ ?_).symm
-  have h0 : (ofPartition lam).rowLen i = 0 := by
-    refine Nat.eq_zero_of_not_pos fun h ↦ hi (mem_range.2 ?_)
-    rwa [← mem_iff_lt_rowLen, mem_iff_lt_colLen, colLen_zero_ofPartition] at h
-  simp [h0]
+  simp [Nat.eq_zero_of_not_pos fun h ↦ hi (mem_range.2 (rowLen_ofPartition_pos_iff.1 h))]
 
 /-- **The elementary symmetric functions are eigenvectors of Macdonald's operator `E`**:
 `E e_n = (q - 1) (t^{-1} + ⋯ + t^{-n}) e_n`. -/
+@[simp]
 theorem stableDifferenceComponent_stableEsymm (q : R) (t : Rˣ) (n : ℕ) :
     stableDifferenceComponent n q t (stableEsymm R n) =
       ((q - 1) * ∑ i ∈ range n, (↑(t⁻¹ ^ (i + 1)) : R)) • stableEsymm R n := by
@@ -235,11 +241,7 @@ theorem stableDifferenceComponent_stableEsymm (q : R) (t : Rˣ) (n : ℕ) :
     rw [stableMsymmBasis_repr_stableDifferenceComponent_self, hcard, mul_sum,
       Finsupp.single_eq_same, mul_one]
     refine sum_congr rfl fun i hi ↦ ?_
-    have h1 : (ofPartition (Nat.Partition.ones n)).rowLen i = 1 := by
-      refine le_antisymm (rowLen_ofPartition_ones_le_one n i) ?_
-      rw [Nat.succ_le_iff, ← mem_iff_lt_rowLen, mem_iff_lt_colLen, colLen_zero_ofPartition, hcard]
-      exact mem_range.1 hi
-    rw [h1, pow_one]
+    rw [rowLen_ofPartition_ones, ite_eq_left (mem_range.1 hi), pow_one]
   · rw [Finsupp.single_eq_of_ne hμ, mul_zero]
     by_contra h
     exact hμ (by simpa using
