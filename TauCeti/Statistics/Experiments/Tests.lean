@@ -513,12 +513,10 @@ theorem isStatisticalTest_twoTailTest {T c₁ c₂ γ₁ γ₂ : X → ℝ} (hT 
     (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) (hγ₁m : Measurable γ₁) (hγ₂m : Measurable γ₂)
     (hγ₁ : ∀ x, γ₁ x ∈ Icc (0 : ℝ) 1) (hγ₂ : ∀ x, γ₂ x ∈ Icc (0 : ℝ) 1) :
     IsStatisticalTest fun x ↦ twoTailTest (T x) (c₁ x) (c₂ x) (γ₁ x) (γ₂ x) := by
-  have hcomp : IsStatisticalTest fun x ↦
-      1 - intervalTest (T x) (c₁ x) (c₂ x) (1 - γ₁ x) (1 - γ₂ x) :=
-    (isStatisticalTest_intervalTest hT hc₁ hc₂ (measurable_const.sub hγ₁m)
-      (measurable_const.sub hγ₂m)
-      (fun x ↦ ⟨sub_nonneg.2 (hγ₁ x).2, sub_le_self _ (hγ₁ x).1⟩)
-      (fun x ↦ ⟨sub_nonneg.2 (hγ₂ x).2, sub_le_self _ (hγ₂ x).1⟩)).one_sub
+  have h₁ := (IsStatisticalTest.mk hγ₁m hγ₁).one_sub
+  have h₂ := (IsStatisticalTest.mk hγ₂m hγ₂).one_sub
+  have hcomp := (isStatisticalTest_intervalTest hT hc₁ hc₂ h₁.measurable h₂.measurable
+    h₁.mem_Icc h₂.mem_Icc).one_sub
   refine .mk ?_ fun x ↦ ?_
   · simp_rw [twoTailTest_def]
     exact Measurable.ite (measurableSet_le hc₁ hc₂) hcomp.measurable measurable_const

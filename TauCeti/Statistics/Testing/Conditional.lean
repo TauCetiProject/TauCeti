@@ -484,10 +484,11 @@ theorem isUniformlyMostPowerfulUnbiasedTest_conditional_two_sided [SecondCountab
       (fun x ↦ hγ₁ (S x)) (fun x ↦ hγ₂ (S x))
   have hTi : Integrable T (P p₀) :=
     integrable_fst_exponentialFamilyMeasure (interior_maximal hUN hU p₀.property)
-  have hα : α ∈ Icc (0 : ℝ) 1 := by
-    have h := hφ.integral_mem_Icc (P p₀)
-    rwa [← integral_condExp hm, integral_congr_ae hsize, integral_const, probReal_univ,
-      one_smul] at h
+  have hnull (p : U) (hp : (WithLp.ofLp p.val).1 = η₀) : ∫ x, φ x ∂P p = α :=
+    integral_exponentialFamilyMeasure_eq_of_condExp_comap_ae_eq_const hS
+      (hUN p₀.property) (hUN p.property) (hp.trans hp₀.symm) (hφ.integrable _)
+      (hφ.integrable _) hsize
+  have hα : α ∈ Icc (0 : ℝ) 1 := hnull p₀ hp₀ ▸ hφ.integral_mem_Icc (P p₀)
   have htail (x : X) : (T x < c₁ (S x) ∨ c₂ (S x) < T x → φ x = 1) ∧
       (c₁ (S x) < T x ∧ T x < c₂ (S x) → φ x = 0) :=
     ⟨fun h ↦ twoTailTest_of_lt_or_gt h _ _, fun h ↦ twoTailTest_of_mem_Ioo h _ _⟩
@@ -501,11 +502,8 @@ theorem isUniformlyMostPowerfulUnbiasedTest_conditional_two_sided [SecondCountab
       (hUN p₀.property) (hUN p.property) hTi hc₁ hc₂ hφ hψ htail (hsize.trans hψs.symm)
       (hmom.trans hψm.symm)
   refine .mk (.mk hφ fun p hp ↦ ?_) (fun p _ ↦ ?_) fun ψ hψ hψu p _ ↦ ?_
-  · have hp' : (WithLp.ofLp p.val).1 = η₀ := hp
-    rw [testPower_def]
-    exact (integral_exponentialFamilyMeasure_eq_of_condExp_comap_ae_eq_const hS
-      (hUN p₀.property) (hUN p.property) (hp'.trans hp₀.symm) (hφ.integrable _)
-      (hφ.integrable _) hsize).le
+  · rw [testPower_def]
+    exact (hnull p hp).le
   · -- `φ` beats the constant test `α` everywhere.
     have := isProbabilityMeasure_exponentialFamilyMeasure (hUN p.property)
     have hconst_m : (P p₀)[fun x ↦ T x * α | MeasurableSpace.comap S inferInstance] =ᵐ[P p₀]
