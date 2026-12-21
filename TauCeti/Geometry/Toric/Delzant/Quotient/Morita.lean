@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Action
+public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Basic
 public import TauCeti.CategoryTheory.Groupoid.Bibundle.Morita
 public import TauCeti.Geometry.Toric.Delzant.Isotropy
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Manifold
@@ -87,23 +87,6 @@ variable {ι N V : Type*} [Fintype ι] [AddCommGroup N] [NormedAddCommGroup V] [
 
 /-! ### Isotropy groups of presentations of the Delzant orbifold -/
 
-/-- The stabilizer of a point of the level in the kernel torus, read in the multiplicative copy of
-`(ℝ / 2πℤ)^ι`, is the stabilizer of the point in the kernel of `facetTorusHom i u (2π)`. -/
-private def stabilizerKernelTorusEquiv (z : delzantLevel i u c) :
-    MulAction.stabilizer (kernelTorus i u) z ≃
-      ((facetTorusHom i u (2 * π)).ker ⊓ AddAction.stabilizer (ι → AddCircle (2 * π)) z :
-        AddSubgroup (ι → AddCircle (2 * π))) where
-  toFun g := ⟨(g : kernelTorus i u).val.toAdd, AddSubgroup.mem_inf.2
-    ⟨mem_kernelTorus.1 (g : kernelTorus i u).property, by
-      rw [AddAction.mem_stabilizer_iff, ← kernelTorus_smul_eq_vadd]
-      exact MulAction.mem_stabilizer_iff.1 g.property⟩⟩
-  invFun θ := ⟨⟨Multiplicative.ofAdd θ.val, mem_kernelTorus.2 (AddSubgroup.mem_inf.1 θ.property).1⟩,
-    by
-      rw [MulAction.mem_stabilizer_iff, kernelTorus_smul_eq_vadd]
-      exact AddAction.mem_stabilizer_iff.1 (AddSubgroup.mem_inf.1 θ.property).2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
 /-- **The isotropy groups of a presentation of the Delzant orbifold.** The isotropy group of the
 pullback of the action groupoid `N_Δ ⋉ Z` of the kernel torus on the level along a map
 `σ : S → Z`, at `s ∈ S`, has as many elements as the stabilizer of `σ s` in the kernel torus,
@@ -114,9 +97,9 @@ theorem natCard_isotropy_inducedCategory_kernelTorus {S : Type*} (σ : S → del
         fun s ↦ ActionCategory.objEquiv _ _ (σ s)) s) =
       Nat.card ((facetTorusHom i u (2 * π)).ker ⊓ AddAction.stabilizer (ι → AddCircle (2 * π))
         (σ s) : AddSubgroup (ι → AddCircle (2 * π))) :=
-  Nat.card_congr <| ((Isotropy.inducedCategoryMulEquiv _ s).trans
-    (ActionCategory.isotropyMulEquivStabilizer _ (σ s))).toEquiv.trans
-      (stabilizerKernelTorusEquiv (σ s))
+  Nat.card_congr <| (((ActionCategory.stabilizerMulEquivAutInducedCategory _ σ s).trans
+    (Isotropy.mulEquivAut _).symm).symm.trans
+      (stabilizerKernelTorusMulEquiv (σ s))).toEquiv.trans Multiplicative.toAdd
 
 /-! ### The labels are Morita invariants -/
 

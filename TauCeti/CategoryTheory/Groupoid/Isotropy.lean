@@ -17,9 +17,7 @@ arrows with source and target `x`. Its product `g * h` is `h ≫ g`, first `h` a
 it is isomorphic to Mathlib's automorphism group `CategoryTheory.Aut x`
 (`TauCeti.Isotropy.mulEquivAut`). It is equivalent to the endpoint subtype
 `{g : Quiver.Total C // g.left = x ∧ g.right = x}` (`TauCeti.Isotropy.equivSubtype`), and each
-isotropy arrow lies in the source fibre over `x` (`TauCeti.Isotropy.toSourceFiber`). The isotropy
-group of an induced category `InducedCategory D F` at `x` is the isotropy group of `D` at `F x`
-(`TauCeti.Isotropy.inducedCategoryMulEquiv`).
+isotropy arrow lies in the source fibre over `x` (`TauCeti.Isotropy.toSourceFiber`).
 
 In a groupoid, an arrow `f : x ⟶ y` conjugates the isotropy group at `x` onto the isotropy group
 at `y`, `g ↦ f g f⁻¹` (`TauCeti.Isotropy.conj`), functorially in `f`. Conjugation along an
@@ -33,7 +31,6 @@ along two arrows `x ⟶ y` differ by an inner automorphism of the isotropy group
   in a groupoid.
 * `TauCeti.Isotropy.mulEquivAut`: its isomorphism with `CategoryTheory.Aut x`.
 * `TauCeti.Isotropy.equivSubtype`: its equivalence with the endpoint subtype of total arrows.
-* `TauCeti.Isotropy.inducedCategoryMulEquiv`: the isotropy groups of an induced category.
 * `TauCeti.Isotropy.conj`: conjugation along an arrow of a groupoid.
 -/
 
@@ -182,33 +179,6 @@ theorem mulEquivAut_apply_asIso_hom (g : Isotropy C x) :
 theorem arrow_mulEquivAut_symm_apply (e : Aut x) :
     ((mulEquivAut x).symm e).arrow = ⟨x, x, e.asIso.hom⟩ :=
   (rfl)
-
-/-! ### Induced categories -/
-
-section Induced
-
-variable {E D : Type*} [Category D] [IsGroupoid D] (F : E → D)
-
-/-- **The isotropy groups of an induced category.** The arrows `x ⟶ x` of the induced category
-`InducedCategory D F` are the arrows `F x ⟶ F x` of `D`, so its isotropy group at `x` is the
-isotropy group of `D` at `F x`. This is Mathlib's identification of automorphism groups along the
-fully faithful functor `CategoryTheory.inducedFunctor F`, read through
-`TauCeti.Isotropy.mulEquivAut`. -/
-noncomputable def inducedCategoryMulEquiv (x : InducedCategory D F) :
-    Isotropy (InducedCategory D F) x ≃* Isotropy D (F x) :=
-  ((mulEquivAut x).trans
-    ((fullyFaithfulInducedFunctor F).autMulEquivOfFullyFaithful x)).trans (mulEquivAut (F x)).symm
-
-/-- The isotropy arrow of `D` corresponding to an endomorphism `f` of `x` in the induced category
-is the underlying arrow `f.hom : F x ⟶ F x`. -/
-@[simp]
-theorem inducedCategoryMulEquiv_mk {x : InducedCategory D F} (f : x ⟶ x) :
-    inducedCategoryMulEquiv F x ⟨⟨x, x, f⟩, rfl, rfl⟩ = ⟨⟨F x, F x, f.hom⟩, rfl, rfl⟩ :=
-  -- Both identifications with automorphism groups send `f` to `asIso f` (with `Quiver.homOfEq`
-  -- along `rfl`), and `inducedFunctor F` maps `f` to `f.hom`, so the arrows agree by definition.
-  Isotropy.ext (rfl)
-
-end Induced
 
 /-! ### Conjugation along an arrow -/
 
