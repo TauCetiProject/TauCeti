@@ -22,6 +22,8 @@ public section
 namespace TauCeti.PathAlgebra.Position
 
 open _root_.Quiver
+open _root_.Quiver.Path (Position)
+open _root_.Quiver.Path.Position
 
 universe u v t
 
@@ -146,7 +148,7 @@ private theorem extend {p : Path i j} {e : j ⟶ m}
   · exact (cannot_turn h g hn).elim
 
 /-- A walk traverses the interval either directly or in the reversed word. -/
-theorem Walk.segment {p : Path i j} (h : Walk p x y) :
+theorem Walk.segment_or_segment_rev {p : Path i j} (h : Walk p x y) :
     Segment (Symmetrify.of.mapPath p) x y ∨
       Segment (Symmetrify.of.mapPath p) x.rev y.rev := by
   induction h with
@@ -168,7 +170,7 @@ end
 /-- The path spelled by a nonempty walk on a string survives its relations. -/
 theorem Walk.notMem {p : Path i j} (h : Walk p x y) (hw : IsString I w) (hn : p.length ≠ 0) :
     (ofPath ⟨i, j, p⟩ : pathAlgebra k Q) ∉ I := by
-  rcases h.segment with g | g
+  rcases h.segment_or_segment_rev with g | g
   · exact hw.direct p hn g.isInfix
   · exact hw.reverse.direct p hn g.isInfix
 

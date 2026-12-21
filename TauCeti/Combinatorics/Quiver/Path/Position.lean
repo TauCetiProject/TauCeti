@@ -20,7 +20,7 @@ the path between two specified cuts in traversal order.
 
 public section
 
-namespace TauCeti.PathAlgebra
+namespace Quiver.Path
 
 open _root_.Quiver
 
@@ -240,4 +240,4 @@ end
 
 end Position
 
-end TauCeti.PathAlgebra
+end Quiver.Path

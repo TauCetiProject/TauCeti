@@ -25,6 +25,7 @@ public section
 namespace TauCeti.PathAlgebra.Position
 
 open _root_.Quiver
+open _root_.Quiver.Path (Position)
 
 universe u v t
 

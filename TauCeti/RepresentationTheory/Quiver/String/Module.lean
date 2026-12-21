@@ -28,6 +28,7 @@ public section
 namespace TauCeti.PathAlgebra
 
 open _root_.Quiver
+open _root_.Quiver.Path (Position)
 
 universe u v t
 
@@ -121,6 +122,15 @@ theorem ofPath_smul_basis {p : Path i j} (h : Position.Walk p x y) :
   simp only [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
     h.action_eq k hw.hasUniqueSteps]
 
+/-- A path with no walk starting at a position kills its basis vector. -/
+theorem ofPath_smul_basis_eq_zero {p : Path i j} (h : ¬ ∃ y, Position.Walk p x y) :
+    Ideal.Quotient.mk I (ofPath ⟨i, j, p⟩) • basis hm hle hw x = 0 := by
+  apply (basis hm hle hw).repr.injective
+  rw [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self, map_zero]
+  by_contra hn
+  obtain ⟨y, hy, -⟩ := Position.exists_walk_of_action_ne_zero hn
+  exact h ⟨y, hy⟩
+
 /-- An arrow carries a basis vector across its incident letter. -/
 theorem ofArrow_smul_basis (h : Position.Step e x y) :
     Ideal.Quotient.mk I (ofArrow e) • basis hm hle hw x = basis hm hle hw y := by
@@ -135,15 +145,19 @@ theorem ofArrow_smul_basis_eq_zero (h : ¬ ∃ y, Position.Step e x y) :
   simp only [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
     Position.action_ofArrow_eq_zero k h, map_zero]
 
+private theorem smul_eq_of_basis (r : pathAlgebra k Q ⧸ I)
+    (f : Module.End k (StringModule hm hle hw))
+    (v : StringModule hm hle hw) (h : ∀ x, r • basis hm hle hw x = f (basis hm hle hw x)) :
+    r • v = f v := by
+  have he : Algebra.lsmul k k (StringModule hm hle hw) r = f :=
+    (basis hm hle hw).ext fun x => by rw [Algebra.lsmul_apply, h]
+  rw [← Algebra.lsmul_apply k k, he]
+
 /-- Every arrow annihilates the trivial string module. -/
 theorem ofArrow_smul_nil_eq_zero (e : i ⟶ j) (v : StringModule hm hle (IsString.nil I a)) :
     Ideal.Quotient.mk I (ofArrow e) • v = 0 := by
-  have h : Algebra.lsmul k k (StringModule hm hle (IsString.nil I a))
-      (Ideal.Quotient.mk I (ofArrow e)) = 0 := by
-    refine (basis hm hle (IsString.nil I a)).ext fun x => ?_
-    rw [Algebra.lsmul_apply, LinearMap.zero_apply]
-    exact ofArrow_smul_basis_eq_zero _ _ _ fun ⟨_, g⟩ => Nat.lt_irrefl 0 g.length_pos
-  rw [← Algebra.lsmul_apply k k, h, LinearMap.zero_apply]
+  refine smul_eq_of_basis _ _ _ _ 0 v fun x => ?_
+  exact ofArrow_smul_basis_eq_zero _ _ _ fun ⟨_, g⟩ => Nat.lt_irrefl 0 g.length_pos
 
 /-- Normal form of `ofArrow_smul_nil_eq_zero` after simplifying `ofArrow`. -/
 @[simp]
@@ -157,31 +171,32 @@ identity and every other vertex idempotent acts by zero. -/
 @[simp]
 theorem vertexIdempotent_smul_nil (i : Q) (v : StringModule hm hle (IsString.nil I a)) :
     Ideal.Quotient.mk I (vertexIdempotent k i) • v = if a = i then v else 0 := by
-  have h : Algebra.lsmul k k (StringModule hm hle (IsString.nil I a))
-      (Ideal.Quotient.mk I (vertexIdempotent k i)) =
-      if a = i then 1 else 0 := by
-    refine (basis hm hle (IsString.nil I a)).ext fun x => ?_
-    have hx : x = (⟨a, .nil, .nil, rfl⟩ : Position (Path.nil : Path a a)) := by
-      apply Position.ext_length
-      exact Nat.eq_zero_of_add_eq_zero_right x.length_add
-    subst x
-    rw [Algebra.lsmul_apply, vertexIdempotent_smul_basis]
-    split <;> simp_all
-  rw [← Algebra.lsmul_apply k k, h]
-  split <;> simp
+  rw [smul_eq_of_basis hm hle (IsString.nil I a) _ (if a = i then 1 else 0) v]
+  · split <;> simp
+  intro x
+  have hx : x = (⟨a, .nil, .nil, rfl⟩ : Position (Path.nil : Path a a)) := by
+    apply Position.ext_length
+    exact Nat.eq_zero_of_add_eq_zero_right x.length_add
+  subst x
+  rw [vertexIdempotent_smul_basis]
+  split <;> simp_all
+
+private noncomputable def reverseLinearEquiv :
+    StringModule hm hle hw ≃ₗ[k] StringModule hm hle hw.reverse :=
+  Position.reversal k w
 
 /-- Reversing the word gives an isomorphic left module over the same quotient. -/
 noncomputable def reverseEquiv :
     StringModule hm hle hw ≃ₗ[pathAlgebra k Q ⧸ I] StringModule hm hle hw.reverse where
-  toFun := Position.reversal k w
-  invFun := (Position.reversal k w).symm
-  left_inv := (Position.reversal k w).left_inv
-  right_inv := (Position.reversal k w).right_inv
-  map_add' := (Position.reversal k w).map_add
+  toFun := reverseLinearEquiv hm hle hw
+  invFun := (reverseLinearEquiv hm hle hw).symm
+  left_inv := (reverseLinearEquiv hm hle hw).left_inv
+  right_inv := (reverseLinearEquiv hm hle hw).right_inv
+  map_add' := (reverseLinearEquiv hm hle hw).map_add
   map_smul' r v := by
     obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective r
     rw [RingHom.id_apply]
-    erw [smul_def hm hle hw, smul_def hm hle hw.reverse,
+    rw [smul_def hm hle hw, smul_def hm hle hw.reverse,
       IsString.quotientAction_mk hm hle hw, IsString.quotientAction_mk hm hle hw.reverse]
     exact Position.reversal_action hw.hasUniqueSteps s v
 
