@@ -81,6 +81,8 @@ Nielsen's theorem, deduced from Nielsen reduction, is in
 * `TauCeti.FreeGroup.IsNielsenReduced.length_le_norm_prod`: the **length property**; a product
   of `m` entries and inverses of a Nielsen-reduced tuple without adjacent cancelling pairs has
   length at least `m`.
+* `TauCeti.FreeGroup.IsNielsenReduced.injective_lift_iff`: a Nielsen-reduced tuple whose entries
+  are pairwise neither equal nor mutually inverse is a free basis of the subgroup it generates.
 * `TauCeti.FreeGroup.IsNielsenReduced.exists_perm_of_closure_eq_top`: a Nielsen-reduced tuple of
   `|α|` elements generating `F(α)` is the basis up to permutation and inversion.
 * `TauCeti.FreeGroup.isNielsenReduced_of_zpow`, `TauCeti.FreeGroup.isNielsenReduced_of`: nonzero
@@ -432,6 +434,44 @@ theorem length_le_norm_prod (ht : IsNielsenReduced t) {l : List (FreeGroup α)}
         omega)
     simpa [add_comm] using this
 
+/-- **Nielsen-reduced tuples are free bases** (Lyndon–Schupp, Proposition I.2.5): the entries of
+a Nielsen-reduced tuple `t` freely generate the subgroup they generate, that is
+`FreeGroup.lift t` is injective, exactly when no two entries are equal or mutually inverse. -/
+theorem injective_lift_iff (ht : IsNielsenReduced t) :
+    Function.Injective (lift t) ↔ Function.Injective t ∧ Pairwise fun i j => t i * t j ≠ 1 := by
+  classical
+  refine ⟨fun h => ⟨fun i j hij => of_injective (h (by simpa using hij)), fun i j _ hmul => ?_⟩,
+    fun ⟨hinj, hmul⟩ => (injective_iff_map_eq_one _).2 fun w hw => ?_⟩
+  · -- `lift t` sends `of i * of j`, which is not `1` for `i ≠ j`, to `t i * t j`.
+    exact of_ne_inv_of i j <| mul_eq_one_iff_eq_inv.1 <|
+      (injective_iff_map_eq_one _).1 h _ (by simpa using hmul)
+  -- Adjacent letters of a reduced word give signed entries whose product is not `1`.
+  have hc : w.toWord.IsChain fun x y =>
+      cond x.2 (t x.1) (t x.1)⁻¹ * cond y.2 (t y.1) (t y.1)⁻¹ ≠ 1 := by
+    refine isReduced_toWord.imp fun {x y} hred hprod => ?_
+    obtain ⟨i, b⟩ := x
+    obtain ⟨j, c⟩ := y
+    by_cases hij : i = j
+    · -- Equal letters have equal signs, and free groups have no elements of order two.
+      subst hij
+      obtain rfl : b = c := hred rfl
+      rw [← sq, pow_eq_one_iff_left two_ne_zero] at hprod
+      cases b
+      · exact ht.ne_one i (inv_eq_one.1 hprod)
+      · exact ht.ne_one i hprod
+    · cases b <;> cases c <;> simp only [Bool.cond_false, Bool.cond_true] at hprod
+      · exact hmul (Ne.symm hij) (inv_eq_one.1 (by rwa [mul_inv_rev]))
+      · exact hij (hinj (inv_mul_eq_one.1 hprod))
+      · exact hij (hinj (mul_inv_eq_one.1 hprod))
+      · exact hmul hij hprod
+  -- So the length property bounds the length of the reduced word of `w` by `norm 1 = 0`.
+  have hlen := ht.length_le_norm_prod (l := w.toWord.map fun x => cond x.2 (t x.1) (t x.1)⁻¹)
+    (fun u hu => by
+      obtain ⟨⟨i, b⟩, -, rfl⟩ := List.mem_map.1 hu
+      cases b <;> simp)
+    ((List.isChain_map _).2 hc)
+  rw [← lift_mk, mk_toWord, hw] at hlen
+  simpa using hlen
 
 end IsNielsenReduced
 

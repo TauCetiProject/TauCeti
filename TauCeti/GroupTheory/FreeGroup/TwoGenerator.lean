@@ -55,6 +55,8 @@ elements to `0`.
   elements `aⁿ` and `b` freely generate a free group of rank two.
 * `FreeGroup.of_notMem_closure_of_pow_of_ne`: for distinct basis elements `a`, `b` and `n ≠ 1`,
   the subgroup `⟨aⁿ, b⟩` does not contain `a`.
+* `TauCeti.FreeGroup.not_surjective_lift_of_pow_of_ne`: for distinct basis elements `a`, `b` and
+  `n ≠ 1`, the elements `aⁿ` and `b` do not generate the free group.
 
 ## References
 
@@ -179,3 +181,25 @@ example : Function.Injective (lift ![(of 0 : FreeGroup (Fin 2)) ^ 2, of 1]) ∧
     (by decide) (h ▸ Subgroup.mem_top _)
 
 end FreeGroup
+
+namespace TauCeti.FreeGroup
+
+open _root_.FreeGroup
+
+variable {α : Type*} {a b : α} {n : ℕ}
+
+/-- For distinct basis elements `a` and `b` of a free group and `n ≠ 1`, the elements `aⁿ` and `b`
+do not generate the free group, since `⟨aⁿ, b⟩` does not contain `a`. -/
+theorem closure_range_ne_top_of_pow_of_ne (hab : a ≠ b) (hn : n ≠ 1) :
+    Subgroup.closure (Set.range ![of a ^ n, of b]) ≠ ⊤ := by
+  rw [Matrix.range_cons_cons_empty]
+  exact fun h => of_notMem_closure_of_pow_of_ne hab hn (h ▸ Subgroup.mem_top _)
+
+/-- For distinct basis elements `a` and `b` of a free group and `n ≠ 1`, the homomorphism
+`FreeGroup (Fin 2) →* FreeGroup α` sending the two generators to `aⁿ` and `b` is not surjective. -/
+theorem not_surjective_lift_of_pow_of_ne (hab : a ≠ b) (hn : n ≠ 1) :
+    ¬Function.Surjective (FreeGroup.lift ![of a ^ n, of b]) := by
+  rw [lift_surjective_iff_closure_range_eq_top]
+  exact closure_range_ne_top_of_pow_of_ne hab hn
+
+end TauCeti.FreeGroup
