@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.Blowup.Ramification
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
+import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal.Regular
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.RingTheory.KrullDimension.Basic
@@ -91,7 +93,6 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
 /-- The ramification ideal has the same stalk as the `(c - 1)`-st power of the exceptional
 ideal at every point over the regular center point `ξ` of codimension `c ≥ 1`. -/
 theorem stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq
-    (hξ : IsLocalRing.maximalIdeal (X.presheaf.stalk ξ) ≠ ⊥)
     (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
     [(vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowup.Over (Spec (.of R))]
     [(vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowupToBase.IsOver (Spec (.of R))]
@@ -102,6 +103,14 @@ theorem stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq
     (ramificationIdealSheaf R I.blowupToBase).stalkIdeal z =
       ((I.comap I.blowupToBase) ^ (c - 1)).stalkIdeal z := by
   intro I
+  have hξ : IsLocalRing.maximalIdeal (X.presheaf.stalk ξ) ≠ ⊥ := by
+    intro h
+    have hzero : I.stalkIdeal (I.blowupToBase z) = ⊥ := by
+      rw [show I.blowupToBase z = ξ from hz]
+      exact (stalkIdeal_vanishingIdeal_closure_singleton_self ξ).trans h
+    have hne := I.isEffectiveCartier_comap_blowupToBase.stalkIdeal_ne_bot z
+    rw [stalkIdeal_comap, hzero, Ideal.map_bot] at hne
+    exact hne rfl
   obtain ⟨m, hm⟩ := IsLocalRing.exists_ringKrullDim_eq_succ_of_maximalIdeal_ne_bot hξ
   obtain ⟨U, hξU, s, hof, hreg⟩ := exists_affineOpen_isWeaklyRegular_vanishingIdeal hm
   obtain ⟨_, j, _, ⟨p, rfl⟩, hchart⟩ :=
