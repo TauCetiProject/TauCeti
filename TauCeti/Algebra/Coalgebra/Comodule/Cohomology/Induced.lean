@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Derived
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Fixed
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Exact
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Injective
-public import TauCeti.CategoryTheory.CommSq
+public import Mathlib.CategoryTheory.CommSq
 public import TauCeti.CategoryTheory.Abelian.RightDerived
 
 /-!
@@ -120,12 +120,16 @@ theorem cohomologyInducedIso_zero_hom_comp_cohomologyZeroIso_hom
     (ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom)
     (ComoduleCat.fixedFunctor R C)
     (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).symm V
-  have h := CategoryTheory.CommSq.vert_inv
-    (g := (f.rightDerivedInducedFixedIso.{u, v, w, y} 0).app V)
+  have hsq := CategoryTheory.CommSq.horiz_inv
+    (f := asIso ((ComoduleCat.fixedFunctor R D).toRightDerivedZero.app V))
+    (i := asIso ((ComoduleCat.fixedFunctor R C).toRightDerivedZero.app
+      ((ComoduleCat.inducedFunctor f.toCoalgHom).obj V)))
+    (g := ((f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).app V).inv)
+    (h := ((f.rightDerivedInducedFixedIso.{u, v, w, y} 0).app V).hom) ⟨hP⟩
+  rw [asIso_inv, asIso_inv, ← IsIso.eq_inv_of_hom_inv_id hD,
+    ← IsIso.eq_inv_of_hom_inv_id hC] at hsq
+  have h := hsq.vert_inv (g := (f.rightDerivedInducedFixedIso.{u, v, w, y} 0).app V)
     (h := ((f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).app V).symm)
-    (CategoryTheory.CommSq.of_comp_eq_id_of_epi
-      (a := ((f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).app V).inv)
-      (b := ((f.rightDerivedInducedFixedIso.{u, v, w, y} 0).app V).hom) ⟨hP⟩ hD hC)
   rw [cohomologyInducedIso_hom, Category.assoc, Category.assoc]
   exact (Iso.inv_comp_eq _).2 (h.w.symm.trans (Category.assoc _ _ _))
 
