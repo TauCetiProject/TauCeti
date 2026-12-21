@@ -197,9 +197,10 @@ theorem distribHaarChar_map_subtype {R : Subring A} (hR : IsCompact (R : Set A))
 
 omit [LocallyCompactSpace A] in
 /-- **Matrices over a compact open subring preserve Haar measure.** If `R` is a compact open
-subring of a σ-compact ring `A` and `ν` is an additive Haar measure on `ι → A`, for instance the
-product `Measure.pi fun _ ↦ μ` of copies of an additive Haar measure `μ` on `A`, every
-`V ∈ GL_ι(R)` preserves `ν`. -/
+subring of a σ-compact ring `A` and `ν` is an additive Haar measure on `ι → A`, every
+`V ∈ GL_ι(R)` preserves `ν`. For instance, when `A` is also second countable (so the product
+σ-algebra on `ι → A` is Borel), `ν` can be the product `Measure.pi fun _ ↦ μ` of copies of an
+additive Haar measure `μ` on `A`. -/
 theorem measurePreserving_map_subtype_mulVec [SigmaCompactSpace A] [MeasurableSpace (ι → A)]
     [BorelSpace (ι → A)] {R : Subring A} (hR : IsCompact (R : Set A)) (hRo : IsOpen (R : Set A))
     (ν : Measure (ι → A)) [ν.IsAddHaarMeasure] (V : GL ι R) :
