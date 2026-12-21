@@ -120,24 +120,22 @@ def ofConstHom {A B : ConstantDifferenceSystem q}
       ofConstHom (Y * X) (by rw [Matrix.mul_assoc, hX, ← Matrix.mul_assoc, hY, Matrix.mul_assoc]) :=
   by ext; simp
 
-private theorem reindex_toPEquiv_toMatrix_intertwines {m n : ℕ} (e : Fin m ≃ Fin n)
-    (M : Matrix (Fin m) (Fin m) K) :
-    e.symm.toPEquiv.toMatrix * M = Matrix.reindex e e M * e.symm.toPEquiv.toMatrix := by
-  rw [PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
-  simp [Matrix.reindex_apply, Matrix.submatrix_submatrix]
+private theorem val_map_reindexRingEquiv {m n : ℕ} (e : Fin m ≃ Fin n)
+    (U : (Matrix (Fin m) (Fin m) K)ˣ) :
+    (Units.map (Matrix.reindexRingEquiv K e).toMonoidHom U).val = Matrix.reindex e e U.val := by
+  rw [Units.coe_map, RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom,
+    Matrix.coe_reindexRingEquiv]
 
 /-- Reindexing a system along an equivalence of index sets gives an isomorphism. -/
 def reindexIso {A B : ConstantDifferenceSystem q} (e : Fin A.size ≃ Fin B.size)
     (h : B.matrix = Units.map (Matrix.reindexRingEquiv K e).toMonoidHom A.matrix) : A ≅ B where
   hom := ofConstHom e.symm.toPEquiv.toMatrix (by
-    rw [h, Units.coe_map, RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom,
-      Matrix.coe_reindexRingEquiv]
-    exact reindex_toPEquiv_toMatrix_intertwines e A.matrix.val)
+    rw [h, val_map_reindexRingEquiv]
+    exact PEquiv.toMatrix_toPEquiv_mul_eq_reindex_mul e A.matrix.val)
   inv := ofConstHom e.toPEquiv.toMatrix (by
-    rw [h, Units.coe_map, RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom,
-      Matrix.coe_reindexRingEquiv]
+    rw [h, val_map_reindexRingEquiv]
     simpa [Matrix.reindex_apply, Matrix.submatrix_submatrix] using
-      reindex_toPEquiv_toMatrix_intertwines e.symm (Matrix.reindex e e A.matrix.val))
+      PEquiv.toMatrix_toPEquiv_mul_eq_reindex_mul e.symm (Matrix.reindex e e A.matrix.val))
   hom_inv_id := by
     rw [ofConstHom_comp]
     exact hom_ext (by simp [← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans])

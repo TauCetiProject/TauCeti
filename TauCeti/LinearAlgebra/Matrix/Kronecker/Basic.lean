@@ -68,8 +68,18 @@ open scoped Kronecker
 
 namespace Matrix
 
+/-- The matrix of a permutation intertwines a square matrix with its reindexing. -/
+theorem _root_.PEquiv.toMatrix_toPEquiv_mul_eq_reindex_mul
+    {K m n : Type*} [NonAssocSemiring K] [Fintype m] [Fintype n] [DecidableEq m]
+    (e : m ≃ n)
+    (M : Matrix m m K) :
+    e.symm.toPEquiv.toMatrix * M = Matrix.reindex e e M * e.symm.toPEquiv.toMatrix := by
+  rw [PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
+  simp [Matrix.reindex_apply, Matrix.submatrix_submatrix]
+
 /-- The matrix of a product equivalence is the Kronecker product of its two matrices. -/
-theorem toPEquiv_toMatrix_kronecker {K m n p q : Type*} [MulZeroOneClass K]
+theorem _root_.PEquiv.toMatrix_toPEquiv_kronecker_toMatrix_toPEquiv
+    {K m n p q : Type*} [MulZeroOneClass K]
     [DecidableEq n] [DecidableEq q]
     (e : m ≃ n) (f : p ≃ q) :
     (e.toPEquiv.toMatrix ⊗ₖ f.toPEquiv.toMatrix : Matrix _ _ K) =

@@ -112,6 +112,22 @@ theorem laurentMatrixMul_smul {α : Type*} [NonUnitalNonAssocSemiring R] [Fintyp
   exact laurentConv_smul _ c (fun a b ↦ by simp only [Matrix.mulAddMonoidHom_apply,
     Matrix.mul_smul]) F G
 
+variable {K : Type*}
+
+/-- Reindexing each coefficient commutes with Laurent matrix multiplication when the two
+factors use the same equivalence on their shared index. -/
+theorem mapRange_reindex_laurentMatrixMul [NonUnitalNonAssocSemiring K]
+    {l m n l' m' n' : Type*} [Fintype m] [Fintype m']
+    (e₁ : l ≃ l') (e₂ : m ≃ m') (e₃ : n ≃ n')
+    (F : ℤ →₀ Matrix l m K) (G : ℤ →₀ Matrix m n K) :
+    (F.laurentMatrixMul G).mapRange (Matrix.reindex e₁ e₃) (by rfl) =
+      (F.mapRange (Matrix.reindex e₁ e₂) (by rfl)).laurentMatrixMul
+        (G.mapRange (Matrix.reindex e₂ e₃) (by rfl)) := by
+  ext k i j
+  simp only [mapRange_apply, laurentMatrixMul_apply, Matrix.reindex_apply, Matrix.submatrix_apply,
+    Matrix.sum_apply, support_mapRange_of_injective _ _ (Matrix.reindex e₁ e₂).injective,
+    Matrix.submatrix_mul_equiv]
+
 end Finsupp
 
 namespace Equiv
@@ -135,7 +151,7 @@ theorem laurentReindexMatrix_eq_single [Zero K] [One K] [DecidableEq m] (e : m �
   simp [laurentReindexMatrix]
 
 /-- The equivalence matrix family vanishes in every nonzero degree. -/
-@[simp] theorem laurentReindexMatrix_apply_ne_zero [Zero K] [One K] [DecidableEq m] (e : m ≃ n)
+@[simp] theorem laurentReindexMatrix_apply_of_ne_zero [Zero K] [One K] [DecidableEq m] (e : m ≃ n)
     {k : ℤ} (hk : k ≠ 0) : e.laurentReindexMatrix (K := K) k = 0 := by
   simp [laurentReindexMatrix, hk]
 
@@ -150,7 +166,8 @@ theorem laurentReindexMatrix_eq_single [Zero K] [One K] [DecidableEq m] (e : m �
     (laurentReindexMatrix (K := K) e₂).laurentMatrixMul (laurentReindexMatrix e₁) =
       laurentReindexMatrix (e₁.trans e₂) := by
   rw [laurentReindexMatrix, laurentReindexMatrix, laurentReindexMatrix,
-    Finsupp.laurentMatrixMul_single_single, add_zero, ← PEquiv.toMatrix_trans]
+    Finsupp.laurentMatrixMul_single_single, add_zero, ← PEquiv.toMatrix_trans,
+    ← Equiv.toPEquiv_trans]
   -- The inverse of a composite reverses the order of the equivalences.
   rfl
 

@@ -101,7 +101,7 @@ full subcategory of regular singular `q`-difference modules over `ℂ({z})`. -/
     (fun A ↦ FrobeniusModuleCat.isRegularSingular_iff.mpr
       (MatrixDifferenceSystem.isRegularSingular_ofConstant q A.matrix))
 
-theorem toRegularSingular_map {q : ℂˣ} {A B : ConstantDifferenceSystem q} (f : A ⟶ B) :
+theorem toRegularSingular_map_hom {q : ℂˣ} {A B : ConstantDifferenceSystem q} (f : A ⟶ B) :
     ((toRegularSingular q).map f).hom =
       (realization (rescale q).toRingEquiv.toRingHom).map (laurentHom f) := (rfl)
 

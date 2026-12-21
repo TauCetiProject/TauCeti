@@ -61,20 +61,6 @@ theorem laurentFlatten_eq_mapRange [Zero K] {m₁ m₂ n₁ n₂ : ℕ}
     (c • F).laurentFlatten = c • F.laurentFlatten :=
   mapRange_smul c F (fun _ ↦ rfl)
 
-/-- Reindexing each coefficient commutes with Laurent matrix multiplication when the two
-factors use the same equivalence on their shared index. -/
-theorem mapRange_reindex_laurentMatrixMul [NonUnitalNonAssocSemiring K]
-    {l m n l' m' n' : Type*} [Fintype m] [Fintype m']
-    (e₁ : l ≃ l') (e₂ : m ≃ m') (e₃ : n ≃ n')
-    (F : ℤ →₀ Matrix l m K) (G : ℤ →₀ Matrix m n K) :
-    (F.laurentMatrixMul G).mapRange (Matrix.reindex e₁ e₃) (by rfl) =
-      (F.mapRange (Matrix.reindex e₁ e₂) (by rfl)).laurentMatrixMul
-        (G.mapRange (Matrix.reindex e₂ e₃) (by rfl)) := by
-  ext k i j
-  simp only [mapRange_apply, laurentMatrixMul_apply, Matrix.reindex_apply, Matrix.submatrix_apply,
-    Matrix.sum_apply, support_mapRange_of_injective _ _ (Matrix.reindex e₁ e₂).injective,
-    Matrix.submatrix_mul_equiv]
-
 /-- Flattened Laurent Kronecker products satisfy the mixed-product identity. -/
 theorem laurentFlatten_laurentMatrixMul_laurentKronecker_laurentMatrixMul [CommSemiring K]
     {m₁ m₂ n₁ n₂ l₁ l₂ : ℕ}
@@ -154,14 +140,15 @@ theorem mapRange_reindex_laurentFlatten_laurentKronecker_comm [NonUnitalNonAssoc
     kroneckerAddMonoidHom_apply]
   exact Matrix.reindex_finProdFinEquiv_kronecker_comm A B
 
-theorem laurentFlatten_laurentReindexMatrix_laurentKronecker [NonAssocSemiring K] {m₁ m₂ n₁ n₂ : ℕ}
+theorem laurentFlatten_laurentReindexMatrix_laurentKronecker_laurentReindexMatrix
+    [NonAssocSemiring K] {m₁ m₂ n₁ n₂ : ℕ}
     (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
     ((laurentReindexMatrix (K := K) e₁).laurentKronecker (laurentReindexMatrix e₂)).laurentFlatten =
       laurentReindexMatrix (finProdFinCongr e₁ e₂) := by
   rw [laurentReindexMatrix_eq_single, laurentReindexMatrix_eq_single,
     laurentReindexMatrix_eq_single,
     laurentFlatten_single_laurentKronecker_single_zero,
-    Matrix.reindex_finProdFinEquiv_toPEquiv_toMatrix_kronecker]
+    Matrix.reindex_finProdFinEquiv_toMatrix_toPEquiv_kronecker]
 
 theorem laurentFlatten_single_one_laurentKronecker_single_one [NonAssocSemiring K] (m n : ℕ) :
     laurentFlatten ((Finsupp.single (0 : ℤ) (1 : Matrix (Fin m) (Fin m) K)).laurentKronecker
@@ -176,7 +163,8 @@ theorem laurentFlatten_single_one_laurentKronecker_laurentReindexMatrix [NonAsso
       (laurentReindexMatrix e)).laurentFlatten =
       laurentReindexMatrix (finProdFinCongr (Equiv.refl (Fin a)) e) := by
   simpa only [laurentReindexMatrix_refl] using
-    laurentFlatten_laurentReindexMatrix_laurentKronecker (K := K) (Equiv.refl (Fin a)) e
+    laurentFlatten_laurentReindexMatrix_laurentKronecker_laurentReindexMatrix
+      (K := K) (Equiv.refl (Fin a)) e
 
 theorem laurentFlatten_laurentReindexMatrix_laurentKronecker_single_one [NonAssocSemiring K]
     {a b : ℕ} (e : Fin a ≃ Fin b) (c : ℕ) :
@@ -184,6 +172,7 @@ theorem laurentFlatten_laurentReindexMatrix_laurentKronecker_single_one [NonAsso
       (single 0 (1 : Matrix (Fin c) (Fin c) K))).laurentFlatten =
       laurentReindexMatrix (finProdFinCongr e (Equiv.refl (Fin c))) := by
   simpa only [laurentReindexMatrix_refl] using
-    laurentFlatten_laurentReindexMatrix_laurentKronecker (K := K) e (Equiv.refl (Fin c))
+    laurentFlatten_laurentReindexMatrix_laurentKronecker_laurentReindexMatrix
+      (K := K) e (Equiv.refl (Fin c))
 
 end Finsupp
