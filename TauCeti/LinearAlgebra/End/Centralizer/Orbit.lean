@@ -65,7 +65,7 @@ theorem centralizer_smul_eq_of_mem_eigenlines (hV : finrank K V = 2) (hT : ∀ a
   have he := eigenspace_eq_submodule_of_le hV (hT a) ha
   rw [p.submodule_eq, span_singleton_le_iff_mem, mem_eigenspace_iff] at ha
   have hm : u • p.rep ∈ p.submodule := by
-    rw [← he, mem_eigenspace_iff, submonoid_unit_smul_apply,
+    rw [← he, mem_eigenspace_iff, units_smul_def,
       (Subalgebra.mem_centralizer_singleton_iff.mp u.val.property).apply_apply, ha, map_smul]
   rw [p.submodule_eq, mem_span_singleton] at hm
   rw [← p.mk_rep, Projectivization.smul_mk, Projectivization.mk_eq_mk_iff']
