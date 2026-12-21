@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap.Functoriality
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.DerivedTensor
-public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SMul
 public import TauCeti.Algebra.Homology.Linear
 import all TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap
 
@@ -242,36 +241,6 @@ theorem exists_homotopy_iff_augmentation_eq (M : BrownModel B b H R P ind)
   exact sub_eq_zero.1 h.symm
 
 end Lift
-
-end BrownModel
-
-namespace RowFiniteContinuationCocycle
-
-variable {B B' : Type u} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' : B'}
-  {R : Type u} [CommRing R] {P Q : Type u} {ind : P → ℤ} {indQ : Q → ℤ}
-  {mP : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
-    (cubicalChainGrading (MooreLoopSpace B b) R) (cubicalChainDifferential (MooreLoopSpace B b) R)
-    P ind}
-  {mQ : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B' b' R)
-    (cubicalChainGrading (MooreLoopSpace B' b') R)
-    (cubicalChainDifferential (MooreLoopSpace B' b') R) Q indQ}
-  {φ : C(B, B')} {hb : φ b = b'}
-
-/-- The direct map along `r • ν` is `r` times the direct map along `ν`. -/
-@[simp]
-theorem directMap_smul (r : R)
-    (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
-    (𝓕 : DGLocalSystem.{uM} B' b' R) :
-    (r • ν).directMap 𝓕 = r • ν.directMap 𝓕 := by
-  ext n x
-  apply (mQ.coefficientCochainComplexXEquiv _ n).injective
-  apply Subtype.ext
-  simp only [directMap_f_apply, coefficientMap_smul, HomologicalComplex.smul_f_apply,
-    ModuleCat.hom_smul, LinearMap.smul_apply, map_smul, Submodule.coe_smul]
-
-end RowFiniteContinuationCocycle
-
-namespace BrownModel
 
 section Scalar
 

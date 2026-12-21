@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.BaseChange
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Map
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SMul
 -- The coefficient complexes are graded cochain complexes, and the fibration comparison to the
 -- chains on `E` a graded cochain map followed by the cubical identification; the homotopy of this
 -- file is built on that description, which stays hidden from consumers. The map of fibres of a
@@ -357,6 +358,18 @@ theorem homologyMap_coefficientCochainComplexMap_pullback_map_comp_directMap
       homologyMap (ν.directMap 𝓕) i ≫ homologyMap (mQ.coefficientCochainComplexMap _ _ g) i := by
   rw [← homologyMap_comp, ← homologyMap_comp,
     coefficientCochainComplexMap_pullback_map_comp_directMap]
+
+/-- The direct map along `r • ν` is `r` times the direct map along `ν`. -/
+@[simp]
+theorem directMap_smul (r : R)
+    (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
+    (𝓕 : DGLocalSystem.{uM} B' b' R) :
+    (r • ν).directMap 𝓕 = r • ν.directMap 𝓕 := by
+  ext n x
+  apply (mQ.coefficientCochainComplexXEquiv _ n).injective
+  apply Subtype.ext
+  simp only [directMap_f_apply, coefficientMap_smul, HomologicalComplex.smul_f_apply,
+    ModuleCat.hom_smul, LinearMap.smul_apply, map_smul, Submodule.coe_smul]
 
 /-- **The direct map of a square through the direct map of its coefficients.** For a commutative
 square `p' ∘ h = φ ∘ p`, pushing coefficients forward along the morphism
