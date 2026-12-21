@@ -59,7 +59,9 @@ This file constructs that weight and proves its basic estimates. The **tail weig
   (`TauCeti.eventually_hasDerivAt_sqrt_tailWeight`) is therefore bounded
   (`TauCeti.isBigO_deriv_sqrt_tailWeight`). These `isBigO` bounds are only asymptotic, so they
   say nothing about `σ` on a finite interval. Pointwise, `|(‖γ‖^{-1/2})'|` is at most
-  `(‖γ'‖ / ‖γ‖) ‖γ‖^{-1/2}` (`TauCeti.abs_deriv_sqrt_inv_norm_le`), and the lower bound
+  `(‖γ'‖ / ‖γ‖) ‖γ‖^{-1/2}` (`TauCeti.abs_deriv_sqrt_inv_norm_le`), so eventually
+  `|(σ^{1/2})'| ≤ (‖γ'‖ / ‖γ‖) σ^{1/2}` (`TauCeti.eventually_abs_deriv_sqrt_tailWeight_le`), and
+  the lower bound
   `s⁻² = O(‖γ‖)` with `γ' = O(s⁻³)` makes `‖γ'‖ / ‖γ‖` of order `s⁻¹`, hence bounded, at `+∞`
   (`TauCeti.isBigO_norm_div_norm_inv`, `TauCeti.isBigO_norm_mul_inv_norm_one`). So for a `C¹`
   velocity that does not vanish on `[a, ∞)`, these two fold estimates give
@@ -431,6 +433,20 @@ theorem isBigO_deriv_tailWeight (hγd : ∀ᶠ s in atTop, HasDerivAt γ (γ' s)
   ((isBigO_inner_div_norm_pow_three hγ hγ').neg_left).congr'
     ((eventually_hasDerivAt_tailWeight hγd hne).mono fun _ hs ↦ hs.deriv.symm) EventuallyEq.rfl
 
+/-- **The derivative of `σ^{1/2}` on the tail.** Where `γ` is eventually differentiable and
+nonzero, eventually `|(σ^{1/2})'| ≤ (‖γ'‖ / ‖γ‖) σ^{1/2}`: on `(a + 1, ∞)` the square root of the
+tail weight is `‖γ‖^{-1/2}`, whose derivative obeys this bound
+(`TauCeti.abs_deriv_sqrt_inv_norm_le`). -/
+theorem eventually_abs_deriv_sqrt_tailWeight_le (hγd : ∀ᶠ s in atTop, DifferentiableAt ℝ γ s)
+    (hne : ∀ᶠ s in atTop, γ s ≠ 0) :
+    ∀ᶠ s in atTop, |deriv (fun s ↦ √(tailWeight γ c a s)) s| ≤
+      ‖deriv γ s‖ / ‖γ s‖ * √(tailWeight γ c a s) := by
+  filter_upwards [hγd, hne, eventually_gt_atTop (a + 1)] with s hd h0 hs
+  have hloc : (fun s ↦ √(tailWeight γ c a s)) =ᶠ[𝓝 s] fun s ↦ √‖γ s‖⁻¹ :=
+    (eventually_gt_nhds hs).mono fun r hr ↦ by simp only [tailWeight_of_add_one_le hr.le]
+  rw [hloc.deriv_eq, tailWeight_of_add_one_le hs.le, div_eq_mul_inv]
+  exact abs_deriv_sqrt_inv_norm_le hd h0
+
 /-- **The square root of the tail weight has bounded derivative.** If `γ` eventually has
 derivative `γ'`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then the derivative of `σ^{1/2}` is
 bounded at `+∞`: it is at most `(‖γ'‖ / ‖γ‖) σ^{1/2} = O(s⁻¹ · s)`. On a far tail `(s₀, ∞)` where
@@ -447,12 +463,10 @@ theorem isBigO_deriv_sqrt_tailWeight (hγd : ∀ᶠ s in atTop, HasDerivAt γ (�
   have hb : deriv (fun s ↦ √(tailWeight γ c a s)) =O[atTop]
       fun s ↦ ‖γ' s‖ / ‖γ s‖ * √(tailWeight γ c a s) := by
     refine IsBigO.of_bound 1 ?_
-    filter_upwards [hγd, hne, eventually_gt_atTop (a + 1)] with s hd h0 hs
-    have hloc : (fun s ↦ √(tailWeight γ c a s)) =ᶠ[𝓝 s] fun s ↦ √‖γ s‖⁻¹ :=
-      (eventually_gt_nhds hs).mono fun r hr ↦ by simp only [tailWeight_of_add_one_le hr.le]
-    rw [hloc.deriv_eq, tailWeight_of_add_one_le hs.le, one_mul, Real.norm_eq_abs,
-      Real.norm_of_nonneg (by positivity), div_eq_mul_inv, ← hd.deriv]
-    exact abs_deriv_sqrt_inv_norm_le hd.differentiableAt h0
+    filter_upwards [eventually_abs_deriv_sqrt_tailWeight_le
+      (hγd.mono fun _ hd ↦ hd.differentiableAt) hne, hγd] with s hs hd
+    rw [one_mul, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity), ← hd.deriv]
+    exact hs
   refine hb.trans (((isBigO_norm_div_norm_inv hγ hγ').mul
     (isBigO_sqrt_tailWeight hγ)).trans_eventuallyEq ?_)
   filter_upwards [eventually_gt_atTop 0] with s hs
@@ -476,14 +490,10 @@ theorem tendsto_deriv_sqrt_tailWeight_div_sqrt_cocompact
     simp [hloc.deriv_eq]
   · refine squeeze_zero_norm' ?_ (((isBigO_norm_div_norm_inv hfold hfold').trans_tendsto
       tendsto_inv_atTop_zero))
-    filter_upwards [hγd, eventually_ne_zero_of_inv_sq_isBigO hfold,
-      eventually_gt_atTop (a + 1)] with s hd h0 hs
-    have hr : 0 < √‖γ s‖⁻¹ := Real.sqrt_pos.2 (inv_pos.2 (norm_pos_iff.2 h0))
-    have hloc : (fun s ↦ √(tailWeight γ c a s)) =ᶠ[𝓝 s] fun s ↦ √‖γ s‖⁻¹ :=
-      (eventually_gt_nhds hs).mono fun r hr ↦ by simp only [tailWeight_of_add_one_le hr.le]
-    rw [hloc.deriv_eq, tailWeight_of_add_one_le hs.le, Real.norm_eq_abs, abs_div, abs_of_pos hr,
-      div_le_iff₀ hr, div_eq_mul_inv]
-    exact abs_deriv_sqrt_inv_norm_le hd h0
+    filter_upwards [eventually_abs_deriv_sqrt_tailWeight_le hγd
+      (eventually_ne_zero_of_inv_sq_isBigO hfold)] with s hs
+    rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (Real.sqrt_nonneg _)]
+    exact div_le_of_le_mul₀ (Real.sqrt_nonneg _) (by positivity) hs
 
 /-- **The square root of the tail weight varies slowly.** If `γ` is `C¹` and does not vanish on
 `[a, ∞)`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then `|(σ^{1/2})'| ≤ K σ^{1/2}` on the
