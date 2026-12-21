@@ -245,7 +245,10 @@ theorem map_comp_linearization_hom_iff_systemMatrix_submatrix
   have hmat : LinearMap.toMatrix b c f.hom = (1 : Matrix ι ι R).submatrix e id :=
     Matrix.ext fun i j ↦ (LinearMap.toMatrix_apply b c f.hom i j).trans (he i j)
   rw [map_comp_linearization_hom_iff_toMatrix b c f, hmat,
-    Matrix.map_submatrix_one σ e id, Matrix.one_submatrix_id_mul e]
+    Matrix.map_submatrix_one σ e id]
+  have hrows := Matrix.one_submatrix_mul e (Equiv.refl ι) (M.systemMatrix b).val
+  simp only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp] at hrows
+  rw [hrows]
 
 /-- Reindexing a basis reindexes the rows and columns of its system matrix. -/
 @[simp]

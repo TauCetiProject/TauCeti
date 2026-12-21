@@ -74,8 +74,7 @@ abbrev LeadingIdx.last (i : Fin n) : α i ↪ LeadingIdx α i.succ :=
 @[simp] theorem leadingSumEquiv_apply_inl (i : Fin n) (p : LeadingIdx α i.castSucc) :
     leadingSumEquiv i (Sum.inl p) = LeadingIdx.old i p := by
   apply Subtype.ext
-  simp [leadingSumEquiv, Equiv.subtypeEquivRight_apply, subtypeOrEquiv_symm_inl,
-    LeadingIdx.old, Subtype.impEmbedding]
+  simp [leadingSumEquiv, Equiv.subtypeEquivRight_apply, subtypeOrEquiv_symm_inl]
 
 @[simp] theorem leadingSumEquiv_apply_inr (i : Fin n) (a : α i) :
     leadingSumEquiv i (Sum.inr a) = LeadingIdx.last i a := by
@@ -225,7 +224,12 @@ theorem _root_.Matrix.BlockTriangular.submatrix_mulVec_extendByZero_old
   classical
   have he := hG.submatrix_mul_inclusion_old i
   have hv := congrArg (fun A ↦ A *ᵥ v) he
-  simpa only [← Matrix.mulVec_mulVec, Function.ExtendByZero.submatrix_one_mulVec] using hv
+  have hext (w : LeadingIdx α i.castSucc → S) :
+      Function.ExtendByZero.linearMap S S (LeadingIdx.old i) w =
+        Function.extend (LeadingIdx.old i) w 0 :=
+    funext (Function.ExtendByZero.linearMap_apply S S _ w)
+  simpa only [← Matrix.mulVec_mulVec, ← Matrix.mulVec_extend_zero (LeadingIdx.old i).injective,
+    Matrix.one_mulVec, hext] using hv
 
 /-- A block unitriangular matrix acts as the identity on the last block of a leading vector. -/
 theorem _root_.Matrix.BlockUnitriangular.submatrix_mulVec_last

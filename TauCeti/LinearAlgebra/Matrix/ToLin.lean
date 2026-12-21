@@ -34,6 +34,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
 
 ## Main results
 
+* `Function.ExtendByZero.toMatrix_linearMap`: the matrix of extension by zero is given by the
+  columns of the identity selected by the embedding.
 * `TauCeti.Algebra.endAlgEquivMatrix`: the above, read off the basis
   `Module.finBasisOfFinrankEq`.
 * `TauCeti.Algebra.endAlgEquivMatrix_apply`: its evaluation as `LinearMap.toMatrix` in that basis.
@@ -117,23 +119,6 @@ theorem toMatrix_linearMap {ι κ S : Type*} [CommSemiring S]
   simp only [LinearMap.toMatrix_apply, Pi.basisFun_repr, Pi.basisFun_apply,
     Function.ExtendByZero.linearMap_single S e.injective]
   simp [Pi.single_apply, Matrix.one_apply]
-
-open Matrix in
-/-- The columns of the identity selected by an embedding act on vectors by extension by zero. -/
-theorem submatrix_one_mulVec {ι κ S : Type*} [Semiring S] [Fintype ι]
-    [DecidableEq κ] (e : ι ↪ κ) (w : ι → S) :
-    (1 : Matrix κ κ S).submatrix id e *ᵥ w = linearMap S S e w := by
-  classical
-  funext p
-  rw [Matrix.mulVec_apply_eq_sum]
-  by_cases hp : p ∈ Set.range e
-  · obtain ⟨q, rfl⟩ := hp
-    rw [linearMap_apply_of_injective S e.injective]
-    simp [Matrix.submatrix_apply, Matrix.one_apply, e.injective.eq_iff]
-  · rw [linearMap_apply_of_notMem_range S w hp]
-    exact Finset.sum_eq_zero fun q _ ↦ by
-      have hne : p ≠ e q := fun h ↦ hp ⟨q, h.symm⟩
-      simp only [Matrix.submatrix_apply, id_eq, Matrix.one_apply, hne, ite_false, zero_mul]
 
 end Function.ExtendByZero
 

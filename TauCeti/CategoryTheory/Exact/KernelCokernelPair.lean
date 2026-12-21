@@ -40,6 +40,8 @@ category with homology the notion coincides with Mathlib's
 
 ## Main results
 
+* `CategoryTheory.ShortComplex.ShortExact.of_map`: a functor reflecting the relevant
+  (co)limits reflects short exactness.
 * `TauCeti.IsKernelCokernelPair.of_iso` and `TauCeti.isKernelCokernelPair_iff_of_iso`: the
   class of kernel–cokernel pairs is closed under isomorphism of short complexes, as an exact
   structure requires.

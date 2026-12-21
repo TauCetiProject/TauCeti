@@ -564,6 +564,13 @@ theorem incl_comp_stepCarrierRetraction (M : MarkedFilteredModule P) (i : Fin n)
     (M.incl i).hom.f ≫ M.stepCarrierRetraction i = 𝟙 (M.step i.castSucc).carrier :=
   ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).f_r
 
+/-- The section of the carrier projection is killed by the retraction of the inclusion. -/
+@[reassoc (attr := simp)]
+theorem stepCarrierSection_comp_stepCarrierRetraction (M : MarkedFilteredModule P) (i : Fin n)
+    [Module.Projective R (P i).carrier] :
+    M.stepCarrierSection i ≫ M.stepCarrierRetraction i = 0 :=
+  ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).s_r
+
 /-- The two complementary projections sum to the identity on the successor step. -/
 @[simp]
 theorem stepCarrierRetraction_comp_incl_add_proj_comp_stepCarrierSection
@@ -572,8 +579,9 @@ theorem stepCarrierRetraction_comp_incl_add_proj_comp_stepCarrierSection
       𝟙 (M.step i.succ).carrier :=
   ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).id
 
+-- Match applications before simp descends into the dependent morphism coercions.
 /-- The inverse product comparison adds the filtration inclusion and the splitting section. -/
-theorem stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
+@[simp↓] theorem stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) (y : (P i).carrier) :
     (stepCarrierIsoProd M i).inv (x, y) = (M.incl i).hom.f x + M.stepCarrierSection i y := by
   let sp := (M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)
@@ -611,19 +619,19 @@ theorem stepCarrierIsoProd_hom_apply (M : MarkedFilteredModule P) (i : Fin n)
   congrArg Prod.fst (stepCarrierIsoProd_hom_apply M i z)
 
 /-- The second coordinate of the product comparison is the filtration projection. -/
-@[simp] theorem stepCarrierIsoProd_hom_apply_snd (M : MarkedFilteredModule P) (i : Fin n)
+@[simp↓] theorem stepCarrierIsoProd_hom_apply_snd (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] (z : (M.step i.succ).carrier) :
     ((stepCarrierIsoProd M i).hom z).2 = (M.proj i).hom.f z :=
   congrArg Prod.snd (stepCarrierIsoProd_hom_apply M i z)
 
 /-- The inverse product comparison sends the first factor to the filtration inclusion. -/
-@[simp] theorem stepCarrierIsoProd_inv_apply_mk_zero (M : MarkedFilteredModule P) (i : Fin n)
+theorem stepCarrierIsoProd_inv_apply_mk_zero (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) :
     (stepCarrierIsoProd M i).inv (x, 0) = (M.incl i).hom.f x := by
   rw [stepCarrierIsoProd_inv_apply, map_zero, add_zero]
 
 /-- Projecting after the inverse product comparison recovers the second coordinate. -/
-@[simp] theorem proj_stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
+@[simp↓] theorem proj_stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) (y : (P i).carrier) :
     (M.proj i).hom.f ((stepCarrierIsoProd M i).inv (x, y)) = y := by
   rw [← stepCarrierIsoProd_hom_apply_snd, ← ConcreteCategory.comp_apply, Iso.inv_hom_id,

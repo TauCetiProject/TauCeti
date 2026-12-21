@@ -37,46 +37,15 @@ variable {k : Type u} {K : Type v} [CommRing k] [Semiring K] [Algebra k K]
 namespace CommAlgCat.Hom
 
 variable (K) in
-/-- The induced ring homomorphism `f ⊗ id_K : R ⊗[k] K →+* S ⊗[k] K`. -/
-def rTensorRingHom {R S : CommAlgCat.{w} k} (f : R ⟶ S) : R ⊗[k] K →+* S ⊗[k] K :=
-  (Algebra.TensorProduct.rTensor K f.hom).toRingHom
-
-/-- The tensor-product map applies the homomorphism to the left factor. -/
-@[simp] theorem rTensorRingHom_tmul {R S : CommAlgCat.{w} k} (f : R ⟶ S) (r : R) (x : K) :
-    rTensorRingHom K f (r ⊗ₜ[k] x) = f.hom r ⊗ₜ[k] x := by
-  simp [rTensorRingHom, Algebra.TensorProduct.rTensor]
-
-variable (K) in
-/-- Tensoring on the right commutes with the right tensor inclusions. -/
-@[simp] theorem rTensorRingHom_comp_includeRightRingHom {R S : CommAlgCat.{w} k} (f : R ⟶ S) :
-    (rTensorRingHom K f).comp
-      (Algebra.TensorProduct.includeRightRingHom (R := k) (A := R) (B := K)) =
-      Algebra.TensorProduct.includeRightRingHom (R := k) (A := S) (B := K) :=
-  congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_comp_includeRight f.hom (AlgHom.id k K))
-
-variable (K) in
-/-- Tensoring on the right respects composition of algebra homomorphisms. -/
-theorem rTensorRingHom_comp {R S T : CommAlgCat.{w} k} (f : R ⟶ S) (g : S ⟶ T) :
-    rTensorRingHom K (f ≫ g) = (rTensorRingHom K g).comp (rTensorRingHom K f) :=
-  congrArg AlgHom.toRingHom
-    (Algebra.TensorProduct.map_comp g.hom f.hom (AlgHom.id k K) (AlgHom.id k K))
-
-variable (K) in
-/-- Tensoring the identity morphism gives the identity on the tensor product. -/
-@[simp] theorem rTensorRingHom_id (R : CommAlgCat.{w} k) :
-    CommAlgCat.Hom.rTensorRingHom K (𝟙 R) = RingHom.id (R ⊗[k] K) :=
-  congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_id (R := k) (A := R) (B := K))
-
-variable (K) in
 /-- Tensoring a map on the right intertwines automorphisms tensored on the left. -/
 theorem rTensorRingHom_comp_lTensorRingEquiv
     {R S : CommAlgCat.{w} k} (f : R ⟶ S) (σ : K ≃ₐ[k] K) :
-    (rTensorRingHom K f).comp (σ.lTensorRingEquiv R).toRingHom =
-      (σ.lTensorRingEquiv S).toRingHom.comp (rTensorRingHom K f) := by
+    (Algebra.TensorProduct.rTensor K f.hom).toRingHom.comp (σ.lTensorRingEquiv R).toRingHom =
+      (σ.lTensorRingEquiv S).toRingHom.comp (Algebra.TensorProduct.rTensor K f.hom).toRingHom := by
   apply Algebra.TensorProduct.ringHom_ext <;>
     ext x <;>
-    simp [RingHom.comp_apply, Algebra.TensorProduct.includeLeftRingHom_apply,
-      Algebra.TensorProduct.includeRight_apply]
+    simp [RingHom.comp_apply, Algebra.TensorProduct.rTensor,
+      Algebra.TensorProduct.includeLeftRingHom_apply, Algebra.TensorProduct.includeRight_apply]
 
 end CommAlgCat.Hom
 
