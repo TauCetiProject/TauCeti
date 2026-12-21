@@ -81,19 +81,22 @@ private theorem two_ne_zero_of_algebra (K : Type*) [Field K] [Algebra (RatFunc (
   have := charP_three K
   CharP.cast_ne_zero_of_ne_of_prime K Nat.prime_two (by decide)
 
+/-- Over a field containing `k = 𝔽₃(t)`, the product of an irreducible `p` with the separable
+`X ^ 2 - 1` is squarefree when `p` does not divide `X ^ 2 - 1`. -/
+private theorem squarefree_mul_X_sq_sub_one {L : Type*} [Field L] [Algebra (RatFunc (ZMod 3)) L]
+    {p : L[X]} (hp : Irreducible p) (h : ¬ p ∣ X ^ 2 - C 1) : Squarefree (p * (X ^ 2 - C 1)) := by
+  rw [squarefree_mul_iff]
+  exact ⟨(hp.coprime_iff_not_dvd.mpr h).isRelPrime, hp.squarefree,
+    (separable_X_pow_sub_C (1 : L) (two_ne_zero_of_algebra L) one_ne_zero).squarefree⟩
+
 /-- The quintic is squarefree: `X ^ 3 - t` is irreducible, `X ^ 2 - 1` is separable, and the two
 factors are coprime. -/
 theorem squarefree_quintic : Squarefree quintic := by
-  have hirr : Irreducible (X ^ 3 - C (RatFunc.X : RatFunc (ZMod 3))) :=
-    irreducible_X_pow_sub_C_X (ZMod 3) 3
-  have hsep : Squarefree (X ^ 2 - C 1 : (RatFunc (ZMod 3))[X]) :=
-    (separable_X_pow_sub_C (1 : RatFunc (ZMod 3)) (two_ne_zero_of_algebra _) one_ne_zero).squarefree
-  have hndvd : ¬ (X ^ 3 - C (RatFunc.X : RatFunc (ZMod 3))) ∣ X ^ 2 - C 1 := fun h ↦ by
-    have := natDegree_le_of_dvd h (X_pow_sub_C_ne_zero (by norm_num) _)
-    rw [natDegree_X_pow_sub_C, natDegree_X_pow_sub_C] at this
-    omega
-  rw [quintic_def, squarefree_mul_iff]
-  exact ⟨((hirr.coprime_iff_not_dvd).mpr hndvd).isRelPrime, hirr.squarefree, hsep⟩
+  rw [quintic_def]
+  refine squarefree_mul_X_sq_sub_one (irreducible_X_pow_sub_C_X (ZMod 3) 3) fun h ↦ ?_
+  have := natDegree_le_of_dvd h (X_pow_sub_C_ne_zero (by norm_num) _)
+  rw [natDegree_X_pow_sub_C, natDegree_X_pow_sub_C] at this
+  omega
 
 /-- The quadratic equation `Y ^ 2 - f(x)` over `k(x)`. -/
 def equation : (RatFunc (RatFunc (ZMod 3)))[X] :=
@@ -166,7 +169,8 @@ theorem cubeRoot_sq_ne_one : cubeRoot K ^ 2 ≠ 1 := by
   intro h
   have h6 : algebraMap (RatFunc (ZMod 3)) K (RatFunc.X ^ 2) =
       algebraMap (RatFunc (ZMod 3)) K 1 := by
-    rw [map_pow, ← cubeRoot_pow_three, ← pow_mul, mul_comm, pow_mul, h, one_pow, map_one]
+    rw [map_pow, map_one, ← cubeRoot_pow_three]
+    linear_combination (cubeRoot K ^ 4 + cubeRoot K ^ 2 + 1) * h
   have h2 := congrArg RatFunc.intDegree ((algebraMap (RatFunc (ZMod 3)) K).injective h6)
   rw [RatFunc.intDegree_one, ← RatFunc.algebraMap_X, ← map_pow, RatFunc.intDegree_polynomial,
     natDegree_X_pow] at h2
@@ -186,14 +190,10 @@ theorem natDegree_cubic : (cubic K).natDegree = 3 := by
 
 /-- The cubic is squarefree: `X ^ 2 - 1` is separable and `τ` is not one of its roots. -/
 theorem squarefree_cubic : Squarefree (cubic K) := by
-  have hsep : Squarefree (X ^ 2 - C 1 : K[X]) :=
-    (separable_X_pow_sub_C (1 : K) (two_ne_zero_of_algebra K) one_ne_zero).squarefree
-  have hndvd : ¬ (X - C (cubeRoot K)) ∣ X ^ 2 - C 1 := by
-    rw [dvd_iff_isRoot, IsRoot, eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero]
-    exact cubeRoot_sq_ne_one K
-  rw [cubic_def, squarefree_mul_iff]
-  exact ⟨((irreducible_X_sub_C _).coprime_iff_not_dvd.mpr hndvd).isRelPrime,
-    (irreducible_X_sub_C _).squarefree, hsep⟩
+  rw [cubic_def]
+  refine squarefree_mul_X_sq_sub_one (irreducible_X_sub_C _) ?_
+  rw [dvd_iff_isRoot, IsRoot, eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero]
+  exact cubeRoot_sq_ne_one K
 
 /-- The quadratic equation `U ^ 2 - g(x)` over `K(x)`. -/
 def extEquation : (RatFunc K)[X] :=
@@ -306,42 +306,27 @@ instance : IsScalarTower (RatFunc (ZMod 3)) CurveField (ExtField K) :=
 /-- **`F' = F · K`**: the field `F'` is the constant field extension of `F` by `K`. -/
 theorem constantCompositum_eq_top : constantCompositum CurveField K (ExtField K) = ⊤ := by
   set E := constantCompositum CurveField K (ExtField K)
-  -- `E` contains `x` and the constants `K`, hence the image of `K(x)`
-  have hx : algebraMap (RatFunc K) (ExtField K) RatFunc.X ∈ E := by
+  -- `E` contains the constants `K` and `x`, hence the image of `K(x)`
+  let EK := E.toSubfield.toIntermediateField (algebraMap_mem_constantCompositum _ _ _)
+  have hx : algebraMap (RatFunc K) (ExtField K) RatFunc.X ∈ EK := by
     rw [← ratFuncMapRingHom_X (RatFunc (ZMod 3)) K, ← algebraMap_algebraMap_ratFunc]
     exact E.algebraMap_mem _
-  have hK : ∀ r : RatFunc K, algebraMap (RatFunc K) (ExtField K) r ∈ E := by
-    intro r
-    let φ := IsScalarTower.toAlgHom K (RatFunc K) (ExtField K)
-    have hr : φ r ∈ (K⟮(RatFunc.X : RatFunc K)⟯).map φ :=
-      (IntermediateField.map_mem_map _ _).mpr (by rw [RatFunc.adjoin_X]; trivial)
-    rw [IntermediateField.adjoin_map, Set.image_singleton] at hr
-    have hle : (K⟮φ RatFunc.X⟯).toSubfield ≤ E.toSubfield := by
-      rw [IntermediateField.adjoin_toSubfield]
-      refine Subfield.closure_le.mpr (Set.union_subset ?_ ?_)
-      · rintro _ ⟨c, rfl⟩
-        exact algebraMap_mem_constantCompositum _ _ _ c
-      · simpa [φ] using hx
-    exact hle hr
+  have hle := IntermediateField.adjoin_simple_le_iff.mpr hx
+  have hK (r : RatFunc K) : algebraMap (RatFunc K) (ExtField K) r ∈ E.toSubfield :=
+    hle (coe_algEquivOfTranscendental_algebraMap_X_apply (F := ExtField K) r ▸ SetLike.coe_mem _)
   -- `E` contains `u = y / (x - τ)`
   have hne : algebraMap (RatFunc K) (ExtField K) (algebraMap K[X] (RatFunc K)
       (X - C (cubeRoot K))) ≠ 0 :=
     (_root_.map_ne_zero _).mpr (RatFunc.algebraMap_ne_zero (X_sub_C_ne_zero _))
-  have hu : genU K ∈ E := by
+  have hu : genU K ∈ E.toSubfield.toIntermediateField hK := by
     have hy : imageY K ∈ E := algebraMap_genY K ▸ E.algebraMap_mem genY
     rw [show genU K = imageY K / algebraMap (RatFunc K) (ExtField K)
         (algebraMap K[X] (RatFunc K) (X - C (cubeRoot K))) by
       rw [imageY_def, mul_div_cancel_left₀ _ hne]]
     exact div_mem hy (hK _)
   -- and `F' = K(x)(u)`
-  have hle : ((RatFunc K)⟮genU K⟯).toSubfield ≤ E.toSubfield := by
-    rw [IntermediateField.adjoin_toSubfield]
-    refine Subfield.closure_le.mpr (Set.union_subset ?_ ?_)
-    · rintro _ ⟨r, rfl⟩
-      exact hK r
-    · simpa using hu
-  rw [adjoin_genU_eq_top, IntermediateField.top_toSubfield] at hle
-  exact eq_top_iff.mpr fun z _ ↦ hle (Subfield.mem_top z)
+  have htop := (adjoin_genU_eq_top K).symm.le.trans (IntermediateField.adjoin_simple_le_iff.mpr hu)
+  exact eq_top_iff.mpr fun z _ ↦ htop IntermediateField.mem_top
 
 /-- **The genus drops from two to one** under the extension of constants from `𝔽₃(t)` to the
 algebraically closed field `K`. -/
