@@ -215,6 +215,14 @@ def inv (G : StokesGaugeSection μ A B U) : StokesGaugeSection μ B A U :=
   ext fun z hz ↦ by rw [val_comp, val_inv, val_id, Matrix.mul_nonsing_inv _
     (G.triangular z hz).isUnit_det]
 
+@[simp] theorem inv_comp_cancel_left (G : StokesGaugeSection μ A B U)
+    (H : StokesGaugeSection μ A₁ A U) : G.inv.comp (G.comp H) = H := by
+  rw [← comp_assoc, inv_comp_self, id_comp]
+
+@[simp] theorem comp_inv_cancel_left (G : StokesGaugeSection μ A B U)
+    (H : StokesGaugeSection μ A₁ B U) : G.comp (G.inv.comp H) = H := by
+  rw [← comp_assoc, comp_inv_self, id_comp]
+
 @[simp] theorem inv_inv (G : StokesGaugeSection μ A B U) : G.inv.inv = G :=
   ext fun z hz ↦ by rw [val_inv, val_inv, Matrix.nonsing_inv_nonsing_inv _
     (G.triangular z hz).isUnit_det]
@@ -261,11 +269,8 @@ def restrict (h : V ≤ U) : StokesSection μ B U →* StokesSection μ B V wher
   map_mul' := restrict_comp h
 
 /-- Bundled restriction acts by restriction of local gauges. -/
-theorem restrict_apply (h : V ≤ U) (S : StokesSection μ B U) :
+@[simp] theorem restrict_apply (h : V ≤ U) (S : StokesSection μ B U) :
     restrict h S = StokesGaugeSection.restrict h S := (rfl)
-
-@[simp] theorem val_restrict (h : V ≤ U) (S : StokesSection μ B U) (hz : z ∈ stokesDomain V) :
-    (restrict h S).val z = S.val z := StokesGaugeSection.val_restrict h S hz
 
 end StokesSection
 
@@ -296,9 +301,9 @@ exposed so that restriction maps have source and target the groups of sections. 
 theorem stokesPresheaf_map_apply (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ)
     {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (h : U ⟶ V)
     (S : StokesSection μ B U.unop) :
-    (stokesPresheaf q μ B).map h S = StokesSection.restrict h.unop.le S := by
+    (stokesPresheaf q μ B).map h S = StokesGaugeSection.restrict h.unop.le S := by
   rw [stokesPresheaf_map]
-  exact GrpCat.ofHom_apply _ _
+  exact (GrpCat.ofHom_apply _ _).trans (StokesSection.restrict_apply _ _)
 
 @[simp] theorem mem_stokesDomain_iSup {κ : Type*} {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)} :
     z ∈ stokesDomain (iSup W) ↔ ∃ i, z ∈ stokesDomain (W i) := by
@@ -404,7 +409,7 @@ def stokesSheafObjMulEquiv (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι �
 @[simp] theorem stokesSheafObjMulEquiv_map (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ)
     {U V} (h : U ⟶ V) (S : (stokesSheaf q μ B).obj.obj U) :
     stokesSheafObjMulEquiv q μ B V ((stokesSheaf q μ B).obj.map h S) =
-      StokesSection.restrict h.unop.le (stokesSheafObjMulEquiv q μ B U S) :=
+      StokesGaugeSection.restrict h.unop.le (stokesSheafObjMulEquiv q μ B U S) :=
   stokesPresheaf_map_apply q μ B h S
 
 end OrderedSlopes
@@ -478,10 +483,11 @@ def transition (F : StokesGauge q μ A B c) (G : StokesGauge q μ A B d)
 
 @[simp] theorem restrict_transition (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen hq d)
     (h : V ≤ U) :
-    restrict h (transition F G hc hd) = transition F G (h.trans hc) (h.trans hd) := by
+    StokesGaugeSection.restrict h (transition F G hc hd) =
+      transition F G (h.trans hc) (h.trans hd) := by
   apply ext
   intro z hz
-  rw [val_restrict h _ hz, val_transition _ _ _ _ (stokesDomain_mono h hz),
+  rw [StokesGaugeSection.val_restrict h _ hz, val_transition _ _ _ _ (stokesDomain_mono h hz),
     val_transition _ _ _ _ hz]
 
 /-- On any triple overlap the transition sections satisfy the nonabelian cocycle law. -/

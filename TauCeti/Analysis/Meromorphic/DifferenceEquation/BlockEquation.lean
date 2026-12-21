@@ -170,6 +170,18 @@ theorem hasLaurentSeriesOnAnnulus_rescale_mulRight_sub_pow_mulLeft
       linear_combination -(A.mulLeftCLM r (a (n - d)) i j) * hpow
   exact (hR.sub hL).congr_fun fun _ ↦ by simp [smul_sub]
 
+private theorem hasLaurentSeries_rescale_mul_sub_mul
+    {m n : Type*} [Fintype m] [Fintype n] (q : ℂˣ) (A : Matrix m m ℂ) (B : Matrix n n ℂ)
+    {X : ℂ → (m → n → ℂ)} {a : ℤ → (m → n → ℂ)} (hX : HasLaurentSeriesOnAnnulus X a 0 0 ⊤) :
+    HasLaurentSeriesOnAnnulus
+      (fun z i j ↦ (Matrix.of (X ((q : ℂ) * z)) * B - A * Matrix.of (X z)) i j)
+      (fun k ↦ blockCoeffCLM q A B k (a k)) 0 0 ⊤ := by
+  have h := hasLaurentSeriesOnAnnulus_rescale_mulRight_sub_pow_mulLeft q 0 A B X a hX
+  simp only [pow_zero, one_smul, Nat.cast_zero, sub_zero, ← blockCoeffCLM_apply] at h
+  refine h.congr fun z _ ↦ ?_
+  ext i j
+  simp
+
 private theorem bijective_blockCoeffCLM {m n : Type*} [Fintype m] [Fintype n]
     [DecidableEq m] [DecidableEq n] (q : ℂˣ) (A : Matrix m m ℂ) (B : Matrix n n ℂ) (k : ℤ)
     (hspec : ∀ α ∈ spectrum ℂ A, ∀ β ∈ spectrum ℂ B, (q : ℂ) ^ k * β ≠ α) :
@@ -203,14 +215,7 @@ theorem eqOn_of_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m
   have hZ_diff : DifferentiableOn ℂ Z {0}ᶜ :=
     differentiableOn_pi.mpr fun a ↦ differentiableOn_pi.mpr fun b ↦ (hX₁ a b).sub (hX₂ a b)
   have hZ := hZ_diff.hasLaurentSeriesOnAnnulus_compl_singleton (ρ := 1) zero_lt_one
-  have hL : HasLaurentSeriesOnAnnulus
-      (fun z i j ↦ (Matrix.of (Z ((q : ℂ) * z)) * B - A * Matrix.of (Z z)) i j)
-      (fun k ↦ blockCoeffCLM q A B k (circleLaurentCoeff Z 0 1 k)) 0 0 ⊤ := by
-    have h := hasLaurentSeriesOnAnnulus_rescale_mulRight_sub_pow_mulLeft q 0 A B Z _ hZ
-    simp only [pow_zero, one_smul, Nat.cast_zero, sub_zero] at h
-    refine h.congr fun z _ ↦ ?_
-    ext i j
-    simp
+  have hL := hasLaurentSeries_rescale_mul_sub_mul q A B hZ
   have hzero : HasLaurentSeriesOnAnnulus (fun _ ↦ (0 : m → n → ℂ)) (fun _ ↦ 0) 0 0 ⊤ :=
     hasLaurentSeriesOnAnnulus_of_hasSum fun _ _ ↦ by simp
   have hL0 : HasLaurentSeriesOnAnnulus
@@ -254,15 +259,14 @@ theorem exists_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m]
     simpa only [eball_top, closedBall_zero, ← compl_eq_univ_sdiff] using hXL.differentiableOn
   refine ⟨fun z ↦ Matrix.of (X z),
     fun a b ↦ differentiableOn_pi.mp (differentiableOn_pi.mp hXL_diff a) b, fun z hz ↦ ?_⟩
-  have hL := hasLaurentSeriesOnAnnulus_rescale_mulRight_sub_pow_mulLeft q 0 A B X x hXL
-  simp only [pow_zero, one_smul, Nat.cast_zero, sub_zero] at hL
+  have hL := hasLaurentSeries_rescale_mul_sub_mul q A B hXL
   have hop_eq (k : ℤ) : blockCoeffCLM q A B k (x k) = y k := by
     have hbij := bijective_blockCoeffCLM q A B k fun α hα β hβ ↦ hspec α hα β hβ k
     exact DFunLike.congr_fun
       (Ring.mul_inverse_cancel _ (ContinuousLinearMap.isUnit_iff_bijective.mpr hbij)) (y k)
   have h1 := hL.hasSum (by simpa using hz)
   have h2 := hYL.hasSum (by simpa using hz)
-  simp only [← blockCoeffCLM_apply, hop_eq] at h1
+  simp only [hop_eq] at h1
   ext i j
   simpa [Yf] using congr_fun₂ (h1.unique h2) i j
 

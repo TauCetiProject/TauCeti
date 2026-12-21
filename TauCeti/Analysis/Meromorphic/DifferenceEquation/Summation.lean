@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.RaisesDegree
+import TauCeti.Data.Matrix.Block
 
 /-!
 # Meromorphic summation gauges for integral-slope q-difference systems
@@ -203,9 +204,7 @@ private theorem toBlock_thetaConj_diff (q : ℂˣ) {μ : m → ℤ} {c : ℂˣ} 
       · rw [blockTriangular_thetaConjSystem q μ c A z hpk, zero_mul]
       · rw [hD₂ k t (by omega), mul_zero]
   have hC_bt := blockTriangular_val_of_mem_leviSubgroup hC
-  simp only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply]
-  simp only [← Matrix.toBlock_def]
-  rw [hC_bt.toBlock_mul_of_left_support a b hD₁,
+  rw [Matrix.toBlock_sub, hC_bt.toBlock_mul_of_left_support a b hD₁,
     hdiag_bt.toBlock_mul_of_left_support a b hsuppt,
     (blockTriangular_thetaConjSystem q μ c A z).toBlock_mul_of_right_support a b hD₂,
     Matrix.toSquareBlock_diagonal_comp μ (fun x ↦ (c : ℂ) ^ x) b,

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Data.Int.Bounds
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Stokes.Sheaf
@@ -85,8 +86,8 @@ instance : MulAction (StokesSection μ B U) (StokesGaugeSection μ A B U) where
 
 @[simp] theorem restrict_smul (h : V ≤ U) (S : StokesSection μ B U)
     (G : StokesGaugeSection μ A B U) :
-    (S • G).restrict h = StokesSection.restrict h S • G.restrict h := by
-  simpa only [smul_def, StokesSection.restrict_apply] using StokesGaugeSection.restrict_comp h S G
+    (S • G).restrict h = StokesGaugeSection.restrict h S • G.restrict h := by
+  simpa only [smul_def] using StokesGaugeSection.restrict_comp h S G
 
 theorem smul_comp (S : StokesSection μ A₃ U) (G : StokesGaugeSection μ A₂ A₃ U)
     (H : StokesGaugeSection μ A₁ A₂ U) : (S • G).comp H = S • (G.comp H) :=
@@ -99,23 +100,6 @@ def sdiv (G₁ G₂ : StokesGaugeSection μ A B U) : StokesSection μ B U :=
     (G₁.sdiv G₂).val z = G₁.val z * (G₂.val z)⁻¹ := by
   unfold sdiv
   rw [val_comp, val_inv]
-/-- Restricting the difference of two gauges gives the difference of their restrictions. -/
-@[simp] theorem restrict_sdiv (h : V ≤ U) (G₁ G₂ : StokesGaugeSection μ A B U) :
-    StokesSection.restrict h (G₁.sdiv G₂) = (G₁.restrict h).sdiv (G₂.restrict h) := by
-  simp only [sdiv, StokesSection.restrict_apply, restrict_comp, restrict_inv]
-
-@[simp] theorem sdiv_self (G : StokesGaugeSection μ A B U) : G.sdiv G = 1 :=
-  comp_inv_self G
-
-@[simp] theorem inv_sdiv (G₁ G₂ : StokesGaugeSection μ A B U) :
-    (G₁.sdiv G₂)⁻¹ = G₂.sdiv G₁ := by
-  rw [StokesSection.inv_def, sdiv, sdiv, comp_inv_rev, inv_inv]
-
-/-- Consecutive differences of gauges compose to the difference of the endpoints. -/
-@[simp] theorem sdiv_mul_sdiv_cancel (G₁ G₂ G₃ : StokesGaugeSection μ A B U) :
-    G₁.sdiv G₂ * G₂.sdiv G₃ = G₁.sdiv G₃ := by
-  simp only [StokesSection.mul_def, sdiv]
-  rw [comp_assoc, ← comp_assoc G₂.inv, inv_comp_self, id_comp]
 
 @[simp] theorem sdiv_smul (G₁ G₂ : StokesGaugeSection μ A B U) : G₁.sdiv G₂ • G₂ = G₁ := by
   rw [smul_def, sdiv, comp_assoc, inv_comp_self, comp_id]
@@ -370,11 +354,9 @@ private lemma invariantGaugeMap_smul (h₁ : LocallyHasStokesGaugeSection q μ A
     (stokesGaugeSectionEquiv h₁ U).symm_apply_apply G] at hg₁
   rw [show (stokesGaugeSectionEquiv h₂ U).symm g₂ = φ.hom.hom.app U G from
     (stokesGaugeSectionEquiv h₂ U).symm_apply_apply _] at hg₂
-  have hcancel : (S' • g₂).inv.comp (S' • g₁) = g₂.inv.comp g₁ :=
-    by rw [StokesGaugeSection.smul_def, StokesGaugeSection.smul_def,
-      StokesGaugeSection.comp_inv_rev, StokesGaugeSection.comp_assoc,
-      ← StokesGaugeSection.comp_assoc S'.inv, StokesGaugeSection.inv_comp_self,
-      StokesGaugeSection.id_comp]
+  have hcancel : (S' • g₂).inv.comp (S' • g₁) = g₂.inv.comp g₁ := by
+    simp only [StokesGaugeSection.smul_def, StokesGaugeSection.comp_inv_rev,
+      StokesGaugeSection.comp_assoc, StokesGaugeSection.inv_comp_cancel_left]
   rw [invariantGaugeMap_app, invariantGaugeMap_app, φ.map_smul, hg₁, hg₂]
   exact hcancel
 
@@ -422,7 +404,7 @@ private lemma homOfGlobalGauge_invariant (h₁ : LocallyHasStokesGaugeSection q 
   have hres := descendedGauge_restrict h₁ h₂ φ U.unop g₁
   have heq : g₁.comp (g₂.inv.comp g₁).inv = g₂ := by
     rw [StokesGaugeSection.comp_inv_rev, StokesGaugeSection.inv_inv,
-      ← StokesGaugeSection.comp_assoc, StokesGaugeSection.comp_inv_self, StokesGaugeSection.id_comp]
+      StokesGaugeSection.comp_inv_cancel_left]
   apply (stokesGaugeSectionEquiv h₂ U).injective
   have hG : (stokesGaugeSectionEquiv h₁ U).symm g₁ = G :=
     (stokesGaugeSectionEquiv h₁ U).symm_apply_apply G
@@ -488,8 +470,7 @@ theorem stokesTorsorOfLocallyNonemptyHomEquiv_apply_restrict
     stokesTorsorOfLocallyNonemptyHomEquiv_apply_restrict h₂ h₃ ψ U G₂]
   simp only [CategoryTheory.Sheaf.Torsor.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
     NatTrans.comp_app, ConcreteCategory.comp_apply, G₂, Equiv.symm_apply_apply]
-  rw [StokesGaugeSection.comp_assoc, ← StokesGaugeSection.comp_assoc G₂,
-    StokesGaugeSection.comp_inv_self, StokesGaugeSection.id_comp]
+  rw [StokesGaugeSection.comp_assoc, StokesGaugeSection.comp_inv_cancel_left]
 
 @[simp] theorem stokesTorsorOfLocallyNonemptyHomEquiv_symm_app
     (h₁ : LocallyHasStokesGaugeSection q μ A₁ B) (h₂ : LocallyHasStokesGaugeSection q μ A₂ B)
@@ -552,7 +533,8 @@ def summationStokesGauge (c : ℂˣ)
   (rfl)
 
 include hq hC in
-/-- Every point of `E_q` has an open neighbourhood carrying a local gauge from `A` to its model. -/
+/-- Every point of `ℂˣ ⧸ Subgroup.zpowers q` has an open neighbourhood carrying a local gauge
+from `A` to its model. -/
 theorem locallyHasStokesGaugeSection_of_differentiableOn {A : ℂ → Matrix m m ℂ}
     (hAd : ∀ i j, DifferentiableOn ℂ (fun z ↦ A z i j) {0}ᶜ)
     (hAt : ∀ z ≠ 0, (A z).BlockTriangular μ)
@@ -587,7 +569,8 @@ theorem stokesTorsor_def {A : ℂ → Matrix m m ℂ}
     stokesTorsor hq hC hAd hAt hAg = stokesTorsorOfLocallyNonempty q μ A _
       (locallyHasStokesGaugeSection_of_differentiableOn hq hC hAd hAt hAg) := (rfl)
 
-/-- The pointed Stokes class in `H¹(E_q, Λ_I(A₀))` of a holomorphic integral-slope system `A`. -/
+/-- The pointed class of a holomorphic integral-slope system `A` in the `NonabelianH1` of
+`stokesSheaf q μ (scaleRowsBySlopeEval μ C.val)` over `ℂˣ ⧸ Subgroup.zpowers q`. -/
 def stokesClass {A : ℂ → Matrix m m ℂ} (hAd : ∀ i j, DifferentiableOn ℂ (fun z ↦ A z i j) {0}ᶜ)
     (hAt : ∀ z ≠ 0, (A z).BlockTriangular μ)
     (hAg : ∀ z ≠ 0, ∀ i j, μ i = μ j → A z i j = scaleRowsBySlopeEval μ C.val z i j) :
@@ -665,10 +648,8 @@ private lemma birkhoffGuenther_entry_mul {u v : meromorphicGerms.BirkhoffGuenthe
     rw [sub_mul, one_mul, mul_sub, mul_one, add_sub_cancel, sub_add_cancel, hmul]
   have hb := congrArg (fun M : Matrix m m ℂ ↦
     M.toBlock (fun k ↦ μ k = a) (fun l ↦ μ l = b)) he
-  simp only [Matrix.toBlock_def, Matrix.submatrix_add, Pi.add_apply] at hb
-  rw [← Matrix.toBlock_def, ← Matrix.toBlock_def,
-    ← Matrix.toBlock_def, ← Matrix.toBlock_def,
-    Matrix.BlockTriangular.toBlock_mul_of_left_support
+  simp only [Matrix.toBlock_add] at hb
+  rw [Matrix.BlockTriangular.toBlock_mul_of_left_support
       (blockTriangular_birkhoffGuentherEval μ C.val u z) a b
       (hs _ (mul_ne_zero q.ne_zero hz)),
     Matrix.BlockTriangular.toBlock_mul_of_right_support
@@ -680,9 +661,7 @@ private lemma birkhoffGuenther_entry_mul {u v : meromorphicGerms.BirkhoffGuenthe
   have hsub (w : ℂ) :
       (H.val w - 1).toBlock (fun k ↦ μ k = a) (fun l ↦ μ l = b) =
         (H.val w).toBlock (fun k ↦ μ k = a) (fun l ↦ μ l = b) := by
-    rw [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply, Pi.sub_apply,
-      ← Matrix.toBlock_def,
-      ← Matrix.toBlock_def, Matrix.toBlock_one_disjoint hdj, sub_zero]
+    rw [Matrix.toBlock_sub, Matrix.toBlock_one_disjoint hdj, sub_zero]
   rw [hsub, hsub] at hb
   have hentry := congrArg (fun M ↦ M i j) hb
   simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.toBlock_apply] at hentry
