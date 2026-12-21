@@ -16,10 +16,10 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 /-!
 # Harmonic polynomials times Gaussians
 
-Linear forms `x ↦ ⟪x, v⟫` on a real inner product space and the planar monomials `z^n` and
-`conj(z)^n` on `ℂ` are harmonic. Multiplying any of them by the Gaussian `exp (-b ‖x‖²)` with
-`Re b > 0` gives a Schwartz function whose Fourier transform is the same harmonic polynomial times
-a Gaussian:
+Linear forms `x ↦ ⟪x, v⟫` on a real inner product space, the planar monomials `z^n` and
+`conj(z)^n` on `ℂ`, and the antiholomorphic monomials `∏ᵢ conj(xᵢ)^νᵢ` on `ℂ^ι` are harmonic.
+Multiplying any of them by the Gaussian `exp (-b ‖x‖²)` with `Re b > 0` gives a Schwartz function
+whose Fourier transform is the same harmonic polynomial times a Gaussian:
 
 * on a finite-dimensional real inner product space `V` of dimension `d`, `⟪x, v⟫ exp (-b ‖x‖²)` has
   Fourier transform `(π / b)^(d/2 + 1) (-i) ⟪ξ, v⟫ exp (-π² ‖ξ‖² / b)`; on `ℝ` this covers
@@ -31,11 +31,11 @@ a Gaussian:
   degree `|ν| = ∑ᵢ νᵢ` has Fourier scalar `(π / b)^(d + |ν|) (-i)^|ν|`, where `d` is the
   cardinality of `ι`.
 
-These are the real-place and complex-place factors of the polynomial-weighted theta kernels used in
-Hecke's method. At `b = π y`, the scalar is `y^(-e - 1/2) (-i)^e` at a real place and
-`y^(-|k| - 1) (-i)^|k|` at a complex place: the extra `y^(-e)` or `y^(-|k|)` beyond the ordinary
-Gaussian transform records the harmonic degree. Both planar orientations are needed, since the sign
-of a character's angular frequency selects the monomial or its conjugate.
+The first two are the real-place and complex-place factors of the polynomial-weighted theta
+kernels used in Hecke's method. At `b = π y`, the scalar is `y^(-e - 1/2) (-i)^e` at a real place
+and `y^(-|k| - 1) (-i)^|k|` at a complex place: the extra `y^(-e)` or `y^(-|k|)` beyond the
+ordinary Gaussian transform records the harmonic degree. Both planar orientations are needed,
+since the sign of a character's angular frequency selects the monomial or its conjugate.
 
 On `V`, the directional derivative `∂_v` turns `exp (-b ‖x‖²)` into `-2b ⟪x, v⟫ exp (-b ‖x‖²)` and
 acts as multiplication by `2πi ⟪ξ, v⟫` on the Fourier side. On `ℂ`, the planar conjugate Wirtinger
@@ -504,16 +504,6 @@ private theorem prod_conj_pow_add_single [DecidableEq ι] (ν : ι → ℕ) (i :
   simp only [Pi.add_apply, pow_add, Finset.prod_mul_distrib, Pi.single_apply, pow_ite, pow_one,
     pow_zero, Finset.prod_ite_eq', Finset.mem_univ, ite_true, mul_comm]
 
-/-- `⟪x, eᵢ⟫ - i ⟪x, i eᵢ⟫ = conj(xᵢ)` for the real inner product of `EuclideanSpace ℂ ι`. -/
-private theorem real_inner_single_one_sub_I_mul [DecidableEq ι] (x : EuclideanSpace ℂ ι) (i : ι) :
-    (⟪x, EuclideanSpace.single i (1 : ℂ)⟫ : ℂ) - I * ⟪x, I • EuclideanSpace.single i (1 : ℂ)⟫ =
-      conj (x i) := by
-  have hI : I • EuclideanSpace.single i (1 : ℂ) = EuclideanSpace.single i I := by
-    ext j
-    by_cases hj : j = i <;> simp [hj]
-  rw [hI, EuclideanSpace.real_inner_single_one_right, EuclideanSpace.real_inner_single_I_right]
-  apply Complex.ext <;> simp
-
 end TauCeti
 
 namespace SchwartzMap
@@ -539,6 +529,13 @@ theorem prodConjPowMulGaussian_apply {b : ℂ} (hb : 0 < b.re) (ν : ι → ℕ)
   rw [prodConjPowMulGaussian, smulLeftCLM_apply_apply (TauCeti.hasTemperateGrowth_prod_conj_pow ν),
     gaussian_apply, smul_eq_mul]
 
+/-- In degree zero, `prodConjPowMulGaussian` is the Gaussian. -/
+@[simp]
+theorem prodConjPowMulGaussian_zero {b : ℂ} (hb : 0 < b.re) :
+    prodConjPowMulGaussian hb (0 : ι → ℕ) = gaussian hb := by
+  ext x
+  simp
+
 /-- The combination `∂_{eᵢ} - i ∂_{i eᵢ}` of directional derivatives along the `i`-th coordinate
 raises the exponent of `conj(xᵢ)` by one, with the factor `-2b`. -/
 theorem lineDerivOp_sub_I_smul_lineDerivOp_prodConjPowMulGaussian [DecidableEq ι] {b : ℂ}
@@ -559,7 +556,7 @@ theorem lineDerivOp_sub_I_smul_lineDerivOp_prodConjPowMulGaussian [DecidableEq �
   simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul,
     TauCeti.fderiv_prod_conj_pow_I_smul, TauCeti.fderiv_cexp_neg_mul_norm_sq]
   linear_combination (-2 * b * (∏ i, conj (x i) ^ ν i) * cexp (-b * ‖x‖ ^ 2)) *
-      TauCeti.real_inner_single_one_sub_I_mul x i +
+      EuclideanSpace.real_inner_single_one_sub_I_mul x i +
     cexp (-b * ‖x‖ ^ 2) *
       fderiv ℝ (fun y : EuclideanSpace ℂ ι ↦ ∏ j, conj (y j) ^ ν j) x
         (EuclideanSpace.single i 1) * I_sq
@@ -584,7 +581,7 @@ private theorem fourier_prodConjPowMulGaussian_add_single [DecidableEq ι] {b : 
   simp only [SchwartzMap.fourierTransformCLM_apply, sub_apply, smul_apply,
     SchwartzMap.fourier_lineDerivOp_apply, smul_eq_mul, SchwartzMap.fourier_coe] at h
   apply mul_left_cancel₀ (mul_ne_zero (by norm_num : (-2 : ℂ) ≠ 0) hb')
-  rw [← h, ← real_inner_single_one_sub_I_mul ξ i]
+  rw [← h, ← EuclideanSpace.real_inner_single_one_sub_I_mul ξ i]
   field_simp
 
 /-- **The Fourier transform of an antiholomorphic monomial times a Gaussian** on
@@ -606,9 +603,8 @@ theorem fourier_prod_conj_pow_mul_cexp_neg_mul_norm_sq {b : ℂ} (hb : 0 < b.re)
     have hfin : Module.finrank ℝ (EuclideanSpace ℂ ι) = 2 * Fintype.card ι := by
       rw [← Module.finrank_mul_finrank ℝ ℂ (EuclideanSpace ℂ ι)]
       simp
-    have hcoe : (SchwartzMap.prodConjPowMulGaussian hb (0 : ι → ℕ) : EuclideanSpace ℂ ι → ℂ) =
-        fun x ↦ cexp (-b * ‖x‖ ^ 2) := funext fun x ↦ by simp
-    rw [hcoe, fourier_gaussian_innerProductSpace hb, hfin]
+    rw [SchwartzMap.prodConjPowMulGaussian_zero, SchwartzMap.coe_gaussian,
+      fourier_gaussian_innerProductSpace hb, hfin]
     push_cast
     rw [mul_div_cancel_left₀ _ two_ne_zero, cpow_natCast]
     simp

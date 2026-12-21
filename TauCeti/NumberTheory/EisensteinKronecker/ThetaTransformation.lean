@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.EisensteinKronecker.Dual
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Algebra.Module.ZLattice.ChangeOfVariables
-import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.FourierCharDeriv
 import TauCeti.Analysis.Fourier.Poisson.Lattice
@@ -437,7 +436,8 @@ theorem kroneckerTheta_zero_functional_equation (hh : ∀ i, 0 < h i) (Λ : Subm
 
 `Θ^ν(z, w, t; Λ) = e(⟨w, z⟩) / (vol_H Λ · t^(d + |ν|)) · Θ^ν(w, z, 1/t; Λ*)`.
 
-No summand is omitted, since the weight `conj(z + λ)^ν` vanishes at `λ = -z`. -/
+The correction terms vanish: the omitted summands at `λ = -z` and `μ = -w` carry the weight
+`conj(0)^ν = 0`. -/
 theorem kroneckerTheta_functional_equation_of_ne_zero (hh : ∀ i, 0 < h i)
     (Λ : Submodule ℤ (ι → ℂ)) [DiscreteTopology Λ] [IsZLattice ℝ Λ] {ν : ι → ℕ} (hν : ν ≠ 0)
     (z w : ι → ℂ) {t : ℝ} (ht : 0 < t) :

@@ -40,9 +40,10 @@ Its components and the embedding `x ↦ x + i 0` are also available separately, 
 real-linear maps `EuclideanSpace.reCLM`, `EuclideanSpace.imCLM : EuclideanSpace ℂ ι →L[ℝ]
 EuclideanSpace ℝ ι` and `EuclideanSpace.ofRealCLM : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℂ ι`,
 each of operator norm at most `1` when `ι` is finite. They pass real operators on spaces of
-`ℝⁿ`-valued functions to complex ones. Dually, the real inner products with the basis vectors
-`single i 1` and `single i I` are the real and imaginary parts of the `i`-th coordinate
-(`EuclideanSpace.real_inner_single_one_right`, `EuclideanSpace.real_inner_single_I_right`).
+`ℝⁿ`-valued functions to complex ones. Dually, the real inner product with the basis vector
+`single i c` is `Re (conj(zᵢ) c)` (`EuclideanSpace.real_inner_single_right`); for `c = 1` and
+`c = i` these are the real and imaginary parts of the `i`-th coordinate, which combine to
+`conj(zᵢ)` (`EuclideanSpace.real_inner_single_one_sub_I_mul`).
 -/
 
 public section
@@ -446,19 +447,25 @@ section Single
 
 variable [Fintype ι] [DecidableEq ι]
 
-/-- The real inner product with the basis vector `EuclideanSpace.single i 1` is the real part of
-the `i`-th coordinate. -/
+open ComplexConjugate in
+/-- The real inner product with `EuclideanSpace.single i c` is the real inner product
+`Re (conj(zᵢ) c)` of the `i`-th coordinate with `c`. -/
 @[simp]
-theorem real_inner_single_one_right (z : EuclideanSpace ℂ ι) (i : ι) :
-    inner ℝ z (single i (1 : ℂ)) = (z i).re := by
-  simp [PiLp.inner_apply, Complex.inner, apply_ite Complex.re]
+theorem real_inner_single_right (z : EuclideanSpace ℂ ι) (i : ι) (c : ℂ) :
+    inner ℝ z (single i c) = (conj (z i) * c).re := by
+  simp [PiLp.inner_apply, Complex.inner, apply_ite Complex.re, mul_comm]
 
-/-- The real inner product with the basis vector `EuclideanSpace.single i I` is the imaginary part
-of the `i`-th coordinate. -/
-@[simp]
-theorem real_inner_single_I_right (z : EuclideanSpace ℂ ι) (i : ι) :
-    inner ℝ z (single i Complex.I) = (z i).im := by
-  simp [PiLp.inner_apply, Complex.inner, apply_ite Complex.re]
+open ComplexConjugate in
+/-- `⟪z, eᵢ⟫ - i ⟪z, i eᵢ⟫ = conj(zᵢ)` for the real inner product of `EuclideanSpace ℂ ι`: the
+directional derivatives along `eᵢ` and `i eᵢ` combine to the holomorphic Wirtinger derivative. -/
+theorem real_inner_single_one_sub_I_mul (z : EuclideanSpace ℂ ι) (i : ι) :
+    (inner ℝ z (single i (1 : ℂ)) : ℂ) - Complex.I * inner ℝ z (Complex.I • single i (1 : ℂ)) =
+      conj (z i) := by
+  have hI : Complex.I • single i (1 : ℂ) = single i Complex.I := by
+    ext j
+    by_cases hj : j = i <;> simp [hj]
+  rw [hI, real_inner_single_right, real_inner_single_right]
+  apply Complex.ext <;> simp
 
 end Single
 
