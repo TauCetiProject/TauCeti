@@ -277,16 +277,12 @@ theorem curvatureScale_pullback_of_isInvertible
 
 /-- The curvature scale of a smooth metric is continuous as a function to `ENNReal`. -/
 theorem continuous_curvatureScale : Continuous g.curvatureScale := by
-  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  have hRm : g.riemannCurvatureNorm =
-      (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureNorm :=
-    funext g.riemannCurvatureNorm_def
   have h : g.curvatureScale = fun x ↦ (ENNReal.ofReal (max (g.scalarCurvature x)
       (curvatureScaleConstant * g.riemannCurvatureNorm x)))⁻¹ ^ (2⁻¹ : ℝ) :=
     funext (g.curvatureScale_eq)
-  rw [h, hRm]
+  rw [h]
   exact ENNReal.continuous_rpow_const.comp (continuous_inv.comp
-    (ENNReal.continuous_ofReal.comp (g.continuous_scalarCurvature.max (continuous_const.mul
-      (CovariantDerivative.leviCivitaConnection I M).continuous_riemannCurvatureNorm))))
+    (ENNReal.continuous_ofReal.comp (g.continuous_scalarCurvature.max
+      (continuous_const.mul g.continuous_riemannCurvatureNorm))))
 
 end Bundle.ContMDiffRiemannianMetric
