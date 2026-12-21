@@ -50,20 +50,20 @@ variable {R : Type*} [CommSemiring R] {ι : Type*}
   {i j : ι} (L : Submodule R (Square R V i j))
 
 /-- Restrict a reversed path functional to the space of relations. -/
-def quadraticRestrictDual : Square R (reverseDual R V) j i →ₗ[R] Dual R L :=
+def quadraticDualRestrict : Square R (reverseDual R V) j i →ₗ[R] Dual R L :=
   L.dualRestrict ∘ₗ pairing R V i j
 
 @[simp]
-theorem quadraticRestrictDual_apply (z : Square R (reverseDual R V) j i) (r : L) :
-    quadraticRestrictDual L z r = pairing R V i j z r := (rfl)
+theorem quadraticDualRestrict_apply (z : Square R (reverseDual R V) j i) (r : L) :
+    quadraticDualRestrict L z r = pairing R V i j z r := (rfl)
 
 /-- The relations of the quadratic dual, with reversed endpoints. -/
 def quadraticOrthogonal : Submodule R (Square R (reverseDual R V) j i) :=
-  LinearMap.ker (quadraticRestrictDual L)
+  LinearMap.ker (quadraticDualRestrict L)
 
 /-- The orthogonal relations are exactly the kernel of restriction. -/
 theorem quadraticOrthogonal_eq_ker :
-    quadraticOrthogonal L = LinearMap.ker (quadraticRestrictDual L) := (rfl)
+    quadraticOrthogonal L = LinearMap.ker (quadraticDualRestrict L) := (rfl)
 
 @[simp]
 theorem mem_quadraticOrthogonal_iff (z : Square R (reverseDual R V) j i) :
@@ -73,7 +73,7 @@ theorem mem_quadraticOrthogonal_iff (z : Square R (reverseDual R V) j i) :
 
 theorem quadraticOrthogonal_eq_comap_dualAnnihilator :
     quadraticOrthogonal L = L.dualAnnihilator.comap (pairing R V i j) := by
-  rw [quadraticOrthogonal_eq_ker, quadraticRestrictDual, LinearMap.ker_comp,
+  rw [quadraticOrthogonal_eq_ker, quadraticDualRestrict, LinearMap.ker_comp,
     dualRestrict_ker_eq_dualAnnihilator]
 
 /-- Adding relations can only remove orthogonal tensors. -/
@@ -129,14 +129,14 @@ variable {R : Type*} [CommRing R] {ι : Type*}
 
 /-- Degree two of the dual presentation when every functional on the relations
 is represented by a reversed length-two tensor. -/
-def quadraticQuotientEquivOfSurjective (h : Function.Surjective (quadraticRestrictDual L)) :
+def quadraticQuotientEquivOfSurjective (h : Function.Surjective (quadraticDualRestrict L)) :
     (Square R (reverseDual R V) j i ⧸ quadraticOrthogonal L) ≃ₗ[R] Dual R L :=
-  (quadraticRestrictDual L).quotKerEquivOfSurjective h
+  (quadraticDualRestrict L).quotKerEquivOfSurjective h
 
 @[simp]
-theorem quadraticQuotientEquivOfSurjective_mk (h : Function.Surjective (quadraticRestrictDual L))
+theorem quadraticQuotientEquivOfSurjective_mk (h : Function.Surjective (quadraticDualRestrict L))
     (z : Square R (reverseDual R V) j i) :
-    quadraticQuotientEquivOfSurjective L h (Submodule.Quotient.mk z) = quadraticRestrictDual L z :=
+    quadraticQuotientEquivOfSurjective L h (Submodule.Quotient.mk z) = quadraticDualRestrict L z :=
   LinearMap.quotKerEquivOfSurjective_apply_mk _ _ _
 
 variable [Projective R (Square R V i j ⧸ L)]
@@ -147,7 +147,7 @@ include h in
 /-- A projective quotient lets every relation functional extend to the square.
 Finite middle support and finite projectivity of the last arrows then represent
 that extension by a reversed tensor. -/
-theorem quadraticRestrictDual_surjective : Function.Surjective (quadraticRestrictDual L) :=
+theorem quadraticDualRestrict_surjective : Function.Surjective (quadraticDualRestrict L) :=
   dualRestrict_surjective_of_projective_quotient.comp (pairing_surjective h)
 
 /-- With finite projective last arrows `V x j`, finite middle support and a projective
@@ -155,16 +155,16 @@ relation quotient, the dual presentation in degree two is the scalar dual of the
 Over a field projectivity is automatic, but both finiteness assumptions remain. -/
 def quadraticQuotientEquiv :
     (Square R (reverseDual R V) j i ⧸ quadraticOrthogonal L) ≃ₗ[R] Dual R L :=
-  quadraticQuotientEquivOfSurjective L (quadraticRestrictDual_surjective L h)
+  quadraticQuotientEquivOfSurjective L (quadraticDualRestrict_surjective L h)
 
 /-- Identify the projective comparison with the general restriction comparison. -/
-theorem quadraticQuotientEquiv_eq_ofSurjective :
+theorem quadraticQuotientEquiv_def :
     quadraticQuotientEquiv L h =
-      quadraticQuotientEquivOfSurjective L (quadraticRestrictDual_surjective L h) := (rfl)
+      quadraticQuotientEquivOfSurjective L (quadraticDualRestrict_surjective L h) := (rfl)
 
 @[simp]
 theorem quadraticQuotientEquiv_mk (z : Square R (reverseDual R V) j i) :
-    quadraticQuotientEquiv L h (Submodule.Quotient.mk z) = quadraticRestrictDual L z :=
+    quadraticQuotientEquiv L h (Submodule.Quotient.mk z) = quadraticDualRestrict L z :=
   quadraticQuotientEquivOfSurjective_mk _ _ _
 
 include h in

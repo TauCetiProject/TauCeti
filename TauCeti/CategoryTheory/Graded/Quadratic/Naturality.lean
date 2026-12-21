@@ -46,8 +46,8 @@ theorem dualQuotientMap_mk (z : Square R (reverseDual R W) j i) :
 /-- Under the restriction comparisons, the induced map is the dual of the
 restriction to relations. -/
 theorem quadraticQuotientEquivOfSurjective_dualQuotientMap
-    (hL : Function.Surjective L.quadraticRestrictDual)
-    (hN : Function.Surjective N.quadraticRestrictDual)
+    (hL : Function.Surjective L.quadraticDualRestrict)
+    (hN : Function.Surjective N.quadraticDualRestrict)
     (z : Square R (reverseDual R W) j i ⧸ N.quadraticOrthogonal) :
     L.quadraticQuotientEquivOfSurjective hL (dualQuotientMap f hf z) =
       ((map f i j).restrict (p := L) (q := N)
