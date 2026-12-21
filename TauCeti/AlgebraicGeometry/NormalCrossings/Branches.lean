@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.NormalCrossings.Relative
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Data.Fintype.CardEmbedding
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
@@ -109,6 +108,13 @@ noncomputable def branchToDivisor : C.branches ⟶ C.divisor.subscheme :=
   rw [← cancel_mono C.divisor.subschemeι, Category.assoc, C.branchToDivisor_subschemeι,
     C.sigmaι_branchMap, IdealSheafData.inclusion_subschemeι]
 
+/-- At a point of the `i`-th branch, the map to the ambient scheme is the component inclusion. -/
+@[simp] theorem subschemeι_branchToDivisor_sigmaι_apply (i : C.ι) (z : (C.comp i).subscheme) :
+    C.divisor.subschemeι (C.branchToDivisor (Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i z)) =
+      (C.comp i).subschemeι z := by
+  rw [← Scheme.Hom.comp_apply, C.branchToDivisor_subschemeι,
+    ← Scheme.Hom.comp_apply, C.sigmaι_branchMap]
+
 /-- `C.branchToDivisor` is finite. -/
 instance isFinite_branchToDivisor : IsFinite C.branchToDivisor :=
   have : IsFinite (C.branchToDivisor ≫ C.divisor.subschemeι) := by
@@ -133,8 +139,7 @@ instance surjective_branchToDivisor : Surjective C.branchToDivisor := ⟨fun y �
     rwa [IdealSheafData.range_subschemeι]
   refine ⟨Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i z,
     C.divisor.subschemeι.isClosedEmbedding.injective ?_⟩
-  rw [← Scheme.Hom.comp_apply, C.branchToDivisor_subschemeι,
-    ← Scheme.Hom.comp_apply, C.sigmaι_branchMap, hz]⟩
+  exact (C.subschemeι_branchToDivisor_sigmaι_apply i z).trans hz⟩
 
 /-- For a transverse datum with regular ambient stalks along the divisor, the scheme-theoretic
 image of `C.branchMap` is `C.divisor`. -/

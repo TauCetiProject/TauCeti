@@ -214,7 +214,7 @@ theorem Hom.isIso_normalizationDesc_of_isIso_morphismRestrict
   let a := inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι
   have := (f₂ ⁻¹ᵁ U).isIso_fromNormalization_of_dense hpre
   have : IsIso a.fromNormalization :=
-    Hom.isIso_fromNormalization_of_sourceIso (f₂ ⁻¹ᵁ U).ι a (asIso (f₂ ∣_ U)) (by simp [a])
+    a.isIso_fromNormalization_of_iso (f := (f₂ ⁻¹ᵁ U).ι) (asIso (f₂ ∣_ U)) (by simp [a])
   -- The integral-composition comparison applies when the base map is literally `a ≫ f₂`.
   -- A variable for the base map lets substitution put the normalization in that form.
   have aux (b : U.toScheme ⟶ Y) [QuasiCompact b] [QuasiSeparated b] (hb : b = a ≫ f₂) :

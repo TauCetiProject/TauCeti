@@ -9,11 +9,9 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Branches
 public import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
-import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.Topology.Sober
 
 /-!
@@ -63,13 +61,12 @@ noncomputable def nonCrossingOpen : C.divisor.subscheme.Opens :=
           C.divisor.subschemeι.continuous⟩
 
 /-- Membership characterization for `C.nonCrossingOpen`. -/
-theorem mem_nonCrossingOpen_iff (y : C.divisor.subscheme) :
+@[simp] theorem mem_nonCrossingOpen_iff (y : C.divisor.subscheme) :
     y ∈ C.nonCrossingOpen ↔
-      ∀ i j : C.ι, i ≠ j →
-        ¬ (C.divisor.subschemeι y ∈ (C.comp i).support ∧
-            C.divisor.subschemeι y ∈ (C.comp j).support) := by
+      ∀ i j : C.ι, i ≠ j → C.divisor.subschemeι y ∈ (C.comp i).support →
+        C.divisor.subschemeι y ∉ (C.comp j).support := by
   simp only [nonCrossingOpen, TopologicalSpace.Opens.mem_mk, Set.mem_compl_iff,
-    Set.mem_iUnion, Set.mem_preimage, Set.mem_inter_iff, not_exists, SetLike.mem_coe, Ne]
+    Set.mem_iUnion, Set.mem_preimage, Set.mem_inter_iff, not_exists, SetLike.mem_coe, Ne, not_and]
 
 private noncomputable def nonCrossingAmbientOpen (i : C.ι) : X.Opens :=
   ⟨(⋃ (j : C.ι) (_ : j ≠ i), ((C.comp j).support : Set X))ᶜ,
@@ -89,7 +86,7 @@ private lemma nonCrossingCompOpen_le_nonCrossingOpen (i : C.ι) :
     C.nonCrossingCompOpen i ≤ C.nonCrossingOpen := fun y hy ↦ by
   classical
   rw [C.mem_nonCrossingOpen_iff]
-  intro a b hab ⟨ha, hb⟩
+  intro a b hab ha hb
   have hy' : ∀ j : C.ι, j ≠ i → C.divisor.subschemeι y ∉ (C.comp j).support := by
     exact (C.mem_nonCrossingCompOpen_iff i y).mp hy
   exact if hai : a = i then hy' b (hai ▸ hab.symm) hb else hy' a hai ha
@@ -102,7 +99,7 @@ private lemma iSup_nonCrossingCompOpen_eq :
   obtain ⟨i, hi⟩ := C.mem_support_divisor.mp hmem
   refine TopologicalSpace.Opens.mem_iSup.mpr ⟨i, ?_⟩
   rw [C.mem_nonCrossingCompOpen_iff]
-  exact fun j hji hj ↦ (C.mem_nonCrossingOpen_iff y).mp hy i j hji.symm ⟨hi, hj⟩
+  exact fun j hji hj ↦ (C.mem_nonCrossingOpen_iff y).mp hy i j hji.symm hi hj
 
 private lemma comap_divisor_nonCrossingAmbientOpen (i : C.ι) :
     C.divisor.comap (C.nonCrossingAmbientOpen i).ι =
@@ -130,8 +127,7 @@ private lemma isIso_morphismRestrict_branchToDivisor_nonCrossingCompOpen (i : C.
     have hji : j = i := by
       by_contra hne
       apply hz j hne
-      rw [← Scheme.Hom.comp_apply, C.branchToDivisor_subschemeι,
-        ← Scheme.Hom.comp_apply, C.sigmaι_branchMap]
+      rw [C.subschemeι_branchToDivisor_sigmaι_apply]
       exact (C.comp j).range_subschemeι.le ⟨w, rfl⟩
     subst j
     exact ⟨w, rfl⟩
@@ -152,15 +148,10 @@ private lemma mem_nonCrossingOpen_of_isMax_comp {C : X.SNCData} (hC : C.IsTransv
     C.branchToDivisor (Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i η) ∈
       C.nonCrossingOpen := by
   classical
-  let ιi : (C.comp i).subscheme ⟶ C.branches :=
-    Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i
-  refine (C.mem_nonCrossingOpen_iff _).mpr fun a b hab ⟨ha, hb⟩ ↦ ?_
+  refine (C.mem_nonCrossingOpen_iff _).mpr fun a b hab ha hb ↦ ?_
   have hdim_η : ringKrullDim ((C.comp i).subscheme.presheaf.stalk η) = 0 := by
-    rw [ringKrullDim_stalk_eq_coheight, Order.coheight_eq_zero.mpr hη_max]; rfl
-  have hx_eq : C.divisor.subschemeι (C.branchToDivisor (ιi η)) = (C.comp i).subschemeι η := by
-    rw [← Scheme.Hom.comp_apply, C.branchToDivisor_subschemeι,
-      ← Scheme.Hom.comp_apply, C.sigmaι_branchMap]
-  rw [hx_eq] at ha hb
+    rw [ringKrullDim_stalk_eq_coheight, Order.coheight_eq_zero.mpr hη_max, WithBot.coe_zero]
+  rw [C.subschemeι_branchToDivisor_sigmaι_apply] at ha hb
   obtain ⟨j, hji, hj⟩ : ∃ j, j ≠ i ∧ (C.comp i).subschemeι η ∈ (C.comp j).support :=
     if h : a = i then ⟨b, h ▸ hab.symm, hb⟩ else ⟨a, h, ha⟩
   have hηi : (C.comp i).subschemeι η ∈ (C.comp i).support :=
@@ -178,10 +169,11 @@ private lemma mem_nonCrossingOpen_of_isMax_comp {C : X.SNCData} (hC : C.IsTransv
   have := hC.isRegularLocalRing_quotient (Finset.insert_nonempty i {j}) hx
   have hnn : 0 ≤ ringKrullDim (X.presheaf.stalk x ⧸ (C.stratum {i, j}).stalkIdeal x) :=
     ringKrullDim_nonneg_of_nontrivial
-  have hle2 : (2 : WithBot ℕ∞) ≤
-      ringKrullDim (X.presheaf.stalk x ⧸ (C.stratum {i, j}).stalkIdeal x) + 2 := by
-    simpa [add_comm] using add_le_add_right hnn (2 : WithBot ℕ∞)
-  exact (by decide : ¬ ((2 : WithBot ℕ∞) ≤ 1)) (hle2.trans (by simpa using h2.symm.le))
+  have hle : (2 : WithBot ℕ∞) ≤ 1 := calc
+    _ = 0 + (2 : WithBot ℕ∞) := (zero_add _).symm
+    _ ≤ _ := add_le_add_left hnn _
+    _ = _ := by simpa only [zero_add, Nat.cast_one, Nat.cast_ofNat] using h2.symm
+  exact (not_le_of_gt (WithBot.coe_lt_coe.mpr (ENat.natCast_lt_natCast.mpr Nat.one_lt_two))) hle
 
 /-- For a transverse datum, the preimage of `C.nonCrossingOpen` in
 `C.branches` is dense. -/
@@ -218,14 +210,27 @@ theorem IsTransverse.isModification_branchToDivisor {C : X.SNCData} (hC : C.IsTr
 noncomputable def nonCrossingToBranches : C.nonCrossingOpen.toScheme ⟶ C.branches :=
   inv (C.branchToDivisor ∣_ C.nonCrossingOpen) ≫ (C.branchToDivisor ⁻¹ᵁ C.nonCrossingOpen).ι
 
+/-- The non-crossing lift is the inverse of the restricted branch map followed by inclusion. -/
+theorem nonCrossingToBranches_def :
+    C.nonCrossingToBranches =
+      inv (C.branchToDivisor ∣_ C.nonCrossingOpen) ≫ (C.branchToDivisor ⁻¹ᵁ C.nonCrossingOpen).ι :=
+  (rfl)
+
 instance isOpenImmersion_nonCrossingToBranches : IsOpenImmersion C.nonCrossingToBranches := by
-  unfold nonCrossingToBranches
+  rw [C.nonCrossingToBranches_def]
   infer_instance
+
+/-- The image of the non-crossing lift is the preimage of the non-crossing open. -/
+@[simp] theorem opensRange_nonCrossingToBranches :
+    C.nonCrossingToBranches.opensRange = C.branchToDivisor ⁻¹ᵁ C.nonCrossingOpen := by
+  apply TopologicalSpace.Opens.ext
+  rw [Scheme.Hom.coe_opensRange, C.nonCrossingToBranches_def, ← Scheme.Hom.coe_opensRange,
+    Scheme.Hom.opensRange_comp_of_isIso, Scheme.Opens.opensRange_ι]
 
 /-- `nonCrossingToBranches` is a section of `C.branchToDivisor` over `C.nonCrossingOpen`. -/
 @[reassoc (attr := simp)] theorem nonCrossingToBranches_branchToDivisor :
     C.nonCrossingToBranches ≫ C.branchToDivisor = C.nonCrossingOpen.ι := by
-  rw [nonCrossingToBranches, Category.assoc, ← morphismRestrict_ι,
+  rw [C.nonCrossingToBranches_def, Category.assoc, ← morphismRestrict_ι,
     IsIso.inv_hom_id_assoc]
 
 /-- **Normalization of a strict normal crossings divisor.** For a transverse datum with a
@@ -236,7 +241,8 @@ theorem IsTransverse.isIso_normalizationDesc_branchToDivisor {C : X.SNCData} (hC
     IsIso (C.nonCrossingOpen.ι.normalizationDesc C.nonCrossingToBranches C.branchToDivisor
       C.nonCrossingToBranches_branchToDivisor.symm) := by
   have := hC.isRegular_branches
-  exact C.branchToDivisor.isIso_normalizationDesc_of_isIso_morphismRestrict
-    C.nonCrossingOpen hC.dense_preimage_branchToDivisor_nonCrossingOpen
+  simpa only [C.nonCrossingToBranches_def] using
+    C.branchToDivisor.isIso_normalizationDesc_of_isIso_morphismRestrict
+      C.nonCrossingOpen hC.dense_preimage_branchToDivisor_nonCrossingOpen
 
 end AlgebraicGeometry.Scheme.SNCData

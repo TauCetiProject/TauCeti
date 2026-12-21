@@ -35,7 +35,7 @@ part of `f.normalization` over the open image of `f` is the normalization of `Y`
 * `AlgebraicGeometry.Scheme.Hom.normalizationMap_id` and
   `AlgebraicGeometry.Scheme.Hom.normalizationMap_comp`: the construction preserves identities and
   composition.
-* `AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_of_sourceIso`: an isomorphism of
+* `AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_of_iso`: an isomorphism of
   sources over the base preserves whether relative normalization is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isSchemeTheoreticallyDominant_fromNormalization`: relative
   normalization of a scheme-theoretically dominant morphism is scheme-theoretically dominant.
@@ -100,8 +100,8 @@ theorem normalizationMap_comp {Y'' : Scheme.{u}} (h : Y'' ⟶ J) [QuasiCompact h
 
 /-- The relative normalization is an isomorphism whenever the relative normalization along
 an isomorphic source over the same base is an isomorphism. -/
-theorem isIso_fromNormalization_of_sourceIso {X Y Z : Scheme.{u}}
-    (f : X ⟶ Z) (g : Y ⟶ Z) [QuasiCompact f] [QuasiSeparated f]
+theorem isIso_fromNormalization_of_iso {X Y Z : Scheme.{u}}
+    (g : Y ⟶ Z) {f : X ⟶ Z} [QuasiCompact f] [QuasiSeparated f]
     [QuasiCompact g] [QuasiSeparated g] (e : X ≅ Y) (he : e.hom ≫ g = f)
     [IsIso f.fromNormalization] : IsIso g.fromNormalization := by
   let m := f.normalizationMap g e.hom he
