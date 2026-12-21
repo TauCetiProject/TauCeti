@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Instances.Sphere
-public import TauCeti.Geometry.Manifold.LocallyFlat.Separation
+public import TauCeti.Geometry.Manifold.LocallyFlat.Bicollar
 
 /-!
 # Brown's bicollaring theorem for locally flat spheres

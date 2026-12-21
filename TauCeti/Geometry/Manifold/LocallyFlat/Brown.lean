@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Category.TopCat.Sphere
 public import TauCeti.AlgebraicTopology.Singular.JordanBrouwer
 public import TauCeti.Geometry.Manifold.LocallyFlat.Finite
+public import TauCeti.Geometry.Manifold.LocallyFlat.Separation
 public import TauCeti.Geometry.Manifold.LocallyFlat.Sphere
 import Mathlib.Analysis.Normed.Module.Ball.RadialEquiv
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
