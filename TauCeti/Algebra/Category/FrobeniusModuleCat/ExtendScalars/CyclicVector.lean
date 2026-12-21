@@ -63,7 +63,7 @@ theorem toLaurent_cyclicOperator_extendScalars (f : K →+* L)
     {M : FrobeniusModuleCat (σK : K →+* K)} {n : ℕ} {e : M.carrier}
     (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) :
     SkewPolynomial.toLaurent L (cyclicOperator (isCyclicVector_extendScalars f hf h)) =
-      SkewMonoidAlgebra.mapRingHom (mulSemiringActionHomOfComp f hf)
+      SkewMonoidAlgebra.mapRingHom (f.toMulSemiringActionHomOfComp hf)
         (SkewPolynomial.toLaurent K (cyclicOperator h)) := by
   let := f.toAlgebra
   let h' := isCyclicVector_extendScalars f hf h
@@ -82,7 +82,7 @@ theorem toLaurent_cyclicOperator_extendScalars (f : K →+* L)
       rw [hbasis_eq, extendScalars_frobenius_iterate_tmul_one f hf M]
       have hrepr := h.basis.baseChange_repr_tmul L 1 (M.frobenius^[n] e) ⟨a.toAdd.toNat, hlt⟩
       rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_one] at hrepr
-      rw [mulSemiringActionHomOfComp_apply]
+      rw [RingHom.toMulSemiringActionHomOfComp_apply]
       exact hrepr
     · rw [dite_eq_right hlt, dite_eq_right hlt]
       split_ifs <;> simp

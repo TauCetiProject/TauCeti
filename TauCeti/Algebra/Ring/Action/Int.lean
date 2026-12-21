@@ -19,11 +19,11 @@ intertwines the action of every integer.
 
 public section
 
-namespace TauCeti
+namespace RingHom
 
 /-- A ring homomorphism intertwining the shift generators is equivariant for the action of
 the multiplicative integers. -/
-def mulSemiringActionHomOfComp {K L : Type*} [Semiring K] [Semiring L]
+def toMulSemiringActionHomOfComp {K L : Type*} [Semiring K] [Semiring L]
     [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
     (f : K →+* L)
     (hf : f.comp (MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (.ofAdd 1)) =
@@ -31,12 +31,12 @@ def mulSemiringActionHomOfComp {K L : Type*} [Semiring K] [Semiring L]
     K →+*[Multiplicative ℤ] L where
   toRingHom := f
   map_smul' j x :=
-    apply_smul_of_apply_ofAdd_one_smul (DFunLike.congr_fun hf) j x
+    TauCeti.apply_smul_of_apply_ofAdd_one_smul (DFunLike.congr_fun hf) j x
 
 /-- The equivariant homomorphism acts by the original ring homomorphism. -/
-@[simp] theorem mulSemiringActionHomOfComp_apply {K L : Type*} [Semiring K] [Semiring L]
+@[simp] theorem toMulSemiringActionHomOfComp_apply {K L : Type*} [Semiring K] [Semiring L]
     [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
     (f : K →+* L) (hf) (x : K) :
-    mulSemiringActionHomOfComp f hf x = f x := (rfl)
+    toMulSemiringActionHomOfComp f hf x = f x := (rfl)
 
-end TauCeti
+end RingHom

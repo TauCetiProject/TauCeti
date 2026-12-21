@@ -30,7 +30,7 @@ the multiplicities are independent of the cyclic presentation
 (`slopeMultiplicity_eq_of_cyclicPresentation`) and invariant under isomorphism
 (`slopeMultiplicity_eq_of_iso`). Over any commutative coefficient ring the support is finite
 (`finite_support_slopeMultiplicity`), and for integer-valued valuations every supported slope
-is rational (`exists_rat_eq_and_den_dvd_slopeMultiplicity`).
+is rational (`exists_rat_eq_and_den_dvd_of_slopeMultiplicity_ne_zero`).
 
 Over a field, `finsum_slopeMultiplicity_eq_finrank` gives the rank sum for any cyclic
 presentation. The companion comparison `slopeMultiplicity_ofCompanion` applies to a monic
@@ -104,7 +104,7 @@ theorem finite_support_slopeMultiplicity (v : ShiftInvariantValuation K) (M : Di
 
 /-- For an integer-valued valuation, every slope of positive multiplicity is rational and its
 reduced denominator divides its multiplicity. -/
-theorem exists_rat_eq_and_den_dvd_slopeMultiplicity
+theorem exists_rat_eq_and_den_dvd_of_slopeMultiplicity_ne_zero
     {v : ShiftInvariantValuation K}
     (hint : ∀ x : K, v.val x ≠ ⊤ → ∃ z : ℤ, v.val x = ((z : ℝ) : WithTop ℝ))
     {M : Diff}
@@ -116,6 +116,34 @@ theorem exists_rat_eq_and_den_dvd_slopeMultiplicity
   exact ⟨-q, by push_cast; linarith, by simpa [Rat.neg_den] using hdvd⟩
 
 end Defs
+
+section EquivariantValuation
+
+variable {K L : Type u} [CommRing K] [CommRing L]
+  [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
+
+local notation "σK" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
+local notation "σL" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) L (ofAdd (1 : ℤ))
+
+private theorem valuation_toMulSemiringActionHomOfComp (f : K →+* L)
+    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
+    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
+    {r : ℝ} (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·)) (x : K) :
+    vL (f.toMulSemiringActionHomOfComp hf x) = (vK x).map (r * ·) := by
+  rw [RingHom.toMulSemiringActionHomOfComp_apply]
+  exact hval x
+
+/-- Shift invariance descends along an equivariant ring homomorphism that scales valuation
+values by a positive factor. -/
+theorem shiftInvariant_of_equivariant_map (f : K →+* L)
+    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
+    {vK : AddValuation K (WithTop ℝ)} (vL : ShiftInvariantValuation L)
+    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL.val (f x) = (vK x).map (r * ·)) :
+    ∀ (a : Multiplicative ℤ) (x : K), vK (a • x) = vK x :=
+  AddValuation.smul_eq_of_equivariant_map (f.toMulSemiringActionHomOfComp hf) vL.prop hr.ne'
+    (valuation_toMulSemiringActionHomOfComp f hf hval)
+
+end EquivariantValuation
 
 section Field
 
@@ -169,7 +197,7 @@ theorem newtonDegree_eq_of_iso
   finsum_congr fun μ ↦ by rw [slopeMultiplicity_eq_of_iso v hM hN e μ]
 
 /-- Any subsingleton difference module has zero multiplicity at every slope. -/
-theorem slopeMultiplicity_of_subsingleton (v : ShiftInvariantValuation K)
+theorem slopeMultiplicity_eq_zero_of_subsingleton (v : ShiftInvariantValuation K)
     {M : Diff} [Subsingleton M.carrier] (hM : M.HasCyclicPresentation) (μ : ℝ) :
     M.slopeMultiplicity v hM μ = 0 := by
   rw [slopeMultiplicity_eq_of_cyclicPresentation v one_ne_zero
@@ -182,13 +210,13 @@ theorem slopeMultiplicity_of_subsingleton (v : ShiftInvariantValuation K)
     (0 : Diff).slopeMultiplicity v hM μ = 0 := by
   have : Subsingleton ((0 : Diff).carrier) :=
     ModuleCat.subsingleton_of_isZero ((forget _).map_isZero (isZero_zero Diff))
-  exact slopeMultiplicity_of_subsingleton v hM μ
+  exact slopeMultiplicity_eq_zero_of_subsingleton v hM μ
 
 /-- Any subsingleton difference module has Newton degree zero. -/
-theorem newtonDegree_of_subsingleton (v : ShiftInvariantValuation K)
+theorem newtonDegree_eq_zero_of_subsingleton (v : ShiftInvariantValuation K)
     {M : Diff} [Subsingleton M.carrier] (hM : M.HasCyclicPresentation) :
     M.newtonDegree v hM = 0 := by
-  simp [newtonDegree_def, slopeMultiplicity_of_subsingleton]
+  simp [newtonDegree_def, slopeMultiplicity_eq_zero_of_subsingleton]
 
 /-- The zero difference module has Newton degree zero. -/
 @[simp] theorem newtonDegree_zero (v : ShiftInvariantValuation K)
@@ -239,7 +267,7 @@ theorem finsum_slopeMultiplicity_eq_finrank
 
 /-- For a cyclic vector, the Newton degree equals the valuation of the constant
 coefficient of its cyclic operator. -/
-theorem newtonDegree_eq_untop_val_coeff_zero
+theorem newtonDegree_eq_untop₀_val_coeff_zero
     (v : ShiftInvariantValuation K)
     {M : Diff} {n : ℕ} {e : M.carrier}
     (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) :
@@ -276,12 +304,12 @@ theorem newtonDegree_eq_neg_val_det_systemMatrix_of_isCyclicVector
       have := finrank_eq_card_basis h.basis
       simp only [Fintype.card_fin] at this
       exact Module.finrank_zero_iff.mp this
-    rw [newtonDegree_of_subsingleton]
+    rw [newtonDegree_eq_zero_of_subsingleton]
     have hdet : (M.systemMatrix h.basis).val.det = 1 := by simp [Matrix.det_isEmpty]
     rw [hdet, v.val.map_one]
     simp
   | succ m =>
-    have hdeg := newtonDegree_eq_untop_val_coeff_zero v h
+    have hdeg := newtonDegree_eq_untop₀_val_coeff_zero v h
     have hcomp : ((M.systemMatrix h.basis)⁻¹).val = (cyclicOperator h).companion (m + 1) :=
       (systemMatrix_inv_val_eq_companion_iff (cyclicOperator h) h).mpr fun i ↦ by
         simp [coeff_cyclicOperator, i.isLt]
@@ -482,24 +510,6 @@ theorem hasCyclicPresentation_extendScalars_of_not_isOfFinOrder
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
   exact hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)
 
-private theorem valuation_mulSemiringActionHomOfComp (f : K →+* L)
-    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
-    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
-    {r : ℝ} (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·)) (x : K) :
-    vL (mulSemiringActionHomOfComp f hf x) = (vK x).map (r * ·) := by
-  rw [mulSemiringActionHomOfComp_apply]
-  exact hval x
-
-/-- Shift invariance descends along an equivariant scalar extension that scales valuation
-values by a positive factor. -/
-theorem shiftInvariant_of_extendScalars (f : K →+* L)
-    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
-    {vK : AddValuation K (WithTop ℝ)} (vL : ShiftInvariantValuation L)
-    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL.val (f x) = (vK x).map (r * ·)) :
-    ∀ (a : Multiplicative ℤ) (x : K), vK (a • x) = vK x :=
-  AddValuation.smul_eq_of_equivariant_map (mulSemiringActionHomOfComp f hf) vL.prop hr.ne'
-    (valuation_mulSemiringActionHomOfComp f hf hval)
-
 /-- Given a cyclic vector, equivariant scalar extension scaling valuations by `r > 0`
 preserves the multiplicity at each slope after scaling the slope by `r`. -/
 theorem slopeMultiplicity_extendScalars_of_isCyclicVector (f : K →+* L)
@@ -511,17 +521,17 @@ theorem slopeMultiplicity_extendScalars_of_isCyclicVector (f : K →+* L)
     ((extendScalars f hf).obj M).slopeMultiplicity vL
         (hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)) (r * μ) =
       M.slopeMultiplicity ⟨vK,
-        shiftInvariant_of_extendScalars f hf vL hr hval⟩
+        shiftInvariant_of_equivariant_map f hf vL hr hval⟩
         (hasCyclicPresentation_of_isCyclicVector he) μ := by
   have h' := isCyclicVector_extendScalars f hf he
   have hmap := toLaurent_cyclicOperator_extendScalars f hf he
   rw [slopeMultiplicity_eq_of_isCyclicVector vL h' (r * μ),
     slopeMultiplicity_eq_of_isCyclicVector
-      ⟨vK, shiftInvariant_of_extendScalars f hf vL hr hval⟩ he μ,
+      ⟨vK, shiftInvariant_of_equivariant_map f hf vL hr hval⟩ he μ,
     hmap,
     show -(r * μ) = r * (-μ) by ring]
-  exact newtonSlopeMultiplicity_mapRingHom (mulSemiringActionHomOfComp f hf) hr
-    (valuation_mulSemiringActionHomOfComp f hf hval) _ (-μ)
+  exact newtonSlopeMultiplicity_mapRingHom (f.toMulSemiringActionHomOfComp hf) hr
+    (valuation_toMulSemiringActionHomOfComp f hf hval) _ (-μ)
 
 /-- For finite-dimensional modules with infinite-order shift and invariant target valuation,
 equivariant scalar extension scaling valuations by `r > 0`
@@ -535,7 +545,7 @@ theorem slopeMultiplicity_extendScalars (f : K →+* L)
     ((extendScalars f hf).obj M).slopeMultiplicity vL
         (hasCyclicPresentation_extendScalars_of_not_isOfFinOrder f hf M hσK) (r * μ) =
       M.slopeMultiplicity ⟨vK,
-        shiftInvariant_of_extendScalars f hf vL hr hval⟩
+        shiftInvariant_of_equivariant_map f hf vL hr hval⟩
         (hasCyclicPresentation_of_not_isOfFinOrder M hσK) μ := by
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
   exact slopeMultiplicity_extendScalars_of_isCyclicVector f hf vL hr hval he μ
@@ -551,11 +561,11 @@ theorem newtonDegree_extendScalars_of_isCyclicVector (f : K →+* L)
     ((extendScalars f hf).obj M).newtonDegree vL
         (hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)) =
       r * M.newtonDegree ⟨vK,
-        shiftInvariant_of_extendScalars f hf vL hr hval⟩
+        shiftInvariant_of_equivariant_map f hf vL hr hval⟩
         (hasCyclicPresentation_of_isCyclicVector he) := by
   let hL := hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)
   let hK := hasCyclicPresentation_of_isCyclicVector he
-  let hvK := shiftInvariant_of_extendScalars f hf vL hr hval
+  let hvK := shiftInvariant_of_equivariant_map f hf vL hr hval
   rw [newtonDegree_def, newtonDegree_def, ← finsum_comp_equiv (Equiv.mulLeft₀ r hr.ne')]
   have hterm (μ : ℝ) :
       (Equiv.mulLeft₀ r hr.ne' μ) *
@@ -580,7 +590,7 @@ theorem newtonDegree_extendScalars (f : K →+* L)
     ((extendScalars f hf).obj M).newtonDegree vL
         (hasCyclicPresentation_extendScalars_of_not_isOfFinOrder f hf M hσK) =
       r * M.newtonDegree ⟨vK,
-        shiftInvariant_of_extendScalars f hf vL hr hval⟩
+        shiftInvariant_of_equivariant_map f hf vL hr hval⟩
         (hasCyclicPresentation_of_not_isOfFinOrder M hσK) := by
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
   exact newtonDegree_extendScalars_of_isCyclicVector f hf vL hr hval he

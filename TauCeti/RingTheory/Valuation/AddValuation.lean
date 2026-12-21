@@ -73,13 +73,6 @@ namespace AddValuation
 variable {R Γ₀ : Type*} [CommRing R] [LinearOrderedAddCommMonoidWithTop Γ₀]
   (v : AddValuation R Γ₀)
 
-/-- The additive valuation of a unit is finite. -/
-theorem ne_top_of_isUnit [Nontrivial Γ₀] {x : R} (hx : IsUnit x) : v x ≠ ⊤ := by
-  intro htop
-  have h := congrArg v hx.unit.mul_inv
-  rw [v.map_mul, hx.unit_spec, htop, top_add, v.map_one] at h
-  exact LinearOrderedAddCommMonoidWithTop.top_ne_zero h
-
 /-- An additive valuation of a finite product is the sum of the valuations of the factors. -/
 @[simp]
 theorem map_prod {ι : Type*} (s : Finset ι) (f : ι → R) :
@@ -104,6 +97,14 @@ theorem map_prod_castLE {n k : ℕ} (hk : k ≤ n) (s : Fin n → R) :
   rw [map_prod, TauCeti.prefixSum_eq_sum_castLE hk]
 
 section Ring
+
+/-- The additive valuation of a unit is finite. -/
+theorem ne_top_of_isUnit {R : Type*} [Ring R] [Nontrivial Γ₀]
+    (v : AddValuation R Γ₀) {x : R} (hx : IsUnit x) : v x ≠ ⊤ := by
+  intro htop
+  have h := congrArg v hx.unit.mul_inv
+  rw [v.map_mul, hx.unit_spec, htop, top_add, v.map_one] at h
+  exact LinearOrderedAddCommMonoidWithTop.top_ne_zero h
 
 /-- A sign `(-1) ^ k` has valuation zero. -/
 theorem map_neg_one_pow {R : Type*} [Ring R] (v : AddValuation R Γ₀) (k : ℕ) :
