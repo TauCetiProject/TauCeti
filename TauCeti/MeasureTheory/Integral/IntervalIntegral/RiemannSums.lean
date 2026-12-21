@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.VectorMeasure.RiemannSums
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Tagged sums for the interval integral
@@ -51,9 +52,7 @@ theorem ContinuousOn.tendsto_sum_tagged_sub_smul
     rw [Measure.variation_toSignedMeasure]
     infer_instance
   let B : E →L[ℝ] ℝ →L[ℝ] E := (ContinuousLinearMap.lsmul ℝ ℝ).flip
-  have hcap k : Monotone (fun i ↦ τ k (min i (n k))) := fun i j hij ↦
-    hτ k (mem_Iic.mpr (min_le_right _ _)) (mem_Iic.mpr (min_le_right _ _))
-      (min_le_min_right _ hij)
+  have hcap k : Monotone (fun i ↦ τ k (min i (n k))) := (hτ k).comp_inf_right
   have h := VectorMeasure.tendsto_sum_tagged_Ioc (μ := μ) (B := B)
     (n := n) (ξ := ξ) hf hcap (by simpa using h₀) (by simpa using hn)
     (fun k i hi ↦ by
