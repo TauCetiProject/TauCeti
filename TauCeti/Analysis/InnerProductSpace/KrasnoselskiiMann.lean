@@ -156,7 +156,8 @@ private theorem krasnoselskiiMann_fejer_residual {D : Set E} (hDc : Convex ℝ D
   -- The weighted squared residuals are summable, by telescoping at one fixed point.
   obtain ⟨p, hp, hTp⟩ := hfix
   have hsum : Summable fun n ↦ θ n * (1 - θ n) * ‖T (x n) - x n‖ ^ 2 :=
-    summable_of_norm_sub_sq_add_le (fun n ↦ mul_nonneg (hw n) (sq_nonneg _))
+    summable_of_add_le (f := fun n ↦ ‖x n - p‖ ^ 2) (fun _ ↦ sq_nonneg _)
+      (fun n ↦ mul_nonneg (hw n) (sq_nonneg _))
       (fun n ↦ le_sub_iff_add_le.mp (hstep hp hTp n))
   -- The squared residuals decrease, so they tend to zero.
   have hanti : Antitone fun n ↦ ‖T (x n) - x n‖ ^ 2 := antitone_nat_of_succ_le fun n ↦ by

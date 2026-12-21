@@ -332,6 +332,16 @@ end Tail
 
 namespace TauCeti
 
+/-- Nonnegative terms bounded by the successive decreases of a nonnegative sequence are summable. -/
+theorem summable_of_add_le {f a : ℕ → ℝ} (hf : ∀ n, 0 ≤ f n) (ha : ∀ n, 0 ≤ a n)
+    (h : ∀ n, f (n + 1) + a n ≤ f n) : Summable a := by
+  refine summable_of_sum_range_le (c := f 0) ha fun n ↦ ?_
+  calc ∑ k ∈ Finset.range n, a k
+      ≤ ∑ k ∈ Finset.range n, (f k - f (k + 1)) :=
+        Finset.sum_le_sum fun k _ ↦ le_sub_iff_add_le'.mpr (h k)
+    _ = f 0 - f n := Finset.sum_range_sub' f n
+    _ ≤ f 0 := sub_le_self _ (hf n)
+
 open Finset in
 /-- `c (x + t)ⁿ = ∑ₖ (n choose k) c x^(n-k) tᵏ`, as a finitely supported sum over `k`. -/
 theorem hasSum_choose_mul_pow_mul_pow {𝕜 : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜]

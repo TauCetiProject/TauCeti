@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import TauCeti.Analysis.InnerProductSpace.Resolvent
-import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.InnerProductSpace.FejerMonotone
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Weak convergence of the proximal-point algorithm
@@ -108,7 +108,8 @@ theorem proximalPoint_weakTendsto (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ
   obtain ⟨p, hp⟩ := hzer
   -- The squared lengths of the steps are summable.
   have hsum : Summable fun n ↦ ‖x n - x (n + 1)‖ ^ 2 :=
-    summable_of_norm_sub_sq_add_le (fun _ ↦ sq_nonneg _) (hstep hp)
+    summable_of_add_le (f := fun n ↦ ‖x n - p‖ ^ 2) (fun _ ↦ sq_nonneg _)
+      (fun _ ↦ sq_nonneg _) (hstep hp)
   -- Eventually `Γ (x n)` contains elements of norm at most `ε`.
   have hsmall (ε : ℝ) (hε : 0 < ε) : ∀ᶠ n in atTop, ∃ w, (x n, w) ∈ Γ ∧ ‖w‖ ≤ ε := by
     obtain ⟨n, hn⟩ : ∃ n, ‖x n - x (n + 1)‖ < γ n * ε := by
