@@ -1002,8 +1002,9 @@ variable {𝕜 E V : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace �
 theorem convolution_dilation_eq_integral {ε : ℝ} (hε : 0 < ε) (k : E → 𝕜) (f : E → V)
     (x : E) :
     ((fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f) x =
-      ∫ z, k z • f (x - ε • z) ∂μ :=
-  TauCeti.integral_comp_inv_smul_smul hε k fun y ↦ f (x - y)
+      ∫ z, k z • f (x - ε • z) ∂μ := by
+  rw [convolution_lsmul]
+  exact TauCeti.integral_comp_inv_smul_smul hε k fun y ↦ f (x - y)
 
 /-- **Existence of mollifications by a dilated kernel.** For `ε > 0`, the convolution of `f`
 with the dilation `y ↦ ε⁻ⁿ • k (ε⁻¹ • y)` of a kernel `k` exists at `x` exactly when
