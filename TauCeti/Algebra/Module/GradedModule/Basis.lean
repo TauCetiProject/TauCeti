@@ -14,7 +14,8 @@ public import TauCeti.Algebra.Homology.EulerCharacteristic.GradedDimension
 
 A homogeneous basis restricts to a basis in each degree. Consequently the dimension of a
 homogeneous piece counts basis vectors of that degree, and the graded dimension of a finite
-homogeneous basis is the sum of its degree monomials.
+homogeneous basis is the sum of its degree monomials; it is defined for every internal grading
+of a finite-dimensional vector space (`TauCeti.InternalGrading.hasFiniteLaurentSupport`).
 -/
 
 public section
@@ -69,6 +70,12 @@ theorem finrank_piece_eq_card_basis [StrongRankCondition R] (p : ι) :
 end TauCeti.InternalGrading
 
 namespace TauCeti.InternalGrading
+
+/-- An internal grading of a finite-dimensional vector space has finite Laurent support. -/
+theorem hasFiniteLaurentSupport {K M : Type*} [DivisionRing K] [AddCommGroup M] [Module K M]
+    [Module.Finite K M] (G : InternalGrading K M ℤ) :
+    HasFiniteLaurentSupport K fun p ↦ G.piece p :=
+  ⟨fun _ ↦ inferInstance, G.finite_piece_ne_bot.subset fun p hp hbot ↦ hp (by simp [hbot])⟩
 
 variable {K M α : Type*} [DivisionRing K] [AddCommGroup M] [Module K M]
   [Fintype α] (G : InternalGrading K M ℤ) (b : Module.Basis α K M) (d : α → ℤ)

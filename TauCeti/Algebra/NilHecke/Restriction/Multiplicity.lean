@@ -10,8 +10,8 @@ public import TauCeti.Algebra.NilHecke.Concatenation.Grading
 public import TauCeti.Algebra.NilHecke.Coinvariant.Dimension
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.BaseFinite
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
+public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basis
-import TauCeti.Algebra.Bigraded.InternalGrading
 
 /-!
 # Graded multiplicities in Kato's theorem
@@ -37,8 +37,6 @@ multiplicity of Kato's theorem: the Gaussian binomial
 * `TauCeti.NilHeckeAlgebra.restrictedCoinvariantModule`: the coinvariant module of `n + m`
   strands as a graded `NHₙ ⊗ NHₘ`-module.
 * `TauCeti.NilHeckeAlgebra.normalizedRestrictedCoinvariantModule`: the restriction of `L(n + m)`.
-* `TauCeti.NilHeckeAlgebra.normalizedOuterCoinvariantModule`: the outer tensor product
-  `L(n) ⊠ L(m)` of the normalised simple modules.
 * `TauCeti.NilHeckeAlgebra.outerCoinvariantClassBasis`: the basis `[L(n) ⊠ L(m)]` of
   `G₀^gr(fdmod (NHₙ ⊗ NHₘ))` over `ℤ[q,q⁻¹]`.
 
@@ -76,26 +74,19 @@ section Restriction
 
 variable (R : Type u) [CommRing R] (n m : ℕ)
 
-/-- **The restriction of the graded coinvariant module** `Polₙ₊ₘ/Λₙ₊ₘ⁺Polₙ₊ₘ` to `NHₙ ⊗ NHₘ`,
-the first factor acting on the first `n` strands and the second on the last `m`, with the
-grading of the coinvariant module, in which the class of a variable has degree two. -/
-abbrev restrictedCoinvariantModule : GradedModuleCat (tensorProductGrading R n m).piece where
-  carrier := PolynomialCoinvariant R (Fin (n + m))
-  grading := coinvariantGrading R (n + m)
-  gradedSMul := ⟨fun {_ _} _ _ hz hq ↦ by
-    rw [tensorProduct_smul_eq_concat_smul]
-    exact (coinvariantModule R (n + m)).gradedSMul.smul_mem (concat_mem_gradedPiece hz) hq⟩
+/-- **The restriction of the graded coinvariant module** `Polₙ₊ₘ/Λₙ₊ₘ⁺Polₙ₊ₘ` to `NHₙ ⊗ NHₘ`
+along the concatenation map, the first factor acting on the first `n` strands and the second on
+the last `m`, with the grading of the coinvariant module, in which the class of a variable has
+degree two. -/
+abbrev restrictedCoinvariantModule : GradedModuleCat (tensorProductGrading R n m).piece :=
+  GradedModuleCat.restrictScalarsObj (concat n m) (fun _ _ h ↦ concat_mem_gradedPiece h)
+    (coinvariantModule R (n + m))
 
 /-- **The restriction of `L(n + m)` to `NHₙ ⊗ NHₘ`**: the restricted coinvariant module shifted
 down by `(n + m)(n + m - 1)/2`, like the normalised module `L(n + m)`. -/
 abbrev normalizedRestrictedCoinvariantModule :
     GradedModuleCat (tensorProductGrading R n m).piece :=
   (restrictedCoinvariantModule R n m).shiftObj (-((n + m).choose 2 : ℤ))
-
-/-- **The outer tensor product `L(n) ⊠ L(m)`** of the normalised coinvariant modules: the outer
-coinvariant module shifted down by `n(n-1)/2 + m(m-1)/2`. -/
-abbrev normalizedOuterCoinvariantModule : GradedModuleCat (tensorProductGrading R n m).piece :=
-  (outerCoinvariantModule R n m).shiftObj (-(n.choose 2 + m.choose 2 : ℤ))
 
 end Restriction
 
@@ -122,14 +113,10 @@ theorem smulGradedDimension_outerCoinvariantModule :
     (outerCoinvariantModule K n m).smulGradedDimension 1 =
       T (n.choose 2 + m.choose 2 : ℤ) *
         (laurentQuantumFactorial n * laurentQuantumFactorial m) := by
-  have hsupp {M : Type u} [AddCommGroup M] [Module K M] [Module.Finite K M]
-      (G : InternalGrading K M ℤ) : HasFiniteLaurentSupport K fun p ↦ G.piece p :=
-    ⟨fun _ ↦ inferInstance, G.finite_support_finrank_piece⟩
   have h := InternalGrading.gradedDimension_tensorProduct (coinvariantGrading K n)
-    (coinvariantGrading K m) basisOfSymmetric_artinMonomialBasis_mem_coinvariantGrading_piece
-    basisOfSymmetric_artinMonomialBasis_mem_coinvariantGrading_piece (hsupp _) (hsupp _)
-    (hsupp _)
-  have hcoinv (r : ℕ) : gradedDimension K (fun p ↦ (coinvariantGrading K r).piece p) (hsupp _) =
+    (coinvariantGrading K m)
+  have hcoinv (r : ℕ) : gradedDimension K (fun p ↦ (coinvariantGrading K r).piece p)
+      (coinvariantGrading K r).hasFiniteLaurentSupport =
       T (r.choose 2 : ℤ) * laurentQuantumFactorial r := by
     rw [← smulGradedDimension_coinvariantModule K r]
     ext p
@@ -164,18 +151,6 @@ abbrev normalizedOuterCoinvariantModuleBaseFinite :
     (gradedBaseFiniteModules (tensorProductGrading K n m).piece).FullSubcategory :=
   ⟨normalizedOuterCoinvariantModule K n m, gradedBaseFiniteModules_iff.2 inferInstance⟩
 
-/-- Every graded simple `NHₙ ⊗ NHₘ`-module is a shift of `L(n) ⊠ L(m)`: the classification
-`TauCeti.NilHeckeAlgebra.exists_iso_shiftObj_outerCoinvariantModule` for the normalised outer
-tensor product. -/
-theorem exists_iso_shiftObj_normalizedOuterCoinvariantModule
-    (M : GradedModuleCat.{u} (tensorProductGrading K n m).piece) [Simple M] :
-    ∃ d : ℤ, Nonempty (M ≅ (normalizedOuterCoinvariantModule K n m).shiftObj d) := by
-  obtain ⟨e, ⟨φ⟩⟩ := exists_iso_shiftObj_outerCoinvariantModule M
-  set c : ℤ := n.choose 2 + m.choose 2
-  refine ⟨e + c, ⟨φ ≪≫ eqToIso ?_ ≪≫
-    ((GradedModuleCat.shiftFunctorAddIso _ (-c) (e + c)).app _).symm⟩⟩
-  rw [show -c + (e + c) = e by ring, GradedModuleCat.shiftFunctor_obj]
-
 /-- **`G₀^gr(fdmod (NHₙ ⊗ NHₘ))` is free of rank one on the class of `L(n) ⊠ L(m)`.** Every
 finite-dimensional graded simple is a shift of `L(n) ⊠ L(m)`, so its class spans, and its graded
 dimension `[n]! [m]!` is nonzero, so it is linearly independent. -/
@@ -191,7 +166,7 @@ def outerCoinvariantClassBasis :
         exact mul_ne_zero (laurentQuantumFactorial_ne_zero n) (laurentQuantumFactorial_ne_zero m))
     (span_range_laurentK0_baseFinite_eq_top _ fun M hM ↦ by
       have := hM
-      obtain ⟨d, hd⟩ := exists_iso_shiftObj_normalizedOuterCoinvariantModule K n m M.obj
+      obtain ⟨d, hd⟩ := exists_iso_shiftObj_normalizedOuterCoinvariantModule M.obj
       exact ⟨(), d, hd⟩).ge
 
 /-- The basis vector of `outerCoinvariantClassBasis` is the class of `L(n) ⊠ L(m)`. -/

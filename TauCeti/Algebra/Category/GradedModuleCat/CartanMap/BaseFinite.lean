@@ -71,30 +71,6 @@ section Span
 
 variable (S : I → (gradedBaseFiniteModules 𝒜).FullSubcategory)
 
-/-- A finite-dimensional graded module which is neither zero nor simple has a nonzero proper graded
-submodule `Y` with quotient `C`, so `[M] = [Y] + [C]` with both `Y` and `C` of smaller
-dimension. -/
-private theorem exists_laurentK0_baseFinite_eq_add
-    (M : (gradedBaseFiniteModules 𝒜).FullSubcategory) (hM : ¬IsZero M.obj)
-    (hs : ¬Simple M.obj) :
-    ∃ Y C : (gradedBaseFiniteModules 𝒜).FullSubcategory,
-      Module.finrank k Y.obj < Module.finrank k M.obj ∧
-        Module.finrank k C.obj < Module.finrank k M.obj ∧
-          LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) M =
-            LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) Y +
-              LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) C := by
-  obtain ⟨Y, f, hf, hYfinite, hCfinite, -, -, hYdim, hCdim⟩ :=
-    M.obj.exists_mono_cokernel_finrank_lt hM hs
-  let T : ShortComplex (gradedBaseFiniteModules 𝒜).FullSubcategory :=
-    ShortComplex.mk (X₁ := ⟨Y, gradedBaseFiniteModules_iff.2 hYfinite⟩)
-      (X₃ := ⟨GradedModuleCat.cokernelObj f, gradedBaseFiniteModules_iff.2 hCfinite⟩)
-      (ObjectProperty.homMk f) (ObjectProperty.homMk (GradedModuleCat.cokernelπ f))
-      ((gradedBaseFiniteModules 𝒜).ι.map_injective (by simp))
-  have hT : (gradedBaseFiniteModulesExactStructure 𝒜).Conflation T :=
-    (gradedBaseFiniteModulesExactStructure_conflation_iff T).2
-      (GradedModuleCat.shortExact_cokernelπ f)
-  exact ⟨T.X₁, T.X₃, hYdim, hCdim, LaurentK0.of_conflation.{uA} _ hT⟩
-
 /-- **The classes of an exhaustive family of graded simples span `G₀^gr(fdmod A)`** over
 `ℤ[q,q⁻¹]`: if every finite-dimensional simple graded module is isomorphic to a shift `Sᵢ{d}` of
 a member of the family, the classes `[Sᵢ]` span the graded Grothendieck group of
@@ -107,29 +83,40 @@ theorem span_range_laurentK0_baseFinite_eq_top
       ⊤ := by
   set G := Submodule.span (LaurentPolynomial ℤ)
     (Set.range fun i => LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) (S i))
-  -- The class of every finite-dimensional graded module lies in `G`, by strong induction on its
-  -- dimension.
+  -- The class of every finite-dimensional graded module lies in `G`, by induction on a
+  -- composition series.
   have hmem (M : (gradedBaseFiniteModules 𝒜).FullSubcategory) :
       LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) M ∈ G := by
-    induction hn : Module.finrank k M.obj using Nat.strong_induction_on generalizing M with
-    | _ n ih =>
+    obtain ⟨X, hX⟩ := M
+    have : Module.Finite k X := gradedBaseFiniteModules_iff.1 hX
+    refine GradedModuleCat.finite_induction X
+      (fun X ↦ ∀ h : gradedBaseFiniteModules 𝒜 X,
+        LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) ⟨X, h⟩ ∈ G) ?_ ?_ ?_ hX
     -- A zero module has zero class.
-    by_cases hM : IsZero M.obj
-    · have hM' : IsZero M :=
-        IsZero.of_full_of_faithful_of_isZero (gradedBaseFiniteModules 𝒜).ι M hM
+    · intro M hM h
+      have hM' : IsZero (⟨M, h⟩ : (gradedBaseFiniteModules 𝒜).FullSubcategory) :=
+        IsZero.of_full_of_faithful_of_isZero (gradedBaseFiniteModules 𝒜).ι _ hM
       rw [← LaurentK0.ofExactK0_exactK0_of.{uA}, ExactK0.of_eq_zero_of_isZero.{uA} hM', map_zero]
       exact G.zero_mem
     -- A simple module is a shift `Sᵢ{d}`, with class `qᵈ [Sᵢ]`.
-    by_cases hs : Simple M.obj
-    · obtain ⟨i, d, ⟨e⟩⟩ := hS M hs
+    · intro M _ hs h
+      obtain ⟨i, d, ⟨e⟩⟩ := hS ⟨M, h⟩ hs
       rw [LaurentK0.of_congr.{uA} _ (ObjectProperty.isoMk _ e :
-          M ≅ ⟨(S i).obj.shiftObj d, gradedBaseFiniteModules_shiftObj (S i).property d⟩),
+          (⟨M, h⟩ : (gradedBaseFiniteModules 𝒜).FullSubcategory) ≅
+            ⟨(S i).obj.shiftObj d, gradedBaseFiniteModules_shiftObj (S i).property d⟩),
         laurentK0_baseFinite_of_shiftObj]
       exact G.smul_mem _ (Submodule.subset_span (Set.mem_range_self i))
-    -- Otherwise the class splits into two classes of smaller dimension.
-    obtain ⟨Y, C, hY, hC, h⟩ := exists_laurentK0_baseFinite_eq_add M hM hs
-    rw [h]
-    exact G.add_mem (ih _ (hn ▸ hY) Y rfl) (ih _ (hn ▸ hC) C rfl)
+    -- A short exact sequence gives `[X₂] = [X₁] + [X₃]`.
+    · intro S h₁ h₃ hS hX₁ hX₃ h₂
+      rw [← gradedBaseFiniteModules_iff] at h₁ h₃
+      let T : ShortComplex (gradedBaseFiniteModules 𝒜).FullSubcategory :=
+        ShortComplex.mk (X₁ := ⟨S.X₁, h₁⟩) (X₂ := ⟨S.X₂, h₂⟩) (X₃ := ⟨S.X₃, h₃⟩)
+          (ObjectProperty.homMk S.f) (ObjectProperty.homMk S.g)
+          ((gradedBaseFiniteModules 𝒜).ι.map_injective (by simp))
+      have hT : (gradedBaseFiniteModulesExactStructure 𝒜).Conflation T :=
+        (gradedBaseFiniteModulesExactStructure_conflation_iff T).2 hS
+      rw [LaurentK0.of_conflation.{uA} _ hT]
+      exact G.add_mem (hX₁ h₁) (hX₃ h₃)
   refine top_unique fun x _ => ?_
   clear ‹x ∈ ⊤›
   obtain ⟨x, rfl⟩ :=
