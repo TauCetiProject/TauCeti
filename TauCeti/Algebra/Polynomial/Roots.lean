@@ -28,7 +28,7 @@ the linear one does not (`Polynomial.natTrailingDegree_eq_one_iff`,
 `Polynomial.rootMultiplicity_zero_eq_one_iff`). More generally, over any commutative ring a point
 is a simple root of `p` exactly when it is a root of `p` and not a root of its derivative
 (`Polynomial.rootMultiplicity_eq_one_iff`). Over a reduced commutative ring, a root of
-`(X - c) ^ m` has multiplicity `m`, the degree
+`(X - c) ^ m` has multiplicity the degree of `(X - c) ^ m`
 (`Polynomial.rootMultiplicity_eq_natDegree_of_eq_X_sub_C_pow`). Over any commutative ring without
 zero divisors, summing `f.rootMultiplicity` over any finite set of points never exceeds
 `f.natDegree` (`Polynomial.sum_rootMultiplicity_le_natDegree`), including for `f = 0`, and over a
