@@ -589,25 +589,11 @@ private lemma localHomologySuccIso_hom (k : ℕ) :
           inv (TopPair.singularHomologyMap (boundaryTripleInnerMap z) R k) :=
   rfl
 
-variable {T : Set X} (hDT : D ⊆ T) (hDo : IsOpen ((↑) ⁻¹' D : Set ↥T))
-  (hT : ∀ q, c q ∈ T → (q.2 : ℝ) = 0)
+variable {T : Set X} (hDT : D ⊆ T) (hT : ∀ q, c q ∈ T → (q.2 : ℝ) = 0)
 
-omit hc in
-include hDo in
-/-- The inclusion of `D` into a set `T ⊇ D` in which it is open induces an isomorphism from the
-local homology of `D` at `z` onto that of `T`, by excision. -/
-private lemma isIso_localHomologyMap_inclusion (k : ℕ) :
-    IsIso (localHomologyMap R (ContinuousMap.inclusion hDT) (T := {Set.inclusion hDT z})
-      (ContinuousMap.preimage_inclusion_singleton hDT z).subset
-      k : localHomology R ({z} : Set ↥D) k ⟶ localHomology R ({Set.inclusion hDT z} : Set ↥T) k) :=
-  isIso_localHomologyMap R _ ⟨IsEmbedding.inclusion hDT, by convert hDo; exact range_inclusion hDT⟩
-    (ext fun w ↦ by simp [Subtype.ext_iff]) isClosed_singleton
-    (singleton_subset_iff.2 ⟨z, rfl⟩) k
-
-include hDo in
 open CollarModel in
-/-- **The connecting morphism of `(X, T, T ∖ {z})` at a collared point**, for a set `T ⊇ D` in
-which `D` is open and which the collar meets only at depth `0`: restriction to the local homology
+/-- **The connecting morphism of `(X, T, T ∖ {z})` at a collared point**, for a set `T ⊇ D` which
+the collar meets only at depth `0`, so that `D` is open in `T`: restriction to the local homology
 of `X` at `p = c (z, 1 / 2)`, followed by `TauCeti.IsCollar.localHomologySuccIso` and the inclusion
 of `D` into `T`. -/
 private lemma singularHomologyδ_boundaryTriple (k : ℕ) :
@@ -638,7 +624,11 @@ private lemma singularHomologyδ_boundaryTriple (k : ℕ) :
     infer_instance
   have := IsIso.of_isIso_comp_left ((triple z).singularHomologyδ R (k + 1) k rfl)
     (TopPair.singularHomologyMap (TopTriple.innerPair.map (collarTripleMap hc z)) R k)
-  have := isIso_localHomologyMap_inclusion R z hDT hDo k
+  -- By excision, as `D` is open in `T`.
+  have := isIso_localHomologyMap_singleton_of_isOpenEmbedding R (ContinuousMap.inclusion hDT)
+    (IsOpenEmbedding.inclusion hDT (by simpa using hc.isOpen_preimage_range_of_forall hT))
+    (b := Set.inclusion hDT z) rfl
+    (ContinuousMap.preimage_inclusion_singleton hDT z).subset k
   have : IsIso (localHomologyMap R (ContinuousMap.inclusion hDT)
         (T := {Set.inclusion hDT z}) (ContinuousMap.preimage_inclusion_singleton hDT z).subset k ≫
       TopPair.singularHomologyMap (TopTriple.innerPair.map (boundaryTripleMap hc z hDT hT)) R
@@ -653,9 +643,10 @@ private lemma singularHomologyδ_boundaryTriple (k : ℕ) :
   simp only [Category.assoc]
   rw [hinner, IsIso.inv_hom_id_assoc, hΦ, IsIso.inv_hom_id_assoc, hΨ]
 
-/-- **The connecting morphism of `(X, ∂X)` at a point with a local collar.** Let `D` be an open part
-of the boundary `∂X = X ∖ S`, collared in `X` by a collar `c` whose points of positive depth lie
-outside `∂X`, as for a local collar in the sense of M. Brown (`TauCeti.IsLocallyCollaredAt`). For
+/-- **The connecting morphism of `(X, ∂X)` at a point with a local collar.** Let `D` be a part of
+the boundary `∂X = X ∖ S`, collared in `X` by a collar `c` whose points of positive depth lie
+outside `∂X`, as for a local collar in the sense of M. Brown (`TauCeti.IsLocallyCollaredAt`); such
+a `D` is open in `∂X` (`TauCeti.IsCollar.isOpen_preimage_range_of_forall`). For
 `z ∈ D`, the connecting morphism `Hₖ₊₁(X, ∂X) ⟶ Hₖ(∂X)`, followed by the passage to the local
 homology `Hₖ(∂X, ∂X ∖ {z})`, is the restriction to the local homology of `X` at the point
 `c (z, 1 / 2)`, followed by the collar suspension `TauCeti.IsCollar.localHomologySuccIso` and the
@@ -663,7 +654,7 @@ inclusion of `D` into `∂X`. So the local image of the boundary of a relative c
 determined by the local image of the class at one point of any local collar above `z`. -/
 @[reassoc]
 theorem IsCollar.singularHomologyδ_comp_singularHomologyπ_of_subset {S : Set X} (hDS : D ⊆ Sᶜ)
-    (hDo : IsOpen ((↑) ⁻¹' D : Set ↥Sᶜ)) (hS : ∀ q, c q ∈ Sᶜ → (q.2 : ℝ) = 0) (k : ℕ) :
+    (hS : ∀ q, c q ∈ Sᶜ → (q.2 : ℝ) = 0) (k : ℕ) :
     (TopPair.ofSubset (X := TopCat.of X) Sᶜ).singularHomologyδ R (k + 1) k rfl ≫
         (TopPair.ofSubset ({Set.inclusion hDS z}ᶜ : Set (TopCat.of ↥Sᶜ))).singularHomologyπ R k =
       localHomologyRestriction R
@@ -688,7 +679,7 @@ theorem IsCollar.singularHomologyδ_comp_singularHomologyπ_of_subset {S : Set X
   -- by passage to local homology.
   exact (TopTriple.singularHomologyδ_eq_comp_singularHomologyπ
     (CollarModel.boundaryTriple (Set.inclusion hDS z : ↥Sᶜ)) R (k + 1) k).symm.trans
-      (singularHomologyδ_boundaryTriple R hc z hDS hDo hS k)
+      (singularHomologyδ_boundaryTriple R hc z hDS hS k)
 
 omit hc in
 open CollarModel in
@@ -822,7 +813,6 @@ theorem IsCollar.singularHomologyδ_comp_singularHomologyπ (k : ℕ) :
           (singleton_subset_iff.2 (notMem_compl_iff.1 (hc.apply_half_notMem z))) (k + 1) ≫
         (hc.localHomologySuccIso R z k).hom := by
   refine (hc.singularHomologyδ_comp_singularHomologyπ_of_subset R z (subset_refl Sᶜ)
-    (by rw [Subtype.coe_preimage_self]; exact isOpen_univ)
     (fun q hq ↦ hc.apply_mem_range_iff.1 (by rwa [Subtype.range_coe])) k).trans ?_
   -- The inclusion of `∂X` into itself is the identity.
   have hid : localHomologyMap R (ContinuousMap.inclusion (subset_refl Sᶜ))
@@ -856,13 +846,13 @@ theorem IsCollar.singularHomologyToLocalHomology_singularHomologyδ {S : Set X}
     (congrArg (fun φ ↦ φ.hom γ) (hc.singularHomologyδ_comp_singularHomologyπ R z n))
 
 /-- **The local image of a boundary at a point with a local collar**, elementwise: for a collar
-`c` of an open part `D` of the complement `∂X = X ∖ S`, whose points of positive depth lie outside
+`c` of a part `D` of the complement `∂X = X ∖ S`, whose points of positive depth lie outside
 `∂X`, and `z ∈ D`, the image of `∂γ ∈ Hₙ(∂X; R)` in the local homology of `∂X` at `z` is the image,
 under the inclusion of `D` into `∂X`, of the collar suspension of the image of
 `γ ∈ Hₙ₊₁(X, ∂X; R)` in the local homology of `X` at `c (z, 1 / 2)`. -/
 theorem IsCollar.singularHomologyToLocalHomology_singularHomologyδ_of_subset {S D : Set X}
     {c : ↥D × Ico (0 : ℝ) 1 → X} (hc : IsCollar (Subtype.val : ↥D → X) c) (z : ↥D)
-    (hDS : D ⊆ Sᶜ) (hDo : IsOpen ((↑) ⁻¹' D : Set ↥Sᶜ)) (hS : ∀ q, c q ∈ Sᶜ → (q.2 : ℝ) = 0)
+    (hDS : D ⊆ Sᶜ) (hS : ∀ q, c q ∈ Sᶜ → (q.2 : ℝ) = 0)
     (γ : (localHomology R S (n + 1) : ModuleCat.{w} Λ)) :
     singularHomologyToLocalHomology R (Set.inclusion hDS z) n
         ((TopPair.ofSubset (X := TopCat.of X) Sᶜ).singularHomologyδ R (n + 1) n rfl γ) =
@@ -873,7 +863,7 @@ theorem IsCollar.singularHomologyToLocalHomology_singularHomologyδ_of_subset {S
             (CollarModel.apply_half_notMem_of_forall hS z))) (n + 1) γ)) :=
   (singularHomologyToLocalHomology_eq_singularHomologyπ _ _ _).trans
     (congrArg (fun φ ↦ φ.hom γ)
-      (hc.singularHomologyδ_comp_singularHomologyπ_of_subset R z hDS hDo hS n))
+      (hc.singularHomologyδ_comp_singularHomologyπ_of_subset R z hDS hS n))
 
 /-- **The boundary of a relative class generating at every point of a subset with collared
 complement is a fundamental class of the complement.** Let `X` be a Hausdorff space, `S ⊆ X` a

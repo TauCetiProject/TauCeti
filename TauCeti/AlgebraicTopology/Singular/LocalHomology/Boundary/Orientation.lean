@@ -222,9 +222,10 @@ theorem coe_boundary_apply_eq_localHomologySuccIso
   rw [coe_boundary_apply, hc.singularHomologyToLocalHomology_singularHomologyδ]
   exact congrArg _ (o.localHomologyRestriction_fundamentalClassRel_of_eq hn hι hιf hf hx)
 
-/-- **The boundary orientation read off a local collar.** Let `D` be an open part of the boundary
+/-- **The boundary orientation read off a local collar.** Let `D` be a part of the boundary
 `∂X = X ∖ ι(M)`, collared in `X` by `c` whose points of positive depth lie outside `∂X`, as for a
-local collar in the sense of M. Brown (`TauCeti.IsLocallyCollaredAt`), and let `z ∈ D` and `x ∈ M`
+local collar in the sense of M. Brown (`TauCeti.IsLocallyCollaredAt`), so that `D` is open in
+`∂X`, and let `z ∈ D` and `x ∈ M`
 with `ι x = c (z, 1 / 2)`. The local orientation of the boundary orientation at `z` is the image of
 the local orientation of `M` at `x`, first in the local homology of `X` at `c (z, 1 / 2)`, then
 under the collar suspension `Hₘ₊₁(X, X ∖ {c (z, 1 / 2)}) ≅ Hₘ(D, D ∖ {z})`
@@ -232,7 +233,7 @@ under the collar suspension `Hₘ₊₁(X, X ∖ {c (z, 1 / 2)}) ≅ Hₘ(D, D �
 the boundary orientation at `z` is determined by the orientation of `M` along any local collar
 above `z`, which need not extend to a collar of the whole boundary. -/
 theorem coe_boundary_apply_eq_localHomologySuccIso_of_subset {D : Set X}
-    (hD : D ⊆ (range ι)ᶜ) (hDo : IsOpen ((↑) ⁻¹' D : Set ↥((range ι)ᶜ : Set X)))
+    (hD : D ⊆ (range ι)ᶜ)
     {c : ↥D × Ico (0 : ℝ) 1 → X} (hc : IsCollar (Subtype.val : ↥D → X) c)
     (hcD : ∀ q, c q ∈ (range ι)ᶜ → (q.2 : ℝ) = 0) (z : ↥D) {x : M}
     (hx : ι x = c (z, CollarModel.half)) :
@@ -244,7 +245,7 @@ theorem coe_boundary_apply_eq_localHomologySuccIso_of_subset {D : Set X}
             (by rintro y (hy : ι y = _); exact hι.injective (hy.trans hx.symm)) (m + 1)
             (o x).val)) := by
   rw [coe_boundary_apply,
-    hc.singularHomologyToLocalHomology_singularHomologyδ_of_subset _ z hD hDo hcD]
+    hc.singularHomologyToLocalHomology_singularHomologyδ_of_subset _ z hD hcD]
   exact congrArg _ (congrArg _
     (o.localHomologyRestriction_fundamentalClassRel_of_eq hn hι hιf hf hx))
 
