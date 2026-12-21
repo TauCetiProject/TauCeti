@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
-public import TauCeti.Analysis.PDE.Viscosity.EvolutionEquation
+public import TauCeti.Analysis.PDE.HamiltonJacobi.EvolutionEquation
 public import TauCeti.Analysis.PDE.Viscosity.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
