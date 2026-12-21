@@ -309,6 +309,10 @@ variable (R A M : Type*) [CommSemiring R] [CommRing A] [Algebra R A]
 def mkQ (m : ℕ) : A ⊗[R] M →ₗ[A] PrincipalParts R A M m :=
   (principalPartsRel R A M m).mkQ
 
+theorem mkQ_apply (m : ℕ) (z : A ⊗[R] M) :
+    mkQ R A M m z = Submodule.Quotient.mk z :=
+  (rfl)
+
 theorem mkQ_surjective (m : ℕ) : Function.Surjective (mkQ R A M m) :=
   Submodule.mkQ_surjective (principalPartsRel R A M m)
 
@@ -393,10 +397,7 @@ and differential operators `M → N` of order at most `m`. -/
 def liftEquiv (m : ℕ) :
     (PrincipalParts R A M m →ₗ[A] N) ≃ₗ[A] differentialOperators R A M N m where
   toFun f := ⟨f.restrictScalars R ∘ₗ jet R A M m,
-    by
-      simpa using comp_mem_differentialOperators
-        (f.restrictScalars_mem_differentialOperators_zero (R := R))
-        (jet_mem_differentialOperators m)⟩
+    f.restrictScalars_comp_mem_differentialOperators (jet_mem_differentialOperators m)⟩
   invFun := lift
   map_add' f g := by ext x; rfl
   map_smul' a f := by ext x; rfl
@@ -462,35 +463,35 @@ theorem mapAlgebra_jet (fM : M →ₗ[A] M_B) (m : ℕ) (x : M) :
 end MapAlgebra
 
 /-- Functoriality of `PrincipalParts` in the `A`-module `M`: an `A`-linear map `φ : M →ₗ[A] M'`
-induces `PrincipalParts.map R m φ : PrincipalParts R A M m →ₗ[A] PrincipalParts R A M' m` carrying
+induces `PrincipalParts.map R φ m : PrincipalParts R A M m →ₗ[A] PrincipalParts R A M' m` carrying
 `jet m x` to `jet m (φ x)`. -/
-def map (m : ℕ) (φ : M →ₗ[A] M') : PrincipalParts R A M m →ₗ[A] PrincipalParts R A M' m :=
+def map (φ : M →ₗ[A] M') (m : ℕ) : PrincipalParts R A M m →ₗ[A] PrincipalParts R A M' m :=
   mapAlgebra R A φ m
 
 variable {R}
 
 @[simp]
-theorem map_jet (m : ℕ) (φ : M →ₗ[A] M') (x : M) :
-    map R m φ (jet R A M m x) = jet R A M' m (φ x) :=
+theorem map_jet (φ : M →ₗ[A] M') (m : ℕ) (x : M) :
+    map R φ m (jet R A M m x) = jet R A M' m (φ x) :=
   mapAlgebra_jet φ m x
 
-theorem map_mkQ (m : ℕ) (φ : M →ₗ[A] M') (a : A) (x : M) :
-    map R m φ (mkQ R A M m (a ⊗ₜ[R] x)) = mkQ R A M' m (a ⊗ₜ[R] φ x) := by
+theorem map_mkQ (φ : M →ₗ[A] M') (m : ℕ) (a : A) (x : M) :
+    map R φ m (mkQ R A M m (a ⊗ₜ[R] x)) = mkQ R A M' m (a ⊗ₜ[R] φ x) := by
   rw [mkQ_tmul, map_smul, map_jet, ← mkQ_tmul]
 
 @[simp]
-theorem map_id (m : ℕ) : map R m (LinearMap.id : M →ₗ[A] M) = LinearMap.id := by
+theorem map_id (m : ℕ) : map R (LinearMap.id : M →ₗ[A] M) m = LinearMap.id := by
   ext x
   simp
 
 theorem map_comp (m : ℕ) (ψ : M' →ₗ[A] M'') (φ : M →ₗ[A] M') :
-    map R m (ψ ∘ₗ φ) = map R m ψ ∘ₗ map R m φ := by
+    map R (ψ ∘ₗ φ) m = map R ψ m ∘ₗ map R φ m := by
   ext x
   simp
 
 /-- Naturality of `liftEquiv` in the source module `M`. -/
 theorem coe_liftEquiv_comp_map (m : ℕ) (φ : M →ₗ[A] M') (f : PrincipalParts R A M' m →ₗ[A] N) :
-    (liftEquiv R A M N m (f ∘ₗ map R m φ) : M →ₗ[R] N) =
+    (liftEquiv R A M N m (f ∘ₗ map R φ m) : M →ₗ[R] N) =
       (liftEquiv R A M' N m f : M' →ₗ[R] N) ∘ₗ φ.restrictScalars R := by
   ext x
   simp
@@ -545,7 +546,7 @@ theorem transition_comp_mapAlgebra {B M_B : Type*} [CommRing B] [Algebra R B] [A
   simp
 
 theorem transition_comp_map {n m : ℕ} (h : n ≤ m) (φ : M →ₗ[A] M') :
-    transition R h ∘ₗ map R m φ = map R n φ ∘ₗ transition R h := by
+    transition R h ∘ₗ map R φ m = map R φ n ∘ₗ transition R h := by
   ext x
   simp
 
@@ -596,7 +597,7 @@ theorem counit_comp_transition {n m : ℕ} (h : n ≤ m) :
   simp
 
 theorem counit_comp_map (m : ℕ) (φ : M →ₗ[A] M') :
-    counit R A M' m ∘ₗ map R m φ = φ ∘ₗ counit R A M m := by
+    counit R A M' m ∘ₗ map R φ m = φ ∘ₗ counit R A M m := by
   ext x
   simp
 
@@ -631,8 +632,8 @@ theorem selfEquiv_symm_mk (m : ℕ) (z : A ⊗[R] A) :
     (selfEquiv R A m).symm (Ideal.Quotient.mk _ z) = mkQ R A A m z :=
   (rfl)
 
-/-- The universal first-order derivation `A → PrincipalParts R A A 1`, sending `a` to
-`jet 1 a - a • jet 1 1`. -/
+/-- The derivation `A → PrincipalParts R A A 1` induced by the universal first-order jet,
+sending `a` to `jet 1 a - a • jet 1 1`. -/
 def jetDerivation : Derivation R A (PrincipalParts R A A 1) :=
   (jet R A A 1).derivationOfMemDifferentialOperatorsOne (jet_mem_differentialOperators 1)
 
@@ -710,10 +711,10 @@ theorem counit_comp_comul (n : ℕ) :
   ext x
   simp
 
-/-- Right counit law for `comul`: applying `PrincipalParts.map R m (counit 0)` at the inner order
+/-- Right counit law for `comul`: applying `PrincipalParts.map R (counit 0) m` at the inner order
 `0` is the identity on `PrincipalParts R A M m`. -/
 theorem map_counit_comp_comul (m : ℕ) :
-    map R m (counit R A M 0) ∘ₗ comul R A M m 0 = LinearMap.id := by
+    map R (counit R A M 0) m ∘ₗ comul R A M m 0 = LinearMap.id := by
   ext x
   rw [LinearMap.comp_apply, comul_jet]
   simp
@@ -721,7 +722,7 @@ theorem map_counit_comp_comul (m : ℕ) :
 /-- Coassociativity of `comul`: the two ways of decomposing `k + (m + n)`-jets into iterated
 `k`-, `m`-, and `n`-jets agree up to the associativity transition `k + m + n ≤ k + (m + n)`. -/
 theorem comul_coassoc (k m n : ℕ) :
-    map R k (comul R A M m n) ∘ₗ comul R A M k (m + n) =
+    map R (comul R A M m n) k ∘ₗ comul R A M k (m + n) =
       comul R A (PrincipalParts R A M n) k m ∘ₗ comul R A M (k + m) n ∘ₗ
         transition R (by omega : k + m + n ≤ k + (m + n)) := by
   ext x
@@ -729,7 +730,7 @@ theorem comul_coassoc (k m n : ℕ) :
 
 /-- Compatibility of `comul` with order transitions in both indices. -/
 theorem transition_comp_comul {m m' n n' : ℕ} (hm : m' ≤ m) (hn : n' ≤ n) :
-    transition R hm ∘ₗ map R m (transition R hn) ∘ₗ comul R A M m n =
+    transition R hm ∘ₗ map R (transition R hn) m ∘ₗ comul R A M m n =
       comul R A M m' n' ∘ₗ transition R (Nat.add_le_add hm hn) := by
   ext x
   simp
@@ -737,18 +738,18 @@ theorem transition_comp_comul {m m' n n' : ℕ} (hm : m' ≤ m) (hn : n' ≤ n) 
 /-- Naturality of `comul` with respect to an `A`-linear map `φ : M →ₗ[A] M'`. -/
 theorem map_comp_comul {M' : Type*} [AddCommGroup M'] [Module R M'] [Module A M']
     [IsScalarTower R A M'] (m n : ℕ) (φ : M →ₗ[A] M') :
-    map R m (map R n φ) ∘ₗ comul R A M m n = comul R A M' m n ∘ₗ map R (m + n) φ := by
+    map R (map R φ n) m ∘ₗ comul R A M m n = comul R A M' m n ∘ₗ map R φ (m + n) := by
   ext x
   simp
 
 /-- Under the universal property `lift`, composition `P ∘ₗ Q` of differential operators of orders
-at most `m` and `n` factors as `lift P ∘ₗ map R m (lift Q) ∘ₗ comul R A M m n`. -/
+at most `m` and `n` factors as `lift P ∘ₗ map R (lift Q) m ∘ₗ comul R A M m n`. -/
 theorem lift_comp {N O : Type*} [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N]
     [AddCommGroup O] [Module R O] [Module A O] [IsScalarTower R A O]
     {m n : ℕ} (P : differentialOperators R A N O m) (Q : differentialOperators R A M N n) :
     lift ⟨(P : N →ₗ[R] O) ∘ₗ (Q : M →ₗ[R] N),
       comp_mem_differentialOperators P.property Q.property⟩ =
-      lift P ∘ₗ map R m (lift Q) ∘ₗ comul R A M m n := by
+      lift P ∘ₗ map R (lift Q) m ∘ₗ comul R A M m n := by
   ext x
   simp
 

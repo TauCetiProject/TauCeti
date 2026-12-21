@@ -484,6 +484,14 @@ theorem comp_mem_differentialOperators {P : N →ₗ[R] O} {Q : M →ₗ[R] N} {
       · simp [smulCommutator_eq_zero_of_mem_differentialOperators_zero hP a]
       · exact ih (smulCommutator_mem_differentialOperators hP a) hQ (by omega)
 
+/-- Postcomposing a differential operator with an `A`-linear map preserves its order bound. -/
+theorem _root_.LinearMap.restrictScalars_comp_mem_differentialOperators
+    (f : N →ₗ[A] O) {D : M →ₗ[R] N} {m : ℕ}
+    (hD : D ∈ differentialOperators R A M N m) :
+    f.restrictScalars R ∘ₗ D ∈ differentialOperators R A M O m := by
+  simpa using comp_mem_differentialOperators (f.restrictScalars_mem_differentialOperators_zero
+    (R := R)) hD
+
 variable (R A N) in
 /-- The differential operators on `N` form a filtered ring under composition. -/
 instance : SetLike.GradedMonoid (differentialOperators R A N N) where

@@ -42,14 +42,29 @@ def polynomialTensorTaylorEquiv : R[X] ⊗[R] R[X] ≃ₐ[R[X]] R[X][X] :=
 @[simp]
 theorem polynomialTensorTaylorEquiv_tmul (p f : R[X]) :
     polynomialTensorTaylorEquiv R (p ⊗ₜ[R] f) = p • taylor (X : R[X]) (f.map C) := by
-  rw [polynomialTensorTaylorEquiv, AlgEquiv.trans_apply, coe_polyEquivTensor'_symm,
-    polyEquivTensor_symm_apply_tmul_eq_smul, Polynomial.algebraMap_eq, map_smul,
-    ← AlgEquiv.coe_toAlgHom, toAlgHom_taylorEquiv, taylorAlgHom_apply]
+  rw [polynomialTensorTaylorEquiv, AlgEquiv.trans_apply]
+  have h : (polyEquivTensor' R R[X]).symm (p ⊗ₜ[R] f) = p • f.map C := by
+    simp [Polynomial.algebraMap_eq]
+  rw [h, map_smul]
+  rw [← AlgEquiv.coe_toAlgHom, toAlgHom_taylorEquiv, taylorAlgHom_apply]
 
 @[simp]
 theorem polynomialTensorTaylorEquiv_diag_X :
     polynomialTensorTaylorEquiv R ((1 : R[X]) ⊗ₜ[R] X - X ⊗ₜ[R] (1 : R[X])) = X := by
   rw [map_sub, polynomialTensorTaylorEquiv_tmul, polynomialTensorTaylorEquiv_tmul]
+  simp [Algebra.smul_def]
+
+@[simp]
+theorem polynomialTensorTaylorEquiv_symm_X :
+    (polynomialTensorTaylorEquiv R).symm X =
+      (1 : R[X]) ⊗ₜ[R] X - X ⊗ₜ[R] (1 : R[X]) := by
+  apply (polynomialTensorTaylorEquiv R).injective
+  simp
+
+@[simp]
+theorem polynomialTensorTaylorEquiv_symm_C (p : R[X]) :
+    (polynomialTensorTaylorEquiv R).symm (C p) = p ⊗ₜ[R] (1 : R[X]) := by
+  apply (polynomialTensorTaylorEquiv R).injective
   simp [Algebra.smul_def]
 
 /-- Evaluating the constant term (`T = 0`) of `polynomialTensorTaylorEquiv R z` recovers the
@@ -96,5 +111,12 @@ theorem polynomialPrincipalPartsAlgEquiv_mk (m : ℕ) (z : R[X] ⊗[R] R[X]) :
     polynomialPrincipalPartsAlgEquiv R m (Ideal.Quotient.mk _ z) =
       Ideal.Quotient.mk _ (polynomialTensorTaylorEquiv R z) :=
   Ideal.quotientEquivAlg_mk _ _ _ z
+
+@[simp]
+theorem polynomialPrincipalPartsAlgEquiv_symm_mk (m : ℕ) (p : R[X][X]) :
+    (polynomialPrincipalPartsAlgEquiv R m).symm (Ideal.Quotient.mk _ p) =
+      Ideal.Quotient.mk _ ((polynomialTensorTaylorEquiv R).symm p) := by
+  apply (polynomialPrincipalPartsAlgEquiv R m).injective
+  simp
 
 end TauCeti

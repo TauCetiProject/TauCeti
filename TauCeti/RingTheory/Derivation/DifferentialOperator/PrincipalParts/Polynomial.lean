@@ -43,6 +43,13 @@ theorem polynomialSelfEquiv_mkQ (m : ℕ) (z : R[X] ⊗[R] R[X]) :
   simp [polynomialSelfEquiv]
 
 @[simp]
+theorem polynomialSelfEquiv_symm_mk (m : ℕ) (p : R[X][X]) :
+    (polynomialSelfEquiv R m).symm (Ideal.Quotient.mk _ p) =
+      mkQ R R[X] R[X] m ((polynomialTensorTaylorEquiv R).symm p) := by
+  apply (polynomialSelfEquiv R m).injective
+  simp
+
+@[simp]
 theorem polynomialSelfEquiv_diag_X (m : ℕ) :
     polynomialSelfEquiv R m (jet R R[X] R[X] m X - (X : R[X]) • jet R R[X] R[X] m 1) =
       Ideal.Quotient.mk (Ideal.span {(X : R[X][X]) ^ (m + 1)}) (X : R[X][X]) := by
@@ -50,6 +57,7 @@ theorem polynomialSelfEquiv_diag_X (m : ℕ) :
     polynomialTensorTaylorEquiv_diag_X]
 
 /-- The jet of a polynomial is the class of its Taylor translate in the outer variable. -/
+@[simp]
 theorem polynomialSelfEquiv_jet_eq_taylor (m : ℕ) (f : R[X]) :
     polynomialSelfEquiv R m (jet R R[X] R[X] m f) =
       Ideal.Quotient.mk _ (taylor (X : R[X]) (f.map C)) := by
@@ -66,12 +74,16 @@ theorem polynomialSelfEquiv_jet (m : ℕ) (f : R[X]) :
       (∑ k ∈ Finset.range (m + 1),
         hasseDeriv k f • Ideal.Quotient.mk (Ideal.span {(X : R[X][X]) ^ (m + 1)}) (X ^ k)) =
       Ideal.Quotient.mk _ (∑ k ∈ Finset.range (m + 1), C (hasseDeriv k f) * X ^ k) := by
-    simp only [← Ideal.Quotient.mkₐ_eq_mk R[X], ← map_smul, ← map_sum, smul_eq_C_mul]
+    rw [map_sum]
+    apply Finset.sum_congr rfl
+    intro k _
+    simpa only [Ideal.Quotient.mkₐ_eq_mk, smul_eq_C_mul] using
+      (map_smul (Ideal.Quotient.mkₐ R[X] (Ideal.span {(X : R[X][X]) ^ (m + 1)}))
+        (hasseDeriv k f) ((X : R[X][X]) ^ k)).symm
   rw [hsum, Ideal.Quotient.eq, Ideal.mem_span_singleton, X_pow_dvd_iff]
   intro d hd
   rw [coeff_sub, finsetSum_coeff]
-  simp only [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero, sum_ite_eq, mem_range, hd,
-    ↓reduceIte, taylor_coeff, hasseDeriv_map, eval_map, eval₂_C_X, sub_self]
+  simp [hd, taylor_coeff, hasseDeriv_map, eval_map, coeff_X_pow]
 
 end PrincipalParts
 
