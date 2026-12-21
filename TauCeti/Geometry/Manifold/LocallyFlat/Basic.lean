@@ -95,7 +95,8 @@ locally flat embedded discs are the objects used to define topological sliceness
 * `TauCeti.IsLocallyFlat.prodMap`: a product of locally flat embeddings is locally flat.
 * `TauCeti.IsLocallyFlat.prodMap_of_isOpenEmbedding`: the product of a locally flat embedding with
   an open embedding is locally flat, with the same complementary model.
-* `TauCeti.isLocallyFlat_iff_isOpenEmbedding`: in codimension zero, locally flat means open.
+* `TauCeti.isLocallyFlat_iff_isOpenEmbedding`, `TauCeti.IsLocallyFlat.isOpenEmbedding` and
+  `Topology.IsOpenEmbedding.isLocallyFlat`: in codimension zero, locally flat means open.
 * `TauCeti.IsLocallyFlat.isLocallyClosed_range`: a locally flat image is locally closed, as soon as
   the origin of the complementary model is closed.
 * `TauCeti.isLocallyFlat_prodMkLeft`: over a domain charted on `F`, the standard model
@@ -979,6 +980,29 @@ theorem isLocallyFlat_iff_isOpenEmbedding [Subsingleton F'] [ChartedSpace (F × 
     rw [hzero, univ_prod_univ]
   rw [IsLocallyFlat, h0]
   exact isSliceEmbedding_univ_iff
+
+/-- Codimension zero, with no chart on the ambient space: a locally flat map with a trivial
+complementary model is an open embedding. Its converse over a space charted on `F` is
+`Topology.IsOpenEmbedding.isLocallyFlat`. -/
+theorem IsLocallyFlat.isOpenEmbedding [Subsingleton F'] (h : IsLocallyFlat F F' f) :
+    IsOpenEmbedding f := by
+  rw [isLocallyFlat_iff_isSliceEmbedding, show ({0} : Set F') = univ from
+    eq_univ_of_forall fun _ => Subsingleton.elim _ _, univ_prod_univ] at h
+  exact h.isOpenEmbedding
+
+/-- **Open embeddings are locally flat in codimension zero.** An open embedding into a space
+charted on `F` is locally flat with tangential model `F` and a trivial complementary model `F'`:
+the charts of the ambient space, restricted to the image, are slice charts once `F` is identified
+with `F × F'`. With `TauCeti.IsLocallyFlat.isOpenEmbedding` this characterizes local flatness in
+codimension zero over such a space. -/
+theorem _root_.Topology.IsOpenEmbedding.isLocallyFlat [Subsingleton F'] [ChartedSpace F M]
+    (h : IsOpenEmbedding f) : IsLocallyFlat F F' f := by
+  let : Unique F' := uniqueOfSubsingleton 0
+  have hslice := (isSliceEmbedding_univ_of_isOpenEmbedding h).transHomeomorph
+    (Homeomorph.prodUnique F F').symm
+  rw [image_univ_of_surjective (Homeomorph.surjective _)] at hslice
+  rwa [isLocallyFlat_iff_isSliceEmbedding, show ({0} : Set F') = univ from
+    eq_univ_of_forall fun _ => Subsingleton.elim _ _, univ_prod_univ]
 
 /-- The standard local model: over a space `N` charted on `F`, the inclusion of `N` as the slice
 `N × {0}` of `N × F'` is locally flat, its flattening charts being the charts of `N` times the
