@@ -74,7 +74,7 @@ noncomputable def braidOrderIso (V : Type*) : (⊤ : SimpleGraph V).cycleMatroid
         intro r
         simp only [coe_mk, fromEdgeSet_edgeSet, Setoid.fromRel_reachableSetoid] }
     (fun F H h ↦ by
-      simp only [Equiv.coe_fn_mk, Setoid.le_iff_rel_le, reachableSetoid_rel]
+      simp only [Equiv.coe_fn_mk, Setoid.le_iff_rel_le, reachableSetoid_rel_eq]
       exact Reachable.mono' (fromEdgeSet_mono (SetLike.coe_subset_coe.mpr h)))
     (fun _ _ h ↦ by
       simp only [Equiv.coe_fn_symm_mk, ← SetLike.coe_subset_coe, coe_mk]

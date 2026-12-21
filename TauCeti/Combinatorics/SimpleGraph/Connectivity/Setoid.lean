@@ -24,14 +24,14 @@ open SimpleGraph
 variable {V : Type*}
 
 /-- The underlying relation of the reachability setoid is graph reachability. -/
-theorem SimpleGraph.reachableSetoid_rel (G : SimpleGraph V) :
+theorem SimpleGraph.reachableSetoid_rel_eq (G : SimpleGraph V) :
     G.reachableSetoid.r = G.Reachable := (rfl)
 
 -- Simplify pointwise so that `fromRel` still sees a setoid under edge-set membership.
 /-- The reachability setoid relates two vertices exactly when they are connected. -/
 @[simp] theorem SimpleGraph.reachableSetoid_apply (G : SimpleGraph V) (u v : V) :
     G.reachableSetoid u v ↔ G.Reachable u v := by
-  rw [reachableSetoid_rel]
+  rw [reachableSetoid_rel_eq]
 
 /-- The empty graph has the discrete partition into components. -/
 @[simp] theorem SimpleGraph.reachableSetoid_bot :
@@ -61,6 +61,6 @@ theorem fromRel_reachable (r : Setoid V) :
 /-- The partition into connected components of the graph of a setoid recovers the setoid. -/
 @[simp↓] theorem fromRel_reachableSetoid (r : Setoid V) :
     (fromRel r).reachableSetoid = r := by
-  rw [Setoid.eq_iff_rel_eq, reachableSetoid_rel, fromRel_reachable]
+  rw [Setoid.eq_iff_rel_eq, reachableSetoid_rel_eq, fromRel_reachable]
 
 end Setoid
