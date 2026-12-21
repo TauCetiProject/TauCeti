@@ -290,17 +290,11 @@ theorem mconvolution_assoc_apply {x : G}
         rw [integral_mul_const]
     _ = ∫ z, ∫ y, f z * g (z⁻¹ * y) * h (y⁻¹ * x) ∂μ ∂ν := by
         rw [integral_integral_swap hFG]
-    _ = ∫ z, ∫ w, f z * g w * h (w⁻¹ * z⁻¹ * x) ∂μ ∂ν := by
-        refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
-        dsimp only
-        rw [← integral_mul_left_eq_self (fun y ↦ f z * g (z⁻¹ * y) * h (y⁻¹ * x)) z]
-        refine integral_congr_ae (Filter.Eventually.of_forall fun w ↦ ?_)
-        dsimp only
-        simp only [inv_mul_cancel_left, mul_inv_rev]
     _ = ∫ z, f z * (g ⋆ₘ[μ] h) (z⁻¹ * x) ∂ν := by
         refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
         dsimp only
-        rw [mconvolution_def, ← integral_const_mul]
+        rw [congrFun (mconvolution_comp_mul_left (f := g) (g := h) (μ := μ) z⁻¹) x,
+          mconvolution_def, ← integral_const_mul]
         simp only [mul_assoc]
     _ = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x := by
         simp only [mconvolution_def]
