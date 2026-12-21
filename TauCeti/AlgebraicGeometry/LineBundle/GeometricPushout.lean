@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.Algebra.Category.CommMonCat.Pullback
+import TauCeti.Algebra.Category.Ring.Units
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
@@ -51,6 +52,65 @@ open _root_.AlgebraicGeometry.Scheme.Modules Descent
 section GluingUniqueness
 
 variable {W X Y Z : Scheme.{u}} {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+
+/-- Compatible inverse isomorphisms remain compatible after restriction to an open. -/
+private lemma pullbackCompIsoOfCommSq_restrict_inv
+    (h : CommSq i j f g) {L₁ L₂ : Z.Modules}
+    (αX : (pullback f).obj L₁ ≅ (pullback f).obj L₂)
+    (αY : (pullback g).obj L₁ ≅ (pullback g).obj L₂)
+    (hα : (pullback i).map αX.hom ≫ (pullbackCompIsoOfCommSq h).hom.app L₂ =
+      (pullbackCompIsoOfCommSq h).hom.app L₁ ≫ (pullback j).map αY.hom)
+    (V : Z.Opens) :
+    (pullback (i ∣_ f ⁻¹ᵁ V)).map
+        ((pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι f V))).hom.app L₂ ≫
+      (pullback (f ⁻¹ᵁ V).ι).map αX.inv ≫
+      (pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι f V))).inv.app L₁) ≫
+        (pullbackCompIsoOfCommSq (h.restrict V)).hom.app ((pullback V.ι).obj L₁) =
+      (pullbackCompIsoOfCommSq (h.restrict V)).hom.app ((pullback V.ι).obj L₂) ≫
+        (pullback (j.resLE (g ⁻¹ᵁ V) (i ⁻¹ᵁ f ⁻¹ᵁ V)
+          (h.preimage_preimage_eq V).le)).map
+        ((pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι g V))).hom.app L₂ ≫
+      (pullback (g ⁻¹ᵁ V).ι).map αY.inv ≫
+      (pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι g V))).inv.app L₁) := by
+  let jU := j.resLE (g ⁻¹ᵁ V) (i ⁻¹ᵁ f ⁻¹ᵁ V) (h.preimage_preimage_eq V).le
+  let sqF := CommSq.mk (morphismRestrict_ι f V).symm
+  let sqG := CommSq.mk (morphismRestrict_ι g V).symm
+  let sqI := CommSq.mk (morphismRestrict_ι i (f ⁻¹ᵁ V)).symm
+  let sqJ := CommSq.mk (Scheme.Hom.resLE_comp_ι j (h.preimage_preimage_eq V).le).symm
+  have hαinv : (pullback i).map αX.inv ≫ (pullbackCompIsoOfCommSq h).hom.app L₁ =
+      (pullbackCompIsoOfCommSq h).hom.app L₂ ≫ (pullback j).map αY.inv := by
+    exact (CommSq.horiz_inv (f := (pullback i).mapIso αX)
+      (i := (pullback j).mapIso αY) ⟨hα⟩).w
+  -- Compare the two paths around the restriction cube for each bundle.
+  have hc₁ := pullbackCompIsoOfCommSq_cube_comm h (h.restrict V)
+    sqF sqG sqI sqJ L₁
+  have hc₂ := reassoc_of% (pullbackCompIsoOfCommSq_cube_comm h
+    (h.restrict V) sqF sqG sqI sqJ L₂)
+  have hnatX := reassoc_of% ((pullbackCompIsoOfCommSq sqI).inv.naturality αX.inv)
+  have hnatY := (pullbackCompIsoOfCommSq sqJ).hom.naturality αY.inv
+  simp only [Functor.comp_map] at hnatX hnatY
+  rw [← pullbackCompIsoOfCommSq_inv_app_eq_flip sqF L₂,
+    pullbackCompIsoOfCommSq_inv_app_eq_flip sqF.flip L₁,
+    ← pullbackCompIsoOfCommSq_inv_app_eq_flip sqG L₂,
+    pullbackCompIsoOfCommSq_inv_app_eq_flip sqG.flip L₁,
+    show sqF.flip.flip = sqF from rfl, show sqG.flip.flip = sqG from rfl]
+  simp only [Functor.map_comp, Category.assoc]
+  rw [← cancel_mono ((pullback jU).map ((pullbackCompIsoOfCommSq sqG).inv.app L₁))]
+  simp only [Category.assoc, jU, Iso.hom_inv_id_app_map]
+  dsimp only [Functor.comp_obj]
+  rw [Category.comp_id, hc₁, hc₂, Iso.hom_inv_id_app_map_assoc]
+  rw [hnatX, ← Functor.map_comp_assoc, hαinv, Functor.map_comp_assoc, hnatY]
+
+/-- Lift two units that agree in a pullback square of commutative rings. -/
+private lemma existsUnique_unit_of_isPullback {A B C D : CommRingCat.{u}}
+    {f : A ⟶ B} {g : A ⟶ C} {p : B ⟶ D} {q : C ⟶ D} (h : IsPullback f g p q)
+    (x : Bˣ) (y : Cˣ) (hxy : p x.val = q y.val) :
+    ∃! u : Aˣ, f u.val = x.val ∧ g u.val = y.val := by
+  have H := (forget₂ CommRingCat CommMonCat ⋙ forget₂ CommMonCat MonCat).map_isPullback h
+  have hu := H.existsUnique_unit x y
+  simp only [Functor.comp_map, CommMonCat.hom_forget₂_map, CommRingCat.hom_forget₂_map,
+    RingHom.coe_toMonoidHom] at hu
+  exact hu hxy
 
 /-- Diagram chase comparing the pulled-back endomorphisms around the restricted square. -/
 private lemma pullbackCompIsoOfCommSq_restrict_comp_eq
@@ -198,8 +258,8 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
         fZ (fun a ↦ (g ⁻¹ᵁ U a).ι) g (fun a ↦ g ∣_ U a)
         (fun a ↦ morphismRestrict_ι g (U a)) Q₁ Q₂ hinv αY σQ z))
   choose uZ huZ_spec _ using fun z ↦
-    ((forget₂ CommRingCat CommMonCat ⋙ forget₂ CommMonCat MonCat).map_isPullback
-      (h.isPullback_appTop_restrict _ (hp (U z)))).existsUnique_unit (uX z) (uY z) (hagree z)
+    existsUnique_unit_of_isPullback (h.isPullback_appTop_restrict _ (hp (U z)))
+      (uX z) (uY z) (hagree z)
   let ψZ : D₂ ⟶ c.twist D₂ := c.smulToTwistHom D₂ (fun z ↦ (uZ z).val)
       (cocycle_overlap_of_pullback h hp c huZ_spec hovX hovY)
   have _ (z : Z) : IsIso (ψZ.hom z) := by

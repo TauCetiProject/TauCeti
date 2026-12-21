@@ -98,6 +98,7 @@ def descentDataComparisonIso :
   -- as first taking the natural transformation and then evaluating it at the sheaf.
   erw [← h1, ← h2, Category.comp_id]
   have he := congrArg (fun k ↦ (pullback (p' a)).map k.hom) h3
-  exact congrArg (_ ≫ ·) (congrArg (_ ≫ ·) (congrArg (_ ≫ ·) he))
+  erw [← he]
+  rfl
 
 end TauCeti.AlgebraicGeometry

@@ -32,8 +32,8 @@ namespace CategoryTheory.IsPullback
 /-- Extracting the unique unit of a pullback square of monoids. -/
 theorem existsUnique_unit {A B C D : MonCat.{u}}
     {f : A ⟶ B} {g : A ⟶ C} {p : B ⟶ D} {q : C ⟶ D} (hp : IsPullback f g p q)
-    (x : Bˣ) (y : Cˣ) (hxy : p x.val = q y.val) :
-    ∃! r : Aˣ, f r.val = x.val ∧ g r.val = y.val := by
+    (x : Bˣ) (y : Cˣ) (hxy : p.hom x.val = q.hom y.val) :
+    ∃! r : Aˣ, f.hom r.val = x.val ∧ g.hom r.val = y.val := by
   let F := MonCat.units.{u} ⋙ forget GrpCat
   have H := (F).map_isPullback hp
   -- The composite forgetful functor acts on units by applying the monoid map to their values.
@@ -75,9 +75,13 @@ namespace CategoryTheory.IsPullback
 /-- The pullback map `Aˣ → Bˣ × Cˣ` is injective. -/
 theorem unitsPullbackProdHom_injective
     (h : IsPullback f g i j) :
-    Function.Injective (unitsPullbackProdHom f.hom g.hom) := fun _ _ hu ↦
-  Units.ext (Types.ext_of_isPullback ((forget MonCat.{u}).map_isPullback h)
-    (congrArg (fun p ↦ p.1.val) hu) (congrArg (fun p ↦ p.2.val) hu))
+    Function.Injective (unitsPullbackProdHom f.hom g.hom) := by
+  intro u v hu
+  refine Units.ext (Types.ext_of_isPullback ((forget MonCat.{u}).map_isPullback h) ?_ ?_)
+  · simpa only [MonCat.forget_map, TypeCat.ofHom_apply, unitsPullbackProdHom_apply,
+      Units.coe_map] using congrArg (fun p ↦ p.1.val) hu
+  · simpa only [MonCat.forget_map, TypeCat.ofHom_apply, unitsPullbackProdHom_apply,
+      Units.coe_map] using congrArg (fun p ↦ p.2.val) hu
 
 end CategoryTheory.IsPullback
 
@@ -112,7 +116,9 @@ theorem mem_range_unitsPullbackProdHom_iff
   · intro hp
     rw [unitsDivHom_apply, div_eq_one] at hp
     obtain ⟨u, ⟨huX, huY⟩, -⟩ :=
-      ((F).map_isPullback h).existsUnique_unit p.1 p.2 (congrArg Units.val hp)
+      ((F).map_isPullback h).existsUnique_unit p.1 p.2 (by
+        simpa only [CommMonCat.hom_forget₂_map, Units.coe_map] using congrArg Units.val hp)
+    simp only [CommMonCat.hom_forget₂_map] at huX huY
     exact ⟨u, Prod.ext (Units.ext huX) (Units.ext huY)⟩
 
 /-- The units sequence of a pullback of commutative monoids is exact at the middle term. -/

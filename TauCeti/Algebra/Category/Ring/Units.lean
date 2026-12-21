@@ -37,6 +37,10 @@ universe u
 
 namespace CommRingCat
 
+/-- Forgetting a commutative ring homomorphism to a multiplicative homomorphism. -/
+@[simp] theorem hom_forget₂_map {R S : CommRingCat.{u}} (f : R ⟶ S) :
+    ((forget₂ CommRingCat CommMonCat).map f).hom = f.hom.toMonoidHom := rfl
+
 /-- The functor from commutative rings to their groups of units, written additively. -/
 abbrev additiveUnits : CommRingCat.{u} ⥤ AddCommGrpCat.{u} :=
   forget₂ CommRingCat CommMonCat ⋙ CommMonCat.units ⋙ commGroupAddCommGroupEquivalence.functor
