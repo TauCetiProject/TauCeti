@@ -41,7 +41,7 @@ The neck and the end beyond it of the recentred output end are thin by
 `eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end` for the chart `ψ_c`, which
 maps the half-plane `s > 0` into `S` when `|c| ≤ 1`
 (`TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`), and the ends of `E` by
-`eventually_eventually_forall_norm_comp_positiveEndChart_sub_le_and_integral_le`.
+`eventually_eventually_forall_norm_comp_sub_le_and_integral_le` for their positive end charts.
 
 ## References
 
@@ -171,7 +171,7 @@ theorem exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_
   -- The neck of the recentred output end and that end beyond it are thin: the chart `ψ_c` maps
   -- the half-plane `s > 0` into `S` and is of period one in `t`.
   obtain ⟨hneck, hend⟩ := eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end
-    (φ := fun ζ ↦ positiveEndChart inf ζ + (c, 0))
+    isOpen_thricePuncturedSphereReal (a₀ := 0) (φ := fun ζ ↦ positiveEndChart inf ζ + (c, 0))
     ((contDiff_positiveEndChart inf 3).add contDiff_const)
     (fun _ hz ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc hz)
     (fun s t ↦ by rw [positiveEndChart_add_one]) (hH inf hq) (hHper inf hq) hW (hJ inf hq)
@@ -192,7 +192,10 @@ theorem exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_
       ((hH r (hE hr)).of_le (by norm_num)) (hy r hr)
       (hnd r (hE hr) (y r) (hyper r hr) (hy r hr) (hyK r hr)))
     hc (hR.eventually_ge_atTop 0) hw hwK hwF hwKE hwFE hneck hend fun r hr ↦
-      eventually_eventually_forall_norm_comp_positiveEndChart_sub_le_and_integral_le r
+      eventually_eventually_forall_norm_comp_sub_le_and_integral_le
+        isOpen_thricePuncturedSphereReal (a₀ := 0) (contDiff_positiveEndChart r 3)
+        (fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz)
+        (positiveEndChart_add_one r)
         (hH r (hE hr)) (hHper r (hE hr)) hW (hJ r (hE hr)) (hJper r (hE hr)) hK hKW
         (hJt r (hE hr)) (hL r (hE hr)) (hnd r (hE hr)) (hyper r hr) (hy r hr) (hyK r hr) hu
         (huy r hr) (hAuy r hr) hw (hwKE r hr) (hwFE r hr) (hAwy r hr) hwu hdwu
