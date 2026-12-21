@@ -80,6 +80,8 @@ and so on).
 * `Subgroup.norm_quotientMean_le`: a mean of a function bounded in norm by `C` is bounded by `C`.
 * `Subgroup.quotientMean_comp_mul_left`: for `F` invariant under `H`, the mean of `x ↦ F (a x)` is
   the mean of `F`.
+* `Subgroup.quotientMean_comp_monoidHom`: for a continuous surjective homomorphism `φ` that maps `H`
+  into `H'`, the mean over `G ⧸ H` of `x ↦ F (φ x)` is the mean of `F` over `G' ⧸ H'`.
 * `Subgroup.continuous_quotientMean`: for `F` continuous on `X × G` and invariant under `H` in its
   second variable, `x ↦ mean of F x` is continuous.
 * `Subgroup.hasSum_quotientMean`: means of continuous invariant functions dominated by a summable
@@ -100,7 +102,9 @@ Translation invariance and continuity in a parameter follow `New.quotMean_transl
 `src/Lib/Adelic/QuotientMeasure/Basic.lean` and the private `continuous_quotMean` in
 `src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`, both of
 leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends
-from grh-lean. The term-by-term mean follows the dominated-convergence step of
+from grh-lean. The mean along a surjective homomorphism is `New.quotMean_comp` of
+`src/Lib/Adelic/QuotientMeasure/Basic.lean`, for abelian groups. The term-by-term mean follows the
+dominated-convergence step of
 `New.Exchange.hasSum_constTermAt`, and the exchange of a mean with an integral
 (`Subgroup.quotientMean_integral`) the Fubini step of
 `New.Exchange.integral_thetaIntegral_lineRadical`, both in
@@ -427,6 +431,46 @@ theorem quotientMean_comp_mul_left {F : G → E} (hF : ∀ x, ∀ h ∈ H, F (x 
   congr with q
   induction q using QuotientGroup.induction_on with | H x => ?_
   rw [QuotientGroup.liftPeriodic_mk, ← QuotientGroup.mk_mul, QuotientGroup.liftPeriodic_mk]
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- **The mean is preserved by surjective homomorphisms.** Let `φ : G → G'` be a continuous
+surjective homomorphism that maps `H` into `H'`. For `F` continuous and invariant under right
+multiplication by `H'`, the mean over `G ⧸ H` of `x ↦ F (φ x)` is the mean of `F` over
+`G' ⧸ H'`. -/
+@[to_additive /-- **The mean is preserved by surjective homomorphisms.** Let `φ : G → G'` be a
+continuous surjective homomorphism that maps `H` into `H'`. For `F` continuous and invariant under
+addition of elements of `H'`, the mean over `G ⧸ H` of `x ↦ F (φ x)` is the mean of `F` over
+`G' ⧸ H'`. -/]
+theorem quotientMean_comp_monoidHom {G' : Type*} [Group G'] [TopologicalSpace G']
+    [IsTopologicalGroup G'] (H' : Subgroup G') [H'.Normal] [CompactSpace (G' ⧸ H')]
+    {φ : G →* G'} (hφ : Continuous φ) (hφ_surj : Function.Surjective φ)
+    (hφH : ∀ h ∈ H, φ h ∈ H') {F : G' → E} (hF : ∀ x, ∀ h ∈ H', F (x * h) = F x)
+    (hF_cont : Continuous F) :
+    H.quotientMean (fun x ↦ F (φ x)) = H'.quotientMean F := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  let : MeasurableSpace (G' ⧸ H') := borel _
+  have : BorelSpace (G' ⧸ H') := ⟨rfl⟩
+  have hF' (x : G) (h : G) (hh : h ∈ H) : F (φ (x * h)) = F (φ x) := by
+    rw [map_mul, hF _ _ (hφH h hh)]
+  -- `φ` induces a continuous surjective homomorphism of the compact quotients.
+  let ψ : G ⧸ H →* G' ⧸ H' := QuotientGroup.map H H' φ hφH
+  have hψ : MeasurePreserving ψ (haarMeasure ⊤) (haarMeasure ⊤) :=
+    ψ.measurePreserving
+      (QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2
+        (QuotientGroup.continuous_mk.comp hφ))
+      (QuotientGroup.map_surjective_of_surjective H H' φ
+        (QuotientGroup.mk_surjective.comp hφ_surj) hφH)
+      (by simp only [← PositiveCompacts.coe_top, haarMeasure_self])
+  rw [quotientMean_eq_integral_lift H (haarMeasure ⊤) hF',
+    quotientMean_eq_integral_lift H' (haarMeasure ⊤) hF, ← hψ.map_eq,
+    integral_map hψ.aemeasurable
+      ((QuotientGroup.continuous_liftPeriodic hF_cont hF).stronglyMeasurable_of_hasCompactSupport
+        (.of_compactSpace _)).aestronglyMeasurable]
+  congr with q
+  induction q using QuotientGroup.induction_on with | H x => ?_
+  rw [QuotientGroup.liftPeriodic_mk, ← QuotientGroup.liftPeriodic_mk (hg := hF)]
+  exact congrArg _ (QuotientGroup.map_mk H H' φ hφH x).symm
 
 omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
 /-- **Continuity of a mean depending on a parameter.** If `F` is continuous on `X × G` and each
