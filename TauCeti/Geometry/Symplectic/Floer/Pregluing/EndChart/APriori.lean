@@ -373,8 +373,12 @@ recentred at `c` (`TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSph
 which the input-exchange family of the pair-of-pants product breaks. For the charts
 `TauCeti.Floer.movingEndChart c a` of a sphere with moving input ends (`a₀ = 1`, by
 `TauCeti.Floer.movingEndChart_mem_of_one_lt`), with `ψ` the chart of `q` and `E` the ends other
-than `q`, the bounds are the neck and end hypotheses of
-`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_movingEnds`. -/
+than `q`, and with `X_{H_t}(y(t)) = y'(t)` for the orbits `x`, `x₊` and `y_r`, the bounds are the
+neck and end hypotheses of
+`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_movingEnds`
+for the output end `q = none`, and of
+`Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd_of_movingEnds`
+for an input end `q = some i`. -/
 theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin
     {α : Type*} {E : Set α} (hE : E.Finite) {U : Set (ℝ × ℝ)} {a₀ : ℝ} {ψ : ℝ × ℝ → ℝ × ℝ}
     (hψ : ContDiff ℝ 3 ψ) (hψU : ∀ z : ℝ × ℝ, a₀ < z.1 → ψ z ∈ U)
