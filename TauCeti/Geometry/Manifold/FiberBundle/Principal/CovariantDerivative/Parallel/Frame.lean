@@ -41,9 +41,8 @@ which is flat near that point and not everywhere.
   namespace `TauCeti.PrincipalBundle`): the sections `ζ_v` with `ζ_v(s b · g) = Ad(g⁻¹) v` near `b₀`
   (`TauCeti.PrincipalBundle.exists_linearMap_adTensorialForms_zero_apply_op_smul_eq`) are constant
   along each horizontal section `s · g`.
-* **Uniqueness.** If `A` is flat over a neighbourhood of the base point of a point `x₀` over an
-  open set `W`, a section of `ad P` parallel over `W` and vanishing at `x₀` vanishes over a
-  neighbourhood of the base point of `x₀`
+* **Uniqueness.** If `A` is flat near a point `x₀` over an open set `W`, a section of `ad P`
+  parallel over `W` and vanishing at `x₀` vanishes over a neighbourhood of the base point of `x₀`
   (`IsConnectionForm.eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero`, in the namespace
   `TauCeti.PrincipalBundle`):
   it is constant along a horizontal local section through that point, over a connected
@@ -105,8 +104,8 @@ include hβ hA
 variable [IB.Boundaryless] [FiniteDimensional ℝ EB]
 
 omit hβ in
-/-- **Local uniqueness of parallel sections.** For a connection form `A` which is flat over a
-neighbourhood of the base point of `x₀`, a section `ξ` of `ad P` that is parallel at every point
+/-- **Local uniqueness of parallel sections.** For a connection form `A` which is flat near a
+point `x₀` of the total space, a section `ξ` of `ad P` that is parallel at every point
 over an open set `W` of the base and vanishes at the point `x₀` over `W` vanishes at every point
 over a neighbourhood of the base point of `x₀`. -/
 theorem eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero
@@ -114,16 +113,14 @@ theorem eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero
     (hξ : IsAdTensorialForm ξ) {W : Set B} (hW : IsOpen W)
     (hd : ∀ x, proj G P x ∈ W → (gaugeCovariantDeriv β A ξ).val x = 0)
     {x₀ : ManifoldTotalSpace G P}
-    (hF : ∀ᶠ b in 𝓝 (proj G P x₀), ∀ x, proj G P x = b → (gaugeCurvature β A).val x = 0)
+    (hF : ∀ᶠ x in 𝓝 x₀, (gaugeCurvature β A).val x = 0)
     (hx₀ : proj G P x₀ ∈ W) (h0 : ξ.val x₀ 0 = 0) :
     ∀ᶠ b in 𝓝 (proj G P x₀), ∀ x, proj G P x = b → ξ.val x 0 = 0 := by
   have : LocallyConnectedSpace HB := IB.toHomeomorph.locallyConnectedSpace
   have : LocallyConnectedSpace B := ChartedSpace.locallyConnectedSpace HB B
   -- A horizontal local section `s` through `x₀`, over an open set `V`.
   obtain ⟨V, hV, hx₀V, s, hs, hsx₀⟩ :=
-    hA.exists_isHorizontalSectionOn_of_eventually_gaugeCurvature_eq_zero
-      ((((ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous.tendsto x₀).eventually hF).mono
-        fun _ hx ↦ hx _ rfl)
+    hA.exists_isHorizontalSectionOn_of_eventually_gaugeCurvature_eq_zero hF
   set O := connectedComponentIn (V ∩ W) (proj G P x₀)
   have hO : IsOpen O := (hV.inter hW).connectedComponentIn
   have hOVW : O ⊆ V ∩ W := connectedComponentIn_subset _ _
