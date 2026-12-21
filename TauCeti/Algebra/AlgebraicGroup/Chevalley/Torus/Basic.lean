@@ -22,7 +22,8 @@ The factorization `ChevalleyDatum.kostantTorusMatrix_weight` and the range crite
 identifying them over an arbitrary ring. The kernel consists precisely of the characters of `P`
 that annihilate `Λ(D)`. If the units are divisible, restriction is surjective and the two images
 agree. This applies in particular over an algebraically closed field, but not in general over
-`ℚ`.
+`ℚ`. If instead the weights span the full weight lattice, restriction is bijective over every
+commutative ring.
 
 Over every commutative ring the actual torus is injective on points
 (`ChevalleyDatum.torusPoints_injective`), because the coordinate weights span the character
@@ -186,6 +187,22 @@ theorem fullWeightTorusRestriction_surjective_of_weightLattice_eq_top
     ⟨D.weightLatticeEmbedding_injective,
       LinearMap.range_eq_top.mp (D.range_weightLatticeEmbedding.trans hD)⟩
   exact torusPointMap_surjective_of_leftInverse e.symm.toLinearMap e.symm_comp
+
+/-- If the weights span the full weight lattice, full-weight restriction is injective over every
+commutative ring, so together with `fullWeightTorusRestriction_surjective_of_weightLattice_eq_top`
+it is bijective: the actual torus is the full-weight torus. -/
+theorem fullWeightTorusRestriction_injective_of_weightLattice_eq_top
+    (hD : D.weightLattice = ⊤) :
+    Function.Injective (D.fullWeightTorusRestriction A) := by
+  let e := LinearEquiv.ofBijective D.weightLatticeEmbedding
+    ⟨D.weightLatticeEmbedding_injective,
+      LinearMap.range_eq_top.mp (D.range_weightLatticeEmbedding.trans hD)⟩
+  -- `e` is the embedding `Λ(D) → P` itself, so `e.comp_symm` states that `e.symm` is its inverse.
+  have hc : D.weightLatticeEmbedding ∘ₗ e.symm.toLinearMap = LinearMap.id := e.comp_symm
+  have h : (torusPointMap e.symm.toLinearMap).comp (D.fullWeightTorusRestriction A) =
+      MonoidHom.id _ := by
+    rw [fullWeightTorusRestriction, ← torusPointMap_comp, hc, torusPointMap_id]
+  exact Function.LeftInverse.injective (DFunLike.congr_fun h)
 
 /-- Over a ring with divisible units, the full-weight parametrization reaches every point of the
 actual torus of a Chevalley datum. No equality over general rings is asserted. -/
