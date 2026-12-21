@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Analysis.Convolution
@@ -16,6 +17,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convex.Semiconcave.Basic
+import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.Convolution.Oscillation
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Topology.Algebra.Support.Prod
@@ -35,11 +37,11 @@ and its time slices are Lipschitz with any constant common to the spatial mollif
 
 For a single normalized bump `φ` on `ℝ × E` of outer radius `ε` (with `E` any finite-dimensional
 real normed space), convolving `uncurry u` (for `u : ℝ → E → ℝ`) with `φ.normed μ` transfers
-spatial second-difference bounds and semiconcavity from the slices `u s` (`|s - t| < ε`) to the
-slice `curry (φ.normed μ ⋆ uncurry u) t` whenever `uncurry u` is locally integrable, and
-transfers a common Lipschitz constant of the slices `u s` (`|s - t| < ε`) to
-`curry (φ.normed μ ⋆ uncurry u) t` (and, when `E` is an inner product space, bounds its gradient)
-whenever `uncurry u` is continuous.
+spatial second-difference bounds, semiconcavity, and the resulting spatial Hessian bound from the
+slices `u s` (`|s - t| < ε`) to the slice `curry (φ.normed μ ⋆ uncurry u) t` whenever `uncurry u`
+is locally integrable, and transfers a common Lipschitz constant of the slices `u s`
+(`|s - t| < ε`) to `curry (φ.normed μ ⋆ uncurry u) t` (and, when `E` is an inner product space,
+bounds its gradient) whenever `uncurry u` is continuous.
 
 ## Main declarations
 
@@ -47,10 +49,12 @@ whenever `uncurry u` is continuous.
 * `TauCeti.spaceTimeMollify`: mollification in time and space.
 * `TauCeti.norm_spaceTimeMollify_sub_le`: the mollified field stays close to the field.
 * `TauCeti.lipschitzWith_spaceTimeMollify_apply`: the time slices are Lipschitz.
-* `ContDiffBump.sub_two_mul_add_le_normed_convolution`: second differences of the slices of `u`
-  near time `t` bound those of the slice at time `t` of the convolution with `φ.normed μ`.
+* `ContDiffBump.curry_normed_convolution_sub_two_mul_add_le`: second differences of the slices of
+  `u` near `(t, x)` bound those of the slice at time `t` of the convolution with `φ.normed μ`.
 * `ContDiffBump.strongConcaveOn_curry_normed_convolution`: a common semiconcavity constant of the
   slices of `u` near time `t` is one of the slice at time `t`.
+* `ContDiffBump.fderiv_fderiv_curry_normed_convolution_le`: a common semiconcavity constant of the
+  slices of `u` near time `t` bounds the spatial second derivative of the slice at time `t`.
 * `ContDiffBump.lipschitzWith_curry_normed_convolution` and
   `ContDiffBump.norm_gradient_curry_normed_convolution_le`: a common Lipschitz constant of the
   slices of `u` near time `t` bounds that of the slice at time `t` and its gradient.
@@ -58,14 +62,17 @@ whenever `uncurry u` is continuous.
 ## Provenance
 
 The `ContDiffBump` spacetime slice lemmas are adapted from
-`PDE.Analysis.second_difference_convolution_le` (`PDE/Analysis/Convolution/SecondDifference.lean`)
-and `HamiltonJacobi.Weak.second_difference_convolution_spatial_le`,
-`lipschitzWith_convolution_spatial`, and `norm_gradient_convolution_spatial_le`
-(`PDE/Hyperbolic/HamiltonJacobi/Weak/Mollification.lean`) of PDEAtlas
-(https://github.com/lean-dojo/PDEAtlas), commit `3109340`, Apache-2.0. Here the functions are
-families `u : ℝ → E → ℝ` with time first, semiconcavity is `StrongConcaveOn univ (-c)`, the
-second-difference and semiconcavity lemmas assume only `LocallyIntegrable (uncurry u) μ`, and the
-slicewise hypotheses are required only on the times the kernel samples.
+`HamiltonJacobi.Weak.second_difference_convolution_spatial_le`,
+`hessian_convolution_spatial_le`, `lipschitzWith_convolution_spatial`, and
+`norm_gradient_convolution_spatial_le` (`PDE/Hyperbolic/HamiltonJacobi/Weak/Mollification.lean`)
+of PDEAtlas (https://github.com/lean-dojo/PDEAtlas), commit `3109340`, Apache-2.0. The general
+second-difference lemma adapted from `PDE.Analysis.second_difference_convolution_le`
+(`PDE/Analysis/Convolution/SecondDifference.lean`) is
+`ContDiffBump.normed_convolution_sub_two_mul_add_le` in
+`TauCeti.Analysis.Calculus.BumpFunction.Convolution`. Here the functions are families
+`u : ℝ → E → ℝ` with time first, semiconcavity is `StrongConcaveOn univ (-c)`, the
+second-difference, semiconcavity, and Hessian lemmas assume only `LocallyIntegrable (uncurry u) μ`,
+and the slicewise hypotheses are required only on the times the kernel samples.
 -/
 
 public section
@@ -242,48 +249,31 @@ section SpaceTimeNormed
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure (ℝ × E)} {u : ℝ → E → ℝ} {t : ℝ}
 
-/-- A point of the support of a bump on `ℝ × E` has time coordinate of size less than the outer
-radius. -/
-private theorem abs_fst_lt_of_mem_support_normed [μ.IsAddHaarMeasure]
-    (φ : ContDiffBump (0 : ℝ × E)) {q : ℝ × E} (hq : q ∈ support (φ.normed μ)) :
-    |q.1| < φ.rOut := by
-  rw [φ.support_normed_eq, mem_ball, dist_zero_right] at hq
-  exact (norm_fst_le q).trans_lt hq
-
-/-- **Second differences of a spacetime mollification.** If every slice `u s` with
-`|s - t| < ε` has second differences `u s (x + z) - 2 u s x + u s (x - z) ≤ c ‖z‖ ^ 2`, where `ε`
-is the outer radius of the bump `φ`, then so does the slice at time `t` of the convolution of
-`(s, x) ↦ u s x` with the normalized bump. -/
-theorem sub_two_mul_add_le_normed_convolution [μ.IsAddHaarMeasure]
-    (φ : ContDiffBump (0 : ℝ × E)) (hu : LocallyIntegrable (uncurry u) μ) {c : ℝ}
-    (h : ∀ s ∈ Ioo (t - φ.rOut) (t + φ.rOut), ∀ x z,
-      u s (x + z) - 2 * u s x + u s (x - z) ≤ c * ‖z‖ ^ 2) (x z : E) :
-    (φ.normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) (t, x + z) -
-        2 * (φ.normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) (t, x) +
-        (φ.normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) (t, x - z) ≤ c * ‖z‖ ^ 2 := by
-  set ρ := φ.normed μ
-  have hρi : Integrable ρ μ := φ.integrable_normed
-  have hint (p : ℝ × E) : Integrable (fun q ↦ ρ q * uncurry u (p - q)) μ :=
-    φ.hasCompactSupport_normed.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hu p
-  have hdiff : Integrable (fun q ↦ ρ q * uncurry u ((t, x + z) - q) -
-      2 * (ρ q * uncurry u ((t, x) - q))) μ :=
-    (hint _).sub ((hint _).const_mul 2)
-  simp only [convolution_def, lsmul_apply, smul_eq_mul]
-  rw [← integral_const_mul, ← integral_sub (hint _) ((hint _).const_mul 2),
-    ← integral_add hdiff (hint _)]
-  calc
-    _ ≤ ∫ q, ρ q * (c * ‖z‖ ^ 2) ∂μ := by
-      refine integral_mono (hdiff.add (hint _)) (hρi.mul_const _) fun ⟨s, y⟩ ↦ ?_
-      by_cases hq : ρ (s, y) = 0
-      · simp [hq]
-      have hs := φ.abs_fst_lt_of_mem_support_normed hq
-      rw [abs_lt] at hs
-      have h' := mul_le_mul_of_nonneg_left
-        (h (t - s) ⟨by linarith, by linarith⟩ (x - y) z) (φ.nonneg_normed (μ := μ) (s, y))
-      simp only [Prod.mk_sub_mk, uncurry_apply_pair,
-        show x + z - y = x - y + z by abel, show x - z - y = x - y - z by abel]
-      linarith
-    _ = c * ‖z‖ ^ 2 := by rw [integral_mul_const, φ.integral_normed, one_mul]
+/-- **Second differences of a spacetime mollification.** If `uncurry u` is locally integrable
+and every slice `u s` with `|s - t| < ε` satisfies `u s (y + z) - 2 u s y + u s (y - z) ≤ B`
+for `y ∈ ball x ε`, where `ε` is the outer radius of the bump `φ`, then the slice at time `t`
+of the convolution of `(s, x) ↦ u s x` with the normalized bump satisfies the same second-
+difference bound at `x` in direction `z`. -/
+theorem curry_normed_convolution_sub_two_mul_add_le [μ.IsAddHaarMeasure]
+    (φ : ContDiffBump (0 : ℝ × E)) (hu : LocallyIntegrable (uncurry u) μ) {x z : E} {B : ℝ}
+    (h : ∀ s ∈ Ioo (t - φ.rOut) (t + φ.rOut), ∀ y ∈ ball x φ.rOut,
+      u s (y + z) - 2 * u s y + u s (y - z) ≤ B) :
+    curry (φ.normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) t (x + z) -
+        2 * curry (φ.normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) t x +
+        curry (φ.normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) t (x - z) ≤ B := by
+  have hconv := φ.normed_convolution_sub_two_mul_add_le hu (x := (t, x)) (w := (0, z)) (B := B)
+    fun ⟨s, w⟩ hq ↦ ?_
+  · simpa only [Prod.mk_add_mk, Prod.mk_sub_mk, add_zero, sub_zero, curry_apply] using hconv
+  · rw [mem_ball, dist_zero_right] at hq
+    have hs : t - s ∈ Ioo (t - φ.rOut) (t + φ.rOut) := by
+      have := abs_lt.1 ((norm_fst_le (s, w)).trans_lt hq)
+      constructor <;> linarith [this.1, this.2]
+    have hy : x - w ∈ ball x φ.rOut := by
+      rw [mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg]
+      exact (norm_snd_le (s, w)).trans_lt hq
+    simpa only [Prod.mk_add_mk, Prod.mk_sub_mk, add_zero, sub_zero, uncurry_apply_pair,
+      show x + z - w = x - w + z by abel, show x - z - w = x - w - z by abel] using
+      h (t - s) hs (x - w) hy
 
 /-- **Semiconcavity of a spacetime mollification.** If every slice `u s` with `|s - t| < ε` is
 semiconcave with constant `c`, where `ε` is the outer radius of the bump `φ`, then so is the slice
@@ -297,8 +287,23 @@ theorem strongConcaveOn_curry_normed_convolution [μ.IsAddHaarMeasure]
       (contDiff_const.prodMk contDiff_id)).continuous
   rw [TauCeti.strongConcaveOn_neg_iff_forall_sub_two_mul_add_le convex_univ
     (hcont.lowerSemicontinuous.lowerSemicontinuousOn univ)]
-  exact fun x z _ _ ↦ φ.sub_two_mul_add_le_normed_convolution hu
-    (fun s hs x z ↦ (h s hs).sub_two_mul_add_le (mem_univ _) (mem_univ _)) x z
+  exact fun x z _ _ ↦ φ.curry_normed_convolution_sub_two_mul_add_le hu
+    fun s hs y _ ↦ (h s hs).sub_two_mul_add_le (mem_univ _) (mem_univ _)
+
+/-- **Spatial Hessian bound after spacetime mollification.** If `uncurry u` is locally integrable
+and every slice `u s` with `|s - t| < ε` is semiconcave with constant `c`, where `ε` is the
+outer radius of the bump `φ`, then the second derivative of the slice at time `t` of the
+mollification of `u` satisfies `D²uᵋ (t, x) (v, v) ≤ c ‖v‖²`. -/
+theorem fderiv_fderiv_curry_normed_convolution_le [μ.IsAddHaarMeasure]
+    (φ : ContDiffBump (0 : ℝ × E)) (hu : LocallyIntegrable (uncurry u) μ) {c : ℝ}
+    (h : ∀ s ∈ Ioo (t - φ.rOut) (t + φ.rOut), StrongConcaveOn univ (-c) (u s)) (x v : E) :
+    fderiv ℝ (fderiv ℝ (curry (φ.normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) t)) x v v ≤
+      c * ‖v‖ ^ 2 := by
+  have hs : ContDiff ℝ 2 (curry (φ.normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) t) :=
+    (φ.contDiff_normed_convolution hu).comp (contDiff_const.prodMk contDiff_id)
+  simpa using (φ.strongConcaveOn_curry_normed_convolution hu h).fderiv_fderiv_self_le
+    Filter.univ_mem (Filter.Eventually.of_forall fun y ↦ (hs.differentiable (by norm_num)) y)
+    ((hs.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero x) v
 
 /-- **Lipschitz bound after spacetime mollification.** If every slice `u s` with `|s - t| < ε` is
 `K`-Lipschitz, where `ε` is the outer radius of the bump `φ`, then the slice at time `t` of the
