@@ -316,28 +316,6 @@ theorem finrank_tgt_eq_one_of_not_isZero (hind : Indecomposable ρ)
 
 end Structure
 
-section Projective
-
-/-- The projective `P₁` at the source of the generalized Kronecker quiver is a line at the source:
-the trivial path is the only path from the source to itself. -/
-@[simp]
-theorem finrank_indecProjRep_src_obj_src :
-    Module.finrank k ((indecProjRep k (Quiver.Kronecker A) Quiver.Kronecker.src).obj
-      (Quiver.Kronecker.src : Paths (Quiver.Kronecker A))) = 1 := by
-  simpa using dimVector_indecProjRep (k := k) Quiver.Kronecker.src
-    (Quiver.Kronecker.src : Quiver.Kronecker A)
-
-/-- The projective `P₁` at the source of the generalized Kronecker quiver has dimension `|A|` at
-the target: the paths from the source to the target are the arrows. -/
-@[simp]
-theorem finrank_indecProjRep_src_obj_tgt :
-    Module.finrank k ((indecProjRep k (Quiver.Kronecker A) Quiver.Kronecker.src).obj
-      (Quiver.Kronecker.tgt : Paths (Quiver.Kronecker A))) = Nat.card A := by
-  simpa [Nat.card_congr Quiver.Kronecker.pathEquivArrow] using
-    dimVector_indecProjRep (k := k) Quiver.Kronecker.src (Quiver.Kronecker.tgt : Quiver.Kronecker A)
-
-end Projective
-
 end GeneralizedKronecker
 
 section A2
@@ -394,11 +372,10 @@ theorem nonempty_iso_simpleRep_src_or_simpleRep_tgt_or_indecProjRep_of_indecompo
   have hP : IsIso ((indecProjRep k (Quiver.Kronecker A) Quiver.Kronecker.src).map
       (Quiver.Kronecker.arrowPath (default : A))) :=
     isIso_map_arrowPath (indecomposable_indecProjRep_of_isAcyclic Quiver.Kronecker.isAcyclic _)
-      (not_isZero_of_finrank_eq_one (finrank_indecProjRep_src_obj_src (A := A)))
-      (not_isZero_of_finrank_eq_one
-        ((finrank_indecProjRep_src_obj_tgt (A := A)).trans Nat.card_unique))
+      (not_isZero_of_finrank_eq_one (by simp)) (not_isZero_of_finrank_eq_one (by simp))
   set g := isoOfFinrankEqOne (finrank_src_eq_one_of_not_isZero hind hsrc)
-    (finrank_indecProjRep_src_obj_src (A := A))
+    (N := (indecProjRep k (Quiver.Kronecker A) Quiver.Kronecker.src).obj
+      (Quiver.Kronecker.src : Paths (Quiver.Kronecker A))) (by simp)
   refine kroneckerIso g
     ((asIso (ρ.map (Quiver.Kronecker.arrowPath (default : A)))).symm ≪≫ g ≪≫
       asIso ((indecProjRep k (Quiver.Kronecker A) Quiver.Kronecker.src).map

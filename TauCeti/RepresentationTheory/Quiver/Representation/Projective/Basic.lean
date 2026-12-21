@@ -34,8 +34,8 @@ identification of representations with left modules over the path algebra it is 
   isomorphism `(Pᵢ ⟶ M) ≃ₗ[k] Mᵢ` sending a morphism to the image of the trivial path. This is the
   universal property from which everything else here follows.
 * `TauCeti.projective_indecProjRep`: `Pᵢ` is a projective object of `TauCeti.QuiverRep k Q`.
-* `TauCeti.dimVector_indecProjRep`: the dimension vector of `Pᵢ` counts the paths out of `i`, and
-  `TauCeti.not_isZero_indecProjRep`: `Pᵢ` is nonzero.
+* `TauCeti.finrank_indecProjRep_obj`, `TauCeti.dimVector_indecProjRep`: the dimension of `Pᵢ` at
+  `j` is the number of paths `i → j`, and `TauCeti.not_isZero_indecProjRep`: `Pᵢ` is nonzero.
 * `TauCeti.finrank_hom_indecProjRep_indecProjRep`: `dim Hom(Pᵢ, Pⱼ)` is the number of paths
   `j → i`, the path-counting form of the Cartan matrix of a path algebra. Its acyclic consequence,
   that `Pᵢ` is then a brick, is in
@@ -180,11 +180,19 @@ instance finiteDimensional_indecProjRep_obj (i j : Q) [Finite (Quiver.Path i j)]
     FiniteDimensional k ((indecProjRep k Q i).obj j) :=
   Module.Finite.of_basis (indecProjRepBasis k i j)
 
+/-- The dimension of the vector space `Pᵢ` puts at `j` is the number of paths `i → j`. With
+infinitely many such paths both sides are `0`, by the conventions for `Module.finrank` and
+`Nat.card`. -/
+@[simp]
+theorem finrank_indecProjRep_obj (i j : Q) :
+    Module.finrank k ((indecProjRep k Q i).obj j) = Nat.card (Quiver.Path i j) :=
+  Module.finrank_eq_nat_card_basis (indecProjRepBasis k i j)
+
 /-- The dimension vector of `Pᵢ` counts, at each vertex, the paths from `i` to it. With infinitely
 many paths `i → j` both sides are `0`, by the conventions for `Module.finrank` and `Nat.card`. -/
 theorem dimVector_indecProjRep (i j : Q) :
     dimVector (indecProjRep k Q i) j = Nat.card (Quiver.Path i j) := by
-  rw [dimVector_apply, Paths.of_obj, Module.finrank_eq_nat_card_basis (indecProjRepBasis k i j)]
+  rw [dimVector_apply, Paths.of_obj, finrank_indecProjRep_obj]
 
 /-! ### The universal property -/
 

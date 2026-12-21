@@ -217,8 +217,9 @@ theorem phase_stableCharge :
       (stableCharge k).phase (projSrc k) = 1 / 2 ∧
       (stableCharge k).phase (simpleSrc k) = 3 / 4 := by
   -- the charges are `1 + i`, `2i` and `-1 + i`
-  simp [Complex.arg_one_add_I_div_pi, Complex.arg_neg_one_add_I_div_pi,
-    Complex.arg_div_pi_of_re_eq_zero]
+  have h : (-1 + Complex.I + (1 + Complex.I)).arg = Real.pi / 2 :=
+    Complex.arg_eq_pi_div_two_iff.2 ⟨by simp, by simp⟩
+  refine ⟨?_, ?_, ?_⟩ <;> simp [h] <;> field_simp
 
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: `φ(S₁) = 1/4`, `φ(P₁) = 1/2`, `φ(S₂) = 3/4`.** -/
 theorem phase_exchangedCharge :
@@ -226,8 +227,9 @@ theorem phase_exchangedCharge :
       (exchangedCharge k).phase (projSrc k) = 1 / 2 ∧
       (exchangedCharge k).phase (simpleTgt k) = 3 / 4 := by
   -- the charges are `1 + i`, `2i` and `-1 + i`
-  simp [Complex.arg_one_add_I_div_pi, Complex.arg_neg_one_add_I_div_pi,
-    Complex.arg_div_pi_of_re_eq_zero]
+  have h : (1 + Complex.I + (-1 + Complex.I)).arg = Real.pi / 2 :=
+    Complex.arg_eq_pi_div_two_iff.2 ⟨by simp, by simp⟩
+  refine ⟨?_, ?_, ?_⟩ <;> simp [h] <;> field_simp
 
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `P₁` is semistable.** -/
 theorem isSemistable_stableCharge_projSrc : (stableCharge k).IsSemistable (projSrc k) := by

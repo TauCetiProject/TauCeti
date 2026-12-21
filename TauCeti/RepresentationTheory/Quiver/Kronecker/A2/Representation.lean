@@ -12,16 +12,16 @@ import TauCeti.RepresentationTheory.Quiver.Representation.Projective.Presentatio
 /-!
 # Finite-dimensional representations of `1 → 2`
 
-The quiver `1 → 2` is the Kronecker quiver with one arrow, `Quiver.Kronecker Unit`. This file
-names the full subcategory of its finite-dimensional representations over a field `k`, and in it
-the simple representations `S₁` and `S₂` at the source and the target and the indecomposable
-projective representation `P₁` at the source, of dimension vectors `(1, 0)`, `(0, 1)` and
-`(1, 1)`. `simp` evaluates their dimension at each vertex, by `TauCeti.finrank_simpleRep_obj_self`,
-`TauCeti.finrank_simpleRep_obj_of_ne`, `TauCeti.finrank_indecProjRep_src_obj_src` and
-`TauCeti.finrank_indecProjRep_src_obj_tgt`. The short exact sequence `0 → S₂ → P₁ → S₁ → 0` of
-`TauCeti.kroneckerARSequence` restricts to this subcategory. A subrepresentation of `P₁` has
-dimension at the source at most its dimension at the target, as the arrow of `P₁` is injective.
-`P₁` is indecomposable in this subcategory, as it is among all representations.
+The quiver `1 → 2` is the Kronecker quiver with one arrow, `Quiver.Kronecker Unit`. This file names
+the full subcategory of its finite-dimensional representations over a field `k`, and in it the
+simple representations `S₁` and `S₂` at the source and the target and the indecomposable projective
+representation `P₁` at the source, of dimension vectors `(1, 0)`, `(0, 1)` and `(1, 1)`. `simp`
+evaluates their dimension at each vertex, by `TauCeti.finrank_simpleRep_obj_self`,
+`TauCeti.finrank_simpleRep_obj_of_ne` and `TauCeti.finrank_indecProjRep_obj`. The short exact
+sequence `0 → S₂ → P₁ → S₁ → 0` of `TauCeti.kroneckerARSequence` restricts to this subcategory. A
+subrepresentation of `P₁` has dimension at the source at most its dimension at the target, as the
+arrow of `P₁` is injective. `P₁` is indecomposable in this subcategory, as it is among all
+representations.
 
 ## Main definitions
 
@@ -36,7 +36,8 @@ dimension at the source at most its dimension at the target, as the arrow of `P�
 
 * `TauCeti.Quiver.Kronecker.shortExact_a2Sequence`: the sequence `0 → S₂ → P₁ → S₁ → 0` is short
   exact.
-* `S₁` and `S₂` are simple, and `P₁` is projective in `A2Rep k` (instances).
+* `S₁` and `S₂` are simple and `P₁` is projective in `A2Rep k`, the inclusion `S₂ → P₁` is a
+  monomorphism and the projection `P₁ → S₁` an epimorphism (instances).
 * `TauCeti.Quiver.Kronecker.dimVector_src_le_tgt_of_mono_projSrc`: a subrepresentation of `P₁` has
   dimension at the source at most its dimension at the target.
 * `TauCeti.Quiver.Kronecker.indecomposable_projSrc`: `P₁` is indecomposable in `A2Rep k`.

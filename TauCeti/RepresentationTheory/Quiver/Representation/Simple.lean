@@ -61,6 +61,8 @@ line through `x` at `i` and zero elsewhere, which is `Sᵢ`.
   on the generator.
 * `TauCeti.hom_simpleRep_eq_zero_iff` and `TauCeti.simpleRep_hom_eq_zero_iff`: a morphism into or
   out of `Sᵢ` is detected by its component at `i`.
+* `TauCeti.finrank_simpleRep_obj_self`, `TauCeti.finrank_simpleRep_obj_of_ne`: `Sᵢ` has dimension
+  `1` at `i` and `0` at every other vertex.
 * `TauCeti.dimVector_simpleRep`: the dimension vector of `Sᵢ` is `Pi.single i 1`.
 * `TauCeti.exists_mono_simpleRep_of_not_isZero`: over a finite-vertex acyclic quiver, every
   nonzero representation contains a vertex simple.
