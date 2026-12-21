@@ -242,10 +242,12 @@ theorem MulAction.injOn_quotientMk_slice {S : Type*} {σ : S → X} {U : Set S}
     (by simpa only [one_smul] using hg)
   exact (Prod.ext_iff.1 h1).2.symm
 
-/-- Every orbit of a finite acting type is finite. -/
-@[to_additive /-- Every additive orbit of a finite acting type is finite. -/]
-instance _root_.MulAction.instFiniteOrbit {M α : Type*} [SMul M α] [Finite M] (a : α) :
-    Finite (_root_.MulAction.orbit M a) :=
+/-- Every orbit of a finite acting type is finite. Low priority so `Subtype.finite` is tried first
+when the ambient type `α` is already finite. -/
+@[to_additive /-- Every additive orbit of a finite acting type is finite. Low priority so
+`Subtype.finite` is tried first when the ambient type `α` is already finite. -/]
+instance (priority := low) _root_.MulAction.instFiniteOrbit {M α : Type*} [SMul M α] [Finite M]
+    (a : α) : Finite (_root_.MulAction.orbit M a) :=
   (Set.finite_range fun m : M ↦ m • a).to_subtype
 
 /-- **A pretransitive action has at most one orbit**: Mathlib's
