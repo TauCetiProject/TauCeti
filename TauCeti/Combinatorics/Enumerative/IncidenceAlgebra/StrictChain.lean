@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Data.List.Chain
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.GeometricInverse
 
 /-!
 # Powers of a zero-diagonal incidence function as sums over strict chains
@@ -23,8 +23,10 @@ algebra expands as a sum over these chains of the products of `f` along their st
 Repeated vertices do not occur because the diagonal terms vanish. The coefficients form an
 arbitrary, possibly noncommutative, semiring; the product is taken in the order of the chain.
 
-This turns a finite geometric inverse of `1 - f`, such as a Kazhdan–Lusztig incidence inverse,
-into an alternating sum over strict chains.
+This turns a finite geometric inverse of `1 - f` into a sum over strict chains of products
+of `f`. When `f = -(g - 1)` for a function `g` with unit diagonal, as for the Kazhdan–Lusztig
+incidence inverse, the sum alternates in the number of steps and the products are those of `g`
+(`IncidenceAlgebra.geometricInverse_neg_sub_one_apply_eq_sum_strictChains`).
 -/
 
 public section
@@ -54,6 +56,13 @@ theorem strictChains_succ (a b : α) (m : ℕ) :
       (strictChains c b m).map ⟨List.cons a, List.cons_injective⟩ := by
   rw [strictChains]
 
+/-- A strict chain with no step is the one-element chain on equal endpoints. -/
+@[simp]
+theorem mem_strictChains_zero {a b : α} {l : List α} :
+    l ∈ strictChains a b 0 ↔ a = b ∧ l = [a] := by
+  rw [strictChains_zero]
+  split_ifs with hab <;> simp [hab]
+
 /-- Membership in the strict chains with `m + 1` steps, by the first step. -/
 theorem mem_strictChains_succ {a b : α} {m : ℕ} {l : List α} :
     l ∈ strictChains a b (m + 1) ↔
@@ -70,10 +79,8 @@ theorem head?_eq_of_mem_strictChains {a b : α} {m : ℕ} {l : List α}
     (hl : l ∈ strictChains a b m) : l.head? = some a := by
   cases m with
   | zero =>
-    rw [strictChains_zero] at hl
-    split_ifs at hl
-    · simp_all
-    · simp at hl
+    obtain ⟨rfl, rfl⟩ := mem_strictChains_zero.1 hl
+    rfl
   | succ m =>
     obtain ⟨c, -, l', -, rfl⟩ := mem_strictChains_succ.1 hl
     rfl
@@ -90,11 +97,7 @@ private theorem eq_cons_tail_of_mem_strictChains {a b : α} {m : ℕ} {l : List 
 theorem le_of_mem_strictChains {a b : α} {m : ℕ} {l : List α}
     (hl : l ∈ strictChains a b m) : a ≤ b := by
   induction m generalizing a l with
-  | zero =>
-    rw [strictChains_zero] at hl
-    split_ifs at hl with hab
-    · exact hab.le
-    · simp at hl
+  | zero => exact (mem_strictChains_zero.1 hl).1.le
   | succ m ih =>
     obtain ⟨c, hc, l', hl', -⟩ := mem_strictChains_succ.1 hl
     exact (mem_Ioc.1 hc).1.le.trans (ih hl')
@@ -106,12 +109,10 @@ theorem mem_strictChains {a b : α} {m : ℕ} {l : List α} :
       l.length = m + 1 ∧ l.head? = some a ∧ l.getLast? = some b ∧ l.IsChain (· < ·) := by
   induction m generalizing a l with
   | zero =>
-    rw [strictChains_zero]
+    rw [mem_strictChains_zero]
     constructor
-    · intro hl
-      split_ifs at hl with hab
-      · simp_all
-      · simp at hl
+    · rintro ⟨rfl, rfl⟩
+      simp
     · rintro ⟨hlen, hhead, hlast, -⟩
       match l, hlen with
       | [x], _ =>
@@ -155,10 +156,8 @@ theorem prod_zipWith_congr_of_mem_strictChains {R : Type*} [Monoid R] {f g : α 
     (l.zipWith f l.tail).prod = (l.zipWith g l.tail).prod := by
   induction m generalizing a l with
   | zero =>
-    rw [strictChains_zero] at hl
-    split_ifs at hl
-    · simp_all
-    · simp at hl
+    obtain ⟨rfl, rfl⟩ := mem_strictChains_zero.1 hl
+    rfl
   | succ m ih =>
     obtain ⟨c, hc, l', hl', rfl⟩ := mem_strictChains_succ.1 hl
     rw [prod_zipWith_cons_of_mem_strictChains f a hl',
@@ -203,5 +202,25 @@ theorem pow_apply_eq_sum_strictChains (f : IncidenceAlgebra R α) (hf : ∀ a, f
       subst h₁₂
       exact Option.some_injective _
         ((head?_eq_of_mem_strictChains hl₁).symm.trans (head?_eq_of_mem_strictChains hl₂))
+
+/-- *Alternating strict-chain formula* for a finite geometric inverse: for an incidence
+function `g` with unit diagonal, the geometric inverse of `1 - (-(g - 1))`, that is of `g`, is
+the sum over the strict chains `a = a₀ < ⋯ < a_m = b` with at most `ρ b - ρ a` steps of
+`(-1)^m g(a₀, a₁) ⋯ g(a_{m-1}, a_m)`. -/
+theorem geometricInverse_neg_sub_one_apply_eq_sum_strictChains {R : Type*} [Ring R]
+    (g : IncidenceAlgebra R α) (hg : ∀ a, g a a = 1) (ρ : α → ℕ) (a b : α) :
+    (-(g - 1)).geometricInverse ρ a b =
+      ∑ m ∈ range (ρ b - ρ a + 1), ∑ l ∈ strictChains a b m,
+        (-1) ^ m * (l.zipWith g l.tail).prod := by
+  rw [geometricInverse_apply]
+  refine sum_congr rfl fun m _ => ?_
+  rw [pow_apply_eq_sum_strictChains _ fun x => by simp [sub_apply, hg]]
+  refine sum_congr rfl fun l hl => ?_
+  have hneg : l.zipWith (fun x y => -g x y) l.tail = (l.zipWith g l.tail).map Neg.neg := by
+    rw [List.map_zipWith]
+  rw [prod_zipWith_congr_of_mem_strictChains (g := fun x y => -g x y)
+    (fun x y hxy => by simp [sub_apply, hxy.ne]) hl, hneg, List.prod_map_neg,
+    List.length_zipWith, List.length_tail, (mem_strictChains.1 hl).1]
+  simp
 
 end IncidenceAlgebra

@@ -242,17 +242,7 @@ theorem pIncidenceInverse_eq_sum_strictChains (u v : W) :
         (-1) ^ m * (l.zipWith cs.pPolynomial l.tail).prod := by
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
-  rw [cs.pIncidenceInverse_apply]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  rw [pow_apply_eq_sum_strictChains _ cs.neg_pIncidenceAlgebra_sub_one_apply_self]
-  refine Finset.sum_congr rfl fun l hl => ?_
-  have hneg : l.zipWith (fun x y => -cs.pPolynomial x y) l.tail =
-      (l.zipWith cs.pPolynomial l.tail).map Neg.neg := by
-    rw [List.map_zipWith]
-  rw [TauCeti.prod_zipWith_congr_of_mem_strictChains (g := fun x y => -cs.pPolynomial x y)
-    (fun x y hxy => by simp [IncidenceAlgebra.sub_apply, hxy.ne]) hl, hneg, List.prod_map_neg,
-    List.length_zipWith, List.length_tail, (TauCeti.mem_strictChains.1 hl).1]
-  simp
+  exact geometricInverse_neg_sub_one_apply_eq_sum_strictChains _ cs.pPolynomial_self _ u v
 
 /-- Along a strict Bruhat chain with `m` steps from `a` to `b`, the product of the KL
 polynomials of the steps satisfies `2 deg + m ≤ ℓ(b) - ℓ(a)`. The product may vanish only
@@ -266,10 +256,8 @@ theorem two_mul_natDegree_prod_zipWith_pPolynomial_add_le {a b : W} {m : ℕ} {l
   let _ := cs.bruhatLocallyFiniteOrder
   induction m generalizing a l with
   | zero =>
-    rw [TauCeti.strictChains_zero] at hl
-    split_ifs at hl
-    · simp_all
-    · simp at hl
+    obtain ⟨rfl, rfl⟩ := TauCeti.mem_strictChains_zero.1 hl
+    simp
   | succ m ih =>
     obtain ⟨c, hc, l', hl', rfl⟩ := TauCeti.mem_strictChains_succ.1 hl
     have hac : a < c := (Finset.mem_Ioc.1 hc).1

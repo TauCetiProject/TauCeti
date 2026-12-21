@@ -203,7 +203,7 @@ theorem two_mul_natDegree_qPolynomial_lt {u v : W} (huv : cs.BruhatLE u v) (hne 
     natDegree_sum_le_of_forall_le _ _ fun l hl => ?_
   have hm : m ≠ 0 := by
     rintro rfl
-    simp [TauCeti.strictChains_zero, hne] at hl
+    exact hne (TauCeti.mem_strictChains_zero.1 hl).1
   have hchain := cs.two_mul_natDegree_prod_zipWith_pPolynomial_add_le hl
   calc ((-1 : ℤ[X]) ^ (cs.length v - cs.length u + m) *
         (l.zipWith cs.pPolynomial l.tail).prod).natDegree
@@ -212,12 +212,15 @@ theorem two_mul_natDegree_qPolynomial_lt {u v : W} (huv : cs.BruhatLE u v) (hne 
     _ = (l.zipWith cs.pPolynomial l.tail).prod.natDegree := by simp
     _ ≤ (cs.length v - cs.length u - 1) / 2 := by omega
 
-/-- Coefficients of an inverse KL polynomial at or above half the length difference vanish on
-a strict interval. -/
-theorem qPolynomial_coeff_eq_zero {u v : W} (huv : cs.BruhatLE u v) (hne : u ≠ v)
+/-- Coefficients of an inverse KL polynomial at or above half the length difference vanish for
+distinct elements: on a strict Bruhat interval by the degree bound, and off Bruhat order because
+the polynomial is zero. -/
+theorem qPolynomial_coeff_eq_zero {u v : W} (hne : u ≠ v)
     {k : ℕ} (hk : cs.length v - cs.length u ≤ 2 * k) : (cs.qPolynomial u v).coeff k = 0 := by
-  have hd := cs.two_mul_natDegree_qPolynomial_lt huv hne
-  exact coeff_eq_zero_of_natDegree_lt (by omega)
+  by_cases huv : cs.BruhatLE u v
+  · have hd := cs.two_mul_natDegree_qPolynomial_lt huv hne
+    exact coeff_eq_zero_of_natDegree_lt (by omega)
+  · rw [cs.qPolynomial_eq_zero_of_not_bruhatLE huv, coeff_zero]
 
 /-- On a Bruhat interval of length at most two, in particular on a cover, the inverse KL
 polynomial is one. -/
