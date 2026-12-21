@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.SpecialIsogeny.B2
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.SpecialIsogeny.B2.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Special
 
@@ -14,9 +14,10 @@ public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Special
 
 The exceptional isogeny `τ` of the simply connected Chevalley group `G_sc(B₂)` in characteristic
 two was constructed on the elementary subgroup `E(K)` in
-`TauCeti/Algebra/AlgebraicGroup/Chevalley/Endomorphism/SpecialIsogeny/B2.lean`. This file computes
-its action on the torus points and proves that it acts on them through the character map of the
-root-datum special isogeny `TauCeti.DynkinType.b2SpecialIsogeny` (`b2SpecialIsogeny.weightMap`).
+`TauCeti/Algebra/AlgebraicGroup/Chevalley/Endomorphism/SpecialIsogeny/B2/Basic.lean`. This file
+computes its action on the torus points and proves that it acts on them through the character map
+of the root-datum special isogeny `TauCeti.DynkinType.b2SpecialIsogeny`
+(`b2SpecialIsogeny.weightMap`).
 -/
 
 public section
