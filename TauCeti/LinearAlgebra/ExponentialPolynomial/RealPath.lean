@@ -59,12 +59,14 @@ theorem exists_real_path {p : ℝ → Point} (hp : ∀ t, IsRealPoint (p t))
     intro n
     rw [map_generator_pow_apply hg, Complex.conj_ofReal]
   have hA0 : A 0 = 1 := by
-    apply Matrix.map_injective Complex.ofReal_injective
-    change Complex.ofRealHom.mapMatrix (A 0) = Complex.ofRealHom.mapMatrix 1
+    apply Matrix.map_injective (show Function.Injective Complex.ofRealHom from
+      Complex.ofReal_injective)
+    simp only [← RingHom.mapMatrix_apply]
     rw [he, h0, map_one, map_one]
   have hAm (s t : ℝ) : A (s + t) = A s * A t := by
-    apply Matrix.map_injective Complex.ofReal_injective
-    change Complex.ofRealHom.mapMatrix (A (s + t)) = Complex.ofRealHom.mapMatrix (A s * A t)
+    apply Matrix.map_injective (show Function.Injective Complex.ofRealHom from
+      Complex.ofReal_injective)
+    simp only [← RingHom.mapMatrix_apply]
     rw [he, hm, map_mul, map_mul, he, he]
   have hAc : Continuous A := continuous_matrix fun i j ↦
     Complex.continuous_re.comp (hc _ ((isRegularMatrixFamily_iff.mp hf) i j))

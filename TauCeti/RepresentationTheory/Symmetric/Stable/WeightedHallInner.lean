@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.HallInner
 import TauCeti.Algebra.BigOperators.Multiset.PowSum
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale
 
 /-!
 # Deformations of the Hall inner product by power-sum weights
@@ -64,6 +65,11 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
 * `TauCeti.SymmetricFunction.weightedHallInner_congr`: the form depends only on the weights of
   positive part sizes.
 * `TauCeti.SymmetricFunction.weightedHallInner_one`: the weight `1` gives the Hall inner product.
+* `TauCeti.SymmetricFunction.weightedHallInner_psumScale_left`,
+  `TauCeti.SymmetricFunction.weightedHallInner_psumScale_right`,
+  `TauCeti.SymmetricFunction.hallInner_psumScale_left`: scaling the power sums by a weight `c'`
+  (`TauCeti.SymmetricFunction.psumScale`) on either side multiplies the weights,
+  `⟨psumScale c' x, y⟩_c = ⟨x, y⟩_(c c')`; in particular `⟨x, y⟩_c = ⟨psumScale c x, y⟩`.
 * `TauCeti.SymmetricFunction.isSymm_weightedHallInner`,
   `TauCeti.SymmetricFunction.nondegenerate_weightedHallInner`,
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_weightedHallInner`: the form is symmetric,
@@ -251,6 +257,32 @@ theorem posDef_toQuadraticMap_weightedHallInner [LinearOrder R] [IsStrictOrdered
     mul_pos (Nat.cast_pos.mpr (zPart_pos ν.2)) <| Multiset.prod_pos fun a ha => by
       obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.mp ha
       exact hc r (ν.2.parts_pos hr)
+
+/-- **Scaling the power sums on the left multiplies the weights**:
+`⟨psumScale c' x, y⟩_c = ⟨x, y⟩_(c c')`. -/
+theorem weightedHallInner_psumScale_left (c c' : ℕ → R) (x y : SymmetricFunction R) :
+    weightedHallInner R c (psumScale c' x) y = weightedHallInner R (c * c') x y := by
+  have h : (weightedHallInner R c).compLeft (psumScale c').toLinearMap =
+      weightedHallInner R (c * c') :=
+    LinearMap.BilinForm.ext_basis (psumPartBasis R) fun μ ν => by
+      simp only [LinearMap.BilinForm.compLeft_apply, AlgHom.toLinearMap_apply,
+        psumScale_psumPartBasis, map_smul, LinearMap.smul_apply, weightedHallInner_psumPartBasis,
+        Pi.mul_def, Multiset.prod_map_mul, smul_eq_mul]
+      split_ifs <;> ring
+  exact LinearMap.congr_fun₂ h x y
+
+/-- **Scaling the power sums on the right multiplies the weights**:
+`⟨x, psumScale c' y⟩_c = ⟨x, y⟩_(c c')`. -/
+theorem weightedHallInner_psumScale_right (c c' : ℕ → R) (x y : SymmetricFunction R) :
+    weightedHallInner R c x (psumScale c' y) = weightedHallInner R (c * c') x y := by
+  rw [weightedHallInner_comm, weightedHallInner_psumScale_left, weightedHallInner_comm]
+
+/-- **The weighted Hall inner product is the Hall inner product after scaling the power sums**:
+`⟨x, y⟩_c = ⟨psumScale c x, y⟩`. -/
+theorem hallInner_psumScale_left (c : ℕ → R) (x y : SymmetricFunction R) :
+    hallInner R (psumScale c x) y = weightedHallInner R c x y := by
+  rw [← weightedHallInner_one, weightedHallInner_psumScale_left]
+  exact LinearMap.congr_fun₂ (congrArg _ (funext fun r => one_mul (c r))) x y
 
 end Weighted
 

@@ -12,7 +12,7 @@ import TauCeti.Analysis.Complex.Wirtinger.Regularity.ZerothOrder
 import TauCeti.Analysis.Sobolev.Local.Multiplication.Bound.ContDiff
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
-import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 
 /-!

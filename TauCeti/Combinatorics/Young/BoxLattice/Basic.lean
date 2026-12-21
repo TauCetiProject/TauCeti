@@ -48,6 +48,10 @@ unimodality of the Gaussian coefficients works with: explicit raising and loweri
 
 ## Main results
 
+* `TauCeti.YoungBox.isAddable_succ_iff`, `TauCeti.YoungBox.isRemovable_castSucc_iff`: a strict
+  drop between consecutive rows characterizes both addition below and removal above.
+* `TauCeti.YoungBox.isAddable_zero_iff`, `TauCeti.YoungBox.isRemovable_last_iff`: the first row
+  is addable exactly when it is not full, and the last is removable exactly when it is nonempty.
 * `TauCeti.YoungBox.covBy_iff_exists_addCell`: `λ ⋖ μ` exactly when `μ` is `λ` with one box added.
 * `TauCeti.YoungBox.covBy_iff_exists_removeCell`: `λ ⋖ μ` exactly when `λ` is `μ` with one box
   removed.
@@ -117,6 +121,36 @@ theorem isRemovable_iff {l : YoungBox m n} {r : Fin m} :
 
 instance (l : YoungBox m n) (r : Fin m) : Decidable (l.IsRemovable r) :=
   decidable_of_iff' _ isRemovable_iff
+
+/-- The first row is addable exactly when it has room for another box. -/
+@[simp]
+theorem isAddable_zero_iff (l : YoungBox (m + 1) n) :
+    l.IsAddable 0 ↔ (l.val 0 : ℕ) < n := by
+  simp [isAddable_iff]
+
+/-- A row below the first is addable exactly when it is shorter than its predecessor. -/
+@[simp]
+theorem isAddable_succ_iff (l : YoungBox (m + 1) n) (i : Fin m) :
+    l.IsAddable i.succ ↔ l.val i.succ < l.val i.castSucc := by
+  rw [isAddable_iff]
+  exact ⟨fun h ↦ h.2 _ i.castSucc_lt_succ, fun h ↦
+    ⟨(Fin.lt_def.mp h).trans_le (l.val i.castSucc).is_le,
+      fun _ hj ↦ h.trans_le (l.property (Fin.le_castSucc_iff.mpr hj))⟩⟩
+
+/-- A row above the last is removable exactly when it is longer than its successor. -/
+@[simp]
+theorem isRemovable_castSucc_iff (l : YoungBox (m + 1) n) (i : Fin m) :
+    l.IsRemovable i.castSucc ↔ l.val i.succ < l.val i.castSucc := by
+  rw [isRemovable_iff]
+  exact ⟨fun h ↦ h.2 _ i.castSucc_lt_succ, fun h ↦
+    ⟨Nat.zero_lt_of_lt (Fin.lt_def.mp h),
+      fun _ hj ↦ (l.property (Fin.castSucc_lt_iff_succ_le.mp hj)).trans_lt h⟩⟩
+
+/-- The last row is removable exactly when it is nonempty. -/
+@[simp]
+theorem isRemovable_last_iff (l : YoungBox (m + 1) n) :
+    l.IsRemovable (Fin.last m) ↔ 0 < (l.val (Fin.last m) : ℕ) := by
+  simp [isRemovable_iff, not_lt.mpr (Fin.le_last _)]
 
 /-- Add a box to the addable row `r` of `l`: the part `l r` becomes `l r + 1`. -/
 def addCell (l : YoungBox m n) (r : Fin m) (h : l.IsAddable r) : YoungBox m n :=

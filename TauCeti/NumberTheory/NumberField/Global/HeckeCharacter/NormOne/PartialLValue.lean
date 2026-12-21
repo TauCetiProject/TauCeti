@@ -218,7 +218,7 @@ theorem normOnePartialLValueProd_pos (k : ℕ) : 0 < normOnePartialLValueProd ν
   rw [normOnePartialLValueProd_def]
   refine mul_pos (pow_pos (finprod_mem_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos)
     fun v _ ↦ ?_) _) (Finset.prod_pos fun z _ ↦ ?_)
-  · exact_mod_cast (NumberField.HeightOneSpectrum.one_lt_absNorm v).pos
+  · exact_mod_cast (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).pos
   · exact pow_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS z)) _
 
 /-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`,

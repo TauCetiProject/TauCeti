@@ -42,7 +42,7 @@ private theorem Regular.exists_finite_aeval {f : Point → ℂ} (hf : Regular f)
       _ = (∑ n ∈ Finset.range (p.natDegree + 1),
           (p.coeff n : ℂ) * (z.1 a : ℂ) ^ n) * q.eval 0 := by
         rw [Finset.sum_mul]
-        simp only [Prod.pow_fst, MonoidHom.pow_apply, Units.val_pow_eq_pow_val, ht, mul_assoc]
+        simp only [Prod.pow_fst, _root_.pow_apply, Units.val_pow_eq_pow_val, ht, mul_assoc]
       _ = 0 := by rw [he, zero_mul]
   | add _ _ ih jh =>
     obtain ⟨s, hs⟩ := ih
