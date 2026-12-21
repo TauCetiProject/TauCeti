@@ -57,6 +57,12 @@ of `A_χ`.
   and `ξ ≠ 0`, and the point of the homotopy is the external product block of the invertible
   `a(x, ξ)` and of `C b(y, η)` with `C = (1 - τ) + τ χ(q₂ / (q₁ + q₂))`, which is bijective
   (`TauCeti.bijective_of_eq_prod_coprod_rTensor_lTensor_adjoint`).
+* **Invariance.** If the entries are invariant under products of diffeomorphisms, so is `A`, since
+  each of its entries is (`TauCeti.map_sectionLiftFstCotangentSymbol_map_prodCongrProdEuclidean`).
+  Unlike for `A_χ`, no invariance of `q₁`, `q₂` is needed. This is
+  `TauCeti.prodMap_sectionUncutExternalProductCotangentSymbol_prodMap_prodCongrProdEuclidean`, and
+  between Hermitian bundles
+  `TauCeti.prodMap_sectionUncutExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean`.
 
 ## Main definitions
 
@@ -69,6 +75,9 @@ of `A_χ`.
 
 * `TauCeti.continuousOn_chartCotangentSymbol_sectionUncutExternalProductCotangentSymbol`: the
   readings of `A` are continuous.
+* `TauCeti.prodMap_sectionUncutExternalProductCotangentSymbol_prodMap_prodCongrProdEuclidean` and
+  `TauCeti.prodMap_sectionUncutExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean`:
+  `A` is invariant under products of diffeomorphisms when its entries are.
 * `TauCeti.sectionExternalProductCotangentHomotopy_smul`,
   `TauCeti.continuousOn_chartCotangentSymbol_sectionExternalProductCotangentHomotopy`,
   `TauCeti.bijective_sectionExternalProductCotangentHomotopy_adjoint`: the homotopy is
@@ -206,6 +215,92 @@ theorem sectionExternalProductCotangentHomotopy_one :
   simp [sectionExternalProductCotangentHomotopy_def]
 
 end Homotopy
+
+/-! ### Invariance under products of diffeomorphisms -/
+
+section Invariance
+
+variable (h₁ : M₁ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₁), 𝓘(ℝ, CoordinateSpace n₁)⟯ M₁)
+  (h₂ : M₂ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₂), 𝓘(ℝ, CoordinateSpace n₂)⟯ M₂)
+
+omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ y, TopologicalSpace (F₀ y)]
+  [∀ y, TopologicalSpace (F₁ y)] in
+/-- **Invariance of the uncut external product.** Let `h₁`, `h₂` and the fibre maps `A_X`, `B_X`,
+`C_Y`, `D_Y` be as in
+`TauCeti.prodMap_sectionExternalProductCotangentSymbol_prodMap_prodCongrProdEuclidean`. If the four
+entries are invariant,
+
+`A₁ ∘ a(h₁⁻¹ x, ξ ∘ dh₁) ∘ B₀ = a(x, ξ)`, `A₀ ∘ a'(h₁⁻¹ x, ξ ∘ dh₁) ∘ B₁ = a'(x, ξ)`,
+`C₁ ∘ b(h₂⁻¹ y, η ∘ dh₂) ∘ D₀ = b(y, η)`, `C₀ ∘ b'(h₂⁻¹ y, η ∘ dh₂) ∘ D₁ = b'(y, η)`,
+
+then `A(a, a', b, b')` is invariant under `h = (h₁, h₂)`:
+`(A₁ ⊗ C₀ ⊕ A₀ ⊗ C₁) ∘ A(h⁻¹ p, ζ ∘ dh) ∘ (B₀ ⊗ D₀ ⊕ B₁ ⊗ D₁) = A(p, ζ)`. Unlike the cut-off
+external product, this needs no invariance of functions `q₁`, `q₂`. -/
+theorem prodMap_sectionUncutExternalProductCotangentSymbol_prodMap_prodCongrProdEuclidean
+    (A₀ : ∀ x, E₀ (h₁.symm x) →ₗ[ℂ] E₀ x) (B₀ : ∀ x, E₀ x →ₗ[ℂ] E₀ (h₁.symm x))
+    (A₁ : ∀ x, E₁ (h₁.symm x) →ₗ[ℂ] E₁ x) (B₁ : ∀ x, E₁ x →ₗ[ℂ] E₁ (h₁.symm x))
+    (C₀ : ∀ y, F₀ (h₂.symm y) →ₗ[ℂ] F₀ y) (D₀ : ∀ y, F₀ y →ₗ[ℂ] F₀ (h₂.symm y))
+    (C₁ : ∀ y, F₁ (h₂.symm y) →ₗ[ℂ] F₁ y) (D₁ : ∀ y, F₁ y →ₗ[ℂ] F₁ (h₂.symm y))
+    (hAB₀ : ∀ x u, A₀ x (B₀ x u) = u) (hAB₁ : ∀ x u, A₁ x (B₁ x u) = u)
+    (hCD₀ : ∀ y w, C₀ y (D₀ y w) = w) (hCD₁ : ∀ y w, C₁ y (D₁ y w) = w)
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
+    (ha : ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) u,
+      A₁ x (a (h₁.symm x)
+        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₁) 𝓘(ℝ, CoordinateSpace n₁) h₁ (h₁.symm x)))
+        (B₀ x u)) = a x ξ u)
+    (ha' : ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) u,
+      A₀ x (a' (h₁.symm x)
+        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₁) 𝓘(ℝ, CoordinateSpace n₁) h₁ (h₁.symm x)))
+        (B₁ x u)) = a' x ξ u)
+    (hb : ∀ y (η : TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) w,
+      C₁ y (b (h₂.symm y)
+        (η.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₂) 𝓘(ℝ, CoordinateSpace n₂) h₂ (h₂.symm y)))
+        (D₀ y w)) = b y η w)
+    (hb' : ∀ y (η : TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) w,
+      C₀ y (b' (h₂.symm y)
+        (η.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₂) 𝓘(ℝ, CoordinateSpace n₂) h₂ (h₂.symm y)))
+        (D₁ y w)) = b' y η w)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ)
+    (w : (ExternalTensor ℂ E₀ F₀ ×ᵇ ExternalTensor ℂ E₁ F₁) p) :
+    LinearMap.prodMap
+        (TensorProduct.map (A₁ p.1) (C₀ p.2) :
+          ExternalTensor ℂ E₁ F₀ ((h₁.prodCongrProdEuclidean h₂).symm p) →ₗ[ℂ]
+            ExternalTensor ℂ E₁ F₀ p)
+        (TensorProduct.map (A₀ p.1) (C₁ p.2) :
+          ExternalTensor ℂ E₀ F₁ ((h₁.prodCongrProdEuclidean h₂).symm p) →ₗ[ℂ]
+            ExternalTensor ℂ E₀ F₁ p)
+        (sectionUncutExternalProductCotangentSymbol a a' b b'
+          ((h₁.prodCongrProdEuclidean h₂).symm p)
+          (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂))
+            (h₁.prodCongrProdEuclidean h₂) ((h₁.prodCongrProdEuclidean h₂).symm p)))
+          (LinearMap.prodMap
+            (TensorProduct.map (B₀ p.1) (D₀ p.2) : ExternalTensor ℂ E₀ F₀ p →ₗ[ℂ]
+              ExternalTensor ℂ E₀ F₀ ((h₁.prodCongrProdEuclidean h₂).symm p))
+            (TensorProduct.map (B₁ p.1) (D₁ p.2) : ExternalTensor ℂ E₁ F₁ p →ₗ[ℂ]
+              ExternalTensor ℂ E₁ F₁ ((h₁.prodCongrProdEuclidean h₂).symm p)) w)) =
+      sectionUncutExternalProductCotangentSymbol a a' b b' p ζ w := by
+  obtain ⟨w₀, w₁⟩ := w
+  simp only [sectionUncutExternalProductCotangentSymbol_apply, LinearMap.prodMap_apply, map_sub,
+    map_add]
+  -- Each entry is invariant on its own. As for the cut-off external product, the fibres of
+  -- `E ⊠ F` at `h⁻¹ p` are those of `E` and `F` at `h₁⁻¹ p.1` and `h₂⁻¹ p.2` only up to unfolding,
+  -- so the entries are combined by `exact` rather than rewritten.
+  exact congrArg₂ Prod.mk
+    (congrArg₂ (· - ·)
+      (map_sectionLiftFstCotangentSymbol_map_prodCongrProdEuclidean h₁ h₂ A₁ B₀ C₀ D₀ hCD₀ a ha p
+        ζ w₀)
+      (map_sectionLiftSndCotangentSymbol_map_prodCongrProdEuclidean h₁ h₂ A₁ B₁ C₀ D₁ hAB₁ b' hb'
+        p ζ w₁))
+    (congrArg₂ (· + ·)
+      (map_sectionLiftSndCotangentSymbol_map_prodCongrProdEuclidean h₁ h₂ A₀ B₀ C₁ D₀ hAB₀ b hb p
+        ζ w₀)
+      (map_sectionLiftFstCotangentSymbol_map_prodCongrProdEuclidean h₁ h₂ A₀ B₁ C₁ D₁ hCD₁ a' ha'
+        p ζ w₁))
+
+end Invariance
 
 section Homogeneous
 
@@ -451,27 +546,17 @@ private theorem sectionExternalProductCotangentHomotopy_adjoint_of_le
               b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1)).coprod
           ((LinearMap.adjoint (a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
   -- The three blocks share the diagonal entries, and their off-diagonal entries are multiples of
-  -- `1 ⊗ b` and `1 ⊗ b†`.
+  -- `1 ⊗ b` and `1 ⊗ b†`; the block is real-linear in its two entries.
   set c : ℝ := χ (q₂ p.2 (prodCotangentSnd p ζ) /
     (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ)))
   set x := a p.1 (prodCotangentFst p ζ)
   set y := b p.2 (prodCotangentSnd p ζ)
-  have key : (1 - τ : ℂ) •
-      ((x.rTensor (F₀ p.2)).coprod (-(LinearMap.adjoint y).lTensor (E₁ p.1))).prod
-        ((y.lTensor (E₀ p.1)).coprod ((LinearMap.adjoint x).rTensor (F₁ p.2))) +
-      (τ : ℂ) • ((x.rTensor (F₀ p.2)).coprod
-          (-(LinearMap.adjoint ((c : ℂ) • y)).lTensor (E₁ p.1))).prod
-        ((((c : ℂ) • y).lTensor (E₀ p.1)).coprod ((LinearMap.adjoint x).rTensor (F₁ p.2))) =
-      ((x.rTensor (F₀ p.2)).coprod
-          (-(LinearMap.adjoint ((((1 - τ) + τ * c : ℝ) : ℂ) • y)).lTensor (E₁ p.1))).prod
-        ((((((1 - τ) + τ * c : ℝ) : ℂ) • y).lTensor (E₀ p.1)).coprod
-          ((LinearMap.adjoint x).rTensor (F₁ p.2))) := by
-    refine LinearMap.ext fun w ↦ Prod.ext ?_ ?_ <;>
-    simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.prod_apply,
-      LinearMap.coprod_apply,
-      map_smulₛₗ, Complex.conj_ofReal, LinearMap.lTensor_smul, LinearMap.neg_apply, Prod.fst_add,
-      Prod.snd_add, Prod.smul_fst, Prod.smul_snd, Function.prod_apply] <;>
-    push_cast <;> module
+  have hx : ((1 - τ : ℝ) : ℂ) • x + (τ : ℂ) • x = x := by push_cast; module
+  have hy : ((1 - τ : ℝ) : ℂ) • y + (τ : ℂ) • ((c : ℂ) • y) = (((1 - τ) + τ * c : ℝ) : ℂ) • y := by
+    push_cast; module
+  have key := LinearMap.smul_add_smul_prod_coprod_rTensor_lTensor (1 - τ) τ x x y ((c : ℂ) • y)
+  -- The real coefficients of the general lemma are cast to `ℂ` through `RCLike.ofReal`.
+  rw [RCLike.ofReal_eq_complex_ofReal, hx, hy, Complex.ofReal_sub, Complex.ofReal_one] at key
   rw [sectionExternalProductCotangentHomotopy_def,
     sectionUncutExternalProductCotangentSymbol_adjoint,
     sectionExternalProductCotangentSymbol_adjoint_of_le χ q₁ q₂ a b hpos hnonneg hle]
@@ -497,31 +582,81 @@ private theorem sectionExternalProductCotangentHomotopy_adjoint_of_ge
             (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℝ) : ℂ) •
               a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
   -- The three blocks share the off-diagonal entries, and their diagonal entries are multiples of
-  -- `a ⊗ 1` and `a† ⊗ 1`.
+  -- `a ⊗ 1` and `a† ⊗ 1`; the block is real-linear in its two entries.
   set c : ℝ := χ (q₁ p.1 (prodCotangentFst p ζ) /
     (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ)))
   set x := a p.1 (prodCotangentFst p ζ)
   set y := b p.2 (prodCotangentSnd p ζ)
-  have key : (1 - τ : ℂ) •
-      ((x.rTensor (F₀ p.2)).coprod (-(LinearMap.adjoint y).lTensor (E₁ p.1))).prod
-        ((y.lTensor (E₀ p.1)).coprod ((LinearMap.adjoint x).rTensor (F₁ p.2))) +
-      (τ : ℂ) • ((((c : ℂ) • x).rTensor (F₀ p.2)).coprod
-          (-(LinearMap.adjoint y).lTensor (E₁ p.1))).prod
-        ((y.lTensor (E₀ p.1)).coprod ((LinearMap.adjoint ((c : ℂ) • x)).rTensor (F₁ p.2))) =
-      ((((((1 - τ) + τ * c : ℝ) : ℂ) • x).rTensor (F₀ p.2)).coprod
-          (-(LinearMap.adjoint y).lTensor (E₁ p.1))).prod
-        ((y.lTensor (E₀ p.1)).coprod
-          ((LinearMap.adjoint ((((1 - τ) + τ * c : ℝ) : ℂ) • x)).rTensor (F₁ p.2))) := by
-    refine LinearMap.ext fun w ↦ Prod.ext ?_ ?_ <;>
-    simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.prod_apply,
-      LinearMap.coprod_apply,
-      map_smulₛₗ, Complex.conj_ofReal, LinearMap.rTensor_smul, LinearMap.neg_apply, Prod.fst_add,
-      Prod.snd_add, Prod.smul_fst, Prod.smul_snd, Function.prod_apply] <;>
-    push_cast <;> module
+  have hx : ((1 - τ : ℝ) : ℂ) • x + (τ : ℂ) • ((c : ℂ) • x) = (((1 - τ) + τ * c : ℝ) : ℂ) • x := by
+    push_cast; module
+  have hy : ((1 - τ : ℝ) : ℂ) • y + (τ : ℂ) • y = y := by push_cast; module
+  have key := LinearMap.smul_add_smul_prod_coprod_rTensor_lTensor (1 - τ) τ x ((c : ℂ) • x) y y
+  -- The real coefficients of the general lemma are cast to `ℂ` through `RCLike.ofReal`.
+  rw [RCLike.ofReal_eq_complex_ofReal, hx, hy, Complex.ofReal_sub, Complex.ofReal_one] at key
   rw [sectionExternalProductCotangentHomotopy_def,
     sectionUncutExternalProductCotangentSymbol_adjoint,
     sectionExternalProductCotangentSymbol_adjoint_of_ge χ q₁ q₂ a b hpos hnonneg hle]
   exact key
+
+/-- **Invariance of the uncut external product between Hermitian bundles.** Let `h₁`, `h₂` and
+the fibre maps `A_X`, `B_X`, `C_Y`, `D_Y` be as in
+`TauCeti.prodMap_sectionExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean`, with
+`A_X x = (B_X x)†` and `C_Y y = (D_Y y)†`, as for an action by fibrewise unitary maps. If `a` and
+`b` are invariant, `A₁ ∘ a(h₁⁻¹ x, ξ ∘ dh₁) ∘ B₀ = a(x, ξ)` and
+`C₁ ∘ b(h₂⁻¹ y, η ∘ dh₂) ∘ D₀ = b(y, η)`, then so are `a†` and `b†`
+(`TauCeti.apply_sectionSymbolAdjoint_apply`), and `A(a, a†, b, b†)` is invariant under
+`h = (h₁, h₂)`:
+`(A₁ ⊗ C₀ ⊕ A₀ ⊗ C₁) ∘ A(h⁻¹ p, ζ ∘ dh) ∘ (B₀ ⊗ D₀ ⊕ B₁ ⊗ D₁) = A(p, ζ)`. -/
+theorem prodMap_sectionUncutExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean
+    (h₁ : M₁ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₁), 𝓘(ℝ, CoordinateSpace n₁)⟯ M₁)
+    (h₂ : M₂ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₂), 𝓘(ℝ, CoordinateSpace n₂)⟯ M₂)
+    (A₀ : ∀ x, E₀ (h₁.symm x) →ₗ[ℂ] E₀ x) (B₀ : ∀ x, E₀ x →ₗ[ℂ] E₀ (h₁.symm x))
+    (A₁ : ∀ x, E₁ (h₁.symm x) →ₗ[ℂ] E₁ x) (B₁ : ∀ x, E₁ x →ₗ[ℂ] E₁ (h₁.symm x))
+    (C₀ : ∀ y, F₀ (h₂.symm y) →ₗ[ℂ] F₀ y) (D₀ : ∀ y, F₀ y →ₗ[ℂ] F₀ (h₂.symm y))
+    (C₁ : ∀ y, F₁ (h₂.symm y) →ₗ[ℂ] F₁ y) (D₁ : ∀ y, F₁ y →ₗ[ℂ] F₁ (h₂.symm y))
+    (hAB₀ : ∀ x u, A₀ x (B₀ x u) = u) (hAB₁ : ∀ x u, A₁ x (B₁ x u) = u)
+    (hCD₀ : ∀ y w, C₀ y (D₀ y w) = w) (hCD₁ : ∀ y w, C₁ y (D₁ y w) = w)
+    (hA₀ : ∀ x u v, inner ℂ (A₀ x u) v = inner ℂ u (B₀ x v))
+    (hA₁ : ∀ x u v, inner ℂ (A₁ x u) v = inner ℂ u (B₁ x v))
+    (hC₀ : ∀ y u v, inner ℂ (C₀ y u) v = inner ℂ u (D₀ y v))
+    (hC₁ : ∀ y u v, inner ℂ (C₁ y u) v = inner ℂ u (D₁ y v))
+    (ha : ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) u,
+      A₁ x (a (h₁.symm x)
+        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₁) 𝓘(ℝ, CoordinateSpace n₁) h₁ (h₁.symm x)))
+        (B₀ x u)) = a x ξ u)
+    (hb : ∀ y (η : TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) w,
+      C₁ y (b (h₂.symm y)
+        (η.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₂) 𝓘(ℝ, CoordinateSpace n₂) h₂ (h₂.symm y)))
+        (D₀ y w)) = b y η w)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ)
+    (w : (ExternalTensor ℂ E₀ F₀ ×ᵇ ExternalTensor ℂ E₁ F₁) p) :
+    LinearMap.prodMap
+        (TensorProduct.map (A₁ p.1) (C₀ p.2) :
+          ExternalTensor ℂ E₁ F₀ ((h₁.prodCongrProdEuclidean h₂).symm p) →ₗ[ℂ]
+            ExternalTensor ℂ E₁ F₀ p)
+        (TensorProduct.map (A₀ p.1) (C₁ p.2) :
+          ExternalTensor ℂ E₀ F₁ ((h₁.prodCongrProdEuclidean h₂).symm p) →ₗ[ℂ]
+            ExternalTensor ℂ E₀ F₁ p)
+        (sectionUncutExternalProductCotangentSymbol a (sectionSymbolAdjoint V₀ V₁ a) b
+          (sectionSymbolAdjoint W₀ W₁ b) ((h₁.prodCongrProdEuclidean h₂).symm p)
+          (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂))
+            (h₁.prodCongrProdEuclidean h₂) ((h₁.prodCongrProdEuclidean h₂).symm p)))
+          (LinearMap.prodMap
+            (TensorProduct.map (B₀ p.1) (D₀ p.2) : ExternalTensor ℂ E₀ F₀ p →ₗ[ℂ]
+              ExternalTensor ℂ E₀ F₀ ((h₁.prodCongrProdEuclidean h₂).symm p))
+            (TensorProduct.map (B₁ p.1) (D₁ p.2) : ExternalTensor ℂ E₁ F₁ p →ₗ[ℂ]
+              ExternalTensor ℂ E₁ F₁ ((h₁.prodCongrProdEuclidean h₂).symm p)) w)) =
+      sectionUncutExternalProductCotangentSymbol a (sectionSymbolAdjoint V₀ V₁ a) b
+        (sectionSymbolAdjoint W₀ W₁ b) p ζ w :=
+  -- The adjoints are transported as for the cut-off external product.
+  prodMap_sectionUncutExternalProductCotangentSymbol_prodMap_prodCongrProdEuclidean h₁ h₂ A₀ B₀ A₁
+    B₁ C₀ D₀ C₁ D₁ hAB₀ hAB₁ hCD₀ hCD₁ ha
+    (fun x _ u ↦ apply_sectionSymbolAdjoint_apply _ _ _ _ (hA₀ x)
+      (fun w z ↦ by rw [← inner_conj_symm, ← hA₁, inner_conj_symm]) (ha x _) u)
+    hb
+    (fun y _ w ↦ apply_sectionSymbolAdjoint_apply _ _ _ _ (hC₀ y)
+      (fun w z ↦ by rw [← inner_conj_symm, ← hC₁, inner_conj_symm]) (hb y _) w)
+    p ζ w
 
 /-- **The homotopy from the uncut to the cut-off external product consists of elliptic symbols.**
 Let `E₀`, `E₁`, `F₀`, `F₁` be Hermitian, let `q₁` and `q₂` vanish at the zero covector and be

@@ -65,7 +65,11 @@ their readings in trivializations, through cutoffs supported in the base sets, a
 every chart (`TauCeti.continuousOn_chartCotangentSymbol_sectionLiftFstCotangentSymbol`,
 `TauCeti.continuousOn_chartCotangentSymbol_sectionLiftSndCotangentSymbol`). The cut-off lifts are
 the uncut lifts multiplied by their cutoffs (`TauCeti.sectionConicCutoffFstCotangentSymbol_eq_smul`,
-`TauCeti.sectionConicCutoffSndCotangentSymbol_eq_smul`).
+`TauCeti.sectionConicCutoffSndCotangentSymbol_eq_smul`). The uncut lifts of invariant symbols are
+invariant under products of diffeomorphisms as the cut-off ones are
+(`TauCeti.map_sectionLiftFstCotangentSymbol_map_prodCongrProdEuclidean`,
+`TauCeti.map_sectionLiftSndCotangentSymbol_map_prodCongrProdEuclidean`), with no condition on
+`q₁`, `q₂`.
 
 These are the four entries `σ_P ⊗ 1`, `-(1 ⊗ σ_Q*)`, `1 ⊗ σ_Q` and `σ_P* ⊗ 1` of the cut-off
 product symbol `A_χ` of two elliptic operators `P : Γ(E₀) → Γ(E₁)` on `M₁` and
@@ -120,6 +124,9 @@ cut-off ones; these are continuous by
   of invariant data are invariant under products of diffeomorphisms.
 * `TauCeti.sectionLiftFstCotangentSymbol_smul`, `TauCeti.sectionLiftSndCotangentSymbol_smul`: the
   uncut lifts of homogeneous symbols are homogeneous.
+* `TauCeti.map_sectionLiftFstCotangentSymbol_map_prodCongrProdEuclidean`,
+  `TauCeti.map_sectionLiftSndCotangentSymbol_map_prodCongrProdEuclidean`: the uncut lifts of
+  invariant symbols are invariant under products of diffeomorphisms.
 * `TauCeti.continuousOn_chartCotangentSymbol_sectionLiftFstCotangentSymbol`,
   `TauCeti.continuousOn_chartCotangentSymbol_sectionLiftSndCotangentSymbol`: the uncut lifts of
   smooth homogeneous symbols of positive degree are continuous on the cotangent bundle of
@@ -449,6 +456,37 @@ variable (h₁ : M₁ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₁), 𝓘(ℝ, Co
   (h₂ : M₂ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₂), 𝓘(ℝ, CoordinateSpace n₂)⟯ M₂)
 
 omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] [∀ y, TopologicalSpace (G y)] in
+/-- **Transport of the lift from the first factor.** Let `ζ'` be a covector at `p'` and `ζ` one at
+`p`. If linear maps `A : F p'.1 → F p.1`, `B : E p.1 → E p'.1` carry `s` at the first component of
+`ζ'` to `s` at that of `ζ`, and `C : G p'.2 → G p.2`, `D : G p.2 → G p'.2` satisfy `C ∘ D = 1`,
+then `A ⊗ C` and `B ⊗ D` carry the lift at `ζ'` to the lift at `ζ`. -/
+private theorem map_sectionLiftFstCotangentSymbol_map
+    (s : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
+    {p p' : M₁ × M₂} {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ}
+    {ζ' : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p' →L[ℝ] ℝ}
+    (A : F p'.1 →ₗ[ℂ] F p.1) (B : E p.1 →ₗ[ℂ] E p'.1) (C : G p'.2 →ₗ[ℂ] G p.2)
+    (D : G p.2 →ₗ[ℂ] G p'.2) (hCD : ∀ w, C (D w) = w)
+    (hs : ∀ u, A (s p'.1 (prodCotangentFst p' ζ') (B u)) = s p.1 (prodCotangentFst p ζ) u)
+    (w : ExternalTensor ℂ E G p) :
+    TensorProduct.map A C (sectionLiftFstCotangentSymbol G s p' ζ' (TensorProduct.map B D w)) =
+      sectionLiftFstCotangentSymbol G s p ζ w := by
+  suffices h : (TensorProduct.map A C : ExternalTensor ℂ F G p' →ₗ[ℂ] ExternalTensor ℂ F G p) ∘ₗ
+      sectionLiftFstCotangentSymbol G s p' ζ' ∘ₗ
+        (TensorProduct.map B D : ExternalTensor ℂ E G p →ₗ[ℂ] ExternalTensor ℂ E G p') =
+      sectionLiftFstCotangentSymbol G s p ζ from LinearMap.congr_fun h w
+  refine ExternalTensor.linearMap_ext fun u v ↦ ?_
+  -- The maps `A ⊗ C` and `B ⊗ D` act on pure tensors of the pullback fibres of `E ⊠ G`, so their
+  -- action `TensorProduct.map_tmul` is applied with the fibres stated explicitly.
+  have hBD : (TensorProduct.map B D : ExternalTensor ℂ E G p →ₗ[ℂ] ExternalTensor ℂ E G p')
+      (u ⊗ₜ[ℂ] v) = (B u ⊗ₜ[ℂ] D v : ExternalTensor ℂ E G p') := TensorProduct.map_tmul B D u v
+  have hAC : (TensorProduct.map A C : ExternalTensor ℂ F G p' →ₗ[ℂ] ExternalTensor ℂ F G p)
+      (s p'.1 (prodCotangentFst p' ζ') (B u) ⊗ₜ[ℂ] D v) =
+        (s p.1 (prodCotangentFst p ζ) u ⊗ₜ[ℂ] v : ExternalTensor ℂ F G p) :=
+    (TensorProduct.map_tmul A C _ _).trans (congrArg₂ (· ⊗ₜ[ℂ] ·) (hs u) (hCD v))
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hBD, sectionLiftFstCotangentSymbol_tmul, hAC,
+    sectionLiftFstCotangentSymbol_tmul]
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] [∀ y, TopologicalSpace (G y)] in
 /-- **Transport of the cut-off lift from the first factor.** Let `ζ'` be a covector at `p'` and
 `ζ` one at `p`, with the same values of `q₁` and `q₂` on their components. If linear maps
 `A : F p'.1 → F p.1`, `B : E p.1 → E p'.1` carry `s` at the first component of `ζ'` to `s` at that
@@ -467,21 +505,46 @@ private theorem map_sectionConicCutoffFstCotangentSymbol_map
     TensorProduct.map A C
         (sectionConicCutoffFstCotangentSymbol G χ q₁ q₂ s p' ζ' (TensorProduct.map B D w)) =
       sectionConicCutoffFstCotangentSymbol G χ q₁ q₂ s p ζ w := by
-  suffices h : (TensorProduct.map A C : ExternalTensor ℂ F G p' →ₗ[ℂ] ExternalTensor ℂ F G p) ∘ₗ
-      sectionConicCutoffFstCotangentSymbol G χ q₁ q₂ s p' ζ' ∘ₗ
-        (TensorProduct.map B D : ExternalTensor ℂ E G p →ₗ[ℂ] ExternalTensor ℂ E G p') =
-      sectionConicCutoffFstCotangentSymbol G χ q₁ q₂ s p ζ from LinearMap.congr_fun h w
-  refine ExternalTensor.linearMap_ext fun u v ↦ ?_
-  -- The maps `A ⊗ C` and `B ⊗ D` act on pure tensors of the pullback fibres of `E ⊠ G`, so their
-  -- action `TensorProduct.map_tmul` is applied with the fibres stated explicitly.
-  have hBD : (TensorProduct.map B D : ExternalTensor ℂ E G p →ₗ[ℂ] ExternalTensor ℂ E G p')
-      (u ⊗ₜ[ℂ] v) = (B u ⊗ₜ[ℂ] D v : ExternalTensor ℂ E G p') := TensorProduct.map_tmul B D u v
-  have hAC : (TensorProduct.map A C : ExternalTensor ℂ F G p' →ₗ[ℂ] ExternalTensor ℂ F G p)
-      (s p'.1 (prodCotangentFst p' ζ') (B u) ⊗ₜ[ℂ] D v) =
-        (s p.1 (prodCotangentFst p ζ) u ⊗ₜ[ℂ] v : ExternalTensor ℂ F G p) :=
-    (TensorProduct.map_tmul A C _ _).trans (congrArg₂ (· ⊗ₜ[ℂ] ·) (hs u) (hCD v))
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, hBD, sectionConicCutoffFstCotangentSymbol_tmul,
-    map_smul, hAC, hq₁, hq₂, sectionConicCutoffFstCotangentSymbol_tmul]
+  -- The cut-off lift is the lift times a cutoff, which takes the same value at `ζ'` and `ζ` and
+  -- commutes with the linear map `A ⊗ C`.
+  rw [sectionConicCutoffFstCotangentSymbol_eq_smul, sectionConicCutoffFstCotangentSymbol_eq_smul,
+    hq₁, hq₂, LinearMap.smul_apply,
+    ← map_sectionLiftFstCotangentSymbol_map s A B C D hCD hs w]
+  exact LinearMap.map_smul
+    (TensorProduct.map A C : ExternalTensor ℂ F G p' →ₗ[ℂ] ExternalTensor ℂ F G p) _ _
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] [∀ y, TopologicalSpace (G y)] in
+/-- **Invariance of the lift from the first factor.** Let `h₁` and `h₂` be diffeomorphisms of `M₁`
+and `M₂`, read on the fibres through linear maps `A x : F (h₁⁻¹ x) → F x`,
+`B x : E x → E (h₁⁻¹ x)`, `C y : G (h₂⁻¹ y) → G y` and `D y : G y → G (h₂⁻¹ y)` with
+`C y ∘ D y = 1`. If `s` is invariant, `A x ∘ s(h₁⁻¹ x, ξ ∘ dh₁) ∘ B x = s(x, ξ)`, then the lift
+`s ⊗ 1` is invariant under `h = (h₁, h₂)` with the fibre maps `A ⊗ C` and `B ⊗ D`:
+`(A ⊗ C) ∘ lift(h⁻¹ p, ζ ∘ dh) ∘ (B ⊗ D) = lift(p, ζ)`. -/
+theorem map_sectionLiftFstCotangentSymbol_map_prodCongrProdEuclidean
+    (A : ∀ x, F (h₁.symm x) →ₗ[ℂ] F x) (B : ∀ x, E x →ₗ[ℂ] E (h₁.symm x))
+    (C : ∀ y, G (h₂.symm y) →ₗ[ℂ] G y) (D : ∀ y, G y →ₗ[ℂ] G (h₂.symm y))
+    (hCD : ∀ y w, C y (D y w) = w)
+    (s : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
+    (hs : ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) u,
+      A x (s (h₁.symm x)
+        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₁) 𝓘(ℝ, CoordinateSpace n₁) h₁ (h₁.symm x)))
+        (B x u)) = s x ξ u)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ)
+    (w : ExternalTensor ℂ E G p) :
+    TensorProduct.map (A p.1) (C p.2)
+        (sectionLiftFstCotangentSymbol G s ((h₁.prodCongrProdEuclidean h₂).symm p)
+          (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂))
+            (h₁.prodCongrProdEuclidean h₂) ((h₁.prodCongrProdEuclidean h₂).symm p)))
+          (TensorProduct.map (B p.1) (D p.2) w)) =
+      sectionLiftFstCotangentSymbol G s p ζ w := by
+  -- The first component of the covector pulled back to `h⁻¹ p` is pulled back from that of `ζ`.
+  have hFst := prodCotangentFst_comp_mfderiv_prodCongrProdEuclidean h₁ h₂
+    ((h₁.prodCongrProdEuclidean h₂).symm p) ζ
+  rw [Diffeomorph.apply_symm_apply] at hFst
+  -- The point `h⁻¹ p` is `(h₁⁻¹ p.1, h₂⁻¹ p.2)` by definition, so the invariance hypothesis at
+  -- `p.1` closes the side condition once the component is rewritten.
+  exact map_sectionLiftFstCotangentSymbol_map s (p' := (h₁.prodCongrProdEuclidean h₂).symm p)
+    (A p.1) (B p.1) (C p.2) (D p.2) (hCD p.2) (fun u ↦ by rw [hFst]; exact hs p.1 _ u) w
 
 omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] [∀ y, TopologicalSpace (G y)] in
 /-- **Invariance of the cut-off lift from the first factor.** Let `h₁` and `h₂` be
@@ -528,6 +591,37 @@ theorem map_sectionConicCutoffFstCotangentSymbol_map_prodCongrProdEuclidean
     (by rw [hSnd]; exact hq₂ p.2 _) w
 
 omit [∀ x, TopologicalSpace (E x)] [∀ y, TopologicalSpace (G y)] [∀ y, TopologicalSpace (H y)] in
+/-- **Transport of the lift from the second factor.** Let `ζ'` be a covector at `p'` and `ζ` one at
+`p`. If linear maps `C : H p'.2 → H p.2`, `D : G p.2 → G p'.2` carry `s` at the second component of
+`ζ'` to `s` at that of `ζ`, and `A : E p'.1 → E p.1`, `B : E p.1 → E p'.1` satisfy `A ∘ B = 1`,
+then `A ⊗ C` and `B ⊗ D` carry the lift at `ζ'` to the lift at `ζ`. -/
+private theorem map_sectionLiftSndCotangentSymbol_map
+    (s : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → G y →ₗ[ℂ] H y)
+    {p p' : M₁ × M₂} {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ}
+    {ζ' : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p' →L[ℝ] ℝ}
+    (A : E p'.1 →ₗ[ℂ] E p.1) (B : E p.1 →ₗ[ℂ] E p'.1) (C : H p'.2 →ₗ[ℂ] H p.2)
+    (D : G p.2 →ₗ[ℂ] G p'.2) (hAB : ∀ u, A (B u) = u)
+    (hs : ∀ w, C (s p'.2 (prodCotangentSnd p' ζ') (D w)) = s p.2 (prodCotangentSnd p ζ) w)
+    (w : ExternalTensor ℂ E G p) :
+    TensorProduct.map A C (sectionLiftSndCotangentSymbol E s p' ζ' (TensorProduct.map B D w)) =
+      sectionLiftSndCotangentSymbol E s p ζ w := by
+  suffices h : (TensorProduct.map A C : ExternalTensor ℂ E H p' →ₗ[ℂ] ExternalTensor ℂ E H p) ∘ₗ
+      sectionLiftSndCotangentSymbol E s p' ζ' ∘ₗ
+        (TensorProduct.map B D : ExternalTensor ℂ E G p →ₗ[ℂ] ExternalTensor ℂ E G p') =
+      sectionLiftSndCotangentSymbol E s p ζ from LinearMap.congr_fun h w
+  refine ExternalTensor.linearMap_ext fun u v ↦ ?_
+  -- As for the first factor, `TensorProduct.map_tmul` is applied with the fibres stated
+  -- explicitly.
+  have hBD : (TensorProduct.map B D : ExternalTensor ℂ E G p →ₗ[ℂ] ExternalTensor ℂ E G p')
+      (u ⊗ₜ[ℂ] v) = (B u ⊗ₜ[ℂ] D v : ExternalTensor ℂ E G p') := TensorProduct.map_tmul B D u v
+  have hAC : (TensorProduct.map A C : ExternalTensor ℂ E H p' →ₗ[ℂ] ExternalTensor ℂ E H p)
+      (B u ⊗ₜ[ℂ] s p'.2 (prodCotangentSnd p' ζ') (D v)) =
+        (u ⊗ₜ[ℂ] s p.2 (prodCotangentSnd p ζ) v : ExternalTensor ℂ E H p) :=
+    (TensorProduct.map_tmul A C _ _).trans (congrArg₂ (· ⊗ₜ[ℂ] ·) (hAB u) (hs v))
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hBD, sectionLiftSndCotangentSymbol_tmul, hAC,
+    sectionLiftSndCotangentSymbol_tmul]
+
+omit [∀ x, TopologicalSpace (E x)] [∀ y, TopologicalSpace (G y)] [∀ y, TopologicalSpace (H y)] in
 /-- **Transport of the cut-off lift from the second factor.** Let `ζ'` be a covector at `p'` and
 `ζ` one at `p`, with the same values of `q₁` and `q₂` on their components. If linear maps
 `C : H p'.2 → H p.2`, `D : G p.2 → G p'.2` carry `s` at the second component of `ζ'` to `s` at
@@ -546,21 +640,45 @@ private theorem map_sectionConicCutoffSndCotangentSymbol_map
     TensorProduct.map A C
         (sectionConicCutoffSndCotangentSymbol E χ q₁ q₂ s p' ζ' (TensorProduct.map B D w)) =
       sectionConicCutoffSndCotangentSymbol E χ q₁ q₂ s p ζ w := by
-  suffices h : (TensorProduct.map A C : ExternalTensor ℂ E H p' →ₗ[ℂ] ExternalTensor ℂ E H p) ∘ₗ
-      sectionConicCutoffSndCotangentSymbol E χ q₁ q₂ s p' ζ' ∘ₗ
-        (TensorProduct.map B D : ExternalTensor ℂ E G p →ₗ[ℂ] ExternalTensor ℂ E G p') =
-      sectionConicCutoffSndCotangentSymbol E χ q₁ q₂ s p ζ from LinearMap.congr_fun h w
-  refine ExternalTensor.linearMap_ext fun u v ↦ ?_
-  -- As for the first factor, `TensorProduct.map_tmul` is applied with the fibres stated
-  -- explicitly.
-  have hBD : (TensorProduct.map B D : ExternalTensor ℂ E G p →ₗ[ℂ] ExternalTensor ℂ E G p')
-      (u ⊗ₜ[ℂ] v) = (B u ⊗ₜ[ℂ] D v : ExternalTensor ℂ E G p') := TensorProduct.map_tmul B D u v
-  have hAC : (TensorProduct.map A C : ExternalTensor ℂ E H p' →ₗ[ℂ] ExternalTensor ℂ E H p)
-      (B u ⊗ₜ[ℂ] s p'.2 (prodCotangentSnd p' ζ') (D v)) =
-        (u ⊗ₜ[ℂ] s p.2 (prodCotangentSnd p ζ) v : ExternalTensor ℂ E H p) :=
-    (TensorProduct.map_tmul A C _ _).trans (congrArg₂ (· ⊗ₜ[ℂ] ·) (hAB u) (hs v))
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, hBD, sectionConicCutoffSndCotangentSymbol_tmul,
-    map_smul, hAC, hq₁, hq₂, sectionConicCutoffSndCotangentSymbol_tmul]
+  -- The cut-off lift is the lift times a cutoff, which takes the same value at `ζ'` and `ζ` and
+  -- commutes with the linear map `A ⊗ C`.
+  rw [sectionConicCutoffSndCotangentSymbol_eq_smul, sectionConicCutoffSndCotangentSymbol_eq_smul,
+    hq₁, hq₂, LinearMap.smul_apply,
+    ← map_sectionLiftSndCotangentSymbol_map s A B C D hAB hs w]
+  exact LinearMap.map_smul
+    (TensorProduct.map A C : ExternalTensor ℂ E H p' →ₗ[ℂ] ExternalTensor ℂ E H p) _ _
+
+omit [∀ x, TopologicalSpace (E x)] [∀ y, TopologicalSpace (G y)] [∀ y, TopologicalSpace (H y)] in
+/-- **Invariance of the lift from the second factor.** Let `h₁` and `h₂` be diffeomorphisms of
+`M₁` and `M₂`, read on the fibres through linear maps `A x : E (h₁⁻¹ x) → E x`,
+`B x : E x → E (h₁⁻¹ x)` with `A x ∘ B x = 1`, and `C y : H (h₂⁻¹ y) → H y`,
+`D y : G y → G (h₂⁻¹ y)`. If `s` is invariant, `C y ∘ s(h₂⁻¹ y, η ∘ dh₂) ∘ D y = s(y, η)`, then
+the lift `1 ⊗ s` is invariant under `h = (h₁, h₂)` with the fibre maps `A ⊗ C` and `B ⊗ D`:
+`(A ⊗ C) ∘ lift(h⁻¹ p, ζ ∘ dh) ∘ (B ⊗ D) = lift(p, ζ)`. -/
+theorem map_sectionLiftSndCotangentSymbol_map_prodCongrProdEuclidean
+    (A : ∀ x, E (h₁.symm x) →ₗ[ℂ] E x) (B : ∀ x, E x →ₗ[ℂ] E (h₁.symm x))
+    (C : ∀ y, H (h₂.symm y) →ₗ[ℂ] H y) (D : ∀ y, G y →ₗ[ℂ] G (h₂.symm y))
+    (hAB : ∀ x u, A x (B x u) = u)
+    (s : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → G y →ₗ[ℂ] H y)
+    (hs : ∀ y (η : TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) w,
+      C y (s (h₂.symm y)
+        (η.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₂) 𝓘(ℝ, CoordinateSpace n₂) h₂ (h₂.symm y)))
+        (D y w)) = s y η w)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ)
+    (w : ExternalTensor ℂ E G p) :
+    TensorProduct.map (A p.1) (C p.2)
+        (sectionLiftSndCotangentSymbol E s ((h₁.prodCongrProdEuclidean h₂).symm p)
+          (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂))
+            (h₁.prodCongrProdEuclidean h₂) ((h₁.prodCongrProdEuclidean h₂).symm p)))
+          (TensorProduct.map (B p.1) (D p.2) w)) =
+      sectionLiftSndCotangentSymbol E s p ζ w := by
+  -- The second component of the covector pulled back to `h⁻¹ p` is pulled back from that of `ζ`.
+  have hSnd := prodCotangentSnd_comp_mfderiv_prodCongrProdEuclidean h₁ h₂
+    ((h₁.prodCongrProdEuclidean h₂).symm p) ζ
+  rw [Diffeomorph.apply_symm_apply] at hSnd
+  -- As for the first factor, `h⁻¹ p` is `(h₁⁻¹ p.1, h₂⁻¹ p.2)` by definition.
+  exact map_sectionLiftSndCotangentSymbol_map s (p' := (h₁.prodCongrProdEuclidean h₂).symm p)
+    (A p.1) (B p.1) (C p.2) (D p.2) (hAB p.1) (fun w ↦ by rw [hSnd]; exact hs p.2 _ w) w
 
 omit [∀ x, TopologicalSpace (E x)] [∀ y, TopologicalSpace (G y)] [∀ y, TopologicalSpace (H y)] in
 /-- **Invariance of the cut-off lift from the second factor.** Let `h₁` and `h₂` be

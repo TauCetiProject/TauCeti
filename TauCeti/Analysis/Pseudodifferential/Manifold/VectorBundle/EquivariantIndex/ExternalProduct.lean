@@ -320,7 +320,9 @@ isometries `Φ`, `Ψ`, read through fibre maps `κE`, `κF` as in
 `TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_integral`. Suppose
 that the uncut external product `A = A(a, a†, b, b†)` and the cut-off external product
 `A_χ = A_χ(a, a†, b, b†)` are invariant, as they are for products of equivariant symbols under
-products of actions.
+products of actions, by
+`TauCeti.prodMap_sectionUncutExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean`
+and `TauCeti.prodMap_sectionExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean`.
 
 Let `P` be a classical pseudodifferential operator of order `m` from `Γ(E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁)` to
 `Γ(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁)`, not necessarily equivariant, whose principal symbol is positive relative
