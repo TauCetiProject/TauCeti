@@ -1147,10 +1147,7 @@ instance : (baseChangeFDRep (k := k) k' (G := G)).Additive where
   map_add {_ _ φ ψ} := baseChangeFDRepHom_add k' φ ψ
 
 /-- **The tensor unit is preserved**: `k' ⊗[k] k` is the trivial representation on `k'`.
-This is `TauCeti.baseChangeTrivialEquiv` read in `FDRep`: the intertwining proof first
-rewrites the representation of the `FDRep.of` scalar extension back to `Representation.baseChange`
-with `FDRep.of_ρ'`, and `(𝟙_ (FDRep k G)).ρ` is the trivial representation by
-`FDRep.tensorUnit_ρ`, which is `rfl`. -/
+This is `TauCeti.baseChangeTrivialEquiv` read in `FDRep`. -/
 noncomputable def baseChangeFDRepUnitIso :
     (FDRep.of (Representation.baseChange k' (𝟙_ (FDRep k G)).ρ) : FDRep k' G) ≅
       𝟙_ (FDRep k' G) :=

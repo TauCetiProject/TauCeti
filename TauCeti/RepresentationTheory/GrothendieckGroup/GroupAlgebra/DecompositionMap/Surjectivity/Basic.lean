@@ -35,6 +35,8 @@ group is the internal direct product of a cyclic group of order prime to `p` and
   scalar extension of an `O`-representation on a free module of finite rank to its
   reduction class.
 * `TauCeti.decompositionMap_one`: the decomposition map sends `1` to `1`.
+* `TauCeti.decompositionMap_surjective_of_forall_isSimpleModule`: the decomposition map is
+  surjective once every simple module over the residue field is a reduction class.
 * `TauCeti.decompositionMap_surjective_of_isPGroup`: surjectivity of the decomposition map
   for a group with a finite normal `p`-subgroup of index prime to `p`.
 * `TauCeti.decompositionMap_surjective_of_isNilpotent`: surjectivity of the decomposition
@@ -105,33 +107,52 @@ theorem decompositionMap_one :
 
 end BaseChange
 
+section SimpleClasses
+
+variable {E : Type u} [Group E] [Finite E]
+
+/-- **Surjectivity of the decomposition map from lifts of simple modules.** If every simple
+`k[E]`-module `S`, where `k` is the residue field of `O`, has the class in `G₀(k[E])` of the
+reduction of a representation of `E` on a free `O`-module of finite rank, then the
+decomposition map `d_E : G₀(K[E]) →+ G₀(k[E])` is surjective: every class of `G₀(k[E])` is
+an integral combination of simple classes, and each simple class is the image of the class
+of the corresponding scalar extension (`TauCeti.decompositionMap_of_baseChange`). -/
+theorem decompositionMap_surjective_of_forall_isSimpleModule
+    (h : ∀ (S : Type u) [AddCommGroup S] [Module (IsLocalRing.ResidueField O) S]
+      [Module (IsLocalRing.ResidueField O)[E] S]
+      [IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[E] S]
+      [Module.Finite (IsLocalRing.ResidueField O)[E] S]
+      [IsSimpleModule (IsLocalRing.ResidueField O)[E] S],
+      ∃ (W : Type u) (_ : AddCommGroup W) (_ : Module O W) (ρ : Representation O E W),
+        Module.Free O W ∧ ∃ _ : Module.Finite O W,
+        reductionK0 (IsLocalRing.ResidueField O) ρ =
+          ExactK0.of (FGModuleCat.of (IsLocalRing.ResidueField O)[E] S)) :
+    Function.Surjective (decompositionMap (O := O) (K := K) (G := E)) := by
+  have : IsArtinianRing (IsLocalRing.ResidueField O)[E] :=
+    IsArtinianRing.of_finite (IsLocalRing.ResidueField O)
+      (IsLocalRing.ResidueField O)[E]
+  have htop : (decompositionMap (O := O) (K := K) (G := E)).range = ⊤ :=
+    addSubgroup_eq_top_of_forall_isSimpleModule_mem
+      (R := (IsLocalRing.ResidueField O)[E])
+      (H := (decompositionMap (O := O) (K := K) (G := E)).range) (by
+      intro S _ _ _ _
+      let : Module (IsLocalRing.ResidueField O) S :=
+        Module.restrictScalars (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[E] S
+      have : IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[E] S :=
+        IsScalarTower.restrictScalars (IsLocalRing.ResidueField O)
+          (IsLocalRing.ResidueField O)[E] S
+      obtain ⟨W, _, _, ρ, _, _, hred⟩ := h S
+      exact ⟨ExactK0.of (FGModuleCat.of K[E] (Representation.baseChange K ρ).asModule),
+        (decompositionMap_of_baseChange ρ).trans hred⟩)
+  exact AddMonoidHom.range_eq_top.mp htop
+
+end SimpleClasses
+
 section Surjective
 
 variable [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
   {p : ℕ} [Fact p.Prime] [CharP (IsLocalRing.ResidueField O) p]
   {E : Type u} [Group E] [Finite E]
-
-/-- **The class of a simple module is a decomposition row.** For a simple
-`k[E]`-module `S`, where `k` is the residue field of `O`, there is a class in `G₀(K[E])`
-mapping to `[S]` under the decomposition map: the lattice supplied by
-`IsPGroup.exists_reductionK0_eq_exactK0_of_isSimpleModule` has scalar extension whose
-class maps to the reduction class of the lattice, which is `[S]`. -/
-private theorem exists_decompositionMap_eq_of_isSimpleModule
-    {Q : Subgroup E} (hQ : IsPGroup p Q) [Q.Normal]
-    (hquot : ¬ p ∣ Nat.card (E ⧸ Q))
-    (S : Type u) [AddCommGroup S] [Module (IsLocalRing.ResidueField O)[E] S]
-    [Module.Finite (IsLocalRing.ResidueField O)[E] S]
-    [IsSimpleModule (IsLocalRing.ResidueField O)[E] S]
-    (hmod : Module (IsLocalRing.ResidueField O) S)
-    (htow : IsScalarTower (IsLocalRing.ResidueField O)
-      (IsLocalRing.ResidueField O)[E] S) :
-    ∃ x : ExactK0 (finiteModulesExactStructure K[E]),
-      decompositionMap (O := O) (K := K) (G := E) x =
-        ExactK0.of (FGModuleCat.of (IsLocalRing.ResidueField O)[E] S) := by
-  obtain ⟨W, _, _, ρ, hfree, hfin, -, hred⟩ :=
-    hQ.exists_reductionK0_eq_exactK0_of_isSimpleModule (O := O) (p := p) K hquot S
-  exact ⟨ExactK0.of (FGModuleCat.of K[E] (Representation.baseChange K ρ).asModule),
-    (decompositionMap_of_baseChange ρ).trans hred⟩
 
 /-- **Surjectivity of the decomposition map for a group with a normal Sylow
 `p`-subgroup.** Let `O` be a complete discrete valuation ring with fraction field `K` of
@@ -142,21 +163,10 @@ theorem decompositionMap_surjective_of_isPGroup
     {Q : Subgroup E} (hQ : IsPGroup p Q) [Q.Normal]
     (hquot : ¬ p ∣ Nat.card (E ⧸ Q)) :
     Function.Surjective (decompositionMap (O := O) (K := K) (G := E)) := by
-  have : IsArtinianRing (IsLocalRing.ResidueField O)[E] :=
-    IsArtinianRing.of_finite (IsLocalRing.ResidueField O)
-      (IsLocalRing.ResidueField O)[E]
-  have htop : (decompositionMap (O := O) (K := K) (G := E)).range = ⊤ :=
-    addSubgroup_eq_top_of_forall_isSimpleModule_mem
-      (R := (IsLocalRing.ResidueField O)[E])
-      (H := (decompositionMap (O := O) (K := K) (G := E)).range) (by
-      intro S _ _ _ _
-      exact exists_decompositionMap_eq_of_isSimpleModule (O := O) (K := K)
-        hQ hquot S
-        (Module.restrictScalars (IsLocalRing.ResidueField O)
-          (IsLocalRing.ResidueField O)[E] S)
-        (IsScalarTower.restrictScalars (IsLocalRing.ResidueField O)
-          (IsLocalRing.ResidueField O)[E] S))
-  exact AddMonoidHom.range_eq_top.mp htop
+  refine decompositionMap_surjective_of_forall_isSimpleModule fun S _ _ _ _ _ _ ↦ ?_
+  obtain ⟨W, _, _, ρ, hfree, hfin, -, hred⟩ :=
+    hQ.exists_reductionK0_eq_exactK0_of_isSimpleModule (O := O) (p := p) K hquot S
+  exact ⟨W, _, _, ρ, hfree, hfin, hred⟩
 
 include p in
 /-- **Surjectivity of the decomposition map for a nilpotent group.** Let `O` be a complete

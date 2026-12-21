@@ -8,10 +8,8 @@ module
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Brauer
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Induction
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Surjectivity.Basic
-public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.GreenRing
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.InducedClasses
 public import TauCeti.RepresentationTheory.GroupAlgebra.SimpleLift
-public import TauCeti.RepresentationTheory.Induction.Brauer.FieldOfDefinition
 
 /-!
 # Surjectivity of the decomposition map for a general finite group
@@ -67,28 +65,6 @@ section SurjectiveCases
 
 variable [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
 
-/-- In residue characteristic zero, the class of a simple module is in the range of the
-decomposition map: the simple-lift mechanism
-`TauCeti.exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearEquiv_baseChange`
-at `p = 0` supplies a lattice whose scalar extension has that reduction class. -/
-private theorem exists_decompositionMap_eq_of_isSimpleModule_of_charZero
-    [CharZero (IsLocalRing.ResidueField O)]
-    (S : Type u) [AddCommGroup S] [Module (IsLocalRing.ResidueField O)[G] S]
-    [Module.Finite (IsLocalRing.ResidueField O)[G] S]
-    [IsSimpleModule (IsLocalRing.ResidueField O)[G] S]
-    (hmod : Module (IsLocalRing.ResidueField O) S)
-    (htow : IsScalarTower (IsLocalRing.ResidueField O)
-      (IsLocalRing.ResidueField O)[G] S) :
-    ∃ x : ExactK0 (finiteModulesExactStructure K[G]),
-      decompositionMap (O := O) (K := K) (G := G) x =
-        ExactK0.of (FGModuleCat.of (IsLocalRing.ResidueField O)[G] S) := by
-  obtain ⟨W, _, _, ρ, hfree, hfin, -, ⟨e⟩⟩ :=
-    TauCeti.exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearEquiv_baseChange
-      (O := O) (p := 0) K (by simpa using (Nat.card_pos (α := G)).ne') S
-  refine ⟨ExactK0.of (FGModuleCat.of K[G] (Representation.baseChange K ρ).asModule), ?_⟩
-  rw [decompositionMap_of_baseChange, reductionK0_def]
-  exact ExactK0.of_congr e.toFGModuleCatIso
-
 /-- **Surjectivity of the decomposition map in residue characteristic zero.** If the residue
 field of `O` has characteristic zero, every simple module over it is the reduction of a
 lattice with simple generic fibre, so every simple class of `G₀(k[G])` lies in the range of
@@ -96,20 +72,13 @@ the decomposition map, and the map is surjective. -/
 theorem decompositionMap_surjective_of_charZero_residueField
     [CharZero (IsLocalRing.ResidueField O)] :
     Function.Surjective (decompositionMap (O := O) (K := K) (G := G)) := by
-  have : IsArtinianRing (IsLocalRing.ResidueField O)[G] :=
-    IsArtinianRing.of_finite (IsLocalRing.ResidueField O)
-      (IsLocalRing.ResidueField O)[G]
-  have htop : (decompositionMap (O := O) (K := K) (G := G)).range = ⊤ :=
-    addSubgroup_eq_top_of_forall_isSimpleModule_mem
-      (R := (IsLocalRing.ResidueField O)[G])
-      (H := (decompositionMap (O := O) (K := K) (G := G)).range) (by
-      intro S _ _ _ _
-      exact exists_decompositionMap_eq_of_isSimpleModule_of_charZero (O := O) (K := K) S
-        (Module.restrictScalars (IsLocalRing.ResidueField O)
-          (IsLocalRing.ResidueField O)[G] S)
-        (IsScalarTower.restrictScalars (IsLocalRing.ResidueField O)
-          (IsLocalRing.ResidueField O)[G] S))
-  exact AddMonoidHom.range_eq_top.mp htop
+  refine decompositionMap_surjective_of_forall_isSimpleModule fun S _ _ _ _ _ _ ↦ ?_
+  obtain ⟨W, _, _, ρ, hfree, hfin, -, ⟨e⟩⟩ :=
+    TauCeti.exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearEquiv_baseChange
+      (O := O) (p := 0) K (by simpa using (Nat.card_pos (α := G)).ne') S
+  exact ⟨W, _, _, ρ, hfree, hfin, by
+    rw [reductionK0_def]
+    exact ExactK0.of_congr e.toFGModuleCatIso⟩
 
 /-! ### General surjectivity -/
 
