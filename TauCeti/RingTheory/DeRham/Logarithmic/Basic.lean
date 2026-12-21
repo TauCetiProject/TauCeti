@@ -878,7 +878,7 @@ variable (hs : ∀ i, D A R (x i) = b i) (hreg : ∀ i ∈ s, x i ∈ nonZeroDiv
 variable (T) in
 /-- Under the inverse exterior-power equivalence, a logarithmic basis vector is the
 ordered product of its degree-one basis vectors. -/
-theorem coe_exteriorPowerLogFormsEquiv_symm_basis [LinearOrder ι] {m : ℕ}
+theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsBasis [LinearOrder ι] {m : ℕ}
     (I : Set.powersetCard ι m) :
     ((exteriorPowerLogFormsEquiv T b x s hs hreg hx m).symm
         (logFormsBasis T b x s hs hreg hx m I)).val =
@@ -894,7 +894,7 @@ theorem coe_exteriorPowerLogFormsEquiv_symm_basis [LinearOrder ι] {m : ℕ}
 
 /-- The inverse exterior-power equivalence sends a logarithmic one-form basis vector
 to its exterior algebra generator. -/
-theorem coe_exteriorPowerLogFormsEquiv_symm_basisOne (i : ι) :
+theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne (i : ι) :
     ((exteriorPowerLogFormsEquiv T b x s hs hreg hx 1).symm
         (logFormsBasisOne T b x s hs hreg hx i)).val =
       ExteriorAlgebra.ι R (logFormsBasisOne T b x s hs hreg hx i) := by
@@ -908,7 +908,7 @@ theorem coe_exteriorPowerLogFormsEquiv_symm_basisOne (i : ι) :
 
 /-- Pullback of a regular exterior basis vector is the logarithmic basis vector scaled
 by the product of the divisor coordinates in its index. -/
-theorem pullback_exteriorPower_basis_eq_smul_logFormsBasis [LinearOrder ι]
+theorem pullbackLogForms_exteriorPower_basis_eq_smul_logFormsBasis [LinearOrder ι]
     {n : ℕ} (I : Set.powersetCard ι n) :
     pullbackLogForms (T := T) (∏ i ∈ s, x i) n (b.exteriorPower n I) =
       (∏ i ∈ I.val ∩ s, x i) • logFormsBasis T b x s hs hreg hx n I := by
