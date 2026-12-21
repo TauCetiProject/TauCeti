@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Function.Jacobian
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
 import TauCeti.Probability.Distributions.Dirichlet.Density
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # Dirichlet's and Liouville's integrals
@@ -135,8 +137,7 @@ private theorem integrableOn_dirichletIntegrand {n : ℕ} {z : Fin (n + 1) → �
     (Probability.integrable_dirichletChartPDFReal (a := fun i ↦ (z i).re) hz (Fin.last n))
   refine (hg.const_mul (Real.Gamma (∑ i, (z i).re) / ∏ i, Real.Gamma (z i).re)⁻¹).integrableOn.mono'
     (measurable_dirichletIntegrand z).aestronglyMeasurable
-    ((ae_restrict_iff' (measurableSet_openSimplex n)).2
-      (Filter.Eventually.of_forall fun t ht ↦ ?_))
+    (ae_restrict_of_forall_mem (measurableSet_openSimplex n) fun t ht ↦ ?_)
   simp only [Function.comp_apply]
   exact (norm_dirichletIntegrand hz ht).le
 
@@ -279,25 +280,6 @@ theorem integral_simplex_prod_cpow {n : ℕ} (z : Fin n → ℂ) (hz : ∀ i, 0 
 
 /-! ### Liouville's integral -/
 
-/-- The weight of the substitution `x = a y^{1/p}`: the Jacobian factor `a p⁻¹ y^{1/p − 1}` times
-the power `x^{α − 1}` is `(a^α / p) y^{α/p − 1}`. -/
-private theorem powerSimplex_weight {a p y : ℝ} (ha : 0 < a) (hy : 0 < y) (α : ℂ) :
-    ((a * p⁻¹ * y ^ (p⁻¹ - 1) : ℝ) : ℂ) * ((a * y ^ p⁻¹ : ℝ) : ℂ) ^ (α - 1) =
-      (a : ℂ) ^ α / p * (y : ℂ) ^ (α / p - 1) := by
-  have ha₀ : (a : ℂ) ≠ 0 := ofReal_ne_zero.2 ha.ne'
-  have hy₀ : (y : ℂ) ≠ 0 := ofReal_ne_zero.2 hy.ne'
-  simp only [ofReal_mul, ofReal_mul_cpow ha.le, ← cpow_mul_ofReal_nonneg hy.le]
-  rw [ofReal_cpow hy.le]
-  push_cast
-  have hA : (a : ℂ) * (a : ℂ) ^ (α - 1) = (a : ℂ) ^ α := by
-    simpa using (cpow_add 1 (α - 1) ha₀).symm
-  have hY : (y : ℂ) ^ ((p : ℂ)⁻¹ - 1 : ℂ) * (y : ℂ) ^ ((p : ℂ)⁻¹ * (α - 1)) =
-      (y : ℂ) ^ (α / p - 1) := by
-    rw [← cpow_add _ _ hy₀]
-    ring_nf
-  rw [← hA, ← hY]
-  ring
-
 /-- The simplex `{y | y_k > 0, ∑_k y_k ≤ 1}` with positive coordinates. -/
 private abbrev posSimplex (n : ℕ) : Set (Fin n → ℝ) := {y | (∀ i, 0 < y i) ∧ ∑ i, y i ≤ 1}
 
@@ -309,8 +291,8 @@ private abbrev powerSimplexMap {n : ℕ} (a p : Fin n → ℝ) (y : Fin n → �
 -/
 private abbrev powerSimplexDeriv {n : ℕ} (a p : Fin n → ℝ) (y : Fin n → ℝ) :
     (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) :=
-  ContinuousLinearMap.pi fun i ↦ (ContinuousLinearMap.toSpanSingleton ℝ
-    (a i * (p i)⁻¹ * y i ^ ((p i)⁻¹ - 1))).comp (ContinuousLinearMap.proj i)
+  ContinuousLinearMap.piMap fun i ↦ ContinuousLinearMap.toSpanSingleton ℝ
+    (a i * (p i)⁻¹ * y i ^ ((p i)⁻¹ - 1))
 
 /-- `powerSimplexMap` has derivative `powerSimplexDeriv` at points with positive coordinates. -/
 private theorem hasFDerivAt_powerSimplexMap {n : ℕ} (a p : Fin n → ℝ) {y : Fin n → ℝ}
@@ -327,8 +309,8 @@ private theorem hasFDerivAt_powerSimplexMap {n : ℕ} (a p : Fin n → ℝ) {y :
 private theorem powerSimplexMap_div_rpow {n : ℕ} {a p : Fin n → ℝ} (ha : ∀ i, 0 < a i)
     (hp : ∀ i, 0 < p i) {y : Fin n → ℝ} (hy : ∀ i, 0 < y i) (i : Fin n) :
     (powerSimplexMap a p y i / a i) ^ p i = y i := by
-  simp only [powerSimplexMap, mul_div_cancel_left₀ _ (ha i).ne', ← Real.rpow_mul (hy i).le,
-    inv_mul_cancel₀ (hp i).ne', Real.rpow_one]
+  simp only [powerSimplexMap, mul_div_cancel_left₀ _ (ha i).ne',
+    Real.rpow_inv_rpow (hy i).le (hp i).ne']
 
 /-- The substitution `x_k = a_k y_k^{1/p_k}` maps the simplex onto the power simplex. -/
 private theorem image_powerSimplexMap {n : ℕ} {a p : Fin n → ℝ} (ha : ∀ i, 0 < a i)
@@ -343,8 +325,8 @@ private theorem image_powerSimplexMap {n : ℕ} {a p : Fin n → ℝ} (ha : ∀ 
     have hxa (i : Fin n) : 0 < x i / a i := div_pos (hx.1 i) (ha i)
     refine ⟨fun i ↦ (x i / a i) ^ p i,
       ⟨fun i ↦ Real.rpow_pos_of_pos (hxa i) _, hx.2⟩, funext fun i ↦ ?_⟩
-    simp only [powerSimplexMap, ← Real.rpow_mul (hxa i).le, mul_inv_cancel₀ (hp i).ne',
-      Real.rpow_one, mul_div_cancel₀ _ (ha i).ne']
+    simp only [powerSimplexMap, Real.rpow_rpow_inv (hxa i).le (hp i).ne',
+      mul_div_cancel₀ _ (ha i).ne']
 
 /-- The substitution `x_k = a_k y_k^{1/p_k}` turns `∏_k x_k^{α_k − 1} dx` into
 `∏_k (a_k^{α_k}/p_k) y_k^{α_k/p_k − 1} dy` on the simplex. -/
@@ -352,12 +334,13 @@ private theorem abs_det_smul_powerSimplexMap {n : ℕ} {a p : Fin n → ℝ} (ha
     (hp : ∀ i, 0 < p i) (α : Fin n → ℂ) {y : Fin n → ℝ} (hy : ∀ i, 0 < y i) :
     |(powerSimplexDeriv a p y).det| • ∏ i, (powerSimplexMap a p y i : ℂ) ^ (α i - 1) =
       (∏ i, (a i : ℂ) ^ α i / p i) * ∏ i, (y i : ℂ) ^ (α i / p i - 1) := by
-  rw [ContinuousLinearMap.det_pi]
+  rw [ContinuousLinearMap.det_piMap]
   simp only [ContinuousLinearMap.det_toSpanSingleton]
   rw [abs_of_pos (prod_pos fun i _ ↦ mul_pos (mul_pos (ha i) (inv_pos.2 (hp i)))
       (Real.rpow_pos_of_pos (hy i) _)), Complex.real_smul, ofReal_prod, ← prod_mul_distrib,
     ← prod_mul_distrib]
-  exact prod_congr rfl fun i _ ↦ powerSimplex_weight (ha i) (hy i) (α i)
+  exact prod_congr rfl fun i _ ↦
+    Complex.ofReal_mul_cpow_mul_rpow_inv_sub_one (ha i) (hy i) (α i)
 
 /-- The substitution `x_k = a_k y_k^{1/p_k}` maps `{y | y_k > 0, ∑_k y_k ≤ 1}` onto the power
 simplex `{x | x_k > 0, ∑_k (x_k/a_k)^{p_k} ≤ 1}` and turns `∏_k x_k^{α_k − 1} dx` into
@@ -383,17 +366,14 @@ private theorem powerSimplex_change {n : ℕ} (a p : Fin n → ℝ) (α : Fin n 
   have heq : (fun y ↦ |(powerSimplexDeriv a p y).det| •
       ∏ i, (powerSimplexMap a p y i : ℂ) ^ (α i - 1)) =ᵐ[volume.restrict (posSimplex n)]
       fun y ↦ C * ∏ i, (y i : ℂ) ^ (α i / p i - 1) :=
-    (ae_restrict_iff' hS).2 (Filter.Eventually.of_forall fun y hy ↦
-      abs_det_smul_powerSimplexMap ha hp α hy.1)
+    ae_restrict_of_forall_mem hS fun y hy ↦ abs_det_smul_powerSimplexMap ha hp α hy.1
   have hC : C ≠ 0 := prod_ne_zero_iff.2 fun i _ ↦ div_ne_zero
     (cpow_ne_zero_iff.2 (Or.inl (ofReal_ne_zero.2 (ha i).ne'))) (ofReal_ne_zero.2 (hp i).ne')
   rw [← image_powerSimplexMap ha hp]
   refine ⟨?_, ?_⟩
   · rw [integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hS hderiv hinj,
       IntegrableOn, IntegrableOn, integrable_congr heq]
-    exact ⟨fun h ↦ by
-      simpa only [← mul_assoc, inv_mul_cancel₀ hC, one_mul] using h.const_mul C⁻¹,
-      fun h ↦ h.const_mul C⟩
+    exact integrable_const_mul_iff hC.isUnit _
   · rw [integral_image_eq_integral_abs_det_fderiv_smul volume hS hderiv hinj,
       integral_congr_ae heq, integral_const_mul]
 

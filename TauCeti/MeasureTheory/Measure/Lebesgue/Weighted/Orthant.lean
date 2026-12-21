@@ -255,12 +255,8 @@ theorem setOf_forall_pos_and_sum_mul_lt_ae_eq {a : ι → ℝ} (ha : ∀ i, 0 < 
   have hface : S' =ᵐ[volume] S := ae_eq_of_subset_of_measure_ge (fun t ht ↦ ⟨ht.1, ht.2.le⟩)
     (hle.trans hlt.symm).le hS'.nullMeasurableSet (hle ▸ ENNReal.ofReal_ne_top)
   -- the coordinate hyperplanes are null
-  have hN : ∀ᵐ t : ι → ℝ, ∀ i, t i ≠ 0 := by
-    rw [ae_all_iff]
-    intro i
-    have h := Measure.pi_hyperplane (fun _ : ι ↦ (volume : Measure ℝ)) i 0
-    rw [← volume_pi] at h
-    exact measure_mono_null (fun t ht ↦ not_not.1 ht) h
+  have hN : ∀ᵐ t : ι → ℝ, ∀ i, t i ≠ 0 :=
+    ae_all_iff.2 fun i ↦ Measure.ae_eval_ne _ i 0
   filter_upwards [hN, hface] with t ht htS
   rw [← htS]
   exact ⟨fun h ↦ ⟨fun i ↦ (h.1 i).le, h.2⟩,
