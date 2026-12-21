@@ -33,9 +33,11 @@ back along the complexification of a real-linear map `A : (ι → ℝ) → (κ �
 `W₁`-orbit into a `W₂`-orbit, for a finite group `W₂`. The orbit condition is only required at
 real points, and for each `x` separately: since a real vector space is not a finite union of
 proper subspaces, it forces `A * w₁ = w₂ * A` for a single `w₂ ∈ W₂`, which then also holds at
-complex points. This covers restriction to a subspace and composition with a linear retraction.
-Finally the Gaussian `exp (∑ i, z i ^ 2)` is invariant under every group of orthogonal matrices,
-so it is an invariant rapid symbol for the Weyl group in an orthonormal basis.
+complex points. This covers restrictions to subspaces and compositions with linear retractions
+that are compatible with the orbits. Finally every function `f (∑ i, z i ^ 2)` of the complex
+quadratic form, such as the Gaussian `exp (∑ i, z i ^ 2)`, is invariant under every group of
+orthogonal matrices, so the Gaussian is an invariant rapid symbol for the Weyl group in an
+orthonormal basis.
 
 ## Main definitions
 
@@ -46,12 +48,14 @@ so it is an invariant rapid symbol for the Weyl group in an orthonormal basis.
 
 * `TauCeti.prod_comp_mulVec_mem_invariantFunctions`: the product of the `W`-translates of a
   function is `W`-invariant, for a finite `W`.
+* `TauCeti.prod_comp_mulVec_ne_zero_iff`: this product is nonzero at a point exactly when the
+  function is nonzero at every `W`-translate of the point.
 * `TauCeti.prod_comp_mulVec_mem_moderateSymbols`, `TauCeti.prod_comp_mulVec_mem_rapidSymbols`:
   this product is a moderate, respectively rapid, symbol when the function is.
 * `TauCeti.comp_mulVec_mem_invariantFunctions`: invariance pulls back along a real-linear map
   sending `W₁`-orbits into `W₂`-orbits.
-* `TauCeti.cexp_sum_sq_mem_invariantFunctions`: the Gaussian is invariant under orthogonal
-  matrices.
+* `TauCeti.comp_sum_sq_mem_invariantFunctions`: functions of the quadratic form `∑ i, z i ^ 2`,
+  such as the Gaussian, are invariant under orthogonal matrices.
 
 ## References
 
@@ -65,13 +69,6 @@ public section
 open Complex Matrix
 
 namespace TauCeti
-
-/-- Applying the complexifications of two real matrices in turn is applying the complexification
-of their product. -/
-private theorem map_ofReal_mulVec_map_ofReal_mulVec {ι κ l : Type*} [Fintype ι] [Fintype l]
-    (A : Matrix κ ι ℝ) (B : Matrix ι l ℝ) (z : l → ℂ) :
-    A.map (↑) *ᵥ (B.map (↑) *ᵥ z) = (A * B).map ((↑) : ℝ → ℂ) *ᵥ z := by
-  rw [mulVec_mulVec, map_ofReal_mul]
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
@@ -103,8 +100,8 @@ theorem mem_invariantFunctions_closure_iff {S : Set (GL ι ℝ)} {μ : (ι → �
     rw [Units.val_mul, ← map_ofReal_mulVec_map_ofReal_mulVec, hx, hy]
   | inv x _ hx =>
     intro z
-    rw [← hx, map_ofReal_mulVec_map_ofReal_mulVec, ← Units.val_mul, mul_inv_cancel,
-      Units.val_one, map_ofReal_one, one_mulVec]
+    rw [← hx (((x⁻¹ : GL ι ℝ) : Matrix ι ι ℝ).map (↑) *ᵥ z), map_ofReal_mulVec_map_ofReal_mulVec,
+      ← Units.val_mul, mul_inv_cancel, Units.val_one, map_ofReal_one, one_mulVec]
 
 /-! ### Symmetrization over a finite group -/
 
@@ -117,6 +114,14 @@ theorem prod_comp_mulVec_mem_invariantFunctions (W : Subgroup (GL ι ℝ)) [Fint
   intro w₀ hw₀ z
   simp only [map_ofReal_mulVec_map_ofReal_mulVec]
   exact Fintype.prod_equiv (Equiv.mulRight ⟨w₀, hw₀⟩) _ _ fun w ↦ by simp
+
+/-- The product of the `W`-translates of `μ` is nonzero at `a` exactly when `μ` is nonzero at
+every `W`-translate of `a`. -/
+theorem prod_comp_mulVec_ne_zero_iff (W : Subgroup (GL ι ℝ)) [Fintype W] (μ : (ι → ℂ) → ℂ)
+    (a : ι → ℂ) :
+    ∏ w : W, μ (((w : GL ι ℝ) : Matrix ι ι ℝ).map (↑) *ᵥ a) ≠ 0 ↔
+      ∀ w : W, μ (((w : GL ι ℝ) : Matrix ι ι ℝ).map (↑) *ᵥ a) ≠ 0 := by
+  simp [Finset.prod_ne_zero_iff]
 
 /-- The product of the `W`-translates of a moderate symbol, for a finite group `W` of real
 matrices, is a `W`-invariant moderate symbol. -/
@@ -171,12 +176,13 @@ theorem comp_mulVec_mem_invariantFunctions {W₁ : Subgroup (GL ι ℝ)} {W₂ :
   rw [map_ofReal_mulVec_map_ofReal_mulVec, hmat, ← map_ofReal_mulVec_map_ofReal_mulVec]
   exact hμ w₂ hw₂ _
 
-/-! ### The Gaussian -/
+/-! ### Functions of the quadratic form -/
 
-/-- The Gaussian `exp (∑ i, z i ^ 2)` is invariant under every group of orthogonal matrices. -/
-theorem cexp_sum_sq_mem_invariantFunctions {W : Subgroup (GL ι ℝ)}
-    (hW : ∀ w ∈ W, (w : Matrix ι ι ℝ) ∈ orthogonalGroup ι ℝ) :
-    (fun z : ι → ℂ ↦ cexp (∑ i, z i ^ 2)) ∈ invariantFunctions W := by
+/-- Every function `f (∑ i, z i ^ 2)` of the complex quadratic form, such as the Gaussian
+`exp (∑ i, z i ^ 2)`, is invariant under every group of orthogonal matrices. -/
+theorem comp_sum_sq_mem_invariantFunctions {W : Subgroup (GL ι ℝ)}
+    (hW : ∀ w ∈ W, (w : Matrix ι ι ℝ) ∈ orthogonalGroup ι ℝ) (f : ℂ → ℂ) :
+    (fun z : ι → ℂ ↦ f (∑ i, z i ^ 2)) ∈ invariantFunctions W := by
   intro w hw z
   set O : Matrix ι ι ℂ := (w : Matrix ι ι ℝ).map (↑)
   have hO : Oᵀ * O = 1 := by
