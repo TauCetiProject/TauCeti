@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.ConstantTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum
 
 /-!
@@ -16,19 +17,23 @@ nonempty `p`, let `T′` be a framed hermitian space on `m′`, `σ : b ⊕ m′
 of the coordinates of `S′`, `y` an integral `b × n` matrix and `π : 𝔸_f → F` a map reading a set
 `A` of finite places, with `F` nontrivial.
 
-On the support of the plane row datum (`TauCeti.IsotropicSplitting.planeRowDatum`) the rows of
-`y I^∨` and of `x` form a matrix in `GL_{n′}(O)`. Since `I^∨ K = 0` and `K^∨ K = 1`, such a
-matrix cannot kill the frame `K` of the adapted frame of `D`, so the plane row datum vanishes at
-every `x` with `x K = 0`. By the formula for the slices of a local datum standard in the adapted
-frame (`TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource`), every family of
-slices with the mixed law of the induced splitting of `Hom(S′, T′)` vanishes at `0` on the plane
-datum. For the zero term of that splitting this is the vanishing of the term `CT_0` of the
-constant term along `D` of the theta kernel at the plane datum
-(`TauCeti.IsotropicSplitting.radicalThetaTerm_zero`), the hypothesis `CT_0 = 0` of the unfolding
-of the constant term along isotropic lines.
+This file covers two parts of §6.8 (a) of the roadmap. The first is the twist identity: adding the
+`p` hyperbolic planes of `D` multiplies the twisted rank `ν u^{⌊card n / 2⌋}` by `u^{card p}`. The
+second is `CT_0 = 0` for the plane datum and for its translates `ω(m(u, g₀), g)` by the Levi
+elements of `D`, where `CT_0` is the term at `0` of the constant term along `D` of the theta kernel
+(`TauCeti.IsotropicSplitting.radicalThetaTerm`). This is the vanishing hypothesis of the unfolding
+of the constant term along isotropic lines, §6.4 (c).
 
-We also record how the twisted rank `ν u^{⌊card n / 2⌋}` changes under a splitting: adding `p`
-hyperbolic planes multiplies it by `u^{card p}`.
+The other claim of §6.8 (a), that the plane datum is invariant under the maximal compact `K₀`, is
+not covered: it relates the Weil character to the local character of the datum, and the split tame
+character layer this needs is not available.
+
+The vanishing rests on the plane row datum (`TauCeti.IsotropicSplitting.planeRowDatum`), which
+vanishes at every `x` with `x K = 0` for the frame `K` of the adapted frame of `D`. By the formula
+for the slices of a local datum standard in the adapted frame
+(`TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource`), every family of slices
+with the mixed law of the induced splitting of `Hom(S′, T′)` then vanishes at `0` on the plane
+datum.
 
 ## Main results
 
@@ -38,16 +43,21 @@ hyperbolic planes multiplies it by `u^{card p}`.
   vanishes at every `x` with `x K = 0`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_zero_planeDatum`: a family of slices with the
   mixed law of the induced splitting of `Hom(S′, T′)` vanishes at `0` on the plane datum.
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.radicalThetaTerm_zero_planeDatum`: `CT_0` vanishes at
+  the translates `ω(m(u, g₀), g)` of the plane datum.
 
 ## References
 
-Roadmap: `ShortGRH/SiegelWeilAndRallisFormulasOnUnitaryGroups`, §6.8 (a) and the first step of
-its method. Adapted from `New.Exchange.rankTwist_eq_mul_of_splitting` and
-`New.Exchange.homSlice_zero_planeDatum` in `grh/src/Lib/SiegelWeil/Tower/LargeSideConstantTerm.lean`
-of https://github.com/lsernau/grh-lean at commit `72fead1` (Apache 2.0). There the twist is the
-character `rankTwist ν n = ν υ₁^{card n / 2}` of `[U(1)]`, the splitting is along one line and the
-slice is the slice at `0` of the datum; here the twist is stated in any monoid, the splitting has
-any nonempty rank `p` and the slices are any family with the mixed law.
+Roadmap: `ShortGRH/SiegelWeilAndRallisFormulasOnUnitaryGroups`, §6.8 (a) and §6.4 (c).
+Adapted from `grh/src/Lib/SiegelWeil/Tower/LargeSideConstantTerm.lean` of
+https://github.com/lsernau/grh-lean at commit `72fead1` (Apache 2.0):
+* `New.Exchange.rankTwist_eq_mul_of_splitting`, stated there for the character
+  `rankTwist ν n = ν υ₁^{card n / 2}` of `[U(1)]`; here the twist is stated in any monoid;
+* `New.Exchange.homSlice_zero_planeDatum`, stated there for a splitting along one line and the
+  slice at `0` of the datum; here the splitting has any nonempty rank `p` and the slices are any
+  family with the mixed law;
+* the `h_zero` step of `New.Exchange.exists_planeConstantTerm_eq_integral`, for the corollary on
+  the Levi translates.
 -/
 
 public section
@@ -101,12 +111,10 @@ theorem planeRowDatum_eq_zero_of_mul_K_eq_zero [Nonempty p] [Nontrivial F] {X : 
         congrFun (congrFun hx₀ i) j
   have hMK : M.map Subtype.val * fr.K.submatrix σ id = 0 := by
     rw [hM, submatrix_mul_equiv _ _ _ σ, fromRows_mul, Matrix.mul_assoc, fr.dualI_mul_K,
-      Matrix.mul_zero, hX, fromRows_zero]
-    rfl
+      Matrix.mul_zero, hX, fromRows_zero, submatrix_zero, Pi.zero_apply, Pi.zero_apply]
   have hunit : IsUnit (M.map Subtype.val).det := by
     have hmap := hdet.map O.subtype
-    rw [RingHom.map_det] at hmap
-    exact hmap
+    rwa [RingHom.map_det] at hmap
   have hK : fr.K = 0 := by
     have hKσ := nonsing_inv_mul_cancel_left (A := M.map Subtype.val) (fr.K.submatrix σ id) hunit
     rw [hMK, Matrix.mul_zero] at hKσ
@@ -143,6 +151,41 @@ theorem IsBaseAdapted.apply_zero_planeDatum [Nonempty p] [Nontrivial F]
         ext; simp only [Pi.zero_apply, map_zero, of_apply, Matrix.zero_apply])))
     (fun _ ↦ by simp only [ZeroMemClass.coe_zero, _root_.zero_apply, Pi.zero_apply, ite_self]) v
   simpa [WeilData.planeDatum_def, Prod.mk_zero_zero] using h_slice
+
+open ReproducingModel WeilData GlobalNumberFields HeckeCharacter in
+/-- **`CT_0` vanishes on the Levi translates of a plane datum.** Let `D` be base-adapted along a
+nonempty `p`, `F` nontrivial, `θ` a lattice-invariant functional, `θ₀` a theta functional and
+`a = ν υ₁^{⌊card n′ / 2⌋}`. For every Levi element `m(u, g₀)` of `D`, every `g ∈ G(t′)` and every
+Fock vector `v`, the term `CT_0` of the constant term along `D` of the theta kernel with characters
+`a` and `b` vanishes at `ω_{a,b}(m(u, g₀), g)` of the plane datum of `v`. -/
+theorem IsBaseAdapted.radicalThetaTerm_zero_planeDatum [Nonempty p] [Nontrivial F]
+    [DecidableEq (InfinitePlace E)] {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {t' : m' → ℤˣ}
+    {T' : FramedHermitianSpace E t'}
+    (μ : MeasureTheory.Measure (((m' × p → InfiniteAdeleRing E) × (m' × p → 𝔸ᶠ[E])) ⧸
+      (FramedHermitianSpace.standard E (m' × p)).rationalVectors.range))
+    [μ.IsAddRightInvariant]
+    {θ : W.spaceOfData (pairSigns t' s') →L[ℂ] ℂ} {θ₀ : W.spaceOfData (pairSigns t' s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (S'.hom T').rationalVectors θ)
+    {ν₀ : MeasureTheory.Measure (((m' × n → InfiniteAdeleRing E) × (m' × n → 𝔸ᶠ[E])) ⧸
+      (S.hom T').rationalVectors.range)}
+    [MeasureTheory.IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]
+    (hθ₀ : IsThetaFunctional (S.hom T').rationalVectors ν₀ θ₀)
+    (ν b : normOneAutomorphicCharacters E)
+    (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0)
+    (u : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) (g₀ : adelicUnitaryGroup E s)
+    (g : adelicUnitaryGroup E t')
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))) :
+    D.radicalThetaTerm T' W μ θ θ₀ (ν * normOneAutomorphicRestriction W.υ ^ (Fintype.card n' / 2))
+      b h₄ h₇ 0 (W.pairWeilRep s' t'
+        (ν * normOneAutomorphicRestriction W.υ ^ (Fintype.card n' / 2)) b
+        h₄ h₇ (D.adelicLevi (u, g₀), g) (W.planeDatum hD hc h σ y χ hχ v)) = 0 := by
+  rw [D.mul_pow_card_div_two, D.radicalThetaTerm_zero T' W μ _ _ h₄ h₇ hθ hθ₀, ← homSlice_zero,
+    D.homSlice_pairWeilRep_adelicLevi T' W μ hθ h₄ h₇ hθ₀]
+  simp only [Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, Matrix.zero_mul, Prod.mk_zero_zero,
+    homSlice_zero, ← slice_zero,
+    hD.apply_zero_planeDatum h σ y χ hχ W h₄ h₇ ((D.homSource T').isMixedLaw_slice W μ hθ hθ₀) hc,
+    map_zero, smul_zero]
 
 end IsotropicSplitting
 
