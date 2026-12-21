@@ -10,62 +10,68 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rpow
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Balakrishnan
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Basic
-import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
-import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.HomogeneousAbove
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart.Frequency
 
 /-!
-# The principal symbol of Seeley's chart quantization of a fractional power on a bundle
+# The principal symbol of Seeley's chart description of a fractional power on a bundle
 
 Let `E` be a smooth complex vector bundle over a manifold `M` modelled on `ℝⁿ`, whose fibres carry
-Hermitian inner products, and `P : Γ(E) → Γ(E)` a classical pseudodifferential operator of order
-`d`. Seeley's construction of the fractional negative powers `A^{-σ}`, `0 < σ < 1`, of a strictly
-positive realization `A` of `P` reads `P` in charts `eᵢ` and frames `tᵢ` of `E`, through cutoffs
-`φᵢ` adding up to `1` on `M`. In the chart `eᵢ` the symbol `aᵢ` of the compression of `P` is
-written as `aᵢ = pᵢ + qᵢ` with `qᵢ` of order `d - 1`, where the leading part `pᵢ`, with values in
-the operators on the model fibre `V`, is parameter-elliptic on a set `Rᵢ` of reciprocal parameters
-containing the open negative real axis and homogeneous of degree `d` above a radius `ϱᵢ`. The
-Balakrishnan integrals of the chart parametrices are then chart quantizations of classical symbols
-`cᵢ` of order `-d σ` whose principal symbols are, at large frequencies, `ψ₁ᵢ(x)` times the
-Balakrishnan integral of the normalized resolvent `(1 - r pᵢ)⁻¹`; this existence statement is
-`TauCeti.exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantization_comp_eq_sub`.
-In Seeley's construction (Seeley 1967; Shubin, Chapter II, §10), `A^{-σ}` is the sum
-`∑ᵢ θᵢ Op(cᵢ) φᵢ` of their chart quantizations up to remainders gaining every order; that
-identification is not used, or proved, here.
+Hermitian inner products, and let `P : Γ(E) → Γ(E)` be a classical pseudodifferential operator of
+order `d`. Seeley's construction of the negative powers `A^{-σ}`, `0 < σ < 1`, of a strictly
+positive realization `A` of `P` describes them, modulo smoothing operators, as a finite sum of
+chart quantizations `∑ᵢ θᵢ Op(cᵢ) φᵢ` between the bundles
+(`OpenPartialHomeomorph.sectionChartQuantization`), in charts `eᵢ` and frames `tᵢ` of `E`, with
+cutoffs `φᵢ` whose readings on `M` add up to `1`. There the chart symbol `aᵢ` of `P`, the symbol of
+the compression `u ↦ θᵢ · tᵢ (P (tᵢ⁻¹ ((θᵢ u) ∘ eᵢ))) ∘ eᵢ⁻¹`, is written `aᵢ = pᵢ + qᵢ` around
+a leading part `pᵢ`, homogeneous of degree `d` above a radius `ϱᵢ` and parameter-elliptic on a set
+`Rᵢ` of reciprocal parameters containing the open negative real axis, with `qᵢ` of lower order,
+and the classical symbols `cᵢ` of order `-d σ` produced by the Balakrishnan integrals of the chart
+parametrices
+(`TauCeti.exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantization_comp_eq_sub`)
+have, at frequencies of norm at least `ϱᵢ`, the principal symbol `ψ₁ᵢ(x) B_σ(pᵢ)(x, ξ)`. Here
+`B_σ(pᵢ)` is the Balakrishnan integral of the normalized resolvent `(1 - r pᵢ)⁻¹`
+(`TauCeti.WeakParameterSymbol.balakrishnanIntegral`) and `ψ₁ᵢ` is a cutoff equal to `1` over the
+support of `φᵢ`.
 
-This file computes the principal symbol of `∑ᵢ θᵢ Op(cᵢ) φᵢ`: at every covector `ξ ∈ T*ₓM` at which
-`σ_d(P)(x, ξ)` is a positive and injective endomorphism of the Hermitian space `E_x`, it is the real
-power `σ_d(P)(x, ξ) ^ (-σ)` of the continuous functional calculus of `E_x`
-(`TauCeti.sectionSymbolRpow`). The two ingredients are these.
+This file computes the principal symbol of such a sum. Suppose that over the support of `φᵢ` the
+cutoff `θᵢ` is `1`, `aᵢ = pᵢ + qᵢ`, and the principal symbol of `cᵢ` is `B_σ(pᵢ)` at frequencies of
+norm at least `ϱᵢ`. Where the principal symbol `σ_d(P)(x, ξ)` is a positive and injective
+endomorphism of the fibre `E_x`, the sum then has principal symbol `σ_d(P)(x, ξ) ^ (-σ)` at `ξ`,
+the real power of the continuous functional calculus of `E_x` (`TauCeti.sectionSymbolRpow`)
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_sectionSymbolRpow_neg`).
 
-* **The leading parts read the principal symbol.** At a point `eᵢ x` of the support of `φᵢ`, where
-  `aᵢ - pᵢ` has order `d - 1`, the classical symbol `pᵢ`
-  (`TauCeti.ClassicalSymbol.ofIsHomogeneousAbove`) and the classical chart symbol of `P` have the
-  same principal symbol, which is `σ_d(P)(x, ξ)` read in the frame `tᵢ`
-  (`TauCeti.coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol`). So at the frequency
-  of `ξ`, if it is large, `pᵢ(eᵢ x, η) = T σ_d(P)(x, ξ) T⁻¹` for the frame isomorphism
-  `T : E_x ≃ V`.
-* **Balakrishnan integrals of conjugated positive operators.** The frame `tᵢ` need not be
-  orthonormal, so `pᵢ(eᵢ x, η)` need not be self-adjoint on `V`. Still, the Balakrishnan integral of
-  the normalized resolvent of `T A T⁻¹`, for `A` strictly positive on the Hilbert space `E_x`, is
-  `T A ^ (-σ) T⁻¹`
-  (`coefficient_balakrishnanIntegral_normalizedResolvent_eq_conjContinuousAlgEquiv_rpow` in the
-  namespace `TauCeti.WeakParameterSymbol`).
+The frames `tᵢ` need not be orthonormal, so the leading part `pᵢ(eᵢ x, η)`, which reads
+`σ_d(P)(x, ξ)` in the frame, `pᵢ(eᵢ x, η) = tᵢ σ_d(P)(x, ξ) tᵢ⁻¹`, is in general not self-adjoint
+on the model fibre. The Balakrishnan integral of its normalized resolvent is still the reading
+`tᵢ σ_d(P)(x, ξ) ^ (-σ) tᵢ⁻¹` of the power
+(`coefficient_balakrishnanIntegral_normalizedResolvent_eq_conjContinuousAlgEquiv_rpow` in the
+namespace `TauCeti.WeakParameterSymbol`), and the chart principal symbols read back through the
+frames all give `σ_d(P)(x, ξ) ^ (-σ)`
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_of_forall_eq`). That the
+leading part reads `σ_d(P)` comes from the description of the principal symbol of `P` by its chart
+symbols (`TauCeti.coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol`), since `qᵢ` has
+lower order and `pᵢ` is homogeneous at large frequencies.
 
-The principal symbol of the sum is then read off chart by chart
-(`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_of_forall_eq`), after
-scaling `ξ` so that its frequencies in all charts exceed the homogeneity radii; both sides are
-homogeneous of degree `-d σ` in `ξ`.
+This is the counterpart, for a positive non-scalar principal symbol and the fractional exponents
+`-σ`, `0 < σ < 1`, of the principal symbol of Seeley's chart description of the powers of an
+operator of Laplace type
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul`), whose
+principal symbol is a scalar. It supplies, for each `0 < σ < 1`, the principal symbol of the
+operator describing `A^{-σ}` once `A^{-σ}` agrees with such a sum modulo smoothing operators, which
+is the hypothesis of the passage from the fractional powers to all real powers
+(`TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_forall_lt_one`).
 
 ## Main results
 
 * `TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_sectionSymbolRpow_neg`:
-  the principal symbol of `∑ᵢ θᵢ Op(cᵢ) φᵢ` at `ξ` is `σ_d(P)(x, ξ) ^ (-σ)`.
+  the chart quantization `∑ᵢ θᵢ Op(cᵢ) φᵢ` of Seeley's symbols has principal symbol
+  `σ_d(P)(x, ξ) ^ (-σ)`.
 
 ## References
 
 * R. T. Seeley, *Complex powers of an elliptic operator*, Proc. Sympos. Pure Math. 10 (1967),
-  288–307 (the principal symbol of `A^z` is the `z`-th power of that of `A`).
+  288–307.
 * M. A. Shubin, *Pseudodifferential Operators and Spectral Theory*, second edition, Springer
   (2001), Chapter II, §§10–11.
 -/
@@ -74,12 +80,10 @@ public section
 
 noncomputable section
 
-open Bundle Set TopologicalSpace OpenPartialHomeomorph
+open Bundle Set Filter TopologicalSpace
 open scoped ContDiff Manifold Distributions SchwartzMap
 
 namespace TauCeti
-
-open WeakParameterSymbol
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -88,188 +92,193 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] {d : ℝ}
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-  {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-  {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
-  (hE : ∀ i, (e i).source ⊆ (t i).baseSet)
-  {φ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
-  (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
-  (hφψ₁ : ∀ i, ∀ y ∈ tsupport (φ i), ψ₁ i y = 1) (hφθ : ∀ i, ∀ y ∈ tsupport (φ i), θ i y = 1)
-  {a : ι → Symbol n V V d}
-  (ha : ∀ i (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
-    quantizeSchwartzValue (a i).coefficient u y = θ i y • (t i).continuousLinearMapAt ℂ
-      ((e i).symm y) (P ((t i).chartCutoffSection (he i) (hE i) (θ i) u) ((e i).symm y)))
-  {R : ι → Opens ℂ} (hRneg : ∀ i, ∀ τ : ℝ, τ < 0 → (τ : ℂ) ∈ R i) {p : ι → Symbol n V V d}
-  (hp : ∀ i, (p i).IsParameterElliptic (R i)) {ϱ : ι → ℝ}
-  (hpd : ∀ i, (p i).IsHomogeneousAbove d (ϱ i))
-  (hpa : ∀ i, ∃ q : Symbol n V V (d - 1), ∀ y ∈ tsupport (φ i), ∀ ξ,
-    (p i).coefficient (y, ξ) + q.coefficient (y, ξ) = (a i).coefficient (y, ξ))
 
-/-! ### The leading parts of the chart symbols -/
+/-! ### One chart -/
 
-omit [Fintype ι] in
-include hφθ ha hpd hpa in
-/-- **The leading part of a chart symbol reads the principal symbol.** Let `x` be a point of the
-source of the chart `eᵢ` with `eᵢ x` in the support of `φᵢ`. At the frequency `η` of a covector
-`ξ ∈ T*ₓM` with `ϱᵢ ≤ ‖η‖` and `η ≠ 0`, the leading part `pᵢ` of the chart symbol of `P` is the
-principal symbol `σ_d(P)(x, ξ)` read in the frame `tᵢ`. -/
-private theorem coefficient_apply_eq_sectionClassicalPrincipalSymbol
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators d) (i : ι) {x : M}
-    (hx : x ∈ (e i).source) (hxφ : e i x ∈ tsupport (φ i))
+section Chart
+
+variable {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+  {he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+  {t : Trivialization V (π V E)} [MemTrivializationAtlas t] {hE : e.source ⊆ t.baseSet}
+  {θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {a : Symbol n V V d}
+  (ha : ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+    quantizeSchwartzValue a.coefficient u y =
+      θ y • t.continuousLinearMapAt ℂ (e.symm y) (P (t.chartCutoffSection he hE θ u) (e.symm y)))
+  {p : Symbol n V V d} {ϱ : ℝ} (hpd : p.IsHomogeneousAbove d ϱ)
+
+include ha hpd in
+/-- **The leading part of a chart symbol reads the principal symbol in the frame.** Let `a` be the
+symbol of the compression `u ↦ θ · t (P (t⁻¹ ((θ u) ∘ e))) ∘ e⁻¹` of `P` in the chart `e` and the
+frame `t`, and suppose that at the position `e x`, where `θ = 1`, `a = p + q` with `p` homogeneous
+of degree `d` above the radius `ϱ` and `q` of lower order. At a nonzero frequency `η` of norm at
+least `ϱ`, dual to the covector `ξ ∈ T*ₓM`, `p(e x, η) = tₓ σ_d(P)(x, ξ) tₓ⁻¹`. -/
+private theorem coefficient_apply_eq_continuousLinearMapAt_sectionClassicalPrincipalSymbol
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators d) {k : ℝ} (hk : k < d)
+    {q : Symbol n V V k} {x : M} (hx : x ∈ e.source) (hθx : θ (e x) = 1)
+    (hpa : ∀ η, p.coefficient (e x, η) + q.coefficient (e x, η) = a.coefficient (e x, η))
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
-    (hϱ : ϱ i ≤ ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-      (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse)‖)
+    (hϱ : ϱ ≤ ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+      (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)‖)
     (hη : (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-      (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse) ≠ 0) (v : V) :
-    (p i).coefficient (e i x, (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-        (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse)) v =
-      (t i).continuousLinearMapAt ℂ x
-        (sectionClassicalPrincipalSymbol d P x ξ ((t i).symm x v)) := by
+      (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse) ≠ 0) (v : V) :
+    p.coefficient (e x, (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+        (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)) v =
+      t.continuousLinearMapAt ℂ x (sectionClassicalPrincipalSymbol d P x ξ (t.symm x v)) := by
   set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse)
-  -- The classical chart symbol `a'` of `P`, whose full symbol is `aᵢ`.
-  obtain ⟨a', ha'⟩ := exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he i) (t i)
-    (hE i) hP (t i) (hE i) (θ i) (θ i)
-  have hcoef : a'.toSymbol.coefficient = (a i).coefficient :=
+    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)
+  -- The classical chart symbol `a'` of `P`, whose full symbol is `a`.
+  obtain ⟨a', ha'⟩ := exists_quantizeSchwartzValue_eq_apply_chartCutoffSection he t hE hP t hE θ θ
+  have hcoef : a'.toSymbol.coefficient = a.coefficient :=
     Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦
-      funext fun y ↦ (ha' u y).trans (ha i u y).symm
-  -- At `eᵢ x`, `aᵢ = pᵢ + qᵢ` with `qᵢ` of order `d - 1`, so `a'` and the classical symbol `pᵢ`
-  -- have the same principal symbol there.
-  obtain ⟨q, hq⟩ := hpa i
-  set p' := ClassicalSymbol.ofIsHomogeneousAbove (p i) ⟨ϱ i, hpd i⟩
+      funext fun y ↦ (ha' u y).trans (ha u y).symm
+  -- At `e x`, `a = p + q` with `q` of lower order, so `a'` and the classical symbol `p` have the
+  -- same principal symbol there, which is `p` itself at frequencies of norm at least `ϱ`.
+  set p' := ClassicalSymbol.ofIsHomogeneousAbove p ⟨ϱ, hpd⟩
   have hprin := ClassicalSymbol.coefficient_principal_eq_of_forall_coefficient_eq_add (a := a')
-    (b := p') (t := q) (by linarith) (x := e i x)
-    (fun η' ↦ by simp [p', hcoef, ← hq _ hxφ η']) η
-  rw [p'.coefficient_principal_of_isHomogeneousAbove (by simpa [p'] using hpd i) hϱ hη,
+    (b := p') (t := q) hk (x := e x) (fun η' ↦ by simp [p', hcoef, ← hpa η']) η
+  rw [p'.coefficient_principal_of_isHomogeneousAbove (by simpa [p'] using hpd) hϱ hη,
     ClassicalSymbol.toSymbol_ofIsHomogeneousAbove] at hprin
-  -- The principal symbol of `a'` is `σ_d(P)` read in the frame, since `θᵢ = 1` at `eᵢ x`.
-  have h := coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol hP (hE i) ha' hx η v
-  rw [hφθ i _ hxφ, mul_one, Complex.ofReal_one, one_smul,
-    innerSL_toDual_symm_comp_inverse_mvfderiv
-      (IsManifold.maximalAtlas_subset_of_le (by simp) (he i)) hx] at h
+  -- The principal symbol of `a'` is `σ_d(P)` read in the frame, since `θ = 1` at `e x`.
+  have h := coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol hP hE ha' hx η v
+  rw [hθx, mul_one, Complex.ofReal_one, one_smul, innerSL_toDual_symm_comp_inverse_mvfderiv
+    (IsManifold.maximalAtlas_subset_of_le (by simp) he) hx ξ] at h
   rw [← hprin, h]
 
-/-! ### The fractional negative powers -/
-
-omit [Fintype ι] in
-include hφψ₁ hφθ ha hpd hpa in
-/-- **The chart symbols of a fractional power at the principal level.** Let `cᵢ` be a classical
-symbol whose principal symbol at nonzero frequencies of norm at least `ϱᵢ` is `ψ₁ᵢ` times the
-Balakrishnan integral of the normalized resolvent `(1 - r pᵢ)⁻¹`. At a point `x` of the source of
-`eᵢ` where `φᵢ(eᵢ x) ≠ 0`, and at the nonzero frequency `η` of a covector `ξ ∈ T*ₓM` with
-`ϱᵢ ≤ ‖η‖`, at which `A = σ_d(P)(x, ξ)` is strictly positive, the principal symbol of `cᵢ` at
-`(eᵢ x, η)`, read in the frame `tᵢ` and weighted by `θᵢ(eᵢ x)`, is `A ^ (-σ)`. -/
-private theorem smul_symm_coefficient_principal_apply_eq_rpow_neg
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators d) {σ : ℝ} (hσ0 : 0 < σ)
-    (hσ1 : σ < 1) {k : ℝ} {c : ι → ClassicalSymbol n V V k}
-    (hcp : ∀ i x ξ, ϱ i ≤ ‖ξ‖ → ξ ≠ 0 → (c i).principal.coefficient (x, ξ) = ψ₁ i x •
-      (balakrishnanIntegral (hRneg i) hσ0 hσ1
-        (hasParameterDecay_normalizedResolvent (hp i))).coefficient (x, ξ))
-    (i : ι) {x : M} (hx : x ∈ (e i).source) (hφx : φ i (e i x) ≠ 0)
+open WeakParameterSymbol in
+include ha hpd in
+/-- **A chart symbol of Seeley's description at the principal level.** In the setting of
+`coefficient_apply_eq_continuousLinearMapAt_sectionClassicalPrincipalSymbol`, let `p` be moreover
+parameter-elliptic on a set `R` of reciprocal parameters containing the open negative real axis,
+and let `c` be a classical symbol whose principal symbol at the position `e x` and at nonzero
+frequencies of norm at least `ϱ` is the Balakrishnan integral of the normalized resolvent
+`(1 - r p)⁻¹`. If `σ_d(P)(x, ξ)` is positive and injective, then the principal symbol of `c` at the
+frequency `η` of `ξ`, read back through the frame and weighted by `θ(e x) = 1`, is
+`σ_d(P)(x, ξ) ^ (-σ)`. -/
+private theorem smul_symm_coefficient_principal_apply_eq_sectionSymbolRpow
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators d) {R : Opens ℂ}
+    (hRneg : ∀ τ : ℝ, τ < 0 → (τ : ℂ) ∈ R) (hp : p.IsParameterElliptic R)
+    {σ : ℝ} (hσ : 0 < σ) (hσ1 : σ < 1) {m' : ℝ} {c : ClassicalSymbol n V V m'} {k : ℝ}
+    (hk : k < d) {q : Symbol n V V k} {x : M} (hx : x ∈ e.source) (hθx : θ (e x) = 1)
+    (hcp : ∀ η, ϱ ≤ ‖η‖ → η ≠ 0 → c.principal.coefficient (e x, η) =
+      (balakrishnanIntegral hRneg hσ hσ1 (hasParameterDecay_normalizedResolvent hp)).coefficient
+        (e x, η))
+    (hpa : ∀ η, p.coefficient (e x, η) + q.coefficient (e x, η) = a.coefficient (e x, η))
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
-    (hϱ : ϱ i ≤ ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-      (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse)‖)
+    (hϱ : ϱ ≤ ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+      (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)‖)
     (hη : (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-      (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse) ≠ 0)
-    [FiniteDimensional ℂ (E x)]
-    (hA : IsStrictlyPositive
-      (LinearMap.toContinuousLinearMap (sectionClassicalPrincipalSymbol d P x ξ)))
-    (u : E x) :
-    (θ i (e i x) : ℂ) • (t i).symm x ((c i).principal.coefficient (e i x,
+      (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse) ≠ 0)
+    (hPξ : (sectionClassicalPrincipalSymbol d P x ξ).IsPositive)
+    (hPinj : Function.Injective (sectionClassicalPrincipalSymbol d P x ξ)) (u : E x) :
+    (θ (e x) : ℂ) • t.symm x (c.principal.coefficient (e x,
         (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-          (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse))
-          ((t i).continuousLinearMapAt ℂ x u)) =
-      (LinearMap.toContinuousLinearMap (sectionClassicalPrincipalSymbol d P x ξ) ^ (-σ) :
-        E x →L[ℂ] E x) u := by
-  have := FiniteDimensional.completeSpace ℂ (E x)
-  have := FiniteDimensional.completeSpace ℂ V
-  have hxφ : e i x ∈ tsupport (φ i) := subset_tsupport _ hφx
-  have hxt : x ∈ (t i).baseSet := hE i hx
-  -- The frame `tᵢ` at `x`, as an isomorphism `T : E_x ≃ V`.
-  set T := (t i).continuousLinearEquivAt ℂ x hxt
+          (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse))
+        (t.continuousLinearMapAt ℂ x u)) =
+      sectionSymbolRpow V (sectionClassicalPrincipalSymbol d P) (-σ) x ξ u := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  have hxt : x ∈ t.baseSet := hE hx
+  have hξ : ξ ≠ 0 := by
+    rintro rfl
+    simp at hη
+  -- `σ_d(P)(x, ξ)` is a strictly positive operator `A` on `E_x`, and `p(e x, η) = tₓ A tₓ⁻¹`.
   set A := LinearMap.toContinuousLinearMap (sectionClassicalPrincipalSymbol d P x ξ)
-  -- At the frequency of `ξ`, the leading part `pᵢ` is `T A T⁻¹`.
-  have hpA : (p i).coefficient (e i x, (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-      (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse)) =
-        T.conjContinuousAlgEquiv A := by
-    ext v
-    rw [coefficient_apply_eq_sectionClassicalPrincipalSymbol he hE hφθ ha hpd hpa hP i hx hxφ ξ hϱ
-      hη v, ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply,
-      Trivialization.continuousLinearEquivAt_symm_apply,
-      ← Trivialization.coe_continuousLinearEquivAt_eq (t i) hxt]
-    simp only [T, A, LinearMap.coe_toContinuousLinearMap']
-  -- The Balakrishnan integral of its normalized resolvent is `T A ^ (-σ) T⁻¹`.
-  rw [hcp i _ _ hϱ hη, hφψ₁ i _ hxφ, hφθ i _ hxφ,
-    coefficient_balakrishnanIntegral_normalizedResolvent_eq_conjContinuousAlgEquiv_rpow (hRneg i)
-      hσ0 hσ1 T (hp i) hA hpA]
-  simp only [Complex.ofReal_one, one_smul,
-    ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply]
-  rw [← Trivialization.coe_continuousLinearEquivAt_eq (t i) hxt,
-    ContinuousLinearEquiv.symm_apply_apply, Trivialization.continuousLinearEquivAt_apply]
-  exact (t i).symm_apply_apply_mk hxt _
+  have hA : IsStrictlyPositive A :=
+    LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mpr ⟨hPξ, hPinj⟩
+  set T := t.continuousLinearEquivAt ℂ x hxt
+  have hpA : p.coefficient (e x, (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+      (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)) = T.conjContinuousAlgEquiv A := by
+    ext1 v
+    rw [coefficient_apply_eq_continuousLinearMapAt_sectionClassicalPrincipalSymbol ha hpd hP hk hx
+      hθx hpa ξ hϱ hη v, ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply]
+    simp [T, A, hxt]
+  -- The Balakrishnan integral of the normalized resolvent of `tₓ A tₓ⁻¹` is `tₓ A ^ (-σ) tₓ⁻¹`.
+  rw [hcp _ hϱ hη,
+    coefficient_balakrishnanIntegral_normalizedResolvent_eq_conjContinuousAlgEquiv_rpow hRneg hσ
+      hσ1 T hp hA hpA, hθx, Complex.ofReal_one, one_smul, sectionSymbolRpow_of_ne_zero _ hξ]
+  simp [T, A, hxt]
 
-include hφ hφψ₁ hφθ ha hpd hpa in
-/-- **The principal symbol of Seeley's chart quantization of a fractional power on a bundle.** Let
-`P : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order `d` on a bundle with Hermitian
-fibres, read in charts `eᵢ` and frames `tᵢ` through cutoffs `φᵢ` adding up to `1` on `M`. Suppose
-that the symbol `aᵢ` of the compression `u ↦ θᵢ · tᵢ (P (tᵢ⁻¹ ((θᵢ u) ∘ eᵢ))) ∘ eᵢ⁻¹`, with
-`θᵢ = 1` on the support of `φᵢ`, is `pᵢ + qᵢ` over the support of `φᵢ` with `qᵢ` of order
-`d - 1`, where `pᵢ` is parameter-elliptic on a set `Rᵢ` of reciprocal parameters containing the
-open negative real axis and homogeneous of degree `d` above a radius `ϱᵢ`. Let `0 < σ < 1`, and let
-`cᵢ` be classical symbols of order `-d σ` whose principal symbol at nonzero frequencies of norm at
-least `ϱᵢ` is `ψ₁ᵢ(x)` times the Balakrishnan integral of the normalized resolvent `(1 - r pᵢ)⁻¹`,
-with `ψ₁ᵢ = 1` on the support of `φᵢ`. Such classical symbols exist
-(`TauCeti.exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantization_comp_eq_sub`);
-in Seeley's construction (Seeley 1967; Shubin, Chapter II, §10) they are the chart symbols of
-`A^{-σ}`, an identification this theorem does not use.
+end Chart
+
+/-! ### Sums over finitely many charts -/
+
+open scoped ComplexOrder in
+/-- **The principal symbol of Seeley's chart description of a fractional power.** Let `P` be a
+classical pseudodifferential operator of order `d` on the sections of `E`, `eᵢ` finitely many charts
+whose sources lie in the base sets of trivializations `tᵢ` of `E`, and `φᵢ` cutoffs in these charts
+whose readings on `M` add up to `1`. Let `aᵢ` be the symbol of the compression
+`u ↦ θᵢ · tᵢ (P (tᵢ⁻¹ ((θᵢ u) ∘ eᵢ))) ∘ eᵢ⁻¹` of `P`, and suppose that over the support of `φᵢ`,
+where the cutoff `θᵢ` is `1`, `aᵢ = pᵢ + qᵢ` with `qᵢ` of order less than `d`, where `pᵢ` is
+homogeneous of degree `d` above a radius `ϱᵢ` and parameter-elliptic on a set `Rᵢ` of reciprocal
+parameters containing the open negative real axis. Let `0 < σ < 1`, and let `cᵢ` be classical
+symbols of order `-d σ` whose principal symbols over the support of `φᵢ`, at nonzero frequencies of
+norm at least `ϱᵢ`, are the Balakrishnan integral of the normalized resolvent `(1 - r pᵢ)⁻¹`.
 
 Then at every covector `ξ ∈ T*ₓM` at which `σ_d(P)(x, ξ)` is a positive and injective endomorphism
 of `E_x`, the sum `∑ᵢ θᵢ Op(cᵢ) φᵢ` of the chart quantizations of the `cᵢ` has principal symbol
-`σ_d(P)(x, ξ) ^ (-σ)`, the real power of the continuous functional calculus of `E_x`. -/
+`σ_d(P)(x, ξ) ^ (-σ)` of order `-d σ`, the real power of the continuous functional calculus of the
+fibre `E_x`. This is the counterpart, for a positive non-scalar principal symbol and fractional
+exponents `-σ`, of the Laplace-type theorem
+`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul`. -/
 theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_sectionSymbolRpow_neg
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators d) {σ : ℝ} (hσ0 : 0 < σ)
-    (hσ1 : σ < 1) {k : ℝ} (hk : k = -(d * σ)) {c : ι → ClassicalSymbol n V V k}
-    (hcp : ∀ i x ξ, ϱ i ≤ ‖ξ‖ → ξ ≠ 0 → (c i).principal.coefficient (x, ξ) = ψ₁ i x •
-      (balakrishnanIntegral (hRneg i) hσ0 hσ1
-        (hasParameterDecay_normalizedResolvent (hp i))).coefficient (x, ξ))
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators d) {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
+    (hE : ∀ i, (e i).source ⊆ (t i).baseSet)
+    {φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
+    (hφθ : ∀ i, ∀ y ∈ tsupport (φ i), θ i y = 1)
+    {a : ι → Symbol n V V d}
+    (ha : ∀ i (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+      quantizeSchwartzValue (a i).coefficient u y = θ i y • (t i).continuousLinearMapAt ℂ
+        ((e i).symm y) (P ((t i).chartCutoffSection (he i) (hE i) (θ i) u) ((e i).symm y)))
+    {R : ι → Opens ℂ} (hRneg : ∀ i, ∀ τ : ℝ, τ < 0 → (τ : ℂ) ∈ R i) {p : ι → Symbol n V V d}
+    (hp : ∀ i, (p i).IsParameterElliptic (R i)) {ϱ : ι → ℝ}
+    (hpd : ∀ i, (p i).IsHomogeneousAbove d (ϱ i))
+    (hpa : ∀ i, ∃ k < d, ∃ q : Symbol n V V k, ∀ y ∈ tsupport (φ i), ∀ η,
+      (p i).coefficient (y, η) + q.coefficient (y, η) = (a i).coefficient (y, η))
+    {σ : ℝ} (hσ : 0 < σ) (hσ1 : σ < 1) {m' : ℝ} (hm' : m' = -(d * σ))
+    {c : ι → ClassicalSymbol n V V m'}
+    (hcp : ∀ i, ∀ y ∈ tsupport (φ i), ∀ η, ϱ i ≤ ‖η‖ → η ≠ 0 →
+      (c i).principal.coefficient (y, η) = (WeakParameterSymbol.balakrishnanIntegral (hRneg i) hσ
+        hσ1 (WeakParameterSymbol.hasParameterDecay_normalizedResolvent (hp i))).coefficient (y, η))
     {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
     (hPξ : (sectionClassicalPrincipalSymbol d P x ξ).IsPositive)
     (hPinj : Function.Injective (sectionClassicalPrincipalSymbol d P x ξ)) :
-    sectionClassicalPrincipalSymbol k (∑ i, (e i).sectionChartQuantization (he i) (t i) (t i)
+    sectionClassicalPrincipalSymbol m' (∑ i, (e i).sectionChartQuantization (he i) (t i) (t i)
         (θ i) (φ i) (((e i).symm_image_tsupport_subset_source (θ i)).trans (hE i))
         (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i)) (c i)) x ξ =
       sectionSymbolRpow V (sectionClassicalPrincipalSymbol d P) (-σ) x ξ := by
-  subst hk
+  subst hm'
   rcases eq_or_ne ξ 0 with rfl | hξ
   · simp [sectionClassicalPrincipalSymbol_zero_covector]
-  have := VectorBundle.finiteDimensional ℂ V E x
-  -- Scale `ξ` so that its frequencies in all charts at `x` exceed `∑ᵢ |ϱᵢ|`, hence every
-  -- homogeneity radius; both sides are homogeneous of degree `-d σ` in `ξ`.
+  -- Scale `ξ` by `τ > 0` so that its frequencies in all charts at `x` exceed every radius `ϱᵢ`;
+  -- both sides are homogeneous of degree `-d σ` in `ξ`.
   obtain ⟨τ, hτ, hτR⟩ := exists_pos_forall_lt_norm_toDual_symm_comp_inverse_mvfderiv_smul
     (fun i ↦ IsManifold.maximalAtlas_subset_of_le (by simp) (he i)) hξ (∑ i, |ϱ i|)
   -- `σ_d(P)(x, τ ξ) = τ ^ d σ_d(P)(x, ξ)` is again positive and injective.
-  have hPτ := sectionClassicalPrincipalSymbol_smul_covector (m := d) (P := P) x ξ hτ
-  have hτd : (((τ ^ d : ℝ)) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Real.rpow_pos_of_pos hτ d).ne'
-  have hA : IsStrictlyPositive
-      (LinearMap.toContinuousLinearMap (sectionClassicalPrincipalSymbol d P x (τ • ξ))) := by
-    rw [LinearMap.isStrictlyPositive_toContinuousLinearMap_iff, hPτ]
-    refine ⟨hPξ.smul_of_nonneg (Complex.zero_le_real.2 (Real.rpow_pos_of_pos hτ d).le),
-      fun u v huv ↦ hPinj (smul_right_injective _ hτd ?_)⟩
-    simpa only [LinearMap.smul_apply] using huv
-  -- In every chart at `x` where `φᵢ` does not vanish, the principal symbol of `cᵢ` reads
-  -- `σ_d(P)(x, τ ξ) ^ (-σ)`.
+  have hτd : 0 < τ ^ d := Real.rpow_pos_of_pos hτ d
+  have hPτ := sectionClassicalPrincipalSymbol_smul_covector (P := P) (m := d) x ξ hτ
+  have hPτpos : (sectionClassicalPrincipalSymbol d P x (τ • ξ)).IsPositive := by
+    rw [hPτ]
+    exact hPξ.smul_of_nonneg (Complex.zero_le_real.2 hτd.le)
+  have hPτinj : Function.Injective (sectionClassicalPrincipalSymbol d P x (τ • ξ)) := by
+    rw [hPτ, LinearMap.coe_smul]
+    exact (smul_right_injective (E x) (Complex.ofReal_ne_zero.2 hτd.ne')).comp hPinj
+  -- In every chart at `x` where `φᵢ` does not vanish, the weighted chart principal symbol of `cᵢ`
+  -- at the frequency of `τ ξ` is `σ_d(P)(x, τ ξ) ^ (-σ)`.
+  choose k hk q hq using hpa
   have h := sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_of_forall_eq he t t
     (fun i ↦ ((e i).symm_image_tsupport_subset_source (θ i)).trans (hE i))
     (fun i ↦ ((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i)) hφ c (x := x)
-    (ξ := τ • ξ) (S := sectionSymbolRpow V (sectionClassicalPrincipalSymbol d P) (-σ) x (τ • ξ))
-    fun i hx hφx u ↦ by
+    (ξ := τ • ξ) fun i hx hφx u ↦ by
+      have hxφ : e i x ∈ tsupport (φ i) := subset_tsupport _ hφx
       have hϱR : |ϱ i| < _ := (Finset.single_le_sum (fun j _ ↦ abs_nonneg (ϱ j))
         (Finset.mem_univ i)).trans_lt (hτR i hx)
-      rw [sectionSymbolRpow_of_ne_zero _ (smul_ne_zero hτ.ne' hξ),
-        smul_symm_coefficient_principal_apply_eq_rpow_neg he hE hφψ₁ hφθ ha hRneg hp hpd hpa hP
-          hσ0 hσ1 hcp i hx hφx (τ • ξ) ((le_abs_self _).trans hϱR.le)
-          (norm_pos_iff.1 ((abs_nonneg _).trans_lt hϱR)) hA u]
-      simp only [ContinuousLinearMap.coe_coe]
+      exact smul_symm_coefficient_principal_apply_eq_sectionSymbolRpow (ha i) (hpd i) hP
+        (hRneg i) (hp i) hσ hσ1 (hk i) hx (hφθ i _ hxφ) (hcp i _ hxφ) (hq i _ hxφ) (τ • ξ)
+        ((le_abs_self _).trans hϱR.le) (norm_pos_iff.1 ((abs_nonneg _).trans_lt hϱR)) hPτpos
+        hPτinj u
   rw [sectionClassicalPrincipalSymbol_smul_covector x ξ hτ,
     sectionSymbolRpow_smul_covector
       sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols _ x ξ hτ, mul_neg] at h

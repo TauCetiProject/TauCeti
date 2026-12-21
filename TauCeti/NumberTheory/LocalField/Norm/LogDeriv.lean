@@ -84,7 +84,7 @@ theorem ContinuousMonoidHom.logDeriv_eq_zsmul_trace_iff (δ : Kˣ →ₜ* ℚ_[p
   rw [← map_nhds_subtypeVal_eq_nhds (unitFiltration K 0).one_mem
     (unitFiltration_mem_nhds_one 0), Filter.eventually_map]
   -- The subtype point given by the neighbourhood map is the identity of the unit subgroup.
-  simp only [MonoidHom.zpow_apply]
+  simp only [pow_apply]
   change (∀ᶠ u in 𝓝 (1 : unitFiltration K 0), δ u.val = Algebra.normUnits ℚ_[p] u.val ^ k) ↔ _
   rw [hb.eventually_iff]
   simp only [true_and]

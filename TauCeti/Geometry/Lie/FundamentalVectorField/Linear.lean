@@ -67,6 +67,8 @@ of a principal connection into the curvature of the induced connection.
 * `TauCeti.fundamentalLinearMap_apply_smul`: the infinitesimal action is linear over every field of
   scalars commuting with the action.
 * `TauCeti.smul_fundamentalLinearMap`: equivariance of the infinitesimal action under `Ad`.
+* `TauCeti.apply_adjointContinuousLinearMap_eq_of_fundamentalLinearMap_eq_smul`: a linear form `L`
+  with `ξ_V = L(ξ) J₀`, for a complex structure `J₀` commuting with the action, is `Ad`-invariant.
 * `TauCeti.mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap`: the Leibniz rule for
   `y ↦ g y • u y`.
 * `TauCeti.fundamentalLinearMap_mfderiv_apply`: along a map `φ` through the identity, `dφ v` acts
@@ -302,6 +304,25 @@ theorem smul_fundamentalLinearMap [LieGroup I 1 G] (g : G) (ξ : GroupLieAlgebra
     NormedSpace.fromTangentSpace_symm_apply, mvfderiv_smul_left,
     ← fundamentalLinearMap_apply_eq_fundamentalVectorField]
   rw [h, fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply]
+
+/-- **A scalar infinitesimal action is invariant under the adjoint action.** Let `G` act linearly
+on `V`, commuting with a complex structure `J₀`, and suppose that the infinitesimal action is
+`ξ_V = L(ξ) J₀` for a linear form `L` on the Lie algebra. Then `L ∘ Ad_g = L` for every `g ∈ G`:
+the action of `g` intertwines `ξ_V` with `(Ad_g ξ)_V` and commutes with `J₀`, which is injective. -/
+theorem apply_adjointContinuousLinearMap_eq_of_fundamentalLinearMap_eq_smul [LieGroup I 1 G]
+    [Nontrivial V] {J₀ : V →L[ℝ] V} {L : E →L[ℝ] ℝ}
+    (hJ₀ : ∀ (g : G) v, J₀ (g • v) = g • J₀ v) (hsq : ∀ a : V, J₀ (J₀ a) = -a)
+    (hLJ : ∀ (ξ : E) (v : V), fundamentalLinearMap I G V ξ v = L ξ • J₀ v)
+    (g : G) (ξ : E) : L (Lie.adjointContinuousLinearMap (I := I) g ξ) = L ξ := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  have hJ : J₀ (g • v) ≠ 0 := fun h ↦ by
+    have h' := hsq (g • v)
+    rw [h, map_zero, eq_comm, neg_eq_zero, smul_eq_zero_iff_eq] at h'
+    exact hv h'
+  have h := smul_fundamentalLinearMap (I := I) g ξ v
+  rw [hLJ ξ v, smul_comm, ← hJ₀] at h
+  exact (smul_left_injective ℝ hJ
+    (h.trans (hLJ (Lie.adjointContinuousLinearMap (I := I) g ξ) (g • v)))).symm
 
 end Real
 

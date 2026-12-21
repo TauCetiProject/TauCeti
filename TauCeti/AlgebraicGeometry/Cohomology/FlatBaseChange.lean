@@ -441,6 +441,24 @@ theorem epi_sectionsPullbackExtend_app_top_of_surjective_cohomologyBaseChange_ze
   obtain ⟨x, hx⟩ := (EquivLike.comp_surjective _ _).1 h y
   exact ⟨_, hx⟩
 
+/-- Under surjective zeroth cohomology base change, some global section has nonzero
+pullback if the base-changed module has nontrivial zeroth cohomology. -/
+theorem exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero
+    (M : X.Modules)
+    (h : Function.Surjective (cohomologyBaseChange H M 0))
+    [Nontrivial (Cohomology ((Scheme.Modules.pullback g).obj M) 0)] :
+    ∃ s : Γ(M, ⊤), g.pullbackSections M ⊤ s ≠ 0 := by
+  by_contra! hn
+  have hpb (x : Cohomology M 0) : g.cohomologyPullback M 0 x = 0 := by
+    apply (cohomologyZeroEquiv _).injective
+    rw [map_zero, g.cohomologyZeroEquiv_cohomologyPullback]
+    exact hn (cohomologyZeroEquiv M x)
+  have htop := LinearMap.range_eq_top.mpr h
+  rw [range_cohomologyBaseChange] at htop
+  have hbot : Submodule.span R' (Set.range (g.cohomologyPullback M 0)) = ⊥ :=
+    Submodule.span_eq_bot.mpr (by rintro _ ⟨x, rfl⟩; exact hpb x)
+  exact top_ne_bot (htop.symm.trans hbot)
+
 section Opens
 
 variable (M : X.Modules)
@@ -869,5 +887,24 @@ theorem eulerCharBelow_pullback_eq_of_isPullback [CompactSpace X]
       finrank_cohomology_pullback_eq_of_isPullback H]
 
 end Field
+
+/-- Pulling a quasi-compact quasi-separated scheme back along a morphism of field spectra
+preserves `Module.finrank` of its structure-sheaf cohomology in every degree. -/
+theorem finrank_cohomology_trivial_pullback
+    (k K : Type u) [Field k] [Field K] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+    [CompactSpace X] [QuasiSeparatedSpace X] (g : Spec (.of K) ⟶ Spec (.of k)) (n : ℕ) :
+    letI : (pullback g (X ↘ Spec (.of k))).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
+    Module.finrank K (Cohomology (InvertibleSheaf.trivial (pullback g (X ↘ Spec (.of k)))).obj n) =
+      Module.finrank k (Cohomology (InvertibleSheaf.trivial X).obj n) := by
+  let _ : Algebra k K := (Spec.preimage g).hom.toAlgebra
+  have hg : Spec.map (CommRingCat.ofHom (algebraMap k K)) = g := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
+  let _ : (pullback g (X ↘ Spec (.of k))).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
+  have H : IsPullback (pullback.snd g (X ↘ Spec (.of k)))
+      (pullback.fst g (X ↘ Spec (.of k))) (X ↘ Spec (.of k))
+      (Spec.map (CommRingCat.ofHom (algebraMap k K))) := by
+    rw [hg]
+    exact (IsPullback.of_hasPullback g (X ↘ Spec (.of k))).flip
+  exact finrank_cohomology_trivial_eq_of_isPullback H n
 
 end TauCeti.AlgebraicGeometry

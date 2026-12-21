@@ -46,13 +46,25 @@ point `x` carries a continuous character trivial on its stabilizer
 (`IsCompact.exists_finset_smul_eq_mul_ne_zero`). For a torus acting without fixed points, this is
 the statement that the equivariant cohomology is killed by a product of nonzero weights, the
 vanishing on which the localization theorem rests; see
-`TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.FixedPointFree`.
+`TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Localization`.
+
+If instead the `Fⱼ` have no common zero outside an invariant open set `V ⊆ X`, the same product
+`c = c₁(χ_{j₁}) ⋯ c₁(χ_{j_r})` annihilates the kernel and the cokernel of the restriction
+`H*(P ×_G X; ℤ) → H*(P ×_G V; ℤ)`: `π^* c * y = 0` for every class `y` vanishing on `P ×_G V`
+(`singularCohomologyAlgHom_projHom_list_prod_characterFirstChernClass_mul_eq_zero`), and
+`π_V^* c * z` extends to `P ×_G X` for every class `z` of `P ×_G V`
+(`exists_singularCohomologyAlgHom_totalSpaceMap_eq_list_prod_characterFirstChernClass_mul`).
 
 ## Main results
 
 * `singularCohomologyAlgHom_projHom_list_prod_characterFirstChernClass_eq_zero`, in the namespace
   `TauCeti.PrincipalBundle`: the product of the first Chern classes of the weights of finitely
   many equivariant functions without common zero pulls back to zero on the associated bundle.
+* `singularCohomologyAlgHom_projHom_list_prod_characterFirstChernClass_mul_eq_zero` and
+  `exists_singularCohomologyAlgHom_totalSpaceMap_eq_list_prod_characterFirstChernClass_mul`, in
+  the namespace `TauCeti.PrincipalBundle`: when the functions have no common zero outside an
+  invariant open set `V`, that product kills the kernel and the cokernel of the restriction to the
+  associated bundle with fibre `V`.
 
 ## References
 
@@ -66,7 +78,11 @@ public section
 
 noncomputable section
 
-open Bundle
+open Bundle CategoryTheory MonoidalCategory DirectSum Topology
+
+-- The integral cohomology rings in unit coefficients are formed with the `ℤ`-linear structure of a
+-- category of modules, as is the codomain of `TopCat.uliftIntegralCohomologyEquiv`.
+attribute [local instance 1100] ModuleCat.instLinear
 
 namespace TauCeti.PrincipalBundle
 
@@ -74,6 +90,41 @@ variable {G : Type} [Group G] [TopologicalSpace G] {B : Type} [TopologicalSpace 
   (P : B → Type) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   {X : Type} [TopologicalSpace X] [MulAction G X] [ContinuousSMul G X]
+
+/-- The invariant open sets `Uⱼ = {Fⱼ ≠ 0}` of functions `Fⱼ` of weights `χⱼ`, `j ∈ l`, on whose
+associated bundles `P ×_G Uⱼ` the first Chern classes `c₁(χⱼ)` pull back to zero: the phase
+`Fⱼ / ‖Fⱼ‖` is a circle-valued map of weight `χⱼ` on `Uⱼ`. -/
+private theorem exists_subMulAction_singularCohomologyAlgHom_projHom_eq_zero {ι : Type*}
+    (χ : ι → G →ₜ* Circle) {F : ι → X → ℂ} {l : List ι} (hF : ∀ j ∈ l, Continuous (F j))
+    (hFχ : ∀ j ∈ l, ∀ (g : G) (x : X), F j (g • x) = χ j g * F j x) :
+    ∃ U : ι → SubMulAction G X, (∀ j ∈ l, IsOpenEmbedding (U j).subtype) ∧
+      (∀ j ∈ l, (U j : Set X) = {x | F j x ≠ 0}) ∧
+      ∀ j ∈ l, TopCat.singularCohomologyAlgHom (AssociatedBundle.projHom G P (U j))
+        (DirectSum.of _ 2
+          ((TopCat.of B).uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P (χ j)))) =
+        0 := by
+  classical
+  -- Off `l` the pieces are irrelevant; take the whole space there.
+  let U (j : ι) : SubMulAction G X :=
+    if hj : j ∈ l then nonvanishingSubMulAction (χ := χ j) (hFχ j hj) else ⊤
+  have hU (j : ι) (hj : j ∈ l) : (U j : Set X) = {x | F j x ≠ 0} := by
+    simp [U, hj]
+  refine ⟨U, fun j hj ↦ ?_, hU, fun j hj ↦ ?_⟩
+  · -- Each piece is an open subset.
+    refine IsOpen.isOpenEmbedding_subtypeVal ?_
+    rw [hU j hj]
+    exact isOpen_ne_fun (hF j hj) continuous_const
+  · -- On the piece of `j`, the phase of `F j` is a circle-valued map of weight `χ j`.
+    obtain ⟨u, hu, -, huχ⟩ :=
+      exists_continuousOn_phase_smul_eq_mul (χ := (χ j : G →* Circle)) (hF j hj) (hFχ j hj)
+    have hmem (x : U j) : F j x ≠ 0 := by
+      have := x.property
+      rwa [← SetLike.mem_coe, hU j hj] at this
+    have hzero := singularCohomologyMap_projHom_characterFirstChernClass_eq_zero P (χ j)
+      (s := fun x : U j ↦ u x)
+      (hu.comp_continuous continuous_subtypeVal hmem) fun g x ↦ huχ g x (hmem x)
+    rw [TopCat.singularCohomologyAlgHom_of, ← TopCat.uliftIntegralCohomologyEquiv_naturality,
+      hzero, map_zero, map_zero]
 
 /-- **A product of lines of characters killed by equivariant functions without common zero.** Let
 `P` be a principal `G`-bundle over `B`, let `X` carry a continuous action of `G`, and let
@@ -89,30 +140,66 @@ theorem singularCohomologyAlgHom_projHom_list_prod_characterFirstChernClass_eq_z
       (l.map fun j ↦ DirectSum.of _ 2
         ((TopCat.of B).uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P (χ j)))).prod =
       0 := by
-  classical
-  -- Off `l` the pieces are irrelevant; take the whole space there.
-  let U (j : ι) : SubMulAction G X :=
-    if hj : j ∈ l then nonvanishingSubMulAction (χ := χ j) (hFχ j hj) else ⊤
-  have hU (j : ι) (hj : j ∈ l) : (U j : Set X) = {x | F j x ≠ 0} := by
-    simp [U, hj]
+  obtain ⟨U, hUemb, hU, hzero⟩ :=
+    exists_subMulAction_singularCohomologyAlgHom_projHom_eq_zero P χ hF hFχ
   refine AssociatedBundle.singularCohomologyAlgHom_projHom_list_prod_eq_zero
-    (F' := fun j ↦ U j) (fun j ↦ (U j).subtype) (fun j hj ↦ ?_) (fun x ↦ ?_) (fun j hj ↦ ?_)
-  · -- Each piece is an open subset.
-    refine IsOpen.isOpenEmbedding_subtypeVal ?_
-    rw [hU j hj]
-    exact isOpen_ne_fun (hF j hj) continuous_const
-  · obtain ⟨j, hj, hx⟩ := hl x
-    exact ⟨j, hj, ⟨x, by rw [SetLike.mem_coe.symm, hU j hj]; exact hx⟩, rfl⟩
-  · -- On the piece of `j`, the phase of `F j` is a circle-valued map of weight `χ j`.
-    obtain ⟨u, hu, -, huχ⟩ :=
-      exists_continuousOn_phase_smul_eq_mul (χ := (χ j : G →* Circle)) (hF j hj) (hFχ j hj)
-    have hmem (x : U j) : F j x ≠ 0 := by
-      have := x.property
-      rwa [← SetLike.mem_coe, hU j hj] at this
-    have hzero := singularCohomologyMap_projHom_characterFirstChernClass_eq_zero P (χ j)
-      (s := fun x : U j ↦ u x)
-      (hu.comp_continuous continuous_subtypeVal hmem) fun g x ↦ huχ g x (hmem x)
-    rw [TopCat.singularCohomologyAlgHom_of, ← TopCat.uliftIntegralCohomologyEquiv_naturality,
-      hzero, map_zero, map_zero]
+    (F' := fun j ↦ U j) (fun j ↦ (U j).subtype) hUemb (fun x ↦ ?_) hzero
+  obtain ⟨j, hj, hx⟩ := hl x
+  exact ⟨j, hj, ⟨x, by rw [← SetLike.mem_coe, hU j hj]; exact hx⟩, rfl⟩
+
+/-- **Lines of characters kill the classes vanishing near the common zeros of equivariant
+functions.** Let `P` be a principal `G`-bundle over `B`, let `X` carry a continuous action of `G`,
+let `V ⊆ X` be an invariant open set, and let `Fⱼ : X → ℂ`, `j ∈ l`, be continuous functions of
+weights `χⱼ` with no common zero outside `V`. If a class `y` of `P ×_G X` pulls back to zero on
+`P ×_G V`, then `π^* (c₁(χ_{j₁}) ⋯ c₁(χ_{j_r})) * y = 0`, the product taken in the order of `l`. -/
+theorem singularCohomologyAlgHom_projHom_list_prod_characterFirstChernClass_mul_eq_zero
+    {ι : Type*} (χ : ι → G →ₜ* Circle) {F : ι → X → ℂ} {l : List ι}
+    (hF : ∀ j ∈ l, Continuous (F j))
+    (hFχ : ∀ j ∈ l, ∀ (g : G) (x : X), F j (g • x) = χ j g * F j x)
+    (V : SubMulAction G X) (hV : IsOpen (V : Set X)) (hl : ∀ x ∉ V, ∃ j ∈ l, F j x ≠ 0)
+    {y : ⨁ n, ((TopCat.of (TotalSpace X (AssociatedBundle G P X))).singularCohomology
+      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n : Type)}
+    (hy : TopCat.singularCohomologyAlgHom (TopCat.ofHom ⟨AssociatedBundle.totalSpaceMap (P := P)
+      V.subtype, AssociatedBundle.continuous_totalSpaceMap _ continuous_subtypeVal⟩) y = 0) :
+    TopCat.singularCohomologyAlgHom (AssociatedBundle.projHom G P X)
+      (l.map fun j ↦ DirectSum.of _ 2
+        ((TopCat.of B).uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P (χ j)))).prod *
+      y = 0 := by
+  obtain ⟨U, hUemb, hU, hzero⟩ :=
+    exists_subMulAction_singularCohomologyAlgHom_projHom_eq_zero P χ hF hFχ
+  refine AssociatedBundle.singularCohomologyAlgHom_projHom_list_prod_mul_eq_zero
+    (F' := fun j ↦ U j) (fun j ↦ (U j).subtype) hUemb V.subtype hV.isOpenEmbedding_subtypeVal
+    (fun x hx ↦ ?_) hzero hy
+  obtain ⟨j, hj, hxj⟩ := hl x fun hxV ↦ hx ⟨⟨x, hxV⟩, rfl⟩
+  exact ⟨j, hj, ⟨x, by rw [← SetLike.mem_coe, hU j hj]; exact hxj⟩, rfl⟩
+
+/-- **Classes near the common zeros of equivariant functions extend after multiplication by their
+lines of characters.** Let `P` be a principal `G`-bundle over `B`, let `X` carry a continuous action
+of `G`, let `V ⊆ X` be an invariant open set, and let `Fⱼ : X → ℂ`, `j ∈ l`, be continuous functions
+of weights `χⱼ` with no common zero outside `V`. Then for every class `z` of `P ×_G V` the product
+`π_V^* (c₁(χ_{j₁}) ⋯ c₁(χ_{j_r})) * z`, taken in the order of `l`, is the pullback of a class of
+`P ×_G X`. -/
+theorem exists_singularCohomologyAlgHom_totalSpaceMap_eq_list_prod_characterFirstChernClass_mul
+    {ι : Type*} (χ : ι → G →ₜ* Circle) {F : ι → X → ℂ} {l : List ι}
+    (hF : ∀ j ∈ l, Continuous (F j))
+    (hFχ : ∀ j ∈ l, ∀ (g : G) (x : X), F j (g • x) = χ j g * F j x)
+    (V : SubMulAction G X) (hV : IsOpen (V : Set X)) (hl : ∀ x ∉ V, ∃ j ∈ l, F j x ≠ 0)
+    (z : ⨁ n, ((TopCat.of (TotalSpace V (AssociatedBundle G P V))).singularCohomology
+      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n : Type)) :
+    ∃ y : ⨁ n, ((TopCat.of (TotalSpace X (AssociatedBundle G P X))).singularCohomology
+      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n : Type),
+      TopCat.singularCohomologyAlgHom (TopCat.ofHom ⟨AssociatedBundle.totalSpaceMap (P := P)
+        V.subtype, AssociatedBundle.continuous_totalSpaceMap _ continuous_subtypeVal⟩) y =
+        TopCat.singularCohomologyAlgHom (AssociatedBundle.projHom G P V)
+          (l.map fun j ↦ DirectSum.of _ 2
+            ((TopCat.of B).uliftIntegralCohomologyEquiv 2
+              (characterFirstChernClass P (χ j)))).prod * z := by
+  obtain ⟨U, hUemb, hU, hzero⟩ :=
+    exists_subMulAction_singularCohomologyAlgHom_projHom_eq_zero P χ hF hFχ
+  refine AssociatedBundle.exists_singularCohomologyAlgHom_totalSpaceMap_eq_mul
+    (F' := fun j ↦ U j) (fun j ↦ (U j).subtype) hUemb V.subtype hV.isOpenEmbedding_subtypeVal
+    (fun x hx ↦ ?_) hzero z
+  obtain ⟨j, hj, hxj⟩ := hl x fun hxV ↦ hx ⟨⟨x, hxV⟩, rfl⟩
+  exact ⟨j, hj, ⟨x, by rw [← SetLike.mem_coe, hU j hj]; exact hxj⟩, rfl⟩
 
 end TauCeti.PrincipalBundle

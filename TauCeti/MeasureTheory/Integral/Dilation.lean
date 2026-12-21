@@ -63,6 +63,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
 * `MeasureTheory.Measure.integral_comp_homothety`: the Bochner counterpart, for every ratio `r`.
 * `MeasureTheory.Measure.integral_pow_finrank_smul_comp_add_smul_sub`: for `t > 0`, the
   substitution `w = x + t • (y - x)`, of Jacobian `t ^ n`, preserves the Bochner integral.
+* `MeasureTheory.Measure.map_addHaar_const_add_smul`: the image of an additive Haar measure under
+  the affine map `y ↦ c + r • y`, `r ≠ 0`, is the measure scaled by `|(r ^ n)⁻¹|`.
 * `MeasureTheory.Measure.setLIntegral_comp_add_smul`: the `lintegral_comp_smul` law for the
   affine map `y ↦ c + r • y`, on the preimage of any set.
 * `MeasureTheory.Measure.lintegral_comp_mul_add`: the `ℝ` specialization for `t ↦ a * t + b`,
@@ -76,6 +78,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   `B(0, r)` to `B(c, R r)`, for `R > 0`, with factor `(R ^ n)⁻¹`.
 * `MeasureTheory.Measure.measure_eq_ofReal_mul_measure_preimage_sub_smul`: the corresponding
   scaling of the measure of a set under `z ↦ r⁻¹ • (x - z)`.
+* `MeasureTheory.Measure.setIntegral_ball_comp_inv_smul_sub`: for `R > 0`, the Bochner integral
+  over `B(c, R)` of `y ↦ g (R⁻¹ • (y - c))` is `Rⁿ` times the integral of `g` over the unit ball.
 * `MeasureTheory.Measure.map_mul_pi_addHaar_eq_smul`: the image of an additive Haar measure on
   `ℝ^ι` under `x ↦ (cᵢ xᵢ)ᵢ` is the measure scaled by `|∏ᵢ cᵢ|⁻¹`.
 * `TauCeti.integral_eq_smul_integral_add_mul`: `∫ y, F y = L • ∫ u, F (b + L * u)` on `ℝ` for
@@ -164,6 +168,17 @@ theorem integral_pow_finrank_smul_comp_add_smul_sub {F : Type*} [NormedAddCommGr
   rw [integral_smul, integral_comp_homothety, smul_smul, abs_of_pos (by positivity),
     mul_inv_cancel₀ (by positivity), one_smul]
 
+/-- **The image of an additive Haar measure under an affine dilation.** For `r ≠ 0`, pushing an
+additive Haar measure forward along `y ↦ c + r • y` multiplies it by `|(r ^ n)⁻¹|`, where `n` is the
+dimension of the ambient space. -/
+theorem map_addHaar_const_add_smul (c : E) {r : ℝ} (hr : r ≠ 0) :
+    μ.map (fun y ↦ c + r • y) = ENNReal.ofReal |(r ^ finrank ℝ E)⁻¹| • μ := by
+  calc μ.map (fun y ↦ c + r • y) = (μ.map (r • ·)).map (c + ·) :=
+        (Measure.map_map (measurable_const_add c) (measurable_const_smul r)).symm
+    _ = _ := by
+        rw [map_addHaar_smul μ hr, Measure.map_smul _ (measurable_const_add c).aemeasurable,
+          map_add_left_eq_self]
+
 /-- **Affine scaling of a set lower Lebesgue integral.** Precomposing with `y ↦ c + r • y`,
 `r ≠ 0`, and integrating over the preimage of a set `s` gives `|(r ^ n)⁻¹|` times the integral over
 `s`, where `n` is the dimension of the ambient space. Neither `g` nor `s` need be measurable. -/
@@ -172,14 +187,8 @@ theorem setLIntegral_comp_add_smul (g : E → ℝ≥0∞) (c : E) {r : ℝ} (hr 
       ENNReal.ofReal |(r ^ finrank ℝ E)⁻¹| * ∫⁻ z in s, g z ∂μ := by
   have he : MeasurableEmbedding fun y : E ↦ c + r • y :=
     (measurableEmbedding_addLeft c).comp (measurableEmbedding_const_smul₀ hr)
-  have hmap : μ.map (fun y ↦ c + r • y) = ENNReal.ofReal |(r ^ finrank ℝ E)⁻¹| • μ := by
-    calc μ.map (fun y ↦ c + r • y) = (μ.map (r • ·)).map (c + ·) :=
-          (Measure.map_map (measurable_const_add c) (measurable_const_smul r)).symm
-      _ = _ := by
-          rw [map_addHaar_smul μ hr, Measure.map_smul _ (measurable_const_add c).aemeasurable,
-            map_add_left_eq_self]
-  rw [← he.lintegral_map, ← he.restrict_map, hmap, Measure.restrict_smul, lintegral_smul_measure,
-    smul_eq_mul]
+  rw [← he.lintegral_map, ← he.restrict_map, map_addHaar_const_add_smul μ c hr,
+    Measure.restrict_smul, lintegral_smul_measure, smul_eq_mul]
 
 /-- **Affine scaling of the lower Lebesgue integral on `ℝ`.** Precomposing with `t ↦ a * t + b`,
 `a ≠ 0`, rescales a lower Lebesgue integral against an additive Haar measure on `ℝ` by `|a⁻¹|`.
@@ -253,6 +262,28 @@ theorem setIntegral_ball_comp_add_smul {F : Type*} [NormedAddCommGroup F] [Norme
     simp only [Set.mem_preimage, mem_ball, dist_eq_norm, add_sub_cancel_left, sub_zero, norm_smul,
       Real.norm_of_nonneg hR.le, mul_lt_mul_iff_right₀ hR]
   rw [← hpre, setIntegral_comp_add_smul μ f c R, abs_of_pos (by positivity)]
+
+open Metric in
+/-- **Affine scaling of a Bochner integral over a ball.** For `R > 0`, the substitution
+`z = R⁻¹ • (y - c)` maps the ball `B(c, R)` onto the unit ball, with Jacobian `R⁻ⁿ` where `n` is
+the dimension of the ambient space:
+`∫_{B(c, R)} g (R⁻¹ • (y - c)) dy = Rⁿ • ∫_{B(0, 1)} g(z) dz`. As for
+`MeasureTheory.Measure.integral_comp_smul`, `g` need not be integrable. -/
+theorem setIntegral_ball_comp_inv_smul_sub {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (g : E → F) (c : E) {R : ℝ} (hR : 0 < R) :
+    ∫ y in ball c R, g (R⁻¹ • (y - c)) ∂μ = R ^ finrank ℝ E • ∫ z in ball 0 1, g z ∂μ := by
+  have hmem (y : E) : R⁻¹ • (y - c) ∈ ball (0 : E) 1 ↔ y ∈ ball c R := by
+    rw [mem_ball_zero_iff, mem_ball_iff_norm, norm_smul, norm_inv, Real.norm_of_nonneg hR.le,
+      inv_mul_lt_iff₀ hR, mul_one]
+  have hind : (ball c R).indicator (fun y ↦ g (R⁻¹ • (y - c))) =
+      fun y ↦ (ball (0 : E) 1).indicator g (R⁻¹ • (y - c)) := by
+    ext y
+    by_cases hy : y ∈ ball c R
+    · rw [Set.indicator_of_mem hy, Set.indicator_of_mem ((hmem y).2 hy)]
+    · rw [Set.indicator_of_notMem hy, Set.indicator_of_notMem (mt (hmem y).1 hy)]
+  rw [← integral_indicator measurableSet_ball, ← integral_indicator measurableSet_ball, hind,
+    integral_sub_right_eq_self (fun z ↦ (ball (0 : E) 1).indicator g (R⁻¹ • z)) c,
+    integral_comp_inv_smul_of_nonneg μ _ hR.le]
 
 /-- Multiplying the `i`-th coordinate of `ℝ^ι` by `cᵢ` is the linear map of the diagonal matrix
 of the `cᵢ`. -/

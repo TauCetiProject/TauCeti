@@ -403,7 +403,7 @@ theorem exists_continuous_orientedGS_hom {G : SetRel X X} (hG : AnalyticSet G)
   -- The first stage: all assignments of level `0`, shrunk.
   have : Nonempty (List.Vector Bool 0) := ⟨List.Vector.nil⟩
   obtain ⟨Φ, -, hΦa, hΦ, hΦd⟩ := SetRel.exists_subset_not_isSmallFamily_dist_lt
-    (MeasurableSet.univ.analyticSet (α := List.Vector Bool 0 → X))
+    (MeasurableSet.univ.analyticSet (X := List.Vector Bool 0 → X))
     (SetRel.isSmallFamily_univ_iff.not.2 hcol)
     (by norm_num : (0 : ℝ) < (1 / 2) ^ 0)
   let T₀ : Stage X (range g) g S 0 :=
