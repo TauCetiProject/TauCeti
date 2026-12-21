@@ -47,7 +47,8 @@ dynamics are transported, and the maps whose fixed points fixed-point Floer theo
 * `TauCeti.SmoothTwoForm.IsSymplecticMap.comp`: composites of differentiable symplectic maps.
 * `TauCeti.SmoothTwoForm.IsSymplecticMap.mfderiv_injective`: the differential of a symplectic map
   out of a nondegenerate form is injective.
-* `TauCeti.SmoothTwoForm.IsSymplecticMap.flat_apply`: the flat map of `σ` is that of `σ'` read
+* `TauCeti.SmoothTwoForm.IsSymplecticMap.flat_apply`,
+  `TauCeti.SmoothTwoForm.IsSymplecticMapOn.flat_apply`: the flat map of `σ` is that of `σ'` read
   through the differential.
 * `TauCeti.SmoothTwoForm.IsSymplecticMapOn`: maps whose differential preserves the forms at the
   points of a set, such as partial diffeomorphisms pulling one form back to the other on their
@@ -130,14 +131,6 @@ theorem isSymplecticMap_id (σ : SmoothTwoForm I M) : σ.IsSymplecticMap σ id :
   rw [mfderiv_id]
   rfl
 
-/-- **The flat map through a symplectic map.** For a symplectic map `φ`, the flat map of `σ` at
-`x` sends `v` to the flat of `dφ v` for `σ'`, precomposed with `dφ`. -/
-theorem IsSymplecticMap.flat_apply (h : σ.IsSymplecticMap σ' φ) (x : M) (v : TangentSpace I x) :
-    σ.flat x v = (σ'.flat (φ x) (mfderiv I I' φ x v)).comp (mfderiv I I' φ x) :=
-  ContinuousLinearMap.ext fun w ↦ by
-    rw [SmoothTwoForm.flat_apply, ContinuousLinearMap.comp_apply, SmoothTwoForm.flat_apply,
-      h x v w]
-
 /-! ### Symplectic maps on a set -/
 
 /-- A map `φ : M → M'` is a **symplectic map on `s`** from `σ` to `σ'` when its differential
@@ -172,6 +165,22 @@ theorem isSymplecticMapOn_univ : σ.IsSymplecticMapOn σ' φ Set.univ ↔ σ.IsS
 theorem IsSymplecticMap.isSymplecticMapOn (h : σ.IsSymplecticMap σ' φ) (s : Set M) :
     σ.IsSymplecticMapOn σ' φ s :=
   fun x _ ↦ h x
+
+/-- **The flat map through a symplectic map on a set.** For a symplectic map `φ` on `s` and a
+point `x` of `s`, the flat map of `σ` at `x` sends `v` to the flat of `dφ v` for `σ'`, precomposed
+with `dφ`. -/
+theorem IsSymplecticMapOn.flat_apply {s : Set M} (h : σ.IsSymplecticMapOn σ' φ s) {x : M}
+    (hx : x ∈ s) (v : TangentSpace I x) :
+    σ.flat x v = (σ'.flat (φ x) (mfderiv I I' φ x v)).comp (mfderiv I I' φ x) :=
+  ContinuousLinearMap.ext fun w ↦ by
+    rw [SmoothTwoForm.flat_apply, ContinuousLinearMap.comp_apply, SmoothTwoForm.flat_apply,
+      h.apply hx v w]
+
+/-- **The flat map through a symplectic map.** For a symplectic map `φ`, the flat map of `σ` at
+`x` sends `v` to the flat of `dφ v` for `σ'`, precomposed with `dφ`. -/
+theorem IsSymplecticMap.flat_apply (h : σ.IsSymplecticMap σ' φ) (x : M) (v : TangentSpace I x) :
+    σ.flat x v = (σ'.flat (φ x) (mfderiv I I' φ x v)).comp (mfderiv I I' φ x) :=
+  (h.isSymplecticMapOn Set.univ).flat_apply (Set.mem_univ x) v
 
 /-- **Symplectic maps on a set have injective differentials there.** Out of a nondegenerate form,
 the differential of a symplectic map on `s` is injective at every point of `s`: a vector in its

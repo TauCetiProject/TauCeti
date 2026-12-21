@@ -16,7 +16,8 @@ Let `σ` be a smooth two-form on a manifold `M`. The **Poisson bracket** of two 
 `f, g : M → ℝ` is `{f, g} = σ(X_f, X_g)` (`TauCeti.SmoothTwoForm.poissonBracket`), where
 `X_f = (σ♭)⁻¹ df` is the Hamiltonian vector field (`TauCeti.SmoothTwoForm.hamiltonianVectorField`).
 
-It is antisymmetric, vanishes on constants and at points where the flat map `σ♭` is not
+It depends only on the germs of `f` and `g` (`Filter.EventuallyEq.poissonBracket_eq`), is
+antisymmetric, vanishes on constants and at points where the flat map `σ♭` is not
 invertible, is bilinear on differentiable functions, and satisfies the Leibniz rule
 `{fg, k} = f{g, k} + g{f, k}` in each argument (`TauCeti.SmoothTwoForm.poissonBracket_mul_left`,
 `TauCeti.SmoothTwoForm.poissonBracket_mul_right`). Everywhere it equals the directional derivative
@@ -56,7 +57,7 @@ public section
 
 noncomputable section
 
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -76,6 +77,14 @@ theorem poissonBracket_def (σ : SmoothTwoForm I M) (f g : M → ℝ) (x : M) :
     σ.poissonBracket f g x =
       SmoothBundleForm.eval₂ σ x (σ.hamiltonianVectorField f x) (σ.hamiltonianVectorField g x) :=
   (rfl)
+
+/-- **The Poisson bracket is local**: at `x` it depends only on the germs of the two functions
+at `x`. -/
+theorem _root_.Filter.EventuallyEq.poissonBracket_eq (σ : SmoothTwoForm I M) {f' g' : M → ℝ}
+    {x : M} (hf : f =ᶠ[𝓝 x] f') (hg : g =ᶠ[𝓝 x] g') :
+    σ.poissonBracket f g x = σ.poissonBracket f' g' x := by
+  rw [poissonBracket_def, poissonBracket_def, hf.hamiltonianVectorField_eq,
+    hg.hamiltonianVectorField_eq]
 
 /-- The Poisson bracket is antisymmetric. -/
 theorem neg_poissonBracket (σ : SmoothTwoForm I M) (f g : M → ℝ) (x : M) :

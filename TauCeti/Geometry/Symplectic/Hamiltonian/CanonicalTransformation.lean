@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
 # Hamiltonian dynamics under symplectic maps (canonical transformations)
@@ -32,6 +33,15 @@ at `φ x`:
   a time (`TauCeti.SmoothTwoForm.IsSymplecticMap.isMIntegralCurveAt_comp_hamiltonianVectorField`)
   and for all times
   (`TauCeti.SmoothTwoForm.IsSymplecticMap.isMIntegralCurve_comp_hamiltonianVectorField`).
+
+These three statements only use the forms at `x`, so they hold at the points of a set `s` on which
+`φ` is a symplectic map (`TauCeti.SmoothTwoForm.IsSymplecticMapOn`), such as a partial
+diffeomorphism pulling `σ'` back to `σ` on its source
+(`TauCeti.SmoothTwoForm.IsSymplecticMapOn.mfderiv_inverse_flat_comp`,
+`TauCeti.SmoothTwoForm.IsSymplecticMapOn.mfderiv_hamiltonianVectorField_comp`,
+`TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp`). For a partial diffeomorphism
+`Φ` this says that Poisson brackets can be computed in the coordinates that `Φ` provides
+(`TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp_symm`).
 
 For the equation `ι_X σ = dh` itself (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField`), which is
 the meaningful notion for weakly nondegenerate forms, a differentiable symplectic map with
@@ -58,6 +68,11 @@ inclusions of open submanifolds.
   Hamiltonian vector fields.
 * `TauCeti.SmoothTwoForm.IsSymplecticMap.poissonBracket_comp` and
   `TauCeti.SmoothTwoForm.IsSymplectomorphism.poissonBracket_comp`: naturality of Poisson brackets.
+* `TauCeti.SmoothTwoForm.IsSymplecticMapOn.mfderiv_hamiltonianVectorField_comp` and
+  `TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp`: the same at the points of a set
+  on which `φ` is a symplectic map.
+* `TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp_symm`: Poisson brackets in the
+  coordinates of a symplectic partial diffeomorphism.
 * `TauCeti.SmoothTwoForm.IsSymplecticMap.isMIntegralCurveOn_comp_hamiltonianVectorField` and
   `TauCeti.SmoothTwoForm.IsSymplectomorphism.isMIntegralCurveOn_comp_hamiltonianVectorField`,
   with their `IsMIntegralCurveAt` and `IsMIntegralCurve` versions: transport of Hamiltonian
@@ -95,13 +110,15 @@ variable {E H M E' H' M' : Type*}
 
 /-! ### Symplectic maps with invertible differentials -/
 
-namespace IsSymplecticMap
+namespace IsSymplecticMapOn
 
-/-- **Inverse flat maps through a symplectic map.** At a point where the differential `dφ_x` of a
-symplectic map is invertible, `dφ_x ((σ♭_x)⁻¹ (ℓ ∘ dφ_x)) = (σ'♭_{φ x})⁻¹ ℓ` for every covector
-`ℓ` at `φ x`. No nondegeneracy is assumed: when the flat maps are not invertible, both inverses
-are zero. -/
-theorem mfderiv_inverse_flat_comp (h : σ.IsSymplecticMap σ' φ) {x : M}
+variable {s : Set M}
+
+/-- **Inverse flat maps through a symplectic map on a set.** At a point `x` of `s` where the
+differential `dφ_x` of a symplectic map on `s` is invertible,
+`dφ_x ((σ♭_x)⁻¹ (ℓ ∘ dφ_x)) = (σ'♭_{φ x})⁻¹ ℓ` for every covector `ℓ` at `φ x`. No nondegeneracy
+is assumed: when the flat maps are not invertible, both inverses are zero. -/
+theorem mfderiv_inverse_flat_comp (h : σ.IsSymplecticMapOn σ' φ s) {x : M} (hxs : x ∈ s)
     (hx : (mfderiv I I' φ x).IsInvertible) (ℓ : TangentSpace I' (φ x) →L[ℝ] ℝ) :
     mfderiv I I' φ x ((σ.flat x).inverse (ℓ.comp (mfderiv I I' φ x))) =
       (σ'.flat (φ x)).inverse ℓ := by
@@ -112,10 +129,83 @@ theorem mfderiv_inverse_flat_comp (h : σ.IsSymplecticMap σ' φ) {x : M}
   have hflat : σ.flat x =
       (A.symm : _ →L[ℝ] _).comp ((σ'.flat (φ x)).comp (e : _ →L[ℝ] _)) := by
     ext v w
-    simp [A, h.flat_apply, ← he]
+    simp [A, h.flat_apply hxs, ← he]
   have hA : A (ℓ.comp (e : _ →L[ℝ] _)) = ℓ := ContinuousLinearMap.ext fun u ↦ by simp [A]
   rw [hflat, ContinuousLinearMap.inverse_equiv_comp, ContinuousLinearMap.inverse_comp_equiv, ← he]
   simp [hA]
+
+/-- **Hamiltonian vector fields through a symplectic map on a set.** Let `φ` be a symplectic map
+on `s`, differentiable at a point `x` of `s` with invertible differential there. For a function
+`g` differentiable at `φ x`, the differential of `φ` carries the Hamiltonian vector field of
+`g ∘ φ` at `x` to the Hamiltonian vector field of `g` at `φ x`. No nondegeneracy of the forms is
+assumed. -/
+theorem mfderiv_hamiltonianVectorField_comp (h : σ.IsSymplecticMapOn σ' φ s) {x : M}
+    (hxs : x ∈ s) (hφ : MDifferentiableAt I I' φ x) (hx : (mfderiv I I' φ x).IsInvertible)
+    {g : M' → ℝ} (hg : MDifferentiableAt I' 𝓘(ℝ) g (φ x)) :
+    mfderiv I I' φ x (σ.hamiltonianVectorField (g ∘ φ) x) =
+      σ'.hamiltonianVectorField g (φ x) := by
+  rw [hamiltonianVectorField_def, hamiltonianVectorField_def, mvfderiv_comp x hg hφ]
+  exact h.mfderiv_inverse_flat_comp hxs hx _
+
+/-- **Poisson brackets through a symplectic map on a set.** Let `φ` be a symplectic map on `s`,
+differentiable at a point `x` of `s` with invertible differential there. For functions `g` and `k`
+differentiable at `φ x`, the Poisson bracket of `g ∘ φ` and `k ∘ φ` at `x` is the Poisson bracket
+of `g` and `k` at `φ x`. -/
+theorem poissonBracket_comp (h : σ.IsSymplecticMapOn σ' φ s) {x : M} (hxs : x ∈ s)
+    (hφ : MDifferentiableAt I I' φ x) (hx : (mfderiv I I' φ x).IsInvertible) {g k : M' → ℝ}
+    (hg : MDifferentiableAt I' 𝓘(ℝ) g (φ x)) (hk : MDifferentiableAt I' 𝓘(ℝ) k (φ x)) :
+    σ.poissonBracket (g ∘ φ) (k ∘ φ) x = σ'.poissonBracket g k (φ x) := by
+  rw [poissonBracket_def, poissonBracket_def, ← h.apply hxs,
+    h.mfderiv_hamiltonianVectorField_comp hxs hφ hx hg,
+    h.mfderiv_hamiltonianVectorField_comp hxs hφ hx hk]
+
+/-- **Poisson brackets through a symplectic partial diffeomorphism.** Let `Φ` be a partial
+diffeomorphism, of nonzero regularity, which is a symplectic map on its source. For functions `f`
+and `g` on `M` and a point `x` of the source, the Poisson bracket of their coordinate expressions
+`f ∘ Φ⁻¹` and `g ∘ Φ⁻¹` at `Φ x` is the Poisson bracket of `f` and `g` at `x`. -/
+theorem poissonBracket_comp_symm {n : WithTop ℕ∞} {Φ : PartialDiffeomorph I I' M M' n}
+    (h : σ.IsSymplecticMapOn σ' Φ Φ.source) (hn : n ≠ 0) {x : M} (hx : x ∈ Φ.source)
+    (f g : M → ℝ) :
+    σ'.poissonBracket (f ∘ Φ.symm) (g ∘ Φ.symm) (Φ x) = σ.poissonBracket f g x := by
+  -- Near `x`, a function is its coordinate expression composed with `Φ`, so it is differentiable
+  -- at `x` exactly when its coordinate expression is differentiable at `Φ x`.
+  have hcomp (k : M → ℝ) : (k ∘ Φ.symm) ∘ Φ =ᶠ[𝓝 x] k :=
+    Filter.eventuallyEq_of_mem (Φ.open_source.mem_nhds hx) fun y hy ↦
+      congrArg k (Φ.left_inv hy)
+  have hd (k : M → ℝ) :
+      MDifferentiableAt I' 𝓘(ℝ) (k ∘ Φ.symm) (Φ x) ↔ MDifferentiableAt I 𝓘(ℝ) k x :=
+    ⟨fun hk ↦ (hk.comp x (Φ.mdifferentiableAt hn hx)).congr_of_eventuallyEq (hcomp k).symm,
+      fun hk ↦ MDifferentiableAt.comp (Φ x) ((Φ.left_inv hx).symm ▸ hk)
+        (Φ.symm.mdifferentiableAt hn (Φ.map_source hx))⟩
+  by_cases hfg : MDifferentiableAt I 𝓘(ℝ) f x ∧ MDifferentiableAt I 𝓘(ℝ) g x
+  · rw [← h.poissonBracket_comp hx (Φ.mdifferentiableAt hn hx) (Φ.isInvertible_mfderiv hn hx)
+      ((hd f).2 hfg.1) ((hd g).2 hfg.2)]
+    exact (hcomp f).poissonBracket_eq σ (hcomp g)
+  -- Otherwise both brackets vanish, a Hamiltonian vector field being zero where its function is
+  -- not differentiable.
+  rcases not_and_or.1 hfg with hf | hg
+  · rw [poissonBracket_def, poissonBracket_def,
+      hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt hf,
+      hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt (mt (hd f).1 hf),
+      SmoothBundleForm.eval₂_zero_left, SmoothBundleForm.eval₂_zero_left]
+  · rw [poissonBracket_def, poissonBracket_def,
+      hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt hg,
+      hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt (mt (hd g).1 hg),
+      SmoothBundleForm.eval₂_zero_right, SmoothBundleForm.eval₂_zero_right]
+
+end IsSymplecticMapOn
+
+namespace IsSymplecticMap
+
+/-- **Inverse flat maps through a symplectic map.** At a point where the differential `dφ_x` of a
+symplectic map is invertible, `dφ_x ((σ♭_x)⁻¹ (ℓ ∘ dφ_x)) = (σ'♭_{φ x})⁻¹ ℓ` for every covector
+`ℓ` at `φ x`. No nondegeneracy is assumed: when the flat maps are not invertible, both inverses
+are zero. -/
+theorem mfderiv_inverse_flat_comp (h : σ.IsSymplecticMap σ' φ) {x : M}
+    (hx : (mfderiv I I' φ x).IsInvertible) (ℓ : TangentSpace I' (φ x) →L[ℝ] ℝ) :
+    mfderiv I I' φ x ((σ.flat x).inverse (ℓ.comp (mfderiv I I' φ x))) =
+      (σ'.flat (φ x)).inverse ℓ :=
+  (h.isSymplecticMapOn Set.univ).mfderiv_inverse_flat_comp (Set.mem_univ x) hx ℓ
 
 /-- **Hamiltonian vector fields through a symplectic map.** Let `φ` be a symplectic map,
 differentiable at `x` with invertible differential there. For a function `h` differentiable at
@@ -125,9 +215,8 @@ theorem mfderiv_hamiltonianVectorField_comp (h : σ.IsSymplecticMap σ' φ) {x :
     (hφ : MDifferentiableAt I I' φ x) (hx : (mfderiv I I' φ x).IsInvertible) {g : M' → ℝ}
     (hg : MDifferentiableAt I' 𝓘(ℝ) g (φ x)) :
     mfderiv I I' φ x (σ.hamiltonianVectorField (g ∘ φ) x) =
-      σ'.hamiltonianVectorField g (φ x) := by
-  rw [hamiltonianVectorField_def, hamiltonianVectorField_def, mvfderiv_comp x hg hφ]
-  exact h.mfderiv_inverse_flat_comp hx _
+      σ'.hamiltonianVectorField g (φ x) :=
+  (h.isSymplecticMapOn Set.univ).mfderiv_hamiltonianVectorField_comp (Set.mem_univ x) hφ hx hg
 
 /-- **Poisson brackets through a symplectic map.** Let `φ` be a symplectic map, differentiable at
 `x` with invertible differential there. For functions `g` and `k` differentiable at `φ x`, the
@@ -135,9 +224,8 @@ Poisson bracket of `g ∘ φ` and `k ∘ φ` at `x` is the Poisson bracket of `g
 theorem poissonBracket_comp (h : σ.IsSymplecticMap σ' φ) {x : M}
     (hφ : MDifferentiableAt I I' φ x) (hx : (mfderiv I I' φ x).IsInvertible) {g k : M' → ℝ}
     (hg : MDifferentiableAt I' 𝓘(ℝ) g (φ x)) (hk : MDifferentiableAt I' 𝓘(ℝ) k (φ x)) :
-    σ.poissonBracket (g ∘ φ) (k ∘ φ) x = σ'.poissonBracket g k (φ x) := by
-  rw [poissonBracket_def, poissonBracket_def, ← h.apply x,
-    h.mfderiv_hamiltonianVectorField_comp hφ hx hg, h.mfderiv_hamiltonianVectorField_comp hφ hx hk]
+    σ.poissonBracket (g ∘ φ) (k ∘ φ) x = σ'.poissonBracket g k (φ x) :=
+  (h.isSymplecticMapOn Set.univ).poissonBracket_comp (Set.mem_univ x) hφ hx hg hk
 
 /-- **Hamiltonian integral curves on a set of times through a symplectic map.** Let `φ` be a
 symplectic map and `γ` an integral curve of the Hamiltonian vector field of `g ∘ φ` on a set `s`
