@@ -23,7 +23,10 @@ this is used to restrict a strictly convex function to a line before applying th
 inequality.
 
 The contact set of an affine minorant of a convex function is convex
-(`ConvexOn.convex_contact`).
+(`ConvexOn.convex_contact`). A function with a strictly supporting plane at every point of a convex
+set is strictly convex there (`strictConvexOn_of_forall_exists_add_lt`), and conversely an affine
+minorant of a strictly convex function touches it at most once
+(`StrictConvexOn.add_lt_of_forall_add_le`).
 
 A strictly convex function of one variable takes each value at most twice
 (`StrictConvexOn.eq_or_eq_of_apply_eq`), since its slopes on adjacent intervals strictly increase.
