@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
 import Mathlib.Data.Int.Log
-import Mathlib.MeasureTheory.Measure.Restrict
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
@@ -259,7 +256,7 @@ private theorem sawtooth_gen_vol_le {η : ℝ≥0∞} (hη_le_one : η ≤ 1)
     exact (ENNReal.add_le_add_iff_left
       (ENNReal.mul_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top hη_le_one)
         (volume_dyadicCube_ne_top j l))).1 hadd
-  -- Induct on the generation `n`, reindexing the union via a right inverse of the surjection.
+  -- Induct on the generation `n`, bounding the union sum via `tsum_biUnion_le_tsum`.
   induction n with
   | zero => simp [gen]
   | succ n ih =>
@@ -267,21 +264,9 @@ private theorem sawtooth_gen_vol_le {η : ℝ≥0∞} (hη_le_one : η ≤ 1)
     calc
       ∑' q : gen (n + 1), volume (dyadicCube q.val.1 q.val.2)
           ≤ ∑' p : gen n, ∑' q : T' p.val.1 p.val.2, volume (dyadicCube q.val.1 q.val.2) := by
-            rw [← tsum_sigma' (f := fun s : (Σ p : gen n, T' p.val.1 p.val.2) =>
-              volume (dyadicCube s.2.val.1 s.2.val.2))]
-            let f : (Σ p : gen n, T' p.val.1 p.val.2) → gen (n + 1) :=
-              fun ⟨p, q⟩ => ⟨q.val, hsucc ▸ mem_iUnion₂.2 ⟨p.val, p.prop, q.prop⟩⟩
-            have hf : Function.Surjective f := fun ⟨q, hq⟩ => by
-              obtain ⟨p, hp, hqp⟩ := mem_iUnion₂.1 hq
-              exact ⟨⟨⟨p, hp⟩, ⟨q, hqp⟩⟩, rfl⟩
-            have hcomp : ∀ q : gen (n + 1), volume (dyadicCube q.val.1 q.val.2) =
-                volume (dyadicCube (Function.surjInv hf q).2.val.1
-                  (Function.surjInv hf q).2.val.2) := fun q =>
-              congrArg (fun r : gen (n + 1) => volume (dyadicCube r.val.1 r.val.2))
-                (Function.surjInv_eq hf q).symm
-            simp_rw [hcomp]
-            exact tsum_comp_le_tsum_of_injective (Function.injective_surjInv hf)
-              (fun s => volume (dyadicCube s.2.val.1 s.2.val.2))
+            rw [hsucc]
+            exact tsum_biUnion_le_tsum (fun q => volume (dyadicCube q.1 q.2)) (gen n)
+              (fun p => T' p.1 p.2)
       _ ≤ ∑' p : gen n, (1 - η) * volume (dyadicCube p.val.1 p.val.2) :=
             tsum_le_tsum fun p => hstep p.val.1 p.val.2
       _ = (1 - η) * ∑' p : gen n, volume (dyadicCube p.val.1 p.val.2) := ENNReal.tsum_mul_left

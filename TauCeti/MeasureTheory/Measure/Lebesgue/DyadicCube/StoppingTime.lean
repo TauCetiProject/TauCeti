@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Carleson
-import Mathlib.MeasureTheory.Integral.Average
-import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.InnerProductSpace.Cone
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
@@ -19,8 +15,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 # Dyadic stopping-time decomposition and cone bounds
 
 In the Auscher–Hofmann–Lacey–McIntosh–Tchamitchian local `T(b)` proof of Kato's square root
-conjecture, each dyadic cube `Q` and vector `w` with `‖w‖ ≤ 1` in a real or complex Hilbert
-space `E` (`[RCLike 𝕜] [InnerProductSpace 𝕜 E] [CompleteSpace E]`) carry a test function
+conjecture, each dyadic cube `Q` and vector `w` with `‖w‖ ≤ 1` in a real or complex inner
+product space `E` (`[RCLike 𝕜] [InnerProductSpace 𝕜 E]`) carry a test function
 `F ∈ L²(Q, E)` whose
 average on `Q` satisfies `Re ⟪w, ⨍_Q F⟫ ≥ β > 3/4` and whose `L²` average on `Q` is bounded
 by `M`. Stopping on the maximal dyadic subcubes `Q' ⊆ Q` where either
@@ -550,7 +546,7 @@ of dyadic subcubes of `Q` such that:
    `Re ⟪w, S_t F(x)⟫ > 3/4` and `‖S_t F(x)‖ < (4 η)⁻¹`;
 3. every `γ ∈ E` in the `η`-cone around `w` satisfies `‖γ‖ ≤ 2 ‖⟪γ, S_t F(x)⟫‖`. -/
 theorem exists_stoppingCubes_sawtooth {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [InnerProductSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] [CompleteSpace E]
+    [NormedSpace ℝ E] [InnerProductSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E]
     {k : ℤ} {m : ι → ℤ} {w : E} {F : (ι → ℝ) → E} {M β : ℝ} (hw : ‖w‖ ≤ 1)
     (hF : MemLp F 2 (volume.restrict (dyadicCube k m)))
     (hL2 : ∫ x in dyadicCube k m, ‖F x‖ ^ 2 ∂volume ≤ M * volume.real (dyadicCube k m))
@@ -566,6 +562,11 @@ theorem exists_stoppingCubes_sawtooth {𝕜 E : Type*} [RCLike 𝕜] [NormedAddC
         ‖dyadicAverage F p.1 p.2‖ < (4 * stoppingTimeDensity M β)⁻¹ ∧
         ∀ γ : E, (γ = 0 ∨ ‖‖γ‖⁻¹ • γ - w‖ ≤ stoppingTimeDensity M β) →
           ‖γ‖ ≤ 2 * ‖inner 𝕜 γ (dyadicAverage F p.1 p.2)‖ := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp only [setAverage_eq, integral_of_not_completeSpace hE, smul_zero, inner_zero_right,
+      map_zero] at havg
+    linarith
   set η := stoppingTimeDensity M β
   -- Extract the maximal stopping cubes `T'` from the family `T` of stopping subcubes of `Q`.
   let T : Set (ℤ × (ι → ℤ)) :=
