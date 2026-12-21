@@ -178,9 +178,9 @@ theorem exists_pos_equivariantIndex_graphSndIntertwiningMap_eq_of_averageOperato
   refine ⟨ε / (‖S‖ + 1), by positivity, fun T B hTA hclB hfB hTB ↦ ?_⟩
   -- On the graph space of `A`, the operator `A` is `A ∘ S`, so `T ∘ S` is `ε`-close to it.
   have hA : (graphSndIntertwiningMap hf).toContinuousLinearMap = A ∘L S := by
-    ext z
-    obtain ⟨x, rfl⟩ := (domainOperatorGraphSpaceEquiv hcl).surjective z
-    simp [S]
+    rw [toContinuousLinearMap_graphSndIntertwiningMap]
+    exact (ContinuousLinearEquiv.eq_comp_toContinuousLinearMap_symm _ _ _).2
+      (graphSnd_comp_domainOperatorGraphSpaceEquiv hcl)
   obtain ⟨hT, hidx⟩ := h (T ∘L S) (by
     rw [hA, ← sub_comp]
     calc ‖(T - A) ∘L S‖ ≤ ‖T - A‖ * ‖S‖ := opNorm_comp_le _ _

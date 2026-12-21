@@ -22,7 +22,7 @@ space. It need not be a pseudodifferential operator; it has an equivariant index
 
 This file shows that the classical operators close to `A` in the norm of operators
 `H^m(M; E) → L²(F, μ)` have, once made equivariant by Haar averaging, the equivariant index of `A`
-(`TauCeti.exists_pos_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_integral`): there is
+(`TauCeti.exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt`): there is
 a `δ > 0` such that if a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`, not
 necessarily equivariant, has extension within `δ` of `A`, then every elliptic equivariant classical
 operator `Q` which is the Haar average of `P` has
@@ -50,7 +50,7 @@ which need not commute with the action.
 * `TauCeti.IsometricBundleAction.averageOperator_sectionChartSobolevExtension_comp_eq`: the Haar
   average of the extension of `P`, read on the graph space of `A`, is the extension of the Haar
   average `Q` of `P`.
-* `TauCeti.exists_pos_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_integral`: Haar
+* `TauCeti.exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt`: Haar
   averages of classical operators close to `A` have the equivariant index of `A`.
 
 ## References
@@ -131,7 +131,6 @@ theorem averageOperator_sectionChartSobolevExtension_comp_eq
         A.toLinearMap (sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ
           hm)).IsEquivariant (Φ.lpSectionRepresentation hμG 2) (Ψ.lpSectionRepresentation hμG 2))
     (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
-    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f)
     (hcont : ∀ s : ∀ x, F x, Continuous (fun x ↦ TotalSpace.mk' W x (s x)) →
       Continuous fun q : G × M ↦ TotalSpace.mk' W q.2 (Ψ q.1 q.2 (s (q.1⁻¹ • q.2))))
     {σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
@@ -145,8 +144,12 @@ theorem averageOperator_sectionChartSobolevExtension_comp_eq
       φ (Q s x) = ∫ g, φ (Ψ g x (P (σ g s) (g⁻¹ • x))) ∂haarProb G) :
     ContRepresentation.averageOperator
         (LinearPMap.graphSpaceRepresentation _ _ _ hAf)
-        (continuous_graphSpaceRepresentation_apply hAf hcE hcF) (Ψ.lpSectionRepresentation hμG 2)
-        hcF
+        (continuous_graphSpaceRepresentation_apply hAf hcE
+          (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG
+            ENNReal.ofNat_ne_top hcont))
+        (Ψ.lpSectionRepresentation hμG 2)
+        (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG
+          ENNReal.ofNat_ne_top hcont)
         (((sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ :
             sectionChartSobolevSpace he' φ t' χ hχ b' 0 →L[ℂ] LpSection ℂ W F 2 μ) ∘L
           sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P m 0) ∘L
@@ -214,7 +217,7 @@ average given by
 `exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq`
 (in `TauCeti`). Then the equivariant index of `Q` (`TauCeti.sectionChartSobolevEquivariantIndex`)
 is the equivariant index of `A`. -/
-theorem exists_pos_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_integral
+theorem exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt
     {A : sectionChartSobolevSpace he ψ t ρ hρ b m →L[ℂ] LpSection ℂ W F 2 μ}
     (hAcl :
       ((sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm).toLinearMap.domainOperator
@@ -225,10 +228,7 @@ theorem exists_pos_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_int
         A.toLinearMap (sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ
           hm)).IsEquivariant (Φ.lpSectionRepresentation hμG 2) (Ψ.lpSectionRepresentation hμG 2))
     (hAF : (graphSndIntertwiningMap hAf).toContinuousLinearMap.IsFredholm)
-    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
     (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
-    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f)
     (hcont : ∀ s : ∀ x, F x, Continuous (fun x ↦ TotalSpace.mk' W x (s x)) →
       Continuous fun q : G × M ↦ TotalSpace.mk' W q.2 (Ψ q.1 q.2 (s (q.1⁻¹ • q.2))))
     {σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
@@ -248,9 +248,21 @@ theorem exists_pos_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_int
         (∀ s x (φ : F x →L[ℂ] ℂ),
           φ (Q s x) = ∫ g, φ (Ψ g x (P (σ g s) (g⁻¹ • x))) ∂haarProb G) →
         sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
-            hμG hQ hQe hΦ hQG hcE hcF =
+            hμG hQ hQe (fun g u ↦ ⟨σ g⁻¹ u, fun y ↦ by rw [hσΦ, inv_inv g]⟩) hQG hcE
+            (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG
+              ENNReal.ofNat_ne_top hcont) =
           (graphSndIntertwiningMap hAf).equivariantIndex hAF
-            (continuous_graphSpaceRepresentation_apply hAf hcE hcF) hcF := by
+            (continuous_graphSpaceRepresentation_apply hAf hcE
+              (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG
+                ENNReal.ofNat_ne_top hcont))
+            (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG
+              ENNReal.ofNat_ne_top hcont) := by
+  have hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f :=
+    Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG ENNReal.ofNat_ne_top
+      hcont
+  have hΦ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)) :=
+    ⟨σ g⁻¹ u, fun y ↦ by rw [hσΦ, inv_inv g]⟩
   obtain ⟨δ, hδ, h⟩ :=
     ContinuousLinearMap.exists_pos_equivariantIndex_graphSndIntertwiningMap_eq_of_averageOperator_eq
       hcE hcF (Φ.isUnitary_lpSectionRepresentation hμG) (Ψ.isUnitary_lpSectionRepresentation hμG)
@@ -262,7 +274,7 @@ theorem exists_pos_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_int
     hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hQ hQe hΦ hQG hcE hcF
   obtain ⟨_, hidx⟩ := h _ _ hPA hcl hf
     (Φ.averageOperator_sectionChartSobolevExtension_comp_eq hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ
-      b' hφ hχφ hm Ψ hμG hAcl hAf hcE hcF hcont hσ hσΦ hP hQ hQP)
+      b' hφ hχφ hm Ψ hμG hAcl hAf hcE hcont hσ hσΦ hP hQ hQP)
   rw [hQidx]
   exact hidx
 
