@@ -406,19 +406,13 @@ theorem rTensorCompletion_comp_sectionChartSobolevToPartialFst :
       (PiLp.piMap 2 fun _ : ι' × κ' ↦ BesselPotentialSpace.inclusion
         (zero_le_one' ℝ) (E := CoordinateSpace m)).lTensorCompletion
           (PiLp 2 fun _ : ι × κ ↦ H^{(0 : ℝ)}(CoordinateSpace n)) ∘L
-        sectionChartSobolevToPartialSnd he ψ t ρ hρ b he' φ t' χ hχ b' := by
-  ext w
-  refine (denseRange_prodReading he ψ t ρ hρ b he' φ t' χ hχ b' 1).induction_on w
-    (isClosed_eq (by fun_prop) (by fun_prop)) fun z ↦ ?_
-  simp only [ContinuousLinearMap.comp_apply, sectionChartSobolevToPartialFst_prodReading,
-    sectionChartSobolevToPartialSnd_prodReading]
-  induction z using TensorProduct.inductionOn with
-  | tmul u v =>
-    simp only [partialFst, partialSnd, LinearMap.comp_apply, TensorProduct.map_tmul,
-      LinearIsometry.coe_toLinearMap, Completion.coe_toComplₗᵢ,
+        sectionChartSobolevToPartialSnd he ψ t ρ hρ b he' φ t' χ hχ b' :=
+  ext_toSectionChartSobolevSpace_of_forall_eq_tmul _ _ _ _ _ _ fun _ _ _ hσ ↦ by
+    simp only [ContinuousLinearMap.comp_apply,
+      sectionChartSobolevToPartialFst_toSectionChartSobolevSpace he ψ t ρ hρ b he' φ t' χ hχ b' hσ,
+      sectionChartSobolevToPartialSnd_toSectionChartSobolevSpace he ψ t ρ hρ b he' φ t' χ hχ b' hσ,
       ContinuousLinearMap.rTensorCompletion_tmul, ContinuousLinearMap.lTensorCompletion_tmul,
       piMap_inclusion_sectionChartReading]
-  | add z z' hz hz' => simp only [map_add, hz, hz']
 
 /-- **The norm identity for the partial readings.** On compact `M` and `N`, for every `w` of
 `H¹(M × N; V ⊠ W)`, read with the product data,
