@@ -13,7 +13,7 @@ import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Regular.Basic
-import TauCeti.Data.Nat.Triangle
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -400,14 +400,6 @@ private theorem X_sub_X_dvd_clearing_mul {t : R} {I : Finset (Fin N)}
   rw [← neg_sub, neg_dvd]
   exact dvd_mul_of_dvd_right hdvd _
 
-/-- A product of degree-one homogeneous polynomials is homogeneous of degree the number of
-factors. -/
-private theorem isHomogeneous_prod_one {S : Type*} [CommSemiring S] {n : ℕ} {ι : Type*}
-    (s : Finset ι) (f : ι → MvPolynomial (Fin n) S)
-    (h : ∀ i ∈ s, (f i).IsHomogeneous 1) :
-    (∏ i ∈ s, f i).IsHomogeneous s.card := by
-  simpa using IsHomogeneous.prod s f (fun _ => 1) h
-
 omit [IsDomain R] in
 /-- The clearing product `∏_{i ∈ I, j ∉ I} (t xᵢ - xⱼ)` is homogeneous of degree
 `|I| (N - |I|)`. -/
@@ -418,8 +410,10 @@ private theorem isHomogeneous_clearing_prod (t : R) (I : Finset (Fin N)) :
   have hfac : ∀ i ∈ I,
       (∏ j ∈ univ \ I, (C t * X i - X j : MvPolynomial (Fin N) R)).IsHomogeneous
         (univ \ I).card :=
-    fun i _ => isHomogeneous_prod_one _ _ fun j _ =>
-      (isHomogeneous_C_mul_X t i).sub (isHomogeneous_X _ _)
+    fun i _ => by
+      simpa using IsHomogeneous.prod (univ \ I)
+        (fun j => (C t * X i - X j : MvPolynomial (Fin N) R)) (fun _ => 1)
+        (fun j _ => (isHomogeneous_C_mul_X t i).sub (isHomogeneous_X _ _))
   have hprod := IsHomogeneous.prod I
     (fun i => ∏ j ∈ univ \ I, (C t * X i - X j : MvPolynomial (Fin N) R))
     (fun _ => (univ \ I).card) hfac
@@ -447,8 +441,11 @@ private theorem isHomogeneous_clearing_mul {t : R} {I : Finset (Fin N)}
   have hsle : ((univ \ I) ×ˢ I).card ≤ N * (N - 1) / 2 := by
     rw [hscard]
     simpa [Nat.choose_two_right] using Nat.mul_sub_le_choose_two I.card N
-  have hDhom : D.IsHomogeneous ((univ \ I) ×ˢ I).card :=
-    isHomogeneous_prod_one _ _ fun _ _ => (isHomogeneous_X _ _).sub (isHomogeneous_X _ _)
+  have hDhom : D.IsHomogeneous ((univ \ I) ×ˢ I).card := by
+    unfold D
+    simpa using IsHomogeneous.prod ((univ \ I) ×ˢ I)
+      (fun x => (X x.2 - X x.1 : MvPolynomial (Fin N) R)) (fun _ => 1)
+      (fun _ _ => (isHomogeneous_X _ _).sub (isHomogeneous_X _ _))
   have hDreg : IsLeftRegular D :=
     (isRegular_vandermonde (R := R) (n := N)).left.of_dvd ⟨W, hW⟩
   have hDW : D * W ∈ homogeneousSubmodule (Fin N) R

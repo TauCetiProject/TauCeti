@@ -6,20 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Monotone.Basic
-public import Mathlib.Data.Nat.Choose.Basic
-import TauCeti.Data.Nat.Choose.Basic
+import Mathlib.Data.Nat.Choose.Basic
 
 /-!
 # Triangular numbers
 
 The triangular numbers `m (m + 1) / 2` are strictly increasing in `m`, so each natural number is
-the triangular number of at most one `m`. The product `k (n - k)` of two complementary parts of
-`n` is at most the second binomial coefficient `n.choose 2`.
+the triangular number of at most one `m`, and `m ≤ m (m + 1) / 2`.
 
 ## Main results
 
 * `Nat.strictMono_mul_succ_div_two`: `m ↦ m (m + 1) / 2` is strictly increasing.
-* `Nat.mul_sub_le_choose_two`: `k * (n - k) ≤ n.choose 2`.
 -/
 
 public section
@@ -34,14 +31,5 @@ theorem strictMono_mul_succ_div_two : StrictMono fun m : ℕ ↦ m * (m + 1) / 2
   simp only [Nat.add_sub_cancel] at h
   rw [Nat.mul_comm m (m + 1), Nat.mul_comm (m + 1) (m + 1 + 1)]
   omega
-
-/-- Splitting `n` into two parts `k` and `n - k` gives a product at most `n.choose 2`. -/
-theorem mul_sub_le_choose_two (k n : ℕ) : k * (n - k) ≤ n.choose 2 := by
-  rcases le_or_gt k n with hk | hk
-  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-    rw [Nat.add_sub_cancel_left, Nat.add_choose_two]
-    exact Nat.le_add_left _ _
-  · rw [Nat.sub_eq_zero_of_le (by omega), mul_zero]
-    exact Nat.zero_le _
 
 end Nat
