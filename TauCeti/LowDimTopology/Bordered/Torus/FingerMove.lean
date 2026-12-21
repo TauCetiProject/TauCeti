@@ -332,6 +332,13 @@ theorem fingerMirrorSolidTorus_borderRegion :
   fin_cases i <;> simp [fingerMirrorSolidTorus_def, fingerMoveBorderRegion_apply,
     mirrorSolidTorus_borderRegion]
 
+/-- The basepoint of the finger-moved diagram lies in the region `Sum.inl 0`. -/
+@[simp]
+theorem fingerMirrorSolidTorus_borderRegion_zero :
+    fingerMirrorSolidTorus.borderRegion 0 = .inl 0 := by
+  rw [fingerMirrorSolidTorus_borderRegion]
+  rfl
+
 /-- A generator of the finger-moved diagram has a single point. -/
 private theorem generatorChain_fingerMirrorSolidTorus_add (y : fingerMirrorSolidTorus.Generator) :
     fingerMirrorSolidTorus.generatorChain y (.inl ()) +
@@ -433,6 +440,14 @@ theorem glueFingerMirrorSolidTorus_def :
       isPointCovered_solidTorus :=
   (rfl)
 
+/-- The basepoint of the glued diagram lies in the region `A` glued from the region `Sum.inl 0` of
+the basepoint of the finger-moved piece. -/
+@[simp]
+theorem glueFingerMirrorSolidTorus_basepoint (z : Unit) :
+    glueFingerMirrorSolidTorus.basepoint z =
+      glueRegionLeft fingerMirrorSolidTorus solidTorus (.inl 0) := by
+  rw [glueFingerMirrorSolidTorus_def, glue_basepoint, fingerMirrorSolidTorus_borderRegion_zero]
+
 /-- **The glued diagram is weakly admissible**, by Lipshitz–Ozsváth–Thurston, Lemma 4.33: the
 finger-moved piece is admissible and `solidTorus` is provincially admissible. -/
 theorem weaklyAdmissible_glueFingerMirrorSolidTorus :
@@ -508,22 +523,12 @@ section Glue
 
 variable {e : (Empty ⊕ Empty) ⊕ Fin 2 ≃ Fin (1 + 1)}
 
-private theorem occupied_glueLeft_fingerMirrorSolidTorus
-    (x : (glue fingerMirrorSolidTorus solidTorus e
-      isOppositeBoundary_fingerMirrorSolidTorus_solidTorus isPointCovered_fingerMirrorSolidTorus
-      isPointCovered_solidTorus).Generator) :
-    fingerMirrorSolidTorus.occupied (BorderedHeegaardIntersectionSystem.glueLeft e x) = {1} := by
-  have h := (BorderedHeegaardIntersectionSystem.glueGeneratorEquiv e x).property
-  exact (congrArg (fun z ↦ fingerMirrorSolidTorus.occupied z.1)
-    (BorderedHeegaardIntersectionSystem.coe_glueGeneratorEquiv e x)).symm.trans
-      (h.trans (compl_occupied_solidTorus _))
-
 private theorem point_glueLeft_fingerMirrorSolidTorus
     (x : (glue fingerMirrorSolidTorus solidTorus e
       isOppositeBoundary_fingerMirrorSolidTorus_solidTorus isPointCovered_fingerMirrorSolidTorus
       isPointCovered_solidTorus).Generator) :
     ∃ k, (BorderedHeegaardIntersectionSystem.glueLeft e x).point 0 = .inr k := by
-  have h := occupied_glueLeft_fingerMirrorSolidTorus x
+  have h := occupied_glueLeft_solidTorus x
   rcases hx : (BorderedHeegaardIntersectionSystem.glueLeft e x).point 0 with _ | k
   · have : (0 : Fin 2) ∈ fingerMirrorSolidTorus.occupied
         (BorderedHeegaardIntersectionSystem.glueLeft e x) :=
@@ -680,11 +685,7 @@ so the generator of the finger-moved piece lies on the arc `1`, at one of the tw
 theorem card_generator_glueFingerMirrorSolidTorus :
     Fintype.card glueFingerMirrorSolidTorus.Generator = 2 := by
   rw [← Nat.card_eq_fintype_card, glueFingerMirrorSolidTorus_def,
-    glue_toHeegaardIntersectionSystem,
-    Nat.card_congr (BorderedHeegaardIntersectionSystem.glueGeneratorEquiv _),
-    Nat.card_congr ((Equiv.prodUnique _ _).subtypeEquiv
-      (q := fun y ↦ fingerMirrorSolidTorus.occupied y = {1}) fun y ↦ by
-        rw [compl_occupied_solidTorus, Equiv.prodUnique_apply]),
+    natCard_generator_glue_solidTorus,
     Nat.card_congr (fingerMirrorSolidTorus.genusOneGeneratorEquiv.subtypeEquiv
       (q := fun p ↦ p ≠ .inl ()) occupied_fingerMirrorSolidTorus_eq_one_iff),
     Nat.card_eq_fintype_card]
@@ -716,8 +717,7 @@ theorem mem_hatDomains_glueFingerMirrorSolidTorus_iff
   have hBT := glueRegionLeft_fingerMirrorSolidTorus_inl_one_ne_inr_one
   rw [HeegaardRegionSystem.mem_hatDomains_iff, isDomainBetween_glueFingerMirrorSolidTorus_iff,
     maslovIndex_glueFingerMirrorSolidTorus, hx, hy]
-  simp only [glueFingerMirrorSolidTorus_def, glue_basepoint, fingerMirrorSolidTorus_borderRegion,
-    Matrix.cons_val_zero, forall_const]
+  simp only [glueFingerMirrorSolidTorus_basepoint, forall_const]
   have hsum (r₀ : GlueRegion fingerMirrorSolidTorus solidTorus) :
       ∑ r, (χ r : ℚ) * (Pi.single r₀ 1 : GlueRegion _ _ → ℤ) r = χ r₀ := by
     simp [Pi.single_apply]
@@ -757,8 +757,7 @@ theorem hatDomains_glueFingerMirrorSolidTorus_eq_empty
   have hB := hnn (glueRegionLeft _ _ (.inl 1))
   have hT := hnn (glueRegionLeft _ _ (.inr 1))
   simp only [Pi.zero_apply] at hB hT
-  simp only [glueFingerMirrorSolidTorus_def, glue_basepoint, fingerMirrorSolidTorus_borderRegion,
-    Matrix.cons_val_zero, forall_const] at hA
+  simp only [glueFingerMirrorSolidTorus_basepoint, forall_const] at hA
   omega
 
 /-- A nonzero coefficient of the hat differential of the glued diagram runs from the generator at
