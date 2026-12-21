@@ -19,6 +19,9 @@ vectors `PiLp.single p i 1`, independently of the exponent.
   `L x = ∑ j, x j • L (PiLp.single p j 1)`.
 * `LinearMap.sum_mul_apply_mul_apply`: expanding a bilinear coordinate sum
   `∑ k, ∑ l, M k l * (L v) k * (L w) l` in the standard basis of `PiLp`.
+
+Adapted from https://github.com/TauCetiProject/TauCeti/pull/59837 (generalized here to
+`AddCommMonoid F` and elementary sum rearrangement).
 -/
 
 public section
