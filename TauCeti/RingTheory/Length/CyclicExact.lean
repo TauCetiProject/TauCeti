@@ -10,8 +10,9 @@ public import TauCeti.RingTheory.Length
 /-!
 # Lengths in a cyclic six-term exact sequence
 
-The alternating sum of lengths in a cyclic six-term exact sequence vanishes, including for
-infinite lengths when expressed as an equality of sums in `ℕ∞`. When the two outer pairs have
+`TauCeti.RingTheory.Length` proves the unconditional identity in `ℕ∞` as
+`TauCeti.length_add_length_add_length_eq_of_cyclic_exact`. Here we derive the signed
+identity for finite lengths. When the two outer pairs have
 finite length, the remaining two terms have finite length and the signed Euler characteristic
 is additive. This is the length calculation in the additivity of the Herbrand quotient of a
 short exact sequence of two-periodic complexes.
@@ -38,22 +39,16 @@ variable {f₀ : A₀ →ₗ[R] B₀} {g₀ : B₀ →ₗ[R] C₀} {δ₀ : C₀
 /-- In a cyclic exact sequence `A₀ → B₀ → C₀ → A₁ → B₁ → C₁ → A₀`, if the `A` and `C`
 terms have finite length, the `B` terms do as well and their signed difference is the sum of
 those of `A` and `C`. -/
-theorem length_ne_top_and_length_ne_top_and_length_toNat_sub_length_toNat_eq_of_cyclic_exact
+theorem length_toNat_sub_length_toNat_eq_add_of_cyclic_exact
     (h₀ : Function.Exact f₀ g₀) (h₁ : Function.Exact g₀ δ₀) (h₂ : Function.Exact δ₀ f₁)
     (h₃ : Function.Exact f₁ g₁) (h₄ : Function.Exact g₁ δ₁) (h₅ : Function.Exact δ₁ f₀)
     (ha₀ : Module.length R A₀ ≠ ⊤) (ha₁ : Module.length R A₁ ≠ ⊤)
     (hc₀ : Module.length R C₀ ≠ ⊤) (hc₁ : Module.length R C₁ ≠ ⊤) :
-    Module.length R B₀ ≠ ⊤ ∧ Module.length R B₁ ≠ ⊤ ∧
       ((Module.length R B₀).toNat : ℤ) - (Module.length R B₁).toNat =
         ((Module.length R A₀).toNat : ℤ) - (Module.length R A₁).toNat +
           (((Module.length R C₀).toNat : ℤ) - (Module.length R C₁).toNat) := by
-  have hb₀ : Module.length R B₀ ≠ ⊤ :=
-    ne_top_of_le_ne_top (by simpa [ENat.add_eq_top] using And.intro ha₀ hc₀)
-      (length_le_add_of_exact h₀)
-  have hb₁ : Module.length R B₁ ≠ ⊤ :=
-    ne_top_of_le_ne_top (by simpa [ENat.add_eq_top] using And.intro ha₁ hc₁)
-      (length_le_add_of_exact h₃)
-  refine ⟨hb₀, hb₁, ?_⟩
+  have hb₀ := length_ne_top_of_exact h₀ ha₀ hc₀
+  have hb₁ := length_ne_top_of_exact h₃ ha₁ hc₁
   have h := congrArg ENat.toNat
     (length_add_length_add_length_eq_of_cyclic_exact h₀ h₁ h₂ h₃ h₄ h₅)
   rw [ENat.toNat_add (by simp [ENat.add_eq_top, ha₀, hc₀]) hb₁,

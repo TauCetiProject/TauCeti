@@ -498,6 +498,14 @@ theorem length_le_add_of_exact {N P : Type*} [AddCommGroup N] [Module A N] [AddC
   exact add_le_add (Module.length_le_of_surjective _ f.surjective_rangeRestrict)
     (Module.length_le_of_injective _ (LinearMap.range g).injective_subtype)
 
+/-- In an exact pair, finite length of both outer modules implies finite length of the middle. -/
+theorem length_ne_top_of_exact {N P : Type*} [AddCommGroup N] [Module A N] [AddCommGroup P]
+    [Module A P] {f : N →ₗ[A] M} {g : M →ₗ[A] P} (h : Function.Exact f g)
+    (hn : Module.length A N ≠ ⊤) (hp : Module.length A P ≠ ⊤) :
+    Module.length A M ≠ ⊤ :=
+  ne_top_of_le_ne_top (by simpa [ENat.add_eq_top] using And.intro hn hp)
+    (length_le_add_of_exact h)
+
 /-- **Lengths along a cyclic six-term exact sequence.** The sum of the lengths at alternate
 positions equals that at the remaining positions, without a finite-length hypothesis. Adapted from
 GromovWitten, `GromovWitten/Algebra/Herbrand.lean` (Apache 2.0). -/
