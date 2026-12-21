@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Haar.Quotient
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 -- Proof-only: exchange of two integrals of a continuous function.
 import Mathlib.MeasureTheory.Integral.Prod
--- Proof-only: uniqueness of Haar measures on a compact group.
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Change of variables and Fubini for means over compact quotients
@@ -17,18 +16,17 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 Let `H` be a normal subgroup of a topological group `G` with compact quotient. The mean
 `Subgroup.quotientMean` over `G ⧸ H` of a function on `G` invariant under `H` behaves like an
 integral over the compact group `G ⧸ H`. This file treats means over two quotients: they can be
-exchanged, they can be computed after a continuous surjective homomorphism, and the mean over a
-product is an iterated mean. All results have additive versions, which compute for instance the
-mean of a periodic function of an adelic matrix block by block.
+exchanged, they can be computed after a continuous homomorphism that is surjective on the quotients,
+and the mean over a product is an iterated mean. All results have additive versions, which compute
+for instance the mean of a periodic function of an adelic matrix block by block.
 
 ## Main results
 
-* `Subgroup.quotientMean_comp_mul_right`: the mean of `x ↦ F (x a)` is the mean of `F`.
 * `Subgroup.quotientMean_quotientMean_swap`: two means of a continuous function of two variables
   can be taken in either order.
-* `Subgroup.quotientMean_comp_of_surjective`: for a continuous surjective homomorphism `π` with
-  `π(H) ⊆ H₁`, the mean of `F ∘ π` over `G ⧸ H` is the mean of `F` over `G₁ ⧸ H₁`.
-* `Subgroup.compactSpace_quotient_prod`: `(G₁ × G₂) ⧸ (H₁ × H₂)` is compact.
+* `Subgroup.quotientMean_comp_of_surjective`: for a continuous homomorphism `π` with `π(H) ⊆ H₁`
+  that is surjective on the quotients, the mean of `F ∘ π` over `G ⧸ H` is the mean of `F` over
+  `G₁ ⧸ H₁`.
 * `Subgroup.quotientMean_prod`: the mean over `(G₁ × G₂) ⧸ (H₁ × H₂)` is the iterated mean.
 
 ## Provenance
@@ -54,36 +52,6 @@ variable {G G₁ G₂ E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGr
   (H₁ : Subgroup G₁) [H₁.Normal] [CompactSpace (G₁ ⧸ H₁)]
   (H₂ : Subgroup G₂) [H₂.Normal] [CompactSpace (G₂ ⧸ H₂)]
   [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- The mean over `G ⧸ H` of a function with values in a space that is not complete is `0`, since
-the Bochner integral is `0` there. -/
-@[to_additive /-- The mean over `G ⧸ H` of a function with values in a space that is not complete
-is `0`, since the Bochner integral is `0` there. -/]
-theorem quotientMean_of_not_completeSpace (hE : ¬CompleteSpace E) (F : G → E) :
-    H.quotientMean F = 0 := by
-  simp [quotientMean_def, integral_eq_setToFun, setToFun, hE]
-
-/-- **Right translation invariance of the mean.** For `F` invariant under right multiplication by
-`H`, the mean over `G ⧸ H` of `x ↦ F (x * a)` is the mean of `F`. -/
-@[to_additive /-- **Right translation invariance of the mean.** For `F` invariant under addition of
-elements of `H`, the mean over `G ⧸ H` of `x ↦ F (x + a)` is the mean of `F`. -/]
-theorem quotientMean_comp_mul_right {F : G → E} (hF : ∀ x, ∀ h ∈ H, F (x * h) = F x) (a : G) :
-    H.quotientMean (fun x ↦ F (x * a)) = H.quotientMean F := by
-  let : MeasurableSpace (G ⧸ H) := borel _
-  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
-  have hF' (x h : G) (hh : h ∈ H) : F (x * h * a) = F (x * a) := by
-    rw [← hF (x * a) (a⁻¹ * h * a) (by simpa using ‹H.Normal›.conj_mem h hh a⁻¹)]
-    congr 1
-    simp only [mul_assoc, mul_inv_cancel_left]
-  -- the right translates of the Haar probability measure are Haar probability measures
-  have hmap : (haarMeasure ⊤ : Measure (G ⧸ H)).map (· * (a : G ⧸ H)) = haarMeasure ⊤ :=
-    isHaarMeasure_eq_of_isProbabilityMeasure _ _
-  rw [quotientMean_eq_integral_lift H (haarMeasure ⊤) hF',
-    quotientMean_eq_integral_lift H (haarMeasure ⊤) hF]
-  conv_rhs => rw [← hmap, (measurableEmbedding_mulRight (a : G ⧸ H)).integral_map]
-  congr with q
-  induction q using QuotientGroup.induction_on with | H x => ?_
-  rw [QuotientGroup.liftPeriodic_mk, ← QuotientGroup.mk_mul, QuotientGroup.liftPeriodic_mk]
 
 /-- **Exchange of two means.** For a continuous function `F` on `G₁ × G₂` invariant under right
 multiplication by `H₁` in the first and by `H₂` in the second variable, the means over `G₁ ⧸ H₁`
@@ -113,15 +81,15 @@ theorem quotientMean_quotientMean_swap {F : G₁ → G₂ → E}
     hF₁ _ _ h h.property, hF₂ _ _ k k.property]
 
 /-- **Change of variables for the mean over a compact quotient.** Let `π : G → G₁` be a continuous
-surjective homomorphism with `π(H) ⊆ H₁`. For a continuous function `F` on `G₁` invariant under
-right multiplication by `H₁`, the mean over `G ⧸ H` of `F ∘ π` is the mean over `G₁ ⧸ H₁` of
-`F`. -/
+homomorphism with `π(H) ⊆ H₁` whose induced map `G ⧸ H → G₁ ⧸ H₁` is surjective. For a continuous
+function `F` on `G₁` invariant under right multiplication by `H₁`, the mean over `G ⧸ H` of `F ∘ π`
+is the mean over `G₁ ⧸ H₁` of `F`. -/
 @[to_additive /-- **Change of variables for the mean over a compact quotient.** Let `π : G → G₁` be
-a continuous surjective homomorphism with `π(H) ⊆ H₁`. For a continuous function `F` on `G₁`
-invariant under addition of elements of `H₁`, the mean over `G ⧸ H` of `F ∘ π` is the mean over
-`G₁ ⧸ H₁` of `F`. -/]
+a continuous homomorphism with `π(H) ⊆ H₁` whose induced map `G ⧸ H → G₁ ⧸ H₁` is surjective. For a
+continuous function `F` on `G₁` invariant under addition of elements of `H₁`, the mean over `G ⧸ H`
+of `F ∘ π` is the mean over `G₁ ⧸ H₁` of `F`. -/]
 theorem quotientMean_comp_of_surjective {π : G →* G₁} (hπ : Continuous π)
-    (hsurj : Function.Surjective π) (hH : H ≤ H₁.comap π) {F : G₁ → E}
+    (hH : H ≤ H₁.comap π) (hsurj : Function.Surjective (QuotientGroup.map H H₁ π hH)) {F : G₁ → E}
     (hF : ∀ x, ∀ h ∈ H₁, F (x * h) = F x) (hc : Continuous F) :
     H.quotientMean (fun x ↦ F (π x)) = H₁.quotientMean F := by
   by_cases hE : CompleteSpace E
@@ -131,30 +99,23 @@ theorem quotientMean_comp_of_surjective {π : G →* G₁} (hπ : Continuous π)
     rw [map_mul, ← mul_assoc, hF _ _ (hH hh)]
   -- the mean of `F ∘ π` is that of its translates; average over the translations
   have h (a : G₁) : H.quotientMean (fun x ↦ F (a * π x)) = H.quotientMean fun x ↦ F (π x) := by
-    obtain ⟨g, rfl⟩ := hsurj a
-    simpa only [map_mul] using H.quotientMean_comp_mul_left
+    -- write `a = π g * k` with `k ∈ H₁`; the factor `k` can be moved past `π x` and dropped
+    obtain ⟨q, hq⟩ := hsurj a
+    induction q using QuotientGroup.induction_on with | H g => ?_
+    rw [QuotientGroup.map_mk, QuotientGroup.eq] at hq
+    have hk (x : G) : F (a * π x) = F (π g * π x) := by
+      simpa only [mul_inv_cancel_left] using
+        QuotientGroup.apply_mul_mul_right_of_normal hF (π x) (π g) _ hq
+    simpa only [hk, map_mul] using H.quotientMean_comp_mul_left
       (F := fun x ↦ F (π x)) (fun x k hk ↦ by simpa using hFπ 1 x k hk) g
   calc H.quotientMean (fun x ↦ F (π x))
       = H₁.quotientMean fun a ↦ H.quotientMean fun x ↦ F (a * π x) := by
         simp only [h, quotientMean_const]
     _ = H.quotientMean fun x ↦ H₁.quotientMean fun a ↦ F (a * π x) :=
-        quotientMean_quotientMean_swap H₁ H (fun a x k hk ↦ by
-          rw [mul_assoc, ← hF (a * π x) ((π x)⁻¹ * k * π x)
-            (by simpa using ‹H₁.Normal›.conj_mem k hk (π x)⁻¹)]
-          simp only [mul_assoc, mul_inv_cancel_left]) hFπ (by fun_prop)
+        quotientMean_quotientMean_swap H₁ H
+          (fun a x ↦ QuotientGroup.apply_mul_mul_right_of_normal hF (π x) a) hFπ (by fun_prop)
     _ = H₁.quotientMean F := by
         simp only [H₁.quotientMean_comp_mul_right hF, quotientMean_const]
-
-/-- The quotient of a product by a product of subgroups with compact quotients is compact. -/
-@[to_additive compactSpace_quotient_prod /-- The quotient of a product by a product of additive
-subgroups with compact quotients is compact. -/]
-instance compactSpace_quotient_prod : CompactSpace ((G₁ × G₂) ⧸ H₁.prod H₂) := by
-  -- it is the continuous image of the product of the quotients
-  refine (QuotientGroup.prodMulEquiv H₁ H₂).symm.surjective.compactSpace <|
-    (QuotientGroup.isOpenQuotientMap_mk.prodMap QuotientGroup.isOpenQuotientMap_mk)
-      |>.continuous_comp_iff.1 <| QuotientGroup.continuous_mk.congr fun ⟨x, y⟩ ↦ ?_
-  rw [Function.comp_apply, MulEquiv.eq_symm_apply, QuotientGroup.prodMulEquiv_apply]
-  simp
 
 /-- **Fubini for the mean over a compact quotient.** For a continuous function `F` on `G₁ × G₂`
 invariant under right multiplication by `H₁ × H₂`, the mean of `F` over `(G₁ × G₂) ⧸ (H₁ × H₂)` is
@@ -187,15 +148,17 @@ theorem quotientMean_prod {F : G₁ × G₂ → E} (hF : ∀ x, ∀ h ∈ H₁.p
       = H₂.quotientMean fun y ↦ (H₁.prod H₂).quotientMean fun z ↦ F (z.1, y * z.2) := by
         simp only [hP, quotientMean_const]
     _ = (H₁.prod H₂).quotientMean fun z ↦ H₂.quotientMean fun y ↦ F (z.1, y * z.2) :=
-        quotientMean_quotientMean_swap H₂ (H₁.prod H₂) (fun y z k hk ↦ by
-          rw [mul_assoc, ← hF₂ z.1 (y * z.2) (z.2⁻¹ * k * z.2)
-            (by simpa using ‹H₂.Normal›.conj_mem k hk z.2⁻¹)]
-          simp only [mul_assoc, mul_inv_cancel_left]) (fun y z k hk ↦ by
-          rw [Prod.fst_mul, Prod.snd_mul, ← mul_assoc]
-          exact hF (z.1, y * z.2) k hk) (by fun_prop)
+        quotientMean_quotientMean_swap H₂ (H₁.prod H₂)
+          (fun y z ↦ QuotientGroup.apply_mul_mul_right_of_normal (g := fun y ↦ F (z.1, y))
+            (hF₂ z.1) z.2 y)
+          (fun y z k hk ↦ by
+            rw [Prod.fst_mul, Prod.snd_mul, ← mul_assoc]
+            exact hF (z.1, y * z.2) k hk) (by fun_prop)
     _ = (H₁.prod H₂).quotientMean fun z ↦ H₂.quotientMean fun y ↦ F (z.1, y) := by simp only [h₂]
     _ = H₁.quotientMean fun x ↦ H₂.quotientMean fun y ↦ F (x, y) :=
         quotientMean_comp_of_surjective (H₁.prod H₂) H₁ (π := MonoidHom.fst G₁ G₂) continuous_fst
-          Prod.fst_surjective (fun _ h ↦ h.1) (fun x h hh ↦ by simp only [hF₁ _ x h hh]) hcont
+          (fun _ h ↦ h.1) (QuotientGroup.map_surjective_of_surjective _ _ _
+            (QuotientGroup.mk_surjective.comp Prod.fst_surjective) _)
+          (fun x h hh ↦ by simp only [hF₁ _ x h hh]) hcont
 
 end Subgroup
