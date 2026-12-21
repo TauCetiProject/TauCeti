@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicTopology.FundamentalGroupoid.HSpace
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Loop
 public import TauCeti.Topology.PathSpace.CollaredTrans
 import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.Path.Map
+import TauCeti.Topology.PathSpace.Loop
 
 /-!
 # Gluing caps along a pair of pants
@@ -29,10 +31,15 @@ H-space `Ω X x` (`HSpace.pathHmul`), and the glued cap is
 
 When `P`, `D₁` and `D₂` are the classes of paths of loops, the glued cap is the class of the
 concatenation of the path of `P` with the pointwise concatenation of the paths of `D₁` and `D₂`
-(`TauCeti.Floer.RawCap.pantsGlue_fromPath_mk`). Caps of continuous families of loops, given by
-continuous families of paths of loops, glue along the comparison of the collared concatenation
-`Path.collaredTrans` of the loops with their concatenation into caps given by a continuous family
-of paths of loops (`TauCeti.Floer.RawCap.exists_continuous_pantsGlue_inv_collaredTransHom`).
+(`TauCeti.Floer.RawCap.pantsGlue_fromPath_mk`). Gluing caps given by paths of loops `e₀`, `e₁`
+along the comparison of the collared concatenation `Path.collaredTrans` of the loops with their
+concatenation gives the class of the path of loops
+`TauCeti.Floer.RawCap.collaredPantsGluePath e₀ e₁`
+(`TauCeti.Floer.RawCap.pantsGlue_inv_collaredTransHom_fromPath_mk`), which commutes with
+pointwise images (`TauCeti.Floer.RawCap.collaredPantsGluePath_apply_of_apply`). So caps of
+continuous families of loops, given by continuous families of paths of loops, glue along this
+comparison into caps given by a continuous family of paths of loops
+(`TauCeti.Floer.RawCap.exists_continuous_pantsGlue_inv_collaredTransHom`).
 
 Gluing a sphere at the centre of an input cap glues the same sphere at the centre of the output
 cap (`TauCeti.Floer.RawCap.pantsGlue_vadd_left`, `TauCeti.Floer.RawCap.pantsGlue_vadd_right`).
@@ -142,6 +149,56 @@ theorem pantsGlue_fromPath_mk (p : Path γ₀ (γ₁.trans γ₂)) (d₁ : Path 
   exact FundamentalGroupoid.fromPath_mk_comp_eqToHom
     (p.trans ((d₁.prod d₂).map (HSpace.hmul (X := Ω X x)).continuous)) HSpace.hmul_e_e
 
+/-- **The path of loops of caps glued along the collared concatenation.** For paths of loops `e₀`
+and `e₁` from loops `ℓ₀` and `ℓ₁` to the constant loop, the reverse of the path of loops
+`Path.collaredTransPath ℓ₀ ℓ₁` from the concatenation to the collared concatenation, followed by
+the pointwise concatenation of `e₀` and `e₁`, read as ending at the constant loop. Its class is the
+cap glued from those of `e₀` and `e₁` along the comparison of the collared concatenation with the
+concatenation (`TauCeti.Floer.RawCap.pantsGlue_inv_collaredTransHom_fromPath_mk`). -/
+def collaredPantsGluePath {ℓ₀ ℓ₁ : Ω X x} (e₀ : Path ℓ₀ (Path.refl x))
+    (e₁ : Path ℓ₁ (Path.refl x)) : Path (ℓ₀.collaredTrans ℓ₁) (Path.refl x) :=
+  ((Path.collaredTransPath ℓ₀ ℓ₁).symm.trans
+    ((e₀.prod e₁).map (HSpace.hmul (X := Ω X x)).continuous)).cast rfl HSpace.hmul_e_e.symm
+
+/-- **Gluing caps given by paths of loops along the collared concatenation.** Gluing the classes of
+paths of loops `e₀` and `e₁` along the comparison `Path.collaredTransHom` of the collared
+concatenation of their loops with the concatenation is the class of the path of loops
+`TauCeti.Floer.RawCap.collaredPantsGluePath e₀ e₁`. -/
+theorem pantsGlue_inv_collaredTransHom_fromPath_mk {ℓ₀ ℓ₁ : Ω X x} (e₀ : Path ℓ₀ (Path.refl x))
+    (e₁ : Path ℓ₁ (Path.refl x)) :
+    pantsGlue (Groupoid.inv (Path.collaredTransHom ℓ₀ ℓ₁))
+        (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk e₀))
+        (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk e₁)) =
+      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (collaredPantsGluePath e₀ e₁)) := by
+  have hK : Path.collaredTransHom ℓ₀ ℓ₁ = FundamentalGroupoid.fromPath
+      (Path.Homotopic.Quotient.mk (Path.collaredTransPath ℓ₀ ℓ₁)) :=
+    Path.collaredTransHom_def _ _
+  rw [hK, Groupoid.inv_eq_inv, FundamentalGroupoid.inv_fromPath_mk]
+  exact pantsGlue_fromPath_mk (Path.collaredTransPath ℓ₀ ℓ₁).symm e₀ e₁
+
+/-- **Glued caps of images.** If paths of loops `e₀` and `e₁` are pointwise the images under `v` of
+paths of loops `e₀'` and `e₁'`, every loop of `TauCeti.Floer.RawCap.collaredPantsGluePath e₀ e₁` is
+pointwise the image of the corresponding loop of
+`TauCeti.Floer.RawCap.collaredPantsGluePath e₀' e₁'`. -/
+theorem collaredPantsGluePath_apply_of_apply {Z : Type*} [TopologicalSpace Z] (v : C(Z, X))
+    {x' : Z} {ℓ₀ ℓ₁ : Ω X x} {ℓ₀' ℓ₁' : Ω Z x'} {e₀ : Path ℓ₀ (Path.refl x)}
+    {e₁ : Path ℓ₁ (Path.refl x)} {e₀' : Path ℓ₀' (Path.refl x')} {e₁' : Path ℓ₁' (Path.refl x')}
+    (he₀ : ∀ r t, e₀ r t = v (e₀' r t)) (he₁ : ∀ r t, e₁ r t = v (e₁' r t)) (r t : unitInterval) :
+    collaredPantsGluePath e₀ e₁ r t = v (collaredPantsGluePath e₀' e₁' r t) := by
+  have hx : v x' = x := by simpa using (he₀ 1 0).symm
+  -- Loops at `x` pointwise the images of loops at `x'` are their images under the loop map.
+  have hΦ {ℓ : Ω X x} {ℓ' : Ω Z x'} (hℓ : ∀ t, ℓ t = v (ℓ' t)) : ℓ = v.loopMap hx ℓ' :=
+    v.eq_loopMap_of_apply hx hℓ
+  have key : collaredPantsGluePath e₀ e₁ r = v.loopMap hx (collaredPantsGluePath e₀' e₁' r) :=
+    Path.trans_apply_of_apply _
+      (Path.symm_apply_of_apply _ fun r ↦ hΦ (Path.collaredTransPath_apply_of_apply v
+        (by simpa using he₀ 0) (by simpa using he₁ 0) r))
+      (fun r ↦ by
+        simp only [Path.map_coe, Function.comp_apply, Path.prod_coe]
+        exact (congrArg₂ Path.trans (hΦ (he₀ r)) (hΦ (he₁ r))).trans
+          (v.loopMap_trans _ _ _).symm) r
+  rw [key, ContinuousMap.loopMap_apply]
+
 /-- **Gluing caps along the collared concatenation in families.** Let `ℓ₀ μ` and `ℓ₁ μ`, for `μ`
 in a topological space `Λ`, be loops at moving base points `z μ`, and `e₀ μ`, `e₁ μ` paths of
 loops from them to the constant loops, all continuous jointly in `μ` and their own variables.
@@ -175,10 +232,11 @@ theorem exists_continuous_pantsGlue_inv_collaredTransHom {Λ : Type*} [Topologic
       Path.continuous_collaredTransReparam Path.collaredTransReparam_zero
       Path.collaredTransReparam_one).eval s) t = Path.collaredTransPath (ℓ₀ μ) (ℓ₁ μ) s t
     rw [Path.collaredTransPath_apply]
+    exact Path.Homotopy.reparam_apply ((ℓ₀ μ).trans (ℓ₁ μ)) Path.continuous_collaredTransReparam
+      Path.collaredTransReparam_zero Path.collaredTransReparam_one (s, t)
   -- The reversed comparison followed by the caps placed side by side.
   let f : ∀ μ, Path ((ℓ₀ μ).collaredTrans (ℓ₁ μ)) (Path.refl (z μ)) := fun μ ↦
-    ((Path.collaredTransPath (ℓ₀ μ) (ℓ₁ μ)).symm.trans (((e₀ μ).prod (e₁ μ)).map
-      (HSpace.hmul (X := Ω X (z μ))).continuous)).cast rfl HSpace.hmul_e_e.symm
+    collaredPantsGluePath (e₀ μ) (e₁ μ)
   have hfc : Continuous ↿fun v : Λ × unitInterval ↦ f v.1 v.2 :=
     Path.trans_apply_continuous_family (fun μ ↦ (Path.collaredTransPath (ℓ₀ μ) (ℓ₁ μ)).symm)
       (Path.symm_apply_continuous_family (fun μ ↦ Path.collaredTransPath (ℓ₀ μ) (ℓ₁ μ)) hKc)
@@ -186,12 +244,7 @@ theorem exists_continuous_pantsGlue_inv_collaredTransHom {Λ : Type*} [Topologic
       (Path.trans_continuous_family (fun v : Λ × unitInterval ↦ e₀ v.1 v.2) he₀
         (fun v : Λ × unitInterval ↦ e₁ v.1 v.2) he₁)
   refine ⟨f, hfc.comp (f := fun q : Λ × unitInterval × unitInterval ↦ ((q.1, q.2.1), q.2.2))
-    (by fun_prop), fun μ ↦ ?_⟩
-  have hK : Path.collaredTransHom (ℓ₀ μ) (ℓ₁ μ) = FundamentalGroupoid.fromPath
-      (Path.Homotopic.Quotient.mk (Path.collaredTransPath (ℓ₀ μ) (ℓ₁ μ))) :=
-    Path.collaredTransHom_def _ _
-  rw [hK, Groupoid.inv_eq_inv, FundamentalGroupoid.inv_fromPath_mk]
-  exact pantsGlue_fromPath_mk (Path.collaredTransPath (ℓ₀ μ) (ℓ₁ μ)).symm (e₀ μ) (e₁ μ)
+    (by fun_prop), fun μ ↦ pantsGlue_inv_collaredTransHom_fromPath_mk (e₀ μ) (e₁ μ)⟩
 
 /-- **Recapping the first input recaps the glued cap**: gluing a sphere at the centre of the first
 input cap glues the same sphere at the centre of the glued cap. -/

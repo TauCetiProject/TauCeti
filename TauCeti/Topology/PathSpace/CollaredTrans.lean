@@ -322,20 +322,30 @@ theorem collaredTrans_refl (a : X) : (refl a).collaredTrans (refl a) = refl a :=
 /-- The straight-line path, in the space of paths from `a` to `c`, from the concatenation of two
 paths to their collared concatenation, through the paths `t ↦ (γ₁.trans γ₂) ((1 - r) t + r f(t))`
 for the reparametrization `f` of `Path.collaredTrans`. -/
-@[expose]
 def collaredTransPath (γ₁ : Path a b) (γ₂ : Path b c) :
     Path (γ₁.trans γ₂) (γ₁.collaredTrans γ₂) :=
   (reparamHomotopy collaredTransReparam continuous_collaredTransReparam collaredTransReparam_zero
     collaredTransReparam_one).evalAt (γ₁.trans γ₂)
 
-/-- At time `r`, the path `Path.collaredTransPath γ₁ γ₂` is the concatenation reparametrized by
-the straight-line homotopy from the identity to `Path.collaredTransReparam`, at time `r`. -/
-theorem collaredTransPath_apply (γ₁ : Path a b) (γ₂ : Path b c) (r : unitInterval) :
-    collaredTransPath γ₁ γ₂ r = (Homotopy.reparam (γ₁.trans γ₂) collaredTransReparam
+theorem collaredTransPath_def (γ₁ : Path a b) (γ₂ : Path b c) :
+    collaredTransPath γ₁ γ₂ = (reparamHomotopy collaredTransReparam continuous_collaredTransReparam
+      collaredTransReparam_zero collaredTransReparam_one).evalAt (γ₁.trans γ₂) :=
+  (rfl)
+
+/-- At time `r`, the path `Path.collaredTransPath γ₁ γ₂` runs along the concatenation
+reparametrized by the straight line from the identity of `I` to `Path.collaredTransReparam`. -/
+theorem collaredTransPath_apply (γ₁ : Path a b) (γ₂ : Path b c) (r t : unitInterval) :
+    collaredTransPath γ₁ γ₂ r t =
+      (γ₁.trans γ₂).extend (unitInterval.symm r * t + r * collaredTransReparam t) := by
+  have h : collaredTransPath γ₁ γ₂ r = (Homotopy.reparam (γ₁.trans γ₂) collaredTransReparam
       continuous_collaredTransReparam collaredTransReparam_zero collaredTransReparam_one).eval r :=
-  -- `evalAt_apply` states its value through `ContinuousMap.id`, so it is used through `show`.
-  (show collaredTransPath γ₁ γ₂ r = _ from ContinuousMap.Homotopy.evalAt_apply _ _ _).trans
-    (reparamHomotopy_apply _ _ _ _ _ _)
+    -- `evalAt_apply` states its value through `ContinuousMap.id`, so it is used through `show`.
+    (show collaredTransPath γ₁ γ₂ r = _ from ContinuousMap.Homotopy.evalAt_apply _ _ _).trans
+      (reparamHomotopy_apply _ _ _ _ _ _)
+  -- The loop `(F.eval r) t` of a homotopy `F` is `F (r, t)` by definition.
+  rw [h]
+  exact Homotopy.reparam_apply (γ₁.trans γ₂) continuous_collaredTransReparam
+    collaredTransReparam_zero collaredTransReparam_one (r, t)
 
 /-- If `γ₁` and `γ₂` are pointwise the images under `f` of `δ₁` and `δ₂`, then
 `Path.collaredTransPath γ₁ γ₂` is pointwise the image of `Path.collaredTransPath δ₁ δ₂`. -/
@@ -343,10 +353,8 @@ theorem collaredTransPath_apply_of_apply {Z : Type*} [TopologicalSpace Z] (f : Z
     {a' b' c' : Z} {γ₁ : Path a b} {γ₂ : Path b c} {δ₁ : Path a' b'} {δ₂ : Path b' c'}
     (h₁ : ∀ t, γ₁ t = f (δ₁ t)) (h₂ : ∀ t, γ₂ t = f (δ₂ t)) (r t : unitInterval) :
     collaredTransPath γ₁ γ₂ r t = f (collaredTransPath δ₁ δ₂ r t) := by
-  rw [collaredTransPath_apply, collaredTransPath_apply, Homotopy.eval_apply, Homotopy.eval_apply,
-    ContinuousMap.Homotopy.curry_apply, ContinuousMap.Homotopy.curry_apply,
-    ContinuousMap.HomotopyWith.coe_toHomotopy, ContinuousMap.HomotopyWith.coe_toHomotopy,
-    Homotopy.reparam_apply, Homotopy.reparam_apply]
+  rw [collaredTransPath_apply, collaredTransPath_apply]
+  simp only [extend, ContinuousMap.coe_mk, IccExtend_apply]
   exact trans_apply_of_apply f h₁ h₂ _
 
 /-- The class of the straight-line path `Path.collaredTransPath γ₁ γ₂` from the concatenation of
@@ -368,9 +376,7 @@ theorem collaredTransHom_refl (a : X) :
   -- Every path in this family is a reparametrization of a constant path, hence constant.
   have h (r : unitInterval) : collaredTransPath (refl a) (refl a) r = (refl a).trans (refl a) :=
     Path.ext <| funext fun t ↦ by
-      rw [collaredTransPath_apply, Homotopy.eval_apply,
-        ContinuousMap.Homotopy.curry_apply, ContinuousMap.HomotopyWith.coe_toHomotopy,
-        Homotopy.reparam_apply]
+      rw [collaredTransPath_apply]
       simp only [refl_trans_refl, refl_extend, ContinuousMap.const_apply, refl_apply]
   exact Homotopic.Quotient.mk_eq_eqToHom_of_forall_apply_eq _ h
 
