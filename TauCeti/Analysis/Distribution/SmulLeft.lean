@@ -38,8 +38,6 @@ compactly supported distribution `g T` from `Ω` to the whole space.
   by `g`.
 * `Distribution.smulLeftCLM_const`: a constant `c` acts as the scalar `c`.
 * `Distribution.mapCLM_smulLeftCLM`: multiplying by `g` commutes with a linear map of the values.
-* `Distribution.dsupport_smulLeftCLM_subset_inter`: the support of `g T` lies in the supports of `g`
-  and of `T`.
 * `Distribution.complexPairing_eq_of_coe_eq_comp`: a multiplication operator pairs with complex
   test functions through multiplication of complex test functions.
 * `Distribution.complexPairing_smulLeftCLM`: the pairing of `g T` with a complex test function.
@@ -107,11 +105,6 @@ theorem mapCLM_smulLeftCLM {F' : Type*} [AddCommGroup F'] [Module ℝ F'] [Topol
     mapCLM A (smulLeftCLM Ω F n g T) = smulLeftCLM Ω F' n g (mapCLM A T) := by
   ext φ
   simp
-
-/-- The support of `g T` lies both in the support of `g` and in the support of `T`. -/
-theorem dsupport_smulLeftCLM_subset_inter (g : E → ℝ) (T : 𝓓'^{n}(Ω, F)) :
-    dsupport (smulLeftCLM Ω F n g T) ⊆ tsupport g ∩ dsupport T :=
-  subset_inter (dsupport_smulLeftCLM_subset_left T g) (dsupport_smulLeftCLM_subset_right T g)
 
 /-- The complex-linear extension of `g T` to complex test functions pairs `g T` with `ψ` as `T`
 with `g ψ`. This holds for every `g`, since both sides are zero when `g` is not `C^n`. -/
