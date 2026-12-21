@@ -102,14 +102,13 @@ private theorem isPathConnected_biUnion_ball_inter_of_mono {x v : E} {ε δ c : 
     IsPathConnected ((⋃ t ∈ Ioo (-ε) ε, ball (x + t • v) δ) ∩ {y | P (u y)}) := by
   set V : Set E := ⋃ t ∈ Ioo (-ε) ε, ball (x + t • v) δ
   have hV_mem : ∀ {w t}, w ∈ ball x δ → t ∈ Ioo (-ε) ε → w + t • v ∈ V := fun {w t} hw ht ↦
-    mem_biUnion ht <| by simpa [mem_ball, dist_eq_norm, add_sub_add_right_eq_sub] using hw
+    mem_biUnion ht (add_mem_ball_add_iff.2 hw)
   have hhalf : -ε / 2 ∈ Ioo (-ε) ε := ⟨by linarith, by linarith⟩
   refine ⟨x + (-ε / 2) • v, ⟨hV_mem (mem_ball_self hδ) hhalf, hPlt _ (hlow (mem_ball_self hδ))⟩,
     fun y ⟨hyV, hyP⟩ ↦ ?_⟩
   obtain ⟨t, ht, hyb⟩ := mem_iUnion₂.mp hyV
   set w := y - t • v
-  have hw : w ∈ ball x δ := by
-    simpa [w, mem_ball, dist_eq_norm, sub_sub, add_comm] using hyb
+  have hw : w ∈ ball x δ := add_mem_ball_add_iff.1 (sub_add_cancel y (t • v) ▸ hyb)
   have hyw : w + t • v = y := sub_add_cancel y (t • v)
   have hseg1 : JoinedIn (V ∩ {z | P (u z)}) (w + (-ε / 2) • v) y := by
     refine JoinedIn.ofLine (f := fun s : ℝ ↦ w + ((1 - s) * (-ε / 2) + s * t) • v)
@@ -131,21 +130,22 @@ private theorem isPathConnected_biUnion_ball_inter_of_mono {x v : E} {ε δ c : 
   exact hseg2.trans hseg1
 
 /-- From a uniform first-order remainder bound on `ball x r` around a unit-derivative direction `v`,
-`u` is monotone along `v` on the inscribed cylinder and strictly below `u x` on the slice
-`t = -ε / 2`. -/
-private theorem mono_and_lt_of_strictFDeriv_bound {u' : E →L[ℝ] ℝ} {x v : E} {r : ℝ}
-    (hv : u' v = 1) (hv_norm : 0 < ‖v‖) (hr : 0 < r)
+`u` is monotone along `v` on an inscribed cylinder `⋃ t ∈ (-ε, ε), ball (x + t • v) δ` and
+strictly below `u x` on the slice `t = -ε / 2`. -/
+private theorem exists_mono_and_lt_of_strictFDeriv_bound {u' : E →L[ℝ] ℝ} {x v : E} {r : ℝ}
+    (hv : u' v = 1) (hr : 0 < r)
     (hbound : ∀ {y₁ y₂}, y₁ ∈ ball x r → y₂ ∈ ball x r →
       |u y₂ - u y₁ - u' (y₂ - y₁)| ≤ (1 / (2 * ‖v‖)) * ‖y₂ - y₁‖) :
-    let ε := r / (2 * ‖v‖)
-    let δ := min (r / 2) (ε / (8 * (‖u'‖ + 1 / (2 * ‖v‖))))
-    (∀ {w t}, w ∈ ball x δ → t ∈ Ioo (-ε) ε → w + t • v ∈ ball x r) ∧
-    (∀ {w t₁ t₂}, w ∈ ball x δ → t₁ ∈ Ioo (-ε) ε → t₂ ∈ Ioo (-ε) ε → t₁ ≤ t₂ →
-      u (w + t₁ • v) ≤ u (w + t₂ • v)) ∧
-    (∀ {w}, w ∈ ball x δ → u (w + (-ε / 2) • v) < u x) := by
+    ∃ ε : ℝ, 0 < ε ∧ ∃ δ : ℝ, 0 < δ ∧
+      (∀ {w t}, w ∈ ball x δ → t ∈ Ioo (-ε) ε → w + t • v ∈ ball x r) ∧
+      (∀ {w t₁ t₂}, w ∈ ball x δ → t₁ ∈ Ioo (-ε) ε → t₂ ∈ Ioo (-ε) ε → t₁ ≤ t₂ →
+        u (w + t₁ • v) ≤ u (w + t₂ • v)) ∧
+      (∀ {w}, w ∈ ball x δ → u (w + (-ε / 2) • v) < u x) := by
+  have hv_norm : 0 < ‖v‖ := norm_pos_iff.mpr fun h0 ↦ by simp [h0] at hv
   set ε := r / (2 * ‖v‖); set L := ‖u'‖ + 1 / (2 * ‖v‖); set δ := min (r / 2) (ε / (8 * L))
   have hε : 0 < ε := by positivity
   have hL : 0 < L := by positivity
+  have hδ : 0 < δ := lt_min (by positivity) (by positivity)
   have hmem : ∀ {w t}, w ∈ ball x δ → t ∈ Ioo (-ε) ε → w + t • v ∈ ball x r := fun {w t} hw ht ↦ by
     rw [mem_ball, dist_eq_norm] at hw ⊢
     have h1 : ‖(w + t • v) - x‖ ≤ ‖w - x‖ + |t| * ‖v‖ := by
@@ -153,7 +153,7 @@ private theorem mono_and_lt_of_strictFDeriv_bound {u' : E →L[ℝ] ℝ} {x v : 
     have h2 : |t| * ‖v‖ < ε * ‖v‖ := mul_lt_mul_of_pos_right (abs_lt.2 ht) hv_norm
     have h3 : ε * ‖v‖ = r / 2 := by simp only [ε]; field_simp
     linarith [min_le_left (r / 2) (ε / (8 * L))]
-  refine ⟨hmem, fun {w t₁ t₂} hw h₁ h₂ hle ↦ ?_, fun {w} hw ↦ ?_⟩
+  refine ⟨ε, hε, δ, hδ, hmem, fun {w t₁ t₂} hw h₁ h₂ hle ↦ ?_, fun {w} hw ↦ ?_⟩
   · have hdiff : (w + t₂ • v) - (w + t₁ • v) = (t₂ - t₁) • v := by rw [sub_smul]; abel
     have hb := hbound (hmem hw h₁) (hmem hw h₂)
     rw [hdiff, map_smul, hv, smul_eq_mul, mul_one, norm_smul (t₂ - t₁) v,
@@ -203,11 +203,8 @@ theorem HasStrictFDerivAt.exists_isOpen_isPathConnected_inter_setOfPred_le_and_l
     simpa only [Real.norm_eq_abs, mem_ofPred_eq] using
       hr₁u (a := (y₂, y₁))
         ⟨ball_subset_ball (min_le_right r₀ r₁) hy₂, ball_subset_ball (min_le_right r₀ r₁) hy₁⟩
-  obtain ⟨hmem, hmono, hlow⟩ := mono_and_lt_of_strictFDeriv_bound hv hv_norm hr hbound
-  set ε := r / (2 * ‖v‖)
-  set δ := min (r / 2) (ε / (8 * (‖u'‖ + 1 / (2 * ‖v‖))))
-  have hε : 0 < ε := by positivity
-  have hδ : 0 < δ := lt_min (by positivity) (by positivity)
+  obtain ⟨ε, hε, δ, hδ, hmem, hmono, hlow⟩ :=
+    exists_mono_and_lt_of_strictFDeriv_bound hv hr hbound
   refine ⟨⋃ t ∈ Ioo (-ε) ε, ball (x + t • v) δ, isOpen_biUnion fun _ _ ↦ isOpen_ball,
     mem_biUnion (show (0 : ℝ) ∈ Ioo (-ε) ε from ⟨by linarith, hε⟩) (by simp [hδ]), fun y hy ↦ ?_,
     isPathConnected_biUnion_ball_inter_of_mono hε hδ hmono hlow (fun _ _ ↦ le_trans)
@@ -215,5 +212,5 @@ theorem HasStrictFDerivAt.exists_isOpen_isPathConnected_inter_setOfPred_le_and_l
     isPathConnected_biUnion_ball_inter_of_mono hε hδ hmono hlow (fun _ _ ↦ lt_of_le_of_lt)
       (fun _ ↦ id)⟩
   obtain ⟨t, ht, hyb⟩ := mem_iUnion₂.mp hy
-  have hw : y - t • v ∈ ball x δ := by simpa [mem_ball, dist_eq_norm, sub_sub, add_comm] using hyb
+  have hw : y - t • v ∈ ball x δ := add_mem_ball_add_iff.1 (sub_add_cancel y (t • v) ▸ hyb)
   exact hr₀W (ball_subset_ball (min_le_left _ _) (sub_add_cancel y (t • v) ▸ hmem hw ht))

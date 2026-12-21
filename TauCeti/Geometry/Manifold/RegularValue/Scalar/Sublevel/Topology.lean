@@ -9,6 +9,7 @@ public import Mathlib.Topology.Connected.LocallyPathConnected
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.FDeriv.LevelSet
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Order.LocalExtr
@@ -52,12 +53,15 @@ without finite-dimensionality, completeness, or smoothness of the atlas. Consequ
 * `TauCeti.IsRegularValue.interior_setOfPred_le`, `TauCeti.IsRegularValue.closure_setOfPred_lt`,
   `TauCeti.IsRegularValue.closure_setOfPred_gt` and
   `TauCeti.IsRegularValue.frontier_setOfPred_le`: the interior, closure and frontier of the
-  sublevels at a regular value.
+  sublevels and superlevels at a regular value whose level lies in the manifold interior, under the
+  corresponding openness or closedness assumption.
 * `TauCeti.IsRegularValue.isPreconnected_setOfPred_lt` and
-  `TauCeti.IsRegularValue.isPreconnected_interior_setOfPred_le`: the strict sublevel and ambient
-  interior of a preconnected regular sublevel are preconnected.
-* `TauCeti.IsRegularValue.locallyPathConnectedSpace_setOfPred_le`: a regular sublevel is locally
-  path-connected in the subspace topology.
+  `TauCeti.IsRegularValue.isPreconnected_interior_setOfPred_le`: if `f` is `C¹` at each point of
+  `f⁻¹(c)` and that level lies in the manifold interior, the strict sublevel of a preconnected
+  regular sublevel is preconnected, and so is its ambient interior when `{f < c}` is open.
+* `TauCeti.IsRegularValue.locallyPathConnectedSpace_setOfPred_le`: if `{f < c}` is open, `f` is
+  `C¹` at each point of `f⁻¹(c)`, and that level lies in the manifold interior, the regular
+  sublevel `{f ≤ c}` is locally path-connected in the subspace topology.
 
 ## References
 
@@ -134,16 +138,14 @@ private theorem exists_isOpen_isPathConnected_inter_setOfPred_le_and_lt {x : M}
     ∃ U, IsOpen U ∧ x ∈ U ∧ U ⊆ N ∧
       IsPathConnected (U ∩ {y | f y ≤ f x}) ∧ IsPathConnected (U ∩ {y | f y < f x}) := by
   set e := extChartAt I x
-  have hrange : range I ∈ 𝓝 (e x) := range_mem_nhds_isInteriorPoint hxI
-  have htgt : e.target ∈ 𝓝 (e x) := nhdsWithin_eq_nhds.2 hrange ▸ extChartAt_target_mem_nhdsWithin x
-  have hsymm : ContinuousAt e.symm (e x) := (continuousOn_extChartAt_symm x).continuousAt htgt
-  have hexx : e.symm (e x) = x := e.left_inv (mem_extChartAt_source x)
+  have htgt : e.target ∈ 𝓝 (e x) :=
+    nhdsWithin_eq_nhds.2 (range_mem_nhds_isInteriorPoint hxI) ▸ extChartAt_target_mem_nhdsWithin x
+  have hsymm : ContinuousAt e.symm (e x) := continuousAt_extChartAt_symm (I := I) x
+  have hexx : e.symm (e x) = x := extChartAt_to_inv (I := I) x
   have hW : e.target ∩ e.symm ⁻¹' N ∈ 𝓝 (e x) :=
     inter_mem htgt (hsymm.preimage_mem_nhds (hexx.symm ▸ hN))
-  have hg1 : ContDiffAt ℝ 1 (f ∘ e.symm) (e x) := by
-    have hcd := (contMDiffAt_iff.1 hfx).2
-    simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, Function.id_comp] at hcd
-    exact hcd.contDiffAt hrange
+  have hg1 : ContDiffAt ℝ 1 (f ∘ e.symm) (e x) :=
+    hfx.contDiffAt_comp_extChartAt_symm_of_isInteriorPoint hxI
   have hg : HasStrictFDerivAt (f ∘ e.symm) (fderiv ℝ (f ∘ e.symm) (e x)) (e x) :=
     hg1.hasStrictFDerivAt_fderiv one_ne_zero
   have hD : fderiv ℝ (f ∘ e.symm) (e x) ≠ 0 := by
