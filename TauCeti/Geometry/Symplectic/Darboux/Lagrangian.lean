@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
+import TauCeti.Geometry.Symplectic.Lagrangian.Graph.Form
 import TauCeti.Geometry.Symplectic.WittExtension
 import TauCeti.LinearAlgebra.Dual.Basis
 
@@ -72,13 +73,9 @@ private theorem im_inner_coord [Fintype ι] (hL : ω.IsLagrangian L) (hW : ω.Is
       LinearMap.coe_comp, Function.comp_apply, Submodule.subtype_apply,
       LinearMap.BilinForm.flip_apply]
     ring
-  rw [hl, b.sum_repr_mul_apply, b.sum_repr_mul_apply]
-  have h₁ : ω p.1 q.1 = 0 := hL.symplecticForm_apply_eq_zero p.1.property q.1.property
-  have h₂ : ω p.2 q.2 = 0 := isIsotropic_iff.1 hW _ p.2.property _ q.2.property
-  have h₃ : ω p.2 q.1 = -ω q.1 p.2 := (ω.neg_eq _ _).symm
-  simp only [map_add, LinearMap.add_apply, LinearMap.coe_comp, Function.comp_apply,
-    Submodule.subtype_apply, LinearMap.BilinForm.flip_apply] at h₁ h₂ h₃ ⊢
-  linear_combination -h₁ - h₂ - h₃
+  rw [hl, b.sum_repr_mul_apply, b.sum_repr_mul_apply,
+    apply_add_apply_add_eq_sub hL.isIsotropic hW]
+  simp
 
 /-- The coordinates are injective: a vector `w ∈ W` with `ω(b j, w) = 0` for all `j` is
 `ω`-orthogonal to `L = L^ω`, so lies in `L ∩ W = 0`. -/

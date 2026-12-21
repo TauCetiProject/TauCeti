@@ -96,23 +96,21 @@ private theorem shear_apply (hLW : IsCompl L W) (R : L →L[ℝ] W) (v : V) :
   (rfl)
 
 /-- The shear along a map with symmetric form preserves `ω`. -/
-private theorem shear_apply_apply (hW : ω.IsIsotropic W)
+private theorem shear_apply_apply (hL : ω.IsIsotropic L) (hW : ω.IsIsotropic W)
     (hLW : IsCompl L W) (R : L →L[ℝ] W) (hR : (ω.graphForm (R : L →ₗ[ℝ] W)).IsSymm)
     (u v : V) : ω (shear hLW R u) (shear hLW R v) = ω u v := by
   -- Split `u = a + c` and `v = a' + c'` along `L ⊕ W`.
   obtain ⟨a, c, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl hLW u
   obtain ⟨a', c', rfl, -⟩ := Submodule.existsUnique_add_of_isCompl hLW v
   have hπ (a : L) (c : W) : L.projectionOnto W hLW ((a : V) + c) = a := by simp
-  -- The terms of `ω` between vectors of `W` vanish, and the symmetry of the form cancels the
-  -- two mixed terms between `L` and `R L`.
+  -- The shear sends `a + c` to `a + (c + R a)` with `c + R a ∈ W`, and `ω` only pairs `L` with
+  -- `W`; the symmetry of the form cancels the two terms between `L` and `R L`.
   have hsym : ω a (R a') = ω a' (R a) := by simpa using hR.eq a a'
-  have h₁ : ω c (R a') = 0 := isIsotropic_iff.1 hW _ c.property _ (R a').property
-  have h₂ : ω (R a) c' = 0 := isIsotropic_iff.1 hW _ (R a).property _ c'.property
-  have h₃ : ω (R a) (R a') = 0 := isIsotropic_iff.1 hW _ (R a).property _ (R a').property
-  have h₄ : ω (R a) a' = -ω a' (R a) := (ω.neg_eq _ _).symm
-  rw [shear_apply, shear_apply, hπ, hπ]
-  simp only [map_add, LinearMap.add_apply] at hsym h₁ h₂ h₃ h₄ ⊢
-  linear_combination h₁ + h₂ + h₃ + h₄ + hsym
+  rw [shear_apply, shear_apply, hπ, hπ, add_assoc, add_assoc,
+    ← Submodule.coe_add, ← Submodule.coe_add, apply_add_apply_add_eq_sub hL hW,
+    apply_add_apply_add_eq_sub hL hW]
+  simp only [Submodule.coe_add, map_add]
+  linear_combination hsym
 
 /-- **The path of graphs** of a continuous path `t ↦ S t` of linear maps `L → W`, for a
 Lagrangian subspace `L` with an isotropic complement `W`, whose forms `ω(·, S t ·)` are symmetric:
@@ -124,7 +122,7 @@ def graph (hL : ω.IsLagrangian L) (hW : ω.IsIsotropic W) (hLW : IsCompl L W)
   exists_frame := by
     refine ⟨L, hL, fun t ↦ shear hLW (S t),
       continuous_const.add (continuous_const.clm_comp (hSc.clm_comp continuous_const)),
-      fun t u v ↦ shear_apply_apply hW hLW (S t) (hS t) u v, fun t ↦ ?_⟩
+      fun t u v ↦ shear_apply_apply hL.isIsotropic hW hLW (S t) (hS t) u v, fun t ↦ ?_⟩
     ext v
     simp only [LinearMap.mem_range, LinearMap.add_apply, Submodule.subtype_apply,
       LinearMap.coe_comp, Function.comp_apply, Submodule.mem_map, ContinuousLinearMap.coe_coe,
