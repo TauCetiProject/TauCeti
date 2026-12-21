@@ -364,15 +364,15 @@ noncomputable def baseChangeBialgebra : Bialgebra S (S ⊗[R] A) :=
       apply (Algebra.TensorProduct.rid S S (S ⊗[R] A)).injective
       simpa [hA.baseChangeComul_one_tmul S a t ht, Subtype.ext h] using hA.rid_counit_square S t)
 
+-- The lemmas which unfold the structure maps are not `simp` lemmas: they would apply to every
+-- instance defined by `baseChangeHopfAlgebra` and hide the values of its operations on generators.
 /-- The comultiplication of the base-changed bialgebra structure is `baseChangeComul`. -/
-@[simp]
 theorem comul_baseChangeBialgebra (x : S ⊗[R] A) :
     letI := hA.baseChangeBialgebra S
     Coalgebra.comul (R := S) x = hA.baseChangeComul S x :=
   rfl
 
 /-- The counit of the base-changed bialgebra structure is `baseChangeCounit`. -/
-@[simp]
 theorem counit_baseChangeBialgebra (x : S ⊗[R] A) :
     letI := hA.baseChangeBialgebra S
     Coalgebra.counit (R := S) x = hA.baseChangeCounit S x :=
@@ -411,7 +411,8 @@ noncomputable def baseChangeHopfAlgebra : HopfAlgebra S (S ⊗[R] A) :=
         rw [HopfAlgebra.mul_antipode_rTensor_comul_apply]
       have h2 := hA.mul_antipode_rTensor_square S t
       rw [h, ← hA.baseChangeComul_one_tmul S a t ht] at h2
-      simp [h2, Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def]
+      simp [h2, hA.comul_baseChangeBialgebra, hA.counit_baseChangeBialgebra,
+        Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def]
     mul_antipode_lTensor_comul := by
       ext a
       obtain ⟨t, ht⟩ := hA.exists_tensorSquareMap_eq_comul a
@@ -422,11 +423,11 @@ noncomputable def baseChangeHopfAlgebra : HopfAlgebra S (S ⊗[R] A) :=
         rw [HopfAlgebra.mul_antipode_lTensor_comul_apply]
       have h2 := hA.mul_antipode_lTensor_square S t
       rw [h, ← hA.baseChangeComul_one_tmul S a t ht] at h2
-      simp [h2, Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def] }
+      simp [h2, hA.comul_baseChangeBialgebra, hA.counit_baseChangeBialgebra,
+        Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def] }
 
 /-- The antipode of the base-changed Hopf algebra structure is the base change of the restricted
 antipode. -/
-@[simp]
 theorem antipode_baseChangeHopfAlgebra :
     letI := hA.baseChangeHopfAlgebra S
     HopfAlgebra.antipode S (A := S ⊗[R] A) = hA.antipode.baseChange S :=
