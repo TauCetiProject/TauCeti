@@ -46,8 +46,8 @@ and `M'`
 (`cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_homologyMap_eq_homologyπ`).
 For the inclusion of a point the component at its single critical point is a bijection
 (`TauCeti.IsAdaptedPseudoGradient.bijective_dgMorseMaxComponent_of_forall_eq`), so when `ψ` is
-injective in cohomology, as the transport quasi-isomorphism below is, this determines `i_! v`:
-with `c = 1` and `b(z_max) = 1` it is `α` up to that sign.
+injective in cohomology this pins down `i_! v` through `ψ`: `ψ(m₀(i_! v))` is the class above. The
+specialisation to transport `C_*(F') → C_*(F)` and to `c = 1` is not stated here.
 
 For the trivial fibration, the DG local system of the fibration theorem is not `C_*(F)` but the
 chains `C_*(F')` on the fibre of its Moore-path replacement, which transport to `C_*(F)` by a
@@ -282,14 +282,14 @@ class of the cross product `α × b`, the Umkehr map `φ_!` sends `v` to a class
 `ψ (m₀ (φ_! v)) = (-1)^(n' k) (-1)^(n (k + n' - n)) [c b(z_max) α]`.
 
 For the inclusion of a point, `x_max` is the only critical point of `-f₀`, and the component at it
-identifies the target of the shriek map `i_!` with the cohomology of the coefficients
-(`TauCeti.IsAdaptedPseudoGradient.bijective_dgMorseMaxComponent_of_forall_eq`). For the trivial
-fibration `Y × F → Y`, `𝓕` is the chains `C_*(F)` on the fibre, on which the loops act through
-their augmentation (`TauCeti.op_smul_liftingLocalSystem_fst`), `𝓖` is the DG local system
-`C_*(F')` of the fibration theorem, and `ψ` is transport, a quasi-isomorphism
-(`TauCeti.isQuasiIso_transportLocalSystemHom`). This is then the value of `i_!` on the class
-`[M'] × α`: when the fundamental chain of the point has augmentation `c = 1` and `b(z_max) = 1`,
-`i_!([M'] × α) = α` up to the sign of the two Poincaré dualities. -/
+is a bijection onto the cohomology of the coefficients
+(`TauCeti.IsAdaptedPseudoGradient.bijective_dgMorseMaxComponent_of_forall_eq`). Combined with that
+bijection and injectivity of `ψ` in cohomology, this determines `i_! v`. For the trivial fibration
+`Y × F → Y`, `𝓕` would be the chains `C_*(F)` on the fibre, on which the loops act through their
+augmentation (`TauCeti.op_smul_liftingLocalSystem_fst`), `𝓖` the DG local system `C_*(F')` of the
+fibration theorem, and `ψ` transport, a quasi-isomorphism
+(`TauCeti.isQuasiIso_transportLocalSystemHom`); that specialisation, and the normalisation `c = 1`,
+are not stated here. -/
 theorem
     cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_homologyMap_eq_homologyπ
     (hφ : φ xmax ∈ hX₁.flow.stableSet zmax) {p q k : ℤ} (hpq : p + q = k)
