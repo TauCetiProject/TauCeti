@@ -81,12 +81,12 @@ local notation "conj" => Unitary.conjStarAlgAut ℂ (Matrix (Fin n) (Fin n) ℂ)
 /-- The triangular matrix with upper triangular entries `a`. -/
 local notation "tri" a => schurMatrixEquiv (a, (0 : FinStrictUpper n → ℂ))
 
-/-- The diagonal entries of upper triangular coordinates. -/
-private def dg (a : Upper) : Fin n → ℂ := fun i ↦ a ⟨(i, i), le_rfl⟩
+/-- The diagonal entries of upper triangular coordinates, spelled as in the public statements. -/
+local notation "dg" a:max => fun i ↦ a (Subtype.mk (i, i) le_rfl)
 
 private theorem measurableSet_dg_mem_lexChamber : MeasurableSet {a : Upper | dg a ∈ lexChamber n} :=
   measurableSet_lexChamber.preimage (continuous_pi fun _ ↦ continuous_apply _ :
-    Continuous (dg (n := n))).measurable
+    Continuous fun a : Upper ↦ dg a).measurable
 
 /-- The patch over the lexicographic chamber: the Schur matrices at the identity frame whose
 diagonal coordinates lie in the chamber and whose angles lie in `B`. -/
@@ -190,8 +190,5 @@ theorem exists_lintegral_eq_mul_setLIntegral_schurMatrixEquiv :
     fun A U ↦ hinv U A).symm.trans (setLIntegral_schurPatch measurableSet_ball hinj hg hinv)
   apply (ENNReal.mul_right_inj hq.ne' hqfin).mp
   rw [h, ← mul_assoc, ← mul_assoc, ENNReal.mul_inv_cancel hq.ne' hqfin, one_mul]
-  -- Unfolding `dg` and `B` makes the two sides syntactically equal.
-  unfold dg B
-  rfl
 
 end TauCeti

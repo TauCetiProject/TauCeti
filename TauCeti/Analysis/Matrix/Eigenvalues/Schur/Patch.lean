@@ -55,10 +55,8 @@ local notation "conj" => Unitary.conjStarAlgAut ℂ (Matrix (Fin n) (Fin n) ℂ)
 /-- The triangular matrix with upper triangular entries `a`. -/
 local notation "tri" a => schurMatrixEquiv (a, (0 : FinStrictUpper n → ℂ))
 
-/-- The diagonal entries of upper triangular coordinates. -/
-private def dg (a : Upper) : Fin n → ℂ := fun i ↦ a ⟨(i, i), le_rfl⟩
-
-private theorem dg_apply (a : Upper) (i : Fin n) : dg a i = a ⟨(i, i), le_rfl⟩ := (rfl)
+/-- The diagonal entries of upper triangular coordinates, spelled as in the public statements. -/
+local notation "dg" a:max => fun i ↦ a (Subtype.mk (i, i) le_rfl)
 
 private theorem isUpperTriangular_tri (a : Upper) : (tri a).IsUpperTriangular :=
   (isUpperTriangular_schurMatrixEquiv_iff (a, 0)).2 rfl
@@ -68,8 +66,8 @@ private theorem diag_tri (a : Upper) : (tri a).diag = dg a := by
   exact schurMatrixEquiv_apply_of_le _ le_rfl
 
 private theorem charpoly_conj_tri (V : Frames) (a : Upper) :
-    (conj V (tri a)).charpoly = ∏ i, (X - C (dg a i)) := by
-  simpa only [schurMatrix_zero, dg_apply] using charpoly_schurMatrix V (a, 0)
+    (conj V (tri a)).charpoly = ∏ i, (X - C (a ⟨(i, i), le_rfl⟩)) := by
+  simpa only [schurMatrix_zero] using charpoly_schurMatrix V (a, 0)
 
 private theorem schurMatrix_one_apply (x : SchurCoordinates (Fin n) ℂ) :
     schurMatrix 1 x = conj (schurFrame x.2) (tri x.1) := by
@@ -107,7 +105,7 @@ private theorem exists_conj_tri_of_mem_unitaryTorus {D : Frames} (hD : D ∈ uni
     funext fun i ↦ ?_⟩
   have hi := congrFun h.2 i
   simp only [diag_apply, Submonoid.coe_one, star_one, one_mul, mul_one] at hi
-  simp only [dg_apply, schurMatrixEquiv_symm_fst, hi]
+  simp only [schurMatrixEquiv_symm_fst, hi]
   exact congrFun (diag_tri a) i
 
 /-- A complex matrix with nonzero discriminant is unitarily conjugate to an upper triangular
@@ -160,12 +158,12 @@ private theorem tri_baseUpper : (tri (baseUpper (n := n))) = diagonal fun i : Fi
 
 private theorem dg_baseUpper : dg (baseUpper (n := n)) = fun i : Fin n ↦ (i : ℂ) := by
   funext i
-  simp [baseUpper, dg_apply]
+  simp [baseUpper]
 
 private theorem strictMono_re_dg_baseUpper :
-    StrictMono fun i ↦ (dg (baseUpper (n := n)) i).re := by
+    StrictMono fun i ↦ (baseUpper (n := n) ⟨(i, i), le_rfl⟩).re := by
   intro i j hij
-  simpa [dg_baseUpper] using hij
+  simpa [baseUpper] using hij
 
 /-- Over the lexicographic chamber and a small ball of angles, the Schur parametrization at the
 identity frame is injective, and its image is a neighbourhood of `diag(0, 1, …, n - 1)`. -/
@@ -204,7 +202,7 @@ theorem exists_pos_injOn_schurMatrix_one_and_diagonal_mem_interior_image :
       rw [he, schurMatrix_one_apply, schurFrame_zero, map_one, StarAlgEquiv.one_apply,
         tri_baseUpper]
     have hS : {a : Upper | dg a ∈ lexChamber n} ∈ 𝓝 baseUpper :=
-      (continuous_pi fun _ ↦ continuous_apply _ : Continuous (dg (n := n))).continuousAt
+      (continuous_pi fun _ ↦ continuous_apply _ : Continuous fun a : Upper ↦ dg a).continuousAt
         |>.preimage_mem_nhds
           (mem_interior_iff_mem_nhds.1 strictMono_re_dg_baseUpper.mem_interior_lexChamber_of_re)
     have h := e.image_mem_nhds hsource (prod_mem_nhds hS (Metric.ball_mem_nhds _ hδ))

@@ -310,7 +310,16 @@ theorem measurePreserving_conjStarAlgAut_volume {ι : Type*} [Fintype ι] [Decid
     rw [Measure.map_linearMap_addHaar_eq_smul_addHaar _ (by simp [hL]), hL]
     simp
   have hof := Matrix.volume_preserving_ofMeasurableEquiv ι ι ℂ
-  -- `Matrix.of` is the identity on entry arrays, so `of ∘ L ∘ of.symm` is the conjugation.
+  -- Reading the entries off, conjugating and reassembling the matrix is the conjugation.
+  have hfun : ⇑(Unitary.conjStarAlgAut ℂ (Matrix ι ι ℂ) U) =
+      Matrix.ofMeasurableEquiv ι ι ℂ ∘ L ∘ (Matrix.ofMeasurableEquiv ι ι ℂ).symm := by
+    ext A : 1
+    simp only [Function.comp_apply, Matrix.coe_ofMeasurableEquiv, Matrix.coe_ofMeasurableEquiv_symm,
+      L, C, e, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm,
+      Matrix.coe_ofLinearEquiv, Matrix.coe_ofLinearEquiv_symm, Equiv.apply_symm_apply,
+      LinearMap.coe_restrictScalars]
+    exact (AlgEquiv.toLinearMap_apply (Unitary.conjStarAlgAut ℂ _ U).toAlgEquiv A).symm
+  rw [hfun]
   exact hof.comp (hLm.comp (hof.symm _))
 
 end Matrix.UnitaryGroup
