@@ -12,15 +12,17 @@ import Mathlib.Algebra.Group.Pointwise.Set.Scalar
 /-!
 # Algebra of operator-family bounds
 
-Equal-moment family bounds are subadditive under pointwise sums and finite unions,
-submultiplicative under composition, and homogeneous under scalar multiplication.
-For field-symmetric laws, multiplying the operators independently by scalars in the unit
-ball does not increase the bound. Consequently every finite family is bounded.
+For any two moments `p, q`, family bounds are subadditive under pointwise sums and
+homogeneous under scalar multiplication. For field-symmetric laws they are also subadditive
+under finite unions, submultiplicative under composition through an intermediate moment, and
+multiplying the operators independently by scalars of norm at most `M` multiplies the bound by
+at most `M`. Consequently, at equal moments, every finite family is bounded by the sum of its
+operator norms.
 
-The symmetric-law results require a finite scalar moment and an exponent at least
-one. This includes real signs and complex phases at the essential supremum, and real and
-circular complex Gaussians at every finite moment at least one. Infinite optimal family
-bounds are allowed, with the usual extended-nonnegative-real arithmetic.
+The symmetric-law results require a finite scalar moment at the input exponent and exponents
+at least one. This includes real signs and complex phases at every `1 ≤ p ≤ ∞`, and real and
+circular complex Gaussians at every finite `p ≥ 1`. Infinite optimal family bounds are
+allowed, with the usual extended-nonnegative-real arithmetic.
 
 ## References
 
@@ -42,8 +44,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {ν : Measure 𝕜} {p q : ℝ≥0∞} {S S' : Set (X →L[𝕜] Y)}
 
-/-- Pointwise sums of operator families have at most the sum of their two-moment bounds.
-Only finiteness of the scalar moment is required of the coefficient law. -/
+/-- Pointwise sums of operator families have at most the sum of their two-moment bounds,
+for a probability coefficient law with finite `q`-th scalar moment and `1 ≤ p`; no symmetry
+is needed. -/
 theorem familyBound_add_le [IsProbabilityMeasure ν] (hν : MemLp id q ν) (hp : 1 ≤ p) :
     familyBound ν p q (S + S') ≤ familyBound ν p q S + familyBound ν p q S' := by
   classical
@@ -55,8 +58,7 @@ theorem familyBound_add_le [IsProbabilityMeasure ν] (hν : MemLp id q ν) (hp :
   choose A hA B hB hEq using hT
   have heq : (fun i ↦ T i (x i)) = (fun i ↦ A i (x i)) + (fun i ↦ B i (x i)) := by
     ext i
-    rw [← hEq i]
-    rfl
+    simp [← hEq i]
   rw [heq, add_mul]
   exact (lawNorm_add_le hp _ _).trans <| add_le_add
     (lawNorm_le_familyBound_mul hS hA (hν.lawNorm_ne_top x))
@@ -72,8 +74,7 @@ private theorem familyBound_smul_le (c : 𝕜) :
   choose A hA hEq using fun i ↦ Set.mem_smul_set.1 (hT i)
   have heq : (fun i ↦ T i (x i)) = c • (fun i ↦ A i (x i)) := by
     ext i
-    rw [← hEq i]
-    rfl
+    simp [← hEq i]
   rw [heq, lawNorm_smul, mul_div_assoc]
   exact mul_le_mul' le_rfl (div_le_familyBound hA x)
 
@@ -97,73 +98,75 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
-  {ν : Measure 𝕜} [IsProbabilityMeasure ν] {p : ℝ≥0∞}
+  {ν : Measure 𝕜} [IsProbabilityMeasure ν] {p q r : ℝ≥0∞}
   {S S' : Set (X →L[𝕜] Y)}
 
-/-- For a symmetric law with finite scalar moment, every finite test satisfies
-the optimal family bound, even when that bound is infinite. -/
+/-- For a symmetric law with finite `q`-th scalar moment and `1 ≤ q`, every finite test
+satisfies the optimal family bound, even when that bound is infinite. -/
 theorem lawNorm_le_familyBound_mul_of_symmetricLaw (hs : SymmetricLaw 𝕜 id ν)
-    (hν : MemLp id p ν) (hp : 1 ≤ p)
+    (hν : MemLp id q ν) (hq : 1 ≤ q)
     {k : ℕ} {T : Fin k → X →L[𝕜] Y} (hT : ∀ i, T i ∈ S) (x : Fin k → X) :
-    lawNorm ν p (fun i ↦ T i (x i)) ≤ familyBound ν p p S * lawNorm ν p x := by
-  by_cases h0 : eLpNorm id p ν = 0
-  · have hz := (eLpNorm_eq_zero_iff (zero_lt_one.trans_le hp).ne').1 h0
+    lawNorm ν p (fun i ↦ T i (x i)) ≤ familyBound ν p q S * lawNorm ν q x := by
+  by_cases h0 : eLpNorm id q ν = 0
+  · have hz := (eLpNorm_eq_zero_iff (zero_lt_one.trans_le hq).ne').1 h0
     have hout : lawNorm ν p (fun i ↦ T i (x i)) = 0 := by
       rw [lawNorm_def]
       apply eLpNorm_eq_zero_of_ae_zero
       filter_upwards [ae_eq_pi (fun _ : Fin k ↦ hz)] with z hz
-      have hz' : z = 0 := hz
+      have hz' : z = 0 := funext fun i ↦ by simpa using congrFun hz i
       simp [hz']
     rw [hout]
     exact bot_le
-  rcases eq_or_ne (familyBound ν p p S) ∞ with hS | hS
-  · by_cases hx : lawNorm ν p x = 0
-    · have hx0 := (lawNorm_eq_zero_iff hs hp h0 x).1 hx
+  rcases eq_or_ne (familyBound ν p q S) ∞ with hS | hS
+  · by_cases hx : lawNorm ν q x = 0
+    · have hx0 := (lawNorm_eq_zero_iff hs hq h0 x).1 hx
       have hout : (fun i ↦ T i (x i)) = 0 := by ext i; simp [hx0]
       rw [hout, lawNorm_zero]
       exact bot_le
     · simp [hS, hx]
   · exact lawNorm_le_familyBound_mul hS hT (hν.lawNorm_ne_top x)
 
-/-- Composition of two families has at most the product of their equal-moment bounds
-for symmetric coefficients. The bounds themselves may be infinite. -/
-theorem familyBound_comp_le (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id p ν)
-    (hp : 1 ≤ p)
+/-- Composition of two families has at most the product of their bounds through an
+intermediate moment `r`, for symmetric coefficients with finite `r`-th and `q`-th scalar
+moments and `1 ≤ r`, `1 ≤ q`. The bounds themselves may be infinite. -/
+theorem familyBound_comp_le (hs : SymmetricLaw 𝕜 id ν) (hνr : MemLp id r ν)
+    (hνq : MemLp id q ν) (hr : 1 ≤ r) (hq : 1 ≤ q)
     (S : Set (Y →L[𝕜] Z)) (T : Set (X →L[𝕜] Y)) :
-    familyBound ν p p {F | ∃ A ∈ S, ∃ B ∈ T, F = A.comp B} ≤
-      familyBound ν p p S * familyBound ν p p T := by
+    familyBound ν p q (Set.image2 ContinuousLinearMap.comp S T) ≤
+      familyBound ν p r S * familyBound ν r q T := by
   classical
   refine familyBound_le_of_forall fun k F hF x ↦ ?_
-  choose A hA B hB hEq using hF
+  choose A hA B hB hEq using fun i ↦ Set.mem_image2.1 (hF i)
   have heq : (fun i ↦ F i (x i)) = fun i ↦ A i (B i (x i)) := by
     ext i
-    simp [hEq i]
+    simp [← hEq i]
   rw [heq, mul_assoc]
-  exact (lawNorm_le_familyBound_mul_of_symmetricLaw hs hν hp hA _).trans
-    (mul_le_mul' le_rfl (lawNorm_le_familyBound_mul_of_symmetricLaw hs hν hp hB x))
+  exact (lawNorm_le_familyBound_mul_of_symmetricLaw hs hνr hr hA _).trans
+    (mul_le_mul' le_rfl (lawNorm_le_familyBound_mul_of_symmetricLaw hs hνq hq hB x))
 
-/-- Multiplying each member of a family independently by a scalar in a set contained in
-the closed unit ball cannot increase the equal-moment bound for symmetric coefficients. -/
-theorem familyBound_set_smul_le (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id p ν)
-    (hp : 1 ≤ p) {A : Set 𝕜}
-    (hA : ∀ c ∈ A, ‖c‖ ≤ 1) :
-    familyBound ν p p (A • S) ≤ familyBound ν p p S := by
+/-- Multiplying each member of a family independently by a scalar of norm at most `M`
+multiplies the bound by at most `M`, for symmetric coefficients with finite `q`-th scalar
+moment and `1 ≤ p`, `1 ≤ q`. -/
+theorem familyBound_set_smul_le (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id q ν)
+    (hp : 1 ≤ p) (hq : 1 ≤ q) {A : Set 𝕜} {M : ℝ≥0}
+    (hA : ∀ c ∈ A, ‖c‖ ≤ M) :
+    familyBound ν p q (A • S) ≤ M * familyBound ν p q S := by
   classical
   refine familyBound_le_of_forall fun k T hT x ↦ ?_
   choose a ha B hB hEq using hT
   have heq : (fun i ↦ T i (x i)) = fun i ↦ a i • B i (x i) := by
     ext i
-    rw [← hEq i]
-    rfl
-  rw [heq]
-  exact (lawNorm_smul_le hs hp (M := 1) (fun i ↦ hA _ (ha i)) _).trans
-    (by simpa using lawNorm_le_familyBound_mul_of_symmetricLaw hs hν hp hB x)
+    simp [← hEq i]
+  rw [heq, mul_assoc]
+  exact (lawNorm_fun_smul_le hs hp (fun i ↦ hA _ (ha i)) _).trans
+    (mul_le_mul' le_rfl (lawNorm_le_familyBound_mul_of_symmetricLaw hs hν hq hB x))
 
-/-- A union has at most the sum of the equal-moment bounds of its two families.
-The estimate uses contraction to split each input tuple between the two families. -/
-theorem familyBound_union_le (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id p ν)
-    (hp : 1 ≤ p) :
-    familyBound ν p p (S ∪ S') ≤ familyBound ν p p S + familyBound ν p p S' := by
+/-- A union has at most the sum of the bounds of its two families, for a field-symmetric
+coefficient law with finite `q`-th scalar moment and `1 ≤ p`, `1 ≤ q`, including when the
+bounds are infinite. -/
+theorem familyBound_union_le (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id q ν)
+    (hp : 1 ≤ p) (hq : 1 ≤ q) :
+    familyBound ν p q (S ∪ S') ≤ familyBound ν p q S + familyBound ν p q S' := by
   classical
   obtain rfl | ⟨A, hA⟩ := S.eq_empty_or_nonempty
   · simp
@@ -190,17 +193,17 @@ theorem familyBound_union_le (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id p ν
       (fun i ↦ U i (a i • x i)) + (fun i ↦ V i (b i • x i)) := by
     ext i
     by_cases hi : T i ∈ S <;> simp [U, V, a, b, hi]
-  have ha : lawNorm ν p (fun i ↦ a i • x i) ≤ lawNorm ν p x := by
-    simpa using lawNorm_smul_le hs hp (M := 1)
+  have ha : lawNorm ν q (fun i ↦ a i • x i) ≤ lawNorm ν q x := by
+    simpa using lawNorm_fun_smul_le hs hq (M := 1)
       (a := a) (by intro i; simp [a]; split_ifs <;> simp) x
-  have hb : lawNorm ν p (fun i ↦ b i • x i) ≤ lawNorm ν p x := by
-    simpa using lawNorm_smul_le hs hp (M := 1)
+  have hb : lawNorm ν q (fun i ↦ b i • x i) ≤ lawNorm ν q x := by
+    simpa using lawNorm_fun_smul_le hs hq (M := 1)
       (a := b) (by intro i; simp [b]; split_ifs <;> simp) x
   rw [heq, add_mul]
   exact (lawNorm_add_le hp _ _).trans <| add_le_add
-    ((lawNorm_le_familyBound_mul_of_symmetricLaw hs hν hp hU _).trans
+    ((lawNorm_le_familyBound_mul_of_symmetricLaw hs hν hq hU _).trans
       (mul_le_mul' le_rfl ha))
-    ((lawNorm_le_familyBound_mul_of_symmetricLaw hs hν hp hV _).trans
+    ((lawNorm_le_familyBound_mul_of_symmetricLaw hs hν hq hV _).trans
       (mul_le_mul' le_rfl hb))
 
 /-- A finite family has equal-moment bound at most the sum of its operator norms,
@@ -213,7 +216,7 @@ theorem familyBound_finset_le_sum (hs : SymmetricLaw 𝕜 id ν) (hν : MemLp id
   | empty => simp
   | @insert T s hT ih =>
     rw [Finset.coe_insert, ← Set.singleton_union, Finset.sum_insert hT]
-    exact (familyBound_union_le hs hν hp).trans
+    exact (familyBound_union_le hs hν hp hp).trans
       (add_le_add (familyBound_singleton_le T) ih)
 
 /-- Every finite operator family has finite equal-moment bound for a symmetric coefficient

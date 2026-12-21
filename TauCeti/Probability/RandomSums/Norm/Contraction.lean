@@ -35,7 +35,7 @@ variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace �
 
 /-- Coordinatewise multiplication by scalars bounded by `M` multiplies the random norm
 by at most `M`, for a field-symmetric law and `1 ≤ p ≤ ∞`, without a moment assumption. -/
-theorem lawNorm_smul_le (hs : TauCeti.SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p)
+theorem lawNorm_fun_smul_le (hs : TauCeti.SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p)
     {a : ι → 𝕜} {M : ℝ≥0} (ha : ∀ i, ‖a i‖ ≤ M) (x : ι → E) :
     lawNorm ν p (fun i ↦ a i • x i) ≤ M * lawNorm ν p x := by
   classical
@@ -72,7 +72,7 @@ theorem lawNorm_eq_zero_iff (hs : TauCeti.SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p
     lawNorm ν p x = 0 ↔ x = 0 := by
   classical
   refine ⟨fun hx ↦ funext fun i ↦ ?_, fun hx ↦ hx ▸ lawNorm_zero⟩
-  have h := lawNorm_smul_le hs hp (M := 1)
+  have h := lawNorm_fun_smul_le hs hp (M := 1)
     (a := fun j ↦ if j = i then 1 else 0) (by intro j; split_ifs <;> simp) x
   have heq : (fun j ↦ (if j = i then (1 : 𝕜) else 0) • x j) = Pi.single i (x i) := by
     ext j
