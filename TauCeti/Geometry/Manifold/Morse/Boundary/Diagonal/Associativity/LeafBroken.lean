@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.RootBroken
+import TauCeti.Topology.Homeomorph.Prod
 import TauCeti.Topology.Instances.Real.IcoScale
 
 /-!
@@ -90,6 +91,33 @@ namespace IsAdaptedPseudoGradient
 
 variable {ψ φ φ₁ φ₂ : M → ℝ} {W Z Z₁ Z₂ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
+/-- **Indices and trajectory of a reversed leaf.** Let `W` be a pseudo-gradient adapted to a Morse
+function `ψ`, `Z` one adapted to a Morse function `φ`, `v` a point of `W^u_W(p)`, and `b₁` a point
+of a trajectory of `Z` from `b` to `q` with `ind b = ind q + 1`. Read backwards, `b₁` lies on a
+trajectory of `-Z` from `q` to `b` with `ind_{-φ} q = ind_{-φ} b + 1`, and the indices of the
+critical point `p` of `ψ` and `b` of `φ` for the reversed functions satisfy
+`ind_{-ψ} p + ind_ψ p = ind_{-φ} b + ind_φ b`, both sides being the dimension of `M`. -/
+private theorem manifoldMorseIndex_neg_of_leaf (hW : IsAdaptedPseudoGradient ψ W)
+    (hψ : IsMorse 𝓘(ℝ, E) ψ) {hZ : IsAdaptedPseudoGradient φ Z} (hφ : IsMorse 𝓘(ℝ, E) φ)
+    {p q b b₁ v : M} (hv : v ∈ hW.flow.unstableSet p)
+    (hbq : manifoldMorseIndex 𝓘(ℝ, E) φ b = manifoldMorseIndex 𝓘(ℝ, E) φ q + 1)
+    (hb₁ : b₁ ∈ hZ.flow.unstableSet b ∩ hZ.flow.stableSet q) :
+    manifoldMorseIndex 𝓘(ℝ, E) (-φ) q = manifoldMorseIndex 𝓘(ℝ, E) (-φ) b + 1 ∧
+      manifoldMorseIndex 𝓘(ℝ, E) (-ψ) p + manifoldMorseIndex 𝓘(ℝ, E) ψ p =
+        manifoldMorseIndex 𝓘(ℝ, E) (-φ) b + manifoldMorseIndex 𝓘(ℝ, E) φ b ∧
+      b₁ ∈ (hZ.neg hφ).flow.unstableSet q ∩ (hZ.neg hφ).flow.stableSet b := by
+  have hp := hψ.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+    (hW.mfderiv_eq_zero_of_mem_unstableSet hv)
+  have hq := hφ.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+    (hZ.mfderiv_eq_zero_of_mem_stableSet hb₁.2)
+  have hb := hφ.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+    (hZ.mfderiv_eq_zero_of_mem_unstableSet hb₁.1)
+  refine ⟨hb.manifoldMorseIndex_neg_eq_add_one_of_eq_add_one hq hbq,
+    hp.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank.trans
+      hb.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank.symm, ?_⟩
+  rw [← hZ.stableSet_eq_unstableSet_neg hφ, ← hZ.unstableSet_eq_stableSet_neg hφ]
+  exact ⟨hb₁.2, hb₁.1⟩
+
 /-- **Half-open gluing charts at a tree broken at a leaf starting at the root vertex.** Let `W` be
 a pseudo-gradient adapted to a Morse function `ψ`, `Z` a Morse–Smale pseudo-gradient adapted to a
 Morse function `φ`, `Z₁` and `Z₂` pseudo-gradients adapted to `φ₁` and `φ₂`, and `G : ℝ × M → M` a
@@ -125,15 +153,7 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_rootLeaf
         w.2.2 ∈ hW.flow.unstableSet p ∧ G w.2 ∈ hZ₁.flow.stableSet c ∧
         G w.2 ∈ hZ₂.flow.stableSet d) ∧ φ w.1 = φ b₁ ∧ ∃ t, hZ.flow t w.1 = w.2.2}] (b₁, x) := by
   -- The indices of the critical points `p` of `-ψ` and `q`, `b` of `-φ`.
-  have hp := hψ.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-    (hW.mfderiv_eq_zero_of_mem_unstableSet hx.1)
-  replace hp := hp.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-  have hq := hφ.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-    (hZ.mfderiv_eq_zero_of_mem_stableSet hb₁.2)
-  replace hq := hq.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-  have hb := hφ.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-    (hZ.mfderiv_eq_zero_of_mem_unstableSet hb₁.1)
-  replace hb := hb.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  obtain ⟨hqb, hpb, hb₁'⟩ := manifoldMorseIndex_neg_of_leaf hW hψ hφ hx.1 hbq hb₁
   -- Read the trees with the root field `-Z` and the first leaf field `-W`.
   have hu (a : M) : (hZ.neg hφ).flow.unstableSet a = hZ.flow.stableSet a :=
     (hZ.stableSet_eq_unstableSet_neg hφ a).symm
@@ -144,8 +164,7 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_rootLeaf
       rw [hu] at hua ⊢
       rw [hs] at hsb ⊢
       exact (htr hy hsb hua hc hd).swap_root) hS (p := q) (a := b) (b := p) (c := c) (d := d)
-    (a₁ := b₁) (x := x) (by omega) (by omega)
-    (by rw [hu, ← hZ.unstableSet_eq_stableSet_neg hφ]; exact ⟨hb₁.2, hb₁.1⟩)
+    (a₁ := b₁) (x := x) hqb (by omega) hb₁'
     (by rw [hu, hs]; exact ⟨hx.2.1, hx.1, hx.2.2⟩)
   -- Translate the records of the reversed trees back.
   have hiff (w : M × (ℝ × M)) :
@@ -228,15 +247,7 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_innerLeaf
         w.2.2 ∈ hZ₁.flow.stableSet q ∧ G w.2 ∈ hZ.flow.stableSet r ∧
         G w.2 ∈ hZ₂.flow.stableSet d) ∧ φ w.1 = φ c₁ ∧ ∃ t, hZ.flow t w.1 = G w.2}] (c₁, x) := by
   -- The indices of the critical points `p` of `-ψ` and `r`, `c` of `-φ`.
-  have hp := hψ.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-    (hW.mfderiv_eq_zero_of_mem_unstableSet hx.1)
-  replace hp := hp.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-  have hr := hφ.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-    (hZ.mfderiv_eq_zero_of_mem_stableSet hc₁.2)
-  replace hr := hr.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-  have hc := hφ.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-    (hZ.mfderiv_eq_zero_of_mem_unstableSet hc₁.1)
-  replace hc := hc.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  obtain ⟨hrc, hpc, hc₁'⟩ := manifoldMorseIndex_neg_of_leaf hW hψ hφ hx.1 hcr hc₁
   have hu (a : M) : (hZ.neg hφ).flow.unstableSet a = hZ.flow.stableSet a :=
     (hZ.stableSet_eq_unstableSet_neg hφ a).symm
   have hs (a : M) : (hW.neg hψ).flow.stableSet a = hW.flow.unstableSet a :=
@@ -245,18 +256,14 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_innerLeaf
   -- vertex and the leaves `-W` and `Z₁` at the inner vertex.
   have htr' := isTreeTransverseAt_of_inverse hW hψ hZ₁ hφ hZ₂ hG hG' hG'G hGG' htr
   have hglue := (h.neg hφ).exists_homeomorph_Ico_of_tree hZ₂ (hW.neg hψ) hZ₁ hφ.neg hG' htr'
-    (x := (x.1, G x)) hS (p := r) (a := c) (b := d) (c := p) (d := q) (a₁ := c₁) (by omega)
-    (by omega) (by rw [hu, ← hZ.unstableSet_eq_stableSet_neg hφ]; exact ⟨hc₁.2, hc₁.1⟩)
-    (by rw [hu, hs, hG'G x]; exact ⟨hx.2.2.1, hx.2.2.2, hx.1, hx.2.1⟩)
-  -- Carry the records of the trees read from the inner vertex back by `(t, u) ↦ (t, G' (t, u))`.
-  let κ₀ : ℝ × M ≃ₜ ℝ × M :=
-    { toFun := fun y ↦ (y.1, G' y)
-      invFun := fun y ↦ (y.1, G y)
-      left_inv := fun y ↦ Prod.ext rfl (hGG' y)
-      right_inv := fun y ↦ Prod.ext rfl (hG'G y)
-      continuous_toFun := continuous_fst.prodMk hG'.continuous
-      continuous_invFun := continuous_fst.prodMk hG.continuous }
-  let κ := (Homeomorph.refl M).prodCongr κ₀
+    (x := (x.1, G x)) hS (p := r) (a := c) (b := d) (c := p) (d := q) (a₁ := c₁) hrc
+    (by omega) hc₁' (by rw [hu, hs, hG'G x]; exact ⟨hx.2.2.1, hx.2.2.2, hx.1, hx.2.1⟩)
+  -- Carry the records of the trees read from the inner vertex back by `(t, u) ↦ (t, G' (t, u))`,
+  -- the shear by the equivalences `σ t = G' (t, ·)` with inverses `G (t, ·)`.
+  let σ (t : ℝ) : M ≃ M :=
+    ⟨fun u ↦ G' (t, u), fun u ↦ G (t, u), fun u ↦ hGG' (t, u), fun u ↦ hG'G (t, u)⟩
+  let κ := (Homeomorph.refl M).prodCongr
+    (Homeomorph.prodShear (Homeomorph.refl ℝ) σ hG'.continuous hG.continuous)
   have hκ (w : M × (ℝ × M)) : κ w = (w.1, (w.2.1, G' w.2)) := rfl
   have hiff (w : M × (ℝ × M)) :
       ((w.2.2 ∈ (hZ.neg hφ).flow.unstableSet r ∧ w.2.2 ∈ hZ₂.flow.stableSet d ∧
@@ -273,8 +280,8 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_innerLeaf
     G w.2 ∈ hZ₂.flow.stableSet d) ∧ φ w.1 = φ c₁ ∧ ∃ t, hZ.flow t w.1 = G w.2
   have hκ₀ : κ (c₁, (x.1, G x)) = (c₁, x) := by rw [hκ, hG'G x]
   rw [← hκ₀]
-  exact κ.exists_homeomorph_Ico_apply (A' := {w | w.2.1 ∈ S ∧ P w}) (B' := {w | P w})
-    (fun w ↦ and_congr_right fun _ ↦ hiff w) hiff hglue
+  exact κ.exists_homeomorph_Ico_of_exists_homeomorph_Ico (A' := {w | w.2.1 ∈ S ∧ P w})
+    (B' := {w | P w}) (fun w ↦ and_congr_right fun _ ↦ hiff w) hiff hglue
 
 end IsAdaptedPseudoGradient
 

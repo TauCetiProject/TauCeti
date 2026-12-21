@@ -35,8 +35,8 @@ into a set `P`, its value at `0` lies in the closure of `P`.
   half-open chart of records of points of `T` puts `x` in the closure of `T`.
 * `TauCeti.exists_homeomorph_Ico_of_forall_fst_mem`: half-open charts of records transfer between
   two sets agreeing near the base point.
-* `Homeomorph.exists_homeomorph_Ico_apply`: a neighbourhood of `z` in `insert z B` inside
-  `insert z A` homeomorphic to `[0, δ)` transfers along a homeomorphism.
+* `Homeomorph.exists_homeomorph_Ico_of_exists_homeomorph_Ico`: a neighbourhood of `z` in
+  `insert z B` inside `insert z A` homeomorphic to `[0, δ)` transfers along a homeomorphism.
 -/
 
 public section
@@ -153,7 +153,7 @@ namespace Homeomorph
 `insert z B` contained in `insert z A` and homeomorphic to a half-open interval `[0, δ)`, with `z`
 corresponding to `0`, then the same holds for `κ z`, `A'` and `B'`, for a homeomorphism `κ`
 carrying `A` and `B` onto `A'` and `B'`. -/
-theorem exists_homeomorph_Ico_apply {X X' : Type*} [TopologicalSpace X]
+theorem exists_homeomorph_Ico_of_exists_homeomorph_Ico {X X' : Type*} [TopologicalSpace X]
     [TopologicalSpace X'] (κ : X ≃ₜ X') {z : X} {A B : Set X} {A' B' : Set X'}
     (hA : ∀ w, w ∈ A ↔ κ w ∈ A') (hB : ∀ w, w ∈ B ↔ κ w ∈ B')
     (h : ∃ (N : Set X) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),

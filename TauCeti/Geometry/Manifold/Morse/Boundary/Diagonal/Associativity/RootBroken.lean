@@ -320,7 +320,8 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_Icc
       hκ, ← hIcc]
     tauto
   rw [← hκ₀]
-  exact κ.exists_homeomorph_Ico_apply hset hset ⟨N₀, δ, hδ, e₀, he₀, hN₀, hN₀w⟩
+  exact κ.exists_homeomorph_Ico_of_exists_homeomorph_Ico hset hset
+    ⟨N₀, δ, hδ, e₀, he₀, hN₀, hN₀w⟩
 
 /-- **Half-open gluing charts at a tree broken at the root.** Let `Z₀` be a Morse–Smale
 pseudo-gradient adapted to a Morse function `φ₀`, `Z₁`, `Z₂` and `Z₃` pseudo-gradients adapted to

@@ -254,7 +254,7 @@ theorem exists_homeomorph_Ico_of_target (h : IsParametrizedMorseSmalePair hX₀ 
     simp only [mem_ofPred_eq, hκ, hΦΨ, mem_parametrizedPairSlice_neg_iff hX₀ hX₁ hf₀ hf₁ hΦΨ,
       hX₁.exists_neg_flow_eq_iff hf₁, Pi.neg_apply, neg_inj]
   rw [← hκ₀]
-  exact κ.exists_homeomorph_Ico_apply hset hset ⟨N, δ, hδ, e, he, hN, hNw⟩
+  exact κ.exists_homeomorph_Ico_of_exists_homeomorph_Ico hset hset ⟨N, δ, hδ, e, he, hN, hNw⟩
 
 /-- **Configurations broken at the target are limits.** Under the hypotheses of
 `IsParametrizedMorseSmalePair.exists_homeomorph_Ico_of_target`, the point `z` of the rigid
