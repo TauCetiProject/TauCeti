@@ -11,7 +11,7 @@ public import Mathlib.Probability.Process.HittingTime
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Order.Monotone.Extension
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Concavity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Probability.Process.AdditiveDrift
 
@@ -63,28 +63,14 @@ theorem IsStoppingTime.weightedDrift_upper [SigmaFiniteFiltration μ ℱ] {τ : 
   let G (x : ℝ) := ∫ z in 0..x, w z
   have hcont : Continuous G := intervalIntegral.continuous_primitive
     (fun _ _ ↦ hw.intervalIntegrable) 0
-  have hsupp (x y : ℝ) : w x * (x - y) ≤ G x - G y := by
-    dsimp only [G]
-    rw [intervalIntegral.integral_interval_sub_left hw.intervalIntegrable
-      hw.intervalIntegrable, intervalIntegral.integral_symm]
-    simpa only [intervalIntegral.integral_neg, neg_mul, ← mul_neg, neg_sub] using
-      (hw.neg.monotoneOn (uIcc x y)).mul_sub_le_intervalIntegral
-  -- Take the weighted sum of the two supporting-line bounds at the barycentre.
-  have hconc : ConcaveOn ℝ univ G := by
-    refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
-    simp only [smul_eq_mul]
-    set z := a * x + b * y with hz
-    have hcancel : a * (w z * (z - x)) + b * (w z * (z - y)) = 0 := by
-      linear_combination w z * z * hab - w z * hz
-    linarith [mul_le_mul_of_nonneg_left (hsupp z x) ha,
-      mul_le_mul_of_nonneg_left (hsupp z y) hb, congrArg (· * G z) hab]
+  have hconc : ConcaveOn ℝ univ G := hw.concaveOn_primitive 0
   refine (hτ.additiveDrift_upper hG one_pos ?_ ?_ hA).trans_eq (by simp)
   · exact fun t ↦ (hnonneg t).mono fun ω h hle ↦
       intervalIntegral.integral_nonneg_of_forall (h hle) hw₀
   · intro t
     filter_upwards [hconc.condExp_map_le_univ (ℱ.le t) hcont.upperSemicontinuous
       (hint (t + 1)) (hG (t + 1)), hdrift t] with ω hj hd hlt
-    exact hj.trans (le_sub_comm.mp ((hd hlt).trans (hsupp _ _)))
+    exact hj.trans (le_sub_comm.mp ((hd hlt).trans (hw.mul_sub_le_intervalIntegral_sub 0 _ _)))
 
 variable {xmin : ℝ} {D : Set ℝ} {h : ℝ → ℝ}
 
