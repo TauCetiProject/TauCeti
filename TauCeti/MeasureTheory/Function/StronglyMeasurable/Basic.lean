@@ -30,7 +30,7 @@ function that is strongly measurable for a σ-algebra with finitely many sets ha
 * `Continuous.stronglyMeasurable_of_range_subset_isCompact`: a continuous function whose range
   lies in a compact set is strongly measurable.
 * `Continuous.stronglyMeasurable_comp_of_range_subset_isCompact`: so is its composite with a
-  function continuous at every point of that compact set.
+  function continuous on that compact set.
 * `Continuous.stronglyMeasurable_of_sigmaCompactSpace`: a continuous function out of a σ-compact
   space is strongly measurable.
 * `IsLocalHomeomorph.stronglyMeasurable_comp_iff`: `g ∘ f` is strongly measurable exactly when
@@ -60,17 +60,15 @@ theorem Continuous.stronglyMeasurable_of_range_subset_isCompact {X Z : Type*}
   refine stronglyMeasurable_iff_measurable_separable.2 ⟨hu.measurable, ?_⟩
   exact (hs.isSeparable).mono (Set.range_subset_iff.2 hus)
 
-/-- If `u` is continuous with values in a compact set `s` and `h` is continuous at every point of
-`s`, then `h ∘ u` is strongly measurable, without any countability assumption on the domain. -/
+/-- If `u` is continuous with values in a compact set `s` and `h` is continuous on `s`, then
+`h ∘ u` is strongly measurable, without any countability assumption on the domain. -/
 theorem Continuous.stronglyMeasurable_comp_of_range_subset_isCompact {X Y Z : Type*}
     [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X] [TopologicalSpace Y]
     [TopologicalSpace Z] [PseudoMetrizableSpace Z] {u : X → Y} (hu : Continuous u) {s : Set Y}
-    (hs : IsCompact s) (hus : ∀ x, u x ∈ s) {h : Y → Z} (hh : ∀ y ∈ s, ContinuousAt h y) :
+    (hs : IsCompact s) (hus : ∀ x, u x ∈ s) {h : Y → Z} (hh : ContinuousOn h s) :
     StronglyMeasurable fun x ↦ h (u x) :=
-  (continuous_iff_continuousAt.2 fun x ↦ (hh _ (hus x)).comp hu.continuousAt)
-    |>.stronglyMeasurable_of_range_subset_isCompact
-      (hs.image_of_continuousOn fun y hy ↦ (hh y hy).continuousWithinAt)
-      fun x ↦ ⟨u x, hus x, rfl⟩
+  (hh.comp_continuous hu hus).stronglyMeasurable_of_range_subset_isCompact
+    (hs.image_of_continuousOn hh) fun x ↦ ⟨u x, hus x, rfl⟩
 
 /-- A continuous function out of a σ-compact space is strongly measurable, without any
 countability assumption on the domain: its range is σ-compact, hence separable. -/

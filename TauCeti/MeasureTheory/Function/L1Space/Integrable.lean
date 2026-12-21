@@ -373,14 +373,14 @@ theorem Integrable.smul_of_support_subset {α 𝕜 E : Type*} [NormedRing 𝕜]
     (ae_of_all _ (TauCeti.norm_smul_le_mul_norm_of_support_subset hsupp hK))
 
 /-- An integrable function times `h ∘ u`, where `u` is continuous with values in a compact set `s`
-and `h` is continuous at every point of `s`, is integrable. -/
+and `h` is continuous on `s`, is integrable. -/
 theorem Integrable.smul_comp_of_range_subset_isCompact {α 𝕜 Y E : Type*} [NormedRing 𝕜]
     [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [MeasurableSpace α]
     [TopologicalSpace α] [OpensMeasurableSpace α] [TopologicalSpace Y] {μ : Measure α}
     {g : α → 𝕜} (hg : Integrable g μ) {u : α → Y} (hu : Continuous u) {s : Set Y}
-    (hs : IsCompact s) (hus : ∀ x, u x ∈ s) {h : Y → E} (hh : ∀ y ∈ s, ContinuousAt h y) :
+    (hs : IsCompact s) (hus : ∀ x, u x ∈ s) {h : Y → E} (hh : ContinuousOn h s) :
     Integrable (fun x ↦ g x • h (u x)) μ := by
-  obtain ⟨C, hC⟩ := hs.exists_bound_of_continuousOn fun y hy ↦ (hh y hy).continuousWithinAt
+  obtain ⟨C, hC⟩ := hs.exists_bound_of_continuousOn hh
   exact hg.smul_bdd C (hu.stronglyMeasurable_comp_of_range_subset_isCompact hs hus hh
     ).aestronglyMeasurable (ae_of_all _ fun x ↦ hC _ (hus x))
 

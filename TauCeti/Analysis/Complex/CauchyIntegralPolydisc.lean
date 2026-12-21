@@ -519,10 +519,11 @@ theorem hasFDerivAt_integral_smul_of_analyticAt {p : V} (hK : IsCompact K) (hφ 
   have hφK' (q : V) (a : α) : (q, φ a) ∈ (q, ·) '' K := mem_image_of_mem _ (hφK a)
   have hmeas : ∀ q ∈ s, StronglyMeasurable fun a ↦ f (q, φ a) := fun q hq ↦
     (continuous_const.prodMk hφ).stronglyMeasurable_comp_of_range_subset_isCompact (hK' q)
-      (hφK' q) fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ (hq y hy).1.continuousAt
+      (hφK' q) fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ (hq y hy).1.continuousAt.continuousWithinAt
   have hGmeas : StronglyMeasurable fun a ↦ G (p, φ a) :=
     (continuous_const.prodMk hφ).stronglyMeasurable_comp_of_range_subset_isCompact (hK' p)
-      (hφK' p) fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ (hf y hy).fderiv.continuousAt.clm_comp continuousAt_const
+      (hφK' p) fun _ ⟨y, hy, hxy⟩ ↦
+        hxy ▸ ((hf y hy).fderiv.continuousAt.clm_comp continuousAt_const).continuousWithinAt
   refine hasFDerivAt_integral_of_dominated_of_fderiv_le (F' := fun q a ↦ g a • G (q, φ a))
     (bound := fun a ↦ ‖g a‖ * C) hs
     (eventually_of_mem hs fun q hq ↦
@@ -530,7 +531,7 @@ theorem hasFDerivAt_integral_smul_of_analyticAt {p : V} (hK : IsCompact K) (hφ 
     (hg.aestronglyMeasurable.smul hGmeas.aestronglyMeasurable) ?_ (hg.norm.mul_const C) ?_
   · -- The integrand at `p` is a continuous function on a compact set times `g`, so integrable.
     exact hg.smul_comp_of_range_subset_isCompact (continuous_const.prodMk hφ) (hK' p) (hφK' p)
-      fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ (hf y hy).continuousAt
+      fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ (hf y hy).continuousAt.continuousWithinAt
   · refine ae_of_all _ fun a q hq ↦ ?_
     rw [norm_smul]
     exact mul_le_mul_of_nonneg_left (hq _ (hφK a)).2 (norm_nonneg _)
@@ -556,11 +557,13 @@ theorem hasDerivAt_integral_smul_of_analyticAt {f : ℂ × Y → E} {p : ℂ} (h
   have hL := hg.smul_comp_of_range_subset_isCompact (h := fun x ↦
       (fderiv ℂ f x).comp (ContinuousLinearMap.inl ℂ ℂ Y)) (continuous_const.prodMk hφ)
     (hK.image (continuous_const.prodMk continuous_id)) (fun a ↦ mem_image_of_mem _ (hφK a))
-    fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ (hf y hy).fderiv.continuousAt.clm_comp continuousAt_const
+    (by
+      rintro _ ⟨y, hy, rfl⟩
+      exact ((hf y hy).fderiv.continuousAt.clm_comp continuousAt_const).continuousWithinAt)
   refine (hasFDerivAt_integral_smul_of_analyticAt hK hφ hφK hf hg).hasDerivAt.congr_deriv ?_
   rw [ContinuousLinearMap.integral_apply hL]
   refine integral_congr_ae (ae_of_all _ fun a ↦ ?_)
-  change g a • (_ : E) = g a • _
+  simp only [smul_apply]
   exact congrArg (g a • ·) ((hf _ (hφK a)).differentiableAt.hasFDerivAt.comp p
     (hasFDerivAt_prodMk_left p (φ a))).hasDerivAt.deriv.symm
 

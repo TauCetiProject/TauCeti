@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Heun.Function
 import TauCeti.Analysis.Analytic.IteratedDeriv
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Heun.Orthogonality
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -18,7 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 # Integral equations for Heun's equation
 
 With `ε = α + β + 1 - γ - δ`, Heun's equation with accessory parameter `q` is the eigenvalue
-equation `D w = q w` of the operator (DLMF 31.10.4)
+equation `D w = q w` of Heun's operator `TauCeti.heunOperator` (DLMF 31.10.4)
 
 `D_z w = z (z - 1) (z - a) w'' + (γ (z - 1) (z - a) + δ z (z - a) + ε z (z - 1)) w' + αβ z w`.
 
@@ -49,9 +50,10 @@ cut.
   two ends.
 * `TauCeti.heun_integral_equation_Icc`: for `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, the transform
   over `[0, 1]` of a solution analytic on `[0, 1]` solves Heun's equation.
-* `TauCeti.IsHeunEigenvalue01.intervalIntegral_eventuallyEq_mul_heunLocal`: for a Heun function
-  relative to `{0, 1}` and a kernel analytic near `{0} × [0, 1]`, the transform is a multiple of
-  the local solution `Hl` near `0`, an integral equation `κ Hl = ∫₀¹ ρ Hl K`.
+* `TauCeti.IsHeunEigenvalue01.intervalIntegral_eventuallyEq_mul_heunLocal`: for `Re γ > 0`,
+  `Re δ > 0`, a Heun function relative to `{0, 1}` (with `1 < ‖a‖`) and a kernel analytic near
+  `{0} × [0, 1]`, the transform is a multiple of the local solution `Hl` near `0`, an integral
+  equation `κ Hl = ∫₀¹ ρ Hl K`.
 
 ## References
 
@@ -72,12 +74,9 @@ variable {a q α β γ δ : ℂ} {x₀ x₁ : ℝ} {U : Set ℂ} {w : ℂ → �
 /-- Heun's operator `D_t f` applied to a function analytic at a real point `x`, as a function of
 the real variable `t`, is continuous at `x`. -/
 private theorem continuousAt_heunOperator_ofReal {f : ℂ → ℂ} {x : ℝ} (hf : AnalyticAt ℂ f x) :
-    ContinuousAt (fun t : ℝ ↦ (t : ℂ) * (t - 1) * (t - a) * deriv (deriv f) t +
-      (γ * (t - 1) * (t - a) + δ * t * (t - a) + heunEps α β γ δ * t * (t - 1)) * deriv f t +
-      α * β * t * f t) x := by
-  have h : AnalyticAt ℂ (fun t : ℂ ↦ t * (t - 1) * (t - a) * deriv (deriv f) t +
-      (γ * (t - 1) * (t - a) + δ * t * (t - a) + heunEps α β γ δ * t * (t - 1)) * deriv f t +
-      α * β * t * f t) x := by
+    ContinuousAt (fun t : ℝ ↦ heunOperator a α β γ δ f t) x := by
+  have h : AnalyticAt ℂ (heunOperator a α β γ δ f) x := by
+    unfold heunOperator
     fun_prop
   exact h.continuousAt.comp continuous_ofReal.continuousAt
 
@@ -88,9 +87,8 @@ times that of `φ K(z, ·)` at every `z ∈ U`, then `z ↦ ∫ φ(x) K(z, x) dx
 private theorem isHeunSolutionOn_intervalIntegral_mul (hU : IsOpen U) (hUs : U ⊆ {0, 1, a}ᶜ)
     (hK : ∀ z ∈ U, ∀ x ∈ [[x₀, x₁]], AnalyticAt ℂ (fun p : ℂ × ℂ ↦ K p.1 p.2) (z, x))
     {φ : ℝ → ℂ} (hφ : IntervalIntegrable φ volume x₀ x₁)
-    (hint : ∀ z ∈ U, ∫ x in x₀..x₁, φ x * (z * (z - 1) * (z - a) * deriv (deriv (K · x)) z +
-        (γ * (z - 1) * (z - a) + δ * z * (z - a) + heunEps α β γ δ * z * (z - 1)) *
-          deriv (K · x) z + α * β * z * K z x) = q * ∫ x in x₀..x₁, φ x * K z x) :
+    (hint : ∀ z ∈ U, ∫ x in x₀..x₁, φ x * heunOperator a α β γ δ (K · x) z =
+      q * ∫ x in x₀..x₁, φ x * K z x) :
     IsHeunSolutionOn a q α β γ δ (fun z ↦ ∫ x in x₀..x₁, φ x * K z x) U := by
   have hF₁ : ∀ z ∈ U, ∀ x ∈ [[x₀, x₁]],
       AnalyticAt ℂ (fun p : ℂ × ℂ ↦ deriv (K · p.2) p.1) (z, x) :=
@@ -115,11 +113,9 @@ private theorem isHeunSolutionOn_intervalIntegral_mul (hU : IsOpen U) (hUs : U �
   have i₁ : IntervalIntegrable (fun x ↦ φ x * deriv (K · x) z) volume x₀ x₁ := hint' (hF₁ z hz)
   have i₂ : IntervalIntegrable (fun x ↦ φ x * deriv (deriv (K · x)) z) volume x₀ x₁ :=
     hint' fun x hx ↦ (hF₁ z hz x hx).deriv_fst
-  rw [hd.deriv_eq, (h2 z hz).deriv, (h1 z hz).deriv, ← hint z hz,
-    intervalIntegral.integral_congr fun x _ ↦ (by ring :
-      φ x * (z * (z - 1) * (z - a) * deriv (deriv (K · x)) z +
-        (γ * (z - 1) * (z - a) + δ * z * (z - a) + heunEps α β γ δ * z * (z - 1)) *
-          deriv (K · x) z + α * β * z * K z x) =
+  rw [heunOperator, hd.deriv_eq, (h2 z hz).deriv, (h1 z hz).deriv, ← hint z hz,
+    intervalIntegral.integral_congr fun x _ ↦ (by rw [heunOperator]; ring :
+      φ x * heunOperator a α β γ δ (K · x) z =
       z * (z - 1) * (z - a) * (φ x * deriv (deriv (K · x)) z) +
         (γ * (z - 1) * (z - a) + δ * z * (z - a) + heunEps α β γ δ * z * (z - 1)) *
           (φ x * deriv (K · x) z) + α * β * z * (φ x * K z x)),
@@ -133,15 +129,11 @@ where `K(z, ·)` and a solution `w` of Heun's equation are analytic, the bracket
 `p (w ∂_x K - K w')` has derivative `ρ w D_x K(z, ·) - q ρ w K(z, ·)`. -/
 private theorem hasDerivAt_heunBracket {z : ℂ} {x : ℝ} (hx : (x : ℂ) ∈ ({0, 1, a}ᶜ : Set ℂ))
     (hKx : AnalyticAt ℂ (K z) x) (hwx : AnalyticAt ℂ w x)
-    (hw : x * (x - 1) * (x - a) * deriv (deriv w) x +
-      (γ * (x - 1) * (x - a) + δ * x * (x - a) + heunEps α β γ δ * x * (x - 1)) * deriv w x +
-      α * β * x * w x = q * w x) :
+    (hw : heunOperator a α β γ δ w x = q * w x) :
     HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ γ * (1 - t) ^ δ * (a - t) ^ heunEps α β γ δ *
         (w t * deriv (K z) t - deriv w t * K z t))
       ((x : ℂ) ^ (γ - 1) * (1 - x) ^ (δ - 1) * (a - x) ^ (heunEps α β γ δ - 1) * w x *
-          (x * (x - 1) * (x - a) * deriv (deriv (K z)) x +
-            (γ * (x - 1) * (x - a) + δ * x * (x - a) + heunEps α β γ δ * x * (x - 1)) *
-              deriv (K z) x + α * β * x * K z x) -
+          heunOperator a α β γ δ (K z) x -
         q * ((x : ℂ) ^ (γ - 1) * (1 - x) ^ (δ - 1) * (a - x) ^ (heunEps α β γ δ - 1) * w x *
           K z x)) x := by
   simp only [mem_compl_iff, mem_insert_iff, mem_singleton_iff, not_or] at hx
@@ -151,7 +143,8 @@ private theorem hasDerivAt_heunBracket {z : ℂ} {x : ℝ} (hx : (x : ℂ) ∈ (
     (Ne.symm ha) hKx.differentiableAt.hasDerivAt.comp_ofReal
     hKx.deriv.differentiableAt.hasDerivAt.comp_ofReal hwx.differentiableAt.hasDerivAt.comp_ofReal
     hwx.deriv.differentiableAt.hasDerivAt.comp_ofReal).congr_deriv ?_
-  rw [hw]
+  rw [heunOperator] at hw
+  rw [heunOperator, hw]
   ring
 
 /-- **Integral equations for Heun's equation on a segment** (DLMF 31.10.1–31.10.6). Let `w` solve
@@ -167,12 +160,7 @@ theorem heun_integral_equation (hU : IsOpen U) (hUs : U ⊆ {0, 1, a}ᶜ)
     (hw : IsHeunSolutionOn a q α β γ δ w (ofReal '' [[x₀, x₁]]))
     (hK : ∀ z ∈ U, ∀ x ∈ [[x₀, x₁]], AnalyticAt ℂ (fun p : ℂ × ℂ ↦ K p.1 p.2) (z, x))
     (hKD : ∀ z ∈ U, ∀ x ∈ [[x₀, x₁]],
-      z * (z - 1) * (z - a) * deriv (deriv (K · x)) z +
-        (γ * (z - 1) * (z - a) + δ * z * (z - a) + heunEps α β γ δ * z * (z - 1)) *
-          deriv (K · x) z + α * β * z * K z x =
-      x * (x - 1) * (x - a) * deriv (deriv (K z)) x +
-        (γ * (x - 1) * (x - a) + δ * x * (x - a) + heunEps α β γ δ * x * (x - 1)) *
-          deriv (K z) x + α * β * x * K z x)
+      heunOperator a α β γ δ (K · x) z = heunOperator a α β γ δ (K z) x)
     (hbr : ∀ z ∈ U, (x₀ : ℂ) ^ γ * (1 - x₀) ^ δ * (a - x₀) ^ heunEps α β γ δ *
         (w x₀ * deriv (K z) x₀ - deriv w x₀ * K z x₀) =
       (x₁ : ℂ) ^ γ * (1 - x₁) ^ δ * (a - x₁) ^ heunEps α β γ δ *
@@ -224,12 +212,7 @@ theorem heun_integral_equation_Icc (hγ : 0 < γ.re) (hδ : 0 < δ.re)
     (hw : IsHeunSolutionOn a q α β γ δ w (ofReal '' Ioo 0 1))
     (hK : ∀ z ∈ U, ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ (fun p : ℂ × ℂ ↦ K p.1 p.2) (z, t))
     (hKD : ∀ z ∈ U, ∀ t ∈ Ioo (0 : ℝ) 1,
-      z * (z - 1) * (z - a) * deriv (deriv (K · t)) z +
-        (γ * (z - 1) * (z - a) + δ * z * (z - a) + heunEps α β γ δ * z * (z - 1)) *
-          deriv (K · t) z + α * β * z * K z t =
-      t * (t - 1) * (t - a) * deriv (deriv (K z)) t +
-        (γ * (t - 1) * (t - a) + δ * t * (t - a) + heunEps α β γ δ * t * (t - 1)) *
-          deriv (K z) t + α * β * t * K z t) :
+      heunOperator a α β γ δ (K · t) z = heunOperator a α β γ δ (K z) t) :
     IsHeunSolutionOn a q α β γ δ (fun z ↦ ∫ t in (0 : ℝ)..1,
       (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) * (a - t) ^ (heunEps α β γ δ - 1) * w t * K z t) U := by
   have hIoo : ofReal '' Ioo 0 1 ⊆ ({0, 1, a}ᶜ : Set ℂ) := by
@@ -246,9 +229,7 @@ theorem heun_integral_equation_Icc (hγ : 0 < γ.re) (hδ : 0 < δ.re)
   refine isHeunSolutionOn_intervalIntegral_mul hU hUs
     (fun z hz t ht ↦ hK z hz t (by rwa [uIcc_of_le zero_le_one] at ht)) hφ fun z hz ↦ ?_
   have hKz : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ (K z) t := fun t ht ↦ (hK z hz t ht).curry_right
-  have hDK : ContinuousOn (fun t : ℝ ↦ (t : ℂ) * (t - 1) * (t - a) * deriv (deriv (K z)) t +
-      (γ * (t - 1) * (t - a) + δ * t * (t - a) + heunEps α β γ δ * t * (t - 1)) *
-        deriv (K z) t + α * β * t * K z t) (Icc 0 1) := fun t ht ↦
+  have hDK : ContinuousOn (fun t : ℝ ↦ heunOperator a α β γ δ (K z) t) (Icc 0 1) := fun t ht ↦
     (continuousAt_heunOperator_ofReal (hKz t ht)).continuousWithinAt
   have i₁ := hφ.mul_continuousOn (by rwa [uIcc_of_le zero_le_one])
   have i₀ := (hφ.mul_continuousOn (g := fun t : ℝ ↦ K z t)
@@ -285,52 +266,34 @@ theorem IsHeunEigenvalue01.intervalIntegral_eventuallyEq_mul_heunLocal
     (hU : U ∈ 𝓝 (0 : ℂ))
     (hK : ∀ z ∈ U, ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ (fun p : ℂ × ℂ ↦ K p.1 p.2) (z, t))
     (hKD : ∀ z ∈ U, ∀ t ∈ Ioo (0 : ℝ) 1,
-      z * (z - 1) * (z - a) * deriv (deriv (K · t)) z +
-        (γ * (z - 1) * (z - a) + δ * z * (z - a) + heunEps α β γ δ * z * (z - 1)) *
-          deriv (K · t) z + α * β * z * K z t =
-      t * (t - 1) * (t - a) * deriv (deriv (K z)) t +
-        (γ * (t - 1) * (t - a) + δ * t * (t - a) + heunEps α β γ δ * t * (t - 1)) *
-          deriv (K z) t + α * β * t * K z t) :
+      heunOperator a α β γ δ (K · t) z = heunOperator a α β γ δ (K z) t) :
     (fun z ↦ ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
       (a - t) ^ (heunEps α β γ δ - 1) * heunLocal a q α β γ δ t * K z t) =ᶠ[𝓝 0]
       fun z ↦ (∫ t in (0 : ℝ)..1, (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
         (a - t) ^ (heunEps α β γ δ - 1) * heunLocal a q α β γ δ t * K 0 t) *
           heunLocal a q α β γ δ z := by
-  have hγ' (n : ℕ) : γ ≠ -n := fun h ↦ by
-    simp only [h, neg_re, natCast_re, Left.neg_pos_iff] at hγ
-    exact hγ.not_ge n.cast_nonneg
+  have hγ' := ne_neg_natCast_of_re_pos hγ
   have ha₀ : a ≠ 0 := norm_pos_iff.mp (one_pos.trans ha)
-  obtain ⟨f, hfa, hfe, hf⟩ := hq.exists_isHeunSolutionOn hγ'
-  have hmem {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : (t : ℂ) ∈ ball 0 ‖a‖ := by
-    rw [mem_ball_zero_iff, Complex.norm_of_nonneg ht.1]
-    exact ht.2.trans_lt ha
-  -- Off the measure-zero point `1`, the local solution agrees with its continuation `f`.
+  have hat : ∀ t ∈ Icc (0 : ℝ) 1, a ≠ t := fun t ht h ↦
+    ha.not_ge (by rw [h, Complex.norm_of_nonneg ht.1]; exact ht.2)
+  obtain ⟨f, hfa, hf, hfe⟩ := hq.exists_isHeunSolutionOn_Ioo ha hγ'
+  -- Off a null set, the local solution agrees with its continuation `f`.
   have hWf : (fun z ↦ ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
       (a - t) ^ (heunEps α β γ δ - 1) * heunLocal a q α β γ δ t * K z t) =
       fun z ↦ ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
-        (a - t) ^ (heunEps α β γ δ - 1) * f t * K z t := by
-    refine funext fun z ↦ intervalIntegral.integral_congr_ae ?_
-    filter_upwards [Measure.ae_ne volume (1 : ℝ)] with t ht1 ht
-    rw [uIoc_of_le zero_le_one] at ht
-    have hball : (t : ℂ) ∈ ball (0 : ℂ) 1 := by
-      rw [mem_ball_zero_iff, Complex.norm_of_nonneg ht.1.le]
-      exact lt_of_le_of_ne ht.2 ht1
-    rw [hfe hball]
+        (a - t) ^ (heunEps α β γ δ - 1) * f t * K z t :=
+    funext fun z ↦ intervalIntegral.integral_congr_ae (hfe.mono fun t ht ht' ↦ by rw [ht ht'])
   -- The transform solves Heun's equation on a punctured neighbourhood of `0`.
   have hS : interior U \ {1, a} ∈ 𝓝 (0 : ℂ) :=
     inter_mem (interior_mem_nhds.mpr hU) ((Set.toFinite _).isClosed.isOpen_compl.mem_nhds
       (by simp [ha₀.symm]))
   have hV : IsOpen (interior U \ {0, 1, a}) := isOpen_interior.sdiff (Set.toFinite _).isClosed
-  have hat : ∀ t ∈ Icc (0 : ℝ) 1, a ≠ t := fun t ht hat ↦ by simpa [← hat] using hmem ht
-  have hsol := heun_integral_equation_Icc hγ hδ hat hV (sdiff_subset_compl _ _)
-    (fun t ht ↦ hfa t (hmem ht))
-    (hf.mono fun _ ⟨t, ht, hzt⟩ ↦
-      hzt ▸ ⟨hmem (Ioo_subset_Icc_self ht), by simp [ht.1.ne', ht.2.ne]⟩)
+  have hsol := heun_integral_equation_Icc hγ hδ hat hV (sdiff_subset_compl _ _) hfa hf
     (fun z hz ↦ hK z (interior_subset hz.1)) fun z hz ↦ hKD z (interior_subset hz.1)
   -- The transform is complex differentiable on `interior U`, hence analytic at `0`.
   have hφ := intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul
     (g := fun t : ℝ ↦ f t) hγ hδ hat (heunEps α β γ δ - 1) fun t ht ↦
-    ((hfa t (hmem ht)).continuousAt.comp continuous_ofReal.continuousAt).continuousWithinAt
+    ((hfa t ht).continuousAt.comp continuous_ofReal.continuousAt).continuousWithinAt
   have hW := DifferentiableOn.analyticAt (s := interior U) (fun z hz ↦ by
       simpa only [smul_eq_mul] using (hasDerivAt_intervalIntegral_smul_of_analyticAt
         (fun t ht ↦ hK z (interior_subset hz) t (by rwa [uIcc_of_le zero_le_one] at ht))
