@@ -71,9 +71,7 @@ theorem hasProjectiveDimensionLT_natCard_antisymmetrization (h : IsPrestandardly
     (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P s) M) :
     HasProjectiveDimensionLT M (Nat.card (Antisymmetrization I (· ≤ ·))) := by
   have := D.finite
-  have : Finite (Antisymmetrization I (· ≤ ·)) :=
-    Finite.of_surjective (toAntisymmetrization (α := I) (· ≤ ·))
-      (fun x ↦ ⟨_, toAntisymmetrization_ofAntisymmetrization _ x⟩)
+  have : Finite (Antisymmetrization I (· ≤ ·)) := Quotient.finite _
   apply h.hasProjectiveDimensionLT_of_hasFiniteFlag_standardObjects hM
   intro n c hc _
   have hs : StrictMono (toAntisymmetrization (α := I) (· ≤ ·) ∘ c) :=
