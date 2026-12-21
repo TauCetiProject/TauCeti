@@ -38,6 +38,10 @@ in the coefficients, as needed for the free-cocycle presentation.
 * `TauCeti.CrossedCocycle.homEquivOfIsColimit`: for a fixed object `A`, the morphisms from the
   colimit to `A` are the crossed cocycles on `Γ`, if the morphisms from each `T u` to `A` are the
   crossed cocycles on the source of `u`, compatibly with the transition morphisms.
+* `TauCeti.CrossedCocycle.homEquivOfIsColimit_naturality` and
+  `TauCeti.CrossedCocycle.homEquivOfIsColimit_naturality_symm`: if the stagewise equivalences
+  respect `g : A ⟶ B` and the equivariant map `φ : H →* K`, the cocycle of `f ≫ g` is the image
+  under `φ` of the cocycle of `f`. The inverse comparison satisfies the corresponding identity.
 
 ## References
 
