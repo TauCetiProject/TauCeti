@@ -24,7 +24,6 @@ import TauCeti.RingTheory.DiscreteValuationRing.LocalOrder
 import TauCeti.RingTheory.DiscreteValuationRing.MinimalPrime
 import TauCeti.RingTheory.Ideal.AffineBlowup.Presentation
 import TauCeti.RingTheory.Regular.RegularSequence
-import TauCeti.RingTheory.RegularLocalRing.AssociatedGraded
 
 /-!
 # The dominating exceptional divisor of a blowup at a regular point
@@ -155,7 +154,8 @@ omit [IsLocallyNoetherian X] in
 private theorem base_eq (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
     (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowupToBase (c.j i (c.Q i)) = ξ := by
   let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
-  refine (chart_blowupToBase_eq_iff I c.U c.hξU (Localization.Away (c.s i)) (c.hs i) (c.Q i)).mpr ?_
+  refine (blowupToBase_affineBlowupι_blowupChart_apply_eq_iff I c.U c.hξU
+    (Localization.Away (c.s i)) (c.hs i) (c.Q i)).mpr ?_
   rw [← vanishingIdeal_closure_singleton_ideal ξ c.U c.hξU, Q_asIdeal]
   exact comap_span_algebraMap_affineBlowup (Localization.Away (c.s i)) (c.hI i) (c.hreg i)
 
@@ -222,8 +222,8 @@ private theorem chart_exceptionalPoint_specializes
       rw [Q_asIdeal]
       apply (Ideal.span_singleton_le_iff_mem p.asIdeal).mpr
       let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
-      have hmem := (chart_blowupToBase_eq_iff I c.U c.hξU (Localization.Away (c.s i))
-        (c.hs i) p).mp hp
+      have hmem := (blowupToBase_affineBlowupι_blowupChart_apply_eq_iff I c.U c.hξU
+        (Localization.Away (c.s i)) (c.hs i) p).mp hp
       rw [← vanishingIdeal_closure_singleton_ideal ξ c.U c.hξU] at hmem
       exact Ideal.mem_comap.mp ((SetLike.ext_iff.mp hmem (c.s i)).mpr (c.hs i))
 
@@ -421,8 +421,11 @@ theorem stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint
       ((c - 1 : ℕ) : ℕ∞) := by
   intro I
   rw [stalkOrder_def, stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint hξ R hdim,
-    ← stalkOrder_def, stalkOrder_pow, stalkOrder_exceptional_dominatingExceptionalPoint hξ,
-    nsmul_one]
+    stalkIdeal_pow, stalkIdeal_exceptional_dominatingExceptionalPoint hξ]
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible
+    (I.blowup.presheaf.stalk (dominatingExceptionalPoint ξ hξ))
+  rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.localOrder_span_singleton_eq_addVal,
+    hϖ.addVal_pow]
 
 end ExceptionalAndRamification
 

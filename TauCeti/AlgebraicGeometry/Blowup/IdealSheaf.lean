@@ -172,7 +172,8 @@ theorem blowupChart_blowupToBase {U : X.Opens} (hU : IsAffineOpen U) :
 
 /-- A point of a standard affine blowup chart lies over `ξ` exactly when its prime ideal
 contracts to the prime corresponding to `ξ` in the base chart. -/
-theorem chart_blowupToBase_eq_iff {ξ : X} (U : X.affineOpens) (hξU : ξ ∈ U.val)
+theorem blowupToBase_affineBlowupι_blowupChart_apply_eq_iff {ξ : X}
+    (U : X.affineOpens) (hξU : ξ ∈ U.val)
     {a : Γ(X, U)} (S : Type u) [CommRing S] [Algebra Γ(X, U) S] [IsLocalization.Away a S]
     (ha : a ∈ I.ideal U) (p : Spec (.of ((I.ideal U).affineBlowup a S))) :
     I.blowupToBase ((affineBlowupι S ha ≫ I.blowupChart U.property) p) = ξ ↔
