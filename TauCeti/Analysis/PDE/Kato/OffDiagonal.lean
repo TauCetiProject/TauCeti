@@ -680,7 +680,6 @@ theorem setIntegral_norm_sq_scaledResolvent_add_gradient_le
     have hE2 := exp_mul_setIntegral_le_integral hφ.continuous hα hφd hE hφE (ComplexW12.gradient u)
     have hFr := integral_exp_le_exp_mul_setIntegral hφ.continuous hα hφd hF hφF hf
     rw [scaledResolvent_apply]
-    have h1 := mul_le_mul_of_nonneg_left hE1 (by norm_num : (0 : ℝ) ≤ 1 / 2)
     have h2 := mul_le_mul_of_nonneg_left hE2
       (mul_nonneg (div_nonneg hA.lam_pos.le zero_le_two) (sq_nonneg t))
     linarith
@@ -774,7 +773,8 @@ theorem setIntegral_norm_sq_divResolvent_add_gradient_le
   · have hexp : (2 / lam) * Real.exp (-(2 * daviesGaffneyRate lam Lam * d / t)) *
         ∫ x in F, ‖G x‖ ^ 2 ∂wholeSpaceMeasure ι =
         Real.exp (-(2 * α * d)) * ((2 / lam) * ∫ x in F, ‖G x‖ ^ 2 ∂wholeSpaceMeasure ι) := by
-      simp [α]; ring
+      rw [show -(2 * daviesGaffneyRate lam Lam * d / t) = -(2 * α * d) by simp [α]; ring]
+      ring
     rw [hexp]
     refine le_exp_neg_mul_of_forall_pos fun ε hε => ?_
     obtain ⟨φ, hφ, _, hφd, hgradφ, hφF, hφE⟩ := exists_smooth_dist_cutoff hFne hd hε hdist
@@ -785,7 +785,6 @@ theorem setIntegral_norm_sq_divResolvent_add_gradient_le
       (integral_exp_le_exp_mul_setIntegral hφ.continuous hα hφd hF hφF hG)
       (div_nonneg (by positivity : (0 : ℝ) ≤ 2) hA.lam_pos.le)
     rw [divResolvent_apply]
-    have h1 := mul_le_mul_of_nonneg_left hE1 (by norm_num : (0 : ℝ) ≤ 1 / 2)
     have h2 := mul_le_mul_of_nonneg_left hE2
       (mul_nonneg (div_nonneg hA.lam_pos.le zero_le_two) (sq_nonneg t))
     linarith
