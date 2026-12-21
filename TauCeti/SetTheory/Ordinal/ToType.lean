@@ -57,8 +57,9 @@ theorem nonempty_toType_equiv_iff_ord_le_and_lt_ord_succ {V : Type u} {α : Ordi
     Nonempty (α.ToType ≃ V) ↔
       Ordinal.lift.{w} (Cardinal.mk V).ord ≤ Ordinal.lift.{u} α ∧
         Ordinal.lift.{u} α < Ordinal.lift.{w} (Order.succ (Cardinal.mk V)).ord := by
-  rw [← Cardinal.lift_mk_eq', Cardinal.mk_toType, Ordinal.lift_card, Cardinal.lift_ord,
-    Cardinal.lift_ord, Cardinal.lift_succ, Cardinal.ord_le, ← Ordinal.card_le_iff,
-    le_antisymm_iff, and_comm]
+  rw [← Cardinal.lift_mk_eq', Cardinal.mk_toType, le_antisymm_iff]
+  simp only [Ordinal.lift_card, Cardinal.lift_ord, Cardinal.lift_succ, Cardinal.ord_le,
+    Cardinal.lt_ord, Order.lt_succ_iff]
+  exact and_comm
 
 end TauCeti

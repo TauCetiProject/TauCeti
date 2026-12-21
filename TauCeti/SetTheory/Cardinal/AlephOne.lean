@@ -132,14 +132,9 @@ theorem countable_iff_exists_lt_omega_one_forall_lt {s : Set X} (hr : ∀ x ∈ 
   have hfib' : ∀ o < (ℵ₁ : Cardinal.{w}).ord,
       HasCardinalLT ((fun x : s ↦ r x.val) ⁻¹' {o} : Set s) (ℵ₁ : Cardinal.{w}) := by
     intro o ho
-    rw [ord_aleph] at ho
-    have he : ((fun x : s ↦ r x.val) ⁻¹' {o} : Set s) ≃ (s ∩ r ⁻¹' {o} : Set X) :=
-      { toFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
-        invFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl }
-    rw [hasCardinalLT_iff_of_equiv he, hasCardinalLT_aleph_one_iff]
-    exact (hfib o ho).to_subtype
+    rw [hasCardinalLT_aleph_one_iff, Set.countable_coe_iff]
+    refine ((hfib o (by simpa using ho)).preimage Subtype.val_injective).mono fun x hx ↦ ?_
+    exact ⟨x.property, hx⟩
   simpa [Set.countable_coe_iff] using
     isRegular_aleph_one.hasCardinalLT_iff_exists_lt_ord_forall_lt (r := fun x : s ↦ r x.val)
       (fun x ↦ by simpa using hr x x.property) hfib'

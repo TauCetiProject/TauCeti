@@ -43,8 +43,9 @@ open Cardinal Ordinal Set
 `Ordinal.lift o < Ordinal.lift κ.ord`. -/
 theorem TauCeti.hasCardinalLT_Iio_iff {o : Ordinal.{w}} {κ : Cardinal.{v}} :
     HasCardinalLT (Iio o) κ ↔ Ordinal.lift.{v} o < Ordinal.lift.{w} κ.ord := by
-  rw [hasCardinalLT_iff_of_equiv Ordinal.ToType.mk.toEquiv κ, HasCardinalLT, Cardinal.mk_toType,
-    Ordinal.lift_card, Cardinal.lift_ord, Cardinal.lt_ord]
+  rw [hasCardinalLT_iff_of_equiv Ordinal.ToType.mk.toEquiv κ]
+  simp only [HasCardinalLT, Cardinal.mk_toType, Ordinal.lift_card, Cardinal.lift_ord,
+    Cardinal.lt_ord]
 
 /-- **Fewer than `a.cof` ordinals below `a` are strictly bounded below `a`.** -/
 theorem HasCardinalLT.exists_lt_forall_lt {ι : Type u} {f : ι → Ordinal.{w}} {a : Ordinal.{w}}
