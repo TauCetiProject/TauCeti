@@ -252,13 +252,12 @@ instance isIso_differentialFormsPullbackHom (j : X ⟶ Y)
     [j.IsOver (Spec (.of R))] [IsIso (cotangentMap R j)] (p : ℕ) :
     IsIso (differentialFormsPullbackHom R j p) := by
   rw [differentialFormsPullbackHom_def]
-  have : IsIso (eqToHom (differentialForms_def R Y p)) :=
-    (eqToIso (differentialForms_def R Y p)).isIso_hom
-  exact IsIso.comp_isIso'
-    (Functor.map_isIso (Scheme.Modules.pullback j) (eqToHom (differentialForms_def R Y p)))
-    (IsIso.comp_isIso' (Scheme.Modules.isIso_pullbackExteriorPowerComparison_app _ _ _)
-      (IsIso.comp_isIso' (Functor.map_isIso _ (cotangentMap R j))
-        (eqToIso (differentialForms_def R X p).symm).isIso_hom))
+  -- The factorization is the underlying morphism of this composite of isomorphisms.
+  let e := asIso (cotangentMap R j)
+  exact ((Scheme.Modules.pullback j).mapIso (eqToIso (differentialForms_def R Y p)) ≪≫
+    asIso ((Scheme.Modules.pullbackExteriorPowerComparison j p).app (Y.relativeDifferentials R)) ≪≫
+    (SheafOfModules.exteriorPower X.sheaf p).mapIso e ≪≫
+    eqToIso (differentialForms_def R X p).symm).isIso_hom
 
 end Sheaf
 
