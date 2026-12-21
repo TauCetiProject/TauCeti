@@ -99,7 +99,7 @@ private theorem exists_ae_abs_value_le_mul_sq_mul_div_of_ae_abs_le [Nonempty ι]
       ∀ᵐ x ∂mu.restrict (ball x₀ ρ), |W1p.value (w : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2) x| ≤
         K * (ρ ^ 2 * M) / lam := by
   set n : ℝ := (Fintype.card ι : ℝ)
-  obtain ⟨C, hC, hstamp⟩ := exists_ae_abs_value_le_mul_div_mul_rpow_drift (mu := mu) hr hrn
+  obtain ⟨C, hC, hstamp⟩ := exists_ae_abs_value_le_mul_div_mul_rpow_drift (mu := mu) hr.le hrn
   set ω := mu.real (ball (0 : EuclideanSpace ℝ ι) 1)
   have hω : 0 < ω := measureReal_ball_pos _ _ one_pos
   set e : ℝ := 2 / n - (r : ℝ)⁻¹
@@ -163,8 +163,8 @@ private theorem energyFormH1_sub_eq_setIntegral_mul_sub [Nonempty ι]
   have hrn' : (Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ) * (2 - r) < 2 * r := by
     rwa [finrank_euclideanSpace]
   rw [energyFormH1_sub_left (c := 0) hab, hw₁ v, hw₂ v, sub_sub_sub_cancel_right,
-    ← integral_sub (W1p0.integrable_mul_value_of_memLp hUfin hr hrn' hf₁ v)
-      (W1p0.integrable_mul_value_of_memLp hUfin hr hrn' hf₂ v)]
+    ← integral_sub (W1p0.integrable_mul_value_of_memLp hUfin hr.le hrn' hf₁ v)
+      (W1p0.integrable_mul_value_of_memLp hUfin hr.le hrn' hf₂ v)]
   exact integral_congr_ae (.of_forall fun x => by ring)
 
 omit [DecidableEq ι] in
@@ -194,8 +194,8 @@ private theorem energyFormH1_eq_setIntegral_sub_setIntegral_inner_of_ae_eq [None
     integral_congr_ae (hwz.mono fun x hx => by simp only [hx])
   rw [energyFormH1_eq_energyFormH1_zero_add_setIntegral hab hc, hw v, hmass]
   simp only [sub_mul]
-  rw [integral_sub (W1p0.integrable_mul_value_of_memLp hUfin hr hrn' hf v)
-    (W1p0.integrable_mul_value_of_memLp hUfin hr hrn' hcz v)]
+  rw [integral_sub (W1p0.integrable_mul_value_of_memLp hUfin hr.le hrn' hf v)
+    (W1p0.integrable_mul_value_of_memLp hUfin hr.le hrn' hcz v)]
   ring
 
 /-- **The contraction estimate.** Let `n ≥ 1` be the dimension and let `r > 1` with `r > n/2`.
@@ -265,7 +265,7 @@ private theorem exists_ae_abs_value_sub_value_le [Nonempty ι] {r : ℝ≥0} (hr
     (fun v => by
       rw [Submodule.coe_sub]
       exact energyFormH1_sub_eq_setIntegral_mul_sub measure_ball_lt_top.ne hab hr
-        (mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) hr1 hrn) hf₁ hf₂ hw₁ hw₂ v)
+        (mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) hr1.le hrn) hf₁ hf₂ hw₁ hw₂ v)
   filter_upwards [hd, W1p.value_sub_ae (w₁ : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2)
     (w₂ : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2)] with x hx hxs
   rw [Submodule.coe_sub, hxs, Pi.sub_apply] at hx
@@ -312,10 +312,10 @@ theorem exists_forall_energyFormH1_eq_setIntegral_sub_setIntegral_inner_ae_abs_l
             ρ ^ (1 - (Fintype.card ι : ℝ) / q) *
               (eLpNorm F q (mu.restrict (ball x₀ ρ))).toReal) / lam := by
   have hr1 : (1 : ℝ) < r := by exact_mod_cast hr
-  have hrn' := mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg (Fintype.card ι)) hr1 hrn
+  have hrn' := mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg (Fintype.card ι)) hr1.le hrn
   obtain ⟨K₁, hK₁, hsolve⟩ :=
     exists_forall_energyFormH1_eq_setIntegral_sub_setIntegral_inner_ae_abs_le_lowerOrder
-      (mu := mu) hr hrn hq hqn
+      (mu := mu) hr.le hrn hq hqn
   obtain ⟨η, hη, hη2, hcontr⟩ := exists_ae_abs_value_sub_value_le (mu := mu) hr hrn
   refine ⟨η, 2 * K₁, hη, by positivity, ?_⟩
   intro a b c lam Lam beta gamma f F x₀ ρ h ha hb hc hb_bound hc_bound hβρ hγρ hf hF hρ

@@ -134,7 +134,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   refine ⟨min α₁ α₂, lt_min hα₁ hα₂, fun {r} hr hrn {α} hα hαα₀ hαγ => ?_⟩
   have hα0 : (0 : ℝ) < α := NNReal.coe_pos.2 hα
   have hαα₁ : (α : ℝ) < α₁ := hαα₀.trans_le (min_le_left _ _)
-  obtain ⟨Cb, hCb, hbd⟩ := exists_ae_abs_value_le_mul_div_mul_rpow_drift (mu := mu) hr hrn
+  obtain ⟨Cb, hCb, hbd⟩ := exists_ae_abs_value_le_mul_div_mul_rpow_drift (mu := mu) hr.le hrn
   obtain ⟨Cd, hCd, hdecay⟩ := hdecay hr hrn hα0 (hαα₀.trans_le (min_le_right _ _)) hαγ
   -- There is no divergence datum, so any exponent `q > max 2 n` with `1 - n/q ≥ α` serves.
   obtain ⟨q, hq, hqn, hαq⟩ :=

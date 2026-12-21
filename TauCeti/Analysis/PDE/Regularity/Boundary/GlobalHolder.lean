@@ -106,7 +106,7 @@ private theorem exists_ae_mem_closedBall_of_ae_abs_value_le [Nonempty ι] {lam L
     exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_memLp_add_divergence (mu := mu) (lam := lam)
       (Lam := Lam)
   refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
-  obtain ⟨C₁, hC₁, hosc⟩ := hosc hr hrn hq hqn hα hαα₀ hαr hαq
+  obtain ⟨C₁, hC₁, hosc⟩ := hosc hr.le hrn hq hqn hα hαα₀ hαr hαq
   set ω : ℝ := mu.real (ball (0 : EuclideanSpace ℝ ι) 1)
   refine ⟨C₁ * (√ω + 1) / 2, by positivity, ?_⟩
   intro Omega a f F u x₀ ρ s L h ha hf hF hu hs hsρ hball hL

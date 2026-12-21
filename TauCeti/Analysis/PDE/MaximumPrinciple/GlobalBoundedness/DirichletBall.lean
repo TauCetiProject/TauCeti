@@ -135,7 +135,7 @@ theorem exists_forall_energyFormH1_eq_ae_abs_le_divergence_lowerOrder {q : ℝ�
   exact hx.trans_eq (by simp only [Opens.coe_mk]; ring)
 
 /-- **The Dirichlet problem with a datum `f + ∂ᵢFⁱ` on a small ball, with a bound.** Let `n ≥ 1`
-be the dimension, let `r > 1` with `r > n/2`, and let `q > 2` with `q > n`. There is `K > 0`,
+be the dimension, let `r ≥ 1` with `r > n/2`, and let `q > 2` with `q > n`. There is `K > 0`,
 depending only on `n`, `r`, `q` and the normalization of `mu`, such that the following holds. Let
 `a` be measurable and uniformly elliptic on `B = B(x₀, ρ)` with constants `λ, Λ`, let `b` be
 measurable with `‖b‖ ≤ β` on `B` and `2βρ ≤ λ`, let `c` be measurable, bounded and nonnegative on
@@ -149,7 +149,7 @@ It is the sum of the solutions with the data `f`
 (`TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_lowerOrder`) and `∂ᵢFⁱ`
 (`TauCeti.PDE.exists_forall_energyFormH1_eq_ae_abs_le_divergence_lowerOrder`). -/
 theorem exists_forall_energyFormH1_eq_setIntegral_sub_setIntegral_inner_ae_abs_le_lowerOrder
-    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
+    [Nonempty ι] {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
     (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) :
     ∃ K : ℝ, 0 < K ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}

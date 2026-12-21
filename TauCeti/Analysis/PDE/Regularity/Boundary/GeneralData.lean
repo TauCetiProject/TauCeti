@@ -182,8 +182,8 @@ theorem exists_ae_eq_and_holderOnWith_add_divergence [Nonempty ι]
   -- `u = (u - w) + w`, where `w ∈ H¹₀(Ω)` carries the scalar datum and `u - w` the rest.
   obtain ⟨w', hw, huw⟩ :=
     exists_forall_energyFormH1_eq_setIntegral_and_sub_eq_neg_setIntegral_inner h ha
-      hb.measure_lt_top.ne hr
-      (mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) (by exact_mod_cast hr) hrn) hf hu
+      hb.measure_lt_top.ne hr.le
+      (mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) (by exact_mod_cast hr.le) hrn) hf hu
   set w : W1p mu Omega 2 := (w' : W1p mu Omega 2)
   have hw0 : w ∈ w1p0Submodule mu Omega 2 :=
     (ClosedSubmodule.mem_toSubmodule_iff _ _).1 w'.property

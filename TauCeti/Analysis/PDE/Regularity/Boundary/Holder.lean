@@ -313,7 +313,7 @@ theorem
   IsUniformlyEllipticAE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence
     (mu := mu) (ratio ^ 2)
   refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn σ {α} hα hαα₀ hαr hαq => ?_⟩
-  obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq hqn σ hα hαα₀ hαr hαq
+  obtain ⟨C, hC, hhol⟩ := hhol hr.le hrn hq hqn σ hα hαα₀ hαr hαq
   refine ⟨2 * C, by positivity, fun {lam Lam U H ν c₀ a b c beta gamma f F u K R} hν hH hU ha
     hratio ham hbm hcm hb hc hc0 hf2 hfr hF2 hFq hu0 hu hR hRK hβR => ?_⟩
   rcases K.eq_empty_or_nonempty with rfl | ⟨x₁, hx₁⟩

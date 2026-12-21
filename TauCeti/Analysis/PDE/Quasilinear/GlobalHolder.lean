@@ -469,9 +469,9 @@ theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_hold
     isFiniteMeasure_restrict.2 hfin
   -- The forcing `φ ↦ ∫_Ω f φ - ∫_Ω F · ∇φ` is a continuous linear functional on `H¹₀(Ω)`.
   have hrn' : (Fintype.card (Fin (n + 1)) : ℝ) * (2 - r) < 2 * r :=
-    mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) (by exact_mod_cast hr)
+    mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) (by exact_mod_cast hr.le)
       (by rwa [hcard])
-  obtain ⟨ℓf, hℓf⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hfin hr
+  obtain ⟨ℓf, hℓf⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hfin hr.le
     (by rwa [finrank_euclideanSpace]) hf
   have hF2 : MemLp F 2 (volume.restrict Omega) := hF.mono_exponent (by exact_mod_cast hq.le)
   have hℓ : ∀ φ : W1p0 volume Omega 2, (ℓf + divergenceForcing (hF2.toLp F)) φ =

@@ -519,7 +519,7 @@ private theorem energyFormH1_restrictL_sub_nonpos [Nonempty ι] {U : Opens (Eucl
     have hind : Integrable ((U : Set (EuclideanSpace ℝ ι)).indicator
         fun x => g x * W1p.value (v : W1p mu U 2) x)
         (mu.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι))) :=
-      (integrable_indicator_iff hUm).2 ((W1p0.integrable_mul_value_of_memLp hUfin hr hrn hg
+      (integrable_indicator_iff hUm).2 ((W1p0.integrable_mul_value_of_memLp hUfin hr.le hrn hg
         v).mono_measure (Measure.restrict_mono subset_rfl Measure.restrict_le_self))
     refine hind.congr ?_
     rw [W1p0.value_extendByZeroL]
@@ -648,8 +648,8 @@ private theorem exists_energyFormH1_restrictL_sub_nonpos_and_ae_abs_le [Nonempty
   set n : ℝ := (Fintype.card ι : ℝ)
   have hn : (0 : ℝ) < n := Nat.cast_pos.2 Fintype.card_pos
   have hr1 : (1 : ℝ) < r := by exact_mod_cast hr
-  have hrn' : n * (2 - r) < 2 * r := mul_two_sub_lt_two_mul_of_lt_two_mul hn.le hr1 hrn
-  obtain ⟨K, hK, hsolve⟩ := exists_forall_energyFormH1_eq_setIntegral_ae_abs_le (mu := mu) hr hrn
+  have hrn' : n * (2 - r) < 2 * r := mul_two_sub_lt_two_mul_of_lt_two_mul hn.le hr1.le hrn
+  obtain ⟨K, hK, hsolve⟩ := exists_forall_energyFormH1_eq_setIntegral_ae_abs_le (mu := mu) hr.le hrn
   refine ⟨K * 2 ^ (2 - n / r), by positivity, ?_⟩
   intro U a' g ub x₀ R hUdef hR h' ha' hsubsol hg
   obtain rfl : U = ⟨ball x₀ (2 * R), isOpen_ball⟩ := Opens.ext hUdef
