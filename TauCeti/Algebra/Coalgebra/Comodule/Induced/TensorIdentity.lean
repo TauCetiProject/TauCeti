@@ -316,7 +316,7 @@ theorem tensorInducedEquiv_apply [Module.Flat R M] (x : M ⊗[R] induced f.toCoa
   (rfl)
 
 /-- The inverse tensor identity is the inverse shear after inclusion in the ambient tensor. -/
-theorem tensorInducedEquiv_symm_subtype [Module.Flat R M]
+theorem lTensor_subtype_tensorInducedEquiv_symm_apply [Module.Flat R M]
     (x : letI : Comodule R D M := Corestrict f.toCoalgHom
          letI : Comodule R D (M ⊗[R] V) := tensor R D M V
          induced f.toCoalgHom (M ⊗[R] V)) :
