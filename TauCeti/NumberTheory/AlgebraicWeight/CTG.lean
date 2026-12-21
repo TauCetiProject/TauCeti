@@ -62,13 +62,14 @@ theorem not_ctgWeight_iff (c : ι → ι) (μ : W → EmbeddingWeight ι n) :
     ¬ CTGWeight c μ ↔ ∃ w a, (μ w).IsConjDual c a := by
   simp only [ctgWeight_def, not_forall, not_not]
 
-/-- Transport CTG along bijections of representatives and embeddings intertwining conjugation. -/
+/-- Transport CTG along surjections of representatives and embeddings, provided the
+embedding map intertwines conjugation. -/
 theorem ctgWeight_reindex_iff {c : ι → ι} {c' : ι' → ι'} (μ : W → EmbeddingWeight ι n)
-    (e : W' ≃ W) (f : ι' ≃ ι) (hf : ∀ τ, f (c' τ) = c (f τ)) :
+    (e : W' → W) (f : ι' → ι) (he : Function.Surjective e) (hf : Function.Surjective f)
+    (hcomm : ∀ τ, f (c' τ) = c (f τ)) :
     CTGWeight c' (fun w ↦ μ (e w) ∘ f) ↔ CTGWeight c μ := by
-  simp only [ctgWeight_def, EmbeddingWeight.isConjDual_iff]
-  refine e.forall_congr fun w ↦ forall_congr' fun a ↦ not_congr (f.forall_congr fun τ ↦ ?_)
-  simp only [Function.comp_apply, hf]
+  simp only [ctgWeight_def, EmbeddingWeight.isConjDual_iff, Function.comp_apply, hcomm,
+    he.forall, hf.forall]
 
 /-- With no representatives the exclusion is automatic. -/
 @[simp]
@@ -123,6 +124,7 @@ theorem siegelKostantWeight_inr_apply (τ : ι) (i : Fin n) :
 
 /-- Reassembling the two Levi rows by the unitary weight dictionary recovers the entire
 dot action of the permutation, including the shift back by the original indices. -/
+@[simp]
 theorem unitaryLeviWeight_siegelKostantWeight (τ : ι) :
     unitaryLeviWeight (List.ofFn (l.siegelKostantWeight w (.inl τ)).val)
         (List.ofFn (l.siegelKostantWeight w (.inr τ)).val) =
@@ -196,7 +198,8 @@ theorem ctgWeight_siegelKostantWeight_of_gap {τ₀ τ₁ : ι}
 /-- **One-embedding CTG perturbation** (Allen et al., Lemma 4.3.6).
 At any chosen embedding `τ₀`, increase only the first coordinate by `a`.
 Every increment at least as large as the shifted spread at a second embedding `τ₁` works.
-The new row is dominant and all its Siegel Kostant weights fail the purity relation. -/
+The modified row remains dominant. For every Siegel Kostant weight of the resulting
+family, no single purity sum works across all embeddings and coordinates. -/
 theorem ctg_one_embedding_perturbation {τ₀ τ₁ : ι} (hne : τ₁ ≠ τ₀)
     (a : ℤ) (ha : (l τ₁).rhoShift 0 - (l τ₁).rhoShift ⊤ ≤ a) :
     ∃ l' : EmbeddingWeight ι (n + n), (∀ τ ≠ τ₀, l' τ = l τ) ∧
