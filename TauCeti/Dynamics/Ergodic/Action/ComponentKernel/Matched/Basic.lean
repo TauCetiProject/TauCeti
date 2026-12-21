@@ -69,7 +69,7 @@ theorem actionComponentKernel_smul [MeasurableConstSMul U X] (hx : x ∈ C) (u :
   exact (measurePreserving_smul u (actionComponentKernel U μ x)).map_eq.symm.trans
     (h.covariant x hx u.val (Subgroup.le_normalizer u.property) hu)
 
-/-- If `b` takes the visit `r • x` to `s • x`'` and both visits lie in `V • C`, the pair matches. -/
+/-- If `b` takes the visit `r • x` to `s • x'` and both visits lie in `V • C`, the pair matches. -/
 theorem matched_of_visits [MeasurableConstSMul U X] (hx : x ∈ C) (hx' : x' ∈ C) {r s : U}
     (hr : r • x ∈ V • C) (hs : s • x' ∈ V • C) (he : b • r • x = s • x') :
     Matched U μ C V x x' b := by

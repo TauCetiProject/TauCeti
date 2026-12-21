@@ -669,7 +669,7 @@ private theorem exists_eqOn_cons_of_basepointIntersectionNumber_eq_indicator {Ω
   refine ⟨g, hgc, hgd, hline ⟨le_rfl, zero_le_one⟩ hvα, hline ⟨zero_le_one, le_rfl⟩ hvβ,
     hend x (mem_inf_of_right (mem_principal_self C)) hvx,
     hend y (mem_inf_of_right (mem_principal_self C)) hvy, fun p hp => ?_, hvg⟩
-  exact (basepointIntersectionNumber_congr (isOpen_Ioo.preimage continuous_im)
+  exact (basepointIntersectionNumber_congr (isOpen_Ioo.preimage continuous_im) subset_rfl
     fun t ht => hvg (Ioo_subset_Icc_self ht)).symm.trans (hdom p hp)
 
 /-- **The holomorphic disc of an empty bigon is unique up to translation.** Let `Ω` be a bounded

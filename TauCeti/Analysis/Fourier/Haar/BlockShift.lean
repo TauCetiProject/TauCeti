@@ -12,6 +12,7 @@ import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Symmetrization
 import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
 import TauCeti.Probability.Distributions.Rademacher.Moment
+import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
 # Haar shifts with bounded real generators on one generation
@@ -390,6 +391,26 @@ theorem lpDifferences_haarBlockGenerator_smul (r : ℕ) (a : ℕ → ℝ) (c : F
     lpDifferences_sum_Ico_haarBlockGenerator_smul (τ := fun n ↦ n + 1)
       (monotone_id.add_const 1)
       (by decide) r a (fun i _ ↦ c i) p
+
+/-- Ordered Haar block sums with arbitrary vector and descendant coefficients form a
+martingale for the dyadic filtration sampled at the descendant block boundaries. -/
+theorem martingale_sum_range_haarBlockGenerator_smul (r : ℕ) (a : ℕ → ℝ) (c : ℕ → E) :
+    Martingale (fun N x ↦ ∑ n ∈ Finset.range N, haarBlockGenerator r a n x • c n)
+      (dyadicFiltration.comp (τ := fun n : ℕ ↦ 2 ^ r * (n + 1))
+        ((monotone_id.add_const 1).const_mul (Nat.zero_le _))) volume := by
+  have hd (n : ℕ) := lpDifferences_haarBlockGenerator_smul r a
+    (fun i : Fin (n + 1) ↦ c i.val) 1
+  have hi (n : ℕ) : Integrable (fun x ↦ haarBlockGenerator r a n x • c n) :=
+    memLp_one_iff_integrable.mp (lpDifferences_iff.mp (hd n) (Fin.last n)).2.1
+  apply TauCeti.MeasureTheory.martingale_sum_range
+  · intro n
+    rw [Filtration.comp_apply]
+    simpa only [Nat.add_assoc] using
+      (measurable_haarBlockGenerator_dyadicFiltration r a n).stronglyMeasurable.smul_const
+        (c n)
+  · exact hi
+  · intro n
+    exact (((hd n).isRelativeCondExp (Fin.last n)).ae_eq_condExp (hi n)).symm
 
 /-- The upper real-sign randomized martingale bound controls the randomized block shift. -/
 theorem rademacherELpNorm_haarBlockGenerator_smul_le_of_randomBound {r : ℕ} {a : ℕ → ℝ}

@@ -76,8 +76,12 @@ class `C¹`), the coefficients of the classical continuation map.
 Along a Morse–Smale map `φ` other than the identity, the same holds when every continuation space
 is rigid, `ind x ≤ ind y` for all critical points `x` of `f₀` and `y` of `f₁`, as for the inclusion
 of a point: there is nothing to glue, and representing continuation chain systems exist between any
-two twisting chain systems
-(`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_forall_le`).
+two twisting chain systems, over any commutative ring and with any prescribed unit coefficients on
+the rigid configurations, such as signs given by orientations over `ℤ`
+(`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_forall_le`). A fundamental
+class of a finite discrete space is determined by the unit coefficients of its points
+(`TauCeti.IsRepresentingChain.isFundamentalClassRel_iff`), so no uniqueness of the classes, and no
+condition on the units of `k`, is needed there.
 
 The statements in the namespaces `IsMorseSmalePair` and `IsMorseSmaleMap` are in
 `TauCeti.IsAdaptedPseudoGradient`.
@@ -103,9 +107,10 @@ The statements in the namespaces `IsMorseSmalePair` and `IsMorseSmaleMap` are in
   representing continuation chain system along a Morse–Smale map give every rigid continuation
   trajectory the coefficient `1`.
 * `IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_forall_le`: along a
-  Morse–Smale map of class `C¹` all of whose continuation spaces are rigid, fundamental classes of
-  the continuation spaces exist and are represented by a continuation chain system between any two
-  twisting chain systems.
+  Morse–Smale map of class `C¹` all of whose continuation spaces are rigid, over any commutative
+  ring, fundamental classes of the continuation spaces exist and are represented by a continuation
+  chain system between any two twisting chain systems, whose `0`-chains have any prescribed unit
+  coefficients.
 
 ## References
 
@@ -196,7 +201,7 @@ theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting (h : IsMorseSmaleMap hX�
   generalize hn : ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
     manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat = n at μ ha hν
   obtain rfl : n = 0 := by omega
-  exact isUnit_iff_eq_one.1 (ha.isUnit_zeroEquiv_apply_of_isFundamentalClassRel hν hw)
+  exact isUnit_iff_eq_one.1 (ha.isFundamentalClassRel_iff.1 hν w hw)
 
 variable [Countable ι] (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMorseSmale)
   (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ)
@@ -300,24 +305,30 @@ theorem existsUnique_isFundamentalClassRel_of_eq_empty (k : Type) [CommRing k] [
     compl_range_subtypeVal_compl
     (isCollared_of_isEmpty _)
 
+omit [Countable ι] in
 include h h₀ h₁ hf₀ hφ hc₀ hc₁ in
 /-- **Representing continuation chain systems of rigid continuation spaces.** Let `φ` be a
 Morse–Smale map of class `C¹` along which every continuation space `N(x, y)` has dimension at most
-zero, `ind x ≤ ind y`, as for the inclusion of a point. Let `k` be a commutative ring whose only
-unit is `1`, such as `ZMod 2`. Then every continuation space `N(x, y)` has a class `ν x y` of
+zero, `ind x ≤ ind y`, as for the inclusion of a point. Let `k` be a commutative ring, such as `ℤ`
+or `ZMod 2`, and prescribe a unit `u x y w` of `k` at every configuration `w` of every continuation
+space `N(x, y)`. Then every continuation space `N(x, y)` has a class `ν x y` of
 `H_{ind x - ind y}(N(x, y), ∂N(x, y); k)` whose image in the local homology at every configuration
-generates it, the fundamental class relative to the (empty) boundary, and for any twisting chain
+generates it, a fundamental class relative to the (empty) boundary, and for any twisting chain
 systems `S₀` and `S₁` on the trajectory spaces of `X₀` and of `X₁` some continuation chain system
-from `S₀` to `S₁` represents these classes.
+from `S₀` to `S₁` represents these classes, with `0`-chains giving every configuration `w` the
+coefficient `u x y w`. With integral coefficients the units are signs, so the `0`-chains are the
+signed counts of the rigid configurations for any choice of orientations.
 
 No density of the levels is needed, and neither `S₀` nor `S₁` has to represent fundamental classes:
 the rigid configurations never break, and the continuation equation constrains only the chains of
 positive dimension. -/
 theorem exists_continuationChainSystem_isRepresenting_of_forall_le
     [Fintype (criticalPoints 𝓘(ℝ, E) f₀)] [Fintype (criticalPoints 𝓘(ℝ, E') f₁)] (k : Type)
-    [CommRing k] [Subsingleton kˣ]
+    [CommRing k]
     (hind : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
       manifoldMorseIndex 𝓘(ℝ, E) f₀ x ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ y)
+    (u : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+      hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y → kˣ)
     (S₀ : TwistingChainSystem
       (M := fun x y : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x y))
       (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ))
@@ -343,20 +354,38 @@ theorem exists_continuationChainSystem_isRepresenting_of_forall_le
         T.IsRepresenting
           (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
             TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
-          (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) ν := by
-  -- Every continuation space has empty boundary, so it has a fundamental class.
-  have hν (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) :=
-    h.existsUnique_isFundamentalClassRel_of_eq_empty h₀ h₁ hf₀ hφ hc₀ hc₁ k
-      (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ (hf₁ := hf₁) (hind x y))
-  choose ν hν _ using hν
+          (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) ν ∧
+        ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁)
+          (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y),
+          NormalizedCubicalChain.zeroEquiv _ k (T.chain x y 0) w = u x y w := by
+  -- Every continuation space is finite and discrete with empty boundary, so it has a fundamental
+  -- class whose representing chains have the prescribed coefficients.
+  have hν (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) := by
+    have := h.discreteTopology_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀)
+      (c₁ := c₁) hφ (hind x y)
+    have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hφ
+      (hind x y)
+    exact exists_isFundamentalClassRel_forall_isRepresentingChain_zeroEquiv_eq
+      (X := TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (B := hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) (Set.toFinite _) (u x y)
+      (n := ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat)
+      (by have := hind x y; omega)
+  choose ν hν hu using hν
   -- In index difference at most zero the gluing condition is vacuous.
-  exact ⟨ν, hν, ContinuationChainSystem.exists_isRepresenting
+  obtain ⟨T, hT⟩ := ContinuationChainSystem.exists_isRepresenting
     (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
       TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
     (A := fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) (μ := ν)
     (fun x y z ↦ hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
     (fun x y z ↦ hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁
-    fun _ x y m hm ↦ absurd hm (by have := hind x y; omega)⟩
+    fun _ x y m hm ↦ absurd hm (by have := hind x y; omega)
+  refine ⟨ν, hν, T, hT, fun x y w ↦ ?_⟩
+  -- The continuation spaces of negative dimension are empty; the others are represented.
+  rcases (hind x y).lt_or_eq with hlt | heq
+  · exact (h.isEmpty_morseContinuationSpace h₀ h₁ hf₀ hlt).elim w
+  · refine hu x y _ ((ContinuationChainSystem.isRepresenting_iff _ _).1 hT x y (by omega)) w ?_
+    rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ (hind x y)]
+    exact Set.notMem_empty w
 
 end IsMorseSmaleMap
 

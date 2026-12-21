@@ -54,7 +54,7 @@ public section
 open CategoryTheory Limits Opposite ZeroObject
 open scoped DirectSum
 
-universe v u u' w
+universe v v' u u' w
 
 namespace TauCeti
 
@@ -414,6 +414,33 @@ theorem shift {A : Type*} [AddGroup A] [HasShift C A] (hG : IsCompactForCoproduc
   hG.map_equivalence (shiftEquiv C a)
 
 end TauCeti.IsCompactForCoproducts
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+section Comparison
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {D : Type u'} [Category.{v'} D]
+  [Preadditive D] (G : C ⥤ D) [G.Additive]
+
+/-- An additive functor is compatible with the comparison from the direct sum of the Hom groups to
+the Hom group into the coproduct. -/
+theorem map_sigmaComparisonAddHom {J : Type w} (X : C) (Y : J → C) [HasCoproduct Y]
+    [HasCoproduct fun j ↦ G.obj (Y j)] (a : DirectSum J fun j ↦ (X ⟶ Y j)) :
+    G.map (sigmaComparisonAddHom X Y a) =
+      sigmaComparisonAddHom (G.obj X) (fun j ↦ G.obj (Y j))
+        (DirectSum.map (fun j ↦ (G.mapAddHom : (X ⟶ Y j) →+ _)) a) ≫ sigmaComparison G Y := by
+  classical
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | of j f => simp
+  | add a b ha hb =>
+    rw [_root_.map_add, G.map_add, ha, hb, _root_.map_add, _root_.map_add, Preadditive.add_comp]
+
+end Comparison
+
+end CategoryTheory.Functor
 
 namespace CategoryTheory.Equivalence
 
