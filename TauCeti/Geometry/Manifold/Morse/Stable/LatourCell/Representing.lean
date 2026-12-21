@@ -59,8 +59,6 @@ The statements in the namespace `IsMorseSmale` are in `TauCeti.IsAdaptedPseudoGr
   boundary has exactly one fundamental class relative to its boundary.
 * `IsMorseSmale.isUnit_augment_of_isFundamentalClassRel_morseLatourCell`: a fundamental chain of
   the Latour cell of a critical point of index `0`, a point, has unit augmentation.
-* `CellChainSystem.IsRepresenting.exists_isFundamentalClassRel_isRepresentingChain_of_eq_zero`:
-  in index `0`, a representing cell chain system represents a degree-`0` fundamental class.
 * `IsMorseSmale.augment_chain_eq_one_of_isRepresenting`: so a representing cell chain system has
   augmentation `1` in index `0` when `1` is the only unit.
 * `IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`: representing cell
@@ -86,29 +84,7 @@ noncomputable section
 open CategoryTheory Set Topology Module
 open scoped ContDiff Manifold
 
-universe u
-
 namespace TauCeti
-
-/-- **The class of a representing cell chain system in index `0`.** If a cell chain system `C`
-represents classes `ν x` of `H_{ind x}(U x, B x)` and `ind x = 0`, the class `ν x` is a class of
-`H_0(U x, B x)`; when it is a fundamental class, so is this degree-`0` class, and the chain of `x`
-represents it. -/
-theorem CellChainSystem.IsRepresenting.exists_isFundamentalClassRel_isRepresentingChain_of_eq_zero
-    {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → Type*} [∀ x y, TopologicalSpace (M x y)]
-    {ι : ∀ x y z, C(M x y × M y z, M x z)} {U : P → TopCat.{u}} {κ : ∀ x y, C(M x y × U y, U x)}
-    {k : Type u} [CommRing k] {S : TwistingChainSystem ind ι k} {B : ∀ x, Set (U x)}
-    {C : CellChainSystem κ S}
-    {ν : ∀ x, ((TopPair.ofSubset (B x)).cubicalChainComplex k).homology (ind x).toNat}
-    (hC : C.IsRepresenting B ν) {x : P} (hx : ind x = 0) (hν : IsFundamentalClassRel (ν x)) :
-    ∃ μ : ((TopPair.ofSubset (B x)).cubicalChainComplex k).homology 0,
-      IsFundamentalClassRel μ ∧ IsRepresentingChain (C.chain x) μ := by
-  have hCx := (CellChainSystem.isRepresenting_iff C ν).1 hC x hx.ge
-  -- The class has degree `(ind x).toNat = 0`.
-  generalize ν x = ν' at hCx hν
-  generalize hn : (ind x).toNat = n at ν' hCx hν
-  obtain rfl : n = 0 := by omega
-  exact ⟨ν', hν, hCx⟩
 
 namespace IsAdaptedPseudoGradient
 
