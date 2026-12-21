@@ -10,14 +10,12 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.Multiplicity
 public import TauCeti.Combinatorics.Ramsey.Rado.Basic
 
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import TauCeti.Data.Fintype.OrderRank
 import TauCeti.Data.Nat.Multiplicity
-import TauCeti.Data.Rat.CommonDenominator
+import TauCeti.Data.Rat.ZMultiples
 
 /-!
 # Necessity in Rado's theorem: last-digit colourings
@@ -246,7 +244,12 @@ theorem columnsCondition_of_frequently_lastDigit (A : Matrix ι κ ℚ)
     exists_dual_of_notMem_span A tb.2 (hs tb)
   choose f hf hf0 using key
   -- Clear denominators of the values `f tb (A.col i)`.
-  choose D hD W hW using fun tb ↦ Rat.exists_pos_forall_mul_eq_intCast fun i ↦ f tb (A.col i)
+  choose D hD hmem using fun tb ↦ Rat.exists_forall_mem_zmultiples_inv_natCast fun i ↦
+    f tb (A.col i)
+  choose W hW' using fun tb i ↦ AddSubgroup.mem_zmultiples_iff.1 (hmem tb i)
+  have hW (tb i) : (W tb i : ℚ) = D tb * f tb (A.col i) := by
+    have : (D tb : ℚ) ≠ 0 := by exact_mod_cast (hD tb).ne'
+    rw [← hW' tb i, zsmul_eq_mul, mul_left_comm, mul_inv_cancel₀ this, mul_one]
   set Z : (Σ t : Fin (Fintype.card κ + 1), κ → Fin t) → ℤ :=
     fun tb ↦ ∑ i with tb.2 i = s tb, W tb i
   have hZ (tb) : Z tb ≠ 0 := by

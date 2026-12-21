@@ -11,7 +11,6 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.LinearAlgebra.Span.Defs
 
-import Mathlib.Data.Finset.Sort
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
