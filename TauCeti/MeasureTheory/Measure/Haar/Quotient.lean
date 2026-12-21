@@ -77,12 +77,15 @@ and so on).
 * `Subgroup.quotientMean_smul`, `Subgroup.quotientMean_neg`, and, for functions integrable at the
   coset representatives, `Subgroup.quotientMean_add` and `Subgroup.quotientMean_sub`: linearity;
   `Subgroup.quotientMean_sub_of_continuous` for continuous invariant functions.
+* `Subgroup.norm_quotientMean_le`: a mean of a function bounded in norm by `C` is bounded by `C`.
 * `Subgroup.quotientMean_comp_mul_left`: for `F` invariant under `H`, the mean of `x ↦ F (a x)` is
   the mean of `F`.
 * `Subgroup.continuous_quotientMean`: for `F` continuous on `X × G` and invariant under `H` in its
   second variable, `x ↦ mean of F x` is continuous.
 * `Subgroup.hasSum_quotientMean`: means of continuous invariant functions dominated by a summable
   family can be taken term by term.
+* `Subgroup.quotientMean_integral`: the mean of the integral of a bounded continuous invariant
+  function against a finite measure is the integral of its means (Fubini).
 
 ## Provenance
 
@@ -98,8 +101,10 @@ Translation invariance and continuity in a parameter follow `New.quotMean_transl
 `src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`, both of
 leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends
 from grh-lean. The term-by-term mean follows the dominated-convergence step of
-`New.Exchange.hasSum_constTermAt` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same
-repository and revision.
+`New.Exchange.hasSum_constTermAt`, and the exchange of a mean with an integral
+(`Subgroup.quotientMean_integral`) the Fubini step of
+`New.Exchange.integral_thetaIntegral_lineRadical`, both in
+`src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same repository and revision.
 
 ## References
 
@@ -386,6 +391,18 @@ theorem quotientMean_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 
   simp only [quotientMean_eq_integral_out H (haarMeasure ⊤), Pi.smul_apply, integral_smul]
 
 omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- A mean over `G ⧸ H` of a function bounded in norm by `C` is bounded in norm by `C`. -/
+@[to_additive /-- A mean over `G ⧸ H` of a function bounded in norm by `C` is bounded in norm by
+`C`. -/]
+theorem norm_quotientMean_le {F : G → E} {C : ℝ} (h : ∀ x, ‖F x‖ ≤ C) :
+    ‖H.quotientMean F‖ ≤ C := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  rw [quotientMean_eq_integral_out H (haarMeasure ⊤)]
+  simpa only [probReal_univ, mul_one] using
+    norm_integral_le_of_norm_le_const (μ := haarMeasure ⊤) (.of_forall fun q : G ⧸ H ↦ h q.out)
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
 /-- The mean over `G ⧸ H` commutes with negation. -/
 @[to_additive /-- The mean over `G ⧸ H` commutes with negation. -/]
 theorem quotientMean_neg (F : G → E) : H.quotientMean (-F) = -H.quotientMean F := by
@@ -423,16 +440,9 @@ theorem continuous_quotientMean {X : Type*} [TopologicalSpace X] {F : X → G �
     Continuous fun x ↦ H.quotientMean (F x) := by
   let : MeasurableSpace (G ⧸ H) := borel _
   have : BorelSpace (G ⧸ H) := ⟨rfl⟩
-  -- the integrand descends to a continuous function on `X × G ⧸ H`
-  let Φ : X × G ⧸ H → E := fun q ↦ QuotientGroup.liftPeriodic H (F q.1) (hF q.1) q.2
-  have hΦ : Continuous Φ := by
-    rw [← (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk).continuous_comp_iff]
-    refine hc.congr fun ⟨x, g⟩ ↦ ?_
-    simp only [Function.comp_apply, Prod.map_apply, id_eq, Function.uncurry_apply_pair, Φ,
-      QuotientGroup.liftPeriodic_mk]
-  simp only [quotientMean_eq_integral_lift H (haarMeasure ⊤) (hF _)]
+  simp only [quotientMean_eq_integral_out H (haarMeasure ⊤)]
   exact TauCeti.continuous_parametric_integral_of_compactSpace (haarMeasure ⊤)
-    (f := fun x q ↦ Φ (x, q)) hΦ
+    (f := fun x (q : G ⧸ H) ↦ F x q.out) (QuotientGroup.continuous_uncurry_apply_out hF hc)
 
 omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
 /-- The mean over `G ⧸ H` commutes with subtraction of continuous functions invariant under
@@ -492,5 +502,32 @@ theorem hasSum_quotientMean [CompleteSpace E] {ι : Type*} {A : ι → G → E}
         exact (Summable.of_norm_bounded (h_sum.subtype (· ∈ S)) fun i ↦ h_le i x).hasSum)
   rw [← quotientMean_eq_integral_lift H (haarMeasure ⊤)] at h_int
   simpa only [← quotientMean_eq_integral_lift H (haarMeasure ⊤) (h_per _)] using h_int
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- **Fubini for a mean over a compact quotient.** Let `F` be a bounded continuous function on
+`G × Y`, invariant under right multiplication by `H` in its first variable, and `ν` a finite
+measure on `Y`. Then the mean over `G ⧸ H` of `x ↦ ∫ F x y dν` is the integral of the means over
+`G ⧸ H` of the functions `F · y`. -/
+@[to_additive /-- **Fubini for a mean over a compact quotient.** Let `F` be a bounded continuous
+function on `G × Y`, invariant under addition of elements of `H` in its first variable, and `ν` a
+finite measure on `Y`. Then the mean over `G ⧸ H` of `x ↦ ∫ F x y dν` is the integral of the means
+over `G ⧸ H` of the functions `F · y`. -/]
+theorem quotientMean_integral {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y]
+    [OpensMeasurableSpace Y] [SecondCountableTopologyEither (G ⧸ H) Y]
+    [SecondCountableTopologyEither ((G ⧸ H) × Y) E] (ν : Measure Y) [IsFiniteMeasure ν]
+    {F : G → Y → E} (hc : Continuous (Function.uncurry F))
+    (h_per : ∀ x y, ∀ h ∈ H, F (x * h) y = F x y) {C : ℝ} (h_le : ∀ x y, ‖F x y‖ ≤ C) :
+    H.quotientMean (fun x ↦ ∫ y, F x y ∂ν) = ∫ y, H.quotientMean (fun x ↦ F x y) ∂ν := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  -- At the representatives, the integrand is a bounded continuous function on `G ⧸ H × Y`.
+  have hcont : Continuous fun p : (G ⧸ H) × Y ↦ F p.1.out p.2 :=
+    (QuotientGroup.continuous_uncurry_apply_out (F := fun y x ↦ F x y)
+      (fun y x h hh ↦ h_per x y h hh)
+      (hc.comp continuous_swap)).comp continuous_swap
+  rw [quotientMean_eq_integral_out H (haarMeasure ⊤),
+    integral_congr_ae (.of_forall fun y ↦ quotientMean_eq_integral_out H (haarMeasure ⊤) _)]
+  exact integral_integral_swap (f := fun (q : G ⧸ H) y ↦ F q.out y)
+    (.of_bound hcont.aestronglyMeasurable C (.of_forall fun p ↦ h_le _ _))
 
 end Subgroup
