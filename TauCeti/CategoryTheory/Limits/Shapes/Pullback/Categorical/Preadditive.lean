@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
@@ -17,8 +15,9 @@ import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 For additive functors `F : A ⥤ B` and `G : C ⥤ B` between preadditive categories, the categorical
 pullback `F ⊡ G` inherits a preadditive structure with componentwise addition and zero morphisms,
 and both projections `π₁ F G` and `π₂ F G` are additive. A functor into `F ⊡ G` is additive
-whenever its compositions with both projections are additive. When `A`, `B`, and `C` have a zero
-object (respectively binary biproducts), so does `F ⊡ G`, computed componentwise.
+whenever its compositions with both projections are additive. When `A` and `C` have zero
+objects (respectively binary biproducts), so does `F ⊡ G`, computed componentwise using the
+preserved zero objects (respectively biproducts) in `B`.
 -/
 
 public section
@@ -37,28 +36,20 @@ variable {A : Type u₁} {B : Type u₂} {C : Type u₃}
 /-- The categorical pullback of two additive functors between preadditive categories is
 preadditive, with componentwise morphism addition. -/
 instance instPreadditive : Preadditive (F ⊡ G) where
-  homGroup x y :=
-    { zero := ⟨0, 0, by simp⟩
-      add f g := ⟨f.fst + g.fst, f.snd + g.snd, by
-        simp [Preadditive.add_comp, Preadditive.comp_add, f.w, g.w]⟩
-      neg f := ⟨-f.fst, -f.snd, by simp [f.w]⟩
-      sub f g := ⟨f.fst - g.fst, f.snd - g.snd, by
-        simp [Preadditive.sub_comp, Preadditive.comp_sub, f.w, g.w]⟩
-      nsmul n f := ⟨n • f.fst, n • f.snd, by
-        simp only [Functor.map_nsmul, Preadditive.nsmul_comp, Preadditive.comp_nsmul, f.w]⟩
-      zsmul n f := ⟨n • f.fst, n • f.snd, by
-        simp only [Functor.map_zsmul, Preadditive.zsmul_comp, Preadditive.comp_zsmul, f.w]⟩
-      add_assoc _ _ _ := hom_ext (add_assoc _ _ _) (add_assoc _ _ _)
-      zero_add _ := hom_ext (zero_add _) (zero_add _)
-      add_zero _ := hom_ext (add_zero _) (add_zero _)
-      nsmul_zero _ := hom_ext (zero_smul _ _) (zero_smul _ _)
-      nsmul_succ _ _ := hom_ext (succ_nsmul _ _) (succ_nsmul _ _)
-      zsmul_zero' _ := hom_ext (zero_zsmul _) (zero_zsmul _)
-      zsmul_succ' _ _ := hom_ext (SubNegMonoid.zsmul_succ' _ _) (SubNegMonoid.zsmul_succ' _ _)
-      zsmul_neg' _ _ := hom_ext (SubNegMonoid.zsmul_neg' _ _) (SubNegMonoid.zsmul_neg' _ _)
-      sub_eq_add_neg _ _ := hom_ext (sub_eq_add_neg _ _) (sub_eq_add_neg _ _)
-      neg_add_cancel _ := hom_ext (neg_add_cancel _) (neg_add_cancel _)
-      add_comm _ _ := hom_ext (add_comm _ _) (add_comm _ _) }
+  homGroup x y := by
+    letI : Zero (x ⟶ y) := ⟨⟨0, 0, by simp⟩⟩
+    letI : Add (x ⟶ y) := ⟨fun f g ↦ ⟨f.fst + g.fst, f.snd + g.snd, by
+      simp [Preadditive.add_comp, Preadditive.comp_add, f.w, g.w]⟩⟩
+    letI : Neg (x ⟶ y) := ⟨fun f ↦ ⟨-f.fst, -f.snd, by simp [f.w]⟩⟩
+    letI : Sub (x ⟶ y) := ⟨fun f g ↦ ⟨f.fst - g.fst, f.snd - g.snd, by
+      simp [Preadditive.sub_comp, Preadditive.comp_sub, f.w, g.w]⟩⟩
+    letI : SMul ℕ (x ⟶ y) := ⟨fun n f ↦ ⟨n • f.fst, n • f.snd, by
+      simp only [Functor.map_nsmul, Preadditive.nsmul_comp, Preadditive.comp_nsmul, f.w]⟩⟩
+    letI : SMul ℤ (x ⟶ y) := ⟨fun n f ↦ ⟨n • f.fst, n • f.snd, by
+      simp only [Functor.map_zsmul, Preadditive.zsmul_comp, Preadditive.comp_zsmul, f.w]⟩⟩
+    exact Function.Injective.addCommGroup (fun f : x ⟶ y ↦ (f.fst, f.snd))
+      (fun _ _ h ↦ hom_ext (Prod.mk.inj h).1 (Prod.mk.inj h).2)
+      rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
   add_comp _ _ _ _ _ _ := hom_ext (Preadditive.add_comp _ _ _ _ _ _)
     (Preadditive.add_comp _ _ _ _ _ _)
   comp_add _ _ _ _ _ _ := hom_ext (Preadditive.comp_add _ _ _ _ _ _)
@@ -86,37 +77,32 @@ instance instAdditiveπ₂ : (π₂ F G).Additive where
 variable {F G}
 
 /-- A functor into `F ⊡ G` is additive when its compositions with both projections are. -/
-theorem functor_additive_of_comp_π {X : Type u₄} [Category.{v₄} X] [Preadditive X]
-    (K : X ⥤ F ⊡ G) [(K ⋙ π₁ F G).Additive] [(K ⋙ π₂ F G).Additive] : K.Additive where
+theorem _root_.CategoryTheory.Functor.additive_of_comp_categoricalPullback_π
+    {X : Type u₄} [Category.{v₄} X] [Preadditive X] (K : X ⥤ F ⊡ G)
+    [(K ⋙ π₁ F G).Additive] [(K ⋙ π₂ F G).Additive] : K.Additive where
   map_add := fun {_ _} f g ↦ hom_ext
     ((K ⋙ π₁ F G).map_add (f := f) (g := g))
     ((K ⋙ π₂ F G).map_add (f := f) (g := g))
 
 section ZeroObject
 
-variable [HasZeroObject A] [HasZeroObject B] [HasZeroObject C]
+variable [HasZeroObject A] [HasZeroObject C]
 
 /-- The categorical pullback of additive functors between preadditive categories with zero objects
 has a zero object, formed from the component zero objects. -/
 instance instHasZeroObject : HasZeroObject (F ⊡ G) := by
-  refine ⟨⟨⟨0, 0, F.mapZeroObject ≪≫ G.mapZeroObject.symm⟩, ?_, ?_⟩⟩
-  · intro x
-    refine ⟨⟨0⟩, fun f ↦ hom_ext ?_ ?_⟩
-    · exact (isZero_zero A).eq_of_src f.fst 0
-    · exact (isZero_zero C).eq_of_src f.snd 0
-  · intro x
-    refine ⟨⟨0⟩, fun f ↦ hom_ext ?_ ?_⟩
-    · exact (isZero_zero A).eq_of_tgt f.fst 0
-    · exact (isZero_zero C).eq_of_tgt f.snd 0
+  let z : F ⊡ G :=
+    ⟨0, 0, (F.map_isZero (isZero_zero A)).iso (G.map_isZero (isZero_zero C))⟩
+  exact ((IsZero.iff_id_eq_zero z).mpr (hom_ext id_zero id_zero)).hasZeroObject
 
 end ZeroObject
 
 section BinaryBiproducts
 
-variable [HasBinaryBiproducts A] [HasBinaryBiproducts B] [HasBinaryBiproducts C]
+variable [HasBinaryBiproducts A] [HasBinaryBiproducts C]
 
 /-- The componentwise binary bicone in `F ⊡ G`. -/
-noncomputable def binaryBicone (x y : F ⊡ G) : BinaryBicone x y :=
+@[expose] noncomputable def binaryBicone (x y : F ⊡ G) : BinaryBicone x y :=
   letI : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
   letI : PreservesBinaryBiproducts G := preservesBinaryBiproducts_of_preservesBiproducts G
   let isoF := F.mapBiprod x.fst y.fst
@@ -130,6 +116,43 @@ noncomputable def binaryBicone (x y : F ⊡ G) : BinaryBicone x y :=
     inl_snd := hom_ext biprod.inl_snd biprod.inl_snd
     inr_fst := hom_ext biprod.inr_fst biprod.inr_fst
     inr_snd := hom_ext biprod.inr_snd biprod.inr_snd }
+
+@[simp] theorem binaryBicone_pt_fst (x y : F ⊡ G) :
+    (binaryBicone x y).pt.fst = (x.fst ⊞ y.fst) := (rfl)
+
+@[simp] theorem binaryBicone_pt_snd (x y : F ⊡ G) :
+    (binaryBicone x y).pt.snd = (x.snd ⊞ y.snd) := (rfl)
+
+@[simp] theorem binaryBicone_pt_iso (x y : F ⊡ G) :
+    letI : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
+    letI : PreservesBinaryBiproducts G := preservesBinaryBiproducts_of_preservesBiproducts G
+    (binaryBicone x y).pt.iso =
+      F.mapBiprod x.fst y.fst ≪≫ biprod.mapIso x.iso y.iso ≪≫ (G.mapBiprod x.snd y.snd).symm :=
+  (rfl)
+
+@[simp] theorem binaryBicone_fst_fst (x y : F ⊡ G) :
+    (binaryBicone x y).fst.fst = biprod.fst := (rfl)
+
+@[simp] theorem binaryBicone_fst_snd (x y : F ⊡ G) :
+    (binaryBicone x y).fst.snd = biprod.fst := (rfl)
+
+@[simp] theorem binaryBicone_snd_fst (x y : F ⊡ G) :
+    (binaryBicone x y).snd.fst = biprod.snd := (rfl)
+
+@[simp] theorem binaryBicone_snd_snd (x y : F ⊡ G) :
+    (binaryBicone x y).snd.snd = biprod.snd := (rfl)
+
+@[simp] theorem binaryBicone_inl_fst (x y : F ⊡ G) :
+    (binaryBicone x y).inl.fst = biprod.inl := (rfl)
+
+@[simp] theorem binaryBicone_inl_snd (x y : F ⊡ G) :
+    (binaryBicone x y).inl.snd = biprod.inl := (rfl)
+
+@[simp] theorem binaryBicone_inr_fst (x y : F ⊡ G) :
+    (binaryBicone x y).inr.fst = biprod.inr := (rfl)
+
+@[simp] theorem binaryBicone_inr_snd (x y : F ⊡ G) :
+    (binaryBicone x y).inr.snd = biprod.inr := (rfl)
 
 /-- The componentwise binary bicone in `F ⊡ G` is a bilimit. -/
 noncomputable def binaryBiconeIsBilimit (x y : F ⊡ G) : (binaryBicone x y).IsBilimit :=

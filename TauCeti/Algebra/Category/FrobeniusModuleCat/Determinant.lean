@@ -355,13 +355,13 @@ theorem detIso_inv_hom_f (e : M ≅ N) : (detIso e).inv.hom.f =
       (Module.rankAtStalk_eq_of_equiv ((forget σ).mapIso e.symm).toLinearEquiv)) := homMk_hom_f _ _
 
 /-- `detIso` sends the identity isomorphism to the identity on the determinant. -/
-@[simp] theorem detIso_refl (M : FrobeniusModuleCat σ)
+@[simp] theorem detIso_refl_hom (M : FrobeniusModuleCat σ)
     [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
     (detIso (Iso.refl M)).hom = 𝟙 M.det :=
   detMap_id M
 
 /-- `detIso` preserves composition of isomorphisms. -/
-theorem detIso_comp {M N P : FrobeniusModuleCat σ}
+theorem detIso_trans_hom {M N P : FrobeniusModuleCat σ}
     [Module.Finite R M.carrier] [Module.Projective R M.carrier]
     [Module.Finite R N.carrier] [Module.Projective R N.carrier]
     [Module.Finite R P.carrier] [Module.Projective R P.carrier]
@@ -455,6 +455,35 @@ theorem extendScalarsDetIso_inv_hom_f {S : Type u} [CommRing S] {σ' : S →+* S
     (extendScalarsDetIso f h M).inv.hom.f =
       (TauCeti.extendScalarsProjectiveDeterminantIso f M.carrier).inv :=
   isoMkOfFrobenius_inv_hom_f _ _
+
+section Naturality
+
+variable {S : Type u} [CommRing S] {τ : S →+* S}
+  (f : R →+* S) (hf : f.comp σ = τ.comp f)
+  {M N : FrobeniusModuleCat σ}
+  [Module.Finite R M.carrier] [Module.Projective R M.carrier]
+  [Module.Finite R N.carrier] [Module.Projective R N.carrier]
+
+/-- Determinant base change is natural for morphisms between modules of equal local ranks. -/
+theorem extendScalarsDetIso_hom_naturality (g : M ⟶ N)
+    (h : Module.rankAtStalk (R := R) M.carrier = Module.rankAtStalk N.carrier) :
+    (extendScalars f hf).map (detMap g h) ≫ (extendScalarsDetIso f hf N).hom =
+      (extendScalarsDetIso f hf M).hom ≫ detMap ((extendScalars f hf).map g)
+        (Module.rankAtStalk_extendScalars_obj_eq f M.carrier N.carrier h) := by
+  apply hom_ext
+  erw [comp_hom_f, comp_hom_f, extendScalars_map_hom_f, detMap_hom_f,
+    extendScalarsDetIso_hom_hom_f, extendScalarsDetIso_hom_hom_f, detMap_hom_f,
+    extendScalars_map_hom_f]
+  exact TauCeti.extendScalarsProjectiveDeterminantIso_hom_naturality f g.hom.f h
+
+/-- Determinant base change is natural in isomorphisms. -/
+theorem extendScalarsDetIso_hom_naturality_iso (e : M ≅ N) :
+    (extendScalars f hf).map (detIso e).hom ≫ (extendScalarsDetIso f hf N).hom =
+      (extendScalarsDetIso f hf M).hom ≫ (detIso ((extendScalars f hf).mapIso e)).hom :=
+  extendScalarsDetIso_hom_naturality f hf e.hom
+    (Module.rankAtStalk_eq_of_equiv ((forget σ).mapIso e).toLinearEquiv)
+
+end Naturality
 
 /-- The determinant of the dual is canonically isomorphic to the dual of the determinant. -/
 noncomputable def detDualIso (M : FrobeniusModuleCat σ)

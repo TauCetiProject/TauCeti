@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
+import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
@@ -16,8 +17,8 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 For strong monoidal functors `F : A ⥤ B` and `G : C ⥤ B`, the categorical pullback `F ⊡ G`
 inherits a monoidal structure computed componentwise, with strict monoidal projections `π₁ F G`
-and `π₂ F G`. The same componentwise construction yields braided, symmetric, and right rigid
-structures (hence rigid structures in the braided case).
+and `π₂ F G`. Braided functors yield a braiding, symmetric when both source categories are
+symmetric. Right rigidity of the two sources gives right rigidity of the pullback.
 -/
 
 public section
@@ -83,12 +84,10 @@ private lemma leftUnitor_w (x : F ⊡ G) :
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_hom,
     Functor.Monoidal.μIso_inv, Functor.Monoidal.εIso_hom, Functor.Monoidal.εIso_inv,
     tensorIso_hom, Category.assoc]
-  refine (cancel_epi (Functor.LaxMonoidal.μ F (𝟙_ A) x.fst)).mp ?_
-  refine (cancel_epi (Functor.LaxMonoidal.ε F ▷ F.obj x.fst)).mp ?_
-  rw [← Functor.LaxMonoidal.left_unitality_assoc, ← leftUnitor_naturality,
-    Functor.Monoidal.μ_δ_assoc, ← tensorHom_id, tensorHom_comp_tensorHom_assoc,
-    Category.id_comp, Functor.Monoidal.ε_η_assoc, tensorHom_def', Category.assoc,
-    ← Functor.LaxMonoidal.left_unitality]
+  rw [← Functor.OplaxMonoidal.left_unitality_hom_assoc, ← leftUnitor_naturality,
+    tensorHom_def', comp_whiskerRight, Category.assoc, Category.assoc,
+      ← Functor.LaxMonoidal.left_unitality]
+  rw [whisker_exchange_assoc]
 
 private lemma rightUnitor_w (x : F ⊡ G) :
     F.map (ρ_ x.fst).hom ≫ x.iso.hom =
@@ -99,12 +98,18 @@ private lemma rightUnitor_w (x : F ⊡ G) :
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_hom,
     Functor.Monoidal.μIso_inv, Functor.Monoidal.εIso_hom, Functor.Monoidal.εIso_inv,
     tensorIso_hom, Category.assoc]
-  refine (cancel_epi (Functor.LaxMonoidal.μ F x.fst (𝟙_ A))).mp ?_
-  refine (cancel_epi (F.obj x.fst ◁ Functor.LaxMonoidal.ε F)).mp ?_
-  rw [← Functor.LaxMonoidal.right_unitality_assoc, ← rightUnitor_naturality,
-    Functor.Monoidal.μ_δ_assoc, ← id_tensorHom, tensorHom_comp_tensorHom_assoc,
-    Category.id_comp, Functor.Monoidal.ε_η_assoc, tensorHom_def, Category.assoc,
-    ← Functor.LaxMonoidal.right_unitality]
+  rw [← Functor.OplaxMonoidal.right_unitality_hom_assoc, ← rightUnitor_naturality,
+    tensorHom_def, MonoidalCategory.whiskerLeft_comp, Category.assoc, Category.assoc,
+      ← Functor.LaxMonoidal.right_unitality]
+  rw [whisker_exchange_assoc]
+
+private lemma tensor_w {x₁ x₂ y₁ y₂ : F ⊡ G} (f : x₁ ⟶ x₂) (g : y₁ ⟶ y₂) :
+    F.map (f.fst ⊗ₘ g.fst) ≫ Functor.OplaxMonoidal.δ F x₂.fst y₂.fst ≫
+      (x₂.iso.hom ⊗ₘ y₂.iso.hom) ≫ Functor.LaxMonoidal.μ G x₂.snd y₂.snd =
+    Functor.OplaxMonoidal.δ F x₁.fst y₁.fst ≫ (x₁.iso.hom ⊗ₘ y₁.iso.hom) ≫
+      Functor.LaxMonoidal.μ G x₁.snd y₁.snd ≫ G.map (f.snd ⊗ₘ g.snd) := by
+  rw [← Functor.OplaxMonoidal.δ_natural_assoc, tensorHom_comp_tensorHom_assoc,
+    f.w, g.w, ← tensorHom_comp_tensorHom_assoc, Functor.LaxMonoidal.μ_natural]
 
 /-- The componentwise monoidal structure on the categorical pullback of strong monoidal
 functors. -/
@@ -124,28 +129,21 @@ noncomputable instance instMonoidalCategoryStruct : MonoidalCategoryStruct (F �
       w := by
         simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_hom,
           Functor.Monoidal.μIso_inv, tensorIso_hom, Category.assoc]
-        rw [← Functor.OplaxMonoidal.δ_natural_right_assoc, ← id_tensorHom,
-          tensorHom_comp_tensorHom_assoc, Category.id_comp, f.w,
-          ← Category.comp_id x.iso.hom, ← tensorHom_comp_tensorHom_assoc,
-          Category.comp_id, id_tensorHom, Functor.LaxMonoidal.μ_natural_right] }
+        simpa only [id_fst, id_snd, id_tensorHom] using tensor_w F G (𝟙 x) f }
   whiskerRight f y :=
     { fst := f.fst ▷ y.fst
       snd := f.snd ▷ y.snd
       w := by
         simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_hom,
           Functor.Monoidal.μIso_inv, tensorIso_hom, Category.assoc]
-        rw [← Functor.OplaxMonoidal.δ_natural_left_assoc, ← tensorHom_id,
-          tensorHom_comp_tensorHom_assoc, Category.id_comp, f.w,
-          ← Category.comp_id y.iso.hom, ← tensorHom_comp_tensorHom_assoc,
-          Category.comp_id, tensorHom_id, Functor.LaxMonoidal.μ_natural_left] }
+        simpa only [id_fst, id_snd, tensorHom_id] using tensor_w F G f (𝟙 y) }
   tensorHom f g :=
     { fst := f.fst ⊗ₘ g.fst
       snd := f.snd ⊗ₘ g.snd
       w := by
         simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_hom,
           Functor.Monoidal.μIso_inv, tensorIso_hom, Category.assoc]
-        rw [← Functor.OplaxMonoidal.δ_natural_assoc, tensorHom_comp_tensorHom_assoc,
-          f.w, g.w, ← tensorHom_comp_tensorHom_assoc, Functor.LaxMonoidal.μ_natural] }
+        exact tensor_w F G f g }
   associator x y z :=
     mkIso (α_ x.fst y.fst z.fst) (α_ x.snd y.snd z.snd) (by exact associator_w F G x y z)
   leftUnitor x := mkIso (λ_ x.fst) (λ_ x.snd) (by exact leftUnitor_w F G x)
@@ -222,75 +220,90 @@ noncomputable instance instMonoidalπ₂ : (π₂ F G).Monoidal :=
       left_unitality := fun X ↦ by dsimp [π₂]; simp
       right_unitality := fun X ↦ by dsimp [π₂]; simp }
 
+@[simp] lemma π₁_ε :
+    Functor.LaxMonoidal.ε (π₁ F G) = 𝟙 _ := rfl
+
+@[simp] lemma π₁_η :
+    Functor.OplaxMonoidal.η (π₁ F G) = 𝟙 _ := rfl
+
+@[simp] lemma π₁_μ (x y : F ⊡ G) :
+    Functor.LaxMonoidal.μ (π₁ F G) x y = 𝟙 _ := rfl
+
+@[simp] lemma π₁_δ (x y : F ⊡ G) :
+    Functor.OplaxMonoidal.δ (π₁ F G) x y = 𝟙 _ := rfl
+
+@[simp] lemma π₂_ε :
+    Functor.LaxMonoidal.ε (π₂ F G) = 𝟙 _ := rfl
+
+@[simp] lemma π₂_η :
+    Functor.OplaxMonoidal.η (π₂ F G) = 𝟙 _ := rfl
+
+@[simp] lemma π₂_μ (x y : F ⊡ G) :
+    Functor.LaxMonoidal.μ (π₂ F G) x y = 𝟙 _ := rfl
+
+@[simp] lemma π₂_δ (x y : F ⊡ G) :
+    Functor.OplaxMonoidal.δ (π₂ F G) x y = 𝟙 _ := rfl
+
 section RightRigid
 
-variable {F G} [RightRigidCategory A] [RightRigidCategory B] [RightRigidCategory C]
+variable {F G} (x : F ⊡ G) [HasRightDual x.fst] [HasRightDual x.snd]
 
-private lemma coevaluation_w (x : F ⊡ G) :
+/-- The comparison of component duals uses the mate for the two mapped pairings. -/
+@[expose] noncomputable def dualIso : F.obj (x.fstᘁ) ≅ G.obj (x.sndᘁ) :=
+  letI := F.mapHasRightDual x.fst
+  letI := G.mapHasRightDual x.snd
+  x.iso.rightAdjointMate.symm
+
+private lemma coevaluation_w :
     let d : F ⊡ G :=
       { fst := x.fstᘁ
         snd := x.sndᘁ
-        iso := F.mapRightDualIso x.fst ≪≫ x.iso.rightAdjointMate.symm ≪≫
-          (G.mapRightDualIso x.snd).symm }
+        iso := dualIso x }
     F.map (η_ x.fst x.fstᘁ) ≫ (x ⊗ d).iso.hom =
       (𝟙_ (F ⊡ G)).iso.hom ≫ G.map (η_ x.snd x.sndᘁ) := by
+  let := F.mapHasRightDual x.fst
+  let := G.mapHasRightDual x.snd
   intro d
-  simp only [d, tensorUnit_iso, tensorObj_iso, Iso.trans_hom, Iso.symm_hom,
+  simp only [d, dualIso, tensorUnit_iso, tensorObj_iso, Iso.trans_hom, Iso.symm_hom,
     Functor.Monoidal.εIso_hom, Functor.Monoidal.εIso_inv,
     Functor.Monoidal.μIso_hom, Functor.Monoidal.μIso_inv, tensorIso_hom,
     Iso.rightAdjointMate_inv, Category.assoc]
   refine (cancel_epi (Functor.LaxMonoidal.ε F)).mp ?_
   refine (cancel_mono (Functor.OplaxMonoidal.δ G x.snd x.sndᘁ)).mp ?_
   simp only [Functor.Monoidal.ε_η_assoc, Category.assoc, Functor.Monoidal.μ_δ, Category.comp_id]
-  have hF := (Functor.coevaluation_whiskerLeft_mapRightDualIso_inv (F := F) x.fst).symm
-  have hG := (Functor.coevaluation_whiskerLeft_mapRightDualIso_inv (F := G) x.snd).symm
-  rw [reassoc_of% hF, hG]
-  have h1 : (F.obj x.fst ◁ (F.mapRightDualIso x.fst).inv) ≫
-      (x.iso.hom ⊗ₘ ((F.mapRightDualIso x.fst).hom ≫ x.iso.invᘁ ≫
-        (G.mapRightDualIso x.snd).inv)) =
-      (x.iso.hom ⊗ₘ x.iso.invᘁ) ≫ (G.obj x.snd ◁ (G.mapRightDualIso x.snd).inv) := by
-    simp only [← id_tensorHom, tensorHom_comp_tensorHom, Category.id_comp,
-      Category.comp_id, Iso.inv_hom_id_assoc]
-  rw [h1, ← Category.assoc]
-  refine congrArg (· ≫ (G.obj x.snd ◁ (G.mapRightDualIso x.snd).inv)) ?_
-  exact x.iso.coevaluation_comp_hom_tensorHom_rightAdjointMate_inv
+  have h := x.iso.coevaluation_comp_hom_tensorHom_rightAdjointMate_inv
+  erw [Functor.mapExactPairing_coevaluation, Functor.mapExactPairing_coevaluation,
+    Category.assoc, Category.assoc] at h
+  exact h
 
-private lemma evaluation_w (x : F ⊡ G) :
+private lemma evaluation_w :
     let d : F ⊡ G :=
       { fst := x.fstᘁ
         snd := x.sndᘁ
-        iso := F.mapRightDualIso x.fst ≪≫ x.iso.rightAdjointMate.symm ≪≫
-          (G.mapRightDualIso x.snd).symm }
+        iso := dualIso x }
     F.map (ε_ x.fst x.fstᘁ) ≫ (𝟙_ (F ⊡ G)).iso.hom =
       (d ⊗ x).iso.hom ≫ G.map (ε_ x.snd x.sndᘁ) := by
+  let := F.mapHasRightDual x.fst
+  let := G.mapHasRightDual x.snd
   intro d
-  simp only [d, tensorUnit_iso, tensorObj_iso, Iso.trans_hom, Iso.symm_hom,
+  simp only [d, dualIso, tensorUnit_iso, tensorObj_iso, Iso.trans_hom, Iso.symm_hom,
     Functor.Monoidal.εIso_hom, Functor.Monoidal.εIso_inv,
     Functor.Monoidal.μIso_hom, Functor.Monoidal.μIso_inv, tensorIso_hom,
     Iso.rightAdjointMate_inv, Category.assoc]
   refine (cancel_epi (Functor.LaxMonoidal.μ F x.fstᘁ x.fst)).mp ?_
   refine (cancel_mono (Functor.OplaxMonoidal.η G)).mp ?_
   simp only [Functor.Monoidal.μ_δ_assoc, Category.assoc, Functor.Monoidal.ε_η, Category.comp_id]
-  have hF := (Functor.mapRightDualIso_hom_whiskerRight_evaluation (F := F) x.fst).symm
-  have hG := (Functor.mapRightDualIso_hom_whiskerRight_evaluation (F := G) x.snd).symm
-  rw [hF, hG]
-  have h1 : (((F.mapRightDualIso x.fst).hom ≫ x.iso.invᘁ ≫
-      (G.mapRightDualIso x.snd).inv) ⊗ₘ x.iso.hom) ≫
-      ((G.mapRightDualIso x.snd).hom ▷ G.obj x.snd) =
-      ((F.mapRightDualIso x.fst).hom ▷ F.obj x.fst) ≫ (x.iso.invᘁ ⊗ₘ x.iso.hom) := by
-    simp only [← tensorHom_id, tensorHom_comp_tensorHom, Category.id_comp,
-      Category.comp_id, Category.assoc, Iso.inv_hom_id]
-  rw [reassoc_of% h1, Iso.rightAdjointMate_inv_tensorHom_hom_comp_evaluation]
+  have h := x.iso.rightAdjointMate_inv_tensorHom_hom_comp_evaluation
+  erw [Functor.mapExactPairing_evaluation, Functor.mapExactPairing_evaluation] at h
+  exact h.symm
 
 /-- Each object of `F ⊡ G` has a right dual formed componentwise from the right duals of its
 projections. -/
-noncomputable instance instHasRightDual (x : F ⊡ G) : HasRightDual x where
+noncomputable instance instHasRightDual : HasRightDual x where
   rightDual :=
     { fst := x.fstᘁ
       snd := x.sndᘁ
-      iso := F.mapRightDualIso x.fst ≪≫
-        x.iso.rightAdjointMate.symm ≪≫
-        (G.mapRightDualIso x.snd).symm }
+      iso := dualIso x }
   exact :=
     { coevaluation' := ⟨η_ x.fst x.fstᘁ, η_ x.snd x.sndᘁ, by exact coevaluation_w x⟩
       evaluation' := ⟨ε_ x.fst x.fstᘁ, ε_ x.snd x.sndᘁ, by exact evaluation_w x⟩
@@ -299,12 +312,30 @@ noncomputable instance instHasRightDual (x : F ⊡ G) : HasRightDual x where
       evaluation_coevaluation' := hom_ext (ExactPairing.evaluation_coevaluation _ _)
         (ExactPairing.evaluation_coevaluation _ _) }
 
-@[simp] lemma rightDual_fst (x : F ⊡ G) : xᘁ.fst = x.fstᘁ := rfl
-@[simp] lemma rightDual_snd (x : F ⊡ G) : xᘁ.snd = x.sndᘁ := rfl
+@[simp] lemma rightDual_fst : xᘁ.fst = x.fstᘁ := rfl
+@[simp] lemma rightDual_snd : xᘁ.snd = x.sndᘁ := rfl
+
+@[simp] lemma rightDual_iso :
+    xᘁ.iso = (letI := F.mapHasRightDual x.fst
+              letI := G.mapHasRightDual x.snd
+              x.iso.rightAdjointMate.symm) := rfl
+
+@[simp] lemma coevaluation_fst :
+    (η_ x xᘁ).fst = η_ x.fst x.fstᘁ := rfl
+
+@[simp] lemma coevaluation_snd :
+    (η_ x xᘁ).snd = η_ x.snd x.sndᘁ := rfl
+
+@[simp] lemma evaluation_fst :
+    (ε_ x xᘁ).fst = ε_ x.fst x.fstᘁ := rfl
+
+@[simp] lemma evaluation_snd :
+    (ε_ x xᘁ).snd = ε_ x.snd x.sndᘁ := rfl
 
 /-- The categorical pullback of strong monoidal functors between right rigid categories is
 right rigid. -/
-noncomputable instance instRightRigidCategory : RightRigidCategory (F ⊡ G) where
+noncomputable instance instRightRigidCategory [RightRigidCategory A] [RightRigidCategory C] :
+    RightRigidCategory (F ⊡ G) where
 
 end RightRigid
 
@@ -321,13 +352,8 @@ noncomputable instance instBraidedCategory : BraidedCategory (F ⊡ G) where
     mkIso (β_ x.fst y.fst) (β_ x.snd y.snd) <| by
       simp only [tensorObj_iso, Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_hom,
         Functor.Monoidal.μIso_inv, tensorIso_hom, Category.assoc]
-      refine (cancel_epi (Functor.LaxMonoidal.μ F x.fst y.fst)).mp ?_
-      refine (cancel_mono (Functor.OplaxMonoidal.δ G y.snd x.snd)).mp ?_
-      simp only [Functor.Monoidal.μ_δ_assoc, Category.assoc, Functor.Monoidal.μ_δ,
-        Category.comp_id]
-      rw [Functor.LaxBraided.braided_assoc (F := F) x.fst y.fst,
-        Functor.Monoidal.μ_δ_assoc, Functor.LaxBraided.braided_assoc (F := G) x.snd y.snd,
-        Functor.Monoidal.μ_δ, Category.comp_id, BraidedCategory.braiding_naturality]
+      rw [← Functor.δ_braiding_assoc, Functor.LaxBraided.braided,
+        BraidedCategory.braiding_naturality_assoc]
   braiding_naturality_right _ _ _ _ :=
     hom_ext (BraidedCategory.braiding_naturality_right _ _)
       (BraidedCategory.braiding_naturality_right _ _)
@@ -345,19 +371,19 @@ noncomputable instance instBraidedCategory : BraidedCategory (F ⊡ G) where
 /-- The first projection from `F ⊡ G` is braided monoidal. -/
 noncomputable instance instBraidedπ₁ : (π₁ F G).Braided where
   braided _ _ := by
-    change 𝟙 _ ≫ (β_ _ _).hom = (β_ _ _).hom ≫ 𝟙 _
-    simp
+    simp only [π₁_μ, π₁_map, braiding_hom_fst]
+    exact (Category.id_comp _).trans (Category.comp_id _).symm
 
 /-- The second projection from `F ⊡ G` is braided monoidal. -/
 noncomputable instance instBraidedπ₂ : (π₂ F G).Braided where
   braided _ _ := by
-    change 𝟙 _ ≫ (β_ _ _).hom = (β_ _ _).hom ≫ 𝟙 _
-    simp
+    simp only [π₂_μ, π₂_map, braiding_hom_snd]
+    exact (Category.id_comp _).trans (Category.comp_id _).symm
 
 /-- The categorical pullback of braided monoidal functors between braided right rigid categories
 is rigid. -/
 noncomputable instance instRigidCategory
-    [RightRigidCategory A] [RightRigidCategory B] [RightRigidCategory C] :
+    [RightRigidCategory A] [RightRigidCategory C] :
     RigidCategory (F ⊡ G) :=
   BraidedCategory.rigidCategoryOfRightRigidCategory
 
@@ -368,7 +394,7 @@ section Symmetric
 /-- The categorical pullback of braided functors between symmetric monoidal categories is
 symmetric monoidal. -/
 noncomputable instance instSymmetricCategory
-    [SymmetricCategory A] [SymmetricCategory B] [SymmetricCategory C]
+    [SymmetricCategory A] [BraidedCategory B] [SymmetricCategory C]
     (F : A ⥤ B) (G : C ⥤ B) [F.Braided] [G.Braided] :
     SymmetricCategory (F ⊡ G) where
   symmetry x y := hom_ext

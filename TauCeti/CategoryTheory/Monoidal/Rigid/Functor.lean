@@ -229,7 +229,7 @@ def mapHasLeftDual (Y : C) [HasLeftDual Y] : HasLeftDual (F.obj Y) where
 /-- A strong monoidal functor carries an object with a right dual to an object with a right
 dual, the image of the dual. Not an instance, for the reason given on
 `CategoryTheory.Functor.mapHasLeftDual`. -/
-@[instance_reducible]
+@[instance_reducible, expose]
 def mapHasRightDual (X : C) [HasRightDual X] : HasRightDual (F.obj X) where
   rightDual := F.obj (Xᘁ)
   exact := F.mapExactPairing X (Xᘁ)

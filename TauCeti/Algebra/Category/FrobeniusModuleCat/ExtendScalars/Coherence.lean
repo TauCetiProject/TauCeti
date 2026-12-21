@@ -235,4 +235,40 @@ theorem extendScalars_evaluation_mapRightDualIso_hom_tmul (M : FrobeniusModuleCa
 
 end Dual
 
+section SquareMonoidal
+
+variable {R S R' S' : Type u} [CommRing R] [CommRing S] [CommRing R'] [CommRing S']
+  {σ : R →+* R} {τ : S →+* S} {σ' : R' →+* R'} {τ' : S' →+* S'}
+  {f : R →+* S} {hf : f.comp σ = τ.comp f}
+  {f' : R' →+* S'} {hf' : f'.comp σ' = τ'.comp f'}
+  {i : R →+* R'} {hi : i.comp σ = σ'.comp i}
+  {j : S →+* S'} {hj : j.comp τ = τ'.comp j}
+
+/-- Equality of intertwining ring maps induces a monoidal natural transformation between the
+corresponding scalar-extension functors. -/
+theorem isMonoidal_eqToHom_extendScalars_congr {g₁ g₂ : R →+* S'}
+    {hg₁ : g₁.comp σ = τ'.comp g₁} {hg₂ : g₂.comp σ = τ'.comp g₂} (h : g₁ = g₂) :
+    NatTrans.IsMonoidal (eqToHom (extendScalars_congr (hf := hg₁) (hg := hg₂) h)) := by
+  subst h
+  exact { unit := by simp, tensor := fun _ _ ↦ by simp }
+
+/-- The square comparison isomorphism for scalar extension is monoidal. -/
+instance isMonoidal_extendScalarsSquareIso (hsq : f'.comp i = j.comp f) :
+    NatTrans.IsMonoidal
+      (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom := by
+  have heq : (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom =
+      (extendScalarsComp i hi f' hf' (RingHom.comp_intertwines hi hf')).inv ≫
+        eqToHom (extendScalars_congr
+          (hf := RingHom.comp_intertwines hi hf') (hg := RingHom.comp_intertwines hf hj) hsq) ≫
+        (extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)).hom := by
+    ext M
+    rw [extendScalarsSquareIso_hom_app (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq]
+    simp only [NatTrans.comp_app, eqToHom_app]
+  have := isMonoidal_eqToHom_extendScalars_congr
+    (hg₁ := RingHom.comp_intertwines hi hf') (hg₂ := RingHom.comp_intertwines hf hj) hsq
+  rw [heq]
+  infer_instance
+
+end SquareMonoidal
+
 end TauCeti.FrobeniusModuleCat
