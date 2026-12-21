@@ -92,8 +92,9 @@ theorem familyBound_weakOperatorClosure (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)
   have : ∀ m, (L m).NeBot := fun m ↦ mem_closure_iff_nhdsWithin_neBot.1 (hT m)
   have hS : ∀ᶠ A in Filter.pi L, ∀ m, (A m).toCLM ∈ S := by
     refine eventually_all.2 fun m ↦ (tendsto_eval_pi L m).eventually (p := (·.toCLM ∈ S)) ?_
-    filter_upwards [self_mem_nhdsWithin] with A ⟨B, hB, hBA⟩
-    exact hBA ▸ hB
+    filter_upwards [self_mem_nhdsWithin]
+    rintro _ ⟨B, hB, rfl⟩
+    rwa [ContinuousLinearMapWOT.toCLM_ofCLM]
   refine (div_le_familyBound (S := range T) (fun m ↦ ⟨m, rfl⟩) x).trans ?_
   refine familyBound_range_le_of_tendsto (l := Filter.pi L)
     (F := fun A m ↦ (A m).toCLM) hp

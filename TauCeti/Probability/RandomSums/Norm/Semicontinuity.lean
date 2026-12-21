@@ -77,7 +77,7 @@ theorem lawNorm_le_liminf_of_tendsto_dual {α : Type*} {l : Filter α} (hs : 1 �
     ν.lawNorm s y ≤ l.liminf fun a ↦ ν.lawNorm s (x a) := by
   classical
   let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
-  have : IsScalarTower ℝ 𝕜 E := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
   -- The sublevel sets of the random norm are convex, by the triangle inequality.
   have hq : QuasiconvexOn ℝ univ (fun w : ι → E ↦ ν.lawNorm s w) := by
     intro b w hw w' hw' t t' ht ht' htt'
@@ -96,13 +96,7 @@ theorem lawNorm_le_liminf_of_tendsto_dual {α : Type*} {l : Filter α} (hs : 1 �
   refine hq.le_liminf_of_tendsto_weak (𝕜 := 𝕜)
     ((lowerSemicontinuous_lawNorm ν s).lowerSemicontinuousWithinAt _ _)
     (.of_forall fun _ ↦ mem_univ _) ?_
-  -- A functional on tuples is the sum of its restrictions to the coordinates.
-  refine TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun f ↦ ?_
-  have hf (w : ι → E) :
-      f w = ∑ i, (f.comp (ContinuousLinearMap.single 𝕜 (fun _ ↦ E) i)) (w i) := by
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.single_apply]
-    rw [← _root_.map_sum, Finset.univ_sum_single]
-  simp only [hf]
-  exact tendsto_finsetSum _ fun i _ ↦ hx i _
+  exact TauCeti.tendsto_toWeakSpace_pi_of_forall fun i ↦
+    TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.2 (hx i)
 
 end MeasureTheory.Measure
