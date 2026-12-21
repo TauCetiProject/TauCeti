@@ -11,6 +11,7 @@ public import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.MvPolynomial.Demazure.Grading
 import TauCeti.RingTheory.MvPolynomial.HasseDeriv.WeightedHomogeneous
 import TauCeti.RingTheory.MvPolynomial.Symmetric.PDeriv
@@ -46,6 +47,8 @@ polynomials is intrinsic.
 
 ## Main results
 
+* `TauCeti.Jack.laplaceBeltrami_monomial`, `TauCeti.Jack.coeff_laplaceBeltrami_monomial`: the
+  value of `D(α)` on a monomial `r xᵃ`, and its coefficients.
 * `TauCeti.Jack.laplaceBeltrami_isSymmetric`: `D(α)` sends symmetric polynomials to symmetric
   polynomials.
 * `TauCeti.Jack.laplaceBeltrami_isHomogeneous`: `D(α)` preserves homogeneity and the degree.
@@ -97,6 +100,52 @@ theorem laplaceBeltrami_C (α r : R) : laplaceBeltrami α (C r : MvPolynomial σ
 @[simp]
 theorem laplaceBeltrami_one (α : R) : laplaceBeltrami α (1 : MvPolynomial σ R) = 0 := by
   simpa using laplaceBeltrami_C (σ := σ) α 1
+
+/-- **The Laplace–Beltrami operator on a monomial**: its Hasse part multiplies `r xᵃ` by
+`α ∑ᵢ (aᵢ choose 2)`, and the pair `i < j` contributes the divided difference `Δᵢⱼ` of
+`xᵢ² ∂ᵢ (r xᵃ) = aᵢ r x^(a + eᵢ)`. -/
+theorem laplaceBeltrami_monomial (α r : R) (a : σ →₀ ℕ) :
+    laplaceBeltrami α (monomial a r) =
+      monomial a (α * (∑ i, ((a i).choose 2 : R)) * r) +
+        ∑ i, ∑ j ∈ Ioi i,
+          if h : i = j then 0 else demazure R h (monomial (a + Finsupp.single i 1) (r * a i)) := by
+  rw [laplaceBeltrami_apply]
+  congr 1
+  · rw [sum_congr rfl fun i _ ↦ X_pow_mul_hasseDeriv_single_monomial i 2 a r, ← sum_smul,
+      smul_monomial, smul_monomial, smul_eq_mul, nsmul_eq_mul, Nat.cast_sum, mul_assoc α _ r]
+  · refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
+    split_ifs
+    · rfl
+    · rw [← one_add_one_eq_two (R := ℕ), X_pow_succ_mul_pderiv_monomial i 1 a r, smul_monomial,
+        nsmul_eq_mul, add_comm (Finsupp.single i 1) a, mul_comm (a i : R) r]
+
+/-- The coefficient of `D(α) (r xᵃ)` at `xᵉ`: the diagonal term `α ∑ᵢ (aᵢ choose 2) r` when
+`e = a`, plus, for each pair `i < j` such that `e` agrees with `a` away from `i` and `j` and
+`eᵢ + eⱼ = aᵢ + aⱼ`, the term `aᵢ r` if `aⱼ ≤ eᵢ ≤ aᵢ` and `-aᵢ r` if `aᵢ < eᵢ < aⱼ`. -/
+theorem coeff_laplaceBeltrami_monomial (α r : R) (a e : σ →₀ ℕ) :
+    (laplaceBeltrami α (monomial a r)).coeff e =
+      (if e = a then α * (∑ i, ((a i).choose 2 : R)) * r else 0) +
+        ∑ i, ∑ j ∈ Ioi i,
+          if (∀ l, l ≠ i → l ≠ j → e l = a l) ∧ e i + e j = a i + a j then
+            if a j ≤ e i ∧ e i ≤ a i then r * a i
+            else if a i < e i ∧ e i < a j then -(r * a i) else 0
+          else 0 := by
+  rw [laplaceBeltrami_monomial, AddMonoidAlgebra.coeff_add, add_apply, coeff_monomial, coeff_sum]
+  congr 1
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [coeff_sum]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hij := (mem_Ioi.1 hj).ne
+  rw [dite_eq_right hij, coeff_demazure_monomial]
+  simp only [add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hij.symm, add_zero]
+  by_cases hl : ∀ l, l ≠ i → l ≠ j → e l = a l
+  · have hl' : ∀ l, l ≠ i → l ≠ j → e l = a l + Finsupp.single i 1 l :=
+      fun l hi hj ↦ by rw [hl l hi hj, Finsupp.single_eq_of_ne hi, add_zero]
+    simp only [eq_true hl, eq_true hl', true_and]
+    split_ifs <;> first | rfl | (exfalso; omega)
+  · have hl' : ¬ ∀ l, l ≠ i → l ≠ j → e l = a l + Finsupp.single i 1 l :=
+      fun h' ↦ hl fun l hi hj ↦ by rw [h' l hi hj, Finsupp.single_eq_of_ne hi, add_zero]
+    simp [hl, hl']
 
 omit [Fintype σ] [LocallyFiniteOrderTop σ] in
 /-- For a symmetric polynomial `f`, the transposition of `xᵢ` and `xⱼ` carries `xᵢ² ∂ᵢ f` to
