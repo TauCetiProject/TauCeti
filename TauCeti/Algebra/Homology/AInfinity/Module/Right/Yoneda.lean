@@ -529,8 +529,7 @@ noncomputable def yoneda : MM.cochainComplex ⟶ homComplex AA.toRightModule MM 
 theorem homComplexXEquiv_yoneda_f (p : ℤ) (x : MM.cochainComplex.X p) :
     homComplexXEquiv AA.toRightModule MM p (MM.yoneda.f p x) =
       MM.yonedaCochains p (gradedCochainComplexXEquiv p x) := by
-  simp only [yoneda, ConcreteCategory.hom_ofHom, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+  simp [yoneda]
 
 /-- If a degree-zero cycle `e` is a right unit for the binary module operation, evaluation at `e`
 is a left inverse of the Yoneda cochains. -/

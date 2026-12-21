@@ -109,12 +109,11 @@ private theorem degreeIso_hom_tmul (hA : IsDGAlgebra 𝒜 dA)
           (nativeCochainComplex hA) (nativeCochainComplex hB) p q n hpq).hom
           (a ⊗ₜ[R] b))) : 𝒜 ᵍ⊗[R] ℬ) =
       (gradedCochainComplexXEquiv p a : A) ᵍ⊗ₜ[R] (gradedCochainComplexXEquiv q b : B) := by
-  dsimp only [gradedCochainComplexXEquiv]
-  rw [Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply]
+  rw [gradedCochainComplexXEquiv_apply n]
   rw [← ModuleCat.comp_apply]
   dsimp only [degreeIso]
   simp only [Iso.trans_hom, Functor.mapIso_hom, GradedObject.eval_map, Category.assoc,
-    Iso.symm_hom, Iso.inv_hom_id, Category.comp_id]
+    Iso.symm_hom, eqToIso.inv, eqToHom_trans, eqToHom_refl, Category.comp_id]
   simp only [eqToIso.hom, LinearEquiv.toModuleIso_hom,
     GradedObject.Monoidal.tensorIso_hom]
   repeat rw [ModuleCat.comp_apply]
@@ -139,8 +138,6 @@ private theorem degreeIso_hom_tmul (hA : IsDGAlgebra 𝒜 dA)
   change (GradedTensorProduct.of R 𝒜 ℬ)
     ((eqToHom (rawPieceEq hA p) a : A) ⊗ₜ[R] (eqToHom (rawPieceEq hB q) b : B)) = _
   rw [coe_rawPieceEq, coe_rawPieceEq]
-  -- `GradedTensorProduct.of` sends a pure tensor to the graded pure tensor by definition.
-  rfl
 
 /-- The degreewise tensor comparison commutes with differentials. -/
 private theorem degreeIso_comm (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) (n : ℤ) :

@@ -116,7 +116,7 @@ theorem gradedCochainComplex_d_apply (p : ℤ) (x : ℳ p) :
 
 /-- The degree-`p` term of `gradedCochainComplex` is the submodule `ℳ p`, as a linear
 equivalence. -/
-noncomputable abbrev gradedCochainComplexXEquiv (p : ℤ) :
+noncomputable def gradedCochainComplexXEquiv (p : ℤ) :
     (gradedCochainComplex ℳ dM hdeg hsq).X p ≃ₗ[R] ℳ p :=
   (eqToIso (gradedCochainComplex_X p)).toLinearEquiv
 

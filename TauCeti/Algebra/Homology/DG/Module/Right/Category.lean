@@ -336,11 +336,7 @@ noncomputable def toCochainMap (φ : M ⟶ N) : M.toCochainComplex ⟶ N.toCocha
 theorem toCochainMap_f_apply (φ : M ⟶ N) (p : ℤ) (x : M.toCochainComplex.X p) :
     (gradedCochainComplexXEquiv p (((toCochainMap φ).f p).hom x) : N) =
       φ (gradedCochainComplexXEquiv p x) := by
-  simp only [toCochainMap, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply,
-    LinearMap.restrictScalars_apply, Submodule.coe_subtype]
-  rw [gradedCochainComplexXEquiv_apply]
-  rfl
+  simp [toCochainMap]
 
 /-- The identity morphism induces the identity chain map. -/
 @[simp]

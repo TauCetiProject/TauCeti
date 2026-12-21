@@ -232,11 +232,11 @@ theorem liftDegreeIso_down {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
       ((ModuleCat.restrictScalars
         (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom).map
           (eqToHom (h.toCochainComplex_X.{uR, uA, max uR uLift} p)) x).down.val := by
-  dsimp only [gradedCochainComplexXEquiv, liftDegreeIso]
-  rw [Iso.toLinearEquiv_apply]
+  rw [gradedCochainComplexXEquiv_apply]
+  dsimp only [liftDegreeIso]
   rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom]
   repeat rw [ModuleCat.comp_apply]
-  rw [ModuleCat.hom_inv_apply]
+  rw [← eqToIso.hom (gradedCochainComplex_X p), ModuleCat.hom_inv_apply]
   rfl
 
 /-- The original differential formula remains valid after restricting scalars. -/
