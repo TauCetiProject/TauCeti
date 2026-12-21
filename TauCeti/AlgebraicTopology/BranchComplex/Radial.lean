@@ -250,7 +250,7 @@ variable [Unique (B.cell 0)]
 
 private def fromOpenCone : OpenCone B.DualComplex → B.ConeComplex :=
   OpenCone.lift (mk (n := 0) default Fin.elim0) (fun q r ↦ r • q.toConeComplex)
-    (fun q ↦ (totalWeight_eq_zero_iff_eq_mk_default _).mp (totalWeight_smul_toConeComplex 0 q))
+    (fun q ↦ Cone.zero_smul q.toConeComplex)
 
 private theorem totalWeight_fromOpenCone (x : OpenCone B.DualComplex) :
     (fromOpenCone x).totalWeight = x.height := by
@@ -303,6 +303,12 @@ theorem coneHomeomorph_apex :
 theorem coneHomeomorph_symm_smul_toConeComplex (q : B.DualComplex) (r : ℝ≥0) :
     (coneHomeomorph B).symm (r • q.toConeComplex) = OpenCone.mk q r :=
   (coneHomeomorph B).symm_apply_eq.mpr (coneHomeomorph_mk q r).symm
+
+/-- At unit weight the inverse radial identification has height one. -/
+@[simp]
+theorem coneHomeomorph_symm_toConeComplex (q : B.DualComplex) :
+    (coneHomeomorph B).symm q.toConeComplex = OpenCone.mk q 1 := by
+  simpa only [one_smul] using (coneHomeomorph_symm_smul_toConeComplex q 1)
 
 @[simp]
 theorem coneHomeomorph_symm_mk_zero :

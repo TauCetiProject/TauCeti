@@ -692,6 +692,12 @@ end Cone
 `J ↦ B(J) × ℝ≥0^J`. -/
 abbrev ConeComplex (B : BranchComplex.{u}) : Type u := B.Cone ℝ≥0
 
+/-- Scaling by zero sends every point to the unique rank-zero cell. -/
+@[simp]
+theorem Cone.zero_smul {B : BranchComplex.{u}} [Unique (B.cell 0)] (x : B.ConeComplex) :
+    (0 : ℝ≥0) • x = Cone.mk (n := 0) default Fin.elim0 :=
+  (Cone.totalWeight_eq_zero_iff_eq_mk_default _).mp (by simp)
+
 /-- The **integral points** `Σ(B)(ℤ)` of a branch complex `B`, defined as the coend of
 `J ↦ B(J) × ℕ^J`. -/
 abbrev IntegralPoints (B : BranchComplex.{u}) : Type u := B.Cone ℕ
