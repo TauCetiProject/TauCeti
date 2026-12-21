@@ -123,11 +123,9 @@ theorem proportionalFittingStep_withDensity_exp_add [IsFiniteMeasure μ] [IsFini
   · simp [proportionalFittingStep_def, fitLaw_def]
   rcases eq_or_ne ν 0 with rfl | hν
   · simp [proportionalFittingStep_def, fitLaw_def]
-  obtain ⟨hφ', C', hC'⟩ := bounded_neg_logIntegralExp (ν := ν) hg hgab hψ
+  obtain ⟨hφ', C', hC'⟩ := bounded_neg_logIntegralExp hg hgab ν ψ
   obtain ⟨hψ, C, hC⟩ := hψ
-  have hS : Measurable (sinkhornSweep g μ ν ψ) := by
-    rw [sinkhornSweep_def]
-    exact (measurable_logIntegralExp (hg.comp measurable_swap) hφ').neg
+  have hS := (bounded_sinkhornSweep hg hgab μ ν ψ).1
   have hrow := fitLaw_withDensity_exp (ρ := μ.prod ν) (m := μ) (f := Prod.fst)
     (h := fun z ↦ φ z.1 + ψ z.2 + g z) (u := fun x ↦ φ x + logIntegralExp g ν ψ x) measurable_fst
     (by fun_prop) (hφ.add (measurable_logIntegralExp hg hψ)) (by
@@ -175,7 +173,7 @@ theorem proportionalFitting_succ_withDensity_exp [IsFiniteMeasure μ] [IsFiniteM
   | succ n ih =>
     rw [proportionalFitting_succ, ih, Function.iterate_succ_apply' _ (n + 1)]
     exact proportionalFittingStep_withDensity_exp_add hg hgab
-      (bounded_neg_logIntegralExp hg hgab (hbd n)).1 (hbd (n + 1))
+      (bounded_neg_logIntegralExp hg hgab ν _).1 (hbd (n + 1))
 
 end Potentials
 
@@ -218,7 +216,7 @@ theorem IsCoupling.exists_potentials_proportionalFitting [IsFiniteMeasure μ]
   obtain ⟨ψ, hψ, hfix, hψn, hφn, hn⟩ :=
     exists_sinkhornSweep_eq_self_and_abs_iterate_sub_le hμν hg hab hgab
   have hψC (y : Y) : |ψ y| ≤ b - a := by simpa using hψn 0 y
-  obtain ⟨hφ, C, hC⟩ := bounded_neg_logIntegralExp (ν := ν) hg hgab ⟨hψ, _, hψC⟩
+  obtain ⟨hφ, C, hC⟩ := bounded_neg_logIntegralExp hg hgab ν ψ
   have hbd := bounded_sinkhornSweep_iterate (μ := μ) (ν := ν) hg hgab
     (ψ := 0) ⟨measurable_const, 0, fun y ↦ by simp⟩
   -- Densities against `R` and against `μ.prod ν`.
@@ -230,14 +228,14 @@ theorem IsCoupling.exists_potentials_proportionalFitting [IsFiniteMeasure μ]
   have hR' : IsFiniteMeasure R :=
     isFiniteMeasure_of_le ((Real.exp b).toNNReal • μ.prod ν) hb
   have hσ := isCoupling_withDensity_exp_of_sinkhornSweep_eq_self hμν hg
-    (fun z ↦ abs_le_max_abs_abs (hgab z).1 (hgab z).2) hψ hψC hfix
+    (fun z ↦ abs_le_max_abs_abs (hgab z).1 (hgab z).2) hfix
   rw [← hdens hφ hψ] at hσ
   refine ⟨-logIntegralExp g ν ψ, ψ, fun n ↦ -logIntegralExp g ν ((sinkhornSweep g μ ν)^[n] 0),
     fun n ↦ (sinkhornSweep g μ ν)^[n + 1] 0, hφ, hψ, ?_, fun n ↦ ?_⟩
   · exact hπ.eq_of_klDiv_eq_schroedingerValue_of_eq_withDensity hπR hσ rfl hφ hψ
       (.of_bound hφ.aestronglyMeasurable C (ae_of_all _ hC))
       (.of_bound hψ.aestronglyMeasurable (b - a) (ae_of_all _ hψC))
-  · have hφ' := (bounded_neg_logIntegralExp (ν := ν) hg hgab (hbd n)).1
+  · have hφ' := (bounded_neg_logIntegralExp hg hgab ν ((sinkhornSweep g μ ν)^[n] 0)).1
     refine ⟨hφ', (hbd (n + 1)).1, ?_, hφn n, hψn (n + 1), hn n⟩
     rw [hdens hφ' (hbd (n + 1)).1, hR, proportionalFitting_succ_withDensity_exp hg hgab]
 
