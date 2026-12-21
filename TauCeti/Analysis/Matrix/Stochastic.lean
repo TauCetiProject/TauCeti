@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Stochastic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt
 
@@ -115,17 +116,6 @@ theorem abs_det_eq_one_iff_forall_mem_roots_charpoly_norm_eq_one_of_mem_rowStoch
         det_eq_prod_roots_charpoly, charpoly_map]
     rw [← Real.norm_eq_abs, ← Complex.norm_real, hd, Multiset.norm_prod]
   rw [hdet_prod]
-  refine ⟨fun hprod z hzR ↦ ?_, fun hall ↦ Multiset.prod_eq_one fun r hr ↦ ?_⟩
-  · have hpm := congrArg (fun s : Multiset ℂ ↦ (s.map fun w ↦ ‖w‖).prod) (Multiset.cons_erase hzR)
-    rw [hprod, Multiset.map_cons, Multiset.prod_cons] at hpm
-    have hrest_le : ((R.erase z).map fun w ↦ ‖w‖).prod ≤ 1 := by
-      simpa using Multiset.prod_map_le_prod_map₀ (s := R.erase z) (f := fun w : ℂ ↦ ‖w‖)
-        (g := fun _ ↦ (1 : ℝ)) (fun w _ ↦ norm_nonneg w)
-        (fun w hw ↦ hnorm_le w (Multiset.mem_of_mem_erase hw))
-    have h1 : ‖z‖ * ((R.erase z).map fun w ↦ ‖w‖).prod ≤ ‖z‖ * 1 :=
-      mul_le_mul_of_nonneg_left hrest_le (norm_nonneg z)
-    exact le_antisymm (hnorm_le z hzR) (by linarith)
-  · obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.mp hr
-    exact hall z hz
+  exact Multiset.prod_map_eq_one_iff_of_nonneg_of_le_one (fun z _ ↦ norm_nonneg z) hnorm_le
 
 end Matrix

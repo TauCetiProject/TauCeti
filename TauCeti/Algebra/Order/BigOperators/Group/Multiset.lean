@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Multiset
+public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Multiset.Powerset
 
@@ -33,6 +34,8 @@ yields a nonempty submultiset `S` and an element `q` with `q ::ₘ S ≤ D`, `S.
 * `Multiset.prod_map_eq_iff_of_le`, `Multiset.sum_map_eq_iff_of_le`: if `f ≤ g` pointwise on `s`,
   then `(s.map f).prod = (s.map g).prod` (resp. `(s.map f).sum = (s.map g).sum`) if and only if
   `f = g` on `s`.
+* `Multiset.prod_map_eq_one_iff_of_nonneg_of_le_one`: if `0 ≤ f x ≤ 1` for all `x ∈ s`, then
+  `(s.map f).prod = 1` if and only if `f x = 1` for all `x ∈ s`.
 -/
 
 public section
@@ -100,5 +103,25 @@ theorem prod_map_eq_iff_of_le {α M : Type*} [CommMonoid M] [PartialOrder M]
   refine ⟨fun heq x hx ↦ ?_, fun h ↦ congrArg Multiset.prod (Multiset.map_congr rfl h)⟩
   by_contra hne
   exact (Multiset.prod_lt_prod hle ⟨x, hx, lt_of_le_of_ne (hle x hx) hne⟩).ne heq
+
+/-- If every value `f x` on a multiset `s` satisfies `0 ≤ f x ≤ 1`, then `(s.map f).prod = 1` if
+and only if `f x = 1` for every `x ∈ s`. -/
+theorem prod_map_eq_one_iff_of_nonneg_of_le_one {α M : Type*} [CommMonoidWithZero M]
+    [PartialOrder M] [PosMulMono M] [ZeroLEOneClass M] {s : Multiset α} {f : α → M}
+    (h0 : ∀ x ∈ s, 0 ≤ f x) (h1 : ∀ x ∈ s, f x ≤ 1) :
+    (s.map f).prod = 1 ↔ ∀ x ∈ s, f x = 1 := by
+  classical
+  refine ⟨fun hprod x hx ↦ ?_, fun hall ↦ Multiset.prod_eq_one fun r hr ↦ ?_⟩
+  · have hpm := congrArg (fun t : Multiset α ↦ (t.map f).prod) (Multiset.cons_erase hx)
+    rw [hprod, Multiset.map_cons, Multiset.prod_cons] at hpm
+    have hrest_le : ((s.erase x).map f).prod ≤ 1 := by
+      simpa using Multiset.prod_map_le_prod_map₀ (s := s.erase x) (f := f) (g := fun _ ↦ (1 : M))
+        (fun w hw ↦ h0 w (Multiset.mem_of_mem_erase hw))
+        (fun w hw ↦ h1 w (Multiset.mem_of_mem_erase hw))
+    have hmul : f x * ((s.erase x).map f).prod ≤ f x * 1 :=
+      mul_le_mul_of_nonneg_left hrest_le (h0 x hx)
+    exact le_antisymm (h1 x hx) (by rw [← hpm]; simpa using hmul)
+  · obtain ⟨x, hx, rfl⟩ := Multiset.mem_map.mp hr
+    exact hall x hx
 
 end Multiset
