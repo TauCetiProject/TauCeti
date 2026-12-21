@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Analysis.Normed.Field.ZPowers
+import TauCeti.Analysis.SpecialFunctions.Complex.CpowCharacter
 
 /-!
 # Tempered complex characters
@@ -33,20 +34,10 @@ theorem existsUnique_positive_twist_isCompact_closure_range (χ : G →ₜ* ℂ�
     ∃! a : G →ₜ* ℂˣ,
       (∀ g, ∃ r : ℝ, 0 < r ∧ (a g : ℂ) = (r : ℂ)) ∧
         IsCompact (closure (Set.range (a * χ))) := by
-  let m : ℂˣ →ₜ* ℝˣ :=
-    ⟨Units.map normHom.toMonoidHom, Continuous.units_map _ continuous_norm⟩
-  let c : ℝˣ →ₜ* ℂˣ :=
-    ⟨Units.map Complex.ofRealHom.toMonoidHom, Continuous.units_map _ Complex.continuous_ofReal⟩
-  let a := (c.comp (m.comp χ))⁻¹
+  let a := (normCpowCharacter ℂ (-1)).comp χ
   have ha (g : G) : (a g : ℂ) = ((‖(χ g : ℂ)‖)⁻¹ : ℝ) := by
-    simp only [a, inv_apply, ContinuousMonoidHom.coe_comp, Function.comp_apply,
-      Units.val_inv_eq_inv_val, Complex.ofReal_inv, inv_inj]
-    -- The local continuous homomorphisms `c` and `m` are constructed from these unit maps.
-    change (Units.map Complex.ofRealHom.toMonoidHom
-      (Units.map normHom.toMonoidHom (χ g)) : ℂ) = _
-    simp only [Units.coe_map, RingHom.coe_toMonoidHom, Complex.ofRealHom_eq_coe]
-    -- The norm homomorphism's monoid-hom projection has the same evaluation.
-    rw [show normHom.toMonoidHom (χ g : ℂ) = ‖(χ g : ℂ)‖ from normHom_apply _]
+    simp only [a, ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      coe_normCpowCharacter_apply, Complex.cpow_neg_one, Complex.ofReal_inv]
   have hnorm (b : G →ₜ* ℂˣ) (g : G) (r : ℝ) (hr : 0 < r) (hbr : (b g : ℂ) = r) :
       ‖((b * χ) g : ℂ)‖ = r * ‖(χ g : ℂ)‖ := by
     rw [mul_apply, Units.val_mul, norm_mul, hbr, Complex.norm_real, Real.norm_eq_abs,
